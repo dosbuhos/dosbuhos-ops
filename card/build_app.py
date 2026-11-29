@@ -69,7 +69,7 @@ WINES_APP = [
     {"slug":"mosaico-tinto","name":"1524 Mosaico Tinto","kind_en":"Red blend","kind_es":"Tinto de mezcla","grape":"Tempranillo · Syrah",
      "en":"The house red, the one that empties first at a long table. Red fruit, soft tannin, no oak sermon. Serve it a touch cool.",
      "es":"El tinto de la casa, el que se acaba primero en una mesa larga. Fruta roja, tanino suave, sin sermón de barrica. Sírvelo un poco fresco.",
-     "price":527,"url":"https://dosbuhos.com/product/mosaico-tinto/","label":"mosaico-tinto","awards":[["92 pts · 2023 vintage","pts"]]},
+     "price":527,"url":"https://dosbuhos.com/product/mosaico-tinto/","label":"mosaico-tinto","awards":[["Gold · Brussels México 2026","cmb"],["92 pts · Catadores","pts"]]},
     {"slug":"tempranillo-1524","name":"1524 Tempranillo","kind_en":"Red","kind_es":"Tinto","grape":"100% Tempranillo · reserva",
      "en":"Plum, blueberry, dark chocolate, a curl of vanilla and smoke. The Tempranillo for a weeknight; the Gran Reserva is for the weekend.",
      "es":"Ciruela, mora azul, chocolate oscuro, un rizo de vainilla y humo. El Tempranillo de entre semana; el Gran Reserva es para el fin.",
@@ -97,7 +97,7 @@ WINES_APP = [
     {"slug":"cab-franc","name":"Cabernet Franc Gran Reserva","kind_en":"Red · Gran Reserva","kind_es":"Tinto · Gran Reserva","grape":"100% Cabernet Franc",
      "en":"One of a handful of single-varietal Cabernet Francs in Mexico. Raspberry and green pepper, a tannin with manners. Duck, if you can get it.",
      "es":"Uno de los pocos Cabernet Franc varietales de México. Frambuesa y pimiento verde, un tanino con modales. Pato, si lo consigues.",
-     "price":939,"url":"https://dosbuhos.com/product/cabernet-franc/","label":"cab-franc","awards":[["93 pts","pts"]]},
+     "price":939,"url":"https://dosbuhos.com/product/cabernet-franc/","label":"cab-franc","awards":[["Silver · Brussels México 2026","cmb"],["Silver · Los Angeles 2026","la"],["93 pts · Catadores","pts"]]},
     {"slug":"aglianico","name":"Aglianico Gran Reserva","kind_en":"Red · the flagship","kind_es":"Tinto · el insignia","grape":"100% Aglianico · two barrels a year",
      "en":"Volcanic ground, volcanic grape. Black fruit, cardamom, clove, an acid that refuses to quit. Two barrels a year and most of it spoken for. If you find a bottle, that's the one.",
      "es":"Suelo volcánico, uva volcánica. Fruta negra, cardamomo, clavo, una acidez que no se rinde. Dos barricas al año y casi todas comprometidas. Si encuentras una botella, es esa.",
@@ -114,6 +114,7 @@ WINES_APP = [
 
 # Awards — from Dos_Búhos_Premios.xlsx + Guía Catadores (Gerschman): 2027 edition, then earlier editions (newest first). medal keys: gg=Grand Gold, g=Gold, s=Silver, b=Bronze, m=CMB Merit, p=points
 AWARDS = [
+  {"comp":"Concours Mondial de Bruxelles · México Selection","year":2026,"icon":"cmb","items":[["1524 Mosaico Tinto 2023","g"],["Cabernet Franc Gran Reserva 2021","s"],["Tempranillo Gran Reserva 2022","m"],["Umbral 2024","m"],["Syrah Grenache 2024","m"],["Efímero Grenache Syrah 2022","m"],["Moscato Giallo 2025","m"],["Espontáneo Moscato Giallo Pet Nat 2024","m"]]},
   {"comp":"Concours Mondial de Bruxelles","year":2026,"icon":"cmb","items":[["Grenache 2021","s"],["Aglianico 2022","m"],["Anaranjado 2023","m"],["Sauvignon Blanc 2024","m"],["1524 Moscato Giallo 2025","m"]]},
   {"comp":"Bacchus · Unión Española de Catadores","year":2026,"icon":"bacchus","items":[["Tempranillo 2022","g"],["Anaranjado 2023","g"]]},
   {"comp":"Los Angeles International Wine Competition","year":2026,"icon":"la","items":[["Chenin Blanc 2024","s"],["Aglianico Gran Reserva 2021","s"],["Cabernet Franc Gran Reserva 2021","s"],["Tempranillo Gran Reserva 2022","b"],["Espontáneo Anaranjado 2022","b"]]},
