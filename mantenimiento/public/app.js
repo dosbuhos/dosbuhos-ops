@@ -29,7 +29,7 @@ function showEnter(step = 'pass', ctx = {}) {
        ${pw('en-pass', 'Contraseña', 'current-password')}`;
   APP.innerHTML = `<div class="enter">
     <img class="logo" src="/logo-word.png" alt="Dos Búhos" width="183" height="40">
-    <h1 class="ebrand"><img src="/icon.svg?v=47" alt="" width="40" height="40">Esmero</h1>
+    <h1 class="ebrand"><img src="/icon.svg?v=48" alt="" width="40" height="40">Esmero</h1>
     <form id="en-form" novalidate>${body}
       <p class="err hidden" id="en-err" role="alert"></p>
       <button class="b block lg" type="submit" id="en-go">${step === 'new' ? 'Guardar y entrar' : 'Entrar'}</button>
@@ -151,13 +151,12 @@ function filterSheet() {
 }
 
 // ---------- what you can do to a pendiente ----------
-async function patchTask(t, data, msg, after, undoData = null) {
+async function patchTask(t, data, msg, after, undoData = null, more = []) {
   try {
     await api('PATCH', '/tasks/' + t.id, data);
     touch();
-    toast(msg, undoData ? {
-      action: { label: 'Deshacer', fn: async () => { try { await api('PATCH', '/tasks/' + t.id, undoData); touch(); toast('Deshecho'); if (after) after(); } catch (e) { toast(e.message, { bad: true }); } } },
-    } : {});
+    const undo = undoData ? [{ label: 'Deshacer', fn: async () => { try { await api('PATCH', '/tasks/' + t.id, undoData); touch(); toast('Deshecho'); if (after) after(); } catch (e) { toast(e.message, { bad: true }); } } }] : [];
+    toast(msg, { actions: [...more, ...undo] });
     if (after) after();
     return true;
   } catch (e) { toast(e.message, { bad: true }); return false; }
@@ -273,6 +272,7 @@ async function dateSheet(t, after) {
   if (res.due === null) return patchTask(t, { due_date: null }, 'Quedó sin fecha', after, { due_date: t.due_date });
   const data = { due_date: res.due };
   if (res.why) data.postpone_reason = res.why;
+  if (!has) return patchTask(t, data, `Agendado para ${fmtDay(res.due, { weekday: true })}`, after, null, [seeDay(res.due)]);
   return patchTask(t, data, has && res.due > t.due_date ? `Pospuesto para ${fmtDay(res.due, { weekday: true })}` : `Queda para ${fmtDay(res.due, { weekday: true })}`, after);
 }
 

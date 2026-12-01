@@ -418,14 +418,15 @@ function bindPicker(root, id, list) {
 }
 
 // ---------- toast (with an optional action, e.g. Deshacer) ----------
-function toast(msg, { bad = false, action = null, ms = null } = {}) {
+function toast(msg, { bad = false, action = null, actions = null, ms = null } = {}) {
   const t = $('#toast');
-  t.innerHTML = `<span class="tmsg">${esc(msg)}</span>${action ? `<button type="button">${esc(action.label)}</button>` : ''}`;
+  const acts = actions || (action ? [action] : []);
+  t.innerHTML = `<span class="tmsg">${esc(msg)}</span>${acts.map((a, i) => `<button type="button" data-ta="${i}">${esc(a.label)}</button>`).join('')}`;
   t.className = 'toast show' + (bad ? ' bad' : '');
   const hide = () => { t.className = 'toast' + (bad ? ' bad' : ''); };
-  if (action) $('button', t).onclick = () => { hide(); action.fn(); };
+  $$('[data-ta]', t).forEach((b) => (b.onclick = () => { hide(); acts[Number(b.dataset.ta)].fn(); }));
   clearTimeout(toast._t);
-  toast._t = setTimeout(hide, ms || (action ? 7000 : bad ? 4500 : 2200));
+  toast._t = setTimeout(hide, ms || (acts.length ? 7000 : bad ? 4500 : 2200));
 }
 // Something destructive, with undo: hides now, really happens when the toast closes unless they tap Deshacer.
 const PENDING = new Set();
@@ -542,7 +543,7 @@ function drawNav(tab) {
     NAV.className = 'nav dtop';
     NAV.innerHTML = `<div class="brandrow">
         ${cal ? `<button type="button" class="ibtn" data-go="panel" aria-pressed="${!!P.panel}" aria-label="${lists}" title="${lists}">${ic('side')}</button>` : ''}
-        <a class="dbrand" href="#/" data-tab aria-label="Esmero: ir a hoy"><img class="bmark" src="/icon.svg?v=47" alt="" width="26" height="26"><span>Esmero</span></a></div>
+        <a class="dbrand" href="#/" data-tab aria-label="Esmero: ir a hoy"><img class="bmark" src="/icon.svg?v=48" alt="" width="26" height="26"><span>Esmero</span></a></div>
       <div class="zoom" role="group" aria-label="Vista">
         <a href="#/" data-tab ${tab === 'dia' ? 'aria-current="page"' : ''}>Día</a><a href="#/semana" data-tab ${tab === 'semana' ? 'aria-current="page"' : ''}>Semana</a><a href="#/mes" data-tab ${tab === 'mes' ? 'aria-current="page"' : ''}>Mes</a></div>
       ${cal ? `<div class="steps"><button type="button" class="ibtn" data-step="-1" aria-label="${unit} anterior">${ic('back')}</button>

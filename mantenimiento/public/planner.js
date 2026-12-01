@@ -75,8 +75,9 @@ function srcGroups(k, list) {
   const used = new Set();
   const take = (fn) => list.filter((t) => !used.has(t.id) && fn(t)).map((t) => (used.add(t.id), t));
   const byPrio = () => [1, 2, 3, 4].map((p) => ({ head: PRIO[p], cls: p === 1 ? 'bad' : p === 2 ? 'warn' : '', items: list.filter((t) => t.priority === p).sort(byLate) }));
-  const so = F.sort;
+  let so = F.sort;
   if (F.who === 'mio' && so === 'auto') k = 'mine';
+  if (k === 'inbox' && so === 'auto') so = 'new';   // the Bandeja: what was just reported comes first (Eric, 1 Dec 2026)
   // an order someone chose in "Filtrar y ordenar" applies to whichever list is open
   if (so === 'prio') return byPrio();
   if (so === 'old' || so === 'new') {   // by the day it was reported: what has been sitting longest, or what just came in
@@ -140,12 +141,13 @@ function srcGroups(k, list) {
     if (k === 'late') days.reverse();
     return days.map((d) => ({ head: esc(cap(fmtDay(d, { weekday: true }))), cls: d < today ? 'bad' : d === today ? 'warn' : '', items: list.filter((t) => t.due_date === d).sort(byPlan) }));
   }
-  if (srcOf(k).prio) {
+  if (srcOf(k).prio || srcOf(k).area !== undefined) {   // a priority or an area: by when
     return [
       { head: 'Atrasados', cls: 'bad', items: take(isLate).sort(byLate) },
       { head: 'Para hoy', cls: 'warn', items: take((t) => t.due_date === today).sort(byPlan) },
-      { head: 'Con día', items: take((t) => !!t.due_date).sort(byLate) },
-      { head: 'En la Bandeja', items: take(() => true).sort(byLate) },
+      { head: 'Esta semana', items: take((t) => t.due_date && t.due_date <= addDays(today, 7)).sort(byLate) },
+      { head: 'Más adelante', items: take((t) => !!t.due_date).sort(byLate) },
+      { head: 'Sin fecha', items: take(() => true).sort(byLate) },
     ];
   }
   return byPrio();
@@ -159,7 +161,7 @@ const addRow = (k) => (canAdd(k) ? `<form class="qadd" data-qadd="${k}"><label c
 // ctx: 'list' (in a list: the second line says where, when and who), 'day' (under its day: the day is not said again),
 // 'chip' (one line, in the week's "sin hora" row), 'grid' (a block on the hours).
 function cardHTML(t, o = {}) {
-  const { ctx = 'list', prio = true, area = true, due: showDue = true, done = true, age = false, thumb = true, style = '', cls = '' } = o;
+  const { ctx = 'list', prio = true, area = true, due: showDue = true, undated = true, done = true, age = false, thumb = true, style = '', cls = '' } = o;
   const open = isOpen(t);
   const late = isLate(t);
   const due = dueInfo(t);
@@ -168,7 +170,7 @@ function cardHTML(t, o = {}) {
     if (area && (t.area_name || t.place)) b.push(areaTag(t));
     if (open && prio && t.priority === 1) b.push(`<b class="urgent">${ic('flag')}Urgente</b>`);
     else if (open && prio && t.priority === 2) b.push('<span class="st hi">Alta</span>');
-    if (open && ctx === 'list' && showDue && due) b.push(`<span class="due ${due.cls}">${esc(due.text)}${timed(t) && t.due_date ? ', ' + fmtClock(t.plan_min) : ''}</span>`);
+    if (open && ctx === 'list' && showDue && due && (undated || due.cls !== 'none')) b.push(`<span class="due ${due.cls}">${esc(due.text)}${timed(t) && t.due_date ? ', ' + fmtClock(t.plan_min) : ''}</span>`);
     else if (open && late && ctx === 'day') b.push(`<span class="due late">${esc(due.text)}</span>`);
     else if (!open && t.completed_at) b.push(`<span class="due ok">${ic('check')}Hecho ${esc(fmtDay(localYmd(t.completed_at)))}</span>`);
   }
@@ -211,14 +213,14 @@ function listHTML(k) {
   const total = srcTasks(k);
   const list = s ? total.filter((t) => fold([t.title, t.area_name, t.place, t.provider_name, t.equipment_name, '#' + t.id].join(' ')).includes(s)) : total;
   const groups = srcGroups(k, list).filter((g) => g.items.length);
-  const o = F.sort === 'old' || F.sort === 'new' ? { age: true, due: k !== 'inbox' }
+  const o = F.sort === 'old' || F.sort === 'new' ? { age: true }
     : F.sort !== 'auto' ? { prio: F.sort !== 'prio', area: F.sort !== 'area' && srcOf(k).area === undefined }
     : k === 'inbox' && F.who === 'mio' ? { prio: false }   // yours, scheduled or not: say when
-    : k === 'inbox' ? { prio: false, due: false, age: true }
+    : k === 'inbox' ? { due: false, age: true }
     : k === 'late' ? { due: false }
       : k === 'week' ? { ctx: 'day' }
-        : srcOf(k).prio ? { prio: false }
-          : srcOf(k).area !== undefined ? { prio: false, area: false }
+        : srcOf(k).prio ? { prio: false, undated: false }   // grouped by when: "Sin fecha" is already the heading
+          : srcOf(k).area !== undefined ? { area: false, undated: false }
             : { prio: F.sort !== 'prio' && F.sort !== 'auto', area: F.sort !== 'area' };
   let html;
   if (groups.length) {
@@ -974,6 +976,15 @@ function dragClean() {
   $$('.ucol.over, .panel.over, .hcol.over, .mcell.over').forEach((x) => x.classList.remove('over'));
   document.body.classList.remove('wdragging');
 }
+// "Ver" on the message after something gets its first day: opens that day, so the pendiente doesn't seem to vanish
+function seeDay(day) {
+  return { label: 'Ver', fn: () => {
+    P.day = day; P.follow = day === todayStr(); P.tab = 'dia';
+    if (!isDesk()) P.zoom = 'dia';
+    saveP();
+    if (location.hash === '#/' || location.hash === '') drawPlanner(); else location.hash = '#/';
+  } };
+}
 async function planSave(t, data, msg) {
   const before = { due_date: t.due_date, plan_min: t.plan_min, est_min: t.est_min, provider_id: t.provider_id, provider_name: t.provider_name };
   const { replan, ...shown } = data;
@@ -985,7 +996,8 @@ async function planSave(t, data, msg) {
     Object.assign(t, r.task);
     UI.lateN = (C.open || []).filter(isLate).length;
     drawPlanner(true);
-    if (msg) toast(msg);
+    if (!before.due_date && data.due_date) toast(data.provider_id ? msg : `Agendado para ${dayTxt(data.due_date)}`, { actions: [seeDay(data.due_date)] });
+    else if (msg) toast(msg);
   } catch (e) { Object.assign(t, before); drawPlanner(true); toast(e.message, { bad: true }); }
 }
 document.addEventListener('pointerdown', (e) => {
@@ -1225,7 +1237,9 @@ function tdEnd(commit) {
   else if (d.target.slot === 'any') { data = { due_date: day, plan_min: null, replan: 1 }; msg = `Quedó para ${dayTxt(day)}`; }
   else { data = { due_date: day, plan_min: d.target.min, replan: 1 }; if (!t.est_min) data.est_min = 60; msg = `Quedó para ${dayTxt(day)} a las ${fmtClock(d.target.min)}`; }
   const undo = { due_date: t.due_date || null, plan_min: t.plan_min === undefined ? null : t.plan_min, replan: 1 };
-  patchTask(t, data, msg, () => { if (UI.plan) planAfter(); else if (UI.refresh) UI.refresh(); else route(); }, undo);
+  const first = !t.due_date && data.due_date;
+  if (first) msg = `Agendado para ${dayTxt(day)}${data.plan_min !== null && data.plan_min !== undefined ? ' a las ' + fmtClock(data.plan_min) : ''}`;
+  patchTask(t, data, msg, () => { if (UI.plan) planAfter(); else if (UI.refresh) UI.refresh(); else route(); }, undo, first ? [seeDay(day)] : []);
 }
 document.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse' || !S.user || tdrag || document.body.classList.contains('lock')) return;

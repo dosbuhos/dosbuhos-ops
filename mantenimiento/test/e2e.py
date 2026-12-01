@@ -492,12 +492,13 @@ with sync_playwright() as p:
     assert pg.locator('.dd-win .out').count() == 0 and pg.locator('.dd-grid').count() == 1 and pg.locator('.dd-title b').inner_text() != title0
     assert pg.evaluate("localStorage.getItem('mt_edge')")                                                                         # the hint about the edges has done its job
     finger('touchMove', 220, sc['y'] + 220); pg.wait_for_timeout(120); expect(pg.locator('.dd-prev')).to_be_visible(); finger('touchEnd'); pg.wait_for_timeout(800)
-    expect(pg.locator('#toast')).to_contain_text('Quedó para'); expect(pg.locator('.ddrop')).to_have_count(0); expect(pg.locator('#sheet')).to_be_hidden()
+    expect(pg.locator('#toast')).to_contain_text('Agendado para'); expect(pg.locator('.ddrop')).to_have_count(0); expect(pg.locator('#sheet')).to_be_hidden()
     t = api_task(pg, rid); assert t['due_date'] == day1 and t['plan_min'] is not None and t['est_min'], t
     expect(pg.locator('#pl-items .card[data-tid="%s"]' % rid)).to_have_count(0)                               # it left the Bandeja
-    pg.click('.mbar a:has-text("Día")'); pg.click('.wstrip button[data-day="%s"]' % day1) if pg.locator('.wstrip button[data-day="%s"]' % day1).count() else pg.click('.mbar a:has-text("Semana")')
+    pg.click('#toast button:has-text("Ver")'); expect(tab(pg)).to_have_text('Día')                          # "Ver" takes you to the day it went to
+    expect(pg.locator('.wstrip button[data-day="%s"]' % day1)).to_have_attribute('aria-pressed', 'true')
     expect(pg.locator('.card[data-tid="%s"]' % rid).first).to_be_visible()
-    step('phone: hold a pendiente in the Bandeja and drop it on a day and hour; it shows on that day')
+    step('phone: hold a pendiente in the Bandeja and drop it on a day and hour; "Agendado" with Ver opens that day')
     # ---------- Equipos by type, with its state; Mascotas with their shots ----------
     pg.goto(BASE + '/#/e/nuevo?tipo=Mobiliario'); expect(pg.locator('#ef-cat')).to_have_value('Mobiliario'); pg.fill('#ef-name', 'Sillas de la terraza'); pg.fill('#ef-qty', '20'); pg.fill('#ef-serial0', 'MB-01')
     pg.click('[data-choice="ef-state"] .ch:has-text("Con falla")'); pg.click('#ef-save'); expect(pg.locator('.hero h2')).to_have_text('Sillas de la terraza')
