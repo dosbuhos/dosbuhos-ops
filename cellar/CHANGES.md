@@ -16,9 +16,13 @@ Size S/M/L · ⚑ = needs Eric's decision first.
 10. "rellenar +5 d" → "+5 d" on phones · S · ⚑ (b)
 11. "Tinto" chip → "Barrica de tinto" · S · ⚑ (c)
 12. Rondas from the map: one date/person, tap barrels to mark topped or SO₂ read · L
-13. Recording a rack updates both barrels on the map (source empty, destination filled) — check, then fix if needed · M
+13. ~~Recording a rack updates both barrels on the map~~ · done v1.27.0
 14. Molecular SO₂ shown from pH + free SO₂ on the card and Lista · M
 15. Slow-connection states: loading, empty and error messages that say what to do · M
+
+## 2026-12-01 — Racking orders update the barrels · v1.27.0
+- 2026-12-01 · «Anotar resultados» on a racking typed as a plain work order (TRASEGAR / TRASIEGO) now asks for origin, destination vessels and liters; saving closes it like a Trasiego (result row, INI, source barrels emptied, destination barrels filled with the wine, barrel_log). New endpoint /api/moves/adopt. The lot's location only changes if «se movió todo el vino del lote» is ticked; «No fue un trasiego» skips it · BBL 256→117, BBL 101→VC 230 and the 11/20 orange racking never reached the barrel map · (commit below)
+- Upgrade list #13 done.
 
 ## 2026-12-01 — Result rows show their order's photos · v1.26.3
 - 2026-12-01 · A result row («RESULTADO (ORDEN … FILA N)») now shows the photos attached to order N · Paris's freezer-test photos (L07 r91, L19 r61, 30/11) didn't show on 30/11, where only the result rows are listed · (commit below)

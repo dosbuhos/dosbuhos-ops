@@ -21,6 +21,17 @@
   async function loadMoves() { try { E.moves = (await api('/api/moves')).rows || []; } catch (e) { E.moves = []; } }
   const normT = s => String(s || '').toUpperCase().replace(/\s+/g, ' ').trim();
   function moveFor(o) { if (!o) return null; return E.moves.find(m => m.status === 'open' && m.tab === o.tab && (m.row === +o.row || normT(m.note) === normT(o.note))) || null; }
+  // A racking typed as a plain work order (no move record): offer to confirm it so the barrels update.
+  const isRackText = o => !!o && !/^RESULTADO/i.test(o.note || '') && /\bTRASEG|\bTRASIEGO|\bRACK/i.test(o.note || '');
+  function guessRack(o) {
+    const u = String(o.ubi || '').toUpperCase(), n = String(o.note || '').toUpperCase().replace(/\s+/g, ' ');
+    if (u.includes('→')) { const [a, b] = u.split('→'); return { from: a.trim(), to: b.trim() }; }
+    const V = '(?:BBLS?|BARRICAS?|TANQUE|TK|VC|PUNCH|PUNCHEON|GARBELLOTTO|ANFORA|ÁNFORA)';
+    const m = new RegExp('\\bDE(?:L| LA| LAS| LOS)?\\s+(' + V + '[^,.;()]*?)\\s+(?:AL|A LA|A LAS|A LOS|A)\\s+(' + V + '[^,.;()]*)').exec(n);
+    if (m) return { from: m[1].trim(), to: m[2].trim() };
+    return { from: u, to: '' };
+  }
+  function adoptFor(o) { if (!isRackText(o)) return null; const g = guessRack(o); return { adopt: true, kind: 'rack', tab: o.tab, row: +o.row, note: o.note, lot: o.lot || '', from: g.from, to: /NEUTRA|\?/.test(g.to) ? '' : g.to }; }
   window.cellarMoveFor = moveFor;
   loadMoves();
   function load() {
@@ -87,7 +98,7 @@
     F = ctx;
     const o = ctx.order;
     if (o) await loadMoves();
-    const MV = moveFor(o); F.move = MV;
+    const MV = moveFor(o) || adoptFor(o); F.move = MV;
     let ov = $('#enSheet');
     if (!ov) { ov = document.createElement('div'); ov.className = 'overlay en-ov'; ov.id = 'enSheet'; document.body.appendChild(ov); ov.addEventListener('click', e => { if (e.target === ov) guardClose($('form', ov), closeForm); }); }
     const core = E.params.filter(p => p.core), more = E.params.filter(p => !p.core);
@@ -184,6 +195,19 @@
   }
   function moveSection(mv) {
     if (mv.kind === 'bottle') return bottleSection(mv);
+    if (mv.adopt) {
+      const dests = splitVessels(mv.to);
+      return `<div class="mv-box"><b>Es un trasiego.</b> Confirma de dónde a dónde y los litros: las barricas se actualizan solas en la app (origen vacío, destino lleno con este vino).
+      <label class="mv-lbl" for="mvFrom">Vasija de origen</label><input id="mvFrom" data-mvfrom value="${esc(mv.from)}" placeholder="BBL 256 / TANQUE 6" autocomplete="off">
+      <div class="mv-lbl">Vasijas de destino</div><div class="mv-dest">${(dests.length ? dests : ['']).map(v => destRow(v, '')).join('')}</div>
+      <button type="button" class="btn sm" data-dadd>+ vasija</button>
+      <div class="mv-lbl">¿Cómo quedó el origen?</div>
+      <label class="mv-r"><input type="radio" name="mvsrc" value="empty" checked> Vacío</label>
+      <label class="mv-r"><input type="radio" name="mvsrc" value="left"> Quedó vino</label>
+      <label class="mv-left" hidden>Litros que quedaron <input data-left inputmode="decimal" placeholder="L"></label>
+      <label class="mv-r"><input type="checkbox" data-mvwhole> Se movió todo el vino del lote (cambia su ubicación)</label>
+      <label class="mv-r"><input type="checkbox" data-mvskip> No fue un trasiego: no cambiar barricas</label></div>`;
+    }
     const kind = mv.kind === 'blend' ? 'mezcla' : 'trasiego';
     const dests = splitVessels(mv.to);
     return `<div class="mv-box"><b>Es una ${kind}.</b> Para cerrarla anota dónde quedó el vino: cada vasija con sus litros reales.${mv.kind === 'blend' ? ` Al cerrar, ${esc((mv.parents || []).map(p => p.tab).join(', '))} se archiva y sigue en ${esc(mv.tab)}.` : ''}
@@ -219,7 +243,13 @@
     if (src === 'left' && !(+String(left).replace(',', '.') > 0)) { err.textContent = 'Anota cuántos litros quedaron en el origen.'; return; }
     btn.disabled = true; btn.textContent = 'Guardando…';
     try {
-      const r = await post('/api/moves/complete', { id: mv.id, signer: x.signer, dest, source: src, left, note: x.note });
+      let r;
+      if (mv.adopt) {
+        const from = (($('[data-mvfrom]', form) || {}).value || '').trim();
+        if (!from) { err.textContent = 'Anota de dónde salió el vino (vasija de origen).'; btn.disabled = false; btn.textContent = 'Guardar'; return; }
+        r = await post('/api/moves/adopt', { tab: mv.tab, row: mv.row, lot: mv.lot, from, whole: !!($('[data-mvwhole]', form) || {}).checked, signer: x.signer, dest, source: src, left, note: x.note });
+        mv.lot = r.master || mv.lot;
+      } else r = await post('/api/moves/complete', { id: mv.id, signer: x.signer, dest, source: src, left, note: x.note });
       // Extra measurements typed in the same form go in their own signed row.
       if (Object.keys(x.values).length || x.others.length) { try { await post('/api/entries', { kind: 'result', tab: mv.tab, lot: mv.lot, ubi: dest.map(d => d.vessel).join(', '), values: x.values, others: x.others, note: '', signer: x.signer, order: { tab: mv.tab, row: mv.row, note: mv.note } }); } catch (e) {} }
       await loadMoves(); E.entriesAt = 0; closeForm();
@@ -410,6 +440,7 @@
     const others = $$('.en-other', form).map(r => ({ name: $('[data-o="name"]', r).value.trim(), value: $('[data-o="value"]', r).value.trim(), unit: $('[data-o="unit"]', r).value.trim() })).filter(x => x.name && x.value);
     const note = $('#enNote').value.trim(), signer = signerValue(form), done = !!($('#enDone') && $('#enDone').checked);
     err.textContent = '';
+    if (F.move && F.move.adopt && ($('[data-mvskip]', form) || {}).checked) F.move = null;
     if (!tab) { err.textContent = 'Elige el vino / lote.'; return; }
     if (!signer) { err.textContent = 'Falta «¿Quién lo hizo?».'; return; }
     if (F.move && done) return saveMove(form, { values, others, note, signer });

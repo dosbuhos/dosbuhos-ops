@@ -156,7 +156,9 @@ async function completeMove(env, b, user) {
   }
 
   // 3) lots: location of the master; archive the merged lots into it.
-  if (master) {
+  //    A racking typed as a plain work order (adopted) moves one or a few barrels of a lot: keep the lot's location
+  //    unless the crew said the whole lot moved.
+  if (master && !(mv.keepUbi && mv.kind === 'rack')) {
     const m = Object.assign({}, master);
     m.ubi = dest.map(d => d.vessel).join(', ') + ' · ' + total.toLocaleString('es-MX') + ' L';
     m.vol = total;
@@ -205,6 +207,34 @@ async function completeMove(env, b, user) {
   await put(env, 'moves', id, mv);
   try { await sync(env, [mv.tab].concat(archived)); } catch (x) {}
   return { ok: true, id, total, archived, barrels: barrelChanges, master: master ? master.id : '' };
+}
+
+// ---------- adopt: a racking written as a plain Excellovint work order ----------
+// Orders typed straight into the sheet ("TRASEGAR … DE LA BBL 256 A LA BBL 117") have no move record. When the crew
+// close one from «Anotar resultados» they confirm origin, destinations and liters; this turns the row into a move and
+// closes it the same way (result row, INI, barrels emptied / filled, barrel_log).
+async function adoptMove(env, b, user) {
+  const tab = cell(b.tab), row = +b.row || 0;
+  if (!tab || !row) throw fail('¿De qué orden es?');
+  const r = await env.DB.prepare('SELECT * FROM xl_rows WHERE tab = ? AND row = ?').bind(tab, row).first();
+  if (!r) throw fail('No encuentro esa orden en Excellovint.', 404);
+  if (r.ini && !/^UNDO$/i.test(r.ini)) throw fail('Esa orden ya está cerrada (' + r.ini + ').', 409);
+  const from = up(b.from).slice(0, 80);
+  if (!from) throw fail('Anota de dónde salió el vino (vasija de origen).');
+  const moves = await list(env, 'moves');
+  const open = moves.find(m => m.status === 'open' && m.tab === tab && +m.row === row);
+  if (open) return completeMove(env, Object.assign({}, b, { id: open.id }), user);
+  const lots = await list(env, 'lots'), barrels = await list(env, 'barrels');
+  const byCode = new Map(barrels.map(x => [String(x.code || x.id), x]));
+  const live = (id) => id && lots.find(l => l.id === id && !l.archived);
+  const srcLot = barrelCodes(from).map(c => (byCode.get(c) || {}).lot).find(live);
+  const lot = live(cell(b.lot)) || live(srcLot) || lotOfTab(lots, tab);
+  const dest = (Array.isArray(b.dest) ? b.dest : []).map(d => up(d.vessel)).filter(Boolean);
+  const id = 'mv-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const mv = { kind: 'rack', masterTab: tab, tab, row, note: r.note, from, to: dest.join(', ').slice(0, 120), parents: [], liters: '', name: '', extra: '',
+    lot: lot ? lot.id : '', date: r.date || todayMX(), pri: r.pri || '', asig: r.asig || '', by: up(r.by_) || 'EM', status: 'open', adopted: true, keepUbi: !b.whole, at: new Date().toISOString() };
+  await put(env, 'moves', id, mv);
+  return completeMove(env, Object.assign({}, b, { id }), user);
 }
 
 // ---------- bottling: close ----------
@@ -283,6 +313,7 @@ export async function movesRoute(request, env, p, user) {
       return J(await createMove(env, await request.json(), user));
     }
     if (p === '/api/moves/complete' && request.method === 'POST') return J(await completeMove(env, await request.json(), user));
+    if (p === '/api/moves/adopt' && request.method === 'POST') return J(await adoptMove(env, await request.json(), user));
     if (p === '/api/bottlings' && request.method === 'POST') return J(await saveBottling(env, await request.json(), user));
     if (p === '/api/barrels/rename' && request.method === 'POST') return J(await renameBarrel(env, await request.json(), user));
     return J({ message: 'Not found' }, 404);
