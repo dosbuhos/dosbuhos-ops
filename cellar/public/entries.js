@@ -460,7 +460,8 @@
     for (const s of slots) {
       const [tab, row] = s.dataset.results.split('|');
       const mine = rows.filter(r => r.order && r.order.tab === tab && String(r.order.row) === row);
-      const pics = ph.filter(x => x.tab === tab && String(x.row) === row).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+      const ord = (s.dataset.order || '').split('|');
+      const pics = ph.filter(x => (x.tab === tab && String(x.row) === row) || (ord[1] && x.tab === ord[0] && String(x.row) === ord[1])).sort((a, b) => String(a.at).localeCompare(String(b.at)));
       const h = mine.map(r => `<span class="en-res"><b>${esc(dm(r.date))} · ${esc(r.signer)}</b>${r.ubi ? ' · ' + esc(r.ubi) : ''}${valLine(r) ? ' · ' + esc(valLine(r)) : ''}${r.note ? ' · ' + esc(r.note) : ''}</span>`).join('') +
         (pics.length ? `<span class="en-pics">${pics.map(x => `<a href="/api/wophotos/file?h=${esc(x.h)}" target="_blank" rel="noopener" title="${esc(dm(String(x.at).slice(0, 10)) + ' · ' + (x.by || ''))}"><img src="/api/wophotos/file?h=${esc(x.h)}" alt="Foto de la orden" loading="lazy"></a>`).join('')}</span>` : '');
       if (s.__h !== h) { s.__h = h; s.innerHTML = h; }
