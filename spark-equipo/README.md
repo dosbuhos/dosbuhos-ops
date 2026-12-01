@@ -4,6 +4,15 @@ Los números del equipo de ventas en el teléfono: ritmo semanal de contactos, s
 
 Todos ven los números del equipo y cada quien abre en los suyos. Efectividad y Ajustes son solo para Eric y los administradores.
 
+## The weekly CRM rule (from December 2026)
+
+Each week (Monday to Sunday) a rep's CRM has to be up to date by the following Monday, 21:00: at least one contact logged,
+every contact logged by that Monday, each with a next-contact date (or "Cerrado" as the next step), and no account more
+than 7 days past its next contact. Each week that is not costs 5% of that month's commission, at most 20%; a week counts in
+the month of its Thursday. The 6:00 cron freezes last week on Tuesday (table `semanas_regla`, migration 0017); Carlos applies
+the month in Ventas → KPIs. The rules are in `public/regla.js`. Months before December keep the old 48-hour close.
+Next-contact dates typed as text in the sheet ("3 dic", "3/12") are read as dates.
+
 ## Who sees what
 
 - A rep (`people.rol = 'rep'`) gets only their own accounts, contacts, sales, receivables, questions, events and goal

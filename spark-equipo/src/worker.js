@@ -15,7 +15,7 @@ import prospCarlos from './data/prospeccion_carlos.json';
 import usa from './data/usa.json';
 import { encuestaPublica } from './encuesta.js';
 import { diff, NO_VENTA, APLICA_AJUSTE, enDuda, estadoRev, TIPOS_REV, REVISION_DIAS } from './calc.js';
-import { cierreDe, REGLA_DESDE, AJUSTE_DESDE } from '../public/regla.js';
+import { cierreDe, REGLA_DESDE, AJUSTE_DESDE, SEMANAL_MES, semanaDe, mesSemanal, lunesDe, sumaDias } from '../public/regla.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const setMeta = (env, k, v) => env.DB.prepare('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, String(v)).run();
@@ -161,6 +161,7 @@ export default {
       m.eventos = await todo('SELECT * FROM eventos ORDER BY fecha DESC, id DESC');
       m.reglas = { plan_gente: PLAN_GENTE, evento_tope: EVENTO_TOPE, botella_muestra: BOTELLA_MUESTRA, aplica_ajuste: APLICA_AJUSTE };
       // Month-end closes of the 48-hour rule: everyone sees them, with the late contacts behind each figure.
+      m.semanas_regla = await congeladas(env);
       m.cierres = (await todo('SELECT * FROM cierres ORDER BY mes DESC, persona')).map((c) => { let d = []; try { d = JSON.parse(c.detalle); } catch { d = []; } return { ...c, detalle: d }; });
       // The Monday review: its numbers and each person's review points are kept in the database (they name accounts).
       // The owner sees it as a draft; the team sees it once at least one commitment of the plan is published.
@@ -280,6 +281,15 @@ export default {
       const ensayo = mes < AJUSTE_DESDE ? 1 : 0, ya = await env.DB.prepare('SELECT ensayo FROM cierres WHERE mes = ? LIMIT 1').bind(mes).first();
       if (ya && !ya.ensayo) return json({ error: 'Ese mes ya está cerrado. Si un registro estaba mal, Dirección lo reabre.' }, 409);
       const m = await modelo(env);
+      if (mes >= SEMANAL_MES) {
+        // The weekly rule: 5% off the month's commission per week not up to date, at most 20%. Every week of the month must be over.
+        const cong = await congeladas(env), M = GENTE.map((g) => [g, mesSemanal(m.contactos, m.seguimiento, cong, g, mes, HOY)]);
+        if (M.some(([, x]) => !x.completo)) return json({ error: 'Falta que termine la última semana del mes (cierra el lunes siguiente).' }, 400);
+        await env.DB.batch(M.map(([g, x]) => env.DB.prepare('INSERT INTO cierres (mes, persona, contactos, tarde, pct, ajuste, detalle, ensayo, aplicado, aplico) VALUES (?,?,?,?,?,?,?,0,?,?) ON CONFLICT(mes, persona) DO UPDATE SET contactos = excluded.contactos, tarde = excluded.tarde, pct = excluded.pct, ajuste = excluded.ajuste, detalle = excluded.detalle, ensayo = 0, aplicado = excluded.aplicado, aplico = excluded.aplico')
+          .bind(mes, g, x.juzgadas, x.malas, x.juzgadas ? Math.round((x.juzgadas - x.malas) / x.juzgadas * 100) : null, x.ajuste,
+            JSON.stringify(x.semanas.filter((w) => !w.al_dia).map((w) => ({ semana: w.semana, razones: w.razones }))), HOY, yo.nombre || yo.email)));
+        return json({ ok: true, ensayo: false });
+      }
       await env.DB.batch(GENTE.map((g) => { const c = cierreDe(m.contactos, g, mes);
         return env.DB.prepare('INSERT INTO cierres (mes, persona, contactos, tarde, pct, ajuste, detalle, ensayo, aplicado, aplico) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(mes, persona) DO UPDATE SET contactos = excluded.contactos, tarde = excluded.tarde, pct = excluded.pct, ajuste = excluded.ajuste, detalle = excluded.detalle, ensayo = excluded.ensayo, aplicado = excluded.aplicado, aplico = excluded.aplico')
           .bind(mes, g, c.n, c.tarde, c.pc, c.ajuste, JSON.stringify(c.tardios), ensayo, HOY, yo.nombre || yo.email); }));
@@ -482,7 +492,8 @@ export default {
   async scheduled(event, env, ctx) {
     // The noon and 6 pm runs also continue the suggestions (sync writes them whenever `what` is empty or 'ia').
     const c = event.cron;
-    ctx.waitUntil(c === '0 12 * * *' ? sync(env, null, { primera: true }) : c === '0 18 * * *' || c === '0 0 * * *' ? sync(env, null) : sync(env, 'hoja'));
+    // 6:00 on Tuesday: after the first read of the day, the week that ended on Sunday is frozen (its deadline was Monday).
+    ctx.waitUntil(c === '0 12 * * *' ? sync(env, null, { primera: true }).then(() => congelaSemana(env)) : c === '0 18 * * *' || c === '0 0 * * *' ? sync(env, null) : sync(env, 'hoja'));
   }
 };
 
@@ -493,4 +504,21 @@ async function ponPausa(env, nombre, si, hoy, por) {
     ON CONFLICT(clave) DO UPDATE SET pausa_desde = CASE WHEN excluded.pausa = '' THEN '' WHEN cuentas.pausa = '' THEN excluded.pausa_desde ELSE cuentas.pausa_desde END,
       pausa = excluded.pausa, actualizado = excluded.actualizado, por = excluded.por`)
     .bind(norm(nombre), nombre, si ? 'cobranza' : '', si ? hoy : '', hoy, por).run();
+}
+
+// ---- The weekly rule: frozen weeks ----
+async function congeladas(env) {
+  const L = (await env.DB.prepare('SELECT * FROM semanas_regla ORDER BY semana DESC, persona').all()).results;
+  return L.map((r) => { let d = {}, z = []; try { d = JSON.parse(r.detalle); z = JSON.parse(r.razones); } catch { /* keep empty */ }
+    return { semana: r.semana, persona: r.persona, hasta: sumaDias(r.semana, 6), limite: sumaDias(r.semana, 7), contactos: r.contactos, al_dia: !!r.al_dia, razones: z,
+      tarde: d.tarde || [], sin_fecha: d.sin_fecha || [], vencidas: d.vencidas || [], congelado: r.congelado }; });
+}
+// Freezes last week for each rep, once its Monday deadline has passed. Runs every morning; only writes a week not yet frozen.
+export async function congelaSemana(env, hoy = hoyEn(env.TZ)) {
+  const lunes = sumaDias(lunesDe(hoy), -7);
+  if (sumaDias(lunes, 7) >= hoy) return;
+  const m = await modelo(env);
+  await env.DB.batch(GENTE.map((g) => { const w = semanaDe(m.contactos, m.seguimiento, g, lunes);
+    return env.DB.prepare('INSERT OR IGNORE INTO semanas_regla (semana, persona, contactos, al_dia, razones, detalle, congelado) VALUES (?,?,?,?,?,?,?)')
+      .bind(lunes, g, w.contactos, w.al_dia ? 1 : 0, JSON.stringify(w.razones), JSON.stringify({ tarde: w.tarde, sin_fecha: w.sin_fecha, vencidas: w.vencidas }), hoy); }));
 }

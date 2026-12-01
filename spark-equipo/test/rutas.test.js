@@ -69,3 +69,26 @@ test('soloSuyo: a rep keeps only their own rows', async () => {
   assert.deepEqual(Object.keys(m.presupuesto.meses), ['Daniel']); assert.equal(m.eric.length, 0); assert.equal(m.lunes, undefined); assert.equal(m.estrategia.length, 0);
   assert.equal(m.promociones[0].avance.length, 1);
 });
+
+test('weekly rule: a week is up to date only when every point holds', async () => {
+  const { semanaDe, mesSemanal } = await import('../public/regla.js');
+  const ok = { persona: 'Daniel', fecha: '2026-11-30', cuenta: 'A', proximo: '2026-12-10', registrado: '2026-12-02' };
+  assert.equal(semanaDe([ok], [], 'Daniel', '2026-11-30').al_dia, true);
+  assert.equal(semanaDe([], [], 'Daniel', '2026-11-30').al_dia, false);
+  assert.equal(semanaDe([{ ...ok, registrado: '2026-12-08' }], [], 'Daniel', '2026-11-30').tarde.length, 1);
+  assert.equal(semanaDe([{ ...ok, registrado: '2026-12-07' }], [], 'Daniel', '2026-11-30').al_dia, true);
+  assert.equal(semanaDe([{ ...ok, proximo: '' }], [], 'Daniel', '2026-11-30').sin_fecha.length, 1);
+  assert.equal(semanaDe([{ ...ok, proximo: '', siguiente_paso: 'Cerrado: no compra' }], [], 'Daniel', '2026-11-30').al_dia, true);
+  assert.equal(semanaDe([ok], [{ persona: 'Daniel', estado: 'vencida', dias_vencido: 8, cuenta: 'B' }], 'Daniel', '2026-11-30').al_dia, false);
+  const x = mesSemanal([ok], [], [], 'Daniel', '2026-12', '2027-01-05');
+  assert.equal(x.juzgadas, 5); assert.equal(x.malas, 4); assert.equal(x.ajuste, 20); assert.equal(x.completo, true);
+  assert.equal(mesSemanal([ok], [], [], 'Daniel', '2026-12', '2026-12-09').juzgadas, 1);
+});
+
+test('sheet next-contact dates typed as text become dates', async () => {
+  const { proximoFecha } = await import('../src/sheets.js');
+  assert.equal(proximoFecha('3 dic', '2026-11-24'), '2026-12-03');
+  assert.equal(proximoFecha('15 ene', '2026-11-24'), '2027-01-15');
+  assert.equal(proximoFecha('3/12', '2026-11-24'), '2026-12-03');
+  assert.equal(proximoFecha('llamar', '2026-11-24'), 'llamar');
+});

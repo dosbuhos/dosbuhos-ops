@@ -1,7 +1,7 @@
 import { MAS_VISTAS } from './mas.js';
 import { PLAN_VISTAS, urgentePlan, urgenteEventos } from './plan.js';
 import { LUNES_VISTAS } from './lunes.js';
-import { regla48de, cierreDe, REGLA_DESDE, AJUSTE_DESDE } from './regla.js';
+import { regla48de, cierreDe, REGLA_DESDE, AJUSTE_DESDE, SEMANAL_MES, SEMANAL_DESDE, SEMANA_PCT, SEMANA_TOPE, VENCIDA_DIAS, semanaDe, mesSemanal, lunesDe, sumaDias } from './regla.js';
 
 // Spark Equipo — phone-first UI. Every figure comes computed from /api/data; this file only lays it out.
 const $ = (id) => document.getElementById(id);
@@ -195,7 +195,7 @@ const semDe = (w, p) => D.semanas.find((r) => r.semana === w && r.persona === p)
 // Net sales (before taxes) of some sellers between two dates.
 const ventaNeta = (desde, hasta, quienes) => neto(D.ordenes.filter((o) => quienes.includes(o.vendedor) && o.fecha >= desde && o.fecha <= hasta).reduce((t, o) => t + (o.total || 0), 0));
 
-export { h, svg, lista, pill, chips, peso, dia, pct, api, S, MES, personas, vendedores, ancho, formulario, enviar, registrar, nuevaCuenta, pintar, cargar, ir, toca, regla48, puntualidad, ventaNeta, porConciliar };
+export { semanal, alDiaSem, h, svg, lista, pill, chips, peso, dia, pct, api, S, MES, personas, vendedores, ancho, formulario, enviar, registrar, nuevaCuenta, pintar, cargar, ir, toca, regla48, puntualidad, ventaNeta, porConciliar };
 export const datos = () => D;
 
 // ---- Inicio: where each person stands (sales and contacts against their goals), then the few things that cannot wait.
@@ -211,10 +211,29 @@ function regla48(p) { return regla48de(D.contactos, p, D.hoy, REGLA_DESDE); }
 // The month's punctuality: contacts logged within 48 hours out of all the month's contacts since the rule started. It is the
 // one number that adjusts the month's commission: 90% or more pays in full, 70 to 89% pays 15% less, under 70% pays 30% less.
 function puntualidad(p) {
-  const g = regla48(p), pc = g.n ? Math.round((g.n - g.tarde) / g.n * 100) : null;
-  const pago = pc == null ? 'sin registros en el mes: se retiene y se paga con 30% menos' : pc >= 90 ? 'comisión completa' : pc >= 70 ? 'comisión con 15% menos' : 'comisión con 30% menos';
-  return { ...g, pc, ok: pc != null && pc >= 90, texto: (pc == null ? 'Sin contactos registrados este mes desde que aplica la regla' : `${g.n - g.tarde} de ${g.n} contactos a tiempo (${pc}%)`) + ' · así, ' + pago };
+  const x = semanal(p).mes, pc = x.juzgadas ? Math.round((x.juzgadas - x.malas) / x.juzgadas * 100) : null;
+  const pago = x.ajuste ? `comisión con ${x.ajuste}% menos` : 'comisión completa';
+  return { pc, ok: !x.malas, texto: (x.juzgadas ? `${x.juzgadas - x.malas} de ${x.juzgadas} ${x.juzgadas === 1 ? 'semana' : 'semanas'} al día este mes` : 'Todavía no termina ninguna semana del mes') + ' · por ahora, ' + pago };
 }
+// The weekly rule (regla.js): this week as it stands, the last week that is over (frozen when it was), and the month.
+function semanal(p) {
+  const hoy = D.hoy, l = lunesDe(hoy), cong = D.semanas_regla || [], fr = (x) => cong.find((c) => c.semana === x && c.persona === p);
+  const ant = sumaDias(l, -7), ultima = ant < SEMANAL_DESDE ? null : fr(ant) || (sumaDias(ant, 7) < hoy ? semanaDe(D.contactos, D.seguimiento, p, ant) : null);
+  return { actual: semanaDe(D.contactos, D.seguimiento, p, l), ultima, mes: mesSemanal(D.contactos, D.seguimiento, cong, p, hoy.slice(0, 7), hoy) };
+}
+// Inicio: the weekly rule for one person. This week's gaps with the deadline, last week's verdict and the month so far.
+const diaL = (d) => `${['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][new Date(d + 'T12:00:00Z').getUTCDay()]} ${Number(d.slice(8, 10))}`;
+function reglaSemCard(p) {
+  const r = semanal(p), a = r.actual, u = r.ultima, x = r.mes, falta = [...a.razones.filter((t) => !/después del lunes/.test(t))];
+  const k = u && !u.al_dia ? 'bad' : falta.length ? 'warn' : 'ok';
+  const lista = (t, L, f) => (L.length ? h('details', {}, h('summary', {}, t), h('ul', { class: 'tard' }, L.slice(0, 40).map((c) => h('li', {}, f(c))))) : null);
+  return h('div', { class: 'r48 ' + k }, h('b', {}, 'CRM al día cada semana: ' + (falta.length ? `te falta para el ${diaL(a.limite)}` : 'esta semana vas al día')),
+    h('span', {}, (falta.length ? falta.join(' · ') + '. ' : '') + (u ? `La semana pasada: ${u.al_dia ? 'al día' : 'no estuvo al día (' + u.razones.join('; ') + ')'}. ` : '') +
+      `Este mes: ${x.malas ? `${x.malas} ${x.malas === 1 ? 'semana' : 'semanas'} sin estar al día, comisión con ${x.ajuste}% menos` : 'comisión completa por ahora'}. Cada semana cierra el lunes siguiente a las 9 pm.`),
+    lista('Contactos sin fecha de próximo contacto', a.sin_fecha, (c) => `${dia(c.fecha)} · ${c.cuenta || 'sin cuenta'}`),
+    lista(`Cuentas con más de ${VENCIDA_DIAS} días de vencido`, a.vencidas, (c) => `${c.cuenta} · tocaba el ${dia(c.proximo)} (${c.dias} días)`));
+}
+const alDiaSem = (p) => { const u = semanal(p).ultima; return u ? u.al_dia : null; };
 // Orders Zoho holds that may not be a sale. They stay out of the sales figures until someone says they are one.
 const TIPO_REV = { venta: 'Sí es venta', muestra: 'Muestra o cortesía', traspaso: 'Traspaso de inventario', no_venta: 'No es venta' };
 const revDe = () => (D.revision || []).filter((r) => !S.persona || r.vendedor === S.persona);
@@ -236,20 +255,27 @@ function cierreCard() {
   const C = D.cierres || [], quien = (D.reglas || {}).aplica_ajuste || 'Carlos', puede = D.yo.dueno || D.yo.persona === quien, gente = ['José Luis', 'Carlos', 'Daniel'];
   const cerrado = (m) => C.filter((c) => c.mes === m), ult = C.length ? C[0].mes : null;
   const err = h('p', { class: 'note aviso', role: 'alert', hidden: true }), di = (t) => { err.textContent = t; err.hidden = false; };
-  const fila = (p, c, tardios) => h('li', {}, h('div', { class: 'l1' }, h('span', {}, p), pill(pagoTxt(c), c.pct == null || c.ajuste >= 30 ? 'bad' : c.ajuste ? 'warn' : 'ok')),
+  // From December the close counts weeks (the weekly rule); before, contacts logged within 48 hours.
+  const fila = (p, c, tardios, sem) => sem ? h('li', {}, h('div', { class: 'l1' }, h('span', {}, p), pill(c.ajuste ? `Comisión con ${c.ajuste}% menos` : 'Comisión completa', c.ajuste >= 15 ? 'bad' : c.ajuste ? 'warn' : 'ok')),
+    h('div', { class: 'l2' }, c.contactos ? `${c.contactos - c.tarde} de ${c.contactos} ${c.contactos === 1 ? 'semana' : 'semanas'} con el CRM al día.` : 'Todavía no termina ninguna semana del mes.'),
+    tardios.length ? h('details', {}, h('summary', {}, `Por qué: ${tardios.length} ${tardios.length === 1 ? 'semana' : 'semanas'} sin estar al día`),
+      h('ul', { class: 'tard' }, tardios.map((t) => h('li', {}, `Semana del ${dia(t.semana)}: ${(t.razones || []).join('; ')}`)))) : null)
+    : h('li', {}, h('div', { class: 'l1' }, h('span', {}, p), pill(pagoTxt(c), c.pct == null || c.ajuste >= 30 ? 'bad' : c.ajuste ? 'warn' : 'ok')),
     h('div', { class: 'l2' }, c.pct == null ? 'Ningún contacto registrado en el mes desde que aplica la regla.' : `${c.contactos - c.tarde} de ${c.contactos} a tiempo (${c.pct}%).`),
     tardios.length ? h('details', {}, h('summary', {}, `Por qué: ${tardios.length} ${tardios.length === 1 ? 'contacto registrado tarde' : 'contactos registrados tarde'}`),
       h('ul', { class: 'tard' }, tardios.map((t) => h('li', {}, `${dia(t.fecha)} · ${t.cuenta || 'sin cuenta'} · registrado el ${dia(t.registrado)}, ${t.dias} días hábiles después`)))) : null);
   const bloque = (m) => { const L = cerrado(m), e = L[0];
     return [h('h3', {}, (e.ensayo ? 'Ensayo de ' : 'Ajuste de ') + mesTxt(m)), h('p', { class: 'note' }, `${e.ensayo ? 'Ensayo, no descuenta nada. Lo corrió' : 'Lo aplicó'} ${e.aplico || quien} el ${dia(e.aplicado)}.` + (e.ensayo ? '' : ' Contabilidad paga las comisiones del mes con este ajuste.')),
-      h('ul', { class: 'rows' }, L.map((c) => fila(c.persona, c, c.detalle || []))),
+      h('ul', { class: 'rows' }, L.map((c) => fila(c.persona, c, c.detalle || [], m >= SEMANAL_MES))),
       D.yo.dueno && !e.ensayo ? h('p', {}, h('button', { class: 'linkb', onclick: async () => { const r = await api('api/admin/preguntas', { reabrir_cierre: m }); if (r.error) return di(r.error); await cargar(); } }, 'Reabrir este cierre')) : null]; };
   // the month still open, as it would close today; and the month that just ended, waiting to be applied
-  const vivo = (m) => gente.map((p) => { const c = cierreDe(D.contactos, p, m, REGLA_DESDE); return fila(p, { pct: c.pc, ajuste: c.ajuste, contactos: c.n, tarde: c.tarde }, c.tardios); });
+  const vivo = (m) => gente.map((p) => { if (m >= SEMANAL_MES) { const x = mesSemanal(D.contactos, D.seguimiento, D.semanas_regla || [], p, m, D.hoy);
+      return fila(p, { ajuste: x.ajuste, contactos: x.juzgadas, tarde: x.malas }, x.semanas.filter((w) => w.terminada && !w.al_dia), true); }
+    const c = cierreDe(D.contactos, p, m, REGLA_DESDE); return fila(p, { pct: c.pc, ajuste: c.ajuste, contactos: c.n, tarde: c.tarde }, c.tardios); });
   const falta = ant >= REGLA_DESDE.slice(0, 7) && (!cerrado(ant).length || cerrado(ant)[0].ensayo), ens = ant < AJUSTE_DESDE;
   const aplicar = async () => { const r = await api('api/cierre', { mes: ant }); if (r.error) return di(r.error); await cargar(); };
-  return h('section', { class: 'card cierre' }, h('div', { class: 'name' }, 'Cierre del mes: ajuste por puntualidad', falta ? pill(`Falta ${ens ? 'el ensayo de' : 'aplicar'} ${MESL[Number(ant.slice(5, 7)) - 1]}`, 'warn') : null),
-    h('p', { class: 'note' }, `Al terminar el mes, ${quien} aplica el ajuste: Spark congela la puntualidad de cada quien con los contactos que llegaron tarde, y todos lo ven. El número no se edita; si un registro está mal, se corrige el registro. Con 90% o más a tiempo, comisión completa; de 70 a 89%, 15% menos; con menos, 30% menos.`),
+  return h('section', { class: 'card cierre' }, h('div', { class: 'name' }, 'Cierre del mes: ajuste por CRM al día', falta ? pill(`Falta ${ens ? 'el ensayo de' : 'aplicar'} ${MESL[Number(ant.slice(5, 7)) - 1]}`, 'warn') : null),
+    h('p', { class: 'note' }, hoyM >= SEMANAL_MES ? `Cada semana (lunes a domingo) el CRM tiene que estar al día a más tardar el lunes siguiente a las 9 pm: todos los contactos registrados, cada uno con fecha de próximo contacto (o la cuenta cerrada), y ninguna cuenta con más de ${VENCIDA_DIAS} días de vencido el seguimiento. Spark congela cada semana el martes temprano. Cada semana que no está al día cuesta ${SEMANA_PCT}% de la comisión del mes, hasta ${SEMANA_TOPE}%. La semana cuenta en el mes de su jueves. Al terminar el mes, ${quien} aplica el ajuste y todos lo ven; si un registro está mal, se corrige el registro.` : `Al terminar el mes, ${quien} aplica el ajuste: Spark congela la puntualidad de cada quien con los contactos que llegaron tarde, y todos lo ven. El número no se edita; si un registro está mal, se corrige el registro. Con 90% o más a tiempo, comisión completa; de 70 a 89%, 15% menos; con menos, 30% menos.`),
     falta && !cerrado(ant).length ? [h('h3', {}, `Así cerraría ${mesTxt(ant)}`), h('ul', { class: 'rows' }, vivo(ant))] : null,
     falta && puede ? h('p', {}, h('button', { class: 'btn', onclick: aplicar }, ens ? `${cerrado(ant).length ? 'Volver a correr' : 'Correr'} el ensayo de ${MESL[Number(ant.slice(5, 7)) - 1]}` : `Aplicar el ajuste de ${MESL[Number(ant.slice(5, 7)) - 1]}`)) : null, err,
     ult ? bloque(ult) : null,
@@ -264,15 +290,15 @@ function servicio(p) {
 }
 // Badge for how late the log is: fine up to 2 days, yellow at 3 and 4, red from 5 on (or with nothing logged at all).
 function regPill(p, w) {
-  const g = regla48(p), v = w && w.veredicto;
-  if (g.sin == null) return pill('Sin ningún registro', 'bad');
-  if (g.sin >= 5) return pill(`Sin registrar · ${g.sin} días`, 'bad');
-  if (g.sin >= 3) return pill(`Registro atrasado · ${g.sin} días`, 'warn');
-  return v && v !== 'Pendiente' ? pill(v, KIND[v]) : pill('Registro al corriente', 'ok');
+  const u = alDiaSem(p), v = w && w.veredicto;
+  if (u === false) return pill('CRM no estuvo al día la semana pasada', 'bad');
+  return v && v !== 'Pendiente' ? pill(v, KIND[v]) : pill('CRM al día', 'ok');
 }
 function urgente(p) {
   const U = [], nq = abiertasDe(p).length;
   if (nq) U.push({ k: 'bad', t: nq === 1 ? '1 pregunta de Eric sin responder' : `${nq} preguntas de Eric sin responder`, vista: 'buzon' });
+  if (p !== 'Tito') { const a = semanal(p).actual, sf = a.sin_fecha.length, ve = a.vencidas.length;
+    if (sf || ve) U.push({ k: 'bad', t: `CRM para el ${diaL(a.limite)}: ` + [sf ? `${sf} ${sf === 1 ? 'contacto' : 'contactos'} sin próxima fecha` : '', ve ? `${ve} ${ve === 1 ? 'cuenta vencida' : 'cuentas vencidas'}` : ''].filter(Boolean).join(' y '), d: `Si el lunes sigue así, la semana cuesta ${SEMANA_PCT}% de la comisión del mes.`, vista: 'seguimiento' }); }
   for (const u of [urgentePlan(p), urgenteEventos(p)]) if (u) U.push(u);   // commitments about to be due or overdue, and events never closed
   // Orders of theirs that Spark set apart: they count for nothing until the rep says what each one is.
   const rv = (D.revision || []).filter((r) => r.vendedor === p && r.estado === 'pendiente');
@@ -330,8 +356,7 @@ function marcador(p, compacto) {
       h('div', { class: 'cr' }, h('b', { class: e.perdidos.length ? 'down' : '' }, e.perdidos.length), h('span', {}, 'cuentas que dejaron de comprar')))] : null))((D.crecimiento || []).find((x) => x.persona === p)),
     h('h3', {}, 'Contactos'), h('button', { class: 'mbtn', onclick: () => ir('semanas', p) },
       fila('Semana', w ? w.contactos : 0, w ? w.meta : 0, n, true), fila('Mes', sumar(wm, (r) => r.contactos), sumar(wm, (r) => r.meta), n), fila('Año', sumar(ws, (r) => r.contactos), sumar(ws, (r) => r.meta), n), ws.length && ws[0].semana.slice(5, 7) !== '01' ? h('span', { class: 'mn' }, `El año cuenta desde el ${dia(ws[0].semana)} (primer registro).`) : null),
-    p !== 'Tito' ? ((g) => h('div', { class: 'r48 ' + (g.cumple ? 'ok' : g.sin != null && g.sin < 5 && !g.tarde ? 'warn' : 'bad') }, h('b', {}, 'Regla de 48 horas: ' + (g.cumple ? 'al corriente' : g.sin != null && g.sin < 5 && !g.tarde ? 'atrasado' : 'fuera')),
-      h('span', {}, g.sin == null ? 'Sin ningún registro.' : (g.sin === 0 ? 'El último contacto registrado es de hoy' : `El último contacto registrado es de hace ${g.sin} ${g.sin === 1 ? 'día hábil' : 'días hábiles'}`) + (g.n ? ` · ${g.n - g.tarde} de ${g.n} a tiempo este mes` : '') + (g.tarde ? ` · ${g.tarde} fuera de plazo` : '') + '. Sábados y domingos no cuentan. El variable del mes se paga con el registro al corriente.')))(regla48(p)) : null,
+    p !== 'Tito' ? reglaSemCard(p) : null,
     h('h3', {}, 'Urgente'), U.length ? h('ul', { class: 'foco' }, U.map((u) => h('li', { class: u.k === 'bad' ? 'cliente' : 'meta' }, h('button', { onclick: () => ir(u.vista, p) }, u.t), u.d ? h('span', {}, u.d) : null))) : h('p', { class: 'note' }, 'Nada urgente.'),
     nb ? h('p', { class: 'note', style: 'margin-top:10px' }, h('button', { class: 'linkb', onclick: () => ir('buzon', p) }, nb === 1 ? '1 nota en el Buzón' : `${nb} notas en el Buzón`)) : null);
   card.querySelectorAll('.mn').forEach((e) => { e.textContent = quien(e.textContent); });
@@ -762,19 +787,19 @@ const VISTAS = {
         filtros ? [h('h3', {}, 'Filtros para cobrar el variable'), h('ul', { class: 'foco' }, filtros.map(([ok, t, d]) => h('li', { class: ok ? 'bien' : 'cliente' }, h('b', {}, (ok ? 'Cumple · ' : 'No cumple · ') + t), d ? h('span', {}, d) : null)))] : null,
         serv ? [h('h3', {}, serv[0]), h('p', { class: 'note' }, serv[1])] : null); };
     const cap = (x) => Math.max(0, Math.min(1, x));
-    const pun = (p) => { const u = puntualidad(p); return [u.ok, 'Puntualidad del mes', u.texto]; }, ser = (p) => { const v = servicio(p); return [`Servicio al cliente este mes: ${v.n} de 4`, v.texto + '. Cuenta lo registrado con esas actividades.']; };
+    const pun = (p) => { const u = puntualidad(p); return [u.ok, 'Semanas con el CRM al día', u.texto]; }, ser = (p) => { const v = servicio(p); return [`Servicio al cliente este mes: ${v.n} de 4`, v.texto + '. Cuenta lo registrado con esas actividades.']; };
     const ejecutivo = (p) => { const v = venta(p), m = meta(p), pc = m ? v / m : 0, e = (D.crecimiento || []).find((x) => x.persona === p) || { nuevos: [] }, cal = e.nuevos.filter((c) => neto(c.monto) >= 3500).length;
-      const mios = F.filter((f) => f.vendedor === p), venc = mios.filter((f) => (f.dias || 0) > 30), g = regla48(p);
+      const mios = F.filter((f) => f.vendedor === p), venc = mios.filter((f) => (f.dias || 0) > 30);
       return tarjeta(p, 'Ejecutivo comercial', [['Ingresos contra presupuesto', 70, `${peso(v)} de ${peso(m)} a la fecha (${Math.round(pc * 100)}%)`, 70 * cap(pc)],
         ['Cuentas nuevas calificadas', 15, `${cal} del año con $3,500 o más`, null, 'El documento no fija meta mensual; falta definirla.'], ['Copeos activos (VPC)', 15, 'El CRM todavía no registra copeos', null]],
-        [[!venc.length, 'Cartera al corriente', venc.length ? `${peso(saldo(venc))} con más de 30 días de vencido en ${new Set(venc.map((f) => f.cliente)).size} clientes` : ''], [g.cumple, 'Registro en CRM dentro de 48 horas', g.sin == null ? 'Sin ningún registro' : `Último registro hace ${g.sin} días`], pun(p)], ser(p)); };
+        [[!venc.length, 'Cartera al corriente', venc.length ? `${peso(saldo(venc))} con más de 30 días de vencido en ${new Set(venc.map((f) => f.cliente)).size} clientes` : ''], [alDiaSem(p) !== false, 'CRM al día la semana pasada', (semanal(p).ultima || { razones: [] }).razones.join('; ')], pun(p)], ser(p)); };
     const director = (p) => { const vs = vendedores(), v = sumar(vs, venta), m = sumar(vs, meta), pc = m ? v / m : 0, ct = cartera(F), DP = D.prospectos.filter((x) => x.de_carlos), dist = DP.filter((x) => x.avance === 'Catalogado').length;
       return tarjeta(p + ' · Dirección comercial', 'Director comercial', [['Venta del equipo contra presupuesto', 35, `${peso(v)} de ${peso(m)} (${Math.round(pc * 100)}%)`, 35 * cap(pc)],
         ['Distribuidores activados y recomprando', 25, `${dist} de ${DP.length} prospectados ya catalogados`, 0, 'Solo cuenta con 2 pedidos o más y 5 cuentas activas. Ninguno llega todavía.'],
         ['Cuentas clave ganadas', 20, 'Spark no las registra todavía', null], ['Cartera del equipo al corriente', 10, `${ct}% al corriente (meta 90%)`, 10 * cap(ct / 90)],
         ['Productividad por ejecutivo', 5, `${Math.round(pc * 100)}% del presupuesto por persona`, 5 * cap(pc)], ['Apoyo en construcción de marca', 5, 'Spark no lo registra todavía', null]]); };
     const embajador = (p) => tarjeta(p, 'Embajador de marca', [['Mantener catalogación y recompra', 50, 'Falta el reporte de venta por cuenta del distribuidor', null], ['Catalogaciones nuevas con pedido', 20, 'Sin dato', null], ['Colocaciones a copeo', 15, 'Sin dato', null], ['Mezcla premium', 5, 'Sin dato', null], ['Tasa de resurtido', 5, 'Sin dato', null], ['Apoyo en construcción de marca', 5, 'Sin dato', null]],
-      [[regla48(p).cumple, 'Registro en CRM dentro de 48 horas', ''], pun(p)], ser(p));
+      [[alDiaSem(p) !== false, 'CRM al día la semana pasada', (semanal(p).ultima || { razones: [] }).razones.join('; ')], pun(p)], ser(p));
     const ps = personas().filter((p) => p !== 'Tito');
     return h('div', {}, revAviso(), cierreCard(), h('p', { class: 'note' }, 'Estimado con los tableros de junio de 2026. Ventas del año a la fecha, antes de impuestos. No sustituye el cálculo de comisiones.'),
       h('div', { class: 'grid3' }, ps.flatMap((p) => (p === 'Daniel' ? [embajador(p)] : p === 'Carlos' ? [director(p), ejecutivo(p)] : [ejecutivo(p)]))));
@@ -822,8 +847,9 @@ async function api(path, body) {
 }
 
 function pintar() {
-  const admin = D.yo.admin, wide = ancho(), yo = PANT.get(S.vista) || PANT.get('hoy'), mia = seccionDe(S.vista);
-  const nPend = sinLeer(), puede = (x) => (!x[3] || admin) && (x[0] !== 'lunes' || !!D.lunes);   // the Monday review shows once the plan is published
+  const admin = D.yo.admin, wide = ancho(), nPend = sinLeer(), puede = (x) => (!x[3] || admin) && (x[0] !== 'lunes' || !!D.lunes);   // the Monday review shows once the plan is published
+  if (PANT.get(S.vista) && !puede(PANT.get(S.vista))) S.vista = 'hoy';   // a screen someone may not see (typed in the address) opens Inicio
+  const yo = PANT.get(S.vista) || PANT.get('hoy'), mia = seccionDe(S.vista);
   if (mia) (S.ult = S.ult || {})[mia[0]] = S.vista;                       // each section reopens on the screen you left it on
   const entrar = ([k, , , L]) => ir((S.ult && S.ult[k] && PANT.has(S.ult[k]) && puede(PANT.get(S.ult[k])) && S.ult[k]) || L.find(puede)[0]);
   const boton = (sec) => h('button', { 'aria-current': mia && mia[0] === sec[0] ? 'page' : null, onclick: () => entrar(sec) }, icono(sec[2]), h('span', {}, sec[1]));

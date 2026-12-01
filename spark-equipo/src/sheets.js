@@ -20,9 +20,26 @@ async function googleToken(sa) {
   return j.access_token;
 }
 
+// "Próximo contacto" is often typed as text ("3 dic", "24 Nov", "3/12", "3 de diciembre"). Turned into a date so Seguimiento and
+// the weekly rule can read it. The year is the contact's, or the next one when the month is well before the contact's.
+const MESES = { ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, set: 9, oct: 10, nov: 11, dic: 12 };
+export function proximoFecha(txt, fecha) {
+  const t = String(txt || '').trim().toLowerCase();
+  if (!t || /^\d{4}-\d{2}-\d{2}$/.test(t)) return String(txt || '').trim();
+  let d, m, y;
+  const a = t.match(/^(\d{1,2})\s*(?:de\s+)?([a-zá-ú]{3})[a-zá-ú]*\.?(?:\s*(?:de\s+)?(\d{4}))?$/), b = t.match(/^(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?$/);
+  if (a && MESES[a[2]]) [d, m, y] = [+a[1], MESES[a[2]], a[3] ? +a[3] : null];
+  else if (b) [d, m, y] = [+b[1], +b[2], b[3] ? +(b[3].length === 2 ? '20' + b[3] : b[3]) : null];
+  else return String(txt).trim();
+  if (m < 1 || m > 12 || d < 1 || d > 31) return String(txt).trim();
+  if (!y) { const fy = +fecha.slice(0, 4), fm = +fecha.slice(5, 7); y = m < fm - 6 ? fy + 1 : fy; }
+  const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  return new Date(iso + 'T12:00:00Z').toISOString().slice(0, 10) === iso ? iso : String(txt).trim();
+}
+
 export function rowsFromValues(persona, values) {
   return (values || []).slice(1).filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(String(r[0] || '').trim()))
-    .map((r) => ({ persona, ...Object.fromEntries(COLS.map((k, i) => [k, String(r[i] ?? '').trim()])) }));
+    .map((r) => { const o = { persona, ...Object.fromEntries(COLS.map((k, i) => [k, String(r[i] ?? '').trim()])) }; o.proximo = proximoFecha(o.proximo, o.fecha); return o; });
 }
 
 // Email the CRM sheet has to be shared with (viewer is enough).
