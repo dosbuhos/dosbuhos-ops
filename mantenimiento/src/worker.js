@@ -260,6 +260,9 @@ async function enter(request, env) {
   if (!u.provider_id && u.phone_key) await env.DB.prepare('UPDATE users SET provider_id = ? WHERE id = ? AND provider_id IS NULL').bind(await cardFor(env, u.name, u.phone, u.phone_key), u.id).run();
   return startSession(env, u.id);
 }
+const DIAS_ES = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const MESES_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const dayEs = (d) => { const x = new Date(d + 'T12:00:00Z'); return `${DIAS_ES[x.getUTCDay()]} ${x.getUTCDate()} ${MESES_ES[x.getUTCMonth()]}`; };
 const first = (n) => String(n || '').trim().split(/\s+/)[0];
 
 async function changePassword(request, env, user) {
@@ -340,12 +343,12 @@ function taskSelect({ list = false } = {}) {
   const cols = list
     ? `t.id, t.title, substr(t.description, 1, 240) AS description, t.kind, t.area_id, t.equipment_id, t.priority, t.status,
        t.provider_id, t.due_date, t.cost, t.created_by, t.created_at, t.updated_at, t.completed_at, t.wait_reason, t.pm_id,
-       t.postponed, t.first_due, t.est_min, t.plan_min, t.place, t.checks, t.when_ok, t.pet_id`
+       t.postponed, t.first_due, t.est_min, t.plan_min, t.place, t.checks, t.when_ok, t.pet_id, t.coord_by`
     : 't.*';
   return `
   SELECT ${cols}, a.name AS area_name, a.color AS area_color, e.name AS equipment_name,
          p.name AS provider_name, p.kind AS provider_kind, p.specialty AS provider_specialty, p.phone AS provider_phone,
-         u.name AS created_by_name, pt.name AS pet_name,
+         u.name AS created_by_name, pt.name AS pet_name, cu.name AS coord_name,
          (SELECT MIN(ph.id) FROM photos ph WHERE ph.task_id = t.id) AS thumb_id,
          (SELECT COUNT(*) FROM photos ph WHERE ph.task_id = t.id) AS photo_count,
          (SELECT COUNT(*) FROM task_notes n WHERE n.task_id = t.id AND n.kind = 'nota') AS note_count
@@ -354,7 +357,15 @@ function taskSelect({ list = false } = {}) {
   LEFT JOIN equipment e ON e.id = t.equipment_id
   LEFT JOIN providers p ON p.id = t.provider_id
   LEFT JOIN users u ON u.id = t.created_by
+  LEFT JOIN users cu ON cu.id = t.coord_by
   LEFT JOIN pets pt ON pt.id = t.pet_id`;
+}
+// Who may give a job to whom (Eric, 1 Dec 2026): administrators to anyone; everyone else to an externo they call
+// themselves, or to their own card. The team's own calendars stay with the administrators.
+const provKind = async (env, pid) => (pid ? (await env.DB.prepare('SELECT kind FROM providers WHERE id = ?').bind(pid).first() || {}).kind || null : null);
+function checkAssign(user, pid, kind) {
+  if (!pid || isAdmin(user) || kind === 'externo' || pid === user.provider_id) return;
+  fail(403, 'Solo un administrador le asigna trabajo al equipo. Asígnalo a un externo o tómalo tú.');
 }
 const getTask = (env, id) => env.DB.prepare(`${taskSelect()} WHERE t.id = ?`).bind(id).first();
 
@@ -377,7 +388,7 @@ async function tasksApi(request, env, url, user, seg, method) {
     if (view === 'open') where.push(`t.status IN ${OPEN_SQL}`);
     else if (view === 'done') where.push("t.status IN ('hecha','cancelada')");
     if (q.get('provider')) { where.push('t.provider_id = ?'); params.push(int(q.get('provider'))); }
-    if (q.get('mine')) { where.push('(t.created_by = ? OR (t.provider_id IS NOT NULL AND t.provider_id = ?))'); params.push(user.id, user.provider_id || -1); }
+    if (q.get('mine')) { where.push('(t.created_by = ? OR t.coord_by = ? OR (t.provider_id IS NOT NULL AND t.provider_id = ?))'); params.push(user.id, user.id, user.provider_id || -1); }
     if (q.get('equipment')) { where.push('t.equipment_id = ?'); params.push(int(q.get('equipment'))); }
     if (q.get('area')) { where.push('t.area_id = ?'); params.push(int(q.get('area'))); }
     if (q.get('pet')) { where.push('t.pet_id = ?'); params.push(int(q.get('pet'))); }
@@ -407,7 +418,11 @@ async function tasksApi(request, env, url, user, seg, method) {
     // No day unless the person reporting picks one: everything new waits in the Bandeja, urgent included, so that
     // days fill up because someone planned them and not because things were reported (Eric, 23 Nov 2026).
     // Only administrators put things on the calendar (Eric, 25 Nov 2026); the others say when suits them (when_ok).
-    const dueDate = isDate(b.due_date) && (isAdmin(user) || kind === 'servicio' || (!!user.provider_id && int(b.provider_id) === user.provider_id)) ? b.due_date : null;
+    const pkind = await provKind(env, int(b.provider_id));
+    checkAssign(user, int(b.provider_id), pkind);
+    // ...and whoever calls an externo also says when they come
+    const dueDate = isDate(b.due_date) && (isAdmin(user) || kind === 'servicio' || pkind === 'externo' || (!!user.provider_id && int(b.provider_id) === user.provider_id)) ? b.due_date : null;
+    const coordBy = !isAdmin(user) && kind !== 'servicio' && pkind === 'externo' ? user.id : null;
     // a service already done: its date goes in at midday Mexico time (18:00 UTC)
     const completedAt = status === 'hecha' ? (isDate(b.completed_date) ? `${b.completed_date} 18:00:00` : null) : null;
     let areaId = int(b.area_id);
@@ -423,13 +438,14 @@ async function tasksApi(request, env, url, user, seg, method) {
     const who = await providerName(env, providerId);
     const r = await env.DB.prepare(
       `INSERT INTO tasks (title, description, kind, area_id, equipment_id, priority, status, provider_id,
-                          due_date, first_due, cost, created_by, completed_at, place, when_ok, pet_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, CASE WHEN ? = 'hecha' THEN datetime('now') END), ?, ?, ?)`
+                          due_date, first_due, cost, created_by, completed_at, place, when_ok, pet_id, coord_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, CASE WHEN ? = 'hecha' THEN datetime('now') END), ?, ?, ?, ?)`
     ).bind(title, str(b.description, 4000), kind, areaId, equipmentId, priority, status, providerId,
-      dueDate, dueDate, num(b.cost), user.id, completedAt, status, place, str(b.when_ok, 120), int(b.pet_id)).run();
+      dueDate, dueDate, num(b.cost), user.id, completedAt, status, place, str(b.when_ok, 120), int(b.pet_id), coordBy).run();
     const newId = r.meta.last_row_id;
     let log = kind === 'servicio' ? `Servicio registrado por ${user.name}` : `Reportado por ${user.name}`;
     if (who) log += `, asignado a ${who}`;
+    if (coordBy && dueDate) log += `, viene el ${dayEs(dueDate)}`;
     await addNote(env, newId, user.id, log, 'sistema');
     return json({ task: await getTask(env, newId) }, 201);
   }
@@ -542,17 +558,26 @@ async function tasksApi(request, env, url, user, seg, method) {
         logs.push(`Estado: de ${statusLabel(t.status, t.wait_reason)} a ${statusLabel(b.status, wait)}`);
       }
     }
-    if ('provider_id' in b && int(b.provider_id) !== t.provider_id) {
-      const pid = int(b.provider_id);
-      const who = await providerName(env, pid);
-      sets.push('provider_id = ?'); params.push(pid);
-      logs.push(who ? (t.provider_name ? `Pasó de ${t.provider_name} a ${who}` : `Asignado a ${who}`) : 'Quedó sin asignar');
+    let coordNow = t.coord_by;
+    const pidNow = 'provider_id' in b ? int(b.provider_id) : t.provider_id;
+    const kindNow = 'provider_id' in b ? await provKind(env, pidNow) : t.provider_kind;
+    if ('provider_id' in b && pidNow !== t.provider_id) {
+      checkAssign(user, pidNow, kindNow);
+      const who = await providerName(env, pidNow);
+      sets.push('provider_id = ?'); params.push(pidNow);
+      const by = isAdmin(user) ? '' : `${first(user.name)} lo `;
+      logs.push(who ? (t.provider_name ? `${by ? by + 'pasó' : 'Pasó'} de ${t.provider_name} a ${who}` : `${by ? by + 'asignó' : 'Asignado'} a ${who}`) : 'Quedó sin asignar');
+      // someone who isn't an administrator calls an externo: they follow it up. Anything else: nobody does.
+      coordNow = kindNow !== 'externo' ? null : isAdmin(user) ? t.coord_by : user.id;
+      if (coordNow !== t.coord_by) { sets.push('coord_by = ?'); params.push(coordNow); }
     }
     const newDay = 'due_date' in b && (isDate(b.due_date) ? b.due_date : null) !== t.due_date;
     const newHour = 'plan_min' in b && (int(b.plan_min) ?? null) !== (t.plan_min ?? null);
     // Administrators schedule anything; anyone else, only what is theirs to do, on their own calendar (Eric, 25 Nov 2026).
-    const mineToDo = !!user.provider_id && t.provider_id === user.provider_id && !('provider_id' in b && int(b.provider_id) !== user.provider_id);
-    if ((newDay || newHour) && !isAdmin(user) && !mineToDo) fail(403, 'Solo un administrador agenda lo de otros. Escribe en el reporte cuándo te conviene.');
+    const mineToDo = !!user.provider_id && pidNow === user.provider_id;
+    // the day an externo comes is set by whoever called them, or whoever reported it (Eric, 1 Dec 2026)
+    const myExterno = kindNow === 'externo' && (coordNow === user.id || t.created_by === user.id);
+    if ((newDay || newHour) && !isAdmin(user) && !mineToDo && !myExterno) fail(403, 'Solo un administrador agenda lo de otros. Escribe en el reporte cuándo te conviene.');
     if ('when_ok' in b) {
       const v = str(b.when_ok, 120);
       if (v !== (t.when_ok || null)) { sets.push('when_ok = ?'); params.push(v); logs.push(v ? `Le conviene: ${v}` : 'Quitó cuándo le conviene'); }

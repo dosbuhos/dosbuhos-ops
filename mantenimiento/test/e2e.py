@@ -52,9 +52,19 @@ with sync_playwright() as p:
     pg.goto(BASE + '/'); expect(tab(pg)).to_contain_text('Bandeja'); expect(pg.locator('.mbar a:has-text("Lo mío")')).to_have_count(0)
     pg.click('[data-go=filter]'); pg.click('.sheet [data-who=mio]'); pg.click('.sheet [data-act="1"]'); expect(pg.locator('.fchips .fchip')).to_contain_text('Lo mío')
     pg.click('.fchips [data-clear=who]'); expect(pg.locator('.fchips')).to_have_count(0)
-    pg.goto(BASE + '/#/nuevo'); expect(pg.locator('#r-when')).to_have_count(1); expect(pg.locator('#r-due')).to_have_count(0)
+    pg.goto(BASE + '/#/nuevo'); expect(pg.locator('#r-when')).to_have_count(1); expect(pg.locator('#r-due')).to_be_hidden()
     r = pg.evaluate("() => fetch('/api/tasks/1', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ due_date: '2030-01-01' }) }).then((r) => r.status)"); assert r == 403, r
-    step('the team: opens on the Bandeja with Lo mío as a filter, suggests when instead of scheduling; the server refuses a day from them')
+    # ...but anyone may call an externo: only externos and themselves are offered, and with an externo they say the day it comes
+    pg.click('#r-form details.more summary')
+    assert pg.locator('#r-who optgroup option', has_text='Adrián').count() == 0 and pg.locator('#r-who option', has_text='Octavio').count() == 1
+    pg.fill('#r-title', 'Se atoró la chapa de la bodega'); pg.click('.r-areas button >> nth=0') if pg.locator('.r-areas button').count() else None
+    pg.select_option('#r-who', label='Octavio Tovar (Carpintería)'); expect(pg.locator('#r-due')).to_be_visible()
+    day2 = str(dt.date.today() + dt.timedelta(days=2)); pg.fill('#r-due', day2)
+    r = pg.evaluate("(d) => fetch('/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Se atoró la chapa de la bodega', provider_id: %d, due_date: d }) }).then((r) => r.json())" % STATE['prov']['Octavio Tovar'], day2)
+    assert r['task']['due_date'] == day2 and r['task']['coord_by'] == STATE['rosa_id'], r
+    r2 = pg.evaluate("() => fetch('/api/tasks/1', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ provider_id: %d }) }).then((r) => r.status)" % STATE['prov']['Adrián']); assert r2 == 403, r2
+    pg.goto(BASE + '/#/p/%d' % r['task']['id']); expect(pg.locator('.cell', has_text='Lo hace')).to_contain_text('Lo coordina tú')
+    step('the team: Bandeja with Lo mío as a filter, suggest when; they may call an externo and say the day it comes, but not fill the team\'s calendars')
     rq.patch(BASE + '/api/users/%d' % STATE['rosa_id'], json={'role': 'admin'}, cookies={'mt_sid': SIDS[0]}).raise_for_status()   # from here on she plans, as Adrián does
     pg.goto(BASE + '/#/semana'); expect(pg.locator('.foldrow [data-who]')).to_have_value(str(pg.evaluate('myCard()')))   # the team's calendar opens on their own
     pg.evaluate("localStorage.removeItem('mt_pl')")                                                                        # as an administrator she plans everyone's
@@ -140,7 +150,7 @@ with sync_playwright() as p:
     pg.set_input_files('#ed-pick-gal', JPG_PATH); expect(pg.locator('.sheet [data-local] .ph')).to_have_count(1); pg.click('.sheet [data-act="1"]')
     expect(pg.locator('.hero h2')).to_have_text('Se cayó la canaleta de la entrada principal')
     expect(pg.locator('#d-photos .ph[data-photo]')).to_have_count(2, timeout=15000)   # the edit sheet adds photos too
-    expect(pg.locator('.composer label.cam[for="d-file"]')).to_be_visible()           # and so does the camera by the note box
+    expect(pg.locator('.composer label.cam[for="d-file-cam"]')).to_be_visible(); expect(pg.locator('#d-photos label[for="d-file-cam"]')).to_have_count(1); expect(pg.locator('#d-photos label[for="d-file"]')).to_have_count(1)   # camera by the note box; camera and gallery by the photos
     cj = ctx(SIDS[2]); pj = cj.new_page(); pj.goto(BASE + f'/#/p/{tid}'); pj.click('[data-menu]')
     assert pj.locator('.sheet .opt:has-text("Eliminar")').count() == 0     # Jaime is not an admin
     code = lambda method, path, body=None: pj.evaluate("([m, p, b]) => fetch('/api' + p, { method: m, headers: b ? { 'content-type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined }).then((r) => r.status)", [method, path, body])

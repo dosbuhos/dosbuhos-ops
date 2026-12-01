@@ -118,8 +118,8 @@ t12 = task(adrian, title='Recibir al herrero para la reja del estacionamiento', 
 patch(adrian, '/tasks/%d' % t12, {'plan_min': 10 * 60, 'est_min': 120})
 # done ones
 for title, area, who, note, cost in [('Destapar coladera de la cocina', 'Restaurante', 'Chuy Hernández', 'Se destapó y se limpió la trampa.', 600), ('Arreglar chapa del almacén', 'Bodega y cava', 'Adrián', 'Se cambió la chapa.', 350), ('Reponer vidrio roto del salón', 'Eventos', 'Octavio Tovar', None, 1200)]:
-    tid = task(lupita, title=title, area_id=A[area], priority=3, provider_id=P[who])
+    tid = task(lupita if who != 'Adrián' else adrian, title=title, area_id=A[area], priority=3, provider_id=P[who])   # the team doesn't give work to the house
     patch(adrian, '/tasks/%d' % tid, {'status': 'hecha', 'note': note, 'cost': cost})
 print('seeded', {'tasks': t12, 'equipment': E})
 json.dump({'pass': PASS, 'rosa_code': pend['code'], 'rosa_id': pend['id'], 'sids': [eric.sid, adrian.sid, jaime.sid, lupita.sid],
-           'urgent': t1, 'photo': t2, 'late': t3, 'plain': t4, 'far': t5, 'mine': t6, 'eq': E['chiller'], 'eq2': E['refri'], 'ext': P['Chuy Hernández'], 'plan': 1}, open(STATE, 'w'))
+           'urgent': t1, 'photo': t2, 'late': t3, 'plain': t4, 'far': t5, 'mine': t6, 'eq': E['chiller'], 'eq2': E['refri'], 'ext': P['Chuy Hernández'], 'plan': 1, 'prov': P}, open(STATE, 'w'))

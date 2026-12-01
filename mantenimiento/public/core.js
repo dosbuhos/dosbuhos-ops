@@ -358,13 +358,16 @@ function bindStrip(root) {
     if (c) st.onscroll = () => { c.textContent = `${Math.min(st.children.length, Math.round(st.scrollLeft / st.clientWidth) + 1)} / ${st.children.length}`; };
   });
 }
-function photoGrid(photos, inputId, { add = true, label = 'Agregar foto', big = false } = {}) {
-  const input = add ? `<input type="file" id="${inputId}" accept="image/*" multiple hidden>` : '';
-  if (big && photos.length) return `${photoStrip(photos)}${add ? `<label class="b line sm addphoto more" for="${inputId}" role="button" tabindex="0">${ic('camera')}${label}</label>` : ''}${input}`;
-  if (!photos.length) return add ? `<label class="b line block addphoto" for="${inputId}" role="button" tabindex="0">${ic('camera')}${label}</label>${input}` : '';
+// Adding photos always offers both: the camera, and the photos already on the phone (Eric, 1 Dec 2026)
+function photoGrid(photos, inputId, { add = true, label = 'Tomar foto', big = false } = {}) {
+  const input = add ? `<input type="file" id="${inputId}-cam" accept="image/*" capture="environment" hidden><input type="file" id="${inputId}" accept="image/*" multiple hidden>` : '';
+  const btns = (cls) => `<div class="pickbtns ${cls}"><label class="b tonal grow" for="${inputId}-cam" role="button" tabindex="0">${ic('camera')}${label}</label>
+    <label class="b line" for="${inputId}" role="button" tabindex="0" aria-label="Elegir de la galería">${ic('image')}<span class="hide-s">Galería</span></label></div>`;
+  if (big && photos.length) return `${photoStrip(photos)}${add ? btns('more') : ''}${input}`;
+  if (!photos.length) return add ? `${btns('addphoto')}${input}` : '';
   return `<div class="photos" data-grid="${inputId}">
     ${photos.map((p) => `<button class="ph" type="button" data-photo="${p.id}" data-uid="${p.user_id}" aria-label="Ver foto"><img loading="lazy" src="/api/photos/${p.id}?t=1" alt=""></button>`).join('')}
-    ${add ? `<label class="ph add" for="${inputId}" role="button" tabindex="0">${ic('camera')}<span>${label}</span></label>` : ''}
+    ${add ? `<label class="ph add" for="${inputId}-cam" role="button" tabindex="0">${ic('camera')}<span>${label}</span></label><label class="ph add" for="${inputId}" role="button" tabindex="0">${ic('image')}<span>Galería</span></label>` : ''}
   </div>${input}`;
 }
 function bindPhotoGrid(root, inputId, uploadPath, reload) {
@@ -372,10 +375,9 @@ function bindPhotoGrid(root, inputId, uploadPath, reload) {
   $$('[data-photo]', root).forEach((el) => {
     el.onclick = () => openViewer(el.dataset.photo, { canDelete: isAdmin() || Number(el.dataset.uid) === S.user.id, onDelete: reload });
   });
-  const input = $('#' + inputId, root);
+  [$('#' + inputId, root), $('#' + inputId + '-cam', root)].forEach((input) => {
   if (!input) return;
-  const lbl = $(`label[for="${inputId}"]`, root);
-  if (lbl) lbl.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } };
+  $$(`label[for="${input.id}"]`, root).forEach((lbl) => (lbl.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } }));
   input.onchange = async () => {
     const files = [...input.files];
     input.value = '';
@@ -384,6 +386,7 @@ function bindPhotoGrid(root, inputId, uploadPath, reload) {
     if (ok) toast(ok === 1 ? 'Foto guardada' : `${ok} fotos guardadas`);
     reload();
   };
+  });
 }
 // Photos picked in a form before the thing exists (a new report, "hecho" with a photo). `list` fills with Files.
 function pickerHtml(id, { label = 'Tomar foto' } = {}) {
@@ -543,7 +546,7 @@ function drawNav(tab) {
     NAV.className = 'nav dtop';
     NAV.innerHTML = `<div class="brandrow">
         ${cal ? `<button type="button" class="ibtn" data-go="panel" aria-pressed="${!!P.panel}" aria-label="${lists}" title="${lists}">${ic('side')}</button>` : ''}
-        <a class="dbrand" href="#/" data-tab aria-label="Esmero: ir a hoy"><img class="bmark" src="/icon.svg?v=49" alt="" width="26" height="26"><span>Esmero</span></a></div>
+        <a class="dbrand" href="#/" data-tab aria-label="Esmero: ir a hoy"><img class="bmark" src="/icon.svg?v=51" alt="" width="26" height="26"><span>Esmero</span></a></div>
       <div class="zoom" role="group" aria-label="Vista">
         <a href="#/" data-tab ${tab === 'dia' ? 'aria-current="page"' : ''}>Día</a><a href="#/semana" data-tab ${tab === 'semana' ? 'aria-current="page"' : ''}>Semana</a><a href="#/mes" data-tab ${tab === 'mes' ? 'aria-current="page"' : ''}>Mes</a></div>
       ${cal ? `<div class="steps"><button type="button" class="ibtn" data-step="-1" aria-label="${unit} anterior">${ic('back')}</button>
@@ -707,13 +710,14 @@ function unassignedLabel() {
   const co = S.settings.coordinator ? provOf(S.settings.coordinator) : null;
   return co ? `Sin asignar (lo decide ${first(co.name)})` : 'Sin asignar';
 }
-function contactOptions(selected, emptyLabel) {
-  const avail = S.providers.filter((p) => p.active || p.id === Number(selected));
+function contactOptions(selected, emptyLabel, assign = false) {
+  // assign: someone who is not an administrator gives a job to an externo or takes it themselves (Eric, 1 Dec 2026)
+  const avail = S.providers.filter((p) => (p.active || p.id === Number(selected)) && (!assign || p.kind === 'externo' || p.id === myCard() || p.id === Number(selected)));
   const opt = (p) => `<option value="${p.id}" ${Number(selected) === p.id ? 'selected' : ''}>${esc(p.name)}${p.specialty ? ' (' + esc(p.specialty) + ')' : ''}</option>`;
   const ints = avail.filter((p) => p.kind === 'interno');
   const exts = avail.filter((p) => p.kind === 'externo');
   return `<option value="">${esc(emptyLabel)}</option>
-    ${ints.length ? `<optgroup label="Equipo de la casa">${ints.map(opt).join('')}</optgroup>` : ''}
+    ${ints.length ? `<optgroup label="${assign ? 'Tú' : 'Equipo de la casa'}">${ints.map(opt).join('')}</optgroup>` : ''}
     ${exts.length ? `<optgroup label="Externos">${exts.map(opt).join('')}</optgroup>` : ''}`;
 }
 function equipmentOptions(areaId, selected, emptyLabel = 'Ninguno') {

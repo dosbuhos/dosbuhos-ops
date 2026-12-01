@@ -5,10 +5,10 @@
    - photos never change once uploaded (each has its own id), so once seen they are served from the phone.
    Writes (reports, changes, notes, photos) are not handled here: the page keeps them in its outbox (offline.js) and
    sends them when there is signal. Bump V with the ?v= in index.html. */
-const V = 'esmero-49';
-const SHELL = ['/', '/app.css?v=49', '/core.js?v=49', '/offline.js?v=49', '/app.js?v=49', '/planner.js?v=49', '/more.js?v=49',
+const V = 'esmero-51';
+const SHELL = ['/', '/app.css?v=51', '/core.js?v=51', '/offline.js?v=51', '/app.js?v=51', '/planner.js?v=51', '/more.js?v=51',
   '/fonts/geist-400.woff2', '/fonts/geist-500.woff2', '/fonts/geist-600.woff2', '/fonts/geist-700.woff2',
-  '/logo-word.png', '/icon.svg?v=49', '/icon-192.png?v=49', '/icon-180.png?v=49', '/manifest.webmanifest'];
+  '/logo-word.png', '/icon.svg?v=51', '/icon-192.png?v=51', '/icon-180.png?v=51', '/manifest.webmanifest'];
 const API = 'esmero-api';      // the last answer to each GET, kept across versions
 const PHOTOS = 'esmero-photos';
 const WAIT_MS = 6000;         // a weak signal: after this long, show what we have

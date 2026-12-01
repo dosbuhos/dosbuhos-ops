@@ -29,7 +29,7 @@ function showEnter(step = 'pass', ctx = {}) {
        ${pw('en-pass', 'Contraseña', 'current-password')}`;
   APP.innerHTML = `<div class="enter">
     <img class="logo" src="/logo-word.png" alt="Dos Búhos" width="183" height="40">
-    <h1 class="ebrand"><img src="/icon.svg?v=49" alt="" width="40" height="40">Esmero</h1>
+    <h1 class="ebrand"><img src="/icon.svg?v=51" alt="" width="40" height="40">Esmero</h1>
     <form id="en-form" novalidate>${body}
       <p class="err hidden" id="en-err" role="alert"></p>
       <button class="b block lg" type="submit" id="en-go">${step === 'new' ? 'Guardar y entrar' : 'Entrar'}</button>
@@ -231,7 +231,7 @@ async function whenSheet(t, after) {
 }
 // Posponer (it has a date) or Poner fecha (it doesn't). A postponed pendiente keeps count and the reason.
 async function dateSheet(t, after) {
-  if (!isAdmin() && !(myCard() && t.provider_id === myCard())) return whenSheet(t, after);
+  if (!canPlan(t)) return whenSheet(t, after);
   const today = todayStr();
   const has = !!t.due_date;
   const late = isLate(t);
@@ -282,7 +282,7 @@ async function assignSheet(t, after) {
   const load = (id) => (C.open || []).filter((x) => x.provider_id === id).length;
   const me = myCard();
   const list = activeProviders();
-  const ints = list.filter((p) => p.kind === 'interno').sort((a, b) => (a.id === me ? -1 : b.id === me ? 1 : a.name.localeCompare(b.name)));
+  const ints = list.filter((p) => p.kind === 'interno' && (isAdmin() || p.id === me || p.id === t.provider_id)).sort((a, b) => (a.id === me ? -1 : b.id === me ? 1 : a.name.localeCompare(b.name)));
   const exts = list.filter((p) => p.kind === 'externo').sort((a, b) => (a.specialty || 'zz').localeCompare(b.specialty || 'zz') || a.name.localeCompare(b.name));
   const row = (p) => `<button type="button" class="opt ${t.provider_id === p.id ? 'on' : ''}" data-p="${p.id}" data-s="${esc(fold(p.name + ' ' + (p.specialty || '') + ' ' + (p.company || '')))}">
       ${avatar(p.name)}<span class="grow"><span class="ol">${esc(p.name)}${p.id === me ? ' (yo)' : ''}</span>${p.kind === 'externo' || p.specialty ? `<span class="os">${esc([p.specialty || 'Externo', p.company].filter(Boolean).join(', '))}</span>` : ''}</span>
@@ -290,8 +290,9 @@ async function assignSheet(t, after) {
   const res = await sheet({
     title: t.provider_id ? 'Pasar a otro' : '¿Quién lo hace?', sub: t.title,
     body: `${list.length > 7 ? `<div class="pad"><label class="sr" for="as-q">Buscar</label><input class="input" id="as-q" type="search" placeholder="Buscar por nombre u oficio" autocomplete="off"></div>` : ''}
+      ${isAdmin() ? '' : '<p class="pad ohint">¿Conoces a quién llamar? Asígnalo a un externo y tú le das seguimiento: queda en tu Lo mío hasta que se termine. Al equipo de la casa le asigna Adrián.</p>'}
       <div class="opts">
-        ${ints.length ? `<div class="ogroup">De la casa</div>${ints.map(row).join('')}` : ''}
+        ${ints.length ? `<div class="ogroup">${isAdmin() ? 'De la casa' : 'Tú'}</div>${ints.map(row).join('')}` : ''}
         <div class="ogroup">Externos</div>${exts.map(row).join('') || '<p class="onone">Todavía no hay externos. Agrega al plomero, al carpintero, al de refrigeración…</p>'}
         <button type="button" class="opt add" data-new>${`<span class="oi">${ic('plus')}</span>`}<span class="grow"><span class="ol">Agregar un contacto</span><span class="os">Alguien que no está en la lista</span></span></button>
         ${t.provider_id ? `<button type="button" class="opt" data-p=""><span class="oi">${ic('x')}</span><span class="grow"><span class="ol">Dejar sin asignar</span></span></button>` : ''}
@@ -315,8 +316,9 @@ async function assignSheet(t, after) {
   try {
     await api('PATCH', '/tasks/' + t.id, { provider_id: pid });
     touch();
+    const coord = !isAdmin() && p && p.kind === 'externo';
     if (p && p.phone && p.id !== me) {
-      toast(`Asignado a ${first(p.name)}`, { ms: 9000, action: { label: 'Avisar por WhatsApp', fn: () => waTask({ ...t, provider_id: pid }, p, `Hola ${first(p.name)}, te pasaron este pendiente de mantenimiento en Dos Búhos:`) } });
+      toast(coord ? `Asignado a ${first(p.name)}. Tú le das seguimiento.` : `Asignado a ${first(p.name)}`, { ms: 9000, action: { label: 'Avisar por WhatsApp', fn: () => waTask({ ...t, provider_id: pid }, p, `Hola ${first(p.name)}, te pasaron este pendiente de mantenimiento en Dos Búhos:`) } });
     } else toast(p ? `Asignado a ${first(p.name)}` : 'Quedó sin asignar');
     if (after) after();
   } catch (e) { toast(e.message, { bad: true }); }
@@ -487,17 +489,17 @@ async function viewTask(id, keep = false) {
   render(header(`Pendiente #${t.id}`, { back: true, right: `<button class="ib" data-menu aria-label="Más opciones">${ic('more')}</button>` }) + `<div class="wrap detail">
     ${late ? `<div class="banner bad" role="status">${ic('alert')}<div class="grow"><b>${esc(due.text)}</b><span>Era para el ${esc(fmtDay(t.due_date, { weekday: true, rel: false }))}.${t.postponed ? ` Pospuesto ${t.postponed === 1 ? '1 vez' : t.postponed + ' veces'}.` : ''}</span></div>
         <button class="b line sm" data-set="who">${t.provider_id ? 'Pasar a otro' : 'Asignar'}</button></div>` : ''}
-    ${d.photos.length ? `<div id="d-photos" class="top">${photoGrid(d.photos, 'd-file', { label: 'Agregar foto', big: true })}</div>` : ''}
+    ${d.photos.length ? `<div id="d-photos" class="top">${photoGrid(d.photos, 'd-file', { big: true })}</div>` : ''}
     ${waiting}<div class="hero">
       <div class="hmeta">${areaTag(t)}${t.kind === 'preventivo' ? `<span class="pill">${ic('repeat')}Preventivo</span>` : t.kind === 'servicio' ? '<span class="pill">Servicio</span>' : ''}${open && t.priority === 1 ? `<b class="urgent">${ic('flag')}Urgente</b>` : ''}</div>
       <h2>${esc(t.title)}</h2>
       <p class="by">${t.created_by_name ? `${t.kind === 'servicio' ? 'Lo anotó' : t.kind === 'preventivo' ? 'Plan de' : 'Lo reportó'} ${esc(t.created_by_name)}` : 'Lo creó el plan preventivo'} ${esc(fmtWhen(t.created_at))}</p>
       ${t.description ? descHTML(t, open) : ''}
     </div>
-    ${d.photos.length ? '' : `<div id="d-photos">${photoGrid(d.photos, 'd-file', { label: 'Agregar foto' })}</div>`}
+    ${d.photos.length ? '' : `<div id="d-photos">${photoGrid(d.photos, 'd-file')}</div>`}
     <div class="cells">
       ${cell('status', 'Estado', `<span class="pill big ${stCls}">${esc(statusText(t))}</span>${t.status === 'hecha' && t.completed_at ? `<span class="csub">${esc(fmtDay(localYmd(t.completed_at)))}</span>` : ''}`)}
-      ${cell('who', 'Lo hace', t.provider_id ? `${esc(t.provider_name)}${t.provider_kind === 'externo' ? `<span class="csub">${t.provider_specialty ? esc(t.provider_specialty) + ', externo' : 'Externo'}</span>` : ''}` : '<span class="un">Sin asignar</span>', { under: contact })}
+      ${cell('who', 'Lo hace', t.provider_id ? `${esc(t.provider_name)}${t.provider_kind === 'externo' ? `<span class="csub">${t.provider_specialty ? esc(t.provider_specialty) + ', externo' : 'Externo'}${t.coord_name ? `. Lo coordina ${esc(t.coord_by === S.user.id ? 'tú' : first(t.coord_name))}` : ''}</span>` : ''}` : '<span class="un">Sin asignar</span>', { under: contact })}
       ${open ? cell('due', 'Fecha', due.cls === 'none' ? '<span class="un">Sin fecha</span>' : `<span class="due ${due.cls}">${ic(due.icon)}${esc(due.text)}</span><span class="csub">${esc(fmtDay(t.due_date, { weekday: true, rel: false }))}${t.plan_min !== null && t.plan_min !== undefined ? ` a las ${fmtClock(t.plan_min)}` : ''}${t.postponed ? `, pospuesto ${t.postponed === 1 ? '1 vez' : t.postponed + ' veces'}` : ''}</span>`, { cls: late ? 'late' : '' }) : ''}
       ${open && t.when_ok ? cell('when', 'Le conviene', esc(t.when_ok)) : ''}
       ${open ? cell('est', 'Tiempo', t.est_min ? fmtDur(t.est_min) : '<span class="muted">Sin estimar</span>') : ''}
@@ -513,7 +515,7 @@ async function viewTask(id, keep = false) {
       : `<li class="note" data-note="${nt.id}">${avatar(nt.user_name || '?')}<div class="nb"><p class="nh"><b>${esc(nt.user_name || 'Alguien')}</b> <span class="tt">${esc(fmtDateTime(nt.created_at))}</span>
           ${!nt.pending && (isAdmin() || nt.user_id === S.user.id) ? `<button class="linkbtn del" data-delnote="${nt.id}">Borrar</button>` : ''}</p><p class="nt">${esc(nt.body)}</p></div></li>`).join('')}</ul>
     <div class="composer"><label class="sr" for="d-note">Escribe una nota</label><textarea class="input" id="d-note" rows="1" placeholder="Escribe una nota" maxlength="4000"></textarea>
-      ${t.id > 0 ? `<label class="ib cam" for="d-file" role="button" tabindex="0" aria-label="Agregar foto">${ic('camera')}</label>` : ''}<button class="ib send" id="d-send" aria-label="Guardar nota" disabled>${ic('send')}</button></div>
+      ${t.id > 0 ? `<label class="ib cam" for="d-file-cam" role="button" tabindex="0" aria-label="Agregar foto">${ic('camera')}</label>` : ''}<button class="ib send" id="d-send" aria-label="Guardar nota" disabled>${ic('send')}</button></div>
   </div>`, {
     keepScroll: keep,
     bar: open
@@ -531,7 +533,7 @@ async function viewTask(id, keep = false) {
   bindSteps(APP, t);
   bindPhotoGrid(APP, 'd-file', `/tasks/${id}/photos`, reload);
   const cam = $('.composer .cam', APP);
-  if (cam) cam.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#d-file').click(); } };
+  if (cam) cam.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#d-file-cam').click(); } };
   const note = $('#d-note');
   const send = $('#d-send');
   note.oninput = () => {
@@ -592,12 +594,13 @@ async function viewReport(query = {}) {
       ${fText('r-desc', 'Detalles', { placeholder: 'Lo que ayude a quien lo va a arreglar', rows: 3 })}
       ${eq || pet ? '' : fSelect('r-equip', 'Equipo', equipmentOptions(area, ''))}
       ${pet || eq || !S.pets.length ? '' : fSelect('r-pet', 'Mascota', `<option value="">Ninguna</option>${S.pets.map((x) => `<option value="${x.id}">${esc(x.name)}${x.species ? ' (' + esc(x.species) + ')' : ''}</option>`).join('')}`)}
-      ${fSelect('r-who', '¿Quién lo hace?', contactOptions('', unassignedLabel()))}
-      ${isAdmin() ? fInput('r-due', 'Día', { type: 'date', value: day, attrs: `min="${todayStr()}"`, hint: 'Si lo dejas en blanco, llega a la Bandeja para darle día.' }) : ''}
+      ${fSelect('r-who', '¿Quién lo hace?', contactOptions('', unassignedLabel(), !isAdmin()), isAdmin() ? {} : { hint: '¿Conoces a quién llamar? Asígnalo a un externo y tú le das seguimiento.' })}
+      <div id="r-due-w" class="${isAdmin() ? '' : 'hidden'}">${fInput('r-due', isAdmin() ? 'Día' : '¿Qué día viene?', { type: 'date', value: isAdmin() ? day : '', attrs: `min="${todayStr()}"`, hint: isAdmin() ? 'Si lo dejas en blanco, llega a la Bandeja para darle día.' : 'Opcional. Si no sabes, déjalo en blanco.' })}</div>
     </details>
     <p class="err hidden" id="r-err" role="alert"></p>
   </form>`, { tab: 'nuevo', bar: `<button class="b block lg" id="r-send" form="r-form" type="submit">${ic('send')}Enviar reporte</button>` });
   bindPicker(APP, 'r-pick', files);
+  if (!isAdmin()) $('#r-who').onchange = () => { const p = provOf(Number($('#r-who').value)); $('#r-due-w').classList.toggle('hidden', !(p && p.kind === 'externo')); if (!(p && p.kind === 'externo')) $('#r-due').value = ''; };
   const where = bindAreaSelect('r-area', (v) => {
     area = v;
     const sel = $('#r-equip');

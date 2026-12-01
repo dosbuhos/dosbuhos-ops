@@ -36,7 +36,10 @@ People enter with a **username** and a password; only people an administrator cr
   phones are signed out. Everyone can change their own password in Mi cuenta.
 - **Wrong passwords.** After 8 in a row the account rests 15 minutes.
 - **Sessions** last a year and renew every time the app is opened. An empty database lets the first person in as administrator.
-- **Who schedules.** Only administrators give a day or an hour (the server refuses it from anyone else, `PATCH /api/tasks/:id`).
+- **Who schedules.** Administrators give a day or an hour to anything; everyone else only to what is theirs to do, and to
+  the visit of an externo they called (the server refuses the rest, `PATCH /api/tasks/:id`).
+- **Who assigns.** Administrators assign to anyone. Everyone else assigns to an externo or to themselves: whoever calls an
+  externo becomes its coordinator (`tasks.coord_by`, "Lo coordina…") and it stays in their *Lo mío* until it is done.
   The team says when it suits them (`tasks.when_ok`, "¿Cuándo te conviene?") and opens on the **Bandeja**. Its filter has
   **Lo mío**: what you reported or have to do, scheduled or not, with when, and what of yours got done in the last 30 days.
 - Columns: `users.username`, `pin_hash` / `pin_salt` (the password, '' = none yet), `temp_hash` / `temp_salt` / `temp_until`.

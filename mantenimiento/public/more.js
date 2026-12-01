@@ -424,7 +424,7 @@ async function viewEquipo(id, keep = false) {
         <span class="grow"><b>${esc(t.title)}</b><span class="ls"><span class="pill ${t.kind === 'tarea' ? 'hi' : ''}">${kindLabel(t)}</span>${bits([t.provider_name ? first(t.provider_name) : '', t.cost ? money(t.cost) : ''])}</span></span>${ic('chev')}</a></li>`).join('')}</ul>`
       : '<p class="small">Todavía no hay servicios ni reparaciones anotados.</p>'}
     <h2 class="sec">Fotos<span class="n">${d.photos.length}</span></h2>
-    <div id="e-photos">${photoGrid(d.photos, 'e-file', { label: 'Agregar foto' })}</div>
+    <div id="e-photos">${photoGrid(d.photos, 'e-file')}</div>
     ${more.length ? `<h2 class="sec">Más datos</h2><dl class="dl">${more.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}
   </div>`, { tab: 'equipos', keepScroll: keep, bar: `<a class="b tonal" href="#/nuevo?equipo=${id}">${ic('alert')}Reportar falla</a><a class="b grow" href="#/e/${id}/servicio">${ic('check')}Anotar servicio</a>` });
   bindPhotoGrid(APP, 'e-file', `/equipment/${id}/photos`, reload);
@@ -567,7 +567,7 @@ async function viewMascota(id, keep = false) {
         ${isAdmin() || e.user_id === S.user.id ? `<button type="button" class="linkbtn del" data-delev="${e.id}">Borrar</button>` : ''}</div></li>`).join('')}</ul>`
       : '<p class="small">Todavía no hay vacunas ni consultas anotadas.</p>'}
     <h2 class="sec">Fotos<span class="n">${d.photos.length}</span></h2>
-    <div id="m-photos">${photoGrid(d.photos, 'm-file', { label: 'Agregar foto' })}</div>
+    <div id="m-photos">${photoGrid(d.photos, 'm-file')}</div>
     ${p.notes ? `<h2 class="sec">Notas</h2><p class="nt">${esc(p.notes)}</p>` : ''}
   </div>`, { tab: 'mascotas', keepScroll: keep, bar: `<a class="b tonal grow" href="#/nuevo?mascota=${id}">${ic('alert')}Reportar algo de ${esc(p.name)}</a>` });
   bindPhotoGrid(APP, 'm-file', `/pets/${id}/photos`, reload);

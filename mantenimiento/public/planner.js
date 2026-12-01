@@ -58,7 +58,7 @@ const EMPTY = {
   all: ['No hay pendientes', 'Cuando alguien reporte algo, aparece aquí.'],
 };
 // the filter sheet (Todo): whose, which areas, which priorities
-const isMio = (t) => t.created_by === S.user.id || (!!myCard() && t.provider_id === myCard());
+const isMio = (t) => t.created_by === S.user.id || t.coord_by === S.user.id || (!!myCard() && t.provider_id === myCard());
 const passF = (t) => (F.who === 'all' || (F.who === 'mio' ? isMio(t) : F.who === 'mine' ? t.provider_id === myCard() : F.who === 'none' ? !t.provider_id : F.who === 'reported' ? t.created_by === S.user.id : t.provider_id === F.who))
   && (!F.by || t.created_by === F.by) && (!F.areas.length || F.areas.includes(t.area_id)) && (!F.prios.length || F.prios.includes(t.priority));
 const filterCount = () => (F.who !== 'all' ? 1 : 0) + (F.by ? 1 : 0) + F.areas.length + F.prios.length + (F.sort !== 'auto' ? 1 : 0);
@@ -275,7 +275,10 @@ function planTitle(short = false) {
 }
 
 // Administrators plan anyone's work and time; anyone else, what is theirs to do and their own time (Eric, 25 Nov 2026).
-const canPlan = (t) => isAdmin() || (!!myCard() && !!t && t.provider_id === myCard());
+// Who puts a pendiente on a day: administrators; anyone, for what is theirs to do; and whoever called an externo
+// (or reported it), for the day that externo comes (Eric, 1 Dec 2026).
+const canPlan = (t) => isAdmin() || (!!t && ((!!myCard() && t.provider_id === myCard())
+  || (t.provider_kind === 'externo' && (t.coord_by === S.user.id || t.created_by === S.user.id))));
 const canBlock = (pid) => isAdmin() || (!!myCard() && pid === myCard());
 // ---------- time blocks: someone's time that is not a pendiente ("Huerto", "Compras") ----------
 // Everyone sees them, so it is plain when Adrián has room; administrators write them. Two weeks around the day on screen.
@@ -846,7 +849,8 @@ function taskSheet(t0) {
       <div class="grp"><h3 class="eyebrow">Prioridad</h3>
         <div class="seg" role="radiogroup" aria-label="Prioridad">${[1, 2, 3, 4].map((n) => `<button type="button" role="radio" aria-checked="${x.priority === n}" class="${x.priority === n ? 'on' : ''}" data-prio="${n}">${PRIO[n]}</button>`).join('')}</div></div>
       <div class="grp"><h3 class="eyebrow">Lo hace</h3>
-        <button type="button" class="boardrow wide" data-pickwho>${p ? `<span class="grow"><b>${esc(p.name)}</b>${p.kind === 'externo' && (p.specialty || p.company) ? `<span>${esc(p.specialty || p.company)}</span>` : ''}</span>` : '<span class="grow"><b class="un">Sin asignar</b><span>Elige a alguien de la casa o a un contacto</span></span>'}${ic('chev')}</button>
+        <button type="button" class="boardrow wide" data-pickwho>${p ? `<span class="grow"><b>${esc(p.name)}</b>${p.kind === 'externo' && (p.specialty || p.company) ? `<span>${esc(p.specialty || p.company)}</span>` : ''}</span>` : `<span class="grow"><b class="un">Sin asignar</b><span>${isAdmin() ? 'Elige a alguien de la casa o a un contacto' : '¿Conoces a quién llamar? Asígnalo a un externo'}</span></span>`}${ic('chev')}</button>
+        ${x.coord_name && p && p.kind === 'externo' ? `<p class="twhen">Lo coordina ${esc(x.coord_by === S.user.id ? 'tú' : first(x.coord_name))}</p>` : ''}
         ${p && p.phone && p.id !== myCard() ? `<div class="callrow"><a class="b line grow" href="${telHref(p.phone)}">${ic('phone')}Llamar</a><button type="button" class="b line wa grow" data-watask>${ic('wa')}WhatsApp</button></div>` : ''}</div>`;
   };
   const by = t0.created_by_name ? `${t0.kind === 'preventivo' ? 'Plan de' : 'Lo reportó'} ${esc(first(t0.created_by_name))} ${esc(ago(localYmd(t0.created_at)))}` : t0.kind === 'preventivo' ? 'Del plan preventivo' : '';
