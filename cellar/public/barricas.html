@@ -230,6 +230,7 @@ button.mline{width:100%;text-align:left;border:0;border-left:5px solid var(--ok)
 body.mv{padding-bottom:90px}body.mv .totop{display:none}
 .bbl.blocked{opacity:.35;cursor:not-allowed}.bbl.moving{opacity:.5}.bbl.moving .rim{stroke:var(--ink);stroke-dasharray:4 3;stroke-width:4}
 .bbl.drop .rim{stroke:var(--ok)!important;stroke-width:4!important;stroke-dasharray:5 3}.bbl.drop .head{fill:#d6eadb!important}
+.bbl.drop.swap .rim{stroke:#c58a16!important}.bbl.drop.swap .head{fill:#f6e7c8!important}
 .bbl.target .rim{stroke:var(--ok)!important;stroke-width:6!important;stroke-dasharray:none}.bbl.target .head{fill:var(--ok)!important}
 .cands .cl{width:100%;font-size:12.5px;color:var(--soft)}
 .ficha{padding:12px 14px 14px;display:flex;flex-direction:column;gap:12px}.ficha dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:0}
@@ -1250,37 +1251,50 @@ function amphPanel(p,cd,c){p.innerHTML=`<div class="bc-h"><b>${cd}</b><span>${es
 function next(cd){const v=VIEW(),mine=ORDER.filter(x=>v.racks.includes(POS[x].rack)),i=mine.indexOf(cd);
   const n=mine.slice(i+1).concat(mine.slice(0,i)).find(x=>{const st=view(x).st;return st==='part'||st==='unk'});select(n||cd)}
 $('wall').addEventListener('click',e=>{const g=e.target.closest('.bbl');if(!g)return;if(S.move){pickTarget(g.dataset.c);return}select(g.dataset.c,true)});
-// ---------- moving a barrel: choose an EMPTY position on the map (or the crush pad); never typed, never on top of another barrel
+// ---------- moving a barrel: tap any spot. Empty → it goes there. Another barrel → that one goes to the crush pad
+// (holding area) and the app asks where it goes next. Never typed.
 function shown(id){const q=POS[id];if(!q.aisle)return true;const c=S.conf[id];if(c&&c.num)return true;if(q.b&&q.b.added)return true;if(q.b&&q.b.spare)return !!S.move&&S.move.from!==id&&q.g.ids.find(x=>POS[x].b&&POS[x].b.spare&&!(S.conf[x]&&(S.conf[x].num||S.conf[x].here)))===id;return !(c&&c.empty&&!c.here)}
 function isFree(id){const q=POS[id];if(!q||q.amph||q.virtual)return false;const c=S.conf[id];if(c)return !!c.empty&&!c.num&&!c.here;return view(id).st==='none'}
 function occ(id){const q=POS[id];return !!q&&!q.amph&&!q.virtual&&!isFree(id)&&view(id).st!=='none'}
-function mvCls(id){if(!S.move)return'';if(S.move.fill){if(id===S.move.to)return' target';if(id===S.move.from)return' moving';return occ(id)?' drop':' blocked'}if(id===S.move.from)return' moving';if(id===S.move.to)return' target';return isFree(id)?' drop':' blocked'}
+function mvCls(id){if(!S.move)return'';if(S.move.fill){if(id===S.move.to)return' target';if(id===S.move.from)return' moving';return occ(id)?' drop':' blocked'}if(id===S.move.from)return' moving';if(id===S.move.to)return' target';return isFree(id)?' drop':occ(id)&&!isYard(id)?' drop swap':' blocked'}
 function startMove(cd){if(noWrite())return;S.move={from:cd,to:null};document.body.classList.remove('cardonly');document.body.classList.add('mv');
   if(POS[cd].virtual){/* stays where the list showed it */}draw();mvbar();goTop()}
 function startFill(cd){if(noWrite())return;S.move={from:null,to:cd,fill:true};document.body.classList.add('mv');draw();mvbar();goTop()}
 function findByNum(n){const k=unpad(n);if(!A.barrels[k])return null;return posOfCode(k)}
 async function markHere(cd){if(noWrite())return;await putPos(cd,{num:'',here:true,empty:false,free:false,pos:CODE(cd),by:me(),at:new Date().toISOString()});rebuild();draw();panel();tellParent()}
-function pickTarget(id){if(S.move&&S.move.fill){if(!occ(id))return;S.move.from=id;draw();mvbar();return}if(!isFree(id))return;S.move.to=id;draw();mvbar()}
+function pickTarget(id){if(S.move&&S.move.fill){if(!occ(id))return;S.move.from=id;draw();mvbar();return}if(id===S.move.from)return;if(!isFree(id)&&!(occ(id)&&!isYard(id)))return;S.move.to=id;draw();mvbar()}
+const yardFree=()=>{const X=SECTIONS.find(x=>x.id==='X');return X?X.groups[0].ids.find(isFree):null};
+const numAt=id=>{const c=S.conf[id]||{};return c.num||c.code||''};
 function endMove(){S.move=null;document.body.classList.remove('mv');$('mvbar').hidden=true;draw();panel()}
 const isYard=id=>POS[id]&&POS[id].sec.id==='X';
 function mvbar(){const m=S.move,b=$('mvbar');if(m.fill&&!m.from){b.hidden=false;b.innerHTML=`<div><b>¿Qué barrica va en ${esc(isYard(m.to)?'el área de prensa':CODE(m.to))}?</b><small>Toca la barrica en el mapa (verde = se puede mover). Cambia de sección en el mapa de arriba.</small></div><div class="mvb"><button type="button" id="mvx">Cancelar</button></div>`;$('mvx').onclick=endMove;return}
   const c=S.conf[m.from]||{},num=c.num||'?',wine=c.empty?'vacía':(c.wine||'');b.hidden=false;
-  b.innerHTML=m.to?`<div><b>Mover ${esc(num)}</b> de ${esc(POS[m.from].virtual?'sin ubicación':CODE(m.from))} a <b>${isYard(m.to)?'Área de prensa':esc(CODE(m.to))}</b></div><div class="mvb"><button type="button" class="pri" id="mvok">Confirmar</button><button type="button" id="mvch">Cambiar</button><button type="button" id="mvx">Cancelar</button></div>`
-   :`<div><b>Moviendo ${esc(num)}</b>${wine?' · '+esc(wine):''}<small>Toca un lugar vacío (verde). Cambia de sección en el mapa.</small></div><div class="mvb"><button type="button" id="mvpr">Área de prensa</button><button type="button" id="mvx">Cancelar</button></div>`;
-  $('mvx').onclick=endMove;if($('mvch'))$('mvch').onclick=()=>{if(S.move.fill)S.move.from=null;else S.move.to=null;draw();mvbar()};if($('mvpr'))$('mvpr').onclick=()=>{const y=SECTIONS.find(x=>x.id==='X').groups[0].ids.find(isFree);if(y){S.move.to=y;draw();mvbar()}};
+  b.innerHTML=m.to?`<div><b>Mover ${esc(num)}</b> ${isYard(m.from)?'del área de prensa':'de '+esc(POS[m.from].virtual?'sin ubicación':CODE(m.from))} a <b>${isYard(m.to)?'Área de prensa':esc(CODE(m.to))}</b>${occ(m.to)&&!isYard(m.to)?`<small>Ahí está la ${esc(numAt(m.to)||'otra barrica')}: pasa al área de prensa y luego eliges dónde va.</small>`:''}</div><div class="mvb"><button type="button" class="pri" id="mvok">Confirmar</button><button type="button" id="mvch">Cambiar</button><button type="button" id="mvx">Cancelar</button></div>`
+   :`<div><b>Moviendo ${esc(num)}</b>${wine?' · '+esc(wine):''}<small>${m.next?'Está en el área de prensa. ':''}Toca un lugar (verde = vacío; también puedes tocar otra barrica para cambiarlas de lugar).</small></div><div class="mvb"><button type="button" id="mvpr">${m.next?'Dejar en el área de prensa':'Área de prensa'}</button><button type="button" id="mvx">${m.next?'Después':'Cancelar'}</button></div>`;
+  $('mvx').onclick=endMove;if($('mvch'))$('mvch').onclick=()=>{if(S.move.fill)S.move.from=null;else S.move.to=null;draw();mvbar()};if($('mvpr'))$('mvpr').onclick=()=>{if(S.move.next){endMove();return}const y=yardFree();if(y){S.move.to=y;draw();mvbar()}};
   if($('mvok'))$('mvok').onclick=doMove}
-async function doMove(){const {from,to}=S.move,c=S.conf[from]||{},now=new Date().toISOString(),kf=refKey(from),kt=refKey(to),b=c.code&&A.barrels[c.code];
-  const btn=$('mvok');btn.disabled=true;btn.textContent='Moviendo…';
+// Moves the barrel at `from` to the empty spot `to` (registry loc + barrel_log, or the map marker when unregistered).
+async function moveOne(from,to){const c=S.conf[from]||{},now=new Date().toISOString(),kf=refKey(from),kt=refKey(to),b=c.code&&A.barrels[c.code];
   const fromName=POS[from].virtual?(b&&b.locName)||'sin ubicación':locName(from),toName=locName(to);
+  if(b){await api('barrels/'+enc(b.id||c.code),'PATCH',{loc:kt,locName:toName,by:me(),at:now});b.loc=kt;b.locName=toName;await logEvent(c.code,'move',fromName+' → '+toName)}
+  else{const d=Object.assign({},A.pos[kf]||{},{here:true,free:false,pos:CODE(to),by:me(),at:now});delete d.id;await putPos(to,d)}
+  // the old spot is free now: a free marker where the room plan expected a barrel, else nothing
+  if(!POS[from].virtual){const base=POS[from].b&&!POS[from].b.spare;if(base)await putPos(from,{free:true,pos:CODE(from),by:me(),at:now});else if(A.pos[kf])await putPos(from,null)}
+  if(b&&A.pos[kt])await putPos(to,null);
+  rebuild()}
+// Onto an occupied spot: the barrel there goes to the crush pad first, then the app asks where it goes.
+async function doMove(){const {from,to}=S.move,btn=$('mvok');btn.disabled=true;btn.textContent='Moviendo…';
+  let parked=null,pnum='';
   try{
-    if(b){await api('barrels/'+enc(b.id||c.code),'PATCH',{loc:kt,locName:toName,by:me(),at:now});b.loc=kt;b.locName=toName;await logEvent(c.code,'move',fromName+' → '+toName)}
-    else{const d=Object.assign({},A.pos[kf]||{},{here:true,free:false,pos:CODE(to),by:me(),at:now});delete d.id;await putPos(to,d)}
-    // the old spot is free now: a free marker where the room plan expected a barrel, else nothing
-    if(!POS[from].virtual){const base=POS[from].b&&!POS[from].b.spare;if(base)await putPos(from,{free:true,pos:CODE(from),by:me(),at:now});else if(A.pos[kf])await putPos(from,null)}
-    if(b&&A.pos[kt])await putPos(to,null);
-  }catch(e){snack('No se pudo mover: '+e.message);btn.disabled=false;btn.textContent='Confirmar';return}
-  rebuild();if(VOF[to]){S.view=VOF[to];S.sec=VIEWS.find(v=>v.id===S.view).sec}
-  S.move=null;document.body.classList.remove('mv');$('mvbar').hidden=true;select(to,true);tellParent();snack('Movida a '+(isYard(to)?'Área de prensa':CODE(to)))}
+    if(occ(to)&&!isYard(to)){const y=yardFree();if(!y){snack('No hay lugar libre en el área de prensa.');btn.disabled=false;btn.textContent='Confirmar';return}
+      pnum=numAt(to);await moveOne(to,y);parked=y}
+    await moveOne(from,to);
+  }catch(e){snack('No se pudo mover: '+e.message);btn.disabled=false;btn.textContent='Confirmar';rebuild();draw();return}
+  if(VOF[to]){S.view=VOF[to];S.sec=VIEWS.find(v=>v.id===S.view).sec}
+  tellParent();
+  if(parked){const pk=POS[parked]?parked:Object.keys(POS).find(k=>isYard(k)&&numAt(k)===pnum)||parked;
+    S.move={from:pk,to:null,next:true};document.body.classList.add('mv');draw();mvbar();snack('Movida a '+CODE(to)+' · ahora: ¿dónde va la '+(pnum||'otra barrica')+'?');return}
+  S.move=null;document.body.classList.remove('mv');$('mvbar').hidden=true;select(to,true);snack('Movida a '+(isYard(to)?'Área de prensa':CODE(to)))}
 $('wall').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const g=e.target.closest('.bbl');if(!g)return;e.preventDefault();select(g.dataset.c);
   const n=document.querySelector(`.bbl[data-c="${S.sel}"]`);n&&n.focus()});
 // ---------- Ánforas: a card like a barrel's (Datos · Mantenimiento · Historial · Etiqueta), kept in barrel_pos/AN-0x and barrel_log (code AN-0x)

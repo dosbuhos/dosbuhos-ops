@@ -1,6 +1,6 @@
 // The app's version: shown in the footer of every page and on the login page.
 // Bump on every deploy: minor (1.x) for features, patch (1.x.y) for fixes.
-export const VERSION = '1.28.0';
+export const VERSION = '1.29.0';
 export const VERSION_DATE = '2026-12-02';
 export const VERSION_LABEL = 'v' + VERSION + ' · ' + VERSION_DATE;
 export const APP_NAME = 'Crianza';
