@@ -3,10 +3,17 @@ import assert from 'node:assert/strict';
 import { calificar, general, lectura, metaVentana, masDias, dias } from '../src/score.js';
 
 const hoy = '2026-11-23';
-const ini = (o = {}) => ({ etapa: 'marcha', siguiente: 'x', siguiente_fecha: '2026-11-30', pasos: [], medidas: [], registros: [], ...o });
+const R = [{ id: 99, fecha: '2026-11-22', valores: {} }];   // one check-in, so the initiative is scored
+const ini = (o = {}) => ({ etapa: 'marcha', siguiente: 'x', siguiente_fecha: '2026-11-30', pasos: [], medidas: [], registros: R, ...o });
 
 test('ideas, paused and closed initiatives are not scored', () => {
   for (const etapa of ['idea', 'pausada', 'cerrada']) assert.equal(calificar(ini({ etapa }), hoy), null);
+});
+test('no check-in yet: pending, no score, out of the average', () => {
+  const s = calificar(ini({ registros: [] }), hoy);
+  assert.equal(s.pendiente, true); assert.equal(s.total, null);
+  const g = general([ini({ registros: [] }), ini({ registros: [] })], hoy);
+  assert.equal(g.total, null); assert.equal(g.pendientes, 2);
 });
 test('ritmo: fresh check-in and a dated next step give 30', () => {
   const s = calificar(ini({ registros: [{ id: 1, fecha: '2026-11-20', valores: {} }] }), hoy);
@@ -46,7 +53,7 @@ test('resultado: automatic measure reads from the club figures', () => {
   assert.equal(calificar(ini({ medidas: [m] }), hoy, { club_altas: 1 }).resultado, 10);
 });
 test('resultado: without a target the 40 points follow the milestones', () => {
-  const s = calificar(ini({ pasos: [{ hecho: 1 }, { hecho: 0 }], medidas: [{ id: 1, meta: null, periodo: 'mes', modo: 'suma', sentido: 'sube', auto: '' }] }), hoy);
+  const s = calificar(ini({ registros: [{ id: 1, fecha: '2026-11-01', valores: {} }], pasos: [{ hecho: 1 }, { hecho: 0 }], medidas: [{ id: 1, meta: null, periodo: 'mes', modo: 'suma', sentido: 'sube', auto: '' }] }), hoy);
   assert.equal(s.resultado, 20); assert.equal(s.porHitos, true);
 });
 test('total never passes 100 and general is the average of scored initiatives', () => {
@@ -54,7 +61,7 @@ test('total never passes 100 and general is the average of scored initiatives', 
   const top = ini({ etapa: 'resultado', pasos: [{ hecho: 1 }], medidas: [m], registros: [{ id: 1, fecha: hoy, valores: { 7: 50 } }] });
   assert.equal(calificar(top, hoy).total, 100);
   const g = general([top, ini({ etapa: 'idea' }), ini({ etapa: 'planeacion', siguiente: '', siguiente_fecha: '' })], hoy);
-  assert.equal(g.n, 2); assert.equal(g.total, Math.round((100 + 8) / 2));
+  assert.equal(g.n, 2); assert.equal(g.total, Math.round((100 + 8 + 20) / 2));
   assert.equal(general([], hoy).total, null);
 });
 test('date helpers', () => { assert.equal(dias('2026-11-01', '2026-11-23'), 22); assert.equal(masDias('2026-11-23', 7), '2026-11-30'); });

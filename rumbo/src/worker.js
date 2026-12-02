@@ -2,14 +2,15 @@
 // Served behind the Hub at /rumbo/. The scoring rules live in src/score.js; the ideas library in src/data/biblioteca.json.
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
-import { calificar, general, lectura, hoyEn, ETAPAS, ACTIVAS, VENTANA } from './score.js';
+import { calificar, general, lectura, hoyEn, masDias, ETAPAS, ACTIVAS, VENTANA } from './score.js';
 import { club } from './club.js';
 import biblioteca from './data/biblioteca.json';
 import rol from './data/rol.json';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const mal = (msg, status = 400) => json({ error: msg }, status);
-const AREAS = ['restaurante', 'enoturismo', 'eventos', 'club', 'alianzas', 'costos', 'controles', 'equipo'];
+const AREAS = ['restaurante', 'enoturismo', 'eventos', 'club', 'alianzas', 'marketing', 'costos', 'controles', 'equipo'];
+const TEMAS = ['personal', 'servicio', 'cocina', 'proveedores', 'clientes', 'eventos', 'otro'];
 const TIPOS = ['ingreso', 'ahorro', 'base'];
 const lista = (s) => (s || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
 const txt = (v, max = 400) => String(v ?? '').trim().slice(0, max);
@@ -33,10 +34,12 @@ const all = (env, sql, ...b) => env.DB.prepare(sql).bind(...b).all().then((r) =>
 
 async function estado(env, yo) {
   const hoy = hoyEn(env.TZ);
-  const [inis, medidas, pasos, registros, logros, comentarios, cl] = await Promise.all([
+  const desde = masDias(hoy, -(VENTANA - 1));
+  const [inis, medidas, pasos, registros, logros, comentarios, cl, mando] = await Promise.all([
     all(env, 'SELECT * FROM iniciativas ORDER BY id'), all(env, 'SELECT * FROM medidas ORDER BY id'), all(env, 'SELECT * FROM pasos ORDER BY orden, id'),
     all(env, 'SELECT * FROM registros ORDER BY fecha DESC, id DESC'), all(env, 'SELECT * FROM logros ORDER BY fecha DESC, id DESC'),
-    all(env, 'SELECT * FROM comentarios ORDER BY id'), club(env, hoy)]);
+    all(env, 'SELECT * FROM comentarios ORDER BY id'), club(env, hoy),
+    all(env, 'SELECT * FROM mando WHERE fecha >= ? ORDER BY fecha DESC, id DESC', masDias(hoy, -120))]);
   const autos = cl ? { club_altas: cl.altas, club_neto: cl.neto } : {};
   for (const r of registros) { try { r.valores = JSON.parse(r.valores || '{}'); } catch { r.valores = {}; } }
   const por = (rows, k) => rows.reduce((m, r) => (m.set(r[k], [...(m.get(r[k]) || []), r]), m), new Map());
@@ -48,7 +51,15 @@ async function estado(env, yo) {
     o.logros = logros.filter((l) => l.iniciativa_id === i.id).length;
     return o;
   });
-  return { hoy, ventana: VENTANA, yo, iniciativas, logros, comentarios, club: cl, score: general(iniciativas, hoy, autos),
+  // Money made or saved, as estimated at each check-in: last 28 days and since the start, split by the initiative's type.
+  const tipoDe = new Map(inis.map((i) => [i.id, i.tipo]));
+  const impacto = { ventana: 0, total: 0, ingreso: 0, ahorro: 0, registros: 0 };
+  for (const r of registros) if (r.impacto) { impacto.total += r.impacto; impacto.registros++; if (r.fecha >= desde) impacto.ventana += r.impacto;
+    if (tipoDe.get(r.iniciativa_id) === 'ahorro') impacto.ahorro += r.impacto; else impacto.ingreso += r.impacto; }
+  // The restaurant in the team's hands: what they solved without escalating vs. each time Eric stepped in, last 28 days.
+  const m28 = mando.filter((m) => m.fecha >= desde), res = m28.filter((m) => m.tipo === 'resuelto').length, inter = m28.length - res;
+  const autonomia = { resueltos: res, intervenciones: inter, pct: m28.length ? Math.round(100 * res / m28.length) : null, meta: 95, recientes: mando.slice(0, 30) };
+  return { hoy, ventana: VENTANA, yo, iniciativas, logros, comentarios, club: cl, score: general(iniciativas, hoy, autos), impacto, autonomia, temas: TEMAS,
     tope: Number(env.TOPE_ACTIVAS) || 6, activas: iniciativas.filter((i) => ACTIVAS.includes(i.etapa)).length, biblioteca, rol, areas: AREAS };
 }
 
@@ -80,6 +91,18 @@ async function api(request, env, url, yo) {
   if (M === 'DELETE' && mCom) { await env.DB.prepare('DELETE FROM comentarios WHERE id = ? AND (por = ? OR ? = 1)').bind(+mCom[1], yo.email, yo.admin ? 1 : 0).run(); return json({ ok: true }); }
 
   if (!yo.puede) return mal('Solo lectura', 403);
+
+  // ---- The restaurant in the team's hands. The director logs what was solved; an admin logs each time they stepped in.
+  if (M === 'POST' && p === '/mando') {
+    const tipo = b.tipo === 'intervencion' ? 'intervencion' : 'resuelto';
+    if (tipo === 'intervencion' && !yo.admin) return mal('Solo dirección registra sus intervenciones', 403);
+    const f = fecha(b.fecha) || hoyEn(env.TZ); if (f > hoyEn(env.TZ)) return mal('La fecha no puede ser futura');
+    await env.DB.prepare('INSERT INTO mando (tipo, fecha, tema, nota, por, nombre, creado) VALUES (?,?,?,?,?,?,?)')
+      .bind(tipo, f, TEMAS.includes(b.tema) ? b.tema : 'otro', txt(b.nota, 400), yo.email, yo.nombre, ahora()).run();
+    return json({ ok: true });
+  }
+  const mMando = p.match(/^\/mando\/(\d+)$/);
+  if (mMando && M === 'DELETE') { await env.DB.prepare('DELETE FROM mando WHERE id = ? AND (por = ? OR ? = 1)').bind(+mMando[1], yo.email, yo.admin ? 1 : 0).run(); return json({ ok: true }); }
 
   // ---- Initiatives
   if (M === 'POST' && p === '/iniciativas') {
@@ -136,8 +159,9 @@ async function api(request, env, url, yo) {
       const f = fecha(b.fecha) || hoyEn(env.TZ); if (f > hoyEn(env.TZ)) return mal('La fecha no puede ser futura');
       const ids = new Set((await all(env, "SELECT id FROM medidas WHERE iniciativa_id = ? AND auto = ''", id)).map((m) => String(m.id))), valores = {};
       for (const [k, v] of Object.entries(b.valores || {})) if (ids.has(String(k)) && num(v) != null) valores[k] = num(v);
-      const nota = txt(b.nota, 1000); if (!nota && !Object.keys(valores).length) return mal('Escribe un número o una nota');
-      const lote = [env.DB.prepare('INSERT INTO registros (iniciativa_id, fecha, nota, valores, por, creado) VALUES (?,?,?,?,?,?)').bind(id, f, nota, JSON.stringify(valores), yo.email, ahora())];
+      const nota = txt(b.nota, 1000), impacto = num(b.impacto);
+      if (!nota && !Object.keys(valores).length && impacto == null) return mal('Escribe un número o una nota');
+      const lote = [env.DB.prepare('INSERT INTO registros (iniciativa_id, fecha, nota, valores, impacto, por, creado) VALUES (?,?,?,?,?,?,?)').bind(id, f, nota, JSON.stringify(valores), impacto, yo.email, ahora())];
       if (b.siguiente !== undefined) lote.push(env.DB.prepare('UPDATE iniciativas SET siguiente = ?, siguiente_fecha = ?, actualizado = ? WHERE id = ?').bind(txt(b.siguiente, 200), fecha(b.siguiente_fecha), ahora(), id));
       // The first check-in on a plan means it is running.
       if (ini.etapa === 'planeacion' && b.arrancar) lote.push(env.DB.prepare("UPDATE iniciativas SET etapa = 'marcha' WHERE id = ?").bind(id));

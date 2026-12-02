@@ -3,7 +3,9 @@
 //   Avance 30     — the stage (Planeación 8, En marcha 16, Resultado 22) + 8 × share of milestones done
 //   Resultado 40  — measures with a target: last 28 days against the target, capped at 100% each, averaged.
 //                   No measure with a target: 40 × share of milestones done.
-// The overall score is the plain average of the initiatives in Planeación, En marcha or Resultado.
+// An initiative with no check-in yet is "pendiente": it has no score and stays out of the average, so nobody starts
+// at a low number for work that simply was not logged yet.
+// The overall score is the plain average of the scored initiatives in Planeación, En marcha or Resultado.
 
 export const ETAPAS = ['idea', 'planeacion', 'marcha', 'resultado', 'pausada', 'cerrada'];
 export const CUENTAN = ['planeacion', 'marcha', 'resultado'];      // stages that get a score
@@ -39,6 +41,8 @@ export function lectura(m, registros, hoy, autos = {}) {
 export function calificar(ini, hoy, autos = {}) {
   const registros = ini.registros || [], pasos = ini.pasos || [], medidas = ini.medidas || [];
   if (!CUENTAN.includes(ini.etapa)) return null;
+  const hechos0 = pasos.filter((p) => p.hecho).length;
+  if (!registros.length) return { pendiente: true, total: null, hace: null, notas: [], hitos: { hechos: hechos0, total: pasos.length } };
   const notas = [];
   // Ritmo
   const ultimo = registros.reduce((m, r) => (r.fecha > m ? r.fecha : m), '');
@@ -63,8 +67,9 @@ export function calificar(ini, hoy, autos = {}) {
 }
 
 export function general(iniciativas, hoy, autos = {}) {
-  const s = iniciativas.map((i) => calificar(i, hoy, autos)).filter(Boolean);
-  if (!s.length) return { total: null, n: 0 };
+  const todas = iniciativas.map((i) => calificar(i, hoy, autos)).filter(Boolean);
+  const s = todas.filter((x) => !x.pendiente), pendientes = todas.length - s.length;
+  if (!s.length) return { total: null, n: 0, pendientes };
   const prom = (k) => Math.round(s.reduce((a, x) => a + x[k], 0) / s.length);
-  return { total: prom('total'), ritmo: prom('ritmo'), avance: prom('avance'), resultado: prom('resultado'), n: s.length };
+  return { total: prom('total'), ritmo: prom('ritmo'), avance: prom('avance'), resultado: prom('resultado'), n: s.length, pendientes };
 }

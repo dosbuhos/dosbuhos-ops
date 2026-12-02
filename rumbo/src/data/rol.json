@@ -22,7 +22,7 @@
   },
   {
    "quien": "Michael",
-   "hace": "Entrega los alimentos y bebidas del evento, mantiene los menús al día y sube el ticket por invitado."
+   "hace": "Autoridad final del restaurante, incluido el personal. Entrega los alimentos y bebidas de los eventos, mantiene los menús al día y sube el ticket por invitado."
   },
   {
    "quien": "Lalo",
@@ -30,7 +30,7 @@
   },
   {
    "quien": "Jess",
-   "hace": "Jefa de piso: el servicio de todos los días."
+   "hace": "Jefa de piso: el servicio de todos los días, con Michael."
   },
   {
    "quien": "Diane",
@@ -38,10 +38,14 @@
   },
   {
    "quien": "Eric",
-   "hace": "Dirección. A él se le reporta."
+   "hace": "Dirección y producción. A él se le reporta; entra al restaurante solo cuando hace falta."
   }
  ],
  "responsabilidades": [
+  {
+   "t": "El restaurante en sus manos",
+   "d": "Michael es la última palabra del restaurante, incluido el personal, con Jess en el piso. La meta es que entre los dos resuelvan el 95% de lo que llegue sin escalar a Eric, para que Eric se dedique a la producción."
+  },
   {
    "t": "Crecimiento",
    "d": "Proponer, lanzar y medir iniciativas de ingreso: promociones, paquetes, experiencias, venta sugerida y conversión. Tener siempre varias en distintas etapas."
@@ -91,6 +95,7 @@
  ],
  "ritmo": [
   "Cada semana: un registro por iniciativa en marcha.",
+  "Cada semana: lo que resolvieron sin escalar, y el impacto en pesos de cada iniciativa (estimado está bien).",
   "Cada mes: revisar las iniciativas con Eric, cerrar las que no funcionan y adoptar la siguiente.",
   "Cada trimestre: el tablero completo contra sus metas."
  ]

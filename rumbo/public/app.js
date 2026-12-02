@@ -4,7 +4,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 let S = null;                                    // state from the server
 const ui = { ini: 'activas', ideas: 'todo', logros: 'todo' };
 
-const AREA = { restaurante: 'Restaurante', enoturismo: 'Enoturismo', eventos: 'Eventos', club: 'Club', alianzas: 'Alianzas', costos: 'Costos', controles: 'Controles', equipo: 'Equipo' };
+const AREA = { restaurante: 'Restaurante', enoturismo: 'Enoturismo', eventos: 'Eventos', club: 'Club', alianzas: 'Alianzas', marketing: 'Marketing', costos: 'Costos', controles: 'Controles', equipo: 'Equipo' };
 const ETAPA = { idea: 'Idea', planeacion: 'Planeación', marcha: 'En marcha', resultado: 'Resultado', pausada: 'Pausada', cerrada: 'Cerrada' };
 const ETAPA_L = { propuesta: 'Propuesta', marcha: 'En marcha', resultado: 'Resultado' };
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -55,26 +55,43 @@ function pintar() {
 }
 
 // ---- Inicio
+const fPesos = (v) => '$' + Math.round(v || 0).toLocaleString('es-MX');
 function vInicio() {
   const g = S.score, act = S.iniciativas.filter((i) => i.score);
-  const pend = act.filter((i) => i.score.hace == null || i.score.hace > 7 || (i.siguiente_fecha && i.siguiente_fecha < S.hoy) || !i.siguiente);
+  const pend = act.filter((i) => i.score.pendiente || i.score.hace > 7 || (i.siguiente_fecha && i.siguiente_fecha < S.hoy) || !i.siguiente);
   const porConf = S.iniciativas.filter((i) => i.revisar).length + S.logros.filter((l) => l.revisar).length;
   const mes = S.hoy.slice(0, 7), delMes = S.logros.filter((l) => l.fecha.startsWith(mes)).length, conRes = S.logros.filter((l) => l.etapa === 'resultado').length;
-  let h = `<section class="card"><div class="hero">${anillo(g.total)}<div class="partes">${g.total == null ? '<p class="note">Aún no hay iniciativas con calificación. Adopta una idea o crea la tuya.</p>' : partes(g)}</div></div>
-    <p class="note" style="margin-top:12px">${g.n ? `Promedio de ${g.n} iniciativa${g.n === 1 ? '' : 's'} · ${S.activas} de ${S.tope} lugares activos. ` : ''}${g.n && g.ritmo === 0 ? 'Sube en cuanto hagas el primer registro de la semana. ' : ''}<button class="lnk" data-a="formula">Cómo se calcula</button></p></section>`;
+  // The score only shows once something has been logged; before that, nothing counts against anyone.
+  let h = g.total == null
+    ? `<section class="card"><div class="hero">${anillo(null)}<div><h2>${g.pendientes ? 'Tu calificación arranca con tu primer registro' : 'Elige tus primeras iniciativas'}</h2><p class="note" style="margin-top:6px">${g.pendientes
+        ? `Cada iniciativa empieza a contar cuando registras su primera semana: qué hiciste, tus números y qué sigue. Antes de eso nada cuenta en contra. Tienes ${g.pendientes} lista${g.pendientes === 1 ? '' : 's'} para arrancar.`
+        : 'Adopta una idea de la biblioteca o crea la tuya.'}</p></div></div><p class="note" style="margin-top:12px"><button class="lnk" data-a="formula">Cómo se calcula</button></p></section>`
+    : `<section class="card"><div class="hero">${anillo(g.total)}<div class="partes">${partes(g)}</div></div>
+      <p class="note" style="margin-top:12px">Promedio de ${g.n} iniciativa${g.n === 1 ? '' : 's'} con registro${g.pendientes ? ` · ${g.pendientes} más empieza${g.pendientes === 1 ? '' : 'n'} a contar con su primer registro` : ''}. <button class="lnk" data-a="formula">Cómo se calcula</button></p></section>`;
   if (porConf && S.yo.puede) h += `<section class="card"><div class="head"><h2>Por confirmar</h2><span class="chip aviso">${porConf}</span></div><p class="note">Dejamos cargado lo que ya has hecho desde abril. Abre cada uno, completa el detalle y confírmalo para que cuente como tuyo.</p>
     <div class="chips" style="margin-top:10px"><a class="btn sm" href="#logros" data-f="logros:confirmar">Logros por confirmar</a><a class="btn sm" href="#iniciativas">Iniciativas</a></div></section>`;
+  h += `<section class="card"><div class="head"><h2>Logros</h2><a href="#logros">Ver todos</a></div><div class="kpis"><div><b class="tnum">${S.logros.length}</b><span>en total</span></div><div><b class="tnum">${conRes}</b><span>con resultado</span></div><div><b class="tnum">${delMes}</b><span>este mes</span></div></div>
+    ${S.logros.slice(0, 3).map((l) => `<div class="fila"><div class="cx"><b>${esc(l.titulo)}</b><span>${fFecha(l.fecha)} · ${AREA[l.area] || l.area}</span></div>${chipE(l.etapa, ETAPA_L)}</div>`).join('').replace('<div class="fila"', '<div class="fila" style="margin-top:12px;border-top:0"')}</section>`;
   h += `<section class="card"><div class="head"><h2>Esta semana</h2><a href="#iniciativas">Todas</a></div>${pend.length ? pend.map((i) => {
-    const t = i.score.hace == null ? 'Sin registro todavía' : i.score.hace > 7 ? `Último registro ${hace(i.registros[0].fecha)}` : !i.siguiente ? 'Falta el siguiente paso' : 'El siguiente paso ya venció';
+    const t = i.score.pendiente ? 'Lista para su primer registro' : i.score.hace > 7 ? `Último registro ${hace(i.registros[0].fecha)}` : !i.siguiente ? 'Falta el siguiente paso' : 'El siguiente paso ya venció';
     return `<div class="fila">${anillo(i.score.total, true)}<a class="cx" href="#i/${i.id}"><b>${esc(i.titulo)}</b><span>${t}</span></a>${S.yo.puede ? `<button class="btn sm" data-a="registro" data-id="${i.id}">Registrar</button>` : ''}</div>`; }).join('')
     : `<p class="note">${act.length ? 'Todo al día: cada iniciativa tiene su registro de la semana y su siguiente paso.' : 'Cuando tengas iniciativas en marcha, aquí verás cuáles necesitan su registro semanal.'}</p>`}</section>`;
+  const im = S.impacto;
+  h += `<section class="card"><div class="head"><h2>Lo que genera</h2><span class="note">ingreso y ahorro estimados</span></div>${im.registros
+    ? `<div class="kpis"><div><b class="tnum">${fPesos(im.ventana)}</b><span>últimos ${S.ventana} días</span></div><div><b class="tnum">${fPesos(im.ingreso)}</b><span>ingreso, desde el inicio</span></div><div><b class="tnum">${fPesos(im.ahorro)}</b><span>ahorro, desde el inicio</span></div></div>`
+    : '<p class="note">En cada registro semanal anota cuánto dejó o ahorró esa iniciativa. Un estimado está bien: aquí se va sumando lo que genera tu trabajo.</p>'}</section>`;
+  const au = S.autonomia, tot = au.resueltos + au.intervenciones;
+  h += `<section class="card"><div class="head"><h2>El restaurante en tus manos</h2><span class="note">meta ${au.meta}%</span></div>${tot
+    ? `<div class="linea"><div><b class="tnum" style="font-size:1.6rem;font-weight:700;letter-spacing:-.02em">${au.pct}%</b><span class="note"> resuelto sin escalar a Eric · ${S.ventana} días</span></div></div>
+       <div class="bar ${au.pct >= au.meta ? 'ok' : ''}" style="margin-top:8px"><i style="width:${au.pct}%"></i></div>
+       <p class="note" style="margin-top:8px">${au.resueltos} resuelto${au.resueltos === 1 ? '' : 's'} por el equipo · ${au.intervenciones} vez${au.intervenciones === 1 ? '' : 'es'} que Eric tuvo que entrar.</p>`
+    : '<p class="note">Cuenta lo que tú y Jess resuelven sin escalar (personal, servicio, cocina, proveedores, clientes) y cada vez que Eric tiene que entrar. La meta es resolver el 95%.</p>'}
+    <div class="chips" style="margin-top:10px">${S.yo.director || S.yo.admin ? '<button class="btn sm" data-a="mando" data-tipo="resuelto">Lo resolvimos</button>' : ''}${S.yo.admin ? '<button class="btn sm" data-a="mando" data-tipo="intervencion">Tuve que intervenir</button>' : ''}</div></section>`;
   if (S.club) { const c = S.club, max = Math.max(4, ...c.porMes.map((m) => m.n));
     h += `<section class="card"><div class="head"><h2>Club de vinos</h2><span class="note">directo del sistema del club</span></div>
       <div class="kpis"><div><b class="tnum">${c.altas}</b><span>altas en ${S.ventana} días</span></div><div><b class="tnum">${c.bajas}</b><span>bajas en ${S.ventana} días</span></div><div><b class="tnum">${c.activos}</b><span>socios activos</span></div></div>
       <div class="mes" role="img" aria-label="Altas por mes">${c.porMes.map((m) => `<div><i class="${m.n >= 4 ? 'ok' : ''}" style="height:${Math.max(3, Math.round(100 * m.n / max))}%"><b>${m.n}</b></i>${MESES[+m.mes.slice(5) - 1]}</div>`).join('')}</div>
       <p class="note" style="margin-top:8px">Altas por mes. ${c.ultima ? `La última fue el ${fFecha(c.ultima)}.` : ''}</p></section>`; }
-  h += `<section class="card"><div class="head"><h2>Logros</h2><a href="#logros">Ver todos</a></div><div class="kpis"><div><b class="tnum">${S.logros.length}</b><span>en total</span></div><div><b class="tnum">${conRes}</b><span>con resultado</span></div><div><b class="tnum">${delMes}</b><span>este mes</span></div></div>
-    ${S.logros.slice(0, 3).map((l) => `<div class="fila" style="${''}"><div class="cx"><b>${esc(l.titulo)}</b><span>${fFecha(l.fecha)} · ${AREA[l.area] || l.area}</span></div>${chipE(l.etapa, ETAPA_L)}</div>`).join('').replace('<div class="fila"', '<div class="fila" style="margin-top:12px;border-top:0"')}</section>`;
   return ['Rumbo', h];
 }
 
@@ -90,7 +107,7 @@ function vIniciativas() {
   if (!g[ui.ini].length && ui.ini !== 'activas' ) ui.ini = 'activas';
   const seg = [['activas', 'En curso'], ['ideas', 'Ideas'], ['fuera', 'Pausadas y cerradas']].filter(([k]) => k === 'activas' || g[k].length)
     .map(([k, t]) => `<button data-f="ini:${k}" aria-pressed="${ui.ini === k}">${t}<span class="n">${g[k].length}</span></button>`).join('');
-  const l = g[ui.ini].slice().sort((a, b) => (a.score && b.score ? a.score.total - b.score.total : 0));
+  const l = g[ui.ini].slice().sort((a, b) => (a.score && b.score ? (a.score.total ?? 101) - (b.score.total ?? 101) : 0));
   const vacio = `<div class="card vacio"><b>${ui.ini === 'activas' ? 'Todavía no hay iniciativas en curso' : 'Nada aquí'}</b>Elige una idea de la biblioteca o escribe la tuya.<br><a class="btn pri" href="#ideas">Ver ideas</a></div>`;
   return ['Iniciativas', `<div class="seg">${seg}</div>${ui.ini === 'activas' && l.length ? `<p class="note">${S.activas} de ${S.tope} lugares activos (Planeación y En marcha). Primero las que más atención piden.</p>` : ''}${ui.ini === 'ideas' ? '<p class="note">Ideas guardadas. Ábrela y pásala a Planeación cuando la vayas a trabajar.</p>' : ''}<div class="lista">${l.length ? l.map(tarjetaIni).join('') : vacio}</div>`];
 }
@@ -103,7 +120,8 @@ function vDetalle(id) {
     <h2 class="t">${esc(i.titulo)}</h2>${i.porque ? `<p class="porque">${esc(i.porque)}</p>` : ''}
     <div class="linea" style="margin-top:14px"><label class="note" for="etapa">Etapa</label>${p ? `<select class="sel" id="etapa" data-id="${i.id}">${Object.entries(ETAPA).map(([k, t]) => `<option value="${k}" ${k === i.etapa ? 'selected' : ''}>${t}</option>`).join('')}</select>` : chipE(i.etapa)}</div>
     ${i.revisar && p ? `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-a="confirmar-ini" data-id="${i.id}">Confirmar: sí la estoy trabajando</button></div><p class="note" style="margin-top:6px">La dejamos cargada por lo que ya vienes haciendo. Ajusta la etapa, los hitos y las metas a la realidad.</p>` : ''}</section>`;
-  if (s) h += `<section class="card"><div class="hero">${anillo(s.total)}<div class="partes">${partes(s)}</div></div>${s.notas.length ? `<ul class="notas">${s.notas.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}${s.porHitos ? '<p class="note" style="margin-top:8px">Sin meta numérica: el Resultado se califica por hitos cumplidos.</p>' : ''}</section>`;
+  if (s && s.pendiente) h += `<section class="card"><p class="note">Empieza a contar con su primer registro semanal: qué hiciste, los números y qué sigue.</p>${p ? `<button class="btn pri sm" style="margin-top:10px" data-a="registro" data-id="${i.id}">Primer registro</button>` : ''}</section>`;
+  else if (s) h += `<section class="card"><div class="hero">${anillo(s.total)}<div class="partes">${partes(s)}</div></div>${s.notas.length ? `<ul class="notas">${s.notas.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}${s.porHitos ? '<p class="note" style="margin-top:8px">Sin meta numérica: el Resultado se califica por hitos cumplidos.</p>' : ''}</section>`;
   else if (i.etapa === 'idea') h += `<section class="card"><p class="note">Es una idea: todavía no se califica. Pásala a Planeación cuando la vayas a trabajar${S.activas >= S.tope ? ` (hoy tienes ${S.activas} de ${S.tope} lugares activos: cierra o pausa una primero)` : ''}.</p></section>`;
   if (s) h += `<section class="card"><div class="head"><h2>Siguiente paso</h2>${p ? `<button class="lnk" data-a="siguiente" data-id="${i.id}">${i.siguiente ? 'Cambiar' : 'Definir'}</button>` : ''}</div>${i.siguiente ? `<p><b style="font-weight:600">${esc(i.siguiente)}</b></p><p class="note" style="${i.siguiente_fecha && i.siguiente_fecha < S.hoy ? 'color:var(--bad)' : ''}">${i.siguiente_fecha ? (i.siguiente_fecha < S.hoy ? 'Venció el ' : 'Para el ') + fFecha(i.siguiente_fecha) : 'Sin fecha'}</p>` : '<p class="note">Una sola acción concreta, con fecha.</p>'}</section>`;
   h += `<section class="card"><div class="head"><h2>Números</h2>${p ? `<button class="lnk" data-a="medida" data-id="${i.id}">Agregar</button>` : ''}</div>${i.medidas.length ? i.medidas.map((m) => { const l = m.lectura;
@@ -111,8 +129,9 @@ function vDetalle(id) {
       <div class="pie"><span>${m.auto ? 'Automático, del sistema del club' : m.modo === 'ultimo' ? 'Último dato' : 'Suma'} · ${S.ventana} días${m.sentido === 'baja' ? ' · menos es mejor' : ''}${l.meta == null ? ' · sin meta' : ''}</span>${p ? `<button class="lnk" data-a="medida" data-id="${i.id}" data-m="${m.id}">Editar</button>` : ''}</div></div>`; }).join('') : '<p class="note">Sin números. Agrega uno o dos que digan si esto está funcionando.</p>'}</section>`;
   h += `<section class="card"><div class="head"><h2>Hitos</h2><span class="note">${i.pasos.filter((x) => x.hecho).length} de ${i.pasos.length}</span></div>${i.pasos.map((x) => `<label class="paso ${x.hecho ? 'hecho' : ''}"><input type="checkbox" data-paso="${x.id}" ${x.hecho ? 'checked' : ''} ${p ? '' : 'disabled'}><span>${esc(x.texto)}</span>${p ? `<button type="button" data-a="borra-paso" data-id="${x.id}" aria-label="Quitar hito">×</button>` : ''}</label>`).join('')}
     ${p ? `<form class="agrega" data-form="paso" data-id="${i.id}"><label class="c"><input name="texto" placeholder="Agregar hito" maxlength="200" aria-label="Nuevo hito"></label><button class="btn">Agregar</button></form>` : ''}</section>`;
-  h += `<section class="card"><div class="head"><h2>Registros</h2>${p && s ? `<button class="btn pri sm" data-a="registro" data-id="${i.id}">Registrar</button>` : ''}</div>${i.registros.length ? i.registros.slice(0, 12).map((r) => `<div class="reg"><div class="r"><span>${fFecha(r.fecha)}</span>${p ? `<button class="x" data-a="borra-reg" data-id="${r.id}" aria-label="Borrar registro">×</button>` : ''}</div>
-      ${Object.keys(r.valores).length ? `<div class="v">${Object.entries(r.valores).map(([k, v]) => nomM.has(k) ? `<span class="chip">${esc(nomM.get(k).nombre)}: ${fNum(v, nomM.get(k).unidad)}</span>` : '').join('')}</div>` : ''}${r.nota ? `<p>${esc(r.nota)}</p>` : ''}</div>`).join('') : '<p class="note">Un registro por semana: los números, qué pasó y qué sigue.</p>'}</section>`;
+  const imp = i.registros.reduce((a, r) => a + (r.impacto || 0), 0);
+  h += `<section class="card"><div class="head"><h2>Registros</h2>${imp ? `<span class="note">${fPesos(imp)} de impacto</span>` : ''}${p && s ? `<button class="btn pri sm" data-a="registro" data-id="${i.id}">Registrar</button>` : ''}</div>${i.registros.length ? i.registros.slice(0, 12).map((r) => `<div class="reg"><div class="r"><span>${fFecha(r.fecha)}</span>${p ? `<button class="x" data-a="borra-reg" data-id="${r.id}" aria-label="Borrar registro">×</button>` : ''}</div>
+      ${Object.keys(r.valores).length || r.impacto ? `<div class="v">${r.impacto ? `<span class="chip e-resultado">Impacto ${fPesos(r.impacto)}</span>` : ''}${Object.entries(r.valores).map(([k, v]) => nomM.has(k) ? `<span class="chip">${esc(nomM.get(k).nombre)}: ${fNum(v, nomM.get(k).unidad)}</span>` : '').join('')}</div>` : ''}${r.nota ? `<p>${esc(r.nota)}</p>` : ''}</div>`).join('') : '<p class="note">Un registro por semana: los números, qué pasó y qué sigue.</p>'}</section>`;
   h += `<section class="card"><div class="head"><h2>Logros de esta iniciativa</h2>${p ? `<button class="lnk" data-a="logro" data-ini="${i.id}">Agregar</button>` : ''}</div>${logros.length ? logros.map((l) => `<div class="fila"><div class="cx"><b>${esc(l.titulo)}</b><span>${fFecha(l.fecha)}</span></div>${chipE(l.etapa, ETAPA_L)}</div>`).join('') : '<p class="note">Aún no hay logros ligados.</p>'}</section>`;
   h += comentarios('iniciativa', i.id, coms);
   if (p) h += `<div style="display:flex;justify-content:center"><button class="btn peligro sm" data-a="borra-ini" data-id="${i.id}">Eliminar iniciativa</button></div>`;
@@ -177,10 +196,11 @@ function dRegistro(id) {
   abrir('Registro de la semana', `<p class="note">${esc(i.titulo)}</p>${campo('Fecha', `<input type="date" name="fecha" value="${S.hoy}" max="${S.hoy}" required>`)}
     ${man.map((m) => campo(esc(m.nombre), `<div class="conu"><input type="number" inputmode="decimal" step="any" name="m${m.id}" placeholder="${m.modo === 'ultimo' ? 'Dato actual' : 'Lo de esta semana'}"><em>${esc(m.unidad || '')}</em></div>`, m.lectura.meta != null ? `meta ${fNum(m.meta, m.unidad)}${m.modo === 'ultimo' ? '' : m.periodo === 'semana' ? ' por semana' : ' al mes'}` : '')).join('')}
     ${i.medidas.some((m) => m.auto) ? '<p class="note">Las altas del club se leen solas del sistema del club; no hace falta escribirlas.</p>' : ''}
+    ${campo('Impacto en pesos', `<div class="conu"><input type="number" inputmode="decimal" step="any" name="impacto" placeholder="Lo que dejó o ahorró"><em>MXN</em></div>`, i.tipo === 'ahorro' ? 'ahorro estimado de la semana' : 'ingreso estimado de la semana; opcional')}
     ${campo('Qué pasó', '<textarea name="nota" maxlength="1000" placeholder="Qué hiciste, qué funcionó, qué no"></textarea>')}
     ${campo('Siguiente paso', `<input name="siguiente" maxlength="200" value="${esc(i.siguiente)}" placeholder="Una acción concreta">`)}${campo('Para cuándo', `<input type="date" name="siguiente_fecha" value="${i.siguiente_fecha && i.siguiente_fecha >= S.hoy ? i.siguiente_fecha : ''}" min="${S.hoy}">`)}`,
     async (d) => { const valores = {}; for (const m of man) if (d['m' + m.id] !== '') valores[m.id] = d['m' + m.id];
-      await api(`/iniciativas/${id}/registros`, 'POST', { fecha: d.fecha, nota: d.nota, valores, siguiente: d.siguiente, siguiente_fecha: d.siguiente_fecha, arrancar: true }); return 'Registro guardado'; }, { boton: 'Guardar registro' });
+      await api(`/iniciativas/${id}/registros`, 'POST', { fecha: d.fecha, nota: d.nota, valores, impacto: d.impacto, siguiente: d.siguiente, siguiente_fecha: d.siguiente_fecha, arrancar: true }); return 'Registro guardado'; }, { boton: 'Guardar registro' });
 }
 function dSiguiente(id) { const i = porId(id);
   abrir('Siguiente paso', `${campo('Qué sigue', `<input name="siguiente" maxlength="200" value="${esc(i.siguiente)}" placeholder="Una acción concreta" required>`)}${campo('Para cuándo', `<input type="date" name="siguiente_fecha" value="${i.siguiente_fecha}" min="${S.hoy}">`)}`,
@@ -224,11 +244,21 @@ function dLogro(id, iniId) { const l = S.logros.find((x) => x.id === +id) || { t
 // Photos are downsized in the phone before upload (longest side 1280 px, JPEG) so they stay small.
 async function achicar(file) { const img = await createImageBitmap(file), k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .8); }
+const TEMA = { personal: 'Personal', servicio: 'Servicio', cocina: 'Cocina', proveedores: 'Proveedores', clientes: 'Clientes', eventos: 'Eventos', otro: 'Otro' };
+function dMando(tipo) {
+  const inter = tipo === 'intervencion';
+  const rec = S.autonomia.recientes.slice(0, 8);
+  abrir(inter ? 'Tuve que intervenir' : 'Lo resolvimos', `<p class="note">${inter ? 'Algo del restaurante que llegó a ti y tuviste que resolver.' : 'Algo que llegó al restaurante y tú o Jess resolvieron sin escalar a Eric.'}</p>
+    ${campo('Tema', `<select name="tema">${S.temas.map((t) => `<option value="${t}">${TEMA[t]}</option>`).join('')}</select>`)}
+    ${campo('Qué fue', '<input name="nota" maxlength="400" placeholder="En una línea">', 'opcional')}${campo('Fecha', `<input type="date" name="fecha" value="${S.hoy}" max="${S.hoy}">`)}
+    ${rec.length ? `<div><h3 style="margin-bottom:4px">Lo último</h3>${rec.map((m) => `<div class="fila"><div class="cx"><b>${m.tipo === 'resuelto' ? 'Resuelto' : 'Intervino ' + esc((m.nombre || '').split(' ')[0])} · ${TEMA[m.tema] || m.tema}</b><span>${fFecha(m.fecha)}${m.nota ? ' · ' + esc(m.nota) : ''}</span></div>${m.por === S.yo.email || S.yo.admin ? `<button type="button" class="x" data-a="borra-mando" data-id="${m.id}" aria-label="Borrar">×</button>` : ''}</div>`).join('')}</div>` : ''}`,
+    async (d) => { await api('/mando', 'POST', { tipo, ...d }); return 'Anotado'; }, { boton: 'Anotar' });
+}
 function dFormula() { abrir('Cómo se calcula', `<div class="formula"><p>Cada iniciativa en Planeación, En marcha o Resultado tiene hasta 100 puntos. Tu calificación es el promedio de todas.</p>
   <div><b class="n">Ritmo · 30</b><p>20 por un registro en los últimos 7 días (10 si fue hace 8 a 14). 10 por tener un siguiente paso con fecha vigente (4 si ya venció).</p></div>
   <div><b class="n">Avance · 30</b><p>Por etapa: Planeación 8, En marcha 16, Resultado 22. Más 8 según la parte de hitos cumplidos.</p></div>
   <div><b class="n">Resultado · 40</b><p>Tus números de los últimos ${S.ventana} días contra su meta, con tope de 100% cada uno. Si la iniciativa no tiene meta numérica, estos 40 puntos siguen a los hitos cumplidos.</p></div>
-  <p class="note">Las ideas, pausadas y cerradas no se califican. Puedes tener hasta ${S.tope} iniciativas en Planeación o En marcha a la vez.</p></div>`, null); }
+  <p class="note">Una iniciativa empieza a contar con su primer registro; antes de eso no suma ni resta. Las ideas, pausadas y cerradas no se califican. Puedes tener hasta ${S.tope} iniciativas en Planeación o En marcha a la vez.</p></div>`, null); }
 
 // ---- events
 document.addEventListener('click', async (e) => {
@@ -236,7 +266,7 @@ document.addEventListener('click', async (e) => {
   const a = e.target.closest('[data-a]'); if (!a) { if (!e.target.closest('#fab')) $('#pop').hidden = true; return; }
   const d = a.dataset; $('#pop').hidden = true;
   const acc = {
-    formula: dFormula, registro: () => dRegistro(d.id), siguiente: () => dSiguiente(d.id), medida: () => dMedida(d.id, d.m), nueva: dNueva, logro: () => dLogro(d.id, d.ini),
+    formula: dFormula, mando: () => dMando(d.tipo), 'borra-mando': () => hacer(async () => { await api(`/mando/${d.id}`, 'DELETE'); dlg.close(); }), registro: () => dRegistro(d.id), siguiente: () => dSiguiente(d.id), medida: () => dMedida(d.id, d.m), nueva: dNueva, logro: () => dLogro(d.id, d.ini),
     'elige-registro': () => { const l = S.iniciativas.filter((i) => i.score); if (!l.length) return toast('Primero adopta o crea una iniciativa');
       abrir('¿De cuál iniciativa?', l.map((i) => `<button type="button" class="fila" style="background:none;border:0;border-top:1px solid var(--rule);text-align:left;cursor:pointer;width:100%" data-a="registro" data-id="${i.id}">${anillo(i.score.total, true)}<span class="cx"><b>${esc(i.titulo)}</b><span>${i.registros[0] ? 'Último registro ' + hace(i.registros[0].fecha) : 'Sin registro todavía'}</span></span></button>`).join('').replace('border-top:1px solid var(--rule);', ''), null); },
     adoptar: () => hacer(async () => { const r = await api('/iniciativas', 'POST', { clave: d.clave, etapa: d.idea ? 'idea' : undefined }); toast(r.aviso || (r.etapa === 'idea' ? 'Guardada como idea' : 'Adoptada: ya está en tu tablero')); if (r.etapa !== 'idea') location.hash = '#i/' + r.id; }),
@@ -252,7 +282,7 @@ document.addEventListener('click', async (e) => {
   if (acc) { e.preventDefault(); acc(); }
 });
 $('#fab').onclick = () => { const p = $('#pop'); p.hidden = !p.hidden;
-  p.innerHTML = `<button role="menuitem" data-a="logro"><b>Logro</b><span>Algo que ya hiciste o resolviste</span></button><button role="menuitem" data-a="elige-registro"><b>Registro de la semana</b><span>Números y avance de una iniciativa</span></button><button role="menuitem" data-a="nueva"><b>Iniciativa propia</b><span>Una idea que no está en la biblioteca</span></button>`; };
+  p.innerHTML = `<button role="menuitem" data-a="logro"><b>Logro</b><span>Algo que ya hiciste o resolviste</span></button><button role="menuitem" data-a="elige-registro"><b>Registro de la semana</b><span>Números y avance de una iniciativa</span></button>${S.yo.director || S.yo.admin ? '<button role="menuitem" data-a="mando" data-tipo="resuelto"><b>Lo resolvimos</b><span>Algo del restaurante, sin escalar a Eric</span></button>' : ''}${S.yo.admin ? '<button role="menuitem" data-a="mando" data-tipo="intervencion"><b>Tuve que intervenir</b><span>Algo del restaurante que llegó a ti</span></button>' : ''}<button role="menuitem" data-a="nueva"><b>Iniciativa propia</b><span>Una idea que no está en la biblioteca</span></button>`; };
 $('#atras').onclick = () => { if (history.length > 1 && document.referrer !== '' || pintar.ultima) history.back(); else location.hash = '#iniciativas'; };
 document.addEventListener('change', (e) => {
   const t = e.target;
