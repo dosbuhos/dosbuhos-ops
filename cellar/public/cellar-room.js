@@ -66,6 +66,9 @@
     top: { n: 'Relleno', d: 'Solo rellenar (sin el resto del mensual)', c: '#6b4a2a', full: true },
     otro: { n: 'Otro', d: 'Algo más: bâtonnage, revisión de fuga, cambio de tapón… (escríbelo en la nota)', c: '#7a6a55', full: null },
   };
+  // «Llenado» and «Relleno» are no longer offered (fills come from rackings; topping is part of «Llena · mensual»).
+  // Old logs with those protocols still read and still count as maintenance.
+  const PICK_OFF = new Set(['fill', 'top']);
   const MANT_DAYS = 30;
   C.logs = []; let logsAt = 0;
   function loadLogs(force) {
@@ -81,46 +84,69 @@
     const days = Math.round((Date.now() - new Date(m.at)) / 864e5), P = PROTO[m.proto] || {};
     return `<div class="cr-sub cr-mant${days > MANT_DAYS ? ' due' : ''}"><i style="background:${P.c || '#999'}"></i>${esc(P.n || m.proto)} ${esc(fmtD(m.at))} · hace ${days} d${days > MANT_DAYS ? ' · <b>toca</b>' : ''}</div>`;
   };
+  // Bulk maintenance. Pick barrels in the list (checkboxes) → «Registro masivo»: each barrel gets its own row with
+  // liters and the wine used to top it; «↓» copies a row to every row below (e.g. all the reds with the same Syrah).
+  // Opened with nothing selected, barrels can still be added by number or by wine.
   function openMant(preset) {
-    const bs = C.barrels.slice();
-    const groups = new Map(); for (const b of bs) { const k = b.lot ? lotName(b.lot) : stateOf(b) === 'empty' ? 'Vacías' : 'Por confirmar / otras'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(b); }
-    const keys = [...groups.keys()].sort((a, b) => (a === 'Vacías') - (b === 'Vacías') || a.localeCompare(b, 'es'));
+    const $$ = (q, r) => [...(r || document).querySelectorAll(q)];
     const today = new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10);
-    const d = sheet(`<form class="cr-form cr-mantf" method="dialog"><h3>Registro de mantenimiento masivo</h3><p class="cr-help">Se registra a nombre de <b>${esc(whoB() || '—')}</b>${C.crew ? ' (cámbialo en el mapa: «Registrando como…»)' : ''}.</p>
-      <fieldset class="cr-protos">${Object.entries(PROTO).map(([k, P], i) => `<label class="cr-proto"><input type="radio" name="proto" value="${k}"${i === 2 ? ' checked' : ''}><span><b><i style="background:${P.c}"></i>${P.n}</b><small>${P.d}</small></span></label>`).join('')}</fieldset>
+    const byCode = c => C.barrels.find(y => String(y.code) === String(c));
+    const lotsIn = [...new Set(C.barrels.filter(b => b.lot).map(b => b.lot))].map(id => [id, lotName(id)]).sort((x, y) => x[1].localeCompare(y[1], 'es'));
+    const rows = []; // [{code, l, w}]
+    const add = c => { c = String(c); if (byCode(c) && !rows.some(r => r.code === c)) rows.push({ code: c, l: '', w: '' }); };
+    (preset || []).forEach(add);
+    const d = sheet(`<form class="cr-form cr-mantf" method="dialog"><h3>Registro masivo</h3><p class="cr-help">Se registra a nombre de <b>${esc(whoB() || '—')}</b>${C.crew ? ' (cámbialo en el mapa: «Registrando como…»)' : ''}.</p>
+      <div class="cr-mtop"><b>¿Qué se hizo?</b><div class="cr-pills">${Object.entries(PROTO).filter(([k]) => !PICK_OFF.has(k)).map(([k, P]) => `<label class="cr-pill"><input type="radio" name="proto" value="${k}"${k === 'p3' ? ' checked' : ''}><span><i style="background:${P.c}"></i>${P.n}</span></label>`).join('')}</div><small class="cr-pdesc"></small></div>
       <label>Fecha (el último día, si tomó varios)<input type="date" name="d" value="${today}" max="${today}"></label>
-      <div class="cr-p3x"><label>Litros para rellenar (cada barrica)<input name="topL" inputmode="decimal" placeholder="0.7"></label><label>Vino usado para rellenar<input name="topW" placeholder="BBL 15, VC-04…"></label>
-      <label class="cr-chk"><input type="checkbox" name="velo"> Había velo (se quitó y sanitizó)</label></div>
+      <div class="cr-mlist"><div class="cr-mh"><b>Barricas</b> <small id="crMn">0</small></div>
+        <p class="cr-mhint" hidden>Marca las barricas en la lista (casillas) y toca «Registro masivo». O agrégalas aquí:</p>
+        <div class="cr-madd"><input name="nums" inputmode="numeric" placeholder="Agregar números: 44, 48, 51" autocomplete="off" aria-label="Agregar barricas por número"><select name="addlot" aria-label="Agregar todas las de un vino"><option value="">+ todas las de un vino…</option>${lotsIn.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('')}</select></div>
+        <div class="cr-mrows"></div></div>
+      <label class="cr-chk cr-velo"><input type="checkbox" name="velo"> Había velo (se quitó y sanitizó)</label>
       <label>Nota<textarea name="note" rows="2" placeholder="Opcional; para «Otro», qué se hizo"></textarea></label>
-      <div class="cr-mpick"><label class="cr-mnums">Escribe números (separados por coma o espacio)<input name="nums" inputmode="numeric" placeholder="44, 48, 51" autocomplete="off"></label><div class="cr-mh"><b>Barricas</b> <small id="crMn">0</small> <button type="button" class="lnk" data-mall="due">Marcar las que tocan</button> <button type="button" class="lnk" data-mall="none">Ninguna</button></div>
-      ${keys.map(k => `<div class="cr-mg"><label class="cr-mgh"><input type="checkbox" data-mgrp="${esc(k)}"> <b>${esc(k)}</b> <small>${groups.get(k).length}</small></label><div class="cr-mbs">${groups.get(k).map(b => `<label class="cr-mb${mantDue(b) ? ' due' : ''}"><input type="checkbox" name="bb" value="${esc(b.code)}" data-g="${esc(k)}"${preset && preset.includes(String(b.code)) ? ' checked' : ''}><span>${esc(bn(b.code))}</span></label>`).join('')}</div></div>`).join('')}</div>
       <p class="cr-err" id="crErr"></p><div class="cr-row"><button type="button" class="btn" data-x>Cancelar</button><button type="submit" class="btn primary">Guardar</button></div></form>`, 'cr-wide');
-    const f = $('form', d), cnt = () => { $('#crMn', d).textContent = f.querySelectorAll('[name="bb"]:checked').length; };
-    const showP3 = () => { const v = (f.querySelector('[name="proto"]:checked') || {}).value; $('.cr-p3x', d).hidden = v !== 'p3' && v !== 'top'; };
-    f.nums.addEventListener('input', () => { const ns = (f.nums.value.match(/\d+/g) || []).map(n => String(+n)); f.querySelectorAll('[name="bb"]').forEach(x => { if (ns.includes(String(+x.value))) x.checked = true; }); cnt(); });
-    showP3(); cnt();
-    if (preset && preset.length) { const pk = $('.cr-mpick', d); pk.hidden = true; pk.insertAdjacentHTML('beforebegin', `<div class="cr-mpre"><b>${preset.length} barrica${preset.length === 1 ? '' : 's'}:</b> ${preset.map(c => esc(bn(c))).join(', ')} <button type="button" class="lnk" data-mshow>Cambiar</button></div>`); $('[data-mshow]', d).onclick = () => { pk.hidden = false; $('.cr-mpre', d).remove(); }; }
-    f.addEventListener('change', e => { const g = e.target.dataset.mgrp; if (g != null) f.querySelectorAll(`[name="bb"][data-g="${CSS.escape(g)}"]`).forEach(x => { x.checked = e.target.checked; }); showP3(); cnt(); });
-    f.addEventListener('click', e => { const a = e.target.closest('[data-mall]'); if (!a) return; const v = a.dataset.mall, P = (f.querySelector('[name="proto"]:checked') || {}).value;
-      f.querySelectorAll('[name="bb"]').forEach(x => { const b = C.barrels.find(y => String(y.code) === x.value); x.checked = v === 'due' && !!b && mantDue(b) && (!P || PROTO[P].full == null || (PROTO[P].full ? stateOf(b) !== 'empty' : stateOf(b) === 'empty')); }); cnt(); });
+    const f = $('form', d), box = $('.cr-mrows', d);
+    const proto = () => (f.querySelector('[name="proto"]:checked') || {}).value;
+    const tops = () => proto() === 'p3';
+    const sync = () => { $$('.cr-mr', box).forEach((el, i) => { const r = rows[i]; if (!r) return; const l = $('[data-ml]', el), w = $('[data-mw]', el); if (l) r.l = l.value; if (w) r.w = w.value; }); };
+    const draw = () => {
+      const t = tops(), P = PROTO[proto()] || {};
+      $('.cr-pdesc', d).textContent = P.d || '';
+      $('.cr-velo', d).hidden = !tops();
+      $('#crMn', d).textContent = rows.length;
+      $('.cr-mhint', d).hidden = rows.length > 0;
+      box.innerHTML = rows.map((r, i) => { const b = byCode(r.code) || {}; return `<div class="cr-mr${t ? '' : ' nof'}"><span class="cr-mc"><b>${esc(bn(r.code))}</b><small>${esc(b.lot ? lotName(b.lot) : stateOf(b) === 'empty' ? 'vacía' : '—')}</small></span>${t ? `<input data-ml inputmode="decimal" placeholder="Litros" value="${esc(r.l)}" aria-label="Litros, ${esc(bn(r.code))}"><input data-mw placeholder="Vino usado" value="${esc(r.w)}" aria-label="Vino, ${esc(bn(r.code))}"><button type="button" class="cr-mcp" data-mcp="${i}" title="Copiar a las de abajo" aria-label="Copiar litros y vino a todas las de abajo"${i === rows.length - 1 ? ' disabled' : ''}>↓</button>` : ''}<button type="button" class="cr-mx" data-mx="${i}" aria-label="Quitar ${esc(bn(r.code))}">×</button></div>`; }).join('');
+    };
+    f.nums.addEventListener('change', () => { sync(); (f.nums.value.match(/\d+/g) || []).forEach(n => add(+n)); f.nums.value = ''; draw(); });
+    f.nums.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); f.nums.dispatchEvent(new Event('change')); } });
+    f.addlot.addEventListener('change', () => { sync(); const id = f.addlot.value; C.barrels.filter(b => b.lot === id).sort((x, y) => (+x.code || 0) - (+y.code || 0)).forEach(b => add(b.code)); f.addlot.value = ''; draw(); });
+    f.addEventListener('change', e => { if (e.target.name === 'proto') { sync(); draw(); } });
+    box.addEventListener('click', e => {
+      const cp = e.target.closest('[data-mcp]'), x = e.target.closest('[data-mx]'); if (!cp && !x) return; sync();
+      if (cp) { const i = +cp.dataset.mcp; for (let k = i + 1; k < rows.length; k++) { rows[k].l = rows[i].l; rows[k].w = rows[i].w; } }
+      if (x) rows.splice(+x.dataset.mx, 1);
+      draw();
+    });
+    draw();
     $('[data-x]', d).onclick = () => d.close();
     f.onsubmit = async e => {
-      e.preventDefault();
-      const proto = f.proto.value, date = f.d.value, codes = [...f.querySelectorAll('[name="bb"]:checked')].map(x => x.value);
-      if (!codes.length) { $('#crErr', d).textContent = 'Marca al menos una barrica.'; return; }
-      if (proto === 'otro' && !f.note.value.trim()) { $('#crErr', d).textContent = 'Escribe en la nota qué se hizo.'; f.note.focus(); return; }
-      const P = PROTO[proto], extra = proto === 'p3' || proto === 'top' ? [f.topL.value ? 'rellenada ' + f.topL.value + ' L' + (f.topW.value ? ' con ' + f.topW.value : '') : '', f.velo.checked ? 'velo quitado' : ''].filter(Boolean) : [];
-      const text = [P.n, ...extra, f.note.value.trim()].filter(Boolean).join(' · ');
+      e.preventDefault(); sync();
+      const pr = proto(), date = f.d.value, P = PROTO[pr], note = f.note.value.trim(), err = $('#crErr', d);
+      if (!rows.length) { err.textContent = 'Agrega al menos una barrica.'; return; }
+      if (pr === 'otro' && !note) { err.textContent = 'Escribe en la nota qué se hizo.'; f.note.focus(); return; }
+      if (tops() && rows.some(r => !r.w.trim()) && !f.dataset.warned) { f.dataset.warned = '1'; err.textContent = 'Falta el vino en ' + rows.filter(r => !r.w.trim()).length + ' barrica(s). Toca Guardar otra vez para guardar así.'; return; }
       const btn = f.querySelector('[type="submit"]'); btn.disabled = true; btn.textContent = 'Guardando…';
-      let n = 0;
-      for (const code of codes) {
-        const doc = { code: String(code), at: date + 'T12:00:00.000Z', by: whoB(), acct: C.me, kind: 'mant', proto, text, src: 'app' };
-        doc.extra = [...extra, f.note.value.trim()].filter(Boolean).join(' · ');
-        if (proto === 'p3' || proto === 'top') { if (f.topL.value) doc.topL = +f.topL.value || f.topL.value; if (f.topW.value) doc.topW = f.topW.value; if (f.velo.checked) doc.velo = true; }
-        try { await api('barrel_log/' + encodeURIComponent('b' + code + '-m' + date.replace(/-/g, '') + proto + '-' + Date.now().toString(36)), 'PUT', doc); n++; } catch (err) { $('#crErr', d).textContent = 'Barrica ' + code + ': ' + err.message; }
+      const failed = [];
+      for (const r of rows) {
+        const l = r.l.trim().replace(',', '.'), w = r.w.trim(), velo = f.velo.checked && tops();
+        const extra = [tops() && (l || w) ? 'rellenada' + (l ? ' ' + l + ' L' : '') + (w ? ' con ' + w : '') : '', velo ? 'velo quitado' : '', note].filter(Boolean).join(' · ');
+        const doc = { code: r.code, at: date + 'T12:00:00.000Z', by: whoB(), acct: C.me, kind: 'mant', proto: pr, text: [P.n, extra].filter(Boolean).join(' · '), extra, src: 'app' };
+        if (tops()) { if (l) doc.topL = +l || l; if (w) doc.topW = w; if (velo) doc.velo = true; }
+        try { await api('barrel_log/' + encodeURIComponent('b' + r.code + '-m' + date.replace(/-/g, '') + pr + '-' + Date.now().toString(36)), 'PUT', doc); } catch (x) { failed.push(r.code); }
       }
       btn.disabled = false; btn.textContent = 'Guardar';
-      if (n === codes.length) { d.close(); await loadLogs(true); render(); }
+      if (failed.length) { err.textContent = 'No se guardó: ' + failed.map(bn).join(', ') + '. Revisa la conexión y vuelve a tocar Guardar.'; const ok = new Set(rows.map(r => r.code).filter(c => !failed.includes(c))); for (let k = rows.length - 1; k >= 0; k--) if (ok.has(rows[k].code)) rows.splice(k, 1); draw(); await loadLogs(true); return; }
+      d.close(); await loadLogs(true); render();
     };
   }
 
@@ -259,7 +285,7 @@
     const gname = k => TYPE_N[k] || String(k);
     const ids = new Set(bs.map(b => b.id)); for (const id of [...C.selB]) if (!C.barrels.some(b => b.id === id)) C.selB.delete(id);
     const nSel = C.selB.size, allOn = bs.length && bs.every(b => C.selB.has(b.id));
-    if (nSel) h += `<div class="cr-bulk on" role="region" aria-label="Acciones en lote"><b>${nSel + ' seleccionada' + (nSel === 1 ? '' : 's')}</b>${nSel ? `<select data-cbulk aria-label="Acción en lote"><option value="">Acciones…</option>${C.canWrite || C.crew ? '<option value="mant">Registrar mantenimiento</option><option value="so2">Registrar SO₂</option><option value="wine">Cambiar vino</option><option value="empty">Marcar vacías</option>' : ''}<option value="labels">Imprimir etiquetas QR</option></select><button type="button" class="cr-clear" data-cselnone>Quitar selección</button>` : ''}</div>`;
+    if (nSel) h += `<div class="cr-bulk on" role="region" aria-label="Acciones en lote"><b>${nSel + ' seleccionada' + (nSel === 1 ? '' : 's')}</b>${nSel ? `<select data-cbulk aria-label="Acción en lote"><option value="">Acciones…</option>${C.canWrite || C.crew ? '<option value="mant">Registro masivo (mantenimiento / relleno)</option><option value="so2">Registrar SO₂</option><option value="wine">Cambiar vino</option><option value="empty">Marcar vacías</option>' : ''}<option value="labels">Imprimir etiquetas QR</option></select><button type="button" class="cr-clear" data-cselnone>Quitar selección</button>` : ''}</div>`;
     if (!bs.length) return h + `<div class="cr-empty">Ninguna barrica coincide.</div>`;
     const row = b => {
       const stt = stateOf(b), g = lotGroup(b.lot), u = useOf(b), col = b.lot ? (GCOL[g] || '#9aa5b1') : stt === 'confirm' ? '#d79a1f' : 'transparent';
@@ -366,7 +392,7 @@
     const t = e.data.type;
     if (t === 'bm:close') { const d = $('#crCard'); if (d && d.open) d.close(); }
     else if (t === 'bm:changed') { if ($('#crCard') && $('#crCard').open) C.dirty = true; else if (C.tab !== 'map') refresh(); else load(); }
-    else if (t === 'bm:mant') openMant();
+    else if (t === 'bm:mant') openMant(C.barrels.filter(b => C.selB && C.selB.has(b.id)).map(b => String(b.code)));
     else if (t === 'bm:h' && mapFrame) { mapFrame.style.height = Math.max(300, +e.data.h || 0) + 'px'; sendVp(); }
     else if (t === 'bm:scroll' && mapFrame) { if (e.data.h) mapFrame.style.height = Math.max(300, +e.data.h) + 'px'; scrollFrameTo(+e.data.y || 0); }
     else if (t === 'bm:top' && mapFrame) scrollFrameTo(0);
@@ -827,7 +853,7 @@
     if (t.dataset.cu != null) { const u = t.dataset.cu; if (!u) C.uses.clear(); else if (C.uses.has(u)) C.uses.delete(u); else C.uses.add(u); render(); return; }
     if (t.dataset.ca === 'new') { openBarrel(null, t.dataset.lot ? { lot: t.dataset.lot } : null); return; }
     if (t.dataset.ca === 'import') { openImport(); return; }
-    if (t.dataset.ca === 'mant') { openMant(); return; }
+    if (t.dataset.ca === 'mant') { openMant(C.barrels.filter(b => C.selB && C.selB.has(b.id)).map(b => String(b.code))); return; }
     if (t.dataset.ca === 'labels') { printLabels(null); return; }
     if (t.dataset.ca === 'mapcfg') { openMapCfg(); return; }
     if (t.dataset.bb) { openCard(t.dataset.bb); return; }

@@ -459,3 +459,35 @@ dialog.cr-card iframe { width: 100%; height: 100%; border: 0; display: block; }
   .c-pso2 { color: var(--ink); } .c-pso2 b { font-weight: 700; } .c-pso2.low { color: #b3261e; } .c-pso2.old:not(.low) { color: #9a6a00; } .c-pso2.none { color: var(--muted); }
   .c-pfill { color: var(--ink); } .c-pfill.due { color: #b3261e; font-weight: 600; }
 }
+/* Bulk maintenance (v1.28): pills for what was done, one row per barrel with liters + wine, ↓ copies down. */
+.cr-mantf .cr-mtop { display: grid; gap: 6px; }
+.cr-mantf .cr-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.cr-mantf .cr-pill { display: inline-flex !important; flex-direction: row !important; text-transform: none !important; letter-spacing: 0 !important; font: 14px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif !important; color: #1f2426; }
+.cr-mantf .cr-pill input { position: absolute; opacity: 0; pointer-events: none; width: 1px !important; height: 1px !important; }
+.cr-mantf .cr-pill span { display: inline-flex; gap: 6px; align-items: center; padding: 8px 12px; border: 1px solid #cfd4d8; border-radius: 999px; background: #fff; cursor: pointer; }
+.cr-mantf .cr-pill span i { width: 10px; height: 10px; border-radius: 50%; }
+.cr-mantf .cr-pill input:checked + span { background: #1f2426; color: #fff; border-color: #1f2426; }
+.cr-mantf .cr-pill input:focus-visible + span { outline: 2px solid #2f6690; outline-offset: 2px; }
+.cr-mantf .cr-pdesc { color: #5d6568; font-size: 12.5px; }
+.cr-mantf .cr-mlist { border: 1px solid #dcd9d1; border-radius: 10px; padding: 8px 10px; display: grid; gap: 8px; }
+.cr-mantf .cr-mh { position: static; padding: 0; background: transparent; }
+.cr-mantf .cr-mhint { margin: 0; color: #8a6d00; font-size: 13px; }
+.cr-mantf .cr-madd { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cr-mantf .cr-mrows { display: grid; gap: 4px; max-height: 50vh; overflow: auto; }
+.cr-mantf .cr-mr { display: grid; grid-template-columns: minmax(84px, 1.1fr) 76px minmax(0, 2fr) 36px 32px; gap: 6px; align-items: center; padding: 4px 0; border-top: 1px solid #eee9e1; }
+.cr-mantf .cr-mr.nof { grid-template-columns: 1fr 32px; }
+.cr-mantf .cr-mr:first-child { border-top: 0; }
+.cr-mantf .cr-mc { display: grid; min-width: 0; } .cr-mantf .cr-mc b { font: 600 14px ui-monospace, monospace; }
+.cr-mantf .cr-mc small { color: #6b7275; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr-mantf .cr-mr input { min-width: 0; }
+.cr-mantf .cr-mcp, .cr-mantf .cr-mx { height: 34px; border: 1px solid #cfd4d8; border-radius: 8px; background: #fff; cursor: pointer; font-size: 16px; }
+.cr-mantf .cr-mcp:disabled { opacity: .3; cursor: default; }
+.cr-mantf .cr-chk.cr-velo { display: flex; gap: 6px; align-items: center; }
+@media (max-width: 520px) {
+  .cr-mantf .cr-madd { grid-template-columns: 1fr; }
+  .cr-mantf .cr-mr { grid-template-columns: 64px minmax(0, 1fr) 36px 32px; grid-template-areas: "c c cp x" "l w w w"; }
+  .cr-mantf .cr-mr > .cr-mc { grid-area: c; } .cr-mantf .cr-mr > [data-ml] { grid-area: l; } .cr-mantf .cr-mr > [data-mw] { grid-area: w; }
+  .cr-mantf .cr-mr > .cr-mcp { grid-area: cp; } .cr-mantf .cr-mr > .cr-mx { grid-area: x; }
+  .cr-mantf .cr-mr.nof { grid-template-areas: "c x"; grid-template-columns: 1fr 32px; }
+}
+@media (prefers-color-scheme: dark) { .cr-mantf .cr-pill span, .cr-mantf .cr-mcp, .cr-mantf .cr-mx { background: transparent; color: inherit; } }

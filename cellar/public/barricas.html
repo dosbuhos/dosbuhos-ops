@@ -1083,7 +1083,7 @@ function panel(){const p=$('panel'),cd=S.sel;if(!cd||!POS[cd]){p.hidden=true;ret
   let body='';
   const STEPS={p3:['Rellenar hasta arriba','Quitar velo y sanitizar con SO₂','Tapones firmes','Cisne con agua y sulfitos'],p2:['Mojar por fuera y llenar con agua (si fuga, esperar a que selle)','Vaciar y vaporizar','Azufrar al día siguiente'],p1:['Lavar','Vaporizar','Azufrar (máx. 3 días después de vaciar)']};
   if(tab==='mant'){const ML=L.filter(x=>/\|(p1|p2|p3|top|fill|otro)/.test(x)),mine=new Set(ML.filter(x=>A.appLine[x]));
-    const K=empty?[['p2','Mensual'],['fill','Se llenó'],['otro','Otro']]:[['p3','Mensual'],['top','Solo rellenar'],['p1','Se vació'],['otro','Otro']];
+    const K=empty?[['p2','Mensual'],['otro','Otro']]:[['p3','Mensual'],['p1','Se vació'],['otro','Otro']];
     const mk=K.some(k=>k[0]===S.mk)?S.mk:K[0][0];let by='';try{by=localStorage.getItem('fb-by')||''}catch(e){}
     const ck=(k,list)=>`<div class="steps" data-k="${k}" ${mk===k?'':'hidden'}>${list.map((t,i)=>`<label class="chk"><input type="checkbox" checked> ${t}</label>`).join('')}</div>`;
     const rel=(k,lbl)=>`<div class="row2" data-k="${k}" ${mk===k?'':'hidden'}><label>${lbl}<select data-f="w" data-list="wine">${sel('wine',lotId)}</select></label><label>Litros<input data-f="l" inputmode="decimal" placeholder="${k==='fill'?'225':'0.5'}"></label></div>`;
@@ -1093,7 +1093,7 @@ function panel(){const p=$('panel'),cd=S.sel;if(!cd||!POS[cd]){p.hidden=true;ret
      <form id="mf" class="mf">
       <h4>¿Qué se hizo?</h4>
       <div class="seg3" role="radiogroup">${K.map(([k,t])=>`<button type="button" role="radio" data-mk="${k}" aria-checked="${k===mk}">${t}</button>`).join('')}</div>
-      ${empty?ck('p2',STEPS.p2):ck('p3',STEPS.p3)+rel('p3','Rellenado con')+rel('top','Rellenado con')+ck('p1',STEPS.p1)}
+      ${empty?ck('p2',STEPS.p2):ck('p3',STEPS.p3)+rel('p3','Rellenado con')+ck('p1',STEPS.p1)}
       ${empty?rel('fill','Vino'):''}
       <div class="ot" data-k="otro" ${mk==='otro'?'':'hidden'}><div class="pills">${OTROS.map(o=>`<button type="button" data-ot="${esc(o)}">${esc(o)}</button>`).join('')}</div>
         <input id="mo" placeholder="Describe lo que se hizo" autocomplete="off"></div>
@@ -1159,7 +1159,7 @@ function panel(){const p=$('panel'),cd=S.sel;if(!cd||!POS[cd]){p.hidden=true;ret
       $('qby').onchange=()=>{try{localStorage.setItem('fb-by',$('qby').value)}catch(e){}};
       const num_=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:null};
       $('qok').onclick=()=>{const d=$('qd').value,who=$('qby').value;if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>today){$('qst').textContent='Fecha no válida.';return}
-        const qn=$('qn').value.trim();if(k==='topq'){const w=wname($('qw').value)||wine,l=$('ql').value.trim();const line=[d,'top',(w+(l?' · '+l+' L':'')+(qn?' · '+qn:'')).replace(/\|/g,'/'),who].join('|').replace(/\|+$/,'');ax.hidden=true;const u=logEdit(cd,{add:line});snack('Relleno registrado · '+fd(d),u);return}
+        const qn=$('qn').value.trim();if(k==='topq'){const w=wname($('qw').value)||wine,l=$('ql').value.trim();const line=[d,'p3',(w+(l?' · '+l+' L':'')+(qn?' · '+qn:'')).replace(/\|/g,'/'),who].join('|').replace(/\|+$/,'');ax.hidden=true;const u=logEdit(cd,{add:line});snack('Relleno registrado · '+fd(d),u);return}
         const add=ax.querySelector('[data-sk="add"]').getAttribute('aria-checked')==='true';let e;
         if(add){const g=num_($('qk').value);if(g==null){$('qst').textContent='Escribe los gramos.';return}e={date:d,kind:'add',fso2:null,ph:null,kmbs_g:g,by:who,src:'app'}}
         else{const f=num_($('qf').value);if(f==null){$('qst').textContent='Escribe la lectura.';return}e={date:d,kind:'read',fso2:f,ph:num_($('qph').value),kmbs_g:null,by:who,src:'app'}}

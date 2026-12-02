@@ -20,6 +20,10 @@ Size S/M/L · ⚑ = needs Eric's decision first.
 14. Molecular SO₂ shown from pH + free SO₂ on the card and Lista · M
 15. Slow-connection states: loading, empty and error messages that say what to do · M
 
+## 2026-12-02 — Registro masivo, one row per barrel · v1.28.0
+- 2026-12-02 · «Registro masivo» opens with the barrels ticked in the list (button, menu or Acciones). Each barrel gets its own row with liters and the wine used; «↓» copies a row to every row below. Barrels can still be added by number or «+ todas las de un vino». What was done is a row of pills at the top; the old barrel picker at the bottom (hard to see) is gone.
+- «Llenado» and «Relleno» are no longer offered (bulk form and barrel card): fills come from rackings, topping is part of «Llena · mensual». The card's quick «+» topping now logs «Llena · mensual». Old logs still read and still count.
+
 ## 2026-12-01 — Racking orders update the barrels · v1.27.0
 - 2026-12-01 · «Anotar resultados» on a racking typed as a plain work order (TRASEGAR / TRASIEGO) now asks for origin, destination vessels and liters; saving closes it like a Trasiego (result row, INI, source barrels emptied, destination barrels filled with the wine, barrel_log). New endpoint /api/moves/adopt. The lot's location only changes if «se movió todo el vino del lote» is ticked; «No fue un trasiego» skips it · BBL 256→117, BBL 101→VC 230 and the 11/20 orange racking never reached the barrel map · (commit below)
 - Upgrade list #13 done.
