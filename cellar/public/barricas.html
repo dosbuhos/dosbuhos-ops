@@ -1076,7 +1076,7 @@ function panel(){const p=$('panel'),cd=S.sel;if(!cd||!POS[cd]){p.hidden=true;ret
       <div class="tile ${jSt}">${empty?'':'<button type="button" class="tplus" data-q="topq" aria-label="Registrar relleno">+</button>'}<small>${empty?'Mantenimiento':'Relleno'}</small><b>${jd?'hace '+jAgo+' d':'—'}</b><span>${jd?fd(jd):'sin registro'}</span>${!empty&&fd0?`<span>llenada ${fd(fd0)}</span>`:''}</div>
       <div class="tile na"><small>Barrica</small><b>${age==null?'—':age+'<i> años</i>'}</b><span class="${toast?'':'miss'}" data-go="res">${toast?'tostado '+esc(toast):'tostado ?'}</span></div>
     </div>${num?'':'-->'}
-    <div class="qa"><button type="button" data-q="move">Mover</button>${c?.reg&&!q.virtual&&A.canWrite?'<button type="button" data-q="notthis">No es esta barrica</button>':''}</div>
+    <div class="qa"><button type="button" data-q="move" title="Atajo en computadora: clic derecho en la barrica">Mover</button>${c?.reg&&!q.virtual&&A.canWrite?'<button type="button" data-q="notthis">No es esta barrica</button>':''}</div>
     <div class="qa-x" id="qax" hidden></div>
     <p class="ident" ${num?'':'hidden'}>${[coopV,woodV,(c?.year||D?.year)?'hecha en '+(c?.year||D?.year):'',(c?.size||D?.size||225)+' L'].filter(Boolean).join(' · ')}<span class="idph">${age==null?'':' · '+age+' años'} · <span class="${toast?'':'miss'}" data-go="res">${toast?'tostado '+esc(toast):'tostado ?'}</span></span></p>
   </div>
@@ -1251,6 +1251,8 @@ function amphPanel(p,cd,c){p.innerHTML=`<div class="bc-h"><b>${cd}</b><span>${es
 function next(cd){const v=VIEW(),mine=ORDER.filter(x=>v.racks.includes(POS[x].rack)),i=mine.indexOf(cd);
   const n=mine.slice(i+1).concat(mine.slice(0,i)).find(x=>{const st=view(x).st;return st==='part'||st==='unk'});select(n||cd)}
 $('wall').addEventListener('click',e=>{const g=e.target.closest('.bbl');if(!g)return;if(S.move){pickTarget(g.dataset.c);return}select(g.dataset.c,true)});
+// Desktop shortcut: right-click a barrel (map or área de prensa) to start moving it, without opening its card.
+document.addEventListener('contextmenu',e=>{const g=e.target.closest&&e.target.closest('.bbl[data-c],[data-yc]');if(!g||!$('wall').contains(g)&&!g.closest('svg'))return;const id=g.dataset.c||g.dataset.yc;if(!id||!POS[id]||!occ(id))return;e.preventDefault();if(S.move){pickTarget(id);return}if(noWrite())return;startMove(id)});
 // ---------- moving a barrel: tap any spot. Empty → it goes there. Another barrel → that one goes to the crush pad
 // (holding area) and the app asks where it goes next. Never typed.
 function shown(id){const q=POS[id];if(!q.aisle)return true;const c=S.conf[id];if(c&&c.num)return true;if(q.b&&q.b.added)return true;if(q.b&&q.b.spare)return !!S.move&&S.move.from!==id&&q.g.ids.find(x=>POS[x].b&&POS[x].b.spare&&!(S.conf[x]&&(S.conf[x].num||S.conf[x].here)))===id;return !(c&&c.empty&&!c.here)}

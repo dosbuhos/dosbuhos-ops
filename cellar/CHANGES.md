@@ -20,6 +20,9 @@ Size S/M/L · ⚑ = needs Eric's decision first.
 14. Molecular SO₂ shown from pH + free SO₂ on the card and Lista · M
 15. Slow-connection states: loading, empty and error messages that say what to do · M
 
+## 2026-12-02 — Right-click to move · v1.29.1
+- 2026-12-02 · Desktop: right-click a barrel on the map (or in the área de prensa) starts «Mover» right away, no card. While moving, right-click on a spot picks it as the destination.
+
 ## 2026-12-02 — Move barrels onto taken spots · v1.29.0
 - 2026-12-02 · Barrel map «Mover»: a spot that already has a barrel can be picked (amber). Confirming sends that barrel to the área de prensa (holding area), puts the moved one in its spot, and immediately asks where the parked one goes (tap a spot, «Dejar en el área de prensa», or «Después»). Chains work: each swap parks the next one. Barrels without a location already go to the área de prensa the same way.
 
