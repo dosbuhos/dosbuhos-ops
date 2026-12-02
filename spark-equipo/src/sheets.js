@@ -37,9 +37,24 @@ export function proximoFecha(txt, fecha) {
   return new Date(iso + 'T12:00:00Z').toISOString().slice(0, 10) === iso ? iso : String(txt).trim();
 }
 
-export function rowsFromValues(persona, values) {
-  return (values || []).slice(1).filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(String(r[0] || '').trim()))
-    .map((r) => { const o = { persona, ...Object.fromEntries(COLS.map((k, i) => [k, String(r[i] ?? '').trim()])) }; o.proximo = proximoFecha(o.proximo, o.fecha); return o; });
+// Some rows come with the date shown as text ("Monday 9 November", "lunes 9 de noviembre") when the cell's format changed.
+// Read as a date in the sheet's year: the current year, or the previous one when the month is well ahead of today.
+const MONTHS = { january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12,
+  enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
+export function fechaFila(txt, hoy = new Date().toISOString().slice(0, 10)) {
+  const t = String(txt || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+  const a = t.toLowerCase().match(/^(?:[a-zá-ú]+,?\s+)?(\d{1,2})\s+(?:de\s+)?([a-zá-ú]+)(?:,?\s+(?:de\s+)?(\d{4}))?$/);
+  if (!a || !MONTHS[a[2]]) return '';
+  const m = MONTHS[a[2]], d = +a[1], hy = +hoy.slice(0, 4), hm = +hoy.slice(5, 7);
+  const y = a[3] ? +a[3] : m > hm + 1 ? hy - 1 : hy;
+  const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  return new Date(iso + 'T12:00:00Z').toISOString().slice(0, 10) === iso ? iso : '';
+}
+
+export function rowsFromValues(persona, values, hoy) {
+  return (values || []).slice(1).map((r) => (r ? [fechaFila(r[0], hoy), ...r.slice(1)] : r)).filter((r) => r && r[0])
+    .map((r) => { const o = { persona, ...Object.fromEntries(COLS.map((k, i) => [k, String(r[i] ?? '').trim()])) }; o.proximo = proximoFecha(fechaFila(o.proximo, hoy) || o.proximo, o.fecha); return o; });
 }
 
 // Email the CRM sheet has to be shared with (viewer is enough).

@@ -92,3 +92,13 @@ test('sheet next-contact dates typed as text become dates', async () => {
   assert.equal(proximoFecha('3/12', '2026-11-24'), '2026-12-03');
   assert.equal(proximoFecha('llamar', '2026-11-24'), 'llamar');
 });
+
+test('sheet dates shown as text are read', async () => {
+  const { fechaFila, rowsFromValues } = await import('../src/sheets.js');
+  assert.equal(fechaFila('Monday 9 November', '2026-12-02'), '2026-11-09');
+  assert.equal(fechaFila('lunes 7 de diciembre', '2026-12-02'), '2026-12-07');
+  assert.equal(fechaFila('2026-11-03'), '2026-11-03');
+  assert.equal(fechaFila('Fecha'), '');
+  const r = rowsFromValues('Daniel', [['Fecha'], ['Tuesday 24 November', 'NARVARTE', 'HIERVESAL', '', '', '', '', '', '', '', '', 'ok', 'seguir', 'Tuesday 8 December']], '2026-12-02');
+  assert.equal(r[0].fecha, '2026-11-24'); assert.equal(r[0].proximo, '2026-12-08');
+});
