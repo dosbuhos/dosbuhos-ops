@@ -752,3 +752,8 @@ body.resizing { cursor: col-resize; user-select: none; } body.resizing .tl, body
 .grid .card .subc { align-self: flex-start; margin-top: 2px; }
 .sheet .subrow .ck { margin: 0 2px 0 0; }
 .grid .card.tall .subl i.more { color: var(--ink-3); }
+/* desktop Hours, No set time: tighter rows so a handful of tasks does not push the hour grid down (46px -> 32px a row) */
+.d .hcol { gap: 4px; }
+.d .hcol .card { padding: 4px 10px 4px 11px; align-items: center; }
+.d .hcol .card .t { line-height: 18px; }
+.d .hcol .card .ck { margin-top: 0; }
