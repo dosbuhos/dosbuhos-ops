@@ -80,6 +80,13 @@ function vInicio() {
   h += `<section class="card"><div class="head"><h2>Lo que genera</h2><span class="note">ingreso y ahorro estimados</span></div>${im.registros
     ? `<div class="kpis"><div><b class="tnum">${fPesos(im.ventana)}</b><span>últimos ${S.ventana} días</span></div><div><b class="tnum">${fPesos(im.ingreso)}</b><span>ingreso, desde el inicio</span></div><div><b class="tnum">${fPesos(im.ahorro)}</b><span>ahorro, desde el inicio</span></div></div>`
     : '<p class="note">En cada registro semanal anota cuánto dejó o ahorró esa iniciativa. Un estimado está bien: aquí se va sumando lo que genera tu trabajo.</p>'}</section>`;
+  const cb = S.cobertura;
+  if (cb) h += `<section class="card"><div class="head"><h2>Cobertura de su costo</h2><button class="lnk" data-a="ajustes">${cb.costo ? 'Ajustar' : 'Definir costo'}</button></div>${cb.costo
+    ? `<div class="linea"><div><b class="tnum" style="font-size:1.6rem;font-weight:700;letter-spacing:-.02em">${cb.pct}%</b><span class="note"> de ${fPesos(cb.costo)} al mes · ${S.ventana} días</span></div></div>
+       <div class="bar ${cb.pct >= 100 ? 'ok' : 'bajo'}" style="margin-top:8px"><i style="width:${Math.min(100, cb.pct)}%"></i></div>
+       <p class="note" style="margin-top:8px">Aporte ${fPesos(cb.aporte)}: ahorro ${fPesos(cb.ahorro)} completo, más ingreso ${fPesos(cb.ingreso)} al ${cb.margen}% de margen. ${cb.ahorro ? 'Con ese ahorro, cubrir su costo pide' : 'Cubrir su costo solo con ingreso pide'} unos ${fPesos(cb.ingresoNecesario)} de ingreso al mes.</p>
+       <p class="note" style="margin-top:4px">Solo tú ves esta tarjeta.</p>`
+    : '<p class="note">Define su costo mensual para ver si lo que registra lo cubre. Solo tú ves esta tarjeta.</p>'}</section>`;
   const au = S.autonomia, tot = au.resueltos + au.intervenciones;
   h += `<section class="card"><div class="head"><h2>El restaurante en tus manos</h2><span class="note">meta ${au.meta}%</span></div>${tot
     ? `<div class="linea"><div><b class="tnum" style="font-size:1.6rem;font-weight:700;letter-spacing:-.02em">${au.pct}%</b><span class="note"> resuelto sin escalar a Eric · ${S.ventana} días</span></div></div>
@@ -254,6 +261,12 @@ function dMando(tipo) {
     ${rec.length ? `<div><h3 style="margin-bottom:4px">Lo último</h3>${rec.map((m) => `<div class="fila"><div class="cx"><b>${m.tipo === 'resuelto' ? 'Resuelto' : 'Intervino ' + esc((m.nombre || '').split(' ')[0])} · ${TEMA[m.tema] || m.tema}</b><span>${fFecha(m.fecha)}${m.nota ? ' · ' + esc(m.nota) : ''}</span></div>${m.por === S.yo.email || S.yo.admin ? `<button type="button" class="x" data-a="borra-mando" data-id="${m.id}" aria-label="Borrar">×</button>` : ''}</div>`).join('')}</div>` : ''}`,
     async (d) => { await api('/mando', 'POST', { tipo, ...d }); return 'Anotado'; }, { boton: 'Anotar' });
 }
+function dAjustes() { const cb = S.cobertura;
+  abrir('Costo y margen', `<p class="note">Solo tú ves esto. El ahorro cuenta completo; el ingreso cuenta solo su margen, porque un peso vendido no es un peso ganado.</p>
+    ${campo('Costo mensual del puesto', `<div class="conu"><input type="number" inputmode="decimal" step="any" name="costo_mensual" value="${cb.costo || ''}" required><em>MXN</em></div>`, 'todo lo que cuesta al mes')}
+    ${campo('Margen del ingreso', `<div class="conu"><input type="number" inputmode="decimal" step="any" name="margen" value="${cb.margen}" min="1" max="100"><em>%</em></div>`, 'lo que queda de cada peso vendido')}`,
+    async (d) => { await api('/ajustes', 'PUT', d); return 'Guardado'; });
+}
 function dFormula() { abrir('Cómo se calcula', `<div class="formula"><p>Cada iniciativa en Planeación, En marcha o Resultado tiene hasta 100 puntos. Tu calificación es el promedio de todas.</p>
   <div><b class="n">Ritmo · 30</b><p>20 por un registro en los últimos 7 días (10 si fue hace 8 a 14). 10 por tener un siguiente paso con fecha vigente (4 si ya venció).</p></div>
   <div><b class="n">Avance · 30</b><p>Por etapa: Planeación 8, En marcha 16, Resultado 22. Más 8 según la parte de hitos cumplidos.</p></div>
@@ -266,7 +279,7 @@ document.addEventListener('click', async (e) => {
   const a = e.target.closest('[data-a]'); if (!a) { if (!e.target.closest('#fab')) $('#pop').hidden = true; return; }
   const d = a.dataset; $('#pop').hidden = true;
   const acc = {
-    formula: dFormula, mando: () => dMando(d.tipo), 'borra-mando': () => hacer(async () => { await api(`/mando/${d.id}`, 'DELETE'); dlg.close(); }), registro: () => dRegistro(d.id), siguiente: () => dSiguiente(d.id), medida: () => dMedida(d.id, d.m), nueva: dNueva, logro: () => dLogro(d.id, d.ini),
+    formula: dFormula, ajustes: dAjustes, mando: () => dMando(d.tipo), 'borra-mando': () => hacer(async () => { await api(`/mando/${d.id}`, 'DELETE'); dlg.close(); }), registro: () => dRegistro(d.id), siguiente: () => dSiguiente(d.id), medida: () => dMedida(d.id, d.m), nueva: dNueva, logro: () => dLogro(d.id, d.ini),
     'elige-registro': () => { const l = S.iniciativas.filter((i) => i.score); if (!l.length) return toast('Primero adopta o crea una iniciativa');
       abrir('¿De cuál iniciativa?', l.map((i) => `<button type="button" class="fila" style="background:none;border:0;border-top:1px solid var(--rule);text-align:left;cursor:pointer;width:100%" data-a="registro" data-id="${i.id}">${anillo(i.score.total, true)}<span class="cx"><b>${esc(i.titulo)}</b><span>${i.registros[0] ? 'Último registro ' + hace(i.registros[0].fecha) : 'Sin registro todavía'}</span></span></button>`).join('').replace('border-top:1px solid var(--rule);', ''), null); },
     adoptar: () => hacer(async () => { const r = await api('/iniciativas', 'POST', { clave: d.clave, etapa: d.idea ? 'idea' : undefined }); toast(r.aviso || (r.etapa === 'idea' ? 'Guardada como idea' : 'Adoptada: ya está en tu tablero')); if (r.etapa !== 'idea') location.hash = '#i/' + r.id; }),

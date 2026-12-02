@@ -53,13 +53,25 @@ async function estado(env, yo) {
   });
   // Money made or saved, as estimated at each check-in: last 28 days and since the start, split by the initiative's type.
   const tipoDe = new Map(inis.map((i) => [i.id, i.tipo]));
-  const impacto = { ventana: 0, total: 0, ingreso: 0, ahorro: 0, registros: 0 };
-  for (const r of registros) if (r.impacto) { impacto.total += r.impacto; impacto.registros++; if (r.fecha >= desde) impacto.ventana += r.impacto;
-    if (tipoDe.get(r.iniciativa_id) === 'ahorro') impacto.ahorro += r.impacto; else impacto.ingreso += r.impacto; }
+  const impacto = { ventana: 0, total: 0, ingreso: 0, ahorro: 0, registros: 0 }, v28 = { ingreso: 0, ahorro: 0 };
+  for (const r of registros) if (r.impacto) {
+    const k = tipoDe.get(r.iniciativa_id) === 'ahorro' ? 'ahorro' : 'ingreso';
+    impacto.total += r.impacto; impacto.registros++; impacto[k] += r.impacto;
+    if (r.fecha >= desde) { impacto.ventana += r.impacto; v28[k] += r.impacto; }
+  }
+  // Admins only: does the logged work cover what the role costs? Savings count in full, revenue at the margin.
+  let cobertura = null;
+  if (yo.admin && !yo.director) {
+    const aj = Object.fromEntries((await all(env, 'SELECT k, v FROM ajustes')).map((x) => [x.k, x.v]));
+    const costo = Number(aj.costo_mensual) || 0, margen = aj.margen != null ? Number(aj.margen) : 35;
+    const aporte = Math.round(v28.ahorro + v28.ingreso * margen / 100);
+    cobertura = { costo, margen, ingreso: v28.ingreso, ahorro: v28.ahorro, aporte, pct: costo ? Math.round(100 * aporte / costo) : null,
+      ingresoNecesario: costo && margen ? Math.round((costo - Math.min(costo, v28.ahorro)) / (margen / 100)) : null };
+  }
   // The restaurant in the team's hands: what they solved without escalating vs. each time Eric stepped in, last 28 days.
   const m28 = mando.filter((m) => m.fecha >= desde), res = m28.filter((m) => m.tipo === 'resuelto').length, inter = m28.length - res;
   const autonomia = { resueltos: res, intervenciones: inter, pct: m28.length ? Math.round(100 * res / m28.length) : null, meta: 95, recientes: mando.slice(0, 30) };
-  return { hoy, ventana: VENTANA, yo, iniciativas, logros, comentarios, club: cl, score: general(iniciativas, hoy, autos), impacto, autonomia, temas: TEMAS,
+  return { hoy, ventana: VENTANA, yo, iniciativas, logros, comentarios, club: cl, score: general(iniciativas, hoy, autos), impacto, cobertura, autonomia, temas: TEMAS,
     tope: Number(env.TOPE_ACTIVAS) || 6, activas: iniciativas.filter((i) => ACTIVAS.includes(i.etapa)).length, biblioteca, rol, areas: AREAS };
 }
 
@@ -91,6 +103,16 @@ async function api(request, env, url, yo) {
   if (M === 'DELETE' && mCom) { await env.DB.prepare('DELETE FROM comentarios WHERE id = ? AND (por = ? OR ? = 1)').bind(+mCom[1], yo.email, yo.admin ? 1 : 0).run(); return json({ ok: true }); }
 
   if (!yo.puede) return mal('Solo lectura', 403);
+
+  // ---- Private settings (admins who are not the director): monthly cost and margin.
+  if (M === 'PUT' && p === '/ajustes') {
+    if (!yo.admin || yo.director) return mal('Solo dirección', 403);
+    const costo = num(b.costo_mensual), margen = num(b.margen);
+    if (costo == null || costo < 0 || margen == null || margen <= 0 || margen > 100) return mal('Revisa el costo y el margen');
+    await env.DB.batch([['costo_mensual', costo], ['margen', margen]].map(([k, v]) =>
+      env.DB.prepare('INSERT INTO ajustes (k, v, actualizado, por) VALUES (?,?,?,?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, actualizado = excluded.actualizado, por = excluded.por').bind(k, String(v), ahora(), yo.email)));
+    return json({ ok: true });
+  }
 
   // ---- The restaurant in the team's hands. The director logs what was solved; an admin logs each time they stepped in.
   if (M === 'POST' && p === '/mando') {
