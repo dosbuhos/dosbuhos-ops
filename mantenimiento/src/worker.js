@@ -360,13 +360,9 @@ function taskSelect({ list = false } = {}) {
   LEFT JOIN users cu ON cu.id = t.coord_by
   LEFT JOIN pets pt ON pt.id = t.pet_id`;
 }
-// Who may give a job to whom (Eric, 1 Dec 2026): administrators to anyone; everyone else to an externo they call
-// themselves, or to their own card. The team's own calendars stay with the administrators.
+// Anyone may say who does a job; if it lands on Adrián's desk he can pass it on (Eric, 3 Dec 2026). What stays with
+// the administrators is the team's calendar: see the scheduling guard in PATCH.
 const provKind = async (env, pid) => (pid ? (await env.DB.prepare('SELECT kind FROM providers WHERE id = ?').bind(pid).first() || {}).kind || null : null);
-function checkAssign(user, pid, kind) {
-  if (!pid || isAdmin(user) || kind === 'externo' || pid === user.provider_id) return;
-  fail(403, 'Solo un administrador le asigna trabajo al equipo. Asígnalo a un externo o tómalo tú.');
-}
 const getTask = (env, id) => env.DB.prepare(`${taskSelect()} WHERE t.id = ?`).bind(id).first();
 
 async function providerName(env, id) {
@@ -419,7 +415,6 @@ async function tasksApi(request, env, url, user, seg, method) {
     // days fill up because someone planned them and not because things were reported (Eric, 23 Nov 2026).
     // Only administrators put things on the calendar (Eric, 25 Nov 2026); the others say when suits them (when_ok).
     const pkind = await provKind(env, int(b.provider_id));
-    checkAssign(user, int(b.provider_id), pkind);
     // ...and whoever calls an externo also says when they come
     const dueDate = isDate(b.due_date) && (isAdmin(user) || kind === 'servicio' || pkind === 'externo' || (!!user.provider_id && int(b.provider_id) === user.provider_id)) ? b.due_date : null;
     const coordBy = !isAdmin(user) && kind !== 'servicio' && pkind === 'externo' ? user.id : null;
@@ -562,7 +557,6 @@ async function tasksApi(request, env, url, user, seg, method) {
     const pidNow = 'provider_id' in b ? int(b.provider_id) : t.provider_id;
     const kindNow = 'provider_id' in b ? await provKind(env, pidNow) : t.provider_kind;
     if ('provider_id' in b && pidNow !== t.provider_id) {
-      checkAssign(user, pidNow, kindNow);
       const who = await providerName(env, pidNow);
       sets.push('provider_id = ?'); params.push(pidNow);
       const by = isAdmin(user) ? '' : `${first(user.name)} lo `;

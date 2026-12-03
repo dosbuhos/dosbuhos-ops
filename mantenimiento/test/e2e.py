@@ -54,15 +54,16 @@ with sync_playwright() as p:
     pg.click('.fchips [data-clear=who]'); expect(pg.locator('.fchips')).to_have_count(0)
     pg.goto(BASE + '/#/nuevo'); expect(pg.locator('#r-when')).to_have_count(1); expect(pg.locator('#r-due')).to_be_hidden()
     r = pg.evaluate("() => fetch('/api/tasks/1', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ due_date: '2030-01-01' }) }).then((r) => r.status)"); assert r == 403, r
-    # ...but anyone may call an externo: only externos and themselves are offered, and with an externo they say the day it comes
-    pg.click('#r-form details.more summary')
-    assert pg.locator('#r-who optgroup option', has_text='Adrián').count() == 0 and pg.locator('#r-who option', has_text='Octavio').count() == 1
-    pg.fill('#r-title', 'Se atoró la chapa de la bodega'); pg.click('.r-areas button >> nth=0') if pg.locator('.r-areas button').count() else None
-    pg.select_option('#r-who', label='Octavio Tovar (Carpintería)'); expect(pg.locator('#r-due')).to_be_visible()
+    # ...but anyone may call an externo: the same colored oficio groups as Contactos, and with an externo they say the day it comes
+    pg.fill('#r-title', 'Se atoró la chapa de la bodega'); expect(pg.locator('#r-due')).to_be_hidden()
+    pg.click('#r-whob'); expect(pg.locator('.sheet .kgrp .kh', has_text='Carpintería')).to_be_visible(); expect(pg.locator('.sheet .kgrp .kh', has_text='De la casa')).to_be_visible()
+    pg.fill('#as-q', 'carpin'); expect(pg.locator('.sheet .kpick:visible')).to_have_count(1); expect(pg.locator('.sheet .kgrp:visible')).to_have_count(1)
+    pg.click('.sheet .kpick:has-text("Octavio")'); expect(pg.locator('#r-whob')).to_contain_text('Octavio Tovar'); expect(pg.locator('#r-whob')).to_contain_text('Carpintería')
+    expect(pg.locator('#r-due')).to_be_visible(); expect(pg.locator('#r-when')).to_be_hidden()
     day2 = str(dt.date.today() + dt.timedelta(days=2)); pg.fill('#r-due', day2)
     r = pg.evaluate("(d) => fetch('/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Se atoró la chapa de la bodega', provider_id: %d, due_date: d }) }).then((r) => r.json())" % STATE['prov']['Octavio Tovar'], day2)
     assert r['task']['due_date'] == day2 and r['task']['coord_by'] == STATE['rosa_id'], r
-    r2 = pg.evaluate("() => fetch('/api/tasks/1', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ provider_id: %d }) }).then((r) => r.status)" % STATE['prov']['Adrián']); assert r2 == 403, r2
+    r2 = pg.evaluate("() => fetch('/api/tasks/1', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ provider_id: %d }) }).then((r) => r.status)" % STATE['prov']['Adrián']); assert r2 == 200, r2   # handing it to Adrián is fine too: he can pass it on
     pg.goto(BASE + '/#/p/%d' % r['task']['id']); expect(pg.locator('.cell', has_text='Lo hace')).to_contain_text('Lo coordina tú')
     step('the team: Bandeja with Lo mío as a filter, suggest when; they may call an externo and say the day it comes, but not fill the team\'s calendars')
     rq.patch(BASE + '/api/users/%d' % STATE['rosa_id'], json={'role': 'admin'}, cookies={'mt_sid': SIDS[0]}).raise_for_status()   # from here on she plans, as Adrián does
@@ -120,8 +121,8 @@ with sync_playwright() as p:
 
     # ---------- 3. assign, postpone, priority, note ----------
     pg.click('.cell [data-set=who]'); expect(pg.locator('.sheet h2')).to_have_text('¿Quién lo hace?')
-    pg.fill('#as-q', 'herr'); expect(pg.locator('.sheet .opt[data-p]:visible')).to_have_count(1)
-    pg.fill('#as-q', ''); pg.click('.sheet .opt:has-text("Chuy Hernández")')
+    pg.fill('#as-q', 'herr'); expect(pg.locator('.sheet .kpick:visible')).to_have_count(1)
+    pg.fill('#as-q', ''); pg.click('.sheet .kpick:has-text("Chuy Hernández")')
     expect(toast(pg)).to_have_text('Asignado a Chuy'); expect(pg.locator('#toast button')).to_have_text('Avisar por WhatsApp')
     expect(pg.locator('.cell:has-text("Lo hace") .cv')).to_contain_text('Chuy Hernández')
     expect(pg.locator('.cunder [data-watask]')).to_be_visible()
@@ -209,7 +210,7 @@ with sync_playwright() as p:
     sh.locator('[data-dur="1"]').click(); expect(sh.locator('.stepper div')).to_have_text('1 h 30'); expect(sh.locator('[data-dur="1"]')).to_be_focused()
     sh.locator('[data-prio="2"]').click(); expect(sh.locator('[data-prio="2"]')).to_have_attribute('aria-checked', 'true'); pg.wait_for_timeout(400)
     t = api_task(pg, fid); assert t['plan_min'] == 870 and t['est_min'] == 90 and t['priority'] == 2 and t['due_date'] and not t['postponed'], t
-    sh.locator('[data-pickwho]').click(); expect(pg.locator('.sheet h2')).to_have_text('¿Quién lo hace?'); pg.click('.sheet .opt:has-text("Raúl Mendoza")')
+    sh.locator('[data-pickwho]').click(); expect(pg.locator('.sheet h2')).to_have_text('¿Quién lo hace?'); pg.click('.sheet .kpick:has-text("Raúl Mendoza")')
     expect(sh.locator('[data-pickwho]')).to_contain_text('Raúl Mendoza', timeout=8000)                       # the pendiente comes back with the contact on it
     expect(sh.locator('.callrow [data-watask]')).to_be_visible(); expect(sh.locator('.callrow a[href^="tel:"]')).to_be_visible(); expect(sh.locator('[data-pickwho] .av')).to_have_count(0)   # the card full width, Llamar and WhatsApp under it
     sh.locator('[data-when=pick]').click(); expect(pg.locator('.sheet h2')).to_have_text('Posponer'); pg.click('.sheet .dopt:has-text("En 3 días")'); pg.click('.sheet [data-act="1"]')

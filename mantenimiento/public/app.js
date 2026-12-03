@@ -29,7 +29,7 @@ function showEnter(step = 'pass', ctx = {}) {
        ${pw('en-pass', 'Contraseña', 'current-password')}`;
   APP.innerHTML = `<div class="enter">
     <img class="logo" src="/logo-word.png" alt="Dos Búhos" width="183" height="40">
-    <h1 class="ebrand"><img src="/icon.svg?v=51" alt="" width="40" height="40">Esmero</h1>
+    <h1 class="ebrand"><img src="/icon.svg?v=52" alt="" width="40" height="40">Esmero</h1>
     <form id="en-form" novalidate>${body}
       <p class="err hidden" id="en-err" role="alert"></p>
       <button class="b block lg" type="submit" id="en-go">${step === 'new' ? 'Guardar y entrar' : 'Entrar'}</button>
@@ -277,33 +277,61 @@ async function dateSheet(t, after) {
 }
 
 // Who does it: me, someone from the house, or an outside provider. Shows each one's load.
-async function assignSheet(t, after) {
-  if (!C.open) { try { await fetchOpen(); } catch { /* the list still opens, without the counts */ } }
-  const load = (id) => (C.open || []).filter((x) => x.provider_id === id).length;
+// What the "¿Quién lo hace?" button of a form shows
+function whoLabel(pid) {
+  const p = pid ? provOf(pid) : null;
+  if (!p) return `<span class="grow"><span>${esc(unassignedLabel())}</span></span>${ic('chev')}`;
+  return `<span class="grow"><b>${esc(p.name)}</b><span class="os">${esc(p.kind === 'interno' ? 'De la casa' : [tagsOf(p).join(', ') || p.specialty, p.company].filter(Boolean).join(', ') || 'Externo')}</span></span>${ic('chev')}`;
+}
+// Choosing who does a job: the same colored groups by oficio as Contactos, with a search on top (Eric, 3 Dec 2026).
+// Resolves { id } (null to leave it unassigned), { add: true } for a new contact, or null when closed.
+async function pickProvider({ current = null, title = '¿Quién lo hace?', sub = '', loads = null } = {}) {
   const me = myCard();
   const list = activeProviders();
-  const ints = list.filter((p) => p.kind === 'interno' && (isAdmin() || p.id === me || p.id === t.provider_id)).sort((a, b) => (a.id === me ? -1 : b.id === me ? 1 : a.name.localeCompare(b.name)));
-  const exts = list.filter((p) => p.kind === 'externo').sort((a, b) => (a.specialty || 'zz').localeCompare(b.specialty || 'zz') || a.name.localeCompare(b.name));
-  const row = (p) => `<button type="button" class="opt ${t.provider_id === p.id ? 'on' : ''}" data-p="${p.id}" data-s="${esc(fold(p.name + ' ' + (p.specialty || '') + ' ' + (p.company || '')))}">
-      ${avatar(p.name)}<span class="grow"><span class="ol">${esc(p.name)}${p.id === me ? ' (yo)' : ''}</span>${p.kind === 'externo' || p.specialty ? `<span class="os">${esc([p.specialty || 'Externo', p.company].filter(Boolean).join(', '))}</span>` : ''}</span>
-      ${load(p.id) ? `<span class="or">${plural(load(p.id), 'abierto', 'abiertos')}</span>` : ''}<span class="tick">${ic('check')}</span></button>`;
-  const res = await sheet({
-    title: t.provider_id ? 'Pasar a otro' : '¿Quién lo hace?', sub: t.title,
-    body: `${list.length > 7 ? `<div class="pad"><label class="sr" for="as-q">Buscar</label><input class="input" id="as-q" type="search" placeholder="Buscar por nombre u oficio" autocomplete="off"></div>` : ''}
-      ${isAdmin() ? '' : '<p class="pad ohint">¿Conoces a quién llamar? Asígnalo a un externo y tú le das seguimiento: queda en tu Lo mío hasta que se termine. Al equipo de la casa le asigna Adrián.</p>'}
-      <div class="opts">
-        ${ints.length ? `<div class="ogroup">${isAdmin() ? 'De la casa' : 'Tú'}</div>${ints.map(row).join('')}` : ''}
-        <div class="ogroup">Externos</div>${exts.map(row).join('') || '<p class="onone">Todavía no hay externos. Agrega al plomero, al carpintero, al de refrigeración…</p>'}
-        <button type="button" class="opt add" data-new>${`<span class="oi">${ic('plus')}</span>`}<span class="grow"><span class="ol">Agregar un contacto</span><span class="os">Alguien que no está en la lista</span></span></button>
-        ${t.provider_id ? `<button type="button" class="opt" data-p=""><span class="oi">${ic('x')}</span><span class="grow"><span class="ol">Dejar sin asignar</span></span></button>` : ''}
-      </div>`,
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  const row = (p) => `<button type="button" class="krow kpick ${current === p.id ? 'on' : ''}" data-p="${p.id}" data-s="${esc(fold([p.name, p.specialty, p.company, ...tagsOf(p)].join(' ')))}">
+      <span class="kmain"><span class="kn"><b>${esc(p.name)}${p.id === me ? ' (yo)' : ''}</b>${p.company && !p.name.includes(p.company) ? `<span class="kco">${esc(p.company)}</span>` : ''}</span>
+      ${p.specialty && p.kind === 'externo' && !tagsOf(p).includes(p.specialty) ? `<span class="ks">${esc(p.specialty)}</span>` : ''}
+      ${loads && loads(p.id) ? `<span class="ks">${plural(loads(p.id), 'abierto', 'abiertos')}</span>` : ''}</span>
+      <span class="tick">${ic('check')}</span></button>`;
+  const grp = (name, color, ps) => (ps.length ? `<section class="kgrp c-${color}" data-g><h3 class="kh">${esc(name)}<span class="n">${ps.length}</span></h3><div class="klist">${ps.map(row).join('')}</div></section>` : '');
+  const ints = list.filter((p) => p.kind === 'interno').sort((a, b) => (a.id === me ? -1 : b.id === me ? 1 : byName(a, b)));
+  const exts = list.filter((p) => p.kind === 'externo');
+  const tags = [...TRADES.filter((x) => exts.some((p) => tagsOf(p).includes(x))), ...[...new Set(exts.flatMap(tagsOf))].filter((x) => !TRADES.includes(x)).sort()];
+  // Adrián and the administrators mostly hand work to the house; the rest of the team mostly calls an externo
+  let body = isAdmin() ? grp('De la casa', 'indigo', ints) : '';
+  for (const x of tags) body += grp(x, groupColor(TRADE_COLOR, x), exts.filter((p) => tagsOf(p).includes(x)).sort(byName));
+  body += grp('Sin oficio', 'grey', exts.filter((p) => !tagsOf(p).length).sort(byName));
+  if (!isAdmin()) body += grp('De la casa', 'indigo', ints);
+  return sheet({
+    title, sub,
+    body: `<div class="pad kpickq"><div class="search">${ic('search')}<label class="sr" for="as-q">Buscar</label><input id="as-q" type="search" placeholder="Buscar: plomero, luz, Carlos…" autocomplete="off" enterkeyhint="search"></div></div>
+      <div class="kpicks">${body}
+        <p class="onone hidden" id="as-none">Nadie con esa búsqueda.</p>
+        <div class="kfoot">
+          <button type="button" class="opt add" data-new><span class="oi">${ic('plus')}</span><span class="grow"><span class="ol">Agregar un contacto</span><span class="os">Alguien que no está en la lista</span></span></button>
+          ${current ? `<button type="button" class="opt" data-p=""><span class="oi">${ic('x')}</span><span class="grow"><span class="ol">Dejar sin asignar</span></span></button>` : ''}
+        </div></div>`,
     onOpen: (w, close) => {
       $$('[data-p]', w).forEach((b) => (b.onclick = () => close({ id: b.dataset.p ? Number(b.dataset.p) : null })));
       $('[data-new]', w).onclick = () => close({ add: true });
       const q = $('#as-q', w);
-      if (q) q.oninput = () => { const s = fold(q.value.trim()); $$('[data-s]', w).forEach((b) => b.classList.toggle('hidden', !!s && !b.dataset.s.includes(s))); };
+      q.oninput = () => {
+        const v = fold(q.value.trim());
+        $$('[data-s]', w).forEach((b) => b.classList.toggle('hidden', !!v && !b.dataset.s.includes(v)));
+        let any = false;
+        $$('[data-g]', w).forEach((g) => { const n = $$('[data-s]:not(.hidden)', g).length; g.classList.toggle('hidden', !n); any = any || !!n; });
+        $('#as-none', w).classList.toggle('hidden', any);
+      };
     },
   });
+}
+
+async function assignSheet(t, after) {
+  if (!C.open) { try { await fetchOpen(); } catch { /* the list still opens, without the counts */ } }
+  const load = (id) => (C.open || []).filter((x) => x.provider_id === id).length;
+  const me = myCard();
+  const res = await pickProvider({ current: t.provider_id, title: t.provider_id ? 'Pasar a otro' : '¿Quién lo hace?', sub: t.title, loads: load });
   if (!res) return;
   let pid = res.id;
   if (res.add) {
@@ -588,19 +616,35 @@ async function viewReport(query = {}) {
     ${areaSelect('r-area', area, { other: true })}
     <div class="field"><span class="flabel">¿Qué tan urgente?</span>
       ${choice('r-prio', [{ v: 1, label: 'Urgente', sub: 'Peligro, fuga o detiene el servicio', cls: 'urg' }, { v: 3, label: 'Normal', sub: 'Esta semana' }, { v: 4, label: 'Puede esperar', sub: 'Cuando se pueda' }], 3, { cls: 'stack' })}</div>
+    <div class="field"><span class="flabel">¿Quién lo hace? ${optTxt}</span>
+      <input type="hidden" id="r-who" value=""><button type="button" class="input whopick" id="r-whob">${whoLabel(null)}</button>
+      ${isAdmin() ? '' : '<p class="hint">¿Conoces a quién llamar? Elige al externo y tú le das seguimiento.</p>'}</div>
+    <div id="r-due-w" class="${isAdmin() ? '' : 'hidden'}">${fInput('r-due', isAdmin() ? 'Día' : '¿Qué día viene?', { type: 'date', value: isAdmin() ? day : '', attrs: `min="${todayStr()}"`, optional: true, hint: isAdmin() ? 'Si lo dejas en blanco, llega a la Bandeja para darle día.' : 'Si no sabes, déjalo en blanco.' })}</div>
     ${isAdmin() ? '' : fInput('r-when', '¿Cuándo te conviene?', { optional: true, max: 120, placeholder: 'Ej. mañana en la mañana', hint: 'Adrián o un administrador lo agenda.' })}
     ${day ? `<div class="field"><span class="flabel">Día</span><p class="fixed">${ic('cal')}${esc(cap(fmtDay(day, { weekday: true })))}</p></div>` : ''}
     <details class="more"><summary>Más detalles ${optTxt}${ic('down')}</summary>
       ${fText('r-desc', 'Detalles', { placeholder: 'Lo que ayude a quien lo va a arreglar', rows: 3 })}
       ${eq || pet ? '' : fSelect('r-equip', 'Equipo', equipmentOptions(area, ''))}
       ${pet || eq || !S.pets.length ? '' : fSelect('r-pet', 'Mascota', `<option value="">Ninguna</option>${S.pets.map((x) => `<option value="${x.id}">${esc(x.name)}${x.species ? ' (' + esc(x.species) + ')' : ''}</option>`).join('')}`)}
-      ${fSelect('r-who', '¿Quién lo hace?', contactOptions('', unassignedLabel(), !isAdmin()), isAdmin() ? {} : { hint: '¿Conoces a quién llamar? Asígnalo a un externo y tú le das seguimiento.' })}
-      <div id="r-due-w" class="${isAdmin() ? '' : 'hidden'}">${fInput('r-due', isAdmin() ? 'Día' : '¿Qué día viene?', { type: 'date', value: isAdmin() ? day : '', attrs: `min="${todayStr()}"`, hint: isAdmin() ? 'Si lo dejas en blanco, llega a la Bandeja para darle día.' : 'Opcional. Si no sabes, déjalo en blanco.' })}</div>
     </details>
     <p class="err hidden" id="r-err" role="alert"></p>
   </form>`, { tab: 'nuevo', bar: `<button class="b block lg" id="r-send" form="r-form" type="submit">${ic('send')}Enviar reporte</button>` });
   bindPicker(APP, 'r-pick', files);
-  if (!isAdmin()) $('#r-who').onchange = () => { const p = provOf(Number($('#r-who').value)); $('#r-due-w').classList.toggle('hidden', !(p && p.kind === 'externo')); if (!(p && p.kind === 'externo')) $('#r-due').value = ''; };
+  $('#r-whob').onclick = async () => {
+    const cur = Number($('#r-who').value) || null;
+    const res = await pickProvider({ current: cur });
+    if (!res) return;
+    let pid = res.id;
+    if (res.add) { const c = await contactSheet(); if (!c) return; pid = c.id; }
+    $('#r-who').value = pid || '';
+    $('#r-whob').innerHTML = whoLabel(pid);
+    if (isAdmin()) return;
+    // with an externo they say the day it comes; otherwise Adrián gives it a day
+    const ext = !!pid && (provOf(pid) || {}).kind === 'externo';
+    $('#r-due-w').classList.toggle('hidden', !ext);
+    if (!ext) $('#r-due').value = '';
+    const w = $('#r-when'); if (w) w.closest('.field').classList.toggle('hidden', ext);
+  };
   const where = bindAreaSelect('r-area', (v) => {
     area = v;
     const sel = $('#r-equip');
