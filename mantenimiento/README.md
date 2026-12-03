@@ -39,7 +39,7 @@ People enter with a **username** and a password; only people an administrator cr
 - **Who schedules.** Administrators give a day or an hour to anything; everyone else only to what is theirs to do, and to
   the visit of an externo they called (the server refuses the rest, `PATCH /api/tasks/:id`).
 - **Who assigns.** Anyone, to anyone (Adrián can pass on what lands on him), from a picker grouped by oficio like
-  Contactos. Whoever who isn't an administrator calls an externo becomes its coordinator (`tasks.coord_by`, "Lo
+  Contactos. Someone who is not an administrator and calls an externo becomes its coordinator (`tasks.coord_by`, "Lo
   coordina…"), may set the day it comes, and keeps it in their *Lo mío* until it is done.
   The team says when it suits them (`tasks.when_ok`, "¿Cuándo te conviene?") and opens on the **Bandeja**. Its filter has
   **Lo mío**: what you reported or have to do, scheduled or not, with when, and what of yours got done in the last 30 days.
