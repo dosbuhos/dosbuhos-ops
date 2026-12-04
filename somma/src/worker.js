@@ -82,14 +82,28 @@ async function route(request, env, url, p) {
   const seg = p.split('/').filter(Boolean);
 
   /* ── health ─────────────────────────────────────────────────────────── */
+  // Answers before the configuration check below, so it can report the problem
+  // rather than being silenced by it. This is what to curl after a deploy.
   if (method === 'GET' && (p === '/health' || p === '/healthz')) {
+    const config = secretOk(env) ? 'ok' : 'JWT_SECRET missing or under 32 characters';
     try {
       await env.DB.prepare('SELECT 1').first();
-      return json({ status: 'ok', db: 'ok' });
+      return config === 'ok' ? json({ status: 'ok', db: 'ok', config })
+                             : json({ status: 'degraded', db: 'ok', config }, 503);
     } catch (err) {
       console.error('health', err);
-      return json({ status: 'degraded', db: 'down' }, 503);
+      return json({ status: 'degraded', db: 'down', config }, 503);
     }
+  }
+
+  // Fail closed if the session secret was never set on the Worker. Without this
+  // every sign-in dies as an opaque 500 — a zero-length HMAC key throws — and a
+  // short secret would sign real staff sessions with something guessable.
+  // It is a secret, so it is not in wrangler.jsonc: Worker -> Settings ->
+  // Variables and Secrets.
+  if (!secretOk(env)) {
+    console.error('JWT_SECRET is missing or shorter than 32 characters; refusing to serve the API');
+    return mal('Server is not configured', 503);
   }
 
   /* ── the Connecteam integration: bearer token, read-only, never writes ── */
@@ -698,6 +712,8 @@ async function adminRoute(request, env, p, seg, method, me) {
 }
 
 /* ── helpers ─────────────────────────────────────────────────────────────── */
+
+const secretOk = (env) => typeof env.JWT_SECRET === 'string' && env.JWT_SECRET.length >= 32;
 
 // D1 stores the boolean as 0/1.
 const asAttempt = (a) => ({ scenarioId: a.scenario_id, category: a.category, correct: !!a.correct });
