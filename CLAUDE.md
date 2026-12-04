@@ -2,6 +2,13 @@
 
 ## Account
 - Account name: Dos Buhos. Account ID: 3d8be07bd3d63420eeb17a98058584fd
+- The Cloudflare login that owns this account is **emaycotte@gmail.com**. Sign in as that one.
+- `cabosari@dosbuhos.com` is a separate Cloudflare login with its own empty default account
+  (07778dc684a6a792e04de4483539c01e). `wrangler login` authorizes whoever is signed into the
+  dashboard in the browser it opens, so signing in as cabosari lands wrangler on that empty
+  account: `wrangler d1 list` returns nothing and forcing the Dos Buhos account id gives
+  "Authentication error [code: 10000]". Neither is a stale account id — it is the wrong login.
+  Fix: sign in as emaycotte@gmail.com, or add cabosari as a member of Dos Buhos.
 - workers.dev subdomain: dos-buhos.workers.dev (a Worker named `foo` is at https://foo.dos-buhos.workers.dev)
 - dosbuhos.com DNS is on Cloudflare. The Hub is at apps.dosbuhos.com.
 - Never change DNS, MX or Email Routing for dosbuhos.com. Email runs on Google Workspace.
