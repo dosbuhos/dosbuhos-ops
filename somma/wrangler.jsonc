@@ -19,7 +19,9 @@
     // Who can see team progress and verify practical sessions.
     "ADMIN_EMAILS": "cabosari@dosbuhos.com"
   }
-  // Secrets (Worker → Settings → Variables and Secrets):
-  //   SESSION_SECRET — signs the staff session cookie.
-  //   INTEGRATIONS_TOKEN — bearer token for GET /api/integrations/dos-buhos/team-progress.
+  // Secrets (Worker → Settings → Variables and Secrets). Names kept from the
+  // Replit app (server-express/src/lib/env.ts) so the port is a drop-in:
+  //   JWT_SECRET — signs the staff session token. At least 32 chars.
+  //   TEAM_PROGRESS_TOKEN — bearer token for GET /api/integrations/dos-buhos/team-progress.
+  //     When unset that route answers 503, which is the old behaviour.
 }

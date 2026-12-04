@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Dos Búhos Training"
+version = "1.0.0"
+id = "artifacts/dos-buhos"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22087
+
+[services.development]
+run = "pnpm --filter @workspace/dos-buhos run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/dos-buhos", "run", "build" ]
+publicDir = "artifacts/dos-buhos/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22087"
+BASE_PATH = "/"

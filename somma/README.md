@@ -12,8 +12,19 @@ practical sessions a manager verifies.
 | Source schema | Captured from Supabase and ported (`migrations/0001_init.sql`) |
 | User data | Exported: users, quiz scores, resource completions, app settings, flashcard and practical sessions, 400/782 lesson completions |
 | Still to export | 382 lesson completions, activity_log (1,233), latest `content_versions` row (278 KB) |
-| Original app code | Pushed out of Replit to `emaycotte/Capacitaciones-Dos-Buhos` (private) |
+| Original app code | Imported here: `app/`, `server-express/`, `lib/` |
+| Port to Workers | Not started — `src/worker.ts` still to write |
 | Worker + D1 | Not created yet |
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `app/` | The React + Vite frontend, as it ran on Replit. Builds to `public/`. |
+| `server-express/` | The original Express 5 API. Reference for the port; deleted once `src/worker.ts` replaces it. |
+| `lib/` | Shared packages: `db` (Drizzle schema), `api-zod` (request/response contracts), `api-spec`, `api-client-react`. |
+| `migrations/` | D1 schema. |
+| `docs/replit-original.md` | The original project notes from Replit. |
 
 ## Routes (as they were on Replit)
 
@@ -28,8 +39,8 @@ practical sessions a manager verifies.
 
 ## Secrets
 
-- `SESSION_SECRET` — signs the staff session cookie
-- `INTEGRATIONS_TOKEN` — bearer token for the team-progress endpoint
+- `JWT_SECRET` — signs the staff session token (min 32 chars)
+- `TEAM_PROGRESS_TOKEN` — bearer token for the team-progress endpoint; unset means that route answers 503
 
 ## Notes carried over from the old app
 
@@ -41,5 +52,9 @@ practical sessions a manager verifies.
   indexes on `(user_id, lesson_id, section)`, `(user_id, resource_id)` and
   `(user_id, session_id)` mean overlaps have to be conflict-ignored on load.
 - **Only the newest `content_versions` row migrates**, not all 22.
+- **Passwords port cleanly.** The app already uses `bcryptjs`, which runs on
+  Workers with `nodejs_compat`, and all 14 stored hashes are `$2b$12$`. The
+  legacy SHA256 fallback in `server-express/src/lib/password.ts` has no rows
+  left to serve and can be dropped.
 - **The quiz gate was not being enforced**: several staff have lesson
   completions with no quiz score at all. Worth fixing rather than carrying over.
