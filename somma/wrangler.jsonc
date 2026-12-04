@@ -1,0 +1,25 @@
+{
+  "name": "somma",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  // bcryptjs needs a couple of node built-ins to verify the password hashes carried
+  // over from Replit. Drop this if the login moves off bcrypt.
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  // Training PWA (static). The Worker answers /api/* and /auth/* only.
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/auth/*"] },
+  "d1_databases": [
+    // SOMMA's own data: staff, lesson and resource completions, quiz scores,
+    // practical and flashcard sessions, and the training content itself.
+    { "binding": "DB", "database_name": "somma", "database_id": "TODO-CREATE-DB", "migrations_dir": "migrations" }
+  ],
+  "vars": {
+    // San Miguel de Allende, UTC-6 all year: "today" on the progress views.
+    "TZ": "America/Mexico_City",
+    // Who can see team progress and verify practical sessions.
+    "ADMIN_EMAILS": "cabosari@dosbuhos.com"
+  }
+  // Secrets (Worker → Settings → Variables and Secrets):
+  //   SESSION_SECRET — signs the staff session cookie.
+  //   INTEGRATIONS_TOKEN — bearer token for GET /api/integrations/dos-buhos/team-progress.
+}

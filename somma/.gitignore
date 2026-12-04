@@ -1,0 +1,5 @@
+node_modules/
+# Migrated user data (password hashes, staff progress) is loaded straight into D1.
+# It never belongs in the repo.
+data/
+*.local.json
