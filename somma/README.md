@@ -13,9 +13,10 @@ practical sessions a manager verifies.
 | User data | Loaded into D1 and verified against the source, row for row |
 | Curriculum content | Ships as `migrations/0002_seed_content.sql`; applied on the first `wrangler d1 migrations apply` |
 | Original app code | Imported here: `app/`, `server-express/`, `lib/` |
-| API port to Workers | Written: `src/`, 1,345 lines, every route of the Express app. `wrangler deploy --dry-run` passes, 26 tests green |
-| Frontend build | Blocked — `app/` needs its dependency versions pinned, see below |
-| Worker + D1 | D1 `somma` created; the Worker itself not created yet |
+| API port to Workers | Done. `src/` carries every route of the Express app, exercised end to end against a local D1 |
+| Frontend build | Done. `npm run build` compiles `app/` into `public/` |
+| Worker + D1 | D1 `somma` created; the Worker itself still has to be created in the dashboard |
+| somma.academy | Still pointing at Replit |
 
 ### What is in D1 now
 
@@ -56,21 +57,35 @@ by hand. `0002_seed_content.sql` is not recorded, so wrangler will apply it.
 | `docs/replit-original.md` | The original project notes from Replit. |
 | `docs/replit-workspace/` | The monorepo root manifests, recovered from the original export. Reference only. |
 
-## The frontend build is not wired up yet
+## Building
 
-`app/package.json` came out of a pnpm workspace: 19 of its dependencies are
-`catalog:` specifiers and one is `workspace:*`, and both only resolve against the
-Replit monorepo root, which was not part of the code import. So `app/` cannot be
-installed or built as it stands.
+```
+npm install     # installs the Worker, app/ and lib/api-client-react together
+npm run build   # app/ -> public/
+npm test        # the parser, the tokens, the timestamps
+npm run check   # wrangler deploy --dry-run
+npm run dev     # wrangler dev, needs .dev.vars (see Secrets)
+```
 
-The catalog was recovered from the original export and is in
-`docs/replit-workspace/pnpm-workspace.yaml` — React 19.1.0, Vite ^7.3.2,
-Tailwind ^4.1.14, drizzle-orm 0.45.2 and the rest. What is left is to pin those
-versions into `app/package.json`, resolve the two `@workspace/*` imports, and
-point the build output at `../public`.
+This folder is an npm workspace (`app`, `lib/api-client-react`). It came out of
+Replit as part of a pnpm workspace, so `app/package.json` used `catalog:` version
+specifiers and a `workspace:*` dep that only resolved against the monorepo root —
+which was not part of the code import, leaving the frontend unbuildable. Those 19
+versions were recovered from the original export and are now pinned explicitly;
+the catalog they came from is kept in `docs/replit-workspace/` for reference.
 
-Until then `public/` holds a Spanish holding page, and the Worker's API is
-testable on its own.
+Dropped along the way: `@replit/vite-plugin-runtime-error-modal`,
+`@replit/vite-plugin-cartographer` and `@replit/vite-plugin-dev-banner`, which
+are Replit dev-only. `vite.config.ts` also no longer demands `PORT` and
+`BASE_PATH` env vars, and builds to `../public` rather than `dist/public`.
+
+Two images the app imports — the SOMMA logo in `PageHeader` and the login hero —
+lived in the monorepo's `attached_assets/` and had been excluded from the code
+import as unreferenced. They were pulled back out of the original export and now
+sit in `app/src/assets/`, which is what the `@assets` alias points at.
+
+`public/` is generated and git-ignored. Authored static files (favicon,
+opengraph, og-thumbs) live in `app/public/` and Vite copies them across.
 
 ## Routes (as they were on Replit)
 
@@ -119,6 +134,21 @@ Four things are deliberately not a straight translation:
   authored in two places, and only one of them is editable from the admin screen.
 - **One orphan resource.** `defectos-cuales-son` is in the markdown and referenced
   nowhere in the frontend, with no completions against it.
+
+## Worth knowing before the first deploy
+
+- **Migration 0002 is built from several statements, not one.** The whole
+  curriculum in a single INSERT is past the size D1 allows for one statement and
+  fails with `SQLITE_TOOBIG`. Each statement is guarded on the length the row
+  should have before it, so re-running appends nothing. Applying it to a local D1
+  reproduces the Supabase row byte for byte — sha256 `dd0323df1569fa34…`.
+- **The login hero is a 1.86 MB PNG.** It is the single biggest thing the app
+  ships and it loads on the first screen, over Mexican mobile data. Converting it
+  to WebP would take it to roughly a tenth of that. Not done — it changes an asset.
+- **The activity feed names unmapped quizzes crudely.** A quiz with no entry in
+  `QUIZ_NAMES` renders as "el Quiz de Historia dos bhos", accents already stripped
+  by the slug. The Express app did exactly the same, so this is not new, but it is
+  visible to staff on the home page.
 
 ## Bindings
 

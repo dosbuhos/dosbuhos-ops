@@ -2,7 +2,16 @@
 -- (project mnviawolndemrmjmkpyh, content_versions id 23, published 2026-07-16).
 -- The text is byte-identical to server-express/training-content.md with its
 -- trailing newline removed, which is how the row stood at Replit.
--- Kept as a migration so the Worker never has to lazily self-seed on first boot.
+-- sha256 of that text: dd0323df1569fa34...
+--
+-- Built up across several statements on purpose: the whole document in one
+-- INSERT is past the size D1 allows for a single statement and fails with
+-- SQLITE_TOOBIG. Each statement below stays well under it, and the newline that
+-- joined each piece to the last is restored with char(10).
+--
+-- Re-running is safe: the INSERT is OR IGNORE, and each UPDATE is guarded on the
+-- length the row should have before it, so a second run appends nothing.
+
 INSERT OR IGNORE INTO content_versions (id, content, created_by, created_at) VALUES
 (23, '# Dos Búhos Wine Training Content
 
@@ -430,8 +439,9 @@ Body: Completo
 Acidity: Alta
 Tannin: Alta
 Sweetness: Seco
-Flavors: cereza negra, especias, cuero
-Pairings: Pizza Mexa (mencionar la disponibilidad limitada al recomendarlo)
+Flavors: cereza negra, especias, cuero', NULL, '2026-07-16T22:57:14.554975+00');
+
+UPDATE content_versions SET content = content || char(10) || 'Pairings: Pizza Mexa (mencionar la disponibilidad limitada al recomendarlo)
 GuestDescription: El tinto más robusto del menú — edición limitada, solo una botella por cliente. Servir a 16-18°C.
 SellingNote: Vino de ocasión especial — siempre mencionar la limitante de una botella como parte de su exclusividad.
 
@@ -1057,8 +1067,10 @@ Explanation: El carácter herbal del Cabernet Franc hace eco con las hierbas y a
 LessonId: vender-sin-presionar
 Section: wine
 Questions:
-Q: ¿Qué pregunta debes evitar en mesa?
-Options: "¿Prefieren blancos o tintos?" | "¿Van a querer vino?" | "¿Celebran algo especial?" | "¿Les cuento por qué funciona este maridaje?"
+Q: ¿Qué pregunta debes evitar en mesa?'
+ WHERE id = 23 AND length(content) = 39953;
+
+UPDATE content_versions SET content = content || char(10) || 'Options: "¿Prefieren blancos o tintos?" | "¿Van a querer vino?" | "¿Celebran algo especial?" | "¿Les cuento por qué funciona este maridaje?"
 Correct: 1
 Explanation: "¿Van a querer vino?" invita al no. Siempre propón una recomendación específica con una razón concreta de maridaje.
 
@@ -1390,8 +1402,10 @@ KeyPhrases: Lectura: copa girada y olida → hipótesis: curiosidad por el vino 
 GuestImpact: La interpretación correcta hace que cada acercamiento se sienta oportuno en lugar de intrusivo. El comensal no sabe explicar por qué el servicio se sintió tan natural — la respuesta es que alguien estaba leyendo.
 
 ### Service Lesson: Preguntar: La Pregunta Dirigida
-Module: Table Reading
-Explanation: El paso final convierte la lectura en palabras. Una pregunta dirigida tiene tres marcas: nace de lo que viste, es abierta, y le da al comensal una decisión real. Compárala con el vicio: "¿todo bien?" no nace de nada, se cierra con un "sí" y no ofrece nada. "Veo que terminaron la botella — ¿seguimos con el mismo o les gustaría probar algo diferente para lo que sigue?" nombra la observación, abre la conversación y pone dos opciones concretas sobre la mesa. Esa es la diferencia entre cumplir una ronda y ejercer el oficio. La pregunta dirigida además es la herramienta de venta más elegante que existe: no empuja — acompaña la decisión que la mesa ya estaba por tomar.
+Module: Table Reading'
+ WHERE id = 23 AND length(content) = 79852;
+
+UPDATE content_versions SET content = content || char(10) || 'Explanation: El paso final convierte la lectura en palabras. Una pregunta dirigida tiene tres marcas: nace de lo que viste, es abierta, y le da al comensal una decisión real. Compárala con el vicio: "¿todo bien?" no nace de nada, se cierra con un "sí" y no ofrece nada. "Veo que terminaron la botella — ¿seguimos con el mismo o les gustaría probar algo diferente para lo que sigue?" nombra la observación, abre la conversación y pone dos opciones concretas sobre la mesa. Esa es la diferencia entre cumplir una ronda y ejercer el oficio. La pregunta dirigida además es la herramienta de venta más elegante que existe: no empuja — acompaña la decisión que la mesa ya estaba por tomar.
 Format: steps
 Steps: Nombra lo que viste — "veo que terminaron la botella", "veo que lo está explorando": la observación en voz alta es la prueba de atención | Haz la pregunta abierta — que no se pueda contestar con un "sí" seco: "¿cómo le pareció…?", "¿seguimos con… o prefieren…?" | Ofrece opciones concretas — dos caminos claros deciden más fácil que un "¿desean algo?" infinito | Conecta con lo que sigue — el siguiente tiempo, el postre, el brindis: la pregunta avanza la experiencia, no la detiene | Escucha la respuesta completa — la pregunta dirigida abre la puerta; tu presencia (ya lo sabes por Estar Presente) es lo que la mantiene abierta
 BehaviorRules: Toda pregunta al comensal debe poder rastrearse a una observación — si no puedes decir qué viste, no estás listo para preguntar | Una pregunta por acercamiento — la mesa no es un interrogatorio | El upsell nunca abre: primero la lectura, luego la sugerencia
@@ -1574,8 +1588,10 @@ GuestImpact: Los invitados no recuerdan la operación perfecta — recuerdan el 
 Module: Hospitality Library
 Book: Unreasonable Hospitality
 Explanation: La historia más famosa de Unreasonable Hospitality es un hot dog de dos dólares. El equipo de Eleven Madison Park escuchó a una mesa de turistas lamentar que se irían de Nueva York sin probar un hot dog callejero — y Will salió a la calle, compró uno, y la cocina lo emplató como alta cocina. Esa mesa había comido en los mejores restaurantes del mundo; de lo único que hablaron fue del hot dog. La lección: la hospitalidad de talla única no existe — "one size fits one". El gesto legendario no se planea en una junta: nace de escuchar el comentario casual que el invitado suelta sin pensar. Esta es la secuencia para cazarlo.
-Format: steps
-Steps: Escucha la conversación de la mesa con atención real — los invitados regalan pistas todo el tiempo: "es nuestra primera vez en San Miguel", "nunca he probado un vino naranja", "hoy es nuestro aniversario" | Captura el detalle — no lo dejes pasar; el comentario casual es la materia prima del momento legendario | Piensa qué gesto pequeño y personal responde a ESE detalle — una probadita del vino que mencionaron, una recomendación escrita a mano de lugares en San Miguel, un brindis por el aniversario | Coordina con tu capitán o manager si el gesto implica costo — la creatividad es tuya, la autorización es rápida | Entrégalo sin anunciarlo y sin esperar nada a cambio — el gesto pierde su magia si se siente como estrategia | Comparte la historia con el equipo después del servicio — los momentos legendarios se aprenden unos de otros
+Format: steps'
+ WHERE id = 23 AND length(content) = 119648;
+
+UPDATE content_versions SET content = content || char(10) || 'Steps: Escucha la conversación de la mesa con atención real — los invitados regalan pistas todo el tiempo: "es nuestra primera vez en San Miguel", "nunca he probado un vino naranja", "hoy es nuestro aniversario" | Captura el detalle — no lo dejes pasar; el comentario casual es la materia prima del momento legendario | Piensa qué gesto pequeño y personal responde a ESE detalle — una probadita del vino que mencionaron, una recomendación escrita a mano de lugares en San Miguel, un brindis por el aniversario | Coordina con tu capitán o manager si el gesto implica costo — la creatividad es tuya, la autorización es rápida | Entrégalo sin anunciarlo y sin esperar nada a cambio — el gesto pierde su magia si se siente como estrategia | Comparte la historia con el equipo después del servicio — los momentos legendarios se aprenden unos de otros
 BehaviorRules: Un momento legendario por mesa correcta vale más que diez gestos genéricos | Nunca convertir el gesto en espectáculo — la discreción es parte del regalo | Si el detalle implica producto (una copa, un postre), siempre validar con el manager primero | Las mejores ideas vienen de escuchar, no de inventar
 KeyPhrases: "Escuchamos que nunca han probado nuestro vino naranja — queremos que se lleven esa experiencia" | "Nos contaron que es su aniversario — este brindis va por ustedes" | "Como es su primera vez en San Miguel, les anotamos tres lugares que nos encantan"
 GuestImpact: Un gesto personalizado convierte una buena cena en una historia que el invitado contará por años — y las historias traen invitados nuevos. El hot dog de dos dólares generó más lealtad que cualquier platillo de la carta.
@@ -1776,8 +1792,10 @@ Book: Raving Fans
 Explanation: El primer secreto de Raving Fans sorprende: no empieces preguntando qué quiere el cliente — empieza decidiendo TÚ qué experiencia quieres crear. Sin una visión propia, el servicio se vuelve reactivo: un poco de todo, excelente en nada. Dos Búhos tiene una visión clara: una tarde de vino con alma, en la que cada invitado sienta la tierra, la familia y el cuidado detrás de cada copa. Tu trabajo es conocer esa visión tan bien que puedas ejecutarla en cada gesto — y llenar con criterio propio los espacios que ninguna regla cubre. El que sabe qué experiencia está creando nunca está perdido.
 Format: steps
 Steps: Conoce la visión de la casa — vino natural, historia familiar, hospitalidad cálida sin rigidez: eso es lo que vendemos | Tradúcela a tu estación — ¿cómo se ve "vino con alma" en cómo saludas, sirves y despides? | Usa la visión para decidir en los espacios grises — ante la duda, elige lo que mejor cuente nuestra historia | Propón mejoras que sumen a la visión — las ideas del equipo que la refuerzan se escuchan y se prueban | Revisa tu turno contra la visión — ¿las mesas de hoy vivieron la experiencia que decidimos crear?
-BehaviorRules: La visión no se improvisa cada día — se ejecuta con constancia y se pule con intención | Lo que contradiga la experiencia decidida no entra, aunque sea más rápido o más fácil | Cada nuevo integrante aprende la visión antes que el menú
-KeyPhrases: "Esta casa es de una familia que lleva cuatro generaciones haciendo vino — y se nota en todo" | "Aquí el vino se hace con mínima intervención — la naturaleza manda y nosotros acompañamos" | "Queremos que se vayan sintiendo que descubrieron un secreto de San Miguel"
+BehaviorRules: La visión no se improvisa cada día — se ejecuta con constancia y se pule con intención | Lo que contradiga la experiencia decidida no entra, aunque sea más rápido o más fácil | Cada nuevo integrante aprende la visión antes que el menú'
+ WHERE id = 23 AND length(content) = 159225;
+
+UPDATE content_versions SET content = content || char(10) || 'KeyPhrases: "Esta casa es de una familia que lleva cuatro generaciones haciendo vino — y se nota en todo" | "Aquí el vino se hace con mínima intervención — la naturaleza manda y nosotros acompañamos" | "Queremos que se vayan sintiendo que descubrieron un secreto de San Miguel"
 GuestImpact: Los lugares con visión se sienten distintos desde la puerta — todo apunta en la misma dirección. El invitado no sabe nombrarlo, pero lo percibe: aquí saben exactamente quiénes son.
 
 ### Service Lesson: Descubre Qué Quiere el Invitado
@@ -1982,8 +2000,10 @@ GuestImpact: Lo esperado se disfruta y se olvida; lo inesperado se fotografía, 
 
 ### Service Lesson: Momentos de Orgullo
 Module: Hospitality Library
-Book: The Power of Moments
-Explanation: Los Heath identifican el orgullo como materia prima de momentos que definen: los instantes en que alguien es reconocido, logra algo difícil o se descubre capaz de más. Su hallazgo clave: el reconocimiento más poderoso no es el bono anual ni el empleado del mes — es el reconocimiento personal, específico y oportuno. "Buen trabajo" vale poco; "la forma en que calmaste a esa mesa molesta fue una clase de servicio" vale oro. Esto aplica de ida y vuelta: reconocer a los compañeros construye el equipo, y crear pequeños momentos de logro para el invitado — que adivinó la uva, que eligió gran botella — construye la experiencia.
+Book: The Power of Moments'
+ WHERE id = 23 AND length(content) = 199003;
+
+UPDATE content_versions SET content = content || char(10) || 'Explanation: Los Heath identifican el orgullo como materia prima de momentos que definen: los instantes en que alguien es reconocido, logra algo difícil o se descubre capaz de más. Su hallazgo clave: el reconocimiento más poderoso no es el bono anual ni el empleado del mes — es el reconocimiento personal, específico y oportuno. "Buen trabajo" vale poco; "la forma en que calmaste a esa mesa molesta fue una clase de servicio" vale oro. Esto aplica de ida y vuelta: reconocer a los compañeros construye el equipo, y crear pequeños momentos de logro para el invitado — que adivinó la uva, que eligió gran botella — construye la experiencia.
 Format: bullets
 Steps: Reconoce en específico — nombra exactamente qué hizo bien tu compañero y qué efecto tuvo; lo genérico no toca | Reconoce a tiempo — el mérito de hoy se celebra hoy; guardado para la junta del mes, se enfría | Crea orgullo en el invitado — celebra su elección de vino, su paladar al detectar una nota, su brindis bien dado | Multiplica los hitos — primera visita, décima visita, primer vino natural: todo hito merece ser nombrado | Recibe reconocimiento con gracia — un "gracias, me esforcé en eso" honra a quien te reconoce
 BehaviorRules: El reconocimiento público se da con el mismo entusiasmo que la corrección se da en privado | Ningún acierto de un compañero se da por sentado por ser "su trabajo" — lo bien hecho se nombra | El orgullo del invitado se alimenta sin adular — celebrar su elección es genuino; barbear se nota
@@ -2429,4 +2449,5 @@ Explanation: "Buen trabajo" vale poco; "la forma en que calmaste a esa mesa fue 
 Q: ¿Por qué se diseña el final de la visita con tanto cuidado?
 Options: Para cobrar más rápido | Porque los finales están sobre-representados en la memoria: el último capítulo tiñe el libro entero | Porque es cuando se pide la reseña | Para liberar la mesa antes
 Correct: 1
-Explanation: Un servicio brillante con un final descuidado se recuerda descuidado. Los últimos cinco minutos — cuenta ágil, despedida con contenido, sembrar el regreso — pintan el recuerdo completo.', NULL, '2026-07-16T22:57:14.554975+00');
+Explanation: Un servicio brillante con un final descuidado se recuerda descuidado. Los últimos cinco minutos — cuenta ágil, despedida con contenido, sembrar el regreso — pintan el recuerdo completo.'
+ WHERE id = 23 AND length(content) = 238642;

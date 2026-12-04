@@ -5,12 +5,17 @@
   "scripts": {
     "dev": "wrangler dev",
     "test": "node --test test/*.test.js",
-    "check": "wrangler deploy --dry-run"
+    "check": "wrangler deploy --dry-run",
+    "build": "npm run build --workspace @workspace/dos-buhos"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3"
   },
   "devDependencies": {
     "wrangler": "^4"
-  }
+  },
+  "workspaces": [
+    "app",
+    "lib/api-client-react"
+  ]
 }

@@ -5,4 +5,9 @@ node_modules/
 # also matched src/data/, which is the Lectura de Mesa scenarios and does belong.
 /data/
 
+# Build output. `npm run build` compiles app/ into here, and Workers Builds does
+# the same on deploy. Authored static files live in app/public/.
+/public/
+
 *.local.json
+.dev.vars
