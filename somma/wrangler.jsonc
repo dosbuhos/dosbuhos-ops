@@ -7,7 +7,15 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   // Training PWA (static). The Worker answers /api/* and /auth/* only.
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/auth/*"] },
+  // single-page-application: the app routes client-side (wouter), so any path that
+  // is not a real file has to come back as index.html. Without it, refreshing on
+  // /profile or opening a bookmarked /wine returns 404.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/auth/*"],
+    "not_found_handling": "single-page-application"
+  },
   "d1_databases": [
     // SOMMA's own data: staff, lesson and resource completions, quiz scores,
     // practical and flashcard sessions, and the training content itself.
