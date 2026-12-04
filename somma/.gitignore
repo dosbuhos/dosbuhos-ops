@@ -1,5 +1,8 @@
 node_modules/
+
 # Migrated user data (password hashes, staff progress) is loaded straight into D1.
-# It never belongs in the repo.
-data/
+# It never belongs in the repo. Anchored with a leading slash: unanchored "data/"
+# also matched src/data/, which is the Lectura de Mesa scenarios and does belong.
+/data/
+
 *.local.json
