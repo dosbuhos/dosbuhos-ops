@@ -757,3 +757,31 @@ body.resizing { cursor: col-resize; user-select: none; } body.resizing .tl, body
 .d .hcol .card { padding: 4px 10px 4px 11px; align-items: center; }
 .d .hcol .card .t { line-height: 18px; }
 .d .hcol .card .ck { margin-top: 0; }
+
+/* v77: pinned tasks at the top of the Inbox */
+.pingroup { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.pinhead { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink-2); padding: 2px 2px 0; }
+.pinhead svg { color: var(--blue); }
+.pinhead.rest { margin-top: 2px; }
+.card .pinned { display: inline-flex; flex: none; color: var(--blue); align-self: center; }
+.sheet .pinrow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; text-align: left; flex-shrink: 0; }
+.sheet .pinrow span:first-of-type { flex: 1; }
+.sheet .pinrow .sw2 { font-size: 13px; font-weight: 600; color: var(--blue); }
+.sheet .pinrow[aria-pressed=true] { border-color: var(--blue); }
+.sheet .pinrow[aria-pressed=true] svg { color: var(--blue); }
+
+/* v77: subtask colour + emoji */
+.sheet .subrow.hl { box-shadow: inset 3px 0 0 var(--mt); margin-left: -10px; padding-left: 10px; background: color-mix(in srgb, var(--mt) 7%, transparent); border-radius: 4px; }
+.sheet .subdeco { flex: none; width: 24px; height: 24px; border: 0; padding: 0; background: transparent; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 15px; line-height: 1; }
+.sheet .subdeco i { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--line-3); }
+.sheet .subrow.hl .subdeco i { background: var(--mt); border-color: var(--mt); }
+.sheet .subdeco:hover { background: var(--hover); }
+.ctxmenu.submenu { width: 236px; padding: 8px 10px 10px; gap: 6px; }
+.ctxmenu .cmlbl { font-size: 11.5px; font-weight: 600; color: var(--ink-2); padding: 2px 0 0; }
+.ctxmenu .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.ctxmenu .swatches .sw { width: 22px; height: 22px; padding: 0; border-radius: 50%; }
+.ctxmenu .emopick { display: flex; flex-wrap: wrap; gap: 3px; }
+.ctxmenu .emopick button { padding: 4px 5px; font-size: 16px; line-height: 1; text-align: center; }
+.ctxmenu .emopick button.none { font-size: 12px; padding: 4px 7px; }
+.ctxmenu .emopick button[aria-pressed=true] { background: var(--hover); box-shadow: inset 0 0 0 1px var(--line-3); }
+.ctxmenu .swatches .sw[aria-pressed=true]::after { left: 7px; top: 3px; width: 5px; height: 9px; border-width: 0 2px 2px 0; }

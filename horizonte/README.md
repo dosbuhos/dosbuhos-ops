@@ -36,6 +36,11 @@ Overdue means open tasks whose day or period has passed; meetings that passed ar
 ## Desktop No set time fold (v73)
 In desktop Hours, "No set time" folds for every day at once (folded by default, remembered per device), like the phone's unscheduled row: the row reads "No set time · 3 + 1 done ▸", a + adds to that day without opening it, and drops still land on the day.
 
+## Pinned tasks and subtask styling (v77)
+- Pin any open task (right-click → Pin to top of Inbox, or the Pin row in the task sheet). Pinned tasks (`pinned: true`) show in a Pinned group at the top of the Inbox, on desktop and phone, wherever they are scheduled, until unpinned. Cards show a small pin.
+- Subtasks take a colour and an emoji (`subs[i].color`, `subs[i].emoji`): right-click a subtask row, or tap the dot left of its text. Tall grid blocks show the emoji and a coloured dot.
+- MCP: `pinned` on add/update and in task output; subtasks accept and return `icon` and `highlight`.
+
 ## Subtasks (v74)
 A task can hold a checklist (`subs: [{ id, t, done }]`, one synced field). In the task sheet the Subtasks section sits under the Task/Meeting switch: type and Enter to add (focus stays for the next), tick, edit in place (empty removes), ✕ to remove. Cards show "2/6"; tall blocks on the hour grid list the items. The assistant tools read and write them as `subtasks`. Checking every subtask does not close the task.
 

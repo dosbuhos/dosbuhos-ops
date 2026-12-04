@@ -128,7 +128,7 @@ function tick() { const n = Date.now(); if (n > lastMs) { lastMs = n; ctr = 0; }
 
 // The build number this page runs. The server refuses sync from builds older than its minimum (MIN_CLIENT in worker.js),
 // so a tab left open on an old version cannot keep writing; this page reloads when told to.
-const BUILD = 76;
+const BUILD = 77;
 // IndexedDB: 'rec' holds records (key "kind:id"), 'meta' holds the outbox and the sync cursor.
 let idb;
 function openDB() {
@@ -248,7 +248,10 @@ function sortList(list, mode = 'manual') {
   return [...list].sort(by);
 }
 const boardsSorted = () => [...S.boards.values()].filter(b => !b.del && !b.archived).sort((a, b) => (a.name === 'Backlog') - (b.name === 'Backlog') || (a.o ?? 0) - (b.o ?? 0) || a.name.localeCompare(b.name));
-const inboxTasks = () => live().filter(t => isOpen(t) && !t.board && !t.when);
+// Pinned tasks (t.pinned) sit in their own group at the top of the Inbox, wherever they live, until unpinned.
+const pinnedTasks = () => live().filter(t => isOpen(t) && t.pinned);
+const inboxTasks = () => live().filter(t => isOpen(t) && !t.pinned && !t.board && !t.when);
+const inboxCount = () => inboxTasks().length + pinnedTasks().length;
 // Overdue = open tasks whose day or period has passed. A meeting that passed is not overdue, it just happened.
 const overdueTasks = () => live().filter(t => isOpen(t) && t.when && isPast(t.when) && t.kind !== 'meeting');
 const placedOn = (k) => live().filter(t => t.when === k);
@@ -379,7 +382,7 @@ const subCount = (t) => { const l = subsOf(t); return l.length ? `${l.filter(x =
 function subList(t, ht = 0) {
   const l = subsOf(t), cap = Math.floor((ht - 30) / 16); if (cap < 1) return '';
   const shown = l.length > cap ? l.slice(0, cap - 1) : l, more = l.length - shown.length;
-  return `<div class="subl" aria-hidden="true">${shown.map(x => `<i class="${x.done ? 'd' : ''}">${x.done ? '✓' : '○'} ${esc(x.t)}</i>`).join('')}${more ? `<i class="more">+${more} more</i>` : ''}</div>`;
+  return `<div class="subl" aria-hidden="true">${shown.map(x => `<i class="${x.done ? 'd' : ''}">${x.done ? '✓' : x.color ? `<span class="scd" style="color:${colorHex(x.color)}">●</span>` : '○'} ${x.emoji ? esc(x.emoji) + ' ' : ''}${esc(x.t)}</i>`).join('')}${more ? `<i class="more">+${more} more</i>` : ''}</div>`;
 }
 function setSubs(id, fn) { const t = S.tasks.get(id); if (!t) return; put('task', id, { subs: fn(subsOf(t).map(x => ({ ...x }))) }); render(); taskSheet(id); }
 function cardHTML(t, opts = {}) {
@@ -394,7 +397,7 @@ function cardHTML(t, opts = {}) {
   return `<div class="${cls}" data-tid="${t.id}" style="${hl ? `--mt:${colorHex(t.color)};` : ''}${opts.style || ''}">
 <label class="ck"><input type="checkbox" ${done ? 'checked' : ''} aria-label="Done: ${esc(t.title)}" data-act="done"><span class="box" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.5 6.5l2.3 2.3L9.6 3.8"/></svg></span></label>
 <div class="body" data-act="open"><span class="t">${esc(t.title) || '<span class="muted">Untitled</span>'}</span>${stuck}${!opts.style && taskTags(t).length ? `<span class="tags">${taskTags(t).map(x => tagChip(x)).join('')}${taskTags(t).length > 2 ? `<span class="more">+${taskTags(t).length - 2}</span>` : ''}</span>` : ''}</div>
-${t.emoji && !done ? `<span class="emo">${esc(t.emoji)}</span>` : ''}${pri === 'target' && !done ? I.star(opts.mobile ? 15 : 13) : ''}${subCount(t) ? `<span class="subc" title="Subtasks done">${subCount(t)}</span>` : ''}${meta ? `<span class="meta">${esc(meta)}</span>` : ''}${live_}${opts.style && subsOf(t).length ? subList(t, opts.ht) : ''}${opts.late && !done && !opts.mobile ? `<button class="rollbtn" data-act="rollto" aria-label="Move to today">Today ${I.right}</button>` : ''}</div>`;
+${t.pinned && !done ? `<span class="pinned" title="Pinned to the top of Inbox">${I.pin(opts.mobile ? 13 : 12)}</span>` : ''}${t.emoji && !done ? `<span class="emo">${esc(t.emoji)}</span>` : ''}${pri === 'target' && !done ? I.star(opts.mobile ? 15 : 13) : ''}${subCount(t) ? `<span class="subc" title="Subtasks done">${subCount(t)}</span>` : ''}${meta ? `<span class="meta">${esc(meta)}</span>` : ''}${live_}${opts.style && subsOf(t).length ? subList(t, opts.ht) : ''}${opts.late && !done && !opts.mobile ? `<button class="rollbtn" data-act="rollto" aria-label="Move to today">Today ${I.right}</button>` : ''}</div>`;
 }
 function loadText(k) { return `${fmtDur(dayLoad(k))} of ${fmtDur(workMin())}`; }
 function meterHTML(k) {
@@ -454,7 +457,7 @@ function renderDesk() {
 <div class="main" style="--pw:${S.ui.pw || 320}px">${S.ui.panelHidden ? '' : renderPanel() + '<div class="resizer" data-resize="panel" role="separator" aria-orientation="vertical" aria-label="Resize lists panel" title="Drag to resize · double-click to reset"></div>'}<main class="tl" aria-label="Timeline">${renderTimeline()}</main></div></div>`;
 }
 function sources() {
-  const out = [['inbox', `Inbox · ${inboxTasks().length}`]];
+  const out = [['inbox', `Inbox · ${inboxCount()}`]];
   const od = overdueTasks().length; if (od) out.push(['overdue', `Overdue · ${od}`]);
   const wk = placedOn(isoWeek(todayK())).filter(isOpen).length; out.push(['week', `This week · ${wk}`]);
   const mo = placedOn(periodOf('month', todayK())).filter(isOpen).length; if (mo) out.push(['month', `This month · ${mo}`]);
@@ -473,7 +476,7 @@ function renderPanel() {
     const boards = boardsSorted().map(b => row('b:' + b.id, b.name, boardTasks(b.id).filter(isOpen).length || '', 'board:' + b.id)).join('');
     if (S.ui.q) return `<aside class="panel" aria-label="Search">${banner}${searchBox('q')}${searchResults(false)}</aside>`;
     return `<aside class="panel" aria-label="Task lists">${banner}${searchBox('q')}
-<div class="navgroup">${row('inbox', 'Inbox', inboxTasks().length || '', 'board:')}${ov ? row('overdue', 'Overdue', ov) : ''}${row('week', 'This week', wk || '')}${mo ? row('month', 'This month', mo) : ''}</div>
+<div class="navgroup">${row('inbox', 'Inbox', inboxCount() || '', 'board:')}${ov ? row('overdue', 'Overdue', ov) : ''}${row('week', 'This week', wk || '')}${mo ? row('month', 'This month', mo) : ''}</div>
 <div class="navhead"><span class="eyebrow">Boards</span><button class="link" data-act="newboard">+ New board</button></div>
 <div class="navgroup">${boards}</div>
 <div class="hint"><span>Drop a task on a board to move it there</span></div></aside>`;
@@ -481,7 +484,7 @@ function renderPanel() {
   const board = S.ui.src.startsWith('b:') ? S.boards.get(S.ui.src.slice(2)) : null;
   const name = board ? board.name : (srcs.find(x => x[0] === S.ui.src)?.[1] || 'Inbox').replace(/ · \d+$/, '');
   const addLabel = board ? `Add to ${board.name}` : S.ui.src === 'week' ? 'Add to this week' : S.ui.src === 'month' ? 'Add to this month' : 'Add to Inbox';
-  const n = board ? boardTasks(board.id).filter(isOpen).length : S.ui.src === 'overdue' ? overdueTasks().length : S.ui.src === 'week' ? placedOn(isoWeek(todayK())).filter(isOpen).length : S.ui.src === 'month' ? placedOn(periodOf('month', todayK())).filter(isOpen).length : inboxTasks().length;
+  const n = board ? boardTasks(board.id).filter(isOpen).length : S.ui.src === 'overdue' ? overdueTasks().length : S.ui.src === 'week' ? placedOn(isoWeek(todayK())).filter(isOpen).length : S.ui.src === 'month' ? placedOn(periodOf('month', todayK())).filter(isOpen).length : inboxCount();
   if (S.ui.q) return `<aside class="panel" aria-label="Search">${banner}${searchBox('q')}${searchResults(false)}</aside>`;
   return `<aside class="panel" aria-label="${esc(name)}" data-drop="list">${banner}${searchBox('q')}
 <div class="listhead"><button class="link back" data-act="panelnav">${I.left} All lists</button>${board ? `<button class="link" data-act="editboard" data-bid="${board.id}">Edit board</button>` : ''}</div>
@@ -547,11 +550,14 @@ function renderPanelList(board) {
     if (done.length) html += doneToggle('b' + board.id, done);
     return html;
   }
+  const pins = src === 'inbox' && !S.ui.q ? byTag(sortList(pinnedTasks(), sort)) : [];
+  const pinHTML = pins.length ? `<div class="pingroup"><div class="pinhead">${I.pin(12)}Pinned · ${pins.length}</div>${stack(pins, true, 'pin')}</div>` : '';
   let list = src === 'overdue' ? overdueTasks() : src === 'week' ? placedOn(isoWeek(todayK())).filter(isOpen) : src === 'month' ? placedOn(periodOf('month', todayK())).filter(isOpen) : inboxTasks();
   list = byTag(sortList(list, sort));
+  if (!list.length && pinHTML) return pinHTML;
   if (!list.length) return `<div class="empty">${S.ui.tagFilter ? 'Nothing here with this tag.' : src === 'inbox' ? 'Inbox is empty. Type above to add a task.' : src === 'overdue' ? 'Nothing overdue.' : `Nothing placed on this ${src} yet. Type above or drag a task here.`}</div>`;
   if (src === 'overdue') return lateGroups(list).map(G => `<div class="lgroup"><div class="lhead"><b>${esc(G.lbl)}</b><span>${esc(G.sub)}</span></div>${stack(G.items, false, 'od' + G.k)}</div>`).join('');
-  return stack(list, false);
+  return pinHTML + (pinHTML ? `<div class="pinhead rest">Inbox · ${list.length}</div>` : '') + stack(list, false);
 }
 function doneToggle(key, done) {
   const open = S.ui.open[key];
@@ -724,7 +730,7 @@ const MBAR = [['inbox', 'Inbox'], ['late', 'Late'], ['hours', 'Hours'], ['days',
 const lateTasks = () => overdueTasks().filter(t => t.kind !== 'meeting');
 const MG = 56; // px per hour on the phone grid
 function renderMobile() {
-  const tab = S.ui.mtab, n = inboxTasks().length, nl = lateTasks().length;
+  const tab = S.ui.mtab, n = inboxCount(), nl = lateTasks().length;
   if (['days', 'weeks', 'months', 'quarters', 'years', 'horizons'].includes(tab)) S.ui.mzoom = tab;
   let main = tab === 'inbox' ? mInbox() : tab === 'late' ? mLate() : tab === 'board' ? mBoards() : tab === 'hours' ? mHours() : mPlan();
   const sb = (runPill(true) || '') + (signinBanner() || (!navigator.onLine ? `<div class="banner off"><span>Offline · changes are saved here and sync when you’re back</span></div>` : ''));
@@ -831,12 +837,12 @@ function menuSheet() {
 <div class="rows" style="margin-top:14px"><button class="rowlink" data-act="summary" data-k="${todayK()}"><span>In review</span><span class="n"></span>${I.chev}</button><button class="rowlink" data-act="settings"><span>Settings</span><span class="n" data-sync></span>${I.chev}</button></div>`, { menu: true });
 }
 function mInbox() {
-  const list = byTag(sortList(inboxTasks(), S.ui.sort));
-  let body = '';
-  body += capped('minbox', list, t => mcard(t)) || `<div class="empty">${S.ui.tagFilter ? 'Nothing in Inbox with this tag.' : 'Inbox is empty. Tap + to capture what’s on your mind.'}</div>`;
+  const list = byTag(sortList(inboxTasks(), S.ui.sort)), pins = byTag(sortList(pinnedTasks(), S.ui.sort));
+  let body = pins.length ? `<div class="pingroup"><div class="pinhead">${I.pin(12)}Pinned · ${pins.length}</div><div class="stack">${pins.map(t => mcard(t, { meta: t.when ? whenText(t) : undefined })).join('')}</div></div>${list.length ? `<div class="pinhead rest">Inbox · ${list.length}</div>` : ''}` : '';
+  body += capped('minbox', list, t => mcard(t)) || (pins.length ? '' : `<div class="empty">${S.ui.tagFilter ? 'Nothing in Inbox with this tag.' : 'Inbox is empty. Tap + to capture what’s on your mind.'}</div>`);
   if (list.length && !(S.ui.hintSeen ??= store.get('hintSeen', false))) body += `<div class="empty" style="margin-top:12px">Swipe right to finish, left to delete. Hold to drag it onto a day or hour.</div>`;
   if (S.ui.q) body = searchResults(true);
-  return `<header class="mh">${mtop(`<span class="date">${S.ui.q ? 'Search' : `Inbox${list.length ? ' · ' + list.length : ''}`}</span>`)}${searchBox('mq')}</header><main class="mm" data-list="inbox">${body}</main>`;
+  return `<header class="mh">${mtop(`<span class="date">${S.ui.q ? 'Search' : `Inbox${list.length + pins.length ? ' · ' + (list.length + pins.length) : ''}`}</span>`)}${searchBox('mq')}</header><main class="mm" data-list="inbox">${body}</main>`;
 }
 
 // ── sheets ────────────────────────────────────────────────────
@@ -891,7 +897,7 @@ function taskSheet(id, view = 'main') {
 <div style="display:flex;flex-direction:column;gap:2px"><textarea class="ttl" rows="1" data-field="title" aria-label="Task name">${esc(t.title)}</textarea><div style="font-size:13px;color:var(--ink-2)">${esc(where)}</div></div>
 <div class="seg kindseg"><button data-act="kind" data-v="task" aria-pressed="${t.kind !== 'meeting'}">Task</button><button data-act="kind" data-v="meeting" aria-pressed="${t.kind === 'meeting'}">${I.people(15)}Meeting</button></div>
 ${t.kind === 'meeting' && !subsOf(t).length ? '' : `<div class="grp subs"><div class="eyebrow grphead">Subtasks${subCount(t) ? `<span class="small">${subCount(t)} done</span>` : ''}</div>
-${subsOf(t).map((x, i) => `<div class="subrow${x.done ? ' done' : ''}"><label class="ck"><input type="checkbox" ${x.done ? 'checked' : ''} data-act="subtoggle" data-i="${i}" aria-label="Done: ${esc(x.t)}"><span class="box" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.5 6.5l2.3 2.3L9.6 3.8"/></svg></span></label><input class="subt" data-sub="${i}" value="${esc(x.t)}" aria-label="Subtask" autocomplete="off"><button class="subx" data-act="subdel" data-i="${i}" aria-label="Remove subtask">✕</button></div>`).join('')}
+${subsOf(t).map((x, i) => `<div class="subrow${x.done ? ' done' : ''}${x.color ? ' hl' : ''}" data-i="${i}" style="${x.color ? `--mt:${colorHex(x.color)}` : ''}"><label class="ck"><input type="checkbox" ${x.done ? 'checked' : ''} data-act="subtoggle" data-i="${i}" aria-label="Done: ${esc(x.t)}"><span class="box" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.5 6.5l2.3 2.3L9.6 3.8"/></svg></span></label><button class="subdeco${x.emoji ? ' on' : ''}" data-act="submenu" data-i="${i}" aria-label="Colour and emoji" title="Colour and emoji">${x.emoji ? esc(x.emoji) : '<i></i>'}</button><input class="subt" data-sub="${i}" value="${esc(x.t)}" aria-label="Subtask" autocomplete="off"><button class="subx" data-act="subdel" data-i="${i}" aria-label="Remove subtask">✕</button></div>`).join('')}
 <input id="subadd" class="subadd" placeholder="Add a subtask" autocomplete="off" enterkeyhint="done" aria-label="Add a subtask"></div>`}
 <div class="grp"><div class="eyebrow grphead">When${t.when ? `<button class="link" data-act="unschedule" title="Keep it on its board, with no date">Remove date</button>` : ''}</div><div class="when">${chips.map(([l, k]) => `<button data-act="when" data-k="${k}" aria-pressed="${t.when === k}">${l}</button>`).join('')}
 <button aria-pressed="${!!t.when && !chips.some(c => c[1] === t.when)}">Pick date<input class="overlay-input" type="date" data-act="pickdate" value="${kindOf(t.when) === 'day' ? t.when : ''}" aria-label="Pick a date"></button></div></div>
@@ -907,6 +913,7 @@ ${t.kind === 'meeting' || t.status === 'done' ? '' : `<div class="timerrow">${t.
   <div class="logged"><span>${t.spent ? `${fmtDur(t.spent)} logged` : 'Nothing logged yet'}</span><span class="chips"><button data-act="tadd" data-m="15">+15</button><button data-act="tadd" data-m="30">+30</button><button data-act="tadd" data-m="60">+1h</button>${t.spent ? `<button data-act="tadd" data-m="-15" aria-label="Remove 15 minutes">−15</button>` : ''}</span></div></div>`}</div>
 <div class="grp" ${t.kind === 'meeting' ? 'style="display:none"' : ''}><div class="eyebrow">Priority</div><div class="seg">
 <button data-act="pri" data-p="target" aria-pressed="${pri === 'target'}">${I.star(15)}Target</button><button data-act="pri" data-p="normal" aria-pressed="${pri === 'normal'}">Normal</button><button data-act="pri" data-p="someday" aria-pressed="${pri === 'someday'}">Someday</button></div></div>
+<button class="pinrow" data-act="pin" aria-pressed="${!!t.pinned}">${I.pin(15)}<span>${t.pinned ? 'Pinned to the top of Inbox' : 'Pin to the top of Inbox'}</span><span class="sw2">${t.pinned ? 'Unpin' : 'Pin'}</span></button>
 <div class="grp"><div class="eyebrow">${t.kind === 'meeting' ? 'Color' : 'Highlight'}</div><div class="swatches">${GCOLORS.map(([c, hex, name]) => c === '' && t.kind !== 'meeting' ? `<button class="sw none" data-act="color" data-c="" aria-label="No highlight" aria-pressed="${!t.color}" title="None"></button>` : `<button class="sw" data-act="color" data-c="${c}" style="background:${hex}" aria-label="${name}" aria-pressed="${String(t.color || '') === c}" title="${name}"></button>`).join('')}</div></div>
 ${t.kind === 'meeting' ? '' : `<div class="grp"><div class="eyebrow">Icon</div><div class="emopick"><button class="none" data-act="emoji" data-e="" aria-pressed="${!t.emoji}">None</button>${EMOJIS.map(e => `<button data-act="emoji" data-e="${e}" aria-pressed="${t.emoji === e}">${e}</button>`).join('')}</div></div>`}
 <div class="grp"><div class="eyebrow">Tags</div>${S.ui.tagAdding
@@ -1202,6 +1209,12 @@ document.addEventListener('click', async (e) => {
     case 'cm-done': closeMenu(); toggleDone(el.dataset.tid); return;
     case 'cm-open': closeMenu(); taskSheet(el.dataset.tid); return;
     case 'cm-when': { closeMenu(); const w = el.dataset.w, t = S.tasks.get(el.dataset.tid); put('task', t.id, { when: w || null, at: w && kindOf(w) === 'day' ? t.at : '' }); render(); toast(w ? `Moved to ${periodLabel(w)}` : 'Unscheduled', true); return; }
+    case 'cm-pin': { closeMenu(); const t = S.tasks.get(el.dataset.tid); put('task', t.id, { pinned: !t.pinned }); render(); toast(t.pinned ? 'Unpinned' : 'Pinned to the top of Inbox'); return; }
+    case 'pin': { const t = S.tasks.get(st.id); put('task', t.id, { pinned: !t.pinned }); render(); taskSheet(t.id); return; }
+    // Subtask menu: colour and emoji for one checklist line.
+    case 'submenu': { e.stopPropagation(); const r = el.getBoundingClientRect(); subMenu(+el.dataset.i, r.left, r.bottom + 4); return; }
+    case 'sm-color': { closeMenu(); const i = +el.dataset.i; setSubs(st.id, l => { if (l[i]) l[i].color = el.dataset.c || undefined; return l; }); return; }
+    case 'sm-emoji': { closeMenu(); const i = +el.dataset.i; setSubs(st.id, l => { if (l[i]) l[i].emoji = el.dataset.e || undefined; return l; }); return; }
     case 'cm-pri': closeMenu(); put('task', el.dataset.tid, { pri: el.dataset.p }); render(); return;
     case 'cm-delete': closeMenu(); put('task', el.dataset.tid, { del: new Date().toISOString() }); render(); toast('Deleted', true); return;
     case 'took': { const t = S.tasks.get(el.dataset.id); if (!t) return; put('task', t.id, { dur: Math.max(5, (t.dur || 30) + +el.dataset.d) }, { quiet: true }); render();
@@ -1442,7 +1455,17 @@ document.addEventListener('pointercancel', () => { if (drag) cancelDrag(); if (p
 document.addEventListener('touchmove', (e) => { if (drag || press?.swipe || resizing) e.preventDefault(); }, { passive: false });
 // Desktop right-click menu on a task card: the common actions without opening the sheet.
 function closeMenu() { $('.ctxmenu')?.remove(); }
+function subMenu(i, x, y) {
+  const t = S.tasks.get(sheetState?.id), sb = t && subsOf(t)[i]; if (!sb) return; closeMenu();
+  const sw = GCOLORS.map(([c, hex, name]) => c === '' ? `<button class="sw none" data-act="sm-color" data-i="${i}" data-c="" aria-label="No colour" aria-pressed="${!sb.color}" title="None"></button>` : `<button class="sw" data-act="sm-color" data-i="${i}" data-c="${c}" style="background:${hex}" aria-label="${name}" aria-pressed="${String(sb.color || '') === c}" title="${name}"></button>`).join('');
+  const em = `<button class="none" data-act="sm-emoji" data-i="${i}" data-e="" aria-pressed="${!sb.emoji}">None</button>` + EMOJIS.map(e => `<button data-act="sm-emoji" data-i="${i}" data-e="${e}" aria-pressed="${sb.emoji === e}">${e}</button>`).join('');
+  document.body.insertAdjacentHTML('beforeend', `<div class="ctxmenu submenu" role="menu"><div class="cmlbl">Colour</div><div class="swatches">${sw}</div><div class="cmlbl">Emoji</div><div class="emopick">${em}</div></div>`);
+  const m = $('.ctxmenu'), r = m.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px'; m.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + 'px';
+}
 document.addEventListener('contextmenu', (e) => {
+  const sr = e.target.closest('.sheet .subrow[data-i]');
+  if (sr) { e.preventDefault(); subMenu(+sr.dataset.i, e.clientX, e.clientY); return; }
   const card = e.target.closest('.card[data-tid]'); if (!card) return; e.preventDefault();
   if (!isDesk() || e.pointerType === 'touch') return;
   const t = S.tasks.get(card.dataset.tid); if (!t) return; closeMenu();
@@ -1455,7 +1478,8 @@ document.addEventListener('contextmenu', (e) => {
     '<hr>',
     t.when !== tk ? item('cm-when', 'Today', `data-w="${tk}"`) : '', t.when !== addDays(tk, 1) ? item('cm-when', 'Tomorrow', `data-w="${addDays(tk, 1)}"`) : '',
     t.when !== isoWeek(tk) ? item('cm-when', 'This week', `data-w="${isoWeek(tk)}"`) : '', t.when ? item('cm-when', 'Unschedule', 'data-w=""') : '',
-    mtg ? '' : '<hr>' + item('cm-pri', t.pri === 'target' ? 'Remove target' : 'Make target', `data-p="${t.pri === 'target' ? 'normal' : 'target'}"`) + item('cm-pri', t.pri === 'someday' ? 'Not someday' : 'Someday', `data-p="${t.pri === 'someday' ? 'normal' : 'someday'}"`),
+    '<hr>', item('cm-pin', t.pinned ? 'Unpin from Inbox' : 'Pin to top of Inbox'),
+    mtg ? '' : item('cm-pri', t.pri === 'target' ? 'Remove target' : 'Make target', `data-p="${t.pri === 'target' ? 'normal' : 'target'}"`) + item('cm-pri', t.pri === 'someday' ? 'Not someday' : 'Someday', `data-p="${t.pri === 'someday' ? 'normal' : 'someday'}"`),
     '<hr>', item('cm-delete', 'Delete', 'class="danger"')].filter(Boolean).join('');
   document.body.insertAdjacentHTML('beforeend', `<div class="ctxmenu" role="menu">${items}</div>`);
   const m = $('.ctxmenu'), r = m.getBoundingClientRect();
