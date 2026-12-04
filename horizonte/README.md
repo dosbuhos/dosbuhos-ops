@@ -38,7 +38,7 @@ In desktop Hours, "No set time" folds for every day at once (folded by default, 
 
 ## Pinned tasks and subtask styling (v77)
 - Pin any open task (right-click → Pin to top of Inbox, or the Pin row in the task sheet). Pinned tasks (`pinned: true`) show in a Pinned group at the top of the Inbox, on desktop and phone, wherever they are scheduled, until unpinned. Cards show a small pin.
-- Subtasks take a colour and an emoji (`subs[i].color`, `subs[i].emoji`): right-click a subtask row, or tap the dot left of its text. Tall grid blocks show the emoji and a coloured dot.
+- Subtasks take a colour and an emoji (`subs[i].color`, `subs[i].emoji`): right-click a subtask row on desktop, or hold it for half a second on the phone (tapping its emoji also opens the menu). No marker shows on plain subtasks (v78). Tall grid blocks show the emoji and a coloured dot.
 - MCP: `pinned` on add/update and in task output; subtasks accept and return `icon` and `highlight`.
 
 ## Subtasks (v74)

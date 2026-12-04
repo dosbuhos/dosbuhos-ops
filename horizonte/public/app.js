@@ -128,7 +128,7 @@ function tick() { const n = Date.now(); if (n > lastMs) { lastMs = n; ctr = 0; }
 
 // The build number this page runs. The server refuses sync from builds older than its minimum (MIN_CLIENT in worker.js),
 // so a tab left open on an old version cannot keep writing; this page reloads when told to.
-const BUILD = 77;
+const BUILD = 78;
 // IndexedDB: 'rec' holds records (key "kind:id"), 'meta' holds the outbox and the sync cursor.
 let idb;
 function openDB() {
@@ -897,7 +897,7 @@ function taskSheet(id, view = 'main') {
 <div style="display:flex;flex-direction:column;gap:2px"><textarea class="ttl" rows="1" data-field="title" aria-label="Task name">${esc(t.title)}</textarea><div style="font-size:13px;color:var(--ink-2)">${esc(where)}</div></div>
 <div class="seg kindseg"><button data-act="kind" data-v="task" aria-pressed="${t.kind !== 'meeting'}">Task</button><button data-act="kind" data-v="meeting" aria-pressed="${t.kind === 'meeting'}">${I.people(15)}Meeting</button></div>
 ${t.kind === 'meeting' && !subsOf(t).length ? '' : `<div class="grp subs"><div class="eyebrow grphead">Subtasks${subCount(t) ? `<span class="small">${subCount(t)} done</span>` : ''}</div>
-${subsOf(t).map((x, i) => `<div class="subrow${x.done ? ' done' : ''}${x.color ? ' hl' : ''}" data-i="${i}" style="${x.color ? `--mt:${colorHex(x.color)}` : ''}"><label class="ck"><input type="checkbox" ${x.done ? 'checked' : ''} data-act="subtoggle" data-i="${i}" aria-label="Done: ${esc(x.t)}"><span class="box" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.5 6.5l2.3 2.3L9.6 3.8"/></svg></span></label><button class="subdeco${x.emoji ? ' on' : ''}" data-act="submenu" data-i="${i}" aria-label="Colour and emoji" title="Colour and emoji">${x.emoji ? esc(x.emoji) : '<i></i>'}</button><input class="subt" data-sub="${i}" value="${esc(x.t)}" aria-label="Subtask" autocomplete="off"><button class="subx" data-act="subdel" data-i="${i}" aria-label="Remove subtask">✕</button></div>`).join('')}
+${subsOf(t).map((x, i) => `<div class="subrow${x.done ? ' done' : ''}${x.color ? ' hl' : ''}" data-i="${i}" style="${x.color ? `--mt:${colorHex(x.color)}` : ''}"><label class="ck"><input type="checkbox" ${x.done ? 'checked' : ''} data-act="subtoggle" data-i="${i}" aria-label="Done: ${esc(x.t)}"><span class="box" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.5 6.5l2.3 2.3L9.6 3.8"/></svg></span></label>${x.emoji ? `<button class="subdeco" data-act="submenu" data-i="${i}" aria-label="Change colour or emoji">${esc(x.emoji)}</button>` : ''}<input class="subt" data-sub="${i}" value="${esc(x.t)}" aria-label="Subtask" autocomplete="off"><button class="subx" data-act="subdel" data-i="${i}" aria-label="Remove subtask">✕</button></div>`).join('')}
 <input id="subadd" class="subadd" placeholder="Add a subtask" autocomplete="off" enterkeyhint="done" aria-label="Add a subtask"></div>`}
 <div class="grp"><div class="eyebrow grphead">When${t.when ? `<button class="link" data-act="unschedule" title="Keep it on its board, with no date">Remove date</button>` : ''}</div><div class="when">${chips.map(([l, k]) => `<button data-act="when" data-k="${k}" aria-pressed="${t.when === k}">${l}</button>`).join('')}
 <button aria-pressed="${!!t.when && !chips.some(c => c[1] === t.when)}">Pick date<input class="overlay-input" type="date" data-act="pickdate" value="${kindOf(t.when) === 'day' ? t.when : ''}" aria-label="Pick a date"></button></div></div>
@@ -1463,6 +1463,15 @@ function subMenu(i, x, y) {
   const m = $('.ctxmenu'), r = m.getBoundingClientRect();
   m.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px'; m.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + 'px';
 }
+// Phone: hold a subtask row for half a second to open its colour/emoji menu (iOS never fires contextmenu).
+let subHold = null;
+document.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch') return; const sr = e.target.closest('.sheet .subrow[data-i]'); if (!sr || e.target.closest('.ck, .subx')) return;
+  const x = e.clientX, y = e.clientY; clearTimeout(subHold?.t);
+  subHold = { x, y, t: setTimeout(() => { subHold = null; document.activeElement?.blur(); navigator.vibrate?.(10); subMenu(+sr.dataset.i, x, y + 8); }, 500) };
+});
+const subHoldCancel = (e) => { if (subHold && (e.type !== 'pointermove' || Math.hypot(e.clientX - subHold.x, e.clientY - subHold.y) > 8)) { clearTimeout(subHold.t); subHold = null; } };
+['pointerup', 'pointercancel', 'pointermove'].forEach(ev => document.addEventListener(ev, subHoldCancel));
 document.addEventListener('contextmenu', (e) => {
   const sr = e.target.closest('.sheet .subrow[data-i]');
   if (sr) { e.preventDefault(); subMenu(+sr.dataset.i, e.clientX, e.clientY); return; }
