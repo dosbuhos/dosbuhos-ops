@@ -150,6 +150,24 @@ Four things are deliberately not a straight translation:
   by the slug. The Express app did exactly the same, so this is not new, but it is
   visible to staff on the home page.
 
+## Deploys
+
+Workers Builds, on push to `main`. Worker name `somma`, root directory `/somma`,
+build command `npm run build`, deploy command `npx wrangler deploy`.
+
+Build watch paths are set to include `somma/*` only, so a commit that touches
+another app in this repo no longer rebuilds this one. The wildcard matches across
+path separators, so `somma/*` covers `somma/src/worker.js` and everything else
+nested. Cloudflare ignores watch paths and builds anyway when a push carries no
+file changes, 3000+ changed files, or 20+ commits.
+
+Migrations are **not** applied by the build — Workers Builds runs the build and
+deploy commands only. After a schema change, apply it yourself:
+
+```
+npx wrangler d1 migrations apply somma --remote
+```
+
 ## Bindings
 
 - `DB` — D1 `somma`
