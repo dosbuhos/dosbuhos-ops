@@ -137,6 +137,16 @@ Four things are deliberately not a straight translation:
 
 ## Worth knowing before the first deploy
 
+- **A CRLF checkout silently half-applied 0002 once (2026-12-04).** The migration
+  builds the row across several statements, each guarded on the length the row
+  should have before it. Git on Windows had rewritten the file to CRLF, every
+  line was a byte longer, the first guard missed, and seven of eight statements
+  matched no rows — reported as a successful migration with 40,379 of 274,619
+  characters in the row. `0003_fix_content.sql` repairs it and measures every
+  guard with carriage returns stripped, so it behaves the same from either kind
+  of checkout, and `.gitattributes` keeps `.sql` as LF from now on. If you write
+  another multi-statement migration, guard on
+  `length(replace(content, char(13), ''))`, never on raw `length()`.
 - **Migration 0002 is built from several statements, not one.** The whole
   curriculum in a single INSERT is past the size D1 allows for one statement and
   fails with `SQLITE_TOOBIG`. Each statement is guarded on the length the row
@@ -160,6 +170,9 @@ another app in this repo no longer rebuilds this one. The wildcard matches acros
 path separators, so `somma/*` covers `somma/src/worker.js` and everything else
 nested. Cloudflare ignores watch paths and builds anyway when a push carries no
 file changes, 3000+ changed files, or 20+ commits.
+
+Migration files must stay LF. `.gitattributes` enforces it, and migration 0003
+is written so it cannot be fooled either way — see below.
 
 Migrations are **not** applied by the build — Workers Builds runs the build and
 deploy commands only. After a schema change, apply it yourself:

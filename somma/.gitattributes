@@ -1,0 +1,23 @@
+# Keep line endings as LF in the working tree, on every platform.
+#
+# Without this, git on Windows checks these files out as CRLF. For a .sql
+# migration that is not cosmetic: migration 0002 builds a row across several
+# statements, each guarded on the length the row should have before it, and CRLF
+# makes every line a byte longer, so the guards miss and the statements silently
+# do nothing. That is exactly what happened on 2026-12-04 — a migration that
+# reported success and wrote 15% of the curriculum.
+*.sql    text eol=lf
+*.md     text eol=lf
+*.js     text eol=lf
+*.ts     text eol=lf
+*.tsx    text eol=lf
+*.json   text eol=lf
+*.jsonc  text eol=lf
+*.css    text eol=lf
+*.html   text eol=lf
+
+# Binary: never translate.
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.svg    text eol=lf
