@@ -5,6 +5,8 @@ import { secreto } from './chatbase.js';
 
 export const TIPOS = ['no_supo', 'incorrecto', 'verificar', 'no_dio_liga', 'confuso', 'repetitivo', 'largo', 'robotico', 'idioma', 'no_escalo'];
 export const RESULTADOS = ['reservo_liga', 'informado', 'a_humano', 'abandono', 'sin_respuesta', 'fuera_de_tema'];
+export const QUIEN = ['huesped', 'evento', 'operador', 'proveedor', 'prensa', 'otro'];
+export const PRIORIDAD = ['alta', 'media', 'baja'];
 export const TEMAS = ['reservas', 'horarios', 'precios', 'vinos', 'eventos', 'restaurante', 'ubicacion', 'otro'];
 
 const SISTEMA = (datos) => `Eres el gerente de experiencia de Bodega Dos Búhos y revisas, una por una, las conversaciones que tuvieron los asistentes automáticos de la casa con huéspedes reales. Al dueño le importa una cosa: que la gente reciba buena información de forma natural, porque hoy a la gente no le gusta hablar con bots que no responden bien. Califica con exigencia, como lo haría un buen anfitrión que escucha la conversación.
@@ -19,6 +21,8 @@ Para cada conversación entrega:
 - resuelta: true si la persona obtuvo lo que vino a buscar (respuesta correcta o la liga correcta para reservar).
 - resultado: reservo_liga (recibió la liga correcta para reservar), informado (preguntó y quedó respondido), a_humano (se le mandó con el equipo o pidió persona), abandono (se fue sin respuesta útil), sin_respuesta (el asistente no contestó), fuera_de_tema (spam, saludo suelto, algo ajeno).
 - tema: ${TEMAS.join(', ')}.
+- nombre: el nombre de la persona si aparece en la conversación (el asistente la saluda por su nombre o ella lo escribe); si no, vacío.
+- quien: huesped (quiere visitar, comer, comprar), evento (boda, evento privado o de empresa, grupo grande), operador (agencia u operador de tours), proveedor (vende algo a la bodega), prensa, otro.
 - pregunta: qué quería la persona, en una línea, en español.
 - resumen: cómo fue, en una o dos frases.
 - problemas: lista (puede ir vacía). Cada uno con tipo, cita y arreglo.
@@ -26,7 +30,9 @@ Para cada conversación entrega:
   cita: la frase exacta del asistente que muestra el problema, máximo 25 palabras.
   arreglo: el cambio concreto a sus instrucciones o a su base de conocimiento que lo evitaría, máximo 40 palabras, en español, listo para pegar. Si falta un dato que no conoces, dilo ("agregar a la base: horario de la tienda").
 - seguimiento: true solo si alguien del equipo debería contactar a esta persona (preguntó algo que quedó sin resolver, quería un evento o grupo, una queja, quería reservar y algo falló) y dejó un medio de contacto o es un canal donde se le puede responder (Instagram, Messenger, WhatsApp).
-- motivo: si seguimiento es true, qué decirle, en una frase. Si no, vacío.
+- motivo: si seguimiento es true, qué hacer y qué decirle, en una frase concreta ("Mandarle el paquete de bodas y pedir fecha"). Si no, vacío.
+- prioridad (solo si seguimiento es true): alta = posible venta grande o urgente (evento, boda, grupo, operador de tours, reserva que falló, queja); media = huésped con una duda sin resolver; baja = lo demás.
+Marca seguimiento true siempre que el asistente falló con alguien que quería algo real (reservar, cotizar, comprar, una queja) aunque no haya dejado teléfono, si escribió por Instagram o Messenger, porque ahí se le puede responder. Un proveedor que vende algo solo es seguimiento si pidió una respuesta concreta, con prioridad baja.
 
 Reglas: no inventes problemas para llenar; una conversación buena va sin problemas. Una sola palabra o un saludo sin pregunta es fuera_de_tema con puntaje 3 y sin problemas. Califica al asistente, no al huésped.
 
@@ -34,13 +40,13 @@ Entrega el resultado llamando a la herramienta guardar_calificaciones, una sola 
 
 const HERRAMIENTA = { name: 'guardar_calificaciones', description: 'Guarda la calificación de cada conversación.',
   input_schema: { type: 'object', required: ['calificaciones'], properties: { calificaciones: { type: 'array', items: { type: 'object',
-    required: ['i', 'puntaje', 'resuelta', 'resultado', 'tema', 'pregunta', 'resumen', 'problemas', 'seguimiento'],
+    required: ['i', 'puntaje', 'resuelta', 'resultado', 'tema', 'quien', 'pregunta', 'resumen', 'problemas', 'seguimiento'],
     properties: {
       i: { type: 'integer' }, puntaje: { type: 'integer', minimum: 1, maximum: 5 }, resuelta: { type: 'boolean' },
-      resultado: { type: 'string', enum: RESULTADOS }, tema: { type: 'string', enum: TEMAS },
+      resultado: { type: 'string', enum: RESULTADOS }, tema: { type: 'string', enum: TEMAS }, nombre: { type: 'string' }, quien: { type: 'string', enum: QUIEN },
       pregunta: { type: 'string' }, resumen: { type: 'string' },
       problemas: { type: 'array', items: { type: 'object', required: ['tipo', 'cita', 'arreglo'], properties: { tipo: { type: 'string', enum: TIPOS }, cita: { type: 'string' }, arreglo: { type: 'string' } } } },
-      seguimiento: { type: 'boolean' }, motivo: { type: 'string' } } } } } } };
+      seguimiento: { type: 'boolean' }, motivo: { type: 'string' }, prioridad: { type: 'string', enum: PRIORIDAD } } } } } } };
 
 /** Claude's answer as a list of grades, whether it used the tool or wrote JSON. Drops anything malformed. */
 export function leerCalificaciones(j) {
@@ -54,9 +60,10 @@ export function leerCalificaciones(j) {
   return lista.filter((x) => x && Number.isInteger(x.i) && Number.isInteger(x.puntaje)).map((x) => ({
     i: x.i, puntaje: Math.min(5, Math.max(1, x.puntaje)), resuelta: !!x.resuelta,
     resultado: RESULTADOS.includes(x.resultado) ? x.resultado : 'informado', tema: TEMAS.includes(x.tema) ? x.tema : 'otro',
+    nombre: corta(x.nombre, 80), quien: QUIEN.includes(x.quien) ? x.quien : 'otro',
     pregunta: corta(x.pregunta, 200), resumen: corta(x.resumen, 400),
     problemas: (Array.isArray(x.problemas) ? x.problemas : []).filter((p) => p && TIPOS.includes(p.tipo)).slice(0, 6).map((p) => ({ tipo: p.tipo, cita: corta(p.cita, 220), arreglo: corta(p.arreglo, 320) })),
-    seguimiento: !!x.seguimiento, motivo: x.seguimiento ? corta(x.motivo, 240) : '' }));
+    seguimiento: !!x.seguimiento, motivo: x.seguimiento ? corta(x.motivo, 240) : '', prioridad: x.seguimiento ? (PRIORIDAD.includes(x.prioridad) ? x.prioridad : 'media') : '' }));
 }
 
 /** What Claude sees of a conversation: who spoke, in order, plus the channel. */

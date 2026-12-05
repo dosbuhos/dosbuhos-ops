@@ -93,7 +93,8 @@ export default {
   },
   async scheduled(c, env, ctx) {
     ctx.waitUntil(sincronizar(env, Date.now()).then((r) => { if (!r.ok) console.log('huespedes', r.error); }));
-    // Conversations: once an hour (the :04 run) is plenty for a few chats a day.
-    if (new Date(c?.scheduledTime || Date.now()).getUTCMinutes() < 15) ctx.waitUntil(sincronizarConversaciones(env, Date.now()).then((r) => { if (r.error) console.log('conversaciones', r.error); }).catch((e) => console.log('conversaciones', String(e))));
+    // Conversations: read Chatbase once an hour (the :04 run); every run grades whatever is still waiting.
+    const leer = new Date(c?.scheduledTime || Date.now()).getUTCMinutes() < 15;
+    ctx.waitUntil(sincronizarConversaciones(env, Date.now(), { leer }).then((r) => { if (r.error) console.log('conversaciones', r.error); }).catch((e) => console.log('conversaciones', String(e))));
   },
 };

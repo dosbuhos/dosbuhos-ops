@@ -643,6 +643,22 @@ const FUENTE_TXT = { 'Widget or Iframe': 'Sitio web', Instagram: 'Instagram', Me
 const fuenteTxt = (f) => FUENTE_TXT[f] || f || 'Otro';
 const nota = (p) => (p == null ? '' : `<span class="nota-c n${Math.round(p)}" aria-label="Calificación ${p} de 5">${String(p).replace('.', ',')}</span>`);
 const cuandoC = (ms) => `${fDiaMes(fechaDe(ms))}, ${horaDe(ms)}`;
+const QUIEN_TXT = { huesped: 'Huésped', evento: 'Evento o grupo', operador: 'Operador de tours', proveedor: 'Proveedor', prensa: 'Prensa', otro: '' };
+const PRIO_TXT = { alta: 'Alta', media: 'Media', baja: 'Baja' };
+const INBOX = { Instagram: 'https://business.facebook.com/latest/inbox/instagram_direct', Messenger: 'https://business.facebook.com/latest/inbox/messenger' };
+// Buttons to answer the person where they are: WhatsApp if they left a phone, email, or the Meta inbox for Instagram/Messenger.
+function botonesContacto(x) {
+  const c = String(x.contacto || ''), b = [];
+  const correo = /@/.test(c) ? c : '', dig = c.replace(/\D/g, '');
+  if (!correo && dig.length >= 10) {
+    const wa = dig.length === 10 ? `52${dig}` : dig;
+    const hola = `Hola${x.nombre ? ` ${x.nombre.split(' ')[0]}` : ''}, te escribimos de Dos Búhos por tu mensaje${x.pregunta ? ` sobre ${x.pregunta.charAt(0).toLowerCase()}${x.pregunta.slice(1)}` : ''}. ¿Te ayudamos?`;
+    b.push(`<a class="btn wa" href="https://wa.me/${wa}?text=${encodeURIComponent(hola)}" target="_blank" rel="noopener">${IC.chat}WhatsApp</a>`);
+  }
+  if (correo) b.push(`<a class="btn" href="mailto:${esc(correo)}?subject=${encodeURIComponent('Dos Búhos')}">${IC.correo}Correo</a>`);
+  if (INBOX[x.fuente]) b.push(`<a class="btn" href="${INBOX[x.fuente]}" target="_blank" rel="noopener">${IC.externo}Responder en ${x.fuente}</a>`);
+  return b.join('');
+}
 
 function pintarConversaciones(c) {
   $('#paso').hidden = true; $('#nueva-paso').hidden = true;
@@ -650,7 +666,17 @@ function pintarConversaciones(c) {
   const seg = `<div class="seg3" role="group" aria-label="Periodo">${[[7, '7 días'], [30, '30 días'], [90, '90 días']].map(([k, n]) => `<button type="button" data-dias="${k}" aria-pressed="${c.dias === k}">${n}</button>`).join('')}</div>`;
   const estado = e.error ? `<div class="aviso">${IC.alerta}<p><b>No se pudieron leer las conversaciones.</b> ${esc(e.error)}</p></div>`
     : !e.ultima ? `<div class="aviso">${IC.info}<p>Todavía no se han leído conversaciones. Se leen y califican cada hora${S.yo?.admin ? '; o <button class="enlace" type="button" data-leer-conv>léelas ahora</button>' : ''}.</p></div>` : '';
-  let h = `${estado}<section class="bloque fig ancho conv-cab"><header><div class="con-lado"><h2>Tito Alba</h2>${seg}</div><p>Chat del sitio web, Instagram y Messenger. Claude califica cada conversación terminada. Bonnie se suma cuando abra su API.</p></header>`;
+  // The team's queue comes first: people the bot didn't resolve or who need a person, most urgent first.
+  const cola = c.seguimiento.length ? `<section class="bloque fig ancho cola"><header><h2>Por contactar <span class="cuenta-c">${num(c.seguimiento.length)}</span></h2><p>Lo que el bot no resolvió o necesita a una persona. Lo más urgente primero; marca "Listo" cuando alguien ya respondió.</p></header>
+    <ul class="seguir">${c.seguimiento.map((x) => `<li class="p-${esc(x.prioridad)}">
+      <div class="s-cab"><span class="prio">${esc(PRIO_TXT[x.prioridad] || 'Media')}</span><b class="quien-n">${esc(x.nombre || 'Sin nombre')}</b>${QUIEN_TXT[x.quien] ? `<span class="tipo">${esc(QUIEN_TXT[x.quien])}</span>` : ''}<small>${fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}</small></div>
+      <p class="s-q">${esc(x.pregunta || 'Conversación')}</p>
+      ${x.resumen ? `<p class="s-r">${esc(x.resumen)}</p>` : ''}
+      ${x.motivo ? `<p class="s-m"><span>Qué hacer</span>${esc(x.motivo)}</p>` : ''}
+      ${x.contacto ? `<p class="s-c">${esc(x.contacto)}</p>` : ''}
+      <div class="acc-s">${botonesContacto(x)}<button class="btn" type="button" data-conv="${esc(x.id)}">Ver conversación</button><button class="btn listo" type="button" data-atendida="${esc(x.id)}">${IC.palomita}Listo</button></div></li>`).join('')}</ul></section>`
+    : (r.calificadas ? `<section class="bloque fig ancho cola vacia"><header><h2>Por contactar</h2><p>Nadie pendiente: todas las conversaciones calificadas quedaron resueltas o ya se atendieron.</p></header></section>` : '');
+  let h = `${estado}${cola}<section class="bloque fig ancho conv-cab"><header><div class="con-lado"><h2>Tito Alba</h2>${seg}</div><p>Chat del sitio web, Instagram y Messenger. Claude califica cada conversación terminada. Bonnie se suma cuando abra su API.</p></header>`;
   if (!r.total) h += `<p class="nota">Sin conversaciones en estos ${c.dias} días.</p></section>`;
   else {
     const barra = (v, cls = '') => `<span class="barra${cls}"><i style="width:${Math.max(0, Math.min(100, v || 0))}%"></i></span>`;
@@ -667,14 +693,11 @@ function pintarConversaciones(c) {
     `<div class="arreglos">${c.arreglos.map((g) => `<details${g === c.arreglos[0] ? ' open' : ''}><summary><b>${esc(TIPO_TXT[g.tipo] || g.tipo)}</b><span class="cuenta">${num(g.n)}</span>${IC.abajo}</summary>
       <ul>${g.ejemplos.map((x) => `<li>${x.cita ? `<q>${esc(x.cita)}</q>` : ''}<p class="arreglo"><span>Arreglo sugerido</span>${esc(x.arreglo)}</p><button class="enlace" type="button" data-conv="${esc(x.id)}">${fuenteTxt(x.fuente)}, ${fDiaMes(x.fecha)} · ${esc(TEMA_TXT[x.tema] || '')} · ver conversación</button></li>`).join('')}</ul></details>`).join('')}</div>`, { ancho: true });
   else if (r.calificadas) h += figura('Qué arreglar', '', '<p class="nota">Sin problemas detectados en estas conversaciones.</p>');
-  if (c.seguimiento.length) h += figura('Por contactar', 'No quedaron resueltas y se les puede responder.',
-    `<ul class="seguir">${c.seguimiento.map((x) => `<li><div><b>${esc(x.pregunta || 'Conversación')}</b><span>${esc(x.motivo)}</span><small>${fuenteTxt(x.fuente)}, ${cuandoC(x.fecha)}${x.contacto ? ` · ${esc(x.contacto)}` : ''}</small></div>
-      <div class="acc-s"><button class="btn" type="button" data-conv="${esc(x.id)}">Ver</button><button class="btn" type="button" data-atendida="${esc(x.id)}">${IC.palomita}Listo</button></div></li>`).join('')}</ul>`);
   if (c.tendencia.some((x) => x.n)) h += figura('Semana a semana', 'Calificación promedio de 1 a 5. Cuando un arreglo funciona, se nota aquí.', '<div class="lienzo" data-g="conv"></div>', { ancho: true });
   if (c.temas.length) h += figura('Por tema', 'De qué preguntan y qué tan bien sale cada tema.',
     `<ol class="rango">${c.temas.map((t) => `<li><span class="nom">${esc(TEMA_TXT[t.tema] || t.tema)}</span><span class="val">${t.puntaje == null ? '–' : String(t.puntaje).replace('.', ',')}</span><span class="barra"><i style="width:${((t.puntaje || 0) / 5) * 100}%"></i></span><span class="ap">${cuantos(t.n, 'conversación', 'conversaciones')}${t.resueltas != null ? `, ${t.resueltas}% resueltas` : ''}</span></li>`).join('')}</ol>`);
   if (c.conversaciones.length) h += figura('Conversaciones', `Las más recientes primero${c.conversaciones.length >= 80 ? ' (últimas 80)' : ''}.`,
-    `<ul class="convs">${c.conversaciones.map((x) => `<li><button type="button" data-conv="${esc(x.id)}">${x.calificada ? nota(x.puntaje) : '<span class="nota-c pend" aria-label="Sin calificar">…</span>'}<span class="q">${esc(x.pregunta || 'Sin calificar todavía')}</span><small>${fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}${x.problemas ? ` · ${cuantos(x.problemas, 'problema', 'problemas')}` : ''}</small></button></li>`).join('')}</ul>`, { ancho: true });
+    `<ul class="convs">${c.conversaciones.map((x) => `<li><button type="button" data-conv="${esc(x.id)}">${x.calificada ? nota(x.puntaje) : '<span class="nota-c pend" aria-label="Sin calificar">…</span>'}<span class="q">${x.nombre ? `${esc(x.nombre)}: ` : ''}${esc(x.pregunta || 'Sin calificar todavía')}</span><small>${x.seguimiento ? '<b class="pend-c">Por contactar</b> · ' : ''}${fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}${x.problemas ? ` · ${cuantos(x.problemas, 'problema', 'problemas')}` : ''}</small></button></li>`).join('')}</ul>`, { ancho: true });
   h += `<div class="pie"><p>${e.ultima ? `Leídas de Chatbase ${hace(e.ultima)}` : 'Aún sin leer'}${e.pendientes ? `; ${cuantos(e.pendientes, 'conversación espera', 'conversaciones esperan')} calificación (se califican 45 minutos después del último mensaje)` : ''}. Las transcripciones se borran de aquí a los 120 días; siguen en Chatbase.</p></div>`;
   main.innerHTML = h;
 }
@@ -688,9 +711,9 @@ async function abrirConversacion(id) {
   hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
     <div class="cuerpo">
       <div class="encab"><span class="cuando">${fuenteTxt(c.fuente)} · ${mayus(fLargo(fechaDe(c.fecha)))}, ${horaDe(c.fecha)}</span></div>
-      <h2 class="nombre" id="hoja-nombre">${esc(c.pregunta || 'Conversación')}</h2>
+      <h2 class="nombre" id="hoja-nombre">${c.nombre ? `${esc(c.nombre)}: ` : ''}${esc(c.pregunta || 'Conversación')}</h2>
       ${c.calificada ? `<div class="veredicto">${nota(c.puntaje)}<div><b>${esc(RES_TXT[c.resultado] || '')}</b><span>${esc(c.resumen)}</span></div></div>` : '<p class="nota">Todavía sin calificar.</p>'}
-      ${c.seguimiento ? `<div class="aviso">${IC.alerta}<p><b>Por contactar.</b> ${esc(c.motivo)}${c.contacto ? ` Contacto: ${esc(c.contacto)}.` : ''}${c.atendida ? ' Ya se marcó como atendida.' : ''}</p></div>` : ''}
+      ${c.seguimiento ? `<div class="aviso">${IC.alerta}<p><b>Por contactar${c.prioridad ? ` · prioridad ${esc(PRIO_TXT[c.prioridad] || c.prioridad).toLowerCase()}` : ''}.</b> ${esc(c.motivo)}${c.contacto ? ` Contacto: ${esc(c.contacto)}.` : ''}${c.atendida ? ' Ya se marcó como atendida.' : ''}</p></div><div class="acc-s">${botonesContacto(c)}${c.atendida ? '' : `<button class="btn listo" type="button" data-atendida="${esc(c.id)}" data-cerrar>${IC.palomita}Listo</button>`}</div>` : ''}
       ${probs}${chat}
     </div>`;
   if (!hoja.open) { hoja.showModal(); history.pushState({ hoja: true }, ''); }

@@ -18,9 +18,11 @@ Spanish UI. Worker `reservaciones`, behind the Hub at `apps.dosbuhos.com/reserva
   payments by type, twelve weeks of trend. Every chart has its table.
 - **Conversaciones** (editor and admin): Tito Alba's chats (Chatbase: website, Instagram, Messenger), each graded by
   Claude 45 minutes after its last message: score 1 to 5, resolved or not, outcome, topic, problems with the bot's own
-  words and a suggested fix, and whether the team should follow up. Shows the average, share resolved, 12 weeks of
-  trend, "Qué arreglar" (problems by kind), "Por contactar" (with a "Listo" button), topics and the list; a sheet shows
-  the transcript. Advice only: nothing is written back to Chatbase. Bonnie's calls join when her API is open.
+  words and a suggested fix, and whether the team should follow up (with the person's name, who they are and a
+  priority). "Por contactar" leads the page: the team's queue, most urgent first, each with what they wanted, a summary,
+  what to do, and buttons to answer (WhatsApp with a prefilled message when they left a phone, email, or the Meta inbox
+  for Instagram/Messenger) plus "Listo". Then the average, share resolved, 12 weeks of trend, "Qué arreglar", topics and
+  the list; a sheet shows the transcript. Newest chats are graded first. Advice only: nothing is written back to Chatbase. Bonnie's calls join when her API is open.
 
 ## Where the data comes from
 
@@ -79,7 +81,7 @@ also see sales.
 - `HUB_SESSION_SECRET`, `CHATBASE_API_KEY`, `ANTHROPIC_API_KEY`: account Secrets Store.
 - Vars: `CHATBASE_AGENT_ID` (Tito Alba), `AI_MODEL` (grader, default `claude-sonnet-5-5`).
 - Cron: every 15 minutes (guests); the :04 run also reads Chatbase's export endpoint (the only one that returns
-  widget, Instagram and Messenger chats) and grades up to 15 conversations. Transcripts and contacts are cleared after 120 days.
+  widget, Instagram and Messenger chats); every run grades up to 25 waiting conversations, newest first. Transcripts and contacts are cleared after 120 days.
 - Secrets on the Worker itself: none.
 
 ## Local
