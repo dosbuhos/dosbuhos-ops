@@ -29,6 +29,7 @@ const COL = {
   sentada: ['Fecha de asistencia', 'Seated Date'], termino: ['Fecha de término', 'Finished Date'], cambio: ['Última actualización', 'Last Updated'],
   nombre: ['Nombre del comensal', 'Guest Name'], tel: ['Número de teléfono', 'Phone Number'], personas: ['Tamaño', 'Size'],
   estado: ['Estado', 'Status'], mesa: ['Mesa', 'Table'], fuente: ['Fuente', 'Source'], notas: ['Notas de la visita', 'Visit Notes'],
+  ocasion: ['Etiquetas de reservación', 'Reservation Tags'], solicitud: ['Solicitudes', 'Requests'],
 };
 const ESTADO = {
   'listo': 'completed', 'done': 'completed', 'finished': 'completed', 'asumida como terminada': 'completed', 'assumed finished': 'completed',
@@ -92,6 +93,7 @@ export function deExport(x) {
     seatedAt: aMs(v('sentada')), doneAt: estado === 'completed' ? aMs(v('termino')) : null,
     // The guest, for Pulso's guests table: what Klaviyo never had for these bookings.
     nombre: v('nombre').replace(/\s+/g, ' ').slice(0, 120), tel: v('tel').replace(/\s+/g, ' ').slice(0, 40), notas: v('notas').replace(/\s+/g, ' ').slice(0, 600),
+    ocasion: v('ocasion').replace(/\s+/g, ' ').slice(0, 80), solicitud: v('solicitud').replace(/\s+/g, ' ').slice(0, 400),
   };
 }
 
@@ -172,12 +174,17 @@ export function sentencias(res, ahora) {
  * new or already stored. Walk-ins are counted, never named. The export is the only source for these bookings, so it
  * decides; an empty field never erases a known one. Kept 90 days after the visit, like every guest (src/huespedes.js).
  */
+// Walk-ins come in as "Walk-In PIR3" with nobody behind them; one gets a guest row once the host typed a real name or a
+// phone, which is what Pulso counts as contact captured.
+export const conAlguien = (r) => !!(r.tel || r.notas || r.ocasion || r.solicitud || (r.nombre && !/^walk[- ]?in\b/i.test(r.nombre)));
+
 export function huespedesSql(res, ahora) {
-  const filas = [...res.nuevas, ...res.copias].filter((r) => r.origin !== 'walk-in' && (r.nombre || r.tel || r.notas));
-  const fila = (r) => `(${[r.id, r.nombre, '', '', r.tel, r.servicio, r.statusAt ?? r.createdAt ?? ahora, ahora, r.notas].map(lit).join(',')})`;
+  const filas = [...res.nuevas, ...res.copias].filter(conAlguien);
+  const nombre = (r) => (/^walk[- ]?in\b/i.test(r.nombre) ? '' : r.nombre);
+  const fila = (r) => `(${[r.id, nombre(r), '', '', r.tel, r.servicio, r.statusAt ?? r.createdAt ?? ahora, ahora, r.notas, r.ocasion || '', r.solicitud || ''].map(lit).join(',')})`;
   const toma = (c) => `${c} = CASE WHEN excluded.${c} <> '' THEN excluded.${c} ELSE guests.${c} END`;
   const out = [];
-  for (let i = 0; i < filas.length; i += 25) out.push(`INSERT INTO guests (confirmation_id, first_name, last_name, email, phone, service_date, event_at, updated_at, notes) VALUES ${filas.slice(i, i + 25).map(fila).join(',')} ON CONFLICT(confirmation_id) DO UPDATE SET ${toma('first_name')}, ${toma('phone')}, notes = excluded.notes, service_date = excluded.service_date, event_at = MAX(excluded.event_at, guests.event_at), updated_at = excluded.updated_at`);
+  for (let i = 0; i < filas.length; i += 25) out.push(`INSERT INTO guests (confirmation_id, first_name, last_name, email, phone, service_date, event_at, updated_at, notes, occasion, request) VALUES ${filas.slice(i, i + 25).map(fila).join(',')} ON CONFLICT(confirmation_id) DO UPDATE SET ${toma('first_name')}, ${toma('phone')}, notes = excluded.notes, occasion = excluded.occasion, request = excluded.request, service_date = excluded.service_date, event_at = MAX(excluded.event_at, guests.event_at), updated_at = excluded.updated_at`);
   return out;
 }
 
@@ -192,5 +199,5 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const hs = huespedesSql(res, Date.now());
   for (let i = 0; i < hs.length; i += 4) writeFileSync(`${out}/huespedes-${String(i / 4 + 1).padStart(2, '0')}.sql`, `${hs.slice(i, i + 4).join(';\n')};\n`);
   const por = (L, k) => L.reduce((m, r) => ((m[r[k]] = (m[r[k]] || 0) + 1), m), {});
-  console.log(JSON.stringify({ yaEstan: res.yaEstan, nuevas: res.nuevas.length, nuevasPorOrigen: por(res.nuevas, 'origin'), actualizar: res.actualizar.length, borrar: res.borrar.length, errores: res.errores, archivos: Math.ceil(sql.length / 4), huespedes: res.nuevas.concat(res.copias).filter((r) => r.origin !== 'walk-in' && (r.nombre || r.tel || r.notas)).length }, null, 1));
+  console.log(JSON.stringify({ yaEstan: res.yaEstan, nuevas: res.nuevas.length, nuevasPorOrigen: por(res.nuevas, 'origin'), actualizar: res.actualizar.length, borrar: res.borrar.length, errores: res.errores, archivos: Math.ceil(sql.length / 4), huespedes: [...res.nuevas, ...res.copias].filter(conAlguien).length }, null, 1));
 }

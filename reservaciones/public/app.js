@@ -171,8 +171,39 @@ function telDe(h) {
   const wa = d.length === 10 ? `52${d}` : d;                   // ten digits with no country code: a Mexican number
   return { tel: String(h.telefono).trim().startsWith('+') ? `+${d}` : d, wa };
 }
+// One tap to confirm by WhatsApp: the message is written in the guest's language, guessed from the phone (Mexican
+// numbers in Spanish, the rest in English); the host can still edit it before sending.
+function mensajeConfirmar(r, dia) {
+  const t = telDe(r.huesped); if (!t) return null;
+  const es = t.wa.startsWith('52'), p = pf(dia.fecha), primero = String(r.huesped?.nombre || '').split(' ')[0];
+  const n = r.personas || 0, hora = r.hora || '';
+  const DIAS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MESES_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const texto = es
+    ? `Hola${primero ? ` ${primero}` : ''}, le escribimos de Bodega Dos Búhos para confirmar su reservación del ${DIAS[p.w]} ${p.d} de ${MESES[p.m - 1]} a las ${hora}${n ? ` para ${cuantos(n, 'persona', 'personas')}` : ''}. ¿Nos confirma su asistencia? ¡Gracias!`
+    : `Hi${primero ? ` ${primero}` : ''}, this is Bodega Dos Búhos confirming your reservation on ${DIAS_EN[p.w]}, ${MESES_EN[p.m - 1]} ${p.d} at ${hora}${n ? ` for ${n} ${n === 1 ? 'guest' : 'guests'}` : ''}. Could you confirm you're coming? Thank you!`;
+  return `https://wa.me/${t.wa}?text=${encodeURIComponent(texto)}`;
+}
+
+// What the host should know before the guest sits down, as small icons: the occasion OpenTable tagged, and what the
+// guest's request or the visit note says (an allergy, a baby, a dog, a wheelchair, shade). Read from the words, so it
+// is a hint: the sheet shows the full text.
+const SENALES = [
+  ['cumple', '🎂', 'Cumpleaños', /cumplea|birthday|\bb-?day\b/i],
+  ['aniv', '💍', 'Aniversario', /aniversario|anniversary/i],
+  ['ocasion', '✨', 'Ocasión especial', /ocasi[oó]n especial|special occasion|noche de cita|date night|propuesta|propose|luna de miel|honeymoon/i],
+  ['alergia', '⚠️', 'Alergia o dieta', /alerg|allerg|cel[ií]ac|gluten|vegan|vegetarian|no (?:eat|come)|sin (?:carne|l[aá]cteos|nueces)|\\bnuts?\\b/i],
+  ['bebe', '👶', 'Bebé o niños', /beb[eé]|baby|\\bni[ñn]os?\\b|\\bkids?\\b|children|silla alta|high ?chair|carriola|stroller/i],
+  ['movilidad', '♿', 'Movilidad', /silla de ruedas|wheelchair|bast[oó]n|movilidad|mobility|andadera|walker/i],
+  ['mascota', '🐕', 'Mascota', /perr|\bdog\b|mascota|\bpet\b/i],
+  ['sombra', '⛱️', 'Sombra', /sombra|shade/i],
+];
+function senales(r) {
+  const h = r.huesped || {}, texto = `${h.ocasion || ''} ${h.solicitud || ''} ${notaCorta(r)}`;
+  return SENALES.filter(([, , , re]) => re.test(texto)).map(([k, e, t]) => ({ k, e, t }));
+}
+
 function etiquetas(r, dia, { todas = false } = {}) {
-  const t = [];
+  const t = senales(r).map((x) => `<span class="tag senal" title="${x.t}"><span aria-hidden="true">${x.e}</span>${todas ? x.t : `<span class="sr">${x.t}</span>`}</span>`);
   if (r.mesa && !todas) t.push(`<span class="tag mesa">${esc(r.mesa)}</span>`);   // the sheet shows the table in its own tile
   if (r.experiencia) t.push(`<span class="tag prep">Prepagada${todas ? '' : `: ${esc(EXP_C[r.experiencia.nombre] || r.experiencia.nombre)}`}</span>`);
   const nota = r.huesped?.nota || '';
@@ -210,7 +241,8 @@ function abrirHoja(id) {
   fila('Confirmación', `<span class="tnum">${esc(r.id)}</span>`);
   const pasos = [['Reservó', r.reservada && fDiaMes(fechaDe(r.reservada))], ['Llegó', r.llego && horaDe(r.llego)], ['Mesa', r.sentado && horaDe(r.sentado)], ['Salió', r.salio && horaDe(r.salio)]];
   const linea = r.llego || r.sentado || r.salio ? `<div class="linea-t" aria-label="Visita">${pasos.map(([k, v]) => `<div class="${v ? 'si' : ''}"><i></i><b>${v || '–'}</b>${k}</div>`).join('')}</div>${r.sentado && r.salio && r.salio > r.sentado ? `<p class="nota">${duracion(r.salio - r.sentado)} en mesa.</p>` : ''}` : '';
-  const acciones = h ? `<div class="acciones">${t ? `<a class="btn pri" href="tel:${esc(t.tel)}">${IC.tel}Llamar</a><a class="btn" href="https://wa.me/${esc(t.wa)}" target="_blank" rel="noopener">${IC.chat}WhatsApp</a>` : ''}${h.correo ? `<a class="btn" href="mailto:${esc(h.correo)}">${IC.correo}Correo</a>` : ''}</div>
+  const wa = e.c === 'reservada' ? mensajeConfirmar(r, dia) : null;
+  const acciones = h ? `<div class="acciones">${t ? `<a class="btn pri" href="tel:${esc(t.tel)}">${IC.tel}Llamar</a><a class="btn" href="${esc(wa || `https://wa.me/${t.wa}`)}" target="_blank" rel="noopener">${IC.chat}${wa ? 'Confirmar por WhatsApp' : 'WhatsApp'}</a>` : ''}${h.correo ? `<a class="btn" href="mailto:${esc(h.correo)}">${IC.correo}Correo</a>` : ''}</div>
     <div class="contacto">${h.telefono ? `<span>${esc(h.telefono)}</span>` : `<span>Teléfono: ${SD}</span>`}${h.correo ? `<a href="mailto:${esc(h.correo)}">${esc(h.correo)}</a>` : `<span>Correo: ${SD}</span>`}</div>`
     : `<p class="nota">${r.huespedBorrado ? `Los datos de este huésped ya se borraron de aquí (pasaron más de ${S.datos.retencionDias} días de la visita). Siguen en OpenTable.` : 'Todavía no llegan los datos de este huésped. Se leen de OpenTable cada 15 minutos.'}</p>`;
   const ant = antelacion(r, dia);
@@ -220,6 +252,7 @@ function abrirHoja(id) {
       <h2 class="nombre" id="hoja-nombre">${nombreDe(r)}</h2>
       ${etiquetas(r, dia, { todas: true }) ? `<div class="tags">${etiquetas(r, dia, { todas: true })}</div>` : ''}
       <div class="grandes"><div><b>${r.personas ? num(r.personas) : SD}</b><span>${r.personas === 1 ? 'persona' : 'personas'}</span></div><div><b>${r.mesa ? esc(r.mesa) : SD}</b><span>mesa</span></div><div><b>${ant ? esc(ant.replace(' antes', '')) : SD}</b><span>de anticipación</span></div></div>
+      ${h?.solicitud ? `<div class="nota-visita"><b>Lo que pidió el huésped</b><p>${esc(h.solicitud)}</p></div>` : ''}
       ${h?.nota ? `<div class="nota-visita"><b>Nota de la visita</b><p>${esc(h.nota)}</p></div>` : ''}
       ${acciones}${linea}
       <dl class="datos">${filas.join('')}</dl>
@@ -274,7 +307,7 @@ function bloqueHoy(dia) {
   const barra = total ? `<div class="avance" role="img" aria-label="${esc(partes.map(([, n, t]) => `${n} ${t}`).join(', '))}">${partes.filter(([, n]) => n > 0).map(([k, n]) => `<i class="${k}" style="flex:${n} 1 0"></i>`).join('')}</div>
     <ul class="avance-clave">${partes.map(([k, n, t]) => `<li class="${k}${n ? '' : ' cero'}"><i></i><b>${num(n)}</b> ${t}</li>`).join('')}</ul>` : '';
   return `<section class="bloque ahora" aria-label="Hoy">
-    <div class="titulo"><h2>Hoy<span>${DIAS[pf(dia.fecha).w]} ${pf(dia.fecha).d}</span></h2><p class="total"><b>${num(total)}</b> ${total === 1 ? 'persona' : 'personas'}${vivas.length ? `<span>en ${cuantos(vivas.length, 'mesa', 'mesas')}</span>` : ''}</p></div>
+    <div class="titulo"><h2>Hoy<span>${DIAS[pf(dia.fecha).w]} ${pf(dia.fecha).d}</span>${tiempo(dia.clima, { largo: true })}</h2><p class="total"><b>${num(total)}</b> ${total === 1 ? 'persona' : 'personas'}${vivas.length ? `<span>en ${cuantos(vivas.length, 'mesa', 'mesas')}</span>` : ''}</p></div>
     ${barra}
     ${sig ? `<button class="siguiente" type="button" data-abrir="${esc(sig.id)}"><span class="h">${esc(sig.hora)}</span><span><span class="que">Siguiente llegada</span><span class="n">${nombreDe(sig)}</span><span class="p">${sig.personas ? cuantos(sig.personas, 'persona', 'personas') : 'personas sin dato'}${sig.mesa ? `, mesa ${esc(sig.mesa)}` : ''}</span></span><span class="en">${falta > 0 ? `en ${duracion(falta * 60_000)}` : 'ahora'}</span></button>`
       : `<p class="nota">${!vivas.length ? 'Sin reservaciones para hoy por ahora.' : tarde.length ? `No queda nadie por llegar. ${cuantos(tarde.length, 'reservación pasó', 'reservaciones pasaron')} su hora sin marcarse en OpenTable.` : 'No queda nadie por llegar.'}</p>`}
@@ -291,7 +324,8 @@ function pendientes(d) {
       const quien = `${nombreDe(r)}, ${r.hora || 's/h'}, ${r.personas ? cuantos(r.personas, 'persona', 'personas') : 'personas sin dato'}`;
       const t = telDe(r.huesped), ver = `<button class="acc" type="button" data-abrir="${esc(r.id)}" aria-label="Ver la reservación">${IC.der}</button>`, llamar = t ? `<a class="acc llama" href="tel:${esc(t.tel)}" aria-label="Llamar">${IC.tel}</a>` : ver;
       const cerca = dia.fecha === hoy || dia.fecha === manana;
-      if (e.c === 'reservada' && cerca) items.push({ orden: 1, c: 'var(--st-res)', i: IC.tel, t: `<b>Confirmar</b> · ${cuando}`, s: quien, id: r.id, acc: llamar });
+      const wa = mensajeConfirmar(r, dia), confirmar = wa ? `<span class="acciones-p"><a class="acc wa" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="Confirmar por WhatsApp">${IC.chat}</a>${llamar}</span>` : llamar;
+      if (e.c === 'reservada' && cerca) items.push({ orden: 1, c: 'var(--st-res)', i: IC.tel, t: `<b>Confirmar</b> · ${cuando}`, s: quien, id: r.id, acc: confirmar });
       if (e.c === 'reservada' || e.c === 'confirmada') {
         if (r.historial?.faltas && cerca && e.c !== 'reservada') items.push({ orden: 2, c: 'var(--st-falta)', i: IC.alerta, t: `<b>No llegó la vez pasada</b> · ${cuando}`, s: quien, id: r.id, acc: llamar });
         if (!r.mesa && cerca) items.push({ orden: 3, c: 'var(--st-mesa)', i: IC.mesa, t: `<b>Sin mesa asignada</b> · ${cuando}`, s: quien, id: r.id, acc: ver });
@@ -314,6 +348,28 @@ function bloquePendientes(d) {
       : `<p class="todo-bien">${IC.palomita}Nada pendiente por ahora.</p>`}</section>`;
 }
 
+// The day's weather from Open-Meteo: what matters for an outdoor service is rain, heat and wind.
+function tiempo(c, { largo = false } = {}) {
+  if (!c || c.max == null) return '';
+  const k = c.codigo ?? 0, e = k >= 95 ? '⛈️' : k >= 80 ? '🌦️' : k >= 71 && k <= 77 ? '🌨️' : k >= 51 ? '🌧️' : k >= 45 ? '🌫️' : k === 3 ? '☁️' : k >= 1 ? '🌤️' : '☀️';
+  const lluvia = c.lluvia != null && c.lluvia >= 20 ? `${Math.round(c.lluvia)}% lluvia` : '', viento = c.viento != null && c.viento >= 30 ? `viento ${Math.round(c.viento)} km/h` : '';
+  const partes = [`${Math.round(c.max)}°${largo && c.min != null ? ` / ${Math.round(c.min)}°` : ''}`, lluvia, viento].filter(Boolean).join(' · ');
+  return `<span class="clima${lluvia || viento ? ' ojo' : ''}" title="Pronóstico Open-Meteo"><span aria-hidden="true">${e}</span>${partes}</span>`;
+}
+
+// Contact captured on the tables the house takes itself (walk-ins and phone bookings): the share with a phone or email
+// in OpenTable, so they can get the post-visit email and be recognised next time. For managers.
+function bloqueContacto(d) {
+  const dias = d.dias.filter((x) => x.contacto), suma = (k) => dias.reduce((a, x) => [a[0] + x.contacto[k][0], a[1] + x.contacto[k][1]], [0, 0]);
+  const w = suma('walkin'), t = suma('telefono');
+  if (!w[1] && !t[1]) return '';
+  const fila = (nombre, [si, de]) => { const p = de ? Math.round((si / de) * 100) : 0;
+    return `<div class="cap"><span class="et">${nombre}</span><span class="barra" role="img" aria-label="${si} de ${de}"><i style="width:${p}%"></i></span><b>${de ? `${p}%` : '–'}</b><small>${num(si)} de ${num(de)}</small></div>`; };
+  return `<section class="bloque contacto" aria-label="Contacto capturado"><h2>Contacto capturado</h2><p class="nota">Mesas con teléfono o correo en OpenTable, esta semana. Las reservaciones en línea siempre lo traen.</p>
+    ${w[1] ? fila('Sin reservación', w) : ''}${t[1] ? fila('Por teléfono', t) : ''}
+    <p class="nota">Los walk-ins se leen de Guest Center con la importación diaria.</p></section>`;
+}
+
 function bloqueDia(d) {
   const p = pf(d.fecha), t = d.totales;
   const cab = `<div class="res">${t.reservas ? `<div><b>${num(t.personas)}</b><span>${t.personas === 1 ? 'persona' : 'personas'}</span></div><div><b>${num(t.reservas)}</b><span>${t.reservas === 1 ? 'reservación' : 'reservas'}</span></div>` : ''}${t.noLlegaron ? `<div><b style="color:var(--st-falta)">${num(t.noLlegaron)}</b><span>no llegó</span></div>` : ''}${d.sinReservar ? `<div title="${esc(cuantos(d.sinReservar.visitas, 'mesa', 'mesas'))} sin reservación"><b class="sr-b">+${num(d.sinReservar.personas)}</b><span>sin reservar</span></div>` : ''}</div>`;
@@ -333,7 +389,7 @@ function bloqueDia(d) {
   const lista = d.reservas.length ? `${t.reservas >= 3 && !d.hoy ? `<div class="ritmo" data-franjas="${esc(JSON.stringify(d.franjas))}"></div>` : ''}${activas.length ? `<ul class="reservas">${activas.map((r) => filaReserva(r, d)).join('')}</ul>` : ''}
       ${canceladas.length ? `<details class="fuera-lista"><summary>${cuantos(canceladas.length, 'cancelada', 'canceladas')}${IC.abajo}</summary><ul class="reservas">${canceladas.map((r) => filaReserva(r, d)).join('')}</ul></details>` : ''}`
     : `<p class="nada">${d.pasado ? 'No hubo reservaciones.' : 'Sin reservaciones por ahora.'}</p>`;
-  return `<section class="dia${d.hoy ? ' es-hoy' : ''}" id="dia-${d.fecha}"><div class="cab">${!d.pasado ? `<button class="ico mas-dia" type="button" data-nueva="${d.fecha}" aria-label="Nueva reservación el ${esc(fLargo(d.fecha))}">${IC.mas}</button>` : ''}<h2>${d.hoy ? `Hoy <span>${DIAS[p.w]} ${p.d}</span>` : `${mayus(DIAS[p.w])} ${p.d}`}</h2>${cab}</div>${lista}${sueltos}${parrot}</section>`;
+  return `<section class="dia${d.hoy ? ' es-hoy' : ''}" id="dia-${d.fecha}"><div class="cab">${!d.pasado ? `<button class="ico mas-dia" type="button" data-nueva="${d.fecha}" aria-label="Nueva reservación el ${esc(fLargo(d.fecha))}">${IC.mas}</button>` : ''}<h2>${d.hoy ? `Hoy <span>${DIAS[p.w]} ${p.d}</span>` : `${mayus(DIAS[p.w])} ${p.d}`}${tiempo(d.clima)}</h2>${cab}</div>${lista}${sueltos}${parrot}</section>`;
 }
 
 // Covers per day, split: already served (or seated), confirmed, still to confirm.
@@ -361,6 +417,7 @@ function pintarManifiesto(d) {
   const diaHoy = actual ? d.dias.find((x) => x.hoy) : null;
   if (diaHoy && (diaHoy.abierto || diaHoy.reservas.length)) izq += bloqueHoy(diaHoy);
   izq += bloquePendientes(d);
+  if (S.yo?.ventas) izq += bloqueContacto(d);
   if (d.fresco.errorHuespedes) izq += `<div class="aviso mal">${IC.alerta}<p>Los nombres de los huéspedes no se están actualizando${d.yo.admin ? `: ${esc(d.fresco.errorHuespedes)}` : '. Avisa a quien administra el Hub.'}</p></div>`;
   // Phones: today, to-dos, the week, then the days. Wide screens: the week across the top, the days on the left and
   // today and the to-dos in a rail on the right (CSS places them).

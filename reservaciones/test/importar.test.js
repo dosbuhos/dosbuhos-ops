@@ -70,12 +70,14 @@ test('bookings entered in the same minute keep their own rows; only an unaccount
   assert.deepEqual(una.borrar, ['gc-38944546f15b']);
 });
 
-test('guests of gc- reservations: name, phone and notes, never for walk-ins, an empty field never erases', () => {
+test('guests of gc- reservations: name, phone, notes; walk-ins only once the host typed someone; empty never erases', () => {
   const r = { id: 'gc-abc', origin: 'web', nombre: "Ana O'Hara", tel: '+52 415 555 0101', notas: 'Aniversario', servicio: '2026-12-01', statusAt: 1, createdAt: 1 };
   const w = { ...r, id: 'gc-w', origin: 'walk-in' };
   const [sql, ...resto] = huespedesSql({ nuevas: [r, w], copias: [] }, 5);
   assert.equal(resto.length, 0);
-  assert.match(sql, /'gc-abc','Ana O''Hara','','','\+52 415 555 0101','2026-12-01',1,5,'Aniversario'/);
-  assert.doesNotMatch(sql, /gc-w/);
+  assert.match(sql, /'gc-abc','Ana O''Hara','','','\+52 415 555 0101','2026-12-01',1,5,'Aniversario','',''/);
+  assert.match(sql, /'gc-w','Ana O''Hara'/);                     // a walk-in with a real name and phone counts as captured
+  const [anon] = huespedesSql({ nuevas: [{ ...w, id: 'gc-x', nombre: 'Walk-In PIR3', tel: '', notas: '' }], copias: [] }, 5);
+  assert.equal(anon, undefined);                                 // "Walk-In PIR3" with nothing else stays unnamed
   assert.match(sql, /first_name = CASE WHEN excluded.first_name <> '' THEN excluded.first_name ELSE guests.first_name END/);
 });

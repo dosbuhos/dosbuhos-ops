@@ -94,8 +94,13 @@ creation minute), the sync deletes the copy (growth `klaviyo-reservations.ts`); 
 its export no longer accounts for it. Bookings entered in the same minute keep their own rows. Run it after each
 Guest Center export (a daily scheduled task is pending approval).
 
+Weather: each day carries Open-Meteo's forecast (past days: what it was), no key, cached an hour (`src/clima.js`).
+To-dos offer "Confirmar por WhatsApp" with the message written in the guest's language (guessed from the phone).
+Signals (birthday, anniversary, allergy or diet, baby, mobility, dog, shade) are read from the occasion, the guest's
+request and the visit note. Managers see "Contacto capturado": walk-ins and phone bookings with a phone or email.
+
 Klaviyo never had these bookings, so it has no names for them. The importer also writes `huespedes-NN.sql` for this
-app's database (`DB`): the guest name, phone and visit notes (migration 0002) of every `gc-` reservation, new or
-already stored; walk-ins stay unnamed. Notes show in the row (one line) and in full on the reservation sheet; a note
+app's database (`DB`): the guest name, phone, visit notes (migration 0002), occasion and request (0003) of every
+`gc-` reservation, new or already stored; a walk-in gets one only when the host typed a real name or a phone. Notes show in the row (one line) and in full on the reservation sheet; a note
 saying "no cobrar aquí" adds a "Pagado en Rezdy" / "No cobrar" tag. Apply the growth files first, then these.
 

@@ -1,11 +1,11 @@
 // The week's reservations, day by day: the manifest. Reservations come from the growth database (ot_reservations, read
-// only), the guests from this app's own database, prepaid experiences from Stripe as an estimate, and each day carries
-// its Parrot numbers side by side. Nothing ties a reservation to its check yet (OpenTable matches no checks), so the
-// two are never joined.
+// only), the guests from this app's own database, prepaid experiences from Stripe as an estimate, the weather from
+// Open-Meteo, and each day carries its Parrot numbers side by side.
 import { horaLocal, sumarDias, rango, diaSemana, OFFSET_S } from './fechas.js';
 import { casar, preciosPorPersona, nombreExperiencia } from './experiencias.js';
 import { ventasDeLaSemana, diasAbiertos } from './ventas.js';
 import { estadoSync, RETENCION_DIAS } from './huespedes.js';
+import { clima } from './clima.js';
 
 /** First day with complete reservations: the Klaviyo feed started on 22 Nov 2026, and the Guest Center import
  *  (scripts/importar-guestcenter.mjs, 24 Nov) filled in every booking, walk-in and guest from here on, future ones
@@ -75,7 +75,7 @@ async function huespedesDe(db, ids) {
   const out = new Map();
   for (let i = 0; i < ids.length; i += 80) {
     const parte = ids.slice(i, i + 80);
-    for (const g of await todos(db, `SELECT confirmation_id, first_name, last_name, email, phone, notes FROM guests WHERE confirmation_id IN (${parte.map(() => '?').join(',')})`, ...parte)) out.set(g.confirmation_id, g);
+    for (const g of await todos(db, `SELECT confirmation_id, first_name, last_name, email, phone, notes, occasion, request FROM guests WHERE confirmation_id IN (${parte.map(() => '?').join(',')})`, ...parte)) out.set(g.confirmation_id, g);
   }
   return out;
 }
@@ -83,7 +83,7 @@ async function huespedesDe(db, ids) {
 /** yo: { ventas: boolean }. desde: the Monday of the week. */
 export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
   const g = env.GROWTH, hasta = sumarDias(desde, 6);
-  const [todasLasFilas, cargos, mapaPrecios, abiertos, ventas, frescura, sync] = await Promise.all([
+  const [todasLasFilas, cargos, mapaPrecios, abiertos, ventas, frescura, sync, tiempo] = await Promise.all([
     todos(g, `SELECT confirmation_id, created_at, scheduled_at, service_date, party_size, origin, status, table_name, arrived_at, seated_at, done_at, pos_total_minor
       FROM ot_reservations WHERE service_date BETWEEN ? AND ? ORDER BY scheduled_at, confirmation_id`, desde, hasta),
     todos(g, `SELECT id, service_date, service_time, amount_minor - refunded_minor AS monto, experience_id, card_country FROM stripe_payments
@@ -93,12 +93,23 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
     yo.ventas ? ventasDeLaSemana(g, desde, hasta, hoy, ahora) : null,
     g.prepare("SELECT (SELECT MAX(updated_at) FROM ot_reservations WHERE confirmation_id NOT LIKE 'gc-%') AS reservas, (SELECT MAX(updated_at) FROM ot_reservations WHERE confirmation_id LIKE 'gc-%') AS guestcenter, (SELECT MAX(fetched_at) FROM pos_orders) AS ventas").first(),
     estadoSync(env.DB),
+    clima(ahora),
   ]);
-  // Walk-ins (imported from Guest Center, origin walk-in) are counted per day, never listed as reservations.
-  const sinReservar = new Map();
-  for (const r of todasLasFilas) if (r.origin === 'walk-in' && r.status !== 'cancelled') { const w = sinReservar.get(r.service_date) || { visitas: 0, personas: 0 }; w.visitas++; w.personas += r.party_size || 0; sinReservar.set(r.service_date, w); }
+  // Walk-ins (imported from Guest Center, origin walk-in) are counted per day, never listed as reservations. One has a
+  // guest row only when the host typed a name or phone for it; with a phone or email it counts as contact captured.
+  const vivasTodas = todasLasFilas.filter((r) => r.status !== 'cancelled');
+  const huespedes = await huespedesDe(env.DB, vivasTodas.map((r) => r.confirmation_id));
+  const alcanzable = (id) => { const h = huespedes.get(id); return !!h && !!(telClave(h.phone) || correoClave(h.email)); };
+  const sinReservar = new Map(), contacto = new Map();
+  for (const r of vivasTodas) {
+    if (r.origin === 'walk-in') { const w = sinReservar.get(r.service_date) || { visitas: 0, personas: 0 }; w.visitas++; w.personas += r.party_size || 0; sinReservar.set(r.service_date, w); }
+    // Contact captured, for the tables the house takes itself: walk-ins and phone bookings (online ones always have it).
+    if ((r.origin === 'walk-in' || r.origin === 'phone') && r.status !== 'no_show') {
+      const c = contacto.get(r.service_date) || { walkin: [0, 0], telefono: [0, 0] }, k = r.origin === 'walk-in' ? 'walkin' : 'telefono';
+      c[k][1]++; if (alcanzable(r.confirmation_id)) c[k][0]++; contacto.set(r.service_date, c);
+    }
+  }
   const reservas = todasLasFilas.filter((r) => r.origin !== 'walk-in');
-  const huespedes = await huespedesDe(env.DB, reservas.map((r) => r.confirmation_id));
   const antes = await historial(env, reservas, huespedes);
   const borradoAntesDe = sumarDias(hoy, -RETENCION_DIAS);
   const avisoHasta = sumarDias(FEED_DESDE, AVISO_DIAS);
@@ -115,7 +126,7 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
       return {
         id: r.confirmation_id, hora: filas[i].hora, personas: r.party_size, mesa: r.table_name || null, origen: r.origin || null, estado: r.status,
         reservada: r.created_at, llego: r.arrived_at, sentado: r.seated_at, salio: r.done_at, cuenta: r.pos_total_minor,
-        huesped: h ? { nombre: nombre || null, telefono: h.phone || null, correo: h.email || null, ...(h.notes ? { nota: h.notes } : {}) } : null,
+        huesped: h ? { nombre: nombre || null, telefono: h.phone || null, correo: h.email || null, ...(h.notes ? { nota: h.notes } : {}), ...(h.occasion ? { ocasion: h.occasion } : {}), ...(h.request ? { solicitud: h.request } : {}) } : null,
         huespedBorrado: !h && fecha < borradoAntesDe,
         experiencia: exp ? { nombre: nombreExperiencia(exp.experiencia), monto: exp.monto, seguridad: exp.seguridad, ...(exp.pais ? { pais: exp.pais } : {}) } : null,
         historial: antes.get(r.confirmation_id) || null,
@@ -135,6 +146,8 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
       franjas: [...franjas].sort((a, b) => a[0] - b[0]).map(([k, personas]) => ({ media: k, personas })),
       reservas: lista,
       sinReservar: sinReservar.get(fecha) || null,
+      contacto: fecha <= hoy ? contacto.get(fecha) || null : null,
+      clima: tiempo.get(fecha) || null,
       prepagos: sueltos.map((c) => ({ hora: c.hora, experiencia: nombreExperiencia(c.experiencia), monto: c.monto, personas: c.personas, motivo: c.motivo })),
       ...(yo.ventas ? { ventas: v ?? null } : {}),
     };

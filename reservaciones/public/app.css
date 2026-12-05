@@ -379,3 +379,22 @@ details.tabla th, details.tabla td { text-align: right; padding: 5px 3px; border
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media print { .paso, .pestanas, .lado, .arriba, .hoja { display: none !important; } body { background: #fff; padding: 0; } .dia > .cab { position: static; } }
+
+/* ---- Signals from the notes, weather, contact captured ---- */
+.tag.senal { padding: 0 5px; background: var(--soft); border-color: var(--rule); font-size: .85rem; line-height: 1.5; gap: 4px; display: inline-flex; align-items: center; }
+.tags .tag.senal { font-size: .8rem; padding: 1px 8px; }
+.clima { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; font-size: .78rem; font-weight: 550; font-stretch: 100%; color: var(--muted); letter-spacing: 0; white-space: nowrap; vertical-align: middle; }
+.clima.ojo { color: var(--st-cerrar); }
+.ahora .titulo h2 .clima { font-size: .8rem; }
+.pend .acc.wa { color: #128c4b; border-color: color-mix(in srgb, #128c4b 35%, var(--rule)); background: color-mix(in srgb, #25d366 10%, var(--card)); }
+@media (prefers-color-scheme: dark) { .pend .acc.wa { color: #5fdc93; } }
+.pend .acciones-p { display: flex; gap: 6px; }
+.contacto { padding: 14px; display: grid; gap: 8px; }
+.contacto h2 { font-size: 1rem; font-weight: 750; }
+.contacto .nota { margin: 0; }
+.cap { display: grid; grid-template-columns: 112px minmax(0, 1fr) 44px; gap: 2px 10px; align-items: center; font-size: .86rem; }
+.cap .barra { height: 10px; border-radius: 5px; background: var(--soft); box-shadow: inset 0 0 0 1px var(--rule); overflow: hidden; }
+.cap .barra i { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
+.cap b { text-align: right; font-weight: 800; font-stretch: 80%; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.cap small { grid-column: 2 / 4; color: var(--muted); font-size: .76rem; margin-top: -2px; }
+.contacto { order: 2; }                                     /* phones: after the days; in the wide-screen rail, last */
