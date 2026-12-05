@@ -16,6 +16,11 @@ Spanish UI. Worker `reservaciones`, behind the Hub at `apps.dosbuhos.com/reserva
 - **Ventas** (Hub roles editor and admin): ‹ › by day, week or month. Net sales, guests, tickets and tips against the
   previous period and the same weekdays a year earlier; sales by day, by hour, by line of business, top products,
   payments by type, twelve weeks of trend. Every chart has its table.
+- **Conversaciones** (editor and admin): Tito Alba's chats (Chatbase: website, Instagram, Messenger), each graded by
+  Claude 45 minutes after its last message: score 1 to 5, resolved or not, outcome, topic, problems with the bot's own
+  words and a suggested fix, and whether the team should follow up. Shows the average, share resolved, 12 weeks of
+  trend, "Qué arreglar" (problems by kind), "Por contactar" (with a "Listo" button), topics and the list; a sheet shows
+  the transcript. Advice only: nothing is written back to Chatbase. Bonnie's calls join when her API is open.
 
 ## Where the data comes from
 
@@ -56,6 +61,10 @@ every three minutes when the manifest finds a reservation without a guest. A gue
 | `GET /api/semana?d=YYYY-MM-DD` | The week that day falls in (Monday to Sunday): days, reservations, guests, estimates, day sales for those who may see them |
 | `GET /api/ventas?p=dia\|semana\|mes&d=YYYY-MM-DD` | Sales of that period. 403 for the Hub role viewer |
 | `POST /api/sincronizar` | Read guests from Klaviyo now (admins) |
+| `GET /api/conversaciones?dias=7\|30\|90` | Graded conversations of that period (editor, admin) |
+| `GET /api/conversacion?id=...` | One conversation with its transcript and grade |
+| `POST /api/conversacion/atendida` | `{id, si}`: follow-up done (or undone) |
+| `POST /api/conversaciones/sincronizar` | Read and grade now (admins) |
 | anything else | Static files in `public/` (no data in them) |
 
 The API answers only requests signed by the Hub (`X-DB-User` + signature, `src/hub-auth.js`), with `cache-control: no-store`.
@@ -67,8 +76,11 @@ also see sales.
 - `DB`: D1 `reservaciones` (migrations in `migrations/`; apply to the remote database and record in `d1_migrations`).
 - `GROWTH`: D1 `growth`, read-only use. Its migrations stay in `growth/`.
 - `GUESTS`: service binding to `growth`, entrypoint `KlaviyoGuests`. The growth Worker has to be deployed first.
-- `HUB_SESSION_SECRET`: account Secrets Store. Cron: every 15 minutes.
-- Secrets: none.
+- `HUB_SESSION_SECRET`, `CHATBASE_API_KEY`, `ANTHROPIC_API_KEY`: account Secrets Store.
+- Vars: `CHATBASE_AGENT_ID` (Tito Alba), `AI_MODEL` (grader, default `claude-sonnet-5-5`).
+- Cron: every 15 minutes (guests); the :04 run also reads Chatbase's export endpoint (the only one that returns
+  widget, Instagram and Messenger chats) and grades up to 15 conversations. Transcripts and contacts are cleared after 120 days.
+- Secrets on the Worker itself: none.
 
 ## Local
 

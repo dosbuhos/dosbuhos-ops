@@ -59,15 +59,17 @@ const IC = {
 };
 
 // ---------- State and address ----------
-const S = { mesasDe: new Set(), pendTodos: false, vista: 'r', periodo: 'semana', fecha: HOY, datos: null, yo: null, abiertas: new Set(), huespedes: new Set(), lineas: new Set(), filtro: 'todo', orden: 'neto', mas: false, cargado: 0, error: null };
-const clave = () => (S.vista === 'r' ? `r/${lunesDe(S.fecha)}` : `v/${S.periodo}/${S.fecha}`);
+const S = { dias: 30, mesasDe: new Set(), pendTodos: false, vista: 'r', periodo: 'semana', fecha: HOY, datos: null, yo: null, abiertas: new Set(), huespedes: new Set(), lineas: new Set(), filtro: 'todo', orden: 'neto', mas: false, cargado: 0, error: null };
+const clave = () => (S.vista === 'r' ? `r/${lunesDe(S.fecha)}` : S.vista === 'c' ? `c/${S.dias}` : `v/${S.periodo}/${S.fecha}`);
 function leerRuta() {
+  const c = /^#c(?:\/(7|30|90))?$/.exec(location.hash);
+  if (c) { S.vista = 'c'; S.dias = Number(c[1] || S.dias); return; }
   const m = /^#(r|v)(?:\/(dia|semana|mes))?(?:\/(\d{4}-\d{2}-\d{2}))?$/.exec(location.hash);
   S.vista = m ? m[1] : 'r';
   if (m && m[2]) S.periodo = m[2];
   S.fecha = m && m[3] && !Number.isNaN(Date.parse(m[3])) ? m[3] : hoyLocal();
 }
-const ruta = (vista, fecha, periodo = S.periodo) => (vista === 'r' ? `#r/${fecha}` : `#v/${periodo}/${fecha}`);
+const ruta = (vista, fecha, periodo = S.periodo) => (vista === 'r' ? `#r/${fecha}` : vista === 'c' ? `#c/${S.dias}` : `#v/${periodo}/${fecha}`);
 function ir(vista, fecha, periodo) { const h = ruta(vista, fecha, periodo); if (location.hash === h) cargar(); else location.hash = h; }
 
 async function api(camino) {
@@ -84,7 +86,7 @@ async function cargar({ quieto = false } = {}) {
   const mio = ++turno, k = clave();
   if (!quieto) { main.classList.add('cargando'); $('#recargar').classList.add('girando'); $('#recargar2').classList.add('girando'); }
   try {
-    const datos = await api(S.vista === 'r' ? `/semana?d=${S.fecha}` : `/ventas?p=${S.periodo}&d=${S.fecha}`);
+    const datos = await api(S.vista === 'r' ? `/semana?d=${S.fecha}` : S.vista === 'c' ? `/conversaciones?dias=${S.dias}` : `/ventas?p=${S.periodo}&d=${S.fecha}`);
     if (mio !== turno || k !== clave()) return;
     S.datos = datos; S.error = null; S.cargado = Date.now(); if (datos.hoy) HOY = datos.hoy;
     if (datos.yo) S.yo = datos.yo;
@@ -101,13 +103,13 @@ async function cargar({ quieto = false } = {}) {
 // ---------- Shell: tabs, the stepper row ----------
 function armazon() {
   const conVentas = !!S.yo?.ventas;
-  const enlaces = [['r', 'Reservaciones', IC.mesa], ['v', 'Ventas', IC.ventas]].map(([v, t, i]) => `<a href="${ruta(v, hoyLocal())}" ${S.vista === v ? 'aria-current="page"' : ''}>${i}<span>${t}</span></a>`).join('');
+  const enlaces = [['r', 'Reservaciones', IC.mesa], ['v', 'Ventas', IC.ventas], ['c', 'Conversaciones', IC.chat]].map(([v, t, i]) => `<a href="${ruta(v, hoyLocal())}" ${S.vista === v ? 'aria-current="page"' : ''}>${i}<span>${t}</span></a>`).join('');
   $('#pestanas').innerHTML = enlaces; $('#pestanas').hidden = !conVentas;
   $('#nav-lado').innerHTML = conVentas ? enlaces : '';
   document.body.classList.toggle('con-pestanas', conVentas);
   $('#yo').textContent = S.yo?.nombre || '';
   // the app is Pulso; the tabs say which part is open (Eric, 23 Nov 2026: renamed from Reservaciones, no Hub back link)
-  document.title = `${S.vista === 'v' ? 'Ventas' : 'Reservaciones'} · Pulso`;
+  document.title = `${S.vista === 'v' ? 'Ventas' : S.vista === 'c' ? 'Conversaciones' : 'Reservaciones'} · Pulso`;
 }
 function paso(texto, sub, { atras, adelante, actual }) {
   $('#paso').hidden = false;
@@ -122,7 +124,7 @@ function pintar() {
   if (S.error) return pintarError(S.error);
   if (!S.datos) return;
   main.dataset.vista = S.vista;
-  if (S.vista === 'r') pintarManifiesto(S.datos); else pintarVentas(S.datos);
+  if (S.vista === 'r') pintarManifiesto(S.datos); else if (S.vista === 'c') pintarConversaciones(S.datos); else pintarVentas(S.datos);
   if (S.datos._copia) main.insertAdjacentHTML('afterbegin', `<div class="aviso sin-red">${IC.alerta}<p><b>Sin conexión.</b> Mostrando lo guardado ${hace(S.datos._copia)}; se actualiza solo al volver la red.</p></div>`);
   dibujar();
   // The manifest opens on today: on the first paint of the current week, today's section comes to the top when
@@ -631,9 +633,85 @@ function figuraPagos(v) {
     <p class="nota">Transferencia es lo que no pasó por la terminal de Parrot; ahí caen las visitas prepagadas en línea.</p>`);
 }
 
+
+// ---------- Conversaciones: how the bots are doing, what to fix in them, who to get back to ----------
+const TIPO_TXT = { no_supo: 'No supo responder', incorrecto: 'Dio un dato equivocado', verificar: 'Dato por verificar', no_dio_liga: 'No dio la liga para reservar', confuso: 'Respuesta confusa',
+  repetitivo: 'Se repite o no avanza', largo: 'Respuesta demasiado larga', robotico: 'Suena a robot', idioma: 'Contestó en otro idioma', no_escalo: 'Debió pasar con el equipo' };
+const RES_TXT = { reservo_liga: 'Recibió la liga para reservar', informado: 'Quedó informado', a_humano: 'Pasó con el equipo', abandono: 'Se fue sin respuesta', sin_respuesta: 'Sin respuesta', fuera_de_tema: 'Fuera de tema' };
+const TEMA_TXT = { reservas: 'Reservas', horarios: 'Horarios', precios: 'Precios', vinos: 'Vinos y tienda', eventos: 'Eventos y grupos', restaurante: 'Restaurante', ubicacion: 'Ubicación', otro: 'Otro' };
+const FUENTE_TXT = { 'Widget or Iframe': 'Sitio web', Instagram: 'Instagram', Messenger: 'Messenger', WhatsApp: 'WhatsApp', Phone: 'Teléfono' };
+const fuenteTxt = (f) => FUENTE_TXT[f] || f || 'Otro';
+const nota = (p) => (p == null ? '' : `<span class="nota-c n${Math.round(p)}" aria-label="Calificación ${p} de 5">${String(p).replace('.', ',')}</span>`);
+const cuandoC = (ms) => `${fDiaMes(fechaDe(ms))}, ${horaDe(ms)}`;
+
+function pintarConversaciones(c) {
+  $('#paso').hidden = true; $('#nueva-paso').hidden = true;
+  const r = c.resumen, e = c.estado;
+  const seg = `<div class="seg3" role="group" aria-label="Periodo">${[[7, '7 días'], [30, '30 días'], [90, '90 días']].map(([k, n]) => `<button type="button" data-dias="${k}" aria-pressed="${c.dias === k}">${n}</button>`).join('')}</div>`;
+  const estado = e.error ? `<div class="aviso">${IC.alerta}<p><b>No se pudieron leer las conversaciones.</b> ${esc(e.error)}</p></div>`
+    : !e.ultima ? `<div class="aviso">${IC.info}<p>Todavía no se han leído conversaciones. Se leen y califican cada hora${S.yo?.admin ? '; o <button class="enlace" type="button" data-leer-conv>léelas ahora</button>' : ''}.</p></div>` : '';
+  let h = `${estado}<section class="bloque fig ancho conv-cab"><header><div class="con-lado"><h2>Tito Alba</h2>${seg}</div><p>Chat del sitio web, Instagram y Messenger. Claude califica cada conversación terminada. Bonnie se suma cuando abra su API.</p></header>`;
+  if (!r.total) h += `<p class="nota">Sin conversaciones en estos ${c.dias} días.</p></section>`;
+  else {
+    const barra = (v, cls = '') => `<span class="barra${cls}"><i style="width:${Math.max(0, Math.min(100, v || 0))}%"></i></span>`;
+    h += `<div class="cifras-c">
+      <div><b>${r.puntaje == null ? '–' : String(r.puntaje).replace('.', ',')}<small>/5</small></b><span>calificación promedio</span>${barra(r.puntaje == null ? 0 : (r.puntaje / 5) * 100)}</div>
+      <div><b>${r.resueltas == null ? '–' : `${r.resueltas}%`}</b><span>obtuvo lo que buscaba</span>${barra(r.resueltas)}</div>
+      <div><b>${num(r.malas)}</b><span>${r.malas === 1 ? 'conversación mala' : 'conversaciones malas'} (1 o 2)</span></div>
+      <div><b>${num(r.seguimiento)}</b><span>por contactar</span></div>
+    </div>
+    <p class="iva">${cuantos(r.total, 'conversación', 'conversaciones')}${r.total - r.calificadas > 0 ? `, ${num(r.calificadas)} calificadas (saludos sueltos y spam no cuentan)` : ''}. ${c.fuentes.map((f) => `${fuenteTxt(f.fuente)} ${num(f.n)}`).join(', ')}.</p></section>`;
+  }
+  // What to fix: the most frequent kind of miss first, with the bot's own words and the change that would avoid it.
+  if (c.arreglos.length) h += figura('Qué arreglar', 'Lo que más falla, con lo que dijo el asistente y el cambio sugerido. Nada se cambia solo: revísalo antes de pegarlo en Chatbase o en Bonnie.',
+    `<div class="arreglos">${c.arreglos.map((g) => `<details${g === c.arreglos[0] ? ' open' : ''}><summary><b>${esc(TIPO_TXT[g.tipo] || g.tipo)}</b><span class="cuenta">${num(g.n)}</span>${IC.abajo}</summary>
+      <ul>${g.ejemplos.map((x) => `<li>${x.cita ? `<q>${esc(x.cita)}</q>` : ''}<p class="arreglo"><span>Arreglo sugerido</span>${esc(x.arreglo)}</p><button class="enlace" type="button" data-conv="${esc(x.id)}">${fuenteTxt(x.fuente)}, ${fDiaMes(x.fecha)} · ${esc(TEMA_TXT[x.tema] || '')} · ver conversación</button></li>`).join('')}</ul></details>`).join('')}</div>`, { ancho: true });
+  else if (r.calificadas) h += figura('Qué arreglar', '', '<p class="nota">Sin problemas detectados en estas conversaciones.</p>');
+  if (c.seguimiento.length) h += figura('Por contactar', 'No quedaron resueltas y se les puede responder.',
+    `<ul class="seguir">${c.seguimiento.map((x) => `<li><div><b>${esc(x.pregunta || 'Conversación')}</b><span>${esc(x.motivo)}</span><small>${fuenteTxt(x.fuente)}, ${cuandoC(x.fecha)}${x.contacto ? ` · ${esc(x.contacto)}` : ''}</small></div>
+      <div class="acc-s"><button class="btn" type="button" data-conv="${esc(x.id)}">Ver</button><button class="btn" type="button" data-atendida="${esc(x.id)}">${IC.palomita}Listo</button></div></li>`).join('')}</ul>`);
+  if (c.tendencia.some((x) => x.n)) h += figura('Semana a semana', 'Calificación promedio de 1 a 5. Cuando un arreglo funciona, se nota aquí.', '<div class="lienzo" data-g="conv"></div>', { ancho: true });
+  if (c.temas.length) h += figura('Por tema', 'De qué preguntan y qué tan bien sale cada tema.',
+    `<ol class="rango">${c.temas.map((t) => `<li><span class="nom">${esc(TEMA_TXT[t.tema] || t.tema)}</span><span class="val">${t.puntaje == null ? '–' : String(t.puntaje).replace('.', ',')}</span><span class="barra"><i style="width:${((t.puntaje || 0) / 5) * 100}%"></i></span><span class="ap">${cuantos(t.n, 'conversación', 'conversaciones')}${t.resueltas != null ? `, ${t.resueltas}% resueltas` : ''}</span></li>`).join('')}</ol>`);
+  if (c.conversaciones.length) h += figura('Conversaciones', `Las más recientes primero${c.conversaciones.length >= 80 ? ' (últimas 80)' : ''}.`,
+    `<ul class="convs">${c.conversaciones.map((x) => `<li><button type="button" data-conv="${esc(x.id)}">${x.calificada ? nota(x.puntaje) : '<span class="nota-c pend" aria-label="Sin calificar">…</span>'}<span class="q">${esc(x.pregunta || 'Sin calificar todavía')}</span><small>${fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}${x.problemas ? ` · ${cuantos(x.problemas, 'problema', 'problemas')}` : ''}</small></button></li>`).join('')}</ul>`, { ancho: true });
+  h += `<div class="pie"><p>${e.ultima ? `Leídas de Chatbase ${hace(e.ultima)}` : 'Aún sin leer'}${e.pendientes ? `; ${cuantos(e.pendientes, 'conversación espera', 'conversaciones esperan')} calificación (se califican 45 minutos después del último mensaje)` : ''}. Las transcripciones se borran de aquí a los 120 días; siguen en Chatbase.</p></div>`;
+  main.innerHTML = h;
+}
+
+async function abrirConversacion(id) {
+  let c;
+  try { c = await api(`/conversacion?id=${encodeURIComponent(id)}`); } catch (e) { return; }
+  const probs = c.problemas.length ? `<ul class="probs">${c.problemas.map((p) => `<li><b>${esc(TIPO_TXT[p.tipo] || p.tipo)}</b>${p.cita ? `<q>${esc(p.cita)}</q>` : ''}<p class="arreglo"><span>Arreglo sugerido</span>${esc(p.arreglo)}</p></li>`).join('')}</ul>` : '';
+  const chat = c.borrada ? '<p class="nota">La transcripción ya se borró de aquí (más de 120 días). Sigue en Chatbase.</p>'
+    : `<div class="chat">${c.mensajes.map((m) => `<p class="${m.r === 'u' ? 'yo-h' : 'bot'}">${esc(m.t)}</p>`).join('')}</div>`;
+  hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
+    <div class="cuerpo">
+      <div class="encab"><span class="cuando">${fuenteTxt(c.fuente)} · ${mayus(fLargo(fechaDe(c.fecha)))}, ${horaDe(c.fecha)}</span></div>
+      <h2 class="nombre" id="hoja-nombre">${esc(c.pregunta || 'Conversación')}</h2>
+      ${c.calificada ? `<div class="veredicto">${nota(c.puntaje)}<div><b>${esc(RES_TXT[c.resultado] || '')}</b><span>${esc(c.resumen)}</span></div></div>` : '<p class="nota">Todavía sin calificar.</p>'}
+      ${c.seguimiento ? `<div class="aviso">${IC.alerta}<p><b>Por contactar.</b> ${esc(c.motivo)}${c.contacto ? ` Contacto: ${esc(c.contacto)}.` : ''}${c.atendida ? ' Ya se marcó como atendida.' : ''}</p></div>` : ''}
+      ${probs}${chat}
+    </div>`;
+  if (!hoja.open) { hoja.showModal(); history.pushState({ hoja: true }, ''); }
+}
+
+async function atender(id) {
+  try {
+    await fetch('api/conversacion/atendida', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, si: true }) });
+    if (S.datos?.seguimiento) { S.datos.seguimiento = S.datos.seguimiento.filter((x) => x.id !== id); S.datos.resumen.seguimiento = S.datos.seguimiento.length; const y = scrollY; pintarConversaciones(S.datos); dibujar(); scrollTo(0, y); }
+  } catch { /* the next refresh shows the real state */ }
+}
+
 // ---------- Charts: drawn after the page is in place, at the width they actually have ----------
 function dibujar() {
   for (const el of $$('.ritmo[data-franjas]')) { const ancho = el.clientWidth - 28; if (ancho > 60) el.innerHTML = ritmo({ ancho, franjas: JSON.parse(el.dataset.franjas), clima: el.dataset.clima ? JSON.parse(el.dataset.clima) : null, ya: el.dataset.ya ? Number(el.dataset.ya) : null }); }
+  if (S.vista === 'c' && S.datos && !S.error) {
+    for (const el of $$('.lienzo[data-g="conv"]')) { const ancho = el.clientWidth; if (ancho < 80) continue;
+      el.innerHTML = tendencia({ ancho, alto: 150, formato: (x) => String(Math.round(x * 10) / 10).replace('.', ','), puntos: S.datos.tendencia.map((x, i, a) => ({ et: fDiaMes(x.semana), v: x.puntaje, ref: null, parcial: i === a.length - 1,
+        t: x.puntaje == null ? 'sin conversaciones' : `${String(x.puntaje).replace('.', ',')} de 5`, s: `Semana del ${fDiaMes(x.semana)}${i === a.length - 1 ? ' (en curso)' : ''}\n${cuantos(x.n, 'conversación', 'conversaciones')}${x.resueltas != null ? `\n${x.resueltas}% resueltas` : ''}` })) }); }
+    return;
+  }
   if (S.vista !== 'v' || !S.datos || S.error) return;
   const v = S.datos, P = v.periodo;
   for (const el of $$('.lienzo[data-g]')) {
@@ -708,7 +786,7 @@ function buscarReserva(id) { for (const d of S.datos?.dias || []) { const r = d.
 document.addEventListener('click', (e) => {
   const tip = e.target.closest('[data-t]');
   if (tip) mostrar(tip); else if (conGlobo) ocultar();
-  const el = e.target.closest('[data-abrir],[data-nueva],[data-pendientes],[data-dia],[data-periodo],[data-linea],[data-filtro],[data-orden],[data-mas],[data-reintentar],[data-ir]');
+  const el = e.target.closest('[data-abrir],[data-nueva],[data-pendientes],[data-dia],[data-periodo],[data-linea],[data-filtro],[data-orden],[data-mas],[data-reintentar],[data-ir],[data-dias],[data-conv],[data-atendida],[data-leer-conv]');
   if (!el) return;
   const d = el.dataset;
   if ('nueva' in d) { abrirNueva(d.nueva); }
@@ -721,6 +799,10 @@ document.addEventListener('click', (e) => {
   else if ('orden' in d) { S.orden = d.orden; repintarVentas(); }
   else if ('mas' in d) { S.mas = !S.mas; repintarVentas(); }
   else if ('pendientes' in d) { S.pendTodos = !S.pendTodos; const y = scrollY; pintarManifiesto(S.datos); dibujar(); scrollTo(0, y); }
+  else if ('dias' in d) { S.dias = Number(d.dias); ir('c'); }
+  else if ('conv' in d) abrirConversacion(d.conv);
+  else if ('atendida' in d) atender(d.atendida);
+  else if ('leerConv' in d) { el.disabled = true; fetch('api/conversaciones/sincronizar', { method: 'POST' }).finally(() => cargar()); }
   else if ('reintentar' in d) cargar();
   else if ('ir' in d && d.ir) location.hash = d.ir;
 });

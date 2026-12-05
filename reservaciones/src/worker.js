@@ -3,12 +3,17 @@
 //   GET  /api/semana?d=YYYY-MM-DD            the week that day falls in (Monday to Sunday)
 //   GET  /api/ventas?p=dia|semana|mes&d=...  sales of that period (Hub roles editor and admin only)
 //   POST /api/sincronizar                    read guests from Klaviyo now (admins)
+//   GET  /api/conversaciones?dias=7|30|90    the bots' conversations, graded (managers)
+//   GET  /api/conversacion?id=...            one conversation with its transcript (managers)
+//   POST /api/conversacion/atendida          {id, si} follow-up done or not (managers)
+//   POST /api/conversaciones/sincronizar     read and grade now (admins)
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
 import { esFecha, fechaLocal, lunesDe } from './fechas.js';
 import { semana } from './manifiesto.js';
 import { ventas, PERIODOS } from './ventas.js';
 import { sincronizar } from './huespedes.js';
+import { sincronizarConversaciones, reporte, detalle, marcarAtendida } from './conversaciones.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' } });
 const mal = (msg, status = 400) => json({ error: msg }, status);
@@ -54,6 +59,26 @@ async function api(request, env, ctx, url, yo) {
     if (!yo.admin) return mal('Solo administradores', 403);
     return json(await sincronizar(env, ahora));
   }
+  if (p.startsWith('/conversacion')) {
+    if (!yo.ventas) return mal('Las conversaciones son para gerencia. Pide acceso a quien administra el Hub.', 403);
+    if (M === 'GET' && p === '/conversaciones') {
+      const dias = Number(url.searchParams.get('dias') || 30);
+      if (![7, 30, 90].includes(dias)) return mal('Periodo inválido');
+      return json({ ...(await reporte(env, dias, ahora)), hoy, yo: { nombre: yo.nombre, ventas: true, admin: yo.admin } });
+    }
+    if (M === 'GET' && p === '/conversacion') {
+      const c = await detalle(env, String(url.searchParams.get('id') || ''));
+      return c ? json(c) : mal('No existe esa conversación', 404);
+    }
+    if (M === 'POST' && p === '/conversacion/atendida') {
+      const b = await request.json().catch(() => ({}));
+      return (await marcarAtendida(env, String(b.id || ''), ahora, b.si !== false)) ? json({ ok: true }) : mal('No existe esa conversación', 404);
+    }
+    if (M === 'POST' && p === '/conversaciones/sincronizar') {
+      if (!yo.admin) return mal('Solo administradores', 403);
+      return json(await sincronizarConversaciones(env, ahora));
+    }
+  }
   return mal('No existe', 404);
 }
 
@@ -66,7 +91,9 @@ export default {
     if (!yo) return mal('Abre Reservaciones desde el Hub: apps.dosbuhos.com', 401);
     try { return await api(request, env, ctx, url, yo); } catch (e) { console.log('api', url.pathname, String((e && e.stack) || e)); return mal('Algo falló. Intenta de nuevo.', 500); }
   },
-  async scheduled(_c, env, ctx) {
+  async scheduled(c, env, ctx) {
     ctx.waitUntil(sincronizar(env, Date.now()).then((r) => { if (!r.ok) console.log('huespedes', r.error); }));
+    // Conversations: once an hour (the :04 run) is plenty for a few chats a day.
+    if (new Date(c?.scheduledTime || Date.now()).getUTCMinutes() < 15) ctx.waitUntil(sincronizarConversaciones(env, Date.now()).then((r) => { if (r.error) console.log('conversaciones', r.error); }).catch((e) => console.log('conversaciones', String(e))));
   },
 };

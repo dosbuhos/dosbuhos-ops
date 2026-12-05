@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { propia } from './d1.js';
+import { normalizar, leerChats } from '../src/chatbase.js';
+import { leerCalificaciones } from '../src/calificar.js';
+import { guardar, calificarPendientes, sincronizarConversaciones, reporte, detalle, marcarAtendida, QUIETA_MS } from '../src/conversaciones.js';
+
+const AHORA = Date.parse('2026-12-05T22:00:00Z');
+const seg = (ms) => Math.floor(ms / 1000);
+const exportada = (id, o = {}) => ({ id, source: 'Instagram', country: 'MX', createdAt: seg(AHORA - 3 * 3600_000), updatedAt: seg(AHORA - 2 * 3600_000), status: 'ended',
+  messages: [
+    { id: 'a', role: 'user', parts: [{ type: 'text', text: '¿Cuánto cuesta el tour? Soy ana@example.com' }], createdAt: 1 },
+    { id: 'b', role: 'assistant', parts: [{ type: 'text', text: 'El tour cuesta $700.' }], metadata: { score: 0.42 }, createdAt: 2 },
+  ], ...o });
+
+test('a chat becomes a stored conversation with who spoke, the contact and a signature', () => {
+  const c = normalizar(exportada('x1'));
+  assert.equal(c.id, 'cb:x1'); assert.equal(c.fuente, 'Instagram'); assert.equal(c.mensajes, 1); assert.equal(c.contacto, 'ana@example.com');
+  assert.deepEqual(JSON.parse(c.transcripcion), [{ r: 'u', t: '¿Cuánto cuesta el tour? Soy ana@example.com' }, { r: 'b', t: 'El tour cuesta $700.', s: 0.42 }]);
+});
+
+test('dashboard tests and chats where the guest never wrote are skipped', () => {
+  assert.equal(normalizar(exportada('p', { source: 'Playground' })), null);
+  assert.equal(normalizar(exportada('e', { messages: [{ role: 'assistant', parts: [{ type: 'text', text: 'Hola' }] }] })), null);
+});
+
+test('reading follows every page and says plainly when the key is refused', async () => {
+  const env = { CHATBASE_API_KEY: 'k', CHATBASE_AGENT_ID: 'ag' }, urls = [];
+  const paginas = [{ data: [exportada('a')], pagination: { hasMore: true, cursor: 'c2' } }, { data: [exportada('b')], pagination: { hasMore: false, cursor: null } }];
+  const r = await leerChats(env, '2026-12-01', { fetcher: async (u) => { urls.push(u); return new Response(JSON.stringify(paginas[urls.length - 1])); } });
+  assert.equal(r.ok, true); assert.equal(r.conversaciones.length, 2); assert.match(urls[0], /conversations\/export\?.*startDate=2026-12-01/); assert.match(urls[1], /cursor=c2/);
+  const no = await leerChats(env, '2026-12-01', { fetcher: async () => new Response('nope', { status: 401 }) });
+  assert.equal(no.ok, false); assert.match(no.error, /rechazó la clave/);
+  assert.match((await leerChats({}, '2026-12-01')).error, /CHATBASE_API_KEY/);
+});
+
+test("Claude's grades are read from the tool or from JSON, and junk is dropped", () => {
+  const herramienta = { content: [{ type: 'tool_use', input: { calificaciones: [{ i: 0, puntaje: 9, resuelta: true, resultado: 'raro', tema: 'precios', pregunta: 'precio', resumen: 'ok', problemas: [{ tipo: 'largo', cita: 'x', arreglo: 'y' }, { tipo: 'inventado' }], seguimiento: false, motivo: 'z' }, { i: 'no' }] } }] };
+  const [n] = leerCalificaciones(herramienta);
+  assert.equal(n.puntaje, 5); assert.equal(n.resultado, 'informado'); assert.equal(n.problemas.length, 1); assert.equal(n.motivo, '');
+  assert.equal(leerCalificaciones({ content: [{ type: 'text', text: 'Aquí: [{"i":0,"puntaje":2,"resuelta":false,"resultado":"abandono","tema":"otro","pregunta":"p","resumen":"r","problemas":[],"seguimiento":true,"motivo":"llamarle"}]' }] })[0].motivo, 'llamarle');
+});
+
+function claude(notas) {
+  const llamadas = [];
+  const fetcher = async (u, o) => { llamadas.push(JSON.parse(o.body)); return new Response(JSON.stringify({ content: [{ type: 'tool_use', input: { calificaciones: notas(llamadas.length) } }], stop_reason: 'tool_use' })); };
+  return { llamadas, fetcher };
+}
+
+test('only quiet conversations are graded, and new activity sends one back to be graded again', async () => {
+  const { d1 } = propia(), env = { DB: d1, ANTHROPIC_API_KEY: 'k' };
+  const vieja = normalizar(exportada('v')), viva = { ...normalizar(exportada('w')), actualizada: AHORA - QUIETA_MS / 2 };
+  await guardar(d1, [vieja, viva]);
+  const { llamadas, fetcher } = claude(() => [{ i: 0, puntaje: 4, resuelta: true, resultado: 'informado', tema: 'precios', pregunta: 'Precio del tour', resumen: 'Bien', problemas: [], seguimiento: false }]);
+  assert.deepEqual(await calificarPendientes(env, AHORA, { datos: 'Tour $700', fetcher }), { calificadas: 1 });
+  assert.match(llamadas[0].system, /Tour \$700/);
+  assert.match(llamadas[0].messages[0].content, /HUÉSPED: ¿Cuánto cuesta/);
+  assert.equal((await detalle(env, 'cb:v')).puntaje, 4);
+  // Same chat read again unchanged keeps its grade; with a new message it goes back in line.
+  await guardar(d1, [vieja]); assert.equal((await detalle(env, 'cb:v')).calificada, true);
+  await guardar(d1, [{ ...vieja, firma: 'otra' }]); assert.equal((await detalle(env, 'cb:v')).calificada, false);
+});
+
+test('a failing grade is retried at most three times', async () => {
+  const { d1 } = propia(), env = { DB: d1, ANTHROPIC_API_KEY: 'k' };
+  await guardar(d1, [normalizar(exportada('f'))]);
+  const roto = async () => new Response('boom', { status: 500 });
+  for (let i = 0; i < 4; i++) await calificarPendientes(env, AHORA, { datos: '', fetcher: roto });
+  assert.equal((await d1.prepare('SELECT intentos FROM conversaciones').first()).intentos, 3);
+});
+
+test('the report adds up scores, fixes and follow-ups; marking one done takes it off the list', async () => {
+  const { d1 } = propia(), env = { DB: d1, ANTHROPIC_API_KEY: 'k' };
+  await guardar(d1, ['a', 'b', 'c'].map((id) => normalizar(exportada(id))));
+  const { fetcher } = claude(() => [
+    { i: 0, puntaje: 5, resuelta: true, resultado: 'reservo_liga', tema: 'reservas', pregunta: 'Reservar tour', resumen: 'Bien', problemas: [], seguimiento: false },
+    { i: 1, puntaje: 2, resuelta: false, resultado: 'abandono', tema: 'eventos', pregunta: 'Boda de 80', resumen: 'No supo', problemas: [{ tipo: 'no_escalo', cita: 'No tengo esa información', arreglo: 'Bodas: mandar al WhatsApp de eventos' }], seguimiento: true, motivo: 'Mandarle el paquete de bodas' },
+    { i: 2, puntaje: 3, resuelta: true, resultado: 'fuera_de_tema', tema: 'otro', pregunta: 'Hola', resumen: 'Saludo', problemas: [], seguimiento: false },
+  ]);
+  await calificarPendientes(env, AHORA, { datos: '', fetcher });
+  const r = await reporte(env, 30, AHORA);
+  assert.equal(r.resumen.total, 3); assert.equal(r.resumen.calificadas, 2); assert.equal(r.resumen.puntaje, 3.5); assert.equal(r.resumen.resueltas, 50); assert.equal(r.resumen.malas, 1);
+  assert.equal(r.arreglos[0].tipo, 'no_escalo'); assert.equal(r.arreglos[0].ejemplos[0].arreglo, 'Bodas: mandar al WhatsApp de eventos');
+  assert.equal(r.seguimiento.length, 1); assert.equal(r.seguimiento[0].contacto, 'ana@example.com');
+  assert.equal(r.tendencia.length, 12); assert.equal(r.tendencia.at(-1).n, 2);
+  assert.ok(await marcarAtendida(env, r.seguimiento[0].id, AHORA));
+  assert.equal((await reporte(env, 30, AHORA)).seguimiento.length, 0);
+});
+
+test('the run reads 90 days the first time, then 3, and records what happened', async () => {
+  const { d1 } = propia(), urls = [];
+  const env = { DB: d1, CHATBASE_API_KEY: 'k', CHATBASE_AGENT_ID: 'ag', ANTHROPIC_API_KEY: 'k' };
+  const fetcher = async (u) => { urls.push(u);
+    if (u.includes('api.anthropic.com')) return new Response(JSON.stringify({ content: [{ type: 'tool_use', input: { calificaciones: [{ i: 0, puntaje: 4, resuelta: true, resultado: 'informado', tema: 'precios', pregunta: 'p', resumen: 'r', problemas: [], seguimiento: false }] } }] }));
+    if (u.includes('/export')) return new Response(JSON.stringify({ data: [exportada('z')], pagination: { hasMore: false } }));
+    return new Response(JSON.stringify({ instructions: 'Tour $700' })); };
+  const r = await sincronizarConversaciones(env, AHORA, { fetcher });
+  assert.deepEqual(r, { ok: true, leidas: 1, calificadas: 1 });
+  assert.match(urls.find((u) => u.includes('/export')), /startDate=2026-09-06/);
+  urls.length = 0; await sincronizarConversaciones(env, AHORA, { fetcher });
+  assert.match(urls.find((u) => u.includes('/export')), /startDate=2026-12-02/);
+  const est = await d1.prepare("SELECT * FROM conv_sync WHERE canal='chat'").first();
+  assert.equal(est.historia, 1); assert.equal(est.last_error, '');
+});
+
+test('transcripts and contacts are cleared after 120 days; the grade stays', async () => {
+  const { d1 } = propia(), env = { DB: d1, CHATBASE_API_KEY: 'k', CHATBASE_AGENT_ID: 'ag' };
+  await guardar(d1, [{ ...normalizar(exportada('old')), creada: AHORA - 130 * 86_400_000 }]);
+  await sincronizarConversaciones(env, AHORA, { fetcher: async () => new Response(JSON.stringify({ data: [], pagination: { hasMore: false } })) });
+  const c = await detalle(env, 'cb:old');
+  assert.equal(c.borrada, true); assert.equal(c.contacto, '');
+});
