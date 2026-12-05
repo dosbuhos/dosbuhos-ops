@@ -115,6 +115,6 @@ test('walk-ins imported from Guest Center are counted per day, never listed as r
   const s = await semana(env, { nombre: 'A', ventas: false }, LUNES, HOY, AHORA);
   const sab = s.dias.find((d) => d.fecha === '2026-11-28');
   assert.equal(sab.reservas.length, 1); assert.equal(sab.totales.personas, 4);
-  assert.deepEqual(sab.sinReservar, { visitas: 2, personas: 5 });
+  assert.deepEqual({ visitas: sab.sinReservar.visitas, personas: sab.sinReservar.personas, mesas: sab.sinReservar.mesas.length }, { visitas: 2, personas: 5, mesas: 2 });   // each walk-in also comes as a table for the timeline
   assert.equal(s.dias.find((d) => d.fecha === '2026-11-27').sinReservar, null);
 });

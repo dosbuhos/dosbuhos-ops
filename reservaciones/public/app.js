@@ -59,7 +59,7 @@ const IC = {
 };
 
 // ---------- State and address ----------
-const S = { pendTodos: false, vista: 'r', periodo: 'semana', fecha: HOY, datos: null, yo: null, abiertas: new Set(), huespedes: new Set(), lineas: new Set(), filtro: 'todo', orden: 'neto', mas: false, cargado: 0, error: null };
+const S = { mesasDe: new Set(), pendTodos: false, vista: 'r', periodo: 'semana', fecha: HOY, datos: null, yo: null, abiertas: new Set(), huespedes: new Set(), lineas: new Set(), filtro: 'todo', orden: 'neto', mas: false, cargado: 0, error: null };
 const clave = () => (S.vista === 'r' ? `r/${lunesDe(S.fecha)}` : `v/${S.periodo}/${S.fecha}`);
 function leerRuta() {
   const m = /^#(r|v)(?:\/(dia|semana|mes))?(?:\/(\d{4}-\d{2}-\d{2}))?$/.exec(location.hash);
@@ -74,6 +74,8 @@ async function api(camino) {
   const r = await fetch(`api${camino}${DEV_HOY ? `&hoy=${encodeURIComponent(DEV_HOY)}` : ''}`, { headers: { accept: 'application/json' } });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(j.error || 'No se pudo cargar. Revisa tu conexión e intenta de nuevo.'); e.status = r.status; throw e; }
+  const copia = Number(r.headers.get('x-pulso-copia'));      // set only when the service worker served the saved copy
+  Object.defineProperty(j, '_copia', { value: copia || 0, enumerable: false });
   return j;
 }
 
@@ -121,6 +123,7 @@ function pintar() {
   if (!S.datos) return;
   main.dataset.vista = S.vista;
   if (S.vista === 'r') pintarManifiesto(S.datos); else pintarVentas(S.datos);
+  if (S.datos._copia) main.insertAdjacentHTML('afterbegin', `<div class="aviso sin-red">${IC.alerta}<p><b>Sin conexión.</b> Mostrando lo guardado ${hace(S.datos._copia)}; se actualiza solo al volver la red.</p></div>`);
   dibujar();
   // The manifest opens on today: on the first paint of the current week, today's section comes to the top when
   // earlier days sit above it. Only once per week shown, so a refresh never moves the page under a finger.
@@ -269,6 +272,7 @@ hoja.addEventListener('click', (e) => { if (e.target === hoja || e.target.closes
 hoja.addEventListener('close', () => { if (history.state?.hoja) history.back(); });
 addEventListener('popstate', () => { if (hoja.open) hoja.close(); });
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ir-reserva]'); if (b) ir('r', b.dataset.irReserva); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-ver-dia]'); if (!b) return; const f = b.dataset.verDia; if (b.dataset.modo === 'mesas') S.mesasDe.add(f); else S.mesasDe.delete(f); pintar(); });
 
 // ---- New reservation: OpenTable has no booking API for us, so this opens OpenTable's own booking page with the date,
 // time and party filled in (the booking lands in OpenTable like any other and shows up here a few minutes later), or
@@ -353,6 +357,41 @@ function bloquePendientes(d) {
       : `<p class="todo-bien">${IC.palomita}Nada pendiente por ahora.</p>`}</section>`;
 }
 
+// ---- The day by table: tables down the side, hours across, each visit a block from seated (or booked) time to when
+// it finished (or two hours on). Double-booked tables show in red; walk-ins are grey. A block opens its reservation.
+const ORDEN_MESAS = ['PIR', 'PIC', 'ARC', 'M', 'REC', 'BAR'];
+const claveMesa = (m) => { const x = /^([A-Z]+)\s*(\d*)/.exec(m) || [m, m, '0']; const g = ORDEN_MESAS.indexOf(x[1]); return [g < 0 ? 99 : g, x[1], Number(x[2] || 0)]; };
+const porMesa = (a, b) => { const x = claveMesa(a), y = claveMesa(b); return x[0] - y[0] || x[1].localeCompare(y[1]) || x[2] - y[2]; };
+function lineaMesas(d) {
+  const minDe = (ms) => { const t = new Date(ms - SM); return t.getUTCHours() * 60 + t.getUTCMinutes(); };
+  const bloques = [];
+  for (const r of d.reservas) {
+    if (r.estado === 'cancelled' || r.estado === 'no_show' || !r.mesa) continue;
+    const a = r.sentado ? minDe(r.sentado) : r.hora ? minutosDe(r.hora) : null; if (a == null) continue;
+    const b = r.salio && r.salio > (r.sentado || 0) ? minDe(r.salio) : a + 120;
+    for (const m of String(r.mesa).toUpperCase().split(/\s*[+,]\s*/)) bloques.push({ m, a, b, id: r.id, txt: `${r.hora || ''} · ${r.personas || '?'} · ${r.huesped?.nombre ? esc(r.huesped.nombre.split(' ')[0]) : ''}`, c: `s-${estadoDe(r, d).c}` });
+  }
+  for (const w of d.sinReservar?.mesas || []) {
+    if (!w.mesa || w.inicio == null) continue;
+    const a = minDe(w.inicio), b = w.fin && w.fin > w.inicio ? minDe(w.fin) : a + 90;
+    for (const m of String(w.mesa).toUpperCase().split(/\s*[+,]\s*/)) bloques.push({ m, a, b, txt: `${horaDe(w.inicio)} · ${w.personas || '?'} · sin reservación`, c: 'walkin' });
+  }
+  if (!bloques.length) return '<p class="nada">Sin mesas asignadas todavía.</p>';
+  const t0 = Math.min(11 * 60, ...bloques.map((x) => Math.floor(x.a / 60) * 60)), t1 = Math.max(18 * 60, ...bloques.map((x) => Math.ceil(x.b / 60) * 60)), L = t1 - t0;
+  const pos = (v) => `${(((v - t0) / L) * 100).toFixed(2)}%`;
+  const mesas = [...new Set(bloques.map((x) => x.m))].sort(porMesa);
+  const horas = []; for (let h = t0; h <= t1; h += 60) horas.push(h);
+  const ya = d.hoy ? ahoraMin() : null;
+  const filas = mesas.map((m) => {
+    const mios = bloques.filter((x) => x.m === m).sort((x, y) => x.a - y.a);
+    return `<div class="fm"><span class="nm">${esc(m)}</span><div class="pista">${mios.map((x, i) => { const choca = mios.some((y, j) => j !== i && y.a < x.b && x.a < y.b);
+      return `<${x.id ? `button type="button" data-abrir="${esc(x.id)}"` : 'span'} class="bq ${x.c}${choca ? ' choca' : ''}" style="left:${pos(x.a)};width:${(((x.b - x.a) / L) * 100).toFixed(2)}%" title="${x.txt}">${x.txt}</${x.id ? 'button' : 'span'}>`; }).join('')}</div></div>`;
+  }).join('');
+  return `<div class="mesas-t" role="group" aria-label="Mesas por hora"><div class="ejes"><span class="nm"></span><div class="pista">${horas.map((h) => `<span style="left:${pos(h)}">${h / 60}:00</span>`).join('')}</div></div>
+    <div class="cuerpo-t" style="--n:${horas.length - 1}">${filas}${ya != null && ya > t0 && ya < t1 ? `<i class="ya-t" style="left:calc(64px + (100% - 64px) * ${((ya - t0) / L).toFixed(4)})"></i>` : ''}</div>
+    ${bloques.some((x) => x.c === 'walkin') ? '<p class="nota">Gris: sin reservación (de Guest Center). Rojo: dos visitas a la vez en la misma mesa.</p>' : '<p class="nota">Rojo: dos visitas a la vez en la misma mesa.</p>'}</div>`;
+}
+
 // The day's weather from Open-Meteo: what matters for an outdoor service is rain, heat and wind.
 function tiempo(c, { largo = false } = {}) {
   if (!c || c.max == null) return '';
@@ -391,11 +430,15 @@ function bloqueDia(d) {
           <a class="ir" href="${ruta('v', d.fecha, 'dia')}">Ver las ventas de ese día ›</a></div>`;
   }
   const activas = d.reservas.filter((r) => r.estado !== 'cancelled'), canceladas = d.reservas.filter((r) => r.estado === 'cancelled');
+  const pr = d.pronostico, esperan = pr && pr.sinReservar != null && !d.pasado ? t.personas + pr.sinReservar : null;
+  const linea = esperan != null ? `<p class="espera"><b>≈ ${num(esperan)} personas esperadas</b>: ${num(t.personas)} con reservación + ~${num(pr.sinReservar)} sin reservar (lo usual en ${DIAS[p.w]}, últimas ${pr.muestras} semanas)${pr.anio != null ? `. Hace un año: ${num(pr.anio)}` : ''}.</p>` : '';
+  const conMesas = activas.length + (d.sinReservar?.visitas || 0) >= 2, enMesas = conMesas && S.mesasDe.has(d.fecha);
+  const toggle = conMesas ? `<div class="seg2" role="group" aria-label="Ver como"><button type="button" data-ver-dia="${d.fecha}" data-modo="lista" aria-pressed="${!enMesas}">Lista</button><button type="button" data-ver-dia="${d.fecha}" data-modo="mesas" aria-pressed="${enMesas}">Mesas</button></div>` : '';
   // The arrivals strip earns its place from three reservations up (today has its own, in the panel on top).
-  const lista = d.reservas.length ? `${t.reservas >= 3 && !d.hoy ? `<div class="ritmo" data-franjas="${esc(JSON.stringify(d.franjas))}"></div>` : ''}${activas.length ? `<ul class="reservas">${activas.map((r) => filaReserva(r, d)).join('')}</ul>` : ''}
+  const lista = enMesas ? lineaMesas(d) : d.reservas.length ? `${t.reservas >= 3 && !d.hoy ? `<div class="ritmo" data-franjas="${esc(JSON.stringify(d.franjas))}"></div>` : ''}${activas.length ? `<ul class="reservas">${activas.map((r) => filaReserva(r, d)).join('')}</ul>` : ''}
       ${canceladas.length ? `<details class="fuera-lista"><summary>${cuantos(canceladas.length, 'cancelada', 'canceladas')}${IC.abajo}</summary><ul class="reservas">${canceladas.map((r) => filaReserva(r, d)).join('')}</ul></details>` : ''}`
     : `<p class="nada">${d.pasado ? 'No hubo reservaciones.' : 'Sin reservaciones por ahora.'}</p>`;
-  return `<section class="dia${d.hoy ? ' es-hoy' : ''}" id="dia-${d.fecha}"><div class="cab">${!d.pasado ? `<button class="ico mas-dia" type="button" data-nueva="${d.fecha}" aria-label="Nueva reservación el ${esc(fLargo(d.fecha))}">${IC.mas}</button>` : ''}<h2>${d.hoy ? `Hoy <span>${DIAS[p.w]} ${p.d}</span>` : `${mayus(DIAS[p.w])} ${p.d}`}${tiempo(d.clima)}</h2>${cab}</div>${lista}${sueltos}${parrot}</section>`;
+  return `<section class="dia${d.hoy ? ' es-hoy' : ''}" id="dia-${d.fecha}"><div class="cab">${!d.pasado ? `<button class="ico mas-dia" type="button" data-nueva="${d.fecha}" aria-label="Nueva reservación el ${esc(fLargo(d.fecha))}">${IC.mas}</button>` : ''}<h2>${d.hoy ? `Hoy <span>${DIAS[p.w]} ${p.d}</span>` : `${mayus(DIAS[p.w])} ${p.d}`}${tiempo(d.clima)}</h2>${cab}</div>${linea || toggle ? `<div class="sub-cab">${linea}${toggle}</div>` : ''}${lista}${sueltos}${parrot}</section>`;
 }
 
 // Covers per day, split: already served (or seated), confirmed, still to confirm.
@@ -412,11 +455,13 @@ function partesDia(x) {
 function pintarManifiesto(d) {
   const actual = d.hoy >= d.desde && d.hoy <= d.hasta, dif = Math.round((Date.parse(d.desde) - Date.parse(lunesDe(d.hoy))) / 604_800_000);
   paso(rangoTxt(d.desde, d.hasta), dif === 0 ? 'Esta semana' : dif === -1 ? 'Semana pasada' : dif === 1 ? 'Semana próxima' : '', { atras: ruta('r', d.anterior), adelante: ruta('r', d.siguiente), actual });
-  const partes = d.dias.map(partesDia), max = Math.max(1, ...partes.map((p) => p.hecha + p.conf + p.res));
+  const partes = d.dias.map(partesDia), extraDe = (x) => (x.fecha >= d.hoy && x.abierto && x.pronostico?.sinReservar ? x.pronostico.sinReservar : 0);
+  const max = Math.max(1, ...partes.map((p, i) => p.hecha + p.conf + p.res + extraDe(d.dias[i])));
   const tira = d.dias.map((x, i) => { const p = pf(x.fecha), q = partes[i], n = q.hecha + q.conf + q.res, alto = (v) => `${Math.max(v ? 4 : 0, (v / max) * 100).toFixed(1)}%`;   // of the column's height, which CSS sets per screen
-    const segs = [['hecha', q.hecha], ['conf', q.conf], ['res', q.res]].filter(([, v]) => v > 0).map(([k, v]) => `<i class="${k}" style="height:${alto(v)}"></i>`).join('');
+    const extra = extraDe(x);   // the usual walk-ins of that weekday, drawn open on top of what is booked
+    const segs = [['hecha', q.hecha], ['conf', q.conf], ['res', q.res], ['esperado', extra]].filter(([, v]) => v > 0).map(([k, v]) => `<i class="${k}" style="height:${alto(v)}"></i>`).join('');
     return `<button type="button" data-dia="${x.fecha}" class="${x.hoy ? 'es-hoy ' : ''}${x.abierto ? '' : 'cerrado'}" aria-label="${esc(`${fLargo(x.fecha)}: ${x.abierto ? `${cuantos(n, 'persona', 'personas')}${q.res ? `, ${q.res} sin confirmar` : ''}` : 'sin servicio'}`)}">
-      <span class="col${n ? '' : ' cero'}">${segs}</span><span class="n">${x.abierto ? num(n) : '–'}</span><span class="d">${DIA_C[p.w]} ${p.d}</span></button>`; }).join('');
+      <span class="col${n || extra ? '' : ' cero'}">${segs}</span><span class="n">${x.abierto ? num(n) : '–'}${extra ? `<small>≈${num(n + extra)}</small>` : ''}</span><span class="d">${DIA_C[p.w]} ${p.d}</span></button>`; }).join('');
   const t = d.totales, conf = partes.reduce((a, p) => a + p.conf, 0), res = partes.reduce((a, p) => a + p.res, 0), hecha = partes.reduce((a, p) => a + p.hecha, 0);
   const extra = [t.canceladas ? cuantos(t.canceladas, 'cancelada', 'canceladas') : '', t.noLlegaron ? cuantos(t.noLlegaron, 'no llegó', 'no llegaron') : '', t.prepagos ? `${cuantos(t.prepagos, 'prepago', 'prepagos')} sin reservación` : '', (() => { const w = d.dias.reduce((a, x) => a + (x.sinReservar?.personas || 0), 0); return w ? `${num(w)} personas llegaron sin reservar` : ''; })()].filter(Boolean);
   let izq = '';
@@ -429,7 +474,7 @@ function pintarManifiesto(d) {
   // today and the to-dos in a rail on the right (CSS places them).
   const semana = `<section class="bloque semana" aria-label="La semana"><div class="tot"><span class="grupo"><b>${num(t.personas)}</b><span>personas</span></span><span class="grupo"><b>${num(t.reservas)}</b><span>reservaciones</span></span></div>
     <div class="tira">${tira}</div>
-    <div class="clave">${hecha ? '<span><i class="hecha"></i>Atendidas</span>' : ''}${conf ? '<span><i></i>Confirmadas</span>' : ''}${res ? '<span><i class="res"></i>Sin confirmar</span>' : ''}${extra.length ? `<span>${mayus(extra.join(', '))}</span>` : ''}</div></section>`;
+    <div class="clave">${hecha ? '<span><i class="hecha"></i>Atendidas</span>' : ''}${conf ? '<span><i></i>Confirmadas</span>' : ''}${res ? '<span><i class="res"></i>Sin confirmar</span>' : ''}${d.dias.some(extraDe) ? '<span><i class="esperado"></i>Sin reservar, lo usual</span>' : ''}${extra.length ? `<span>${mayus(extra.join(', '))}</span>` : ''}</div></section>`;
   $('#nueva-paso').hidden = false; $('#nueva-paso').dataset.nueva = actual ? d.hoy : d.desde;
   let h = `<div class="col-izq">${izq}</div>${semana}<button class="fab" type="button" data-nueva="${actual ? d.hoy : d.desde}" aria-label="Nueva reservación">${IC.mas}<span>Nueva reservación</span></button>`;
   let cerrados = [];
@@ -679,3 +724,7 @@ setInterval(() => { if (!document.hidden && Date.now() - S.cargado > 290_000) ca
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - S.cargado > 120_000) cargar({ quieto: true }); });
 
 leerRuta(); armazon(); cargar();
+
+// Offline: the service worker keeps the last copy of the app and of each screen (sw.js).
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+addEventListener('online', () => cargar({ quieto: true }));

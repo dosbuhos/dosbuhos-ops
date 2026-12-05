@@ -106,6 +106,11 @@ first, same head count preferred). Managers get spend per person by how guests b
 OpenTable's invoice), head counts that differ by 2+, checks with no visit (walk-ins nobody logged) and the best guests
 of the last 90 days. The importer writes `booking_source` for every booking in the export.
 
+Forecast (`src/pronostico.js`): days ahead show booked guests plus the usual walk-ins of that weekday (Parrot dine-in
+guests minus seated reserved guests, last six of that weekday) and the same weekday a year ago. Each day can switch to
+"Mesas": a timeline by table (double bookings in red, walk-ins grey). Offline: `sw.js` serves the last copy of the app
+and each screen when the network fails, and the page says how old it is.
+
 Klaviyo never had these bookings, so it has no names for them. The importer also writes `huespedes-NN.sql` for this
 app's database (`DB`): the guest name, phone, visit notes (migration 0002), occasion and request (0003) of every
 `gc-` reservation, new or already stored; a walk-in gets one only when the host typed a real name or a phone. Notes show in the row (one line) and in full on the reservation sheet; a note

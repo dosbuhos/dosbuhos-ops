@@ -417,3 +417,28 @@ details.tabla th, details.tabla td { text-align: right; padding: 5px 3px; border
 .sin-reg svg { width: 16px; height: 16px; fill: none; stroke: var(--st-cerrar); stroke-width: 2; stroke-linecap: round; margin-top: 2px; }
 .sin-reg b { color: var(--text); font-weight: 650; }
 .ojo-t { color: var(--st-cerrar); font-size: .86rem; }
+
+/* ---- Forecast and the day by table ---- */
+.tira .col i.esperado, .clave i.esperado { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, transparent) 0 3px, transparent 3px 6px); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent); }
+.tira .n small { display: block; font-size: .68rem; font-weight: 600; color: var(--accent); font-stretch: 100%; margin-top: -2px; }
+.sub-cab { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; padding: 8px 16px; border-bottom: 1px solid var(--rule); background: var(--card); }
+.espera { margin: 0; font-size: .82rem; color: var(--muted); flex: 1 1 260px; } .espera b { color: var(--text); font-weight: 700; }
+.seg2 { display: inline-flex; border: 1px solid var(--rule-2); border-radius: 999px; padding: 2px; margin-left: auto; }
+.seg2 button { border: 0; background: none; border-radius: 999px; padding: 4px 12px; font-size: .8rem; font-weight: 650; color: var(--muted); min-height: 30px; }
+.seg2 button[aria-pressed="true"] { background: var(--noche); color: #fff; }
+.mesas-t { padding: 10px 12px 12px; overflow-x: auto; }
+.mesas-t > .ejes, .mesas-t .fm { display: grid; grid-template-columns: 52px minmax(560px, 1fr); gap: 12px; align-items: center; }
+.mesas-t .nm { font-size: .78rem; font-weight: 750; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.mesas-t .pista { position: relative; height: 30px; }
+.mesas-t .ejes .pista { height: 18px; } .mesas-t .ejes .pista span { position: absolute; transform: translateX(-50%); font-size: .7rem; color: var(--muted); }
+.mesas-t .cuerpo-t { position: relative; display: grid; gap: 4px; }
+.mesas-t .fm .pista { background: var(--soft) repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px calc(100% / var(--n))); border-radius: 6px; }
+.mesas-t .bq { position: absolute; top: 3px; bottom: 3px; border-radius: 6px; border: 0; padding: 0 6px; font-size: .72rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; color: #fff; background: var(--st, var(--accent)); display: flex; align-items: center; }
+.mesas-t .bq.s-atendida, .mesas-t .bq.s-sincerrar { --st: var(--st-hecha); } .mesas-t .bq.s-confirmada { --st: var(--st-conf); } .mesas-t .bq.s-reservada { --st: var(--st-res); color: #2b1d00; } .mesas-t .bq.s-enmesa { --st: var(--st-mesa); }
+.mesas-t .bq.walkin { background: color-mix(in srgb, var(--st-hecha) 30%, var(--card)); color: var(--text); box-shadow: inset 0 0 0 1px var(--st-hecha); }
+.mesas-t .bq.choca { box-shadow: 0 0 0 2px var(--st-falta); z-index: 1; }
+.mesas-t .ya-t { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 1.5px dashed var(--text); pointer-events: none; }
+main > *, .dia { min-width: 0; }                             /* a wide timeline scrolls inside its day, never widens the page */
+.mesas-t { max-width: 100%; }
+.mesas-t > .ejes, .mesas-t .cuerpo-t { min-width: 624px; }   /* the "now" line measures against the full drawing */
+.aviso.sin-red { grid-column: 1 / -1; background: color-mix(in srgb, var(--st-falta) 10%, var(--card)); border-color: color-mix(in srgb, var(--st-falta) 30%, var(--rule)); color: var(--text); }

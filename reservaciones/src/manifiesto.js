@@ -7,6 +7,7 @@ import { ventasDeLaSemana, diasAbiertos } from './ventas.js';
 import { estadoSync, RETENCION_DIAS } from './huespedes.js';
 import { clima } from './clima.js';
 import { cuentasLigadas, sueltasPorDia } from './cuentas.js';
+import { pronostico } from './pronostico.js';
 
 /** First day with complete reservations: the Klaviyo feed started on 22 Nov 2026, and the Guest Center import
  *  (scripts/importar-guestcenter.mjs, 24 Nov) filled in every booking, walk-in and guest from here on, future ones
@@ -106,7 +107,8 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
   const alcanzable = (id) => { const h = huespedes.get(id); return !!h && !!(telClave(h.phone) || correoClave(h.email)); };
   const sinReservar = new Map(), contacto = new Map();
   for (const r of vivasTodas) {
-    if (r.origin === 'walk-in') { const w = sinReservar.get(r.service_date) || { visitas: 0, personas: 0 }; w.visitas++; w.personas += r.party_size || 0; sinReservar.set(r.service_date, w); }
+    if (r.origin === 'walk-in') { const w = sinReservar.get(r.service_date) || { visitas: 0, personas: 0, mesas: [] }; w.visitas++; w.personas += r.party_size || 0;
+      w.mesas.push({ mesa: r.table_name || null, inicio: r.seated_at ?? r.scheduled_at, fin: r.done_at, personas: r.party_size }); sinReservar.set(r.service_date, w); }   // the timeline draws them
     // Contact captured, for the tables the house takes itself: walk-ins and phone bookings (online ones always have it).
     if ((r.origin === 'walk-in' || r.origin === 'phone') && r.status !== 'no_show') {
       const c = contacto.get(r.service_date) || { walkin: [0, 0], telefono: [0, 0] }, k = r.origin === 'walk-in' ? 'walkin' : 'telefono';
@@ -114,6 +116,9 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
     }
   }
   const reservas = todasLasFilas.filter((r) => r.origin !== 'walk-in');
+  // The days ahead: booked plus the usual walk-ins of that weekday, and the same weekday a year ago.
+  const futuros = rango(desde, hasta).filter((f) => f >= hoy);
+  const esperado = await pronostico(g, futuros, hoy).catch((e) => { console.log('pronostico', String(e)); return new Map(); });
   const antes = await historial(env, reservas, huespedes);
   const borradoAntesDe = sumarDias(hoy, -RETENCION_DIAS);
   const avisoHasta = sumarDias(FEED_DESDE, AVISO_DIAS);
@@ -153,6 +158,7 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
       sinReservar: sinReservar.get(fecha) || null,
       contacto: fecha <= hoy ? contacto.get(fecha) || null : null,
       ...(sueltas && fecha <= hoy ? { sinRegistro: sueltas.get(fecha) } : {}),
+      pronostico: esperado.get(fecha) || null,
       clima: tiempo.get(fecha) || null,
       prepagos: sueltos.map((c) => ({ hora: c.hora, experiencia: nombreExperiencia(c.experiencia), monto: c.monto, personas: c.personas, motivo: c.motivo })),
       ...(yo.ventas ? { ventas: v ?? null } : {}),
