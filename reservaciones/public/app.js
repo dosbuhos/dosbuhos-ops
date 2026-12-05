@@ -752,10 +752,12 @@ function pintarSaludTito(c) {
       <ul>${g.ejemplos.map((x) => `<li>${x.cita ? `<q>${esc(x.cita)}</q>` : ''}<p class="arreglo"><span>Arreglo sugerido</span>${esc(x.arreglo)}</p><button class="enlace" type="button" data-conv="${esc(x.id)}">${fuenteTxt(x.fuente)}, ${fDiaMes(x.fecha)} · ${esc(TEMA_TXT[x.tema] || '')} · ver conversación</button></li>`).join('')}</ul></details>`).join('')}</div>`, { ancho: true });
   else if (r.calificadas) h += figura('Qué arreglar', '', '<p class="nota">Sin problemas detectados en estas conversaciones.</p>', { ancho: true });
   if (c.tendencia.some((x) => x.n)) h += figura('Semana a semana', 'Calificación promedio de 1 a 5. Cuando un arreglo funciona, se nota aquí.', '<div class="lienzo" data-g="conv"></div>', { ancho: true });
+  // The two breakdowns pair up side by side; one alone takes the full width so no card sits half empty.
+  const solo = !(c.areas.length && c.temas.length);
   if (c.areas.length) h += figura('Por tema de negocio', 'Cuántas conversaciones hubo de cada cosa y cuántas siguen esperando a alguien.',
-    `<ol class="rango">${c.areas.map((t) => `<li><span class="nom">${esc(AREA_TXT[t.area] || t.area)}</span><span class="val">${num(t.n)}</span><span class="barra"><i style="width:${(t.n / Math.max(...c.areas.map((x) => x.n))) * 100}%"></i></span><span class="ap">${t.cola ? `${num(t.cola)} por atender` : 'nada pendiente'}</span></li>`).join('')}</ol>`);
+    `<ol class="rango">${c.areas.map((t) => `<li><span class="nom">${esc(AREA_TXT[t.area] || t.area)}</span><span class="val">${num(t.n)}</span><span class="barra"><i style="width:${(t.n / Math.max(...c.areas.map((x) => x.n))) * 100}%"></i></span><span class="ap">${t.cola ? `${num(t.cola)} por atender` : 'nada pendiente'}</span></li>`).join('')}</ol>`, { ancho: solo });
   if (c.temas.length) h += figura('Por tipo de pregunta', 'Qué tan bien sale cada tipo de pregunta.',
-    `<ol class="rango">${c.temas.map((t) => `<li><span class="nom">${esc(TEMA_TXT[t.tema] || t.tema)}</span><span class="val">${t.puntaje == null ? '–' : String(t.puntaje).replace('.', ',')}</span><span class="barra"><i style="width:${((t.puntaje || 0) / 5) * 100}%"></i></span><span class="ap">${cuantos(t.n, 'conversación', 'conversaciones')}${t.resueltas != null ? `, ${t.resueltas}% resueltas` : ''}</span></li>`).join('')}</ol>`);
+    `<ol class="rango">${c.temas.map((t) => `<li><span class="nom">${esc(TEMA_TXT[t.tema] || t.tema)}</span><span class="val">${t.puntaje == null ? '–' : String(t.puntaje).replace('.', ',')}</span><span class="barra"><i style="width:${((t.puntaje || 0) / 5) * 100}%"></i></span><span class="ap">${cuantos(t.n, 'conversación', 'conversaciones')}${t.resueltas != null ? `, ${t.resueltas}% resueltas` : ''}</span></li>`).join('')}</ol>`, { ancho: solo });
   main.innerHTML = h;
 }
 
