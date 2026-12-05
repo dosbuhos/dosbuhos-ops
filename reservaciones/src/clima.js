@@ -3,6 +3,7 @@
 // Past days come from the same call (past_days), so last week shows what the weather actually was.
 const URL_CLIMA = 'https://api.open-meteo.com/v1/forecast?latitude=20.9153&longitude=-100.7436'
   + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max'
+  + '&hourly=weather_code,temperature_2m,precipitation_probability,wind_speed_10m'
   + '&timezone=America%2FMexico_City&past_days=31&forecast_days=16';
 const VIGENCIA_MS = 60 * 60_000;                             // the forecast changes a few times a day; an hour is plenty
 
@@ -22,11 +23,22 @@ export async function clima(ahora = Date.now(), fetcher = fetch) {
   return memo.dias;
 }
 
+/** Service hours shown hour by hour (the restaurant opens 11:00 and closes around 18:00). */
+export const HORAS = [11, 12, 13, 14, 15, 16, 17, 18];
+
 export function leer(j) {
-  const d = j?.daily || {}, out = new Map();
+  const d = j?.daily || {}, hh = j?.hourly || {}, out = new Map();
+  const porDia = new Map();
+  (hh.time || []).forEach((t, i) => {
+    const f = String(t).slice(0, 10), h = Number(String(t).slice(11, 13));
+    if (!HORAS.includes(h)) return;
+    const n = (k) => (Array.isArray(hh[k]) && hh[k][i] != null ? Number(hh[k][i]) : null);
+    if (!porDia.has(f)) porDia.set(f, []);
+    porDia.get(f).push({ h, codigo: n('weather_code'), temp: n('temperature_2m'), lluvia: n('precipitation_probability'), viento: n('wind_speed_10m') });
+  });
   (d.time || []).forEach((f, i) => {
     const n = (k) => (Array.isArray(d[k]) && d[k][i] != null ? Number(d[k][i]) : null);
-    out.set(f, { codigo: n('weather_code'), max: n('temperature_2m_max'), min: n('temperature_2m_min'), lluvia: n('precipitation_probability_max'), mm: n('precipitation_sum'), viento: n('wind_speed_10m_max') });
+    out.set(f, { codigo: n('weather_code'), max: n('temperature_2m_max'), min: n('temperature_2m_min'), lluvia: n('precipitation_probability_max'), mm: n('precipitation_sum'), viento: n('wind_speed_10m_max'), horas: porDia.get(f) || [] });
   });
   return out;
 }

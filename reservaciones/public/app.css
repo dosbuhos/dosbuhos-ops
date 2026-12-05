@@ -442,3 +442,15 @@ main > *, .dia { min-width: 0; }                             /* a wide timeline 
 .mesas-t { max-width: 100%; }
 .mesas-t > .ejes, .mesas-t .cuerpo-t { min-width: 624px; }   /* the "now" line measures against the full drawing */
 .aviso.sin-red { grid-column: 1 / -1; background: color-mix(in srgb, var(--st-falta) 10%, var(--card)); border-color: color-mix(in srgb, var(--st-falta) 30%, var(--rule)); color: var(--text); }
+
+/* ---- Weather hour by hour ---- */
+.horas-clima { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; background: var(--soft); border-radius: 12px; padding: 6px 4px; }
+.dia > .horas-clima { margin: 8px 12px 0; }
+.hc { display: grid; justify-items: center; gap: 1px; padding: 2px 0; border-radius: 8px; font-variant-numeric: tabular-nums; }
+.hc .h { font-size: .7rem; color: var(--muted); font-weight: 600; }
+.hc .i { font-size: 1.05rem; line-height: 1.2; }
+.hc b { font-size: .9rem; font-weight: 750; font-stretch: 85%; }
+.hc .p { font-size: .68rem; font-weight: 700; min-height: 1em; color: var(--muted); }
+.hc.llueve { background: color-mix(in srgb, #2a78d6 12%, var(--card)); } .hc.llueve .p { color: #1f63c9; }
+.hc.sopla .p { color: var(--st-cerrar); }
+@media (prefers-color-scheme: dark) { .hc.llueve .p { color: #7fb2f0; } }

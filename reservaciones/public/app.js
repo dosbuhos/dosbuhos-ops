@@ -318,6 +318,7 @@ function bloqueHoy(dia) {
   return `<section class="bloque ahora" aria-label="Hoy">
     <div class="titulo"><h2>Hoy<span>${DIAS[pf(dia.fecha).w]} ${pf(dia.fecha).d}</span>${tiempo(dia.clima, { largo: true })}</h2><p class="total"><b>${num(total)}</b> ${total === 1 ? 'persona' : 'personas'}${vivas.length ? `<span>en ${cuantos(vivas.length, 'mesa', 'mesas')}</span>` : ''}</p></div>
     ${barra}
+    ${horasClima(dia.clima)}
     ${sig ? `<button class="siguiente" type="button" data-abrir="${esc(sig.id)}"><span class="h">${esc(sig.hora)}</span><span><span class="que">Siguiente llegada</span><span class="n">${nombreDe(sig)}</span><span class="p">${sig.personas ? cuantos(sig.personas, 'persona', 'personas') : 'personas sin dato'}${sig.mesa ? `, mesa ${esc(sig.mesa)}` : ''}</span></span><span class="en">${falta > 0 ? `en ${duracion(falta * 60_000)}` : 'ahora'}</span></button>`
       : `<p class="nota">${!vivas.length ? 'Sin reservaciones para hoy por ahora.' : tarde.length ? `No queda nadie por llegar. ${cuantos(tarde.length, 'reservación pasó', 'reservaciones pasaron')} su hora sin marcarse en OpenTable.` : 'No queda nadie por llegar.'}</p>`}
     ${dia.franjas.length ? `<div class="ritmo" data-franjas="${esc(JSON.stringify(dia.franjas))}" data-ya="${ya / 30}" style="padding:0"></div>` : ''}
@@ -401,6 +402,16 @@ function tiempo(c, { largo = false } = {}) {
   return `<span class="clima${lluvia || viento ? ' ojo' : ''}" title="Pronóstico Open-Meteo"><span aria-hidden="true">${e}</span>${partes}</span>`;
 }
 
+// The service hours one by one: an icon, the temperature, and the chance of rain when it matters, so a host can see at
+// a glance whether the 14:00 tables outside will need moving.
+const icono = (k) => (k >= 95 ? '⛈️' : k >= 80 ? '🌦️' : k >= 71 && k <= 77 ? '🌨️' : k >= 51 ? '🌧️' : k >= 45 ? '🌫️' : k === 3 ? '☁️' : k >= 1 ? '🌤️' : '☀️');
+function horasClima(c) {
+  if (!c?.horas?.length) return '';
+  return `<div class="horas-clima" role="list" aria-label="Pronóstico por hora">${c.horas.map((x) => { const lluvia = x.lluvia != null && x.lluvia >= 20, viento = x.viento != null && x.viento >= 30;
+    return `<div role="listitem" class="hc${lluvia ? ' llueve' : ''}${viento ? ' sopla' : ''}" title="${x.h}:00 · ${x.temp != null ? Math.round(x.temp) + '°' : ''}${x.lluvia != null ? ` · ${Math.round(x.lluvia)}% lluvia` : ''}${x.viento != null ? ` · viento ${Math.round(x.viento)} km/h` : ''}">
+      <span class="h">${x.h}</span><span class="i" aria-hidden="true">${icono(x.codigo ?? 0)}</span><b>${x.temp != null ? `${Math.round(x.temp)}°` : '–'}</b><span class="p">${lluvia ? `${Math.round(x.lluvia)}%` : viento ? `${Math.round(x.viento)} km/h` : ''}</span></div>`; }).join('')}</div>`;
+}
+
 // Contact captured on the tables the house takes itself (walk-ins and phone bookings): the share with a phone or email
 // in OpenTable, so they can get the post-visit email and be recognised next time. For managers.
 function bloqueContacto(d) {
@@ -431,6 +442,7 @@ function bloqueDia(d) {
   }
   const activas = d.reservas.filter((r) => r.estado !== 'cancelled'), canceladas = d.reservas.filter((r) => r.estado === 'cancelled');
   const pr = d.pronostico, esperan = pr && pr.sinReservar != null && !d.pasado ? t.personas + pr.sinReservar : null;
+  const clima = !d.pasado && !(d.hoy && $('.ahora')) ? horasClima(d.clima) : '';
   const linea = esperan != null ? `<p class="espera"><b>≈ ${num(esperan)} personas esperadas</b>: ${num(t.personas)} con reservación + ~${num(pr.sinReservar)} sin reservar (lo usual en ${DIAS[p.w]}, últimas ${pr.muestras} semanas)${pr.anio != null ? `. Hace un año: ${num(pr.anio)}` : ''}.</p>` : '';
   const conMesas = activas.length + (d.sinReservar?.visitas || 0) >= 2, enMesas = conMesas && S.mesasDe.has(d.fecha);
   const toggle = conMesas ? `<div class="seg2" role="group" aria-label="Ver como"><button type="button" data-ver-dia="${d.fecha}" data-modo="lista" aria-pressed="${!enMesas}">Lista</button><button type="button" data-ver-dia="${d.fecha}" data-modo="mesas" aria-pressed="${enMesas}">Mesas</button></div>` : '';
@@ -438,7 +450,7 @@ function bloqueDia(d) {
   const lista = enMesas ? lineaMesas(d) : d.reservas.length ? `${t.reservas >= 3 && !d.hoy ? `<div class="ritmo" data-franjas="${esc(JSON.stringify(d.franjas))}"></div>` : ''}${activas.length ? `<ul class="reservas">${activas.map((r) => filaReserva(r, d)).join('')}</ul>` : ''}
       ${canceladas.length ? `<details class="fuera-lista"><summary>${cuantos(canceladas.length, 'cancelada', 'canceladas')}${IC.abajo}</summary><ul class="reservas">${canceladas.map((r) => filaReserva(r, d)).join('')}</ul></details>` : ''}`
     : `<p class="nada">${d.pasado ? 'No hubo reservaciones.' : 'Sin reservaciones por ahora.'}</p>`;
-  return `<section class="dia${d.hoy ? ' es-hoy' : ''}" id="dia-${d.fecha}"><div class="cab">${!d.pasado ? `<button class="ico mas-dia" type="button" data-nueva="${d.fecha}" aria-label="Nueva reservación el ${esc(fLargo(d.fecha))}">${IC.mas}</button>` : ''}<h2>${d.hoy ? `Hoy <span>${DIAS[p.w]} ${p.d}</span>` : `${mayus(DIAS[p.w])} ${p.d}`}${tiempo(d.clima)}</h2>${cab}</div>${linea || toggle ? `<div class="sub-cab">${linea}${toggle}</div>` : ''}${lista}${sueltos}${parrot}</section>`;
+  return `<section class="dia${d.hoy ? ' es-hoy' : ''}" id="dia-${d.fecha}"><div class="cab">${!d.pasado ? `<button class="ico mas-dia" type="button" data-nueva="${d.fecha}" aria-label="Nueva reservación el ${esc(fLargo(d.fecha))}">${IC.mas}</button>` : ''}<h2>${d.hoy ? `Hoy <span>${DIAS[p.w]} ${p.d}</span>` : `${mayus(DIAS[p.w])} ${p.d}`}${tiempo(d.clima)}</h2>${cab}</div>${clima}${linea || toggle ? `<div class="sub-cab">${linea}${toggle}</div>` : ''}${lista}${sueltos}${parrot}</section>`;
 }
 
 // Covers per day, split: already served (or seated), confirmed, still to confirm.
