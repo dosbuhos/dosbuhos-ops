@@ -3,8 +3,8 @@
 // Read-only: nothing here writes to Chatbase.
 
 const BASE = 'https://www.chatbase.co/api/v2';
-/** Test and preview chats from the Chatbase dashboard: not guests. */
-const NO_HUESPED = new Set(['Playground', 'Action preview', 'Qna preview']);
+/** Test and preview chats (dashboard and API): not guests. */
+const NO_HUESPED = new Set(['Playground', 'Action preview', 'Qna preview', 'API']);   // API = our own tests; Tito has no API-facing guests
 
 export async function secreto(v) { try { return typeof v === 'string' ? v : (v && typeof v.get === 'function' ? (await v.get()) || '' : ''); } catch { return ''; } }
 
