@@ -53,7 +53,7 @@ function tarjetaSalud(s, compacta) {
   const nv = nivelSalud(s.score);
   const palabra = s.score >= 85 ? 'Al día' : s.score >= 55 ? 'Aceptable' : s.frescos === 0 ? 'Sin empezar' : 'Atrasado';
   return `<div class="card salud">
-    <div class="head"><h2>Salud del inventario</h2><a class="lnk" href="#salud">Ver detalle</a></div>
+    <div class="head"><h2>Salud del inventario</h2>${compacta ? '<a class="lnk toque" href="#salud">Ver detalle</a>' : ''}</div>
     <div class="marcador">
       <div class="aro ${nv}" style="--p:${s.score}"><b class="tnum">${s.score}</b></div>
       <div><b>${palabra}</b><p class="note">${s.frescos} de ${s.skus} vinos contados en los últimos ${s.dias} días${s.nunca ? ` · ${s.nunca} nunca contados` : ''}</p></div>
@@ -118,7 +118,7 @@ function pintaOrden() {
   const contables = o.lineas.filter((l) => !l.otro_almacen);
   main.innerHTML = `
     <div class="card orden">
-      <div class="head"><h2>${esc(o.ov)}</h2><span class="chip">${esc(o.estado || '')}</span></div>
+      <div class="head"><h2>${esc(o.ov)}</h2><span class="chip">${esc(ESTADO_OV[o.estado] || o.estado || '')}</span></div>
       <p class="cli">${esc(o.cliente)}</p>
       <dl class="datos">
         <div><dt>Fecha</dt><dd>${esc(o.fecha)}</dd></div>
@@ -158,35 +158,50 @@ function pintaPaso() {
       <div class="chips">${l.posicion ? `<span class="chip">${esc(l.posicion)}</span>` : '<span class="chip">sin posición</span>'}
         ${l.primero ? '<span class="chip ambar">primer conteo</span>' : ''}</div>
 
-      ${suelto ? '' : `<h3>¿Cuántas botellas sacaste?</h3>
-      ${stepper('surtido', r.surtido, `pedido ${n(l.pedido)}`)}`}
+      ${suelto ? '' : `<section class="bloque saca">
+        <h3>1 · ¿Cuántas botellas sacaste?</h3>
+        ${stepper('surtido', r.surtido, `pedido ${n(l.pedido)}`)}
+      </section>`}
 
-      <h3 class="${suelto ? '' : 'sep'}">${suelto ? 'Cuenta todo lo que hay de este vino' : 'Ahora cuenta todo lo que queda de este vino'}</h3>
-      <p class="note">En todas sus posiciones, no solo la tarima que abriste.</p>
+      <section class="bloque">
+        <h3>${suelto ? 'Cuenta todo lo que hay de este vino' : '2 · Ahora cuenta lo que queda'}</h3>
+        <p class="note">Todas las botellas de este vino, en todas sus posiciones, no solo la tarima que abriste.</p>
       <div class="cuenta">
-        ${conTarima ? campo('tarimas', 'Tarimas', r.tarimas, `${r.tarima} cajas`) : ''}
-        ${campo('cajas', 'Cajas', r.cajas, `${r.caja} botellas`)}
-        ${campo('sueltas', 'Botellas sueltas', r.sueltas, '')}
-      </div>
-      <div class="suma"><span>Total contado</span><b class="js-total tnum">0</b></div>
-      <button class="lnk chico" id="medidas">Caja de ${r.caja}${conTarima ? ` · tarima de ${r.tarima}` : ' · sin tarima'} — cambiar</button>
+        ${conTarima ? campo('tarimas', `Tarimas <i>de ${r.tarima} cajas</i>`, r.tarimas) : ''}
+        ${campo('cajas', `Cajas <i>de ${r.caja} botellas</i>`, r.cajas)}
+        ${campo('sueltas', 'Botellas sueltas', r.sueltas)}
+        </div>
+      </section>
+      <button class="lnk chico toque" id="medidas">Caja de ${r.caja}${conTarima ? ` · tarima de ${r.tarima}` : ' · sin tarima'} — cambiar</button>
+      <button class="lnk chico toque" id="cero">No queda ninguna botella</button>
       ${l.primero ? '<p class="note primero">Es la primera vez que se cuenta este vino, así que este número queda como su saldo inicial. No se compara contra nada.</p>' : ''}
     </div>
-    <div class="pie">
-      ${i > 0 ? '<button class="btn" id="atras2">Anterior</button>' : ''}
-      <button class="btn pri" id="siguiente">${i + 1 < ls.length ? 'Siguiente vino' : 'Revisar y cerrar'}</button>
+    <div class="pie conteo-pie">
+      <div class="suma"><span>Total contado</span><b class="js-total tnum">0</b></div>
+      <div class="botones">
+        ${i > 0 ? '<button class="btn" id="atras2">Anterior</button>' : ''}
+        <button class="btn pri" id="siguiente" disabled>${i + 1 < ls.length ? 'Siguiente vino' : 'Revisar y cerrar'}</button>
+      </div>
+      <p class="note centro js-pista">Captura el conteo para seguir</p>
     </div>`;
   const total = () => {
     const v = (k) => Math.max(0, Math.trunc(Number($(`[data-k="${k}"] input`)?.value || 0)));
     return (conTarima ? v('tarimas') * Number(r.tarima) * Number(r.caja) : 0) + v('cajas') * Number(r.caja) + v('sueltas');
   };
-  const refresca = () => ($('.js-total').textContent = n(total()) + ' bot');
-  main.addEventListener('input', refresca);
+  // Nothing advances until the wine has actually been counted. A blank screen tapped through would record zero
+  // and wipe that wine's balance, which is worse than no app at all — hence the explicit "no queda ninguna".
+  let tocado = r.contado != null;
+  const refresca = () => {
+    $('.js-total').textContent = n(total()) + ' bot';
+    $('#siguiente').disabled = !tocado;
+    $('.js-pista').hidden = tocado;
+  };
+  main.addEventListener('input', (e) => { if (e.target.closest('.cuenta')) tocado = true; refresca(); });
   $$('.step').forEach((s) => {
     const inp = $('input', s);
     $$('button', s).forEach((b) => b.onclick = () => {
-      const d = Number(b.dataset.d);
-      inp.value = Math.max(0, (Math.trunc(Number(inp.value) || 0)) + d);
+      inp.value = Math.max(0, (Math.trunc(Number(inp.value) || 0)) + Number(b.dataset.d));
+      if (s.dataset.k !== 'surtido') tocado = true;
       refresca();
     });
   });
@@ -199,15 +214,17 @@ function pintaPaso() {
   $('#siguiente').onclick = () => { guarda(); OV.paso++; pintaPaso(); };
   if ($('#atras2')) $('#atras2').onclick = () => { guarda(); OV.paso--; pintaPaso(); };
   $('#medidas').onclick = () => medidas(l, r, guarda);
+  $('#cero').onclick = () => { $$('.cuenta input').forEach((x) => (x.value = 0)); tocado = true; refresca(); };
 }
 
 const stepper = (k, valor, pie) => `<div class="step" data-k="${k}">
-    <button type="button" data-d="-1" aria-label="menos">−</button>
+    <button type="button" data-d="-1" aria-label="Quitar uno">−</button>
     <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" value="${valor}" aria-label="${k}">
-    <button type="button" data-d="1" aria-label="más">+</button>
+    <button type="button" data-d="1" aria-label="Agregar uno">+</button>
   </div>${pie ? `<p class="note centro">${esc(pie)}</p>` : ''}`;
 
-const campo = (k, etiqueta, valor, pie) => `<label class="campo"><span>${esc(etiqueta)}</span>${stepper(k, valor, pie)}</label>`;
+// `etiqueta` carries a small <i> with the unit, so the hint costs no extra line on a phone screen.
+const campo = (k, etiqueta, valor) => `<label class="campo"><span>${etiqueta}</span>${stepper(k, valor)}</label>`;
 
 // Case and pallet size, set where it is noticed: in front of the wine, mid-count.
 function medidas(l, r, guarda) {
@@ -417,6 +434,7 @@ function pideMotivosSuelto(s, faltan, cuenta) {
 }
 
 // ---------- Movimientos ----------
+const ESTADO_OV = { confirmed: 'confirmada', partially_shipped: 'surtida en parte', approved: 'aprobada', overdue: 'vencida', draft: 'borrador' };
 const ETIQUETA = { salida_ov: 'Salida OV', ajuste_conteo: 'Ajuste de conteo', traspaso: 'Traspaso', entrada: 'Entrada', devolucion: 'Devolución', merma: 'Merma', muestra: 'Muestra', base: 'Saldo inicial' };
 
 async function vMov() {
