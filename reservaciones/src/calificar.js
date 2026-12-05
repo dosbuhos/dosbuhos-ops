@@ -8,6 +8,17 @@ export const RESULTADOS = ['reservo_liga', 'informado', 'a_humano', 'abandono', 
 export const QUIEN = ['huesped', 'evento', 'operador', 'proveedor', 'prensa', 'otro'];
 export const PRIORIDAD = ['alta', 'media', 'baja'];
 export const TEMAS = ['reservas', 'horarios', 'precios', 'vinos', 'eventos', 'restaurante', 'ubicacion', 'otro'];
+// The business line a conversation belongs to: the tag the team filters the follow-up list by.
+export const AREAS = ['enoturismo', 'restaurante', 'eventos', 'vino', 'club', 'operador', 'proveedor', 'prensa', 'otro'];
+/** The tag from the older fields, for grades that came back without one. */
+export function areaDe({ tema, quien } = {}) {
+  if (quien === 'evento' || tema === 'eventos') return 'eventos';
+  if (['operador', 'proveedor', 'prensa'].includes(quien)) return quien;
+  if (tema === 'restaurante') return 'restaurante';
+  if (tema === 'vinos') return 'vino';
+  if (['reservas', 'horarios', 'precios', 'ubicacion'].includes(tema)) return 'enoturismo';
+  return 'otro';
+}
 
 const SISTEMA = (datos) => `Eres el gerente de experiencia de Bodega Dos Búhos y revisas, una por una, las conversaciones que tuvieron los asistentes automáticos de la casa con huéspedes reales. Al dueño le importa una cosa: que la gente reciba buena información de forma natural, porque hoy a la gente no le gusta hablar con bots que no responden bien. Califica con exigencia, como lo haría un buen anfitrión que escucha la conversación.
 
@@ -21,6 +32,7 @@ Para cada conversación entrega:
 - resuelta: true si la persona obtuvo lo que vino a buscar (respuesta correcta o la liga correcta para reservar).
 - resultado: reservo_liga (recibió la liga correcta para reservar), informado (preguntó y quedó respondido), a_humano (se le mandó con el equipo o pidió persona), abandono (se fue sin respuesta útil), sin_respuesta (el asistente no contestó), fuera_de_tema (spam, saludo suelto, algo ajeno).
 - tema: ${TEMAS.join(', ')}.
+- area (la línea de negocio, para que el equipo filtre): enoturismo (visita guiada, catas, picnic, petanca, visitar la bodega), restaurante (comer, mesa, menú del restaurante, menú degustación), eventos (bodas, eventos privados o de empresa, grupos de más de 10, cumpleaños con montaje), vino (comprar vino, tienda, envíos, precios de botellas, dónde encontrar nuestros vinos), club (El Círculo, membresía), operador (agencias y operadores de tours), proveedor (alguien que vende algo a la bodega), prensa, otro.
 - nombre: el nombre de la persona si aparece en la conversación (el asistente la saluda por su nombre o ella lo escribe); si no, vacío.
 - quien: huesped (quiere visitar, comer, comprar), evento (boda, evento privado o de empresa, grupo grande), operador (agencia u operador de tours), proveedor (vende algo a la bodega), prensa, otro.
 - pregunta: qué quería la persona, en una línea, en español.
@@ -40,10 +52,10 @@ Entrega el resultado llamando a la herramienta guardar_calificaciones, una sola 
 
 const HERRAMIENTA = { name: 'guardar_calificaciones', description: 'Guarda la calificación de cada conversación.',
   input_schema: { type: 'object', required: ['calificaciones'], properties: { calificaciones: { type: 'array', items: { type: 'object',
-    required: ['i', 'puntaje', 'resuelta', 'resultado', 'tema', 'quien', 'pregunta', 'resumen', 'problemas', 'seguimiento'],
+    required: ['i', 'puntaje', 'resuelta', 'resultado', 'tema', 'area', 'quien', 'pregunta', 'resumen', 'problemas', 'seguimiento'],
     properties: {
       i: { type: 'integer' }, puntaje: { type: 'integer', minimum: 1, maximum: 5 }, resuelta: { type: 'boolean' },
-      resultado: { type: 'string', enum: RESULTADOS }, tema: { type: 'string', enum: TEMAS }, nombre: { type: 'string' }, quien: { type: 'string', enum: QUIEN },
+      resultado: { type: 'string', enum: RESULTADOS }, tema: { type: 'string', enum: TEMAS }, area: { type: 'string', enum: AREAS }, nombre: { type: 'string' }, quien: { type: 'string', enum: QUIEN },
       pregunta: { type: 'string' }, resumen: { type: 'string' },
       problemas: { type: 'array', items: { type: 'object', required: ['tipo', 'cita', 'arreglo'], properties: { tipo: { type: 'string', enum: TIPOS }, cita: { type: 'string' }, arreglo: { type: 'string' } } } },
       seguimiento: { type: 'boolean' }, motivo: { type: 'string' }, prioridad: { type: 'string', enum: PRIORIDAD } } } } } } };
@@ -61,6 +73,7 @@ export function leerCalificaciones(j) {
     i: x.i, puntaje: Math.min(5, Math.max(1, x.puntaje)), resuelta: !!x.resuelta,
     resultado: RESULTADOS.includes(x.resultado) ? x.resultado : 'informado', tema: TEMAS.includes(x.tema) ? x.tema : 'otro',
     nombre: corta(x.nombre, 80), quien: QUIEN.includes(x.quien) ? x.quien : 'otro',
+    area: AREAS.includes(x.area) ? x.area : areaDe({ tema: x.tema, quien: x.quien }),
     pregunta: corta(x.pregunta, 200), resumen: corta(x.resumen, 400),
     problemas: (Array.isArray(x.problemas) ? x.problemas : []).filter((p) => p && TIPOS.includes(p.tipo)).slice(0, 6).map((p) => ({ tipo: p.tipo, cita: corta(p.cita, 220), arreglo: corta(p.arreglo, 320) })),
     seguimiento: !!x.seguimiento, motivo: x.seguimiento ? corta(x.motivo, 240) : '', prioridad: x.seguimiento ? (PRIORIDAD.includes(x.prioridad) ? x.prioridad : 'media') : '' }));

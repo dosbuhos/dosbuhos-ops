@@ -3,9 +3,11 @@
 //   GET  /api/semana?d=YYYY-MM-DD            the week that day falls in (Monday to Sunday)
 //   GET  /api/ventas?p=dia|semana|mes&d=...  sales of that period (Hub roles editor and admin only)
 //   POST /api/sincronizar                    read guests from Klaviyo now (admins)
-//   GET  /api/conversaciones?dias=7|30|90    the bots' conversations, graded (managers)
-//   GET  /api/conversacion?id=...            one conversation with its transcript (managers)
+//   GET  /api/conversaciones?dias=7|30|90    the bots' conversations, graded, and the follow-up list (everyone in Pulso)
+//   GET  /api/conversacion?id=...            one conversation with its transcript (everyone in Pulso)
 //   POST /api/conversacion/atendida          {id, si} follow-up done or not (managers)
+//   POST /api/conversacion/estado            {id, estado, nota} pendiente|contactado|resuelto|descartado (everyone in Pulso)
+//   POST /api/responsable                    {area, nombre, telefono} who gets each tag's list by WhatsApp (managers)
 //   POST /api/conversaciones/sincronizar     read and grade now (admins)
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
@@ -13,7 +15,7 @@ import { esFecha, fechaLocal, lunesDe } from './fechas.js';
 import { semana } from './manifiesto.js';
 import { ventas, PERIODOS } from './ventas.js';
 import { sincronizar } from './huespedes.js';
-import { sincronizarConversaciones, reporte, detalle, marcarAtendida } from './conversaciones.js';
+import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable } from './conversaciones.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' } });
 const mal = (msg, status = 400) => json({ error: msg }, status);
@@ -59,12 +61,17 @@ async function api(request, env, ctx, url, yo) {
     if (!yo.admin) return mal('Solo administradores', 403);
     return json(await sincronizar(env, ahora));
   }
+  // Follow-up is the whole team's job: everyone in Pulso already sees guests' contacts on the manifest.
+  if (p === '/responsable' && M === 'POST') {
+    if (!yo.ventas) return mal('Solo gerencia asigna responsables', 403);
+    const b = await request.json().catch(() => ({}));
+    return (await guardarResponsable(env, b, ahora)) ? json({ ok: true }) : mal('Tema inválido');
+  }
   if (p.startsWith('/conversacion')) {
-    if (!yo.ventas) return mal('Las conversaciones son para gerencia. Pide acceso a quien administra el Hub.', 403);
     if (M === 'GET' && p === '/conversaciones') {
       const dias = Number(url.searchParams.get('dias') || 30);
       if (![7, 30, 90].includes(dias)) return mal('Periodo inválido');
-      return json({ ...(await reporte(env, dias, ahora)), hoy, yo: { nombre: yo.nombre, ventas: true, admin: yo.admin } });
+      return json({ ...(await reporte(env, dias, ahora)), hoy, yo: { nombre: yo.nombre, ventas: yo.ventas, admin: yo.admin } });
     }
     if (M === 'GET' && p === '/conversacion') {
       const c = await detalle(env, String(url.searchParams.get('id') || ''));
@@ -72,7 +79,12 @@ async function api(request, env, ctx, url, yo) {
     }
     if (M === 'POST' && p === '/conversacion/atendida') {
       const b = await request.json().catch(() => ({}));
-      return (await marcarAtendida(env, String(b.id || ''), ahora, b.si !== false)) ? json({ ok: true }) : mal('No existe esa conversación', 404);
+      return (await marcarAtendida(env, String(b.id || ''), ahora, b.si !== false, yo.nombre)) ? json({ ok: true }) : mal('No existe esa conversación', 404);
+    }
+    if (M === 'POST' && p === '/conversacion/estado') {
+      const b = await request.json().catch(() => ({}));
+      const nota = typeof b.nota === 'string' ? b.nota : null;
+      return (await marcarEstado(env, String(b.id || ''), { estado: String(b.estado ?? ''), nota, quien: yo.nombre || '' }, ahora)) ? json({ ok: true, atiende: yo.nombre || '', estadoEn: ahora }) : mal('No existe esa conversación o el estado no es válido', 404);
     }
     if (M === 'POST' && p === '/conversaciones/sincronizar') {
       if (!yo.admin) return mal('Solo administradores', 403);

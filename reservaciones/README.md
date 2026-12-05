@@ -16,13 +16,16 @@ Spanish UI. Worker `reservaciones`, behind the Hub at `apps.dosbuhos.com/reserva
 - **Ventas** (Hub roles editor and admin): ‹ › by day, week or month. Net sales, guests, tickets and tips against the
   previous period and the same weekdays a year earlier; sales by day, by hour, by line of business, top products,
   payments by type, twelve weeks of trend. Every chart has its table.
-- **Conversaciones** (editor and admin): Tito Alba's chats (Chatbase: website, Instagram, Messenger), each graded by
-  Claude 45 minutes after its last message: score 1 to 5, resolved or not, outcome, topic, problems with the bot's own
-  words and a suggested fix, and whether the team should follow up (with the person's name, who they are and a
-  priority). "Por contactar" leads the page: the team's queue, most urgent first, each with what they wanted, a summary,
-  what to do, and buttons to answer (WhatsApp with a prefilled message when they left a phone, email, or the Meta inbox
-  for Instagram/Messenger) plus "Listo". Then the average, share resolved, 12 weeks of trend, "Qué arreglar", topics and
-  the list; a sheet shows the transcript. Newest chats are graded first. Advice only: nothing is written back to Chatbase. Bonnie's calls join when her API is open.
+- **Conversaciones** (everyone in Pulso): the team's follow-up inbox for Tito Alba's chats (Chatbase: website,
+  Instagram, Messenger). Claude grades each chat 45 minutes after its last message: score 1 to 5, resolved or not, a
+  business tag (enoturismo, restaurante, eventos, vino, club, operador, proveedor, prensa, otro), the person's name, what
+  they wanted, a summary, problems with suggested fixes, and whether a person should follow up (with priority and what to
+  do). **Seguimiento** (`#c/30`) leads with how the period went (good / so-so / bad bar), then tabs Por atender, En
+  contacto, Cerradas, tag chips, and one full-width card per person: contact buttons (WhatsApp, email, Meta inbox), a note
+  for the team, and status buttons En contacto / Resuelto / No aplica, recorded with who and when. Any conversation can be
+  flagged by hand from its sheet. "Mandar listas por WhatsApp" sends each tag's open list to whoever handles it (saved per
+  tag by managers), each item with a link (`#c/30/conv/<id>`) that opens it in Pulso to mark. **Salud de Tito**
+  (`#c/30/tito`): average, share resolved, Qué arreglar, 12 weeks of trend, by tag and by question type.
 
 ## Where the data comes from
 
@@ -63,9 +66,11 @@ every three minutes when the manifest finds a reservation without a guest. A gue
 | `GET /api/semana?d=YYYY-MM-DD` | The week that day falls in (Monday to Sunday): days, reservations, guests, estimates, day sales for those who may see them |
 | `GET /api/ventas?p=dia\|semana\|mes&d=YYYY-MM-DD` | Sales of that period. 403 for the Hub role viewer |
 | `POST /api/sincronizar` | Read guests from Klaviyo now (admins) |
-| `GET /api/conversaciones?dias=7\|30\|90` | Graded conversations of that period (editor, admin) |
+| `GET /api/conversaciones?dias=7\|30\|90` | Graded conversations of that period, follow-up list, tags (everyone) |
 | `GET /api/conversacion?id=...` | One conversation with its transcript and grade |
-| `POST /api/conversacion/atendida` | `{id, si}`: follow-up done (or undone) |
+| `POST /api/conversacion/atendida` | `{id, si}`: follow-up done (or undone); older call |
+| `POST /api/conversacion/estado` | `{id, estado, nota}`: pendiente, contactado, resuelto, descartado or '' (everyone) |
+| `POST /api/responsable` | `{area, nombre, telefono}`: who gets each tag's list by WhatsApp (editor, admin) |
 | `POST /api/conversaciones/sincronizar` | Read and grade now (admins) |
 | anything else | Static files in `public/` (no data in them) |
 

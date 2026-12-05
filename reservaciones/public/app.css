@@ -500,7 +500,7 @@ q { font-style: italic; color: var(--muted); font-size: .9rem; } q::before { con
 .s-m { font-size: .9rem; background: color-mix(in srgb, var(--accent) 8%, var(--card)); border-radius: 8px; padding: 7px 10px; display: grid; gap: 1px; } .s-m span { font-size: .72rem; font-weight: 750; color: var(--accent); }
 .s-c { font-size: .82rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .acc-s { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; } .acc-s .btn { min-height: 36px; padding: 0 12px; font-size: .84rem; }
-.acc-s .btn.wa { background: #1f9d57; border-color: #1f9d57; color: #fff; } .acc-s .btn.listo { margin-left: auto; }
+.btn.wa { background: #1f9d57; border-color: #1f9d57; color: #fff; } .btn.wa svg { width: 16px; height: 16px; }
 .cola.vacia header p { color: var(--st-conf); }
 .pend-c { color: var(--st-falta); font-weight: 750; }
 .convs { display: grid; } .convs li { border-top: 1px solid var(--rule); }
@@ -514,7 +514,62 @@ q { font-style: italic; color: var(--muted); font-size: .9rem; } q::before { con
 .chat .bot { justify-self: start; background: var(--soft); border-bottom-left-radius: 4px; }
 @media (min-width: 1100px) {
   main[data-vista="c"] { max-width: 1120px; grid-template-columns: 1fr 1fr; align-items: start; }
+  main[data-vista="c"][data-sub="seguimiento"] { grid-template-columns: 1fr; }
   main[data-vista="c"] > .ancho, main[data-vista="c"] > .pie, main[data-vista="c"] > .aviso { grid-column: 1 / -1; }
 }
 .arreglos summary svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; transition: transform .15s; }
 .acc-s .btn svg { width: 16px; height: 16px; }
+
+/* ---------- Seguimiento: the team's follow-up inbox ---------- */
+/* Business tags: one muted hue each, text in the hue on a light wash of it; same in dark mode, lifted. */
+.a-eventos { --tc: #9b3d6b; } .a-enoturismo { --tc: #2f7a3a; } .a-restaurante { --tc: #b0532a; } .a-vino { --tc: #7a2d3f; } .a-club { --tc: #8a6a12; }
+.a-operador { --tc: #2f5f8a; } .a-proveedor { --tc: #5d6870; } .a-prensa { --tc: #5048a0; } .a-otro { --tc: #5d6870; }
+@media (prefers-color-scheme: dark) {
+  .a-eventos { --tc: #e58ab6; } .a-enoturismo { --tc: #7fcf86; } .a-restaurante { --tc: #f0a07a; } .a-vino { --tc: #e88a9e; } .a-club { --tc: #e3c15a; }
+  .a-operador { --tc: #8ab8e8; } .a-proveedor { --tc: #a3aeb5; } .a-prensa { --tc: #aaa3f0; } .a-otro { --tc: #a3aeb5; }
+}
+.tag[class*="a-"] { color: var(--tc, var(--muted)); background: color-mix(in srgb, var(--tc, var(--muted)) 11%, var(--card)); border-color: color-mix(in srgb, var(--tc, var(--muted)) 32%, var(--rule)); }
+.seg-cab { padding: 14px; display: grid; gap: 12px; }
+.seg-fila { display: grid; gap: 10px; align-items: center; }
+@media (min-width: 720px) { .seg-fila { grid-template-columns: minmax(0, 1fr) auto; gap: 18px; } }
+.como-fue { display: grid; gap: 7px; } .como-fue p { font-size: .9rem; }
+.pila { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; }
+.pila i { min-width: 4px; } .pila .bien { background: var(--ok); } .pila .regular { background: var(--st-res); } .pila .mal { background: var(--bad); }
+.salud-btn { display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--rule-2); background: var(--soft); color: var(--text); text-decoration: none; }
+.salud-btn span:first-child { font-weight: 700; font-size: .9rem; } .salud-btn b { font-size: 1.5rem; font-weight: 800; font-stretch: 72%; justify-self: end; line-height: 1; }
+.salud-btn b small { font-size: .8rem; color: var(--muted); } .salud-btn .ver { grid-column: 1 / -1; color: var(--accent); font-size: .8rem; font-weight: 700; display: inline-flex; align-items: center; gap: 2px; }
+.salud-btn .ver svg { width: 14px; height: 14px; } .salud-btn:hover { border-color: var(--accent); }
+.cola { padding: 0 14px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; } .cola > * { min-width: 0; }
+.cola-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--rule); }
+.cola-top .btn.wa { min-height: 38px; padding: 0 14px; font-size: .86rem; margin: 6px 0; }
+.tabs-s { display: flex; gap: 4px; overflow-x: auto; }
+.tabs-s button { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 8px; border: 0; border-bottom: 3px solid transparent; background: none; font: inherit; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.tabs-s button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.tabs-s .cuenta-c { background: var(--soft); color: var(--muted); border: 1px solid var(--rule); } .tabs-s .cuenta-c.rojo { background: var(--st-falta); color: #fff; border-color: var(--st-falta); }
+.chips .chip { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--tc, var(--muted)) 35%, var(--rule)); background: var(--card); color: var(--tc, var(--text)); font: inherit; font-size: .84rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+.chips .chip b { font-weight: 800; color: var(--text); } .chips .chip[aria-pressed="true"] { background: var(--tc, var(--noche)); border-color: var(--tc, var(--noche)); color: var(--card); } .chips .chip[aria-pressed="true"] b { color: var(--card); }
+.vacio-s { padding: 18px 2px; color: var(--st-conf); }
+.seguir li { gap: 7px; }
+.seguir li.e-contactado { border-left-color: var(--accent); }
+.seguir li.e-resuelto, .seguir li.e-descartado { border-left-color: var(--rule); opacity: .92; }
+.s-est { font-size: .8rem; color: var(--muted); } .s-est b { color: var(--accent); font-weight: 750; } .s-est.e-resuelto b { color: var(--ok); } .s-est.e-descartado b { color: var(--muted); }
+.s-nota input { width: 100%; min-height: 38px; border: 1px dashed var(--rule-2); border-radius: 10px; background: transparent; padding: 0 10px; font: inherit; font-size: .86rem; color: var(--text); }
+.s-nota input:focus { border-style: solid; border-color: var(--accent); outline: none; background: var(--card); }
+.s-nota input:not(:placeholder-shown) { border-style: solid; background: var(--soft); }
+.acc-s { justify-content: space-between; } .contacto-s, .estado-s { display: flex; flex-wrap: wrap; gap: 6px; }
+.btn.listo { background: var(--ok); border-color: var(--ok); color: #fff; } .btn.listo svg { width: 16px; height: 16px; }
+.btn.tenue { color: var(--muted); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* How each conversation went, in the all-conversations list */
+.fue { grid-row: span 2; font-size: .72rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; white-space: nowrap; min-width: 78px; text-align: center; }
+.fue.bien { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, var(--card)); } .fue.regular { color: var(--st-cerrar); background: color-mix(in srgb, var(--st-res) 16%, var(--card)); }
+.fue.mal { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--card)); } .fue.pend, .fue.fuera { color: var(--muted); background: var(--soft); }
+.convs small .tag { margin-right: 6px; vertical-align: 1px; }
+.volver { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 700; text-decoration: none; padding: 6px 2px; grid-column: 1 / -1; }
+/* Sending lists by WhatsApp */
+.envios { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 12px; }
+.env-a { border: 1px solid var(--rule); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
+.env-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .env-cab small { color: var(--muted); font-size: .8rem; }
+.env-resp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } .env-resp label { display: grid; gap: 3px; font-size: .75rem; color: var(--muted); font-weight: 650; }
+.env-resp input { width: 100%; min-width: 0; min-height: 40px; border: 1px solid var(--rule-2); border-radius: 10px; padding: 0 10px; font: inherit; color: var(--text); background: var(--card); }
+.env-a .btn.wa { justify-self: start; }

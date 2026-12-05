@@ -110,3 +110,34 @@ test('transcripts and contacts are cleared after 120 days; the grade stays', asy
   const c = await detalle(env, 'cb:old');
   assert.equal(c.borrada, true); assert.equal(c.contacto, '');
 });
+
+test('the follow-up list works like a small CRM: tags, staff status with note and who, manual flags, and who handles each tag', async () => {
+  const { d1 } = propia(), env = { DB: d1, ANTHROPIC_API_KEY: 'k' };
+  const { marcarEstado, guardarResponsable } = await import('../src/conversaciones.js');
+  const boda = normalizar(exportada('b')), buena = { ...normalizar(exportada('g')), actualizada: AHORA - 3 * 3600_000 };   // graded newest first: the wedding is i=0
+  await guardar(d1, [boda, buena]);
+  const { fetcher } = claude(() => [
+    { i: 0, puntaje: 2, resuelta: false, resultado: 'a_humano', tema: 'eventos', area: 'eventos', quien: 'evento', pregunta: 'Boda para 120', resumen: 'r', problemas: [], seguimiento: true, motivo: 'Mandar paquete', prioridad: 'alta' },
+    { i: 1, puntaje: 5, resuelta: true, resultado: 'informado', tema: 'precios', quien: 'huesped', pregunta: 'Precio del tour', resumen: 'r', problemas: [], seguimiento: false },
+  ]);
+  await calificarPendientes(env, AHORA, { datos: 'x', fetcher });
+  let r = await reporte(env, 30, AHORA);
+  assert.equal(r.seguimiento.length, 1); assert.equal(r.seguimiento[0].area, 'eventos'); assert.equal(r.seguimiento[0].estado, 'nuevo');
+  assert.equal(r.conversaciones.find((x) => x.id === 'cb:g').area, 'enoturismo');           // no tag from Claude: taken from the topic
+  assert.equal(r.resumen.bien, 1); assert.equal(r.resumen.malas, 1);
+  // In contact, with a note and who did it: still in the list, under "En contacto".
+  assert.equal(await marcarEstado(env, 'cb:b', { estado: 'contactado', nota: 'Le mandé el paquete', quien: 'Melanie' }, AHORA), true);
+  r = await reporte(env, 30, AHORA);
+  assert.equal(r.resumen.contactados, 1); assert.equal(r.resumen.porAtender, 0);
+  assert.deepEqual([r.seguimiento[0].nota, r.seguimiento[0].atiende], ['Le mandé el paquete', 'Melanie']);
+  // Resolved leaves the list and shows under closed; a good chat flagged by hand joins the list.
+  await marcarEstado(env, 'cb:b', { estado: 'resuelto', quien: 'Melanie' }, AHORA);
+  await marcarEstado(env, 'cb:g', { estado: 'pendiente', quien: 'Eric' }, AHORA);
+  r = await reporte(env, 30, AHORA);
+  assert.deepEqual(r.seguimiento.map((x) => x.id), ['cb:g']); assert.equal(r.cerradas[0].id, 'cb:b'); assert.equal(r.cerradas[0].nota, 'Le mandé el paquete');
+  assert.equal(await marcarEstado(env, 'cb:g', { estado: 'raro' }, AHORA), false);
+  // Who handles a tag.
+  assert.equal(await guardarResponsable(env, { area: 'eventos', nombre: 'Melanie', telefono: '415 139 0978' }, AHORA), true);
+  assert.equal(await guardarResponsable(env, { area: 'inventado', nombre: 'x' }, AHORA), false);
+  assert.deepEqual((await reporte(env, 30, AHORA)).responsables.map((x) => ({ ...x })), [{ area: 'eventos', nombre: 'Melanie', telefono: '4151390978' }]);
+});

@@ -4,7 +4,7 @@
 //   reporte(env, dias, ahora)               the screen's data for the last `dias` days
 //   detalle(env, id)                        one conversation with its transcript and grade
 import { leerChats, instruccionesTito } from './chatbase.js';
-import { calificarLote, TIPOS } from './calificar.js';
+import { calificarLote, TIPOS, AREAS } from './calificar.js';
 import { fechaLocal } from './fechas.js';
 
 const DIA = 86_400_000;
@@ -41,8 +41,8 @@ export async function calificarPendientes(env, ahora, { max = POR_CORRIDA, datos
     try {
       const notas = await calificarLote(env, lote, instrucciones, fetcher);
       const hechas = new Set();
-      await env.DB.batch(notas.map((n) => { hechas.add(lote[n.i].id); return env.DB.prepare(`UPDATE conversaciones SET calificada=?, puntaje=?, resuelta=?, resultado=?, tema=?, pregunta=?, resumen=?, problemas=?, seguimiento=?, motivo=?, nombre=?, quien=?, prioridad=? WHERE id=?`)
-        .bind(ahora, n.puntaje, n.resuelta ? 1 : 0, n.resultado, n.tema, n.pregunta, n.resumen, JSON.stringify(n.problemas), n.seguimiento ? 1 : 0, n.motivo, n.nombre, n.quien, n.prioridad, lote[n.i].id); }));
+      await env.DB.batch(notas.map((n) => { hechas.add(lote[n.i].id); return env.DB.prepare(`UPDATE conversaciones SET calificada=?, puntaje=?, resuelta=?, resultado=?, tema=?, pregunta=?, resumen=?, problemas=?, seguimiento=?, motivo=?, nombre=?, quien=?, prioridad=?, area=? WHERE id=?`)
+        .bind(ahora, n.puntaje, n.resuelta ? 1 : 0, n.resultado, n.tema, n.pregunta, n.resumen, JSON.stringify(n.problemas), n.seguimiento ? 1 : 0, n.motivo, n.nombre, n.quien, n.prioridad, n.area, lote[n.i].id); }));
       calificadas += hechas.size;
       const faltan = lote.filter((c) => !hechas.has(c.id));
       if (faltan.length) await env.DB.batch(faltan.map((c) => env.DB.prepare('UPDATE conversaciones SET intentos = intentos + 1 WHERE id=?').bind(c.id)));
@@ -80,7 +80,7 @@ const lunes = (ms) => { const f = fechaLocal(ms), d = new Date(`${f}T12:00:00Z`)
 /** Everything the screen shows for the last `dias` days, plus 12 weeks of trend. */
 export async function reporte(env, dias, ahora) {
   const db = env.DB, desde = ahora - dias * DIA;
-  const filas = await todos(db, `SELECT id, canal, fuente, creada, actualizada, mensajes, contacto, calificada, puntaje, resuelta, resultado, tema, pregunta, resumen, problemas, seguimiento, motivo, atendida, nombre, quien, prioridad
+  const filas = await todos(db, `SELECT id, canal, fuente, creada, actualizada, mensajes, contacto, calificada, puntaje, resuelta, resultado, tema, pregunta, resumen, problemas, seguimiento, motivo, atendida, nombre, quien, prioridad, area, estado, nota, atiende, estado_en
     FROM conversaciones WHERE creada >= ? ORDER BY creada DESC`, Math.min(desde, ahora - 84 * DIA));
   const periodo = filas.filter((f) => f.creada >= desde), cal = periodo.filter((f) => f.calificada && f.resultado !== 'fuera_de_tema');
   const est = (await uno(db, "SELECT * FROM conv_sync WHERE canal='chat'")) || {};
@@ -103,22 +103,34 @@ export async function reporte(env, dias, ahora) {
   const porFuente = new Map();
   for (const f of periodo) porFuente.set(f.fuente || 'Otro', (porFuente.get(f.fuente || 'Otro') || 0) + 1);
 
+  // The team's follow-up list: what the grader flagged plus what staff flagged, until someone resolves or dismisses it.
+  const enCola = (f) => (f.seguimiento || f.estado === 'pendiente' || f.estado === 'contactado') && !CERRADO.has(f.estado);
+  const tarjeta = (f) => ({ id: f.id, fuente: f.fuente, fecha: f.actualizada, nombre: f.nombre, quien: f.quien, area: f.area || 'otro', prioridad: f.prioridad || 'media',
+    pregunta: f.pregunta, resumen: f.resumen, motivo: f.motivo, contacto: f.contacto, puntaje: f.puntaje,
+    estado: f.estado || 'nuevo', nota: f.nota, atiende: f.atiende, estadoEn: f.estado_en, manual: !f.seguimiento });
+  const cola = periodo.filter(enCola);
+  const cerradas = periodo.filter((f) => CERRADO.has(f.estado) && (f.seguimiento || f.estado_en));
   const lista = (f) => ({ id: f.id, canal: f.canal, fuente: f.fuente, fecha: f.creada, mensajes: f.mensajes, puntaje: f.puntaje, resuelta: f.resuelta === null ? null : !!f.resuelta,
-    resultado: f.resultado, tema: f.tema, pregunta: f.pregunta, nombre: f.nombre, seguimiento: !!f.seguimiento && !f.atendida, problemas: JSON.parse(f.problemas || '[]').length, calificada: !!f.calificada });
+    resultado: f.resultado, tema: f.tema, area: f.area || '', pregunta: f.pregunta, nombre: f.nombre, seguimiento: enCola(f), estado: f.estado || '',
+    problemas: JSON.parse(f.problemas || '[]').length, calificada: !!f.calificada, fueraDeTema: f.resultado === 'fuera_de_tema' });
+  const areas = new Map();
+  for (const f of periodo) if (f.calificada && f.resultado !== 'fuera_de_tema') { const k = f.area || 'otro', x = areas.get(k) || { area: k, n: 0, cola: 0 }; x.n++; if (enCola(f)) x.cola++; areas.set(k, x); }
+  const responsables = await todos(db, 'SELECT area, nombre, telefono FROM responsables');
   return {
-    dias, desde: fechaLocal(desde), hasta: fechaLocal(ahora),
+    dias, desde: fechaLocal(desde), hasta: fechaLocal(ahora), responsables,
     estado: { ultima: est.last_ok_at || null, intento: est.last_run_at || null, error: est.last_error || '', pendientes, historia: !!est.historia },
     resumen: { total: periodo.length, calificadas: cal.length, puntaje: promedio(cal.map((f) => f.puntaje)), resueltas: pctDe(cal.filter((f) => f.resuelta).length, cal.length),
       conProblemas: pctDe(cal.filter((f) => f.problemas !== '[]').length, cal.length), malas: cal.filter((f) => f.puntaje <= 2).length,
-      seguimiento: periodo.filter((f) => f.seguimiento && !f.atendida).length },
+      bien: cal.filter((f) => f.puntaje >= 4).length, regular: cal.filter((f) => f.puntaje === 3).length,
+      seguimiento: cola.length, porAtender: cola.filter((f) => f.estado !== 'contactado').length, contactados: cola.filter((f) => f.estado === 'contactado').length, cerradas: cerradas.length },
     fuentes: [...porFuente].map(([fuente, n]) => ({ fuente, n })).sort((a, b) => b.n - a.n),
     temas: [...temas].map(([tema, xs]) => ({ tema, n: xs.length, puntaje: promedio(xs.map((x) => x.puntaje)), resueltas: pctDe(xs.filter((x) => x.resuelta).length, xs.length) })).sort((a, b) => b.n - a.n),
+    areas: [...areas.values()].sort((a, b) => b.cola - a.cola || b.n - a.n),
     tendencia, arreglos,
-    // Follow-ups: the team's queue, most urgent first, then newest.
-    seguimiento: periodo.filter((f) => f.seguimiento && !f.atendida)
-      .sort((a, b) => (RANGO[a.prioridad] ?? 1) - (RANGO[b.prioridad] ?? 1) || b.actualizada - a.actualizada)
-      .map((f) => ({ id: f.id, fuente: f.fuente, fecha: f.actualizada, nombre: f.nombre, quien: f.quien, prioridad: f.prioridad || 'media', pregunta: f.pregunta, resumen: f.resumen, motivo: f.motivo, contacto: f.contacto, puntaje: f.puntaje })),
-    conversaciones: periodo.slice(0, 80).map(lista),
+    // Most urgent first, then the ones nobody has touched, then newest.
+    seguimiento: cola.sort((a, b) => (RANGO[a.prioridad] ?? 1) - (RANGO[b.prioridad] ?? 1) || (a.estado === 'contactado') - (b.estado === 'contactado') || b.actualizada - a.actualizada).map(tarjeta),
+    cerradas: cerradas.sort((a, b) => (b.estado_en || 0) - (a.estado_en || 0)).slice(0, 40).map(tarjeta),
+    conversaciones: periodo.slice(0, 120).map(lista),
   };
 }
 
@@ -128,10 +140,29 @@ export async function detalle(env, id) {
   return { id: f.id, canal: f.canal, fuente: f.fuente, fecha: f.creada, actualizada: f.actualizada, pais: f.pais, contacto: f.contacto,
     mensajes: f.transcripcion ? JSON.parse(f.transcripcion) : [], borrada: !f.transcripcion,
     calificada: !!f.calificada, puntaje: f.puntaje, resuelta: f.resuelta === null ? null : !!f.resuelta, resultado: f.resultado, tema: f.tema,
-    pregunta: f.pregunta, resumen: f.resumen, problemas: JSON.parse(f.problemas || '[]'), seguimiento: !!f.seguimiento, motivo: f.motivo, atendida: f.atendida, nombre: f.nombre, quien: f.quien, prioridad: f.prioridad };
+    pregunta: f.pregunta, resumen: f.resumen, problemas: JSON.parse(f.problemas || '[]'), seguimiento: !!f.seguimiento, motivo: f.motivo, atendida: f.atendida, nombre: f.nombre, quien: f.quien, prioridad: f.prioridad,
+    area: f.area || '', estado: f.estado || '', nota: f.nota, atiende: f.atiende, estadoEn: f.estado_en };
 }
 
-export async function marcarAtendida(env, id, ahora, si = true) {
-  const r = await env.DB.prepare('UPDATE conversaciones SET atendida=? WHERE id=?').bind(si ? ahora : null, id).run();
+export const ESTADOS = ['pendiente', 'contactado', 'resuelto', 'descartado', ''];
+const CERRADO = new Set(['resuelto', 'descartado']);
+
+/** The team's status on a conversation: flag it, mark it contacted, resolved or not applicable, with a note and who did it. */
+export async function marcarEstado(env, id, { estado, nota, quien = '' }, ahora) {
+  if (!ESTADOS.includes(estado)) return false;
+  const r = await env.DB.prepare(`UPDATE conversaciones SET estado=?, nota=CASE WHEN ? IS NULL THEN nota ELSE ? END, atiende=?, estado_en=?, atendida=? WHERE id=?`)
+    .bind(estado, nota ?? null, String(nota ?? '').slice(0, 500), String(quien).slice(0, 80), ahora, CERRADO.has(estado) ? ahora : null, id).run();
   return r.meta.changes > 0;
 }
+
+/** Who handles a tag, to send them its list by WhatsApp. Empty name and phone clears it. */
+export async function guardarResponsable(env, { area, nombre, telefono }, ahora) {
+  if (!AREAS.includes(area)) return false;
+  const n = String(nombre || '').trim().slice(0, 60), t = String(telefono || '').replace(/[^\d+]/g, '').slice(0, 16);
+  if (!n && !t) await env.DB.prepare('DELETE FROM responsables WHERE area=?').bind(area).run();
+  else await env.DB.prepare('INSERT INTO responsables (area, nombre, telefono, actualizado) VALUES (?,?,?,?) ON CONFLICT(area) DO UPDATE SET nombre=excluded.nombre, telefono=excluded.telefono, actualizado=excluded.actualizado').bind(area, n, t, ahora).run();
+  return true;
+}
+
+/** Older call ("Listo"): resolved, or back to open. */
+export const marcarAtendida = (env, id, ahora, si = true, quien = '') => marcarEstado(env, id, { estado: si ? 'resuelto' : '', quien }, ahora);
