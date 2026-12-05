@@ -235,6 +235,22 @@ async function cron(env) {
     const cerradas = guardadas.filter((g) => !vivas.has(g.ov)).map((g) => g.ov);
     if (cerradas.length) await env.DB.prepare(`UPDATE fantasma SET estado = 'cerrada' WHERE ov IN (${cerradas.map(() => '?').join(',')})`).bind(...cerradas).run();
   } catch (e) { console.log('fantasmas', String(e)); }
+  // The rule the whole app rests on: you count every time you pull. This is what catches the times nobody did.
+  // A factura means the bottles really left; no conteo against that OV means they left uncounted.
+  try {
+    const fs = await Z.facturas(env, 3);
+    const at = ahora(), corte = new Date(Date.now() - 45 * 86400000).toISOString().slice(0, 10);
+    const hechas = new Set((await all(env, `SELECT ov FROM conteo WHERE estado = 'cerrado' AND ov <> ''`)).map((r) => r.ov.toUpperCase()));
+    const nuevas = fs.filter((f) => f.fecha >= corte && !hechas.has(f.ov));
+    if (nuevas.length) await env.DB.batch(nuevas.map((f) => env.DB.prepare(`INSERT INTO sin_conteo (ov, cliente, fecha, factura, factura_at, vendedor, detectado_at)
+      VALUES (?,?,?,?,?,?,?) ON CONFLICT(ov) DO UPDATE SET factura = excluded.factura, factura_at = excluded.factura_at`)
+      .bind(f.ov, f.cliente, f.fecha, f.factura, f.fecha, f.vendedor, at)));
+    // Somebody went back and counted it afterwards: close the flag rather than nag forever.
+    const abiertas = await all(env, `SELECT ov FROM sin_conteo WHERE estado = 'abierta'`);
+    const ya = abiertas.filter((x) => hechas.has(x.ov.toUpperCase())).map((x) => x.ov);
+    if (ya.length) await env.DB.prepare(`UPDATE sin_conteo SET estado = 'resuelta', resuelto_at = ?, nota = 'se contó después'
+      WHERE ov IN (${ya.map(() => '?').join(',')})`).bind(at, ...ya).run();
+  } catch (e) { console.log('sin_conteo', String(e)); }
   // An adjustment marked "aplicado" is verified against the next snapshot: if Zoho still disagrees, it reopens.
   try {
     const pend = await all(env, `SELECT a.id, a.item_id, a.arqueo FROM ajuste a WHERE a.estado = 'aplicado'`);
@@ -262,18 +278,19 @@ export default {
     try {
       // ---- what the app needs to draw itself ----
       if (p === '/api/estado') {
-        const [cfg, pend, rojas, aj, fan] = await Promise.all([
+        const [cfg, pend, rojas, aj, fan, sc] = await Promise.all([
           ajustesApp(env),
           one(env, `SELECT COUNT(*) n FROM conteo WHERE tipo = 'surtido' AND estado = 'cerrado' AND date(cerrado_at) = date('now')`),
           one(env, `SELECT COUNT(*) n FROM conteo_linea l JOIN conteo c ON c.id = l.conteo_id WHERE l.variacion <> 0 AND l.revisado_at IS NULL`),
           one(env, `SELECT COUNT(*) n FROM ajuste WHERE estado IN ('pendiente','reabierto')`),
           one(env, `SELECT COUNT(*) n, COALESCE(SUM(botellas),0) b FROM fantasma WHERE estado = 'abierta'`),
+          one(env, `SELECT COUNT(*) n FROM sin_conteo WHERE estado = 'abierta'`),
         ]);
         const s = await salud(env);
         return json({ yo, cfg, salud: s, motivos: MOTIVOS, destinos: DESTINOS, mermas: MERMAS, origenes: ORIGENES,
           almacen: env.ALMACEN_NOMBRE, hoy: hoyEn(env.TZ), version: env.VERSION?.id || '',
           resumen: { surtidos_hoy: pend?.n || 0, variaciones_sin_revisar: rojas?.n || 0, ajustes_pendientes: aj?.n || 0,
-            fantasmas: fan?.n || 0, botellas_fantasma: fan?.b || 0 } });
+            fantasmas: fan?.n || 0, botellas_fantasma: fan?.b || 0, sin_conteo: sc?.n || 0 } });
       }
 
       if (p === '/api/salud') return json(await salud(env));
@@ -434,6 +451,18 @@ export default {
       }
 
       // ---- phantom OVs ----
+      if (p === '/api/sin-conteo') {
+        if (!yo.admin) return mal('Solo supervisores', 403);
+        return json({ casos: await all(env, `SELECT * FROM sin_conteo WHERE estado = 'abierta' ORDER BY factura_at DESC LIMIT 100`) });
+      }
+      if (p === '/api/sin-conteo/cerrar' && request.method === 'POST') {
+        if (!yo.admin) return mal('Solo supervisores', 403);
+        const estado = cuerpo.estado === 'no_aplica' ? 'no_aplica' : 'resuelta';
+        await env.DB.prepare(`UPDATE sin_conteo SET estado = ?, resuelto_por = ?, resuelto_at = ?, nota = ? WHERE ov = ?`)
+          .bind(estado, yo.email, ahora(), txt(cuerpo.nota, 200), txt(cuerpo.ov, 40)).run();
+        return json({ ok: true });
+      }
+
       if (p === '/api/fantasmas') {
         if (!yo.admin) return mal('Solo supervisores', 403);
         return json({ fantasmas: await all(env, `SELECT * FROM fantasma WHERE estado = 'abierta' ORDER BY botellas DESC LIMIT 200`) });

@@ -74,6 +74,21 @@ export async function orden(env, ovId) {
   };
 }
 
+// Recent facturas, by the OV number they carry as reference. A factura means the wine really left the almacén,
+// which makes it the one honest signal for "somebody pulled without counting".
+export async function facturas(env, paginas = 3) {
+  const out = [];
+  for (let page = 1; page <= paginas; page++) {
+    const r = await lista(env, 'invoices', { page, sort_column: 'date', sort_order: 'D' });
+    for (const f of r.invoices || []) {
+      const ref = String(f.reference_number || '').trim();
+      if (/^OV-\d+$/i.test(ref)) out.push({ ov: ref.toUpperCase(), factura: f.invoice_number || '', fecha: f.date || '', cliente: f.customer_name || '', vendedor: f.salesperson_name || '' });
+    }
+    if (!r.page_context || !r.page_context.has_more_page) break;
+  }
+  return out;
+}
+
 // Open OVs that already have a factura referencing them: the bottles are gone but Zoho still holds them committed.
 // Invoices here are standalone, with the OV number only as reference_number, which is why Zoho cannot see this itself.
 export async function fantasmas(env, abiertas, paginas = 3) {

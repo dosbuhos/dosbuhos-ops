@@ -249,3 +249,33 @@ main { padding-bottom: 150px; }
 .plan-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: inherit; }
 .plan-link b { display: block; } .plan-link .note { display: block; }
 .plan-link .flecha { font-size: 1.5rem; color: var(--muted); line-height: 1; }
+
+/* A broken rule should look like one. */
+.alerta-card { border-left: 3px solid var(--bad); }
+.alerta-card b { color: var(--bad); }
+.acciones { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.acciones .btn { min-height: 40px; }
+
+/* ===== Buenas prácticas ===== */
+.reglas .pasos li { padding-left: 30px; } .reglas .pasos li::before { background: var(--bad); }
+.fase { padding: 0; overflow: hidden; }
+.fase .cab { width: 100%; display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 14px; cursor: pointer; text-align: left; min-height: 64px; }
+.fase .num { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; background: var(--soft); color: var(--text); }
+.fase.uno .num { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+.fase.dos .num { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+.fase.tres .num { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.fase .tit { flex: 1; min-width: 0; } .fase .tit b { display: block; } .fase .tit .note { display: block; font-size: .78rem; }
+.fase .flecha { font-size: 1.4rem; color: var(--muted); transition: transform .15s ease; line-height: 1; }
+.fase.abierta .flecha { transform: rotate(90deg); }
+.cuerpo-fase { padding: 0 14px 6px; }
+.intro-fase { border-top: 1px solid var(--rule); padding-top: 10px; margin-bottom: 4px; }
+.punto { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--rule); font-weight: 400; }
+.punto input { width: 24px; height: 24px; min-height: 0; flex: none; margin-top: 2px; }
+.punto b { display: block; color: var(--text); font-weight: 650; font-size: .95rem; }
+.punto .d { display: block; color: var(--text); font-size: .9rem; margin-top: 3px; }
+.punto .ok { display: block; color: var(--muted); font-size: .82rem; margin-top: 6px; font-style: italic; }
+.punto.listo b, .punto.listo .d { color: var(--muted); }
+.punto.listo b { text-decoration: line-through; }
+.guia-link { margin-top: 2px; }
+.punto input { width: 26px; height: 26px; }
+.lead { margin: 2px 0 -2px; } .lead a { font-weight: 600; }
