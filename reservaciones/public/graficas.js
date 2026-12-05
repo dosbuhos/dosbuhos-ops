@@ -81,23 +81,47 @@ export function tendencia({ ancho, puntos, alto = 176, formato = pesosCorto }) {
  * is room (otherwise only the busiest). ya: the current time in half hours (14:15 = 28.5) draws a "now" line.
  * franjas: [{ media, personas }]
  */
-export function ritmo({ ancho, franjas, desde = 20, hasta = 37, ya = null }) {
+/** Weather code (WMO, as Open-Meteo gives it) to an emoji a host reads at a glance. */
+export const icono = (k) => (k >= 95 ? '⛈️' : k >= 80 ? '🌦️' : k >= 71 && k <= 77 ? '🌨️' : k >= 51 ? '🌧️' : k >= 45 ? '🌫️' : k === 3 ? '☁️' : k >= 1 ? '🌤️' : '☀️');
+
+// People per half hour, and under the same hours the forecast for each hour of service: an icon, the temperature on a
+// thin line that rises and falls with it, and the chance of rain when it matters. One axis for both, so "12 people at
+// 14:00, 22° and sun" reads in one look.
+export function ritmo({ ancho, franjas, desde = 20, hasta = 37, ya = null, clima = null }) {
   const a = Math.min(desde, ...franjas.map((f) => f.media)), b = Math.max(hasta, ...franjas.map((f) => f.media));
-  const n = b - a + 1, mt = ya !== null ? 28 : 15 /* room above the bars for "ahora" */, alto = 49 + mt, mb = 15, h = alto - mt - mb, banda = ancho / n, bw = Math.max(4, Math.min(18, banda - 3));
+  const horas = (clima || []).filter((x) => x.temp != null && 2 * x.h >= a && 2 * x.h <= b);
+  const llueve = horas.some((x) => x.lluvia != null && x.lluvia >= 20);
+  const n = b - a + 1, mt = ya !== null ? 28 : 15 /* room above the bars for "ahora" */, mb = 15, h = 34, banda = ancho / n, bw = Math.max(4, Math.min(18, banda - 3));
+  const base = mt + h, wx = horas.length ? (llueve ? 62 : 50) : 0, alto = base + mb + wx;
   const max = Math.max(1, ...franjas.map((f) => f.personas)), tope = franjas.reduce((m, f) => (f.personas > (m?.personas ?? 0) ? f : m), null);
   const todas = banda >= 13;
   const hhmm = (k) => `${Math.floor(k / 2)}:${k % 2 ? '30' : '00'}`;
-  let s = `<svg viewBox="0 0 ${ancho} ${alto}" width="${ancho}" height="${alto}" role="img" aria-label="${esc(`Personas por media hora: ${franjas.map((f) => `${hhmm(f.media)}, ${f.personas}`).join('; ')}`)}">`;
-  s += `<line class="eje" x1="0" x2="${ancho}" y1="${mt + h + 0.5}" y2="${mt + h + 0.5}"/>`;
-  for (let k = a; k <= b; k++) if (k % 4 === 0) s += `<text x="${r1(banda * (k - a + 0.5))}" y="${alto - 3}" text-anchor="middle">${Math.floor(k / 2)}:00</text>`;
+  const dicho = horas.length ? `. Clima por hora: ${horas.map((x) => `${x.h}:00 ${Math.round(x.temp)}°${x.lluvia >= 20 ? `, ${Math.round(x.lluvia)}% lluvia` : ''}`).join('; ')}` : '';
+  let s = `<svg viewBox="0 0 ${ancho} ${alto}" width="${ancho}" height="${alto}" role="img" aria-label="${esc(`Personas por media hora: ${franjas.map((f) => `${hhmm(f.media)}, ${f.personas}`).join('; ')}${dicho}`)}">`;
+  s += `<line class="eje" x1="0" x2="${ancho}" y1="${base + 0.5}" y2="${base + 0.5}"/>`;
+  for (let k = a; k <= b; k++) if (k % 4 === 0) s += `<text x="${r1(banda * (k - a + 0.5))}" y="${base + 12}" text-anchor="middle">${Math.floor(k / 2)}:00</text>`;
   for (const f of franjas) {
     const cx = banda * (f.media - a + 0.5), alt = Math.max(3, (f.personas / max) * h);
-    s += columna(cx - bw / 2, mt + h - alt, bw, alt, ya !== null && f.media + 1 <= ya ? 'bar pasada' : 'bar');   // half hours already over recede
-    if (todas || f === tope) s += `<text class="tope" x="${r1(Math.min(Math.max(cx, 8), ancho - 8))}" y="${r1(mt + h - alt - 3)}" text-anchor="middle">${f.personas}</text>`;
+    s += columna(cx - bw / 2, base - alt, bw, alt, ya !== null && f.media + 1 <= ya ? 'bar pasada' : 'bar');   // half hours already over recede
+    if (todas || f === tope) s += `<text class="tope" x="${r1(Math.min(Math.max(cx, 8), ancho - 8))}" y="${r1(base - alt - 3)}" text-anchor="middle">${f.personas}</text>`;
+  }
+  if (horas.length) {
+    // Open-Meteo's hourly value is the reading at the top of the hour, so each sits under its h:00 band, aligned with the axis; the line spans 10 px between the day's coolest and warmest hour.
+    const t0 = Math.min(...horas.map((x) => x.temp)), t1 = Math.max(...horas.map((x) => x.temp)), y0 = base + mb + 4;
+    const pts = horas.map((x) => ({ x: r1(banda * (2 * x.h - a + 0.5)), y: r1(y0 + 30 - (t1 > t0 ? ((x.temp - t0) / (t1 - t0)) * 10 : 5)), ...x }));
+    s += `<line class="clima-sep" x1="0" x2="${ancho}" y1="${base + mb + 0.5}" y2="${base + mb + 0.5}"/>`;
+    if (pts.length > 1) s += `<polyline class="temp" points="${pts.map((p) => `${p.x},${p.y}`).join(' ')}"/>`;
+    for (const p of pts) {
+      const pasada = ya !== null && 2 * p.h + 1 <= ya ? ' pasada' : '';
+      s += `<g class="hc${pasada}"><text class="ic" x="${p.x}" y="${y0 + 14}" text-anchor="middle">${icono(p.codigo ?? 0)}</text>`
+        + `<circle cx="${p.x}" cy="${p.y}" r="2.2"/>`
+        + `<text class="grados" x="${p.x}" y="${y0 + 46}" text-anchor="middle">${Math.round(p.temp)}°</text>`
+        + (p.lluvia != null && p.lluvia >= 20 ? `<text class="lluvia" x="${p.x}" y="${y0 + 57}" text-anchor="middle">${Math.round(p.lluvia)}%</text>` : '') + '</g>';
+    }
   }
   if (ya !== null && ya >= a - 0.5 && ya <= b + 0.5) {
     const x = r1(banda * (ya - a + 0.5));
-    s += `<line class="ya" x1="${x}" x2="${x}" y1="12" y2="${mt + h + 3}"/><text class="ya-t" x="${x}" y="9" text-anchor="${x < 30 ? 'start' : x > ancho - 30 ? 'end' : 'middle'}">ahora</text>`;
+    s += `<line class="ya" x1="${x}" x2="${x}" y1="12" y2="${base + 3}"/><text class="ya-t" x="${x}" y="9" text-anchor="${x < 30 ? 'start' : x > ancho - 30 ? 'end' : 'middle'}">ahora</text>`;
   }
   return `${s}</svg>`;
 }

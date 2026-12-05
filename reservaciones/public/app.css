@@ -454,3 +454,11 @@ main > *, .dia { min-width: 0; }                             /* a wide timeline 
 .hc.llueve { background: color-mix(in srgb, #2a78d6 12%, var(--card)); } .hc.llueve .p { color: #1f63c9; }
 .hc.sopla .p { color: var(--st-cerrar); }
 @media (prefers-color-scheme: dark) { .hc.llueve .p { color: #7fb2f0; } }
+.ritmo .clima-sep { stroke: var(--rule); stroke-dasharray: 2 3; }
+.ritmo .temp { fill: none; stroke: #e08a2e; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; opacity: .8; }
+.ritmo .hc circle { fill: #e08a2e; }
+.ritmo .hc .ic { font-size: 14px; }
+.ritmo .hc .grados { fill: var(--text); font-size: 11px; font-weight: 750; }
+.ritmo .hc .lluvia { fill: #1f63c9; font-size: 10px; font-weight: 700; }
+.ritmo .hc.pasada { opacity: .4; }
+@media (prefers-color-scheme: dark) { .ritmo .hc .lluvia { fill: #7fb2f0; } }
