@@ -80,6 +80,71 @@ async function vSalud() {
       Botellas al día 45%, vinos al día 30%, conteos exactos 25%. Un vino cuenta como al día si se contó en los últimos ${s.dias} días.</p></div>`;
 }
 
+
+// ---------- El plan: cerrar el inventario en dos meses ----------
+const DIAS_MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const corta = (iso) => { const d = String(iso || '').split('-'); return d.length === 3 ? `${Number(d[2])} ${DIAS_MES[Number(d[1]) - 1]}` : ''; };
+
+async function vPlan() {
+  titulo('Plan de inventario', E.almacen);
+  cargando();
+  fab.hidden = true;
+  const p = await api('api/plan');
+  const pct = p.total ? Math.round((p.hechos / p.total) * 100) : 0;
+  main.innerHTML = `
+    <div class="card plan">
+      <div class="head"><h2>${p.hechos} de ${p.total} vinos contados</h2><span class="chip ${p.al_corriente ? 'verde' : 'ambar'}">${p.al_corriente ? 'al corriente' : `faltan ${p.meta_vencida - p.hechos}`}</span></div>
+      <div class="bt grande"><i class="${p.al_corriente ? 'verde' : 'ambar'}" style="width:${Math.max(2, pct)}%"></i>
+        <u style="left:${Math.min(99, Math.round((p.meta_hoy / p.total) * 100))}%" title="meta de esta semana"></u></div>
+      <p class="note">Para el final de la semana ${p.semana_actual} deberían ser ${p.meta_hoy}. La línea marca esa meta.</p>
+      <div class="kpis dos">
+        <div class="kpi"><b class="tnum">${p.faltan}</b><span>vinos por contar</span></div>
+        <div class="kpi"><b class="tnum">${n(p.botellas_sin_contar)}</b><span>botellas sin verificar</span></div>
+      </div>
+      <p class="note cierre">Termina el <b>${corta(p.fin)}</b>${p.proyeccion ? ` · al ritmo de ahora, ${corta(p.proyeccion)}` : ''}</p>
+    </div>
+
+    ${p.esta_semana.length ? `<div class="card">
+      <div class="head"><h2>Esta semana</h2><span class="chip">${p.esta_semana.length}</span></div>
+      <p class="note">Los que no se mueven solos. Los que sí se venden se van contando con cada surtido, sin hacer nada extra.</p>
+      <div class="lista chica" style="margin-top:10px">${p.esta_semana.map((s) => `<button class="fila" data-contar="${esc(s.item_id)}">
+        <div class="r1"><b>${esc(s.nombre)}</b><span class="n">contar</span></div>
+        <div class="r2"><span>${n(s.botellas)} botellas en Zoho</span></div></button>`).join('')}</div></div>`
+      : `<div class="card vacio"><b>Nada pendiente esta semana</b><span>Todos los vinos ya tienen su primer conteo.</span></div>`}
+
+    <div class="card">
+      <div class="head"><h2>Las ${p.semanas} semanas</h2></div>
+      <ol class="semanas">${p.metas.map((m) => `<li class="${m.estado.replace(' ', '-')}">
+        <span class="s">S${m.semana}</span>
+        <span class="f">${corta(m.desde)} – ${corta(m.hasta)}</span>
+        <span class="m tnum">${m.meta}</span>
+        <span class="e">${m.estado}</span></li>`).join('')}</ol>
+      <p class="note">La meta es acumulada: al final de cada semana deberían estar contados esos vinos en total.</p>
+    </div>
+    ${E.yo.admin ? '<button class="btn ancho" id="cfg-plan">Ajustar el plan</button>' : ''}`;
+  $$('[data-contar]').forEach((b) => b.onclick = async () => {
+    const { skus } = await api('api/skus');
+    const s = skus.find((x) => x.item_id === b.dataset.contar);
+    if (s) contarSuelto(s);
+  });
+  if ($('#cfg-plan')) $('#cfg-plan').onclick = () => hojaPlan(p);
+}
+
+function hojaPlan(p) {
+  hoja('Ajustar el plan', `
+    <label>Empieza el <input type="date" id="pi" value="${esc(p.inicio)}"></label>
+    <label>Semanas <input type="number" inputmode="numeric" min="2" max="26" id="ps" value="${p.semanas}"></label>
+    <p class="note">Con ${p.total} vinos y ${p.semanas} semanas salen unos ${p.por_semana} por semana de los que no se mueven.</p>
+    <button class="btn pri ancho" id="pg">Guardar</button>`);
+  $('#pg').onclick = async () => {
+    try {
+      await api('api/cfg', { clave: 'plan_inicio', valor: $('#pi').value });
+      await api('api/cfg', { clave: 'plan_semanas', valor: $('#ps').value });
+      dlg.close(); E = null; location.hash = '#plan'; ruta();
+    } catch (e) { aviso(e.message); }
+  };
+}
+
 // ---------- Surtir ----------
 async function vSurtir() {
   titulo('Surtir', E.almacen);
@@ -96,6 +161,9 @@ async function vSurtir() {
         <li>Listo. La primera vez que cuentas un vino no se compara contra nada: ese número queda como su saldo inicial.</li>
       </ol></div>` : ''}
     ${tarjetaSalud(E.salud, true)}
+    ${E.salud.nunca ? `<a class="card plan-link" href="#plan">
+      <span><b>Plan de inventario</b><span class="note">Faltan ${E.salud.nunca} vinos por contar por primera vez</span></span>
+      <span class="flecha" aria-hidden="true">›</span></a>` : ''}
     <div class="head sec"><h3>Órdenes por surtir</h3><span class="chip">${ovs.length}</span></div>
     ${ovs.length ? `<div class="lista">${ovs.map((o) => {
       const b = borrador.leer(o.ov_id);
@@ -558,7 +626,7 @@ async function vConteos() {
 }
 
 // ---------- Router ----------
-const VISTAS = { surtir: vSurtir, vinos: vVinos, mov: vMov, conc: vConc, conteos: vConteos, salud: vSalud };
+const VISTAS = { surtir: vSurtir, vinos: vVinos, mov: vMov, conc: vConc, conteos: vConteos, salud: vSalud, plan: vPlan };
 
 async function ruta() {
   const h = location.hash.slice(1) || 'surtir';
@@ -566,9 +634,9 @@ async function ruta() {
   try {
     if (!E) E = await api('api/estado');
     E.almacen = E.almacen || 'Almacén 1';
-    vista = k === 'ov' ? 'surtir' : k === 'salud' ? 'surtir' : k;
+    vista = ['ov', 'salud', 'plan'].includes(k) ? 'surtir' : k;
     pintaTabs();
-    $('#atras').hidden = !(k === 'ov' || k === 'salud');
+    $('#atras').hidden = !['ov', 'salud', 'plan'].includes(k);
     if (k === 'ov') return vOv(arg);
     (VISTAS[k] || vSurtir)();
   } catch (e) {

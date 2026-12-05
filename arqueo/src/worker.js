@@ -174,6 +174,52 @@ async function salud(env, dias = 60) {
     nunca_top: nunca.sort((a, b) => (b.zoho_stock || 0) - (a.zoho_stock || 0)).slice(0, 5).map((s) => s.nombre) };
 }
 
+// The two-month game plan to get every wine counted once.
+// It only has to chase what does not move: anything that sells gets counted for free by its surtido, and the
+// weekly target shrinks accordingly. Biggest stacks first, because those are the ones worth knowing.
+async function plan(env) {
+  const cfg = await all(env, `SELECT clave, valor FROM ajustes_app WHERE clave IN ('plan_inicio', 'plan_semanas')`);
+  const o = Object.fromEntries(cfg.map((r) => [r.clave, r.valor]));
+  const hoy = hoyEn(env.TZ);
+  let inicio = o.plan_inicio;
+  if (!inicio) {   // first look at the plan starts the clock
+    inicio = hoy;
+    await env.DB.prepare(`INSERT INTO ajustes_app (clave, valor) VALUES ('plan_inicio', ?)
+      ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor`).bind(inicio).run();
+  }
+  const semanas = Math.max(2, Math.min(26, Number(o.plan_semanas || 8)));
+  const skus = await all(env, `SELECT s.item_id, s.nombre, s.contado_at, s.zoho_stock, COALESCE(v.botellas, 0) AS saldo
+    FROM sku s LEFT JOIN saldo v ON v.item_id = s.item_id WHERE s.activo = 1`);
+  const total = skus.length;
+  const hechos = skus.filter((s) => s.contado_at);
+  const faltan = skus.filter((s) => !s.contado_at).sort((a, b) => (b.zoho_stock || 0) - (a.zoho_stock || 0));
+  const dia = 86400000, t0 = Date.parse(inicio + 'T00:00:00'), ahoraMs = Date.parse(hoy + 'T00:00:00');
+  const transcurridas = Math.max(0, Math.floor((ahoraMs - t0) / (7 * dia)));
+  const semanaActual = Math.min(semanas, transcurridas + 1);
+  const fecha = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const metas = Array.from({ length: semanas }, (_, i) => {
+    const desde = t0 + i * 7 * dia, hasta = desde + 6 * dia;
+    const acumulada = Math.round((total * (i + 1)) / semanas);
+    return { semana: i + 1, desde: fecha(desde), hasta: fecha(hasta), meta: acumulada,
+      estado: i + 1 < semanaActual ? (hechos.length >= acumulada ? 'cumplida' : 'atrasada') : i + 1 === semanaActual ? 'en curso' : 'pendiente' };
+  });
+  const metaHoy = metas[semanaActual - 1]?.meta || total;
+  // Nobody is late inside the week they are working: judge against the last week that actually closed.
+  const metaVencida = semanaActual > 1 ? metas[semanaActual - 2].meta : 0;
+  const restanSemanas = Math.max(1, semanas - semanaActual + 1);
+  // What to count this week beyond whatever the surtidos happen to cover.
+  const porSemana = Math.ceil(faltan.length / restanSemanas);
+  const estaSemana = faltan.slice(0, porSemana);
+  // At the pace so far, when does it finish?
+  const ritmo = transcurridas > 0 ? hechos.length / transcurridas : hechos.length;
+  const proyeccion = ritmo > 0 ? fecha(ahoraMs + Math.ceil(faltan.length / ritmo) * 7 * dia) : null;
+  return { inicio, semanas, semana_actual: semanaActual, hoy, total, hechos: hechos.length, faltan: faltan.length,
+    meta_hoy: metaHoy, meta_vencida: metaVencida, al_corriente: hechos.length >= metaVencida, por_semana: porSemana, proyeccion,
+    fin: metas[semanas - 1]?.hasta, metas,
+    esta_semana: estaSemana.map((s) => ({ item_id: s.item_id, nombre: s.nombre, botellas: Math.round(s.zoho_stock || 0) })),
+    botellas_sin_contar: faltan.reduce((a, s) => a + Math.round(s.zoho_stock || 0), 0) };
+}
+
 async function cron(env) {
   await sincroniza(env).catch((e) => console.log('sync', String(e)));
   try {
@@ -231,6 +277,7 @@ export default {
       }
 
       if (p === '/api/salud') return json(await salud(env));
+      if (p === '/api/plan') return json(await plan(env));
 
       if (p === '/api/skus') {
         const s = await skus(env, yo.admin);
@@ -416,7 +463,7 @@ export default {
       }
       if (p === '/api/cfg' && request.method === 'POST') {
         if (!yo.admin) return mal('Solo supervisores', 403);
-        const permitidas = ['base_cerrada', 'tol_ambar', 'tol_rojo', 'tol_pct', 'dias_rotacion', 'dias_rotacion_top'];
+        const permitidas = ['base_cerrada', 'tol_ambar', 'tol_rojo', 'tol_pct', 'dias_rotacion', 'dias_rotacion_top', 'plan_inicio', 'plan_semanas'];
         const clave = txt(cuerpo.clave, 40);
         if (!permitidas.includes(clave)) return mal('Clave inválida');
         await env.DB.prepare('INSERT INTO ajustes_app (clave, valor) VALUES (?,?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor')

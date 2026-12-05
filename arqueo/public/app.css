@@ -228,3 +228,24 @@ main { padding-bottom: 150px; }
 /* A wine with no count yet has no balance to show: "—" is the truth, a bold 0 is a lie. */
 .fila .n.pendiente { color: var(--muted); font-weight: 600; }
 .fila .n.pendiente i { font-style: normal; font-size: .78rem; font-weight: 500; }
+
+/* ===== El plan ===== */
+.plan .bt { height: 12px; border-radius: 6px; background: var(--soft); position: relative; overflow: visible; margin: 10px 0 6px; }
+.plan .bt i { display: block; height: 100%; border-radius: 6px; background: var(--ok); }
+.plan .bt i.ambar { background: var(--warn); }
+.plan .bt u { position: absolute; top: -4px; width: 2px; height: 20px; background: var(--text); opacity: .55; }
+.kpis.dos { grid-template-columns: 1fr 1fr; margin-top: 12px; }
+.plan .cierre { border-top: 1px solid var(--rule); padding-top: 10px; margin-top: 12px; }
+.semanas { display: grid; gap: 0; margin-top: 6px; }
+.semanas li { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px; align-items: center;
+  padding: 11px 0; border-bottom: 1px solid var(--rule); font-size: .9rem; }
+.semanas li:last-child { border-bottom: 0; }
+.semanas .s { font-weight: 700; color: var(--muted); }
+.semanas .m { font-weight: 700; } .semanas .e { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.semanas li.cumplida .s, .semanas li.cumplida .e { color: var(--ok); }
+.semanas li.atrasada .s, .semanas li.atrasada .e { color: var(--bad); }
+.semanas li.en-curso { background: var(--soft); border-radius: 8px; padding-left: 8px; padding-right: 8px; }
+.semanas li.en-curso .s, .semanas li.en-curso .e { color: var(--accent); }
+.plan-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: inherit; }
+.plan-link b { display: block; } .plan-link .note { display: block; }
+.plan-link .flecha { font-size: 1.5rem; color: var(--muted); line-height: 1; }
