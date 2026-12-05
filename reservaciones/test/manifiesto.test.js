@@ -30,7 +30,7 @@ test('a week is seven days with each reservation, its guest and its totals; canc
   assert.deepEqual(sab.totales, { reservas: 1, personas: 4, canceladas: 1, noLlegaron: 0, porLlegar: 1 });
   assert.deepEqual(sab.franjas, [{ media: 26, personas: 4 }]);
   const ra = sab.reservas.find((r) => r.id === a);
-  assert.deepEqual({ hora: ra.hora, personas: ra.personas, mesa: ra.mesa, origen: ra.origen, estado: ra.estado, cuenta: ra.cuenta }, { hora: '13:00', personas: 4, mesa: 'ARC2', origen: 'phone', estado: 'created', cuenta: null });
+  assert.deepEqual({ hora: ra.hora, personas: ra.personas, mesa: ra.mesa, origen: ra.origen, estado: ra.estado, conCuenta: 'cuenta' in ra }, { hora: '13:00', personas: 4, mesa: 'ARC2', origen: 'phone', estado: 'created', conCuenta: false });   // hosts never get the check
   assert.deepEqual(ra.huesped, { nombre: 'Ana Prueba', telefono: '+52 415 555 0100', correo: 'persona@example.com' });
   assert.equal(sab.reservas.find((r) => r.id === b).huesped, null);
   const mie = s.dias.find((d) => d.fecha === '2026-11-25');

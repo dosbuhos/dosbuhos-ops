@@ -9,6 +9,7 @@
 //                   would overstate growth against last year
 //   un año antes    52 weeks back (364 days), so every day is compared with the same weekday
 import { sumarDias, rango, lunesDe, primeroDelMes, finDeMes, diasEntre, diaSemana, menor, OFFSET_S } from './fechas.js';
+import { cuentasLigadas, porCanal, cobroRed, diferenciasPersonas, mejoresClientes } from './cuentas.js';
 
 export const COMENSALES_DESDE = '2026-11-04';
 export const CATEGORIA_EVENTOS = 'Eventos';
@@ -152,6 +153,12 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
     db.prepare('SELECT MAX(fetched_at) AS t FROM pos_orders').first(),
   ]) : [[], [], [], [], null];
 
+  // Checks matched to OpenTable's visits (src/cuentas.js): spend per person by how they booked, what OpenTable's
+  // network costs, head counts that disagree; and the best guests of the last 90 days.
+  const [ligadas, noventa] = conParrot ? await Promise.all([cuentasLigadas(db, P.desde, corte), cuentasLigadas(db, sumarDias(hoy, -90), hoy)]) : [null, null];
+  const vip = noventa && env.DB ? await mejoresClientes(env, noventa) : [];
+  const difs = ligadas ? diferenciasPersonas(ligadas) : [];
+
   const porLinea = new Map(LINEAS.map((l) => [l.id, { ...l, neto: 0, categorias: new Map() }]));
   const items = productos.map((p) => ({ nombre: String(p.nombre), categoria: String(p.categoria || 'Sin categoría'), linea: lineaDe(p.categoria), cantidad: n(p.cantidad), neto: n(p.neto) })).filter((p) => p.neto > 0 || p.cantidad > 0);
   for (const p of items) { const l = porLinea.get(p.linea); l.neto += p.neto; l.categorias.set(p.categoria, (l.categorias.get(p.categoria) || 0) + p.neto); }
@@ -172,6 +179,7 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
     reservas: reservas.filter((r) => r.estado !== 'walk_in').map((r) => ({ estado: r.estado, reservas: n(r.reservas), personas: n(r.personas) })),
     sinReserva: (() => { const w = reservas.find((r) => r.estado === 'walk_in'); return w ? { visitas: n(w.reservas), personas: n(w.personas) } : null; })(),
     fresco: fresco?.t ?? null,
+    ...(ligadas ? { canales: porCanal(ligadas), cobroRed: cobroRed(ligadas), diferencias: { total: difs.length, ejemplos: difs.slice(0, 5) }, vip } : {}),
   };
 }
 

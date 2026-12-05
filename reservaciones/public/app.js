@@ -236,7 +236,11 @@ function abrirHoja(id) {
   fila('Reservó', `${ORIGEN[r.origen] || SD}${r.reservada ? `, ${fCorto(fechaDe(r.reservada))} a las ${horaDe(r.reservada)}` : ''}`);
   if (r.experiencia) fila('Prepago', `${esc(r.experiencia.nombre)}: ${pesos(r.experiencia.monto)} en línea${r.experiencia.pais ? `, tarjeta de ${esc(pais(r.experiencia.pais))}` : ''} <span class="est">estimación${r.experiencia.seguridad === 'personas' ? ' por hora y personas' : ' por hora'}</span>`);
   if (r.historial) fila('Antes', `${r.historial.visitas ? `${cuantos(r.historial.visitas, 'visita', 'visitas')}, la última el ${fDiaMes(r.historial.ultima)}` : 'Sin visitas'}${r.historial.faltas ? `; no llegó ${r.historial.faltas === 1 ? 'una vez' : `${r.historial.faltas} veces`}` : ''} <span class="est">desde el ${fDiaMes(S.datos.feedDesde)}</span>`);
-  if (S.yo?.ventas && (r.cuenta != null || r.estado === 'completed')) fila('Cuenta', r.cuenta != null ? pesos(r.cuenta) : `${SD} <span class="est">OpenTable aún no liga las cuentas de Parrot</span>`);
+  if (S.yo?.ventas && 'cuenta' in r && (r.cuenta || r.estado === 'completed' || r.sentado)) {
+    const c = r.cuenta, gente = r.personas || c?.comensales;
+    fila('Cuenta', c ? `${pesos(c.neto)} sin IVA${c.cuentas > 1 ? ` en ${c.cuentas} cuentas` : ''}${gente ? `, ${pesos(c.neto / gente)} por persona` : ''} <span class="est">ligada por mesa y hora</span>${r.personas && c.comensales && Math.abs(r.personas - c.comensales) >= 2 ? `<br><span class="ojo-t">Parrot dice ${cuantos(c.comensales, 'persona', 'personas')}; OpenTable, ${num(r.personas)}.</span>` : ''}`
+      : `${SD} <span class="est">no se encontró su cuenta en Parrot por mesa y hora</span>`);
+  }
   if (e.c === 'sincerrar') fila('Pendiente', 'En OpenTable nadie la marcó como atendida, cancelada o que no llegó.');
   fila('Confirmación', `<span class="tnum">${esc(r.id)}</span>`);
   const pasos = [['Reservó', r.reservada && fDiaMes(fechaDe(r.reservada))], ['Llegó', r.llego && horaDe(r.llego)], ['Mesa', r.sentado && horaDe(r.sentado)], ['Salió', r.salio && horaDe(r.salio)]];
@@ -264,6 +268,7 @@ function abrirHoja(id) {
 hoja.addEventListener('click', (e) => { if (e.target === hoja || e.target.closest('[data-cerrar]')) hoja.close(); });
 hoja.addEventListener('close', () => { if (history.state?.hoja) history.back(); });
 addEventListener('popstate', () => { if (hoja.open) hoja.close(); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-ir-reserva]'); if (b) ir('r', b.dataset.irReserva); });
 
 // ---- New reservation: OpenTable has no booking API for us, so this opens OpenTable's own booking page with the date,
 // time and party filled in (the booking lands in OpenTable like any other and shows up here a few minutes later), or
@@ -380,8 +385,9 @@ function bloqueDia(d) {
     const v = d.ventas;
     parrot = !v ? `<div class="parrot"><h3>Parrot ese día</h3><p class="nota">${SD}</p></div>`
       : v.cuentas === 0 ? (d.reservas.length ? `<div class="parrot"><h3>Parrot ese día</h3><p class="nota">${d.hoy ? 'Todavía sin cuentas cerradas hoy.' : 'Sin cuentas cerradas.'}</p></div>` : '')
-      : `<div class="parrot"><h3>Parrot ese día, sin ligar a las reservaciones</h3><div class="cifras"><div><b>${pesos(v.neto)}</b><span>venta neta</span></div><div><b>${num(v.cuentas)}</b><span>cuentas</span></div>
+      : `<div class="parrot"><h3>Parrot ese día</h3><div class="cifras"><div><b>${pesos(v.neto)}</b><span>venta neta</span></div><div><b>${num(v.cuentas)}</b><span>cuentas</span></div>
           <div><b>${v.comensales != null ? num(v.comensales) : SD}</b><span>comensales</span></div><div><b>${v.ticket != null ? pesos(v.ticket) : SD}</b><span>por comensal</span></div></div>
+          ${d.sinRegistro?.cuentas ? `<p class="sin-reg">${IC.alerta}<span><b>${cuantos(d.sinRegistro.cuentas, 'mesa', 'mesas')} en Parrot sin registro en OpenTable</b>${d.sinRegistro.personas ? `, ${cuantos(d.sinRegistro.personas, 'persona', 'personas')}` : ''}. Probablemente walk-ins que no se anotaron.</span></p>` : ''}
           <a class="ir" href="${ruta('v', d.fecha, 'dia')}">Ver las ventas de ese día ›</a></div>`;
   }
   const activas = d.reservas.filter((r) => r.estado !== 'cancelled'), canceladas = d.reservas.filter((r) => r.estado === 'cancelled');
@@ -480,7 +486,7 @@ function pintarVentas(v) {
     }
     if (v.conParrot) {
       h += figura('Venta por hora', P === 'mes' ? 'Promedio por día de la semana, por hora de apertura de la cuenta.' : 'Por hora de apertura de la cuenta.', `<div class="lienzo" data-g="horas"></div>`);
-      h += figuraLineas(v) + figuraProductos(v) + figuraPagos(v);
+      h += figuraCanales(v) + figuraRed(v) + figuraLineas(v) + figuraProductos(v) + figuraPagos(v) + figuraDiferencias(v) + figuraVip(v);
     } else h += `<div class="aviso">${IC.info}<p>Antes del ${v.parrotDesde ? fDiaMes(v.parrotDesde) + ' ' + pf(v.parrotDesde).y : 'inicio de Parrot'} solo hay totales por día del sistema anterior: horas, productos y formas de pago quedan sin dato.</p></div>`;
   }
   if (t.neto === null) h += '';
@@ -491,7 +497,7 @@ function pintarVentas(v) {
   if (v.conParrot) {
     const r = Object.fromEntries(v.reservas.map((x) => [x.estado, x])), at = r.completed, partes = [at ? `<b>${cuantos(at.reservas, 'atendida', 'atendidas')}</b> con ${cuantos(at.personas, 'persona', 'personas')}` : '', r.no_show ? cuantos(r.no_show.reservas, 'no llegó', 'no llegaron') : '', r.cancelled ? cuantos(r.cancelled.reservas, 'cancelada', 'canceladas') : '',
       (r.created || r.confirmed) ? `${num((r.created?.reservas || 0) + (r.confirmed?.reservas || 0))} sin cerrar` : ''].filter(Boolean);
-    h += figura('Reservaciones de estas fechas', 'Sin ligar a las cuentas: OpenTable todavía no las relaciona.',
+    h += figura('Reservaciones de estas fechas', '',
       `<p class="frase">${partes.length ? `${partes.join(', ')}.` : 'Sin reservaciones en estas fechas.'}</p>${conReserva(at, t, v.sinReserva)}<a class="mas" href="${ruta('r', v.desde)}">Ver el manifiesto de ${P === 'dia' ? 'esa semana' : 'esas fechas'}</a>`, { ancho: true });
   }
   h += `<div class="pie"><p>Venta neta: cuentas cerradas en Parrot, sin IVA y después de descuentos; los mismos números que Growth Terminal. Comensales: personas en cuentas “Comer aquí”, desde el ${fDiaMes(v.comensalesDesde)}. Las visitas prepagadas en línea se registran en Parrot al llegar, así que no se suman aparte.</p>
@@ -530,6 +536,33 @@ function figuraProductos(v) {
   const filas = visibles.length ? `<ol class="rango">${visibles.map((p) => `<li><span class="nom">${esc(p.nombre)}</span><span class="val">${S.orden === 'cantidad' ? num(p.cantidad) : pesos(p.neto)}</span>
     <span class="barra"><i style="width:${Math.max(1, ((S.orden === 'cantidad' ? p.cantidad : p.neto) / max) * 100).toFixed(1)}%"></i></span><span class="ap">${S.orden === 'cantidad' ? pesos(p.neto) : cuantos(p.cantidad, 'pieza', 'piezas')}, ${esc(p.categoria)}</span></li>`).join('')}</ol>` : `<p class="nota">Nada vendido en esta línea.</p>`;
   return figura('Lo más vendido', '', `${chips}${filas}${lista.length > 8 ? `<button class="mas" type="button" data-mas>${S.mas ? 'Ver menos' : `Ver ${Math.min(25, lista.length)} de ${num(lista.length)}`}</button>` : ''}`, { lado: orden });
+}
+
+// Checks matched to OpenTable's visits by table and time (src/cuentas.js).
+function figuraCanales(v) {
+  if (!v.canales) return '';
+  const { canales, sinVisita } = v.canales, filas = [...canales.map((c) => ({ nom: c.nombre, nota: c.nota, pp: c.porPersona, personas: c.personas, mesas: c.visitas, neto: c.neto })),
+    ...(sinVisita.cuentas ? [{ nom: 'Cuentas sin registro en OpenTable', nota: 'Mesas en Parrot que el host no registró', pp: sinVisita.porPersona, personas: sinVisita.personas, mesas: sinVisita.cuentas, neto: sinVisita.neto, ojo: true }] : [])];
+  if (!filas.length) return figura('Gasto por persona según cómo llegaron', '', `<p class="nota">${SD}</p>`);
+  const max = Math.max(1, ...filas.map((f) => f.pp || 0));
+  return figura('Gasto por persona según cómo llegaron', 'Cuentas de Parrot ligadas a su visita en OpenTable por mesa y hora; sin IVA.', `<ol class="rango">${filas.map((f) => `<li${f.ojo ? ' class="ojo"' : ''}><span class="nom">${esc(f.nom)}</span><span class="val">${f.pp != null ? pesos(f.pp) : SD}</span>
+    <span class="barra"><i style="width:${f.pp ? Math.max(1, (f.pp / max) * 100).toFixed(1) : 0}%"></i></span><span class="ap">${cuantos(f.personas, 'persona', 'personas')} en ${cuantos(f.mesas, 'mesa', 'mesas')}, ${pesos(f.neto)}. ${esc(f.nota)}.</span></li>`).join('')}</ol>`);
+}
+function figuraRed(v) {
+  const c = v.cobroRed; if (!c || !(c.red.personas || c.web.personas)) return '';
+  return figura('Red de OpenTable contra su sitio', 'Personas sentadas en reservaciones en línea de estas fechas, según Guest Center.', `<div class="dos-cifras"><div><b>${num(c.red.personas)}</b><span>de la red de OpenTable, en ${cuantos(c.red.visitas, 'mesa', 'mesas')}</span><small>≈ ${pesos(c.red.costo)} a $12 por persona</small></div>
+    <div><b>${num(c.web.personas)}</b><span>de su sitio web, en ${cuantos(c.web.visitas, 'mesa', 'mesas')}</span><small>Gratis</small></div></div>
+    ${c.sinClasificar.personas ? `<p class="nota">${cuantos(c.sinClasificar.personas, 'persona más', 'personas más')} en línea todavía sin clasificar: se sabe con la siguiente importación de Guest Center.</p>` : ''}
+    <p class="nota">Compáralo con la factura de OpenTable ("Comensales sentados desde la red de OpenTable").</p>`);
+}
+function figuraDiferencias(v) {
+  const d = v.diferencias; if (!d || !d.total) return '';
+  return figura('Personas que no coinciden', 'Mesas donde OpenTable y Parrot difieren por 2 o más personas. Que el host y el mesero anoten lo mismo.', `<p class="frase"><b>${cuantos(d.total, 'mesa', 'mesas')}</b> en estas fechas.</p>
+    <ul class="lista-simple">${d.ejemplos.map((x) => `<li><span>${mayus(fCorto(x.fecha))}, ${esc(x.mesa || 's/m')}</span><span>OpenTable ${num(x.opentable)} · Parrot ${num(x.parrot)}</span></li>`).join('')}</ul>`);
+}
+function figuraVip(v) {
+  if (!v.vip || !v.vip.length) return '';
+  return figura('Mejores clientes', 'Últimos 90 días, por lo gastado en sus visitas (cuentas ligadas, sin IVA). Se reconocen por teléfono o correo.', `<ol class="vip">${v.vip.map((q, i) => `<li><span class="pos">${i + 1}</span><button type="button" class="tx" data-ir-reserva="${esc(q.ultima)}">${esc(q.nombre)}<small>${cuantos(q.visitas, 'visita', 'visitas')}, la última el ${fDiaMes(q.ultima)}</small></button><b>${pesos(q.neto)}</b></li>`).join('')}</ol>`);
 }
 
 function figuraPagos(v) {

@@ -99,6 +99,13 @@ To-dos offer "Confirmar por WhatsApp" with the message written in the guest's la
 Signals (birthday, anniversary, allergy or diet, baby, mobility, dog, shade) are read from the occasion, the guest's
 request and the visit note. Managers see "Contacto capturado": walk-ins and phone bookings with a phone or email.
 
+Checks and visits (`src/cuentas.js`): OpenTable and Parrot are not connected, but share table names, so a dine-in
+check is matched to the visit seated at its table shortly before (30 minutes before to the end of the visit, closest
+first, same head count preferred). Managers get spend per person by how guests booked (growth's
+`ot_reservations.booking_source`, from Guest Center's "Fuente"), network versus website seated guests (to check
+OpenTable's invoice), head counts that differ by 2+, checks with no visit (walk-ins nobody logged) and the best guests
+of the last 90 days. The importer writes `booking_source` for every booking in the export.
+
 Klaviyo never had these bookings, so it has no names for them. The importer also writes `huespedes-NN.sql` for this
 app's database (`DB`): the guest name, phone, visit notes (migration 0002), occasion and request (0003) of every
 `gc-` reservation, new or already stored; a walk-in gets one only when the host typed a real name or a phone. Notes show in the row (one line) and in full on the reservation sheet; a note

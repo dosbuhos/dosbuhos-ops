@@ -398,3 +398,22 @@ details.tabla th, details.tabla td { text-align: right; padding: 5px 3px; border
 .cap b { text-align: right; font-weight: 800; font-stretch: 80%; font-size: 1rem; font-variant-numeric: tabular-nums; }
 .cap small { grid-column: 2 / 4; color: var(--muted); font-size: .76rem; margin-top: -2px; }
 .contacto { order: 2; }                                     /* phones: after the days; in the wide-screen rail, last */
+
+/* ---- Checks matched to visits ---- */
+.rango li.ojo .barra i { background: var(--st-res); }
+.rango li.ojo .nom { color: var(--st-cerrar); }
+.dos-cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dos-cifras > div { background: var(--soft); border-radius: 12px; padding: 12px; display: grid; gap: 2px; }
+.dos-cifras b { font-size: 1.9rem; font-weight: 800; font-stretch: 72%; font-variant-numeric: tabular-nums; line-height: 1; }
+.dos-cifras span { font-size: .84rem; } .dos-cifras small { font-size: .78rem; color: var(--muted); }
+.lista-simple { display: grid; gap: 4px; font-size: .86rem; } .lista-simple li { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--rule); padding-top: 4px; }
+.lista-simple li span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+.vip { display: grid; gap: 2px; } .vip li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; border-top: 1px solid var(--rule); padding: 6px 0; }
+.vip .pos { color: var(--muted); font-weight: 750; font-variant-numeric: tabular-nums; text-align: right; }
+.vip .tx { border: 0; background: none; padding: 0; text-align: left; font-weight: 650; color: var(--text); }
+.vip .tx small { display: block; font-weight: 450; color: var(--muted); font-size: .78rem; }
+.vip b { font-weight: 800; font-stretch: 80%; font-variant-numeric: tabular-nums; }
+.sin-reg { display: grid; grid-template-columns: 18px 1fr; gap: 8px; font-size: .84rem; color: var(--muted); margin: 8px 0 0; }
+.sin-reg svg { width: 16px; height: 16px; fill: none; stroke: var(--st-cerrar); stroke-width: 2; stroke-linecap: round; margin-top: 2px; }
+.sin-reg b { color: var(--text); font-weight: 650; }
+.ojo-t { color: var(--st-cerrar); font-size: .86rem; }

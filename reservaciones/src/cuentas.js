@@ -1,0 +1,130 @@
+// Parrot's checks matched to OpenTable's visits. OpenTable and Parrot are not connected, but both use the same table
+// names (PIR3, M1, ARC2…), so a dine-in check belongs to the visit seated at that table shortly before it was opened.
+// That gives what neither system has alone: spend per person by how the guest booked, the walk-ins the host did not
+// log (checks with no visit), head counts that disagree, and the guests who spend the most.
+import { rango } from './fechas.js';
+
+const MIN = 60_000;
+/** A check is opened from a little before the guests sit (the bar, an aperitif) until well into the meal. */
+export const ANTES_MS = 30 * MIN;
+export const SIN_FIN_MS = 150 * MIN;                         // a visit with no finish time is taken to last this long
+const DESPUES_DEL_FIN_MS = 10 * MIN;
+const CASTIGO_PERSONAS_MS = 20 * MIN;                        // a different head count makes a candidate look 20 minutes farther
+
+const todos = (db, sql, ...b) => db.prepare(sql).bind(...b).all().then((r) => r.results || []);
+const n = (v) => Number(v) || 0;
+export const mesasDe = (t) => String(t || '').toUpperCase().split(/\s*[+,]\s*/).map((x) => x.trim()).filter(Boolean);
+
+/**
+ * visitas: [{ id, fecha, mesas: ['PIR3'], inicio, fin, personas }]   (inicio: seated, or the booked time)
+ * cuentas: [{ id, fecha, mesa, abierta, neto, total, comensales }]
+ * Returns { porVisita: Map(id -> { neto, total, cuentas, comensales }), sueltas: [cuenta] }. Each check goes to one visit
+ * (the closest in time, same head count preferred); a visit may get several checks (split bills).
+ */
+export function ligar(visitas, cuentas) {
+  const porMesa = new Map();
+  for (const v of visitas) for (const m of v.mesas) { const k = `${v.fecha}|${m}`; if (!porMesa.has(k)) porMesa.set(k, []); porMesa.get(k).push(v); }
+  const porVisita = new Map(), sueltas = [];
+  for (const c of cuentas) {
+    let mejor = null, puntos = Infinity;
+    for (const v of porMesa.get(`${c.fecha}|${String(c.mesa || '').toUpperCase()}`) || []) {
+      if (v.inicio == null) continue;
+      const fin = (v.fin ?? v.inicio + SIN_FIN_MS) + DESPUES_DEL_FIN_MS;
+      if (c.abierta < v.inicio - ANTES_MS || c.abierta > fin) continue;
+      const p = Math.abs(c.abierta - (v.inicio + 10 * MIN)) + (v.personas && c.comensales && v.personas !== c.comensales ? CASTIGO_PERSONAS_MS : 0);
+      if (p < puntos) { puntos = p; mejor = v; }
+    }
+    if (!mejor) { sueltas.push(c); continue; }
+    const a = porVisita.get(mejor.id) || { neto: 0, total: 0, cuentas: 0, comensales: 0 };
+    a.neto += c.neto; a.total += c.total; a.cuentas++; a.comensales += c.comensales || 0;
+    porVisita.set(mejor.id, a);
+  }
+  return { porVisita, sueltas };
+}
+
+/** The visits and dine-in checks of some dates, matched. Visits carry their booking source and origin. */
+export async function cuentasLigadas(db, desde, hasta) {
+  const [vis, ctas] = await Promise.all([
+    todos(db, `SELECT confirmation_id AS id, service_date AS fecha, table_name AS mesa, COALESCE(seated_at, scheduled_at) AS inicio, done_at AS fin, party_size AS personas,
+        origin AS origen, booking_source AS fuente, status AS estado FROM ot_reservations
+      WHERE service_date BETWEEN ? AND ? AND status NOT IN ('cancelled', 'no_show')`, desde, hasta),
+    todos(db, `SELECT uuid AS id, local_date AS fecha, table_name AS mesa, created_at AS abierta, total_minor - taxes_minor AS neto, total_minor AS total, customers AS comensales
+      FROM pos_orders WHERE order_type = 'DINE_IN' AND status <> 'VOIDED' AND local_date BETWEEN ? AND ?`, desde, hasta),
+  ]);
+  const visitas = vis.map((v) => ({ ...v, mesas: mesasDe(v.mesa), inicio: v.inicio == null ? null : n(v.inicio), fin: v.fin == null ? null : n(v.fin), personas: v.personas == null ? null : n(v.personas) }));
+  const cuentas = ctas.map((c) => ({ ...c, abierta: n(c.abierta), neto: n(c.neto), total: n(c.total), comensales: c.comensales == null ? null : n(c.comensales) }));
+  return { visitas, cuentas, ...ligar(visitas, cuentas) };
+}
+
+// ---------- What the Ventas screen shows from it ----------
+export const CANALES = [
+  { id: 'red', nombre: 'Red de OpenTable', nota: 'opentable.com o la app; se paga por persona sentada' },
+  { id: 'web', nombre: 'Su sitio web', nota: 'Liga de dosbuhos.com; gratis' },
+  { id: 'enlinea', nombre: 'En línea, sin clasificar', nota: 'Todavía sin la importación de Guest Center' },
+  { id: 'telefono', nombre: 'Teléfono o en persona', nota: 'Capturada por el equipo' },
+  { id: 'bonnie', nombre: 'Asistente telefónico', nota: 'Reservada por Bonnie' },
+  { id: 'walkin', nombre: 'Sin reservación', nota: 'Registrada en Guest Center' },
+];
+export const canalDe = (v) => (v.fuente && CANALES.some((c) => c.id === v.fuente) ? v.fuente : v.origen === 'walk-in' ? 'walkin' : v.origen === 'phone' ? 'telefono' : 'enlinea');
+
+/** OpenTable's price per seated guest from its network (MX$12 on the November 2026 invoice). */
+export const PRECIO_RED_MINOR = 1200;
+
+/**
+ * Spend per person by how the guests booked, for a period. Only visits that got a check count (a tour with no check
+ * would pull the average down); checks with no visit are their own row: the walk-ins nobody logged.
+ */
+export function porCanal(L) {
+  const filas = new Map(CANALES.map((c) => [c.id, { ...c, visitas: 0, personas: 0, neto: 0 }]));
+  for (const v of L.visitas) {
+    const a = L.porVisita.get(v.id); if (!a) continue;
+    const f = filas.get(canalDe(v)); f.visitas++; f.personas += v.personas || a.comensales || 0; f.neto += a.neto;
+  }
+  const out = [...filas.values()].filter((f) => f.visitas > 0).map((f) => ({ ...f, porPersona: f.personas ? Math.round(f.neto / f.personas) : null }));
+  const s = L.sueltas.reduce((a, c) => ({ cuentas: a.cuentas + 1, personas: a.personas + (c.comensales || 0), neto: a.neto + c.neto }), { cuentas: 0, personas: 0, neto: 0 });
+  return { canales: out, sinVisita: { ...s, porPersona: s.personas ? Math.round(s.neto / s.personas) : null } };
+}
+
+/** Seated guests by source in a period: what OpenTable bills (its network) against what is free (the website). */
+export function cobroRed(L) {
+  const sentadas = L.visitas.filter((v) => v.estado === 'completed' && v.origen !== 'walk-in');
+  const de = (id) => sentadas.filter((v) => canalDe(v) === id).reduce((a, v) => ({ visitas: a.visitas + 1, personas: a.personas + (v.personas || 0) }), { visitas: 0, personas: 0 });
+  const red = de('red');
+  return { red: { ...red, costo: red.personas * PRECIO_RED_MINOR }, web: de('web'), sinClasificar: de('enlinea') };
+}
+
+/** Matched visits whose head count differs by two or more between OpenTable and Parrot. */
+export function diferenciasPersonas(L) {
+  const out = [];
+  for (const v of L.visitas) { const a = L.porVisita.get(v.id); if (a && v.personas && a.comensales && Math.abs(v.personas - a.comensales) >= 2) out.push({ id: v.id, fecha: v.fecha, mesa: v.mesa, opentable: v.personas, parrot: a.comensales }); }
+  return out.sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+}
+
+/** Per day: the checks with no visit (walk-ins the host did not log), for the manifest. */
+export function sueltasPorDia(L, desde, hasta) {
+  const out = new Map(rango(desde, hasta).map((d) => [d, { cuentas: 0, personas: 0, neto: 0 }]));
+  for (const c of L.sueltas) { const d = out.get(c.fecha); if (d) { d.cuentas++; d.personas += c.comensales || 0; d.neto += c.neto; } }
+  return out;
+}
+
+/** The guests who spent the most in the last days, from the checks matched to their visits. Guests are recognised by
+ *  phone or email across visits; only those still kept here (90 days) have a name. */
+export async function mejoresClientes(env, L, cuantos = 10) {
+  const ids = L.visitas.filter((v) => L.porVisita.has(v.id) && v.origen !== 'walk-in').map((v) => v.id);
+  const g = new Map();
+  for (let i = 0; i < ids.length; i += 80) {
+    const p = ids.slice(i, i + 80);
+    for (const x of await todos(env.DB, `SELECT confirmation_id, first_name, last_name, email, phone FROM guests WHERE confirmation_id IN (${p.map(() => '?').join(',')})`, ...p)) g.set(x.confirmation_id, x);
+  }
+  const clave = (h) => { const t = String(h.phone || '').replace(/\D/g, ''); return t.length >= 8 ? `t${t.slice(-10)}` : h.email ? `c${String(h.email).trim().toLowerCase()}` : `n${h.confirmation_id}`; };
+  const quien = new Map();
+  for (const v of L.visitas) {
+    const a = L.porVisita.get(v.id), h = g.get(v.id); if (!a || !h) continue;
+    const k = clave(h), q = quien.get(k) || { nombre: '', visitas: 0, personas: 0, neto: 0, ultima: '', id: v.id };
+    const nombre = `${h.first_name || ''} ${h.last_name || ''}`.trim();
+    if (nombre && (!q.nombre || v.fecha >= q.ultima)) q.nombre = nombre;
+    q.visitas++; q.personas += v.personas || 0; q.neto += a.neto; if (v.fecha >= q.ultima) { q.ultima = v.fecha; q.id = v.id; }
+    quien.set(k, q);
+  }
+  return [...quien.values()].filter((q) => q.nombre).sort((a, b) => b.neto - a.neto).slice(0, cuantos);
+}

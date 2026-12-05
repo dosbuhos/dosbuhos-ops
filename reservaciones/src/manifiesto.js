@@ -6,6 +6,7 @@ import { casar, preciosPorPersona, nombreExperiencia } from './experiencias.js';
 import { ventasDeLaSemana, diasAbiertos } from './ventas.js';
 import { estadoSync, RETENCION_DIAS } from './huespedes.js';
 import { clima } from './clima.js';
+import { cuentasLigadas, sueltasPorDia } from './cuentas.js';
 
 /** First day with complete reservations: the Klaviyo feed started on 22 Nov 2026, and the Guest Center import
  *  (scripts/importar-guestcenter.mjs, 24 Nov) filled in every booking, walk-in and guest from here on, future ones
@@ -83,7 +84,7 @@ async function huespedesDe(db, ids) {
 /** yo: { ventas: boolean }. desde: the Monday of the week. */
 export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
   const g = env.GROWTH, hasta = sumarDias(desde, 6);
-  const [todasLasFilas, cargos, mapaPrecios, abiertos, ventas, frescura, sync, tiempo] = await Promise.all([
+  const [todasLasFilas, cargos, mapaPrecios, abiertos, ventas, frescura, sync, tiempo, ligadas] = await Promise.all([
     todos(g, `SELECT confirmation_id, created_at, scheduled_at, service_date, party_size, origin, status, table_name, arrived_at, seated_at, done_at, pos_total_minor
       FROM ot_reservations WHERE service_date BETWEEN ? AND ? ORDER BY scheduled_at, confirmation_id`, desde, hasta),
     todos(g, `SELECT id, service_date, service_time, amount_minor - refunded_minor AS monto, experience_id, card_country FROM stripe_payments
@@ -94,7 +95,10 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
     g.prepare("SELECT (SELECT MAX(updated_at) FROM ot_reservations WHERE confirmation_id NOT LIKE 'gc-%') AS reservas, (SELECT MAX(updated_at) FROM ot_reservations WHERE confirmation_id LIKE 'gc-%') AS guestcenter, (SELECT MAX(fetched_at) FROM pos_orders) AS ventas").first(),
     estadoSync(env.DB),
     clima(ahora),
+    // Checks matched to visits by table and time (managers only: it is money).
+    yo.ventas ? cuentasLigadas(g, desde, hasta) : null,
   ]);
+  const sueltas = ligadas ? sueltasPorDia(ligadas, desde, hasta) : null;
   // Walk-ins (imported from Guest Center, origin walk-in) are counted per day, never listed as reservations. One has a
   // guest row only when the host typed a name or phone for it; with a phone or email it counts as contact captured.
   const vivasTodas = todasLasFilas.filter((r) => r.status !== 'cancelled');
@@ -125,7 +129,8 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
       if (!h && r.status !== 'cancelled' && fecha >= borradoAntesDe) sinHuesped++;
       return {
         id: r.confirmation_id, hora: filas[i].hora, personas: r.party_size, mesa: r.table_name || null, origen: r.origin || null, estado: r.status,
-        reservada: r.created_at, llego: r.arrived_at, sentado: r.seated_at, salio: r.done_at, cuenta: r.pos_total_minor,
+        reservada: r.created_at, llego: r.arrived_at, sentado: r.seated_at, salio: r.done_at,
+        ...(ligadas ? { cuenta: ligadas.porVisita.get(r.confirmation_id) || null } : {}),
         huesped: h ? { nombre: nombre || null, telefono: h.phone || null, correo: h.email || null, ...(h.notes ? { nota: h.notes } : {}), ...(h.occasion ? { ocasion: h.occasion } : {}), ...(h.request ? { solicitud: h.request } : {}) } : null,
         huespedBorrado: !h && fecha < borradoAntesDe,
         experiencia: exp ? { nombre: nombreExperiencia(exp.experiencia), monto: exp.monto, seguridad: exp.seguridad, ...(exp.pais ? { pais: exp.pais } : {}) } : null,
@@ -147,6 +152,7 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
       reservas: lista,
       sinReservar: sinReservar.get(fecha) || null,
       contacto: fecha <= hoy ? contacto.get(fecha) || null : null,
+      ...(sueltas && fecha <= hoy ? { sinRegistro: sueltas.get(fecha) } : {}),
       clima: tiempo.get(fecha) || null,
       prepagos: sueltos.map((c) => ({ hora: c.hora, experiencia: nombreExperiencia(c.experiencia), monto: c.monto, personas: c.personas, motivo: c.motivo })),
       ...(yo.ventas ? { ventas: v ?? null } : {}),

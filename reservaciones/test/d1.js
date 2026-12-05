@@ -37,7 +37,7 @@ export function cargo(db, o) {
 export function cuenta(db, o) {
   const c = { id: `o_${++n}`, fecha: '2026-11-21', hora: '14:10', tipo: 'DINE_IN', comensales: 2, total: 116000, iva: 16000, descuento: 0, estado: 'FINISHED', items: [], pagos: null, ...o };
   db.prepare(`INSERT INTO pos_orders (uuid, store_uuid, created_at, local_date, status, order_type, order_type_name, table_name, customers, total_minor, taxes_minor, discounts_minor, reference, fetched_at)
-    VALUES (?, 's', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?)`).run(c.id, ms(c.fecha, c.hora), c.fecha, c.estado, c.tipo, c.tipo === 'DINE_IN' ? 'Comer aquí' : 'Para llevar', c.tipo === 'DINE_IN' ? 'M1' : '', c.comensales, c.total, c.iva, c.descuento, ms(c.fecha, c.hora));
+    VALUES (?, 's', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?)`).run(c.id, ms(c.fecha, c.hora), c.fecha, c.estado, c.tipo, c.tipo === 'DINE_IN' ? 'Comer aquí' : 'Para llevar', c.tipo === 'DINE_IN' ? (c.mesa ?? 'M1') : '', c.comensales, c.total, c.iva, c.descuento, ms(c.fecha, c.hora));
   for (const it of c.items) db.prepare(`INSERT INTO pos_items (uuid, order_uuid, local_date, item_name, category, product_type, quantity, total_minor, subtotal_minor, status, fetched_at) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, 0)`)
     .run(`i_${++n}`, c.id, c.fecha, it.nombre, it.categoria, it.cantidad ?? 1, it.total, Math.round(it.total / 1.16), it.estado ?? 'ACTIVE');
   for (const p of c.pagos ?? [{ tipo: 'Pay TDC', monto: c.total, propina: 0 }]) db.prepare(`INSERT INTO pos_payments (uuid, order_uuid, local_date, status, payment_type, amount_minor, tip_minor, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0)`)

@@ -81,3 +81,11 @@ test('guests of gc- reservations: name, phone, notes; walk-ins only once the hos
   assert.equal(anon, undefined);                                 // "Walk-In PIR3" with nothing else stays unnamed
   assert.match(sql, /first_name = CASE WHEN excluded.first_name <> '' THEN excluded.first_name ELSE guests.first_name END/);
 });
+
+test('Fuente becomes booking_source, and every booking (matched or new) gets one statement row', async () => {
+  const { FUENTE } = await import('../scripts/importar-guestcenter.mjs');
+  assert.deepEqual(['Red de OpenTable', 'Tu red', 'Por teléfono/En el restaurante', 'Teléfono/I.A.', 'Sin reservación', ''].map(FUENTE), ['red', 'web', 'telefono', 'bonnie', 'walkin', '']);
+  const sql = sentencias({ nuevas: [], actualizar: [], borrar: [], fuentes: [['751', 'red'], ['gc-abc', 'web']] }, 5);
+  assert.equal(sql.length, 1);
+  assert.match(sql[0], /SET booking_source = v.column2 FROM \(VALUES \('751','red'\),\('gc-abc','web'\)\)/);
+});

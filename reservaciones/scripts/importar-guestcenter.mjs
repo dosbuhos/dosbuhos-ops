@@ -39,6 +39,9 @@ const ESTADO = {
   'con asiento': 'confirmed', 'seated': 'confirmed', 'llegó': 'confirmed', 'arrived': 'confirmed',
 };
 const RANK = { created: 1, confirmed: 2, completed: 3, cancelled: 3, no_show: 3 };
+/** Guest Center's "Fuente" as stored in ot_reservations.booking_source (growth migration 0015). */
+export const FUENTE = (f) => (/sin reservaci|walk/i.test(f) ? 'walkin' : /red de opentable|opentable network/i.test(f) ? 'red' : /i\.?a\.?|\bai\b/i.test(f) ? 'bonnie'
+  : /tel[eé]fono|phone|restaurante|in-house/i.test(f) ? 'telefono' : /tu red|your network|website/i.test(f) ? 'web' : '');
 const ORIGEN = (f) => (/sin reservaci|walk/i.test(f) ? 'walk-in' : /tel[eé]fono|phone|restaurante|in-house/i.test(f) ? 'phone' : 'web');
 
 /** RFC 4180 CSV (quoted fields, doubled quotes, newlines inside quotes). */
@@ -89,7 +92,7 @@ export function deExport(x) {
     id: `gc-${createHash('sha256').update(llave).digest('hex').slice(0, 12)}`,
     servicio: v('fecha'), hora: hhmm(visita), creadaMin: minuto(creada),
     createdAt: creada, scheduledAt: visita, partySize: personas >= 1 && personas <= 500 ? personas : null,
-    origin: origen, status: estado, statusAt, tableName: mesa,
+    origin: origen, fuente: FUENTE(v('fuente')), status: estado, statusAt, tableName: mesa,
     seatedAt: aMs(v('sentada')), doneAt: estado === 'completed' ? aMs(v('termino')) : null,
     // The guest, for Pulso's guests table: what Klaviyo never had for these bookings.
     nombre: v('nombre').replace(/\s+/g, ' ').slice(0, 120), tel: v('tel').replace(/\s+/g, ' ').slice(0, 40), notas: v('notas').replace(/\s+/g, ' ').slice(0, 600),
@@ -138,15 +141,16 @@ export function comparar(exportRows, guardadas) {
   const reales = guardadas.filter((g) => !g.id.startsWith('gc-'));
   const borrar = [...libres.values()].filter((g) => g.id.startsWith('gc-') && desde && g.servicio >= desde && g.servicio <= hasta
     && reales.some((x) => x.servicio === g.servicio && x.hora === g.hora && x.partySize === g.partySize && g.creadaMin && x.creadaMin === g.creadaMin)).map((g) => g.id);
-  const nuevas = [], actualizar = [], copias = []; let yaEstan = 0;
+  const nuevas = [], actualizar = [], copias = [], fuentes = []; let yaEstan = 0;
   for (const r of filas) {
     const g = pareja.get(r);
+    if (r.fuente && !(g && borrar.includes(g.id))) fuentes.push([g ? g.id : r.id, r.fuente]);   // every booking, real number or gc-
     if (g && g.id.startsWith('gc-') && !borrar.includes(g.id)) copias.push({ ...r, id: g.id });
     if (!g) nuevas.push(r);
     else if (g.id.startsWith('gc-') && !borrar.includes(g.id) && (g.status !== r.status || g.hora !== r.hora || g.partySize !== r.partySize || g.tableName !== r.tableName.toUpperCase())) actualizar.push({ ...r, id: g.id });
     else yaEstan++;
   }
-  return { nuevas, actualizar, yaEstan, borrar, errores, copias };
+  return { nuevas, actualizar, yaEstan, borrar, errores, copias, fuentes };
 }
 
 const lit = (v) => (v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(Math.round(v)) : `'${String(v).replace(/'/g, "''")}'`);
@@ -166,7 +170,10 @@ export function sentencias(res, ahora) {
   const fila = (r) => `(${[r.id, r.createdAt, r.createdAt === null ? null : new Date(r.createdAt - OFFSET_MS).toISOString().slice(0, 10), r.scheduledAt, r.servicio, r.partySize, r.origin, r.status, RANK[r.status], r.statusAt, r.tableName, r.seatedAt, r.doneAt, ahora].map(lit).join(',')})`;
   const altas = [];
   for (let i = 0; i < res.nuevas.length; i += 25) altas.push(`INSERT INTO ot_reservations (confirmation_id, created_at, created_date, scheduled_at, service_date, party_size, origin, status, status_rank, status_at, table_name, seated_at, done_at, updated_at) VALUES ${res.nuevas.slice(i, i + 25).map(fila).join(',')} ON CONFLICT(confirmation_id) DO NOTHING`);
-  return [...res.borrar.map((id) => `DELETE FROM ot_reservations WHERE confirmation_id = ${lit(id)} AND confirmation_id LIKE 'gc-%'`), ...altas, ...res.actualizar.map((r) => upsertSql(r, ahora))];
+  // Where each booking came from (Red de OpenTable, the website, phone, the phone agent, walk-in): the feed never says.
+  const fuentes = [];
+  for (let i = 0; i < (res.fuentes || []).length; i += 80) fuentes.push(`UPDATE ot_reservations SET booking_source = v.column2 FROM (VALUES ${res.fuentes.slice(i, i + 80).map(([id, f]) => `(${lit(id)},${lit(f)})`).join(',')}) AS v WHERE ot_reservations.confirmation_id = v.column1 AND ot_reservations.booking_source <> v.column2`);
+  return [...res.borrar.map((id) => `DELETE FROM ot_reservations WHERE confirmation_id = ${lit(id)} AND confirmation_id LIKE 'gc-%'`), ...altas, ...res.actualizar.map((r) => upsertSql(r, ahora)), ...fuentes];
 }
 
 /**
