@@ -1,7 +1,8 @@
-// Arqueo — phone first, always vertical. The count panel is the only screen that really matters: pallets, cases,
-// loose bottles, and no expected quantity anywhere until the count has been sent.
+// Arqueo — phone first, always vertical, one thing on screen at a time.
+// The count stays blind: no expected quantity appears anywhere until a count has been sent.
 
 const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const main = $('#main'), tabs = $('#tabs'), fab = $('#fab'), pop = $('#pop'), dlg = $('#dlg');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const n = (v) => Number(v || 0).toLocaleString('es-MX');
@@ -12,11 +13,15 @@ const api = async (p, body, metodo) => {
   return j;
 };
 let toastT;
-const aviso = (t) => { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (e.hidden = true), 3200); };
+const aviso = (t) => { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (e.hidden = true), 3400); };
 const hoja = (titulo, html) => { dlg.innerHTML = `<div class="cuerpo"><div class="head"><h2 id="dlg-t">${esc(titulo)}</h2><button class="lnk" data-cerrar>Cerrar</button></div>${html}</div>`; dlg.showModal(); };
 dlg.addEventListener('click', (e) => { if (e.target.dataset.cerrar !== undefined || e.target === dlg) dlg.close(); });
+const borrador = { k: (id) => 'arqueo.surtido.' + id,
+  leer: (id) => { try { return JSON.parse(localStorage.getItem(borrador.k(id)) || 'null'); } catch { return null; } },
+  guarda: (id, v) => { try { localStorage.setItem(borrador.k(id), JSON.stringify(v)); } catch {} },
+  tira: (id) => { try { localStorage.removeItem(borrador.k(id)); } catch {} } };
 
-let E = null;          // /api/estado
+let E = null;      // /api/estado
 let vista = '';
 
 const ICONOS = {
@@ -24,137 +29,267 @@ const ICONOS = {
   vinos: '<path d="M7 3h10l-1 6a4 4 0 01-8 0zM12 13v8M9 21h6"/>',
   mov: '<path d="M4 7h12M4 7l3-3M4 7l3 3M20 17H8m12 0l-3-3m3 3l-3 3"/>',
   conc: '<path d="M4 19V5m0 14h16M8 16V9m4 7v-4m4 4V7"/>',
+  conteos: '<path d="M8 4h9a2 2 0 012 2v12a2 2 0 01-2 2H8a2 2 0 01-2-2V6a2 2 0 012-2zM9 9h7M9 13h7M9 17h4"/>',
 };
 
 function pintaTabs() {
   const items = [['surtir', 'Surtir'], ['vinos', 'Vinos'], ['mov', 'Movimientos']];
   items.push(E.yo.admin ? ['conc', 'Conciliación'] : ['conteos', 'Conteos']);
   tabs.innerHTML = items.map(([k, t]) => `<a href="#${k}" ${vista === k ? 'aria-current="page"' : ''}>
-    <svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[k] || ICONOS.conc}</svg><span>${t}</span></a>`).join('');
+    <svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[k]}</svg><span>${t}</span></a>`).join('');
 }
 const titulo = (t, s) => { $('#titulo').textContent = t; $('#sub').textContent = s || ''; };
-const cargando = () => (main.innerHTML = '<p class="note pad">Cargando…</p>');
+const cargando = () => (main.innerHTML = '<div class="card skel"><span></span><span></span><span></span></div>');
 const vacio = (b, p) => `<div class="card vacio"><b>${esc(b)}</b><span>${esc(p || '')}</span></div>`;
 
-// ---------- Surtir: the pick queue ----------
+// ---------- Inventory health ----------
+const nivelSalud = (s) => (s >= 85 ? 'verde' : s >= 55 ? 'ambar' : 'rojo');
+const barra = (etiqueta, pct, detalle) => `<div class="barra">
+    <div class="bl"><span>${esc(etiqueta)}</span><b class="tnum">${pct === null ? '—' : pct + '%'}</b></div>
+    <div class="bt"><i class="${nivelSalud(pct ?? 0)}" style="width:${Math.max(2, pct ?? 0)}%"></i></div>
+    ${detalle ? `<span class="note">${esc(detalle)}</span>` : ''}</div>`;
+
+function tarjetaSalud(s, compacta) {
+  const nv = nivelSalud(s.score);
+  const palabra = s.score >= 85 ? 'Al día' : s.score >= 55 ? 'Aceptable' : s.frescos === 0 ? 'Sin empezar' : 'Atrasado';
+  return `<div class="card salud">
+    <div class="head"><h2>Salud del inventario</h2><a class="lnk" href="#salud">Ver detalle</a></div>
+    <div class="marcador">
+      <div class="aro ${nv}" style="--p:${s.score}"><b class="tnum">${s.score}</b></div>
+      <div><b>${palabra}</b><p class="note">${s.frescos} de ${s.skus} vinos contados en los últimos ${s.dias} días${s.nunca ? ` · ${s.nunca} nunca contados` : ''}</p></div>
+    </div>
+    ${compacta ? '' : `<div class="barras">
+      ${barra('Botellas al día', s.cobertura_botellas, `${n(s.botellas)} botellas en el almacén`)}
+      ${barra('Vinos al día', s.cobertura, `${s.skus - s.frescos} pendientes`)}
+      ${barra('Conteos exactos', s.exactitud, s.conteos_90d ? `${s.conteos_90d} conteos en 90 días` : 'todavía sin conteos que calificar')}
+    </div>`}</div>`;
+}
+
+async function vSalud() {
+  titulo('Salud del inventario', E.almacen);
+  cargando();
+  const s = await api('api/salud');
+  main.innerHTML = tarjetaSalud(s) + `
+    ${s.nunca ? `<div class="card"><div class="head"><h2>Nunca contados</h2><span class="chip rojo">${s.nunca}</span></div>
+      <p class="note">El primer conteo de un vino es su saldo inicial: no pide motivo ni foto. Se van cerrando solos conforme se surte.</p>
+      <ul class="mini">${s.nunca_top.map((x) => `<li>${esc(x)}</li>`).join('')}${s.nunca > s.nunca_top.length ? `<li class="note">y ${s.nunca - s.nunca_top.length} más</li>` : ''}</ul></div>` : ''}
+    ${s.viejos.length ? `<div class="card"><div class="head"><h2>Los más atrasados</h2></div>
+      <ul class="mini">${s.viejos.map((v) => `<li>${esc(v.nombre)} <span class="note">· ${v.dias} días · ${n(v.saldo)} bot</span></li>`).join('')}</ul></div>` : ''}
+    <div class="card"><div class="head"><h2>Cómo se calcula</h2></div>
+      <p class="note">Pesa sobre todo las botellas: que falte por contar un vino con 6,000 botellas importa más que uno con 20.
+      Botellas al día 45%, vinos al día 30%, conteos exactos 25%. Un vino cuenta como al día si se contó en los últimos ${s.dias} días.</p></div>`;
+}
+
+// ---------- Surtir ----------
 async function vSurtir() {
   titulo('Surtir', E.almacen);
   cargando();
   fab.hidden = true;
   const { ovs } = await api('api/ovs');
-  const r = E.resumen;
   main.innerHTML = `
-    <div class="kpis">
-      <div class="kpi"><b class="tnum">${ovs.length}</b><span>órdenes por surtir</span></div>
-      <div class="kpi"><b class="tnum">${r.surtidos_hoy}</b><span>surtidas hoy</span></div>
-    </div>
-    ${E.cfg.base_cerrada ? '' : `<div class="card"><div class="head"><h2>Falta la línea base</h2></div>
-      <p class="note">El conteo contra Zoho no significa nada hasta cerrar el conteo general del almacén. Se puede surtir mientras tanto: cada conteo ya queda guardado.</p></div>`}
-    ${ovs.length ? `<div class="lista">${ovs.map((o) => `<button class="fila" data-ov="${esc(o.ov_id)}">
-      <div class="r1"><b>${esc(o.ov)} · ${esc(o.cliente)}</b><span class="n">${n(o.botellas)} bot</span></div>
-      <div class="r2"><span>${esc(o.fecha)}</span>${o.vendedor ? `<span>· ${esc(o.vendedor)}</span>` : ''}${o.entrega ? `<span class="chip">${esc(o.entrega)}</span>` : ''}</div>
-    </button>`).join('')}</div>` : vacio('Nada pendiente', 'No hay órdenes de venta abiertas en Zoho para Almacén 1.')}`;
-  main.querySelectorAll('[data-ov]').forEach((b) => b.onclick = () => (location.hash = '#ov/' + b.dataset.ov));
+    ${tarjetaSalud(E.salud, true)}
+    <div class="head sec"><h3>Órdenes por surtir</h3><span class="chip">${ovs.length}</span></div>
+    ${ovs.length ? `<div class="lista">${ovs.map((o) => {
+      const b = borrador.leer(o.ov_id);
+      return `<button class="fila" data-ov="${esc(o.ov_id)}">
+      <div class="r1"><b>${esc(o.cliente)}</b><span class="n">${n(o.botellas)} bot</span></div>
+      <div class="r2"><span class="chip">${esc(o.ov)}</span><span>${esc(o.fecha)}</span>${o.entrega ? `<span>· ${esc(o.entrega)}</span>` : ''}
+        ${b ? '<span class="chip ambar">empezada</span>' : ''}</div></button>`;
+    }).join('')}</div>` : vacio('Nada pendiente', 'No hay órdenes de venta abiertas en Zoho para este almacén.')}`;
+  $$('[data-ov]').forEach((b) => b.onclick = () => (location.hash = '#ov/' + b.dataset.ov));
 }
 
-// ---------- The count panel ----------
-const panelConteo = (l, i) => {
-  const conTarima = Number(l.cajas_tarima) > 0;
-  return `<div class="card" data-linea="${i}" data-item="${esc(l.item_id)}" data-caja="${l.botellas_caja}" data-tarima="${l.cajas_tarima}">
-    <div class="head"><h2>${esc(l.nombre)}</h2>${l.posicion ? `<span class="chip">${esc(l.posicion)}</span>` : ''}</div>
-    ${l.sin_sku ? '<p class="note">Este vino no está en el catálogo de Arqueo. Sincroniza con Zoho antes de surtirlo.</p>' : `
-    <label class="sacar">Botellas que sacaste <input type="number" inputmode="numeric" min="0" class="js-surtido" value="${l.pedido}"></label>
-    <p class="note">Pedido: ${n(l.pedido)} botellas</p>
-    <div class="conteo">
-      <h3>Cuenta todo lo que queda de este vino</h3>
-      <div class="cuenta ${conTarima ? '' : 'dos'}">
-        ${conTarima ? `<label>Tarimas <input type="number" inputmode="numeric" min="0" class="js-t" value="0"></label>` : ''}
-        <label>Cajas <input type="number" inputmode="numeric" min="0" class="js-c" value="0"></label>
-        <label>Sueltas <input type="number" inputmode="numeric" min="0" class="js-s" value="0"></label>
-      </div>
-      <div class="suma"><span class="note">${conTarima ? `Tarima ${l.cajas_tarima} cajas · ` : ''}Caja ${l.botellas_caja} botellas</span><b class="js-total tnum">0</b></div>
-    </div>`}
-  </div>`;
-};
+// ---------- One order ----------
+let OV = null;     // { ov_id, datos, lineas, paso, respuestas }
 
-function leeLineas(raiz) {
-  return [...raiz.querySelectorAll('[data-linea]')].map((c) => {
-    const v = (s) => Math.max(0, Math.trunc(Number($(s, c)?.value || 0)));
-    return { item_id: c.dataset.item, surtido: v('.js-surtido'), pedido: Number($('.js-surtido', c)?.dataset.pedido || $('.js-surtido', c)?.defaultValue || 0),
-      tarimas: v('.js-t'), cajas: v('.js-c'), sueltas: v('.js-s'),
-      contado: v('.js-t') * Number(c.dataset.tarima) * Number(c.dataset.caja) + v('.js-c') * Number(c.dataset.caja) + v('.js-s') };
-  });
-}
-
-function vivoTotales(raiz) {
-  raiz.addEventListener('input', (e) => {
-    const c = e.target.closest('[data-linea]');
-    if (!c) return;
-    const v = (s) => Math.max(0, Math.trunc(Number($(s, c)?.value || 0)));
-    const t = v('.js-t') * Number(c.dataset.tarima) * Number(c.dataset.caja) + v('.js-c') * Number(c.dataset.caja) + v('.js-s');
-    $('.js-total', c).textContent = n(t) + ' botellas';
-  });
-}
-
-// ---------- Surtido of one OV ----------
 async function vOv(id) {
-  titulo('Surtido', '');
+  titulo('Orden de venta', '');
   cargando();
   fab.hidden = true;
   const o = await api('api/ov/' + id);
-  titulo(o.ov || 'Surtido', o.cliente);
+  const guardado = borrador.leer(id);
+  OV = { id, o, paso: -1, resp: guardado?.resp || {} };
+  titulo(o.ov || 'Orden', o.cliente);
+  pintaOrden();
+}
+
+function pintaOrden() {
+  const o = OV.o, hay = Object.keys(OV.resp).length;
+  const contables = o.lineas.filter((l) => !l.otro_almacen);
   main.innerHTML = `
-    <div class="card">
-      <div class="head"><h2>${esc(o.ov)}</h2><span class="note">${esc(o.fecha)}</span></div>
-      <p class="note">${esc(o.cliente)}${o.entrega ? ' · ' + esc(o.entrega) : ''}</p>
+    <div class="card orden">
+      <div class="head"><h2>${esc(o.ov)}</h2><span class="chip">${esc(o.estado || '')}</span></div>
+      <p class="cli">${esc(o.cliente)}</p>
+      <dl class="datos">
+        <div><dt>Fecha</dt><dd>${esc(o.fecha)}</dd></div>
+        <div><dt>Botellas</dt><dd class="tnum">${n(o.total_botellas)}</dd></div>
+        ${o.vendedor ? `<div><dt>Vendedor</dt><dd>${esc(o.vendedor)}</dd></div>` : ''}
+        ${o.entrega ? `<div><dt>Entrega</dt><dd>${esc(o.entrega)}</dd></div>` : ''}
+        ${o.referencia ? `<div><dt>Referencia</dt><dd>${esc(o.referencia)}</dd></div>` : ''}
+        ${o.facturas?.length ? `<div><dt>Factura</dt><dd>${o.facturas.map((f) => esc(f.numero)).join(', ')}</dd></div>` : ''}
+      </dl>
+      ${o.envio ? `<p class="note envio">Envío a ${esc(o.envio)}</p>` : ''}
+      ${o.notas ? `<p class="note nota">“${esc(o.notas)}”</p>` : ''}
+      <table class="lineas"><tbody>
+        ${o.lineas.map((l) => `<tr class="${l.otro_almacen ? 'otro' : ''}">
+          <td>${esc(l.nombre)}${l.otro_almacen ? '<br><span class="note">otro almacén</span>' : l.sin_sku ? '<br><span class="note rojo">no está en el catálogo</span>' : ''}</td>
+          <td class="q tnum">${n(l.pedido)}</td></tr>`).join('')}
+      </tbody></table>
     </div>
-    ${o.lineas.map(panelConteo).join('')}
-    <label><input type="checkbox" id="parcial" style="width:auto;min-height:0"> La orden no se pudo surtir completa</label>
-    <button class="btn pri ancho" id="cerrar">Cerrar surtido</button>
-    <p class="note">Al cerrar verás la diferencia contra el saldo. Antes no: el conteo es a ciegas.</p>`;
-  vivoTotales(main);
-  $('#cerrar').onclick = () => enviaSurtido(id, o);
+    ${contables.some((l) => l.sin_sku) ? `<div class="card aviso">Hay vinos de esta orden que no están en el catálogo de Arqueo. Un supervisor debe sincronizar con Zoho desde <b>Vinos</b> antes de surtir.</div>` : ''}
+    ${contables.length ? `<button class="btn pri grande" id="empezar">${hay ? 'Seguir surtiendo' : 'Empezar a surtir'}</button>
+      <p class="note centro">${contables.length} ${contables.length === 1 ? 'vino' : 'vinos'} que contar en este almacén</p>` : vacio('Nada que surtir aquí', 'Ninguna línea de esta orden sale de este almacén.')}`;
+  if ($('#empezar')) $('#empezar').onclick = () => { OV.paso = 0; pintaPaso(); };
 }
 
-async function enviaSurtido(id, o, motivos) {
-  const b = $('#cerrar');
-  b.disabled = true;
-  try {
-    const lineas = leeLineas(main).map((l, i) => ({ ...l, pedido: o.lineas[i]?.pedido || 0, ...(motivos?.[l.item_id] || {}) }));
-    const r = await api('api/surtido', { ov_id: id, ov: o.ov, cliente: o.cliente, parcial: $('#parcial')?.checked ? 1 : 0, lineas });
-    if (r.faltan) return pideMotivos(r.faltan, (m) => enviaSurtido(id, o, m));
-    resultado(r, '#surtir');
-  } catch (e) { aviso(e.message); b.disabled = false; }
+// ---------- The count wizard: one wine per screen ----------
+const contables = () => OV.o.lineas.filter((l) => !l.otro_almacen && !l.sin_sku);
+
+function pintaPaso() {
+  const ls = contables(), i = OV.paso, l = ls[i];
+  if (!l) return pintaConfirmar();
+  const r = OV.resp[l.item_id] || { surtido: l.pedido, tarimas: 0, cajas: 0, sueltas: 0, caja: l.botellas_caja, tarima: l.cajas_tarima };
+  titulo(`Vino ${i + 1} de ${ls.length}`, OV.o.ov);
+  const conTarima = Number(r.tarima) > 0, suelto = !!OV.suelto;
+  main.innerHTML = `
+    ${suelto ? '' : `<div class="progreso"><i style="width:${((i) / ls.length) * 100}%"></i></div>`}
+    <div class="card paso">
+      <h2 class="vino">${esc(l.nombre)}</h2>
+      <div class="chips">${l.posicion ? `<span class="chip">${esc(l.posicion)}</span>` : '<span class="chip">sin posición</span>'}
+        ${l.primero ? '<span class="chip ambar">primer conteo</span>' : ''}</div>
+
+      ${suelto ? '' : `<h3>¿Cuántas botellas sacaste?</h3>
+      ${stepper('surtido', r.surtido, `pedido ${n(l.pedido)}`)}`}
+
+      <h3 class="${suelto ? '' : 'sep'}">${suelto ? 'Cuenta todo lo que hay de este vino' : 'Ahora cuenta todo lo que queda de este vino'}</h3>
+      <p class="note">En todas sus posiciones, no solo la tarima que abriste.</p>
+      <div class="cuenta">
+        ${conTarima ? campo('tarimas', 'Tarimas', r.tarimas, `${r.tarima} cajas`) : ''}
+        ${campo('cajas', 'Cajas', r.cajas, `${r.caja} botellas`)}
+        ${campo('sueltas', 'Botellas sueltas', r.sueltas, '')}
+      </div>
+      <div class="suma"><span>Total contado</span><b class="js-total tnum">0</b></div>
+      <button class="lnk chico" id="medidas">Caja de ${r.caja}${conTarima ? ` · tarima de ${r.tarima}` : ' · sin tarima'} — cambiar</button>
+      ${l.primero ? '<p class="note primero">Es la primera vez que se cuenta este vino, así que este número queda como su saldo inicial. No se compara contra nada.</p>' : ''}
+    </div>
+    <div class="pie">
+      ${i > 0 ? '<button class="btn" id="atras2">Anterior</button>' : ''}
+      <button class="btn pri" id="siguiente">${i + 1 < ls.length ? 'Siguiente vino' : 'Revisar y cerrar'}</button>
+    </div>`;
+  const total = () => {
+    const v = (k) => Math.max(0, Math.trunc(Number($(`[data-k="${k}"] input`)?.value || 0)));
+    return (conTarima ? v('tarimas') * Number(r.tarima) * Number(r.caja) : 0) + v('cajas') * Number(r.caja) + v('sueltas');
+  };
+  const refresca = () => ($('.js-total').textContent = n(total()) + ' bot');
+  main.addEventListener('input', refresca);
+  $$('.step').forEach((s) => {
+    const inp = $('input', s);
+    $$('button', s).forEach((b) => b.onclick = () => {
+      const d = Number(b.dataset.d);
+      inp.value = Math.max(0, (Math.trunc(Number(inp.value) || 0)) + d);
+      refresca();
+    });
+  });
+  refresca();
+  const guarda = () => {
+    const v = (k) => Math.max(0, Math.trunc(Number($(`[data-k="${k}"] input`)?.value || 0)));
+    OV.resp[l.item_id] = { ...r, surtido: v('surtido'), tarimas: conTarima ? v('tarimas') : 0, cajas: v('cajas'), sueltas: v('sueltas'), contado: total(), nombre: l.nombre, pedido: l.pedido, primero: l.primero };
+    borrador.guarda(OV.id, { resp: OV.resp });
+  };
+  $('#siguiente').onclick = () => { guarda(); OV.paso++; pintaPaso(); };
+  if ($('#atras2')) $('#atras2').onclick = () => { guarda(); OV.paso--; pintaPaso(); };
+  $('#medidas').onclick = () => medidas(l, r, guarda);
 }
 
-// Second pass of a blind count: the difference is on screen now, so the app can ask what happened.
-function pideMotivos(lineas, seguir) {
-  const malas = lineas.filter((l) => l.falta);
-  hoja('Diferencias', `
-    <p class="note">Lo contado no coincide con el saldo. Dinos qué pasó y se guarda el conteo como verdadero.</p>
-    ${malas.map((l) => `<div class="card" data-m="${esc(l.item_id)}">
-      <div class="head"><h2>${esc(l.nombre)}</h2><span class="chip ${l.nivel}">${l.variacion > 0 ? '+' : ''}${n(l.variacion)}</span></div>
-      <p class="note">Contaste ${n(l.contado)} · el sistema esperaba ${n(l.esperado)}</p>
-      <label>Motivo <select class="js-motivo"><option value="">Elige…</option>${E.motivos.map((m) => `<option>${esc(m)}</option>`).join('')}</select></label>
-      ${l.nivel === 'rojo' ? `<label>Foto <input type="file" accept="image/*" capture="environment" class="js-foto"></label>` : ''}
-      <label>Nota (opcional) <textarea class="js-nota" rows="2"></textarea></label>
-    </div>`).join('')}
-    <button class="btn pri ancho" id="guardar">Guardar conteo</button>`);
-  $('#guardar').onclick = async () => {
-    const btn = $('#guardar');
-    btn.disabled = true;
+const stepper = (k, valor, pie) => `<div class="step" data-k="${k}">
+    <button type="button" data-d="-1" aria-label="menos">−</button>
+    <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" value="${valor}" aria-label="${k}">
+    <button type="button" data-d="1" aria-label="más">+</button>
+  </div>${pie ? `<p class="note centro">${esc(pie)}</p>` : ''}`;
+
+const campo = (k, etiqueta, valor, pie) => `<label class="campo"><span>${esc(etiqueta)}</span>${stepper(k, valor, pie)}</label>`;
+
+// Case and pallet size, set where it is noticed: in front of the wine, mid-count.
+function medidas(l, r, guarda) {
+  hoja('Medidas de ' + l.nombre, `
+    <label>Botellas por caja <input type="number" inputmode="numeric" min="1" id="mc" value="${r.caja}"></label>
+    <label>Cajas por tarima <input type="number" inputmode="numeric" min="0" id="mt" value="${r.tarima}"></label>
+    <p class="note">0 cajas por tarima = este vino no se guarda en tarimas completas.</p>
+    <button class="btn pri ancho" id="mg">Guardar</button>`);
+  $('#mg').onclick = async () => {
+    const caja = Math.max(1, Math.trunc(Number($('#mc').value) || 12)), tarima = Math.max(0, Math.trunc(Number($('#mt').value) || 0));
     try {
-      const m = {};
-      for (const c of dlg.querySelectorAll('[data-m]')) {
+      await api('api/sku', { item_id: l.item_id, botellas_caja: caja, cajas_tarima: tarima, posicion_id: null });
+      guarda();
+      OV.resp[l.item_id] = { ...OV.resp[l.item_id], caja, tarima };
+      l.botellas_caja = caja; l.cajas_tarima = tarima;
+      dlg.close(); pintaPaso();
+    } catch (e) { aviso(e.message); }
+  };
+}
+
+// ---------- Confirm, then sign ----------
+function pintaConfirmar(faltan) {
+  const ls = contables();
+  titulo('Revisar y cerrar', OV.o.ov);
+  const filas = ls.map((l) => OV.resp[l.item_id]).filter(Boolean);
+  const malas = (faltan || []).filter((f) => f.falta);
+  main.innerHTML = `
+    <div class="progreso"><i style="width:100%"></i></div>
+    ${malas.length ? `<div class="card aviso"><b>Hay diferencias contra el saldo</b>
+      <p class="note">Dinos qué pasó y el conteo queda guardado como la verdad.</p></div>
+      ${malas.map((f) => `<div class="card" data-m="${esc(f.item_id)}">
+        <div class="head"><h2>${esc(f.nombre)}</h2><span class="chip ${f.nivel}">${f.variacion > 0 ? '+' : ''}${n(f.variacion)}</span></div>
+        <p class="note">Contaste ${n(f.contado)} · el sistema esperaba ${n(f.esperado)}</p>
+        <label>Motivo <select class="js-motivo"><option value="">Elige…</option>${E.motivos.map((m) => `<option>${esc(m)}</option>`).join('')}</select></label>
+        ${f.nivel === 'rojo' ? '<label>Foto <input type="file" accept="image/*" capture="environment" class="js-foto"></label>' : ''}
+        <label>Nota (opcional) <textarea class="js-nota" rows="2"></textarea></label>
+      </div>`).join('')}`
+    : `<div class="card">
+        <div class="head"><h2>Esto se va a guardar</h2></div>
+        <table class="resumen"><tbody>${filas.map((f) => `<tr><td>${esc(f.nombre)}</td>
+          <td class="q tnum">saca ${n(f.surtido)}</td><td class="q tnum">quedan ${n(f.contado)}</td></tr>`).join('')}</tbody></table>
+        <label class="check"><input type="checkbox" id="parcial"> No pude surtir la orden completa</label>
+      </div>
+      <div class="card firma">
+        <p class="note">Al cerrar, este conteo queda a nombre de:</p>
+        <b>${esc(E.yo.nombre)}</b><span class="note">${esc(E.yo.email)} · ${esc(E.hoy)}</span>
+      </div>`}
+    <div class="pie">
+      <button class="btn" id="atras3">Volver</button>
+      <button class="btn pri" id="cerrar">${malas.length ? 'Guardar conteo' : 'Firmar y cerrar'}</button>
+    </div>`;
+  $('#atras3').onclick = () => { OV.paso = ls.length - 1; pintaPaso(); };
+  $('#cerrar').onclick = () => enviar(malas.length ? 'motivos' : 'normal');
+}
+
+async function enviar(modo) {
+  const b = $('#cerrar');
+  b.disabled = true; b.textContent = 'Guardando…';
+  try {
+    let extra = {};
+    if (modo === 'motivos') {
+      for (const c of $$('[data-m]')) {
         const motivo = $('.js-motivo', c).value;
         if (!motivo) throw new Error('Falta un motivo');
         const f = $('.js-foto', c)?.files?.[0];
-        m[c.dataset.m] = { motivo, nota: $('.js-nota', c).value, foto: f ? await subeFoto(f) : '' };
+        extra[c.dataset.m] = { motivo, nota: $('.js-nota', c).value, foto: f ? await subeFoto(f) : '' };
       }
-      dlg.close();
-      seguir(m);
-    } catch (e) { aviso(e.message); btn.disabled = false; }
-  };
+    }
+    const lineas = contables().map((l) => {
+      const r = OV.resp[l.item_id] || {};
+      return { item_id: l.item_id, surtido: r.surtido || 0, pedido: l.pedido, tarimas: r.tarimas || 0,
+        cajas: r.cajas || 0, sueltas: r.sueltas || 0, contado: r.contado ?? 0, ...(extra[l.item_id] || {}) };
+    });
+    const r = await api('api/surtido', { ov_id: OV.id, ov: OV.o.ov, cliente: OV.o.cliente,
+      parcial: $('#parcial')?.checked ? 1 : 0, lineas });
+    if (r.faltan) { b.disabled = false; return pintaConfirmar(r.faltan); }
+    borrador.tira(OV.id);
+    resultado(r);
+  } catch (e) {
+    aviso(e.message);
+    b.disabled = false; b.textContent = modo === 'motivos' ? 'Guardar conteo' : 'Firmar y cerrar';
+  }
 }
 
 async function subeFoto(file) {
@@ -164,16 +299,18 @@ async function subeFoto(file) {
   return j.foto;
 }
 
-function resultado(r, volver) {
-  const verdes = r.lineas.filter((l) => l.nivel === 'verde').length;
-  main.innerHTML = `<div class="card">
-      <div class="head"><h2>Conteo guardado</h2><span class="chip ${r.rojas ? 'rojo' : 'verde'}">${verdes} de ${r.lineas.length} sin diferencia</span></div>
+function resultado(r) {
+  titulo('Listo', '');
+  const dif = r.lineas.filter((l) => l.variacion !== 0).length;
+  main.innerHTML = `<div class="card exito">
+      <div class="palomita" aria-hidden="true">✓</div>
+      <h2>Conteo guardado</h2>
+      <p class="note">${r.lineas.length} ${r.lineas.length === 1 ? 'vino contado' : 'vinos contados'}${dif ? ` · ${dif} con diferencia` : ' · todo cuadró'}</p>
       <div class="res">${r.lineas.map((l) => `<div class="l"><span>${esc(l.nombre)}<br><span class="note">quedan ${n(l.contado)}</span></span>
-        <span class="v ${l.nivel}">${l.variacion > 0 ? '+' : ''}${n(l.variacion)}</span></div>`).join('')}</div>
+        <span class="v ${l.nivel}">${l.primero ? 'saldo inicial' : (l.variacion > 0 ? '+' : '') + n(l.variacion)}</span></div>`).join('')}</div>
     </div>
-    <button class="btn pri ancho" id="volver">Listo</button>`;
-  $('#volver').onclick = () => (location.hash = volver);
-  E = null;
+    <button class="btn pri grande" id="volver">Surtir otra orden</button>`;
+  $('#volver').onclick = () => { E = null; location.hash = '#surtir'; };
 }
 
 // ---------- Vinos ----------
@@ -184,35 +321,32 @@ async function vVinos() {
   const [{ skus, posiciones }, { pendientes }] = await Promise.all([api('api/skus'), api('api/rotacion')]);
   const fila = (s) => `<button class="fila" data-sku="${esc(s.item_id)}">
       <div class="r1"><b>${esc(s.nombre)}</b>${s.saldo === null ? '' : `<span class="n">${n(s.saldo)}</span>`}</div>
-      <div class="r2">${s.posicion ? `<span class="chip">${esc(s.posicion)}</span>` : '<span class="chip">sin posición</span>'}
-        <span>caja ${s.botellas_caja}${s.cajas_tarima ? ` · tarima ${s.cajas_tarima}` : ''}</span>
-        ${s.contado_at ? `<span>· contado ${esc(s.contado_at)}</span>` : '<span>· nunca contado</span>'}</div>
-    </button>`;
+      <div class="r2">${s.contado_at ? `<span>contado ${esc(s.contado_at)}</span>` : '<span class="chip ambar">nunca contado</span>'}
+        <span>· caja ${s.botellas_caja}${s.cajas_tarima ? ` · tarima ${s.cajas_tarima}` : ''}</span>
+        ${s.posicion ? `<span class="chip">${esc(s.posicion)}</span>` : ''}</div></button>`;
   main.innerHTML = `
     ${pendientes.length ? `<div class="card"><div class="head"><h2>Pendientes de conteo</h2><span class="chip ambar">${pendientes.length}</span></div>
-      <p class="note">Vinos que nadie ha movido en un buen rato, o que vienen saliendo con diferencia.</p>
-      <div class="lista" style="margin-top:10px">${pendientes.map((s) => `<button class="fila" data-contar="${esc(s.item_id)}">
+      <div class="lista chica">${pendientes.slice(0, 6).map((s) => `<button class="fila" data-contar="${esc(s.item_id)}">
         <div class="r1"><b>${esc(s.nombre)}</b><span class="n">contar</span></div>
         <div class="r2"><span>${esc(s.razon)}</span></div></button>`).join('')}</div></div>` : ''}
     <input class="busca" id="busca" type="search" placeholder="Buscar vino o SKU" autocomplete="off">
     <div class="lista" id="filas">${skus.filter((s) => s.activo).map(fila).join('')}</div>
-    ${E.yo.admin ? `<button class="btn ancho" id="sync">Sincronizar catálogo con Zoho</button>` : ''}`;
+    ${E.yo.admin ? '<button class="btn ancho" id="sync">Sincronizar catálogo con Zoho</button>' : ''}`;
+  const enlaza = () => {
+    $$('[data-sku]').forEach((b) => b.onclick = () => hojaSku(skus.find((s) => s.item_id === b.dataset.sku), posiciones));
+    $$('[data-contar]').forEach((b) => b.onclick = () => contarSuelto(skus.find((s) => s.item_id === b.dataset.contar)));
+  };
+  $('#busca').oninput = (e) => {
+    const t = e.target.value.trim().toLowerCase();
+    $('#filas').innerHTML = skus.filter((s) => s.activo && (!t || (s.nombre + ' ' + s.sku).toLowerCase().includes(t))).map(fila).join('');
+    enlaza();
+  };
+  enlaza();
   if ($('#sync')) $('#sync').onclick = async () => {
     const b = $('#sync'); b.disabled = true; b.textContent = 'Sincronizando…';
     try { const r = await api('api/sync', {}); aviso(`${r.skus} vinos al día`); E = null; ruta(); }
     catch (e) { aviso(e.message); b.disabled = false; b.textContent = 'Sincronizar catálogo con Zoho'; }
   };
-  const pinta = (q) => {
-    const t = q.trim().toLowerCase();
-    $('#filas').innerHTML = skus.filter((s) => s.activo && (!t || (s.nombre + ' ' + s.sku).toLowerCase().includes(t))).map(fila).join('');
-    enlaza();
-  };
-  const enlaza = () => {
-    main.querySelectorAll('[data-sku]').forEach((b) => b.onclick = () => hojaSku(skus.find((s) => s.item_id === b.dataset.sku), posiciones));
-    main.querySelectorAll('[data-contar]').forEach((b) => b.onclick = () => contarSuelto(skus.find((s) => s.item_id === b.dataset.contar)));
-  };
-  $('#busca').oninput = (e) => pinta(e.target.value);
-  enlaza();
 }
 
 function hojaSku(s, posiciones) {
@@ -233,37 +367,68 @@ function hojaSku(s, posiciones) {
   $('#c').onclick = () => { dlg.close(); contarSuelto(s); };
 }
 
-// A count with no OV behind it: rotación or a spot check.
+// A count with no order behind it: rotación or a spot check. Same wizard, one wine.
 function contarSuelto(s) {
-  titulo('Conteo', s.nombre);
-  main.innerHTML = `${panelConteo({ ...s, pedido: 0, posicion: s.posicion, sin_sku: false }, 0).replace(/<label class="sacar">[\s\S]*?<\/label>\s*<p class="note">Pedido[\s\S]*?<\/p>/, '')}
-    <button class="btn pri ancho" id="cerrar">Guardar conteo</button>
-    <p class="note">Cuenta todo lo que haya de este vino, en todas sus posiciones.</p>`;
-  vivoTotales(main);
-  const enviar = async (motivos) => {
-    const b = $('#cerrar'); b.disabled = true;
+  OV = { id: 'suelto', o: { ov: '', cliente: '', lineas: [{ ...s, pedido: 0, otro_almacen: false, sin_sku: false, primero: !s.contado_at }] }, paso: 0, resp: {}, suelto: true };
+  pintaPasoSuelto(s);
+}
+
+function pintaPasoSuelto(s) {
+  pintaPaso();   // same screen, minus the "how many did you pull" block (OV.suelto)
+  const sig = $('#siguiente');
+  if (sig) {
+    sig.textContent = 'Guardar conteo';
+    sig.onclick = async () => {
+      const v = (k) => Math.max(0, Math.trunc(Number($(`[data-k="${k}"] input`)?.value || 0)));
+      const r = OV.resp[s.item_id] || {};
+      const caja = Number(r.caja ?? s.botellas_caja), tarima = Number(r.tarima ?? s.cajas_tarima);
+      const contado = v('tarimas') * tarima * caja + v('cajas') * caja + v('sueltas');
+      sig.disabled = true;
+      try {
+        const res = await api('api/conteo', { tipo: 'rotacion', lineas: [{ item_id: s.item_id, surtido: 0,
+          tarimas: v('tarimas'), cajas: v('cajas'), sueltas: v('sueltas'), contado }] });
+        if (res.faltan) { sig.disabled = false; return pideMotivosSuelto(s, res.faltan, { tarimas: v('tarimas'), cajas: v('cajas'), sueltas: v('sueltas'), contado }); }
+        resultado(res);
+      } catch (e) { aviso(e.message); sig.disabled = false; }
+    };
+  }
+}
+
+function pideMotivosSuelto(s, faltan, cuenta) {
+  const f = faltan.find((x) => x.falta) || faltan[0];
+  hoja('Diferencia', `
+    <div class="head"><h2>${esc(f.nombre)}</h2><span class="chip ${f.nivel}">${f.variacion > 0 ? '+' : ''}${n(f.variacion)}</span></div>
+    <p class="note">Contaste ${n(f.contado)} · el sistema esperaba ${n(f.esperado)}</p>
+    <label>Motivo <select id="sm"><option value="">Elige…</option>${E.motivos.map((m) => `<option>${esc(m)}</option>`).join('')}</select></label>
+    ${f.nivel === 'rojo' ? '<label>Foto <input type="file" accept="image/*" capture="environment" id="sf"></label>' : ''}
+    <label>Nota (opcional) <textarea id="sn" rows="2"></textarea></label>
+    <button class="btn pri ancho" id="sg">Guardar conteo</button>`);
+  $('#sg').onclick = async () => {
+    const b = $('#sg'); b.disabled = true;
     try {
-      const lineas = leeLineas(main).map((l) => ({ ...l, surtido: 0, ...(motivos?.[l.item_id] || {}) }));
-      const r = await api('api/conteo', { tipo: 'rotacion', lineas });
-      if (r.faltan) return pideMotivos(r.faltan, enviar);
-      resultado(r, '#vinos');
+      if (!$('#sm').value) throw new Error('Falta el motivo');
+      const file = $('#sf')?.files?.[0];
+      const res = await api('api/conteo', { tipo: 'rotacion', lineas: [{ item_id: s.item_id, surtido: 0, ...cuenta,
+        motivo: $('#sm').value, nota: $('#sn').value, foto: file ? await subeFoto(file) : '' }] });
+      dlg.close();
+      resultado(res);
     } catch (e) { aviso(e.message); b.disabled = false; }
   };
-  $('#cerrar').onclick = () => enviar();
 }
 
 // ---------- Movimientos ----------
+const ETIQUETA = { salida_ov: 'Salida OV', ajuste_conteo: 'Ajuste de conteo', traspaso: 'Traspaso', entrada: 'Entrada', devolucion: 'Devolución', merma: 'Merma', muestra: 'Muestra', base: 'Saldo inicial' };
+
 async function vMov() {
   titulo('Movimientos', E.almacen);
   cargando();
   const { movimientos } = await api('api/movimientos');
   fab.hidden = !E.yo.almacen;
-  const etiqueta = { salida_ov: 'Salida OV', ajuste_conteo: 'Ajuste de conteo', traspaso: 'Traspaso', entrada: 'Entrada', devolucion: 'Devolución', merma: 'Merma', muestra: 'Muestra', base: 'Línea base' };
   main.innerHTML = movimientos.length ? `<div class="lista">${movimientos.map((m) => `<div class="fila plano">
-      <div class="r1"><b>${esc(m.nombre)}</b><span class="n ${m.botellas < 0 ? '' : ''}">${m.botellas > 0 ? '+' : ''}${n(m.botellas)}</span></div>
-      <div class="r2"><span class="chip">${esc(etiqueta[m.tipo] || m.tipo)}</span><span>${esc(m.fecha)}</span>
+      <div class="r1"><b>${esc(m.nombre)}</b><span class="n ${m.botellas < 0 ? 'neg' : 'pos'}">${m.botellas > 0 ? '+' : ''}${n(m.botellas)}</span></div>
+      <div class="r2"><span class="chip">${esc(ETIQUETA[m.tipo] || m.tipo)}</span><span>${esc(m.fecha)}</span>
         ${m.ov ? `<span>· ${esc(m.ov)}</span>` : ''}${m.destino ? `<span>· ${esc(m.destino)}</span>` : ''}${m.motivo ? `<span>· ${esc(m.motivo)}</span>` : ''}</div>
-    </div>`).join('')}</div>` : vacio('Sin movimientos', 'Aquí aparece cada botella que entra o sale.');
+    </div>`).join('')}</div>` : vacio('Sin movimientos', 'Aquí aparece cada botella que entra o sale del almacén.');
 }
 
 function hojaMovimiento(tipo) {
@@ -289,78 +454,80 @@ function hojaMovimiento(tipo) {
   });
 }
 
-// ---------- Conciliación (supervisores) ----------
+// ---------- Conciliación ----------
 async function vConc() {
   titulo('Conciliación', 'Arqueo contra Zoho');
   cargando();
   fab.hidden = true;
   const [{ filas, ajustes }, { fantasmas }] = await Promise.all([api('api/conciliacion'), api('api/fantasmas')]);
-  const dif = filas.filter((f) => f.diferencia !== 0);
+  const listos = filas.filter((f) => f.contado_at);
+  const dif = listos.filter((f) => f.diferencia !== 0);
   const total = dif.reduce((a, f) => a + Math.abs(f.diferencia), 0);
+  const botFant = fantasmas.reduce((a, f) => a + f.botellas, 0);
   main.innerHTML = `
-    ${E.cfg.base_cerrada ? '' : `<div class="card"><div class="head"><h2>Falta la línea base</h2><span class="chip ambar">pendiente</span></div>
-      <p class="note">Todavía no hay un conteo general del almacén, así que el saldo de Arqueo arranca en cero y estas diferencias
-      son contra nada. Cierra la línea base y entonces la lista de ajustes dice la verdad.</p></div>`}
+    ${listos.length ? '' : `<div class="card aviso"><b>Todavía no hay nada que conciliar</b>
+      <p class="note">Ningún vino se ha contado. Cada surtido va dejando su conteo y esta pantalla se llena sola.</p></div>`}
     <div class="kpis">
       <div class="kpi ${total ? 'alerta' : ''}"><b class="tnum">${n(total)}</b><span>botellas de diferencia</span></div>
-      <div class="kpi"><b class="tnum">${dif.length}</b><span>vinos que no cuadran</span></div>
-      <div class="kpi"><b class="tnum">${n(E.resumen.botellas_fantasma)}</b><span>botellas en OVs fantasma</span></div>
+      <div class="kpi"><b class="tnum">${dif.length}<span class="de">/${listos.length}</span></b><span>vinos contados que no cuadran</span></div>
+      <div class="kpi ${botFant ? 'alerta' : ''}"><b class="tnum">${n(botFant)}</b><span>botellas en OVs fantasma</span></div>
       <div class="kpi"><b class="tnum">${ajustes.length}</b><span>ajustes por capturar</span></div>
     </div>
     <div class="card">
-      <div class="head"><h2>Ajustes para administración</h2>${ajustes.length ? '<a href="api/ajustes.csv">CSV</a>' : ''}</div>
+      <div class="head"><h2>Ajustes para administración</h2>${ajustes.length ? '<a class="lnk" href="api/ajustes.csv">CSV</a>' : ''}</div>
       ${ajustes.length ? `<div class="conc">${ajustes.map((a) => `<div class="r">
           <span class="nom">${esc(a.nombre)}</span><span class="d ${a.botellas > 0 ? 'mas' : 'menos'}">${a.botellas > 0 ? '+' : ''}${n(a.botellas)}</span>
           <span class="sub">Zoho ${n(a.zoho)} → ${n(a.arqueo)} · ${esc(a.descripcion)} <button class="lnk" data-ap="${a.id}">Marcar capturado</button></span>
         </div>`).join('')}</div>`
-        : `<p class="note">No hay ajustes pendientes.</p>`}
-      <button class="btn ancho" id="gen" style="margin-top:12px">Generar lista de ajustes</button>
-    </div>
-    <div class="card">
-      <div class="head"><h2>Vino por vino</h2><span class="note">${filas.length} vinos</span></div>
-      <div class="conc">${filas.map((f) => `<div class="r">
-        <span class="nom">${esc(f.nombre)}</span>
-        <span class="d ${f.diferencia === 0 ? 'cero' : f.diferencia > 0 ? 'mas' : 'menos'}">${f.diferencia > 0 ? '+' : ''}${n(f.diferencia)}</span>
-        <span class="sub">Arqueo ${n(f.arqueo)} · Zoho ${n(f.zoho)} · ${f.dias_sin_contar > 900 ? 'nunca contado' : `contado hace ${f.dias_sin_contar} d`}</span>
-      </div>`).join('')}</div>
+        : '<p class="note">No hay ajustes pendientes.</p>'}
+      ${E.cfg.base_cerrada ? '<button class="btn ancho sep" id="gen">Generar lista de ajustes</button>'
+        : `<p class="note sep">La lista de ajustes se habilita cuando esté cerrada la línea base. Antes de eso diría que todo el almacén está en cero.</p>`}
     </div>
     <div class="card">
       <div class="head"><h2>OVs fantasma</h2><span class="chip ${fantasmas.length ? 'rojo' : 'verde'}">${fantasmas.length}</span></div>
-      <p class="note">Órdenes abiertas en Zoho que ya tienen factura: las botellas salieron pero Zoho las sigue apartando.</p>
-      ${fantasmas.length ? `<div class="conc" style="margin-top:8px">${fantasmas.map((f) => `<div class="r">
-        <span class="nom">${esc(f.ov)} · ${esc(f.cliente)}</span><span class="d menos">${n(f.botellas)}</span>
-        <span class="sub">${esc(f.fecha)} · factura ${esc(f.factura)} · ${f.dias} días abierta</span></div>`).join('')}</div>` : ''}
-    </div>`;
-  $('#gen').onclick = async () => {
+      <p class="note">Órdenes abiertas en Zoho que ya tienen factura: las botellas salieron pero Zoho las sigue apartando, y por eso el disponible no sirve.</p>
+      ${fantasmas.length ? `<div class="conc">${fantasmas.map((f) => `<div class="r">
+        <span class="nom">${esc(f.cliente)}</span><span class="d menos">${n(f.botellas)}</span>
+        <span class="sub">${esc(f.ov)} · ${esc(f.fecha)} · factura ${esc(f.factura)} · ${f.dias} días abierta</span></div>`).join('')}</div>` : ''}
+    </div>
+    ${listos.length ? `<div class="card">
+      <div class="head"><h2>Vino por vino</h2><span class="note">${listos.length} contados</span></div>
+      <div class="conc">${listos.map((f) => `<div class="r">
+        <span class="nom">${esc(f.nombre)}</span>
+        <span class="d ${f.diferencia === 0 ? 'cero' : f.diferencia > 0 ? 'mas' : 'menos'}">${f.diferencia > 0 ? '+' : ''}${n(f.diferencia)}</span>
+        <span class="sub">Arqueo ${n(f.arqueo)} · Zoho ${n(f.zoho)} · contado hace ${f.dias_sin_contar} d</span>
+      </div>`).join('')}</div></div>` : ''}`;
+  if ($('#gen')) $('#gen').onclick = async () => {
     try { const r = await api('api/ajustes/generar', {}); aviso(r.creados ? `${r.creados} ajustes generados` : 'Todo cuadra'); E = null; ruta(); }
     catch (e) { aviso(e.message); }
   };
-  main.querySelectorAll('[data-ap]').forEach((b) => b.onclick = async () => {
+  $$('[data-ap]').forEach((b) => b.onclick = async () => {
     try { await api('api/ajuste', { id: b.dataset.ap }); aviso('Marcado'); E = null; ruta(); } catch (e) { aviso(e.message); }
   });
 }
 
-// ---------- Conteos (historial) ----------
+// ---------- Conteos ----------
 async function vConteos() {
   titulo('Conteos', E.almacen);
   cargando();
   fab.hidden = true;
   const { conteos } = await api('api/conteos');
   main.innerHTML = conteos.length ? `<div class="lista">${conteos.map((c) => `<button class="fila" data-c="${c.id}">
-      <div class="r1"><b>${esc(c.ov || (c.tipo === 'base' ? 'Línea base' : c.tipo === 'rotacion' ? 'Rotación' : 'Auditoría'))}</b>
+      <div class="r1"><b>${esc(c.cliente || c.ov || (c.tipo === 'base' ? 'Línea base' : c.tipo === 'rotacion' ? 'Rotación' : 'Auditoría'))}</b>
         <span class="chip ${c.difs ? 'ambar' : 'verde'}">${c.difs ? c.difs + ' con diferencia' : 'sin diferencias'}</span></div>
-      <div class="r2"><span>${esc((c.cerrado_at || '').slice(0, 10))}</span><span>· ${esc(c.cliente || '')}</span><span>· ${c.lineas} vinos</span></div>
-    </button>`).join('')}</div>` : vacio('Sin conteos todavía', 'Cada surtido deja uno aquí.');
-  main.querySelectorAll('[data-c]').forEach((b) => b.onclick = async () => {
+      <div class="r2"><span>${esc((c.cerrado_at || '').slice(0, 10))}</span>${c.ov ? `<span>· ${esc(c.ov)}</span>` : ''}<span>· ${c.lineas} vinos</span>
+        <span>· ${esc((c.usuario || '').split('@')[0])}</span></div>
+    </button>`).join('')}</div>` : vacio('Sin conteos todavía', 'Cada surtido deja uno aquí, con quién lo hizo y cuándo.');
+  $$('[data-c]').forEach((b) => b.onclick = async () => {
     const { conteo, lineas } = await api('api/conteo/' + b.dataset.c);
-    hoja(conteo.ov || 'Conteo', `<p class="note">${esc(conteo.usuario)} · ${esc((conteo.cerrado_at || '').slice(0, 10))}</p>
+    hoja(conteo.cliente || conteo.ov || 'Conteo', `<p class="note">${esc(conteo.usuario)} · ${esc((conteo.cerrado_at || '').slice(0, 16).replace('T', ' '))}</p>
       <div class="res">${lineas.map((l) => `<div class="l"><span>${esc(l.nombre)}<br><span class="note">contó ${n(l.contado)}${l.surtido ? ` · sacó ${n(l.surtido)}` : ''}${l.motivo ? ` · ${esc(l.motivo)}` : ''}</span></span>
-        <span class="v ${l.variacion === 0 ? 'verde' : Math.abs(l.variacion) >= 6 ? 'rojo' : 'ambar'}">${l.variacion > 0 ? '+' : ''}${n(l.variacion)}</span></div>`).join('')}</div>`);
+        <span class="v ${l.primero ? '' : l.variacion === 0 ? 'verde' : Math.abs(l.variacion) >= 6 ? 'rojo' : 'ambar'}">${l.primero ? 'inicial' : (l.variacion > 0 ? '+' : '') + n(l.variacion)}</span></div>`).join('')}</div>`);
   });
 }
 
 // ---------- Router ----------
-const VISTAS = { surtir: vSurtir, vinos: vVinos, mov: vMov, conc: vConc, conteos: vConteos };
+const VISTAS = { surtir: vSurtir, vinos: vVinos, mov: vMov, conc: vConc, conteos: vConteos, salud: vSalud };
 
 async function ruta() {
   const h = location.hash.slice(1) || 'surtir';
@@ -368,24 +535,28 @@ async function ruta() {
   try {
     if (!E) E = await api('api/estado');
     E.almacen = E.almacen || 'Almacén 1';
-    vista = k === 'ov' ? 'surtir' : k;
+    vista = k === 'ov' ? 'surtir' : k === 'salud' ? 'surtir' : k;
     pintaTabs();
-    $('#atras').hidden = k !== 'ov';
+    $('#atras').hidden = !(k === 'ov' || k === 'salud');
     if (k === 'ov') return vOv(arg);
     (VISTAS[k] || vSurtir)();
   } catch (e) {
-    main.innerHTML = `<div class="card vacio"><b>No se pudo cargar</b><span>${esc(e.message)}</span></div>`;
+    main.innerHTML = e.message === 'Entra por el Hub'
+      ? `<div class="card vacio"><b>Entra por el Hub</b><span>Abre <a href="https://apps.dosbuhos.com/arqueo/">apps.dosbuhos.com/arqueo</a> para iniciar sesión con tu cuenta de Google.</span></div>`
+      : `<div class="card vacio"><b>No se pudo cargar</b><span>${esc(e.message)}</span><button class="btn sep" onclick="location.reload()">Reintentar</button></div>`;
   }
 }
 
-$('#atras').onclick = () => (location.hash = '#surtir');
+$('#atras').onclick = () => history.back();
 $('#recargar').onclick = () => { E = null; ruta(); };
 fab.onclick = () => {
   pop.hidden = !pop.hidden;
   pop.innerHTML = ['traspaso', 'entrada', 'devolucion', 'merma', 'muestra']
     .map((t) => `<button data-t="${t}">${({ traspaso: 'Traspaso a barra, tienda…', entrada: 'Entrada por embotellado', devolucion: 'Devolución', merma: 'Merma', muestra: 'Muestra' })[t]}</button>`).join('');
-  pop.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { pop.hidden = true; hojaMovimiento(b.dataset.t); });
+  $$('[data-t]', pop).forEach((b) => b.onclick = () => { pop.hidden = true; hojaMovimiento(b.dataset.t); });
 };
 document.addEventListener('click', (e) => { if (!pop.hidden && !pop.contains(e.target) && e.target !== fab && !fab.contains(e.target)) pop.hidden = true; });
+addEventListener('online', () => aviso('Ya hay señal'));
+addEventListener('offline', () => aviso('Sin señal: lo que cuentes se guarda en el teléfono'));
 addEventListener('hashchange', ruta);
 ruta();

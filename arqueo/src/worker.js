@@ -94,10 +94,13 @@ async function guardaConteo(env, yo, { tipo, ov = '', ov_id = '', cliente = '', 
     const surtido = Math.max(0, ent(l.surtido));
     const contado = l.contado === '' || l.contado == null ? null : Math.max(0, ent(l.contado));
     if (contado === null) return { error: `Falta el conteo de ${s.nombre}` };
-    const esperado = s.saldo - surtido;           // the ledger's balance once the bottles are out
-    const variacion = contado - esperado;
-    const nivel = semaforo(variacion, contado, tol);
-    const linea = { item_id: s.item_id, nombre: s.nombre, surtido, pedido: Math.max(0, ent(l.pedido)),
+    // A wine nobody has counted yet has no balance to differ from: this count IS its opening balance.
+    // Otherwise day one would show a huge "difference" on every wine and ask for a reason and a photo each time.
+    const primero = !s.contado_at;
+    const esperado = primero ? contado : s.saldo - surtido;   // the ledger's balance once the bottles are out
+    const variacion = primero ? 0 : contado - esperado;
+    const nivel = primero ? 'verde' : semaforo(variacion, contado, tol);
+    const linea = { item_id: s.item_id, nombre: s.nombre, surtido, pedido: Math.max(0, ent(l.pedido)), primero,
       tarimas: Math.max(0, ent(l.tarimas)), cajas: Math.max(0, ent(l.cajas)), sueltas: Math.max(0, ent(l.sueltas)),
       contado, esperado, variacion, nivel, motivo: txt(l.motivo, 60), foto: txt(l.foto, 200), nota: txt(l.nota, 300) };
     linea.falta = revisa(linea, nivel);
@@ -115,11 +118,14 @@ async function guardaConteo(env, yo, { tipo, ov = '', ov_id = '', cliente = '', 
 
   const ops = [];
   for (const l of listo) {
-    ops.push(env.DB.prepare(`INSERT INTO conteo_linea (conteo_id, item_id, surtido, pedido, tarimas, cajas, sueltas, contado, esperado, variacion, motivo, foto, nota)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(c.id, l.item_id, l.surtido, l.pedido, l.tarimas, l.cajas, l.sueltas, l.contado, l.esperado, l.variacion, l.motivo, l.foto, l.nota));
+    ops.push(env.DB.prepare(`INSERT INTO conteo_linea (conteo_id, item_id, surtido, pedido, tarimas, cajas, sueltas, contado, esperado, variacion, motivo, foto, nota, primero)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(c.id, l.item_id, l.surtido, l.pedido, l.tarimas, l.cajas, l.sueltas, l.contado, l.esperado, l.variacion, l.motivo, l.foto, l.nota, l.primero ? 1 : 0));
     if (l.surtido > 0) ops.push(env.DB.prepare(`INSERT INTO movimiento (fecha, tipo, item_id, botellas, ov, conteo_id, usuario, creado_at)
       VALUES (?,'salida_ov',?,?,?,?,?,?)`).bind(hoy, l.item_id, -l.surtido, ov, c.id, yo.email, at));
-    if (l.variacion !== 0) ops.push(env.DB.prepare(`INSERT INTO movimiento (fecha, tipo, item_id, botellas, motivo, nota, foto, conteo_id, usuario, creado_at)
+    // The opening balance goes in as its own movement, so the ledger still explains the number.
+    if (l.primero) ops.push(env.DB.prepare(`INSERT INTO movimiento (fecha, tipo, item_id, botellas, motivo, nota, conteo_id, usuario, creado_at)
+      VALUES (?,'base',?,?,'primer conteo',?,?,?,?)`).bind(hoy, l.item_id, l.contado + l.surtido, l.nota, c.id, yo.email, at));
+    else if (l.variacion !== 0) ops.push(env.DB.prepare(`INSERT INTO movimiento (fecha, tipo, item_id, botellas, motivo, nota, foto, conteo_id, usuario, creado_at)
       VALUES (?,'ajuste_conteo',?,?,?,?,?,?,?,?)`).bind(hoy, l.item_id, l.variacion, l.motivo, l.nota, l.foto, c.id, yo.email, at));
     ops.push(env.DB.prepare('UPDATE sku SET contado_at = ? WHERE item_id = ?').bind(hoy, l.item_id));
   }
@@ -136,6 +142,36 @@ async function conciliacion(env) {
   return rows.map((r) => ({ ...r, zoho: Math.round(Number(r.zoho_stock ?? 0)), diferencia: r.arqueo - Math.round(Number(r.zoho_stock ?? 0)),
     dias_sin_contar: diasEntre(r.contado_at, hoy) }))
     .sort((a, b) => Math.abs(b.diferencia) - Math.abs(a.diferencia));
+}
+
+// How trustworthy the inventory is right now, in three numbers people can act on:
+// how much of the almacén has been counted lately (by wines and by bottles), and how often a count comes out exact.
+// Bottles are weighted because 6,000 bottles uncounted matters more than one slow SKU nobody touches.
+async function salud(env, dias = 60) {
+  const hoy = hoyEn(env.TZ);
+  const skus = await all(env, `SELECT s.item_id, s.nombre, s.contado_at, COALESCE(v.botellas, 0) AS saldo
+    FROM sku s LEFT JOIN saldo v ON v.item_id = s.item_id WHERE s.activo = 1`);
+  const total = skus.length || 1;
+  const botellas = skus.reduce((a, s) => a + Math.max(0, s.saldo), 0);
+  const frescos = skus.filter((s) => s.contado_at && diasEntre(s.contado_at, hoy) <= dias);
+  const botellasFrescas = frescos.reduce((a, s) => a + Math.max(0, s.saldo), 0);
+  const nunca = skus.filter((s) => !s.contado_at);
+  const ex = await one(env, `SELECT COUNT(*) n, SUM(CASE WHEN l.variacion = 0 THEN 1 ELSE 0 END) ok
+    FROM conteo_linea l JOIN conteo c ON c.id = l.conteo_id
+    WHERE c.estado = 'cerrado' AND l.primero = 0 AND date(c.cerrado_at) >= date('now', '-90 day')`);
+  const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0);
+  const cobertura = pct(frescos.length, total);
+  const cobertura_botellas = botellas > 0 ? pct(botellasFrescas, botellas) : 0;
+  const exactitud = ex?.n ? pct(ex.ok || 0, ex.n) : null;
+  // One headline number. Exactitud only counts once there are counts to judge.
+  const score = exactitud === null
+    ? Math.round(cobertura_botellas * 0.6 + cobertura * 0.4)
+    : Math.round(cobertura_botellas * 0.45 + cobertura * 0.3 + exactitud * 0.25);
+  return { dias, score, cobertura, cobertura_botellas, exactitud, conteos_90d: ex?.n || 0,
+    skus: total, frescos: frescos.length, nunca: nunca.length, botellas,
+    viejos: skus.filter((s) => s.contado_at && diasEntre(s.contado_at, hoy) > dias)
+      .sort((a, b) => b.saldo - a.saldo).slice(0, 5).map((s) => ({ nombre: s.nombre, dias: diasEntre(s.contado_at, hoy), saldo: s.saldo })),
+    nunca_top: nunca.sort((a, b) => (b.zoho_stock || 0) - (a.zoho_stock || 0)).slice(0, 5).map((s) => s.nombre) };
 }
 
 async function cron(env) {
@@ -187,11 +223,14 @@ export default {
           one(env, `SELECT COUNT(*) n FROM ajuste WHERE estado IN ('pendiente','reabierto')`),
           one(env, `SELECT COUNT(*) n, COALESCE(SUM(botellas),0) b FROM fantasma WHERE estado = 'abierta'`),
         ]);
-        return json({ yo, cfg, motivos: MOTIVOS, destinos: DESTINOS, mermas: MERMAS, origenes: ORIGENES,
+        const s = await salud(env);
+        return json({ yo, cfg, salud: s, motivos: MOTIVOS, destinos: DESTINOS, mermas: MERMAS, origenes: ORIGENES,
           almacen: env.ALMACEN_NOMBRE, hoy: hoyEn(env.TZ), version: env.VERSION?.id || '',
           resumen: { surtidos_hoy: pend?.n || 0, variaciones_sin_revisar: rojas?.n || 0, ajustes_pendientes: aj?.n || 0,
             fantasmas: fan?.n || 0, botellas_fantasma: fan?.b || 0 } });
       }
+
+      if (p === '/api/salud') return json(await salud(env));
 
       if (p === '/api/skus') {
         const s = await skus(env, yo.admin);
@@ -212,7 +251,9 @@ export default {
         o.lineas = o.lineas.map((l) => {
           const s = porId.get(l.item_id) || porNombre.get((l.nombre || '').toLowerCase()) || null;
           return { ...l, item_id: s ? s.item_id : '', nombre: s ? s.nombre : l.nombre, botellas_caja: s?.botellas_caja || 12,
-            cajas_tarima: s?.cajas_tarima || 0, posicion: s?.posicion || '', sin_sku: !s };
+            cajas_tarima: s?.cajas_tarima || 0, posicion: s?.posicion || '', sin_sku: !s,
+            // A wine never counted yet: its first count is an opening balance, so the app asks for no reason or photo.
+            primero: s ? !s.contado_at : false };
         });
         return json({ ov_id: id, ...o });
       }

@@ -53,19 +53,24 @@ export async function ordenes(env, paginas = 2) {
   return out;
 }
 
-// One order's lines for Almacén 1, matched to the SKU mirror. No balances: the count has to stay blind.
+// One order as Zoho holds it, so the almacenista can check the paper against the screen before pulling anything.
+// Lines from another warehouse are kept but flagged: they are part of the order, they just are not counted here.
+// No balances anywhere in this payload — the count has to stay blind.
 export async function orden(env, ovId) {
   const o = await env.ZOHO.order(ovId).catch(() => null);
   if (!o) return null;
+  const lineas = (o.lineas || []).map((l) => ({
+    item_id: String(l.item_id || ''), sku: l.sku || '', nombre: l.vino,
+    pedido: Number(l.cantidad || 0), surtidas: Number(l.surtidas || 0),
+    otro_almacen: !!(l.almacen && l.almacen !== env.ALMACEN_ID),
+  }));
   return {
-    ov: o.numero || '',
-    cliente: o.cliente || '',
-    fecha: o.fecha || '',
-    vendedor: o.vendedor || '',
-    entrega: o.metodo || '',
-    lineas: (o.lineas || [])
-      .filter((l) => !l.almacen || l.almacen === env.ALMACEN_ID)
-      .map((l) => ({ item_id: String(l.item_id || ''), sku: l.sku || '', nombre: l.vino, pedido: Number(l.cantidad || 0) })),
+    ov: o.numero || '', cliente: o.cliente || '', fecha: o.fecha || '', vendedor: o.vendedor || '',
+    entrega: o.metodo || '', referencia: o.referencia || '', estado: o.estado || '', notas: o.notas || '',
+    creado_por: o.creado_por || '', envio: o.envio || '', terminos: o.terminos || '',
+    facturas: (o.facturas || []).map((f) => ({ numero: f.numero, estado: f.estado })),
+    total_botellas: lineas.reduce((a, l) => a + l.pedido, 0),
+    lineas,
   };
 }
 

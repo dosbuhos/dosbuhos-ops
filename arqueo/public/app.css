@@ -107,3 +107,85 @@ label textarea { min-height: 72px; padding-top: 10px; }
 .conc .d.mas { color: var(--ok); } .conc .d.menos { color: var(--bad); } .conc .d.cero { color: var(--muted); font-weight: 600; }
 .conc .sub { grid-column: 1 / -1; color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
 .foto { max-width: 100%; border-radius: 10px; border: 1px solid var(--rule); }
+
+/* ===== Pass 1–2: the count flow, health, and phone hardening =====
+   Every input is 16px or bigger: anything smaller makes iOS Safari zoom the page on focus. */
+input, select, textarea { font-size: 16px; }
+.sep { margin-top: 12px; } .centro { text-align: center; } .chico { font-size: .8rem; }
+.head.sec { margin: 2px 2px -4px; } .lista.chica { gap: 8px; }
+.aviso { border-left: 3px solid var(--warn); }
+.card.aviso b { display: block; margin-bottom: 2px; }
+
+/* Loading skeleton: something on screen while the network wakes up */
+.skel { display: grid; gap: 10px; } .skel span { height: 14px; border-radius: 7px; background: var(--soft); animation: pulso 1.3s ease-in-out infinite; }
+.skel span:nth-child(2) { width: 70%; } .skel span:nth-child(3) { width: 45%; }
+@keyframes pulso { 50% { opacity: .45; } }
+
+/* ---- Inventory health ---- */
+.salud .marcador { display: flex; align-items: center; gap: 14px; }
+.aro { --p: 0; width: 66px; height: 66px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(currentColor calc(var(--p) * 1%), var(--soft) 0); }
+.aro::after { content: ''; position: absolute; width: 50px; height: 50px; border-radius: 50%; background: var(--card); }
+.aro { position: relative; } .aro b { position: relative; z-index: 1; font-size: 1.25rem; font-weight: 700; color: var(--text); }
+.aro.verde { color: var(--ok); } .aro.ambar { color: var(--warn); } .aro.rojo { color: var(--bad); }
+.marcador > div b { font-size: 1.05rem; font-weight: 650; }
+.barras { display: grid; gap: 12px; margin-top: 14px; }
+.barra .bl { display: flex; justify-content: space-between; align-items: baseline; font-size: .85rem; font-weight: 600; }
+.barra .bt { height: 8px; border-radius: 4px; background: var(--soft); overflow: hidden; margin: 5px 0 3px; }
+.barra .bt i { display: block; height: 100%; border-radius: 4px; background: var(--ok); }
+.barra .bt i.ambar { background: var(--warn); } .barra .bt i.rojo { background: var(--bad); }
+.mini { display: grid; gap: 6px; margin-top: 8px; } .mini li { font-size: .9rem; }
+
+/* ---- The order, as Zoho has it ---- */
+.orden .cli { font-weight: 650; margin-bottom: 10px; }
+.datos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin: 0 0 10px; }
+.datos div { min-width: 0; } .datos dt { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 650; }
+.datos dd { margin: 1px 0 0; font-weight: 550; overflow-wrap: anywhere; }
+.envio, .nota { border-top: 1px solid var(--rule); padding-top: 8px; }
+table.lineas, table.resumen { width: 100%; border-collapse: collapse; margin-top: 8px; }
+table.lineas td, table.resumen td { padding: 9px 0; border-top: 1px solid var(--rule); vertical-align: top; font-size: .92rem; }
+table.lineas td.q, table.resumen td.q { text-align: right; white-space: nowrap; padding-left: 10px; font-weight: 650; }
+table.lineas tr.otro td { color: var(--muted); }
+.note.rojo { color: var(--bad); }
+
+/* ---- Wizard ---- */
+.progreso { height: 4px; background: var(--soft); border-radius: 2px; overflow: hidden; }
+.progreso i { display: block; height: 100%; background: var(--accent); transition: width .2s ease; }
+.paso .vino { font-size: 1.3rem; line-height: 1.25; letter-spacing: -.01em; }
+.paso .chips { margin: 8px 0 16px; }
+.paso h3 { margin-top: 4px; } .paso h3.sep { margin-top: 22px; }
+.paso .primero { border-top: 1px solid var(--rule); padding-top: 10px; margin-top: 14px; }
+
+/* Stepper: the thumb does the work, the keyboard is optional */
+.step { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; align-items: stretch; margin: 8px 0 2px; }
+.step button { border: 1px solid var(--rule); background: var(--card); border-radius: 12px; font-size: 1.5rem; line-height: 1;
+  font-weight: 500; color: var(--text); cursor: pointer; min-height: 56px; -webkit-tap-highlight-color: transparent; }
+.step button:active { background: var(--soft); transform: scale(.97); }
+.step input { min-height: 56px; text-align: center; font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  border: 1px solid var(--rule); border-radius: 12px; background: var(--card); width: 100%; padding: 0 4px; }
+.step input::-webkit-outer-spin-button, .step input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.step input[type=number] { -moz-appearance: textfield; }
+.cuenta { display: grid; gap: 14px; grid-template-columns: 1fr; margin-top: 10px; }
+.campo { display: grid; gap: 2px; } .campo > span { font-size: .85rem; font-weight: 650; color: var(--text); }
+.suma { margin-top: 14px; background: var(--soft); border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; }
+.suma b { font-size: 1.35rem; font-weight: 750; }
+
+/* Sticky action bar: the next step is always under the thumb */
+.pie { position: sticky; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 4; display: grid; grid-auto-flow: column;
+  grid-auto-columns: 1fr; gap: 10px; padding: 10px 0 2px; background: linear-gradient(to top, var(--bg) 72%, transparent); }
+.pie .btn { min-height: 54px; font-size: 1.02rem; }
+.btn.grande { width: 100%; min-height: 54px; font-size: 1.05rem; }
+.check { display: flex; align-items: center; gap: 10px; font-size: .95rem; font-weight: 500; color: var(--text); margin-top: 12px; }
+.check input { width: 22px; height: 22px; min-height: 0; flex: none; }
+.firma { text-align: center; } .firma b { display: block; font-size: 1.05rem; margin: 4px 0 2px; } .firma .note { display: block; }
+
+/* ---- Done ---- */
+.exito { text-align: center; }
+.palomita { width: 54px; height: 54px; margin: 2px auto 10px; border-radius: 50%; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); font-size: 1.7rem; font-weight: 700; }
+.exito .res { text-align: left; margin-top: 14px; }
+.res .v.verde { color: var(--ok); } .res .v.ambar { color: var(--warn); } .res .v.rojo { color: var(--bad); }
+.fila .n.neg { color: var(--bad); } .fila .n.pos { color: var(--ok); }
+.kpi b .de { font-size: .9rem; font-weight: 600; color: var(--muted); }
+
+@media (max-width: 360px) { .step { grid-template-columns: 50px 1fr 50px; } .datos { grid-template-columns: 1fr; } }
