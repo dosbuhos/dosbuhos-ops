@@ -728,7 +728,7 @@ function tarjetaSeg(x) {
     ${x.contacto ? `<p class="s-c">${esc(x.contacto)}</p>` : ''}
     ${quienHizo}
     <label class="s-nota"><span class="vh">Nota para el equipo</span><input type="text" data-nota="${esc(x.id)}" value="${esc(x.nota || '')}" placeholder="Nota para el equipo (qué le dijiste, qué falta)" maxlength="500"></label>
-    <div class="acc-s"><div class="contacto-s">${botonesContacto(x)}<button class="btn" type="button" data-conv="${esc(x.id)}">Ver conversación</button></div><div class="estado-s">${estados}</div></div></li>`;
+    <div class="acc-s"><div class="contacto-s">${botonesContacto(x)}<button class="btn" type="button" data-conv="${esc(x.id)}">Ver conversación</button>${btnReenviar(x)}</div><div class="estado-s">${estados}</div></div></li>`;
 }
 
 // Tito's report card, one click away from the follow-up list: the grade, what to fix, the trend, by tag and by topic.
@@ -778,6 +778,7 @@ async function abrirConversacion(id) {
       <h2 class="nombre" id="hoja-nombre">${c.nombre ? `${esc(c.nombre)}: ` : ''}${esc(c.pregunta || 'Conversación')}</h2>
       ${c.calificada ? `<div class="veredicto">${nota(c.puntaje)}<div><b>${esc(RES_TXT[c.resultado] || '')}</b><span>${esc(c.resumen)}</span></div></div>` : '<p class="nota">Todavía sin calificar.</p>'}
       ${control}
+      <div class="acc-s reenv"><div class="contacto-s">${enCola ? '' : botonesContacto(c)}${btnReenviar(c)}</div></div>
       ${c.nota ? `<p class="s-r"><b>Nota del equipo:</b> ${esc(c.nota)}</p>` : ''}
       ${probs}${chat}
     </div>`;
@@ -809,6 +810,13 @@ const atender = (id) => cambiarEstado(id, 'resuelto');
 // ---------- Send each tag's open list to whoever handles it, by WhatsApp (like Esmero's pendientes) ----------
 const telWa = (t) => { const d = String(t || '').replace(/\D/g, ''); return d.length === 10 ? `52${d}` : d; };
 const enlaceConv = (id) => `${location.origin}${location.pathname}#c/${S.dias}/conv/${encodeURIComponent(id)}`;
+// Forwarding one conversation: not an assignment, just putting it in front of someone with the basics and the link.
+function textoUno(x) {
+  return [`Te paso esta conversación del chat de Dos Búhos${x.area ? ` (${AREA_TXT[x.area] || x.area})` : ''}, por si puedes ayudar:`, '',
+    `${x.nombre || 'Sin nombre'} · ${fuenteTxt(x.fuente)}, ${fDiaMes(fechaDe(x.fecha))}`, x.pregunta, x.resumen, x.motivo ? `Qué hacer: ${x.motivo}` : '',
+    x.contacto ? `Contacto: ${x.contacto}` : '', x.nota ? `Nota: ${x.nota}` : '', enlaceConv(x.id)].filter((l) => l !== undefined && l !== null && l !== false).join('\n').replace(/\n{3,}/g, '\n\n');
+}
+const btnReenviar = (x) => `<a class="btn" href="https://wa.me/?text=${encodeURIComponent(textoUno(x))}" target="_blank" rel="noopener" title="Mandarle esta conversación a alguien del equipo por WhatsApp">${IC.externo}Reenviar</a>`;
 function textoLista(area, filas, nombre) {
   const t = AREA_TXT[area] || area;
   const cab = `Hola${nombre ? ` ${nombre.split(' ')[0]}` : ''}, estos son los pendientes de ${t} que dejó el chat de Dos Búhos (${filas.length}). Cuando le escribas a alguien, ábrelo en Pulso y márcalo como "En contacto" o "Resuelto":`;
