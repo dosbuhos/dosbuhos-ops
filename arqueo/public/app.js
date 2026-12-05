@@ -86,7 +86,15 @@ async function vSurtir() {
   cargando();
   fab.hidden = true;
   const { ovs } = await api('api/ovs');
+  const bienvenida = E.salud.frescos === 0 && !localStorage.getItem('arqueo.visto');
   main.innerHTML = `
+    ${bienvenida ? `<div class="card intro">
+      <div class="head"><h2>Cómo funciona</h2><button class="lnk toque" id="ok-intro">Entendido</button></div>
+      <ol class="pasos">
+        <li>Abre la orden que vas a surtir y saca las botellas.</li>
+        <li>Cuenta <b>todo</b> lo que queda de cada vino que tocaste y captúralo.</li>
+        <li>Listo. La primera vez que cuentas un vino no se compara contra nada: ese número queda como su saldo inicial.</li>
+      </ol></div>` : ''}
     ${tarjetaSalud(E.salud, true)}
     <div class="head sec"><h3>Órdenes por surtir</h3><span class="chip">${ovs.length}</span></div>
     ${ovs.length ? `<div class="lista">${ovs.map((o) => {
@@ -97,6 +105,7 @@ async function vSurtir() {
         ${b ? '<span class="chip ambar">empezada</span>' : ''}</div></button>`;
     }).join('')}</div>` : vacio('Nada pendiente', 'No hay órdenes de venta abiertas en Zoho para este almacén.')}`;
   $$('[data-ov]').forEach((b) => b.onclick = () => (location.hash = '#ov/' + b.dataset.ov));
+  if ($('#ok-intro')) $('#ok-intro').onclick = () => { localStorage.setItem('arqueo.visto', '1'); vSurtir(); };
 }
 
 // ---------- One order ----------
@@ -337,7 +346,9 @@ async function vVinos() {
   fab.hidden = true;
   const [{ skus, posiciones }, { pendientes }] = await Promise.all([api('api/skus'), api('api/rotacion')]);
   const fila = (s) => `<button class="fila" data-sku="${esc(s.item_id)}">
-      <div class="r1"><b>${esc(s.nombre)}</b>${s.saldo === null ? '' : `<span class="n">${n(s.saldo)}</span>`}</div>
+      <div class="r1"><b>${esc(s.nombre)}</b>${s.saldo === null ? ''
+        : s.contado_at ? `<span class="n">${n(s.saldo)}</span>`
+        : `<span class="n pendiente">— <i>Zoho ${n(Math.round(s.zoho_stock || 0))}</i></span>`}</div>
       <div class="r2">${s.contado_at ? `<span>contado ${esc(s.contado_at)}</span>` : '<span class="chip ambar">nunca contado</span>'}
         <span>· caja ${s.botellas_caja}${s.cajas_tarima ? ` · tarima ${s.cajas_tarima}` : ''}</span>
         ${s.posicion ? `<span class="chip">${esc(s.posicion)}</span>` : ''}</div></button>`;
@@ -368,7 +379,7 @@ async function vVinos() {
 
 function hojaSku(s, posiciones) {
   hoja(s.nombre, `
-    ${s.saldo === null ? '' : `<div class="kpis"><div class="kpi"><b class="tnum">${n(s.saldo)}</b><span>en Arqueo</span></div>
+    ${s.saldo === null ? '' : `<div class="kpis"><div class="kpi"><b class="tnum">${s.contado_at ? n(s.saldo) : '—'}</b><span>${s.contado_at ? 'en Arqueo' : 'sin contar en Arqueo'}</span></div>
       <div class="kpi"><b class="tnum">${n(Math.round(s.zoho_stock || 0))}</b><span>en Zoho</span></div></div>`}
     <label>Botellas por caja <input type="number" inputmode="numeric" min="1" id="bc" value="${s.botellas_caja}"></label>
     <label>Cajas por tarima <input type="number" inputmode="numeric" min="0" id="ct" value="${s.cajas_tarima}"></label>
@@ -486,12 +497,13 @@ async function vConc() {
     ${listos.length ? '' : `<div class="card aviso"><b>Todavía no hay nada que conciliar</b>
       <p class="note">Ningún vino se ha contado. Cada surtido va dejando su conteo y esta pantalla se llena sola.</p></div>`}
     <div class="kpis">
-      <div class="kpi ${total ? 'alerta' : ''}"><b class="tnum">${n(total)}</b><span>botellas de diferencia</span></div>
-      <div class="kpi"><b class="tnum">${dif.length}<span class="de">/${listos.length}</span></b><span>vinos contados que no cuadran</span></div>
+      ${listos.length ? `<div class="kpi ${total ? 'alerta' : ''}"><b class="tnum">${n(total)}</b><span>botellas de diferencia</span></div>
+      <div class="kpi"><b class="tnum">${dif.length}<span class="de">/${listos.length}</span></b><span>vinos contados que no cuadran</span></div>` : ''}
       <div class="kpi ${botFant ? 'alerta' : ''}"><b class="tnum">${n(botFant)}</b><span>botellas en OVs fantasma</span></div>
       <div class="kpi"><b class="tnum">${ajustes.length}</b><span>ajustes por capturar</span></div>
     </div>
-    <div class="card">
+    ${listos.length ? '' : '<p class="note centro">Mientras tanto, esto sí se puede atacar hoy:</p>'}
+    <div class="card" id="bloque-ajustes">
       <div class="head"><h2>Ajustes para administración</h2>${ajustes.length ? '<a class="lnk" href="api/ajustes.csv">CSV</a>' : ''}</div>
       ${ajustes.length ? `<div class="conc">${ajustes.map((a) => `<div class="r">
           <span class="nom">${esc(a.nombre)}</span><span class="d ${a.botellas > 0 ? 'mas' : 'menos'}">${a.botellas > 0 ? '+' : ''}${n(a.botellas)}</span>
@@ -503,7 +515,8 @@ async function vConc() {
     </div>
     <div class="card">
       <div class="head"><h2>OVs fantasma</h2><span class="chip ${fantasmas.length ? 'rojo' : 'verde'}">${fantasmas.length}</span></div>
-      <p class="note">Órdenes abiertas en Zoho que ya tienen factura: las botellas salieron pero Zoho las sigue apartando, y por eso el disponible no sirve.</p>
+      <p class="note">Órdenes abiertas en Zoho que ya tienen factura: las botellas salieron pero Zoho las sigue apartando, y por eso el disponible no sirve.
+      <b>Qué hacer:</b> cerrarlas o cancelarlas en Zoho, una por una. La lista se vacía sola conforme se cierran.</p>
       ${fantasmas.length ? `<div class="conc">${fantasmas.map((f) => `<div class="r">
         <span class="nom">${esc(f.cliente)}</span><span class="d menos">${n(f.botellas)}</span>
         <span class="sub">${esc(f.ov)} · ${esc(f.fecha)} · factura ${esc(f.factura)} · ${f.dias} días abierta</span></div>`).join('')}</div>` : ''}
