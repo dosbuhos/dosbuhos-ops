@@ -2,7 +2,7 @@
 import { poner, el, tiene, n0, n1, grados, signo, fechaCorta, fechaDe, sumarDias, dos, DIA3, MES3, plural, horasMin, hhmm, colorTemp } from '../lib/fmt.js';
 import { columnas, lineas } from '../graf/barras.js';
 import { dpv, deltaT } from '../lib/meteo.js';
-import { indices, claseGst, claseWinkler, escalas, parecido } from '../lib/vino.js';
+import { indices, claseGst, claseWinkler, escalas, parecidos } from '../lib/vino.js';
 import { escala } from '../graf/tira.js';
 import { esc, MESES, mayus } from '../lib/fmt.js';
 
@@ -42,7 +42,7 @@ export async function pintar(caja, ctx, _p, vigente) {
       el('div', { class: 'leyenda' }, el('span', {}, el('i', { class: 'c-lluvia' }), 'Lluvia'), el('span', {}, el('i', { class: 'rg-pron-i' }), 'Evapotranspiración del día'))),
     bloque('Las noches de helada', heladas.length ? null : 'La estación todavía no ha medido ninguna.', heladas.length ? el('ul', { class: 'frio-lista' }, heladas.slice(0, 40).map((d) => el('li', {}, el('span', {}, `${DIA3[fechaDe(d.fecha).sem]} ${fechaCorta(d.fecha)} `, el('small', { text: d.fecha.slice(0, 4) })), el('span', {}, el('b', { text: grados(d.tmin) }), el('small', { text: tiene(d.helada_h) ? ` · ${horasMin(d.helada_h)} bajo cero` : '' }))))) : null));
 
-  pintarRegiones(bloqueRegiones, reg, ctx);
+  pintarRegiones(bloqueRegiones, reg, ctx, clima);
   const ancho = lg.clientWidth || 320, marcas = INI.map((v, m) => ({ x: v, xt: v + 15, et: MES3[m] })), anios = [...new Set(dias.map((d) => d.fecha.slice(0, 4)))];
   const series = anios.map((y) => { let s = 0; return { clase: y === anio ? 'c-temp' : '', fondo: y !== anio, fin: y === anio ? n0(gdd) : null, puntos: dias.filter((d) => d.fecha.startsWith(y)).map((d) => { s += d.gdd ?? 0; return [diaAnio(d.fecha), Math.round(s)]; }) }; });
   if (clima?.clima) { let s = 0; series.unshift({ clase: 'c-normal-l', fin: 'normal', puntos: Array.from({ length: 365 }, (_, i) => { const f = sumarDias(`${anio}-01-01`, i), n = ctx.normalDe(clima, f); s += n ? Math.max(0, (n.max + n.min) / 2 - 10) : 0; return [i, Math.round(s)]; }) }); }
@@ -55,20 +55,30 @@ export async function pintar(caja, ctx, _p, vigente) {
 }
 
 // ---- Which wine regions this climate is like ----
+let fuenteAqui = 'vinedo';
 let cosechaAqui = (() => { try { return Number(localStorage.getItem('sereno-cosecha')) || 8; } catch { return 8; } })();
 
-function pintarRegiones(caja, reg, ctx) {
-  const est = reg?.regiones.find((r) => r.id === `est:${ctx.S.e}`), otras = (reg?.regiones || []).filter((r) => !r.id.startsWith('est:') && r.cosecha);
+function pintarRegiones(caja, reg, ctx, clima) {
+  const base = reg?.regiones.find((r) => r.id === `est:${ctx.S.e}`), aj = clima?.ajuste, conAjuste = fuenteAqui === 'vinedo' && aj && aj.tmax.some((v) => v !== null);
+  // The vineyard as the station measures it: the area's normals moved by the station's own offset, month by month.
+  const lleno = (v) => v.map((x, i) => x ?? v.find((y) => y !== null) ?? 0);
+  const est = base && conAjuste ? { ...base, tmax: base.tmax.map((v, i) => v + lleno(aj.tmax)[i]), tmin: base.tmin.map((v, i) => v + lleno(aj.tmin)[i]) } : base;
+  const otras = (reg?.regiones || []).filter((r) => !r.id.startsWith('est:') && r.cosecha);
   if (!est || otras.length < 8) { poner(caja, el('h2', { class: 'titulo', text: '¿A qué región se parece?' }), el('p', { class: 'nota', text: `Leyendo el clima de las regiones del vino (${otras.length} de ${reg?.total ?? 33}). Aparecen solas en unos minutos.` })); return; }
   const aqui = { ...indices(est, cosechaAqui), r: { ...est, nombre: 'Dos Búhos' } }, todas = otras.map((r) => ({ ...indices(r, r.cosecha), r }));
   const esc_ = escalas([aqui, ...todas]);
-  for (const x of todas) x.p = parecido(aqui, x, esc_);
+  parecidos(aqui, todas, esc_).forEach((p, i) => { todas[i].p = p; });
   todas.sort((a, b) => b.p - a.p);
   const top = todas.slice(0, 6), loira = todas.filter((x) => x.r.nombre.startsWith('Loira')), prom = (f) => loira.reduce((s, x) => s + f(x), 0) / loira.length;
   const opciones = el('div', { class: 'opciones', role: 'group', 'aria-label': 'Mes de cosecha aquí' }, [7, 8, 9].map((m) => el('button', { type: 'button', 'data-m': m, 'aria-pressed': String(m === cosechaAqui), text: mayus(MESES[m - 1]) })));
-  opciones.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-m]'); if (!b) return; cosechaAqui = Number(b.dataset.m); try { localStorage.setItem('sereno-cosecha', String(cosechaAqui)); } catch { /* fine */ } pintarRegiones(caja, reg, ctx); });
+  opciones.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-m]'); if (!b) return; cosechaAqui = Number(b.dataset.m); try { localStorage.setItem('sereno-cosecha', String(cosechaAqui)); } catch { /* fine */ } pintarRegiones(caja, reg, ctx, clima); });
+  const fuente = el('div', { class: 'opciones', role: 'group', 'aria-label': 'Dos Búhos según' }, [['vinedo', 'El viñedo'], ['zona', 'La zona']].map(([id, t]) => el('button', { type: 'button', 'data-f': id, 'aria-pressed': String(id === fuenteAqui), disabled: id === 'vinedo' && !(aj && aj.tmax.some((v) => v !== null)), text: t })));
+  fuente.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-f]'); if (b && !b.disabled) { fuenteAqui = b.dataset.f; pintarRegiones(caja, reg, ctx, clima); } });
   const g = (v) => grados(v), mm = (v) => `${n0(v)} mm`;
-  const loiraTxt = loira.length ? [`Contra el Loira (promedio de ${loira.map((x) => x.r.nombre.replace('Loira: ', '')).join(', ')}): la temporada aquí es `, el('b', { text: `${signo(aqui.gst - prom((x) => x.gst))}°` }), ' más cálida, la madurez tiene ', el('b', { text: `${signo(aqui.madurez.rango - prom((x) => x.madurez.rango))}°` }), ' de diferencia entre día y noche, cae ', el('b', { text: `${signo(aqui.madurez.lluvia - prom((x) => x.madurez.lluvia), 0)} mm` }), ' de lluvia en esos dos meses y llega ', el('b', { text: `${signo(((aqui.sol / prom((x) => x.sol)) - 1) * 100, 0)} %` }), ` de sol. El más cercano de los tres está en el puesto ${todas.indexOf(loira.reduce((a, b) => (b.p > a.p ? b : a))) + 1} de ${todas.length}.`] : null;
+  const dif = (v, mas, menos, fmt) => [el('b', { text: fmt(Math.abs(v)) }), ` ${v >= 0 ? mas : menos}`];
+  const loiraTxt = loira.length ? [`Contra el Loira (promedio de ${loira.map((x) => x.r.nombre.replace('Loira: ', '')).join(', ')}): la temporada aquí es `, ...dif(aqui.gst - prom((x) => x.gst), 'más cálida', 'más fresca', (v) => `${n1(v)}°`),
+    '; en la madurez hay ', ...dif(aqui.madurez.rango - prom((x) => x.madurez.rango), 'más', 'menos', (v) => `${n1(v)}°`), ' de diferencia entre día y noche, ', ...dif(aqui.madurez.lluvia - prom((x) => x.madurez.lluvia), 'más', 'menos', (v) => `${n0(v)} mm`),
+    ' de lluvia y ', ...dif(((aqui.sol / prom((x) => x.sol)) - 1) * 100, 'más', 'menos', (v) => `${n0(v)} %`), ` de sol. El más parecido de los tres queda en el puesto ${todas.indexOf(loira.reduce((a, b) => (b.p > a.p ? b : a))) + 1} de ${todas.length}.`] : null;
   const lista = el('ul', { class: 'parecidos' }, top.map((x, i) => el('li', {},
     el('span', { class: 'p-nombre' }, el('b', { text: x.r.nombre }), el('small', { text: `cosecha en ${MESES[x.r.cosecha - 1]} · ${claseGst(x.gst).toLowerCase()} · ${g(x.gst)} en temporada` })),
     el('span', { class: 'p-barra' }, el('i', { style: `width:${x.p}%` })), el('span', { class: 'p-num', text: `${x.p} %` }))));
@@ -78,17 +88,17 @@ function pintarRegiones(caja, reg, ctx) {
     el('thead', {}, el('tr', {}, ...['Región', 'Temporada', 'Grados día', 'Huglin', 'Madurez', 'Día-noche', 'Noches', 'Lluvia', 'Sol', 'Parecido'].map((t) => el('th', { text: t })))),
     el('tbody', {}, fila(aqui, 'fuerte'), todas.map((x) => fila(x))))));
   poner(caja, el('div', { class: 'cabeza' }, el('div', {}, el('h2', { class: 'titulo', text: '¿A qué región se parece?' }),
-    el('p', { class: 'bajada', text: 'El clima del viñedo contra el de 33 regiones del vino, cada una en su propio ciclo: los siete meses que terminan en su cosecha, y la madurez como los dos últimos. Elige cuándo se cosecha aquí.' })), opciones),
+    el('p', { class: 'bajada', text: 'El clima del viñedo contra el de 33 regiones del vino, cada una en su propio ciclo: los siete meses que terminan en su cosecha, y la madurez como los dos últimos. Elige cuándo se cosecha aquí.' })), el('div', { class: 'dos-opciones' }, opciones, fuente)),
     el('div', { class: 'cifras' },
       cifra('Temperatura de la temporada', g(aqui.gst), `${claseGst(aqui.gst)} (Jones)`), cifra('Grados día', n0(aqui.gdd), `${claseWinkler(aqui.gdd)} de Winkler`),
       cifra('Índice de Huglin', n0(aqui.huglin), aqui.huglin < 1800 ? 'frío' : aqui.huglin < 2100 ? 'templado' : aqui.huglin < 2400 ? 'templado cálido' : aqui.huglin < 3000 ? 'cálido' : 'muy cálido'),
       cifra('Madurez', g(aqui.madurez.t), `${g(aqui.madurez.rango)} entre día y noche · noches de ${g(aqui.madurez.noches)}`)),
-    el('h3', { class: 'subtitulo', text: 'Las más parecidas' }), lista,
+    el('h3', { class: 'subtitulo', text: 'Las más parecidas' }), el('p', { class: 'nota', style: 'margin:-4px 0 10px', text: 'El porcentaje es relativo: 100 sería el mismo clima y 0 la región menos parecida de todas.' }), lista,
     loiraTxt ? el('p', { class: 'nota loira' }, loiraTxt) : null,
     el('h3', { class: 'subtitulo', text: 'Calor de la temporada contra diferencia entre día y noche en la madurez' }), lienzo,
     el('p', { class: 'nota', text: 'A la derecha, temporadas más cálidas; arriba, madureces con más diferencia entre el día y la noche, que guardan la acidez y el color. El tamaño del punto es la lluvia de la madurez.' }),
     tabla,
-    el('p', { class: 'nota', style: 'margin-top:10px', text: 'Todas con la misma fuente (NASA POWER, normales de 2001 a 2020, malla de unos 50 km) y Dos Búhos también con NASA, no con la estación, para comparar igual con igual. Compara climas de zona, no viñedos: la ladera, el suelo y la altura de cada finca cambian mucho. Sol: radiación media, kWh/m² al día.' }));
+    el('p', { class: 'nota', style: 'margin-top:10px', text: `Todas las regiones con la misma fuente: NASA POWER, promedios de 2001 a 2020 en una malla de unos 50 km. Dos Búhos: ${conAjuste ? 'el viñedo, es decir la zona corregida mes a mes con lo que mide la estación (sus noches salen más frías)' : 'la zona, igual que las demás, sin la corrección de la estación'}. Se comparan climas de zona: la ladera, el suelo y la altura de cada finca cambian mucho. Sol: radiación media, kWh/m² al día.` }));
   dispersion(lienzo, aqui, todas, top);
 }
 

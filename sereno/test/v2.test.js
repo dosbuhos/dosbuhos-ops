@@ -137,7 +137,7 @@ async function conPronostico({ min = 4, minEstacion = 2 } = {}) {
   const { db, d1 } = base(), t = seg('2026-12-06', '00:10');
   db.prepare('UPDATE stations SET backfill_from = ?').run('2026-12-01');
   const f = falsoFetch((u, o) => {
-    if (u.pathname.includes('/climatology/')) return { body: climatologia(Number(u.searchParams.get('latitude'))) };
+    if (u.pathname.includes('/daily/') && u.searchParams.get('start') === '20010101') return { body: climatologia(Number(u.searchParams.get('latitude'))) };
     if (u.hostname === 'api.met.no') return o.headers?.['if-modified-since'] ? { status: 304, headers: { expires: 'Sun, 06 Dec 2026 07:40:00 GMT' } } : { body: met({ min }), headers: { expires: 'Sun, 06 Dec 2026 06:40:00 GMT', 'last-modified': 'Sun, 06 Dec 2026 05:10:00 GMT' } };
     if (u.pathname.includes('/forecast/daily/5day')) return { body: wu5() };
     if (u.hostname === 'power.larc.nasa.gov') return { body: power(u.searchParams.get('start'), u.searchParams.get('end')) };
@@ -259,7 +259,7 @@ test('45 years boiled down: normals over 1991-2020, records with their year, mon
 
 test('the climate is read a block of years per run until it is whole, then once a week', async () => {
   const { db, d1, f, env, opc, t } = await conPronostico();
-  const nasa = () => f.pedidos.filter((u) => u.includes('/temporal/daily/'));
+  const nasa = () => f.pedidos.filter((u) => u.includes('/temporal/daily/') && !u.includes('start=20010101'));
   assert.match(nasa()[0], /parameters=T2M_MAX,T2M_MIN,PRECTOTCORR&community=AG&longitude=-100\.681&latitude=20\.903&start=19810101&end=19881231&format=JSON$/);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM climate_days').get().n, 2922); assert.equal(db.prepare('SELECT COUNT(*) AS n FROM climate').get().n, 0);
   for (let i = 1; i <= 6; i++) await correr(env, (t + i * 300) * 1000, f, opc);
@@ -321,22 +321,25 @@ test('a month in every year: the same days compared, a running month cut where t
   assert.equal((await pedir('/api/historico?anio=2025&mes=11')).status, 200); assert.equal((await pedir('/api/historico?mes=13')).status, 400); assert.equal((await pedir("/api/historico?mes=0&hasta=x'")).status, 400);
 });
 
-/** NASA's monthly normals, made up: warmer towards the equator, summer in the hemisphere's summer. */
+/** NASA's daily values for 2001-2020, made up: warmer towards the equator, summer in the hemisphere's summer. Two days a month are enough. */
 function climatologia(lat) {
-  const M = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], o = (f) => Object.fromEntries(M.map((m, i) => [m, Math.round(f(i) * 100) / 100]));
-  const onda = (i) => Math.cos(((i - (lat >= 0 ? 6 : 0)) / 12) * 2 * Math.PI), base = 30 - Math.abs(lat) * 0.35;
-  return { geometry: { coordinates: [0, lat, 300] }, properties: { parameter: { T2M_MAX: o((i) => base + 6 * onda(i)), T2M_MIN: o((i) => base - 12 + 5 * onda(i)), PRECTOTCORR: o((i) => 1 + onda(i)), ALLSKY_SFC_SW_DWN: o((i) => 5 + 2 * onda(i)) } } };
+  const p = { T2M_MAX: {}, T2M_MIN: {}, PRECTOTCORR: {}, ALLSKY_SFC_SW_DWN: {} }, base = 30 - Math.abs(lat) * 0.35;
+  for (let a = 2001; a <= 2020; a++) for (let m = 0; m < 12; m++) for (const d of ['05', '20']) {
+    const k = `${a}${String(m + 1).padStart(2, '0')}${d}`, onda = Math.cos(((m - (lat >= 0 ? 6 : 0)) / 12) * 2 * Math.PI);
+    p.T2M_MAX[k] = base + 6 * onda; p.T2M_MIN[k] = base - 12 + 5 * onda; p.PRECTOTCORR[k] = 1 + onda; p.ALLSKY_SFC_SW_DWN[k] = (5 + 2 * onda) * 3.6;
+  }
+  return { header: { fill_value: -999 }, parameters: { ALLSKY_SFC_SW_DWN: { units: 'MJ/m^2/day' } }, geometry: { coordinates: [0, lat, 300] }, properties: { parameter: p } };
 }
 
 test('wine regions: read a few per run with the station spot first, then left alone for a year', async () => {
   const { d1, db, env, f, opc, t } = await conPronostico();
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM regions').get().n, 6);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM regions').get().n, 3);
   assert.ok(db.prepare("SELECT 1 FROM regions WHERE id = 'est:ISANMI180'").get(), 'the station spot goes first');
-  for (let i = 1; i <= 6; i++) await correr(env, (t + i * 300) * 1000, f, opc);
+  for (let i = 1; i <= 12; i++) await correr(env, (t + i * 300) * 1000, f, opc);
   const r = await (await worker.fetch(new Request('https://sereno.test/api/regiones'), { DB: d1, ASSETS: { fetch: async () => new Response('') } })).json();
   assert.equal(r.regiones.length, r.total + 1); const bx = r.regiones.find((x) => x.id === 'bordeaux');
-  assert.deepEqual([bx.cosecha, bx.tmax.length, bx.sun.length, bx.elev], [9, 12, 12, 300]); assert.ok(bx.tmax[6] > bx.tmax[0], 'July is warmer than January in Bordeaux');
-  const antes = f.pedidos.filter((u) => u.includes('/climatology/')).length;
+  assert.deepEqual([bx.cosecha, bx.tmax.length, bx.sun.length, bx.elev], [9, 12, 12, 300]); assert.ok(bx.tmax[6] > bx.tmax[0], 'July is warmer than January in Bordeaux'); assert.equal(bx.sun[6], 7, 'sunlight in kWh, not MJ');
+  const antes = f.pedidos.filter((u) => u.includes('start=20010101')).length;
   await correr(env, (t + 30 * 86_400) * 1000, f, opc);
-  assert.equal(f.pedidos.filter((u) => u.includes('/climatology/')).length, antes, 'a month later: nothing to read');
+  assert.equal(f.pedidos.filter((u) => u.includes('start=20010101')).length, antes, 'a month later: nothing to read');
 });

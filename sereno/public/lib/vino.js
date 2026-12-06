@@ -31,4 +31,6 @@ export const claseWinkler = (g) => (g < 1389 ? 'Región I' : g < 1667 ? 'Región
  */
 export const rasgos = (x) => [x.gst, x.madurez.t, x.madurez.rango, Math.sqrt(x.madurez.lluvia), x.sol];
 export function escalas(lista) { return rasgos(lista[0]).map((_, k) => { const v = lista.map((x) => rasgos(x)[k]), m = media(v); return Math.sqrt(media(v.map((y) => (y - m) ** 2))) || 1; }); }
-export function parecido(a, b, esc) { const ra = rasgos(a), rb = rasgos(b), d = Math.sqrt(ra.reduce((s, v, k) => s + ((v - rb[k]) / esc[k]) ** 2, 0)); return Math.round(100 * Math.exp(-(d * d) / 10)); }
+export const distancia = (a, b, esc) => { const ra = rasgos(a), rb = rasgos(b); return Math.sqrt(ra.reduce((s, v, k) => s + ((v - rb[k]) / esc[k]) ** 2, 0)); };
+/** 0..100 within the set: 100 would be the same climate, 0 the least alike of all the regions. */
+export function parecidos(aqui, lista, esc) { const d = lista.map((x) => distancia(aqui, x, esc)), max = Math.max(...d) || 1; return d.map((v) => Math.round(100 * (1 - v / max))); }

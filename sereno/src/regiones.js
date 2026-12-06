@@ -1,5 +1,6 @@
-// Well-known wine regions, to compare the vineyard's climate with. For each, NASA POWER's monthly normals at its
-// coordinates (power.larc.nasa.gov, climatology endpoint): highs, lows, rain and sunlight. The same source for every
+// Well-known wine regions, to compare the vineyard's climate with. For each, monthly normals at its coordinates worked
+// out from NASA POWER's daily values for 2001-2020 (power.larc.nasa.gov): the mean of the daily highs, of the daily
+// lows, rain and sunlight. (The climatology endpoint gives the month's extremes for T2M_MAX/T2M_MIN, not their mean.) The same source for every
 // region and for the station's spot, so the comparison is like with like. Read a few per cron run, then once a year.
 import { pedirJson } from './pronostico.js';
 
@@ -15,16 +16,23 @@ export const REGIONES = [
   ['mendoza', 'Mendoza (Luján de Cuyo)', -33.04, -68.88, 3], ['uco', 'Valle de Uco', -33.6, -69.2, 4], ['cafayate', 'Salta (Cafayate)', -26.07, -65.98, 3], ['maipo', 'Maipo', -33.6, -70.6, 4],
   ['barossa', 'Barossa', -34.53, 138.95, 3], ['margaret', 'Margaret River', -33.95, 115.07, 3], ['marlborough', 'Marlborough', -41.5, 173.9, 4], ['stellenbosch', 'Stellenbosch', -33.93, 18.86, 3],
 ];
-const POR_VUELTA = 6, ANIO = 365 * 86_400;
+const POR_VUELTA = 3, ANIO = 365 * 86_400, VERSION = 2;
 const MESES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-export const urlClimatologia = (lat, lon) => `https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M_MAX,T2M_MIN,PRECTOTCORR,ALLSKY_SFC_SW_DWN&community=AG&longitude=${Number(lon).toFixed(3)}&latitude=${Number(lat).toFixed(3)}&format=JSON`;
+export const urlClimatologia = (lat, lon) => `https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX,T2M_MIN,PRECTOTCORR,ALLSKY_SFC_SW_DWN&community=AG&longitude=${Number(lon).toFixed(3)}&latitude=${Number(lat).toFixed(3)}&start=20010101&end=20201231&format=JSON`;
 
-/** NASA's climatology answer → { tmax, tmin, rain, sun } (12 months each) and the grid cell's height, or null. */
+/** NASA's daily answer → monthly means { tmax, tmin, rain (mm/day), sun (kWh/m²/day) } and the grid cell's height, or null. */
 export function normales(j) {
-  const p = j?.properties?.parameter, f = (k) => MESES.map((m) => { const v = p?.[k]?.[m]; return typeof v === 'number' && v > -900 ? Math.round(v * 100) / 100 : null; });
-  if (!p) return null;
-  const n = { tmax: f('T2M_MAX'), tmin: f('T2M_MIN'), rain: f('PRECTOTCORR'), sun: f('ALLSKY_SFC_SW_DWN') };
-  return n.tmax.every((v) => v === null) ? null : { normales: n, elev: j?.geometry?.coordinates?.[2] ?? null };
+  const p = j?.properties?.parameter, vacio = j?.header?.fill_value ?? -999;
+  if (!p?.T2M_MAX) return null;
+  const mj = /MJ/i.test(j?.parameters?.ALLSKY_SFC_SW_DWN?.units || 'MJ'), suma = {}, cuenta = {};
+  for (const k of ['T2M_MAX', 'T2M_MIN', 'PRECTOTCORR', 'ALLSKY_SFC_SW_DWN']) { suma[k] = Array(12).fill(0); cuenta[k] = Array(12).fill(0); }
+  for (const [fecha, v] of Object.entries(p.T2M_MAX)) {
+    const m = Number(fecha.slice(4, 6)) - 1;
+    for (const k of Object.keys(suma)) { const x = k === 'T2M_MAX' ? v : p[k]?.[fecha]; if (typeof x === 'number' && x !== vacio && x > -900) { suma[k][m] += x; cuenta[k][m]++; } }
+  }
+  const f = (k, d = 1) => suma[k].map((s, m) => (cuenta[k][m] ? Math.round((s / cuenta[k][m] / d) * 100) / 100 : null));
+  const n = { v: VERSION, tmax: f('T2M_MAX'), tmin: f('T2M_MIN'), rain: f('PRECTOTCORR'), sun: f('ALLSKY_SFC_SW_DWN', mj ? 3.6 : 1) };
+  return n.tmax.some((v) => v === null) ? null : { normales: n, elev: j?.geometry?.coordinates?.[2] ?? null };
 }
 
 /** Read the regions (and the stations' own spots) that are missing or a year old, a few per run. */
@@ -32,7 +40,8 @@ export async function leerRegiones(env, ahora, fetcher = fetch) {
   const db = env.DB;
   const estaciones = (await db.prepare('SELECT id, name, lat, lon FROM stations WHERE active = 1 AND lat IS NOT NULL').all()).results;
   const todas = [...estaciones.map((e) => [`est:${e.id}`, e.name, e.lat, e.lon, null]), ...REGIONES];
-  const hechas = new Map((await db.prepare('SELECT id, updated_at FROM regions').all()).results.map((r) => [r.id, r.updated_at]));
+  // A row from an older way of working them out counts as missing.
+  const hechas = new Map((await db.prepare("SELECT id, updated_at FROM regions WHERE json_extract(json, '$.v') = ?").bind(VERSION).all()).results.map((r) => [r.id, r.updated_at]));
   const toca = todas.filter(([id]) => !(hechas.get(id) > ahora - ANIO)).slice(0, POR_VUELTA);
   let n = 0;
   for (const [id, nombre, lat, lon, cosecha] of toca) {

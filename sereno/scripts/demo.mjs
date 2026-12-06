@@ -117,18 +117,19 @@ function power(inicio, fin, ahora) {
 
 /** NASA's monthly normals for a point, made up from latitude (and a highland correction for central Mexico). */
 function normalesDemo(lat, lon) {
-  const M = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], o = (f) => Object.fromEntries(M.map((m, i) => [m, r2(f(i))]));
   const alto = Math.abs(lat) < 27 && lon < -95 && lon > -104 ? 1 : 0, onda = (i) => Math.cos(((i - (lat >= 0 ? 6.2 : 0.2)) / 12) * 2 * Math.PI), amp = Math.min(10, 2 + Math.abs(lat) * 0.18);
   const base = 31 - Math.abs(lat) * 0.32 - alto * 6.5 + (Math.abs(lon) % 7) * 0.25, rango = alto ? 16 : 9 + (Math.abs(lon) % 5);
   const lluvia = (i) => (Math.abs(lat) < 33 && lon < -60 && lon > -120 ? (i >= 5 && i <= 8 ? 4.5 : 0.4) : 1.6 - 0.9 * onda(i));
-  return { geometry: { coordinates: [lon, lat, alto ? 2042 : 250] }, properties: { parameter: { T2M_MAX: o((i) => base + amp * 0.6 * onda(i) - (alto && i >= 5 && i <= 8 ? 3 : 0)), T2M_MIN: o((i) => base - rango + amp * 0.5 * onda(i)), PRECTOTCORR: o(lluvia), ALLSKY_SFC_SW_DWN: o((i) => 4.6 + (alto ? 1.2 : 0) + 2 * onda(i) * Math.min(1, Math.abs(lat) / 30)) } } };
+  const mes = { T2M_MAX: (i) => base + amp * 0.6 * onda(i) - (alto && i >= 5 && i <= 8 ? 3 : 0), T2M_MIN: (i) => base - rango + amp * 0.5 * onda(i), PRECTOTCORR: lluvia, ALLSKY_SFC_SW_DWN: (i) => (4.6 + (alto ? 1.2 : 0) + 2 * onda(i) * Math.min(1, Math.abs(lat) / 30)) * 3.6 }, p = {};
+  for (const [k, f] of Object.entries(mes)) { p[k] = {}; for (let i = 0; i < 12; i++) p[k][`2010${String(i + 1).padStart(2, '0')}15`] = r2(f(i)); }
+  return { header: { fill_value: -999 }, parameters: { ALLSKY_SFC_SW_DWN: { units: 'MJ/m^2/day' } }, geometry: { coordinates: [lon, lat, alto ? 2042 : 250] }, properties: { parameter: p } };
 }
 
 /** The made-up sources. The last archive record is also the current observation. */
 const fuente = (ahora) => falsoFetch((u) => {
   if (u.hostname === 'api.met.no') return { body: met(ahora), headers: { expires: new Date((ahora + 1800) * 1000).toUTCString(), 'last-modified': new Date(ahora * 1000).toUTCString() } };
   if (u.pathname.includes('/forecast/daily/5day')) return { body: wu5(ahora) };
-  if (u.pathname.includes('/climatology/')) return { body: normalesDemo(Number(u.searchParams.get('latitude')), Number(u.searchParams.get('longitude'))) };
+  if (u.searchParams.get('start') === '20010101') return { body: normalesDemo(Number(u.searchParams.get('latitude')), Number(u.searchParams.get('longitude'))) };
   if (u.hostname === 'power.larc.nasa.gov') return { body: power(u.searchParams.get('start'), u.searchParams.get('end'), ahora) };
   if (u.pathname.endsWith('/observations/current')) {
     const o = dia(diaLocal(ahora), ahora).at(-1) || dia(sumarDias(diaLocal(ahora), -1), ahora).at(-1), m = o.metric;

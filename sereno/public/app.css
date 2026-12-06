@@ -457,3 +457,4 @@ select.campo { background: var(--capa); border: 1px solid var(--raya); border-ra
   .regiones-t th:nth-child(4), .regiones-t td:nth-child(4), .regiones-t th:nth-child(7), .regiones-t td:nth-child(7), .regiones-t th:nth-child(9), .regiones-t td:nth-child(9) { display: none; }
 }
 .p-num { white-space: nowrap; }
+.dos-opciones { display: flex; flex-wrap: wrap; gap: 8px; } .opciones button:disabled { opacity: .4; cursor: default; }
