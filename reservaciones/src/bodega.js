@@ -150,7 +150,7 @@ export async function sincronizarBodega(env, ahora, { fetcher = fetch } = {}) {
     const desde = cuenta.ultima ? cuenta.ultima - 2 * 3600_000 : ahora - PRIMERA_VEZ_DIAS * DIA;
     const ids = []; let page = '';
     do {
-      const q = new URLSearchParams({ q: `in:inbox category:primary after:${Math.floor(desde / 1000)}`, maxResults: '50', ...(page ? { pageToken: page } : {}) });
+      const q = new URLSearchParams({ q: `in:inbox -category:promotions -category:social -category:updates -category:forums after:${Math.floor(desde / 1000)}`, maxResults: '50', ...(page ? { pageToken: page } : {}) });
       const j = await (await fetcher(`${GMAIL}/threads?${q}`, { headers: h })).json();
       for (const t of j.threads || []) ids.push(t.id);
       page = j.nextPageToken || '';

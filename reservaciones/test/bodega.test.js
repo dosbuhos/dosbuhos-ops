@@ -69,7 +69,7 @@ test('the inbox becomes follow-ups: sorted by Claude, replies mark them in conta
   };
   const r = await sincronizarBodega(env, AHORA, { fetcher });
   assert.deepEqual(r, { ok: true, leidos: 3, ordenados: 3 });
-  assert.match(llamadas[0], /^in:inbox category:primary after:\d+$/);
+  assert.match(llamadas[0], /^in:inbox -category:promotions -category:social -category:updates -category:forums after:\d+$/);
   const a = await detalle(env, 'gm:a'), b = await detalle(env, 'gm:b'), c = await detalle(env, 'gm:c');
   assert.deepEqual([a.area, a.estado, !!a.seguimiento], ['eventos', '', true]);
   assert.deepEqual([b.area, b.estado, b.atiende], ['vino', 'contactado', 'Respondido desde bodega@']);
