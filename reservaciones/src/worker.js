@@ -194,17 +194,18 @@ export default {
   },
   async scheduled(c, env, ctx) {
     env = await withHubSecret(env);              // the bodega token and signed links derive their keys from the Hub secret
-    ctx.waitUntil(sincronizar(env, Date.now()).then((r) => { if (!r.ok) console.log('huespedes', r.error); }));
-    // Conversations: read Chatbase once an hour (the :04 run); every run grades whatever is still waiting.
-    const leer = new Date(c?.scheduledTime || Date.now()).getUTCMinutes() < 15;
-    ctx.waitUntil(sincronizarConversaciones(env, Date.now(), { leer }).then((r) => { if (r.error) console.log('conversaciones', r.error); }).catch((e) => console.log('conversaciones', String(e))));
-    // Replies sent from the team inboxes mark the matching conversations "En contacto" (src/correo.js); hourly is enough.
-    // The Business Profile API, hourly, once it is connected (no-op before): exact dates and owner replies.
-    if (leer) ctx.waitUntil(sincronizarGoogle(env, Date.now()).then((r) => { if (r.error) console.log('gbp', r.error); }).catch((e) => console.log('gbp', String(e))));
-    // New or changed reviews get read by Claude on every run (a handful at a time).
-    ctx.waitUntil(analizarResenas(env, Date.now(), { max: 30 }).then((r) => { if (r.error) console.log('resenas', r.error); }).catch((e) => console.log('resenas', String(e))));
-    // The bodega@ Gmail inbox, read in full and sorted into the follow-up list (src/bodega.js).
-    if (leer) ctx.waitUntil(sincronizarBodega(env, Date.now()).then((r) => { if (r.error) console.log('bodega', r.error); }).catch((e) => console.log('bodega', String(e))));
-    if (leer) ctx.waitUntil(revisarCorreo(env, Date.now()).then((r) => { if (r.error) console.log('correo', r.error); }).catch((e) => console.log('correo', String(e))));
+    const ahora = Date.now(), log = (k) => (r) => { if (r && (r.error || r.ok === false)) console.log(k, r.error || 'falló'); }, mal = (k) => (e) => console.log(k, String(e));
+    ctx.waitUntil(sincronizar(env, ahora).then(log('huespedes')).catch(mal('huespedes')));
+    // Each quarter hour has its own heavier job, so one run never does everything at once:
+    //   :04 read Chatbase + team inboxes' sent mail + the Business Profile   :19 the bodega@ inbox   :34 and :49 reviews
+    const cuarto = Math.floor(new Date(c?.scheduledTime || ahora).getUTCMinutes() / 15), leer = cuarto === 0;
+    // Conversations: every run grades whatever is still waiting; the :04 run also reads Chatbase.
+    ctx.waitUntil(sincronizarConversaciones(env, ahora, { leer }).then(log('conversaciones')).catch(mal('conversaciones')));
+    if (leer) {
+      ctx.waitUntil(revisarCorreo(env, ahora).then(log('correo')).catch(mal('correo')));
+      ctx.waitUntil(sincronizarGoogle(env, ahora).then(log('gbp')).catch(mal('gbp')));
+    }
+    if (cuarto === 1) ctx.waitUntil(sincronizarBodega(env, ahora).then(log('bodega')).catch(mal('bodega')));
+    if (cuarto >= 2) ctx.waitUntil(analizarResenas(env, ahora, { max: 30 }).then(log('resenas')).catch(mal('resenas')));
   },
 };

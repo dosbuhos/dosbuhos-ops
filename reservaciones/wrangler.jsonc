@@ -5,6 +5,8 @@
   "workers_dev": true,
   // Logs of the cron and of failed requests (never a guest's data: only error texts and paths).
   "observability": { "enabled": true },
+  // The scheduled runs read mail and call Claude; give them room beyond the default 30 s of CPU.
+  "limits": { "cpu_ms": 120000 },
   // Phone app (static). The Worker answers /api/* only, and only for requests signed by the Hub.
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/auth/*", "/s/*", "/importar/*"] },
   "d1_databases": [
