@@ -1,4 +1,4 @@
-import { esc, fdate, rel, chip, page, bottleList, stateLabel, STATE, STATUS_LABEL, money, cadenceLabel, MESES } from './ui.js';
+import { esc, fdate, rel, chip, page, bottleList, stateLabel, STATE, STATUS_LABEL, money, cadenceLabel, MESES, displayName } from './ui.js';
 import { addDays, weekdayMon0, caseSlots, membershipYear, bottlesToText, totalBottles, daysBetween } from './schedule.js';
 import { allOccurrences, subOccurrences, subClub, subFlags, isIgnored } from './data.js';
 import { exactDate, joinedDate, dateFacts, scheduleRow, recordedPending, visibleStatus, paymentBadge, holdTerm,inboxReason, rejoinedDate, subEnded, subStart } from './visibility.js';
@@ -168,7 +168,7 @@ export function shipmentPage({ env, user, ctx, o, photos, history }) {
     : `<div class="warn">${o.missingAllocation ? 'Falta definir qué botellas lleva este envío.' : 'Sin detalle de botellas.'}</div>
        <p class="small muted">Defínelo aquí abajo para este envío${user.isManager ? `, o la caja ${o.slot} en <a href="/clubes#club${o.club.id}">${esc(o.club.name)}</a>` : ''}.</p>`;
 
-  const body = `<p><a href="/">← Inicio</a></p>
+  const body = `<p><a href="/">← Cajas</a></p>
   <div class="status-pair">${chip(visibleStatus(o), o.state === 'overdue' && !recordedPending(o) ? 'amber' : st.tone)}${paymentBadge(f,o)}</div>
   <h1>Envío #${o.n} · ${esc(s.member_name)}</h1>
   ${billingWarning(ctx,s,{paid:!!f.paid_on})}${paymentReviewWarning(f)}
@@ -244,7 +244,7 @@ export function membersPage({ env, user, ctx, members, url }) {
     const r = bySubMember.get(m.id) || {};
     const norm = (m.name + ' ' + (m.email || '') + ' ' + (m.phone || '') + ' ' + clubs).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
     const joined = joinedDate(ctx, m.id);
-    return `<a class="row member-row" href="/socio/${m.id}" data-s="${esc(norm)}"><div class="main"><div class="t">${esc(m.name)}${m.suspended_on?chip('Suspendido por falta de pago','red'):''}</div><div class="s">${esc(clubs)}</div>
+    return `<a class="row member-row" href="/socio/${m.id}" data-s="${esc(norm)}"><div class="main"><div class="t">${esc(displayName(m.name))}${m.suspended_on?chip('Suspendido por falta de pago','red'):''}</div><div class="s">${esc(clubs)}</div>
       <div class="small joined">Alta registrada: <b>${joined ? esc(exactDate(joined)) : 'Por confirmar'}</b></div>
       ${r.next ? `<div class="small muted">Próxima fecha: ${esc(exactDate(r.next))}</div>` : ''}</div>
       ${ended.some(x=>x.id===m.id)?chip('Archivado · suscripción terminada','grey'):''}${(subsBy.get(m.id)||[]).some(s=>billingIssue(ctx,s))?chip((subsBy.get(m.id)||[]).some(s=>paymentContact(s))?'Contactar para nueva forma de pago':m.suspended_on?'Suspendido':'Revisar cobro',m.suspended_on?'red':'amber'):''}${r.held?chip(`${r.held} en resguardo`,'wine'):''}${r.overdue ? chip(`${r.overdue} por revisar`, 'amber') : ''}</a>`;
@@ -385,7 +385,7 @@ export function memberPage({ env, user, ctx, member, benefits, uses, url, rs = n
   benefitsHtml += quickBenefitScript;
   const addr = member.delivery_address || member.stripe_address;
   const joined = joinedDate(ctx, member.id);
-  const body = `<p><a href="/socios">← Socios</a></p><h1>${esc(member.name)}</h1>
+  const body = `<p><a href="/socios">← Socios</a></p><h1>${esc(displayName(member.name))}</h1>
   ${returnBanner(member, rs)}
   ${[...new Set(subs.map(s=>billingWarning(ctx,s,{user})))].join('')}
   ${membershipControls(member,user,canRejoin)}${url.searchParams.has('reactivado')?'<div class="banner green">Membresía reactivada. Se aplicaron las decisiones revisadas; las cajas con pago pendiente siguen bloqueadas.</div>':''}
@@ -411,7 +411,7 @@ export function memberPage({ env, user, ctx, member, benefits, uses, url, rs = n
     <label>Nota para el equipo</label><textarea name="staff_note" rows="3">${esc(member.staff_note || '')}</textarea>
     <button class="btn sm" style="margin-top:10px">Guardar</button></form></details></details>
   <details class="more card" id="beneficios" ${url?.searchParams.has('beneficio') ? 'open' : ''}><summary>Beneficios y usos registrados</summary>${benefitsHtml}</details>`;
-  return page({ title: member.name, body: body + TCSS + RETURN_CSS + '<style>.mhead{margin:-4px 0 12px;color:var(--muted);line-height:1.6}.mhead b{color:var(--ink)}</style>', user, env, tab: 'socios' });
+  return page({ title: displayName(member.name), body: body + TCSS + RETURN_CSS + '<style>.mhead{margin:-4px 0 12px;color:var(--muted);line-height:1.6}.mhead b{color:var(--ink)}</style>', user, env, tab: 'socios' });
 }
 const fmtQty = (n) => Number(n).toLocaleString('es-MX', { maximumFractionDigits: 2 });
 
@@ -511,7 +511,7 @@ export function simplePage({ env, user, title, html, status = 200 }) {
 
 // ---------- optional AI helper ----------
 export function askPage({ env, user }) {
-  const body = `<p><a href="/">← Agenda</a></p><h1>Pregúntale al club</h1>
+  const body = `<p><a href="/mas">← Más</a></p><h1>Pregúntale al club</h1>
   <p class="small muted" style="margin-top:0">Responde con los datos de la app (solo lectura). Para marcar envíos usa la agenda.</p>
   <div id="chat"></div>
   <form id="askf" class="card" style="position:sticky;bottom:calc(var(--nav) + 8px)">
@@ -638,7 +638,7 @@ export function reviewPage({ env, user, ctx }) {
         <a class="small" href="https://staging.dosbuhos.com/wineclubadmin/?view=member&amp;id=${encodeURIComponent(legacy.legacy_id)}" target="_blank" rel="noopener">Consultar historial anterior ↗</a>` : '<p class="small muted">Sin historial en el sistema anterior.</p>'}
       <a class="btn sm quiet" style="margin-top:12px" href="/envio/${o.subId}/${o.k}">Revisar envío y registrar datos reales</a></article>`;
   }).join('');
-  return page({ title:'Revisar fechas vencidas', env, user, tab:'agenda', body:`<p><a href="/">← Agenda</a></p><h1>Revisar fechas vencidas</h1>
+  return page({ title:'Revisar fechas vencidas', env, user, tab:'agenda', body:`<p><a href="/mas">← Más</a></p><h1>Revisar fechas vencidas</h1>
     <div class="banner amber">${overdue.length} fechas previstas han pasado sin una entrega registrada. Eso no confirma ${overdue.length} entregas realmente pendientes.</div>
     <p>El calendario sigue el inicio de cada suscripción y la frecuencia del club. Aquí se comparan las entregas registradas con las fechas calculadas; un contador de envío no prueba una entrega.</p>
     <h2>Con trabajo pendiente registrado (${registered.length})</h2>${rows(registered) || '<p class="small muted">Ninguno.</p>'}

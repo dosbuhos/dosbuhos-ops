@@ -18,6 +18,8 @@ GOOGLE_CLIENT_ID = "154137330328-vc6jl0453dodhfscu5mm81mhp9ne6rc1.apps.googleuse
 ALLOWED_EMAILS = "emaycotte@gmail.com,cabosari@dosbuhos.com,michael@dosbuhos.com,sommelier.aguilar@gmail.com"
 TIMEZONE = "America/Mexico_City"
 ADMIN_EMAILS = "emaycotte@gmail.com,cabosari@dosbuhos.com"
+# Display names for the team (Equipo, notes, "último registro"). Two accounts with the same name are one person.
+STAFF_NAMES = "michael@dosbuhos.com=Michael,sommelier.aguilar@gmail.com=Ángel,emaycotte@gmail.com=Eric,cabosari@dosbuhos.com=Eric"
 ACCESS_TEAM_DOMAIN = "dosbuhos.cloudflareaccess.com"
 # AUD tag of the Cloudflare Access application for wineclub.dos-buhos.workers.dev. Empty = app stays locked.
 ACCESS_AUD = "fbaa7a778daf04aeaf22a398a0cbcfc4ee0dca44dddfde844494f8884e717b3c"

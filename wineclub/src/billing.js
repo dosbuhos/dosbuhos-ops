@@ -36,7 +36,7 @@ export function billingWarning(ctx,s,{paid=false,user=null}={}) {
 }
 export function billingPage({ctx,env,user}) {
   const issues=billingIssues(ctx);let sync;try{sync=JSON.parse(ctx.settings.last_sync||'null')}catch{}
-  return page({env,user,tab:'agenda',title:'Alertas de cobro',body:`<p><a href="/">← Agenda</a></p><h1>Alertas de cobro (${issues.length})</h1>
+  return page({env,user,tab:'agenda',title:'Alertas de cobro',body:`<p><a href="/mas">← Más</a></p><h1>Alertas de cobro (${issues.length})</h1>
     <p>Revisa los cobros antes de entregar. Un problema de la suscripción puede corresponder a un periodo distinto de una caja que ya está pagada.</p>
     <p class="small muted">Última sincronización: ${sync?esc(sync.at?.replace('T',' ').slice(0,19))+' UTC':'Sin sincronización registrada'}. Se actualiza al sincronizar Stripe; no es una comprobación en tiempo real.</p>
     ${sync&&!sync.ok?'<div class="banner red">La última sincronización falló. La información puede estar desactualizada.</div>':''}

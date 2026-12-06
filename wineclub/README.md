@@ -1,10 +1,15 @@
-# Club Dos Búhos · shipment logistics
+# Puntual · the Dos Búhos wine club boxes
 
 Mobile staff app at https://wineclub.dos-buhos.workers.dev. Stripe identifies subscriptions; a confirmed club mapping and fulfillment anchor generate every expected shipment. A payment never proves delivery.
 
 ## Staff workflow
 
-- Agenda: recorded pending work and calculated dates needing verification are counted separately. A passed theoretical date without a delivery record is not proof of a missed physical delivery. Unresolved mappings explicitly make counts incomplete.
+- Cajas (`/`, the home screen): one number, then the list. A box is **atrasada** when its date passed, Stripe shows it paid (green "Pagada" tag with the charge date) and it has neither left nor been put on hold. Every late box needs an answer from staff, given in one sheet opened by its Actualizar button (`POST /envio/:sub/:k/actualizar`): it left (picked up or shipped, with the real date), it is held at the winery for the member, or it has not gone out and why. The header is red while boxes are late, amber when only today's are pending, green when everything paid has left. A passed date without a delivery record still is not proof of a missed physical delivery: "it left on its date" is one of the answers.
+- Boxes whose date passed with no payment in Stripe, or whose membership is stopped for payment, are listed apart ("Sin pago en Stripe") and take a note instead of a delivery. Members whose Stripe product has no club yet are named at the bottom: the list says it is incomplete.
+- Notes: any box takes a short note (`fulfillments.note`, with `note_by` / `note_at`), shown on its row with who wrote it and when.
+- Three tabs: Cajas, Socios, Más. Más holds what only an administrator can resolve (the old bell), the calendar, the full shipment search, clubs, settings, and Equipo.
+- Equipo (`/equipo`): per person, the last visit, the last record and a five-week grid of days with records or visits. Visits are one row per person per day in `visits`, written on every signed-in page view. Display names come from the `STAFF_NAMES` variable; two accounts with the same name are shown as one person.
+- Member names are cleaned for display only (`displayName` in `src/ui.js`): Stripe sends them as the customer typed them.
 - Socios: first known club-subscription start date is visible in the directory and profile. Adjusting a shipment anchor never changes that enrollment date. Billing frequency and shipment frequency have separate labels.
 - Member calendars compare theoretical dates, rescheduled dates, and actual fulfillment dates chronologically, with years shown. Contact and benefits panels are expandable so schedule information stays prominent.
 - Clubes: each club card lists its standing discounts and access (`club_benefits.kind = 'fijo'`, with `detail`) and its counted benefits, above the case recipes. The member profile shows the same standing list on top of the counted benefits, where uses are logged. Managers edit both kinds in Ajustes → Beneficios.

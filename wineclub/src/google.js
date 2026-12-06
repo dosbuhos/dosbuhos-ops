@@ -30,12 +30,18 @@ export async function sessionEmail(request, env) {
 export function loginPage(env, url, message = '') {
   const next = url.searchParams.get('next') || '/';
   return new Response(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Entrar · Club Dos Búhos</title><style>
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f7f4ef;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1f1d1b}
-.box{background:#fff;border:1px solid #e6e0d8;border-radius:16px;padding:28px 22px;width:min(360px,92vw);text-align:center}
-h1{font-family:Georgia,serif;font-weight:400;color:#6b2737;margin:0 0 6px}p{color:#6b6560;margin:0 0 22px}
-a.g{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border:1px solid #cfc6bb;border-radius:12px;text-decoration:none;color:#1f1d1b;font-weight:700}
-.err{color:#b42318;margin-top:16px;font-weight:600}</style></head><body><div class="box"><h1>Club Dos Búhos</h1><p>Acceso para el equipo</p>
+<meta name="robots" content="noindex"><meta name="color-scheme" content="light dark"><title>Entrar · Puntual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700;800&display=swap" rel="stylesheet"><style>
+:root{--bg:#F3F5F1;--card:#fff;--ink:#18211C;--muted:#5B645E;--line:#E3E6E0;--field:#C9CEC7;--brand:#17402F;--red:#A62B1F}
+@media (prefers-color-scheme:dark){:root{--bg:#101613;--card:#19211D;--ink:#EEF1EC;--muted:#A7B1AA;--line:#2B3630;--field:#3B4841;--brand:#B4DCC5;--red:#F4907F}}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);font:16px Figtree,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px 22px;width:min(360px,92vw);text-align:center}
+.mk{color:var(--brand);width:44px;height:44px}h1{font-size:28px;font-weight:800;letter-spacing:-.015em;margin:6px 0 4px}p{color:var(--muted);margin:0 0 22px}
+a.g{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border:1.5px solid var(--field);border-radius:14px;text-decoration:none;color:var(--ink);font-weight:700}
+.err{color:var(--red);margin-top:16px;font-weight:700}</style></head><body><div class="box">
+<svg class="mk" viewBox="0 0 28 28" fill="none" aria-hidden="true"><rect x="4.75" y="1.5" width="18.5" height="25" rx="5.5" stroke="currentColor" stroke-width="2"/><circle cx="10.75" cy="7.5" r="2.3" fill="currentColor"/><circle cx="10.75" cy="14" r="2.3" fill="currentColor"/><circle cx="17.25" cy="14" r="2.3" fill="currentColor"/><circle cx="10.75" cy="20.5" r="2.3" fill="currentColor"/><circle cx="17.25" cy="20.5" r="2.3" fill="currentColor"/></svg>
+<h1>Puntual</h1><p>Las cajas del club de vinos Dos Búhos</p>
 <a class="g" href="/auth/google?next=${encodeURIComponent(next)}"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.6l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Entrar con Google</a>
 ${message ? `<div class="err">${message}</div>` : ''}</div></body></html>`, { status: message ? 403 : 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }

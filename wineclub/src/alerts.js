@@ -15,6 +15,9 @@ export function buildAlerts(ctx, user) {
   if (blocked.length) out.push({ tone: 'red', title: `${plural(blocked.length, 'caja bloqueada', 'cajas bloqueadas')} por pago`, text: 'No entregar hasta confirmar el pago en Stripe.', href: '/envios?f=cobro' });
   for (const i of billingIssues(ctx)) out.push({ tone: i.tone === 'red' ? 'red' : 'amber', title: i.title, who: i.sub.member_name, text: i.detail, href: `/socio/${i.sub.member_id}#membresia` });
   if (unmapped.length) out.push({ tone: 'red', title: `${plural(unmapped.length, 'socio', 'socios')} sin club asignado`, text: `Sus envíos no se calculan hasta asignar el club en Stripe: ${unmapped.map(s => s.member_name).join(', ')}.`, href: user.isManager ? '/conciliar' : '/socios?f=todos' });
+  // Recorded as gone but with no day: the member's history has a hole until someone fills it in.
+  const noDate = occ.filter(o => o.state === 'done' && !o.f?.done_on);
+  if (noDate.length) out.push({ tone: 'amber', title: `${plural(noDate.length, 'caja entregada sin fecha', 'cajas entregadas sin fecha')}`, text: `Falta el día en que salió: ${noDate.map(o => `${o.sub.member_name}, caja ${o.n}`).join('; ')}.`, href: `/envio/${noDate[0].subId}/${noDate[0].k}` });
   const due = occ.filter(o => o.state === 'held' && o.holdReleaseDue);
   if (due.length) out.push({ tone: 'amber', title: `${plural(due.length, 'resguardo', 'resguardos')} con fecha cumplida`, text: 'Coordinar retiro o envío con el socio.', href: '/envios?f=resguardo' });
   const sync = ctx.settings.last_sync ? JSON.parse(ctx.settings.last_sync) : null;
@@ -27,7 +30,7 @@ export function alertsPage({ env, user, ctx }) {
   const red = list.filter(a => a.tone === 'red'), amber = list.filter(a => a.tone !== 'red');
   const item = (a) => `<a class="avi ${a.tone}" href="${esc(a.href)}"><b>${esc(a.title)}</b>${a.who ? `<span class="who">${esc(a.who)}</span>` : ''}<span>${esc(a.text)}</span></a>`;
   const body = `
-  <h1>Avisos</h1>
+  <p><a href="/mas">← Más</a></p><h1>Avisos</h1>
   ${list.length ? `${red.length ? `<h2 class="qh">Importante <span class="n">${red.length}</span></h2>${red.map(item).join('')}` : ''}
     ${amber.length ? `<h2 class="qh">Para revisar <span class="n">${amber.length}</span></h2>${amber.map(item).join('')}` : ''}`
     : '<div class="card empty"><b>Sin avisos.</b><br>Todo sincronizado y sin pagos pendientes.</div>'}

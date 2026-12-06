@@ -2,12 +2,12 @@
 //  · /socios     — one card per member: join date, then a colour-coded pill per shipment; open a shipment to see
 //                  the box and log it right there.
 //  · /calendario — month → week: what should go out, to whom, and what already went out.
-import { esc, fdate, chip, page, STATUS_LABEL, MESES, bottleList, money } from './ui.js';
+import { esc, fdate, chip, page, STATUS_LABEL, MESES, bottleList, money, staffNames } from './ui.js';
 import { addDays, weekdayMon0, daysBetween } from './schedule.js';
 import { subOccurrences, subClub, isIgnored, allOccurrences } from './data.js';
 import { exactDate, recordedPending, joinedDate, rejoinedDate } from './visibility.js';
 import { okBanner } from './pages.js';
-import { qrow, QCSS } from './queue.js';
+import { qrow, QCSS, sheet } from './queue.js';
 import { buildAlerts } from './alerts.js';
 const bell = (ctx, user) => { const a = buildAlerts(ctx, user); return { alerts: a.length, alertsRed: a.filter(x => x.tone === 'red').length }; };
 
@@ -189,11 +189,8 @@ export function calendarPage({ env, user, ctx, url, okAudit }) {
   const inRange = occ.filter(o => o.eff >= start && o.eff <= end && !['pretracking'].includes(o.state))
     .sort((a, b) => a.eff.localeCompare(b.eff) || a.sub.member_name.localeCompare(b.sub.member_name));
   const back = '/calendario' + (url.searchParams.get('meses') ? `?meses=${months}` : '');
-  const row = (o) => {
-    const t = tone(o, today);
-    const action = ['overdue', 'today', 'exception'].includes(o.state) || (o.state === 'held' && o.holdReleaseDue) ? 'deliver' : null;
-    return `<div class="cal-row t-${t}">${qrow(o, today, { action, back })}</div>`;
-  };
+  const names = staffNames(env);
+  const row = (o) => qrow(o, today, { back, names });
   // Group by month, then by Monday-to-Sunday week.
   const groups = new Map();
   for (const o of inRange) {
@@ -211,8 +208,7 @@ export function calendarPage({ env, user, ctx, url, okAudit }) {
   };
   const body = `
   ${okBanner(okAudit, today)}
-  <h1>Envíos por semana</h1>
-  <nav class="mfilters"><a href="/calendario" aria-current="page">Calendario</a><a href="/envios">Buscar y filtrar</a><a href="/envios?f=resguardo">En resguardo</a><a href="/envios?f=entregados">Entregados</a></nav>
+  <p><a href="/mas">← Más</a></p><h1>Calendario</h1>
   ${late.length ? `<details class="cal-late"><summary><b>${plural(late.length, 'caja atrasada', 'cajas atrasadas')} de meses anteriores</b><span aria-hidden="true">▾</span></summary>${late.map(row).join('')}</details>` : ''}
   ${[...groups.entries()].map(([mk, weeks]) => {
     const list = [...weeks.values()].flat();
@@ -221,22 +217,22 @@ export function calendarPage({ env, user, ctx, url, okAudit }) {
     </section>`;
   }).join('') || '<div class="card empty">No hay envíos en estas fechas.</div>'}
   <form method="get" action="/calendario" class="qrange"><label for="meses">Mostrar</label><select id="meses" name="meses" onchange="this.form.submit()">${[1, 2, 3, 6].map(n => `<option value="${n}" ${n === months ? 'selected' : ''}>${plural(n, 'mes', 'meses')}</option>`).join('')}</select></form>
-  ${QCSS}${TCSS}`;
-  return page({ title: 'Envíos por semana', body, user, env, tab: 'envios', ...bell(ctx, user) });
+  ${sheet(today)}${QCSS}${TCSS}`;
+  return page({ title: 'Calendario', body, user, env, tab: 'envios', ...bell(ctx, user) });
 }
 
 export const TCSS = `<style>
 h1{margin:6px 0 10px}
 .msearch{margin:0 0 10px}.msearch input{min-height:48px;font-size:16px}
 .mfilters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-.mfilters a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
-.mfilters a[aria-current="page"]{background:var(--wine);border-color:var(--wine);color:#fff}
+.mfilters a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+.mfilters a[aria-current="page"]{background:var(--wine);border-color:var(--wine);color:var(--on-wine)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin:0 0 10px}
 .legend span{display:inline-flex;align-items:center;gap:6px}.legend .pill{width:14px;min-width:14px;height:14px;padding:0}
-.member{background:#fff;border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
+.member{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
 .member>summary{list-style:none;display:flex;flex-direction:column;gap:4px;padding:12px 14px;cursor:pointer;min-height:64px}
 .member>summary::-webkit-details-marker{display:none}
-.member[open]>summary{border-bottom:1px solid var(--line);background:#fcfaf7}
+.member[open]>summary{border-bottom:1px solid var(--line);background:var(--tint)}
 .mtop{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .mname{font-size:18px;font-weight:700;overflow-wrap:anywhere}
 .msub{font-size:14px;color:var(--muted)}
@@ -244,11 +240,11 @@ h1{margin:6px 0 10px}
 .mstat.late{background:var(--red-soft);color:var(--red)}.mstat.ok{background:var(--green-soft);color:var(--green)}.mstat.off{background:var(--grey-soft);color:var(--muted)}
 .pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
 .pill{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:26px;padding:0 6px;border-radius:7px;font-size:13px;font-weight:700;font-style:normal;background:var(--grey-soft);color:var(--muted);border:1.5px solid transparent}
-.pill.t-ok{background:var(--green);color:#fff}.pill.t-late{background:var(--red);color:#fff}.pill.t-now{background:#fff;color:var(--wine);border:2px solid var(--wine)}.pill.t-pay{background:#fff;color:var(--amber);border:2px dashed var(--amber)}
+.pill.t-ok{background:var(--green);color:var(--on-solid)}.pill.t-late{background:var(--red);color:var(--on-solid)}.pill.t-now{background:var(--card);color:var(--wine);border:2px solid var(--wine)}.pill.t-pay{background:var(--card);color:var(--amber);border:2px dashed var(--amber)}
 .pill-sep{font-size:12px;color:var(--muted);align-self:center;margin-left:4px}.pill.t-hold{background:var(--amber-soft);color:var(--amber);border-color:var(--amber)}.pill.t-block{background:var(--red-soft);color:var(--red);border-color:var(--red)}
-.pill.t-future{background:#fff;color:var(--muted);border-color:var(--line)}.pill.t-off{background:var(--grey-soft);color:#a39c95}
+.pill.t-future{background:var(--card);color:var(--muted);border-color:var(--field)}.pill.t-off{background:var(--grey-soft);color:var(--muted)}
 .mbody{padding:6px 14px 12px}.mbody>p{margin:6px 0 10px}
-.ship-acc{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;margin:8px 0;background:#fff}
+.ship-acc{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;margin:8px 0;background:var(--card)}
 .ship-acc.t-ok{border-left-color:var(--green)}.ship-acc.t-late{border-left-color:var(--red)}.ship-acc.t-now{border-left-color:var(--wine)}.ship-acc.t-hold,.ship-acc.t-pay{border-left-color:var(--amber)}.ship-acc.t-block{border-left-color:var(--red)}
 .ship-acc>summary{list-style:none;display:grid;grid-template-columns:auto auto 1fr;grid-template-areas:'dot n d' '. f f';align-items:center;column-gap:10px;row-gap:4px;min-height:52px;padding:8px 12px;cursor:pointer}
 .ship-acc .dot{grid-area:dot}.ship-acc .sn{grid-area:n}.ship-acc .sd{grid-area:d}
@@ -266,7 +262,7 @@ h1{margin:6px 0 10px}
 .ship-acc.t-ok .sr{color:var(--green)}.ship-acc.t-late .sr{color:var(--red)}.ship-acc.t-now .sr{color:var(--wine)}.ship-acc.t-hold .sr,.ship-acc.t-pay .sr{color:var(--amber)}.ship-acc.t-block .sr{color:var(--red)}.ship-acc.t-future .sr,.ship-acc.t-off .sr{color:var(--muted);font-weight:600}
 .acc-body{padding:4px 12px 12px;border-top:1px dashed var(--line)}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0;font-size:14px}.facts dt{color:var(--muted)}.facts dd{margin:0}
-.box{background:#fcfaf7;border-radius:10px;padding:8px 10px;margin:8px 0}
+.box{background:var(--tint);border-radius:10px;padding:8px 10px;margin:8px 0}
 .quick{display:grid;gap:10px;margin:12px 0 4px;padding:12px;background:var(--wine-soft);border-radius:12px}
 .quick label{margin:0;display:grid;gap:4px;font-size:14px;font-weight:600}
 .quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -276,12 +272,11 @@ h1{margin:6px 0 10px}
 .cal-week{margin:10px 0 16px;padding-left:10px;border-left:3px solid var(--line)}
 .cal-week.this{border-left-color:var(--wine)}
 .cal-week h3{display:flex;flex-direction:column;gap:2px;font-size:15px;margin:0 0 4px}
-.cal-row .qrow{margin:6px 0}
-.cal-row.t-ok .qrow{border-left-color:var(--green)}.cal-row.t-ok .qwhen{color:var(--green)}
+.cal-week .bx,.cal-late .bx{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:6px 0}.cal-week .bx::before,.cal-late .bx::before{display:none}.cal-week .bx-main,.cal-late .bx-main{padding-left:14px}
 .cal-late{background:var(--red-soft);border-radius:12px;padding:0 12px;margin:10px 0}
 .cal-late>summary{list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:52px;color:var(--red);cursor:pointer}
 .cal-late>summary::-webkit-details-marker{display:none}.cal-late>summary span{font-size:13px}
-.ship-acc.t-hold,.ship-acc.t-hold>summary{border-left-color:#e0b800}.ship-acc.t-hold .dot{background:#e0b800}
+.ship-acc.t-hold,.ship-acc.t-hold>summary{border-left-color:var(--hold)}.ship-acc.t-hold .dot{background:var(--hold)}
 
 /* expand affordance */
 .chev{flex:none;width:28px;height:28px;border-radius:50%;background:var(--grey-soft);display:inline-flex;align-items:center;justify-content:center;transition:transform .15s}
@@ -293,6 +288,6 @@ details[open]>summary .chev,details[open]>summary .mright .chev{transform:rotate
 @media (min-width:560px){.ship-acc>summary{grid-template-columns:auto auto auto 1fr auto;grid-template-areas:'dot n d f chev'}}
 .legend-tip{font-size:13px;color:var(--muted);margin:0 0 6px}
 /* held = yellow */
-.pill.t-hold{background:#f6d44a;color:#4a3b00;border-color:#d9b400}
-.ship-acc.t-hold{border-left-color:#e0b800}.ship-acc.t-hold .dot{background:#e0b800}.ship-acc.t-hold .sr{background:#fdf3c4;color:#5c4a00}
+.pill.t-hold{background:var(--hold);color:#18211C;border-color:var(--hold)}
+.ship-acc.t-hold{border-left-color:var(--hold)}.ship-acc.t-hold .dot{background:var(--hold)}.ship-acc.t-hold .sr{background:var(--hold-soft);color:var(--hold-ink)}
 </style>`;

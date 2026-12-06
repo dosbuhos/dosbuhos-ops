@@ -2,7 +2,7 @@ import * as Q from './queue.js';
 import * as T from './tracker.js';
 import { alertsPage, buildAlerts } from './alerts.js';
 import { identify } from './auth.js';
-import { esc } from './ui.js';
+import { esc, displayName } from './ui.js';
 import { STATUSES, DONE, isDate, dueDate, parseBottles, membershipYear } from './schedule.js';
 import { loadContext, subClub, subOccurrences, getSub, writeFulfillment, undoFulfillment, audit, setSetting, todayLocal, isIgnored } from './data.js';
 import { subEnded } from './visibility.js';
@@ -16,6 +16,7 @@ import { buildPlan, migrationPage, runImport } from './legacy.js';
 import {receiptPage,receiptSubmit} from './receipt.js';
 import {billingPage} from './billing.js';
 import {reactivationPage,reactivate} from './reactivation.js';
+import { masPage, equipoPage, equipoData, recordVisit } from './mas.js';
 import {returnState,planContext} from './returning.js';
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { listCharges, listRefundedCharges } from './payments.js';
@@ -27,7 +28,7 @@ const safeBack = (b, fallback = '/') => (typeof b === 'string' && b.startsWith('
 const withParam = (path, k, v) => path + (path.includes('?') ? '&' : '?') + `${k}=${encodeURIComponent(v)}`;
 async function form(request) { return Object.fromEntries((await request.formData()).entries()); }
 
-function notFound(env, user, msg = 'No encontrado.') { return P.simplePage({ env, user, title: 'No encontrado', html: `<p>${esc(msg)}</p><p><a href="/">Volver a la agenda</a></p>`, status: 404 }); }
+function notFound(env, user, msg = 'No encontrado.') { return P.simplePage({ env, user, title: 'No encontrado', html: `<p>${esc(msg)}</p><p><a href="/">Volver a Cajas</a></p>`, status: 404 }); }
 function forbidden(env, user) { return P.simplePage({ env, user, title: 'Solo administradores', html: '<p>Esta acción es solo para administradores.</p>', status: 403 }); }
 
 // Load one expected shipment (subscription + occurrence k), computed exactly as the agenda computes it.
@@ -73,7 +74,7 @@ async function okAuditFor(env, user, id) {
   if (!a) return null;
   const [subId, k] = a.entity_id.split(':').map(Number);
   const s = await env.DB.prepare('SELECT s.seq_offset, m.name FROM subscriptions s JOIN members m ON m.id=s.member_id WHERE s.id=?').bind(subId).first();
-  return { ...a, member_name: s?.name, n: k + (s?.seq_offset || 0) };
+  return { ...a, member_name: displayName(s?.name), n: k + (s?.seq_offset || 0) };
 }
 
 async function exportData(env) {
@@ -87,7 +88,7 @@ async function exportData(env) {
     'content-disposition': `attachment; filename="club-dos-buhos-${todayLocal(env)}.json"`, 'cache-control': 'no-store' } });
 }
 
-async function handle(request, env) {
+async function handle(request, env, exec) {
   const url = new URL(request.url);
   const p = url.pathname, m = request.method;
 
@@ -106,6 +107,9 @@ async function handle(request, env) {
     html: '<h1>Falta configurar el inicio de sesión</h1><p>Esta app no muestra datos de socios hasta que el inicio de sesión esté configurado.</p>' });
   if (!user) return P.simplePage({ env, user: null, title: 'Sin acceso', status: 403, html: '<h1>Sin acceso</h1><p>Inicia sesión con tu correo de Dos Búhos.</p>' });
 
+  // Equipo: remember that this person opened the app today (one row per person per day).
+  if (m === 'GET' && !/^\/(foto\/|avisos\.json$|exportar\.json$)/.test(p)) { const v = recordVisit(env, user.email, todayLocal(env)); if (exec?.waitUntil) exec.waitUntil(v); else await v; }
+
   if (m === 'POST') {
     const origin = request.headers.get('Origin');
     if ((origin && origin !== url.origin) || request.headers.get('Sec-Fetch-Site') === 'cross-site') return new Response('Origen no permitido', { status: 403 });
@@ -117,17 +121,17 @@ async function handle(request, env) {
   if(m==='GET'&&p==='/alertas')return billingPage({env,user,ctx:await loadContext(env)});
   if (m === 'GET' && p === '/') {
     const ctx = await loadContext(env);
-    return Q.queuePage({ env, user, ctx, url, okAudit: await okAuditFor(env, user, url.searchParams.get('ok')) });
+    const last = await env.DB.prepare(`SELECT who, at FROM audit_log WHERE entity='fulfillment' ORDER BY id DESC LIMIT 1`).first();
+    return Q.queuePage({ env, user, ctx, url, okAudit: await okAuditFor(env, user, url.searchParams.get('ok')), last });
   }
+  if (m === 'GET' && p === '/mas') return masPage({ env, user, ctx: await loadContext(env) });
+  if (m === 'GET' && p === '/equipo') { const today = todayLocal(env); return equipoPage({ env, user, today, data: await equipoData(env, today) }); }
   if (m === 'GET' && p === '/avisos') return alertsPage({ env, user, ctx: await loadContext(env) });
   if (m === 'GET' && p === '/avisos.json') { const a = buildAlerts(await loadContext(env), user); return Response.json({ n: a.length, red: a.filter(x => x.tone === 'red').length }, { headers: { 'cache-control': 'no-store' } }); }
-  if (m === 'GET' && p === '/confirmar') {
-    const ctx = await loadContext(env);
-    return Q.confirmPage({ env, user, ctx, url, okAudit: await okAuditFor(env, user, url.searchParams.get('ok')) });
-  }
+  if (m === 'GET' && p === '/confirmar') return Q.confirmPage();
 
   // ---------- shipments ----------
-  if ((r = R(/^\/envio\/(\d+)\/(\d+)(?:\/(estado|detalles|posponer|botellas|foto|entregar|reabrir|ref|comprobante|rapido))?$/))) {
+  if ((r = R(/^\/envio\/(\d+)\/(\d+)(?:\/(estado|detalles|posponer|botellas|foto|entregar|reabrir|ref|comprobante|rapido|actualizar))?$/))) {
     const sh = await loadShipment(env, Number(r[1]), Number(r[2]));
     if (!sh) return notFound(env, user);
     if (!sh.club) return notFound(env, user, 'Esta suscripción no tiene club asignado, así que no tiene envíos calculados.');
@@ -191,6 +195,49 @@ async function handle(request, env) {
       const { auditId } = await setStatus(env, user, sh, status, version, str(fm.hold_reason,300),dateOrNull(fm.hold_until));
       const back = safeBack(fm.back, here);
       return redirect(back === here ? here : withParam(back, 'ok', auditId));
+    }
+    if (action === 'actualizar') {
+      // The sheet on every list: one answer per box. que = salio | bodega | pendiente | nota.
+      const que = String(fm.que || ''), back = safeBack(fm.back, '/'), o = sh.o, f = o.f || {};
+      const fail = (msg, status = 400) => P.simplePage({ env, user, title: 'No se guardó', status, html: `<p>${esc(msg)}</p><p><a class="btn" href="${esc(back)}">Volver</a></p>` });
+      const note = str(fm.note, 500);
+      const noteFields = note === (f.note || null) ? {} : { note, note_by: note ? user.email : null, note_at: note ? new Date().toISOString().slice(0, 19).replace('T', ' ') : null };
+      const done = (auditId) => redirect(withParam(back, 'ok', auditId) + `#e${sh.sub.id}-${o.k}`);
+      if (que === 'nota') {
+        if (!Object.keys(noteFields).length) return redirect(back);
+        return done((await save(noteFields, note ? 'nota' : 'nota borrada')).auditId);
+      }
+      if (['payment_contact', 'payment_blocked', 'suspended'].includes(o.state)) return fail('Esta caja está detenida por pago. Deja una nota; un administrador debe revisar el cobro antes de entregarla.', 403);
+      if (!['overdue', 'today', 'exception', 'held'].includes(o.state)) return fail('Esta caja ya está registrada o todavía no toca. Ábrela para cambiarla.');
+      const snapshot = f.bottles_json || (o.bottles ? JSON.stringify(o.bottles) : null);
+      if (que === 'salio') {
+        const doneOn = dateOrNull(fm.done_on);
+        if (!doneOn) return fail('Indica la fecha real en que salió la caja.');
+        if (doneOn > sh.ctx.today) return fail('La fecha no puede ser en el futuro.');
+        const how = ['pickup', 'courier', 'signup'].includes(fm.como) ? fm.como : 'pickup';
+        const { auditId } = await save({
+          status: how === 'courier' ? 'shipped' : 'handed', done_on: doneOn, method: how, handled_by: user.email, bottles_json: snapshot,
+          tracking: (how === 'courier' ? str(fm.tracking, 80) : null) || f.tracking || null,
+          override_reason: packingProblem(o) ? 'Registro rápido: caja sin revisar en la app' : null, ...noteFields,
+        }, `${how === 'courier' ? 'enviado' : how === 'signup' ? 'entregado al inscribirse' : 'entregado en mano'} (registro rápido)`);
+        return done(auditId);
+      }
+      if (que === 'bodega') {
+        const until = fm.hold_until ? dateOrNull(fm.hold_until) : null;
+        if (fm.hold_until && !until) return fail('Indica una fecha válida o deja el campo vacío para un resguardo sin fecha.');
+        const { auditId } = await save({
+          status: 'held', held_on: o.status === 'held' && f.held_on ? f.held_on : sh.ctx.today,
+          hold_reason: note || f.hold_reason || 'En resguardo para el socio', hold_until: until, bottles_json: snapshot, ...noteFields,
+        }, 'estado: held');
+        return done(auditId);
+      }
+      if (que === 'pendiente') {
+        if (!note) return fail('Escribe por qué no ha salido la caja.');
+        const fields = { ...noteFields, bottles_json: snapshot };
+        if (o.state === 'held' || !['needs_prep', 'ready', 'exception'].includes(o.status)) fields.status = 'needs_prep';
+        return done((await save(fields, `no ha salido: ${note.slice(0, 120)}`)).auditId);
+      }
+      return fail('Elige qué pasó con la caja.');
     }
     if (action === 'rapido') {
       // Quick log from the member and calendar views: how it left, the real date, optional PO.
@@ -594,13 +641,13 @@ async function handle(request, env) {
 export default {
   async fetch(request, env, ctx) {
     try {
-      return await handle(request, env);
+      return await handle(request, env, ctx);
     } catch (e) {
       console.error(e);
       if (e.status === 409) return P.simplePage({ env, user: null, title: 'El envío cambió', status: 409,
-        html: `<p>${esc(e.message)}</p><p><a href="${esc(new URL(request.url).pathname.replace(/\/(estado|detalles|ref|botellas|posponer)$/, ''))}">Revisar envío</a></p>` });
+        html: `<p>${esc(e.message)}</p><p><a href="${esc(new URL(request.url).pathname.replace(/\/(estado|detalles|ref|botellas|posponer|actualizar)$/, ''))}">Revisar envío</a></p>` });
       return new Response(`<!doctype html><meta name="viewport" content="width=device-width"><body style="font:16px system-ui;padding:20px">
-        <h1>Algo falló</h1><p>${esc(e.message || e)}</p><p><a href="/">Volver a la agenda</a></p>`, { status: 500, headers: { 'content-type': 'text/html; charset=utf-8' } });
+        <h1>Algo falló</h1><p>${esc(e.message || e)}</p><p><a href="/">Volver a Cajas</a></p>`, { status: 500, headers: { 'content-type': 'text/html; charset=utf-8' } });
     }
   },
   // Hourly safety net: pull Stripe so new members, cancellations and payments show up even without webhooks.

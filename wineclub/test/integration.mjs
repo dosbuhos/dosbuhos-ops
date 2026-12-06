@@ -52,7 +52,7 @@ try {
     const html = await get('/');
     assert.match(html, /sin club asignado/);
     assert.match(html, /Valeria Prueba/);
-    assert.match(html, /lista incompleta/);
+    assert.match(html, /La lista está incompleta/);
   });
 
   await check('migration preview writes nothing', async () => {
@@ -81,15 +81,13 @@ try {
   });
 
   await check("Vanessa's case: September and October owed, November upcoming", async () => {
-    // Past dates with no record live on the catch-up list; the home screen links to it.
-    const html = await get('/confirmar');
-    const card = (d) => new RegExp(`Valeria Prueba</span>\\s*<span class="meta">[^\\n]*?Círculo Diamante #${d} ·`);
-    assert.match(html, card(2)); assert.match(html, card(3));
-    assert.match(await get('/'), /href="\/confirmar"/);
-    const overdueSection = html;
-    assert.match(overdueSection, card(2), '#2 (Sep 6) is in Atrasados');
-    assert.match(overdueSection, card(3), '#3 (Oct 6) is in Atrasados');
-    assert.doesNotMatch(overdueSection, card(4));
+    // Every box whose date passed is on the home screen, in the late list or among the unpaid ones.
+    const sub = q("SELECT id FROM subscriptions WHERE stripe_subscription_id='sub_A'")[0].id;
+    const owed = (await get('/')).split('id="proximas"')[0];
+    for (const k of [2, 3]) assert.match(owed, new RegExp(`id="e${sub}-${k}"[^]*?Valeria Prueba</span><span class="bx-meta">Caja ${k} · Círculo Diamante<`), `#${k} is owed`);
+    assert.doesNotMatch(owed, new RegExp(`id="e${sub}-4"`), '#4 (Nov 6) is not owed yet');
+    const old = await fetch(B + '/confirmar', { redirect: 'manual', headers: { connection: 'close' } }); await old.text();
+    assert.equal(old.status, 303, 'the old catch-up screen now points home');
   });
 
   const subA = q("SELECT id FROM subscriptions WHERE stripe_subscription_id='sub_A'")[0].id;
@@ -309,7 +307,7 @@ try {
     f=row();assert.equal(f.hold_until,null);assert.match(await get(path),/Resguardo indefinido/);
     assert.equal((await post(path+'/estado',{version:String(f.version),status:'held',hold_until:'2026-10-13'})).status,303);
     f=row();assert.equal(f.status,'held');assert.equal(f.done_on,null);assert.match(await get('/envios?f=resguardo'),/Resguardo · fecha cumplida/);
-    assert.match(await get('/'),/resguardo\(s\) con fecha cumplida/);
+    assert.match(await get('/'),/Fecha de resguardo cumplida/);
   });
 
   await check('staff delivery contact corrections survive Stripe sync and reach shipment screens',async()=>{
@@ -494,12 +492,12 @@ try {
     assert.match(await get('/socios?f=todos'), /Registró<\/dt><dd>michael@dosbuhos\.com/);
   });
 
-  await check('status dropdown: handover choices open the handover form and keep the way back', async () => {
-    const html = await get('/confirmar');
-    const m = html.match(/action="\/envio\/(\d+)\/(\d+)\/estado"><input type="hidden" name="version" value="(\d+)"/);
-    assert.ok(m, 'rows carry a status dropdown'); assert.match(html, /data-autosubmit/); assert.doesNotMatch(html, /Ya se entregó/);
-    const r = await post(`/envio/${m[1]}/${m[2]}/estado`, { version: m[3], status: 'handed', back: '/confirmar' });
-    assert.equal(r.status, 303); assert.equal(r.headers.get('location'), `/envio/${m[1]}/${m[2]}/entregar?como=handed&back=%2Fconfirmar`);
+  await check('lists carry one button per open box; handing over through /estado still opens the reviewed form', async () => {
+    const html = await get('/');
+    const m = html.match(/data-u="\/envio\/(\d+)\/(\d+)\/actualizar" data-v="(\d+)" data-back="\/" data-mode="full"/);
+    assert.ok(m, 'open boxes carry the answer sheet'); assert.doesNotMatch(html, /<select name="status"/, 'no status dropdowns on the list');
+    const r = await post(`/envio/${m[1]}/${m[2]}/estado`, { version: m[3], status: 'handed', back: '/' });
+    assert.equal(r.status, 303); assert.equal(r.headers.get('location'), `/envio/${m[1]}/${m[2]}/entregar?como=handed&back=%2F`);
   });
 
   // ---------- socio que regresó (new Stripe customer after suspension) ----------
@@ -603,6 +601,54 @@ try {
       assert.match(page, /Historial en Stripe/); assert.match(page, /Datos de la última sincronización/);
       assert.match(page, /Pagó \$3,170/); assert.match(page, /Al corriente · último pago 12 feb 2026/);
     } finally { await mock('/__fail?on=0'); }
+  });
+
+  await check('the answer sheet: still pending with a reason, held at the winery, gone, undo, and a note on an unpaid box', async () => {
+    const html = await get('/');
+    const boxes = [...html.matchAll(/data-u="\/envio\/(\d+)\/(\d+)\/actualizar" data-v="(\d+)" data-back="\/" data-mode="(full|nota)"[^>]*data-held="(\d)"/g)].map(m => ({ s: m[1], k: m[2], v: m[3], mode: m[4], held: m[5] }));
+    const full = boxes.find(b => b.mode === 'full' && b.held === '0');
+    assert.ok(full, 'a paid box whose date passed is waiting for an answer');
+    const path = `/envio/${full.s}/${full.k}`, row = () => q(`SELECT * FROM fulfillments WHERE subscription_id=${full.s} AND k=${full.k}`)[0];
+    const act = (fields) => post(path + '/actualizar', { back: '/', ...fields });
+    assert.equal((await act({ version: full.v, que: '' })).status, 400);
+    assert.equal((await act({ version: full.v, que: 'pendiente', note: '' })).status, 400, 'a reason is required');
+    let r = await act({ version: full.v, que: 'pendiente', note: 'Viene por ella el sábado' });
+    assert.equal(r.status, 303); assert.match(r.headers.get('location'), /^\/\?ok=\d+#e\d+-\d+$/);
+    let f = row();
+    assert.deepEqual([f.status, f.note, f.note_by, f.done_on], ['needs_prep', 'Viene por ella el sábado', 'staff@example.com', null]); assert.ok(f.note_at);
+    assert.match(await get('/'), /Viene por ella el sábado <i>/);
+    assert.equal((await act({ version: full.v, que: 'bodega' })).status, 409, 'a stale sheet cannot overwrite');
+    assert.equal((await act({ version: String(f.version), que: 'bodega', hold_until: '2026-02-30' })).status, 400);
+    assert.equal((await act({ version: String(f.version), que: 'bodega', hold_until: '2026-11-01', note: 'Pidió que se la guardemos' })).status, 303);
+    f = row();
+    assert.deepEqual([f.status, f.hold_until, f.hold_reason, f.done_on], ['held', '2026-11-01', 'Pidió que se la guardemos', null]);
+    assert.match(await get('/'), /id="bodega"[^]*Pidió que se la guardemos/);
+    assert.equal((await act({ version: String(f.version), que: 'salio', como: 'pickup', done_on: '2027-01-01' })).status, 400, 'no future dates');
+    assert.equal((await act({ version: String(f.version), que: 'salio', como: 'pickup' })).status, 400, 'a real date is required');
+    r = await act({ version: String(f.version), que: 'salio', como: 'courier', done_on: '2026-10-13', tracking: 'PX-1' });
+    assert.equal(r.status, 303);
+    f = row();
+    assert.deepEqual([f.status, f.done_on, f.method, f.tracking, f.handled_by], ['shipped', '2026-10-13', 'courier', 'PX-1', 'staff@example.com']);
+    const undo = r.headers.get('location').match(/ok=(\d+)/)[1];
+    assert.match(await get('/?ok=' + undo), new RegExp(`action="/deshacer/${undo}"`));
+    assert.equal((await post('/deshacer/' + undo, {})).status, 303);
+    f = row();
+    assert.deepEqual([f.status, f.done_on, f.tracking, f.hold_reason], ['held', null, null, 'Pidió que se la guardemos'], 'undo puts the box back on hold');
+    const unpaid = boxes.find(b => b.mode === 'nota');
+    if (unpaid) {
+      const before = q(`SELECT status, done_on FROM fulfillments WHERE subscription_id=${unpaid.s} AND k=${unpaid.k}`)[0] || { status: null, done_on: null };
+      assert.equal((await post(`/envio/${unpaid.s}/${unpaid.k}/actualizar`, { back: '/', version: unpaid.v, que: 'nota', note: 'Está de viaje; al volver arregla su tarjeta' })).status, 303);
+      const g = q(`SELECT status, done_on, note, note_by FROM fulfillments WHERE subscription_id=${unpaid.s} AND k=${unpaid.k}`)[0];
+      assert.deepEqual([g.status, g.done_on, g.note, g.note_by], [before.status, before.done_on, 'Está de viaje; al volver arregla su tarjeta', 'staff@example.com'], 'a note changes nothing else');
+      assert.match(await get('/'), /id="sinpago"[^]*Está de viaje; al volver arregla su tarjeta/);
+    }
+  });
+
+  await check('Más and Equipo: who opened the app and who recorded boxes', async () => {
+    assert.match(await get('/mas'), /Por resolver/);
+    const eq = await get('/equipo');
+    assert.match(eq, /<h1>Equipo<\/h1>/); assert.match(eq, /Última visita: /); assert.match(eq, /Último registro: /);
+    assert.ok(q("SELECT hits FROM visits WHERE who='staff@example.com'")[0].hits > 10, 'page views are counted per person and day');
   });
 
   console.log(`\n${passed} integration checks passed`);

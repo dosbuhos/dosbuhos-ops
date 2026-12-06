@@ -1,5 +1,6 @@
 import { occurrences, localDate, dueDate } from './schedule.js';
 import {paymentBlocked,contactBlocksShipment} from './membership.js';
+import { displayName } from './ui.js';
 
 export const tzOf = (env) => env.TIMEZONE || 'America/Mexico_City';
 export const todayLocal = (env) => env.APP_ENV === 'test' && env.DEV_USER && env.TEST_TODAY
@@ -44,6 +45,7 @@ export async function loadContext(env, { memberId = null, memberIds = null } = {
     env.DB.prepare('SELECT * FROM settings'),
     env.DB.prepare('SELECT legacy_id, name, next_shipment_number, extracted_at FROM legacy_members'),
   ])).map(r => r.results);
+  for (const s of subs) s.member_name = displayName(s.member_name);
   const ctx = {
     clubs: new Map(clubs.map(c => [c.id, c])),
     cases: new Map(),
@@ -116,7 +118,7 @@ export function subFlags(ctx, sub) {
 }
 
 // ---------- fulfillment writes ----------
-export const STAFF_FIELDS = ['status', 'delayed_until', 'delay_reason', 'bottles_json', 'bottles_custom', 'order_ref', 'carrier', 'tracking', 'done_on', 'delivered_on', 'note', 'override_reason', 'early', 'method', 'handled_by', 'requested_on', 'held_on', 'hold_reason', 'hold_until'];
+export const STAFF_FIELDS = ['status', 'delayed_until', 'delay_reason', 'bottles_json', 'bottles_custom', 'order_ref', 'carrier', 'tracking', 'done_on', 'delivered_on', 'note', 'override_reason', 'early', 'method', 'handled_by', 'requested_on', 'held_on', 'hold_reason', 'hold_until', 'note_by', 'note_at'];
 
 export async function getSub(env, subId) {
   return env.DB.prepare(SUB_SQL + ' WHERE s.id=?').bind(subId).first();

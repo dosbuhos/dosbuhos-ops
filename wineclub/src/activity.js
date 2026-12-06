@@ -59,7 +59,7 @@ export function activityPage({ env, user, data }) {
   .who-row{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);overflow-wrap:anywhere}
   .who-row.on{border-color:var(--wine);background:var(--wine-soft)}
   .mfilters{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.mfilters a{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);font-weight:600}
-  .mfilters a[aria-current]{background:var(--wine);border-color:var(--wine);color:#fff}
+  .mfilters a[aria-current]{background:var(--wine);border-color:var(--wine);color:var(--on-wine)}
   .qh{font-size:15px;font-weight:800;margin:18px 0 6px}</style>`;
   return page({ title: 'Actividad', body, user, env, tab: 'ajustes' });
 }

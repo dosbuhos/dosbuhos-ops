@@ -250,7 +250,7 @@ export function reconcilePage({ env, user, data, url, msg }) {
   };
   const overrides = ctx.subs.filter(s => s.club_id_override);
   const unused = products.filter(p => !byProduct.has(p.product_id));
-  const body = `<p><a href="/">← Agenda</a></p><h1>Conciliar Stripe</h1>
+  const body = `<p><a href="/mas">← Más</a></p><h1>Conciliar Stripe</h1>
   ${msg ? `<div class="banner green">${esc(msg)}</div>` : ''}
   <p class="small muted" style="margin-top:0">Cada producto de Stripe con suscripciones debe confirmarse como un club o como “no es del club”. Hasta entonces sus socios no tienen calendario y aparecen bloqueados en la agenda.</p>
   <h2 style="color:var(--red)">Sin resolver (${unresolved.length})</h2>${unresolved.map(g => card(g, { open: true })).join('') || '<div class="card empty">Todo resuelto.</div>'}
