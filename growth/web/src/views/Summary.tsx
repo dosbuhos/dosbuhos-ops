@@ -12,6 +12,7 @@ const short = (d: string) => `${Number(d.slice(8))} ${MES[Number(d.slice(5, 7)) 
 /** Axis labels in thousands: MX$12k reads better than MX$12,000 on a narrow axis. */
 const k = (pesos: number) => (pesos >= 1000 ? `$${(pesos / 1000).toLocaleString('en-US', { maximumFractionDigits: pesos >= 10_000 ? 0 : 1 })}k` : `$${Math.round(pesos)}`);
 const pesosOf = (micros: number) => micros / 1e6;
+const plural = (n: number) => `${int(n)} ${n === 1 ? 'reservación' : 'reservaciones'}`;
 
 export function Summary() {
   const { data: ch, error } = useApi('charts', 300_000);
@@ -27,9 +28,9 @@ export function Summary() {
   const spend = weeks.reduce((a, w) => a + w.googleSpendMicros + w.metaSpendMicros, 0);
   const tracked = weeks.filter(w => w.onlineReservations !== null);
   const resN = tracked.reduce((a, w) => a + w.onlineReservations, 0);
-  const last4 = tracked.slice(-4), prev4 = tracked.slice(-8, -4);
-  const cpr = (ws: any[]) => { const n = ws.reduce((a, w) => a + w.onlineReservations, 0), s = ws.reduce((a, w) => a + w.googleSpendMicros + w.metaSpendMicros, 0); return n ? s / n : null; };
-  const c4 = cpr(last4), p4 = prev4.length === 4 ? cpr(prev4) : null;
+  // Reservations here come from every source (organic too), so no cost per reservation is derived from them.
+  const sumRes = (ws: any[]) => ws.reduce((a, w) => a + w.onlineReservations, 0);
+  const r4 = tracked.length >= 4 ? sumRes(tracked.slice(-4)) : null, p4 = tracked.length >= 8 ? sumRes(tracked.slice(-8, -4)) : null;
 
   // 2 · cost per reservation by campaign (same rows and numbers as Hoy)
   const contrib: number | null = t?.contributionPerReservationMinor ?? null, floor: number = t?.floor ?? 1.5;
@@ -54,7 +55,7 @@ export function Summary() {
       <div className="grid charts">
         <div className="card chartcard">
           <h3>¿El gasto trae reservaciones?</h3>
-          <p className="takeaway">{resN ? <>{microsMoney(spend, cur)} en anuncios y {int(resN)} reservaciones en línea{tracked.length < weeks.length ? ` (desde el ${short(ch.ga4From)})` : ''}.{c4 !== null && <> Últimas 4 semanas: <b>{microsMoney(c4, cur)}</b> de anuncios por reservación{p4 !== null ? <>, contra {microsMoney(p4, cur)} las 4 anteriores</> : ''}.</>}</> : 'Todavía no hay reservaciones en línea medidas.'}</p>
+          <p className="takeaway">{resN ? <>{microsMoney(spend, cur)} en anuncios y {int(resN)} reservaciones en línea de todas las fuentes{tracked.length < weeks.length ? ` (desde el ${short(ch.ga4From)})` : ''}.{r4 !== null && <> Últimas 4 semanas: <b>{int(r4)}</b> reservaciones{p4 !== null ? <>, contra {int(p4)} las 4 anteriores</> : ''}.</>}</> : 'Todavía no hay reservaciones en línea medidas.'}</p>
           <Legend items={[{ name: 'Google', color: gold }, { name: 'Meta', color: rose }, { name: 'Reservaciones en línea', color: blue, line: true }]} />
           <BarChart title="Gasto en anuncios y reservaciones en línea por semana" labels={labels}
             bars={[{ name: 'Google', color: gold, values: weeks.map(w => pesosOf(w.googleSpendMicros)) }, { name: 'Meta', color: rose, values: weeks.map(w => pesosOf(w.metaSpendMicros)) }]}
@@ -87,7 +88,7 @@ export function Summary() {
 
         <div className="card chartcard">
           <h3>¿Pagamos por quien ya nos buscaba?</h3>
-          <p className="takeaway">{termWeeks.length ? <>Búsquedas con nuestro nombre: <b>{microsMoney(br.cost, cur)}</b> y {int(br.res)} reservaciones. Todas las demás: <b>{microsMoney(ot.cost, cur)}</b> y {int(ot.res)} reservaciones.</> : 'Todavía no hay búsquedas de Google Ads con detalle.'}</p>
+          <p className="takeaway">{termWeeks.length ? <>Búsquedas con nuestro nombre: <b>{microsMoney(br.cost, cur)}</b> y {plural(br.res)}. Todas las demás: <b>{microsMoney(ot.cost, cur)}</b> y {plural(ot.res)}.</> : 'Todavía no hay búsquedas de Google Ads con detalle.'}</p>
           <Legend items={[{ name: 'Con nuestro nombre', color: gold }, { name: 'Sin nuestro nombre', color: gray }]} />
           <BarChart title="Gasto en búsquedas de Google Ads con y sin nuestro nombre por semana" labels={labels}
             bars={[{ name: 'Con nuestro nombre', color: gold, values: weeks.map(w => pesosOf(w.brand.costMicros)) }, { name: 'Sin nuestro nombre', color: gray, values: weeks.map(w => pesosOf(w.other.costMicros)) }]}

@@ -14,14 +14,17 @@ function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] 
   return [ref, w];
 }
 
-/** A round axis maximum and 4 ticks: 0, ¼, ½, ¾, max. */
-export function niceMax(v: number): number {
-  if (v <= 0) return 1;
-  const p = 10 ** Math.floor(Math.log10(v)), n = v / p;
-  const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 4 ? 4 : n <= 5 ? 5 : 10;
-  return step * p;
+/** A round step (1, 2, 2.5 or 5 × 10^k) at or above v. */
+const niceUp = (v: number) => { const p = 10 ** Math.floor(Math.log10(v)), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
+/** The tightest round axis: 3 to 5 equal steps of a round size that reach at least v. */
+export function niceAxis(v: number): { max: number; step: number } {
+  if (v <= 0) return { max: 1, step: 0.25 };
+  let best = { max: Infinity, step: 0 };
+  for (const n of [3, 4, 5]) { const step = niceUp(v / n), max = step * n; if (max < best.max - 1e-9) best = { max, step }; }
+  return best;
 }
-const ticks = (max: number) => [0, 0.25, 0.5, 0.75, 1].map(f => f * max);
+export const niceMax = (v: number) => niceAxis(v).max;
+const ticks = (max: number) => { const { step } = niceAxis(max); const out: number[] = []; for (let t = 0; t <= max + step / 1000; t += step) out.push(t); return out; };
 
 export interface Series { name: string; color: string; values: (number | null)[] }
 export function Legend({ items }: { items: { name: string; color: string; line?: boolean }[] }) {
@@ -42,12 +45,14 @@ export function BarChart({ labels, bars, line, grouped = false, fmtBar, fmtLine,
   const [ref, W] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const n = labels.length;
-  const padL = 64, padR = line ? 40 : 10, padT = 10, padB = 26;
+  const padL = 64, padT = 10, padB = 26;
+  const lineVals = line ? line.values.filter((v): v is number => v !== null) : [];
+  if (!lineVals.length) line = undefined;   // no data for the line: no right-hand axis either
+  const padR = line ? 40 : 10;
   const iw = Math.max(0, W - padL - padR), ih = height - padT - padB;
   const totals = labels.map((_, i) => grouped ? Math.max(0, ...bars.map(b => b.values[i] ?? 0)) : bars.reduce((a, b) => a + (b.values[i] ?? 0), 0));
   const maxB = niceMax(Math.max(0, ...totals));
-  const lineVals = line ? line.values.filter((v): v is number => v !== null) : [];
-  const maxL = niceMax(Math.max(0, ...lineVals));
+  const maxL = niceMax(Math.max(4, ...lineVals));   // counts: at least 0–4 so every tick is a whole number
   const slot = n ? iw / n : 0, bw = Math.max(3, Math.min(34, slot * (grouped ? 0.78 : 0.6)));
   const x0 = (i: number) => padL + slot * i + (slot - bw) / 2;
   const yB = (v: number) => padT + ih - (v / maxB) * ih, yL = (v: number) => padT + ih - (v / maxL) * ih;
