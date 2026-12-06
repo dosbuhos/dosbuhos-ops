@@ -222,7 +222,8 @@ export function crearReservas(H) {
   function tenerEnCuenta(d, sel) {
     const items = porResolver(d, sel), ocultos = S.verOcultos ? 0 : ocultosHoy(d, sel);
     const pieOcultos = ocultos ? `<button type="button" class="r2-mas" data-ver-ocultos>${cuantos(ocultos, 'oculto hasta mañana, sin resolver', 'ocultos hasta mañana, sin resolver')}: verlos</button>` : '';
-    if (!items.length) return `<section class="r2-tener vacio" aria-label="Por resolver">${ocultos ? `<p class="r2-nada">Lo que queda por resolver está oculto hasta mañana.</p>${pieOcultos}` : `<p class="r2-nada">${IC.palomita}Nada por resolver ${sel.fecha === d.hoy ? 'hoy' : 'este día'} ni el resto de la semana.</p>`}</section>`;
+    if (!items.length && ocultos) return '';                         // said in a notice at the top instead (Eric, 6 Dec 2026)
+    if (!items.length) return `<section class="r2-tener vacio" aria-label="Por resolver">${`<p class="r2-nada">${IC.palomita}Nada por resolver ${sel.fecha === d.hoy ? 'hoy' : 'este día'} ni el resto de la semana.</p>`}</section>`;
     const ver = S.pendTodos ? items : items.slice(0, 5);
     return `<section class="r2-tener" aria-label="Por resolver">
       <div class="r2-sec"><h2>Por resolver</h2><span>${sel.fecha === d.hoy ? 'Hoy y esta semana' : 'Este día y lo que sigue'}</span></div>
@@ -288,7 +289,9 @@ export function crearReservas(H) {
     if (sel && sel.fecha !== S.fecha && enSemana(d, sel.fecha)) { S.fecha = sel.fecha; if (location.hash.startsWith('#r')) history.replaceState(null, '', ruta('r', sel.fecha)); }
     requestAnimationFrame(() => { const tira = main.querySelector('.r2-dias'), si = tira?.querySelector('.r2-dia.si'); if (tira && si && tira.scrollWidth > tira.clientWidth) tira.scrollLeft = Math.max(0, si.offsetLeft - tira.clientWidth / 2 + si.offsetWidth / 2); });
     requestAnimationFrame(() => deslizable(main.querySelector('.r2-dias')));
-    main.innerHTML = `<div class="r2">${cabecera(d, sel)}${avisos(d)}<div class="r2-cuerpo"><div class="r2-izq">${resumen(d, sel)}${lista(d, sel)}${parrot(d, sel)}</div>${tenerEnCuenta(d, sel)}</div>
+    const soloOcultos = !S.verOcultos && !porResolver(d, sel).length ? ocultosHoy(d, sel) : 0;
+    const avisoOcultos = soloOcultos ? avisoC(`ocultos-${soloOcultos}`, `${IC.alerta}<p><b>${cuantos(soloOcultos, 'pendiente sigue', 'pendientes siguen')} sin resolver</b>, oculto${soloOcultos === 1 ? '' : 's'} hasta mañana. <button type="button" class="enlace" data-ver-ocultos>Ver</button></p>`, 'r2-aviso') : '';
+    main.innerHTML = `<div class="r2">${cabecera(d, sel)}${avisos(d)}${avisoOcultos}<div class="r2-cuerpo"><div class="r2-izq">${resumen(d, sel)}${lista(d, sel)}${parrot(d, sel)}</div>${tenerEnCuenta(d, sel)}</div>
       <div class="pie"><p>Reservaciones de OpenTable${d.fresco.reservas ? `, actualizadas ${hace(d.fresco.reservas)}` : ''}${d.fresco.guestcenter ? `; Guest Center ${hace(d.fresco.guestcenter)}` : ''}${d.fresco.huespedes ? `; huéspedes ${hace(d.fresco.huespedes)}` : ''}.</p></div></div>`;
   }
 
