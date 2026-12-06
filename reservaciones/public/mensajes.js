@@ -157,7 +157,7 @@ export function crearMensajes(H) {
   function cabeceraEquipo(c, k) {
     const e = equipos()[k];
     return `<header class="m2-top m2-top-eq">${atras(c)}
-      <div class="m2-t"><h1>${esc(e ? e.nombre : 'Todos los equipos')}</h1><p>${e ? (e.gente.length ? esc(gente(e)) : 'Nadie tiene este equipo todavía') : 'Todo lo abierto, de todos los equipos'}</p></div></header>${e ? accionesEquipo(c, k) : ''}`;
+      <div class="m2-t"><h1>${esc(e ? e.nombre : 'Todos los equipos')}</h1><p>${e ? (e.gente.length ? esc(gente(e)) : 'Nadie tiene este equipo todavía') : 'Todo lo abierto, de todos los equipos'}</p></div></header>`;   // no reminder or link buttons: the list is the team's everyday tool (Eric, 6 Dec 2026)
   }
 
   // ---------- Actions ----------
