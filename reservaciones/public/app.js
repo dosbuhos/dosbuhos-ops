@@ -670,7 +670,7 @@ const RES_TXT = { reservo_liga: 'Recibió la liga para reservar', informado: 'Qu
 const TEMA_TXT = { reservas: 'Reservas', horarios: 'Horarios', precios: 'Precios', vinos: 'Vinos y tienda', eventos: 'Eventos y grupos', restaurante: 'Restaurante', ubicacion: 'Ubicación', otro: 'Otro' };
 const FUENTE_TXT = { 'Widget or Iframe': 'Sitio web', Instagram: 'Instagram', Messenger: 'Messenger', WhatsApp: 'WhatsApp', Phone: 'Teléfono', 'Correo bodega': 'Correo bodega' };
 const fuenteTxt = (f) => FUENTE_TXT[f] || f || 'Otro';
-const nota = (p) => (p == null ? '' : `<span class="nota-c n${Math.round(p)}" aria-label="Calificación ${p} de 5">${String(p).replace('.', ',')}</span>`);
+const nota = (p) => (p == null ? '' : `<span class="nota-c n${Math.round(p)}" aria-label="Calificación ${p} de 5">${String(p)}</span>`);
 const cuandoC = (ms) => `${fDiaMes(fechaDe(ms))}, ${horaDe(ms)}`;
 const QUIEN_TXT = { huesped: 'Huésped', evento: 'Evento o grupo', operador: 'Operador de tours', proveedor: 'Proveedor', prensa: 'Prensa', otro: '' };
 const PRIO_TXT = { alta: 'Alta', media: 'Media', baja: 'Baja' };
@@ -715,7 +715,7 @@ function pintarConversaciones(c) {
   // Two health numbers side by side: how well Tito answers, and how much of what he left has a person on it.
   const total = r.seguimiento + r.cerradas, atendidas = r.contactados + r.cerradas, pctA = total ? Math.round((atendidas / total) * 100) : null;
   const salud = `<div class="saludes">
-    <a class="salud-btn" href="#c/${c.dias}/tito"><span>Salud de Tito</span><b>${r.puntaje == null ? '–' : String(r.puntaje).replace('.', ',')}<small>/5</small></b><span class="barra"><i style="width:${r.puntaje == null ? 0 : (r.puntaje / 5) * 100}%"></i></span><span class="ver">Ver diagnóstico ${IC.der}</span></a>
+    <a class="salud-btn" href="#c/${c.dias}/tito"><span>Salud de Tito</span><b>${r.puntaje == null ? '–' : String(r.puntaje)}<small>/5</small></b><span class="barra"><i style="width:${r.puntaje == null ? 0 : (r.puntaje / 5) * 100}%"></i></span><span class="ver">Ver diagnóstico ${IC.der}</span></a>
     ${r.correo?.conectado ? (() => { const k = r.correo, pc = k.negocio ? Math.round((k.atendidos / k.negocio) * 100) : null;
       return `<button type="button" class="salud-btn seg-salud${k.sinRespuesta ? ' con-pend' : ''}" data-ccanal="correo"><span>Correo bodega@</span><b>${pc == null ? '–' : `${pc}%`}</b><span class="barra"><i style="width:${pc || 0}%"></i></span><span class="ver">${k.negocio ? `${num(k.atendidos)} de ${cuantos(k.negocio, 'correo de negocio', 'correos de negocio')} con respuesta${k.sinRespuesta ? ` · <b class="rojo-t">${num(k.sinRespuesta)} sin respuesta</b>` : ''}` : 'Sin correos de negocio en el periodo'}</span></button>`; })() : ''}
     <div class="salud-btn seg-salud${r.porAtender ? ' con-pend' : ''}"><span>Seguimiento</span><b>${pctA == null ? '–' : `${pctA}%`}</b><span class="barra"><i style="width:${pctA || 0}%"></i></span><span class="ver">${total ? `${num(atendidas)} de ${num(total)} atendidas · ${num(r.porAtender)} sin tocar` : 'Nada que atender'}</span></div>
@@ -741,8 +741,8 @@ function pintarConversaciones(c) {
   const filas = base.filter((x) => !S.carea || x.area === S.carea);
   const vacio = { abiertas: S.ccanal === 'correo' ? 'Ningún correo por atender.' : 'Nadie por atender. Todo lo que Tito no resolvió ya tiene a alguien encima.', contactados: 'Nadie marcado como en contacto o en pipeline.', cerradas: 'Todavía no se ha cerrado ninguna en este periodo.' }[fil];
   h += `<section class="bloque fig ancho cola"><div class="cola-top"><div class="tabs-s" role="tablist">${tabs.map(([k, t, n]) => `<button type="button" role="tab" data-cfiltro="${k}" aria-selected="${fil === k}">${t}<span class="cuenta-c${k === 'abiertas' && n ? ' rojo' : ''}">${num(n || 0)}</span></button>`).join('')}</div>
-    ${c.seguimiento.length ? `<button class="btn wa" type="button" data-envio>${IC.chat}Mandar listas por WhatsApp</button>` : ''}</div>
-    ${canales}${chips}${filas.length && fil !== 'cerradas' ? barraCompartir(filas.length) : ''}${filas.length ? `<ul class="seguir">${filas.map(tarjetaSeg).join('')}</ul>` : `<p class="nota vacio-s">${vacio}</p>`}</section>`;
+</div>
+    ${canales || c.seguimiento.length ? `<div class="cola-ctl">${canales}${c.seguimiento.length ? `<button class="btn wa" type="button" data-envio>${IC.chat}Mandar listas</button>` : ''}</div>` : ''}${chips}${filas.length && fil !== 'cerradas' ? barraCompartir(filas.length) : ''}${filas.length ? `<ul class="seguir">${filas.map(tarjetaSeg).join('')}</ul>` : `<p class="nota vacio-s">${vacio}</p>`}</section>`;
 
   // Every conversation, with how it went, so anyone can spot one that needs a person and flag it.
   const todas = c.conversaciones.filter((x) => (!S.carea || x.area === S.carea) && (!S.ccanal || (S.ccanal === 'correo' ? x.canal === 'correo' : x.canal !== 'correo')));
@@ -773,7 +773,8 @@ function tarjetaSeg(x) {
     : `${abierto ? btnE('contactado', 'Ya le escribí') : ''}${btnE('resuelto', 'Marcar resuelto', 'listo')}${btnE('descartado', 'Descartar', 'tenue')}`;
   const quienHizo = x.estadoEn && x.estado !== 'nuevo' ? `<p class="s-est e-${esc(x.estado)}"><b>${esc(ESTADO_TXT[x.estado] || x.estado)}</b>${x.atiende ? ` por ${esc(x.atiende)}` : ''} ${hace(x.estadoEn)}</p>` : '';
   return `<li class="p-${esc(x.prioridad)} e-${esc(x.estado)}">
-    <div class="s-cab">${etiqueta(x.area)}${!cerrado ? `<span class="prio">${esc(PRIO_TXT[x.prioridad] || 'Media')}</span>` : ''}<b class="quien-n">${esc(x.nombre || 'Sin nombre')}</b>${QUIEN_TXT[x.quien] && x.quien !== 'huesped' ? `<span class="tipo">${esc(QUIEN_TXT[x.quien])}</span>` : ''}<small>${fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}</small>${x.sinRespuesta ? `<span class="sin-r">Sin respuesta · ${cuantos(x.sinRespuesta, 'día', 'días')}</span>` : ''}</div>
+    <div class="s-cab">${etiqueta(x.area)}${!cerrado ? `<span class="prio">${esc(PRIO_TXT[x.prioridad] || 'Media')}</span>` : ''}${x.sinRespuesta ? `<span class="sin-r">Sin respuesta · ${cuantos(x.sinRespuesta, 'día', 'días')}</span>` : ''}</div>
+    <div class="s-quien"><b class="quien-n">${esc(x.nombre || 'Sin nombre')}</b>${QUIEN_TXT[x.quien] && x.quien !== 'huesped' ? `<span class="tipo">${esc(QUIEN_TXT[x.quien])}</span>` : ''}<small>${fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}</small></div>
     <p class="s-q">${esc(x.pregunta || 'Conversación')}</p>
     ${x.resumen ? `<p class="s-r">${esc(x.resumen)}</p>` : ''}
     ${x.motivo && !cerrado ? `<p class="s-m"><span>Qué hacer</span>${esc(x.motivo)}</p>` : ''}
@@ -792,7 +793,7 @@ function pintarSaludTito(c) {
   else {
     const barra = (v) => `<span class="barra"><i style="width:${Math.max(0, Math.min(100, v || 0))}%"></i></span>`;
     h += `<div class="cifras-c">
-      <div><b>${r.puntaje == null ? '–' : String(r.puntaje).replace('.', ',')}<small>/5</small></b><span>calificación promedio</span>${barra(r.puntaje == null ? 0 : (r.puntaje / 5) * 100)}</div>
+      <div><b>${r.puntaje == null ? '–' : String(r.puntaje)}<small>/5</small></b><span>calificación promedio</span>${barra(r.puntaje == null ? 0 : (r.puntaje / 5) * 100)}</div>
       <div><b>${r.resueltas == null ? '–' : `${r.resueltas}%`}</b><span>obtuvo lo que buscaba</span>${barra(r.resueltas)}</div>
       <div><b>${num(r.malas)}</b><span>${r.malas === 1 ? 'conversación mala' : 'conversaciones malas'} (1 o 2)</span></div>
       <div><b>${r.seguimiento + r.cerradas ? `${Math.round(((r.contactados + r.cerradas) / (r.seguimiento + r.cerradas)) * 100)}%` : '–'}</b><span>del seguimiento atendido (${num(r.porAtender)} sin tocar)</span>${barra(r.seguimiento + r.cerradas ? ((r.contactados + r.cerradas) / (r.seguimiento + r.cerradas)) * 100 : 0)}</div>
@@ -809,7 +810,7 @@ function pintarSaludTito(c) {
   if (c.areas.length) h += figura('Por tema de negocio', 'Cuántas conversaciones hubo de cada cosa y cuántas siguen esperando a alguien.',
     `<ol class="rango">${c.areas.map((t) => `<li><span class="nom">${esc(AREA_TXT[t.area] || t.area)}</span><span class="val">${num(t.n)}</span><span class="barra"><i style="width:${(t.n / Math.max(...c.areas.map((x) => x.n))) * 100}%"></i></span><span class="ap">${t.cola ? `${num(t.cola)} por atender` : 'nada pendiente'}</span></li>`).join('')}</ol>`, { ancho: solo });
   if (c.temas.length) h += figura('Por tipo de pregunta', 'Qué tan bien sale cada tipo de pregunta.',
-    `<ol class="rango">${c.temas.map((t) => `<li><span class="nom">${esc(TEMA_TXT[t.tema] || t.tema)}</span><span class="val">${t.puntaje == null ? '–' : String(t.puntaje).replace('.', ',')}</span><span class="barra"><i style="width:${((t.puntaje || 0) / 5) * 100}%"></i></span><span class="ap">${cuantos(t.n, 'conversación', 'conversaciones')}${t.resueltas != null ? `, ${t.resueltas}% resueltas` : ''}</span></li>`).join('')}</ol>`, { ancho: solo });
+    `<ol class="rango">${c.temas.map((t) => `<li><span class="nom">${esc(TEMA_TXT[t.tema] || t.tema)}</span><span class="val">${t.puntaje == null ? '–' : String(t.puntaje)}</span><span class="barra"><i style="width:${((t.puntaje || 0) / 5) * 100}%"></i></span><span class="ap">${cuantos(t.n, 'conversación', 'conversaciones')}${t.resueltas != null ? `, ${t.resueltas}% resueltas` : ''}</span></li>`).join('')}</ol>`, { ancho: solo });
   main.innerHTML = h;
 }
 
@@ -885,7 +886,7 @@ function textoUno(x) {
     `${x.nombre || 'Sin nombre'} · ${fuenteTxt(x.fuente)}, ${fDiaMes(fechaDe(x.fecha))}`, x.pregunta, x.resumen, x.motivo ? `Qué hacer: ${x.motivo}` : '',
     x.contacto ? `Contacto: ${x.contacto}` : '', x.nota ? `Nota: ${x.nota}` : '', S.datos?.ligas?.[x.area] ? `Márcala aquí (sin iniciar sesión): ${S.datos.ligas[x.area]}` : enlaceConv(x.id)].filter((l) => l !== undefined && l !== null && l !== false).join('\n').replace(/\n{3,}/g, '\n\n');
 }
-const btnReenviar = (x) => `<a class="btn" href="https://wa.me/?text=${encodeURIComponent(textoUno(x))}" target="_blank" rel="noopener" title="Mandarle esta conversación a alguien del equipo por WhatsApp">${IC.externo}Reenviar</a>`;
+const btnReenviar = (x) => `<a class="btn" href="https://wa.me/?text=${encodeURIComponent(textoUno(x))}" target="_blank" rel="noopener" title="Mandarle esta conversación a alguien del equipo por WhatsApp" aria-label="Reenviar">${IC.externo}<span class="t">Reenviar</span></a>`;
 function textoLista(area, filas, nombre) {
   const t = AREA_TXT[area] || area;
   const cab = `Hola${nombre ? ` ${nombre.split(' ')[0]}` : ''}, estos son los pendientes de ${t} que dejó el chat de Dos Búhos (${filas.length}). ¿Me actualizas si ya los contactaste? En la liga de abajo ves todo y marcas cada uno, sin iniciar sesión:`;
@@ -925,8 +926,8 @@ function dibujar() {
   for (const el of $$('.ritmo[data-franjas]')) { const ancho = el.clientWidth - 28; if (ancho > 60) el.innerHTML = ritmo({ ancho, franjas: JSON.parse(el.dataset.franjas), clima: el.dataset.clima ? JSON.parse(el.dataset.clima) : null, ya: el.dataset.ya ? Number(el.dataset.ya) : null }); }
   if (S.vista === 'c' && S.datos && !S.error) {
     for (const el of $$('.lienzo[data-g="conv"]')) { const ancho = el.clientWidth; if (ancho < 80) continue;
-      el.innerHTML = tendencia({ ancho, alto: 150, formato: (x) => String(Math.round(x * 10) / 10).replace('.', ','), puntos: S.datos.tendencia.map((x, i, a) => ({ et: fDiaMes(x.semana), v: x.puntaje, ref: null, parcial: i === a.length - 1,
-        t: x.puntaje == null ? 'sin conversaciones' : `${String(x.puntaje).replace('.', ',')} de 5`, s: `Semana del ${fDiaMes(x.semana)}${i === a.length - 1 ? ' (en curso)' : ''}\n${cuantos(x.n, 'conversación', 'conversaciones')}${x.resueltas != null ? `\n${x.resueltas}% resueltas` : ''}` })) }); }
+      el.innerHTML = tendencia({ ancho, alto: 150, formato: (x) => String(Math.round(x * 10) / 10), puntos: S.datos.tendencia.map((x, i, a) => ({ et: fDiaMes(x.semana), v: x.puntaje, ref: null, parcial: i === a.length - 1,
+        t: x.puntaje == null ? 'sin conversaciones' : `${String(x.puntaje)} de 5`, s: `Semana del ${fDiaMes(x.semana)}${i === a.length - 1 ? ' (en curso)' : ''}\n${cuantos(x.n, 'conversación', 'conversaciones')}${x.resueltas != null ? `\n${x.resueltas}% resueltas` : ''}` })) }); }
     return;
   }
   if (S.vista !== 'v' || !S.datos || S.error) return;

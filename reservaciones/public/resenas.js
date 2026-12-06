@@ -12,7 +12,8 @@ const RANGO_TXT = [['90', '90 días'], ['365', '12 meses'], ['todo', 'Todo']];
 
 /** Filled stars as text, readable by screen readers through the label next to them. */
 const estrellas = (n, clase = '') => `<span class="estrellas ${clase}" role="img" aria-label="${n} de 5 estrellas">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
-const coma = (x, d = 1) => (x == null ? '–' : Number(x).toFixed(d).replace('.', ','));
+// Decimals with a point, as in Mexico (4.6, not 4,6), same as Ventas.
+const coma = (x, d = 1) => (x == null ? '–' : Number(x).toFixed(d));
 
 export function crearResenas(H) {
   const { esc, num, cuantos, hace, IC, figura, tabla, columnas, MESES, MES_C, mayus, S, cargar, api } = H;
@@ -43,11 +44,12 @@ export function crearResenas(H) {
     const gente = x.personal.map((p) => `<span class="persona-r ${p.tono}">${esc(p.nombre)}</span>`).join('');
     const quien = [x.origen || x.pais, OCASION_TXT[x.ocasion], GRUPO_TXT[x.grupo]].filter(Boolean).map(esc).join(' · ');
     const respuesta = x.respuesta ? `<div class="r-resp"><span>Respuesta de Dos Búhos${x.respuestaFecha ? `, ${cuandoR(x.respuestaFecha)}` : ''}</span><p>${esc(x.respuesta)}</p></div>` : '';
-    const editor = cola ? `<div class="r-borr"><label for="b-${esc(x.id)}">Respuesta sugerida <small>Edítala antes de copiarla; se guarda sola.</small></label>
-        <textarea id="b-${esc(x.id)}" data-borrador="${esc(x.id)}" rows="4" placeholder="${x.leida ? 'Escribe la respuesta' : 'Claude está escribiendo una respuesta…'}">${esc(x.borrador)}</textarea>
+    // Reply box: label and autosave note on one line, the text, then one primary row and two quiet text actions.
+    const editor = cola ? `<div class="r-borr${x.texto ? '' : ' corta'}"><div class="r-borr-cab"><label for="b-${esc(x.id)}">${x.texto ? 'Respuesta sugerida' : 'Respuesta'}</label><small>Se guarda sola</small></div>
+        <textarea id="b-${esc(x.id)}" data-borrador="${esc(x.id)}" rows="${x.texto ? 4 : 2}" placeholder="${x.leida ? (x.texto ? 'Escribe la respuesta' : 'Un gracias corto basta') : 'Claude está escribiendo una respuesta…'}">${esc(x.borrador)}</textarea>
         <div class="r-acc"><button class="btn pri" type="button" data-copiar-r="${esc(x.id)}">${IC.copiar}Copiar y abrir Google</button>
-          <button class="btn" type="button" data-respondida="${esc(x.id)}">Ya la respondí</button>
-          <button class="btn tenue" type="button" data-otra="${esc(x.id)}">Otra versión</button>
+          <button class="btn" type="button" data-respondida="${esc(x.id)}">Ya la respondí</button></div>
+        <div class="r-acc2"><button class="btn tenue" type="button" data-otra="${esc(x.id)}">Otra versión</button>
           <button class="btn tenue" type="button" data-ignorar="${esc(x.id)}">No requiere respuesta</button></div></div>` : '';
     return `<li class="r-item p-${esc(x.prioridad || 'baja')}${x.estrellas <= 2 ? ' mala' : ''}">
       <div class="r-top">${estrellas(x.estrellas)}<b class="r-autor">${esc(x.autor || 'Anónimo')}</b><small${x.exacta ? '' : ' title="Fecha aproximada: Google solo dice “hace 3 semanas”"'}>${cuandoR(x.fecha)}</small></div>
@@ -129,7 +131,7 @@ export function crearResenas(H) {
     const lista = d.resenas.filter((x) => (!f.estrellas || x.estrellas === f.estrellas) && (!f.tema || x.temas.some((t) => t.tema === f.tema)) && (!f.persona || x.personal.some((p) => p.nombre === f.persona))
       && (!txt || `${x.texto} ${x.autor} ${x.respuesta}`.toLowerCase().includes(txt)));
     const temas = [...new Set(d.resenas.flatMap((x) => x.temas.map((t) => t.tema)))], gente = d.personal.map((p) => p.nombre);
-    return `<section class="bloque fig ancho"><header><div class="con-lado"><h2>Todas las reseñas</h2>${segRango(d)}</div><p>${cuantos(lista.length, 'reseña', 'reseñas')}${lista.length !== d.resenas.length ? ` de ${num(d.resenas.length)}` : ''}, las más recientes primero.</p></header>
+    return `<section class="bloque fig ancho"><header><h2>Todas las reseñas</h2><p>${cuantos(lista.length, 'reseña', 'reseñas')}${lista.length !== d.resenas.length ? ` de ${num(d.resenas.length)}` : ''}, las más recientes primero.</p></header>
       <div class="filtros-r">
         <div class="chips" role="group" aria-label="Estrellas">${[0, 5, 4, 3, 2, 1].map((e) => `<button type="button" class="chip" data-fe="${e}" aria-pressed="${f.estrellas === e}">${e ? `${e} ★` : 'Todas'}</button>`).join('')}</div>
         <div class="f-sel"><label><span class="vh">Tema</span><select data-ftema><option value="">Todos los temas</option>${temas.map((t) => `<option value="${t}"${f.tema === t ? ' selected' : ''}>${esc(TEMA_TXT[t] || t)}</option>`).join('')}</select></label>
@@ -141,7 +143,7 @@ export function crearResenas(H) {
   // ---------- Page ----------
   function pintar(d, main) {
     const cuerpo = S.esub === 'dicen' ? pintarDicen(d) : S.esub === 'todas' ? pintarTodas(d) : pintarResponder(d);
-    main.innerHTML = `<div class="r-nav">${subnav(d)}${S.esub === 'todas' ? '' : segRango(d)}</div>${cabecera(d)}${cuerpo}`;
+    main.innerHTML = `<div class="r-nav">${subnav(d)}${segRango(d)}</div>${cabecera(d)}${cuerpo}`;
   }
   function dibujar(d) {
     const el = document.querySelector('.lienzo[data-g="r-meses"]'); if (!el || el.clientWidth < 80) return;
