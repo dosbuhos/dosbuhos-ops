@@ -8,7 +8,7 @@ import { diasPower, construirClima, indiceDia, leerClima } from '../src/clima.js
 import { estacion, diario, pronostico, alfombra, rosa, clima, ahoraMismo, estado, factorSol, historico } from '../src/consultas.js';
 import { et0, bulboHumedo, deltaT, dpv, beaufort, rumbo, gradosDia, diaDelAnio } from '../public/lib/meteo.js';
 import { sol, luna, diaSolar, cieloDespejado, energiaDespejada } from '../public/lib/astro.js';
-import { base, actual, registro, diaDeRegistros, falsoFetch, seg, ID } from './d1.js';
+import { base, actual, registro, diaDeRegistros, falsoFetch, seg, ID, curva } from './d1.js';
 
 const LLAVE = '0123456789abcdef0123456789abcdef', LAT = 20.903, LON = -100.681;
 const cerca = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} ${a} is not within ${tol} of ${b}`);
@@ -143,7 +143,7 @@ async function conPronostico({ min = 4, minEstacion = 2 } = {}) {
     if (u.pathname.endsWith('/current')) return { body: { observations: [actual(t - 120)] } };
     const d = u.searchParams.get('date'), dia = `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
     // A record every 5 minutes, as the real archive has: sun from 8:00 to 17:30, the low at 6:30, the high at 15:00.
-    return { body: { observations: Array.from({ length: dia === '2026-12-06' ? 1 : 288 }, (_, i) => registro(seg(dia, '00:02') + i * 300, { solarRadiationHigh: i >= 96 && i < 210 ? 650 : 0, metric: { tempLow: i === 78 ? minEstacion : 9.2, tempHigh: i === 180 ? 24 : 9.6 } })) } };
+    return { body: { observations: Array.from({ length: dia === '2026-12-06' ? 1 : 288 }, (_, i) => registro(seg(dia, '00:02') + i * 300, { solarRadiationHigh: i >= 96 && i < 210 ? 650 : 0, metric: curva(i, { lo: minEstacion, iLo: 78, hi: 24, iHi: 180, ancho: 24 }) })) } };
   });
   const env = { DB: d1, WU_API_KEY: LLAVE }, opc = { extras: true, dormir: async () => {} };
   await correr(env, t * 1000, f, opc);

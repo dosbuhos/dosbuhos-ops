@@ -3,7 +3,7 @@
 //   history/all?date=YYYYMMDD   every archived record of one local day (about one every 5 minutes)
 // Asked in metric (units=m): °C, km/h, hPa, mm. The key travels in the URL, so a URL is never logged or returned.
 import { compacta, diaLocal } from './fechas.js';
-import { revisar, lluviaPorRegistro, num } from './limpieza.js';
+import { revisar, lluviaPorRegistro, num, quitarPicos } from './limpieza.js';
 
 const BASE = 'https://api.weather.com/v2/pws';
 const consulta = (id, key, extra = '') => `stationId=${encodeURIComponent(id)}&format=json&units=m&numericPrecision=decimal${extra}&apiKey=${encodeURIComponent(key)}`;
@@ -93,6 +93,7 @@ export function registros(obs, estacion, dia, ahora) {
     vistos.add(f.ts); filas.push(f);
   }
   filas.sort((a, b) => a.ts - b.ts);
+  quitarPicos(filas);
   const { mm, saltos } = lluviaPorRegistro(filas.map((f) => f.crudo));
   filas.forEach((f, i) => { f.rain_mm = mm[i]; if (saltos.includes(i)) f.fuera.push('rain_mm'); });
   return filas.map(({ fuera, crudo, ...f }) => ({ ...f, flags: fuera.join(',') }));

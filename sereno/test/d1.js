@@ -64,3 +64,14 @@ export function falsoFetch(responder) {
   f.pedidos = pedidos; f.opciones = [];
   return f;
 }
+
+/**
+ * A day's temperature that moves the way air does: 9.4° most of the time, easing down to `lo` around record `iLo` and up
+ * to `hi` around record `iHi` (over `ancho` records either side), so the spike filter has nothing to throw out.
+ * Returns the metric fields of record i, with the exact low and high on records iLo and iHi.
+ */
+export function curva(i, { lo, iLo, hi, iHi, ancho = 8 }) {
+  const peso = (c) => Math.max(0, 1 - Math.abs(i - c) / ancho);
+  const avg = Math.round((9.4 + (lo + 0.3 - 9.4) * peso(iLo) + (hi - 0.3 - 9.4) * peso(iHi)) * 10) / 10;
+  return { tempAvg: avg, tempLow: i === iLo ? lo : Math.round((avg - 0.2) * 10) / 10, tempHigh: i === iHi ? hi : Math.round((avg + 0.2) * 10) / 10 };
+}

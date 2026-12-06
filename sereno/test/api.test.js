@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import worker from '../src/worker.js';
 import { correr } from '../src/colecta.js';
 import { estado, ahoraMismo, serie, meses, estacion } from '../src/consultas.js';
-import { base, actual, diaDeRegistros, falsoFetch, seg, ID } from './d1.js';
+import { base, actual, diaDeRegistros, falsoFetch, seg, ID, curva } from './d1.js';
 
 const LLAVE = '0123456789abcdef0123456789abcdef';
 
@@ -14,7 +14,7 @@ async function cargada({ lluviaHoy = 0 } = {}) {
   const f = falsoFetch((u) => {
     if (u.pathname.endsWith('/current')) return { body: { observations: [actual(t, { metric: { precipTotal: lluviaHoy } })] } };
     const d = u.searchParams.get('date'), dia = `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
-    if (dia === '2026-12-03') return { body: { observations: diaDeRegistros(dia, (i) => ({ metric: { precipTotal: Math.min(12.5, i * 0.5), tempLow: i === 20 ? -1.5 : 9.2, tempHigh: i === 60 ? 24 : 9.6 } })) } };
+    if (dia === '2026-12-03') return { body: { observations: diaDeRegistros(dia, (i) => ({ metric: { precipTotal: Math.min(12.5, i * 0.5), ...curva(i, { lo: -1.5, iLo: 20, hi: 24, iHi: 60, ancho: 12 }) } })) } };
     if (dia === '2026-12-05') return { body: { observations: diaDeRegistros(dia, () => ({}), 64) } };   // up to 15:49
     return { body: { observations: diaDeRegistros(dia) } };
   });
@@ -30,7 +30,7 @@ test('the status says when the last reading was, how the calls go and how far th
   assert.deepEqual([e.id, e.nombre, e.activa, e.desde], [ID, 'Estación Dos Búhos', true, '2026-12-01']);
   assert.equal(e.ultima.hace_s, 120); assert.equal(e.ultima.temp_c, 23.3); assert.ok(!('raw' in e.ultima));
   assert.deepEqual(e.llamadas, { hoy: 6, ultima_buena: t, error: null });
-  assert.deepEqual(e.archivo, { dias: 5, leidos: 5, pendientes: 0, sin_datos: 0, con_error: 0, con_datos: 5, registros: 96 * 4 + 64, descartados: 0, dias_con_descartes: 0, descartes: {}, primero: '2026-12-01', ultimo: '2026-12-05' });
+  assert.deepEqual(e.archivo, { dias: 5, leidos: 5, pendientes: 0, sin_datos: 0, con_error: 0, con_datos: 5, registros: 96 * 4 + 64, descartados: 0, dias_con_descartes: 0, descartes: {}, primero: '2026-12-01', ultimo: '2026-12-05', temperaturas_raras: [] });
 });
 
 test('an error shows only until a later call works', async () => {

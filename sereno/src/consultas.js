@@ -47,6 +47,11 @@ export async function estado(db, ahora) {
       const familias = new Set(x.flags.split(',').map((f) => (f.startsWith('rain') ? 'lluvia' : f.startsWith('wind') || f.startsWith('gust') ? 'viento' : f.startsWith('uv') ? 'uv' : f.startsWith('solar') ? 'sol' : f.startsWith('humidity') ? 'humedad' : f.startsWith('pressure') ? 'presion' : 'temperatura')));
       for (const f of familias) descartes[f] = (descartes[f] || 0) + x.n;
     }
+    // The temperatures thrown out, one line per day with the wildest value, newest first (from the observation as it came).
+    const raros = tot?.descartados ? (await db.prepare(`SELECT local_date AS fecha, ts, json_extract(raw, '$.metric.tempLow') AS lo, json_extract(raw, '$.metric.tempHigh') AS hi, json_extract(raw, '$.metric.tempAvg') AS media
+      FROM history WHERE station_id = ?1 AND flags LIKE '%temp_%' AND local_date IN (SELECT local_date FROM daily WHERE station_id = ?1 AND flagged > 0) ORDER BY ts`).bind(e.id).all()).results : [];
+    const porDia = new Map();
+    for (const r of raros) { const v = [r.lo, r.hi, r.media].filter((x) => typeof x === 'number'), loco = v.reduce((a, b) => (Math.abs(b - 12) > Math.abs(a - 12) ? b : a), v[0]); const d = porDia.get(r.fecha); if (!d) porDia.set(r.fecha, { fecha: r.fecha, ts: r.ts, valor: loco, n: 1 }); else { d.n++; if (Math.abs(loco - 12) > Math.abs(d.valor - 12)) Object.assign(d, { ts: r.ts, valor: loco }); } }
     const n = (k) => porEstado[k] || 0, total = Object.values(porEstado).reduce((a, b) => a + b, 0);
     out.push({
       id: e.id, nombre: e.name, activa: !!e.active, desde: e.backfill_from, lat: e.lat, lon: e.lon, elev: e.elev_m,
@@ -59,7 +64,7 @@ export async function estado(db, ahora) {
       archivo: {
         dias: total, leidos: n('done') + n('empty') + n('partial'), pendientes: n('pending'), sin_datos: n('empty'), con_error: n('error'),
         con_datos: tot?.dias || 0, registros: tot?.registros || 0, descartados: tot?.descartados || 0, dias_con_descartes: tot?.dias_descartes || 0, descartes,
-        primero: tot?.primero || null, ultimo: tot?.ultimo || null,
+        primero: tot?.primero || null, ultimo: tot?.ultimo || null, temperaturas_raras: [...porDia.values()].reverse().slice(0, 12),
       },
       fuentes: Object.fromEntries(['met', 'wu5', 'power'].map((k) => [k, fuentes[k] ? { leido: fuentes[k].ok_at, intento: fuentes[k].fetched_at, error: fuentes[k].error, avance: fuentes[k].cursor } : null])),
       clima: clima ? { desde: clima.from_date, hasta: clima.to_date } : null,

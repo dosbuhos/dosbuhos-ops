@@ -12,6 +12,7 @@ import { pedir, urlActual, urlDia, lectura, registros, PARAR } from './wu.js';
 import { diaLocal, inicioDia, sumarDias } from './fechas.js';
 import { guardarResumen, VERSION } from './resumen.js';
 import { pronosticar } from './pronostico.js';
+import { PICO } from './limpieza.js';
 import { leerClima } from './clima.js';
 
 export const POR_VUELTA = 10;             // past days read per run (559 days fill in about five hours)
@@ -87,6 +88,15 @@ export async function leerDia(db, estacion, dia, key, ahora, fetcher = fetch, si
   return { ok: true, parar: false, records: filas.length };
 }
 
+/** Clean a day again from the observations kept in `raw` (no call to the source), then rebuild its summaries. */
+export async function limpiarDeNuevo(db, e, dia, ahora) {
+  const obs = (await db.prepare('SELECT raw, fetched_at FROM history WHERE station_id = ? AND local_date = ? ORDER BY ts').bind(e.id, dia).all()).results;
+  const filas = registros(obs.map((o) => { try { return JSON.parse(o.raw); } catch { return null; } }).filter(Boolean), e.id, dia, obs[0]?.fetched_at ?? ahora);
+  const pasos = [db.prepare('DELETE FROM history WHERE station_id = ? AND local_date = ?').bind(e.id, dia), ...filas.map((f) => db.prepare(SQL_REGISTRO).bind(...COLS_REGISTRO.map((k) => nulo(f[k]))))];
+  for (let i = 0; i < pasos.length; i += 50) await db.batch(pasos.slice(i, i + 50));
+  await guardarResumen(db, e.id, dia, ahora, e);
+}
+
 /**
  * One run of the collector. Never throws for a failed call: every call is written to `fetch_log`.
  * `extras` adds the work that is not the station's own data: rebuilding old summaries, the forecast and the climate.
@@ -106,6 +116,11 @@ export async function correr(env, ahoraMs = Date.now(), fetcher = fetch, { extra
     await anotar(db, ahora, e.id, 'current', null, a);
     if (a.ok && a.obs[0]) {
       const f = lectura(a.obs[0], e.id, ahora);
+      // A live reading far from the last few is a spike too: compared with the median of the readings of the last half hour.
+      if (f && f.temp_c !== null) {
+        const antes = (await db.prepare('SELECT temp_c FROM readings WHERE station_id = ? AND ts < ? AND ts >= ? AND temp_c IS NOT NULL ORDER BY ts DESC LIMIT 6').bind(e.id, f.ts, f.ts - 1800).all()).results.map((x) => x.temp_c).sort((x, y) => x - y);
+        if (antes.length >= 3 && Math.abs(f.temp_c - antes[antes.length >> 1]) > PICO.temp_avg_c) { f.temp_c = null; f.heat_index_c = null; f.wind_chill_c = null; f.flags = [f.flags, 'temp_c'].filter(Boolean).join(','); }
+      }
       if (f) { await db.prepare(SQL_LECTURA).bind(...COLS_LECTURA.map((k) => nulo(f[k]))).run(); uno.lectura = true; }
     }
     if (!a.ok) { out.ok = false; uno.error = a.error; }
@@ -119,7 +134,7 @@ export async function correr(env, ahoraMs = Date.now(), fetcher = fetch, { extra
     }
     if (extras) {
       const viejos = (await db.prepare('SELECT local_date FROM daily WHERE station_id = ? AND v < ? ORDER BY local_date DESC LIMIT ?').bind(e.id, VERSION, REHACER).all()).results;
-      for (const d of viejos) await guardarResumen(db, e.id, d.local_date, ahora, e);
+      for (const d of viejos) await limpiarDeNuevo(db, e, d.local_date, ahora);
       uno.rehechos = viejos.length;
       // Neither the forecast nor the climate may stop the station's own data from being read.
       try { uno.pronostico = await pronosticar(env, e, ahora, PARAR.includes(a.status) ? null : key, fetcher, dormir); } catch (err) { console.log('pronostico', e.id, String((err && err.stack) || err)); }

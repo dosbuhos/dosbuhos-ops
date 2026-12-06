@@ -4,7 +4,7 @@ import { DESFASE_S, inicioDia } from './fechas.js';
 import { energiaDespejada } from '../public/lib/astro.js';
 
 /** Bumped when the summary learns something new: rows written by an older version are rebuilt by the collector. */
-export const VERSION = 2;
+export const VERSION = 3;   // 3: spikes against the neighbouring records (limpieza.js) — days are re-cleaned from `raw`
 
 const r1 = (n) => (n === null ? null : Math.round(n * 10) / 10);
 const r2 = (n) => (n === null ? null : Math.round(n * 100) / 100);

@@ -1,5 +1,5 @@
 // The data: how the collector and the outside sources are doing, the downloads, and where everything comes from.
-import { poner, el, tiene, n0, n1, fechaLarga, fechaCorta, hace, plural, sumarDias } from '../lib/fmt.js';
+import { poner, el, tiene, n0, n1, fechaLarga, fechaCorta, hace, plural, sumarDias, grados, hhmm } from '../lib/fmt.js';
 
 const FAM = { lluvia: 'la lluvia', viento: 'el viento', uv: 'el índice UV', sol: 'el sol', humedad: 'la humedad', presion: 'la presión', temperatura: 'la temperatura' };
 let periodo = 'todo';
@@ -17,6 +17,8 @@ export async function pintar(caja, ctx) {
     else filas.push(L('bien', el('b', { text: 'Historial completo. ' }), `${n0(a.con_datos)} días desde el ${fechaLarga(a.primero || e.desde)}: ${n0(a.registros)} registros, uno cada 5 minutos.${a.sin_datos ? ` La estación no tiene datos de ${plural(a.sin_datos, 'día', 'días')}.` : ''}`));
   }
   if (a.descartados) filas.push(L('', el('b', { text: `${plural(a.descartados, 'registro traía', 'registros traían')} un valor imposible` }), ` (en ${plural(a.dias_con_descartes, 'día', 'días')}): ${Object.entries(a.descartes).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${n0(n)} en ${FAM[k] || k}`).join(', ')}. Ese valor no entra en sumas ni máximas; el original queda guardado y sale marcado en la descarga.`));
+  if (a.temperaturas_raras?.length) filas.push(el('div', { class: 'raros' }, el('p', { class: 'nota', text: 'Temperaturas que el sensor mandó y Sereno descartó, porque no cuadran con lo que marcaba una hora y media antes y después, o están fuera de lo que se ha visto en San Miguel:' }),
+    el('ul', {}, a.temperaturas_raras.map((r) => el('li', {}, el('b', { text: grados(r.valor) }), ` el ${fechaCorta(r.fecha)} de ${r.fecha.slice(0, 4)} a las ${hhmm(r.ts)}${r.n > 1 ? ` (y ${plural(r.n - 1, 'registro más', 'registros más')} ese día)` : ''}`)))));
   const fuente = (k, nombre, cada) => { const s = f[k]; return !s ? L('aviso', `${nombre}: se lee por primera vez en unos minutos.`) : s.error ? L('mal', el('b', { text: `${nombre} no respondió. ` }), `${s.error}. Se intenta de nuevo ${cada}.`) : L('bien', el('b', { text: `${nombre}. ` }), `Leído ${hace(ahora - s.leido)}.`); };
   filas.push(fuente('met', 'Pronóstico por hora (MET Noruega)', 'en media hora'), fuente('wu5', 'Pronóstico de cinco días (Weather Underground)', 'en una hora'));
   filas.push(e.clima ? L('bien', el('b', { text: 'Clima de la zona (NASA POWER). ' }), `Del ${fechaCorta(e.clima.desde)} de ${e.clima.desde.slice(0, 4)} al ${fechaCorta(e.clima.hasta)} de ${e.clima.hasta.slice(0, 4)}; se pone al día cada semana.`) : f.power?.error ? L('mal', el('b', { text: 'El clima de la zona no se pudo leer. ' }), `${f.power.error}. Se intenta de nuevo en una hora.`) : L('aviso', el('b', { text: 'Leyendo el clima de la zona. ' }), f.power?.avance ? `Va en ${f.power.avance.slice(0, 4)}; son 45 años, ocho por vuelta.` : 'Empieza en unos minutos.'));

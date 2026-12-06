@@ -60,3 +60,18 @@ test('only real calendar days pass', () => {
   assert.ok(esFecha('2026-02-28'));
   for (const s of ['2026-02-31', '2026-13-01', '20261205', '2026-1-5', '', null, 20261205]) assert.equal(esFecha(s), false, String(s));
 });
+
+import { quitarPicos } from '../src/limpieza.js';
+test('spikes: one wild reading, and a sensor stuck on a hot value for half an hour, are thrown out; a real dawn warm-up is not', () => {
+  const t0 = 1786520000, fila = (i, t) => ({ ts: t0 + i * 300, temp_avg_c: t, temp_high_c: t + 0.3, temp_low_c: t - 0.3, dewpt_avg_c: 5, heat_index_avg_c: t, fuera: [] });
+  const filas = Array.from({ length: 60 }, (_, i) => fila(i, 14 - i * 0.02));
+  filas[20].temp_low_c = -18.3;                                         // one low value in an otherwise normal record
+  for (let i = 40; i < 47; i++) Object.assign(filas[i], { temp_avg_c: 46.9, temp_high_c: 46.9, temp_low_c: 46.9, heat_index_avg_c: 46.9 });
+  quitarPicos(filas);
+  assert.equal(filas[20].temp_low_c, null); assert.deepEqual(filas[20].fuera, ['temp_low_c']); assert.equal(filas[20].temp_avg_c, 14 - 0.4);
+  for (let i = 40; i < 47; i++) { assert.equal(filas[i].temp_avg_c, null); assert.equal(filas[i].heat_index_avg_c, null); assert.ok(filas[i].fuera.includes('temp_high_c')); }
+  assert.ok(filas.filter((f, i) => i !== 20 && (i < 40 || i >= 47)).every((f) => !f.fuera.length));
+  // Sunrise: 4° to 16° in two hours is real and stays.
+  const manana = Array.from({ length: 40 }, (_, i) => fila(i, 4 + Math.max(0, i - 10) * 0.5));
+  quitarPicos(manana); assert.ok(manana.every((f) => !f.fuera.length));
+});

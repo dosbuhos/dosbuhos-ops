@@ -4,7 +4,7 @@
 
 /** Plausible ranges for San Miguel de Allende at 2,000 m, in the units stored. */
 export const RANGOS = {
-  temp: [-20, 50],          // °C
+  temp: [-12, 42],          // °C: the area's lowest in 45 years is about -6 and its highest about 36
   dewpt: [-40, 35],         // °C
   humidity: [1, 100],       // %
   windDir: [0, 360],        // degrees
@@ -15,8 +15,8 @@ export const RANGOS = {
   rainDay: [0, 300],        // mm since midnight
   uv: [0, 16],              // index
   solar: [0, 1500],         // W/m²
-  heatIndex: [-20, 60],     // °C
-  windChill: [-40, 50],     // °C
+  heatIndex: [-12, 50],     // °C
+  windChill: [-20, 42],     // °C
 };
 
 /** A step of the day counter larger than this between two records is a spike, not rain (the archive has a record about every 5 minutes; 60 mm in one step is beyond any storm here). */
@@ -70,4 +70,41 @@ export function lluviaPorRegistro(acumulados, tope = TOPE_LLUVIA_MM) {
     }
   });
   return { mm, saltos };
+}
+
+// ---- Spikes: a value that is possible somewhere but not here and now ----
+// The sensor sometimes sends one wild reading, or freezes on one for half an hour (12 Aug 2026: -18.3° at 3 am between
+// readings of 14°; 28 Apr 2026: 46.9° for 35 minutes at 11 pm). Each record is compared with the median of the records
+// within 90 minutes either side (without itself): air temperature cannot move that far in that time here.
+export const VENTANA_S = 90 * 60;
+export const PICO = { temp_avg_c: 8, temp_high_c: 10, temp_low_c: 10, dewpt_avg_c: 10, dewpt_high_c: 12, dewpt_low_c: 12 };
+const BASE_PICO = { temp_avg_c: 'temp_avg_c', temp_high_c: 'temp_avg_c', temp_low_c: 'temp_avg_c', dewpt_avg_c: 'dewpt_avg_c', dewpt_high_c: 'dewpt_avg_c', dewpt_low_c: 'dewpt_avg_c' };
+// What a thrown-out temperature takes with it: values the station works out from it.
+const ARRASTRA = { temp_avg_c: ['heat_index_avg_c', 'wind_chill_avg_c'], temp_high_c: ['heat_index_high_c', 'wind_chill_high_c'], temp_low_c: ['heat_index_low_c', 'wind_chill_low_c'] };
+const mediana = (v) => { if (!v.length) return null; const o = [...v].sort((a, b) => a - b), m = o.length >> 1; return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2; };
+
+/**
+ * rows in time order, each { ts, <columns>, fuera: [] } → the same rows with spikes set to null and named in `fuera`.
+ * The median comes from the average columns, which spikes rarely reach all at once; at least 6 neighbours are needed.
+ */
+export function quitarPicos(filas) {
+  const ref = {};
+  for (const base of new Set(Object.values(BASE_PICO))) ref[base] = filas.map((f) => f[base]);
+  const medianas = {};
+  for (const base of Object.keys(ref)) {
+    medianas[base] = filas.map((f, i) => {
+      const v = [];
+      for (let j = i - 1; j >= 0 && f.ts - filas[j].ts <= VENTANA_S; j--) if (ref[base][j] !== null && ref[base][j] !== undefined) v.push(ref[base][j]);
+      for (let j = i + 1; j < filas.length && filas[j].ts - f.ts <= VENTANA_S; j++) if (ref[base][j] !== null && ref[base][j] !== undefined) v.push(ref[base][j]);
+      return v.length >= 6 ? mediana(v) : null;
+    });
+  }
+  filas.forEach((f, i) => {
+    for (const [col, tope] of Object.entries(PICO)) {
+      const m = medianas[BASE_PICO[col]][i];
+      if (f[col] === null || f[col] === undefined || m === null) continue;
+      if (Math.abs(f[col] - m) > tope) { f[col] = null; f.fuera.push(col); for (const otra of ARRASTRA[col] || []) if (f[otra] !== null && f[otra] !== undefined) { f[otra] = null; f.fuera.push(otra); } }
+    }
+  });
+  return filas;
 }

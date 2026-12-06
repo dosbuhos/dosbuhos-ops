@@ -429,3 +429,4 @@ select.campo { background: var(--capa); border: 1px solid var(--raya); border-ra
   .instrumento p { font-size: .84rem; }
   .instrumentos { gap: 22px 12px; }
 }
+.raros { margin: 2px 0 4px 20px; } .raros ul { display: grid; gap: 3px; margin-top: 6px; font-size: .9rem; color: var(--gris); } .raros b { color: var(--mal); font-weight: 700; margin-right: 4px; }
