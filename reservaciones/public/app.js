@@ -2,6 +2,7 @@
 // GET and the page repaints from it. The address says where you are (#r/2026-11-23, #v/semana/2026-11-16), so reload,
 // back and a shared link all land on the same place. Everything a guest or the point of sale typed is escaped.
 import { columnas, tendencia, ritmo, pesosCorto, icono } from './graficas.js';
+import { crearResenas } from './resenas.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -54,23 +55,27 @@ const IC = {
   externo: ic('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
   der: ic('<path d="M9.500 6l6 6-6 6"/>'),
   info: ic('<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5.500M12 7.800v.2"/>'),
+  estrella: ic('<path d="M12 3.800l2.500 5.100 5.600.8-4 3.900.9 5.600-5-2.600-5 2.600.9-5.600-4-3.900 5.600-.8z"/>'),
+  copiar: ic('<rect x="8.500" y="8.500" width="11" height="11" rx="2"/><path d="M15.500 8.500V6a1.500 1.500 0 0 0-1.500-1.500H6A1.500 1.500 0 0 0 4.500 6v8A1.500 1.500 0 0 0 6 15.500h2.500"/>'),
   sube: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2l5 8H1z"/></svg>',
   baja: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10L1 2h10z"/></svg>',
 };
 
 // ---------- State and address ----------
-const S = { dias: 30, sub: '', cfiltro: 'abiertas', carea: '', ccanal: '', abrirConv: '', mesasDe: new Set(), pendTodos: false, vista: 'r', periodo: 'semana', fecha: HOY, datos: null, yo: null, abiertas: new Set(), huespedes: new Set(), lineas: new Set(), filtro: 'todo', orden: 'neto', mas: false, cargado: 0, error: null };
-const clave = () => (S.vista === 'r' ? `r/${lunesDe(S.fecha)}` : S.vista === 'c' ? `c/${S.dias}${S.sub ? `/${S.sub}` : ''}` : `v/${S.periodo}/${S.fecha}`);
+const S = { esub: 'responder', erango: '365', efiltro: { estrellas: 0, tema: '', persona: '', q: '' }, dias: 30, sub: '', cfiltro: 'abiertas', carea: '', ccanal: '', abrirConv: '', mesasDe: new Set(), pendTodos: false, vista: 'r', periodo: 'semana', fecha: HOY, datos: null, yo: null, abiertas: new Set(), huespedes: new Set(), lineas: new Set(), filtro: 'todo', orden: 'neto', mas: false, cargado: 0, error: null };
+const clave = () => (S.vista === 'e' ? `e/${S.erango}` : S.vista === 'r' ? `r/${lunesDe(S.fecha)}` : S.vista === 'c' ? `c/${S.dias}${S.sub ? `/${S.sub}` : ''}` : `v/${S.periodo}/${S.fecha}`);
 function leerRuta() {
   // #c/30 · #c/30/tito · #c/30/a/eventos (one tag's list, the link to share) · #c/30/conv/<id> (opens one)
   const c = /^#c(?:\/(7|30|90))?(?:\/(tito))?(?:\/a\/([a-z]+))?(?:\/conv\/(.+))?$/.exec(location.hash);
+  const e = /^#e(?:\/(responder|dicen|todas))?(?:\/(90|365|todo))?$/.exec(location.hash);
+  if (e) { S.vista = 'e'; S.esub = e[1] || 'responder'; S.erango = e[2] || S.erango; return; }
   if (c) { S.vista = 'c'; S.dias = Number(c[1] || S.dias); S.sub = c[2] || ''; if (c[3] || !c[4]) S.carea = c[3] || ''; S.abrirConv = c[4] ? decodeURIComponent(c[4]) : ''; return; }
   const m = /^#(r|v)(?:\/(dia|semana|mes|anio))?(?:\/(\d{4}-\d{2}-\d{2}))?$/.exec(location.hash);
   S.vista = m ? m[1] : 'r';
   if (m && m[2]) S.periodo = m[2];
   S.fecha = m && m[3] && !Number.isNaN(Date.parse(m[3])) ? m[3] : hoyLocal();
 }
-const ruta = (vista, fecha, periodo = S.periodo) => (vista === 'r' ? `#r/${fecha}` : vista === 'c' ? `#c/${S.dias}${S.sub ? `/${S.sub}` : ''}` : `#v/${periodo}/${fecha}`);
+const ruta = (vista, fecha, periodo = S.periodo) => (vista === 'e' ? `#e/${S.esub}/${S.erango}` : vista === 'r' ? `#r/${fecha}` : vista === 'c' ? `#c/${S.dias}${S.sub ? `/${S.sub}` : ''}` : `#v/${periodo}/${fecha}`);
 function ir(vista, fecha, periodo) { const h = ruta(vista, fecha, periodo); if (location.hash === h) cargar(); else location.hash = h; }
 
 async function api(camino) {
@@ -87,7 +92,7 @@ async function cargar({ quieto = false } = {}) {
   const mio = ++turno, k = clave();
   if (!quieto) { main.classList.add('cargando'); $('#recargar').classList.add('girando'); $('#recargar2').classList.add('girando'); }
   try {
-    const datos = await api(S.vista === 'r' ? `/semana?d=${S.fecha}` : S.vista === 'c' ? `/conversaciones?dias=${S.dias}` : `/ventas?p=${S.periodo}&d=${S.fecha}`);
+    const datos = await api(S.vista === 'e' ? `/resenas?r=${S.erango}` : S.vista === 'r' ? `/semana?d=${S.fecha}` : S.vista === 'c' ? `/conversaciones?dias=${S.dias}` : `/ventas?p=${S.periodo}&d=${S.fecha}`);
     if (mio !== turno || k !== clave()) return;
     S.datos = datos; S.error = null; S.cargado = Date.now(); if (datos.hoy) HOY = datos.hoy;
     if (datos.yo) S.yo = datos.yo;
@@ -105,13 +110,19 @@ async function cargar({ quieto = false } = {}) {
 function armazon() {
   const conVentas = !!S.yo?.ventas;
   // Everyone in Pulso follows up on conversations; sales are for managers only.
-  const enlaces = [['r', 'Reservaciones', IC.mesa], ...(conVentas ? [['v', 'Ventas', IC.ventas]] : []), ['c', 'Conversaciones', IC.chat]].map(([v, t, i]) => `<a href="${ruta(v, hoyLocal())}" ${S.vista === v ? 'aria-current="page"' : ''}>${i}<span>${t}</span></a>`).join('');
-  $('#pestanas').innerHTML = enlaces; $('#pestanas').hidden = !S.yo;
+  const lista = [['r', 'Reservaciones', IC.mesa], ...(conVentas ? [['v', 'Ventas', IC.ventas]] : []), ['c', 'Conversaciones', IC.chat], ['e', 'Reseñas', IC.estrella]];
+  const enlace = ([v, t, i]) => `<a href="${ruta(v, hoyLocal())}" ${S.vista === v ? 'aria-current="page"' : ''}>${i}<span>${t}</span></a>`;
+  const enlaces = lista.map(enlace).join('');
+  // On the phone the add-reservation button sits in the middle of the tab bar on Reservaciones: leave it a slot.
+  const mitad = Math.ceil(lista.length / 2);
+  $('#pestanas').innerHTML = S.vista === 'r' ? `${lista.slice(0, mitad).map(enlace).join('')}<span class="hueco" aria-hidden="true"></span>${lista.slice(mitad).map(enlace).join('')}` : enlaces;
+  $('#pestanas').style.setProperty('--n', String(lista.length + (S.vista === 'r' ? 1 : 0)));
+  $('#pestanas').hidden = !S.yo;
   $('#nav-lado').innerHTML = S.yo ? enlaces : '';
   document.body.classList.toggle('con-pestanas', !!S.yo);
   $('#yo').textContent = S.yo?.nombre || '';
   // the app is Pulso; the tabs say which part is open (Eric, 23 Nov 2026: renamed from Reservaciones, no Hub back link)
-  document.title = `${S.vista === 'v' ? 'Ventas' : S.vista === 'c' ? 'Conversaciones' : 'Reservaciones'} · Pulso`;
+  document.title = `${S.vista === 'v' ? 'Ventas' : S.vista === 'c' ? 'Conversaciones' : S.vista === 'e' ? 'Reseñas' : 'Reservaciones'} · Pulso`;
 }
 function paso(texto, sub, { atras, adelante, actual }) {
   $('#paso').hidden = false;
@@ -126,7 +137,8 @@ function pintar() {
   if (S.error) return pintarError(S.error);
   if (!S.datos) return;
   main.dataset.vista = S.vista;
-  if (S.vista === 'r') pintarManifiesto(S.datos); else if (S.vista === 'c') pintarConversaciones(S.datos); else pintarVentas(S.datos);
+  if (S.vista === 'e') { $('#paso').hidden = true; $('#nueva-paso').hidden = true; R.pintar(S.datos, main); }
+  else if (S.vista === 'r') pintarManifiesto(S.datos); else if (S.vista === 'c') pintarConversaciones(S.datos); else pintarVentas(S.datos);
   // A link from a WhatsApp list (#c/30/conv/<id>) opens that conversation once, with its status buttons.
   if (S.vista === 'c' && S.abrirConv) { const id = S.abrirConv; S.abrirConv = ''; history.replaceState(null, '', ligaVista(true)); abrirConversacion(id); }
   if (S.datos._copia) main.insertAdjacentHTML('afterbegin', `<div class="aviso sin-red">${IC.alerta}<p><b>Sin conexión.</b> Mostrando lo guardado ${hace(S.datos._copia)}; se actualiza solo al volver la red.</p></div>`);
@@ -834,9 +846,9 @@ let deshacerT = 0;
 function avisoDeshacer(texto, alDeshacer) {
   let b = $('#deshacer');
   if (!b) { b = document.createElement('div'); b.id = 'deshacer'; b.setAttribute('role', 'status'); document.body.append(b); }
-  b.innerHTML = `<span>${esc(texto)}</span><button type="button">Deshacer</button>`;
+  b.innerHTML = `<span>${esc(texto)}</span>${alDeshacer ? '<button type="button">Deshacer</button>' : ''}`;
   b.hidden = false; clearTimeout(deshacerT);
-  b.querySelector('button').onclick = () => { b.hidden = true; alDeshacer(); };
+  if (alDeshacer) b.querySelector('button').onclick = () => { b.hidden = true; alDeshacer(); };
   deshacerT = setTimeout(() => { b.hidden = true; }, 9000);
 }
 async function cambiarEstado(id, estado, { cerrar = false, deshacible = true } = {}) {
@@ -906,6 +918,7 @@ async function guardarResp(area) {
 
 // ---------- Charts: drawn after the page is in place, at the width they actually have ----------
 function dibujar() {
+  if (S.vista === 'e' && S.datos && !S.error) { R.dibujar(S.datos); return; }
   for (const el of $$('.ritmo[data-franjas]')) { const ancho = el.clientWidth - 28; if (ancho > 60) el.innerHTML = ritmo({ ancho, franjas: JSON.parse(el.dataset.franjas), clima: el.dataset.clima ? JSON.parse(el.dataset.clima) : null, ya: el.dataset.ya ? Number(el.dataset.ya) : null }); }
   if (S.vista === 'c' && S.datos && !S.error) {
     for (const el of $$('.lienzo[data-g="conv"]')) { const ancho = el.clientWidth; if (ancho < 80) continue;
@@ -991,6 +1004,7 @@ function buscarReserva(id) { for (const d of S.datos?.dias || []) { const r = d.
 document.addEventListener('click', (e) => {
   const tip = e.target.closest('[data-t]');
   if (tip) mostrar(tip); else if (conGlobo) ocultar();
+  if (S.vista === 'e') { const r = e.target.closest(R.selector); if (r) { R.alTocar(r); return; } }
   const el = e.target.closest('[data-abrir],[data-nueva],[data-pendientes],[data-dia],[data-periodo],[data-linea],[data-filtro],[data-orden],[data-mas],[data-reintentar],[data-ir],[data-dias],[data-conv],[data-atendida],[data-leer-conv],[data-estado],[data-cfiltro],[data-carea],[data-envio],[data-copiar-liga],[data-ccanal]');
   if (!el) return;
   const d = el.dataset;
@@ -1018,7 +1032,9 @@ document.addEventListener('click', (e) => {
   else if ('ir' in d && d.ir) location.hash = d.ir;
 });
 // A note is saved when the field loses focus or on Enter, keeping the conversation's current status.
+document.addEventListener('input', (e) => { if (S.vista === 'e') R.alEscribir(e); });
 document.addEventListener('change', (e) => {
+  if (S.vista === 'e' && R.alCambiar(e)) return;
   const el = e.target.closest?.('[data-nota]'); if (el) guardarNota(el.dataset.nota, el.value);
   const r = e.target.closest?.('[data-resp-n],[data-resp-t]'); if (r) guardarResp(r.dataset.respN || r.dataset.respT);
   const a = e.target.closest?.('[data-area-conv]'); if (a) fetch('api/conversacion/area', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: a.dataset.areaConv, area: a.value }) }).then(() => cargar({ quieto: true })).catch(() => {});
@@ -1041,3 +1057,6 @@ leerRuta(); armazon(); cargar();
 // Offline: the service worker keeps the last copy of the app and of each screen (sw.js).
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 addEventListener('online', () => cargar({ quieto: true }));
+
+// Reseñas lives in its own module (public/resenas.js); it paints with the same pieces as the rest of the app.
+const R = crearResenas({ esc, num, cuantos, hace, IC, figura, tabla, columnas, MESES, MES_C, mayus, S, cargar: (o) => cargar(o), api, avisoDeshacer: (t, f) => avisoDeshacer(t, f), repintar: () => { const y = scrollY; pintar(); scrollTo(0, y); } });
