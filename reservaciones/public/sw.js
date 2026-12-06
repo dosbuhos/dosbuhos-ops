@@ -1,7 +1,7 @@
 // Pulso on a weak connection: the host stand keeps working when the Wi-Fi drops. Everything goes to the network first
 // (so a deploy or a new booking shows at once); when the network fails, the last copy is served. API answers carry
 // x-pulso-copia with the time they were saved, and the page says how old they are. Only GET requests are kept.
-const CACHE = 'pulso-v9';
+const CACHE = 'pulso-v10';
 const BASE = ['./', 'index.html', 'app.js', 'app.css', 'v2.css', 'graficas.js', 'reservas.js', 'mensajes.js', 'resenas.js', 'offline.js', 'archivo.woff2', 'logo.svg?v=2', 'favicon-32.png?v=2', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {

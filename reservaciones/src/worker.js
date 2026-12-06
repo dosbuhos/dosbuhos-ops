@@ -1,6 +1,7 @@
 // Reservaciones — the week's reservations as a manifest (with the guest behind each one) and Parrot's sales beside them.
 // Served behind the Hub at /reservaciones/. It reads the growth database and writes only its own (guests).
 //   GET  /api/semana?d=YYYY-MM-DD            the week that day falls in (Monday to Sunday)
+//   GET  /api/meses                         this month and the next five: booked, last year, promotion ideas
 //   GET  /api/calendario?mes=YYYY-MM         guests booked per day of that month and which days open (the date picker)
 //   GET  /api/ventas?p=dia|semana|mes&d=...  sales of that period (owners only)
 //   POST /api/sincronizar                    read guests from Klaviyo now (admins)
@@ -46,6 +47,7 @@ import { ligaNegocio, conectarNegocio, sincronizarGoogle, publicarRespuesta, est
 import { importar as importarResenas, analizarPendientes as analizarResenas, reporte as reporteResenas, marcar as marcarResena, nuevoBorrador, guardarPersonal, tokenImportar, tokenValido, RANGOS } from './resenas.js';
 import { esFecha, fechaLocal, lunesDe } from './fechas.js';
 import { semana, calendario } from './manifiesto.js';
+import { proximosMeses } from './meses.js';
 import { ventas, PERIODOS } from './ventas.js';
 import { sincronizar } from './huespedes.js';
 import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar, asignarPorArea, pasarA, repartir, EQUIPOS } from './conversaciones.js';
@@ -88,6 +90,7 @@ async function api(request, env, ctx, url, yo) {
     delete s.syncCorrio;
     return json(s);
   }
+  if (M === 'GET' && p === '/meses') return json(await proximosMeses(env, hoy));
   if (M === 'GET' && p === '/calendario') {
     const mes = String(url.searchParams.get('mes') || hoy.slice(0, 7));
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return mal('Mes inválido');

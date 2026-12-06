@@ -292,7 +292,29 @@ export function crearReservas(H) {
     const soloOcultos = !S.verOcultos && !porResolver(d, sel).length ? ocultosHoy(d, sel) : 0;
     const avisoOcultos = soloOcultos ? avisoC(`ocultos-${soloOcultos}`, `${IC.alerta}<p><b>${cuantos(soloOcultos, 'pendiente sigue', 'pendientes siguen')} sin resolver</b>, oculto${soloOcultos === 1 ? '' : 's'} hasta mañana. <button type="button" class="enlace" data-ver-ocultos>Ver</button></p>`, 'r2-aviso') : '';
     main.innerHTML = `<div class="r2">${cabecera(d, sel)}${avisos(d)}${avisoOcultos}<div class="r2-cuerpo"><div class="r2-izq">${resumen(d, sel)}${lista(d, sel)}${parrot(d, sel)}</div>${tenerEnCuenta(d, sel)}</div>
+      ${proximos(d)}
       <div class="pie"><p>Reservaciones de OpenTable${d.fresco.reservas ? `, actualizadas ${hace(d.fresco.reservas)}` : ''}${d.fresco.guestcenter ? `; Guest Center ${hace(d.fresco.guestcenter)}` : ''}${d.fresco.huespedes ? `; huéspedes ${hace(d.fresco.huespedes)}` : ''}.</p></div></div>`;
+  }
+
+  // ---------- Próximos meses (Eric, 6 Dec 2026: "January has nothing; we should already be promoting it") ----------
+  // At the bottom: the next three months in full (booked so far against the same month last year, and promotion ideas
+  // with the number that says if each one worked), then months four to six in one line each. Read once per visit.
+  function proximos(d) {
+    if (!S.meses) { if (!S.mesesPidiendo) { S.mesesPidiendo = true; api('/meses?v=1').then((m) => { S.meses = m; repintar(); }).catch(() => { S.mesesPidiendo = false; }); } return ''; }
+    const nombre = (m) => mayus(MESES[Number(m.slice(5)) - 1]) + (m.slice(0, 4) !== d.hoy.slice(0, 4) ? ` ${m.slice(0, 4)}` : '');
+    const barra = (x) => {
+      if (x.anioPasado == null) return `<p class="pm-dato"><b>${num(x.personas)}</b> ${x.personas === 1 ? 'persona reservada' : 'personas reservadas'} en ${cuantos(x.reservas, 'reservación', 'reservaciones')}. Sin dato del año pasado para comparar.</p>`;
+      const pct = x.anioPasado ? Math.min(100, Math.round((x.personas / x.anioPasado) * 100)) : 0, falta = Math.max(0, x.anioPasado - x.personas);
+      return `<p class="pm-dato"><b>${num(x.personas)}</b> reservadas de las <b>${num(x.anioPasado)}</b> personas que vinieron en ${MESES[Number(x.mes.slice(5)) - 1]} del año pasado${falta ? `: faltan unas ${num(falta)}` : ': ya se igualó'}.</p>
+        <div class="pm-barra" role="img" aria-label="${pct}% de lo del año pasado"><i style="width:${pct}%"></i></div>
+        <p class="pm-pie">El año pasado cuenta a todos, también a quien llegó sin reservar.</p>`;
+    };
+    const cerca = S.meses.meses.slice(0, 3), lejos = S.meses.meses.slice(3);
+    return `<section class="pm" aria-label="Próximos meses"><div class="r2-sec"><h2>Próximos meses</h2><span>Lo reservado y qué promover</span></div>
+      <div class="pm-cerca">${cerca.map((x) => `<article class="pm-mes"><h3>${esc(nombre(x.mes))}</h3>${barra(x)}
+        ${x.ideas.length ? `<div class="pm-ideas"><b>Ideas para promover</b>${x.ideas.map((i) => `<div class="pm-idea"><p class="t">${esc(i.t)}</p><p>${esc(i.idea)}</p><p class="m"><b>Cómo medirla:</b> ${esc(i.medir)}</p></div>`).join('')}</div>` : ''}</article>`).join('')}</div>
+      <ul class="pm-lejos">${lejos.map((x) => `<li><b>${esc(nombre(x.mes))}</b><span>${num(x.personas)} reservadas${x.anioPasado != null ? ` · el año pasado ${num(x.anioPasado)}` : ''}</span>${x.ideas[0] ? `<small>Idea: ${esc(x.ideas[0].t)}</small>` : ''}</li>`).join('')}</ul>
+    </section>`;
   }
 
   // The notes for one booking, for its sheet.
