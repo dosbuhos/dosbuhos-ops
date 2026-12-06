@@ -47,9 +47,9 @@ export function rangos({ ancho, datos, alto = 210, minimo = null, maximo = null,
  * Columns from a zero baseline. datos: [{ et, v, n (a normal to mark), color, t, s, fuerte, futuro }]
  * `topeMin` keeps a drizzle from filling the plot.
  */
-export function columnas({ ancho, datos, alto = 140, clase = 'c-lluvia', formato = (v) => n1(v), topeMin = 1, sinDato = 'Sin dato', cada = 1, unidad = '', ml = 34 }) {
+export function columnas({ ancho, datos, alto = 140, clase = 'c-lluvia', formato = (v) => n1(v), topeMin = 1, sinDato = 'Sin dato', cada = 1, unidad = '', ml = 34, normal = null }) {
   const mr = 6, mt = 18, mb = 24, w = Math.max(160, ancho) - ml - mr, h = alto - mt - mb, n = Math.max(1, datos.length);
-  const e = escala(0, Math.max(topeMin, ...datos.flatMap((d) => [d.v ?? 0, d.n ?? 0])), 3, true), y = (v) => mt + h - (v / e.max) * h, banda = w / n, bw = Math.max(1.6, Math.min(26, banda - Math.max(1, Math.min(5, banda * 0.26))));
+  const e = escala(0, Math.max(topeMin, normal ?? 0, ...datos.flatMap((d) => [d.v ?? 0, d.n ?? 0])), 3, true), y = (v) => mt + h - (v / e.max) * h, banda = w / n, bw = Math.max(1.6, Math.min(26, banda - Math.max(1, Math.min(5, banda * 0.26))));
   const mayor = datos.reduce((m, d, i) => ((d.v ?? 0) > (datos[m]?.v ?? 0) ? i : m), 0);
   let s = `<svg width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" role="group" aria-label="Columnas">`;
   for (const v of e.pasos) s += `<line class="${v === 0 ? 'tira-base' : 'tira-rej'}" x1="${ml}" x2="${ml + w}" y1="${r1(y(v))}" y2="${r1(y(v))}"/><text class="tira-eje" x="${ml - 6}" y="${r1(y(v) + 3.5)}" text-anchor="end">${n0(v)}</text>`;
@@ -63,6 +63,7 @@ export function columnas({ ancho, datos, alto = 140, clase = 'c-lluvia', formato
     if (i === mayor && tiene(d.v) && d.v > 0) s += `<text class="tira-valor" x="${r1(Math.min(Math.max(cx, ml + 16), ml + w - 16))}" y="${r1(Math.max(y(d.v) - 6, 11))}" text-anchor="middle">${esc(formato(d.v))}</text>`;
     if (!d.futuro || tiene(d.v)) s += toque(ml + banda * i, mt - 8, banda, h + 8 + mb, d.t, tiene(d.v) ? d.s : sinDato);
   });
+  if (tiene(normal)) s += `<line class="col-normal-l" x1="${ml}" x2="${ml + w}" y1="${r1(y(normal))}" y2="${r1(y(normal))}"/><text class="tira-nota" x="${ml + w - 2}" y="${r1(y(normal) - 4)}" text-anchor="end">normal ${esc(formato(normal))}</text>`;
   return `${s}</svg>`;
 }
 

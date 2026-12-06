@@ -216,6 +216,27 @@ export async function clima(db, e) {
   return { estacion: e.id, clima: JSON.parse(c.json), actualizado: c.updated_at, ajuste: { dias: n, tmax: de('dmax'), tmin: de('dmin'), lluvia_aqui: r1(comun.reduce((s, x) => s + (x.aqui ?? 0), 0)), lluvia_zona: r1(comun.reduce((s, x) => s + (x.zona ?? 0), 0)) } };
 }
 
+/**
+ * One stretch of the calendar in every year: the area's weather since 1981 (NASA POWER) and the station's own, for
+ * the same days. `mes` 1..12 for a month, or 0 for the year from 1 January. The stretch ends on day `hasta` (a
+ * month) or date `hasta` MM-DD (a year); when the year asked for is still running it ends where the area's data ends,
+ * so every year is compared over the same days.
+ */
+export async function historico(db, e, anio, mes, hasta) {
+  const ultimo = (await db.prepare('SELECT MAX(date) AS d FROM climate_days WHERE station_id = ? AND tmax IS NOT NULL').bind(e.id).first())?.d || null;
+  let fin = mes ? String(hasta || 31).padStart(2, '0') : hasta || '12-31';
+  if (ultimo && ultimo.slice(0, 4) === String(anio) && (!mes || Number(ultimo.slice(5, 7)) === mes)) fin = mes ? ultimo.slice(8, 10) : [fin, ultimo.slice(5, 10)].sort()[0];
+  const filtro = mes ? `substr(DATE, 6, 2) = '${String(mes).padStart(2, '0')}' AND substr(DATE, 9, 2) <= '${fin}'` : `substr(DATE, 6, 5) <= '${fin}'`;
+  const agregar = (tabla, fecha, tx, tn, ll) => `SELECT CAST(substr(${fecha}, 1, 4) AS INTEGER) AS a, COUNT(*) AS n, ROUND(AVG(${tx}), 1) AS tmax, ROUND(AVG(${tn}), 1) AS tmin, MAX(${tx}) AS max, MIN(${tn}) AS min,
+      ROUND(SUM(${ll}), 1) AS lluvia, SUM(${ll} >= 1) AS dias_lluvia, SUM(${tn} <= 0) AS heladas FROM ${tabla} WHERE station_id = ? AND ${filtro.replaceAll('DATE', fecha)} GROUP BY a ORDER BY a`;
+  const zona = (await db.prepare(agregar('climate_days', 'date', 'tmax', 'tmin', 'rain')).bind(e.id).all()).results;
+  const estacion = (await db.prepare(agregar('daily', 'local_date', 'temp_max_c', 'temp_min_c', 'rain_mm')).bind(e.id).all()).results;
+  const dias = mes ? Number(fin) : null;
+  // A year counts only when it covers (nearly) the whole stretch.
+  const largo = mes ? dias : Math.round((Date.parse(`2001-${fin}T00:00:00Z`) - Date.parse('2001-01-01T00:00:00Z')) / 86_400_000) + 1;
+  return { estacion: e.id, anio, mes, hasta: fin, largo, ultimo_zona: ultimo, zona: zona.filter((x) => x.n >= largo * 0.9), propia: estacion.filter((x) => x.n >= largo * 0.8) };
+}
+
 export const CAMPOS_HORAS = ['ts', 'horas', 'temp', 'p10', 'p90', 'tmax', 'tmin', 'rocio', 'humedad', 'viento', 'racha', 'dir', 'presion', 'nubes', 'lluvia', 'lluvia_max', 'prob', 'tormenta', 'uv', 'tipo'];
 const SIN_AJUSTE = { helada: 1, riesgo: 4 }, CON_AJUSTE = { helada: 0, riesgo: 2.5 };
 /**

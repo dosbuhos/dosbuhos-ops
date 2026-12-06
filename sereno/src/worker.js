@@ -8,12 +8,13 @@
 //   GET /api/diario?e=ID&desde=YYYY-MM-DD&hasta=...   every day as a short row (default: the whole record)
 //   GET /api/dias?e=ID&desde=...&hasta=...            day summaries as objects (default: the last 30 days)
 //   GET /api/meses?e=ID                               month summaries
+//   GET /api/historico?e=ID&anio=&mes=0..12&hasta=   one stretch of the calendar in every year since 1981, area and station
 //   GET /api/clima?e=ID                               the area's normals and records since 1981, and the station's offset
 //   GET /api/alfombra?e=ID&desde=...&hasta=...&m=temp|lluvia|viento|sol|humedad|presion   one measure hour by hour
 //   GET /api/rosa?e=ID&desde=...&hasta=...            wind rose of a period
 //   GET /api/csv?e=ID&t=dias|horas|historial|lecturas&desde=...&hasta=...   download
 import { correr } from './colecta.js';
-import { estado, estacion, ahoraMismo, serie, dias, diario, meses, clima, alfombra, rosa, pronostico, csv, TABLAS, MEDIDAS_ALFOMBRA, diasEntre } from './consultas.js';
+import { estado, estacion, ahoraMismo, serie, dias, diario, meses, clima, alfombra, rosa, pronostico, historico, csv, TABLAS, MEDIDAS_ALFOMBRA, diasEntre } from './consultas.js';
 import { esFecha, diaLocal, sumarDias } from './fechas.js';
 
 const CABECERAS = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' };
@@ -40,6 +41,11 @@ async function api(request, env, url) {
     return json(await serie(db, e, Math.floor(desde), Math.floor(hasta), ahora));
   }
   if (p === '/pronostico') return json(await pronostico(db, e, ahora));
+  if (p === '/historico') {
+    const anio = Number(q.get('anio') || hoy.slice(0, 4)), mes = Number(q.get('mes') || 0), hasta = q.get('hasta');
+    if (!Number.isInteger(anio) || anio < 1981 || anio > 2100 || !Number.isInteger(mes) || mes < 0 || mes > 12 || (hasta && !(mes ? /^\d{1,2}$/ : /^\d{2}-\d{2}$/).test(hasta))) return mal('Periodo inválido');
+    return json(await historico(db, e, anio, mes, hasta), 200, 'private, max-age=900');
+  }
   if (p === '/clima') return json(await clima(db, e), 200, 'private, max-age=1800');
   if (p === '/meses') return json({ estacion: e.id, meses: await meses(db, e) });
 

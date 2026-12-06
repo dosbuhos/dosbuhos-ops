@@ -5,7 +5,7 @@ import { correr } from '../src/colecta.js';
 import { resumirDia, resumirHoras, VERSION } from '../src/resumen.js';
 import { horasMet, diasDeHoras, diasWu, tipoMet, pronosticar, AGENTE } from '../src/pronostico.js';
 import { diasPower, construirClima, indiceDia, leerClima } from '../src/clima.js';
-import { estacion, diario, pronostico, alfombra, rosa, clima, ahoraMismo, estado, factorSol } from '../src/consultas.js';
+import { estacion, diario, pronostico, alfombra, rosa, clima, ahoraMismo, estado, factorSol, historico } from '../src/consultas.js';
 import { et0, bulboHumedo, deltaT, dpv, beaufort, rumbo, gradosDia, diaDelAnio } from '../public/lib/meteo.js';
 import { sol, luna, diaSolar, cieloDespejado, energiaDespejada } from '../public/lib/astro.js';
 import { base, actual, registro, diaDeRegistros, falsoFetch, seg, ID } from './d1.js';
@@ -302,4 +302,20 @@ test('routes of the new page', async () => {
   assert.ok((await (await pedir('/api/diario')).json()).filas.length >= 5, 'no dates: the whole record');
   assert.match((await pedir('/api/clima')).headers.get('cache-control'), /max-age/);
   assert.match(await (await pedir('/api/csv?t=horas&desde=2026-12-01&hasta=2026-12-01')).text(), /^fecha_hora,epoch,registros,temp_prom_c/);
+});
+
+test('a month in every year: the same days compared, a running month cut where the area data ends', async () => {
+  const { d1, env, f, opc, t } = await conPronostico();
+  for (let i = 1; i <= 6; i++) await correr(env, (t + i * 300) * 1000, f, opc);
+  const e = await estacion(d1);
+  const jul = await historico(d1, e, 2020, 7);
+  assert.equal(jul.zona.length, 46, '1981 to 2026'); assert.equal(jul.zona[0].a, 1981); assert.equal(jul.largo, 31);
+  const a = jul.zona.find((x) => x.a === 2000); assert.equal(a.n, 31); assert.equal(a.dias_lluvia, 10); assert.deepEqual([a.lluvia, a.heladas], [150, 0]);
+  const dic = await historico(d1, e, 2026, 12);
+  assert.equal(dic.hasta, '02', 'December 2026 runs to the 2nd in the made-up area data'); assert.equal(dic.zona.at(-1).a, 2026); assert.ok(dic.zona.every((x) => x.n === 2));
+  assert.deepEqual(dic.propia.map((x) => [x.a, x.n]), [[2026, 2]]);
+  const anio = await historico(d1, e, 2026, 0);
+  assert.equal(anio.hasta, '12-02'); assert.ok(anio.zona.length >= 45);
+  const pedir = (ruta) => worker.fetch(new Request(`https://sereno.test${ruta}`), { DB: d1, ASSETS: { fetch: async () => new Response('') } });
+  assert.equal((await pedir('/api/historico?anio=2025&mes=11')).status, 200); assert.equal((await pedir('/api/historico?mes=13')).status, 400); assert.equal((await pedir("/api/historico?mes=0&hasta=x'")).status, 400);
 });

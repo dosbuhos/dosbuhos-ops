@@ -25,9 +25,9 @@ export async function pintar(caja, ctx, _partes, vigente) {
     el('div', { class: 'cabeza' }, el('div', {}, el('h2', { class: 'titulo', text: heladas.some((h) => h.nivel === 'helada') ? 'Noches de helada' : 'Noches al borde de la helada' }),
       el('p', { class: 'bajada', text: aj.listo ? `El pronóstico es para un punto de una malla de 9 km y aquí sale más frío. En las últimas ${aj.noches} noches medidas la mínima real fue ${n1(aj.sesgo_min)}° más baja que la pronosticada; Sereno resta esa diferencia.` : 'Sereno todavía no ha comparado suficientes noches con la estación, así que avisa con margen: riesgo si el pronóstico baja de 4°, helada si baja de 1°.' }))),
     el('ul', { class: 'heladas' }, heladas.map((h) => el('li', { class: h.nivel, html: copo }, el('div', {},
-      el('b', { text: `${mayus(DIAS[fechaDe(h.fecha).sem])} ${fechaDe(h.fecha).d}: ${grados(h.min)}${h.a_las ? ` hacia las ${hhmm(h.a_las)}` : ''}` }),
-      el('span', { text: [aj.listo ? `el modelo dice ${grados(h.min_modelo)}` : null, tiene(h.viento) ? (h.viento < 6 ? 'casi sin viento' : `viento de ${n0(h.viento)} km/h`) : null, tiene(h.nubes) ? (h.nubes < 25 ? 'cielo despejado' : h.nubes < 70 ? 'algo de nube' : 'cielo cubierto') : null, tiene(h.rocio) ? `rocío ${grados(h.rocio)}` : null].filter(Boolean).join(' · ') }),
-      tiene(h.viento) && tiene(h.nubes) && h.viento < 8 && h.nubes < 30 ? el('span', { text: 'Despejado y en calma: así es como más enfría al ras del suelo.' }) : null))))) : null;
+      el('b', {}, `${mayus(DIAS[fechaDe(h.fecha).sem])} ${fechaDe(h.fecha).d}`, el('span', { class: 'h-min', text: grados(h.min) }), h.a_las ? el('small', { text: ` hacia las ${hhmm(h.a_las)}` }) : null),
+      el('span', { text: [aj.listo ? `modelo ${grados(h.min_modelo)}` : null, tiene(h.viento) ? (h.viento < 6 ? 'casi sin viento' : `viento ${n0(h.viento)} km/h`) : null, tiene(h.nubes) ? (h.nubes < 25 ? 'despejado' : h.nubes < 70 ? 'algo de nube' : 'cubierto') : null].filter(Boolean).join(' · ') }))))),
+    heladas.some((h) => tiene(h.viento) && tiene(h.nubes) && h.viento < 8 && h.nubes < 30) ? el('p', { class: 'nota', style: 'margin-top:10px', text: 'Despejado y en calma es como más enfría al ras del suelo: el aire frío se asienta en lo bajo del viñedo.' }) : null) : null;
 
   // ---- Day by day ----
   const temps = dias.flatMap((d) => [d.met?.tmin, d.met?.tmax, d.wu?.tmin, d.wu?.tmax]).filter(tiene), lo = Math.floor(Math.min(...temps) - 1), hi = Math.ceil(Math.max(...temps) + 1), pct = (v) => ((v - lo) / (hi - lo)) * 100;
@@ -64,10 +64,11 @@ export async function pintar(caja, ctx, _partes, vigente) {
   const puntaje = el('section', { class: 'bloque' }, el('div', { class: 'cabeza' }, el('div', {}, el('h2', { class: 'titulo', text: '¿Qué tan bien le atina?' }),
     el('p', { class: 'bajada', text: 'Cada madrugada Sereno guarda el pronóstico y después lo compara con lo que midió la estación. Sirve para saber cuánto creerle, y para corregir el aviso de helada.' }))),
   porFuente.size ? [
-    el('div', { class: 'tabla-caja' }, el('table', { class: 'tabla' }, el('thead', {}, el('tr', {}, el('th', { text: 'Con' }), ...[...porFuente.keys()].flatMap((f) => [el('th', { text: `${NOMBRE[f]}: máxima` }), el('th', { text: 'mínima' }), el('th', { text: 'lluvia' })]))),
-      el('tbody', {}, [0, 1, 2, 3, 4].filter((k) => [...porFuente.values()].some((l) => l.some((p) => p.dias === k))).map((k) => el('tr', {}, el('td', { text: k === 0 ? 'el mismo día' : plural(k, 'día', 'días') }),
-        ...[...porFuente.values()].flatMap((l) => { const p = l.find((x) => x.dias === k); return p ? [el('td', {}, el('b', { text: `±${n1(p.error_max)}°` }), el('small', { text: ` ${signo(p.sesgo_max)}°` })), el('td', {}, el('b', { text: `±${n1(p.error_min)}°` }), el('small', { text: ` ${signo(p.sesgo_min)}°` })), el('td', { text: `${p.lluvia_bien} de ${p.n}` })] : [el('td', { text: '—' }), el('td', { text: '—' }), el('td', { text: '—' })]; })))))),
-    el('p', { class: 'nota', text: '± es el error medio en grados; el número con signo dice hacia dónde falla (+ el pronóstico se queda corto de frío: la realidad sale más fría). «Lluvia» cuenta los días en que acertó si llovería (1 mm o más) o no.' }),
+    el('div', { class: 'puntajes' }, [...porFuente].map(([fuente, l]) => el('div', { class: 'tabla-caja' }, el('h3', { class: 'subtitulo', text: NOMBRE[fuente] }), el('table', { class: 'tabla' },
+      el('thead', {}, el('tr', {}, ...['Con', 'Máxima', 'Mínima', 'Lluvia'].map((t) => el('th', { text: t })))),
+      el('tbody', {}, l.filter((p) => p.dias <= 4).map((p) => el('tr', {}, el('td', { text: p.dias === 0 ? 'mismo día' : plural(p.dias, 'día', 'días') }),
+        el('td', {}, el('b', { text: `±${n1(p.error_max)}°` }), el('small', { text: ` ${signo(p.sesgo_max)}` })), el('td', {}, el('b', { text: `±${n1(p.error_min)}°` }), el('small', { text: ` ${signo(p.sesgo_min)}` })), el('td', { text: `${p.lluvia_bien}/${p.n}` })))))))),
+    el('p', { class: 'nota', text: '± es el error medio en grados. El número con signo dice hacia dónde falla: + es que el pronóstico se quedó corto de frío y la realidad salió más fría. «Lluvia» cuenta los días en que acertó si llovería (1 mm o más) o no.' }),
     pron.pares.length ? [el('h3', { class: 'subtitulo', text: 'El pronóstico de un día antes contra lo medido' }), lienzoPares, el('div', { class: 'leyenda' }, el('span', {}, el('i', { class: 'c-temp' }), 'Lo que midió la estación, de la mínima a la máxima'), el('span', {}, el('i', { class: 'rg-pron-i' }), 'Lo que decía MET Noruega el día anterior'))] : null,
   ] : el('p', { class: 'vacio', text: 'Todavía no hay pronósticos que comparar. La primera comparación sale mañana y la tabla se llena sola con los días.' }));
 

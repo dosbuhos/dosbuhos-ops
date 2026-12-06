@@ -108,7 +108,7 @@ async function cargarBase() {
   const donde = $('donde'), e = est.estaciones.find((x) => x.id === S.e), varias = est.estaciones.length > 1;
   if (varias && donde.tagName !== 'SELECT') { const sel = el('select', { class: 'donde', id: 'donde', 'aria-label': 'Estación' }); donde.replaceWith(sel); sel.addEventListener('change', () => { S.e = sel.value; S.cache.clear(); todo(); }); }
   if (varias) $('donde').replaceChildren(...est.estaciones.map((x) => el('option', { value: x.id, selected: x.id === S.e, text: x.nombre })));
-  else $('donde').replaceChildren(el('b', { text: e?.nombre || '' }), S.ahora ? `San Miguel de Allende · ${hhmm(S.ahora.ahora)}` : '');
+  else $('donde').replaceChildren(el('b', { text: e?.nombre || '' }), S.ahora ? el('span', {}, el('span', { class: 'lugar', text: 'San Miguel de Allende · ' }), hhmm(S.ahora.ahora)) : '');
   ponerTema();
 }
 function ruta() { const [vista = 'ahora', ...partes] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean); return { vista: VISTAS[vista] ? vista : 'ahora', partes }; }

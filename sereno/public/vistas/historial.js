@@ -3,7 +3,7 @@
 import { poner, el, tiene, n0, n1, grados, signo, hhmm, fechaCorta, fechaDe, mayus, colorTemp, colorLluvia, colorCantidad, sumarDias, diasDelMes, dos, DIA3, MES3, MESES, plural, horasMin, mezcla } from '../lib/fmt.js';
 import { rangos, columnas, lineas, rosaVientos, franjas } from '../graf/barras.js';
 
-const MODOS = { mes: 'Mes', anio: 'Año', todo: 'Todo' };
+const MODOS = { mes: 'Mes', anio: 'Año', todo: 'San Miguel' };
 const chev = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const suma = (v) => v.filter(tiene).reduce((a, b) => a + b, 0);
 const extremo = (dias, k, mayor) => dias.filter((d) => tiene(d[k])).reduce((a, b) => (!a || (mayor ? b[k] > a[k] : b[k] < a[k]) ? b : a), null);
@@ -37,7 +37,7 @@ export async function pintar(caja, ctx, partes, vigente) {
   const antes = el('button', { type: 'button', 'aria-label': 'Anterior', html: chev('M15 5l-7 7 7 7'), disabled: modo === 'mes' ? clave <= primero.slice(0, 7) : clave <= primero.slice(0, 4) }), despues = el('button', { type: 'button', 'aria-label': 'Siguiente', html: chev('M9 5l7 7-7 7'), disabled: modo === 'mes' ? clave >= hoy.slice(0, 7) : clave >= hoy.slice(0, 4) });
   antes.addEventListener('click', () => mover(-1)); despues.addEventListener('click', () => mover(1));
   const rotulo = modo === 'mes' ? `${MESES[Number(clave.slice(5)) - 1]} ${clave.slice(0, 4)}` : clave;
-  const cabeza = el('div', { class: 'cabeza' }, el('div', {}, el('h1', { class: 'titulo grande', text: modo === 'todo' ? 'Todo lo medido' : mayus(rotulo) }),
+  const cabeza = el('div', { class: 'cabeza' }, el('div', {}, el('h1', { class: 'titulo grande', text: modo === 'todo' ? 'El clima de San Miguel' : mayus(rotulo) }),
     el('p', { class: 'bajada', text: modo === 'todo' ? `${plural(dias.length, 'día', 'días')} desde el ${fechaCorta(primero)} de ${primero.slice(0, 4)}${c ? `, y el clima de la zona desde ${c.desde.slice(0, 4)}` : ''}.` : c ? `Lo gris es lo normal y los récords de la zona (${c.fuente}, ${c.base[0]}–${c.base[1]}), llevados al sitio de la estación con ${clima.ajuste.dias} días en común.` : 'El clima de la zona para comparar se está leyendo; aparece en unos minutos.' })),
   opciones, modo === 'todo' ? null : el('div', { class: 'paso' }, antes, el('b', { text: mayus(rotulo) }), despues));
   const L = () => el('div', { class: 'lienzo' }), bloque = (titulo, bajada, ...hijos) => el('section', { class: 'bloque' }, el('div', { class: 'cabeza' }, el('div', {}, el('h2', { class: 'titulo', text: titulo }), bajada ? el('p', { class: 'bajada', text: bajada }) : null)), hijos);
@@ -47,7 +47,7 @@ export async function pintar(caja, ctx, partes, vigente) {
   if (modo === 'mes') {
     const [a, m] = clave.split('-').map(Number), n = diasDelMes(a, m), lista = Array.from({ length: n }, (_, i) => { const fecha = `${clave}-${dos(i + 1)}`; return { fecha, d: porFecha.get(fecha), n: normal(fecha), futuro: fecha > hoy }; }), con = lista.filter((x) => x.d).map((x) => x.d);
     const nLl = c ? (clave === hoy.slice(0, 7) ? suma(lista.filter((x) => !x.futuro).map((x) => x.n?.lluvia)) : c.mes.lluvia[m - 1]) : null, nT = c ? suma(lista.filter((x) => x.d).map((x) => (x.n ? (x.n.max + x.n.min) / 2 : null))) / Math.max(1, con.length) : null;
-    const lr = L(), lc = L(), lrosa = L();
+    const lr = L(), lc = L(), lrosa = L(), atrasMes = el('section', { class: 'bloque' });
     const MED = { tmax: ['Máxima', (d) => d.tmax, colorTemp, grados], tmin: ['Mínima', (d) => d.tmin, colorTemp, grados], lluvia: ['Lluvia', (d) => d.lluvia, (v) => (v > 0 ? colorLluvia(v, 30) : 'transparent'), (v) => (v > 0 ? n1(v) : '')], sol: ['Sol', (d) => d.sol_h, (v) => colorCantidad(v / 12, 'sol'), (v) => n1(v)], viento: ['Racha', (d) => d.racha, (v) => colorCantidad(v / 60, 'viento'), n0] };
     const selCal = el('div', { class: 'opciones', role: 'group', 'aria-label': 'Medida del calendario' }, Object.entries(MED).map(([id, x]) => el('button', { type: 'button', 'aria-pressed': String(id === medidaCal), 'data-c': id, text: x[0] })));
     selCal.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-c]'); if (b) { medidaCal = b.dataset.c; ctx.repintar(); } });
@@ -59,8 +59,9 @@ export async function pintar(caja, ctx, partes, vigente) {
     poner(caja, cabeza, con.length ? [resumen(con, nLl, nT),
       bloque('Día por día', 'Cada barra va de la mínima a la máxima del día y lleva el color de su temperatura: azul cerca de cero, violeta bajo cero. Detrás, lo normal para la fecha y, más claro, los récords.', lr, lc),
       el('section', { class: 'bloque' }, el('div', { class: 'cabeza' }, el('div', {}, el('h2', { class: 'titulo', text: 'El mes en el calendario' })), selCal), cal),
-      bloque('De dónde sopló', 'Qué parte del tiempo vino el viento de cada rumbo, y con qué fuerza.', el('div', { class: 'con-rosa' }, lrosa, leyendaViento()))] : el('p', { class: 'vacio', text: 'Este mes todavía no está guardado. El historial se lee solo, del más reciente hacia atrás.' }));
-    if (!con.length) return;
+      atrasMes, bloque('De dónde sopló', 'Qué parte del tiempo vino el viento de cada rumbo, y con qué fuerza.', el('div', { class: 'con-rosa' }, lrosa, leyendaViento()))] : [el('p', { class: 'vacio', text: 'Este mes todavía no está guardado en la estación. El historial se lee solo, del más reciente hacia atrás.' }), atrasMes]);
+    pendientes.push(aTraves(atrasMes, ctx, a, m, vigente));
+    if (!con.length) { await Promise.all(pendientes); return; }
     const datos = lista.map((x) => ({ et: fechaDe(x.fecha).d === 1 || fechaDe(x.fecha).d % 5 === 0 ? String(fechaDe(x.fecha).d) : '', fuerte: x.fecha === hoy, futuro: x.futuro, lo: x.d?.tmin ?? null, hi: x.d?.tmax ?? null, nlo: x.n?.min, nhi: x.n?.max, rlo: x.n?.recMin, rhi: x.n?.recMax, t: x.d ? tDia(x.d) : fechaCorta(x.fecha), s: x.d ? sDia(x.d, x.n) : '' }));
     lr.innerHTML = rangos({ ancho: lr.clientWidth || 320, datos, alto: 230 });
     lc.innerHTML = columnas({ ancho: lc.clientWidth || 320, alto: 130, unidad: 'Lluvia, mm', topeMin: 5, datos: lista.map((x) => ({ et: '', futuro: x.futuro, v: x.d ? x.d.lluvia : null, t: x.d ? tDia(x.d) : fechaCorta(x.fecha), s: x.d ? `${n1(x.d.lluvia)} mm|lluvia${x.d.lluvia_h ? ` en ${horasMin(x.d.lluvia_h)}` : ''}${x.d.tasa ? `, hasta ${n0(x.d.tasa)} mm por hora` : ''}` : '' })) });
@@ -70,6 +71,7 @@ export async function pintar(caja, ctx, partes, vigente) {
   if (modo === 'anio') {
     const delAnio = dias.filter((d) => d.fecha.startsWith(clave)), bis = new Date(Date.UTC(Number(clave), 1, 29)).getUTCMonth() === 1, total = bis ? 366 : 365, lista = [];
     for (let i = 0, f = `${clave}-01-01`; i < total; i++, f = sumarDias(f, 1)) lista.push({ fecha: f, d: porFecha.get(f), n: normal(f), futuro: f > hoy });
+    const atrasAnio = el('section', { class: 'bloque' }); pendientes.push(aTraves(atrasAnio, ctx, Number(clave), 0, vigente));
     const lr = L(), lm = L(), la = L(), lalf = el('div', { class: 'lienzo alfombra' }), lrosa = L(), nLl = c ? suma(lista.filter((x) => !x.futuro && x.fecha >= primero).map((x) => x.n?.lluvia)) : null;
     const porMes = Array.from({ length: 12 }, (_, m) => delAnio.filter((d) => Number(d.fecha.slice(5, 7)) === m + 1));
     const tabla = el('div', { class: 'tabla-caja' }, el('table', { class: 'tabla' }, el('thead', {}, el('tr', {}, ...['Mes', 'Media máx', 'Media mín', 'Más alta', 'Más baja', 'Lluvia', 'Normal', 'Días de lluvia', 'Heladas', 'Sol', 'Racha'].map((t) => el('th', { text: t })))),
@@ -79,7 +81,7 @@ export async function pintar(caja, ctx, partes, vigente) {
       bloque('El año día por día', 'Cada día, de su mínima a su máxima, sobre la franja de lo normal y la de los récords. Lo violeta es helada.', lr),
       bloque('La lluvia', 'Arriba, mes por mes contra lo normal (la raya). Abajo, cómo se fue sumando: este año, lo normal y, al fondo, cada año desde 1981.', lm, la, el('div', { class: 'leyenda' }, el('span', {}, el('i', { class: 'c-lluvia' }), `${clave}, la estación`), c ? el('span', {}, el('i', { class: 'c-normal' }), 'Lo normal') : null, c ? el('span', {}, el('i', { class: 'c-fondo' }), 'Cada año desde 1981 (la zona)') : null)),
       bloque('La temperatura hora por hora', 'Cada columna es un día y cada renglón una hora, de la medianoche (arriba) a la medianoche. Se ven las madrugadas frías, las tardes y cómo se alarga el día.', lalf),
-      bloque('Mes por mes', null, tabla),
+      atrasAnio, bloque('Mes por mes', null, tabla),
       bloque('De dónde sopló', null, el('div', { class: 'con-rosa' }, lrosa, leyendaViento()))] : el('p', { class: 'vacio', text: 'No hay datos de este año.' }));
     if (!delAnio.length) return;
     const ancho = lr.clientWidth || 320, ini = [0, 31, bis ? 60 : 59].concat([90, 120, 151, 181, 212, 243, 273, 304, 334].map((x) => x + (bis ? 1 : 0)));
@@ -113,11 +115,12 @@ export async function pintar(caja, ctx, partes, vigente) {
       R('La presión más alta', extremo(con('pmax'), 'pmax', true), `${n1(extremo(con('pmax'), 'pmax', true)?.pmax)} hPa`), R('La más baja', extremo(con('pmin'), 'pmin', false), `${n1(extremo(con('pmin'), 'pmin', false)?.pmin)} hPa`),
       R('El día con más sol', extremo(con('sol_h'), 'sol_h', true), horasMin(extremo(con('sol_h'), 'sol_h', true)?.sol_h)), R('La helada más larga', extremo(con('helada_h'), 'helada_h', true)?.helada_h > 0 ? extremo(con('helada_h'), 'helada_h', true) : null, horasMin(extremo(con('helada_h'), 'helada_h', true)?.helada_h), ' bajo cero'),
       heladas.length ? el('li', {}, el('span', { text: 'Días con helada' }), el('b', { class: 't-helada', text: String(heladas.length) }), el('small', { text: `la primera, el ${fechaCorta(heladas[0].fecha)} de ${heladas[0].fecha.slice(0, 4)}; la última, el ${fechaCorta(heladas.at(-1).fecha)}` })) : null);
-    poner(caja, cabeza, bloque('Los récords de la estación', null, records),
-      c ? [bloque(`El clima de la zona, ${c.anios[0].a}–${c.anios.at(-1).a}`, `Cada franja es un año: azul si fue más fresco que la media de ${c.base[0]}–${c.base[1]}, rojo si fue más cálido. Datos de ${c.fuente}: un reanálisis (un modelo ajustado a las observaciones), no la estación.`, lf),
-        bloque('La lluvia de cada año', 'El total de cada año en la zona. La raya es lo normal.', ll),
-        bloque('Un año normal', 'Las máximas y mínimas normales de cada mes en el sitio de la estación, y la lluvia normal de la zona.', lclima),
-        el('p', { class: 'nota creditos' }, `En los ${clima.ajuste.dias} días que tienen las dos, la estación midió ${n0(clima.ajuste.lluvia_aqui)} mm de lluvia y la zona ${n0(clima.ajuste.lluvia_zona)} mm. Clima: `, el('a', { href: 'https://power.larc.nasa.gov/', rel: 'noopener', target: '_blank', text: 'NASA POWER' }), ' (NASA Langley Research Center, proyecto POWER).')] : el('p', { class: 'vacio', text: 'El clima de la zona se está leyendo; aparece en unos minutos.' }));
+    poner(caja, cabeza,
+      c ? [bloque('Un año normal', `Las máximas y mínimas normales de cada mes en el viñedo (${c.base[0]}–${c.base[1]}, llevadas al sitio de la estación) y la lluvia normal. Toca un mes para ver los números.`, lclima),
+        bloque(`Cada año desde ${c.anios[0].a}`, `Cada franja es un año: azul si fue más fresco que la media de ${c.base[0]}–${c.base[1]}, rojo si fue más cálido.`, lf),
+        bloque('La lluvia de cada año', 'El total de cada año. La raya es lo normal.', ll)] : el('p', { class: 'vacio', text: 'El clima de la zona se está leyendo; aparece en unos minutos.' }),
+      bloque('Los récords de la estación', `Desde el ${fechaCorta(dias[0].fecha)} de ${dias[0].fecha.slice(0, 4)}, en el viñedo.`, records),
+      c ? el('p', { class: 'nota creditos' }, `Clima: NASA POWER (NASA Langley Research Center), un reanálisis en las coordenadas del viñedo, no una estación. En los ${clima.ajuste.dias} días que tienen las dos, la estación midió ${n0(clima.ajuste.lluvia_aqui)} mm de lluvia y la zona ${n0(clima.ajuste.lluvia_zona)} mm.`) : null);
     if (c) {
       const enteros = c.anios.filter((x) => x.entero), ref = enteros.filter((x) => x.a >= c.base[0] && x.a <= c.base[1]), media = suma(ref.map((x) => (x.tmax + x.tmin) / 2)) / ref.length, nLl = suma(c.mes.lluvia), n = ctx.S.estado ? null : null;
       const tono = (v) => (v >= 0 ? mezcla('#f4d9c8', '#b3152a', Math.min(1, v / 1.4)) : mezcla('#cfe0f5', '#1d4ea8', Math.min(1, -v / 1.4)));
@@ -147,4 +150,43 @@ function alfombra(caja, al, lista, ctx) {
   cv.addEventListener('pointermove', leer); cv.addEventListener('pointerdown', leer); cv.addEventListener('pointerleave', () => ctx.quitarGlobo());
   const escala = el('div', { class: 'leyenda' }, [-5, 0, 5, 10, 15, 20, 25, 30].map((t) => el('span', {}, el('i', { class: 'cuadro', style: `background:${colorTemp(t === 0 ? -0.1 : t)}` }), t === 0 ? '0° y menos' : `${t}°`)));
   poner(caja, ejes, cv, meses, escala);
+}
+
+// ---- One month (or the year so far) in every year since 1981 ----
+const ordinal = (n) => (n === 1 ? '' : `${n}.º `);
+/** Where `valor` falls among `lista` (higher first): 1 is the highest. */
+const puesto = (lista, valor) => 1 + lista.filter((v) => v > valor).length;
+
+export async function aTraves(caja, ctx, anio, mes, vigente) {
+  let h;
+  try { h = await ctx.pedir(`historico?anio=${anio}${mes ? `&mes=${mes}` : ''}`); } catch { return; }
+  if (!vigente() || h.zona.length < 10) { if (h && h.zona.length < 10) poner(caja, el('p', { class: 'nota', text: 'La comparación con los años desde 1981 aparece en cuanto termine de leerse el clima de la zona.' })); return; }
+  const nombre = mes ? MESES[mes - 1] : null, z = h.zona, este = z.find((x) => x.a === anio), propio = h.propia.find((x) => x.a === anio);
+  const base = z.filter((x) => x.a >= 1991 && x.a <= 2020), prom = (k) => { const v = base.map((x) => x[k]).filter(tiene); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const nLl = prom('lluvia'), nTx = prom('tmax'), nTn = prom('tmin'), nHel = prom('heladas'), total = z.length;
+  const corto = mes && h.largo < diasDelMes(anio, mes), periodo = mes ? (corto ? `del 1 al ${Number(h.hasta)} de ${nombre}` : nombre) : `del 1 de enero al ${Number(h.hasta.slice(3))} de ${MESES[Number(h.hasta.slice(0, 2)) - 1]}`;
+  const frases = [];
+  if (este) {
+    const pl = puesto(z.map((x) => x.lluvia), este.lluvia), seco = total + 1 - pl - z.filter((x) => x.lluvia === este.lluvia).length + 1;
+    frases.push(el('li', {}, el('i', { class: 'c-lluvia' }), el('span', {}, el('b', { text: este.lluvia < 0.5 ? 'Sin lluvia' : pl <= total / 2 ? `El ${ordinal(pl)}más lluvioso` : `El ${ordinal(Math.max(1, seco))}más seco` }), ` de ${total} años en la zona: ${n0(este.lluvia)} mm contra ${n0(nLl)} de lo normal.`)));
+    const pt = puesto(z.map((x) => x.tmax), este.tmax), frio = puesto(z.map((x) => -x.tmin), -este.tmin);
+    frases.push(el('li', {}, el('i', { class: 'c-temp' }), el('span', {}, el('b', { text: pt <= total / 2 ? `El ${ordinal(pt)}de tardes más cálidas` : `El ${ordinal(total + 1 - pt)}de tardes más frescas` }), `: máximas de ${grados(este.tmax)} en promedio (normal ${grados(nTx)}).`)));
+    frases.push(el('li', {}, el('i', { class: 'c-helada' }), el('span', {}, el('b', { text: frio <= total / 2 ? `El ${ordinal(frio)}de noches más frías` : `El ${ordinal(total + 1 - frio)}de noches más templadas` }), `: mínimas de ${grados(este.tmin)} (normal ${grados(nTn)})${este.heladas ? `, ${plural(este.heladas, 'helada', 'heladas')}` : ''}.`)));
+  }
+  const lr = el('div', { class: 'lienzo' }), lt = el('div', { class: 'lienzo' }), lh = el('div', { class: 'lienzo' }), hayHeladas = z.some((x) => x.heladas > 0);
+  const titulo = mes ? `${mayus(nombre)} a través de los años` : `${anio} a través de los años`;
+  poner(caja, el('div', { class: 'cabeza' }, el('div', {}, el('h2', { class: 'titulo', text: titulo }),
+    el('p', { class: 'bajada', text: `Cada ${mes ? nombre : 'año'} desde ${z[0].a} en San Miguel${corto || !mes ? `, ${periodo}: los mismos días en todos los años` : ''}. ${anio} va resaltado.` }))),
+    frases.length ? el('ul', { class: 'puestos' }, frases) : el('p', { class: 'nota', text: `Los datos de la zona todavía no llegan a ${anio}.` }),
+    el('h3', { class: 'subtitulo', text: 'Lluvia, mm' }), lr,
+    el('h3', { class: 'subtitulo', text: 'Temperatura: de la mínima media a la máxima media' }), lt,
+    hayHeladas ? [el('h3', { class: 'subtitulo', text: 'Días con helada' }), lh] : null,
+    propio ? el('p', { class: 'nota', style: 'margin-top:12px' }, el('b', { text: 'En la estación: ' }), `${n1(propio.lluvia)} mm de lluvia, máximas de ${grados(propio.tmax)} y mínimas de ${grados(propio.tmin)} en promedio, de ${grados(propio.min)} a ${grados(propio.max)}${propio.heladas ? `, ${plural(propio.heladas, 'día', 'días')} con helada` : ''}. `,
+      h.propia.length > 1 ? `${h.propia.filter((x) => x.a !== anio).map((x) => `En ${x.a}: ${n1(x.lluvia)} mm, ${grados(x.tmin)} a ${grados(x.tmax)}`).join('; ')}. ` : '', 'La estación está en un bajo del viñedo y la zona es una malla de 50 km: sus noches salen más frías que las de la zona, por eso los puestos se cuentan con la zona.') : null,
+    el('p', { class: 'nota', style: 'margin-top:8px', text: 'Zona: NASA POWER, un reanálisis (modelo ajustado a las observaciones) en las coordenadas del viñedo.' }));
+  const ancho = lr.clientWidth || 320, cada = ancho < 520 ? 10 : 5, et = (x, i) => (x.a === anio || (i % cada === 0 && Math.abs(x.a - anio) >= (cada === 10 ? 4 : 2)) ? String(x.a) : '');
+  const resalta = (x) => x.a === anio;
+  lr.innerHTML = columnas({ ancho, alto: 150, topeMin: 5, normal: nLl, formato: n0, datos: z.map((x, i) => ({ et: et(x, i), fuerte: resalta(x), v: x.lluvia, color: resalta(x) ? 'var(--accion)' : 'color-mix(in srgb, var(--m-lluvia) 55%, transparent)', t: `${mes ? mayus(nombre) + ' de ' : ''}${x.a}`, s: `${n1(x.lluvia)} mm|lluvia|c-lluvia\n${x.dias_lluvia}|días con lluvia\n${n0((x.lluvia / (nLl || 1)) * 100)} %|de lo normal` })) });
+  lt.innerHTML = rangos({ ancho, alto: 190, etiquetas: false, datos: z.map((x, i) => ({ et: et(x, i), fuerte: resalta(x), lo: x.tmin, hi: x.tmax, nlo: nTn, nhi: nTx, t: `${mes ? mayus(nombre) + ' de ' : ''}${x.a}`, s: `${grados(x.tmin)} a ${grados(x.tmax)}|mínima y máxima medias|${colorTemp((x.tmin + x.tmax) / 2)}\n${grados(x.min)} y ${grados(x.max)}|la más baja y la más alta${x.heladas ? `\n${x.heladas}|días con helada` : ''}` })) });
+  if (hayHeladas) lh.innerHTML = columnas({ ancho, alto: 120, topeMin: 3, formato: n0, normal: nHel, datos: z.map((x, i) => ({ et: et(x, i), fuerte: resalta(x), v: x.heladas, color: resalta(x) ? 'var(--accion)' : 'color-mix(in srgb, var(--helada) 60%, transparent)', t: `${mes ? mayus(nombre) + ' de ' : ''}${x.a}`, s: `${x.heladas}|días con helada\n${grados(x.min)}|la mínima más baja${tiene(nHel) ? `\n${n1(nHel)}|lo normal` : ''}` })) });
 }
