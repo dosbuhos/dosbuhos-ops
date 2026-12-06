@@ -600,3 +600,12 @@ button.r2-e.nc { min-height: 36px; padding: 0 12px; border-radius: 999px; backgr
 .m2-orden3 { grid-template-columns: repeat(3, 1fr); margin: 8px 0; }
 .m2-eq-acc { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .m2-eq-acc .btn { white-space: normal; min-width: 0; padding: 6px 10px; }
 .m2-orden3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* ---------- Without signal / install bar, above the bottom tabs (offline.js) ---------- */
+.p-barra { position: fixed; left: 12px; right: 12px; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 40; display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--rule-2); box-shadow: 0 6px 24px rgba(0,0,0,.25); font-size: .88rem; line-height: 1.35; }
+.p-barra[hidden] { display: none; }
+.p-barra p { margin: 0; flex: 1; min-width: 0; }
+.p-barra .btn { min-height: 40px; padding: 0 14px; flex: none; }
+.p-barra .p-x { flex: none; width: 36px; height: 36px; border: 0; background: none; color: var(--muted); font-size: 1rem; cursor: pointer; }
+@media (min-width: 900px) { .p-barra { left: auto; right: 20px; bottom: 20px; max-width: 420px; } }

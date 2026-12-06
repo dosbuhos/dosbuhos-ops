@@ -1416,6 +1416,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Da
 leerRuta(); armazon(); cargar();
 
 // Offline: the service worker keeps the last copy of the app and of each screen (sw.js).
+window.__pulsoRecargar = () => cargar({ quieto: true });            // offline.js: the outbox just went out
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 addEventListener('online', () => cargar({ quieto: true }));
 
