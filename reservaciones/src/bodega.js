@@ -151,13 +151,16 @@ export async function sincronizarBodega(env, ahora, { fetcher = fetch } = {}) {
     const ids = []; let page = '';
     do {
       const q = new URLSearchParams({ q: `in:inbox -category:promotions -category:social -category:updates -category:forums after:${Math.floor(desde / 1000)}`, maxResults: '50', ...(page ? { pageToken: page } : {}) });
-      const j = await (await fetcher(`${GMAIL}/threads?${q}`, { headers: h })).json();
+      const rl = await fetcher(`${GMAIL}/threads?${q}`, { headers: h }), j = await rl.json().catch(() => ({}));
+      if (!rl.ok) throw new Error(rl.status === 403 ? 'Google no dio permiso de leer el correo: vuelve a conectar y marca la casilla de Gmail.' : `Gmail ${rl.status}: ${j.error?.message || ''}`);
       for (const t of j.threads || []) ids.push(t.id);
       page = j.nextPageToken || '';
     } while (page && ids.length < MAX_HILOS);
     let leidos = 0;
     for (const id of ids.slice(0, MAX_HILOS)) {
-      const c = hiloAConversacion(await (await fetcher(`${GMAIL}/threads/${id}?format=full`, { headers: h })).json());
+      const rh = await fetcher(`${GMAIL}/threads/${id}?format=full`, { headers: h });
+      if (!rh.ok) continue;
+      const c = hiloAConversacion(await rh.json());
       if (!c) continue;
       leidos++;
       // A changed thread goes back to be sorted; the team's status follows who wrote last.
