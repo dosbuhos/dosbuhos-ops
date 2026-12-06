@@ -82,7 +82,8 @@ export async function reporte(env, dias, ahora) {
   const db = env.DB, desde = ahora - dias * DIA;
   const filas = await todos(db, `SELECT id, canal, fuente, creada, actualizada, mensajes, contacto, calificada, puntaje, resuelta, resultado, tema, pregunta, resumen, problemas, seguimiento, motivo, atendida, nombre, quien, prioridad, area, estado, nota, atiende, estado_en
     FROM conversaciones WHERE creada >= ? ORDER BY creada DESC`, Math.min(desde, ahora - 84 * DIA));
-  const periodo = filas.filter((f) => f.creada >= desde && !(f.canal === 'correo' && f.resultado === 'fuera_de_tema'));
+  // Email threads count by their last message (a thread from last month answered today is current); chats by when they started.
+  const periodo = filas.filter((f) => (f.canal === 'correo' ? f.actualizada : f.creada) >= desde && !(f.canal === 'correo' && f.resultado === 'fuera_de_tema'));
   // Tito's report card counts his chats only; emails (canal 'correo') join the follow-up list but are not graded as the bot.
   const cal = periodo.filter((f) => f.canal !== 'correo' && f.calificada && f.resultado !== 'fuera_de_tema');
   const est = (await uno(db, "SELECT * FROM conv_sync WHERE canal='chat'")) || {};
@@ -109,7 +110,9 @@ export async function reporte(env, dias, ahora) {
   const enCola = (f) => (f.seguimiento || f.estado === 'pendiente' || f.estado === 'contactado') && !CERRADO.has(f.estado);
   const tarjeta = (f) => ({ id: f.id, fuente: f.fuente, fecha: f.actualizada, nombre: f.nombre, quien: f.quien, area: f.area || 'otro', prioridad: f.prioridad || 'media',
     pregunta: f.pregunta, resumen: f.resumen, motivo: f.motivo, contacto: f.contacto, puntaje: f.puntaje,
-    estado: f.estado || 'nuevo', nota: f.nota, atiende: f.atiende, estadoEn: f.estado_en, manual: !f.seguimiento });
+    estado: f.estado || 'nuevo', nota: f.nota, atiende: f.atiende, estadoEn: f.estado_en, manual: !f.seguimiento, canal: f.canal === 'correo' ? 'correo' : 'chat',
+    // Nobody has touched it for two days since the person last wrote: it may have fallen through the cracks.
+    sinRespuesta: (!f.estado || f.estado === 'pendiente') && ahora - f.actualizada > SIN_RESPUESTA_MS ? Math.floor((ahora - f.actualizada) / 86_400_000) : 0 });
   const cola = periodo.filter(enCola);
   const cerradas = periodo.filter((f) => CERRADO.has(f.estado) && (f.seguimiento || f.estado_en));
   const lista = (f) => ({ id: f.id, canal: f.canal, fuente: f.fuente, fecha: f.creada, mensajes: f.mensajes, puntaje: f.puntaje, resuelta: f.resuelta === null ? null : !!f.resuelta,
@@ -118,13 +121,20 @@ export async function reporte(env, dias, ahora) {
   const areas = new Map();
   for (const f of periodo) if (f.calificada && f.resultado !== 'fuera_de_tema') { const k = f.area || 'otro', x = areas.get(k) || { area: k, n: 0, cola: 0 }; x.n++; if (enCola(f)) x.cola++; areas.set(k, x); }
   const responsables = await todos(db, 'SELECT area, nombre, telefono FROM responsables');
+  // The bodega inbox's health: of the business emails, how many already have a person on them, and how many are waiting.
+  const correos = periodo.filter((f) => f.canal === 'correo' && f.calificada && f.resultado !== 'fuera_de_tema');
+  const correoCola = correos.filter(enCola);
+  const cuentaCorreo = await uno(db, "SELECT conectada, ultima, error FROM cuentas_correo WHERE buzon='bodega.dosbuhos@gmail.com'").catch(() => null);
   return {
     dias, desde: fechaLocal(desde), hasta: fechaLocal(ahora), responsables,
     estado: { ultima: est.last_ok_at || null, intento: est.last_run_at || null, error: est.last_error || '', pendientes, historia: !!est.historia },
     resumen: { total: periodo.length, calificadas: cal.length, puntaje: promedio(cal.map((f) => f.puntaje)), resueltas: pctDe(cal.filter((f) => f.resuelta).length, cal.length),
       conProblemas: pctDe(cal.filter((f) => f.problemas !== '[]').length, cal.length), malas: cal.filter((f) => f.puntaje <= 2).length,
       bien: cal.filter((f) => f.puntaje >= 4).length, regular: cal.filter((f) => f.puntaje === 3).length,
-      seguimiento: cola.length, porAtender: cola.filter((f) => f.estado !== 'contactado').length, contactados: cola.filter((f) => f.estado === 'contactado').length, cerradas: cerradas.length },
+      seguimiento: cola.length, porAtender: cola.filter((f) => f.estado !== 'contactado').length, contactados: cola.filter((f) => f.estado === 'contactado').length, cerradas: cerradas.length,
+      correo: { negocio: correos.length, porAtender: correoCola.filter((f) => f.estado !== 'contactado').length, atendidos: correos.filter((f) => !enCola(f) || f.estado === 'contactado').length,
+        sinRespuesta: correoCola.filter((f) => (!f.estado || f.estado === 'pendiente') && ahora - f.actualizada > SIN_RESPUESTA_MS).length,
+        conectado: !!cuentaCorreo?.conectada, ultima: cuentaCorreo?.ultima || null, error: cuentaCorreo?.error || '' } },
     fuentes: [...porFuente].map(([fuente, n]) => ({ fuente, n })).sort((a, b) => b.n - a.n),
     temas: [...temas].map(([tema, xs]) => ({ tema, n: xs.length, puntaje: promedio(xs.map((x) => x.puntaje)), resueltas: pctDe(xs.filter((x) => x.resuelta).length, xs.length) })).sort((a, b) => b.n - a.n),
     areas: [...areas.values()].sort((a, b) => b.cola - a.cola || b.n - a.n),
@@ -146,6 +156,7 @@ export async function detalle(env, id) {
     area: f.area || '', estado: f.estado || '', nota: f.nota, atiende: f.atiende, estadoEn: f.estado_en };
 }
 
+export const SIN_RESPUESTA_MS = 48 * 3_600_000;
 export const ESTADOS = ['pendiente', 'contactado', 'resuelto', 'descartado', ''];
 const CERRADO = new Set(['resuelto', 'descartado']);
 

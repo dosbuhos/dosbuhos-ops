@@ -59,7 +59,7 @@ const IC = {
 };
 
 // ---------- State and address ----------
-const S = { dias: 30, sub: '', cfiltro: 'abiertas', carea: '', abrirConv: '', mesasDe: new Set(), pendTodos: false, vista: 'r', periodo: 'semana', fecha: HOY, datos: null, yo: null, abiertas: new Set(), huespedes: new Set(), lineas: new Set(), filtro: 'todo', orden: 'neto', mas: false, cargado: 0, error: null };
+const S = { dias: 30, sub: '', cfiltro: 'abiertas', carea: '', ccanal: '', abrirConv: '', mesasDe: new Set(), pendTodos: false, vista: 'r', periodo: 'semana', fecha: HOY, datos: null, yo: null, abiertas: new Set(), huespedes: new Set(), lineas: new Set(), filtro: 'todo', orden: 'neto', mas: false, cargado: 0, error: null };
 const clave = () => (S.vista === 'r' ? `r/${lunesDe(S.fecha)}` : S.vista === 'c' ? `c/${S.dias}${S.sub ? `/${S.sub}` : ''}` : `v/${S.periodo}/${S.fecha}`);
 function leerRuta() {
   // #c/30 · #c/30/tito · #c/30/a/eventos (one tag's list, the link to share) · #c/30/conv/<id> (opens one)
@@ -701,30 +701,36 @@ function pintarConversaciones(c) {
   const total = r.seguimiento + r.cerradas, atendidas = r.contactados + r.cerradas, pctA = total ? Math.round((atendidas / total) * 100) : null;
   const salud = `<div class="saludes">
     <a class="salud-btn" href="#c/${c.dias}/tito"><span>Salud de Tito</span><b>${r.puntaje == null ? '–' : String(r.puntaje).replace('.', ',')}<small>/5</small></b><span class="barra"><i style="width:${r.puntaje == null ? 0 : (r.puntaje / 5) * 100}%"></i></span><span class="ver">Ver diagnóstico ${IC.der}</span></a>
+    ${r.correo?.conectado ? (() => { const k = r.correo, pc = k.negocio ? Math.round((k.atendidos / k.negocio) * 100) : null;
+      return `<button type="button" class="salud-btn seg-salud${k.sinRespuesta ? ' con-pend' : ''}" data-ccanal="correo"><span>Correo bodega@</span><b>${pc == null ? '–' : `${pc}%`}</b><span class="barra"><i style="width:${pc || 0}%"></i></span><span class="ver">${k.negocio ? `${num(k.atendidos)} de ${cuantos(k.negocio, 'correo de negocio', 'correos de negocio')} con respuesta${k.sinRespuesta ? ` · <b class="rojo-t">${num(k.sinRespuesta)} sin respuesta</b>` : ''}` : 'Sin correos de negocio en el periodo'}</span></button>`; })() : ''}
     <div class="salud-btn seg-salud${r.porAtender ? ' con-pend' : ''}"><span>Seguimiento</span><b>${pctA == null ? '–' : `${pctA}%`}</b><span class="barra"><i style="width:${pctA || 0}%"></i></span><span class="ver">${total ? `${num(atendidas)} de ${num(total)} atendidas · ${num(r.porAtender)} sin tocar` : 'Nada que atender'}</span></div>
   </div>`;
   let h = `${subnav(c)}${aviso}<section class="bloque fig ancho seg-cab"><header><div class="con-lado"><h2>Cómo va</h2>${seg}</div>
-    <p>Las conversaciones de Tito (sitio web, Instagram y Messenger) que necesitan a una persona. Escríbele a cada quien, márcalo y deja una nota para el resto del equipo.</p></header>
+    <p>Lo que necesita a una persona: conversaciones de Tito (sitio web, Instagram y Messenger)${r.correo?.conectado ? ' y correos de bodega.dosbuhos@gmail.com' : ''}. Escríbele a cada quien, márcalo y deja una nota para el resto del equipo.</p></header>
     <div class="seg-fila"><div class="como-fue">
       <p><b>${cuantos(r.total, 'conversación', 'conversaciones')}</b>${cal ? `: ${num(r.bien)} salieron bien, ${num(r.regular)} regular y ${num(r.malas)} mal` : ''}.</p>
       ${cal ? `<div class="pila" role="img" aria-label="${num(r.bien)} bien, ${num(r.regular)} regular, ${num(r.malas)} mal">${parte(r.bien, 'bien', 'Salieron bien')}${parte(r.regular, 'regular', 'Regular')}${parte(r.malas, 'mal', 'Salieron mal')}</div>` : ''}
     </div>${salud}</div></section>`;
 
   // Status tabs, then the tag chips for that tab: the queue reads like an inbox.
-  const fil = S.cfiltro;
-  const tabs = [['abiertas', 'Por atender', r.porAtender], ['contactados', 'En contacto', r.contactados], ['cerradas', 'Cerradas', r.cerradas]];
-  const base = fil === 'cerradas' ? c.cerradas : c.seguimiento.filter((x) => (fil === 'contactados' ? x.estado === 'contactado' : x.estado !== 'contactado'));
+  const fil = S.cfiltro, deCanal = (x) => !S.ccanal || x.canal === S.ccanal;
+  const segC = c.seguimiento.filter(deCanal), cerC = c.cerradas.filter(deCanal);
+  const tabs = [['abiertas', 'Por atender', segC.filter((x) => x.estado !== 'contactado').length], ['contactados', 'En contacto', segC.filter((x) => x.estado === 'contactado').length], ['cerradas', 'Cerradas', cerC.length]];
+  // Waiting longest without anyone on it goes first: that is what falls through the cracks.
+  const base = fil === 'cerradas' ? cerC : segC.filter((x) => (fil === 'contactados' ? x.estado === 'contactado' : x.estado !== 'contactado')).sort((a, b) => (fil === 'abiertas' ? (b.sinRespuesta > 0) - (a.sinRespuesta > 0) : 0));
+  const hayCorreo = c.seguimiento.some((x) => x.canal === 'correo') || c.cerradas.some((x) => x.canal === 'correo');
+  const canales = hayCorreo ? `<div class="seg3 canal-s" role="group" aria-label="Canal">${[['', 'Todo'], ['chat', 'Chats'], ['correo', 'Correo']].map(([k, n]) => `<button type="button" data-ccanal="${k}" aria-pressed="${S.ccanal === k}">${n}</button>`).join('')}</div>` : '';
   const cuenta = new Map(); for (const x of base) cuenta.set(x.area, (cuenta.get(x.area) || 0) + 1);
   if (S.carea && !cuenta.has(S.carea)) cuenta.set(S.carea, 0);
   const chips = cuenta.size > 1 || S.carea ? `<div class="chips" role="group" aria-label="Filtrar por tema">${[...cuenta].sort((a, b) => b[1] - a[1]).map(([a, n]) => `<button type="button" class="chip a-${esc(a)}" data-carea="${esc(a)}" aria-pressed="${S.carea === a}">${esc(AREA_TXT[a] || a)} <b>${num(n)}</b></button>`).join('')}</div>` : '';
   const filas = base.filter((x) => !S.carea || x.area === S.carea);
-  const vacio = { abiertas: 'Nadie por atender. Todo lo que Tito no resolvió ya tiene a alguien encima.', contactados: 'Nadie marcado como en contacto o en pipeline.', cerradas: 'Todavía no se ha cerrado ninguna en este periodo.' }[fil];
+  const vacio = { abiertas: S.ccanal === 'correo' ? 'Ningún correo por atender.' : 'Nadie por atender. Todo lo que Tito no resolvió ya tiene a alguien encima.', contactados: 'Nadie marcado como en contacto o en pipeline.', cerradas: 'Todavía no se ha cerrado ninguna en este periodo.' }[fil];
   h += `<section class="bloque fig ancho cola"><div class="cola-top"><div class="tabs-s" role="tablist">${tabs.map(([k, t, n]) => `<button type="button" role="tab" data-cfiltro="${k}" aria-selected="${fil === k}">${t}<span class="cuenta-c${k === 'abiertas' && n ? ' rojo' : ''}">${num(n || 0)}</span></button>`).join('')}</div>
     ${c.seguimiento.length ? `<button class="btn wa" type="button" data-envio>${IC.chat}Mandar listas por WhatsApp</button>` : ''}</div>
-    ${chips}${filas.length && fil !== 'cerradas' ? barraCompartir(filas.length) : ''}${filas.length ? `<ul class="seguir">${filas.map(tarjetaSeg).join('')}</ul>` : `<p class="nota vacio-s">${vacio}</p>`}</section>`;
+    ${canales}${chips}${filas.length && fil !== 'cerradas' ? barraCompartir(filas.length) : ''}${filas.length ? `<ul class="seguir">${filas.map(tarjetaSeg).join('')}</ul>` : `<p class="nota vacio-s">${vacio}</p>`}</section>`;
 
   // Every conversation, with how it went, so anyone can spot one that needs a person and flag it.
-  const todas = c.conversaciones.filter((x) => !S.carea || x.area === S.carea);
+  const todas = c.conversaciones.filter((x) => (!S.carea || x.area === S.carea) && (!S.ccanal || (S.ccanal === 'correo' ? x.canal === 'correo' : x.canal !== 'correo')));
   if (todas.length) h += figura('Todas las conversaciones', `Las más recientes primero${S.carea ? `, solo ${esc(AREA_TXT[S.carea] || S.carea)}` : ''}. Abre una para leerla o marcarla para seguimiento.`,
     `<ul class="convs">${todas.map((x) => `<li><button type="button" data-conv="${esc(x.id)}">${fueC(x)}<span class="q">${x.nombre ? `${esc(x.nombre)}: ` : ''}${esc(x.pregunta || 'Sin calificar todavía')}</span>
       <small>${etiqueta(x.area)}${x.seguimiento ? `<b class="pend-c">${x.estado === 'contactado' ? 'En contacto' : 'Por atender'}</b> · ` : x.estado === 'resuelto' ? 'Resuelto · ' : ''}${fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}</small></button></li>`).join('')}</ul>`, { ancho: true });
@@ -752,7 +758,7 @@ function tarjetaSeg(x) {
     : `${abierto ? btnE('contactado', 'Ya le escribí') : ''}${btnE('resuelto', 'Marcar resuelto', 'listo')}${btnE('descartado', 'Descartar', 'tenue')}`;
   const quienHizo = x.estadoEn && x.estado !== 'nuevo' ? `<p class="s-est e-${esc(x.estado)}"><b>${esc(ESTADO_TXT[x.estado] || x.estado)}</b>${x.atiende ? ` por ${esc(x.atiende)}` : ''} ${hace(x.estadoEn)}</p>` : '';
   return `<li class="p-${esc(x.prioridad)} e-${esc(x.estado)}">
-    <div class="s-cab">${etiqueta(x.area)}${!cerrado ? `<span class="prio">${esc(PRIO_TXT[x.prioridad] || 'Media')}</span>` : ''}<b class="quien-n">${esc(x.nombre || 'Sin nombre')}</b>${QUIEN_TXT[x.quien] && x.quien !== 'huesped' ? `<span class="tipo">${esc(QUIEN_TXT[x.quien])}</span>` : ''}<small>${fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}</small></div>
+    <div class="s-cab">${etiqueta(x.area)}${!cerrado ? `<span class="prio">${esc(PRIO_TXT[x.prioridad] || 'Media')}</span>` : ''}<b class="quien-n">${esc(x.nombre || 'Sin nombre')}</b>${QUIEN_TXT[x.quien] && x.quien !== 'huesped' ? `<span class="tipo">${esc(QUIEN_TXT[x.quien])}</span>` : ''}<small>${fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}</small>${x.sinRespuesta ? `<span class="sin-r">Sin respuesta · ${cuantos(x.sinRespuesta, 'día', 'días')}</span>` : ''}</div>
     <p class="s-q">${esc(x.pregunta || 'Conversación')}</p>
     ${x.resumen ? `<p class="s-r">${esc(x.resumen)}</p>` : ''}
     ${x.motivo && !cerrado ? `<p class="s-m"><span>Qué hacer</span>${esc(x.motivo)}</p>` : ''}
@@ -985,7 +991,7 @@ function buscarReserva(id) { for (const d of S.datos?.dias || []) { const r = d.
 document.addEventListener('click', (e) => {
   const tip = e.target.closest('[data-t]');
   if (tip) mostrar(tip); else if (conGlobo) ocultar();
-  const el = e.target.closest('[data-abrir],[data-nueva],[data-pendientes],[data-dia],[data-periodo],[data-linea],[data-filtro],[data-orden],[data-mas],[data-reintentar],[data-ir],[data-dias],[data-conv],[data-atendida],[data-leer-conv],[data-estado],[data-cfiltro],[data-carea],[data-envio],[data-copiar-liga]');
+  const el = e.target.closest('[data-abrir],[data-nueva],[data-pendientes],[data-dia],[data-periodo],[data-linea],[data-filtro],[data-orden],[data-mas],[data-reintentar],[data-ir],[data-dias],[data-conv],[data-atendida],[data-leer-conv],[data-estado],[data-cfiltro],[data-carea],[data-envio],[data-copiar-liga],[data-ccanal]');
   if (!el) return;
   const d = el.dataset;
   if ('nueva' in d) { abrirNueva(d.nueva); }
@@ -999,6 +1005,7 @@ document.addEventListener('click', (e) => {
   else if ('mas' in d) { S.mas = !S.mas; repintarVentas(); }
   else if ('pendientes' in d) { S.pendTodos = !S.pendTodos; const y = scrollY; pintarManifiesto(S.datos); dibujar(); scrollTo(0, y); }
   else if ('dias' in d) { S.dias = Number(d.dias); ir('c'); }
+  else if ('ccanal' in d) { S.ccanal = d.ccanal; if (d.ccanal === 'correo' && el.classList.contains('salud-btn')) S.cfiltro = 'abiertas'; pintar(); if (el.classList.contains('salud-btn')) $('.cola')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   else if ('estado' in d) cambiarEstado(d.id, d.estado, { cerrar: 'cerrar' in d });
   else if ('cfiltro' in d) { S.cfiltro = d.cfiltro; repintarConv(); }
   else if ('carea' in d) { S.carea = S.carea === d.carea ? '' : d.carea; history.replaceState(null, '', ligaVista(true)); repintarConv(); }

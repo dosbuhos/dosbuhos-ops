@@ -598,3 +598,12 @@ q { font-style: italic; color: var(--muted); font-size: .9rem; } q::before { con
 #deshacer span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #deshacer button { flex: none; border: 0; border-radius: 8px; padding: 7px 12px; font: inherit; font-weight: 600; background: rgba(255,255,255,.16); color: inherit; cursor: pointer; }
 #deshacer button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* Three health cards when the bodega inbox is connected: one row, never a lone card */
+.saludes:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 720px) { .saludes:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(140px, 180px)); } }
+@media (max-width: 420px) { .saludes:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr); } }
+button.salud-btn { font: inherit; text-align: left; cursor: pointer; }
+.rojo-t { color: var(--st-falta); font-size: inherit !important; font-weight: 700 !important; font-stretch: normal !important; }
+/* Channel switch above the tag chips, and the "nobody answered" tag on a card */
+.canal-s { margin: 10px 0 2px; }
+.sin-r { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; font-size: .74rem; font-weight: 700; color: var(--st-falta); background: color-mix(in srgb, var(--st-falta) 12%, var(--card)); white-space: nowrap; }

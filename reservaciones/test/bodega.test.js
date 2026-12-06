@@ -95,7 +95,13 @@ test('the inbox becomes follow-ups: sorted by Claude, replies mark them in conta
   assert.equal((await detalle(env, 'gm:b')).estado, '');
   // Mail does not count as Tito's grades.
   const rep = await reporte(env, 7, AHORA + 3600_000);
-  assert.ok(rep);
+  assert.equal(rep.resumen.calificadas, 0);                                              // mail is not graded as Tito
+  assert.deepEqual([rep.resumen.correo.negocio, rep.resumen.correo.sinRespuesta, rep.resumen.correo.conectado], [2, 0, true]);
+  const laura = rep.seguimiento.find((x) => x.id === 'gm:a');
+  assert.deepEqual([laura.canal, laura.sinRespuesta], ['correo', 0]);
+  const tarde = await reporte(env, 7, AHORA + 3 * 86_400_000);                           // three days later, still untouched
+  assert.equal(tarde.seguimiento.find((x) => x.id === 'gm:a').sinRespuesta, 4);
+  assert.equal(tarde.resumen.correo.sinRespuesta, 2);
 });
 
 test('a reply without the tool still reads the JSON list', () => {
