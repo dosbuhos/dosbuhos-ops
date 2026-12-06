@@ -348,7 +348,9 @@ details.tabla th, details.tabla td { text-align: right; padding: 5px 3px; border
   .lado nav a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--pulso); }
   .lado .marca .logo { width: 30px; height: 30px; }
   .fab, body.con-pestanas .fab { left: auto; margin-left: 0; right: 28px; bottom: 28px; width: auto; height: auto; min-height: 52px; padding: 0 20px 0 16px; border-radius: 26px; box-shadow: 0 6px 20px rgba(5, 25, 33, .3); } .fab span { display: inline; } .fab svg { width: 22px; height: 22px; } .logo-paso { display: none; }
-  .lado .al-hub { margin-top: auto; color: var(--lado-ink); font-size: .88rem; font-weight: 600; padding: 8px; } .lado .yo { font-size: .78rem; padding: 0 8px; overflow-wrap: anywhere; }
+  .lado .al-hub { margin-top: auto; color: var(--lado-ink); font-size: .88rem; font-weight: 600; padding: 8px; } .lado .yo { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px 8px 4px; border-top: 1px solid rgba(255,255,255,.08); font-size: .82rem; }
+  .lado .yo .avatar { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.1); color: var(--lado-on); font-weight: 750; font-size: .78rem; letter-spacing: .02em; }
+  .lado .yo .quien { min-width: 0; display: grid; } .lado .yo b { color: var(--lado-on); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lado .yo small { color: var(--lado-ink); font-size: .74rem; }
   .paso { padding: 6px 18px; justify-content: flex-start; } .paso .donde { text-align: left; padding-left: 6px; flex: 0 1 auto; min-width: 240px; } .paso .recargar-ancho { margin-left: auto; display: grid; }
   main { padding: 20px 24px 60px; }
 }
@@ -693,3 +695,15 @@ button.salud-btn { font: inherit; text-align: left; cursor: pointer; }
 .subnav .cuenta-c { margin-left: 4px; }
 .subnav .cuenta-c:not(.rojo) { background: var(--soft); color: var(--muted); border: 1px solid var(--rule); min-width: 22px; height: 20px; font-size: .74rem; }
 .subnav a[aria-current="page"] .cuenta-c:not(.rojo) { background: rgba(255,255,255,.14); color: #fff; border-color: transparent; }
+
+/* Phone tab bar: short names; the sidebar: full names */
+.pestanas a .largo, .lado nav a .corto { display: none; } .lado nav a .largo { display: inline; }
+/* Health cards: the explanation wraps as text */
+.salud-btn .ver { display: block; line-height: 1.3; }
+.salud-btn .ver svg { vertical-align: -3px; }
+/* Channel switch hugs its labels */
+.canal-s { justify-self: start; width: max-content; max-width: 100%; }
+
+.r-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 0 14px; }
+.r-nav .subnav { flex: none; } .r-nav .seg3 button { min-width: 0; }
+@media (max-width: 520px) { .r-nav .seg3 { width: 100%; } }

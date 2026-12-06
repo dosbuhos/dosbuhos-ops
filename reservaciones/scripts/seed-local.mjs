@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { resenasDeMuestra, conversacionesDeMuestra } from './seed-resenas.mjs';
 
 const raiz = fileURLToPath(new URL('..', import.meta.url));
 const DIA = 86_400_000, OFF = 6 * 3_600_000;
@@ -105,6 +106,7 @@ for (let f = '2026-09-02'; f <= mas(hoy, 28); f = mas(f, 1)) {
 function cargo(f, hora, monto, exp, creado, reembolso = 0) {
   return `INSERT INTO stripe_payments (id, created_at, local_date, currency, amount_minor, refunded_minor, status, disputed, source, kind, experience_id, platform, service_date, service_time, booking_ref, card_country, application, fetched_at) VALUES ${fila(`ch_local${++ch}`, creado, new Date(creado - OFF).toISOString().slice(0, 10), 'MXN', monto, reembolso, 'succeeded', 0, 'opentable', 'experiences', exp, 'Diner Web', f, hora, '', 'MX', '', ahora)};`;
 }
+propia.push(...resenasDeMuestra(ahora), ...conversacionesDeMuestra(ahora));
 propia.push(`UPDATE sync_status SET last_run_at = ${ahora - 6 * 60_000}, last_ok_at = ${ahora - 6 * 60_000} WHERE id = 1;`);
 
 // ---- Write the files and load them into the local databases.

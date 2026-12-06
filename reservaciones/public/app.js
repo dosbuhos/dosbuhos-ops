@@ -110,8 +110,9 @@ async function cargar({ quieto = false } = {}) {
 function armazon() {
   const conVentas = !!S.yo?.ventas;
   // Everyone in Pulso follows up on conversations; sales are for managers only.
-  const lista = [['r', 'Reservaciones', IC.mesa], ...(conVentas ? [['v', 'Ventas', IC.ventas]] : []), ['c', 'Conversaciones', IC.chat], ['e', 'Reseñas', IC.estrella]];
-  const enlace = ([v, t, i]) => `<a href="${ruta(v, hoyLocal())}" ${S.vista === v ? 'aria-current="page"' : ''}>${i}<span>${t}</span></a>`;
+  // [view, name, icon, short name for the phone's tab bar]
+  const lista = [['r', 'Reservaciones', IC.mesa, 'Reservas'], ...(conVentas ? [['v', 'Ventas', IC.ventas, 'Ventas']] : []), ['c', 'Conversaciones', IC.chat, 'Mensajes'], ['e', 'Reseñas', IC.estrella, 'Reseñas']];
+  const enlace = ([v, t, i, corto]) => `<a href="${ruta(v, hoyLocal())}" ${S.vista === v ? 'aria-current="page"' : ''} aria-label="${t}">${i}<span class="largo">${t}</span><span class="corto">${corto}</span></a>`;
   const enlaces = lista.map(enlace).join('');
   // On the phone the add-reservation button sits in the middle of the tab bar on Reservaciones: leave it a slot.
   const mitad = Math.ceil(lista.length / 2);
@@ -120,7 +121,9 @@ function armazon() {
   $('#pestanas').hidden = !S.yo;
   $('#nav-lado').innerHTML = S.yo ? enlaces : '';
   document.body.classList.toggle('con-pestanas', !!S.yo);
-  $('#yo').textContent = S.yo?.nombre || '';
+  // Who is signed in: at the foot of the sidebar, plainly not a link.
+  const iniciales = (S.yo?.nombre || '').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+  $('#yo').innerHTML = S.yo ? `<span class="avatar" aria-hidden="true">${esc(iniciales || '·')}</span><span class="quien"><b>${esc(S.yo.nombre || '')}</b><small>${esc(S.yo.rol || '')}</small></span>` : '';
   // the app is Pulso; the tabs say which part is open (Eric, 23 Nov 2026: renamed from Reservaciones, no Hub back link)
   document.title = `${S.vista === 'v' ? 'Ventas' : S.vista === 'c' ? 'Conversaciones' : S.vista === 'e' ? 'Reseñas' : 'Reservaciones'} · Pulso`;
 }

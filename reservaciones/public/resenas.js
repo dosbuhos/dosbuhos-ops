@@ -50,7 +50,7 @@ export function crearResenas(H) {
           <button class="btn tenue" type="button" data-otra="${esc(x.id)}">Otra versión</button>
           <button class="btn tenue" type="button" data-ignorar="${esc(x.id)}">No requiere respuesta</button></div></div>` : '';
     return `<li class="r-item p-${esc(x.prioridad || 'baja')}${x.estrellas <= 2 ? ' mala' : ''}">
-      <div class="r-top">${estrellas(x.estrellas)}<b class="r-autor">${esc(x.autor || 'Anónimo')}</b><small>${cuandoR(x.fecha)}${x.exacta ? '' : '<span class="aprox" title="Google solo da la fecha aproximada"> aprox.</span>'}</small></div>
+      <div class="r-top">${estrellas(x.estrellas)}<b class="r-autor">${esc(x.autor || 'Anónimo')}</b><small${x.exacta ? '' : ' title="Fecha aproximada: Google solo dice “hace 3 semanas”"'}>${cuandoR(x.fecha)}</small></div>
       ${x.texto ? `<p class="r-texto">${esc(x.texto)}</p>` : '<p class="r-texto sin">Solo calificó, sin comentario.</p>'}
       ${temas || gente || quien ? `<div class="r-meta">${temas}${gente}${quien ? `<span class="r-quien">${quien}</span>` : ''}</div>` : ''}
       ${respuesta}${editor}</li>`;
@@ -141,7 +141,7 @@ export function crearResenas(H) {
   // ---------- Page ----------
   function pintar(d, main) {
     const cuerpo = S.esub === 'dicen' ? pintarDicen(d) : S.esub === 'todas' ? pintarTodas(d) : pintarResponder(d);
-    main.innerHTML = `${subnav(d)}${S.esub === 'todas' ? '' : `<div class="r-rango">${segRango(d)}</div>`}${cabecera(d)}${cuerpo}`;
+    main.innerHTML = `<div class="r-nav">${subnav(d)}${S.esub === 'todas' ? '' : segRango(d)}</div>${cabecera(d)}${cuerpo}`;
   }
   function dibujar(d) {
     const el = document.querySelector('.lienzo[data-g="r-meses"]'); if (!el || el.clientWidth < 80) return;

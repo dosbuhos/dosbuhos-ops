@@ -50,7 +50,7 @@ async function quien(request, env) {
   if (!who) return null;
   const email = String(who.email).toLowerCase();
   const admin = !!who.hubAdmin || who.role === 'admin' || lista(env.ADMIN_EMAILS).includes(email);
-  return { email, nombre: who.name || email, admin, ventas: admin || who.role === 'editor' };
+  return { email, nombre: who.name || email, admin, ventas: admin || who.role === 'editor', rol: admin ? 'Administración' : who.role === 'editor' ? 'Gerencia' : 'Anfitrión' };
 }
 
 async function api(request, env, ctx, url, yo) {
@@ -72,7 +72,7 @@ async function api(request, env, ctx, url, yo) {
     if (!yo.ventas) return mal('Las ventas son para gerencia. Pide acceso a quien administra el Hub.', 403);
     const periodo = url.searchParams.get('p') || 'semana';
     if (!PERIODOS.includes(periodo)) return mal('Periodo inválido');
-    return json({ ...(await ventas(env, periodo, d || hoy, hoy, ahora)), yo: { nombre: yo.nombre, ventas: true, admin: yo.admin } });
+    return json({ ...(await ventas(env, periodo, d || hoy, hoy, ahora)), yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: true, admin: yo.admin } });
   }
   if (M === 'POST' && p === '/sincronizar') {
     if (!yo.admin) return mal('Solo administradores', 403);
@@ -87,7 +87,7 @@ async function api(request, env, ctx, url, yo) {
   if (M === 'GET' && p === '/resenas') {
     const r = url.searchParams.get('r') || '365';
     if (!(r in RANGOS)) return mal('Periodo inválido');
-    return json({ ...(await reporteResenas(env, r, ahora)), yo: { nombre: yo.nombre, ventas: yo.ventas, admin: yo.admin } });
+    return json({ ...(await reporteResenas(env, r, ahora)), yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: yo.ventas, admin: yo.admin } });
   }
   if (M === 'POST' && p === '/resena/estado') {
     const b = await request.json().catch(() => ({}));
@@ -121,7 +121,7 @@ async function api(request, env, ctx, url, yo) {
       const dias = Number(url.searchParams.get('dias') || 30);
       if (![7, 30, 90].includes(dias)) return mal('Periodo inválido');
       const origen = env.ENVIRONMENT === 'dev' ? url.origin : (env.LISTA_ORIGIN || 'https://reservaciones.dos-buhos.workers.dev');
-      return json({ ...(await reporte(env, dias, ahora)), ligas: await ligasListas(env, origen, ahora), hoy, yo: { nombre: yo.nombre, ventas: yo.ventas, admin: yo.admin } });
+      return json({ ...(await reporte(env, dias, ahora)), ligas: await ligasListas(env, origen, ahora), hoy, yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: yo.ventas, admin: yo.admin } });
     }
     if (M === 'GET' && p === '/conversacion') {
       const c = await detalle(env, String(url.searchParams.get('id') || ''));

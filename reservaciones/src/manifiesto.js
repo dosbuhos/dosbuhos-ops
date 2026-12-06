@@ -168,7 +168,7 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
   const t = (k) => dias.reduce((a, d) => a + d.totales[k], 0);
   return {
     hoy, desde, hasta, anterior: sumarDias(desde, -7), siguiente: sumarDias(desde, 7),
-    yo: { nombre: yo.nombre, ventas: !!yo.ventas, admin: !!yo.admin },
+    yo: { nombre: yo.nombre, email: yo.email || '', rol: yo.rol || '', ventas: !!yo.ventas, admin: !!yo.admin },
     totales: { reservas: t('reservas'), personas: t('personas'), canceladas: t('canceladas'), noLlegaron: t('noLlegaron'), prepagos: dias.reduce((a, d) => a + d.prepagos.length, 0) },
     dias,
     feedDesde: FEED_DESDE, retencionDias: RETENCION_DIAS,
