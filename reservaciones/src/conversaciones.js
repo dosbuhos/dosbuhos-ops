@@ -137,7 +137,7 @@ export async function reporte(env, dias, ahora) {
   const cerradas = vigentes.filter((f) => CERRADO.has(f.estado) && (f.seguimiento || f.estado_en) && (f.estado_en || 0) >= desde);
   const lista = (f) => ({ id: f.id, canal: f.canal, fuente: f.fuente, fecha: f.creada, mensajes: f.mensajes, puntaje: f.puntaje, resuelta: f.resuelta === null ? null : !!f.resuelta,
     resultado: f.resultado, tema: f.tema, area: f.area || '', pregunta: f.pregunta, nombre: f.nombre, seguimiento: enCola(f), estado: f.estado || '',
-    problemas: JSON.parse(f.problemas || '[]').length, calificada: !!f.calificada, fueraDeTema: f.resultado === 'fuera_de_tema' });
+    problemas: JSON.parse(f.problemas || '[]').length, calificada: !!f.calificada, fueraDeTema: f.resultado === 'fuera_de_tema', asignado: f.asignado || '', actualizada: f.actualizada });
   const areas = new Map();
   for (const f of periodo) if (f.calificada && f.resultado !== 'fuera_de_tema') { const k = f.area || 'otro', x = areas.get(k) || { area: k, n: 0, cola: 0 }; x.n++; if (enCola(f)) x.cola++; areas.set(k, x); }
   const responsables = await todos(db, 'SELECT area, nombre, telefono FROM responsables');
@@ -167,7 +167,7 @@ export async function reporte(env, dias, ahora) {
     // Most urgent first, then the ones nobody has touched, then newest.
     seguimiento: cola.sort((a, b) => (RANGO[a.prioridad] ?? 1) - (RANGO[b.prioridad] ?? 1) || PIPELINE.has(a.estado) - PIPELINE.has(b.estado) || b.actualizada - a.actualizada).map(tarjeta),
     cerradas: cerradas.sort((a, b) => (b.estado_en || 0) - (a.estado_en || 0)).slice(0, 150).map(tarjeta),
-    conversaciones: periodo.slice(0, 120).map(lista),
+    conversaciones: periodo.filter((f) => !f.unida_a).sort((a, b) => b.actualizada - a.actualizada).slice(0, 200).map(lista),
   };
 }
 

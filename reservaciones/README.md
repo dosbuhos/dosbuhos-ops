@@ -191,3 +191,17 @@ saying "no cobrar aquí" adds a "Pagado en Rezdy" / "No cobrar" tag. Apply the g
   its history, so Carlos and José Luis work it there.
 - **Events pipeline beyond the web.** Luis and Melanie already add their own clients by hand (Pulso or their link); next is
   a weekly pipeline summary for Eric by stage and value.
+
+## Mensajes (Dec 2026)
+
+Four pages under one header (`public/mensajes.js`, plus the team list and Tito's page in `public/app.js`):
+- **Bandeja** (`#c/30`): what just arrived. Pulso gives each new conversation an owner as it lands (the team member
+  already working it, else whoever knows the person, else the team's first line: Eventos → Luis, Vino y mayoreo →
+  José Luis, Reservas → Michael, visits and press → Diana; `EQUIPOS` in `src/conversaciones.js`). Diana confirms with ✓,
+  picks someone else, ignores it, or joins it to the same person's other conversation (`POST /api/conversacion/ruta`).
+- **Equipos** (`#c/30/equipos`): per team, who is waiting for a first reply, the oldest, the money in play, a
+  WhatsApp reminder and the team's no-login link; a team opens its pipeline (`#c/30/eq/eventos`).
+- **Todas** (`#c/30/todas`): every conversation by day, searchable.
+- **Tito** (`#c/30/tito`): how the chatbot answers and why it didn't resolve.
+Every card shows who has it on its own row; a tap on a name assigns it (logged, with undo). A day without a first reply
+is late. Team links: `/s/todo~~~~<team>.<exp>.<sig>`.

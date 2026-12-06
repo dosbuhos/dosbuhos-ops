@@ -10,6 +10,10 @@ Human Interface Guidelines, Material 3) handle the same problems.
 - Touch targets are at least 44 × 44 px with 8 px between them. One-handed: primary actions sit low on the screen.
 - Respect dark mode with the same care as light. Selected states must be readable in both.
 
+- Readable over compact (Eric, Dec 2026): names, questions and notes get a full row and wrap; never cut a name to
+  "mag…". A card can have several rows; no narrow side columns (time, tags, grades) squeezing the text.
+- Buttons in a card or sheet are full-width rows (or equal halves of one row), never a mix of stacked and floating.
+
 ## 2. Lists show, sheets edit
 - A list card is for scanning: who, what they want, the one number that matters, status, last activity. Four to six
   lines, not a form.
@@ -31,6 +35,8 @@ Human Interface Guidelines, Material 3) handle the same problems.
 - Only show options that make sense for the current item (stages depend on the type).
 - Required input is marked and checked before saving, with the reason in plain words.
 - Labels sit above fields. Placeholder text is an example, never the label.
+- A short choice (who has it: 7 people) opens as a list right under the field, not the phone's full-screen picker;
+  one tap on a name saves it, with Deshacer. "Who has it" sits on every card as its own row (Eric's call, Dec 2026).
 
 ## 5. Hierarchy and density
 - One primary button per screen or sheet (filled); the rest are outline or text buttons.

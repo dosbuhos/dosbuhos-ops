@@ -4,6 +4,7 @@
 import { columnas, tendencia, ritmo, pesosCorto, icono } from './graficas.js';
 import { crearResenas } from './resenas.js';
 import { crearReservas } from './reservas.js';
+import { crearMensajes } from './mensajes.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -60,6 +61,8 @@ const atrCorreo = () => (enCompu() ? ' target="_blank" rel="noopener"' : '');
 
 const ic = (d, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${extra}>${d}</svg>`;
 const IC = {
+  calendario: ic('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
+  lupa: ic('<circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/>'),
   mesa: ic('<path d="M5 20a7 7 0 0 1 14 0z" transform="translate(0 -3)"/><path d="M3 20h18M12 9.500V8M10 6.500h4"/>'),
   ventas: ic('<path d="M5 20V11M10 20V5M15 20v-6M20 20V8"/>'),
   abajo: ic('<path d="M6 9l6 6 6-6"/>', ' class="gira"'),
@@ -86,19 +89,21 @@ const IC = {
 
 // ---------- State and address ----------
 const S = { esub: 'dicen', erango: '365', efiltro: { estrellas: 0, tema: '', persona: '', q: '' }, dias: 30, sub: '', cfiltro: 'abiertas', carea: '', ccanal: '', cprio: '', ctipo: '', cpersona: (() => { try { return localStorage.getItem('pulso-lista') || ''; } catch { return ''; } })(), ccierre: '', abrirConv: '', mesasDe: new Set(), pendTodos: false, vista: 'r', periodo: 'semana', fecha: HOY, datos: null, yo: null, abiertas: new Set(), huespedes: new Set(), lineas: new Set(), filtro: 'todo', orden: 'neto', mas: false, cargado: 0, error: null };
-const clave = () => (S.vista === 'e' ? `e/${S.erango}` : S.vista === 'r' ? `r/${lunesDe(S.fecha)}` : S.vista === 'c' ? `c/${S.dias}${S.sub ? `/${S.sub}` : ''}` : `v/${S.periodo}/${S.fecha}`);
+const subC = () => (S.sub === 'eq' ? `/eq/${S.cequipo || 'todos'}` : S.sub ? `/${S.sub}` : '');
+const clave = () => (S.vista === 'e' ? `e/${S.erango}` : S.vista === 'r' ? `r/${lunesDe(S.fecha)}` : S.vista === 'c' ? `c/${S.dias}${subC()}` : `v/${S.periodo}/${S.fecha}`);
 function leerRuta() {
-  // #c/30 · #c/30/tito · #c/30/a/eventos/k/correo/p/alta (a filtered list; any part optional) · #c/30/conv/<id> (opens one)
-  const c = /^#c(?:\/(7|30|90))?(?:\/(tito))?(?:\/a\/([a-z]+))?(?:\/k\/(chat|correo))?(?:\/p\/(alta|media|baja))?(?:\/t\/(venta|reserva|servicio|proveedor))?(?:\/u\/([a-z]+))?(?:\/conv\/(.+))?$/.exec(location.hash);
+  // #c/30 Bandeja · #c/30/equipos · #c/30/eq/eventos (a team's list; /a/eventos/k/correo/p/alta... filter it further)
+  // · #c/30/tito · #c/30/conv/<id> (opens one)
+  const c = /^#c(?:\/(7|30|90))?(?:\/(tito|equipos|todas|eq\/[a-z]+))?(?:\/a\/([a-z]+))?(?:\/k\/(chat|correo))?(?:\/p\/(alta|media|baja))?(?:\/t\/(venta|reserva|servicio|proveedor))?(?:\/u\/([a-z]+))?(?:\/conv\/(.+))?$/.exec(location.hash);
   const e = /^#e(?:\/(responder|dicen|todas))?(?:\/(90|365|todo))?$/.exec(location.hash);
   if (e) { S.vista = 'e'; S.esub = e[1] || 'dicen'; S.erango = e[2] || S.erango; return; }
-  if (c) { S.vista = 'c'; S.dias = Number(c[1] || S.dias); S.sub = c[2] || ''; if (!c[8]) { S.carea = c[3] || ''; S.ccanal = c[4] || ''; S.cprio = c[5] || ''; S.ctipo = c[6] || ''; S.cpersona = c[7] || (() => { try { return localStorage.getItem('pulso-lista') || ''; } catch { return ''; } })(); } S.abrirConv = c[8] ? decodeURIComponent(c[8]) : ''; return; }
+  if (c) { S.vista = 'c'; S.dias = Number(c[1] || S.dias); S.sub = c[2]?.startsWith('eq/') ? 'eq' : c[2] || ''; S.cequipo = c[2]?.startsWith('eq/') ? c[2].slice(3) : ''; if (!c[8]) { S.carea = c[3] || ''; S.ccanal = c[4] || ''; S.cprio = c[5] || ''; S.ctipo = c[6] || ''; S.cpersona = c[7] || (() => { try { return localStorage.getItem('pulso-lista') || ''; } catch { return ''; } })(); } S.abrirConv = c[8] ? decodeURIComponent(c[8]) : ''; return; }
   const m = /^#(r|v)(?:\/(dia|semana|mes|anio))?(?:\/(\d{4}-\d{2}-\d{2}))?$/.exec(location.hash);
   S.vista = m ? m[1] : 'r';
   if (m && m[2]) S.periodo = m[2];
   S.fecha = m && m[3] && !Number.isNaN(Date.parse(m[3])) ? m[3] : hoyLocal();
 }
-const ruta = (vista, fecha, periodo = S.periodo) => (vista === 'e' ? `#e/${S.esub}/${S.erango}` : vista === 'r' ? `#r/${fecha}` : vista === 'c' ? `#c/${S.dias}${S.sub ? `/${S.sub}` : ''}` : `#v/${periodo}/${fecha}`);
+const ruta = (vista, fecha, periodo = S.periodo) => (vista === 'e' ? `#e/${S.esub}/${S.erango}` : vista === 'r' ? `#r/${fecha}` : vista === 'c' ? `#c/${S.dias}${subC()}` : `#v/${periodo}/${fecha}`);
 function ir(vista, fecha, periodo) { const h = ruta(vista, fecha, periodo); if (location.hash === h) cargar(); else location.hash = h; }
 
 async function api(camino) {
@@ -130,7 +135,7 @@ async function cargar({ quieto = false } = {}) {
 }
 
 // ---------- Shell: tabs, the stepper row ----------
-const TITULO_PROPIO = new Set(['r']);
+const TITULO_PROPIO = new Set(['r', 'c']);
 function armazon() {
   document.body.dataset.vista = S.vista;
   const conVentas = !!S.yo?.ventas;
@@ -154,7 +159,10 @@ function armazon() {
   // Sections without a date stepper name themselves in the dark bar; their pages (subnav) sit in the same band.
   // Pages with their own big title (Reservas) leave the bar to the app's name, so every screen carries the Pulso mark.
   $('#titulo').textContent = S.yo && !TITULO_PROPIO.has(S.vista) ? seccion : 'Pulso';
-  const slot = $('#subnav'), conSub = S.vista === 'c' || S.vista === 'e';
+  document.body.classList.toggle('titulo-propio', TITULO_PROPIO.has(S.vista));
+  // New reservation lives in the top bar, next to refresh (Eric, 6 Dec 2026), on Reservas only.
+  $('#nueva-arriba').hidden = !(S.yo && S.vista === 'r');
+  const slot = $('#subnav'), conSub = S.vista === 'e';
   if (slot.dataset.v !== S.vista) { slot.replaceChildren(); slot.dataset.v = S.vista; }
   slot.hidden = !conSub || !S.datos || !!S.error;
 }
@@ -337,6 +345,16 @@ hoja.addEventListener('close', () => { delete hoja.dataset.tipo; if (history.sta
 addEventListener('popstate', () => { if (hoja.open) hoja.close(); });
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ir-reserva]'); if (b) ir('r', b.dataset.irReserva); });
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-cerrar-aviso]'); if (b) cerrarAviso(b); });
+// The owner lists: one open at a time; a tap outside or Escape closes it.
+function cerrarMenus(salvo) { for (const m of document.querySelectorAll('.dueno-menu:not([hidden])')) if (m !== salvo) { m.hidden = true; m.previousElementSibling?.setAttribute('aria-expanded', 'false'); } }
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-abrir-dueno]');
+  if (t) { const m = t.nextElementSibling, abrir = m.hidden; cerrarMenus(m); m.hidden = !abrir; t.setAttribute('aria-expanded', String(abrir)); if (abrir) m.querySelector('[aria-selected="true"], button')?.focus({ preventScroll: true }); return; }
+  const op = e.target.closest('[data-elegir]');
+  if (op) { cerrarMenus(); asignarDesdeTarjeta(op.dataset.id, op.dataset.elegir); return; }
+  if (!e.target.closest('.dueno-menu')) cerrarMenus();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.querySelector('.dueno-menu:not([hidden])')) { cerrarMenus(); e.stopPropagation(); } });
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ver-dia]'); if (!b) return; const f = b.dataset.verDia; if (b.dataset.modo === 'mesas') S.mesasDe.add(f); else S.mesasDe.delete(f); pintar(); });
 
 // ---- New reservation: OpenTable has no booking API for us, so this opens OpenTable's own booking page with the date,
@@ -760,8 +778,8 @@ const CLASE_TXT = { venta: 'Venta', reserva: 'Reservación', servicio: 'Duda o s
 // has gone two days without a reply. A row filters the list to that tag.
 function dineroPorTema(c) {
   const m = new Map(), fila = (a) => m.get(a) || (m.set(a, { a, juego: 0, ganado: 0, perdido: 0, riesgo: 0 }), m.get(a));
-  for (const x of c.seguimiento) { if (!x.valor) continue; const f = fila(x.area); f.juego += x.valor; if (x.sinRespuesta) f.riesgo += x.valor; }
-  for (const x of c.cerradas) { if (!x.valor) continue; if (x.estado === 'ganada') fila(x.area).ganado += x.valor; if (x.estado === 'perdida') fila(x.area).perdido += x.valor; }
+  for (const x of c.seguimiento) { if (!x.valor || (eqActivo() && x.equipo !== eqActivo())) continue; const f = fila(x.area); f.juego += x.valor; if (x.sinRespuesta) f.riesgo += x.valor; }
+  for (const x of c.cerradas) { if (!x.valor || (eqActivo() && x.equipo !== eqActivo())) continue; if (x.estado === 'ganada') fila(x.area).ganado += x.valor; if (x.estado === 'perdida') fila(x.area).perdido += x.valor; }
   const filas = [...m.values()].filter((f) => f.juego || f.ganado || f.perdido).sort((a, b) => b.juego - a.juego);
   if (!filas.length) return '';
   const t = filas.reduce((s, f) => ({ juego: s.juego + f.juego, ganado: s.ganado + f.ganado, perdido: s.perdido + f.perdido, riesgo: s.riesgo + f.riesgo }), { juego: 0, ganado: 0, perdido: 0, riesgo: 0 });
@@ -775,36 +793,21 @@ const PIPELINE = new Set(['contactado', 'propuesta']), CERRADO_C = new Set(['gan
 const etiqueta = (a) => (a ? `<span class="tag a-${esc(a)}">${esc(AREA_TXT[a] || a)}</span>` : '');
 // How a conversation went, in words a host would use: 4–5 went well, 3 so-so, 1–2 went badly.
 const como = (p) => (p == null ? '' : p >= 4 ? 'bien' : p >= 3 ? 'regular' : 'mal');
-const COMO_TXT = { bien: 'Salió bien', regular: 'Regular', mal: 'Salió mal' };
+const COMO_TXT = { bien: 'Resolvió', regular: 'A medias', mal: 'No resolvió' };
 const fueC = (x) => (x.calificada === false || x.puntaje == null ? '<span class="fue pend">Sin calificar</span>' : x.fueraDeTema ? '<span class="fue fuera">Saludo o spam</span>' : `<span class="fue ${como(x.puntaje)}">${COMO_TXT[como(x.puntaje)]}</span>`);
 
 // Two pages inside Conversaciones: the follow-up inbox and Tito's detailed report card.
 const subnav = (c) => `<nav class="subnav" aria-label="Conversaciones"><a href="${ligaVista(true).replace(/^#c\/\d+/, `#c/${c.dias}`)}" ${S.sub ? '' : 'aria-current="page"'}>Seguimiento</a><a href="#c/${c.dias}/tito" ${S.sub === 'tito' ? 'aria-current="page"' : ''}>Salud de Tito</a></nav>`;
 function pintarConversaciones(c) {
   $('#paso').hidden = true; $('#nueva-paso').hidden = true;
-  main.dataset.sub = S.sub || 'seguimiento';
+  main.dataset.sub = S.sub || 'bandeja';
   if (S.sub === 'tito') return pintarSaludTito(c);
-  const r = c.resumen, e = c.estado;
-  const seg = `<div class="seg3" role="group" aria-label="Periodo">${[[7, '7 días'], [30, '30 días'], [90, '90 días']].map(([k, n]) => `<button type="button" data-dias="${k}" aria-pressed="${c.dias === k}">${n}</button>`).join('')}</div>`;
-  const aviso = e.error ? avisoC('conv-error', `${IC.alerta}<p><b>No se pudieron leer las conversaciones nuevas.</b> Se reintenta solo cada hora; lo de abajo es lo último que se leyó.${detalleErr(e.error, 'conversaciones')}</p>`)
-    : !e.ultima ? `<div class="aviso">${IC.info}<p>Todavía no se han leído conversaciones. Se leen y califican cada hora${S.yo?.admin ? '; o <button class="enlace" type="button" data-leer-conv>léelas ahora</button>' : ''}.</p></div>` : '';
-
-  // How the period went, at a glance: one stacked bar of good / so-so / bad, and the door to Tito's report card.
-  const cal = r.bien + r.regular + r.malas;
-  const parte = (n, cls, t) => (n ? `<i class="${cls}" style="flex:${n}" data-t="${esc(`${t}: ${n}`)}"></i>` : '');
-  // Two health numbers side by side: how well Tito answers, and how much of what he left has a person on it.
-  const total = r.seguimiento + r.cerradas, atendidas = r.contactados + r.cerradas, pctA = total ? Math.round((atendidas / total) * 100) : null;
-  const salud = `<div class="saludes">
-    <a class="salud-btn" href="#c/${c.dias}/tito"><span>Salud de Tito</span><b>${r.puntaje == null ? '–' : r.puntaje.toFixed(1)}<small>/5</small></b><span class="barra"><i style="width:${r.puntaje == null ? 0 : (r.puntaje / 5) * 100}%"></i></span><span class="ver">Ver diagnóstico ${IC.der}</span></a>
-    ${r.correo?.conectado ? (() => { const k = r.correo, pc = k.negocio ? Math.round((k.atendidos / k.negocio) * 100) : null;
-      return `<button type="button" class="salud-btn seg-salud${k.sinRespuesta ? ' con-pend' : ''}" data-ccanal="correo"><span>Correos contestados</span><b>${pc == null ? '–' : `${pc}%`}</b><span class="barra"><i style="width:${pc || 0}%"></i></span><span class="ver">${k.negocio ? `${num(k.atendidos)} de ${num(k.negocio)} con respuesta${k.sinRespuesta ? ` · <b class="rojo-t">${num(k.sinRespuesta)} sin respuesta</b>` : ''}` : 'Sin correos de negocio en el periodo'}</span></button>`; })() : ''}
-    <div class="salud-btn seg-salud${r.porAtender ? ' con-pend' : ''}"><span>Seguimiento</span><b>${pctA == null ? '–' : `${pctA}%`}</b><span class="barra"><i style="width:${pctA || 0}%"></i></span><span class="ver">${total ? `${num(atendidas)} de ${num(total)} atendidas · ${num(r.porAtender)} sin tocar` : 'Nada que atender'}</span></div>
-  </div>`;
-  let h = `${subnav(c)}${aviso}<section class="bloque fig ancho seg-cab"><header><div class="con-lado"><h2>Cómo va</h2>${seg}</div></header>
-    <div class="seg-fila"><div class="como-fue">
-      <p><b>${cuantos(r.total, 'conversación', 'conversaciones')}</b>${cal ? `: ${num(r.bien)} salieron bien, ${num(r.regular)} regular y ${num(r.malas)} mal` : ''}.</p>
-      ${cal ? `<div class="pila" role="img" aria-label="${num(r.bien)} bien, ${num(r.regular)} regular, ${num(r.malas)} mal">${parte(r.bien, 'bien', 'Salieron bien')}${parte(r.regular, 'regular', 'Regular')}${parte(r.malas, 'mal', 'Salieron mal')}</div>` : ''}
-    </div>${salud}</div></section>`;
+  if (S.sub !== 'eq') return MV.pintar(c, main, S.sub);
+  // A team's page (or every team's): back to Equipos, the team and its people, then its pipeline.
+  const e = c.estado;
+  const aviso = e.error ? avisoC('conv-error', `${IC.alerta}<p><b>No se pudieron leer las conversaciones nuevas.</b> Se reintenta solo cada hora; lo de abajo es lo último que se leyó.</p>`, 'r2-aviso') : '';
+  let h = `<div class="m2">${MV.cabeceraEquipo(c, S.cequipo)}${aviso}`;
+  if (eqActivo() && S.cpersona && S.cpersona !== 'nadie' && !(c.equipos?.[eqActivo()]?.gente || []).includes(S.cpersona)) S.cpersona = '';
 
   // Status tabs, then one Filtrar button (channel, tag, priority in a sheet) and the active filters as removable chips.
   const fil = S.cfiltro, q = cola(c), { tabs, filas, bin, cierres } = q;
@@ -812,7 +815,8 @@ function pintarConversaciones(c) {
   const activos = filtrosActivos();
   const vacio = activos.length ? 'Nada con estos filtros.' : { abiertas: 'Nadie por atender. Todo lo que Tito no resolvió ya tiene a alguien encima.', contactados: 'Nadie en contacto sin propuesta.', propuesta: 'Ninguna propuesta esperando respuesta.', cerradas: 'Todavía no se ha cerrado ninguna en este periodo.', ignoradas: 'La papelera está vacía.' }[fil];
   // Whose list: the people are the departments (Luis = eventos, Carlos and José Luis = vino). Remembered on this device.
-  const lista = `<label class="lista-de"><span>Lista de</span><select data-lista><option value="">Todos</option>${Object.entries(EQUIPO).map(([k, t]) => `<option value="${k}"${S.cpersona === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}<option value="nadie"${S.cpersona === 'nadie' ? ' selected' : ''}>Sin asignar</option></select></label>`;
+  const deEq = eqActivo() ? (c.equipos?.[eqActivo()]?.gente || []) : Object.keys(EQUIPO);
+  const lista = `<label class="lista-de"><span>Lista de</span><select data-lista><option value="">${eqActivo() ? 'Todo el equipo' : 'Todos'}</option>${deEq.map((k) => `<option value="${k}"${S.cpersona === k ? ' selected' : ''}>${esc(EQUIPO[k] || k)}</option>`).join('')}<option value="nadie"${S.cpersona === 'nadie' ? ' selected' : ''}>Sin asignar</option></select></label>`;
   h += `<section class="bloque fig ancho cola">${lista}<div class="tabs-s" role="tablist">${tabs.map(([k, t, n]) => `<button type="button" role="tab" data-cfiltro="${k}" aria-selected="${fil === k}" aria-label="${t}"><span class="t-largo">${t}</span><span class="t-corto" aria-hidden="true">${{ abiertas: 'Atender', contactados: 'Contacto', propuesta: 'Propuesta', cerradas: 'Cerradas' }[k] || t}</span><span class="cuenta-c${k === 'abiertas' && n ? ' rojo' : ''}">${num(n || 0)}</span></button>`).join('')}</div>
     ${dineroPorTema(c)}
     <div class="cola-ctl"><button class="btn filtrar-b${activos.length ? ' activo' : ''}" type="button" data-filtrar>${IC.filtro}Filtrar${activos.length ? ` <b>${activos.length}</b>` : ''}</button>
@@ -824,19 +828,15 @@ function pintarConversaciones(c) {
     ${filas.length ? `<ul class="seguir">${filas.map(tarjetaSeg).join('')}</ul>` : `<p class="nota vacio-s">${vacio}</p>`}
     ${fil === 'ignoradas' ? '<p class="papelera"><button type="button" class="enlace" data-cfiltro="abiertas">Volver a Por atender</button></p>' : bin ? `<p class="papelera"><button type="button" class="enlace" data-cfiltro="ignoradas">${IC.equis}Papelera (${num(bin)})</button></p>` : ''}</section>`;
 
-  // Every conversation, with how it went, so anyone can spot one that needs a person and flag it.
-  const todas = c.conversaciones.filter((x) => (!S.carea || x.area === S.carea) && (!S.ccanal || (S.ccanal === 'correo' ? x.canal === 'correo' : x.canal !== 'correo')));
-  if (todas.length) h += figura('Todas las conversaciones', `Las más recientes primero${S.carea ? `, solo ${esc(AREA_TXT[S.carea] || S.carea)}` : ''}. Abre una para leerla o marcarla para seguimiento.`,
-    `<ul class="convs">${todas.map((x) => `<li><button type="button" data-conv="${esc(x.id)}">${fueC(x)}<span class="q">${x.nombre ? `${esc(x.nombre)}: ` : ''}${esc(x.pregunta || 'Sin calificar todavía')}</span>
-      <small>${etiqueta(x.area)}${x.seguimiento ? `<b class="pend-c">${esc(ESTADO_TXT[x.estado] || 'Por atender')}</b> · ` : CERRADO_C.has(x.estado) ? `${esc(ESTADO_TXT[x.estado])} · ` : ''}${fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}</small></button></li>`).join('')}</ul>`, { ancho: true });
-  h += `<div class="pie"><p>${e.ultima ? `Leídas de Chatbase ${hace(e.ultima)}` : 'Aún sin leer'}${e.pendientes ? `; ${cuantos(e.pendientes, 'conversación espera', 'conversaciones esperan')} calificación (se califican 45 minutos después del último mensaje)` : ''}. Las transcripciones se borran de aquí a los 120 días; siguen en Chatbase.</p></div>`;
+  h += '</div>';
   main.innerHTML = h;
 }
 
 // ---------- The follow-up queue: status tab, then filters (channel, tag, priority) ----------
 const PRIO_TXT = { alta: 'Urgente', media: 'Normal', baja: 'Baja' };
 const CANAL_TXT = { chat: 'Chats', correo: 'Correo', manual: 'Agregadas a mano' };
-const pasa = (x, { canal = S.ccanal, area = S.carea, prio = S.cprio, tipo = S.ctipo, persona = S.cpersona } = {}) => (!canal || x.canal === canal) && (!area || x.area === area) && (!prio || x.prioridad === prio) && (!tipo || x.tipo === tipo) && (!persona || (persona === 'nadie' ? !x.asignado : x.asignado === persona));
+const eqActivo = () => (S.vista === 'c' && S.sub === 'eq' && S.cequipo && S.cequipo !== 'todos' ? S.cequipo : '');
+const pasa = (x, { canal = S.ccanal, area = S.carea, prio = S.cprio, tipo = S.ctipo, persona = S.cpersona } = {}) => (!eqActivo() || x.equipo === eqActivo()) && (!canal || x.canal === canal) && (!area || x.area === area) && (!prio || x.prioridad === prio) && (!tipo || x.tipo === tipo) && (!persona || (persona === 'nadie' ? !x.asignado : x.asignado === persona));
 function cola(c) {
   const fil = S.cfiltro;
   // Tabs follow the pipeline; Cerradas splits into won / lost / resolved; ignored ones go to a bin below the list.
@@ -971,7 +971,7 @@ async function cambiarPrio(id, prioridad, { deshacible = true, quieto = false } 
 
 // One person to get back to: who, what they wanted, what to do, how to reach them, and the team's status and note.
 // The address of what is on screen: the follow-up list, filtered by tag if one is picked. This is the link to share.
-const ligaVista = (soloHash = false) => `${soloHash ? '' : `${location.origin}${location.pathname}`}#c/${S.dias}${S.carea ? `/a/${S.carea}` : ''}${S.ccanal ? `/k/${S.ccanal}` : ''}${S.cprio ? `/p/${S.cprio}` : ''}${S.ctipo ? `/t/${S.ctipo}` : ''}${S.cpersona ? `/u/${S.cpersona}` : ''}`;
+const ligaVista = (soloHash = false) => `${soloHash ? '' : `${location.origin}${location.pathname}`}#c/${S.dias}${S.sub === 'eq' ? subC() : ''}${S.carea ? `/a/${S.carea}` : ''}${S.ccanal ? `/k/${S.ccanal}` : ''}${S.cprio ? `/p/${S.cprio}` : ''}${S.ctipo ? `/t/${S.ctipo}` : ''}${S.cpersona ? `/u/${S.cpersona}` : ''}`;
 // The link sent to whoever handles a tag: opens without signing in (src/lista-publica.js); falls back to Pulso's own page.
 const ligaLista = (area) => (area ? S.datos?.ligas?.[area] : S.ligaFiltro) || ligaVista();
 function barraCompartir(n) {
@@ -986,17 +986,26 @@ function barraCompartir(n) {
 // reach the person, or Actualizar (a sheet). The full conversation opens from the title.
 const quienValor = (x) => (x.valorFijo ? String(x.valorBase || 'Puesto por el equipo') : 'Estimado por Claude');
 // The people to pick from, grouped by team (Eventos: Luis and Melanie...), each person once.
-function opcionesGente(actual) {
+function gruposGente() {
   const visto = new Set(), grupos = [];
   for (const e of Object.values(S.datos?.equipos || {})) { const g = e.gente.filter((k) => !visto.has(k) && EQUIPO[k]); g.forEach((k) => visto.add(k)); if (g.length) grupos.push([e.nombre, g]); }
   const resto = Object.keys(EQUIPO).filter((k) => !visto.has(k)); if (resto.length) grupos.push(['Dirección', resto]);
-  return `<option value=""${actual ? '' : ' selected'}>Sin asignar</option>${grupos.map(([n, g]) => `<optgroup label="${esc(n)}">${g.map((k) => `<option value="${k}"${k === actual ? ' selected' : ''}>${esc(EQUIPO[k])}</option>`).join('')}</optgroup>`).join('')}`;
+  return grupos;
 }
-// Who has it, right on the card (Eric, 6 Dec 2026): pick a name and it's on their list at once; "Sin asignar" stands
-// out so Diana sees what still needs an owner. The native picker opens on tap; the box shows the name.
-const corto = (k) => (k === 'joseluis' ? 'José Luis' : String(EQUIPO[k] || k).split(' ')[0]);   // first names are unique on the team
-const duenoCampo = (x) => `<label class="s-dueno${x.asignado ? '' : ' nadie'}"><span class="s-dueno-t"><small>${x.asignado ? 'La tiene' : 'Sin asignar'}</small><b>${x.asignado ? esc(corto(x.asignado)) : 'Asignar'}</b></span>${IC.abajo}
-  <select data-asignar="${esc(x.id)}" aria-label="${esc(`Quién atiende a ${x.nombre || 'esta persona'}`)}">${opcionesGente(x.asignado || '')}</select></label>`;
+const corto = (k) => (k === 'joseluis' ? 'José Luis' : String(EQUIPO[k] || k).split(' ')[0]);
+// Who has it, on its own row of the card (Eric, 6 Dec 2026): full name; tapping opens a short list right under it
+// (not the phone's full-screen picker); a tap on a name assigns at once. "Sin asignar" stands out.
+// extra: more choices after the people (the Bandeja adds "Unir" and "Ignorar"); attr: the data attribute a choice carries.
+function menuDueno(x, { attr = 'data-elegir', valor = (k) => k, extra = [], sub = '' } = {}) {
+  const id = `dm-${String(x.id).replace(/[^a-z0-9]/gi, '')}`, actual = x.asignado || '';
+  const op = (v, t, si) => `<button type="button" role="option" aria-selected="${si}" ${attr}="${esc(v)}" data-id="${esc(x.id)}">${esc(t)}${si ? IC.palomita : ''}</button>`;
+  return `<div class="dueno"><button type="button" class="s-dueno${actual ? '' : ' nadie'}" data-abrir-dueno aria-haspopup="listbox" aria-expanded="false" aria-controls="${id}">
+      <span class="s-dueno-t"><small>${esc(sub || (actual ? 'La tiene' : 'Sin asignar'))}</small><b>${actual ? esc(EQUIPO[actual] || actual) : 'Elegir quién'}</b></span>${IC.abajo}</button>
+    <div class="dueno-menu" id="${id}" role="listbox" aria-label="Quién la atiende" hidden>
+      ${gruposGente().map(([n, g]) => `<div class="dm-g"><span>${esc(n)}</span>${g.map((k) => op(valor(k), EQUIPO[k], k === actual)).join('')}</div>`).join('')}
+      <div class="dm-g dm-otra">${extra.map(([v, t]) => op(v, t, false)).join('')}${attr === 'data-elegir' && actual ? op('', 'Quitar: sin asignar', false) : ''}</div></div></div>`;
+}
+const duenoCampo = (x) => menuDueno(x);
 async function asignarDesdeTarjeta(id, a, { deshacible = true } = {}) {
   const x = [...(S.datos?.seguimiento || []), ...(S.datos?.cerradas || [])].find((y) => y.id === id), antes = x?.asignado || '';
   if (x) { x.asignado = a; x.rutaEn = a ? Date.now() : null; repintarConv(); }
@@ -1017,8 +1026,8 @@ function tarjetaSeg(x) {
     <button class="s-q" type="button" data-conv="${esc(x.id)}" aria-label="${esc(`Ver conversación: ${x.pregunta || 'Conversación'}`)}"><span>${esc(x.pregunta || 'Conversación')}</span>${IC.der}</button>
     ${x.valor ? `<p class="s-valor"><b>${mxn(x.valor)}</b><small>${esc(quienValor(x))}</small></p>` : ''}
     ${ult}
-    <div class="s-pies">${contacto ? `<div class="s-acc"><div class="contacto-s">${contacto}</div></div>` : ''}
-      <div class="s-pie">${cerrado ? '<span></span>' : duenoCampo(x)}<button class="btn pri" type="button" data-actualizar="${esc(x.id)}">Actualizar</button></div></div></li>`;
+    <div class="s-pies">${cerrado ? '' : duenoCampo(x)}${contacto ? `<div class="s-acc"><div class="contacto-s">${contacto}</div></div>` : ''}
+      <button class="btn pri s-act" type="button" data-actualizar="${esc(x.id)}">Actualizar</button></div></li>`;
 }
 
 // The update sheet: stage as tappable rows (only the stages that fit the type), a few words on what happened, then the
@@ -1056,23 +1065,27 @@ function abrirActualizar(id) {
 function pintarSaludTito(c) {
   const r = c.resumen;
   const seg = `<div class="seg3" role="group" aria-label="Periodo">${[[7, '7 días'], [30, '30 días'], [90, '90 días']].map(([k, n]) => `<button type="button" data-dias="${k}" aria-pressed="${c.dias === k}">${n}</button>`).join('')}</div>`;
-  let h = `${subnav(c)}<section class="bloque fig ancho conv-cab"><header><div class="con-lado"><h2>Salud de Tito</h2>${seg}</div><p>Claude califica cada conversación terminada como lo haría un buen anfitrión.</p></header>`;
+  let h = `<div class="m2">${MV.cabecera(c, 'tito')}<section class="bloque fig ancho conv-cab"><header><div class="con-lado"><h2>Cómo contesta Tito</h2>${seg}</div><p>Claude revisa cada conversación terminada: si Tito le dio a la persona lo que buscaba. Es sobre el chatbot, no sobre el equipo.</p></header>`;
   if (!r.total) h += `<p class="nota">Sin conversaciones en estos ${c.dias} días.</p></section>`;
   else {
     const barra = (v) => `<span class="barra"><i style="width:${Math.max(0, Math.min(100, v || 0))}%"></i></span>`;
+    // Resolved, half, not: in Tito's terms, with the reasons right below in "Por qué no resolvió".
+    const cal = r.bien + r.regular + r.malas, parte = (n, cls, t) => (n ? `<i class="${cls}" style="flex:${n}" data-t="${esc(`${t}: ${n}`)}"></i>` : '');
+    if (cal) h += `<div class="como-fue tito-fue"><p><b>${num(r.bien)}</b> resolvió · <b>${num(r.regular)}</b> a medias · <b>${num(r.malas)}</b> no resolvió</p>
+      <div class="pila" role="img" aria-label="${num(r.bien)} resolvió, ${num(r.regular)} a medias, ${num(r.malas)} no resolvió">${parte(r.bien, 'bien', 'Resolvió')}${parte(r.regular, 'regular', 'A medias')}${parte(r.malas, 'mal', 'No resolvió')}</div></div>`;
     h += `<div class="cifras-c">
       <div><b>${r.puntaje == null ? '–' : r.puntaje.toFixed(1)}<small>/5</small></b><span>calificación promedio</span>${barra(r.puntaje == null ? 0 : (r.puntaje / 5) * 100)}</div>
       <div><b>${r.resueltas == null ? '–' : `${r.resueltas}%`}</b><span>obtuvo lo que buscaba</span>${barra(r.resueltas)}</div>
-      <div><b>${num(r.malas)}</b><span>${r.malas === 1 ? 'conversación mala' : 'conversaciones malas'} (1 o 2)</span></div>
-      <div><b>${r.seguimiento + r.cerradas ? `${Math.round(((r.contactados + r.cerradas) / (r.seguimiento + r.cerradas)) * 100)}%` : '–'}</b><span>del seguimiento atendido (${num(r.porAtender)} sin tocar)</span>${barra(r.seguimiento + r.cerradas ? ((r.contactados + r.cerradas) / (r.seguimiento + r.cerradas)) * 100 : 0)}</div>
+      <div><b>${num(r.malas)}</b><span>no ${r.malas === 1 ? 'resolvió' : 'resolvió'} (calificación 1 o 2)</span></div>
+      <div><b>${num(r.seguimiento + r.cerradas)}</b><span>${r.seguimiento + r.cerradas === 1 ? 'necesitó' : 'necesitaron'} a una persona del equipo</span></div>
     </div>
     <p class="iva">${cuantos(r.total, 'conversación', 'conversaciones')}${r.total - r.calificadas > 0 ? `, ${num(r.calificadas)} calificadas (saludos sueltos y spam no cuentan)` : ''}. ${c.fuentes.map((f) => `${fuenteTxt(f.fuente)} ${num(f.n)}`).join(', ')}.</p></section>`;
   }
-  if (c.arreglos.length) h += figura('Qué arreglar', 'Lo que más falla, con lo que dijo Tito y el cambio sugerido. Nada se cambia solo: revísalo antes de pegarlo en Chatbase.',
+  if (c.arreglos.length) h += figura('Por qué no resolvió', 'Lo que más falla, con lo que dijo Tito y el arreglo sugerido. Nada se cambia solo: revísalo antes de pegarlo en Chatbase.',
     `<div class="arreglos">${c.arreglos.map((g) => `<details${g === c.arreglos[0] ? ' open' : ''}><summary><b>${esc(TIPO_TXT[g.tipo] || g.tipo)}</b><span class="cuenta">${num(g.n)}</span>${IC.abajo}</summary>
       <ul>${g.ejemplos.map((x) => `<li>${x.cita ? `<q>${esc(x.cita)}</q>` : ''}<p class="arreglo"><span>Arreglo sugerido</span>${esc(x.arreglo)}</p><button class="enlace" type="button" data-conv="${esc(x.id)}">${fuenteTxt(x.fuente)}, ${fDiaMes(x.fecha)} · ${esc(TEMA_TXT[x.tema] || '')} · ver conversación</button></li>`).join('')}</ul></details>`).join('')}</div>`, { ancho: true });
-  else if (r.malas) h += figura('Qué arreglar', '', `<p class="nota">Sin un patrón repetido; revisa las conversaciones que <a href="#c/${c.dias}">salieron mal en Seguimiento</a>.</p>`, { ancho: true });
-  else if (r.calificadas) h += figura('Qué arreglar', '', '<p class="nota">Sin problemas detectados en estas conversaciones.</p>', { ancho: true });
+  else if (r.malas) h += figura('Por qué no resolvió', '', `<p class="nota">Sin un patrón repetido. Ábrelas en <a href="#c/${c.dias}/todas">Todas</a>: son las que dicen "Tito no resolvió".</p>`, { ancho: true });
+  else if (r.calificadas) h += figura('Por qué no resolvió', '', '<p class="nota">Tito resolvió todo lo que se le preguntó en estos días.</p>', { ancho: true });
   if (c.tendencia.some((x) => x.n)) h += figura('Semana a semana', 'Calificación promedio, de 1 a 5.', '<div class="lienzo" data-g="conv"></div>', { ancho: true });
   // The two breakdowns pair up side by side; one alone takes the full width so no card sits half empty.
   const solo = !(c.areas.length && c.temas.length);
@@ -1080,6 +1093,8 @@ function pintarSaludTito(c) {
     `<ol class="rango">${c.areas.map((t) => `<li><span class="nom">${esc(AREA_TXT[t.area] || t.area)}</span><span class="val">${num(t.n)}</span><span class="barra"><i style="width:${(t.n / Math.max(...c.areas.map((x) => x.n))) * 100}%"></i></span><span class="ap">${t.cola ? `${num(t.cola)} por atender` : 'nada pendiente'}</span></li>`).join('')}</ol>`, { ancho: solo });
   if (c.temas.length) h += figura('Por tipo de pregunta', 'Qué tan bien sale cada tipo de pregunta.',
     `<ol class="rango">${c.temas.map((t) => `<li><span class="nom">${esc(TEMA_TXT[t.tema] || t.tema)}</span><span class="val">${t.puntaje == null ? '–' : t.puntaje.toFixed(1)}</span><span class="barra"><i style="width:${((t.puntaje || 0) / 5) * 100}%"></i></span><span class="ap">${cuantos(t.n, 'conversación', 'conversaciones')}${t.resueltas != null ? `, ${t.resueltas}% resueltas` : ''}</span></li>`).join('')}</ol>`, { ancho: solo });
+  const est = c.estado || {};
+  h += `<div class="pie"><p>${est.ultima ? `Leídas de Chatbase ${hace(est.ultima)}` : 'Aún sin leer'}${est.pendientes ? `; ${cuantos(est.pendientes, 'conversación espera', 'conversaciones esperan')} revisión (se revisan 45 minutos después del último mensaje)` : ''}. Las transcripciones se borran de aquí a los 120 días; siguen en Chatbase.</p></div></div>`;
   main.innerHTML = h;
 }
 
@@ -1096,9 +1111,9 @@ async function abrirConversacion(id) {
   const contactoFila = `<div class="s-acc"><div class="contacto-s">${botonesContacto(c, { corto: true })}${btnReenviar(c)}</div></div>`;
   const control = enCola
     ? `<div class="aviso">${IC.alerta}<p><b>${esc(ESTADO_TXT[est] || 'Por atender')}${c.prioridad === 'alta' ? ' · urgente' : ''}.</b> ${esc(c.motivo)}${c.contacto ? ` Contacto: ${esc(c.contacto)}.` : ''}</p></div>
-       ${contactoFila}<div class="s-pie">${duenoCampo(c)}<button class="btn pri" type="button" data-actualizar="${esc(c.id)}">Actualizar</button></div>`
-    : cerrado ? `${contactoFila}<div class="s-pie"><span></span><button class="btn pri" type="button" data-actualizar="${esc(c.id)}">Actualizar</button></div>`
-    : `${contactoFila}<div class="s-pie"><span></span><button class="btn" type="button" data-estado="pendiente" data-id="${esc(c.id)}" data-cerrar>${IC.alerta}Marcar para seguimiento</button></div>`;
+       <div class="s-pies">${duenoCampo(c)}${contactoFila}<button class="btn pri s-act" type="button" data-actualizar="${esc(c.id)}">Actualizar</button></div>`
+    : cerrado ? `<div class="s-pies">${contactoFila}<button class="btn pri s-act" type="button" data-actualizar="${esc(c.id)}">Actualizar</button></div>`
+    : `<div class="s-pies">${contactoFila}<button class="btn s-act" type="button" data-estado="pendiente" data-id="${esc(c.id)}" data-cerrar>${IC.alerta}Marcar para seguimiento</button></div>`;
   hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
     <div class="cuerpo">
       <div class="encab"><span class="cuando">${fuenteTxt(c.fuente)} · ${mayus(fLargo(fechaDe(c.fecha)))}, ${horaDe(c.fecha)}</span>
@@ -1293,6 +1308,7 @@ document.addEventListener('click', (e) => {
   if (tip) mostrar(tip); else if (conGlobo) ocultar();
   if (S.vista === 'e') { const r = e.target.closest(R.selector); if (r) { R.alTocar(r); return; } }
   if (S.vista === 'r') { const r = e.target.closest(RV.selector); if (r && RV.alTocar(r)) return; }
+  if (S.vista === 'c') { const m = e.target.closest(MV.selector); if (m && MV.alTocar(m)) return; }
   const el = e.target.closest('[data-abrir],[data-nueva],[data-pendientes],[data-dia],[data-periodo],[data-linea],[data-filtro],[data-orden],[data-mas],[data-reintentar],[data-ir],[data-dias],[data-conv],[data-atendida],[data-leer-conv],[data-estado],[data-cfiltro],[data-carea],[data-envio],[data-copiar-liga],[data-ccanal],[data-filtrar],[data-fset],[data-fquitar],[data-agregar],[data-ccierre],[data-actualizar]');
   if (!el) return;
   const d = el.dataset;
@@ -1329,8 +1345,8 @@ document.addEventListener('click', (e) => {
 document.addEventListener('input', (e) => { if (S.vista === 'e') R.alEscribir(e); });
 document.addEventListener('change', (e) => {
   if (S.vista === 'e' && R.alCambiar(e)) return;
+  if (S.vista === 'c' && MV.alCambiar(e)) return;
   const el = e.target.closest?.('[data-nota]'); if (el) guardarNota(el.dataset.nota, el.value);
-  const as = e.target.closest?.('[data-asignar]'); if (as) { asignarDesdeTarjeta(as.dataset.asignar, as.value); return; }
   const li = e.target.closest?.('[data-lista]'); if (li) { try { localStorage.setItem('pulso-lista', li.value); } catch { /* private mode */ } ponerFiltro('persona', li.value); return; }
   const fu = e.target.closest?.('.s-upd'); if (fu && e.target.name === 'estado') fu.classList.toggle('mueve', e.target.value !== fu.dataset.antes);
   if (fu && e.target.name === 'tipo') { const v = fu.estado.value; const cont = fu.querySelector('.s-etapas'); if (cont) cont.innerHTML = radiosEtapa(e.target.value, v); else fu.estado.innerHTML = opcionesEtapa(e.target.value, v); }
@@ -1339,6 +1355,7 @@ document.addEventListener('change', (e) => {
   const r = e.target.closest?.('[data-resp-n],[data-resp-t]'); if (r) guardarResp(r.dataset.respN || r.dataset.respT);
   const a = e.target.closest?.('[data-area-conv]'); if (a) fetch('api/conversacion/area', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: a.dataset.areaConv, area: a.value }) }).then(() => cargar({ quieto: true })).catch(() => {});
 });
+document.addEventListener('input', (e) => { if (S.vista === 'c') MV.alEscribir(e); });
 document.addEventListener('toggle', (e) => { if (e.target.classList?.contains('dinero')) S.dineroAbierto = e.target.open; }, true);
 document.addEventListener('submit', (e) => { const f = e.target.closest('.s-upd'); if (f) { e.preventDefault(); guardarUpd(f); } const n = e.target.closest('.s-nueva'); if (n) { e.preventDefault(); guardarNueva(n); } });
 document.addEventListener('keydown', (e) => { const el = e.target.closest?.('[data-nota]'); if (el && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); el.blur(); } });
@@ -1346,8 +1363,13 @@ function repintarVentas() { const y = scrollY; pintarVentas(S.datos); dibujar();
 
 $('#hoy').addEventListener('click', () => ir(S.vista, hoyLocal()));
 $('#recargar').addEventListener('click', () => cargar());
+$('#nueva-arriba').addEventListener('click', () => abrirNueva(S.fecha >= hoyLocal() ? S.fecha : hoyLocal()));
 $('#recargar2').addEventListener('click', () => cargar());
-addEventListener('hashchange', () => { const antes = S.vista, clv = clave(); leerRuta(); if (antes !== S.vista) S.datos = null; if (clv !== clave()) scrollTo(0, 0); armazon(); cargar(); });
+addEventListener('hashchange', () => {
+  const antes = S.vista, dias = S.dias, clv = clave(); leerRuta();
+  if (antes !== S.vista) S.datos = null; if (clv !== clave()) scrollTo(0, 0); armazon();
+  if (S.vista === 'c' && antes === 'c' && dias === S.dias && S.datos) { pintar(); cargar({ quieto: true }); } else cargar();
+});
 let redibujo = 0;
 addEventListener('resize', () => { clearTimeout(redibujo); redibujo = setTimeout(dibujar, 150); });
 // Keep the screen fresh while it is being looked at: every five minutes, and when coming back to the tab.
@@ -1363,6 +1385,10 @@ addEventListener('online', () => cargar({ quieto: true }));
 // Reservas lives in its own module (public/reservas.js): one day at a time, with what to know pulled to the top.
 const RV = crearReservas({ esc, num, cuantos, pesos, IC, pf, sumar, DIAS, DIA_C, MESES, mayus, fLargo, hace, S, estadoDe, nombreDe, telDe, mensajeConfirmar, notaCorta,
   lineaMesas, GRANDE, ORIGEN_C, EXP_C, minutosDe, ahoraMin, duracion, ruta, ir, hoyLocal, api: (c) => api(c), avisoC, hoja, repintar: () => { const y = scrollY; pintar(); scrollTo(0, Math.min(y, 400)); } });
+
+// Mensajes' Bandeja and Equipos live in public/mensajes.js; a team's list and Tito's page are painted here.
+const MV = crearMensajes({ esc, num, cuantos, IC, S, EQUIPO, PIPELINE, CERRADO_C, fuenteTxt, mxn, mxnCorto, avisoC, avisoDeshacer, corto, menuDueno, cerrarMenus, fechaDe, horaDe, fLargo, mayus, hoyLocal, sumar, ESTADO_TXT,
+  cargar: (o) => cargar(o), repintar: () => repintarConv() });
 
 // Reseñas lives in its own module (public/resenas.js); it paints with the same pieces as the rest of the app.
 const R = crearResenas({ esc, num, cuantos, hace, IC, figura, tabla, columnas, MESES, MES_C, mayus, S, cargar: (o) => cargar(o), api, avisoDeshacer: (t, f) => avisoDeshacer(t, f), repintar: () => { const y = scrollY; pintar(); scrollTo(0, y); } });

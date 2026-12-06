@@ -143,7 +143,7 @@ main[data-vista="r"] { display: block; max-width: none; padding: 0 0 96px; }
 .r2-q { min-width: 0; display: grid; gap: 3px; }
 .r2-q .n { font-size: 1.02rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .r2-q .m { font-size: .84rem; color: var(--muted); line-height: 1.3; }
-.r2-q .m2 { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; font-size: .82rem; }
+.r2-q .r2-l2 { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; font-size: .82rem; }
 .r2-q .st { display: inline-flex; align-items: center; gap: 4px; font-weight: 650; color: var(--muted); }
 .r2-q .st svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .r2-q .st.s-confirmada, .r2-q .st.s-atendida, .r2-q .st.s-llego { color: var(--ok); }
@@ -222,16 +222,11 @@ main[data-vista="r"] { display: block; max-width: none; padding: 0 0 96px; }
   .s-acc > .btn { width: auto; padding: 0 22px; }
 }
 
-/* A card's foot: who has it (the dropdown) and Actualizar, two equal halves, full width. */
-.s-pie { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: stretch; }
-.s-pie > .btn { width: 100%; min-height: 52px; justify-content: center; }
-.s-pie > span:empty { display: block; }
 .s-dueno { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 52px; padding: 0 12px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--card); color: var(--text); cursor: pointer; }
 .s-dueno-t { display: grid; min-width: 0; flex: 1; line-height: 1.2; }
 .s-dueno-t small { font-size: .7rem; font-weight: 700; color: var(--muted); }
 .s-dueno-t b { font-size: .9rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s-dueno > svg { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.s-dueno select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
 .s-dueno:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .s-dueno.nadie { border-color: color-mix(in srgb, var(--warn) 70%, var(--rule-2)); background: color-mix(in srgb, var(--warn) 10%, var(--card)); }
 .s-dueno.nadie .s-dueno-t small { color: var(--warn); }
@@ -263,3 +258,175 @@ main[data-vista="r"] { display: block; max-width: none; padding: 0 0 96px; }
 .subnav a { white-space: nowrap; }
 /* Wide tables scroll inside their box instead of pushing the page sideways. */
 details.tabla[open] { overflow-x: auto; }
+
+/* ---------- Mensajes (Dec 2026): Bandeja, Equipos, a team's list, Tito; one header like Reservas ---------- */
+main[data-vista="c"] { display: block; max-width: none; padding: 0 0 96px; }
+.m2 { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; padding: 14px 16px 0; }
+.m2 h1, .m2 h2 { margin: 0; }
+.m2 > .bloque { margin: 0 -16px; }
+.m2-top { display: grid; gap: 12px; }
+.m2-t h1 { font-size: 1.65rem; font-weight: 780; font-stretch: 110%; letter-spacing: -.01em; line-height: 1.1; }
+.m2-t p { color: var(--muted); font-size: .92rem; margin: 2px 0 0; }
+/* The three pages: one segmented control, the open page filled. */
+.m2-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: var(--card); border: 1px solid var(--rule); }
+.m2-seg a { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; border-radius: 10px; color: var(--muted); font-weight: 680; font-size: .9rem; text-decoration: none; text-align: center; line-height: 1.15; }
+.m2-seg a[aria-current] { background: var(--text); color: var(--bg); }
+.m2-seg b { min-width: 22px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--warn); color: #1d1405; font-size: .74rem; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
+.m2-atras { justify-self: start; display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-left: -4px; color: var(--accent); font-weight: 680; text-decoration: none; }
+.m2-atras svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The one alarm: people waiting more than a day for a first reply. Taps through to Equipos. */
+.m2-alarma { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, var(--bad) 16%, var(--card)); color: var(--text); text-decoration: none; }
+.m2-alarma > b { font-size: 2rem; font-weight: 800; font-stretch: 110%; color: var(--bad); font-variant-numeric: tabular-nums; line-height: 1; }
+.m2-alarma span { display: grid; gap: 2px; min-width: 0; }
+.m2-alarma strong { font-size: .98rem; font-weight: 700; }
+.m2-alarma small { color: var(--bad); font-size: .84rem; }
+.m2-alarma > svg { width: 18px; height: 18px; fill: none; stroke: var(--bad); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+.m2-sec { display: grid; gap: 12px; }
+.m2-sec-t { display: grid; gap: 2px; }
+.m2-sec-t h2 { font-size: 1.2rem; font-weight: 760; }
+.m2-sec-t h2 span { color: var(--accent); margin-left: 4px; font-variant-numeric: tabular-nums; }
+.m2-sec-t p { margin: 0; color: var(--muted); font-size: .86rem; }
+.m2-lista, .m2-eqs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+
+/* A new conversation: who and when, what they want, then the dropdown (who gets it) and the check that confirms it. */
+.m2-c { display: grid; gap: 8px; padding: 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--rule); }
+.m2-c.nadie { border-color: color-mix(in srgb, var(--warn) 55%, var(--rule)); }
+.m2-c-cab { display: grid; gap: 2px; padding: 0; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; }
+.m2-c-n { font-size: 1.05rem; font-weight: 720; line-height: 1.25; overflow-wrap: anywhere; }
+.m2-c-cab small { color: var(--muted); font-size: .82rem; }
+.m2-c-q { margin: 0; font-size: .95rem; line-height: 1.4; }
+.m2-c-v { margin: 0; color: var(--muted); font-size: .84rem; }
+.m2-c-v b { color: var(--ok); font-size: .95rem; font-variant-numeric: tabular-nums; }
+.m2-c-pie { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 8px; margin-top: 4px; }
+.m2-ruta.doble { border-color: var(--accent); }
+.m2-ruta.doble .s-dueno-t small { color: var(--accent); }
+.m2-ok { width: 52px; min-height: 52px; padding: 0; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; cursor: pointer; }
+.m2-ok svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.m2-ok:disabled { background: none; border: 1px dashed var(--rule-2); color: var(--muted); cursor: not-allowed; }
+.m2-todas { width: 100%; min-height: 48px; justify-content: center; }
+.m2-vacio { padding: 22px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--rule); text-align: center; justify-items: center; }
+.m2-vacio p { margin: 0; color: var(--muted); max-width: 40ch; }
+
+/* Equipos: one card per team. The number is what matters (waiting for a first reply); the rest is one line. */
+.m2-todo { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 10px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--rule); color: var(--text); text-decoration: none; }
+.m2-todo span { display: grid; gap: 2px; }
+.m2-todo b { font-weight: 720; }
+.m2-todo small { color: var(--muted); font-size: .84rem; }
+.m2-todo svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.m2-eq { display: grid; gap: 10px; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--rule); }
+.m2-eq.rojo { border-color: color-mix(in srgb, var(--bad) 40%, var(--rule)); }
+.m2-eq.sin-gente { border-style: dashed; }
+.m2-eq-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; color: var(--text); text-decoration: none; }
+.m2-eq-n { display: grid; gap: 2px; min-width: 0; }
+.m2-eq-n b { font-size: 1.1rem; font-weight: 740; }
+.m2-eq-n small { color: var(--muted); font-size: .86rem; }
+.m2-eq-cifra { display: grid; justify-items: end; gap: 0; }
+.m2-eq-cifra b { font-size: 1.9rem; font-weight: 800; font-stretch: 110%; line-height: 1; color: var(--ok); font-variant-numeric: tabular-nums; }
+.m2-eq.rojo .m2-eq-cifra b { color: var(--bad); }
+.m2-eq-cifra small { color: var(--muted); font-size: .78rem; white-space: nowrap; }
+.m2-eq-dato { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 0; font-size: .88rem; color: var(--muted); }
+.m2-eq-dato .mal { color: var(--bad); font-weight: 650; }
+.m2-eq-dato b { color: var(--ok); font-variant-numeric: tabular-nums; }
+.m2-eq-acc { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.m2-eq-acc .btn { width: 100%; min-height: 48px; justify-content: center; white-space: nowrap; }
+
+/* Tito's page: his results in his terms. */
+.tito-fue { padding: 0 16px 6px; }
+.tito-fue p { margin: 0 0 8px; }
+
+@media (min-width: 900px) {
+  .m2 { max-width: 1120px; padding: 20px 28px 0; gap: 18px; }
+  .m2 > .bloque { margin: 0; border-radius: 16px; border: 1px solid var(--rule); }
+  .m2-top { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); align-items: end; }
+  .m2-top-eq { grid-template-columns: 1fr; }
+  .m2-lista { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+  .m2-eqs { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  .m2-todas { justify-self: start; width: auto; padding: 0 22px; }
+}
+.m2-seg .t-corto { display: none; }
+@media (max-width: 440px) { .m2-seg .t-largo { display: none; } .m2-seg .t-corto { display: inline; } }
+
+/* A card's foot, full-width rows (Eric, 6 Dec 2026): who has it, then reach the person, then Actualizar. */
+.s-pies .s-act { width: 100%; min-height: 52px; justify-content: center; }
+.dueno { display: grid; gap: 6px; min-width: 0; }
+.s-dueno { width: 100%; font: inherit; text-align: left; }
+.s-dueno[aria-expanded="true"] { border-color: var(--accent); }
+.s-dueno[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.s-dueno-t b { white-space: normal; overflow-wrap: anywhere; }
+/* The short list that opens under it: people by team, full names, the current one checked. Not a full-screen picker. */
+.dueno-menu { display: grid; gap: 10px; padding: 10px; border-radius: 14px; border: 1px solid var(--rule-2); background: var(--soft); animation: dm-abre .14s ease-out; }
+.dueno-menu[hidden] { display: none; }
+@keyframes dm-abre { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .dueno-menu { animation: none; } }
+.dm-g { display: grid; gap: 4px; }
+.dm-g > span { font-size: .72rem; font-weight: 750; color: var(--muted); padding: 0 4px; }
+.dm-g button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); color: var(--text); font: inherit; font-size: .95rem; font-weight: 600; text-align: left; cursor: pointer; }
+.dm-g button[aria-selected="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+.dm-g button svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.dm-g button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dm-otra:empty { display: none; }
+.dm-otra button { color: var(--muted); font-weight: 600; }
+/* Bandeja: the owner and the check share the first row; the list opens full width under both. */
+.m2-c-pie { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 8px; margin-top: 4px; align-items: stretch; }
+.m2-c-pie .dueno { display: contents; }
+.m2-c-pie .s-dueno { grid-column: 1; grid-row: 1; }
+.m2-c-pie .m2-ok { grid-column: 2; grid-row: 1; }
+.m2-c-pie .dueno-menu { grid-column: 1 / -1; grid-row: 2; }
+.m2-c-pie.doble .s-dueno { border-color: var(--accent); }
+.m2-c-pie.doble .s-dueno-t small { color: var(--accent); }
+
+/* Todas: one inbox of every conversation, by day, in full rows (Eric, 6 Dec 2026: no tag column eating the left). */
+.m2-seg { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.m2-buscar { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--rule-2); background: var(--card); }
+.m2-buscar svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; }
+.m2-buscar input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; color: var(--text); font: inherit; font-size: 1rem; outline: none; }
+.m2-buscar:focus-within { border-color: var(--accent); }
+.m2-todas { display: grid; gap: 16px; }
+.m2-dia h2 { font-size: .82rem; font-weight: 750; color: var(--muted); margin: 0 0 8px 2px; }
+.m2-filas { list-style: none; margin: 0; padding: 0; border-radius: 16px; background: var(--card); border: 1px solid var(--rule); overflow: hidden; }
+.m2-filas li + li { border-top: 1px solid var(--rule); }
+.m2-f { display: grid; gap: 4px; width: 100%; padding: 12px 14px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.m2-f:hover { background: var(--soft); }
+.m2-f-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.m2-f-cab b { font-size: 1rem; font-weight: 720; overflow-wrap: anywhere; }
+.m2-f-cab small { flex: none; color: var(--muted); font-size: .8rem; white-space: nowrap; }
+.m2-f-q { font-size: .93rem; line-height: 1.4; }
+.m2-f-st { font-size: .8rem; font-weight: 650; display: inline-flex; align-items: center; gap: 6px; }
+.m2-f-st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.m2-f-st.bien { color: var(--ok); } .m2-f-st.medias { color: var(--warn); } .m2-f-st.mal { color: var(--bad); }
+.m2-f-st.atender { color: var(--warn); } .m2-f-st.contacto { color: var(--accent); } .m2-f-st.cerrada, .m2-f-st.apagado { color: var(--muted); }
+.m2-vacio-t { margin: 8px 0; color: var(--muted); text-align: center; }
+@media (min-width: 900px) { .m2-todas { max-width: 760px; } }
+/* Four pages fit any phone: the count rides as a small badge on the corner instead of taking width. */
+.m2-seg a { position: relative; font-size: .86rem; padding: 0 2px; }
+.m2-seg b { position: absolute; top: 3px; right: 3px; min-width: 18px; height: 18px; padding: 0 5px; font-size: .68rem; }
+.m2-seg b { top: -8px; right: -2px; box-shadow: 0 0 0 2px var(--bg); }
+
+/* Readable over compact (Eric, 6 Dec 2026): what people read gets the whole row. Section titles sit over their
+   one-line description; in "Para tener en cuenta" the when (Hoy 15:00, Mié 9) is a small label above the sentence. */
+.r2-sec { flex-wrap: wrap; row-gap: 2px; }
+.r2-tener .r2-sec { display: grid; justify-content: start; gap: 2px; }
+.r2-tener li button { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.r2-tener .w { padding-top: 0; }
+.m2-todas.btn, .btn.m2-todas { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn.m2-todas svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+/* On a computer the sidebar already carries the Pulso mark; pages with their own big title leave the top bar quiet. */
+@media (min-width: 900px) { body.titulo-propio .arriba #titulo { visibility: hidden; } }
+
+/* Reservas header (Eric, 6 Dec 2026): new reservation is the + in the top bar; the date is its own full-width row,
+   centered, opening the month calendar. */
+.r2-top { grid-template-columns: minmax(0, 1fr); grid-template-areas: "t" "f" "d"; }
+.r2-nueva { display: none; }
+.r2-fl { grid-area: f; display: flex; align-items: stretch; gap: 8px; margin: 0; }
+.r2-fecha { flex: 1; justify-content: center; gap: 8px; min-height: 46px; margin: 0; padding: 0 14px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--card); color: var(--text); font-size: .98rem; font-weight: 650; }
+.r2-fecha svg:first-child { width: 18px; height: 18px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.r2-fecha:hover { background: var(--soft); }
+.r2-ahora { min-height: 46px; padding: 0 16px; border-radius: 12px; font-size: .9rem; }
+.arriba .nueva-arriba { margin-left: auto; }
+.arriba .nueva-arriba + #recargar { margin-left: 0; }
+.arriba .nueva-arriba svg { stroke-width: 2.4; }
+@media (min-width: 900px) {
+  .r2-top { grid-template-columns: auto minmax(0, 1fr) minmax(240px, 320px); grid-template-areas: "t d f"; }
+}

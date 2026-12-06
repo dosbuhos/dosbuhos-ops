@@ -102,7 +102,8 @@ export function crearReservas(H) {
     const nueva = sel.fecha >= d.hoy ? sel.fecha : d.hoy, lejos = !enSemana(d, d.hoy);
     return `<div class="r2-top">
       <div class="r2-t"><h1>Reservas</h1>
-        <p class="r2-fl"><button type="button" class="r2-fecha" data-calendario aria-haspopup="dialog" aria-label="${esc(`${mayus(fLargo(sel.fecha))}. Abrir el calendario`)}">${esc(mayus(fLargo(sel.fecha)))}${IC.abajo}</button>${lejos ? `<button type="button" class="r2-ahora" data-rdia="${d.hoy}">Hoy</button>` : ''}</p></div>
+      </div>
+      <p class="r2-fl"><button type="button" class="r2-fecha" data-calendario aria-haspopup="dialog" aria-label="${esc(`${mayus(fLargo(sel.fecha))}. Abrir el calendario`)}">${IC.calendario || ''}<span>${esc(mayus(fLargo(sel.fecha)))}</span>${IC.abajo}</button>${lejos ? `<button type="button" class="r2-ahora" data-rdia="${d.hoy}">Hoy</button>` : ''}</p>
       ${tira(d, sel)}
       <button class="r2-nueva" type="button" data-nueva="${nueva}" aria-label="Nueva reservación">${IC.mas}<span>Nueva reservación</span></button>
     </div>`;
@@ -180,7 +181,7 @@ export function crearReservas(H) {
     return `<li class="r2-fila s-${e.c}${r.estado === 'cancelled' || r.estado === 'no_show' ? ' fuera' : ''}${nota ? ' ojo' : ''}${wa ? ' con-wa' : ''}">
       <button type="button" class="r2-f" data-abrir="${esc(r.id)}" aria-haspopup="dialog">
         <span class="r2-hp"><span class="r2-h">${r.hora ? esc(r.hora) : 's/h'}</span><span class="r2-pax${r.personas >= GRANDE ? ' grande' : ''}" aria-label="${r.personas ? cuantos(r.personas, 'persona', 'personas') : 'personas sin dato'}">${r.personas ? num(r.personas) : '?'}</span></span>
-        <span class="r2-q"><span class="n">${nombre}</span><span class="m">${meta}</span><span class="m2">${st}${nota ? `<span class="o">${nota}</span>` : ''}</span></span>
+        <span class="r2-q"><span class="n">${nombre}</span><span class="m">${meta}</span><span class="r2-l2">${st}${nota ? `<span class="o">${nota}</span>` : ''}</span></span>
       </button>${wa ? `<a class="r2-wa" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="Confirmar por WhatsApp">${IC.chat}</a>` : ''}</li>`;
   }
 
