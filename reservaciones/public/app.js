@@ -39,6 +39,17 @@ const cuantos = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
 const hace = (ms) => { const m = Math.max(0, Math.round((Date.now() - ms) / 60_000)); return m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : (Math.round(m / 1440) === 1 ? 'hace 1 día' : `hace ${Math.round(m / 1440)} días`); };
 const duracion = (ms) => { const m = Math.round(ms / 60_000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
 const SD = '<span class="sd">sin dato</span>';
+// Warnings can be closed for the rest of the day (Eric, 6 Dec 2026: they should not clutter the screen); if what they
+// say is still true, they come back tomorrow. Remembered on this device.
+const AVISOS_K = 'pulso-avisos-cerrados';
+const avisosCerrados = () => { try { return JSON.parse(localStorage.getItem(AVISOS_K) || '{}'); } catch { return {}; } };
+const avisoC = (clave, html, cls = 'aviso') => (avisosCerrados()[clave] === hoyLocal() ? ''
+  : `<div class="${cls} cerrable" data-aviso="${esc(clave)}">${html}<button type="button" class="aviso-x" data-cerrar-aviso="${esc(clave)}" aria-label="Ocultar este aviso hasta mañana">${IC.equis}</button></div>`);
+function cerrarAviso(b) {
+  const a = avisosCerrados(); a[b.dataset.cerrarAviso] = hoyLocal();
+  try { localStorage.setItem(AVISOS_K, JSON.stringify(a)); } catch { /* private mode: closes for now */ }
+  const el = b.closest('.cerrable'); el?.classList.add('saliendo'); setTimeout(() => el?.remove(), 180);
+}
 // Email: on a computer, Gmail's compose window in a new tab (everyone works in Google Workspace); on a phone, the phone's
 // own mail app. The address, subject and text arrive filled in either way.
 const enCompu = () => matchMedia('(min-width: 900px) and (pointer: fine)').matches;
@@ -119,6 +130,7 @@ async function cargar({ quieto = false } = {}) {
 }
 
 // ---------- Shell: tabs, the stepper row ----------
+const TITULO_PROPIO = new Set(['r']);
 function armazon() {
   document.body.dataset.vista = S.vista;
   const conVentas = !!S.yo?.ventas;
@@ -140,7 +152,8 @@ function armazon() {
   const seccion = S.vista === 'v' ? 'Ventas' : S.vista === 'c' ? 'Mensajes' : S.vista === 'e' ? 'Reseñas' : 'Reservas';
   document.title = `${seccion} · Pulso`;
   // Sections without a date stepper name themselves in the dark bar; their pages (subnav) sit in the same band.
-  $('#titulo').textContent = S.yo ? seccion : 'Pulso';
+  // Pages with their own big title (Reservas) leave the bar to the app's name, so every screen carries the Pulso mark.
+  $('#titulo').textContent = S.yo && !TITULO_PROPIO.has(S.vista) ? seccion : 'Pulso';
   const slot = $('#subnav'), conSub = S.vista === 'c' || S.vista === 'e';
   if (slot.dataset.v !== S.vista) { slot.replaceChildren(); slot.dataset.v = S.vista; }
   slot.hidden = !conSub || !S.datos || !!S.error;
@@ -323,6 +336,7 @@ hoja.addEventListener('click', (e) => { if (e.target === hoja || e.target.closes
 hoja.addEventListener('close', () => { delete hoja.dataset.tipo; if (history.state?.hoja) history.back(); });
 addEventListener('popstate', () => { if (hoja.open) hoja.close(); });
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ir-reserva]'); if (b) ir('r', b.dataset.irReserva); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-cerrar-aviso]'); if (b) cerrarAviso(b); });
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ver-dia]'); if (!b) return; const f = b.dataset.verDia; if (b.dataset.modo === 'mesas') S.mesasDe.add(f); else S.mesasDe.delete(f); pintar(); });
 
 // ---- New reservation: OpenTable has no booking API for us, so this opens OpenTable's own booking page with the date,
@@ -536,7 +550,7 @@ function pintarManifiesto(d) {
   const diaHoy = actual ? d.dias.find((x) => x.hoy) : null;
   if (diaHoy && (diaHoy.abierto || diaHoy.reservas.length)) izq += bloqueHoy(diaHoy);
   izq += bloquePendientes(d);
-  if (S.yo?.ventas) izq += bloqueContacto(d);
+  if (S.yo?.gerencia) izq += bloqueContacto(d);
   if (d.fresco.errorHuespedes) izq += `<div class="aviso mal">${IC.alerta}<p>Los nombres de los huéspedes no se están actualizando. Se reintenta solo.${detalleErr(d.fresco.errorHuespedes, 'huéspedes')}</p></div>`;
   // Phones: today, to-dos, the week, then the days. Wide screens: the week across the top, the days on the left and
   // today and the to-dos in a rail on the right (CSS places them).
@@ -707,6 +721,17 @@ const RES_TXT = { reservo_liga: 'Recibió la liga para reservar', informado: 'Qu
 const TEMA_TXT = { reservas: 'Reservas', horarios: 'Horarios', precios: 'Precios', vinos: 'Vinos y tienda', eventos: 'Eventos y grupos', restaurante: 'Restaurante', ubicacion: 'Ubicación', otro: 'Otro' };
 const FUENTE_TXT = { 'Widget or Iframe': 'Sitio web', Instagram: 'Instagram', Messenger: 'Messenger', WhatsApp: 'WhatsApp', Phone: 'Teléfono', 'Correo bodega': 'Correo bodega' };
 const fuenteTxt = (f) => FUENTE_TXT[f] || f || 'Otro';
+// Email bodies arrive hard-wrapped at ~72 characters ("los socios de\nEl\nCírculo..."): join those lines back into
+// paragraphs so they read like text, keeping real breaks (blank lines, short lines, lists, "Hola:").
+function desenvolver(t) {
+  const out = []; let largo = 0;
+  for (const l of String(t || '').split('\n')) {
+    if (out.length && largo >= 60 && l.trim() && !/:\s*$/.test(out[out.length - 1]) && !/^\s*([-*•>]|\d+[.)])\s/.test(l)) out[out.length - 1] += ` ${l.trim()}`;
+    else out.push(l);
+    largo = l.length;
+  }
+  return out.join('\n');
+}
 const nota = (p) => (p == null ? '' : `<span class="nota-c n${Math.round(p)}" aria-label="Calificación ${p} de 5">${String(p)}</span>`);
 const cuandoC = (ms) => `${fDiaMes(fechaDe(ms))}, ${horaDe(ms)}`;
 const QUIEN_TXT = { huesped: 'Huésped', evento: 'Evento o grupo', operador: 'Operador de tours', proveedor: 'Proveedor', prensa: 'Prensa', otro: '' };
@@ -722,7 +747,7 @@ function botonesContacto(x, { corto = false } = {}) {
     const hola = `Hola${x.nombre ? ` ${x.nombre.split(' ')[0]}` : ''}, te escribimos de Dos Búhos por tu mensaje${x.pregunta ? ` sobre ${x.pregunta.charAt(0).toLowerCase()}${x.pregunta.slice(1)}` : ''}. ¿Te ayudamos?`;
     b.push(`<a class="btn wa" href="https://wa.me/${wa}?text=${encodeURIComponent(hola)}" target="_blank" rel="noopener" aria-label="WhatsApp">${IC.chat}<span class="t">WhatsApp</span></a>`);
   }
-  if (correo) b.push(`<a class="btn" href="mailto:${esc(correo)}?subject=${encodeURIComponent('Dos Búhos')}" aria-label="Correo">${IC.correo}<span class="t">Correo</span></a>`);
+  if (correo) b.push(`<a class="btn" href="${esc(ligaCorreo(correo, 'Dos Búhos'))}"${atrCorreo()} aria-label="Correo">${IC.correo}<span class="t">Correo</span></a>`);
   if (INBOX[x.fuente]) b.push(`<a class="btn inbox" href="${INBOX[x.fuente]}" target="_blank" rel="noopener">${IC.externo}${corto ? x.fuente : `Responder en ${x.fuente}`}</a>`);
   return b.join('');
 }
@@ -742,7 +767,7 @@ function dineroPorTema(c) {
   const t = filas.reduce((s, f) => ({ juego: s.juego + f.juego, ganado: s.ganado + f.ganado, perdido: s.perdido + f.perdido, riesgo: s.riesgo + f.riesgo }), { juego: 0, ganado: 0, perdido: 0, riesgo: 0 });
   return `<details class="dinero"${S.dineroAbierto ? ' open' : ''}><summary><span class="d-t"><small>En juego</small><b title="${mxn(t.juego)}">${mxnCorto(t.juego)}</b></span><span class="d-t"><small>Ganado</small><b class="verde-t" title="${mxn(t.ganado)}">${mxnCorto(t.ganado)}</b></span><span class="d-t"><small>Perdido</small><b title="${mxn(t.perdido)}">${mxnCorto(t.perdido)}</b></span>${IC.abajo}</summary>
     ${t.riesgo ? `<p class="d-riesgo">${mxn(t.riesgo)} esperan respuesta hace más de 2 días.</p>` : ''}
-    <table class="d-tabla"><thead><tr><th>Tema</th><th>En juego</th><th>Ganado</th><th>Perdido</th></tr></thead><tbody>${filas.map((f) => `<tr data-fset="area" data-fval="${esc(f.a)}"><td>${esc(AREA_TXT[f.a] || f.a)}</td><td>${mxn(f.juego)}</td><td class="verde-t">${f.ganado ? mxn(f.ganado) : '–'}</td><td>${f.perdido ? mxn(f.perdido) : '–'}</td></tr>`).join('')}</tbody></table>
+    <table class="d-tabla"><thead><tr><th>Tema</th><th>En juego</th><th>Ganado</th><th>Perdido</th></tr></thead><tbody>${filas.map((f) => `<tr data-fset="area" data-fval="${esc(f.a)}"><td>${esc(AREA_TXT[f.a] || f.a)}</td><td title="${mxn(f.juego)}">${mxnCorto(f.juego)}</td><td class="verde-t" title="${mxn(f.ganado)}">${f.ganado ? mxnCorto(f.ganado) : '–'}</td><td title="${mxn(f.perdido)}">${f.perdido ? mxnCorto(f.perdido) : '–'}</td></tr>`).join('')}</tbody></table>
     <p class="d-nota">Valores estimados por Claude con nuestros precios, salvo los que el equipo cambió. Toca un tema para ver sus conversaciones.</p></details>`;
 }
 // The light pipeline: Por atender (nobody has written back) → En contacto (contacted, proposal sent) → Cerradas.
@@ -761,7 +786,7 @@ function pintarConversaciones(c) {
   if (S.sub === 'tito') return pintarSaludTito(c);
   const r = c.resumen, e = c.estado;
   const seg = `<div class="seg3" role="group" aria-label="Periodo">${[[7, '7 días'], [30, '30 días'], [90, '90 días']].map(([k, n]) => `<button type="button" data-dias="${k}" aria-pressed="${c.dias === k}">${n}</button>`).join('')}</div>`;
-  const aviso = e.error ? `<div class="aviso">${IC.alerta}<p><b>No se pudieron leer las conversaciones nuevas.</b> Se reintenta solo cada hora; lo de abajo es lo último que se leyó.${detalleErr(e.error, 'conversaciones')}</p></div>`
+  const aviso = e.error ? avisoC('conv-error', `${IC.alerta}<p><b>No se pudieron leer las conversaciones nuevas.</b> Se reintenta solo cada hora; lo de abajo es lo último que se leyó.${detalleErr(e.error, 'conversaciones')}</p>`)
     : !e.ultima ? `<div class="aviso">${IC.info}<p>Todavía no se han leído conversaciones. Se leen y califican cada hora${S.yo?.admin ? '; o <button class="enlace" type="button" data-leer-conv>léelas ahora</button>' : ''}.</p></div>` : '';
 
   // How the period went, at a glance: one stacked bar of good / so-so / bad, and the door to Tito's report card.
@@ -960,6 +985,26 @@ function barraCompartir(n) {
 // A card is for scanning (UX.md §2): tags, who, what they want, the money, the last thing that happened, and two actions:
 // reach the person, or Actualizar (a sheet). The full conversation opens from the title.
 const quienValor = (x) => (x.valorFijo ? String(x.valorBase || 'Puesto por el equipo') : 'Estimado por Claude');
+// The people to pick from, grouped by team (Eventos: Luis and Melanie...), each person once.
+function opcionesGente(actual) {
+  const visto = new Set(), grupos = [];
+  for (const e of Object.values(S.datos?.equipos || {})) { const g = e.gente.filter((k) => !visto.has(k) && EQUIPO[k]); g.forEach((k) => visto.add(k)); if (g.length) grupos.push([e.nombre, g]); }
+  const resto = Object.keys(EQUIPO).filter((k) => !visto.has(k)); if (resto.length) grupos.push(['Dirección', resto]);
+  return `<option value=""${actual ? '' : ' selected'}>Sin asignar</option>${grupos.map(([n, g]) => `<optgroup label="${esc(n)}">${g.map((k) => `<option value="${k}"${k === actual ? ' selected' : ''}>${esc(EQUIPO[k])}</option>`).join('')}</optgroup>`).join('')}`;
+}
+// Who has it, right on the card (Eric, 6 Dec 2026): pick a name and it's on their list at once; "Sin asignar" stands
+// out so Diana sees what still needs an owner. The native picker opens on tap; the box shows the name.
+const corto = (k) => (k === 'joseluis' ? 'José Luis' : String(EQUIPO[k] || k).split(' ')[0]);   // first names are unique on the team
+const duenoCampo = (x) => `<label class="s-dueno${x.asignado ? '' : ' nadie'}"><span class="s-dueno-t"><small>${x.asignado ? 'La tiene' : 'Sin asignar'}</small><b>${x.asignado ? esc(corto(x.asignado)) : 'Asignar'}</b></span>${IC.abajo}
+  <select data-asignar="${esc(x.id)}" aria-label="${esc(`Quién atiende a ${x.nombre || 'esta persona'}`)}">${opcionesGente(x.asignado || '')}</select></label>`;
+async function asignarDesdeTarjeta(id, a, { deshacible = true } = {}) {
+  const x = [...(S.datos?.seguimiento || []), ...(S.datos?.cerradas || [])].find((y) => y.id === id), antes = x?.asignado || '';
+  if (x) { x.asignado = a; x.rutaEn = a ? Date.now() : null; repintarConv(); }
+  const r = await fetch('api/conversacion/asignado', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, asignado: a }) }).catch(() => null);
+  if (!r?.ok) { if (x) { x.asignado = antes; repintarConv(); } avisoDeshacer('No se pudo asignar. Revisa la conexión e intenta de nuevo.'); return; }
+  const quien = x?.nombre || 'La conversación';
+  if (deshacible) avisoDeshacer(a ? `${quien}: la tiene ${EQUIPO[a]}.` : `${quien} quedó sin asignar.`, () => asignarDesdeTarjeta(id, antes, { deshacible: false }));
+}
 function tarjetaSeg(x) {
   const cerrado = CERRADO_C.has(x.estado), abierto = !cerrado && !PIPELINE.has(x.estado);
   const contacto = cerrado ? '' : botonesContacto(x, { corto: true });
@@ -968,11 +1013,12 @@ function tarjetaSeg(x) {
     : abierto && x.motivo ? `<p class="s-ult hacer"><b>Qué hacer:</b> ${esc(x.motivo)}</p>` : '';
   return `<li class="p-${esc(x.prioridad)} e-${esc(x.estado)}">
     <div class="s-cab">${etiqueta(x.area)}${PIPELINE.has(x.estado) || cerrado ? `<span class="etapa e-${esc(x.estado)}">${esc(etapaTxt(x.estado, x.tipo))}</span>` : ''}${!cerrado && x.prioridad === 'alta' ? '<span class="prio">Urgente</span>' : ''}${x.sinRespuesta ? `<span class="sin-r">Sin respuesta · ${cuantos(x.sinRespuesta, 'día', 'días')}</span>` : ''}${x.escribio ? '<span class="sin-r">Escribió de nuevo</span>' : ''}${x.sinMovimiento ? `<span class="sin-r">Sin movimiento · ${cuantos(x.sinMovimiento, 'día', 'días')}</span>` : ''}</div>
-    <div class="s-quien"><b class="quien-n">${esc(x.nombre || 'Sin nombre')}</b><small>${x.canal === 'correo' ? 'Correo' : fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}${x.asignado ? ` · ${esc(EQUIPO[x.asignado] || '')}` : ''}</small></div>
+    <div class="s-quien"><b class="quien-n">${esc(x.nombre || 'Sin nombre')}</b><small>${x.canal === 'correo' ? 'Correo' : fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}${CERRADO_C.has(x.estado) && x.asignado ? ` · ${esc(EQUIPO[x.asignado] || '')}` : ''}</small></div>
     <button class="s-q" type="button" data-conv="${esc(x.id)}" aria-label="${esc(`Ver conversación: ${x.pregunta || 'Conversación'}`)}"><span>${esc(x.pregunta || 'Conversación')}</span>${IC.der}</button>
     ${x.valor ? `<p class="s-valor"><b>${mxn(x.valor)}</b><small>${esc(quienValor(x))}</small></p>` : ''}
     ${ult}
-    <div class="s-acc">${contacto ? `<div class="contacto-s">${contacto}</div>` : '<span></span>'}<button class="btn pri" type="button" data-actualizar="${esc(x.id)}">Actualizar</button></div></li>`;
+    <div class="s-pies">${contacto ? `<div class="s-acc"><div class="contacto-s">${contacto}</div></div>` : ''}
+      <div class="s-pie">${cerrado ? '<span></span>' : duenoCampo(x)}<button class="btn pri" type="button" data-actualizar="${esc(x.id)}">Actualizar</button></div></div></li>`;
 }
 
 // The update sheet: stage as tappable rows (only the stages that fit the type), a few words on what happened, then the
@@ -1043,14 +1089,16 @@ async function abrirConversacion(id) {
   S.convAbierta = c;
   const probs = c.problemas.length ? `<ul class="probs">${c.problemas.map((p) => `<li><b>${esc(TIPO_TXT[p.tipo] || p.tipo)}</b>${p.cita ? `<q>${esc(p.cita)}</q>` : ''}<p class="arreglo"><span>Arreglo sugerido</span>${esc(p.arreglo)}</p></li>`).join('')}</ul>` : '';
   const chat = c.borrada ? '<p class="nota">La transcripción ya se borró de aquí (más de 120 días). Sigue en Chatbase.</p>'
-    : `<div class="chat">${c.mensajes.map((m) => `<p class="${m.r === 'u' ? 'huesped' : 'nos'}">${esc(m.t)}</p>`).join('')}</div>`;
+    : `<div class="chat">${c.mensajes.map((m) => `<p class="${m.r === 'u' ? 'huesped' : 'nos'}">${esc(c.canal === 'correo' ? desenvolver(m.t) : m.t)}</p>`).join('')}</div>`;
   const est = c.estado || '', cerrado = CERRADO_C.has(est), enCola = (c.seguimiento || est === 'pendiente' || PIPELINE.has(est)) && !cerrado;
   const btnE = (estado, txt, cls = '') => `<button class="btn ${cls}" type="button" data-estado="${estado}" data-id="${esc(c.id)}" data-cerrar>${txt}</button>`;
+  // Same order as a card: reach the person (one row, Reenviar included), then who has it and Actualizar.
+  const contactoFila = `<div class="s-acc"><div class="contacto-s">${botonesContacto(c, { corto: true })}${btnReenviar(c)}</div></div>`;
   const control = enCola
     ? `<div class="aviso">${IC.alerta}<p><b>${esc(ESTADO_TXT[est] || 'Por atender')}${c.prioridad === 'alta' ? ' · urgente' : ''}.</b> ${esc(c.motivo)}${c.contacto ? ` Contacto: ${esc(c.contacto)}.` : ''}</p></div>
-       <div class="s-acc"><div class="contacto-s">${botonesContacto(c)}</div><button class="btn pri" type="button" data-actualizar="${esc(c.id)}">Actualizar</button></div>`
-    : cerrado ? `<div class="s-acc"><span></span><button class="btn pri" type="button" data-actualizar="${esc(c.id)}">Actualizar</button></div>`
-    : `<div class="acc-s"><div class="estado-s">${btnE('pendiente', `${IC.alerta}Marcar para seguimiento`)}</div></div>`;
+       ${contactoFila}<div class="s-pie">${duenoCampo(c)}<button class="btn pri" type="button" data-actualizar="${esc(c.id)}">Actualizar</button></div>`
+    : cerrado ? `${contactoFila}<div class="s-pie"><span></span><button class="btn pri" type="button" data-actualizar="${esc(c.id)}">Actualizar</button></div>`
+    : `${contactoFila}<div class="s-pie"><span></span><button class="btn" type="button" data-estado="pendiente" data-id="${esc(c.id)}" data-cerrar>${IC.alerta}Marcar para seguimiento</button></div>`;
   hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
     <div class="cuerpo">
       <div class="encab"><span class="cuando">${fuenteTxt(c.fuente)} · ${mayus(fLargo(fechaDe(c.fecha)))}, ${horaDe(c.fecha)}</span>
@@ -1060,7 +1108,6 @@ async function abrirConversacion(id) {
         : c.calificada ? `<div class="veredicto">${nota(c.puntaje)}<div><b>${esc(RES_TXT[c.resultado] || '')}</b><span>${esc(c.resumen)}</span></div></div>` : '<p class="nota">Todavía sin calificar.</p>'}
       ${control}
       ${c.historial?.length ? `<h3 class="seccion">Historial</h3><ol class="historial">${c.historial.map((h) => `<li><b>${esc(ESTADO_TXT[h.estado] || 'Por atender')}</b><small>${h.quien ? `${esc(h.quien)} · ` : ''}${hace(h.en)}</small>${h.nota ? `<p>${esc(h.nota)}</p>` : ''}</li>`).join('')}</ol>` : ''}
-      <div class="acc-s reenv"><div class="contacto-s">${enCola ? '' : botonesContacto(c)}${btnReenviar(c)}</div></div>
       ${probs}${chat}
     </div>`;
   if (!hoja.open) { hoja.showModal(); history.pushState({ hoja: true }, ''); }
@@ -1134,7 +1181,7 @@ async function abrirEnvio() {
   const filas = [...porArea].sort((a, b) => b[1].length - a[1].length).map(([a, l]) => {
     const p = resp.get(a) || {}, href = `https://wa.me/${telWa(p.telefono)}?text=${encodeURIComponent(textoLista(a, l, p.nombre))}`;
     return `<li class="env-a"><div class="env-cab">${etiqueta(a)}<b>${cuantos(l.length, 'pendiente', 'pendientes')}</b><small>${l.filter((x) => PIPELINE.has(x.estado)).length ? `${num(l.filter((x) => PIPELINE.has(x.estado)).length)} ya en contacto` : ''}</small></div>
-      ${S.yo?.ventas ? `<div class="env-resp"><label><span>Responsable</span><input type="text" value="${esc(p.nombre || '')}" data-resp-n="${esc(a)}" placeholder="Nombre" maxlength="60"></label><label><span>WhatsApp</span><input type="tel" inputmode="tel" value="${esc(p.telefono || '')}" data-resp-t="${esc(a)}" placeholder="10 dígitos" maxlength="16"></label></div>` : (p.nombre ? `<p class="nota">Responsable: ${esc(p.nombre)}</p>` : '')}
+      ${S.yo?.gerencia ? `<div class="env-resp"><label><span>Responsable</span><input type="text" value="${esc(p.nombre || '')}" data-resp-n="${esc(a)}" placeholder="Nombre" maxlength="60"></label><label><span>WhatsApp</span><input type="tel" inputmode="tel" value="${esc(p.telefono || '')}" data-resp-t="${esc(a)}" placeholder="10 dígitos" maxlength="16"></label></div>` : (p.nombre ? `<p class="nota">Responsable: ${esc(p.nombre)}</p>` : '')}
       <a class="btn wa" href="${href}" target="_blank" rel="noopener" data-envio-a="${esc(a)}">${IC.chat}${p.nombre ? `Mandar a ${esc(p.nombre.split(' ')[0])}` : 'Mandar por WhatsApp'}</a></li>`;
   }).join('');
   hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
@@ -1283,6 +1330,7 @@ document.addEventListener('input', (e) => { if (S.vista === 'e') R.alEscribir(e)
 document.addEventListener('change', (e) => {
   if (S.vista === 'e' && R.alCambiar(e)) return;
   const el = e.target.closest?.('[data-nota]'); if (el) guardarNota(el.dataset.nota, el.value);
+  const as = e.target.closest?.('[data-asignar]'); if (as) { asignarDesdeTarjeta(as.dataset.asignar, as.value); return; }
   const li = e.target.closest?.('[data-lista]'); if (li) { try { localStorage.setItem('pulso-lista', li.value); } catch { /* private mode */ } ponerFiltro('persona', li.value); return; }
   const fu = e.target.closest?.('.s-upd'); if (fu && e.target.name === 'estado') fu.classList.toggle('mueve', e.target.value !== fu.dataset.antes);
   if (fu && e.target.name === 'tipo') { const v = fu.estado.value; const cont = fu.querySelector('.s-etapas'); if (cont) cont.innerHTML = radiosEtapa(e.target.value, v); else fu.estado.innerHTML = opcionesEtapa(e.target.value, v); }
@@ -1314,7 +1362,7 @@ addEventListener('online', () => cargar({ quieto: true }));
 
 // Reservas lives in its own module (public/reservas.js): one day at a time, with what to know pulled to the top.
 const RV = crearReservas({ esc, num, cuantos, pesos, IC, pf, sumar, DIAS, DIA_C, MESES, mayus, fLargo, hace, S, estadoDe, nombreDe, telDe, mensajeConfirmar, notaCorta,
-  lineaMesas, GRANDE, ORIGEN_C, EXP_C, minutosDe, ahoraMin, duracion, ruta, ir, hoyLocal, repintar: () => { const y = scrollY; pintar(); scrollTo(0, Math.min(y, 400)); } });
+  lineaMesas, GRANDE, ORIGEN_C, EXP_C, minutosDe, ahoraMin, duracion, ruta, ir, hoyLocal, api: (c) => api(c), avisoC, hoja, repintar: () => { const y = scrollY; pintar(); scrollTo(0, Math.min(y, 400)); } });
 
 // Reseñas lives in its own module (public/resenas.js); it paints with the same pieces as the rest of the app.
 const R = crearResenas({ esc, num, cuantos, hace, IC, figura, tabla, columnas, MESES, MES_C, mayus, S, cargar: (o) => cargar(o), api, avisoDeshacer: (t, f) => avisoDeshacer(t, f), repintar: () => { const y = scrollY; pintar(); scrollTo(0, y); } });

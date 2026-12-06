@@ -4,37 +4,86 @@
    lists show and sheets edit, nothing wider than the phone, 44 px touch targets. */
 
 /* ---------- Reservas ---------- */
-body[data-vista="r"] .arriba { display: none; }
 main[data-vista="r"] { display: block; max-width: none; padding: 0 0 96px; }
-.r2 { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; padding: calc(12px + env(safe-area-inset-top)) 16px 0; }
+.r2 { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; padding: 14px 16px 0; }
 .r2 h1, .r2 h2 { margin: 0; }
 
 .r2-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "t b" "d d"; gap: 12px; align-items: start; }
 .r2-t { grid-area: t; min-width: 0; }
 .r2-t h1 { font-size: 1.65rem; font-weight: 780; font-stretch: 110%; letter-spacing: -.01em; line-height: 1.1; }
-.r2-t p { color: var(--muted); font-size: .92rem; margin-top: 2px; }
+.r2-fl { display: flex; align-items: center; gap: 8px; margin-top: 2px; min-width: 0; }
+/* The date is the way to other weeks and months: a quiet button with a chevron, opening the month calendar. */
+.r2-fecha { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin-left: -6px; padding: 0 6px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: .92rem; cursor: pointer; text-align: left; }
+.r2-fecha svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.r2-fecha:hover { color: var(--text); background: var(--soft); }
+.r2-ahora { min-height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--rule-2); background: none; color: var(--accent); font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
 .r2-nueva { grid-area: b; width: 44px; height: 44px; border-radius: 22px; border: 0; padding: 0; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; }
 .r2-nueva svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; display: block; }
 .r2-nueva span { display: none; }
 
-.r2-dias { grid-area: d; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 2px; scroll-behavior: auto; }
-.r2-dias::-webkit-scrollbar { display: none; }
-.r2-dia { flex: none; width: 62px; min-height: 64px; padding: 0; border-radius: 14px; border: 1px solid var(--rule); background: var(--card); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative; }
+/* The week's service days, all on screen at once: equal columns, no scrolling, no arrows. Swipe for another week. */
+.r2-dias { grid-area: d; display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 6px; touch-action: pan-y; }
+.r2-dia { min-width: 0; min-height: 62px; padding: 6px 2px; border-radius: 14px; border: 1px solid var(--rule); background: var(--card); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative; cursor: pointer; }
 .r2-dia small { font-size: .74rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
-.r2-dia b { font-size: 1.2rem; font-weight: 750; font-stretch: 112%; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.r2-dia b { font-size: 1.22rem; font-weight: 750; font-stretch: 112%; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .r2-dia b.cero { color: var(--muted); }
-.r2-dia i { position: absolute; top: 6px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--st-res); }
+.r2-dia i { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--st-res); }
 .r2-dia.hoy small { color: var(--accent); font-weight: 750; }
 .r2-dia.si { background: var(--text); border-color: var(--text); color: var(--bg); }
 .r2-dia.si small { color: color-mix(in srgb, var(--bg) 78%, var(--text)); }
 .r2-dia.si b.cero { color: inherit; }
-.r2-sem { flex: none; width: 40px; min-height: 64px; padding: 0; border-radius: 14px; border: 1px dashed var(--rule-2); background: none; color: var(--muted); display: grid; place-items: center; }
-.r2-sem svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.r2-dias.apretado { gap: 4px; }
+.r2-dias.apretado .r2-dia small { font-size: .66rem; }
+.r2-dias.apretado .r2-dia b { font-size: 1.05rem; }
+/* A swipe slides the week out the way the finger went; the next one comes in from the other side. */
+.r2-dias.sale-izq, .r2-dias.sale-der { transition: transform .16s ease-in, opacity .16s ease-in; opacity: .35; }
+.r2-dias.sale-izq { transform: translateX(-28px); }
+.r2-dias.sale-der { transform: translateX(28px); }
+.r2-dias.entra-der { animation: r2-entra-der .2s ease-out; }
+.r2-dias.entra-izq { animation: r2-entra-izq .2s ease-out; }
+@keyframes r2-entra-der { from { transform: translateX(28px); opacity: .35; } }
+@keyframes r2-entra-izq { from { transform: translateX(-28px); opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .r2-dias.sale-izq, .r2-dias.sale-der { transform: none; } .r2-dias.entra-der, .r2-dias.entra-izq { animation: none; } }
 
 .r2-aviso { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--st-res) 16%, var(--card)); font-size: .88rem; line-height: 1.4; }
 .r2-aviso svg { width: 20px; height: 20px; fill: none; stroke: var(--warn); stroke-width: 2; stroke-linecap: round; }
 .r2-aviso.mal { background: color-mix(in srgb, var(--bad) 13%, var(--card)); }
 .r2-aviso.mal svg { stroke: var(--bad); }
+/* Any warning can be closed until tomorrow: a small X in its corner. */
+.cerrable { position: relative; padding-right: 44px !important; transition: opacity .18s ease, transform .18s ease; }
+.cerrable.saliendo { opacity: 0; transform: translateY(-4px); }
+.aviso-x { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.aviso-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.aviso-x:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+
+/* ---------- The month calendar (tap the date) ---------- */
+.cal { display: grid; gap: 12px; }
+.cal.cargando { opacity: .6; }
+.cal-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-right: 40px; }
+.cal-nav { display: flex; gap: 4px; }
+.cal-nav .ico { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--rule); background: var(--card); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+.cal-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.cal-total { margin: -6px 0 0; color: var(--muted); font-size: .9rem; }
+.cal-total b { color: var(--text); font-variant-numeric: tabular-nums; }
+.cal-sem, .cal-mes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.cal-sem span { text-align: center; font-size: .72rem; font-weight: 700; color: var(--muted); }
+/* Each day: its number in the corner, people booked in the middle; the busier, the deeper the color (one hue). */
+.cal-d { position: relative; aspect-ratio: 1 / 1.05; min-width: 0; padding: 0; border-radius: 10px; border: 1px solid var(--rule); color: var(--text); font: inherit;
+  background: color-mix(in srgb, var(--accent) calc(var(--nivel, 0) * 72%), var(--card)); display: grid; place-items: center; cursor: pointer; }
+.cal-d small { position: absolute; top: 4px; left: 6px; font-size: .7rem; font-weight: 650; color: var(--muted); line-height: 1; }
+.cal-d b { font-size: .95rem; font-weight: 750; font-stretch: 108%; font-variant-numeric: tabular-nums; margin-top: 8px; }
+.cal-d.fuerte { color: var(--on-accent); border-color: transparent; }
+.cal-d.fuerte small { color: color-mix(in srgb, var(--on-accent) 75%, transparent); }
+.cal-d.pasado { opacity: .62; }
+.cal-d.hoy { box-shadow: inset 0 0 0 2px var(--accent); }
+.cal-d.si { box-shadow: inset 0 0 0 3px var(--text); }
+.cal-d.cerrado, .cal-d.vacio { border-color: transparent; background: none; cursor: default; }
+.cal-d.cerrado small { color: color-mix(in srgb, var(--muted) 55%, transparent); }
+.cal-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cal-escala { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); }
+.cal-escala i, .cal-escala b { display: inline-block; width: 18px; height: 12px; border-radius: 4px; }
+.cal-escala i { background: color-mix(in srgb, var(--accent) 12%, var(--card)); border: 1px solid var(--rule); }
+.cal-escala b { background: color-mix(in srgb, var(--accent) 72%, var(--card)); }
 
 /* Phones: the day, then what to know, then the list. Wide screens: the list on the left, what to know in a rail. */
 .r2-cuerpo { display: grid; gap: 14px; }
@@ -121,9 +170,8 @@ main[data-vista="r"] { display: block; max-width: none; padding: 0 0 96px; }
   main[data-vista="r"] { padding: 0 0 60px; }
   .r2 { max-width: 1440px; padding: 0 28px; gap: 16px; }
   .r2-top { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "t d b"; align-items: center; gap: 20px; margin: 0 -28px; padding: 16px 28px; background: var(--card); border-bottom: 1px solid var(--rule); }
-  .r2-dias { margin: 0; padding: 0; justify-content: center; }
-  .r2-dia { width: 64px; min-height: 56px; }
-  .r2-sem { min-height: 56px; }
+  .r2-dias { grid-template-columns: repeat(var(--n, 5), 72px); justify-content: center; }
+  .r2-dia { min-height: 56px; }
   .r2-nueva { width: auto; height: 44px; padding: 0 18px 0 14px; border-radius: 12px; display: inline-flex; align-items: center; gap: 8px; font-size: .95rem; font-weight: 680; }
   .r2-nueva svg { width: 18px; height: 18px; }
   .r2-nueva span { display: inline; }
@@ -150,3 +198,60 @@ main[data-vista="r"] { display: block; max-width: none; padding: 0 0 96px; }
 .tabs-s button span { white-space: nowrap; }
 .tabs-s .t-corto { display: none; }
 @media (max-width: 520px) { .tabs-s .t-largo { display: none; } .tabs-s .t-corto { display: inline; } }
+
+/* ---------- Mensajes: a card's actions ---------- */
+/* Reach the person (one row, equal widths), then Actualizar full width under it; no stacked-and-floating mix
+   (Eric, 6 Dec 2026). On a wide screen the same two rows sit side by side. */
+.s-acc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: stretch; }
+.s-acc > span:empty { display: none; }
+.s-acc .contacto-s { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.s-acc .contacto-s .btn, .s-acc > .btn { width: 100%; min-width: 0; min-height: 46px; justify-content: center; padding: 0 10px; white-space: nowrap; }
+.s-acc .contacto-s .btn .t, .s-acc .contacto-s .btn { overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 720px) {
+  .s-acc { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .s-acc .contacto-s { grid-auto-columns: max-content; }
+  .s-acc .contacto-s .btn { width: auto; padding: 0 14px; }
+  .s-acc > .btn { width: auto; padding: 0 22px; }
+}
+
+/* A card's foot: who has it (the dropdown) and Actualizar, two equal halves, full width. */
+.s-pie { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: stretch; }
+.s-pie > .btn { width: 100%; min-height: 52px; justify-content: center; }
+.s-pie > span:empty { display: block; }
+.s-dueno { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 52px; padding: 0 12px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--card); color: var(--text); cursor: pointer; }
+.s-dueno-t { display: grid; min-width: 0; flex: 1; line-height: 1.2; }
+.s-dueno-t small { font-size: .7rem; font-weight: 700; color: var(--muted); }
+.s-dueno-t b { font-size: .9rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-dueno > svg { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.s-dueno select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.s-dueno:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.s-dueno.nadie { border-color: color-mix(in srgb, var(--warn) 70%, var(--rule-2)); background: color-mix(in srgb, var(--warn) 10%, var(--card)); }
+.s-dueno.nadie .s-dueno-t small { color: var(--warn); }
+.s-pies { display: grid; gap: 8px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.s-pies .s-acc { margin: 0; padding: 0; border: 0; }
+
+/* Sheets never scroll sideways: fields stack full width on phones (Eric, 6 Dec 2026: the update sheet ran off screen). */
+.hoja .cuerpo { overflow-x: hidden; }
+.hoja .cierra { z-index: 2; background: var(--card); border-radius: 50%; box-shadow: 0 0 0 4px var(--card); }
+.hoja .encab { padding-right: 44px; }
+.u-dos, .s-ctl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.u-dos > *, .s-ctl > *, .u-campo, .u-campo > * { min-width: 0; }
+.u-campo input, .u-campo select, .u-campo textarea, .s-ctl select, .s-ctl input { width: 100%; max-width: 100%; box-sizing: border-box; }
+@media (max-width: 560px) {
+  .u-dos, .s-ctl { grid-template-columns: minmax(0, 1fr); }
+  .u-pie, .s-guardar { flex-direction: column-reverse; align-items: stretch; }
+  .u-pie .btn, .s-guardar .btn { width: 100%; min-height: 52px; margin: 0; }
+}
+.d-tabla { table-layout: fixed; }
+.d-tabla th:first-child, .d-tabla td:first-child { width: 38%; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Labels sit above fields (UX.md §4): "Lista de" over its dropdown, full width, room above and below. */
+.lista-de { display: grid; gap: 6px; margin: 2px 0 16px; }
+.lista-de span { font-size: .78rem; font-weight: 750; color: var(--muted); }
+.lista-de select { width: 100%; max-width: none; min-height: 48px; }
+/* Page switchers never run off a phone: they scroll sideways inside themselves if the text is large. */
+.subnav { max-width: calc(100% - 24px); overflow-x: auto; scrollbar-width: none; }
+.subnav::-webkit-scrollbar { display: none; }
+.subnav a { white-space: nowrap; }
+/* Wide tables scroll inside their box instead of pushing the page sideways. */
+details.tabla[open] { overflow-x: auto; }

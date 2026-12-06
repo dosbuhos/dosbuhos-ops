@@ -23,7 +23,7 @@ test('without the Hub signature the API answers nothing, and the page itself car
   assert.equal(firmado.status, 401);                                                           // a header without the Hub's signature is not an identity
 });
 
-test('a host sees the manifest with guests and no sales; an editor sees sales; only admins start a read', async () => {
+test('a host sees the manifest with guests and no sales; an editor manages but sees no sales; owners see sales; only admins start a read', async () => {
   const { G, P, env } = entorno();
   const id = reserva(G.db, { fecha: '2026-11-21' }); huesped(P.db, id);
   const r = await pedir(env, '/api/semana?d=2026-11-19');
@@ -32,11 +32,19 @@ test('a host sees the manifest with guests and no sales; an editor sees sales; o
   assert.equal(s.desde, '2026-11-16'); assert.equal(s.yo.ventas, false); assert.equal(s.dias[5].reservas[0].huesped.nombre, 'Persona Inventada'); assert.equal('ventas' in s.dias[5], false); assert.equal('syncCorrio' in s, false);
   assert.equal((await pedir(env, '/api/ventas')).status, 403);
   assert.equal((await pedir(env, '/api/sincronizar', { method: 'POST' })).status, 403);
+  // A manager (Hub editor) runs the day and the staff list, but sales stay with the owners (Eric, 6 Dec 2026).
   const editor = { ...env, DEV_ROLE: 'editor' };
-  const v = await pedir(editor, '/api/ventas?p=mes&d=2026-11-10');
-  assert.equal(v.status, 200); assert.equal((await v.json()).desde, '2026-11-01');
-  assert.equal((await (await pedir(editor, '/api/semana')).json()).yo.ventas, true);
+  assert.equal((await pedir(editor, '/api/ventas?p=mes&d=2026-11-10')).status, 403);
+  const se = await (await pedir(editor, '/api/semana?d=2026-11-19')).json();
+  assert.deepEqual([se.yo.ventas, se.yo.gerencia, 'ventas' in se.dias[5]], [false, true, false]);
   assert.equal((await pedir(editor, '/api/sincronizar', { method: 'POST' })).status, 403);
+  const duena = { ...env, DEV_ROLE: 'admin' };
+  const v = await pedir(duena, '/api/ventas?p=mes&d=2026-11-10');
+  assert.equal(v.status, 200); assert.equal((await v.json()).desde, '2026-11-01');
+  // The date picker: guests booked per day of the month.
+  const cal = await (await pedir(env, '/api/calendario?mes=2026-11')).json();
+  assert.equal(cal.dias.length, 30); assert.equal(cal.dias.find((x) => x.fecha === '2026-11-21').personas, 2);
+  assert.equal((await pedir(env, '/api/calendario?mes=2026-13')).status, 400);
   const admin = await pedir({ ...env, DEV_ROLE: 'admin' }, '/api/sincronizar', { method: 'POST' });
   assert.equal(admin.status, 200); assert.match((await admin.json()).error, /GUESTS/);          // no binding in this test: said in plain words
   assert.equal((await (await pedir({ ...env, ADMIN_EMAILS: 'otra@example.com, persona@example.com' }, '/api/semana')).json()).yo.admin, true);

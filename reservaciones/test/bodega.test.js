@@ -63,7 +63,7 @@ test('the inbox becomes follow-ups: sorted by Claude, replies mark them in conta
   const { d1 } = propia(), env = env0(d1);
   await d1.prepare("INSERT INTO cuentas_correo (buzon, token, conectada) VALUES ('bodega.dosbuhos@gmail.com', ?, 1)").bind(await cifrar(env, 'r1')).run();
   const hilos = {
-    a: { id: 'a', messages: [msg('1', 'Laura <laura@x.com>', 'Boda en mayo para 120', 30)] },
+    a: { id: 'a', messages: [msg('1', 'Laura <laura@x.com>', 'Boda en mayo para 120', 10)] },
     b: { id: 'b', messages: [msg('2', 'Hotel Rosewood <ventas@rw.com>', 'Queremos 10 cajas', 30, false, 'Pedido'), msg('3', BOD, 'Le mando precios', 2, true, 'Pedido', 'ventas@rw.com')] },
     c: { id: 'c', messages: [msg('4', 'News <news@promo.com>', '50% off', 5, false, 'Promo')] },
   };
@@ -105,7 +105,7 @@ test('the inbox becomes follow-ups: sorted by Claude, replies mark them in conta
   const laura = rep.seguimiento.find((x) => x.id === 'gm:a');
   assert.deepEqual([laura.canal, laura.sinRespuesta], ['correo', 0]);
   const tarde = await reporte(env, 7, AHORA + 3 * 86_400_000);                           // three days later, still untouched
-  assert.equal(tarde.seguimiento.find((x) => x.id === 'gm:a').sinRespuesta, 4);
+  assert.equal(tarde.seguimiento.find((x) => x.id === 'gm:a').sinRespuesta, 3);          // late after a day: 3 days, 10 hours
   assert.equal(tarde.resumen.correo.sinRespuesta, 1);                                    // the one in contact is not "sin respuesta"...
   assert.equal(tarde.seguimiento.find((x) => x.id === 'gm:b').escribio, 1);              // ...its card says the guest wrote again
 });

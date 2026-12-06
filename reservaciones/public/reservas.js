@@ -13,14 +13,18 @@
 
 export function crearReservas(H) {
   const { esc, num, cuantos, pesos, IC, pf, sumar, DIAS, DIA_C, MESES, mayus, fLargo, hace, S, estadoDe, nombreDe, telDe, mensajeConfirmar, notaCorta,
-    lineaMesas, GRANDE, ORIGEN_C, EXP_C, minutosDe, ahoraMin, duracion, ruta, ir, hoyLocal, repintar } = H;
+    lineaMesas, GRANDE, ORIGEN_C, EXP_C, minutosDe, ahoraMin, duracion, ruta, ir, hoyLocal, repintar, api, avisoC, hoja } = H;
 
   // ---------- Which day is shown ----------
   const enSemana = (d, f) => f >= d.desde && f <= d.hasta;
+  // Closed days (Monday, Tuesday) are never shown unless something is booked on them: landing on one (a week arrow,
+  // a link, today being Monday) moves to the next day with service that week, else the last one before it.
+  const conServicio = (x) => x.abierto || x.reservas.length > 0;
   function diaElegido(d) {
-    if (enSemana(d, S.fecha)) return d.dias.find((x) => x.fecha === S.fecha);
-    if (enSemana(d, d.hoy)) return d.dias.find((x) => x.fecha === d.hoy);
-    return d.dias.find((x) => x.abierto) || d.dias[0];
+    const f = enSemana(d, S.fecha) ? S.fecha : enSemana(d, d.hoy) ? d.hoy : d.desde;
+    const dia = d.dias.find((x) => x.fecha === f);
+    if (dia && conServicio(dia)) return dia;
+    return d.dias.find((x) => x.fecha > f && conServicio(x)) || [...d.dias].reverse().find((x) => x.fecha < f && conServicio(x)) || dia || d.dias[0];
   }
   const vivas = (dia) => dia.reservas.filter((r) => r.estado !== 'cancelled' && r.estado !== 'no_show');
   const personas = (rs) => rs.reduce((a, r) => a + (r.personas || 0), 0);
@@ -95,26 +99,25 @@ export function crearReservas(H) {
 
   // ---------- Pieces ----------
   function cabecera(d, sel) {
-    const nueva = sel.fecha >= d.hoy ? sel.fecha : d.hoy;
+    const nueva = sel.fecha >= d.hoy ? sel.fecha : d.hoy, lejos = !enSemana(d, d.hoy);
     return `<div class="r2-top">
-      <div class="r2-t"><h1>Reservas</h1><p>${esc(mayus(fLargo(sel.fecha)))}</p></div>
+      <div class="r2-t"><h1>Reservas</h1>
+        <p class="r2-fl"><button type="button" class="r2-fecha" data-calendario aria-haspopup="dialog" aria-label="${esc(`${mayus(fLargo(sel.fecha))}. Abrir el calendario`)}">${esc(mayus(fLargo(sel.fecha)))}${IC.abajo}</button>${lejos ? `<button type="button" class="r2-ahora" data-rdia="${d.hoy}">Hoy</button>` : ''}</p></div>
       ${tira(d, sel)}
       <button class="r2-nueva" type="button" data-nueva="${nueva}" aria-label="Nueva reservación">${IC.mas}<span>Nueva reservación</span></button>
     </div>`;
   }
 
   function tira(d, sel) {
-    const dias = d.dias.filter((x) => x.abierto || x.reservas.length || x.fecha === sel.fecha);
+    const dias = d.dias.filter((x) => conServicio(x) || x.fecha === sel.fecha);
     const chip = (x) => {
       const tiene = avisosDia(x).some((a) => a.orden <= 4), elegido = x.fecha === sel.fecha, n = x.totales.personas;
       return `<button type="button" class="r2-dia${elegido ? ' si' : ''}${x.fecha === d.hoy ? ' hoy' : ''}" data-rdia="${x.fecha}" aria-pressed="${elegido}" aria-label="${esc(`${mayus(fLargo(x.fecha))}: ${x.abierto ? cuantos(n, 'persona', 'personas') : 'sin servicio'}${tiene ? ', hay algo que saber' : ''}`)}">
         ${tiene ? '<i aria-hidden="true"></i>' : ''}<small>${x.fecha === d.hoy ? 'Hoy' : `${DIA_C[pf(x.fecha).w]} ${pf(x.fecha).d}`}</small><b class="${n ? '' : 'cero'}">${x.abierto ? num(n) : '–'}</b></button>`;
     };
-    return `<nav class="r2-dias" aria-label="Días">
-      <button type="button" class="r2-sem" data-rsem="${d.anterior}" aria-label="Semana anterior">${IC.der.replace('<svg', '<svg style="transform:scaleX(-1)"')}</button>
-      ${dias.map(chip).join('')}
-      <button type="button" class="r2-sem" data-rsem="${d.siguiente}" aria-label="Semana siguiente">${IC.der}</button>
-    </nav>`;
+    // Every service day of the week fits on screen (no scrolling, no arrows). Swipe it, or tap the date, for other weeks.
+    const entra = S.rDir ? (S.rDir > 0 ? ' entra-der' : ' entra-izq') : ''; S.rDir = 0;
+    return `<nav class="r2-dias${dias.length > 5 ? ' apretado' : ''}${entra}" style="--n:${dias.length}" aria-label="Días de esta semana; desliza para cambiar de semana" data-deslizar>${dias.map(chip).join('')}</nav>`;
   }
 
   function avisos(d) {
@@ -122,9 +125,9 @@ export function crearReservas(H) {
     const gc = d.fresco?.guestcenter;
     if (gc && Date.now() - gc > 36 * 3_600_000) {
       const f = new Date(gc - 6 * 3_600_000), dia = f.getUTCDate(), mes = MESES[f.getUTCMonth()];
-      h += `<div class="r2-aviso">${IC.alerta}<p><b>Guest Center no se importa desde el ${dia} de ${mes}.</b> Faltan los walk-ins y las reservaciones por teléfono de estos días.</p></div>`;
+      h += avisoC('guestcenter', `${IC.alerta}<p><b>Guest Center no se importa desde el ${dia} de ${mes}.</b> Faltan los walk-ins y las reservaciones por teléfono de estos días.</p>`, 'r2-aviso');
     }
-    if (d.fresco?.errorHuespedes) h += `<div class="r2-aviso mal">${IC.alerta}<p><b>Los nombres de los huéspedes no se están actualizando.</b> Se reintenta solo.</p></div>`;
+    if (d.fresco?.errorHuespedes) h += avisoC('huespedes', `${IC.alerta}<p><b>Los nombres de los huéspedes no se están actualizando.</b> Se reintenta solo.</p>`, 'r2-aviso mal');
     return h;
   }
 
@@ -208,13 +211,69 @@ export function crearReservas(H) {
 
   function pintar(d, main) {
     const sel = diaElegido(d);
-    if (sel && sel.fecha !== S.fecha && enSemana(d, sel.fecha)) S.fecha = sel.fecha;
+    if (sel && sel.fecha !== S.fecha && enSemana(d, sel.fecha)) { S.fecha = sel.fecha; if (location.hash.startsWith('#r')) history.replaceState(null, '', ruta('r', sel.fecha)); }
     requestAnimationFrame(() => { const tira = main.querySelector('.r2-dias'), si = tira?.querySelector('.r2-dia.si'); if (tira && si && tira.scrollWidth > tira.clientWidth) tira.scrollLeft = Math.max(0, si.offsetLeft - tira.clientWidth / 2 + si.offsetWidth / 2); });
+    requestAnimationFrame(() => deslizable(main.querySelector('.r2-dias')));
     main.innerHTML = `<div class="r2">${cabecera(d, sel)}${avisos(d)}<div class="r2-cuerpo"><div class="r2-izq">${resumen(d, sel)}${lista(d, sel)}${parrot(d, sel)}</div>${tenerEnCuenta(d, sel)}</div>
       <div class="pie"><p>Reservaciones de OpenTable${d.fresco.reservas ? `, actualizadas ${hace(d.fresco.reservas)}` : ''}${d.fresco.guestcenter ? `; Guest Center ${hace(d.fresco.guestcenter)}` : ''}${d.fresco.huespedes ? `; huéspedes ${hace(d.fresco.huespedes)}` : ''}.</p></div></div>`;
   }
 
   // The notes for one booking, for its sheet.
+  // ---------- Other weeks: swipe the strip, arrow keys, or the month calendar ----------
+  function cambiarSemana(dir, nav) {
+    S.rDir = dir;
+    nav?.classList.add(dir > 0 ? 'sale-izq' : 'sale-der');
+    ir('r', sumar(S.fecha, 7 * dir));
+  }
+  function deslizable(nav) {
+    if (!nav || nav.dataset.listo) return;
+    nav.dataset.listo = '1';
+    let x0 = null, y0 = 0;
+    nav.addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+    nav.addEventListener('touchend', (e) => {
+      if (x0 === null) return;
+      const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) cambiarSemana(dx < 0 ? 1 : -1, nav);
+    }, { passive: true });
+    // Left and right move a day; past either end, to the week before or after.
+    nav.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const chips = [...nav.querySelectorAll('[data-rdia]')], i = chips.indexOf(document.activeElement), j = i + (e.key === 'ArrowRight' ? 1 : -1);
+      e.preventDefault();
+      if (j >= 0 && j < chips.length) { chips[j].focus(); chips[j].click(); } else cambiarSemana(j < 0 ? -1 : 1, nav);
+    });
+  }
+
+  // The month at a glance: each day shaded by how many people are booked (darker = busier), closed days blank.
+  async function abrirCalendario(mes = S.fecha.slice(0, 7)) {
+    hoja.dataset.tipo = 'calendario';
+    if (!hoja.open) {
+      hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><div class="cuerpo cal"><h2 class="nombre" id="hoja-nombre">${esc(mayus(MESES[Number(mes.slice(5)) - 1]))} ${mes.slice(0, 4)}</h2><p class="nota">Cargando…</p></div>`;
+      hoja.showModal(); history.pushState({ hoja: true }, '');
+    } else hoja.querySelector('.cal')?.classList.add('cargando');
+    let c;
+    try { c = await api(`/calendario?mes=${mes}`); } catch (e) { const n = hoja.querySelector('.cal .nota'); if (n) n.textContent = e.message; return; }
+    if (!hoja.open || hoja.dataset.tipo !== 'calendario') return;
+    const [y, m] = mes.split('-').map(Number), otro = (k) => { const t = new Date(Date.UTC(y, m - 1 + k, 1)); return t.toISOString().slice(0, 7); };
+    const max = Math.max(1, ...c.dias.map((x) => x.personas)), total = c.dias.reduce((a, x) => a + x.personas, 0), reservas = c.dias.reduce((a, x) => a + x.reservas, 0);
+    const vacios = (pf(`${mes}-01`).w + 6) % 7;
+    const celda = (x) => {
+      const p = pf(x.fecha), nivel = x.personas ? Math.max(0.14, x.personas / max) : 0;
+      if (!x.abierto) return `<span class="cal-d cerrado"><small>${p.d}</small></span>`;
+      const cls = `${x.fecha === S.fecha ? ' si' : ''}${x.fecha === c.hoy ? ' hoy' : ''}${x.fecha < c.hoy ? ' pasado' : ''}${nivel >= 0.55 ? ' fuerte' : ''}`;
+      return `<button type="button" class="cal-d${cls}" data-rdia="${x.fecha}" style="--nivel:${nivel.toFixed(2)}" aria-label="${esc(`${mayus(fLargo(x.fecha))}: ${x.personas ? cuantos(x.personas, 'persona', 'personas') : 'sin reservaciones'}`)}"><small>${p.d}</small><b>${x.personas ? num(x.personas) : ''}</b></button>`;
+    };
+    hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
+      <div class="cuerpo cal">
+        <div class="cal-cab"><h2 class="nombre" id="hoja-nombre">${esc(mayus(MESES[m - 1]))} ${y}</h2>
+          <div class="cal-nav"><button type="button" class="ico" data-rmes="${otro(-1)}" aria-label="Mes anterior">${IC.der.replace('<svg', '<svg style="transform:scaleX(-1)"')}</button><button type="button" class="ico" data-rmes="${otro(1)}" aria-label="Mes siguiente">${IC.der}</button></div></div>
+        <p class="cal-total"><b>${num(total)}</b> ${total === 1 ? 'persona reservada' : 'personas reservadas'} en ${cuantos(reservas, 'reservación', 'reservaciones')}</p>
+        <div class="cal-sem" aria-hidden="true">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x) => `<span>${x}</span>`).join('')}</div>
+        <div class="cal-mes">${'<span class="cal-d vacio"></span>'.repeat(vacios)}${c.dias.map(celda).join('')}</div>
+        <div class="cal-pie"><span class="cal-escala" aria-hidden="true"><i></i>Menos gente<b></b>Más</span>${c.hoy.slice(0, 7) !== mes || S.fecha !== c.hoy ? `<button type="button" class="btn" data-rdia="${c.hoy}">Ir a hoy</button>` : ''}</div>
+      </div>`;
+  }
+
   function avisosDe(id) {
     for (const dia of S.datos?.dias || []) {
       if (!dia.reservas.some((r) => r.id === id)) continue;
@@ -225,15 +284,21 @@ export function crearReservas(H) {
 
   function alTocar(el) {
     const x = el.dataset;
+    if ('calendario' in x) { abrirCalendario(); return true; }
+    if ('rmes' in x) { abrirCalendario(x.rmes); return true; }
     if ('rdia' in x) {
-      const f = x.rdia;
-      if (S.datos && enSemana(S.datos, f)) { S.fecha = f; history.replaceState(null, '', ruta('r', f)); repintar(); }
-      else ir('r', f);
+      const f = x.rdia, ver = () => { if (S.datos && enSemana(S.datos, f)) { S.fecha = f; history.replaceState(null, '', ruta('r', f)); repintar(); } else ir('r', f); };
+      // From the calendar: close it first, and move once its history entry is gone (or the move would be undone).
+      if (hoja.open && hoja.contains(el)) {
+        const conHistoria = !!history.state?.hoja;
+        if (conHistoria) addEventListener('popstate', () => setTimeout(ver, 0), { once: true });
+        hoja.close();
+        if (!conHistoria) ver();
+      } else ver();
       return true;
     }
-    if ('rsem' in x) { ir('r', x.rsem); return true; }
     return false;
   }
 
-  return { pintar, avisosDe, alTocar, selector: '[data-rdia]:not([data-abrir]),[data-rsem]' };
+  return { pintar, avisosDe, alTocar, selector: '[data-rdia]:not([data-abrir]),[data-calendario],[data-rmes]' };
 }

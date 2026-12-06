@@ -1,7 +1,8 @@
 // Reservaciones — the week's reservations as a manifest (with the guest behind each one) and Parrot's sales beside them.
 // Served behind the Hub at /reservaciones/. It reads the growth database and writes only its own (guests).
 //   GET  /api/semana?d=YYYY-MM-DD            the week that day falls in (Monday to Sunday)
-//   GET  /api/ventas?p=dia|semana|mes&d=...  sales of that period (Hub roles editor and admin only)
+//   GET  /api/calendario?mes=YYYY-MM         guests booked per day of that month and which days open (the date picker)
+//   GET  /api/ventas?p=dia|semana|mes&d=...  sales of that period (owners only)
 //   POST /api/sincronizar                    read guests from Klaviyo now (admins)
 //   GET  /api/conversaciones?dias=7|30|90    the bots' conversations, graded, and the follow-up list (everyone in Pulso)
 //   GET  /api/conversacion?id=...            one conversation with its transcript (everyone in Pulso)
@@ -9,6 +10,7 @@
 //   POST /api/conversacion/estado            {id, estado, nota} pendiente | contactado|propuesta | ganada|perdida|resuelto|descartado; a note is required to move it (everyone in Pulso)
 //   POST /api/conversacion/area              {id, area} move a conversation to another tag (everyone in Pulso)
 //   POST /api/conversacion/asignado          {id, asignado: luis|melanie|... or ''} whose list it is on
+//   POST /api/conversacion/ruta              {id, accion: equipo|persona|ignorar|unir, equipo?, persona?, con?}: confirm where a new one goes
 //   POST /api/conversacion/valor             {id, valor}: a person sets the deal value (pesos); the estimator leaves it alone
 //   POST /api/conversacion/nueva             {nombre, contacto, pregunta, area, estado, nota, valor?}: add a client by hand
 //   POST /api/conversacion/tipo              {id, tipo: venta|reserva|servicio|proveedor} (everyone in Pulso)
@@ -36,17 +38,17 @@
 //   POST /importar/resenas?t=<token>         the import itself (no Hub login; the signed token is the key; CORS for google.com)
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
-import { listaPublica, ligasListas, ligaFiltro } from './lista-publica.js';
+import { listaPublica, ligasListas, ligasEquipos, ligaFiltro } from './lista-publica.js';
 import { revisarCorreo } from './correo.js';
 import { ligaConexion, conectarGmail, sincronizarBodega, BUZON_BODEGA } from './bodega.js';
 import { reporte as reporteClientes, RANGOS_C } from './clientes.js';
 import { ligaNegocio, conectarNegocio, sincronizarGoogle, publicarRespuesta, estadoNegocio } from './gbp.js';
 import { importar as importarResenas, analizarPendientes as analizarResenas, reporte as reporteResenas, marcar as marcarResena, nuevoBorrador, guardarPersonal, tokenImportar, tokenValido, RANGOS } from './resenas.js';
 import { esFecha, fechaLocal, lunesDe } from './fechas.js';
-import { semana } from './manifiesto.js';
+import { semana, calendario } from './manifiesto.js';
 import { ventas, PERIODOS } from './ventas.js';
 import { sincronizar } from './huespedes.js';
-import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar, asignarPorArea, pasarA } from './conversaciones.js';
+import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar, asignarPorArea, pasarA, repartir, EQUIPOS } from './conversaciones.js';
 import { estimarValores, fijarValor } from './valor.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' } });
@@ -56,8 +58,10 @@ const lista = (s) => (s || '').split(',').map((x) => x.trim().toLowerCase()).fil
 const ESPERA_SYNC_MS = 3 * 60_000;
 
 // Who is asking, and what they may see. Fails closed: without the Hub's signature nothing is served (the workers.dev
-// address is public). Everyone the Hub lets in sees the manifest with the guests' names and contact details; sales are
-// for the Hub roles "editor" and "admin" (and Hub admins), so a host with "viewer" sees reservations only.
+// address is public). Everyone the Hub lets in sees the manifest with the guests' names and contact details.
+//   gerencia  Hub role "editor" (and admins): the staff list, publishing review replies, who handles each tag
+//   ventas    the Ventas tab and every sales figure (Eric, 6 Dec 2026: only the owners see sales; gossip): admins only,
+//             until managers get the percentages version (VENTAS_EMAILS)
 async function quien(request, env) {
   let who = null;
   if (env.ENVIRONMENT === 'dev' && env.DEV_USER) who = { email: env.DEV_USER, name: env.DEV_NAME || 'Dev', role: env.DEV_ROLE || 'admin', hubAdmin: env.DEV_ADMIN === '1' };
@@ -65,7 +69,8 @@ async function quien(request, env) {
   if (!who) return null;
   const email = String(who.email).toLowerCase();
   const admin = !!who.hubAdmin || who.role === 'admin' || lista(env.ADMIN_EMAILS).includes(email);
-  return { email, nombre: who.name || email, admin, ventas: admin || who.role === 'editor', rol: admin ? 'Administración' : who.role === 'editor' ? 'Gerencia' : 'Anfitrión' };
+  const gerencia = admin || who.role === 'editor';
+  return { email, nombre: who.name || email, admin, gerencia, ventas: admin, rol: admin ? 'Administración' : gerencia ? 'Gerencia' : 'Anfitrión' };
 }
 
 async function api(request, env, ctx, url, yo) {
@@ -83,11 +88,16 @@ async function api(request, env, ctx, url, yo) {
     delete s.syncCorrio;
     return json(s);
   }
+  if (M === 'GET' && p === '/calendario') {
+    const mes = String(url.searchParams.get('mes') || hoy.slice(0, 7));
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return mal('Mes inválido');
+    return json(await calendario(env, mes, hoy, ahora));
+  }
   if (M === 'GET' && p === '/ventas') {
-    if (!yo.ventas) return mal('Las ventas son para gerencia. Pide acceso a quien administra el Hub.', 403);
+    if (!yo.ventas) return mal('Ventas es solo para los dueños por ahora.', 403);
     const periodo = url.searchParams.get('p') || 'semana';
     if (!PERIODOS.includes(periodo)) return mal('Periodo inválido');
-    return json({ ...(await ventas(env, periodo, d || hoy, hoy, ahora)), yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: true, admin: yo.admin } });
+    return json({ ...(await ventas(env, periodo, d || hoy, hoy, ahora)), yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: true, gerencia: yo.gerencia, admin: yo.admin } });
   }
   if (M === 'POST' && p === '/sincronizar') {
     if (!yo.admin) return mal('Solo administradores', 403);
@@ -95,7 +105,7 @@ async function api(request, env, ctx, url, yo) {
   }
   // Follow-up is the whole team's job: everyone in Pulso already sees guests' contacts on the manifest.
   if (p === '/responsable' && M === 'POST') {
-    if (!yo.ventas) return mal('Solo gerencia asigna responsables', 403);
+    if (!yo.gerencia) return mal('Solo gerencia asigna responsables', 403);
     const b = await request.json().catch(() => ({}));
     return (await guardarResponsable(env, b, ahora)) ? json({ ok: true }) : mal('Tema inválido');
   }
@@ -103,12 +113,12 @@ async function api(request, env, ctx, url, yo) {
     if (!yo.ventas) return mal('Solo gerencia', 403);
     const r = url.searchParams.get('r') || '365';
     if (!(r in RANGOS_C)) return mal('Periodo inválido');
-    return json({ ...(await reporteClientes(env, r, ahora)), yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: true, admin: yo.admin } });
+    return json({ ...(await reporteClientes(env, r, ahora)), yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: true, gerencia: yo.gerencia, admin: yo.admin } });
   }
   if (M === 'GET' && p === '/resenas') {
     const r = url.searchParams.get('r') || '365';
     if (!(r in RANGOS)) return mal('Periodo inválido');
-    return json({ ...(await reporteResenas(env, r, ahora)), google: await estadoNegocio(env), yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: yo.ventas, admin: yo.admin } });
+    return json({ ...(await reporteResenas(env, r, ahora)), google: await estadoNegocio(env), yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: yo.ventas, gerencia: yo.gerencia, admin: yo.admin } });
   }
   if (M === 'POST' && p === '/resena/estado') {
     const b = await request.json().catch(() => ({}));
@@ -120,7 +130,7 @@ async function api(request, env, ctx, url, yo) {
     return t ? json({ ok: true, borrador: t }) : mal('No se pudo escribir otra respuesta. Intenta de nuevo.', 502);
   }
   if (M === 'POST' && p === '/personal') {
-    if (!yo.ventas) return mal('Solo gerencia edita el equipo', 403);
+    if (!yo.gerencia) return mal('Solo gerencia edita el equipo', 403);
     return (await guardarPersonal(env, await request.json().catch(() => ({})))) ? json({ ok: true }) : mal('Falta el nombre');
   }
   if (p === '/resenas/google') {
@@ -129,7 +139,7 @@ async function api(request, env, ctx, url, yo) {
     return json({ ...(await estadoNegocio(env)), liga: await ligaNegocio(env, ahora) });
   }
   if (M === 'POST' && p === '/resena/publicar') {
-    if (!yo.ventas) return mal('Solo gerencia publica respuestas', 403);
+    if (!yo.gerencia) return mal('Solo gerencia publica respuestas', 403);
     const b = await request.json().catch(() => ({})), texto = String(b.texto || '').trim();
     if (texto.length < 2) return mal('Escribe la respuesta');
     const r = await publicarRespuesta(env, String(b.id || ''), texto.slice(0, 4000), yo.nombre, ahora);
@@ -154,7 +164,7 @@ async function api(request, env, ctx, url, yo) {
       const dias = Number(url.searchParams.get('dias') || 30);
       if (![7, 30, 90].includes(dias)) return mal('Periodo inválido');
       const origen = env.ENVIRONMENT === 'dev' ? url.origin : (env.LISTA_ORIGIN || 'https://reservaciones.dos-buhos.workers.dev');
-      return json({ ...(await reporte(env, dias, ahora)), ligas: await ligasListas(env, origen, ahora), hoy, yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: yo.ventas, admin: yo.admin } });
+      return json({ ...(await reporte(env, dias, ahora)), ligas: await ligasListas(env, origen, ahora), ligasEq: await ligasEquipos(env, origen, ahora), equipos: EQUIPOS, hoy, yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: yo.ventas, gerencia: yo.gerencia, admin: yo.admin } });
     }
     if (M === 'GET' && p === '/conversacion') {
       const c = await detalle(env, String(url.searchParams.get('id') || ''));
@@ -168,7 +178,12 @@ async function api(request, env, ctx, url, yo) {
       const b = await request.json().catch(() => ({}));
       // With a reason it's a hand-off (kept in the history); without, a plain (re)assignment.
       if (b.nota) return (await pasarA(env, String(b.id || ''), String(b.asignado || ''), { nota: String(b.nota), quien: yo.nombre || '' }, ahora)) ? json({ ok: true }) : mal('Elige a quién se la pasas y escribe por qué.');
-      return (await asignar(env, String(b.id || ''), String(b.asignado ?? ''))) ? json({ ok: true }) : mal('Persona inválida o conversación inexistente');
+      return (await asignar(env, String(b.id || ''), String(b.asignado ?? ''), { por: yo.nombre || '', ahora })) ? json({ ok: true }) : mal('Persona inválida o conversación inexistente');
+    }
+    if (M === 'POST' && p === '/conversacion/ruta') {
+      const b = await request.json().catch(() => ({}));
+      const ok = await repartir(env, String(b.id || ''), { accion: String(b.accion || 'equipo'), equipo: String(b.equipo || ''), persona: String(b.persona || ''), con: String(b.con || ''), quien: yo.nombre || '' }, ahora);
+      return ok ? json({ ok: true }) : mal('No se pudo mandar. Recarga e intenta de nuevo.');
     }
     if (M === 'POST' && p === '/conversacion/valor') {
       const b = await request.json().catch(() => ({}));

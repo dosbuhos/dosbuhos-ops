@@ -149,7 +149,7 @@ test('the no-login list link opens only its tag, expires, and records who marked
   await guardar(d1, [normalizar(exportada('ev')), normalizar(exportada('vi'))]);
   await d1.prepare("UPDATE conversaciones SET calificada=1, seguimiento=1, area=CASE id WHEN 'cb:ev' THEN 'eventos' ELSE 'enoturismo' END, pregunta='Boda' ").run();
   const t = await firmarLista(env, 'eventos', AHORA);
-  assert.deepEqual(await leerLista(env, t, AHORA), { area: 'eventos', canal: '', prio: '', persona: '' });
+  assert.deepEqual(await leerLista(env, t, AHORA), { area: 'eventos', canal: '', prio: '', persona: '', equipo: '' });
   assert.equal(await leerLista(env, t, AHORA + 61 * 86_400_000), null);                       // expired
   assert.equal(await leerLista(env, t.replace('eventos', 'todo'), AHORA), null);              // tag swapped: signature fails
   assert.equal(await leerLista({ ...env, HUB_SECRET: 'otro' }, t, AHORA), null);
@@ -292,4 +292,56 @@ test('a reply from a team inbox to the guest\'s email marks the conversation in 
   const d = await detalle(env, 'cb:m');
   assert.deepEqual([d.estado, d.atiende], ['contactado', 'Correo de eventos@']);
   assert.deepEqual(await revisarCorreo({ DB: d1 }, AHORA), { ok: true, marcadas: 0, sinClave: true });   // no key yet: nothing happens
+});
+
+test('routing: new ones get the team\'s first line (or whoever knows the person), Diana confirms, ignores or joins duplicates', async () => {
+  const { d1 } = propia(), env = { DB: d1, HUB_SECRET: 's3cret' };
+  const { asignarPorArea, repartir, EQUIPOS } = await import('../src/conversaciones.js');
+  const { listaPublica, firmarLista, ligasEquipos } = await import('../src/lista-publica.js');
+  await guardar(d1, ['a', 'b', 'c', 'd', 'v'].map((x) => normalizar(exportada(x))));
+  const pon = (id, sql, ...b) => d1.prepare(`UPDATE conversaciones SET calificada=1, seguimiento=1, ${sql} WHERE id=?`).bind(...b, id).run();
+  await pon('cb:a', "area='eventos', contacto='ana@example.com', nombre='Ana'");
+  await pon('cb:b', "area='eventos', contacto='ANA@example.com', nombre='Ana', estado='contactado', asignado='melanie'");   // Melanie already knows Ana
+  await pon('cb:c', "area='otro', contacto='', nombre='Norberto'");
+  await pon('cb:d', "area='vino', contacto='5551234567', nombre='Rosa'");
+  await pon('cb:v', "area='eventos', contacto='', nombre='Vieja', estado='ganada'");                                      // closed: left alone
+  await asignarPorArea(env);
+  const dueno = async (id) => (await detalle(env, id)).asignado;
+  assert.deepEqual([await dueno('cb:a'), await dueno('cb:c'), await dueno('cb:d'), await dueno('cb:v')], ['melanie', '', 'joseluis', '']);
+  // The report: Ana's two open conversations point at each other; none of the new ones is confirmed yet.
+  let rep = await reporte(env, 30, AHORA);
+  const a = rep.seguimiento.find((x) => x.id === 'cb:a');
+  assert.deepEqual([a.equipo, a.rutaEn, a.duplicado?.id], ['eventos', null, 'cb:b']);
+  // Diana sends Norberto to wine: tag moves, the first line gets him, it leaves "Por repartir".
+  assert.equal(await repartir(env, 'cb:c', { accion: 'equipo', equipo: 'vinos', quien: 'Diana' }, AHORA), true);
+  const n = await detalle(env, 'cb:c');
+  assert.deepEqual([n.area, n.asignado, n.historial[0].nota], ['vino', 'joseluis', 'Mandada a Vino y mayoreo (José Luis Zamora)']);
+  assert.equal(await repartir(env, 'cb:c', { accion: 'equipo', equipo: 'nada' }, AHORA), false);
+  // Joining: Ana's chat closes into the conversation Melanie already has; it disappears from every list.
+  assert.equal(await repartir(env, 'cb:a', { accion: 'unir', con: 'cb:b', quien: 'Diana' }, AHORA), true);
+  rep = await reporte(env, 30, AHORA);
+  assert.equal(rep.seguimiento.some((x) => x.id === 'cb:a') || rep.cerradas.some((x) => x.id === 'cb:a'), false);
+  assert.equal(rep.seguimiento.find((x) => x.id === 'cb:b').unidas, 1);
+  // Ignoring closes it as not applicable, with who did it.
+  assert.equal(await repartir(env, 'cb:d', { accion: 'ignorar', quien: 'Diana' }, AHORA), true);
+  assert.deepEqual([(await detalle(env, 'cb:d')).estado, (await detalle(env, 'cb:d')).atiende], ['descartado', 'Diana']);
+  // The card's dropdown: assigned on the spot and logged; "Sin asignar" stays unassigned (the sync leaves it alone).
+  const { asignar } = await import('../src/conversaciones.js');
+  await guardar(d1, [normalizar(exportada('m'))]);
+  await pon('cb:m', "area='eventos', contacto='', nombre='Mar', estado='contactado', atiende='Melanie Harris'");
+  await asignarPorArea(env);
+  assert.equal(await dueno('cb:m'), 'melanie');                                                            // she is already working it
+  assert.equal(await asignar(env, 'cb:m', 'luis', { por: 'Diana', ahora: AHORA }), true);
+  const m = await detalle(env, 'cb:m');
+  assert.deepEqual([m.asignado, m.historial[0].nota, m.historial[0].quien], ['luis', 'Asignada a Luis Quezada (antes Melanie Harris)', 'Diana']);
+  assert.equal(await asignar(env, 'cb:m', '', { por: 'Diana', ahora: AHORA }), true);
+  await asignarPorArea(env);
+  assert.equal(await dueno('cb:m'), '');
+  assert.equal(await asignar(env, 'cb:m', 'nadie'), false);
+  // A team link opens every tag of the team (Eventos: Luis and Melanie's), and nothing outside it.
+  const ligas = await ligasEquipos(env, 'https://x', AHORA);
+  assert.deepEqual(Object.keys(ligas), Object.keys(EQUIPOS));
+  const t = await firmarLista(env, { equipo: 'eventos' }, AHORA);
+  const html = await (await listaPublica(new Request(`https://x/s/${t}`), env, t, AHORA)).text();
+  assert.match(html, /<h1>Eventos<\/h1>/); assert.doesNotMatch(html, /Norberto/);
 });

@@ -80,7 +80,7 @@ const lunes = (ms) => { const f = fechaLocal(ms), d = new Date(`${f}T12:00:00Z`)
 /** Everything the screen shows for the last `dias` days, plus 12 weeks of trend. */
 export async function reporte(env, dias, ahora) {
   const db = env.DB, desde = ahora - dias * DIA;
-  const filas = await todos(db, `SELECT id, canal, fuente, creada, actualizada, mensajes, contacto, calificada, puntaje, resuelta, resultado, tema, pregunta, resumen, problemas, seguimiento, motivo, atendida, nombre, quien, prioridad, area, estado, nota, atiende, estado_en, tipo, valor, valor_base, valor_fijo, asignado
+  const filas = await todos(db, `SELECT id, canal, fuente, creada, actualizada, mensajes, contacto, calificada, puntaje, resuelta, resultado, tema, pregunta, resumen, problemas, seguimiento, motivo, atendida, nombre, quien, prioridad, area, estado, nota, atiende, estado_en, tipo, valor, valor_base, valor_fijo, asignado, ruta_en, ruta_por, unida_a
     FROM conversaciones WHERE creada >= ? ORDER BY creada DESC`, Math.min(desde, ahora - 84 * DIA));
   // Email threads count by their last message (a thread from last month answered today is current); chats by when they started.
   const periodo = filas.filter((f) => (f.canal === 'correo' ? f.actualizada : f.creada) >= desde && !(f.canal === 'correo' && f.resultado === 'fuera_de_tema'));
@@ -110,12 +110,22 @@ export async function reporte(env, dias, ahora) {
   // not applicable). Open ones show whatever the period picked, so nothing in the pipeline drops off the screen.
   const enCola = (f) => (f.seguimiento || f.estado === 'pendiente' || PIPELINE.has(f.estado)) && !CERRADO.has(f.estado);
   const suma = (xs) => xs.reduce((a, f) => a + (f.valor || 0), 0);
-  const vigentes = filas.filter((f) => !(f.canal === 'correo' && f.resultado === 'fuera_de_tema'));
+  // A conversation joined into another (same person, same request) shows only through the one it joined.
+  const unidas = new Map();
+  for (const f of filas) if (f.unida_a) unidas.set(f.unida_a, (unidas.get(f.unida_a) || 0) + 1);
+  const vigentes = filas.filter((f) => !f.unida_a && !(f.canal === 'correo' && f.resultado === 'fuera_de_tema'));
+  // The same person with two open conversations (wrote by chat and by email): offer to join them.
+  const abiertasDe = new Map();
+  for (const f of vigentes) { const k = enCola(f) ? claveContacto(f.contacto) : ''; if (k) abiertasDe.set(k, [...(abiertasDe.get(k) || []), f]); }
+  const duplicadoDe = (f) => { const otras = (abiertasDe.get(claveContacto(f.contacto)) || []).filter((o) => o.id !== f.id).sort((a, b) => a.creada - b.creada);
+    const o = otras[0]; return o ? { id: o.id, nombre: o.nombre, canal: o.canal === 'correo' || o.canal === 'manual' ? o.canal : 'chat', fecha: o.actualizada, estado: o.estado || 'nuevo', asignado: o.asignado || '', area: o.area || 'otro' } : null; };
   const tarjeta = (f) => ({ id: f.id, fuente: f.fuente, fecha: f.actualizada, nombre: f.nombre, quien: f.quien, area: f.area || 'otro', prioridad: f.prioridad || 'media',
     pregunta: f.pregunta, resumen: f.resumen, motivo: f.motivo, contacto: f.contacto, puntaje: f.puntaje,
     estado: f.estado || 'nuevo', nota: f.nota, atiende: f.atiende, estadoEn: f.estado_en, manual: !f.seguimiento, tipo: f.tipo || tipoDe(f.area), canal: f.canal === 'correo' || f.canal === 'manual' ? f.canal : 'chat',
     valor: f.valor, valorBase: f.valor_base, valorFijo: !!f.valor_fijo, asignado: f.asignado || '',
-    // Nobody has touched it for two days since the person last wrote: it may have fallen through the cracks.
+    // Routing: the team its tag belongs to, and whether a person confirmed it (until then it waits in "Por repartir").
+    creada: f.creada, equipo: equipoDe(f.area), rutaEn: f.ruta_en || null, rutaPor: f.ruta_por || '', duplicado: duplicadoDe(f), unidas: unidas.get(f.id) || 0,
+    // Nobody has written back a day after the person last wrote: it may be falling through the cracks.
     sinRespuesta: (!f.estado || f.estado === 'pendiente') && ahora - f.actualizada > SIN_RESPUESTA_MS ? Math.floor((ahora - f.actualizada) / 86_400_000) : 0,
     // In contact, and the guest wrote after our last update: the ball is in our court.
     escribio: PIPELINE.has(f.estado) && f.estado_en && f.actualizada > f.estado_en + 60_000 ? 1 : 0,
@@ -172,7 +182,7 @@ export async function detalle(env, id) {
     historial: await todos(env.DB, 'SELECT estado, nota, quien, en FROM conv_historial WHERE conv=? ORDER BY en DESC, id DESC LIMIT 30', id).catch(() => []) };
 }
 
-export const SIN_RESPUESTA_MS = 48 * 3_600_000;
+export const SIN_RESPUESTA_MS = 24 * 3_600_000;   // a day without a first reply: late, and the team's boss sees it
 export const SIN_MOVIMIENTO_MS = 5 * 86_400_000;
 // The light pipeline. Por atender: nobody has written back. En contacto: contacted, proposal sent. Cerradas: booked,
 // turned it down, answered (no sale), not applicable.
@@ -217,7 +227,7 @@ export async function nuevaManual(env, { nombre, contacto, pregunta, area, estad
       VALUES (?, 'manual', 'Agregada a mano', ?, ?, ?, 'manual', ?, 'a_humano', 'otro', ?, '', 1, '', ?, 'otro', 'media', ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)`)
     .bind(id, ahora, ahora, String(contacto || '').trim().slice(0, 120), ahora, pregunta, nombre, area, estado, String(nota).slice(0, 500), String(quien).slice(0, 80), ahora,
       CERRADO.has(estado) ? ahora : null, Number.isFinite(v) && v >= 0 ? v : null, Number.isFinite(v) && v >= 0 ? `Puesto por ${String(quien).slice(0, 60)}` : '', Number.isFinite(v) && v >= 0 ? 1 : 0).run();
-  if (asignado in EQUIPO) await asignar(env, id, asignado);
+  if (asignado in EQUIPO) await asignar(env, id, asignado, { por: quien, ahora });
   await env.DB.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)').bind(id, estado, `Agregada: ${String(nota || pregunta).slice(0, 480)}`, String(quien).slice(0, 80), ahora).run().catch(() => {});
   return id;
 }
@@ -247,18 +257,99 @@ export const ETAPAS = {
 export const etapaTxt = (estado, tipo) => ((ETAPAS[tipo] || ETAPAS.venta).flatMap(([, xs]) => xs).find(([v]) => v === (estado || 'pendiente'))?.[1] || '').split(':')[0];
 // The people working the follow-up; a conversation is assigned to one of them (key), and each can get a link to their list.
 export const EQUIPO = { luis: 'Luis Quezada', melanie: 'Melanie Harris', eric: 'Eric Maycotte', michael: 'Michael Dunlop', diana: 'Diana González', carlos: 'Carlos Tapia', joseluis: 'José Luis Zamora' };
-// Who gets a new conversation of each tag until someone moves it. Empty for now: Eventos is a shared inbox for Luis and
-// Melanie, and credit goes to whoever actually updates each one (their name is on every change), not to an assignee.
-export const ASIGNAR_AREA = {};
-/** Gives unassigned conversations to the tag's default person. Runs with every sync. */
+// The teams the inbox routes to: the tags each one covers, who is on it, who takes new ones (first line) and who can take
+// any of them over (the boss). Proveedores has nobody yet: Diana hands each one to a person.
+export const EQUIPOS = {
+  eventos: { nombre: 'Eventos', areas: ['eventos'], gente: ['luis', 'melanie'], primero: 'luis', jefe: 'melanie' },
+  visitas: { nombre: 'Visitas y operadores', areas: ['enoturismo', 'operador'], gente: ['diana'], primero: 'diana', jefe: '' },
+  reservas: { nombre: 'Reservas', areas: ['restaurante'], gente: ['michael'], primero: 'michael', jefe: '' },
+  vinos: { nombre: 'Vino y mayoreo', areas: ['vino', 'mayoreo', 'club'], gente: ['joseluis', 'carlos'], primero: 'joseluis', jefe: 'carlos' },
+  marketing: { nombre: 'Marketing y prensa', areas: ['prensa'], gente: ['diana'], primero: 'diana', jefe: '' },
+  proveedores: { nombre: 'Proveedores', areas: ['proveedor'], gente: [], primero: '', jefe: '' },
+};
+export const equipoDe = (area) => Object.keys(EQUIPOS).find((k) => EQUIPOS[k].areas.includes(area)) || '';
+/** The same person across channels: an email in lower case, or the last 10 digits of a phone. */
+export const claveContacto = (c) => { const t = String(c || '').trim().toLowerCase(); if (/@/.test(t)) return t; const d = t.replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : ''; };
+const ABIERTA = "estado NOT IN ('ganada','perdida','resuelto','descartado')";
+// Who already handles this person on the team (a returning client stays with whoever they know).
+const DUENO_PREVIO = (areas) => `SELECT o.asignado FROM conversaciones o WHERE o.id <> conversaciones.id AND o.asignado <> '' AND conversaciones.contacto <> ''
+  AND lower(o.contacto) = lower(conversaciones.contacto) AND o.area IN (${areas.map(() => '?').join(',')}) ORDER BY o.actualizada DESC LIMIT 1`;
+/** Gives each open, unowned conversation an owner as soon as it arrives, so the team sees it before anyone routes it:
+ *  the team member already working it (their name is on its last update), else whoever on the team already handles
+ *  this person, else the team's first line (Eventos: Luis). One a person deliberately left "Sin asignar" stays so.
+ *  Runs with every sync. */
 export async function asignarPorArea(env) {
   const db = env.DB;
-  const reglas = Object.entries(ASIGNAR_AREA); if (!reglas.length) return;
-  await db.batch(reglas.map(([a, q]) => db.prepare("UPDATE conversaciones SET asignado=? WHERE asignado='' AND area=?").bind(q, a)));
+  const filas = (await db.prepare(`SELECT id, area, contacto, atiende FROM conversaciones WHERE asignado = '' AND unida_a = '' AND NOT (ruta_en IS NULL AND ruta_por <> '')
+    AND (seguimiento = 1 OR estado <> '') AND ${ABIERTA}`).all()).results;
+  const clave = Object.fromEntries(Object.entries(EQUIPO).map(([k, n]) => [n.toLowerCase(), k]));
+  const cambios = [];
+  for (const f of filas) {
+    const e = EQUIPOS[equipoDe(f.area)];
+    if (!e?.primero) continue;
+    let q = clave[String(f.atiende || '').trim().toLowerCase()] || '';
+    if (!e.gente.includes(q)) q = '';
+    if (!q && f.contacto) q = (await db.prepare(DUENO_PREVIO(e.areas).replace(/conversaciones\.id/g, '?').replace(/conversaciones\.contacto/g, '?')).bind(f.id, f.contacto, f.contacto, ...e.areas).first())?.asignado || '';
+    cambios.push(db.prepare("UPDATE conversaciones SET asignado=? WHERE id=? AND asignado=''").bind(q || e.primero, f.id));
+  }
+  if (cambios.length) await db.batch(cambios);
 }
-export async function asignar(env, id, quien) {
+/** A person's call on a conversation waiting in "Por repartir":
+ *    equipo   send it to a team: its tag moves there; it keeps its owner if that person is on the team, else it goes to
+ *             whoever on the team already handles this person, else to the team's first line
+ *    persona  give it to one person (tag unchanged)
+ *    ignorar  not for anyone (spam, a past event, a survey): closed as ignored
+ *    unir     the same person's other open conversation already has it: this one joins that one and closes */
+export async function repartir(env, id, { accion = 'equipo', equipo = '', persona = '', con = '', quien = '' } = {}, ahora) {
+  const db = env.DB, f = await uno(db, 'SELECT id, area, asignado, estado, contacto, nombre, actualizada, unida_a FROM conversaciones WHERE id=?', id);
+  if (!f || f.unida_a) return false;
+  quien = String(quien || '').slice(0, 80);
+  const hist = (estado, nota) => db.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)').bind(id, estado, nota.slice(0, 500), quien, ahora).run().catch(() => {});
+  const ruta = () => db.prepare('UPDATE conversaciones SET ruta_en=?, ruta_por=? WHERE id=?').bind(ahora, quien, id).run();
+  if (accion === 'equipo') {
+    const e = EQUIPOS[equipo]; if (!e) return false;
+    const area = e.areas.includes(f.area) ? f.area : e.areas[0];
+    let dueno = e.gente.includes(f.asignado) ? f.asignado : '';
+    if (!dueno && f.contacto) dueno = (await uno(db, `${DUENO_PREVIO(e.areas).replace(/conversaciones\.id/g, '?').replace(/conversaciones\.contacto/g, '?')}`, id, f.contacto, f.contacto, ...e.areas))?.asignado || '';
+    dueno = dueno || e.primero;
+    await db.prepare('UPDATE conversaciones SET area=?, area_fija=1, asignado=?, ruta_en=?, ruta_por=? WHERE id=?').bind(area, dueno, ahora, quien, id).run();
+    await hist(f.estado || 'pendiente', `Mandada a ${e.nombre}${dueno ? ` (${EQUIPO[dueno] || dueno})` : ''}`);
+    return true;
+  }
+  if (accion === 'persona') {
+    if (!(persona in EQUIPO)) return false;
+    await db.prepare('UPDATE conversaciones SET asignado=?, ruta_en=?, ruta_por=? WHERE id=?').bind(persona, ahora, quien, id).run();
+    await hist(f.estado || 'pendiente', `Mandada a ${EQUIPO[persona]}`);
+    return true;
+  }
+  if (accion === 'ignorar') {
+    await ruta();
+    return marcarEstado(env, id, { estado: 'descartado', nota: 'Ignorada desde la bandeja', quien }, ahora);
+  }
+  if (accion === 'unir') {
+    const o = await uno(db, 'SELECT id, nombre, actualizada, unida_a FROM conversaciones WHERE id=?', con);
+    if (!o || o.id === id || o.unida_a) return false;
+    await db.prepare('UPDATE conversaciones SET unida_a=?, ruta_en=?, ruta_por=? WHERE id=?').bind(o.id, ahora, quien, id).run();
+    // The kept one shows when the person last wrote, on either channel.
+    if (f.actualizada > o.actualizada) await db.prepare('UPDATE conversaciones SET actualizada=? WHERE id=?').bind(f.actualizada, o.id).run();
+    await db.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)').bind(o.id, '', `Se le unió otra conversación de ${f.nombre || 'la misma persona'}`, quien, ahora).run().catch(() => {});
+    return marcarEstado(env, id, { estado: 'resuelto', nota: `Unida con la otra conversación de ${o.nombre || 'la misma persona'}`, quien }, ahora);
+  }
+  return false;
+}
+/** Puts a conversation on someone's list from the card's dropdown, or takes it off ('' = "Sin asignar", back to
+ *  "Por repartir" and left alone by the automatic assignment). Logged with who did it; no reason needed. */
+export async function asignar(env, id, quien, { por = '', ahora = Date.now() } = {}) {
   if (quien !== '' && !(quien in EQUIPO)) return false;
-  return (await env.DB.prepare('UPDATE conversaciones SET asignado=? WHERE id=?').bind(quien, id).run()).meta.changes > 0;
+  const f = await uno(env.DB, 'SELECT estado, asignado FROM conversaciones WHERE id=?', id);
+  if (!f) return false;
+  if ((f.asignado || '') === quien) return true;
+  por = String(por || '').slice(0, 80);
+  await env.DB.prepare('UPDATE conversaciones SET asignado=?, ruta_en=?, ruta_por=? WHERE id=?').bind(quien, quien ? ahora : null, por || (quien ? '' : 'Sin asignar'), id).run();
+  const antes = f.asignado && EQUIPO[f.asignado] ? ` (antes ${EQUIPO[f.asignado]})` : '';
+  await env.DB.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)')
+    .bind(id, f.estado || 'pendiente', quien ? `Asignada a ${EQUIPO[quien]}${antes}` : `Quedó sin asignar${antes}`, por, ahora).run().catch(() => {});
+  return true;
 }
 export const tipoDe = (area) => (['eventos', 'operador', 'vino', 'mayoreo', 'club'].includes(area) ? 'venta' : ['restaurante', 'enoturismo'].includes(area) ? 'reserva' : area === 'proveedor' ? 'proveedor' : 'servicio');
 export async function cambiarTipo(env, id, tipo) {

@@ -53,7 +53,7 @@ export function crearResenas(H) {
     // Reply box: label and autosave note on one line, the text, then one primary row and two quiet text actions.
     const editor = cola ? `<div class="r-borr${x.texto ? '' : ' corta'}"><div class="r-borr-cab"><label for="b-${esc(x.id)}">${x.texto ? 'Respuesta sugerida' : 'Respuesta'}</label><small>Se guarda sola</small></div>
         <textarea id="b-${esc(x.id)}" data-borrador="${esc(x.id)}" rows="${x.texto ? 4 : 2}" placeholder="${x.leida ? (x.texto ? 'Escribe la respuesta' : 'Un gracias corto basta') : 'Claude está escribiendo una respuesta…'}">${esc(x.borrador)}</textarea>
-        <div class="r-acc">${S.datos?.google?.conectada && S.yo?.ventas ? `<button class="btn pri" type="button" data-publicar="${esc(x.id)}">Publicar en Google</button>` : `<button class="btn pri" type="button" data-copiar-r="${esc(x.id)}">${IC.copiar}Copiar y abrir Google</button>`}
+        <div class="r-acc">${S.datos?.google?.conectada && S.yo?.gerencia ? `<button class="btn pri" type="button" data-publicar="${esc(x.id)}">Publicar en Google</button>` : `<button class="btn pri" type="button" data-copiar-r="${esc(x.id)}">${IC.copiar}Copiar y abrir Google</button>`}
           <button class="btn" type="button" data-respondida="${esc(x.id)}">Ya la respondí</button></div>
         <div class="r-acc2"><button class="btn tenue" type="button" data-otra="${esc(x.id)}">Otra versión</button>
           <button class="btn tenue" type="button" data-ignorar="${esc(x.id)}">No requiere respuesta</button></div></div>` : '';
@@ -100,7 +100,7 @@ export function crearResenas(H) {
     }
     // Staff
     // Staff and who they are pair up on a wide screen; who they are alone takes the full width.
-    const conEquipo = !!(d.personal.length || S.yo?.ventas);
+    const conEquipo = !!(d.personal.length || S.yo?.gerencia);
     if (conEquipo) h += figuraEquipo(d);
     h += figuraQuienes(d, !conEquipo);
     // Next to the restaurant's guests
@@ -117,11 +117,11 @@ export function crearResenas(H) {
     const fila = (p) => `<li><details><summary><span class="p-n"><b>${esc(p.nombre)}</b><small>${esc(p.rol || 'No está en la lista del equipo')}</small></span>
         <span class="p-m">${cuantos(p.menciones, 'mención', 'menciones')}${p.neg ? ` · <span class="neg-t">${num(p.neg)} en contra</span>` : ''}</span><span class="p-e${p.estrellas == null ? '' : p.estrellas >= 4.5 ? ' bien' : p.estrellas < 3.5 ? ' mal' : ''}">${p.estrellas == null ? '' : `${coma(p.estrellas)} ★`}</span></summary>
         <div class="t-citas">${p.citas.map((c) => `<blockquote class="${c.tono}"><p>“${esc(c.cita)}”</p><footer>${estrellas(c.estrellas, 'chica')} ${esc(c.autor || 'Anónimo')}, ${cuandoR(c.fecha)}</footer></blockquote>`).join('') || '<p class="nota">Sin citas.</p>'}
-        ${!p.conocido && S.yo?.ventas ? `<button class="btn" type="button" data-agregar-p="${esc(p.nombre)}">${IC.mas}Agregar al equipo</button>` : ''}</div></details></li>`;
+        ${!p.conocido && S.yo?.gerencia ? `<button class="btn" type="button" data-agregar-p="${esc(p.nombre)}">${IC.mas}Agregar al equipo</button>` : ''}</div></details></li>`;
     return figura('El equipo en las reseñas', 'Quién aparece con nombre y cómo.',
       `${conocidos.length ? `<ul class="equipo-r">${conocidos.map(fila).join('')}</ul>` : '<p class="nota">Nadie del equipo aparece con nombre en este periodo.</p>'}
        ${otros.length ? `<h3 class="sub-r">Otros nombres que aparecen</h3><p class="nota">Puede ser alguien del equipo con otro nombre, o un guía externo. Si es del equipo, agrégalo para contarlo junto.</p><ul class="equipo-r">${otros.map(fila).join('')}</ul>` : ''}
-       ${S.yo?.ventas ? `<details class="roster"><summary>Lista del equipo (${num(d.roster.length)})</summary><ul>${d.roster.map((p) => `<li><b>${esc(p.nombre)}</b> ${esc(p.rol)}${p.alias.length ? `<small>También: ${esc(p.alias.join(', '))}</small>` : ''}</li>`).join('')}</ul></details>` : ''}`);
+       ${S.yo?.gerencia ? `<details class="roster"><summary>Lista del equipo (${num(d.roster.length)})</summary><ul>${d.roster.map((p) => `<li><b>${esc(p.nombre)}</b> ${esc(p.rol)}${p.alias.length ? `<small>También: ${esc(p.alias.join(', '))}</small>` : ''}</li>`).join('')}</ul></details>` : ''}`);
   }
 
   function figuraQuienes(d, ancho) {

@@ -83,6 +83,18 @@ async function huespedesDe(db, ids) {
 }
 
 /** yo: { ventas: boolean }. desde: the Monday of the week. */
+/** A month at a glance for the date picker: guests booked each day (walk-ins, cancellations and no-shows left out, as
+ *  in the week's count) and whether the restaurant opens that day (a weekday with sales most weeks, or anything booked). */
+export async function calendario(env, mes, hoy, ahora = Date.now()) {
+  const [y, m] = mes.split('-').map(Number), desde = `${mes}-01`, hasta = `${mes}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`;
+  const [filas, abiertos] = await Promise.all([
+    todos(env.GROWTH, `SELECT service_date AS f, SUM(COALESCE(party_size, 0)) AS p, COUNT(*) AS n FROM ot_reservations
+      WHERE service_date BETWEEN ? AND ? AND status NOT IN ('cancelled', 'no_show') AND IFNULL(origin, '') <> 'walk-in' GROUP BY service_date`, desde, hasta),
+    diasAbiertos(env.GROWTH, hoy, ahora)]);
+  const por = new Map(filas.map((x) => [x.f, x]));
+  return { mes, hoy, dias: rango(desde, hasta).map((f) => ({ fecha: f, personas: por.get(f)?.p || 0, reservas: por.get(f)?.n || 0, abierto: abiertos.has(diaSemana(f)) || por.has(f) })) };
+}
+
 export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
   const g = env.GROWTH, hasta = sumarDias(desde, 6);
   const [todasLasFilas, cargos, mapaPrecios, abiertos, ventas, frescura, sync, tiempo, ligadas] = await Promise.all([
@@ -168,7 +180,7 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
   const t = (k) => dias.reduce((a, d) => a + d.totales[k], 0);
   return {
     hoy, desde, hasta, anterior: sumarDias(desde, -7), siguiente: sumarDias(desde, 7),
-    yo: { nombre: yo.nombre, email: yo.email || '', rol: yo.rol || '', ventas: !!yo.ventas, admin: !!yo.admin },
+    yo: { nombre: yo.nombre, email: yo.email || '', rol: yo.rol || '', ventas: !!yo.ventas, gerencia: !!yo.gerencia, admin: !!yo.admin },
     totales: { reservas: t('reservas'), personas: t('personas'), canceladas: t('canceladas'), noLlegaron: t('noLlegaron'), prepagos: dias.reduce((a, d) => a + d.prepagos.length, 0) },
     dias,
     feedDesde: FEED_DESDE, retencionDias: RETENCION_DIAS,

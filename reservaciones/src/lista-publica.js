@@ -5,7 +5,7 @@
 // nothing else can be read with it. Whoever opens it can change status and priority and leave a note, with their name.
 import { AREAS } from './calificar.js';
 import { fijarValor } from './valor.js';
-import { EQUIPO, ETAPAS, etapaTxt, pasarA, nuevaManual, marcarEstado, cambiarPrioridad, cambiarTipo, tipoDe, TIPOS_C, PRIORIDADES, ESTADOS, PIPELINE, CERRADO, notaValida } from './conversaciones.js';
+import { EQUIPO, EQUIPOS, ETAPAS, etapaTxt, pasarA, nuevaManual, marcarEstado, cambiarPrioridad, cambiarTipo, tipoDe, TIPOS_C, PRIORIDADES, ESTADOS, PIPELINE, CERRADO, notaValida } from './conversaciones.js';
 import { fechaLocal } from './fechas.js';
 
 const DIA = 86_400_000, VIGENCIA_DIAS = 60;
@@ -24,14 +24,17 @@ const tabDeEstado = (e) => (e === 'descartado' ? 'ignoradas' : CERRADO.has(e) ? 
 const PRIO_TXT = { alta: 'Urgente', media: 'Normal', baja: 'Baja' };
 const CANAL_TXT = { chat: 'Chats', correo: 'Correo', manual: 'Agregadas a mano' };
 
-/** A filter as it travels in a link: "eventos", or "eventos~correo~alta" (any part may be empty; "todo" = every tag). */
+/** A filter as it travels in a link: "eventos", or "eventos~correo~alta~luis~vinos" (tag, channel, priority, person, team;
+ *  any part may be empty; "todo" = every tag). A team link ("todo~~~~eventos") opens every tag that team covers. */
 export function filtroDe(texto) {
-  const [area = 'todo', canal = '', prio = '', persona = ''] = String(texto || '').split('~');
-  if (!(area === 'todo' || AREAS.includes(area)) || !['', 'chat', 'correo', 'manual'].includes(canal) || !(prio === '' || PRIORIDADES.includes(prio)) || !(persona === '' || persona in EQUIPO)) return null;
-  return { area, canal, prio, persona };
+  const [area = 'todo', canal = '', prio = '', persona = '', equipo = ''] = String(texto || '').split('~');
+  if (!(area === 'todo' || AREAS.includes(area)) || !['', 'chat', 'correo', 'manual'].includes(canal) || !(prio === '' || PRIORIDADES.includes(prio)) || !(persona === '' || persona in EQUIPO) || !(equipo === '' || equipo in EQUIPOS)) return null;
+  return { area, canal, prio, persona, equipo };
 }
-const textoFiltro = ({ area = 'todo', canal = '', prio = '', persona = '' }) => [area, canal, prio, persona].join('~').replace(/~+$/, '');
-const tituloFiltro = (f) => [f.persona ? `Lista de ${EQUIPO[f.persona]}` : '', f.area === 'todo' ? (f.canal || f.prio || f.persona ? '' : AREA_TXT.todo) : AREA_TXT[f.area], CANAL_TXT[f.canal], f.prio ? `${PRIO_TXT[f.prio]}s` : ''].filter(Boolean).join(' · ') || AREA_TXT.todo;
+const textoFiltro = ({ area = 'todo', canal = '', prio = '', persona = '', equipo = '' }) => [area, canal, prio, persona, equipo].join('~').replace(/~+$/, '');
+const tituloFiltro = (f) => (f.equipo ? EQUIPOS[f.equipo].nombre : [f.persona ? `Lista de ${EQUIPO[f.persona]}` : '', f.area === 'todo' ? (f.canal || f.prio || f.persona ? '' : AREA_TXT.todo) : AREA_TXT[f.area], CANAL_TXT[f.canal], f.prio ? `${PRIO_TXT[f.prio]}s` : ''].filter(Boolean).join(' · ') || AREA_TXT.todo);
+/** The tags a filter covers: one tag, a team's tags, or all of them (null). */
+const areasDe = (f) => (f.equipo ? EQUIPOS[f.equipo].areas : f.area === 'todo' ? null : [f.area]);
 
 function clave(env) {
   const s = env.HUB_SECRET || (env.ENVIRONMENT === 'dev' ? 'dev-local' : '');
@@ -58,6 +61,12 @@ export async function ligaFiltro(env, origen, filtro, ahora) {
   const f = filtroDe(textoFiltro(filtro)); if (!f) return '';
   const t = await firmarLista(env, f, ahora);
   return t ? `${origen}/s/${t}` : '';
+}
+/** Every team's link (Eventos, Vino y mayoreo...), for the Equipos screen to copy or send. */
+export async function ligasEquipos(env, origen, ahora) {
+  const out = {};
+  for (const e of Object.keys(EQUIPOS)) { const t = await firmarLista(env, { equipo: e }, ahora); if (t) out[e] = `${origen}/s/${t}`; }
+  return out;
 }
 /** Every tag's link, for the staff screen to copy or send. */
 export async function ligasListas(env, origen, ahora) {
@@ -141,8 +150,8 @@ export async function listaPublica(request, env, token, ahora) {
     const firma = String(f?.get('quien') || '').trim().slice(0, 60);
     // A client added by hand from the link: it lands in this link's tag (or the one picked when the link is "todo").
     if (f?.get('accion') === 'nueva') {
-      const area = filtro.area === 'todo' ? String(f.get('area') || 'otro') : filtro.area, estado = String(f.get('estado') || 'pendiente'), nota = String(f.get('nota') || '').trim();
-      const okN = estado !== 'pendiente' && !notaValida(nota) ? 2 : (await nuevaManual(env, { nombre: f.get('nombre'), contacto: f.get('contacto'), pregunta: f.get('pregunta'), area, estado, nota, valor: f.get('valor') || null, asignado: filtro.persona || '' }, `${firma || 'Sin nombre'} (liga)`, ahora)) ? 1 : 0;
+      const deEq = areasDe(filtro), area = deEq ? (deEq.includes(String(f.get('area'))) ? String(f.get('area')) : deEq[0]) : String(f.get('area') || 'otro'), estado = String(f.get('estado') || 'pendiente'), nota = String(f.get('nota') || '').trim();
+      const okN = estado !== 'pendiente' && !notaValida(nota) ? 2 : (await nuevaManual(env, { nombre: f.get('nombre'), contacto: f.get('contacto'), pregunta: f.get('pregunta'), area, estado, nota, valor: f.get('valor') || null, asignado: filtro.persona || (filtro.equipo ? EQUIPOS[filtro.equipo].primero : '') }, `${firma || 'Sin nombre'} (liga)`, ahora)) ? 1 : 0;
       const tab = okN === 1 ? tabDeEstado(estado) : pestana;
       const h = new Headers({ location: `${url.pathname}?t=${tab}&ok=${okN}` });
       if (firma) h.append('set-cookie', `quien=${encodeURIComponent(firma)}; Path=/s/; Max-Age=31536000; Secure; SameSite=Lax`);
@@ -151,7 +160,7 @@ export async function listaPublica(request, env, token, ahora) {
     const id = String(f?.get('id') || ''), estado = String(f?.get('estado') || ''), prio = String(f?.get('prioridad') || ''), tipo = String(f?.get('tipo') || ''), quien = String(f?.get('quien') || '').trim().slice(0, 60), nota = String(f?.get('nota') ?? '').trim();
     // Only a conversation inside this link's filter can be changed through it.
     const fila = await env.DB.prepare('SELECT area, canal, prioridad, estado, tipo, valor, asignado FROM conversaciones WHERE id=?').bind(id).first();
-    const dentro = fila && (filtro.area === 'todo' || fila.area === filtro.area) && (!filtro.canal || (filtro.canal === 'correo') === (fila.canal === 'correo')) && (!filtro.persona || fila.asignado === filtro.persona);
+    const dentro = fila && (!areasDe(filtro) || areasDe(filtro).includes(fila.area)) && (!filtro.canal || (filtro.canal === 'correo') === (fila.canal === 'correo')) && (!filtro.persona || fila.asignado === filtro.persona);
     // "Pasar a otra persona": a hand-off with the reason; the stage stays as it was.
     if (dentro && estado === 'pasar') {
       const okP = (await pasarA(env, id, String(f.get('pasar_a') || ''), { nota, quien: `${quien || 'Sin nombre'} (liga)` }, ahora)) ? 1 : 3;
@@ -174,9 +183,9 @@ export async function listaPublica(request, env, token, ahora) {
   }
   const filas = (await env.DB.prepare(`SELECT id, canal, fuente, actualizada, nombre, quien, area, prioridad, pregunta, resumen, motivo, contacto, transcripcion, estado, nota, atiende, estado_en, tipo, valor, valor_base, asignado
       FROM conversaciones WHERE creada >= ? AND (seguimiento = 1 OR estado <> '')
-      ${filtro.area === 'todo' ? '' : 'AND area = ?'} ${filtro.canal === 'correo' || filtro.canal === 'manual' ? `AND canal = '${filtro.canal}'` : filtro.canal === 'chat' ? "AND canal NOT IN ('correo','manual')" : ''} ${filtro.prio ? 'AND prioridad = ?' : ''} ${filtro.persona ? 'AND asignado = ?' : ''}
+      ${areasDe(filtro) ? `AND area IN (${areasDe(filtro).map(() => '?').join(',')})` : ''} AND unida_a = '' ${filtro.canal === 'correo' || filtro.canal === 'manual' ? `AND canal = '${filtro.canal}'` : filtro.canal === 'chat' ? "AND canal NOT IN ('correo','manual')" : ''} ${filtro.prio ? 'AND prioridad = ?' : ''} ${filtro.persona ? 'AND asignado = ?' : ''}
       ORDER BY CASE prioridad WHEN 'alta' THEN 0 WHEN 'media' THEN 1 ELSE 2 END, actualizada DESC`)
-    .bind(ahora - 90 * DIA, ...(filtro.area === 'todo' ? [] : [filtro.area]), ...(filtro.prio ? [filtro.prio] : []), ...(filtro.persona ? [filtro.persona] : [])).all()).results;
+    .bind(ahora - 90 * DIA, ...(areasDe(filtro) || []), ...(filtro.prio ? [filtro.prio] : []), ...(filtro.persona ? [filtro.persona] : [])).all()).results;
   const tabDe = (x) => tabDeEstado(x.estado);
   const cuenta = Object.fromEntries([...TABS, ['ignoradas']].map(([k]) => [k, filas.filter((x) => tabDe(x) === k).length]));
   const lista = filas.filter((x) => tabDe(x) === pestana && (!cierre || x.estado === cierre));
