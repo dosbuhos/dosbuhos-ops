@@ -100,15 +100,19 @@ const NUESTRO_DOMINIO = /@dosbuhos\.com$/;
 export function quienEscribe(m) {
   const de = direccion(cabecera(m, 'from')), texto = textoDe(m.payload) || m.snippet || '';
   if (/^(mailer-daemon|postmaster)@/.test(de)) return { tipo: 'sistema' };
-  if ((m.labelIds || []).includes('SENT') || de === BUZON_BODEGA) return { tipo: 'nuestro' };
+  const reenvio = esReenvio(cabecera(m, 'subject'), texto);
   const forma = /(?:^|\n)\s*E-?mail\s*:?\s*\n+\s*([\w.+-]+@[\w-]+\.[\w.-]+)/i.exec(texto);
-  if (NUESTRO_DOMINIO.test(de) && forma) {
+  // The website form can arrive from our own address, even marked as sent: the guest is the email inside it.
+  if (forma && !reenvio && (NUESTRO_DOMINIO.test(de) || de === BUZON_BODEGA)) {
     const nombre = /(?:^|\n)\s*(?:Name|Nombre)\s*:?\s*\n+\s*([^\n]+)/i.exec(texto);
     return { tipo: 'suyo', contacto: forma[1].toLowerCase(), nombre: nombre ? nombre[1].trim() : '' };
   }
-  if (NUESTRO_DOMINIO.test(de)) return { tipo: 'nuestro' };
+  if ((m.labelIds || []).includes('SENT') || de === BUZON_BODEGA || NUESTRO_DOMINIO.test(de)) return { tipo: 'nuestro', reenvio };
   return { tipo: 'suyo', contacto: de, nombre: nombreDe(cabecera(m, 'from')) };
 }
+const esReenvio = (asunto, texto) => /^\s*(fwd?|rv|reenv[ií]o?)\s*:/i.test(asunto || '') || /^\s*-{5,}\s*(forwarded message|mensaje reenviado)/i.test(texto || '');
+/** True when one of the addresses in To/Cc is outside the team (not @dosbuhos.com, not this inbox). */
+const haciaFuera = (para) => (String(para).match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) || []).some((a) => !NUESTRO_DOMINIO.test(a) && a !== BUZON_BODEGA);
 
 /** One Gmail thread as Pulso stores it, or null when no guest wrote in it. Only mail sent TO the guest counts as our
  *  reply: an internal forward ("can someone answer this?") leaves the thread waiting. */
@@ -118,7 +122,8 @@ export function hiloAConversacion(h) {
   const suyos = msgs.filter((m) => m.tipo === 'suyo');
   if (!suyos.length) return null;
   const contacto = suyos[0].contacto, nombre = suyos.find((m) => m.nombre)?.nombre || '';
-  const aEl = (m) => m.tipo === 'nuestro' && !!contacto && m.para.includes(contacto);
+  // Our message counts as a reply when it went to the guest, or at least outside the team and is not a forward.
+  const aEl = (m) => m.tipo === 'nuestro' && (m.para.includes(contacto) || (!m.reenvio && haciaFuera(m.para)));
   const relevantes = msgs.filter((m) => m.tipo === 'suyo' || aEl(m)), ultimo = relevantes[relevantes.length - 1];
   const transcripcion = msgs.slice(-8).map((m) => ({ r: m.tipo === 'nuestro' ? 'b' : 'u', t: `${m === msgs[0] && m.asunto ? `Asunto: ${m.asunto}\n` : ''}${m.tipo === 'nuestro' && !aEl(m) ? '[Interno, no le llegó al cliente] ' : ''}${m.texto}`.slice(0, 2000) }));
   return { id: `gm:${h.id}`, canal: 'correo', fuente: 'Correo bodega', creada: msgs[0].fecha, actualizada: ultimo.fecha, pais: '', mensajes: suyos.length,

@@ -26,12 +26,17 @@ test('a thread keeps only what each message says and knows who wrote last', () =
 
 test('a website-form lead keeps the guest\'s email, bounces are ignored, and an internal forward is not a reply', () => {
   const forma = msg('1', 'Bodega Dos Búhos <reservaciones@dosbuhos.com>', 'Name\n\nJessica Hinojosa\n\nEmail\n\nanalee@gmail.com\n\nMensaje\n\nBoda de 250', 50, false, 'New message from "Bodega Dos Búhos"', 'bodega.dosbuhos@gmail.com');
-  const reenvio = msg('2', BOD, '---------- Forwarded message ---------', 40, true, 'Fwd: New message', 'eventos@dosbuhos.com');
+  const reenvio = msg('2', BOD, '---------- Forwarded message ---------\nName\n\nJessica\n\nEmail\n\nanalee@gmail.com', 40, true, 'Fwd: New message', 'marketingthechange@gmail.com, eventos@dosbuhos.com');
   const rebote = msg('3', 'Mail Delivery Subsystem <mailer-daemon@googlemail.com>', 'No se ha completado la entrega', 39);
   const c = hiloAConversacion({ id: 'f', messages: [forma, reenvio, rebote] });
   assert.deepEqual([c.contacto, c.nombre, c.ultimoNuestro, c.ultimaNuestra], ['analee@gmail.com', 'Jessica Hinojosa', false, 0]);
   assert.match(JSON.parse(c.transcripcion)[1].t, /^\[Interno/);
   assert.equal(JSON.parse(c.transcripcion).length, 2);
+  // The form can come marked as sent from this inbox; a reply whose To differs from the sender still counts.
+  const enviada = { ...forma, labelIds: ['SENT'] };
+  assert.equal(hiloAConversacion({ id: 'g', messages: [enviada] }).contacto, 'analee@gmail.com');
+  const otro = hiloAConversacion({ id: 'u', messages: [msg('5', 'Luis <mxtraces@uline.com>', '¿Llegó?', 10), msg('6', BOD, 'Sí llegó', 5, true, 'Re: O#', 'Luis R. <luis.r@uline.com>')] });
+  assert.equal(otro.ultimoNuestro, true);
   // Mail only among the team is not a lead.
   assert.equal(hiloAConversacion({ id: 'i', messages: [msg('4', 'Michael <michael@dosbuhos.com>', '¿Ya se contestaron?', 5)] }), null);
 });
