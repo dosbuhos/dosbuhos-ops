@@ -154,7 +154,7 @@ export async function reporte(env, dias, ahora) {
     tendencia, arreglos,
     // Most urgent first, then the ones nobody has touched, then newest.
     seguimiento: cola.sort((a, b) => (RANGO[a.prioridad] ?? 1) - (RANGO[b.prioridad] ?? 1) || PIPELINE.has(a.estado) - PIPELINE.has(b.estado) || b.actualizada - a.actualizada).map(tarjeta),
-    cerradas: cerradas.sort((a, b) => (b.estado_en || 0) - (a.estado_en || 0)).slice(0, 40).map(tarjeta),
+    cerradas: cerradas.sort((a, b) => (b.estado_en || 0) - (a.estado_en || 0)).slice(0, 150).map(tarjeta),
     conversaciones: periodo.slice(0, 120).map(lista),
   };
 }
@@ -218,15 +218,22 @@ export const TIPOS_C = ['venta', 'reserva', 'servicio', 'proveedor'];
 // vendor gets passed on or ignored. Same states underneath, so the three tabs work for all of them.
 const POR_ATENDER = ['Por atender', [['pendiente', 'Por atender']]];
 export const ETAPAS = {
-  venta: [POR_ATENDER, ['En contacto', [['contactado', 'Contactado'], ['propuesta', 'Propuesta enviada']]], ['Cerrada', [['ganada', 'Ganada: compró, reservó o pagó'], ['perdida', 'Perdida: no se cerró'], ['descartado', 'No aplica']]]],
-  reserva: [POR_ATENDER, ['En contacto', [['contactado', 'Contactado']]], ['Cerrada', [['ganada', 'Reservó'], ['perdida', 'No reservó'], ['resuelto', 'Info enviada']]]],
-  servicio: [POR_ATENDER, ['En contacto', [['contactado', 'En seguimiento']]], ['Cerrada', [['resuelto', 'Resuelta: info enviada o problema resuelto'], ['descartado', 'No aplica']]]],
-  proveedor: [POR_ATENDER, ['Cerrada', [['resuelto', 'Pasado a quien corresponde'], ['descartado', 'Ignorar']]]],
+  venta: [POR_ATENDER, ['En contacto', [['contactado', 'Contactado'], ['propuesta', 'Propuesta enviada']]], ['Cerrada', [['ganada', 'Ganada: compró, reservó o pagó'], ['perdida', 'Perdida: no se cerró'], ['resuelto', 'Resuelta: solo era una consulta']]], ['Papelera', [['descartado', 'Ignorar: spam, nos quieren vender, no aplica']]]],
+  reserva: [POR_ATENDER, ['En contacto', [['contactado', 'Contactado']]], ['Cerrada', [['ganada', 'Ganada: reservó'], ['perdida', 'Perdida: no reservó'], ['resuelto', 'Resuelta: solo era una consulta']]], ['Papelera', [['descartado', 'Ignorar']]]],
+  servicio: [POR_ATENDER, ['En contacto', [['contactado', 'En seguimiento']]], ['Cerrada', [['resuelto', 'Resuelta: info enviada o problema resuelto']]], ['Papelera', [['descartado', 'Ignorar']]]],
+  proveedor: [POR_ATENDER, ['Cerrada', [['resuelto', 'Resuelta: pasado a quien corresponde']]], ['Papelera', [['descartado', 'Ignorar']]]],
 };
 /** The stage's name for this type ("Reservó" for a reservation won), short form. */
 export const etapaTxt = (estado, tipo) => ((ETAPAS[tipo] || ETAPAS.venta).flatMap(([, xs]) => xs).find(([v]) => v === (estado || 'pendiente'))?.[1] || '').split(':')[0];
 // The people working the follow-up; a conversation is assigned to one of them (key), and each can get a link to their list.
-export const EQUIPO = { luis: 'Luis Quezada', melanie: 'Melanie Harris', eric: 'Eric Maycotte', michael: 'Michael Dunlop', diana: 'Diana', carlos: 'Carlos Tapia', joseluis: 'José Luis' };
+export const EQUIPO = { luis: 'Luis Quezada', melanie: 'Melanie Harris', eric: 'Eric Maycotte', michael: 'Michael Dunlop', diana: 'Diana González', carlos: 'Carlos Tapia', joseluis: 'José Luis Zamora' };
+// Who gets a new conversation of each tag until someone moves it (Luis has every event for now).
+export const ASIGNAR_AREA = { eventos: 'luis' };
+/** Gives unassigned conversations to the tag's default person. Runs with every sync. */
+export async function asignarPorArea(env) {
+  const db = env.DB;
+  await db.batch(Object.entries(ASIGNAR_AREA).map(([a, q]) => db.prepare("UPDATE conversaciones SET asignado=? WHERE asignado='' AND area=?").bind(q, a)));
+}
 export async function asignar(env, id, quien) {
   if (quien !== '' && !(quien in EQUIPO)) return false;
   return (await env.DB.prepare('UPDATE conversaciones SET asignado=? WHERE id=?').bind(quien, id).run()).meta.changes > 0;

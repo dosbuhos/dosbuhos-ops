@@ -64,7 +64,7 @@ const IC = {
 };
 
 // ---------- State and address ----------
-const S = { esub: 'dicen', erango: '365', efiltro: { estrellas: 0, tema: '', persona: '', q: '' }, dias: 30, sub: '', cfiltro: 'abiertas', carea: '', ccanal: '', cprio: '', ctipo: '', cpersona: '', abrirConv: '', mesasDe: new Set(), pendTodos: false, vista: 'r', periodo: 'semana', fecha: HOY, datos: null, yo: null, abiertas: new Set(), huespedes: new Set(), lineas: new Set(), filtro: 'todo', orden: 'neto', mas: false, cargado: 0, error: null };
+const S = { esub: 'dicen', erango: '365', efiltro: { estrellas: 0, tema: '', persona: '', q: '' }, dias: 30, sub: '', cfiltro: 'abiertas', carea: '', ccanal: '', cprio: '', ctipo: '', cpersona: '', ccierre: '', abrirConv: '', mesasDe: new Set(), pendTodos: false, vista: 'r', periodo: 'semana', fecha: HOY, datos: null, yo: null, abiertas: new Set(), huespedes: new Set(), lineas: new Set(), filtro: 'todo', orden: 'neto', mas: false, cargado: 0, error: null };
 const clave = () => (S.vista === 'e' ? `e/${S.erango}` : S.vista === 'r' ? `r/${lunesDe(S.fecha)}` : S.vista === 'c' ? `c/${S.dias}${S.sub ? `/${S.sub}` : ''}` : `v/${S.periodo}/${S.fecha}`);
 function leerRuta() {
   // #c/30 · #c/30/tito · #c/30/a/eventos/k/correo/p/alta (a filtered list; any part optional) · #c/30/conv/<id> (opens one)
@@ -762,17 +762,20 @@ function pintarConversaciones(c) {
     </div>${salud}</div></section>`;
 
   // Status tabs, then one Filtrar button (channel, tag, priority in a sheet) and the active filters as removable chips.
-  const fil = S.cfiltro, q = cola(c), { tabs, filas } = q;
+  const fil = S.cfiltro, q = cola(c), { tabs, filas, bin, cierres } = q;
   S.nCompartir = fil !== 'cerradas' ? filas.length : 0;   // the "Compartir" sheet offers the link to exactly this list
   const activos = filtrosActivos();
-  const vacio = activos.length ? 'Nada con estos filtros.' : { abiertas: 'Nadie por atender. Todo lo que Tito no resolvió ya tiene a alguien encima.', contactados: 'Nadie marcado como en contacto o en pipeline.', cerradas: 'Todavía no se ha cerrado ninguna en este periodo.' }[fil];
+  const vacio = activos.length ? 'Nada con estos filtros.' : { abiertas: 'Nadie por atender. Todo lo que Tito no resolvió ya tiene a alguien encima.', contactados: 'Nadie en contacto sin propuesta.', propuesta: 'Ninguna propuesta esperando respuesta.', cerradas: 'Todavía no se ha cerrado ninguna en este periodo.', ignoradas: 'La papelera está vacía.' }[fil];
   h += `<section class="bloque fig ancho cola"><div class="tabs-s" role="tablist">${tabs.map(([k, t, n]) => `<button type="button" role="tab" data-cfiltro="${k}" aria-selected="${fil === k}"><span>${t}</span><span class="cuenta-c${k === 'abiertas' && n ? ' rojo' : ''}">${num(n || 0)}</span></button>`).join('')}</div>
     ${valorTira(c.resumen.valor)}
     <div class="cola-ctl"><button class="btn filtrar-b${activos.length ? ' activo' : ''}" type="button" data-filtrar>${IC.filtro}Filtrar${activos.length ? ` <b>${activos.length}</b>` : ''}</button>
       <button class="btn agregar-b" type="button" data-agregar>${IC.mas || '+'}Agregar</button>
       ${c.seguimiento.length ? `<button class="btn compartir-b" type="button" data-envio>${IC.chat}Compartir</button>` : ''}</div>
     ${activos.length ? `<div class="f-activos">${activos.map(([k, t]) => `<button type="button" class="chip f-chip" data-fquitar="${k}" aria-label="Quitar filtro ${esc(t)}">${esc(t)}${IC.equis}</button>`).join('')}<button type="button" class="enlace" data-fquitar="todo">Quitar filtros</button></div>` : ''}
-    ${filas.length ? `<ul class="seguir">${filas.map(tarjetaSeg).join('')}</ul>` : `<p class="nota vacio-s">${vacio}</p>`}</section>`;
+    ${cierres.length ? `<div class="chips cierres" role="group" aria-label="Cómo se cerró">${cierres.map(([k, t, n]) => `<button type="button" class="chip" data-ccierre="${k}" aria-pressed="${(S.ccierre || '') === k}">${t} <b>${num(n)}</b></button>`).join('')}</div>` : ''}
+    ${fil === 'ignoradas' ? '<p class="nota">Papelera: lo marcado como ignorar (spam, proveedores, no aplica). Si algo no debía estar aquí, cámbiale el estado.</p>' : ''}
+    ${filas.length ? `<ul class="seguir">${filas.map(tarjetaSeg).join('')}</ul>` : `<p class="nota vacio-s">${vacio}</p>`}
+    ${fil === 'ignoradas' ? '<p class="papelera"><button type="button" class="enlace" data-cfiltro="abiertas">Volver a Por atender</button></p>' : bin ? `<p class="papelera"><button type="button" class="enlace" data-cfiltro="ignoradas">${IC.equis}Papelera (${num(bin)})</button></p>` : ''}</section>`;
 
   // Every conversation, with how it went, so anyone can spot one that needs a person and flag it.
   const todas = c.conversaciones.filter((x) => (!S.carea || x.area === S.carea) && (!S.ccanal || (S.ccanal === 'correo' ? x.canal === 'correo' : x.canal !== 'correo')));
@@ -789,11 +792,15 @@ const CANAL_TXT = { chat: 'Chats', correo: 'Correo', manual: 'Agregadas a mano' 
 const pasa = (x, { canal = S.ccanal, area = S.carea, prio = S.cprio, tipo = S.ctipo, persona = S.cpersona } = {}) => (!canal || x.canal === canal) && (!area || x.area === area) && (!prio || x.prioridad === prio) && (!tipo || x.tipo === tipo) && (!persona || (persona === 'nadie' ? !x.asignado : x.asignado === persona));
 function cola(c) {
   const fil = S.cfiltro;
-  const tab = (k) => (k === 'cerradas' ? c.cerradas : c.seguimiento.filter((x) => (k === 'contactados' ? PIPELINE.has(x.estado) : !PIPELINE.has(x.estado))));
-  const tabs = [['abiertas', 'Por atender'], ['contactados', 'En contacto'], ['cerradas', 'Cerradas']].map(([k, t]) => [k, t, tab(k).filter((x) => pasa(x)).length]);
+  // Tabs follow the pipeline; Cerradas splits into won / lost / resolved; ignored ones go to a bin below the list.
+  const tab = (k) => (k === 'cerradas' ? c.cerradas.filter((x) => x.estado !== 'descartado') : k === 'ignoradas' ? c.cerradas.filter((x) => x.estado === 'descartado')
+    : c.seguimiento.filter((x) => (k === 'contactados' ? x.estado === 'contactado' : k === 'propuesta' ? x.estado === 'propuesta' : !PIPELINE.has(x.estado))));
+  const tabs = [['abiertas', 'Por atender'], ['contactados', 'En contacto'], ['propuesta', 'Propuesta'], ['cerradas', 'Cerradas']].map(([k, t]) => [k, t, tab(k).filter((x) => pasa(x)).length]);
+  const bin = tab('ignoradas').filter((x) => pasa(x)).length;
   // Waiting longest without anyone on it goes first: that is what falls through the cracks.
   const enTab = tab(fil).slice().sort((a, b) => (fil === 'abiertas' ? (b.sinRespuesta > 0) - (a.sinRespuesta > 0) : 0));
-  return { tabs, enTab, filas: enTab.filter((x) => pasa(x)) };
+  const cierres = fil === 'cerradas' ? [['', 'Todas'], ['ganada', 'Ganadas'], ['perdida', 'Perdidas'], ['resuelto', 'Resueltas']].map(([k, t]) => [k, t, enTab.filter((x) => pasa(x) && (!k || x.estado === k)).length]) : [];
+  return { tabs, enTab, bin, cierres, filas: enTab.filter((x) => pasa(x) && (fil !== 'cerradas' || !S.ccierre || x.estado === S.ccierre)) };
 }
 const filtrosActivos = () => [S.cpersona && ['persona', S.cpersona === 'nadie' ? 'Sin asignar' : EQUIPO[S.cpersona]], S.ctipo && ['tipo', CLASE_TXT[S.ctipo]], S.ccanal && ['canal', CANAL_TXT[S.ccanal]], S.carea && ['area', AREA_TXT[S.carea] || S.carea], S.cprio && ['prio', `${PRIO_TXT[S.cprio]}s`]].filter(Boolean);
 function ponerFiltro(k, v) {
@@ -825,17 +832,17 @@ function abrirFiltros() {
 // books or not, a question gets answered, a vendor gets passed on or ignored.
 const POR_ATENDER_E = ['Por atender', [['pendiente', 'Por atender']]];
 const ETAPAS = {
-  venta: [POR_ATENDER_E, ['En contacto', [['contactado', 'Contactado'], ['propuesta', 'Propuesta enviada']]], ['Cerrada', [['ganada', 'Ganada: compró, reservó o pagó'], ['perdida', 'Perdida: no se cerró'], ['descartado', 'No aplica']]]],
-  reserva: [POR_ATENDER_E, ['En contacto', [['contactado', 'Contactado']]], ['Cerrada', [['ganada', 'Reservó'], ['perdida', 'No reservó'], ['resuelto', 'Info enviada']]]],
-  servicio: [POR_ATENDER_E, ['En contacto', [['contactado', 'En seguimiento']]], ['Cerrada', [['resuelto', 'Resuelta: info enviada o problema resuelto'], ['descartado', 'No aplica']]]],
-  proveedor: [POR_ATENDER_E, ['Cerrada', [['resuelto', 'Pasado a quien corresponde'], ['descartado', 'Ignorar']]]],
+  venta: [POR_ATENDER_E, ['En contacto', [['contactado', 'Contactado'], ['propuesta', 'Propuesta enviada']]], ['Cerrada', [['ganada', 'Ganada: compró, reservó o pagó'], ['perdida', 'Perdida: no se cerró'], ['resuelto', 'Resuelta: solo era una consulta']]], ['Papelera', [['descartado', 'Ignorar: spam, nos quieren vender, no aplica']]]],
+  reserva: [POR_ATENDER_E, ['En contacto', [['contactado', 'Contactado']]], ['Cerrada', [['ganada', 'Ganada: reservó'], ['perdida', 'Perdida: no reservó'], ['resuelto', 'Resuelta: solo era una consulta']]], ['Papelera', [['descartado', 'Ignorar']]]],
+  servicio: [POR_ATENDER_E, ['En contacto', [['contactado', 'En seguimiento']]], ['Cerrada', [['resuelto', 'Resuelta: info enviada o problema resuelto']]], ['Papelera', [['descartado', 'Ignorar']]]],
+  proveedor: [POR_ATENDER_E, ['Cerrada', [['resuelto', 'Resuelta: pasado a quien corresponde']]], ['Papelera', [['descartado', 'Ignorar']]]],
 };
 const etapaTxt = (estado, tipo) => ((ETAPAS[tipo] || ETAPAS.venta).flatMap(([, xs]) => xs).find(([v]) => v === (estado || 'pendiente'))?.[1] || ESTADO_TXT[estado] || '').split(':')[0];
 const opcionesEtapa = (tipo, actual) => { const g = ETAPAS[tipo] || ETAPAS.venta, hay = g.some(([, xs]) => xs.some(([v]) => v === actual));
   return [...g, ...(hay ? [] : [['Actual', [[actual, ESTADO_TXT[actual] || actual]]]])].map(([n, xs]) => `<optgroup label="${n}">${xs.map(([v, t]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${t}</option>`).join('')}</optgroup>`).join(''); };
 const GRUPOS_ESTADO = ETAPAS.venta;
 // The people working the follow-up (keys match EQUIPO in src/conversaciones.js).
-const EQUIPO = { luis: 'Luis Quezada', melanie: 'Melanie Harris', eric: 'Eric Maycotte', michael: 'Michael Dunlop', diana: 'Diana', carlos: 'Carlos Tapia', joseluis: 'José Luis' };
+const EQUIPO = { luis: 'Luis Quezada', melanie: 'Melanie Harris', eric: 'Eric Maycotte', michael: 'Michael Dunlop', diana: 'Diana González', carlos: 'Carlos Tapia', joseluis: 'José Luis Zamora' };
 const etapaDe = (x) => (!x.estado || x.estado === 'nuevo' ? 'pendiente' : x.estado);
 // The last thing that happened, in the team's words: stage, who, when, and their note.
 const ultimo = (x) => (x.estadoEn && (x.atiende || x.nota) && x.estado !== 'nuevo' ? `<p class="s-ult"><b>${esc(etapaTxt(x.estado, x.tipo))}</b>${x.atiende ? ` · ${esc(x.atiende)}` : ''}, ${hace(x.estadoEn)}${x.nota ? `<span>“${esc(x.nota)}”</span>` : ''}</p>` : '');
@@ -876,7 +883,7 @@ async function guardarNueva(f) {
     const r = await fetch('api/conversacion/nueva', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...d, valor: d.valor.replace(/[^\d]/g, '') || null }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'No se pudo agregar.');
-    hoja.close(); S.cfiltro = PIPELINE.has(d.estado) ? 'contactados' : CERRADO_C.has(d.estado) ? 'cerradas' : 'abiertas';
+    hoja.close(); S.cfiltro = d.estado === 'descartado' ? 'ignoradas' : d.estado === 'propuesta' ? 'propuesta' : d.estado === 'contactado' ? 'contactados' : CERRADO_C.has(d.estado) ? 'cerradas' : 'abiertas';
     await cargar({ quieto: true }); avisoDeshacer(`${d.nombre.trim()} se agregó al seguimiento.`);
   } catch (e) { err.textContent = e.message; f.querySelector('button[type=submit]').disabled = false; }
 }
@@ -997,7 +1004,7 @@ function repintarConv() { const y = scrollY; pintarConversaciones(S.datos); dibu
 
 // Status changes show at once and are saved in the background; a refresh brings the true state if saving failed.
 // Where each change lands, said plainly, with a way back: a card that leaves the tab is never a mystery.
-const DESTINO = { contactado: 'pasó a En contacto', propuesta: 'pasó a En contacto: propuesta enviada', ganada: 'pasó a Cerradas: confirmó', perdida: 'pasó a Cerradas: rechazó', resuelto: 'pasó a Cerradas como resuelta', descartado: 'pasó a Cerradas: no aplica', pendiente: 'quedó en Por atender', '': 'volvió a Por atender' };
+const DESTINO = { contactado: 'pasó a En contacto', propuesta: 'pasó a Propuesta', ganada: 'pasó a Cerradas: ganada', perdida: 'pasó a Cerradas: perdida', resuelto: 'pasó a Cerradas: resuelta', descartado: 'se fue a la papelera', pendiente: 'quedó en Por atender', '': 'volvió a Por atender' };
 let deshacerT = 0;
 function avisoDeshacer(texto, alDeshacer) {
   let b = $('#deshacer');
@@ -1172,7 +1179,7 @@ document.addEventListener('click', (e) => {
   const tip = e.target.closest('[data-t]');
   if (tip) mostrar(tip); else if (conGlobo) ocultar();
   if (S.vista === 'e') { const r = e.target.closest(R.selector); if (r) { R.alTocar(r); return; } }
-  const el = e.target.closest('[data-abrir],[data-nueva],[data-pendientes],[data-dia],[data-periodo],[data-linea],[data-filtro],[data-orden],[data-mas],[data-reintentar],[data-ir],[data-dias],[data-conv],[data-atendida],[data-leer-conv],[data-estado],[data-cfiltro],[data-carea],[data-envio],[data-copiar-liga],[data-ccanal],[data-filtrar],[data-fset],[data-fquitar],[data-agregar]');
+  const el = e.target.closest('[data-abrir],[data-nueva],[data-pendientes],[data-dia],[data-periodo],[data-linea],[data-filtro],[data-orden],[data-mas],[data-reintentar],[data-ir],[data-dias],[data-conv],[data-atendida],[data-leer-conv],[data-estado],[data-cfiltro],[data-carea],[data-envio],[data-copiar-liga],[data-ccanal],[data-filtrar],[data-fset],[data-fquitar],[data-agregar],[data-ccierre]');
   if (!el) return;
   const d = el.dataset;
   if ('nueva' in d) { abrirNueva(d.nueva); }
@@ -1189,6 +1196,7 @@ document.addEventListener('click', (e) => {
   else if ('ccanal' in d) { if (d.ccanal === 'correo') S.cfiltro = 'abiertas'; ponerFiltro('canal', d.ccanal); if (el.classList.contains('salud-btn')) $('.cola')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   else if ('filtrar' in d) abrirFiltros();
   else if ('agregar' in d) abrirAgregar();
+  else if ('ccierre' in d) { S.ccierre = d.ccierre; repintarConv(); }
   else if ('fset' in d) ponerFiltro(d.fset, d.fval);
   else if ('fquitar' in d) ponerFiltro(d.fquitar, '');
   else if ('estado' in d) cambiarEstado(d.id, d.estado, { cerrar: 'cerrar' in d });

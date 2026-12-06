@@ -17,7 +17,10 @@ const INBOX = { Instagram: 'https://business.facebook.com/latest/inbox/instagram
 const ESTADO_TXT = { pendiente: 'Por atender', '': 'Por atender', contactado: 'Contactado', propuesta: 'Propuesta enviada', ganada: 'Ganada', perdida: 'Perdida', resuelto: 'Resuelta', descartado: 'Ignorada' };
 const TIPO_TXT = { venta: 'Venta', reserva: 'Reservación', servicio: 'Duda o servicio', proveedor: 'Proveedor' };
 
-const TABS = [['abiertas', 'Por atender'], ['contactados', 'En contacto'], ['cerradas', 'Cerradas']];
+// The tabs follow the pipeline; ignored ones (spam, vendors) sit in a bin at the bottom, out of the way.
+const TABS = [['abiertas', 'Por atender'], ['contactados', 'En contacto'], ['propuesta', 'Propuesta'], ['cerradas', 'Cerradas']];
+const CIERRES = [['', 'Todas'], ['ganada', 'Ganadas'], ['perdida', 'Perdidas'], ['resuelto', 'Resueltas']];
+const tabDeEstado = (e) => (e === 'descartado' ? 'ignoradas' : CERRADO.has(e) ? 'cerradas' : e === 'propuesta' ? 'propuesta' : e === 'contactado' ? 'contactados' : 'abiertas');
 const PRIO_TXT = { alta: 'Urgente', media: 'Normal', baja: 'Baja' };
 const CANAL_TXT = { chat: 'Chats', correo: 'Correo', manual: 'Agregadas a mano' };
 
@@ -97,7 +100,7 @@ main{max-width:860px;margin:0 auto;padding:14px 12px 40px;display:grid;gap:12px}
 details{font-size:.9rem}summary{cursor:pointer;color:#0a6f7c;font-weight:700}.chat{display:grid;gap:6px;margin-top:8px}
 .chat p{margin:0;padding:8px 10px;border-radius:10px;max-width:90%;white-space:pre-wrap}.chat .u{background:#eef2f3;justify-self:end}.chat .t{background:#fff8ec;border:1px solid #f0e2c4}
 textarea{width:100%;min-height:60px;border:1px solid #c9d1d6;border-radius:10px;padding:8px 10px;font:inherit;font-size:.92rem}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border:1px solid #e1e6e9;border-radius:14px;overflow:hidden}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid #e1e6e9;border-radius:14px;overflow:hidden}
 .tabs a{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px 6px;min-height:48px;padding:6px 4px;text-align:center;color:#5d6870;font-weight:700;font-size:.9rem;text-decoration:none;border-bottom:3px solid transparent}
 .tabs a[aria-current]{color:#141a1e;border-bottom-color:#0a6f7c}.tabs .n{min-width:22px;height:20px;padding:0 6px;border-radius:10px;background:#eef2f3;font-size:.76rem;display:inline-grid;place-items:center}.tabs .n.rojo{background:#b42318;color:#fff}
 .valor{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border:1px solid #e1e6e9;border-radius:14px;padding:12px;gap:8px}.valor span{display:block;font-size:.74rem;font-weight:700;color:#5d6870}.valor b{font-size:1.05rem}
@@ -105,6 +108,8 @@ textarea{width:100%;min-height:60px;border:1px solid #c9d1d6;border-radius:10px;
 .nueva{background:#fff;border:1px solid #e1e6e9;border-radius:14px;padding:12px 14px}.nueva summary{font-size:1rem}.nueva form{display:grid;gap:8px;margin-top:10px}
 .nueva label,.sel label{display:grid;gap:4px;font-size:.78rem;font-weight:700;color:#5d6870}.nueva input,.sel input{min-height:44px;border:1px solid #c9d1d6;border-radius:10px;padding:0 10px;font:inherit;font-size:.95rem;width:100%}
 .nueva select{min-height:44px;border:1px solid #c9d1d6;border-radius:10px;padding:0 10px;font:inherit;background:#fff}
+.sub{display:flex;flex-wrap:wrap;gap:6px}.sub a{display:inline-flex;gap:6px;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #c9d1d6;background:#fff;color:#141a1e;text-decoration:none;font-size:.86rem;font-weight:650}.sub a[aria-current]{background:#0a6f7c;border-color:#0a6f7c;color:#fff}.sub b{font-weight:800}
+.papelera{text-align:center;margin:8px 0}.papelera a{color:#5d6870;font-weight:650}.nota-p{margin:0;color:#5d6870;font-size:.9rem}
 .upd{display:grid;gap:8px;border-top:1px solid #e1e6e9;padding-top:10px}.hecho b{color:#141a1e}
 .card.propuesta,.card.contactado{border-left-color:#0a6f7c}.card.ganada{border-left-color:#1d7a46}.card.perdida,.card.descartado,.card.resuelto{border-left-color:#9aa5ab}
 .sel{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sel .todo{grid-column:1/-1}.sel label{display:grid;gap:4px;font-size:.78rem;font-weight:700;color:#5d6870}
@@ -118,7 +123,7 @@ textarea{width:100%;min-height:60px;border:1px solid #c9d1d6;border-radius:10px;
 export async function listaPublica(request, env, token, ahora) {
   const filtro = await leerLista(env, token, ahora);
   if (!filtro) return page('Liga vencida', '<div class="vacio" style="color:#141a1e"><b>Esta liga ya no sirve</b><p>Pídele una nueva a quien te la mandó.</p></div>');
-  const url = new URL(request.url), pestana = TABS.some(([k]) => k === url.searchParams.get('t')) ? url.searchParams.get('t') : 'abiertas';
+  const url = new URL(request.url), pt = url.searchParams.get('t'), pestana = TABS.some(([k]) => k === pt) || pt === 'ignoradas' ? pt : 'abiertas', cierre = CIERRES.some(([k]) => k && k === url.searchParams.get('c')) ? url.searchParams.get('c') : '';
   if (request.method === 'POST') {
     const f = await request.formData().catch(() => null);
     const firma = String(f?.get('quien') || '').trim().slice(0, 60);
@@ -126,7 +131,7 @@ export async function listaPublica(request, env, token, ahora) {
     if (f?.get('accion') === 'nueva') {
       const area = filtro.area === 'todo' ? String(f.get('area') || 'otro') : filtro.area, estado = String(f.get('estado') || 'pendiente'), nota = String(f.get('nota') || '').trim();
       const okN = estado !== 'pendiente' && !notaValida(nota) ? 2 : (await nuevaManual(env, { nombre: f.get('nombre'), contacto: f.get('contacto'), pregunta: f.get('pregunta'), area, estado, nota, valor: f.get('valor') || null, asignado: filtro.persona || '' }, `${firma || 'Sin nombre'} (liga)`, ahora)) ? 1 : 0;
-      const tab = okN === 1 ? (CERRADO.has(estado) ? 'cerradas' : PIPELINE.has(estado) ? 'contactados' : 'abiertas') : pestana;
+      const tab = okN === 1 ? tabDeEstado(estado) : pestana;
       const h = new Headers({ location: `${url.pathname}?t=${tab}&ok=${okN}` });
       if (firma) h.append('set-cookie', `quien=${encodeURIComponent(firma)}; Path=/s/; Max-Age=31536000; Secure; SameSite=Lax`);
       return new Response(null, { status: 303, headers: h });
@@ -143,7 +148,7 @@ export async function listaPublica(request, env, token, ahora) {
     const valor = String(f?.get('valor') ?? '').replace(/[^\d]/g, '');
     if (ok === 1 && valor !== '' && Number(valor) !== fila.valor) ok = (await fijarValor(env, id, Number(valor), `${quien || 'Sin nombre'} (liga)`)) ? 1 : 0;
     if (ok === 1 && TIPOS_C.includes(tipo) && tipo !== (fila.tipo || tipoDe(fila.area))) ok = (await cambiarTipo(env, id, tipo)) ? 1 : 0;
-    const vuelve = new URLSearchParams({ t: CERRADO.has(estado) && ok === 1 ? 'cerradas' : PIPELINE.has(estado) && ok === 1 ? 'contactados' : pestana, ok: String(ok) });
+    const vuelve = new URLSearchParams({ t: ok === 1 ? tabDeEstado(estado) : pestana, ok: String(ok) });
     const h = new Headers({ location: `${url.pathname}?${vuelve}#c-${encodeURIComponent(id)}` });
     if (quien) h.append('set-cookie', `quien=${encodeURIComponent(quien)}; Path=/s/; Max-Age=31536000; Secure; SameSite=Lax`);
     return new Response(null, { status: 303, headers: h });
@@ -153,9 +158,9 @@ export async function listaPublica(request, env, token, ahora) {
       ${filtro.area === 'todo' ? '' : 'AND area = ?'} ${filtro.canal === 'correo' || filtro.canal === 'manual' ? `AND canal = '${filtro.canal}'` : filtro.canal === 'chat' ? "AND canal NOT IN ('correo','manual')" : ''} ${filtro.prio ? 'AND prioridad = ?' : ''} ${filtro.persona ? 'AND asignado = ?' : ''}
       ORDER BY CASE prioridad WHEN 'alta' THEN 0 WHEN 'media' THEN 1 ELSE 2 END, actualizada DESC`)
     .bind(ahora - 90 * DIA, ...(filtro.area === 'todo' ? [] : [filtro.area]), ...(filtro.prio ? [filtro.prio] : []), ...(filtro.persona ? [filtro.persona] : [])).all()).results;
-  const tabDe = (x) => (CERRADO.has(x.estado) ? 'cerradas' : PIPELINE.has(x.estado) ? 'contactados' : 'abiertas');
-  const cuenta = Object.fromEntries(TABS.map(([k]) => [k, filas.filter((x) => tabDe(x) === k).length]));
-  const lista = filas.filter((x) => tabDe(x) === pestana);
+  const tabDe = (x) => tabDeEstado(x.estado);
+  const cuenta = Object.fromEntries([...TABS, ['ignoradas']].map(([k]) => [k, filas.filter((x) => tabDe(x) === k).length]));
+  const lista = filas.filter((x) => tabDe(x) === pestana && (!cierre || x.estado === cierre));
   const area = filtro.area, yo = nombreDe(request), t = tituloFiltro(filtro);
   const opciones = (lista, actual) => Object.entries(lista).map(([v, n]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${n}</option>`).join('');
   const selEstado = (actual, tipo = 'venta') => [...ETAPAS[tipo] || ETAPAS.venta, ...(!(ETAPAS[tipo] || ETAPAS.venta).some(([, xs]) => xs.some(([v]) => v === actual)) && actual ? [['Actual', [[actual, ESTADO_TXT[actual] || actual]]]] : [])].map(([g, xs]) => `<optgroup label="${g}">${xs.map(([v, n]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${n}</option>`).join('')}</optgroup>`).join('');
@@ -180,9 +185,9 @@ export async function listaPublica(request, env, token, ahora) {
     </article>`;
   };
   const ok = url.searchParams.get('ok'), liga = (k) => `${url.pathname}?t=${k}`;
-  const vacio = { abiertas: '<b>Nadie por atender.</b><p>Todos ya tienen respuesta.</p>', contactados: '<b>Nada en contacto.</b><p>Lo que contactes aparece aquí hasta cerrarlo.</p>', cerradas: '<b>Nada cerrado todavía.</b>' }[pestana];
+  const vacio = { abiertas: '<b>Nadie por atender.</b><p>Todos ya tienen respuesta.</p>', contactados: '<b>Nada en contacto.</b><p>Lo que contactes aparece aquí hasta mandar propuesta o cerrarlo.</p>', propuesta: '<b>Ninguna propuesta pendiente.</b>', cerradas: '<b>Nada cerrado todavía.</b>', ignoradas: '<b>La papelera está vacía.</b>' }[pestana];
   return page(t, `<section class="intro"><h1>${esc(t)}</h1>
-    <p>Conversaciones de Dos Búhos (chat del sitio, Instagram, Messenger y correo) que necesitan a una persona. Contesta primero lo de <b>Por atender</b>. Cada vez que avances una (contactado, propuesta enviada, confirmó, rechazó), escribe en pocas palabras qué pasó; queda registrado con tu nombre.</p>
+    <p>Conversaciones de Dos Búhos (chat del sitio, Instagram, Messenger y correo) que necesitan a una persona. Contesta primero lo de <b>Por atender</b>. Cada vez que avances una (contactado, propuesta enviada, ganada, perdida, resuelta), escribe en pocas palabras qué pasó; queda registrado con tu nombre.</p>
     <label>Tu nombre<input id="quien" list="equipo" value="${esc(yo)}" placeholder="Elige o escribe tu nombre" autocomplete="name" maxlength="60"></label><datalist id="equipo">${Object.values(EQUIPO).map((n) => `<option value="${esc(n)}">`).join('')}</datalist></section>
     ${(() => { const s = (k) => filas.filter((x) => tabDe(x) === k).reduce((a, x) => a + (x.valor || 0), 0);
       return `<section class="valor"><div><span>Por atender</span><b>${pesos(s('abiertas'))}</b></div><div><span>En contacto</span><b>${pesos(s('contactados'))}</b></div><div><span>Ganado</span><b>${pesos(filas.filter((x) => x.estado === 'ganada').reduce((a, x) => a + (x.valor || 0), 0))}</b></div></section>`; })()}
@@ -195,7 +200,10 @@ export async function listaPublica(request, env, token, ahora) {
       <div class="acc"><button class="b ok">Agregar</button></div></form></details>
     <nav class="tabs">${TABS.map(([k, n]) => `<a href="${liga(k)}"${k === pestana ? ' aria-current="page"' : ''}>${n}<span class="n${k === 'abiertas' && cuenta[k] ? ' rojo' : ''}">${cuenta[k]}</span></a>`).join('')}</nav>
     ${ok === '1' ? '<p class="ok-msg">Listo, quedó guardado.</p>' : ok === '2' ? '<p class="ok-msg" style="background:#fbe9e7;color:#b42318">Escribe en pocas palabras qué pasó antes de cambiar el estado.</p>' : ok === '0' ? '<p class="ok-msg" style="background:#fbe9e7;color:#b42318">No se pudo guardar. Intenta de nuevo.</p>' : ''}
+    ${pestana === 'cerradas' ? `<nav class="sub">${CIERRES.map(([k, n]) => `<a href="${liga('cerradas')}${k ? `&c=${k}` : ''}"${k === cierre ? ' aria-current="page"' : ''}>${n}<b>${k ? filas.filter((x) => x.estado === k).length : cuenta.cerradas}</b></a>`).join('')}</nav>` : ''}
+    ${pestana === 'ignoradas' ? '<p class="nota-p">Papelera: lo marcado como ignorar (spam, proveedores, no aplica). Si algo no debía estar aquí, cámbiale el estado.</p>' : ''}
     ${lista.length ? lista.map(tarjeta).join('') : `<div class="vacio">${vacio}</div>`}
+    ${pestana !== 'ignoradas' && cuenta.ignoradas ? `<p class="papelera"><a href="${liga('ignoradas')}">Papelera (${cuenta.ignoradas})</a></p>` : pestana === 'ignoradas' ? `<p class="papelera"><a href="${liga('abiertas')}">Volver a Por atender</a></p>` : ''}
     <script>const ET=${JSON.stringify(ETAPAS)};document.addEventListener('change',e=>{const t=e.target;if(!t.matches('[data-etapas]'))return;const s=t.form.estado,v=s.value;s.innerHTML=ET[t.value].map(([g,xs])=>'<optgroup label="'+g+'">'+xs.map(([k,n])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+n+'</option>').join('')+'</optgroup>').join('');});
     const q=document.getElementById('quien');const f=()=>document.querySelectorAll('.q-n').forEach(i=>i.value=q.value);q.addEventListener('input',f);f();
     document.addEventListener('submit',e=>{if(!q.value.trim()){e.preventDefault();q.focus();q.placeholder='Escribe tu nombre primero';return;}

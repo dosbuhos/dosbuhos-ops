@@ -206,7 +206,7 @@ test('the light pipeline: moving needs a note, every update is kept, a quiet pro
   const post = (id, estado, nota) => { const f = new FormData(); f.set('id', id); f.set('estado', estado); f.set('nota', nota); f.set('quien', 'Luis'); return new Request(`https://x/s/${t}?t=abiertas`, { method: 'POST', body: f }); };
   assert.match((await listaPublica(post('cb:x', 'propuesta', ''), env, t, AHORA)).headers.get('location'), /ok=2/);   // no note: refused
   const r = await listaPublica(post('cb:x', 'propuesta', 'Mandé cotización 40 pax'), env, t, AHORA - 6 * 86_400_000);
-  assert.match(r.headers.get('location'), /t=contactados&ok=1/);
+  assert.match(r.headers.get('location'), /t=propuesta&ok=1/);
   await marcarEstado(env, 'cb:y', { estado: 'ganada', nota: 'Pagó el anticipo', quien: 'Melanie' }, AHORA);
   const rep = await reporte(env, 30, AHORA);
   assert.deepEqual(rep.seguimiento.map((x) => [x.id, x.estado, x.sinMovimiento]), [['cb:x', 'propuesta', 6]]);
@@ -214,7 +214,7 @@ test('the light pipeline: moving needs a note, every update is kept, a quiet pro
   assert.deepEqual(rep.cerradas.map((x) => x.id), ['cb:y']);
   const d = await detalle(env, 'cb:x');
   assert.deepEqual(d.historial.map((h) => [h.estado, h.nota, h.quien]), [['propuesta', 'Mandé cotización 40 pax', 'Luis (liga)']]);
-  const html = await (await listaPublica(new Request(`https://x/s/${t}?t=contactados`), env, t, AHORA)).text();
+  const html = await (await listaPublica(new Request(`https://x/s/${t}?t=propuesta`), env, t, AHORA)).text();
   assert.match(html, /cb:x/); assert.doesNotMatch(html, /cb:y/); assert.match(html, /Sin movimiento · 6 días/); assert.match(html, /Propuesta enviada/);
   assert.match(await (await listaPublica(new Request(`https://x/s/${t}?t=cerradas`), env, t, AHORA)).text(), /cb:y/);
 });
@@ -244,7 +244,7 @@ test('deal values: Claude estimates from our prices, a person\'s value sticks, t
   // from the events link, Luis adds one too
   const t = await firmarLista(env, 'eventos', AHORA), f = new FormData();
   for (const [k, v] of Object.entries({ accion: 'nueva', quien: 'Luis', nombre: 'Corporativo X', pregunta: 'Cena de fin de año, 60', estado: 'propuesta', nota: 'Cotización enviada', valor: '90000' })) f.set(k, v);
-  assert.match((await listaPublica(new Request(`https://x/s/${t}`, { method: 'POST', body: f }), env, t, AHORA)).headers.get('location'), /t=contactados&ok=1/);
+  assert.match((await listaPublica(new Request(`https://x/s/${t}`, { method: 'POST', body: f }), env, t, AHORA)).headers.get('location'), /t=propuesta&ok=1/);
   const nueva = await d1.prepare("SELECT area, estado, valor, atiende FROM conversaciones WHERE nombre='Corporativo X'").first();
   assert.deepEqual({ ...nueva }, { area: 'eventos', estado: 'propuesta', valor: 90000, atiende: 'Luis (liga)' });
 });

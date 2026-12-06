@@ -45,7 +45,7 @@ import { esFecha, fechaLocal, lunesDe } from './fechas.js';
 import { semana } from './manifiesto.js';
 import { ventas, PERIODOS } from './ventas.js';
 import { sincronizar } from './huespedes.js';
-import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar } from './conversaciones.js';
+import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar, asignarPorArea } from './conversaciones.js';
 import { estimarValores, fijarValor } from './valor.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' } });
@@ -252,6 +252,7 @@ export default {
     if (cuarto === 1) ctx.waitUntil(sincronizarBodega(env, ahora).then(log('bodega')).catch(mal('bodega')));
     if (cuarto >= 2) ctx.waitUntil(analizarResenas(env, ahora, { max: 30 }).then(log('resenas')).catch(mal('resenas')));
     // Deal values for follow-ups that have none yet (new ones, or ones whose guest wrote again).
+    ctx.waitUntil(asignarPorArea(env).catch(mal('asignar')));
     if (cuarto === 1) ctx.waitUntil(estimarValores(env, ahora).then(log('valores')).catch(mal('valores')));
   },
 };

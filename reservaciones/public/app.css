@@ -1029,3 +1029,12 @@ details.tabla.fija > summary { display: none; }
 .r-borr { max-width: none !important; }
 .r-resp { margin-left: 0; }
 .asig { font-size: .74rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--rule-2); color: var(--text); }
+.cola .tabs-s { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cola .tabs-s button { font-size: .9rem; }
+.chips.cierres { margin: 0 0 12px; }
+.papelera { text-align: center; margin: 12px 0 0; } .papelera .enlace { color: var(--muted); display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.papelera svg { width: 16px; height: 16px; }
+.cola .chips.cierres { flex-wrap: wrap; overflow: visible; }
+.cola .chips .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--card); }
+.cola .chips .chip[aria-pressed="true"] b { color: var(--card); }
+.cola .cola-ctl .btn { font-size: .86rem; padding: 0 6px; }
