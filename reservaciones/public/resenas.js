@@ -15,10 +15,12 @@ const estrellas = (n, clase = '') => `<span class="estrellas ${clase}" role="img
 // Decimals with a point, as in Mexico (4.6, not 4,6), same as Ventas.
 const coma = (x, d = 1) => (x == null ? '–' : Number(x).toFixed(d));
 
+// A review longer than this shows its first lines and a button to read the rest (a long one fills a phone screen).
+const LARGA = 380;
 export function crearResenas(H) {
   const { esc, num, cuantos, hace, IC, figura, tabla, columnas, MESES, MES_C, mayus, S, cargar, api } = H;
   const cuandoR = (ms) => { const d = (Date.now() - ms) / 86_400_000; return d < 1 ? 'hoy' : d < 2 ? 'ayer' : d < 14 ? `hace ${Math.round(d)} días` : d < 60 ? `hace ${Math.round(d / 7)} semanas` : d < 365 ? `hace ${Math.round(d / 30.4)} meses` : `hace ${Math.round(d / 365) === 1 ? 'un año' : `${Math.round(d / 365)} años`}`; };
-  const subnav = (d) => `<nav class="subnav" aria-label="Reseñas">${[['responder', `Por responder${d.resumen.porResponder ? ` <b class="cuenta-c${d.resumen.alertas ? ' rojo' : ''}">${num(d.resumen.porResponder)}</b>` : ''}`], ['dicen', 'Qué dicen'], ['todas', 'Todas']]
+  const subnav = (d) => `<nav class="subnav" aria-label="Reseñas">${[['dicen', 'Qué dicen'], ['responder', `Por responder${d.resumen.porResponder ? ` <b class="cuenta-c${d.resumen.alertas ? ' rojo' : ''}">${num(d.resumen.porResponder)}</b>` : ''}`], ['todas', 'Todas']]
     .map(([k, t]) => `<a href="#e/${k}/${d.rango}" ${S.esub === k ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
   const segRango = (d) => `<div class="seg3" role="group" aria-label="Periodo">${RANGO_TXT.map(([k, n]) => `<button type="button" data-erango="${k}" aria-pressed="${d.rango === k}">${n}</button>`).join('')}</div>`;
 
@@ -59,7 +61,7 @@ export function crearResenas(H) {
     const soloEstrellas = !x.texto && (!x.autor || /^Visitante \d+$/.test(x.autor));
     return `<li class="r-item p-${esc(x.prioridad || 'baja')}${x.estrellas <= 2 ? ' mala' : ''}${soloEstrellas ? ' solo-e' : ''}">
       <div class="r-top">${estrellas(x.estrellas)}<b class="r-autor${soloEstrellas ? ' anon' : ''}">${soloEstrellas ? 'Solo calificación' : esc(x.autor || 'Anónimo')}</b><small${x.exacta ? '' : ' title="Fecha aproximada: Google solo dice “hace 3 semanas”"'}>${cuandoR(x.fecha)}</small></div>
-      ${x.texto ? `<p class="r-texto">${esc(x.texto)}</p>` : soloEstrellas ? '' : '<p class="r-texto sin">Solo calificó, sin comentario.</p>'}
+      ${x.texto ? `<p class="r-texto${x.texto.length > LARGA ? ' larga' : ''}">${esc(x.texto)}</p>${x.texto.length > LARGA ? '<button type="button" class="enlace r-mas" data-rexp aria-expanded="false">Leer toda la reseña</button>' : ''}` : soloEstrellas ? '' : '<p class="r-texto sin">Solo calificó, sin comentario.</p>'}
       ${temas || gente || quien ? `<div class="r-meta">${temas}${gente}${quien ? `<span class="r-quien">${quien}</span>` : ''}</div>` : ''}
       ${respuesta}${editor}</li>`;
   }
@@ -177,6 +179,8 @@ export function crearResenas(H) {
     return false;
   }
   async function alTocar(el) {
+    // Long reviews open in place; the button turns into "Mostrar menos".
+    if ('rexp' in el.dataset) { const p = el.previousElementSibling, abierta = p.classList.toggle('abierta'); el.textContent = abierta ? 'Mostrar menos' : 'Leer toda la reseña'; el.setAttribute('aria-expanded', abierta); return true; }
     const d = el.dataset;
     if ('erango' in d) { location.hash = `#e/${S.esub}/${d.erango}`; return true; }
     if ('fe' in d) { S.efiltro.estrellas = Number(d.fe); H.repintar(); return true; }
@@ -222,5 +226,5 @@ export function crearResenas(H) {
     }
     return false;
   }
-  return { pintar, dibujar, alTocar, alEscribir, alCambiar, selector: '[data-conectar-g],[data-publicar],[data-erango],[data-fe],[data-copiar-r],[data-respondida],[data-ignorar],[data-otra],[data-agregar-p]' };
+  return { pintar, dibujar, alTocar, alEscribir, alCambiar, selector: '[data-rexp],[data-conectar-g],[data-publicar],[data-erango],[data-fe],[data-copiar-r],[data-respondida],[data-ignorar],[data-otra],[data-agregar-p]' };
 }

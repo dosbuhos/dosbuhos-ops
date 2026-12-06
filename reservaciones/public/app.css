@@ -1009,3 +1009,22 @@ details.tabla.fija > summary { display: none; }
 .cola .tabs-s button { flex-direction: column; flex-wrap: nowrap; gap: 4px; min-height: 60px; }
 .f-grupo .chip[aria-pressed="true"] { background: var(--tc, var(--accent)); border-color: var(--tc, var(--accent)); color: var(--card); }
 .f-grupo .chip[aria-pressed="true"] b { color: var(--card); }
+/* Pipeline value strip, value on the card, three equal action buttons. */
+.valor-t { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; padding: 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--soft); }
+.valor-t span { display: block; font-size: .74rem; font-weight: 700; color: var(--muted); }
+.valor-t b { display: block; font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.valor-t small { display: block; font-size: .72rem; color: var(--muted); margin-top: 2px; }
+.verde-t { color: var(--st-ok, #1d7a46); }
+.s-valor { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.s-valor b { font-size: 1rem; font-weight: 800; color: var(--st-ok, #1d7a46); font-variant-numeric: tabular-nums; } .s-valor span { font-size: .8rem; color: var(--muted); }
+.cola .cola-ctl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cola .cola-ctl .btn { justify-content: center; padding: 0 8px; gap: 6px; min-width: 0; }
+.cola .cola-ctl .btn svg { width: 18px; height: 18px; flex: none; }
+.s-nueva { display: grid; gap: 10px; } .s-nueva > label { display: grid; gap: 4px; } .s-nueva > label > span { font-size: .74rem; font-weight: 700; color: var(--muted); }
+.s-nueva input, .s-ctl input { width: 100%; min-height: 44px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--card); color: var(--text); font: inherit; font-size: .95rem; padding: 0 10px; }
+/* Reviews: the text uses the card's full width; a long one shows its first lines and opens in place. */
+.r-texto { max-width: none; }
+.r-texto.larga:not(.abierta) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
+.r-mas { justify-self: start; min-height: 36px; font-weight: 700; font-size: .86rem; }
+.r-borr { max-width: none !important; }
+.r-resp { margin-left: 0; }

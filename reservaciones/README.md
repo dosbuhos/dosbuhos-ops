@@ -106,6 +106,7 @@ inboxes' sent mail and the Business Profile; :19 the bodega@ inbox; :34 and :49 
 | `POST /api/conversacion/estado` | Pipeline stage: pendiente → contactado, propuesta → ganada, resuelto, perdida, descartado. Moving needs a short note; every change is kept in `conv_historial` |
 | `POST /api/conversacion/prioridad`, `/api/conversacion/tipo` | Priority (alta/media/baja) and type (venta/reserva/servicio/proveedor); the grader never overwrites a person's choice |
 | `GET /api/conversaciones/liga` | The no-login link to exactly the filtered list on screen |
+| `POST /api/conversacion/valor`, `/api/conversacion/nueva` | A person's deal value (the estimator then leaves it alone); a client added by hand |
 | `GET /api/clientes?r=` | Guests as groups: card country, booking window, party size, no-shows, spend (managers; screen in progress) |
 | `GET /api/resenas?r=90\|365\|todo` | Reviews: rating over time, themes, staff, origins, reply queue (everyone) |
 | `POST /api/resena/estado` | `{id, estado: ''\|respondida\|ignorar, nota?, borrador?}` |
@@ -179,3 +180,14 @@ app's database (`DB`): the guest name, phone, visit notes (migration 0002), occa
 `gc-` reservation, new or already stored; a walk-in gets one only when the host typed a real name or a phone. Notes show in the row (one line) and in full on the reservation sheet; a note
 saying "no cobrar aquí" adds a "Pagado en Rezdy" / "No cobrar" tag. Apply the growth files first, then these.
 
+
+## Roadmap (Mensajes as the online channel's light CRM)
+
+- **Events WhatsApp Business into the pipeline.** Connect the events number to the WhatsApp Cloud API with coexistence (the
+  team keeps using the Business app on the phone); a webhook brings each chat into `conversaciones` as canal `whatsapp`,
+  graded and valued like email, with replies from the app marking it contacted. Needs Meta Business verification first.
+- **Winery WhatsApp** the same way, once the phone is found and the number is connected (Tito answers there too).
+- **Wine sales to Spark.** A conversation tagged Vino mayoreo moves to Spark (restaurant buyers' CRM) as a lead, keeping
+  its history, so Carlos and José Luis work it there.
+- **Events pipeline beyond the web.** Luis and Melanie already add their own clients by hand (Pulso or their link); next is
+  a weekly pipeline summary for Eric by stage and value.

@@ -205,7 +205,7 @@ export async function sincronizarBodega(env, ahora, { fetcher = fetch } = {}) {
       const lote = pend.slice(i, i + LOTE);
       try {
         const notas = await clasificar(env, lote, fetcher), hechos = new Set(notas.map((n) => lote[n.i].id));
-        await db.batch(notas.map((n) => db.prepare(`UPDATE conversaciones SET calificada=?, resultado=?, tema='otro', area=CASE WHEN area_fija=1 THEN area ELSE ? END, nombre=CASE WHEN ? <> '' THEN ? ELSE nombre END, quien=?, pregunta=?, resumen=?, problemas='[]', seguimiento=?, motivo=?, prioridad=CASE WHEN prioridad_fija=1 THEN prioridad ELSE ? END WHERE id=?`)
+        await db.batch(notas.map((n) => db.prepare(`UPDATE conversaciones SET calificada=?, resultado=?, tema='otro', area=CASE WHEN area_fija=1 THEN area ELSE ? END, nombre=CASE WHEN ? <> '' THEN ? ELSE nombre END, quien=?, pregunta=?, resumen=?, problemas='[]', seguimiento=?, motivo=?, prioridad=CASE WHEN prioridad_fija=1 THEN prioridad ELSE ? END, valor=CASE WHEN valor_fijo=1 THEN valor ELSE NULL END, valor_intentos=0 WHERE id=?`)
           .bind(ahora, n.negocio ? 'informado' : 'fuera_de_tema', n.area, n.nombre, n.nombre, n.quien, n.pregunta, n.resumen, n.seguimiento ? 1 : 0, n.motivo, n.prioridad, lote[n.i].id)));
         ordenados += hechos.size;
         const faltan = lote.filter((c) => !hechos.has(c.id));

@@ -31,6 +31,7 @@ const horaDe = (ms) => new Date(ms - SM).toISOString().slice(11, 16);
 const fechaDe = (ms) => new Date(ms - SM).toISOString().slice(0, 10);
 const num = (n) => Number(n).toLocaleString('es-MX');
 const pesos = (minor) => `$${Math.round(minor / 100).toLocaleString('es-MX')}`;
+const mxn = (n) => `$${Math.round(n || 0).toLocaleString('es-MX')}`;   // whole pesos (deal values)
 const cuantos = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
 const hace = (ms) => { const m = Math.max(0, Math.round((Date.now() - ms) / 60_000)); return m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : (Math.round(m / 1440) === 1 ? 'hace 1 día' : `hace ${Math.round(m / 1440)} días`); };
 const duracion = (ms) => { const m = Math.round(ms / 60_000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
@@ -63,13 +64,13 @@ const IC = {
 };
 
 // ---------- State and address ----------
-const S = { esub: 'responder', erango: '365', efiltro: { estrellas: 0, tema: '', persona: '', q: '' }, dias: 30, sub: '', cfiltro: 'abiertas', carea: '', ccanal: '', cprio: '', ctipo: '', abrirConv: '', mesasDe: new Set(), pendTodos: false, vista: 'r', periodo: 'semana', fecha: HOY, datos: null, yo: null, abiertas: new Set(), huespedes: new Set(), lineas: new Set(), filtro: 'todo', orden: 'neto', mas: false, cargado: 0, error: null };
+const S = { esub: 'dicen', erango: '365', efiltro: { estrellas: 0, tema: '', persona: '', q: '' }, dias: 30, sub: '', cfiltro: 'abiertas', carea: '', ccanal: '', cprio: '', ctipo: '', abrirConv: '', mesasDe: new Set(), pendTodos: false, vista: 'r', periodo: 'semana', fecha: HOY, datos: null, yo: null, abiertas: new Set(), huespedes: new Set(), lineas: new Set(), filtro: 'todo', orden: 'neto', mas: false, cargado: 0, error: null };
 const clave = () => (S.vista === 'e' ? `e/${S.erango}` : S.vista === 'r' ? `r/${lunesDe(S.fecha)}` : S.vista === 'c' ? `c/${S.dias}${S.sub ? `/${S.sub}` : ''}` : `v/${S.periodo}/${S.fecha}`);
 function leerRuta() {
   // #c/30 · #c/30/tito · #c/30/a/eventos/k/correo/p/alta (a filtered list; any part optional) · #c/30/conv/<id> (opens one)
   const c = /^#c(?:\/(7|30|90))?(?:\/(tito))?(?:\/a\/([a-z]+))?(?:\/k\/(chat|correo))?(?:\/p\/(alta|media|baja))?(?:\/t\/(venta|reserva|servicio|proveedor))?(?:\/conv\/(.+))?$/.exec(location.hash);
   const e = /^#e(?:\/(responder|dicen|todas))?(?:\/(90|365|todo))?$/.exec(location.hash);
-  if (e) { S.vista = 'e'; S.esub = e[1] || 'responder'; S.erango = e[2] || S.erango; return; }
+  if (e) { S.vista = 'e'; S.esub = e[1] || 'dicen'; S.erango = e[2] || S.erango; return; }
   if (c) { S.vista = 'c'; S.dias = Number(c[1] || S.dias); S.sub = c[2] || ''; if (!c[7]) { S.carea = c[3] || ''; S.ccanal = c[4] || ''; S.cprio = c[5] || ''; S.ctipo = c[6] || ''; } S.abrirConv = c[7] ? decodeURIComponent(c[7]) : ''; return; }
   const m = /^#(r|v)(?:\/(dia|semana|mes|anio))?(?:\/(\d{4}-\d{2}-\d{2}))?$/.exec(location.hash);
   S.vista = m ? m[1] : 'r';
@@ -718,6 +719,12 @@ function botonesContacto(x, { corto = false } = {}) {
 const AREA_TXT = { enoturismo: 'Enoturismo', restaurante: 'Restaurante', eventos: 'Eventos', vino: 'Vino menudeo', mayoreo: 'Vino mayoreo', club: 'Club', operador: 'Operadores', proveedor: 'Proveedores', prensa: 'Prensa', otro: 'Otro' };
 const ESTADO_TXT = { nuevo: 'Por atender', pendiente: 'Por atender', contactado: 'Contactado', propuesta: 'Propuesta enviada', ganada: 'Ganada', perdida: 'Perdida', resuelto: 'Resuelta', descartado: 'Ignorada' };
 const CLASE_TXT = { venta: 'Venta', reserva: 'Reservación', servicio: 'Duda o servicio', proveedor: 'Proveedor' };
+// The online channel's pipeline in pesos, above the tabs: what is waiting (and how much has waited too long), what is in
+// contact, what was won in the period. Values are Claude's estimates unless someone on the team set them.
+const valorTira = (v) => (!v || !(v.porAtender || v.enContacto || v.ganado) ? '' : `<div class="valor-t" aria-label="Pipeline en línea">
+  <div><span>Por atender</span><b>${mxn(v.porAtender)}</b>${v.enRiesgo ? `<small class="rojo-t">${mxn(v.enRiesgo)} sin respuesta</small>` : ''}</div>
+  <div><span>En contacto</span><b>${mxn(v.enContacto)}</b></div>
+  <div><span>Ganado</span><b class="verde-t">${mxn(v.ganado)}</b>${v.perdido ? `<small>${mxn(v.perdido)} perdido</small>` : ''}</div></div>`);
 // The light pipeline: Por atender (nobody has written back) → En contacto (contacted, proposal sent) → Cerradas.
 const PIPELINE = new Set(['contactado', 'propuesta']), CERRADO_C = new Set(['ganada', 'perdida', 'resuelto', 'descartado']);
 const etiqueta = (a) => (a ? `<span class="tag a-${esc(a)}">${esc(AREA_TXT[a] || a)}</span>` : '');
@@ -760,7 +767,9 @@ function pintarConversaciones(c) {
   const activos = filtrosActivos();
   const vacio = activos.length ? 'Nada con estos filtros.' : { abiertas: 'Nadie por atender. Todo lo que Tito no resolvió ya tiene a alguien encima.', contactados: 'Nadie marcado como en contacto o en pipeline.', cerradas: 'Todavía no se ha cerrado ninguna en este periodo.' }[fil];
   h += `<section class="bloque fig ancho cola"><div class="tabs-s" role="tablist">${tabs.map(([k, t, n]) => `<button type="button" role="tab" data-cfiltro="${k}" aria-selected="${fil === k}"><span>${t}</span><span class="cuenta-c${k === 'abiertas' && n ? ' rojo' : ''}">${num(n || 0)}</span></button>`).join('')}</div>
+    ${valorTira(c.resumen.valor)}
     <div class="cola-ctl"><button class="btn filtrar-b${activos.length ? ' activo' : ''}" type="button" data-filtrar>${IC.filtro}Filtrar${activos.length ? ` <b>${activos.length}</b>` : ''}</button>
+      <button class="btn agregar-b" type="button" data-agregar>${IC.mas || '+'}Agregar</button>
       ${c.seguimiento.length ? `<button class="btn compartir-b" type="button" data-envio>${IC.chat}Compartir</button>` : ''}</div>
     ${activos.length ? `<div class="f-activos">${activos.map(([k, t]) => `<button type="button" class="chip f-chip" data-fquitar="${k}" aria-label="Quitar filtro ${esc(t)}">${esc(t)}${IC.equis}</button>`).join('')}<button type="button" class="enlace" data-fquitar="todo">Quitar filtros</button></div>` : ''}
     ${filas.length ? `<ul class="seguir">${filas.map(tarjetaSeg).join('')}</ul>` : `<p class="nota vacio-s">${vacio}</p>`}</section>`;
@@ -776,7 +785,7 @@ function pintarConversaciones(c) {
 
 // ---------- The follow-up queue: status tab, then filters (channel, tag, priority) ----------
 const PRIO_TXT = { alta: 'Urgente', media: 'Normal', baja: 'Baja' };
-const CANAL_TXT = { chat: 'Chats', correo: 'Correo' };
+const CANAL_TXT = { chat: 'Chats', correo: 'Correo', manual: 'Agregadas a mano' };
 const pasa = (x, { canal = S.ccanal, area = S.carea, prio = S.cprio, tipo = S.ctipo } = {}) => (!canal || x.canal === canal) && (!area || x.area === area) && (!prio || x.prioridad === prio) && (!tipo || x.tipo === tipo);
 function cola(c) {
   const fil = S.cfiltro;
@@ -805,7 +814,7 @@ function abrirFiltros() {
   hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
     <div class="cuerpo"><h2 class="nombre" id="hoja-nombre">Filtrar</h2>
       ${grupo('Tipo', 'tipo', S.ctipo, [['', 'Todos'], ...Object.entries(CLASE_TXT)])}
-      ${grupo('Canal', 'canal', S.ccanal, [['', 'Todos'], ['chat', 'Chats'], ['correo', 'Correo']])}
+      ${grupo('Canal', 'canal', S.ccanal, [['', 'Todos'], ['chat', 'Chats'], ['correo', 'Correo'], ['manual', 'Agregadas a mano']])}
       ${grupo('Tema', 'area', S.carea, [['', 'Todos'], ...areas.map((a) => [a, AREA_TXT[a] || a])])}
       ${grupo('Prioridad', 'prio', S.cprio, [['', 'Todas'], ['alta', 'Urgente'], ['media', 'Normal'], ['baja', 'Baja']])}
       <div class="f-pie">${filtrosActivos().length ? '<button class="btn tenue" type="button" data-fquitar="todo">Quitar filtros</button>' : ''}<button class="btn pri" type="button" data-cerrar>Ver ${cuantos(total, 'conversación', 'conversaciones')}</button></div></div>`;
@@ -821,16 +830,49 @@ const ultimo = (x) => (x.estadoEn && (x.atiende || x.nota) && x.estado !== 'nuev
 const formUpd = (x) => `<form class="s-upd" data-upd="${esc(x.id)}" data-antes="${etapaDe(x)}" data-prio-antes="${esc(x.prioridad || 'media')}" data-tipo-antes="${esc(x.tipo || 'servicio')}" novalidate>
     <div class="s-ctl"><label class="todo"><span>Estado</span><select name="estado">${GRUPOS_ESTADO.map(([g, xs]) => `<optgroup label="${g}">${xs.map(([v, t]) => `<option value="${v}"${v === etapaDe(x) ? ' selected' : ''}>${t}</option>`).join('')}</optgroup>`).join('')}</select></label>
       <label><span>Tipo</span><select name="tipo">${Object.entries(CLASE_TXT).map(([v, t]) => `<option value="${v}"${v === (x.tipo || 'servicio') ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-      <label><span>Prioridad</span><select name="prioridad">${Object.entries(PRIO_TXT).map(([v, t]) => `<option value="${v}"${v === (x.prioridad || 'media') ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+      <label><span>Prioridad</span><select name="prioridad">${Object.entries(PRIO_TXT).map(([v, t]) => `<option value="${v}"${v === (x.prioridad || 'media') ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label class="todo"><span>Valor estimado (pesos)</span><input name="valor" inputmode="numeric" value="${x.valor ?? ''}" data-valor-antes="${x.valor ?? ''}" placeholder="Claude lo estima solo"></label></div>
     <label class="s-nota"><span class="vh">Qué pasó</span><textarea name="nota" rows="2" maxlength="500" placeholder="¿Qué pasó? Ej.: Le mandé la cotización, contesta el lunes"></textarea></label>
     <div class="s-guardar"><small class="s-err" role="alert"></small><button class="btn pri" type="submit">Guardar</button></div></form>`;
+// Add a client by hand (a WhatsApp, a call, someone at the bar): same pipeline, same rules.
+function abrirAgregar() {
+  hoja.dataset.tipo = 'agregar';
+  hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
+    <div class="cuerpo"><h2 class="nombre" id="hoja-nombre">Agregar un cliente</h2>
+      <p class="nota">Para lo que llegó por WhatsApp, teléfono o en persona: entra al mismo seguimiento.</p>
+      <form class="s-nueva" novalidate>
+        <label><span>Nombre</span><input name="nombre" maxlength="80" autocomplete="off"></label>
+        <label><span>Teléfono o correo</span><input name="contacto" maxlength="120" autocomplete="off"></label>
+        <label><span>Qué quiere</span><input name="pregunta" maxlength="240" placeholder="Ej. Boda de 150 en abril"></label>
+        <div class="s-ctl"><label><span>Tema</span><select name="area">${Object.entries(AREA_TXT).map(([v, t]) => `<option value="${v}"${v === (S.carea || 'eventos') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+          <label><span>Valor (pesos)</span><input name="valor" inputmode="numeric" placeholder="Opcional"></label>
+          <label class="todo"><span>Estado</span><select name="estado">${GRUPOS_ESTADO.map(([g, xs]) => `<optgroup label="${g}">${xs.map(([v, t]) => `<option value="${v}"${v === 'contactado' ? ' selected' : ''}>${t}</option>`).join('')}</optgroup>`).join('')}</select></label></div>
+        <label class="s-nota"><span class="vh">Qué pasó</span><textarea name="nota" rows="2" maxlength="500" placeholder="¿Qué pasó? Ej.: Me escribió por WhatsApp, le mandé el paquete de bodas"></textarea></label>
+        <div class="s-guardar"><small class="s-err" role="alert"></small><button class="btn pri" type="submit">Agregar</button></div></form></div>`;
+  if (!hoja.open) { hoja.showModal(); history.pushState({ hoja: true }, ''); }
+}
+async function guardarNueva(f) {
+  const d = Object.fromEntries(new FormData(f)), err = f.querySelector('.s-err');
+  if (!d.nombre.trim() || !d.pregunta.trim()) { err.textContent = 'Escribe el nombre y qué quiere.'; return; }
+  if (d.estado !== 'pendiente' && d.nota.trim().length < 5) { err.textContent = 'Escribe en pocas palabras qué pasó.'; f.nota.focus(); return; }
+  f.querySelector('button[type=submit]').disabled = true;
+  try {
+    const r = await fetch('api/conversacion/nueva', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...d, valor: d.valor.replace(/[^\d]/g, '') || null }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'No se pudo agregar.');
+    hoja.close(); S.cfiltro = PIPELINE.has(d.estado) ? 'contactados' : CERRADO_C.has(d.estado) ? 'cerradas' : 'abiertas';
+    await cargar({ quieto: true }); avisoDeshacer(`${d.nombre.trim()} se agregó al seguimiento.`);
+  } catch (e) { err.textContent = e.message; f.querySelector('button[type=submit]').disabled = false; }
+}
 // Validates and saves an update: stage (with its note) and priority.
 async function guardarUpd(f) {
   const id = f.dataset.upd, estado = f.estado.value, prio = f.prioridad.value, tipo = f.tipo.value, nota = f.nota.value.trim(), err = f.querySelector('.s-err');
+  const valor = f.valor.value.replace(/[^\d]/g, ''), valorMueve = valor !== '' && valor !== f.valor.dataset.valorAntes;
   const mueve = estado !== f.dataset.antes, prioMueve = prio !== f.dataset.prioAntes, tipoMueve = tipo !== f.dataset.tipoAntes;
   if (mueve && estado !== 'pendiente' && nota.length < 5) { err.textContent = 'Escribe en pocas palabras qué pasó.'; f.nota.focus(); f.classList.add('falta'); return; }
-  if (!mueve && !prioMueve && !tipoMueve && !nota) { err.textContent = 'Cambia algo o escribe una nota.'; return; }
+  if (!mueve && !prioMueve && !tipoMueve && !valorMueve && !nota) { err.textContent = 'Cambia algo o escribe una nota.'; return; }
   f.querySelector('button[type=submit]').disabled = true; err.textContent = '';
+  if (valorMueve) await fetch('api/conversacion/valor', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, valor: Number(valor) }) }).catch(() => {});
   if (tipoMueve) await fetch('api/conversacion/tipo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, tipo }) }).catch(() => {});
   if (prioMueve) await cambiarPrio(id, prio, { deshacible: false, quieto: true });
   if (mueve || nota) await cambiarEstado(id, estado, { nota, cerrar: hoja.open && f.closest('dialog') === hoja });
@@ -868,6 +910,7 @@ function tarjetaSeg(x) {
     <div class="s-cab">${etiqueta(x.area)}${!cerrado && x.prioridad === 'alta' ? '<span class="prio">Urgente</span>' : ''}${PIPELINE.has(x.estado) || cerrado ? `<span class="etapa e-${esc(x.estado)}">${esc(ESTADO_TXT[x.estado])}</span>` : ''}${x.canal === 'correo' ? '<span class="tipo">Correo</span>' : ''}${x.sinRespuesta ? `<span class="sin-r">Sin respuesta · ${cuantos(x.sinRespuesta, 'día', 'días')}</span>` : ''}${x.sinMovimiento ? `<span class="sin-r">Sin movimiento · ${cuantos(x.sinMovimiento, 'día', 'días')}</span>` : ''}</div>
     <div class="s-quien"><b class="quien-n">${esc(x.nombre || 'Sin nombre')}</b>${QUIEN_TXT[x.quien] && x.quien !== 'huesped' && QUIEN_AREA[x.quien] !== x.area ? `<span class="tipo">${esc(QUIEN_TXT[x.quien])}</span>` : ''}<small>${fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}${x.contacto ? ` · <span class="s-c">${esc(x.contacto)}</span>` : ''}</small></div>
     <button class="s-q" type="button" data-conv="${esc(x.id)}" aria-label="${esc(`Ver conversación: ${x.pregunta || 'Conversación'}`)}"><span>${esc(x.pregunta || 'Conversación')}</span>${IC.der}</button>
+    ${x.valor ? `<p class="s-valor"><b>${mxn(x.valor)}</b><span>${esc(x.valorBase || '')}</span></p>` : ''}
     ${x.resumen ? `<p class="s-r">${esc(x.resumen)}</p>` : ''}
     ${x.motivo && !cerrado && !PIPELINE.has(x.estado) ? `<p class="s-m"><span>Qué hacer</span>${esc(x.motivo)}</p>` : ''}
     ${ultimo(x)}${contacto ? `<div class="contacto-s">${contacto}</div>` : ''}${formUpd(x)}</li>`;
@@ -1111,7 +1154,7 @@ document.addEventListener('click', (e) => {
   const tip = e.target.closest('[data-t]');
   if (tip) mostrar(tip); else if (conGlobo) ocultar();
   if (S.vista === 'e') { const r = e.target.closest(R.selector); if (r) { R.alTocar(r); return; } }
-  const el = e.target.closest('[data-abrir],[data-nueva],[data-pendientes],[data-dia],[data-periodo],[data-linea],[data-filtro],[data-orden],[data-mas],[data-reintentar],[data-ir],[data-dias],[data-conv],[data-atendida],[data-leer-conv],[data-estado],[data-cfiltro],[data-carea],[data-envio],[data-copiar-liga],[data-ccanal],[data-filtrar],[data-fset],[data-fquitar]');
+  const el = e.target.closest('[data-abrir],[data-nueva],[data-pendientes],[data-dia],[data-periodo],[data-linea],[data-filtro],[data-orden],[data-mas],[data-reintentar],[data-ir],[data-dias],[data-conv],[data-atendida],[data-leer-conv],[data-estado],[data-cfiltro],[data-carea],[data-envio],[data-copiar-liga],[data-ccanal],[data-filtrar],[data-fset],[data-fquitar],[data-agregar]');
   if (!el) return;
   const d = el.dataset;
   if ('nueva' in d) { abrirNueva(d.nueva); }
@@ -1127,6 +1170,7 @@ document.addEventListener('click', (e) => {
   else if ('dias' in d) { S.dias = Number(d.dias); ir('c'); }
   else if ('ccanal' in d) { if (d.ccanal === 'correo') S.cfiltro = 'abiertas'; ponerFiltro('canal', d.ccanal); if (el.classList.contains('salud-btn')) $('.cola')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   else if ('filtrar' in d) abrirFiltros();
+  else if ('agregar' in d) abrirAgregar();
   else if ('fset' in d) ponerFiltro(d.fset, d.fval);
   else if ('fquitar' in d) ponerFiltro(d.fquitar, '');
   else if ('estado' in d) cambiarEstado(d.id, d.estado, { cerrar: 'cerrar' in d });
@@ -1149,7 +1193,7 @@ document.addEventListener('change', (e) => {
   const r = e.target.closest?.('[data-resp-n],[data-resp-t]'); if (r) guardarResp(r.dataset.respN || r.dataset.respT);
   const a = e.target.closest?.('[data-area-conv]'); if (a) fetch('api/conversacion/area', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: a.dataset.areaConv, area: a.value }) }).then(() => cargar({ quieto: true })).catch(() => {});
 });
-document.addEventListener('submit', (e) => { const f = e.target.closest('.s-upd'); if (f) { e.preventDefault(); guardarUpd(f); } });
+document.addEventListener('submit', (e) => { const f = e.target.closest('.s-upd'); if (f) { e.preventDefault(); guardarUpd(f); } const n = e.target.closest('.s-nueva'); if (n) { e.preventDefault(); guardarNueva(n); } });
 document.addEventListener('keydown', (e) => { const el = e.target.closest?.('[data-nota]'); if (el && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); el.blur(); } });
 function repintarVentas() { const y = scrollY; pintarVentas(S.datos); dibujar(); scrollTo(0, y); }
 

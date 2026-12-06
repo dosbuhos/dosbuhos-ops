@@ -219,6 +219,36 @@ test('the light pipeline: moving needs a note, every update is kept, a quiet pro
   assert.match(await (await listaPublica(new Request(`https://x/s/${t}?t=cerradas`), env, t, AHORA)).text(), /cb:y/);
 });
 
+test('deal values: Claude estimates from our prices, a person\'s value sticks, totals per tab, a client added by hand', async () => {
+  const { d1 } = propia(), env = { DB: d1, ANTHROPIC_API_KEY: 'k', HUB_SECRET: 's3cret' };
+  const { estimarValores, fijarValor, leerValores } = await import('../src/valor.js');
+  const { nuevaManual } = await import('../src/conversaciones.js');
+  const { listaPublica, firmarLista } = await import('../src/lista-publica.js');
+  await guardar(d1, [normalizar(exportada('e')), normalizar(exportada('r'))]);
+  await d1.prepare("UPDATE conversaciones SET calificada=1, seguimiento=1, area=CASE id WHEN 'cb:e' THEN 'eventos' ELSE 'restaurante' END, pregunta=CASE id WHEN 'cb:e' THEN 'Boda de 200' ELSE 'Mesa de 12' END").run();
+  let pedido;
+  const fetcher = async (u, o) => { pedido = JSON.parse(o.body); return new Response(JSON.stringify({ content: [{ type: 'tool_use', name: 'valores', input: { valores: [{ i: 0, valor: 300000, base: '200 invitados × $1,500' }, { i: 1, valor: 7800, base: 'Mesa de 12 × $650' }, { i: 9, valor: 5, base: 'x' }] } }] })); };
+  assert.deepEqual(await estimarValores(env, AHORA, { fetcher }), { estimadas: 2 });
+  assert.match(pedido.system, /\$30,000/); assert.match(pedido.messages[0].content, /Boda de 200/);
+  assert.equal(await fijarValor(env, 'cb:r', 9500, 'Michael'), true);
+  assert.equal(await fijarValor(env, 'cb:r', -3, 'Michael'), false);
+  assert.deepEqual(leerValores({ content: [{ type: 'tool_use', name: 'valores', input: { valores: [{ i: 0, valor: -50, base: 'x' }] } }] }, 1), [{ i: 0, valor: 0, base: 'x' }]);
+  const id = await nuevaManual(env, { nombre: 'Ana', contacto: '4151234567', pregunta: 'Boda de 80 en abril', area: 'eventos', estado: 'contactado', nota: 'Me escribió por WhatsApp', valor: '120000' }, 'Luis', AHORA);
+  assert.match(id, /^mn:/);
+  assert.equal(await nuevaManual(env, { nombre: '', pregunta: 'x', area: 'eventos' }, 'Luis', AHORA), null);
+  const rep = await reporte(env, 30, AHORA);
+  assert.deepEqual([rep.resumen.valor.porAtender, rep.resumen.valor.enContacto], [309500, 120000]);
+  const manual = rep.seguimiento.find((x) => x.id === id);
+  assert.deepEqual([manual.canal, manual.estado, manual.valor, manual.valorFijo], ['manual', 'contactado', 120000, true]);
+  assert.equal(rep.resumen.calificadas, 2);                                   // the hand-added client is not one of Tito's chats
+  // from the events link, Luis adds one too
+  const t = await firmarLista(env, 'eventos', AHORA), f = new FormData();
+  for (const [k, v] of Object.entries({ accion: 'nueva', quien: 'Luis', nombre: 'Corporativo X', pregunta: 'Cena de fin de año, 60', estado: 'propuesta', nota: 'Cotización enviada', valor: '90000' })) f.set(k, v);
+  assert.match((await listaPublica(new Request(`https://x/s/${t}`, { method: 'POST', body: f }), env, t, AHORA)).headers.get('location'), /t=contactados&ok=1/);
+  const nueva = await d1.prepare("SELECT area, estado, valor, atiende FROM conversaciones WHERE nombre='Corporativo X'").first();
+  assert.deepEqual({ ...nueva }, { area: 'eventos', estado: 'propuesta', valor: 90000, atiende: 'Luis (liga)' });
+});
+
 test('a reply from a team inbox to the guest\'s email marks the conversation in contact', async () => {
   const { d1 } = propia();
   const { revisarCorreo } = await import('../src/correo.js');
