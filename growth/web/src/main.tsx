@@ -7,6 +7,7 @@ import { Today } from './views/Today';
 import { Bookings } from './views/Bookings';
 import { Payments } from './views/Payments';
 import { Overview } from './views/Overview';
+import { Summary } from './views/Summary';
 import { Capacity } from './views/Capacity';
 import { Activity, Controls } from './views/Operate';
 import { Campaigns, Experiments, Reports, Connections, AiVisibility } from './views/Data';
@@ -96,7 +97,7 @@ function App() {
         {r.place === 'reservaciones' && r.sub === 'origen' && <Bookings overview={o} />}
         {r.place === 'reservaciones' && r.sub === 'pagos' && <Payments />}
         {r.place === 'reservaciones' && r.sub === 'capacidad' && <Capacity canEdit={s?.user?.role !== 'viewer'} />}
-        {r.place === 'reportes' && r.sub === 'tendencias' && <Overview o={o} error={overview.error} session={s} needs={false} />}
+        {r.place === 'reportes' && r.sub === 'tendencias' && <><Summary /><Overview o={o} error={overview.error} session={s} needs={false} /></>}
         {r.place === 'reportes' && r.sub === 'reportes' && <><Reports /><AiVisibility /></>}
         {r.place === 'reportes' && r.sub === 'experimentos' && <Experiments />}
         {r.place === 'ajustes' && r.sub === 'controles' && <Controls session={s} reload={reloadAll} />}

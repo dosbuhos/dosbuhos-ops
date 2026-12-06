@@ -262,3 +262,16 @@ a.card.yoy.paid .go { color: var(--accent); font-weight: 600; white-space: nowra
 /* Tickers without data are folded into one line instead of a wall of “Desconocido”. */
 .nodata { margin-top: 10px; }
 .nodata summary { cursor: pointer; }
+
+/* ---- Reportes summary charts (charts.tsx) ---- */
+.charts { grid-template-columns: 1fr; }
+@media (min-width: 900px) { .charts { grid-template-columns: 1fr 1fr; } }
+.chartcard { display: flex; flex-direction: column; gap: 8px; }
+.chartcard h3 { font-size: 19px; }
+.chartcard .takeaway { font-size: 14px; }
+.svgchart { position: relative; width: 100%; min-width: 0; touch-action: pan-y; }
+.svgchart svg { display: block; font-family: var(--f-body); font-variant-numeric: tabular-nums; }
+.legend i.line { height: 3px; }
+.ctip { position: absolute; top: 4px; transform: translateX(-50%); background: var(--surface-2); border: 1px solid var(--rule); border-radius: 8px; padding: 6px 9px; font-size: 12px; pointer-events: none; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.25); z-index: 2; }
+.ctip i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.ctip i.line { height: 3px; vertical-align: 2px; }

@@ -14,6 +14,7 @@ import { toCsv } from '../connectors/csv.ts';
 import { mirrorFromHub } from '../connectors/hub-mirror.ts';
 import { loadCampaigns } from '../read/campaigns.ts';
 import { loadToday } from '../read/today.ts';
+import { loadCharts } from '../read/charts.ts';
 import { parseHistoryCsv, HISTORY_SOURCE } from '../read/sales.ts';
 import { loadPayments, prepaidLine } from '../read/payments.ts';
 import { loadReservations } from '../read/reservations.ts';
@@ -204,6 +205,12 @@ app.get('/api/today', async c => {
   // Experiences paid online by card (Stripe). Shown next to the point-of-sale line; never added to it.
   const prepaid = await prepaidLine(c.env.DB, now, c.env.WINERY_TZ).catch(() => null);
   return json(c, { ...view, approved: st?.policy.approvedCampaignIds ?? [], mode: st?.mode ?? null, pending, advice, results, script, limit, review, prepaid });
+});
+
+// Weekly series for the charts at the top of Reportes. Read-only.
+app.get('/api/charts', async c => {
+  await assertDataKind(c.env);
+  return json(c, await loadCharts(c.env.DB, localDate(Date.now(), c.env.WINERY_TZ)));
 });
 
 app.get('/api/capacity', async c => {

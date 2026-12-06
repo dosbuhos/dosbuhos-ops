@@ -16,6 +16,11 @@ export function Overview({ o, error, session, needs = true }: { o: any; error: s
   const alerts = (o.alerts ?? []).filter((a: any) => a.severity !== 'info');
   const fwd = o.capacity.days.filter((d: any) => d.date < addDays(o.today, 14) && (d.product === 'restaurant_visit' || d.product === 'tour_tasting'));
   const byDate = groupBy(fwd, (d: any) => d.date);
+  // Observed counts first; estimates and platform-reported numbers fold away so they never sit next to Hoy's figures.
+  const MAIN = new Set(['completed_guests', 'tour_guests', 'pos_sales', 'confirmed_bookings', 'ad_spend', 'meta_spend']);
+  const withData = (o.tickers as any[]).filter(t => t.metric?.value !== null && t.metric?.value !== undefined);
+  const main = withData.filter(t => MAIN.has(t.key)), more = withData.filter(t => !MAIN.has(t.key));
+  const empty = (o.tickers as any[]).filter(t => t.metric?.value === null || t.metric?.value === undefined);
 
   return (
     <>
@@ -30,10 +35,15 @@ export function Overview({ o, error, session, needs = true }: { o: any; error: s
 
       <section className="section" aria-labelledby="tick">
         <header><h2 id="tick">Últimos 28 días</h2><span className="small muted">{o.window.from} – {o.window.to} vs. {o.window.prevFrom} – {o.window.prevTo}</span></header>
-        <div className="grid tickers">{(o.tickers as any[]).filter(t => t.metric?.value !== null).map(t => <TickerCard key={t.key} t={t} currency={o.currency} />)}</div>
-        {(o.tickers as any[]).some(t => t.metric?.value === null) && (
-          <details className="why nodata small muted"><summary>{(o.tickers as any[]).filter(t => t.metric?.value === null).length} métricas todavía sin datos</summary>
-            <ul>{(o.tickers as any[]).filter(t => t.metric?.value === null).map(t => <li key={t.key}><b>{t.label}</b>: {t.metric?.reason || 'falta información para calcularla.'}</li>)}</ul>
+        <div className="grid tickers">{main.map(t => <TickerCard key={t.key} t={t} currency={o.currency} />)}</div>
+        {more.length > 0 && (
+          <details className="why nodata"><summary className="small">Más métricas: estimaciones y lo que cuentan las plataformas ({more.length})</summary>
+            <p className="tiny muted">Estas cifras usan otras fuentes o todo Google Ads junto, así que no se suman ni se comparan con los números por campaña de Hoy.</p>
+            <div className="grid tickers">{more.map(t => <TickerCard key={t.key} t={t} currency={o.currency} />)}</div>
+          </details>)}
+        {empty.length > 0 && (
+          <details className="why nodata small muted"><summary>{empty.length} métricas todavía sin datos</summary>
+            <ul>{empty.map(t => <li key={t.key}><b>{t.label}</b>: {t.metric?.reason || 'falta información para calcularla.'}</li>)}</ul>
           </details>)}
       </section>
 
