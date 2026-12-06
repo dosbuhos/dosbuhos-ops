@@ -166,18 +166,22 @@ export function crearReservas(H) {
   }
 
   // One booking per row. The row opens the booking; an unconfirmed one carries its WhatsApp button on the right.
+  // Names arrive as typed ("maggie bolin", "JOHN SMITH"): shown in title case, in full, never cut (Eric, 6 Dec 2026).
+  const titulo = (t) => (t === t.toLowerCase() || t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : t);
+  // One row per reservation: time over party size on the left; the full name (wraps if long), then table, visits and
+  // status on the line below; the WhatsApp button on the right only when it still needs confirming.
   function fila(r, dia, notas) {
     const e = estadoDe(r, dia), wa = e.c === 'reservada' && !dia.pasado ? mensajeConfirmar(r, dia) : null;
     const meta = [r.mesa ? esc(r.mesa) : 'Sin mesa', r.origen && r.origen !== 'web' && ORIGEN_C[r.origen] ? ORIGEN_C[r.origen].toLowerCase().replace('walk-in', 'sin reservación') : '', r.historial?.visitas ? `${num(r.historial.visitas + 1)}ª visita` : '', r.experiencia ? `prepagada: ${esc((EXP_C[r.experiencia.nombre] || r.experiencia.nombre).toLowerCase())}` : '']
-      .filter(Boolean).join(', ').replace(/^(.)/, (m) => m.toUpperCase());
+      .filter(Boolean).join(' · ');
     const nota = notas.get(r.id);
-    const estado = wa ? `<a class="r2-wa" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="Confirmar por WhatsApp">${IC.chat}</a>`
-      : `<span class="r2-st s-${e.c}">${e.c === 'confirmada' || e.c === 'atendida' ? IC.palomita : ''}${e.t}</span>`;
-    return `<li class="r2-fila s-${e.c}${r.estado === 'cancelled' || r.estado === 'no_show' ? ' fuera' : ''}${nota ? ' ojo' : ''}">
+    const st = `<span class="st s-${e.c}">${e.c === 'confirmada' || e.c === 'atendida' ? IC.palomita : ''}${esc(e.t)}</span>`;
+    const nombre = r.huesped?.nombre ? esc(titulo(r.huesped.nombre)) : nombreDe(r);
+    return `<li class="r2-fila s-${e.c}${r.estado === 'cancelled' || r.estado === 'no_show' ? ' fuera' : ''}${nota ? ' ojo' : ''}${wa ? ' con-wa' : ''}">
       <button type="button" class="r2-f" data-abrir="${esc(r.id)}" aria-haspopup="dialog">
-        <span class="r2-h">${r.hora ? esc(r.hora) : 's/h'}</span><span class="r2-pax${r.personas >= GRANDE ? ' grande' : ''}" aria-label="${r.personas ? cuantos(r.personas, 'persona', 'personas') : 'personas sin dato'}">${r.personas ? num(r.personas) : '?'}</span>
-        <span class="r2-q"><span class="n">${nombreDe(r)}</span><span class="m">${meta}</span>${nota ? `<span class="o">${nota}</span>` : ''}</span>
-      </button>${estado}</li>`;
+        <span class="r2-hp"><span class="r2-h">${r.hora ? esc(r.hora) : 's/h'}</span><span class="r2-pax${r.personas >= GRANDE ? ' grande' : ''}" aria-label="${r.personas ? cuantos(r.personas, 'persona', 'personas') : 'personas sin dato'}">${r.personas ? num(r.personas) : '?'}</span></span>
+        <span class="r2-q"><span class="n">${nombre}</span><span class="m">${meta}</span><span class="m2">${st}${nota ? `<span class="o">${nota}</span>` : ''}</span></span>
+      </button>${wa ? `<a class="r2-wa" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="Confirmar por WhatsApp">${IC.chat}</a>` : ''}</li>`;
   }
 
   function lista(d, sel) {
