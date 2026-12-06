@@ -5,7 +5,7 @@
 // nothing else can be read with it. Whoever opens it can change status and priority and leave a note, with their name.
 import { AREAS } from './calificar.js';
 import { fijarValor } from './valor.js';
-import { nuevaManual, marcarEstado, cambiarPrioridad, cambiarTipo, tipoDe, TIPOS_C, PRIORIDADES, ESTADOS, PIPELINE, CERRADO, notaValida } from './conversaciones.js';
+import { EQUIPO, ETAPAS, etapaTxt, nuevaManual, marcarEstado, cambiarPrioridad, cambiarTipo, tipoDe, TIPOS_C, PRIORIDADES, ESTADOS, PIPELINE, CERRADO, notaValida } from './conversaciones.js';
 import { fechaLocal } from './fechas.js';
 
 const DIA = 86_400_000, VIGENCIA_DIAS = 60;
@@ -15,23 +15,20 @@ const AREA_TXT = { enoturismo: 'Enoturismo', restaurante: 'Restaurante', eventos
 const FUENTE_TXT = { 'Widget or Iframe': 'Sitio web', Instagram: 'Instagram', Messenger: 'Messenger', WhatsApp: 'WhatsApp' };
 const INBOX = { Instagram: 'https://business.facebook.com/latest/inbox/instagram_direct', Messenger: 'https://business.facebook.com/latest/inbox/messenger' };
 const ESTADO_TXT = { pendiente: 'Por atender', '': 'Por atender', contactado: 'Contactado', propuesta: 'Propuesta enviada', ganada: 'Ganada', perdida: 'Perdida', resuelto: 'Resuelta', descartado: 'Ignorada' };
-const GRUPOS_ESTADO = [['Por atender', [['pendiente', 'Por atender']]], ['En contacto', [['contactado', 'Contactado'], ['propuesta', 'Propuesta enviada']]],
-  ['Cerrada', [['ganada', 'Ganada: reservó, compró o pagó'], ['resuelto', 'Resuelta: info enviada o problema resuelto'], ['perdida', 'Perdida: rechazó la propuesta'], ['descartado', 'Ignorar: spam o nos quieren vender']]]];
 const TIPO_TXT = { venta: 'Venta', reserva: 'Reservación', servicio: 'Duda o servicio', proveedor: 'Proveedor' };
-// The people working the follow-up today; anyone else types their name.
-export const EQUIPO = ['Luis', 'Melanie', 'Eric', 'Michael', 'Diana', 'Carlos', 'José Luis'];
+
 const TABS = [['abiertas', 'Por atender'], ['contactados', 'En contacto'], ['cerradas', 'Cerradas']];
 const PRIO_TXT = { alta: 'Urgente', media: 'Normal', baja: 'Baja' };
-const CANAL_TXT = { chat: 'Chats', correo: 'Correo' };
+const CANAL_TXT = { chat: 'Chats', correo: 'Correo', manual: 'Agregadas a mano' };
 
 /** A filter as it travels in a link: "eventos", or "eventos~correo~alta" (any part may be empty; "todo" = every tag). */
 export function filtroDe(texto) {
-  const [area = 'todo', canal = '', prio = ''] = String(texto || '').split('~');
-  if (!(area === 'todo' || AREAS.includes(area)) || !['', 'chat', 'correo'].includes(canal) || !(prio === '' || PRIORIDADES.includes(prio))) return null;
-  return { area, canal, prio };
+  const [area = 'todo', canal = '', prio = '', persona = ''] = String(texto || '').split('~');
+  if (!(area === 'todo' || AREAS.includes(area)) || !['', 'chat', 'correo', 'manual'].includes(canal) || !(prio === '' || PRIORIDADES.includes(prio)) || !(persona === '' || persona in EQUIPO)) return null;
+  return { area, canal, prio, persona };
 }
-const textoFiltro = ({ area = 'todo', canal = '', prio = '' }) => [area, canal, prio].join('~').replace(/~+$/, '');
-const tituloFiltro = (f) => [f.area === 'todo' ? (f.canal || f.prio ? '' : AREA_TXT.todo) : AREA_TXT[f.area], CANAL_TXT[f.canal], f.prio ? `${PRIO_TXT[f.prio]}s` : ''].filter(Boolean).join(' · ') || AREA_TXT.todo;
+const textoFiltro = ({ area = 'todo', canal = '', prio = '', persona = '' }) => [area, canal, prio, persona].join('~').replace(/~+$/, '');
+const tituloFiltro = (f) => [f.persona ? `Lista de ${EQUIPO[f.persona]}` : '', f.area === 'todo' ? (f.canal || f.prio || f.persona ? '' : AREA_TXT.todo) : AREA_TXT[f.area], CANAL_TXT[f.canal], f.prio ? `${PRIO_TXT[f.prio]}s` : ''].filter(Boolean).join(' · ') || AREA_TXT.todo;
 
 function clave(env) {
   const s = env.HUB_SECRET || (env.ENVIRONMENT === 'dev' ? 'dev-local' : '');
@@ -128,7 +125,7 @@ export async function listaPublica(request, env, token, ahora) {
     // A client added by hand from the link: it lands in this link's tag (or the one picked when the link is "todo").
     if (f?.get('accion') === 'nueva') {
       const area = filtro.area === 'todo' ? String(f.get('area') || 'otro') : filtro.area, estado = String(f.get('estado') || 'pendiente'), nota = String(f.get('nota') || '').trim();
-      const okN = estado !== 'pendiente' && !notaValida(nota) ? 2 : (await nuevaManual(env, { nombre: f.get('nombre'), contacto: f.get('contacto'), pregunta: f.get('pregunta'), area, estado, nota, valor: f.get('valor') || null }, `${firma || 'Sin nombre'} (liga)`, ahora)) ? 1 : 0;
+      const okN = estado !== 'pendiente' && !notaValida(nota) ? 2 : (await nuevaManual(env, { nombre: f.get('nombre'), contacto: f.get('contacto'), pregunta: f.get('pregunta'), area, estado, nota, valor: f.get('valor') || null, asignado: filtro.persona || '' }, `${firma || 'Sin nombre'} (liga)`, ahora)) ? 1 : 0;
       const tab = okN === 1 ? (CERRADO.has(estado) ? 'cerradas' : PIPELINE.has(estado) ? 'contactados' : 'abiertas') : pestana;
       const h = new Headers({ location: `${url.pathname}?t=${tab}&ok=${okN}` });
       if (firma) h.append('set-cookie', `quien=${encodeURIComponent(firma)}; Path=/s/; Max-Age=31536000; Secure; SameSite=Lax`);
@@ -136,8 +133,8 @@ export async function listaPublica(request, env, token, ahora) {
     }
     const id = String(f?.get('id') || ''), estado = String(f?.get('estado') || ''), prio = String(f?.get('prioridad') || ''), tipo = String(f?.get('tipo') || ''), quien = String(f?.get('quien') || '').trim().slice(0, 60), nota = String(f?.get('nota') ?? '').trim();
     // Only a conversation inside this link's filter can be changed through it.
-    const fila = await env.DB.prepare('SELECT area, canal, prioridad, estado, tipo, valor FROM conversaciones WHERE id=?').bind(id).first();
-    const dentro = fila && (filtro.area === 'todo' || fila.area === filtro.area) && (!filtro.canal || (filtro.canal === 'correo') === (fila.canal === 'correo'));
+    const fila = await env.DB.prepare('SELECT area, canal, prioridad, estado, tipo, valor, asignado FROM conversaciones WHERE id=?').bind(id).first();
+    const dentro = fila && (filtro.area === 'todo' || fila.area === filtro.area) && (!filtro.canal || (filtro.canal === 'correo') === (fila.canal === 'correo')) && (!filtro.persona || fila.asignado === filtro.persona);
     const mueve = estado !== (fila?.estado || 'pendiente') && !(estado === 'pendiente' && !fila?.estado);
     let ok = dentro && ESTADOS.includes(estado) && estado !== '' ? 1 : 0;
     if (ok && mueve && estado !== 'pendiente' && !notaValida(nota)) ok = 2;          // moved without saying what happened
@@ -151,30 +148,31 @@ export async function listaPublica(request, env, token, ahora) {
     if (quien) h.append('set-cookie', `quien=${encodeURIComponent(quien)}; Path=/s/; Max-Age=31536000; Secure; SameSite=Lax`);
     return new Response(null, { status: 303, headers: h });
   }
-  const filas = (await env.DB.prepare(`SELECT id, canal, fuente, actualizada, nombre, quien, area, prioridad, pregunta, resumen, motivo, contacto, transcripcion, estado, nota, atiende, estado_en, tipo, valor, valor_base
+  const filas = (await env.DB.prepare(`SELECT id, canal, fuente, actualizada, nombre, quien, area, prioridad, pregunta, resumen, motivo, contacto, transcripcion, estado, nota, atiende, estado_en, tipo, valor, valor_base, asignado
       FROM conversaciones WHERE creada >= ? AND (seguimiento = 1 OR estado <> '')
-      ${filtro.area === 'todo' ? '' : 'AND area = ?'} ${filtro.canal === 'correo' ? "AND canal = 'correo'" : filtro.canal === 'chat' ? "AND canal <> 'correo'" : ''} ${filtro.prio ? 'AND prioridad = ?' : ''}
+      ${filtro.area === 'todo' ? '' : 'AND area = ?'} ${filtro.canal === 'correo' || filtro.canal === 'manual' ? `AND canal = '${filtro.canal}'` : filtro.canal === 'chat' ? "AND canal NOT IN ('correo','manual')" : ''} ${filtro.prio ? 'AND prioridad = ?' : ''} ${filtro.persona ? 'AND asignado = ?' : ''}
       ORDER BY CASE prioridad WHEN 'alta' THEN 0 WHEN 'media' THEN 1 ELSE 2 END, actualizada DESC`)
-    .bind(ahora - 90 * DIA, ...(filtro.area === 'todo' ? [] : [filtro.area]), ...(filtro.prio ? [filtro.prio] : [])).all()).results;
+    .bind(ahora - 90 * DIA, ...(filtro.area === 'todo' ? [] : [filtro.area]), ...(filtro.prio ? [filtro.prio] : []), ...(filtro.persona ? [filtro.persona] : [])).all()).results;
   const tabDe = (x) => (CERRADO.has(x.estado) ? 'cerradas' : PIPELINE.has(x.estado) ? 'contactados' : 'abiertas');
   const cuenta = Object.fromEntries(TABS.map(([k]) => [k, filas.filter((x) => tabDe(x) === k).length]));
   const lista = filas.filter((x) => tabDe(x) === pestana);
   const area = filtro.area, yo = nombreDe(request), t = tituloFiltro(filtro);
   const opciones = (lista, actual) => Object.entries(lista).map(([v, n]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${n}</option>`).join('');
-  const selEstado = (actual) => GRUPOS_ESTADO.map(([g, xs]) => `<optgroup label="${g}">${xs.map(([v, n]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${n}</option>`).join('')}</optgroup>`).join('');
+  const selEstado = (actual, tipo = 'venta') => [...ETAPAS[tipo] || ETAPAS.venta, ...(!(ETAPAS[tipo] || ETAPAS.venta).some(([, xs]) => xs.some(([v]) => v === actual)) && actual ? [['Actual', [[actual, ESTADO_TXT[actual] || actual]]]] : [])].map(([g, xs]) => `<optgroup label="${g}">${xs.map(([v, n]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${n}</option>`).join('')}</optgroup>`).join('');
   const tarjeta = (x) => {
+    const tipo = x.tipo || tipoDe(x.area);
     const chat = JSON.parse(x.transcripcion || '[]'), est = x.estado || 'pendiente', dias = x.estado_en ? Math.floor((ahora - x.estado_en) / DIA) : 0;
     const frio = PIPELINE.has(est) && dias >= 5 ? `<span class="tag alta">Sin movimiento · ${dias} días</span>` : '';
     return `<article class="card ${esc(x.prioridad)} ${esc(est)}" id="c-${esc(x.id)}">
-      <div class="cab">${area === 'todo' ? `<span class="tag">${esc(AREA_TXT[x.area] || x.area)}</span>` : ''}${x.prioridad === 'alta' ? '<span class="tag alta">Urgente</span>' : ''}${PIPELINE.has(est) || CERRADO.has(est) ? `<span class="tag est">${esc(ESTADO_TXT[est])}</span>` : ''}${frio}<b>${esc(x.nombre || 'Sin nombre')}</b><small>${x.canal === 'correo' ? 'Correo' : esc(FUENTE_TXT[x.fuente] || x.fuente || '')} · ${cuando(x.actualizada)}</small></div>
+      <div class="cab">${area === 'todo' ? `<span class="tag">${esc(AREA_TXT[x.area] || x.area)}</span>` : ''}${x.prioridad === 'alta' ? '<span class="tag alta">Urgente</span>' : ''}${PIPELINE.has(est) || CERRADO.has(est) ? `<span class="tag est">${esc(etapaTxt(est, tipo))}</span>` : ''}${x.asignado && !filtro.persona ? `<span class="tag">${esc(EQUIPO[x.asignado] || '')}</span>` : ''}${frio}<b>${esc(x.nombre || 'Sin nombre')}</b><small>${x.canal === 'correo' ? 'Correo' : esc(FUENTE_TXT[x.fuente] || x.fuente || '')} · ${cuando(x.actualizada)}</small></div>
       <p class="q">${esc(x.pregunta || 'Conversación')}</p>${x.valor ? `<p class="v"><b>${pesos(x.valor)}</b> ${esc(x.valor_base || '')}</p>` : ''}${x.resumen ? `<p class="r">${esc(x.resumen)}</p>` : ''}
       ${x.motivo && !CERRADO.has(est) && !PIPELINE.has(est) ? `<p class="m"><span>Qué hacer</span>${esc(x.motivo)}</p>` : ''}${x.contacto ? `<p class="c">${esc(x.contacto)}</p>` : ''}
       ${CERRADO.has(est) ? '' : `<div class="acc">${contactos(x)}</div>`}
       ${chat.length ? `<details><summary>Ver la conversación (${chat.length} mensajes)</summary><div class="chat">${chat.map((m) => `<p class="${m.r === 'u' ? 'u' : 't'}">${esc(m.t)}</p>`).join('')}</div></details>` : ''}
-      ${x.estado_en && (x.atiende || x.nota) ? `<p class="hecho"><b>${esc(ESTADO_TXT[est] || '')}</b>${x.atiende ? ` · ${esc(x.atiende)}` : ''}, ${cuando(x.estado_en)}${x.nota ? `: “${esc(x.nota)}”` : ''}</p>` : ''}
+      ${x.estado_en && (x.atiende || x.nota) ? `<p class="hecho"><b>${esc(etapaTxt(est, tipo) || ESTADO_TXT[est] || '')}</b>${x.atiende ? ` · ${esc(x.atiende)}` : ''}, ${cuando(x.estado_en)}${x.nota ? `: “${esc(x.nota)}”` : ''}</p>` : ''}
       <form method="post" class="upd"><input type="hidden" name="id" value="${esc(x.id)}"><input type="hidden" name="quien" value="${esc(yo)}" class="q-n">
-        <div class="sel"><label class="todo">Estado<select name="estado">${selEstado(est)}</select></label>
-          <label>Tipo<select name="tipo">${opciones(TIPO_TXT, x.tipo || tipoDe(x.area))}</select></label>
+        <div class="sel"><label>Tipo<select name="tipo" data-etapas>${opciones(TIPO_TXT, tipo)}</select></label>
+          <label class="todo">Estado<select name="estado">${selEstado(est, tipo)}</select></label>
           <label>Prioridad<select name="prioridad">${opciones(PRIO_TXT, x.prioridad || 'media')}</select></label>
           <label class="todo">Valor estimado (pesos)<input name="valor" inputmode="numeric" value="${x.valor ?? ''}" placeholder="Claude lo estima solo"></label></div>
         <textarea name="nota" maxlength="500" placeholder="¿Qué pasó? Unas palabras (obligatorio si cambias el estado)"></textarea>
@@ -185,20 +183,21 @@ export async function listaPublica(request, env, token, ahora) {
   const vacio = { abiertas: '<b>Nadie por atender.</b><p>Todos ya tienen respuesta.</p>', contactados: '<b>Nada en contacto.</b><p>Lo que contactes aparece aquí hasta cerrarlo.</p>', cerradas: '<b>Nada cerrado todavía.</b>' }[pestana];
   return page(t, `<section class="intro"><h1>${esc(t)}</h1>
     <p>Conversaciones de Dos Búhos (chat del sitio, Instagram, Messenger y correo) que necesitan a una persona. Contesta primero lo de <b>Por atender</b>. Cada vez que avances una (contactado, propuesta enviada, confirmó, rechazó), escribe en pocas palabras qué pasó; queda registrado con tu nombre.</p>
-    <label>Tu nombre<input id="quien" list="equipo" value="${esc(yo)}" placeholder="Elige o escribe tu nombre" autocomplete="name" maxlength="60"></label><datalist id="equipo">${EQUIPO.map((n) => `<option value="${esc(n)}">`).join('')}</datalist></section>
+    <label>Tu nombre<input id="quien" list="equipo" value="${esc(yo)}" placeholder="Elige o escribe tu nombre" autocomplete="name" maxlength="60"></label><datalist id="equipo">${Object.values(EQUIPO).map((n) => `<option value="${esc(n)}">`).join('')}</datalist></section>
     ${(() => { const s = (k) => filas.filter((x) => tabDe(x) === k).reduce((a, x) => a + (x.valor || 0), 0);
       return `<section class="valor"><div><span>Por atender</span><b>${pesos(s('abiertas'))}</b></div><div><span>En contacto</span><b>${pesos(s('contactados'))}</b></div><div><span>Ganado</span><b>${pesos(filas.filter((x) => x.estado === 'ganada').reduce((a, x) => a + (x.valor || 0), 0))}</b></div></section>`; })()}
-    <details class="nueva"><summary>Agregar un cliente</summary><form method="post"><input type="hidden" name="accion" value="nueva"><input type="hidden" name="quien" value="${esc(yo)}" class="q-n">
+    <details class="nueva"><summary>Agregar un cliente</summary><form method="post"><input type="hidden" name="accion" value="nueva"><input type="hidden" name="asignado" value="${esc(filtro.persona)}"><input type="hidden" name="quien" value="${esc(yo)}" class="q-n">
       <label>Nombre<input name="nombre" required maxlength="80"></label><label>Teléfono o correo<input name="contacto" maxlength="120"></label>
       <label>Qué quiere<input name="pregunta" required maxlength="240" placeholder="Ej. Boda de 150 en abril"></label>
       ${area === 'todo' ? `<label>Tema<select name="area">${opciones(Object.fromEntries(AREAS.map((a) => [a, AREA_TXT[a]])), 'eventos')}</select></label>` : ''}
-      <div class="sel"><label>Estado<select name="estado">${selEstado('contactado')}</select></label><label>Valor (pesos)<input name="valor" inputmode="numeric" placeholder="Opcional"></label></div>
+      <div class="sel"><label>Estado<select name="estado">${selEstado('contactado', 'venta')}</select></label><label>Valor (pesos)<input name="valor" inputmode="numeric" placeholder="Opcional"></label></div>
       <textarea name="nota" maxlength="500" placeholder="¿Qué pasó? Ej.: Me escribió por WhatsApp, le mandé el paquete de bodas"></textarea>
       <div class="acc"><button class="b ok">Agregar</button></div></form></details>
     <nav class="tabs">${TABS.map(([k, n]) => `<a href="${liga(k)}"${k === pestana ? ' aria-current="page"' : ''}>${n}<span class="n${k === 'abiertas' && cuenta[k] ? ' rojo' : ''}">${cuenta[k]}</span></a>`).join('')}</nav>
     ${ok === '1' ? '<p class="ok-msg">Listo, quedó guardado.</p>' : ok === '2' ? '<p class="ok-msg" style="background:#fbe9e7;color:#b42318">Escribe en pocas palabras qué pasó antes de cambiar el estado.</p>' : ok === '0' ? '<p class="ok-msg" style="background:#fbe9e7;color:#b42318">No se pudo guardar. Intenta de nuevo.</p>' : ''}
     ${lista.length ? lista.map(tarjeta).join('') : `<div class="vacio">${vacio}</div>`}
-    <script>const q=document.getElementById('quien');const f=()=>document.querySelectorAll('.q-n').forEach(i=>i.value=q.value);q.addEventListener('input',f);f();
+    <script>const ET=${JSON.stringify(ETAPAS)};document.addEventListener('change',e=>{const t=e.target;if(!t.matches('[data-etapas]'))return;const s=t.form.estado,v=s.value;s.innerHTML=ET[t.value].map(([g,xs])=>'<optgroup label="'+g+'">'+xs.map(([k,n])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+n+'</option>').join('')+'</optgroup>').join('');});
+    const q=document.getElementById('quien');const f=()=>document.querySelectorAll('.q-n').forEach(i=>i.value=q.value);q.addEventListener('input',f);f();
     document.addEventListener('submit',e=>{if(!q.value.trim()){e.preventDefault();q.focus();q.placeholder='Escribe tu nombre primero';return;}
       const fm=e.target;if(!fm.classList.contains('upd'))return;const s=fm.estado,n=fm.nota,antes=s.querySelector('[selected]')?.value;if(s.value!==antes&&s.value!=='pendiente'&&n.value.trim().length<5){e.preventDefault();n.focus();n.placeholder='Escribe qué pasó: es obligatorio al cambiar el estado';n.style.borderColor='#b42318';}});</script>`);
 }

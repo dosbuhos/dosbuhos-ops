@@ -8,6 +8,7 @@
 //   POST /api/conversacion/atendida          {id, si} follow-up done or not (managers)
 //   POST /api/conversacion/estado            {id, estado, nota} pendiente | contactado|propuesta | ganada|perdida|resuelto|descartado; a note is required to move it (everyone in Pulso)
 //   POST /api/conversacion/area              {id, area} move a conversation to another tag (everyone in Pulso)
+//   POST /api/conversacion/asignado          {id, asignado: luis|melanie|... or ''} whose list it is on
 //   POST /api/conversacion/valor             {id, valor}: a person sets the deal value (pesos); the estimator leaves it alone
 //   POST /api/conversacion/nueva             {nombre, contacto, pregunta, area, estado, nota, valor?}: add a client by hand
 //   POST /api/conversacion/tipo              {id, tipo: venta|reserva|servicio|proveedor} (everyone in Pulso)
@@ -44,7 +45,7 @@ import { esFecha, fechaLocal, lunesDe } from './fechas.js';
 import { semana } from './manifiesto.js';
 import { ventas, PERIODOS } from './ventas.js';
 import { sincronizar } from './huespedes.js';
-import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual } from './conversaciones.js';
+import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar } from './conversaciones.js';
 import { estimarValores, fijarValor } from './valor.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' } });
@@ -162,6 +163,10 @@ async function api(request, env, ctx, url, yo) {
       const b = await request.json().catch(() => ({}));
       return (await marcarAtendida(env, String(b.id || ''), ahora, b.si !== false, yo.nombre)) ? json({ ok: true }) : mal('No existe esa conversación', 404);
     }
+    if (M === 'POST' && p === '/conversacion/asignado') {
+      const b = await request.json().catch(() => ({}));
+      return (await asignar(env, String(b.id || ''), String(b.asignado ?? ''))) ? json({ ok: true }) : mal('Persona inválida o conversación inexistente');
+    }
     if (M === 'POST' && p === '/conversacion/valor') {
       const b = await request.json().catch(() => ({}));
       return (await fijarValor(env, String(b.id || ''), b.valor, yo.nombre)) ? json({ ok: true }) : mal('Valor inválido o conversación inexistente');
@@ -181,8 +186,8 @@ async function api(request, env, ctx, url, yo) {
       return (await cambiarPrioridad(env, String(b.id || ''), String(b.prioridad || ''))) ? json({ ok: true }) : mal('Prioridad inválida o conversación inexistente');
     }
     if (M === 'GET' && p === '/conversaciones/liga') {
-      const q = url.searchParams, origen = env.ENVIRONMENT === 'dev' ? url.origin : (env.LISTA_ORIGIN || 'https://reservaciones.dos-buhos.workers.dev');
-      const liga = await ligaFiltro(env, origen, { area: q.get('area') || 'todo', canal: q.get('canal') || '', prio: q.get('prio') || '' }, ahora);
+      const q = url.searchParams, origenL = env.ENVIRONMENT === 'dev' ? url.origin : (env.LISTA_ORIGIN || 'https://reservaciones.dos-buhos.workers.dev');
+      const liga = await ligaFiltro(env, origenL, { area: q.get('area') || 'todo', canal: q.get('canal') || '', prio: q.get('prio') || '', persona: q.get('persona') || '' }, ahora);
       return liga ? json({ liga }) : mal('Filtro inválido');
     }
     if (M === 'POST' && p === '/conversacion/area') {

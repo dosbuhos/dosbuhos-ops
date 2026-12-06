@@ -149,7 +149,7 @@ test('the no-login list link opens only its tag, expires, and records who marked
   await guardar(d1, [normalizar(exportada('ev')), normalizar(exportada('vi'))]);
   await d1.prepare("UPDATE conversaciones SET calificada=1, seguimiento=1, area=CASE id WHEN 'cb:ev' THEN 'eventos' ELSE 'enoturismo' END, pregunta='Boda' ").run();
   const t = await firmarLista(env, 'eventos', AHORA);
-  assert.deepEqual(await leerLista(env, t, AHORA), { area: 'eventos', canal: '', prio: '' });
+  assert.deepEqual(await leerLista(env, t, AHORA), { area: 'eventos', canal: '', prio: '', persona: '' });
   assert.equal(await leerLista(env, t, AHORA + 61 * 86_400_000), null);                       // expired
   assert.equal(await leerLista(env, t.replace('eventos', 'todo'), AHORA), null);              // tag swapped: signature fails
   assert.equal(await leerLista({ ...env, HUB_SECRET: 'otro' }, t, AHORA), null);

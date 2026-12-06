@@ -80,7 +80,7 @@ const lunes = (ms) => { const f = fechaLocal(ms), d = new Date(`${f}T12:00:00Z`)
 /** Everything the screen shows for the last `dias` days, plus 12 weeks of trend. */
 export async function reporte(env, dias, ahora) {
   const db = env.DB, desde = ahora - dias * DIA;
-  const filas = await todos(db, `SELECT id, canal, fuente, creada, actualizada, mensajes, contacto, calificada, puntaje, resuelta, resultado, tema, pregunta, resumen, problemas, seguimiento, motivo, atendida, nombre, quien, prioridad, area, estado, nota, atiende, estado_en, tipo, valor, valor_base, valor_fijo
+  const filas = await todos(db, `SELECT id, canal, fuente, creada, actualizada, mensajes, contacto, calificada, puntaje, resuelta, resultado, tema, pregunta, resumen, problemas, seguimiento, motivo, atendida, nombre, quien, prioridad, area, estado, nota, atiende, estado_en, tipo, valor, valor_base, valor_fijo, asignado
     FROM conversaciones WHERE creada >= ? ORDER BY creada DESC`, Math.min(desde, ahora - 84 * DIA));
   // Email threads count by their last message (a thread from last month answered today is current); chats by when they started.
   const periodo = filas.filter((f) => (f.canal === 'correo' ? f.actualizada : f.creada) >= desde && !(f.canal === 'correo' && f.resultado === 'fuera_de_tema'));
@@ -114,7 +114,7 @@ export async function reporte(env, dias, ahora) {
   const tarjeta = (f) => ({ id: f.id, fuente: f.fuente, fecha: f.actualizada, nombre: f.nombre, quien: f.quien, area: f.area || 'otro', prioridad: f.prioridad || 'media',
     pregunta: f.pregunta, resumen: f.resumen, motivo: f.motivo, contacto: f.contacto, puntaje: f.puntaje,
     estado: f.estado || 'nuevo', nota: f.nota, atiende: f.atiende, estadoEn: f.estado_en, manual: !f.seguimiento, tipo: f.tipo || tipoDe(f.area), canal: f.canal === 'correo' || f.canal === 'manual' ? f.canal : 'chat',
-    valor: f.valor, valorBase: f.valor_base, valorFijo: !!f.valor_fijo,
+    valor: f.valor, valorBase: f.valor_base, valorFijo: !!f.valor_fijo, asignado: f.asignado || '',
     // Nobody has touched it for two days since the person last wrote: it may have fallen through the cracks.
     sinRespuesta: (!f.estado || f.estado === 'pendiente') && ahora - f.actualizada > SIN_RESPUESTA_MS ? Math.floor((ahora - f.actualizada) / 86_400_000) : 0,
     // In the pipeline with no update for five days: a quote going cold.
@@ -166,7 +166,7 @@ export async function detalle(env, id) {
     mensajes: f.transcripcion ? JSON.parse(f.transcripcion) : [], borrada: !f.transcripcion,
     calificada: !!f.calificada, puntaje: f.puntaje, resuelta: f.resuelta === null ? null : !!f.resuelta, resultado: f.resultado, tema: f.tema,
     pregunta: f.pregunta, resumen: f.resumen, problemas: JSON.parse(f.problemas || '[]'), seguimiento: !!f.seguimiento, motivo: f.motivo, atendida: f.atendida, nombre: f.nombre, quien: f.quien, prioridad: f.prioridad,
-    area: f.area || '', estado: f.estado || '', nota: f.nota, atiende: f.atiende, estadoEn: f.estado_en, tipo: f.tipo || tipoDe(f.area), valor: f.valor, valorBase: f.valor_base, valorFijo: !!f.valor_fijo,
+    area: f.area || '', estado: f.estado || '', nota: f.nota, atiende: f.atiende, estadoEn: f.estado_en, tipo: f.tipo || tipoDe(f.area), valor: f.valor, valorBase: f.valor_base, valorFijo: !!f.valor_fijo, asignado: f.asignado || '',
     historial: await todos(env.DB, 'SELECT estado, nota, quien, en FROM conv_historial WHERE conv=? ORDER BY en DESC, id DESC LIMIT 30', id).catch(() => []) };
 }
 
@@ -189,7 +189,7 @@ export async function marcarEstado(env, id, { estado, nota, quien = '' }, ahora)
   return r.meta.changes > 0;
 }
 /** A client the team adds by hand (a WhatsApp, a call, someone at the bar): it joins the same pipeline. */
-export async function nuevaManual(env, { nombre, contacto, pregunta, area, estado = 'pendiente', nota = '', valor = null }, quien, ahora) {
+export async function nuevaManual(env, { nombre, contacto, pregunta, area, estado = 'pendiente', nota = '', valor = null, asignado = '' }, quien, ahora) {
   nombre = String(nombre || '').trim().slice(0, 80); pregunta = String(pregunta || '').trim().slice(0, 240);
   if (!nombre || !pregunta || !AREAS.includes(area) || !ESTADOS.includes(estado) || estado === '') return null;
   const id = `mn:${ahora.toString(36)}${Math.random().toString(36).slice(2, 6)}`, v = valor === null || valor === '' ? null : Math.round(Number(valor));
@@ -197,6 +197,7 @@ export async function nuevaManual(env, { nombre, contacto, pregunta, area, estad
       VALUES (?, 'manual', 'Agregada a mano', ?, ?, ?, 'manual', ?, 'a_humano', 'otro', ?, '', 1, '', ?, 'otro', 'media', ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)`)
     .bind(id, ahora, ahora, String(contacto || '').trim().slice(0, 120), ahora, pregunta, nombre, area, estado, String(nota).slice(0, 500), String(quien).slice(0, 80), ahora,
       CERRADO.has(estado) ? ahora : null, Number.isFinite(v) && v >= 0 ? v : null, Number.isFinite(v) && v >= 0 ? `Puesto por ${String(quien).slice(0, 60)}` : '', Number.isFinite(v) && v >= 0 ? 1 : 0).run();
+  if (asignado in EQUIPO) await asignar(env, id, asignado);
   await env.DB.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)').bind(id, estado, `Agregada: ${String(nota || pregunta).slice(0, 480)}`, String(quien).slice(0, 80), ahora).run().catch(() => {});
   return id;
 }
@@ -213,6 +214,23 @@ export const PRIORIDADES = ['alta', 'media', 'baja'];
 // What kind of conversation: a sale that can bring money (event, group, wine), a reservation, a question to answer, or
 // someone selling to us. Derived from the tag until a person changes it.
 export const TIPOS_C = ['venta', 'reserva', 'servicio', 'proveedor'];
+// The stages each type can go through: a sale has a proposal, a reservation books or not, a question gets answered, a
+// vendor gets passed on or ignored. Same states underneath, so the three tabs work for all of them.
+const POR_ATENDER = ['Por atender', [['pendiente', 'Por atender']]];
+export const ETAPAS = {
+  venta: [POR_ATENDER, ['En contacto', [['contactado', 'Contactado'], ['propuesta', 'Propuesta enviada']]], ['Cerrada', [['ganada', 'Ganada: compró, reservó o pagó'], ['perdida', 'Perdida: no se cerró'], ['descartado', 'No aplica']]]],
+  reserva: [POR_ATENDER, ['En contacto', [['contactado', 'Contactado']]], ['Cerrada', [['ganada', 'Reservó'], ['perdida', 'No reservó'], ['resuelto', 'Info enviada']]]],
+  servicio: [POR_ATENDER, ['En contacto', [['contactado', 'En seguimiento']]], ['Cerrada', [['resuelto', 'Resuelta: info enviada o problema resuelto'], ['descartado', 'No aplica']]]],
+  proveedor: [POR_ATENDER, ['Cerrada', [['resuelto', 'Pasado a quien corresponde'], ['descartado', 'Ignorar']]]],
+};
+/** The stage's name for this type ("Reservó" for a reservation won), short form. */
+export const etapaTxt = (estado, tipo) => ((ETAPAS[tipo] || ETAPAS.venta).flatMap(([, xs]) => xs).find(([v]) => v === (estado || 'pendiente'))?.[1] || '').split(':')[0];
+// The people working the follow-up; a conversation is assigned to one of them (key), and each can get a link to their list.
+export const EQUIPO = { luis: 'Luis Quezada', melanie: 'Melanie Harris', eric: 'Eric Maycotte', michael: 'Michael Dunlop', diana: 'Diana', carlos: 'Carlos Tapia', joseluis: 'José Luis' };
+export async function asignar(env, id, quien) {
+  if (quien !== '' && !(quien in EQUIPO)) return false;
+  return (await env.DB.prepare('UPDATE conversaciones SET asignado=? WHERE id=?').bind(quien, id).run()).meta.changes > 0;
+}
 export const tipoDe = (area) => (['eventos', 'operador', 'vino', 'mayoreo', 'club'].includes(area) ? 'venta' : ['restaurante', 'enoturismo'].includes(area) ? 'reserva' : area === 'proveedor' ? 'proveedor' : 'servicio');
 export async function cambiarTipo(env, id, tipo) {
   if (!TIPOS_C.includes(tipo)) return false;
