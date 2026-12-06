@@ -12,7 +12,7 @@ const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(
 const AREA_TXT = { enoturismo: 'Enoturismo', restaurante: 'Restaurante', eventos: 'Eventos', vino: 'Venta de vino', club: 'Club', operador: 'Operadores', proveedor: 'Proveedores', prensa: 'Prensa', otro: 'Otro', todo: 'Todo lo abierto' };
 const FUENTE_TXT = { 'Widget or Iframe': 'Sitio web', Instagram: 'Instagram', Messenger: 'Messenger', WhatsApp: 'WhatsApp' };
 const INBOX = { Instagram: 'https://business.facebook.com/latest/inbox/instagram_direct', Messenger: 'https://business.facebook.com/latest/inbox/messenger' };
-const ESTADO_TXT = { pendiente: 'Por atender', '': 'Por atender', contactado: 'En contacto', resuelto: 'Resuelto', descartado: 'No aplica' };
+const ESTADO_TXT = { pendiente: 'Por atender', '': 'Por atender', contactado: 'En contacto', resuelto: 'Resuelta', descartado: 'Descartada' };
 
 function clave(env) {
   const s = env.HUB_SECRET || (env.ENVIRONMENT === 'dev' ? 'dev-local' : '');
@@ -110,7 +110,7 @@ export async function listaPublica(request, env, token, ahora) {
       ${x.estado_en && x.atiende ? `<p class="hecho">${esc(ESTADO_TXT[x.estado] || '')}: ${esc(x.atiende)}, ${cuando(x.estado_en)}</p>` : ''}
       <form method="post" class="acc" style="display:grid;gap:8px"><input type="hidden" name="id" value="${esc(x.id)}"><input type="hidden" name="quien" value="${esc(yo)}" class="q-n">
         <textarea name="nota" maxlength="500" placeholder="Nota: qué le dijiste, qué falta">${esc(x.nota || '')}</textarea>
-        <div class="acc">${x.estado === 'contactado' ? '' : '<button class="b" name="estado" value="contactado">Ya le escribí / en contacto</button>'}<button class="b ok" name="estado" value="resuelto">Resuelto</button><button class="b tenue" name="estado" value="descartado">No aplica</button></div></form>
+        <div class="acc">${x.estado === 'contactado' ? '' : '<button class="b" name="estado" value="contactado">Ya le escribí</button>'}<button class="b ok" name="estado" value="resuelto">Marcar resuelto</button><button class="b tenue" name="estado" value="descartado">Descartar</button></div></form>
     </article>`;
   };
   const ok = url.searchParams.get('ok');

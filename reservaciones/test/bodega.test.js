@@ -6,8 +6,8 @@ import { detalle, reporte } from '../src/conversaciones.js';
 
 const AHORA = Date.parse('2026-12-05T22:00:00Z');
 const b64 = (s) => Buffer.from(s).toString('base64url');
-const msg = (id, de, texto, horas, sent = false, asunto = 'Boda en mayo') => ({ id, internalDate: String(AHORA - horas * 3600_000), labelIds: sent ? ['SENT'] : ['INBOX'],
-  payload: { headers: [{ name: 'From', value: de }, { name: 'Subject', value: asunto }], mimeType: 'text/plain', body: { data: b64(texto) } } });
+const msg = (id, de, texto, horas, sent = false, asunto = 'Boda en mayo', para = '') => ({ id, internalDate: String(AHORA - horas * 3600_000), labelIds: sent ? ['SENT'] : ['INBOX'],
+  payload: { headers: [{ name: 'From', value: de }, { name: 'Subject', value: asunto }, { name: 'To', value: para }], mimeType: 'text/plain', body: { data: b64(texto) } } });
 const BOD = 'Bodega Dos Búhos <bodega.dosbuhos@gmail.com>';
 const env0 = (d1) => ({ DB: d1, HUB_SECRET: 'h', GMAIL_OAUTH_CLIENT: 'cid', GMAIL_OAUTH_SECRET: 'sec', ANTHROPIC_API_KEY: 'k' });
 
@@ -17,11 +17,23 @@ test('the refresh token is stored encrypted and comes back intact', async () => 
 });
 
 test('a thread keeps only what each message says and knows who wrote last', () => {
-  const c = hiloAConversacion({ id: 't1', messages: [msg('1', 'Laura Pérez <laura@x.com>', 'Hola, queremos casarnos en mayo, 120 personas.\n\nOn Mon wrote:\n> viejo', 30), msg('2', BOD, 'Con gusto, le paso a Melanie.', 20, true)] });
+  const c = hiloAConversacion({ id: 't1', messages: [msg('1', 'Laura Pérez <laura@x.com>', 'Hola, queremos casarnos en mayo, 120 personas.\n\nOn Mon wrote:\n> viejo', 30), msg('2', BOD, 'Con gusto, le paso a Melanie.', 20, true, 'Re: Boda', 'Laura <laura@x.com>')] });
   assert.equal(c.id, 'gm:t1'); assert.equal(c.contacto, 'laura@x.com'); assert.equal(c.nombre, 'Laura Pérez'); assert.equal(c.ultimoNuestro, true);
   const t = JSON.parse(c.transcripcion);
   assert.deepEqual(t.map((m) => m.r), ['u', 'b']); assert.match(t[0].t, /^Asunto: Boda en mayo\n/); assert.ok(!t[0].t.includes('viejo'));
   assert.equal(hiloAConversacion({ id: 't2', messages: [msg('3', BOD, 'Boletín', 2, true)] }), null);   // only us: nothing to follow up
+});
+
+test('a website-form lead keeps the guest\'s email, bounces are ignored, and an internal forward is not a reply', () => {
+  const forma = msg('1', 'Bodega Dos Búhos <reservaciones@dosbuhos.com>', 'Name\n\nJessica Hinojosa\n\nEmail\n\nanalee@gmail.com\n\nMensaje\n\nBoda de 250', 50, false, 'New message from "Bodega Dos Búhos"', 'bodega.dosbuhos@gmail.com');
+  const reenvio = msg('2', BOD, '---------- Forwarded message ---------', 40, true, 'Fwd: New message', 'eventos@dosbuhos.com');
+  const rebote = msg('3', 'Mail Delivery Subsystem <mailer-daemon@googlemail.com>', 'No se ha completado la entrega', 39);
+  const c = hiloAConversacion({ id: 'f', messages: [forma, reenvio, rebote] });
+  assert.deepEqual([c.contacto, c.nombre, c.ultimoNuestro, c.ultimaNuestra], ['analee@gmail.com', 'Jessica Hinojosa', false, 0]);
+  assert.match(JSON.parse(c.transcripcion)[1].t, /^\[Interno/);
+  assert.equal(JSON.parse(c.transcripcion).length, 2);
+  // Mail only among the team is not a lead.
+  assert.equal(hiloAConversacion({ id: 'i', messages: [msg('4', 'Michael <michael@dosbuhos.com>', '¿Ya se contestaron?', 5)] }), null);
 });
 
 test('the sign-in link is signed, and the return refuses a wrong account or a forged state', async () => {
@@ -47,7 +59,7 @@ test('the inbox becomes follow-ups: sorted by Claude, replies mark them in conta
   await d1.prepare("INSERT INTO cuentas_correo (buzon, token, conectada) VALUES ('bodega.dosbuhos@gmail.com', ?, 1)").bind(await cifrar(env, 'r1')).run();
   const hilos = {
     a: { id: 'a', messages: [msg('1', 'Laura <laura@x.com>', 'Boda en mayo para 120', 30)] },
-    b: { id: 'b', messages: [msg('2', 'Hotel Rosewood <ventas@rw.com>', 'Queremos 10 cajas', 30, false, 'Pedido'), msg('3', BOD, 'Le mando precios', 2, true, 'Pedido')] },
+    b: { id: 'b', messages: [msg('2', 'Hotel Rosewood <ventas@rw.com>', 'Queremos 10 cajas', 30, false, 'Pedido'), msg('3', BOD, 'Le mando precios', 2, true, 'Pedido', 'ventas@rw.com')] },
     c: { id: 'c', messages: [msg('4', 'News <news@promo.com>', '50% off', 5, false, 'Promo')] },
   };
   const llamadas = [];
@@ -67,6 +79,7 @@ test('the inbox becomes follow-ups: sorted by Claude, replies mark them in conta
     }
     throw new Error(u);
   };
+  await d1.prepare("INSERT INTO conversaciones (id, canal, fuente, creada, actualizada, mensajes, transcripcion, contacto, firma, seguimiento, estado) VALUES ('cb:rw', 'chat', 'Instagram', ?, ?, 1, '[]', 'ventas@rw.com', 'x', 1, '')").bind(AHORA - 40 * 3600_000, AHORA - 40 * 3600_000).run();
   const r = await sincronizarBodega(env, AHORA, { fetcher });
   assert.deepEqual(r, { ok: true, leidos: 3, ordenados: 3 });
   assert.match(llamadas[0], /^in:inbox -category:promotions -category:social -category:updates -category:forums after:\d+$/);
@@ -74,6 +87,8 @@ test('the inbox becomes follow-ups: sorted by Claude, replies mark them in conta
   assert.deepEqual([a.area, a.estado, !!a.seguimiento], ['eventos', '', true]);
   assert.deepEqual([b.area, b.estado, b.atiende], ['vino', 'contactado', 'Respondido desde bodega@']);
   assert.deepEqual([c.resultado, !!c.seguimiento], ['fuera_de_tema', false]);
+  const chat = await detalle(env, 'cb:rw');
+  assert.deepEqual([chat.estado, chat.atiende], ['contactado', 'Correo de bodega@']);       // answered by email: the chat counts as contacted
   // The guest writes again: the thread goes back to "Por atender" and is sorted again.
   hilos.b.messages.push(msg('5', 'Hotel Rosewood <ventas@rw.com>', '¿Y el envío?', 1, false, 'Pedido'));
   await sincronizarBodega(env, AHORA + 3600_000, { fetcher: async (u, o) => u.includes('/threads?') ? new Response(JSON.stringify({ threads: [{ id: 'b' }] })) : fetcher(u, o) });

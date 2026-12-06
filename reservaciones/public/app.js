@@ -676,7 +676,7 @@ function botonesContacto(x) {
 
 // The tag on each conversation: the business line, so the team can split the list (events to Melanie, visits to reservations…).
 const AREA_TXT = { enoturismo: 'Enoturismo', restaurante: 'Restaurante', eventos: 'Eventos', vino: 'Venta de vino', club: 'Club', operador: 'Operadores', proveedor: 'Proveedores', prensa: 'Prensa', otro: 'Otro' };
-const ESTADO_TXT = { nuevo: 'Por atender', pendiente: 'Por atender', contactado: 'En contacto', resuelto: 'Resuelto', descartado: 'No aplica' };
+const ESTADO_TXT = { nuevo: 'Por atender', pendiente: 'Por atender', contactado: 'En contacto', resuelto: 'Resuelta', descartado: 'Descartada' };
 const etiqueta = (a) => (a ? `<span class="tag a-${esc(a)}">${esc(AREA_TXT[a] || a)}</span>` : '');
 // How a conversation went, in words a host would use: 4–5 went well, 3 so-so, 1–2 went badly.
 const como = (p) => (p == null ? '' : p >= 4 ? 'bien' : p >= 3 ? 'regular' : 'mal');
@@ -740,8 +740,8 @@ const ligaLista = (area = S.carea) => S.datos?.ligas?.[area || 'todo'] || ligaVi
 function barraCompartir(n) {
   const t = S.carea ? AREA_TXT[S.carea] || S.carea : '';
   const msg = n === 1
-    ? `Hola, esta conversación${t ? ` de ${t}` : ''} llegó por el chat (sitio web, Instagram o Messenger) y sigue abierta. ¿Me ayudas a darle seguimiento? En esta liga ves todo lo que dijo y su contacto; cuando le escribas, márcala como "En contacto" o "Resuelto" (no hace falta iniciar sesión):\n${ligaLista()}`
-    : `Hola, estas ${n} conversaciones${t ? ` de ${t}` : ''} llegaron por el chat (sitio web, Instagram o Messenger) y siguen abiertas. ¿Me ayudas a darles seguimiento? En esta liga ves todo lo que dijo cada quien y su contacto; cuando le escribas, márcala como "En contacto" o "Resuelto" (no hace falta iniciar sesión):\n${ligaLista()}`;
+    ? `Hola, esta conversación${t ? ` de ${t}` : ''} llegó por el chat o por correo y sigue abierta. ¿Me ayudas a darle seguimiento? En esta liga ves todo lo que dijo y su contacto; cuando le escribas, toca "Ya le escribí" o "Marcar resuelto" (no hace falta iniciar sesión):\n${ligaLista()}`
+    : `Hola, estas ${n} conversaciones${t ? ` de ${t}` : ''} llegaron por el chat o por correo y siguen abiertas. ¿Me ayudas a darles seguimiento? En esta liga ves todo lo que dijo cada quien y su contacto; cuando le escribas, toca "Ya le escribí" o "Marcar resuelto" (no hace falta iniciar sesión):\n${ligaLista()}`;
   return `<div class="compartir-s"><p><b>${t ? `Liga de ${esc(t)}` : 'Liga de todo lo abierto'}</b><span>Abre sin iniciar sesión: quien la recibe ve cada conversación y la marca con su nombre.</span></p>
     <div><button class="btn" type="button" data-copiar-liga>${IC.externo}Copiar liga</button><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${IC.chat}Mandar liga</a></div></div>`;
 }
@@ -749,7 +749,7 @@ function tarjetaSeg(x) {
   const abierto = x.estado === 'nuevo' || x.estado === 'pendiente', cerrado = x.estado === 'resuelto' || x.estado === 'descartado';
   const btnE = (estado, txt, cls = '') => `<button class="btn ${cls}" type="button" data-estado="${estado}" data-id="${esc(x.id)}">${txt}</button>`;
   const estados = cerrado ? btnE('', 'Reabrir')
-    : `${abierto ? btnE('contactado', 'En contacto') : ''}${btnE('resuelto', `${IC.palomita}Resuelto`, 'listo')}${btnE('descartado', 'No aplica', 'tenue')}`;
+    : `${abierto ? btnE('contactado', 'Ya le escribí') : ''}${btnE('resuelto', 'Marcar resuelto', 'listo')}${btnE('descartado', 'Descartar', 'tenue')}`;
   const quienHizo = x.estadoEn && x.estado !== 'nuevo' ? `<p class="s-est e-${esc(x.estado)}"><b>${esc(ESTADO_TXT[x.estado] || x.estado)}</b>${x.atiende ? ` por ${esc(x.atiende)}` : ''} ${hace(x.estadoEn)}</p>` : '';
   return `<li class="p-${esc(x.prioridad)} e-${esc(x.estado)}">
     <div class="s-cab">${etiqueta(x.area)}${!cerrado ? `<span class="prio">${esc(PRIO_TXT[x.prioridad] || 'Media')}</span>` : ''}<b class="quien-n">${esc(x.nombre || 'Sin nombre')}</b>${QUIEN_TXT[x.quien] && x.quien !== 'huesped' ? `<span class="tipo">${esc(QUIEN_TXT[x.quien])}</span>` : ''}<small>${fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}</small></div>
@@ -802,7 +802,7 @@ async function abrirConversacion(id) {
   const btnE = (estado, txt, cls = '') => `<button class="btn ${cls}" type="button" data-estado="${estado}" data-id="${esc(c.id)}" data-cerrar>${txt}</button>`;
   const control = enCola
     ? `<div class="aviso">${IC.alerta}<p><b>${est === 'contactado' ? 'En contacto' : 'Por atender'}${c.prioridad ? ` · prioridad ${esc(PRIO_TXT[c.prioridad] || c.prioridad).toLowerCase()}` : ''}.</b> ${esc(c.motivo)}${c.contacto ? ` Contacto: ${esc(c.contacto)}.` : ''}${c.atiende && c.estadoEn ? ` Último cambio: ${esc(c.atiende)}, ${hace(c.estadoEn)}.` : ''}</p></div>
-       <div class="acc-s"><div class="contacto-s">${botonesContacto(c)}</div><div class="estado-s">${est !== 'contactado' ? btnE('contactado', 'En contacto') : ''}${btnE('resuelto', `${IC.palomita}Resuelto`, 'listo')}${btnE('descartado', 'No aplica', 'tenue')}</div></div>`
+       <div class="acc-s"><div class="contacto-s">${botonesContacto(c)}</div><div class="estado-s">${est !== 'contactado' ? btnE('contactado', 'Ya le escribí') : ''}${btnE('resuelto', 'Marcar resuelto', 'listo')}${btnE('descartado', 'Descartar', 'tenue')}</div></div>`
     : cerrado ? `<p class="nota">${esc(ESTADO_TXT[est])}${c.atiende ? ` por ${esc(c.atiende)}` : ''}${c.estadoEn ? `, ${hace(c.estadoEn)}` : ''}. ${btnE('', 'Reabrir', 'enlace')}</p>`
     : `<div class="acc-s"><div class="estado-s">${btnE('pendiente', `${IC.alerta}Marcar para seguimiento`)}</div></div>`;
   hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
@@ -822,14 +822,28 @@ async function abrirConversacion(id) {
 function repintarConv() { const y = scrollY; pintarConversaciones(S.datos); dibujar(); scrollTo(0, y); }
 
 // Status changes show at once and are saved in the background; a refresh brings the true state if saving failed.
-async function cambiarEstado(id, estado, { cerrar = false } = {}) {
+// Where each change lands, said plainly, with a way back: a card that leaves the tab is never a mystery.
+const DESTINO = { contactado: 'pasó a En contacto', resuelto: 'pasó a Cerradas como resuelta', descartado: 'pasó a Cerradas como descartada', pendiente: 'quedó en Por atender', '': 'volvió a Por atender' };
+let deshacerT = 0;
+function avisoDeshacer(texto, alDeshacer) {
+  let b = $('#deshacer');
+  if (!b) { b = document.createElement('div'); b.id = 'deshacer'; b.setAttribute('role', 'status'); document.body.append(b); }
+  b.innerHTML = `<span>${esc(texto)}</span><button type="button">Deshacer</button>`;
+  b.hidden = false; clearTimeout(deshacerT);
+  b.querySelector('button').onclick = () => { b.hidden = true; alDeshacer(); };
+  deshacerT = setTimeout(() => { b.hidden = true; }, 9000);
+}
+async function cambiarEstado(id, estado, { cerrar = false, deshacible = true } = {}) {
   const nota = $(`[data-nota="${CSS.escape(id)}"]`)?.value;
+  const antes = [...(S.datos?.seguimiento || []), ...(S.datos?.cerradas || []), ...(S.datos?.conversaciones || [])].find((y) => y.id === id);
+  const previo = !antes || antes.estado === 'nuevo' ? '' : antes.estado;
   try {
     const r = await fetch('api/conversacion/estado', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, estado, ...(nota != null ? { nota } : {}) }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || r.status);
     if (cerrar && hoja.open) hoja.close();
     await cargar({ quieto: true });
+    if (deshacible && previo !== estado) avisoDeshacer(`${antes?.nombre || 'La conversación'} ${DESTINO[estado] || 'cambió'}.`, () => cambiarEstado(id, previo, { deshacible: false }));
   } catch { cargar({ quieto: true }); }
 }
 async function guardarNota(id, nota) {

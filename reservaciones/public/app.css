@@ -590,3 +590,11 @@ q { font-style: italic; color: var(--muted); font-size: .9rem; } q::before { con
 .area-sel { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: .78rem; color: var(--muted); font-weight: 650; }
 .area-sel select { min-height: 34px; border: 1px solid var(--rule-2); border-radius: 9px; padding: 0 8px; background: var(--card); color: var(--text); font-size: .84rem; font-weight: 650; }
 .hoja .encab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Undo bar after a status change */
+#deshacer { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 14px;
+  max-width: calc(100vw - 24px); padding: 10px 10px 10px 16px; border-radius: 12px; background: var(--text); color: var(--card); font-size: .95rem; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+#deshacer[hidden] { display: none; }
+#deshacer span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#deshacer button { flex: none; border: 0; border-radius: 8px; padding: 7px 12px; font: inherit; font-weight: 600; background: rgba(255,255,255,.16); color: inherit; cursor: pointer; }
+#deshacer button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

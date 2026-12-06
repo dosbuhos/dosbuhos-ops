@@ -94,17 +94,36 @@ function textoDe(payload) {
   if (corte > 0) t = t.slice(0, corte);
   return t.split('\n').filter((l) => !/^\s*>/.test(l)).join('\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 3000);
 }
-/** One Gmail thread as Pulso stores it, or null when nobody outside the inbox wrote in it. */
+/** Who wrote a message: 'nuestro' (this inbox or anyone @dosbuhos.com), 'suyo' (a guest, including the website form,
+ *  which arrives from our own address with the guest's email inside) or 'sistema' (bounce notices: ignored). */
+const NUESTRO_DOMINIO = /@dosbuhos\.com$/;
+export function quienEscribe(m) {
+  const de = direccion(cabecera(m, 'from')), texto = textoDe(m.payload) || m.snippet || '';
+  if (/^(mailer-daemon|postmaster)@/.test(de)) return { tipo: 'sistema' };
+  if ((m.labelIds || []).includes('SENT') || de === BUZON_BODEGA) return { tipo: 'nuestro' };
+  const forma = /(?:^|\n)\s*E-?mail\s*:?\s*\n+\s*([\w.+-]+@[\w-]+\.[\w.-]+)/i.exec(texto);
+  if (NUESTRO_DOMINIO.test(de) && forma) {
+    const nombre = /(?:^|\n)\s*(?:Name|Nombre)\s*:?\s*\n+\s*([^\n]+)/i.exec(texto);
+    return { tipo: 'suyo', contacto: forma[1].toLowerCase(), nombre: nombre ? nombre[1].trim() : '' };
+  }
+  if (NUESTRO_DOMINIO.test(de)) return { tipo: 'nuestro' };
+  return { tipo: 'suyo', contacto: de, nombre: nombreDe(cabecera(m, 'from')) };
+}
+
+/** One Gmail thread as Pulso stores it, or null when no guest wrote in it. Only mail sent TO the guest counts as our
+ *  reply: an internal forward ("can someone answer this?") leaves the thread waiting. */
 export function hiloAConversacion(h) {
-  const msgs = (h.messages || []).map((m) => ({ nuestro: (m.labelIds || []).includes('SENT') || direccion(cabecera(m, 'from')) === BUZON_BODEGA,
-    de: cabecera(m, 'from'), fecha: Number(m.internalDate || 0), asunto: cabecera(m, 'subject'), texto: textoDe(m.payload) || m.snippet || '' }));
-  const suyos = msgs.filter((m) => !m.nuestro);
+  const msgs = (h.messages || []).map((m) => ({ ...quienEscribe(m), para: `${cabecera(m, 'to')},${cabecera(m, 'cc')}`.toLowerCase(),
+    fecha: Number(m.internalDate || 0), asunto: cabecera(m, 'subject'), texto: textoDe(m.payload) || m.snippet || '' })).filter((m) => m.tipo !== 'sistema');
+  const suyos = msgs.filter((m) => m.tipo === 'suyo');
   if (!suyos.length) return null;
-  const primero = suyos[0], ultimo = msgs[msgs.length - 1];
-  const transcripcion = msgs.slice(-8).map((m) => ({ r: m.nuestro ? 'b' : 'u', t: `${m === msgs[0] && m.asunto ? `Asunto: ${m.asunto}\n` : ''}${m.texto}`.slice(0, 2000) }));
+  const contacto = suyos[0].contacto, nombre = suyos.find((m) => m.nombre)?.nombre || '';
+  const aEl = (m) => m.tipo === 'nuestro' && !!contacto && m.para.includes(contacto);
+  const relevantes = msgs.filter((m) => m.tipo === 'suyo' || aEl(m)), ultimo = relevantes[relevantes.length - 1];
+  const transcripcion = msgs.slice(-8).map((m) => ({ r: m.tipo === 'nuestro' ? 'b' : 'u', t: `${m === msgs[0] && m.asunto ? `Asunto: ${m.asunto}\n` : ''}${m.tipo === 'nuestro' && !aEl(m) ? '[Interno, no le llegó al cliente] ' : ''}${m.texto}`.slice(0, 2000) }));
   return { id: `gm:${h.id}`, canal: 'correo', fuente: 'Correo bodega', creada: msgs[0].fecha, actualizada: ultimo.fecha, pais: '', mensajes: suyos.length,
-    transcripcion: JSON.stringify(transcripcion), contacto: direccion(primero.de), nombre: nombreDe(primero.de).slice(0, 80), firma: `${ultimo.fecha}|${msgs.length}`,
-    ultimoNuestro: ultimo.nuestro, ultimaNuestra: Math.max(0, ...msgs.filter((m) => m.nuestro).map((m) => m.fecha)), ultimaSuya: Math.max(...suyos.map((m) => m.fecha)), asunto: msgs[0].asunto };
+    transcripcion: JSON.stringify(transcripcion), contacto, nombre: nombre.slice(0, 80), firma: `${msgs[msgs.length - 1].fecha}|${msgs.length}`,
+    ultimoNuestro: ultimo.tipo === 'nuestro', ultimaNuestra: Math.max(0, ...msgs.filter(aEl).map((m) => m.fecha)), ultimaSuya: Math.max(...suyos.map((m) => m.fecha)), asunto: msgs[0].asunto };
 }
 
 // ---------- sorting each thread with Claude ----------
@@ -116,7 +135,7 @@ Para cada hilo entrega:
 - pregunta: qué quiere, en una línea en español. resumen: cómo va el hilo en una o dos frases (si ya le contestamos, qué le dijimos).
 - seguimiento: true si alguien del equipo debe responder o dar seguimiento (quedó una pregunta, quiere reservar, cotizar o comprar, una queja, o nos respondió y falta contestarle). false si ya quedó resuelto, es solo informativo o no es negocio.
 - motivo: si seguimiento es true, qué hacer, en una frase concreta. prioridad (si seguimiento): alta = venta grande, evento, boda, grupo, operador, distribuidor, queja o algo urgente; media = cliente con una duda; baja = lo demás.
-Los mensajes marcados BODEGA son nuestros. Entrega todo con la herramienta guardar_correos, una sola vez, con el mismo "i" de cada hilo.`;
+Los mensajes marcados BODEGA son nuestros; si dicen [Interno, no le llegó al cliente] fueron reenvíos entre el equipo y NO cuentan como respuesta al cliente. Entrega todo con la herramienta guardar_correos, una sola vez, con el mismo "i" de cada hilo.`;
 const HERRAMIENTA = { name: 'guardar_correos', description: 'Guarda cómo se clasificó cada hilo.', input_schema: { type: 'object', required: ['hilos'], properties: { hilos: { type: 'array', items: { type: 'object',
   required: ['i', 'negocio', 'area', 'pregunta', 'resumen', 'seguimiento'], properties: { i: { type: 'integer' }, negocio: { type: 'boolean' }, area: { type: 'string', enum: AREAS }, nombre: { type: 'string' },
     quien: { type: 'string', enum: QUIEN }, pregunta: { type: 'string' }, resumen: { type: 'string' }, seguimiento: { type: 'boolean' }, motivo: { type: 'string' }, prioridad: { type: 'string', enum: PRIORIDAD } } } } } } };
@@ -171,6 +190,8 @@ export async function sincronizarBodega(env, ahora, { fetcher = fetch } = {}) {
         .bind(c.id, c.canal, c.fuente, c.creada, c.actualizada, c.pais, c.mensajes, c.transcripcion, c.contacto, c.firma, c.nombre).run();
       if (c.ultimoNuestro) await db.prepare(`UPDATE conversaciones SET estado='contactado', atiende='Respondido desde bodega@', estado_en=? WHERE id=? AND estado IN ('', 'pendiente')`).bind(c.ultimaNuestra, c.id).run();
       else await db.prepare(`UPDATE conversaciones SET estado='', atiende='', estado_en=NULL WHERE id=? AND estado='contactado' AND estado_en < ?`).bind(c.id, c.ultimaSuya).run();
+      // The same person's chats with Tito: answered by email counts as contacted there too.
+      if (c.ultimaNuestra && c.contacto) await db.prepare(`UPDATE conversaciones SET estado='contactado', atiende='Correo de bodega@', estado_en=? WHERE canal <> 'correo' AND lower(contacto)=? AND estado IN ('', 'pendiente') AND creada < ?`).bind(c.ultimaNuestra, c.contacto, c.ultimaNuestra).run();
     }
     // Sort what is new or changed, newest first, a few threads per call.
     const pend = (await db.prepare(`SELECT id, contacto, transcripcion FROM conversaciones WHERE canal='correo' AND calificada IS NULL AND intentos < 3 ORDER BY actualizada DESC LIMIT ?`).bind(POR_CORRIDA).all()).results;
