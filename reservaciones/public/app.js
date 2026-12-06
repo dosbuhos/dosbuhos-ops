@@ -673,6 +673,8 @@ const como = (p) => (p == null ? '' : p >= 4 ? 'bien' : p >= 3 ? 'regular' : 'ma
 const COMO_TXT = { bien: 'Salió bien', regular: 'Regular', mal: 'Salió mal' };
 const fueC = (x) => (x.calificada === false || x.puntaje == null ? '<span class="fue pend">Sin calificar</span>' : x.fueraDeTema ? '<span class="fue fuera">Saludo o spam</span>' : `<span class="fue ${como(x.puntaje)}">${COMO_TXT[como(x.puntaje)]}</span>`);
 
+// Two pages inside Conversaciones: the follow-up inbox and Tito's detailed report card.
+const subnav = (c) => `<nav class="subnav" aria-label="Conversaciones"><a href="#c/${c.dias}${S.carea ? `/a/${S.carea}` : ''}" ${S.sub ? '' : 'aria-current="page"'}>Seguimiento</a><a href="#c/${c.dias}/tito" ${S.sub === 'tito' ? 'aria-current="page"' : ''}>Salud de Tito</a></nav>`;
 function pintarConversaciones(c) {
   $('#paso').hidden = true; $('#nueva-paso').hidden = true;
   main.dataset.sub = S.sub || 'seguimiento';
@@ -685,8 +687,13 @@ function pintarConversaciones(c) {
   // How the period went, at a glance: one stacked bar of good / so-so / bad, and the door to Tito's report card.
   const cal = r.bien + r.regular + r.malas;
   const parte = (n, cls, t) => (n ? `<i class="${cls}" style="flex:${n}" data-t="${esc(`${t}: ${n}`)}"></i>` : '');
-  const salud = `<a class="salud-btn" href="#c/${c.dias}/tito"><span>Salud de Tito</span><b>${r.puntaje == null ? '–' : String(r.puntaje).replace('.', ',')}<small>/5</small></b><span class="ver">Qué arreglar ${IC.der}</span></a>`;
-  let h = `${aviso}<section class="bloque fig ancho seg-cab"><header><div class="con-lado"><h2>Seguimiento</h2>${seg}</div>
+  // Two health numbers side by side: how well Tito answers, and how much of what he left has a person on it.
+  const total = r.seguimiento + r.cerradas, atendidas = r.contactados + r.cerradas, pctA = total ? Math.round((atendidas / total) * 100) : null;
+  const salud = `<div class="saludes">
+    <a class="salud-btn" href="#c/${c.dias}/tito"><span>Salud de Tito</span><b>${r.puntaje == null ? '–' : String(r.puntaje).replace('.', ',')}<small>/5</small></b><span class="barra"><i style="width:${r.puntaje == null ? 0 : (r.puntaje / 5) * 100}%"></i></span><span class="ver">Ver diagnóstico ${IC.der}</span></a>
+    <div class="salud-btn seg-salud${r.porAtender ? ' con-pend' : ''}"><span>Seguimiento</span><b>${pctA == null ? '–' : `${pctA}%`}</b><span class="barra"><i style="width:${pctA || 0}%"></i></span><span class="ver">${total ? `${num(atendidas)} de ${num(total)} atendidas · ${num(r.porAtender)} sin tocar` : 'Nada que atender'}</span></div>
+  </div>`;
+  let h = `${subnav(c)}${aviso}<section class="bloque fig ancho seg-cab"><header><div class="con-lado"><h2>Cómo va</h2>${seg}</div>
     <p>Las conversaciones de Tito (sitio web, Instagram y Messenger) que necesitan a una persona. Escríbele a cada quien, márcalo y deja una nota para el resto del equipo.</p></header>
     <div class="seg-fila"><div class="como-fue">
       <p><b>${cuantos(r.total, 'conversación', 'conversaciones')}</b>${cal ? `: ${num(r.bien)} salieron bien, ${num(r.regular)} regular y ${num(r.malas)} mal` : ''}.</p>
@@ -747,7 +754,7 @@ function tarjetaSeg(x) {
 function pintarSaludTito(c) {
   const r = c.resumen;
   const seg = `<div class="seg3" role="group" aria-label="Periodo">${[[7, '7 días'], [30, '30 días'], [90, '90 días']].map(([k, n]) => `<button type="button" data-dias="${k}" aria-pressed="${c.dias === k}">${n}</button>`).join('')}</div>`;
-  let h = `<a class="volver" href="#c/${c.dias}">${IC.izq || '‹'} Seguimiento</a><section class="bloque fig ancho conv-cab"><header><div class="con-lado"><h2>Salud de Tito</h2>${seg}</div><p>Qué tan bien contesta Tito. Claude califica cada conversación terminada como lo haría un buen anfitrión. Bonnie se suma cuando abra su API.</p></header>`;
+  let h = `${subnav(c)}<section class="bloque fig ancho conv-cab"><header><div class="con-lado"><h2>Salud de Tito</h2>${seg}</div><p>Qué tan bien contesta Tito. Claude califica cada conversación terminada como lo haría un buen anfitrión. Bonnie se suma cuando abra su API.</p></header>`;
   if (!r.total) h += `<p class="nota">Sin conversaciones en estos ${c.dias} días.</p></section>`;
   else {
     const barra = (v) => `<span class="barra"><i style="width:${Math.max(0, Math.min(100, v || 0))}%"></i></span>`;
@@ -755,7 +762,7 @@ function pintarSaludTito(c) {
       <div><b>${r.puntaje == null ? '–' : String(r.puntaje).replace('.', ',')}<small>/5</small></b><span>calificación promedio</span>${barra(r.puntaje == null ? 0 : (r.puntaje / 5) * 100)}</div>
       <div><b>${r.resueltas == null ? '–' : `${r.resueltas}%`}</b><span>obtuvo lo que buscaba</span>${barra(r.resueltas)}</div>
       <div><b>${num(r.malas)}</b><span>${r.malas === 1 ? 'conversación mala' : 'conversaciones malas'} (1 o 2)</span></div>
-      <div><b>${r.conProblemas == null ? '–' : `${r.conProblemas}%`}</b><span>con algún problema</span></div>
+      <div><b>${r.seguimiento + r.cerradas ? `${Math.round(((r.contactados + r.cerradas) / (r.seguimiento + r.cerradas)) * 100)}%` : '–'}</b><span>del seguimiento atendido (${num(r.porAtender)} sin tocar)</span>${barra(r.seguimiento + r.cerradas ? ((r.contactados + r.cerradas) / (r.seguimiento + r.cerradas)) * 100 : 0)}</div>
     </div>
     <p class="iva">${cuantos(r.total, 'conversación', 'conversaciones')}${r.total - r.calificadas > 0 ? `, ${num(r.calificadas)} calificadas (saludos sueltos y spam no cuentan)` : ''}. ${c.fuentes.map((f) => `${fuenteTxt(f.fuente)} ${num(f.n)}`).join(', ')}.</p></section>`;
   }
