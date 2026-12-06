@@ -31,7 +31,7 @@ export function brujula({ dir, kmh, letras, rosa }) {
     s += `<path class="ins-puntero" d="M${a[0]} ${a[1]}L${c[0]} ${c[1]}L${b[0]} ${b[1]}z"/>`;
   }
   s += `<circle class="ins-centro" cx="110" cy="110" r="37"/>`;
-  s += tiene(kmh) ? lectura(kmh < 1 ? '0' : n0(kmh), 'km/h', 118) + (sopla && letras ? `<text class="ins-letra" x="110" y="91" text-anchor="middle">${esc(letras)}</text>` : '') : '<text class="ins-unidad" x="110" y="114" text-anchor="middle">sin dato</text>';
+  s += tiene(kmh) ? lectura(kmh < 1 ? '0' : n0(kmh), 'km/h', 126) + (sopla && letras ? `<text class="ins-letra" x="110" y="88" text-anchor="middle">${esc(letras)}</text>` : '') : '<text class="ins-unidad" x="110" y="114" text-anchor="middle">sin dato</text>';
   return marco(s, 'Viento');
 }
 

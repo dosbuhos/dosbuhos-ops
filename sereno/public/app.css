@@ -419,3 +419,13 @@ select.campo { background: var(--capa); border: 1px solid var(--raya); border-ra
 .tabla-caja { max-width: 100%; }
 @media (max-width: 479px) { .tabla td, .tabla th { padding-right: 10px; } .tabla { font-size: .88rem; } }
 .leyenda span { white-space: normal; } @media (min-width: 720px) { .leyenda span { white-space: nowrap; } }
+
+@media (max-width: 719px) {
+  .ins-num, .ins-nota { font-size: 15px; }
+  .ins-unidad { font-size: 15px; }
+  .ins-letra { font-size: 17px; }
+  .ins-valor { font-size: 40px; }
+  .ins-parte { font-size: 25px; } .ins-parte.chico { font-size: 18px; }
+  .instrumento p { font-size: .84rem; }
+  .instrumentos { gap: 22px 12px; }
+}

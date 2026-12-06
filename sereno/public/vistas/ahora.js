@@ -87,13 +87,13 @@ export async function pintar(caja, ctx, _partes, vigente) {
     ins('Humedad', higrometro({ humedad: l.humidity }),
       tiene(l.dewpt_c) ? [l.dewpt_c <= 0 ? 'Punto de escarcha ' : 'Punto de rocío ', el('b', { text: grados(l.dewpt_c) }), tiene(l.temp_c) ? `, a ${n1(l.temp_c - l.dewpt_c)}° del aire` : ''] : null, tiene(vpd) ? [' · déficit de vapor ', el('b', { text: `${n1(vpd)} kPa` })] : null),
     ins('Lluvia', pluviometro({ mm: d.lluvia_mm, llueve: l.rain_rate_mmh > 0 }),
-      'En el mes ', el('b', { text: `${n1(a.lluvia?.mes_mm)} mm` }), tiene(nMes) ? ` (normal ${n0(nMes)})` : '', ' · en el año ', el('b', { text: `${n0(a.lluvia?.anio_mm)} mm` }), a.lluvia?.ultima ? ` · última: ${a.lluvia.ultima.fecha === hoy ? 'hoy' : fechaCorta(a.lluvia.ultima.fecha)}` : ''),
+      'En el mes ', el('b', { text: `${n1(a.lluvia?.mes_mm)} mm` }), tiene(nMes) ? ` (normal del mes ${n0(nMes)} mm)` : '', ' · en el año ', el('b', { text: `${n0(a.lluvia?.anio_mm)} mm` }), a.lluvia?.ultima ? ` · última: ${a.lluvia.ultima.fecha === hoy ? 'hoy' : fechaCorta(a.lluvia.ultima.fecha)}` : ''),
     ins('Sol', solar({ uv: l.uv, wm2: l.solar_wm2, posible }),
       tiene(parte) ? [el('b', { text: `${Math.round(parte * 100)} %` }), ' de lo que da un cielo despejado · '] : deDia ? null : 'De noche · ', tiene(d.sol_h) ? [el('b', { text: horasMin(d.sol_h) }), ' de sol hoy'] : 'UV máximo de hoy ' + n0(d.uv_max), tiene(d.solar_mj) ? ` · ${n1(d.solar_mj / 3.6 / k)} kWh/m²` : ''),
     ins('Luna', lunaGrande({ fase: c.luna.fase }),
       el('b', { text: c.luna.nombre }), `, ${Math.round(c.luna.luz * 100)} % iluminada`, sigLlena && sigNueva ? ` · ${sigLlena < sigNueva ? `llena el ${fechaCorta(isoDe(sigLlena))}, nueva el ${fechaCorta(isoDe(sigNueva))}` : `nueva el ${fechaCorta(isoDe(sigNueva))}, llena el ${fechaCorta(isoDe(sigLlena))}`}` : ''),
     ins('Parte sinóptico', sinoptico({ temp: l.temp_c, rocio: l.dewpt_c, hpa: l.pressure_hpa, cambio, dir: l.wind_dir, kmh: l.wind_kmh, nubes: deDia ? nub : (pron?.horas?.filas?.[0]?.[P.nubes] ?? null) !== null ? pron.horas.filas[0][P.nubes] / 100 : null }),
-      'La estación como en una carta del tiempo: viento en nudos, temperatura y rocío a la izquierda, presión en décimas a la derecha'));
+      'Como en una carta del tiempo: viento en nudos, temperatura y rocío, presión en décimas'));
 
   // ---- The timeline ----
   const lienzoTira = el('div', { class: 'lienzo' });
@@ -107,8 +107,8 @@ export async function pintar(caja, ctx, _partes, vigente) {
       el('span', {}, el('i', { class: 'c-helada' }), '0° y helada'), el('span', {}, el('i', { class: 'c-lluvia' }), 'Lluvia'), el('span', {}, el('i', { class: 'c-viento' }), 'Viento'), el('span', {}, el('i', { class: 'c-racha' }), 'Rachas'), el('span', {}, el('i', { class: 'c-presion' }), 'Presión'), hayPron ? el('span', {}, el('i', { class: 'c-temp pron' }), 'Pronóstico') : null));
 
   poner(caja, ...avisos, el('section', { class: 'bloque ahora' }, lectura, piezaCielo),
-    el('section', { class: 'bloque' }, el('div', { class: 'cabeza' }, el('div', {}, el('h2', { class: 'titulo', text: 'Los instrumentos' }), el('p', { class: 'bajada', text: `Lectura de las ${hhmm(l.ts)}, ${hace(l.hace_s)}. Se renueva sola cada 5 minutos.` }))), instrumentos),
-    bloqueTira);
+    bloqueTira,
+    el('section', { class: 'bloque' }, el('div', { class: 'cabeza' }, el('div', {}, el('h2', { class: 'titulo', text: 'Los instrumentos' }), el('p', { class: 'bajada', text: `Lectura de las ${hhmm(l.ts)}, ${hace(l.hace_s)}. Se renueva sola cada 5 minutos.` }))), instrumentos));
 
   // Now that the boxes have a width, draw into them.
   lienzoCielo.innerHTML = escenaCielo({ ancho: lienzoCielo.clientWidth || 320, alto: window.innerWidth < 720 ? 216 : 262, ahora, medianoche: m0, lat: e.lat, lon: e.lon, nubes }).svg;
