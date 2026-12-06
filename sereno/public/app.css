@@ -438,3 +438,22 @@ select.campo { background: var(--capa); border: 1px solid var(--raya); border-ra
 
 .desvio.calido { fill: var(--m-temp); opacity: .75; } .desvio.fresco { fill: var(--frio); opacity: .75; }
 .desvio.fuerte { opacity: 1; stroke: var(--tinta); stroke-width: 1.2; }
+
+/* Wine regions */
+.parecidos { display: grid; gap: 10px; }
+.parecidos li { display: grid; grid-template-columns: minmax(0, 1fr) 90px 3em; gap: 12px; align-items: center; }
+.p-nombre b { display: block; font-weight: 700; } .p-nombre small { color: var(--gris); font-size: .82rem; }
+.p-barra { height: 8px; border-radius: 4px; background: var(--capa2); overflow: hidden; } .p-barra i { display: block; height: 100%; border-radius: 4px; background: var(--accion); }
+.p-num { text-align: right; font-weight: 700; }
+.loira { margin-top: 14px; max-width: 75ch; }
+.jones-a { fill: var(--tenue); opacity: .07; } .jones-b { fill: var(--tenue); opacity: .02; }
+.reg-punto { fill: var(--tenue); opacity: .55; } .reg-punto.cerca { fill: var(--accion); opacity: .75; } .reg-punto.loira { fill: none; stroke: var(--m-humedad); stroke-width: 2; opacity: 1; }
+.reg-et { font: 600 11.5px var(--estrecha); fill: var(--gris); paint-order: stroke; stroke: var(--fondo); stroke-width: 3px; }
+.reg-et.aqui { fill: var(--tinta); font-weight: 800; font-size: 13px; }
+.reg-aqui { fill: var(--farol); stroke: var(--fondo); stroke-width: 1.2; }
+.mas-tabla { margin-top: 16px; } .mas-tabla summary { cursor: pointer; font-weight: 650; color: var(--enlace); min-height: var(--tap); display: flex; align-items: center; }
+@media (max-width: 599px) {
+  .parecidos li { grid-template-columns: minmax(0, 1fr) 60px 2.6em; gap: 8px; }
+  .regiones-t th:nth-child(4), .regiones-t td:nth-child(4), .regiones-t th:nth-child(7), .regiones-t td:nth-child(7), .regiones-t th:nth-child(9), .regiones-t td:nth-child(9) { display: none; }
+}
+.p-num { white-space: nowrap; }

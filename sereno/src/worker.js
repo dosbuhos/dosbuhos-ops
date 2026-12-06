@@ -9,6 +9,7 @@
 //   GET /api/dias?e=ID&desde=...&hasta=...            day summaries as objects (default: the last 30 days)
 //   GET /api/meses?e=ID                               month summaries
 //   GET /api/historico?e=ID&anio=&mes=0..12&hasta=   one stretch of the calendar in every year since 1981, area and station
+//   GET /api/regiones                                 monthly normals of wine regions and of each station's spot
 //   GET /api/clima?e=ID                               the area's normals and records since 1981, and the station's offset
 //   GET /api/alfombra?e=ID&desde=...&hasta=...&m=temp|lluvia|viento|sol|humedad|presion   one measure hour by hour
 //   GET /api/rosa?e=ID&desde=...&hasta=...            wind rose of a period
@@ -16,6 +17,7 @@
 import { correr } from './colecta.js';
 import { estado, estacion, ahoraMismo, serie, dias, diario, meses, clima, alfombra, rosa, pronostico, historico, csv, TABLAS, MEDIDAS_ALFOMBRA, diasEntre } from './consultas.js';
 import { esFecha, diaLocal, sumarDias } from './fechas.js';
+import { regiones } from './regiones.js';
 
 const CABECERAS = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' };
 const json = (o, status = 200, cache = null) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CABECERAS, ...(cache ? { 'cache-control': cache } : {}) } });
@@ -30,6 +32,7 @@ async function api(request, env, url) {
   const ahora = Math.floor(Date.now() / 1000), hoy = diaLocal(ahora);
 
   if (p === '/estado') return json(await estado(db, ahora));
+  if (p === '/regiones') return json(await regiones(db), 200, 'private, max-age=3600');
 
   const e = await estacion(db, q.get('e'));
   if (!e) return mal('No existe esa estación', 404);

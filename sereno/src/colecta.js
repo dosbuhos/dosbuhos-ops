@@ -14,6 +14,7 @@ import { guardarResumen, VERSION } from './resumen.js';
 import { pronosticar } from './pronostico.js';
 import { PICO } from './limpieza.js';
 import { leerClima } from './clima.js';
+import { leerRegiones } from './regiones.js';
 
 export const POR_VUELTA = 10;             // past days read per run (559 days fill in about five hours)
 export const REFRESCO_S = 55 * 60;        // a day still open is read again when its last read is this old
@@ -142,6 +143,7 @@ export async function correr(env, ahoraMs = Date.now(), fetcher = fetch, { extra
     }
     out.estaciones.push(uno);
   }
+  if (extras) { try { out.regiones = await leerRegiones(env, ahora, fetcher); } catch (err) { console.log('regiones', String((err && err.stack) || err)); } }
   // Once an hour: forget calls older than two weeks.
   if (new Date(ahoraMs).getUTCMinutes() < 5) await db.prepare('DELETE FROM fetch_log WHERE at < ?').bind(ahora - GUARDAR_LOG_S).run();
   return out;
