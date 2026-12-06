@@ -19,7 +19,7 @@ export const RANGOS = {
   windChill: [-40, 50],     // °C
 };
 
-/** A step of the day counter larger than this between two records is a spike, not rain (60 mm in 15 minutes). */
+/** A step of the day counter larger than this between two records is a spike, not rain (the archive has a record about every 5 minutes; 60 mm in one step is beyond any storm here). */
 export const TOPE_LLUVIA_MM = 60;
 
 export const num = (v) => {

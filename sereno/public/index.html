@@ -3,31 +3,118 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d9e8f5" id="tema">
 <meta name="robots" content="noindex, nofollow">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sereno">
 <title>Sereno · Dos Búhos</title>
-<style>
-  body { margin: 0; font: 16px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #10172b; color: #eef1f8; display: grid; place-items: center; min-height: 100vh; }
-  main { padding: 24px; max-width: 30rem; }
-  h1 { margin: 0 0 8px; font-size: 1.6rem; }
-  p { margin: 0 0 8px; color: #b9c2d8; }
-  pre { background: #1a2340; padding: 12px; border-radius: 10px; overflow: auto; font-size: .8rem; }
-</style>
+<script>/* Relative asset and API paths need the trailing slash (for when this sits behind the Hub at /sereno/). */ if (!location.pathname.endsWith('/')) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
-<main>
-  <h1>Sereno</h1>
-  <p>La estación del clima de Dos Búhos. La pantalla está en camino; los datos ya se están guardando.</p>
-  <pre id="estado">Cargando…</pre>
+<header class="cielo" id="cielo" data-fase="dia">
+  <div class="dentro">
+    <div class="barra">
+      <img class="logo" src="logo.svg" alt="" width="28" height="28">
+      <h1>Sereno</h1>
+      <span class="donde" id="donde"></span>
+      <button class="ico" id="recargar" type="button" aria-label="Actualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.600-5.900"/><path d="M20 4.500v4.200h-4.200"/></svg></button>
+    </div>
+    <p class="pregon" id="pregon"><span class="hora">Leyendo la estación…</span><span class="como">&nbsp;</span></p>
+    <div class="ahora" id="ahora" hidden>
+      <p class="temp" id="temp"></p>
+      <p class="hoy" id="hoy"></p>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="panel ancho" aria-label="Lecturas de ahora">
+    <div class="tablero" id="tablero"></div>
+  </section>
+
+  <section class="panel ancho" aria-labelledby="t-serie">
+    <h2 class="sr" id="t-serie">Hora por hora</h2>
+    <div class="filtros">
+      <label class="elige"><span class="sr">Medida</span>
+        <select id="medida">
+          <option value="temp">Temperatura</option>
+          <option value="humedad">Humedad</option>
+          <option value="viento">Viento</option>
+          <option value="lluvia">Lluvia</option>
+          <option value="presion">Presión</option>
+          <option value="solar">Sol</option>
+        </select>
+      </label>
+      <div class="tramo" role="group" aria-label="Periodo" id="tramo">
+        <button type="button" data-dias="1" aria-pressed="true">24 h</button>
+        <button type="button" data-dias="3" aria-pressed="false" aria-label="3 días">3 d<span class="largo">ías</span></button>
+        <button type="button" data-dias="7" aria-pressed="false" aria-label="7 días">7 d<span class="largo">ías</span></button>
+      </div>
+    </div>
+    <div class="cuerpo">
+      <p class="subt" id="serie-sub"></p>
+      <div class="lienzo" id="serie"></div>
+      <div class="leyenda" id="serie-leyenda" hidden></div>
+      <details class="tabla" id="serie-tabla"><summary>Ver la tabla</summary><div></div></details>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="t-dias">
+    <header>
+      <h2 id="t-dias">Día por día</h2>
+      <div class="paso">
+        <button type="button" id="mes-antes" aria-label="Mes anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <span class="mes" id="mes" aria-live="polite"></span>
+        <button type="button" id="mes-despues" aria-label="Mes siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </header>
+    <p class="resumen" id="dias-resumen"></p>
+    <div class="cuerpo">
+      <p class="subt">Temperatura mínima y máxima, °C</p>
+      <div class="lienzo" id="dias-temp"></div>
+      <p class="subt">Lluvia, mm</p>
+      <div class="lienzo" id="dias-lluvia"></div>
+      <details class="tabla" id="dias-tabla"><summary>Ver la tabla</summary><div></div></details>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="t-meses">
+    <header><h2 id="t-meses">Mes por mes</h2></header>
+    <p class="resumen">Lluvia, temperaturas extremas y días con helada.</p>
+    <div class="cuerpo"><div class="meses" id="meses"></div></div>
+  </section>
+
+  <section class="panel ancho" aria-labelledby="t-datos">
+    <header><h2 id="t-datos">Los datos</h2></header>
+    <div class="cuerpo">
+      <div class="estado" id="estado"></div>
+      <div class="bajar">
+        <p class="titulo">Descargar en CSV</p>
+        <label class="elige"><span class="sr">Periodo de la descarga</span>
+          <select id="bajar-periodo">
+            <option value="todo">Todo el historial</option>
+            <option value="anio">Este año</option>
+            <option value="mes">El mes en pantalla</option>
+            <option value="30">Últimos 30 días</option>
+          </select>
+        </label>
+        <div class="lista" id="bajar-lista"></div>
+      </div>
+    </div>
+  </section>
 </main>
-<script>
-fetch('api/estado').then((r) => r.json()).then((s) => {
-  const e = s.estaciones[0] || {}, u = e.ultima, a = e.archivo || {};
-  document.getElementById('estado').textContent = [
-    u ? `Última lectura: ${u.temp_c} °C, humedad ${u.humidity} % (hace ${Math.round(u.hace_s / 60)} min)` : 'Sin lecturas todavía',
-    `Archivo: ${a.leidos || 0} de ${a.dias || 0} días leídos`,
-    e.llamadas && e.llamadas.error ? `Error: ${e.llamadas.error.texto}` : 'Sin errores',
-  ].join('\n');
-}).catch(() => { document.getElementById('estado').textContent = 'No se pudo leer el estado.'; });
-</script>
+
+<footer id="pie"></footer>
+<div class="globo" id="globo" role="tooltip" hidden></div>
+<script type="module" src="app.js"></script>
 </body>
 </html>

@@ -79,11 +79,19 @@ export async function ahoraMismo(db, e, ahora) {
   };
 }
 
-/** Points for the charts: the archive (every 15 minutes) and, after its last record, the live readings. */
+/**
+ * Points for the charts: the archive and, after its last record, the live readings. Up to three days every archive
+ * record is a point (one about every 5 minutes); a week is one point per 15 minutes and two weeks one per half hour
+ * (averages, with the gust and the sun at their highest and the rain added up), so a long period stays light on a phone.
+ */
 export async function serie(db, e, dias, ahora) {
-  const desde = ahora - dias * 86_400;
-  const h = (await db.prepare(`SELECT ts, temp_avg_c AS t, humidity_avg AS h, wind_avg_kmh AS v, gust_high_kmh AS r, (pressure_max_hpa + pressure_min_hpa) / 2 AS p, rain_mm AS l, solar_high_wm2 AS s, uv_high AS u, dewpt_avg_c AS d
-    FROM history WHERE station_id = ? AND ts >= ? ORDER BY ts`).bind(e.id, desde).all()).results;
+  const desde = ahora - dias * 86_400, caja = dias <= 3 ? 0 : dias <= 7 ? 900 : 1800;
+  const h = (await db.prepare(caja
+    ? `SELECT (ts / ${caja}) * ${caja} + ${caja / 2} AS ts, ROUND(AVG(temp_avg_c), 1) AS t, ROUND(AVG(humidity_avg)) AS h, ROUND(AVG(wind_avg_kmh), 1) AS v, MAX(gust_high_kmh) AS r,
+        AVG((pressure_max_hpa + pressure_min_hpa) / 2) AS p, ROUND(SUM(rain_mm), 2) AS l, MAX(solar_high_wm2) AS s, MAX(uv_high) AS u, ROUND(AVG(dewpt_avg_c), 1) AS d
+       FROM history WHERE station_id = ? AND ts >= ? GROUP BY ts / ${caja} ORDER BY 1`
+    : `SELECT ts, temp_avg_c AS t, humidity_avg AS h, wind_avg_kmh AS v, gust_high_kmh AS r, (pressure_max_hpa + pressure_min_hpa) / 2 AS p, rain_mm AS l, solar_high_wm2 AS s, uv_high AS u, dewpt_avg_c AS d
+       FROM history WHERE station_id = ? AND ts >= ? ORDER BY ts`).bind(e.id, desde).all()).results;
   const corte = h.length ? h[h.length - 1].ts : desde;
   const v = (await db.prepare(`SELECT ts, temp_c AS t, humidity AS h, wind_kmh AS v, gust_kmh AS r, pressure_hpa AS p, NULL AS l, solar_wm2 AS s, uv AS u, dewpt_c AS d
     FROM readings WHERE station_id = ? AND ts > ? ORDER BY ts`).bind(e.id, corte).all()).results;
@@ -106,33 +114,34 @@ export async function meses(db, e) {
 // ---- Downloads ----
 const horaLocal = (ts) => new Date((ts - DESFASE_S) * 1000).toISOString().slice(0, 16).replace('T', ' ');
 
-/** For each table: [csv header, column or function], and how to read a stretch of days. */
+/** For each table: [csv header, column or function], how to read a stretch of days (never the `raw` column), and how many days per query. */
 export const TABLAS = {
   dias: {
     cols: [['fecha', 'local_date'], ['registros', 'records'], ['registros_con_descartes', 'flagged'], ['temp_min_c', 'temp_min_c'], ['temp_max_c', 'temp_max_c'], ['temp_prom_c', 'temp_avg_c'],
       ['rocio_min_c', 'dewpt_min_c'], ['rocio_max_c', 'dewpt_max_c'], ['humedad_min', 'humidity_min'], ['humedad_max', 'humidity_max'], ['humedad_prom', 'humidity_avg'],
       ['viento_prom_kmh', 'wind_avg_kmh'], ['viento_max_kmh', 'wind_max_kmh'], ['racha_max_kmh', 'gust_max_kmh'], ['presion_min_hpa', 'pressure_min_hpa'], ['presion_max_hpa', 'pressure_max_hpa'],
       ['lluvia_mm', 'rain_mm'], ['lluvia_intensidad_max_mmh', 'rain_rate_max_mmh'], ['uv_max', 'uv_max'], ['solar_max_wm2', 'solar_max_wm2']],
-    sql: 'SELECT * FROM daily WHERE station_id = ? AND local_date BETWEEN ? AND ? ORDER BY local_date',
+    sql: 'SELECT * FROM daily WHERE station_id = ? AND local_date BETWEEN ? AND ? ORDER BY local_date', tramo: 400,
   },
   historial: {
     cols: [['fecha_hora', (r) => horaLocal(r.ts)], ['epoch', 'ts'], ['temp_prom_c', 'temp_avg_c'], ['temp_max_c', 'temp_high_c'], ['temp_min_c', 'temp_low_c'], ['rocio_prom_c', 'dewpt_avg_c'],
       ['humedad_prom', 'humidity_avg'], ['humedad_max', 'humidity_high'], ['humedad_min', 'humidity_low'], ['viento_dir', 'wind_dir_avg'], ['viento_prom_kmh', 'wind_avg_kmh'], ['viento_max_kmh', 'wind_high_kmh'],
       ['racha_max_kmh', 'gust_high_kmh'], ['presion_max_hpa', 'pressure_max_hpa'], ['presion_min_hpa', 'pressure_min_hpa'], ['lluvia_mm', 'rain_mm'], ['lluvia_del_dia_mm', 'rain_day_mm'],
       ['lluvia_intensidad_mmh', 'rain_rate_mmh'], ['uv_max', 'uv_high'], ['solar_max_wm2', 'solar_high_wm2'], ['descartados', 'flags']],
-    sql: 'SELECT * FROM history WHERE station_id = ? AND local_date BETWEEN ? AND ? ORDER BY ts',
+    sql: `SELECT ts, temp_avg_c, temp_high_c, temp_low_c, dewpt_avg_c, humidity_avg, humidity_high, humidity_low, wind_dir_avg, wind_avg_kmh, wind_high_kmh, gust_high_kmh,
+      pressure_max_hpa, pressure_min_hpa, rain_mm, rain_day_mm, rain_rate_mmh, uv_high, solar_high_wm2, flags FROM history WHERE station_id = ? AND local_date BETWEEN ? AND ? ORDER BY ts`, tramo: 10,
   },
   lecturas: {
     cols: [['fecha_hora', (r) => horaLocal(r.ts)], ['epoch', 'ts'], ['temp_c', 'temp_c'], ['rocio_c', 'dewpt_c'], ['humedad', 'humidity'], ['viento_dir', 'wind_dir'], ['viento_kmh', 'wind_kmh'],
       ['racha_kmh', 'gust_kmh'], ['presion_hpa', 'pressure_hpa'], ['lluvia_del_dia_mm', 'rain_day_mm'], ['lluvia_intensidad_mmh', 'rain_rate_mmh'], ['uv', 'uv'], ['solar_wm2', 'solar_wm2'], ['descartados', 'flags']],
-    sql: `SELECT ${LECTURA} FROM readings WHERE station_id = ? AND local_date BETWEEN ? AND ? ORDER BY ts`,
+    sql: `SELECT ${LECTURA} FROM readings WHERE station_id = ? AND local_date BETWEEN ? AND ? ORDER BY ts`, tramo: 10,
   },
 };
 
 const celda = (v) => { if (!tiene(v)) return ''; const s = String(v); return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
 export const lineaCsv = (valores) => valores.map(celda).join(',') + '\r\n';
 
-/** The CSV of one table between two days, a month at a time so a long stretch never sits in memory at once. */
+/** The CSV of one table between two days, a stretch at a time (ten days of 5-minute records) so a long period never sits in memory at once. */
 export function csv(db, e, tabla, desde, hasta) {
   const t = TABLAS[tabla], enc = new TextEncoder();
   let cursor = desde, encabezado = false;
@@ -140,7 +149,7 @@ export function csv(db, e, tabla, desde, hasta) {
     async pull(c) {
       if (!encabezado) { encabezado = true; c.enqueue(enc.encode(lineaCsv(t.cols.map((x) => x[0])))); return; }
       if (cursor > hasta) { c.close(); return; }
-      const fin = [sumarDias(cursor, 30), hasta].sort()[0];
+      const fin = [sumarDias(cursor, t.tramo - 1), hasta].sort()[0];
       const filas = (await db.prepare(t.sql).bind(e.id, cursor, fin).all()).results;
       cursor = sumarDias(fin, 1);
       c.enqueue(enc.encode(filas.map((r) => lineaCsv(t.cols.map(([, k]) => (typeof k === 'function' ? k(r) : r[k])))).join('')));

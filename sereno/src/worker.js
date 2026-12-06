@@ -3,7 +3,7 @@
 // request: every route is a GET, and the key is only used by the cron.
 //   GET /api/estado                                   how the collector is doing, per station
 //   GET /api/ahora?e=ID                               the last reading, today so far and yesterday
-//   GET /api/serie?e=ID&dias=1..14                    points for the charts (15-minute archive + live readings)
+//   GET /api/serie?e=ID&dias=1..14                    points for the charts (the archive, then the live readings after it)
 //   GET /api/dias?e=ID&desde=YYYY-MM-DD&hasta=...     day summaries (default: the last 30 days)
 //   GET /api/meses?e=ID                               month summaries
 //   GET /api/csv?e=ID&t=dias|historial|lecturas&desde=...&hasta=...   download

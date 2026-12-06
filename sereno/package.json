@@ -1,1 +1,1 @@
-{ "name": "sereno", "private": true, "type": "module", "scripts": { "dev": "wrangler dev --test-scheduled", "test": "node --test", "check": "wrangler deploy --dry-run" }, "devDependencies": { "wrangler": "^4" } }
+{ "name": "sereno", "private": true, "type": "module", "scripts": { "dev": "wrangler dev --test-scheduled", "demo": "node scripts/demo.mjs", "test": "node --test", "check": "wrangler deploy --dry-run" }, "devDependencies": { "wrangler": "^4" } }

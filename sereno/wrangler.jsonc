@@ -8,7 +8,7 @@
   // The page (static). The Worker answers /api/* only, and only GET: the page and the downloads read D1.
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "d1_databases": [
-    // Stations, live readings, the 15-minute archive, the day summaries and the log of calls (migrations/).
+    // Stations, live readings, the 5-minute archive, the day summaries and the log of calls (migrations/).
     { "binding": "DB", "database_name": "sereno", "database_id": "8c845a92-9f17-4392-825e-7e70fcbd7b02", "migrations_dir": "migrations" }
   ],
   // Weather Underground's key for station owners (1,500 calls a day), from the account Secrets Store. Only the cron uses it.

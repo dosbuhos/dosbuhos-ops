@@ -1,6 +1,6 @@
 // Weather Underground's API for station owners (api.weather.com, 1,500 calls a day and 30 a minute per key).
 //   observations/current        the station's latest observation (within the last hour)
-//   history/all?date=YYYYMMDD   every archived record of one local day (about one every 15 minutes)
+//   history/all?date=YYYYMMDD   every archived record of one local day (about one every 5 minutes)
 // Asked in metric (units=m): °C, km/h, hPa, mm. The key travels in the URL, so a URL is never logged or returned.
 import { compacta, diaLocal } from './fechas.js';
 import { revisar, lluviaPorRegistro, num } from './limpieza.js';

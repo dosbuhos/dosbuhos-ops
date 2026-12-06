@@ -46,7 +46,7 @@ export function registro(ts, o = {}) {
   };
 }
 
-/** A whole local day of archive records, one every 15 minutes, with `cada(i, ts)` returning what changes in record i. */
+/** A whole local day of archive records, one every 15 minutes here (the real archive has one every 5), with `cada(i, ts)` returning what changes in record i. */
 export function diaDeRegistros(fecha, cada = () => ({}), n = 96) {
   return Array.from({ length: n }, (_, i) => { const ts = seg(fecha, '00:04') + i * 900; return registro(ts, cada(i, ts)); });
 }

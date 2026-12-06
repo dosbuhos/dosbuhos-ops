@@ -65,6 +65,18 @@ test('the series is the archive and then the live readings, oldest first', async
   assert.ok(s.puntos[0][0] >= t + 60 - 86_400);
 });
 
+test('a week is one point per 15 minutes, with the rain of each quarter hour added up', async () => {
+  const { db, d1, t } = await cargada();
+  // Three more records in one quarter hour on the 4th, raining; the day's own record of that quarter hour (9.4°, dry) is the fourth.
+  const base0 = Math.floor(seg('2026-12-04', '10:00') / 900) * 900;
+  for (const [i, mm, temp] of [[0, 1, 10], [1, 2, 11], [2, 0.5, 12]]) db.prepare("INSERT OR REPLACE INTO history (station_id, ts, local_date, temp_avg_c, gust_high_kmh, rain_mm, raw, fetched_at) VALUES (?, ?, '2026-12-04', ?, ?, ?, '{}', 0)").run(ID, base0 + 20 + i * 300, temp, 10 + i * 5, mm);
+  const s = await serie(d1, await estacion(d1), 7, t);
+  const p = s.puntos.find((x) => x[0] === base0 + 450);
+  assert.deepEqual([p[1], p[4], p[6]], [10.6, 20, 3.5], 'temperature averaged, gust at its highest, rain added');
+  assert.ok(s.puntos.every((x, i) => i === 0 || x[0] > s.puntos[i - 1][0]));
+  assert.equal(s.puntos.at(-1)[0], t, 'the live reading still closes the line');
+});
+
 test('months add up the days: rain, frost days, extremes', async () => {
   const { d1 } = await cargada();
   const [m] = await meses(d1, await estacion(d1));
@@ -92,7 +104,7 @@ test('routes: read only, validated, and everything else is the page', async () =
   assert.equal((await (await pedir(d1, '/api/meses')).json()).meses.length, 1);
 });
 
-test('downloads: days, the 15-minute archive and the live readings as CSV, never the raw column', async () => {
+test('downloads: days, the archive and the live readings as CSV, never the raw column', async () => {
   const { d1 } = await cargada();
   const r = await pedir(d1, '/api/csv?t=dias&desde=2026-12-01&hasta=2026-12-05');
   assert.match(r.headers.get('content-type'), /text\/csv/);
