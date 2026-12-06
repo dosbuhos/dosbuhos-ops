@@ -980,14 +980,15 @@ function abrirActualizar(id) {
     <form class="cuerpo s-upd u-hoja" data-upd="${esc(x.id)}" data-antes="${etapaDe(x)}" data-prio-antes="${esc(x.prioridad || 'media')}" data-tipo-antes="${esc(tipo)}" data-asignado-antes="${esc(x.asignado || '')}" novalidate>
       <h2 class="nombre" id="hoja-nombre">${esc(x.nombre || 'Sin nombre')}</h2>
       <p class="u-que">${esc(x.pregunta || '')}</p>
-      <fieldset class="u-etapas"><legend>Estado</legend><div class="s-etapas">${radiosEtapa(tipo, etapaDe(x))}</div></fieldset>
+      <div class="u-campo"><span>Estado</span><select name="estado">${opcionesEtapa(tipo, etapaDe(x))}</select></div>
+      <label class="u-campo u-pasar"><span>Pasar a</span><select name="pasar_a"><option value="">¿A quién?</option>${Object.entries(EQUIPO).filter(([k]) => k !== x.asignado).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('')}</select></label>
       <label class="u-campo"><span>¿Qué pasó? <em>obligatorio si cambias el estado o la pasas</em></span><textarea name="nota" rows="3" maxlength="500" placeholder="Ej.: Le mandé la cotización de 125 personas, contesta el lunes"></textarea></label>
-      <label class="u-campo u-fecha"><span>¿Cuándo pasó?</span><input type="date" name="fecha" value="${hoyLocal()}" max="${hoyLocal()}"></label>
-      <div class="u-campo"><span>Valor</span><div class="u-valor"><b>$</b><input name="valor" inputmode="numeric" value="${x.valor ?? ''}" data-valor-antes="${x.valor ?? ''}" aria-label="Valor en pesos"></div>
-        <small>${x.valor != null ? `${esc(quienValor(x))}${!x.valorFijo && x.valorBase ? `: ${esc(x.valorBase)}` : ''}. Cámbialo si sabes más.` : 'Escribe cuánto vale si lo sabes.'}</small></div>
-      <div class="u-campo"><span>Tipo</span>${segRadio('tipo', Object.entries(CLASE_TXT).map(([v, t]) => [v, t.replace(' o servicio', '')]), tipo)}</div>
-      <div class="u-campo"><span>Prioridad</span>${segRadio('prioridad', Object.entries(PRIO_TXT), x.prioridad || 'media')}</div>
-      <p class="u-tiene">${x.asignado ? `La tiene ${esc(EQUIPO[x.asignado] || x.asignado)}` : 'Sin asignar'}. Para cambiarlo, elige <b>Pasar a otra persona</b>.</p>
+      <div class="u-dos"><label class="u-campo"><span>¿Cuándo pasó?</span><input type="date" name="fecha" value="${hoyLocal()}" max="${hoyLocal()}"></label>
+        <div class="u-campo"><span>Valor</span><div class="u-valor"><b>$</b><input name="valor" inputmode="numeric" value="${x.valor ?? ''}" data-valor-antes="${x.valor ?? ''}" aria-label="Valor en pesos"></div></div></div>
+      ${x.valor != null ? `<p class="u-nota-v">${esc(quienValor(x))}${!x.valorFijo && x.valorBase ? `: ${esc(x.valorBase)}` : ''}. Cámbialo si sabes más.</p>` : ''}
+      <div class="u-dos"><label class="u-campo"><span>Tipo</span><select name="tipo">${Object.entries(CLASE_TXT).map(([v, t]) => `<option value="${v}"${v === tipo ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+        <label class="u-campo"><span>Prioridad</span><select name="prioridad">${Object.entries(PRIO_TXT).map(([v, t]) => `<option value="${v}"${v === (x.prioridad || 'media') ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+      <p class="u-tiene">${x.asignado ? `La tiene ${esc(EQUIPO[x.asignado] || x.asignado)}` : 'Sin asignar'}. Para cambiarlo, elige <b>Pasar a otra persona</b> en Estado.</p>
       <div class="u-pie"><small class="s-err" role="alert"></small><button class="btn pri" type="submit">Guardar</button></div>
     </form>`;
   if (!hoja.open) { hoja.showModal(); history.pushState({ hoja: true }, ''); }
@@ -1272,6 +1273,7 @@ document.addEventListener('change', (e) => {
   const li = e.target.closest?.('[data-lista]'); if (li) { try { localStorage.setItem('pulso-lista', li.value); } catch { /* private mode */ } ponerFiltro('persona', li.value); return; }
   const fu = e.target.closest?.('.s-upd'); if (fu && e.target.name === 'estado') fu.classList.toggle('mueve', e.target.value !== fu.dataset.antes);
   if (fu && e.target.name === 'tipo') { const v = fu.estado.value; const cont = fu.querySelector('.s-etapas'); if (cont) cont.innerHTML = radiosEtapa(e.target.value, v); else fu.estado.innerHTML = opcionesEtapa(e.target.value, v); }
+  if (fu && e.target.name === 'estado') fu.classList.toggle('pasando', e.target.value === 'pasar');
   if (fu && e.target.name === 'estado' && fu.classList.contains('u-hoja')) { fu.classList.toggle('mueve', e.target.value !== fu.dataset.antes); fu.querySelector('.s-err').textContent = ''; }
   const r = e.target.closest?.('[data-resp-n],[data-resp-t]'); if (r) guardarResp(r.dataset.respN || r.dataset.respT);
   const a = e.target.closest?.('[data-area-conv]'); if (a) fetch('api/conversacion/area', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: a.dataset.areaConv, area: a.value }) }).then(() => cargar({ quieto: true })).catch(() => {});

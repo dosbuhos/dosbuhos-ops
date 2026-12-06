@@ -1096,3 +1096,13 @@ details.tabla.fija > summary { display: none; }
 .lista-de { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
 .lista-de span { font-size: .8rem; font-weight: 750; color: var(--muted); }
 .lista-de select { flex: 1; max-width: 320px; min-height: 44px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; font-weight: 700; padding: 0 12px; }
+
+/* Update sheet, compact (Eric, Dec 6): dropdowns for estado, tipo, prioridad */
+.u-hoja { gap: 14px; }
+.u-campo select, .u-campo input[type="date"] { width: 100%; min-height: 48px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; font-size: .95rem; padding: 0 12px; color-scheme: light dark; }
+.u-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.u-hoja .u-pasar { display: none; margin: 0; } .u-hoja.pasando .u-pasar { display: grid; }
+.u-nota-v { margin: -6px 0 0; font-size: .78rem; color: var(--muted); }
+.u-hoja, .u-hoja .u-campo, .u-dos > * { min-width: 0; }
+.u-campo select, .u-campo input, .u-campo textarea { max-width: 100%; min-width: 0; }
+.u-campo input[type="date"] { display: block; }

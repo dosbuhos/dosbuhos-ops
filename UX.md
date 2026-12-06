@@ -25,7 +25,9 @@ Human Interface Guidelines, Material 3) handle the same problems.
 - Errors say what happened and how to fix it, next to the thing that failed.
 
 ## 4. Choosing things
-- Up to 5 options: segmented control or tappable rows (radio list), all visible. 6 or more: a select.
+- Edit forms stay compact: status, type, priority and people are dropdowns (Eric's call, Dec 2026). Order: status,
+  what happened, when, value, then the secondary dropdowns two per row. Tappable rows only for a 2 to 3 option choice
+  that is the whole point of the screen.
 - Only show options that make sense for the current item (stages depend on the type).
 - Required input is marked and checked before saving, with the reason in plain words.
 - Labels sit above fields. Placeholder text is an example, never the label.
