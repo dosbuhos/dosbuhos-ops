@@ -119,7 +119,9 @@ export async function reporte(env, dias, ahora) {
     sinRespuesta: (!f.estado || f.estado === 'pendiente') && ahora - f.actualizada > SIN_RESPUESTA_MS ? Math.floor((ahora - f.actualizada) / 86_400_000) : 0,
     // In the pipeline with no update for five days: a quote going cold.
     sinMovimiento: PIPELINE.has(f.estado) && f.estado_en && ahora - f.estado_en > SIN_MOVIMIENTO_MS ? Math.floor((ahora - f.estado_en) / 86_400_000) : 0 });
-  const cola = vigentes.filter(enCola);
+  // Por atender follows the period picked (the red count stays current); anything in contact stays until it is closed.
+  const enPeriodo = (f) => (f.canal === 'correo' ? f.actualizada : f.creada) >= desde;
+  const cola = vigentes.filter((f) => enCola(f) && (PIPELINE.has(f.estado) || enPeriodo(f)));
   const cerradas = vigentes.filter((f) => CERRADO.has(f.estado) && (f.seguimiento || f.estado_en) && (f.estado_en || 0) >= desde);
   const lista = (f) => ({ id: f.id, canal: f.canal, fuente: f.fuente, fecha: f.creada, mensajes: f.mensajes, puntaje: f.puntaje, resuelta: f.resuelta === null ? null : !!f.resuelta,
     resultado: f.resultado, tema: f.tema, area: f.area || '', pregunta: f.pregunta, nombre: f.nombre, seguimiento: enCola(f), estado: f.estado || '',
