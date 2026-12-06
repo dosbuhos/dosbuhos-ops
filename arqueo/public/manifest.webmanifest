@@ -1,0 +1,22 @@
+{
+  "name": "Arqueo · Dos Búhos",
+  "short_name": "Arqueo",
+  "description": "Surtido y conteo del Almacén 1, conciliado contra Zoho.",
+  "lang": "es-MX",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f6f7",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "logo.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Surtir una orden", "short_name": "Surtir", "url": "./#surtir" },
+    { "name": "Contar un vino", "short_name": "Contar", "url": "./#vinos" }
+  ]
+}

@@ -81,9 +81,25 @@ async function pendientes(env) {
 
 // A count session becomes rows in three tables and nothing else: the session, its lines, and the movements that
 // explain every bottle. The balance is a view over the movements, so it can never drift from them.
-async function guardaConteo(env, yo, { tipo, ov = '', ov_id = '', cliente = '', parcial = 0, lineas }) {
+// What a saved count looked like, for a phone that sends the same count twice (it lost the answer the first time).
+async function resultadoDe(env, id) {
+  const tol = await ajustesApp(env);
+  const ls = await all(env, `SELECT l.*, s.nombre FROM conteo_linea l JOIN sku s ON s.item_id = l.item_id WHERE l.conteo_id = ? ORDER BY l.id`, id);
+  const lineas = ls.map((l) => ({ item_id: l.item_id, nombre: l.nombre, contado: l.contado, surtido: l.surtido, variacion: l.variacion,
+    primero: !!l.primero, por_explicar: !!l.por_explicar, nivel: l.primero ? 'verde' : semaforo(l.variacion, l.contado, tol) }));
+  return { id, repetido: true, lineas, rojas: lineas.filter((l) => l.nivel === 'rojo').length, por_explicar: lineas.filter((l) => l.por_explicar).length };
+}
+
+// `diferido`: the count was taken with no signal and reaches us later. Nobody is there to answer "why the difference",
+// so it is saved as counted and each difference waits in Por explicar for the person who counted it.
+// `tomado_at`: when it was counted on the floor. A wine somebody else counted after that moment keeps the later count:
+// this one still records the bottles that left, but it does not move the balance back to an older truth.
+async function guardaConteo(env, yo, { tipo, ov = '', ov_id = '', cliente = '', parcial = 0, lineas, uid = '', diferido = false, tomado_at = '' }) {
+  if (uid) { const ya = await one(env, 'SELECT id FROM conteo WHERE uid = ?', uid); if (ya) return resultadoDe(env, ya.id); }
   const tol = await ajustesApp(env);
   const hoy = hoyEn(env.TZ), at = ahora();
+  const tomado = /^\d{4}-\d\d-\d\dT/.test(tomado_at) && tomado_at < at ? tomado_at : at;
+  const dia = new Date(tomado).toLocaleDateString('en-CA', { timeZone: env.TZ || 'America/Mexico_City' });   // the day it happened
   const cat = Object.fromEntries((await skus(env, true)).map((s) => [s.item_id, s]));
 
   // Work out every line first: nothing is written until the whole count is valid.
@@ -96,11 +112,14 @@ async function guardaConteo(env, yo, { tipo, ov = '', ov_id = '', cliente = '', 
     if (contado === null) return { error: `Falta el conteo de ${s.nombre}` };
     // A wine nobody has counted yet has no balance to differ from: this count IS its opening balance.
     // Otherwise day one would show a huge "difference" on every wine and ask for a reason and a photo each time.
-    const primero = !s.contado_at;
-    const esperado = primero ? contado : s.saldo - surtido;   // the ledger's balance once the bottles are out
-    const variacion = primero ? 0 : contado - esperado;
-    const nivel = primero ? 'verde' : semaforo(variacion, contado, tol);
-    const linea = { item_id: s.item_id, nombre: s.nombre, surtido, pedido: Math.max(0, ent(l.pedido)), primero,
+    const despues = tomado < at ? await one(env, `SELECT 1 x FROM conteo_linea cl JOIN conteo c ON c.id = cl.conteo_id
+      WHERE cl.item_id = ? AND c.estado = 'cerrado' AND COALESCE(c.tomado_at, c.cerrado_at) > ? LIMIT 1`, s.item_id, tomado) : null;
+    const superado = !!despues;
+    const primero = !s.contado_at && !superado;
+    const esperado = primero || superado ? contado : s.saldo - surtido;   // the ledger's balance once the bottles are out
+    const variacion = primero || superado ? 0 : contado - esperado;
+    const nivel = primero || superado ? 'verde' : semaforo(variacion, contado, tol);
+    const linea = { item_id: s.item_id, nombre: s.nombre, surtido, pedido: Math.max(0, ent(l.pedido)), primero, superado,
       tarimas: Math.max(0, ent(l.tarimas)), cajas: Math.max(0, ent(l.cajas)), sueltas: Math.max(0, ent(l.sueltas)),
       contado, esperado, variacion, nivel, motivo: txt(l.motivo, 60), foto: txt(l.foto, 200), nota: txt(l.nota, 300) };
     linea.falta = revisa(linea, nivel);
@@ -111,26 +130,35 @@ async function guardaConteo(env, yo, { tipo, ov = '', ov_id = '', cliente = '', 
   // Blind count, two passes: the counter types the number without seeing what was expected, and only once it is in does
   // the app show the difference and ask why. Nothing is written on this pass — the same counts come back with the reasons.
   const faltan = listo.filter((l) => l.falta);
-  if (faltan.length) return { faltan: listo.map(({ nombre, item_id, contado, esperado, variacion, nivel, falta }) => ({ nombre, item_id, contado, esperado, variacion, nivel, falta })) };
+  for (const l of listo) l.por_explicar = !!(diferido && l.falta);
+  if (faltan.length && !diferido) return { faltan: listo.map(({ nombre, item_id, contado, esperado, variacion, nivel, falta }) => ({ nombre, item_id, contado, esperado, variacion, nivel, falta })) };
 
-  const c = await env.DB.prepare(`INSERT INTO conteo (tipo, ov, ov_id, cliente, estado, parcial, usuario, abierto_at, cerrado_at)
-    VALUES (?,?,?,?,'cerrado',?,?,?,?) RETURNING id`).bind(tipo, ov, ov_id, cliente, parcial ? 1 : 0, yo.email, at, at).first();
+  const c = await env.DB.prepare(`INSERT INTO conteo (tipo, ov, ov_id, cliente, estado, parcial, usuario, abierto_at, cerrado_at, uid, tomado_at)
+    VALUES (?,?,?,?,'cerrado',?,?,?,?,?,?) RETURNING id`).bind(tipo, ov, ov_id, cliente, parcial ? 1 : 0, yo.email, tomado, at, uid || null, tomado).first();
 
   const ops = [];
   for (const l of listo) {
-    ops.push(env.DB.prepare(`INSERT INTO conteo_linea (conteo_id, item_id, surtido, pedido, tarimas, cajas, sueltas, contado, esperado, variacion, motivo, foto, nota, primero)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(c.id, l.item_id, l.surtido, l.pedido, l.tarimas, l.cajas, l.sueltas, l.contado, l.esperado, l.variacion, l.motivo, l.foto, l.nota, l.primero ? 1 : 0));
+    const nota = l.superado ? ['contado después por otra persona: no cambia el saldo', l.nota].filter(Boolean).join(' · ') : l.nota;
+    ops.push(env.DB.prepare(`INSERT INTO conteo_linea (conteo_id, item_id, surtido, pedido, tarimas, cajas, sueltas, contado, esperado, variacion, motivo, foto, nota, primero, por_explicar)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(c.id, l.item_id, l.surtido, l.pedido, l.tarimas, l.cajas, l.sueltas, l.contado, l.esperado, l.variacion, l.motivo, l.foto, nota, l.primero ? 1 : 0, l.por_explicar ? 1 : 0));
     if (l.surtido > 0) ops.push(env.DB.prepare(`INSERT INTO movimiento (fecha, tipo, item_id, botellas, ov, conteo_id, usuario, creado_at)
-      VALUES (?,'salida_ov',?,?,?,?,?,?)`).bind(hoy, l.item_id, -l.surtido, ov, c.id, yo.email, at));
+      VALUES (?,'salida_ov',?,?,?,?,?,?)`).bind(dia, l.item_id, -l.surtido, ov, c.id, yo.email, at));
+    // A later count already saw these bottles gone: the salida stays in the history, and this puts them back so the
+    // balance is the later count's, not that count minus the same bottles twice.
+    if (l.superado && l.surtido > 0) ops.push(env.DB.prepare(`INSERT INTO movimiento (fecha, tipo, item_id, botellas, motivo, nota, conteo_id, usuario, creado_at)
+      VALUES (?,'ajuste_conteo',?,?,'ya incluido en un conteo posterior','llegó sin señal, después de otro conteo',?,?,?)`).bind(dia, l.item_id, l.surtido, c.id, yo.email, at));
     // The opening balance goes in as its own movement, so the ledger still explains the number.
     if (l.primero) ops.push(env.DB.prepare(`INSERT INTO movimiento (fecha, tipo, item_id, botellas, motivo, nota, conteo_id, usuario, creado_at)
-      VALUES (?,'base',?,?,'primer conteo',?,?,?,?)`).bind(hoy, l.item_id, l.contado + l.surtido, l.nota, c.id, yo.email, at));
-    else if (l.variacion !== 0) ops.push(env.DB.prepare(`INSERT INTO movimiento (fecha, tipo, item_id, botellas, motivo, nota, foto, conteo_id, usuario, creado_at)
-      VALUES (?,'ajuste_conteo',?,?,?,?,?,?,?,?)`).bind(hoy, l.item_id, l.variacion, l.motivo, l.nota, l.foto, c.id, yo.email, at));
-    ops.push(env.DB.prepare('UPDATE sku SET contado_at = ? WHERE item_id = ?').bind(hoy, l.item_id));
+      VALUES (?,'base',?,?,'primer conteo',?,?,?,?)`).bind(dia, l.item_id, l.contado + l.surtido, l.nota, c.id, yo.email, at));
+    else if (!l.superado && l.variacion !== 0) ops.push(env.DB.prepare(`INSERT INTO movimiento (fecha, tipo, item_id, botellas, motivo, nota, foto, conteo_id, usuario, creado_at)
+      VALUES (?,'ajuste_conteo',?,?,?,?,?,?,?,?)`).bind(dia, l.item_id, l.variacion, l.motivo, l.nota, l.foto, c.id, yo.email, at));
+    if (!l.superado) ops.push(env.DB.prepare('UPDATE sku SET contado_at = ? WHERE item_id = ?').bind(dia, l.item_id));
   }
-  await env.DB.batch(ops);
-  return { id: c.id, lineas: listo, rojas: listo.filter((l) => l.nivel === 'rojo').length };
+  // D1 runs a batch as one transaction; the conteo row went in just before it, so take it back out if the rest failed.
+  try { await env.DB.batch(ops); }
+  catch (e) { await env.DB.prepare('DELETE FROM conteo WHERE id = ?').bind(c.id).run().catch(() => {}); throw e; }
+  return { id: c.id, lineas: listo.map(({ falta, ...l }) => l), rojas: listo.filter((l) => l.nivel === 'rojo').length,
+    por_explicar: listo.filter((l) => l.por_explicar).length };
 }
 
 // Arqueo against Zoho, SKU by SKU. The difference is what administración has to move in Zoho.
@@ -223,8 +251,11 @@ async function plan(env) {
 async function cron(env) {
   await sincroniza(env).catch((e) => console.log('sync', String(e)));
   try {
-    const abiertas = await Z.ordenes(env, 3);
-    const f = await Z.fantasmas(env, abiertas);
+    // Orders Zoho itself marks as invoiced but never shipped: the bottles are billed, Zoho still holds them.
+    const abiertas = await Z.ordenes(env, 8);
+    const hoyMs = Date.now();
+    const f = abiertas.filter((o) => o.facturada).map((o) => ({ ...o, factura: 'facturada',
+      dias: Math.max(0, Math.floor((hoyMs - Date.parse(o.fecha || '')) / 86400000)) || 0 }));
     const at = ahora();
     if (f.length) await env.DB.batch(f.map((x) => env.DB.prepare(`INSERT INTO fantasma (ov, ov_id, cliente, fecha, botellas, factura, dias, visto_at, estado)
       VALUES (?,?,?,?,?,?,?,?, 'abierta') ON CONFLICT(ov) DO UPDATE SET botellas = excluded.botellas, factura = excluded.factura,
@@ -278,19 +309,23 @@ export default {
     try {
       // ---- what the app needs to draw itself ----
       if (p === '/api/estado') {
-        const [cfg, pend, rojas, aj, fan, sc] = await Promise.all([
+        const [cfg, pend, rojas, aj, fan, sc, pe, ap] = await Promise.all([
           ajustesApp(env),
           one(env, `SELECT COUNT(*) n FROM conteo WHERE tipo = 'surtido' AND estado = 'cerrado' AND date(cerrado_at) = date('now')`),
           one(env, `SELECT COUNT(*) n FROM conteo_linea l JOIN conteo c ON c.id = l.conteo_id WHERE l.variacion <> 0 AND l.revisado_at IS NULL`),
           one(env, `SELECT COUNT(*) n FROM ajuste WHERE estado IN ('pendiente','reabierto')`),
           one(env, `SELECT COUNT(*) n, COALESCE(SUM(botellas),0) b FROM fantasma WHERE estado = 'abierta'`),
           one(env, `SELECT COUNT(*) n FROM sin_conteo WHERE estado = 'abierta'`),
+          one(env, `SELECT COUNT(*) n FROM conteo_linea l JOIN conteo c ON c.id = l.conteo_id WHERE l.por_explicar = 1 ${yo.admin ? '' : 'AND c.usuario = ?'}`, ...(yo.admin ? [] : [yo.email])),
+          one(env, `SELECT COUNT(*) n, COALESCE(SUM(stock - disponible), 0) b FROM zoho_snapshot
+            WHERE fecha = (SELECT MAX(fecha) FROM zoho_snapshot) AND stock > disponible`),
         ]);
         const s = await salud(env);
         return json({ yo, cfg, salud: s, motivos: MOTIVOS, destinos: DESTINOS, mermas: MERMAS, origenes: ORIGENES,
           almacen: env.ALMACEN_NOMBRE, hoy: hoyEn(env.TZ), version: env.VERSION?.id || '',
           resumen: { surtidos_hoy: pend?.n || 0, variaciones_sin_revisar: rojas?.n || 0, ajustes_pendientes: aj?.n || 0,
-            fantasmas: fan?.n || 0, botellas_fantasma: fan?.b || 0, sin_conteo: sc?.n || 0 } });
+            fantasmas: fan?.n || 0, botellas_fantasma: fan?.b || 0, sin_conteo: sc?.n || 0,
+            por_explicar: pe?.n || 0, apartadas: Math.round(ap?.b || 0), vinos_apartados: ap?.n || 0 } });
       }
 
       if (p === '/api/salud') return json(await salud(env));
@@ -327,10 +362,14 @@ export default {
         if (!yo.almacen) return mal('Solo almacén y supervisores surten', 403);
         const ovId = txt(cuerpo.ov_id, 40);
         if (!/^\d+$/.test(ovId)) return mal('Falta la orden de venta');
-        const ya = await one(env, `SELECT id FROM conteo WHERE ov_id = ? AND estado = 'cerrado'`, ovId);
-        if (ya) return mal('Esa orden ya fue surtida', 409);
+        const uid = txt(cuerpo.uid, 60);
+        const mismo = uid ? await one(env, 'SELECT id FROM conteo WHERE uid = ?', uid) : null;
+        if (mismo) return json(await resultadoDe(env, mismo.id));
+        const ya = await one(env, `SELECT id, usuario FROM conteo WHERE ov_id = ? AND estado = 'cerrado'`, ovId);
+        if (ya) return mal(`Esa orden ya la surtió ${ya.usuario.split('@')[0]}`, 409);
         const r = await guardaConteo(env, yo, { tipo: 'surtido', ov: txt(cuerpo.ov, 40), ov_id: ovId,
-          cliente: txt(cuerpo.cliente, 120), parcial: cuerpo.parcial ? 1 : 0, lineas: cuerpo.lineas });
+          cliente: txt(cuerpo.cliente, 120), parcial: cuerpo.parcial ? 1 : 0, lineas: cuerpo.lineas,
+          uid, diferido: !!cuerpo.diferido, tomado_at: txt(cuerpo.tomado_at, 40) });
         return r.error ? mal(r.error) : json(r);
       }
 
@@ -338,7 +377,7 @@ export default {
         if (!yo.almacen) return mal('Solo almacén y supervisores cuentan', 403);
         const tipo = ['base', 'rotacion', 'auditoria'].includes(cuerpo.tipo) ? cuerpo.tipo : 'rotacion';
         if (tipo === 'base' && !yo.admin) return mal('La línea base la cierra un supervisor', 403);
-        const r = await guardaConteo(env, yo, { tipo, lineas: cuerpo.lineas });
+        const r = await guardaConteo(env, yo, { tipo, lineas: cuerpo.lineas, uid: txt(cuerpo.uid, 60), diferido: !!cuerpo.diferido, tomado_at: txt(cuerpo.tomado_at, 40) });
         return r.error ? mal(r.error) : json(r);
       }
 
@@ -379,6 +418,8 @@ export default {
         if (!yo.almacen) return mal('Solo almacén y supervisores registran movimientos', 403);
         const tipo = String(cuerpo.tipo || '');
         if (!MANUALES[tipo]) return mal('Tipo de movimiento inválido');
+        const uid = txt(cuerpo.uid, 60);
+        if (uid && await one(env, 'SELECT id FROM movimiento WHERE uid = ?', uid)) return json({ ok: true, repetido: true });
         const item = await one(env, 'SELECT item_id, nombre FROM sku WHERE item_id = ?', txt(cuerpo.item_id, 40));
         if (!item) return mal('SKU desconocido');
         const n = Math.abs(ent(cuerpo.botellas));
@@ -386,9 +427,10 @@ export default {
         if (tipo === 'traspaso' && !DESTINOS.includes(txt(cuerpo.destino, 40))) return mal('Falta el destino');
         if (tipo === 'merma' && !MERMAS.includes(txt(cuerpo.motivo, 40))) return mal('Falta el motivo de la merma');
         if (tipo === 'merma' && !txt(cuerpo.foto, 200)) return mal('Una merma necesita foto');
-        await env.DB.prepare(`INSERT INTO movimiento (fecha, tipo, item_id, botellas, destino, motivo, nota, foto, usuario, creado_at)
-          VALUES (?,?,?,?,?,?,?,?,?,?)`).bind(hoyEn(env.TZ), tipo, item.item_id, n * MANUALES[tipo], txt(cuerpo.destino, 40),
-          txt(cuerpo.motivo, 60), txt(cuerpo.nota, 300), txt(cuerpo.foto, 200), yo.email, ahora()).run();
+        const fecha = /^\d{4}-\d\d-\d\d$/.test(txt(cuerpo.fecha, 10)) && txt(cuerpo.fecha, 10) <= hoyEn(env.TZ) ? txt(cuerpo.fecha, 10) : hoyEn(env.TZ);
+        await env.DB.prepare(`INSERT INTO movimiento (fecha, tipo, item_id, botellas, destino, motivo, nota, foto, usuario, creado_at, uid)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?)`).bind(fecha, tipo, item.item_id, n * MANUALES[tipo], txt(cuerpo.destino, 40),
+          txt(cuerpo.motivo, 60), txt(cuerpo.nota, 300), txt(cuerpo.foto, 200), yo.email, ahora(), uid || null).run();
         return json({ ok: true });
       }
 
@@ -448,6 +490,38 @@ export default {
         const csv = ['SKU,Vino,Zoho,Arqueo,Ajuste,Descripcion']
           .concat(rows.map((r) => `"${esc(r.sku)}","${esc(r.nombre)}",${r.zoho},${r.arqueo},${r.botellas > 0 ? '+' : ''}${r.botellas},"${esc(r.descripcion)}"`)).join('\n');
         return new Response('﻿' + csv, { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="ajustes-arqueo-${hoyEn(env.TZ)}.csv"` } });
+      }
+
+      // ---- differences that arrived with nobody to explain them (counted offline) ----
+      if (p === '/api/por-explicar') {
+        return json({ lineas: await all(env, `SELECT l.id, l.item_id, l.contado, l.esperado, l.variacion, l.surtido, s.nombre, c.ov, c.cliente, c.tipo,
+            c.usuario, COALESCE(c.tomado_at, c.cerrado_at) AS tomado_at
+          FROM conteo_linea l JOIN conteo c ON c.id = l.conteo_id JOIN sku s ON s.item_id = l.item_id
+          WHERE l.por_explicar = 1 ${yo.admin ? '' : 'AND c.usuario = ?'} ORDER BY l.id DESC LIMIT 100`, ...(yo.admin ? [] : [yo.email])) });
+      }
+      if (p === '/api/explicar' && request.method === 'POST') {
+        const l = await one(env, `SELECT l.*, c.usuario FROM conteo_linea l JOIN conteo c ON c.id = l.conteo_id WHERE l.id = ? AND l.por_explicar = 1`, ent(cuerpo.id));
+        if (!l) return mal('Esa diferencia ya está explicada', 404);
+        if (!yo.admin && l.usuario !== yo.email) return mal('Solo quien contó o un supervisor', 403);
+        const motivo = txt(cuerpo.motivo, 60), foto = txt(cuerpo.foto, 200), nota = txt(cuerpo.nota, 300);
+        if (!MOTIVOS.includes(motivo)) return mal('Falta el motivo');
+        if (semaforo(l.variacion, l.contado, await ajustesApp(env)) === 'rojo' && !foto) return mal('Una diferencia de este tamaño necesita foto');
+        await env.DB.batch([
+          env.DB.prepare('UPDATE conteo_linea SET motivo = ?, nota = ?, foto = ?, por_explicar = 0 WHERE id = ?').bind(motivo, nota, foto, l.id),
+          env.DB.prepare(`UPDATE movimiento SET motivo = ?, nota = ?, foto = ? WHERE conteo_id = ? AND item_id = ? AND tipo = 'ajuste_conteo' AND motivo = ''`)
+            .bind(motivo, nota, foto, l.conteo_id, l.item_id),
+        ]);
+        return json({ ok: true });
+      }
+
+      // ---- bottles Zoho holds apart: its stock and what it says is available for sale disagree ----
+      if (p === '/api/apartadas') {
+        if (!yo.admin) return mal('Solo supervisores', 403);
+        const filas = await all(env, `SELECT z.item_id, s.nombre, z.stock, z.disponible, z.stock - z.disponible AS apartadas, z.fecha, s.contado_at,
+            COALESCE(v.botellas, 0) AS arqueo
+          FROM zoho_snapshot z JOIN sku s ON s.item_id = z.item_id LEFT JOIN saldo v ON v.item_id = z.item_id
+          WHERE z.fecha = (SELECT MAX(fecha) FROM zoho_snapshot) AND z.stock > z.disponible ORDER BY apartadas DESC`);
+        return json({ filas: filas.map((f) => ({ ...f, stock: Math.round(f.stock), disponible: Math.round(f.disponible), apartadas: Math.round(f.apartadas) })) });
       }
 
       // ---- phantom OVs ----

@@ -3,21 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#15171a">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Arqueo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Arqueo · Dos Búhos</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
 <script>/* Relative asset and API paths need the trailing slash (/arqueo/ behind the Hub). */ if (!location.pathname.endsWith('/')) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+<link rel="preload" href="fonts/geist-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/theme.css?app=arqueo">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#surtir" aria-label="Inicio"><img class="logo" src="logo.svg" alt=""></a>
+  <a class="brand" href="#surtir" aria-label="Inicio"><img class="logo" src="logo.svg" alt="" width="30" height="30"></a>
   <button class="ico" id="atras" aria-label="Volver" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-  <div class="ttl"><h1 id="titulo">Arqueo</h1><p class="note" id="sub">Almacén 1</p></div>
-  <button class="ico" id="recargar" aria-label="Actualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 6M20 5v6h-6"/></svg></button>
+  <div class="ttl"><h1 id="titulo">Arqueo</h1><p id="sub"></p></div>
+  <button class="sync ok" id="sync" aria-label="Estado de envío"></button>
+  <button class="perfil-btn" id="cuenta" aria-label="Tu cuenta"><span class="avatar">·</span></button>
 </header>
-<main id="main"><p class="note pad">Cargando…</p></main>
+<div class="banda" id="banda" role="status" hidden></div>
+<main id="main"><div class="skel"><div class="card"><span></span><span></span><span></span></div></div></main>
 <button class="fab" id="fab" aria-label="Registrar movimiento" aria-haspopup="menu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <nav class="tabs" id="tabs" aria-label="Secciones"></nav>
 <div class="pop" id="pop" role="menu" hidden></div>

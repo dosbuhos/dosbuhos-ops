@@ -46,6 +46,7 @@ export async function ordenes(env, paginas = 2) {
         botellas: Number(o.quantity || 0),
         entrega: o.delivery_method || '',
         referencia: o.reference_number || '',
+        facturada: o.invoiced_status === 'invoiced',
       });
     }
     if (!r.page_context || !r.page_context.has_more_page) break;
