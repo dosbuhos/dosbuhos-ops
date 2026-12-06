@@ -94,9 +94,9 @@ const S = { esub: 'dicen', erango: '365', efiltro: { estrellas: 0, tema: '', per
 const subC = () => (S.sub === 'eq' ? `/eq/${S.cequipo || 'todos'}` : S.sub ? `/${S.sub}` : '');
 const clave = () => (S.vista === 'e' ? `e/${S.erango}` : S.vista === 'r' ? `r/${lunesDe(S.fecha)}` : S.vista === 'c' ? `c/${S.dias}${subC()}` : `v/${S.periodo}/${S.fecha}`);
 function leerRuta() {
-  // #c/30 Bandeja · #c/30/equipos · #c/30/eq/eventos (a team's list; /a/eventos/k/correo/p/alta... filter it further)
+  // #c/30 the inboxes · #c/30/repartir · #c/30/todas · #c/30/tito · #c/30/equipos (old link: the inboxes) · #c/30/eq/eventos (a team's list; /a/eventos/k/correo/p/alta... filter it further)
   // · #c/30/tito · #c/30/conv/<id> (opens one)
-  const c = /^#c(?:\/(7|30|90))?(?:\/(tito|equipos|todas|eq\/[a-z]+))?(?:\/a\/([a-z]+))?(?:\/k\/(chat|correo))?(?:\/p\/(alta|media|baja))?(?:\/t\/(venta|reserva|servicio|proveedor))?(?:\/u\/([a-z]+))?(?:\/conv\/(.+))?$/.exec(location.hash);
+  const c = /^#c(?:\/(7|30|90))?(?:\/(tito|equipos|todas|repartir|eq\/[a-z]+))?(?:\/a\/([a-z]+))?(?:\/k\/(chat|correo))?(?:\/p\/(alta|media|baja))?(?:\/t\/(venta|reserva|servicio|proveedor))?(?:\/u\/([a-z]+))?(?:\/conv\/(.+))?$/.exec(location.hash);
   const e = /^#e(?:\/(responder|dicen|todas))?(?:\/(90|365|todo))?$/.exec(location.hash);
   if (e) { S.vista = 'e'; S.esub = e[1] || 'dicen'; S.erango = e[2] || S.erango; return; }
   if (c) { S.vista = 'c'; S.dias = Number(c[1] || S.dias); S.sub = c[2]?.startsWith('eq/') ? 'eq' : c[2] || ''; S.cequipo = c[2]?.startsWith('eq/') ? c[2].slice(3) : ''; if (!c[8]) { S.carea = c[3] || ''; S.ccanal = c[4] || ''; S.cprio = c[5] || ''; S.ctipo = c[6] || ''; S.cpersona = c[7] || (() => { try { return localStorage.getItem('pulso-lista') || ''; } catch { return ''; } })(); } S.abrirConv = c[8] ? decodeURIComponent(c[8]) : ''; return; }
@@ -846,6 +846,7 @@ function pintarConversaciones(c) {
   const lista = `<label class="lista-de"><span>Lista de</span><select data-lista><option value="">${eqActivo() ? 'Todo el equipo' : 'Todos'}</option>${deEq.map((k) => `<option value="${k}"${S.cpersona === k ? ' selected' : ''}>${esc(EQUIPO[k] || k)}</option>`).join('')}<option value="nadie"${S.cpersona === 'nadie' ? ' selected' : ''}>Sin asignar</option></select></label>`;
   h += `<section class="bloque fig ancho cola">${lista}<div class="tabs-s" role="tablist">${tabs.map(([k, t, n]) => `<button type="button" role="tab" data-cfiltro="${k}" aria-selected="${fil === k}" aria-label="${t}"><span class="t-largo">${t}</span><span class="t-corto" aria-hidden="true">${{ abiertas: 'Atender', contactados: 'Contacto', propuesta: 'Propuesta', cerradas: 'Cerradas' }[k] || t}</span><span class="cuenta-c${k === 'abiertas' && n ? ' rojo' : ''}">${num(n || 0)}</span></button>`).join('')}</div>
     ${dineroPorTema(c)}
+    <div class="m2-orden m2-orden3" role="group" aria-label="Ordenar">${[['urgentes', 'Urgentes'], ['recientes', 'Recientes'], ['valor', 'Valor']].map(([k, t]) => `<button type="button" data-orden-eq="${k}" aria-pressed="${(S.cOrdenEq || 'urgentes') === k}">${t}</button>`).join('')}</div>
     <div class="cola-ctl"><button class="btn filtrar-b${activos.length ? ' activo' : ''}" type="button" data-filtrar>${IC.filtro}Filtrar${activos.length ? ` <b>${activos.length}</b>` : ''}</button>
       <button class="btn agregar-b" type="button" data-agregar>${IC.mas || '+'}Agregar</button>
       ${c.seguimiento.length ? `<button class="btn compartir-b" type="button" data-envio>${IC.chat}Compartir</button>` : ''}</div>
@@ -872,7 +873,11 @@ function cola(c) {
   const tabs = [['abiertas', 'Por atender'], ['contactados', 'En contacto'], ['propuesta', 'Propuesta'], ['cerradas', 'Cerradas']].map(([k, t]) => [k, t, tab(k).filter((x) => pasa(x)).length]);
   const bin = tab('ignoradas').filter((x) => pasa(x)).length;
   // Waiting longest without anyone on it goes first: that is what falls through the cracks.
-  const enTab = tab(fil).slice().sort((a, b) => (fil === 'abiertas' ? (b.sinRespuesta > 0) - (a.sinRespuesta > 0) : 0));
+  // Sortable (Eric, 6 Dec 2026): Urgentes (waiting without a reply first, the longest waiting on top), Recientes, Valor.
+  const orden = S.cOrdenEq || 'urgentes';
+  const enTab = tab(fil).slice().sort((a, b) => (orden === 'recientes' ? (b.actualizada || b.fecha) - (a.actualizada || a.fecha)
+    : orden === 'valor' ? (b.valor || 0) - (a.valor || 0)
+    : (b.sinRespuesta > 0) - (a.sinRespuesta > 0) || (b.sinRespuesta || 0) - (a.sinRespuesta || 0) || (a.fecha || 0) - (b.fecha || 0)));
   const cierres = fil === 'cerradas' ? [['', 'Todas'], ['ganada', 'Ganadas'], ['perdida', 'Perdidas'], ['resuelto', 'Resueltas']].map(([k, t]) => [k, t, enTab.filter((x) => pasa(x) && (!k || x.estado === k)).length]) : [];
   return { tabs, enTab, bin, cierres, filas: enTab.filter((x) => pasa(x) && (fil !== 'cerradas' || !S.ccierre || x.estado === S.ccierre)) };
 }
@@ -1363,6 +1368,7 @@ document.addEventListener('click', (e) => {
   else if ('fquitar' in d) ponerFiltro(d.fquitar, '');
   else if ('estado' in d) cambiarEstado(d.id, d.estado, { cerrar: 'cerrar' in d });
   else if ('cfiltro' in d) { S.cfiltro = d.cfiltro; repintarConv(); }
+  else if ('ordenEq' in d) { S.cOrdenEq = d.ordenEq; repintarConv(); }
   else if ('carea' in d) ponerFiltro('area', S.carea === d.carea ? '' : d.carea);
   else if ('copiarLiga' in d) { navigator.clipboard?.writeText(ligaLista()).then(() => { el.textContent = 'Liga copiada'; setTimeout(() => repintarConv(), 1600); }).catch(() => prompt('Copia esta liga:', ligaLista())); }
   else if ('envio' in d) abrirEnvio();

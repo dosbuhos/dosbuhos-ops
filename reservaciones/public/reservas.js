@@ -121,8 +121,10 @@ export function crearReservas(H) {
       const abiertas = d.dias.filter((x) => x.pasado).flatMap((x) => x.reservas.filter((r) => estadoDe(r, x).c === 'sincerrar').map(() => x.fecha));
       if (abiertas.length) items.push({ tipo: 'abiertas', orden: ORDEN.abiertas, dia: abiertas[0], clave: `pr:abiertas:${abiertas.length}`, cuando: 'Días pasados', txt: `${cuantos(abiertas.length, 'reservación sigue abierta', 'reservaciones siguen abiertas')} en OpenTable. Márcalas como atendidas o que no llegaron.` });
     }
-    return items.filter(vigente);
+    return S.verOcultos ? items : items.filter(vigente);
   }
+  // Hidden is not solved (Eric, 6 Dec 2026): what was hidden today is counted and can be shown again; tomorrow it is back.
+  const ocultosHoy = (d, sel) => { const v = S.verOcultos; S.verOcultos = true; const n = porResolver(d, sel).filter((x) => !vigente(x)).length; S.verOcultos = v; return n; };
   // A day in the strip gets a dot when it has something to resolve (still showing), or unconfirmed bookings today or tomorrow.
   const diaConPendiente = (d, x) => !x.pasado && (porResolverDia(x, d.hoy).some(vigente)
     || (x.fecha <= sumar(d.hoy, 1) && vigente({ clave: `pr:sinconf:${x.fecha}` }) && vivas(x).some((r) => sinConf(r, x))));
@@ -218,13 +220,14 @@ export function crearReservas(H) {
   }
 
   function tenerEnCuenta(d, sel) {
-    const items = porResolver(d, sel);
-    if (!items.length) return `<section class="r2-tener vacio" aria-label="Por resolver"><p class="r2-nada">${IC.palomita}Nada por resolver ${sel.fecha === d.hoy ? 'hoy' : 'este día'} ni el resto de la semana.</p></section>`;
+    const items = porResolver(d, sel), ocultos = S.verOcultos ? 0 : ocultosHoy(d, sel);
+    const pieOcultos = ocultos ? `<button type="button" class="r2-mas" data-ver-ocultos>${cuantos(ocultos, 'oculto hasta mañana, sin resolver', 'ocultos hasta mañana, sin resolver')}: verlos</button>` : '';
+    if (!items.length) return `<section class="r2-tener vacio" aria-label="Por resolver">${ocultos ? `<p class="r2-nada">Lo que queda por resolver está oculto hasta mañana.</p>${pieOcultos}` : `<p class="r2-nada">${IC.palomita}Nada por resolver ${sel.fecha === d.hoy ? 'hoy' : 'este día'} ni el resto de la semana.</p>`}</section>`;
     const ver = S.pendTodos ? items : items.slice(0, 5);
     return `<section class="r2-tener" aria-label="Por resolver">
       <div class="r2-sec"><h2>Por resolver</h2><span>${sel.fecha === d.hoy ? 'Hoy y esta semana' : 'Este día y lo que sigue'}</span></div>
-      <ul>${ver.map((x) => `<li class="cerrable" data-aviso="${esc(x.clave)}"><button type="button" ${x.r ? `data-abrir="${esc(x.r.id)}"` : `data-rdia="${x.dia}"`}><span class="w">${esc(x.cuando)}</span><span class="t">${x.txt}</span></button><button type="button" class="aviso-x" data-cerrar-aviso="${esc(x.clave)}" aria-label="Ocultar hasta mañana">${IC.equis}</button></li>`).join('')}</ul>
-      ${items.length > 5 ? `<button type="button" class="r2-mas" data-pendientes>${S.pendTodos ? 'Ver menos' : `Ver ${num(items.length - 5)} más`}</button>` : ''}
+      <ul>${ver.map((x) => `<li class="cerrable" data-aviso="${esc(x.clave)}"><button type="button" ${x.r ? `data-abrir="${esc(x.r.id)}"` : `data-rdia="${x.dia}"`}><span class="w">${esc(x.cuando)}</span><span class="t">${x.txt}</span></button><button type="button" class="aviso-x" data-cerrar-aviso="${esc(x.clave)}" aria-label="Ocultar hasta mañana (sigue sin resolver)">${IC.equis}</button></li>`).join('')}</ul>
+      ${items.length > 5 ? `<button type="button" class="r2-mas" data-pendientes>${S.pendTodos ? 'Ver menos' : `Ver ${num(items.length - 5)} más`}</button>` : ''}${pieOcultos}
     </section>`;
   }
 
@@ -356,6 +359,7 @@ export function crearReservas(H) {
   function alTocar(el) {
     const x = el.dataset;
     if ('calendario' in x) { abrirCalendario(); return true; }
+    if ('verOcultos' in x) { S.verOcultos = true; repintar(); return true; }
     if ('sinconf' in x) { document.querySelector('.r2-fila.s-reservada')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return true; }
     if ('rmes' in x) { abrirCalendario(x.rmes); return true; }
     if ('rdia' in x) {
@@ -372,5 +376,5 @@ export function crearReservas(H) {
     return false;
   }
 
-  return { pintar, avisosDe, alTocar, selector: '[data-rdia]:not([data-abrir]),[data-calendario],[data-rmes],[data-sinconf]' };
+  return { pintar, avisosDe, alTocar, selector: '[data-rdia]:not([data-abrir]),[data-calendario],[data-rmes],[data-sinconf],[data-ver-ocultos]' };
 }

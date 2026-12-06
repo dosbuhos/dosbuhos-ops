@@ -1,9 +1,11 @@
-// Mensajes, redesigned (Dec 2026): who needs a person, and on whose list. Three pages under one header:
-//   Bandeja   what just arrived: Pulso already gave each one an owner (Eventos: Luis...); Diana confirms with one tap,
-//             picks someone else from the dropdown, ignores it, or joins it to the same person's other conversation
-//   Equipos   one card per team: who hasn't been answered, the oldest, the money in play, a reminder and the team's link;
-//             tapping a team opens its list (the pipeline: Por atender, En contacto, Propuesta, Cerradas)
-//   Tito      how the chatbot answers (lives in app.js: pintarSaludTito)
+// Mensajes (Eric, 6 Dec 2026: "how would an omni inbox or a CRM handle this?"). The landing page is a list of inboxes,
+// like a mail app's mailboxes, in the order they matter, each with its count; a tap opens that list, which has a back
+// link and nothing else on top. No row of page buttons.
+//   Por repartir        what just arrived, for Diana (or whoever opens it first) to give an owner
+//   Todos los equipos   every open conversation of every team: the pipeline as one list
+//   one row per team    that team's mini CRM (Eventos: Luis and Melanie...), its reminder and its no-login link
+//   Salud de Tito       how the chatbot answers, and where a person has to step in (app.js: pintarSaludTito)
+//   Todas               every conversation, searchable; the ones that need a person on top
 // Staff-facing text in Spanish. Built with the same helpers as the rest of the app (passed in from app.js).
 
 export function crearMensajes(H) {
@@ -19,12 +21,12 @@ export function crearMensajes(H) {
   const canal = (x) => (x.canal === 'correo' ? 'Correo' : x.canal === 'manual' ? 'Agregada a mano' : fuenteTxt(x.fuente));
   const gente = (e) => e.gente.map((k) => corto(k)).join(' y ');
 
-  // ---------- Header: title, one line on what this page is for, and the three pages ----------
+  // ---------- Header: on the landing page the title; on a list, back to Mensajes, its name and what it is for ----------
+  const atras = (c) => `<a class="m2-atras" href="#c/${c.dias}">${IC.der.replace('<svg', '<svg style="transform:scaleX(-1)"')}Mensajes</a>`;
   function cabecera(c, sub) {
-    const paginas = [['', 'Bandeja', porRepartir(c).length], ['equipos', 'Equipos', 0], ['todas', 'Todas', 0], ['tito', '<span class="t-largo">Salud de Tito</span><span class="t-corto">Tito</span>', 0]];
-    const que = { '': 'Lo que llega, a quien le toca', equipos: 'Quién tiene qué, y quién no ha contestado', todas: 'Cada conversación, con las que necesitan a alguien arriba', tito: 'Cómo contesta Tito y qué arreglarle' }[sub] ?? '';
-    return `<header class="m2-top"><div class="m2-t"><h1>Mensajes</h1><p>${que}</p></div>
-      <nav class="m2-seg" aria-label="Páginas de Mensajes">${paginas.map(([k, t, n]) => `<a href="#c/${c.dias}${k ? `/${k}` : ''}"${sub === k ? ' aria-current="page"' : ''}>${t}${n ? ` <b>${num(n)}</b>` : ''}</a>`).join('')}</nav></header>`;
+    if (!sub) return `<header class="m2-top"><div class="m2-t"><h1>Mensajes</h1><p>Lo que llega por chat y correo, quién lo tiene y cómo va Tito</p></div></header>`;
+    const [t, que] = { repartir: ['Por repartir', 'Lo nuevo, para darle a cada conversación su dueño'], todas: ['Todas las conversaciones', 'Cada una completa; las que necesitan a alguien, arriba'], tito: ['Salud de Tito', 'Cómo contesta el asistente y dónde tiene que entrar alguien'] }[sub] || ['Mensajes', ''];
+    return `<header class="m2-top m2-top-eq">${atras(c)}<div class="m2-t"><h1>${t}</h1><p>${que}</p></div></header>`;
   }
 
   // ---------- Bandeja ----------
@@ -61,42 +63,52 @@ export function crearMensajes(H) {
     const tarde = c.seguimiento.filter((x) => abierta(x) && x.sinRespuesta > 0);
     const vieja = tarde.reduce((m, x) => (x.sinRespuesta > (m?.sinRespuesta || 0) ? x : m), null);
     const nEq = new Set(tarde.map((x) => x.equipo || 'otro')).size;
-    const alarma = tarde.length ? `<a class="m2-alarma" href="#c/${c.dias}/equipos"><b>${num(tarde.length)}</b><span><strong>${tarde.length === 1 ? 'persona espera' : 'personas esperan'} respuesta${nEq > 1 ? ` en ${num(nEq)} equipos` : ''}</strong>
+    const alarma = tarde.length ? `<a class="m2-alarma" href="#c/${c.dias}/eq/todos"><b>${num(tarde.length)}</b><span><strong>${tarde.length === 1 ? 'persona espera' : 'personas esperan'} respuesta${nEq > 1 ? ` en ${num(nEq)} equipos` : ''}</strong>
       <small>La que más lleva: ${cuantos(vieja.sinRespuesta, 'día', 'días')}${vieja.equipo && equipos()[vieja.equipo] ? `, en ${esc(equipos()[vieja.equipo].nombre)}` : ''}</small></span>${IC.der}</a>` : '';
     const listas = nuevas.filter((x) => x.asignado).length;
     const lista = nuevas.length
       ? `<section class="m2-sec"><div class="m2-sec-t"><h2>Por repartir <span>${num(nuevas.length)}</span></h2><p>Pulso sugiere a quién le toca. <b>Asignar</b> la pone en la lista de esa persona; <b>Ya se atendió</b> la cierra diciendo quién la atendió.</p></div>
           <ul class="m2-lista">${nuevas.map(tarjetaNueva).join('')}</ul>
           ${listas > 1 ? `<button type="button" class="btn m2-todas" data-confirmar-todas>Asignar las ${num(listas)} como sugiere Pulso</button>` : ''}</section>`
-      : `<section class="m2-sec m2-vacio"><h2>Todo está repartido</h2><p>Lo nuevo que llegue por chat o correo aparece aquí con una sugerencia de a quién le toca.</p><a class="btn" href="#c/${c.dias}/equipos">Ver equipos</a></section>`;
+      : `<section class="m2-sec m2-vacio"><h2>Todo está repartido</h2><p>Lo nuevo que llegue por chat o correo aparece aquí con una sugerencia de a quién le toca.</p><a class="btn" href="#c/${c.dias}/eq/todos">Ver todos los equipos</a></section>`;
     return alarma + lista;
   }
 
-  // ---------- Equipos ----------
-  function equiposPag(c) {
+  // ---------- The landing page: every inbox, in the order it matters ----------
+  // Each row: the inbox, who it belongs to, how it is going (in process, money in play), and on the right the number
+  // that asks for action, red when someone is waiting. Por repartir sits on top for Diana; then all the teams together
+  // and each team; then Tito; then the full archive.
+  function filasEquipos(c) {
     const abiertas = c.seguimiento.filter(abierta);
-    const filas = Object.entries(equipos()).map(([k, e]) => {
+    return Object.entries(equipos()).map(([k, e]) => {
       const xs = c.seguimiento.filter((x) => x.equipo === k), sin = abiertas.filter((x) => x.equipo === k);
       const vieja = sin.reduce((m, x) => Math.max(m, Math.floor((Date.now() - x.fecha) / DIA)), 0);
-      const juego = xs.reduce((a, x) => a + (x.valor || 0), 0);
-      return { k, e, xs, sin, vieja, juego };
+      return { k, e, xs, sin, vieja, proceso: xs.filter((x) => PIPELINE.has(x.estado)).length, juego: xs.reduce((a, x) => a + (x.valor || 0), 0) };
     });
-    const total = { sin: abiertas.length, juego: c.seguimiento.reduce((a, x) => a + (x.valor || 0), 0) };
-    const liga = (k) => S.datos?.ligasEq?.[k] || '';
-    const recordatorio = (f) => {
-      const hola = f.e.primero ? `Hola ${corto(f.e.primero)}` : 'Hola';
-      return `${hola}, en ${f.e.nombre} hay ${cuantos(f.sin.length, 'persona esperando', 'personas esperando')} respuesta${f.vieja > 1 ? `; la que más lleva, ${f.vieja} días` : ''}. Aquí está la lista para contestar y actualizar (no hace falta iniciar sesión):\n${liga(f.k)}`;
-    };
-    const tarjeta = (f) => {
-      const sinNadie = !f.e.gente.length, rojo = f.sin.length > 0;
-      return `<li class="m2-eq${rojo ? ' rojo' : ''}${sinNadie ? ' sin-gente' : ''}">
-        <a class="m2-eq-cab" href="#c/${c.dias}/eq/${f.k}"><span class="m2-eq-n"><b>${esc(f.e.nombre)}</b><small>${sinNadie ? 'Nadie tiene este equipo todavía' : esc(gente(f.e))}</small></span>
-          <span class="m2-eq-cifra"><b>${num(f.sin.length)}</b><small>${f.sin.length ? 'sin respuesta' : 'al día'}</small></span></a>
-        <p class="m2-eq-dato"><span${f.vieja >= 7 ? ' class="mal"' : ''}>${f.sin.length ? `La más vieja: ${f.vieja ? cuantos(f.vieja, 'día', 'días') : 'de hoy'}` : f.xs.length ? `${cuantos(f.xs.length, 'abierta', 'abiertas')}, todas con respuesta` : 'Nada abierto'}</span>${f.juego ? `<span><b title="${mxn(f.juego)}">${mxnCorto(f.juego)}</b> en juego</span>` : ''}</p>
-        ${liga(f.k) && !sinNadie ? `<div class="m2-eq-acc">${f.sin.length ? `<a class="btn pri" href="https://wa.me/?text=${encodeURIComponent(recordatorio(f))}" target="_blank" rel="noopener" aria-label="Mandar recordatorio por WhatsApp">${IC.chat}Recordatorio</a>` : ''}<button type="button" class="btn" data-copiar-eq="${esc(f.k)}">${IC.copiar}Copiar liga</button></div>` : ''}</li>`;
-    };
-    return `<a class="m2-todo" href="#c/${c.dias}/eq/todos"><span><b>Todos los equipos</b><small>${cuantos(total.sin, 'sin respuesta', 'sin respuesta')}${total.juego ? ` · ${mxnCorto(total.juego)} en juego` : ''}</small></span>${IC.der}</a>
-      <ul class="m2-eqs">${filas.sort((a, b) => b.sin.length - a.sin.length || b.juego - a.juego).map(tarjeta).join('')}</ul>`;
+  }
+  const buzon = (href, titulo, sub, datos, n, { rojo = false, etiqueta = 'sin respuesta', grande = false } = {}) => `<li><a class="m2-bz${grande ? ' grande' : ''}${rojo ? ' rojo' : ''}" href="${href}">
+      <span class="m2-bz-t"><b>${titulo}</b>${sub ? `<small>${sub}</small>` : ''}${datos ? `<span class="m2-bz-d">${datos}</span>` : ''}</span>
+      ${n == null ? '' : `<span class="m2-bz-n"><b>${num(n)}</b><small>${etiqueta}</small></span>`}${IC.der}</a></li>`;
+  function inicio(c) {
+    const nuevas = porRepartir(c).length, filas = filasEquipos(c), abiertas = c.seguimiento.filter(abierta);
+    const proceso = c.seguimiento.filter((x) => PIPELINE.has(x.estado)).length, juego = c.seguimiento.reduce((a, x) => a + (x.valor || 0), 0);
+    const datos = (f) => [f.sin.length && f.vieja ? `<span class="${f.vieja >= 7 ? 'mal' : ''}">La más vieja: ${cuantos(f.vieja, 'día', 'días')}</span>` : '', f.proceso ? `${num(f.proceso)} en proceso` : '', f.juego ? `<span title="${mxn(f.juego)}">${mxnCorto(f.juego)} en juego</span>` : ''].filter(Boolean).join(' · ');
+    const r = c.resumen || {};
+    return `<ul class="m2-bzs">${buzon(`#c/${c.dias}/repartir`, 'Por repartir', nuevas ? 'Lo nuevo, con la persona que Pulso sugiere' : 'Todo está repartido', '', nuevas, { rojo: nuevas > 0, etiqueta: nuevas === 1 ? 'nueva' : 'nuevas', grande: true })}</ul>
+      <section class="m2-sec-bz"><h2>Equipos</h2><ul class="m2-bzs">
+        ${buzon(`#c/${c.dias}/eq/todos`, 'Todos los equipos', 'Todo lo abierto en una lista', [proceso ? `${num(proceso)} en proceso` : '', juego ? `<span title="${mxn(juego)}">${mxnCorto(juego)} en juego</span>` : ''].filter(Boolean).join(' · '), abiertas.length, { rojo: abiertas.length > 0 })}
+        ${filas.sort((a, b) => b.sin.length - a.sin.length || b.juego - a.juego).map((f) => buzon(`#c/${c.dias}/eq/${f.k}`, esc(f.e.nombre), f.e.gente.length ? esc(gente(f.e)) : 'Nadie tiene este equipo todavía', datos(f), f.sin.length, { rojo: f.sin.length > 0 })).join('')}</ul></section>
+      <section class="m2-sec-bz"><h2>Tito, el asistente</h2><ul class="m2-bzs">
+        ${buzon(`#c/${c.dias}/tito`, 'Salud de Tito', `Últimos ${num(c.dias)} días`, r.calificadas ? `${r.puntaje == null ? '' : `${r.puntaje.toFixed(1)} de 5 · `}${r.resueltas == null ? '' : `${r.resueltas}% obtuvo lo que buscaba`}` : 'Sin conversaciones calificadas', r.malas ?? null, { rojo: r.malas > 0, etiqueta: 'no resolvió' })}</ul></section>
+      <section class="m2-sec-bz"><ul class="m2-bzs">${buzon(`#c/${c.dias}/todas`, 'Todas las conversaciones', 'Buscar y leer cualquiera, completa', '', null)}</ul></section>`;
+  }
+  // A team's own actions, at the top of its list: a WhatsApp reminder when someone is waiting, and its no-login link.
+  function accionesEquipo(c, k) {
+    const f = filasEquipos(c).find((x) => x.k === k), liga = S.datos?.ligasEq?.[k] || '';
+    if (!f || !liga || !f.e.gente.length) return '';
+    const hola = f.e.primero ? `Hola ${corto(f.e.primero)}` : 'Hola';
+    const texto = `${hola}, en ${f.e.nombre} hay ${cuantos(f.sin.length, 'persona esperando', 'personas esperando')} respuesta${f.vieja > 1 ? `; la que más lleva, ${f.vieja} días` : ''}. Aquí está la lista para contestar y actualizar (no hace falta iniciar sesión):\n${liga}`;
+    return `<div class="m2-eq-acc">${f.sin.length ? `<a class="btn pri" href="https://wa.me/?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">${IC.chat}Recordatorio por WhatsApp</a>` : ''}<button type="button" class="btn" data-copiar-eq="${esc(k)}">${IC.copiar}Copiar la liga del equipo</button></div>`;
   }
 
   // ---------- Todas: one inbox of every conversation, in full ----------
@@ -144,8 +156,8 @@ export function crearMensajes(H) {
   // ---------- A team's own page: back to Equipos, the team, then the pipeline list (painted by app.js) ----------
   function cabeceraEquipo(c, k) {
     const e = equipos()[k];
-    return `<header class="m2-top m2-top-eq"><a class="m2-atras" href="#c/${c.dias}/equipos">${IC.der.replace('<svg', '<svg style="transform:scaleX(-1)"')}Equipos</a>
-      <div class="m2-t"><h1>${esc(e ? e.nombre : 'Todos los equipos')}</h1><p>${e ? (e.gente.length ? esc(gente(e)) : 'Nadie tiene este equipo todavía') : 'Todo lo abierto, de todos los equipos'}</p></div></header>`;
+    return `<header class="m2-top m2-top-eq">${atras(c)}
+      <div class="m2-t"><h1>${esc(e ? e.nombre : 'Todos los equipos')}</h1><p>${e ? (e.gente.length ? esc(gente(e)) : 'Nadie tiene este equipo todavía') : 'Todo lo abierto, de todos los equipos'}</p></div></header>${e ? accionesEquipo(c, k) : ''}`;
   }
 
   // ---------- Actions ----------
@@ -216,9 +228,10 @@ export function crearMensajes(H) {
   }
 
   function pintar(c, main, sub) {
-    if (sub === 'equipos') main.innerHTML = `<div class="m2">${cabecera(c, 'equipos')}${equiposPag(c)}</div>`;
-    else if (sub === 'todas') main.innerHTML = `<div class="m2">${cabecera(c, 'todas')}${todasPag(c)}</div>`;
-    else main.innerHTML = `<div class="m2">${cabecera(c, '')}${c.estado?.error ? avisoC('conv-error', `${IC.alerta}<p><b>No se pudieron leer las conversaciones nuevas.</b> Se reintenta solo cada hora.</p>`, 'r2-aviso') : ''}${bandeja(c)}</div>`;
+    const error = c.estado?.error ? avisoC('conv-error', `${IC.alerta}<p><b>No se pudieron leer las conversaciones nuevas.</b> Se reintenta solo cada hora.</p>`, 'r2-aviso') : '';
+    if (sub === 'todas') main.innerHTML = `<div class="m2">${cabecera(c, 'todas')}${todasPag(c)}</div>`;
+    else if (sub === 'repartir') main.innerHTML = `<div class="m2">${cabecera(c, 'repartir')}${error}${bandeja(c)}</div>`;
+    else main.innerHTML = `<div class="m2">${cabecera(c, '')}${error}${inicio(c)}</div>`;              // '' and the old 'equipos'
   }
 
   return { pintar, cabecera, cabeceraEquipo, alTocar, alCambiar, alEscribir, porRepartir, selector: '[data-elegir-ruta],[data-confirmar],[data-atendida],[data-confirmar-todas],[data-copiar-eq],[data-orden-todas]' };
