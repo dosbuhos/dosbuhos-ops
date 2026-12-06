@@ -42,12 +42,22 @@ Nothing is synced twice. The Growth Terminal already keeps everything in its D1 
 | Old point of sale, daily totals to Aug 2026 | `pos_daily_history` (growth) | loaded once |
 | Stripe prepayments of OpenTable experiences | `stripe_payments` (growth) | growth, every 15 min |
 | Guest name, phone, email per reservation | `guests` (reservaciones) | this app, every 15 min |
+| Team inboxes' sent mail (headers only) | marks `conversaciones` "En contacto" | this app, hourly (`src/correo.js`) |
+| bodega.dosbuhos@gmail.com, full read | `conversaciones` (canal `correo`), `cuentas_correo` | this app, hourly (`src/bodega.js`) |
 
 **Guests.** Growth Terminal deliberately holds no guest identities. This app gets them from Klaviyo through the growth
 Worker's `KlaviyoGuests` entrypoint (binding `GUESTS`; growth holds the key and hands over only the confirmation number,
 the reserved time and the booker's name, email and phone). `src/huespedes.js` reads what is new on the cron, and at most
 every three minutes when the manifest finds a reservation without a guest. A guest is deleted 90 days after the visit
 (`RETENCION_DIAS`); the data stays in OpenTable and Klaviyo. Everyone the Hub lets in sees names and contact details.
+
+**Bodega inbox.** The winery's old Gmail is read in full (scope `gmail.readonly`) after a one-time Google sign-in that an
+admin starts from `GET /api/correo/bodega` (it returns the link; Google returns to `/auth/gmail`, which checks the signed
+state and that the account is bodega.dosbuhos@gmail.com). The refresh token is kept AES-GCM encrypted with a key derived
+from the Hub secret. Each hour new primary-inbox threads (first run: last 30 days) become conversations `gm:<threadId>`;
+Claude sorts them (business or not, tag, who, what they want, does someone need to answer, priority). A thread whose last
+message is ours is marked "En contacto"; a new message from the person reopens it. Mail is not counted in Tito's grades.
+Non-business mail is deleted after 120 days. If Google withdraws the permission, the error shows and the sign-in is redone.
 
 ## What the screen is honest about
 
@@ -75,6 +85,11 @@ every three minutes when the manifest finds a reservation without a guest. A gue
 | `POST /api/conversacion/estado` | `{id, estado, nota}`: pendiente, contactado, resuelto, descartado or '' (everyone) |
 | `POST /api/responsable` | `{area, nombre, telefono}`: who gets each tag's list by WhatsApp (editor, admin) |
 | `POST /api/conversaciones/sincronizar` | Read and grade now (admins) |
+| `POST /api/conversaciones/correo` | Check the team inboxes' sent mail now (admins) |
+| `GET /api/correo/bodega` | bodega@ connection status and its Google sign-in link (admins) |
+| `POST /api/correo/bodega` | Read the bodega@ inbox now (admins) |
+| `GET /auth/gmail` | Google's return from the bodega@ sign-in (no Hub login; signed state) |
+| `GET /s/<token>` | No-login follow-up list of one tag (signed link) |
 | anything else | Static files in `public/` (no data in them) |
 
 The API answers only requests signed by the Hub (`X-DB-User` + signature, `src/hub-auth.js`), with `cache-control: no-store`.
@@ -86,8 +101,8 @@ also see sales.
 - `DB`: D1 `reservaciones` (migrations in `migrations/`; apply to the remote database and record in `d1_migrations`).
 - `GROWTH`: D1 `growth`, read-only use. Its migrations stay in `growth/`.
 - `GUESTS`: service binding to `growth`, entrypoint `KlaviyoGuests`. The growth Worker has to be deployed first.
-- `HUB_SESSION_SECRET`, `CHATBASE_API_KEY`, `ANTHROPIC_API_KEY`: account Secrets Store.
-- Vars: `CHATBASE_AGENT_ID` (Tito Alba), `AI_MODEL` (grader, default `claude-sonnet-5-5`).
+- `HUB_SESSION_SECRET`, `CHATBASE_API_KEY`, `ANTHROPIC_API_KEY`, `GMAIL_SA_KEY` (service account, team inboxes' headers), `GMAIL_OAUTH_SECRET` (OAuth client "Pulso - correo Bodega"): account Secrets Store.
+- Vars: `CHATBASE_AGENT_ID` (Tito Alba), `AI_MODEL` (grader, default `claude-sonnet-5-5`), `CORREO_BUZONES`, `GMAIL_OAUTH_CLIENT`.
 - Cron: every 15 minutes (guests); the :04 run also reads Chatbase's export endpoint (the only one that returns
   widget, Instagram and Messenger chats); every run grades up to 25 waiting conversations, newest first. Transcripts and contacts are cleared after 120 days.
 - Secrets on the Worker itself: none.

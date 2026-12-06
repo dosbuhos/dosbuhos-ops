@@ -26,7 +26,9 @@
     // Claude grades each finished conversation (src/calificar.js).
     { "binding": "ANTHROPIC_API_KEY", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "ANTHROPIC_API_KEY" },
     // Google service account pulso-correo (JSON): reads only the headers of the team inboxes' sent mail (src/correo.js).
-    { "binding": "GMAIL_SA_KEY", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "GMAIL_SA_KEY" }
+    { "binding": "GMAIL_SA_KEY", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "GMAIL_SA_KEY" },
+    // OAuth client secret of "Pulso - correo Bodega": full read of bodega.dosbuhos@gmail.com after its one-time sign-in (src/bodega.js).
+    { "binding": "GMAIL_OAUTH_SECRET", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "GMAIL_OAUTH_SECRET" }
   ],
   // UTC, every 15 minutes: read new guests from Klaviyo and delete those whose visit was more than 90 days ago.
   // The :04 run each hour also reads and grades the bots' conversations (src/conversaciones.js).
@@ -39,10 +41,12 @@
     // Model that grades conversations.
     "AI_MODEL": "claude-sonnet-5-5",
     // Team inboxes whose sent mail marks chat follow-ups "En contacto" (src/correo.js).
-    "CORREO_BUZONES": "reservaciones@dosbuhos.com,eventos@dosbuhos.com,melanie@dosbuhos.com"
+    "CORREO_BUZONES": "reservaciones@dosbuhos.com,eventos@dosbuhos.com,melanie@dosbuhos.com",
+    // OAuth client id of "Pulso - correo Bodega" in Google Cloud project dos-buhos (public; its secret is in the store).
+    "GMAIL_OAUTH_CLIENT": "700169529332-3a7ipthlevpq2dee2sn2pgrg13opqi2k.apps.googleusercontent.com"
   }
   // Secrets (Worker → Settings → Variables and Secrets):
-  //   None here. From the account Secrets Store: HUB_SESSION_SECRET, CHATBASE_API_KEY, ANTHROPIC_API_KEY.
+  //   None here. From the account Secrets Store: HUB_SESSION_SECRET, CHATBASE_API_KEY, ANTHROPIC_API_KEY, GMAIL_SA_KEY, GMAIL_OAUTH_SECRET.
   //   Klaviyo's key stays on the growth Worker.
   // Local dev: .dev.vars with ENVIRONMENT=dev, DEV_USER=you@example.com, DEV_ROLE=admin|editor|viewer (see README).
 }

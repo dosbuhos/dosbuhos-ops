@@ -32,7 +32,7 @@ export async function guardar(db, convs) {
 /** Grades up to `max` finished conversations, oldest first, a few per call to Claude. */
 export async function calificarPendientes(env, ahora, { max = POR_CORRIDA, datos = null, fetcher = fetch } = {}) {
   const cola = await todos(env.DB, `SELECT id, canal, fuente, transcripcion, contacto FROM conversaciones
-    WHERE calificada IS NULL AND intentos < 3 AND transcripcion <> '' AND actualizada < ? ORDER BY actualizada DESC LIMIT ?`, ahora - QUIETA_MS, max);
+    WHERE calificada IS NULL AND intentos < 3 AND transcripcion <> '' AND canal <> 'correo' AND actualizada < ? ORDER BY actualizada DESC LIMIT ?`, ahora - QUIETA_MS, max);
   if (!cola.length) return { calificadas: 0 };
   const instrucciones = datos ?? (await instruccionesTito(env, fetcher));
   let calificadas = 0, error = '';
@@ -82,13 +82,15 @@ export async function reporte(env, dias, ahora) {
   const db = env.DB, desde = ahora - dias * DIA;
   const filas = await todos(db, `SELECT id, canal, fuente, creada, actualizada, mensajes, contacto, calificada, puntaje, resuelta, resultado, tema, pregunta, resumen, problemas, seguimiento, motivo, atendida, nombre, quien, prioridad, area, estado, nota, atiende, estado_en
     FROM conversaciones WHERE creada >= ? ORDER BY creada DESC`, Math.min(desde, ahora - 84 * DIA));
-  const periodo = filas.filter((f) => f.creada >= desde), cal = periodo.filter((f) => f.calificada && f.resultado !== 'fuera_de_tema');
+  const periodo = filas.filter((f) => f.creada >= desde && !(f.canal === 'correo' && f.resultado === 'fuera_de_tema'));
+  // Tito's report card counts his chats only; emails (canal 'correo') join the follow-up list but are not graded as the bot.
+  const cal = periodo.filter((f) => f.canal !== 'correo' && f.calificada && f.resultado !== 'fuera_de_tema');
   const est = (await uno(db, "SELECT * FROM conv_sync WHERE canal='chat'")) || {};
-  const pendientes = (await uno(db, 'SELECT COUNT(*) AS n FROM conversaciones WHERE calificada IS NULL AND intentos < 3 AND transcripcion <> \'\''))?.n || 0;
+  const pendientes = (await uno(db, 'SELECT COUNT(*) AS n FROM conversaciones WHERE calificada IS NULL AND intentos < 3 AND canal <> \'correo\' AND transcripcion <> \'\''))?.n || 0;
 
   // Weekly trend: the score and the share resolved, so a fix to the bot shows up as a step.
   const semanas = new Map();
-  for (const f of filas) if (f.calificada && f.resultado !== 'fuera_de_tema') { const k = lunes(f.creada), s = semanas.get(k) || []; s.push(f); semanas.set(k, s); }
+  for (const f of filas) if (f.canal !== 'correo' && f.calificada && f.resultado !== 'fuera_de_tema') { const k = lunes(f.creada), s = semanas.get(k) || []; s.push(f); semanas.set(k, s); }
   const tendencia = [];
   for (let i = 11; i >= 0; i--) { const k = lunes(ahora - i * 7 * DIA), s = semanas.get(k) || [];
     tendencia.push({ semana: k, n: s.length, puntaje: promedio(s.map((x) => x.puntaje)), resueltas: pctDe(s.filter((x) => x.resuelta).length, s.length) }); }

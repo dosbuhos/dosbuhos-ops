@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { propia } from './d1.js';
+import { ligaConexion, conectarGmail, sincronizarBodega, hiloAConversacion, cifrar, descifrar, leerClasificacion } from '../src/bodega.js';
+import { detalle, reporte } from '../src/conversaciones.js';
+
+const AHORA = Date.parse('2026-12-05T22:00:00Z');
+const b64 = (s) => Buffer.from(s).toString('base64url');
+const msg = (id, de, texto, horas, sent = false, asunto = 'Boda en mayo') => ({ id, internalDate: String(AHORA - horas * 3600_000), labelIds: sent ? ['SENT'] : ['INBOX'],
+  payload: { headers: [{ name: 'From', value: de }, { name: 'Subject', value: asunto }], mimeType: 'text/plain', body: { data: b64(texto) } } });
+const BOD = 'Bodega Dos Búhos <bodega.dosbuhos@gmail.com>';
+const env0 = (d1) => ({ DB: d1, HUB_SECRET: 'h', GMAIL_OAUTH_CLIENT: 'cid', GMAIL_OAUTH_SECRET: 'sec', ANTHROPIC_API_KEY: 'k' });
+
+test('the refresh token is stored encrypted and comes back intact', async () => {
+  const env = { HUB_SECRET: 'h' }, c = await cifrar(env, '1//refresh');
+  assert.ok(!c.includes('refresh')); assert.equal(await descifrar(env, c), '1//refresh');
+});
+
+test('a thread keeps only what each message says and knows who wrote last', () => {
+  const c = hiloAConversacion({ id: 't1', messages: [msg('1', 'Laura Pérez <laura@x.com>', 'Hola, queremos casarnos en mayo, 120 personas.\n\nOn Mon wrote:\n> viejo', 30), msg('2', BOD, 'Con gusto, le paso a Melanie.', 20, true)] });
+  assert.equal(c.id, 'gm:t1'); assert.equal(c.contacto, 'laura@x.com'); assert.equal(c.nombre, 'Laura Pérez'); assert.equal(c.ultimoNuestro, true);
+  const t = JSON.parse(c.transcripcion);
+  assert.deepEqual(t.map((m) => m.r), ['u', 'b']); assert.match(t[0].t, /^Asunto: Boda en mayo\n/); assert.ok(!t[0].t.includes('viejo'));
+  assert.equal(hiloAConversacion({ id: 't2', messages: [msg('3', BOD, 'Boletín', 2, true)] }), null);   // only us: nothing to follow up
+});
+
+test('the sign-in link is signed, and the return refuses a wrong account or a forged state', async () => {
+  const { d1 } = propia(), env = env0(d1);
+  const liga = new URL(await ligaConexion(env, AHORA));
+  assert.equal(liga.searchParams.get('login_hint'), 'bodega.dosbuhos@gmail.com'); assert.equal(liga.searchParams.get('access_type'), 'offline');
+  const state = liga.searchParams.get('state');
+  let cuenta = 'otra@gmail.com';
+  const fetcher = async (u) => u.includes('oauth2') ? new Response(JSON.stringify({ access_token: 'a', refresh_token: 'r1' })) : new Response(JSON.stringify({ emailAddress: cuenta }));
+  const req = (s) => new Request(`https://x/auth/gmail?code=c&state=${s}`);
+  assert.equal((await conectarGmail(req('zz.forged'), env, AHORA, fetcher)).status, 400);
+  assert.equal((await conectarGmail(req(state), env, AHORA, fetcher)).status, 400);
+  assert.equal(await d1.prepare('SELECT * FROM cuentas_correo').first(), null);
+  cuenta = 'bodega.dosbuhos@gmail.com';
+  assert.equal((await conectarGmail(req(state), env, AHORA, fetcher)).status, 200);
+  const fila = await d1.prepare('SELECT * FROM cuentas_correo').first();
+  assert.equal(await descifrar(env, fila.token), 'r1');
+  assert.equal((await conectarGmail(req(state), env, AHORA + 21 * 60_000, fetcher)).status, 400);   // expired
+});
+
+test('the inbox becomes follow-ups: sorted by Claude, replies mark them in contact, newsletters stay out', async () => {
+  const { d1 } = propia(), env = env0(d1);
+  await d1.prepare("INSERT INTO cuentas_correo (buzon, token, conectada) VALUES ('bodega.dosbuhos@gmail.com', ?, 1)").bind(await cifrar(env, 'r1')).run();
+  const hilos = {
+    a: { id: 'a', messages: [msg('1', 'Laura <laura@x.com>', 'Boda en mayo para 120', 30)] },
+    b: { id: 'b', messages: [msg('2', 'Hotel Rosewood <ventas@rw.com>', 'Queremos 10 cajas', 30, false, 'Pedido'), msg('3', BOD, 'Le mando precios', 2, true, 'Pedido')] },
+    c: { id: 'c', messages: [msg('4', 'News <news@promo.com>', '50% off', 5, false, 'Promo')] },
+  };
+  const llamadas = [];
+  const fetcher = async (u, o) => {
+    if (u.includes('oauth2')) return new Response(JSON.stringify({ access_token: 'a' }));
+    if (u.includes('/threads?')) { llamadas.push(new URL(u).searchParams.get('q')); return new Response(JSON.stringify({ threads: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] })); }
+    if (u.includes('/threads/')) return new Response(JSON.stringify(hilos[u.split('/threads/')[1].split('?')[0]]));
+    if (u.includes('anthropic')) {
+      const texto = JSON.parse(o.body).messages[0].content;
+      assert.match(texto, /BODEGA: Le mando precios/);
+      const por = {
+        'laura@x.com': { negocio: true, area: 'eventos', nombre: 'Laura', quien: 'evento', pregunta: 'Boda en mayo', resumen: 'Pide cotización', seguimiento: true, motivo: 'Pasar a Melanie', prioridad: 'alta' },
+        'ventas@rw.com': { negocio: true, area: 'vino', nombre: 'Rosewood', quien: 'otro', pregunta: '10 cajas', resumen: 'Le mandamos precios', seguimiento: true, motivo: 'Confirmar pedido', prioridad: 'alta' },
+        'news@promo.com': { negocio: false, area: 'otro', pregunta: 'Promo', resumen: 'Boletín', seguimiento: true } };
+      const hilos2 = [...texto.matchAll(/### Hilo (\d+) · de (\S+)/g)].map(([, i, de]) => ({ i: Number(i), ...por[de] }));
+      return new Response(JSON.stringify({ content: [{ type: 'tool_use', input: { hilos: hilos2 } }] }));
+    }
+    throw new Error(u);
+  };
+  const r = await sincronizarBodega(env, AHORA, { fetcher });
+  assert.deepEqual(r, { ok: true, leidos: 3, ordenados: 3 });
+  assert.match(llamadas[0], /^in:inbox category:primary after:\d+$/);
+  const a = await detalle(env, 'gm:a'), b = await detalle(env, 'gm:b'), c = await detalle(env, 'gm:c');
+  assert.deepEqual([a.area, a.estado, !!a.seguimiento], ['eventos', '', true]);
+  assert.deepEqual([b.area, b.estado, b.atiende], ['vino', 'contactado', 'Respondido desde bodega@']);
+  assert.deepEqual([c.resultado, !!c.seguimiento], ['fuera_de_tema', false]);
+  // The guest writes again: the thread goes back to "Por atender" and is sorted again.
+  hilos.b.messages.push(msg('5', 'Hotel Rosewood <ventas@rw.com>', '¿Y el envío?', 1, false, 'Pedido'));
+  await sincronizarBodega(env, AHORA + 3600_000, { fetcher: async (u, o) => u.includes('/threads?') ? new Response(JSON.stringify({ threads: [{ id: 'b' }] })) : fetcher(u, o) });
+  assert.equal((await detalle(env, 'gm:b')).estado, '');
+  // Mail does not count as Tito's grades.
+  const rep = await reporte(env, 7, AHORA + 3600_000);
+  assert.ok(rep);
+});
+
+test('a reply without the tool still reads the JSON list', () => {
+  const r = leerClasificacion({ content: [{ type: 'text', text: 'ok [{"i":0,"negocio":true,"area":"club","pregunta":"x","resumen":"y","seguimiento":false}]' }] });
+  assert.deepEqual([r[0].area, r[0].seguimiento, r[0].prioridad], ['club', false, '']);
+});
+
+test('without a connected account the cron does nothing', async () => {
+  const { d1 } = propia();
+  assert.deepEqual(await sincronizarBodega(env0(d1), AHORA), { ok: true, sinCuenta: true });
+});

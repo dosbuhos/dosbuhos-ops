@@ -12,10 +12,14 @@
 //   POST /api/conversaciones/correo          check the team inboxes' sent mail now (admins)
 //   POST /api/responsable                    {area, nombre, telefono} who gets each tag's list by WhatsApp (managers)
 //   POST /api/conversaciones/sincronizar     read and grade now (admins)
+//   GET  /api/correo/bodega                  bodega@ inbox status and its Google sign-in link (admins)
+//   POST /api/correo/bodega                  read the bodega@ inbox now (admins)
+//   GET  /auth/gmail                         where Google returns after the one-time bodega@ sign-in
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
 import { listaPublica, ligasListas } from './lista-publica.js';
 import { revisarCorreo } from './correo.js';
+import { ligaConexion, conectarGmail, sincronizarBodega, BUZON_BODEGA } from './bodega.js';
 import { esFecha, fechaLocal, lunesDe } from './fechas.js';
 import { semana } from './manifiesto.js';
 import { ventas, PERIODOS } from './ventas.js';
@@ -100,6 +104,12 @@ async function api(request, env, ctx, url, yo) {
       if (!yo.admin) return mal('Solo administradores', 403);
       return json(await revisarCorreo(env, ahora));
     }
+    if (p === '/correo/bodega') {
+      if (!yo.admin) return mal('Solo administradores', 403);
+      if (M === 'POST') return json(await sincronizarBodega(env, ahora));
+      const c = await env.DB.prepare('SELECT conectada, ultima, error FROM cuentas_correo WHERE buzon=?').bind(BUZON_BODEGA).first();
+      return json({ buzon: BUZON_BODEGA, conectada: c?.conectada || null, ultima: c?.ultima || null, error: c?.error || '', liga: await ligaConexion(env, ahora) });
+    }
     if (M === 'POST' && p === '/conversaciones/sincronizar') {
       if (!yo.admin) return mal('Solo administradores', 403);
       return json(await sincronizarConversaciones(env, ahora));
@@ -114,6 +124,8 @@ export default {
     const url = new URL(request.url);
     // The no-login follow-up list for one tag (src/lista-publica.js): the signed link is the key.
     if (url.pathname.startsWith('/s/')) { try { return await listaPublica(request, env, url.pathname.slice(3).replace(/\/$/, ''), Date.now()); } catch (e) { console.log('lista', String(e)); return new Response('Algo falló', { status: 500 }); } }
+    // Google's return from the one-time bodega@ sign-in (src/bodega.js): the signed state is the key.
+    if (url.pathname === '/auth/gmail') { try { return await conectarGmail(request, env, Date.now()); } catch (e) { console.log('gmail', String(e)); return new Response('Algo falló', { status: 500 }); } }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     const yo = await quien(request, env);
     if (!yo) return mal('Abre Reservaciones desde el Hub: apps.dosbuhos.com', 401);
@@ -125,6 +137,8 @@ export default {
     const leer = new Date(c?.scheduledTime || Date.now()).getUTCMinutes() < 15;
     ctx.waitUntil(sincronizarConversaciones(env, Date.now(), { leer }).then((r) => { if (r.error) console.log('conversaciones', r.error); }).catch((e) => console.log('conversaciones', String(e))));
     // Replies sent from the team inboxes mark the matching conversations "En contacto" (src/correo.js); hourly is enough.
+    // The bodega@ Gmail inbox, read in full and sorted into the follow-up list (src/bodega.js).
+    if (leer) ctx.waitUntil(sincronizarBodega(env, Date.now()).then((r) => { if (r.error) console.log('bodega', r.error); }).catch((e) => console.log('bodega', String(e))));
     if (leer) ctx.waitUntil(revisarCorreo(env, Date.now()).then((r) => { if (r.error) console.log('correo', r.error); }).catch((e) => console.log('correo', String(e))));
   },
 };

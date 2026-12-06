@@ -643,7 +643,7 @@ const TIPO_TXT = { no_supo: 'No supo responder', incorrecto: 'Dio un dato equivo
   repetitivo: 'Se repite o no avanza', largo: 'Respuesta demasiado larga', robotico: 'Suena a robot', idioma: 'Contestó en otro idioma', no_escalo: 'Debió pasar con el equipo' };
 const RES_TXT = { reservo_liga: 'Recibió la liga para reservar', informado: 'Quedó informado', a_humano: 'Pasó con el equipo', abandono: 'Se fue sin respuesta', sin_respuesta: 'Sin respuesta', fuera_de_tema: 'Fuera de tema' };
 const TEMA_TXT = { reservas: 'Reservas', horarios: 'Horarios', precios: 'Precios', vinos: 'Vinos y tienda', eventos: 'Eventos y grupos', restaurante: 'Restaurante', ubicacion: 'Ubicación', otro: 'Otro' };
-const FUENTE_TXT = { 'Widget or Iframe': 'Sitio web', Instagram: 'Instagram', Messenger: 'Messenger', WhatsApp: 'WhatsApp', Phone: 'Teléfono' };
+const FUENTE_TXT = { 'Widget or Iframe': 'Sitio web', Instagram: 'Instagram', Messenger: 'Messenger', WhatsApp: 'WhatsApp', Phone: 'Teléfono', 'Correo bodega': 'Correo bodega' };
 const fuenteTxt = (f) => FUENTE_TXT[f] || f || 'Otro';
 const nota = (p) => (p == null ? '' : `<span class="nota-c n${Math.round(p)}" aria-label="Calificación ${p} de 5">${String(p).replace('.', ',')}</span>`);
 const cuandoC = (ms) => `${fDiaMes(fechaDe(ms))}, ${horaDe(ms)}`;
