@@ -181,7 +181,7 @@ export default {
     ctx.waitUntil(sincronizarConversaciones(env, Date.now(), { leer }).then((r) => { if (r.error) console.log('conversaciones', r.error); }).catch((e) => console.log('conversaciones', String(e))));
     // Replies sent from the team inboxes mark the matching conversations "En contacto" (src/correo.js); hourly is enough.
     // New or changed reviews get read by Claude on every run (a handful at a time).
-    ctx.waitUntil(analizarResenas(env, Date.now(), { max: 20 }).then((r) => { if (r.error) console.log('resenas', r.error); }).catch((e) => console.log('resenas', String(e))));
+    ctx.waitUntil(analizarResenas(env, Date.now(), { max: 60 }).then((r) => { if (r.error) console.log('resenas', r.error); }).catch((e) => console.log('resenas', String(e))));
     // The bodega@ Gmail inbox, read in full and sorted into the follow-up list (src/bodega.js).
     if (leer) ctx.waitUntil(sincronizarBodega(env, Date.now()).then((r) => { if (r.error) console.log('bodega', r.error); }).catch((e) => console.log('bodega', String(e))));
     if (leer) ctx.waitUntil(revisarCorreo(env, Date.now()).then((r) => { if (r.error) console.log('correo', r.error); }).catch((e) => console.log('correo', String(e))));
