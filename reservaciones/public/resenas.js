@@ -102,7 +102,7 @@ export function crearResenas(H) {
     // Next to the restaurant's guests
     if (d.comensales?.some((x) => x.comensales)) {
       h += figura('Reseñas y comensales', 'Reseñas por cada mil comensales. Si baja, hay que pedirlas más en la mesa.',
-        tabla(['Mes', 'Reseñas', 'Comensales', 'Por cada 1,000'], d.comensales.filter((x) => x.comensales || x.resenas).map((x) => [`${mayus(MESES[Number(x.mes.slice(5)) - 1])} ${x.mes.slice(0, 4)}`, num(x.resenas), x.comensales ? num(x.comensales) : '–', x.porMil == null ? '–' : coma(x.porMil)])).replace('<details class="tabla">', '<details class="tabla" open>'), { ancho: true });
+        tabla(['Mes', 'Reseñas', 'Comensales', 'Por cada 1,000'], d.comensales.filter((x) => x.comensales || x.resenas).map((x) => [`${mayus(MESES[Number(x.mes.slice(5)) - 1])} ${x.mes.slice(0, 4)}`, num(x.resenas), x.comensales ? num(x.comensales) : '–', x.porMil == null ? '–' : coma(x.porMil)])).replace('<details class="tabla">', '<details class="tabla fija" open>'), { ancho: true });
     }
     return h;
   }
@@ -150,7 +150,7 @@ export function crearResenas(H) {
   function pintar(d, main) {
     const cuerpo = S.esub === 'dicen' ? pintarDicen(d) : S.esub === 'todas' ? pintarTodas(d) : pintarResponder(d);
     main.dataset.sub = S.esub || 'responder';
-    main.innerHTML = `<div class="r-nav ancho">${subnav(d)}</div>${cabecera(d, S.esub !== 'dicen')}${cuerpo}`;
+    main.innerHTML = `${subnav(d)}${cabecera(d, S.esub !== 'dicen')}${cuerpo}`;
   }
   function dibujar(d) {
     const el = document.querySelector('.lienzo[data-g="r-meses"]'); if (!el || el.clientWidth < 80) return;

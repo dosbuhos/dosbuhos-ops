@@ -124,8 +124,17 @@ function armazon() {
   const iniciales = (S.yo?.nombre || '').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
   $('#yo').innerHTML = S.yo ? `<span class="avatar" aria-hidden="true">${esc(iniciales || '·')}</span><span class="quien"><b>${esc(S.yo.nombre || '')}</b><small>${esc(S.yo.rol || '')}</small></span>` : '';
   // the app is Pulso; the tabs say which part is open (Eric, 23 Nov 2026: renamed from Reservaciones, no Hub back link)
-  document.title = `${S.vista === 'v' ? 'Ventas' : S.vista === 'c' ? 'Conversaciones' : S.vista === 'e' ? 'Reseñas' : 'Reservaciones'} · Pulso`;
+  const seccion = S.vista === 'v' ? 'Ventas' : S.vista === 'c' ? 'Conversaciones' : S.vista === 'e' ? 'Reseñas' : 'Reservaciones';
+  document.title = `${seccion} · Pulso`;
+  // Sections without a date stepper name themselves in the dark bar; their pages (subnav) sit in the same band.
+  $('#titulo').textContent = S.yo ? seccion : 'Pulso';
+  const slot = $('#subnav'), conSub = S.vista === 'c' || S.vista === 'e';
+  if (slot.dataset.v !== S.vista) { slot.replaceChildren(); slot.dataset.v = S.vista; }
+  slot.hidden = !conSub || !S.datos || !!S.error;
 }
+// Each page renders its subnav at the top of <main>; it is lifted into the dark band so page navigation always
+// reads as part of the header, never as one more control on the sheet.
+new MutationObserver(() => { const sn = main.querySelector('nav.subnav'); if (sn) { $('#subnav').replaceChildren(sn); $('#subnav').hidden = false; } }).observe(main, { childList: true });
 function paso(texto, sub, { atras, adelante, actual }) {
   $('#paso').hidden = false;
   $('#donde').innerHTML = `${esc(texto)}${sub ? `<small>${esc(sub)}</small>` : ''}`;
@@ -463,7 +472,11 @@ function bloqueDia(d) {
   const pr = d.pronostico, esperan = pr && pr.sinReservar != null && !d.pasado ? t.personas + pr.sinReservar : null;
   const linea = esperan != null ? `<p class="espera"><b>≈ ${num(esperan)} personas esperadas</b>: ${num(t.personas)} con reservación + ~${num(pr.sinReservar)} sin reservar (lo usual en ${DIAS[p.w]}, últimas ${pr.muestras} semanas)${pr.anio != null ? `. Hace un año: ${num(pr.anio)}` : ''}.</p>` : '';
   const conMesas = activas.length + (d.sinReservar?.visitas || 0) >= 2, enMesas = conMesas && S.mesasDe.has(d.fecha);
-  const toggle = conMesas ? `<div class="seg2" role="group" aria-label="Ver como"><button type="button" data-ver-dia="${d.fecha}" data-modo="lista" aria-pressed="${!enMesas}">Lista</button><button type="button" data-ver-dia="${d.fecha}" data-modo="mesas" aria-pressed="${enMesas}">Mesas</button></div>` : '';
+  // List or tables: a small segmented control (a mode, like every other one in Pulso). It rides in the day's header
+  // unless the expected-covers line already gives it a row of its own.
+  const icLista = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.500h11M9 12h11M9 17.500h11M4.500 6.500h.01M4.500 12h.01M4.500 17.500h.01"/></svg>';
+  const icMesas = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/></svg>';
+  const toggle = conMesas ? `<div class="seg3 chico modo-dia" role="group" aria-label="Ver como"><button type="button" data-ver-dia="${d.fecha}" data-modo="lista" aria-pressed="${!enMesas}" aria-label="Lista" title="Lista">${icLista}<span class="t">Lista</span></button><button type="button" data-ver-dia="${d.fecha}" data-modo="mesas" aria-pressed="${enMesas}" aria-label="Mesas" title="Mesas">${icMesas}<span class="t">Mesas</span></button></div>` : '';
   // The arrivals strip earns its place from three reservations up (today has its own, in the panel on top).
   const conRitmo = !enMesas && t.reservas >= 3 && !d.hoy, horasDia = !d.pasado && d.clima?.horas?.length ? d.clima.horas : [];
   // Upcoming days: the hour-by-hour weather sits under the arrivals chart, on the same hours; without a chart, on its own.
@@ -471,7 +484,7 @@ function bloqueDia(d) {
   const lista = enMesas ? lineaMesas(d) : d.reservas.length ? `${conRitmo ? `<div class="ritmo" data-franjas="${esc(JSON.stringify(d.franjas))}" data-clima="${esc(JSON.stringify(horasDia))}"></div>` : ''}${activas.length ? `<ul class="reservas">${activas.map((r) => filaReserva(r, d)).join('')}</ul>` : ''}
       ${canceladas.length ? `<details class="fuera-lista"><summary>${cuantos(canceladas.length, 'cancelada', 'canceladas')}${IC.abajo}</summary><ul class="reservas">${canceladas.map((r) => filaReserva(r, d)).join('')}</ul></details>` : ''}`
     : `<p class="nada">${d.pasado ? 'No hubo reservaciones.' : 'Sin reservaciones por ahora.'}</p>`;
-  return `<section class="dia${d.hoy ? ' es-hoy' : ''}" id="dia-${d.fecha}"><div class="cab">${!d.pasado ? `<button class="ico mas-dia" type="button" data-nueva="${d.fecha}" aria-label="Nueva reservación el ${esc(fLargo(d.fecha))}">${IC.mas}</button>` : ''}<h2>${d.hoy ? `Hoy <span>${DIAS[p.w]} ${p.d}</span>` : `${mayus(DIAS[p.w])} ${p.d}`}${tiempo(d.clima)}</h2>${cab}</div>${clima}${linea || toggle ? `<div class="sub-cab">${linea}${toggle}</div>` : ''}${lista}${sueltos}${parrot}</section>`;
+  return `<section class="dia${d.hoy ? ' es-hoy' : ''}" id="dia-${d.fecha}"><div class="cab">${!d.pasado ? `<button class="ico mas-dia" type="button" data-nueva="${d.fecha}" aria-label="Nueva reservación el ${esc(fLargo(d.fecha))}">${IC.mas}</button>` : ''}<h2>${d.hoy ? `Hoy <span>${DIAS[p.w]} ${p.d}</span>` : `${mayus(DIAS[p.w])} ${p.d}`}${tiempo(d.clima)}</h2>${linea ? '' : toggle}${cab}</div>${clima}${linea ? `<div class="sub-cab">${linea}${toggle}</div>` : ''}${lista}${sueltos}${parrot}</section>`;
 }
 
 // Covers per day, split: already served (or seated), confirmed, still to confirm.
@@ -715,7 +728,7 @@ function pintarConversaciones(c) {
   // Two health numbers side by side: how well Tito answers, and how much of what he left has a person on it.
   const total = r.seguimiento + r.cerradas, atendidas = r.contactados + r.cerradas, pctA = total ? Math.round((atendidas / total) * 100) : null;
   const salud = `<div class="saludes">
-    <a class="salud-btn" href="#c/${c.dias}/tito"><span>Salud de Tito</span><b>${r.puntaje == null ? '–' : String(r.puntaje)}<small>/5</small></b><span class="barra"><i style="width:${r.puntaje == null ? 0 : (r.puntaje / 5) * 100}%"></i></span><span class="ver">Ver diagnóstico ${IC.der}</span></a>
+    <a class="salud-btn" href="#c/${c.dias}/tito"><span>Salud de Tito</span><b>${r.puntaje == null ? '–' : r.puntaje.toFixed(1)}<small>/5</small></b><span class="barra"><i style="width:${r.puntaje == null ? 0 : (r.puntaje / 5) * 100}%"></i></span><span class="ver">Ver diagnóstico ${IC.der}</span></a>
     ${r.correo?.conectado ? (() => { const k = r.correo, pc = k.negocio ? Math.round((k.atendidos / k.negocio) * 100) : null;
       return `<button type="button" class="salud-btn seg-salud${k.sinRespuesta ? ' con-pend' : ''}" data-ccanal="correo"><span>Correo bodega@</span><b>${pc == null ? '–' : `${pc}%`}</b><span class="barra"><i style="width:${pc || 0}%"></i></span><span class="ver">${k.negocio ? `${num(k.atendidos)} de ${num(k.negocio)} con respuesta${k.sinRespuesta ? ` · <b class="rojo-t">${num(k.sinRespuesta)} sin respuesta</b>` : ''}` : 'Sin correos de negocio en el periodo'}</span></button>`; })() : ''}
     <div class="salud-btn seg-salud${r.porAtender ? ' con-pend' : ''}"><span>Seguimiento</span><b>${pctA == null ? '–' : `${pctA}%`}</b><span class="barra"><i style="width:${pctA || 0}%"></i></span><span class="ver">${total ? `${num(atendidas)} de ${num(total)} atendidas · ${num(r.porAtender)} sin tocar` : 'Nada que atender'}</span></div>
@@ -738,10 +751,11 @@ function pintarConversaciones(c) {
   if (S.carea && !cuenta.has(S.carea)) cuenta.set(S.carea, 0);
   const chips = cuenta.size > 1 || S.carea ? `<div class="chips" role="group" aria-label="Filtrar por tema">${[...cuenta].sort((a, b) => b[1] - a[1]).map(([a, n]) => `<button type="button" class="chip a-${esc(a)}" data-carea="${esc(a)}" aria-pressed="${S.carea === a}">${esc(AREA_TXT[a] || a)} <b>${num(n)}</b></button>`).join('')}</div>` : '';
   const filas = base.filter((x) => !S.carea || x.area === S.carea);
+  S.nCompartir = fil !== 'cerradas' ? filas.length : 0;   // the "Compartir" sheet offers the link to exactly this list
   const vacio = { abiertas: S.ccanal === 'correo' ? 'Ningún correo por atender.' : 'Nadie por atender. Todo lo que Tito no resolvió ya tiene a alguien encima.', contactados: 'Nadie marcado como en contacto o en pipeline.', cerradas: 'Todavía no se ha cerrado ninguna en este periodo.' }[fil];
   h += `<section class="bloque fig ancho cola"><div class="cola-top"><div class="tabs-s" role="tablist">${tabs.map(([k, t, n]) => `<button type="button" role="tab" data-cfiltro="${k}" aria-selected="${fil === k}">${t}<span class="cuenta-c${k === 'abiertas' && n ? ' rojo' : ''}">${num(n || 0)}</span></button>`).join('')}</div>
 </div>
-    ${canales || c.seguimiento.length ? `<div class="cola-ctl">${canales}${c.seguimiento.length ? `<button class="btn wa" type="button" data-envio>${IC.chat}Mandar listas</button>` : ''}</div>` : ''}${chips}${filas.length && fil !== 'cerradas' ? barraCompartir(filas.length) : ''}${filas.length ? `<ul class="seguir">${filas.map(tarjetaSeg).join('')}</ul>` : `<p class="nota vacio-s">${vacio}</p>`}</section>`;
+    ${canales || c.seguimiento.length ? `<div class="cola-ctl">${canales}${c.seguimiento.length ? `<button class="btn compartir-b" type="button" data-envio>${IC.chat}Compartir</button>` : ''}</div>` : ''}${chips}${filas.length ? `<ul class="seguir">${filas.map(tarjetaSeg).join('')}</ul>` : `<p class="nota vacio-s">${vacio}</p>`}</section>`;
 
   // Every conversation, with how it went, so anyone can spot one that needs a person and flag it.
   const todas = c.conversaciones.filter((x) => (!S.carea || x.area === S.carea) && (!S.ccanal || (S.ccanal === 'correo' ? x.canal === 'correo' : x.canal !== 'correo')));
@@ -774,12 +788,12 @@ function tarjetaSeg(x) {
   return `<li class="p-${esc(x.prioridad)} e-${esc(x.estado)}">
     <div class="s-cab">${etiqueta(x.area)}${!cerrado && x.prioridad === 'alta' ? '<span class="prio">Urgente</span>' : ''}${x.sinRespuesta ? `<span class="sin-r">Sin respuesta · ${cuantos(x.sinRespuesta, 'día', 'días')}</span>` : ''}</div>
     <div class="s-quien"><b class="quien-n">${esc(x.nombre || 'Sin nombre')}</b>${QUIEN_TXT[x.quien] && x.quien !== 'huesped' && QUIEN_AREA[x.quien] !== x.area ? `<span class="tipo">${esc(QUIEN_TXT[x.quien])}</span>` : ''}<small>${fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}${x.contacto ? ` · <span class="s-c">${esc(x.contacto)}</span>` : ''}</small></div>
-    <p class="s-q">${esc(x.pregunta || 'Conversación')}</p>
+    <button class="s-q" type="button" data-conv="${esc(x.id)}" aria-label="${esc(`Ver conversación: ${x.pregunta || 'Conversación'}`)}"><span>${esc(x.pregunta || 'Conversación')}</span>${IC.der}</button>
     ${x.resumen ? `<p class="s-r">${esc(x.resumen)}</p>` : ''}
     ${x.motivo && !cerrado ? `<p class="s-m"><span>Qué hacer</span>${esc(x.motivo)}</p>` : ''}
     ${quienHizo}
     <label class="s-nota"><span class="vh">Nota para el equipo</span><input type="text" data-nota="${esc(x.id)}" value="${esc(x.nota || '')}" placeholder="Nota para el equipo (qué le dijiste, qué falta)" maxlength="500"></label>
-    <div class="acc-s"><div class="contacto-s">${botonesContacto(x)}<button class="btn" type="button" data-conv="${esc(x.id)}">Ver conversación</button>${btnReenviar(x)}</div><div class="estado-s">${estados}</div></div></li>`;
+    <div class="acc-s">${botonesContacto(x) ? `<div class="contacto-s">${botonesContacto(x)}</div>` : ''}<div class="estado-s">${estados}</div></div></li>`;
 }
 
 // Tito's report card, one click away from the follow-up list: the grade, what to fix, the trend, by tag and by topic.
@@ -791,7 +805,7 @@ function pintarSaludTito(c) {
   else {
     const barra = (v) => `<span class="barra"><i style="width:${Math.max(0, Math.min(100, v || 0))}%"></i></span>`;
     h += `<div class="cifras-c">
-      <div><b>${r.puntaje == null ? '–' : String(r.puntaje)}<small>/5</small></b><span>calificación promedio</span>${barra(r.puntaje == null ? 0 : (r.puntaje / 5) * 100)}</div>
+      <div><b>${r.puntaje == null ? '–' : r.puntaje.toFixed(1)}<small>/5</small></b><span>calificación promedio</span>${barra(r.puntaje == null ? 0 : (r.puntaje / 5) * 100)}</div>
       <div><b>${r.resueltas == null ? '–' : `${r.resueltas}%`}</b><span>obtuvo lo que buscaba</span>${barra(r.resueltas)}</div>
       <div><b>${num(r.malas)}</b><span>${r.malas === 1 ? 'conversación mala' : 'conversaciones malas'} (1 o 2)</span></div>
       <div><b>${r.seguimiento + r.cerradas ? `${Math.round(((r.contactados + r.cerradas) / (r.seguimiento + r.cerradas)) * 100)}%` : '–'}</b><span>del seguimiento atendido (${num(r.porAtender)} sin tocar)</span>${barra(r.seguimiento + r.cerradas ? ((r.contactados + r.cerradas) / (r.seguimiento + r.cerradas)) * 100 : 0)}</div>
@@ -808,7 +822,7 @@ function pintarSaludTito(c) {
   if (c.areas.length) h += figura('Por tema de negocio', 'Cuántas hubo y cuántas siguen esperando a alguien.',
     `<ol class="rango">${c.areas.map((t) => `<li><span class="nom">${esc(AREA_TXT[t.area] || t.area)}</span><span class="val">${num(t.n)}</span><span class="barra"><i style="width:${(t.n / Math.max(...c.areas.map((x) => x.n))) * 100}%"></i></span><span class="ap">${t.cola ? `${num(t.cola)} por atender` : 'nada pendiente'}</span></li>`).join('')}</ol>`, { ancho: solo });
   if (c.temas.length) h += figura('Por tipo de pregunta', 'Qué tan bien sale cada tipo de pregunta.',
-    `<ol class="rango">${c.temas.map((t) => `<li><span class="nom">${esc(TEMA_TXT[t.tema] || t.tema)}</span><span class="val">${t.puntaje == null ? '–' : String(t.puntaje)}</span><span class="barra"><i style="width:${((t.puntaje || 0) / 5) * 100}%"></i></span><span class="ap">${cuantos(t.n, 'conversación', 'conversaciones')}${t.resueltas != null ? `, ${t.resueltas}% resueltas` : ''}</span></li>`).join('')}</ol>`, { ancho: solo });
+    `<ol class="rango">${c.temas.map((t) => `<li><span class="nom">${esc(TEMA_TXT[t.tema] || t.tema)}</span><span class="val">${t.puntaje == null ? '–' : t.puntaje.toFixed(1)}</span><span class="barra"><i style="width:${((t.puntaje || 0) / 5) * 100}%"></i></span><span class="ap">${cuantos(t.n, 'conversación', 'conversaciones')}${t.resueltas != null ? `, ${t.resueltas}% resueltas` : ''}</span></li>`).join('')}</ol>`, { ancho: solo });
   main.innerHTML = h;
 }
 
@@ -901,7 +915,8 @@ function abrirEnvio() {
       <a class="btn wa" href="${href}" target="_blank" rel="noopener" data-envio-a="${esc(a)}">${IC.chat}${p.nombre ? `Mandar a ${esc(p.nombre.split(' ')[0])}` : 'Mandar por WhatsApp'}</a></li>`;
   }).join('');
   hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
-    <div class="cuerpo"><h2 class="nombre" id="hoja-nombre">Mandar listas por WhatsApp</h2>
+    <div class="cuerpo"><h2 class="nombre" id="hoja-nombre">Compartir</h2>${S.nCompartir ? barraCompartir(S.nCompartir) : ''}
+      <h3 class="seccion env-t">Una lista por tema, por WhatsApp</h3>
       <p class="nota">Cada tema con lo que sigue abierto: quién es, qué quería, qué hacer, su contacto y la liga para marcarlo en Pulso. ${S.yo?.ventas ? 'Guarda una vez quién ve cada tema y su WhatsApp; sin número, WhatsApp te deja escoger el chat.' : 'Sin número guardado, WhatsApp te deja escoger el chat.'}</p>
       <ul class="envios">${filas}</ul></div>`;
   if (!hoja.open) { hoja.showModal(); history.pushState({ hoja: true }, ''); }

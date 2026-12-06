@@ -795,3 +795,103 @@ a.salud-btn .ver { display: inline-flex; align-items: center; gap: 2px; }
 }
 .r-autor.anon { color: var(--muted); font-weight: 550; font-size: .86rem; }
 .r-todas { padding-top: 12px; }
+
+/* ===================================================================================================================
+   The system, settled (design pass 4). Later rules above this line are patches; these win and are the reference.
+   1. The dark band says where you are. Reservaciones and Ventas: the date stepper. Conversaciones and Reseñas: the
+      section name, and their pages as tabs in the same band (white label + mint underline). Page navigation never
+      sits on a white sheet.
+   2. On a sheet, three control kinds only:
+      - underline tabs = views of one list, as that list's heading (Por atender / En contacto / Cerradas);
+      - segmented control (.seg3, raised white thumb) = scope or mode: period, channel, Lista/Mesas, sort;
+      - chips = category filters (one line that scrolls sideways on a phone).
+   3. Type: 1.2rem/800 condensed for the band titles, 1.05rem/750 for sheet titles (.fig h2), .9rem body,
+      .8rem/.76rem notes. Figures are Archivo condensed 800. Spacing on 4px steps: 6, 8, 10, 12, 14.
+   4. Every tappable thing is at least 44px tall, or has an invisible hit area that makes it so.
+   =================================================================================================================== */
+.arriba .marca h1 { font-size: 1.2rem; font-weight: 800; font-stretch: 82%; letter-spacing: -.005em; }
+.cabeza-sub { background: var(--noche); padding: 0 4px; box-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+.cabeza-sub .subnav { display: flex; gap: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; overflow-x: auto; scrollbar-width: none; }
+.cabeza-sub .subnav::-webkit-scrollbar { display: none; }
+.cabeza-sub .subnav a { flex: 1 1 0; position: relative; justify-content: center; gap: 6px; min-height: 46px; padding: 0 12px; border-radius: 0; background: none; color: var(--hielo-2); font-size: .92rem; font-weight: 700; white-space: nowrap; }
+.cabeza-sub .subnav a:hover { color: #fff; background: none; }
+.cabeza-sub .subnav a[aria-current="page"] { color: #fff; background: none; border-color: transparent; }
+.cabeza-sub .subnav a[aria-current="page"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--pulso); }
+.cabeza-sub .subnav .cuenta-c { margin-left: 0; min-width: 22px; height: 20px; padding: 0 6px; font-size: .74rem; border: 0; }
+.cabeza-sub .subnav .cuenta-c:not(.rojo) { background: rgba(255, 255, 255, .14); color: var(--hielo); }
+.cabeza-sub :focus-visible, .arriba :focus-visible, .paso :focus-visible { outline-color: var(--pulso); }
+.cabeza-sub .subnav a:focus-visible { outline-offset: -3px; border-radius: 6px; }
+.r-nav { display: none; }
+@media (min-width: 900px) {
+  .app .arriba { display: flex; min-height: var(--paso); padding: 6px 18px 0 24px; }
+  .app .arriba .logo { display: none; }
+  .cabeza-sub { padding: 0 12px; }
+  .cabeza-sub .subnav a { flex: none; padding: 0 12px; }
+}
+
+/* Sheets that share a row align their content to the top; the shorter one never spreads its rows out. */
+.fig, .bloque { align-content: start; }
+
+/* Hit areas: segmented buttons and chips look compact but take a 44px tap. */
+.seg3 button, .chips button { position: relative; }
+.seg3 button::after, .chips button::after { content: ""; position: absolute; inset: -5px 0; }
+.chips button::after { inset: -5px -3px; }
+
+/* Lista / Mesas: a segmented control in the day's header (icons on a phone, icon + word wider). */
+.modo-dia { flex: none; }
+.modo-dia button { min-width: 0; min-height: 32px; padding: 0 9px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.modo-dia svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.modo-dia .t { display: none; }
+.sub-cab .modo-dia { margin-left: auto; }
+@media (min-width: 620px) { .modo-dia .t { display: inline; } .modo-dia button { padding: 0 11px 0 9px; } }
+
+/* ---- Conversaciones ---- */
+/* Phone: the three health numbers become one compact strip, so the queue starts on the first screen. */
+@media (max-width: 619px) {
+  .seg-cab { gap: 10px; }
+  .seg-cab .saludes, .seg-cab .saludes:has(> :nth-child(3)) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; border-top: 0; }
+  .seg-cab .saludes .salud-btn { grid-template-columns: minmax(0, 1fr); align-content: center; row-gap: 1px; min-height: 58px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 10px; background: var(--soft); }
+  .seg-cab .salud-btn b { order: 1; justify-self: start; font-size: 1.4rem; }
+  .seg-cab .salud-btn span:first-child { order: 2; font-size: .72rem; font-weight: 650; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seg-cab .salud-btn .barra, .seg-cab .salud-btn .ver { display: none; }
+  .seg-cab .salud-btn.con-pend b { color: var(--bad); }
+  .cola .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 5px 14px; }
+  .cola .chips::-webkit-scrollbar { display: none; }
+  .cola .chips button { flex: none; }
+}
+.cola { gap: 10px; }
+.cola-ctl { gap: 8px; }
+.cola-ctl .compartir-b { min-height: 40px; padding: 0 14px; font-size: .86rem; margin-left: auto; gap: 7px; }
+.cola-ctl .compartir-b svg { width: 17px; height: 17px; color: #1f9d57; }
+.cola-ctl:not(:has(.canal-s)) { justify-content: flex-end; }
+.hoja .compartir-s { margin-top: -4px; }
+.hoja .env-t { padding: 4px 0 0; }
+
+/* Follow-up card: the question is the way in (opens the conversation); contact on one row, status on the next. */
+.seguir .s-q { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; width: 100%; min-height: 0; margin: 0; padding: 2px 0; border: 0; background: none; text-align: left; font: inherit; font-weight: 700; font-size: 1rem; line-height: 1.3; color: var(--text); cursor: pointer; }
+.seguir .s-q svg { width: 18px; height: 18px; flex: none; margin-top: 1px; fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.seguir .s-q:hover span { text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; }
+.seguir .s-q:hover svg { stroke: var(--accent); }
+.acc-s .contacto-s .btn { flex: 1 1 0; }
+@media (min-width: 720px) { .acc-s .contacto-s .btn { flex: none; } }
+
+/* Salud de Tito breakdowns: two lines per item (name and figure; bar and detail), not three. */
+main[data-vista="c"] .rango { gap: 10px; }
+main[data-vista="c"] .rango li { grid-template-columns: minmax(0, 1fr) auto minmax(2.2em, auto); align-items: baseline; column-gap: 10px; row-gap: 5px; }
+main[data-vista="c"] .rango .nom { grid-column: 1; grid-row: 1; }
+main[data-vista="c"] .rango .ap { grid-column: 2; grid-row: 1; text-align: right; line-height: 1.25; }
+main[data-vista="c"] .rango .val { grid-column: 3; grid-row: 1; text-align: right; }
+main[data-vista="c"] .rango .barra { grid-column: 1 / -1; grid-row: 2; height: 6px; }
+.mesas-t > .nota { padding: 8px 14px 10px; }
+
+@media (prefers-color-scheme: dark) {
+  .cabeza-sub { background: var(--noche); }
+  .cabeza-sub .subnav a[aria-current="page"] { background: none; color: #fff; }
+}
+/* A table that is the figure itself (no chart above it) shows without the "Ver como tabla" toggle. */
+details.tabla.fija > summary { display: none; }
+/* Health tiles: label on one line, figure right; at laptop widths nothing wraps into a second line. */
+.salud-btn { grid-template-columns: minmax(0, 1fr) auto; }
+.salud-btn span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 900–1099px: a slimmer sidebar leaves the sheets room. */
+@media (min-width: 900px) and (max-width: 1099px) { :root { --lado: 196px; } }
