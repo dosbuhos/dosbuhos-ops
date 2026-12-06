@@ -10,7 +10,7 @@
 //   POST /api/conversacion/estado            {id, estado, nota} pendiente | contactado|propuesta | ganada|perdida|resuelto|descartado; a note is required to move it (everyone in Pulso)
 //   POST /api/conversacion/area              {id, area} move a conversation to another tag (everyone in Pulso)
 //   POST /api/conversacion/asignado          {id, asignado: luis|melanie|... or ''} whose list it is on
-//   POST /api/conversacion/ruta              {id, accion: equipo|persona|ignorar|unir, equipo?, persona?, con?}: confirm where a new one goes
+//   POST /api/conversacion/ruta              {id, accion: equipo|persona|atendida|ignorar|unir, equipo?, persona?, con?}: where a new one goes
 //   POST /api/conversacion/valor             {id, valor}: a person sets the deal value (pesos); the estimator leaves it alone
 //   POST /api/conversacion/nueva             {nombre, contacto, pregunta, area, estado, nota, valor?}: add a client by hand
 //   POST /api/conversacion/tipo              {id, tipo: venta|reserva|servicio|proveedor} (everyone in Pulso)
@@ -274,7 +274,7 @@ export default {
     if (cuarto === 1) ctx.waitUntil(sincronizarBodega(env, ahora).then(log('bodega')).catch(mal('bodega')));
     if (cuarto >= 2) ctx.waitUntil(analizarResenas(env, ahora, { max: 30 }).then(log('resenas')).catch(mal('resenas')));
     // Deal values for follow-ups that have none yet (new ones, or ones whose guest wrote again).
-    ctx.waitUntil(asignarPorArea(env).catch(mal('asignar')));
+    ctx.waitUntil(asignarPorArea(env, Date.now()).catch(mal('asignar')));
     if (cuarto === 1) ctx.waitUntil(estimarValores(env, ahora).then(log('valores')).catch(mal('valores')));
   },
 };

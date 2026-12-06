@@ -464,3 +464,119 @@ main[data-vista="c"] { display: block; max-width: none; padding: 0 0 96px; }
 .r2-tipos small { color: var(--muted); font-size: .8rem; }
 @media (min-width: 900px) { .r2-con { grid-auto-columns: max-content; } .r2-con .btn { width: auto; padding: 0 16px; } }
 .r2-fila.ojo { border-left-color: var(--t-restaurante); } .r2-fila.ojo.t-visita { border-left-color: var(--t-visita); } .r2-fila.ojo.t-cata { border-left-color: var(--t-cata); } .r2-fila.ojo.t-picnic { border-left-color: var(--t-picnic); }
+
+/* ---------- One color per kind of booking, everywhere (Eric, 6 Dec 2026) ----------
+   Card border and tag, the day's bar and the tables timeline use the same four colors; status never borrows them.
+   Checked for color-blind separation and contrast on the card (dataviz validator: adjacent pairs pass in both modes). */
+:root { --t-restaurante: #00909e; --t-visita: #6f52cf; --t-cata: #c0407c; --t-picnic: #2f6fd0; --st-mesa: var(--st-conf); }
+@media (prefers-color-scheme: dark) { :root { --t-restaurante: #199e9e; --t-visita: #9085e9; --t-cata: #d55181; --t-picnic: #5c7fe0; } }
+/* Walk-ins are restaurant guests nobody booked: the restaurant color, striped. */
+.walk { --rayas: repeating-linear-gradient(135deg, color-mix(in srgb, var(--t-restaurante) 70%, transparent) 0 3px, transparent 3px 7px); }
+/* Status: unconfirmed is red with an ✕ (Eric, 6 Dec 2026); not closed is amber; arrived and confirmed are green. */
+.r2-f .st.s-reservada, .r2-q .st.s-reservada, .r2-st.s-reservada { color: var(--bad); }
+.s-reservada { --st: var(--st-falta); }
+.tag.prep { background: var(--soft); border-color: var(--rule-2); color: var(--text); }
+
+/* ---------- The day at a glance ---------- */
+.r2-hoy .r2-barra { height: 12px; gap: 3px; margin-top: 2px; }
+.r2-hoy .r2-barra i { border-radius: 4px; min-width: 6px; background: var(--t-restaurante); }
+.r2-barra .t-visita { background: var(--t-visita); } .r2-barra .t-cata { background: var(--t-cata); } .r2-barra .t-picnic { background: var(--t-picnic); }
+.r2-hoy .r2-barra i.walk { background: var(--rayas); box-shadow: inset 0 0 0 1.5px var(--t-restaurante); }
+.r2-leyenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.r2-leyenda li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; }
+.r2-leyenda i { width: 14px; height: 14px; border-radius: 4px; background: var(--t-restaurante); }
+.r2-leyenda .t-visita i { background: var(--t-visita); } .r2-leyenda .t-cata i { background: var(--t-cata); } .r2-leyenda .t-picnic i { background: var(--t-picnic); }
+.r2-leyenda .walk i { background: var(--rayas); box-shadow: inset 0 0 0 1.5px var(--t-restaurante); }
+.r2-leyenda span { font-size: .98rem; font-weight: 650; line-height: 1.25; min-width: 0; }
+.r2-leyenda small { display: block; font-size: .8rem; font-weight: 500; color: var(--muted); }
+.r2-leyenda b { font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.r2-esperado { margin: 0; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 1rem; line-height: 1.35; }
+.r2-esperado b { font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.r2-esperado small { display: block; margin-top: 4px; font-size: .82rem; color: var(--muted); line-height: 1.4; }
+.r2-estados { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 12px; border-top: 1px solid var(--rule); font-size: .92rem; color: var(--muted); }
+.r2-e { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; }
+.r2-e b { color: var(--text); font-weight: 800; font-variant-numeric: tabular-nums; }
+.r2-e svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.r2-e.ok svg { color: var(--ok); } .r2-e.warn svg { color: var(--warn); }
+.r2-e.mal, .r2-e.mal b, .r2-e.nc, .r2-e.nc b { color: var(--bad); }
+button.r2-e.nc { min-height: 36px; padding: 0 12px; border-radius: 999px; background: color-mix(in srgb, var(--bad) 13%, transparent); font-weight: 650; cursor: pointer; }
+
+/* ---------- The card: what the guest asked or noted, in full, on its own row ---------- */
+.r2-f > .r2-pide { display: block; grid-column: 1 / -1; font-size: .88rem; line-height: 1.4; color: var(--text); opacity: .86; overflow-wrap: anywhere; }
+.r2-f .r2-l2 .o { color: var(--warn); font-weight: 650; }
+
+/* ---------- Por resolver: each item hides until tomorrow with its ✕ ---------- */
+.r2-tener ul { list-style: none; margin: 0; padding: 0; }
+.r2-tener li.cerrable { position: relative; padding-right: 40px !important; border-top: 1px solid var(--rule); }
+.r2-tener li.cerrable > button:first-child { border-top: 0; }
+.r2-tener li .aviso-x { top: 8px; right: -6px; }
+.r2-tener.vacio { padding: 12px 16px; }
+
+/* ---------- Mesas: the whole service on one phone screen ----------
+   Hours shrink to fit the width (no sideways scrolling), the table column is narrow, each block shows its party size;
+   overlapping parties get a lane each. Turned sideways or on a computer, blocks also show the name and time. */
+.mesas-t { --nm: 38px; --hueco: 6px; --carril: 26px; overflow: visible; padding: 10px 10px 8px; }
+.mesas-t > .ejes, .mesas-t .fm { grid-template-columns: var(--nm) minmax(0, 1fr); gap: var(--hueco); }
+.mesas-t > .ejes, .mesas-t .cuerpo-t { min-width: 0; }
+.mesas-t .nm { font-size: .66rem; letter-spacing: -.01em; }
+.mesas-t .fm .pista { height: calc(var(--c, 1) * var(--carril)); }
+.mesas-t .ejes .pista { height: 16px; } .mesas-t .ejes .pista span { font-size: .66rem; }
+.mesas-t .cuerpo-t { gap: 3px; }
+.mesas-t .bq { top: calc(var(--k, 0) * var(--carril) + 2px); bottom: auto; height: calc(var(--carril) - 4px); padding: 0 4px; border-radius: 5px; justify-content: center; gap: 3px;
+  font-size: .74rem; min-width: 16px; color: #fff; background: var(--t-restaurante); }
+.mesas-t .bq.t-visita { background: var(--t-visita); } .mesas-t .bq.t-cata { background: var(--t-cata); } .mesas-t .bq.t-picnic { background: var(--t-picnic); }
+.mesas-t .bq.walk { background: var(--card) var(--rayas); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--t-restaurante); }
+.mesas-t .bq.nc { background: color-mix(in srgb, var(--t-restaurante) 16%, var(--card)); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--t-restaurante); }
+.mesas-t .bq.nc.t-visita { background: color-mix(in srgb, var(--t-visita) 16%, var(--card)); box-shadow: inset 0 0 0 1.5px var(--t-visita); }
+.mesas-t .bq.nc.t-cata { background: color-mix(in srgb, var(--t-cata) 16%, var(--card)); box-shadow: inset 0 0 0 1.5px var(--t-cata); }
+.mesas-t .bq.nc.t-picnic { background: color-mix(in srgb, var(--t-picnic) 16%, var(--card)); box-shadow: inset 0 0 0 1.5px var(--t-picnic); }
+.mesas-t .bq.hecha { opacity: .5; }
+.mesas-t .bq.choca { outline: 2px solid var(--bad); outline-offset: 0; z-index: 1; }
+.mesas-t .bq b { display: inline-flex; align-items: center; gap: 2px; font-weight: 800; }
+.mesas-t .bq b svg { width: 11px; height: 11px; flex: none; fill: none; stroke: var(--bad); stroke-width: 3.2; stroke-linecap: round; }
+.mesas-t .bq .bq-n { display: none; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.mt-clave { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 2px 0; font-size: .8rem; color: var(--muted); }
+.mt-clave span { display: inline-flex; align-items: center; gap: 6px; }
+.mt-clave i { width: 12px; height: 12px; border-radius: 3px; background: var(--t-restaurante); }
+.mt-clave .t-visita i { background: var(--t-visita); } .mt-clave .t-cata i { background: var(--t-cata); } .mt-clave .t-picnic i { background: var(--t-picnic); }
+.mt-clave .walk i { background: var(--card) var(--rayas); box-shadow: inset 0 0 0 1.5px var(--t-restaurante); }
+.mt-clave .nc svg { width: 12px; height: 12px; fill: none; stroke: var(--bad); stroke-width: 3; stroke-linecap: round; }
+.mt-clave .choca i { background: none; outline: 2px solid var(--bad); outline-offset: -2px; }
+.mesas-t .giro { display: none; align-items: center; gap: 8px; margin: 8px 2px 0; font-size: .8rem; color: var(--muted); }
+.mesas-t .giro svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (orientation: portrait) and (max-width: 600px) { .mesas-t .giro { display: flex; } }
+@media (min-width: 640px) {
+  .mesas-t { --nm: 52px; --hueco: 10px; --carril: 30px; }
+  .mesas-t .nm { font-size: .76rem; }
+  .mesas-t .bq { justify-content: flex-start; padding: 0 6px; gap: 6px; }
+  .mesas-t .bq .bq-n { display: inline; }
+}
+
+/* ---------- The owner field and the Bandeja's routing card (Eric, 6 Dec 2026) ----------
+   The label sits above the field; the field is a full row with just the name; the action is a full-row button. */
+.dueno-l { display: block; font-size: .84rem; font-weight: 600; line-height: 1.35; color: var(--muted); }
+.s-dueno { min-height: 50px; }
+.s-dueno .s-dueno-v { flex: 1; min-width: 0; font-size: 1rem; font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
+.s-dueno.nadie .s-dueno-v { color: var(--warn); }
+.m2-c-pie, .m2-c-pie.doble { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 6px; }
+.m2-c-pie .dueno { display: grid; gap: 6px; }
+.m2-c-pie .s-dueno, .m2-c-pie .m2-ok, .m2-c-pie .dueno-menu { grid-column: auto; grid-row: auto; }
+.m2-c-pie.doble .dueno-l { color: var(--accent); }
+.m2-c-pie .m2-ok { width: 100%; min-height: 50px; border-radius: 12px; font-size: 1rem; font-weight: 750; display: inline-flex; align-items: center; justify-content: center; }
+.m2-c-pie .m2-ok:disabled { background: none; border: 1px dashed var(--rule-2); color: var(--muted); }
+.m2-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.m2-c-pie .m2-ya { width: 100%; min-height: 50px; border-radius: 12px; font-size: 1rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.m2-c-pie .m2-ya:disabled { opacity: .5; }
+
+/* ---------- Todas: the ones that need a person on top, in red (Eric, 6 Dec 2026) ---------- */
+.m2-f-st.atender, .m2-f-st.mal { color: var(--bad); }
+.m2-f.urge { box-shadow: inset 4px 0 0 var(--bad); }
+.m2-orden { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); }
+.m2-orden button { min-height: 44px; padding: 6px 10px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; font-size: .88rem; font-weight: 650; line-height: 1.2; cursor: pointer; }
+.m2-orden button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.m2-urge h2 { display: flex; align-items: baseline; gap: 8px; color: var(--bad); }
+.m2-urge h2 span { font-variant-numeric: tabular-nums; }
+.m2-urge > p { margin: -4px 0 10px; font-size: .84rem; color: var(--muted); }
+
+/* The ✕ of an item in Por resolver is a small square at the right, not a full-width row button. */
+.r2-tener li > button.aviso-x { position: absolute; top: 6px; right: -4px; width: 40px; height: 40px; min-height: 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; }

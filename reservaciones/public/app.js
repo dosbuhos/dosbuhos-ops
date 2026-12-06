@@ -61,6 +61,7 @@ const atrCorreo = () => (enCompu() ? ' target="_blank" rel="noopener"' : '');
 
 const ic = (d, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${extra}>${d}</svg>`;
 const IC = {
+  giro: ic('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 13a9 9 0 0 0 6 7M21 11a9 9 0 0 0-6-7"/>'),
   calendario: ic('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
   lupa: ic('<circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/>'),
   mesa: ic('<path d="M5 20a7 7 0 0 1 14 0z" transform="translate(0 -3)"/><path d="M3 20h18M12 9.500V8M10 6.500h4"/>'),
@@ -70,6 +71,7 @@ const IC = {
   palomita: ic('<path d="M5 12.500l4.500 4.500L19 7.500"/>'),
   filtro: ic('<path d="M4 6h16M7 12h10M10 18h4"/>'),
   equis: ic('<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>'),
+  prohibido: ic('<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>'),
   alerta: ic('<path d="M12 7v6M12 16.800v.2"/><circle cx="12" cy="12" r="8.500"/>'),
   reloj: ic('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>'),
   punto: ic('<circle cx="12" cy="12" r="4" fill="currentColor"/>'),
@@ -215,18 +217,42 @@ function pintarError(e) {
 // ---------- Reservaciones: the week's manifest ----------
 // Status as a host reads it. "Sin confirmar" is OpenTable's created: booked, the guest has not confirmed yet.
 function estadoDe(r, dia) {
-  if (r.estado === 'cancelled') return { c: 'cancelada', t: 'Cancelada', i: IC.equis };
+  if (r.estado === 'cancelled') return { c: 'cancelada', t: 'Cancelada', i: IC.prohibido };
   if (r.estado === 'no_show') return { c: 'nollego', t: 'No llegó', i: IC.alerta };
   if (r.estado === 'completed') return { c: 'atendida', t: 'Atendida', i: IC.palomita };
   if (r.sentado && !r.salio) return { c: 'enmesa', t: 'En mesa', i: IC.punto };
   if (dia.pasado) return { c: 'sincerrar', t: 'Sin cerrar', i: IC.reloj };
   if (r.estado === 'confirmed') return { c: 'confirmada', t: 'Confirmada', i: IC.palomita };
-  return { c: 'reservada', t: 'Sin confirmar', i: IC.circulo };
+  return { c: 'reservada', t: 'Sin confirmar', i: IC.equis };             // red with an ✕ (Eric, 6 Dec 2026)
 }
 const ORIGEN = { web: 'En línea', phone: 'Por teléfono', 'walk-in': 'Sin reservación' };
 const ORIGEN_C = { web: 'En línea', phone: 'Teléfono', 'walk-in': 'Walk-in' };
-const nombreDe = (r) => (r.huesped?.nombre ? esc(r.huesped.nombre) : r.huesped ? 'Huésped sin nombre' : r.huespedBorrado ? '<span class="sd">nombre borrado</span>' : '<span class="sd">nombre sin dato</span>');
-const GRANDE = 6;                                            // a table this size or more gets the dark badge and a to-do
+const nombreDe = (r) => (r.huesped?.nombre ? esc(r.huesped.nombre) : r.huesped ? 'Huésped sin nombre' : '<span class="sd">nombre sin dato</span>');
+const GRANDE = 6;                                            // a table this size or more gets its count in bold
+
+// ---- What each booking is for, and how long it holds its table ----
+// OpenTable has its own sections for the guided visits (REC) and the picnic (PIC); a prepaid experience says it too.
+// Everything else is the restaurant (Eric, 6 Dec 2026: "a lot of those only reserved for tours"). Each kind has one color
+// everywhere (card, day bar, tables timeline): see --t-* in v2.css.
+const TIPOS_R = { restaurante: 'Restaurante', visita: 'Visita guiada', cata: 'Degustación', picnic: 'Picnic' };
+function tipoReserva(r) {
+  const e = String(r.experiencia?.nombre || '').toLowerCase(), m = String(r.mesa || '').toUpperCase();
+  if (/picnic/.test(e) || /^PIC/.test(m)) return 'picnic';
+  if (/visita|recorrido|tour/.test(e) || /^REC/.test(m)) return 'visita';
+  if (/degustaci[oó]n de 4|cata/.test(e)) return 'cata';
+  return 'restaurante';
+}
+const RESET_MESA = 15;                                       // minutes to clear and reset a table between parties
+const ESTANCIA = { restaurante: 120, visita: 90, cata: 90, picnic: 180 };    // minutes a booking usually holds its table (tours: ~1.5 h in Guest Center)
+const minDelDia = (ms) => { const t = new Date(ms - SM); return t.getUTCHours() * 60 + t.getUTCMinutes(); };
+/** When a booking takes its table and when it frees it, in minutes of the day: what happened if OpenTable has it, else
+ *  the booked time plus the usual stay for its kind. null without a time. */
+function ocupacion(r) {
+  const a = r.sentado ? minDelDia(r.sentado) : r.hora ? minutosDe(r.hora) : null;
+  if (a == null) return null;
+  return { a, b: r.salio && r.salio > (r.sentado || 0) ? minDelDia(r.salio) : a + (ESTANCIA[tipoReserva(r)] || 120) };
+}
+const mesasDe = (m) => String(m || '').toUpperCase().split(/\s*[+,]\s*/).filter(Boolean);
 const EXP_C = { 'Visita guiada + degustación': 'Visita guiada', 'Degustación de 4 vinos': 'Degustación', 'Menú degustación 5 tiempos': 'Menú 5 tiempos', 'Picnic orgánico': 'Picnic', 'Petanque y espumoso': 'Petanque' };
 const ordinal = (n) => `${n}ª`;
 let paises; try { paises = new Intl.DisplayNames(['es-MX'], { type: 'region' }); } catch { paises = null; }
@@ -322,7 +348,7 @@ function abrirHoja(id) {
   const wa = e.c === 'reservada' && !dia.pasado ? mensajeConfirmar(r, dia) : null;
   const acciones = h ? `<div class="acciones">${t ? `<a class="btn" href="tel:${esc(t.tel)}">${IC.tel}Llamar</a>${wa ? '' : `<a class="btn" href="https://wa.me/${esc(t.wa)}" target="_blank" rel="noopener">${IC.chat}WhatsApp</a>`}` : ''}${h.correo ? `<a class="btn" href="${esc(ligaCorreo(h.correo))}"${atrCorreo()}>${IC.correo}Correo</a>` : ''}</div>
     <div class="contacto">${h.telefono ? `<span>${esc(h.telefono)}</span>` : `<span>Teléfono: ${SD}</span>`}${h.correo ? `<a href="${esc(ligaCorreo(h.correo))}"${atrCorreo()}>${esc(h.correo)}</a>` : `<span>Correo: ${SD}</span>`}</div>`
-    : `<p class="nota">${r.huespedBorrado ? `Los datos de este huésped ya se borraron de aquí (pasaron más de ${S.datos.retencionDias} días de la visita). Siguen en OpenTable.` : 'Todavía no llegan los datos de este huésped. Se leen de OpenTable cada 15 minutos.'}</p>`;
+    : '<p class="nota">Todavía no llegan los datos de este huésped. Se leen de OpenTable cada 15 minutos.</p>';
   const ant = antelacion(r, dia);
   hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
     <div class="cuerpo">
@@ -330,12 +356,12 @@ function abrirHoja(id) {
       <h2 class="nombre" id="hoja-nombre">${nombreDe(r)}</h2>
       ${etiquetas(r, dia, { todas: true }) ? `<div class="tags">${etiquetas(r, dia, { todas: true })}</div>` : ''}
       <div class="grandes"><div><b>${r.personas ? num(r.personas) : SD}</b><span>${r.personas === 1 ? 'persona' : 'personas'}</span></div><div><b${r.mesa && String(r.mesa).length > 5 ? ' class="largo"' : ''}>${r.mesa ? esc(r.mesa) : SD}</b><span>mesa</span></div><div><b>${ant ? esc(ant.replace(' antes', '')) : SD}</b><span>de anticipación</span></div></div>
-      ${(() => { const xs = RV.avisosDe(r.id).filter((x) => x.orden <= 2); return xs.length ? `<div class="r2-nota-h"><b>Para tener en cuenta</b>${xs.map((x) => `<p>${x.txt}</p>`).join('')}</div>` : ''; })()}
+      ${(() => { const xs = RV.avisosDe(r.id); return xs.length ? `<div class="r2-nota-h"><b>Por resolver</b>${xs.map((x) => `<p>${x.txt}</p>`).join('')}</div>` : ''; })()}
       ${h?.solicitud ? `<div class="nota-visita"><b>Lo que pidió el huésped</b><p>${esc(h.solicitud)}</p></div>` : ''}
       ${h?.nota ? `<div class="nota-visita"><b>Nota de la visita</b><p>${esc(h.nota)}</p></div>` : ''}
       ${acciones}${linea}
       <dl class="datos">${filas.join('')}</dl>
-      ${h ? `<p class="nota">Datos de OpenTable, para atender esta reservación. Se borran de aquí ${S.datos.retencionDias} días después de la visita.</p>` : ''}
+      ${h ? '<p class="nota">Datos de OpenTable. Se guardan para reconocer al huésped cuando vuelva.</p>' : ''}
     </div>${wa ? `<div class="hoja-pie"><a class="btn pri" href="${esc(wa)}" target="_blank" rel="noopener">${IC.chat}Confirmar por WhatsApp</a></div>` : ''}`;
   if (!hoja.open) { hoja.showModal(); history.pushState({ hoja: true }, ''); }
   hoja.querySelector('.cuerpo').scrollTop = 0;
@@ -344,7 +370,7 @@ hoja.addEventListener('click', (e) => { if (e.target === hoja || e.target.closes
 hoja.addEventListener('close', () => { delete hoja.dataset.tipo; if (history.state?.hoja) history.back(); });
 addEventListener('popstate', () => { if (hoja.open) hoja.close(); });
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ir-reserva]'); if (b) ir('r', b.dataset.irReserva); });
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-cerrar-aviso]'); if (b) cerrarAviso(b); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-cerrar-aviso]'); if (!b) return; const lista = b.closest('.r2-tener'); cerrarAviso(b); if (lista) setTimeout(() => RV && repintarR(), 200); });
 // The owner lists: one open at a time; a tap outside or Escape closes it.
 function cerrarMenus(salvo) { for (const m of document.querySelectorAll('.dueno-menu:not([hidden])')) if (m !== salvo) { m.hidden = true; m.previousElementSibling?.setAttribute('aria-expanded', 'false'); } }
 document.addEventListener('click', (e) => {
@@ -446,19 +472,25 @@ function bloquePendientes(d) {
 const ORDEN_MESAS = ['PIR', 'PIC', 'ARC', 'M', 'REC', 'BAR'];
 const claveMesa = (m) => { const x = /^([A-Z]+)\s*(\d*)/.exec(m) || [m, m, '0']; const g = ORDEN_MESAS.indexOf(x[1]); return [g < 0 ? 99 : g, x[1], Number(x[2] || 0)]; };
 const porMesa = (a, b) => { const x = claveMesa(a), y = claveMesa(b); return x[0] - y[0] || x[1].localeCompare(y[1]) || x[2] - y[2]; };
+// The day's tables hour by hour, on one phone screen (Eric, 6 Dec 2026: "how could they look at most of the day without
+// scrolling"). The hours shrink to the width and nothing scrolls sideways. A block is colored by what the booking is for,
+// the same colors as the cards and the day's bar; an unconfirmed one is an outline with a red ✕; a walk-in is striped.
+// Two parties on one table at once each get their own lane; on a restaurant table they also get a red ring (a guided
+// visit's "table" is the tour slot, shared by every party on that tour, so it never clashes). In portrait a block shows its party size;
+// turned sideways (or on a computer) it also shows the name and the time.
 function lineaMesas(d) {
-  const minDe = (ms) => { const t = new Date(ms - SM); return t.getUTCHours() * 60 + t.getUTCMinutes(); };
   const bloques = [];
   for (const r of d.reservas) {
     if (r.estado === 'cancelled' || r.estado === 'no_show' || !r.mesa) continue;
-    const a = r.sentado ? minDe(r.sentado) : r.hora ? minutosDe(r.hora) : null; if (a == null) continue;
-    const b = r.salio && r.salio > (r.sentado || 0) ? minDe(r.salio) : a + 120;
-    for (const m of String(r.mesa).toUpperCase().split(/\s*[+,]\s*/)) bloques.push({ m, a, b, id: r.id, txt: `${r.hora || ''} · ${r.personas || '?'} · ${r.huesped?.nombre ? esc(r.huesped.nombre.split(' ')[0]) : ''}`, c: `s-${estadoDe(r, d).c}` });
+    const o = ocupacion(r); if (!o) continue;
+    const tipo = tipoReserva(r), e = estadoDe(r, d), nom = r.huesped?.nombre ? esc(r.huesped.nombre.split(' ')[0]) : '';
+    const txt = `${r.hora || ''} · ${r.personas ? cuantos(r.personas, 'persona', 'personas') : 'personas sin dato'}${nom ? ` · ${nom}` : ''} · ${TIPOS_R[tipo]} · ${e.t}`;
+    for (const m of mesasDe(r.mesa)) bloques.push({ m, ...o, id: r.id, tipo, n: r.personas || '?', mas: `${nom}${r.hora ? ` · ${r.hora}` : ''}`, txt, nc: e.c === 'reservada', hecha: e.c === 'atendida' || e.c === 'sincerrar' });
   }
   for (const w of d.sinReservar?.mesas || []) {
     if (!w.mesa || w.inicio == null) continue;
-    const a = minDe(w.inicio), b = w.fin && w.fin > w.inicio ? minDe(w.fin) : a + 90;
-    for (const m of String(w.mesa).toUpperCase().split(/\s*[+,]\s*/)) bloques.push({ m, a, b, txt: `${horaDe(w.inicio)} · ${w.personas || '?'} · sin reservación`, c: 'walkin' });
+    const a = minDelDia(w.inicio), b = w.fin && w.fin > w.inicio ? minDelDia(w.fin) : a + 90;
+    for (const m of mesasDe(w.mesa)) bloques.push({ m, a, b, tipo: 'restaurante', walk: true, n: w.personas || '?', mas: 'sin reservación', txt: `${horaDe(w.inicio)} · ${cuantos(w.personas || 0, 'persona', 'personas')} · sin reservación` });
   }
   if (!bloques.length) return '<p class="nada">Sin mesas asignadas todavía.</p>';
   const t0 = Math.min(11 * 60, ...bloques.map((x) => Math.floor(x.a / 60) * 60)), t1 = Math.max(18 * 60, ...bloques.map((x) => Math.ceil(x.b / 60) * 60)), L = t1 - t0;
@@ -466,14 +498,23 @@ function lineaMesas(d) {
   const mesas = [...new Set(bloques.map((x) => x.m))].sort(porMesa);
   const horas = []; for (let h = t0; h <= t1; h += 60) horas.push(h);
   const ya = d.hoy ? ahoraMin() : null;
+  let chocan = false;
   const filas = mesas.map((m) => {
-    const mios = bloques.filter((x) => x.m === m).sort((x, y) => x.a - y.a);
-    return `<div class="fm"><span class="nm">${esc(m)}</span><div class="pista">${mios.map((x, i) => { const choca = mios.some((y, j) => j !== i && y.a < x.b && x.a < y.b);
-      return `<${x.id ? `button type="button" data-abrir="${esc(x.id)}"` : 'span'} class="bq ${x.c}${choca ? ' choca' : ''}" style="left:${pos(x.a)};width:${(((x.b - x.a) / L) * 100).toFixed(2)}%" title="${x.txt}">${x.txt}</${x.id ? 'button' : 'span'}>`; }).join('')}</div></div>`;
+    const mios = bloques.filter((x) => x.m === m).sort((x, y) => x.a - y.a || x.b - y.b), fines = [];
+    for (const x of mios) { let c = fines.findIndex((f) => f <= x.a); if (c < 0) { c = fines.length; fines.push(0); } fines[c] = x.b; x.carril = c; }
+    return `<div class="fm"><span class="nm">${esc(m)}</span><div class="pista" style="--c:${fines.length}">${mios.map((x) => {
+      const choca = x.tipo === 'restaurante' && mios.some((y) => y !== x && y.tipo === 'restaurante' && y.a < x.b + RESET_MESA && x.a < y.b + RESET_MESA); if (choca) chocan = true;
+      const cls = `bq t-${x.tipo}${x.walk ? ' walk' : ''}${x.nc ? ' nc' : ''}${x.hecha ? ' hecha' : ''}${choca ? ' choca' : ''}`;
+      return `<${x.id ? `button type="button" data-abrir="${esc(x.id)}"` : 'span'} class="${cls}" style="left:${pos(x.a)};width:${(((x.b - x.a) / L) * 100).toFixed(2)}%;--k:${x.carril}" title="${x.txt}" aria-label="${x.txt}"><b>${x.nc ? IC.equis : ''}${x.n}</b><span class="bq-n">${x.mas}</span></${x.id ? 'button' : 'span'}>`;
+    }).join('')}</div></div>`;
   }).join('');
-  return `<div class="mesas-t" role="group" aria-label="Mesas por hora"><div class="ejes"><span class="nm"></span><div class="pista">${horas.map((h) => `<span style="left:${pos(h)}">${h / 60}:00</span>`).join('')}</div></div>
-    <div class="cuerpo-t" style="--n:${horas.length - 1}">${filas}${ya != null && ya > t0 && ya < t1 ? `<i class="ya-t" style="left:calc(64px + (100% - 64px) * ${((ya - t0) / L).toFixed(4)})"></i>` : ''}</div>
-    ${bloques.some((x) => x.c === 'walkin') ? '<p class="nota">Gris: sin reservación (de Guest Center). Rojo: dos visitas a la vez en la misma mesa.</p>' : '<p class="nota">Rojo: dos visitas a la vez en la misma mesa.</p>'}</div>`;
+  const tipos = Object.keys(TIPOS_R).filter((t) => bloques.some((x) => !x.walk && x.tipo === t));
+  const clave = [...tipos.map((t) => `<span class="t-${t}"><i></i>${TIPOS_R[t]}</span>`), bloques.some((x) => x.walk) ? '<span class="walk"><i></i>Sin reservación</span>' : '',
+    bloques.some((x) => x.nc) ? `<span class="nc">${IC.equis}Sin confirmar</span>` : '', chocan ? '<span class="choca"><i></i>Dos a la vez en la mesa</span>' : ''].filter(Boolean).join('');
+  return `<div class="mesas-t" role="group" aria-label="Mesas por hora"><div class="ejes"><span class="nm"></span><div class="pista">${horas.map((h) => `<span style="left:${pos(h)}">${h / 60}</span>`).join('')}</div></div>
+    <div class="cuerpo-t" style="--n:${horas.length - 1}">${filas}${ya != null && ya > t0 && ya < t1 ? `<i class="ya-t" style="left:calc(var(--nm) + var(--hueco) + (100% - var(--nm) - var(--hueco)) * ${((ya - t0) / L).toFixed(4)})"></i>` : ''}</div>
+    <p class="mt-clave">${clave}</p>
+    <p class="giro">${IC.giro || ''}Gira el teléfono para ver nombres y horas.</p></div>`;
 }
 
 // The day's weather from Open-Meteo: what matters for an outdoor service is rain, heat and wind.
@@ -587,7 +628,6 @@ function pintarManifiesto(d) {
 
 // ---------- Ventas ----------
 const CORTO = { restaurante: 'Restaurante', experiencias: 'Tours', tienda: 'Tienda', eventos: 'Eventos' };
-const TIPO_PAGO = { 'Pay TDC': 'Tarjeta de crédito', 'Pay TDD': 'Tarjeta de débito', Cash: 'Efectivo', Transferencia: 'Transferencia' };
 const pct = (x) => { const a = Math.abs(x); return `${a >= 100 ? Math.round(a) : a >= 10 ? a.toFixed(0) : a.toFixed(1).replace(/\.0$/, '')}%`; };
 function delta(c) {
   if (!c) return '<span class="delta igual">sin dato</span>';
@@ -643,9 +683,9 @@ function pintarVentas(v) {
       // The half-width cards go in two independent stacks on a wide screen (no gaps under a short card); on narrower
       // screens the stacks dissolve and `order` keeps the reading order.
       const medias = [figura('Venta por hora', P === 'mes' || P === 'anio' ? 'Promedio por día de la semana, por hora de apertura de la cuenta.' : 'Por hora de apertura de la cuenta.', `<div class="lienzo" data-g="horas"></div>`),
-        figuraCanales(v), figuraRed(v), figuraLineas(v), figuraProductos(v), figuraPagos(v), figuraDiferencias(v), figuraVip(v)].filter(Boolean).map((f, i) => f.replace('<figure ', `<figure style="order:${i}" `));
+        figuraCanales(v), figuraRed(v), figuraLineas(v), figuraProductos(v), figuraVip(v)].filter(Boolean).map((f, i) => f.replace('<figure ', `<figure style="order:${i}" `));
       h += `<div class="duo"><div class="duo-c">${medias.filter((_, i) => i % 2 === 0).join('')}</div><div class="duo-c">${medias.filter((_, i) => i % 2 === 1).join('')}</div></div>`;
-    } else h += `<div class="aviso">${IC.info}<p>Antes del ${v.parrotDesde ? fDiaMes(v.parrotDesde) + ' ' + pf(v.parrotDesde).y : 'inicio de Parrot'} solo hay totales por día del sistema anterior: horas, productos y formas de pago quedan sin dato.</p></div>`;
+    } else h += `<div class="aviso">${IC.info}<p>Antes del ${v.parrotDesde ? fDiaMes(v.parrotDesde) + ' ' + pf(v.parrotDesde).y : 'inicio de Parrot'} solo hay totales por día del sistema anterior: horas y productos quedan sin dato.</p></div>`;
   }
   if (t.neto === null) h += '';
   const hayTend = v.tendencia.some((x) => x.neto != null);
@@ -713,22 +753,9 @@ function figuraRed(v) {
     ${c.sinClasificar.personas ? `<p class="nota">${cuantos(c.sinClasificar.personas, 'persona más', 'personas más')} en línea todavía sin clasificar: se sabe con la siguiente importación de Guest Center.</p>` : ''}
     <p class="nota">Compáralo con la factura de OpenTable ("Comensales sentados desde la red de OpenTable").</p>`);
 }
-function figuraDiferencias(v) {
-  const d = v.diferencias; if (!d || !d.total) return '';
-  return figura('Personas que no coinciden', 'Mesas donde OpenTable y Parrot difieren por 2 o más personas. Que el host y el mesero anoten lo mismo.', `<p class="frase"><b>${cuantos(d.total, 'mesa', 'mesas')}</b> en estas fechas.</p>
-    <ul class="lista-simple">${d.ejemplos.map((x) => `<li><span>${mayus(fCorto(x.fecha))}, ${esc(x.mesa || 's/m')}</span><span>OpenTable ${num(x.opentable)} · Parrot ${num(x.parrot)}</span></li>`).join('')}</ul>`);
-}
 function figuraVip(v) {
   if (!v.vip || !v.vip.length) return '';
   return figura('Mejores clientes', 'Últimos 90 días, por lo gastado en sus visitas (cuentas ligadas, sin IVA). Se reconocen por teléfono o correo.', `<ol class="vip">${v.vip.map((q, i) => `<li><span class="pos">${i + 1}</span><button type="button" class="tx" data-ir-reserva="${esc(q.ultima)}">${esc(q.nombre)}<small>${cuantos(q.visitas, 'visita', 'visitas')}, la última el ${fDiaMes(q.ultima)}</small></button><b>${pesos(q.neto)}</b></li>`).join('')}</ol>`);
-}
-
-function figuraPagos(v) {
-  const total = v.pagos.reduce((a, p) => a + p.monto, 0), propinas = v.pagos.reduce((a, p) => a + p.propina, 0);
-  if (!total) return figura('Formas de pago', '', `<p class="nota">${SD}</p>`);
-  return figura('Formas de pago', `Lo cobrado en cuentas cerradas, con IVA: ${pesos(total)}${propinas ? `, más ${pesos(propinas)} de propinas` : ''}.`, `<ol class="rango">${v.pagos.map((p) => `<li><span class="nom">${esc(TIPO_PAGO[p.tipo] || p.tipo)}</span><span class="val">${pesos(p.monto)}</span>
-    <span class="barra"><i style="width:${Math.max(1, (p.monto / total) * 100).toFixed(1)}%"></i></span><span class="ap">${pct((p.monto / total) * 100)} de lo cobrado, ${cuantos(p.pagos, 'pago', 'pagos')}${p.propina ? `, propinas ${pesos(p.propina)}` : ''}</span></li>`).join('')}</ol>
-    <p class="nota">Transferencia es lo que no pasó por la terminal de Parrot; ahí caen las visitas prepagadas en línea.</p>`);
 }
 
 
@@ -996,14 +1023,18 @@ const corto = (k) => (k === 'joseluis' ? 'José Luis' : String(EQUIPO[k] || k).s
 // Who has it, on its own row of the card (Eric, 6 Dec 2026): full name; tapping opens a short list right under it
 // (not the phone's full-screen picker); a tap on a name assigns at once. "Sin asignar" stands out.
 // extra: more choices after the people (the Bandeja adds "Unir" and "Ignorar"); attr: the data attribute a choice carries.
-function menuDueno(x, { attr = 'data-elegir', valor = (k) => k, extra = [], sub = '' } = {}) {
+// The owner field: its label above it, outside the field (Eric, 6 Dec 2026: "the micro text should be above it, not jammed
+// into it"); the field itself shows only the name, full width. `elegido` is the value picked so far when it is not a
+// person (the Bandeja's "Unir" or "Ignorar"); `texto` is what the field shows then.
+function menuDueno(x, { attr = 'data-elegir', valor = (k) => k, extra = [], sub = '', elegido = '', texto = '' } = {}) {
   const id = `dm-${String(x.id).replace(/[^a-z0-9]/gi, '')}`, actual = x.asignado || '';
   const op = (v, t, si) => `<button type="button" role="option" aria-selected="${si}" ${attr}="${esc(v)}" data-id="${esc(x.id)}">${esc(t)}${si ? IC.palomita : ''}</button>`;
-  return `<div class="dueno"><button type="button" class="s-dueno${actual ? '' : ' nadie'}" data-abrir-dueno aria-haspopup="listbox" aria-expanded="false" aria-controls="${id}">
-      <span class="s-dueno-t"><small>${esc(sub || (actual ? 'La tiene' : 'Sin asignar'))}</small><b>${actual ? esc(EQUIPO[actual] || actual) : 'Elegir quién'}</b></span>${IC.abajo}</button>
+  return `<div class="dueno"><span class="dueno-l" id="${id}-l">${esc(sub || (actual ? 'La tiene' : 'Sin asignar'))}</span>
+    <button type="button" class="s-dueno${actual || texto ? '' : ' nadie'}" data-abrir-dueno aria-haspopup="listbox" aria-expanded="false" aria-controls="${id}" aria-labelledby="${id}-l ${id}-v">
+      <b class="s-dueno-v" id="${id}-v">${texto ? esc(texto) : actual ? esc(EQUIPO[actual] || actual) : 'Elegir quién'}</b>${IC.abajo}</button>
     <div class="dueno-menu" id="${id}" role="listbox" aria-label="Quién la atiende" hidden>
       ${gruposGente().map(([n, g]) => `<div class="dm-g"><span>${esc(n)}</span>${g.map((k) => op(valor(k), EQUIPO[k], k === actual)).join('')}</div>`).join('')}
-      <div class="dm-g dm-otra">${extra.map(([v, t]) => op(v, t, false)).join('')}${attr === 'data-elegir' && actual ? op('', 'Quitar: sin asignar', false) : ''}</div></div></div>`;
+      <div class="dm-g dm-otra">${extra.map(([v, t]) => op(v, t, v === elegido)).join('')}${attr === 'data-elegir' && actual ? op('', 'Quitar: sin asignar', false) : ''}</div></div></div>`;
 }
 const duenoCampo = (x) => menuDueno(x);
 async function asignarDesdeTarjeta(id, a, { deshacible = true } = {}) {
@@ -1094,7 +1125,7 @@ function pintarSaludTito(c) {
   if (c.temas.length) h += figura('Por tipo de pregunta', 'Qué tan bien sale cada tipo de pregunta.',
     `<ol class="rango">${c.temas.map((t) => `<li><span class="nom">${esc(TEMA_TXT[t.tema] || t.tema)}</span><span class="val">${t.puntaje == null ? '–' : t.puntaje.toFixed(1)}</span><span class="barra"><i style="width:${((t.puntaje || 0) / 5) * 100}%"></i></span><span class="ap">${cuantos(t.n, 'conversación', 'conversaciones')}${t.resueltas != null ? `, ${t.resueltas}% resueltas` : ''}</span></li>`).join('')}</ol>`, { ancho: solo });
   const est = c.estado || {};
-  h += `<div class="pie"><p>${est.ultima ? `Leídas de Chatbase ${hace(est.ultima)}` : 'Aún sin leer'}${est.pendientes ? `; ${cuantos(est.pendientes, 'conversación espera', 'conversaciones esperan')} revisión (se revisan 45 minutos después del último mensaje)` : ''}. Las transcripciones se borran de aquí a los 120 días; siguen en Chatbase.</p></div></div>`;
+  h += `<div class="pie"><p>${est.ultima ? `Leídas de Chatbase ${hace(est.ultima)}` : 'Aún sin leer'}${est.pendientes ? `; ${cuantos(est.pendientes, 'conversación espera', 'conversaciones esperan')} revisión (se revisan 45 minutos después del último mensaje)` : ''}.</p></div></div>`;
   main.innerHTML = h;
 }
 
@@ -1383,11 +1414,12 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 addEventListener('online', () => cargar({ quieto: true }));
 
 // Reservas lives in its own module (public/reservas.js): one day at a time, with what to know pulled to the top.
+const repintarR = () => { const y = scrollY; pintar(); scrollTo(0, y); };
 const RV = crearReservas({ esc, num, cuantos, pesos, IC, pf, sumar, DIAS, DIA_C, MESES, mayus, fLargo, hace, S, estadoDe, nombreDe, telDe, mensajeConfirmar, notaCorta,
-  lineaMesas, GRANDE, ORIGEN_C, EXP_C, minutosDe, ahoraMin, duracion, ruta, ir, hoyLocal, api: (c) => api(c), avisoC, hoja, ligaCorreo, atrCorreo, repintar: () => { const y = scrollY; pintar(); scrollTo(0, Math.min(y, 400)); } });
+  lineaMesas, GRANDE, TIPOS_R, tipoReserva, ocupacion, mesasDe, avisosCerrados, minDelDia, RESET_MESA, ORIGEN_C, EXP_C, minutosDe, ahoraMin, duracion, ruta, ir, hoyLocal, api: (c) => api(c), avisoC, hoja, ligaCorreo, atrCorreo, repintar: () => { const y = scrollY; pintar(); scrollTo(0, Math.min(y, 400)); } });
 
 // Mensajes' Bandeja and Equipos live in public/mensajes.js; a team's list and Tito's page are painted here.
-const MV = crearMensajes({ esc, num, cuantos, IC, S, EQUIPO, PIPELINE, CERRADO_C, fuenteTxt, mxn, mxnCorto, avisoC, avisoDeshacer, corto, menuDueno, cerrarMenus, fechaDe, horaDe, fLargo, mayus, hoyLocal, sumar, ESTADO_TXT,
+const MV = crearMensajes({ esc, num, cuantos, IC, S, EQUIPO, PIPELINE, CERRADO_C, fuenteTxt, mxn, mxnCorto, avisoC, avisoDeshacer, corto, menuDueno, cerrarMenus, fechaDe, horaDe, fLargo, fCorto, mayus, hoyLocal, sumar, ESTADO_TXT,
   cargar: (o) => cargar(o), repintar: () => repintarConv() });
 
 // Reseñas lives in its own module (public/resenas.js); it paints with the same pieces as the rest of the app.

@@ -4,7 +4,8 @@
 import { horaLocal, sumarDias, rango, diaSemana, OFFSET_S } from './fechas.js';
 import { casar, preciosPorPersona, nombreExperiencia } from './experiencias.js';
 import { ventasDeLaSemana, diasAbiertos } from './ventas.js';
-import { estadoSync, RETENCION_DIAS } from './huespedes.js';
+import { estadoSync } from './huespedes.js';
+import { nombrePropio, notaLimpia } from './texto.js';
 import { clima } from './clima.js';
 import { cuentasLigadas, sueltasPorDia } from './cuentas.js';
 import { pronostico } from './pronostico.js';
@@ -132,7 +133,6 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
   const futuros = rango(desde, hasta).filter((f) => f >= hoy);
   const esperado = await pronostico(g, futuros, hoy).catch((e) => { console.log('pronostico', String(e)); return new Map(); });
   const antes = await historial(env, reservas, huespedes);
-  const borradoAntesDe = sumarDias(hoy, -RETENCION_DIAS);
   const avisoHasta = sumarDias(FEED_DESDE, AVISO_DIAS);
 
   let sinHuesped = 0;
@@ -142,14 +142,13 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
     const { porReserva, sueltos } = casar(filas, cargos.filter((c) => c.service_date === fecha).map((c) => ({ id: c.id, hora: c.service_time, monto: Number(c.monto) || 0, experiencia: c.experience_id, pais: c.card_country || '' })), mapaPrecios);
     const lista = delDia.map((r, i) => {
       const h = huespedes.get(r.confirmation_id), exp = porReserva.get(r.confirmation_id);
-      const nombre = h ? `${h.first_name} ${h.last_name}`.trim() : '';
-      if (!h && r.status !== 'cancelled' && fecha >= borradoAntesDe) sinHuesped++;
+      const nombre = h ? nombrePropio(`${h.first_name || ''} ${h.last_name || ''}`) : '';
+      if (!h && r.status !== 'cancelled') sinHuesped++;
       return {
         id: r.confirmation_id, hora: filas[i].hora, personas: r.party_size, mesa: r.table_name || null, origen: r.origin || null, estado: r.status,
         reservada: r.created_at, llego: r.arrived_at, sentado: r.seated_at, salio: r.done_at,
         ...(ligadas ? { cuenta: ligadas.porVisita.get(r.confirmation_id) || null } : {}),
-        huesped: h ? { nombre: nombre || null, telefono: h.phone || null, correo: h.email || null, ...(h.notes ? { nota: h.notes } : {}), ...(h.occasion ? { ocasion: h.occasion } : {}), ...(h.request ? { solicitud: h.request } : {}) } : null,
-        huespedBorrado: !h && fecha < borradoAntesDe,
+        huesped: h ? { nombre: nombre || null, telefono: h.phone || null, correo: h.email || null, ...(h.notes ? { nota: notaLimpia(h.notes) } : {}), ...(h.occasion ? { ocasion: notaLimpia(h.occasion) } : {}), ...(h.request ? { solicitud: notaLimpia(h.request) } : {}) } : null,
         experiencia: exp ? { nombre: nombreExperiencia(exp.experiencia), monto: exp.monto, seguridad: exp.seguridad, ...(exp.pais ? { pais: exp.pais } : {}) } : null,
         historial: antes.get(r.confirmation_id) || null,
       };
@@ -183,7 +182,7 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
     yo: { nombre: yo.nombre, email: yo.email || '', rol: yo.rol || '', ventas: !!yo.ventas, gerencia: !!yo.gerencia, admin: !!yo.admin },
     totales: { reservas: t('reservas'), personas: t('personas'), canceladas: t('canceladas'), noLlegaron: t('noLlegaron'), prepagos: dias.reduce((a, d) => a + d.prepagos.length, 0) },
     dias,
-    feedDesde: FEED_DESDE, retencionDias: RETENCION_DIAS,
+    feedDesde: FEED_DESDE,
     fresco: { reservas: frescura?.reservas ?? null, guestcenter: frescura?.guestcenter ?? null, ventas: yo.ventas ? frescura?.ventas ?? null : undefined, huespedes: sync.bien, errorHuespedes: yo.admin ? sync.error : sync.error ? 'pendiente' : '' },
     sinHuesped, syncCorrio: sync.corrio,
   };

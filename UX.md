@@ -34,7 +34,9 @@ Human Interface Guidelines, Material 3) handle the same problems.
   that is the whole point of the screen.
 - Only show options that make sense for the current item (stages depend on the type).
 - Required input is marked and checked before saving, with the reason in plain words.
-- Labels sit above fields. Placeholder text is an example, never the label.
+- Labels sit above fields, outside them; a field shows only its value. Placeholder text is an example, never the label.
+- An action a person must confirm is a full-width button that names the action ("Asignar", "Ya se atendió"), never
+  an icon alone (a ✓ says nothing about what happens). Two actions side by side are equal halves.
 - A short choice (who has it: 7 people) opens as a list right under the field, not the phone's full-screen picker;
   one tap on a name saves it, with Deshacer. "Who has it" sits on every card as its own row (Eric's call, Dec 2026).
 
@@ -42,17 +44,32 @@ Human Interface Guidelines, Material 3) handle the same problems.
 - One primary button per screen or sheet (filled); the rest are outline or text buttons.
 - Type scale: title, body, small. Don't invent sizes per screen. Numbers use tabular figures.
 - Spacing on a 4 px grid; 12 to 16 px card padding on phone.
-- Color carries meaning, not decoration: red = needs attention now, green = money won, muted = done. Never color alone:
-  pair it with a word or an icon.
+- Color carries meaning, not decoration: red = needs attention now (a person must act, an unconfirmed booking: red
+  with ✕), amber = to tidy up, green = done well, muted = closed. Never color alone: pair it with a word or an icon.
+- One meaning per color. A color that names a kind of thing (Pulso: restaurante, visita guiada, degustación, picnic)
+  is never also a status. Charts take the kind colors; status stays in words and icons. Check a new set of colors with
+  the dataviz validator (color-blind separation, contrast) before shipping.
 - Progressive disclosure: secondary details go behind "Más detalles", long text behind "Leer más".
 
-## 6. Navigation and filters
+## 6. Smart notices (Pulso's "Por resolver" and anything like it)
+A notice earns its place only if someone has to do something, now or soon, that the screen does not already make
+obvious. Before adding one, check:
+- It names the action ("Cambia una de mesa", "Confírmala", "Asígnala en OpenTable"). No action, no notice.
+- It never repeats what the card already shows (party size, table, occasion, notes): those belong on the card.
+- It only shows while the action can still be taken (not for days already past, not after the guest arrived).
+- One notice per problem, not one per booking, and no false alarms: test the rule against real data (a tour slot
+  shared by several parties is not a double booking).
+- Every notice can be hidden until tomorrow (✕); if it is still true, it comes back. No money in notices staff see.
+- Lists that mix urgent and routine items put the ones that need a person on top by default, in red; a switch shows
+  them by date.
+
+## 7. Navigation and filters
 - Tabs are for the main states the user moves things through, and they match the status names exactly.
 - Filters live behind one Filtrar button that opens a sheet; active filters show as removable chips. No rows of
   toggles hogging the top of the screen.
 - Every filtered view has an address that can be shared.
 
-## 7. Words
+## 8. Words
 - Spanish for staff, sentence case, plain verbs. A button says what happens ("Guardar", "Mandar por WhatsApp").
 - The same thing has the same name everywhere (tab, status chip, toast, shared link).
 

@@ -15,6 +15,7 @@
 // Writes out-dir/import-NN.sql (growth database; up to 4 statements each, about 100 rows), out-dir/huespedes-NN.sql
 // (Pulso's database: names, phones and visit notes of the gc- rows) and prints a summary as JSON.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { nombrePropio } from '../src/texto.js';
 import { createHash } from 'node:crypto';
 
 /** San Miguel de Allende is UTC-6 all year; the export's times are local. */
@@ -95,7 +96,7 @@ export function deExport(x) {
     origin: origen, fuente: FUENTE(v('fuente')), status: estado, statusAt, tableName: mesa,
     seatedAt: aMs(v('sentada')), doneAt: estado === 'completed' ? aMs(v('termino')) : null,
     // The guest, for Pulso's guests table: what Klaviyo never had for these bookings.
-    nombre: v('nombre').replace(/\s+/g, ' ').slice(0, 120), tel: v('tel').replace(/\s+/g, ' ').slice(0, 40), notas: v('notas').replace(/\s+/g, ' ').slice(0, 600),
+    nombre: nombrePropio(v('nombre').replace(/\s+/g, ' ').slice(0, 120)), tel: v('tel').replace(/\s+/g, ' ').slice(0, 40), notas: v('notas').replace(/\s+/g, ' ').slice(0, 600),
     ocasion: v('ocasion').replace(/\s+/g, ' ').slice(0, 80), solicitud: v('solicitud').replace(/\s+/g, ' ').slice(0, 400),
   };
 }
@@ -179,7 +180,7 @@ export function sentencias(res, ahora) {
 /**
  * Guests for Pulso's own database (binding DB, not growth): name, phone and the visit notes of every gc- reservation,
  * new or already stored. Walk-ins are counted, never named. The export is the only source for these bookings, so it
- * decides; an empty field never erases a known one. Kept 90 days after the visit, like every guest (src/huespedes.js).
+ * decides; an empty field never erases a known one. Kept for good, like every guest (src/huespedes.js).
  */
 // Walk-ins come in as "Walk-In PIR3" with nobody behind them; one gets a guest row once the host typed a real name or a
 // phone, which is what Pulso counts as contact captured.

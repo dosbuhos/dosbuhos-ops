@@ -4,28 +4,16 @@
 //   day strip    the open days of the week with their covers; a dot marks days with something to know; week arrows
 //   warnings     the Guest Center import is stale, guest names are not updating
 //   the day      covers and tables, confirmed against still to confirm, the next (or first) arrival
-//   to know      what a host should know before service, pulled up from the guests' words and the bookings
-//                themselves: special requests and occasions, two bookings from the same guest, a rebooking after a
-//                cancellation, big tables, no-shows before, tables not assigned, prepaid visits without a booking
-//   the list     the day's bookings: time, covers, name, table; unconfirmed ones carry their WhatsApp button
+//   por resolver only what someone has to act on and the list does not make obvious (rules below), each one with
+//                what to do, each one hidden until tomorrow with its ✕
+//   the list     the day's bookings: time, people, kind, name, table, status, what the guest asked; contact buttons
 // Phones read it top to bottom; wide screens put "to know" in a rail on the right and show the tables timeline under
 // the list. Everything a guest or OpenTable wrote is escaped.
 
 export function crearReservas(H) {
   const { esc, num, cuantos, pesos, IC, pf, sumar, DIAS, DIA_C, MESES, mayus, fLargo, hace, S, estadoDe, nombreDe, telDe, mensajeConfirmar, notaCorta,
-    lineaMesas, GRANDE, ORIGEN_C, EXP_C, minutosDe, ahoraMin, duracion, ruta, ir, hoyLocal, repintar, api, avisoC, hoja, ligaCorreo, atrCorreo } = H;
-
-  // ---------- What each booking is for ----------
-  // OpenTable has its own sections for the guided visits (REC) and the picnic (PIC); a prepaid experience says it too.
-  // Everything else is the restaurant (Eric, 6 Dec 2026: "a lot of those only reserved for tours").
-  const TIPOS_R = { restaurante: 'Restaurante', visita: 'Visita guiada', cata: 'Degustación', picnic: 'Picnic' };
-  function tipoReserva(r) {
-    const e = String(r.experiencia?.nombre || '').toLowerCase(), m = String(r.mesa || '').toUpperCase();
-    if (/picnic/.test(e) || /^PIC/.test(m)) return 'picnic';
-    if (/visita|recorrido|tour/.test(e) || /^REC/.test(m)) return 'visita';
-    if (/degustaci[oó]n de 4|cata/.test(e)) return 'cata';
-    return 'restaurante';
-  }
+    lineaMesas, GRANDE, ORIGEN_C, EXP_C, minutosDe, ahoraMin, duracion, ruta, ir, hoyLocal, repintar, api, avisoC, hoja, ligaCorreo, atrCorreo,
+    TIPOS_R, tipoReserva, ocupacion, mesasDe, avisosCerrados, minDelDia, RESET_MESA } = H;
 
   // ---------- Which day is shown ----------
   const enSemana = (d, f) => f >= d.desde && f <= d.hasta;
@@ -42,7 +30,25 @@ export function crearReservas(H) {
   const personas = (rs) => rs.reduce((a, r) => a + (r.personas || 0), 0);
   const etiqueta = (d, f) => (f === d.hoy ? 'Hoy' : `${DIA_C[pf(f).w]} ${pf(f).d}`);
 
-  // ---------- What a host should know: one list, built from the guests' words and the bookings ----------
+  // ---------- Por resolver ----------
+  // Eric, 6 Dec 2026: "make sure that it's actionable and important and isn't just cluttering the app". An item shows only
+  // when someone has to do something the list does not make obvious, while it can still be done, and it says what to do.
+  // What a card already shows (party size, table, kind, occasion, the guest's request and notes) is never repeated here.
+  // Each item hides until tomorrow with its ✕ and comes back if it is still true. The rules, most urgent first:
+  //   mesa      two restaurant parties on one table at once: the later one arrives before the earlier one would leave
+  //             (the usual stay, ESTANCIA, plus RESET minutes to clear the table) and has not arrived yet. Move one.
+  //             A guided visit's "table" is the tour slot, shared by every party on that tour: never a clash.
+  //   doble     one guest, two bookings of the same kind that day (a guided visit and lunch is not a duplicate).
+  //   reagenda  a guest cancelled one booking and the other one is still unconfirmed.
+  //   falto     a guest who did not show up before, this booking still unconfirmed.
+  //   sinmesa   a restaurant booking for today or tomorrow without a table.
+  //   prepago   an online payment for an experience with no booking to match it.
+  //   sinconf   today's or tomorrow's bookings still unconfirmed, when that day is not the one on screen.
+  //   abiertas  bookings of past days nobody closed in OpenTable.
+  // Days after the one on screen add their mesa, doble, reagenda and prepago items (worth fixing ahead of time).
+  const RESET = RESET_MESA;
+  const ORDEN = { mesa: 1, doble: 2, reagenda: 3, falto: 4, sinmesa: 5, prepago: 6, sinconf: 7, abiertas: 8 };
+  const ADELANTE = new Set(['mesa', 'doble', 'reagenda', 'prepago']);
   // A guest is the same person across bookings when the phone (last ten digits), the email or the full name match.
   const quien = (r) => {
     const h = r.huesped; if (!h) return null;
@@ -53,60 +59,82 @@ export function crearReservas(H) {
   };
   const nombre = (r) => `<b>${nombreDe(r)}</b>`;
   const ocasion = (r) => String(r.huesped?.ocasion || '').trim().toLowerCase();
+  const sinConf = (r, dia) => estadoDe(r, dia).c === 'reservada';
 
-  function avisosDia(dia) {
-    const items = [], vs = vivas(dia), canceladas = dia.reservas.filter((r) => r.estado === 'cancelled'), enGrupo = new Set();
-    const porQuien = new Map();
-    for (const r of vs) { const k = quien(r); if (!k) continue; if (!porQuien.has(k)) porQuien.set(k, []); porQuien.get(k).push(r); }
-    for (const rs of porQuien.values()) {
-      if (rs.length < 2) continue;
-      const oc = rs.map(ocasion).find(Boolean);
-      for (const r of rs) enGrupo.add(r.id);
-      items.push({ orden: 1, r: rs[0], ids: rs.map((r) => r.id), txt: `${nombre(rs[0])} tiene ${rs.length === 2 ? 'dos reservaciones' : `${rs.length} reservaciones`}: ${rs.map((r) => `${esc(r.hora || 's/h')} para ${num(r.personas || 0)}`).join(' y ')}${oc ? ` (${esc(oc)})` : ''}. ¿Es una sola?` });
-    }
-    for (const c of canceladas) {
-      const k = quien(c), otra = k && vs.find((r) => quien(r) === k);
-      if (!otra) continue;
-      const falta = estadoDe(otra, dia).c === 'reservada';
-      items.push({ orden: 2, r: otra, txt: `${nombre(otra)} canceló la de las ${esc(c.hora || 's/h')} y tiene otra a las ${esc(otra.hora || 's/h')} para ${num(otra.personas || 0)}.${falta ? ' Confirma que sí viene.' : ''}` });
-    }
-    for (const r of vs) {
-      const h = r.huesped || {}, sol = String(h.solicitud || '').trim(), oc = ocasion(r), nota = notaCorta(r);
-      if (sol) items.push({ orden: 3, r, txt: `${nombre(r)}${oc ? ` (${esc(oc)})` : ''}: “${esc(sol)}”` });
-      else if (oc && !enGrupo.has(r.id)) items.push({ orden: 3, r, txt: `${nombre(r)} celebra ${esc(oc)}.` });
-      if (nota) items.push({ orden: 3, r, txt: `${nombre(r)}: ${esc(nota)}` });
-      if (r.personas >= GRANDE) {
-        const antes = r.mesa && vs.find((x) => x !== r && x.mesa && x.mesa === r.mesa && x.hora && r.hora && minutosDe(x.hora) < minutosDe(r.hora));
-        items.push({ orden: 4, r, txt: `${nombre(r)}, mesa de ${num(r.personas)}${r.mesa ? ` en ${esc(r.mesa)}` : ''}.${antes ? ` Antes la ocupa ${nombreDe(antes)} a las ${esc(antes.hora)}.` : ''}` });
+  function porResolverDia(dia, hoy) {
+    if (dia.pasado) return [];
+    const items = [], vs = vivas(dia);
+    const item = (tipo, rs, txt) => items.push({ tipo, orden: ORDEN[tipo], r: rs[0], ids: rs.map((r) => r.id), dia: dia.fecha, clave: `pr:${tipo}:${dia.fecha}:${rs.map((r) => r.id).join('+')}`, txt });
+    // mesa: walk each table in time order
+    const enMesa = new Map();
+    for (const r of vs) { const o = ocupacion(r); if (!o || !r.mesa || tipoReserva(r) !== 'restaurante') continue; for (const m of mesasDe(r.mesa)) { if (!enMesa.has(m)) enMesa.set(m, []); enMesa.get(m).push({ r, ...o }); } }
+    const vistos = new Set();
+    for (const [m, xs] of [...enMesa].sort()) {
+      xs.sort((x, y) => x.a - y.a);
+      for (let i = 1; i < xs.length; i++) {
+        const sig = xs[i]; if (sig.r.llego || sig.r.sentado) continue;
+        const antes = xs.slice(0, i).filter((x) => !(x.r.salio && minDelDia(x.r.salio) <= sig.a) && x.b + RESET > sig.a).pop();
+        if (!antes || vistos.has(`${antes.r.id}|${sig.r.id}`)) continue;
+        vistos.add(`${antes.r.id}|${sig.r.id}`);
+        const p = (x) => num(x.r.personas || 0);
+        item('mesa', [sig.r, antes.r], antes.a === sig.a
+          ? `<b>${esc(m)} a las ${esc(sig.r.hora || 's/h')}</b>: tiene dos reservaciones a la misma hora, ${nombre(antes.r)} (${p(antes)}) y ${nombre(sig.r)} (${p(sig)}). Cambia una de mesa.`
+          : `<b>${esc(m)} a las ${esc(sig.r.hora || 's/h')}</b>: llega ${nombre(sig.r)} (${p(sig)}) y ${nombre(antes.r)} (${p(antes)}, desde las ${esc(antes.r.hora || 's/h')}) seguiría en la mesa. Cambia una de mesa.`);
       }
-      if (r.historial?.faltas) items.push({ orden: 5, r, txt: `${nombre(r)} no llegó ${r.historial.faltas === 1 ? 'una vez' : `${num(r.historial.faltas)} veces`} antes.` });
-      if (!r.mesa && !dia.pasado) items.push({ orden: 6, r, txt: `${nombre(r)}, ${esc(r.hora || 's/h')}, todavía sin mesa.` });
     }
-    for (const c of dia.prepagos || []) if (c.motivo === 'sin_reserva') items.push({ orden: 7, dia: dia.fecha, txt: `Prepago sin reservación: ${esc(c.experiencia)}, ${esc(c.hora)}, ${pesos(c.monto)}. Búscala en OpenTable.` });
-    const hora = (x) => (x.r?.hora ? minutosDe(x.r.hora) : 9999);
+    // doble
+    const porQuien = new Map();
+    for (const r of vs) { const k = quien(r); if (!k) continue; const kk = `${tipoReserva(r)}|${k}`; if (!porQuien.has(kk)) porQuien.set(kk, []); porQuien.get(kk).push(r); }
+    for (const [kk, rs] of porQuien) {
+      if (rs.length < 2) continue;
+      item('doble', rs, `${nombre(rs[0])} tiene ${rs.length === 2 ? 'dos reservaciones' : `${num(rs.length)} reservaciones`} de ${TIPOS_R[kk.split('|')[0]].toLowerCase()}: ${rs.map((r) => `${esc(r.hora || 's/h')} para ${num(r.personas || 0)}`).join(' y ')}. Si es una sola, cancela la otra en OpenTable.`);
+    }
+    // reagenda
+    for (const c of dia.reservas.filter((r) => r.estado === 'cancelled')) {
+      const k = quien(c), otra = k && vs.find((r) => quien(r) === k && sinConf(r, dia));
+      if (otra) item('reagenda', [otra, c], `${nombre(otra)} canceló la de las ${esc(c.hora || 's/h')} y tiene otra a las ${esc(otra.hora || 's/h')} para ${num(otra.personas || 0)} sin confirmar. Confírmala.`);
+    }
+    // falto
+    for (const r of vs) if (r.historial?.faltas && sinConf(r, dia)) item('falto', [r], `${nombre(r)} no llegó ${r.historial.faltas === 1 ? 'una vez' : `${num(r.historial.faltas)} veces`} antes y esta reservación no está confirmada. Confirma que sí viene.`);
+    // sinmesa
+    if (dia.fecha <= sumar(hoy, 1)) for (const r of vs) if (!r.mesa && tipoReserva(r) === 'restaurante') item('sinmesa', [r], `${nombre(r)}, ${esc(r.hora || 's/h')} para ${num(r.personas || 0)}, no tiene mesa. Asígnala en OpenTable.`);
+    // prepago (no amounts here: sales figures stay with management)
+    for (const c of dia.prepagos || []) if (c.motivo === 'sin_reserva') items.push({ tipo: 'prepago', orden: ORDEN.prepago, dia: dia.fecha, hora: c.hora, clave: `pr:prepago:${dia.fecha}:${c.hora}:${c.experiencia}`, txt: `Hay un pago en línea de «${esc(c.experiencia)}» para las ${esc(c.hora)} sin reservación que coincida. Búscala o créala en OpenTable.` });
+    const hora = (x) => (x.r?.hora ? minutosDe(x.r.hora) : x.hora ? minutosDe(x.hora) : 9999);
     return items.sort((a, b) => a.orden - b.orden || hora(a) - hora(b));
   }
 
-  // The day's items first, then the rest of the week ahead; unconfirmed bookings for today and tomorrow as one line
-  // each; past days still open in OpenTable as one line.
-  function paraTenerEnCuenta(d, sel) {
-    const items = avisosDia(sel).map((x) => ({ ...x, cuando: `${sel.fecha === d.hoy ? 'Hoy ' : ''}${x.r?.hora || ''}`.trim() || etiqueta(d, sel.fecha) }));
-    const manana = sumar(d.hoy, 1);
-    for (const f of [d.hoy, manana]) {
+  const vigente = (x) => avisosCerrados()[x.clave] !== hoyLocal();
+  function porResolver(d, sel) {
+    const items = porResolverDia(sel, d.hoy).map((x) => ({ ...x, cuando: `${sel.fecha === d.hoy ? 'Hoy' : etiqueta(d, sel.fecha)}${x.r?.hora || x.hora ? ` ${x.r?.hora || x.hora}` : ''}` }));
+    for (const f of [d.hoy, sumar(d.hoy, 1)]) {
       if (f === sel.fecha) continue;
-      const dia = d.dias.find((x) => x.fecha === f); if (!dia) continue;
-      const n = vivas(dia).filter((r) => estadoDe(r, dia).c === 'reservada').length;
-      if (n) items.push({ orden: 0, dia: f, cuando: f === d.hoy ? 'Hoy' : 'Mañana', txt: `${cuantos(n, 'reservación', 'reservaciones')} sin confirmar. Toca para verlas.` });
+      const dia = d.dias.find((x) => x.fecha === f); if (!dia || dia.pasado) continue;
+      const n = vivas(dia).filter((r) => sinConf(r, dia)).length;
+      if (n) items.push({ tipo: 'sinconf', orden: ORDEN.sinconf, dia: f, clave: `pr:sinconf:${f}`, cuando: f === d.hoy ? 'Hoy' : 'Mañana', txt: `${cuantos(n, 'reservación sigue', 'reservaciones siguen')} sin confirmar. ${f === d.hoy ? 'Escríbeles ya.' : 'Escríbeles hoy.'}` });
     }
     for (const dia of d.dias) {
       if (dia.fecha <= sel.fecha || dia.pasado) continue;
-      for (const x of avisosDia(dia)) if (x.orden <= 4) items.push({ ...x, cuando: etiqueta(d, dia.fecha), dia: dia.fecha });
+      for (const x of porResolverDia(dia, d.hoy)) if (ADELANTE.has(x.tipo)) items.push({ ...x, cuando: `${etiqueta(d, dia.fecha)}${x.r?.hora || x.hora ? ` ${x.r?.hora || x.hora}` : ''}` });
     }
     if (enSemana(d, d.hoy)) {
       const abiertas = d.dias.filter((x) => x.pasado).flatMap((x) => x.reservas.filter((r) => estadoDe(r, x).c === 'sincerrar').map(() => x.fecha));
-      if (abiertas.length) items.push({ orden: 8, dia: abiertas[0], cuando: 'Antes', txt: `${cuantos(abiertas.length, 'reservación de días pasados sigue', 'reservaciones de días pasados siguen')} abierta${abiertas.length === 1 ? '' : 's'} en OpenTable. Márcalas como atendidas o que no llegaron.` });
+      if (abiertas.length) items.push({ tipo: 'abiertas', orden: ORDEN.abiertas, dia: abiertas[0], clave: `pr:abiertas:${abiertas.length}`, cuando: 'Días pasados', txt: `${cuantos(abiertas.length, 'reservación sigue abierta', 'reservaciones siguen abiertas')} en OpenTable. Márcalas como atendidas o que no llegaron.` });
     }
-    return items;
+    return items.filter(vigente);
+  }
+  // A day in the strip gets a dot when it has something to resolve (still showing), or unconfirmed bookings today or tomorrow.
+  const diaConPendiente = (d, x) => !x.pasado && (porResolverDia(x, d.hoy).some(vigente)
+    || (x.fecha <= sumar(d.hoy, 1) && vigente({ clave: `pr:sinconf:${x.fecha}` }) && vivas(x).some((r) => sinConf(r, x))));
+  // What the card itself flags next to its status, from the same rules, in two or three words.
+  const MARCA = { mesa: 'Choca en la mesa', doble: '¿Duplicada?', reagenda: 'Canceló otra', falto: 'No llegó antes' };
+  function marcas(dia) {
+    const out = new Map();
+    for (const x of porResolverDia(dia, S.datos?.hoy || hoyLocal())) {
+      if (!MARCA[x.tipo]) continue;
+      for (const id of x.tipo === 'mesa' || x.tipo === 'doble' ? x.ids : [x.ids[0]]) if (!out.has(id)) out.set(id, MARCA[x.tipo]);
+    }
+    return out;
   }
 
   // ---------- Pieces ----------
@@ -124,8 +152,8 @@ export function crearReservas(H) {
   function tira(d, sel) {
     const dias = d.dias.filter((x) => conServicio(x) || x.fecha === sel.fecha);
     const chip = (x) => {
-      const tiene = avisosDia(x).some((a) => a.orden <= 4), elegido = x.fecha === sel.fecha, n = x.totales.personas;
-      return `<button type="button" class="r2-dia${elegido ? ' si' : ''}${x.fecha === d.hoy ? ' hoy' : ''}" data-rdia="${x.fecha}" aria-pressed="${elegido}" aria-label="${esc(`${mayus(fLargo(x.fecha))}: ${x.abierto ? cuantos(n, 'persona', 'personas') : 'sin servicio'}${tiene ? ', hay algo que saber' : ''}`)}">
+      const tiene = diaConPendiente(d, x), elegido = x.fecha === sel.fecha, n = x.totales.personas;
+      return `<button type="button" class="r2-dia${elegido ? ' si' : ''}${x.fecha === d.hoy ? ' hoy' : ''}" data-rdia="${x.fecha}" aria-pressed="${elegido}" aria-label="${esc(`${mayus(fLargo(x.fecha))}: ${x.abierto ? cuantos(n, 'persona', 'personas') : 'sin servicio'}${tiene ? ', hay algo por resolver' : ''}`)}">
         ${tiene ? '<i aria-hidden="true"></i>' : ''}<small>${x.fecha === d.hoy ? 'Hoy' : `${DIA_C[pf(x.fecha).w]} ${pf(x.fecha).d}`}</small><b class="${n ? '' : 'cero'}">${x.abierto ? num(n) : '–'}</b></button>`;
     };
     // Every service day of the week fits on screen (no scrolling, no arrows). Swipe it, or tap the date, for other weeks.
@@ -144,14 +172,12 @@ export function crearReservas(H) {
     return h;
   }
 
+  // The day at a glance (Eric, 6 Dec 2026). One color per kind of booking, the same as the cards and the tables, so the
+  // bar is split by kind and never by status; the people expected without a booking are their own striped piece, with
+  // the number said outright; the status of the bookings is words with icons (✕ red: unconfirmed), not more colors.
   function resumen(d, sel) {
     const vs = vivas(sel), total = personas(vs);
     if (!sel.abierto && !sel.reservas.length) return `<section class="r2-hoy"><p class="r2-vacio">${mayus(DIAS[pf(sel.fecha).w])}: sin servicio.</p></section>`;
-    const grupos = { hecha: 0, conf: 0, res: 0 };
-    for (const r of vs) { const e = estadoDe(r, sel).c; if (e === 'atendida' || e === 'enmesa' || e === 'sincerrar') grupos.hecha += r.personas || 0; else if (e === 'confirmada') grupos.conf += r.personas || 0; else grupos.res += r.personas || 0; }
-    const barra = total ? `<div class="r2-barra" role="img" aria-label="${esc([grupos.hecha && `${grupos.hecha} ya llegaron`, grupos.conf && `${grupos.conf} confirmadas`, grupos.res && `${grupos.res} sin confirmar`].filter(Boolean).join(', '))}">
-        ${grupos.hecha ? `<i class="hecha" style="flex:${grupos.hecha}"></i>` : ''}${grupos.conf ? `<i class="conf" style="flex:${grupos.conf}"></i>` : ''}${grupos.res ? `<i class="res" style="flex:${grupos.res}"></i>` : ''}</div>
-      <p class="r2-clave">${grupos.hecha ? `<span><b class="hecha">${num(grupos.hecha)}</b> ${sel.pasado ? 'atendidas' : 'ya llegaron'}</span>` : ''}${grupos.conf ? `<span><b class="conf">${num(grupos.conf)}</b> confirmadas</span>` : ''}${grupos.res ? `<span><b class="res">${num(grupos.res)}</b> sin confirmar</span>` : ''}${sel.totales.canceladas ? `<span>${cuantos(sel.totales.canceladas, 'cancelada', 'canceladas')}</span>` : ''}${sel.totales.noLlegaron ? `<span class="mal">${cuantos(sel.totales.noLlegaron, 'no llegó', 'no llegaron')}</span>` : ''}</p>` : '';
     // Today: the next arrival. Another day: the first one.
     let lado = '';
     const conHora = vs.filter((r) => r.hora).sort((a, b) => minutosDe(a.hora) - minutosDe(b.hora));
@@ -159,24 +185,45 @@ export function crearReservas(H) {
       const ya = ahoraMin(), sig = conHora.find((r) => !(r.sentado || r.llego || r.estado === 'completed') && minutosDe(r.hora) >= ya - 20);
       if (sig) { const falta = minutosDe(sig.hora) - ya; lado = `<button type="button" class="r2-sig" data-abrir="${esc(sig.id)}"><small>Siguiente llegada</small><b>${esc(sig.hora)}</b><span>${falta > 0 ? `en ${duracion(falta * 60_000)}` : 'ahora'}</span></button>`; }
     } else if (!sel.pasado && conHora[0]) lado = `<div class="r2-sig"><small>Primera llegada</small><b>${esc(conHora[0].hora)}</b></div>`;
-    const pr = sel.pronostico, espera = pr && pr.sinReservar != null && !sel.pasado ? `<p class="r2-espera">≈ ${num(total + pr.sinReservar)} con los que suelen llegar sin reservar${pr.anio != null ? `. Hace un año: ${num(pr.anio)}` : ''}.</p>` : '';
-    const sinRes = sel.sinReservar?.personas ? `<p class="r2-espera">+${num(sel.sinReservar.personas)} llegaron sin reservar.</p>` : '';
-    const porTipo = Object.keys(TIPOS_R).map((k) => [k, personas(vs.filter((r) => tipoReserva(r) === k)), vs.filter((r) => tipoReserva(r) === k).length]).filter(([, n]) => n);
-    const tipos = porTipo.length > 1 || (porTipo[0] && porTipo[0][0] !== 'restaurante')
-      ? `<p class="r2-tipos">${porTipo.map(([k, n, g]) => `<span class="t-${k}"><i aria-hidden="true"></i><b>${num(n)}</b> ${esc(TIPOS_R[k].toLowerCase())}<small> · ${cuantos(g, k === 'restaurante' ? 'mesa' : 'grupo', k === 'restaurante' ? 'mesas' : 'grupos')}</small></span>`).join('')}</p>` : '';
+
+    const porTipo = Object.keys(TIPOS_R).map((k) => { const rs = vs.filter((r) => tipoReserva(r) === k); return { k, n: personas(rs), g: rs.length }; }).filter((x) => x.g);
+    // Walk-ins: what usually comes on this weekday (Parrot's guests minus the bookings, averaged over recent weeks), or,
+    // once the day is over, what came.
+    const pr = sel.pronostico, ya = sel.sinReservar?.personas || 0, dia = DIAS[pf(sel.fecha).w];
+    const espera = !sel.pasado && pr?.sinReservar != null ? Math.max(pr.sinReservar, ya) : null;
+    const walk = espera ?? ya;
+    const piezas = [...porTipo.map((x) => ({ cls: `t-${x.k}`, n: x.n, txt: `${num(x.n)} ${TIPOS_R[x.k].toLowerCase()}` })), ...(walk ? [{ cls: 'walk', n: walk, txt: `${num(walk)} sin reservación` }] : [])];
+    const barra = piezas.length ? `<div class="r2-barra" role="img" aria-label="${esc(piezas.map((x) => x.txt).join(', '))}">${piezas.map((x) => `<i class="${x.cls}" style="flex:${x.n}"></i>`).join('')}</div>` : '';
+    const leyenda = `<ul class="r2-leyenda">${porTipo.map((x) => `<li class="t-${x.k}"><i aria-hidden="true"></i><span>${TIPOS_R[x.k]}<small>${cuantos(x.g, x.k === 'restaurante' ? 'mesa' : 'grupo', x.k === 'restaurante' ? 'mesas' : 'grupos')}</small></span><b>${num(x.n)}</b></li>`).join('')}${walk
+      ? `<li class="walk"><i aria-hidden="true"></i><span>Sin reservación<small>${espera != null ? `lo normal un ${dia}${ya ? `; ya llegaron ${num(ya)}` : ''}` : sel.pasado ? 'llegaron sin reservar' : 'ya llegaron'}</small></span><b>${espera != null ? '≈ ' : ''}${num(walk)}</b></li>` : ''}</ul>`;
+    const esperado = espera != null ? `<p class="r2-esperado">Espera unas <b>${num(total + espera)}</b> personas en total.<small>${num(total)} con reservación y unas ${num(espera)} sin reservación: el promedio de ${pr.muestras > 1 ? `los últimos ${num(pr.muestras)} ${dia === 'sábado' || dia === 'domingo' ? `${dia}s` : dia}` : `el último ${dia}`}.${pr.anio != null ? ` El mismo ${dia} del año pasado vinieron ${num(pr.anio)}.` : ''}</small></p>` : '';
+
+    const c = { reservada: 0, confirmada: 0, enmesa: 0, atendida: 0, sincerrar: 0 };
+    for (const r of vs) { const e = estadoDe(r, sel).c; if (e in c) c[e]++; }
+    const pl = (n, uno, varios) => `<b>${num(n)}</b> ${n === 1 ? uno : varios}`;
+    const estados = [
+      c.reservada ? `<button type="button" class="r2-e nc" data-sinconf>${IC.equis}${pl(c.reservada, 'sin confirmar', 'sin confirmar')}</button>` : '',
+      c.confirmada ? `<span class="r2-e ok">${IC.palomita}${pl(c.confirmada, 'confirmada', 'confirmadas')}</span>` : '',
+      c.enmesa ? `<span class="r2-e ok">${IC.punto}${pl(c.enmesa, 'en mesa', 'en mesa')}</span>` : '',
+      c.atendida ? `<span class="r2-e ok">${IC.palomita}${pl(c.atendida, 'atendida', 'atendidas')}</span>` : '',
+      c.sincerrar ? `<span class="r2-e warn">${IC.reloj}${pl(c.sincerrar, 'sin cerrar', 'sin cerrar')}</span>` : '',
+      sel.totales.noLlegaron ? `<span class="r2-e mal">${IC.alerta}${pl(sel.totales.noLlegaron, 'no llegó', 'no llegaron')}</span>` : '',
+      sel.totales.canceladas ? `<span class="r2-e">${IC.prohibido}${pl(sel.totales.canceladas, 'cancelada', 'canceladas')}</span>` : '',
+    ].filter(Boolean).join('');
     return `<section class="r2-hoy" aria-label="El día">
       <div class="r2-hoy-a"><p class="r2-total"><b>${num(total)}</b><span>${total === 1 ? 'persona' : 'personas'} en ${cuantos(vs.length, 'reservación', 'reservaciones')}</span></p>${lado}</div>
-      ${tipos}${barra}${espera}${sinRes}
+      ${barra}${leyenda}${esperado}
+      ${estados ? `<div class="r2-estados" role="group" aria-label="Las reservaciones">${estados}</div>` : ''}
     </section>`;
   }
 
   function tenerEnCuenta(d, sel) {
-    const items = paraTenerEnCuenta(d, sel);
-    if (!items.length) return `<section class="r2-tener vacio" aria-label="Para tener en cuenta"><h2>Para tener en cuenta</h2><p class="r2-nada">${IC.palomita}Nada especial ${sel.fecha === d.hoy ? 'hoy' : 'este día'} ni el resto de la semana.</p></section>`;
+    const items = porResolver(d, sel);
+    if (!items.length) return `<section class="r2-tener vacio" aria-label="Por resolver"><p class="r2-nada">${IC.palomita}Nada por resolver ${sel.fecha === d.hoy ? 'hoy' : 'este día'} ni el resto de la semana.</p></section>`;
     const ver = S.pendTodos ? items : items.slice(0, 5);
-    return `<section class="r2-tener" aria-label="Para tener en cuenta">
-      <div class="r2-sec"><h2>Para tener en cuenta</h2><span>${sel.fecha === d.hoy ? 'Hoy y esta semana' : 'Este día y lo que sigue'}</span></div>
-      <ul>${ver.map((x) => `<li><button type="button" ${x.r ? `data-abrir="${esc(x.r.id)}"` : `data-rdia="${x.dia}"`}><span class="w">${esc(x.cuando)}</span><span class="t">${x.txt}</span></button></li>`).join('')}</ul>
+    return `<section class="r2-tener" aria-label="Por resolver">
+      <div class="r2-sec"><h2>Por resolver</h2><span>${sel.fecha === d.hoy ? 'Hoy y esta semana' : 'Este día y lo que sigue'}</span></div>
+      <ul>${ver.map((x) => `<li class="cerrable" data-aviso="${esc(x.clave)}"><button type="button" ${x.r ? `data-abrir="${esc(x.r.id)}"` : `data-rdia="${x.dia}"`}><span class="w">${esc(x.cuando)}</span><span class="t">${x.txt}</span></button><button type="button" class="aviso-x" data-cerrar-aviso="${esc(x.clave)}" aria-label="Ocultar hasta mañana">${IC.equis}</button></li>`).join('')}</ul>
       ${items.length > 5 ? `<button type="button" class="r2-mas" data-pendientes>${S.pendTodos ? 'Ver menos' : `Ver ${num(items.length - 5)} más`}</button>` : ''}
     </section>`;
   }
@@ -192,7 +239,7 @@ export function crearReservas(H) {
     const confirmar = e.c === 'reservada' && !dia.pasado ? mensajeConfirmar(r, dia) : null;
     const meta = [r.mesa ? esc(r.mesa) : 'Sin mesa', r.origen && r.origen !== 'web' && ORIGEN_C[r.origen] ? ORIGEN_C[r.origen].toLowerCase().replace('walk-in', 'sin reservación') : '', r.historial?.visitas ? `${num(r.historial.visitas + 1)}ª visita` : '', r.experiencia ? `prepagada` : '']
       .filter(Boolean).join(' · ');
-    const nota = notas.get(r.id);
+    const nota = notas.get(r.id), pide = [ocasion(r) ? mayus(ocasion(r)) : '', r.huesped?.solicitud ? `“${r.huesped.solicitud}”` : '', notaCorta(r)].filter(Boolean);
     const st = `<span class="st s-${e.c}">${e.c === 'confirmada' || e.c === 'atendida' ? IC.palomita : ''}${esc(e.t)}</span>`;
     const nombre = r.huesped?.nombre ? esc(titulo(r.huesped.nombre)) : nombreDe(r);
     const primero = String(r.huesped?.nombre || '').split(' ')[0];
@@ -206,26 +253,20 @@ export function crearReservas(H) {
         <span class="r2-arr"><span class="r2-h">${r.hora ? esc(r.hora) : 's/h'}</span><span class="r2-pax${r.personas >= GRANDE ? ' grande' : ''}">${r.personas ? cuantos(r.personas, 'persona', 'personas') : 'personas sin dato'}</span><span class="r2-tipo">${esc(TIPOS_R[tipo])}</span></span>
         <span class="n">${nombre}</span>
         <span class="m">${meta}</span>
-        <span class="r2-l2">${st}${nota ? `<span class="o">${nota}</span>` : ''}</span>
+        <span class="r2-l2">${st}${nota ? `<span class="o">${esc(nota)}</span>` : ''}</span>${pide.length ? `<span class="r2-pide">${pide.map(esc).join(' · ')}</span>` : ''}
       </button>${contacto}</li>`;
   }
 
   function lista(d, sel) {
     if (!sel.reservas.length) return `<section class="r2-lista" aria-label="Lista del día"><div class="r2-sec"><h2>Lista del día</h2></div><p class="r2-vacio">${sel.pasado ? 'No hubo reservaciones.' : 'Sin reservaciones por ahora.'}</p></section>`;
-    // A short note on the row for what matters most: the guest's own request first, then the occasion, then the flags.
-    const notas = new Map();
-    for (const x of avisosDia(sel)) {
-      if (!x.r) continue;
-      const corta = x.orden === 1 ? '¿Duplicada?' : x.orden === 2 ? 'Canceló otra hoy' : x.orden === 3 ? esc(ocasion(x.r) ? mayus(ocasion(x.r)) : 'Pidió algo especial') : x.orden === 4 ? 'Mesa grande' : x.orden === 5 ? 'No llegó antes' : 'Sin mesa';
-      for (const id of x.ids || [x.r.id]) if (!notas.has(id)) notas.set(id, corta);
-    }
+    const notas = marcas(sel);
     const activas = sel.reservas.filter((r) => r.estado !== 'cancelled'), canceladas = sel.reservas.filter((r) => r.estado === 'cancelled');
     const conMesas = activas.length + (sel.sinReservar?.visitas || 0) >= 2, enMesas = conMesas && S.mesasDe.has(sel.fecha);
     return `<section class="r2-lista${enMesas ? ' ver-mesas' : ''}" aria-label="Lista del día">
       <div class="r2-sec"><h2>Lista del día</h2>${conMesas ? `<div class="r2-modo" role="group" aria-label="Ver como"><button type="button" data-ver-dia="${sel.fecha}" data-modo="lista" aria-pressed="${!enMesas}">Lista</button><button type="button" data-ver-dia="${sel.fecha}" data-modo="mesas" aria-pressed="${enMesas}">Mesas</button></div>` : ''}</div>
       <ul class="r2-filas">${activas.map((r) => fila(r, sel, notas)).join('')}</ul>
       ${canceladas.length ? `<details class="r2-canc"><summary>${cuantos(canceladas.length, 'cancelada', 'canceladas')}: ${canceladas.map((r) => `${nombreDe(r)}, ${esc(r.hora || 's/h')}`).join('; ')}</summary><ul class="r2-filas">${canceladas.map((r) => fila(r, sel, notas)).join('')}</ul></details>` : ''}
-      ${conMesas ? `<div class="r2-mesas"><div class="r2-sec"><h2>Mesas por hora</h2><span>Cada visita, dos horas desde que llega</span></div>${lineaMesas(sel)}</div>` : ''}
+      ${conMesas ? `<div class="r2-mesas"><div class="r2-sec"><h2>Mesas por hora</h2><span>Cada reservación, unas dos horas desde que llega</span></div>${lineaMesas(sel)}</div>` : ''}
     </section>`;
   }
 
@@ -307,7 +348,7 @@ export function crearReservas(H) {
   function avisosDe(id) {
     for (const dia of S.datos?.dias || []) {
       if (!dia.reservas.some((r) => r.id === id)) continue;
-      return avisosDia(dia).filter((x) => x.r?.id === id || x.ids?.includes(id)).map((x) => ({ orden: x.orden, txt: x.txt }));
+      return porResolverDia(dia, S.datos.hoy).filter((x) => x.ids?.includes(id)).map((x) => ({ orden: x.orden, txt: x.txt }));
     }
     return [];
   }
@@ -315,6 +356,7 @@ export function crearReservas(H) {
   function alTocar(el) {
     const x = el.dataset;
     if ('calendario' in x) { abrirCalendario(); return true; }
+    if ('sinconf' in x) { document.querySelector('.r2-fila.s-reservada')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return true; }
     if ('rmes' in x) { abrirCalendario(x.rmes); return true; }
     if ('rdia' in x) {
       const f = x.rdia, ver = () => { if (S.datos && enSemana(S.datos, f)) { S.fecha = f; history.replaceState(null, '', ruta('r', f)); repintar(); } else ir('r', f); };
@@ -330,5 +372,5 @@ export function crearReservas(H) {
     return false;
   }
 
-  return { pintar, avisosDe, alTocar, selector: '[data-rdia]:not([data-abrir]),[data-calendario],[data-rmes]' };
+  return { pintar, avisosDe, alTocar, selector: '[data-rdia]:not([data-abrir]),[data-calendario],[data-rmes],[data-sinconf]' };
 }

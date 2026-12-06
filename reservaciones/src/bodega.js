@@ -7,6 +7,7 @@
 //   conectarGmail(request, env, ahora) the page Google returns to: keeps the encrypted refresh token
 //   sincronizarBodega(env, ahora)      cron: read new threads, mark replies, sort what is new
 import { secreto } from './chatbase.js';
+import { nombrePropio } from './texto.js';
 import { AREAS, QUIEN, PRIORIDAD } from './calificar.js';
 
 const SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
@@ -105,10 +106,10 @@ export function quienEscribe(m) {
   // The website form can arrive from our own address, even marked as sent: the guest is the email inside it.
   if (forma && !reenvio && (NUESTRO_DOMINIO.test(de) || de === BUZON_BODEGA)) {
     const nombre = /(?:^|\n)\s*(?:Name|Nombre)\s*:?\s*\n+\s*([^\n]+)/i.exec(texto);
-    return { tipo: 'suyo', contacto: forma[1].toLowerCase(), nombre: nombre ? nombre[1].trim() : '' };
+    return { tipo: 'suyo', contacto: forma[1].toLowerCase(), nombre: nombre ? nombrePropio(nombre[1]) : '' };
   }
   if ((m.labelIds || []).includes('SENT') || de === BUZON_BODEGA || NUESTRO_DOMINIO.test(de)) return { tipo: 'nuestro', reenvio, de };
-  return { tipo: 'suyo', contacto: de, nombre: nombreDe(cabecera(m, 'from')) };
+  return { tipo: 'suyo', contacto: de, nombre: nombrePropio(nombreDe(cabecera(m, 'from'))) };
 }
 // Who on the team answered, by the address the reply went out from.
 const QUIEN_RESPONDE = { 'melanie@dosbuhos.com': 'Melanie Harris', 'luis@dosbuhos.com': 'Luis Quezada', 'ventas@dosbuhos.com': 'Carlos Tapia', 'joseluis@dosbuhos.com': 'José Luis Zamora',
@@ -160,7 +161,7 @@ export function leerClasificacion(j) {
   let lista = uso && Array.isArray(uso.input?.hilos) ? uso.input.hilos : null;
   if (!lista) { const t = (j.content || []).filter((c) => c.type === 'text').map((c) => c.text).join(''), a = t.indexOf('['), b = t.lastIndexOf(']'); try { lista = a >= 0 && b > a ? JSON.parse(t.slice(a, b + 1)) : []; } catch { lista = []; } }
   const corta = (s, n) => String(s || '').trim().slice(0, n);
-  return lista.filter((x) => x && Number.isInteger(x.i)).map((x) => ({ i: x.i, negocio: !!x.negocio, area: AREAS.includes(x.area) ? x.area : 'otro', nombre: corta(x.nombre, 80),
+  return lista.filter((x) => x && Number.isInteger(x.i)).map((x) => ({ i: x.i, negocio: !!x.negocio, area: AREAS.includes(x.area) ? x.area : 'otro', nombre: nombrePropio(corta(x.nombre, 80)),
     quien: QUIEN.includes(x.quien) ? x.quien : 'otro', pregunta: corta(x.pregunta, 200), resumen: corta(x.resumen, 400), seguimiento: !!x.negocio && !!x.seguimiento,
     motivo: x.negocio && x.seguimiento ? corta(x.motivo, 240) : '', prioridad: x.negocio && x.seguimiento ? (PRIORIDAD.includes(x.prioridad) ? x.prioridad : 'media') : '' }));
 }

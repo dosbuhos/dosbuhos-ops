@@ -2,7 +2,7 @@
 // Every person here is made up.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sincronizar, estadoSync, METRICAS, RETENCION_DIAS } from '../src/huespedes.js';
+import { sincronizar, estadoSync, METRICAS } from '../src/huespedes.js';
 import { propia, ms } from './d1.js';
 
 const AHORA = ms('2026-11-23', '14:00');
@@ -57,13 +57,15 @@ test('resumes a long history where it stopped, then re-reads the last two days e
   assert.equal(G.llamadas[0].since, '2026-11-14T15:00:00.000Z');                           // the cursor (16 Nov) minus two days
 });
 
-test(`never stores a visit older than ${RETENCION_DIAS} days and deletes the ones that age out`, async () => {
+test('keeps every guest however old the visit (a returning guest is recognised), with the name tidied', async () => {
   const { db, d1 } = propia();
   db.prepare("INSERT INTO guests (confirmation_id, first_name, service_date, event_at, updated_at) VALUES ('viejo', 'Persona', '2026-08-01', 1, 1), ('reciente', 'Persona', '2026-09-01', 1, 1)").run();
-  const G = growth({ 'Completed Reservation': [g(5, '2026-08-10T21:00:00Z', { scheduledAt: ms('2026-08-10', '13:00') }), g(6, '2026-11-21T21:00:00Z', { scheduledAt: null })] });
+  const G = growth({ 'Completed Reservation': [g(5, '2026-08-10T21:00:00Z', { scheduledAt: ms('2026-08-10', '13:00'), firstName: 'maggie', lastName: 'BOLIN' }), g(6, '2026-11-21T21:00:00Z', { scheduledAt: null })] });
   const r = await sincronizar({ DB: d1, GUESTS: G }, AHORA);
-  assert.equal(r.guardados, 1); assert.equal(r.borrados, 1);
-  assert.deepEqual(db.prepare('SELECT confirmation_id AS id, service_date FROM guests ORDER BY id').all().map((x) => ({ ...x })), [{ id: '6', service_date: '2026-11-21' }, { id: 'reciente', service_date: '2026-09-01' }]);
+  assert.equal(r.guardados, 2); assert.equal(r.borrados, 0);
+  assert.deepEqual(db.prepare('SELECT confirmation_id AS id, service_date FROM guests ORDER BY id').all().map((x) => ({ ...x })),
+    [{ id: '5', service_date: '2026-08-10' }, { id: '6', service_date: '2026-11-21' }, { id: 'reciente', service_date: '2026-09-01' }, { id: 'viejo', service_date: '2026-08-01' }]);
+  assert.deepEqual({ ...db.prepare("SELECT first_name, last_name FROM guests WHERE confirmation_id = '5'").get() }, { first_name: 'Maggie', last_name: 'Bolin' });
 });
 
 test('drops what is not a guest, and a failure is recorded in plain words without stopping the clean-up', async () => {

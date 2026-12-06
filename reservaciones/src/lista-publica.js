@@ -7,6 +7,7 @@ import { AREAS } from './calificar.js';
 import { fijarValor } from './valor.js';
 import { EQUIPO, EQUIPOS, ETAPAS, etapaTxt, pasarA, asignar, nuevaManual, marcarEstado, cambiarPrioridad, cambiarTipo, tipoDe, TIPOS_C, PRIORIDADES, ESTADOS, PIPELINE, CERRADO, notaValida } from './conversaciones.js';
 import { fechaLocal } from './fechas.js';
+import { nombrePropio } from './texto.js';
 
 const DIA = 86_400_000, VIGENCIA_DIAS = 60;
 const enc = new TextEncoder();
@@ -83,7 +84,7 @@ const nombreDe = (request) => decodeURIComponent((/(?:^|;\s*)quien=([^;]+)/.exec
 function contactos(x) {
   const c = String(x.contacto || ''), b = [], correo = /@/.test(c) ? c : '', dig = c.replace(/\D/g, '');
   if (!correo && dig.length >= 10) {
-    const hola = `Hola${x.nombre ? ` ${x.nombre.split(' ')[0]}` : ''}, te escribimos de Dos Búhos por tu mensaje${x.pregunta ? ` sobre ${x.pregunta.charAt(0).toLowerCase()}${x.pregunta.slice(1)}` : ''}. ¿Te ayudamos?`;
+    const hola = `Hola${x.nombre ? ` ${nombrePropio(x.nombre).split(' ')[0]}` : ''}, te escribimos de Dos Búhos por tu mensaje${x.pregunta ? ` sobre ${x.pregunta.charAt(0).toLowerCase()}${x.pregunta.slice(1)}` : ''}. ¿Te ayudamos?`;
     b.push(`<a class="b wa" href="https://wa.me/${dig.length === 10 ? `52${dig}` : dig}?text=${encodeURIComponent(hola)}" target="_blank" rel="noopener">WhatsApp</a>`);
   }
   if (correo) b.push(`<a class="b" href="mailto:${esc(correo)}?subject=${encodeURIComponent('Dos Búhos')}">Correo</a>`);
@@ -200,7 +201,7 @@ export async function listaPublica(request, env, token, ahora) {
     return new Response(null, { status: 303, headers: h });
   }
   const filas = (await env.DB.prepare(`SELECT id, canal, fuente, actualizada, nombre, quien, area, prioridad, pregunta, resumen, motivo, contacto, transcripcion, estado, nota, atiende, estado_en, tipo, valor, valor_base, asignado
-      FROM conversaciones WHERE creada >= ? AND (seguimiento = 1 OR estado <> '')
+      FROM conversaciones WHERE (creada >= ? OR estado NOT IN ('ganada', 'perdida', 'resuelto', 'descartado')) AND (seguimiento = 1 OR estado <> '')
       ${areasDe(filtro) ? `AND area IN (${areasDe(filtro).map(() => '?').join(',')})` : ''} AND unida_a = '' ${filtro.canal === 'correo' || filtro.canal === 'manual' ? `AND canal = '${filtro.canal}'` : filtro.canal === 'chat' ? "AND canal NOT IN ('correo','manual')" : ''} ${filtro.prio ? 'AND prioridad = ?' : ''} ${filtro.persona ? 'AND asignado = ?' : ''}
       ORDER BY CASE prioridad WHEN 'alta' THEN 0 WHEN 'media' THEN 1 ELSE 2 END, actualizada DESC`)
     .bind(ahora - 90 * DIA, ...(areasDe(filtro) || []), ...(filtro.prio ? [filtro.prio] : []), ...(filtro.persona ? [filtro.persona] : [])).all()).results;
@@ -232,7 +233,7 @@ export async function listaPublica(request, env, token, ahora) {
         ${x.asignado ? '<div><button name="asignado" value="">Quitar: sin asignar</button></div>' : ''}</form></details>`;
     const contacto = CERRADO.has(est) ? '' : contactos(x);
     return `<article class="card ${esc(x.prioridad)} ${esc(est)}" id="c-${esc(x.id)}">
-      <p class="n">${esc(x.nombre || 'Sin nombre')}</p>
+      <p class="n">${esc(nombrePropio(x.nombre) || 'Sin nombre')}</p>
       <p class="meta">${x.canal === 'correo' ? 'Correo' : esc(FUENTE_TXT[x.fuente] || x.fuente || '')} · ${cuando(x.actualizada)}${x.contacto ? ` · ${esc(x.contacto)}` : ''}</p>
       <p class="q">${esc(x.pregunta || 'Conversación')}</p>
       ${x.valor ? `<p class="v"><b>${mxnCorto(x.valor)}</b>${esc(quienV)}</p>` : ''}

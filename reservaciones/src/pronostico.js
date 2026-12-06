@@ -26,7 +26,8 @@ export async function pronostico(db, fechas, hoy) {
     const w = diaSemana(c.d), v = Math.max(0, (Number(c.n) || 0) - (res.get(c.d) || 0));
     if (!porDia.has(w)) porDia.set(w, []); porDia.get(w).push(v);
   }
-  const hace = new Map(anio.map((r) => [r.d, r.n == null ? null : Number(r.n)]));
+  // Wansoft did not always record guests: a day with orders and 0 guests is "no data", never "nobody came".
+  const hace = new Map(anio.map((r) => [r.d, r.n == null || !(Number(r.n) > 0) ? null : Number(r.n)]));
   for (const f of fechas) {
     const m = porDia.get(diaSemana(f)) || [];
     out.set(f, { sinReservar: m.length ? Math.round(m.reduce((a, b) => a + b, 0) / m.length) : null, muestras: m.length, anio: hace.get(sumarDias(f, -ANIO)) ?? null });

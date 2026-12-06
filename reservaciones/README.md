@@ -48,8 +48,10 @@ Nothing is synced twice. The Growth Terminal already keeps everything in its D1 
 **Guests.** Growth Terminal deliberately holds no guest identities. This app gets them from Klaviyo through the growth
 Worker's `KlaviyoGuests` entrypoint (binding `GUESTS`; growth holds the key and hands over only the confirmation number,
 the reserved time and the booker's name, email and phone). `src/huespedes.js` reads what is new on the cron, and at most
-every three minutes when the manifest finds a reservation without a guest. A guest is deleted 90 days after the visit
-(`RETENCION_DIAS`); the data stays in OpenTable and Klaviyo. Everyone the Hub lets in sees names and contact details.
+every three minutes when the manifest finds a reservation without a guest. Guests are kept for good (Eric, Dec 2026:
+a returning guest must be recognised months later; the old 90-day purge is gone), and so are conversations with their
+contact. Names are stored and shown tidy (`src/texto.js`: "maggie bolin" → "Maggie Bolin"); notes get spacing and
+capitals fixed on the way out. Everyone the Hub lets in sees names and contact details.
 
 **Bodega inbox.** The winery's old Gmail is read in full (scope `gmail.readonly`) after a one-time Google sign-in that an
 admin starts from `GET /api/correo/bodega` (it returns the link; Google returns to `/auth/gmail`, which checks the signed
@@ -197,11 +199,16 @@ saying "no cobrar aquí" adds a "Pagado en Rezdy" / "No cobrar" tag. Apply the g
 Four pages under one header (`public/mensajes.js`, plus the team list and Tito's page in `public/app.js`):
 - **Bandeja** (`#c/30`): what just arrived. Pulso gives each new conversation an owner as it lands (the team member
   already working it, else whoever knows the person, else the team's first line: Eventos → Luis, Vino y mayoreo →
-  José Luis, Reservas → Michael, visits and press → Diana; `EQUIPOS` in `src/conversaciones.js`). Diana confirms with ✓,
-  picks someone else, ignores it, or joins it to the same person's other conversation (`POST /api/conversacion/ruta`).
+  José Luis, Reservas, visits and press → Diana; `EQUIPOS` in `src/conversaciones.js`). When someone on the team already
+  answered (the reply went out from their address), it moves to that person on its own. For the rest, the card says who
+  Pulso suggests; Diana keeps or changes the person and taps **Asignar**, or **Ya se atendió** to close it saying who
+  took care of it (or "Nadie: no aplica"); a duplicate can be joined to the same person's other conversation
+  (`POST /api/conversacion/ruta`, acciones persona, atendida, unir). Nothing is discarded in one tap.
 - **Equipos** (`#c/30/equipos`): per team, who is waiting for a first reply, the oldest, the money in play, a
   WhatsApp reminder and the team's no-login link; a team opens its pipeline (`#c/30/eq/eventos`).
-- **Todas** (`#c/30/todas`): every conversation by day, searchable.
+- **Todas** (`#c/30/todas`): every conversation, searchable; by default the ones that need a person on top in red
+  (unanswered first, oldest first), then the rest by day; "Por fecha" shows everything by day.
 - **Tito** (`#c/30/tito`): how the chatbot answers and why it didn't resolve.
-Every card shows who has it on its own row; a tap on a name assigns it (logged, with undo). A day without a first reply
+Every card shows who has it on its own row, its label above the field; a tap on a name assigns it (logged, with undo).
+Open conversations stay on every list however old they are. A day without a first reply
 is late. Team links: `/s/todo~~~~<team>.<exp>.<sig>`.

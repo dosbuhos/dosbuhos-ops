@@ -72,7 +72,7 @@ test('prepaid experiences are an estimate: on the reservation when it fits, on i
   assert.equal(s.totales.prepagos, 2);
 });
 
-test('sales sit beside each day only for those who may see them, and guests older than the retention are said to be deleted', async () => {
+test('sales sit beside each day only for those who may see them; an old visit without its guest is just missing data', async () => {
   const { G, env } = datos();
   cuenta(G.db, { fecha: '2026-11-25', comensales: 3, total: 232000, iva: 32000 });
   cuenta(G.db, { fecha: '2026-11-25', tipo: 'TAKE_OUT', comensales: 1, total: 58000, iva: 8000 });
@@ -87,7 +87,7 @@ test('sales sit beside each day only for those who may see them, and guests olde
   const viejo = reserva(G.db, { fecha: '2026-08-12', hora: '13:00' });
   const ago = await semana(env, { ventas: false }, '2026-08-10', HOY, AHORA);
   const r = ago.dias[2].reservas.find((x) => x.id === viejo);
-  assert.equal(r.huesped, null); assert.equal(r.huespedBorrado, true); assert.equal(ago.sinHuesped, 0);
+  assert.equal(r.huesped, null); assert.equal('huespedBorrado' in r, false); assert.equal(ago.sinHuesped, 1);
 });
 
 test('a returning guest is recognised by email or phone: earlier visits and no-shows, never later ones', async () => {

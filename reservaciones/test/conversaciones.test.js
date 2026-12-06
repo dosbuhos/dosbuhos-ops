@@ -103,12 +103,12 @@ test('the run reads 90 days the first time, then 3, and records what happened', 
   assert.equal(est.historia, 1); assert.equal(est.last_error, '');
 });
 
-test('transcripts and contacts are cleared after 120 days; the grade stays', async () => {
+test('old conversations keep their transcript and contact: a lead who comes back months later is known', async () => {
   const { d1 } = propia(), env = { DB: d1, CHATBASE_API_KEY: 'k', CHATBASE_AGENT_ID: 'ag' };
   await guardar(d1, [{ ...normalizar(exportada('old')), creada: AHORA - 130 * 86_400_000 }]);
   await sincronizarConversaciones(env, AHORA, { fetcher: async () => new Response(JSON.stringify({ data: [], pagination: { hasMore: false } })) });
   const c = await detalle(env, 'cb:old');
-  assert.equal(c.borrada, true); assert.equal(c.contacto, '');
+  assert.equal(c.borrada, false); assert.notEqual(c.contacto, ''); assert.ok(c.mensajes.length > 0);
 });
 
 test('the follow-up list works like a small CRM: tags, staff status with note and who, manual flags, and who handles each tag', async () => {
@@ -325,17 +325,30 @@ test('routing: new ones get the team\'s first line (or whoever knows the person)
   // Ignoring closes it as not applicable, with who did it.
   assert.equal(await repartir(env, 'cb:d', { accion: 'ignorar', quien: 'Diana' }, AHORA), true);
   assert.deepEqual([(await detalle(env, 'cb:d')).estado, (await detalle(env, 'cb:d')).atiende], ['descartado', 'Diana']);
+  // "Ya se atendió": closes saying who took care of it; with nobody, as not applicable. Never a one-tap discard.
+  await guardar(d1, ['y', 'z'].map((x) => normalizar(exportada(x))));
+  await pon('cb:y', "area='restaurante', contacto='', nombre='Yola'"); await pon('cb:z', "area='otro', contacto='', nombre='Zoe'");
+  assert.equal(await repartir(env, 'cb:y', { accion: 'atendida', persona: 'diana', quien: 'Diana' }, AHORA), true);
+  const y = await detalle(env, 'cb:y');
+  assert.deepEqual([y.estado, y.asignado, y.nota], ['resuelto', 'diana', 'Ya la atendió Diana González']);
+  assert.equal(await repartir(env, 'cb:z', { accion: 'atendida', persona: '', quien: 'Diana' }, AHORA), true);
+  assert.deepEqual([(await detalle(env, 'cb:z')).estado, (await detalle(env, 'cb:z')).nota], ['descartado', 'No aplica: no era para nadie']);
+  assert.equal(await repartir(env, 'cb:z', { accion: 'atendida', persona: 'nadie' }, AHORA), false);
+  assert.deepEqual(EQUIPOS.reservas.gente, ['diana']);                                                     // reservations are Diana's
   // The card's dropdown: assigned on the spot and logged; "Sin asignar" stays unassigned (the sync leaves it alone).
   const { asignar } = await import('../src/conversaciones.js');
   await guardar(d1, [normalizar(exportada('m'))]);
   await pon('cb:m', "area='eventos', contacto='', nombre='Mar', estado='contactado', atiende='Melanie Harris'");
-  await asignarPorArea(env);
+  await asignarPorArea(env, AHORA - 1000);
   assert.equal(await dueno('cb:m'), 'melanie');                                                            // she is already working it
+  const auto = await detalle(env, 'cb:m');                                                                  // she answered: it left "Por repartir" on its own
+  assert.deepEqual([auto.historial[0].nota, auto.historial[0].quien], ['Asignada a Melanie Harris: ya le contestó', 'Pulso']);
+  assert.equal((await reporte(env, 30, AHORA)).seguimiento.find((x) => x.id === 'cb:m').rutaEn, AHORA - 1000);
   assert.equal(await asignar(env, 'cb:m', 'luis', { por: 'Diana', ahora: AHORA }), true);
   const m = await detalle(env, 'cb:m');
   assert.deepEqual([m.asignado, m.historial[0].nota, m.historial[0].quien], ['luis', 'Asignada a Luis Quezada (antes Melanie Harris)', 'Diana']);
   assert.equal(await asignar(env, 'cb:m', '', { por: 'Diana', ahora: AHORA }), true);
-  await asignarPorArea(env);
+  await asignarPorArea(env, AHORA + 1000);
   assert.equal(await dueno('cb:m'), '');
   assert.equal(await asignar(env, 'cb:m', 'nadie'), false);
   // A team link opens every tag of the team (Eventos: Luis and Melanie's), and nothing outside it.

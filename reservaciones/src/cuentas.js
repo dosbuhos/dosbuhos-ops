@@ -3,6 +3,7 @@
 // That gives what neither system has alone: spend per person by how the guest booked, the walk-ins the host did not
 // log (checks with no visit), head counts that disagree, and the guests who spend the most.
 import { rango } from './fechas.js';
+import { nombrePropio } from './texto.js';
 
 const MIN = 60_000;
 /** A check is opened from a little before the guests sit (the bar, an aperitif) until well into the meal. */
@@ -108,7 +109,7 @@ export function sueltasPorDia(L, desde, hasta) {
 }
 
 /** The guests who spent the most in the last days, from the checks matched to their visits. Guests are recognised by
- *  phone or email across visits; only those still kept here (90 days) have a name. */
+ *  phone or email across visits. */
 export async function mejoresClientes(env, L, cuantos = 10) {
   const ids = L.visitas.filter((v) => L.porVisita.has(v.id) && v.origen !== 'walk-in').map((v) => v.id);
   const g = new Map();
@@ -121,7 +122,7 @@ export async function mejoresClientes(env, L, cuantos = 10) {
   for (const v of L.visitas) {
     const a = L.porVisita.get(v.id), h = g.get(v.id); if (!a || !h) continue;
     const k = clave(h), q = quien.get(k) || { nombre: '', visitas: 0, personas: 0, neto: 0, ultima: '', id: v.id };
-    const nombre = `${h.first_name || ''} ${h.last_name || ''}`.trim();
+    const nombre = nombrePropio(`${h.first_name || ''} ${h.last_name || ''}`);
     if (nombre && (!q.nombre || v.fecha >= q.ultima)) q.nombre = nombre;
     q.visitas++; q.personas += v.personas || 0; q.neto += a.neto; if (v.fecha >= q.ultima) { q.ultima = v.fecha; q.id = v.id; }
     quien.set(k, q);

@@ -64,7 +64,7 @@ export async function revisarCorreo(env, ahora, { fetcher = fetch } = {}) {
   const desde = est?.last_ok_at ? est.last_ok_at - 60 * 60_000 : ahora - PRIMERA_VEZ_DIAS * DIA;   // an hour of overlap, in case mail arrives late
   // Open conversations whose contact is an email.
   const abiertas = (await db.prepare(`SELECT id, contacto, creada FROM conversaciones WHERE contacto LIKE '%@%' AND estado IN ('', 'pendiente')
-    AND (seguimiento = 1 OR estado = 'pendiente') AND creada >= ?`).bind(ahora - 90 * DIA).all()).results;
+    AND (seguimiento = 1 OR estado = 'pendiente')`).all()).results;                // however old: a late reply still counts
   const porCorreo = new Map(abiertas.map((x) => [x.contacto.trim().toLowerCase(), x]));
   let marcadas = 0, error = '';
   for (const buzon of buzones(env)) {

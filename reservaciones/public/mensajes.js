@@ -7,7 +7,8 @@
 // Staff-facing text in Spanish. Built with the same helpers as the rest of the app (passed in from app.js).
 
 export function crearMensajes(H) {
-  const { esc, num, cuantos, IC, S, EQUIPO, PIPELINE, CERRADO_C, fuenteTxt, mxn, mxnCorto, avisoC, avisoDeshacer, cargar, repintar, corto, menuDueno, cerrarMenus, fechaDe, horaDe, fLargo, mayus, hoyLocal, sumar, ESTADO_TXT } = H;
+  const { esc, num, cuantos, IC, S, EQUIPO, PIPELINE, CERRADO_C, fuenteTxt, mxn, mxnCorto, avisoC, avisoDeshacer, cargar, repintar, corto, menuDueno, cerrarMenus, fechaDe, horaDe, fLargo, fCorto, mayus, hoyLocal, sumar, ESTADO_TXT } = H;
+  try { S.cOrden = S.cOrden || localStorage.getItem('pulso-orden-todas') || 'persona'; } catch { S.cOrden = S.cOrden || 'persona'; }
 
   const DIA = 86_400_000;
   const equipos = () => S.datos?.equipos || {};
@@ -21,26 +22,37 @@ export function crearMensajes(H) {
   // ---------- Header: title, one line on what this page is for, and the three pages ----------
   function cabecera(c, sub) {
     const paginas = [['', 'Bandeja', porRepartir(c).length], ['equipos', 'Equipos', 0], ['todas', 'Todas', 0], ['tito', '<span class="t-largo">Salud de Tito</span><span class="t-corto">Tito</span>', 0]];
-    const que = { '': 'Lo que llega, a quien le toca', equipos: 'Quién tiene qué, y quién no ha contestado', todas: 'Cada conversación, de la más reciente a la más vieja', tito: 'Cómo contesta Tito y qué arreglarle' }[sub] ?? '';
+    const que = { '': 'Lo que llega, a quien le toca', equipos: 'Quién tiene qué, y quién no ha contestado', todas: 'Cada conversación, con las que necesitan a alguien arriba', tito: 'Cómo contesta Tito y qué arreglarle' }[sub] ?? '';
     return `<header class="m2-top"><div class="m2-t"><h1>Mensajes</h1><p>${que}</p></div>
       <nav class="m2-seg" aria-label="Páginas de Mensajes">${paginas.map(([k, t, n]) => `<a href="#c/${c.dias}${k ? `/${k}` : ''}"${sub === k ? ' aria-current="page"' : ''}>${t}${n ? ` <b>${num(n)}</b>` : ''}</a>`).join('')}</nav></header>`;
   }
 
   // ---------- Bandeja ----------
-  // Who gets each new conversation: the same short list as every card (people by team, full names), plus "Unir" when
-  // the same person wrote twice and "Ignorar". Picking a name assigns and confirms at once; the check confirms
-  // Pulso's suggestion as it is.
+  // Who gets each new conversation (Eric, 6 Dec 2026). The label above the field says who Pulso suggests; the field is a
+  // full row (people by team with full names, "Nadie: no aplica", and "Unir" when the same person wrote twice). Under it
+  // two equal buttons: "Asignar" puts it on that person's list; "Ya se atendió" closes it saying who took care of it
+  // (or, with Nadie, that it did not apply). Nothing is thrown away in one tap, and picking in the list only changes the
+  // choice: nothing is saved until a button.
   const equipoDe = (k) => Object.values(equipos()).find((e) => e.gente.includes(k));
+  const eleccion = new Map();                                 // conversation id -> 'p:<person>' | 'nadie' | 'unir:<id>'
   function tarjetaNueva(x) {
     const e = x.asignado ? equipoDe(x.asignado) : null, d = x.duplicado;
-    const sub = d ? 'Escribió dos veces: ¿unir?' : x.asignado ? `Sugerido · ${e ? e.nombre : 'Dirección'}` : 'Sin asignar';
-    const extra = [...(d ? [[`unir:${d.id}`, `Unir con su otra conversación (${d.canal === 'correo' ? 'correo' : 'chat'})`]] : []), ['ignorar', 'Ignorar: no es para nadie']];
+    const elegido = eleccion.get(x.id) || (x.asignado ? `p:${x.asignado}` : '');
+    const persona = elegido.startsWith('p:') ? elegido.slice(2) : '', unir = elegido.startsWith('unir:');
+    const extra = [['nadie', 'Nadie: no aplica'], ...(d ? [[`unir:${d.id}`, `Unir con su otra conversación (${d.canal === 'correo' ? 'correo' : 'chat'})`]] : [])];
+    const sub = d ? 'Escribió dos veces. Puedes unir las dos conversaciones o asignarla.'
+      : x.asignado ? `Pulso sugiere a ${EQUIPO[x.asignado]}${e ? ` (${e.nombre})` : ''}. Si es para alguien más, cámbialo.` : 'Pulso no supo a quién. Elige a alguien.';
+    const texto = elegido === 'nadie' ? 'Nadie: no aplica' : unir ? 'Unir con su otra conversación' : '';
+    const botones = unir
+      ? `<button type="button" class="btn pri m2-ok" data-confirmar="${esc(x.id)}">Unir conversaciones</button>`
+      : `<div class="m2-dos"><button type="button" class="btn pri m2-ok" data-confirmar="${esc(x.id)}"${persona ? '' : ' disabled'}>Asignar${persona && persona !== x.asignado ? ` a ${esc(EQUIPO[persona].split(' ')[0])}` : ''}</button>
+          <button type="button" class="btn m2-ya" data-atendida="${esc(x.id)}"${elegido ? '' : ' disabled'}>${elegido === 'nadie' ? 'Cerrar: no aplica' : 'Ya se atendió'}</button></div>`;
     return `<li class="m2-c${x.asignado ? '' : ' nadie'}" data-id="${esc(x.id)}">
       <button type="button" class="m2-c-cab" data-conv="${esc(x.id)}"><span class="m2-c-n">${esc(x.nombre || 'Sin nombre')}</span><small>${esc(canal(x))}, ${hace(x.fecha)}</small></button>
       <p class="m2-c-q">${esc(x.pregunta || 'Conversación')}</p>
       ${x.valor ? `<p class="m2-c-v"><b title="${mxn(x.valor)}">${mxnCorto(x.valor)}</b> estimado</p>` : ''}
-      <div class="m2-c-pie${d ? ' doble' : ''}">${menuDueno(x, { attr: 'data-elegir-ruta', valor: (k) => `p:${k}`, extra, sub })}
-        <button type="button" class="m2-ok" data-confirmar="${esc(x.id)}" aria-label="${esc(x.asignado ? `Confirmar: ${EQUIPO[x.asignado]}` : 'Elige a alguien primero')}"${x.asignado ? '' : ' disabled'}>${IC.palomita}</button>
+      <div class="m2-c-pie${d ? ' doble' : ''}">${menuDueno({ ...x, asignado: persona }, { attr: 'data-elegir-ruta', valor: (k) => `p:${k}`, extra, sub, elegido, texto })}
+        ${botones}
       </div></li>`;
   }
   function bandeja(c) {
@@ -53,9 +65,9 @@ export function crearMensajes(H) {
       <small>La que más lleva: ${cuantos(vieja.sinRespuesta, 'día', 'días')}${vieja.equipo && equipos()[vieja.equipo] ? `, en ${esc(equipos()[vieja.equipo].nombre)}` : ''}</small></span>${IC.der}</a>` : '';
     const listas = nuevas.filter((x) => x.asignado).length;
     const lista = nuevas.length
-      ? `<section class="m2-sec"><div class="m2-sec-t"><h2>Por repartir <span>${num(nuevas.length)}</span></h2><p>Pulso ya sugirió a quién. Confirma con ✓ o elige a otra persona.</p></div>
+      ? `<section class="m2-sec"><div class="m2-sec-t"><h2>Por repartir <span>${num(nuevas.length)}</span></h2><p>Pulso sugiere a quién le toca. <b>Asignar</b> la pone en la lista de esa persona; <b>Ya se atendió</b> la cierra diciendo quién la atendió.</p></div>
           <ul class="m2-lista">${nuevas.map(tarjetaNueva).join('')}</ul>
-          ${listas > 1 ? `<button type="button" class="btn m2-todas" data-confirmar-todas>${IC.palomita}Confirmar las ${num(listas)} sugerencias</button>` : ''}</section>`
+          ${listas > 1 ? `<button type="button" class="btn m2-todas" data-confirmar-todas>Asignar las ${num(listas)} como sugiere Pulso</button>` : ''}</section>`
       : `<section class="m2-sec m2-vacio"><h2>Todo está repartido</h2><p>Lo nuevo que llegue por chat o correo aparece aquí con una sugerencia de a quién le toca.</p><a class="btn" href="#c/${c.dias}/equipos">Ver equipos</a></section>`;
     return alarma + lista;
   }
@@ -87,32 +99,45 @@ export function crearMensajes(H) {
       <ul class="m2-eqs">${filas.sort((a, b) => b.sin.length - a.sin.length || b.juego - a.juego).map(tarjeta).join('')}</ul>`;
   }
 
-  // ---------- Todas: one inbox of every conversation, by day, in full ----------
+  // ---------- Todas: one inbox of every conversation, in full ----------
   // Each row: channel and time, the person, what they wanted (whole sentence), and where it stands: Tito handled it,
-  // or it needed a person (and who has it). Tap to read it. A search box narrows by name or topic.
+  // or it needs a person (and who has it). Tap to read it. A search box narrows by name or topic. By default the ones
+  // that need a person come first (Eric, 6 Dec 2026: "the ones that need a human need to bubble up to the top"), the
+  // ones nobody has answered yet before the ones in progress; "Por fecha" shows everything by day. Red always means a
+  // person has to act; amber, Tito half answered; green, Tito answered; gray, closed or not for anyone.
   const sinAcentos = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function estadoFila(x) {
     if (x.seguimiento) {
       const etapa = ESTADO_TXT[x.estado] || 'Por atender', dueno = x.asignado ? `la tiene ${EQUIPO[x.asignado] || x.asignado}` : 'sin asignar';
-      return `<span class="m2-f-st ${PIPELINE.has(x.estado) ? 'contacto' : 'atender'}">Necesita a una persona · ${esc(etapa.toLowerCase())}, ${esc(dueno)}</span>`;
+      return `<span class="m2-f-st ${PIPELINE.has(x.estado) ? 'contacto' : 'atender'}">${PIPELINE.has(x.estado) ? 'En proceso' : 'Necesita a una persona'} · ${esc(etapa.toLowerCase())}, ${esc(dueno)}</span>`;
     }
     if (CERRADO_C.has(x.estado)) return `<span class="m2-f-st cerrada">Cerrada · ${esc((ESTADO_TXT[x.estado] || '').toLowerCase())}${x.asignado ? `, ${esc(EQUIPO[x.asignado] || '')}` : ''}</span>`;
     if (x.fueraDeTema) return '<span class="m2-f-st apagado">Saludo o spam</span>';
     if (!x.calificada || x.puntaje == null) return '<span class="m2-f-st apagado">Sin revisar todavía</span>';
     return x.puntaje >= 4 ? '<span class="m2-f-st bien">Tito resolvió</span>' : x.puntaje >= 3 ? '<span class="m2-f-st medias">Tito resolvió a medias</span>' : '<span class="m2-f-st mal">Tito no resolvió</span>';
   }
+  const necesita = (x) => !!x.seguimiento && !CERRADO_C.has(x.estado);
+  const filaTodas = (x, conDia) => `<li>
+      <button type="button" class="m2-f${necesita(x) && !PIPELINE.has(x.estado) ? ' urge' : ''}" data-conv="${esc(x.id)}"><span class="m2-f-cab"><b>${esc(x.nombre || 'Sin nombre')}</b><small>${esc(canal(x))} · ${conDia ? `${esc(fCorto(fechaDe(x.actualizada || x.fecha)))}, ` : ''}${horaDe(x.actualizada || x.fecha)}</small></span>
+        <span class="m2-f-q">${esc(x.pregunta || (x.calificada ? 'Conversación' : 'Todavía sin revisar'))}</span>${estadoFila(x)}</button></li>`;
   function filasTodas(c) {
     const q = sinAcentos(S.cbuscar || '');
-    const xs = c.conversaciones.filter((x) => !q || sinAcentos(`${x.nombre} ${x.pregunta}`).includes(q));
+    let xs = c.conversaciones.filter((x) => !q || sinAcentos(`${x.nombre} ${x.pregunta}`).includes(q));
     if (!xs.length) return `<p class="m2-vacio-t">${q ? 'Nada con esa búsqueda.' : 'Sin conversaciones en estos días.'}</p>`;
+    let arriba = '';
+    if ((S.cOrden || 'persona') === 'persona') {
+      const ys = xs.filter(necesita).sort((a, b) => PIPELINE.has(a.estado) - PIPELINE.has(b.estado) || (a.actualizada || a.fecha) - (b.actualizada || b.fecha));
+      if (ys.length) arriba = `<section class="m2-dia m2-urge"><h2>Necesitan a una persona <span>${num(ys.length)}</span></h2><p>Primero las que nadie ha contestado, de la que más espera a la más nueva.</p><ul class="m2-filas">${ys.map((x) => filaTodas(x, true)).join('')}</ul></section>`;
+      xs = xs.filter((x) => !necesita(x));
+    }
     const hoy = hoyLocal(), ayer = sumar(hoy, -1), grupos = new Map();
     for (const x of xs) { const f = fechaDe(x.actualizada || x.fecha); if (!grupos.has(f)) grupos.set(f, []); grupos.get(f).push(x); }
-    return [...grupos].map(([f, g]) => `<section class="m2-dia"><h2>${f === hoy ? 'Hoy' : f === ayer ? 'Ayer' : esc(mayus(fLargo(f)))}</h2><ul class="m2-filas">${g.map((x) => `<li>
-      <button type="button" class="m2-f" data-conv="${esc(x.id)}"><span class="m2-f-cab"><b>${esc(x.nombre || 'Sin nombre')}</b><small>${esc(canal(x))} · ${horaDe(x.actualizada || x.fecha)}</small></span>
-        <span class="m2-f-q">${esc(x.pregunta || (x.calificada ? 'Conversación' : 'Todavía sin revisar'))}</span>${estadoFila(x)}</button></li>`).join('')}</ul></section>`).join('');
+    return arriba + [...grupos].map(([f, g]) => `<section class="m2-dia"><h2>${f === hoy ? 'Hoy' : f === ayer ? 'Ayer' : esc(mayus(fLargo(f)))}</h2><ul class="m2-filas">${g.map((x) => filaTodas(x, false)).join('')}</ul></section>`).join('');
   }
   function todasPag(c) {
+    const o = S.cOrden || 'persona';
     return `<label class="m2-buscar"><span class="vh">Buscar</span>${IC.lupa || ''}<input type="search" data-buscar-todas value="${esc(S.cbuscar || '')}" placeholder="Buscar por nombre o tema" autocomplete="off" enterkeyhint="search"></label>
+      <div class="m2-orden" role="group" aria-label="Ordenar"><button type="button" data-orden-todas="persona" aria-pressed="${o === 'persona'}">Primero las que necesitan a alguien</button><button type="button" data-orden-todas="fecha" aria-pressed="${o === 'fecha'}">Por fecha</button></div>
       <div class="m2-todas">${filasTodas(c)}</div>`;
   }
 
@@ -138,6 +163,12 @@ export function crearMensajes(H) {
       ok = await enviar('ruta', { id, accion: 'persona', persona: p });
       msg = `${nombre}: la tiene ${EQUIPO[p]}.`;
       deshacer = () => { Object.assign(x, antes); repintar(); enviar('asignado', { id, asignado: antes.asignado || '' }); };
+    } else if (valor.startsWith('atendida:')) {
+      const p = valor.slice(9);
+      Object.assign(x, { estado: p ? 'resuelto' : 'descartado', asignado: p, rutaEn: Date.now() }); repintar();
+      ok = await enviar('ruta', { id, accion: 'atendida', persona: p });
+      msg = p ? `${nombre}: cerrada, la atendió ${EQUIPO[p]}.` : `${nombre}: cerrada, no aplicaba.`;
+      deshacer = () => { Object.assign(x, antes); repintar(); enviar('estado', { id, estado: antes.estado || '', nota: 'Deshecho: seguía abierta' }); };
     } else if (valor === 'ignorar') {
       Object.assign(x, { estado: 'descartado', rutaEn: Date.now() }); repintar();
       ok = await enviar('ruta', { id, accion: 'ignorar' });
@@ -164,9 +195,11 @@ export function crearMensajes(H) {
 
   function alTocar(el) {
     const d = el.dataset;
-    if ('elegirRuta' in d) { cerrarMenus(); decidir(d.id, d.elegirRuta); return true; }
-    if ('confirmar' in d) { const x = buscar(d.confirmar); if (x?.asignado) decidir(x.id, `p:${x.asignado}`); return true; }
+    if ('elegirRuta' in d) { cerrarMenus(); eleccion.set(d.id, d.elegirRuta); repintar(); return true; }
+    if ('confirmar' in d) { const x = buscar(d.confirmar), v = eleccion.get(d.confirmar) || (x?.asignado ? `p:${x.asignado}` : ''); if (x && v && v !== 'nadie') { eleccion.delete(x.id); decidir(x.id, v); } return true; }
+    if ('atendida' in d) { const x = buscar(d.atendida), v = eleccion.get(d.atendida) || (x?.asignado ? `p:${x.asignado}` : ''); if (x && v) { eleccion.delete(x.id); decidir(x.id, `atendida:${v.startsWith('p:') ? v.slice(2) : ''}`); } return true; }
     if ('confirmarTodas' in d) { confirmarTodas(); return true; }
+    if ('ordenTodas' in d) { S.cOrden = d.ordenTodas; try { localStorage.setItem('pulso-orden-todas', S.cOrden); } catch { /* fine */ } repintar(); return true; }
     if ('copiarEq' in d) {
       const liga = S.datos?.ligasEq?.[d.copiarEq] || '';
       navigator.clipboard?.writeText(liga).then(() => avisoDeshacer('Liga copiada. Pégala en WhatsApp o en un correo.'), () => avisoDeshacer(liga));
@@ -188,5 +221,5 @@ export function crearMensajes(H) {
     else main.innerHTML = `<div class="m2">${cabecera(c, '')}${c.estado?.error ? avisoC('conv-error', `${IC.alerta}<p><b>No se pudieron leer las conversaciones nuevas.</b> Se reintenta solo cada hora.</p>`, 'r2-aviso') : ''}${bandeja(c)}</div>`;
   }
 
-  return { pintar, cabecera, cabeceraEquipo, alTocar, alCambiar, alEscribir, porRepartir, selector: '[data-elegir-ruta],[data-confirmar],[data-confirmar-todas],[data-copiar-eq]' };
+  return { pintar, cabecera, cabeceraEquipo, alTocar, alCambiar, alEscribir, porRepartir, selector: '[data-elegir-ruta],[data-confirmar],[data-atendida],[data-confirmar-todas],[data-copiar-eq],[data-orden-todas]' };
 }
