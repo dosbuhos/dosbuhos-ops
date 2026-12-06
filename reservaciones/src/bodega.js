@@ -57,7 +57,7 @@ export async function conectarGmail(request, env, ahora, fetcher = fetch) {
   if (u.searchParams.get('error')) return pagina('No se conectó', 'Se canceló el permiso en Google. Puedes intentarlo de nuevo desde Pulso.', false);
   const [exp, f] = state.split('.');
   if (!code || !exp || f !== await firma(env, exp) || parseInt(exp, 36) * 1000 < ahora) return pagina('Liga vencida', 'Vuelve a pedir la liga de conexión en Pulso.', false);
-  const secret = await secreto(env.GMAIL_OAUTH_SECRET);
+  const secret = (await secreto(env.GMAIL_OAUTH_SECRET)).trim();
   const r = await fetcher('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ code, client_id: env.GMAIL_OAUTH_CLIENT, client_secret: secret, redirect_uri: redirect(env), grant_type: 'authorization_code' }) });
   const j = await r.json().catch(() => ({}));
@@ -72,7 +72,7 @@ export async function conectarGmail(request, env, ahora, fetcher = fetch) {
 
 async function tokenDe(env, cuenta, fetcher) {
   const r = await fetcher('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ client_id: env.GMAIL_OAUTH_CLIENT, client_secret: await secreto(env.GMAIL_OAUTH_SECRET), refresh_token: await descifrar(env, cuenta.token), grant_type: 'refresh_token' }) });
+    body: new URLSearchParams({ client_id: env.GMAIL_OAUTH_CLIENT, client_secret: (await secreto(env.GMAIL_OAUTH_SECRET)).trim(), refresh_token: await descifrar(env, cuenta.token), grant_type: 'refresh_token' }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.access_token) throw new Error(j.error === 'invalid_grant' ? 'Google retiró el permiso: vuelve a conectar el correo desde Pulso.' : `Google ${r.status}: ${j.error || ''}`);
   return j.access_token;
