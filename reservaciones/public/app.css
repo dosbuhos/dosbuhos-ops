@@ -12,7 +12,7 @@
   /* Status rails and chips */
   --st-conf: #1e7d4a; --st-res: #d4901c; --st-mesa: #6a4cd2; --st-hecha: #8f99a5; --st-falta: #b42318; --st-cerrar: #a86200;
   --lado-bg: #0b2330; --lado-ink: #a9c3ca; --lado-on: #ffffff;
-  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
+  --s1: #0a6f7c; --s2: #3e9ba6; --s3: #86c6cd; --s4: #c3e2e5;   /* line-of-business ramp: the teal family, darkest = first */
   --fantasma: #8a949c;
   --font: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --radius: 14px; --tap: 44px; --lado: 220px; --paso: 56px;
@@ -22,7 +22,7 @@
   :root { --noche: #07161e; --noche-2: #0f2633; --bg: #0b1013; --card: #131a1e; --text: #e8eef0; --muted: #94a2a9; --rule: #233038; --rule-2: #34444d; --soft: #1a2328;
     --accent: #4cc8d6; --on-accent: #062026; --ok: #5fc48a; --bad: #f2877b; --warn: #e3a64a; --now: #0f2a2c;
     --st-conf: #4fbf7f; --st-res: #e3a23c; --st-mesa: #a08cf2; --st-hecha: #6f7c85; --st-falta: #f2877b; --st-cerrar: #e3a64a;
-    --lado-bg: #07161e; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --fantasma: #7d8a92; }
+    --lado-bg: #07161e; --s1: #4cc8d6; --s2: #2d97a3; --s3: #1e6a74; --s4: #17464d; --fantasma: #7d8a92; }
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; background: var(--noche); }
@@ -895,3 +895,64 @@ details.tabla.fija > summary { display: none; }
 .salud-btn span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 900–1099px: a slimmer sidebar leaves the sheets room. */
 @media (min-width: 900px) and (max-width: 1099px) { :root { --lado: 196px; } }
+
+/* ---- Design pass 5 (final review). Same system as pass 4 above; these are fixes inside it. ---- */
+/* Technical detail under a plain-Spanish alert: admins only, small and muted. */
+.err-det { display: block; margin-top: 4px; font-size: .76rem; color: var(--muted); overflow-wrap: anywhere; }
+
+/* Status tabs: all three fit at 360–390px. */
+@media (max-width: 419px) {
+  .tabs-s { gap: 0; }
+  .tabs-s button { flex: 1 1 auto; justify-content: center; gap: 4px; padding: 0 4px; font-size: .86rem; }
+  .tabs-s .cuenta-c { min-width: 20px; height: 20px; padding: 0 5px; font-size: .72rem; border-radius: 10px; }
+}
+
+/* Follow-up card: one action row (reach the person, close it). With two ways to reach them, the first is an icon on a phone. */
+.acc-s.una { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 6px; }
+.acc-s.una .contacto-s { flex: 1 1 auto; min-width: 0; }
+.acc-s.una .estado-s { flex: none; }
+.acc-s.una .estado-s .btn { flex: none; padding: 0 12px; }
+.acc-s.una .contacto-s .btn { flex: 0 1 auto; min-width: 0; }
+@media (max-width: 480px) {
+  .acc-s.una .contacto-s:has(> :nth-child(2)) > :first-child { flex: none; width: var(--tap); padding: 0; }
+  .acc-s.una .contacto-s:has(> :nth-child(2)) > :first-child .t { display: none; }
+}
+.s-nota-t { font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
+.s-nota-t b { color: var(--text); font-weight: 700; }
+.hoja .s-nota { display: block; margin-top: 10px; }
+.hoja .s-nota input { min-height: var(--tap); }
+
+/* Conversation: our side (Tito, the bodega) on the right in teal; the guest on the left in grey. */
+.chat .nos { justify-self: end; background: var(--accent); color: var(--on-accent); border-bottom-right-radius: 4px; }
+.chat .huesped { justify-self: start; background: var(--soft); border: 1px solid var(--rule); color: var(--text); border-bottom-left-radius: 4px; }
+
+/* Reservation rows on a phone: the status is its icon and the colour rail, so the guest's name shows in full. */
+@media (max-width: 619px) {
+  .fila .quien .n { white-space: normal; overflow-wrap: anywhere; }
+  .fila .estado .txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fila .estado svg { width: 16px; height: 16px; }
+}
+
+/* Compartir: WhatsApp buttons are outlined with the green mark, not solid green blocks. */
+.envios .btn.wa { background: var(--card); border-color: var(--rule-2); color: var(--text); }
+.envios .btn.wa svg { color: #1f9d57; }
+
+/* Ventas: half-width cards in two independent stacks on a wide screen; one column, in order, below that. */
+.duo { display: grid; gap: inherit; min-width: 0; }
+.duo-c { display: contents; }
+@media (min-width: 1240px) {
+  main[data-vista="v"] > .duo { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: inherit; }
+  .duo-c { display: grid; gap: inherit; align-content: start; min-width: 0; }
+}
+.cambios:not(:has(*)) { display: none; }
+
+/* Health tile label on a phone may take two lines ("Correos contestados") rather than cut off. */
+@media (max-width: 619px) { .seg-cab .salud-btn span:first-child { white-space: normal; line-height: 1.2; overflow: visible; } }
+
+/* Reseñas, El equipo: the star average is coloured by value (good ≥ 4.5, bad < 3.5); in between stays neutral. */
+.p-e { color: var(--text); } .p-e.bien { color: var(--ok); } .p-e.mal { color: var(--bad); }
+/* "Lista del equipo": a full 44px tap. */
+.roster summary { display: flex; align-items: center; min-height: var(--tap); }
+
+/* Reseñas uses the same page width as Conversaciones and Ventas on a wide screen. */
+@media (min-width: 1100px) { main[data-vista="e"] { max-width: 1120px; } }

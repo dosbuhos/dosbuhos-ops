@@ -163,6 +163,14 @@ function pintar() {
     if (hoy && !$('.ahora') && hoy.previousElementSibling?.classList.contains('dia')) hoy.scrollIntoView({ block: 'start' });
   }
 }
+// A server failure reaches staff in plain Spanish. The raw text goes to the console (once), and admins also see it
+// in a small muted line under the message.
+const yaAvisado = new Set();
+function detalleErr(raw, donde) {
+  if (!raw) return '';
+  const k = `${donde}|${raw}`; if (!yaAvisado.has(k)) { yaAvisado.add(k); console.warn(`Pulso, ${donde}:`, raw); }
+  return S.yo?.admin ? `<small class="err-det">Detalle técnico: ${esc(raw)}</small>` : '';
+}
 function pintarError(e) {
   $('#paso').hidden = true;
   const fuera = e.status === 401, sinPermiso = e.status === 403;
@@ -515,7 +523,7 @@ function pintarManifiesto(d) {
   if (diaHoy && (diaHoy.abierto || diaHoy.reservas.length)) izq += bloqueHoy(diaHoy);
   izq += bloquePendientes(d);
   if (S.yo?.ventas) izq += bloqueContacto(d);
-  if (d.fresco.errorHuespedes) izq += `<div class="aviso mal">${IC.alerta}<p>Los nombres de los huéspedes no se están actualizando${d.yo.admin ? `: ${esc(d.fresco.errorHuespedes)}` : '. Avisa a quien administra el Hub.'}</p></div>`;
+  if (d.fresco.errorHuespedes) izq += `<div class="aviso mal">${IC.alerta}<p>Los nombres de los huéspedes no se están actualizando. Se reintenta solo.${detalleErr(d.fresco.errorHuespedes, 'huéspedes')}</p></div>`;
   // Phones: today, to-dos, the week, then the days. Wide screens: the week across the top, the days on the left and
   // today and the to-dos in a rail on the right (CSS places them).
   const semana = `<section class="bloque semana" aria-label="La semana"><div class="tot"><span class="grupo"><b>${num(t.personas)}</b><span>personas</span></span><span class="grupo"><b>${num(t.reservas)}</b><span>reservaciones</span></span></div>
@@ -560,10 +568,10 @@ function pintarVentas(v) {
     h += `<div class="cifra">$0</div><p class="iva">${v.enCurso ? `Todavía sin ventas ${{ dia: 'este día', semana: 'esta semana', mes: 'este mes', anio: 'este año' }[P]}. Va hasta hoy, ${fCorto(v.corte)}.` : 'Sin ventas en estas fechas.'}${v.vs.anterior ? ` ${mayus(contraAntes)}: ${pesos(v.vs.anterior.antes)}.` : ''}</p></div></section>`;
   } else {
     h += `<div class="cifra">${pesos(t.neto)}</div><p class="iva">Sin IVA. Con IVA: ${pesos(t.conIva)}.${v.enCurso ? ` Va hasta hoy, ${fCorto(v.corte)}; se compara con los mismos días.` : ''}</p>
-      <div class="cambios">${P === 'anio' ? '' : `<div class="cambio">${delta(v.vs.anterior)}<span class="contra">${contraAntes}${v.vs.anterior ? ` (${pesos(v.vs.anterior.antes)})` : ''}</span></div>`}
-      <div class="cambio">${delta(v.vs.anio)}<span class="contra">${contraAnio}${v.vs.anio ? ` (${pesos(v.vs.anio.antes)})` : ''}</span></div></div></div>
+      <div class="cambios">${P === 'anio' || !v.vs.anterior ? '' : `<div class="cambio">${delta(v.vs.anterior)}<span class="contra">${contraAntes} (${pesos(v.vs.anterior.antes)})</span></div>`}
+      ${v.vs.anio ? `<div class="cambio">${delta(v.vs.anio)}<span class="contra">${contraAnio} (${pesos(v.vs.anio.antes)})</span></div>` : ''}</div></div>
       <div class="kpis">
-        <div class="kpi"><div class="et">Comensales</div><div class="va${t.comensales == null ? ' sd' : ''}">${t.comensales == null ? 'sin dato' : num(t.comensales)}</div><div class="ap">${t.comensales == null ? `Se cuentan desde el ${fDiaMes(v.comensalesDesde)}` : t.sinConteo ? `Sin contar ${cuantos(t.sinConteo, 'día anterior', 'días anteriores')} al ${fDiaMes(v.comensalesDesde)}` : v.vs.comensales ? `${delta(v.vs.comensales)} ${P === 'dia' ? `vs. ${DIAS[w]} anterior` : P === 'semana' ? 'vs. semana anterior' : 'vs. 4 semanas antes'}` : 'En mesas del restaurante'}</div></div>
+        <div class="kpi"><div class="et">Comensales</div><div class="va${t.comensales == null ? ' sd' : ''}">${t.comensales == null ? 'sin dato' : num(t.comensales)}</div><div class="ap">${t.comensales == null ? `Se cuentan desde el ${fDiaMes(v.comensalesDesde)}` : t.sinConteo ? `Se cuentan desde el ${fDiaMes(v.comensalesDesde)}` : v.vs.comensales ? `${delta(v.vs.comensales)} ${P === 'dia' ? `vs. ${DIAS[w]} anterior` : P === 'semana' ? 'vs. semana anterior' : 'vs. 4 semanas antes'}` : 'En mesas del restaurante'}</div></div>
         <div class="kpi"><div class="et">Ticket por comensal</div><div class="va${t.ticketComensal == null ? ' sd' : ''}">${t.ticketComensal == null ? 'sin dato' : pesos(t.ticketComensal)}</div><div class="ap">En mesas, sin IVA</div></div>
         <div class="kpi"><div class="et">Cuentas</div><div class="va">${num(t.cuentas)}</div><div class="ap">${t.ticketCuenta != null ? `${pesos(t.ticketCuenta)} por cuenta` : ''}${t.sinCobro ? `. ${cuantos(t.sinCobro, 'cuenta', 'cuentas')} en $0` : ''}</div></div>
         <div class="kpi"><div class="et">Propinas</div><div class="va${t.propinas == null ? ' sd' : ''}">${t.propinas == null ? 'sin dato' : pesos(t.propinas)}</div><div class="ap">${t.propinas == null ? 'El sistema anterior no las detalla aquí' : 'Aparte de la venta'}</div></div>
@@ -586,8 +594,11 @@ function pintarVentas(v) {
         <div class="leyenda"><span><i></i>Venta neta</span><span><i class="raya"></i>Un año antes${t.eventos > 0 ? ', sin eventos' : ''}</span></div>${tabla(['Día', 'Venta neta', 'Cuentas', 'Comen&shy;sales', 'Un año antes'], filas)}`, { ancho: true });
     }
     if (v.conParrot) {
-      h += figura('Venta por hora', P === 'mes' || P === 'anio' ? 'Promedio por día de la semana, por hora de apertura de la cuenta.' : 'Por hora de apertura de la cuenta.', `<div class="lienzo" data-g="horas"></div>`);
-      h += figuraCanales(v) + figuraRed(v) + figuraLineas(v) + figuraProductos(v) + figuraPagos(v) + figuraDiferencias(v) + figuraVip(v);
+      // The half-width cards go in two independent stacks on a wide screen (no gaps under a short card); on narrower
+      // screens the stacks dissolve and `order` keeps the reading order.
+      const medias = [figura('Venta por hora', P === 'mes' || P === 'anio' ? 'Promedio por día de la semana, por hora de apertura de la cuenta.' : 'Por hora de apertura de la cuenta.', `<div class="lienzo" data-g="horas"></div>`),
+        figuraCanales(v), figuraRed(v), figuraLineas(v), figuraProductos(v), figuraPagos(v), figuraDiferencias(v), figuraVip(v)].filter(Boolean).map((f, i) => f.replace('<figure ', `<figure style="order:${i}" `));
+      h += `<div class="duo"><div class="duo-c">${medias.filter((_, i) => i % 2 === 0).join('')}</div><div class="duo-c">${medias.filter((_, i) => i % 2 === 1).join('')}</div></div>`;
     } else h += `<div class="aviso">${IC.info}<p>Antes del ${v.parrotDesde ? fDiaMes(v.parrotDesde) + ' ' + pf(v.parrotDesde).y : 'inicio de Parrot'} solo hay totales por día del sistema anterior: horas, productos y formas de pago quedan sin dato.</p></div>`;
   }
   if (t.neto === null) h += '';
@@ -689,16 +700,16 @@ const QUIEN_TXT = { huesped: 'Huésped', evento: 'Evento o grupo', operador: 'Op
 const QUIEN_AREA = { evento: 'eventos', operador: 'operador', proveedor: 'proveedor', prensa: 'prensa' };
 const INBOX = { Instagram: 'https://business.facebook.com/latest/inbox/instagram_direct', Messenger: 'https://business.facebook.com/latest/inbox/messenger' };
 // Buttons to answer the person where they are: WhatsApp if they left a phone, email, or the Meta inbox for Instagram/Messenger.
-function botonesContacto(x) {
+function botonesContacto(x, { corto = false } = {}) {
   const c = String(x.contacto || ''), b = [];
   const correo = /@/.test(c) ? c : '', dig = c.replace(/\D/g, '');
   if (!correo && dig.length >= 10) {
     const wa = dig.length === 10 ? `52${dig}` : dig;
     const hola = `Hola${x.nombre ? ` ${x.nombre.split(' ')[0]}` : ''}, te escribimos de Dos Búhos por tu mensaje${x.pregunta ? ` sobre ${x.pregunta.charAt(0).toLowerCase()}${x.pregunta.slice(1)}` : ''}. ¿Te ayudamos?`;
-    b.push(`<a class="btn wa" href="https://wa.me/${wa}?text=${encodeURIComponent(hola)}" target="_blank" rel="noopener">${IC.chat}WhatsApp</a>`);
+    b.push(`<a class="btn wa" href="https://wa.me/${wa}?text=${encodeURIComponent(hola)}" target="_blank" rel="noopener" aria-label="WhatsApp">${IC.chat}<span class="t">WhatsApp</span></a>`);
   }
-  if (correo) b.push(`<a class="btn" href="mailto:${esc(correo)}?subject=${encodeURIComponent('Dos Búhos')}">${IC.correo}Correo</a>`);
-  if (INBOX[x.fuente]) b.push(`<a class="btn" href="${INBOX[x.fuente]}" target="_blank" rel="noopener">${IC.externo}Responder en ${x.fuente}</a>`);
+  if (correo) b.push(`<a class="btn" href="mailto:${esc(correo)}?subject=${encodeURIComponent('Dos Búhos')}" aria-label="Correo">${IC.correo}<span class="t">Correo</span></a>`);
+  if (INBOX[x.fuente]) b.push(`<a class="btn inbox" href="${INBOX[x.fuente]}" target="_blank" rel="noopener">${IC.externo}${corto ? x.fuente : `Responder en ${x.fuente}`}</a>`);
   return b.join('');
 }
 
@@ -719,7 +730,7 @@ function pintarConversaciones(c) {
   if (S.sub === 'tito') return pintarSaludTito(c);
   const r = c.resumen, e = c.estado;
   const seg = `<div class="seg3" role="group" aria-label="Periodo">${[[7, '7 días'], [30, '30 días'], [90, '90 días']].map(([k, n]) => `<button type="button" data-dias="${k}" aria-pressed="${c.dias === k}">${n}</button>`).join('')}</div>`;
-  const aviso = e.error ? `<div class="aviso">${IC.alerta}<p><b>No se pudieron leer las conversaciones.</b> ${esc(e.error)}</p></div>`
+  const aviso = e.error ? `<div class="aviso">${IC.alerta}<p><b>No se pudieron leer las conversaciones nuevas.</b> Se reintenta solo cada hora; lo de abajo es lo último que se leyó.${detalleErr(e.error, 'conversaciones')}</p></div>`
     : !e.ultima ? `<div class="aviso">${IC.info}<p>Todavía no se han leído conversaciones. Se leen y califican cada hora${S.yo?.admin ? '; o <button class="enlace" type="button" data-leer-conv>léelas ahora</button>' : ''}.</p></div>` : '';
 
   // How the period went, at a glance: one stacked bar of good / so-so / bad, and the door to Tito's report card.
@@ -730,7 +741,7 @@ function pintarConversaciones(c) {
   const salud = `<div class="saludes">
     <a class="salud-btn" href="#c/${c.dias}/tito"><span>Salud de Tito</span><b>${r.puntaje == null ? '–' : r.puntaje.toFixed(1)}<small>/5</small></b><span class="barra"><i style="width:${r.puntaje == null ? 0 : (r.puntaje / 5) * 100}%"></i></span><span class="ver">Ver diagnóstico ${IC.der}</span></a>
     ${r.correo?.conectado ? (() => { const k = r.correo, pc = k.negocio ? Math.round((k.atendidos / k.negocio) * 100) : null;
-      return `<button type="button" class="salud-btn seg-salud${k.sinRespuesta ? ' con-pend' : ''}" data-ccanal="correo"><span>Correo bodega@</span><b>${pc == null ? '–' : `${pc}%`}</b><span class="barra"><i style="width:${pc || 0}%"></i></span><span class="ver">${k.negocio ? `${num(k.atendidos)} de ${num(k.negocio)} con respuesta${k.sinRespuesta ? ` · <b class="rojo-t">${num(k.sinRespuesta)} sin respuesta</b>` : ''}` : 'Sin correos de negocio en el periodo'}</span></button>`; })() : ''}
+      return `<button type="button" class="salud-btn seg-salud${k.sinRespuesta ? ' con-pend' : ''}" data-ccanal="correo"><span>Correos contestados</span><b>${pc == null ? '–' : `${pc}%`}</b><span class="barra"><i style="width:${pc || 0}%"></i></span><span class="ver">${k.negocio ? `${num(k.atendidos)} de ${num(k.negocio)} con respuesta${k.sinRespuesta ? ` · <b class="rojo-t">${num(k.sinRespuesta)} sin respuesta</b>` : ''}` : 'Sin correos de negocio en el periodo'}</span></button>`; })() : ''}
     <div class="salud-btn seg-salud${r.porAtender ? ' con-pend' : ''}"><span>Seguimiento</span><b>${pctA == null ? '–' : `${pctA}%`}</b><span class="barra"><i style="width:${pctA || 0}%"></i></span><span class="ver">${total ? `${num(atendidas)} de ${num(total)} atendidas · ${num(r.porAtender)} sin tocar` : 'Nada que atender'}</span></div>
   </div>`;
   let h = `${subnav(c)}${aviso}<section class="bloque fig ancho seg-cab"><header><div class="con-lado"><h2>Cómo va</h2>${seg}</div></header>
@@ -776,14 +787,16 @@ function barraCompartir(n) {
   const msg = n === 1
     ? `Hola, esta conversación${t ? ` de ${t}` : ''} llegó por el chat o por correo y sigue abierta. ¿Me ayudas a darle seguimiento? En esta liga ves todo lo que dijo y su contacto; cuando le escribas, toca "Ya le escribí" o "Marcar resuelto" (no hace falta iniciar sesión):\n${ligaLista()}`
     : `Hola, estas ${n} conversaciones${t ? ` de ${t}` : ''} llegaron por el chat o por correo y siguen abiertas. ¿Me ayudas a darles seguimiento? En esta liga ves todo lo que dijo cada quien y su contacto; cuando le escribas, toca "Ya le escribí" o "Marcar resuelto" (no hace falta iniciar sesión):\n${ligaLista()}`;
-  return `<div class="compartir-s"><p><b>${t ? `Liga de ${esc(t)}` : 'Liga de todo lo abierto'}</b><span>Abre sin iniciar sesión: quien la recibe ve cada conversación y la marca con su nombre.</span></p>
-    <div><button class="btn" type="button" data-copiar-liga>${IC.externo}Copiar liga</button><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${IC.chat}Mandar liga</a></div></div>`;
+  return `<div class="compartir-s"><p><b>${t ? `Liga de ${esc(t)}` : 'Liga de todo lo abierto'}</b><span>Abre sin iniciar sesión.</span></p>
+    <div><button class="btn" type="button" data-copiar-liga>${IC.copiar}Copiar liga</button><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${IC.chat}Mandar liga</a></div></div>`;
 }
 function tarjetaSeg(x) {
   const abierto = x.estado === 'nuevo' || x.estado === 'pendiente', cerrado = x.estado === 'resuelto' || x.estado === 'descartado';
   const btnE = (estado, txt, cls = '') => `<button class="btn ${cls}" type="button" data-estado="${estado}" data-id="${esc(x.id)}">${txt}</button>`;
-  const estados = cerrado ? btnE('', 'Reabrir')
-    : `${abierto ? btnE('contactado', 'Ya le escribí') : ''}${btnE('resuelto', `${IC.palomita}Marcar resuelto`, 'listo')}${btnE('descartado', 'Descartar', 'tenue')}`;
+  // The card keeps one action row: reach the person, or close it. "Ya le escribí", "Descartar" and the team note
+  // are in the conversation sheet (tap the question).
+  const estados = cerrado ? btnE('', 'Reabrir') : btnE('resuelto', `${IC.palomita}Marcar resuelto`, 'listo');
+  const contacto = cerrado ? '' : botonesContacto(x, { corto: true });
   const quienHizo = x.estadoEn && x.estado !== 'nuevo' ? `<p class="s-est e-${esc(x.estado)}"><b>${esc(ESTADO_TXT[x.estado] || x.estado)}</b>${x.atiende ? ` por ${esc(x.atiende)}` : ''} ${hace(x.estadoEn)}</p>` : '';
   return `<li class="p-${esc(x.prioridad)} e-${esc(x.estado)}">
     <div class="s-cab">${etiqueta(x.area)}${!cerrado && x.prioridad === 'alta' ? '<span class="prio">Urgente</span>' : ''}${x.sinRespuesta ? `<span class="sin-r">Sin respuesta · ${cuantos(x.sinRespuesta, 'día', 'días')}</span>` : ''}</div>
@@ -791,9 +804,8 @@ function tarjetaSeg(x) {
     <button class="s-q" type="button" data-conv="${esc(x.id)}" aria-label="${esc(`Ver conversación: ${x.pregunta || 'Conversación'}`)}"><span>${esc(x.pregunta || 'Conversación')}</span>${IC.der}</button>
     ${x.resumen ? `<p class="s-r">${esc(x.resumen)}</p>` : ''}
     ${x.motivo && !cerrado ? `<p class="s-m"><span>Qué hacer</span>${esc(x.motivo)}</p>` : ''}
-    ${quienHizo}
-    <label class="s-nota"><span class="vh">Nota para el equipo</span><input type="text" data-nota="${esc(x.id)}" value="${esc(x.nota || '')}" placeholder="Nota para el equipo (qué le dijiste, qué falta)" maxlength="500"></label>
-    <div class="acc-s">${botonesContacto(x) ? `<div class="contacto-s">${botonesContacto(x)}</div>` : ''}<div class="estado-s">${estados}</div></div></li>`;
+    ${quienHizo}${x.nota ? `<p class="s-nota-t"><b>Nota:</b> ${esc(x.nota)}</p>` : ''}
+    <div class="acc-s una">${contacto ? `<div class="contacto-s">${contacto}</div>` : ''}<div class="estado-s">${estados}</div></div></li>`;
 }
 
 // Tito's report card, one click away from the follow-up list: the grade, what to fix, the trend, by tag and by topic.
@@ -815,6 +827,7 @@ function pintarSaludTito(c) {
   if (c.arreglos.length) h += figura('Qué arreglar', 'Lo que más falla, con lo que dijo Tito y el cambio sugerido. Nada se cambia solo: revísalo antes de pegarlo en Chatbase.',
     `<div class="arreglos">${c.arreglos.map((g) => `<details${g === c.arreglos[0] ? ' open' : ''}><summary><b>${esc(TIPO_TXT[g.tipo] || g.tipo)}</b><span class="cuenta">${num(g.n)}</span>${IC.abajo}</summary>
       <ul>${g.ejemplos.map((x) => `<li>${x.cita ? `<q>${esc(x.cita)}</q>` : ''}<p class="arreglo"><span>Arreglo sugerido</span>${esc(x.arreglo)}</p><button class="enlace" type="button" data-conv="${esc(x.id)}">${fuenteTxt(x.fuente)}, ${fDiaMes(x.fecha)} · ${esc(TEMA_TXT[x.tema] || '')} · ver conversación</button></li>`).join('')}</ul></details>`).join('')}</div>`, { ancho: true });
+  else if (r.malas) h += figura('Qué arreglar', '', `<p class="nota">Sin un patrón repetido; revisa las conversaciones que <a href="#c/${c.dias}">salieron mal en Seguimiento</a>.</p>`, { ancho: true });
   else if (r.calificadas) h += figura('Qué arreglar', '', '<p class="nota">Sin problemas detectados en estas conversaciones.</p>', { ancho: true });
   if (c.tendencia.some((x) => x.n)) h += figura('Semana a semana', 'Calificación promedio, de 1 a 5.', '<div class="lienzo" data-g="conv"></div>', { ancho: true });
   // The two breakdowns pair up side by side; one alone takes the full width so no card sits half empty.
@@ -831,7 +844,7 @@ async function abrirConversacion(id) {
   try { c = await api(`/conversacion?id=${encodeURIComponent(id)}`); } catch (e) { return; }
   const probs = c.problemas.length ? `<ul class="probs">${c.problemas.map((p) => `<li><b>${esc(TIPO_TXT[p.tipo] || p.tipo)}</b>${p.cita ? `<q>${esc(p.cita)}</q>` : ''}<p class="arreglo"><span>Arreglo sugerido</span>${esc(p.arreglo)}</p></li>`).join('')}</ul>` : '';
   const chat = c.borrada ? '<p class="nota">La transcripción ya se borró de aquí (más de 120 días). Sigue en Chatbase.</p>'
-    : `<div class="chat">${c.mensajes.map((m) => `<p class="${m.r === 'u' ? 'yo-h' : 'bot'}">${esc(m.t)}</p>`).join('')}</div>`;
+    : `<div class="chat">${c.mensajes.map((m) => `<p class="${m.r === 'u' ? 'huesped' : 'nos'}">${esc(m.t)}</p>`).join('')}</div>`;
   const est = c.estado || '', cerrado = est === 'resuelto' || est === 'descartado', enCola = (c.seguimiento || est === 'pendiente' || est === 'contactado') && !cerrado;
   const btnE = (estado, txt, cls = '') => `<button class="btn ${cls}" type="button" data-estado="${estado}" data-id="${esc(c.id)}" data-cerrar>${txt}</button>`;
   const control = enCola
@@ -844,10 +857,12 @@ async function abrirConversacion(id) {
       <div class="encab"><span class="cuando">${fuenteTxt(c.fuente)} · ${mayus(fLargo(fechaDe(c.fecha)))}, ${horaDe(c.fecha)}</span>
         <label class="area-sel"><span>Tema</span><select data-area-conv="${esc(c.id)}">${Object.keys(AREA_TXT).map((a) => `<option value="${a}"${(c.area || 'otro') === a ? ' selected' : ''}>${esc(AREA_TXT[a])}</option>`).join('')}</select></label></div>
       <h2 class="nombre" id="hoja-nombre">${c.nombre ? `${esc(c.nombre)}: ` : ''}${esc(c.pregunta || 'Conversación')}</h2>
-      ${c.calificada ? `<div class="veredicto">${nota(c.puntaje)}<div><b>${esc(RES_TXT[c.resultado] || '')}</b><span>${esc(c.resumen)}</span></div></div>` : '<p class="nota">Todavía sin calificar.</p>'}
+      ${c.canal === 'correo' ? (c.resumen ? `<p class="s-r">${esc(c.resumen)}</p>` : '')
+        : c.calificada ? `<div class="veredicto">${nota(c.puntaje)}<div><b>${esc(RES_TXT[c.resultado] || '')}</b><span>${esc(c.resumen)}</span></div></div>` : '<p class="nota">Todavía sin calificar.</p>'}
       ${control}
+      ${enCola ? `<label class="s-nota"><span class="vh">Nota para el equipo</span><input type="text" data-nota="${esc(c.id)}" value="${esc(c.nota || '')}" placeholder="Nota para el equipo (qué le dijiste, qué falta)" maxlength="500"></label>`
+        : c.nota ? `<p class="s-r"><b>Nota del equipo:</b> ${esc(c.nota)}</p>` : ''}
       <div class="acc-s reenv"><div class="contacto-s">${enCola ? '' : botonesContacto(c)}${btnReenviar(c)}</div></div>
-      ${c.nota ? `<p class="s-r"><b>Nota del equipo:</b> ${esc(c.nota)}</p>` : ''}
       ${probs}${chat}
     </div>`;
   if (!hoja.open) { hoja.showModal(); history.pushState({ hoja: true }, ''); }
@@ -884,7 +899,7 @@ async function guardarNota(id, nota) {
   const x = [...(S.datos?.seguimiento || []), ...(S.datos?.cerradas || [])].find((y) => y.id === id);
   const estado = !x || x.estado === 'nuevo' ? (x ? 'pendiente' : 'pendiente') : x.estado;
   // A note on a conversation nobody touched yet keeps it in the queue as "por atender".
-  try { await fetch('api/conversacion/estado', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, estado, nota }) }); if (x) x.nota = nota; } catch { /* kept on screen; next refresh shows what was saved */ }
+  try { await fetch('api/conversacion/estado', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, estado, nota }) }); if (x) { x.nota = nota; if (S.vista === 'c') repintarConv(); } } catch { /* kept on screen; next refresh shows what was saved */ }
 }
 // Older "Listo" button, kept for any open sheet from before.
 const atender = (id) => cambiarEstado(id, 'resuelto');
@@ -917,7 +932,7 @@ function abrirEnvio() {
   hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
     <div class="cuerpo"><h2 class="nombre" id="hoja-nombre">Compartir</h2>${S.nCompartir ? barraCompartir(S.nCompartir) : ''}
       <h3 class="seccion env-t">Una lista por tema, por WhatsApp</h3>
-      <p class="nota">Cada tema con lo que sigue abierto: quién es, qué quería, qué hacer, su contacto y la liga para marcarlo en Pulso. ${S.yo?.ventas ? 'Guarda una vez quién ve cada tema y su WhatsApp; sin número, WhatsApp te deja escoger el chat.' : 'Sin número guardado, WhatsApp te deja escoger el chat.'}</p>
+      <p class="nota">Lo abierto de cada tema, con la liga para marcarlo.</p>
       <ul class="envios">${filas}</ul></div>`;
   if (!hoja.open) { hoja.showModal(); history.pushState({ hoja: true }, ''); }
 }

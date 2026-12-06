@@ -111,7 +111,7 @@ export function crearResenas(H) {
   function figuraEquipo(d) {
     const conocidos = d.personal.filter((p) => p.conocido), otros = d.personal.filter((p) => !p.conocido);
     const fila = (p) => `<li><details><summary><span class="p-n"><b>${esc(p.nombre)}</b><small>${esc(p.rol || 'No está en la lista del equipo')}</small></span>
-        <span class="p-m">${cuantos(p.menciones, 'mención', 'menciones')}${p.neg ? ` · <span class="neg-t">${num(p.neg)} en contra</span>` : ''}</span><span class="p-e">${p.estrellas == null ? '' : `${coma(p.estrellas)} ★`}</span></summary>
+        <span class="p-m">${cuantos(p.menciones, 'mención', 'menciones')}${p.neg ? ` · <span class="neg-t">${num(p.neg)} en contra</span>` : ''}</span><span class="p-e${p.estrellas == null ? '' : p.estrellas >= 4.5 ? ' bien' : p.estrellas < 3.5 ? ' mal' : ''}">${p.estrellas == null ? '' : `${coma(p.estrellas)} ★`}</span></summary>
         <div class="t-citas">${p.citas.map((c) => `<blockquote class="${c.tono}"><p>“${esc(c.cita)}”</p><footer>${estrellas(c.estrellas, 'chica')} ${esc(c.autor || 'Anónimo')}, ${cuandoR(c.fecha)}</footer></blockquote>`).join('') || '<p class="nota">Sin citas.</p>'}
         ${!p.conocido && S.yo?.ventas ? `<button class="btn" type="button" data-agregar-p="${esc(p.nombre)}">${IC.mas}Agregar al equipo</button>` : ''}</div></details></li>`;
     return figura('El equipo en las reseñas', 'Quién aparece con nombre y cómo.',
