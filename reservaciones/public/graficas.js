@@ -21,7 +21,7 @@ export function escala(max) {
   return { tope: pasos[pasos.length - 1], pasos };
 }
 
-const toque = (x, y, w, h, d) => `<rect class="toque" x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" tabindex="0" role="img" aria-label="${esc(`${d.t}. ${d.s}`)}" data-t="${esc(d.t)}" data-s="${esc(d.s)}"/>`;
+const toque = (x, y, w, h, d) => `<rect class="toque" x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" tabindex="0" role="img" aria-label="${esc(`${d.t}. ${d.s}`)}" data-t="${esc(d.t)}" data-s="${esc(d.s)}"${d.ir ? ` data-ir="${esc(d.ir)}" style="cursor:pointer"` : ''}/>`;
 /** A column standing on the baseline: square below, 4px round above. */
 const columna = (x, y, w, h, cls) => { const r = Math.min(4, w / 2, h); return h <= 0 ? '' : `<path class="${cls}" d="M${r1(x)} ${r1(y + h)}V${r1(y + r)}a${r} ${r} 0 0 1 ${r} ${-r}h${r1(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}V${r1(y + h)}z"/>`; };
 

@@ -82,10 +82,12 @@ export async function ventasDiarias(db, desde, hasta, ahora = Date.now()) {
 }
 
 // ---------- The Ventas screen ----------
-export const PERIODOS = ['dia', 'semana', 'mes'];
+export const PERIODOS = ['dia', 'semana', 'mes', 'anio'];
 /** The dates of a period and how far back its "previous" one sits: a day and a week compare with the week before; a
- *  month compares with four weeks before, so weekdays line up (a calendar month has a different mix of weekends). */
+ *  month compares with four weeks before, so weekdays line up (a calendar month has a different mix of weekends). A year
+ *  compares only with the year before (the same days 52 weeks back), so its "previous" is that same comparison. */
 export function periodoDe(periodo, fecha) {
+  if (periodo === 'anio') { const y = Number(fecha.slice(0, 4)); return { desde: `${y}-01-01`, hasta: `${y}-12-31`, atras: ANIO, anterior: `${y - 1}-01-01`, siguiente: `${y + 1}-01-01` }; }
   if (periodo === 'dia') return { desde: fecha, hasta: fecha, atras: 7, anterior: sumarDias(fecha, -1), siguiente: sumarDias(fecha, 1) };
   if (periodo === 'mes') { const a = primeroDelMes(fecha), b = finDeMes(fecha); return { desde: a, hasta: b, atras: 28, anterior: primeroDelMes(sumarDias(a, -1)), siguiente: sumarDias(b, 1) }; }
   const a = lunesDe(fecha); return { desde: a, hasta: sumarDias(a, 6), atras: 7, anterior: sumarDias(a, -7), siguiente: sumarDias(a, 7) };
@@ -97,11 +99,13 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
   const db = env.GROWTH, P = periodoDe(periodo, fecha);
   const corte = menor(P.hasta, hoy), dias = P.desde <= corte ? rango(P.desde, corte) : [];
   const tendDesde = sumarDias(lunesDe(corte < P.desde ? P.desde : corte), -77);                 // 12 weeks, Monday to Sunday, ending with the current one
-  const [actual, antes, tend, tendAnio] = await Promise.all([
+  const esAnio = periodo === 'anio', y0 = Number(P.desde.slice(0, 4)) - 1;
+  const [actual, antes, tend, tendAnio, previo] = await Promise.all([
     ventasDiarias(db, sumarDias(P.desde, -P.atras), P.hasta, ahora),
     ventasDiarias(db, sumarDias(P.desde, -ANIO), sumarDias(P.hasta, -ANIO), ahora),
     ventasDiarias(db, tendDesde, corte, ahora),
     ventasDiarias(db, sumarDias(tendDesde, -ANIO), sumarDias(corte, -ANIO), ahora),
+    esAnio ? ventasDiarias(db, `${y0}-01-01`, `${y0}-12-31`, ahora) : null,
   ]);
   const de = (S, d) => S.dias.get(d);
   const suma = (S, fechas, campo) => fechas.reduce((a, d) => a + (de(S, d)?.[campo] ?? 0), 0);
@@ -117,13 +121,26 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
   // sides was being recorded, so a gap never passes for a drop.
   const cubiertoTodo = (S, fechas) => fechas.length > 0 && fechas.every((d) => S.cubierto(d, hoy));
   const previas = dias.map((d) => sumarDias(d, -P.atras)), anuales = dias.map((d) => sumarDias(d, -ANIO));
-  const vsAnterior = cubiertoTodo(actual, dias) && cubiertoTodo(actual, previas) ? cambio(neto, suma(actual, previas, 'neto')) : null;
+  const vsAnterior = !esAnio && cubiertoTodo(actual, dias) && cubiertoTodo(actual, previas) ? cambio(neto, suma(actual, previas, 'neto')) : null;
   const comparable = suma(actual, dias, 'comparable');
   const vsAnio = cubiertoTodo(actual, dias) && cubiertoTodo(antes, anuales) ? cambio(comparable, suma(antes, anuales, 'comparable')) : null;
   const previasCom = conComensales.map((d) => sumarDias(d, -P.atras));
   const comensalesAntes = conComensales.length && previasCom.every((d) => d >= COMENSALES_DESDE && actual.cubierto(d, hoy)) ? cambio(comensales, suma(actual, previasCom, 'comensales')) : null;
 
-  const serie = rango(P.desde, P.hasta).map((d) => {
+  // A year: one row per calendar month against the same calendar month of the year before (its total, without events,
+  // as everywhere a year back is compared). A month counts only when every day of it so far was being recorded.
+  const meses = esAnio ? Array.from({ length: 12 }, (_, i) => {
+    const mm = String(i + 1).padStart(2, '0'), a = `${P.desde.slice(0, 4)}-${mm}-01`, b = finDeMes(a), fechas = a <= corte ? rango(a, menor(b, corte)) : [];
+    const pa = `${y0}-${mm}-01`, pfechas = rango(pa, finDeMes(pa)), conC = fechas.filter((d) => de(actual, d) && de(actual, d).comensales !== null);
+    return { mes: a.slice(0, 7), futuro: a > hoy, parcial: fechas.length > 0 && b > corte,
+      neto: fechas.length && cubiertoTodo(actual, fechas) ? suma(actual, fechas, 'neto') : null, cuentas: fechas.length ? suma(actual, fechas, 'cuentas') : null,
+      comensales: conC.length ? suma(actual, conC, 'comensales') : null,
+      anio: cubiertoTodo(previo, pfechas) ? suma(previo, pfechas, 'comparable') : null, anioNeto: cubiertoTodo(previo, pfechas) ? suma(previo, pfechas, 'neto') : null };
+  }) : null;
+  const anioPrevio = esAnio ? (() => { const f = rango(`${y0}-01-01`, `${y0}-12-31`), vistos = f.filter((d) => previo.cubierto(d, hoy));
+    return vistos.length ? { anio: y0, neto: suma(previo, vistos, 'neto'), completo: vistos.length === f.length, desde: vistos[0] } : null; })() : null;
+
+  const serie = esAnio ? [] : rango(P.desde, P.hasta).map((d) => {
     const x = de(actual, d), y = de(antes, sumarDias(d, -ANIO)), z = de(actual, sumarDias(d, -P.atras));
     const visto = actual.cubierto(d, hoy);
     return { fecha: d, futuro: d > hoy, neto: visto ? x?.neto ?? 0 : null, cuentas: visto ? x?.cuentas ?? 0 : null, comensales: x ? x.comensales : visto && d >= COMENSALES_DESDE ? 0 : null,
@@ -172,7 +189,7 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
       ticketCuenta: cuentas ? Math.round(neto / cuentas) : null, descuentos: suma(actual, dias, 'descuentos'), sinCobro: conParrot ? suma(actual, dias, 'sinCobro') : null,
       propinas: conParrot ? pagos.reduce((a, p) => a + n(p.propina), 0) : null, eventos: neto - comparable },
     vs: { anterior: vsAnterior, anio: vsAnio, comensales: comensalesAntes },
-    serie, tendencia,
+    serie, tendencia, ...(esAnio ? { meses, anioPrevio } : {}),
     horas: horas.map((r) => ({ fecha: r.d, hora: n(r.h), cuentas: n(r.cuentas), neto: n(r.neto) })),
     lineas, productos: items.slice(0, 80), productosTotal: items.length,
     pagos: pagos.map((p) => ({ tipo: String(p.tipo || 'Sin tipo'), pagos: n(p.pagos), monto: n(p.monto), propina: n(p.propina) })).sort((a, b) => b.monto - a.monto),

@@ -45,7 +45,7 @@ test('a host sees the manifest with guests and no sales; an editor sees sales; o
 test('bad input is refused, and a reservation without its guest asks for a fresh read at most every few minutes', async () => {
   const { G, P, env } = entorno();
   for (const ruta of ['/api/semana?d=2026-02-30', '/api/ventas?d=ayer', '/api/semana?d=']) assert.equal((await pedir({ ...env, DEV_ROLE: 'admin' }, ruta)).status, 400);
-  assert.equal((await pedir({ ...env, DEV_ROLE: 'admin' }, '/api/ventas?p=anio')).status, 400);
+  assert.equal((await pedir({ ...env, DEV_ROLE: 'admin' }, '/api/ventas?p=decada')).status, 400);
   assert.equal((await pedir(env, '/api/otra')).status, 404);
   const hoy = new Date(Date.now() - 6 * 3_600_000).toISOString().slice(0, 10);
   reserva(G.db, { fecha: hoy, estado: 'created' });

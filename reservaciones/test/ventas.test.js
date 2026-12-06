@@ -11,6 +11,19 @@ test('a day and a week look back one week, a month four; steps move by whole per
   assert.deepEqual(periodoDe('dia', '2026-11-21'), { desde: '2026-11-21', hasta: '2026-11-21', atras: 7, anterior: '2026-11-20', siguiente: '2026-11-22' });
   assert.deepEqual(periodoDe('semana', '2026-11-19'), { desde: '2026-11-16', hasta: '2026-11-22', atras: 7, anterior: '2026-11-09', siguiente: '2026-11-23' });
   assert.deepEqual(periodoDe('mes', '2026-11-19'), { desde: '2026-11-01', hasta: '2026-11-30', atras: 28, anterior: '2026-10-01', siguiente: '2026-12-01' });
+  assert.deepEqual(periodoDe('anio', '2026-11-19'), { desde: '2026-01-01', hasta: '2026-12-31', atras: 364, anterior: '2025-01-01', siguiente: '2027-01-01' });
+});
+
+test('a year: twelve months against the same calendar months a year earlier, gaps as gaps', async () => {
+  const v = await ventas({ GROWTH: semanaDePrueba().d1 }, 'anio', '2026-11-19', HOY, AHORA);
+  assert.equal(v.enCurso, true); assert.equal(v.serie.length, 0); assert.equal(v.meses.length, 12); assert.equal(v.vs.anterior, null);
+  const [ene, , , , , , , ago, , oct, nov, dic] = v.meses;
+  assert.deepEqual([ene.neto, ene.anio], [0, null]);                                // recorded and empty; January 2025 nobody was recording yet
+  assert.equal(ago.neto, 101);                                                      // Wansoft to 9 Aug, Parrot from 11 Aug: one month, no gap
+  assert.deepEqual([oct.mes, oct.anio, oct.parcial], ['2026-10', 1, false]);
+  assert.deepEqual([nov.neto, nov.anio, nov.parcial, nov.cuentas], [1200000, 400000, true, 5]);
+  assert.deepEqual([dic.futuro, dic.neto], [true, null]);
+  assert.deepEqual(v.anioPrevio, { anio: 2025, neto: 400001, completo: false, desde: '2025-10-01' });
 });
 
 test('every Parrot category lands in a line of business, and what is new is the restaurant', () => {

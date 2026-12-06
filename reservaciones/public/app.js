@@ -65,7 +65,7 @@ function leerRuta() {
   // #c/30 · #c/30/tito · #c/30/a/eventos (one tag's list, the link to share) · #c/30/conv/<id> (opens one)
   const c = /^#c(?:\/(7|30|90))?(?:\/(tito))?(?:\/a\/([a-z]+))?(?:\/conv\/(.+))?$/.exec(location.hash);
   if (c) { S.vista = 'c'; S.dias = Number(c[1] || S.dias); S.sub = c[2] || ''; if (c[3] || !c[4]) S.carea = c[3] || ''; S.abrirConv = c[4] ? decodeURIComponent(c[4]) : ''; return; }
-  const m = /^#(r|v)(?:\/(dia|semana|mes))?(?:\/(\d{4}-\d{2}-\d{2}))?$/.exec(location.hash);
+  const m = /^#(r|v)(?:\/(dia|semana|mes|anio))?(?:\/(\d{4}-\d{2}-\d{2}))?$/.exec(location.hash);
   S.vista = m ? m[1] : 'r';
   if (m && m[2]) S.periodo = m[2];
   S.fecha = m && m[3] && !Number.isNaN(Date.parse(m[3])) ? m[3] : hoyLocal();
@@ -519,21 +519,21 @@ const figura = (titulo, sub, cuerpo, { lado = '', ancho = false } = {}) => `<fig
 function pintarVentas(v) {
   $('#nueva-paso').hidden = true;
   const P = v.periodo, hoy = v.hoy, actual = hoy >= v.desde && hoy <= v.hasta, w = pf(v.desde).w;
-  const titulo = P === 'dia' ? mayus(fCorto(v.desde)) : P === 'semana' ? rangoTxt(v.desde, v.hasta) : `${mayus(MESES[pf(v.desde).m - 1])} ${pf(v.desde).y}`;
-  const sub = P === 'dia' ? (v.desde === hoy ? 'Hoy' : v.desde === sumar(hoy, -1) ? 'Ayer' : '') : actual ? (P === 'semana' ? 'Esta semana' : 'Este mes') : '';
+  const titulo = P === 'dia' ? mayus(fCorto(v.desde)) : P === 'semana' ? rangoTxt(v.desde, v.hasta) : P === 'anio' ? String(pf(v.desde).y) : `${mayus(MESES[pf(v.desde).m - 1])} ${pf(v.desde).y}`;
+  const sub = P === 'dia' ? (v.desde === hoy ? 'Hoy' : v.desde === sumar(hoy, -1) ? 'Ayer' : '') : actual ? ({ semana: 'Esta semana', mes: 'Este mes', anio: 'Este año' }[P]) : '';
   paso(titulo, sub, { atras: ruta('v', v.anterior, P), adelante: v.siguiente <= hoy ? ruta('v', v.siguiente, P) : '', actual });
   const t = v.total, contraAntes = P === 'dia' ? `frente al ${DIAS[w]} anterior` : P === 'semana' ? 'frente a la semana anterior' : 'frente a los mismos días, 4 semanas antes';
-  const contraAnio = `${P === 'dia' ? `frente al mismo ${DIAS[w]} hace un año` : P === 'semana' ? 'frente a la misma semana hace un año' : 'frente a los mismos días hace un año'}${t.eventos > 0 ? ', sin eventos privados' : ''}`;
-  const seg = `<div class="seg3" role="group" aria-label="Periodo">${[['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']].map(([k, n]) => `<button type="button" data-periodo="${k}" aria-pressed="${P === k}">${n}</button>`).join('')}</div>`;
+  const contraAnio = `${P === 'dia' ? `frente al mismo ${DIAS[w]} hace un año` : P === 'semana' ? 'frente a la misma semana hace un año' : P === 'anio' ? 'frente a los mismos días del año pasado' : 'frente a los mismos días hace un año'}${t.eventos > 0 ? ', sin eventos privados' : ''}`;
+  const seg = `<div class="seg3" role="group" aria-label="Periodo">${[['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes'], ['anio', 'Año']].map(([k, n]) => `<button type="button" data-periodo="${k}" aria-pressed="${P === k}">${n}</button>`).join('')}</div>`;
 
   let h = `<section class="bloque ancho"><div class="lema"><div class="arr"><span class="que">Venta neta</span>${seg}</div>`;
   if (t.neto === null) h += `<div class="cifra sd">sin dato</div><p class="iva">${v.desde > hoy ? 'Este periodo todavía no empieza.' : 'No hay registro de ventas para estas fechas.'}</p></div></section>`;
   else if (!t.neto && !t.cuentas) {
     // Nothing sold yet (a closed Monday, the first days of a week): one line instead of a page of zeros and "-100%".
-    h += `<div class="cifra">$0</div><p class="iva">${v.enCurso ? `Todavía sin ventas ${P === 'dia' ? 'este día' : P === 'semana' ? 'esta semana' : 'este mes'}. Va hasta hoy, ${fCorto(v.corte)}.` : 'Sin ventas en estas fechas.'}${v.vs.anterior ? ` ${mayus(contraAntes)}: ${pesos(v.vs.anterior.antes)}.` : ''}</p></div></section>`;
+    h += `<div class="cifra">$0</div><p class="iva">${v.enCurso ? `Todavía sin ventas ${{ dia: 'este día', semana: 'esta semana', mes: 'este mes', anio: 'este año' }[P]}. Va hasta hoy, ${fCorto(v.corte)}.` : 'Sin ventas en estas fechas.'}${v.vs.anterior ? ` ${mayus(contraAntes)}: ${pesos(v.vs.anterior.antes)}.` : ''}</p></div></section>`;
   } else {
     h += `<div class="cifra">${pesos(t.neto)}</div><p class="iva">Sin IVA. Con IVA: ${pesos(t.conIva)}.${v.enCurso ? ` Va hasta hoy, ${fCorto(v.corte)}; se compara con los mismos días.` : ''}</p>
-      <div class="cambios"><div class="cambio">${delta(v.vs.anterior)}<span class="contra">${contraAntes}${v.vs.anterior ? ` (${pesos(v.vs.anterior.antes)})` : ''}</span></div>
+      <div class="cambios">${P === 'anio' ? '' : `<div class="cambio">${delta(v.vs.anterior)}<span class="contra">${contraAntes}${v.vs.anterior ? ` (${pesos(v.vs.anterior.antes)})` : ''}</span></div>`}
       <div class="cambio">${delta(v.vs.anio)}<span class="contra">${contraAnio}${v.vs.anio ? ` (${pesos(v.vs.anio.antes)})` : ''}</span></div></div></div>
       <div class="kpis">
         <div class="kpi"><div class="et">Comensales</div><div class="va${t.comensales == null ? ' sd' : ''}">${t.comensales == null ? 'sin dato' : num(t.comensales)}</div><div class="ap">${t.comensales == null ? `Se cuentan desde el ${fDiaMes(v.comensalesDesde)}` : t.sinConteo ? `Sin contar ${cuantos(t.sinConteo, 'día anterior', 'días anteriores')} al ${fDiaMes(v.comensalesDesde)}` : v.vs.comensales ? `${delta(v.vs.comensales)} ${contraAntes}` : 'En mesas del restaurante'}</div></div>
@@ -542,14 +542,24 @@ function pintarVentas(v) {
         <div class="kpi"><div class="et">Propinas</div><div class="va${t.propinas == null ? ' sd' : ''}">${t.propinas == null ? 'sin dato' : pesos(t.propinas)}</div><div class="ap">${t.propinas == null ? 'El sistema anterior no las detalla aquí' : 'Aparte de la venta'}</div></div>
       </div></section>`;
 
+    // A year: sales by month against the same month a year earlier, and last year's total.
+    if (P === 'anio') {
+      const pct = (a, b) => (a != null && b > 0 ? `${a >= b ? '+' : '−'}${Math.abs(Math.round(((a - b) / b) * 100))}%` : SD);
+      const filas = v.meses.filter((x) => !x.futuro).map((x) => [mayus(MESES[Number(x.mes.slice(5)) - 1]) + (x.parcial ? ' (en curso)' : ''), x.neto == null ? SD : pesos(x.neto), x.cuentas == null ? SD : num(x.cuentas), x.comensales == null ? SD : num(x.comensales), x.anio == null ? SD : pesos(x.anio), x.parcial ? SD : pct(x.neto, x.anio)]);
+      const ap = v.anioPrevio;
+      h += figura('Venta por mes', `La raya es el mismo mes del año pasado${t.eventos > 0 ? ', sin eventos privados' : ''}. Toca un mes para abrirlo.`, `<div class="lienzo" data-g="meses"></div>
+        <div class="leyenda"><span><i></i>Venta neta</span><span><i class="raya"></i>Mismo mes, año pasado</span></div>
+        ${ap ? `<p class="nota">${ap.anio} completo: <b>${pesos(ap.neto)}</b>${ap.completo ? '' : ` (registrado desde el ${fDiaMes(ap.desde)})`}.</p>` : ''}
+        ${tabla(['Mes', 'Venta neta', 'Cuentas', 'Comen&shy;sales', 'Año pasado', 'Cambio'], filas)}`, { ancho: true });
+    }
     // Sales by day (week and month), with the same weekday a year earlier as a mark on each column.
-    if (P !== 'dia') {
+    if (P === 'semana' || P === 'mes') {
       const filas = v.serie.filter((x) => !x.futuro).map((x) => [`${mayus(DIA_C[pf(x.fecha).w])} ${pf(x.fecha).d}`, x.neto == null ? SD : pesos(x.neto), x.cuentas == null ? SD : num(x.cuentas), x.comensales == null ? SD : num(x.comensales), x.anio == null ? SD : pesos(x.anio)]);
       h += figura('Venta por día', 'La raya es el mismo día de la semana, un año antes.', `<div class="lienzo" data-g="dias"></div>
         <div class="leyenda"><span><i></i>Venta neta</span><span><i class="raya"></i>Un año antes${t.eventos > 0 ? ', sin eventos' : ''}</span></div>${tabla(['Día', 'Venta neta', 'Cuentas', 'Comen&shy;sales', 'Un año antes'], filas)}`, { ancho: true });
     }
     if (v.conParrot) {
-      h += figura('Venta por hora', P === 'mes' ? 'Promedio por día de la semana, por hora de apertura de la cuenta.' : 'Por hora de apertura de la cuenta.', `<div class="lienzo" data-g="horas"></div>`);
+      h += figura('Venta por hora', P === 'mes' || P === 'anio' ? 'Promedio por día de la semana, por hora de apertura de la cuenta.' : 'Por hora de apertura de la cuenta.', `<div class="lienzo" data-g="horas"></div>`);
       h += figuraCanales(v) + figuraRed(v) + figuraLineas(v) + figuraProductos(v) + figuraPagos(v) + figuraDiferencias(v) + figuraVip(v);
     } else h += `<div class="aviso">${IC.info}<p>Antes del ${v.parrotDesde ? fDiaMes(v.parrotDesde) + ' ' + pf(v.parrotDesde).y : 'inicio de Parrot'} solo hay totales por día del sistema anterior: horas, productos y formas de pago quedan sin dato.</p></div>`;
   }
@@ -891,6 +901,10 @@ function dibujar() {
       el.innerHTML = columnas({ ancho, datos: v.serie.map((x) => { const p = pf(x.fecha);
         return { et: P === 'mes' ? String(p.d) : DIA_C[p.w], v: x.futuro ? null : x.neto, ref: x.anio, hoy: x.fecha === v.hoy, futuro: x.futuro,
           t: x.futuro ? 'Por venir' : x.neto == null ? 'sin dato' : pesos(x.neto), s: `${mayus(fLargo(x.fecha))}${x.cuentas ? `\n${cuantos(x.cuentas, 'cuenta', 'cuentas')}${x.comensales != null ? `, ${cuantos(x.comensales, 'comensal', 'comensales')}` : ''}` : ''}\nUn año antes: ${x.anio == null ? 'sin dato' : pesos(x.anio)}` }; }) });
+    } else if (el.dataset.g === 'meses') {
+      el.innerHTML = columnas({ ancho, datos: v.meses.map((x) => { const m = Number(x.mes.slice(5)) - 1;
+        return { et: mayus(MES_C[m]), v: x.futuro ? null : x.neto, ref: x.anio, hoy: x.parcial, futuro: x.futuro, ir: x.futuro ? '' : `#v/mes/${x.mes}-01`,
+          t: x.futuro ? 'Por venir' : x.neto == null ? 'sin dato' : pesos(x.neto), s: `${mayus(MESES[m])} ${x.mes.slice(0, 4)}${x.parcial ? ' (en curso)' : ''}${x.cuentas ? `\n${cuantos(x.cuentas, 'cuenta', 'cuentas')}` : ''}\nAño pasado: ${x.anio == null ? 'sin dato' : pesos(x.anio)}` }; }) });
     } else if (el.dataset.g === 'tendencia') {
       el.innerHTML = tendencia({ ancho, puntos: v.tendencia.map((x) => ({ et: fDiaMes(x.semana), v: x.neto, ref: x.anio, parcial: x.parcial,
         t: x.neto == null ? 'sin dato' : pesos(x.neto), s: `Semana del ${fDiaMes(x.semana)}${x.parcial ? ' (en curso)' : ''}${x.comensales != null ? `\n${cuantos(x.comensales, 'comensal', 'comensales')}` : ''}\nUn año antes: ${x.anio == null ? 'sin dato' : pesos(x.anio)}` })) });
@@ -924,7 +938,7 @@ function horas(v, ancho) {
   const nivel = (x) => (x <= 0 ? 0 : Math.min(6, Math.max(1, Math.ceil((x / max) * 6))));
   let h = `<div class="calor" style="grid-template-columns:auto repeat(${hs.length}, minmax(0, 1fr))"><span></span>${hs.map((x) => `<span class="hh">${x}</span>`).join('')}`;
   for (const f of filas) h += `<span class="et">${esc(f.et)}</span>${hs.map((x) => { const c = f.celdas.get(x), n = c?.neto || 0;
-    return `<button type="button" data-n="${nivel(n)}" data-t="${esc(n ? pesos(n) : 'Sin venta')}" data-s="${esc(`${f.largo}\nDe ${x}:00 a ${x + 1}:00${c ? `\n${P === 'mes' ? `${(c.cuentas).toFixed(1)} cuentas en promedio` : cuantos(c.cuentas, 'cuenta abierta', 'cuentas abiertas')}` : ''}`)}" aria-label="${esc(`${f.largo}, ${x}:00: ${n ? pesos(n) : 'sin venta'}`)}"></button>`; }).join('')}`;
+    return `<button type="button" data-n="${nivel(n)}" data-t="${esc(n ? pesos(n) : 'Sin venta')}" data-s="${esc(`${f.largo}\nDe ${x}:00 a ${x + 1}:00${c ? `\n${P !== 'semana' ? `${(c.cuentas).toFixed(1)} cuentas en promedio` : cuantos(c.cuentas, 'cuenta abierta', 'cuentas abiertas')}` : ''}`)}" aria-label="${esc(`${f.largo}, ${x}:00: ${n ? pesos(n) : 'sin venta'}`)}"></button>`; }).join('')}`;
   h += '</div>';
   const escala = `<div class="escala"><span>Menos</span>${[1, 2, 3, 4, 5, 6].map((n) => `<i data-n="${n}"></i>`).join('')}<span>Más: ${pesosCorto(max)} en una hora</span></div>`;
   const totales = hs.map((x) => { const s = v.horas.filter((y) => y.hora === x); return [`${x}:00`, pesos(s.reduce((a, y) => a + y.neto, 0)), num(s.reduce((a, y) => a + y.cuentas, 0))]; });
