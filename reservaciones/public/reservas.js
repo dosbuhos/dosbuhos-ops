@@ -312,8 +312,8 @@ export function crearReservas(H) {
     const cerca = S.meses.meses.slice(0, 3), lejos = S.meses.meses.slice(3);
     return `<section class="pm" aria-label="Próximos meses"><div class="r2-sec"><h2>Próximos meses</h2><span>Lo reservado y qué promover</span></div>
       <div class="pm-cerca">${cerca.map((x) => `<article class="pm-mes"><h3>${esc(nombre(x.mes))}</h3>${barra(x)}
-        ${x.ideas.length ? `<div class="pm-ideas"><b>Ideas para promover</b>${x.ideas.map((i) => `<div class="pm-idea"><p class="t">${esc(i.t)}</p><p>${esc(i.idea)}</p><p class="m"><b>Cómo medirla:</b> ${esc(i.medir)}</p></div>`).join('')}</div>` : ''}</article>`).join('')}</div>
-      <ul class="pm-lejos">${lejos.map((x) => `<li><b>${esc(nombre(x.mes))}</b><span>${num(x.personas)} reservadas${x.anioPasado != null ? ` · el año pasado ${num(x.anioPasado)}` : ''}</span>${x.ideas[0] ? `<small>Idea: ${esc(x.ideas[0].t)}</small>` : ''}</li>`).join('')}</ul>
+        ${x.ideas.length ? `<div class="pm-ideas"><b>Ideas para promover</b>${x.ideas.map((i) => `<div class="pm-idea${i.agenda ? ' agenda' : ''}"><p class="t">${esc(i.t)}${i.f ? `<small>${esc(mayus(fLargo(i.f)))}</small>` : ''}${i.agenda ? '<span class="pm-ya">Ya en agenda</span>' : ''}</p><p>${esc(i.idea)}</p><p class="m"><b>Cómo medirla:</b> ${esc(i.medir)}</p></div>`).join('')}</div>` : ''}</article>`).join('')}</div>
+      <ul class="pm-lejos">${lejos.map((x) => `<li><b>${esc(nombre(x.mes))}</b><span>${num(x.personas)} reservadas${x.anioPasado != null ? ` · el año pasado ${num(x.anioPasado)}` : ''}</span>${x.ideas.length ? `<small>Ideas: ${esc(x.ideas.slice(0, 3).map((i) => i.t).join(' · '))}</small>` : ''}</li>`).join('')}</ul>
     </section>`;
   }
 

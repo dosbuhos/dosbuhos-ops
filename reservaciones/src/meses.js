@@ -26,6 +26,29 @@ export const IDEAS = {
   12: [{ t: 'Posadas y fin de año', idea: 'Paquetes de posada para empresas y regalos corporativos de vino.', medir: 'Posadas cerradas y cajas vendidas a empresas.' }],
 };
 
+// Dates worth a special of their own (Eric, 6 Dec 2026: "put them around holidays"). San Miguel has many US and
+// Canadian residents, so their holidays count too. `agenda`: already on the books, the work is filling it.
+export const FECHAS = [
+  { f: '2027-01-01', t: 'Comida de Año Nuevo', idea: 'Comida tranquila del 1 de enero con menú fijo y espumoso, para quien se queda en San Miguel.', medir: 'Personas con prepago para el 1 de enero.' },
+  { f: '2027-01-06', t: 'Rosca y vino de Reyes', idea: 'Visita guiada con rosca y un vino dulce o espumoso, el fin de semana de Reyes.', medir: 'Lugares vendidos de la experiencia «Reyes».' },
+  { f: '2027-02-02', t: 'Candelaria: tamales y vino', idea: 'Tamales de la cocina con maridaje de tintos, para grupos de amigos y oficinas.', medir: 'Personas reservadas para el 2 de febrero.' },
+  { f: '2027-02-06', t: 'Cena de Año Nuevo Chino', agenda: true, idea: 'Ya está en agenda: anunciarla ya en redes, correo de Klaviyo y con los hoteles; cupo limitado con prepago.', medir: 'Lugares vendidos contra el cupo; meta: lleno una semana antes.' },
+  { f: '2027-02-14', t: 'San Valentín en el viñedo', idea: 'Picnic o cena para dos el 13 y 14 de febrero, con botella incluida y cupo limitado.', medir: 'Mesas para dos vendidas con prepago.' },
+  { f: '2027-03-20', t: 'Equinoccio en el viñedo', idea: 'Comida larga al aire libre el fin de semana del equinoccio, con música.', medir: 'Personas ese fin de semana contra el anterior.' },
+  { f: '2027-03-21', t: 'Semana Santa (21 al 28 de marzo)', idea: 'Horario extendido y visitas en inglés diarias; paquete visita + comida para turistas.', medir: 'Personas en visita guiada esa semana contra la Semana Santa anterior.' },
+  { f: '2027-04-30', t: 'Día del Niño', idea: 'Picnic familiar con actividades en la huerta para niños.', medir: 'Reservaciones de picnic con niños.' },
+  { f: '2027-05-10', t: 'Día de las Madres', idea: 'Comida con menú fijo y copa de bienvenida; reservar con prepago.', medir: 'Personas con prepago para el 10 de mayo; meta: lleno 10 días antes.' },
+  { f: '2027-06-20', t: 'Día del Padre', idea: 'Asado y cata de tintos para papás, grupos familiares.', medir: 'Personas reservadas para el 20 de junio.' },
+  { f: '2027-07-04', t: '4 de julio para la comunidad americana', idea: 'Comida en el jardín del vino para residentes y turistas de Estados Unidos.', medir: 'Personas ese día; cuántas con correo nuevo en Klaviyo.' },
+  { f: '2027-09-15', t: 'Fiestas patrias', idea: 'Menú mexicano y vinos nacionales del 13 al 16 de septiembre.', medir: 'Personas esos días contra el año pasado.' },
+  { f: '2027-10-31', t: 'Día de Muertos', idea: 'Altar en la capilla, visita nocturna y cata de tintos, 31 de octubre al 2 de noviembre.', medir: 'Lugares vendidos de la experiencia «Muertos».' },
+  { f: '2027-11-25', t: 'Thanksgiving', idea: 'Cena de Thanksgiving para residentes de Estados Unidos y Canadá, con reservación y prepago.', medir: 'Personas con prepago; meta: lleno dos semanas antes.' },
+  { f: '2026-12-24', t: 'Nochebuena y Navidad', idea: 'Cajas de regalo y comida del 25 para quien no cocina.', medir: 'Cajas vendidas y personas el 25.' },
+  { f: '2026-12-31', t: 'Fin de año', idea: 'Brindis de fin de año temprano (antes de la cena), con espumoso.', medir: 'Personas el 31.' },
+];
+// Every month from February to November: music in the wine garden (Eric, 6 Dec 2026).
+const CONCIERTO = { t: 'Concierto en el jardín del vino', idea: 'Un sábado al mes, música en vivo al atardecer con boleto que incluye copa; vender también por mesa.', medir: 'Boletos vendidos por concierto y cuánto se vendió de vino esa tarde.' };
+
 const mesMas = (mes, n) => { const [y, m] = mes.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
 
 export async function proximosMeses(env, hoy) {
@@ -40,5 +63,7 @@ export async function proximosMeses(env, hoy) {
   ]);
   const r = new Map(reservado.map((x) => [x.m, x])), a = new Map(anio.map((x) => [x.m, x]));
   return { hoy, meses: meses.map((m) => ({ mes: m, personas: r.get(m)?.p || 0, reservas: r.get(m)?.n || 0,
-    anioPasado: a.get(antes(m))?.dias >= 15 ? a.get(antes(m)).p : null, ideas: IDEAS[Number(m.slice(5))] || [] })) };
+    anioPasado: a.get(antes(m))?.dias >= 15 ? a.get(antes(m)).p : null, ideas: [...FECHAS.filter((x) => x.f.startsWith(m)).sort((a, b) => a.f.localeCompare(b.f)),
+      ...(Number(m.slice(5)) >= 2 && Number(m.slice(5)) <= 11 ? [CONCIERTO] : []),
+      ...(IDEAS[Number(m.slice(5))] || []).filter((i) => !FECHAS.some((x) => x.f.startsWith(m) && x.t.split(' ')[0] === i.t.split(' ')[0]))] })) };
 }
