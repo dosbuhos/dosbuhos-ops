@@ -3,16 +3,23 @@
 //   2. today's archive (history/all) into `history`, once an hour;
 //   3. past days still to read, newest first, a few per run: the first run starts filling the archive back to the
 //      station's first day, and yesterday is read again until it is complete.
-// Calls a day once the archive is full: 288 live + about 26 of archive, against a limit of 1,500.
+//   4. with `extras` (the cron sets it): day summaries written by an older version are rebuilt from the archive, a
+//      few per run; the forecast is read when it is due (src/pronostico.js); and the area's climate since 1981 is
+//      read a block per run until it is whole, then once a week (src/clima.js).
+// Calls a day to Weather Underground once the archive is full: 288 live + about 26 of archive + 8 of forecast,
+// against a limit of 1,500.
 import { pedir, urlActual, urlDia, lectura, registros, PARAR } from './wu.js';
 import { diaLocal, inicioDia, sumarDias } from './fechas.js';
-import { guardarResumen } from './resumen.js';
+import { guardarResumen, VERSION } from './resumen.js';
+import { pronosticar } from './pronostico.js';
+import { leerClima } from './clima.js';
 
 export const POR_VUELTA = 10;             // past days read per run (559 days fill in about five hours)
 export const REFRESCO_S = 55 * 60;        // a day still open is read again when its last read is this old
 export const CIERRE_S = 2 * 3600;         // a day counts as complete when read this long after its midnight
 export const MAX_INTENTOS = 5;            // failed reads of a past day before it is left as "error"
 export const GUARDAR_LOG_S = 14 * 86_400;
+export const REHACER = 25;                // day summaries of an older version rebuilt per run
 
 const COLS_LECTURA = ['station_id', 'ts', 'local_date', 'temp_c', 'dewpt_c', 'humidity', 'wind_dir', 'wind_kmh', 'gust_kmh', 'pressure_hpa',
   'rain_rate_mmh', 'rain_day_mm', 'uv', 'solar_wm2', 'heat_index_c', 'wind_chill_c', 'qc', 'flags', 'raw', 'fetched_at'];
@@ -58,7 +65,7 @@ async function diasPorLeer(db, estacion, hoy, ahora) {
 }
 
 /** Read one day's archive, store its records and rebuild the day's summary. Returns { ok, parar, records }. */
-export async function leerDia(db, estacion, dia, key, ahora, fetcher = fetch) {
+export async function leerDia(db, estacion, dia, key, ahora, fetcher = fetch, sitio = null) {
   const r = await pedir(urlDia(estacion, dia, key), fetcher);
   await anotar(db, ahora, estacion, 'history', dia, r);
   if (!r.ok) {
@@ -72,7 +79,7 @@ export async function leerDia(db, estacion, dia, key, ahora, fetcher = fetch) {
   // Replace the day whole, so a record the source corrected or dropped does not linger.
   const pasos = [db.prepare('DELETE FROM history WHERE station_id = ? AND local_date = ?').bind(estacion, dia), ...filas.map((f) => db.prepare(SQL_REGISTRO).bind(...COLS_REGISTRO.map((k) => nulo(f[k]))))];
   for (let i = 0; i < pasos.length; i += 50) await db.batch(pasos.slice(i, i + 50));
-  await guardarResumen(db, estacion, dia, ahora);
+  await guardarResumen(db, estacion, dia, ahora, sitio);
   const completo = ahora >= inicioDia(sumarDias(dia, 1)) + CIERRE_S;
   const estado = !completo ? 'partial' : filas.length ? 'done' : 'empty';
   await db.prepare('UPDATE history_days SET status = ?, records = ?, attempts = 0, error = NULL, fetched_at = ? WHERE station_id = ? AND local_date = ?')
@@ -80,10 +87,13 @@ export async function leerDia(db, estacion, dia, key, ahora, fetcher = fetch) {
   return { ok: true, parar: false, records: filas.length };
 }
 
-/** One run of the collector. Never throws for a failed call: every call is written to `fetch_log`. */
-export async function correr(env, ahoraMs = Date.now(), fetcher = fetch) {
+/**
+ * One run of the collector. Never throws for a failed call: every call is written to `fetch_log`.
+ * `extras` adds the work that is not the station's own data: rebuilding old summaries, the forecast and the climate.
+ */
+export async function correr(env, ahoraMs = Date.now(), fetcher = fetch, { extras = false, dormir } = {}) {
   const db = env.DB, ahora = Math.floor(ahoraMs / 1000), hoy = diaLocal(ahora);
-  const estaciones = (await db.prepare('SELECT id, backfill_from FROM stations WHERE active = 1 ORDER BY id').all()).results;
+  const estaciones = (await db.prepare('SELECT id, backfill_from, lat, lon, elev_m FROM stations WHERE active = 1 ORDER BY id').all()).results;
   const key = await llave(env);
   const out = { ok: true, hoy, estaciones: [] };
   if (!key) {
@@ -102,10 +112,18 @@ export async function correr(env, ahoraMs = Date.now(), fetcher = fetch) {
     if (!PARAR.includes(a.status)) {
       await sembrarDias(db, e, hoy);
       for (const dia of await diasPorLeer(db, e.id, hoy, ahora)) {
-        const r = await leerDia(db, e.id, dia, key, ahora, fetcher);
+        const r = await leerDia(db, e.id, dia, key, ahora, fetcher, e);
         if (r.parar) { out.ok = false; break; }
         if (r.ok) { uno.dias++; uno.registros += r.records; }
       }
+    }
+    if (extras) {
+      const viejos = (await db.prepare('SELECT local_date FROM daily WHERE station_id = ? AND v < ? ORDER BY local_date DESC LIMIT ?').bind(e.id, VERSION, REHACER).all()).results;
+      for (const d of viejos) await guardarResumen(db, e.id, d.local_date, ahora, e);
+      uno.rehechos = viejos.length;
+      // Neither the forecast nor the climate may stop the station's own data from being read.
+      try { uno.pronostico = await pronosticar(env, e, ahora, PARAR.includes(a.status) ? null : key, fetcher, dormir); } catch (err) { console.log('pronostico', e.id, String((err && err.stack) || err)); }
+      try { uno.clima = await leerClima(env, e, ahora, fetcher); } catch (err) { console.log('clima', e.id, String((err && err.stack) || err)); }
     }
     out.estaciones.push(uno);
   }

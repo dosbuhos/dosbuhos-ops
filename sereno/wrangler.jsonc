@@ -8,15 +8,16 @@
   // The page (static). The Worker answers /api/* only, and only GET: the page and the downloads read D1.
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "d1_databases": [
-    // Stations, live readings, the 5-minute archive, the day summaries and the log of calls (migrations/).
+    // Stations, live readings, the 5-minute archive, hour and day summaries, the forecast, the area's climate and the log of calls (migrations/).
     { "binding": "DB", "database_name": "sereno", "database_id": "8c845a92-9f17-4392-825e-7e70fcbd7b02", "migrations_dir": "migrations" }
   ],
   // Weather Underground's key for station owners (1,500 calls a day), from the account Secrets Store. Only the cron uses it.
+  // The forecast (MET Norway) and the climate (NASA POWER) need no key.
   "secrets_store_secrets": [
     { "binding": "WU_API_KEY", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "WU_API_KEY" }
   ],
   // UTC, every 5 minutes: the live reading; once an hour today's archive; and while the archive is still being filled,
-  // ten past days per run (src/colecta.js).
+  // ten past days per run; the forecast when it is due and the climate once a week (src/colecta.js).
   "triggers": { "crons": ["*/5 * * * *"] }
   // Secrets (Worker → Settings → Variables and Secrets): none.
   //   From the account Secrets Store: WU_API_KEY.

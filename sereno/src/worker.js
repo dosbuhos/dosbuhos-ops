@@ -1,20 +1,27 @@
 // Sereno — the winery's weather stations, kept in our own database.
-// The cron reads Weather Underground (src/colecta.js); the page and the downloads read D1. Nothing here writes on a
-// request: every route is a GET, and the key is only used by the cron.
-//   GET /api/estado                                   how the collector is doing, per station
-//   GET /api/ahora?e=ID                               the last reading, today so far and yesterday
-//   GET /api/serie?e=ID&dias=1..14                    points for the charts (the archive, then the live readings after it)
-//   GET /api/dias?e=ID&desde=YYYY-MM-DD&hasta=...     day summaries (default: the last 30 days)
+// The cron reads Weather Underground, the forecast and the area's climate (src/colecta.js); the page and the
+// downloads read D1. Nothing here writes on a request: every route is a GET, and the key is only used by the cron.
+//   GET /api/estado                                   how the collector and the outside sources are doing, per station
+//   GET /api/ahora?e=ID                               the last reading, today so far, yesterday and their context
+//   GET /api/serie?e=ID&dias=N | &desde=EPOCH&hasta=EPOCH   points for the charts (the archive, then the live readings)
+//   GET /api/pronostico?e=ID                          hour by hour, day by day from two sources, frost nights, scores
+//   GET /api/diario?e=ID&desde=YYYY-MM-DD&hasta=...   every day as a short row (default: the whole record)
+//   GET /api/dias?e=ID&desde=...&hasta=...            day summaries as objects (default: the last 30 days)
 //   GET /api/meses?e=ID                               month summaries
-//   GET /api/csv?e=ID&t=dias|historial|lecturas&desde=...&hasta=...   download
+//   GET /api/clima?e=ID                               the area's normals and records since 1981, and the station's offset
+//   GET /api/alfombra?e=ID&desde=...&hasta=...&m=temp|lluvia|viento|sol|humedad|presion   one measure hour by hour
+//   GET /api/rosa?e=ID&desde=...&hasta=...            wind rose of a period
+//   GET /api/csv?e=ID&t=dias|horas|historial|lecturas&desde=...&hasta=...   download
 import { correr } from './colecta.js';
-import { estado, estacion, ahoraMismo, serie, dias, meses, csv, TABLAS, diasEntre } from './consultas.js';
+import { estado, estacion, ahoraMismo, serie, dias, diario, meses, clima, alfombra, rosa, pronostico, csv, TABLAS, MEDIDAS_ALFOMBRA, diasEntre } from './consultas.js';
 import { esFecha, diaLocal, sumarDias } from './fechas.js';
 
 const CABECERAS = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' };
-const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CABECERAS } });
+const json = (o, status = 200, cache = null) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CABECERAS, ...(cache ? { 'cache-control': cache } : {}) } });
 const mal = (msg, status = 400) => json({ error: msg }, status);
 const MAX_DIAS = 1100;   // three years of day summaries, or of a download, in one request
+const MAX_DIARIO = 3700; // ten years of short day rows
+const MAX_SERIE_S = 15 * 86_400;
 
 async function api(request, env, url) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return mal('Solo lectura', 405);
@@ -28,19 +35,30 @@ async function api(request, env, url) {
 
   if (p === '/ahora') return json(await ahoraMismo(db, e, ahora));
   if (p === '/serie') {
-    const n = Number(q.get('dias') || 1);
-    if (!Number.isInteger(n) || n < 1 || n > 14) return mal('Días inválidos (1 a 14)');
-    return json(await serie(db, e, n, ahora));
+    const hasta = q.has('hasta') ? Number(q.get('hasta')) : ahora, desde = q.has('desde') ? Number(q.get('desde')) : hasta - Number(q.get('dias') || 1) * 86_400;
+    if (!Number.isFinite(desde) || !Number.isFinite(hasta) || !(desde < hasta) || hasta - desde > MAX_SERIE_S) return mal('Periodo inválido (hasta 15 días)');
+    return json(await serie(db, e, Math.floor(desde), Math.floor(hasta), ahora));
   }
+  if (p === '/pronostico') return json(await pronostico(db, e, ahora));
+  if (p === '/clima') return json(await clima(db, e), 200, 'private, max-age=1800');
   if (p === '/meses') return json({ estacion: e.id, meses: await meses(db, e) });
 
-  if (p === '/dias' || p === '/csv') {
-    const hasta = q.get('hasta') || hoy, desde = q.get('desde') || sumarDias(hasta, -29);
+  if (['/dias', '/csv', '/diario', '/alfombra', '/rosa'].includes(p)) {
+    const largo = p === '/diario';
+    const hasta = q.get('hasta') || hoy, desde = q.get('desde') || (largo ? [e.backfill_from || hoy, sumarDias(hasta, -(MAX_DIARIO - 1))].sort()[1] : sumarDias(hasta, p === '/alfombra' || p === '/rosa' ? -364 : -29));
     if (!esFecha(desde) || !esFecha(hasta) || desde > hasta) return mal('Fechas inválidas');
-    if (diasEntre(desde, hasta) > MAX_DIAS) return mal(`El periodo no puede pasar de ${MAX_DIAS} días`);
+    const tope = largo ? MAX_DIARIO : p === '/alfombra' ? 366 : p === '/rosa' ? 800 : MAX_DIAS;
+    if (diasEntre(desde, hasta) > tope) return mal(`El periodo no puede pasar de ${tope} días`);
     if (p === '/dias') return json({ estacion: e.id, desde, hasta, dias: await dias(db, e, desde, hasta) });
+    if (p === '/diario') return json(await diario(db, e, desde, hasta));
+    if (p === '/rosa') return json(await rosa(db, e, desde, hasta));
+    if (p === '/alfombra') {
+      const m = q.get('m') || 'temp';
+      if (!MEDIDAS_ALFOMBRA.includes(m)) return mal(`Medida inválida (${MEDIDAS_ALFOMBRA.join(', ')})`);
+      return json(await alfombra(db, e, desde, hasta, m));
+    }
     const t = q.get('t') || 'dias';
-    if (!TABLAS[t]) return mal('Tabla inválida (dias, historial o lecturas)');
+    if (!TABLAS[t]) return mal(`Tabla inválida (${Object.keys(TABLAS).join(', ')})`);
     return new Response(csv(db, e, t, desde, hasta), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="sereno-${e.id}-${t}-${desde}-a-${hasta}.csv"`, ...CABECERAS } });
   }
   return mal('No existe', 404);
@@ -55,7 +73,7 @@ export default {
   // Awaited (not waitUntil): while the archive is being filled a run makes a dozen calls and can take longer than waitUntil allows.
   async scheduled(c, env) {
     try {
-      const r = await correr(env, c?.scheduledTime || Date.now());
+      const r = await correr(env, c?.scheduledTime || Date.now(), fetch, { extras: true });
       if (!r.ok) console.log('colecta', JSON.stringify(r));
     } catch (e) { console.log('colecta', String((e && e.stack) || e)); }
   },

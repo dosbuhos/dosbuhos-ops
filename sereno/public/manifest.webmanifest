@@ -1,13 +1,13 @@
 {
   "name": "Sereno · Dos Búhos",
   "short_name": "Sereno",
-  "description": "El clima en la estación de Dos Búhos: ahora, hora por hora, día por día y mes por mes.",
+  "description": "El tiempo en la estación de Dos Búhos: lo que marca ahora, lo que viene, el satélite y todo lo que ha medido.",
   "lang": "es-MX",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f1f3f7",
-  "theme_color": "#131a36",
+  "background_color": "#0c1027",
+  "theme_color": "#0c1027",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },

@@ -30,7 +30,7 @@ test('the status says when the last reading was, how the calls go and how far th
   assert.deepEqual([e.id, e.nombre, e.activa, e.desde], [ID, 'Estación Dos Búhos', true, '2026-12-01']);
   assert.equal(e.ultima.hace_s, 120); assert.equal(e.ultima.temp_c, 23.3); assert.ok(!('raw' in e.ultima));
   assert.deepEqual(e.llamadas, { hoy: 6, ultima_buena: t, error: null });
-  assert.deepEqual(e.archivo, { dias: 5, leidos: 5, pendientes: 0, sin_datos: 0, con_error: 0, con_datos: 5, registros: 96 * 4 + 64, descartados: 0, dias_con_descartes: 0, primero: '2026-12-01', ultimo: '2026-12-05' });
+  assert.deepEqual(e.archivo, { dias: 5, leidos: 5, pendientes: 0, sin_datos: 0, con_error: 0, con_datos: 5, registros: 96 * 4 + 64, descartados: 0, dias_con_descartes: 0, descartes: {}, primero: '2026-12-01', ultimo: '2026-12-05' });
 });
 
 test('an error shows only until a later call works', async () => {
@@ -57,7 +57,7 @@ test("today's rain adds what the counter rose after the archive's last record", 
 
 test('the series is the archive and then the live readings, oldest first', async () => {
   const { d1, t } = await cargada();
-  const s = await serie(d1, await estacion(d1), 1, t + 60);
+  const s = await serie(d1, await estacion(d1), t + 60 - 86_400, t + 60, t + 60);
   assert.equal(s.campos[0], 'ts'); assert.equal(s.campos.length, s.puntos[0].length);
   assert.ok(s.puntos.every((p, i) => i === 0 || p[0] > s.puntos[i - 1][0]));
   assert.equal(s.puntos.at(-1)[0], t); assert.equal(s.puntos.at(-1)[1], 23.3);
@@ -70,9 +70,9 @@ test('a week is one point per 15 minutes, with the rain of each quarter hour add
   // Three more records in one quarter hour on the 4th, raining; the day's own record of that quarter hour (9.4°, dry) is the fourth.
   const base0 = Math.floor(seg('2026-12-04', '10:00') / 900) * 900;
   for (const [i, mm, temp] of [[0, 1, 10], [1, 2, 11], [2, 0.5, 12]]) db.prepare("INSERT OR REPLACE INTO history (station_id, ts, local_date, temp_avg_c, gust_high_kmh, rain_mm, raw, fetched_at) VALUES (?, ?, '2026-12-04', ?, ?, ?, '{}', 0)").run(ID, base0 + 20 + i * 300, temp, 10 + i * 5, mm);
-  const s = await serie(d1, await estacion(d1), 7, t);
+  const s = await serie(d1, await estacion(d1), t - 7 * 86_400, t, t);
   const p = s.puntos.find((x) => x[0] === base0 + 450);
-  assert.deepEqual([p[1], p[4], p[6]], [10.6, 20, 3.5], 'temperature averaged, gust at its highest, rain added');
+  assert.deepEqual([p[1], p[2], p[7], p[10]], [10.6, 12, 20, 3.5], 'temperature averaged with its true high kept, gust at its highest, rain added');
   assert.ok(s.puntos.every((x, i) => i === 0 || x[0] > s.puntos[i - 1][0]));
   assert.equal(s.puntos.at(-1)[0], t, 'the live reading still closes the line');
 });
@@ -91,7 +91,8 @@ test('routes: read only, validated, and everything else is the page', async () =
   assert.equal((await pedir(d1, '/api/estado', { method: 'POST' })).status, 405);
   assert.equal((await pedir(d1, '/api/ahora?e=NOEXISTE')).status, 404);
   assert.equal((await pedir(d1, '/api/ahora')).status, 200, 'no station asked: the first active one');
-  assert.equal((await pedir(d1, '/api/serie?dias=15')).status, 400);
+  assert.equal((await pedir(d1, '/api/serie?dias=16')).status, 400);
+  assert.equal((await pedir(d1, '/api/serie?desde=5&hasta=4')).status, 400);
   assert.equal((await pedir(d1, '/api/serie?dias=7')).status, 200);
   assert.equal((await pedir(d1, '/api/dias?desde=2026-12-05&hasta=2026-12-01')).status, 400);
   assert.equal((await pedir(d1, '/api/dias?desde=2020-01-01&hasta=2026-12-01')).status, 400, 'too long');

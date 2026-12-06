@@ -3,10 +3,11 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync } from 'node:fs';
 
-export function base() {
+export function base(ruta = ':memory:') {
   const dir = new URL('../migrations/', import.meta.url);
-  const db = new DatabaseSync(':memory:');
-  for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql')).sort()) db.exec(readFileSync(new URL(f, dir), 'utf8'));
+  const db = new DatabaseSync(ruta);
+  // A file kept from an earlier run (the demo does this) already has its tables.
+  if (!db.prepare("SELECT 1 AS x FROM sqlite_master WHERE name = 'stations'").get()) for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql')).sort()) db.exec(readFileSync(new URL(f, dir), 'utf8'));
   const stmt = (sql, binds = []) => ({
     bind: (...b) => stmt(sql, b),
     all: async () => ({ results: db.prepare(sql).all(...binds) }),
@@ -54,12 +55,12 @@ export function diaDeRegistros(fecha, cada = () => ({}), n = 96) {
 /** A fetch that answers from `responder(url)`: { status, body } (body is JSON) or throws. Remembers every URL asked. */
 export function falsoFetch(responder) {
   const pedidos = [];
-  const f = async (url) => {
-    pedidos.push(String(url));
-    const r = await responder(new URL(url));
+  const f = async (url, opciones = {}) => {
+    pedidos.push(String(url)); f.opciones.push(opciones);
+    const r = await responder(new URL(url), opciones);
     const status = r?.status ?? 200, texto = r?.body === undefined ? '' : JSON.stringify(r.body);
-    return { status, ok: status >= 200 && status < 300, text: async () => texto, json: async () => JSON.parse(texto) };
+    return { status, ok: status >= 200 && status < 300, text: async () => texto, json: async () => JSON.parse(texto), headers: { get: (k) => r?.headers?.[String(k).toLowerCase()] ?? null } };
   };
-  f.pedidos = pedidos;
+  f.pedidos = pedidos; f.opciones = [];
   return f;
 }
