@@ -155,6 +155,12 @@ export async function marcarEstado(env, id, { estado, nota, quien = '' }, ahora)
   return r.meta.changes > 0;
 }
 
+/** Staff correct the tag the grader picked. */
+export async function cambiarArea(env, id, area) {
+  if (!AREAS.includes(area)) return false;
+  return (await env.DB.prepare('UPDATE conversaciones SET area=? WHERE id=?').bind(area, id).run()).meta.changes > 0;
+}
+
 /** Who handles a tag, to send them its list by WhatsApp. Empty name and phone clears it. */
 export async function guardarResponsable(env, { area, nombre, telefono }, ahora) {
   if (!AREAS.includes(area)) return false;

@@ -24,7 +24,10 @@ Spanish UI. Worker `reservaciones`, behind the Hub at `apps.dosbuhos.com/reserva
   contacto, Cerradas, tag chips, and one full-width card per person: contact buttons (WhatsApp, email, Meta inbox), a note
   for the team, and status buttons En contacto / Resuelto / No aplica, recorded with who and when. Any conversation can be
   flagged by hand from its sheet. "Mandar listas por WhatsApp" sends each tag's open list to whoever handles it (saved per
-  tag by managers), each item with a link (`#c/30/conv/<id>`) that opens it in Pulso to mark. **Salud de Tito**
+  tag by managers). Every share sends a **no-login link per tag** (`/s/<token>` on reservaciones.dos-buhos.workers.dev,
+  signed with the Hub secret, good 60 days): the person who handles that tag sees its open conversations with contact,
+  what to do and the chat, and marks each one (En contacto / Resuelto / No aplica) with a note and their name. Staff can
+  change a conversation's tag from its sheet. **Salud de Tito**
   (`#c/30/tito`): average, share resolved, Qué arreglar, 12 weeks of trend, by tag and by question type.
 
 ## Where the data comes from

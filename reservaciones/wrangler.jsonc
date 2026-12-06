@@ -6,7 +6,7 @@
   // Logs of the cron and of failed requests (never a guest's data: only error texts and paths).
   "observability": { "enabled": true },
   // Phone app (static). The Worker answers /api/* only, and only for requests signed by the Hub.
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/auth/*"] },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/auth/*", "/s/*"] },
   "d1_databases": [
     // This app's own data: the guest behind each reservation (name, phone, email) and how far the read from Klaviyo got.
     { "binding": "DB", "database_name": "reservaciones", "database_id": "cde5dfc3-5171-45bd-88d7-7ff2dd33d978", "migrations_dir": "migrations" },

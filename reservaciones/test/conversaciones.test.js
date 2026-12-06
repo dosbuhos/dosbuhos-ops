@@ -141,3 +141,26 @@ test('the follow-up list works like a small CRM: tags, staff status with note an
   assert.equal(await guardarResponsable(env, { area: 'inventado', nombre: 'x' }, AHORA), false);
   assert.deepEqual((await reporte(env, 30, AHORA)).responsables.map((x) => ({ ...x })), [{ area: 'eventos', nombre: 'Melanie', telefono: '4151390978' }]);
 });
+
+test('the no-login list link opens only its tag, expires, and records who marked what', async () => {
+  const { d1 } = propia(), env = { DB: d1, HUB_SECRET: 's3cret' };
+  const { firmarLista, leerLista, listaPublica } = await import('../src/lista-publica.js');
+  const { marcarEstado } = await import('../src/conversaciones.js');
+  await guardar(d1, [normalizar(exportada('ev')), normalizar(exportada('vi'))]);
+  await d1.prepare("UPDATE conversaciones SET calificada=1, seguimiento=1, area=CASE id WHEN 'cb:ev' THEN 'eventos' ELSE 'enoturismo' END, pregunta='Boda' ").run();
+  const t = await firmarLista(env, 'eventos', AHORA);
+  assert.equal(await leerLista(env, t, AHORA), 'eventos');
+  assert.equal(await leerLista(env, t, AHORA + 61 * 86_400_000), null);                       // expired
+  assert.equal(await leerLista(env, t.replace('eventos', 'todo'), AHORA), null);              // tag swapped: signature fails
+  assert.equal(await leerLista({ ...env, HUB_SECRET: 'otro' }, t, AHORA), null);
+  const html = await (await listaPublica(new Request(`https://x/s/${t}`), env, t, AHORA)).text();
+  assert.match(html, /cb:ev/); assert.doesNotMatch(html, /cb:vi/);
+  const post = (id) => { const f = new FormData(); f.set('id', id); f.set('estado', 'contactado'); f.set('quien', 'Luis'); f.set('nota', 'Le escribí'); return new Request(`https://x/s/${t}`, { method: 'POST', body: f }); };
+  const r = await listaPublica(post('cb:vi'), env, t, AHORA);                                   // another tag's conversation: refused
+  assert.match(r.headers.get('location'), /ok=0/);
+  const ok = await listaPublica(post('cb:ev'), env, t, AHORA);
+  assert.match(ok.headers.get('location'), /ok=1/); assert.match(ok.headers.get('set-cookie'), /quien=Luis/);
+  const d = await detalle(env, 'cb:ev');
+  assert.deepEqual([d.estado, d.nota, d.atiende], ['contactado', 'Le escribí', 'Luis (liga)']);
+  void marcarEstado;
+});

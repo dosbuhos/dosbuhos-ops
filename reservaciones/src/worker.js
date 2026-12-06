@@ -7,15 +7,18 @@
 //   GET  /api/conversacion?id=...            one conversation with its transcript (everyone in Pulso)
 //   POST /api/conversacion/atendida          {id, si} follow-up done or not (managers)
 //   POST /api/conversacion/estado            {id, estado, nota} pendiente|contactado|resuelto|descartado (everyone in Pulso)
+//   POST /api/conversacion/area              {id, area} move a conversation to another tag (everyone in Pulso)
+//   GET  /s/<token>                          no-login follow-up list of one tag, from a signed link (POST marks one)
 //   POST /api/responsable                    {area, nombre, telefono} who gets each tag's list by WhatsApp (managers)
 //   POST /api/conversaciones/sincronizar     read and grade now (admins)
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
+import { listaPublica, ligasListas } from './lista-publica.js';
 import { esFecha, fechaLocal, lunesDe } from './fechas.js';
 import { semana } from './manifiesto.js';
 import { ventas, PERIODOS } from './ventas.js';
 import { sincronizar } from './huespedes.js';
-import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable } from './conversaciones.js';
+import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea } from './conversaciones.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' } });
 const mal = (msg, status = 400) => json({ error: msg }, status);
@@ -71,7 +74,8 @@ async function api(request, env, ctx, url, yo) {
     if (M === 'GET' && p === '/conversaciones') {
       const dias = Number(url.searchParams.get('dias') || 30);
       if (![7, 30, 90].includes(dias)) return mal('Periodo inválido');
-      return json({ ...(await reporte(env, dias, ahora)), hoy, yo: { nombre: yo.nombre, ventas: yo.ventas, admin: yo.admin } });
+      const origen = env.ENVIRONMENT === 'dev' ? url.origin : (env.LISTA_ORIGIN || 'https://reservaciones.dos-buhos.workers.dev');
+      return json({ ...(await reporte(env, dias, ahora)), ligas: await ligasListas(env, origen, ahora), hoy, yo: { nombre: yo.nombre, ventas: yo.ventas, admin: yo.admin } });
     }
     if (M === 'GET' && p === '/conversacion') {
       const c = await detalle(env, String(url.searchParams.get('id') || ''));
@@ -80,6 +84,10 @@ async function api(request, env, ctx, url, yo) {
     if (M === 'POST' && p === '/conversacion/atendida') {
       const b = await request.json().catch(() => ({}));
       return (await marcarAtendida(env, String(b.id || ''), ahora, b.si !== false, yo.nombre)) ? json({ ok: true }) : mal('No existe esa conversación', 404);
+    }
+    if (M === 'POST' && p === '/conversacion/area') {
+      const b = await request.json().catch(() => ({}));
+      return (await cambiarArea(env, String(b.id || ''), String(b.area || ''))) ? json({ ok: true }) : mal('Tema inválido o conversación inexistente');
     }
     if (M === 'POST' && p === '/conversacion/estado') {
       const b = await request.json().catch(() => ({}));
@@ -98,6 +106,8 @@ export default {
   async fetch(request, env, ctx) {
     env = await withHubSecret(env);
     const url = new URL(request.url);
+    // The no-login follow-up list for one tag (src/lista-publica.js): the signed link is the key.
+    if (url.pathname.startsWith('/s/')) { try { return await listaPublica(request, env, url.pathname.slice(3).replace(/\/$/, ''), Date.now()); } catch (e) { console.log('lista', String(e)); return new Response('Algo falló', { status: 500 }); } }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     const yo = await quien(request, env);
     if (!yo) return mal('Abre Reservaciones desde el Hub: apps.dosbuhos.com', 401);

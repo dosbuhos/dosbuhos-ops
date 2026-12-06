@@ -725,12 +725,14 @@ function pintarConversaciones(c) {
 // One person to get back to: who, what they wanted, what to do, how to reach them, and the team's status and note.
 // The address of what is on screen: the follow-up list, filtered by tag if one is picked. This is the link to share.
 const ligaVista = (soloHash = false) => `${soloHash ? '' : `${location.origin}${location.pathname}`}#c/${S.dias}${S.carea ? `/a/${S.carea}` : ''}`;
+// The link sent to whoever handles a tag: opens without signing in (src/lista-publica.js); falls back to Pulso's own page.
+const ligaLista = (area = S.carea) => S.datos?.ligas?.[area || 'todo'] || ligaVista();
 function barraCompartir(n) {
   const t = S.carea ? AREA_TXT[S.carea] || S.carea : '';
   const msg = n === 1
-    ? `Hola, esta conversación${t ? ` de ${t}` : ''} llegó por el chat (sitio web, Instagram o Messenger) y sigue abierta. Cuando le escribas, márcala en Pulso como "En contacto" o "Resuelto", por favor:\n${ligaVista()}`
-    : `Hola, estas ${n} conversaciones${t ? ` de ${t}` : ''} llegaron por el chat (sitio web, Instagram o Messenger) y siguen abiertas. Cuando le escribas a cada quien, márcala en Pulso como "En contacto" o "Resuelto", por favor:\n${ligaVista()}`;
-  return `<div class="compartir-s"><p><b>${t ? `Liga de ${esc(t)}` : 'Liga de todo lo abierto'}</b><span>Para que quien lo atiende vea la lista y marque cada una.</span></p>
+    ? `Hola, esta conversación${t ? ` de ${t}` : ''} llegó por el chat (sitio web, Instagram o Messenger) y sigue abierta. ¿Me ayudas a darle seguimiento? En esta liga ves todo lo que dijo y su contacto; cuando le escribas, márcala como "En contacto" o "Resuelto" (no hace falta iniciar sesión):\n${ligaLista()}`
+    : `Hola, estas ${n} conversaciones${t ? ` de ${t}` : ''} llegaron por el chat (sitio web, Instagram o Messenger) y siguen abiertas. ¿Me ayudas a darles seguimiento? En esta liga ves todo lo que dijo cada quien y su contacto; cuando le escribas, márcala como "En contacto" o "Resuelto" (no hace falta iniciar sesión):\n${ligaLista()}`;
+  return `<div class="compartir-s"><p><b>${t ? `Liga de ${esc(t)}` : 'Liga de todo lo abierto'}</b><span>Abre sin iniciar sesión: quien la recibe ve cada conversación y la marca con su nombre.</span></p>
     <div><button class="btn" type="button" data-copiar-liga>${IC.externo}Copiar liga</button><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${IC.chat}Mandar liga</a></div></div>`;
 }
 function tarjetaSeg(x) {
@@ -795,7 +797,8 @@ async function abrirConversacion(id) {
     : `<div class="acc-s"><div class="estado-s">${btnE('pendiente', `${IC.alerta}Marcar para seguimiento`)}</div></div>`;
   hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
     <div class="cuerpo">
-      <div class="encab"><span class="cuando">${etiqueta(c.area)} ${fuenteTxt(c.fuente)} · ${mayus(fLargo(fechaDe(c.fecha)))}, ${horaDe(c.fecha)}</span></div>
+      <div class="encab"><span class="cuando">${fuenteTxt(c.fuente)} · ${mayus(fLargo(fechaDe(c.fecha)))}, ${horaDe(c.fecha)}</span>
+        <label class="area-sel"><span>Tema</span><select data-area-conv="${esc(c.id)}">${Object.keys(AREA_TXT).map((a) => `<option value="${a}"${(c.area || 'otro') === a ? ' selected' : ''}>${esc(AREA_TXT[a])}</option>`).join('')}</select></label></div>
       <h2 class="nombre" id="hoja-nombre">${c.nombre ? `${esc(c.nombre)}: ` : ''}${esc(c.pregunta || 'Conversación')}</h2>
       ${c.calificada ? `<div class="veredicto">${nota(c.puntaje)}<div><b>${esc(RES_TXT[c.resultado] || '')}</b><span>${esc(c.resumen)}</span></div></div>` : '<p class="nota">Todavía sin calificar.</p>'}
       ${control}
@@ -835,14 +838,14 @@ const enlaceConv = (id) => `${location.origin}${location.pathname}#c/${S.dias}/c
 function textoUno(x) {
   return [`Te paso esta conversación del chat de Dos Búhos${x.area ? ` (${AREA_TXT[x.area] || x.area})` : ''}, por si puedes ayudar:`, '',
     `${x.nombre || 'Sin nombre'} · ${fuenteTxt(x.fuente)}, ${fDiaMes(fechaDe(x.fecha))}`, x.pregunta, x.resumen, x.motivo ? `Qué hacer: ${x.motivo}` : '',
-    x.contacto ? `Contacto: ${x.contacto}` : '', x.nota ? `Nota: ${x.nota}` : '', enlaceConv(x.id)].filter((l) => l !== undefined && l !== null && l !== false).join('\n').replace(/\n{3,}/g, '\n\n');
+    x.contacto ? `Contacto: ${x.contacto}` : '', x.nota ? `Nota: ${x.nota}` : '', S.datos?.ligas?.[x.area] ? `Márcala aquí (sin iniciar sesión): ${S.datos.ligas[x.area]}` : enlaceConv(x.id)].filter((l) => l !== undefined && l !== null && l !== false).join('\n').replace(/\n{3,}/g, '\n\n');
 }
 const btnReenviar = (x) => `<a class="btn" href="https://wa.me/?text=${encodeURIComponent(textoUno(x))}" target="_blank" rel="noopener" title="Mandarle esta conversación a alguien del equipo por WhatsApp">${IC.externo}Reenviar</a>`;
 function textoLista(area, filas, nombre) {
   const t = AREA_TXT[area] || area;
-  const cab = `Hola${nombre ? ` ${nombre.split(' ')[0]}` : ''}, estos son los pendientes de ${t} que dejó el chat de Dos Búhos (${filas.length}). Cuando le escribas a alguien, ábrelo en Pulso y márcalo como "En contacto" o "Resuelto":`;
+  const cab = `Hola${nombre ? ` ${nombre.split(' ')[0]}` : ''}, estos son los pendientes de ${t} que dejó el chat de Dos Búhos (${filas.length}). ¿Me actualizas si ya los contactaste? En la liga de abajo ves todo y marcas cada uno, sin iniciar sesión:`;
   return `${cab}\n\n${filas.map((x, i) => [`${i + 1}. ${x.nombre || 'Sin nombre'} (${fuenteTxt(x.fuente)}, ${fDiaMes(fechaDe(x.fecha))})${x.estado === 'contactado' ? ' · ya en contacto' : ''}`,
-    x.pregunta, x.motivo ? `Qué hacer: ${x.motivo}` : '', x.contacto ? `Contacto: ${x.contacto}` : '', x.nota ? `Nota: ${x.nota}` : '', enlaceConv(x.id)].filter(Boolean).join('\n')).join('\n\n')}`;
+    x.pregunta, x.contacto ? `Contacto: ${x.contacto}` : ''].filter(Boolean).join('\n')).join('\n\n')}\n\n${ligaLista(area)}`;
 }
 function abrirEnvio() {
   const c = S.datos, resp = new Map((c.responsables || []).map((x) => [x.area, x]));
@@ -971,7 +974,7 @@ document.addEventListener('click', (e) => {
   else if ('estado' in d) cambiarEstado(d.id, d.estado, { cerrar: 'cerrar' in d });
   else if ('cfiltro' in d) { S.cfiltro = d.cfiltro; repintarConv(); }
   else if ('carea' in d) { S.carea = S.carea === d.carea ? '' : d.carea; history.replaceState(null, '', ligaVista(true)); repintarConv(); }
-  else if ('copiarLiga' in d) { navigator.clipboard?.writeText(ligaVista()).then(() => { el.textContent = 'Liga copiada'; setTimeout(() => repintarConv(), 1600); }).catch(() => prompt('Copia esta liga:', ligaVista())); }
+  else if ('copiarLiga' in d) { navigator.clipboard?.writeText(ligaLista()).then(() => { el.textContent = 'Liga copiada'; setTimeout(() => repintarConv(), 1600); }).catch(() => prompt('Copia esta liga:', ligaLista())); }
   else if ('envio' in d) abrirEnvio();
   else if ('conv' in d) abrirConversacion(d.conv);
   else if ('atendida' in d) atender(d.atendida);
@@ -983,6 +986,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const el = e.target.closest?.('[data-nota]'); if (el) guardarNota(el.dataset.nota, el.value);
   const r = e.target.closest?.('[data-resp-n],[data-resp-t]'); if (r) guardarResp(r.dataset.respN || r.dataset.respT);
+  const a = e.target.closest?.('[data-area-conv]'); if (a) fetch('api/conversacion/area', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: a.dataset.areaConv, area: a.value }) }).then(() => cargar({ quieto: true })).catch(() => {});
 });
 document.addEventListener('keydown', (e) => { const el = e.target.closest?.('[data-nota]'); if (el && e.key === 'Enter') { e.preventDefault(); el.blur(); } });
 function repintarVentas() { const y = scrollY; pintarVentas(S.datos); dibujar(); scrollTo(0, y); }
