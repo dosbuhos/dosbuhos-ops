@@ -23,19 +23,21 @@ export function crearResenas(H) {
   const segRango = (d) => `<div class="seg3" role="group" aria-label="Periodo">${RANGO_TXT.map(([k, n]) => `<button type="button" data-erango="${k}" aria-pressed="${d.rango === k}">${n}</button>`).join('')}</div>`;
 
   // ---------- Header: the number the world sees, and how this period compares ----------
-  function cabecera(d) {
+  // Full on Qué dicen; on the working pages (Por responder, Todas) just the Google number, so the first review sits high.
+  function cabecera(d, compacta = false) {
     const r = d.resumen, cambio = r.antes && r.promedio != null ? Math.round((r.promedio - r.antes.promedio) * 100) / 100 : null;
     const muestra = d.muestra ? `<div class="aviso">${IC.info}<p><b>Datos de muestra.</b> Así se verá con las reseñas reales; se reemplazan solas en cuanto se conecte Google.</p></div>` : '';
     const leyendo = r.porLeer ? `<p class="nota leyendo">${IC.reloj}Claude está leyendo ${cuantos(r.porLeer, 'reseña', 'reseñas')}; los temas y el equipo se completan solos en unos minutos.</p>` : '';
-    return `${muestra}<section class="bloque r-cab"><div class="r-google">
+    return `${muestra}<section class="bloque r-cab ancho${compacta ? ' compacta' : ''}"><div class="r-google">
         <div class="r-nota"><b>${coma(r.promedioGoogle ?? r.promedio)}</b>${estrellas(Math.round(r.promedioGoogle ?? r.promedio ?? 0), 'grande')}</div>
-        <p>${r.totalGoogle != null ? `${num(r.totalGoogle)} calificaciones en Google` : `${cuantos(r.n, 'reseña', 'reseñas')}`}${r.actualizadoGoogle ? `<small>Actualizado ${hace(r.actualizadoGoogle)}</small>` : ''}</p>
+        <p>${r.totalGoogle != null ? `${num(r.totalGoogle)} ${compacta ? 'en' : 'calificaciones en'} Google` : `${cuantos(r.n, 'reseña', 'reseñas')}`}${r.actualizadoGoogle ? `<small>Actualizado ${hace(r.actualizadoGoogle)}</small>` : ''}</p>
+        ${segRango(d)}
       </div>
-      <dl class="r-cifras">
+      ${compacta ? '' : `<dl class="r-cifras">
         <div><dt>En el periodo</dt><dd>${coma(r.promedio, 2)}<small>${cuantos(r.n, 'reseña', 'reseñas')}</small></dd></div>
         <div><dt>Contra el periodo anterior</dt><dd class="${cambio == null ? '' : cambio >= 0 ? 'sube' : 'baja'}">${cambio == null ? '–' : `${cambio >= 0 ? '+' : '−'}${coma(Math.abs(cambio), 2)}`}<small>${r.antes ? `antes ${coma(r.antes.promedio, 2)}` : 'sin periodo anterior'}</small></dd></div>
         <div><dt>Con respuesta</dt><dd>${r.respondidas == null ? '–' : `${r.respondidas}%`}<small>${r.porResponder ? `${num(r.porResponder)} por responder` : 'ninguna pendiente'}</small></dd></div>
-      </dl>${leyendo}</section>`;
+      </dl>`}${leyendo}</section>`;
   }
 
   // ---------- Responder ----------
@@ -51,16 +53,18 @@ export function crearResenas(H) {
           <button class="btn" type="button" data-respondida="${esc(x.id)}">Ya la respondí</button></div>
         <div class="r-acc2"><button class="btn tenue" type="button" data-otra="${esc(x.id)}">Otra versión</button>
           <button class="btn tenue" type="button" data-ignorar="${esc(x.id)}">No requiere respuesta</button></div></div>` : '';
-    return `<li class="r-item p-${esc(x.prioridad || 'baja')}${x.estrellas <= 2 ? ' mala' : ''}">
-      <div class="r-top">${estrellas(x.estrellas)}<b class="r-autor">${esc(x.autor || 'Anónimo')}</b><small${x.exacta ? '' : ' title="Fecha aproximada: Google solo dice “hace 3 semanas”"'}>${cuandoR(x.fecha)}</small></div>
-      ${x.texto ? `<p class="r-texto">${esc(x.texto)}</p>` : '<p class="r-texto sin">Solo calificó, sin comentario.</p>'}
+    // Google gives star-only raters no usable name ("Visitante 3"): say what it is instead of a fake name.
+    const soloEstrellas = !x.texto && (!x.autor || /^Visitante \d+$/.test(x.autor));
+    return `<li class="r-item p-${esc(x.prioridad || 'baja')}${x.estrellas <= 2 ? ' mala' : ''}${soloEstrellas ? ' solo-e' : ''}">
+      <div class="r-top">${estrellas(x.estrellas)}<b class="r-autor${soloEstrellas ? ' anon' : ''}">${soloEstrellas ? 'Solo calificación' : esc(x.autor || 'Anónimo')}</b><small${x.exacta ? '' : ' title="Fecha aproximada: Google solo dice “hace 3 semanas”"'}>${cuandoR(x.fecha)}</small></div>
+      ${x.texto ? `<p class="r-texto">${esc(x.texto)}</p>` : soloEstrellas ? '' : '<p class="r-texto sin">Solo calificó, sin comentario.</p>'}
       ${temas || gente || quien ? `<div class="r-meta">${temas}${gente}${quien ? `<span class="r-quien">${quien}</span>` : ''}</div>` : ''}
       ${respuesta}${editor}</li>`;
   }
 
   function pintarResponder(d) {
     const cola = d.porResponder;
-    let h = `<section class="bloque fig ancho"><header><div class="con-lado"><h2>Por responder</h2></div><p>Primero las de 1 y 2 estrellas. Copia la respuesta, pégala en Google y márcala como respondida.</p></header>`;
+    let h = `<section class="bloque fig ancho r-cola">`;
     h += cola.length ? `<ul class="r-lista">${cola.map((x) => tarjeta(x, { cola: true })).join('')}</ul>`
       : `<div class="vacio"><b>Todas las reseñas tienen respuesta.</b>Cuando llegue una nueva aparecerá aquí con una respuesta sugerida.</div>`;
     return `${h}</section>`;
@@ -77,26 +81,27 @@ export function crearResenas(H) {
     // Rating over time
     const conMes = d.porMes.some((x) => x.n);
     if (conMes) {
-      h += figura('Mes a mes', 'Reseñas por mes; abajo, el promedio de estrellas de cada mes. Google da fechas aproximadas: "hace 2 meses".', `<div class="lienzo" data-g="r-meses"></div>
+      h += figura('Mes a mes', 'Reseñas por mes y, abajo, el promedio de estrellas.', `<div class="lienzo" data-g="r-meses"></div>
         <div class="tira-r">${d.porMes.map((x) => `<span class="${x.promedio == null ? 'vacio' : x.promedio >= 4.5 ? 'top' : x.promedio >= 4 ? 'bien' : x.promedio >= 3 ? 'regular' : 'mal'}" title="${esc(`${mayus(MESES[Number(x.mes.slice(5)) - 1])}: ${x.promedio == null ? 'sin reseñas' : `${coma(x.promedio, 2)} con ${cuantos(x.n, 'reseña', 'reseñas')}`}`)}">${x.promedio == null ? '–' : coma(x.promedio)}<small>${MES_C[Number(x.mes.slice(5)) - 1]}</small></span>`).join('')}</div>
-        ${tabla(['Mes', 'Reseñas', 'Promedio', '1 o 2 ★'], d.porMes.map((x) => [`${mayus(MESES[Number(x.mes.slice(5)) - 1])} ${x.mes.slice(0, 4)}`, num(x.n), x.promedio == null ? '–' : coma(x.promedio, 2), num(x.negativas)]))}`, { ancho: true });
+        ${tabla(['Mes', 'Reseñas', 'Promedio', '1 o 2 ★'], d.porMes.map((x) => [`${mayus(MESES[Number(x.mes.slice(5)) - 1])} ${x.mes.slice(0, 4)}`, num(x.n), x.promedio == null ? '–' : coma(x.promedio, 2), num(x.negativas)]))}`);
     }
     // What we do well and badly
     if (d.temas.length) {
       const maxT = Math.max(...d.temas.map((t) => t.menciones));
-      h += figura('Lo que hacemos bien y lo que no', 'Cada tema que mencionan, cuántas veces para bien (verde) y para mal (rojo). Toca uno para leer lo que dicen.',
+      h += figura('Lo que hacemos bien y lo que no', 'A favor en verde, en contra en rojo. Toca un tema para leer las citas.',
         `<ul class="temas-r">${d.temas.map((t) => `<li><details><summary><span class="t-n">${esc(TEMA_TXT[t.tema] || t.tema)}</span>
             <span class="t-barra" role="img" aria-label="${t.pos} a favor, ${t.neg} en contra"><i class="neg" style="width:${(t.neg / maxT) * 50}%"></i><i class="eje"></i><i class="pos" style="width:${(t.pos / maxT) * 50}%"></i></span>
             <span class="t-pct ${t.pctPos >= 85 ? 'bien' : t.pctPos >= 60 ? '' : 'mal'}">${t.pctPos}%<small>${num(t.menciones)}</small></span></summary>
             <div class="t-citas">${t.elogios.length ? `<div><h3>A favor</h3>${t.elogios.map(cita).join('')}</div>` : ''}${t.quejas.length ? `<div class="contra"><h3>En contra</h3>${t.quejas.map(cita).join('')}</div>` : ''}</div></details></li>`).join('')}</ul>`, { ancho: true });
     }
     // Staff
-    if (d.personal.length || S.yo?.ventas) h += figuraEquipo(d);
-    // Who they are
-    h += figuraQuienes(d);
+    // Staff and who they are pair up on a wide screen; who they are alone takes the full width.
+    const conEquipo = !!(d.personal.length || S.yo?.ventas);
+    if (conEquipo) h += figuraEquipo(d);
+    h += figuraQuienes(d, !conEquipo);
     // Next to the restaurant's guests
     if (d.comensales?.some((x) => x.comensales)) {
-      h += figura('Reseñas y comensales', 'Cuántas reseñas deja cada mil comensales del restaurante. Si baja, conviene pedirlas más en la mesa.',
+      h += figura('Reseñas y comensales', 'Reseñas por cada mil comensales. Si baja, hay que pedirlas más en la mesa.',
         tabla(['Mes', 'Reseñas', 'Comensales', 'Por cada 1,000'], d.comensales.filter((x) => x.comensales || x.resenas).map((x) => [`${mayus(MESES[Number(x.mes.slice(5)) - 1])} ${x.mes.slice(0, 4)}`, num(x.resenas), x.comensales ? num(x.comensales) : '–', x.porMil == null ? '–' : coma(x.porMil)])).replace('<details class="tabla">', '<details class="tabla" open>'), { ancho: true });
     }
     return h;
@@ -109,20 +114,20 @@ export function crearResenas(H) {
         <span class="p-m">${cuantos(p.menciones, 'mención', 'menciones')}${p.neg ? ` · <span class="neg-t">${num(p.neg)} en contra</span>` : ''}</span><span class="p-e">${p.estrellas == null ? '' : `${coma(p.estrellas)} ★`}</span></summary>
         <div class="t-citas">${p.citas.map((c) => `<blockquote class="${c.tono}"><p>“${esc(c.cita)}”</p><footer>${estrellas(c.estrellas, 'chica')} ${esc(c.autor || 'Anónimo')}, ${cuandoR(c.fecha)}</footer></blockquote>`).join('') || '<p class="nota">Sin citas.</p>'}
         ${!p.conocido && S.yo?.ventas ? `<button class="btn" type="button" data-agregar-p="${esc(p.nombre)}">${IC.mas}Agregar al equipo</button>` : ''}</div></details></li>`;
-    return figura('El equipo en las reseñas', 'Quién aparece con nombre y cómo. Útil para reconocer a quien lo hace bien y para dar seguimiento a lo que no.',
+    return figura('El equipo en las reseñas', 'Quién aparece con nombre y cómo.',
       `${conocidos.length ? `<ul class="equipo-r">${conocidos.map(fila).join('')}</ul>` : '<p class="nota">Nadie del equipo aparece con nombre en este periodo.</p>'}
        ${otros.length ? `<h3 class="sub-r">Otros nombres que aparecen</h3><p class="nota">Puede ser alguien del equipo con otro nombre, o un guía externo. Si es del equipo, agrégalo para contarlo junto.</p><ul class="equipo-r">${otros.map(fila).join('')}</ul>` : ''}
-       ${S.yo?.ventas ? `<details class="roster"><summary>Lista del equipo (${num(d.roster.length)})</summary><ul>${d.roster.map((p) => `<li><b>${esc(p.nombre)}</b> ${esc(p.rol)}${p.alias.length ? `<small>También: ${esc(p.alias.join(', '))}</small>` : ''}</li>`).join('')}</ul></details>` : ''}`, { ancho: true });
+       ${S.yo?.ventas ? `<details class="roster"><summary>Lista del equipo (${num(d.roster.length)})</summary><ul>${d.roster.map((p) => `<li><b>${esc(p.nombre)}</b> ${esc(p.rol)}${p.alias.length ? `<small>También: ${esc(p.alias.join(', '))}</small>` : ''}</li>`).join('')}</ul></details>` : ''}`);
   }
 
-  function figuraQuienes(d) {
+  function figuraQuienes(d, ancho) {
     const q = d.quienes, barras = (xs, txt, max = 8) => { const m = Math.max(1, ...xs.map((x) => x.n)); return xs.length ? `<ul class="barras-r">${xs.slice(0, max).map((x) => `<li><span>${esc(txt[x.k] || x.k)}</span><i style="--w:${(x.n / m) * 100}%"></i><b>${num(x.n)}</b></li>`).join('')}</ul>` : '<p class="nota">Nadie lo menciona todavía.</p>'; };
-    return figura('Quiénes nos visitan', `Solo lo que las reseñas dicen: ${num(q.conOrigen)} de ${cuantos(q.leidas, 'reseña leída', 'reseñas leídas')} cuentan de dónde vienen. Nadie se busca en otros sitios.`,
+    return figura('Quiénes nos visitan', `Según lo que cuentan ${num(q.conOrigen)} de ${cuantos(q.leidas, 'reseña', 'reseñas')}.`,
       `<div class="quienes-r">
         <div><h3>De dónde vienen</h3>${barras(q.paises, {})}${q.origenes.length ? `<p class="nota">Ciudades: ${q.origenes.slice(0, 10).map((x) => `${esc(x.k)} (${x.n})`).join(', ')}</p>` : ''}</div>
         <div><h3>En qué idioma escriben</h3>${barras(q.idiomas, IDIOMA_TXT)}</div>
         <div><h3>Qué celebran</h3>${barras(q.ocasiones, OCASION_TXT)}</div>
-        <div><h3>Con quién vienen</h3>${barras(q.grupos, GRUPO_TXT)}</div></div>`, { ancho: true });
+        <div><h3>Con quién vienen</h3>${barras(q.grupos, GRUPO_TXT)}</div></div>`, { ancho });
   }
 
   // ---------- Todas ----------
@@ -131,19 +136,21 @@ export function crearResenas(H) {
     const lista = d.resenas.filter((x) => (!f.estrellas || x.estrellas === f.estrellas) && (!f.tema || x.temas.some((t) => t.tema === f.tema)) && (!f.persona || x.personal.some((p) => p.nombre === f.persona))
       && (!txt || `${x.texto} ${x.autor} ${x.respuesta}`.toLowerCase().includes(txt)));
     const temas = [...new Set(d.resenas.flatMap((x) => x.temas.map((t) => t.tema)))], gente = d.personal.map((p) => p.nombre);
-    return `<section class="bloque fig ancho"><header><h2>Todas las reseñas</h2><p>${cuantos(lista.length, 'reseña', 'reseñas')}${lista.length !== d.resenas.length ? ` de ${num(d.resenas.length)}` : ''}, las más recientes primero.</p></header>
+    return `<section class="bloque fig ancho r-todas">
       <div class="filtros-r">
         <div class="chips" role="group" aria-label="Estrellas">${[0, 5, 4, 3, 2, 1].map((e) => `<button type="button" class="chip" data-fe="${e}" aria-pressed="${f.estrellas === e}">${e ? `${e} ★` : 'Todas'}</button>`).join('')}</div>
         <div class="f-sel"><label><span class="vh">Tema</span><select data-ftema><option value="">Todos los temas</option>${temas.map((t) => `<option value="${t}"${f.tema === t ? ' selected' : ''}>${esc(TEMA_TXT[t] || t)}</option>`).join('')}</select></label>
           ${gente.length ? `<label><span class="vh">Persona</span><select data-fpersona><option value="">Todo el equipo</option>${gente.map((n) => `<option${f.persona === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
-          <label class="f-q"><span class="vh">Buscar</span><input type="search" data-fq value="${esc(f.q)}" placeholder="Buscar palabras"></label></div></div>
+          <label class="f-q"><span class="vh">Buscar</span><input type="search" data-fq value="${esc(f.q)}" placeholder="Buscar palabras"></label></div>
+        <p class="nota">${cuantos(lista.length, 'reseña', 'reseñas')}${lista.length !== d.resenas.length ? ` de ${num(d.resenas.length)}` : ''}, las más recientes primero.</p></div>
       ${lista.length ? `<ul class="r-lista">${lista.slice(0, 150).map((x) => tarjeta(x)).join('')}</ul>${lista.length > 150 ? `<p class="nota pie-r">Se muestran 150; usa los filtros para ver otras.</p>` : ''}` : '<p class="vacio">Ninguna reseña con esos filtros.</p>'}</section>`;
   }
 
   // ---------- Page ----------
   function pintar(d, main) {
     const cuerpo = S.esub === 'dicen' ? pintarDicen(d) : S.esub === 'todas' ? pintarTodas(d) : pintarResponder(d);
-    main.innerHTML = `<div class="r-nav">${subnav(d)}${segRango(d)}</div>${cabecera(d)}${cuerpo}`;
+    main.dataset.sub = S.esub || 'responder';
+    main.innerHTML = `<div class="r-nav ancho">${subnav(d)}</div>${cabecera(d, S.esub !== 'dicen')}${cuerpo}`;
   }
   function dibujar(d) {
     const el = document.querySelector('.lienzo[data-g="r-meses"]'); if (!el || el.clientWidth < 80) return;

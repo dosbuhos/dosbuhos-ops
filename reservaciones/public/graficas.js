@@ -50,12 +50,13 @@ export function columnas({ ancho, datos, alto = 168, formato = pesosCorto }) {
 /**
  * Weekly sales as a line with a soft wash, the same weeks a year earlier as a thinner grey line. A week still in
  * progress is a hollow dot, not part of the line: it is not comparable yet.
- * puntos: [{ et, v (number | null), ref (number | null), parcial, t, s }]
+ * puntos: [{ et, v (number | null), ref (number | null), parcial, t, s }]; fijo: optional { tope, pasos }
  */
-export function tendencia({ ancho, puntos, alto = 176, formato = pesosCorto }) {
+export function tendencia({ ancho, puntos, alto = 176, formato = pesosCorto, fijo = null }) {
   const ml = 46, mr = 14, mt = 20, mb = 24, w = Math.max(120, ancho) - ml - mr, h = alto - mt - mb, n = puntos.length;
   const max = Math.max(0, ...puntos.map((p) => Math.max(p.v ?? 0, p.ref ?? 0)));
-  const { tope, pasos } = escala(max), y = (v) => mt + h - (v / tope) * h, x = (i) => ml + (n === 1 ? w / 2 : (w * i) / (n - 1));
+  // fijo: a bounded scale ({ tope: 5, pasos: [0, 1, …, 5] } for a 1–5 grade), so the axis never runs past what is possible.
+  const { tope, pasos } = fijo || escala(max), y = (v) => mt + h - (v / tope) * h, x = (i) => ml + (n === 1 ? w / 2 : (w * i) / (n - 1));
   const camino = (sel) => { let d = '', pluma = false; puntos.forEach((p, i) => { const v = sel(p); if (v === null || v === undefined) { pluma = false; return; } d += `${pluma ? 'L' : 'M'}${r1(x(i))} ${r1(y(v))}`; pluma = true; }); return d; };
   const completos = puntos.map((p, i) => ({ ...p, i })).filter((p) => p.v !== null && !p.parcial), ultimo = completos[completos.length - 1];
   let s = `<svg width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" role="group" aria-label="Gráfica de línea">`;

@@ -114,10 +114,9 @@ function armazon() {
   const lista = [['r', 'Reservaciones', IC.mesa, 'Reservas'], ...(conVentas ? [['v', 'Ventas', IC.ventas, 'Ventas']] : []), ['c', 'Conversaciones', IC.chat, 'Mensajes'], ['e', 'Reseñas', IC.estrella, 'Reseñas']];
   const enlace = ([v, t, i, corto]) => `<a href="${ruta(v, hoyLocal())}" ${S.vista === v ? 'aria-current="page"' : ''} aria-label="${t}">${i}<span class="largo">${t}</span><span class="corto">${corto}</span></a>`;
   const enlaces = lista.map(enlace).join('');
-  // On the phone the add-reservation button sits in the middle of the tab bar on Reservaciones: leave it a slot.
-  const mitad = Math.ceil(lista.length / 2);
-  $('#pestanas').innerHTML = S.vista === 'r' ? `${lista.slice(0, mitad).map(enlace).join('')}<span class="hueco" aria-hidden="true"></span>${lista.slice(mitad).map(enlace).join('')}` : enlaces;
-  $('#pestanas').style.setProperty('--n', String(lista.length + (S.vista === 'r' ? 1 : 0)));
+  // Same tabs in the same places on every screen; "new reservation" lives in the top bar, not in the tab bar.
+  $('#pestanas').innerHTML = enlaces;
+  $('#pestanas').style.setProperty('--n', String(lista.length));
   $('#pestanas').hidden = !S.yo;
   $('#nav-lado').innerHTML = S.yo ? enlaces : '';
   document.body.classList.toggle('con-pestanas', !!S.yo);
@@ -510,7 +509,7 @@ function pintarManifiesto(d) {
     <div class="tira">${tira}</div>
     <div class="clave">${hecha ? '<span><i class="hecha"></i>Atendidas</span>' : ''}${conf ? '<span><i></i>Confirmadas</span>' : ''}${res ? '<span><i class="res"></i>Sin confirmar</span>' : ''}${d.dias.some(extraDe) ? '<span><i class="esperado"></i>Sin reservar, lo usual</span>' : ''}${extra.length ? `<span>${mayus(extra.join(', '))}</span>` : ''}</div></section>`;
   $('#nueva-paso').hidden = false; $('#nueva-paso').dataset.nueva = actual ? d.hoy : d.desde;
-  let h = `<div class="col-izq">${izq}</div>${semana}<button class="fab" type="button" data-nueva="${actual ? d.hoy : d.desde}" aria-label="Nueva reservación">${IC.mas}<span>Nueva reservación</span></button>`;
+  let h = `<div class="col-izq">${izq}</div>${semana}`;
   let cerrados = [];
   const soltar = () => { if (cerrados.length) { h += `<p class="cerrados">${mayus(cerrados.map((f) => `${DIAS[pf(f).w]} ${pf(f).d}`).join(' y '))}: sin servicio.</p>`; cerrados = []; } };
   for (const x of d.dias) { if (x.abierto) { soltar(); h += bloqueDia(x); } else cerrados.push(x.fecha); }
@@ -551,8 +550,8 @@ function pintarVentas(v) {
       <div class="cambios">${P === 'anio' ? '' : `<div class="cambio">${delta(v.vs.anterior)}<span class="contra">${contraAntes}${v.vs.anterior ? ` (${pesos(v.vs.anterior.antes)})` : ''}</span></div>`}
       <div class="cambio">${delta(v.vs.anio)}<span class="contra">${contraAnio}${v.vs.anio ? ` (${pesos(v.vs.anio.antes)})` : ''}</span></div></div></div>
       <div class="kpis">
-        <div class="kpi"><div class="et">Comensales</div><div class="va${t.comensales == null ? ' sd' : ''}">${t.comensales == null ? 'sin dato' : num(t.comensales)}</div><div class="ap">${t.comensales == null ? `Se cuentan desde el ${fDiaMes(v.comensalesDesde)}` : t.sinConteo ? `Sin contar ${cuantos(t.sinConteo, 'día anterior', 'días anteriores')} al ${fDiaMes(v.comensalesDesde)}` : v.vs.comensales ? `${delta(v.vs.comensales)} ${contraAntes}` : 'En mesas del restaurante'}</div></div>
-        <div class="kpi"><div class="et">Ticket por comensal</div><div class="va${t.ticketComensal == null ? ' sd' : ''}">${t.ticketComensal == null ? 'sin dato' : pesos(t.ticketComensal)}</div><div class="ap">Venta en mesas entre comensales, sin IVA</div></div>
+        <div class="kpi"><div class="et">Comensales</div><div class="va${t.comensales == null ? ' sd' : ''}">${t.comensales == null ? 'sin dato' : num(t.comensales)}</div><div class="ap">${t.comensales == null ? `Se cuentan desde el ${fDiaMes(v.comensalesDesde)}` : t.sinConteo ? `Sin contar ${cuantos(t.sinConteo, 'día anterior', 'días anteriores')} al ${fDiaMes(v.comensalesDesde)}` : v.vs.comensales ? `${delta(v.vs.comensales)} ${P === 'dia' ? `vs. ${DIAS[w]} anterior` : P === 'semana' ? 'vs. semana anterior' : 'vs. 4 semanas antes'}` : 'En mesas del restaurante'}</div></div>
+        <div class="kpi"><div class="et">Ticket por comensal</div><div class="va${t.ticketComensal == null ? ' sd' : ''}">${t.ticketComensal == null ? 'sin dato' : pesos(t.ticketComensal)}</div><div class="ap">En mesas, sin IVA</div></div>
         <div class="kpi"><div class="et">Cuentas</div><div class="va">${num(t.cuentas)}</div><div class="ap">${t.ticketCuenta != null ? `${pesos(t.ticketCuenta)} por cuenta` : ''}${t.sinCobro ? `. ${cuantos(t.sinCobro, 'cuenta', 'cuentas')} en $0` : ''}</div></div>
         <div class="kpi"><div class="et">Propinas</div><div class="va${t.propinas == null ? ' sd' : ''}">${t.propinas == null ? 'sin dato' : pesos(t.propinas)}</div><div class="ap">${t.propinas == null ? 'El sistema anterior no las detalla aquí' : 'Aparte de la venta'}</div></div>
       </div></section>`;
@@ -673,7 +672,8 @@ const fuenteTxt = (f) => FUENTE_TXT[f] || f || 'Otro';
 const nota = (p) => (p == null ? '' : `<span class="nota-c n${Math.round(p)}" aria-label="Calificación ${p} de 5">${String(p)}</span>`);
 const cuandoC = (ms) => `${fDiaMes(fechaDe(ms))}, ${horaDe(ms)}`;
 const QUIEN_TXT = { huesped: 'Huésped', evento: 'Evento o grupo', operador: 'Operador de tours', proveedor: 'Proveedor', prensa: 'Prensa', otro: '' };
-const PRIO_TXT = { alta: 'Alta', media: 'Media', baja: 'Baja' };
+// The kind of person, when it adds something the business-line tag does not already say ("Prensa / Prensa").
+const QUIEN_AREA = { evento: 'eventos', operador: 'operador', proveedor: 'proveedor', prensa: 'prensa' };
 const INBOX = { Instagram: 'https://business.facebook.com/latest/inbox/instagram_direct', Messenger: 'https://business.facebook.com/latest/inbox/messenger' };
 // Buttons to answer the person where they are: WhatsApp if they left a phone, email, or the Meta inbox for Instagram/Messenger.
 function botonesContacto(x) {
@@ -717,11 +717,10 @@ function pintarConversaciones(c) {
   const salud = `<div class="saludes">
     <a class="salud-btn" href="#c/${c.dias}/tito"><span>Salud de Tito</span><b>${r.puntaje == null ? '–' : String(r.puntaje)}<small>/5</small></b><span class="barra"><i style="width:${r.puntaje == null ? 0 : (r.puntaje / 5) * 100}%"></i></span><span class="ver">Ver diagnóstico ${IC.der}</span></a>
     ${r.correo?.conectado ? (() => { const k = r.correo, pc = k.negocio ? Math.round((k.atendidos / k.negocio) * 100) : null;
-      return `<button type="button" class="salud-btn seg-salud${k.sinRespuesta ? ' con-pend' : ''}" data-ccanal="correo"><span>Correo bodega@</span><b>${pc == null ? '–' : `${pc}%`}</b><span class="barra"><i style="width:${pc || 0}%"></i></span><span class="ver">${k.negocio ? `${num(k.atendidos)} de ${cuantos(k.negocio, 'correo de negocio', 'correos de negocio')} con respuesta${k.sinRespuesta ? ` · <b class="rojo-t">${num(k.sinRespuesta)} sin respuesta</b>` : ''}` : 'Sin correos de negocio en el periodo'}</span></button>`; })() : ''}
+      return `<button type="button" class="salud-btn seg-salud${k.sinRespuesta ? ' con-pend' : ''}" data-ccanal="correo"><span>Correo bodega@</span><b>${pc == null ? '–' : `${pc}%`}</b><span class="barra"><i style="width:${pc || 0}%"></i></span><span class="ver">${k.negocio ? `${num(k.atendidos)} de ${num(k.negocio)} con respuesta${k.sinRespuesta ? ` · <b class="rojo-t">${num(k.sinRespuesta)} sin respuesta</b>` : ''}` : 'Sin correos de negocio en el periodo'}</span></button>`; })() : ''}
     <div class="salud-btn seg-salud${r.porAtender ? ' con-pend' : ''}"><span>Seguimiento</span><b>${pctA == null ? '–' : `${pctA}%`}</b><span class="barra"><i style="width:${pctA || 0}%"></i></span><span class="ver">${total ? `${num(atendidas)} de ${num(total)} atendidas · ${num(r.porAtender)} sin tocar` : 'Nada que atender'}</span></div>
   </div>`;
-  let h = `${subnav(c)}${aviso}<section class="bloque fig ancho seg-cab"><header><div class="con-lado"><h2>Cómo va</h2>${seg}</div>
-    <p>Lo que necesita a una persona: conversaciones de Tito (sitio web, Instagram y Messenger)${r.correo?.conectado ? ' y correos de bodega.dosbuhos@gmail.com' : ''}. Escríbele a cada quien, márcalo y deja una nota para el resto del equipo.</p></header>
+  let h = `${subnav(c)}${aviso}<section class="bloque fig ancho seg-cab"><header><div class="con-lado"><h2>Cómo va</h2>${seg}</div></header>
     <div class="seg-fila"><div class="como-fue">
       <p><b>${cuantos(r.total, 'conversación', 'conversaciones')}</b>${cal ? `: ${num(r.bien)} salieron bien, ${num(r.regular)} regular y ${num(r.malas)} mal` : ''}.</p>
       ${cal ? `<div class="pila" role="img" aria-label="${num(r.bien)} bien, ${num(r.regular)} regular, ${num(r.malas)} mal">${parte(r.bien, 'bien', 'Salieron bien')}${parte(r.regular, 'regular', 'Regular')}${parte(r.malas, 'mal', 'Salieron mal')}</div>` : ''}
@@ -770,15 +769,14 @@ function tarjetaSeg(x) {
   const abierto = x.estado === 'nuevo' || x.estado === 'pendiente', cerrado = x.estado === 'resuelto' || x.estado === 'descartado';
   const btnE = (estado, txt, cls = '') => `<button class="btn ${cls}" type="button" data-estado="${estado}" data-id="${esc(x.id)}">${txt}</button>`;
   const estados = cerrado ? btnE('', 'Reabrir')
-    : `${abierto ? btnE('contactado', 'Ya le escribí') : ''}${btnE('resuelto', 'Marcar resuelto', 'listo')}${btnE('descartado', 'Descartar', 'tenue')}`;
+    : `${abierto ? btnE('contactado', 'Ya le escribí') : ''}${btnE('resuelto', `${IC.palomita}Marcar resuelto`, 'listo')}${btnE('descartado', 'Descartar', 'tenue')}`;
   const quienHizo = x.estadoEn && x.estado !== 'nuevo' ? `<p class="s-est e-${esc(x.estado)}"><b>${esc(ESTADO_TXT[x.estado] || x.estado)}</b>${x.atiende ? ` por ${esc(x.atiende)}` : ''} ${hace(x.estadoEn)}</p>` : '';
   return `<li class="p-${esc(x.prioridad)} e-${esc(x.estado)}">
-    <div class="s-cab">${etiqueta(x.area)}${!cerrado ? `<span class="prio">${esc(PRIO_TXT[x.prioridad] || 'Media')}</span>` : ''}${x.sinRespuesta ? `<span class="sin-r">Sin respuesta · ${cuantos(x.sinRespuesta, 'día', 'días')}</span>` : ''}</div>
-    <div class="s-quien"><b class="quien-n">${esc(x.nombre || 'Sin nombre')}</b>${QUIEN_TXT[x.quien] && x.quien !== 'huesped' ? `<span class="tipo">${esc(QUIEN_TXT[x.quien])}</span>` : ''}<small>${fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}</small></div>
+    <div class="s-cab">${etiqueta(x.area)}${!cerrado && x.prioridad === 'alta' ? '<span class="prio">Urgente</span>' : ''}${x.sinRespuesta ? `<span class="sin-r">Sin respuesta · ${cuantos(x.sinRespuesta, 'día', 'días')}</span>` : ''}</div>
+    <div class="s-quien"><b class="quien-n">${esc(x.nombre || 'Sin nombre')}</b>${QUIEN_TXT[x.quien] && x.quien !== 'huesped' && QUIEN_AREA[x.quien] !== x.area ? `<span class="tipo">${esc(QUIEN_TXT[x.quien])}</span>` : ''}<small>${fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}${x.contacto ? ` · <span class="s-c">${esc(x.contacto)}</span>` : ''}</small></div>
     <p class="s-q">${esc(x.pregunta || 'Conversación')}</p>
     ${x.resumen ? `<p class="s-r">${esc(x.resumen)}</p>` : ''}
     ${x.motivo && !cerrado ? `<p class="s-m"><span>Qué hacer</span>${esc(x.motivo)}</p>` : ''}
-    ${x.contacto ? `<p class="s-c">${esc(x.contacto)}</p>` : ''}
     ${quienHizo}
     <label class="s-nota"><span class="vh">Nota para el equipo</span><input type="text" data-nota="${esc(x.id)}" value="${esc(x.nota || '')}" placeholder="Nota para el equipo (qué le dijiste, qué falta)" maxlength="500"></label>
     <div class="acc-s"><div class="contacto-s">${botonesContacto(x)}<button class="btn" type="button" data-conv="${esc(x.id)}">Ver conversación</button>${btnReenviar(x)}</div><div class="estado-s">${estados}</div></div></li>`;
@@ -788,7 +786,7 @@ function tarjetaSeg(x) {
 function pintarSaludTito(c) {
   const r = c.resumen;
   const seg = `<div class="seg3" role="group" aria-label="Periodo">${[[7, '7 días'], [30, '30 días'], [90, '90 días']].map(([k, n]) => `<button type="button" data-dias="${k}" aria-pressed="${c.dias === k}">${n}</button>`).join('')}</div>`;
-  let h = `${subnav(c)}<section class="bloque fig ancho conv-cab"><header><div class="con-lado"><h2>Salud de Tito</h2>${seg}</div><p>Qué tan bien contesta Tito. Claude califica cada conversación terminada como lo haría un buen anfitrión. Bonnie se suma cuando abra su API.</p></header>`;
+  let h = `${subnav(c)}<section class="bloque fig ancho conv-cab"><header><div class="con-lado"><h2>Salud de Tito</h2>${seg}</div><p>Claude califica cada conversación terminada como lo haría un buen anfitrión.</p></header>`;
   if (!r.total) h += `<p class="nota">Sin conversaciones en estos ${c.dias} días.</p></section>`;
   else {
     const barra = (v) => `<span class="barra"><i style="width:${Math.max(0, Math.min(100, v || 0))}%"></i></span>`;
@@ -804,10 +802,10 @@ function pintarSaludTito(c) {
     `<div class="arreglos">${c.arreglos.map((g) => `<details${g === c.arreglos[0] ? ' open' : ''}><summary><b>${esc(TIPO_TXT[g.tipo] || g.tipo)}</b><span class="cuenta">${num(g.n)}</span>${IC.abajo}</summary>
       <ul>${g.ejemplos.map((x) => `<li>${x.cita ? `<q>${esc(x.cita)}</q>` : ''}<p class="arreglo"><span>Arreglo sugerido</span>${esc(x.arreglo)}</p><button class="enlace" type="button" data-conv="${esc(x.id)}">${fuenteTxt(x.fuente)}, ${fDiaMes(x.fecha)} · ${esc(TEMA_TXT[x.tema] || '')} · ver conversación</button></li>`).join('')}</ul></details>`).join('')}</div>`, { ancho: true });
   else if (r.calificadas) h += figura('Qué arreglar', '', '<p class="nota">Sin problemas detectados en estas conversaciones.</p>', { ancho: true });
-  if (c.tendencia.some((x) => x.n)) h += figura('Semana a semana', 'Calificación promedio de 1 a 5. Cuando un arreglo funciona, se nota aquí.', '<div class="lienzo" data-g="conv"></div>', { ancho: true });
+  if (c.tendencia.some((x) => x.n)) h += figura('Semana a semana', 'Calificación promedio, de 1 a 5.', '<div class="lienzo" data-g="conv"></div>', { ancho: true });
   // The two breakdowns pair up side by side; one alone takes the full width so no card sits half empty.
   const solo = !(c.areas.length && c.temas.length);
-  if (c.areas.length) h += figura('Por tema de negocio', 'Cuántas conversaciones hubo de cada cosa y cuántas siguen esperando a alguien.',
+  if (c.areas.length) h += figura('Por tema de negocio', 'Cuántas hubo y cuántas siguen esperando a alguien.',
     `<ol class="rango">${c.areas.map((t) => `<li><span class="nom">${esc(AREA_TXT[t.area] || t.area)}</span><span class="val">${num(t.n)}</span><span class="barra"><i style="width:${(t.n / Math.max(...c.areas.map((x) => x.n))) * 100}%"></i></span><span class="ap">${t.cola ? `${num(t.cola)} por atender` : 'nada pendiente'}</span></li>`).join('')}</ol>`, { ancho: solo });
   if (c.temas.length) h += figura('Por tipo de pregunta', 'Qué tan bien sale cada tipo de pregunta.',
     `<ol class="rango">${c.temas.map((t) => `<li><span class="nom">${esc(TEMA_TXT[t.tema] || t.tema)}</span><span class="val">${t.puntaje == null ? '–' : String(t.puntaje)}</span><span class="barra"><i style="width:${((t.puntaje || 0) / 5) * 100}%"></i></span><span class="ap">${cuantos(t.n, 'conversación', 'conversaciones')}${t.resueltas != null ? `, ${t.resueltas}% resueltas` : ''}</span></li>`).join('')}</ol>`, { ancho: solo });
@@ -823,8 +821,8 @@ async function abrirConversacion(id) {
   const est = c.estado || '', cerrado = est === 'resuelto' || est === 'descartado', enCola = (c.seguimiento || est === 'pendiente' || est === 'contactado') && !cerrado;
   const btnE = (estado, txt, cls = '') => `<button class="btn ${cls}" type="button" data-estado="${estado}" data-id="${esc(c.id)}" data-cerrar>${txt}</button>`;
   const control = enCola
-    ? `<div class="aviso">${IC.alerta}<p><b>${est === 'contactado' ? 'En contacto' : 'Por atender'}${c.prioridad ? ` · prioridad ${esc(PRIO_TXT[c.prioridad] || c.prioridad).toLowerCase()}` : ''}.</b> ${esc(c.motivo)}${c.contacto ? ` Contacto: ${esc(c.contacto)}.` : ''}${c.atiende && c.estadoEn ? ` Último cambio: ${esc(c.atiende)}, ${hace(c.estadoEn)}.` : ''}</p></div>
-       <div class="acc-s"><div class="contacto-s">${botonesContacto(c)}</div><div class="estado-s">${est !== 'contactado' ? btnE('contactado', 'Ya le escribí') : ''}${btnE('resuelto', 'Marcar resuelto', 'listo')}${btnE('descartado', 'Descartar', 'tenue')}</div></div>`
+    ? `<div class="aviso">${IC.alerta}<p><b>${est === 'contactado' ? 'En contacto' : 'Por atender'}${c.prioridad === 'alta' ? ' · urgente' : ''}.</b> ${esc(c.motivo)}${c.contacto ? ` Contacto: ${esc(c.contacto)}.` : ''}${c.atiende && c.estadoEn ? ` Último cambio: ${esc(c.atiende)}, ${hace(c.estadoEn)}.` : ''}</p></div>
+       <div class="acc-s"><div class="contacto-s">${botonesContacto(c)}</div><div class="estado-s">${est !== 'contactado' ? btnE('contactado', 'Ya le escribí') : ''}${btnE('resuelto', `${IC.palomita}Marcar resuelto`, 'listo')}${btnE('descartado', 'Descartar', 'tenue')}</div></div>`
     : cerrado ? `<p class="nota">${esc(ESTADO_TXT[est])}${c.atiende ? ` por ${esc(c.atiende)}` : ''}${c.estadoEn ? `, ${hace(c.estadoEn)}` : ''}. ${btnE('', 'Reabrir', 'enlace')}</p>`
     : `<div class="acc-s"><div class="estado-s">${btnE('pendiente', `${IC.alerta}Marcar para seguimiento`)}</div></div>`;
   hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
@@ -926,7 +924,7 @@ function dibujar() {
   for (const el of $$('.ritmo[data-franjas]')) { const ancho = el.clientWidth - 28; if (ancho > 60) el.innerHTML = ritmo({ ancho, franjas: JSON.parse(el.dataset.franjas), clima: el.dataset.clima ? JSON.parse(el.dataset.clima) : null, ya: el.dataset.ya ? Number(el.dataset.ya) : null }); }
   if (S.vista === 'c' && S.datos && !S.error) {
     for (const el of $$('.lienzo[data-g="conv"]')) { const ancho = el.clientWidth; if (ancho < 80) continue;
-      el.innerHTML = tendencia({ ancho, alto: 150, formato: (x) => String(Math.round(x * 10) / 10), puntos: S.datos.tendencia.map((x, i, a) => ({ et: fDiaMes(x.semana), v: x.puntaje, ref: null, parcial: i === a.length - 1,
+      el.innerHTML = tendencia({ ancho, alto: 150, fijo: { tope: 5, pasos: [0, 1, 2, 3, 4, 5] }, formato: (x) => String(Math.round(x * 10) / 10), puntos: S.datos.tendencia.map((x, i, a) => ({ et: fDiaMes(x.semana), v: x.puntaje, ref: null, parcial: i === a.length - 1,
         t: x.puntaje == null ? 'sin conversaciones' : `${String(x.puntaje)} de 5`, s: `Semana del ${fDiaMes(x.semana)}${i === a.length - 1 ? ' (en curso)' : ''}\n${cuantos(x.n, 'conversación', 'conversaciones')}${x.resueltas != null ? `\n${x.resueltas}% resueltas` : ''}` })) }); }
     return;
   }
