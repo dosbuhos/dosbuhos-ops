@@ -26,6 +26,7 @@ export function verdictFor(c: Pick<CampaignRow, 'status' | 'spendMicros' | 'trac
   const v = (key: VerdictKey, reason: string, contributionReturn: number | null = null): Verdict => ({ key, label: VERDICT_LABEL[key], reason, contributionReturn });
   const active = c.status === 'ENABLED' || c.status === 'ACTIVE';
   if (!active && c.spendMicros === 0) return v('pausada', 'Sin gasto en los últimos 28 días.');
+  if (c.spendMicros === 0) return v('sin_datos', 'Todavía no gasta. Sus resultados aparecen cuando empiece a correr.');
   if (c.reservations === null) return v('sin_datos', c.note || 'No se pueden ver sus reservaciones en línea.');   // the campaign's own note says why (GA4 not connected, or untagged Meta visits)
   if (contributionMinor === null || contributionMinor <= 0) return v('sin_datos', 'Falta definir cuánto deja una reservación (Ajustes → Controles).');
   const spent = Math.round((c.trackedSpendMicros ?? 0) / 10_000);   // minor units

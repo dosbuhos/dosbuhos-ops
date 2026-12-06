@@ -67,9 +67,9 @@ hr { border: 0; border-top: 1px solid var(--rule); margin: 12px 0; }
 /* ---- ticker card ---- */
 .ticker { display: flex; flex-direction: column; gap: 4px; position: relative; }
 .ticker .label { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
-.ticker .value { font-family: var(--f-mono); font-size: 26px; font-weight: 500; line-height: 1.1; overflow-wrap: anywhere; }
+.ticker .value { font-family: var(--f-body); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; font-size: 26px; font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
 .ticker .value.unknown { font-family: var(--f-body); font-size: 16px; color: var(--muted); }
-.delta { font-family: var(--f-mono); font-size: 13px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.delta { font-family: var(--f-body); font-variant-numeric: tabular-nums; font-size: 13px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .delta.up { color: var(--ok); } .delta.down { color: var(--bad); } .delta.flat { color: var(--muted); }
 .ticker .window { font-size: 11.5px; color: var(--muted); }
 .spark { width: 100%; height: 34px; display: block; }
@@ -180,8 +180,8 @@ nav.places .dot { width: 8px; height: 8px; border-radius: 50%; background: var(-
 .card.quiet { display: grid; gap: 4px; }
 a.decision { display: grid; gap: 6px; justify-items: start; background: var(--surface); border: 1px solid var(--warn); border-radius: var(--r); padding: 14px; text-decoration: none; color: var(--ink); }
 a.decision .go { color: var(--accent); font-weight: 600; font-size: 14px; }
-.bignum { font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-size: 34px; font-weight: 500; line-height: 1.1; }
-.midnum { font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 500; line-height: 1.2; }
+.bignum { font-family: var(--f-body); font-variant-numeric: tabular-nums; letter-spacing: -0.015em; font-size: 34px; font-weight: 600; line-height: 1.1; }
+.midnum { font-family: var(--f-body); font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 600; line-height: 1.2; }
 .warn { color: var(--warn); }
 .pace { display: grid; gap: 12px; }
 .pace-top { display: flex; flex-wrap: wrap; gap: 10px 36px; align-items: flex-end; justify-content: space-between; }
@@ -198,10 +198,10 @@ a.brow:hover { border-color: var(--field); }
 .bnums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 14px; }
 @media (max-width: 560px) { .bnums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .bnums span, .stat span { display: block; color: var(--muted); font-size: 12px; }
-.bnums b { font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-weight: 500; font-size: 17px; }
+.bnums b { font-family: var(--f-body); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 17px; }
 .grid.four { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
 .stat { display: grid; gap: 2px; }
-.stat b { font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-weight: 500; font-size: 24px; line-height: 1.15; }
+.stat b { font-family: var(--f-body); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; font-weight: 600; font-size: 24px; line-height: 1.15; }
 .stat i { font-style: normal; font-size: 11.5px; color: var(--muted); }
 
 /* Hoy: the last 28 days against the same weeks last year (2026-11-22) */
@@ -258,3 +258,7 @@ a.card.yoy.paid .go { color: var(--accent); font-weight: 600; white-space: nowra
 .monthrow { display: grid; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
 .monthrow:last-child { border-bottom: 0; }
 @media (max-width: 620px) { .months-table { display: none; } .months-list { display: block; margin-bottom: 8px; } }
+
+/* Tickers without data are folded into one line instead of a wall of “Desconocido”. */
+.nodata { margin-top: 10px; }
+.nodata summary { cursor: pointer; }

@@ -52,7 +52,7 @@ describe('campaigns view', () => {
     expect(en.costPerReservationMinor).toBeNull();
     const meta = v.campaigns.find(c => c.provider === 'meta_ads')!;
     expect(meta.reservations).toBeNull();
-    expect(meta.note).toMatch(/utm_campaign/);
+    expect(meta.note).toMatch(/nombre de la campaña en el enlace/);
     expect(v.sources).toEqual([
       { group: 'Google Ads', reservations: 4 },
       { group: 'Fuente perdida (referencia de dosbuhos.com)', reservations: 3 },

@@ -175,7 +175,17 @@ app.get('/api/today', async c => {
   // Decisions waiting for the owner, and what this morning's review said (it drops off the activity list by the afternoon).
   const now = Date.now();
   const acts = (a ? await a.stub.actions(120).catch(() => []) : []) as unknown as ActionLite[];
-  const { pending, advice } = await findingsView(c.env.DB, { actions: acts, approved: st?.policy.approvedCampaignIds ?? [], today: view.today, now });
+  const { pending: allPending, advice } = await findingsView(c.env.DB, { actions: acts, approved: st?.policy.approvedCampaignIds ?? [], today: view.today, now });
+  // The first screen shows each decision once: newest per campaign and kind of change, none for a campaign that is
+  // already paused (the review may have queued several before the pause), and at most three. Sugerencias keeps them all.
+  const paused = new Set(view.campaigns.filter(x => x.status !== 'ENABLED' && x.status !== 'ACTIVE').map(x => x.name));
+  const seenDecision = new Set<string>();
+  const pending = [...allPending].sort((x, y) => (y.createdAt ?? 0) - (x.createdAt ?? 0)).filter(p => {
+    if (paused.has(p.label)) return false;
+    const k = `${p.label}|${p.actionType}`;
+    if (seenDecision.has(k)) return false;
+    seenDecision.add(k); return true;
+  }).slice(0, 3);
   const results = await loadResults(c.env.DB, acts, now, c.env.WINERY_TZ).catch(() => []);
   // Whether the copy of the script running in Google Ads is the current one (it decides what the rules can act on).
   const feed = a ? await c.env.DB.prepare('SELECT script_version, keywords_at FROM feed_state WHERE account_id = ?').bind(a.id).first<{ script_version: string; keywords_at: number | null }>().catch(() => null) : null;

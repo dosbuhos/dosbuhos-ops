@@ -136,7 +136,7 @@ export function Today({ overview, session }: { overview: any; session: any }) {
           <header><h2 id="rev">Hallazgos</h2><span className="small muted">En las búsquedas de los últimos 28 días</span></header>
           {t.script && !t.script.sendsKeywords && findings.some(f => f.kind === 'theme_place' || f.kind === 'theme_competitor') && (
             <a className="notice info small" href="#ajustes/conexiones" style={{ display: 'block', textDecoration: 'none', color: 'inherit', marginBottom: 8 }}>
-              <b>Para aprobar estos cambios con un toque falta un paso:</b> pegar el script nuevo de Google Ads. Está listo para copiar en Ajustes → Conexiones →
+              <b>Para aprobar estos cambios con un toque</b> falta actualizar el script de Google Ads. El texto está listo para copiar en Ajustes → Conexiones.
             </a>
           )}
           <div className="list">{findings.slice(0, 4).map(f => (

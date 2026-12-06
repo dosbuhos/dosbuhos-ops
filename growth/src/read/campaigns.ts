@@ -75,7 +75,7 @@ export async function loadCampaigns(db: D1Database, now: number, tz: string, cur
       // Meta ads tagged with utm_campaign={{campaign.name}} match by name; older ads tagged with the numeric campaign ID can't.
       reservations = metaEvents(name, RESERVATION_EVENT); opened = metaEvents(name, 'ot-availability-pageview');
       const clicks = metaEvents(name, 'reserva_click');
-      if (!reservations && !opened && !clicks) { reservations = null; opened = null; note = 'Las visitas de esta campaña no traen su nombre en la etiqueta (utm_campaign), así que no se pueden ver sus reservaciones. En Meta, usa utm_campaign={{campaign.name}} en los parámetros de URL.'; }
+      if (!reservations && !opened && !clicks) { reservations = null; opened = null; note = 'Todavía no hay visitas de esta campaña en la página de reservaciones. Si ya gastó y sigue así, revisa en Ajustes → Conexiones que sus anuncios lleven el nombre de la campaña en el enlace.'; }
       else note = `${clicks} clic(s) en “Reservar” en dosbuhos.com desde esta campaña.`;
     }
     else { reservations = googleEvents(name, RESERVATION_EVENT); opened = googleEvents(name, 'ot-availability-pageview'); }

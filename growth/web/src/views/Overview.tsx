@@ -30,7 +30,11 @@ export function Overview({ o, error, session, needs = true }: { o: any; error: s
 
       <section className="section" aria-labelledby="tick">
         <header><h2 id="tick">Últimos 28 días</h2><span className="small muted">{o.window.from} – {o.window.to} vs. {o.window.prevFrom} – {o.window.prevTo}</span></header>
-        <div className="grid tickers">{o.tickers.map((t: any) => <TickerCard key={t.key} t={t} currency={o.currency} />)}</div>
+        <div className="grid tickers">{(o.tickers as any[]).filter(t => t.metric?.value !== null).map(t => <TickerCard key={t.key} t={t} currency={o.currency} />)}</div>
+        {(o.tickers as any[]).some(t => t.metric?.value === null) && (
+          <details className="why nodata small muted"><summary>{(o.tickers as any[]).filter(t => t.metric?.value === null).length} métricas todavía sin datos</summary>
+            <ul>{(o.tickers as any[]).filter(t => t.metric?.value === null).map(t => <li key={t.key}><b>{t.label}</b>: {t.metric?.reason || 'falta información para calcularla.'}</li>)}</ul>
+          </details>)}
       </section>
 
       <section className="section card" aria-labelledby="hero">

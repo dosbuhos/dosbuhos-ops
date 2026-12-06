@@ -34,7 +34,9 @@ const ALIAS: Record<string, [Place, string?]> = {
 const TITLE: Record<Place, string> = { hoy: 'Hoy', campanas: 'Campañas', sugerencias: 'Sugerencias', reservaciones: 'Reservaciones', reportes: 'Reportes', ajustes: 'Ajustes' };
 
 function route(): { place: Place; sub: string } {
-  const [a = '', b] = location.hash.replace(/^#/, '').split('/');
+  // The hash decides; a bare path like /growth/reportes (typed or shared) is read the same way.
+  const fromPath = location.pathname.replace(/^\/growth\/?/, '').replace(/\/$/, '');
+  const [a = '', b] = (location.hash.replace(/^#/, '') || fromPath).split('/');
   const [place, sub0] = ALIAS[a] ?? [(a in TITLE ? a : 'hoy') as Place, b];
   const subs = SUBS[place];
   return { place, sub: subs ? (subs.find(s => s[0] === sub0)?.[0] ?? subs[0]![0]) : '' };
@@ -67,7 +69,7 @@ function App() {
     <>
       <div className="strip">
         <div className="strip-in">
-          <a className="brand" href="#hoy">Growth Terminal <small>Dos Búhos</small></a>
+          <a className="brand" href="#hoy"><img src="./favicon.svg" alt="" width="22" height="22" />Growth Terminal</a>
           {demo && <span className="badge demo" title="Datos sintéticos, no son resultados reales">⚠ DATOS DE DEMO</span>}
           {mi && <span className={`state ${mi.cls}`} title={mi.text}>{mi.label}</span>}
           {s?.coordinator?.aiStopped && <span className="state s-warn">IA detenida</span>}
