@@ -33,6 +33,8 @@ const fechaDe = (ms) => new Date(ms - SM).toISOString().slice(0, 10);
 const num = (n) => Number(n).toLocaleString('es-MX');
 const pesos = (minor) => `$${Math.round(minor / 100).toLocaleString('es-MX')}`;
 const mxn = (n) => `$${Math.round(n || 0).toLocaleString('es-MX')}`;   // whole pesos (deal values)
+// Money where space is tight (summary tiles): $1.2M, $205K, $7,850. The full amount stays in the table below it.
+const mxnCorto = (n) => { const x = Math.round(n || 0); return x >= 1e6 ? `$${(x / 1e6).toFixed(x >= 1e7 ? 0 : 1).replace(/\.0$/, '')}M` : x >= 1e4 ? `$${Math.round(x / 1e3)}K` : `$${x.toLocaleString('es-MX')}`; };
 const cuantos = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
 const hace = (ms) => { const m = Math.max(0, Math.round((Date.now() - ms) / 60_000)); return m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : (Math.round(m / 1440) === 1 ? 'hace 1 día' : `hace ${Math.round(m / 1440)} días`); };
 const duracion = (ms) => { const m = Math.round(ms / 60_000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
@@ -738,7 +740,7 @@ function dineroPorTema(c) {
   const filas = [...m.values()].filter((f) => f.juego || f.ganado || f.perdido).sort((a, b) => b.juego - a.juego);
   if (!filas.length) return '';
   const t = filas.reduce((s, f) => ({ juego: s.juego + f.juego, ganado: s.ganado + f.ganado, perdido: s.perdido + f.perdido, riesgo: s.riesgo + f.riesgo }), { juego: 0, ganado: 0, perdido: 0, riesgo: 0 });
-  return `<details class="dinero"${S.dineroAbierto ? ' open' : ''}><summary><span class="d-t"><small>En juego</small><b>${mxn(t.juego)}</b></span><span class="d-t"><small>Ganado</small><b class="verde-t">${mxn(t.ganado)}</b></span><span class="d-t"><small>Perdido</small><b>${mxn(t.perdido)}</b></span>${IC.abajo}</summary>
+  return `<details class="dinero"${S.dineroAbierto ? ' open' : ''}><summary><span class="d-t"><small>En juego</small><b title="${mxn(t.juego)}">${mxnCorto(t.juego)}</b></span><span class="d-t"><small>Ganado</small><b class="verde-t" title="${mxn(t.ganado)}">${mxnCorto(t.ganado)}</b></span><span class="d-t"><small>Perdido</small><b title="${mxn(t.perdido)}">${mxnCorto(t.perdido)}</b></span>${IC.abajo}</summary>
     ${t.riesgo ? `<p class="d-riesgo">${mxn(t.riesgo)} esperan respuesta hace más de 2 días.</p>` : ''}
     <table class="d-tabla"><thead><tr><th>Tema</th><th>En juego</th><th>Ganado</th><th>Perdido</th></tr></thead><tbody>${filas.map((f) => `<tr data-fset="area" data-fval="${esc(f.a)}"><td>${esc(AREA_TXT[f.a] || f.a)}</td><td>${mxn(f.juego)}</td><td class="verde-t">${f.ganado ? mxn(f.ganado) : '–'}</td><td>${f.perdido ? mxn(f.perdido) : '–'}</td></tr>`).join('')}</tbody></table>
     <p class="d-nota">Valores estimados por Claude con nuestros precios, salvo los que el equipo cambió. Toca un tema para ver sus conversaciones.</p></details>`;
@@ -786,7 +788,7 @@ function pintarConversaciones(c) {
   const vacio = activos.length ? 'Nada con estos filtros.' : { abiertas: 'Nadie por atender. Todo lo que Tito no resolvió ya tiene a alguien encima.', contactados: 'Nadie en contacto sin propuesta.', propuesta: 'Ninguna propuesta esperando respuesta.', cerradas: 'Todavía no se ha cerrado ninguna en este periodo.', ignoradas: 'La papelera está vacía.' }[fil];
   // Whose list: the people are the departments (Luis = eventos, Carlos and José Luis = vino). Remembered on this device.
   const lista = `<label class="lista-de"><span>Lista de</span><select data-lista><option value="">Todos</option>${Object.entries(EQUIPO).map(([k, t]) => `<option value="${k}"${S.cpersona === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}<option value="nadie"${S.cpersona === 'nadie' ? ' selected' : ''}>Sin asignar</option></select></label>`;
-  h += `<section class="bloque fig ancho cola">${lista}<div class="tabs-s" role="tablist">${tabs.map(([k, t, n]) => `<button type="button" role="tab" data-cfiltro="${k}" aria-selected="${fil === k}"><span>${t}</span><span class="cuenta-c${k === 'abiertas' && n ? ' rojo' : ''}">${num(n || 0)}</span></button>`).join('')}</div>
+  h += `<section class="bloque fig ancho cola">${lista}<div class="tabs-s" role="tablist">${tabs.map(([k, t, n]) => `<button type="button" role="tab" data-cfiltro="${k}" aria-selected="${fil === k}" aria-label="${t}"><span class="t-largo">${t}</span><span class="t-corto" aria-hidden="true">${{ abiertas: 'Atender', contactados: 'Contacto', propuesta: 'Propuesta', cerradas: 'Cerradas' }[k] || t}</span><span class="cuenta-c${k === 'abiertas' && n ? ' rojo' : ''}">${num(n || 0)}</span></button>`).join('')}</div>
     ${dineroPorTema(c)}
     <div class="cola-ctl"><button class="btn filtrar-b${activos.length ? ' activo' : ''}" type="button" data-filtrar>${IC.filtro}Filtrar${activos.length ? ` <b>${activos.length}</b>` : ''}</button>
       <button class="btn agregar-b" type="button" data-agregar>${IC.mas || '+'}Agregar</button>
@@ -965,7 +967,7 @@ function tarjetaSeg(x) {
     ? `<p class="s-ult">${x.nota ? `“${esc(x.nota)}”` : esc(etapaTxt(x.estado, x.tipo))} <small>${x.atiende ? `${esc(x.atiende)}, ` : ''}${hace(x.estadoEn)}</small></p>`
     : abierto && x.motivo ? `<p class="s-ult hacer"><b>Qué hacer:</b> ${esc(x.motivo)}</p>` : '';
   return `<li class="p-${esc(x.prioridad)} e-${esc(x.estado)}">
-    <div class="s-cab">${etiqueta(x.area)}${PIPELINE.has(x.estado) || cerrado ? `<span class="etapa e-${esc(x.estado)}">${esc(etapaTxt(x.estado, x.tipo))}</span>` : ''}${!cerrado && x.prioridad === 'alta' ? '<span class="prio">Urgente</span>' : ''}${x.sinRespuesta ? `<span class="sin-r">Sin respuesta · ${cuantos(x.sinRespuesta, 'día', 'días')}</span>` : ''}${x.sinMovimiento ? `<span class="sin-r">Sin movimiento · ${cuantos(x.sinMovimiento, 'día', 'días')}</span>` : ''}</div>
+    <div class="s-cab">${etiqueta(x.area)}${PIPELINE.has(x.estado) || cerrado ? `<span class="etapa e-${esc(x.estado)}">${esc(etapaTxt(x.estado, x.tipo))}</span>` : ''}${!cerrado && x.prioridad === 'alta' ? '<span class="prio">Urgente</span>' : ''}${x.sinRespuesta ? `<span class="sin-r">Sin respuesta · ${cuantos(x.sinRespuesta, 'día', 'días')}</span>` : ''}${x.escribio ? '<span class="sin-r">Escribió de nuevo</span>' : ''}${x.sinMovimiento ? `<span class="sin-r">Sin movimiento · ${cuantos(x.sinMovimiento, 'día', 'días')}</span>` : ''}</div>
     <div class="s-quien"><b class="quien-n">${esc(x.nombre || 'Sin nombre')}</b><small>${x.canal === 'correo' ? 'Correo' : fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}${x.asignado ? ` · ${esc(EQUIPO[x.asignado] || '')}` : ''}</small></div>
     <button class="s-q" type="button" data-conv="${esc(x.id)}" aria-label="${esc(`Ver conversación: ${x.pregunta || 'Conversación'}`)}"><span>${esc(x.pregunta || 'Conversación')}</span>${IC.der}</button>
     ${x.valor ? `<p class="s-valor"><b>${mxn(x.valor)}</b><small>${esc(quienValor(x))}</small></p>` : ''}

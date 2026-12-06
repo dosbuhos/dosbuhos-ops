@@ -141,3 +141,12 @@ main[data-vista="r"] { display: block; max-width: none; padding: 0 0 96px; }
 }
 
 .hoja .grandes b.largo { font-size: 1.1rem; line-height: 1.35; }
+
+/* Numbers never break across lines: money, counts and times stay whole (shortened where space is tight). */
+.num, .dinero b, .d-t b, .kpi .va, .cifra, .r2-total b, .r2-h, .r2-cifras b, .cuenta-c, .tira .n { white-space: nowrap; }
+.dinero summary { grid-template-columns: repeat(3, minmax(0, auto)) 20px; justify-content: space-between; }
+.d-t { min-width: 0; }
+/* Mensajes stage tabs: one line each. Phones show the short label ("Atender", "Contacto"). */
+.tabs-s button span { white-space: nowrap; }
+.tabs-s .t-corto { display: none; }
+@media (max-width: 520px) { .tabs-s .t-largo { display: none; } .tabs-s .t-corto { display: inline; } }

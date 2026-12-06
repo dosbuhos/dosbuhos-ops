@@ -117,6 +117,8 @@ export async function reporte(env, dias, ahora) {
     valor: f.valor, valorBase: f.valor_base, valorFijo: !!f.valor_fijo, asignado: f.asignado || '',
     // Nobody has touched it for two days since the person last wrote: it may have fallen through the cracks.
     sinRespuesta: (!f.estado || f.estado === 'pendiente') && ahora - f.actualizada > SIN_RESPUESTA_MS ? Math.floor((ahora - f.actualizada) / 86_400_000) : 0,
+    // In contact, and the guest wrote after our last update: the ball is in our court.
+    escribio: PIPELINE.has(f.estado) && f.estado_en && f.actualizada > f.estado_en + 60_000 ? 1 : 0,
     // In the pipeline with no update for five days: a quote going cold.
     sinMovimiento: PIPELINE.has(f.estado) && f.estado_en && ahora - f.estado_en > SIN_MOVIMIENTO_MS ? Math.floor((ahora - f.estado_en) / 86_400_000) : 0 });
   // Por atender follows the period picked (the red count stays current); anything in contact stays until it is closed.

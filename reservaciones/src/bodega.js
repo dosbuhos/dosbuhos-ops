@@ -107,9 +107,12 @@ export function quienEscribe(m) {
     const nombre = /(?:^|\n)\s*(?:Name|Nombre)\s*:?\s*\n+\s*([^\n]+)/i.exec(texto);
     return { tipo: 'suyo', contacto: forma[1].toLowerCase(), nombre: nombre ? nombre[1].trim() : '' };
   }
-  if ((m.labelIds || []).includes('SENT') || de === BUZON_BODEGA || NUESTRO_DOMINIO.test(de)) return { tipo: 'nuestro', reenvio };
+  if ((m.labelIds || []).includes('SENT') || de === BUZON_BODEGA || NUESTRO_DOMINIO.test(de)) return { tipo: 'nuestro', reenvio, de };
   return { tipo: 'suyo', contacto: de, nombre: nombreDe(cabecera(m, 'from')) };
 }
+// Who on the team answered, by the address the reply went out from.
+const QUIEN_RESPONDE = { 'melanie@dosbuhos.com': 'Melanie Harris', 'luis@dosbuhos.com': 'Luis Quezada', 'ventas@dosbuhos.com': 'Carlos Tapia', 'joseluis@dosbuhos.com': 'José Luis Zamora',
+  'michael@dosbuhos.com': 'Michael Dunlop', 'marketing@dosbuhos.com': 'Diana González', 'cabosari@dosbuhos.com': 'Eric Maycotte' };
 const esReenvio = (asunto, texto) => /^\s*(fwd?|rv|reenv[ií]o?)\s*:/i.test(asunto || '') || /^\s*-{5,}\s*(forwarded message|mensaje reenviado)/i.test(texto || '');
 /** True when one of the addresses in To/Cc is outside the team (not @dosbuhos.com, not this inbox). */
 const haciaFuera = (para) => (String(para).match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) || []).some((a) => !NUESTRO_DOMINIO.test(a) && a !== BUZON_BODEGA);
@@ -128,7 +131,8 @@ export function hiloAConversacion(h) {
   const transcripcion = msgs.slice(-8).map((m) => ({ r: m.tipo === 'nuestro' ? 'b' : 'u', t: `${m === msgs[0] && m.asunto ? `Asunto: ${m.asunto}\n` : ''}${m.tipo === 'nuestro' && !aEl(m) ? '[Interno, no le llegó al cliente] ' : ''}${m.texto}`.slice(0, 2000) }));
   return { id: `gm:${h.id}`, canal: 'correo', fuente: 'Correo bodega', creada: msgs[0].fecha, actualizada: ultimo.fecha, pais: '', mensajes: suyos.length,
     transcripcion: JSON.stringify(transcripcion), contacto, nombre: nombre.slice(0, 80), firma: `${msgs[msgs.length - 1].fecha}|${msgs.length}`,
-    ultimoNuestro: ultimo.tipo === 'nuestro', ultimaNuestra: Math.max(0, ...msgs.filter(aEl).map((m) => m.fecha)), ultimaSuya: Math.max(...suyos.map((m) => m.fecha)), asunto: msgs[0].asunto };
+    ultimoNuestro: ultimo.tipo === 'nuestro', ultimaNuestra: Math.max(0, ...msgs.filter(aEl).map((m) => m.fecha)), ultimaSuya: Math.max(...suyos.map((m) => m.fecha)), asunto: msgs[0].asunto,
+    respondio: QUIEN_RESPONDE[msgs.filter(aEl).pop()?.de] || '' };
 }
 
 // ---------- sorting each thread with Claude ----------
@@ -193,8 +197,10 @@ export async function sincronizarBodega(env, ahora, { fetcher = fetch } = {}) {
           calificada=CASE WHEN conversaciones.firma = excluded.firma THEN conversaciones.calificada ELSE NULL END,
           intentos=CASE WHEN conversaciones.firma = excluded.firma THEN conversaciones.intentos ELSE 0 END`)
         .bind(c.id, c.canal, c.fuente, c.creada, c.actualizada, c.pais, c.mensajes, c.transcripcion, c.contacto, c.firma, c.nombre).run();
-      if (c.ultimoNuestro) await db.prepare(`UPDATE conversaciones SET estado='contactado', atiende='Respondido desde bodega@', estado_en=? WHERE id=? AND estado IN ('', 'pendiente')`).bind(c.ultimaNuestra, c.id).run();
-      else await db.prepare(`UPDATE conversaciones SET estado='', atiende='', estado_en=NULL WHERE id=? AND estado='contactado' AND estado_en < ?`).bind(c.id, c.ultimaSuya).run();
+      // Once someone on the team has written to the guest it is "En contacto", and it stays there when the guest writes
+      // back: the card says "Escribió de nuevo" instead of sending a conversation a real person is handling back to the
+      // queue (Eric, 6 Dec 2026).
+      if (c.ultimaNuestra) await db.prepare(`UPDATE conversaciones SET estado='contactado', atiende=?, estado_en=? WHERE id=? AND estado IN ('', 'pendiente')`).bind(c.respondio || 'Respondido desde bodega@', c.ultimaNuestra, c.id).run();
       // The same person's chats with Tito: answered by email counts as contacted there too.
       if (c.ultimaNuestra && c.contacto) await db.prepare(`UPDATE conversaciones SET estado='contactado', atiende='Correo de bodega@', estado_en=? WHERE canal <> 'correo' AND lower(contacto)=? AND estado IN ('', 'pendiente') AND creada < ?`).bind(c.ultimaNuestra, c.contacto, c.ultimaNuestra).run();
     }

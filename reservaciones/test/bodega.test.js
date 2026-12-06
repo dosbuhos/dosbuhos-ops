@@ -94,10 +94,10 @@ test('the inbox becomes follow-ups: sorted by Claude, replies mark them in conta
   assert.deepEqual([c.resultado, !!c.seguimiento], ['fuera_de_tema', false]);
   const chat = await detalle(env, 'cb:rw');
   assert.deepEqual([chat.estado, chat.atiende], ['contactado', 'Correo de bodega@']);       // answered by email: the chat counts as contacted
-  // The guest writes again: the thread goes back to "Por atender" and is sorted again.
+  // The guest writes again: it stays "En contacto" (a person is handling it) and the card says they wrote again.
   hilos.b.messages.push(msg('5', 'Hotel Rosewood <ventas@rw.com>', '¿Y el envío?', 1, false, 'Pedido'));
   await sincronizarBodega(env, AHORA + 3600_000, { fetcher: async (u, o) => u.includes('/threads?') ? new Response(JSON.stringify({ threads: [{ id: 'b' }] })) : fetcher(u, o) });
-  assert.equal((await detalle(env, 'gm:b')).estado, '');
+  assert.equal((await detalle(env, 'gm:b')).estado, 'contactado');
   // Mail does not count as Tito's grades.
   const rep = await reporte(env, 7, AHORA + 3600_000);
   assert.equal(rep.resumen.calificadas, 0);                                              // mail is not graded as Tito
@@ -106,7 +106,8 @@ test('the inbox becomes follow-ups: sorted by Claude, replies mark them in conta
   assert.deepEqual([laura.canal, laura.sinRespuesta], ['correo', 0]);
   const tarde = await reporte(env, 7, AHORA + 3 * 86_400_000);                           // three days later, still untouched
   assert.equal(tarde.seguimiento.find((x) => x.id === 'gm:a').sinRespuesta, 4);
-  assert.equal(tarde.resumen.correo.sinRespuesta, 2);
+  assert.equal(tarde.resumen.correo.sinRespuesta, 1);                                    // the one in contact is not "sin respuesta"...
+  assert.equal(tarde.seguimiento.find((x) => x.id === 'gm:b').escribio, 1);              // ...its card says the guest wrote again
 });
 
 test('a reply without the tool still reads the JSON list', () => {
