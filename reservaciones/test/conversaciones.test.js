@@ -164,3 +164,25 @@ test('the no-login list link opens only its tag, expires, and records who marked
   assert.deepEqual([d.estado, d.nota, d.atiende], ['contactado', 'Le escribí', 'Luis (liga)']);
   void marcarEstado;
 });
+
+test('a reply from a team inbox to the guest\'s email marks the conversation in contact', async () => {
+  const { d1 } = propia();
+  const { revisarCorreo } = await import('../src/correo.js');
+  const kp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const pk = Buffer.from(await crypto.subtle.exportKey('pkcs8', kp.privateKey)).toString('base64');
+  const env = { DB: d1, GMAIL_SA_KEY: JSON.stringify({ client_email: 'pulso@x.iam.gserviceaccount.com', private_key: `-----BEGIN PRIVATE KEY-----\n${pk}\n-----END PRIVATE KEY-----\n` }), CORREO_BUZONES: 'eventos@dosbuhos.com' };
+  await guardar(d1, [normalizar(exportada('m'))]);                                     // contact: ana@example.com
+  await d1.prepare("UPDATE conversaciones SET calificada=1, seguimiento=1").run();
+  const subs = [];
+  const fetcher = async (u, o) => {
+    if (u.includes('oauth2')) { const jwt = new URLSearchParams(o.body).get('assertion'); subs.push(JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub); return new Response(JSON.stringify({ access_token: 't' })); }
+    if (u.includes('/messages?')) return new Response(JSON.stringify({ messages: [{ id: '1' }, { id: '2' }] }));
+    if (u.includes('/messages/1')) return new Response(JSON.stringify({ internalDate: String(AHORA - 3600_000), payload: { headers: [{ name: 'To', value: 'Ana <ANA@example.com>' }] } }));
+    return new Response(JSON.stringify({ internalDate: String(AHORA - 40 * 86_400_000), payload: { headers: [] } }));
+  };
+  assert.deepEqual(await revisarCorreo(env, AHORA, { fetcher }), { ok: true, marcadas: 1 });
+  assert.deepEqual(subs, ['eventos@dosbuhos.com']);
+  const d = await detalle(env, 'cb:m');
+  assert.deepEqual([d.estado, d.atiende], ['contactado', 'Correo de eventos@']);
+  assert.deepEqual(await revisarCorreo({ DB: d1 }, AHORA), { ok: true, marcadas: 0, sinClave: true });   // no key yet: nothing happens
+});

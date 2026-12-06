@@ -14,6 +14,7 @@
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
 import { listaPublica, ligasListas } from './lista-publica.js';
+import { revisarCorreo } from './correo.js';
 import { esFecha, fechaLocal, lunesDe } from './fechas.js';
 import { semana } from './manifiesto.js';
 import { ventas, PERIODOS } from './ventas.js';
@@ -118,5 +119,7 @@ export default {
     // Conversations: read Chatbase once an hour (the :04 run); every run grades whatever is still waiting.
     const leer = new Date(c?.scheduledTime || Date.now()).getUTCMinutes() < 15;
     ctx.waitUntil(sincronizarConversaciones(env, Date.now(), { leer }).then((r) => { if (r.error) console.log('conversaciones', r.error); }).catch((e) => console.log('conversaciones', String(e))));
+    // Replies sent from the team inboxes mark the matching conversations "En contacto" (src/correo.js); hourly is enough.
+    if (leer) ctx.waitUntil(revisarCorreo(env, Date.now()).then((r) => { if (r.error) console.log('correo', r.error); }).catch((e) => console.log('correo', String(e))));
   },
 };
