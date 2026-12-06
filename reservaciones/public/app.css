@@ -1088,3 +1088,11 @@ details.tabla.fija > summary { display: none; }
 .d-tabla th:first-child, .d-tabla td:first-child { text-align: left; } .d-tabla tr[data-fset] { cursor: pointer; }
 .d-nota { margin: 8px 12px 12px; font-size: .74rem; color: var(--muted); }
 .cola .tabs-s button { justify-content: flex-end; line-height: 1.15; }
+/* Hand-off, date, whose list */
+.u-pasar { display: none; margin: -2px 0 4px 44px; } .s-etapas .u-op:has(input[value="pasar"]:checked) + .u-pasar { display: block; }
+.u-pasar select, .u-fecha input { width: 100%; min-height: 48px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; padding: 0 12px; }
+.u-fecha input { max-width: 220px; color-scheme: light dark; }
+.u-tiene { margin: 0; font-size: .82rem; color: var(--muted); }
+.lista-de { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+.lista-de span { font-size: .8rem; font-weight: 750; color: var(--muted); }
+.lista-de select { flex: 1; max-width: 320px; min-height: 44px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; font-weight: 700; padding: 0 12px; }

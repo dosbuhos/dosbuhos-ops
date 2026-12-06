@@ -5,7 +5,7 @@
 // nothing else can be read with it. Whoever opens it can change status and priority and leave a note, with their name.
 import { AREAS } from './calificar.js';
 import { fijarValor } from './valor.js';
-import { EQUIPO, ETAPAS, etapaTxt, nuevaManual, marcarEstado, cambiarPrioridad, cambiarTipo, tipoDe, TIPOS_C, PRIORIDADES, ESTADOS, PIPELINE, CERRADO, notaValida } from './conversaciones.js';
+import { EQUIPO, ETAPAS, etapaTxt, pasarA, nuevaManual, marcarEstado, cambiarPrioridad, cambiarTipo, tipoDe, TIPOS_C, PRIORIDADES, ESTADOS, PIPELINE, CERRADO, notaValida } from './conversaciones.js';
 import { fechaLocal } from './fechas.js';
 
 const DIA = 86_400_000, VIGENCIA_DIAS = 60;
@@ -114,6 +114,7 @@ textarea{width:100%;min-height:60px;border:1px solid #c9d1d6;border-radius:10px;
 .v{display:flex;gap:8px;align-items:baseline}.v small{color:#5d6870;font-size:.76rem}.hecho small{color:#5d6870;font-size:.76rem}.hacer{color:#0a6f7c}
 details.act>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #e1e6e9;padding-top:10px;cursor:pointer}details.act>summary::-webkit-details-marker{display:none}
 .abre{min-height:44px;padding:0 18px}details.act[open] .abre{background:#fff;color:#5d6870;border-color:#c9d1d6}details.act[open] .abre::after{content:" ▲";font-size:.7rem}
+.pasar{display:none;margin:-2px 0 4px 44px}.etapas .op:has(input[value=pasar]:checked)+.pasar{display:block}.pasar select,.fecha input{min-height:44px;border:1px solid #c9d1d6;border-radius:10px;padding:0 10px;font:inherit;background:#fff;color:#141a1e;width:100%}.fecha input{font-weight:400}
 .upd fieldset{border:0;margin:0;padding:0;min-width:0}.upd legend,.campo{font-size:.78rem;font-weight:700;color:#5d6870}.campo{display:grid;gap:6px}.campo em{font-style:normal;font-weight:500}
 .etapas{display:grid;gap:8px;margin-top:6px}.grp{display:grid;gap:4px}.grp>span{font-size:.72rem;color:#5d6870;font-weight:500}
 .op{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 12px;border:1px solid #c9d1d6;border-radius:12px;cursor:pointer;color:#141a1e;font-weight:400}.op input{width:20px;height:20px;accent-color:#0a6f7c;margin:0}.op span{display:grid}.op b{font-size:.95rem}.op small{color:#5d6870;font-size:.8rem}
@@ -151,10 +152,17 @@ export async function listaPublica(request, env, token, ahora) {
     // Only a conversation inside this link's filter can be changed through it.
     const fila = await env.DB.prepare('SELECT area, canal, prioridad, estado, tipo, valor, asignado FROM conversaciones WHERE id=?').bind(id).first();
     const dentro = fila && (filtro.area === 'todo' || fila.area === filtro.area) && (!filtro.canal || (filtro.canal === 'correo') === (fila.canal === 'correo')) && (!filtro.persona || fila.asignado === filtro.persona);
+    // "Pasar a otra persona": a hand-off with the reason; the stage stays as it was.
+    if (dentro && estado === 'pasar') {
+      const okP = (await pasarA(env, id, String(f.get('pasar_a') || ''), { nota, quien: `${quien || 'Sin nombre'} (liga)` }, ahora)) ? 1 : 3;
+      const hp = new Headers({ location: `${url.pathname}?${new URLSearchParams({ t: pestana, ok: String(okP) })}` });
+      if (quien) hp.append('set-cookie', `quien=${encodeURIComponent(quien)}; Path=/s/; Max-Age=31536000; Secure; SameSite=Lax`);
+      return new Response(null, { status: 303, headers: hp });
+    }
     const mueve = estado !== (fila?.estado || 'pendiente') && !(estado === 'pendiente' && !fila?.estado);
     let ok = dentro && ESTADOS.includes(estado) && estado !== '' ? 1 : 0;
     if (ok && mueve && estado !== 'pendiente' && !notaValida(nota)) ok = 2;          // moved without saying what happened
-    if (ok === 1 && (mueve || nota)) ok = (await marcarEstado(env, id, { estado, nota: nota || null, quien: `${quien || 'Sin nombre'} (liga)` }, ahora)) ? 1 : 0;
+    if (ok === 1 && (mueve || nota)) ok = (await marcarEstado(env, id, { estado, nota: nota || null, quien: `${quien || 'Sin nombre'} (liga)`, cuando: String(f.get('fecha') || '') || null }, ahora)) ? 1 : 0;
     if (ok === 1 && prio && prio !== fila.prioridad) ok = (await cambiarPrioridad(env, id, prio)) ? 1 : 0;
     const valor = String(f?.get('valor') ?? '').replace(/[^\d]/g, '');
     if (ok === 1 && valor !== '' && Number(valor) !== fila.valor) ok = (await fijarValor(env, id, Number(valor), `${quien || 'Sin nombre'} (liga)`)) ? 1 : 0;
@@ -173,12 +181,14 @@ export async function listaPublica(request, env, token, ahora) {
   const cuenta = Object.fromEntries([...TABS, ['ignoradas']].map(([k]) => [k, filas.filter((x) => tabDe(x) === k).length]));
   const lista = filas.filter((x) => tabDe(x) === pestana && (!cierre || x.estado === cierre));
   const area = filtro.area, yo = nombreDe(request), t = tituloFiltro(filtro);
+  const hoyLocal = fechaLocal(ahora);
   const opciones = (lista, actual) => Object.entries(lista).map(([v, n]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${n}</option>`).join('');
   const selEstado = (actual, tipo = 'venta') => [...ETAPAS[tipo] || ETAPAS.venta, ...(!(ETAPAS[tipo] || ETAPAS.venta).some(([, xs]) => xs.some(([v]) => v === actual)) && actual ? [['Actual', [[actual, ESTADO_TXT[actual] || actual]]]] : [])].map(([g, xs]) => `<optgroup label="${g}">${xs.map(([v, n]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${n}</option>`).join('')}</optgroup>`).join('');
   // Stage as tappable rows (only those that fit the type); same design as Pulso's update sheet (UX.md).
   const radios = (tipo, actual) => (ETAPAS[tipo] || ETAPAS.venta).map(([g, xs]) => `<div class="grp">${xs.length === 1 && xs[0][1].split(':')[0] === g ? '' : `<span>${g}</span>`}${xs.map(([v, n]) => {
     const [t, d] = n.split(': ');
-    return `<label class="op"><input type="radio" name="estado" value="${v}"${v === actual ? ' checked' : ''}><span><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></label>`; }).join('')}</div>`).join('');
+    const op = `<label class="op"><input type="radio" name="estado" value="${v}"${v === actual ? ' checked' : ''}><span><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></label>`;
+    return v === 'pasar' ? `${op}<label class="pasar"><select name="pasar_a"><option value="">¿A quién?</option>${Object.entries(EQUIPO).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></label>` : op; }).join('')}</div>`).join('');
   const seg = (name, o, actual) => `<div class="seg">${Object.entries(o).map(([v, n]) => `<label><input type="radio" name="${name}" value="${v}"${v === actual ? ' checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div>`;
   // A card is for scanning: who, what they want, the money, the last thing that happened, then contact and Actualizar.
   const tarjeta = (x) => {
@@ -197,7 +207,8 @@ export async function listaPublica(request, env, token, ahora) {
       <details class="act"><summary><span class="acc">${CERRADO.has(est) ? '' : contactos(x)}</span><span class="b ok abre">Actualizar</span></summary>
       <form method="post" class="upd"><input type="hidden" name="id" value="${esc(x.id)}"><input type="hidden" name="quien" value="${esc(yo)}" class="q-n"><input type="hidden" name="antes" value="${esc(est)}">
         <fieldset><legend>Estado</legend><div class="etapas">${radios(tipo, est)}</div></fieldset>
-        <label class="campo">¿Qué pasó? <em>obligatorio si cambias el estado</em><textarea name="nota" maxlength="500" placeholder="Ej.: Le mandé la cotización, contesta el lunes"></textarea></label>
+        <label class="campo">¿Qué pasó? <em>obligatorio si cambias el estado o la pasas</em><textarea name="nota" maxlength="500" placeholder="Ej.: Le mandé la cotización, contesta el lunes"></textarea></label>
+        <label class="campo fecha">¿Cuándo pasó?<input type="date" name="fecha" value="${hoyLocal}" max="${hoyLocal}"></label>
         <div class="campo">Valor<div class="valor-in"><b>$</b><input name="valor" inputmode="numeric" value="${x.valor ?? ''}"></div>${x.valor != null ? `<small>${esc(quienV)}${quienV === 'Estimado por Claude' && x.valor_base ? `: ${esc(x.valor_base)}` : ''}. Cámbialo si sabes más.</small>` : ''}</div>
         <div class="campo">Tipo${seg('tipo', TIPO_TXT, tipo)}</div>
         <div class="campo">Prioridad${seg('prioridad', PRIO_TXT, x.prioridad || 'media')}</div>
@@ -219,13 +230,13 @@ export async function listaPublica(request, env, token, ahora) {
       <textarea name="nota" maxlength="500" placeholder="¿Qué pasó? Ej.: Me escribió por WhatsApp, le mandé el paquete de bodas"></textarea>
       <div class="acc"><button class="b ok">Agregar</button></div></form></details>
     <nav class="tabs">${TABS.map(([k, n]) => `<a href="${liga(k)}"${k === pestana ? ' aria-current="page"' : ''}>${n}<span class="n${k === 'abiertas' && cuenta[k] ? ' rojo' : ''}">${cuenta[k]}</span></a>`).join('')}</nav>
-    ${ok === '1' ? '<p class="ok-msg">Listo, quedó guardado.</p>' : ok === '2' ? '<p class="ok-msg" style="background:#fbe9e7;color:#b42318">Escribe en pocas palabras qué pasó antes de cambiar el estado.</p>' : ok === '0' ? '<p class="ok-msg" style="background:#fbe9e7;color:#b42318">No se pudo guardar. Intenta de nuevo.</p>' : ''}
+    ${ok === '1' ? '<p class="ok-msg">Listo, quedó guardado.</p>' : ok === '2' ? '<p class="ok-msg" style="background:#fbe9e7;color:#b42318">Escribe en pocas palabras qué pasó antes de cambiar el estado.</p>' : ok === '3' ? '<p class="ok-msg" style="background:#fbe9e7;color:#b42318">Para pasarla, elige a otra persona y escribe por qué.</p>' : ok === '0' ? '<p class="ok-msg" style="background:#fbe9e7;color:#b42318">No se pudo guardar. Intenta de nuevo.</p>' : ''}
     ${pestana === 'cerradas' ? `<nav class="sub">${CIERRES.map(([k, n]) => `<a href="${liga('cerradas')}${k ? `&c=${k}` : ''}"${k === cierre ? ' aria-current="page"' : ''}>${n}<b>${k ? filas.filter((x) => x.estado === k).length : cuenta.cerradas}</b></a>`).join('')}</nav>` : ''}
     ${pestana === 'ignoradas' ? '<p class="nota-p">Papelera: lo marcado como ignorar (spam, proveedores, no aplica). Si algo no debía estar aquí, cámbiale el estado.</p>' : ''}
     ${lista.length ? lista.map(tarjeta).join('') : `<div class="vacio">${vacio}</div>`}
     ${pestana !== 'ignoradas' && cuenta.ignoradas ? `<p class="papelera"><a href="${liga('ignoradas')}">Papelera (${cuenta.ignoradas})</a></p>` : pestana === 'ignoradas' ? `<p class="papelera"><a href="${liga('abiertas')}">Volver a Por atender</a></p>` : ''}
-    <script>const ET=${JSON.stringify(ETAPAS)};document.addEventListener('change',e=>{const t=e.target;if(t.name!=='tipo'||!t.form)return;const v=t.form.estado.value,c=t.form.querySelector('.etapas');c.innerHTML=ET[t.value].map(([g,xs])=>'<div class="grp">'+(xs.length===1&&xs[0][1].split(':')[0]===g?'':'<span>'+g+'</span>')+xs.map(([k,n])=>{const[a,d]=n.split(': ');return '<label class="op"><input type="radio" name="estado" value="'+k+'"'+(k===v?' checked':'')+'><span><b>'+a+'</b>'+(d?'<small>'+d+'</small>':'')+'</span></label>';}).join('')+'</div>').join('');});
+    <script>const ET=${JSON.stringify(ETAPAS)},EQ=${JSON.stringify(Object.entries(EQUIPO))};document.addEventListener('change',e=>{const t=e.target;if(t.name!=='tipo'||!t.form)return;const v=t.form.estado.value,c=t.form.querySelector('.etapas');c.innerHTML=ET[t.value].map(([g,xs])=>'<div class="grp">'+(xs.length===1&&xs[0][1].split(':')[0]===g?'':'<span>'+g+'</span>')+xs.map(([k,n])=>{const[a,d]=n.split(': ');const op='<label class="op"><input type="radio" name="estado" value="'+k+'"'+(k===v?' checked':'')+'><span><b>'+a+'</b>'+(d?'<small>'+d+'</small>':'')+'</span></label>';return k==='pasar'?op+'<label class="pasar"><select name="pasar_a"><option value="">¿A quién?</option>'+EQ.map(([q,m])=>'<option value="'+q+'">'+m+'</option>').join('')+'</select></label>':op;}).join('')+'</div>').join('');});
     const q=document.getElementById('quien');const f=()=>document.querySelectorAll('.q-n').forEach(i=>i.value=q.value);q.addEventListener('input',f);f();
     document.addEventListener('submit',e=>{if(!q.value.trim()){e.preventDefault();q.focus();q.placeholder='Escribe tu nombre primero';return;}
-      const fm=e.target;if(!fm.classList.contains('upd'))return;const s=fm.estado,n=fm.nota,antes=fm.antes.value;if(s.value!==antes&&s.value!=='pendiente'&&n.value.trim().length<5){e.preventDefault();n.focus();n.placeholder='Escribe qué pasó: es obligatorio al cambiar el estado';n.style.borderColor='#b42318';}});</script>`);
+      const fm=e.target;if(!fm.classList.contains('upd'))return;const s=fm.estado,n=fm.nota,antes=fm.antes.value;if(s.value==='pasar'&&!fm.pasar_a.value){e.preventDefault();fm.pasar_a.focus();return;}if((s.value!==antes&&s.value!=='pendiente'||s.value==='pasar')&&n.value.trim().length<5){e.preventDefault();n.focus();n.placeholder='Escribe qué pasó: es obligatorio al cambiar el estado';n.style.borderColor='#b42318';}});</script>`);
 }

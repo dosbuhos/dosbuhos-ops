@@ -180,13 +180,31 @@ export const CERRADO = new Set(['ganada', 'perdida', 'resuelto', 'descartado']);
 export const NOTA_MIN = 5;   // a status change needs a few words on what happened
 
 /** The team's status on a conversation, with the note and who did it; every change is kept in conv_historial. */
-export async function marcarEstado(env, id, { estado, nota, quien = '' }, ahora) {
+export async function marcarEstado(env, id, { estado, nota, quien = '', cuando = null }, ahora) {
   if (!ESTADOS.includes(estado)) return false;
+  const en = cuandoValido(cuando, ahora);   // something that already happened can be dated back
   const r = await env.DB.prepare(`UPDATE conversaciones SET estado=?, nota=CASE WHEN ? IS NULL THEN nota ELSE ? END, atiende=?, estado_en=?, atendida=? WHERE id=?`)
-    .bind(estado, nota ?? null, String(nota ?? '').slice(0, 500), String(quien).slice(0, 80), ahora, CERRADO.has(estado) ? ahora : null, id).run();
+    .bind(estado, nota ?? null, String(nota ?? '').slice(0, 500), String(quien).slice(0, 80), en, CERRADO.has(estado) ? en : null, id).run();
   if (r.meta.changes > 0) await env.DB.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)')
-    .bind(id, estado, String(nota ?? '').slice(0, 500), String(quien).slice(0, 80), ahora).run().catch(() => {});
+    .bind(id, estado, String(nota ?? '').slice(0, 500), String(quien).slice(0, 80), en).run().catch(() => {});
   return r.meta.changes > 0;
+}
+/** A day the person picked ("2026-12-01") as ms at noon local time; never in the future, at most 120 days back. */
+export function cuandoValido(cuando, ahora) {
+  if (!cuando) return ahora;
+  const ms = typeof cuando === 'number' ? cuando : Date.parse(`${String(cuando).slice(0, 10)}T12:00:00-06:00`);
+  if (!Number.isFinite(ms)) return ahora;
+  return Math.min(ahora, Math.max(ahora - 120 * DIA, ms));
+}
+/** Hands a conversation to someone else with the reason; it leaves the old list and lands on theirs, stage unchanged. */
+export async function pasarA(env, id, aQuien, { nota, quien = '' }, ahora) {
+  if (!(aQuien in EQUIPO) || !notaValida(nota)) return false;
+  const f = await env.DB.prepare('SELECT estado, asignado FROM conversaciones WHERE id=?').bind(id).first();
+  if (!f || f.asignado === aQuien) return false;
+  await env.DB.prepare('UPDATE conversaciones SET asignado=? WHERE id=?').bind(aQuien, id).run();
+  await env.DB.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)')
+    .bind(id, f.estado || 'pendiente', `Pasada a ${EQUIPO[aQuien]}${f.asignado && EQUIPO[f.asignado] ? ` (antes ${EQUIPO[f.asignado]})` : ''}: ${String(nota).trim().slice(0, 440)}`, String(quien).slice(0, 80), ahora).run();
+  return true;
 }
 /** A client the team adds by hand (a WhatsApp, a call, someone at the bar): it joins the same pipeline. */
 export async function nuevaManual(env, { nombre, contacto, pregunta, area, estado = 'pendiente', nota = '', valor = null, asignado = '' }, quien, ahora) {
@@ -218,10 +236,10 @@ export const TIPOS_C = ['venta', 'reserva', 'servicio', 'proveedor'];
 // vendor gets passed on or ignored. Same states underneath, so the three tabs work for all of them.
 const POR_ATENDER = ['Por atender', [['pendiente', 'Por atender']]];
 export const ETAPAS = {
-  venta: [POR_ATENDER, ['En contacto', [['contactado', 'Contactado'], ['propuesta', 'Propuesta enviada']]], ['Cerrada', [['ganada', 'Ganada: compró, reservó o pagó'], ['perdida', 'Perdida: no se cerró'], ['resuelto', 'Resuelta: solo era una consulta']]], ['Papelera', [['descartado', 'Ignorar: spam, nos quieren vender, no aplica']]]],
-  reserva: [POR_ATENDER, ['En contacto', [['contactado', 'Contactado']]], ['Cerrada', [['ganada', 'Ganada: reservó'], ['perdida', 'Perdida: no reservó'], ['resuelto', 'Resuelta: solo era una consulta']]], ['Papelera', [['descartado', 'Ignorar']]]],
-  servicio: [POR_ATENDER, ['En contacto', [['contactado', 'En seguimiento']]], ['Cerrada', [['resuelto', 'Resuelta: info enviada o problema resuelto']]], ['Papelera', [['descartado', 'Ignorar']]]],
-  proveedor: [POR_ATENDER, ['Cerrada', [['resuelto', 'Resuelta: pasado a quien corresponde']]], ['Papelera', [['descartado', 'Ignorar']]]],
+  venta: [POR_ATENDER, ['En contacto', [['contactado', 'Contactado'], ['propuesta', 'Propuesta enviada']]], ['Cerrada', [['ganada', 'Ganada: compró, reservó o pagó'], ['perdida', 'Perdida: no se cerró'], ['resuelto', 'Resuelta: solo era una consulta']]], ['Otra cosa', [['descartado', 'Ignorar: spam, nos quieren vender, no aplica'], ['pasar', 'Pasar a otra persona: no le toca a quien la tiene']]]],
+  reserva: [POR_ATENDER, ['En contacto', [['contactado', 'Contactado']]], ['Cerrada', [['ganada', 'Ganada: reservó'], ['perdida', 'Perdida: no reservó'], ['resuelto', 'Resuelta: solo era una consulta']]], ['Otra cosa', [['descartado', 'Ignorar: spam o no aplica'], ['pasar', 'Pasar a otra persona: no le toca a quien la tiene']]]],
+  servicio: [POR_ATENDER, ['En contacto', [['contactado', 'En seguimiento']]], ['Cerrada', [['resuelto', 'Resuelta: info enviada o problema resuelto']]], ['Otra cosa', [['descartado', 'Ignorar: spam o no aplica'], ['pasar', 'Pasar a otra persona: no le toca a quien la tiene']]]],
+  proveedor: [POR_ATENDER, ['Cerrada', [['resuelto', 'Resuelta: pasado a quien corresponde']]], ['Otra cosa', [['descartado', 'Ignorar: spam o no aplica'], ['pasar', 'Pasar a otra persona: no le toca a quien la tiene']]]],
 };
 /** The stage's name for this type ("Reservó" for a reservation won), short form. */
 export const etapaTxt = (estado, tipo) => ((ETAPAS[tipo] || ETAPAS.venta).flatMap(([, xs]) => xs).find(([v]) => v === (estado || 'pendiente'))?.[1] || '').split(':')[0];

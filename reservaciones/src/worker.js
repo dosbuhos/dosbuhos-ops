@@ -46,7 +46,7 @@ import { esFecha, fechaLocal, lunesDe } from './fechas.js';
 import { semana } from './manifiesto.js';
 import { ventas, PERIODOS } from './ventas.js';
 import { sincronizar } from './huespedes.js';
-import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar, asignarPorArea } from './conversaciones.js';
+import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar, asignarPorArea, pasarA } from './conversaciones.js';
 import { estimarValores, fijarValor } from './valor.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' } });
@@ -166,6 +166,8 @@ async function api(request, env, ctx, url, yo) {
     }
     if (M === 'POST' && p === '/conversacion/asignado') {
       const b = await request.json().catch(() => ({}));
+      // With a reason it's a hand-off (kept in the history); without, a plain (re)assignment.
+      if (b.nota) return (await pasarA(env, String(b.id || ''), String(b.asignado || ''), { nota: String(b.nota), quien: yo.nombre || '' }, ahora)) ? json({ ok: true }) : mal('Elige a quién se la pasas y escribe por qué.');
       return (await asignar(env, String(b.id || ''), String(b.asignado ?? ''))) ? json({ ok: true }) : mal('Persona inválida o conversación inexistente');
     }
     if (M === 'POST' && p === '/conversacion/valor') {
@@ -200,7 +202,7 @@ async function api(request, env, ctx, url, yo) {
       const nota = typeof b.nota === 'string' ? b.nota : null;
       // Moving a conversation along the pipeline needs a short note; reopening and the old note-only save do not.
       if (b.estado && b.estado !== 'pendiente' && !notaValida(nota)) return mal('Escribe en pocas palabras qué pasó (por ejemplo: "Le mandé la cotización, contesta el lunes").');
-      return (await marcarEstado(env, String(b.id || ''), { estado: String(b.estado ?? ''), nota, quien: yo.nombre || '' }, ahora)) ? json({ ok: true, atiende: yo.nombre || '', estadoEn: ahora }) : mal('No existe esa conversación o el estado no es válido', 404);
+      return (await marcarEstado(env, String(b.id || ''), { estado: String(b.estado ?? ''), nota, quien: yo.nombre || '', cuando: b.fecha || null }, ahora)) ? json({ ok: true, atiende: yo.nombre || '', estadoEn: ahora }) : mal('No existe esa conversación o el estado no es válido', 404);
     }
     if (M === 'POST' && p === '/conversaciones/correo') {
       if (!yo.admin) return mal('Solo administradores', 403);

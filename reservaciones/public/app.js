@@ -64,14 +64,14 @@ const IC = {
 };
 
 // ---------- State and address ----------
-const S = { esub: 'dicen', erango: '365', efiltro: { estrellas: 0, tema: '', persona: '', q: '' }, dias: 30, sub: '', cfiltro: 'abiertas', carea: '', ccanal: '', cprio: '', ctipo: '', cpersona: '', ccierre: '', abrirConv: '', mesasDe: new Set(), pendTodos: false, vista: 'r', periodo: 'semana', fecha: HOY, datos: null, yo: null, abiertas: new Set(), huespedes: new Set(), lineas: new Set(), filtro: 'todo', orden: 'neto', mas: false, cargado: 0, error: null };
+const S = { esub: 'dicen', erango: '365', efiltro: { estrellas: 0, tema: '', persona: '', q: '' }, dias: 30, sub: '', cfiltro: 'abiertas', carea: '', ccanal: '', cprio: '', ctipo: '', cpersona: (() => { try { return localStorage.getItem('pulso-lista') || ''; } catch { return ''; } })(), ccierre: '', abrirConv: '', mesasDe: new Set(), pendTodos: false, vista: 'r', periodo: 'semana', fecha: HOY, datos: null, yo: null, abiertas: new Set(), huespedes: new Set(), lineas: new Set(), filtro: 'todo', orden: 'neto', mas: false, cargado: 0, error: null };
 const clave = () => (S.vista === 'e' ? `e/${S.erango}` : S.vista === 'r' ? `r/${lunesDe(S.fecha)}` : S.vista === 'c' ? `c/${S.dias}${S.sub ? `/${S.sub}` : ''}` : `v/${S.periodo}/${S.fecha}`);
 function leerRuta() {
   // #c/30 · #c/30/tito · #c/30/a/eventos/k/correo/p/alta (a filtered list; any part optional) · #c/30/conv/<id> (opens one)
   const c = /^#c(?:\/(7|30|90))?(?:\/(tito))?(?:\/a\/([a-z]+))?(?:\/k\/(chat|correo))?(?:\/p\/(alta|media|baja))?(?:\/t\/(venta|reserva|servicio|proveedor))?(?:\/u\/([a-z]+))?(?:\/conv\/(.+))?$/.exec(location.hash);
   const e = /^#e(?:\/(responder|dicen|todas))?(?:\/(90|365|todo))?$/.exec(location.hash);
   if (e) { S.vista = 'e'; S.esub = e[1] || 'dicen'; S.erango = e[2] || S.erango; return; }
-  if (c) { S.vista = 'c'; S.dias = Number(c[1] || S.dias); S.sub = c[2] || ''; if (!c[8]) { S.carea = c[3] || ''; S.ccanal = c[4] || ''; S.cprio = c[5] || ''; S.ctipo = c[6] || ''; S.cpersona = c[7] || ''; } S.abrirConv = c[8] ? decodeURIComponent(c[8]) : ''; return; }
+  if (c) { S.vista = 'c'; S.dias = Number(c[1] || S.dias); S.sub = c[2] || ''; if (!c[8]) { S.carea = c[3] || ''; S.ccanal = c[4] || ''; S.cprio = c[5] || ''; S.ctipo = c[6] || ''; S.cpersona = c[7] || (() => { try { return localStorage.getItem('pulso-lista') || ''; } catch { return ''; } })(); } S.abrirConv = c[8] ? decodeURIComponent(c[8]) : ''; return; }
   const m = /^#(r|v)(?:\/(dia|semana|mes|anio))?(?:\/(\d{4}-\d{2}-\d{2}))?$/.exec(location.hash);
   S.vista = m ? m[1] : 'r';
   if (m && m[2]) S.periodo = m[2];
@@ -774,7 +774,9 @@ function pintarConversaciones(c) {
   S.nCompartir = fil !== 'cerradas' ? filas.length : 0;   // the "Compartir" sheet offers the link to exactly this list
   const activos = filtrosActivos();
   const vacio = activos.length ? 'Nada con estos filtros.' : { abiertas: 'Nadie por atender. Todo lo que Tito no resolvió ya tiene a alguien encima.', contactados: 'Nadie en contacto sin propuesta.', propuesta: 'Ninguna propuesta esperando respuesta.', cerradas: 'Todavía no se ha cerrado ninguna en este periodo.', ignoradas: 'La papelera está vacía.' }[fil];
-  h += `<section class="bloque fig ancho cola"><div class="tabs-s" role="tablist">${tabs.map(([k, t, n]) => `<button type="button" role="tab" data-cfiltro="${k}" aria-selected="${fil === k}"><span>${t}</span><span class="cuenta-c${k === 'abiertas' && n ? ' rojo' : ''}">${num(n || 0)}</span></button>`).join('')}</div>
+  // Whose list: the people are the departments (Luis = eventos, Carlos and José Luis = vino). Remembered on this device.
+  const lista = `<label class="lista-de"><span>Lista de</span><select data-lista><option value="">Todos</option>${Object.entries(EQUIPO).map(([k, t]) => `<option value="${k}"${S.cpersona === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}<option value="nadie"${S.cpersona === 'nadie' ? ' selected' : ''}>Sin asignar</option></select></label>`;
+  h += `<section class="bloque fig ancho cola">${lista}<div class="tabs-s" role="tablist">${tabs.map(([k, t, n]) => `<button type="button" role="tab" data-cfiltro="${k}" aria-selected="${fil === k}"><span>${t}</span><span class="cuenta-c${k === 'abiertas' && n ? ' rojo' : ''}">${num(n || 0)}</span></button>`).join('')}</div>
     ${dineroPorTema(c)}
     <div class="cola-ctl"><button class="btn filtrar-b${activos.length ? ' activo' : ''}" type="button" data-filtrar>${IC.filtro}Filtrar${activos.length ? ` <b>${activos.length}</b>` : ''}</button>
       <button class="btn agregar-b" type="button" data-agregar>${IC.mas || '+'}Agregar</button>
@@ -810,7 +812,7 @@ function cola(c) {
   const cierres = fil === 'cerradas' ? [['', 'Todas'], ['ganada', 'Ganadas'], ['perdida', 'Perdidas'], ['resuelto', 'Resueltas']].map(([k, t]) => [k, t, enTab.filter((x) => pasa(x) && (!k || x.estado === k)).length]) : [];
   return { tabs, enTab, bin, cierres, filas: enTab.filter((x) => pasa(x) && (fil !== 'cerradas' || !S.ccierre || x.estado === S.ccierre)) };
 }
-const filtrosActivos = () => [S.cpersona && ['persona', S.cpersona === 'nadie' ? 'Sin asignar' : EQUIPO[S.cpersona]], S.ctipo && ['tipo', CLASE_TXT[S.ctipo]], S.ccanal && ['canal', CANAL_TXT[S.ccanal]], S.carea && ['area', AREA_TXT[S.carea] || S.carea], S.cprio && ['prio', `${PRIO_TXT[S.cprio]}s`]].filter(Boolean);
+const filtrosActivos = () => [S.ctipo && ['tipo', CLASE_TXT[S.ctipo]], S.ccanal && ['canal', CANAL_TXT[S.ccanal]], S.carea && ['area', AREA_TXT[S.carea] || S.carea], S.cprio && ['prio', `${PRIO_TXT[S.cprio]}s`]].filter(Boolean);
 function ponerFiltro(k, v) {
   if (k === 'canal') S.ccanal = v; else if (k === 'area') S.carea = v; else if (k === 'prio') S.cprio = v; else if (k === 'tipo') S.ctipo = v; else if (k === 'persona') S.cpersona = v;
   else if (k === 'todo') { S.ccanal = ''; S.carea = ''; S.cprio = ''; S.ctipo = ''; S.cpersona = ''; }
@@ -828,7 +830,6 @@ function abrirFiltros() {
   hoja.dataset.tipo = 'filtros';
   hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
     <div class="cuerpo"><h2 class="nombre" id="hoja-nombre">Filtrar</h2>
-      ${grupo('Asignado a', 'persona', S.cpersona, [['', 'Todos'], ...Object.entries(EQUIPO), ['nadie', 'Sin asignar']])}
       ${grupo('Tipo', 'tipo', S.ctipo, [['', 'Todos'], ...Object.entries(CLASE_TXT)])}
       ${grupo('Canal', 'canal', S.ccanal, [['', 'Todos'], ['chat', 'Chats'], ['correo', 'Correo'], ['manual', 'Agregadas a mano']])}
       ${grupo('Tema', 'area', S.carea, [['', 'Todos'], ...areas.map((a) => [a, AREA_TXT[a] || a])])}
@@ -840,10 +841,10 @@ function abrirFiltros() {
 // books or not, a question gets answered, a vendor gets passed on or ignored.
 const POR_ATENDER_E = ['Por atender', [['pendiente', 'Por atender']]];
 const ETAPAS = {
-  venta: [POR_ATENDER_E, ['En contacto', [['contactado', 'Contactado'], ['propuesta', 'Propuesta enviada']]], ['Cerrada', [['ganada', 'Ganada: compró, reservó o pagó'], ['perdida', 'Perdida: no se cerró'], ['resuelto', 'Resuelta: solo era una consulta']]], ['Papelera', [['descartado', 'Ignorar: spam, nos quieren vender, no aplica']]]],
-  reserva: [POR_ATENDER_E, ['En contacto', [['contactado', 'Contactado']]], ['Cerrada', [['ganada', 'Ganada: reservó'], ['perdida', 'Perdida: no reservó'], ['resuelto', 'Resuelta: solo era una consulta']]], ['Papelera', [['descartado', 'Ignorar']]]],
-  servicio: [POR_ATENDER_E, ['En contacto', [['contactado', 'En seguimiento']]], ['Cerrada', [['resuelto', 'Resuelta: info enviada o problema resuelto']]], ['Papelera', [['descartado', 'Ignorar']]]],
-  proveedor: [POR_ATENDER_E, ['Cerrada', [['resuelto', 'Resuelta: pasado a quien corresponde']]], ['Papelera', [['descartado', 'Ignorar']]]],
+  venta: [POR_ATENDER_E, ['En contacto', [['contactado', 'Contactado'], ['propuesta', 'Propuesta enviada']]], ['Cerrada', [['ganada', 'Ganada: compró, reservó o pagó'], ['perdida', 'Perdida: no se cerró'], ['resuelto', 'Resuelta: solo era una consulta']]], ['Otra cosa', [['descartado', 'Ignorar: spam, nos quieren vender, no aplica'], ['pasar', 'Pasar a otra persona: no le toca a quien la tiene']]]],
+  reserva: [POR_ATENDER_E, ['En contacto', [['contactado', 'Contactado']]], ['Cerrada', [['ganada', 'Ganada: reservó'], ['perdida', 'Perdida: no reservó'], ['resuelto', 'Resuelta: solo era una consulta']]], ['Otra cosa', [['descartado', 'Ignorar: spam o no aplica'], ['pasar', 'Pasar a otra persona: no le toca a quien la tiene']]]],
+  servicio: [POR_ATENDER_E, ['En contacto', [['contactado', 'En seguimiento']]], ['Cerrada', [['resuelto', 'Resuelta: info enviada o problema resuelto']]], ['Otra cosa', [['descartado', 'Ignorar: spam o no aplica'], ['pasar', 'Pasar a otra persona: no le toca a quien la tiene']]]],
+  proveedor: [POR_ATENDER_E, ['Cerrada', [['resuelto', 'Resuelta: pasado a quien corresponde']]], ['Otra cosa', [['descartado', 'Ignorar: spam o no aplica'], ['pasar', 'Pasar a otra persona: no le toca a quien la tiene']]]],
 };
 const etapaTxt = (estado, tipo) => ((ETAPAS[tipo] || ETAPAS.venta).flatMap(([, xs]) => xs).find(([v]) => v === (estado || 'pendiente'))?.[1] || ESTADO_TXT[estado] || '').split(':')[0];
 const opcionesEtapa = (tipo, actual) => { const g = ETAPAS[tipo] || ETAPAS.venta, hay = g.some(([, xs]) => xs.some(([v]) => v === actual));
@@ -899,7 +900,17 @@ async function guardarNueva(f) {
 async function guardarUpd(f) {
   const id = f.dataset.upd, estado = f.estado.value, prio = f.prioridad.value, tipo = f.tipo.value, nota = f.nota.value.trim(), err = f.querySelector('.s-err');
   const valor = f.valor.value.replace(/[^\d]/g, ''), valorMueve = valor !== '' && valor !== f.valor.dataset.valorAntes;
-  const asignado = f.asignado.value, asignaMueve = asignado !== f.dataset.asignadoAntes;
+  const asignado = f.asignado ? f.asignado.value : f.dataset.asignadoAntes, asignaMueve = asignado !== f.dataset.asignadoAntes;
+  // Handing it to someone else: who, and why. The stage doesn't change.
+  if (estado === 'pasar') {
+    const a = f.pasar_a.value;
+    if (!a || a === f.dataset.asignadoAntes) { err.textContent = 'Elige a quién se la pasas.'; f.pasar_a.focus(); return; }
+    if (nota.length < 5) { err.textContent = 'Escribe por qué se la pasas.'; f.nota.focus(); f.classList.add('falta'); return; }
+    f.querySelector('button[type=submit]').disabled = true;
+    const r = await fetch('api/conversacion/asignado', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, asignado: a, nota }) }).catch(() => null);
+    if (!r?.ok) { err.textContent = 'No se pudo pasar. Intenta de nuevo.'; f.querySelector('button[type=submit]').disabled = false; return; }
+    if (hoja.open) hoja.close(); await cargar({ quieto: true }); avisoDeshacer(`Se la pasaste a ${EQUIPO[a]}.`); return;
+  }
   const mueve = estado !== f.dataset.antes, prioMueve = prio !== f.dataset.prioAntes, tipoMueve = tipo !== f.dataset.tipoAntes;
   if (mueve && estado !== 'pendiente' && nota.length < 5) { err.textContent = 'Escribe en pocas palabras qué pasó.'; f.nota.focus(); f.classList.add('falta'); return; }
   if (!mueve && !prioMueve && !tipoMueve && !valorMueve && !asignaMueve && !nota) { err.textContent = 'Cambia algo o escribe una nota.'; return; }
@@ -908,7 +919,7 @@ async function guardarUpd(f) {
   if (valorMueve) await fetch('api/conversacion/valor', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, valor: Number(valor) }) }).catch(() => {});
   if (tipoMueve) await fetch('api/conversacion/tipo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, tipo }) }).catch(() => {});
   if (prioMueve) await cambiarPrio(id, prio, { deshacible: false, quieto: true });
-  if (mueve || nota) await cambiarEstado(id, estado, { nota, cerrar: hoja.open && f.closest('dialog') === hoja });
+  if (mueve || nota) await cambiarEstado(id, estado, { nota, fecha: f.fecha?.value || null, cerrar: hoja.open && f.closest('dialog') === hoja });
   else { if (hoja.open && f.closest('dialog') === hoja) hoja.close(); await cargar({ quieto: true }); avisoDeshacer(`${f.closest('form').querySelector('#hoja-nombre')?.textContent || 'La conversación'}: cambios guardados.`); }
 }
 async function cambiarPrio(id, prioridad, { deshacible = true, quieto = false } = {}) {
@@ -956,7 +967,9 @@ function tarjetaSeg(x) {
 // details (type, who has it, priority, value). One Guardar, always visible at the bottom.
 const radiosEtapa = (tipo, actual) => (ETAPAS[tipo] || ETAPAS.venta).map(([g, xs]) => `<div class="u-grupo">${xs.length === 1 && xs[0][1].split(':')[0] === g ? '' : `<span>${g}</span>`}${xs.map(([v, t]) => {
   const [n, d] = t.split(': ');
-  return `<label class="u-op"><input type="radio" name="estado" value="${v}"${v === actual ? ' checked' : ''}><span><b>${esc(n)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></label>`; }).join('')}</div>`).join('');
+  const op = `<label class="u-op"><input type="radio" name="estado" value="${v}"${v === actual ? ' checked' : ''}><span><b>${esc(n)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></label>`;
+  // Handing it to someone else: pick who, right under the option.
+  return v === 'pasar' ? `${op}<label class="u-pasar"><span class="vh">Pasar a</span><select name="pasar_a"><option value="">¿A quién?</option>${Object.entries(EQUIPO).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('')}</select></label>` : op; }).join('')}</div>`).join('');
 const segRadio = (name, opciones, actual) => `<div class="u-seg" role="radiogroup">${opciones.map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}"${v === actual ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>`;
 function abrirActualizar(id) {
   const x = [...(S.datos?.seguimiento || []), ...(S.datos?.cerradas || [])].find((y) => y.id === id) || S.convAbierta;
@@ -968,12 +981,13 @@ function abrirActualizar(id) {
       <h2 class="nombre" id="hoja-nombre">${esc(x.nombre || 'Sin nombre')}</h2>
       <p class="u-que">${esc(x.pregunta || '')}</p>
       <fieldset class="u-etapas"><legend>Estado</legend><div class="s-etapas">${radiosEtapa(tipo, etapaDe(x))}</div></fieldset>
-      <label class="u-campo"><span>¿Qué pasó? <em>obligatorio si cambias el estado</em></span><textarea name="nota" rows="3" maxlength="500" placeholder="Ej.: Le mandé la cotización de 125 personas, contesta el lunes"></textarea></label>
+      <label class="u-campo"><span>¿Qué pasó? <em>obligatorio si cambias el estado o la pasas</em></span><textarea name="nota" rows="3" maxlength="500" placeholder="Ej.: Le mandé la cotización de 125 personas, contesta el lunes"></textarea></label>
+      <label class="u-campo u-fecha"><span>¿Cuándo pasó?</span><input type="date" name="fecha" value="${hoyLocal()}" max="${hoyLocal()}"></label>
       <div class="u-campo"><span>Valor</span><div class="u-valor"><b>$</b><input name="valor" inputmode="numeric" value="${x.valor ?? ''}" data-valor-antes="${x.valor ?? ''}" aria-label="Valor en pesos"></div>
         <small>${x.valor != null ? `${esc(quienValor(x))}${!x.valorFijo && x.valorBase ? `: ${esc(x.valorBase)}` : ''}. Cámbialo si sabes más.` : 'Escribe cuánto vale si lo sabes.'}</small></div>
       <div class="u-campo"><span>Tipo</span>${segRadio('tipo', Object.entries(CLASE_TXT).map(([v, t]) => [v, t.replace(' o servicio', '')]), tipo)}</div>
       <div class="u-campo"><span>Prioridad</span>${segRadio('prioridad', Object.entries(PRIO_TXT), x.prioridad || 'media')}</div>
-      <label class="u-campo"><span>Asignado a</span><select name="asignado"><option value="">Sin asignar</option>${Object.entries(EQUIPO).map(([v, t]) => `<option value="${v}"${v === (x.asignado || '') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+      <p class="u-tiene">${x.asignado ? `La tiene ${esc(EQUIPO[x.asignado] || x.asignado)}` : 'Sin asignar'}. Para cambiarlo, elige <b>Pasar a otra persona</b>.</p>
       <div class="u-pie"><small class="s-err" role="alert"></small><button class="btn pri" type="submit">Guardar</button></div>
     </form>`;
   if (!hoja.open) { hoja.showModal(); history.pushState({ hoja: true }, ''); }
@@ -1053,11 +1067,11 @@ function avisoDeshacer(texto, alDeshacer) {
   if (alDeshacer) b.querySelector('button').onclick = () => { b.hidden = true; alDeshacer(); };
   deshacerT = setTimeout(() => { b.hidden = true; }, 9000);
 }
-async function cambiarEstado(id, estado, { cerrar = false, deshacible = true, nota } = {}) {
+async function cambiarEstado(id, estado, { cerrar = false, deshacible = true, nota, fecha = null } = {}) {
   const antes = [...(S.datos?.seguimiento || []), ...(S.datos?.cerradas || []), ...(S.datos?.conversaciones || [])].find((y) => y.id === id);
   const previo = !antes || antes.estado === 'nuevo' ? '' : antes.estado;
   try {
-    const r = await fetch('api/conversacion/estado', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, estado, ...(nota != null ? { nota } : {}) }) });
+    const r = await fetch('api/conversacion/estado', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, estado, ...(nota != null ? { nota } : {}), ...(fecha ? { fecha } : {}) }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || r.status);
     if (cerrar && hoja.open) hoja.close();
@@ -1255,6 +1269,7 @@ document.addEventListener('input', (e) => { if (S.vista === 'e') R.alEscribir(e)
 document.addEventListener('change', (e) => {
   if (S.vista === 'e' && R.alCambiar(e)) return;
   const el = e.target.closest?.('[data-nota]'); if (el) guardarNota(el.dataset.nota, el.value);
+  const li = e.target.closest?.('[data-lista]'); if (li) { try { localStorage.setItem('pulso-lista', li.value); } catch { /* private mode */ } ponerFiltro('persona', li.value); return; }
   const fu = e.target.closest?.('.s-upd'); if (fu && e.target.name === 'estado') fu.classList.toggle('mueve', e.target.value !== fu.dataset.antes);
   if (fu && e.target.name === 'tipo') { const v = fu.estado.value; const cont = fu.querySelector('.s-etapas'); if (cont) cont.innerHTML = radiosEtapa(e.target.value, v); else fu.estado.innerHTML = opcionesEtapa(e.target.value, v); }
   if (fu && e.target.name === 'estado' && fu.classList.contains('u-hoja')) { fu.classList.toggle('mueve', e.target.value !== fu.dataset.antes); fu.querySelector('.s-err').textContent = ''; }

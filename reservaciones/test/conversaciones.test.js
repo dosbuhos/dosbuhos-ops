@@ -249,6 +249,29 @@ test('deal values: Claude estimates from our prices, a person\'s value sticks, t
   assert.deepEqual({ ...nueva }, { area: 'eventos', estado: 'propuesta', valor: 90000, atiende: 'Luis (liga)' });
 });
 
+test('hand-off with a reason, and an update dated back to when it happened', async () => {
+  const { d1 } = propia(), env = { DB: d1, HUB_SECRET: 's3cret' };
+  const { pasarA, marcarEstado, cuandoValido } = await import('../src/conversaciones.js');
+  const { listaPublica, firmarLista } = await import('../src/lista-publica.js');
+  await guardar(d1, [normalizar(exportada('h')), normalizar(exportada('k'))]);
+  await d1.prepare("UPDATE conversaciones SET calificada=1, seguimiento=1, area='eventos', asignado='luis', pregunta='Vino por caja'").run();
+  assert.equal(await pasarA(env, 'cb:h', 'carlos', { nota: '', quien: 'Luis' }, AHORA), false);          // no reason: refused
+  assert.equal(await pasarA(env, 'cb:h', 'luis', { nota: 'Es mía', quien: 'Luis' }, AHORA), false);      // same person
+  assert.equal(await pasarA(env, 'cb:h', 'carlos', { nota: 'Es mayoreo, no evento', quien: 'Luis' }, AHORA), true);
+  const d = await detalle(env, 'cb:h');
+  assert.equal(d.asignado, 'carlos'); assert.match(d.historial[0].nota, /Pasada a Carlos Tapia \(antes Luis Quezada\): Es mayoreo/);
+  // from Luis's own link, he hands one off; it leaves his list
+  const t = await firmarLista(env, 'todo~~~luis', AHORA), f = new FormData();
+  for (const [k, v] of Object.entries({ id: 'cb:k', estado: 'pasar', pasar_a: 'melanie', nota: 'Es del club', quien: 'Luis' })) f.set(k, v);
+  assert.match((await listaPublica(new Request(`https://x/s/${t}`, { method: 'POST', body: f }), env, t, AHORA)).headers.get('location'), /ok=1/);
+  assert.equal((await detalle(env, 'cb:k')).asignado, 'melanie');
+  // dated back: kept; future or too old: clamped
+  await marcarEstado(env, 'cb:h', { estado: 'contactado', nota: 'Le llamé el lunes', quien: 'Carlos', cuando: '2026-12-01' }, AHORA);
+  assert.equal((await detalle(env, 'cb:h')).estadoEn, Date.parse('2026-12-01T12:00:00-06:00'));
+  assert.equal(cuandoValido('2030-01-01', AHORA), AHORA);
+  assert.equal(cuandoValido('2020-01-01', AHORA), AHORA - 120 * 86_400_000);
+});
+
 test('a reply from a team inbox to the guest\'s email marks the conversation in contact', async () => {
   const { d1 } = propia();
   const { revisarCorreo } = await import('../src/correo.js');
