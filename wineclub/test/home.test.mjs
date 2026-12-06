@@ -134,9 +134,10 @@ test('a product the app could not place is a question at the top of the home tha
   const html = await home(outside(), { email: 'michael@dosbuhos.com', isManager: false });
   assert.ok(html.indexOf('id="fuera"') > 0 && html.indexOf('id="fuera"') < html.indexOf('id="atrasadas"'), 'first thing in the list');
   const card = html.split('id="fuera"')[1].split('id="atrasadas"')[0];
-  assert.match(card, /<h2>Fuera de la lista<\/h2><span>2 socios<\/span>/);
+  assert.match(card, /<h2>Fuera de la lista<\/h2><div class="ask-r"><span>2 socios<\/span><button type="button" class="ask-x" aria-label="Ocultar hasta mañana"/);
   assert.match(card, /<p class="ask-who">Alan Hanan y Lawrence Zalinsky<\/p>/);
-  assert.match(card, /Suscripción en Stripe: <b>Club De Vinos Dos Buhos \(La Mesa\)<\/b>, \$5,900 MXN con cobro mensual\.<\/p>/);
+  assert.match(card, /Suscripción en Stripe: <b>Club De Vinos Dos Buhos \(La Mesa\)<\/b>, con cobro mensual\.<\/p>/);
+  assert.doesNotMatch(card, /\$/, 'no money in a notice staff see');
   assert.match(card, /Sus cajas no aparecen en la lista hasta elegir su club\./);
   assert.match(card, /El nombre del producto no dice de qué club es\./);
   assert.match(card, /<form method="post" action="\/conciliar\/prod_mesa"><input type="hidden" name="back" value="\/">/);
@@ -144,7 +145,12 @@ test('a product the app could not place is a question at the top of the home tha
   assert.doesNotMatch(card, /administrador les asigne|Lo dice el nombre/, 'staff are not told to wait for an administrator, and nothing is suggested');
   assert.match(card, /Si no es del club de vinos, avísale a un administrador\./);
   assert.doesNotMatch(card, /href="\/conciliar/, 'the admin screen is not offered to staff');
-  assert.match(await home(outside(), { email: 'emaycotte@gmail.com', isManager: true }), /¿No es del club de vinos\? <a href="\/conciliar#p-prod_mesa">Márcalo en Conciliar Stripe<\/a>/);
+  // Like every notice it can be put away until tomorrow, and a hidden one still says the list is incomplete.
+  assert.match(card, /data-day="2026-12-06"/);
+  assert.match(card, /<p class="ask-hid"><span><b>2 socios siguen fuera de la lista<\/b>, oculto hasta mañana\.<\/span><button type="button" class="ask-show">Ver<\/button><\/p>/);
+  const admin = await home(outside(), { email: 'emaycotte@gmail.com', isManager: true });
+  assert.match(admin, /¿No es del club de vinos\? <a href="\/conciliar#p-prod_mesa">Márcalo en Conciliar Stripe<\/a>/);
+  assert.match(admin, /<\/b>, \$5,900 MXN con cobro mensual\.<\/p>/, 'administrators see the price');
 });
 
 test('the question says why the app did not decide by itself, and marks the club the name points to', async () => {

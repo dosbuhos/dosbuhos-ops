@@ -166,14 +166,15 @@ const andList = (names, max = 4) => {
   return n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}` : n[0] || '';
 };
 const rhythm = (s) => { const m = billMonths(s); return m ? `cobro ${cadenceLabel(m)}` : s.billing_interval === 'week' ? 'cobro semanal' : ''; };
-const priceLine = (s) => [money(s.price_amount, s.price_currency), rhythm(s)].filter(Boolean).join(' con ');
+// Staff see the billing rhythm, which is what tells the clubs apart; the amount is for administrators (UX.md: no money in notices staff see).
+const priceLine = (s, withMoney) => [withMoney && s.price_amount != null ? money(s.price_amount, s.price_currency) : '', rhythm(s)].filter(Boolean).join(' con ').replace(/^cobro /, 'con cobro ');
 export function askClub(unmapped, ctx, user) {
   const clubs = [...ctx.clubs.values()], groups = new Map();
   for (const s of unmapped) { const key = s.stripe_product_id || `sub${s.id}`; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(s); }
   return [...groups.values()].map((subs) => {
     const pid = subs[0].stripe_product_id, names = andList([...new Set(subs.map(s => s.member_name))]);
     if (!pid) return `<div class="ask-c"><p class="ask-who">${esc(names)}</p><p class="ask-p">Su membresía no tiene club. <a href="/socio/${subs[0].member_id}#membresia">Abrir su ficha</a></p></div>`;
-    const prices = [...new Set(subs.filter(s => s.price_amount != null).map(priceLine))];
+    const prices = [...new Set(subs.map(s => priceLine(s, user.isManager)).filter(Boolean))];
     const { club: hint, why } = clubByRule(subs[0].product_name, subs, clubs);
     const reason = why === 'name' ? 'El nombre del producto no dice de qué club es.'
       : why === 'rhythm' ? `El nombre dice ${hint.name}, pero el ${rhythm(subs.find(s => billMonths(s) !== hint.cadence_months)) || 'cobro'} no coincide: ese club es ${cadenceLabel(hint.cadence_months)}.`
@@ -189,6 +190,22 @@ export function askClub(unmapped, ctx, user) {
       <p class="ask-foot">${user.isManager ? `¿No es del club de vinos? <a href="/conciliar#p-${esc(pid)}">Márcalo en Conciliar Stripe</a>.` : 'Si no es del club de vinos, avísale a un administrador.'}</p>
     </div>`;
   }).join('');
+}
+
+// The whole notice. Like every notice (UX.md §6) it can be hidden until tomorrow on this device; a hidden one stays
+// counted in one line, so the list never looks complete while members are outside it.
+const CLOSE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+function outsideSection(unmapped, ctx, user) {
+  const n = new Set(unmapped.map(s => s.member_id)).size;
+  return `<section class="hs ask" id="fuera" aria-label="Fuera de la lista" data-day="${esc(ctx.today)}">
+    <div class="hs-h"><h2>Fuera de la lista</h2><div class="ask-r"><span>${plural(n, 'socio', 'socios')}</span><button type="button" class="ask-x" aria-label="Ocultar hasta mañana" title="Ocultar hasta mañana">${CLOSE}</button></div></div>
+    ${askClub(unmapped, ctx, user)}
+    <p class="ask-hid"><span><b>${plural(n, 'socio sigue', 'socios siguen')} fuera de la lista</b>, oculto hasta mañana.</span><button type="button" class="ask-show">Ver</button></p>
+  </section>
+  <script>(()=>{const s=document.getElementById('fuera'),K='puntual-fuera',day=s.dataset.day;let v=null;try{v=localStorage.getItem(K)}catch(e){}
+  const set=h=>s.classList.toggle('hid',h);set(v===day&&location.hash!=='#fuera');
+  s.querySelector('.ask-x').addEventListener('click',()=>{try{localStorage.setItem(K,day)}catch(e){}set(true)});
+  s.querySelector('.ask-show').addEventListener('click',()=>{try{localStorage.removeItem(K)}catch(e){}set(false)})})();</script>`;
 }
 
 // Toast after someone picked a club on that card, with undo.
@@ -244,7 +261,7 @@ export function queuePage({ env, user, ctx, url, okAudit, okClub = null, last = 
   const alertList = buildAlerts(ctx, user);
   const body = `
   ${savedBar(okAudit) || clubBar(okClub)}
-  ${unmapped.length ? sec('fuera', 'Fuera de la lista', plural(new Set(unmapped.map(s => s.member_id)).size, 'socio', 'socios'), askClub(unmapped, ctx, user), 'ask') : ''}
+  ${unmapped.length ? outsideSection(unmapped, ctx, user) : ''}
   ${late.length ? sec('atrasadas', 'Atrasadas', noAnswer ? `${noAnswer} sin respuesta` : 'Todas con respuesta', rows(late), 'late') : ''}
   ${now.length ? sec('hoy', 'Hoy', esc(fdate(today, today).toLowerCase()), rows(now)) : ''}
   ${held.length ? sec('bodega', 'En resguardo en bodega', plural(held.length, 'caja', 'cajas'), rows(held)) : ''}
@@ -268,7 +285,11 @@ export const QCSS = `<style>
 .hs-p{margin:0;padding:2px 20px 10px;font-size:14px;line-height:1.45;color:var(--muted)}.hs-p b{color:var(--ink)}
 .hs-more{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 14px 0 20px;border-top:1px solid var(--line);color:var(--wine);font-size:14.5px;font-weight:800;text-decoration:none}
 .hs-foot{margin:0;padding:16px 20px 22px;border-top:8px solid var(--bg);font-size:13.5px;line-height:1.5;color:var(--muted)}.hs-foot a{font-weight:700}
-.hs.ask .hs-h h2{color:var(--red)}
+.hs.ask .hs-h{align-items:center;padding-top:10px;padding-bottom:0}.hs.ask .hs-h h2{color:var(--red)}
+.ask-r{display:flex;align-items:center;gap:2px}.ask-x{width:44px;height:44px;margin-right:-12px;border:0;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.ask-hid{display:none;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:6px 14px 6px 20px;font-size:14.5px;line-height:1.4;color:var(--muted)}.ask-hid b{color:var(--red)}
+.ask-show{flex:none;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--grey-soft);color:var(--ink);font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}
+.hs.ask.hid .hs-h,.hs.ask.hid .ask-c{display:none}.hs.ask.hid .ask-hid{display:flex}
 .ask-c{display:flex;flex-direction:column;gap:8px;padding:2px 20px 16px}.ask-c+.ask-c{border-top:1px solid var(--line);padding-top:14px}
 .ask-who{margin:0;font-size:17px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
 .ask-p{margin:0;font-size:14.5px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}.ask-p b{color:var(--ink);font-weight:700}

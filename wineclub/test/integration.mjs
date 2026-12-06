@@ -677,7 +677,7 @@ try {
     let home = (await getAs('/', asStaff)).text, card = cardOf(home);
     assert.match(home, /Omar Oro<\/span><span class="bx-meta">Caja 1 · Círculo Oro<\/span><span class="bx-tags"><span class="tag paid">/);
     assert.doesNotMatch(card, /Omar Oro/);
-    assert.match(card, /<p class="ask-who">Nora Nueva<\/p>[^]*?Suscripción en Stripe: <b>Membresía Cava<\/b>, \$2,800 MXN con cobro mensual\.[^]*?El nombre del producto no dice de qué club es\./);
+    assert.match(card, /<p class="ask-who">Nora Nueva<\/p>[^]*?Suscripción en Stripe: <b>Membresía Cava<\/b>, con cobro mensual\.[^]*?El nombre del producto no dice de qué club es\./);
     assert.match(card, /<p class="ask-who">Quique Mensual<\/p>[^]*?El nombre dice Círculo Plata, pero el cobro mensual no coincide: ese club es trimestral\./);
     assert.match(card, /action="\/conciliar\/prod_plata_mes">[^]*?<b>Círculo Plata<\/b><small>12 botellas · trimestral<\/small><\/span><i class="tag plain">Lo dice el nombre<\/i>/);
     assert.doesNotMatch(card, /href="\/conciliar/, 'staff answer on the home, not on the admin screen');
