@@ -59,6 +59,19 @@ Claude sorts them (business or not, tag, who, what they want, does someone need 
 message is ours is marked "En contacto"; a new message from the person reopens it. Mail is not counted in Tito's grades.
 Non-business mail is deleted after 120 days. If Google withdraws the permission, the error shows and the sign-in is redone.
 
+**Reseñas.** Public reviews (Google first; TripAdvisor and OpenTable later) in `resenas`, read by Claude like the chats:
+themes with tone and a short quote, staff named (matched to the `personal` roster, editable by managers), where the
+guest came from only when the review says so, occasion, who they came with, and for reviews without a reply a suggested
+reply in our voice. Until Google opens the Business Profile API, reviews come in through `/importar/resenas` (a
+30-minute signed token from `GET /api/resenas/token`; the first load was read from Google Maps in an admin's browser on
+2026-12-05: 514 reviews, dates approximate). `src/gbp.js` is ready for the API: sign-in at `GET /api/resenas/google`
+(scope business.manage, redirect `/auth/google-negocio`, same OAuth client as the bodega inbox), hourly sync with exact
+dates, and `POST /api/resena/publicar` to post a reply. Local dev seeds made-up reviews and conversations
+(`scripts/seed-resenas.mjs`).
+
+**Scheduled runs.** Every 15 minutes: guests and grading of waiting chats. By quarter hour: :04 Chatbase, the team
+inboxes' sent mail and the Business Profile; :19 the bodega@ inbox; :34 and :49 up to 30 reviews.
+
 ## What the screen is honest about
 
 - Missing data reads "sin dato", never 0. A day with no checks that was being recorded is a real zero ("sin servicio").
@@ -90,6 +103,15 @@ Non-business mail is deleted after 120 days. If Google withdraws the permission,
 | `POST /api/correo/bodega` | Read the bodega@ inbox now (admins) |
 | `GET /auth/gmail` | Google's return from the bodega@ sign-in (no Hub login; signed state) |
 | `GET /s/<token>` | No-login follow-up list of one tag (signed link) |
+| `GET /api/resenas?r=90\|365\|todo` | Reviews: rating over time, themes, staff, origins, reply queue (everyone) |
+| `POST /api/resena/estado` | `{id, estado: ''\|respondida\|ignorar, nota?, borrador?}` |
+| `POST /api/resena/borrador` | `{id, tono?}`: another suggested reply |
+| `POST /api/resena/publicar` | `{id, texto}`: publish on Google (editor, admin; needs the API) |
+| `POST /api/personal` | `{nombre, rol, alias, activo}`: staff roster for reviews (editor, admin) |
+| `POST /api/resenas/analizar` | Read pending reviews now (admins) |
+| `GET/POST /api/resenas/google` | Business Profile status and sign-in link / sync now (admins) |
+| `GET /api/resenas/token` | 30-minute import token (admins) |
+| `POST /importar/resenas?t=` | Import reviews (signed token; CORS for google.com) |
 | anything else | Static files in `public/` (no data in them) |
 
 The API answers only requests signed by the Hub (`X-DB-User` + signature, `src/hub-auth.js`), with `cache-control: no-store`.
