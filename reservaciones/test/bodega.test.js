@@ -92,3 +92,13 @@ test('without a connected account the cron does nothing', async () => {
   const { d1 } = propia();
   assert.deepEqual(await sincronizarBodega(env0(d1), AHORA), { ok: true, sinCuenta: true });
 });
+
+test('the bodega route answers admins through the API', async () => {
+  const { d1 } = propia();
+  const worker = (await import('../src/worker.js')).default;
+  const env = { ...env0(d1), ENVIRONMENT: 'dev', DEV_USER: 'a@dosbuhos.com', DEV_ROLE: 'admin', ASSETS: { fetch: () => new Response('x') } };
+  const r = await worker.fetch(new Request('https://x/api/correo/bodega'), env, { waitUntil() {} });
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.equal(j.conectada, null); assert.match(j.liga, /^https:\/\/accounts\.google\.com\//);
+});

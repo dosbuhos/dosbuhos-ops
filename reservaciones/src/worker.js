@@ -76,6 +76,12 @@ async function api(request, env, ctx, url, yo) {
     const b = await request.json().catch(() => ({}));
     return (await guardarResponsable(env, b, ahora)) ? json({ ok: true }) : mal('Tema inválido');
   }
+  if (p === '/correo/bodega') {
+    if (!yo.admin) return mal('Solo administradores', 403);
+    if (M === 'POST') return json(await sincronizarBodega(env, ahora));
+    const c = await env.DB.prepare('SELECT conectada, ultima, error FROM cuentas_correo WHERE buzon=?').bind(BUZON_BODEGA).first();
+    return json({ buzon: BUZON_BODEGA, conectada: c?.conectada || null, ultima: c?.ultima || null, error: c?.error || '', liga: await ligaConexion(env, ahora) });
+  }
   if (p.startsWith('/conversacion')) {
     if (M === 'GET' && p === '/conversaciones') {
       const dias = Number(url.searchParams.get('dias') || 30);
@@ -103,12 +109,6 @@ async function api(request, env, ctx, url, yo) {
     if (M === 'POST' && p === '/conversaciones/correo') {
       if (!yo.admin) return mal('Solo administradores', 403);
       return json(await revisarCorreo(env, ahora));
-    }
-    if (p === '/correo/bodega') {
-      if (!yo.admin) return mal('Solo administradores', 403);
-      if (M === 'POST') return json(await sincronizarBodega(env, ahora));
-      const c = await env.DB.prepare('SELECT conectada, ultima, error FROM cuentas_correo WHERE buzon=?').bind(BUZON_BODEGA).first();
-      return json({ buzon: BUZON_BODEGA, conectada: c?.conectada || null, ultima: c?.ultima || null, error: c?.error || '', liga: await ligaConexion(env, ahora) });
     }
     if (M === 'POST' && p === '/conversaciones/sincronizar') {
       if (!yo.admin) return mal('Solo administradores', 403);
