@@ -142,7 +142,13 @@ Para cada hilo entrega:
 - area: enoturismo (visitas, catas, picnic, petanca), restaurante, eventos (bodas, eventos privados o de empresa, grupos), vino (una persona que compra vino para ella, pedidos de la tienda), mayoreo (restaurante, hotel, tienda, distribuidor o importador que quiere comprar vino para revenderlo o servirlo), club (El Círculo), operador (agencias y operadores de tours), proveedor, prensa, otro.
 - nombre: nombre de quien escribe. quien: huesped, evento, operador, proveedor, prensa, otro.
 - pregunta: qué quiere, en una línea en español. resumen: cómo va el hilo en una o dos frases (si ya le contestamos, qué le dijimos).
-- seguimiento: true si alguien del equipo debe responder o dar seguimiento (quedó una pregunta, quiere reservar, cotizar o comprar, una queja, o nos respondió y falta contestarle). false si ya quedó resuelto, es solo informativo o no es negocio.
+- seguimiento: true SOLO si alguien del equipo debe responder y el hilo es de dinero, ventas o prensa:
+  · alguien quiere comprar, reservar, cotizar, hacer un evento, comprar vino por caja o al mayoreo, distribuirnos o vendernos en su restaurante, hotel o tienda;
+  · un problema con un pago, un cobro o una factura nuestra;
+  · prensa, medios o una alianza que puede traer clientes;
+  · la queja de un cliente;
+  · o un cliente nos respondió y falta contestarle.
+  false para todo lo demás, aunque sea de una persona real: encuestas y tareas de estudiantes, invitaciones institucionales o de gobierno, proveedores que nos ofrecen sus servicios, avisos de envío o rastreo de paquetes, solicitudes de empleo, peticiones de donativos, lo que ya quedó resuelto y lo que solo informa. Esos se quedan en el correo y no entran a Pulso.
 - motivo: si seguimiento es true, qué hacer, en una frase concreta. prioridad (si seguimiento): alta = venta grande, evento, boda, grupo, operador, distribuidor, queja o algo urgente; media = cliente con una duda; baja = lo demás.
 Los mensajes marcados BODEGA son nuestros; si dicen [Interno, no le llegó al cliente] fueron reenvíos entre el equipo y NO cuentan como respuesta al cliente. Entrega todo con la herramienta guardar_correos, una sola vez, con el mismo "i" de cada hilo.`;
 const HERRAMIENTA = { name: 'guardar_correos', description: 'Guarda cómo se clasificó cada hilo.', input_schema: { type: 'object', required: ['hilos'], properties: { hilos: { type: 'array', items: { type: 'object',
