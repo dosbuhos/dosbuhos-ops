@@ -27,6 +27,8 @@ export function crearResenas(H) {
   function cabecera(d, compacta = false) {
     const r = d.resumen, cambio = r.antes && r.promedio != null ? Math.round((r.promedio - r.antes.promedio) * 100) / 100 : null;
     const muestra = d.muestra ? `<div class="aviso">${IC.info}<p><b>Datos de muestra.</b> Así se verá con las reseñas reales; se reemplazan solas en cuanto se conecte Google.</p></div>` : '';
+    // Admins connect the Business Profile once Google opens its API; then replies publish from here.
+    const g = d.google || {}, conectar = S.yo?.admin && !g.conectada ? `<p class="nota r-conectar">Las reseñas se cargaron de Google Maps.${g.error ? ` ${esc(g.error)}` : ''} <button class="enlace" type="button" data-conectar-g>Conectar el perfil de Google</button> para que lleguen solas y publicar respuestas desde aquí.</p>` : g.error ? `<p class="nota r-conectar">${esc(g.error)}</p>` : '';
     const leyendo = r.porLeer ? `<p class="nota leyendo">${IC.reloj}Claude está leyendo ${cuantos(r.porLeer, 'reseña', 'reseñas')}; los temas y el equipo se completan solos en unos minutos.</p>` : '';
     return `${muestra}<section class="bloque r-cab ancho${compacta ? ' compacta' : ''}"><div class="r-google">
         <div class="r-nota"><b>${coma(r.promedioGoogle ?? r.promedio)}</b>${estrellas(Math.round(r.promedioGoogle ?? r.promedio ?? 0), 'grande')}</div>
@@ -37,7 +39,7 @@ export function crearResenas(H) {
         <div><dt>En el periodo</dt><dd>${coma(r.promedio, 2)}<small>${cuantos(r.n, 'reseña', 'reseñas')}</small></dd></div>
         <div><dt>Contra el periodo anterior</dt><dd class="${cambio == null ? '' : cambio >= 0 ? 'sube' : 'baja'}">${cambio == null ? '–' : `${cambio >= 0 ? '+' : '−'}${coma(Math.abs(cambio), 2)}`}<small>${r.antes ? `antes ${coma(r.antes.promedio, 2)}` : 'sin periodo anterior'}</small></dd></div>
         <div><dt>Con respuesta</dt><dd>${r.respondidas == null ? '–' : `${r.respondidas}%`}<small>${r.porResponder ? `${num(r.porResponder)} por responder` : 'ninguna pendiente'}</small></dd></div>
-      </dl>`}${leyendo}</section>`;
+      </dl>`}${leyendo}${conectar}</section>`;
   }
 
   // ---------- Responder ----------
@@ -49,7 +51,7 @@ export function crearResenas(H) {
     // Reply box: label and autosave note on one line, the text, then one primary row and two quiet text actions.
     const editor = cola ? `<div class="r-borr${x.texto ? '' : ' corta'}"><div class="r-borr-cab"><label for="b-${esc(x.id)}">${x.texto ? 'Respuesta sugerida' : 'Respuesta'}</label><small>Se guarda sola</small></div>
         <textarea id="b-${esc(x.id)}" data-borrador="${esc(x.id)}" rows="${x.texto ? 4 : 2}" placeholder="${x.leida ? (x.texto ? 'Escribe la respuesta' : 'Un gracias corto basta') : 'Claude está escribiendo una respuesta…'}">${esc(x.borrador)}</textarea>
-        <div class="r-acc"><button class="btn pri" type="button" data-copiar-r="${esc(x.id)}">${IC.copiar}Copiar y abrir Google</button>
+        <div class="r-acc">${S.datos?.google?.conectada && S.yo?.ventas ? `<button class="btn pri" type="button" data-publicar="${esc(x.id)}">Publicar en Google</button>` : `<button class="btn pri" type="button" data-copiar-r="${esc(x.id)}">${IC.copiar}Copiar y abrir Google</button>`}
           <button class="btn" type="button" data-respondida="${esc(x.id)}">Ya la respondí</button></div>
         <div class="r-acc2"><button class="btn tenue" type="button" data-otra="${esc(x.id)}">Otra versión</button>
           <button class="btn tenue" type="button" data-ignorar="${esc(x.id)}">No requiere respuesta</button></div></div>` : '';
@@ -200,6 +202,17 @@ export function crearResenas(H) {
       el.disabled = false; el.textContent = 'Otra versión';
       return true;
     }
+    if ('conectarG' in d) {
+      try { const j = await (await fetch('api/resenas/google')).json(); if (j.liga) location.href = j.liga; else H.avisoDeshacer('Falta configurar el acceso a Google.', null); } catch { H.avisoDeshacer('No se pudo abrir Google. Intenta de nuevo.', null); }
+      return true;
+    }
+    if ('publicar' in d) {
+      const id = d.publicar, texto = document.querySelector(`[data-borrador="${CSS.escape(id)}"]`)?.value || '';
+      el.disabled = true; el.textContent = 'Publicando…';
+      try { await post('/resena/publicar', { id, texto }); await cargar({ quieto: true }); H.avisoDeshacer('Respuesta publicada en Google.', null); }
+      catch (e) { el.disabled = false; el.textContent = 'Publicar en Google'; H.avisoDeshacer(`No se publicó: ${e.message}`, null); }
+      return true;
+    }
     if ('agregarP' in d) {
       const rol = prompt(`¿Qué hace ${d.agregarP} en Dos Búhos? (ej. Mesera, Guía, Bar)`);
       if (rol == null) return true;
@@ -209,5 +222,5 @@ export function crearResenas(H) {
     }
     return false;
   }
-  return { pintar, dibujar, alTocar, alEscribir, alCambiar, selector: '[data-erango],[data-fe],[data-copiar-r],[data-respondida],[data-ignorar],[data-otra],[data-agregar-p]' };
+  return { pintar, dibujar, alTocar, alEscribir, alCambiar, selector: '[data-conectar-g],[data-publicar],[data-erango],[data-fe],[data-copiar-r],[data-respondida],[data-ignorar],[data-otra],[data-agregar-p]' };
 }
