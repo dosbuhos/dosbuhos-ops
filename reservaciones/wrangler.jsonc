@@ -35,7 +35,9 @@
     // Tito Alba, the chatbot on the website, Instagram and Messenger (Chatbase agent id; not a secret).
     "CHATBASE_AGENT_ID": "iM6CevefAzMzrebE3Ekam",
     // Model that grades conversations.
-    "AI_MODEL": "claude-sonnet-5-5"
+    "AI_MODEL": "claude-sonnet-5-5",
+    // Team inboxes whose sent mail marks chat follow-ups "En contacto" (src/correo.js).
+    "CORREO_BUZONES": "reservaciones@dosbuhos.com,eventos@dosbuhos.com,melanie@dosbuhos.com"
   }
   // Secrets (Worker → Settings → Variables and Secrets):
   //   None here. From the account Secrets Store: HUB_SESSION_SECRET, CHATBASE_API_KEY, ANTHROPIC_API_KEY.
