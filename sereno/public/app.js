@@ -1,6 +1,6 @@
 // Sereno's page. Everything it shows comes from /api/* (read-only). One view at a time, chosen by the address
 // (#/ahora, #/pronostico, #/satelite, #/historial/…, #/vinedo, #/datos); each view is a module in vistas/.
-import { el, tiene, hhmm, isoDe, medianoche, sumarDias, fechaDe } from './lib/fmt.js';
+import { el, tiene, hhmm, isoDe, medianoche, sumarDias, fechaDe, enF, ponerUnidad } from './lib/fmt.js';
 import { sol, diaSolar, cieloDespejado } from './lib/astro.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,6 +28,10 @@ function ponerTema() {
   $('tema-color').setAttribute('content', t === 'dia' ? '#f3f4f8' : '#0c1027');
   return cambio;
 }
+// Celsius or Fahrenheit: one tap switches every number and chart on the page.
+function ponerBotonUnidad() { const b = $('unidad'), f = enF(); b.textContent = f ? '°F' : '°C'; b.setAttribute('aria-label', f ? 'Cambiar a grados Celsius' : 'Cambiar a grados Fahrenheit'); }
+ponerBotonUnidad();
+$('unidad').addEventListener('click', () => { ponerUnidad(enF() ? 'C' : 'F'); ponerBotonUnidad(); pintar(); });
 $('tema').addEventListener('click', () => {
   // The choice holds until the sun next rises or sets; after that the page follows the sun again.
   const otro = document.documentElement.dataset.tema === 'dia' ? 'noche' : 'dia', e = sitio(), ahora = reloj();

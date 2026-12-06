@@ -1,6 +1,6 @@
 // The instruments: each one a plain SVG drawn in a 220-unit square that scales with its tile. Faces, ticks and
 // lettering take their colours from the theme (app.css, .ins-*); what they point at takes the measure's own colour.
-import { tiene, n0, n1, grados, colorTemp, paradasTemp, colorUv, esc } from '../lib/fmt.js';
+import { tiene, n0, n1, grados, colorTemp, paradasTemp, colorUv, esc, enF, verT } from '../lib/fmt.js';
 import { discoLuna } from './cielo.js';
 
 const C = 110, R = Math.PI / 180;
@@ -90,7 +90,9 @@ export function termometro({ temp, min, max, normalMin, normalMax, recMin, recMa
   const y = (v) => y1 - ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (y1 - y0);
   let s = `<defs><linearGradient id="ins-t" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y0}" y2="${y1}">${paradasTemp(lo, hi)}</linearGradient></defs>`;
   if (lo < 0) s += `<rect class="ins-helada" x="${x - 34}" y="${r1(y(0))}" width="68" height="${r1(y1 - y(0) + 4)}" rx="3"/>`;
-  for (let v = lo; v <= hi; v += 5) { s += `<line class="ins-marca${v === 0 ? ' helada' : ''}" x1="${x - 22}" x2="${x - (v % 10 === 0 ? 34 : 28)}" y1="${r1(y(v))}" y2="${r1(y(v))}"/>`; if (v % 10 === 0) s += `<text class="ins-num${v <= 0 ? ' helada' : ''}" x="${x - 38}" y="${r1(y(v) + 4)}" text-anchor="end">${String(v).replace('-', '−')}°</text>`; }
+  // Marks every 5 °C (labelled every 10), or every 10 °F (labelled every 20); positions stay in °C.
+  const fF = enF(), paso = fF ? 10 : 5, cada = fF ? 20 : 10, aC = (u) => (fF ? (u - 32) / 1.8 : u);
+  for (let u = Math.ceil(verT(lo) / paso) * paso; u <= verT(hi) + 1e-9; u += paso) { const v = aC(u), cero = Math.abs(v) < 1e-6; s += `<line class="ins-marca${cero ? ' helada' : ''}" x1="${x - 22}" x2="${x - (u % cada === 0 ? 34 : 28)}" y1="${r1(y(v))}" y2="${r1(y(v))}"/>`; if (u % cada === 0) s += `<text class="ins-num${v <= 1e-6 ? ' helada' : ''}" x="${x - 38}" y="${r1(y(v) + 4)}" text-anchor="end">${String(u).replace('-', '−')}°</text>`; }
   if (tiene(normalMin) && tiene(normalMax)) s += `<rect class="ins-normal" x="${x - 19}" y="${r1(y(normalMax))}" width="5" height="${r1(Math.max(2, y(normalMin) - y(normalMax)))}" rx="2.5"/>`;
   s += `<rect class="ins-tubo" x="${x - 9}" y="${y0 - 8}" width="18" height="${y1 - y0 + 16}" rx="9"/><circle class="ins-tubo" cx="${x}" cy="${y1 + 18}" r="17"/>`;
   if (tiene(temp)) s += `<rect x="${x - 4.5}" y="${r1(y(temp))}" width="9" height="${r1(y1 - y(temp) + 12)}" rx="4.5" fill="url(#ins-t)"/><circle cx="${x}" cy="${y1 + 18}" r="12" fill="${colorTemp(Math.max(lo, temp))}"/>`;

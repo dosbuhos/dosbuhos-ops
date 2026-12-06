@@ -1,15 +1,11 @@
-// What is coming: frost nights first, then day by day with both sources side by side, hour by hour, and how well
-// each source has done against the station.
-import { poner, el, tiene, n0, n1, grados, signo, hhmm, isoDe, medianoche, fechaCorta, fechaDe, mayus, hace, colorTemp, gradienteTemp, diaCorto, sumarDias, DIAS, DIA3, MES3, plural } from '../lib/fmt.js';
+// What is coming: frost nights first, then a compact list of days (like any 10-day forecast), then hour by hour.
+import { poner, el, tiene, n0, grados, gradosD, hhmm, medianoche, fechaDe, mayus, gradienteTemp, sumarDias, DIAS, DIA3 } from '../lib/fmt.js';
 import { tira, COL_PRONOSTICO as P } from '../graf/tira.js';
-import { rangos } from '../graf/barras.js';
 import { icono, copo } from '../graf/iconos.js';
-import { rumbo } from '../lib/meteo.js';
 import { sol, luna, diaSolar } from '../lib/astro.js';
 
-const NOMBRE = { met: 'MET Noruega', wu5: 'Weather Underground' };
-const diaDe = (iso, hoy) => (iso === hoy ? 'Hoy' : iso === sumarDias(hoy, 1) ? 'Mañana' : mayus(DIAS[fechaDe(iso).sem]));
 const flecha = (dir) => (tiene(dir) ? `<svg class="flecha" viewBox="0 0 12 12" style="transform:rotate(${Math.round(dir + 180)}deg)" aria-hidden="true"><path d="M6 1l3.500 8L6 7.300 2.500 9z"/></svg>` : '');
+const nombreDia = (iso, hoy) => (iso === hoy ? 'Hoy' : mayus(DIA3[fechaDe(iso).sem]));
 
 export async function pintar(caja, ctx, _partes, vigente) {
   const a = ctx.S.ahora, e = ctx.sitio(), ahora = a?.ahora || Date.now() / 1000;
@@ -17,67 +13,59 @@ export async function pintar(caja, ctx, _partes, vigente) {
   const [pron, clima, serie] = await Promise.all([ctx.pedir('pronostico'), ctx.pedir('clima').catch(() => null), ctx.pedir(`serie?desde=${desde}`).catch(() => null)]);
   if (!vigente()) return;
   const hoy = pron.hoy, dias = pron.dias.filter((d) => d.met || d.wu), horas = pron.horas.filas;
-  if (!dias.length) { poner(caja, cabeza(pron, ahora), el('p', { class: 'vacio', text: pron.fuentes.met?.error || pron.fuentes.wu5?.error ? 'El pronóstico no se pudo leer. Se intenta de nuevo cada media hora.' : 'El pronóstico se lee por primera vez en unos minutos.' })); return; }
+  if (!dias.length) { poner(caja, el('p', { class: 'vacio', text: pron.fuentes.met?.error || pron.fuentes.wu5?.error ? 'El pronóstico no se pudo leer. Se intenta de nuevo cada media hora.' : 'El pronóstico se lee por primera vez en unos minutos.' })); return; }
 
   // ---- Frost nights ----
   const aj = pron.ajuste, heladas = pron.heladas;
-  const bloqueHelada = heladas.length ? el('section', { class: 'bloque' },
-    el('div', { class: 'cabeza' }, el('div', {}, el('h2', { class: 'titulo', text: heladas.some((h) => h.nivel === 'helada') ? 'Noches de helada' : 'Noches al borde de la helada' }),
-      el('p', { class: 'bajada', text: aj.listo ? `El pronóstico es para un punto de una malla de 9 km y aquí sale más frío. En las últimas ${aj.noches} noches medidas la mínima real fue ${n1(aj.sesgo_min)}° más baja que la pronosticada; Sereno resta esa diferencia.` : 'Sereno todavía no ha comparado suficientes noches con la estación, así que avisa con margen: riesgo si el pronóstico baja de 4°, helada si baja de 1°.' }))),
-    el('ul', { class: 'heladas' }, heladas.map((h) => el('li', { class: h.nivel, html: copo }, el('div', {},
-      el('b', {}, `${mayus(DIAS[fechaDe(h.fecha).sem])} ${fechaDe(h.fecha).d}`, el('span', { class: 'h-min', text: grados(h.min) }), h.a_las ? el('small', { text: ` hacia las ${hhmm(h.a_las)}` }) : null),
-      el('span', { text: [aj.listo ? `modelo ${grados(h.min_modelo)}` : null, tiene(h.viento) ? (h.viento < 6 ? 'casi sin viento' : `viento ${n0(h.viento)} km/h`) : null, tiene(h.nubes) ? (h.nubes < 25 ? 'despejado' : h.nubes < 70 ? 'algo de nube' : 'cubierto') : null].filter(Boolean).join(' · ') }))))),
-    heladas.some((h) => tiene(h.viento) && tiene(h.nubes) && h.viento < 8 && h.nubes < 30) ? el('p', { class: 'nota', style: 'margin-top:10px', text: 'Despejado y en calma es como más enfría al ras del suelo: el aire frío se asienta en lo bajo del viñedo.' }) : null) : null;
+  // One short alert; the day list below marks the same nights.
+  const corta = (h) => `${DIA3[fechaDe(h.fecha).sem]} ${fechaDe(h.fecha).d} (${grados(h.min, 0)})`, fuertes = heladas.filter((h) => h.nivel === 'helada'), riesgos = heladas.filter((h) => h.nivel !== 'helada');
+  const bloqueHelada = heladas.length ? el('section', { class: `aviso-helada${fuertes.length ? ' helada' : ''}` }, el('span', { class: 'hc-copo', html: copo }), el('div', {},
+    fuertes.length ? el('p', {}, el('b', { text: 'Helada: ' }), fuertes.map(corta).join(', ')) : null,
+    riesgos.length ? el('p', {}, el('b', { text: 'Riesgo de helada: ' }), riesgos.map(corta).join(', ')) : null,
+    el('small', { text: aj.listo ? `Corregido con la estación (aquí ${gradosD(Math.abs(aj.sesgo_min))} más ${aj.sesgo_min >= 0 ? 'frío' : 'templado'} que el modelo).` : `Con margen: riesgo bajo ${grados(4, 0)}, helada bajo ${grados(1, 0)}.` }))) : null;
 
-  // ---- Day by day ----
-  const temps = dias.flatMap((d) => [d.met?.tmin, d.met?.tmax, d.wu?.tmin, d.wu?.tmax]).filter(tiene), lo = Math.floor(Math.min(...temps) - 1), hi = Math.ceil(Math.max(...temps) + 1), pct = (v) => ((v - lo) / (hi - lo)) * 100;
+  // ---- Day by day: one line each ----
+  // Today's bar covers the whole day: what the station has already measured plus what is still forecast.
+  const medido = a?.hoy === hoy ? a.dia : null, ahoraT = a?.lectura && a.lectura.hace_s < 3600 ? a.lectura.temp_c : null;
+  const rangoDe = (d) => {
+    const m = d.met || d.wu; let lo = tiene(m.tmin) && aj.listo && tiene(aj.sesgo_min) ? m.tmin - aj.sesgo_min : m.tmin, hi = m.tmax;
+    if (d.fecha === hoy && medido) { lo = [lo, medido.temp_min_c].filter(tiene).reduce((x, y) => Math.min(x, y), Infinity); hi = [hi, medido.temp_max_c].filter(tiene).reduce((x, y) => Math.max(x, y), -Infinity); }
+    return [Number.isFinite(lo) ? lo : null, Number.isFinite(hi) ? hi : null];
+  };
+  const temps = dias.flatMap(rangoDe).filter(tiene), lo = Math.floor(Math.min(...temps) - 1), hi = Math.ceil(Math.max(...temps) + 1), pct = (v) => ((v - lo) / (hi - lo)) * 100;
   const filas = dias.map((d) => {
-    const m = d.met || d.wu, n = ctx.normalDe(clima, d.fecha), fria = heladas.find((h) => h.fecha === d.fecha), f = fechaDe(d.fecha), parcial = d.fecha === hoy && d.met && !d.met.entero;
-    const rango = tiene(m.tmin) && tiene(m.tmax) ? el('div', { class: 'rango' }, el('span', { class: `rango-min${fria ? ` ${fria.nivel}` : ''}`, text: grados(m.tmin, 0) }),
-      el('div', { class: 'rango-pista' }, n ? el('i', { class: 'rango-normal', style: `left:${pct(Math.max(lo, n.min)).toFixed(1)}%;width:${(pct(Math.min(hi, n.max)) - pct(Math.max(lo, n.min))).toFixed(1)}%` }) : null,
-        el('i', { class: 'rango-color', style: `background:${gradienteTemp(lo, hi)};clip-path:inset(0 ${(100 - pct(m.tmax)).toFixed(1)}% 0 ${pct(m.tmin).toFixed(1)}% round 6px)` })),
-      el('span', { class: 'rango-max', text: grados(m.tmax, 0) })) : el('div', {});
-    const lluvia = tiene(m.lluvia) && m.lluvia >= 0.2 || (m.prob ?? 0) >= 25 ? el('span', { class: 'p-lluvia' }, tiene(m.prob) ? el('b', { text: `${n0(m.prob)} %` }) : null, tiene(m.lluvia) && m.lluvia >= 0.1 ? ` ${n1(m.lluvia)} mm` : '') : el('span', { class: 'p-seco', text: 'Seco' });
+    const m = d.met || d.wu, [tmin, tmax] = rangoDe(d), n = ctx.normalDe(clima, d.fecha), fria = heladas.find((h) => h.fecha === d.fecha), f = fechaDe(d.fecha);
+    const prob = Math.max(m.prob ?? 0, d.wu?.prob ?? 0), llueve = prob >= 20 || (m.lluvia ?? 0) >= 0.5;
+    const rango = tiene(tmin) && tiene(tmax) ? el('div', { class: 'rango' }, el('span', { class: `rango-min${fria ? ` ${fria.nivel}` : ''}`, text: grados(tmin, 0) }),
+      el('div', { class: 'rango-pista' }, el('i', { class: 'rango-color', style: `background:${gradienteTemp(lo, hi)};clip-path:inset(0 ${(100 - pct(tmax)).toFixed(1)}% 0 ${pct(tmin).toFixed(1)}% round 6px)` }),
+        d.fecha === hoy && tiene(ahoraT) ? el('b', { class: 'rango-ahora', style: `left:${pct(Math.min(tmax, Math.max(tmin, ahoraT))).toFixed(1)}%`, title: `Ahora ${grados(ahoraT)}` }) : null),
+      el('span', { class: 'rango-max', text: grados(tmax, 0) })) : el('div', {});
     const dn = d.wu?.dia, nn = d.wu?.noche, sl = e ? diaSolar(medianoche(d.fecha), e.lat, e.lon) : null, l = e ? luna(medianoche(d.fecha) + 79_200, e.lat, e.lon) : null;
     return el('details', { class: `dia-p${fria ? ` ${fria.nivel}` : ''}` },
       el('summary', {},
-        el('span', { class: 'p-dia' }, el('b', { text: diaDe(d.fecha, hoy) }), el('small', { text: `${f.d} ${MES3[f.m - 1]}${parcial ? ' · lo que queda' : ''}` })),
-        el('span', { class: 'p-icono', html: icono(m.tipo) }), el('span', { class: 'p-frase', text: m.frase || '' }), lluvia, rango,
-        el('span', { class: 'p-viento', html: flecha(m.dir) }, tiene(m.viento) ? `${n0(m.viento)}` : '—', el('small', { text: tiene(m.racha) ? ` · ${n0(m.racha)} km/h` : ' km/h' }))),
+        el('span', { class: 'p-dia' }, el('b', { text: nombreDia(d.fecha, hoy) }), d.fecha === hoy ? null : el('small', { text: String(f.d) })),
+        el('span', { class: 'p-icono', title: m.frase || '' }, el('span', { html: icono(m.tipo) }), llueve ? el('small', { text: `${n0(prob || 0)}%` }) : null),
+        rango,
+        el('span', { class: 'p-viento', html: flecha(m.dir) }, tiene(m.viento) ? n0(m.viento) : '—', el('small', { text: ' km/h' }))),
       el('div', { class: 'p-detalle' },
-        fria ? el('p', { class: 'p-aviso', text: `${fria.nivel === 'helada' ? 'Helada probable' : 'Riesgo de helada'}: ${grados(fria.min)} en la estación${aj.listo ? ` (el modelo dice ${grados(fria.min_modelo)})` : ''}${fria.a_las ? `, hacia las ${hhmm(fria.a_las)}` : ''}.` }) : null,
-        d.wu?.texto ? el('p', { class: 'p-texto', text: d.wu.texto }) : null,
+        fria ? el('p', { class: 'p-aviso', text: `${fria.nivel === 'helada' ? 'Helada probable' : 'Riesgo de helada'}: ${grados(fria.min)}${fria.a_las ? ` hacia las ${hhmm(fria.a_las)}` : ''}.` }) : null,
+        d.wu?.texto ? el('p', { class: 'p-texto', text: d.wu.texto }) : m.frase ? el('p', { class: 'p-texto', text: m.frase }) : null,
         dn?.texto || nn?.texto ? el('p', { class: 'nota' }, dn?.texto ? [el('b', { text: 'De día. ' }), dn.texto, ' '] : null, nn?.texto ? [el('b', { text: 'De noche. ' }), nn.texto] : null) : null,
         el('p', { class: 'nota' }, [
-          d.met && d.wu && tiene(d.wu.tmax) ? `Weather Underground dice ${grados(d.wu.tmin, 0)} a ${grados(d.wu.tmax, 0)}${tiene(d.wu.prob) ? ` y ${n0(d.wu.prob)} % de lluvia` : ''}.` : null,
-          n ? `Lo normal para la fecha: ${grados(n.min, 0)} a ${grados(n.max, 0)}.` : null,
-          tiene(m.nubes) ? `Cielo cubierto al ${n0(m.nubes)} %.` : null, tiene(m.uv) ? `UV máximo ${n0(m.uv)}.` : null, tiene(m.humedad) ? `Humedad media ${n0(m.humedad)} %.` : null,
+          n ? `Normal: ${grados(n.min, 0)} a ${grados(n.max, 0)}.` : null,
+          llueve ? `Lluvia ${n0(prob)} %${tiene(m.lluvia) && m.lluvia >= 0.1 ? `, ${m.lluvia < 1 ? '<1' : n0(m.lluvia)} mm` : ''}.` : null,
+          tiene(m.viento) ? `Viento ${n0(m.viento)} km/h${tiene(m.racha) ? `, rachas de ${n0(m.racha)}` : ''}.` : null,
+          tiene(m.nubes) ? `Nubes ${n0(m.nubes)} %.` : null, tiene(m.uv) ? `UV ${n0(m.uv)}.` : null, tiene(m.humedad) ? `Humedad ${n0(m.humedad)} %.` : null,
           sl?.salida ? `Sol de ${hhmm(sl.salida)} a ${hhmm(sl.puesta)}.` : null, l ? `${l.nombre}, ${Math.round(l.luz * 100)} %.` : null].filter(Boolean).join(' '))));
   });
 
   // ---- Hour by hour ----
-  const lienzo = el('div', { class: 'lienzo con-iconos' }), fin = horas.length ? horas.at(-1)[0] : ahora + 86_400;
+  const lienzo = el('div', { class: 'lienzo con-iconos' }), fin = horas.length ? horas.at(-1)[0] : ahora + 86_400, hayHoras = horas.length > 0;
 
-  // ---- How the forecast has done ----
-  const porFuente = new Map(); for (const p of pron.puntaje) { if (!porFuente.has(p.fuente)) porFuente.set(p.fuente, []); porFuente.get(p.fuente).push(p); }
-  const lienzoPares = el('div', { class: 'lienzo' });
-  const puntaje = el('section', { class: 'bloque' }, el('div', { class: 'cabeza' }, el('div', {}, el('h2', { class: 'titulo', text: '¿Qué tan bien le atina?' }),
-    el('p', { class: 'bajada', text: 'Cada madrugada Sereno guarda el pronóstico y después lo compara con lo que midió la estación. Sirve para saber cuánto creerle, y para corregir el aviso de helada.' }))),
-  porFuente.size ? [
-    el('div', { class: 'puntajes' }, [...porFuente].map(([fuente, l]) => el('div', { class: 'tabla-caja' }, el('h3', { class: 'subtitulo', text: NOMBRE[fuente] }), el('table', { class: 'tabla' },
-      el('thead', {}, el('tr', {}, ...['Con', 'Máxima', 'Mínima', 'Lluvia'].map((t) => el('th', { text: t })))),
-      el('tbody', {}, l.filter((p) => p.dias <= 4).map((p) => el('tr', {}, el('td', { text: p.dias === 0 ? 'mismo día' : plural(p.dias, 'día', 'días') }),
-        el('td', {}, el('b', { text: `±${n1(p.error_max)}°` }), el('small', { text: ` ${signo(p.sesgo_max)}` })), el('td', {}, el('b', { text: `±${n1(p.error_min)}°` }), el('small', { text: ` ${signo(p.sesgo_min)}` })), el('td', { text: `${p.lluvia_bien}/${p.n}` })))))))),
-    el('p', { class: 'nota', text: '± es el error medio en grados. El número con signo dice hacia dónde falla: + es que el pronóstico se quedó corto de frío y la realidad salió más fría. «Lluvia» cuenta los días en que acertó si llovería (1 mm o más) o no.' }),
-    pron.pares.length ? [el('h3', { class: 'subtitulo', text: 'El pronóstico de un día antes contra lo medido' }), lienzoPares, el('div', { class: 'leyenda' }, el('span', {}, el('i', { class: 'c-temp' }), 'Lo que midió la estación, de la mínima a la máxima'), el('span', {}, el('i', { class: 'rg-pron-i' }), 'Lo que decía MET Noruega el día anterior'))] : null,
-  ] : el('p', { class: 'vacio', text: 'Todavía no hay pronósticos que comparar. La primera comparación sale mañana y la tabla se llena sola con los días.' }));
-
-  const hayHoras = horas.length > 0;
-  poner(caja, cabeza(pron, ahora), bloqueHelada,
-    el('section', { class: 'bloque' }, el('div', { class: 'cabeza' }, el('div', {}, el('h2', { class: 'titulo', text: 'Día por día' }), el('p', { class: 'bajada', text: `${pron.dias[0]?.met ? 'Números de MET Noruega' : 'Números de Weather Underground'}; la barra va de la mínima a la máxima, con el color de la temperatura, sobre lo normal para la fecha en gris. Toca un día para ver el detalle.` }))), el('div', { class: 'dias-p' }, filas)),
-    hayHoras ? el('section', { class: 'bloque' }, el('div', { class: 'cabeza' }, el('div', {}, el('h2', { class: 'titulo', text: 'Hora por hora' }), el('p', { class: 'bajada', text: 'Dos días hora por hora y después cada seis horas. La franja gris es el margen que el propio modelo se da.' }))), lienzo) : null,
-    puntaje,
-    el('p', { class: 'nota creditos' }, 'Pronóstico por hora: ', el('a', { href: 'https://www.met.no/en', rel: 'noopener', target: '_blank', text: 'MET Norway' }), ' (CC BY 4.0), tomado de api.met.no. Pronóstico de cinco días y textos: The Weather Company, con la llave de la estación en Weather Underground.'));
+  poner(caja, bloqueHelada,
+    el('section', { class: 'bloque' }, el('h2', { class: 'titulo', text: `${dias.length} días` }), el('div', { class: 'dias-p' }, filas)),
+    hayHoras ? el('section', { class: 'bloque' }, el('h2', { class: 'titulo', text: 'Hora por hora' }), lienzo) : null,
+    el('p', { class: 'nota creditos' }, 'Pronóstico: ', el('a', { href: 'https://www.met.no/en', rel: 'noopener', target: '_blank', text: 'MET Norway' }), ' (CC BY 4.0) y The Weather Company.'));
 
   if (hayHoras) {
     const nubes = ctx.hacerNubes(serie, pron, e, a?.sol?.k || 1);
@@ -91,11 +79,4 @@ export async function pintar(caja, ctx, _partes, vigente) {
     }
     lienzo.prepend(fila);
   }
-  if (pron.pares.length && lienzoPares.isConnected) lienzoPares.innerHTML = rangos({ ancho: lienzoPares.clientWidth || 320, alto: 200, datos: pron.pares.map((p) => ({ et: String(fechaDe(p.fecha).d), lo: p.min_m, hi: p.max_m, plo: p.min_p, phi: p.max_p, t: `${DIA3[fechaDe(p.fecha).sem]} ${fechaCorta(p.fecha)}`,
-    s: `${grados(p.min_m)} a ${grados(p.max_m)}|medido\n${grados(p.min_p)} a ${grados(p.max_p)}|pronosticado un día antes\n${signo(p.min_p - p.min_m)}° y ${signo(p.max_p - p.max_m)}°|de error en mínima y máxima` })), cada: pron.pares.length > 16 && window.innerWidth < 500 ? 2 : 1 });
-}
-
-function cabeza(pron, ahora) {
-  const f = pron.fuentes, linea = ['met', 'wu5'].map((k) => (f[k]?.leido ? `${NOMBRE[k]}, leído ${hace(ahora - f[k].leido)}` : f[k]?.error ? `${NOMBRE[k]}: sin respuesta` : null)).filter(Boolean).join(' · ');
-  return el('div', { class: 'cabeza' }, el('div', {}, el('h1', { class: 'titulo grande', text: 'Lo que viene' }), el('p', { class: 'bajada', text: linea || 'Todavía sin leer.' })));
 }

@@ -1,6 +1,6 @@
 // Everything the station has measured, by the month, by the year and all of it, each set against what is normal
 // for the place (the area's climate since 1981, moved to the station's own spot).
-import { poner, el, tiene, n0, n1, grados, signo, hhmm, fechaCorta, fechaDe, mayus, colorTemp, colorLluvia, colorCantidad, sumarDias, diasDelMes, dos, DIA3, MES3, MESES, plural, horasMin, mezcla } from '../lib/fmt.js';
+import { poner, el, tiene, n0, n1, grados, signo, hhmm, fechaCorta, fechaDe, mayus, colorTemp, colorLluvia, colorCantidad, sumarDias, diasDelMes, dos, DIA3, MES3, MESES, plural, horasMin, mezcla, signoD } from '../lib/fmt.js';
 import { rangos, columnas, lineas, rosaVientos, franjas, desvios } from '../graf/barras.js';
 
 const MODOS = { mes: 'Mes', anio: 'Año', todo: 'San Miguel' };
@@ -14,7 +14,7 @@ function resumen(dias, normalLluvia, normalT) {
   const fx = extremo(dias, 'tmax', true), fn = extremo(dias, 'tmin', false), ll = suma(dias.map((d) => d.lluvia)), mojados = dias.filter((d) => d.lluvia >= 1).length, heladas = dias.filter((d) => tiene(d.tmin) && d.tmin <= 0).length;
   const racha = extremo(dias, 'racha', true), sol = suma(dias.map((d) => d.sol_h)), agua = suma(dias.map((d) => d.et0)), tm = dias.filter((d) => tiene(d.tmax) && tiene(d.tmin)), media = tm.length ? suma(tm.map((d) => (d.tmax + d.tmin) / 2)) / tm.length : null;
   return el('div', { class: 'cifras' },
-    cifra('Temperatura media', grados(media), tiene(normalT) && tiene(media) ? `${signo(media - normalT)}° contra lo normal` : null),
+    cifra('Temperatura media', grados(media), tiene(normalT) && tiene(media) ? `${signoD(media - normalT)}° contra lo normal` : null),
     cifra('La más alta', fx ? el('span', { style: `color:${colorTemp(fx.tmax)}`, text: grados(fx.tmax) }) : '—', fx ? `${fechaCorta(fx.fecha)}${fx.tmax_at ? `, ${hhmm(fx.tmax_at)}` : ''}` : null),
     cifra('La más baja', fn ? el('span', { style: `color:${colorTemp(fn.tmin)}`, text: grados(fn.tmin) }) : '—', fn ? `${fechaCorta(fn.fecha)}${fn.tmin_at ? `, ${hhmm(fn.tmin_at)}` : ''}` : null),
     cifra('Lluvia', `${n1(ll)} mm`, tiene(normalLluvia) && normalLluvia > 0 ? `${n0((ll / normalLluvia) * 100)} % de lo normal (${n0(normalLluvia)} mm)` : `${plural(mojados, 'día', 'días')} con lluvia`),
@@ -124,7 +124,7 @@ export async function pintar(caja, ctx, partes, vigente) {
     if (c) {
       const enteros = c.anios.filter((x) => x.entero), ref = enteros.filter((x) => x.a >= c.base[0] && x.a <= c.base[1]), media = suma(ref.map((x) => (x.tmax + x.tmin) / 2)) / ref.length, nLl = suma(c.mes.lluvia), n = ctx.S.estado ? null : null;
       const tono = (v) => (v >= 0 ? mezcla('#f4d9c8', '#b3152a', Math.min(1, v / 1.4)) : mezcla('#cfe0f5', '#1d4ea8', Math.min(1, -v / 1.4)));
-      lf.innerHTML = franjas({ ancho: lf.clientWidth || 320, alto: 150, color: tono, datos: enteros.map((x) => { const t = (x.tmax + x.tmin) / 2; return { v: t - media, et: String(x.a), t: String(x.a), s: `${grados(t)}|media del año\n${signo(t - media)}°|contra ${c.base[0]}–${c.base[1]}` }; }) });
+      lf.innerHTML = franjas({ ancho: lf.clientWidth || 320, alto: 150, color: tono, datos: enteros.map((x) => { const t = (x.tmax + x.tmin) / 2; return { v: t - media, et: String(x.a), t: String(x.a), s: `${grados(t)}|media del año\n${signoD(t - media)}°|contra ${c.base[0]}–${c.base[1]}` }; }) });
       ll.innerHTML = columnas({ ancho: ll.clientWidth || 320, alto: 170, unidad: 'Lluvia del año, mm', cada: window.innerWidth < 720 ? 10 : 5, datos: enteros.map((x) => ({ et: String(x.a), v: x.lluvia, n: null, color: colorLluvia(x.lluvia, Math.max(...enteros.map((y) => y.lluvia)) * 1.1), t: String(x.a), s: `${n0(x.lluvia)} mm|lluvia\n${n0((x.lluvia / nLl) * 100)} %|de lo normal (${n0(nLl)} mm)` })) });
       const m0 = (m) => ctx.normalDe(clima, `2025-${dos(m + 1)}-15`);
       lclima.innerHTML = rangos({ ancho: lclima.clientWidth || 320, alto: 190, datos: MES3.map((t, m) => { const x = m0(m); return { et: t, lo: x?.min, hi: x?.max, t: mayus(MESES[m]), s: `${grados(x?.min)} a ${grados(x?.max)}|mínima y máxima normales\n${n0(c.mes.lluvia[m])} mm|lluvia normal, en ${n0(c.mes.dias[m])} días|c-lluvia` }; }) })
@@ -148,7 +148,7 @@ function alfombra(caja, al, lista, ctx) {
   const meses = el('div', { class: 'alf-meses', style: `margin-left:${ml}px;width:${w}px` }, MES3.map((t, m) => el('span', { style: `left:${((lista.findIndex((x) => Number(x.fecha.slice(5, 7)) === m + 1) + 15) / n) * 100}%`, text: t })));
   const leer = (ev) => { const r = cv.getBoundingClientRect(), i = Math.min(n - 1, Math.max(0, Math.floor(((ev.clientX - r.left) / r.width) * n))), k = Math.min(23, Math.max(0, Math.floor(((ev.clientY - r.top) / r.height) * 24))), v = porDia.get(lista[i].fecha)?.[k]; ctx.mostrarGlobo(`${DIA3[fechaDe(lista[i].fecha).sem]} ${fechaCorta(lista[i].fecha)}, ${k}:00`, [tiene(v) ? { color: colorTemp(v), valor: grados(v), et: 'temperatura media de la hora' } : { valor: 'Sin dato' }], ev.clientX, ev.clientY); };
   cv.addEventListener('pointermove', leer); cv.addEventListener('pointerdown', leer); cv.addEventListener('pointerleave', () => ctx.quitarGlobo());
-  const escala = el('div', { class: 'leyenda' }, [-5, 0, 5, 10, 15, 20, 25, 30].map((t) => el('span', {}, el('i', { class: 'cuadro', style: `background:${colorTemp(t === 0 ? -0.1 : t)}` }), t === 0 ? '0° y menos' : `${t}°`)));
+  const escala = el('div', { class: 'leyenda' }, [-5, 0, 5, 10, 15, 20, 25, 30].map((t) => el('span', {}, el('i', { class: 'cuadro', style: `background:${colorTemp(t === 0 ? -0.1 : t)}` }), t === 0 ? `${grados(0, 0)} y menos` : grados(t, 0))));
   poner(caja, ejes, cv, meses, escala);
 }
 

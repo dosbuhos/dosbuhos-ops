@@ -1,5 +1,5 @@
 // The vineyard's numbers: what the season has added up (heat, winter chill, water) and how cold the nights got.
-import { poner, el, tiene, n0, n1, grados, signo, fechaCorta, fechaDe, sumarDias, dos, DIA3, MES3, plural, horasMin, hhmm, colorTemp } from '../lib/fmt.js';
+import { poner, el, tiene, n0, n1, grados, signo, fechaCorta, fechaDe, sumarDias, dos, DIA3, MES3, plural, horasMin, hhmm, colorTemp, escalaT, verD, gradosD } from '../lib/fmt.js';
 import { columnas, lineas } from '../graf/barras.js';
 import { dpv, deltaT } from '../lib/meteo.js';
 import { indices, claseGst, claseWinkler, escalas, parecidos } from '../lib/vino.js';
@@ -76,14 +76,14 @@ function pintarRegiones(caja, reg, ctx, clima) {
   fuente.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-f]'); if (b && !b.disabled) { fuenteAqui = b.dataset.f; pintarRegiones(caja, reg, ctx, clima); } });
   const g = (v) => grados(v), mm = (v) => `${n0(v)} mm`;
   const dif = (v, mas, menos, fmt) => [el('b', { text: fmt(Math.abs(v)) }), ` ${v >= 0 ? mas : menos}`];
-  const loiraTxt = loira.length ? [`Contra el Loira (promedio de ${loira.map((x) => x.r.nombre.replace('Loira: ', '')).join(', ')}): la temporada aquí es `, ...dif(aqui.gst - prom((x) => x.gst), 'más cálida', 'más fresca', (v) => `${n1(v)}°`),
-    '; en la madurez hay ', ...dif(aqui.madurez.rango - prom((x) => x.madurez.rango), 'más', 'menos', (v) => `${n1(v)}°`), ' de diferencia entre día y noche, ', ...dif(aqui.madurez.lluvia - prom((x) => x.madurez.lluvia), 'más', 'menos', (v) => `${n0(v)} mm`),
+  const loiraTxt = loira.length ? [`Contra el Loira (promedio de ${loira.map((x) => x.r.nombre.replace('Loira: ', '')).join(', ')}): la temporada aquí es `, ...dif(aqui.gst - prom((x) => x.gst), 'más cálida', 'más fresca', (v) => gradosD(v)),
+    '; en la madurez hay ', ...dif(aqui.madurez.rango - prom((x) => x.madurez.rango), 'más', 'menos', (v) => gradosD(v)), ' de diferencia entre día y noche, ', ...dif(aqui.madurez.lluvia - prom((x) => x.madurez.lluvia), 'más', 'menos', (v) => `${n0(v)} mm`),
     ' de lluvia y ', ...dif(((aqui.sol / prom((x) => x.sol)) - 1) * 100, 'más', 'menos', (v) => `${n0(v)} %`), ` de sol. El más parecido de los tres queda en el puesto ${todas.indexOf(loira.reduce((a, b) => (b.p > a.p ? b : a))) + 1} de ${todas.length}.`] : null;
   const lista = el('ul', { class: 'parecidos' }, top.map((x, i) => el('li', {},
     el('span', { class: 'p-nombre' }, el('b', { text: x.r.nombre }), el('small', { text: `cosecha en ${MESES[x.r.cosecha - 1]} · ${claseGst(x.gst).toLowerCase()} · ${g(x.gst)} en temporada` })),
     el('span', { class: 'p-barra' }, el('i', { style: `width:${x.p}%` })), el('span', { class: 'p-num', text: `${x.p} %` }))));
   const lienzo = el('div', { class: 'lienzo' });
-  const fila = (x, cls = '') => el('tr', { class: cls }, el('td', { text: x.r.nombre }), el('td', { text: g(x.gst) }), el('td', { text: n0(x.gdd) }), el('td', { text: n0(x.huglin) }), el('td', { text: g(x.madurez.t) }), el('td', { text: g(x.madurez.rango) }), el('td', { text: g(x.madurez.noches) }), el('td', { text: mm(x.madurez.lluvia) }), el('td', { text: n1(x.sol) }), el('td', { text: cls ? '—' : `${x.p} %` }));
+  const fila = (x, cls = '') => el('tr', { class: cls }, el('td', { text: x.r.nombre }), el('td', { text: g(x.gst) }), el('td', { text: n0(x.gdd) }), el('td', { text: n0(x.huglin) }), el('td', { text: g(x.madurez.t) }), el('td', { text: gradosD(x.madurez.rango) }), el('td', { text: g(x.madurez.noches) }), el('td', { text: mm(x.madurez.lluvia) }), el('td', { text: n1(x.sol) }), el('td', { text: cls ? '—' : `${x.p} %` }));
   const tabla = el('details', { class: 'mas-tabla' }, el('summary', { text: `Ver las ${todas.length} regiones con sus números` }), el('div', { class: 'tabla-caja' }, el('table', { class: 'tabla regiones-t' },
     el('thead', {}, el('tr', {}, ...['Región', 'Temporada', 'Grados día', 'Huglin', 'Madurez', 'Día-noche', 'Noches', 'Lluvia', 'Sol', 'Parecido'].map((t) => el('th', { text: t })))),
     el('tbody', {}, fila(aqui, 'fuerte'), todas.map((x) => fila(x))))));
@@ -92,7 +92,7 @@ function pintarRegiones(caja, reg, ctx, clima) {
     el('div', { class: 'cifras' },
       cifra('Temperatura de la temporada', g(aqui.gst), `${claseGst(aqui.gst)} (Jones)`), cifra('Grados día', n0(aqui.gdd), `${claseWinkler(aqui.gdd)} de Winkler`),
       cifra('Índice de Huglin', n0(aqui.huglin), aqui.huglin < 1800 ? 'frío' : aqui.huglin < 2100 ? 'templado' : aqui.huglin < 2400 ? 'templado cálido' : aqui.huglin < 3000 ? 'cálido' : 'muy cálido'),
-      cifra('Madurez', g(aqui.madurez.t), `${g(aqui.madurez.rango)} entre día y noche · noches de ${g(aqui.madurez.noches)}`)),
+      cifra('Madurez', g(aqui.madurez.t), `${gradosD(aqui.madurez.rango)} entre día y noche · noches de ${g(aqui.madurez.noches)}`)),
     el('h3', { class: 'subtitulo', text: 'Las más parecidas' }), el('p', { class: 'nota', style: 'margin:-4px 0 10px', text: 'El porcentaje es relativo: 100 sería el mismo clima y 0 la región menos parecida de todas.' }), lista,
     loiraTxt ? el('p', { class: 'nota loira' }, loiraTxt) : null,
     el('h3', { class: 'subtitulo', text: 'Calor de la temporada contra diferencia entre día y noche en la madurez' }), lienzo,
@@ -104,12 +104,12 @@ function pintarRegiones(caja, reg, ctx, clima) {
 
 function dispersion(caja, aqui, todas, top) {
   const ancho = caja.clientWidth || 320, alto = ancho < 520 ? 300 : 380, ml = 40, mr = 14, mt = 16, mb = 34, w = ancho - ml - mr, h = alto - mt - mb, puntos = [aqui, ...todas];
-  const ex = escala(Math.min(...puntos.map((x) => x.gst)) - 0.5, Math.max(...puntos.map((x) => x.gst)) + 0.5, 5), ey = escala(Math.min(...puntos.map((x) => x.madurez.rango)) - 0.5, Math.max(...puntos.map((x) => x.madurez.rango)) + 0.5, 4);
+  const ex = escalaT(escala, Math.min(...puntos.map((x) => x.gst)) - 0.5, Math.max(...puntos.map((x) => x.gst)) + 0.5, 5), ey = escala(Math.min(...puntos.map((x) => x.madurez.rango)) - 0.5, Math.max(...puntos.map((x) => x.madurez.rango)) + 0.5, 4);
   const x = (v) => ml + ((v - ex.min) / (ex.max - ex.min)) * w, y = (v) => mt + h - ((v - ey.min) / (ey.max - ey.min)) * h, rr = (mm) => 3 + Math.min(9, Math.sqrt(mm) * 0.55);
   let s = `<svg width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" role="group" aria-label="Regiones por calor de la temporada y diferencia entre día y noche">`;
   for (const [a, b, t] of [[13, 15, 'Fresco'], [15, 17, 'Intermedio'], [17, 19, 'Cálido'], [19, 21, 'Caluroso'], [21, 24, 'Muy caluroso']]) { const xa = Math.max(ml, x(a)), xb = Math.min(ml + w, x(b)); if (xb - xa > 4) s += `<rect class="${(a / 2) % 2 ? 'jones-a' : 'jones-b'}" x="${xa.toFixed(1)}" y="${mt}" width="${(xb - xa).toFixed(1)}" height="${h}"/>${xb - xa > 46 ? `<text class="tira-nota" x="${((xa + xb) / 2).toFixed(1)}" y="${mt + 11}" text-anchor="middle">${t}</text>` : ''}`; }
-  for (const v of ex.pasos) s += `<text class="tira-eje" x="${x(v).toFixed(1)}" y="${alto - 18}" text-anchor="middle">${n0(v)}°</text>`;
-  for (const v of ey.pasos) s += `<line class="tira-rej" x1="${ml}" x2="${ml + w}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="tira-eje" x="${ml - 6}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${n0(v)}°</text>`;
+  for (const v of ex.pasos) s += `<text class="tira-eje" x="${x(v).toFixed(1)}" y="${alto - 18}" text-anchor="middle">${ex.etiqueta(v)}</text>`;
+  for (const v of ey.pasos) s += `<line class="tira-rej" x1="${ml}" x2="${ml + w}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="tira-eje" x="${ml - 6}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${n0(verD(v))}°</text>`;
   s += `<text class="tira-eje" x="${ml + w}" y="${alto - 4}" text-anchor="end">temperatura media de la temporada →</text>`;
   const marcados = new Set(top.slice(0, ancho < 520 ? 4 : 6).map((p) => p.r.id));
   for (const p of todas) {
@@ -122,6 +122,6 @@ function dispersion(caja, aqui, todas, top) {
   for (const e of etiquetas) { const der = e.x < ml + w - 100; s += `<text class="reg-et" x="${(e.x + (der ? 9 : -9)).toFixed(1)}" y="${((e.ye ?? e.y) + 4).toFixed(1)}" text-anchor="${der ? 'start' : 'end'}">${esc(e.t)}</text>`; }
   const ax = x(aqui.gst), ay = y(aqui.madurez.rango);
   s += `<path class="reg-aqui" d="M${ax.toFixed(1)} ${(ay - 9).toFixed(1)}l2.6 6 6.4 .5-4.900 4.200 1.500 6.300-5.600-3.400-5.600 3.400 1.500-6.300-4.900-4.200 6.400-.5z"/><text class="reg-et aqui" x="${(ax + 11).toFixed(1)}" y="${(ay - 8).toFixed(1)}">Dos Búhos</text>`;
-  for (const p of puntos) s += `<circle class="toque" tabindex="0" cx="${x(p.gst).toFixed(1)}" cy="${y(p.madurez.rango).toFixed(1)}" r="12" data-t="${esc(p.r.nombre)}" data-s="${esc(`${grados(p.gst)}|temporada|${colorTemp(p.gst)}\n${grados(p.madurez.rango)}|entre día y noche en la madurez\n${n0(p.madurez.lluvia)} mm|lluvia en la madurez|c-lluvia\n${n1(p.sol)} kWh/m²|sol al día|c-solar${p.p !== undefined ? `\n${p.p} %|parecido con Dos Búhos` : ''}`)}" aria-label="${esc(p.r.nombre)}"/>`;
+  for (const p of puntos) s += `<circle class="toque" tabindex="0" cx="${x(p.gst).toFixed(1)}" cy="${y(p.madurez.rango).toFixed(1)}" r="12" data-t="${esc(p.r.nombre)}" data-s="${esc(`${grados(p.gst)}|temporada|${colorTemp(p.gst)}\n${gradosD(p.madurez.rango)}|entre día y noche en la madurez\n${n0(p.madurez.lluvia)} mm|lluvia en la madurez|c-lluvia\n${n1(p.sol)} kWh/m²|sol al día|c-solar${p.p !== undefined ? `\n${p.p} %|parecido con Dos Búhos` : ''}`)}" aria-label="${esc(p.r.nombre)}"/>`;
   caja.innerHTML = `${s}</svg>`;
 }

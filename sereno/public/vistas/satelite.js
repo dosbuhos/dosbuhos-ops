@@ -2,7 +2,7 @@
 // (a new image every 5 to 10 minutes; cold, high cloud tops are the brightest), colour from NASA (prettier, about an
 // hour and a half behind), rain radar from RainViewer where a radar reaches. The map library is Leaflet, served
 // from this app; nothing is asked from any of them until this view is opened.
-import { poner, el, hhmm, isoDe, DIA3, fechaDe } from '../lib/fmt.js';
+import { poner, el, hhmm, isoDe, DIA3, fechaDe, enF } from '../lib/fmt.js';
 
 const NOAA = 'https://nowcoast.noaa.gov/geoserver/satellite/wms', GIBS = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best';
 const MODOS = { ir: ['Infrarrojo en vivo', 8, 10], color: ['Color', 90, 10], visible: ['Visible (de día)', 8, 10] };   // name, minutes behind, minutes between frames
@@ -73,7 +73,7 @@ async function bucle(caja, ctx, cabeza) {
 const VISTAS = { satellite: 'Satélite', radar: 'Radar', clouds: 'Nubes', wind: 'Viento', rain: 'Lluvia', bucle: 'GOES directo' };
 const ZOOM = { satellite: 10, radar: 9, clouds: 8, wind: 9, rain: 8 };
 let elegida = 'satellite';
-const urlWindy = (e, ov) => `https://embed.windy.com/embed2.html?lat=${e.lat.toFixed(3)}&lon=${e.lon.toFixed(3)}&detailLat=${e.lat.toFixed(3)}&detailLon=${e.lon.toFixed(3)}&zoom=${ZOOM[ov]}&level=surface&overlay=${ov}&product=ecmwf&menu=&message=true&marker=true&calendar=now&pressure=${ov === 'wind' ? 'true' : ''}&type=map&location=coordinates&detail=&metricWind=km%2Fh&metricTemp=%C2%B0C&radarRange=-1`;
+const urlWindy = (e, ov) => `https://embed.windy.com/embed2.html?lat=${e.lat.toFixed(3)}&lon=${e.lon.toFixed(3)}&detailLat=${e.lat.toFixed(3)}&detailLon=${e.lon.toFixed(3)}&zoom=${ZOOM[ov]}&level=surface&overlay=${ov}&product=ecmwf&menu=&message=true&marker=true&calendar=now&pressure=${ov === 'wind' ? 'true' : ''}&type=map&location=coordinates&detail=&metricWind=km%2Fh&metricTemp=%C2%B0${enF() ? "F" : "C"}&radarRange=-1`;
 
 export async function pintar(caja, ctx) {
   const e = ctx.sitio();

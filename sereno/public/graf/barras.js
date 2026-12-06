@@ -1,7 +1,7 @@
 // Charts by the day, the month and the year: temperature ranges painted by temperature, columns from a baseline,
 // lines over a shared x, the wind rose and the stripes. Plain SVG strings drawn at the width of their box. Every mark
 // that can be read has a hit area with class "toque" (data-t the title, data-s the lines) for the page's readout.
-import { tiene, esc, n0, n1, grados, colorTemp, paradasTemp } from '../lib/fmt.js';
+import { tiene, esc, n0, n1, grados, colorTemp, paradasTemp, escalaT, signoD } from '../lib/fmt.js';
 import { escala } from './tira.js';
 
 const r1 = (n) => Math.round(n * 10) / 10;
@@ -17,11 +17,11 @@ export function rangos({ ancho, datos, alto = 210, minimo = null, maximo = null,
   const id = `rg${++serial}`, ml = 34, mr = 6, mt = 18, mb = 24, w = Math.max(160, ancho) - ml - mr, h = alto - mt - mb, n = Math.max(1, datos.length);
   const con = datos.filter((d) => tiene(d.lo) && tiene(d.hi)), todos = datos.flatMap((d) => [d.lo, d.hi, d.nlo, d.nhi, d.rlo, d.rhi, d.plo, d.phi]).filter(tiene);
   const lo0 = Math.min(...(todos.length ? todos : [0]), ...(tiene(minimo) ? [minimo] : [])), hi0 = Math.max(...(todos.length ? todos : [30]), ...(tiene(maximo) ? [maximo] : []));
-  const e = escala(lo0 - (hi0 - lo0) * (16 / h), hi0 + (hi0 - lo0) * (6 / h), 4), y = (v) => mt + h - ((v - e.min) / (e.max - e.min)) * h, banda = w / n, bw = Math.max(1.6, Math.min(16, banda - Math.max(1, Math.min(4, banda * 0.28))));
+  const e = escalaT(escala, lo0 - (hi0 - lo0) * (16 / h), hi0 + (hi0 - lo0) * (6 / h), 4), y = (v) => mt + h - ((v - e.min) / (e.max - e.min)) * h, banda = w / n, bw = Math.max(1.6, Math.min(16, banda - Math.max(1, Math.min(4, banda * 0.28))));
   const alta = con.length ? con.reduce((a, b) => (b.hi > a.hi ? b : a)) : null, baja = con.length ? con.reduce((a, b) => (b.lo < a.lo ? b : a)) : null;
   let s = `<svg width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" role="group" aria-label="Mínimas y máximas"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${r1(y(e.max))}" y2="${r1(y(e.min))}">${paradasTemp(e.min, e.max)}</linearGradient></defs>`;
   if (e.min < 0) s += `<rect class="tira-helada" x="${ml}" y="${r1(y(0))}" width="${w}" height="${r1(mt + h - y(0))}"/>`;
-  for (const v of e.pasos) s += `<line class="${v === 0 ? 'tira-cero' : 'tira-rej'}" x1="${ml}" x2="${ml + w}" y1="${r1(y(v))}" y2="${r1(y(v))}"/><text class="tira-eje${v === 0 ? ' helada' : ''}" x="${ml - 6}" y="${r1(y(v) + 3.5)}" text-anchor="end">${n0(v).replace('-', '−')}°</text>`;
+  for (const v of e.pasos) s += `<line class="${v === 0 ? 'tira-cero' : 'tira-rej'}" x1="${ml}" x2="${ml + w}" y1="${r1(y(v))}" y2="${r1(y(v))}"/><text class="tira-eje${v === 0 ? ' helada' : ''}" x="${ml - 6}" y="${r1(y(v) + 3.5)}" text-anchor="end">${e.etiqueta(v)}</text>`;
   // Records, then the normal band, as stepped areas behind the bars.
   const escalon = (ka, kb, cls) => { let d = '', abierto = false; const arriba = [], abajo = []; datos.forEach((x, i) => { if (tiene(x[ka]) && tiene(x[kb])) { arriba.push([ml + banda * i, y(x[kb])], [ml + banda * (i + 1), y(x[kb])]); abajo.push([ml + banda * i, y(x[ka])], [ml + banda * (i + 1), y(x[ka])]); abierto = true; } else if (abierto) { d += cerrar(arriba, abajo); arriba.length = 0; abajo.length = 0; abierto = false; } }); if (abierto) d += cerrar(arriba, abajo); return d ? `<path class="${cls}" d="${d}"/>` : ''; };
   const cerrar = (arriba, abajo) => `M${arriba.map((p) => `${r1(p[0])} ${r1(p[1])}`).join('L')}L${[...abajo].reverse().map((p) => `${r1(p[0])} ${r1(p[1])}`).join('L')}z`;
@@ -131,7 +131,7 @@ export function franjas({ ancho, alto = 120, datos, color, cada = 5 }) {
  * Bars up or down from zero: how far each item sits from normal. Warm above, cool below.
  *   datos: [{ et, v, fuerte, t, s }]
  */
-export function desvios({ ancho, datos, alto = 130, formato = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${n1(Math.abs(v))}°`, unidad = '', cada = 1, ml = 34 }) {
+export function desvios({ ancho, datos, alto = 130, formato = (v) => `${signoD(v)}°`, unidad = '', cada = 1, ml = 34 }) {
   const mr = 6, mt = 16, mb = 22, w = Math.max(160, ancho) - ml - mr, h = alto - mt - mb, n = Math.max(1, datos.length), tope = Math.max(0.5, ...datos.map((d) => Math.abs(d.v ?? 0)));
   const e = escala(-tope, tope, 2), y = (v) => mt + h - ((v - e.min) / (e.max - e.min)) * h, banda = w / n, bw = Math.max(1.6, Math.min(22, banda - Math.max(1, Math.min(4, banda * 0.26))));
   let s = `<svg width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" role="group" aria-label="Diferencia con lo normal">`;

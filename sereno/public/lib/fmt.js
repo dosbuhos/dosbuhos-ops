@@ -25,8 +25,33 @@ export const mayus = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 export const n0 = (v) => (tiene(v) ? (Math.round(v) + 0).toLocaleString('es-MX') : '—');
 export const n1 = (v) => (tiene(v) ? (Math.round(v * 10) / 10 + 0).toLocaleString('es-MX', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—');
 export const n2 = (v) => (tiene(v) ? (Math.round(v * 100) / 100 + 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—');
-/** Degrees with the minus as a real minus sign. */
-export const grados = (v, dec = 1) => (tiene(v) ? `${(dec ? n1(v) : n0(v)).replace('-', '−')}°` : '—');
+// ---- Celsius or Fahrenheit ----
+// Everything is stored and worked out in °C; only what is shown changes. The choice is kept on the phone.
+let unidad = 'C';
+try { if (localStorage.getItem('sereno-unidad') === 'F') unidad = 'F'; } catch { /* private mode */ }
+export const enF = () => unidad === 'F';
+export const unidadTemp = () => `°${unidad}`;
+export function ponerUnidad(u) { unidad = u === 'F' ? 'F' : 'C'; try { if (unidad === 'F') localStorage.setItem('sereno-unidad', 'F'); else localStorage.removeItem('sereno-unidad'); } catch { /* private mode */ } }
+/** A temperature in the unit shown. */
+export const verT = (c) => (tiene(c) ? (unidad === 'F' ? c * 1.8 + 32 : c) : c);
+/** A temperature difference in the unit shown. */
+export const verD = (c) => (tiene(c) ? (unidad === 'F' ? c * 1.8 : c) : c);
+const deT = (v) => (unidad === 'F' ? (v - 32) / 1.8 : v);
+/** Degrees with the minus as a real minus sign. Fahrenheit is shown without decimals. */
+export const grados = (v, dec = 1) => { if (!tiene(v)) return '—'; const x = verT(v); return `${(dec && unidad === 'C' ? n1(x) : n0(x)).replace('-', '−')}°`; };
+/** A difference in degrees, unsigned. */
+export const gradosD = (v, dec = 1) => (tiene(v) ? `${dec && unidad === 'C' ? n1(verD(v)) : n0(verD(v))}°` : '—');
+/** A signed difference in degrees, without the degree sign. */
+export const signoD = (v, dec = 1) => signo(verD(v), unidad === 'F' ? 0 : dec);
+/**
+ * Axis ticks for a temperature chart: round numbers in the unit shown, returned as °C positions so the chart's
+ * own geometry never changes. `escala` is the chart's tick function; `pasos` are °C values, `etiqueta(v)` their text.
+ */
+export function escalaT(escala, lo, hi, n = 4) {
+  if (unidad === 'C') { const e = escala(lo, hi, n); return { ...e, etiqueta: (v) => `${n0(v).replace('-', '−')}°` }; }
+  const e = escala(verT(lo), verT(hi), n), r = (v) => Math.round(deT(v) * 1e6) / 1e6;
+  return { min: r(e.min), max: r(e.max), pasos: e.pasos.map(r), etiqueta: (v) => `${n0(verT(v)).replace('-', '−')}°` };
+}
 export const signo = (v, dec = 1) => (tiene(v) ? `${v > 0 ? '+' : v < 0 ? '−' : ''}${(dec ? n1(Math.abs(v)) : n0(Math.abs(v)))}` : '—');
 export const plural = (n, uno, varios) => `${n.toLocaleString('es-MX')} ${n === 1 ? uno : varios}`;
 export const horasMin = (h) => { if (!tiene(h)) return '—'; const m = Math.round(h * 60); return `${Math.floor(m / 60)} h ${dos(m % 60)}`; };

@@ -1,6 +1,6 @@
 // Now: the reading in words and in instruments, the sky of today, and the timeline that runs from what was
 // measured into what is forecast.
-import { poner, el, tiene, n0, n1, grados, signo, hhmm, isoDe, medianoche, fechaLarga, fechaCorta, fechaMedia, mayus, horasMin, hace, colorTemp, diaCorto, sumarDias, DIAS, fechaDe } from '../lib/fmt.js';
+import { poner, el, tiene, n0, n1, grados, signo, hhmm, isoDe, medianoche, fechaLarga, fechaCorta, fechaMedia, mayus, horasMin, hace, colorTemp, diaCorto, sumarDias, DIAS, fechaDe, gradosD, signoD, unidadTemp } from '../lib/fmt.js';
 import { escenaCielo, datosCielo } from '../graf/cielo.js';
 import { brujula, barometro, higrometro, pluviometro, solar, termometro, lunaGrande, sinoptico } from '../graf/instrumentos.js';
 import { tira, COL_MEDIDO as O, COL_PRONOSTICO as P } from '../graf/tira.js';
@@ -43,7 +43,7 @@ export async function pintar(caja, ctx, _partes, vigente) {
     const h = frias.find((x) => x.nivel === 'helada') || frias[0], otras = frias.filter((x) => x !== h), aj = pron.ajuste;
     avisos.push(el('a', { class: `aviso-helada ${h.nivel}`, href: '#/pronostico', html: copo }, el('div', {},
       el('b', { text: `${h.nivel === 'helada' ? 'Helada en el pronóstico' : 'Riesgo de helada'}: madrugada del ${madrugada(h.fecha)}, ${grados(h.min)}${h.a_las ? ` hacia las ${hhmm(h.a_las)}` : ''}.` }),
-      el('span', { text: `${aj?.listo ? `El modelo dice ${grados(h.min_modelo)}; aquí ha salido ${n1(aj.sesgo_min)}° más frío en ${aj.noches} noches medidas.` : 'Todavía sin corregir con la estación: Sereno lo afina en unos días.'}${otras.length ? ` También: ${otras.map((x) => `${diaCorto(medianoche(x.fecha) + 60)} (${grados(x.min)})`).join(', ')}.` : ''}` }))));
+      el('span', { text: `${aj?.listo ? `El modelo dice ${grados(h.min_modelo)}; aquí ha salido ${gradosD(aj.sesgo_min)} más frío en ${aj.noches} noches medidas.` : 'Todavía sin corregir con la estación: Sereno lo afina en unos días.'}${otras.length ? ` También: ${otras.map((x) => `${diaCorto(medianoche(x.fecha) + 60)} (${grados(x.min)})`).join(', ')}.` : ''}` }))));
   }
 
   // ---- The readout ----
@@ -53,14 +53,14 @@ export async function pintar(caja, ctx, _partes, vigente) {
   if (tiene(d.temp_min_c) && tiene(d.temp_max_c)) datos.push(el('p', {}, 'Hoy ', el('span', { class: 'baja', text: '↓ ' }), el('b', { text: grados(d.temp_min_c) }), d.temp_min_at ? ` a las ${hhmm(d.temp_min_at)}` : '', ' · ', el('span', { class: 'sube', text: '↑ ' }), el('b', { text: grados(d.temp_max_c) }), d.temp_max_at ? ` a las ${hhmm(d.temp_max_at)}` : ''));
   if (normal && tiene(normal.max)) {
     const hora = (ahora - m0) / 3600, dMax = hora >= 16 && tiene(d.temp_max_c) ? d.temp_max_c - normal.max : null, dMin = hora >= 8 && tiene(d.temp_min_c) ? d.temp_min_c - normal.min : null;
-    const cmp = (v, que) => (Math.abs(v) < 0.5 ? `la ${que} en lo normal` : `la ${que} ${n1(Math.abs(v))}° ${v > 0 ? 'sobre' : 'bajo'} lo normal`);
+    const cmp = (v, que) => (Math.abs(v) < 0.5 ? `la ${que} en lo normal` : `la ${que} ${gradosD(Math.abs(v))} ${v > 0 ? 'sobre' : 'bajo'} lo normal`);
     datos.push(el('p', {}, `Normal del ${fechaCorta(hoy)}: `, el('b', { text: `${grados(normal.min, 0)} a ${grados(normal.max, 0)}` }), tiene(dMax) || tiene(dMin) ? ` · ${[tiene(dMin) ? cmp(dMin, 'mínima') : null, tiene(dMax) ? cmp(dMax, 'máxima') : null].filter(Boolean).join(', ')}` : ''));
   }
-  if (a.hace24 && tiene(a.hace24.temp_c) && tiene(l.temp_c)) datos.push(el('p', {}, 'Ayer a esta hora ', el('b', { text: grados(a.hace24.temp_c) }), ` (hoy ${signo(l.temp_c - a.hace24.temp_c)}°)`));
+  if (a.hace24 && tiene(a.hace24.temp_c) && tiene(l.temp_c)) datos.push(el('p', {}, 'Ayer a esta hora ', el('b', { text: grados(a.hace24.temp_c) }), ` (hoy ${signoD(l.temp_c - a.hace24.temp_c)}°)`));
   const viejo = l.hace_s > 25 * 60;
   const lectura = el('div', { class: 'lectura' },
     el('p', { class: 'ah-hora', text: `${mayus(fechaLarga(hoy)).replace(/ de \d{4}$/, '')} · ${hhmm(l.ts)}${viejo ? ` · la estación no reporta ${hace(l.hace_s).replace('hace', 'desde hace')}` : ''}` }),
-    el('p', { class: 'ah-temp' }, el('i', { style: `background:${colorTemp(l.temp_c)}` }), tiene(l.temp_c) ? n1(l.temp_c).replace('-', '−') : '—', el('small', { text: '°C' })),
+    el('p', { class: 'ah-temp' }, el('i', { style: `background:${colorTemp(l.temp_c)}` }), tiene(l.temp_c) ? grados(l.temp_c).replace('°', '') : '—', el('small', { text: unidadTemp() })),
     el('p', { class: 'ah-frase', text: frase(l, deDia ? nub : (pron?.horas?.filas?.[0]?.[P.nubes] ?? null) !== null ? pron.horas.filas[0][P.nubes] / 100 : null, deDia) }),
     el('div', { class: 'ah-datos' }, datos));
 

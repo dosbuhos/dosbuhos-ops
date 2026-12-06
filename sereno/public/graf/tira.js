@@ -3,7 +3,7 @@
 // pressure. Measured lines are solid, forecast lines dashed, and the forecast's own doubt is a band around it.
 import { sol } from '../lib/astro.js';
 import { colorCielo } from './cielo.js';
-import { tiene, esc, n0, n1, grados, hhmm, diaCorto, loc, DESFASE, paradasTemp, colorTemp, isoDe, medianoche } from '../lib/fmt.js';
+import { tiene, esc, n0, n1, grados, hhmm, diaCorto, loc, DESFASE, paradasTemp, colorTemp, isoDe, medianoche, escalaT, unidadTemp } from '../lib/fmt.js';
 
 const r1 = (n) => Math.round(n * 10) / 10;
 /** Clean axis steps that cover lo..hi. */
@@ -66,11 +66,11 @@ export function tira({ ancho, desde, hasta, ahora, medido = [], pronostico = [],
     const T = Y.temp, vals = [...obs.flatMap((p) => [p[O.tmax] ?? p[O.temp], p[O.tmin] ?? p[O.temp], p[O.rocio]]), ...pro.flatMap((p) => [p[P.temp], p[P.p10], p[P.p90], p[P.tmax], p[P.tmin]])].filter(tiene);
     const normales = []; for (let t = d0; t <= hasta; t += 86_400) { const n = normal(isoDe(t + 60)); if (n) normales.push([t, n]); }
     const lo0 = vals.length ? Math.min(...vals, ...normales.map(([, n]) => n.min)) : 0, hi0 = vals.length ? Math.max(...vals, ...normales.map(([, n]) => n.max)) : 30;
-    const margen = (hi0 - lo0) * (18 / T.h), e = escala(lo0 - margen, hi0 + margen * 0.8, 4), y = (v) => T.y1 - ((v - e.min) / (e.max - e.min)) * T.h;
-    s += cab('temp', 'Temperatura y punto de rocío, °C');
+    const margen = (hi0 - lo0) * (18 / T.h), e = escalaT(escala, lo0 - margen, hi0 + margen * 0.8, 4), y = (v) => T.y1 - ((v - e.min) / (e.max - e.min)) * T.h;
+    s += cab('temp', `Temperatura y punto de rocío, ${unidadTemp()}`);
     // Frost: everything at 0° and below is tinted, and the line itself turns violet there.
     if (e.min < 0) s += `<rect class="tira-helada" x="${ml}" y="${r1(y(0))}" width="${w}" height="${r1(T.y1 - y(0))}"/>`;
-    for (const v of e.pasos) s += `<line class="${v === 0 ? 'tira-cero' : 'tira-rej'}" x1="${ml}" x2="${ml + w}" y1="${r1(y(v))}" y2="${r1(y(v))}"/><text class="tira-eje${v === 0 ? ' helada' : ''}" x="${ml - 6}" y="${r1(y(v) + 3.5)}" text-anchor="end">${n0(v).replace('-', '−')}°</text>`;
+    for (const v of e.pasos) s += `<line class="${v === 0 ? 'tira-cero' : 'tira-rej'}" x1="${ml}" x2="${ml + w}" y1="${r1(y(v))}" y2="${r1(y(v))}"/><text class="tira-eje${v === 0 ? ' helada' : ''}" x="${ml - 6}" y="${r1(y(v) + 3.5)}" text-anchor="end">${e.etiqueta(v)}</text>`;
     // What is normal for each date: a quiet band from the normal low to the normal high.
     for (const [t, n] of normales) { const a = Math.max(x(t), ml), b = Math.min(x(t + 86_400), ml + w); if (b > a) s += `<rect class="tira-normal" x="${r1(a)}" y="${r1(y(n.max))}" width="${r1(b - a)}" height="${r1(y(n.min) - y(n.max))}"/>`; }
     if (normales.length) { const [, n] = normales.at(-1); s += `<text class="tira-nota" x="${ml + w - 4}" y="${r1(y(n.max) + 11)}" text-anchor="end">normal</text>`; }
