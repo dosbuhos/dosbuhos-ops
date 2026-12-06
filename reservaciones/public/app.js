@@ -3,6 +3,7 @@
 // back and a shared link all land on the same place. Everything a guest or the point of sale typed is escaped.
 import { columnas, tendencia, ritmo, pesosCorto, icono } from './graficas.js';
 import { crearResenas } from './resenas.js';
+import { crearReservas } from './reservas.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -36,6 +37,13 @@ const cuantos = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
 const hace = (ms) => { const m = Math.max(0, Math.round((Date.now() - ms) / 60_000)); return m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : (Math.round(m / 1440) === 1 ? 'hace 1 día' : `hace ${Math.round(m / 1440)} días`); };
 const duracion = (ms) => { const m = Math.round(ms / 60_000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
 const SD = '<span class="sd">sin dato</span>';
+// Email: on a computer, Gmail's compose window in a new tab (everyone works in Google Workspace); on a phone, the phone's
+// own mail app. The address, subject and text arrive filled in either way.
+const enCompu = () => matchMedia('(min-width: 900px) and (pointer: fine)').matches;
+const ligaCorreo = (para, asunto = '', cuerpo = '') => (enCompu()
+  ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(para)}${asunto ? `&su=${encodeURIComponent(asunto)}` : ''}${cuerpo ? `&body=${encodeURIComponent(cuerpo)}` : ''}`
+  : `mailto:${para}${asunto || cuerpo ? `?${[asunto && `subject=${encodeURIComponent(asunto)}`, cuerpo && `body=${encodeURIComponent(cuerpo)}`].filter(Boolean).join('&')}` : ''}`);
+const atrCorreo = () => (enCompu() ? ' target="_blank" rel="noopener"' : '');
 
 const ic = (d, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${extra}>${d}</svg>`;
 const IC = {
@@ -110,10 +118,11 @@ async function cargar({ quieto = false } = {}) {
 
 // ---------- Shell: tabs, the stepper row ----------
 function armazon() {
+  document.body.dataset.vista = S.vista;
   const conVentas = !!S.yo?.ventas;
   // Everyone in Pulso follows up on conversations; sales are for managers only.
   // [view, name, icon, short name for the phone's tab bar]
-  const lista = [['r', 'Reservaciones', IC.mesa, 'Reservas'], ...(conVentas ? [['v', 'Ventas', IC.ventas, 'Ventas']] : []), ['c', 'Conversaciones', IC.chat, 'Mensajes'], ['e', 'Reseñas', IC.estrella, 'Reseñas']];
+  const lista = [['r', 'Reservas', IC.mesa, 'Reservas'], ...(conVentas ? [['v', 'Ventas', IC.ventas, 'Ventas']] : []), ['c', 'Mensajes', IC.chat, 'Mensajes'], ['e', 'Reseñas', IC.estrella, 'Reseñas']];
   const enlace = ([v, t, i, corto]) => `<a href="${ruta(v, hoyLocal())}" ${S.vista === v ? 'aria-current="page"' : ''} aria-label="${t}">${i}<span class="largo">${t}</span><span class="corto">${corto}</span></a>`;
   const enlaces = lista.map(enlace).join('');
   // Same tabs in the same places on every screen; "new reservation" lives in the top bar, not in the tab bar.
@@ -126,7 +135,7 @@ function armazon() {
   const iniciales = (S.yo?.nombre || '').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
   $('#yo').innerHTML = S.yo ? `<span class="avatar" aria-hidden="true">${esc(iniciales || '·')}</span><span class="quien"><b>${esc(S.yo.nombre || '')}</b><small>${esc(S.yo.rol || '')}</small></span>` : '';
   // the app is Pulso; the tabs say which part is open (Eric, 23 Nov 2026: renamed from Reservaciones, no Hub back link)
-  const seccion = S.vista === 'v' ? 'Ventas' : S.vista === 'c' ? 'Conversaciones' : S.vista === 'e' ? 'Reseñas' : 'Reservaciones';
+  const seccion = S.vista === 'v' ? 'Ventas' : S.vista === 'c' ? 'Mensajes' : S.vista === 'e' ? 'Reseñas' : 'Reservas';
   document.title = `${seccion} · Pulso`;
   // Sections without a date stepper name themselves in the dark bar; their pages (subnav) sit in the same band.
   $('#titulo').textContent = S.yo ? seccion : 'Pulso';
@@ -151,7 +160,7 @@ function pintar() {
   if (!S.datos) return;
   main.dataset.vista = S.vista;
   if (S.vista === 'e') { $('#paso').hidden = true; $('#nueva-paso').hidden = true; R.pintar(S.datos, main); }
-  else if (S.vista === 'r') pintarManifiesto(S.datos); else if (S.vista === 'c') pintarConversaciones(S.datos); else pintarVentas(S.datos);
+  else if (S.vista === 'r') { $('#paso').hidden = true; $('#nueva-paso').hidden = true; RV.pintar(S.datos, main); } else if (S.vista === 'c') pintarConversaciones(S.datos); else pintarVentas(S.datos);
   // A link from a WhatsApp list (#c/30/conv/<id>) opens that conversation once, with its status buttons.
   if (S.vista === 'c' && S.abrirConv) { const id = S.abrirConv; S.abrirConv = ''; history.replaceState(null, '', ligaVista(true)); abrirConversacion(id); }
   if (S.datos._copia) main.insertAdjacentHTML('afterbegin', `<div class="aviso sin-red">${IC.alerta}<p><b>Sin conexión.</b> Mostrando lo guardado ${hace(S.datos._copia)}; se actualiza solo al volver la red.</p></div>`);
@@ -287,9 +296,9 @@ function abrirHoja(id) {
   fila('Confirmación', `<span class="tnum">${esc(r.id)}</span>`);
   const pasos = [['Reservó', r.reservada && fDiaMes(fechaDe(r.reservada))], ['Llegó', r.llego && horaDe(r.llego)], ['Mesa', r.sentado && horaDe(r.sentado)], ['Salió', r.salio && horaDe(r.salio)]];
   const linea = r.llego || r.sentado || r.salio ? `<div class="linea-t" aria-label="Visita">${pasos.map(([k, v]) => `<div class="${v ? 'si' : ''}"><i></i><b>${v || '–'}</b>${k}</div>`).join('')}</div>${r.sentado && r.salio && r.salio > r.sentado ? `<p class="nota">${duracion(r.salio - r.sentado)} en mesa.</p>` : ''}` : '';
-  const wa = e.c === 'reservada' ? mensajeConfirmar(r, dia) : null;
-  const acciones = h ? `<div class="acciones">${t ? `<a class="btn pri" href="tel:${esc(t.tel)}">${IC.tel}Llamar</a><a class="btn" href="${esc(wa || `https://wa.me/${t.wa}`)}" target="_blank" rel="noopener">${IC.chat}${wa ? 'Confirmar por WhatsApp' : 'WhatsApp'}</a>` : ''}${h.correo ? `<a class="btn" href="mailto:${esc(h.correo)}">${IC.correo}Correo</a>` : ''}</div>
-    <div class="contacto">${h.telefono ? `<span>${esc(h.telefono)}</span>` : `<span>Teléfono: ${SD}</span>`}${h.correo ? `<a href="mailto:${esc(h.correo)}">${esc(h.correo)}</a>` : `<span>Correo: ${SD}</span>`}</div>`
+  const wa = e.c === 'reservada' && !dia.pasado ? mensajeConfirmar(r, dia) : null;
+  const acciones = h ? `<div class="acciones">${t ? `<a class="btn" href="tel:${esc(t.tel)}">${IC.tel}Llamar</a>${wa ? '' : `<a class="btn" href="https://wa.me/${esc(t.wa)}" target="_blank" rel="noopener">${IC.chat}WhatsApp</a>`}` : ''}${h.correo ? `<a class="btn" href="${esc(ligaCorreo(h.correo))}"${atrCorreo()}>${IC.correo}Correo</a>` : ''}</div>
+    <div class="contacto">${h.telefono ? `<span>${esc(h.telefono)}</span>` : `<span>Teléfono: ${SD}</span>`}${h.correo ? `<a href="${esc(ligaCorreo(h.correo))}"${atrCorreo()}>${esc(h.correo)}</a>` : `<span>Correo: ${SD}</span>`}</div>`
     : `<p class="nota">${r.huespedBorrado ? `Los datos de este huésped ya se borraron de aquí (pasaron más de ${S.datos.retencionDias} días de la visita). Siguen en OpenTable.` : 'Todavía no llegan los datos de este huésped. Se leen de OpenTable cada 15 minutos.'}</p>`;
   const ant = antelacion(r, dia);
   hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
@@ -297,13 +306,14 @@ function abrirHoja(id) {
       <div class="encab s-${e.c}"><span class="hora">${r.hora ? esc(r.hora) : '<span class="sd">s/h</span>'}</span><span class="cuando">${mayus(fLargo(dia.fecha))}</span><span class="estado">${e.i}${e.t}</span></div>
       <h2 class="nombre" id="hoja-nombre">${nombreDe(r)}</h2>
       ${etiquetas(r, dia, { todas: true }) ? `<div class="tags">${etiquetas(r, dia, { todas: true })}</div>` : ''}
-      <div class="grandes"><div><b>${r.personas ? num(r.personas) : SD}</b><span>${r.personas === 1 ? 'persona' : 'personas'}</span></div><div><b>${r.mesa ? esc(r.mesa) : SD}</b><span>mesa</span></div><div><b>${ant ? esc(ant.replace(' antes', '')) : SD}</b><span>de anticipación</span></div></div>
+      <div class="grandes"><div><b>${r.personas ? num(r.personas) : SD}</b><span>${r.personas === 1 ? 'persona' : 'personas'}</span></div><div><b${r.mesa && String(r.mesa).length > 5 ? ' class="largo"' : ''}>${r.mesa ? esc(r.mesa) : SD}</b><span>mesa</span></div><div><b>${ant ? esc(ant.replace(' antes', '')) : SD}</b><span>de anticipación</span></div></div>
+      ${(() => { const xs = RV.avisosDe(r.id).filter((x) => x.orden <= 2); return xs.length ? `<div class="r2-nota-h"><b>Para tener en cuenta</b>${xs.map((x) => `<p>${x.txt}</p>`).join('')}</div>` : ''; })()}
       ${h?.solicitud ? `<div class="nota-visita"><b>Lo que pidió el huésped</b><p>${esc(h.solicitud)}</p></div>` : ''}
       ${h?.nota ? `<div class="nota-visita"><b>Nota de la visita</b><p>${esc(h.nota)}</p></div>` : ''}
       ${acciones}${linea}
       <dl class="datos">${filas.join('')}</dl>
       ${h ? `<p class="nota">Datos de OpenTable, para atender esta reservación. Se borran de aquí ${S.datos.retencionDias} días después de la visita.</p>` : ''}
-    </div>`;
+    </div>${wa ? `<div class="hoja-pie"><a class="btn pri" href="${esc(wa)}" target="_blank" rel="noopener">${IC.chat}Confirmar por WhatsApp</a></div>` : ''}`;
   if (!hoja.open) { hoja.showModal(); history.pushState({ hoja: true }, ''); }
   hoja.querySelector('.cuerpo').scrollTop = 0;
 }
@@ -1233,6 +1243,7 @@ document.addEventListener('click', (e) => {
   const tip = e.target.closest('[data-t]');
   if (tip) mostrar(tip); else if (conGlobo) ocultar();
   if (S.vista === 'e') { const r = e.target.closest(R.selector); if (r) { R.alTocar(r); return; } }
+  if (S.vista === 'r') { const r = e.target.closest(RV.selector); if (r && RV.alTocar(r)) return; }
   const el = e.target.closest('[data-abrir],[data-nueva],[data-pendientes],[data-dia],[data-periodo],[data-linea],[data-filtro],[data-orden],[data-mas],[data-reintentar],[data-ir],[data-dias],[data-conv],[data-atendida],[data-leer-conv],[data-estado],[data-cfiltro],[data-carea],[data-envio],[data-copiar-liga],[data-ccanal],[data-filtrar],[data-fset],[data-fquitar],[data-agregar],[data-ccierre],[data-actualizar]');
   if (!el) return;
   const d = el.dataset;
@@ -1245,7 +1256,7 @@ document.addEventListener('click', (e) => {
   else if ('filtro' in d) { S.filtro = d.filtro; S.mas = false; repintarVentas(); }
   else if ('orden' in d) { S.orden = d.orden; repintarVentas(); }
   else if ('mas' in d) { S.mas = !S.mas; repintarVentas(); }
-  else if ('pendientes' in d) { S.pendTodos = !S.pendTodos; const y = scrollY; pintarManifiesto(S.datos); dibujar(); scrollTo(0, y); }
+  else if ('pendientes' in d) { S.pendTodos = !S.pendTodos; const y = scrollY; pintar(); scrollTo(0, y); }
   else if ('dias' in d) { S.dias = Number(d.dias); ir('c'); }
   else if ('ccanal' in d) { if (d.ccanal === 'correo') S.cfiltro = 'abiertas'; ponerFiltro('canal', d.ccanal); if (el.classList.contains('salud-btn')) $('.cola')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   else if ('filtrar' in d) abrirFiltros();
@@ -1298,6 +1309,10 @@ leerRuta(); armazon(); cargar();
 // Offline: the service worker keeps the last copy of the app and of each screen (sw.js).
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 addEventListener('online', () => cargar({ quieto: true }));
+
+// Reservas lives in its own module (public/reservas.js): one day at a time, with what to know pulled to the top.
+const RV = crearReservas({ esc, num, cuantos, pesos, IC, pf, sumar, DIAS, DIA_C, MESES, mayus, fLargo, hace, S, estadoDe, nombreDe, telDe, mensajeConfirmar, notaCorta,
+  lineaMesas, GRANDE, ORIGEN_C, EXP_C, minutosDe, ahoraMin, duracion, ruta, ir, hoyLocal, repintar: () => { const y = scrollY; pintar(); scrollTo(0, Math.min(y, 400)); } });
 
 // Reseñas lives in its own module (public/resenas.js); it paints with the same pieces as the rest of the app.
 const R = crearResenas({ esc, num, cuantos, hace, IC, figura, tabla, columnas, MESES, MES_C, mayus, S, cargar: (o) => cargar(o), api, avisoDeshacer: (t, f) => avisoDeshacer(t, f), repintar: () => { const y = scrollY; pintar(); scrollTo(0, y); } });
