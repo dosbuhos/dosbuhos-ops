@@ -7,9 +7,9 @@ import { STATUSES, DONE, isDate, dueDate, parseBottles, membershipYear } from '.
 import { loadContext, subClub, subOccurrences, getSub, writeFulfillment, undoFulfillment, audit, setSetting, todayLocal, isIgnored } from './data.js';
 import { subEnded } from './visibility.js';
 import { activityData, activityPage } from './activity.js';
-import { syncStripe, handleWebhook } from './stripe.js';
+import { syncStripe, handleWebhook, autoAssignClubs, attachProductInvoices } from './stripe.js';
 import * as P from './pages.js';
-import { fulfillPage, fulfillSubmit, reopen, reconcileData, reconcilePage, reconcileSubmit, packingProblem } from './flow.js';
+import { fulfillPage, fulfillSubmit, reopen, reconcileData, reconcilePage, reconcileSubmit, undoReconcile, packingProblem } from './flow.js';
 import { ask } from './assistant.js';
 import { handleAuth, loginPage } from './google.js';
 import { buildPlan, migrationPage, runImport } from './legacy.js';
@@ -77,6 +77,28 @@ async function okAuditFor(env, user, id) {
   return { ...a, member_name: displayName(s?.name), n: k + (s?.seq_offset || 0) };
 }
 
+// A product just got its club: put the payments Stripe already has on its members' boxes now, so they never look
+// unpaid while waiting for the hourly sync. A product with many subscriptions finishes in the background instead of
+// keeping the tap waiting; if Stripe does not answer, the hourly sync attaches them.
+async function attachNow(env, exec, productId) {
+  if (!env.STRIPE_SECRET_KEY) return;
+  const n = (await env.DB.prepare('SELECT COUNT(*) AS n FROM subscriptions WHERE stripe_product_id=?').bind(productId).first()).n;
+  const job = attachProductInvoices(env, productId).catch(e => console.error('attach invoices', productId, e));
+  if (n > 6 && exec?.waitUntil) exec.waitUntil(job); else await job;
+}
+
+// The "club chosen" toast on the home: only for the person who just answered.
+async function okClubFor(env, user, id) {
+  if (!id) return null;
+  const a = await env.DB.prepare(`SELECT * FROM audit_log WHERE id=? AND who=? AND entity='stripe_product' AND action='confirmar club de producto'`).bind(Number(id), user.email).first();
+  const clubId = a?.after_json ? JSON.parse(a.after_json).club_id : null;
+  const club = clubId ? await env.DB.prepare('SELECT name FROM clubs WHERE id=?').bind(clubId).first() : null;
+  if (!club) return null;
+  const names = (await env.DB.prepare(`SELECT m.name FROM subscriptions s JOIN members m ON m.id=s.member_id
+    WHERE s.stripe_product_id=? AND s.status!='incomplete_expired' AND s.club_id_override IS NULL ORDER BY s.start_date, s.id`).bind(a.entity_id).all()).results.map(x => displayName(x.name));
+  return { id: a.id, club: club.name, names: [...new Set(names)] };
+}
+
 async function exportData(env) {
   const tables = ['clubs', 'club_cases', 'club_benefits', 'stripe_products', 'members', 'subscriptions', 'pauses', 'fulfillments', 'benefit_uses', 'audit_log', 'settings'];
   const out = { exported_at: new Date().toISOString(), app: 'wineclub', env: env.APP_ENV || null };
@@ -120,9 +142,16 @@ async function handle(request, env, exec) {
   // ---------- agenda ----------
   if(m==='GET'&&p==='/alertas')return billingPage({env,user,ctx:await loadContext(env)});
   if (m === 'GET' && p === '/') {
-    const ctx = await loadContext(env);
+    let ctx = await loadContext(env);
+    // A product nobody has answered for and that the app can place by itself never reaches the team as a question:
+    // settle it now instead of at the next hourly sync.
+    if (ctx.subs.some(s => s.stripe_product_id && s.product_relevance == null && !isIgnored(s) && !subClub(ctx, s))) {
+      const placed = await autoAssignClubs(env);
+      for (const x of placed) await attachNow(env, exec, x.product_id);
+      if (placed.length) ctx = await loadContext(env);
+    }
     const last = await env.DB.prepare(`SELECT who, at FROM audit_log WHERE entity='fulfillment' ORDER BY id DESC LIMIT 1`).first();
-    return Q.queuePage({ env, user, ctx, url, okAudit: await okAuditFor(env, user, url.searchParams.get('ok')), last });
+    return Q.queuePage({ env, user, ctx, url, okAudit: await okAuditFor(env, user, url.searchParams.get('ok')), okClub: await okClubFor(env, user, url.searchParams.get('club')), last });
   }
   if (m === 'GET' && p === '/mas') return masPage({ env, user, ctx: await loadContext(env) });
   if (m === 'GET' && p === '/equipo') { const today = todayLocal(env); return equipoPage({ env, user, today, data: await equipoData(env, today) }); }
@@ -308,9 +337,14 @@ async function handle(request, env, exec) {
   }
 
   if (m === 'POST' && (r = R(/^\/deshacer\/(\d+)$/))) {
-    const a = await env.DB.prepare(`SELECT * FROM audit_log WHERE id=? AND entity='fulfillment'`).bind(Number(r[1])).first();
+    const a = await env.DB.prepare(`SELECT * FROM audit_log WHERE id=? AND (entity='fulfillment' OR (entity='stripe_product' AND action='confirmar club de producto'))`).bind(Number(r[1])).first();
     if (!a || (a.who !== user.email && !user.isManager)) return notFound(env, user);
-    const latest = await env.DB.prepare(`SELECT id FROM audit_log WHERE entity='fulfillment' AND entity_id=? ORDER BY id DESC LIMIT 1`).bind(a.entity_id).first();
+    const latest = await env.DB.prepare(`SELECT id FROM audit_log WHERE entity=? AND entity_id=? ORDER BY id DESC LIMIT 1`).bind(a.entity, a.entity_id).first();
+    if (a.entity === 'stripe_product') {
+      if (latest.id !== a.id) return P.simplePage({ env, user, title: 'No se puede deshacer', html: `<p>Ese producto ya tuvo otro cambio después.${user.isManager ? ' Corrígelo en Conciliar Stripe.' : ' Avísale a un administrador.'}</p><p><a class="btn" href="${user.isManager ? '/conciliar' : '/'}">${user.isManager ? 'Abrir Conciliar Stripe' : 'Volver a Cajas'}</a></p>` });
+      await undoReconcile(env, user, a);
+      return redirect('/#fuera');
+    }
     if (latest.id !== a.id) return P.simplePage({ env, user, title: 'No se puede deshacer', html: `<p>Ese envío ya tuvo otro cambio después. Ábrelo y corrígelo directamente.</p><p><a class="btn" href="/envio/${esc(a.entity_id.replace(':', '/'))}">Abrir envío</a></p>` });
     await undoFulfillment(env, user.email, a);
     return redirect('/');
@@ -336,9 +370,12 @@ async function handle(request, env, exec) {
     return reconcilePage({ env, user, data: await reconcileData(env), url, msg: url.searchParams.get('msg') });
   }
   if (m === 'POST' && (r = R(/^\/conciliar\/([A-Za-z0-9_]+)$/))) {
-    if (!user.isManager) return forbidden(env, user);
-    const err = await reconcileSubmit(env, user, r[1], await form(request));
-    return redirect('/conciliar?msg=' + encodeURIComponent(err || 'Guardado. El calendario ya se calcula con este club.') + '#p-' + r[1]);
+    const fm = await form(request), home = fm.back === '/';
+    const res = await reconcileSubmit(env, user, r[1], fm); // who may do what is decided there
+    if (res.status === 403) return forbidden(env, user);
+    if (res.clubId) await attachNow(env, exec, r[1]);
+    if (home) return res.error ? P.simplePage({ env, user, title: 'No se guardó', status: res.status || 400, html: `<p>${esc(res.error)}</p><p><a class="btn" href="/">Volver a Cajas</a></p>` }) : redirect(`/?club=${res.auditId}`);
+    return redirect('/conciliar?msg=' + encodeURIComponent(res.error || 'Guardado. El calendario ya se calcula con este club.') + '#p-' + r[1]);
   }
 
   if (m === 'GET' && p === '/envios') return P.shipmentsPage({ env, user, ctx: await loadContext(env), url });

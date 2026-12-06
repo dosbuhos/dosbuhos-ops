@@ -1,12 +1,14 @@
 // Fulfillment flow (one reviewed, atomic "mark shipped / handed to client" action) and the Stripe
 // reconciliation screen. Both are deliberately strict: nothing is marked delivered without staff
-// confirming it, and no subscription gets a club without a manager confirming it.
+// confirming it. A subscription gets its club from its Stripe product: by itself when the product's name and
+// billing rhythm point to one club (stripe.js clubByRule), otherwise when someone on the team answers.
 
 import { esc, fdate, rel, chip, page, money, cadenceLabel, STATUS_LABEL } from './ui.js';
 import { loadContext, subClub, audit, todayLocal, isIgnored, STAFF_FIELDS, writeFulfillment } from './data.js';
 import { totalBottles, isDate, addDays, dueDate, occurrences } from './schedule.js';
 import { dateFacts, exactDate } from './visibility.js';
 import {billingWarning} from './billing.js';
+import { billMonths } from './stripe.js';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const str = (v, max = 300) => { const s = String(v ?? '').trim(); return s ? s.slice(0, max) : null; };
@@ -201,7 +203,6 @@ export function previewFor(ctx, sub, club) {
 }
 
 const billLabel = (s) => s.billing_interval ? `cada ${s.billing_interval_count > 1 ? s.billing_interval_count + ' ' : ''}${s.billing_interval === 'month' ? (s.billing_interval_count > 1 ? 'meses' : 'mes') : s.billing_interval === 'week' ? 'semana(s)' : s.billing_interval === 'year' ? 'año(s)' : s.billing_interval}` : '—';
-const billMonths = (s) => s.billing_interval === 'month' ? s.billing_interval_count : s.billing_interval === 'year' ? 12 * s.billing_interval_count : null;
 
 export function reconcilePage({ env, user, data, url, msg }) {
   const { ctx, products, byProduct } = data;
@@ -232,6 +233,7 @@ export function reconcilePage({ env, user, data, url, msg }) {
     return `<div class="card" id="p-${esc(g.pid)}">
       <div class="ben"><b>${esc(p.name || g.pid)}</b>${p.club_id ? chip(ctx.clubs.get(p.club_id)?.name || 'Club', 'green') : p.relevance === 'ignore' ? chip('No es del club', 'grey') : chip('Sin resolver', 'red')}</div>
       <div class="small muted">${esc(g.pid)} · ${plural(subs.length, 'suscripción', 'suscripciones')} (${active} activas)</div>
+      ${p.club_id && p.mapped_by === 'auto' ? '<p class="small muted" style="margin:6px 0 0">Asignado por la app: el nombre del producto y el cobro coinciden con este club.</p>' : ''}
       ${open ? `
       <form method="get" action="/conciliar" class="grid2" style="margin-top:10px"><input type="hidden" name="producto" value="${esc(g.pid)}">
         <select name="club">${clubs.map(c => `<option value="${c.id}" ${proposed === c.id ? 'selected' : ''}>${esc(c.name)} — ${c.bottles} bot. ${cadenceLabel(c.cadence_months)}</option>`).join('')}</select>
@@ -240,10 +242,10 @@ export function reconcilePage({ env, user, data, url, msg }) {
         ${p.suggested_club_id === proposed && !(pickProd === g.pid && pickClub) ? '<span class="muted">(sugerido por el nombre del producto; confírmalo)</span>' : ''}</p>
         ${mismatch ? `<div class="warn amber">El cobro en Stripe es ${esc(billLabel(subs[0]))} y el club envía ${cadenceLabel(club.cadence_months)}. Los envíos siguen el calendario del club.</div>` : ''}` : ''}
       <div class="scroll"><table><tr><th>Socio</th><th>Inicio</th><th>Cobro</th>${club ? '<th>Resultado</th>' : ''}</tr>${subs.map(s => subRow(s, club)).join('')}</table></div>
-      ${user.isManager ? `<div class="acts" style="margin-top:10px">
+      <div class="acts" style="margin-top:10px">
         ${club ? `<form method="post" action="/conciliar/${esc(g.pid)}"><input type="hidden" name="club_id" value="${club.id}"><button class="btn sm">Confirmar: ${esc(club.name)}</button></form>` : '<span></span>'}
-        <form method="post" action="/conciliar/${esc(g.pid)}"><input type="hidden" name="ignore" value="1"><button class="btn sm quiet">No es del club</button></form></div>
-        <p class="small muted">Confirmar no marca nada como entregado: solo calcula el calendario. Para un socio con otro club, usa “Correcciones” en su ficha.</p>` : '<p class="small muted">Solo un administrador puede confirmar.</p>'}` : `
+        ${user.isManager ? `<form method="post" action="/conciliar/${esc(g.pid)}"><input type="hidden" name="ignore" value="1"><button class="btn sm quiet">No es del club</button></form>` : ''}</div>
+        <p class="small muted">Confirmar no marca nada como entregado: solo calcula el calendario. ${user.isManager ? 'Para un socio con otro club, usa “Correcciones” en su ficha.' : 'Si el producto no es del club de vinos, avísale a un administrador.'}</p>` : `
       <div class="scroll"><table><tr><th>Socio</th><th>Inicio</th><th>Cobro</th></tr>${subs.map(s => subRow(s, null)).join('')}</table></div>
       ${user.isManager ? `<form method="post" action="/conciliar/${esc(g.pid)}" style="margin-top:8px"><input type="hidden" name="reset" value="1"><button class="btn sm quiet">Volver a revisar</button></form>` : ''}`}
     </div>`;
@@ -252,7 +254,7 @@ export function reconcilePage({ env, user, data, url, msg }) {
   const unused = products.filter(p => !byProduct.has(p.product_id));
   const body = `<p><a href="/mas">← Más</a></p><h1>Conciliar Stripe</h1>
   ${msg ? `<div class="banner green">${esc(msg)}</div>` : ''}
-  <p class="small muted" style="margin-top:0">Cada producto de Stripe con suscripciones debe confirmarse como un club o como “no es del club”. Hasta entonces sus socios no tienen calendario y aparecen bloqueados en la agenda.</p>
+  <p class="small muted" style="margin-top:0">Cada producto de Stripe con suscripciones es de un club o “no es del club”. La app lo asigna sola cuando el nombre del producto y el cobro coinciden con un club; si no, pregunta aquí y en Cajas, y cualquiera del equipo puede responder. Hasta entonces sus socios no tienen calendario.</p>
   <h2 style="color:var(--red)">Sin resolver (${unresolved.length})</h2>${unresolved.map(g => card(g, { open: true })).join('') || '<div class="card empty">Todo resuelto.</div>'}
   <h2>Asignados (${mapped.length})</h2>${mapped.map(g => card(g, { open: false })).join('') || '<p class="small muted">Ninguno todavía.</p>'}
   ${overrides.length ? `<h2>Club asignado por socio (${overrides.length})</h2><div class="rows">${overrides.map(s => `<a class="row" href="/socio/${s.member_id}"><div class="main"><div class="t">${esc(s.member_name)}</div><div class="s">${esc(ctx.clubs.get(s.club_id_override)?.name || '')} · producto: ${esc(s.product_name || 'manual')}</div></div></a>`).join('')}</div>` : ''}
@@ -261,21 +263,37 @@ export function reconcilePage({ env, user, data, url, msg }) {
   return page({ title: 'Conciliar Stripe', body, user, env, tab: 'ajustes' });
 }
 
+// Everyone on the team can answer an open question: which club a Stripe product belongs to. Changing an answer,
+// "not a club product" and "review again" stay with managers. Returns { error, status } or { auditId, clubId }.
 export async function reconcileSubmit(env, user, pid, form) {
   const p = await env.DB.prepare('SELECT * FROM stripe_products WHERE product_id=?').bind(pid).first();
-  if (!p) return 'Producto no encontrado.';
+  if (!p) return { error: 'Producto no encontrado.' };
+  const open = !p.club_id && p.relevance !== 'ignore';
   let after;
-  if (form.ignore === '1') after = { club_id: null, relevance: 'ignore' };
-  else if (form.reset === '1') after = { club_id: null, relevance: null };
-  else {
+  if (form.ignore === '1' || form.reset === '1') {
+    if (!user.isManager) return { error: 'Solo un administrador puede hacer eso.', status: 403 };
+    // 'review' (not NULL): a person sent it back, so the app must ask again instead of deciding by itself.
+    after = form.ignore === '1' ? { club_id: null, relevance: 'ignore' } : { club_id: null, relevance: 'review' };
+  } else {
+    if (!user.isManager && !open) return { error: 'Este producto ya tiene respuesta. Solo un administrador puede cambiarla.', status: 403 };
     const club = await env.DB.prepare('SELECT id, name FROM clubs WHERE id=?').bind(Number(form.club_id)).first();
-    if (!club) return 'Club no válido.';
+    if (!club) return { error: 'Club no válido.' };
     after = { club_id: club.id, relevance: 'club' };
   }
-  await env.DB.prepare(`UPDATE stripe_products SET club_id=?, relevance=?, mapped_by=?, mapped_at=datetime('now') WHERE product_id=?`)
+  // Staff only ever fill an empty answer: if someone else answered a moment ago, theirs stands.
+  const r = await env.DB.prepare(`UPDATE stripe_products SET club_id=?, relevance=?, mapped_by=?, mapped_at=datetime('now') WHERE product_id=?${user.isManager ? '' : ` AND club_id IS NULL AND COALESCE(relevance,'')!='ignore'`}`)
     .bind(after.club_id, after.relevance, user.email, pid).run();
-  await audit(env, user.email, after.club_id ? 'confirmar club de producto' : after.relevance === 'ignore' ? 'producto no es del club' : 'producto a revisión',
+  if (!r.meta?.changes) return { error: 'Alguien más ya respondió por este producto.', status: 409 };
+  const auditId = await audit(env, user.email, after.club_id ? 'confirmar club de producto' : after.relevance === 'ignore' ? 'producto no es del club' : 'producto a revisión',
     'stripe_product', pid, { club_id: p.club_id, relevance: p.relevance }, after, p.name);
-  return null;
+  return { auditId, clubId: after.club_id };
 }
 
+// Undo a club answer (the "Deshacer" on the home toast): the product goes back to what it was. When that is "no
+// answer", it becomes a question for a person again ('review'), never something the app re-decides by itself.
+export async function undoReconcile(env, user, a) {
+  const before = a.before_json ? JSON.parse(a.before_json) : {};
+  const after = before.club_id ? { club_id: before.club_id, relevance: 'club' } : { club_id: null, relevance: before.relevance === 'ignore' ? 'ignore' : 'review' };
+  await env.DB.prepare(`UPDATE stripe_products SET club_id=?, relevance=?, mapped_by=?, mapped_at=datetime('now') WHERE product_id=?`).bind(after.club_id, after.relevance, user.email, a.entity_id).run();
+  await audit(env, user.email, 'deshacer: club de producto', 'stripe_product', a.entity_id, a.after_json ? JSON.parse(a.after_json) : null, after, a.note);
+}

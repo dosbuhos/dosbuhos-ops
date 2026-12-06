@@ -56,6 +56,19 @@ const stageInvoices = [
   [inv('in_R1a', stage1[0], '2026-01-08', true), inv('in_R1f', stage1[0], '2026-04-08', true, { status: 'open', amount_paid: 0 }), inv('in_J1a', stage1[1], '2026-02-03', false)],
   [inv('in_R2', stage2[0], '2026-10-10', true), inv('in_J2', stage2[1], '2026-10-12', true)],
 ];
+// Stage 3: three people sign up to products the app has never seen. One it can place by itself (named Oro, billed
+// monthly like Oro), one whose name says nothing, and one whose name says Plata but bills monthly (Plata is quarterly).
+const stage3Products = [
+  { id: 'prod_oro', name: 'Club de Vinos Dos Búhos (Circulo Oro)' },
+  { id: 'prod_cava', name: 'Membresía Cava' },
+  { id: 'prod_plata_mes', name: 'Club de Vinos Dos Buhos (Circulo Plata)' },
+];
+const stage3 = [
+  sub('sub_O', cust('cus_O', 'Omar Oro', 'omar@example.com'), price('price_oro', 'prod_oro', 320000, 1), '2026-10-12'),
+  sub('sub_N', cust('cus_N', 'Nora Nueva', 'nora@example.com'), price('price_cava', 'prod_cava', 280000, 1), '2026-10-12'),
+  sub('sub_Q', cust('cus_Q', 'Quique Mensual', 'quique@example.com'), price('price_plata_mes', 'prod_plata_mes', 215000, 1), '2026-10-13'),
+];
+stageInvoices.push([inv('in_O1', stage3[0], '2026-10-12', true), inv('in_N1', stage3[1], '2026-10-12', true), inv('in_Q1', stage3[2], '2026-10-13', true)]);
 let stage = 0, failing = false;
 
 const list = (data) => ({ object: 'list', data, has_more: false });
@@ -65,17 +78,19 @@ export const server = http.createServer((req, res) => {
   if (url.pathname === '/__fail') { failing = url.searchParams.get('on') === '1'; res.writeHead(200); return res.end('ok'); }
   if (req.headers.authorization !== 'Bearer sk_test_local_mock') { res.writeHead(401); return res.end(JSON.stringify({ error: { message: 'bad key' } })); }
   if (!req.headers['stripe-version']) { res.writeHead(400); return res.end(JSON.stringify({ error: { message: 'no version' } })); }
-  const allSubs = [...subscriptions, ...(stage >= 1 ? stage1 : []), ...(stage >= 2 ? stage2 : [])];
-  const allInvoices = [...invoices, ...(stage >= 1 ? stageInvoices[0] : []), ...(stage >= 2 ? stageInvoices[1] : [])];
-  const customer = url.searchParams.get('customer'), status = url.searchParams.get('status');
+  const allSubs = [...subscriptions, ...(stage >= 1 ? stage1 : []), ...(stage >= 2 ? stage2 : []), ...(stage >= 3 ? stage3 : [])];
+  const allInvoices = [...invoices, ...(stage >= 1 ? stageInvoices[0] : []), ...(stage >= 2 ? stageInvoices[1] : []), ...(stage >= 3 ? stageInvoices[2] : [])];
+  const allProducts = [...products, ...(stage >= 3 ? stage3Products : [])];
+  const customer = url.searchParams.get('customer'), status = url.searchParams.get('status'), ofSub = url.searchParams.get('subscription');
+  const subOf = (i) => i.subscription || i.parent?.subscription_details?.subscription;
   const custOf = (x) => typeof x.customer === 'string' ? x.customer : x.customer?.id;
   if (failing && customer) { res.writeHead(500, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ error: { message: 'mock outage' } })); }
   let body;
-  if (url.pathname === '/v1/products') body = list(products);
+  if (url.pathname === '/v1/products') body = list(allProducts);
   else if (url.pathname === '/v1/subscriptions') body = list(allSubs.filter(s => !customer || custOf(s) === customer).map(s => customer ? { ...s, customer: custOf(s) } : s));
-  else if (url.pathname === '/v1/invoices') body = list(allInvoices.filter(i => (!customer || i.customer === customer) && (!status || i.status === status)));
+  else if (url.pathname === '/v1/invoices') body = list(allInvoices.filter(i => (!customer || i.customer === customer) && (!status || i.status === status) && (!ofSub || subOf(i) === ofSub)));
   else if (url.pathname.startsWith('/v1/customers/')) body = allSubs.map(s => s.customer).find(c => c.id === url.pathname.split('/')[3]) || null;
-  else if (url.pathname.startsWith('/v1/products/')) body = products.find(p => p.id === url.pathname.split('/')[3]) || null;
+  else if (url.pathname.startsWith('/v1/products/')) body = allProducts.find(p => p.id === url.pathname.split('/')[3]) || null;
   res.writeHead(body ? 200 : 404, { 'content-type': 'application/json' });
   res.end(JSON.stringify(body || { error: { message: 'not found' } }));
 });

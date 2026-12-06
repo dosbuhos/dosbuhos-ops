@@ -1,11 +1,12 @@
 // Home ("Cajas") and the box row used wherever a box is listed.
 // Stripe says whether a box is paid; staff answer what happened to it: it left, it is held at the winery for the
 // member, or why it has not gone out. One row per box, one button, one sheet.
-import { esc, fdate, page, MESES, staffNames } from './ui.js';
+import { esc, fdate, page, money, cadenceLabel, MESES, staffNames } from './ui.js';
 import { addDays, daysBetween, weekdayMon0 } from './schedule.js';
 import { allOccurrences } from './data.js';
 import { recordedPending } from './visibility.js';
 import { buildAlerts } from './alerts.js';
+import { clubByRule, billMonths } from './stripe.js';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const shipHref = (o) => `/envio/${o.subId}/${o.k}`;
@@ -26,19 +27,22 @@ export const isUnpaid = (o, today) => (pastDue(o) && !isPaid(o) && !isManual(o))
 export const unconfirmed = (o) => o.state === 'overdue' && !recordedPending(o);
 
 const CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CROSS = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const CHEV = '<svg class="bx-chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
-// What Stripe says about this box. `kind` drives the colour: green only when the charge went through.
+// What Stripe says about this box. `kind` drives the colour and the icon: a green check only when the charge went
+// through, a red cross when the date passed with no payment or the membership is stopped for payment. Never yellow:
+// yellow means the box is held at the winery.
 export function payInfo(o, today) {
   const f = o.f || {};
   if (isPaid(o)) return { kind: 'paid', text: `Pagada ${short(f.paid_on, today)}` };
-  if (o.state === 'suspended') return { kind: 'warn', text: 'Membresía suspendida' };
-  if (o.state === 'payment_blocked') return { kind: 'warn', text: 'Bloqueada por pago' };
+  if (o.state === 'suspended') return { kind: 'nopay', text: 'Membresía suspendida' };
+  if (o.state === 'payment_blocked') return { kind: 'nopay', text: 'Bloqueada por pago' };
   if (isManual(o)) return { kind: 'plain', text: 'Cobro manual' };
   if (o.state === 'upcoming' || o.state === 'today' || o.state === 'held' && o.eff >= today) return { kind: 'plain', text: 'Cobro por venir' };
-  return { kind: 'warn', text: 'Sin pago en Stripe' };
+  return { kind: 'nopay', text: 'Sin pago en Stripe' };
 }
-const tag = (p) => `<span class="tag ${p.kind}">${p.kind === 'paid' ? CHECK : ''}${esc(p.text)}</span>`;
+const tag = (p) => `<span class="tag ${p.kind}">${p.kind === 'paid' ? CHECK : p.kind === 'nopay' ? CROSS : ''}${esc(p.text)}</span>`;
 
 // What staff have said about a box whose date passed.
 function answer(o) {
@@ -130,7 +134,7 @@ $('#sh-note-lab').textContent=q==='pendiente'?'¿Por qué no ha salido?':nota?'N
 $('#sh-save').textContent=q==='salio'?(f.como.value==='courier'?'Guardar envío':'Guardar entrega'):nota?'Guardar nota':'Guardar'};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;const x=b.dataset;f.reset();delete f.dataset.busy;
 f.action=x.u;f.version.value=x.v;f.back.value=x.back||'/';f.dataset.mode=x.mode;f.dataset.eff=x.eff;
-$('#sh-name').textContent=x.name;$('#sh-box').textContent=x.box;const p=$('#sh-pay');p.textContent=(x.payk==='paid'?'✓ ':'')+x.pay;p.className='tag '+x.payk;
+$('#sh-name').textContent=x.name;$('#sh-box').textContent=x.box;const p=$('#sh-pay'),t=b.closest('.bx')&&b.closest('.bx').querySelector('.bx-tags .tag');if(t&&t.textContent===x.pay)p.innerHTML=t.innerHTML;else p.textContent=x.pay;p.className='tag '+x.payk;
 $('#sh-que').hidden=x.mode==='nota';$('#sh-prev').hidden=!(x.eff<today);$('#sh-prevd').textContent=x.efft;$('#sh-first').hidden=x.first!=='1';
 f.note.value=x.note||'';f.hold_until.value=x.until&&x.until>=today?x.until:'';f.como.value=x.ship==='1'?'courier':'pickup';
 if(x.mode==='nota')f.que.value='nota';else if(x.held==='1')f.que.value='bodega';else if(+x.late<=3){f.que.value='salio';f.dia.value='hoy'}
@@ -154,6 +158,46 @@ export function savedBar(okAudit) {
   <form method="post" action="/deshacer/${okAudit.id}"><button>Deshacer</button></form></div>`;
 }
 
+// ---------- fuera de la lista: members whose Stripe product has no club yet ----------
+// The app places a product by itself when its name and billing rhythm point to one club (stripe.js clubByRule).
+// What reaches this card is what it could not place: anyone on the team picks the club from the list, one tap.
+const andList = (names, max = 4) => {
+  const n = names.length > max ? [...names.slice(0, max - 1), `${names.length - max + 1} más`] : names;
+  return n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}` : n[0] || '';
+};
+const rhythm = (s) => { const m = billMonths(s); return m ? `cobro ${cadenceLabel(m)}` : s.billing_interval === 'week' ? 'cobro semanal' : ''; };
+const priceLine = (s) => [money(s.price_amount, s.price_currency), rhythm(s)].filter(Boolean).join(' con ');
+export function askClub(unmapped, ctx, user) {
+  const clubs = [...ctx.clubs.values()], groups = new Map();
+  for (const s of unmapped) { const key = s.stripe_product_id || `sub${s.id}`; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(s); }
+  return [...groups.values()].map((subs) => {
+    const pid = subs[0].stripe_product_id, names = andList([...new Set(subs.map(s => s.member_name))]);
+    if (!pid) return `<div class="ask-c"><p class="ask-who">${esc(names)}</p><p class="ask-p">Su membresía no tiene club. <a href="/socio/${subs[0].member_id}#membresia">Abrir su ficha</a></p></div>`;
+    const prices = [...new Set(subs.filter(s => s.price_amount != null).map(priceLine))];
+    const { club: hint, why } = clubByRule(subs[0].product_name, subs, clubs);
+    const reason = why === 'name' ? 'El nombre del producto no dice de qué club es.'
+      : why === 'rhythm' ? `El nombre dice ${hint.name}, pero el ${rhythm(subs.find(s => billMonths(s) !== hint.cadence_months)) || 'cobro'} no coincide: ese club es ${cadenceLabel(hint.cadence_months)}.`
+      : subs[0].product_relevance === 'review' ? 'Está marcado para que lo decida una persona.' : '';
+    return `<div class="ask-c" id="p-${esc(pid)}">
+      <p class="ask-who">${esc(names)}</p>
+      <p class="ask-p">Suscripción en Stripe: <b>${esc(subs[0].product_name || 'producto sin nombre')}</b>${prices.length ? `, ${esc(prices.slice(0, 2).join(' y '))}` : ''}.</p>
+      <p class="ask-p">Sus cajas no aparecen en la lista hasta elegir su club.${reason ? ` ${esc(reason)}` : ''}</p>
+      <details class="ask-pick"><summary>Elegir club</summary>
+        <form method="post" action="/conciliar/${esc(pid)}"><input type="hidden" name="back" value="/">
+          ${clubs.map(c => `<button name="club_id" value="${c.id}"><span><b>${esc(c.name)}</b><small>${c.bottles} botellas · ${esc(cadenceLabel(c.cadence_months))}</small></span>${hint && hint.id === c.id ? '<i class="tag plain">Lo dice el nombre</i>' : ''}</button>`).join('')}
+        </form></details>
+      <p class="ask-foot">${user.isManager ? `¿No es del club de vinos? <a href="/conciliar#p-${esc(pid)}">Márcalo en Conciliar Stripe</a>.` : 'Si no es del club de vinos, avísale a un administrador.'}</p>
+    </div>`;
+  }).join('');
+}
+
+// Toast after someone picked a club on that card, with undo.
+export function clubBar(okClub) {
+  if (!okClub) return '';
+  return `<div class="saved" role="status"><span><b>${esc(andList(okClub.names) || 'Socios')}:</b> ${esc(okClub.club)}. Sus cajas ya están en la lista.</span>
+  <form method="post" action="/deshacer/${okClub.id}"><button>Deshacer</button></form></div>`;
+}
+
 // "ayer a las 5:22 pm" for an audit timestamp (UTC 'YYYY-MM-DD HH:MM:SS').
 export function whenLocal(at, today, tz = 'America/Mexico_City') {
   const d = new Date(String(at || '').replace(' ', 'T') + 'Z');
@@ -165,7 +209,7 @@ export function whenLocal(at, today, tz = 'America/Mexico_City') {
 }
 
 // ---------- home: where are we behind ----------
-export function queuePage({ env, user, ctx, url, okAudit, last = null }) {
+export function queuePage({ env, user, ctx, url, okAudit, okClub = null, last = null }) {
   const today = ctx.today, names = staffNames(env);
   const { occ, unmapped } = allOccurrences(ctx, addDays(today, 400));
   const late = occ.filter(isLate).sort(sortEff);
@@ -199,14 +243,14 @@ export function queuePage({ env, user, ctx, url, okAudit, last = null }) {
   const sec = (id, title, right, inner, cls = '') => `<section class="hs ${cls}" id="${id}" aria-label="${esc(title)}"><div class="hs-h"><h2>${title}</h2>${right ? `<span>${right}</span>` : ''}</div>${inner}</section>`;
   const alertList = buildAlerts(ctx, user);
   const body = `
-  ${savedBar(okAudit)}
+  ${savedBar(okAudit) || clubBar(okClub)}
+  ${unmapped.length ? sec('fuera', 'Fuera de la lista', plural(new Set(unmapped.map(s => s.member_id)).size, 'socio', 'socios'), askClub(unmapped, ctx, user), 'ask') : ''}
   ${late.length ? sec('atrasadas', 'Atrasadas', noAnswer ? `${noAnswer} sin respuesta` : 'Todas con respuesta', rows(late), 'late') : ''}
   ${now.length ? sec('hoy', 'Hoy', esc(fdate(today, today).toLowerCase()), rows(now)) : ''}
   ${held.length ? sec('bodega', 'En resguardo en bodega', plural(held.length, 'caja', 'cajas'), rows(held)) : ''}
   ${unpaid.length ? sec('sinpago', 'Sin pago en Stripe', plural(unpaid.length, 'caja', 'cajas'), `<p class="hs-p">No se entregan hasta que Stripe registre el cobro. Deja una nota si sabes qué pasa con el socio.</p>${rows(unpaid)}`) : ''}
   ${sec('proximas', 'Próximas', '', `${rows(soon) || '<p class="hs-p">Nada en las próximas tres semanas.</p>'}${[...laterBy.entries()].map(([key, n]) => `<a class="hs-more" href="/calendario?meses=6">${MESES[Number(key.slice(5)) - 1].replace(/^./, c => c.toUpperCase())}: ${plural(n, 'caja', 'cajas')}${CHEV}</a>`).join('')}`)}
   ${recent.length ? sec('entregadas', 'Entregadas esta semana', '', rows(recent)) : ''}
-  ${unmapped.length ? sec('fuera', 'Fuera de la lista', '', `<p class="hs-p"><b>${plural(unmapped.length, 'socio sin club asignado', 'socios sin club asignado')}:</b> ${esc([...new Set(unmapped.map(s => s.member_name))].join(', '))}. La lista está incompleta: sus cajas no aparecen hasta que un administrador les asigne club. ${user.isManager ? '<a href="/conciliar">Asignar club</a>' : ''}</p>`) : ''}
   <p class="hs-foot">${last ? `Último registro: ${esc(names(last.who))}, ${esc(whenLocal(last.at, today, env.TIMEZONE || 'America/Mexico_City'))}. ` : ''}<a href="/equipo">Ver equipo</a> · <a href="/calendario">Calendario</a> · <a href="/preguntar">Preguntar al asistente</a></p>
   ${sheet(today)}${QCSS}`;
   const title = late.length ? `${late.length} ${late.length === 1 ? 'atrasada' : 'atrasadas'}` : now.length ? `${now.length} para hoy` : 'Al día';
@@ -224,6 +268,17 @@ export const QCSS = `<style>
 .hs-p{margin:0;padding:2px 20px 10px;font-size:14px;line-height:1.45;color:var(--muted)}.hs-p b{color:var(--ink)}
 .hs-more{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 14px 0 20px;border-top:1px solid var(--line);color:var(--wine);font-size:14.5px;font-weight:800;text-decoration:none}
 .hs-foot{margin:0;padding:16px 20px 22px;border-top:8px solid var(--bg);font-size:13.5px;line-height:1.5;color:var(--muted)}.hs-foot a{font-weight:700}
+.hs.ask .hs-h h2{color:var(--red)}
+.ask-c{display:flex;flex-direction:column;gap:8px;padding:2px 20px 16px}.ask-c+.ask-c{border-top:1px solid var(--line);padding-top:14px}
+.ask-who{margin:0;font-size:17px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.ask-p{margin:0;font-size:14.5px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}.ask-p b{color:var(--ink);font-weight:700}
+.ask-pick{margin-top:4px}.ask-pick>summary{list-style:none;display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 16px;border-radius:14px;background:var(--wine);color:var(--on-wine);font-size:16px;font-weight:800;cursor:pointer}
+.ask-pick>summary::-webkit-details-marker{display:none}.ask-pick[open]>summary{background:var(--wine-soft);color:var(--wine)}
+.ask-pick form{display:flex;flex-direction:column;gap:8px;margin:10px 0 0}
+.ask-pick button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:8px 14px;border:1.5px solid var(--field);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.ask-pick button span{display:flex;flex-direction:column;gap:1px;min-width:0}.ask-pick button b{font-size:16px;font-weight:700}.ask-pick button small{font-size:13px;color:var(--muted)}
+.ask-pick button .tag{flex:none;font-style:normal}.ask-pick button:active{border-color:var(--wine);background:var(--wine-soft)}
+.ask-foot{margin:0;font-size:13.5px;line-height:1.45;color:var(--muted)}.ask-foot a{font-weight:700}
 .bx{display:flex;align-items:center;gap:10px;padding:0 14px 0 0;position:relative}
 .bx+.bx::before,.hs-p+.bx::before{content:"";position:absolute;left:76px;right:0;top:0;height:1px;background:var(--line)}
 .bx-main{flex:1;min-width:0;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;padding:12px 0 12px 20px;min-height:68px;text-decoration:none;color:var(--ink)}
@@ -236,7 +291,7 @@ export const QCSS = `<style>
 .bx-name{font-size:16px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}.bx-meta{font-size:13.5px;line-height:1.35;color:var(--muted)}
 .bx-tags{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:3px}
 .tag{display:inline-flex;align-items:center;gap:4px;min-height:22px;padding:1px 8px;border-radius:999px;font-size:12.5px;font-weight:700;line-height:1.3;background:var(--grey-soft);color:var(--ink)}
-.tag.paid{background:var(--green-soft);color:var(--green)}.tag.warn{background:var(--amber-soft);color:var(--amber)}.tag.hold{background:var(--hold-soft);color:var(--hold-ink)}
+.tag.paid{background:var(--green-soft);color:var(--green)}.tag.nopay{background:var(--red-soft);color:var(--red)}.tag.warn{background:var(--amber-soft);color:var(--amber)}.tag.hold{background:var(--hold-soft);color:var(--hold-ink)}
 .tag.none{background:none;box-shadow:inset 0 0 0 1.5px var(--field);color:var(--muted)}
 .bx-note{display:block;margin-top:4px;font-size:13.5px;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}.bx-note::before{content:"Nota: ";font-weight:700}
 .bx-note.follow{color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.bx-note.follow::before{content:"Seguimiento: "}.bx-note i{font-style:normal;color:var(--muted);white-space:nowrap}.bx-note i::before{content:"· "}

@@ -7,7 +7,7 @@
 // invoice.parent.subscription_details.subscription in basil).
 
 import { localDate, nearestK, dueDate } from './schedule.js';
-import { setSetting, clubForSub } from './data.js';
+import { setSetting, clubForSub, audit } from './data.js';
 
 // Short per-isolate cache of the live history shown on member pages; any sync or webhook clears it.
 export const historyCache = new Map();
@@ -44,7 +44,50 @@ export function autoClub(productName, clubs) {
   const name = norm(productName);
   const hits = clubs.filter(c => (c.keywords || '').split(',').map(w => norm(w).trim()).filter(Boolean)
     .some(w => new RegExp(`(^|[^a-z])${w}([^a-z]|$)`).test(name)));
-  return hits.length === 1 ? hits[0].id : null; // ambiguous or none → leave for a manager to map
+  return hits.length === 1 ? hits[0].id : null; // ambiguous or none → the team is asked
+}
+
+// ---------- which club a Stripe product means ----------
+const LIVE = ['active', 'trialing', 'past_due', 'unpaid', 'paused'];
+export const billMonths = (s) => s.billing_interval === 'month' ? s.billing_interval_count : s.billing_interval === 'year' ? 12 * s.billing_interval_count : null;
+
+// The club a product means when there is nothing to ask: its name points to exactly one club AND every subscription
+// on it bills at that club's rhythm (Círculo Oro ships monthly, so its product bills monthly). `why` is set when the
+// app must ask a person instead: 'name' (the name does not say), 'rhythm' (the name says one club but the billing
+// does not fit it), 'ended' (nobody is subscribed any more). Pure: the sync and the home's question card share it.
+export function clubByRule(name, subs, clubs) {
+  const real = subs.filter(s => s.status !== 'incomplete_expired' && !s.club_id_override);
+  const id = autoClub(name, clubs);
+  const club = id ? clubs.find(c => c.id === id) || null : null;
+  if (!club) return { club: null, why: 'name' };
+  if (!real.some(s => LIVE.includes(s.status))) return { club, why: 'ended' };
+  if (!real.every(s => billMonths(s) === club.cadence_months)) return { club, why: 'rhythm' };
+  return { club, why: null };
+}
+
+// Give every product nobody has answered for yet its club when the rule above leaves no doubt. A product a person
+// already decided (a club, "not a club product", or "review again") is never touched. Returns what it assigned.
+export async function autoAssignClubs(env) {
+  const [clubs, products, subs] = (await env.DB.batch([
+    env.DB.prepare('SELECT id, name, keywords, cadence_months FROM clubs'),
+    env.DB.prepare(`SELECT product_id, name, suggested_club_id FROM stripe_products WHERE club_id IS NULL AND relevance IS NULL
+      AND product_id IN (SELECT stripe_product_id FROM subscriptions WHERE stripe_product_id IS NOT NULL)`),
+    env.DB.prepare('SELECT stripe_product_id, status, billing_interval, billing_interval_count, club_id_override FROM subscriptions WHERE stripe_product_id IS NOT NULL'),
+  ])).map(r => r.results);
+  const done = [];
+  for (const p of products) {
+    const { club, why } = clubByRule(p.name, subs.filter(s => s.stripe_product_id === p.product_id), clubs);
+    // Keep the stored suggestion in step with the product's current name and the clubs' current keywords.
+    if ((club?.id || null) !== (p.suggested_club_id || null)) await env.DB.prepare('UPDATE stripe_products SET suggested_club_id=? WHERE product_id=?').bind(club?.id || null, p.product_id).run();
+    if (!club || why) continue;
+    const r = await env.DB.prepare(`UPDATE stripe_products SET club_id=?, relevance='club', mapped_by='auto', mapped_at=datetime('now')
+      WHERE product_id=? AND club_id IS NULL AND relevance IS NULL`).bind(club.id, p.product_id).run();
+    if (!r.meta?.changes) continue; // a person answered in the meantime
+    await audit(env, 'auto', 'club asignado por la app: el nombre y el cobro coinciden', 'stripe_product', p.product_id,
+      { club_id: null, relevance: null }, { club_id: club.id, relevance: 'club' }, `${p.name} → ${club.name}`);
+    done.push({ product_id: p.product_id, name: p.name, club_id: club.id, club_name: club.name });
+  }
+  return done;
 }
 
 function addressOf(c) {
@@ -62,7 +105,7 @@ async function ensureProduct(env, productId, name, clubs) {
   if (!name && env.STRIPE_SECRET_KEY) { try { name = (await stripeGet(env, `/v1/products/${productId}`)).name; } catch { /* keep unnamed */ } }
   clubs = clubs || (await env.DB.prepare('SELECT id, keywords FROM clubs').all()).results;
   const club = autoClub(name, clubs);
-  // A name match is only a suggestion. A manager confirms the club on the Conciliar screen.
+  // A name match alone is only a suggestion: autoAssignClubs() also needs the billing rhythm to agree.
   await env.DB.prepare('INSERT INTO stripe_products (product_id, name, suggested_club_id) VALUES (?,?,?)')
     .bind(productId, name || null, club).run();
 }
@@ -193,6 +236,24 @@ export async function applyInvoice(env, inv) {
   return 'ok';
 }
 
+// How far back paid invoices are read (the sync and the per-product catch-up below).
+const invoicesSince = () => String(Math.floor(Date.now() / 1000) - 450 * 86400);
+
+// Right after a product gets its club: attach the paid invoices Stripe already has for that product's subscriptions,
+// so their boxes show as paid at once instead of looking unpaid until the next hourly sync (a full sync takes about
+// half a minute, too long to make a tap wait). Reads Stripe five subscriptions at a time. Returns how many it attached.
+export async function attachProductInvoices(env, productId) {
+  if (!env.STRIPE_SECRET_KEY) return 0;
+  const subs = (await env.DB.prepare(`SELECT stripe_subscription_id AS id FROM subscriptions WHERE stripe_product_id=? AND stripe_subscription_id IS NOT NULL AND status!='incomplete_expired'`).bind(productId).all()).results;
+  let attached = 0;
+  for (let i = 0; i < subs.length; i += 5) {
+    const lists = await Promise.all(subs.slice(i, i + 5).map(x => listAll(env, '/v1/invoices', [['subscription', x.id], ['status', 'paid'], ['created[gte]', invoicesSince()]])));
+    for (const inv of lists.flat()) if ((await applyInvoice(env, inv)) === 'ok') attached++;
+  }
+  clearHistoryCache();
+  return attached;
+}
+
 export async function syncStripe(env, who) {
   const started = new Date().toISOString();
   const summary = { at: started, by: who, ok: false };
@@ -212,8 +273,9 @@ export async function syncStripe(env, who) {
     const seenSet = new Set(seen);
     for (const k of known) if (!seenSet.has(k.stripe_subscription_id)) await env.DB.prepare('UPDATE subscriptions SET missing_in_stripe=1 WHERE id=?').bind(k.id).run();
 
-    const since = Math.floor(Date.now() / 1000) - 450 * 86400;
-    const invoices = await listAll(env, '/v1/invoices', [['status', 'paid'], ['created[gte]', String(since)]]);
+    // Before the invoices, so a product placed in this run gets its payments attached in this run too.
+    await autoAssignClubs(env);
+    const invoices = await listAll(env, '/v1/invoices', [['status', 'paid'], ['created[gte]', invoicesSince()]]);
     let attached = 0;
     for (const inv of invoices) if ((await applyInvoice(env, inv)) === 'ok') attached++;
     Object.assign(summary, { ok: true, products: products.length, subscriptions: subs.length, invoices: invoices.length, attached });

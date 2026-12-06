@@ -27,8 +27,13 @@ async function resumeForm(member) {
   for(const m of html.matchAll(/name="(choice_\d+_\d+)"[^>]*>\s*<option value="([^"]+)"/g))fm[m[1]]=m[2];
   return fm;
 }
-let dev, stripe, passed = 0;
-const check = async (name, fn) => { if(process.env.WC_TEST_FOCUS&&passed>=4&&!name.includes(process.env.WC_TEST_FOCUS))return; await fn(); passed++; console.log('ok -', name); };
+let dev, stripe, passed = 0, failed = 0;
+// WC_TEST_KEEP_GOING=1 reports every failing check instead of stopping at the first (later checks may then fail for the same cause).
+const check = async (name, fn) => {
+  if(process.env.WC_TEST_FOCUS&&passed>=4&&!name.includes(process.env.WC_TEST_FOCUS))return;
+  try { await fn(); passed++; console.log('ok -', name); }
+  catch (e) { if (!process.env.WC_TEST_KEEP_GOING) throw e; failed++; process.exitCode = 1; console.log('FAIL -', name, '\n', e.stack); }
+};
 
 try {
   stripe = spawn(process.execPath, [join(dir, 'test/mock-stripe.mjs')], { stdio: 'ignore', detached: process.platform !== 'win32', windowsHide: true });
@@ -45,14 +50,23 @@ try {
     await post('/sync', {});
     const b = q('SELECT (SELECT COUNT(*) FROM members) m, (SELECT COUNT(*) FROM subscriptions) s, (SELECT COUNT(*) FROM fulfillments) f, (SELECT COUNT(*) FROM stripe_products) p')[0];
     assert.deepEqual(a, b);
-    assert.equal(q("SELECT COUNT(*) n FROM stripe_products WHERE club_id IS NOT NULL")[0].n, 0, 'no club is assigned without confirmation');
+    // The app places a product by itself only when its name and its billing rhythm point to the same club
+    // (Círculo Bronce and Círculo Plata, both billed every 3 months). The rest wait for a person.
+    assert.deepEqual(q("SELECT product_id, club_id, relevance, mapped_by FROM stripe_products WHERE club_id IS NOT NULL ORDER BY product_id"),
+      [{ product_id: 'prod_bronce', club_id: 2, relevance: 'club', mapped_by: 'auto' }, { product_id: 'prod_plata', club_id: 3, relevance: 'club', mapped_by: 'auto' }]);
+    assert.equal(q("SELECT COUNT(*) n FROM audit_log WHERE who='auto' AND entity='stripe_product'")[0].n, 2, 'audited once each, not again on the second sync');
+    assert.equal(q("SELECT COUNT(*) n FROM fulfillments f JOIN subscriptions s ON s.id=f.subscription_id WHERE s.stripe_subscription_id='sub_B' AND f.stripe_invoice_id IS NOT NULL")[0].n, 2, 'and its payments attach in the same sync');
   });
 
-  await check('unconfirmed products block schedules and the agenda says so', async () => {
+  await check('a product the app cannot place blocks schedules, and the home asks the team which club it is', async () => {
     const html = await get('/');
-    assert.match(html, /sin club asignado/);
-    assert.match(html, /Valeria Prueba/);
-    assert.match(html, /La lista está incompleta/);
+    const card = html.split('id="fuera"')[1].split('</section>')[0];
+    assert.match(card, /Valeria Prueba/); assert.match(card, /Lucía Demo/);
+    assert.match(card, /Sus cajas no aparecen en la lista hasta elegir su club/);
+    assert.match(card, /El nombre del producto no dice de qué club es/);
+    assert.match(card, /<form method="post" action="\/conciliar\/prod_mesa"><input type="hidden" name="back" value="\/">/);
+    assert.doesNotMatch(card, /Mario Ejemplo|Jorge Nuevo/, 'members of a product the app placed are not a question');
+    assert.match(html, /Mario Ejemplo<\/span><span class="bx-meta">Caja 2 · Círculo Bronce<\/span><span class="bx-tags"><span class="tag paid">/, 'they are in the list, paid');
   });
 
   await check('migration preview writes nothing', async () => {
@@ -651,7 +665,66 @@ try {
     assert.ok(q("SELECT hits FROM visits WHERE who='staff@example.com'")[0].hits > 10, 'page views are counted per person and day');
   });
 
-  console.log(`\n${passed} integration checks passed`);
+  await check('the club question: the app places what is clear, the team answers the rest from the home, with undo', async () => {
+    await mock('/__stage?n=3'); await post('/sync', {});
+    const prod = (id) => q(`SELECT club_id, relevance, mapped_by FROM stripe_products WHERE product_id='${id}'`)[0];
+    const paidBoxes = (sid) => q(`SELECT f.k, f.stripe_invoice_id FROM fulfillments f JOIN subscriptions s ON s.id=f.subscription_id WHERE s.stripe_subscription_id='${sid}' AND f.stripe_invoice_id IS NOT NULL`);
+    const cardOf = (html) => html.includes('id="fuera"') ? html.split('id="fuera"')[1].split('</section>')[0] : '';
+    // Named Oro and billed monthly like Oro: nobody is asked, and the payment is on the box.
+    assert.deepEqual(prod('prod_oro'), { club_id: 4, relevance: 'club', mapped_by: 'auto' });
+    assert.deepEqual(paidBoxes('sub_O'), [{ k: 1, stripe_invoice_id: 'in_O1' }]);
+    assert.deepEqual([prod('prod_cava').club_id, prod('prod_plata_mes').club_id], [null, null], 'a name that says nothing, or a name the billing contradicts, is not decided by the app');
+    let home = (await getAs('/', asStaff)).text, card = cardOf(home);
+    assert.match(home, /Omar Oro<\/span><span class="bx-meta">Caja 1 · Círculo Oro<\/span><span class="bx-tags"><span class="tag paid">/);
+    assert.doesNotMatch(card, /Omar Oro/);
+    assert.match(card, /<p class="ask-who">Nora Nueva<\/p>[^]*?Suscripción en Stripe: <b>Membresía Cava<\/b>, \$2,800 MXN con cobro mensual\.[^]*?El nombre del producto no dice de qué club es\./);
+    assert.match(card, /<p class="ask-who">Quique Mensual<\/p>[^]*?El nombre dice Círculo Plata, pero el cobro mensual no coincide: ese club es trimestral\./);
+    assert.match(card, /action="\/conciliar\/prod_plata_mes">[^]*?<b>Círculo Plata<\/b><small>12 botellas · trimestral<\/small><\/span><i class="tag plain">Lo dice el nombre<\/i>/);
+    assert.doesNotMatch(card, /href="\/conciliar/, 'staff answer on the home, not on the admin screen');
+    // Staff answer the open question; "not a club product" and "review again" stay with managers.
+    assert.equal((await postAs('/conciliar/prod_cava', { ignore: '1' }, asStaff)).status, 403);
+    assert.equal((await postAs('/conciliar/prod_oro', { reset: '1' }, asStaff)).status, 403);
+    assert.equal((await postAs('/conciliar/prod_oro', { club_id: '2', back: '/' }, asStaff)).status, 403, 'an answer that exists is not theirs to change');
+    assert.equal((await postAs('/conciliar/prod_cava', { club_id: '99', back: '/' }, asStaff)).status, 400);
+    assert.deepEqual([prod('prod_cava').club_id, prod('prod_oro').club_id], [null, 4]);
+    const r = await postAs('/conciliar/prod_cava', { club_id: '2', back: '/' }, asStaff);
+    assert.equal(r.status, 303); assert.match(r.headers.get('location'), /^\/\?club=\d+$/);
+    assert.deepEqual(prod('prod_cava'), { club_id: 2, relevance: 'club', mapped_by: 'michael@dosbuhos.com' });
+    assert.deepEqual(paidBoxes('sub_N'), [{ k: 1, stripe_invoice_id: 'in_N1' }], 'the payment Stripe already had is attached before the page comes back');
+    home = (await getAs(r.headers.get('location'), asStaff)).text;
+    const toast = r.headers.get('location').match(/club=(\d+)/)[1];
+    assert.match(home, new RegExp(`<b>Nora Nueva:</b> Círculo Bronce\\. Sus cajas ya están en la lista\\.</span>\\s*<form method="post" action="/deshacer/${toast}">`));
+    assert.match(home, /Nora Nueva<\/span><span class="bx-meta">Caja 1 · Círculo Bronce<\/span><span class="bx-tags"><span class="tag paid">/);
+    assert.doesNotMatch(cardOf(home), /Nora Nueva/);
+    assert.doesNotMatch((await get('/?club=' + toast)), /action="\/deshacer\//, 'the toast is only for the person who answered');
+    // Undo puts the question back, as one a person has to answer.
+    assert.equal((await postAs('/deshacer/' + toast, {}, asStaff)).status, 303);
+    assert.deepEqual(prod('prod_cava'), { club_id: null, relevance: 'review', mapped_by: 'michael@dosbuhos.com' });
+    assert.match(cardOf((await getAs('/', asStaff)).text), /Nora Nueva/);
+    assert.equal((await postAs('/deshacer/' + toast, {}, asStaff)).status, 200, 'nothing left to undo'); assert.equal(prod('prod_cava').club_id, null);
+    assert.equal((await postAs('/conciliar/prod_cava', { club_id: '2', back: '/' }, asStaff)).status, 303);
+    // The admin screen: staff can confirm an open product there too; only managers see "No es del club".
+    const adminAsStaff = (await getAs('/conciliar', asStaff)).text, admin = await get('/conciliar');
+    assert.match(adminAsStaff, /action="\/conciliar\/prod_plata_mes"><input type="hidden" name="club_id" value="3"><button class="btn sm">Confirmar: Círculo Plata/);
+    assert.doesNotMatch(adminAsStaff, /name="ignore"/); assert.match(admin, /name="ignore"/);
+    assert.match(admin, /id="p-prod_oro">[^]*?Asignado por la app: el nombre del producto y el cobro coinciden con este club\./);
+    // A manager sends an app-placed product back to review: the app asks from then on and never re-decides it.
+    assert.equal((await post('/conciliar/prod_oro', { reset: '1' })).status, 303);
+    await post('/sync', {});
+    assert.deepEqual([prod('prod_oro').club_id, prod('prod_oro').relevance], [null, 'review']);
+    card = cardOf((await getAs('/', asStaff)).text);
+    assert.match(card, /<p class="ask-who">Omar Oro<\/p>[^]*?Está marcado para que lo decida una persona\.[^]*?<b>Círculo Oro<\/b><small>6 botellas · mensual<\/small><\/span><i class="tag plain">Lo dice el nombre<\/i>/);
+    // A product nobody answered for that is clear is settled the moment anyone opens the home, without waiting for the sync.
+    q("UPDATE stripe_products SET relevance=NULL, mapped_by=NULL WHERE product_id='prod_oro'");
+    const autos = q("SELECT COUNT(*) n FROM audit_log WHERE who='auto' AND entity='stripe_product' AND entity_id='prod_oro'")[0].n;
+    home = (await getAs('/', asStaff)).text;
+    assert.deepEqual(prod('prod_oro'), { club_id: 4, relevance: 'club', mapped_by: 'auto' });
+    assert.equal(q("SELECT COUNT(*) n FROM audit_log WHERE who='auto' AND entity='stripe_product' AND entity_id='prod_oro'")[0].n, autos + 1);
+    assert.doesNotMatch(cardOf(home), /Omar Oro/); assert.match(home, /Omar Oro<\/span><span class="bx-meta">Caja 1 · Círculo Oro</);
+    assert.match(await get('/avisos'), /1 socio sin club asignado[^]*?Quique Mensual/); assert.match(await get('/avisos'), /href="\/#fuera"/);
+  });
+
+  console.log(`\n${passed} integration checks passed${failed ? `, ${failed} failed` : ''}`);
 } catch (e) {
   console.error('FAILED:', e.stack, e.cause?.code || e.cause?.message || ''); process.exitCode = 1;
 } finally {

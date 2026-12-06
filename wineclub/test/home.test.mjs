@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isPaid, isLate, isUnpaid, payInfo, qrow, queuePage, savedBar, whenLocal } from '../src/queue.js';
+import { isPaid, isLate, isUnpaid, payInfo, qrow, queuePage, savedBar, clubBar, whenLocal } from '../src/queue.js';
 import { displayName, staffNames } from '../src/ui.js';
 import { subOccurrences } from '../src/data.js';
 
@@ -48,11 +48,16 @@ test('a passed date with no Stripe payment is unpaid, never late', () => {
   assert.equal(isLate(box(ctx, 2, 2)), true, 'a membership billed outside Stripe has no invoice to wait for');
 });
 
-test('the payment tag is green only when Stripe attached a paid invoice', () => {
+test('the payment tag is a green check only when Stripe attached a paid invoice, and a red cross when it has none', () => {
   const ctx = fixture();
   assert.deepEqual(payInfo(box(ctx, 1, 3), TODAY), { kind: 'paid', text: 'Pagada 27 ago' });
-  assert.deepEqual(payInfo(box(ctx, 2, 2), TODAY), { kind: 'warn', text: 'Sin pago en Stripe' });
-  assert.equal(payInfo(box(ctx, 4, 3), TODAY).text, 'Cobro por venir');
+  assert.deepEqual(payInfo(box(ctx, 2, 2), TODAY), { kind: 'nopay', text: 'Sin pago en Stripe' });
+  assert.deepEqual(payInfo(box(ctx, 4, 3), TODAY), { kind: 'plain', text: 'Cobro por venir' });
+  const row = qrow(box(ctx, 2, 2), TODAY);
+  assert.match(row, /<span class="tag nopay"><svg[^>]*><path d="M6 6l12 12M18 6 6 18"\/><\/svg>Sin pago en Stripe<\/span>/, 'red, with a cross: never colour alone');
+  assert.doesNotMatch(row, /class="tag warn">(<svg[^]*?<\/svg>)?Sin pago/, 'not yellow: yellow means held at the winery');
+  ctx.subs[0].suspended_on = '2026-11-01';
+  assert.equal(payInfo(box(ctx, 1, 5), TODAY).kind, 'nopay', 'a membership stopped for payment is red too');
 });
 
 test('rows: paid late boxes get the answer sheet, unpaid boxes only a note, future boxes neither', () => {
@@ -107,4 +112,55 @@ test('staff names, local time and the saved bar', () => {
   assert.match(bar, /Anthony Sparks, caja 2:<\/b> nota guardada/); assert.match(bar, /action="\/deshacer\/9"/);
   assert.match(savedBar({ id: 1, action: 'estado: held', entity_id: '1:3', after_json: '{"status":"held"}' }), /en resguardo en bodega/);
   assert.equal(savedBar(null), '');
+});
+
+// ---------- members whose Stripe product has no club yet ----------
+const CLUBS = [
+  { id: 1, name: 'Socios Fundadores', bottles: 6, cadence_months: 3, keywords: 'fundador,fundadores' },
+  { id: 3, name: 'Círculo Plata', bottles: 12, cadence_months: 3, keywords: 'plata' },
+  { id: 4, name: 'Círculo Oro', bottles: 6, cadence_months: 1, keywords: 'oro' },
+];
+function outside(extra = {}) {
+  const ctx = fixture();
+  ctx.clubs = new Map(CLUBS.map(c => [c.id, { allocation_mode: 'sequence', ...c }]));
+  const noClub = { ...base, product_club_id: null, stripe_product_id: 'prod_mesa', product_name: 'Club De Vinos Dos Buhos (La Mesa)', product_relevance: null,
+    price_amount: 590000, price_currency: 'mxn', billing_interval: 'month', billing_interval_count: 1, start_date: '2026-12-04', ...extra };
+  ctx.subs.push({ ...noClub, id: 8, member_id: 8, member_name: 'Alan Hanan' }, { ...noClub, id: 9, member_id: 9, member_name: 'Lawrence Zalinsky' });
+  return ctx;
+}
+const home = (ctx, user, extra = {}) => queuePage({ env: {}, user, ctx, url: new URL('https://x/'), ...extra }).text();
+
+test('a product the app could not place is a question at the top of the home that anyone on the team can answer', async () => {
+  const html = await home(outside(), { email: 'michael@dosbuhos.com', isManager: false });
+  assert.ok(html.indexOf('id="fuera"') > 0 && html.indexOf('id="fuera"') < html.indexOf('id="atrasadas"'), 'first thing in the list');
+  const card = html.split('id="fuera"')[1].split('id="atrasadas"')[0];
+  assert.match(card, /<h2>Fuera de la lista<\/h2><span>2 socios<\/span>/);
+  assert.match(card, /<p class="ask-who">Alan Hanan y Lawrence Zalinsky<\/p>/);
+  assert.match(card, /Suscripción en Stripe: <b>Club De Vinos Dos Buhos \(La Mesa\)<\/b>, \$5,900 MXN con cobro mensual\.<\/p>/);
+  assert.match(card, /Sus cajas no aparecen en la lista hasta elegir su club\./);
+  assert.match(card, /El nombre del producto no dice de qué club es\./);
+  assert.match(card, /<form method="post" action="\/conciliar\/prod_mesa"><input type="hidden" name="back" value="\/">/);
+  for (const c of CLUBS) assert.match(card, new RegExp(`<button name="club_id" value="${c.id}"><span><b>${c.name}</b><small>${c.bottles} botellas · `), `one tap picks ${c.name}`);
+  assert.doesNotMatch(card, /administrador les asigne|Lo dice el nombre/, 'staff are not told to wait for an administrator, and nothing is suggested');
+  assert.match(card, /Si no es del club de vinos, avísale a un administrador\./);
+  assert.doesNotMatch(card, /href="\/conciliar/, 'the admin screen is not offered to staff');
+  assert.match(await home(outside(), { email: 'emaycotte@gmail.com', isManager: true }), /¿No es del club de vinos\? <a href="\/conciliar#p-prod_mesa">Márcalo en Conciliar Stripe<\/a>/);
+});
+
+test('the question says why the app did not decide by itself, and marks the club the name points to', async () => {
+  const staff = { email: 'michael@dosbuhos.com', isManager: false };
+  const mismatch = await home(outside({ product_name: 'Club de Vinos Dos Buhos (Circulo Plata)', stripe_product_id: 'prod_plata' }), staff);
+  assert.match(mismatch, /El nombre dice Círculo Plata, pero el cobro mensual no coincide: ese club es trimestral\./);
+  assert.match(mismatch, /<b>Círculo Plata<\/b><small>12 botellas · trimestral<\/small><\/span><i class="tag plain">Lo dice el nombre<\/i>/);
+  const review = await home(outside({ product_name: 'Club de Vinos Dos Búhos (Circulo Oro)', stripe_product_id: 'prod_oro', product_relevance: 'review' }), staff);
+  assert.match(review, /Está marcado para que lo decida una persona\./);
+  assert.match(review, /<b>Círculo Oro<\/b><small>6 botellas · mensual<\/small><\/span><i class="tag plain">Lo dice el nombre<\/i>/);
+});
+
+test('the toast after picking a club names the members and offers undo', () => {
+  const bar = clubBar({ id: 41, club: 'Círculo Oro', names: ['Alan Hanan', 'Lawrence Zalinsky'] });
+  assert.match(bar, /<b>Alan Hanan y Lawrence Zalinsky:<\/b> Círculo Oro\. Sus cajas ya están en la lista\./);
+  assert.match(bar, /action="\/deshacer\/41"><button>Deshacer<\/button>/);
+  assert.equal(clubBar(null), '');
+  assert.match(clubBar({ id: 1, club: 'X', names: ['A', 'B', 'C', 'D', 'E', 'F'] }), /<b>A, B, C y 3 más:<\/b>/);
 });

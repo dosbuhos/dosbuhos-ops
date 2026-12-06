@@ -14,7 +14,9 @@ export function buildAlerts(ctx, user) {
   const blocked = occ.filter(o => o.state === 'payment_blocked');
   if (blocked.length) out.push({ tone: 'red', title: `${plural(blocked.length, 'caja bloqueada', 'cajas bloqueadas')} por pago`, text: 'No entregar hasta confirmar el pago en Stripe.', href: '/envios?f=cobro' });
   for (const i of billingIssues(ctx)) out.push({ tone: i.tone === 'red' ? 'red' : 'amber', title: i.title, who: i.sub.member_name, text: i.detail, href: `/socio/${i.sub.member_id}#membresia` });
-  if (unmapped.length) out.push({ tone: 'red', title: `${plural(unmapped.length, 'socio', 'socios')} sin club asignado`, text: `Sus envíos no se calculan hasta asignar el club en Stripe: ${unmapped.map(s => s.member_name).join(', ')}.`, href: user.isManager ? '/conciliar' : '/socios?f=todos' });
+  // The home asks which club they belong to; anyone on the team can answer there.
+  const outside = [...new Set(unmapped.map(s => s.member_name))];
+  if (outside.length) out.push({ tone: 'red', title: `${plural(outside.length, 'socio', 'socios')} sin club asignado`, text: `Sus cajas no aparecen en la lista hasta elegir su club: ${outside.join(', ')}.`, href: '/#fuera' });
   // Recorded as gone but with no day: the member's history has a hole until someone fills it in.
   const noDate = occ.filter(o => o.state === 'done' && !o.f?.done_on);
   if (noDate.length) out.push({ tone: 'amber', title: `${plural(noDate.length, 'caja entregada sin fecha', 'cajas entregadas sin fecha')}`, text: `Falta el día en que salió: ${noDate.map(o => `${o.sub.member_name}, caja ${o.n}`).join('; ')}.`, href: `/envio/${noDate[0].subId}/${noDate[0].k}` });
