@@ -215,7 +215,7 @@ test('the light pipeline: moving needs a note, every update is kept, a quiet pro
   const d = await detalle(env, 'cb:x');
   assert.deepEqual(d.historial.map((h) => [h.estado, h.nota, h.quien]), [['propuesta', 'Mandé cotización 40 pax', 'Luis (liga)']]);
   const html = await (await listaPublica(new Request(`https://x/s/${t}?t=propuesta`), env, t, AHORA)).text();
-  assert.match(html, /cb:x/); assert.doesNotMatch(html, /cb:y/); assert.match(html, /Sin movimiento · 6 días/); assert.match(html, /Propuesta enviada/);
+  assert.match(html, /cb:x/); assert.doesNotMatch(html, /cb:y/); assert.match(html, /Sin movimiento, 6 días/); assert.match(html, /Propuesta enviada/);
   assert.match(await (await listaPublica(new Request(`https://x/s/${t}?t=cerradas`), env, t, AHORA)).text(), /cb:y/);
 });
 

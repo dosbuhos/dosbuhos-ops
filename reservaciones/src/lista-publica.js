@@ -5,7 +5,7 @@
 // nothing else can be read with it. Whoever opens it can change status and priority and leave a note, with their name.
 import { AREAS } from './calificar.js';
 import { fijarValor } from './valor.js';
-import { EQUIPO, EQUIPOS, ETAPAS, etapaTxt, pasarA, nuevaManual, marcarEstado, cambiarPrioridad, cambiarTipo, tipoDe, TIPOS_C, PRIORIDADES, ESTADOS, PIPELINE, CERRADO, notaValida } from './conversaciones.js';
+import { EQUIPO, EQUIPOS, ETAPAS, etapaTxt, pasarA, asignar, nuevaManual, marcarEstado, cambiarPrioridad, cambiarTipo, tipoDe, TIPOS_C, PRIORIDADES, ESTADOS, PIPELINE, CERRADO, notaValida } from './conversaciones.js';
 import { fechaLocal } from './fechas.js';
 
 const DIA = 86_400_000, VIGENCIA_DIAS = 60;
@@ -91,53 +91,64 @@ function contactos(x) {
   return b.join('');
 }
 
+const mxnCorto = (n) => { const x = Math.round(n || 0); return x >= 1e6 ? `$${(x / 1e6).toFixed(x >= 1e7 ? 0 : 1).replace(/\.0$/, '')}M` : x >= 1e4 ? `$${Math.round(x / 1e3)}K` : `$${x.toLocaleString('en-US')}`; };
+const LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l2-5 4 10 2-5h8" fill="none" stroke="#2fd3c0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// The team's page, redesigned (Dec 2026, Pulso mockups): readable over compact. Full names and questions on their own
+// rows, who has it on its own row, buttons as full-width rows, money in K/M. Works without JavaScript except the
+// small helpers at the bottom (your name, the update form's choices).
 const page = (titulo, body) => new Response(`<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
-<title>${esc(titulo)} · Pulso</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f2f4f5;color:#141a1e;font:16px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header.top{background:#07161e;color:#fff;padding:14px 16px}header.top b{font-size:1.05rem}header.top span{display:block;color:#9fb2bb;font-size:.85rem}
-main{max-width:860px;margin:0 auto;padding:14px 12px 40px;display:grid;gap:12px}
-.intro{background:#fff;border:1px solid #e1e6e9;border-radius:14px;padding:14px}.intro h1{font-size:1.15rem;margin:0 0 4px}.intro p{margin:0;color:#5d6870;font-size:.9rem}
-.intro label{display:grid;gap:4px;margin-top:12px;font-size:.8rem;font-weight:700;color:#5d6870}.intro input{min-height:44px;border:1px solid #c9d1d6;border-radius:10px;padding:0 12px;font:inherit}
-.card{background:#fff;border:1px solid #e1e6e9;border-left:4px solid #d4901c;border-radius:14px;padding:14px;display:grid;gap:8px}
-.card.alta{border-left-color:#b42318}.card.contactado{border-left-color:#0a6f7c}
-.cab{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.cab b{font-size:1.02rem}.cab small{color:#5d6870;margin-left:auto;font-size:.8rem}
-.tag{font-size:.72rem;font-weight:800;padding:2px 8px;border-radius:999px;background:#eef2f3;color:#5d6870}.tag.alta{background:#fbe9e7;color:#b42318}.tag.est{background:#e3f1f3;color:#0a6f7c}
-.q{font-weight:750;margin:0}.r{margin:0;color:#3e4a51;font-size:.92rem}.m{margin:0;background:#eaf2f3;border-radius:10px;padding:8px 10px;font-size:.92rem}.m span{display:block;font-size:.72rem;font-weight:800;color:#0a6f7c}
-.c{margin:0;font-weight:650}.acc{display:flex;flex-wrap:wrap;gap:6px}
-.b{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #c9d1d6;background:#fff;color:#141a1e;font:inherit;font-size:.9rem;font-weight:650;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
-.b.wa{background:#1f9d57;border-color:#1f9d57;color:#fff}.b.ok{background:#1d7a46;border-color:#1d7a46;color:#fff}.b.tenue{color:#5d6870}
-details{font-size:.9rem}summary{cursor:pointer;color:#0a6f7c;font-weight:700}.chat{display:grid;gap:6px;margin-top:8px}
-.chat p{margin:0;padding:8px 10px;border-radius:10px;max-width:90%;white-space:pre-wrap}.chat .u{background:#eef2f3;justify-self:end}.chat .t{background:#fff8ec;border:1px solid #f0e2c4}
-textarea{width:100%;min-height:60px;border:1px solid #c9d1d6;border-radius:10px;padding:8px 10px;font:inherit;font-size:.92rem}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid #e1e6e9;border-radius:14px;overflow:hidden}
-.tabs a{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px 6px;min-height:48px;padding:6px 4px;text-align:center;color:#5d6870;font-weight:700;font-size:.9rem;text-decoration:none;border-bottom:3px solid transparent}
-.tabs a[aria-current]{color:#141a1e;border-bottom-color:#0a6f7c}.tabs .n{min-width:22px;height:20px;padding:0 6px;border-radius:10px;background:#eef2f3;font-size:.76rem;display:inline-grid;place-items:center}.tabs .n.rojo{background:#b42318;color:#fff}
-.valor{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border:1px solid #e1e6e9;border-radius:14px;padding:12px;gap:8px}.valor span{display:block;font-size:.74rem;font-weight:700;color:#5d6870}.valor b{font-size:1.05rem}
-.v{margin:0;font-size:.88rem;color:#5d6870}.v b{color:#1d7a46;font-size:1rem;margin-right:4px}
-.agregar{justify-self:start;min-height:44px}dialog.nueva{border:0;border-radius:16px;padding:16px;width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 32px);box-sizing:border-box}dialog.nueva::backdrop{background:rgba(7,22,30,.5)}.dlg-cab{display:flex;justify-content:space-between;align-items:center}.dlg-cab b{font-size:1.1rem}.x{border:0;background:none;font-size:1.2rem;min-width:44px;min-height:44px;cursor:pointer;color:#5d6870}.nueva form{display:grid;gap:10px;margin-top:10px}.nueva form>*{min-width:0}.nueva input,.nueva select,.nueva textarea{font-weight:400;color:#141a1e}
-.nueva label,.sel label{display:grid;gap:4px;font-size:.78rem;font-weight:700;color:#5d6870}.nueva input,.sel input{min-height:44px;border:1px solid #c9d1d6;border-radius:10px;padding:0 10px;font:inherit;font-size:.95rem;width:100%}
-.nueva select{min-height:44px;border:1px solid #c9d1d6;border-radius:10px;padding:0 10px;font:inherit;background:#fff}
-.sub{display:flex;flex-wrap:wrap;gap:6px}.sub a{display:inline-flex;gap:6px;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #c9d1d6;background:#fff;color:#141a1e;text-decoration:none;font-size:.86rem;font-weight:650}.sub a[aria-current]{background:#0a6f7c;border-color:#0a6f7c;color:#fff}.sub b{font-weight:800}
-.papelera{text-align:center;margin:8px 0}.papelera a{color:#5d6870;font-weight:650}.nota-p{margin:0;color:#5d6870;font-size:.9rem}
-.quien b{font-size:1.02rem}.quien small{display:block;color:#5d6870;font-size:.8rem}.cab:empty{display:none}
-.v{display:flex;gap:8px;align-items:baseline}.v small{color:#5d6870;font-size:.76rem}.hecho small{color:#5d6870;font-size:.76rem}.hacer{color:#0a6f7c}
-details.act>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #e1e6e9;padding-top:10px;cursor:pointer}details.act>summary::-webkit-details-marker{display:none}
-.abre{min-height:44px;padding:0 18px}details.act[open] .abre{background:#fff;color:#5d6870;border-color:#c9d1d6}details.act[open] .abre::after{content:" ▲";font-size:.7rem}
-.valor-in{min-width:0;box-sizing:border-box}.valor-in input{width:100%;min-width:0}.campo.pasar{display:none}.upd.pasando .campo.pasar{display:grid}.upd,.campo,.dos>*{min-width:0}.campo select,.campo input,.campo textarea{max-width:100%;min-width:0;box-sizing:border-box}.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nv{color:#5d6870;font-size:.76rem;margin-top:-4px}.campo select{min-height:44px;border:1px solid #c9d1d6;border-radius:10px;padding:0 10px;font:inherit;font-weight:400;background:#fff;color:#141a1e;width:100%}.pasar select,.fecha input{min-height:44px;border:1px solid #c9d1d6;border-radius:10px;padding:0 10px;font:inherit;background:#fff;color:#141a1e;width:100%}.fecha input{font-weight:400}
-.upd fieldset{border:0;margin:0;padding:0;min-width:0}.upd legend,.campo{font-size:.78rem;font-weight:700;color:#5d6870}.campo{display:grid;gap:6px}.campo em{font-style:normal;font-weight:500}
-.etapas{display:grid;gap:8px;margin-top:6px}.grp{display:grid;gap:4px}.grp>span{font-size:.72rem;color:#5d6870;font-weight:500}
-.op{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 12px;border:1px solid #c9d1d6;border-radius:12px;cursor:pointer;color:#141a1e;font-weight:400}.op input{width:20px;height:20px;accent-color:#0a6f7c;margin:0}.op span{display:grid}.op b{font-size:.95rem}.op small{color:#5d6870;font-size:.8rem}
-.op:has(input:checked){border-color:#0a6f7c;background:#e3f1f3}
-.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}.seg label{position:relative}.seg input{position:absolute;opacity:0;inset:0}.seg span{display:grid;place-items:center;min-height:44px;border:1px solid #c9d1d6;border-radius:10px;color:#141a1e;font-weight:650;font-size:.88rem;text-align:center;padding:0 6px}.seg input:checked+span{background:#0a6f7c;border-color:#0a6f7c;color:#fff}
-.valor-in{display:flex;align-items:center;gap:6px;border:1px solid #c9d1d6;border-radius:12px;padding:0 12px;min-height:48px;color:#141a1e}.valor-in input{border:0;flex:1;min-width:0;font:inherit;font-size:1.05rem;font-weight:700;outline:none}
-.campo small{font-weight:400}.campo textarea{font-weight:400;color:#141a1e}.tabs a{justify-content:flex-end;line-height:1.15}.pie{display:flex;justify-content:flex-end}.pie .b{min-height:48px;padding:0 28px}
-.upd{display:grid;gap:8px;border-top:1px solid #e1e6e9;padding-top:10px}.hecho b{color:#141a1e}
-.card.propuesta,.card.contactado{border-left-color:#0a6f7c}.card.ganada{border-left-color:#1d7a46}.card.perdida,.card.descartado,.card.resuelto{border-left-color:#9aa5ab}
-.sel{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sel .todo{grid-column:1/-1}.sel label{display:grid;gap:4px;font-size:.78rem;font-weight:700;color:#5d6870}
-.sel select{min-height:44px;border:1px solid #c9d1d6;border-radius:10px;padding:0 10px;font:inherit;font-size:.95rem;color:#141a1e;background:#fff;width:100%}
-.hecho{color:#5d6870;font-size:.85rem;margin:0}.vacio{background:#fff;border:1px solid #e1e6e9;border-radius:14px;padding:24px;text-align:center;color:#1d7a46}
-.ok-msg{background:#e7f5ec;color:#1d7a46;border-radius:12px;padding:10px 12px;font-weight:650}
-</style></head><body><header class="top"><b>Pulso · Dos Búhos</b><span>Seguimiento de chats y correos</span></header><main>${body}</main></body></html>`,
+<meta name="theme-color" content="#07161e"><title>${esc(titulo)} · Pulso</title><style>
+:root{--bg:#f2f4f5;--card:#fff;--text:#141a1e;--muted:#5d6870;--rule:#e1e6e9;--rule2:#c9d1d6;--soft:#f3f6f7;--accent:#0a6f7c;--ok:#1d7a46;--bad:#b42318;--warn:#a15c07}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--accent)}button,input,select,textarea{font:inherit;color:inherit}
+header.top{background:#07161e;color:#fff;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.marca{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:1.05rem}.marca svg{width:26px;height:26px}
+.yo{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:none;color:#fff;font-weight:650;cursor:pointer;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{max-width:760px;margin:0 auto;padding:16px 16px 96px;display:grid;gap:14px}
+.cab h1{margin:0;font-size:1.7rem;line-height:1.1;letter-spacing:-.01em}.cab p{margin:4px 0 0;color:var(--muted)}
+.nombre-aviso{background:#fff8ec;border:1px solid #f0d9a8;border-radius:14px;padding:12px 14px;display:grid;gap:10px}.nombre-aviso p{margin:0;font-weight:650}
+.gente{display:flex;flex-wrap:wrap;gap:8px}.gente button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--rule2);background:var(--card);font-weight:650;cursor:pointer}
+.etapas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:6px}
+.etapas a{display:grid;gap:1px;align-content:start;min-height:76px;padding:10px 8px 12px;border-radius:12px;text-decoration:none;color:var(--text);position:relative}
+.etapas a b{font-size:1.5rem;line-height:1.1;font-variant-numeric:tabular-nums}.etapas a span{font-size:.8rem;font-weight:650;line-height:1.2}.etapas a small{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.etapas a::after{content:"";position:absolute;left:8px;right:8px;bottom:5px;height:4px;border-radius:2px;background:var(--rule)}
+.etapas a.e-abiertas::after{background:#e8857a}.etapas a.e-contactados::after{background:#0a6f7c}.etapas a.e-propuesta::after{background:#8a5a9c}.etapas a.e-cerradas::after{background:#1d7a46}
+.etapas a[aria-current]{background:#07161e;color:#fff}.etapas a[aria-current] small{color:#b8c7ce}
+.sec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:4px 2px 0}.sec h2{margin:0;font-size:1.15rem}.sec h2 b{display:inline-grid;place-items:center;min-width:26px;height:24px;padding:0 7px;margin-left:6px;border-radius:12px;background:var(--bad);color:#fff;font-size:.8rem;vertical-align:2px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:14px;display:grid;gap:8px;scroll-margin-top:12px}
+.card.alta{border-left:4px solid var(--bad)}
+.n{font-size:1.08rem;font-weight:750;margin:0;overflow-wrap:anywhere}.meta{margin:0;color:var(--muted);font-size:.86rem;overflow-wrap:anywhere}
+.v{margin:0;font-size:.86rem;color:var(--muted)}.v b{color:var(--ok);font-size:1.05rem;margin-right:6px;font-variant-numeric:tabular-nums}
+.q{margin:0;font-weight:650;font-size:1rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{font-size:.78rem;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--muted)}.chip.rojo{background:#fbe9e7;color:var(--bad)}.chip.ok{background:#e3f1f3;color:var(--accent)}.chip.amb{background:#fff4e0;color:var(--warn)}
+.ult{margin:0;font-size:.9rem;color:#3e4a51}.ult small{color:var(--muted)}.hacer b{color:var(--accent)}
+details.conv summary{cursor:pointer;color:var(--accent);font-weight:650;font-size:.92rem;min-height:36px;display:flex;align-items:center}.chat{display:grid;gap:6px;margin-top:6px}.chat p{margin:0;padding:8px 10px;border-radius:10px;max-width:92%;white-space:pre-wrap;font-size:.92rem}.chat .u{background:var(--soft);justify-self:start}.chat .t{background:#e9f4f5;justify-self:end}
+.pies{display:grid;gap:8px;margin-top:4px;padding-top:12px;border-top:1px solid var(--rule)}
+details.dueno>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:6px 14px;border:1px solid var(--rule2);border-radius:12px;cursor:pointer}
+details.dueno>summary::-webkit-details-marker{display:none}details.dueno>summary span{display:grid;line-height:1.2}details.dueno>summary small{font-size:.72rem;font-weight:700;color:var(--muted)}details.dueno>summary b{font-size:.98rem}
+details.dueno>summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-3px)}details.dueno[open]>summary{border-color:var(--accent)}details.dueno[open]>summary::after{transform:rotate(225deg)}
+details.dueno.nadie>summary{border-color:#e9b75f;background:#fff8ec}details.dueno.nadie>summary small{color:var(--warn)}
+.lista-g{display:grid;gap:10px;margin-top:8px;padding:10px;border:1px solid var(--rule2);border-radius:14px;background:var(--soft)}.lista-g div{display:grid;gap:4px}.lista-g span{font-size:.72rem;font-weight:750;color:var(--muted);padding:0 4px}
+.lista-g button{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:10px;background:var(--card);font-weight:600;text-align:left;cursor:pointer}.lista-g button[aria-pressed="true"]{border-color:var(--accent);background:#e3f1f3}.lista-g button[aria-pressed="true"]::after{content:"✓";color:var(--accent);font-weight:800}
+.acc{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.b{min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--rule2);background:var(--card);color:var(--text);font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.b.wa{background:#1f9d57;border-color:#1f9d57;color:#fff}.b.ok{background:var(--accent);border-color:var(--accent);color:#fff}
+details.act>summary{list-style:none}details.act>summary::-webkit-details-marker{display:none}details.act>summary.b{width:100%;min-height:52px}details.act[open]>summary.b{background:var(--card);color:var(--muted);border-color:var(--rule2)}
+.upd{display:grid;gap:12px;margin-top:10px;padding:14px;border:1px solid var(--rule);border-radius:14px;background:var(--soft)}
+.campo{display:grid;gap:6px;font-size:.8rem;font-weight:750;color:var(--muted);min-width:0}.campo em{font-style:normal;font-weight:500}
+.campo select,.campo input,.campo textarea{width:100%;min-height:48px;border:1px solid var(--rule2);border-radius:12px;padding:0 12px;background:var(--card);color:var(--text);font-size:1rem;font-weight:500}.campo textarea{min-height:84px;padding:10px 12px}
+.campo.pasar{display:none}.upd.pasando .campo.pasar{display:grid}.upd .pie .b{width:100%;min-height:52px}.nv{font-size:.8rem;color:var(--muted);font-weight:500}
+.agregar{width:100%;min-height:52px}
+dialog{border:0;border-radius:18px;padding:16px;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 32px)}dialog::backdrop{background:rgba(7,22,30,.5)}
+.dlg-cab{display:flex;justify-content:space-between;align-items:center;gap:10px}.dlg-cab b{font-size:1.15rem}.x{width:44px;height:44px;border:0;background:none;font-size:1.3rem;cursor:pointer}
+form.nueva{display:grid;gap:12px;margin-top:8px}
+.ok-msg{margin:0;border-radius:12px;padding:10px 14px;font-weight:650;background:#e7f5ec;color:var(--ok)}.ok-msg.mal{background:#fbe9e7;color:var(--bad)}
+.vacio{background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:22px;text-align:center;color:var(--muted)}.vacio b{display:block;color:var(--text);margin-bottom:4px}
+.sub{display:flex;flex-wrap:wrap;gap:6px}.sub a{display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--rule2);background:var(--card);color:var(--text);text-decoration:none;font-weight:650;font-size:.9rem}.sub a[aria-current]{background:#07161e;border-color:#07161e;color:#fff}
+.papelera{text-align:center;margin:6px 0}.papelera a{color:var(--muted);font-weight:650}
+@media (min-width:720px){.acc{grid-auto-columns:max-content}.b{padding:0 18px}details.act>summary.b{width:auto}.agregar{width:auto;justify-self:start}}
+@media (prefers-reduced-motion:no-preference){details[open] .lista-g,details[open] .upd{animation:abre .14s ease-out}@keyframes abre{from{opacity:0;transform:translateY(-4px)}}}
+</style></head><body><header class="top"><span class="marca">${LOGO}Pulso</span><button class="yo" type="button" onclick="document.getElementById('nombre').showModal()" id="yo-b">Tu nombre</button></header><main>${body}</main></body></html>`,
   { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' } });
 
 /** GET shows the list (three tabs, like Pulso); POST records one update and comes back to the same tab. */
@@ -161,6 +172,13 @@ export async function listaPublica(request, env, token, ahora) {
     // Only a conversation inside this link's filter can be changed through it.
     const fila = await env.DB.prepare('SELECT area, canal, prioridad, estado, tipo, valor, asignado FROM conversaciones WHERE id=?').bind(id).first();
     const dentro = fila && (!areasDe(filtro) || areasDe(filtro).includes(fila.area)) && (!filtro.canal || (filtro.canal === 'correo') === (fila.canal === 'correo')) && (!filtro.persona || fila.asignado === filtro.persona);
+    // Who has it, from the card's short list: assigned at once, logged with the name on this phone.
+    if (f?.get('accion') === 'asignar') {
+      const okA = dentro && (await asignar(env, id, String(f.get('asignado') || ''), { por: `${quien || 'Sin nombre'} (liga)`, ahora })) ? 1 : 0;
+      const ha = new Headers({ location: `${url.pathname}?${new URLSearchParams({ t: pestana, ok: String(okA) })}#c-${encodeURIComponent(id)}` });
+      if (quien) ha.append('set-cookie', `quien=${encodeURIComponent(quien)}; Path=/s/; Max-Age=31536000; Secure; SameSite=Lax`);
+      return new Response(null, { status: 303, headers: ha });
+    }
     // "Pasar a otra persona": a hand-off with the reason; the stage stays as it was.
     if (dentro && estado === 'pasar') {
       const okP = (await pasarA(env, id, String(f.get('pasar_a') || ''), { nota, quien: `${quien || 'Sin nombre'} (liga)` }, ahora)) ? 1 : 3;
@@ -188,67 +206,84 @@ export async function listaPublica(request, env, token, ahora) {
     .bind(ahora - 90 * DIA, ...(areasDe(filtro) || []), ...(filtro.prio ? [filtro.prio] : []), ...(filtro.persona ? [filtro.persona] : [])).all()).results;
   const tabDe = (x) => tabDeEstado(x.estado);
   const cuenta = Object.fromEntries([...TABS, ['ignoradas']].map(([k]) => [k, filas.filter((x) => tabDe(x) === k).length]));
+  const dineroDe = (k) => filas.filter((x) => tabDe(x) === k && (k !== 'cerradas' || x.estado === 'ganada')).reduce((a, x) => a + (x.valor || 0), 0);
   const lista = filas.filter((x) => tabDe(x) === pestana && (!cierre || x.estado === cierre));
-  const area = filtro.area, yo = nombreDe(request), t = tituloFiltro(filtro);
-  const hoyLocal = fechaLocal(ahora);
+  const yo = nombreDe(request), t = tituloFiltro(filtro), hoyLocal = fechaLocal(ahora), eq = filtro.equipo ? EQUIPOS[filtro.equipo] : null;
   const opciones = (lista, actual) => Object.entries(lista).map(([v, n]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${n}</option>`).join('');
-  const selEstado = (actual, tipo = 'venta') => [...ETAPAS[tipo] || ETAPAS.venta, ...(!(ETAPAS[tipo] || ETAPAS.venta).some(([, xs]) => xs.some(([v]) => v === actual)) && actual ? [['Actual', [[actual, ESTADO_TXT[actual] || actual]]]] : [])].map(([g, xs]) => `<optgroup label="${g}">${xs.map(([v, n]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${n}</option>`).join('')}</optgroup>`).join('');
-  // Stage as tappable rows (only those that fit the type); same design as Pulso's update sheet (UX.md).
-  const radios = (tipo, actual) => (ETAPAS[tipo] || ETAPAS.venta).map(([g, xs]) => `<div class="grp">${xs.length === 1 && xs[0][1].split(':')[0] === g ? '' : `<span>${g}</span>`}${xs.map(([v, n]) => {
-    const [t, d] = n.split(': ');
-    const op = `<label class="op"><input type="radio" name="estado" value="${v}"${v === actual ? ' checked' : ''}><span><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></label>`;
-    return v === 'pasar' ? `${op}<label class="pasar"><select name="pasar_a"><option value="">¿A quién?</option>${Object.entries(EQUIPO).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></label>` : op; }).join('')}</div>`).join('');
-  const seg = (name, o, actual) => `<div class="seg">${Object.entries(o).map(([v, n]) => `<label><input type="radio" name="${name}" value="${v}"${v === actual ? ' checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div>`;
-  // A card is for scanning: who, what they want, the money, the last thing that happened, then contact and Actualizar.
+  const selEstado = (actual, tipo = 'venta') => [...ETAPAS[tipo] || ETAPAS.venta, ...(!(ETAPAS[tipo] || ETAPAS.venta).some(([, xs]) => xs.some(([v]) => v === actual)) && actual ? [['Actual', [[actual, ESTADO_TXT[actual] || actual]]]] : [])].map(([g, xs]) => `<optgroup label="${g}">${xs.map(([v, n]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${n.split(':')[0]}</option>`).join('')}</optgroup>`).join('');
+  // The people to hand it to: this team first, then everyone else.
+  const deEquipo = eq ? eq.gente : [], otros = Object.keys(EQUIPO).filter((k) => !deEquipo.includes(k));
+  const grupos = [...(deEquipo.length ? [[eq.nombre, deEquipo]] : []), [deEquipo.length ? 'Otras personas' : 'Equipo', otros]];
+  const dias = (ms) => Math.floor((ahora - ms) / DIA);
+  // One card per person: who, how they reached us, what they want (in full), the money, what happened last; then who
+  // has it, how to reach them, and Actualizar. Every row full width (Eric, 6 Dec 2026: readable over compact).
   const tarjeta = (x) => {
-    const tipo = x.tipo || tipoDe(x.area);
-    const chat = JSON.parse(x.transcripcion || '[]'), est = x.estado || 'pendiente', dias = x.estado_en ? Math.floor((ahora - x.estado_en) / DIA) : 0;
-    const frio = PIPELINE.has(est) && dias >= 5 ? `<span class="tag alta">Sin movimiento · ${dias} días</span>` : '';
+    const tipo = x.tipo || tipoDe(x.area), chat = JSON.parse(x.transcripcion || '[]'), est = x.estado || 'pendiente';
+    const abierta = !PIPELINE.has(est) && !CERRADO.has(est), quieto = PIPELINE.has(est) && x.estado_en ? dias(x.estado_en) : 0;
+    const chips = [x.prioridad === 'alta' && !CERRADO.has(est) ? '<span class="chip rojo">Urgente</span>' : '', abierta && dias(x.actualizada) >= 1 ? `<span class="chip rojo">Sin respuesta, ${dias(x.actualizada)} ${dias(x.actualizada) === 1 ? 'día' : 'días'}</span>` : '',
+      quieto >= 5 ? `<span class="chip amb">Sin movimiento, ${quieto} días</span>` : '', PIPELINE.has(est) || CERRADO.has(est) ? `<span class="chip ok">${esc(etapaTxt(est, tipo))}</span>` : '',
+      !filtro.equipo && filtro.area === 'todo' ? `<span class="chip">${esc(AREA_TXT[x.area] || x.area)}</span>` : ''].filter(Boolean).join('');
     const quienV = String(x.valor_base || '').startsWith('Puesto por') ? x.valor_base : 'Estimado por Claude';
-    const ult = x.estado_en && (x.atiende || x.nota) ? `<p class="hecho">${x.nota ? `“${esc(x.nota)}”` : `<b>${esc(etapaTxt(est, tipo))}</b>`} <small>${x.atiende ? `${esc(x.atiende)}, ` : ''}${cuando(x.estado_en)}</small></p>`
-      : x.motivo && !CERRADO.has(est) && !PIPELINE.has(est) ? `<p class="hecho"><b class="hacer">Qué hacer:</b> ${esc(x.motivo)}</p>` : '';
+    const ult = x.estado_en && (x.atiende || x.nota) ? `<p class="ult">${x.nota ? `“${esc(x.nota)}”` : `<b>${esc(etapaTxt(est, tipo))}</b>`} <small>${x.atiende ? `${esc(x.atiende)}, ` : ''}${cuando(x.estado_en)}</small></p>`
+      : x.motivo && abierta ? `<p class="ult hacer"><b>Qué hacer:</b> ${esc(x.motivo)}</p>` : '';
+    const dueno = CERRADO.has(est) ? '' : `<details class="dueno${x.asignado ? '' : ' nadie'}"><summary><span><small>${x.asignado ? 'La tiene' : 'Sin asignar'}</small><b>${x.asignado ? esc(EQUIPO[x.asignado] || x.asignado) : 'Elegir quién'}</b></span></summary>
+      <form method="post" class="lista-g"><input type="hidden" name="accion" value="asignar"><input type="hidden" name="id" value="${esc(x.id)}"><input type="hidden" name="quien" value="${esc(yo)}" class="q-n">
+        ${grupos.filter(([, g]) => g.length).map(([n, g]) => `<div><span>${esc(n)}</span>${g.map((k) => `<button name="asignado" value="${k}" aria-pressed="${k === x.asignado}">${esc(EQUIPO[k])}</button>`).join('')}</div>`).join('')}
+        ${x.asignado ? '<div><button name="asignado" value="">Quitar: sin asignar</button></div>' : ''}</form></details>`;
+    const contacto = CERRADO.has(est) ? '' : contactos(x);
     return `<article class="card ${esc(x.prioridad)} ${esc(est)}" id="c-${esc(x.id)}">
-      <div class="cab">${area === 'todo' ? `<span class="tag">${esc(AREA_TXT[x.area] || x.area)}</span>` : ''}${PIPELINE.has(est) || CERRADO.has(est) ? `<span class="tag est">${esc(etapaTxt(est, tipo))}</span>` : ''}${x.prioridad === 'alta' && !CERRADO.has(est) ? '<span class="tag alta">Urgente</span>' : ''}${frio}</div>
-      <div class="quien"><b>${esc(x.nombre || 'Sin nombre')}</b><small>${x.canal === 'correo' ? 'Correo' : esc(FUENTE_TXT[x.fuente] || x.fuente || '')} · ${cuando(x.actualizada)}${x.asignado && !filtro.persona ? ` · ${esc(EQUIPO[x.asignado] || '')}` : ''}${x.contacto ? ` · ${esc(x.contacto)}` : ''}</small></div>
+      <p class="n">${esc(x.nombre || 'Sin nombre')}</p>
+      <p class="meta">${x.canal === 'correo' ? 'Correo' : esc(FUENTE_TXT[x.fuente] || x.fuente || '')} · ${cuando(x.actualizada)}${x.contacto ? ` · ${esc(x.contacto)}` : ''}</p>
       <p class="q">${esc(x.pregunta || 'Conversación')}</p>
-      ${x.valor ? `<p class="v"><b>${pesos(x.valor)}</b><small>${esc(quienV)}</small></p>` : ''}${ult}
+      ${x.valor ? `<p class="v"><b>${mxnCorto(x.valor)}</b>${esc(quienV)}</p>` : ''}
+      ${chips ? `<div class="chips">${chips}</div>` : ''}${ult}
       ${chat.length ? `<details class="conv"><summary>Ver la conversación (${chat.length} mensajes)</summary><div class="chat">${chat.map((m) => `<p class="${m.r === 'u' ? 'u' : 't'}">${esc(m.t)}</p>`).join('')}</div></details>` : ''}
-      <details class="act"><summary><span class="acc">${CERRADO.has(est) ? '' : contactos(x)}</span><span class="b ok abre">Actualizar</span></summary>
+      <div class="pies">${dueno}${contacto ? `<div class="acc">${contacto}</div>` : ''}
+      <details class="act"><summary class="b ok">Actualizar</summary>
       <form method="post" class="upd"><input type="hidden" name="id" value="${esc(x.id)}"><input type="hidden" name="quien" value="${esc(yo)}" class="q-n"><input type="hidden" name="antes" value="${esc(est)}">
         <label class="campo">Estado<select name="estado">${selEstado(est, tipo)}</select></label>
         <label class="campo pasar">Pasar a<select name="pasar_a"><option value="">¿A quién?</option>${Object.entries(EQUIPO).filter(([k]) => k !== x.asignado).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></label>
         <label class="campo">¿Qué pasó? <em>obligatorio si cambias el estado o la pasas</em><textarea name="nota" maxlength="500" placeholder="Ej.: Le mandé la cotización, contesta el lunes"></textarea></label>
-        <div class="dos"><label class="campo fecha">¿Cuándo pasó?<input type="date" name="fecha" value="${hoyLocal}" max="${hoyLocal}"></label>
-          <div class="campo">Valor<div class="valor-in"><b>$</b><input name="valor" inputmode="numeric" value="${x.valor ?? ''}"></div></div></div>
+        <label class="campo">¿Cuándo pasó?<input type="date" name="fecha" value="${hoyLocal}" max="${hoyLocal}"></label>
+        <label class="campo">Valor en pesos<input name="valor" inputmode="numeric" value="${x.valor ?? ''}"></label>
         ${x.valor != null ? `<small class="nv">${esc(quienV)}${quienV === 'Estimado por Claude' && x.valor_base ? `: ${esc(x.valor_base)}` : ''}. Cámbialo si sabes más.</small>` : ''}
-        <div class="dos"><label class="campo">Tipo<select name="tipo">${opciones(TIPO_TXT, tipo)}</select></label>
-          <label class="campo">Prioridad<select name="prioridad">${opciones(PRIO_TXT, x.prioridad || 'media')}</select></label></div>
-        <div class="pie"><button class="b ok">Guardar</button></div></form></details>
+        <label class="campo">Tipo<select name="tipo">${opciones(TIPO_TXT, tipo)}</select></label>
+        <label class="campo">Prioridad<select name="prioridad">${opciones(PRIO_TXT, x.prioridad || 'media')}</select></label>
+        <div class="pie"><button class="b ok">Guardar</button></div></form></details></div>
     </article>`;
   };
   const ok = url.searchParams.get('ok'), liga = (k) => `${url.pathname}?t=${k}`;
-  const vacio = { abiertas: '<b>Nadie por atender.</b><p>Todos ya tienen respuesta.</p>', contactados: '<b>Nada en contacto.</b><p>Lo que contactes aparece aquí hasta mandar propuesta o cerrarlo.</p>', propuesta: '<b>Ninguna propuesta pendiente.</b>', cerradas: '<b>Nada cerrado todavía.</b>', ignoradas: '<b>La papelera está vacía.</b>' }[pestana];
-  return page(t, `<section class="intro"><h1>${esc(t)}</h1>
-    <p>Conversaciones de Dos Búhos (chat del sitio, Instagram, Messenger y correo) que necesitan a una persona. Contesta primero lo de <b>Por atender</b>. Cada vez que avances una (contactado, propuesta enviada, ganada, perdida, resuelta), escribe en pocas palabras qué pasó; queda registrado con tu nombre.</p>
-    <label>Tu nombre<input id="quien" list="equipo" value="${esc(yo)}" placeholder="Elige o escribe tu nombre" autocomplete="name" maxlength="60"></label><datalist id="equipo">${Object.values(EQUIPO).map((n) => `<option value="${esc(n)}">`).join('')}</datalist></section>
-    ${(() => { const s = (k) => filas.filter((x) => tabDe(x) === k).reduce((a, x) => a + (x.valor || 0), 0);
-      return `<section class="valor"><div><span>Por atender</span><b>${pesos(s('abiertas'))}</b></div><div><span>En contacto</span><b>${pesos(s('contactados'))}</b></div><div><span>Ganado</span><b>${pesos(filas.filter((x) => x.estado === 'ganada').reduce((a, x) => a + (x.valor || 0), 0))}</b></div></section>`; })()}
+  const titulos = { abiertas: 'Nadie les ha contestado', contactados: 'En contacto', propuesta: 'Propuesta enviada', cerradas: 'Cerradas', ignoradas: 'Papelera' };
+  const vacio = { abiertas: '<b>Nadie esperando respuesta.</b>Todo lo nuevo ya tiene contestación.', contactados: '<b>Nada en contacto.</b>Lo que contactes aparece aquí hasta mandar propuesta o cerrarlo.', propuesta: '<b>Ninguna propuesta pendiente.</b>Cuando mandes una cotización, muévela aquí.', cerradas: '<b>Nada cerrado todavía.</b>Aquí se ven las ganadas, las perdidas y las que solo pedían información.', ignoradas: '<b>La papelera está vacía.</b>' }[pestana];
+  const gente = eq ? eq.gente : [];
+  return page(t, `<section class="cab"><h1>${esc(t)}</h1><p>${eq ? (eq.gente.length ? esc(eq.gente.map((k) => EQUIPO[k]).join(' y ')) : 'Nadie tiene este equipo todavía') : 'Conversaciones que necesitan a una persona'}</p></section>
+    ${yo ? '' : `<section class="nombre-aviso"><p>¿Quién eres? Así queda tu nombre en cada cambio.</p><div class="gente">${(gente.length ? gente : Object.keys(EQUIPO)).map((k) => `<button type="button" data-soy="${esc(EQUIPO[k])}">${esc(EQUIPO[k])}</button>`).join('')}<button type="button" onclick="document.getElementById('nombre').showModal()">Otra persona</button></div></section>`}
+    ${ok === '1' ? '<p class="ok-msg">Listo, quedó guardado.</p>' : ok === '2' ? '<p class="ok-msg mal">Escribe en pocas palabras qué pasó antes de cambiar el estado.</p>' : ok === '3' ? '<p class="ok-msg mal">Para pasarla, elige a otra persona y escribe por qué.</p>' : ok === '0' ? '<p class="ok-msg mal">No se pudo guardar. Intenta de nuevo.</p>' : ''}
+    <nav class="etapas" aria-label="Etapas">${TABS.map(([k, n]) => `<a class="e-${k}" href="${liga(k)}"${k === pestana ? ' aria-current="page"' : ''}><b>${cuenta[k]}</b><span>${n}</span><small>${dineroDe(k) ? mxnCorto(dineroDe(k)) : k === 'cerradas' ? 'ganado: –' : '–'}</small></a>`).join('')}</nav>
     <button type="button" class="b agregar" onclick="document.getElementById('nueva').showModal()">+ Agregar un cliente</button>
-    <dialog id="nueva" class="nueva"><div class="dlg-cab"><b>Agregar un cliente</b><button type="button" class="x" aria-label="Cerrar" onclick="this.closest('dialog').close()">✕</button></div><p class="nv">Para lo que llegó por WhatsApp, teléfono o en persona.</p><form method="post"><input type="hidden" name="accion" value="nueva"><input type="hidden" name="asignado" value="${esc(filtro.persona)}"><input type="hidden" name="quien" value="${esc(yo)}" class="q-n">
-      <label>Nombre<input name="nombre" required maxlength="80"></label><label>Teléfono o correo<input name="contacto" maxlength="120"></label>
-      <label>Qué quiere<input name="pregunta" required maxlength="240" placeholder="Ej. Boda de 150 en abril"></label>
-      ${area === 'todo' ? `<label>Tema<select name="area">${opciones(Object.fromEntries(AREAS.map((a) => [a, AREA_TXT[a]])), 'eventos')}</select></label>` : ''}
-      <div class="sel"><label>Estado<select name="estado">${selEstado('contactado', 'venta')}</select></label><label>Valor (pesos)<input name="valor" inputmode="numeric" placeholder="Opcional"></label></div>
-      <textarea name="nota" maxlength="500" placeholder="¿Qué pasó? Ej.: Me escribió por WhatsApp, le mandé el paquete de bodas"></textarea>
-      <div class="acc"><button class="b ok">Agregar</button></div></form></dialog>
-    <nav class="tabs">${TABS.map(([k, n]) => `<a href="${liga(k)}"${k === pestana ? ' aria-current="page"' : ''}>${n}<span class="n${k === 'abiertas' && cuenta[k] ? ' rojo' : ''}">${cuenta[k]}</span></a>`).join('')}</nav>
-    ${ok === '1' ? '<p class="ok-msg">Listo, quedó guardado.</p>' : ok === '2' ? '<p class="ok-msg" style="background:#fbe9e7;color:#b42318">Escribe en pocas palabras qué pasó antes de cambiar el estado.</p>' : ok === '3' ? '<p class="ok-msg" style="background:#fbe9e7;color:#b42318">Para pasarla, elige a otra persona y escribe por qué.</p>' : ok === '0' ? '<p class="ok-msg" style="background:#fbe9e7;color:#b42318">No se pudo guardar. Intenta de nuevo.</p>' : ''}
-    ${pestana === 'cerradas' ? `<nav class="sub">${CIERRES.map(([k, n]) => `<a href="${liga('cerradas')}${k ? `&c=${k}` : ''}"${k === cierre ? ' aria-current="page"' : ''}>${n}<b>${k ? filas.filter((x) => x.estado === k).length : cuenta.cerradas}</b></a>`).join('')}</nav>` : ''}
-    ${pestana === 'ignoradas' ? '<p class="nota-p">Papelera: lo marcado como ignorar (spam, proveedores, no aplica). Si algo no debía estar aquí, cámbiale el estado.</p>' : ''}
+    <div class="sec"><h2>${titulos[pestana]}${pestana === 'abiertas' && lista.length ? `<b>${lista.length}</b>` : ''}</h2></div>
+    ${pestana === 'cerradas' ? `<nav class="sub">${CIERRES.map(([k, n]) => `<a href="${liga('cerradas')}${k ? `&c=${k}` : ''}"${k === cierre ? ' aria-current="page"' : ''}>${n} ${k ? filas.filter((x) => x.estado === k).length : cuenta.cerradas}</a>`).join('')}</nav>` : ''}
     ${lista.length ? lista.map(tarjeta).join('') : `<div class="vacio">${vacio}</div>`}
-    ${pestana !== 'ignoradas' && cuenta.ignoradas ? `<p class="papelera"><a href="${liga('ignoradas')}">Papelera (${cuenta.ignoradas})</a></p>` : pestana === 'ignoradas' ? `<p class="papelera"><a href="${liga('abiertas')}">Volver a Por atender</a></p>` : ''}
-    <script>const ET=${JSON.stringify(ETAPAS)},EQ=${JSON.stringify(Object.entries(EQUIPO))};document.addEventListener('change',e=>{const t=e.target;if(!t.form)return;if(t.name==='estado')t.form.classList.toggle('pasando',t.value==='pasar');if(t.name!=='tipo')return;const s=t.form.estado,v=s.value;s.innerHTML=ET[t.value].map(([g,xs])=>'<optgroup label="'+g+'">'+xs.map(([k,n])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+n+'</option>').join('')+'</optgroup>').join('');});
-    const q=document.getElementById('quien');const f=()=>document.querySelectorAll('.q-n').forEach(i=>i.value=q.value);q.addEventListener('input',f);f();
-    document.addEventListener('submit',e=>{if(!q.value.trim()){e.preventDefault();q.focus();q.placeholder='Escribe tu nombre primero';return;}
-      const fm=e.target;if(!fm.classList.contains('upd'))return;const s=fm.estado,n=fm.nota,antes=fm.antes.value;if(s.value==='pasar'&&!fm.pasar_a.value){e.preventDefault();fm.pasar_a.focus();return;}if((s.value!==antes&&s.value!=='pendiente'||s.value==='pasar')&&n.value.trim().length<5){e.preventDefault();n.focus();n.placeholder='Escribe qué pasó: es obligatorio al cambiar el estado';n.style.borderColor='#b42318';}});</script>`);
+    ${pestana !== 'ignoradas' && cuenta.ignoradas ? `<p class="papelera"><a href="${liga('ignoradas')}">Papelera (${cuenta.ignoradas})</a></p>` : pestana === 'ignoradas' ? `<p class="papelera"><a href="${liga('abiertas')}">Volver</a></p>` : ''}
+    <dialog id="nueva"><div class="dlg-cab"><b>Agregar un cliente</b><button type="button" class="x" aria-label="Cerrar" onclick="this.closest('dialog').close()">✕</button></div><p class="nv">Para lo que llegó por WhatsApp, teléfono o en persona.</p>
+      <form method="post" class="nueva"><input type="hidden" name="accion" value="nueva"><input type="hidden" name="quien" value="${esc(yo)}" class="q-n">
+      <label class="campo">Nombre<input name="nombre" required maxlength="80"></label><label class="campo">Teléfono o correo<input name="contacto" maxlength="120"></label>
+      <label class="campo">Qué quiere<input name="pregunta" required maxlength="240" placeholder="Ej. Boda de 150 en abril"></label>
+      ${filtro.equipo ? (eq.areas.length > 1 ? `<label class="campo">Tema<select name="area">${opciones(Object.fromEntries(eq.areas.map((a) => [a, AREA_TXT[a]])), eq.areas[0])}</select></label>` : '') : filtro.area === 'todo' ? `<label class="campo">Tema<select name="area">${opciones(Object.fromEntries(AREAS.map((a) => [a, AREA_TXT[a]])), 'eventos')}</select></label>` : ''}
+      <label class="campo">Estado<select name="estado">${selEstado('contactado', 'venta')}</select></label><label class="campo">Valor en pesos<input name="valor" inputmode="numeric" placeholder="Opcional"></label>
+      <label class="campo">¿Qué pasó?<textarea name="nota" maxlength="500" placeholder="Ej.: Me escribió por WhatsApp, le mandé el paquete de bodas"></textarea></label>
+      <button class="b ok">Agregar</button></form></dialog>
+    <dialog id="nombre"><div class="dlg-cab"><b>Tu nombre</b><button type="button" class="x" aria-label="Cerrar" onclick="this.closest('dialog').close()">✕</button></div>
+      <form class="nueva" onsubmit="event.preventDefault();soy(this.n.value)"><label class="campo">Así queda en cada cambio que hagas<input name="n" list="equipo" value="${esc(yo)}" autocomplete="name" maxlength="60" required></label><datalist id="equipo">${Object.values(EQUIPO).map((n) => `<option value="${esc(n)}">`).join('')}</datalist><button class="b ok">Guardar</button></form></dialog>
+    <script>const ET=${JSON.stringify(ETAPAS)};const YO=${JSON.stringify(yo)};
+    function soy(n){n=String(n||'').trim();if(!n)return;document.cookie='quien='+encodeURIComponent(n)+'; path=/s/; max-age=31536000; secure; samesite=lax';location.reload();}
+    document.querySelectorAll('[data-soy]').forEach(b=>b.addEventListener('click',()=>soy(b.dataset.soy)));
+    const yb=document.getElementById('yo-b');if(YO)yb.textContent=YO;
+    document.addEventListener('change',e=>{const t=e.target;if(!t.form)return;if(t.name==='estado')t.form.classList.toggle('pasando',t.value==='pasar');if(t.name!=='tipo')return;const s=t.form.estado,v=s.value;s.innerHTML=ET[t.value].map(([g,xs])=>'<optgroup label="'+g+'">'+xs.map(([k,n])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+n.split(':')[0]+'</option>').join('')+'</optgroup>').join('');});
+    document.addEventListener('submit',e=>{if(!YO&&!e.target.closest('#nombre')){e.preventDefault();document.getElementById('nombre').showModal();return;}
+      const fm=e.target;if(!fm.classList.contains('upd'))return;const s=fm.estado,n=fm.nota,antes=fm.antes.value;if(s.value==='pasar'&&!fm.pasar_a.value){e.preventDefault();fm.pasar_a.focus();return;}if((s.value!==antes&&s.value!=='pendiente'||s.value==='pasar')&&n.value.trim().length<5){e.preventDefault();n.focus();n.placeholder='Escribe qué pasó: es obligatorio al cambiar el estado';n.style.borderColor='#b42318';}});
+    // On a computer, email opens a Gmail draft instead of the mail app.
+    if(matchMedia('(min-width: 900px) and (pointer: fine)').matches)document.querySelectorAll('a[href^="mailto:"]').forEach(a=>{const u=new URL(a.href.replace(/^mailto:/,'http://x/?to=').replace('?subject','&su'));a.href='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(u.searchParams.get('to')||'')+'&su='+encodeURIComponent(u.searchParams.get('su')||'');a.target='_blank';a.rel='noopener';});
+    // One owner list open at a time.
+    document.addEventListener('toggle',e=>{if(e.target.matches?.('details.dueno[open]'))document.querySelectorAll('details.dueno[open]').forEach(d=>{if(d!==e.target)d.open=false;});},true);</script>`);
 }
