@@ -28,7 +28,7 @@ Reglas:
 - base: cómo lo calculaste, corto y claro, por ejemplo "200 invitados × $1,500" o "Mesa de 12 × gasto promedio $650" o "Sin compra: pregunta de horarios".`;
 
 const HERRAMIENTA = { name: 'valores', description: 'El valor estimado de cada conversación.', input_schema: { type: 'object', required: ['valores'], properties: {
-  valores: { type: 'array', items: { type: 'object', required: ['i', 'valor', 'base'], properties: { i: { type: 'integer' }, valor: { type: 'integer', minimum: 0 }, base: { type: 'string' } } } } } } };
+  valores: { type: 'array', items: { type: 'object', required: ['i', 'valor', 'base'], properties: { i: { type: 'integer' }, valor: { type: 'integer' }, base: { type: 'string' } } } } } } };
 
 /** The restaurant's real average spend per guest over the last 90 days (Parrot), for the price sheet. */
 async function gastoComensal(env, ahora) {
@@ -63,8 +63,8 @@ export async function estimarValores(env, ahora, { fetcher = fetch, max = POR_CO
     const texto = lote.map((c, i) => `#${i} · tema ${c.area || 'otro'} · ${c.quien || ''}\nQuiere: ${c.pregunta}\n${c.resumen}${c.motivo ? `\nQué hacer: ${c.motivo}` : ''}${c.nota ? `\nNota del equipo: ${c.nota}` : ''}`).join('\n\n');
     try {
       const r = await fetcher('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-        body: JSON.stringify({ model: env.AI_MODEL || 'claude-sonnet-5-5', max_tokens: 4000, system: sistema, tools: [HERRAMIENTA], tool_choice: { type: 'tool', name: 'valores' }, messages: [{ role: 'user', content: texto }] }) });
-      if (!r.ok) throw new Error(`Claude ${r.status}`);
+        body: JSON.stringify({ model: env.AI_MODEL || 'claude-sonnet-5-5', max_tokens: 8000, system: sistema, thinking: { type: 'between_tools' }, tools: [HERRAMIENTA], messages: [{ role: 'user', content: `${texto}\n\nEntrega el valor de cada conversación con la herramienta valores.` }] }) });
+      if (!r.ok) throw new Error(`Claude ${r.status}: ${(await r.text()).slice(0, 160)}`);
       const vs = leerValores(await r.json(), lote.length);
       if (vs.length) await db.batch(vs.map((v) => db.prepare('UPDATE conversaciones SET valor=?, valor_base=? WHERE id=? AND valor_fijo=0').bind(v.valor, v.base, lote[v.i].id)));
       estimadas += vs.length;
