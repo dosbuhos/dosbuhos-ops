@@ -11,6 +11,15 @@ export async function secreto(v) { try { return typeof v === 'string' ? v : (v &
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/;
 const TEL = /(?:\+?\d[\d\s().-]{8,}\d)/;
 
+/** The winery's own lines: never a guest's contact, even when a guest pastes one back. */
+const NUESTROS = new Set(['4151247583', '4151390978', '4151297583']);
+/** An email, or a phone that is not one of ours, from a piece of text. */
+export function deContacto(t) {
+  const e = String(t).match(EMAIL); if (e) return e[0];
+  for (const m of String(t).matchAll(new RegExp(TEL, 'g'))) { const d = m[0].replace(/\D/g, ''); if (d.length >= 10 && !NUESTROS.has(d.slice(-10))) return m[0].trim(); }
+  return '';
+}
+
 /** One exported conversation as this app stores it, or null when it is not a guest's (dashboard tests, empty). */
 export function normalizar(c) {
   if (!c || !c.id || NO_HUESPED.has(c.source)) return null;
@@ -19,8 +28,9 @@ export function normalizar(c) {
   for (const m of c.messages || []) {
     const texto = (m.parts || []).filter((p) => p.type === 'text').map((p) => p.text).join('\n').trim();
     // The lead form's answer comes back as a tool result; a guest can also just type an email or phone.
-    for (const p of m.parts || []) if (p.type === 'tool-result' && !contacto) { const s = JSON.stringify(p.output ?? ''); contacto = (s.match(EMAIL) || s.match(TEL) || [''])[0]; }
-    if (m.role === 'user' && texto && !contacto) contacto = (texto.match(EMAIL) || texto.match(TEL) || [''])[0].trim();
+    // Only the lead form's own result counts: other tools (knowledge lookups) return the winery's numbers, not the guest's.
+    for (const p of m.parts || []) if (p.type === 'tool-result' && !contacto && /lead|contact|collect/i.test(p.toolName || '')) contacto = deContacto(JSON.stringify(p.input ?? p.output ?? ''));
+    if (m.role === 'user' && texto && !contacto) contacto = deContacto(texto);
     if (!texto) continue;
     msgs.push({ r: m.role === 'user' ? 'u' : 'b', t: texto.slice(0, 2000), ...(m.role !== 'user' && m.metadata?.score != null ? { s: Math.round(m.metadata.score * 100) / 100 } : {}) });
   }

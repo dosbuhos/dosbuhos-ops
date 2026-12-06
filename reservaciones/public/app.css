@@ -573,3 +573,7 @@ q { font-style: italic; color: var(--muted); font-size: .9rem; } q::before { con
 .env-resp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } .env-resp label { display: grid; gap: 3px; font-size: .75rem; color: var(--muted); font-weight: 650; }
 .env-resp input { width: 100%; min-width: 0; min-height: 40px; border: 1px solid var(--rule-2); border-radius: 10px; padding: 0 10px; font: inherit; color: var(--text); background: var(--card); }
 .env-a .btn.wa { justify-self: start; }
+
+.compartir-s { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border-radius: 12px; background: var(--soft); border: 1px solid var(--rule); }
+.compartir-s p { display: grid; font-size: .86rem; } .compartir-s p span { color: var(--muted); font-size: .78rem; }
+.compartir-s > div { display: flex; gap: 6px; flex-wrap: wrap; } .compartir-s .btn { min-height: 36px; padding: 0 12px; font-size: .84rem; } .compartir-s .btn svg { width: 16px; height: 16px; }

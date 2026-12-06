@@ -62,8 +62,9 @@ const IC = {
 const S = { dias: 30, sub: '', cfiltro: 'abiertas', carea: '', abrirConv: '', mesasDe: new Set(), pendTodos: false, vista: 'r', periodo: 'semana', fecha: HOY, datos: null, yo: null, abiertas: new Set(), huespedes: new Set(), lineas: new Set(), filtro: 'todo', orden: 'neto', mas: false, cargado: 0, error: null };
 const clave = () => (S.vista === 'r' ? `r/${lunesDe(S.fecha)}` : S.vista === 'c' ? `c/${S.dias}${S.sub ? `/${S.sub}` : ''}` : `v/${S.periodo}/${S.fecha}`);
 function leerRuta() {
-  const c = /^#c(?:\/(7|30|90))?(?:\/(tito))?(?:\/conv\/(.+))?$/.exec(location.hash);
-  if (c) { S.vista = 'c'; S.dias = Number(c[1] || S.dias); S.sub = c[2] || ''; S.abrirConv = c[3] ? decodeURIComponent(c[3]) : ''; return; }
+  // #c/30 · #c/30/tito · #c/30/a/eventos (one tag's list, the link to share) · #c/30/conv/<id> (opens one)
+  const c = /^#c(?:\/(7|30|90))?(?:\/(tito))?(?:\/a\/([a-z]+))?(?:\/conv\/(.+))?$/.exec(location.hash);
+  if (c) { S.vista = 'c'; S.dias = Number(c[1] || S.dias); S.sub = c[2] || ''; if (c[3] || !c[4]) S.carea = c[3] || ''; S.abrirConv = c[4] ? decodeURIComponent(c[4]) : ''; return; }
   const m = /^#(r|v)(?:\/(dia|semana|mes))?(?:\/(\d{4}-\d{2}-\d{2}))?$/.exec(location.hash);
   S.vista = m ? m[1] : 'r';
   if (m && m[2]) S.periodo = m[2];
@@ -127,7 +128,7 @@ function pintar() {
   main.dataset.vista = S.vista;
   if (S.vista === 'r') pintarManifiesto(S.datos); else if (S.vista === 'c') pintarConversaciones(S.datos); else pintarVentas(S.datos);
   // A link from a WhatsApp list (#c/30/conv/<id>) opens that conversation once, with its status buttons.
-  if (S.vista === 'c' && S.abrirConv) { const id = S.abrirConv; S.abrirConv = ''; history.replaceState(null, '', `#c/${S.dias}`); abrirConversacion(id); }
+  if (S.vista === 'c' && S.abrirConv) { const id = S.abrirConv; S.abrirConv = ''; history.replaceState(null, '', ligaVista(true)); abrirConversacion(id); }
   if (S.datos._copia) main.insertAdjacentHTML('afterbegin', `<div class="aviso sin-red">${IC.alerta}<p><b>Sin conexión.</b> Mostrando lo guardado ${hace(S.datos._copia)}; se actualiza solo al volver la red.</p></div>`);
   dibujar();
   // The manifest opens on today: on the first paint of the current week, today's section comes to the top when
@@ -697,12 +698,13 @@ function pintarConversaciones(c) {
   const tabs = [['abiertas', 'Por atender', r.porAtender], ['contactados', 'En contacto', r.contactados], ['cerradas', 'Cerradas', r.cerradas]];
   const base = fil === 'cerradas' ? c.cerradas : c.seguimiento.filter((x) => (fil === 'contactados' ? x.estado === 'contactado' : x.estado !== 'contactado'));
   const cuenta = new Map(); for (const x of base) cuenta.set(x.area, (cuenta.get(x.area) || 0) + 1);
-  const chips = cuenta.size > 1 ? `<div class="chips" role="group" aria-label="Filtrar por tema">${[...cuenta].sort((a, b) => b[1] - a[1]).map(([a, n]) => `<button type="button" class="chip a-${esc(a)}" data-carea="${esc(a)}" aria-pressed="${S.carea === a}">${esc(AREA_TXT[a] || a)} <b>${num(n)}</b></button>`).join('')}</div>` : '';
+  if (S.carea && !cuenta.has(S.carea)) cuenta.set(S.carea, 0);
+  const chips = cuenta.size > 1 || S.carea ? `<div class="chips" role="group" aria-label="Filtrar por tema">${[...cuenta].sort((a, b) => b[1] - a[1]).map(([a, n]) => `<button type="button" class="chip a-${esc(a)}" data-carea="${esc(a)}" aria-pressed="${S.carea === a}">${esc(AREA_TXT[a] || a)} <b>${num(n)}</b></button>`).join('')}</div>` : '';
   const filas = base.filter((x) => !S.carea || x.area === S.carea);
   const vacio = { abiertas: 'Nadie por atender. Todo lo que Tito no resolvió ya tiene a alguien encima.', contactados: 'Nadie marcado como en contacto o en pipeline.', cerradas: 'Todavía no se ha cerrado ninguna en este periodo.' }[fil];
   h += `<section class="bloque fig ancho cola"><div class="cola-top"><div class="tabs-s" role="tablist">${tabs.map(([k, t, n]) => `<button type="button" role="tab" data-cfiltro="${k}" aria-selected="${fil === k}">${t}<span class="cuenta-c${k === 'abiertas' && n ? ' rojo' : ''}">${num(n || 0)}</span></button>`).join('')}</div>
     ${c.seguimiento.length ? `<button class="btn wa" type="button" data-envio>${IC.chat}Mandar listas por WhatsApp</button>` : ''}</div>
-    ${chips}${filas.length ? `<ul class="seguir">${filas.map(tarjetaSeg).join('')}</ul>` : `<p class="nota vacio-s">${vacio}</p>`}</section>`;
+    ${chips}${filas.length && fil !== 'cerradas' ? barraCompartir(filas.length) : ''}${filas.length ? `<ul class="seguir">${filas.map(tarjetaSeg).join('')}</ul>` : `<p class="nota vacio-s">${vacio}</p>`}</section>`;
 
   // Every conversation, with how it went, so anyone can spot one that needs a person and flag it.
   const todas = c.conversaciones.filter((x) => !S.carea || x.area === S.carea);
@@ -714,6 +716,16 @@ function pintarConversaciones(c) {
 }
 
 // One person to get back to: who, what they wanted, what to do, how to reach them, and the team's status and note.
+// The address of what is on screen: the follow-up list, filtered by tag if one is picked. This is the link to share.
+const ligaVista = (soloHash = false) => `${soloHash ? '' : `${location.origin}${location.pathname}`}#c/${S.dias}${S.carea ? `/a/${S.carea}` : ''}`;
+function barraCompartir(n) {
+  const t = S.carea ? AREA_TXT[S.carea] || S.carea : '';
+  const msg = n === 1
+    ? `Hola, esta conversación${t ? ` de ${t}` : ''} llegó por el chat (sitio web, Instagram o Messenger) y sigue abierta. Cuando le escribas, márcala en Pulso como "En contacto" o "Resuelto", por favor:\n${ligaVista()}`
+    : `Hola, estas ${n} conversaciones${t ? ` de ${t}` : ''} llegaron por el chat (sitio web, Instagram o Messenger) y siguen abiertas. Cuando le escribas a cada quien, márcala en Pulso como "En contacto" o "Resuelto", por favor:\n${ligaVista()}`;
+  return `<div class="compartir-s"><p><b>${t ? `Liga de ${esc(t)}` : 'Liga de todo lo abierto'}</b><span>Para que quien lo atiende vea la lista y marque cada una.</span></p>
+    <div><button class="btn" type="button" data-copiar-liga>${IC.externo}Copiar liga</button><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${IC.chat}Mandar liga</a></div></div>`;
+}
 function tarjetaSeg(x) {
   const abierto = x.estado === 'nuevo' || x.estado === 'pendiente', cerrado = x.estado === 'resuelto' || x.estado === 'descartado';
   const btnE = (estado, txt, cls = '') => `<button class="btn ${cls}" type="button" data-estado="${estado}" data-id="${esc(x.id)}">${txt}</button>`;
@@ -935,7 +947,7 @@ function buscarReserva(id) { for (const d of S.datos?.dias || []) { const r = d.
 document.addEventListener('click', (e) => {
   const tip = e.target.closest('[data-t]');
   if (tip) mostrar(tip); else if (conGlobo) ocultar();
-  const el = e.target.closest('[data-abrir],[data-nueva],[data-pendientes],[data-dia],[data-periodo],[data-linea],[data-filtro],[data-orden],[data-mas],[data-reintentar],[data-ir],[data-dias],[data-conv],[data-atendida],[data-leer-conv],[data-estado],[data-cfiltro],[data-carea],[data-envio]');
+  const el = e.target.closest('[data-abrir],[data-nueva],[data-pendientes],[data-dia],[data-periodo],[data-linea],[data-filtro],[data-orden],[data-mas],[data-reintentar],[data-ir],[data-dias],[data-conv],[data-atendida],[data-leer-conv],[data-estado],[data-cfiltro],[data-carea],[data-envio],[data-copiar-liga]');
   if (!el) return;
   const d = el.dataset;
   if ('nueva' in d) { abrirNueva(d.nueva); }
@@ -950,8 +962,9 @@ document.addEventListener('click', (e) => {
   else if ('pendientes' in d) { S.pendTodos = !S.pendTodos; const y = scrollY; pintarManifiesto(S.datos); dibujar(); scrollTo(0, y); }
   else if ('dias' in d) { S.dias = Number(d.dias); ir('c'); }
   else if ('estado' in d) cambiarEstado(d.id, d.estado, { cerrar: 'cerrar' in d });
-  else if ('cfiltro' in d) { S.cfiltro = d.cfiltro; S.carea = ''; repintarConv(); }
-  else if ('carea' in d) { S.carea = S.carea === d.carea ? '' : d.carea; repintarConv(); }
+  else if ('cfiltro' in d) { S.cfiltro = d.cfiltro; repintarConv(); }
+  else if ('carea' in d) { S.carea = S.carea === d.carea ? '' : d.carea; history.replaceState(null, '', ligaVista(true)); repintarConv(); }
+  else if ('copiarLiga' in d) { navigator.clipboard?.writeText(ligaVista()).then(() => { el.textContent = 'Liga copiada'; setTimeout(() => repintarConv(), 1600); }).catch(() => prompt('Copia esta liga:', ligaVista())); }
   else if ('envio' in d) abrirEnvio();
   else if ('conv' in d) abrirConversacion(d.conv);
   else if ('atendida' in d) atender(d.atendida);
