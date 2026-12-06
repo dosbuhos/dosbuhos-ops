@@ -24,7 +24,9 @@
     // Reads Tito Alba's conversations from Chatbase (src/chatbase.js), read-only.
     { "binding": "CHATBASE_API_KEY", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "CHATBASE_API_KEY" },
     // Claude grades each finished conversation (src/calificar.js).
-    { "binding": "ANTHROPIC_API_KEY", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "ANTHROPIC_API_KEY" }
+    { "binding": "ANTHROPIC_API_KEY", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "ANTHROPIC_API_KEY" },
+    // Google service account pulso-correo (JSON): reads only the headers of the team inboxes' sent mail (src/correo.js).
+    { "binding": "GMAIL_SA_KEY", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "GMAIL_SA_KEY" }
   ],
   // UTC, every 15 minutes: read new guests from Klaviyo and delete those whose visit was more than 90 days ago.
   // The :04 run each hour also reads and grades the bots' conversations (src/conversaciones.js).

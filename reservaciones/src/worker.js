@@ -9,6 +9,7 @@
 //   POST /api/conversacion/estado            {id, estado, nota} pendiente|contactado|resuelto|descartado (everyone in Pulso)
 //   POST /api/conversacion/area              {id, area} move a conversation to another tag (everyone in Pulso)
 //   GET  /s/<token>                          no-login follow-up list of one tag, from a signed link (POST marks one)
+//   POST /api/conversaciones/correo          check the team inboxes' sent mail now (admins)
 //   POST /api/responsable                    {area, nombre, telefono} who gets each tag's list by WhatsApp (managers)
 //   POST /api/conversaciones/sincronizar     read and grade now (admins)
 import { hubUser } from './hub-auth.js';
@@ -94,6 +95,10 @@ async function api(request, env, ctx, url, yo) {
       const b = await request.json().catch(() => ({}));
       const nota = typeof b.nota === 'string' ? b.nota : null;
       return (await marcarEstado(env, String(b.id || ''), { estado: String(b.estado ?? ''), nota, quien: yo.nombre || '' }, ahora)) ? json({ ok: true, atiende: yo.nombre || '', estadoEn: ahora }) : mal('No existe esa conversación o el estado no es válido', 404);
+    }
+    if (M === 'POST' && p === '/conversaciones/correo') {
+      if (!yo.admin) return mal('Solo administradores', 403);
+      return json(await revisarCorreo(env, ahora));
     }
     if (M === 'POST' && p === '/conversaciones/sincronizar') {
       if (!yo.admin) return mal('Solo administradores', 403);
