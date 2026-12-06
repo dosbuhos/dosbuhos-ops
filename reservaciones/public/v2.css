@@ -430,3 +430,37 @@ main[data-vista="c"] { display: block; max-width: none; padding: 0 0 96px; }
 @media (min-width: 900px) {
   .r2-top { grid-template-columns: auto minmax(0, 1fr) minmax(240px, 320px); grid-template-areas: "t d f"; }
 }
+
+/* ---------- Reservas cards, v3 (Eric, 6 Dec 2026): when, how many and what for on top; everything else full width ---------- */
+:root { --t-restaurante: var(--accent); --t-visita: #9a6dd7; --t-cata: #d9902f; --t-picnic: #3f9e62; }
+@media (prefers-color-scheme: dark) { :root { --t-visita: #b996f0; --t-cata: #e8a64e; --t-picnic: #66c48a; } }
+.r2-fila, .r2-fila.con-wa { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; border-left: 4px solid var(--t-restaurante); }
+.r2-fila.t-visita { border-left-color: var(--t-visita); } .r2-fila.t-cata { border-left-color: var(--t-cata); } .r2-fila.t-picnic { border-left-color: var(--t-picnic); }
+.r2-f { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 12px 14px; }
+.r2-arr { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+.r2-arr .r2-h { font-size: 1.12rem; }
+.r2-arr .r2-pax { min-width: 0; height: auto; padding: 0; background: none; font-size: .92rem; font-weight: 650; color: var(--muted); }
+.r2-arr .r2-pax.grande { background: none; color: var(--text); font-weight: 800; }
+.r2-tipo { margin-left: auto; padding: 3px 10px; border-radius: 999px; font-size: .76rem; font-weight: 750; color: var(--t-restaurante); background: color-mix(in srgb, var(--t-restaurante) 14%, transparent); white-space: nowrap; }
+.t-visita .r2-tipo { color: var(--t-visita); background: color-mix(in srgb, var(--t-visita) 16%, transparent); }
+.t-cata .r2-tipo { color: var(--t-cata); background: color-mix(in srgb, var(--t-cata) 16%, transparent); }
+.t-picnic .r2-tipo { color: var(--t-picnic); background: color-mix(in srgb, var(--t-picnic) 16%, transparent); }
+.r2-f > .n { font-size: 1.08rem; font-weight: 720; line-height: 1.25; overflow-wrap: anywhere; }
+.r2-f > .m { font-size: .86rem; color: var(--muted); }
+.r2-f > .r2-l2 { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; font-size: .84rem; }
+.r2-f .st { display: inline-flex; align-items: center; gap: 4px; font-weight: 650; color: var(--muted); }
+.r2-f .st svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.r2-f .st.s-confirmada, .r2-f .st.s-atendida, .r2-f .st.s-enmesa { color: var(--ok); } .r2-f .st.s-reservada, .r2-f .st.s-sincerrar { color: var(--warn); } .r2-f .st.s-nollego { color: var(--bad); }
+.r2-f .o { font-weight: 650; color: var(--warn); }
+.r2-con { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; padding: 0 14px 12px; }
+.r2-con .btn { width: 100%; min-height: 44px; justify-content: center; gap: 6px; }
+.r2-con .btn svg { width: 18px; height: 18px; }
+.r2-con .btn.wa { background: #1f9d57; border-color: #1f9d57; color: #fff; }
+/* The day, split by what people booked. */
+.r2-tipos { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 2px 0 10px; font-size: .9rem; }
+.r2-tipos span { display: inline-flex; align-items: center; gap: 6px; }
+.r2-tipos i { width: 10px; height: 10px; border-radius: 3px; background: var(--t-restaurante); }
+.r2-tipos .t-visita i { background: var(--t-visita); } .r2-tipos .t-cata i { background: var(--t-cata); } .r2-tipos .t-picnic i { background: var(--t-picnic); }
+.r2-tipos small { color: var(--muted); font-size: .8rem; }
+@media (min-width: 900px) { .r2-con { grid-auto-columns: max-content; } .r2-con .btn { width: auto; padding: 0 16px; } }
+.r2-fila.ojo { border-left-color: var(--t-restaurante); } .r2-fila.ojo.t-visita { border-left-color: var(--t-visita); } .r2-fila.ojo.t-cata { border-left-color: var(--t-cata); } .r2-fila.ojo.t-picnic { border-left-color: var(--t-picnic); }

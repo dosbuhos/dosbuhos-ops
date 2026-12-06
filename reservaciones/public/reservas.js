@@ -13,7 +13,19 @@
 
 export function crearReservas(H) {
   const { esc, num, cuantos, pesos, IC, pf, sumar, DIAS, DIA_C, MESES, mayus, fLargo, hace, S, estadoDe, nombreDe, telDe, mensajeConfirmar, notaCorta,
-    lineaMesas, GRANDE, ORIGEN_C, EXP_C, minutosDe, ahoraMin, duracion, ruta, ir, hoyLocal, repintar, api, avisoC, hoja } = H;
+    lineaMesas, GRANDE, ORIGEN_C, EXP_C, minutosDe, ahoraMin, duracion, ruta, ir, hoyLocal, repintar, api, avisoC, hoja, ligaCorreo, atrCorreo } = H;
+
+  // ---------- What each booking is for ----------
+  // OpenTable has its own sections for the guided visits (REC) and the picnic (PIC); a prepaid experience says it too.
+  // Everything else is the restaurant (Eric, 6 Dec 2026: "a lot of those only reserved for tours").
+  const TIPOS_R = { restaurante: 'Restaurante', visita: 'Visita guiada', cata: 'Degustación', picnic: 'Picnic' };
+  function tipoReserva(r) {
+    const e = String(r.experiencia?.nombre || '').toLowerCase(), m = String(r.mesa || '').toUpperCase();
+    if (/picnic/.test(e) || /^PIC/.test(m)) return 'picnic';
+    if (/visita|recorrido|tour/.test(e) || /^REC/.test(m)) return 'visita';
+    if (/degustaci[oó]n de 4|cata/.test(e)) return 'cata';
+    return 'restaurante';
+  }
 
   // ---------- Which day is shown ----------
   const enSemana = (d, f) => f >= d.desde && f <= d.hasta;
@@ -149,9 +161,12 @@ export function crearReservas(H) {
     } else if (!sel.pasado && conHora[0]) lado = `<div class="r2-sig"><small>Primera llegada</small><b>${esc(conHora[0].hora)}</b></div>`;
     const pr = sel.pronostico, espera = pr && pr.sinReservar != null && !sel.pasado ? `<p class="r2-espera">≈ ${num(total + pr.sinReservar)} con los que suelen llegar sin reservar${pr.anio != null ? `. Hace un año: ${num(pr.anio)}` : ''}.</p>` : '';
     const sinRes = sel.sinReservar?.personas ? `<p class="r2-espera">+${num(sel.sinReservar.personas)} llegaron sin reservar.</p>` : '';
+    const porTipo = Object.keys(TIPOS_R).map((k) => [k, personas(vs.filter((r) => tipoReserva(r) === k)), vs.filter((r) => tipoReserva(r) === k).length]).filter(([, n]) => n);
+    const tipos = porTipo.length > 1 || (porTipo[0] && porTipo[0][0] !== 'restaurante')
+      ? `<p class="r2-tipos">${porTipo.map(([k, n, g]) => `<span class="t-${k}"><i aria-hidden="true"></i><b>${num(n)}</b> ${esc(TIPOS_R[k].toLowerCase())}<small> · ${cuantos(g, k === 'restaurante' ? 'mesa' : 'grupo', k === 'restaurante' ? 'mesas' : 'grupos')}</small></span>`).join('')}</p>` : '';
     return `<section class="r2-hoy" aria-label="El día">
-      <div class="r2-hoy-a"><p class="r2-total"><b>${num(total)}</b><span>${total === 1 ? 'persona' : 'personas'} en ${cuantos(vs.length, 'mesa', 'mesas')}</span></p>${lado}</div>
-      ${barra}${espera}${sinRes}
+      <div class="r2-hoy-a"><p class="r2-total"><b>${num(total)}</b><span>${total === 1 ? 'persona' : 'personas'} en ${cuantos(vs.length, 'reservación', 'reservaciones')}</span></p>${lado}</div>
+      ${tipos}${barra}${espera}${sinRes}
     </section>`;
   }
 
@@ -169,20 +184,30 @@ export function crearReservas(H) {
   // One booking per row. The row opens the booking; an unconfirmed one carries its WhatsApp button on the right.
   // Names arrive as typed ("maggie bolin", "JOHN SMITH"): shown in title case, in full, never cut (Eric, 6 Dec 2026).
   const titulo = (t) => (t === t.toLowerCase() || t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : t);
-  // One row per reservation: time over party size on the left; the full name (wraps if long), then table, visits and
-  // status on the line below; the WhatsApp button on the right only when it still needs confirming.
+  // One card per reservation (Eric, 6 Dec 2026): the top line says when, how many and what for (colored tag); then
+  // the name in full, the table and visits, the status and what to know; then the same contact buttons on every card
+  // still to come (WhatsApp, which asks for confirmation when it is still unconfirmed, and Llamar).
   function fila(r, dia, notas) {
-    const e = estadoDe(r, dia), wa = e.c === 'reservada' && !dia.pasado ? mensajeConfirmar(r, dia) : null;
-    const meta = [r.mesa ? esc(r.mesa) : 'Sin mesa', r.origen && r.origen !== 'web' && ORIGEN_C[r.origen] ? ORIGEN_C[r.origen].toLowerCase().replace('walk-in', 'sin reservación') : '', r.historial?.visitas ? `${num(r.historial.visitas + 1)}ª visita` : '', r.experiencia ? `prepagada: ${esc((EXP_C[r.experiencia.nombre] || r.experiencia.nombre).toLowerCase())}` : '']
+    const e = estadoDe(r, dia), t = telDe(r.huesped), tipo = tipoReserva(r), fuera = r.estado === 'cancelled' || r.estado === 'no_show';
+    const confirmar = e.c === 'reservada' && !dia.pasado ? mensajeConfirmar(r, dia) : null;
+    const meta = [r.mesa ? esc(r.mesa) : 'Sin mesa', r.origen && r.origen !== 'web' && ORIGEN_C[r.origen] ? ORIGEN_C[r.origen].toLowerCase().replace('walk-in', 'sin reservación') : '', r.historial?.visitas ? `${num(r.historial.visitas + 1)}ª visita` : '', r.experiencia ? `prepagada` : '']
       .filter(Boolean).join(' · ');
     const nota = notas.get(r.id);
     const st = `<span class="st s-${e.c}">${e.c === 'confirmada' || e.c === 'atendida' ? IC.palomita : ''}${esc(e.t)}</span>`;
     const nombre = r.huesped?.nombre ? esc(titulo(r.huesped.nombre)) : nombreDe(r);
-    return `<li class="r2-fila s-${e.c}${r.estado === 'cancelled' || r.estado === 'no_show' ? ' fuera' : ''}${nota ? ' ojo' : ''}${wa ? ' con-wa' : ''}">
+    const primero = String(r.huesped?.nombre || '').split(' ')[0];
+    const hola = t ? `https://wa.me/${t.wa}?text=${encodeURIComponent(t.wa.startsWith('52') ? `Hola${primero ? ` ${titulo(primero)}` : ''}, le escribimos de Bodega Dos Búhos sobre su reservación${r.hora ? ` de las ${r.hora}` : ''}.` : `Hi${primero ? ` ${titulo(primero)}` : ''}, this is Bodega Dos Búhos about your reservation${r.hora ? ` at ${r.hora}` : ''}.`)}` : '';
+    const correo = !t && r.huesped?.correo ? r.huesped.correo : '';
+    const contacto = dia.pasado || fuera ? '' : t
+      ? `<div class="r2-con">${confirmar ? `<a class="btn wa" href="${esc(confirmar)}" target="_blank" rel="noopener">${IC.chat}Confirmar</a>` : `<a class="btn" href="${esc(hola)}" target="_blank" rel="noopener">${IC.chat}WhatsApp</a>`}<a class="btn" href="tel:${esc(t.tel)}">${IC.tel}Llamar</a></div>`
+      : correo ? `<div class="r2-con"><a class="btn" href="${esc(ligaCorreo(correo, 'Su reservación en Dos Búhos'))}"${atrCorreo()}>${IC.correo}Correo</a></div>` : '';
+    return `<li class="r2-fila t-${tipo} s-${e.c}${fuera ? ' fuera' : ''}${nota ? ' ojo' : ''}">
       <button type="button" class="r2-f" data-abrir="${esc(r.id)}" aria-haspopup="dialog">
-        <span class="r2-hp"><span class="r2-h">${r.hora ? esc(r.hora) : 's/h'}</span><span class="r2-pax${r.personas >= GRANDE ? ' grande' : ''}" aria-label="${r.personas ? cuantos(r.personas, 'persona', 'personas') : 'personas sin dato'}">${r.personas ? num(r.personas) : '?'}</span></span>
-        <span class="r2-q"><span class="n">${nombre}</span><span class="m">${meta}</span><span class="r2-l2">${st}${nota ? `<span class="o">${nota}</span>` : ''}</span></span>
-      </button>${wa ? `<a class="r2-wa" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="Confirmar por WhatsApp">${IC.chat}</a>` : ''}</li>`;
+        <span class="r2-arr"><span class="r2-h">${r.hora ? esc(r.hora) : 's/h'}</span><span class="r2-pax${r.personas >= GRANDE ? ' grande' : ''}">${r.personas ? cuantos(r.personas, 'persona', 'personas') : 'personas sin dato'}</span><span class="r2-tipo">${esc(TIPOS_R[tipo])}</span></span>
+        <span class="n">${nombre}</span>
+        <span class="m">${meta}</span>
+        <span class="r2-l2">${st}${nota ? `<span class="o">${nota}</span>` : ''}</span>
+      </button>${contacto}</li>`;
   }
 
   function lista(d, sel) {
