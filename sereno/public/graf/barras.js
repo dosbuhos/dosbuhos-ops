@@ -38,7 +38,7 @@ export function rangos({ ancho, datos, alto = 210, minimo = null, maximo = null,
     for (const [k, arriba] of [['phi', true], ['plo', false]]) if (tiene(d[k])) s += `<path class="rg-pron" d="M${r1(cx - Math.max(3, bw / 2 + 1.5))} ${r1(y(d[k]))}h${r1(Math.max(6, bw + 3))}"/>`;
   });
   if (etiquetas && alta) { const i = datos.indexOf(alta), cx = Math.min(Math.max(ml + banda * (i + 0.5), ml + 14), ml + w - 14); s += `<text class="tira-valor" x="${r1(cx)}" y="${r1(Math.max(y(alta.hi) - 6, 11))}" text-anchor="middle">${grados(alta.hi)}</text>`; }
-  if (etiquetas && baja && baja !== alta) { const i = datos.indexOf(baja), cx = Math.min(Math.max(ml + banda * (i + 0.5), ml + 14), ml + w - 14); s += `<text class="tira-valor${baja.lo <= 0 ? ' helada' : ''}" x="${r1(cx)}" y="${r1(y(baja.lo) + 14)}" text-anchor="middle">${grados(baja.lo)}</text>`; }
+  if (etiquetas && baja && baja !== alta) { const i = datos.indexOf(baja), cx = Math.min(Math.max(ml + banda * (i + 0.5), ml + 14), ml + w - 14); s += `<text class="tira-valor${baja.lo <= 0 ? ' helada' : ''}" x="${r1(cx)}" y="${r1(Math.min(y(baja.lo) + 14, mt + h + 12))}" text-anchor="middle">${grados(baja.lo)}</text>`; }
   datos.forEach((d, i) => { if (!d.futuro || tiene(d.lo)) s += toque(ml + banda * i, mt - 8, banda, h + 8 + mb, d.t, tiene(d.lo) && tiene(d.hi) ? d.s : sinDato); });
   return `${s}</svg>`;
 }
@@ -63,7 +63,7 @@ export function columnas({ ancho, datos, alto = 140, clase = 'c-lluvia', formato
     if (i === mayor && tiene(d.v) && d.v > 0) s += `<text class="tira-valor" x="${r1(Math.min(Math.max(cx, ml + 16), ml + w - 16))}" y="${r1(Math.max(y(d.v) - 6, 11))}" text-anchor="middle">${esc(formato(d.v))}</text>`;
     if (!d.futuro || tiene(d.v)) s += toque(ml + banda * i, mt - 8, banda, h + 8 + mb, d.t, tiene(d.v) ? d.s : sinDato);
   });
-  if (tiene(normal)) s += `<line class="col-normal-l" x1="${ml}" x2="${ml + w}" y1="${r1(y(normal))}" y2="${r1(y(normal))}"/><text class="tira-nota" x="${ml + w - 2}" y="${r1(y(normal) - 4)}" text-anchor="end">normal ${esc(formato(normal))}</text>`;
+  if (tiene(normal)) s += `<line class="col-normal-l" x1="${ml}" x2="${ml + w}" y1="${r1(y(normal))}" y2="${r1(y(normal))}"/><text class="tira-valor pron" x="${ml + 4}" y="${r1(y(normal) - 4)}">normal ${esc(formato(normal))}</text>`;
   return `${s}</svg>`;
 }
 
@@ -123,6 +123,25 @@ export function franjas({ ancho, alto = 120, datos, color, cada = 5 }) {
     s += `<rect x="${r1(i * bw)}" y="0" width="${r1(bw + 0.6)}" height="${alto - mb}" fill="${tiene(d.v) ? color(d.v) : 'var(--raya)'}"/>`;
     if (d.et && (i % cada === 0 || i === n - 1) && !(i % cada !== 0 && n - 1 - Math.floor((n - 1) / cada) * cada < 2)) s += `<text class="tira-eje" x="${r1((i + 0.5) * bw)}" y="${alto - 6}" text-anchor="middle">${esc(d.et)}</text>`;
     s += toque(i * bw, 0, bw, alto, d.t, d.s);
+  });
+  return `${s}</svg>`;
+}
+
+/**
+ * Bars up or down from zero: how far each item sits from normal. Warm above, cool below.
+ *   datos: [{ et, v, fuerte, t, s }]
+ */
+export function desvios({ ancho, datos, alto = 130, formato = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${n1(Math.abs(v))}°`, unidad = '', cada = 1, ml = 34 }) {
+  const mr = 6, mt = 16, mb = 22, w = Math.max(160, ancho) - ml - mr, h = alto - mt - mb, n = Math.max(1, datos.length), tope = Math.max(0.5, ...datos.map((d) => Math.abs(d.v ?? 0)));
+  const e = escala(-tope, tope, 2), y = (v) => mt + h - ((v - e.min) / (e.max - e.min)) * h, banda = w / n, bw = Math.max(1.6, Math.min(22, banda - Math.max(1, Math.min(4, banda * 0.26))));
+  let s = `<svg width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" role="group" aria-label="Diferencia con lo normal">`;
+  for (const v of e.pasos) s += `<line class="${v === 0 ? 'tira-base' : 'tira-rej'}" x1="${ml}" x2="${ml + w}" y1="${r1(y(v))}" y2="${r1(y(v))}"/><text class="tira-eje" x="${ml - 6}" y="${r1(y(v) + 3.5)}" text-anchor="end">${v === 0 ? '0' : esc(formato(v))}</text>`;
+  if (unidad) s += `<text class="tira-eje" x="${ml + 2}" y="${mt - 5}">${esc(unidad)}</text>`;
+  datos.forEach((d, i) => {
+    const cx = ml + banda * (i + 0.5);
+    if (d.et && i % cada === 0) s += `<text class="tira-eje${d.fuerte ? ' fuerte' : ''}" x="${r1(cx)}" y="${alto - 6}" text-anchor="middle">${esc(d.et)}</text>`;
+    if (tiene(d.v) && d.v !== 0) { const a = y(Math.max(0, d.v)), b = y(Math.min(0, d.v)); s += `<rect class="desvio ${d.v > 0 ? 'calido' : 'fresco'}${d.fuerte ? ' fuerte' : ''}" x="${r1(cx - bw / 2)}" y="${r1(a)}" width="${r1(bw)}" height="${r1(Math.max(1, b - a))}" rx="${r1(Math.min(2, bw / 2))}"/>`; }
+    s += toque(ml + banda * i, mt - 6, banda, h + 6 + mb, d.t, d.s);
   });
   return `${s}</svg>`;
 }

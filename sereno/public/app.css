@@ -430,3 +430,11 @@ select.campo { background: var(--capa); border: 1px solid var(--raya); border-ra
   .instrumentos { gap: 22px 12px; }
 }
 .raros { margin: 2px 0 4px 20px; } .raros ul { display: grid; gap: 3px; margin-top: 6px; font-size: .9rem; color: var(--gris); } .raros b { color: var(--mal); font-weight: 700; margin-right: 4px; }
+
+@media (max-width: 599px) {
+  .meses-t th:nth-child(4), .meses-t td:nth-child(4), .meses-t th:nth-child(5), .meses-t td:nth-child(5),
+  .meses-t th:nth-child(8), .meses-t td:nth-child(8), .meses-t th:nth-child(10), .meses-t td:nth-child(10), .meses-t th:nth-child(11), .meses-t td:nth-child(11) { display: none; }
+}
+
+.desvio.calido { fill: var(--m-temp); opacity: .75; } .desvio.fresco { fill: var(--frio); opacity: .75; }
+.desvio.fuerte { opacity: 1; stroke: var(--tinta); stroke-width: 1.2; }
