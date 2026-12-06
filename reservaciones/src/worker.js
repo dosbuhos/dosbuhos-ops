@@ -21,12 +21,17 @@
 //   POST /api/personal                       {nombre, rol, alias, activo}: the staff roster reviews are matched to (editor, admin)
 //   POST /api/resenas/analizar               read pending reviews with Claude now (admins)
 //   GET  /api/resenas/token                  a 30-minute link to import reviews read from Google Maps (admins)
+//   GET  /api/resenas/google                 Business Profile connection status and its sign-in link (admins)
+//   POST /api/resenas/google                 sync reviews from the Business Profile API now (admins)
+//   POST /api/resena/publicar                {id, texto}: publish the reply on Google (editor, admin; needs the API)
+//   GET  /auth/google-negocio                where Google returns after the Business Profile sign-in
 //   POST /importar/resenas?t=<token>         the import itself (no Hub login; the signed token is the key; CORS for google.com)
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
 import { listaPublica, ligasListas } from './lista-publica.js';
 import { revisarCorreo } from './correo.js';
 import { ligaConexion, conectarGmail, sincronizarBodega, BUZON_BODEGA } from './bodega.js';
+import { ligaNegocio, conectarNegocio, sincronizarGoogle, publicarRespuesta, estadoNegocio } from './gbp.js';
 import { importar as importarResenas, analizarPendientes as analizarResenas, reporte as reporteResenas, marcar as marcarResena, nuevoBorrador, guardarPersonal, tokenImportar, tokenValido, RANGOS } from './resenas.js';
 import { esFecha, fechaLocal, lunesDe } from './fechas.js';
 import { semana } from './manifiesto.js';
@@ -87,7 +92,7 @@ async function api(request, env, ctx, url, yo) {
   if (M === 'GET' && p === '/resenas') {
     const r = url.searchParams.get('r') || '365';
     if (!(r in RANGOS)) return mal('Periodo inválido');
-    return json({ ...(await reporteResenas(env, r, ahora)), yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: yo.ventas, admin: yo.admin } });
+    return json({ ...(await reporteResenas(env, r, ahora)), google: await estadoNegocio(env), yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: yo.ventas, admin: yo.admin } });
   }
   if (M === 'POST' && p === '/resena/estado') {
     const b = await request.json().catch(() => ({}));
@@ -101,6 +106,18 @@ async function api(request, env, ctx, url, yo) {
   if (M === 'POST' && p === '/personal') {
     if (!yo.ventas) return mal('Solo gerencia edita el equipo', 403);
     return (await guardarPersonal(env, await request.json().catch(() => ({})))) ? json({ ok: true }) : mal('Falta el nombre');
+  }
+  if (p === '/resenas/google') {
+    if (!yo.admin) return mal('Solo administradores', 403);
+    if (M === 'POST') return json(await sincronizarGoogle(env, ahora));
+    return json({ ...(await estadoNegocio(env)), liga: await ligaNegocio(env, ahora) });
+  }
+  if (M === 'POST' && p === '/resena/publicar') {
+    if (!yo.ventas) return mal('Solo gerencia publica respuestas', 403);
+    const b = await request.json().catch(() => ({})), texto = String(b.texto || '').trim();
+    if (texto.length < 2) return mal('Escribe la respuesta');
+    const r = await publicarRespuesta(env, String(b.id || ''), texto.slice(0, 4000), yo.nombre, ahora);
+    return r.ok ? json(r) : mal(r.error, 502);
   }
   if (M === 'POST' && p === '/resenas/analizar') {
     if (!yo.admin) return mal('Solo administradores', 403);
@@ -167,6 +184,7 @@ export default {
       const r = await importarResenas(env, await request.json().catch(() => ({})), Date.now());
       return new Response(JSON.stringify(r), { headers: { ...cors, 'content-type': 'application/json' } });
     }
+    if (url.pathname === '/auth/google-negocio') { try { return await conectarNegocio(request, env, Date.now()); } catch (e) { console.log('gbp', String(e)); return new Response('Algo falló', { status: 500 }); } }
     // Google's return from the one-time bodega@ sign-in (src/bodega.js): the signed state is the key.
     if (url.pathname === '/auth/gmail') { try { return await conectarGmail(request, env, Date.now()); } catch (e) { console.log('gmail', String(e)); return new Response('Algo falló', { status: 500 }); } }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
@@ -180,6 +198,8 @@ export default {
     const leer = new Date(c?.scheduledTime || Date.now()).getUTCMinutes() < 15;
     ctx.waitUntil(sincronizarConversaciones(env, Date.now(), { leer }).then((r) => { if (r.error) console.log('conversaciones', r.error); }).catch((e) => console.log('conversaciones', String(e))));
     // Replies sent from the team inboxes mark the matching conversations "En contacto" (src/correo.js); hourly is enough.
+    // The Business Profile API, hourly, once it is connected (no-op before): exact dates and owner replies.
+    if (leer) ctx.waitUntil(sincronizarGoogle(env, Date.now()).then((r) => { if (r.error) console.log('gbp', r.error); }).catch((e) => console.log('gbp', String(e))));
     // New or changed reviews get read by Claude on every run (a handful at a time).
     ctx.waitUntil(analizarResenas(env, Date.now(), { max: 60 }).then((r) => { if (r.error) console.log('resenas', r.error); }).catch((e) => console.log('resenas', String(e))));
     // The bodega@ Gmail inbox, read in full and sorted into the follow-up list (src/bodega.js).
