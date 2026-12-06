@@ -2,7 +2,7 @@
 import { poner, el, tiene, n0, n1, grados, signo, fechaCorta, fechaDe, sumarDias, dos, DIA3, MES3, plural, horasMin, hhmm, colorTemp, escalaT, verD, gradosD } from '../lib/fmt.js';
 import { columnas, lineas } from '../graf/barras.js';
 import { dpv, deltaT } from '../lib/meteo.js';
-import { indices, claseGst, claseWinkler, escalas, parecidos } from '../lib/vino.js';
+import { indices, claseGst, claseNoches, escalas, parecidos } from '../lib/vino.js';
 import { escala } from '../graf/tira.js';
 import { esc, MESES, mayus } from '../lib/fmt.js';
 
@@ -55,73 +55,137 @@ export async function pintar(caja, ctx, _p, vigente) {
 }
 
 // ---- Which wine regions this climate is like ----
-let fuenteAqui = 'vinedo';
-let cosechaAqui = (() => { try { return Number(localStorage.getItem('sereno-cosecha')) || 8; } catch { return 8; } })();
+let fuenteAqui = 'vinedo', modoAqui = 'madurez';
+const leer = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, guardar = (k, v) => { try { localStorage.setItem(k, v); } catch { /* fine */ } };
+let cosechaAqui = Number(leer('sereno-cosecha', 8)) || 8, elegidaAqui = leer('sereno-region', null);
+const VECINO_KM = 400;
+const km = (a, b) => { const r = Math.PI / 180, x = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lon - a.lon) * r) / 2) ** 2; return 12_742 * Math.asin(Math.sqrt(x)); };
+const corto = (n) => n.replace('Loira: ', 'Loira · ').replace(/ \(.*\)/, '');
 
 function pintarRegiones(caja, reg, ctx, clima) {
-  const base = reg?.regiones.find((r) => r.id === `est:${ctx.S.e}`), aj = clima?.ajuste, conAjuste = fuenteAqui === 'vinedo' && aj && aj.tmax.some((v) => v !== null);
+  const base = reg?.regiones.find((r) => r.id === `est:${ctx.S.e}`), aj = clima?.ajuste, hayAjuste = !!(aj && aj.tmax.some((v) => v !== null)), conAjuste = fuenteAqui === 'vinedo' && hayAjuste;
   // The vineyard as the station measures it: the area's normals moved by the station's own offset, month by month.
-  const lleno = (v) => v.map((x, i) => x ?? v.find((y) => y !== null) ?? 0);
-  const est = base && conAjuste ? { ...base, tmax: base.tmax.map((v, i) => v + lleno(aj.tmax)[i]), tmin: base.tmin.map((v, i) => v + lleno(aj.tmin)[i]) } : base;
+  const lleno = (v) => v.map((x) => x ?? v.find((y) => y !== null) ?? 0), dmax = conAjuste ? lleno(aj.tmax) : null, dmin = conAjuste ? lleno(aj.tmin) : null;
+  const est = base && conAjuste ? { ...base, tmax: base.tmax.map((v, i) => v + dmax[i]), tmin: base.tmin.map((v, i) => v + dmin[i]) } : base;
   const otras = (reg?.regiones || []).filter((r) => !r.id.startsWith('est:') && r.cosecha);
   if (!est || otras.length < 8) { poner(caja, el('h2', { class: 'titulo', text: '¿A qué región se parece?' }), el('p', { class: 'nota', text: `Leyendo el clima de las regiones del vino (${otras.length} de ${reg?.total ?? 33}). Aparecen solas en unos minutos.` })); return; }
-  const aqui = { ...indices(est, cosechaAqui), r: { ...est, nombre: 'Dos Búhos' } }, todas = otras.map((r) => ({ ...indices(r, r.cosecha), r }));
-  const esc_ = escalas([aqui, ...todas]);
-  parecidos(aqui, todas, esc_).forEach((p, i) => { todas[i].p = p; });
+  const aqui = { ...indices(est, cosechaAqui, dmin, dmax), r: { ...est, nombre: 'Dos Búhos' } }, todas = otras.map((r) => ({ ...indices(r, r.cosecha), r, km: km(base, r) }));
+  parecidos(aqui, todas, escalas([aqui, ...todas], modoAqui), modoAqui).forEach((p, i) => { todas[i].p = p; });
   todas.sort((a, b) => b.p - a.p);
-  const top = todas.slice(0, 6), loira = todas.filter((x) => x.r.nombre.startsWith('Loira')), prom = (f) => loira.reduce((s, x) => s + f(x), 0) / loira.length;
-  const opciones = el('div', { class: 'opciones', role: 'group', 'aria-label': 'Mes de cosecha aquí' }, [7, 8, 9].map((m) => el('button', { type: 'button', 'data-m': m, 'aria-pressed': String(m === cosechaAqui), text: mayus(MESES[m - 1]) })));
-  opciones.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-m]'); if (!b) return; cosechaAqui = Number(b.dataset.m); try { localStorage.setItem('sereno-cosecha', String(cosechaAqui)); } catch { /* fine */ } pintarRegiones(caja, reg, ctx, clima); });
-  const fuente = el('div', { class: 'opciones', role: 'group', 'aria-label': 'Dos Búhos según' }, [['vinedo', 'El viñedo'], ['zona', 'La zona']].map(([id, t]) => el('button', { type: 'button', 'data-f': id, 'aria-pressed': String(id === fuenteAqui), disabled: id === 'vinedo' && !(aj && aj.tmax.some((v) => v !== null)), text: t })));
-  fuente.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-f]'); if (b && !b.disabled) { fuenteAqui = b.dataset.f; pintarRegiones(caja, reg, ctx, clima); } });
-  const g = (v) => grados(v), mm = (v) => `${n0(v)} mm`;
-  const dif = (v, mas, menos, fmt) => [el('b', { text: fmt(Math.abs(v)) }), ` ${v >= 0 ? mas : menos}`];
-  const loiraTxt = loira.length ? [`Contra el Loira (promedio de ${loira.map((x) => x.r.nombre.replace('Loira: ', '')).join(', ')}): la temporada aquí es `, ...dif(aqui.gst - prom((x) => x.gst), 'más cálida', 'más fresca', (v) => gradosD(v)),
-    '; en la madurez hay ', ...dif(aqui.madurez.rango - prom((x) => x.madurez.rango), 'más', 'menos', (v) => gradosD(v)), ' de diferencia entre día y noche, ', ...dif(aqui.madurez.lluvia - prom((x) => x.madurez.lluvia), 'más', 'menos', (v) => `${n0(v)} mm`),
-    ' de lluvia y ', ...dif(((aqui.sol / prom((x) => x.sol)) - 1) * 100, 'más', 'menos', (v) => `${n0(v)} %`), ` de sol. El más parecido de los tres queda en el puesto ${todas.indexOf(loira.reduce((a, b) => (b.p > a.p ? b : a))) + 1} de ${todas.length}.`] : null;
-  const lista = el('ul', { class: 'parecidos' }, top.map((x, i) => el('li', {},
-    el('span', { class: 'p-nombre' }, el('b', { text: x.r.nombre }), el('small', { text: `cosecha en ${MESES[x.r.cosecha - 1]} · ${claseGst(x.gst).toLowerCase()} · ${g(x.gst)} en temporada` })),
-    el('span', { class: 'p-barra' }, el('i', { style: `width:${x.p}%` })), el('span', { class: 'p-num', text: `${x.p} %` }))));
-  const lienzo = el('div', { class: 'lienzo' });
-  const fila = (x, cls = '') => el('tr', { class: cls }, el('td', { text: x.r.nombre }), el('td', { text: g(x.gst) }), el('td', { text: n0(x.gdd) }), el('td', { text: n0(x.huglin) }), el('td', { text: g(x.madurez.t) }), el('td', { text: gradosD(x.madurez.rango) }), el('td', { text: g(x.madurez.noches) }), el('td', { text: mm(x.madurez.lluvia) }), el('td', { text: n1(x.sol) }), el('td', { text: cls ? '—' : `${x.p} %` }));
+  // Neighbours share the weather by being next door; they are listed apart so they don't crowd the answer.
+  const lejos = todas.filter((x) => x.km > VECINO_KM), vecinos = todas.filter((x) => x.km <= VECINO_KM), top = lejos.slice(0, 6);
+  const loiras = todas.filter((x) => x.r.nombre.startsWith('Loira'));
+  const elegida = todas.find((x) => x.r.id === elegidaAqui) || loiras[0] || top[0];
+  const rehacer = () => pintarRegiones(caja, reg, ctx, clima);
+  const grupo = (etq, lista, actual, clave, alCambiar) => { const g = el('div', { class: 'opciones', role: 'group', 'aria-label': etq }, lista.map(([v, t, off]) => el('button', { type: 'button', 'data-v': v, 'aria-pressed': String(String(v) === String(actual)), disabled: !!off, text: t })));
+    g.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-v]'); if (b && !b.disabled) { alCambiar(b.dataset.v); rehacer(); } }); return g; };
+  const controles = el('div', { class: 'dos-opciones' },
+    grupo('Mes de cosecha aquí', [7, 8, 9].map((m) => [m, mayus(MESES[m - 1])]), cosechaAqui, 'm', (v) => { cosechaAqui = Number(v); guardar('sereno-cosecha', v); }),
+    grupo('Comparar', [['madurez', 'En la madurez'], ['temporada', 'Toda la temporada']], modoAqui, 'c', (v) => { modoAqui = v; }),
+    grupo('Dos Búhos según', [['vinedo', 'El viñedo', !hayAjuste], ['zona', 'La zona']], fuenteAqui, 'f', (v) => { fuenteAqui = v; }));
+  const g = (v) => grados(v), mm = (v) => `${n0(v)} mm`, dd = (v) => (tiene(v) ? n0(v) : '—');
+  const m = aqui.madurez;
+
+  // ---- The vineyard's own numbers ----
+  const cifras = el('div', { class: 'cifras' },
+    cifra('Madurez', g(m.t), `máximas de ${g(m.max)} · los dos meses antes de cosechar`),
+    cifra('Noches de la cosecha', g(m.noches), `${claseNoches(m.noches)} (Tonietto)`),
+    cifra('Día contra noche', gradosD(m.rango), 'oscilación media en la madurez'),
+    cifra('Lluvia en la madurez', mm(m.lluvia), tiene(m.dlluvia) ? `${n0(m.dlluvia)} días con lluvia` : 'en los dos meses'),
+    cifra(`Tardes de ${grados(30, 0)} o más`, dd(m.d30), 'días en la madurez'),
+    cifra('UV en la madurez', tiene(m.uv) ? n1(m.uv) : '—', tiene(m.uv) ? 'índice medio del día' : 'llega con la próxima lectura'),
+    cifra('Temporada', g(aqui.gst), `${claseGst(aqui.gst)} (Jones) · Huglin ${n0(aqui.huglin)}`),
+    cifra('Heladas', dd(aqui.heladas), tiene(aqui.heladasAnio) ? `en la temporada · ${n0(aqui.heladasAnio)} al año` : 'días en la temporada'));
+
+  // ---- Most alike ----
+  const fila = (x) => el('li', { class: x === elegida ? 'elegida' : '' }, el('button', { type: 'button', 'data-r': x.r.id },
+    el('span', { class: 'p-nombre' }, el('b', { text: x.r.nombre }), el('small', { text: `cosecha en ${MESES[x.r.cosecha - 1]} · madurez ${g(x.madurez.t)} · noches ${g(x.madurez.noches)}` })),
+    el('span', { class: 'p-barra' }, el('i', { style: `width:${x.p}%` })), el('span', { class: 'p-num', text: `${x.p}` })));
+  const lista = el('ul', { class: 'parecidos' }, top.map(fila));
+  const chips = el('div', { class: 'chips' }, [...new Set([...loiras, ...top.slice(0, 3), elegida])].map((x) => el('button', { type: 'button', 'data-r': x.r.id, 'aria-pressed': String(x === elegida), text: corto(x.r.nombre) })),
+    el('select', { 'aria-label': 'Otra región' }, el('option', { value: '', text: 'Otra…' }), [...todas].sort((a, b) => a.r.nombre.localeCompare(b.r.nombre)).map((x) => el('option', { value: x.r.id, text: x.r.nombre }))));
+  const elegir = (id) => { if (!id) return; elegidaAqui = id; guardar('sereno-region', id); rehacer(); };
+  caja.onclick = (ev) => { const b = ev.target.closest('button[data-r]'); if (b) elegir(b.dataset.r); };
+  chips.querySelector('select').addEventListener('change', (ev) => elegir(ev.target.value));
+
+  // ---- One region against the vineyard, in words ----
+  const o = elegida, om = o.madurez, dif = (v, mas, menos, fmt) => [el('b', { text: fmt(Math.abs(v)) }), ` ${v >= 0 ? mas : menos}`];
+  const frase = el('p', { class: 'comparacion' }, `Contra ${o.r.nombre}: en la madurez aquí hace `, ...dif(m.t - om.t, 'más calor', 'más fresco', gradosD),
+    ', las noches de la cosecha van ', Math.abs(m.noches - om.noches) < 1 ? el('b', { text: 'casi iguales' }) : dif(m.noches - om.noches, 'más templadas', 'más frías', gradosD),
+    ' y la diferencia entre día y noche es ', ...dif(m.rango - om.rango, 'mayor', 'menor', gradosD), '. Llueve ',
+    om.lluvia > 5 ? el('b', { text: `${n1(m.lluvia / om.lluvia)} veces` }) : el('b', { text: mm(m.lluvia) }), om.lluvia > 5 ? ' lo de allá en esos meses' : ' (allá casi nada)',
+    tiene(m.uv) && tiene(om.uv) ? [', y el UV es ', el('b', { text: `${n1(m.uv / om.uv)} veces` }), ' el de allá'] : [', con ', ...dif(((m.sol / om.sol) - 1) * 100, 'más', 'menos', (v) => `${n0(v)} %`), ' de sol'],
+    '. En toda la temporada aquí es ', ...dif(aqui.gst - o.gst, 'más cálido', 'más fresco', gradosD), '.');
+
+  // ---- Where each number falls, and the cycle side by side ----
+  const tiras = el('div', { class: 'lienzo' }), ciclo = el('div', { class: 'lienzo' });
   const tabla = el('details', { class: 'mas-tabla' }, el('summary', { text: `Ver las ${todas.length} regiones con sus números` }), el('div', { class: 'tabla-caja' }, el('table', { class: 'tabla regiones-t' },
-    el('thead', {}, el('tr', {}, ...['Región', 'Temporada', 'Grados día', 'Huglin', 'Madurez', 'Día-noche', 'Noches', 'Lluvia', 'Sol', 'Parecido'].map((t) => el('th', { text: t })))),
-    el('tbody', {}, fila(aqui, 'fuerte'), todas.map((x) => fila(x))))));
+    el('thead', {}, el('tr', {}, ...['Región', 'Madurez', 'Noches', 'Día-noche', 'Lluvia madurez', '≥30° madurez', 'UV', 'Temporada', 'Huglin', 'Heladas', 'Parecido'].map((t) => el('th', { text: t })))),
+    el('tbody', {}, [aqui, ...todas].map((x) => el('tr', { class: x === aqui ? 'fuerte' : '' }, el('td', { text: x === aqui ? 'Dos Búhos' : x.r.nombre }), el('td', { text: g(x.madurez.t) }), el('td', { text: g(x.madurez.noches) }), el('td', { text: gradosD(x.madurez.rango) }),
+      el('td', { text: mm(x.madurez.lluvia) }), el('td', { text: dd(x.madurez.d30) }), el('td', { text: tiene(x.madurez.uv) ? n1(x.madurez.uv) : '—' }), el('td', { text: g(x.gst) }), el('td', { text: n0(x.huglin) }), el('td', { text: dd(x.heladas) }), el('td', { text: x === aqui ? '—' : `${x.p}${x.km <= VECINO_KM ? ' · vecino' : ''}` })))))));
+
   poner(caja, el('div', { class: 'cabeza' }, el('div', {}, el('h2', { class: 'titulo', text: '¿A qué región se parece?' }),
-    el('p', { class: 'bajada', text: 'El clima del viñedo contra el de 33 regiones del vino, cada una en su propio ciclo: los siete meses que terminan en su cosecha, y la madurez como los dos últimos. Elige cuándo se cosecha aquí.' })), el('div', { class: 'dos-opciones' }, opciones, fuente)),
-    el('div', { class: 'cifras' },
-      cifra('Temperatura de la temporada', g(aqui.gst), `${claseGst(aqui.gst)} (Jones)`), cifra('Grados día', n0(aqui.gdd), `${claseWinkler(aqui.gdd)} de Winkler`),
-      cifra('Índice de Huglin', n0(aqui.huglin), aqui.huglin < 1800 ? 'frío' : aqui.huglin < 2100 ? 'templado' : aqui.huglin < 2400 ? 'templado cálido' : aqui.huglin < 3000 ? 'cálido' : 'muy cálido'),
-      cifra('Madurez', g(aqui.madurez.t), `${gradosD(aqui.madurez.rango)} entre día y noche · noches de ${g(aqui.madurez.noches)}`)),
-    el('h3', { class: 'subtitulo', text: 'Las más parecidas' }), el('p', { class: 'nota', style: 'margin:-4px 0 10px', text: 'El porcentaje es relativo: 100 sería el mismo clima y 0 la región menos parecida de todas.' }), lista,
-    loiraTxt ? el('p', { class: 'nota loira' }, loiraTxt) : null,
-    el('h3', { class: 'subtitulo', text: 'Calor de la temporada contra diferencia entre día y noche en la madurez' }), lienzo,
-    el('p', { class: 'nota', text: 'A la derecha, temporadas más cálidas; arriba, madureces con más diferencia entre el día y la noche, que guardan la acidez y el color. El tamaño del punto es la lluvia de la madurez.' }),
+    el('p', { class: 'bajada', text: 'Cada región en su propio ciclo: la madurez son los dos meses antes de su cosecha, cuando se deciden la acidez, el color y los aromas. Por eso es la comparación de entrada.' })), controles),
+    cifras,
+    el('h3', { class: 'subtitulo', text: modoAqui === 'madurez' ? 'Las más parecidas en la madurez' : 'Las más parecidas en toda la temporada' }),
+    el('p', { class: 'nota', style: 'margin:-4px 0 10px', text: `De 0 a 100, relativo: 100 sería el mismo clima y 0 la región menos parecida. ${vecinos.length ? `Sin contar a ${vecinos.map((x) => `${corto(x.r.nombre)} (${x.p})`).join(', ')}, que se parece por estar al lado.` : ''} Toca una para compararla abajo.` }), lista,
+    el('h3', { class: 'subtitulo', text: 'Comparar con' }), chips, frase,
+    el('h3', { class: 'subtitulo', text: 'Dónde cae cada número' }), tiras,
+    el('div', { class: 'leyenda' }, el('span', {}, el('i', { class: 'c-aqui' }), 'Dos Búhos'), el('span', {}, el('i', { class: 'c-otra' }), corto(o.r.nombre)), el('span', {}, el('i', { class: 'c-resto' }), 'Las demás regiones')),
+    el('h3', { class: 'subtitulo', text: 'El ciclo, mes a mes hasta la cosecha' }), ciclo,
+    el('div', { class: 'leyenda' }, el('span', {}, el('i', { class: 'c-aqui' }), 'Dos Búhos: mínima a máxima, y la media'), el('span', {}, el('i', { class: 'c-otra' }), corto(o.r.nombre)), el('span', {}, el('i', { class: 'c-madurez' }), 'Madurez')),
     tabla,
-    el('p', { class: 'nota', style: 'margin-top:10px', text: `Todas las regiones con la misma fuente: NASA POWER, promedios de 2001 a 2020 en una malla de unos 50 km. Dos Búhos: ${conAjuste ? 'el viñedo, es decir la zona corregida mes a mes con lo que mide la estación (sus noches salen más frías)' : 'la zona, igual que las demás, sin la corrección de la estación'}. Se comparan climas de zona: la ladera, el suelo y la altura de cada finca cambian mucho. Sol: radiación media, kWh/m² al día.` }));
-  dispersion(lienzo, aqui, todas, top);
+    el('p', { class: 'nota', style: 'margin-top:10px', text: `Fuente para todas: NASA POWER, 2001 a 2020, llevada a la altura de los viñedos de cada región. Dos Búhos: ${conAjuste ? 'el viñedo, la zona corregida mes a mes con lo que mide la estación' : 'la zona, sin la corrección de la estación'}. La lluvia de la malla es poco fiable en montaña (Salta, Uco). Clima de zona: la ladera y el suelo de cada finca cambian mucho.` }));
+  pintarTiras(tiras, aqui, o, todas);
+  pintarCiclo(ciclo, est, cosechaAqui, o.r, aqui, o);
 }
 
-function dispersion(caja, aqui, todas, top) {
-  const ancho = caja.clientWidth || 320, alto = ancho < 520 ? 300 : 380, ml = 40, mr = 14, mt = 16, mb = 34, w = ancho - ml - mr, h = alto - mt - mb, puntos = [aqui, ...todas];
-  const ex = escalaT(escala, Math.min(...puntos.map((x) => x.gst)) - 0.5, Math.max(...puntos.map((x) => x.gst)) + 0.5, 5), ey = escala(Math.min(...puntos.map((x) => x.madurez.rango)) - 0.5, Math.max(...puntos.map((x) => x.madurez.rango)) + 0.5, 4);
-  const x = (v) => ml + ((v - ex.min) / (ex.max - ex.min)) * w, y = (v) => mt + h - ((v - ey.min) / (ey.max - ey.min)) * h, rr = (mm) => 3 + Math.min(9, Math.sqrt(mm) * 0.55);
-  let s = `<svg width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" role="group" aria-label="Regiones por calor de la temporada y diferencia entre día y noche">`;
-  for (const [a, b, t] of [[13, 15, 'Fresco'], [15, 17, 'Intermedio'], [17, 19, 'Cálido'], [19, 21, 'Caluroso'], [21, 24, 'Muy caluroso']]) { const xa = Math.max(ml, x(a)), xb = Math.min(ml + w, x(b)); if (xb - xa > 4) s += `<rect class="${(a / 2) % 2 ? 'jones-a' : 'jones-b'}" x="${xa.toFixed(1)}" y="${mt}" width="${(xb - xa).toFixed(1)}" height="${h}"/>${xb - xa > 46 ? `<text class="tira-nota" x="${((xa + xb) / 2).toFixed(1)}" y="${mt + 11}" text-anchor="middle">${t}</text>` : ''}`; }
-  for (const v of ex.pasos) s += `<text class="tira-eje" x="${x(v).toFixed(1)}" y="${alto - 18}" text-anchor="middle">${ex.etiqueta(v)}</text>`;
-  for (const v of ey.pasos) s += `<line class="tira-rej" x1="${ml}" x2="${ml + w}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="tira-eje" x="${ml - 6}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${n0(verD(v))}°</text>`;
-  s += `<text class="tira-eje" x="${ml + w}" y="${alto - 4}" text-anchor="end">temperatura media de la temporada →</text>`;
-  const marcados = new Set(top.slice(0, ancho < 520 ? 4 : 6).map((p) => p.r.id));
-  for (const p of todas) {
-    const cx = x(p.gst), cy = y(p.madurez.rango);
-    s += `<circle class="reg-punto${marcados.has(p.r.id) ? ' cerca' : ''}${p.r.nombre.startsWith('Loira') ? ' loira' : ''}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rr(p.madurez.lluvia).toFixed(1)}"/>`;
+/** One row per key number: every region as a dot, the vineyard and the chosen region marked. */
+function pintarTiras(caja, aqui, otra, todas) {
+  const filas = [
+    ['Temperatura en la madurez', (x) => x.madurez.t, grados], ['Noches de la cosecha', (x) => x.madurez.noches, grados], ['Día contra noche en la madurez', (x) => x.madurez.rango, gradosD],
+    ['Lluvia en la madurez', (x) => x.madurez.lluvia, (v) => `${n0(v)} mm`], [`Tardes de ${grados(30, 0)} o más en la madurez`, (x) => x.madurez.d30, (v) => `${n0(v)} días`],
+    ['UV en la madurez', (x) => x.madurez.uv, (v) => n1(v)], ['Sol en la madurez', (x) => x.madurez.sol, (v) => `${n1(v)} kWh`],
+    ['Temperatura de la temporada', (x) => x.gst, grados], ['Heladas en la temporada', (x) => x.heladas, (v) => `${n0(v)} días`],
+  ].filter(([, f]) => tiene(f(aqui)));
+  const ancho = caja.clientWidth || 320, ml = 8, mr = 8, w = ancho - ml - mr, alto = 50, H = filas.length * alto + 8;
+  let s = `<svg width="${ancho}" height="${H}" viewBox="0 0 ${ancho} ${H}" role="group" aria-label="Dónde cae Dos Búhos entre las regiones en cada número">`;
+  filas.forEach(([nombre, f, fmt], k) => {
+    const v = [aqui, ...todas].map(f).filter(tiene), lo = Math.min(...v), hi = Math.max(...v), x = (y) => ml + ((y - lo) / (hi - lo || 1)) * w, y0 = k * alto + 34;
+    s += `<text class="tiras-nombre" x="${ml}" y="${y0 - 16}">${esc(nombre)}</text><text class="tiras-val" x="${ml + w}" y="${y0 - 16}" text-anchor="end"><tspan class="t-aqui">${esc(fmt(f(aqui)))}</tspan>${tiene(f(otra)) ? `<tspan class="t-sep"> · </tspan><tspan class="t-otra">${esc(fmt(f(otra)))}</tspan>` : ''}</text>`;
+    s += `<line class="tiras-eje" x1="${ml}" x2="${ml + w}" y1="${y0}" y2="${y0}"/>`;
+    for (const r of todas) { if (r === otra || !tiene(f(r))) continue; s += `<circle class="tiras-p toque" cx="${x(f(r)).toFixed(1)}" cy="${y0}" r="4" data-t="${esc(r.r.nombre)}" data-s="${esc(`${fmt(f(r))}|${nombre.toLowerCase()}`)}"/>`; }
+    if (tiene(f(otra))) s += `<circle class="tiras-otra toque" cx="${x(f(otra)).toFixed(1)}" cy="${y0}" r="6.5" data-t="${esc(otra.r.nombre)}" data-s="${esc(`${fmt(f(otra))}|${nombre.toLowerCase()}`)}"/>`;
+    s += `<circle class="tiras-aqui toque" cx="${x(f(aqui)).toFixed(1)}" cy="${y0}" r="7.5" data-t="Dos Búhos" data-s="${esc(`${fmt(f(aqui))}|${nombre.toLowerCase()}`)}"/>`;
+  });
+  caja.innerHTML = `${s}</svg>`;
+}
+
+/** The seven months up to each harvest, side by side: low-to-high band, mean line, rain under it. */
+function pintarCiclo(caja, est, cosechaA, rb, a, b) {
+  const ancho = caja.clientWidth || 320, ml = 34, mr = 8, mt = 10, hT = 190, hL = 70, gap = 30, H = mt + hT + gap + hL + 34, w = ancho - ml - mr, n = 7, banda = w / n;
+  const meses = (c) => Array.from({ length: n }, (_, k) => (c - 1 - (n - 1) + k + 24) % 12), ma = meses(cosechaA), mb = meses(rb.cosecha);
+  const vals = [...ma.flatMap((m) => [est.tmax[m], est.tmin[m]]), ...mb.flatMap((m) => [rb.tmax[m], rb.tmin[m]])];
+  const e = escalaT(escala, Math.min(...vals) - 1, Math.max(...vals) + 1, 4), y = (v) => mt + hT - ((v - e.min) / (e.max - e.min)) * hT;
+  const lluv = [...ma.map((m) => est.rain[m] * 30.4), ...mb.map((m) => rb.rain[m] * 30.4)], topeL = Math.max(60, ...lluv), yl = (v) => mt + hT + gap + hL - (v / topeL) * hL;
+  const cx = (k) => ml + banda * (k + 0.5);
+  let s = `<svg width="${ancho}" height="${H}" viewBox="0 0 ${ancho} ${H}" role="group" aria-label="Los siete meses hasta la cosecha, Dos Búhos contra ${esc(rb.nombre)}">`;
+  s += `<rect class="ciclo-madurez" x="${ml + banda * 5}" y="${mt}" width="${banda * 2}" height="${hT + gap + hL}" rx="6"/>`;
+  for (const v of e.pasos) s += `<line class="${v === 0 ? 'tira-cero' : 'tira-rej'}" x1="${ml}" x2="${ml + w}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="tira-eje" x="${ml - 6}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${e.etiqueta(v)}</text>`;
+  const serie = (r, ms, cls, dx) => {
+    const arriba = ms.map((m, k) => `${(cx(k) + dx).toFixed(1)} ${y(r.tmax[m]).toFixed(1)}`), abajo = ms.map((m, k) => `${(cx(k) + dx).toFixed(1)} ${y(r.tmin[m]).toFixed(1)}`).reverse();
+    let t = `<path class="ciclo-banda ${cls}" d="M${arriba.join('L')}L${abajo.join('L')}z"/><path class="ciclo-linea ${cls}" d="M${ms.map((m, k) => `${(cx(k) + dx).toFixed(1)} ${y((r.tmax[m] + r.tmin[m]) / 2).toFixed(1)}`).join('L')}"/>`;
+    ms.forEach((m, k) => { const bw = Math.min(14, banda * 0.3), ll = r.rain[m] * 30.4; t += `<rect class="ciclo-lluvia ${cls}" x="${(cx(k) + dx * 2.2 - bw / 2).toFixed(1)}" y="${yl(ll).toFixed(1)}" width="${bw.toFixed(1)}" height="${(mt + hT + gap + hL - yl(ll)).toFixed(1)}" rx="2"/>`; });
+    return t;
+  };
+  s += serie(rb, mb, 'otra', 3) + serie(est, ma, 'aqui', -3);
+  s += `<text class="tira-eje" x="${ml}" y="${mt + hT + gap - 8}">Lluvia del mes, mm</text><line class="tira-base" x1="${ml}" x2="${ml + w}" y1="${mt + hT + gap + hL}" y2="${mt + hT + gap + hL}"/>`;
+  for (let k = 0; k < n; k++) {
+    const t = `${MES3[ma[k]]} · ${MES3[mb[k]]}`;
+    s += `<text class="ciclo-mes" x="${cx(k).toFixed(1)}" y="${H - 18}" text-anchor="middle"><tspan class="t-aqui">${MES3[ma[k]]}</tspan></text><text class="ciclo-mes" x="${cx(k).toFixed(1)}" y="${H - 4}" text-anchor="middle"><tspan class="t-otra">${MES3[mb[k]]}</tspan></text>`;
+    const da = `${grados(est.tmin[ma[k]])} a ${grados(est.tmax[ma[k]])}|Dos Búhos, ${MESES[ma[k]]}\n${n0(est.rain[ma[k]] * 30.4)} mm|lluvia`, db = `${grados(rb.tmin[mb[k]])} a ${grados(rb.tmax[mb[k]])}|${rb.nombre}, ${MESES[mb[k]]}\n${n0(rb.rain[mb[k]] * 30.4)} mm|lluvia`;
+    s += `<rect class="toque" x="${(ml + banda * k).toFixed(1)}" y="${mt}" width="${banda.toFixed(1)}" height="${hT + gap + hL}" fill="transparent" data-t="${esc(k === 6 ? 'Mes de cosecha' : `${6 - k} ${6 - k === 1 ? 'mes' : 'meses'} antes de cosechar`)}" data-s="${esc(`${da}\n${db}`)}"/>`;
+    void t;
   }
-  // Labels for the closest and the Loire, pushed apart vertically when they would touch.
-  const etiquetas = todas.filter((p) => marcados.has(p.r.id) || p.r.nombre.startsWith('Loira')).map((p) => ({ x: x(p.gst), y: y(p.madurez.rango), t: p.r.nombre.replace('Loira: ', 'Loira · ').replace(/ \(.*\)/, '') })).sort((a, b) => a.y - b.y);
-  for (let i = 1; i < etiquetas.length; i++) for (let j = 0; j < i; j++) if (Math.abs(etiquetas[i].x - etiquetas[j].x) < 90 && Math.abs((etiquetas[i].ye ?? etiquetas[i].y) - (etiquetas[j].ye ?? etiquetas[j].y)) < 13) etiquetas[i].ye = (etiquetas[j].ye ?? etiquetas[j].y) + 13;
-  for (const e of etiquetas) { const der = e.x < ml + w - 100; s += `<text class="reg-et" x="${(e.x + (der ? 9 : -9)).toFixed(1)}" y="${((e.ye ?? e.y) + 4).toFixed(1)}" text-anchor="${der ? 'start' : 'end'}">${esc(e.t)}</text>`; }
-  const ax = x(aqui.gst), ay = y(aqui.madurez.rango);
-  s += `<path class="reg-aqui" d="M${ax.toFixed(1)} ${(ay - 9).toFixed(1)}l2.6 6 6.4 .5-4.900 4.200 1.500 6.300-5.600-3.400-5.600 3.400 1.500-6.300-4.900-4.200 6.400-.5z"/><text class="reg-et aqui" x="${(ax + 11).toFixed(1)}" y="${(ay - 8).toFixed(1)}">Dos Búhos</text>`;
-  for (const p of puntos) s += `<circle class="toque" tabindex="0" cx="${x(p.gst).toFixed(1)}" cy="${y(p.madurez.rango).toFixed(1)}" r="12" data-t="${esc(p.r.nombre)}" data-s="${esc(`${grados(p.gst)}|temporada|${colorTemp(p.gst)}\n${gradosD(p.madurez.rango)}|entre día y noche en la madurez\n${n0(p.madurez.lluvia)} mm|lluvia en la madurez|c-lluvia\n${n1(p.sol)} kWh/m²|sol al día|c-solar${p.p !== undefined ? `\n${p.p} %|parecido con Dos Búhos` : ''}`)}" aria-label="${esc(p.r.nombre)}"/>`;
   caja.innerHTML = `${s}</svg>`;
 }

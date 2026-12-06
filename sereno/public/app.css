@@ -442,7 +442,10 @@ select.campo { background: var(--capa); border: 1px solid var(--raya); border-ra
 
 /* Wine regions */
 .parecidos { display: grid; gap: 10px; }
-.parecidos li { display: grid; grid-template-columns: minmax(0, 1fr) 90px 3em; gap: 12px; align-items: center; }
+.parecidos { gap: 2px; }
+.parecidos li button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 90px 2.4em; gap: 12px; align-items: center; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+.parecidos li button:hover { background: var(--capa); }
+.parecidos li.elegida button { background: color-mix(in srgb, var(--m-humedad) 12%, transparent); box-shadow: inset 3px 0 0 var(--m-humedad); }
 .p-nombre b { display: block; font-weight: 700; } .p-nombre small { color: var(--gris); font-size: .82rem; }
 .p-barra { height: 8px; border-radius: 4px; background: var(--capa2); overflow: hidden; } .p-barra i { display: block; height: 100%; border-radius: 4px; background: var(--accion); }
 .p-num { text-align: right; font-weight: 700; }
@@ -471,3 +474,22 @@ select.campo { background: var(--capa); border: 1px solid var(--raya); border-ra
 .aviso-helada.helada { background: color-mix(in srgb, var(--helada) 12%, transparent); border-color: color-mix(in srgb, var(--helada) 45%, transparent); }
 .aviso-helada p { margin: 0 0 2px; } .aviso-helada small { color: var(--gris); font-size: .8rem; } .aviso-helada .hc-copo svg { width: 20px; height: 20px; margin-top: 2px; }
 @media (min-width: 720px) { .dias-p { max-width: 820px; } }
+
+/* Wine regions: the vineyard in orange, the region it is compared with in blue. */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.chips button, .chips select { min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--raya); background: var(--capa); color: var(--tinta); font: 600 .88rem var(--sans); }
+.chips button[aria-pressed="true"] { background: var(--m-humedad); border-color: var(--m-humedad); color: #fff; }
+.comparacion { font: 400 1.08rem/1.5 var(--serif); max-width: 68ch; margin: 4px 0 6px; }
+.comparacion b { font-family: var(--sans); font-weight: 700; font-size: .95em; }
+.tiras-nombre { font: 600 12.5px var(--sans); fill: var(--gris); }
+.tiras-val { font: 700 12.5px var(--sans); } .t-aqui { fill: var(--m-temp); } .t-otra { fill: var(--m-humedad); } .t-sep { fill: var(--tenue); }
+.tiras-eje { stroke: var(--raya2); stroke-width: 1; }
+.tiras-p { fill: var(--tenue); opacity: .5; } .tiras-aqui { fill: var(--m-temp); stroke: var(--fondo); stroke-width: 2; } .tiras-otra { fill: var(--m-humedad); stroke: var(--fondo); stroke-width: 2; }
+.ciclo-madurez { fill: var(--tenue); opacity: .08; }
+.ciclo-banda.aqui { fill: var(--m-temp); opacity: .22; } .ciclo-banda.otra { fill: var(--m-humedad); opacity: .22; }
+.ciclo-linea { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; } .ciclo-linea.aqui { stroke: var(--m-temp); } .ciclo-linea.otra { stroke: var(--m-humedad); }
+.ciclo-lluvia.aqui { fill: var(--m-temp); opacity: .75; } .ciclo-lluvia.otra { fill: var(--m-humedad); opacity: .75; }
+.ciclo-mes { font: 600 11.5px var(--sans); }
+.leyenda .c-aqui, .leyenda .c-otra, .leyenda .c-resto, .leyenda .c-madurez { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+.leyenda .c-aqui { background: var(--m-temp); } .leyenda .c-otra { background: var(--m-humedad); } .leyenda .c-resto { background: var(--tenue); opacity: .5; border-radius: 50%; } .leyenda .c-madurez { background: color-mix(in srgb, var(--tenue) 25%, transparent); }
+@media (max-width: 599px) { .parecidos li button { grid-template-columns: minmax(0, 1fr) 54px 2em; gap: 8px; padding: 8px 6px; } }

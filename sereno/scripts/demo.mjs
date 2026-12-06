@@ -11,6 +11,8 @@ import worker from '../src/worker.js';
 import { correr } from '../src/colecta.js';
 import { diaLocal, inicioDia, sumarDias } from '../src/fechas.js';
 import { base, falsoFetch, ID } from '../test/d1.js';
+import { REGIONES, leerRegiones } from '../src/regiones.js';
+import { filas as FILAS_DEMO } from './regiones-demo.mjs';
 
 const PUERTO = Number(process.env.PORT || 8788), DIAS = Number(process.env.DIAS || 560);
 const fingida = process.argv[2] ? Date.parse(`${process.argv[2]}:00-06:00`) / 1000 : Math.floor(Date.now() / 1000);
@@ -115,20 +117,35 @@ function power(inicio, fin, ahora) {
   return { header: { fill_value: -999 }, geometry: { coordinates: [-100.681, 20.903, 2042.39] }, properties: { parameter: p } };
 }
 
-/** NASA's monthly normals for a point, made up from latitude (and a highland correction for central Mexico). */
+/**
+ * NASA's daily answer for a region, built from the real monthly means in regiones-demo.mjs: two decades of days
+ * that wander around each month's mean, so the frost, heat and rain-day counts come out plausible.
+ */
 function normalesDemo(lat, lon) {
-  const alto = Math.abs(lat) < 27 && lon < -95 && lon > -104 ? 1 : 0, onda = (i) => Math.cos(((i - (lat >= 0 ? 6.2 : 0.2)) / 12) * 2 * Math.PI), amp = Math.min(10, 2 + Math.abs(lat) * 0.18);
-  const base = 31 - Math.abs(lat) * 0.32 - alto * 6.5 + (Math.abs(lon) % 7) * 0.25, rango = alto ? 16 : 9 + (Math.abs(lon) % 5);
-  const lluvia = (i) => (Math.abs(lat) < 33 && lon < -60 && lon > -120 ? (i >= 5 && i <= 8 ? 4.5 : 0.4) : 1.6 - 0.9 * onda(i));
-  const mes = { T2M_MAX: (i) => base + amp * 0.6 * onda(i) - (alto && i >= 5 && i <= 8 ? 3 : 0), T2M_MIN: (i) => base - rango + amp * 0.5 * onda(i), PRECTOTCORR: lluvia, ALLSKY_SFC_SW_DWN: (i) => (4.6 + (alto ? 1.2 : 0) + 2 * onda(i) * Math.min(1, Math.abs(lat) / 30)) * 3.6 }, p = {};
-  for (const [k, f] of Object.entries(mes)) { p[k] = {}; for (let i = 0; i < 12; i++) p[k][`2010${String(i + 1).padStart(2, '0')}15`] = r2(f(i)); }
-  return { header: { fill_value: -999 }, parameters: { ALLSKY_SFC_SW_DWN: { units: 'MJ/m^2/day' } }, geometry: { coordinates: [lon, lat, alto ? 2042 : 250] }, properties: { parameter: p } };
+  const fila = Object.entries(FILAS_DEMO).find(([id]) => { const r = REGIONES.find((x) => x[0] === id); return r ? Math.abs(r[2] - lat) < 0.01 && Math.abs(r[3] - lon) < 0.01 : Math.abs(lat - 20.903) < 0.05; });
+  const [celda, , tmax, tmin, rain, sun] = fila ? fila[1] : FILAS_DEMO['est:ISANMI180'], p = { T2M_MAX: {}, T2M_MIN: {}, PRECTOTCORR: {}, ALLSKY_SFC_SW_DWN: {} };
+  let semilla = Math.round(Math.abs(lat * 1000 + lon * 10)) || 7; const az = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
+  const normal = () => Math.sqrt(-2 * Math.log(az() + 1e-9)) * Math.cos(2 * Math.PI * az());
+  for (let a = 2001; a <= 2020; a++) for (let m = 0; m < 12; m++) for (let d = 1; d <= 28; d++) {
+    const f = `${a}${String(m + 1).padStart(2, '0')}${String(d).padStart(2, '0')}`, ola = normal() * 2.4, lluvia = az() < Math.min(0.9, rain[m] / 6 + 0.05);
+    p.T2M_MAX[f] = r2(tmax[m] + ola + normal() * 1.2); p.T2M_MIN[f] = r2(tmin[m] + ola * 0.8 + normal() * 1.4);
+    p.PRECTOTCORR[f] = lluvia ? r2((rain[m] / Math.min(0.9, rain[m] / 6 + 0.05)) * (0.4 + az() * 1.2)) : 0; p.ALLSKY_SFC_SW_DWN[f] = r2(sun[m] * 3.6 * (0.85 + az() * 0.3));
+  }
+  return { header: { fill_value: -999 }, parameters: { ALLSKY_SFC_SW_DWN: { units: 'MJ/m^2/day' } }, geometry: { coordinates: [lon, lat, celda] }, properties: { parameter: p } };
+}
+/** NASA's UV index climatology, roughly: higher toward the tropics and with height. */
+function uvDemo(lat, lon) {
+  const fila = Object.entries(FILAS_DEMO).find(([id]) => { const r = REGIONES.find((x) => x[0] === id); return r && Math.abs(r[2] - lat) < 0.01 && Math.abs(r[3] - lon) < 0.01; }), alto = fila ? REGIONES.find((x) => x[0] === fila[0])[5] : 2029, nubes = fila ? fila[1][5] : FILAS_DEMO['est:ISANMI180'][5];
+  const MESES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], u = {};
+  MESES.forEach((k, m) => { const decl = 23.4 * Math.sin((2 * Math.PI * (m * 30.4 + 15 - 80)) / 365), cz = Math.max(0.05, Math.cos(((lat - decl) * Math.PI) / 180)); u[k] = r2(12.5 * cz ** 2.2 * (1 + alto / 1000 * 0.07) * Math.min(1, nubes[m] / 7) * 0.62); });
+  return { properties: { parameter: { ALLSKY_SFC_UV_INDEX: u } } };
 }
 
 /** The made-up sources. The last archive record is also the current observation. */
 const fuente = (ahora) => falsoFetch((u) => {
   if (u.hostname === 'api.met.no') return { body: met(ahora), headers: { expires: new Date((ahora + 1800) * 1000).toUTCString(), 'last-modified': new Date(ahora * 1000).toUTCString() } };
   if (u.pathname.includes('/forecast/daily/5day')) return { body: wu5(ahora) };
+  if (u.pathname.includes('/temporal/climatology/')) return { body: uvDemo(Number(u.searchParams.get('latitude')), Number(u.searchParams.get('longitude'))) };
   if (u.searchParams.get('start') === '20010101') return { body: normalesDemo(Number(u.searchParams.get('latitude')), Number(u.searchParams.get('longitude'))) };
   if (u.hostname === 'power.larc.nasa.gov') return { body: power(u.searchParams.get('start'), u.searchParams.get('end'), ahora) };
   if (u.pathname.endsWith('/observations/current')) {
@@ -164,6 +181,9 @@ else {
   if (process.env.A_MEDIAS) db.prepare("UPDATE history_days SET status = 'pending' WHERE local_date < ?").run(sumarDias(diaLocal(fingida), -30));
   console.log(`Clima inventado: ${db.prepare('SELECT COUNT(*) AS n FROM history').get().n} registros en ${db.prepare('SELECT COUNT(*) AS n FROM daily').get().n} días, ${db.prepare('SELECT COUNT(*) AS n FROM climate_days').get().n} días de clima, ${db.prepare('SELECT COUNT(*) AS n FROM forecast_hours').get().n} horas de pronóstico.`);
 }
+
+// Wine regions in the current version, filled now if the saved database has an older one.
+for (let i = 0; i < 12; i++) { const r = await leerRegiones(env, fingida, fuente(fingida)); if (!r || !r.leidas) break; }
 
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 createServer(async (req, res) => {

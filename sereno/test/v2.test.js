@@ -333,7 +333,7 @@ function climatologia(lat) {
 
 test('wine regions: read a few per run with the station spot first, then left alone for a year', async () => {
   const { d1, db, env, f, opc, t } = await conPronostico();
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM regions').get().n, 3);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM regions').get().n, 6);
   assert.ok(db.prepare("SELECT 1 FROM regions WHERE id = 'est:ISANMI180'").get(), 'the station spot goes first');
   for (let i = 1; i <= 12; i++) await correr(env, (t + i * 300) * 1000, f, opc);
   const r = await (await worker.fetch(new Request('https://sereno.test/api/regiones'), { DB: d1, ASSETS: { fetch: async () => new Response('') } })).json();
@@ -342,4 +342,22 @@ test('wine regions: read a few per run with the station spot first, then left al
   const antes = f.pedidos.filter((u) => u.includes('start=20010101')).length;
   await correr(env, (t + 30 * 86_400) * 1000, f, opc);
   assert.equal(f.pedidos.filter((u) => u.includes('start=20010101')).length, antes, 'a month later: nothing to read');
+});
+
+test('regions: temperatures moved to the vineyard height, day counts kept per threshold', async () => {
+  const { normales, FRIO, CALOR } = await import('../src/regiones.js');
+  const p = { T2M_MAX: {}, T2M_MIN: {}, PRECTOTCORR: {}, ALLSKY_SFC_SW_DWN: {} };
+  for (let m = 1; m <= 12; m++) for (let d = 1; d <= 10; d++) { const f = `2010${String(m).padStart(2, '0')}${String(d).padStart(2, '0')}`; p.T2M_MAX[f] = 30; p.T2M_MIN[f] = -1; p.PRECTOTCORR[f] = d <= 3 ? 5 : 0; p.ALLSKY_SFC_SW_DWN[f] = 18; }
+  const x = normales({ header: { fill_value: -999 }, geometry: { coordinates: [0, 0, 1000] }, properties: { parameter: p } }, 0).normales;
+  assert.equal(x.ajuste, 6.5);
+  assert.equal(x.tmax[0], 36.5); assert.equal(x.tmin[0], 5.5);
+  assert.equal(x.frio[0][FRIO.indexOf(0)], 0);            // -1 at 1000 m is 5.5 at sea level: no frost
+  assert.equal(x.calor[0][CALOR.indexOf(35)], 10);
+  assert.equal(x.dlluvia[0], 3);
+  const { indices, parecidos, escalas } = await import('../public/lib/vino.js');
+  const r = { lat: 47, tmax: Array(12).fill(25), tmin: Array(12).fill(10), rain: Array(12).fill(2), sun: Array(12).fill(5), frio: x.frio, calor: x.calor, dlluvia: x.dlluvia };
+  const i = indices(r, 9);
+  assert.equal(i.madurez.noches, 10); assert.equal(i.madurez.t, 17.5); assert.equal(i.madurez.dlluvia, 6);
+  const otra = indices({ ...r, tmin: Array(12).fill(16) }, 9);
+  assert.deepEqual(parecidos(i, [i, otra], escalas([i, i, otra])), [100, 0]);
 });
