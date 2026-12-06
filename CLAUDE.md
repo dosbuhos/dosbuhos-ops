@@ -59,6 +59,7 @@
 - Cron times are UTC. San Miguel de Allende is UTC-6 all year.
 
 ## House rules
+- Every screen follows UX.md (mobile first, lists show and sheets edit, real data, the review checklist) before it ships.
 - Staff-facing text is in Spanish. Code comments are in English.
 - Keep each app small and self-contained. No shared build step across folders.
 - Add a short README.md in the app folder: what it does, its routes, its bindings, and its secrets.

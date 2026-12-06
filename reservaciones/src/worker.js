@@ -17,6 +17,7 @@
 //   GET  /s/<token>                          no-login follow-up list of one tag, from a signed link (POST marks one)
 //   POST /api/conversaciones/correo          check the team inboxes' sent mail now (admins)
 //   POST /api/responsable                    {area, nombre, telefono} who gets each tag's list by WhatsApp (managers)
+//   POST /api/conversaciones/valores         estimate deal values now (admins)
 //   POST /api/conversaciones/sincronizar     read and grade now (admins)
 //   GET  /api/correo/bodega                  bodega@ inbox status and its Google sign-in link (admins)
 //   POST /api/correo/bodega                  read the bodega@ inbox now (admins)
@@ -204,6 +205,10 @@ async function api(request, env, ctx, url, yo) {
     if (M === 'POST' && p === '/conversaciones/correo') {
       if (!yo.admin) return mal('Solo administradores', 403);
       return json(await revisarCorreo(env, ahora));
+    }
+    if (M === 'POST' && p === '/conversaciones/valores') {
+      if (!yo.admin) return mal('Solo administradores', 403);
+      return json(await estimarValores(env, ahora, { max: 200 }));
     }
     if (M === 'POST' && p === '/conversaciones/sincronizar') {
       if (!yo.admin) return mal('Solo administradores', 403);

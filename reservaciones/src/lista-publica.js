@@ -110,6 +110,17 @@ textarea{width:100%;min-height:60px;border:1px solid #c9d1d6;border-radius:10px;
 .nueva select{min-height:44px;border:1px solid #c9d1d6;border-radius:10px;padding:0 10px;font:inherit;background:#fff}
 .sub{display:flex;flex-wrap:wrap;gap:6px}.sub a{display:inline-flex;gap:6px;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #c9d1d6;background:#fff;color:#141a1e;text-decoration:none;font-size:.86rem;font-weight:650}.sub a[aria-current]{background:#0a6f7c;border-color:#0a6f7c;color:#fff}.sub b{font-weight:800}
 .papelera{text-align:center;margin:8px 0}.papelera a{color:#5d6870;font-weight:650}.nota-p{margin:0;color:#5d6870;font-size:.9rem}
+.quien b{font-size:1.02rem}.quien small{display:block;color:#5d6870;font-size:.8rem}.cab:empty{display:none}
+.v{display:flex;gap:8px;align-items:baseline}.v small{color:#5d6870;font-size:.76rem}.hecho small{color:#5d6870;font-size:.76rem}.hacer{color:#0a6f7c}
+details.act>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #e1e6e9;padding-top:10px;cursor:pointer}details.act>summary::-webkit-details-marker{display:none}
+.abre{min-height:44px;padding:0 18px}details.act[open] .abre{background:#fff;color:#5d6870;border-color:#c9d1d6}details.act[open] .abre::after{content:" ▲";font-size:.7rem}
+.upd fieldset{border:0;margin:0;padding:0;min-width:0}.upd legend,.campo{font-size:.78rem;font-weight:700;color:#5d6870}.campo{display:grid;gap:6px}.campo em{font-style:normal;font-weight:500}
+.etapas{display:grid;gap:8px;margin-top:6px}.grp{display:grid;gap:4px}.grp>span{font-size:.72rem;color:#5d6870;font-weight:500}
+.op{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 12px;border:1px solid #c9d1d6;border-radius:12px;cursor:pointer;color:#141a1e;font-weight:400}.op input{width:20px;height:20px;accent-color:#0a6f7c;margin:0}.op span{display:grid}.op b{font-size:.95rem}.op small{color:#5d6870;font-size:.8rem}
+.op:has(input:checked){border-color:#0a6f7c;background:#e3f1f3}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}.seg label{position:relative}.seg input{position:absolute;opacity:0;inset:0}.seg span{display:grid;place-items:center;min-height:44px;border:1px solid #c9d1d6;border-radius:10px;color:#141a1e;font-weight:650;font-size:.88rem;text-align:center;padding:0 6px}.seg input:checked+span{background:#0a6f7c;border-color:#0a6f7c;color:#fff}
+.valor-in{display:flex;align-items:center;gap:6px;border:1px solid #c9d1d6;border-radius:12px;padding:0 12px;min-height:48px;color:#141a1e}.valor-in input{border:0;flex:1;min-width:0;font:inherit;font-size:1.05rem;font-weight:700;outline:none}
+.campo small{font-weight:400}.campo textarea{font-weight:400;color:#141a1e}.tabs a{justify-content:flex-end;line-height:1.15}.pie{display:flex;justify-content:flex-end}.pie .b{min-height:48px;padding:0 28px}
 .upd{display:grid;gap:8px;border-top:1px solid #e1e6e9;padding-top:10px}.hecho b{color:#141a1e}
 .card.propuesta,.card.contactado{border-left-color:#0a6f7c}.card.ganada{border-left-color:#1d7a46}.card.perdida,.card.descartado,.card.resuelto{border-left-color:#9aa5ab}
 .sel{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sel .todo{grid-column:1/-1}.sel label{display:grid;gap:4px;font-size:.78rem;font-weight:700;color:#5d6870}
@@ -164,24 +175,33 @@ export async function listaPublica(request, env, token, ahora) {
   const area = filtro.area, yo = nombreDe(request), t = tituloFiltro(filtro);
   const opciones = (lista, actual) => Object.entries(lista).map(([v, n]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${n}</option>`).join('');
   const selEstado = (actual, tipo = 'venta') => [...ETAPAS[tipo] || ETAPAS.venta, ...(!(ETAPAS[tipo] || ETAPAS.venta).some(([, xs]) => xs.some(([v]) => v === actual)) && actual ? [['Actual', [[actual, ESTADO_TXT[actual] || actual]]]] : [])].map(([g, xs]) => `<optgroup label="${g}">${xs.map(([v, n]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${n}</option>`).join('')}</optgroup>`).join('');
+  // Stage as tappable rows (only those that fit the type); same design as Pulso's update sheet (UX.md).
+  const radios = (tipo, actual) => (ETAPAS[tipo] || ETAPAS.venta).map(([g, xs]) => `<div class="grp">${xs.length === 1 && xs[0][1].split(':')[0] === g ? '' : `<span>${g}</span>`}${xs.map(([v, n]) => {
+    const [t, d] = n.split(': ');
+    return `<label class="op"><input type="radio" name="estado" value="${v}"${v === actual ? ' checked' : ''}><span><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></label>`; }).join('')}</div>`).join('');
+  const seg = (name, o, actual) => `<div class="seg">${Object.entries(o).map(([v, n]) => `<label><input type="radio" name="${name}" value="${v}"${v === actual ? ' checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div>`;
+  // A card is for scanning: who, what they want, the money, the last thing that happened, then contact and Actualizar.
   const tarjeta = (x) => {
     const tipo = x.tipo || tipoDe(x.area);
     const chat = JSON.parse(x.transcripcion || '[]'), est = x.estado || 'pendiente', dias = x.estado_en ? Math.floor((ahora - x.estado_en) / DIA) : 0;
     const frio = PIPELINE.has(est) && dias >= 5 ? `<span class="tag alta">Sin movimiento · ${dias} días</span>` : '';
+    const quienV = String(x.valor_base || '').startsWith('Puesto por') ? x.valor_base : 'Estimado por Claude';
+    const ult = x.estado_en && (x.atiende || x.nota) ? `<p class="hecho">${x.nota ? `“${esc(x.nota)}”` : `<b>${esc(etapaTxt(est, tipo))}</b>`} <small>${x.atiende ? `${esc(x.atiende)}, ` : ''}${cuando(x.estado_en)}</small></p>`
+      : x.motivo && !CERRADO.has(est) && !PIPELINE.has(est) ? `<p class="hecho"><b class="hacer">Qué hacer:</b> ${esc(x.motivo)}</p>` : '';
     return `<article class="card ${esc(x.prioridad)} ${esc(est)}" id="c-${esc(x.id)}">
-      <div class="cab">${area === 'todo' ? `<span class="tag">${esc(AREA_TXT[x.area] || x.area)}</span>` : ''}${x.prioridad === 'alta' ? '<span class="tag alta">Urgente</span>' : ''}${PIPELINE.has(est) || CERRADO.has(est) ? `<span class="tag est">${esc(etapaTxt(est, tipo))}</span>` : ''}${x.asignado && !filtro.persona ? `<span class="tag">${esc(EQUIPO[x.asignado] || '')}</span>` : ''}${frio}<b>${esc(x.nombre || 'Sin nombre')}</b><small>${x.canal === 'correo' ? 'Correo' : esc(FUENTE_TXT[x.fuente] || x.fuente || '')} · ${cuando(x.actualizada)}</small></div>
-      <p class="q">${esc(x.pregunta || 'Conversación')}</p>${x.valor ? `<p class="v"><b>${pesos(x.valor)}</b> ${esc(x.valor_base || '')}</p>` : ''}${x.resumen ? `<p class="r">${esc(x.resumen)}</p>` : ''}
-      ${x.motivo && !CERRADO.has(est) && !PIPELINE.has(est) ? `<p class="m"><span>Qué hacer</span>${esc(x.motivo)}</p>` : ''}${x.contacto ? `<p class="c">${esc(x.contacto)}</p>` : ''}
-      ${CERRADO.has(est) ? '' : `<div class="acc">${contactos(x)}</div>`}
-      ${chat.length ? `<details><summary>Ver la conversación (${chat.length} mensajes)</summary><div class="chat">${chat.map((m) => `<p class="${m.r === 'u' ? 'u' : 't'}">${esc(m.t)}</p>`).join('')}</div></details>` : ''}
-      ${x.estado_en && (x.atiende || x.nota) ? `<p class="hecho"><b>${esc(etapaTxt(est, tipo) || ESTADO_TXT[est] || '')}</b>${x.atiende ? ` · ${esc(x.atiende)}` : ''}, ${cuando(x.estado_en)}${x.nota ? `: “${esc(x.nota)}”` : ''}</p>` : ''}
-      <form method="post" class="upd"><input type="hidden" name="id" value="${esc(x.id)}"><input type="hidden" name="quien" value="${esc(yo)}" class="q-n">
-        <div class="sel"><label>Tipo<select name="tipo" data-etapas>${opciones(TIPO_TXT, tipo)}</select></label>
-          <label class="todo">Estado<select name="estado">${selEstado(est, tipo)}</select></label>
-          <label>Prioridad<select name="prioridad">${opciones(PRIO_TXT, x.prioridad || 'media')}</select></label>
-          <label class="todo">Valor estimado (pesos)<input name="valor" inputmode="numeric" value="${x.valor ?? ''}" placeholder="Claude lo estima solo"></label></div>
-        <textarea name="nota" maxlength="500" placeholder="¿Qué pasó? Unas palabras (obligatorio si cambias el estado)"></textarea>
-        <div class="acc"><button class="b ok">Guardar</button></div></form>
+      <div class="cab">${area === 'todo' ? `<span class="tag">${esc(AREA_TXT[x.area] || x.area)}</span>` : ''}${PIPELINE.has(est) || CERRADO.has(est) ? `<span class="tag est">${esc(etapaTxt(est, tipo))}</span>` : ''}${x.prioridad === 'alta' && !CERRADO.has(est) ? '<span class="tag alta">Urgente</span>' : ''}${frio}</div>
+      <div class="quien"><b>${esc(x.nombre || 'Sin nombre')}</b><small>${x.canal === 'correo' ? 'Correo' : esc(FUENTE_TXT[x.fuente] || x.fuente || '')} · ${cuando(x.actualizada)}${x.asignado && !filtro.persona ? ` · ${esc(EQUIPO[x.asignado] || '')}` : ''}${x.contacto ? ` · ${esc(x.contacto)}` : ''}</small></div>
+      <p class="q">${esc(x.pregunta || 'Conversación')}</p>
+      ${x.valor ? `<p class="v"><b>${pesos(x.valor)}</b><small>${esc(quienV)}</small></p>` : ''}${ult}
+      ${chat.length ? `<details class="conv"><summary>Ver la conversación (${chat.length} mensajes)</summary><div class="chat">${chat.map((m) => `<p class="${m.r === 'u' ? 'u' : 't'}">${esc(m.t)}</p>`).join('')}</div></details>` : ''}
+      <details class="act"><summary><span class="acc">${CERRADO.has(est) ? '' : contactos(x)}</span><span class="b ok abre">Actualizar</span></summary>
+      <form method="post" class="upd"><input type="hidden" name="id" value="${esc(x.id)}"><input type="hidden" name="quien" value="${esc(yo)}" class="q-n"><input type="hidden" name="antes" value="${esc(est)}">
+        <fieldset><legend>Estado</legend><div class="etapas">${radios(tipo, est)}</div></fieldset>
+        <label class="campo">¿Qué pasó? <em>obligatorio si cambias el estado</em><textarea name="nota" maxlength="500" placeholder="Ej.: Le mandé la cotización, contesta el lunes"></textarea></label>
+        <div class="campo">Valor<div class="valor-in"><b>$</b><input name="valor" inputmode="numeric" value="${x.valor ?? ''}"></div>${x.valor != null ? `<small>${esc(quienV)}${quienV === 'Estimado por Claude' && x.valor_base ? `: ${esc(x.valor_base)}` : ''}. Cámbialo si sabes más.</small>` : ''}</div>
+        <div class="campo">Tipo${seg('tipo', TIPO_TXT, tipo)}</div>
+        <div class="campo">Prioridad${seg('prioridad', PRIO_TXT, x.prioridad || 'media')}</div>
+        <div class="pie"><button class="b ok">Guardar</button></div></form></details>
     </article>`;
   };
   const ok = url.searchParams.get('ok'), liga = (k) => `${url.pathname}?t=${k}`;
@@ -204,8 +224,8 @@ export async function listaPublica(request, env, token, ahora) {
     ${pestana === 'ignoradas' ? '<p class="nota-p">Papelera: lo marcado como ignorar (spam, proveedores, no aplica). Si algo no debía estar aquí, cámbiale el estado.</p>' : ''}
     ${lista.length ? lista.map(tarjeta).join('') : `<div class="vacio">${vacio}</div>`}
     ${pestana !== 'ignoradas' && cuenta.ignoradas ? `<p class="papelera"><a href="${liga('ignoradas')}">Papelera (${cuenta.ignoradas})</a></p>` : pestana === 'ignoradas' ? `<p class="papelera"><a href="${liga('abiertas')}">Volver a Por atender</a></p>` : ''}
-    <script>const ET=${JSON.stringify(ETAPAS)};document.addEventListener('change',e=>{const t=e.target;if(!t.matches('[data-etapas]'))return;const s=t.form.estado,v=s.value;s.innerHTML=ET[t.value].map(([g,xs])=>'<optgroup label="'+g+'">'+xs.map(([k,n])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+n+'</option>').join('')+'</optgroup>').join('');});
+    <script>const ET=${JSON.stringify(ETAPAS)};document.addEventListener('change',e=>{const t=e.target;if(t.name!=='tipo'||!t.form)return;const v=t.form.estado.value,c=t.form.querySelector('.etapas');c.innerHTML=ET[t.value].map(([g,xs])=>'<div class="grp">'+(xs.length===1&&xs[0][1].split(':')[0]===g?'':'<span>'+g+'</span>')+xs.map(([k,n])=>{const[a,d]=n.split(': ');return '<label class="op"><input type="radio" name="estado" value="'+k+'"'+(k===v?' checked':'')+'><span><b>'+a+'</b>'+(d?'<small>'+d+'</small>':'')+'</span></label>';}).join('')+'</div>').join('');});
     const q=document.getElementById('quien');const f=()=>document.querySelectorAll('.q-n').forEach(i=>i.value=q.value);q.addEventListener('input',f);f();
     document.addEventListener('submit',e=>{if(!q.value.trim()){e.preventDefault();q.focus();q.placeholder='Escribe tu nombre primero';return;}
-      const fm=e.target;if(!fm.classList.contains('upd'))return;const s=fm.estado,n=fm.nota,antes=s.querySelector('[selected]')?.value;if(s.value!==antes&&s.value!=='pendiente'&&n.value.trim().length<5){e.preventDefault();n.focus();n.placeholder='Escribe qué pasó: es obligatorio al cambiar el estado';n.style.borderColor='#b42318';}});</script>`);
+      const fm=e.target;if(!fm.classList.contains('upd'))return;const s=fm.estado,n=fm.nota,antes=fm.antes.value;if(s.value!==antes&&s.value!=='pendiente'&&n.value.trim().length<5){e.preventDefault();n.focus();n.placeholder='Escribe qué pasó: es obligatorio al cambiar el estado';n.style.borderColor='#b42318';}});</script>`);
 }

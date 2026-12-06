@@ -1038,3 +1038,53 @@ details.tabla.fija > summary { display: none; }
 .cola .chips .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--card); }
 .cola .chips .chip[aria-pressed="true"] b { color: var(--card); }
 .cola .cola-ctl .btn { font-size: .86rem; padding: 0 6px; }
+
+/* ---------- Mensajes, Dec 6 (UX.md): compact card + update sheet + money by tag ---------- */
+.seguir > li { display: grid; gap: 6px; }
+.seguir .s-q span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.s-valor { margin: 0; display: flex; align-items: baseline; gap: 8px; }
+.s-valor small { font-size: .76rem; color: var(--muted); }
+.s-ult { margin: 0; font-size: .86rem; color: var(--text); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.s-ult small { color: var(--muted); font-size: .76rem; } .s-ult.hacer { color: var(--muted); } .s-ult.hacer b { color: var(--accent); font-weight: 700; }
+.s-acc { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.s-acc .contacto-s { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.s-acc .btn { min-height: 44px; }
+.s-acc .btn.pri { padding: 0 18px; flex: none; }
+/* Update sheet */
+.u-hoja { display: grid; gap: 16px; padding-bottom: 0; }
+.u-que { margin: -10px 0 0; color: var(--muted); font-size: .9rem; }
+.u-etapas { border: 0; margin: 0; padding: 0; min-width: 0; } .u-etapas legend, .u-campo > span { font-size: .78rem; font-weight: 750; color: var(--muted); margin-bottom: 6px; padding: 0; display: block; }
+.u-campo > span em { font-style: normal; font-weight: 500; }
+.s-etapas { display: grid; gap: 10px; }
+.u-grupo { display: grid; gap: 4px; } .u-grupo > span { font-size: .72rem; color: var(--muted); }
+.u-op { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; border: 1px solid var(--rule-2); border-radius: 12px; cursor: pointer; background: var(--card); }
+.u-op input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; margin: 0; }
+.u-op span { display: grid; } .u-op b { font-weight: 700; font-size: .95rem; } .u-op small { color: var(--muted); font-size: .8rem; }
+.u-op:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+.u-campo { display: grid; gap: 0; } .u-campo > small { color: var(--muted); font-size: .78rem; margin-top: 6px; }
+.u-campo textarea { width: 100%; min-height: 76px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; font-size: .95rem; padding: 10px 12px; resize: vertical; }
+.u-hoja.mueve textarea { border-color: var(--accent); } .u-hoja.falta textarea { border-color: var(--st-falta); }
+.u-valor { display: flex; align-items: center; gap: 6px; border: 1px solid var(--rule-2); border-radius: 12px; padding: 0 12px; min-height: 48px; background: var(--card); }
+.u-valor b { color: var(--muted); } .u-valor input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; outline: none; }
+.u-valor:focus-within { border-color: var(--accent); }
+.u-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; }
+.u-seg label { position: relative; } .u-seg input { position: absolute; opacity: 0; inset: 0; }
+.u-seg span { display: grid; place-items: center; min-height: 44px; padding: 0 8px; border: 1px solid var(--rule-2); border-radius: 10px; font-size: .88rem; font-weight: 650; text-align: center; cursor: pointer; }
+.u-seg input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--card); }
+.u-seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.u-campo select { width: 100%; min-height: 48px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; padding: 0 12px; }
+.u-pie { position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--rule); }
+.u-pie .btn { min-height: 48px; padding: 0 28px; margin-left: auto; }
+/* Money by tag */
+.dinero { border: 1px solid var(--rule); border-radius: 12px; background: var(--soft); margin: 0 0 12px; }
+.dinero summary { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 20px; align-items: center; gap: 8px; padding: 12px; cursor: pointer; }
+.dinero summary::-webkit-details-marker { display: none; }
+.dinero summary svg { width: 18px; height: 18px; color: var(--muted); transition: transform .15s; } .dinero[open] summary svg { transform: rotate(180deg); }
+.d-t small { display: block; font-size: .72rem; font-weight: 700; color: var(--muted); } .d-t b { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.d-riesgo { margin: 0 12px 8px; font-size: .82rem; font-weight: 650; color: var(--st-falta); }
+.d-tabla { width: calc(100% - 24px); margin: 0 12px; border-collapse: collapse; font-size: .84rem; font-variant-numeric: tabular-nums; }
+.d-tabla th { text-align: right; font-size: .72rem; color: var(--muted); font-weight: 700; padding: 6px 4px; border-bottom: 1px solid var(--rule); }
+.d-tabla td { text-align: right; padding: 0 4px; height: 44px; border-bottom: 1px solid var(--rule); }
+.d-tabla th:first-child, .d-tabla td:first-child { text-align: left; } .d-tabla tr[data-fset] { cursor: pointer; }
+.d-nota { margin: 8px 12px 12px; font-size: .74rem; color: var(--muted); }
+.cola .tabs-s button { justify-content: flex-end; line-height: 1.15; }

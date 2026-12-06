@@ -719,12 +719,20 @@ function botonesContacto(x, { corto = false } = {}) {
 const AREA_TXT = { enoturismo: 'Enoturismo', restaurante: 'Restaurante', eventos: 'Eventos', vino: 'Vino menudeo', mayoreo: 'Vino mayoreo', club: 'Club', operador: 'Operadores', proveedor: 'Proveedores', prensa: 'Prensa', otro: 'Otro' };
 const ESTADO_TXT = { nuevo: 'Por atender', pendiente: 'Por atender', contactado: 'Contactado', propuesta: 'Propuesta enviada', ganada: 'Ganada', perdida: 'Perdida', resuelto: 'Resuelta', descartado: 'Ignorada' };
 const CLASE_TXT = { venta: 'Venta', reserva: 'Reservación', servicio: 'Duda o servicio', proveedor: 'Proveedor' };
-// The online channel's pipeline in pesos, above the tabs: what is waiting (and how much has waited too long), what is in
-// contact, what was won in the period. Values are Claude's estimates unless someone on the team set them.
-const valorTira = (v) => (!v || !(v.porAtender || v.enContacto || v.ganado) ? '' : `<div class="valor-t" aria-label="Pipeline en línea">
-  <div><span>Por atender</span><b>${mxn(v.porAtender)}</b>${v.enRiesgo ? `<small class="rojo-t">${mxn(v.enRiesgo)} sin respuesta</small>` : ''}</div>
-  <div><span>En contacto</span><b>${mxn(v.enContacto)}</b></div>
-  <div><span>Ganado</span><b class="verde-t">${mxn(v.ganado)}</b>${v.perdido ? `<small>${mxn(v.perdido)} perdido</small>` : ''}</div></div>`);
+// Money per bucket (UX: the number that matters, by tag): what is in play, won and lost, and how much of what's waiting
+// has gone two days without a reply. A row filters the list to that tag.
+function dineroPorTema(c) {
+  const m = new Map(), fila = (a) => m.get(a) || (m.set(a, { a, juego: 0, ganado: 0, perdido: 0, riesgo: 0 }), m.get(a));
+  for (const x of c.seguimiento) { if (!x.valor) continue; const f = fila(x.area); f.juego += x.valor; if (x.sinRespuesta) f.riesgo += x.valor; }
+  for (const x of c.cerradas) { if (!x.valor) continue; if (x.estado === 'ganada') fila(x.area).ganado += x.valor; if (x.estado === 'perdida') fila(x.area).perdido += x.valor; }
+  const filas = [...m.values()].filter((f) => f.juego || f.ganado || f.perdido).sort((a, b) => b.juego - a.juego);
+  if (!filas.length) return '';
+  const t = filas.reduce((s, f) => ({ juego: s.juego + f.juego, ganado: s.ganado + f.ganado, perdido: s.perdido + f.perdido, riesgo: s.riesgo + f.riesgo }), { juego: 0, ganado: 0, perdido: 0, riesgo: 0 });
+  return `<details class="dinero"${S.dineroAbierto ? ' open' : ''}><summary><span class="d-t"><small>En juego</small><b>${mxn(t.juego)}</b></span><span class="d-t"><small>Ganado</small><b class="verde-t">${mxn(t.ganado)}</b></span><span class="d-t"><small>Perdido</small><b>${mxn(t.perdido)}</b></span>${IC.abajo}</summary>
+    ${t.riesgo ? `<p class="d-riesgo">${mxn(t.riesgo)} esperan respuesta hace más de 2 días.</p>` : ''}
+    <table class="d-tabla"><thead><tr><th>Tema</th><th>En juego</th><th>Ganado</th><th>Perdido</th></tr></thead><tbody>${filas.map((f) => `<tr data-fset="area" data-fval="${esc(f.a)}"><td>${esc(AREA_TXT[f.a] || f.a)}</td><td>${mxn(f.juego)}</td><td class="verde-t">${f.ganado ? mxn(f.ganado) : '–'}</td><td>${f.perdido ? mxn(f.perdido) : '–'}</td></tr>`).join('')}</tbody></table>
+    <p class="d-nota">Valores estimados por Claude con nuestros precios, salvo los que el equipo cambió. Toca un tema para ver sus conversaciones.</p></details>`;
+}
 // The light pipeline: Por atender (nobody has written back) → En contacto (contacted, proposal sent) → Cerradas.
 const PIPELINE = new Set(['contactado', 'propuesta']), CERRADO_C = new Set(['ganada', 'perdida', 'resuelto', 'descartado']);
 const etiqueta = (a) => (a ? `<span class="tag a-${esc(a)}">${esc(AREA_TXT[a] || a)}</span>` : '');
@@ -767,7 +775,7 @@ function pintarConversaciones(c) {
   const activos = filtrosActivos();
   const vacio = activos.length ? 'Nada con estos filtros.' : { abiertas: 'Nadie por atender. Todo lo que Tito no resolvió ya tiene a alguien encima.', contactados: 'Nadie en contacto sin propuesta.', propuesta: 'Ninguna propuesta esperando respuesta.', cerradas: 'Todavía no se ha cerrado ninguna en este periodo.', ignoradas: 'La papelera está vacía.' }[fil];
   h += `<section class="bloque fig ancho cola"><div class="tabs-s" role="tablist">${tabs.map(([k, t, n]) => `<button type="button" role="tab" data-cfiltro="${k}" aria-selected="${fil === k}"><span>${t}</span><span class="cuenta-c${k === 'abiertas' && n ? ' rojo' : ''}">${num(n || 0)}</span></button>`).join('')}</div>
-    ${valorTira(c.resumen.valor)}
+    ${dineroPorTema(c)}
     <div class="cola-ctl"><button class="btn filtrar-b${activos.length ? ' activo' : ''}" type="button" data-filtrar>${IC.filtro}Filtrar${activos.length ? ` <b>${activos.length}</b>` : ''}</button>
       <button class="btn agregar-b" type="button" data-agregar>${IC.mas || '+'}Agregar</button>
       ${c.seguimiento.length ? `<button class="btn compartir-b" type="button" data-envio>${IC.chat}Compartir</button>` : ''}</div>
@@ -901,7 +909,7 @@ async function guardarUpd(f) {
   if (tipoMueve) await fetch('api/conversacion/tipo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, tipo }) }).catch(() => {});
   if (prioMueve) await cambiarPrio(id, prio, { deshacible: false, quieto: true });
   if (mueve || nota) await cambiarEstado(id, estado, { nota, cerrar: hoja.open && f.closest('dialog') === hoja });
-  else cargar({ quieto: true });
+  else { if (hoja.open && f.closest('dialog') === hoja) hoja.close(); await cargar({ quieto: true }); avisoDeshacer(`${f.closest('form').querySelector('#hoja-nombre')?.textContent || 'La conversación'}: cambios guardados.`); }
 }
 async function cambiarPrio(id, prioridad, { deshacible = true, quieto = false } = {}) {
   const x = [...(S.datos?.seguimiento || []), ...(S.datos?.cerradas || [])].find((y) => y.id === id), antes = x?.prioridad || 'media';
@@ -926,19 +934,49 @@ function barraCompartir(n) {
   return `<div class="compartir-s"><p><b>${t ? `Esta lista: ${esc(t)}` : 'Todo lo abierto'}</b><span>${cuantos(n, 'conversación', 'conversaciones')}. Quien la abre no necesita iniciar sesión: cambia estado y prioridad y deja notas, con su nombre.</span></p>
     <div><button class="btn" type="button" data-copiar-liga>${IC.copiar}Copiar liga</button><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${IC.chat}Mandar liga</a></div></div>`;
 }
+// A card is for scanning (UX.md §2): tags, who, what they want, the money, the last thing that happened, and two actions:
+// reach the person, or Actualizar (a sheet). The full conversation opens from the title.
+const quienValor = (x) => (x.valorFijo ? String(x.valorBase || 'Puesto por el equipo') : 'Estimado por Claude');
 function tarjetaSeg(x) {
-  const cerrado = CERRADO_C.has(x.estado);
-  // Everything the team does to a conversation happens on the card: reach the person, set status and priority, leave a
-  // note. The full conversation is one tap away (the question).
+  const cerrado = CERRADO_C.has(x.estado), abierto = !cerrado && !PIPELINE.has(x.estado);
   const contacto = cerrado ? '' : botonesContacto(x, { corto: true });
+  const ult = x.estadoEn && (x.atiende || x.nota) && x.estado !== 'nuevo'
+    ? `<p class="s-ult">${x.nota ? `“${esc(x.nota)}”` : esc(etapaTxt(x.estado, x.tipo))} <small>${x.atiende ? `${esc(x.atiende)}, ` : ''}${hace(x.estadoEn)}</small></p>`
+    : abierto && x.motivo ? `<p class="s-ult hacer"><b>Qué hacer:</b> ${esc(x.motivo)}</p>` : '';
   return `<li class="p-${esc(x.prioridad)} e-${esc(x.estado)}">
-    <div class="s-cab">${etiqueta(x.area)}${!cerrado && x.prioridad === 'alta' ? '<span class="prio">Urgente</span>' : ''}${PIPELINE.has(x.estado) || cerrado ? `<span class="etapa e-${esc(x.estado)}">${esc(etapaTxt(x.estado, x.tipo))}</span>` : ''}${x.canal === 'correo' ? '<span class="tipo">Correo</span>' : ''}${x.asignado ? `<span class="asig">${esc(EQUIPO[x.asignado] || '')}</span>` : ''}${x.sinRespuesta ? `<span class="sin-r">Sin respuesta · ${cuantos(x.sinRespuesta, 'día', 'días')}</span>` : ''}${x.sinMovimiento ? `<span class="sin-r">Sin movimiento · ${cuantos(x.sinMovimiento, 'día', 'días')}</span>` : ''}</div>
-    <div class="s-quien"><b class="quien-n">${esc(x.nombre || 'Sin nombre')}</b>${QUIEN_TXT[x.quien] && x.quien !== 'huesped' && QUIEN_AREA[x.quien] !== x.area ? `<span class="tipo">${esc(QUIEN_TXT[x.quien])}</span>` : ''}<small>${fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}${x.contacto ? ` · <span class="s-c">${esc(x.contacto)}</span>` : ''}</small></div>
+    <div class="s-cab">${etiqueta(x.area)}${PIPELINE.has(x.estado) || cerrado ? `<span class="etapa e-${esc(x.estado)}">${esc(etapaTxt(x.estado, x.tipo))}</span>` : ''}${!cerrado && x.prioridad === 'alta' ? '<span class="prio">Urgente</span>' : ''}${x.sinRespuesta ? `<span class="sin-r">Sin respuesta · ${cuantos(x.sinRespuesta, 'día', 'días')}</span>` : ''}${x.sinMovimiento ? `<span class="sin-r">Sin movimiento · ${cuantos(x.sinMovimiento, 'día', 'días')}</span>` : ''}</div>
+    <div class="s-quien"><b class="quien-n">${esc(x.nombre || 'Sin nombre')}</b><small>${x.canal === 'correo' ? 'Correo' : fuenteTxt(x.fuente)} · ${cuandoC(x.fecha)}${x.asignado ? ` · ${esc(EQUIPO[x.asignado] || '')}` : ''}</small></div>
     <button class="s-q" type="button" data-conv="${esc(x.id)}" aria-label="${esc(`Ver conversación: ${x.pregunta || 'Conversación'}`)}"><span>${esc(x.pregunta || 'Conversación')}</span>${IC.der}</button>
-    ${x.valor ? `<p class="s-valor"><b>${mxn(x.valor)}</b><span>${esc(x.valorBase || '')}</span></p>` : ''}
-    ${x.resumen ? `<p class="s-r">${esc(x.resumen)}</p>` : ''}
-    ${x.motivo && !cerrado && !PIPELINE.has(x.estado) ? `<p class="s-m"><span>Qué hacer</span>${esc(x.motivo)}</p>` : ''}
-    ${ultimo(x)}${contacto ? `<div class="contacto-s">${contacto}</div>` : ''}${formUpd(x)}</li>`;
+    ${x.valor ? `<p class="s-valor"><b>${mxn(x.valor)}</b><small>${esc(quienValor(x))}</small></p>` : ''}
+    ${ult}
+    <div class="s-acc">${contacto ? `<div class="contacto-s">${contacto}</div>` : '<span></span>'}<button class="btn pri" type="button" data-actualizar="${esc(x.id)}">Actualizar</button></div></li>`;
+}
+
+// The update sheet: stage as tappable rows (only the stages that fit the type), a few words on what happened, then the
+// details (type, who has it, priority, value). One Guardar, always visible at the bottom.
+const radiosEtapa = (tipo, actual) => (ETAPAS[tipo] || ETAPAS.venta).map(([g, xs]) => `<div class="u-grupo">${xs.length === 1 && xs[0][1].split(':')[0] === g ? '' : `<span>${g}</span>`}${xs.map(([v, t]) => {
+  const [n, d] = t.split(': ');
+  return `<label class="u-op"><input type="radio" name="estado" value="${v}"${v === actual ? ' checked' : ''}><span><b>${esc(n)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></label>`; }).join('')}</div>`).join('');
+const segRadio = (name, opciones, actual) => `<div class="u-seg" role="radiogroup">${opciones.map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}"${v === actual ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>`;
+function abrirActualizar(id) {
+  const x = [...(S.datos?.seguimiento || []), ...(S.datos?.cerradas || [])].find((y) => y.id === id) || S.convAbierta;
+  if (!x) return;
+  const tipo = x.tipo || 'servicio';
+  hoja.dataset.tipo = 'actualizar';
+  hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
+    <form class="cuerpo s-upd u-hoja" data-upd="${esc(x.id)}" data-antes="${etapaDe(x)}" data-prio-antes="${esc(x.prioridad || 'media')}" data-tipo-antes="${esc(tipo)}" data-asignado-antes="${esc(x.asignado || '')}" novalidate>
+      <h2 class="nombre" id="hoja-nombre">${esc(x.nombre || 'Sin nombre')}</h2>
+      <p class="u-que">${esc(x.pregunta || '')}</p>
+      <fieldset class="u-etapas"><legend>Estado</legend><div class="s-etapas">${radiosEtapa(tipo, etapaDe(x))}</div></fieldset>
+      <label class="u-campo"><span>¿Qué pasó? <em>obligatorio si cambias el estado</em></span><textarea name="nota" rows="3" maxlength="500" placeholder="Ej.: Le mandé la cotización de 125 personas, contesta el lunes"></textarea></label>
+      <div class="u-campo"><span>Valor</span><div class="u-valor"><b>$</b><input name="valor" inputmode="numeric" value="${x.valor ?? ''}" data-valor-antes="${x.valor ?? ''}" aria-label="Valor en pesos"></div>
+        <small>${x.valor != null ? `${esc(quienValor(x))}${!x.valorFijo && x.valorBase ? `: ${esc(x.valorBase)}` : ''}. Cámbialo si sabes más.` : 'Escribe cuánto vale si lo sabes.'}</small></div>
+      <div class="u-campo"><span>Tipo</span>${segRadio('tipo', Object.entries(CLASE_TXT).map(([v, t]) => [v, t.replace(' o servicio', '')]), tipo)}</div>
+      <div class="u-campo"><span>Prioridad</span>${segRadio('prioridad', Object.entries(PRIO_TXT), x.prioridad || 'media')}</div>
+      <label class="u-campo"><span>Asignado a</span><select name="asignado"><option value="">Sin asignar</option>${Object.entries(EQUIPO).map(([v, t]) => `<option value="${v}"${v === (x.asignado || '') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+      <div class="u-pie"><small class="s-err" role="alert"></small><button class="btn pri" type="submit">Guardar</button></div>
+    </form>`;
+  if (!hoja.open) { hoja.showModal(); history.pushState({ hoja: true }, ''); }
 }
 
 // Tito's report card, one click away from the follow-up list: the grade, what to fix, the trend, by tag and by topic.
@@ -975,6 +1013,7 @@ function pintarSaludTito(c) {
 async function abrirConversacion(id) {
   let c;
   try { c = await api(`/conversacion?id=${encodeURIComponent(id)}`); } catch (e) { return; }
+  S.convAbierta = c;
   const probs = c.problemas.length ? `<ul class="probs">${c.problemas.map((p) => `<li><b>${esc(TIPO_TXT[p.tipo] || p.tipo)}</b>${p.cita ? `<q>${esc(p.cita)}</q>` : ''}<p class="arreglo"><span>Arreglo sugerido</span>${esc(p.arreglo)}</p></li>`).join('')}</ul>` : '';
   const chat = c.borrada ? '<p class="nota">La transcripción ya se borró de aquí (más de 120 días). Sigue en Chatbase.</p>'
     : `<div class="chat">${c.mensajes.map((m) => `<p class="${m.r === 'u' ? 'huesped' : 'nos'}">${esc(m.t)}</p>`).join('')}</div>`;
@@ -982,8 +1021,8 @@ async function abrirConversacion(id) {
   const btnE = (estado, txt, cls = '') => `<button class="btn ${cls}" type="button" data-estado="${estado}" data-id="${esc(c.id)}" data-cerrar>${txt}</button>`;
   const control = enCola
     ? `<div class="aviso">${IC.alerta}<p><b>${esc(ESTADO_TXT[est] || 'Por atender')}${c.prioridad === 'alta' ? ' · urgente' : ''}.</b> ${esc(c.motivo)}${c.contacto ? ` Contacto: ${esc(c.contacto)}.` : ''}</p></div>
-       <div class="acc-s"><div class="contacto-s">${botonesContacto(c)}</div></div>${formUpd(c)}`
-    : cerrado ? formUpd(c)
+       <div class="s-acc"><div class="contacto-s">${botonesContacto(c)}</div><button class="btn pri" type="button" data-actualizar="${esc(c.id)}">Actualizar</button></div>`
+    : cerrado ? `<div class="s-acc"><span></span><button class="btn pri" type="button" data-actualizar="${esc(c.id)}">Actualizar</button></div>`
     : `<div class="acc-s"><div class="estado-s">${btnE('pendiente', `${IC.alerta}Marcar para seguimiento`)}</div></div>`;
   hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
     <div class="cuerpo">
@@ -1179,7 +1218,7 @@ document.addEventListener('click', (e) => {
   const tip = e.target.closest('[data-t]');
   if (tip) mostrar(tip); else if (conGlobo) ocultar();
   if (S.vista === 'e') { const r = e.target.closest(R.selector); if (r) { R.alTocar(r); return; } }
-  const el = e.target.closest('[data-abrir],[data-nueva],[data-pendientes],[data-dia],[data-periodo],[data-linea],[data-filtro],[data-orden],[data-mas],[data-reintentar],[data-ir],[data-dias],[data-conv],[data-atendida],[data-leer-conv],[data-estado],[data-cfiltro],[data-carea],[data-envio],[data-copiar-liga],[data-ccanal],[data-filtrar],[data-fset],[data-fquitar],[data-agregar],[data-ccierre]');
+  const el = e.target.closest('[data-abrir],[data-nueva],[data-pendientes],[data-dia],[data-periodo],[data-linea],[data-filtro],[data-orden],[data-mas],[data-reintentar],[data-ir],[data-dias],[data-conv],[data-atendida],[data-leer-conv],[data-estado],[data-cfiltro],[data-carea],[data-envio],[data-copiar-liga],[data-ccanal],[data-filtrar],[data-fset],[data-fquitar],[data-agregar],[data-ccierre],[data-actualizar]');
   if (!el) return;
   const d = el.dataset;
   if ('nueva' in d) { abrirNueva(d.nueva); }
@@ -1196,6 +1235,7 @@ document.addEventListener('click', (e) => {
   else if ('ccanal' in d) { if (d.ccanal === 'correo') S.cfiltro = 'abiertas'; ponerFiltro('canal', d.ccanal); if (el.classList.contains('salud-btn')) $('.cola')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   else if ('filtrar' in d) abrirFiltros();
   else if ('agregar' in d) abrirAgregar();
+  else if ('actualizar' in d) abrirActualizar(d.actualizar);
   else if ('ccierre' in d) { S.ccierre = d.ccierre; repintarConv(); }
   else if ('fset' in d) ponerFiltro(d.fset, d.fval);
   else if ('fquitar' in d) ponerFiltro(d.fquitar, '');
@@ -1216,10 +1256,12 @@ document.addEventListener('change', (e) => {
   if (S.vista === 'e' && R.alCambiar(e)) return;
   const el = e.target.closest?.('[data-nota]'); if (el) guardarNota(el.dataset.nota, el.value);
   const fu = e.target.closest?.('.s-upd'); if (fu && e.target.name === 'estado') fu.classList.toggle('mueve', e.target.value !== fu.dataset.antes);
-  if (fu && e.target.name === 'tipo') { const v = fu.estado.value; fu.estado.innerHTML = opcionesEtapa(e.target.value, v); }
+  if (fu && e.target.name === 'tipo') { const v = fu.estado.value; const cont = fu.querySelector('.s-etapas'); if (cont) cont.innerHTML = radiosEtapa(e.target.value, v); else fu.estado.innerHTML = opcionesEtapa(e.target.value, v); }
+  if (fu && e.target.name === 'estado' && fu.classList.contains('u-hoja')) { fu.classList.toggle('mueve', e.target.value !== fu.dataset.antes); fu.querySelector('.s-err').textContent = ''; }
   const r = e.target.closest?.('[data-resp-n],[data-resp-t]'); if (r) guardarResp(r.dataset.respN || r.dataset.respT);
   const a = e.target.closest?.('[data-area-conv]'); if (a) fetch('api/conversacion/area', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: a.dataset.areaConv, area: a.value }) }).then(() => cargar({ quieto: true })).catch(() => {});
 });
+document.addEventListener('toggle', (e) => { if (e.target.classList?.contains('dinero')) S.dineroAbierto = e.target.open; }, true);
 document.addEventListener('submit', (e) => { const f = e.target.closest('.s-upd'); if (f) { e.preventDefault(); guardarUpd(f); } const n = e.target.closest('.s-nueva'); if (n) { e.preventDefault(); guardarNueva(n); } });
 document.addEventListener('keydown', (e) => { const el = e.target.closest?.('[data-nota]'); if (el && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); el.blur(); } });
 function repintarVentas() { const y = scrollY; pintarVentas(S.datos); dibujar(); scrollTo(0, y); }
