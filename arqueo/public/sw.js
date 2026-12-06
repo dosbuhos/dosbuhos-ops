@@ -6,7 +6,7 @@
    - Photos never change once uploaded: from the phone once seen.
    Writes are not handled here. The page keeps them in its outbox (core.js) and sends them when there is signal.
    Only good answers are kept: a login redirect or an error never replaces the last good copy. */
-const SHELL = 'arqueo-app-v2';
+const SHELL = 'arqueo-app-v3';
 const API = 'arqueo-api';       // last answer to each GET, kept across versions
 const FOTOS = 'arqueo-fotos';
 const ARCHIVOS = ['./', 'app.css', 'app.js', 'core.js', 'guia.js', 'logo.svg', 'manifest.webmanifest', 'icon-192.png',
