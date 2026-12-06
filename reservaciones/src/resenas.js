@@ -119,19 +119,21 @@ export async function analizarPendientes(env, ahora, { fetcher = fetch, max = PO
   if (!cola.length) return { ok: true, analizadas: 0 };
   const sistema = SISTEMA(textoPersonal(await listaPersonal(db)));
   let analizadas = 0, error = '';
-  for (let i = 0; i < cola.length; i += LOTE) {
-    const lote = cola.slice(i, i + LOTE);
+  // Batches of ten, three at a time: a scheduled run stays short and well inside its time limit.
+  const lotes = []; for (let i = 0; i < cola.length; i += LOTE) lotes.push(cola.slice(i, i + LOTE));
+  const uno = async (lote) => {
     const texto = lote.map((r, k) => `### Reseña ${k} · ${r.estrellas} estrellas · de ${r.autor || 'anónimo'}${r.respuesta ? ' · YA TIENE RESPUESTA DEL DUEÑO' : ' · SIN RESPUESTA'}\n${r.texto.slice(0, 3000)}`).join('\n\n');
     try {
       const notas = leerAnalisis(await llamarClaude(env, sistema, texto, fetcher)).filter((n) => lote[n.i]), hechas = new Set();
-      await db.batch(notas.map((n) => { const r = lote[n.i]; hechas.add(r.id);
+      if (notas.length) await db.batch(notas.map((n) => { const r = lote[n.i]; hechas.add(r.id);
         return db.prepare(`UPDATE resenas SET analizada=?, idioma=?, sentimiento=?, resumen=?, temas=?, personal=?, origen=?, pais=?, ocasion=?, grupo=?, borrador=?, prioridad=? WHERE id=?`)
           .bind(ahora, n.idioma, n.sentimiento, n.resumen, JSON.stringify(n.temas), JSON.stringify(n.personal), n.origen, n.pais, n.ocasion, n.grupo, r.respuesta ? '' : n.borrador, r.respuesta ? '' : (n.prioridad || (r.estrellas <= 2 ? 'alta' : r.estrellas === 3 ? 'media' : 'baja')), r.id); }));
       analizadas += hechas.size;
       const faltan = lote.filter((r) => !hechas.has(r.id));
       if (faltan.length) await db.batch(faltan.map((r) => db.prepare('UPDATE resenas SET intentos = intentos + 1 WHERE id=?').bind(r.id)));
     } catch (e) { error = String(e.message || e).slice(0, 200); await db.batch(lote.map((r) => db.prepare('UPDATE resenas SET intentos = intentos + 1 WHERE id=?').bind(r.id))); }
-  }
+  };
+  for (let i = 0; i < lotes.length; i += 3) await Promise.all(lotes.slice(i, i + 3).map(uno));
   return { ok: !error, analizadas, faltan: Math.max(0, cola.length - analizadas), ...(error ? { error } : {}) };
 }
 

@@ -193,6 +193,7 @@ export default {
     try { return await api(request, env, ctx, url, yo); } catch (e) { console.log('api', url.pathname, String((e && e.stack) || e)); return mal('Algo falló. Intenta de nuevo.', 500); }
   },
   async scheduled(c, env, ctx) {
+    env = await withHubSecret(env);              // the bodega token and signed links derive their keys from the Hub secret
     ctx.waitUntil(sincronizar(env, Date.now()).then((r) => { if (!r.ok) console.log('huespedes', r.error); }));
     // Conversations: read Chatbase once an hour (the :04 run); every run grades whatever is still waiting.
     const leer = new Date(c?.scheduledTime || Date.now()).getUTCMinutes() < 15;
@@ -201,7 +202,7 @@ export default {
     // The Business Profile API, hourly, once it is connected (no-op before): exact dates and owner replies.
     if (leer) ctx.waitUntil(sincronizarGoogle(env, Date.now()).then((r) => { if (r.error) console.log('gbp', r.error); }).catch((e) => console.log('gbp', String(e))));
     // New or changed reviews get read by Claude on every run (a handful at a time).
-    ctx.waitUntil(analizarResenas(env, Date.now(), { max: 60 }).then((r) => { if (r.error) console.log('resenas', r.error); }).catch((e) => console.log('resenas', String(e))));
+    ctx.waitUntil(analizarResenas(env, Date.now(), { max: 30 }).then((r) => { if (r.error) console.log('resenas', r.error); }).catch((e) => console.log('resenas', String(e))));
     // The bodega@ Gmail inbox, read in full and sorted into the follow-up list (src/bodega.js).
     if (leer) ctx.waitUntil(sincronizarBodega(env, Date.now()).then((r) => { if (r.error) console.log('bodega', r.error); }).catch((e) => console.log('bodega', String(e))));
     if (leer) ctx.waitUntil(revisarCorreo(env, Date.now()).then((r) => { if (r.error) console.log('correo', r.error); }).catch((e) => console.log('correo', String(e))));
