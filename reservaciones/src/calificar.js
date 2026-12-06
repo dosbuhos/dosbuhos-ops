@@ -9,7 +9,7 @@ export const QUIEN = ['huesped', 'evento', 'operador', 'proveedor', 'prensa', 'o
 export const PRIORIDAD = ['alta', 'media', 'baja'];
 export const TEMAS = ['reservas', 'horarios', 'precios', 'vinos', 'eventos', 'restaurante', 'ubicacion', 'otro'];
 // The business line a conversation belongs to: the tag the team filters the follow-up list by.
-export const AREAS = ['enoturismo', 'restaurante', 'eventos', 'vino', 'club', 'operador', 'proveedor', 'prensa', 'otro'];
+export const AREAS = ['enoturismo', 'restaurante', 'eventos', 'vino', 'mayoreo', 'club', 'operador', 'proveedor', 'prensa', 'otro'];
 /** The tag from the older fields, for grades that came back without one. */
 export function areaDe({ tema, quien } = {}) {
   if (quien === 'evento' || tema === 'eventos') return 'eventos';
@@ -32,7 +32,7 @@ Para cada conversación entrega:
 - resuelta: true si la persona obtuvo lo que vino a buscar (respuesta correcta o la liga correcta para reservar).
 - resultado: reservo_liga (recibió la liga correcta para reservar), informado (preguntó y quedó respondido), a_humano (se le mandó con el equipo o pidió persona), abandono (se fue sin respuesta útil), sin_respuesta (el asistente no contestó), fuera_de_tema (spam, saludo suelto, algo ajeno).
 - tema: ${TEMAS.join(', ')}.
-- area (la línea de negocio, para que el equipo filtre): enoturismo (visita guiada, catas, picnic, petanca, visitar la bodega), restaurante (comer, mesa, menú del restaurante, menú degustación), eventos (bodas, eventos privados o de empresa, grupos de más de 10, cumpleaños con montaje), vino (comprar vino, tienda, envíos, precios de botellas, dónde encontrar nuestros vinos), club (El Círculo, membresía), operador (agencias y operadores de tours), proveedor (alguien que vende algo a la bodega), prensa, otro.
+- area (la línea de negocio, para que el equipo filtre): enoturismo (visita guiada, catas, picnic, petanca, visitar la bodega), restaurante (comer, mesa, menú del restaurante, menú degustación), eventos (bodas, eventos privados o de empresa, grupos de más de 10, cumpleaños con montaje), vino (una persona que compra vino para ella: tienda, envíos, precios de botellas, dónde encontrar nuestros vinos), mayoreo (restaurante, hotel, tienda, distribuidor o importador que quiere comprar vino para revenderlo o servirlo; cajas por volumen, precios de mayoreo), club (El Círculo, membresía), operador (agencias y operadores de tours), proveedor (alguien que vende algo a la bodega), prensa, otro.
 - nombre: el nombre de la persona si aparece en la conversación (el asistente la saluda por su nombre o ella lo escribe); si no, vacío.
 - quien: huesped (quiere visitar, comer, comprar), evento (boda, evento privado o de empresa, grupo grande), operador (agencia u operador de tours), proveedor (vende algo a la bodega), prensa, otro.
 - pregunta: qué quería la persona, en una línea, en español.

@@ -149,7 +149,7 @@ test('the no-login list link opens only its tag, expires, and records who marked
   await guardar(d1, [normalizar(exportada('ev')), normalizar(exportada('vi'))]);
   await d1.prepare("UPDATE conversaciones SET calificada=1, seguimiento=1, area=CASE id WHEN 'cb:ev' THEN 'eventos' ELSE 'enoturismo' END, pregunta='Boda' ").run();
   const t = await firmarLista(env, 'eventos', AHORA);
-  assert.equal(await leerLista(env, t, AHORA), 'eventos');
+  assert.deepEqual(await leerLista(env, t, AHORA), { area: 'eventos', canal: '', prio: '' });
   assert.equal(await leerLista(env, t, AHORA + 61 * 86_400_000), null);                       // expired
   assert.equal(await leerLista(env, t.replace('eventos', 'todo'), AHORA), null);              // tag swapped: signature fails
   assert.equal(await leerLista({ ...env, HUB_SECRET: 'otro' }, t, AHORA), null);
@@ -163,6 +163,60 @@ test('the no-login list link opens only its tag, expires, and records who marked
   const d = await detalle(env, 'cb:ev');
   assert.deepEqual([d.estado, d.nota, d.atiende], ['contactado', 'Le escribí', 'Luis (liga)']);
   void marcarEstado;
+});
+
+test('a filtered link (tag + channel + priority) shows and changes only what is inside it, priority included', async () => {
+  const { d1 } = propia(), env = { DB: d1, HUB_SECRET: 's3cret' };
+  const { ligaFiltro, listaPublica } = await import('../src/lista-publica.js');
+  await guardar(d1, [normalizar(exportada('a')), normalizar(exportada('b')), normalizar(exportada('c'))]);
+  await d1.prepare("UPDATE conversaciones SET calificada=1, seguimiento=1, area='eventos', pregunta='Boda', prioridad=CASE id WHEN 'cb:a' THEN 'alta' ELSE 'media' END, canal=CASE id WHEN 'cb:c' THEN 'correo' ELSE 'chat' END").run();
+  const liga = await ligaFiltro(env, 'https://x', { area: 'eventos', canal: 'chat', prio: 'alta' }, AHORA);
+  const t = liga.split('/s/')[1];
+  assert.match(t, /^eventos~chat~alta\./);
+  assert.equal(await ligaFiltro(env, 'https://x', { area: 'inventado' }, AHORA), '');
+  const html = await (await listaPublica(new Request(liga), env, t, AHORA)).text();
+  assert.match(html, /cb:a/); assert.doesNotMatch(html, /cb:b|cb:c/); assert.match(html, /Eventos · Chats · Urgentes/);
+  const post = (id, prioridad) => { const f = new FormData(); f.set('id', id); f.set('estado', 'contactado'); f.set('prioridad', prioridad); f.set('quien', 'Mel'); f.set('nota', 'Llamé'); return new Request(liga, { method: 'POST', body: f }); };
+  assert.match((await listaPublica(post('cb:c', 'baja'), env, t, AHORA)).headers.get('location'), /ok=0/);   // email: outside a chats link
+  assert.match((await listaPublica(post('cb:a', 'baja'), env, t, AHORA)).headers.get('location'), /ok=1/);
+  const d = await d1.prepare("SELECT estado, prioridad, prioridad_fija, nota FROM conversaciones WHERE id='cb:a'").first();
+  assert.deepEqual({ ...d }, { estado: 'contactado', prioridad: 'baja', prioridad_fija: 1, nota: 'Llamé' });
+});
+
+test('a person\'s priority and tag survive re-grading', async () => {
+  const { d1 } = propia(), env = { DB: d1, ANTHROPIC_API_KEY: 'k' };
+  const { cambiarPrioridad, cambiarArea } = await import('../src/conversaciones.js');
+  await guardar(d1, [normalizar(exportada('p'))]);
+  assert.equal(await cambiarPrioridad(env, 'cb:p', 'alta'), true);
+  assert.equal(await cambiarPrioridad(env, 'cb:p', 'altísima'), false);
+  assert.equal(await cambiarArea(env, 'cb:p', 'eventos'), true);
+  const { fetcher } = claude(() => [{ i: 0, puntaje: 3, resuelta: false, resultado: 'a_humano', tema: 'otro', area: 'otro', quien: 'huesped', pregunta: 'Duda', resumen: 'r', problemas: [], seguimiento: true, motivo: 'Escribirle', prioridad: 'baja' }]);
+  assert.deepEqual(await calificarPendientes(env, AHORA, { datos: '', fetcher }), { calificadas: 1 });
+  const d = await d1.prepare("SELECT prioridad, area, pregunta FROM conversaciones WHERE id='cb:p'").first();
+  assert.deepEqual({ ...d }, { prioridad: 'alta', area: 'eventos', pregunta: 'Duda' });
+});
+
+test('the light pipeline: moving needs a note, every update is kept, a quiet proposal is flagged, the link has the three tabs', async () => {
+  const { d1 } = propia(), env = { DB: d1, HUB_SECRET: 's3cret' };
+  const { listaPublica, firmarLista } = await import('../src/lista-publica.js');
+  const { marcarEstado } = await import('../src/conversaciones.js');
+  await guardar(d1, [normalizar(exportada('x')), normalizar(exportada('y'))]);
+  await d1.prepare("UPDATE conversaciones SET calificada=1, seguimiento=1, area='eventos', pregunta='Boda'").run();
+  const t = await firmarLista(env, 'eventos', AHORA);
+  const post = (id, estado, nota) => { const f = new FormData(); f.set('id', id); f.set('estado', estado); f.set('nota', nota); f.set('quien', 'Luis'); return new Request(`https://x/s/${t}?t=abiertas`, { method: 'POST', body: f }); };
+  assert.match((await listaPublica(post('cb:x', 'propuesta', ''), env, t, AHORA)).headers.get('location'), /ok=2/);   // no note: refused
+  const r = await listaPublica(post('cb:x', 'propuesta', 'Mandé cotización 40 pax'), env, t, AHORA - 6 * 86_400_000);
+  assert.match(r.headers.get('location'), /t=contactados&ok=1/);
+  await marcarEstado(env, 'cb:y', { estado: 'ganada', nota: 'Pagó el anticipo', quien: 'Melanie' }, AHORA);
+  const rep = await reporte(env, 30, AHORA);
+  assert.deepEqual(rep.seguimiento.map((x) => [x.id, x.estado, x.sinMovimiento]), [['cb:x', 'propuesta', 6]]);
+  assert.deepEqual([rep.resumen.contactados, rep.resumen.porAtender, rep.resumen.ganadas, rep.resumen.sinMovimiento], [1, 0, 1, 1]);
+  assert.deepEqual(rep.cerradas.map((x) => x.id), ['cb:y']);
+  const d = await detalle(env, 'cb:x');
+  assert.deepEqual(d.historial.map((h) => [h.estado, h.nota, h.quien]), [['propuesta', 'Mandé cotización 40 pax', 'Luis (liga)']]);
+  const html = await (await listaPublica(new Request(`https://x/s/${t}?t=contactados`), env, t, AHORA)).text();
+  assert.match(html, /cb:x/); assert.doesNotMatch(html, /cb:y/); assert.match(html, /Sin movimiento · 6 días/); assert.match(html, /Propuesta enviada/);
+  assert.match(await (await listaPublica(new Request(`https://x/s/${t}?t=cerradas`), env, t, AHORA)).text(), /cb:y/);
 });
 
 test('a reply from a team inbox to the guest\'s email marks the conversation in contact', async () => {

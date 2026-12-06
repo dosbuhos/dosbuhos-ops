@@ -102,7 +102,11 @@ inboxes' sent mail and the Business Profile; :19 the bodega@ inbox; :34 and :49 
 | `GET /api/correo/bodega` | bodega@ connection status and its Google sign-in link (admins) |
 | `POST /api/correo/bodega` | Read the bodega@ inbox now (admins) |
 | `GET /auth/gmail` | Google's return from the bodega@ sign-in (no Hub login; signed state) |
-| `GET /s/<token>` | No-login follow-up list of one tag (signed link) |
+| `GET /s/<token>` | No-login follow-up list for a filter (tag, channel, priority; signed link), with the same three tabs and update form as Pulso |
+| `POST /api/conversacion/estado` | Pipeline stage: pendiente → contactado, propuesta → ganada, resuelto, perdida, descartado. Moving needs a short note; every change is kept in `conv_historial` |
+| `POST /api/conversacion/prioridad`, `/api/conversacion/tipo` | Priority (alta/media/baja) and type (venta/reserva/servicio/proveedor); the grader never overwrites a person's choice |
+| `GET /api/conversaciones/liga` | The no-login link to exactly the filtered list on screen |
+| `GET /api/clientes?r=` | Guests as groups: card country, booking window, party size, no-shows, spend (managers; screen in progress) |
 | `GET /api/resenas?r=90\|365\|todo` | Reviews: rating over time, themes, staff, origins, reply queue (everyone) |
 | `POST /api/resena/estado` | `{id, estado: ''\|respondida\|ignorar, nota?, borrador?}` |
 | `POST /api/resena/borrador` | `{id, tono?}`: another suggested reply |

@@ -6,8 +6,11 @@
 //   GET  /api/conversaciones?dias=7|30|90    the bots' conversations, graded, and the follow-up list (everyone in Pulso)
 //   GET  /api/conversacion?id=...            one conversation with its transcript (everyone in Pulso)
 //   POST /api/conversacion/atendida          {id, si} follow-up done or not (managers)
-//   POST /api/conversacion/estado            {id, estado, nota} pendiente|contactado|resuelto|descartado (everyone in Pulso)
+//   POST /api/conversacion/estado            {id, estado, nota} pendiente | contactado|propuesta | ganada|perdida|resuelto|descartado; a note is required to move it (everyone in Pulso)
 //   POST /api/conversacion/area              {id, area} move a conversation to another tag (everyone in Pulso)
+//   POST /api/conversacion/tipo              {id, tipo: venta|reserva|servicio|proveedor} (everyone in Pulso)
+//   POST /api/conversacion/prioridad         {id, prioridad: alta|media|baja} (everyone in Pulso; the grader keeps it)
+//   GET  /api/conversaciones/liga?area=&canal=&prio=   the no-login link to exactly the filtered list on screen
 //   GET  /s/<token>                          no-login follow-up list of one tag, from a signed link (POST marks one)
 //   POST /api/conversaciones/correo          check the team inboxes' sent mail now (admins)
 //   POST /api/responsable                    {area, nombre, telefono} who gets each tag's list by WhatsApp (managers)
@@ -15,6 +18,7 @@
 //   GET  /api/correo/bodega                  bodega@ inbox status and its Google sign-in link (admins)
 //   POST /api/correo/bodega                  read the bodega@ inbox now (admins)
 //   GET  /auth/gmail                         where Google returns after the one-time bodega@ sign-in
+//   GET  /api/clientes?r=90|365|todo          who our guests are, as groups: card country, booking window, party size, spend (editor, admin)
 //   GET  /api/resenas?r=90|365|todo           reviews: rating over time, themes, staff, origins, the reply queue (everyone)
 //   POST /api/resena/estado                  {id, estado: ''|respondida|ignorar, nota?, borrador?}
 //   POST /api/resena/borrador                {id, tono?: breve|detalle}: a new suggested reply
@@ -28,16 +32,17 @@
 //   POST /importar/resenas?t=<token>         the import itself (no Hub login; the signed token is the key; CORS for google.com)
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
-import { listaPublica, ligasListas } from './lista-publica.js';
+import { listaPublica, ligasListas, ligaFiltro } from './lista-publica.js';
 import { revisarCorreo } from './correo.js';
 import { ligaConexion, conectarGmail, sincronizarBodega, BUZON_BODEGA } from './bodega.js';
+import { reporte as reporteClientes, RANGOS_C } from './clientes.js';
 import { ligaNegocio, conectarNegocio, sincronizarGoogle, publicarRespuesta, estadoNegocio } from './gbp.js';
 import { importar as importarResenas, analizarPendientes as analizarResenas, reporte as reporteResenas, marcar as marcarResena, nuevoBorrador, guardarPersonal, tokenImportar, tokenValido, RANGOS } from './resenas.js';
 import { esFecha, fechaLocal, lunesDe } from './fechas.js';
 import { semana } from './manifiesto.js';
 import { ventas, PERIODOS } from './ventas.js';
 import { sincronizar } from './huespedes.js';
-import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea } from './conversaciones.js';
+import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida } from './conversaciones.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' } });
 const mal = (msg, status = 400) => json({ error: msg }, status);
@@ -88,6 +93,12 @@ async function api(request, env, ctx, url, yo) {
     if (!yo.ventas) return mal('Solo gerencia asigna responsables', 403);
     const b = await request.json().catch(() => ({}));
     return (await guardarResponsable(env, b, ahora)) ? json({ ok: true }) : mal('Tema inválido');
+  }
+  if (M === 'GET' && p === '/clientes') {
+    if (!yo.ventas) return mal('Solo gerencia', 403);
+    const r = url.searchParams.get('r') || '365';
+    if (!(r in RANGOS_C)) return mal('Periodo inválido');
+    return json({ ...(await reporteClientes(env, r, ahora)), yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: true, admin: yo.admin } });
   }
   if (M === 'GET' && p === '/resenas') {
     const r = url.searchParams.get('r') || '365';
@@ -148,6 +159,19 @@ async function api(request, env, ctx, url, yo) {
       const b = await request.json().catch(() => ({}));
       return (await marcarAtendida(env, String(b.id || ''), ahora, b.si !== false, yo.nombre)) ? json({ ok: true }) : mal('No existe esa conversación', 404);
     }
+    if (M === 'POST' && p === '/conversacion/tipo') {
+      const b = await request.json().catch(() => ({}));
+      return (await cambiarTipo(env, String(b.id || ''), String(b.tipo || ''))) ? json({ ok: true }) : mal('Tipo inválido o conversación inexistente');
+    }
+    if (M === 'POST' && p === '/conversacion/prioridad') {
+      const b = await request.json().catch(() => ({}));
+      return (await cambiarPrioridad(env, String(b.id || ''), String(b.prioridad || ''))) ? json({ ok: true }) : mal('Prioridad inválida o conversación inexistente');
+    }
+    if (M === 'GET' && p === '/conversaciones/liga') {
+      const q = url.searchParams, origen = env.ENVIRONMENT === 'dev' ? url.origin : (env.LISTA_ORIGIN || 'https://reservaciones.dos-buhos.workers.dev');
+      const liga = await ligaFiltro(env, origen, { area: q.get('area') || 'todo', canal: q.get('canal') || '', prio: q.get('prio') || '' }, ahora);
+      return liga ? json({ liga }) : mal('Filtro inválido');
+    }
     if (M === 'POST' && p === '/conversacion/area') {
       const b = await request.json().catch(() => ({}));
       return (await cambiarArea(env, String(b.id || ''), String(b.area || ''))) ? json({ ok: true }) : mal('Tema inválido o conversación inexistente');
@@ -155,6 +179,8 @@ async function api(request, env, ctx, url, yo) {
     if (M === 'POST' && p === '/conversacion/estado') {
       const b = await request.json().catch(() => ({}));
       const nota = typeof b.nota === 'string' ? b.nota : null;
+      // Moving a conversation along the pipeline needs a short note; reopening and the old note-only save do not.
+      if (b.estado && b.estado !== 'pendiente' && !notaValida(nota)) return mal('Escribe en pocas palabras qué pasó (por ejemplo: "Le mandé la cotización, contesta el lunes").');
       return (await marcarEstado(env, String(b.id || ''), { estado: String(b.estado ?? ''), nota, quien: yo.nombre || '' }, ahora)) ? json({ ok: true, atiende: yo.nombre || '', estadoEn: ahora }) : mal('No existe esa conversación o el estado no es válido', 404);
     }
     if (M === 'POST' && p === '/conversaciones/correo') {

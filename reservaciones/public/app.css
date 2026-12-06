@@ -956,3 +956,56 @@ details.tabla.fija > summary { display: none; }
 
 /* Reseñas uses the same page width as Conversaciones and Ventas on a wide screen. */
 @media (min-width: 1100px) { main[data-vista="e"] { max-width: 1120px; } }
+
+/* ---------- Mensajes queue, Dec 6: one Filtrar button, status/priority/note on the card, nothing runs off the screen ---------- */
+/* Status tabs share the width equally; a long label wraps onto two lines instead of scrolling or being clipped. */
+.cola .tabs-s { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; overflow: visible; border-bottom: 1px solid var(--rule); margin-bottom: 12px; }
+.cola .tabs-s button { justify-content: center; flex-wrap: wrap; white-space: normal; text-align: center; line-height: 1.2; min-height: 48px; padding: 6px 4px; gap: 4px 6px; margin-bottom: -1px; }
+.cola .tabs-s .cuenta-c { min-width: 22px; height: 20px; padding: 0 6px; font-size: .76rem; }
+/* Filter and share sit on one row; active filters are removable chips underneath, wrapping. */
+.cola .cola-ctl { display: flex; gap: 8px; flex-wrap: nowrap; justify-content: space-between; margin-bottom: 10px; }
+.cola .cola-ctl .btn { min-height: 44px; padding: 0 14px; font-size: .9rem; margin: 0; }
+.filtrar-b svg { width: 18px; height: 18px; } .filtrar-b b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 10px; background: var(--accent); color: var(--card); font-size: .74rem; }
+.filtrar-b.activo { border-color: var(--accent); }
+.f-activos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: -2px 0 12px; }
+.f-chip { min-height: 34px; padding: 0 8px 0 12px; border-radius: 999px; border: 1px solid var(--rule-2); background: var(--soft); color: var(--text); font: inherit; font-size: .84rem; font-weight: 650; display: inline-flex; align-items: center; gap: 4px; }
+.f-chip svg { width: 16px; height: 16px; color: var(--muted); }
+/* Filter sheet */
+.f-grupo { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; } .f-grupo legend { font-size: .8rem; font-weight: 750; color: var(--muted); margin-bottom: 8px; padding: 0; }
+.f-grupo .chip { min-height: 40px; } .f-grupo .chip:disabled { opacity: .4; }
+.f-pie { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; position: sticky; bottom: 0; padding: 12px 0 4px; background: var(--card); border-top: 1px solid var(--rule); }
+.f-pie .btn { min-height: 44px; }
+/* Card header: tags wrap; the waiting badge never pushes past the edge. */
+.seguir .s-cab { flex-wrap: wrap; min-width: 0; } .seguir .s-cab .sin-r { margin-left: 0; white-space: normal; }
+.seguir li { min-width: 0; overflow-wrap: anywhere; }
+/* Status and priority dropdowns, side by side, then the note. */
+.s-ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.s-ctl label { display: grid; gap: 4px; min-width: 0; } .s-ctl span { font-size: .74rem; font-weight: 700; color: var(--muted); }
+.s-ctl select { width: 100%; min-height: 44px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--card); color: var(--text); font: inherit; font-size: .92rem; padding: 0 10px; }
+.p-alta .s-ctl select[data-cprio] { border-color: color-mix(in srgb, var(--st-falta) 55%, var(--rule-2)); color: var(--st-falta); font-weight: 700; }
+.s-nota { display: grid; gap: 2px; }
+.s-nota textarea { width: 100%; min-height: 44px; border: 1px dashed var(--rule-2); border-radius: 10px; background: transparent; padding: 10px; font: inherit; font-size: .9rem; color: var(--text); resize: vertical; }
+.s-nota textarea:focus { border-style: solid; border-color: var(--accent); outline: none; background: var(--card); }
+.s-nota textarea:not(:placeholder-shown) { border-style: solid; background: var(--soft); }
+.s-nota .guardado { font-size: .74rem; color: var(--muted); min-height: 1em; }
+.seguir .contacto-s { display: flex; flex-wrap: wrap; gap: 6px; }
+/* "Cómo va": the title and the period control stack when there is no room side by side. */
+.seg-cab .con-lado { flex-wrap: wrap; row-gap: 8px; }
+/* Pipeline card: stage tag, last update in the team's words, one update form. */
+.etapa { font-size: .74rem; font-weight: 750; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, var(--card)); color: var(--accent); }
+.etapa.e-ganada { background: color-mix(in srgb, var(--st-ok, #1d7a46) 16%, var(--card)); color: var(--st-ok, #1d7a46); }
+.etapa.e-perdida, .etapa.e-descartado, .etapa.e-resuelto { background: var(--soft); color: var(--muted); }
+.s-ult { margin: 2px 0 0; font-size: .84rem; color: var(--muted); } .s-ult b { color: var(--text); font-weight: 700; }
+.s-ult span { display: block; color: var(--text); margin-top: 2px; }
+.s-upd { display: grid; gap: 8px; border-top: 1px solid var(--rule); padding-top: 10px; margin-top: 4px; }
+.s-upd .s-nota textarea { min-height: 60px; }
+.s-upd.mueve .s-nota textarea { border-style: solid; border-color: var(--accent); }
+.s-upd.falta .s-nota textarea { border-color: var(--st-falta); }
+.s-guardar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; } .s-guardar .btn { min-height: 44px; padding: 0 20px; }
+.s-err { color: var(--st-falta); font-size: .8rem; font-weight: 650; margin-right: auto; }
+.historial { list-style: none; margin: 0 0 16px; padding: 0 0 0 14px; border-left: 2px solid var(--rule); display: grid; gap: 10px; }
+.historial b { font-size: .88rem; } .historial small { color: var(--muted); font-size: .78rem; margin-left: 6px; } .historial p { margin: 2px 0 0; font-size: .88rem; }
+.s-ctl .todo { grid-column: 1 / -1; }
+.cola .tabs-s button { flex-direction: column; flex-wrap: nowrap; gap: 4px; min-height: 60px; }
+.f-grupo .chip[aria-pressed="true"] { background: var(--tc, var(--accent)); border-color: var(--tc, var(--accent)); color: var(--card); }
+.f-grupo .chip[aria-pressed="true"] b { color: var(--card); }

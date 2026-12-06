@@ -135,7 +135,7 @@ export function hiloAConversacion(h) {
 const SISTEMA = `Atiendes el correo general de Bodega Dos Búhos (viñedo y bodega orgánica en San Miguel de Allende, con restaurante, visitas, catas, picnic, petanca, eventos, club de vinos y venta de vino a restaurantes y distribuidores). Lees cada hilo de correo y decides si alguien del equipo tiene que atenderlo, para que nada importante se quede sin respuesta.
 Para cada hilo entrega:
 - negocio: true si lo escribió una persona o empresa con algo real (cliente, prospecto, evento, agencia, restaurante, distribuidor, proveedor que pide algo, prensa). false si es boletín, publicidad, notificación automática, banco, factura automática, redes sociales, spam.
-- area: enoturismo (visitas, catas, picnic, petanca), restaurante, eventos (bodas, eventos privados o de empresa, grupos), vino (comprar vino, pedidos, distribuidores, restaurantes que quieren venderlo), club (El Círculo), operador (agencias y operadores de tours), proveedor, prensa, otro.
+- area: enoturismo (visitas, catas, picnic, petanca), restaurante, eventos (bodas, eventos privados o de empresa, grupos), vino (una persona que compra vino para ella, pedidos de la tienda), mayoreo (restaurante, hotel, tienda, distribuidor o importador que quiere comprar vino para revenderlo o servirlo), club (El Círculo), operador (agencias y operadores de tours), proveedor, prensa, otro.
 - nombre: nombre de quien escribe. quien: huesped, evento, operador, proveedor, prensa, otro.
 - pregunta: qué quiere, en una línea en español. resumen: cómo va el hilo en una o dos frases (si ya le contestamos, qué le dijimos).
 - seguimiento: true si alguien del equipo debe responder o dar seguimiento (quedó una pregunta, quiere reservar, cotizar o comprar, una queja, o nos respondió y falta contestarle). false si ya quedó resuelto, es solo informativo o no es negocio.
@@ -205,7 +205,7 @@ export async function sincronizarBodega(env, ahora, { fetcher = fetch } = {}) {
       const lote = pend.slice(i, i + LOTE);
       try {
         const notas = await clasificar(env, lote, fetcher), hechos = new Set(notas.map((n) => lote[n.i].id));
-        await db.batch(notas.map((n) => db.prepare(`UPDATE conversaciones SET calificada=?, resultado=?, tema='otro', area=?, nombre=CASE WHEN ? <> '' THEN ? ELSE nombre END, quien=?, pregunta=?, resumen=?, problemas='[]', seguimiento=?, motivo=?, prioridad=? WHERE id=?`)
+        await db.batch(notas.map((n) => db.prepare(`UPDATE conversaciones SET calificada=?, resultado=?, tema='otro', area=CASE WHEN area_fija=1 THEN area ELSE ? END, nombre=CASE WHEN ? <> '' THEN ? ELSE nombre END, quien=?, pregunta=?, resumen=?, problemas='[]', seguimiento=?, motivo=?, prioridad=CASE WHEN prioridad_fija=1 THEN prioridad ELSE ? END WHERE id=?`)
           .bind(ahora, n.negocio ? 'informado' : 'fuera_de_tema', n.area, n.nombre, n.nombre, n.quien, n.pregunta, n.resumen, n.seguimiento ? 1 : 0, n.motivo, n.prioridad, lote[n.i].id)));
         ordenados += hechos.size;
         const faltan = lote.filter((c) => !hechos.has(c.id));

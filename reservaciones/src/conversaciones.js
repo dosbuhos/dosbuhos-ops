@@ -41,7 +41,7 @@ export async function calificarPendientes(env, ahora, { max = POR_CORRIDA, datos
     try {
       const notas = await calificarLote(env, lote, instrucciones, fetcher);
       const hechas = new Set();
-      await env.DB.batch(notas.map((n) => { hechas.add(lote[n.i].id); return env.DB.prepare(`UPDATE conversaciones SET calificada=?, puntaje=?, resuelta=?, resultado=?, tema=?, pregunta=?, resumen=?, problemas=?, seguimiento=?, motivo=?, nombre=?, quien=?, prioridad=?, area=? WHERE id=?`)
+      await env.DB.batch(notas.map((n) => { hechas.add(lote[n.i].id); return env.DB.prepare(`UPDATE conversaciones SET calificada=?, puntaje=?, resuelta=?, resultado=?, tema=?, pregunta=?, resumen=?, problemas=?, seguimiento=?, motivo=?, nombre=?, quien=?, prioridad=CASE WHEN prioridad_fija=1 THEN prioridad ELSE ? END, area=CASE WHEN area_fija=1 THEN area ELSE ? END WHERE id=?`)
         .bind(ahora, n.puntaje, n.resuelta ? 1 : 0, n.resultado, n.tema, n.pregunta, n.resumen, JSON.stringify(n.problemas), n.seguimiento ? 1 : 0, n.motivo, n.nombre, n.quien, n.prioridad, n.area, lote[n.i].id); }));
       calificadas += hechas.size;
       const faltan = lote.filter((c) => !hechas.has(c.id));
@@ -80,7 +80,7 @@ const lunes = (ms) => { const f = fechaLocal(ms), d = new Date(`${f}T12:00:00Z`)
 /** Everything the screen shows for the last `dias` days, plus 12 weeks of trend. */
 export async function reporte(env, dias, ahora) {
   const db = env.DB, desde = ahora - dias * DIA;
-  const filas = await todos(db, `SELECT id, canal, fuente, creada, actualizada, mensajes, contacto, calificada, puntaje, resuelta, resultado, tema, pregunta, resumen, problemas, seguimiento, motivo, atendida, nombre, quien, prioridad, area, estado, nota, atiende, estado_en
+  const filas = await todos(db, `SELECT id, canal, fuente, creada, actualizada, mensajes, contacto, calificada, puntaje, resuelta, resultado, tema, pregunta, resumen, problemas, seguimiento, motivo, atendida, nombre, quien, prioridad, area, estado, nota, atiende, estado_en, tipo
     FROM conversaciones WHERE creada >= ? ORDER BY creada DESC`, Math.min(desde, ahora - 84 * DIA));
   // Email threads count by their last message (a thread from last month answered today is current); chats by when they started.
   const periodo = filas.filter((f) => (f.canal === 'correo' ? f.actualizada : f.creada) >= desde && !(f.canal === 'correo' && f.resultado === 'fuera_de_tema'));
@@ -106,15 +106,19 @@ export async function reporte(env, dias, ahora) {
   const porFuente = new Map();
   for (const f of periodo) porFuente.set(f.fuente || 'Otro', (porFuente.get(f.fuente || 'Otro') || 0) + 1);
 
-  // The team's follow-up list: what the grader flagged plus what staff flagged, until someone resolves or dismisses it.
-  const enCola = (f) => (f.seguimiento || f.estado === 'pendiente' || f.estado === 'contactado') && !CERRADO.has(f.estado);
+  // The team's follow-up list: what the grader flagged plus what staff flagged, until it is closed (won, lost, answered,
+  // not applicable). Open ones show whatever the period picked, so nothing in the pipeline drops off the screen.
+  const enCola = (f) => (f.seguimiento || f.estado === 'pendiente' || PIPELINE.has(f.estado)) && !CERRADO.has(f.estado);
+  const vigentes = filas.filter((f) => !(f.canal === 'correo' && f.resultado === 'fuera_de_tema'));
   const tarjeta = (f) => ({ id: f.id, fuente: f.fuente, fecha: f.actualizada, nombre: f.nombre, quien: f.quien, area: f.area || 'otro', prioridad: f.prioridad || 'media',
     pregunta: f.pregunta, resumen: f.resumen, motivo: f.motivo, contacto: f.contacto, puntaje: f.puntaje,
-    estado: f.estado || 'nuevo', nota: f.nota, atiende: f.atiende, estadoEn: f.estado_en, manual: !f.seguimiento, canal: f.canal === 'correo' ? 'correo' : 'chat',
+    estado: f.estado || 'nuevo', nota: f.nota, atiende: f.atiende, estadoEn: f.estado_en, manual: !f.seguimiento, tipo: f.tipo || tipoDe(f.area), canal: f.canal === 'correo' ? 'correo' : 'chat',
     // Nobody has touched it for two days since the person last wrote: it may have fallen through the cracks.
-    sinRespuesta: (!f.estado || f.estado === 'pendiente') && ahora - f.actualizada > SIN_RESPUESTA_MS ? Math.floor((ahora - f.actualizada) / 86_400_000) : 0 });
-  const cola = periodo.filter(enCola);
-  const cerradas = periodo.filter((f) => CERRADO.has(f.estado) && (f.seguimiento || f.estado_en));
+    sinRespuesta: (!f.estado || f.estado === 'pendiente') && ahora - f.actualizada > SIN_RESPUESTA_MS ? Math.floor((ahora - f.actualizada) / 86_400_000) : 0,
+    // In the pipeline with no update for five days: a quote going cold.
+    sinMovimiento: PIPELINE.has(f.estado) && f.estado_en && ahora - f.estado_en > SIN_MOVIMIENTO_MS ? Math.floor((ahora - f.estado_en) / 86_400_000) : 0 });
+  const cola = vigentes.filter(enCola);
+  const cerradas = vigentes.filter((f) => CERRADO.has(f.estado) && (f.seguimiento || f.estado_en) && (f.estado_en || 0) >= desde);
   const lista = (f) => ({ id: f.id, canal: f.canal, fuente: f.fuente, fecha: f.creada, mensajes: f.mensajes, puntaje: f.puntaje, resuelta: f.resuelta === null ? null : !!f.resuelta,
     resultado: f.resultado, tema: f.tema, area: f.area || '', pregunta: f.pregunta, nombre: f.nombre, seguimiento: enCola(f), estado: f.estado || '',
     problemas: JSON.parse(f.problemas || '[]').length, calificada: !!f.calificada, fueraDeTema: f.resultado === 'fuera_de_tema' });
@@ -131,8 +135,9 @@ export async function reporte(env, dias, ahora) {
     resumen: { total: periodo.length, calificadas: cal.length, puntaje: promedio(cal.map((f) => f.puntaje)), resueltas: pctDe(cal.filter((f) => f.resuelta).length, cal.length),
       conProblemas: pctDe(cal.filter((f) => f.problemas !== '[]').length, cal.length), malas: cal.filter((f) => f.puntaje <= 2).length,
       bien: cal.filter((f) => f.puntaje >= 4).length, regular: cal.filter((f) => f.puntaje === 3).length,
-      seguimiento: cola.length, porAtender: cola.filter((f) => f.estado !== 'contactado').length, contactados: cola.filter((f) => f.estado === 'contactado').length, cerradas: cerradas.length,
-      correo: { negocio: correos.length, porAtender: correoCola.filter((f) => f.estado !== 'contactado').length, atendidos: correos.filter((f) => !enCola(f) || f.estado === 'contactado').length,
+      seguimiento: cola.length, porAtender: cola.filter((f) => !PIPELINE.has(f.estado)).length, contactados: cola.filter((f) => PIPELINE.has(f.estado)).length, cerradas: cerradas.length,
+      ganadas: cerradas.filter((f) => f.estado === 'ganada').length, perdidas: cerradas.filter((f) => f.estado === 'perdida').length, sinMovimiento: cola.filter((f) => PIPELINE.has(f.estado) && f.estado_en && ahora - f.estado_en > SIN_MOVIMIENTO_MS).length,
+      correo: { negocio: correos.length, porAtender: correoCola.filter((f) => !PIPELINE.has(f.estado)).length, atendidos: correos.filter((f) => !enCola(f) || PIPELINE.has(f.estado)).length,
         sinRespuesta: correoCola.filter((f) => (!f.estado || f.estado === 'pendiente') && ahora - f.actualizada > SIN_RESPUESTA_MS).length,
         conectado: !!cuentaCorreo?.conectada, ultima: cuentaCorreo?.ultima || null, error: cuentaCorreo?.error || '' } },
     fuentes: [...porFuente].map(([fuente, n]) => ({ fuente, n })).sort((a, b) => b.n - a.n),
@@ -140,7 +145,7 @@ export async function reporte(env, dias, ahora) {
     areas: [...areas.values()].sort((a, b) => b.cola - a.cola || b.n - a.n),
     tendencia, arreglos,
     // Most urgent first, then the ones nobody has touched, then newest.
-    seguimiento: cola.sort((a, b) => (RANGO[a.prioridad] ?? 1) - (RANGO[b.prioridad] ?? 1) || (a.estado === 'contactado') - (b.estado === 'contactado') || b.actualizada - a.actualizada).map(tarjeta),
+    seguimiento: cola.sort((a, b) => (RANGO[a.prioridad] ?? 1) - (RANGO[b.prioridad] ?? 1) || PIPELINE.has(a.estado) - PIPELINE.has(b.estado) || b.actualizada - a.actualizada).map(tarjeta),
     cerradas: cerradas.sort((a, b) => (b.estado_en || 0) - (a.estado_en || 0)).slice(0, 40).map(tarjeta),
     conversaciones: periodo.slice(0, 120).map(lista),
   };
@@ -153,25 +158,50 @@ export async function detalle(env, id) {
     mensajes: f.transcripcion ? JSON.parse(f.transcripcion) : [], borrada: !f.transcripcion,
     calificada: !!f.calificada, puntaje: f.puntaje, resuelta: f.resuelta === null ? null : !!f.resuelta, resultado: f.resultado, tema: f.tema,
     pregunta: f.pregunta, resumen: f.resumen, problemas: JSON.parse(f.problemas || '[]'), seguimiento: !!f.seguimiento, motivo: f.motivo, atendida: f.atendida, nombre: f.nombre, quien: f.quien, prioridad: f.prioridad,
-    area: f.area || '', estado: f.estado || '', nota: f.nota, atiende: f.atiende, estadoEn: f.estado_en };
+    area: f.area || '', estado: f.estado || '', nota: f.nota, atiende: f.atiende, estadoEn: f.estado_en, tipo: f.tipo || tipoDe(f.area),
+    historial: await todos(env.DB, 'SELECT estado, nota, quien, en FROM conv_historial WHERE conv=? ORDER BY en DESC, id DESC LIMIT 30', id).catch(() => []) };
 }
 
 export const SIN_RESPUESTA_MS = 48 * 3_600_000;
-export const ESTADOS = ['pendiente', 'contactado', 'resuelto', 'descartado', ''];
-const CERRADO = new Set(['resuelto', 'descartado']);
+export const SIN_MOVIMIENTO_MS = 5 * 86_400_000;
+// The light pipeline. Por atender: nobody has written back. En contacto: contacted, proposal sent. Cerradas: booked,
+// turned it down, answered (no sale), not applicable.
+export const ESTADOS = ['pendiente', 'contactado', 'propuesta', 'ganada', 'perdida', 'resuelto', 'descartado', ''];
+export const PIPELINE = new Set(['contactado', 'propuesta']);
+export const CERRADO = new Set(['ganada', 'perdida', 'resuelto', 'descartado']);
+export const NOTA_MIN = 5;   // a status change needs a few words on what happened
 
-/** The team's status on a conversation: flag it, mark it contacted, resolved or not applicable, with a note and who did it. */
+/** The team's status on a conversation, with the note and who did it; every change is kept in conv_historial. */
 export async function marcarEstado(env, id, { estado, nota, quien = '' }, ahora) {
   if (!ESTADOS.includes(estado)) return false;
   const r = await env.DB.prepare(`UPDATE conversaciones SET estado=?, nota=CASE WHEN ? IS NULL THEN nota ELSE ? END, atiende=?, estado_en=?, atendida=? WHERE id=?`)
     .bind(estado, nota ?? null, String(nota ?? '').slice(0, 500), String(quien).slice(0, 80), ahora, CERRADO.has(estado) ? ahora : null, id).run();
+  if (r.meta.changes > 0) await env.DB.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)')
+    .bind(id, estado, String(nota ?? '').slice(0, 500), String(quien).slice(0, 80), ahora).run().catch(() => {});
   return r.meta.changes > 0;
 }
+/** A person's update: a status change must say in a few words what happened. */
+export const notaValida = (nota) => String(nota || '').trim().length >= NOTA_MIN;
 
 /** Staff correct the tag the grader picked. */
 export async function cambiarArea(env, id, area) {
   if (!AREAS.includes(area)) return false;
-  return (await env.DB.prepare('UPDATE conversaciones SET area=? WHERE id=?').bind(area, id).run()).meta.changes > 0;
+  return (await env.DB.prepare('UPDATE conversaciones SET area=?, area_fija=1 WHERE id=?').bind(area, id).run()).meta.changes > 0;
+}
+
+export const PRIORIDADES = ['alta', 'media', 'baja'];
+// What kind of conversation: a sale that can bring money (event, group, wine), a reservation, a question to answer, or
+// someone selling to us. Derived from the tag until a person changes it.
+export const TIPOS_C = ['venta', 'reserva', 'servicio', 'proveedor'];
+export const tipoDe = (area) => (['eventos', 'operador', 'vino', 'mayoreo', 'club'].includes(area) ? 'venta' : ['restaurante', 'enoturismo'].includes(area) ? 'reserva' : area === 'proveedor' ? 'proveedor' : 'servicio');
+export async function cambiarTipo(env, id, tipo) {
+  if (!TIPOS_C.includes(tipo)) return false;
+  return (await env.DB.prepare('UPDATE conversaciones SET tipo=? WHERE id=?').bind(tipo, id).run()).meta.changes > 0;
+}
+/** Staff raise or lower a conversation's priority; the grader won't change it back. */
+export async function cambiarPrioridad(env, id, prioridad) {
+  if (!PRIORIDADES.includes(prioridad)) return false;
+  return (await env.DB.prepare('UPDATE conversaciones SET prioridad=?, prioridad_fija=1 WHERE id=?').bind(prioridad, id).run()).meta.changes > 0;
 }
 
 /** Who handles a tag, to send them its list by WhatsApp. Empty name and phone clears it. */
