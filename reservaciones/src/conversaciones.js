@@ -245,12 +245,14 @@ export const ETAPAS = {
 export const etapaTxt = (estado, tipo) => ((ETAPAS[tipo] || ETAPAS.venta).flatMap(([, xs]) => xs).find(([v]) => v === (estado || 'pendiente'))?.[1] || '').split(':')[0];
 // The people working the follow-up; a conversation is assigned to one of them (key), and each can get a link to their list.
 export const EQUIPO = { luis: 'Luis Quezada', melanie: 'Melanie Harris', eric: 'Eric Maycotte', michael: 'Michael Dunlop', diana: 'Diana González', carlos: 'Carlos Tapia', joseluis: 'José Luis Zamora' };
-// Who gets a new conversation of each tag until someone moves it (Luis has every event for now).
-export const ASIGNAR_AREA = { eventos: 'luis' };
+// Who gets a new conversation of each tag until someone moves it. Empty for now: Eventos is a shared inbox for Luis and
+// Melanie, and credit goes to whoever actually updates each one (their name is on every change), not to an assignee.
+export const ASIGNAR_AREA = {};
 /** Gives unassigned conversations to the tag's default person. Runs with every sync. */
 export async function asignarPorArea(env) {
   const db = env.DB;
-  await db.batch(Object.entries(ASIGNAR_AREA).map(([a, q]) => db.prepare("UPDATE conversaciones SET asignado=? WHERE asignado='' AND area=?").bind(q, a)));
+  const reglas = Object.entries(ASIGNAR_AREA); if (!reglas.length) return;
+  await db.batch(reglas.map(([a, q]) => db.prepare("UPDATE conversaciones SET asignado=? WHERE asignado='' AND area=?").bind(q, a)));
 }
 export async function asignar(env, id, quien) {
   if (quien !== '' && !(quien in EQUIPO)) return false;
