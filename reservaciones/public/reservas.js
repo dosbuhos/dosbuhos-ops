@@ -154,8 +154,9 @@ export function crearReservas(H) {
   function tira(d, sel) {
     const dias = d.dias.filter((x) => conServicio(x) || x.fecha === sel.fecha);
     const chip = (x) => {
-      const tiene = diaConPendiente(d, x), elegido = x.fecha === sel.fecha, n = x.totales.personas;
-      return `<button type="button" class="r2-dia${elegido ? ' si' : ''}${x.fecha === d.hoy ? ' hoy' : ''}" data-rdia="${x.fecha}" aria-pressed="${elegido}" aria-label="${esc(`${mayus(fLargo(x.fecha))}: ${x.abierto ? cuantos(n, 'persona', 'personas') : 'sin servicio'}${tiene ? ', hay algo por resolver' : ''}`)}">
+      // Days already served count everyone who came (Parrot); today and ahead, the people booked (Eric, 7 Dec 2026).
+      const tiene = diaConPendiente(d, x), elegido = x.fecha === sel.fecha, vino = x.pasado && x.vinieron, n = vino ? x.vinieron.total : x.totales.personas;
+      return `<button type="button" class="r2-dia${elegido ? ' si' : ''}${x.fecha === d.hoy ? ' hoy' : ''}" data-rdia="${x.fecha}" aria-pressed="${elegido}" aria-label="${esc(`${mayus(fLargo(x.fecha))}: ${x.abierto ? `${cuantos(n, 'persona', 'personas')}${vino ? ' vinieron' : ''}` : 'sin servicio'}${tiene ? ', hay algo por resolver' : ''}`)}">
         ${tiene ? '<i aria-hidden="true"></i>' : ''}<small>${x.fecha === d.hoy ? 'Hoy' : `${DIA_C[pf(x.fecha).w]} ${pf(x.fecha).d}`}</small><b class="${n ? '' : 'cero'}">${x.abierto ? num(n) : '–'}</b></button>`;
     };
     // Every service day of the week fits on screen (no scrolling, no arrows). Swipe it, or tap the date, for other weeks.
@@ -193,20 +194,24 @@ export function crearReservas(H) {
     // once people arrive, what came. Who came is Parrot's (Eric, 7 Dec 2026): guests at restaurant tables beyond the
     // reserved ones seated there, plus tour tickets sold at the store beyond the reserved tour visitors. Without Parrot
     // for the day, the walk-ins the hosts typed into OpenTable.
-    const ll = sel.llegadas, llegaron = vs.filter((r) => r.estado === 'completed' || r.llego || r.sentado);
-    const enVisita = personas(llegaron.filter((r) => tipoReserva(r) === 'visita')), enRest = personas(llegaron) - enVisita;
-    const pRest = ll ? Math.max(0, ll.mesas - enRest) : 0, pVis = ll ? Math.max(0, ll.tours - enVisita) : 0;
+    const ll = sel.vinieron, pRest = ll?.sinRest || 0, pVis = ll?.sinTours || 0;
     const pr = sel.pronostico, ya = ll ? pRest + pVis : sel.sinReservar?.personas || 0, dia = DIAS[pf(sel.fecha).w];
     const espera = !sel.pasado && pr?.sinReservar != null ? Math.max(pr.sinReservar, ya) : null;
     const walk = espera ?? ya;
-    const piezas = [...porTipo.map((x) => ({ cls: `t-${x.k}`, n: x.n, txt: `${num(x.n)} ${TIPOS_R[x.k].toLowerCase()}` })), ...(walk ? [{ cls: 'walk', n: walk, txt: `${num(walk)} sin reservación` }] : [])];
+    // A day already served splits the people without a booking into restaurant and tours, each its own line.
+    const partido = !!ll && espera == null;
+    const sueltos = partido ? [pRest ? { n: pRest, t: 'Sin reservación', s: 'en el restaurante' } : null, pVis ? { n: pVis, t: 'Tour sin reservación', s: 'boletos en la tienda' } : null].filter(Boolean) : [];
+    const piezas = [...porTipo.map((x) => ({ cls: `t-${x.k}`, n: x.n, txt: `${num(x.n)} ${TIPOS_R[x.k].toLowerCase()}` })),
+      ...(partido ? sueltos.map((x) => ({ cls: 'walk', n: x.n, txt: `${num(x.n)} ${x.t.toLowerCase()} ${x.s}` })) : walk ? [{ cls: 'walk', n: walk, txt: `${num(walk)} sin reservación` }] : [])];
     const barra = piezas.length ? `<div class="r2-barra" role="img" aria-label="${esc(piezas.map((x) => x.txt).join(', '))}">${piezas.map((x) => `<i class="${x.cls}" style="flex:${x.n}"></i>`).join('')}</div>` : '';
-    const leyenda = `<ul class="r2-leyenda">${porTipo.map((x) => `<li class="t-${x.k}"><i aria-hidden="true"></i><span>${TIPOS_R[x.k]}<small>${cuantos(x.g, x.k === 'restaurante' ? 'mesa' : 'grupo', x.k === 'restaurante' ? 'mesas' : 'grupos')}</small></span><b>${num(x.n)}</b></li>`).join('')}${walk
+    const leyenda = `<ul class="r2-leyenda">${porTipo.map((x) => `<li class="t-${x.k}"><i aria-hidden="true"></i><span>${TIPOS_R[x.k]}<small>${cuantos(x.g, x.k === 'restaurante' ? 'mesa' : 'grupo', x.k === 'restaurante' ? 'mesas' : 'grupos')}</small></span><b>${num(x.n)}</b></li>`).join('')}${partido
+      ? sueltos.map((x) => `<li class="walk"><i aria-hidden="true"></i><span>${x.t}<small>${x.s}</small></span><b>${num(x.n)}</b></li>`).join('')
+      : walk
       ? `<li class="walk"><i aria-hidden="true"></i><span>Sin reservación<small>${espera != null ? `lo normal un ${dia}${ya ? `; ya llegaron ${num(ya)}` : ''}` : ll ? `${sel.pasado ? '' : 'ya llegaron: '}${[pRest ? `${num(pRest)} en el restaurante` : '', pVis ? `${num(pVis)} en tours` : ''].filter(Boolean).join(' y ')}` : sel.pasado ? 'llegaron sin reservar' : 'ya llegaron'}</small></span><b>${espera != null ? '≈ ' : ''}${num(walk)}</b></li>` : ''}</ul>`;
     const esperado = espera != null ? `<p class="r2-esperado">Espera unas <b>${num(total + espera)}</b> personas en total.<small>${num(total)} con reservación y unas ${num(espera)} sin reservación: el promedio de ${pr.muestras > 1 ? `los últimos ${num(pr.muestras)} ${dia === 'sábado' || dia === 'domingo' ? `${dia}s` : dia}` : `el último ${dia}`}.${pr.anio != null ? ` El mismo ${dia} del año pasado vinieron ${num(pr.anio)}.` : ''}</small></p>` : '';
 
     // The day's real total, once people have come: everyone who reserved and came, plus the walk-ins above.
-    const vinieron = ll && espera == null && (ll.mesas || ll.tours) ? `<p class="r2-esperado">${sel.pasado ? 'Vinieron' : 'Van'} <b>${num(personas(llegaron) + ya)}</b> personas en total.<small>${num(personas(llegaron))} con reservación y ${num(ya)} sin reservación. Parrot ${sel.pasado ? 'cerró' : 'lleva'} ${cuantos(ll.mesas, 'persona', 'personas')} en mesas del restaurante y ${cuantos(ll.tours, 'boleto', 'boletos')} de tour${sel.pasado ? '' : ', en cuentas ya cobradas'}.</small></p>` : '';
+    const vinieron = partido ? `<p class="r2-esperado"><small>Sin reservación, por Parrot: ${cuantos(ll.mesas, 'persona', 'personas')} en mesas del restaurante y ${cuantos(ll.tours, 'boleto', 'boletos')} de tour${sel.pasado ? '' : ' cobrados hasta ahora'}, menos los que llegaron con reservación.</small></p>` : '';
     const c = { reservada: 0, confirmada: 0, enmesa: 0, atendida: 0, sincerrar: 0 };
     for (const r of vs) { const e = estadoDe(r, sel).c; if (e in c) c[e]++; }
     const pl = (n, uno, varios) => `<b>${num(n)}</b> ${n === 1 ? uno : varios}`;
@@ -220,7 +225,9 @@ export function crearReservas(H) {
       sel.totales.canceladas ? `<span class="r2-e">${IC.prohibido}${pl(sel.totales.canceladas, 'cancelada', 'canceladas')}</span>` : '',
     ].filter(Boolean).join('');
     return `<section class="r2-hoy" aria-label="El día">
-      <div class="r2-hoy-a"><p class="r2-total"><b>${num(total)}</b><span>${total === 1 ? 'persona' : 'personas'} en ${cuantos(vs.length, 'reservación', 'reservaciones')}</span></p>${lado}</div>
+      <div class="r2-hoy-a"><p class="r2-total">${partido
+        ? `<b>${num(ll.total)}</b><span>${sel.pasado ? (ll.total === 1 ? 'persona vino' : 'personas vinieron') : 'personas han llegado'}, ${num(ll.conReserva)} con reservación</span>`
+        : `<b>${num(total)}</b><span>${total === 1 ? 'persona' : 'personas'} en ${cuantos(vs.length, 'reservación', 'reservaciones')}</span>`}</p>${lado}</div>
       ${barra}${leyenda}${esperado}${vinieron}
       ${estados ? `<div class="r2-estados" role="group" aria-label="Las reservaciones">${estados}</div>` : ''}
     </section>`;
@@ -361,19 +368,23 @@ export function crearReservas(H) {
     try { c = await api(`/calendario?mes=${mes}`); } catch (e) { const n = hoja.querySelector('.cal .nota'); if (n) n.textContent = e.message; return; }
     if (!hoja.open || hoja.dataset.tipo !== 'calendario') return;
     const [y, m] = mes.split('-').map(Number), otro = (k) => { const t = new Date(Date.UTC(y, m - 1 + k, 1)); return t.toISOString().slice(0, 7); };
-    const max = Math.max(1, ...c.dias.map((x) => x.personas)), total = c.dias.reduce((a, x) => a + x.personas, 0), reservas = c.dias.reduce((a, x) => a + x.reservas, 0);
+    // Days already served carry everyone who came (x.vinieron); the days ahead, the people booked.
+    const max = Math.max(1, ...c.dias.map((x) => x.personas)), sum = (xs, f) => xs.reduce((a, x) => a + f(x), 0);
+    const idos = c.dias.filter((x) => x.vinieron), vienen = c.dias.filter((x) => !x.vinieron && x.fecha >= c.hoy);
+    const vino = sum(idos, (x) => x.personas), conRes = sum(idos, (x) => x.vinieron.conReserva), reservadas = sum(vienen, (x) => x.personas), reservas = sum(vienen, (x) => x.reservas);
     const vacios = (pf(`${mes}-01`).w + 6) % 7;
     const celda = (x) => {
       const p = pf(x.fecha), nivel = x.personas ? Math.max(0.14, x.personas / max) : 0;
       if (!x.abierto) return `<span class="cal-d cerrado"><small>${p.d}</small></span>`;
       const cls = `${x.fecha === S.fecha ? ' si' : ''}${x.fecha === c.hoy ? ' hoy' : ''}${x.fecha < c.hoy ? ' pasado' : ''}${nivel >= 0.55 ? ' fuerte' : ''}`;
-      return `<button type="button" class="cal-d${cls}" data-rdia="${x.fecha}" style="--nivel:${nivel.toFixed(2)}" aria-label="${esc(`${mayus(fLargo(x.fecha))}: ${x.personas ? cuantos(x.personas, 'persona', 'personas') : 'sin reservaciones'}`)}"><small>${p.d}</small><b>${x.personas ? num(x.personas) : ''}</b></button>`;
+      return `<button type="button" class="cal-d${cls}" data-rdia="${x.fecha}" style="--nivel:${nivel.toFixed(2)}" aria-label="${esc(`${mayus(fLargo(x.fecha))}: ${x.personas ? `${cuantos(x.personas, 'persona', 'personas')}${x.vinieron ? ' vinieron' : ' reservadas'}` : 'sin reservaciones'}`)}"><small>${p.d}</small><b>${x.personas ? num(x.personas) : ''}</b></button>`;
     };
     hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
       <div class="cuerpo cal">
         <div class="cal-cab"><h2 class="nombre" id="hoja-nombre">${esc(mayus(MESES[m - 1]))} ${y}</h2>
           <div class="cal-nav"><button type="button" class="ico" data-rmes="${otro(-1)}" aria-label="Mes anterior">${IC.der.replace('<svg', '<svg style="transform:scaleX(-1)"')}</button><button type="button" class="ico" data-rmes="${otro(1)}" aria-label="Mes siguiente">${IC.der}</button></div></div>
-        <p class="cal-total"><b>${num(total)}</b> ${total === 1 ? 'persona reservada' : 'personas reservadas'} en ${cuantos(reservas, 'reservación', 'reservaciones')}</p>
+        ${idos.length ? `<p class="cal-total"><b>${num(vino)}</b> ${vino === 1 ? 'persona vino' : 'personas vinieron'}<small>${num(conRes)} con reservación y ${num(vino - conRes)} sin reservación</small></p>` : ''}
+        ${vienen.length || !idos.length ? `<p class="cal-total"><b>${num(reservadas)}</b> ${reservadas === 1 ? 'persona reservada' : 'personas reservadas'}${idos.length ? ' de hoy en adelante' : ''} en ${cuantos(reservas, 'reservación', 'reservaciones')}</p>` : ''}
         <div class="cal-sem" aria-hidden="true">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x) => `<span>${x}</span>`).join('')}</div>
         <div class="cal-mes">${'<span class="cal-d vacio"></span>'.repeat(vacios)}${c.dias.map(celda).join('')}</div>
         <div class="cal-pie"><span class="cal-escala" aria-hidden="true"><i></i>Menos gente<b></b>Más</span>${c.hoy.slice(0, 7) !== mes || S.fecha !== c.hoy ? `<button type="button" class="btn" data-rdia="${c.hoy}">Ir a hoy</button>` : ''}</div>

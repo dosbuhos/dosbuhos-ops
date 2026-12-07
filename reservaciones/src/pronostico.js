@@ -35,6 +35,28 @@ export async function llegadas(db, desde, hasta) {
  *  reserved tour visitors. Each side floors at 0, so a late check or a missed check-in never makes the other negative. */
 export const sinReserva = (p, rest, vis) => Math.max(0, p.mesas - rest) + Math.max(0, p.tours - vis);
 
+/** Who came on days already served (Eric, 7 Dec 2026: backwards, the useful number is everyone who came). Map(date ->
+ *  { total, conReserva, sinRest, sinTours, mesas, tours }) for dates up to today with Parrot's counts. With a booking:
+ *  every booking not cancelled and not a no-show on past days; today, only those already arrived. */
+export async function vinieron(db, desde, hasta, hoy) {
+  const fin = hasta < hoy ? hasta : hoy, out = new Map();
+  if (desde > fin) return out;
+  const [p, res] = await Promise.all([
+    llegadas(db, desde, fin),
+    todos(db, `SELECT service_date AS d, SUM(CASE WHEN ${VISITA} THEN 0 ELSE COALESCE(party_size, 0) END) AS rest, SUM(CASE WHEN ${VISITA} THEN COALESCE(party_size, 0) ELSE 0 END) AS vis
+      FROM ot_reservations WHERE origin <> 'walk-in' AND status NOT IN ('cancelled', 'no_show') AND service_date BETWEEN ? AND ?
+        AND (service_date < ? OR status = 'completed' OR arrived_at IS NOT NULL OR seated_at IS NOT NULL) GROUP BY service_date`, desde, fin, hoy),
+  ]);
+  const r = new Map(res.map((x) => [x.d, x]));
+  for (const [d, x] of p) {
+    if (!x.mesas && !x.tours) continue;
+    const rest = Number(r.get(d)?.rest) || 0, vis = Number(r.get(d)?.vis) || 0;
+    const sinRest = Math.max(0, x.mesas - rest), sinTours = Math.max(0, x.tours - vis);
+    out.set(d, { total: rest + vis + sinRest + sinTours, conReserva: rest + vis, sinRest, sinTours, mesas: x.mesas, tours: x.tours });
+  }
+  return out;
+}
+
 /** Map(date -> { sinReservar, muestras, anio }) for the given future dates. */
 export async function pronostico(db, fechas, hoy) {
   const out = new Map();

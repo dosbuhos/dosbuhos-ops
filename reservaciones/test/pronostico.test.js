@@ -46,3 +46,24 @@ test('expected walk-ins count tour walk-ins too, and tour bookings are not taken
   const p = await pronostico(G.d1, ['2026-12-06'], '2026-12-01');
   assert.equal(p.get('2026-12-06').sinReservar, 20 + 4);
 });
+
+test('days already served: everyone who came, split into booked, restaurant walk-ins and tour walk-ins', async () => {
+  const { vinieron } = await import('../src/pronostico.js');
+  const { calendario } = await import('../src/manifiesto.js');
+  const G = growth();
+  const f = '2026-12-06';
+  cuenta(G.db, { fecha: f, comensales: 76 });
+  cuenta(G.db, { fecha: f, tipo: 'TAKE_OUT', items: [{ nombre: 'Tour con Degustación de 4 Vinos', categoria: 'Enoturismo', cantidad: 36, total: 2520000 }] });
+  reserva(G.db, { fecha: f, personas: 10, estado: 'completed', mesa: 'M2' });
+  reserva(G.db, { fecha: f, personas: 15, estado: 'completed', mesa: 'REC1' });
+  reserva(G.db, { fecha: f, personas: 6, estado: 'no_show', mesa: 'M3' });            // never came: not counted
+  reserva(G.db, { fecha: '2026-12-09', personas: 4, estado: 'confirmed' });             // ahead: booked
+  const v = (await vinieron(G.d1, '2026-12-01', '2026-12-31', '2026-12-07')).get(f);
+  assert.deepEqual(v, { total: 112, conReserva: 25, sinRest: 66, sinTours: 21, mesas: 76, tours: 36 });
+  const c = await calendario({ GROWTH: G.d1 }, '2026-12', '2026-12-07', Date.parse('2026-12-07T14:00:00Z'));
+  const dia = (x) => c.dias.find((d) => d.fecha === x);
+  assert.equal(dia(f).personas, 112);
+  assert.equal(dia(f).vinieron.conReserva, 25);
+  assert.equal(dia('2026-12-09').personas, 4);
+  assert.equal(dia('2026-12-09').vinieron, undefined);
+});

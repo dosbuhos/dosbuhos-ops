@@ -8,7 +8,7 @@ import { estadoSync } from './huespedes.js';
 import { nombrePropio, notaLimpia } from './texto.js';
 import { clima } from './clima.js';
 import { cuentasLigadas, sueltasPorDia } from './cuentas.js';
-import { pronostico, llegadas } from './pronostico.js';
+import { pronostico, vinieron as quienesVinieron } from './pronostico.js';
 
 /** First day with complete reservations: the Klaviyo feed started on 22 Nov 2026, and the Guest Center import
  *  (scripts/importar-guestcenter.mjs, 24 Nov) filled in every booking, walk-in and guest from here on, future ones
@@ -88,12 +88,17 @@ async function huespedesDe(db, ids) {
  *  in the week's count) and whether the restaurant opens that day (a weekday with sales most weeks, or anything booked). */
 export async function calendario(env, mes, hoy, ahora = Date.now()) {
   const [y, m] = mes.split('-').map(Number), desde = `${mes}-01`, hasta = `${mes}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`;
-  const [filas, abiertos] = await Promise.all([
+  const [filas, abiertos, vino] = await Promise.all([
     todos(env.GROWTH, `SELECT service_date AS f, SUM(COALESCE(party_size, 0)) AS p, COUNT(*) AS n FROM ot_reservations
       WHERE service_date BETWEEN ? AND ? AND status NOT IN ('cancelled', 'no_show') AND IFNULL(origin, '') <> 'walk-in' GROUP BY service_date`, desde, hasta),
-    diasAbiertos(env.GROWTH, hoy, ahora)]);
+    diasAbiertos(env.GROWTH, hoy, ahora),
+    quienesVinieron(env.GROWTH, desde, sumarDias(hoy, -1), hoy).catch(() => new Map())]);
   const por = new Map(filas.map((x) => [x.f, x]));
-  return { mes, hoy, dias: rango(desde, hasta).map((f) => ({ fecha: f, personas: por.get(f)?.p || 0, reservas: por.get(f)?.n || 0, abierto: abiertos.has(diaSemana(f)) || por.has(f) })) };
+  // Days already served show everyone who came (Parrot); the days ahead, what is booked.
+  return { mes, hoy, dias: rango(desde, hasta).map((f) => {
+    const v = vino.get(f);
+    return { fecha: f, personas: v ? v.total : por.get(f)?.p || 0, reservas: por.get(f)?.n || 0, ...(v ? { vinieron: v } : {}), abierto: abiertos.has(diaSemana(f)) || por.has(f) || !!v };
+  }) };
 }
 
 export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
@@ -112,7 +117,7 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
     // Checks matched to visits by table and time (managers only: it is money).
     yo.ventas ? cuentasLigadas(g, desde, hasta) : null,
     // Who came, by Parrot: people at restaurant tables and tour tickets (counts of people, not money: everyone sees them).
-    hoy >= desde ? llegadas(g, desde, hoy < hasta ? hoy : hasta).catch((e) => { console.log('llegadas', String(e)); return new Map(); }) : new Map(),
+    quienesVinieron(g, desde, hasta, hoy).catch((e) => { console.log('vinieron', String(e)); return new Map(); }),
   ]);
   const sueltas = ligadas ? sueltasPorDia(ligadas, desde, hasta) : null;
   // Walk-ins (imported from Guest Center, origin walk-in) are counted per day, never listed as reservations. One has a
@@ -169,7 +174,7 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
       franjas: [...franjas].sort((a, b) => a[0] - b[0]).map(([k, personas]) => ({ media: k, personas })),
       reservas: lista,
       sinReservar: sinReservar.get(fecha) || null,
-      llegadas: vinieron.get(fecha) || null,
+      vinieron: vinieron.get(fecha) || null,
       contacto: fecha <= hoy ? contacto.get(fecha) || null : null,
       ...(sueltas && fecha <= hoy ? { sinRegistro: sueltas.get(fecha) } : {}),
       pronostico: esperado.get(fecha) || null,
