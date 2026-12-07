@@ -39,7 +39,7 @@
 //   POST /importar/resenas?t=<token>         the import itself (no Hub login; the signed token is the key; CORS for google.com)
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
-import { listaPublica, ligasListas, ligasEquipos, ligaFiltro } from './lista-publica.js';
+import { listaPublica, ligasListas, ligasEquipos, ligasPersonas, ligaFiltro } from './lista-publica.js';
 import { revisarCorreo } from './correo.js';
 import { ligaConexion, conectarGmail, sincronizarBodega, BUZON_BODEGA } from './bodega.js';
 import { reporte as reporteClientes, RANGOS_C } from './clientes.js';
@@ -167,7 +167,7 @@ async function api(request, env, ctx, url, yo) {
       const dias = Number(url.searchParams.get('dias') || 30);
       if (![7, 30, 90].includes(dias)) return mal('Periodo inválido');
       const origen = env.ENVIRONMENT === 'dev' ? url.origin : (env.LISTA_ORIGIN || 'https://reservaciones.dos-buhos.workers.dev');
-      return json({ ...(await reporte(env, dias, ahora)), ligas: await ligasListas(env, origen, ahora), ligasEq: await ligasEquipos(env, origen, ahora), equipos: EQUIPOS, hoy, yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: yo.ventas, gerencia: yo.gerencia, admin: yo.admin } });
+      return json({ ...(await reporte(env, dias, ahora)), ligas: await ligasListas(env, origen, ahora), ligasEq: await ligasEquipos(env, origen, ahora), ligasP: yo.gerencia ? await ligasPersonas(env, origen, ahora) : {}, equipos: EQUIPOS, hoy, yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: yo.ventas, gerencia: yo.gerencia, admin: yo.admin } });
     }
     if (M === 'GET' && p === '/conversacion') {
       const c = await detalle(env, String(url.searchParams.get('id') || ''));

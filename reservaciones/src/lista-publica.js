@@ -69,6 +69,13 @@ export async function ligasEquipos(env, origen, ahora) {
   for (const e of Object.keys(EQUIPOS)) { const t = await firmarLista(env, { equipo: e }, ahora); if (t) out[e] = `${origen}/s/${t}`; }
   return out;
 }
+/** Every person's own link: only what is assigned to them, any tag, with their name already set (Eric, 7 Dec 2026:
+ *  "pre-filtered to them, dummy proof"). Eric is left out: he reads everything in Pulso. */
+export async function ligasPersonas(env, origen, ahora) {
+  const out = {};
+  for (const k of Object.keys(EQUIPO)) { if (k === 'eric') continue; const t = await firmarLista(env, { persona: k }, ahora); if (t) out[k] = `${origen}/s/${t}`; }
+  return out;
+}
 /** Every tag's link, for the staff screen to copy or send. */
 export async function ligasListas(env, origen, ahora) {
   const out = {};
@@ -209,7 +216,7 @@ export async function listaPublica(request, env, token, ahora) {
   const cuenta = Object.fromEntries([...TABS, ['ignoradas']].map(([k]) => [k, filas.filter((x) => tabDe(x) === k).length]));
   const dineroDe = (k) => filas.filter((x) => tabDe(x) === k && (k !== 'cerradas' || x.estado === 'ganada')).reduce((a, x) => a + (x.valor || 0), 0);
   const lista = filas.filter((x) => tabDe(x) === pestana && (!cierre || x.estado === cierre));
-  const yo = nombreDe(request), t = tituloFiltro(filtro), hoyLocal = fechaLocal(ahora), eq = filtro.equipo ? EQUIPOS[filtro.equipo] : null;
+  const yo = (filtro.persona && EQUIPO[filtro.persona]) || nombreDe(request), t = tituloFiltro(filtro), hoyLocal = fechaLocal(ahora), eq = filtro.equipo ? EQUIPOS[filtro.equipo] : null;
   const opciones = (lista, actual) => Object.entries(lista).map(([v, n]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${n}</option>`).join('');
   const selEstado = (actual, tipo = 'venta') => [...ETAPAS[tipo] || ETAPAS.venta, ...(!(ETAPAS[tipo] || ETAPAS.venta).some(([, xs]) => xs.some(([v]) => v === actual)) && actual ? [['Actual', [[actual, ESTADO_TXT[actual] || actual]]]] : [])].map(([g, xs]) => `<optgroup label="${g}">${xs.map(([v, n]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${n.split(':')[0]}</option>`).join('')}</optgroup>`).join('');
   // The people to hand it to: this team first, then everyone else.

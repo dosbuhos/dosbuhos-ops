@@ -634,3 +634,11 @@ button.r2-e.nc { min-height: 36px; padding: 0 12px; border-radius: 999px; backgr
 
 /* Open checks under the day's total (Ventas) */
 .abiertas { margin: 2px 0 6px; font-size: .92rem; color: var(--muted); } .abiertas b { color: var(--text); font-variant-numeric: tabular-nums; }
+/* Ligas del equipo: one row per person with WhatsApp and copy. */
+.m2-lp-nota { margin: -4px 0 8px; color: var(--muted); font-size: .85rem; }
+.m2-lps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.m2-lp { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); }
+.m2-lp span { display: grid; min-width: 0; }
+.m2-lp small { color: var(--muted); font-size: .8rem; }
+.m2-lp .btn { min-height: 44px; }
+.m2-lp .ico-t { width: 44px; padding: 0; display: grid; place-items: center; }

@@ -98,9 +98,24 @@ export function crearMensajes(H) {
       <section class="m2-sec-bz"><h2>Equipos</h2><ul class="m2-bzs">
         ${buzon(`#c/${c.dias}/eq/todos`, 'Todos los equipos', 'Todo lo abierto en una lista', [proceso ? `${num(proceso)} en proceso` : '', juego ? `<span title="${mxn(juego)}">${mxnCorto(juego)} en juego</span>` : ''].filter(Boolean).join(' · '), abiertas.length, { rojo: abiertas.length > 0 })}
         ${filas.sort((a, b) => b.sin.length - a.sin.length || b.juego - a.juego).map((f) => buzon(`#c/${c.dias}/eq/${f.k}`, esc(f.e.nombre), f.e.gente.length ? esc(gente(f.e)) : 'Nadie tiene este equipo todavía', datos(f), f.sin.length, { rojo: f.sin.length > 0 })).join('')}</ul></section>
+      ${ligasPersonas()}
       <section class="m2-sec-bz"><h2>Tito, el asistente</h2><ul class="m2-bzs">
         ${buzon(`#c/${c.dias}/tito`, 'Salud de Tito', `Últimos ${num(c.dias)} días`, r.calificadas ? `${r.puntaje == null ? '' : `${r.puntaje.toFixed(1)} de 5 · `}${r.resueltas == null ? '' : `${r.resueltas}% obtuvo lo que buscaba`}` : 'Sin conversaciones calificadas', r.malas ?? null, { rojo: r.malas > 0, etiqueta: 'no resolvió' })}</ul></section>
       <section class="m2-sec-bz"><ul class="m2-bzs">${buzon(`#c/${c.dias}/todas`, 'Todas las conversaciones', 'Buscar y leer cualquiera, completa', '', null)}</ul></section>`;
+  }
+  // Each person's own link (managers only): only what is assigned to them, their name already set. One tap opens
+  // WhatsApp with the message and the link written; they pick the contact (Eric, 7 Dec 2026: "dummy proof").
+  function ligasPersonas() {
+    const L = S.datos?.ligasP || {}, ks = Object.keys(L);
+    if (!ks.length) return '';
+    const eqs = S.datos?.equipos || {}, deQuien = (k) => Object.values(eqs).filter((e) => e.gente.includes(k)).map((e) => e.nombre).join(', ');
+    const fila = (k) => {
+      const texto = `Hola ${corto(k)}, aquí está tu lista de clientes de Dos Búhos. Ábrela, contesta a cada uno y marca cómo va; no hace falta iniciar sesión:\n${L[k]}`;
+      return `<li class="m2-lp"><span><b>${esc(EQUIPO[k] || k)}</b><small>${esc(deQuien(k) || 'Sin equipo')}</small></span>
+        <a class="btn pri" href="https://wa.me/?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener" aria-label="Mandar su liga a ${esc(EQUIPO[k] || k)} por WhatsApp">${IC.chat}WhatsApp</a>
+        <button type="button" class="btn ico-t" data-copiar-p="${esc(k)}" aria-label="Copiar la liga de ${esc(EQUIPO[k] || k)}">${IC.copiar}</button></li>`;
+    };
+    return `<section class="m2-sec-bz"><h2>Ligas del equipo</h2><p class="m2-lp-nota">Cada liga muestra solo lo que tiene esa persona, ya con su nombre. Vale 60 días.</p><ul class="m2-lps">${ks.map(fila).join('')}</ul></section>`;
   }
   // A team's own actions, at the top of its list: a WhatsApp reminder when someone is waiting, and its no-login link.
   function accionesEquipo(c, k) {
@@ -212,6 +227,11 @@ export function crearMensajes(H) {
     if ('atendida' in d) { const x = buscar(d.atendida), v = eleccion.get(d.atendida) || (x?.asignado ? `p:${x.asignado}` : ''); if (x && v) { eleccion.delete(x.id); decidir(x.id, `atendida:${v.startsWith('p:') ? v.slice(2) : ''}`); } return true; }
     if ('confirmarTodas' in d) { confirmarTodas(); return true; }
     if ('ordenTodas' in d) { S.cOrden = d.ordenTodas; try { localStorage.setItem('pulso-orden-todas', S.cOrden); } catch { /* fine */ } repintar(); return true; }
+    if ('copiarP' in d) {
+      const liga = S.datos?.ligasP?.[d.copiarP] || '';
+      navigator.clipboard?.writeText(liga).then(() => avisoDeshacer(`Liga de ${EQUIPO[d.copiarP] || ''} copiada.`), () => avisoDeshacer(liga));
+      return true;
+    }
     if ('copiarEq' in d) {
       const liga = S.datos?.ligasEq?.[d.copiarEq] || '';
       navigator.clipboard?.writeText(liga).then(() => avisoDeshacer('Liga copiada. Pégala en WhatsApp o en un correo.'), () => avisoDeshacer(liga));
@@ -234,5 +254,5 @@ export function crearMensajes(H) {
     else main.innerHTML = `<div class="m2">${cabecera(c, '')}${error}${inicio(c)}</div>`;              // '' and the old 'equipos'
   }
 
-  return { pintar, cabecera, cabeceraEquipo, alTocar, alCambiar, alEscribir, porRepartir, selector: '[data-elegir-ruta],[data-confirmar],[data-atendida],[data-confirmar-todas],[data-copiar-eq],[data-orden-todas]' };
+  return { pintar, cabecera, cabeceraEquipo, alTocar, alCambiar, alEscribir, porRepartir, selector: '[data-elegir-ruta],[data-confirmar],[data-atendida],[data-confirmar-todas],[data-copiar-eq],[data-copiar-p],[data-orden-todas]' };
 }
