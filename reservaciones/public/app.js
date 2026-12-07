@@ -654,7 +654,7 @@ function pintarVentas(v) {
     h += `<div class="cifra">$0</div><p class="iva">${v.enCurso ? `Todavía sin ventas ${{ dia: 'este día', semana: 'esta semana', mes: 'este mes', anio: 'este año' }[P]}. Va hasta hoy, ${fCorto(v.corte)}.` : 'Sin ventas en estas fechas.'}${v.vs.anterior ? ` ${mayus(contraAntes)}: ${pesos(v.vs.anterior.antes)}.` : ''}</p></div></section>`;
   } else {
     h += `<div class="cifra">${pesos(t.neto)}</div><p class="iva">Sin IVA. Con IVA: ${pesos(t.conIva)}.${v.enCurso ? ` Va hasta hoy, ${fCorto(v.corte)}; se compara con los mismos días.` : ''}</p>
-      ${v.abiertas ? `<div class="abiertas"><p><b>${cuantos(v.abiertas.cuentas, 'orden abierta', 'órdenes abiertas')}</b> por ${pesos(v.abiertas.neto)}${v.abiertas.comensales ? `, ${cuantos(v.abiertas.comensales, 'persona', 'personas')}` : ''}${v.abiertas.mesas ? ` (${esc(v.abiertas.mesas)})` : ''}.</p><p>Si se cobran todas, ${P === 'dia' ? 'el día cierra' : 'el periodo va'} en unos <b>${pesos(t.neto + v.abiertas.neto)}</b>.</p></div>` : ''}
+      ${v.abiertas ? `<p class="abiertas">Con ${cuantos(v.abiertas.cuentas, 'orden abierta', 'órdenes abiertas')}: <b>${pesos(t.neto + v.abiertas.neto)}</b></p>` : ''}
       <div class="cambios">${P === 'anio' || !v.vs.anterior ? '' : `<div class="cambio">${delta(v.vs.anterior)}<span class="contra">${contraAntes} (${pesos(v.vs.anterior.antes)})</span></div>`}
       ${v.vs.anio ? `<div class="cambio">${delta(v.vs.anio)}<span class="contra">${contraAnio} (${pesos(v.vs.anio.antes)})</span></div>` : ''}</div></div>
       <div class="kpis">
