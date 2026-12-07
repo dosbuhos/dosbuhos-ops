@@ -83,6 +83,19 @@ async function huespedesDe(db, ids) {
   return out;
 }
 
+// Which bookings are tour visitors, the same rule as the page's tipoReserva (public/app.js): a picnic first, then a
+// tour by its experience or a REC table. The month view, without experiences, goes by table alone (pronostico.js).
+const esVisita = (r) => { const e = String(r.experiencia?.nombre || '').toLowerCase(), m = String(r.mesa || '').toUpperCase();
+  return !(/picnic/.test(e) || /^PIC/.test(m)) && (/visita|recorrido|tour/.test(e) || /^REC/.test(m)); };
+/** Who came on a day of the week, split with the same booking kinds the day's card shows. */
+function repartir(v, lista, pasado) {
+  if (!v) return null;
+  const llegaron = lista.filter((r) => r.estado !== 'cancelled' && r.estado !== 'no_show' && (pasado || r.estado === 'completed' || r.llego || r.sentado));
+  const suma = (rs) => rs.reduce((a, r) => a + (r.personas || 0), 0), con = suma(llegaron), vis = suma(llegaron.filter(esVisita));
+  const sinRest = Math.max(0, v.mesas - (con - vis)), sinTours = Math.max(0, v.tours - vis);
+  return { ...v, total: con + sinRest + sinTours, conReserva: con, sinRest, sinTours };
+}
+
 /** yo: { ventas: boolean }. desde: the Monday of the week. */
 /** A month at a glance for the date picker: guests booked each day (walk-ins, cancellations and no-shows left out, as
  *  in the week's count) and whether the restaurant opens that day (a weekday with sales most weeks, or anything booked). */
@@ -174,7 +187,7 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
       franjas: [...franjas].sort((a, b) => a[0] - b[0]).map(([k, personas]) => ({ media: k, personas })),
       reservas: lista,
       sinReservar: sinReservar.get(fecha) || null,
-      vinieron: vinieron.get(fecha) || null,
+      vinieron: repartir(vinieron.get(fecha), lista, fecha < hoy),
       contacto: fecha <= hoy ? contacto.get(fecha) || null : null,
       ...(sueltas && fecha <= hoy ? { sinRegistro: sueltas.get(fecha) } : {}),
       pronostico: esperado.get(fecha) || null,
