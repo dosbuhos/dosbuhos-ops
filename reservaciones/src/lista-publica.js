@@ -154,8 +154,9 @@ details.dueno>summary::after{content:"";width:9px;height:9px;border-right:2px so
 details.dueno.nadie>summary{border-color:#e9b75f;background:#fff8ec}details.dueno.nadie>summary small{color:var(--warn)}
 .lista-g{display:grid;gap:10px;margin-top:8px;padding:10px;border:1px solid var(--rule2);border-radius:14px;background:var(--soft)}.lista-g div{display:grid;gap:4px}.lista-g span{font-size:.72rem;font-weight:750;color:var(--muted);padding:0 4px}
 .lista-g button{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:10px;background:var(--card);font-weight:600;text-align:left;cursor:pointer}.lista-g button[aria-pressed="true"]{border-color:var(--accent);background:#e3f1f3}.lista-g button[aria-pressed="true"]::after{content:"✓";color:var(--accent);font-weight:800}
-.acc{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
-.b{min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--rule2);background:var(--card);color:var(--text);font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;cursor:pointer;white-space:nowrap}
+/* Contact buttons wrap to a new row instead of squeezing: a long label ("Responder en Instagram") never spills out. */
+.acc{display:flex;flex-wrap:wrap;gap:8px}.acc>.b{flex:1 1 150px}
+.b{min-height:48px;padding:8px 14px;border-radius:12px;border:1px solid var(--rule2);background:var(--card);color:var(--text);font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;cursor:pointer;text-align:center;line-height:1.2;min-width:0;overflow-wrap:anywhere}
 .b.wa{background:#1f9d57;border-color:#1f9d57;color:#fff}.b.ok{background:var(--accent);border-color:var(--accent);color:#fff}
 details.act>summary{list-style:none}details.act>summary::-webkit-details-marker{display:none}details.act>summary.b{width:100%;min-height:52px}details.act[open]>summary.b{background:var(--card);color:var(--muted);border-color:var(--rule2)}
 .upd{display:grid;gap:12px;margin-top:10px;padding:14px;border:1px solid var(--rule);border-radius:14px;background:var(--soft)}
@@ -170,7 +171,7 @@ form.nueva{display:grid;gap:12px;margin-top:8px}
 .vacio{background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:22px;text-align:center;color:var(--muted)}.vacio b{display:block;color:var(--text);margin-bottom:4px}
 .sub{display:flex;flex-wrap:wrap;gap:6px}.sub a{display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--rule2);background:var(--card);color:var(--text);text-decoration:none;font-weight:650;font-size:.9rem}.sub a[aria-current]{background:#07161e;border-color:#07161e;color:#fff}
 .papelera{text-align:center;margin:6px 0}.papelera a{color:var(--muted);font-weight:650}
-@media (min-width:720px){.acc{grid-auto-columns:max-content}.b{padding:0 18px}details.act>summary.b{width:auto}.agregar{width:auto;justify-self:start}}
+@media (min-width:720px){.acc>.b{flex:0 0 auto}.b{padding:0 18px}details.act>summary.b{width:auto}.agregar{width:auto;justify-self:start}}
 @media (prefers-reduced-motion:no-preference){details[open] .lista-g,details[open] .upd{animation:abre .14s ease-out}@keyframes abre{from{opacity:0;transform:translateY(-4px)}}}
 </style></head><body><header class="top"><span class="marca">${LOGO}Pulso</span><button class="yo" type="button" onclick="document.getElementById('nombre').showModal()" id="yo-b">Tu nombre</button></header><main>${body}</main></body></html>`,
   { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' } });
