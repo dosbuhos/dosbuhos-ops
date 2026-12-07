@@ -13,6 +13,14 @@ the month of its Thursday. The 6:00 cron freezes last week on Tuesday (table `se
 the month in Ventas → KPIs. The rules are in `public/regla.js`. Months before December keep the old 48-hour close.
 Next-contact dates typed as text in the sheet ("3 dic", "3/12") are read as dates.
 
+## Tasks (Inicio → Tareas)
+
+Admins (Dirección and Carlos) hand one person a concrete task with a due date, optionally tied to a client and a campaign
+("Reconectar clientes"). The person closes it with a note of what came out of it, and can log the contact from the task.
+Late tasks show under Urgente on Inicio; the Monday review shows each person's late tasks and their share done on time.
+Table `tareas` (migration 0018). Routes: `POST /api/tareas/hecha` (owner or admin), `POST /api/admin/tareas` (create,
+change, remove).
+
 ## Who sees what
 
 - A rep (`people.rol = 'rep'`) gets only their own accounts, contacts, sales, receivables, questions, events and goal

@@ -102,3 +102,9 @@ test('sheet dates shown as text are read', async () => {
   const r = rowsFromValues('Daniel', [['Fecha'], ['Tuesday 24 November', 'NARVARTE', 'HIERVESAL', '', '', '', '', '', '', '', '', 'ok', 'seguir', 'Tuesday 8 December']], '2026-12-02');
   assert.equal(r[0].fecha, '2026-11-24'); assert.equal(r[0].proximo, '2026-12-08');
 });
+
+test('a rep sees only their own tasks', async () => {
+  const { soloSuyo } = await import('../src/calc.js');
+  const m = soloSuyo({ tareas: [{ persona: 'Daniel', titulo: 'a' }, { persona: 'Carlos', titulo: 'b' }] }, 'Daniel');
+  assert.deepEqual(m.tareas.map((t) => t.titulo), ['a']);
+});

@@ -1,6 +1,7 @@
 // Spark CRM — the Monday review: the five numbers of the plan, the commitments that are due, and what gets reviewed with
 // each person. Which numbers, their targets and each person's review points come from the database (they name accounts);
 // nothing of that lives in this file. The team sees this screen once at least one commitment is shown to them.
+import { resumenTareas } from './tareas.js';
 import { h, pill, peso, dia, S, datos, ir, toca, formulario, enviar, regla48, puntualidad, alDiaSem, ventaNeta, porConciliar } from './app.js';
 
 const D = () => datos();
@@ -48,7 +49,7 @@ function lunes() {
     const mios = P.filter((c) => c.persona === p), mv = mios.filter((c) => c.fecha < hoy).length, ms = mios.filter((c) => c.fecha >= hoy && dDias(hoy, c.fecha) <= 7).length;
     return h('section', { class: 'card' }, h('div', { class: 'name' }, p, eq ? pill(alDia(p) ? 'CRM al día' : 'CRM no estuvo al día', alDia(p) ? 'ok' : 'bad') : null),
       h('div', { class: 'lund' }, M ? dato('Venta del mes', `${peso(ventaNeta(ym + '-01', ym + '-31', [p]))} de ${peso(M)}`) : null, w ? dato('Contactos de la semana', `${w.contactos} de ${w.meta}`) : null,
-        g && g.pc != null ? dato('Semanas al día este mes', g.pc + '%') : null, dato('Compromisos', mv ? plural(mv, 'vencido', 'vencidos') : ms ? `${ms} esta semana` : mios.length ? 'al corriente' : 'sin pendientes'),
+        g && g.pc != null ? dato('Semanas al día este mes', g.pc + '%') : null, ((r) => (r.total ? dato('Tareas', r.vencidas ? plural(r.vencidas, 'vencida', 'vencidas') : `${r.hechas} de ${r.total} hechas` + (r.pc != null ? `, ${r.pc}% a tiempo` : '')) : null))(resumenTareas(p)), dato('Compromisos', mv ? plural(mv, 'vencido', 'vencidos') : ms ? `${ms} esta semana` : mios.length ? 'al corriente' : 'sin pendientes'),
         (() => { const Q = (d.preguntas || []).filter((q) => !q.respondida && q.para === p), v = Q.filter((q) => q.fecha && q.fecha < hoy).length; return Q.length ? dato('Preguntas de Eric', v ? plural(v, 'vencida', 'vencidas') : `${Q.length} sin responder`) : null; })()),
       h('h3', {}, 'Se revisa'), h('ol', { class: 'lunl' }, (cfg.personas[p] || []).map((t) => h('li', {}, t))),
       eq ? h('p', {}, h('button', { class: 'linkb', onclick: () => ir('hoy', p) }, 'Ver su tablero')) : null); };

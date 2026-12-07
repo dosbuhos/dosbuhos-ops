@@ -157,6 +157,7 @@ export default {
       if (cc.cobranza_conciliar) m.cobranza.conciliar = cc.cobranza_conciliar;   // older tabs still read the pattern
       if (cc.cobranza_conciliar_antes) m.cobranza.conciliar_antes = cc.cobranza_conciliar_antes;
       // The 90-day plan and event requests. Plan drafts are the owner's until he publishes them.
+      m.tareas = await todo('SELECT * FROM tareas ORDER BY vence, id');
       m.plan = await todo('SELECT * FROM compromisos' + (yo.dueno ? '' : ' WHERE visible = 1') + ' ORDER BY fecha, orden, id');
       m.eventos = await todo('SELECT * FROM eventos ORDER BY fecha DESC, id DESC');
       m.reglas = { plan_gente: PLAN_GENTE, evento_tope: EVENTO_TOPE, botella_muestra: BOTELLA_MUESTRA, aplica_ajuste: APLICA_AJUSTE };
@@ -319,6 +320,18 @@ export default {
       }
       return json({ ok: true });
     }
+    // Tasks: the person it belongs to (or an admin) closes it with a note of what came out of it, or reopens it.
+    if (p === '/api/tareas/hecha' && request.method === 'POST') {
+      const b = await cuerpo(), t = await env.DB.prepare('SELECT * FROM tareas WHERE id = ?').bind(Number(b.id) || 0).first();
+      if (!t) return json({ error: 'No existe esa tarea' }, 404);
+      if (!yo.admin && t.persona !== yo.persona) return json({ error: 'Esta tarea es de ' + t.persona }, 403);
+      if (b.deshacer) await env.DB.prepare("UPDATE tareas SET estado = 'pendiente', hecha_fecha = '', hecha_por = '', nota = '' WHERE id = ?").bind(t.id).run();
+      else {
+        if (!txt(b.nota, 1000)) return json({ error: 'Escribe qué resultó' }, 400);
+        await env.DB.prepare("UPDATE tareas SET estado = 'hecha', hecha_fecha = ?, hecha_por = ?, nota = ? WHERE id = ?").bind(HOY, yo.nombre || yo.email, txt(b.nota, 1000), t.id).run();
+      }
+      return json({ ok: true });
+    }
     // Events: anyone on the team asks for one with its numbers; whoever asked (or an admin) closes it with what came out of it.
     if (p === '/api/eventos' && request.method === 'POST') {
       const b = await cuerpo(), n = (v) => Math.max(0, Math.round(Number(v) || 0)), fecha = /^\d{4}-\d\d-\d\d$/.test(b.fecha || '') ? b.fecha : '';
@@ -368,6 +381,17 @@ export default {
       return json({ ok: true });
     }
     // The plan itself (add, change, show to the team, remove) belongs to the owner.
+    // Tasks are handed out by admins (Dirección and the commercial manager): create, change or remove.
+    if (p === '/api/admin/tareas' && request.method === 'POST') {
+      const b = await cuerpo();
+      if (b.borrar) { await env.DB.prepare('DELETE FROM tareas WHERE id = ?').bind(Number(b.borrar) || 0).run(); return json({ ok: true }); }
+      const persona = GENTE.includes(b.persona) ? b.persona : null, titulo = txt(b.titulo, 300), vence = /^\d{4}-\d{2}-\d{2}$/.test(b.vence || '') ? b.vence : null;
+      if (!persona || !titulo || !vence) return json({ error: 'Falta a quién, qué o para cuándo' }, 400);
+      const v = [persona, titulo, txt(b.detalle, 1000) || '', txt(b.cuenta, 200) || '', txt(b.lote, 100) || '', vence];
+      if (b.id) await env.DB.prepare('UPDATE tareas SET persona = ?, titulo = ?, detalle = ?, cuenta = ?, lote = ?, vence = ? WHERE id = ?').bind(...v, Number(b.id)).run();
+      else await env.DB.prepare('INSERT INTO tareas (persona, titulo, detalle, cuenta, lote, vence, creada_por, creada) VALUES (?,?,?,?,?,?,?,?)').bind(...v, yo.nombre || yo.email, HOY).run();
+      return json({ ok: true });
+    }
     if (p === '/api/admin/plan' && request.method === 'POST') {
       if (!yo.dueno) return json({ error: 'Solo Eric cambia el plan' }, 403);
       const b = await cuerpo(), fecha = /^\d{4}-\d\d-\d\d$/.test(b.fecha || '') ? b.fecha : '';
