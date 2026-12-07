@@ -176,6 +176,12 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
   const vip = noventa && env.DB ? await mejoresClientes(env, noventa) : [];
   const difs = ligadas ? diferenciasPersonas(ligadas) : [];
 
+  // Checks still open today (Eric, 6 Dec 2026: "where the day is going to close"): Parrot's OPEN orders of today,
+  // not yet in the totals above, which count only closed ones.
+  const abiertas = conParrot && hoy >= P.desde && hoy <= P.hasta
+    ? await db.prepare("SELECT COUNT(*) AS cuentas, SUM(total_minor - taxes_minor) AS neto, SUM(COALESCE(customers, 0)) AS comensales, group_concat(NULLIF(table_name, ''), ', ') AS mesas FROM pos_orders WHERE status = 'OPEN' AND local_date = ?").bind(hoy).first()
+    : null;
+
   const porLinea = new Map(LINEAS.map((l) => [l.id, { ...l, neto: 0, categorias: new Map() }]));
   const items = productos.map((p) => ({ nombre: String(p.nombre), categoria: String(p.categoria || 'Sin categoría'), linea: lineaDe(p.categoria), cantidad: n(p.cantidad), neto: n(p.neto) })).filter((p) => p.neto > 0 || p.cantidad > 0);
   for (const p of items) { const l = porLinea.get(p.linea); l.neto += p.neto; l.categorias.set(p.categoria, (l.categorias.get(p.categoria) || 0) + p.neto); }
@@ -196,6 +202,7 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
     reservas: reservas.filter((r) => r.estado !== 'walk_in').map((r) => ({ estado: r.estado, reservas: n(r.reservas), personas: n(r.personas) })),
     sinReserva: (() => { const w = reservas.find((r) => r.estado === 'walk_in'); return w ? { visitas: n(w.reservas), personas: n(w.personas) } : null; })(),
     fresco: fresco?.t ?? null,
+    abiertas: abiertas?.cuentas ? { cuentas: n(abiertas.cuentas), neto: n(abiertas.neto), comensales: n(abiertas.comensales), mesas: String(abiertas.mesas || '') } : null,
     ...(ligadas ? { canales: porCanal(ligadas), cobroRed: cobroRed(ligadas), diferencias: { total: difs.length, ejemplos: difs.slice(0, 5) }, vip } : {}),
   };
 }
