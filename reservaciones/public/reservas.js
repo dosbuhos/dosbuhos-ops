@@ -371,20 +371,23 @@ export function crearReservas(H) {
     // Days already served carry everyone who came (x.vinieron); the days ahead, the people booked.
     const max = Math.max(1, ...c.dias.map((x) => x.personas)), sum = (xs, f) => xs.reduce((a, x) => a + f(x), 0);
     const idos = c.dias.filter((x) => x.vinieron), vienen = c.dias.filter((x) => !x.vinieron && x.fecha >= c.hoy);
-    const vino = sum(idos, (x) => x.personas), conRes = sum(idos, (x) => x.vinieron.conReserva), reservadas = sum(vienen, (x) => x.personas), reservas = sum(vienen, (x) => x.reservas);
+    // Past days before Parrot kept guest counts (4 Nov 2026) only have their bookings.
+    const viejos = c.dias.filter((x) => !x.vinieron && x.fecha < c.hoy && x.personas);
+    const vino = sum(idos, (x) => x.personas), conRes = sum(idos, (x) => x.vinieron.conReserva), reservadas = sum(vienen, (x) => x.personas), reservas = sum(vienen, (x) => x.reservas), soloRes = sum(viejos, (x) => x.personas);
     const vacios = (pf(`${mes}-01`).w + 6) % 7;
     const celda = (x) => {
       const p = pf(x.fecha), nivel = x.personas ? Math.max(0.14, x.personas / max) : 0;
       if (!x.abierto) return `<span class="cal-d cerrado"><small>${p.d}</small></span>`;
       const cls = `${x.fecha === S.fecha ? ' si' : ''}${x.fecha === c.hoy ? ' hoy' : ''}${x.fecha < c.hoy ? ' pasado' : ''}${nivel >= 0.55 ? ' fuerte' : ''}`;
-      return `<button type="button" class="cal-d${cls}" data-rdia="${x.fecha}" style="--nivel:${nivel.toFixed(2)}" aria-label="${esc(`${mayus(fLargo(x.fecha))}: ${x.personas ? `${cuantos(x.personas, 'persona', 'personas')}${x.vinieron ? ' vinieron' : ' reservadas'}` : 'sin reservaciones'}`)}"><small>${p.d}</small><b>${x.personas ? num(x.personas) : ''}</b></button>`;
+      return `<button type="button" class="cal-d${cls}" data-rdia="${x.fecha}" style="--nivel:${nivel.toFixed(2)}" aria-label="${esc(`${mayus(fLargo(x.fecha))}: ${x.personas ? `${cuantos(x.personas, 'persona', 'personas')}${x.vinieron ? ' vinieron' : x.fecha < c.hoy ? ' con reservación' : ' reservadas'}` : 'sin reservaciones'}`)}"><small>${p.d}</small><b>${x.personas ? num(x.personas) : ''}</b></button>`;
     };
     hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
       <div class="cuerpo cal">
         <div class="cal-cab"><h2 class="nombre" id="hoja-nombre">${esc(mayus(MESES[m - 1]))} ${y}</h2>
           <div class="cal-nav"><button type="button" class="ico" data-rmes="${otro(-1)}" aria-label="Mes anterior">${IC.der.replace('<svg', '<svg style="transform:scaleX(-1)"')}</button><button type="button" class="ico" data-rmes="${otro(1)}" aria-label="Mes siguiente">${IC.der}</button></div></div>
         ${idos.length ? `<p class="cal-total"><b>${num(vino)}</b> ${vino === 1 ? 'persona vino' : 'personas vinieron'}<small>${num(conRes)} con reservación y ${num(vino - conRes)} sin reservación</small></p>` : ''}
-        ${vienen.length || !idos.length ? `<p class="cal-total"><b>${num(reservadas)}</b> ${reservadas === 1 ? 'persona reservada' : 'personas reservadas'}${idos.length ? ' de hoy en adelante' : ''} en ${cuantos(reservas, 'reservación', 'reservaciones')}</p>` : ''}
+        ${viejos.length ? `<p class="cal-total"><b>${num(soloRes)}</b> ${soloRes === 1 ? 'persona vino' : 'personas vinieron'} con reservación${idos.length ? ' los demás días' : ''}<small>Antes del 4 de noviembre Parrot no anotaba cuántas personas había en cada mesa: esos días solo cuentan las reservaciones.</small></p>` : ''}
+        ${vienen.length ? `<p class="cal-total"><b>${num(reservadas)}</b> ${reservadas === 1 ? 'persona reservada' : 'personas reservadas'}${idos.length ? ' de hoy en adelante' : ''} en ${cuantos(reservas, 'reservación', 'reservaciones')}</p>` : !idos.length && !viejos.length ? '<p class="cal-total">Sin reservaciones este mes.</p>' : ''}
         <div class="cal-sem" aria-hidden="true">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x) => `<span>${x}</span>`).join('')}</div>
         <div class="cal-mes">${'<span class="cal-d vacio"></span>'.repeat(vacios)}${c.dias.map(celda).join('')}</div>
         <div class="cal-pie"><span class="cal-escala" aria-hidden="true"><i></i>Menos gente<b></b>Más</span>${c.hoy.slice(0, 7) !== mes || S.fecha !== c.hoy ? `<button type="button" class="btn" data-rdia="${c.hoy}">Ir a hoy</button>` : ''}</div>
