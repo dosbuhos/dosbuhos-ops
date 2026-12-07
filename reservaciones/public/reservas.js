@@ -190,16 +190,23 @@ export function crearReservas(H) {
 
     const porTipo = Object.keys(TIPOS_R).map((k) => { const rs = vs.filter((r) => tipoReserva(r) === k); return { k, n: personas(rs), g: rs.length }; }).filter((x) => x.g);
     // Walk-ins: what usually comes on this weekday (Parrot's guests minus the bookings, averaged over recent weeks), or,
-    // once the day is over, what came.
-    const pr = sel.pronostico, ya = sel.sinReservar?.personas || 0, dia = DIAS[pf(sel.fecha).w];
+    // once people arrive, what came. Who came is Parrot's (Eric, 7 Dec 2026): guests at restaurant tables beyond the
+    // reserved ones seated there, plus tour tickets sold at the store beyond the reserved tour visitors. Without Parrot
+    // for the day, the walk-ins the hosts typed into OpenTable.
+    const ll = sel.llegadas, llegaron = vs.filter((r) => r.estado === 'completed' || r.llego || r.sentado);
+    const enVisita = personas(llegaron.filter((r) => tipoReserva(r) === 'visita')), enRest = personas(llegaron) - enVisita;
+    const pRest = ll ? Math.max(0, ll.mesas - enRest) : 0, pVis = ll ? Math.max(0, ll.tours - enVisita) : 0;
+    const pr = sel.pronostico, ya = ll ? pRest + pVis : sel.sinReservar?.personas || 0, dia = DIAS[pf(sel.fecha).w];
     const espera = !sel.pasado && pr?.sinReservar != null ? Math.max(pr.sinReservar, ya) : null;
     const walk = espera ?? ya;
     const piezas = [...porTipo.map((x) => ({ cls: `t-${x.k}`, n: x.n, txt: `${num(x.n)} ${TIPOS_R[x.k].toLowerCase()}` })), ...(walk ? [{ cls: 'walk', n: walk, txt: `${num(walk)} sin reservación` }] : [])];
     const barra = piezas.length ? `<div class="r2-barra" role="img" aria-label="${esc(piezas.map((x) => x.txt).join(', '))}">${piezas.map((x) => `<i class="${x.cls}" style="flex:${x.n}"></i>`).join('')}</div>` : '';
     const leyenda = `<ul class="r2-leyenda">${porTipo.map((x) => `<li class="t-${x.k}"><i aria-hidden="true"></i><span>${TIPOS_R[x.k]}<small>${cuantos(x.g, x.k === 'restaurante' ? 'mesa' : 'grupo', x.k === 'restaurante' ? 'mesas' : 'grupos')}</small></span><b>${num(x.n)}</b></li>`).join('')}${walk
-      ? `<li class="walk"><i aria-hidden="true"></i><span>Sin reservación<small>${espera != null ? `lo normal un ${dia}${ya ? `; ya llegaron ${num(ya)}` : ''}` : sel.pasado ? 'llegaron sin reservar' : 'ya llegaron'}</small></span><b>${espera != null ? '≈ ' : ''}${num(walk)}</b></li>` : ''}</ul>`;
+      ? `<li class="walk"><i aria-hidden="true"></i><span>Sin reservación<small>${espera != null ? `lo normal un ${dia}${ya ? `; ya llegaron ${num(ya)}` : ''}` : ll ? `${sel.pasado ? '' : 'ya llegaron: '}${[pRest ? `${num(pRest)} en el restaurante` : '', pVis ? `${num(pVis)} en tours` : ''].filter(Boolean).join(' y ')}` : sel.pasado ? 'llegaron sin reservar' : 'ya llegaron'}</small></span><b>${espera != null ? '≈ ' : ''}${num(walk)}</b></li>` : ''}</ul>`;
     const esperado = espera != null ? `<p class="r2-esperado">Espera unas <b>${num(total + espera)}</b> personas en total.<small>${num(total)} con reservación y unas ${num(espera)} sin reservación: el promedio de ${pr.muestras > 1 ? `los últimos ${num(pr.muestras)} ${dia === 'sábado' || dia === 'domingo' ? `${dia}s` : dia}` : `el último ${dia}`}.${pr.anio != null ? ` El mismo ${dia} del año pasado vinieron ${num(pr.anio)}.` : ''}</small></p>` : '';
 
+    // The day's real total, once people have come: everyone who reserved and came, plus the walk-ins above.
+    const vinieron = ll && espera == null && (ll.mesas || ll.tours) ? `<p class="r2-esperado">${sel.pasado ? 'Vinieron' : 'Van'} <b>${num(personas(llegaron) + ya)}</b> personas en total.<small>${num(personas(llegaron))} con reservación y ${num(ya)} sin reservación. Parrot ${sel.pasado ? 'cerró' : 'lleva'} ${cuantos(ll.mesas, 'persona', 'personas')} en mesas del restaurante y ${cuantos(ll.tours, 'boleto', 'boletos')} de tour${sel.pasado ? '' : ', en cuentas ya cobradas'}.</small></p>` : '';
     const c = { reservada: 0, confirmada: 0, enmesa: 0, atendida: 0, sincerrar: 0 };
     for (const r of vs) { const e = estadoDe(r, sel).c; if (e in c) c[e]++; }
     const pl = (n, uno, varios) => `<b>${num(n)}</b> ${n === 1 ? uno : varios}`;
@@ -214,7 +221,7 @@ export function crearReservas(H) {
     ].filter(Boolean).join('');
     return `<section class="r2-hoy" aria-label="El día">
       <div class="r2-hoy-a"><p class="r2-total"><b>${num(total)}</b><span>${total === 1 ? 'persona' : 'personas'} en ${cuantos(vs.length, 'reservación', 'reservaciones')}</span></p>${lado}</div>
-      ${barra}${leyenda}${esperado}
+      ${barra}${leyenda}${esperado}${vinieron}
       ${estados ? `<div class="r2-estados" role="group" aria-label="Las reservaciones">${estados}</div>` : ''}
     </section>`;
   }

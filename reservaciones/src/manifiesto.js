@@ -8,7 +8,7 @@ import { estadoSync } from './huespedes.js';
 import { nombrePropio, notaLimpia } from './texto.js';
 import { clima } from './clima.js';
 import { cuentasLigadas, sueltasPorDia } from './cuentas.js';
-import { pronostico } from './pronostico.js';
+import { pronostico, llegadas } from './pronostico.js';
 
 /** First day with complete reservations: the Klaviyo feed started on 22 Nov 2026, and the Guest Center import
  *  (scripts/importar-guestcenter.mjs, 24 Nov) filled in every booking, walk-in and guest from here on, future ones
@@ -98,7 +98,7 @@ export async function calendario(env, mes, hoy, ahora = Date.now()) {
 
 export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
   const g = env.GROWTH, hasta = sumarDias(desde, 6);
-  const [todasLasFilas, cargos, mapaPrecios, abiertos, ventas, frescura, sync, tiempo, ligadas] = await Promise.all([
+  const [todasLasFilas, cargos, mapaPrecios, abiertos, ventas, frescura, sync, tiempo, ligadas, vinieron] = await Promise.all([
     todos(g, `SELECT confirmation_id, created_at, scheduled_at, service_date, party_size, origin, status, table_name, arrived_at, seated_at, done_at, pos_total_minor
       FROM ot_reservations WHERE service_date BETWEEN ? AND ? ORDER BY scheduled_at, confirmation_id`, desde, hasta),
     todos(g, `SELECT id, service_date, service_time, amount_minor - refunded_minor AS monto, experience_id, card_country FROM stripe_payments
@@ -111,6 +111,8 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
     clima(ahora),
     // Checks matched to visits by table and time (managers only: it is money).
     yo.ventas ? cuentasLigadas(g, desde, hasta) : null,
+    // Who came, by Parrot: people at restaurant tables and tour tickets (counts of people, not money: everyone sees them).
+    hoy >= desde ? llegadas(g, desde, hoy < hasta ? hoy : hasta).catch((e) => { console.log('llegadas', String(e)); return new Map(); }) : new Map(),
   ]);
   const sueltas = ligadas ? sueltasPorDia(ligadas, desde, hasta) : null;
   // Walk-ins (imported from Guest Center, origin walk-in) are counted per day, never listed as reservations. One has a
@@ -167,6 +169,7 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
       franjas: [...franjas].sort((a, b) => a[0] - b[0]).map(([k, personas]) => ({ media: k, personas })),
       reservas: lista,
       sinReservar: sinReservar.get(fecha) || null,
+      llegadas: vinieron.get(fecha) || null,
       contacto: fecha <= hoy ? contacto.get(fecha) || null : null,
       ...(sueltas && fecha <= hoy ? { sinRegistro: sueltas.get(fecha) } : {}),
       pronostico: esperado.get(fecha) || null,

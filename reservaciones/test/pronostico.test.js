@@ -16,3 +16,33 @@ test('expected walk-ins: dine-in guests minus seated reserved guests, averaged o
   assert.deepEqual(p.get('2026-12-05'), { sinReservar: 15, muestras: 2, anio: 41 });    // 364 days back is the same weekday
   assert.deepEqual(p.get('2026-12-06'), { sinReservar: null, muestras: 0, anio: null });
 });
+
+test('who came, by Parrot: restaurant guests and tour tickets, each side minus its own reserved guests', async () => {
+  const { llegadas, sinReserva } = await import('../src/pronostico.js');
+  const G = growth();
+  const f = '2026-12-06';
+  cuenta(G.db, { fecha: f, comensales: 40 });
+  cuenta(G.db, { fecha: f, comensales: 36, items: [{ nombre: 'Degustación 4 vinos', categoria: 'Degustaciones', cantidad: 5, total: 220000 }] });
+  // The store register: 28 + 6 + 2 tour tickets are visitors; a bottle to go is nobody new; a voided ticket is nobody.
+  cuenta(G.db, { fecha: f, tipo: 'TAKE_OUT', comensales: 1, items: [{ nombre: 'Tour con Degustación de 4 Vinos', categoria: 'Enoturismo', cantidad: 28, total: 1960000 }, { nombre: 'Tour Adulto', categoria: 'Enoturismo', cantidad: 6, total: 150000 }] });
+  cuenta(G.db, { fecha: f, tipo: 'TAKE_OUT', comensales: 1, items: [{ nombre: 'Tour Niño', categoria: 'Enoturismo', cantidad: 2, total: 30000 }, { nombre: 'Tinto Joven', categoria: 'Vino Para Llevar', cantidad: 3, total: 90000 }] });
+  cuenta(G.db, { fecha: f, tipo: 'TAKE_OUT', comensales: 1, items: [{ nombre: 'Tour Adulto', categoria: 'Enoturismo', cantidad: 4, total: 100000, estado: 'VOIDED' }] });
+  cuenta(G.db, { fecha: f, tipo: 'TAKE_OUT', comensales: 1, estado: 'VOIDED', items: [{ nombre: 'Tour Adulto', categoria: 'Enoturismo', cantidad: 9, total: 225000 }] });
+  const p = (await llegadas(G.d1, '2026-12-02', f)).get(f);
+  assert.deepEqual(p, { mesas: 76, tours: 36 });
+  assert.equal(sinReserva(p, 10, 15), 66 + 21);
+  assert.equal(sinReserva(p, 90, 40), 0);                  // more reserved than counted: never negative
+  assert.equal((await llegadas(G.d1, '2026-10-01', '2026-11-03')).size, 0);   // guest counts before 4 Nov are not trusted
+});
+
+test('expected walk-ins count tour walk-ins too, and tour bookings are not taken off the restaurant', async () => {
+  const G = growth();
+  for (const f of ['2026-11-22', '2026-11-29']) {
+    cuenta(G.db, { fecha: f, comensales: 30 });
+    cuenta(G.db, { fecha: f, tipo: 'TAKE_OUT', items: [{ nombre: 'Tour con Degustación de 4 Vinos', categoria: 'Enoturismo', cantidad: 12, total: 840000 }] });
+    reserva(G.db, { fecha: f, personas: 10, estado: 'completed', mesa: 'M2' });
+    reserva(G.db, { fecha: f, personas: 8, estado: 'completed', mesa: 'REC1' });
+  }
+  const p = await pronostico(G.d1, ['2026-12-06'], '2026-12-01');
+  assert.equal(p.get('2026-12-06').sinReservar, 20 + 4);
+});
