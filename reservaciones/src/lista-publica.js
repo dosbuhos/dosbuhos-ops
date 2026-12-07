@@ -76,6 +76,22 @@ export async function ligasPersonas(env, origen, ahora) {
   for (const k of Object.keys(EQUIPO)) { if (k === 'eric') continue; const t = await firmarLista(env, { persona: k }, ahora); if (t) out[k] = `${origen}/s/${t}`; }
   return out;
 }
+/** The people's links as kept in ligas_personas: a link is reused until it is a week old, so what was sent stays the
+ *  link Pulso shows. Writes the new ones back. */
+export async function ligasGuardadas(env, origen, ahora) {
+  const db = env.DB, SEMANA = 7 * DIA;
+  const tengo = new Map(((await db.prepare('SELECT persona, liga, creada FROM ligas_personas').all().catch(() => ({ results: [] }))).results || []).map((r) => [r.persona, r]));
+  const out = {};
+  for (const k of Object.keys(EQUIPO)) {
+    if (k === 'eric') continue;
+    const r = tengo.get(k);
+    if (r && ahora - r.creada < SEMANA && r.liga.startsWith(`${origen}/s/`) && (await leerLista(env, r.liga.split('/s/')[1], ahora))) { out[k] = r.liga; continue; }
+    const t = await firmarLista(env, { persona: k }, ahora); if (!t) continue;
+    out[k] = `${origen}/s/${t}`;
+    await db.prepare('INSERT INTO ligas_personas (persona, liga, creada) VALUES (?, ?, ?) ON CONFLICT(persona) DO UPDATE SET liga = excluded.liga, creada = excluded.creada').bind(k, out[k], ahora).run().catch(() => {});
+  }
+  return out;
+}
 /** Every tag's link, for the staff screen to copy or send. */
 export async function ligasListas(env, origen, ahora) {
   const out = {};
