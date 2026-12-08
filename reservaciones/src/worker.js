@@ -272,17 +272,19 @@ export default {
     //   :04 read Chatbase + team inboxes' sent mail + the Business Profile   :19 the bodega@ inbox   :34 and :49 reviews
     const cuarto = Math.floor(new Date(c?.scheduledTime || ahora).getUTCMinutes() / 15), leer = cuarto === 0;
     // Conversations: every run grades whatever is still waiting; the :04 run also reads Chatbase.
-    ctx.waitUntil(sincronizarConversaciones(env, ahora, { leer }).then(log('conversaciones')).catch(mal('conversaciones')));
+    // Owners are given right after the sync, so a conversation read and graded in this run is assigned in this run too
+    // (in parallel it waited for the next quarter hour).
+    ctx.waitUntil(sincronizarConversaciones(env, ahora, { leer }).then(log('conversaciones')).catch(mal('conversaciones'))
+      .then(() => asignarPorArea(env, Date.now())).catch(mal('asignar')));
     if (leer) {
       ctx.waitUntil(revisarCorreo(env, ahora).then(log('correo')).catch(mal('correo')));
       ctx.waitUntil(sincronizarGoogle(env, ahora).then(log('gbp')).catch(mal('gbp')));
     }
     if (cuarto === 1) ctx.waitUntil(sincronizarBodega(env, ahora).then(log('bodega')).catch(mal('bodega')));
     if (cuarto >= 2) ctx.waitUntil(analizarResenas(env, ahora, { max: 30 }).then(log('resenas')).catch(mal('resenas')));
-    // Deal values for follow-ups that have none yet (new ones, or ones whose guest wrote again).
-    ctx.waitUntil(asignarPorArea(env, Date.now()).catch(mal('asignar')));
     // Each person's link, kept in ligas_personas (src/lista-publica.js).
     ctx.waitUntil(ligasGuardadas(env, env.LISTA_ORIGIN || 'https://reservaciones.dos-buhos.workers.dev', ahora).catch(mal('ligas')));
+    // Deal values for follow-ups that have none yet (new ones, or ones whose guest wrote again).
     if (cuarto === 1) ctx.waitUntil(estimarValores(env, ahora).then(log('valores')).catch(mal('valores')));
   },
 };
