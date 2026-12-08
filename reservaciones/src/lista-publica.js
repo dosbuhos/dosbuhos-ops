@@ -82,11 +82,12 @@ export async function ligasGuardadas(env, origen, ahora) {
   const db = env.DB, SEMANA = 7 * DIA;
   const tengo = new Map(((await db.prepare('SELECT persona, liga, creada FROM ligas_personas').all().catch(() => ({ results: [] }))).results || []).map((r) => [r.persona, r]));
   const out = {};
-  for (const k of Object.keys(EQUIPO)) {
-    if (k === 'eric') continue;
+  // People by their key, teams as eq:<team> (a team's shared list, e.g. Luis and Melanie both on Eventos).
+  const quienes = [...Object.keys(EQUIPO).filter((k) => k !== 'eric').map((k) => [k, { persona: k }]), ...Object.keys(EQUIPOS).map((e) => [`eq:${e}`, { equipo: e }])];
+  for (const [k, filtro] of quienes) {
     const r = tengo.get(k);
     if (r && ahora - r.creada < SEMANA && r.liga.startsWith(`${origen}/s/`) && (await leerLista(env, r.liga.split('/s/')[1], ahora))) { out[k] = r.liga; continue; }
-    const t = await firmarLista(env, { persona: k }, ahora); if (!t) continue;
+    const t = await firmarLista(env, filtro, ahora); if (!t) continue;
     out[k] = `${origen}/s/${t}`;
     await db.prepare('INSERT INTO ligas_personas (persona, liga, creada) VALUES (?, ?, ?) ON CONFLICT(persona) DO UPDATE SET liga = excluded.liga, creada = excluded.creada').bind(k, out[k], ahora).run().catch(() => {});
   }

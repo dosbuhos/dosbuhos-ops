@@ -167,7 +167,10 @@ async function api(request, env, ctx, url, yo) {
       const dias = Number(url.searchParams.get('dias') || 30);
       if (![7, 30, 90].includes(dias)) return mal('Periodo inválido');
       const origen = env.ENVIRONMENT === 'dev' ? url.origin : (env.LISTA_ORIGIN || 'https://reservaciones.dos-buhos.workers.dev');
-      return json({ ...(await reporte(env, dias, ahora)), ligas: await ligasListas(env, origen, ahora), ligasEq: await ligasEquipos(env, origen, ahora), ligasP: yo.gerencia ? await ligasGuardadas(env, origen, ahora) : {}, equipos: EQUIPOS, hoy, yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: yo.ventas, gerencia: yo.gerencia, admin: yo.admin } });
+      // Team and personal links come from ligas_personas, so a link already sent stays the one Pulso shows.
+      const guardadas = await ligasGuardadas(env, origen, ahora), eqG = Object.fromEntries(Object.entries(guardadas).filter(([k]) => k.startsWith('eq:')).map(([k, v]) => [k.slice(3), v]));
+      return json({ ...(await reporte(env, dias, ahora)), ligas: await ligasListas(env, origen, ahora), ligasEq: { ...(await ligasEquipos(env, origen, ahora)), ...eqG },
+        ligasP: yo.gerencia ? Object.fromEntries(Object.entries(guardadas).filter(([k]) => !k.startsWith('eq:'))) : {}, equipos: EQUIPOS, hoy, yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: yo.ventas, gerencia: yo.gerencia, admin: yo.admin } });
     }
     if (M === 'GET' && p === '/conversacion') {
       const c = await detalle(env, String(url.searchParams.get('id') || ''));
