@@ -268,7 +268,9 @@ export const EQUIPOS = {
   reservas: { nombre: 'Reservas', areas: ['restaurante'], gente: ['diana'], primero: 'diana', jefe: '' },     // Diana, not Michael (Eric, 6 Dec 2026)
   vinos: { nombre: 'Vino y mayoreo', areas: ['vino', 'mayoreo', 'club'], gente: ['joseluis', 'carlos'], primero: 'joseluis', jefe: 'carlos' },
   marketing: { nombre: 'Marketing y prensa', areas: ['prensa'], gente: ['diana'], primero: 'diana', jefe: '' },
-  proveedores: { nombre: 'Proveedores', areas: ['proveedor'], gente: [], primero: '', jefe: '' },
+  // Everything else and vendor pitches get an owner too, so nothing waits on nobody's list (Eric, 8 Dec 2026).
+  general: { nombre: 'Otros', areas: ['otro'], gente: ['diana'], primero: 'diana', jefe: '' },
+  proveedores: { nombre: 'Proveedores', areas: ['proveedor'], gente: ['eric'], primero: 'eric', jefe: '' },
 };
 export const equipoDe = (area) => Object.keys(EQUIPOS).find((k) => EQUIPOS[k].areas.includes(area)) || '';
 /** The same person across channels: an email in lower case, or the last 10 digits of a phone. */
