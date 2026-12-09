@@ -2,7 +2,7 @@
 // Served behind the Hub at /spark/. Reads a daily copy of the CRM sheet and of Zoho; all figures come from src/calc.js.
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
-import { leadsAbiertos, anotarEnPulso } from './leads.js';
+import { leadsAbiertos, anotarEnPulso, duenoDe } from './leads.js';
 import { build, paraVer, soloSuyo, hoyEn, GENTE, PERSONAS, CASA, VENDEDORES, norm, esInterno, deEric, vendedorDe, masDias, conciliador, PLAN_GENTE, EVENTO_TOPE, BOTELLA_MUESTRA } from './calc.js';
 import { sugerir } from './ai.js';
 import { syncZoho } from './zoho.js';
@@ -160,7 +160,8 @@ export default {
       // The 90-day plan and event requests. Plan drafts are the owner's until he publishes them.
       m.tareas = await todo('SELECT * FROM tareas ORDER BY vence, id');
       // Wine leads that came in through Pulso, for whoever hands out tasks (src/leads.js).
-      if (yo.admin) m.leads = await leadsAbiertos(env);
+      // Admins see every lead; a rep, the ones Pulso gave him (José Luis first for wine, Eric 9 Dec 2026).
+      m.leads = (await leadsAbiertos(env)).filter((l) => yo.admin || (yo.persona && l.de === yo.persona));
       m.plan = await todo('SELECT * FROM compromisos' + (yo.dueno ? '' : ' WHERE visible = 1') + ' ORDER BY fecha, orden, id');
       m.eventos = await todo('SELECT * FROM eventos ORDER BY fecha DESC, id DESC');
       m.reglas = { plan_gente: PLAN_GENTE, evento_tope: EVENTO_TOPE, botella_muestra: BOTELLA_MUESTRA, aplica_ajuste: APLICA_AJUSTE };
@@ -335,6 +336,17 @@ export default {
         // A task made from a lead: Pulso learns what came out of it, and the lead moves to "en contacto".
         if (t.lead) await anotarEnPulso(env, t.lead, { nota: `${t.persona} (Spark): ${txt(b.nota, 400)}`, quien: t.persona, estado: 'contactado' }).catch(() => {});
       }
+      return json({ ok: true });
+    }
+    // A lead's owner (or an admin) says what happened: contacted, with a note, or not applicable. Both go to Pulso.
+    if (p === '/api/leads' && request.method === 'POST') {
+      const b = await cuerpo(), lead = /^(cb|gm|mn):[\w:@.-]{1,200}$/.test(b.id || '') ? b.id : '';
+      if (!lead || !['contacte', 'descartar'].includes(b.accion)) return json({ error: 'Falta el lead' }, 400);
+      if (!yo.admin && (await duenoDe(env, lead)) !== yo.persona) return json({ error: 'Este lead no es tuyo' }, 403);
+      const nota = txt(b.nota, 400) || '';
+      if (b.accion === 'contacte' && !nota) return json({ error: 'Escribe qué pasó' }, 400);
+      await anotarEnPulso(env, lead, b.accion === 'contacte' ? { nota: `${yo.persona || yo.nombre} (Spark): ${nota}`, quien: yo.persona || yo.nombre || yo.email, estado: 'contactado' }
+        : { nota: `No aplica para ventas${nota ? ': ' + nota : ''}`, quien: yo.persona || yo.nombre || yo.email, estado: 'descartado' });
       return json({ ok: true });
     }
     // Events: anyone on the team asks for one with its numbers; whoever asked (or an admin) closes it with what came out of it.

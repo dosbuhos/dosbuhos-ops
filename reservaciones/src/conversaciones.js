@@ -266,8 +266,8 @@ export const EQUIPOS = {
   eventos: { nombre: 'Eventos', areas: ['eventos'], gente: ['luis', 'melanie'], primero: 'luis', jefe: 'melanie' },
   visitas: { nombre: 'Visitas y operadores', areas: ['enoturismo', 'operador'], gente: ['diana'], primero: 'diana', jefe: '' },
   reservas: { nombre: 'Reservas', areas: ['restaurante'], gente: ['diana'], primero: 'diana', jefe: '' },     // Diana, not Michael (Eric, 6 Dec 2026)
-  // Wine sales leads are Eric's: he turns them into tasks for the reps in Spark (Eric, 9 Dec 2026).
-  vinos: { nombre: 'Vino y mayoreo', areas: ['vino', 'mayoreo', 'club'], gente: ['eric'], primero: 'eric', jefe: '' },
+  // Wine sales leads go to José Luis first; he works them in Spark (Prospectos → Leads entrantes) (Eric, 9 Dec 2026).
+  vinos: { nombre: 'Vino y mayoreo', areas: ['vino', 'mayoreo', 'club'], gente: ['joseluis', 'carlos'], primero: 'joseluis', jefe: 'carlos' },
   marketing: { nombre: 'Marketing y prensa', areas: ['prensa'], gente: ['diana'], primero: 'diana', jefe: '' },
   // Everything else and vendor pitches get an owner too, so nothing waits on nobody's list (Eric, 8 Dec 2026).
   general: { nombre: 'Otros', areas: ['otro'], gente: ['diana'], primero: 'diana', jefe: '' },

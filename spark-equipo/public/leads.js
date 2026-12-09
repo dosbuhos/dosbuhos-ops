@@ -22,10 +22,14 @@ function leads() {
     { k: 'cuenta', t: 'Cliente (si aplica)', v: l.nombre || '' }],
     (v) => enviar('api/admin/tareas', { ...v, lote: 'Leads', lead: l.id }), l.nombre || l.contacto || '', 'Crear tarea');
   const noAplica = (l) => formulario('No aplica para ventas', [{ k: 'nota', t: 'Por qué (opcional)', tipo: 'textarea', ph: 'Por ejemplo: ya le contestó Diana, o es un proveedor' }],
-    (v) => enviar('api/admin/leads', { id: l.id, accion: 'descartar', ...v }), l.nombre || l.contacto || '', 'Cerrar lead');
+    (v) => enviar('api/leads', { id: l.id, accion: 'descartar', ...v }), l.nombre || l.contacto || '', 'Cerrar lead');
+  const admin = d.yo.admin;
+  const contacte = (l) => formulario('Ya lo contacté', [{ k: 'nota', t: 'Qué pasó', tipo: 'textarea', req: true, ph: 'Por ejemplo: le mandé precios por WhatsApp; quiere 3 cajas para el 20' }],
+    (v) => enviar('api/leads', { id: l.id, accion: 'contacte', ...v }), l.nombre || l.contacto || '', 'Guardar');
   const fila = (l) => {
     const t = tareaDe(l.id), venc = t && t.estado !== 'hecha' && t.vence < d.hoy;
-    const estado = !t ? pill('Sin tarea', dias(l.actualizada) >= 2 ? 'bad' : 'warn')
+    const contactado = l.estado === 'contactado';
+    const estado = contactado && !t ? pill('En contacto', 'ok') : !t ? pill(admin ? (l.de ? `De ${l.de}` : 'Sin dueño') : 'Por contactar', dias(l.actualizada) >= 2 ? 'bad' : 'warn')
       : t.estado === 'hecha' ? pill(`Hecha por ${t.persona}`, 'ok') : pill(`${t.persona} · ${venc ? 'vencida' : 'para el ' + dia(t.vence)}`, venc ? 'bad' : 'mute');
     return h('li', { class: 'plr' },
       h('div', { class: 'pl-f' }, h('b', {}, hace(l.actualizada)), estado),
@@ -36,16 +40,18 @@ function leads() {
         h('span', { class: 'l2 note' }, [CANAL[l.canal] || l.canal, l.contacto, l.valor ? `valor estimado ${pesos(l.valor)}` : ''].filter(Boolean).join(' · ')),
         t && t.estado === 'hecha' ? h('span', { class: 'l2' }, `Resultado (${dia(t.hecha_fecha)}): ${t.nota}`) : null),
       h('div', { class: 'acc' },
-        t ? null : h('button', { class: 'btn sm', onclick: () => tarea(l) }, 'Hacer tarea'),
-        h('a', { class: 'btn sm sec', href: PULSO + encodeURIComponent(l.id), target: '_blank', rel: 'noopener' }, 'Ver la conversación'),
+        !admin || t ? null : h('button', { class: 'btn sm', onclick: () => tarea(l) }, 'Hacer tarea'),
+        admin ? null : h('button', { class: 'btn sm', onclick: () => contacte(l) }, contactado ? 'Anotar otro contacto' : 'Ya lo contacté'),
+        admin ? h('a', { class: 'btn sm sec', href: PULSO + encodeURIComponent(l.id), target: '_blank', rel: 'noopener' }, 'Ver la conversación') : null,
         h('button', { class: 'linkb note sm', onclick: () => noAplica(l) }, 'No aplica')));
   };
-  const sin = L.filter((l) => !tareaDe(l.id)), con = L.filter((l) => tareaDe(l.id));
+  const hecho = (l) => tareaDe(l.id) || l.estado === 'contactado', sin = L.filter((l) => !hecho(l)), con = L.filter(hecho);
   const grupo = (t, G, k) => (G.length ? h('section', { class: 'card plg' + (k ? ' ' + k : '') }, h('div', { class: 'name' }, t, h('span', { class: 'note' }, G.length === 1 ? '1 lead' : `${G.length} leads`)), h('ul', { class: 'rows plan sinq' }, G.map(fila))) : null);
   return h('div', {},
-    h('p', { class: 'note' }, 'Lo que llega por chat (Tito) y por correo sobre vino, mayoreo o el club. Hazle una tarea a quien le toca; cuando la marque hecha, el resultado queda aquí y en Pulso.'),
+    h('p', { class: 'note' }, admin ? 'Lo que llega por chat (Tito) y por correo sobre vino, mayoreo o el club. Llegan primero a José Luis; si hace falta, hazle una tarea a alguien. Lo que cada quien anota queda aquí y en Pulso.'
+      : 'Clientes que escribieron por chat o correo preguntando por vino, mayoreo o el club. Contáctalos y anota qué pasó; si no es para ventas, márcalo como No aplica.'),
     L.length ? null : h('p', { class: 'note' }, 'No hay leads abiertos.'),
-    grupo('Sin tarea', sin, sin.length ? 'warn' : ''), grupo('Con tarea', con));
+    grupo(admin ? 'Sin avance' : 'Por contactar', sin, sin.length ? 'warn' : ''), grupo(admin ? 'En proceso' : 'Ya contactados', con));
 }
 
 export const LEADS_VISTAS = { leads };
