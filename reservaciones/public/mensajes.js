@@ -98,12 +98,12 @@ export function crearMensajes(H) {
       <section class="m2-sec-bz"><h2>Equipos</h2><ul class="m2-bzs">
         ${buzon(`#c/${c.dias}/eq/todos`, 'Todos los equipos', 'Todo lo abierto en una lista', [proceso ? `${num(proceso)} en proceso` : '', juego ? `<span title="${mxn(juego)}">${mxnCorto(juego)} en juego</span>` : ''].filter(Boolean).join(' · '), abiertas.length, { rojo: abiertas.length > 0 })}
         ${filas.sort((a, b) => b.sin.length - a.sin.length || b.juego - a.juego).map((f) => buzon(`#c/${c.dias}/eq/${f.k}`, esc(f.e.nombre), f.e.gente.length ? esc(gente(f.e)) : 'Nadie tiene este equipo todavía', datos(f), f.sin.length, { rojo: f.sin.length > 0 })).join('')}</ul></section>
-      ${ligasPersonas()}
       <section class="m2-sec-bz"><h2>Tito, el asistente</h2><ul class="m2-bzs">
         ${buzon(`#c/${c.dias}/tito`, 'Salud de Tito', `Últimos ${num(c.dias)} días`, r.calificadas ? `${r.puntaje == null ? '' : `${r.puntaje.toFixed(1)} de 5 · `}${r.resueltas == null ? '' : `${r.resueltas}% obtuvo lo que buscaba`}` : 'Sin conversaciones calificadas', r.malas ?? null, { rojo: r.malas > 0, etiqueta: 'no resolvió' })}</ul></section>
       <section class="m2-sec-bz"><ul class="m2-bzs">${buzon(`#c/${c.dias}/todas`, 'Todas las conversaciones', 'Buscar y leer cualquiera, completa', '', null)}</ul></section>`;
   }
-  // Each person's own link (managers only): only what is assigned to them, their name already set. One tap opens
+  // Each person's own link (managers only). Not shown for now (Eric, 9 Dec 2026: Diana messages people on WhatsApp).
+  // Kept so it can come back without rebuilding the links.: only what is assigned to them, their name already set. One tap opens
   // WhatsApp with the message and the link written; they pick the contact (Eric, 7 Dec 2026: "dummy proof").
   function ligasPersonas() {
     const L = S.datos?.ligasP || {}, ks = Object.keys(L);
