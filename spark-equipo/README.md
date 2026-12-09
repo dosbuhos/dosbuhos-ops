@@ -21,6 +21,14 @@ Late tasks show under Urgente on Inicio; the Monday review shows each person's l
 Table `tareas` (migration 0018). Routes: `POST /api/tareas/hecha` (owner or admin), `POST /api/admin/tareas` (create,
 change, remove).
 
+## Leads entrantes (Prospectos → Leads entrantes, admins)
+
+Wine, wholesale and club leads that came in through Pulso (Tito's chats and the bodega@ inbox), read from Pulso's
+database (binding `PULSO`, src/leads.js). "Hacer tarea" hands one to a rep as a task tied to the conversation
+(`tareas.lead`, migration 0019); Pulso's history notes the task, and when the rep marks it done the result goes back to
+Pulso and the lead moves to "en contacto". "No aplica" closes it in Pulso (`POST /api/admin/leads`). Leads without a task
+show under Urgente on Inicio.
+
 ## Who sees what
 
 - A rep (`people.rol = 'rep'`) gets only their own accounts, contacts, sales, receivables, questions, events and goal

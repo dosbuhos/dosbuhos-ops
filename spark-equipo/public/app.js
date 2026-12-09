@@ -2,6 +2,7 @@ import { MAS_VISTAS } from './mas.js';
 import { PLAN_VISTAS, urgentePlan, urgenteEventos } from './plan.js';
 import { LUNES_VISTAS } from './lunes.js';
 import { TAREAS_VISTAS, urgenteTareas } from './tareas.js';
+import { LEADS_VISTAS } from './leads.js';
 import { regla48de, cierreDe, REGLA_DESDE, AJUSTE_DESDE, SEMANAL_MES, SEMANAL_DESDE, SEMANA_PCT, SEMANA_TOPE, VENCIDA_DIAS, semanaDe, mesSemanal, lunesDe, sumaDias } from './regla.js';
 
 // Spark Equipo — phone-first UI. Every figure comes computed from /api/data; this file only lays it out.
@@ -41,7 +42,7 @@ const S = { vista: 'hoy', persona: '', semana: null, periodo: 'semana', mes: nul
 const SECC = [
   ['inicio', 'Inicio', 'M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500v-6h-5v6H5a1 1 0 0 1-1-1z', [['hoy', 'Inicio', 'Inicio'], ['tareas', 'Tareas', 'Tareas con fecha']]],
   ['cuentas', 'Cuentas', 'M4 20v-1.500A4.500 4.500 0 0 1 8.500 14h3A4.500 4.500 0 0 1 16 18.500V20M10 10.500a3.250 3.250 0 1 0 0-6.500 3.250 3.250 0 0 0 0 6.500zM17 13.800a4 4 0 0 1 3 3.900V20M15.500 4.300a3.200 3.200 0 0 1 0 6', [['seguimiento', 'Seguimiento', 'Seguimiento de cuentas'], ['clientes', 'Cómo va cada una', 'Clientes: cómo va cada uno'], ['directorio', 'Directorio', 'Directorio de clientes'], ['cobranza', 'Cobranza', 'Cobranza'], ['copeo', 'Copeo y embudo', 'Copeo y embudo'], ['encuestas', 'Encuestas', 'Encuestas a clientes']]],
-  ['prospectos', 'Prospectos', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM12 12h.010', [['zonas', 'Zonas y prospectos', 'Zonas y prospectos'], ['distribuidores', 'Distribuidores', 'Prospección de distribuidores', true]]],
+  ['prospectos', 'Prospectos', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM12 12h.010', [['leads', 'Leads entrantes', 'Leads que llegan por chat y correo', true], ['zonas', 'Zonas y prospectos', 'Zonas y prospectos'], ['distribuidores', 'Distribuidores', 'Prospección de distribuidores', true]]],
   ['ventas', 'Ventas', 'M4 20V10M10 20V4M16 20v-7M21 20H3', [['ventas', 'Ventas del mes', 'Ventas del mes'], ['semanas', 'Semanas y meses', 'Semanas y meses'], ['kpis', 'KPIs', 'KPIs: cómo vas contra tu tablero'], ['revision', 'Por confirmar', 'Pedidos por confirmar: ¿es venta?'], ['efectividad', 'Efectividad', 'Efectividad', true]]],
   ['plan', 'Plan', 'M9 11.500l2.200 2.200L15.500 9.400M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z', [['lunes', 'Revisión del lunes', 'Revisión del lunes: los números del plan y cada persona', true], ['plan', 'Plan de 90 días', 'Plan de 90 días: compromisos con fecha', true], ['eventos', 'Eventos', 'Eventos: solicitud, autorización y resultado'], ['estrategia', 'Promociones y estrategia', 'Estrategia, metas y promociones']]],
   ['recursos', 'Recursos', 'M5 4.500h9.500a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h9.500', [['materiales', 'Materiales de venta', 'Materiales de venta'], ['premios', 'Premios', 'Premios y puntajes'], ['comunicaciones', 'Comunicaciones', 'Comunicaciones con clientes', false, true]]],
@@ -301,6 +302,9 @@ function urgente(p) {
   if (p !== 'Tito') { const a = semanal(p).actual, sf = a.sin_fecha.length, ve = a.vencidas.length;
     if (sf || ve) U.push({ k: 'bad', t: `CRM para el ${diaL(a.limite)}: ` + [sf ? `${sf} ${sf === 1 ? 'contacto' : 'contactos'} sin próxima fecha` : '', ve ? `${ve} ${ve === 1 ? 'cuenta vencida' : 'cuentas vencidas'}` : ''].filter(Boolean).join(' y '), d: `Si el lunes sigue así, la semana cuesta ${SEMANA_PCT}% de la comisión del mes.`, vista: 'seguimiento' }); }
   for (const u of [urgenteTareas(p), urgentePlan(p), urgenteEventos(p)]) if (u) U.push(u);   // commitments about to be due or overdue, and events never closed
+  // Leads from Pulso nobody has a task for yet (admins only receive leads).
+  const sinT = (D.leads || []).filter((l) => !(D.tareas || []).some((t) => t.lead === l.id));
+  if (sinT.length) U.push({ k: 'warn', t: sinT.length === 1 ? '1 lead de vino sin tarea' : `${sinT.length} leads de vino sin tarea`, d: sinT.slice(0, 2).map((l) => l.nombre || l.contacto).filter(Boolean).join(' · '), vista: 'leads' });
   // Orders of theirs that Spark set apart: they count for nothing until the rep says what each one is.
   const rv = (D.revision || []).filter((r) => r.vendedor === p && r.estado === 'pendiente');
   if (rv.length) U.push({ k: 'bad', t: rv.length === 1 ? '1 pedido por confirmar: no cuenta como venta todavía' : `${rv.length} pedidos por confirmar: no cuentan como venta todavía`, d: `${peso(neto(sumar(rv, (r) => r.total)))} antes de impuestos · ${rv.slice(0, 3).map((r) => r.numero).join(' · ')}`, vista: 'revision' });
@@ -838,7 +842,7 @@ const VISTAS = {
   }
 };
 
-Object.assign(VISTAS, MAS_VISTAS, PLAN_VISTAS, LUNES_VISTAS, TAREAS_VISTAS);
+Object.assign(VISTAS, MAS_VISTAS, PLAN_VISTAS, LUNES_VISTAS, TAREAS_VISTAS, LEADS_VISTAS);
 
 let _estados = null;
 const estados = () => (_estados ||= fetch('estados.json').then((r) => r.json()).then((rows) => rows.map((s) => ({ ...s, g: JSON.parse(s.geom) }))));

@@ -2,6 +2,7 @@
 // Served behind the Hub at /spark/. Reads a daily copy of the CRM sheet and of Zoho; all figures come from src/calc.js.
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
+import { leadsAbiertos, anotarEnPulso } from './leads.js';
 import { build, paraVer, soloSuyo, hoyEn, GENTE, PERSONAS, CASA, VENDEDORES, norm, esInterno, deEric, vendedorDe, masDias, conciliador, PLAN_GENTE, EVENTO_TOPE, BOTELLA_MUESTRA } from './calc.js';
 import { sugerir } from './ai.js';
 import { syncZoho } from './zoho.js';
@@ -158,6 +159,8 @@ export default {
       if (cc.cobranza_conciliar_antes) m.cobranza.conciliar_antes = cc.cobranza_conciliar_antes;
       // The 90-day plan and event requests. Plan drafts are the owner's until he publishes them.
       m.tareas = await todo('SELECT * FROM tareas ORDER BY vence, id');
+      // Wine leads that came in through Pulso, for whoever hands out tasks (src/leads.js).
+      if (yo.admin) m.leads = await leadsAbiertos(env);
       m.plan = await todo('SELECT * FROM compromisos' + (yo.dueno ? '' : ' WHERE visible = 1') + ' ORDER BY fecha, orden, id');
       m.eventos = await todo('SELECT * FROM eventos ORDER BY fecha DESC, id DESC');
       m.reglas = { plan_gente: PLAN_GENTE, evento_tope: EVENTO_TOPE, botella_muestra: BOTELLA_MUESTRA, aplica_ajuste: APLICA_AJUSTE };
@@ -329,6 +332,8 @@ export default {
       else {
         if (!txt(b.nota, 1000)) return json({ error: 'Escribe qué resultó' }, 400);
         await env.DB.prepare("UPDATE tareas SET estado = 'hecha', hecha_fecha = ?, hecha_por = ?, nota = ? WHERE id = ?").bind(HOY, yo.nombre || yo.email, txt(b.nota, 1000), t.id).run();
+        // A task made from a lead: Pulso learns what came out of it, and the lead moves to "en contacto".
+        if (t.lead) await anotarEnPulso(env, t.lead, { nota: `${t.persona} (Spark): ${txt(b.nota, 400)}`, quien: t.persona, estado: 'contactado' }).catch(() => {});
       }
       return json({ ok: true });
     }
@@ -389,7 +394,19 @@ export default {
       if (!persona || !titulo || !vence) return json({ error: 'Falta a quién, qué o para cuándo' }, 400);
       const v = [persona, titulo, txt(b.detalle, 1000) || '', txt(b.cuenta, 200) || '', txt(b.lote, 100) || '', vence];
       if (b.id) await env.DB.prepare('UPDATE tareas SET persona = ?, titulo = ?, detalle = ?, cuenta = ?, lote = ?, vence = ? WHERE id = ?').bind(...v, Number(b.id)).run();
-      else await env.DB.prepare('INSERT INTO tareas (persona, titulo, detalle, cuenta, lote, vence, creada_por, creada) VALUES (?,?,?,?,?,?,?,?)').bind(...v, yo.nombre || yo.email, HOY).run();
+      else {
+        // From a lead (Prospectos → Leads entrantes): the task keeps the conversation, and Pulso notes who has it.
+        const lead = /^(cb|gm|mn):[\w:@.-]{1,200}$/.test(b.lead || '') ? b.lead : '';
+        await env.DB.prepare('INSERT INTO tareas (persona, titulo, detalle, cuenta, lote, vence, creada_por, creada, lead) VALUES (?,?,?,?,?,?,?,?,?)').bind(...v, yo.nombre || yo.email, HOY, lead).run();
+        if (lead) await anotarEnPulso(env, lead, { nota: `Tarea en Spark para ${persona}, para el ${vence}: ${titulo}`, quien: yo.nombre || yo.email }).catch(() => {});
+      }
+      return json({ ok: true });
+    }
+    // A lead that is nothing for sales (spam, a question already answered): closed in Pulso as not applicable.
+    if (p === '/api/admin/leads' && request.method === 'POST') {
+      const b = await cuerpo(), lead = /^(cb|gm|mn):[\w:@.-]{1,200}$/.test(b.id || '') ? b.id : '';
+      if (!lead || b.accion !== 'descartar') return json({ error: 'Falta el lead' }, 400);
+      await anotarEnPulso(env, lead, { nota: `No aplica para ventas${txt(b.nota, 300) ? ': ' + txt(b.nota, 300) : ''}`, quien: yo.nombre || yo.email, estado: 'descartado' });
       return json({ ok: true });
     }
     if (p === '/api/admin/plan' && request.method === 'POST') {

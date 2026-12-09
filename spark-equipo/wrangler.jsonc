@@ -6,7 +6,10 @@
   // Phone app (static). The Worker answers /api/* only.
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/auth/*", "/e/*"] },
   // Copies of the CRM sheet and of Zoho orders and invoices, the Zoho ↔ CRM name table and who is who.
-  "d1_databases": [{ "binding": "DB", "database_name": "spark-equipo", "database_id": "4b2b0c5a-265d-4971-afdf-6470dadd7bc7", "migrations_dir": "migrations" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "spark-equipo", "database_id": "4b2b0c5a-265d-4971-afdf-6470dadd7bc7", "migrations_dir": "migrations" },
+    // Pulso's database (Worker reservaciones): the wine leads that come in by chat and email, shown under Prospectos → Leads
+    // entrantes; a task made from one, and its result, are written back to that conversation's history (src/leads.js).
+    { "binding": "PULSO", "database_name": "reservaciones", "database_id": "cde5dfc3-5171-45bd-88d7-7ff2dd33d978" }],
   // The Hub's session secret from the account Secrets Store: checks that requests really come from the Hub (src/hub-secret.js).
   "secrets_store_secrets": [
     // Claude writes the suggested next step for each account from the reps' notes (src/ai.js). Model: var AI_MODEL, default claude-sonnet-5-5.

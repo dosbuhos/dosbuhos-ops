@@ -307,7 +307,7 @@ test('routing: new ones get the team\'s first line (or whoever knows the person)
   await pon('cb:v', "area='eventos', contacto='', nombre='Vieja', estado='ganada'");                                      // closed: left alone
   await asignarPorArea(env);
   const dueno = async (id) => (await detalle(env, id)).asignado;
-  assert.deepEqual([await dueno('cb:a'), await dueno('cb:c'), await dueno('cb:d'), await dueno('cb:v')], ['melanie', 'diana', 'joseluis', '']);                 // "otro" goes to Diana (8 Dec 2026)
+  assert.deepEqual([await dueno('cb:a'), await dueno('cb:c'), await dueno('cb:d'), await dueno('cb:v')], ['melanie', 'diana', 'eric', '']);                 // "otro" goes to Diana (8 Dec 2026)
   // The report: Ana's two open conversations point at each other; none of the new ones is confirmed yet.
   let rep = await reporte(env, 30, AHORA);
   const a = rep.seguimiento.find((x) => x.id === 'cb:a');
@@ -315,7 +315,7 @@ test('routing: new ones get the team\'s first line (or whoever knows the person)
   // Diana sends Norberto to wine: tag moves, the first line gets him, it leaves "Por repartir".
   assert.equal(await repartir(env, 'cb:c', { accion: 'equipo', equipo: 'vinos', quien: 'Diana' }, AHORA), true);
   const n = await detalle(env, 'cb:c');
-  assert.deepEqual([n.area, n.asignado, n.historial[0].nota], ['vino', 'joseluis', 'Mandada a Vino y mayoreo (José Luis Zamora)']);
+  assert.deepEqual([n.area, n.asignado, n.historial[0].nota], ['vino', 'eric', 'Mandada a Vino y mayoreo (Eric Maycotte)']);
   assert.equal(await repartir(env, 'cb:c', { accion: 'equipo', equipo: 'nada' }, AHORA), false);
   // Joining: Ana's chat closes into the conversation Melanie already has; it disappears from every list.
   assert.equal(await repartir(env, 'cb:a', { accion: 'unir', con: 'cb:b', quien: 'Diana' }, AHORA), true);
