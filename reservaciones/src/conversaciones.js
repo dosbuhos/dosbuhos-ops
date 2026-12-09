@@ -279,6 +279,26 @@ const ABIERTA = "estado NOT IN ('ganada','perdida','resuelto','descartado')";
 // Who already handles this person on the team (a returning client stays with whoever they know).
 const DUENO_PREVIO = (areas) => `SELECT o.asignado FROM conversaciones o WHERE o.id <> conversaciones.id AND o.asignado <> '' AND conversaciones.contacto <> ''
   AND lower(o.contacto) = lower(conversaciones.contacto) AND o.area IN (${areas.map(() => '?').join(',')}) ORDER BY o.actualizada DESC LIMIT 1`;
+/** A chat that picks up again in Chatbase comes as "<id>@<n>". It belongs to the conversation already open for that
+ *  guest (Eric, 9 Dec 2026: the Dec 24 question went to a second row nobody saw): it joins it, the open one moves up
+ *  with the new date, and if the new part needs a person, the open one says so. A closed original leaves the new part
+ *  on its own, as a new conversation. */
+export async function unirContinuaciones(env, ahora = Date.now()) {
+  const db = env.DB;
+  const filas = (await db.prepare(`SELECT c.id, c.actualizada, c.seguimiento, c.motivo, c.prioridad, c.calificada, p.id AS pid
+    FROM conversaciones c JOIN conversaciones p ON p.id = substr(c.id, 1, instr(c.id, '@') - 1)
+    WHERE c.id LIKE 'cb:%@%' AND c.unida_a = '' AND c.calificada IS NOT NULL AND p.unida_a = '' AND p.${ABIERTA}`).all()).results;
+  if (!filas.length) return 0;
+  const st = [];
+  for (const f of filas) {
+    st.push(db.prepare("UPDATE conversaciones SET unida_a=?, ruta_en=?, ruta_por='Pulso: el mismo chat siguió' WHERE id=?").bind(f.pid, ahora, f.id));
+    st.push(db.prepare(`UPDATE conversaciones SET actualizada=MAX(actualizada, ?)${f.seguimiento ? ", seguimiento=1, motivo=?, prioridad=CASE WHEN prioridad_fija=1 THEN prioridad ELSE ? END" : ''} WHERE id=?`)
+      .bind(...(f.seguimiento ? [f.actualizada, f.motivo, f.prioridad || 'media', f.pid] : [f.actualizada, f.pid])));
+    st.push(db.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)').bind(f.pid, '', f.seguimiento ? `Volvió a escribir: ${String(f.motivo).slice(0, 300)}` : 'Volvió a escribir', 'Pulso', ahora));
+  }
+  await db.batch(st);
+  return filas.length;
+}
 /** Gives each open, unowned conversation an owner as soon as it arrives, so the team sees it before anyone routes it:
  *  the team member already working it (their name is on its last update), else whoever on the team already handles
  *  this person, else the team's first line (Eventos: Luis). One a person deliberately left "Sin asignar" stays so.

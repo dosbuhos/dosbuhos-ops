@@ -50,7 +50,7 @@ import { semana, calendario } from './manifiesto.js';
 import { proximosMeses } from './meses.js';
 import { ventas, PERIODOS } from './ventas.js';
 import { sincronizar } from './huespedes.js';
-import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar, asignarPorArea, pasarA, repartir, EQUIPOS } from './conversaciones.js';
+import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar, asignarPorArea, unirContinuaciones, pasarA, repartir, EQUIPOS } from './conversaciones.js';
 import { estimarValores, fijarValor } from './valor.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' } });
@@ -275,6 +275,7 @@ export default {
     // Owners are given right after the sync, so a conversation read and graded in this run is assigned in this run too
     // (in parallel it waited for the next quarter hour).
     ctx.waitUntil(sincronizarConversaciones(env, ahora, { leer }).then(log('conversaciones')).catch(mal('conversaciones'))
+      .then(() => unirContinuaciones(env, Date.now())).catch(mal('unir'))
       .then(() => asignarPorArea(env, Date.now())).catch(mal('asignar')));
     if (leer) {
       ctx.waitUntil(revisarCorreo(env, ahora).then(log('correo')).catch(mal('correo')));

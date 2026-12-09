@@ -358,3 +358,21 @@ test('routing: new ones get the team\'s first line (or whoever knows the person)
   const html = await (await listaPublica(new Request(`https://x/s/${t}`), env, t, AHORA)).text();
   assert.match(html, /<h1>Eventos<\/h1>/); assert.doesNotMatch(html, /Norberto/);
 });
+
+test('a chat that continues ("<id>@1") joins its open conversation and brings its follow-up with it', async () => {
+  const { d1 } = propia(), env = { DB: d1 };
+  const { unirContinuaciones } = await import('../src/conversaciones.js');
+  const fila = (id, act, extra) => d1.prepare(`INSERT INTO conversaciones (id, canal, fuente, creada, actualizada, mensajes, calificada, seguimiento, motivo, prioridad, estado, area) VALUES (?, 'chat', 'Instagram', ?, ?, 2, 1, ?, ?, ?, ?, 'enoturismo')`)
+    .bind(id, act, act, ...extra).run();
+  await fila('cb:p', 100, [0, '', '', '']);
+  await fila('cb:p@1', 900, [1, 'Confirmarle si abren el 24', 'media', '']);
+  await fila('cb:q', 100, [1, 'x', 'baja', 'resuelto']);                // closed: its continuation stays on its own
+  await fila('cb:q@1', 900, [1, 'Nueva duda', 'media', '']);
+  assert.equal(await unirContinuaciones(env, 1000), 1);
+  const r = (id) => d1.prepare('SELECT unida_a, seguimiento, motivo, actualizada FROM conversaciones WHERE id=?').bind(id).first();
+  assert.deepEqual({ ...(await r('cb:p@1')) }.unida_a, 'cb:p');
+  const p = await r('cb:p');
+  assert.deepEqual([p.seguimiento, p.motivo, p.actualizada], [1, 'Confirmarle si abren el 24', 900]);
+  assert.equal((await r('cb:q@1')).unida_a, '');
+  assert.equal(await unirContinuaciones(env, 1000), 0);                // once
+});

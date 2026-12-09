@@ -45,6 +45,7 @@ Para cada conversación entrega:
 - motivo: si seguimiento es true, qué hacer y qué decirle, en una frase concreta ("Mandarle el paquete de bodas y pedir fecha"). Si no, vacío.
 - prioridad (solo si seguimiento es true): alta = posible venta grande o urgente (evento, boda, grupo, operador de tours, reserva que falló, queja); media = huésped con una duda sin resolver; baja = lo demás.
 Marca seguimiento true siempre que el asistente falló con alguien que quería algo real (reservar, cotizar, comprar, una queja) aunque no haya dejado teléfono, si escribió por Instagram o Messenger, porque ahí se le puede responder. Un proveedor que vende algo solo es seguimiento si pidió una respuesta concreta, con prioridad baja.
+Si el asistente no supo o no pudo confirmar lo que preguntaron (horario especial, si abren un día, disponibilidad, un precio), la pregunta sigue sin resolver aunque haya dado el WhatsApp, el teléfono o haya tomado sus datos: seguimiento true, con el motivo de confirmarle esa respuesta. Tomar los datos no es resolverlo.
 
 Reglas: no inventes problemas para llenar; una conversación buena va sin problemas. Una sola palabra o un saludo sin pregunta es fuera_de_tema con puntaje 3 y sin problemas. Califica al asistente, no al huésped.
 
