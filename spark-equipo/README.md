@@ -4,7 +4,7 @@ Los números del equipo de ventas en el teléfono: ritmo semanal de contactos, s
 
 Todos ven los números del equipo y cada quien abre en los suyos. Efectividad y Ajustes son solo para Eric y los administradores.
 
-## The weekly CRM rule (from December 2026)
+## The weekly CRM rule (from the week of 7 December 2026)
 
 Each week (Monday to Sunday) a rep's CRM has to be up to date by the following Monday, 21:00: at least one contact logged,
 every contact logged by that Monday, each with a next-contact date (or "Cerrado" as the next step), and no account more
@@ -12,6 +12,15 @@ than 7 days past its next contact. Each week that is not costs 5% of that month'
 the month of its Thursday. The 6:00 cron freezes last week on Tuesday (table `semanas_regla`, migration 0017); Carlos applies
 the month in Ventas → KPIs. The rules are in `public/regla.js`. Months before December keep the old 48-hour close.
 Next-contact dates typed as text in the sheet ("3 dic", "3/12") are read as dates.
+
+## Daily summary email
+
+Every day at 7:30 in San Miguel (cron `30 13 * * *`) Spark emails `RESUMEN_PARA` (var, dosbuhos.com addresses only) a summary
+of the CRM: each rep's contacts yesterday and this week against the goal (6 per working day), whether they are on track for
+the weekly rule and why not, yesterday's contacts with what came out of them, late and closed tasks, and yesterday's orders.
+On Monday it shows the week that closes that night. Built in `src/resumen.js`; sent through the `MAIL` binding (cellar's
+`GmailSend`, from cabosari@dosbuhos.com). The last result is kept in meta `resumen`. The owner can preview it at
+`GET /api/admin/resumen` and send it now with `POST /api/admin/resumen`.
 
 ## Tasks (Inicio → Tareas)
 
@@ -70,6 +79,7 @@ Plan and events (`public/plan.js`): **Plan** is the 90-day plan, commitments wit
 | `POST /api/preguntas/responder` | the person asked, or an admin | Answer an open question |
 | `POST /api/admin/preguntas` | admin | Ask, reopen or remove a question |
 | `GET/POST /api/admin/people` | admin | Link a Hub email to a person or make it an admin |
+| `GET/POST /api/admin/resumen` | owner | Preview the daily summary email / send it now |
 
 Without `HUB_SECRET` every `/api` route answers 401, so the workers.dev address shows nothing.
 
@@ -79,7 +89,8 @@ Without `HUB_SECRET` every `/api` route answers 401, so the workers.dev address 
 - `ANTHROPIC_API_KEY`: account Secrets Store (model in var `AI_MODEL`, default `claude-sonnet-5-5`)
 - `SHEETS`: service binding to `cellar` (entrypoint `SheetsRead`), which holds the Google service-account key; the CRM sheet must be shared with that account's email (shown in Ajustes) and listed in cellar's `SHEETS_READ_IDS`
 - `ZOHO`: service binding to `dosbuhos-ops` (entrypoint `ZohoRead`), which holds the Zoho secrets; its token must be able to read sales orders and invoices
-- Cron: 12:00, 18:00, 00:00 UTC
+- `MAIL`: service binding to `cellar` (entrypoint `GmailSend`) for the daily summary email
+- Cron: 12:00, 18:00, 00:00 UTC; hourly sheet reads; 13:30 UTC daily summary
 
 ## Secrets
 - None for the Hub: the session secret comes from `HUB_SESSION_SECRET` in the account Secrets Store (binding in `wrangler.jsonc`)

@@ -1,22 +1,26 @@
-// Read-only Gmail for dosbuhos.com mailboxes, through the same service account as Sheets (secret GOOGLE_SA_JSON).
-// Needs domain-wide delegation in the Workspace Admin console for the account's client ID with the scope
-// https://www.googleapis.com/auth/gmail.readonly, and the Gmail API enabled in Google Cloud project dos-buhos.
-// Only reachable through the GmailRead service-binding entrypoint; nothing here is exposed on the internet.
+// Gmail for dosbuhos.com mailboxes, through the same service account as Sheets (secret GOOGLE_SA_JSON).
+// Needs domain-wide delegation in the Workspace Admin console for the account's client ID with the scopes
+// https://www.googleapis.com/auth/gmail.readonly and https://www.googleapis.com/auth/gmail.send, and the Gmail API enabled
+// in Google Cloud project dos-buhos. Reading goes through the GmailRead entrypoint; sending through GmailSend, which only
+// sends from SEND_FROM to dosbuhos.com addresses. Nothing here is exposed on the internet.
 
-const toks = new Map(); // mailbox -> { access, exp }
+const toks = new Map(); // mailbox|scope -> { access, exp }
+const READ = 'https://www.googleapis.com/auth/gmail.readonly', SEND = 'https://www.googleapis.com/auth/gmail.send';
+// The one mailbox reports are sent from (it sends to itself and to other dosbuhos.com addresses only).
+export const SEND_FROM = 'cabosari@dosbuhos.com';
 const b64u = (s) => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const b64uBuf = (buf) => b64u(String.fromCharCode(...new Uint8Array(buf)));
 const API = 'https://gmail.googleapis.com/gmail/v1/users/';
 const okBox = (m) => /^[a-z0-9._-]+@dosbuhos\.com$/.test(m);
 
-async function token(env, mailbox) {
-  const t = toks.get(mailbox);
+async function token(env, mailbox, scope = READ) {
+  const t = toks.get(mailbox + '|' + scope);
   if (t && t.exp > Date.now() + 60000) return t.access;
   const sa = JSON.parse(env.GOOGLE_SA_JSON);
   const now = Math.floor(Date.now() / 1000);
   const head = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
-  // `sub` is the mailbox the service account acts for (read-only scope).
-  const claim = b64u(JSON.stringify({ iss: sa.client_email, sub: mailbox, scope: 'https://www.googleapis.com/auth/gmail.readonly', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }));
+  // `sub` is the mailbox the service account acts for.
+  const claim = b64u(JSON.stringify({ iss: sa.client_email, sub: mailbox, scope, aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }));
   const pem = sa.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
   const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
   const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
@@ -25,7 +29,7 @@ async function token(env, mailbox) {
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: head + '.' + claim + '.' + b64uBuf(sig) }) });
   const j = await r.json();
   if (!r.ok) throw new Error('Gmail sign-in failed: ' + (j.error_description || j.error || r.status));
-  toks.set(mailbox, { access: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 });
+  toks.set(mailbox + '|' + scope, { access: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 });
   return j.access_token;
 }
 
@@ -68,4 +72,20 @@ export async function gmailThread(env, mailbox, id) {
   const t = await get(env, mailbox, '/threads/' + id + '?format=full');
   return (t.messages || []).map((m) => ({ ms: Number(m.internalDate), de: hdr(m, 'from'), para: hdr(m, 'to'), asunto: hdr(m, 'subject'),
     adjuntos: JSON.stringify(m.payload || {}).match(/"filename":"[^"]+"/g)?.map((s) => s.slice(12, -1)) || [], texto: plain(m.payload).slice(0, 4000) }));
+}
+
+// UTF-8 text to base64, in chunks so a long email does not overflow the argument list.
+const b64Text = (s) => { const u = new TextEncoder().encode(s); let b = ''; for (let i = 0; i < u.length; i += 8192) b += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(b); };
+// Sends one HTML email from SEND_FROM. Recipients must be dosbuhos.com addresses.
+export async function gmailSend(env, to, subject, html) {
+  const list = (Array.isArray(to) ? to : String(to).split(',')).map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (!list.length || !list.every(okBox)) throw new Error('Solo se envía a correos @dosbuhos.com');
+  const raw = [`From: Spark <${SEND_FROM}>`, `To: ${list.join(', ')}`, `Subject: =?UTF-8?B?${b64Text(subject)}?=`,
+    'MIME-Version: 1.0', 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '',
+    b64Text(html).replace(/.{76}/g, '$&\r\n')].join('\r\n');
+  const r = await fetch(API + encodeURIComponent(SEND_FROM) + '/messages/send', { method: 'POST',
+    headers: { authorization: 'Bearer ' + await token(env, SEND_FROM, SEND), 'content-type': 'application/json' }, body: JSON.stringify({ raw: b64Text(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }) });
+  const j = await r.json();
+  if (!r.ok) throw new Error('Gmail: ' + (j.error && j.error.message || r.status));
+  return { id: j.id };
 }

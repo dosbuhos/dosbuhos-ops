@@ -81,8 +81,10 @@ test('weekly rule: a week is up to date only when every point holds', async () =
   assert.equal(semanaDe([{ ...ok, proximo: '', siguiente_paso: 'Cerrado: no compra' }], [], 'Daniel', '2026-11-30').al_dia, true);
   assert.equal(semanaDe([ok], [{ persona: 'Daniel', estado: 'vencida', dias_vencido: 8, cuenta: 'B' }], 'Daniel', '2026-11-30').al_dia, false);
   const x = mesSemanal([ok], [], [], 'Daniel', '2026-12', '2027-01-05');
-  assert.equal(x.juzgadas, 5); assert.equal(x.malas, 4); assert.equal(x.ajuste, 20); assert.equal(x.completo, true);
-  assert.equal(mesSemanal([ok], [], [], 'Daniel', '2026-12', '2026-12-09').juzgadas, 1);
+  // The rule starts with the week of 7 Dec (announced to the team on 9 Dec): December judges 7, 14, 21 and 28 Dec.
+  assert.equal(x.juzgadas, 4); assert.equal(x.malas, 4); assert.equal(x.ajuste, 20); assert.equal(x.completo, true);
+  assert.equal(mesSemanal([ok], [], [], 'Daniel', '2026-12', '2026-12-09').juzgadas, 0);
+  assert.equal(mesSemanal([ok], [], [], 'Daniel', '2026-12', '2026-12-15').juzgadas, 1);
 });
 
 test('sheet next-contact dates typed as text become dates', async () => {
@@ -107,4 +109,30 @@ test('a rep sees only their own tasks', async () => {
   const { soloSuyo } = await import('../src/calc.js');
   const m = soloSuyo({ tareas: [{ persona: 'Daniel', titulo: 'a' }, { persona: 'Carlos', titulo: 'b' }] }, 'Daniel');
   assert.deepEqual(m.tareas.map((t) => t.titulo), ['a']);
+});
+
+// The owner's daily summary: per-person week, the weekly rule, tasks and orders, escaped and in Spanish.
+test('daily summary email', async () => {
+  const { resumenDiario } = await import('../src/resumen.js');
+  const hoy = '2026-12-10', ayer = '2026-12-09', sem = '2026-12-07';
+  const m = {
+    contactos: [
+      { persona: 'José Luis', fecha: ayer, cuenta: 'Hotel <A>', actividad: 'Visita', resultado: 'Pidió muestras', proximo: '2026-12-15', registrado: ayer },
+      { persona: 'Carlos', fecha: ayer, cuenta: 'Bar B', actividad: 'Llamada', resultado: '', proximo: '', registrado: ayer },
+    ],
+    semanas: [{ persona: 'José Luis', semana: sem, contactos: 12, meta: 20 }, { persona: 'Carlos', semana: sem, contactos: 3, meta: 20 }, { persona: 'Daniel', semana: sem, contactos: 0, meta: 20 }],
+    seguimiento: [], ordenes: [{ fecha: ayer, cliente: 'Bar B', vendedor: 'Carlos', total: 14674 }],
+  };
+  const tareas = [
+    { persona: 'José Luis', titulo: 'Reconectar X', vence: '2026-12-08', estado: 'pendiente' },
+    { persona: 'Carlos', titulo: 'Reconectar Y', vence: '2026-12-18', estado: 'hecha', hecha_fecha: ayer, nota: 'Cita el lunes' },
+  ];
+  const r = resumenDiario({ m, tareas, hoy });
+  assert.match(r.asunto, /^Spark · jueves 10 dic · \d+ avisos?$/);
+  assert.ok(r.html.includes('Hotel &lt;A&gt;'), 'account names are escaped');
+  assert.ok(r.html.includes('12 de 20'), 'week against the goal');
+  assert.ok(/Carlos[\s\S]*sin fecha de próximo contacto/.test(r.html), 'the rule says why Carlos is not up to date');
+  assert.ok(r.html.includes('Reconectar X') && r.html.includes('Cita el lunes'), 'late and closed tasks');
+  assert.ok(r.html.includes('$10,000'), 'orders before tax');
+  assert.ok(r.html.includes('Sin contactos ayer') && r.html.includes('Daniel'), 'who logged nothing');
 });

@@ -40,7 +40,7 @@ export function cierreDe(contactos, p, mes, desde = REGLA_DESDE) {
 //   3. every contact of the week has a next-contact date, or closes the account ("Cerrado" as the next step);
 //   4. no account of theirs is more than 7 days past its next-contact date.
 // Point 4 is judged on the follow-up list as it stood on Tuesday morning, which the Worker freezes (table semanas_regla).
-export const SEMANAL_DESDE = '2026-11-30', SEMANAL_MES = '2026-12', SEMANA_PCT = 5, SEMANA_TOPE = 20, VENCIDA_DIAS = 7;
+export const SEMANAL_DESDE = '2026-12-07', SEMANAL_MES = '2026-12', SEMANA_PCT = 5, SEMANA_TOPE = 20, VENCIDA_DIAS = 7;
 export const sumaDias = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 export const lunesDe = (d) => sumaDias(d, -((new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7));
 export const mesDeSemana = (lunes) => sumaDias(lunes, 3).slice(0, 7);

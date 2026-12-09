@@ -15,6 +15,7 @@ import presupuesto from './data/presupuesto.json';
 import prospCarlos from './data/prospeccion_carlos.json';
 import usa from './data/usa.json';
 import { encuestaPublica } from './encuesta.js';
+import { resumenDiario } from './resumen.js';
 import { diff, NO_VENTA, APLICA_AJUSTE, enDuda, estadoRev, TIPOS_REV, REVISION_DIAS } from './calc.js';
 import { cierreDe, REGLA_DESDE, AJUSTE_DESDE, SEMANAL_MES, semanaDe, mesSemanal, lunesDe, sumaDias } from '../public/regla.js';
 
@@ -399,6 +400,12 @@ export default {
     }
     // The plan itself (add, change, show to the team, remove) belongs to the owner.
     // Tasks are handed out by admins (Dirección and the commercial manager): create, change or remove.
+    // The owner's daily summary: GET shows it as a page (preview), POST sends it now.
+    if (p === '/api/admin/resumen' && yo.dueno) {
+      if (request.method === 'POST') return json(await enviaResumen(env));
+      const r = await armaResumen(env);
+      return new Response(r.html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+    }
     if (p === '/api/admin/tareas' && request.method === 'POST') {
       const b = await cuerpo();
       if (b.borrar) { await env.DB.prepare('DELETE FROM tareas WHERE id = ?').bind(Number(b.borrar) || 0).run(); return json({ ok: true }); }
@@ -546,6 +553,7 @@ export default {
     // The noon and 6 pm runs also continue the suggestions (sync writes them whenever `what` is empty or 'ia').
     const c = event.cron;
     // 6:00 on Tuesday: after the first read of the day, the week that ended on Sunday is frozen (its deadline was Monday).
+    if (c === '30 13 * * *') return ctx.waitUntil(enviaResumen(env));   // 7:30: the owner's daily summary
     ctx.waitUntil(c === '0 12 * * *' ? sync(env, null, { primera: true }).then(() => congelaSemana(env)) : c === '0 18 * * *' || c === '0 0 * * *' ? sync(env, null) : sync(env, 'hoja'));
   }
 };
@@ -557,6 +565,24 @@ async function ponPausa(env, nombre, si, hoy, por) {
     ON CONFLICT(clave) DO UPDATE SET pausa_desde = CASE WHEN excluded.pausa = '' THEN '' WHEN cuentas.pausa = '' THEN excluded.pausa_desde ELSE cuentas.pausa_desde END,
       pausa = excluded.pausa, actualizado = excluded.actualizado, por = excluded.por`)
     .bind(norm(nombre), nombre, si ? 'cobranza' : '', si ? hoy : '', hoy, por).run();
+}
+
+// ---- The owner's daily summary (src/resumen.js) ----
+async function armaResumen(env) {
+  const m = await modelo(env), tareas = (await env.DB.prepare('SELECT * FROM tareas').all()).results;
+  return resumenDiario({ m, tareas, hoy: hoyEn(env.TZ) });
+}
+// Sends it to RESUMEN_PARA through the cellar Worker (GmailSend). The result is kept in meta 'resumen' for Ajustes.
+async function enviaResumen(env) {
+  let out;
+  try {
+    if (!env.MAIL) throw new Error('Falta la conexión MAIL (cellar → GmailSend)');
+    const r = await armaResumen(env);
+    await env.MAIL.send(env.RESUMEN_PARA, r.asunto, r.html);
+    out = { at: new Date().toISOString(), ok: true, para: env.RESUMEN_PARA, asunto: r.asunto };
+  } catch (e) { out = { at: new Date().toISOString(), ok: false, error: String(e.message || e) }; }
+  await setMeta(env, 'resumen', JSON.stringify(out));
+  return out;
 }
 
 // ---- The weekly rule: frozen weeks ----
