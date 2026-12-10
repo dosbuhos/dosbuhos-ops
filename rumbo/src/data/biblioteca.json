@@ -1,21 +1,170 @@
 [
  {
-  "clave": "club-cierre-en-mesa",
-  "titulo": "Cierre del club en cada visita",
-  "area": "club",
+  "clave": "agenda-60",
+  "destacada": true,
+  "titulo": "Fill the next 60 days",
+  "area": "restaurante",
   "tipo": "ingreso",
-  "resumen": "Que a cada mesa y a cada tour se le pida, con las mismas palabras, que entre al Círculo. Hoy se menciona; no se pide.",
-  "paga": "El socio es ingreso recurrente y de los mejores clientes de la casa. Con 5 a 10% de cierre, cuatro altas al mes salen de 40 a 80 pedidos reales.",
+  "resumen": "Every Monday, look at the next two months of bookings (restaurant, tours, events) and put something on every empty stretch: an event, a promotion, a group, a campaign.",
+  "paga": "The calendar is filled weeks before it arrives. Empty weeks found eight weeks out can still be sold; found the week before, they're lost.",
   "pasos": [
-   "Guion de 30 segundos para meseros y guías, con el precio y el beneficio del día",
-   "Folleto o QR en cada mesa y al cierre de cada tour",
-   "Contar los pedidos por turno (cuántas veces se ofreció)",
-   "Revisar cada lunes pedidos contra altas y ajustar el guion"
+   "Every Monday: open OpenTable and the event calendar for the next 60 days",
+   "Mark the empty or weak weeks",
+   "For each one, put a concrete action on the calendar (event, promo, partner, campaign) with an owner",
+   "Send the list to Eric, Luis and Diana with the Monday report"
   ],
   "medidas": [
    {
-    "nombre": "Altas nuevas",
-    "unidad": "altas",
+    "nombre": "Weeks in the next 60 days with nothing planned",
+    "unidad": "weeks",
+    "meta": 1,
+    "periodo": "semana",
+    "modo": "ultimo",
+    "sentido": "baja",
+    "auto": ""
+   },
+   {
+    "nombre": "Covers booked for the next 60 days",
+    "unidad": "guests",
+    "meta": null,
+    "periodo": "semana",
+    "modo": "ultimo",
+    "sentido": "sube",
+    "auto": ""
+   },
+   {
+    "nombre": "Actions put on the calendar",
+    "unidad": "actions",
+    "meta": 2,
+    "periodo": "semana",
+    "modo": "suma",
+    "sentido": "sube",
+    "auto": ""
+   }
+  ]
+ },
+ {
+  "clave": "temporada-invierno",
+  "destacada": true,
+  "titulo": "Winter visitor season: hotels and operators",
+  "area": "alianzas",
+  "tipo": "ingreso",
+  "resumen": "January and February bring the winter visitors to San Miguel. Get a ready-to-book vineyard day into every concierge and operator's hands before New Year's.",
+  "paga": "Hotels and operators plan their winter outings now. Being on their list in December fills weekdays in January and February.",
+  "pasos": [
+   "One-page winter offer: tour, lunch and wine, with group price",
+   "Send it to the top 20 hotels and operators this week",
+   "Follow up by phone three days later",
+   "Hold weekday slots for partner groups and log every booking"
+  ],
+  "medidas": [
+   {
+    "nombre": "Hotels and operators reached",
+    "unidad": "contacts",
+    "meta": 20,
+    "periodo": "mes",
+    "modo": "suma",
+    "sentido": "sube",
+    "auto": ""
+   },
+   {
+    "nombre": "Groups booked for Jan–Feb",
+    "unidad": "groups",
+    "meta": 4,
+    "periodo": "mes",
+    "modo": "suma",
+    "sentido": "sube",
+    "auto": ""
+   }
+  ]
+ },
+ {
+  "clave": "san-valentin",
+  "destacada": true,
+  "titulo": "Valentine's pairing dinner, pre-sold",
+  "area": "restaurante",
+  "tipo": "ingreso",
+  "resumen": "A ticketed Valentine's dinner with the winemaker and Lalo, on sale before Christmas, members first.",
+  "paga": "February's best night, paid in advance. Selling it in December means it's full before January starts.",
+  "pasos": [
+   "Date, menu and price per couple with Lalo",
+   "Payment link and announcement to members",
+   "Open to the public in the first week of January",
+   "Close the books: couples, revenue, cost"
+  ],
+  "medidas": [
+   {
+    "nombre": "Couples pre-sold",
+    "unidad": "couples",
+    "meta": 20,
+    "periodo": "mes",
+    "modo": "suma",
+    "sentido": "sube",
+    "auto": ""
+   },
+   {
+    "nombre": "Dinner revenue",
+    "unidad": "$",
+    "meta": null,
+    "periodo": "mes",
+    "modo": "suma",
+    "sentido": "sube",
+    "auto": ""
+   }
+  ]
+ },
+ {
+  "clave": "locales-enero",
+  "destacada": true,
+  "titulo": "January for locals",
+  "area": "restaurante",
+  "tipo": "ingreso",
+  "resumen": "A January offer for San Miguel and Querétaro residents on weekdays: a set lunch with wine, a locals' tour price, or a resident card.",
+  "paga": "Locals come back. January is when they've stopped going out, and an offer for them fills the quietest weeks of the year.",
+  "pasos": [
+   "Pick one offer that keeps the margin",
+   "Announce it to the local email list, WhatsApp and community groups before New Year's",
+   "Give the team the line to say at the table",
+   "Compare January weekdays against last January"
+  ],
+  "medidas": [
+   {
+    "nombre": "Weekday covers in January",
+    "unidad": "guests",
+    "meta": null,
+    "periodo": "semana",
+    "modo": "suma",
+    "sentido": "sube",
+    "auto": ""
+   },
+   {
+    "nombre": "Redemptions of the offer",
+    "unidad": "redemptions",
+    "meta": null,
+    "periodo": "semana",
+    "modo": "suma",
+    "sentido": "sube",
+    "auto": ""
+   }
+  ]
+ },
+ {
+  "clave": "club-cierre-en-mesa",
+  "titulo": "Club close at every visit",
+  "area": "club",
+  "tipo": "ingreso",
+  "resumen": "Every table and every tour gets asked, in the same words, to join the Círculo. Today it gets mentioned; it doesn't get asked.",
+  "paga": "A member is recurring revenue and one of the house's best customers. At a 5 to 10% close rate, four sign-ups a month come from 40 to 80 real asks.",
+  "pasos": [
+   "30-second script for servers and guides, with the price and the benefit of the day",
+   "Brochure or QR at every table and at the close of every tour",
+   "Count the asks per shift (how many times it was offered)",
+   "Every Monday, compare asks against sign-ups and adjust the script"
+  ],
+  "medidas": [
+   {
+    "nombre": "New sign-ups",
+    "unidad": "sign-ups",
     "meta": 4,
     "periodo": "mes",
     "modo": "suma",
@@ -23,8 +172,8 @@
     "auto": "club_altas"
    },
    {
-    "nombre": "Veces que se ofreció",
-    "unidad": "pedidos",
+    "nombre": "Times it was offered",
+    "unidad": "asks",
     "meta": null,
     "periodo": "semana",
     "modo": "suma",
@@ -35,21 +184,21 @@
  },
  {
   "clave": "club-credito-tour",
-  "titulo": "Crédito del tour hacia el primer envío",
+  "titulo": "Tour credit toward the first shipment",
   "area": "club",
   "tipo": "ingreso",
-  "resumen": "El grupo que ya pagó sus tours recibe ese monto como crédito si entra al club ese mismo día.",
-  "paga": "Convierte un gasto ya hecho en razón para decidir hoy. Es el mejor gancho que tienen los guías y casi no se usa.",
+  "resumen": "A group that already paid for its tour gets that amount as credit if they join the club the same day.",
+  "paga": "It turns money already spent into a reason to decide today. It's the best hook the guides have, and it's barely used.",
   "pasos": [
-   "Dejar la regla por escrito (qué cubre el crédito y qué no)",
-   "Entrenar a los guías: el momento exacto del tour en que se dice",
-   "Tarjeta impresa para entregar al cierre",
-   "Registrar cuántos tours lo escucharon y cuántos entraron"
+   "Put the rule in writing (what the credit covers and what it doesn't)",
+   "Train the guides: the exact moment in the tour to say it",
+   "Printed card to hand out at the close",
+   "Log how many tours heard it and how many joined"
   ],
   "medidas": [
    {
-    "nombre": "Altas por crédito de tour",
-    "unidad": "altas",
+    "nombre": "Sign-ups from tour credit",
+    "unidad": "sign-ups",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -57,7 +206,7 @@
     "auto": ""
    },
    {
-    "nombre": "Tours que recibieron la oferta",
+    "nombre": "Tours that got the offer",
     "unidad": "tours",
     "meta": null,
     "periodo": "semana",
@@ -69,21 +218,21 @@
  },
  {
   "clave": "club-referidos",
-  "titulo": "Socios que traen socios",
+  "titulo": "Members who bring members",
   "area": "club",
   "tipo": "ingreso",
-  "resumen": "Un beneficio claro para el socio actual cuando un amigo suyo se inscribe, y una invitación que pueda regalar.",
-  "paga": "Los socios actuales son la mejor fuente de socios nuevos: ya confían en la casa y conocen a gente parecida.",
+  "resumen": "A clear benefit for the current member when a friend signs up, plus an invitation they can give away.",
+  "paga": "Current members are the best source of new ones: they already trust the house and know people like them.",
   "pasos": [
-   "Definir el beneficio (botella, cata, crédito) y su costo",
-   "Anunciarlo en el boletín y en la cata del viernes",
-   "Entregar a cada socio dos invitaciones a una cata",
-   "Anotar de qué socio vino cada alta"
+   "Define the benefit (bottle, tasting, credit) and its cost",
+   "Announce it in the newsletter and at the Friday tasting",
+   "Give each member two invitations to a tasting",
+   "Note which member each sign-up came from"
   ],
   "medidas": [
    {
-    "nombre": "Altas por referido",
-    "unidad": "altas",
+    "nombre": "Sign-ups from referrals",
+    "unidad": "sign-ups",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -91,8 +240,8 @@
     "auto": ""
    },
    {
-    "nombre": "Invitaciones entregadas",
-    "unidad": "invitaciones",
+    "nombre": "Invitations handed out",
+    "unidad": "invitations",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -103,21 +252,21 @@
  },
  {
   "clave": "club-catas-viernes",
-  "titulo": "Catas de los viernes como puerta al club",
+  "titulo": "Friday tastings as the door to the club",
   "area": "club",
   "tipo": "ingreso",
-  "resumen": "La cata comparativa semanal, llena, con socios e invitados, y con un cierre de club al final.",
-  "paga": "Es el evento que ya funciona con los socios. Lleno cada semana, es la mejor sala de ventas del club y vende botella a la salida.",
+  "resumen": "The weekly comparative tasting, full, with members and guests, and a club close at the end.",
+  "paga": "It's the event that already works with members. Full every week, it's the club's best sales room and it sells bottles on the way out.",
   "pasos": [
-   "Tema y vinos definidos con dos semanas de anticipación",
-   "Correo y WhatsApp el martes; recordatorio el jueves",
-   "Vender los 12 lugares: socios primero, luego locales",
-   "Cerrar con oferta de club y contar altas y botellas"
+   "Theme and wines set two weeks ahead",
+   "Email and WhatsApp on Tuesday; reminder on Thursday",
+   "Sell the 12 seats: members first, then locals",
+   "Close with a club offer and count sign-ups and bottles"
   ],
   "medidas": [
    {
-    "nombre": "Lugares vendidos",
-    "unidad": "lugares",
+    "nombre": "Seats sold",
+    "unidad": "seats",
     "meta": 12,
     "periodo": "semana",
     "modo": "suma",
@@ -125,8 +274,8 @@
     "auto": ""
    },
    {
-    "nombre": "Botellas vendidas en la cata",
-    "unidad": "botellas",
+    "nombre": "Bottles sold at the tasting",
+    "unidad": "bottles",
     "meta": null,
     "periodo": "semana",
     "modo": "suma",
@@ -134,8 +283,8 @@
     "auto": ""
    },
    {
-    "nombre": "Altas que salieron de la cata",
-    "unidad": "altas",
+    "nombre": "Sign-ups from the tasting",
+    "unidad": "sign-ups",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -146,21 +295,21 @@
  },
  {
   "clave": "club-retencion",
-  "titulo": "Retención: que el socio se quede",
+  "titulo": "Retention: keep members in",
   "area": "club",
   "tipo": "ingreso",
-  "resumen": "Seguimiento a cada socio: bienvenida, entrega a tiempo, una llamada antes del segundo envío y aviso cuando una tarjeta falla.",
-  "paga": "Cada baja borra un alta. Cuidar al socio que ya está cuesta menos que conseguir otro.",
+  "resumen": "Follow-up with every member: welcome, on-time delivery, a call before the second shipment, and a heads-up when a card fails.",
+  "paga": "Every cancellation wipes out a sign-up. Keeping a member costs less than finding a new one.",
   "pasos": [
-   "Kit de bienvenida entregado en la primera semana",
-   "Llamada o mensaje antes del segundo envío",
-   "Revisar pagos fallidos cada semana y resolverlos",
-   "Preguntar el motivo de cada baja y anotarlo"
+   "Welcome kit delivered in the first week",
+   "Call or message before the second shipment",
+   "Review failed payments weekly and resolve them",
+   "Ask the reason for every cancellation and log it"
   ],
   "medidas": [
    {
-    "nombre": "Altas menos bajas",
-    "unidad": "socios",
+    "nombre": "Sign-ups minus cancellations",
+    "unidad": "members",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -168,8 +317,8 @@
     "auto": "club_neto"
    },
    {
-    "nombre": "Bajas con motivo anotado",
-    "unidad": "bajas",
+    "nombre": "Cancellations with a logged reason",
+    "unidad": "cancellations",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -180,20 +329,20 @@
  },
  {
   "clave": "rest-ticket",
-  "titulo": "Subir el consumo por persona",
+  "titulo": "Raise spend per guest",
   "area": "restaurante",
   "tipo": "ingreso",
-  "resumen": "Tres ventas sugeridas fijas en cada mesa: copa de bienvenida, segundo vino o botella, y postre con vino dulce.",
-  "paga": "El restaurante se llena en fin de semana; lo que falta es que cada comensal gaste más. Cada $50 extra por persona cuenta todos los días.",
+  "resumen": "Three fixed suggestions at every table: welcome glass, a second wine or a bottle, and dessert with a sweet wine.",
+  "paga": "The restaurant fills on weekends; what's missing is each guest spending more. Every extra $50 per person counts every day.",
   "pasos": [
-   "Sacar del POS el consumo por persona actual, por día",
-   "Elegir las tres sugerencias y escribir cómo se dicen",
-   "Practicarlas en el pre-turno del sábado",
-   "Medir cada semana por mesero"
+   "Pull current spend per guest from the POS, by day",
+   "Pick the three suggestions and write how they're said",
+   "Practice them at the Saturday pre-shift",
+   "Measure weekly by server"
   ],
   "medidas": [
    {
-    "nombre": "Consumo por persona",
+    "nombre": "Spend per guest",
     "unidad": "$",
     "meta": null,
     "periodo": "mes",
@@ -205,20 +354,20 @@
  },
  {
   "clave": "rest-dias-flojos",
-  "titulo": "Promoción para el día más flojo",
+  "titulo": "Promotion for the slowest day",
   "area": "restaurante",
   "tipo": "ingreso",
-  "resumen": "Una oferta sencilla y fija para el día de menor venta entre semana, anunciada a locales.",
-  "paga": "Los costos fijos corren igual en un miércoles vacío. Llenar el día flojo es venta casi pura.",
+  "resumen": "A simple, fixed offer for the weakest weekday, announced to locals.",
+  "paga": "Fixed costs run the same on an empty Wednesday. Filling the slow day is almost pure margin.",
   "pasos": [
-   "Identificar el día más flojo con el POS",
-   "Definir una oferta que no rompa el margen",
-   "Anunciarla por correo, WhatsApp y cartel",
-   "Comparar ese día contra las cuatro semanas anteriores"
+   "Find the slowest day in the POS",
+   "Define an offer that doesn't break the margin",
+   "Announce it by email, WhatsApp and a sign",
+   "Compare that day against the previous four weeks"
   ],
   "medidas": [
    {
-    "nombre": "Venta del día flojo",
+    "nombre": "Slow-day sales",
     "unidad": "$",
     "meta": null,
     "periodo": "semana",
@@ -227,8 +376,8 @@
     "auto": ""
    },
    {
-    "nombre": "Comensales ese día",
-    "unidad": "personas",
+    "nombre": "Covers that day",
+    "unidad": "guests",
     "meta": null,
     "periodo": "semana",
     "modo": "suma",
@@ -239,21 +388,21 @@
  },
  {
   "clave": "rest-botella",
-  "titulo": "Venta de botella para llevar",
+  "titulo": "Bottles to take home",
   "area": "restaurante",
   "tipo": "ingreso",
-  "resumen": "Que cada mesa se vaya sabiendo que puede llevarse lo que tomó, con una estación visible y un precio claro.",
-  "paga": "El vino propio es el margen más alto de la casa y el cliente ya lo probó.",
+  "resumen": "Every table leaves knowing they can take home what they drank, with a visible station and a clear price.",
+  "paga": "Our own wine is the house's highest margin, and the guest already tasted it.",
   "pasos": [
-   "Estación de botellas a la vista a la salida",
-   "Frase de cierre del mesero al entregar la cuenta",
-   "Promoción por tres y por seis botellas",
-   "Contar botellas por mesero cada semana"
+   "Bottle station in view at the exit",
+   "Server's closing line when the check is delivered",
+   "Three- and six-bottle offer",
+   "Count bottles per server every week"
   ],
   "medidas": [
    {
-    "nombre": "Botellas para llevar",
-    "unidad": "botellas",
+    "nombre": "Bottles to take home",
+    "unidad": "bottles",
     "meta": null,
     "periodo": "semana",
     "modo": "suma",
@@ -264,21 +413,21 @@
  },
  {
   "clave": "rest-maridaje",
-  "titulo": "Cena maridaje mensual",
+  "titulo": "Monthly pairing dinner",
   "area": "restaurante",
   "tipo": "ingreso",
-  "resumen": "Una cena con boleto, cupo corto, con la enóloga y el chef, vendida primero a socios.",
-  "paga": "Ingreso con boleto pagado por adelantado, contenido para redes y un motivo más para ser socio.",
+  "resumen": "A ticketed dinner, small capacity, with the winemaker and the chef, sold to members first.",
+  "paga": "Prepaid ticket revenue, content for social, and one more reason to be a member.",
   "pasos": [
-   "Fecha, precio por cubierto y menú costeado",
-   "Preventa a socios y después al público",
-   "Ejecutar con roles claros en piso y cocina",
-   "Cerrar cuentas: ingreso, costo y margen de la noche"
+   "Date, price per cover and costed menu",
+   "Presale to members, then to the public",
+   "Run it with clear roles on the floor and in the kitchen",
+   "Close the books: revenue, cost and margin for the night"
   ],
   "medidas": [
    {
-    "nombre": "Cenas realizadas",
-    "unidad": "cenas",
+    "nombre": "Dinners held",
+    "unidad": "dinners",
     "meta": 1,
     "periodo": "mes",
     "modo": "suma",
@@ -286,7 +435,7 @@
     "auto": ""
    },
    {
-    "nombre": "Ingreso por cena",
+    "nombre": "Revenue per dinner",
     "unidad": "$",
     "meta": null,
     "periodo": "mes",
@@ -298,21 +447,21 @@
  },
  {
   "clave": "rest-picnic",
-  "titulo": "Canastas de picnic",
+  "titulo": "Picnic baskets",
   "area": "restaurante",
   "tipo": "ingreso",
-  "resumen": "Canastas armadas en tienda, con pedido anticipado en línea y servicio de vino en el jardín.",
-  "paga": "Da una opción de comida entre semana y un regalo para llevar, con poca carga para la cocina.",
+  "resumen": "Baskets put together in the shop, ordered ahead online, with wine service in the garden.",
+  "paga": "A weekday food option and a gift to take home, with little load on the kitchen.",
   "pasos": [
-   "Tres niveles de canasta con costo y precio",
-   "Pedido anticipado en el sitio",
-   "Señalización en tienda y jardín",
-   "Contar canastas y el vino que se vende con ellas"
+   "Three basket tiers with cost and price",
+   "Pre-order on the website",
+   "Signage in the shop and garden",
+   "Count baskets and the wine sold with them"
   ],
   "medidas": [
    {
-    "nombre": "Canastas vendidas",
-    "unidad": "canastas",
+    "nombre": "Baskets sold",
+    "unidad": "baskets",
     "meta": null,
     "periodo": "semana",
     "modo": "suma",
@@ -320,7 +469,7 @@
     "auto": ""
    },
    {
-    "nombre": "Venta de canastas",
+    "nombre": "Basket sales",
     "unidad": "$",
     "meta": null,
     "periodo": "mes",
@@ -332,21 +481,21 @@
  },
  {
   "clave": "rest-resenas",
-  "titulo": "Reseñas de cinco estrellas",
+  "titulo": "Five-star reviews",
   "area": "restaurante",
   "tipo": "ingreso",
-  "resumen": "Pedir la reseña a quien ya dijo que le encantó, con un QR a la mano, y contestar todas.",
-  "paga": "La calificación en Google decide reservas antes de que el cliente nos conozca.",
+  "resumen": "Ask for the review from guests who already said they loved it, with a QR on hand, and answer every one.",
+  "paga": "The Google rating decides bookings before the guest ever meets us.",
   "pasos": [
-   "QR de reseña en la cuenta y al cierre del tour",
-   "El mesero o guía la pide cuando el cliente elogia",
-   "Contestar cada reseña en 48 horas",
-   "Llevar la cuenta mensual y la calificación"
+   "Review QR on the check and at the end of the tour",
+   "The server or guide asks when the guest gives praise",
+   "Answer every review within 48 hours",
+   "Track the monthly count and the rating"
   ],
   "medidas": [
    {
-    "nombre": "Reseñas nuevas de 5 estrellas",
-    "unidad": "reseñas",
+    "nombre": "New 5-star reviews",
+    "unidad": "reviews",
     "meta": 10,
     "periodo": "mes",
     "modo": "suma",
@@ -354,7 +503,7 @@
     "auto": ""
    },
    {
-    "nombre": "Calificación en Google",
+    "nombre": "Google rating",
     "unidad": "",
     "meta": null,
     "periodo": "mes",
@@ -366,21 +515,21 @@
  },
  {
   "clave": "eno-experiencia-premium",
-  "titulo": "Experiencia premium de enoturismo",
+  "titulo": "Premium wine tourism experience",
   "area": "enoturismo",
   "tipo": "ingreso",
-  "resumen": "Una versión superior del recorrido (sala de barricas, vinos de reserva, maridaje) con precio y cupo definidos.",
-  "paga": "Sube el ingreso por visitante sin traer más gente y da algo que ofrecer a hoteles y operadores.",
+  "resumen": "A higher tier of the tour (barrel room, reserve wines, pairing) with a set price and capacity.",
+  "paga": "Raises revenue per visitor without bringing more people, and gives hotels and operators something to offer.",
   "pasos": [
-   "Definir contenido, duración, cupo y precio",
-   "Costear y entrenar a un guía",
-   "Publicarla en el sistema de reservas",
-   "Ofrecerla como mejora a quien reserva el recorrido normal"
+   "Define content, length, capacity and price",
+   "Cost it and train a guide",
+   "Publish it in the booking system",
+   "Offer it as an upgrade to people who book the standard tour"
   ],
   "medidas": [
    {
-    "nombre": "Experiencias premium vendidas",
-    "unidad": "ventas",
+    "nombre": "Premium experiences sold",
+    "unidad": "sales",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -388,7 +537,7 @@
     "auto": ""
    },
    {
-    "nombre": "Ingreso por visitante",
+    "nombre": "Revenue per visitor",
     "unidad": "$",
     "meta": null,
     "periodo": "mes",
@@ -400,21 +549,21 @@
  },
  {
   "clave": "eno-cierre-tour",
-  "titulo": "Cierre de venta al final del tour",
+  "titulo": "Sales close at the end of the tour",
   "area": "enoturismo",
   "tipo": "ingreso",
-  "resumen": "El último minuto del recorrido termina en la tienda, con una oferta del día y el club.",
-  "paga": "El visitante acaba de probar cuatro vinos: es el mejor momento para vender botella y club.",
+  "resumen": "The last minute of the tour ends in the shop, with an offer of the day and the club.",
+  "paga": "The visitor just tasted four wines: it's the best moment to sell a bottle and the club.",
   "pasos": [
-   "Rediseñar el final del recorrido para que acabe en tienda",
-   "Oferta del día para llevar",
-   "Comisión clara para el guía",
-   "Medir botellas y altas por tour"
+   "Redesign the end of the tour so it finishes in the shop",
+   "Take-home offer of the day",
+   "Clear commission for the guide",
+   "Measure bottles and sign-ups per tour"
   ],
   "medidas": [
    {
-    "nombre": "Botellas por tour",
-    "unidad": "botellas",
+    "nombre": "Bottles per tour",
+    "unidad": "bottles",
     "meta": null,
     "periodo": "semana",
     "modo": "ultimo",
@@ -422,7 +571,7 @@
     "auto": ""
    },
    {
-    "nombre": "Tours con oferta de club",
+    "nombre": "Tours with a club offer",
     "unidad": "tours",
     "meta": null,
     "periodo": "semana",
@@ -434,21 +583,21 @@
  },
  {
   "clave": "ali-operadores",
-  "titulo": "Programa de operadores de tours",
+  "titulo": "Tour operator program",
   "area": "alianzas",
   "tipo": "ingreso",
-  "resumen": "Salir a buscar operadores, hoteles y concierges con un paquete claro de comisión y una visita de cortesía.",
-  "paga": "Un aliado que funciona trae grupos todos los meses sin gasto de publicidad.",
+  "resumen": "Go out and find operators, hotels and concierges with a clear commission package and a courtesy visit.",
+  "paga": "A partner that works brings groups every month with no ad spend.",
   "pasos": [
-   "Lista de 20 operadores y hoteles, por prioridad",
-   "Correo de presentación y seguimiento a los tres días",
-   "Visita de cortesía a la bodega para los interesados",
-   "Registrar cada aliado: quién lo trajo, fecha y primer grupo"
+   "List of 20 operators and hotels, by priority",
+   "Intro email and follow-up three days later",
+   "Courtesy visit to the winery for the interested ones",
+   "Log every partner: who brought them, date and first group"
   ],
   "medidas": [
    {
-    "nombre": "Reuniones o contactos efectivos",
-    "unidad": "reuniones",
+    "nombre": "Effective meetings or contacts",
+    "unidad": "meetings",
     "meta": 4,
     "periodo": "mes",
     "modo": "suma",
@@ -456,8 +605,8 @@
     "auto": ""
    },
    {
-    "nombre": "Aliados con primer grupo",
-    "unidad": "aliados",
+    "nombre": "Partners with a first group",
+    "unidad": "partners",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -465,8 +614,8 @@
     "auto": ""
    },
    {
-    "nombre": "Visitantes traídos por aliados",
-    "unidad": "personas",
+    "nombre": "Visitors brought by partners",
+    "unidad": "guests",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -477,21 +626,21 @@
  },
  {
   "clave": "ali-planners",
-  "titulo": "Wedding planners y eventos de destino",
+  "titulo": "Wedding planners and destination events",
   "area": "alianzas",
   "tipo": "ingreso",
-  "resumen": "Relación directa con las planners de San Miguel: una experiencia de viñedo que puedan ofrecer a sus grupos.",
-  "paga": "Las planners deciden a dónde va el grupo. Una sola que nos recomiende vale varias bodas al año.",
+  "resumen": "A direct relationship with San Miguel's planners: a vineyard experience they can offer their groups.",
+  "paga": "Planners decide where the group goes. One planner who recommends us is worth several weddings a year.",
   "pasos": [
-   "Lista de planners activas en San Miguel",
-   "Propuesta de experiencia hecha para planners",
-   "Comida de cortesía para conocer el lugar",
-   "Pasar cada interesada a Luis y registrar el resultado"
+   "List of active planners in San Miguel",
+   "Experience proposal made for planners",
+   "Courtesy lunch so they get to know the place",
+   "Hand every interested planner to Luis and log the result"
   ],
   "medidas": [
    {
-    "nombre": "Planners contactadas",
-    "unidad": "contactos",
+    "nombre": "Planners contacted",
+    "unidad": "contacts",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -499,8 +648,8 @@
     "auto": ""
    },
    {
-    "nombre": "Cotizaciones que salieron de planners",
-    "unidad": "cotizaciones",
+    "nombre": "Quotes from planners",
+    "unidad": "quotes",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -511,21 +660,21 @@
  },
  {
   "clave": "ali-etiqueta-privada",
-  "titulo": "Etiqueta privada para restaurantes",
+  "titulo": "Private label for restaurants",
   "area": "alianzas",
   "tipo": "ingreso",
-  "resumen": "Vino con la etiqueta del restaurante, con mínimos bajos para empezar y capacitación a su equipo.",
-  "paga": "Cuenta que entra con etiqueta privada tiende a quedarse: es volumen recurrente y nos pone en su carta.",
+  "resumen": "Wine with the restaurant's own label, low minimums to start, and training for their team.",
+  "paga": "An account that comes in with private label tends to stay: it's recurring volume and puts us on their list.",
   "pasos": [
-   "Lista de cuentas objetivo y contacto en cada una",
-   "Presentación adaptada con su logo y sus precios por copa",
-   "Visita con muestras",
-   "Primer pedido, diseño aprobado y capacitación de servicio"
+   "List of target accounts and a contact at each",
+   "Presentation tailored with their logo and by-the-glass prices",
+   "Visit with samples",
+   "First order, approved design and service training"
   ],
   "medidas": [
    {
-    "nombre": "Cuentas en conversación",
-    "unidad": "cuentas",
+    "nombre": "Accounts in conversation",
+    "unidad": "accounts",
     "meta": null,
     "periodo": "mes",
     "modo": "ultimo",
@@ -533,8 +682,8 @@
     "auto": ""
    },
    {
-    "nombre": "Botellas vendidas en etiqueta privada",
-    "unidad": "botellas",
+    "nombre": "Private-label bottles sold",
+    "unidad": "bottles",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -542,8 +691,8 @@
     "auto": ""
    },
    {
-    "nombre": "Cuentas con primer pedido",
-    "unidad": "cuentas",
+    "nombre": "Accounts with a first order",
+    "unidad": "accounts",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -554,21 +703,21 @@
  },
  {
   "clave": "ali-corporativo",
-  "titulo": "Comidas y posadas de empresa",
+  "titulo": "Company lunches and holiday parties",
   "area": "alianzas",
   "tipo": "ingreso",
-  "resumen": "Paquete entre semana para empresas locales, y campaña de posadas y fin de año.",
-  "paga": "Llena días flojos con grupos que pagan por adelantado.",
+  "resumen": "A weekday package for local companies, plus a holiday-party and year-end campaign.",
+  "paga": "Fills slow days with groups that pay in advance.",
   "pasos": [
-   "Lista de empresas de San Miguel, Querétaro y Celaya",
-   "Paquete con precio por persona, listo para enviar",
-   "Correo y llamada de seguimiento",
-   "Pasar los interesados a Luis y contar los que se cierran"
+   "List of companies in San Miguel, Querétaro and Celaya",
+   "Package with a per-person price, ready to send",
+   "Email and follow-up call",
+   "Hand interested companies to Luis and count the ones that close"
   ],
   "medidas": [
    {
-    "nombre": "Empresas contactadas",
-    "unidad": "contactos",
+    "nombre": "Companies contacted",
+    "unidad": "contacts",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -576,8 +725,8 @@
     "auto": ""
    },
    {
-    "nombre": "Grupos confirmados",
-    "unidad": "grupos",
+    "nombre": "Groups confirmed",
+    "unidad": "groups",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -588,20 +737,20 @@
  },
  {
   "clave": "ev-menus",
-  "titulo": "Menús de eventos siempre al día",
+  "titulo": "Event menus always up to date",
   "area": "eventos",
   "tipo": "ingreso",
-  "resumen": "Ser el dueño de los tres niveles de menú: costeados cada mes, con ficha, foto y prueba con cocina.",
-  "paga": "Sin menú listo no hay cotización. Con el menú al día Luis cotiza el mismo día y el margen se sostiene.",
+  "resumen": "Own the three menu tiers: costed every month, with a spec sheet, photo and a kitchen test.",
+  "paga": "No menu ready means no quote. With menus up to date Luis quotes the same day and the margin holds.",
   "pasos": [
-   "Recostear los tres niveles el primer lunes del mes",
-   "Ficha y foto de cada platillo",
-   "Prueba de cada menú con cocina antes de venderlo",
-   "Avisar a Luis de cada cambio de precio"
+   "Re-cost the three tiers on the first Monday of the month",
+   "Spec sheet and photo for every dish",
+   "Test every menu with the kitchen before selling it",
+   "Tell Luis about every price change"
   ],
   "medidas": [
    {
-    "nombre": "Costo de alimentos en eventos",
+    "nombre": "Event food cost",
     "unidad": "%",
     "meta": 30,
     "periodo": "mes",
@@ -610,8 +759,8 @@
     "auto": ""
    },
    {
-    "nombre": "Menús recosteados este mes",
-    "unidad": "menús",
+    "nombre": "Menus re-costed this month",
+    "unidad": "menus",
     "meta": 3,
     "periodo": "mes",
     "modo": "suma",
@@ -622,20 +771,20 @@
  },
  {
   "clave": "ev-ticket",
-  "titulo": "Subir el ticket por invitado",
+  "titulo": "Raise spend per event guest",
   "area": "eventos",
   "tipo": "ingreso",
-  "resumen": "En cada cotización, ofrecer el nivel de arriba: menú superior, barra Gran Reserva, recorrido y botellas de obsequio.",
-  "paga": "Luis trae el evento; lo que se sirve define cuánto deja. Subir un nivel casi no cambia el trabajo.",
+  "resumen": "On every quote, offer the next tier up: upgraded menu, Gran Reserva bar, tour and gift bottles.",
+  "paga": "Luis brings the event; what gets served decides what it leaves. Going up a tier barely changes the work.",
   "pasos": [
-   "Revisar con Luis cada cotización abierta, una vez por semana",
-   "Una mejora sugerida por cotización, con su precio",
-   "Degustación para los eventos grandes",
-   "Anotar qué mejoras se aceptaron"
+   "Review every open quote with Luis once a week",
+   "One suggested upgrade per quote, with its price",
+   "Tasting for the large events",
+   "Log which upgrades were accepted"
   ],
   "medidas": [
    {
-    "nombre": "Ingreso de alimentos y bebidas por invitado",
+    "nombre": "F&B revenue per guest",
     "unidad": "$",
     "meta": null,
     "periodo": "mes",
@@ -644,8 +793,8 @@
     "auto": ""
    },
    {
-    "nombre": "Cotizaciones revisadas con Luis",
-    "unidad": "cotizaciones",
+    "nombre": "Quotes reviewed with Luis",
+    "unidad": "quotes",
     "meta": null,
     "periodo": "semana",
     "modo": "suma",
@@ -656,21 +805,21 @@
  },
  {
   "clave": "ev-leads-piso",
-  "titulo": "Clientes de eventos desde el piso",
+  "titulo": "Event leads from the floor",
   "area": "eventos",
   "tipo": "ingreso",
-  "resumen": "Cada mesa que festeja algo es un evento en potencia: se le pregunta, se le deja tarjeta y se pasa el contacto a Luis.",
-  "paga": "Los mejores prospectos de eventos ya están comiendo en la casa.",
+  "resumen": "Every table celebrating something is a potential event: ask, leave a card and pass the contact to Luis.",
+  "paga": "The best event prospects are already eating here.",
   "pasos": [
-   "Frase para el mesero cuando hay cumpleaños o grupo",
-   "Tarjeta de eventos en la cuenta",
-   "Anotar nombre y teléfono y pasarlo a Luis el mismo día",
-   "Contar cuántos se vuelven cotización"
+   "Server line when there's a birthday or a group",
+   "Events card with the check",
+   "Note name and phone and pass it to Luis the same day",
+   "Count how many become quotes"
   ],
   "medidas": [
    {
-    "nombre": "Contactos pasados a Luis",
-    "unidad": "contactos",
+    "nombre": "Leads passed to Luis",
+    "unidad": "contacts",
     "meta": null,
     "periodo": "semana",
     "modo": "suma",
@@ -678,8 +827,8 @@
     "auto": ""
    },
    {
-    "nombre": "Cotizaciones que salieron del piso",
-    "unidad": "cotizaciones",
+    "nombre": "Quotes from the floor",
+    "unidad": "quotes",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -690,21 +839,21 @@
  },
  {
   "clave": "ev-ejecucion",
-  "titulo": "Eventos bien servidos y rentables",
+  "titulo": "Events served well and profitably",
   "area": "eventos",
   "tipo": "ingreso",
-  "resumen": "Hoja de servicio por evento, personal según invitados, y cierre de cuentas a los dos días.",
-  "paga": "Un evento bien servido trae el siguiente. Uno que se sale de costo se come la ganancia.",
+  "resumen": "Service sheet per event, staffing by guest count, and the books closed within two days.",
+  "paga": "A well-served event brings the next one. One that runs over cost eats the profit.",
   "pasos": [
-   "Hoja de evento con horarios, menú y responsables",
-   "Personal según la tabla por número de invitados",
-   "Encuesta corta al cliente",
-   "Cierre: ingreso, costo de alimentos, personal y margen"
+   "Event sheet with times, menu and who's responsible",
+   "Staff according to the guest-count table",
+   "Short client survey",
+   "Close-out: revenue, food cost, staff and margin"
   ],
   "medidas": [
    {
-    "nombre": "Eventos con cierre de cuentas",
-    "unidad": "eventos",
+    "nombre": "Events with books closed",
+    "unidad": "events",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -712,7 +861,7 @@
     "auto": ""
    },
    {
-    "nombre": "Calificación del cliente",
+    "nombre": "Client rating",
     "unidad": "",
     "meta": null,
     "periodo": "mes",
@@ -724,21 +873,21 @@
  },
  {
   "clave": "ev-propios",
-  "titulo": "Eventos de la casa con boleto",
+  "titulo": "Our own ticketed events",
   "area": "eventos",
   "tipo": "ingreso",
-  "resumen": "Calendario de eventos propios: concierto con quesos, noche flamenca, fin de año, vendimia.",
-  "paga": "Ingreso que no depende de que alguien nos contrate, y contenido para todo el mes.",
+  "resumen": "A calendar of house events: cheese concert, flamenco night, New Year's, harvest.",
+  "paga": "Revenue that doesn't depend on someone hiring us, and content for the whole month.",
   "pasos": [
-   "Calendario de tres meses con fecha y precio",
-   "Costeo y punto de equilibrio de cada uno",
-   "Venta anticipada con liga de pago",
-   "Cierre de cada evento: boletos, ingreso, costo"
+   "Three-month calendar with dates and prices",
+   "Costing and break-even for each one",
+   "Presale with a payment link",
+   "Close each event: tickets, revenue, cost"
   ],
   "medidas": [
    {
-    "nombre": "Eventos realizados",
-    "unidad": "eventos",
+    "nombre": "Events held",
+    "unidad": "events",
     "meta": 1,
     "periodo": "mes",
     "modo": "suma",
@@ -746,8 +895,8 @@
     "auto": ""
    },
    {
-    "nombre": "Boletos vendidos",
-    "unidad": "boletos",
+    "nombre": "Tickets sold",
+    "unidad": "tickets",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -755,7 +904,7 @@
     "auto": ""
    },
    {
-    "nombre": "Ingreso de eventos propios",
+    "nombre": "House-event revenue",
     "unidad": "$",
     "meta": null,
     "periodo": "mes",
@@ -767,20 +916,20 @@
  },
  {
   "clave": "cos-alimentos",
-  "titulo": "Costo de alimentos bajo control",
+  "titulo": "Food cost under control",
   "area": "costos",
   "tipo": "ahorro",
-  "resumen": "Recetas costeadas, compras contra receta y revisión mensual de los diez platillos que más se venden.",
-  "paga": "Cada punto de costo de alimentos es dinero que se queda. La meta de la casa es 30%.",
+  "resumen": "Costed recipes, purchasing against recipes, and a monthly review of the ten best-selling dishes.",
+  "paga": "Every point of food cost is money that stays. The house target is 30%.",
   "pasos": [
-   "Recetas y subrecetas completas en el sistema",
-   "Costo real del mes: compras entre venta de alimentos",
-   "Ajustar precio o porción de los platillos fuera de meta",
-   "Repetir cada mes"
+   "Complete recipes and sub-recipes in the system",
+   "Actual monthly cost: purchases divided by food sales",
+   "Adjust price or portion on dishes over target",
+   "Repeat every month"
   ],
   "medidas": [
    {
-    "nombre": "Costo de alimentos",
+    "nombre": "Food cost",
     "unidad": "%",
     "meta": 30,
     "periodo": "mes",
@@ -792,20 +941,20 @@
  },
  {
   "clave": "cos-bebidas",
-  "titulo": "Costo de bebidas y vino por copa",
+  "titulo": "Beverage cost and wine by the glass",
   "area": "costos",
   "tipo": "ahorro",
-  "resumen": "Medidas estándar de servicio, control de botellas abiertas y precio por copa revisado.",
-  "paga": "El vino propio debería dejar el mejor margen de la carta; las copas sin medir se lo comen.",
+  "resumen": "Standard pours, control of open bottles, and by-the-glass prices reviewed.",
+  "paga": "Our own wine should be the best margin on the list; unmeasured pours eat it.",
   "pasos": [
-   "Medida de servicio definida y jarritas en cada estación",
-   "Conteo de botellas abiertas al cierre",
-   "Revisar precio por copa contra costo",
-   "Costo real del mes"
+   "Pour size set and jiggers at every station",
+   "Count open bottles at close",
+   "Check by-the-glass price against cost",
+   "Actual monthly cost"
   ],
   "medidas": [
    {
-    "nombre": "Costo de bebidas",
+    "nombre": "Beverage cost",
     "unidad": "%",
     "meta": 24,
     "periodo": "mes",
@@ -817,20 +966,20 @@
  },
  {
   "clave": "cos-nomina",
-  "titulo": "Horarios según la demanda",
+  "titulo": "Schedules that follow demand",
   "area": "costos",
   "tipo": "ahorro",
-  "resumen": "Programar al personal con las reservas y el historial de ventas, no por costumbre.",
-  "paga": "La nómina es el segundo costo más grande. Un turno de más cada día flojo suma mucho al mes.",
+  "resumen": "Schedule staff from bookings and sales history, not habit.",
+  "paga": "Payroll is the second-largest cost. One extra shift on every slow day adds up over a month.",
   "pasos": [
-   "Venta por día y por hora de los últimos tres meses",
-   "Plantilla base por día según reservas",
-   "Reloj checador obligatorio y nómina según el reloj",
-   "Nómina entre venta, cada mes"
+   "Sales by day and hour for the last three months",
+   "Base roster per day from bookings",
+   "Mandatory time clock and payroll by the clock",
+   "Payroll over sales, every month"
   ],
   "medidas": [
    {
-    "nombre": "Nómina de A&B sobre venta",
+    "nombre": "F&B payroll over sales",
     "unidad": "%",
     "meta": 32,
     "periodo": "mes",
@@ -842,20 +991,20 @@
  },
  {
   "clave": "cos-compras",
-  "titulo": "Compras y proveedores",
+  "titulo": "Purchasing and suppliers",
   "area": "costos",
   "tipo": "ahorro",
-  "resumen": "Tres cotizaciones en los veinte insumos que más pesan, pedidos consolidados y órdenes de compra.",
-  "paga": "Pocos insumos concentran casi todo el gasto. Negociar esos es donde está el ahorro.",
+  "resumen": "Three quotes on the twenty heaviest supplies, consolidated orders and purchase orders.",
+  "paga": "A few supplies account for almost all the spend. Negotiating those is where the savings are.",
   "pasos": [
-   "Lista de los veinte insumos de mayor gasto",
-   "Cotizar con dos proveedores más cada uno",
-   "Cambiar o renegociar donde convenga",
-   "Anotar el ahorro mensual de cada cambio"
+   "List of the twenty highest-spend supplies",
+   "Quote each with two more suppliers",
+   "Switch or renegotiate where it makes sense",
+   "Log the monthly savings from each change"
   ],
   "medidas": [
    {
-    "nombre": "Ahorro en compras",
+    "nombre": "Purchasing savings",
     "unidad": "$",
     "meta": null,
     "periodo": "mes",
@@ -864,8 +1013,8 @@
     "auto": ""
    },
    {
-    "nombre": "Insumos renegociados",
-    "unidad": "insumos",
+    "nombre": "Supplies renegotiated",
+    "unidad": "supplies",
     "meta": null,
     "periodo": "mes",
     "modo": "suma",
@@ -876,20 +1025,20 @@
  },
  {
   "clave": "cos-merma",
-  "titulo": "Merma y diferencias de inventario",
+  "titulo": "Waste and inventory variance",
   "area": "costos",
   "tipo": "ahorro",
-  "resumen": "Conteo diario de vino y semanal de cocina, con cada diferencia investigada el mismo día.",
-  "paga": "Lo que no se cuenta se pierde. La meta es una diferencia menor al 2% de la venta.",
+  "resumen": "Daily wine count and weekly kitchen count, with every variance investigated the same day.",
+  "paga": "What isn't counted gets lost. The target is variance under 2% of sales.",
   "pasos": [
-   "Conteo diario por área contra el sistema",
-   "Conciliar las diferencias antes de cerrar el día",
-   "Bitácora de merma en cocina",
-   "Reporte semanal de diferencias sin explicar"
+   "Daily count by area against the system",
+   "Reconcile variances before closing the day",
+   "Kitchen waste log",
+   "Weekly report of unexplained variances"
   ],
   "medidas": [
    {
-    "nombre": "Diferencia de inventario sobre venta",
+    "nombre": "Inventory variance over sales",
     "unidad": "%",
     "meta": 2,
     "periodo": "mes",
@@ -898,8 +1047,8 @@
     "auto": ""
    },
    {
-    "nombre": "Diferencias sin explicar",
-    "unidad": "botellas",
+    "nombre": "Unexplained variances",
+    "unidad": "bottles",
     "meta": null,
     "periodo": "semana",
     "modo": "suma",
@@ -910,20 +1059,20 @@
  },
  {
   "clave": "cos-cortesias",
-  "titulo": "Cortesías, cancelaciones y descuentos",
+  "titulo": "Comps, voids and discounts",
   "area": "costos",
   "tipo": "ahorro",
-  "resumen": "Toda cortesía, cancelación y descuento en el POS con motivo y autorización.",
-  "paga": "Son la fuga más silenciosa de una caja. Con motivo anotado, bajan solas.",
+  "resumen": "Every comp, void and discount in the POS with a reason and an approval.",
+  "paga": "They're the quietest leak in a register. With a reason logged, they go down on their own.",
   "pasos": [
-   "Motivo obligatorio en el POS",
-   "Quién puede autorizar y hasta cuánto",
-   "Revisión semanal del reporte",
-   "Hablar con quien se salga del patrón"
+   "Mandatory reason in the POS",
+   "Who can approve, and up to how much",
+   "Weekly report review",
+   "Talk to anyone outside the pattern"
   ],
   "medidas": [
    {
-    "nombre": "Cortesías y cancelaciones sobre venta",
+    "nombre": "Comps and voids over sales",
     "unidad": "%",
     "meta": null,
     "periodo": "mes",
@@ -935,20 +1084,20 @@
  },
  {
   "clave": "cos-energia",
-  "titulo": "Gas, luz y desechables",
+  "titulo": "Gas, power and disposables",
   "area": "costos",
   "tipo": "ahorro",
-  "resumen": "Rutina de apertura y cierre para equipos, y revisión de lo que se compra en desechables y limpieza.",
-  "paga": "Son gastos chicos que nadie mira y que juntos pesan.",
+  "resumen": "Opening and closing routine for equipment, and a review of disposables and cleaning purchases.",
+  "paga": "Small costs nobody watches that add up together.",
   "pasos": [
-   "Lista de encendido y apagado por área",
-   "Revisar recibos de tres meses",
-   "Cambiar lo que convenga",
-   "Comparar el gasto mensual"
+   "On/off checklist by area",
+   "Review three months of bills",
+   "Change what makes sense",
+   "Compare monthly spend"
   ],
   "medidas": [
    {
-    "nombre": "Ahorro mensual",
+    "nombre": "Monthly savings",
     "unidad": "$",
     "meta": null,
     "periodo": "mes",
@@ -960,21 +1109,21 @@
  },
  {
   "clave": "ctl-presupuesto",
-  "titulo": "Presupuesto de A&B y revisión mensual",
+  "titulo": "F&B budget and monthly review",
   "area": "controles",
   "tipo": "base",
-  "resumen": "Presupuesto anual por unidad, y cada mes real contra presupuesto en una sola hoja.",
-  "paga": "Sin presupuesto no se sabe si el mes fue bueno. Es la base para decidir precios, personal y promociones.",
+  "resumen": "Annual budget by unit, and every month actual against budget on a single sheet.",
+  "paga": "Without a budget there's no way to know if the month was good. It's the basis for deciding prices, staffing and promotions.",
   "pasos": [
-   "Presupuesto por unidad con contabilidad",
-   "Cierre mensual a más tardar el día 5",
-   "Revisión con Eric: qué se desvió y por qué",
-   "Ajustes para el mes siguiente"
+   "Budget by unit with accounting",
+   "Monthly close by the 5th at the latest",
+   "Review with Eric: what drifted and why",
+   "Adjustments for the next month"
   ],
   "medidas": [
    {
-    "nombre": "Meses cerrados a tiempo",
-    "unidad": "cierres",
+    "nombre": "Months closed on time",
+    "unidad": "closes",
     "meta": 1,
     "periodo": "mes",
     "modo": "suma",
@@ -985,21 +1134,21 @@
  },
  {
   "clave": "ctl-caja",
-  "titulo": "Caja y conciliación diaria",
+  "titulo": "Cash and daily reconciliation",
   "area": "controles",
   "tipo": "base",
-  "resumen": "Arqueo diario documentado y conciliación de ventas del POS contra depósitos y terminales.",
-  "paga": "Un faltante que se detecta el mismo día se resuelve; uno que se detecta a fin de mes ya no.",
+  "resumen": "Documented daily cash count and reconciliation of POS sales against deposits and terminals.",
+  "paga": "A shortage caught the same day gets solved; one caught at month-end doesn't.",
   "pasos": [
-   "Formato de arqueo por caja",
-   "Conciliación diaria POS, terminales y efectivo",
-   "Diferencias explicadas por escrito",
-   "Resumen semanal a dirección"
+   "Cash-count form per register",
+   "Daily reconciliation of POS, terminals and cash",
+   "Variances explained in writing",
+   "Weekly summary to the owner"
   ],
   "medidas": [
    {
-    "nombre": "Días con arqueo documentado",
-    "unidad": "días",
+    "nombre": "Days with a documented cash count",
+    "unidad": "days",
     "meta": null,
     "periodo": "semana",
     "modo": "suma",
@@ -1007,7 +1156,7 @@
     "auto": ""
    },
    {
-    "nombre": "Diferencia de caja",
+    "nombre": "Cash variance",
     "unidad": "$",
     "meta": null,
     "periodo": "semana",
@@ -1019,21 +1168,21 @@
  },
  {
   "clave": "eq-estandares",
-  "titulo": "Estándares de servicio y pre-turno",
+  "titulo": "Service standards and pre-shift",
   "area": "equipo",
   "tipo": "base",
-  "resumen": "Secuencia de servicio escrita, pre-turno fijo los sábados y secciones claras por mesero.",
-  "paga": "El servicio parejo es lo que convierte una visita en reseña, en regreso y en socio.",
+  "resumen": "A written service sequence, a fixed Saturday pre-shift, and clear sections per server.",
+  "paga": "Consistent service is what turns a visit into a review, a return and a member.",
   "pasos": [
-   "Secuencia de servicio y mantenimiento de mesa por escrito",
-   "Pre-turno cada sábado, mismo horario",
-   "Secciones y roles de apoyo definidos",
-   "Revisar quejas y reseñas en el pre-turno"
+   "Service sequence and table maintenance in writing",
+   "Pre-shift every Saturday, same time",
+   "Sections and support roles defined",
+   "Review complaints and reviews at the pre-shift"
   ],
   "medidas": [
    {
-    "nombre": "Pre-turnos realizados",
-    "unidad": "pre-turnos",
+    "nombre": "Pre-shifts held",
+    "unidad": "pre-shifts",
     "meta": 4,
     "periodo": "mes",
     "modo": "suma",
@@ -1041,7 +1190,7 @@
     "auto": ""
    },
    {
-    "nombre": "Quejas resueltas en 48 horas",
+    "nombre": "Complaints resolved in 48 hours",
     "unidad": "%",
     "meta": 100,
     "periodo": "mes",
@@ -1053,20 +1202,20 @@
  },
  {
   "clave": "eq-capacitacion",
-  "titulo": "Capacitación de vino y venta",
+  "titulo": "Wine and sales training",
   "area": "equipo",
   "tipo": "base",
-  "resumen": "Que todo el equipo de piso termine la capacitación de vinos y practique la venta sugerida.",
-  "paga": "El equipo vende lo que conoce. Quien sabe contar el vino vende botella y club.",
+  "resumen": "The whole floor team finishes the wine training and practices suggestive selling.",
+  "paga": "The team sells what it knows. Whoever can tell the wine's story sells bottles and the club.",
   "pasos": [
-   "Todos inscritos en la capacitación",
-   "Avance revisado cada quincena",
-   "Práctica de venta en pre-turno",
-   "Reconocer a quien más vende"
+   "Everyone enrolled in the training",
+   "Progress reviewed every two weeks",
+   "Sales practice at the pre-shift",
+   "Recognize the top seller"
   ],
   "medidas": [
    {
-    "nombre": "Equipo con capacitación completa",
+    "nombre": "Team with training complete",
     "unidad": "%",
     "meta": null,
     "periodo": "mes",

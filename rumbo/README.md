@@ -2,13 +2,16 @@
 
 The F&B director's guide (Michael): what he is working on, how each initiative is going, and his wins. Built on the Spark Equipo shell.
 
-- **Inicio**: overall score, what needs this week's check-in, club sign-ups (read from the wine club database), recent wins.
-- **Iniciativas**: his deck. Each has a stage (Idea, Planeación, En marcha, Resultado, Pausada, Cerrada), a dated next step, milestones, numbers and weekly check-ins. At most `TOPE_ACTIVAS` in Planeación or En marcha.
-- **Ideas**: a library of F&B plays to make or save money (`src/data/biblioteca.json`). Adopting one copies its milestones and numbers into the deck. An admin who is not the director suggests instead (lands as an idea).
-- **Logros**: wins, with a stage (Propuesta, En marcha, Resultado), optional link and photo. No number needed.
-- **Mi rol**: the job in one page (`src/data/rol.json`).
+The screens are in English at Eric's request (Michael's working language), an exception to the house rule of Spanish staff-facing text. Internal codes (stages, areas, types) stay in Spanish so Atalaya can read them.
 
-Score per initiative, 0–100 (`src/score.js`, tests in `test/`): Ritmo 30, Avance 30, Resultado 40. The overall score is the average.
+- **Home** (`#inicio`): overall score, what needs this week's check-in, club sign-ups (read from the wine club database), recent wins.
+- **Initiatives** (`#iniciativas`): his deck. Each has a stage (Idea, Planning, Running, Result, Paused, Closed), a dated next step, milestones, numbers and weekly check-ins. At most `TOPE_ACTIVAS` in Planning or Running.
+- **CRM** (`#contactos`): his leads (operators, hotels, planners, private-label accounts, companies) with stage and next step. A lead moved to Won becomes a win.
+- **Ideas**: a library of F&B plays to make or save money (`src/data/biblioteca.json`). Cards with `destacada: true` show starred in a highlighted group at the top (filling the next two months), and initiatives adopted from them are starred too. Adopting one copies its milestones and numbers into the deck. An admin who is not the director suggests instead (lands as an idea).
+- **Wins** (`#logros`): wins, with a stage (Proposed, Running, Result), optional link and photo. No number needed.
+- **My role**: the job in one page (`src/data/rol.json`).
+
+Score per initiative, 0–100 (`src/score.js`, tests in `test/`): Pace 30, Progress 30, Result 40. The overall score is the average.
 
 ## Routes
 - `GET /api/estado` — everything the app paints.

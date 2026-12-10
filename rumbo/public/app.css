@@ -149,3 +149,8 @@ label.c textarea { min-height: 84px; resize: vertical; } .dos { display: grid; g
 
 /* #abierto toggles with [hidden]; keep its grid when shown */
 #abierto[hidden] { display: none !important; }
+
+/* Priority (starred) ideas and initiatives: fill the calendar ahead */
+.estrella { color: var(--gold); margin-right: 6px; font-size: 1.05em; }
+.card.destacada { border-left: 4px solid var(--gold); background: color-mix(in srgb, var(--gold) 9%, var(--card)); }
+.grupo.prioridad > h3 { color: color-mix(in srgb, var(--warn) 80%, var(--text)); }

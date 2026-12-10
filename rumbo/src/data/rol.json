@@ -1,102 +1,107 @@
 {
- "titulo": "Director de Alimentos y Bebidas",
- "proposito": "Hacer crecer con ganancia las tres unidades de alimentos y bebidas de Dos Búhos (enoturismo, restaurante y eventos) y operarlas con disciplina financiera y un servicio de lujo discreto, parejo en cada punto de contacto. El puesto existe para generar ingreso medible, no solo para administrar la operación.",
+ "titulo": "Food & Beverage Director",
+ "proposito": "Profitably grow Dos Búhos' three food and beverage units (wine tourism, restaurant and events) and run them with financial discipline and discreet luxury service, consistent at every guest touchpoint. The role exists to generate measurable revenue, not just to manage operations.",
  "unidades": [
   {
-   "nombre": "Enoturismo",
-   "texto": "Diseñar y elevar las experiencias de cata y visita con la mira en el ingreso por visitante. Cada tour es una oportunidad de venta: club, botellas y mejoras de experiencia."
+   "nombre": "Wine tourism",
+   "texto": "Design and elevate the tasting and visit experiences with an eye on revenue per visitor. Every tour is a sales opportunity: club, bottles and experience upgrades."
   },
   {
-   "nombre": "Restaurante",
-   "texto": "La operación completa: carta, costos, merma, márgenes y servicio. Con cocina, ingeniería de menú, maridajes y promociones que llenen los días y horas flojos."
+   "nombre": "Restaurant",
+   "texto": "The full operation: menu, costs, waste, margins and service. With the kitchen: menu engineering, pairings and promotions that fill slow days and hours."
   },
   {
-   "nombre": "Eventos",
-   "texto": "Todo lo operativo y financiero de alimentos y bebidas una vez vendido el evento: menú, costeo, personal, montaje, servicio y rentabilidad. Crear y mejorar los paquetes con cocina."
+   "nombre": "Events",
+   "texto": "Everything operational and financial in F&B once an event is sold: menu, costing, staffing, setup, service and profitability. Create and improve the packages with the kitchen."
   }
  ],
  "quien": [
   {
    "quien": "Luis",
-   "hace": "Vende los eventos y lleva la relación con el cliente."
+   "hace": "Sells events and owns the client relationship."
   },
   {
    "quien": "Michael",
-   "hace": "Autoridad final del restaurante, incluido el personal. Entrega los alimentos y bebidas de los eventos, mantiene los menús al día y sube el ticket por invitado."
+   "hace": "Final authority for the restaurant, staff included. Delivers event F&B, keeps menus current and raises spend per guest."
   },
   {
    "quien": "Lalo",
-   "hace": "Cocina: recetas, costos de receta y ejecución."
+   "hace": "Kitchen: recipes, recipe costing and execution."
   },
   {
    "quien": "Jess",
-   "hace": "Jefa de piso: el servicio de todos los días, con Michael."
+   "hace": "Floor lead: day-to-day service, with Michael."
   },
   {
    "quien": "Diane",
-   "hace": "Los vinos y el programa de vino."
+   "hace": "The wines and the wine program."
   },
   {
    "quien": "Eric",
-   "hace": "Dirección y producción. A él se le reporta; entra al restaurante solo cuando hace falta."
+   "hace": "Ownership and production. Michael reports to him; he steps into the restaurant only when needed."
   }
  ],
  "responsabilidades": [
   {
-   "t": "El restaurante en sus manos",
-   "d": "Michael es la última palabra del restaurante, incluido el personal, con Jess en el piso. La meta es que entre los dos resuelvan el 95% de lo que llegue sin escalar a Eric, para que Eric se dedique a la producción."
+   "t": "The restaurant in his hands",
+   "d": "Michael has the final word in the restaurant, staff included, with Jess on the floor. The goal is for the two of them to handle 95% of what comes up without escalating to Eric, so Eric can focus on production."
   },
   {
-   "t": "Crecimiento",
-   "d": "Proponer, lanzar y medir iniciativas de ingreso: promociones, paquetes, experiencias, venta sugerida y conversión. Tener siempre varias en distintas etapas."
+   "t": "The calendar ahead",
+   "d": "Always look two months out. Every empty or weak week gets an event, a promotion, a group or a campaign before it arrives."
   },
   {
-   "t": "Club de vinos",
-   "d": "Hacer crecer las membresías y su permanencia, con un proceso de venta claro en cada tour y cada mesa."
+   "t": "Growth",
+   "d": "Propose, launch and measure revenue initiatives: promotions, packages, experiences, suggestive selling and conversion. Always have several at different stages."
   },
   {
-   "t": "Aliados",
-   "d": "Reclutar y activar operadores de tours, hoteles, concierges y planners. Cada aliado queda registrado desde el primer día."
+   "t": "Wine club",
+   "d": "Grow memberships and retention, with a clear sales process at every tour and every table."
   },
   {
-   "t": "Finanzas",
-   "d": "Presupuesto y pronóstico, compras y proveedores, costeo y precios, inventario, caja y POS, y nómina según la demanda."
+   "t": "Partners",
+   "d": "Recruit and activate tour operators, hotels, concierges and planners. Every partner is logged in the CRM from day one."
   },
   {
-   "t": "Equipo y servicio",
-   "d": "Contratación, capacitación, horarios y evaluación. Manuales y estándares de servicio. Reseñas y quejas."
+   "t": "Finance",
+   "d": "Budget and forecast, purchasing and suppliers, costing and pricing, inventory, cash and POS, and payroll that follows demand."
   },
   {
-   "t": "Cumplimiento",
-   "d": "Higiene y manejo de alimentos, servicio responsable de alcohol, permisos y mantenimiento de equipo."
+   "t": "Team and service",
+   "d": "Hiring, training, scheduling and evaluation. Service manuals and standards. Reviews and complaints."
+  },
+  {
+   "t": "Compliance",
+   "d": "Food hygiene and handling, responsible alcohol service, permits and equipment maintenance."
   }
  ],
  "tablero": [
   {
-   "t": "Crecimiento",
+   "t": "Growth",
    "p": 40,
-   "d": "Venta del restaurante, enoturismo y eventos, altas netas del club y consumo por persona."
+   "d": "Restaurant, wine tourism and events sales, net club sign-ups and spend per guest."
   },
   {
-   "t": "Actividad comercial",
+   "t": "Commercial activity",
    "p": 30,
-   "d": "Promociones lanzadas, reuniones con aliados, aliados activados, paquetes de eventos e iniciativas en marcha."
+   "d": "Promotions launched, partner meetings, partners activated, event packages and initiatives running."
   },
   {
-   "t": "Experiencia",
+   "t": "Guest experience",
    "p": 20,
-   "d": "Reseñas nuevas de cinco estrellas, calificación en Google y quejas resueltas en 48 horas."
+   "d": "New five-star reviews, Google rating and complaints resolved within 48 hours."
   },
   {
-   "t": "Disciplina financiera",
+   "t": "Financial discipline",
    "p": 10,
-   "d": "Costo de alimentos, costo de bebidas, nómina sobre venta y diferencias de inventario."
+   "d": "Food cost, beverage cost, payroll over sales and inventory variance."
   }
  ],
  "ritmo": [
-  "Cada semana: un registro por iniciativa en marcha.",
-  "Cada semana: lo que resolvieron sin escalar, y el impacto en pesos de cada iniciativa (estimado está bien).",
-  "Cada mes: revisar las iniciativas con Eric, cerrar las que no funcionan y adoptar la siguiente.",
-  "Cada trimestre: el tablero completo contra sus metas."
+  "Every Monday: review the next 60 days of bookings and put an action on every empty week.",
+  "Every week: one check-in per running initiative.",
+  "Every week: what the team handled without escalating, and the peso impact of each initiative (an estimate is fine).",
+  "Every month: review the initiatives with Eric, close the ones that aren't working and adopt the next one.",
+  "Every quarter: the full scorecard against its targets."
  ]
 }

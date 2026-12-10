@@ -13,7 +13,7 @@ const AREAS = ['restaurante', 'enoturismo', 'eventos', 'club', 'alianzas', 'mark
 const TIPOS_C = ['operador', 'hotel', 'planner', 'etiqueta', 'empresa', 'evento', 'otro'];
 const ETAPAS_C = ['contacto', 'conversacion', 'propuesta', 'ganado', 'perdido'];
 const AREA_DE_TIPO = { evento: 'eventos', otro: 'alianzas' };   // everything else is an alliance
-const TIPO_NOMBRE = { operador: 'operador de tours', hotel: 'hotel', planner: 'wedding planner', etiqueta: 'etiqueta privada', empresa: 'empresa', evento: 'evento', otro: 'cliente' };
+const TIPO_NOMBRE = { operador: 'tour operator', hotel: 'hotel', planner: 'wedding planner', etiqueta: 'private label', empresa: 'company', evento: 'event', otro: 'client' };
 const TEMAS = ['personal', 'servicio', 'cocina', 'proveedores', 'clientes', 'eventos', 'otro'];
 const TIPOS = ['ingreso', 'ahorro', 'base'];
 const lista = (s) => (s || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
@@ -97,28 +97,28 @@ async function api(request, env, url, yo) {
   const mArch = p.match(/^\/archivos\/(\d+)$/);
   if (M === 'GET' && mArch) {
     const a = await env.DB.prepare('SELECT mime, datos FROM archivos WHERE id = ?').bind(+mArch[1]).first();
-    if (!a) return mal('No existe', 404);
+    if (!a) return mal('Not found', 404);
     return new Response(a.datos instanceof ArrayBuffer ? a.datos : new Uint8Array(a.datos), { headers: { 'content-type': a.mime, 'cache-control': 'private, max-age=86400' } });
   }
-  if (M === 'GET') return mal('No existe', 404);
+  if (M === 'GET') return mal('Not found', 404);
   const b = M === 'DELETE' ? {} : await request.json().catch(() => ({}));
 
   // Comments: anyone who can open the app.
   if (M === 'POST' && p === '/comentarios') {
-    const t = txt(b.texto, 1000); if (!t || !['iniciativa', 'logro'].includes(b.tipo) || !Number(b.ref_id)) return mal('Falta el comentario');
+    const t = txt(b.texto, 1000); if (!t || !['iniciativa', 'logro'].includes(b.tipo) || !Number(b.ref_id)) return mal('Write a comment');
     await env.DB.prepare('INSERT INTO comentarios (tipo, ref_id, texto, por, nombre, creado) VALUES (?,?,?,?,?,?)').bind(b.tipo, +b.ref_id, t, yo.email, yo.nombre, ahora()).run();
     return json({ ok: true });
   }
   const mCom = p.match(/^\/comentarios\/(\d+)$/);
   if (M === 'DELETE' && mCom) { await env.DB.prepare('DELETE FROM comentarios WHERE id = ? AND (por = ? OR ? = 1)').bind(+mCom[1], yo.email, yo.admin ? 1 : 0).run(); return json({ ok: true }); }
 
-  if (!yo.puede) return mal('Solo lectura', 403);
+  if (!yo.puede) return mal('Read only', 403);
 
   // ---- Private settings (admins who are not the director): monthly cost and margin.
   if (M === 'PUT' && p === '/ajustes') {
-    if (!yo.admin || yo.director) return mal('Solo dirección', 403);
+    if (!yo.admin || yo.director) return mal('Owner only', 403);
     const costo = num(b.costo_mensual), margen = num(b.margen);
-    if (costo == null || costo < 0 || margen == null || margen <= 0 || margen > 100) return mal('Revisa el costo y el margen');
+    if (costo == null || costo < 0 || margen == null || margen <= 0 || margen > 100) return mal('Check the cost and margin');
     await env.DB.batch([['costo_mensual', costo], ['margen', margen]].map(([k, v]) =>
       env.DB.prepare('INSERT INTO ajustes (k, v, actualizado, por) VALUES (?,?,?,?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, actualizado = excluded.actualizado, por = excluded.por').bind(k, String(v), ahora(), yo.email)));
     return json({ ok: true });
@@ -127,8 +127,8 @@ async function api(request, env, url, yo) {
   // ---- The restaurant in the team's hands. The director logs what was solved; an admin logs each time they stepped in.
   if (M === 'POST' && p === '/mando') {
     const tipo = b.tipo === 'intervencion' ? 'intervencion' : 'resuelto';
-    if (tipo === 'intervencion' && !yo.admin) return mal('Solo dirección registra sus intervenciones', 403);
-    const f = fecha(b.fecha) || hoyEn(env.TZ); if (f > hoyEn(env.TZ)) return mal('La fecha no puede ser futura');
+    if (tipo === 'intervencion' && !yo.admin) return mal('Only the owner logs his own interventions', 403);
+    const f = fecha(b.fecha) || hoyEn(env.TZ); if (f > hoyEn(env.TZ)) return mal('The date can\'t be in the future');
     await env.DB.prepare('INSERT INTO mando (tipo, fecha, tema, nota, por, nombre, creado) VALUES (?,?,?,?,?,?,?)')
       .bind(tipo, f, TEMAS.includes(b.tema) ? b.tema : 'otro', txt(b.nota, 400), yo.email, yo.nombre, ahora()).run();
     return json({ ok: true });
@@ -139,14 +139,14 @@ async function api(request, env, url, yo) {
   // ---- Initiatives
   if (M === 'POST' && p === '/iniciativas') {
     const carta = b.clave ? biblioteca.find((c) => c.clave === b.clave) : null;
-    if (b.clave && !carta) return mal('Esa idea no existe');
-    if (carta && (await env.DB.prepare(`SELECT id FROM iniciativas WHERE clave = ? AND etapa NOT IN ('cerrada')`).bind(carta.clave).first())) return mal('Ya tienes esta iniciativa');
+    if (b.clave && !carta) return mal('That idea does not exist');
+    if (carta && (await env.DB.prepare(`SELECT id FROM iniciativas WHERE clave = ? AND etapa NOT IN ('cerrada')`).bind(carta.clave).first())) return mal('You already have this initiative');
     // A suggestion from an admin who is not the director lands as an idea; so does anything past the cap.
     const sugerida = yo.admin && !yo.director;
     let etapa = sugerida || b.etapa === 'idea' ? 'idea' : 'planeacion';
     const tope = Number(env.TOPE_ACTIVAS) || 6; let aviso = '';
-    if (etapa === 'planeacion' && (await activas(env)) >= tope) { etapa = 'idea'; aviso = `Ya hay ${tope} iniciativas activas. Quedó como idea: cierra o pausa una para empezarla.`; }
-    const titulo = txt(carta ? carta.titulo : b.titulo, 120); if (!titulo) return mal('Falta el título');
+    if (etapa === 'planeacion' && (await activas(env)) >= tope) { etapa = 'idea'; aviso = `You already have ${tope} active initiatives. Saved as an idea: close or pause one to start it.`; }
+    const titulo = txt(carta ? carta.titulo : b.titulo, 120); if (!titulo) return mal('Enter a title');
     const area = AREAS.includes(carta?.area || b.area) ? carta?.area || b.area : 'restaurante', tipo = TIPOS.includes(carta?.tipo || b.tipo) ? carta?.tipo || b.tipo : 'ingreso';
     const r = await env.DB.prepare('INSERT INTO iniciativas (titulo, area, tipo, origen, clave, porque, etapa, creado, por, actualizado) VALUES (?,?,?,?,?,?,?,?,?,?)')
       .bind(titulo, area, tipo, sugerida ? 'sugerida' : carta ? 'biblioteca' : 'propia', carta?.clave || '', txt(carta ? carta.paga : b.porque, 600), etapa, ahora(), yo.email, ahora()).run();
@@ -160,39 +160,39 @@ async function api(request, env, url, yo) {
   if (mIni) {
     const id = +mIni[1], sub = mIni[2];
     const ini = await env.DB.prepare('SELECT * FROM iniciativas WHERE id = ?').bind(id).first();
-    if (!ini) return mal('No existe', 404);
+    if (!ini) return mal('Not found', 404);
     if (!sub && M === 'PATCH') {
       const set = [], val = [];
       if (b.etapa !== undefined) {
-        if (!ETAPAS.includes(b.etapa)) return mal('Etapa inválida');
+        if (!ETAPAS.includes(b.etapa)) return mal('Invalid stage');
         const tope = Number(env.TOPE_ACTIVAS) || 6;
         if (ACTIVAS.includes(b.etapa) && !ACTIVAS.includes(ini.etapa) && (await activas(env)) >= tope) return mal(`Ya hay ${tope} iniciativas activas. Cierra o pausa una primero.`, 409);
         set.push('etapa = ?'); val.push(b.etapa);
       }
-      if (b.titulo !== undefined) { const t = txt(b.titulo, 120); if (!t) return mal('Falta el título'); set.push('titulo = ?'); val.push(t); }
+      if (b.titulo !== undefined) { const t = txt(b.titulo, 120); if (!t) return mal('Enter a title'); set.push('titulo = ?'); val.push(t); }
       if (b.porque !== undefined) { set.push('porque = ?'); val.push(txt(b.porque, 600)); }
       if (b.area !== undefined && AREAS.includes(b.area)) { set.push('area = ?'); val.push(b.area); }
       if (b.tipo !== undefined && TIPOS.includes(b.tipo)) { set.push('tipo = ?'); val.push(b.tipo); }
       if (b.siguiente !== undefined) { set.push('siguiente = ?'); val.push(txt(b.siguiente, 200)); }
       if (b.siguiente_fecha !== undefined) { set.push('siguiente_fecha = ?'); val.push(fecha(b.siguiente_fecha)); }
       if (b.revisar !== undefined) { set.push('revisar = ?'); val.push(b.revisar ? 1 : 0); }
-      if (!set.length) return mal('Nada que cambiar');
+      if (!set.length) return mal('Nothing to change');
       await env.DB.prepare(`UPDATE iniciativas SET ${set.join(', ')}, actualizado = ? WHERE id = ?`).bind(...val, ahora(), id).run();
       return json({ ok: true });
     }
     if (!sub && M === 'DELETE') { await env.DB.batch([env.DB.prepare('DELETE FROM comentarios WHERE tipo = ? AND ref_id = ?').bind('iniciativa', id), env.DB.prepare('DELETE FROM iniciativas WHERE id = ?').bind(id)]); return json({ ok: true }); }
     if (sub === 'pasos' && M === 'POST') {
-      const t = txt(b.texto, 200); if (!t) return mal('Falta el hito');
+      const t = txt(b.texto, 200); if (!t) return mal('Enter a milestone');
       const o = await env.DB.prepare('SELECT COALESCE(MAX(orden), -1) + 1 o FROM pasos WHERE iniciativa_id = ?').bind(id).first();
       await env.DB.prepare('INSERT INTO pasos (iniciativa_id, texto, orden) VALUES (?,?,?)').bind(id, t, o.o).run(); return json({ ok: true });
     }
-    if (sub === 'medidas' && M === 'POST') { const m = medidaOk(b); if (!m.nombre) return mal('Falta el nombre'); await insMedida(env, id, m).run(); return json({ ok: true }); }
+    if (sub === 'medidas' && M === 'POST') { const m = medidaOk(b); if (!m.nombre) return mal('Enter a name'); await insMedida(env, id, m).run(); return json({ ok: true }); }
     if (sub === 'registros' && M === 'POST') {
-      const f = fecha(b.fecha) || hoyEn(env.TZ); if (f > hoyEn(env.TZ)) return mal('La fecha no puede ser futura');
+      const f = fecha(b.fecha) || hoyEn(env.TZ); if (f > hoyEn(env.TZ)) return mal('The date can\'t be in the future');
       const ids = new Set((await all(env, "SELECT id FROM medidas WHERE iniciativa_id = ? AND auto = ''", id)).map((m) => String(m.id))), valores = {};
       for (const [k, v] of Object.entries(b.valores || {})) if (ids.has(String(k)) && num(v) != null) valores[k] = num(v);
       const nota = txt(b.nota, 1000), impacto = num(b.impacto);
-      if (!nota && !Object.keys(valores).length && impacto == null) return mal('Escribe un número o una nota');
+      if (!nota && !Object.keys(valores).length && impacto == null) return mal('Enter a number or a note');
       const lote = [env.DB.prepare('INSERT INTO registros (iniciativa_id, fecha, nota, valores, impacto, por, creado) VALUES (?,?,?,?,?,?,?)').bind(id, f, nota, JSON.stringify(valores), impacto, yo.email, ahora())];
       if (b.siguiente !== undefined) lote.push(env.DB.prepare('UPDATE iniciativas SET siguiente = ?, siguiente_fecha = ?, actualizado = ? WHERE id = ?').bind(txt(b.siguiente, 200), fecha(b.siguiente_fecha), ahora(), id));
       // The first check-in on a plan means it is running.
@@ -208,7 +208,7 @@ async function api(request, env, url, yo) {
   }
   if (mPaso && M === 'DELETE') { await env.DB.prepare('DELETE FROM pasos WHERE id = ?').bind(+mPaso[1]).run(); return json({ ok: true }); }
   const mMed = p.match(/^\/medidas\/(\d+)$/);
-  if (mMed && M === 'PATCH') { const m = medidaOk(b); if (!m.nombre) return mal('Falta el nombre');
+  if (mMed && M === 'PATCH') { const m = medidaOk(b); if (!m.nombre) return mal('Enter a name');
     await env.DB.prepare('UPDATE medidas SET nombre = ?, unidad = ?, meta = ?, periodo = ?, modo = ?, sentido = ? WHERE id = ?').bind(m.nombre, m.unidad, m.meta, m.periodo, m.modo, m.sentido, +mMed[1]).run(); return json({ ok: true }); }
   if (mMed && M === 'DELETE') { await env.DB.prepare('DELETE FROM medidas WHERE id = ?').bind(+mMed[1]).run(); return json({ ok: true }); }
   const mReg = p.match(/^\/registros\/(\d+)$/);
@@ -217,28 +217,28 @@ async function api(request, env, url, yo) {
   // ---- Leads. Moving to "ganado" creates the win; moving out of it removes that automatic win again.
   const mCon = p.match(/^\/contactos(?:\/(\d+))?$/);
   if (mCon && (M === 'POST' || M === 'PATCH')) {
-    const id = mCon[1] ? +mCon[1] : null; if ((M === 'PATCH') !== !!id) return mal('No existe', 404);
+    const id = mCon[1] ? +mCon[1] : null; if ((M === 'PATCH') !== !!id) return mal('Not found', 404);
     const antes = id ? await env.DB.prepare('SELECT * FROM contactos WHERE id = ?').bind(id).first() : null;
-    if (id && !antes) return mal('No existe', 404);
+    if (id && !antes) return mal('Not found', 404);
     const c = { ...(antes || { tipo: 'otro', etapa: 'contacto' }) };
     for (const k of ['nombre', 'negocio', 'telefono', 'email', 'siguiente', 'nota']) if (b[k] !== undefined) c[k] = txt(b[k], k === 'nota' ? 800 : 160);
     if (b.tipo !== undefined) c.tipo = TIPOS_C.includes(b.tipo) ? b.tipo : 'otro';
-    if (b.etapa !== undefined) { if (!ETAPAS_C.includes(b.etapa)) return mal('Etapa inválida'); c.etapa = b.etapa; }
+    if (b.etapa !== undefined) { if (!ETAPAS_C.includes(b.etapa)) return mal('Invalid stage'); c.etapa = b.etapa; }
     if (b.valor !== undefined) c.valor = num(b.valor);
     if (b.siguiente_fecha !== undefined) c.siguiente_fecha = fecha(b.siguiente_fecha);
     if (b.iniciativa_id !== undefined) c.iniciativa_id = Number(b.iniciativa_id) || null;
-    if (!c.nombre && !c.negocio) return mal('Escribe el nombre o el negocio');
+    if (!c.nombre && !c.negocio) return mal('Enter the name or the business');
     const hoy = hoyEn(env.TZ), cerrado = ['ganado', 'perdido'].includes(c.etapa);
     c.cerrado = cerrado ? (antes && antes.etapa === c.etapa && antes.cerrado ? antes.cerrado : hoy) : '';
     if (cerrado) { c.siguiente = ''; c.siguiente_fecha = ''; }
     // The automatic win follows the stage.
     if (c.etapa === 'ganado' && !c.logro_id) {
-      const quien = c.negocio || c.nombre, detalle = `Ganado: ${TIPO_NOMBRE[c.tipo]}${c.valor ? `, valor estimado $${Math.round(c.valor).toLocaleString('es-MX')}` : ''}.${c.nota ? ' ' + c.nota : ''}`;
+      const quien = c.negocio || c.nombre, detalle = `Won: ${TIPO_NOMBRE[c.tipo]}${c.valor ? `, estimated value $${Math.round(c.valor).toLocaleString('en-US')}` : ''}.${c.nota ? ' ' + c.nota : ''}`;
       c.logro_id = (await env.DB.prepare('INSERT INTO logros (titulo, detalle, area, iniciativa_id, fecha, etapa, url, revisar, por, creado) VALUES (?,?,?,?,?,?,?,0,?,?)')
-        .bind(`Cliente ganado: ${quien}`, detalle, AREA_DE_TIPO[c.tipo] || 'alianzas', c.iniciativa_id, c.cerrado, 'resultado', '', yo.email, ahora()).run()).meta.last_row_id;
+        .bind(`Client won: ${quien}`, detalle, AREA_DE_TIPO[c.tipo] || 'alianzas', c.iniciativa_id, c.cerrado, 'resultado', '', yo.email, ahora()).run()).meta.last_row_id;
     } else if (c.etapa !== 'ganado' && c.logro_id && antes && antes.etapa === 'ganado') {
       const lg = await env.DB.prepare('SELECT titulo FROM logros WHERE id = ?').bind(c.logro_id).first();
-      if (lg && lg.titulo.startsWith('Cliente ganado:')) await env.DB.prepare('DELETE FROM logros WHERE id = ?').bind(c.logro_id).run();
+      if (lg && (lg.titulo.startsWith('Client won:') || lg.titulo.startsWith('Cliente ganado:'))) await env.DB.prepare('DELETE FROM logros WHERE id = ?').bind(c.logro_id).run();
       c.logro_id = null;
     }
     const v = [c.nombre || '', c.negocio || '', c.tipo, c.telefono || '', c.email || '', c.valor ?? null, c.etapa, c.siguiente || '', c.siguiente_fecha || '', c.iniciativa_id ?? null, c.nota || '', c.cerrado, c.logro_id ?? null];
@@ -256,15 +256,15 @@ async function api(request, env, url, yo) {
   // ---- Wins
   const mLog = p.match(/^\/logros(?:\/(\d+))?$/);
   if (mLog && (M === 'POST' || M === 'PATCH')) {
-    const id = mLog[1] ? +mLog[1] : null; if ((M === 'PATCH') !== !!id) return mal('No existe', 404);
-    const titulo = txt(b.titulo, 140); if (!titulo) return mal('Falta el título');
+    const id = mLog[1] ? +mLog[1] : null; if ((M === 'PATCH') !== !!id) return mal('Not found', 404);
+    const titulo = txt(b.titulo, 140); if (!titulo) return mal('Enter a title');
     let url_ = txt(b.url, 500); if (url_ && !/^https?:\/\//i.test(url_)) url_ = 'https://' + url_;
     const v = [titulo, txt(b.detalle, 1500), AREAS.includes(b.area) ? b.area : 'restaurante', Number(b.iniciativa_id) || null, fecha(b.fecha) || hoyEn(env.TZ),
       ['propuesta', 'marcha', 'resultado'].includes(b.etapa) ? b.etapa : 'marcha', url_];
     let archivo = undefined;
     if (b.foto && typeof b.foto === 'string') {
-      const m = b.foto.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/); if (!m) return mal('La foto no se pudo leer');
-      const bin = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)); if (bin.length > 1_400_000) return mal('La foto es demasiado grande');
+      const m = b.foto.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/); if (!m) return mal('Could not read the photo');
+      const bin = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)); if (bin.length > 1_400_000) return mal('The photo is too large');
       archivo = (await env.DB.prepare('INSERT INTO archivos (nombre, mime, datos, bytes, creado, por) VALUES (?,?,?,?,?,?)').bind('logro', m[1], bin, bin.length, ahora(), yo.email).run()).meta.last_row_id;
     } else if (b.foto === null) archivo = null;
     if (!id) {
@@ -276,7 +276,7 @@ async function api(request, env, url, yo) {
     return json({ ok: true });
   }
   if (mLog && mLog[1] && M === 'DELETE') { await env.DB.batch([env.DB.prepare('DELETE FROM comentarios WHERE tipo = ? AND ref_id = ?').bind('logro', +mLog[1]), env.DB.prepare('DELETE FROM logros WHERE id = ?').bind(+mLog[1])]); return json({ ok: true }); }
-  return mal('No existe', 404);
+  return mal('Not found', 404);
 }
 
 export default {
@@ -285,7 +285,7 @@ export default {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     const yo = await quien(request, env);
-    if (!yo) return mal('Abre Rumbo desde el Hub: apps.dosbuhos.com', 401);
-    try { return await api(request, env, url, yo); } catch (e) { console.log('api', url.pathname, String(e && e.stack || e)); return mal('Algo falló. Intenta de nuevo.', 500); }
+    if (!yo) return mal('Open Rumbo from the Hub: apps.dosbuhos.com', 401);
+    try { return await api(request, env, url, yo); } catch (e) { console.log('api', url.pathname, String(e && e.stack || e)); return mal('Something went wrong. Try again.', 500); }
   },
 };
