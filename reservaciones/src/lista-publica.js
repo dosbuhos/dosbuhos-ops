@@ -112,7 +112,7 @@ function contactos(x) {
     b.push(`<a class="b wa" href="https://wa.me/${dig.length === 10 ? `52${dig}` : dig}?text=${encodeURIComponent(hola)}" target="_blank" rel="noopener">WhatsApp</a>`);
   }
   if (correo) b.push(`<a class="b" href="mailto:${esc(correo)}?subject=${encodeURIComponent('Dos Búhos')}">Correo</a>`);
-  if (INBOX[x.fuente]) b.push(`<a class="b" href="${INBOX[x.fuente]}" target="_blank" rel="noopener">Responder en ${esc(x.fuente)}</a>`);
+  if (INBOX[x.fuente]) b.push(`<a class="b" href="${INBOX[x.fuente]}" target="_blank" rel="noopener">Responder en ${esc(x.fuente)} (solo Diana)</a>`);
   return b.join('');
 }
 

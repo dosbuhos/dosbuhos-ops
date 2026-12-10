@@ -298,7 +298,7 @@ test('routing: new ones get the team\'s first line (or whoever knows the person)
   const { d1 } = propia(), env = { DB: d1, HUB_SECRET: 's3cret' };
   const { asignarPorArea, repartir, EQUIPOS } = await import('../src/conversaciones.js');
   const { listaPublica, firmarLista, ligasEquipos } = await import('../src/lista-publica.js');
-  await guardar(d1, ['a', 'b', 'c', 'd', 'v'].map((x) => normalizar(exportada(x))));
+  await guardar(d1, ['a', 'b', 'c', 'd', 'v'].map((x) => normalizar(exportada(x, { source: 'Widget or Iframe' }))));   // Instagram ones always go to Diana (own test)
   const pon = (id, sql, ...b) => d1.prepare(`UPDATE conversaciones SET calificada=1, seguimiento=1, ${sql} WHERE id=?`).bind(...b, id).run();
   await pon('cb:a', "area='eventos', contacto='ana@example.com', nombre='Ana'");
   await pon('cb:b', "area='eventos', contacto='ANA@example.com', nombre='Ana', estado='contactado', asignado='melanie'");   // Melanie already knows Ana
@@ -326,7 +326,7 @@ test('routing: new ones get the team\'s first line (or whoever knows the person)
   assert.equal(await repartir(env, 'cb:d', { accion: 'ignorar', quien: 'Diana' }, AHORA), true);
   assert.deepEqual([(await detalle(env, 'cb:d')).estado, (await detalle(env, 'cb:d')).atiende], ['descartado', 'Diana']);
   // "Ya se atendió": closes saying who took care of it; with nobody, as not applicable. Never a one-tap discard.
-  await guardar(d1, ['y', 'z'].map((x) => normalizar(exportada(x))));
+  await guardar(d1, ['y', 'z'].map((x) => normalizar(exportada(x, { source: 'Widget or Iframe' }))));
   await pon('cb:y', "area='restaurante', contacto='', nombre='Yola'"); await pon('cb:z', "area='otro', contacto='', nombre='Zoe'");
   assert.equal(await repartir(env, 'cb:y', { accion: 'atendida', persona: 'diana', quien: 'Diana' }, AHORA), true);
   const y = await detalle(env, 'cb:y');
@@ -337,7 +337,7 @@ test('routing: new ones get the team\'s first line (or whoever knows the person)
   assert.deepEqual(EQUIPOS.reservas.gente, ['diana']);                                                     // reservations are Diana's
   // The card's dropdown: assigned on the spot and logged; "Sin asignar" stays unassigned (the sync leaves it alone).
   const { asignar } = await import('../src/conversaciones.js');
-  await guardar(d1, [normalizar(exportada('m'))]);
+  await guardar(d1, [normalizar(exportada('m', { source: 'Widget or Iframe' }))]);
   await pon('cb:m', "area='eventos', contacto='', nombre='Mar', estado='contactado', atiende='Melanie Harris'");
   await asignarPorArea(env, AHORA - 1000);
   assert.equal(await dueno('cb:m'), 'melanie');                                                            // she is already working it
@@ -375,4 +375,19 @@ test('a chat that continues ("<id>@1") joins its open conversation and brings it
   assert.deepEqual([p.seguimiento, p.motivo, p.actualizada], [1, 'Confirmarle si abren el 24', 900]);
   assert.equal((await r('cb:q@1')).unida_a, '');
   assert.equal(await unirContinuaciones(env, 1000), 0);                // once
+});
+
+test('Instagram and Messenger go to Diana by default, with a note saying why (Luis has no Meta inbox access)', async () => {
+  const { d1 } = propia(), env = { DB: d1 };
+  const { asignarPorArea } = await import('../src/conversaciones.js');
+  await guardar(d1, ['ig', 'ms', 'wd'].map((x) => normalizar(exportada(x))));
+  const pon = (id, sql) => d1.prepare(`UPDATE conversaciones SET calificada=1, seguimiento=1, ${sql} WHERE id=?`).bind(id).run();
+  await pon('cb:ig', "area='eventos', fuente='Instagram', nombre='Ivo'");
+  await pon('cb:ms', "area='restaurante', fuente='Messenger', nombre='Mia', estado='contactado', atiende='Luis Quezada'");
+  await pon('cb:wd', "area='eventos', fuente='Widget or Iframe', nombre='Wes'");
+  await asignarPorArea(env, AHORA);
+  const ig = await detalle(env, 'cb:ig'), ms = await detalle(env, 'cb:ms'), wd = await detalle(env, 'cb:wd');
+  assert.deepEqual([ig.asignado, ms.asignado, wd.asignado], ['diana', 'diana', 'luis']);
+  assert.match(ig.historial[0].nota, /Instagram solo se contesta desde la bandeja de Meta.*que le pregunte a Luis Quezada/);
+  assert.doesNotMatch(ms.historial[0].nota, /pregunte/);                    // restaurant is already Diana's team
 });

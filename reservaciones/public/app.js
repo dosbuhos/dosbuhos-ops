@@ -794,7 +794,7 @@ function botonesContacto(x, { corto = false } = {}) {
     b.push(`<a class="btn wa" href="https://wa.me/${wa}?text=${encodeURIComponent(hola)}" target="_blank" rel="noopener" aria-label="WhatsApp">${IC.chat}<span class="t">WhatsApp</span></a>`);
   }
   if (correo) b.push(`<a class="btn" href="${esc(ligaCorreo(correo, 'Dos Búhos'))}"${atrCorreo()} aria-label="Correo">${IC.correo}<span class="t">Correo</span></a>`);
-  if (INBOX[x.fuente]) b.push(`<a class="btn inbox" href="${INBOX[x.fuente]}" target="_blank" rel="noopener">${IC.externo}${corto ? x.fuente : `Responder en ${x.fuente}`}</a>`);
+  if (INBOX[x.fuente]) b.push(`<a class="btn inbox" href="${INBOX[x.fuente]}" target="_blank" rel="noopener">${IC.externo}${corto ? `${x.fuente} · Diana` : `Responder en ${x.fuente} (solo Diana)`}</a>`);   // only Diana has Meta inbox access
   return b.join('');
 }
 

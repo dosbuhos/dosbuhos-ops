@@ -304,14 +304,28 @@ export async function unirContinuaciones(env, ahora = Date.now()) {
  *  the team member already working it (their name is on its last update), else whoever on the team already handles
  *  this person, else the team's first line (Eventos: Luis). One a person deliberately left "Sin asignar" stays so.
  *  Runs with every sync. */
+// Instagram and Messenger can only be answered from the Meta inbox, and only Diana has access to it (Luis can't log in,
+// Eric, 10 Dec 2026). So she owns every one by default and is the go-between: she asks the team what to say, or gets
+// the person's WhatsApp and hands it over. A person can still reassign it by hand.
+export const SOLO_META = new Set(['Instagram', 'Messenger']);
+export const notaMeta = (fuente, e) => {
+  const base = `Asignada a Diana González: ${fuente} solo se contesta desde la bandeja de Meta, y Diana es quien tiene acceso.`;
+  const otro = e?.primero && e.primero !== 'diana' ? EQUIPO[e.primero] : '';
+  return otro ? `${base} Es de ${e.nombre}: que le pregunte a ${otro} qué responder, o que pida su WhatsApp y se lo pase.` : base;
+};
 export async function asignarPorArea(env, ahora = Date.now()) {
   const db = env.DB;
-  const filas = (await db.prepare(`SELECT id, area, contacto, atiende FROM conversaciones WHERE asignado = '' AND unida_a = '' AND NOT (ruta_en IS NULL AND ruta_por <> '')
+  const filas = (await db.prepare(`SELECT id, area, contacto, atiende, fuente FROM conversaciones WHERE asignado = '' AND unida_a = '' AND NOT (ruta_en IS NULL AND ruta_por <> '')
     AND (seguimiento = 1 OR estado <> '') AND ${ABIERTA}`).all()).results;
   const clave = Object.fromEntries(Object.entries(EQUIPO).map(([k, n]) => [n.toLowerCase(), k]));
   const cambios = [];
   for (const f of filas) {
     const e = EQUIPOS[equipoDe(f.area)];
+    if (SOLO_META.has(f.fuente)) {
+      cambios.push(db.prepare("UPDATE conversaciones SET asignado='diana' WHERE id=? AND asignado=''").bind(f.id));
+      cambios.push(db.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)').bind(f.id, '', notaMeta(f.fuente, e), 'Pulso', ahora));
+      continue;
+    }
     if (!e?.primero) continue;
     let q = clave[String(f.atiende || '').trim().toLowerCase()] || '';
     if (!e.gente.includes(q)) q = '';
@@ -322,11 +336,12 @@ export async function asignarPorArea(env, ahora = Date.now()) {
   // Someone on the team already answered it (the reply went out from their address, or they updated it): it is theirs
   // and it leaves "Por repartir" on its own (Eric, 6 Dec 2026). A conversation a person sent back to "Sin asignar" is
   // left alone.
-  const contestadas = (await db.prepare(`SELECT id, atiende FROM conversaciones WHERE ruta_en IS NULL AND ruta_por = '' AND unida_a = '' AND atiende <> ''
+  const contestadas = (await db.prepare(`SELECT id, atiende, fuente FROM conversaciones WHERE ruta_en IS NULL AND ruta_por = '' AND unida_a = '' AND atiende <> ''
     AND (seguimiento = 1 OR estado <> '') AND ${ABIERTA}`).all()).results;
   const mov = [];
   for (const f of contestadas) {
     const q = clave[String(f.atiende).trim().toLowerCase()]; if (!q) continue;
+    if (SOLO_META.has(f.fuente) && q !== 'diana') continue;   // Instagram stays with Diana even if someone else updated it
     mov.push(db.prepare('UPDATE conversaciones SET asignado=?, ruta_en=?, ruta_por=? WHERE id=? AND ruta_en IS NULL').bind(q, ahora, `Pulso: ya contestó ${EQUIPO[q]}`, f.id));
     mov.push(db.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)').bind(f.id, '', `Asignada a ${EQUIPO[q]}: ya le contestó`, 'Pulso', ahora));
   }
