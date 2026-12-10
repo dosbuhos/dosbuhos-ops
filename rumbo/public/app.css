@@ -154,3 +154,32 @@ label.c textarea { min-height: 84px; resize: vertical; } .dos { display: grid; g
 .estrella { color: var(--gold); margin-right: 6px; font-size: 1.05em; }
 .card.destacada { border-left: 4px solid var(--gold); background: color-mix(in srgb, var(--gold) 9%, var(--card)); }
 .grupo.prioridad > h3 { color: color-mix(in srgb, var(--warn) 80%, var(--text)); }
+
+/* ---- Eric's scorecard, Monday report, monthly close, tracker ---- */
+.score5 { width: 104px; height: 104px; border-radius: 50%; border: 9px solid var(--soft); display: grid; place-content: center; text-align: center; flex: none; }
+.score5 b { font-size: 2rem; font-weight: 700; letter-spacing: -.03em; line-height: 1; } .score5 span { font-size: .68rem; color: var(--muted); margin-top: 2px; }
+.score5.alto { border-color: color-mix(in srgb, var(--ok) 55%, var(--soft)); } .score5.bajo { border-color: color-mix(in srgb, var(--warn) 55%, var(--soft)); }
+.lectura { margin-top: 10px; padding: 9px 11px; border-radius: 10px; font-size: .88rem; font-weight: 600; background: var(--soft); }
+.lectura.bien { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); } .lectura.mal { background: color-mix(in srgb, var(--bad) 10%, transparent); color: var(--bad); }
+.chip.malo { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
+.chip.nota { font-variant-numeric: tabular-nums; } .chip.nota.n5, .chip.nota.n4 { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+.chip.nota.n2, .chip.nota.n1 { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); }
+.kpi { padding: 11px 0; border-top: 1px solid var(--rule); display: grid; gap: 5px; } .kpi:first-of-type { border-top: 0; padding-top: 0; }
+.kpi .r { display: flex; justify-content: space-between; align-items: start; gap: 10px; } .kpi .r b { font-weight: 600; line-height: 1.3; }
+.kpi .num { display: inline-block; min-width: 22px; color: var(--muted); font-weight: 600; font-size: .8rem; }
+.kpi .v b { font-size: 1.1rem; font-weight: 700; letter-spacing: -.01em; } .kpi .pie { font-size: .76rem; color: var(--muted); }
+.card.alerta { border-color: color-mix(in srgb, var(--bad) 35%, var(--rule)); background: color-mix(in srgb, var(--bad) 5%, var(--card)); } .card.alerta h2 { color: var(--bad); }
+.tabla { width: 100%; border-collapse: collapse; font-size: .88rem; } .tabla th, .tabla td { padding: 7px 4px; border-top: 1px solid var(--rule); text-align: right; vertical-align: top; }
+.tabla thead th { border-top: 0; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 650; }
+.tabla th:first-child, .tabla td:first-child { text-align: left; } .tabla tbody th { font-weight: 600; }
+.tabla td.sube { color: var(--ok); font-weight: 600; } .tabla td.baja { color: var(--bad); font-weight: 600; }
+.tabla td:nth-child(2):not(:last-child) { text-align: left; }
+.pares { margin: 0; display: grid; gap: 10px; } .pares.dos { grid-template-columns: 1fr 1fr; gap: 12px 14px; } .pares dt { font-size: .76rem; color: var(--muted); font-weight: 600; } .pares dd { margin: 2px 0 0; font-weight: 600; }
+.auto { font-size: .66rem; font-weight: 650; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--soft); border-radius: 999px; padding: 1px 6px; vertical-align: 1px; }
+ol.num { counter-reset: n; display: grid; gap: 6px; } ol.num li { counter-increment: n; display: grid; grid-template-columns: 22px 1fr; } ol.num li::before { content: counter(n) "."; color: var(--muted); font-weight: 650; }
+.seg.semanas a { flex: none; min-height: 36px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--rule); background: var(--card); color: var(--muted); font-size: .875rem; font-weight: 600; display: inline-flex; align-items: center; }
+.seg.semanas a.on { background: var(--text); color: var(--card); border-color: var(--text); }
+dialog .cuerpo h3 { margin: 6px 0 -6px; }
+input.campo { font-size: 1rem; color: var(--text); background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; min-height: var(--tap); width: 100%; min-width: 0; }
+.ayuda { display: grid; grid-template-columns: 64px 1fr 132px; gap: 8px; align-items: center; } .ayuda b { font-size: .85rem; }
+@media (max-width: 420px) { .ayuda { grid-template-columns: 1fr 132px; } .ayuda b { grid-column: 1 / -1; margin-bottom: -4px; } }

@@ -52,7 +52,7 @@
   },
   {
    "t": "Growth",
-   "d": "Propose, launch and measure revenue initiatives: promotions, packages, experiences, suggestive selling and conversion. Always have several at different stages."
+   "d": "Propose, launch and measure revenue initiatives: promotions, packages, experiences, suggestive selling and conversion. At most 10 active at once; a Live initiative with no measured revenue in 60 days gets killed or redesigned; every finished one leaves a lesson."
   },
   {
    "t": "Wine club",
@@ -79,29 +79,29 @@
   {
    "t": "Growth",
    "p": 40,
-   "d": "Restaurant, wine tourism and events sales, net club sign-ups and spend per guest."
+   "d": "Restaurant and wine tourism revenue, events with an F&B package, net club sign-ups, spend per guest (KPIs 1–5)."
   },
   {
    "t": "Commercial activity",
    "p": 30,
-   "d": "Promotions launched, partner meetings, partners activated, event packages and initiatives running."
+   "d": "Launches, partner meetings, partners activated, event packages, active initiatives, club conversion (KPIs 6–11)."
   },
   {
    "t": "Guest experience",
    "p": 20,
-   "d": "New five-star reviews, Google rating and complaints resolved within 48 hours."
+   "d": "New five-star reviews, Google rating, complaints resolved within 48 hours (KPIs 12–14)."
   },
   {
    "t": "Financial discipline",
    "p": 10,
-   "d": "Food cost, beverage cost, payroll over sales and inventory variance."
+   "d": "Food cost, beverage cost, F&B labor, inventory variance (KPIs 15–18)."
   }
  ],
  "ritmo": [
+  "Every Monday before 12:00: the one-page weekly report to Eric. If it takes more than 20 minutes, the data system is wrong, not the report.",
   "Every Monday: review the next 60 days of bookings and put an action on every empty week.",
-  "Every week: one check-in per running initiative.",
-  "Every week: what the team handled without escalating, and the peso impact of each initiative (an estimate is fine).",
-  "Every month: review the initiatives with Eric, close the ones that aren't working and adopt the next one.",
-  "Every quarter: the full scorecard against its targets."
+  "Every week: one check-in per live initiative, with its peso impact (an estimate is fine), and what the team handled without escalating.",
+  "Last Friday of the month: the monthly close (costs, events, complaints, Google rating) and every initiative updated, for the monthly review with Eric.",
+  "Every quarter: the KPI scorecard, each section rated 1–5 and weighted 40/30/20/10. The first quarter sets the baselines."
  ]
 }

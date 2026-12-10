@@ -23,8 +23,10 @@
     "DIRECTOR_EMAILS": "michael@dosbuhos.com",
     // Always admins here, besides Hub admins (comma separated): they comment, suggest initiatives and edit targets.
     "ADMIN_EMAILS": "cabosari@dosbuhos.com",
-    // At most this many initiatives in Planeación or En marcha at once, so things get finished.
-    "TOPE_ACTIVAS": "6"
+    // At most this many initiatives in Planning or Live at once (Eric's tracker rule: 8–10 active, more is scatter).
+    "TOPE_ACTIVAS": "10",
+    // The day Eric's KPI scorecard starts counting (the first Monday report covers this week). Its first quarter sets the baselines.
+    "SCORECARD_DESDE": "2026-12-07"
   }
   // Secrets (Worker → Settings → Variables and Secrets):
   //   None. HUB_SECRET comes from HUB_SESSION_SECRET in the Secrets Store.

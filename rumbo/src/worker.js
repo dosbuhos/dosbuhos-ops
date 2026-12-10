@@ -2,8 +2,9 @@
 // Served behind the Hub at /rumbo/. The scoring rules live in src/score.js; the ideas library in src/data/biblioteca.json.
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
-import { calificar, general, lectura, hoyEn, masDias, ETAPAS, ACTIVAS, VENTANA } from './score.js';
-import { club } from './club.js';
+import { calificar, general, lectura, hoyEn, masDias, dias, ETAPAS, ACTIVAS, VENTANA } from './score.js';
+import { club, clubDias } from './club.js';
+import { tablero, lectura as lecturaQ, trimestre, lunes, mesDeSemana } from './kpis.js';
 import biblioteca from './data/biblioteca.json';
 import rol from './data/rol.json';
 
@@ -21,6 +22,8 @@ const txt = (v, max = 400) => String(v ?? '').trim().slice(0, max);
 const fecha = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '');
 const num = (v) => (v === '' || v == null || isNaN(Number(v)) ? null : Number(v));
 const ahora = () => new Date().toISOString();
+const jparse = (s, d = {}) => { try { return JSON.parse(s || ''); } catch { return d; } };
+const TOPE = (env) => Number(env.TOPE_ACTIVAS) || 10;
 
 // Who is asking. Fails closed: without the Hub's signature nothing is served (the workers.dev address is public).
 async function quien(request, env) {
@@ -45,6 +48,8 @@ async function estado(env, yo) {
     all(env, 'SELECT * FROM comentarios ORDER BY id'), club(env, hoy),
     all(env, 'SELECT * FROM mando WHERE fecha >= ? ORDER BY fecha DESC, id DESC', masDias(hoy, -120)),
     all(env, 'SELECT * FROM contactos ORDER BY id DESC')]);
+  const [reps, cier, bases, cd] = await Promise.all([all(env, 'SELECT * FROM reportes ORDER BY semana DESC'), all(env, 'SELECT * FROM cierres ORDER BY mes DESC'),
+    all(env, 'SELECT * FROM kpi_base'), clubDias(env, trimestre(masDias(trimestre(hoy).inicio, -1)).inicio)]);
   const autos = cl ? { club_altas: cl.altas, club_neto: cl.neto } : {};
   for (const r of registros) { try { r.valores = JSON.parse(r.valores || '{}'); } catch { r.valores = {}; } }
   const por = (rows, k) => rows.reduce((m, r) => (m.set(r[k], [...(m.get(r[k]) || []), r]), m), new Map());
@@ -54,6 +59,12 @@ async function estado(env, yo) {
     o.score = calificar(o, hoy, autos);
     o.medidas = o.medidas.map((m) => ({ ...m, lectura: lectura(m, o.registros, hoy, autos) }));
     o.logros = logros.filter((l) => l.iniciativa_id === i.id).length;
+    // Tracker columns: actual revenue (check-in impact plus won leads), estimated margin, and the 60-day rule.
+    o.real = registros.filter((r) => r.iniciativa_id === i.id).reduce((a, r) => a + (r.impacto || 0), 0)
+      + contactos.filter((c) => c.iniciativa_id === i.id && c.etapa === 'ganado').reduce((a, c) => a + (c.valor || 0), 0);
+    o.margenEst = o.real > 0 && o.costo != null ? Math.round(100 * (o.real - o.costo) / o.real) : null;
+    o.diasVivo = i.etapa === 'marcha' && i.lanzada ? dias(i.lanzada, hoy) : null;
+    o.sin60 = o.diasVivo != null && o.diasVivo >= 60 && o.real <= 0 && i.tipo !== 'base';
     return o;
   });
   // Money made or saved, as estimated at each check-in: last 28 days and since the start, split by the initiative's type.
@@ -81,8 +92,28 @@ async function estado(env, yo) {
   // The restaurant in the team's hands: what they solved without escalating vs. each time Eric stepped in, last 28 days.
   const m28 = mando.filter((m) => m.fecha >= desde), res = m28.filter((m) => m.tipo === 'resuelto').length, inter = m28.length - res;
   const autonomia = { resueltos: res, intervenciones: inter, pct: m28.length ? Math.round(100 * res / m28.length) : null, meta: 95, recientes: mando.slice(0, 30) };
-  return { hoy, ventana: VENTANA, yo, iniciativas, logros, comentarios, club: cl, score: general(iniciativas, hoy, autos), impacto, cobertura, autonomia, contactos, tiposContacto: TIPOS_C, temas: TEMAS,
-    tope: Number(env.TOPE_ACTIVAS) || 6, activas: iniciativas.filter((i) => ACTIVAS.includes(i.etapa)).length, biblioteca, rol, areas: AREAS };
+  // ---- Eric's scorecard (src/kpis.js), fed by the Monday reports, the monthly closes, the club and the CRM.
+  const reportes = reps.map((r) => ({ ...r, datos: jparse(r.datos) })), cierres = cier.map((c) => ({ ...c, datos: jparse(c.datos) }));
+  const visitantesMes = {};
+  for (const r of reportes) { const v = Number(r.datos.visitantes); if (v) { const m = mesDeSemana(r.semana); visitantesMes[m] = (visitantesMes[m] || 0) + v; } }
+  const ctx = { reportes: reportes.map((r) => ({ semana: r.semana, ...r.datos })), cierres, club: cd, iniciativas: inis, contactos, desde: fecha(env.SCORECARD_DESDE),
+    bases: Object.fromEntries(bases.map((b) => [b.kpi, b.base])), visitantesMes };
+  const tb = tablero(ctx, hoy), qAnt = trimestre(masDias(trimestre(hoy).inicio, -1)), tbAnt = tablero(ctx, qAnt.fin);
+  // The Monday report: the week that ended last Sunday, due Monday before noon. Automatic lines are filled here.
+  const semanaDebida = masDias(lunes(hoy), -7);
+  const sumDias = (dd, a, b) => Object.entries(dd || {}).filter(([d]) => d >= a && d <= b).reduce((x, [, k]) => x + k, 0);
+  const autoReporte = (sem) => { const fin = masDias(sem, 6);
+    return { club: cd ? sumDias(cd.altas, sem, fin) : null, clubMes: cd ? sumDias(cd.altas, fin.slice(0, 7) + '-01', fin) : null,
+      socios: contactos.filter((c) => c.etapa === 'ganado' && ['operador', 'hotel', 'planner'].includes(c.tipo) && c.cerrado >= sem && c.cerrado <= fin).map((c) => c.negocio || c.nombre),
+      lanzadas: inis.filter((i) => i.lanzada >= sem && i.lanzada <= fin).map((i) => i.titulo),
+      logros: logros.filter((l) => l.fecha >= sem && l.fecha <= fin).map((l) => l.titulo) }; };
+  const desdeSc = fecha(env.SCORECARD_DESDE) || '0000';
+  const semanas = [...new Set([semanaDebida, lunes(hoy), ...reportes.map((r) => r.semana)])].filter((x) => x >= lunes(desdeSc === '0000' ? '2000-01-03' : desdeSc)).sort().reverse().slice(0, 16);
+  const informes = semanas.map((s) => { const r = reportes.find((x) => x.semana === s);
+    return { semana: s, datos: r ? r.datos : {}, enviado: r ? r.enviado : '', actualizado: r ? r.actualizado : '', auto: autoReporte(s) }; });
+  return { hoy, ventana: VENTANA, yo, desde: fecha(env.SCORECARD_DESDE), tablero: tb, tableroAnt: tbAnt, lecturaQ: lecturaQ(tb, tbAnt), informes, semanaDebida, cierres: cierres.slice(0, 12),
+    enCurso: inis.filter((i) => i.etapa === 'marcha').map((i) => i.titulo), iniciativas, logros, comentarios, club: cl, score: general(iniciativas, hoy, autos), impacto, cobertura, autonomia, contactos, tiposContacto: TIPOS_C, temas: TEMAS,
+    tope: TOPE(env), activas: iniciativas.filter((i) => ACTIVAS.includes(i.etapa)).length, biblioteca, rol, areas: AREAS };
 }
 
 async function activas(env) { return (await env.DB.prepare(`SELECT COUNT(*) n FROM iniciativas WHERE etapa IN ('planeacion','marcha')`).first()).n; }
@@ -136,6 +167,42 @@ async function api(request, env, url, yo) {
   const mMando = p.match(/^\/mando\/(\d+)$/);
   if (mMando && M === 'DELETE') { await env.DB.prepare('DELETE FROM mando WHERE id = ? AND (por = ? OR ? = 1)').bind(+mMando[1], yo.email, yo.admin ? 1 : 0).run(); return json({ ok: true }); }
 
+  // ---- The Monday report and the monthly close. Numbers only where numbers go; text is trimmed.
+  const mRep = p.match(/^\/reportes\/(\d{4}-\d{2}-\d{2})$/);
+  if (mRep && M === 'PUT') {
+    const sem = mRep[1]; if (lunes(sem) !== sem || sem > hoyEn(env.TZ)) return mal('Pick the Monday of a week that has started');
+    const d = b.datos || {}, v = d.ventas || {};
+    const datos = { ventas: { restaurante: num(v.restaurante), enoturismo: num(v.enoturismo), eventos: num(v.eventos) },
+      cubiertos: num(d.cubiertos), visitantes: num(d.visitantes), resenas: num(d.resenas), resenas_5: num(d.resenas_5), reuniones: num(d.reuniones),
+      promociones: txt(d.promociones, 600),
+      ganados: [0, 1, 2].map((i) => txt((d.ganados || [])[i], 300)), problemas: [0, 1, 2].map((i) => txt((d.problemas || [])[i], 300)),
+      ayuda: (d.ayuda || []).slice(0, 6).map((x) => ({ de: txt(x.de, 40), que: txt(x.que, 300), cuando: fecha(x.cuando) })).filter((x) => x.que) };
+    const antes = await env.DB.prepare('SELECT enviado FROM reportes WHERE semana = ?').bind(sem).first();
+    const enviado = b.enviar ? (antes && antes.enviado) || ahora() : (antes ? antes.enviado : '');
+    await env.DB.prepare('INSERT INTO reportes (semana, datos, enviado, por, actualizado) VALUES (?,?,?,?,?) ON CONFLICT(semana) DO UPDATE SET datos = excluded.datos, enviado = excluded.enviado, por = excluded.por, actualizado = excluded.actualizado')
+      .bind(sem, JSON.stringify(datos), enviado, yo.email, ahora()).run();
+    return json({ ok: true, enviado });
+  }
+  const mCie = p.match(/^\/cierres\/(\d{4}-\d{2})$/);
+  if (mCie && M === 'PUT') {
+    const mes = mCie[1]; if (mes > hoyEn(env.TZ).slice(0, 7)) return mal('That month has not started');
+    const d = b.datos || {}, campos = ['costo_alimentos', 'costo_bebidas', 'nomina', 'merma', 'eventos', 'eventos_paquete', 'paquetes', 'quejas', 'quejas_resueltas', 'google'];
+    const datos = Object.fromEntries(campos.map((k) => [k, num(d[k])]));
+    if (datos.google != null && (datos.google < 1 || datos.google > 5)) return mal('The Google rating goes from 1 to 5');
+    if (datos.quejas_resueltas != null && datos.quejas != null && datos.quejas_resueltas > datos.quejas) return mal('Resolved complaints can’t be more than complaints received');
+    await env.DB.prepare('INSERT INTO cierres (mes, datos, por, actualizado) VALUES (?,?,?,?) ON CONFLICT(mes) DO UPDATE SET datos = excluded.datos, por = excluded.por, actualizado = excluded.actualizado')
+      .bind(mes, JSON.stringify(datos), yo.email, ahora()).run();
+    return json({ ok: true });
+  }
+  const mBase = p.match(/^\/bases\/(\d+)$/);
+  if (mBase && M === 'PUT') {
+    if (!yo.admin || yo.director) return mal('Owner only', 403);
+    const base = num(b.base);
+    if (base == null) await env.DB.prepare('DELETE FROM kpi_base WHERE kpi = ?').bind(+mBase[1]).run();
+    else await env.DB.prepare('INSERT INTO kpi_base (kpi, base, por, actualizado) VALUES (?,?,?,?) ON CONFLICT(kpi) DO UPDATE SET base = excluded.base, por = excluded.por, actualizado = excluded.actualizado').bind(+mBase[1], base, yo.email, ahora()).run();
+    return json({ ok: true });
+  }
+
   // ---- Initiatives
   if (M === 'POST' && p === '/iniciativas') {
     const carta = b.clave ? biblioteca.find((c) => c.clave === b.clave) : null;
@@ -144,7 +211,7 @@ async function api(request, env, url, yo) {
     // A suggestion from an admin who is not the director lands as an idea; so does anything past the cap.
     const sugerida = yo.admin && !yo.director;
     let etapa = sugerida || b.etapa === 'idea' ? 'idea' : 'planeacion';
-    const tope = Number(env.TOPE_ACTIVAS) || 6; let aviso = '';
+    const tope = TOPE(env); let aviso = '';
     if (etapa === 'planeacion' && (await activas(env)) >= tope) { etapa = 'idea'; aviso = `You already have ${tope} active initiatives. Saved as an idea: close or pause one to start it.`; }
     const titulo = txt(carta ? carta.titulo : b.titulo, 120); if (!titulo) return mal('Enter a title');
     const area = AREAS.includes(carta?.area || b.area) ? carta?.area || b.area : 'restaurante', tipo = TIPOS.includes(carta?.tipo || b.tipo) ? carta?.tipo || b.tipo : 'ingreso';
@@ -165,9 +232,11 @@ async function api(request, env, url, yo) {
       const set = [], val = [];
       if (b.etapa !== undefined) {
         if (!ETAPAS.includes(b.etapa)) return mal('Invalid stage');
-        const tope = Number(env.TOPE_ACTIVAS) || 6;
-        if (ACTIVAS.includes(b.etapa) && !ACTIVAS.includes(ini.etapa) && (await activas(env)) >= tope) return mal(`Ya hay ${tope} iniciativas activas. Cierra o pausa una primero.`, 409);
+        const tope = TOPE(env);
+        if (ACTIVAS.includes(b.etapa) && !ACTIVAS.includes(ini.etapa) && (await activas(env)) >= tope) return mal(`You already have ${tope} active initiatives. Close or pause one first.`, 409);
         set.push('etapa = ?'); val.push(b.etapa);
+        // Going Live stamps the launch date the 60-day rule counts from.
+        if (b.etapa === 'marcha' && !ini.lanzada && b.lanzada === undefined) { set.push('lanzada = ?'); val.push(hoyEn(env.TZ)); }
       }
       if (b.titulo !== undefined) { const t = txt(b.titulo, 120); if (!t) return mal('Enter a title'); set.push('titulo = ?'); val.push(t); }
       if (b.porque !== undefined) { set.push('porque = ?'); val.push(txt(b.porque, 600)); }
@@ -176,6 +245,10 @@ async function api(request, env, url, yo) {
       if (b.siguiente !== undefined) { set.push('siguiente = ?'); val.push(txt(b.siguiente, 200)); }
       if (b.siguiente_fecha !== undefined) { set.push('siguiente_fecha = ?'); val.push(fecha(b.siguiente_fecha)); }
       if (b.revisar !== undefined) { set.push('revisar = ?'); val.push(b.revisar ? 1 : 0); }
+      if (b.meta_ingreso !== undefined) { set.push('meta_ingreso = ?'); val.push(num(b.meta_ingreso)); }
+      if (b.costo !== undefined) { set.push('costo = ?'); val.push(num(b.costo)); }
+      if (b.lanzada !== undefined) { set.push('lanzada = ?'); val.push(fecha(b.lanzada)); }
+      if (b.leccion !== undefined) { set.push('leccion = ?'); val.push(txt(b.leccion, 1500)); }
       if (!set.length) return mal('Nothing to change');
       await env.DB.prepare(`UPDATE iniciativas SET ${set.join(', ')}, actualizado = ? WHERE id = ?`).bind(...val, ahora(), id).run();
       return json({ ok: true });
@@ -196,7 +269,7 @@ async function api(request, env, url, yo) {
       const lote = [env.DB.prepare('INSERT INTO registros (iniciativa_id, fecha, nota, valores, impacto, por, creado) VALUES (?,?,?,?,?,?,?)').bind(id, f, nota, JSON.stringify(valores), impacto, yo.email, ahora())];
       if (b.siguiente !== undefined) lote.push(env.DB.prepare('UPDATE iniciativas SET siguiente = ?, siguiente_fecha = ?, actualizado = ? WHERE id = ?').bind(txt(b.siguiente, 200), fecha(b.siguiente_fecha), ahora(), id));
       // The first check-in on a plan means it is running.
-      if (ini.etapa === 'planeacion' && b.arrancar) lote.push(env.DB.prepare("UPDATE iniciativas SET etapa = 'marcha' WHERE id = ?").bind(id));
+      if (ini.etapa === 'planeacion' && b.arrancar) lote.push(env.DB.prepare("UPDATE iniciativas SET etapa = 'marcha', lanzada = CASE WHEN lanzada = '' THEN ? ELSE lanzada END WHERE id = ?").bind(hoyEn(env.TZ), id));
       await env.DB.batch(lote); return json({ ok: true });
     }
   }

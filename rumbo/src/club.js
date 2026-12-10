@@ -20,3 +20,16 @@ export async function club(env, hoy) {
     return { altas: a.n, bajas: b.n, neto: a.n - b.n, activos: act.n, porMes, ultima: ult.f || '', desde };
   } catch (e) { console.log('club:', String(e)); return null; }
 }
+
+// Sign-ups and cancellations per day since `desde` (YYYY-MM-DD), for the scorecard and the Monday report.
+export async function clubDias(env, desde) {
+  if (!env.CLUB) return null;
+  try {
+    const base = 'FROM subscriptions s JOIN members m ON m.id = s.member_id WHERE m.merged_into IS NULL';
+    const [a, b] = await Promise.all([
+      env.CLUB.prepare(`SELECT substr(s.start_date,1,10) d, COUNT(*) n ${base} AND substr(s.start_date,1,10) >= ? GROUP BY d`).bind(desde).all(),
+      env.CLUB.prepare(`SELECT substr(s.ended_on,1,10) d, COUNT(*) n ${base} AND s.status = 'canceled' AND substr(COALESCE(s.ended_on,''),1,10) >= ? GROUP BY d`).bind(desde).all(),
+    ]);
+    return { altas: Object.fromEntries(a.results.map((r) => [r.d, r.n])), bajas: Object.fromEntries(b.results.map((r) => [r.d, r.n])) };
+  } catch (e) { console.log('clubDias:', String(e)); return null; }
+}
