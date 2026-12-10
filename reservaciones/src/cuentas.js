@@ -108,6 +108,11 @@ export function sueltasPorDia(L, desde, hasta) {
   return out;
 }
 
+/** People who are not guests in this ranking (former consultant, house bookings under her name). Matched by name,
+ *  accents and case ignored (Eric, 10 Dec 2026). */
+const NO_SON_CLIENTES = ['maureen qualia'];
+const sinAcentos = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
 /** The guests who spent the most in the last days, from the checks matched to their visits. Guests are recognised by
  *  phone or email across visits. */
 export async function mejoresClientes(env, L, cuantos = 10) {
@@ -127,5 +132,5 @@ export async function mejoresClientes(env, L, cuantos = 10) {
     q.visitas++; q.personas += v.personas || 0; q.neto += a.neto; if (v.fecha >= q.ultima) { q.ultima = v.fecha; q.id = v.id; }
     quien.set(k, q);
   }
-  return [...quien.values()].filter((q) => q.nombre).sort((a, b) => b.neto - a.neto).slice(0, cuantos);
+  return [...quien.values()].filter((q) => q.nombre && !NO_SON_CLIENTES.includes(sinAcentos(q.nombre))).sort((a, b) => b.neto - a.neto).slice(0, cuantos);
 }
