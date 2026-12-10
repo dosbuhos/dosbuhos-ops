@@ -2,7 +2,7 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let S = null;                                    // state from the server
-const ui = { ini: 'activas', ideas: 'todo', logros: 'todo' };
+const ui = { ini: 'activas', ideas: 'todo', logros: 'todo', con: 'abiertos' };
 
 const AREA = { restaurante: 'Restaurante', enoturismo: 'Enoturismo', eventos: 'Eventos', club: 'Club', alianzas: 'Alianzas', marketing: 'Marketing', costos: 'Costos', controles: 'Controles', equipo: 'Equipo' };
 const ETAPA = { idea: 'Idea', planeacion: 'Planeación', marcha: 'En marcha', resultado: 'Resultado', pausada: 'Pausada', cerrada: 'Cerrada' };
@@ -12,9 +12,10 @@ const IC = {
   inicio: '<path d="M4 11l8-6.500 8 6.500"/><path d="M6 10v9h12v-9"/>',
   iniciativas: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r=".800"/>',
   ideas: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.600 10.800c.6.5 1 1.200 1 2v.2h5.200v-.2c0-.8.4-1.500 1-2A6 6 0 0 0 12 3z"/>',
+  contactos: '<circle cx="9" cy="8" r="3.300"/><path d="M3.500 19c.8-3.300 3-4.800 5.500-4.800s4.700 1.500 5.500 4.800"/><path d="M16 6.500a3 3 0 0 1 0 5.600M17.500 14.600c1.700.6 2.700 2 3 4.400"/>',
   logros: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M9 20h6"/>',
 };
-const TABS = [['inicio', 'Inicio'], ['iniciativas', 'Iniciativas'], ['ideas', 'Ideas'], ['logros', 'Logros']];
+const TABS = [['inicio', 'Inicio'], ['iniciativas', 'Iniciativas'], ['contactos', 'Contactos'], ['ideas', 'Ideas'], ['logros', 'Logros']];
 
 // ---- helpers
 const fFecha = (f, conAnio) => { if (!f) return ''; const [y, m, d] = f.split('-').map(Number); return `${d} ${MESES[m - 1]}${conAnio || String(y) !== S.hoy.slice(0, 4) ? ' ' + y : ''}`; };
@@ -48,7 +49,7 @@ function pintar() {
   $('#me').textContent = S.yo.nombre; $('#fab').hidden = !S.yo.puede; $('#pop').hidden = true;
   $('#rol').toggleAttribute('aria-current', v === 'rol'); if (v === 'rol') $('#rol').setAttribute('aria-current', 'page');
   const det = v === 'i'; $('#atras').hidden = !det; $('.brand.mob').hidden = det;
-  const vistas = { inicio: vInicio, iniciativas: vIniciativas, i: () => vDetalle(id), ideas: vIdeas, logros: vLogros, rol: vRol };
+  const vistas = { inicio: vInicio, iniciativas: vIniciativas, i: () => vDetalle(id), ideas: vIdeas, logros: vLogros, contactos: vContactos, rol: vRol };
   const [titulo, html] = (vistas[v] || vInicio)();
   $('#titulo').textContent = titulo; $('#main').innerHTML = html;
   if (pintar.ultima !== location.hash) { window.scrollTo(0, 0); pintar.ultima = location.hash; }
@@ -75,7 +76,10 @@ function vInicio() {
   h += `<section class="card"><div class="head"><h2>Esta semana</h2><a href="#iniciativas">Todas</a></div>${pend.length ? pend.map((i) => {
     const t = i.score.pendiente ? 'Lista para su primer registro' : i.score.hace > 7 ? `Último registro ${hace(i.registros[0].fecha)}` : !i.siguiente ? 'Falta el siguiente paso' : 'El siguiente paso ya venció';
     return `<div class="fila">${anillo(i.score.total, true)}<a class="cx" href="#i/${i.id}"><b>${esc(i.titulo)}</b><span>${t}</span></a>${S.yo.puede ? `<button class="btn sm" data-a="registro" data-id="${i.id}">Registrar</button>` : ''}</div>`; }).join('')
-    : `<p class="note">${act.length ? 'Todo al día: cada iniciativa tiene su registro de la semana y su siguiente paso.' : 'Cuando tengas iniciativas en marcha, aquí verás cuáles necesitan su registro semanal.'}</p>`}</section>`;
+    : `<p class="note">${act.length ? 'Todo al día: cada iniciativa tiene su registro de la semana y su siguiente paso.' : 'Cuando tengas iniciativas en marcha, aquí verás cuáles necesitan su registro semanal.'}</p>`}
+    ${(() => { const hoyMas = new Date(Date.parse(S.hoy) + 2 * 864e5).toISOString().slice(0, 10);
+      const seg = abiertos().filter((c) => !c.siguiente_fecha || c.siguiente_fecha <= hoyMas).sort((a, b) => (a.siguiente_fecha || '0').localeCompare(b.siguiente_fecha || '0'));
+      return seg.length ? `<h3 style="margin:14px 0 2px">Seguimientos de contactos</h3>${seg.slice(0, 6).map(filaContacto).join('')}${seg.length > 6 ? `<p class="note" style="margin-top:6px"><a href="#contactos">${seg.length - 6} más</a></p>` : ''}` : ''; })()}</section>`;
   const im = S.impacto;
   h += `<section class="card"><div class="head"><h2>Lo que genera</h2><span class="note">ingreso y ahorro estimados</span></div>${im.registros
     ? `<div class="kpis"><div><b class="tnum">${fPesos(im.ventana)}</b><span>últimos ${S.ventana} días</span></div><div><b class="tnum">${fPesos(im.ingreso)}</b><span>ingreso, desde el inicio</span></div><div><b class="tnum">${fPesos(im.ahorro)}</b><span>ahorro, desde el inicio</span></div></div>`
@@ -139,6 +143,8 @@ function vDetalle(id) {
   const imp = i.registros.reduce((a, r) => a + (r.impacto || 0), 0);
   h += `<section class="card"><div class="head"><h2>Registros</h2>${imp ? `<span class="note">${fPesos(imp)} de impacto</span>` : ''}${p && s ? `<button class="btn pri sm" data-a="registro" data-id="${i.id}">Registrar</button>` : ''}</div>${i.registros.length ? i.registros.slice(0, 12).map((r) => `<div class="reg"><div class="r"><span>${fFecha(r.fecha)}</span>${p ? `<button class="x" data-a="borra-reg" data-id="${r.id}" aria-label="Borrar registro">×</button>` : ''}</div>
       ${Object.keys(r.valores).length || r.impacto ? `<div class="v">${r.impacto ? `<span class="chip e-resultado">Impacto ${fPesos(r.impacto)}</span>` : ''}${Object.entries(r.valores).map(([k, v]) => nomM.has(k) ? `<span class="chip">${esc(nomM.get(k).nombre)}: ${fNum(v, nomM.get(k).unidad)}</span>` : '').join('')}</div>` : ''}${r.nota ? `<p>${esc(r.nota)}</p>` : ''}</div>`).join('') : '<p class="note">Un registro por semana: los números, qué pasó y qué sigue.</p>'}</section>`;
+  const cons = S.contactos.filter((c) => c.iniciativa_id === i.id);
+  h += `<section class="card"><div class="head"><h2>Contactos</h2>${p ? `<button class="lnk" data-a="contacto" data-ini="${i.id}">Agregar</button>` : ''}</div>${cons.length ? cons.map(filaContacto).join('') : '<p class="note">Los clientes y aliados que trabajas para esta iniciativa.</p>'}</section>`;
   h += `<section class="card"><div class="head"><h2>Logros de esta iniciativa</h2>${p ? `<button class="lnk" data-a="logro" data-ini="${i.id}">Agregar</button>` : ''}</div>${logros.length ? logros.map((l) => `<div class="fila"><div class="cx"><b>${esc(l.titulo)}</b><span>${fFecha(l.fecha)}</span></div>${chipE(l.etapa, ETAPA_L)}</div>`).join('') : '<p class="note">Aún no hay logros ligados.</p>'}</section>`;
   h += comentarios('iniciativa', i.id, coms);
   if (p) h += `<div style="display:flex;justify-content:center"><button class="btn peligro sm" data-a="borra-ini" data-id="${i.id}">Eliminar iniciativa</button></div>`;
@@ -163,6 +169,57 @@ function vIdeas() {
 }
 
 // ---- Logros
+// ---- Contactos (leads)
+const TIPO_C = { operador: 'Operador de tours', hotel: 'Hotel o concierge', planner: 'Wedding planner', etiqueta: 'Etiqueta privada', empresa: 'Empresa', evento: 'Evento', otro: 'Otro' };
+const ETAPA_C = { contacto: 'Primer contacto', conversacion: 'En conversación', propuesta: 'Propuesta', ganado: 'Ganado', perdido: 'Perdido' };
+const ABIERTAS = ['contacto', 'conversacion', 'propuesta'];
+const abiertos = () => S.contactos.filter((c) => ABIERTAS.includes(c.etapa));
+const chipC = (e) => `<span class="chip ${e === 'ganado' ? 'e-resultado' : e === 'propuesta' ? 'e-marcha' : e === 'perdido' ? '' : 'e-planeacion'}">${ETAPA_C[e]}</span>`;
+function filaContacto(c) {
+  const tarde = c.siguiente_fecha && c.siguiente_fecha < S.hoy, hoyEs = c.siguiente_fecha === S.hoy;
+  const sub = ABIERTAS.includes(c.etapa)
+    ? (c.siguiente ? `${esc(c.siguiente)}${c.siguiente_fecha ? ` · <span style="${tarde ? 'color:var(--bad);font-weight:600' : ''}">${tarde ? 'venció ' : hoyEs ? '' : ''}${hoyEs ? 'hoy' : fFecha(c.siguiente_fecha)}</span>` : ''}` : '<span style="color:var(--warn)">Falta el siguiente paso</span>')
+    : `${ETAPA_C[c.etapa]} ${c.cerrado ? 'el ' + fFecha(c.cerrado) : ''}`;
+  return `<button type="button" class="fila" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer;font:inherit;color:inherit" data-a="contacto" data-id="${c.id}">
+    <span class="cx"><b>${esc(c.negocio || c.nombre)}${c.negocio && c.nombre ? ` <span style="font-weight:400;color:var(--muted)">· ${esc(c.nombre)}</span>` : ''}</b><span>${TIPO_C[c.tipo]}${c.valor ? ' · ' + fPesos(c.valor) : ''}</span><span style="display:block">${sub}</span></span>${chipC(c.etapa)}</button>`;
+}
+function vContactos() {
+  const f = { abiertos: (c) => ABIERTAS.includes(c.etapa), ganado: (c) => c.etapa === 'ganado', perdido: (c) => c.etapa === 'perdido' };
+  const seg = [['abiertos', 'Abiertos'], ['ganado', 'Ganados'], ['perdido', 'Perdidos']].filter(([k]) => k === 'abiertos' || S.contactos.some(f[k]))
+    .map(([k, t]) => `<button data-f="con:${k}" aria-pressed="${ui.con === k}">${t}<span class="n">${S.contactos.filter(f[k]).length}</span></button>`).join('');
+  const embudo = ABIERTAS.map((e) => { const l = S.contactos.filter((c) => c.etapa === e); return `<div><b class="tnum">${l.length}</b><span>${ETAPA_C[e].toLowerCase()}${l.some((c) => c.valor) ? ' · ' + fPesos(l.reduce((a, c) => a + (c.valor || 0), 0)) : ''}</span></div>`; }).join('');
+  const l = S.contactos.filter(f[ui.con] || f.abiertos).sort((a, b) => ui.con === 'abiertos' ? (a.siguiente_fecha || '9').localeCompare(b.siguiente_fecha || '9') : (b.cerrado || '').localeCompare(a.cerrado || ''));
+  const vacio = `<div class="card vacio"><b>${S.contactos.length ? 'Nada aquí' : 'Aún no hay contactos'}</b>Operadores, hoteles, planners, cuentas de etiqueta privada, empresas: cada uno con su siguiente paso y su fecha.${S.yo.puede ? '<br><button class="btn pri" data-a="contacto">Agregar contacto</button>' : ''}</div>`;
+  return ['Contactos', `<section class="card"><div class="head"><h2>Embudo</h2><span class="note">contactos abiertos</span></div><div class="kpis">${embudo}</div></section>
+    <div class="seg">${seg}</div>${ui.con === 'abiertos' && l.length ? '<p class="note">Primero los seguimientos más próximos.</p>' : ''}${l.length ? `<section class="card">${l.map(filaContacto).join('')}</section>` : vacio}`];
+}
+function dContacto(id, iniId) {
+  const c = S.contactos.find((x) => x.id === +id) || { nombre: '', negocio: '', tipo: 'operador', telefono: '', email: '', valor: '', etapa: 'contacto', siguiente: '', siguiente_fecha: '', iniciativa_id: iniId ? +iniId : null, nota: '' };
+  const p = S.yo.puede, tel = (c.telefono || '').replace(/[^\d]/g, ''), wa = tel ? `https://wa.me/${tel.length === 10 ? '52' + tel : tel}` : '';
+  if (!p) return abrir(c.negocio || c.nombre, `<div class="chips">${chipC(c.etapa)}<span class="chip">${TIPO_C[c.tipo]}</span>${c.valor ? `<span class="chip">${fPesos(c.valor)}</span>` : ''}</div>${c.siguiente ? `<p><b>Sigue:</b> ${esc(c.siguiente)} ${c.siguiente_fecha ? '· ' + fFecha(c.siguiente_fecha) : ''}</p>` : ''}${c.nota ? `<p style="white-space:pre-wrap">${esc(c.nota)}</p>` : ''}`, null);
+  abrir(c.id ? (c.negocio || c.nombre) : 'Contacto nuevo', `
+    <div class="dos">${campo('Negocio', `<input name="negocio" maxlength="160" value="${esc(c.negocio)}" placeholder="Ej. Hotel Rosewood">`)}${campo('Persona', `<input name="nombre" maxlength="160" value="${esc(c.nombre)}" placeholder="Nombre">`)}</div>
+    ${campo('Tipo', `<select name="tipo">${Object.entries(TIPO_C).map(([k, t]) => `<option value="${k}" ${k === c.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select>`)}
+    <p class="note" id="nota-evento" ${c.tipo === 'evento' ? '' : 'hidden'}>Los eventos los vende Luis: pásale el contacto y aquí lleva el seguimiento hasta que se confirme.</p>
+    <div><span class="note" style="font-weight:600">Etapa</span><div class="opc" role="radiogroup" style="grid-template-columns:repeat(3,1fr)">${Object.entries(ETAPA_C).map(([k, t]) => `<label><input type="radio" name="etapa" value="${k}" ${k === c.etapa ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></div>
+    <div id="abierto" ${ABIERTAS.includes(c.etapa) ? '' : 'hidden'} style="display:grid;gap:14px">${campo('Siguiente paso', `<input name="siguiente" maxlength="160" value="${esc(c.siguiente)}" placeholder="Ej. Llamar para agendar visita">`)}${campo('Para cuándo', `<input type="date" name="siguiente_fecha" value="${c.siguiente_fecha}">`)}</div>
+    <p class="note" id="aviso-ganado" ${c.etapa === 'ganado' && !c.logro_id ? '' : 'hidden'}>Al guardarlo como ganado se registra como logro y su valor suma en «Lo que genera».</p>
+    ${campo('Valor estimado', `<div class="conu"><input type="number" inputmode="decimal" step="any" name="valor" value="${c.valor ?? ''}" placeholder="Primer pedido, evento o grupos al mes"><em>MXN</em></div>`, 'opcional')}
+    <div class="dos">${campo('Teléfono o WhatsApp', `<input name="telefono" inputmode="tel" maxlength="40" value="${esc(c.telefono)}">`)}${campo('Correo', `<input name="email" inputmode="email" maxlength="160" value="${esc(c.email)}">`)}</div>
+    ${wa ? `<a class="btn sm" href="${wa}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ''}
+    ${campo('Iniciativa', `<select name="iniciativa_id"><option value="">Ninguna</option>${S.iniciativas.filter((i) => i.etapa !== 'cerrada' || i.id === c.iniciativa_id).map((i) => `<option value="${i.id}" ${i.id === c.iniciativa_id ? 'selected' : ''}>${esc(i.titulo)}</option>`).join('')}</select>`, 'opcional')}
+    ${campo('Notas', `<textarea name="nota" maxlength="800" placeholder="Lo que importa recordar">${esc(c.nota)}</textarea>`, 'opcional')}`,
+    async (d) => { if (!d.negocio.trim() && !d.nombre.trim()) throw new Error('Escribe el negocio o la persona');
+      const r = await api(c.id ? `/contactos/${c.id}` : '/contactos', c.id ? 'PATCH' : 'POST', { ...d, iniciativa_id: d.iniciativa_id || null });
+      return r.ganado ? 'Ganado: quedó como logro' : c.id ? 'Contacto guardado' : 'Contacto agregado'; },
+    { boton: c.id ? 'Guardar' : 'Agregar', extra: c.id ? `<button type="button" class="btn peligro" data-a="borra-contacto" data-id="${c.id}">Eliminar</button>` : '' });
+  const f = $('form', dlg);
+  f.addEventListener('change', (e) => {
+    if (e.target.name === 'etapa') { $('#abierto', dlg).hidden = !ABIERTAS.includes(e.target.value); $('#aviso-ganado', dlg).hidden = !(e.target.value === 'ganado' && !c.logro_id); }
+    if (e.target.name === 'tipo') $('#nota-evento', dlg).hidden = e.target.value !== 'evento';
+  });
+}
+
 function vLogros() {
   const f = { todo: () => true, resultado: (l) => l.etapa === 'resultado', marcha: (l) => l.etapa === 'marcha', propuesta: (l) => l.etapa === 'propuesta', confirmar: (l) => l.revisar };
   const seg = [['todo', 'Todos'], ['resultado', 'Resultado'], ['marcha', 'En marcha'], ['propuesta', 'Propuesta'], ['confirmar', 'Por confirmar']].filter(([k]) => k !== 'confirmar' || S.logros.some(f.confirmar))
@@ -279,7 +336,8 @@ document.addEventListener('click', async (e) => {
   const a = e.target.closest('[data-a]'); if (!a) { if (!e.target.closest('#fab')) $('#pop').hidden = true; return; }
   const d = a.dataset; $('#pop').hidden = true;
   const acc = {
-    formula: dFormula, ajustes: dAjustes, mando: () => dMando(d.tipo), 'borra-mando': () => hacer(async () => { await api(`/mando/${d.id}`, 'DELETE'); dlg.close(); }), registro: () => dRegistro(d.id), siguiente: () => dSiguiente(d.id), medida: () => dMedida(d.id, d.m), nueva: dNueva, logro: () => dLogro(d.id, d.ini),
+    formula: dFormula, ajustes: dAjustes, contacto: () => dContacto(d.id, d.ini),
+    'borra-contacto': () => confirm('¿Eliminar este contacto?') && hacer(async () => { await api(`/contactos/${d.id}`, 'DELETE'); dlg.close(); }, 'Contacto eliminado'), mando: () => dMando(d.tipo), 'borra-mando': () => hacer(async () => { await api(`/mando/${d.id}`, 'DELETE'); dlg.close(); }), registro: () => dRegistro(d.id), siguiente: () => dSiguiente(d.id), medida: () => dMedida(d.id, d.m), nueva: dNueva, logro: () => dLogro(d.id, d.ini),
     'elige-registro': () => { const l = S.iniciativas.filter((i) => i.score); if (!l.length) return toast('Primero adopta o crea una iniciativa');
       abrir('¿De cuál iniciativa?', l.map((i) => `<button type="button" class="fila" style="background:none;border:0;border-top:1px solid var(--rule);text-align:left;cursor:pointer;width:100%" data-a="registro" data-id="${i.id}">${anillo(i.score.total, true)}<span class="cx"><b>${esc(i.titulo)}</b><span>${i.registros[0] ? 'Último registro ' + hace(i.registros[0].fecha) : 'Sin registro todavía'}</span></span></button>`).join('').replace('border-top:1px solid var(--rule);', ''), null); },
     adoptar: () => hacer(async () => { const r = await api('/iniciativas', 'POST', { clave: d.clave, etapa: d.idea ? 'idea' : undefined }); toast(r.aviso || (r.etapa === 'idea' ? 'Guardada como idea' : 'Adoptada: ya está en tu tablero')); if (r.etapa !== 'idea') location.hash = '#i/' + r.id; }),
@@ -295,7 +353,7 @@ document.addEventListener('click', async (e) => {
   if (acc) { e.preventDefault(); acc(); }
 });
 $('#fab').onclick = () => { const p = $('#pop'); p.hidden = !p.hidden;
-  p.innerHTML = `<button role="menuitem" data-a="logro"><b>Logro</b><span>Algo que ya hiciste o resolviste</span></button><button role="menuitem" data-a="elige-registro"><b>Registro de la semana</b><span>Números y avance de una iniciativa</span></button>${S.yo.director || S.yo.admin ? '<button role="menuitem" data-a="mando" data-tipo="resuelto"><b>Lo resolvimos</b><span>Algo del restaurante, sin escalar a Eric</span></button>' : ''}${S.yo.admin ? '<button role="menuitem" data-a="mando" data-tipo="intervencion"><b>Tuve que intervenir</b><span>Algo del restaurante que llegó a ti</span></button>' : ''}<button role="menuitem" data-a="nueva"><b>Iniciativa propia</b><span>Una idea que no está en la biblioteca</span></button>`; };
+  p.innerHTML = `<button role="menuitem" data-a="contacto"><b>Contacto</b><span>Un cliente o aliado que estás trabajando</span></button><button role="menuitem" data-a="logro"><b>Logro</b><span>Algo que ya hiciste o resolviste</span></button><button role="menuitem" data-a="elige-registro"><b>Registro de la semana</b><span>Números y avance de una iniciativa</span></button>${S.yo.director || S.yo.admin ? '<button role="menuitem" data-a="mando" data-tipo="resuelto"><b>Lo resolvimos</b><span>Algo del restaurante, sin escalar a Eric</span></button>' : ''}${S.yo.admin ? '<button role="menuitem" data-a="mando" data-tipo="intervencion"><b>Tuve que intervenir</b><span>Algo del restaurante que llegó a ti</span></button>' : ''}<button role="menuitem" data-a="nueva"><b>Iniciativa propia</b><span>Una idea que no está en la biblioteca</span></button>`; };
 $('#atras').onclick = () => { if (history.length > 1 && document.referrer !== '' || pintar.ultima) history.back(); else location.hash = '#iniciativas'; };
 document.addEventListener('change', (e) => {
   const t = e.target;

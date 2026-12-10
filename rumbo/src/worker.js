@@ -10,6 +10,10 @@ import rol from './data/rol.json';
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const mal = (msg, status = 400) => json({ error: msg }, status);
 const AREAS = ['restaurante', 'enoturismo', 'eventos', 'club', 'alianzas', 'marketing', 'costos', 'controles', 'equipo'];
+const TIPOS_C = ['operador', 'hotel', 'planner', 'etiqueta', 'empresa', 'evento', 'otro'];
+const ETAPAS_C = ['contacto', 'conversacion', 'propuesta', 'ganado', 'perdido'];
+const AREA_DE_TIPO = { evento: 'eventos', otro: 'alianzas' };   // everything else is an alliance
+const TIPO_NOMBRE = { operador: 'operador de tours', hotel: 'hotel', planner: 'wedding planner', etiqueta: 'etiqueta privada', empresa: 'empresa', evento: 'evento', otro: 'cliente' };
 const TEMAS = ['personal', 'servicio', 'cocina', 'proveedores', 'clientes', 'eventos', 'otro'];
 const TIPOS = ['ingreso', 'ahorro', 'base'];
 const lista = (s) => (s || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
@@ -35,11 +39,12 @@ const all = (env, sql, ...b) => env.DB.prepare(sql).bind(...b).all().then((r) =>
 async function estado(env, yo) {
   const hoy = hoyEn(env.TZ);
   const desde = masDias(hoy, -(VENTANA - 1));
-  const [inis, medidas, pasos, registros, logros, comentarios, cl, mando] = await Promise.all([
+  const [inis, medidas, pasos, registros, logros, comentarios, cl, mando, contactos] = await Promise.all([
     all(env, 'SELECT * FROM iniciativas ORDER BY id'), all(env, 'SELECT * FROM medidas ORDER BY id'), all(env, 'SELECT * FROM pasos ORDER BY orden, id'),
     all(env, 'SELECT * FROM registros ORDER BY fecha DESC, id DESC'), all(env, 'SELECT * FROM logros ORDER BY fecha DESC, id DESC'),
     all(env, 'SELECT * FROM comentarios ORDER BY id'), club(env, hoy),
-    all(env, 'SELECT * FROM mando WHERE fecha >= ? ORDER BY fecha DESC, id DESC', masDias(hoy, -120))]);
+    all(env, 'SELECT * FROM mando WHERE fecha >= ? ORDER BY fecha DESC, id DESC', masDias(hoy, -120)),
+    all(env, 'SELECT * FROM contactos ORDER BY id DESC')]);
   const autos = cl ? { club_altas: cl.altas, club_neto: cl.neto } : {};
   for (const r of registros) { try { r.valores = JSON.parse(r.valores || '{}'); } catch { r.valores = {}; } }
   const por = (rows, k) => rows.reduce((m, r) => (m.set(r[k], [...(m.get(r[k]) || []), r]), m), new Map());
@@ -59,6 +64,11 @@ async function estado(env, yo) {
     impacto.total += r.impacto; impacto.registros++; impacto[k] += r.impacto;
     if (r.fecha >= desde) { impacto.ventana += r.impacto; v28[k] += r.impacto; }
   }
+  // Won leads count as revenue from the day they were won.
+  for (const c of contactos) if (c.etapa === 'ganado' && c.valor) {
+    impacto.total += c.valor; impacto.ingreso += c.valor; impacto.registros++;
+    if (c.cerrado >= desde) { impacto.ventana += c.valor; v28.ingreso += c.valor; }
+  }
   // Admins only: does the logged work cover what the role costs? Savings count in full, revenue at the margin.
   let cobertura = null;
   if (yo.admin && !yo.director) {
@@ -71,7 +81,7 @@ async function estado(env, yo) {
   // The restaurant in the team's hands: what they solved without escalating vs. each time Eric stepped in, last 28 days.
   const m28 = mando.filter((m) => m.fecha >= desde), res = m28.filter((m) => m.tipo === 'resuelto').length, inter = m28.length - res;
   const autonomia = { resueltos: res, intervenciones: inter, pct: m28.length ? Math.round(100 * res / m28.length) : null, meta: 95, recientes: mando.slice(0, 30) };
-  return { hoy, ventana: VENTANA, yo, iniciativas, logros, comentarios, club: cl, score: general(iniciativas, hoy, autos), impacto, cobertura, autonomia, temas: TEMAS,
+  return { hoy, ventana: VENTANA, yo, iniciativas, logros, comentarios, club: cl, score: general(iniciativas, hoy, autos), impacto, cobertura, autonomia, contactos, tiposContacto: TIPOS_C, temas: TEMAS,
     tope: Number(env.TOPE_ACTIVAS) || 6, activas: iniciativas.filter((i) => ACTIVAS.includes(i.etapa)).length, biblioteca, rol, areas: AREAS };
 }
 
@@ -203,6 +213,45 @@ async function api(request, env, url, yo) {
   if (mMed && M === 'DELETE') { await env.DB.prepare('DELETE FROM medidas WHERE id = ?').bind(+mMed[1]).run(); return json({ ok: true }); }
   const mReg = p.match(/^\/registros\/(\d+)$/);
   if (mReg && M === 'DELETE') { await env.DB.prepare('DELETE FROM registros WHERE id = ?').bind(+mReg[1]).run(); return json({ ok: true }); }
+
+  // ---- Leads. Moving to "ganado" creates the win; moving out of it removes that automatic win again.
+  const mCon = p.match(/^\/contactos(?:\/(\d+))?$/);
+  if (mCon && (M === 'POST' || M === 'PATCH')) {
+    const id = mCon[1] ? +mCon[1] : null; if ((M === 'PATCH') !== !!id) return mal('No existe', 404);
+    const antes = id ? await env.DB.prepare('SELECT * FROM contactos WHERE id = ?').bind(id).first() : null;
+    if (id && !antes) return mal('No existe', 404);
+    const c = { ...(antes || { tipo: 'otro', etapa: 'contacto' }) };
+    for (const k of ['nombre', 'negocio', 'telefono', 'email', 'siguiente', 'nota']) if (b[k] !== undefined) c[k] = txt(b[k], k === 'nota' ? 800 : 160);
+    if (b.tipo !== undefined) c.tipo = TIPOS_C.includes(b.tipo) ? b.tipo : 'otro';
+    if (b.etapa !== undefined) { if (!ETAPAS_C.includes(b.etapa)) return mal('Etapa inválida'); c.etapa = b.etapa; }
+    if (b.valor !== undefined) c.valor = num(b.valor);
+    if (b.siguiente_fecha !== undefined) c.siguiente_fecha = fecha(b.siguiente_fecha);
+    if (b.iniciativa_id !== undefined) c.iniciativa_id = Number(b.iniciativa_id) || null;
+    if (!c.nombre && !c.negocio) return mal('Escribe el nombre o el negocio');
+    const hoy = hoyEn(env.TZ), cerrado = ['ganado', 'perdido'].includes(c.etapa);
+    c.cerrado = cerrado ? (antes && antes.etapa === c.etapa && antes.cerrado ? antes.cerrado : hoy) : '';
+    if (cerrado) { c.siguiente = ''; c.siguiente_fecha = ''; }
+    // The automatic win follows the stage.
+    if (c.etapa === 'ganado' && !c.logro_id) {
+      const quien = c.negocio || c.nombre, detalle = `Ganado: ${TIPO_NOMBRE[c.tipo]}${c.valor ? `, valor estimado $${Math.round(c.valor).toLocaleString('es-MX')}` : ''}.${c.nota ? ' ' + c.nota : ''}`;
+      c.logro_id = (await env.DB.prepare('INSERT INTO logros (titulo, detalle, area, iniciativa_id, fecha, etapa, url, revisar, por, creado) VALUES (?,?,?,?,?,?,?,0,?,?)')
+        .bind(`Cliente ganado: ${quien}`, detalle, AREA_DE_TIPO[c.tipo] || 'alianzas', c.iniciativa_id, c.cerrado, 'resultado', '', yo.email, ahora()).run()).meta.last_row_id;
+    } else if (c.etapa !== 'ganado' && c.logro_id && antes && antes.etapa === 'ganado') {
+      const lg = await env.DB.prepare('SELECT titulo FROM logros WHERE id = ?').bind(c.logro_id).first();
+      if (lg && lg.titulo.startsWith('Cliente ganado:')) await env.DB.prepare('DELETE FROM logros WHERE id = ?').bind(c.logro_id).run();
+      c.logro_id = null;
+    }
+    const v = [c.nombre || '', c.negocio || '', c.tipo, c.telefono || '', c.email || '', c.valor ?? null, c.etapa, c.siguiente || '', c.siguiente_fecha || '', c.iniciativa_id ?? null, c.nota || '', c.cerrado, c.logro_id ?? null];
+    if (!id) {
+      const r = await env.DB.prepare('INSERT INTO contactos (nombre, negocio, tipo, telefono, email, valor, etapa, siguiente, siguiente_fecha, iniciativa_id, nota, cerrado, logro_id, creado, actualizado, por) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        .bind(...v, ahora(), ahora(), yo.email).run();
+      return json({ ok: true, id: r.meta.last_row_id, ganado: c.etapa === 'ganado' });
+    }
+    await env.DB.prepare('UPDATE contactos SET nombre = ?, negocio = ?, tipo = ?, telefono = ?, email = ?, valor = ?, etapa = ?, siguiente = ?, siguiente_fecha = ?, iniciativa_id = ?, nota = ?, cerrado = ?, logro_id = ?, actualizado = ? WHERE id = ?')
+      .bind(...v, ahora(), id).run();
+    return json({ ok: true, ganado: c.etapa === 'ganado' && antes.etapa !== 'ganado' });
+  }
+  if (mCon && mCon[1] && M === 'DELETE') { await env.DB.prepare('DELETE FROM contactos WHERE id = ?').bind(+mCon[1]).run(); return json({ ok: true }); }
 
   // ---- Wins
   const mLog = p.match(/^\/logros(?:\/(\d+))?$/);
