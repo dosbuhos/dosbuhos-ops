@@ -1,0 +1,44 @@
+{
+  "name": "atalaya",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  // Phone app (static). The Worker answers /api/* only.
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // Atalaya has NO database of its own: it only reads the other apps' databases and computes. Nothing is
+  // ever written here, so each lead, order and initiative keeps exactly one home and there is nothing to sync.
+  "d1_databases": [
+    // Pulso (Worker reservaciones): the inbound leads (conversaciones.area / estado / valor / asignado).
+    { "binding": "PULSO", "database_name": "reservaciones", "database_id": "cde5dfc3-5171-45bd-88d7-7ff2dd33d978" },
+    // Spark Equipo: the copy of Zoho orders (real wholesale revenue by rep) and the reps' tasks and commitments.
+    { "binding": "SPARK", "database_name": "spark-equipo", "database_id": "4b2b0c5a-265d-4971-afdf-6470dadd7bc7" },
+    // Growth Terminal: Parrot POS orders (restaurant revenue), OpenTable reservations (enoturismo) and ad spend.
+    { "binding": "GROWTH", "database_name": "growth", "database_id": "a55e5d23-3d7b-498c-aa66-e1145ae12bba" },
+    // The wine club: members and subscriptions, for the Círculo line in the summary strip.
+    { "binding": "CLUB", "database_name": "wineclub-production", "database_id": "4c77e154-a12c-47c2-992e-43977abffc78" },
+    // Rumbo: the F&B director's initiatives by stage, shown as its own band (initiatives are not a lead pipeline).
+    { "binding": "RUMBO", "database_name": "rumbo", "database_id": "c4f2857e-4bed-4ef1-8c5e-bc92a28ae132" },
+    // The event quoter: saved quotes by state (borrador / enviada / confirmada / cancelada) for the Eventos unit.
+    { "binding": "COTIZADOR", "database_name": "cotizador", "database_id": "cbd5649b-f219-4fc7-9960-083dbf0fb2e2" }
+  ],
+  // The Hub's session secret from the account Secrets Store: checks that requests really come from the Hub (src/hub-secret.js).
+  "secrets_store_secrets": [
+    { "binding": "HUB_SESSION_SECRET", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "HUB_SESSION_SECRET" }
+  ],
+  // The id of the deployed version, so an open tab can tell that a newer one is live.
+  "version_metadata": { "binding": "VERSION" },
+  "vars": {
+    // San Miguel de Allende, UTC-6 all year: "today", the month and the week boundaries.
+    "TZ": "America/Mexico_City",
+    // Who may open Atalaya at all, besides Hub admins (comma separated). It shows every unit's money and every
+    // person's numbers, so it is deliberately a short list and not the whole staff.
+    "ADMIN_EMAILS": "cabosari@dosbuhos.com",
+    // Orders at or below this many pesos are sample / $0 Zoho orders (see areas/sample-bottle-tracking): they are
+    // counted as samples, never as revenue, so a rep who poured a lot does not look like a rep who sold nothing.
+    "MIN_VENTA_MXN": "1",
+    // Pesos per US dollar for export orders, which Zoho holds in dollars. Keep in step with spark-equipo.
+    "USD_MXN": "17.5"
+  }
+  // Secrets (Worker → Settings → Variables and Secrets):
+  //   None. HUB_SECRET comes from HUB_SESSION_SECRET in the Secrets Store.
+}

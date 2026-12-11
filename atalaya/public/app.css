@@ -1,0 +1,179 @@
+/* Atalaya. Light and dark get the same care (UX.md §1). Square corners, thin rules, Lustria wordmark over Inter
+   data, after the Dos Búhos site. Numbers are tabular everywhere so columns line up. */
+:root {
+  --bg: #F7F7F7; --card: #FFFFFF; --ink: #1C1D1D; --ink2: #494B4C; --mut: #6E7071;
+  --line: #DEDED9; --line2: #EDEDEA; --soft: #FBFBF9;
+  --rojo: #A93C27; --ambar: #8A5F1E; --verde: #2A6049; --azul: #35528A;
+  --sans: Inter, system-ui, -apple-system, sans-serif;
+  --serif: Lustria, Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131312; --card: #1C1D1D; --ink: #F4F3EF; --ink2: #D3D2CC; --mut: #9B9B95;
+    --line: #333331; --line2: #282928; --soft: #202120;
+    --rojo: #E9806A; --ambar: #D7A248; --verde: #6FB894; --azul: #86A6DE;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink2);
+  font-family: var(--sans); font-size: 15px; line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+a { color: inherit; }
+button { font-family: inherit; font-size: inherit; color: inherit; cursor: pointer; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 14px 14px 96px; }
+@media (min-width: 900px) { .wrap { padding: 22px 22px 60px; } }
+
+/* --- header ------------------------------------------------------------- */
+.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.marca { font-family: var(--serif); font-size: 26px; color: var(--ink); line-height: 1; }
+@media (min-width: 900px) { .marca { font-size: 30px; } }
+.sub { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); margin-top: 6px; }
+.btn {
+  min-height: 44px; padding: 0 14px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 0; font-size: 13px; display: inline-flex; align-items: center; gap: 7px;
+}
+.btn-main { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+.btn:focus-visible, .seg button:focus-visible, .fila-top:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+
+/* --- segmented view switch --------------------------------------------- */
+.seg { display: flex; margin: 14px 0 16px; }
+.seg button {
+  min-height: 44px; padding: 0 20px; background: var(--card); border: 1px solid var(--line);
+  font-size: 13px; flex: 1;
+}
+@media (min-width: 560px) { .seg button { flex: 0 0 auto; } }
+.seg button + button { border-left: 0; }
+.seg button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+
+/* --- summary strip ------------------------------------------------------ */
+.tiras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--card); border: 1px solid var(--line); }
+@media (min-width: 900px) { .tiras { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.tira { padding: 12px 14px; border-top: 1px solid var(--line2); border-left: 1px solid var(--line2); min-width: 0; }
+.tira:nth-child(-n+2) { border-top: 0; }
+.tira:nth-child(odd) { border-left: 0; }
+@media (min-width: 900px) { .tira { border-top: 0; } .tira:nth-child(odd) { border-left: 1px solid var(--line2); } .tira:first-child { border-left: 0; } }
+.et { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.cifra { font-size: 21px; font-weight: 600; color: var(--ink); margin-top: 4px; }
+.pie { font-size: 11px; color: var(--mut); margin-top: 3px; }
+.trk { height: 3px; background: var(--line2); margin-top: 7px; }
+.trk > i { display: block; height: 3px; }
+
+/* --- data health -------------------------------------------------------- */
+.salud { margin-top: 16px; background: var(--card); border: 1px solid var(--line); }
+.salud > h2 { margin: 0; padding: 12px 14px; font-size: 13px; color: var(--ink); border-bottom: 1px solid var(--line2); font-weight: 600; }
+.aviso { padding: 12px 14px; border-top: 1px solid var(--line2); display: flex; gap: 10px; align-items: flex-start; }
+.aviso:first-of-type { border-top: 0; }
+.punto { width: 8px; height: 8px; border-radius: 50%; flex: none; margin-top: 7px; }
+.aviso h3 { margin: 0; font-size: 14px; color: var(--ink); font-weight: 600; }
+.aviso p { margin: 4px 0 0; font-size: 13px; color: var(--mut); }
+.aviso a { display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; }
+
+/* --- the board ---------------------------------------------------------- */
+.tabla { margin-top: 16px; background: var(--card); border: 1px solid var(--line); }
+.cab { display: none; }
+.fila { border-top: 1px solid var(--line2); }
+.fila:first-child { border-top: 0; }
+.fila-top {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+  background: none; border: 0; text-align: left; min-height: 60px;
+}
+.tile {
+  width: 30px; height: 30px; flex: none; display: flex; align-items: center; justify-content: center;
+  font-family: var(--serif); font-size: 12px; color: #fff;
+}
+.nom { flex: 1; min-width: 0; }
+.nom b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
+.nom span { display: block; font-size: 11px; color: var(--mut); margin-top: 2px; }
+.dinero { flex: none; text-align: right; }
+.dinero b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
+.dinero span { display: block; font-size: 10px; color: var(--mut); margin-top: 2px; }
+.chev { flex: none; transition: transform .15s; color: var(--mut); }
+.chips { display: flex; gap: 5px; padding: 0 14px 12px; }
+.chip { flex: 1; min-width: 0; background: var(--soft); border: 1px solid var(--line2); padding: 6px 2px; text-align: center; }
+.chip b { display: block; font-size: 14px; font-weight: 600; color: var(--ink); }
+.chip span { display: block; font-size: 9px; color: var(--ink2); margin-top: 1px; }
+.quieto { display: flex; align-items: center; gap: 6px; padding: 0 14px 12px; font-size: 12px; color: var(--rojo); }
+.cuerpo { padding: 2px 14px 14px; background: var(--soft); border-top: 1px solid var(--line2); }
+.grupo { padding-top: 12px; }
+.grupo > h4 { margin: 0 0 8px; padding-bottom: 7px; border-bottom: 1px solid var(--line2);
+  font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); font-weight: 600;
+  display: flex; justify-content: space-between; gap: 8px; }
+.grupo > h4 em { font-style: normal; color: var(--mut); letter-spacing: 0; text-transform: none; font-size: 11px; }
+.lead { background: var(--card); border: 1px solid var(--line2); padding: 11px 12px; margin-bottom: 8px; }
+.lead b { display: block; font-size: 14px; font-weight: 600; color: var(--ink); }
+.lead p { margin: 5px 0 0; font-size: 12px; color: var(--mut); }
+.lead .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 11px; color: var(--mut); }
+.lead .meta b { display: inline; font-size: 11px; color: var(--ink2); }
+.vacio { font-size: 12px; color: var(--mut); padding: 4px 0 8px; }
+
+/* --- desktop board: the same rows, in columns -------------------------- */
+@media (min-width: 900px) {
+  .cab { display: grid; grid-template-columns: 290px repeat(4, minmax(0, 1fr)) 170px; padding: 0 0 8px; }
+  .cab > div { padding-left: 12px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+  .fila.rej { display: grid; grid-template-columns: 290px repeat(4, minmax(0, 1fr)) 170px; align-items: stretch; }
+  .fila.rej .fila-top { grid-column: 1; padding: 10px 12px; }
+  .fila.rej .celda {
+    border-left: 1px solid var(--line2); padding: 10px 12px; min-width: 0;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .fila.rej .celda b { font-size: 17px; font-weight: 600; color: var(--ink); }
+  .fila.rej .celda span { font-size: 11px; color: var(--mut); margin-top: 3px; }
+  .fila.rej .dinero-col { border-left: 1px solid var(--line2); padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; }
+  .fila.rej .chips, .fila.rej .quieto { display: none; }
+  .fila.rej .cuerpo { grid-column: 1 / -1; }
+  .fila.rej .quieto-col { font-size: 11px; color: var(--rojo); margin-top: 4px; display: flex; align-items: center; gap: 5px; }
+  .leads-rej { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .leads-rej .grupo { padding-top: 0; }
+}
+
+/* --- KPI table ---------------------------------------------------------- */
+.kpi-cab, .kpi-fila { display: grid; grid-template-columns: 1fr; }
+@media (min-width: 900px) {
+  .kpi-cab, .kpi-fila { grid-template-columns: 290px repeat(6, minmax(0, 1fr)); }
+  .kpi-cab > div { padding-left: 12px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+  .kpi-fila > .celda { border-left: 1px solid var(--line2); padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+}
+.kpi-cab { padding-bottom: 8px; display: none; }
+@media (min-width: 900px) { .kpi-cab { display: grid; } }
+.kpi-fila { border-top: 1px solid var(--line2); }
+.kpi-fila:first-child { border-top: 0; }
+.kpi-mov { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px 0; padding: 0 14px 12px; }
+@media (min-width: 900px) { .kpi-mov { display: none; } }
+.kpi-mov > div { padding: 7px 0; min-width: 0; }
+.kpi-mov b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
+.kpi-mov span { display: block; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--mut); }
+.persona { display: flex; align-items: center; gap: 10px; padding: 10px 14px; min-width: 0; }
+@media (min-width: 900px) { .persona { padding: 10px 12px 10px 34px; } }
+.ini { width: 28px; height: 28px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center;
+  background: var(--line2); color: var(--ink2); font-size: 10px; font-weight: 700; }
+.celda b { font-size: 16px; font-weight: 600; color: var(--ink); }
+.celda span { font-size: 11px; color: var(--mut); }
+.bien { color: var(--verde) !important; }
+.mal { color: var(--rojo) !important; }
+.ojo { color: var(--ambar) !important; }
+
+/* --- filter sheet ------------------------------------------------------- */
+.velo { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
+@media (min-width: 900px) { .velo { align-items: center; } }
+.hoja { background: var(--card); width: 100%; max-width: 520px; border: 1px solid var(--line); max-height: 86vh; overflow-y: auto; }
+.hoja header { display: flex; align-items: center; justify-content: space-between; padding: 14px; border-bottom: 1px solid var(--line2); }
+.hoja h2 { margin: 0; font-size: 16px; color: var(--ink); }
+.hoja .cuerpo-hoja { padding: 14px; }
+.opcion { display: block; width: 100%; text-align: left; min-height: 48px; padding: 0 14px; background: var(--card);
+  border: 1px solid var(--line); margin-bottom: 8px; }
+.opcion[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+.cargando { padding: 40px 0; text-align: center; color: var(--mut); font-size: 14px; }
+.error { margin-top: 16px; padding: 14px; background: var(--card); border: 1px solid var(--rojo); }
+.error b { color: var(--ink); }
+.nota-pie { margin-top: 18px; font-size: 11px; color: var(--mut); }
+
+/* The same row serves both layouts: the stage cells and the value column are the desktop grid, the chips and the
+   money inside the header button are the phone. Each is hidden where the other one speaks. */
+.fila .celda, .fila .dinero-col, .kpi-fila > .celda { display: none; }
+@media (min-width: 900px) {
+  .fila.rej .celda, .fila.rej .dinero-col, .kpi-fila > .celda { display: flex; }
+  .fila-top .dinero { display: none; }
+}
