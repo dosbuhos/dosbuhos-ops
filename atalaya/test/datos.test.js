@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { etapaDe, agrupaTablero, mezclaPersonas, armaAvisos, ETAPAS, UNIDADES, PERSONAS } from '../src/datos.js';
+import { etapaDe, agrupaTablero, mezclaPersonas, armaAvisos, ingresoClub, mesesPorCiclo, ETAPAS, UNIDADES, PERSONAS } from '../src/datos.js';
 
 test('the four units Eric chose, and mayoreo rides with vino', () => {
   assert.deepEqual(UNIDADES.map((u) => u.slug), ['eventos', 'enoturismo', 'restaurante', 'vino']);
@@ -112,4 +112,32 @@ test('a unit whose income source has no money attached gets a notice, not a $0 r
   // once OpenTable starts matching checks the notice disappears on its own
   const con = armaAvisos({ pulso: {}, zoho: {}, ini: {}, medidas: {}, eno: { n: 63, pax: 322, sin_monto: false } });
   assert.deepEqual(con, []);
+});
+
+test('club income is normalised to pesos a month, whatever the billing cycle', () => {
+  assert.equal(mesesPorCiclo('month', 1), 1);
+  assert.equal(mesesPorCiclo('month', 3), 3);
+  assert.equal(mesesPorCiclo('year', 1), 12);
+  assert.equal(mesesPorCiclo('week', 1), 7 / 30);
+  assert.equal(mesesPorCiclo(null, 0), 1, 'a missing interval is treated as monthly, never as zero');
+
+  // The real shape as of Dec 2026: 18 quarterly plus 2 monthly, and one past_due kept apart.
+  const filas = [];
+  for (let i = 0; i < 18; i++) filas.push({ status: 'active', billing_interval: 'month', billing_interval_count: 3, price_amount: 324167 });
+  for (let i = 0; i < 2; i++) filas.push({ status: 'active', billing_interval: 'month', billing_interval_count: 1, price_amount: 320000 });
+  filas.push({ status: 'past_due', billing_interval: 'month', billing_interval_count: 1, price_amount: 590000 });
+
+  const r = ingresoClub(filas);
+  assert.equal(r.activos, 20, 'past_due is not an active subscription');
+  assert.equal(r.mensual, 25850, 'quarterly charges contribute a third each month');
+  assert.equal(r.anual, 310200);
+  assert.equal(r.en_riesgo, 5900, 'money at risk is reported apart from the run rate');
+  assert.equal(r.n_en_riesgo, 1);
+});
+
+test('a past_due club subscription raises a red notice', () => {
+  const a = armaAvisos({ pulso: {}, zoho: {}, ini: {}, medidas: {}, club: { n_en_riesgo: 1, en_riesgo: 5900 } });
+  assert.equal(a.length, 1);
+  assert.equal(a[0].nivel, 'rojo');
+  assert.ok(a[0].detalle.includes('$5,900'));
 });

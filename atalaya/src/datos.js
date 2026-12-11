@@ -245,14 +245,46 @@ export async function ingresoPorUnidad(env, p) {
 
 // ---------------------------------------------------------------- the summary strip
 
+// The club's income. Subscriptions bill on different cycles (18 of them quarterly, 2 monthly), so a raw sum of
+// price_amount is not a monthly figure and not an annual one either. Everything is normalised to pesos per month
+// and then annualised, which is what "how much income the club produces" means.
 export async function club(env) {
-  const t = await one(
+  const subs = await rows(
     env.CLUB,
-    `SELECT (SELECT COUNT(*) FROM members WHERE merged_into IS NULL AND suspended_on IS NULL) socios,
-            (SELECT COUNT(*) FROM subscriptions WHERE status='active') suscripciones,
-            (SELECT SUM(COALESCE(price_amount,0))/100.0 FROM subscriptions WHERE status='active') cobro`
+    `SELECT status, billing_interval, billing_interval_count, price_amount
+       FROM subscriptions WHERE status IN ('active','past_due')`
   );
-  return { socios: num(t.socios), suscripciones: num(t.suscripciones), cobro: num(t.cobro) };
+  const socios = await one(
+    env.CLUB,
+    `SELECT COUNT(*) n FROM members WHERE merged_into IS NULL AND suspended_on IS NULL`
+  );
+  return { ...ingresoClub(subs), socios: num(socios.n) };
+}
+
+// Pure. Months covered by one billing cycle, so a quarterly subscription contributes a third of its charge each
+// month. A past_due subscription is income at risk: counted apart, never inside the run rate.
+export function mesesPorCiclo(intervalo, cuenta) {
+  const n = Math.max(1, num(cuenta) || 1);
+  switch (String(intervalo || 'month').toLowerCase()) {
+    case 'day': return (n * 1) / 30;
+    case 'week': return (n * 7) / 30;
+    case 'year': return n * 12;
+    default: return n;
+  }
+}
+
+export function ingresoClub(filas) {
+  let mensual = 0, riesgo = 0, activos = 0, enRiesgo = 0;
+  for (const f of filas || []) {
+    const porMes = (num(f.price_amount) / 100) / mesesPorCiclo(f.billing_interval, f.billing_interval_count);
+    if (String(f.status) === 'past_due') { riesgo += porMes; enRiesgo += 1; continue; }
+    mensual += porMes;
+    activos += 1;
+  }
+  return {
+    activos, mensual: Math.round(mensual), anual: Math.round(mensual * 12),
+    en_riesgo: Math.round(riesgo), n_en_riesgo: enRiesgo,
+  };
 }
 
 export async function anuncios(env, p) {
@@ -381,13 +413,14 @@ export async function salud(env, p) {
     p.desde, p.hasta, min
   );
   const eno = await actividadEnoturismo(env, p);
+  const clb = await club(env);
   const ini = await iniciativas(env);
   const medidas = await one(
     env.RUMBO,
     `SELECT COUNT(*) n, SUM(CASE WHEN meta IS NULL OR meta=0 THEN 1 ELSE 0 END) sin_meta FROM medidas`
   );
 
-  const avisos = armaAvisos({ pulso, zoho, ini, medidas, eno });
+  const avisos = armaAvisos({ pulso, zoho, ini, medidas, eno, club: clb });
   return {
     avisos,
     pulso: { n: num(pulso.n), sin_estado: num(pulso.sin_estado), sin_dueno: num(pulso.sin_dueno), sin_valor: num(pulso.sin_valor) },
@@ -400,7 +433,7 @@ const fmtMx = (n) => '$' + Math.round(n).toLocaleString('es-MX');
 
 // Pure: the notices. A notice earns its place only when somebody has to do something, and it names the action
 // (UX.md §6). Red is "a person must act now", amber is "tidy this up".
-export function armaAvisos({ pulso, zoho, ini, medidas, eno }) {
+export function armaAvisos({ pulso, zoho, ini, medidas, eno, club }) {
   const n = (o, k) => num(o && o[k]);
   const avisos = [];
   if (n(pulso, 'sin_estado') > 0) avisos.push({
@@ -417,6 +450,11 @@ export function armaAvisos({ pulso, zoho, ini, medidas, eno }) {
     nivel: 'ambar', titulo: `${n(zoho, 'sin_vendedor')} órdenes del periodo sin vendedor`,
     detalle: `Son ${fmtMx(n(zoho, 'monto_sin_vendedor'))} que no se le acreditan a nadie.`,
     accion: 'Poner vendedor en Zoho', liga: '/spark/',
+  });
+  if (club && n(club, 'n_en_riesgo') > 0) avisos.push({
+    nivel: 'rojo', titulo: `${n(club, 'n_en_riesgo')} suscripción del club con pago vencido`,
+    detalle: `Son ${fmtMx(n(club, 'en_riesgo'))} al mes de ingreso del Círculo en riesgo.`,
+    accion: 'Revisar el cobro en el club', liga: '/wineclub/',
   });
   if (eno && eno.sin_monto && n(eno, 'n') > 0) avisos.push({
     nivel: 'ambar', titulo: `${n(eno, 'n')} visitas del periodo sin consumo ligado`,

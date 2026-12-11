@@ -124,7 +124,8 @@
       tira('Leads del periodo', ene(r.leads), r.sin_movimiento + ' sin movimiento en 7 días', null) +
       tira('Valor estimado', corto(r.valor), 'Lo estima Pulso, se puede ajustar', null) +
       tira('Ingreso del periodo', corto(r.ingreso), 'Zoho y Parrot; las visitas no traen monto', null) +
-      tira('Círculo', ene(r.club.suscripciones) + ' socios', mx(r.club.cobro) + ' por ciclo', null) +
+      tira('Círculo, al mes', corto(r.club.mensual),
+        ene(r.club.activos) + ' suscripciones · ' + corto(r.club.anual) + ' al año', null) +
       '</div>';
 
     h += pintaSalud(d.salud);
