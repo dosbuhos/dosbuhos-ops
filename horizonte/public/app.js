@@ -128,7 +128,7 @@ function tick() { const n = Date.now(); if (n > lastMs) { lastMs = n; ctr = 0; }
 
 // The build number this page runs. The server refuses sync from builds older than its minimum (MIN_CLIENT in worker.js),
 // so a tab left open on an old version cannot keep writing; this page reloads when told to.
-const BUILD = 79;
+const BUILD = 80;
 // IndexedDB: 'rec' holds records (key "kind:id"), 'meta' holds the outbox and the sync cursor.
 let idb;
 function openDB() {
@@ -258,6 +258,8 @@ const placedOn = (k) => live().filter(t => t.when === k);
 const boardTasks = (id) => live().filter(t => t.board === id);
 function dayLoad(k) { return placedOn(k).reduce((s, t) => s + (t.dur || 30), 0); }
 const workMin = () => Math.max(60, toMin(S.prefs.dayEnd) - toMin(S.prefs.dayStart));
+// Past days use the same order: timed items by clock, then untimed ones in their usual order.
+const timeFirst = (list) => [...list.filter(t => t.at).sort((a, b) => toMin(a.at) - toMin(b.at)), ...list.filter(t => !t.at).sort(order)];
 function dayParts(k) {
   const all = placedOn(k), open = all.filter(isOpen), done = all.filter(t => !isOpen(t));
   const isM = (t) => t.kind === 'meeting';
@@ -266,7 +268,9 @@ function dayParts(k) {
   const targets = sortList(tasks.filter(t => t.pri === 'target'));
   const timed = sortList(open.filter(t => !isM(t) && t.at && t.pri !== 'target'), 'manual').sort((a, b) => toMin(a.at) - toMin(b.at));
   const rest = sortList(open.filter(t => !isM(t) && !t.at && t.pri !== 'target'), 'priority');
-  return { all, open, done, meetings, targets, timed, rest, doneNonTarget: done.filter(t => t.pri !== 'target' && !isM(t)) };
+  // One rule for every day list: what has a clock time (meetings and timed tasks, merged) comes first in time order, then the rest.
+  const sched = [...meetings, ...timed].sort((a, b) => (a.at ? toMin(a.at) : 9999) - (b.at ? toMin(b.at) : 9999));
+  return { all, open, done, meetings, sched, targets, timed, rest, doneNonTarget: done.filter(t => t.pri !== 'target' && !isM(t)) };
 }
 // Tasks with no time that were finished stay with the no-time list (struck through, oldest first) instead of vanishing.
 const untimedDone = (P) => P.done.filter(t => t.kind !== 'meeting' && !t.at).sort((a, b) => String(a.doneAt || '').localeCompare(String(b.doneAt || '')));
@@ -588,15 +592,16 @@ function dayCol(k) {
     const tg = P.targets.length ? `<div class="small">${P.targets.filter(x => !isOpen(x)).length} of ${P.targets.length} targets done</div>` : '';
     const open = P.open.filter(x => x.kind !== 'meeting').length; // a meeting that passed is not left open
     head = `<div class="head"><div class="date"><span class="num">${Number(k.slice(8))}</span><span class="dow">${DOW[parseD(k).getDay()]}${rel ? ' · ' + rel : ''}</span></div>${open ? `<span class="pill warn">${open} open</span>` : ''}</div>${tg}`;
-    const body = [...P.open].sort(order).map(x => cardHTML(x)).join('');
+    const ol = timeFirst(P.open), firstUntimed = ol.findIndex(x => !x.at);
+    const body = ol.map((x, i) => (i === firstUntimed && i > 0 ? `<div class="eyebrow">No set time</div>` : '') + cardHTML(x, { meta: x.at && x.kind !== 'meeting' ? clock(x.at) : undefined })).join('');
     const doneList = P.done;
     return `<section class="col past dropcol" data-drop="day:${k}" aria-label="${label}">${head}${body}${doneList.length ? doneToggle('d' + k, doneList) : ''}<div class="dropzone">Drop to schedule on ${label}</div></section>`;
   }
   const dnum = Number(k.slice(8)), dow = DOW[parseD(k).getDay()];
   head = `<div class="head"><div class="date"><span class="num ${today ? 'today' : ''}">${dnum}</span><span class="dow">${dow}${today ? ' · Today' : rel ? ' · ' + rel : ''}</span></div><span class="small">${loadText(k)}</span></div>${meterHTML(k)}`;
   let body = '';
-  for (const x of P.meetings) body += cardHTML(x);
-  for (const x of P.timed) body += cardHTML(x, { meta: clock(x.at) });
+  for (const x of P.sched) body += cardHTML(x, x.kind === 'meeting' ? {} : { meta: clock(x.at) });
+  if (P.sched.length && P.rest.length && !P.targets.length) body += `<div class="eyebrow">No set time</div>`;
   if (P.targets.length) body += `<div class="eyebrow">Targets · ${P.targets.filter(x => !isOpen(x)).length} of ${Math.max(P.targets.length, S.prefs.cap)}</div>` + P.targets.map(x => cardHTML(x, { meta: x.at && isOpen(x) ? clock(x.at) : undefined })).join('');
   if (P.rest.length) body += (P.targets.length ? `<div class="eyebrow">If there's time</div>` : '') + P.rest.map(x => cardHTML(x)).join('');
   if (!P.all.length) body += `<div class="empty">Nothing planned</div>`;
@@ -785,13 +790,13 @@ function mPlan() {
   const items = (k, list) => { const key = 'm' + k, lim = S.ui.open[key] ? 999 : 3; let s = list.slice(0, lim).map(t => mcard(t, { meta: t.at && isOpen(t) && t.kind !== 'meeting' ? clock(t.at) : undefined })).join('');
     if (list.length > lim) s += `<button class="showmore" data-act="toggle" data-key="${key}">Show ${list.length - lim} more</button>`; return s; };
   if (z === 'horizons') { // the day and every horizon it sits in, stacked
-    const d = S.ui.manchor, P = dayParts(d), dl = [...P.meetings.filter(isOpen), ...P.timed, ...P.targets.filter(isOpen), ...P.rest];
+    const d = S.ui.manchor, P = dayParts(d), dl = [...P.sched.filter(isOpen), ...P.targets.filter(isOpen), ...P.rest];
     body += head(d, `${relDay(d) || DOWL[parseD(d).getDay()]}, ${MON[parseD(d).getMonth()]} ${parseD(d).getDate()}`, `<span class="small">${P.all.length ? loadText(d) : 'Nothing planned'}</span>`) + items(d, dl);
     for (const kind of ['week', 'month', 'quarter', 'year']) { const k = periodOf(kind, d), list = sortList(placedOn(k).filter(isOpen), 'priority');
       const lbl = kind === 'week' ? 'This week' : kind === 'month' ? MONL[parseD(d).getMonth()] : periodLabel(k, true), range = kind === 'week' ? periodLabel(k, true).split(' · ')[1] || '' : '';
       body += head(k, lbl, `<span class="small">${range ? esc(range) + ' · ' : ''}${list.length ? list.length + ' task' + (list.length > 1 ? 's' : '') : 'Nothing placed'}</span>`) + items(k, list); }
   } else if (z === 'days') {
-    for (let i = 0; i < 14; i++) { const k = addDays(S.ui.manchor, i), P = dayParts(k), past = k < todayK(), list = past ? P.open.filter(x => x.kind !== 'meeting').sort(order) : [...P.meetings.filter(isOpen), ...P.timed, ...P.targets.filter(isOpen), ...P.rest];
+    for (let i = 0; i < 14; i++) { const k = addDays(S.ui.manchor, i), P = dayParts(k), past = k < todayK(), list = past ? timeFirst(P.open.filter(x => x.kind !== 'meeting')) : [...P.sched.filter(isOpen), ...P.targets.filter(isOpen), ...P.rest];
       const isT = k === todayK(); const load = past ? (list.length ? `${list.length} not done` : P.all.length ? 'Done' : '') : P.all.length ? loadText(k) : 'Nothing planned';
       body += head(k, dayShort(k), `${isT ? '<span class="pill">Today</span>' : ''}<span class="small">${load}</span>`) + (past ? list.map(t => mcard(t, { late: true, meta: t.at ? clock(t.at) : undefined })).join('') : items(k, list)); }
   } else if (z === 'months') {

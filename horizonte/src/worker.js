@@ -31,6 +31,10 @@ async function verifyGoogleIdToken(token, clientId) {
   if (!(payload.exp * 1000 > Date.now())) throw new Error('expired');
   return payload;
 }
+// OWNER_EMAIL may list several Google accounts (comma-separated) that share this planner, e.g. a personal and a work account.
+const owners = (env) => String(env.OWNER_EMAIL || '').toLowerCase().split(/[,\s]+/).filter(Boolean);
+const isOwner = (env, email) => !!email && owners(env).includes(String(email).toLowerCase());
+
 async function startSession(request, env, email) {
   const sid = newSid();
   await env.DB.prepare('INSERT INTO sessions (id, email, created_at, expires_at) VALUES (?, ?, ?, ?)')
@@ -47,7 +51,7 @@ async function currentUser(request, env) {
   const sid = getCookie(request, COOKIE);
   if (!sid || sid.length < 40) return null;
   const row = await env.DB.prepare('SELECT email FROM sessions WHERE id = ? AND expires_at > ?').bind(sid, Date.now()).first();
-  if (!row || row.email !== String(env.OWNER_EMAIL).toLowerCase()) return null;
+  if (!row || !isOwner(env, row.email)) return null;
   return { email: row.email, sid };
 }
 
@@ -63,7 +67,7 @@ async function auth(request, env, url, ctx) {
   if (url.pathname === '/auth/google') {
     if (!env.GOOGLE_CLIENT_SECRET) return page('Sign-in is not set up yet: the GOOGLE_CLIENT_SECRET secret is missing.');
     const state = crypto.randomUUID();
-    const q = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: redirectUri, response_type: 'code', scope: 'openid email profile', state, prompt: 'select_account', login_hint: env.OWNER_EMAIL });
+    const q = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: redirectUri, response_type: 'code', scope: 'openid email profile', state, prompt: 'select_account', login_hint: owners(env)[0] || '' });
     return new Response(null, { status: 302, headers: { location: 'https://accounts.google.com/o/oauth2/v2/auth?' + q, 'set-cookie': cookie(STATE, state, 600) } });
   }
   if (url.pathname === '/auth/callback') {
@@ -75,7 +79,7 @@ async function auth(request, env, url, ctx) {
     if (!r.ok || !tok.id_token) return page(`Google did not confirm the sign-in (${tok.error || r.status}).`);
     const p = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(tok.id_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
     const email = String(p.email || '').toLowerCase();
-    if (p.aud !== env.GOOGLE_CLIENT_ID || !p.email_verified || email !== String(env.OWNER_EMAIL).toLowerCase()) return page(`${email || 'This account'} can't use Horizonte.`);
+    if (p.aud !== env.GOOGLE_CLIENT_ID || !p.email_verified || !isOwner(env, email)) return page(`${email || 'This account'} can't use Horizonte.`);
     const headers = new Headers({ location: '/' });
     headers.append('set-cookie', await startSession(request, env, email));
     headers.append('set-cookie', cookie(STATE, '', 0));
@@ -86,7 +90,7 @@ async function auth(request, env, url, ctx) {
     if (!env.GOOGLE_CLIENT_SECRET) return json({ error: 'not set up' }, 400);
     const body = await request.json().catch(() => ({}));
     let res; try { res = await gcal.exchange(env, String(body.code || '')); } catch (e) { return json({ error: `Google sign-in failed (${e.message})` }, 401); }
-    if (res.email !== String(env.OWNER_EMAIL).toLowerCase()) return json({ error: `${res.email || 'This account'} can't use Horizonte.` }, 403);
+    if (!isOwner(env, res.email)) return json({ error: `${res.email || 'This account'} can't use Horizonte.` }, 403);
     let calendar = false;
     if (res.tok.refresh_token && /calendar/.test(res.tok.scope || '')) { await gcal.save(env, res.tok, res.email); calendar = true; ctx.waitUntil(gcal.pull(env, applyOps, { force: true }).catch(e => console.log('first pull', e.message))); }
     return new Response(JSON.stringify({ email: res.email, calendar }), { headers: { 'content-type': 'application/json', 'set-cookie': await startSession(request, env, res.email) } });
@@ -95,7 +99,7 @@ async function auth(request, env, url, ctx) {
     const body = await request.json().catch(() => ({}));
     let p; try { p = await verifyGoogleIdToken(body.credential, env.GOOGLE_CLIENT_ID); } catch (e) { return json({ error: `Google sign-in failed (${e.message})` }, 401); }
     const email = String(p.email || '').toLowerCase();
-    if (!p.email_verified || email !== String(env.OWNER_EMAIL).toLowerCase()) return json({ error: `${email || 'This account'} can't use Horizonte.` }, 403);
+    if (!p.email_verified || !isOwner(env, email)) return json({ error: `${email || 'This account'} can't use Horizonte.` }, 403);
     return new Response(JSON.stringify({ email }), { headers: { 'content-type': 'application/json', 'set-cookie': await startSession(request, env, email) } });
   }
   if (url.pathname === '/auth/logout') {

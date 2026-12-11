@@ -211,7 +211,7 @@ async function handleMsg(msg, env, ctx, deps) {
   try {
     switch (method) {
       case 'initialize': return { jsonrpc: '2.0', id, result: { protocolVersion: PROTOCOL, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER,
-        instructions: 'Horizonte is Eric\'s personal planner. Days hold meetings (fixed) and tasks (timed or untimed); tasks can also sit on a week, month, quarter or year horizon, or in the inbox. A "target" is one of the few must-dos of a day. Start with get_day or list_tasks before changing anything; when asked to plan, propose first, then use update_task. Times are 24h HH:MM in the planner\'s time zone.' } };
+        instructions: `Horizonte is ${env.OWNER_NAME || 'Eric'}'s personal planner` + '. Days hold meetings (fixed) and tasks (timed or untimed); tasks can also sit on a week, month, quarter or year horizon, or in the inbox. A "target" is one of the few must-dos of a day. Start with get_day or list_tasks before changing anything; when asked to plan, propose first, then use update_task. Times are 24h HH:MM in the planner\'s time zone.' } };
       case 'ping': return { jsonrpc: '2.0', id, result: {} };
       case 'tools/list': return { jsonrpc: '2.0', id, result: { tools: TOOLS } };
       case 'tools/call': {

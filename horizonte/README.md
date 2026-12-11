@@ -103,3 +103,9 @@ One set of numbers for every phone screen (CSS under `.m`), so nothing is sized 
 - Hours: week strip letters 11 / numbers 15 in a 32px circle; quick-add row 40px; grid 56px per hour, 36px gutter with 11px labels; fold rows 36px.
 - Floating + 52px; bottom bar 44px rows + safe area.
 Audit = screenshot every screen at 360/390/430, light and dark, and check: nothing overflows, no text spills its card, every tap target ≥36px visual / 44px hit, and the numbers above are the only ones in use.
+
+## Day lists: timed first, then No set time (v80)
+Every day list (desktop Days columns, past and future; phone Days and Horizons) shows what has a clock time first, meetings and timed tasks merged in time order, then the untimed tasks under a small "No set time" label (or under Targets / If there's time when the day has targets). Week, month and longer columns stay plain lists: they have no hours.
+
+## Melanie's copy (horizonte-melanie)
+Same code deployed a second time as Worker `horizonte-melanie` with its own D1 database `horizonte-melanie` (`env.melanie` in wrangler.jsonc), so her tasks, sessions, Google Calendar link and reminders are separate from Eric's. Workers Builds deploys it with the deploy command `npx wrangler deploy --env melanie`. `OWNER_EMAIL` accepts a comma-separated list. It needs its own `GOOGLE_CLIENT_SECRET` secret (same value as Eric's Worker) and https://horizonte-melanie.dos-buhos.workers.dev as an Authorized JavaScript origin plus `/auth/callback` redirect on the Horizonte OAuth client. Migrations apply to both databases.
