@@ -101,3 +101,15 @@ test('notices only appear when there is something to do, and each names the acti
   }
   assert.ok(a[2].detalle.includes('$14,314,059'), 'the unattributed money is spelled out');
 });
+
+test('a unit whose income source has no money attached gets a notice, not a $0 row', () => {
+  const sin = armaAvisos({ pulso: {}, zoho: {}, ini: {}, medidas: {}, eno: { n: 63, pax: 322, sin_monto: true } });
+  assert.equal(sin.length, 1);
+  assert.equal(sin[0].nivel, 'ambar');
+  assert.ok(sin[0].titulo.includes('63 visitas'));
+  assert.ok(sin[0].accion.length > 0);
+
+  // once OpenTable starts matching checks the notice disappears on its own
+  const con = armaAvisos({ pulso: {}, zoho: {}, ini: {}, medidas: {}, eno: { n: 63, pax: 322, sin_monto: false } });
+  assert.deepEqual(con, []);
+});

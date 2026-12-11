@@ -177,7 +177,7 @@ export async function ventasVino(env, p) {
     p.desde, p.hasta, min
   );
   return {
-    tipo: 'zoho', etiqueta: 'Vendido (Zoho)', total: num(t.total), n: num(t.n),
+    modo: 'dinero', tipo: 'zoho', etiqueta: 'Vendido (Zoho)', total: num(t.total), n: num(t.n),
     clientes: num(t.clientes), sin_vendedor: num(t.sin_vendedor), n_sin_vendedor: num(t.n_sin_vendedor),
     muestras: num(muestras.n),
   };
@@ -193,7 +193,7 @@ export async function ventasRestaurante(env, p) {
   );
   const n = num(t.n);
   return {
-    tipo: 'pos', etiqueta: 'Vendido (Parrot)', total: num(t.total), n,
+    modo: 'dinero', tipo: 'pos', etiqueta: 'Vendido (Parrot)', total: num(t.total), n,
     comensales: num(t.comensales), ticket: n ? num(t.total) / n : 0,
   };
 }
@@ -208,9 +208,18 @@ export async function actividadEnoturismo(env, p) {
         AND status NOT IN ('cancelled','canceled','no_show')`,
     p.desde, p.hasta
   );
+  const n = num(t.n), pax = num(t.pax), consumo = num(t.consumo);
+  // OpenTable only fills pos_total_minor where it managed to match a check, and right now it matches none, so
+  // reporting $0 would read as a dead unit. With no money attached the unit reports what it does have: the
+  // visits and the people. The gap itself shows up in Salud de los datos.
+  const conMonto = consumo > 0;
   return {
-    tipo: 'reservas', etiqueta: 'Consumo de visitas', total: num(t.consumo),
-    n: num(t.n), pax: num(t.pax), parcial: true,
+    modo: conMonto ? 'dinero' : 'actividad',
+    tipo: 'reservas',
+    etiqueta: conMonto ? 'Consumo de visitas' : 'Visitas',
+    total: consumo, n, pax,
+    detalle: `${n.toLocaleString('es-MX')} visitas · ${pax.toLocaleString('es-MX')} personas`,
+    parcial: true, sin_monto: !conMonto,
   };
 }
 
@@ -221,7 +230,7 @@ export async function cotizaciones(env) {
   for (const row of r) por[row.estado] = { n: num(row.n), total: num(row.total), pax: num(row.pax) };
   const g = (k) => por[k] || { n: 0, total: 0, pax: 0 };
   return {
-    tipo: 'cotizaciones', etiqueta: 'Cotizaciones confirmadas', total: g('confirmada').total,
+    modo: 'dinero', tipo: 'cotizaciones', etiqueta: 'Cotizaciones confirmadas', total: g('confirmada').total,
     n: g('confirmada').n, borrador: g('borrador'), enviada: g('enviada'),
     confirmada: g('confirmada'), cancelada: g('cancelada'),
   };
@@ -371,13 +380,14 @@ export async function salud(env, p) {
        FROM orders WHERE fecha BETWEEN ? AND ? AND COALESCE(total,0) >= ?`,
     p.desde, p.hasta, min
   );
+  const eno = await actividadEnoturismo(env, p);
   const ini = await iniciativas(env);
   const medidas = await one(
     env.RUMBO,
     `SELECT COUNT(*) n, SUM(CASE WHEN meta IS NULL OR meta=0 THEN 1 ELSE 0 END) sin_meta FROM medidas`
   );
 
-  const avisos = armaAvisos({ pulso, zoho, ini, medidas });
+  const avisos = armaAvisos({ pulso, zoho, ini, medidas, eno });
   return {
     avisos,
     pulso: { n: num(pulso.n), sin_estado: num(pulso.sin_estado), sin_dueno: num(pulso.sin_dueno), sin_valor: num(pulso.sin_valor) },
@@ -390,7 +400,7 @@ const fmtMx = (n) => '$' + Math.round(n).toLocaleString('es-MX');
 
 // Pure: the notices. A notice earns its place only when somebody has to do something, and it names the action
 // (UX.md §6). Red is "a person must act now", amber is "tidy this up".
-export function armaAvisos({ pulso, zoho, ini, medidas }) {
+export function armaAvisos({ pulso, zoho, ini, medidas, eno }) {
   const n = (o, k) => num(o && o[k]);
   const avisos = [];
   if (n(pulso, 'sin_estado') > 0) avisos.push({
@@ -407,6 +417,11 @@ export function armaAvisos({ pulso, zoho, ini, medidas }) {
     nivel: 'ambar', titulo: `${n(zoho, 'sin_vendedor')} órdenes del periodo sin vendedor`,
     detalle: `Son ${fmtMx(n(zoho, 'monto_sin_vendedor'))} que no se le acreditan a nadie.`,
     accion: 'Poner vendedor en Zoho', liga: '/spark/',
+  });
+  if (eno && eno.sin_monto && n(eno, 'n') > 0) avisos.push({
+    nivel: 'ambar', titulo: `${n(eno, 'n')} visitas del periodo sin consumo ligado`,
+    detalle: 'OpenTable no está empatando las cuentas con las reservas, así que enoturismo no tiene ingreso que mostrar: sólo visitas y personas.',
+    accion: 'Revisar el empate en Growth', liga: '/growth/',
   });
   if (n(ini, 'sin_lectura') > 0) avisos.push({
     nivel: 'ambar', titulo: `${n(ini, 'sin_lectura')} de ${n(ini, 'total')} iniciativas sin una sola lectura`,

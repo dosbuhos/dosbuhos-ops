@@ -14,6 +14,16 @@
     });
   };
   var mx = function (n) { return '$' + Math.round(Number(n) || 0).toLocaleString('es-MX'); };
+  // A unit whose income source has no money attached says what it does have instead of showing $0.
+  var ingresoTexto = function (ing, conEtiqueta) {
+    if (!ing) return 'sin ingreso ligado';
+    if (ing.modo === 'actividad') return ing.detalle || '—';
+    return (conEtiqueta ? ing.etiqueta + ': ' : '') + corto(ing.total);
+  };
+  var ingresoCifra = function (ing) {
+    if (!ing) return '—';
+    return ing.modo === 'actividad' ? String(ing.n || 0) : corto(ing.total);
+  };
   var corto = function (n) {
     n = Number(n) || 0;
     if (Math.abs(n) >= 1000000) return '$' + (n / 1000000).toFixed(n >= 10000000 ? 0 : 1).replace('.0', '') + 'M';
@@ -113,7 +123,7 @@
     var h = '<div class="tiras">' +
       tira('Leads del periodo', ene(r.leads), r.sin_movimiento + ' sin movimiento en 7 días', null) +
       tira('Valor estimado', corto(r.valor), 'Lo estima Pulso, se puede ajustar', null) +
-      tira('Ingreso del periodo', corto(r.ingreso), 'Zoho, Parrot y visitas', null) +
+      tira('Ingreso del periodo', corto(r.ingreso), 'Zoho y Parrot; las visitas no traen monto', null) +
       tira('Círculo', ene(r.club.suscripciones) + ' socios', mx(r.club.cobro) + ' por ciclo', null) +
       '</div>';
 
@@ -131,7 +141,7 @@
         '<span class="nom"><b>' + esc(u.nombre) + '</b><span>' + ene(u.total) + ' leads · ' +
         (u.total ? Math.round((u.con_dueno / u.total) * 100) : 0) + '% con dueño</span></span>' +
         '<span class="dinero"><b>' + corto(u.valor) + '</b><span>' +
-        (u.ingreso ? esc(u.ingreso.etiqueta) + ' ' + corto(u.ingreso.total) : 'sin ingreso ligado') + '</span></span>' +
+        esc(ingresoTexto(u.ingreso, true)) + '</span></span>' +
         '<span style="transform:rotate(' + (abierto ? 90 : 0) + 'deg);display:flex" aria-hidden="true">' + ICONO_CHEV + '</span>' +
         '</button>';
 
@@ -143,7 +153,7 @@
 
       h += '<div class="dinero-col"><b style="font-size:15px;color:var(--ink)">' + corto(u.valor) + '</b>' +
         '<span style="font-size:11px;color:var(--mut);margin-top:3px">' +
-        (u.ingreso ? esc(u.ingreso.etiqueta) + ': ' + corto(u.ingreso.total) : 'sin ingreso ligado') + '</span>' +
+        esc(ingresoTexto(u.ingreso, true)) + '</span>' +
         (u.sin_movimiento ? '<span class="quieto-col"><i style="width:6px;height:6px;border-radius:50%;background:var(--rojo);display:block"></i>' +
           u.sin_movimiento + ' sin tocar 7 d</span>' : '') + '</div>';
 
@@ -215,7 +225,8 @@
         h += '<button class="fila-top" type="button" data-toggle="k-' + esc(u.slug) + '" aria-expanded="' + abierto + '">' +
           '<span class="tile" style="background:' + esc(u.color) + '">' + esc(u.codigo) + '</span>' +
           '<span class="nom"><b>' + esc(u.nombre) + '</b><span>' + (u.personas.length ? u.personas.length + ' personas' : 'nadie asignado') + '</span></span>' +
-          '<span class="dinero"><b>' + corto(u.ingreso ? u.ingreso.total : 0) + '</b><span>ingreso</span></span>' +
+          '<span class="dinero"><b>' + esc(ingresoCifra(u.ingreso)) + '</b><span>' +
+          (u.ingreso && u.ingreso.modo === 'actividad' ? 'visitas' : 'ingreso') + '</span></span>' +
           '<span style="transform:rotate(' + (abierto ? 90 : 0) + 'deg);display:flex" aria-hidden="true">' + ICONO_CHEV + '</span>' +
           '</button>';
         h += celda(ene(u.leads)) +
@@ -223,14 +234,14 @@
           celdaPct(u.pct_con_dueno, u.con_dueno + ' de ' + u.leads) +
           celda(ene(u.cerrados), u.ganadas ? u.ganadas + ' ganada' + (u.ganadas === 1 ? '' : 's') : '') +
           celda(corto(u.valor), 'estimado') +
-          celda(corto(u.ingreso ? u.ingreso.total : 0), u.ingreso ? u.ingreso.etiqueta : 'sin fuente');
+          celda(ingresoCifra(u.ingreso), u.ingreso ? u.ingreso.etiqueta : 'sin fuente');
         h += '<div class="kpi-mov">' +
           movil('Leads', ene(u.leads)) +
           movil('Con estado', u.pct_con_estado == null ? '—' : u.pct_con_estado + '%') +
           movil('Con dueño', u.pct_con_dueno == null ? '—' : u.pct_con_dueno + '%') +
           movil('Cerrados', ene(u.cerrados)) +
           movil('Valor', corto(u.valor)) +
-          movil(u.ingreso ? u.ingreso.etiqueta : 'Ingreso', corto(u.ingreso ? u.ingreso.total : 0)) +
+          movil(u.ingreso ? u.ingreso.etiqueta : 'Ingreso', ingresoCifra(u.ingreso)) +
           '</div>';
         if (abierto) {
           h += '<div class="cuerpo" style="grid-column:1/-1">';
