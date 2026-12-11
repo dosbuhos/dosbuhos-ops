@@ -229,11 +229,14 @@ function reglaSemCard(p) {
   const r = semanal(p), a = r.actual, u = r.ultima, x = r.mes, falta = [...a.razones.filter((t) => !/después del lunes/.test(t))];
   const k = u && !u.al_dia ? 'bad' : falta.length ? 'warn' : 'ok';
   const lista = (t, L, f) => (L.length ? h('details', {}, h('summary', {}, t), h('ul', { class: 'tard' }, L.slice(0, 40).map((c) => h('li', {}, f(c))))) : null);
-  return h('div', { class: 'r48 ' + k }, h('b', {}, 'CRM al día cada semana: ' + (falta.length ? `te falta para el ${diaL(a.limite)}` : 'esta semana vas al día')),
-    h('span', {}, (falta.length ? falta.join(' · ') + '. ' : '') + (u ? `La semana pasada: ${u.al_dia ? 'al día' : 'no estuvo al día (' + u.razones.join('; ') + ')'}. ` : '') +
-      `Este mes: ${x.malas ? `${x.malas} ${x.malas === 1 ? 'semana' : 'semanas'} sin estar al día, comisión con ${x.ajuste}% menos` : 'comisión completa por ahora'}. Cada semana cierra el lunes siguiente a las 9 pm.`),
-    lista('Contactos sin fecha de próximo contacto', a.sin_fecha, (c) => `${dia(c.fecha)} · ${c.cuenta || 'sin cuenta'}`),
-    lista(`Cuentas con más de ${VENCIDA_DIAS} días de vencido`, a.vencidas, (c) => `${c.cuenta} · tocaba el ${dia(c.proximo)} (${c.dias} días)`));
+  // One line of status; the reasons and the account lists fold away.
+  const dice = falta.length ? `Te falta para el ${diaL(a.limite)}: ${falta.join(' · ')}` : 'Esta semana vas al día';
+  const mes = x.malas ? `Este mes: ${x.ajuste}% menos de comisión` : 'Este mes: comisión completa';
+  return h('div', { class: 'r48 compact ' + k }, h('div', { class: 'r48h' }, h('b', {}, 'CRM semanal'), h('span', {}, dice)),
+    h('span', { class: 'r48m' }, mes + (u ? ` · semana pasada ${u.al_dia ? 'al día' : 'no al día'}` : '') + ' · cierra cada lunes, 9 pm'),
+    a.sin_fecha.length || a.vencidas.length ? h('details', { class: 'r48d' }, h('summary', {}, 'Ver qué falta'),
+      lista('Contactos sin fecha de próximo contacto', a.sin_fecha, (c) => `${dia(c.fecha)} · ${c.cuenta || 'sin cuenta'}`),
+      lista(`Cuentas con más de ${VENCIDA_DIAS} días de vencido`, a.vencidas, (c) => `${c.cuenta} · tocaba el ${dia(c.proximo)} (${c.dias} días)`)) : null);
 }
 const alDiaSem = (p) => { const u = semanal(p).ultima; return u ? u.al_dia : null; };
 // Orders Zoho holds that may not be a sale. They stay out of the sales figures until someone says they are one.
@@ -300,7 +303,7 @@ function urgente(p) {
   const U = [], nq = abiertasDe(p).length;
   if (nq) U.push({ k: 'bad', t: nq === 1 ? '1 pregunta de Eric sin responder' : `${nq} preguntas de Eric sin responder`, vista: 'buzon' });
   if (p !== 'Tito') { const a = semanal(p).actual, sf = a.sin_fecha.length, ve = a.vencidas.length;
-    if (sf || ve) U.push({ k: 'bad', t: `CRM para el ${diaL(a.limite)}: ` + [sf ? `${sf} ${sf === 1 ? 'contacto' : 'contactos'} sin próxima fecha` : '', ve ? `${ve} ${ve === 1 ? 'cuenta vencida' : 'cuentas vencidas'}` : ''].filter(Boolean).join(' y '), d: `Si el lunes sigue así, la semana cuesta ${SEMANA_PCT}% de la comisión del mes.`, vista: 'seguimiento' }); }
+    if (sf || ve) U.push({ crm: true, k: 'bad', t: `CRM para el ${diaL(a.limite)}: ` + [sf ? `${sf} ${sf === 1 ? 'contacto' : 'contactos'} sin próxima fecha` : '', ve ? `${ve} ${ve === 1 ? 'cuenta vencida' : 'cuentas vencidas'}` : ''].filter(Boolean).join(' y '), d: `Si el lunes sigue así, la semana cuesta ${SEMANA_PCT}% de la comisión del mes.`, vista: 'seguimiento' }); }
   for (const u of [urgenteTareas(p), urgentePlan(p), urgenteEventos(p)]) if (u) U.push(u);   // commitments about to be due or overdue, and events never closed
   // Leads from Pulso nobody has a task for yet (admins only receive leads).
   // Leads from Pulso still waiting: for a rep, his own not yet contacted; for admins, any with no contact and no task.
@@ -318,9 +321,9 @@ function urgente(p) {
   // Dependence: one account carrying more than a quarter of the book, worse when that same account owes past 90 days.
   const C = D.clientes.filter((c) => c.vendedor === p && c.actual > 0).sort((a, b) => b.actual - a.actual), tot = sumar(C, (c) => c.actual);
   if (C.length && tot && C[0].actual / tot > .25) { const debe = sumar(((D.cobranza || {}).facturas || []).filter((f) => f.cliente === C[0].cliente && (f.dias || 0) > 90 && !porConciliar(f)), (f) => f.saldo);
-    U.push({ k: debe ? 'bad' : 'warn', t: `${C[0].cliente} es el ${Math.round(C[0].actual / tot * 100)}% de la cartera`, d: debe ? `Y debe ${peso(debe)} con más de 90 días. Abre cuentas para depender menos.` : 'Una sola cuenta pesa demasiado. Abre cuentas para depender menos.', vista: 'clientes' }); }
+    U.push({ info: true, k: debe ? 'bad' : 'warn', t: `${C[0].cliente} es el ${Math.round(C[0].actual / tot * 100)}% de la cartera`, d: debe ? `Y debe ${peso(debe)} con más de 90 días. Abre cuentas para depender menos.` : 'Una sola cuenta pesa demasiado. Abre cuentas para depender menos.', vista: 'clientes' }); }
   const viejas = ((D.cobranza || {}).facturas || []).filter((f) => f.vendedor === p && (f.dias || 0) > 90 && !porConciliar(f));
-  if (viejas.length) U.push({ k: 'bad', t: `${peso(sumar(viejas, (f) => f.saldo))} por cobrar con más de 90 días`, d: `${new Set(viejas.map((f) => f.cliente)).size} clientes`, vista: 'cobranza' });
+  if (viejas.length) U.push({ info: true, k: 'bad', t: `${peso(sumar(viejas, (f) => f.saldo))} por cobrar con más de 90 días`, d: `${new Set(viejas.map((f) => f.cliente)).size} clientes`, vista: 'cobranza' });
   return U;
 }
 // The notes that go to Buzón: what to work on, what is going well, and the promotions in force.
@@ -363,7 +366,12 @@ function marcador(p, compacto) {
     h('h3', {}, 'Contactos'), h('button', { class: 'mbtn', onclick: () => ir('semanas', p) },
       fila('Semana', w ? w.contactos : 0, w ? w.meta : 0, n, true), fila('Mes', sumar(wm, (r) => r.contactos), sumar(wm, (r) => r.meta), n), fila('Año', sumar(ws, (r) => r.contactos), sumar(ws, (r) => r.meta), n), ws.length && ws[0].semana.slice(5, 7) !== '01' ? h('span', { class: 'mn' }, `El año cuenta desde el ${dia(ws[0].semana)} (primer registro).`) : null),
     p !== 'Tito' ? reglaSemCard(p) : null,
-    h('h3', {}, 'Urgente'), U.length ? h('ul', { class: 'foco' }, U.map((u) => h('li', { class: u.k === 'bad' ? 'cliente' : 'meta' }, h('button', { onclick: () => ir(u.vista, p) }, u.t), u.d ? h('span', {}, u.d) : null))) : h('p', { class: 'note' }, 'Nada urgente.'),
+    (() => { // Urgent: today's actions first, at most four in view; the rest and the account-health notes fold away.
+      const hoyU = U.filter((u) => !u.crm && !u.info), info = U.filter((u) => u.info), vis = hoyU.slice(0, 4), mas = hoyU.slice(4);
+      const fila = (u) => h('li', { class: 'urg-i ' + u.k }, h('button', { onclick: () => ir(u.vista, p) }, h('span', { class: 'urg-t' }, u.t), u.d ? h('span', { class: 'urg-d' }, u.d) : null, h('span', { class: 'urg-go', 'aria-hidden': 'true' }, '›')));
+      return [h('h3', {}, 'Por hacer'), hoyU.length ? h('ul', { class: 'urg' }, vis.map(fila)) : h('p', { class: 'note' }, 'Nada urgente.'),
+        mas.length ? h('details', { class: 'urg-mas' }, h('summary', {}, `Ver ${mas.length} más`), h('ul', { class: 'urg' }, mas.map(fila))) : null,
+        info.length ? h('details', { class: 'urg-mas' }, h('summary', {}, 'Salud de la cartera'), h('ul', { class: 'urg' }, info.map(fila))) : null]; })(),
     nb ? h('p', { class: 'note', style: 'margin-top:10px' }, h('button', { class: 'linkb', onclick: () => ir('buzon', p) }, nb === 1 ? '1 nota en el Buzón' : `${nb} notas en el Buzón`)) : null);
   card.querySelectorAll('.mn').forEach((e) => { e.textContent = quien(e.textContent); });
   return card;
