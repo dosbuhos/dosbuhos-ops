@@ -468,3 +468,28 @@ details.nota { margin: 0 0 10px; } details.nota summary { cursor: pointer; color
 /* Orders to confirm */
 .revis .kpis { margin: 12px 0 16px; } .revis .rows .pill { margin-right: 6px; } .revis h2 { margin-top: 20px; }
 @media print { .noimp, .revis .rows .acc { display: none !important; } .revis .card { break-inside: auto; } .revis .rows li { break-inside: avoid; } }
+
+/* ---- Tareas: one card per task ---- */
+.tkg { margin: 18px 0 0; } .tkg > h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; font-size: 1rem; }
+.tkg.bad > h2 { color: var(--bad); } .tkg.warn > h2 { color: var(--warn); }
+.tkg.plh > summary { cursor: pointer; font-weight: 600; padding: 8px 0; color: var(--muted); }
+.tks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.tk { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; background: var(--card); border: 1px solid var(--rule); border-left: 4px solid var(--rule);
+  border-radius: var(--radius); padding: 14px 14px 12px 12px; box-shadow: var(--shadow); }
+.tk.bad { border-left-color: var(--bad); } .tk.warn { border-left-color: var(--warn); } .tk.hecho { border-left-color: var(--ok); background: color-mix(in srgb, var(--card) 70%, var(--bg)); }
+.tk-chk { width: 26px; height: 26px; min-height: 0; min-width: 0; box-sizing: border-box; align-self: start; justify-self: start; flex: none; margin-top: 1px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--muted) 70%, transparent); background: var(--card);
+  display: grid; place-items: center; font-size: .9rem; font-weight: 700; color: var(--on-accent); cursor: pointer; padding: 0; position: relative; }
+.tk-chk::before { content: ""; position: absolute; inset: -9px; } /* 44px tap target */
+.tk-chk:hover { border-color: var(--ok); } .tk.hecho .tk-chk { background: var(--ok); border-color: var(--ok); } .tk-chk.off { cursor: default; }
+.tk-b { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.tk-h { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.tk-h .t { font-weight: 650; font-size: 1rem; line-height: 1.35; } .tk.hecho .tk-h .t { color: var(--muted); font-weight: 500; text-decoration: line-through; }
+.tk-f { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; white-space: nowrap; font-size: .875rem; } .tk-f b { font-variant-numeric: tabular-nums; }
+.tk-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tk-tag { font-size: .78rem; padding: 1px 8px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 9%, var(--card)); color: var(--accent); font-weight: 600; }
+.tk-tag.who { background: color-mix(in srgb, var(--muted) 12%, var(--card)); color: var(--text); } .tk-tag.lote { background: transparent; color: var(--muted); border: 1px solid var(--rule); font-weight: 500; }
+.tk-d1, .tk-d p, .tk-nota { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.45; } .tk-nota { color: var(--ok); }
+.tk-d > summary { color: var(--muted); font-size: .9rem; line-height: 1.45; cursor: pointer; list-style: none; } .tk-d > summary::after { content: " Ver más"; color: var(--accent); font-weight: 600; }
+.tk-d[open] > summary { display: none; }
+.tk .acc { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
+.tk-lotes { margin-top: -4px; } .tk-lotes .chips { margin: 0; }

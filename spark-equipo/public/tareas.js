@@ -41,22 +41,28 @@ function tareas() {
   const editar = (t) => formulario(t ? 'Cambiar tarea' : 'Nueva tarea', campos(t || {}), (v) => enviar('api/admin/tareas', { ...v, id: t ? t.id : undefined }));
   const cerrar = (t) => formulario('Marcar como hecha', [{ k: 'nota', t: 'Qué resultó', tipo: 'textarea', req: true, ph: 'Por ejemplo: visita agendada para el 14 de enero con el gerente de A y B' }], (v) => enviar('api/tareas/hecha', { id: t.id, ...v }), t.titulo, 'Marcar hecha');
   const puede = (t) => yo.admin || t.persona === yo.persona;
+  // Each task is its own card: a round check on the left (tap = mark done, which asks what came of it), the task in bold,
+  // client and person as small labels, the due date on the right, and the details folded so a long list stays scannable.
   const fila = (t) => { const [e, k] = estado(t, hoy), abierta = t.estado !== 'hecha';
-    return h('li', { class: 'plr' + (abierta ? '' : ' hecho') },
-      h('div', { class: 'pl-f' }, h('b', {}, dia(t.vence)), k === 'mute' ? null : pill(e, k)),
-      h('div', { class: 'pl-t' }, h('span', { class: 't' }, t.titulo), t.cuenta ? h('span', { class: 'l2' }, 'Cliente: ' + t.cuenta) : null,
-        t.detalle ? h('span', { class: 'l2' }, t.detalle) : null,
-        abierta ? null : h('span', { class: 'l2' }, `Hecha el ${dia(t.hecha_fecha)}: ${t.nota}`)),
-      S.tarP || !yo.admin ? null : h('div', { class: 'pl-q' }, t.persona),
-      h('div', { class: 'acc' }, puede(t) && abierta && t.cuenta ? h('button', { class: 'btn sm', onclick: () => registrar({ cuenta: t.cuenta, persona: t.persona }) }, 'Registrar contacto') : null,
-        puede(t) ? (abierta ? h('button', { class: 'btn sm sec', onclick: () => cerrar(t) }, 'Marcar hecha') : h('button', { class: 'linkb note', onclick: () => enviar('api/tareas/hecha', { id: t.id, deshacer: true }) }, 'Reabrir')) : null,
-        yo.admin ? h('details', { class: 'pl-ed' }, h('summary', {}, 'Editar'), h('div', { class: 'acc' }, h('button', { class: 'linkb note', onclick: () => editar(t) }, 'Cambiar'),
-          h('button', { class: 'linkb note', onclick: () => { if (confirm('¿Quitar esta tarea?')) enviar('api/admin/tareas', { borrar: t.id }); } }, 'Quitar'))) : null)); };
+    const marca = puede(t) ? h('button', { class: 'tk-chk', 'aria-label': abierta ? 'Marcar hecha: ' + t.titulo : 'Reabrir: ' + t.titulo, title: abierta ? 'Marcar hecha' : 'Reabrir',
+      onclick: () => (abierta ? cerrar(t) : enviar('api/tareas/hecha', { id: t.id, deshacer: true })) }, abierta ? '' : '✓') : h('span', { class: 'tk-chk off', 'aria-hidden': 'true' }, abierta ? '' : '✓');
+    const etiquetas = [t.cuenta ? h('span', { class: 'tk-tag' }, t.cuenta) : null, S.tarP || !yo.admin ? null : h('span', { class: 'tk-tag who' }, t.persona), t.lote && !S.tarL ? h('span', { class: 'tk-tag lote' }, t.lote) : null].filter(Boolean);
+    return h('li', { class: 'tk ' + (abierta ? k : 'hecho') },
+      marca,
+      h('div', { class: 'tk-b' },
+        h('div', { class: 'tk-h' }, h('span', { class: 't' }, t.titulo), h('span', { class: 'tk-f' }, h('b', {}, dia(t.vence)), abierta && k !== 'mute' ? pill(e, k) : null)),
+        etiquetas.length ? h('div', { class: 'tk-tags' }, etiquetas) : null,
+        !abierta ? h('p', { class: 'tk-nota' }, `Hecha el ${dia(t.hecha_fecha)}: ${t.nota}`) : null,
+        t.detalle ? (t.detalle.length > 140 ? h('details', { class: 'tk-d' }, h('summary', {}, t.detalle.slice(0, 120).replace(/\s+\S*$/, '') + '…'), h('p', {}, t.detalle)) : h('p', { class: 'tk-d1' }, t.detalle)) : null,
+        h('div', { class: 'acc' }, puede(t) && abierta && t.cuenta ? h('button', { class: 'btn sm', onclick: () => registrar({ cuenta: t.cuenta, persona: t.persona }) }, 'Registrar contacto') : null,
+          puede(t) && abierta ? h('button', { class: 'btn sm sec', onclick: () => cerrar(t) }, 'Marcar hecha') : null,
+          yo.admin ? h('details', { class: 'pl-ed' }, h('summary', {}, 'Editar'), h('div', { class: 'acc' }, h('button', { class: 'linkb note', onclick: () => editar(t) }, 'Cambiar'),
+            h('button', { class: 'linkb note', onclick: () => { if (confirm('¿Quitar esta tarea?')) enviar('api/admin/tareas', { borrar: t.id }); } }, 'Quitar'))) : null))); };
   const L = T.filter((t) => (!S.tarP || t.persona === S.tarP) && (!S.tarL || t.lote === S.tarL)), ab = L.filter((t) => t.estado !== 'hecha'), he = L.filter((t) => t.estado === 'hecha');
   const venc = ab.filter((t) => t.vence < hoy), sem = ab.filter((t) => t.vence >= hoy && dDias(hoy, t.vence) <= 7), resto = ab.filter((t) => dDias(hoy, t.vence) > 7);
   const aTiempo = he.filter((t) => t.hecha_fecha <= t.vence).length;
-  const lista = (G) => h('ul', { class: 'rows plan' + (S.tarP || !yo.admin ? ' sinq' : '') }, G.map(fila));
-  const grupo = (t, G, k) => (G.length ? h('section', { class: 'card plg' + (k ? ' ' + k : '') }, h('div', { class: 'name' }, t, h('span', { class: 'note' }, plural(G.length, 'tarea', 'tareas'))), lista(G)) : null);
+  const lista = (G) => h('ul', { class: 'tks' }, G.map(fila));
+  const grupo = (t, G, k) => (G.length ? h('section', { class: 'tkg' + (k ? ' ' + k : '') }, h('h2', {}, t, h('span', { class: 'note' }, plural(G.length, 'tarea', 'tareas'))), lista(G)) : null);
   const cifra = (t, v, sub, k) => h('div', { class: 'tit ' + k }, h('span', { class: 'tt' }, t), h('b', {}, v), h('span', { class: 'ts' }, sub));
   return h('div', {},
     h('p', { class: 'note' }, yo.admin ? 'Tareas concretas con fecha para cada persona. Cada quien las cierra con lo que resultó; aquí se ve quién va al día.'
@@ -65,12 +71,12 @@ function tareas() {
       cifra('Vencidas', String(venc.length), venc.length ? 'la más vieja, del ' + dia(venc[0].vence) : 'nada vencido', venc.length ? 'bad' : 'ok'),
       cifra('En siete días', String(sem.length), sem.length ? 'la primera, el ' + dia(sem[0].vence) : 'nada esta semana', sem.length ? 'warn' : ''),
       cifra('Hechas', `${he.length} de ${L.length}`, he.length ? `${Math.round(aTiempo / he.length * 100)}% a tiempo` : 'todavía ninguna', he.length && !venc.length ? 'ok' : '')) : null,
-    h('div', { class: 'toolbar plb' }, gente.length > 1 ? chips([['', 'Todos'], ...gente.map((g) => { const r = resumenTareas(g); return [g, `${g} · ${r.hechas}/${r.total}`]; })], S.tarP, (v) => { S.tarP = v; }) : null,
-      lotes.length > 1 ? chips([['', 'Todas'], ...lotes.map((x) => [x, x])], S.tarL || '', (v) => { S.tarL = v; }) : null,
+    h('div', { class: 'toolbar plb' }, gente.length > 1 ? chips([['', 'Todos'], ...gente.map((g) => { const r = resumenTareas(g); return [g, `${g} · ${r.hechas}/${r.total}`]; })], S.tarP, (v) => { S.tarP = v; }) : h('span', {}),
       yo.admin ? h('button', { class: 'btn sm sec', onclick: () => editar() }, 'Agregar', h('span', { class: 'dsk' }, ' tarea')) : null),
+    lotes.length > 1 ? h('div', { class: 'toolbar tk-lotes' }, chips([['', 'Todas las campañas'], ...lotes.map((x) => [x, x])], S.tarL || '', (v) => { S.tarL = v; })) : null,
     L.length ? null : h('p', { class: 'note' }, 'No hay tareas.'),
     grupo('Vencidas', venc, 'bad'), grupo('Vencen en siete días', sem, 'warn'), grupo('Después', resto),
-    he.length ? h('details', { class: 'card plg plh' }, h('summary', {}, `Hechas (${he.length})`), lista(he)) : null);
+    he.length ? h('details', { class: 'tkg plh' }, h('summary', {}, `Hechas (${he.length})`), lista(he)) : null);
 }
 
 export const TAREAS_VISTAS = { tareas };
