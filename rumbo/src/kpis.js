@@ -54,10 +54,10 @@ export const KPIS = [
   { id: 11, sec: 'B', nombre: 'Wine club conversion', unidad: '%', fuente: 'auto', agg: 'tasa',
     num: (ctx, mes) => (ctx.club ? delMes(ctx, ctx.club.altas, mes) : null), den: (ctx, mes) => ctx.visitantesMes[mes] ?? null, por100: true,
     meta: () => 5, meta90: 'Baseline, then 5%', largo: '10%', freq: 'M', origen: 'Club sign-ups ÷ tour visitors' },
-  { id: 12, sec: 'C', nombre: 'New 5-star reviews', unidad: 'reviews', fuente: 'semana', agg: 'suma', val: (r) => n(r.resenas_5),
-    meta: () => 10 / SEM_POR_MES, metaMes: 10, meta90: '10 a month', largo: '15 a month', freq: 'W', origen: 'Google and TripAdvisor, in the Monday report' },
-  { id: 13, sec: 'C', nombre: 'Google rating', unidad: '★', fuente: 'mes', agg: 'tasa', usaBase: true, val: (c) => n(c.google),
-    meta: (b) => Math.min(b, 4.7), meta90: 'Hold or improve on the baseline', largo: '4.7 or higher', freq: 'M', origen: 'Google, in the monthly close' },
+  { id: 12, sec: 'C', nombre: 'New 5-star reviews', unidad: 'reviews', fuente: 'auto', agg: 'suma', val: (ctx, mes) => (ctx.google ? delMes(ctx, ctx.google.dias5, mes) : null),
+    meta: () => 10, meta90: '10 a month', largo: '15 a month', freq: 'W', origen: 'Google, synced by Pulso (automatic)' },
+  { id: 13, sec: 'C', nombre: 'Google rating', unidad: '★', fuente: 'auto', agg: 'actual', usaBase: true, val: (ctx) => (ctx.google ? ctx.google.promedio : null),
+    meta: (b) => Math.min(b, 4.7), meta90: 'Hold or improve on the baseline', largo: '4.7 or higher', freq: 'M', origen: 'Google listing, synced by Pulso (automatic)' },
   { id: 14, sec: 'C', nombre: 'Complaints resolved in 48 hours', unidad: '%', fuente: 'mes', agg: 'tasa', num: (c) => n(c.quejas_resueltas), den: (c) => n(c.quejas), por100: true,
     meta: () => 100, meta90: '100%', largo: '100%', freq: 'M', origen: 'Complaint log, in the monthly close' },
   { id: 15, sec: 'D', nombre: 'Food cost', unidad: '%', fuente: 'mes', agg: 'tasa', baja: true, val: (c) => n(c.costo_alimentos),
@@ -146,7 +146,11 @@ function unKpi(k, ctx, hoy, t) {
     o.meses = ms.length;
   } else {
     // automatic
-    if (k.agg === 'actual') { o.valor = k.val(ctx); o.meta = k.meta(); }
+    if (k.agg === 'actual') {
+      o.valor = k.val(ctx);
+      if (k.usaBase) { o.base = ctx.bases[k.id] ?? null; o.baseFija = o.base != null && !(ctx.basesAuto || []).includes(k.id); }
+      if (o.valor != null) o.meta = k.usaBase ? (o.base == null ? null : k.meta(o.base)) : k.meta();
+    }
     else if (k.agg === 'tasa') {
       const ms = t.meses.filter((m) => m <= hoy.slice(0, 7) && k.num(ctx, m) != null && k.den(ctx, m));
       const de = sumaN(ms.map((m) => k.den(ctx, m)));

@@ -4,19 +4,20 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 let S = null;                                    // state from the server
 const ui = { ini: 'activas', ideas: 'todo', logros: 'todo', con: 'abiertos' };
 
-const AREA = { restaurante: 'Restaurant', enoturismo: 'Wine tourism', eventos: 'Events', club: 'Club', alianzas: 'Partners', marketing: 'Marketing', costos: 'Costs', controles: 'Controls', equipo: 'Team' };
+const AREA = { bar: 'Bar and coffee', restaurante: 'Restaurant', enoturismo: 'Wine tourism', eventos: 'Events', club: 'Club', alianzas: 'Partners', marketing: 'Marketing', costos: 'Costs', controles: 'Controls', equipo: 'Team' };
 const ETAPA = { idea: 'Idea', planeacion: 'Planning', marcha: 'Live', resultado: 'Completed', pausada: 'Paused', cerrada: 'Closed' };
 const ETAPA_L = { propuesta: 'Proposed', marcha: 'Running', resultado: 'Result' };
 const MESES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const IC = {
   inicio: '<path d="M4 11l8-6.500 8 6.500"/><path d="M6 10v9h12v-9"/>',
   iniciativas: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r=".800"/>',
+  scorecard: '<path d="M5 19V11M10 19V6M15 19v-5M20 19V9"/>',
   ideas: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.600 10.800c.6.5 1 1.200 1 2v.2h5.200v-.2c0-.8.4-1.500 1-2A6 6 0 0 0 12 3z"/>',
   contactos: '<circle cx="9" cy="8" r="3.300"/><path d="M3.500 19c.8-3.300 3-4.800 5.500-4.800s4.700 1.500 5.500 4.800"/><path d="M16 6.500a3 3 0 0 1 0 5.600M17.500 14.600c1.700.6 2.700 2 3 4.400"/>',
   logros: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M9 20h6"/>',
 };
 let PRIO = new Set();
-const TABS = [['inicio', 'Home'], ['iniciativas', 'Initiatives'], ['contactos', 'CRM'], ['ideas', 'Ideas'], ['logros', 'Wins']];
+const TABS = [['inicio', 'Home'], ['iniciativas', 'Initiatives'], ['contactos', 'CRM'], ['scorecard', 'Scorecard'], ['logros', 'Wins']];
 
 // ---- helpers
 const fFecha = (f, conAnio) => { if (!f) return ''; const [y, m, d] = f.split('-').map(Number); return `${MESES[m - 1]} ${d}${conAnio || String(y) !== S.hoy.slice(0, 4) ? ' ' + y : ''}`; };
@@ -44,12 +45,12 @@ async function hacer(fn, ok) { try { const r = await fn(); await cargar(); if (o
 // ---- router
 function ruta() { const h = location.hash.replace(/^#/, '') || 'inicio'; const [v, id] = h.split('/'); return { v, id }; }
 function pintar() {
-  const { v, id } = ruta(), tab = v === 'i' ? 'iniciativas' : v;
+  const { v, id } = ruta(), tab = v === 'i' || v === 'ideas' ? 'iniciativas' : v;
   const nav = TABS.map(([k, t]) => `<a href="#${k}" ${k === tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg><span>${t}</span></a>`).join('');
-  $('#tabs').innerHTML = nav; $('#nav').innerHTML = nav + `<a href="#rol" ${v === 'rol' ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.600"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></svg><span>My role</span></a><a href="#scorecard" ${v === 'scorecard' ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24"><path d="M5 19V11M10 19V6M15 19v-5M20 19V9"/></svg><span>Scorecard</span></a><a href="#reporte" ${v === 'reporte' ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24"><path d="M7 3.500h7l4 4V20.500H7z"/><path d="M14 3.500V8h4M10 12h5M10 15.500h5"/></svg><span>Monday report</span></a>`;
+  $('#tabs').innerHTML = nav; $('#nav').innerHTML = nav + `<a href="#rol" ${v === 'rol' ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.600"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></svg><span>My role</span></a><a href="#ideas" ${v === 'ideas' ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24">${IC.ideas}</svg><span>Ideas library</span></a><a href="#reporte" ${v === 'reporte' ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24"><path d="M7 3.500h7l4 4V20.500H7z"/><path d="M14 3.500V8h4M10 12h5M10 15.500h5"/></svg><span>Monday report</span></a>`;
   $('#me').textContent = S.yo.nombre; $('#fab').hidden = !S.yo.puede; $('#pop').hidden = true;
   $('#rol').toggleAttribute('aria-current', v === 'rol'); if (v === 'rol') $('#rol').setAttribute('aria-current', 'page');
-  const det = ['i', 'scorecard', 'reporte'].includes(v); $('#atras').hidden = !det; $('.brand.mob').hidden = det;
+  const det = ['i', 'reporte', 'ideas'].includes(v); $('#atras').hidden = !det; $('.brand.mob').hidden = det;
   const vistas = { inicio: vInicio, iniciativas: vIniciativas, i: () => vDetalle(id), ideas: vIdeas, logros: vLogros, contactos: vContactos, rol: vRol, scorecard: vScorecard, reporte: () => vReporte(id) };
   const [titulo, html] = (vistas[v] || vInicio)();
   $('#titulo').textContent = titulo; $('#main').innerHTML = html;
@@ -59,54 +60,78 @@ function pintar() {
 // ---- Inicio
 const fPesos = (v) => '$' + Math.round(v || 0).toLocaleString('en-US');
 function vInicio() {
-  const g = S.score, act = S.iniciativas.filter((i) => i.score);
-  const pend = act.filter((i) => i.sin60 || i.score.pendiente || i.score.hace > 7 || (i.siguiente_fecha && i.siguiente_fecha < S.hoy) || !i.siguiente).sort((a, b) => b.sin60 - a.sin60);
-  const porConf = S.iniciativas.filter((i) => i.revisar).length + S.logros.filter((l) => l.revisar).length;
-  const mes = S.hoy.slice(0, 7), delMes = S.logros.filter((l) => l.fecha.startsWith(mes)).length, conRes = S.logros.filter((l) => l.etapa === 'resultado').length;
-  // The score only shows once something has been logged; before that, nothing counts against anyone.
-  let h = cardScore() + cardReporte();
-  h += g.total == null
-    ? `<section class="card"><div class="head"><h2>Initiative health</h2></div><div class="hero">${anillo(null)}<div><h2>${g.pendientes ? 'Your score starts with your first check-in' : 'Pick your first initiatives'}</h2><p class="note" style="margin-top:6px">${g.pendientes
-        ? `Each initiative starts counting when you log its first week: what you did, your numbers and what’s next. Nothing counts against you before that. You have ${g.pendientes} ready to start.`
-        : 'Adopt an idea from the library or create your own.'}</p></div></div><p class="note" style="margin-top:12px"><button class="lnk" data-a="formula">How it’s scored</button></p></section>`
-    : `<section class="card"><div class="head"><h2>Initiative health</h2></div><div class="hero">${anillo(g.total)}<div class="partes">${partes(g)}</div></div>
-      <p class="note" style="margin-top:12px">Average of ${g.n} initiative${g.n === 1 ? '' : 's'} with check-ins${g.pendientes ? ` · ${g.pendientes} more start${g.pendientes === 1 ? 's' : ''} counting at their first check-in` : ''}. <button class="lnk" data-a="formula">How it’s scored</button></p></section>`;
-  if (porConf && S.yo.puede) h += `<section class="card"><div class="head"><h2>To confirm</h2><span class="chip aviso">${porConf}</span></div><p class="note">We loaded what you’ve already done since April. Open each one, fill in the detail and confirm it so it counts as yours.</p>
-    <div class="chips" style="margin-top:10px"><a class="btn sm" href="#logros" data-f="logros:confirmar">Wins to confirm</a><a class="btn sm" href="#iniciativas">Initiatives</a></div></section>`;
-  h += `<section class="card"><div class="head"><h2>Wins</h2><a href="#logros">See all</a></div><div class="kpis"><div><b class="tnum">${S.logros.length}</b><span>in total</span></div><div><b class="tnum">${conRes}</b><span>with results</span></div><div><b class="tnum">${delMes}</b><span>this month</span></div></div>
-    ${S.logros.slice(0, 3).map((l) => `<div class="fila"><div class="cx"><b>${esc(l.titulo)}</b><span>${fFecha(l.fecha)} · ${AREA[l.area] || l.area}</span></div>${chipE(l.etapa, ETAPA_L)}</div>`).join('').replace('<div class="fila"', '<div class="fila" style="margin-top:12px;border-top:0"')}</section>`;
-  h += `<section class="card"><div class="head"><h2>This week</h2><a href="#iniciativas">All</a></div>${pend.length ? pend.map((i) => {
-    const t = i.sin60 ? '<span style="color:var(--bad);font-weight:600">Live 60+ days, no revenue: kill or redesign</span>' : i.score.pendiente ? 'Ready for its first check-in' : i.score.hace > 7 ? `Last check-in ${hace(i.registros[0].fecha)}` : !i.siguiente ? 'Next step missing' : 'Next step is overdue';
-    return `<div class="fila">${anillo(i.score.total, true)}<a class="cx" href="#i/${i.id}"><b>${esc(i.titulo)}</b><span>${t}</span></a>${S.yo.puede ? `<button class="btn sm" data-a="registro" data-id="${i.id}">Check in</button>` : ''}</div>`; }).join('')
-    : `<p class="note">${act.length ? 'All up to date: every initiative has this week’s check-in and a next step.' : 'Once you have initiatives running, this shows which ones need their weekly check-in.'}</p>`}
-    ${(() => { const hoyMas = new Date(Date.parse(S.hoy) + 2 * 864e5).toISOString().slice(0, 10);
-      const seg = abiertos().filter((c) => !c.siguiente_fecha || c.siguiente_fecha <= hoyMas).sort((a, b) => (a.siguiente_fecha || '0').localeCompare(b.siguiente_fecha || '0'));
-      return seg.length ? `<h3 style="margin:14px 0 2px">CRM follow-ups</h3>${seg.slice(0, 6).map(filaContacto).join('')}${seg.length > 6 ? `<p class="note" style="margin-top:6px"><a href="#contactos">${seg.length - 6} more</a></p>` : ''}` : ''; })()}</section>`;
+  const act = S.iniciativas.filter((i) => i.score), p = S.yo.puede;
+  const mes = S.hoy.slice(0, 7), delMes = S.logros.filter((l) => l.fecha.startsWith(mes)).length;
+  let h = cardSemana() + cardScore();
+  // What his work brings in: the contribution he is measured on, in pesos and in wins.
   const im = S.impacto;
-  h += `<section class="card"><div class="head"><h2>What it brings in</h2><span class="note">estimated revenue and savings</span></div>${im.registros
+  h += `<section class="card"><div class="head"><h2>What your work brings in</h2><span class="note">your estimates</span></div>${im.registros
     ? `<div class="kpis"><div><b class="tnum">${fPesos(im.ventana)}</b><span>last ${S.ventana} days</span></div><div><b class="tnum">${fPesos(im.ingreso)}</b><span>revenue, since start</span></div><div><b class="tnum">${fPesos(im.ahorro)}</b><span>savings, since start</span></div></div>`
-    : '<p class="note">In each weekly check-in, note what that initiative brought in or saved. An estimate is fine: this adds up what your work generates.</p>'}</section>`;
+    : '<p class="note">Each weekly check-in asks what that initiative brought in or saved. An estimate is fine: this adds up what your work generates.</p>'}
+    <div class="fila" style="margin-top:10px"><div class="cx"><b>${S.logros.length} wins logged</b><span>${delMes} this month · ${S.logros.filter((l) => l.etapa === 'resultado').length} with results</span></div><a class="btn sm" href="#logros">Wins</a></div></section>`;
+  h += cardGoogle();
   const cb = S.cobertura;
   if (cb) h += `<section class="card"><div class="head"><h2>Cost coverage</h2><button class="lnk" data-a="ajustes">${cb.costo ? 'Adjust' : 'Set cost'}</button></div>${cb.costo
     ? `<div class="linea"><div><b class="tnum" style="font-size:1.6rem;font-weight:700;letter-spacing:-.02em">${cb.pct}%</b><span class="note"> of ${fPesos(cb.costo)} a month · ${S.ventana} days</span></div></div>
        <div class="bar ${cb.pct >= 100 ? 'ok' : 'bajo'}" style="margin-top:8px"><i style="width:${Math.min(100, cb.pct)}%"></i></div>
-       <p class="note" style="margin-top:8px">Contribution ${fPesos(cb.aporte)}: savings ${fPesos(cb.ahorro)} in full, plus revenue ${fPesos(cb.ingreso)} at ${cb.margen}% margin. ${cb.ahorro ? 'With those savings, covering his cost takes' : 'Covering his cost with revenue alone takes'} about ${fPesos(cb.ingresoNecesario)} in revenue a month.</p>
-       <p class="note" style="margin-top:4px">Only you see this card.</p>`
+       <p class="note" style="margin-top:8px">Contribution ${fPesos(cb.aporte)}: savings ${fPesos(cb.ahorro)} in full, plus revenue ${fPesos(cb.ingreso)} at ${cb.margen}% margin. ${cb.ahorro ? 'With those savings, covering his cost takes' : 'Covering his cost with revenue alone takes'} about ${fPesos(cb.ingresoNecesario)} in revenue a month. Only you see this card.</p>`
     : '<p class="note">Set his monthly cost to see whether what he logs covers it. Only you see this card.</p>'}</section>`;
   const au = S.autonomia, tot = au.resueltos + au.intervenciones;
   h += `<section class="card"><div class="head"><h2>The restaurant in your hands</h2><span class="note">goal ${au.meta}%</span></div>${tot
     ? `<div class="linea"><div><b class="tnum" style="font-size:1.6rem;font-weight:700;letter-spacing:-.02em">${au.pct}%</b><span class="note"> handled without escalating to Eric · ${S.ventana} days</span></div></div>
        <div class="bar ${au.pct >= au.meta ? 'ok' : ''}" style="margin-top:8px"><i style="width:${au.pct}%"></i></div>
        <p class="note" style="margin-top:8px">${au.resueltos} handled by the team · ${au.intervenciones} time${au.intervenciones === 1 ? '' : 's'} Eric had to step in.</p>`
-    : '<p class="note">Count what you and Jess handle without escalating (staff, service, kitchen, suppliers, guests) and each time Eric has to step in. The goal is to handle 95%.</p>'}
+    : '<p class="note">Log what you and Jess handle without escalating (staff, service, kitchen, bar, suppliers, guests), and each time Eric has to step in. The goal is 95%.</p>'}
     <div class="chips" style="margin-top:10px">${S.yo.director || S.yo.admin ? '<button class="btn sm" data-a="mando" data-tipo="resuelto">We handled it</button>' : ''}${S.yo.admin ? '<button class="btn sm" data-a="mando" data-tipo="intervencion">I had to step in</button>' : ''}</div></section>`;
   if (S.club) { const c = S.club, max = Math.max(4, ...c.porMes.map((m) => m.n));
-    h += `<section class="card"><div class="head"><h2>Wine club</h2><span class="note">straight from the club system</span></div>
-      <div class="kpis"><div><b class="tnum">${c.altas}</b><span>sign-ups in ${S.ventana} days</span></div><div><b class="tnum">${c.bajas}</b><span>cancellations in ${S.ventana} days</span></div><div><b class="tnum">${c.activos}</b><span>active members</span></div></div>
-      <div class="mes" role="img" aria-label="Sign-ups by month">${c.porMes.map((m) => `<div><i class="${m.n >= 4 ? 'ok' : ''}" style="height:${Math.max(3, Math.round(100 * m.n / max))}%"><b>${m.n}</b></i>${MESES[+m.mes.slice(5) - 1]}</div>`).join('')}</div>
-      <p class="note" style="margin-top:8px">Sign-ups by month. ${c.ultima ? `The last one was ${fFecha(c.ultima)}.` : ''}</p></section>`; }
+    h += `<section class="card"><div class="head"><h2>Wine club</h2><span class="note">from the club system</span></div>
+      <div class="kpis"><div><b class="tnum">${c.altas}</b><span>sign-ups, ${S.ventana} days</span></div><div><b class="tnum">${c.bajas}</b><span>cancellations</span></div><div><b class="tnum">${c.activos}</b><span>active members</span></div></div>
+      <div class="mes" role="img" aria-label="Sign-ups by month">${c.porMes.map((m) => `<div><i class="${m.n >= 8 ? 'ok' : ''}" style="height:${Math.max(3, Math.round(100 * m.n / max))}%"><b>${m.n}</b></i>${MESES[+m.mes.slice(5) - 1]}</div>`).join('')}</div>
+      <p class="note" style="margin-top:8px">Sign-ups by month; the scorecard target is 8 net a month. ${c.ultima ? `Last one ${fFecha(c.ultima)}.` : ''}</p></section>`; }
   return ['Rumbo', h];
 }
+
+// "Your week": everything that needs him, in order, one action each. This is the roadmap's to-do list.
+function cardSemana() {
+  const p = S.yo.puede, it = [], lunesHoy = lunesC(S.hoy);
+  const due = S.informes.find((x) => x.semana === S.semanaDebida);
+  if (due && !due.enviado) { const tarde = S.hoy > lunesHoy || (S.hoy === lunesHoy && new Date().getHours() >= 12);
+    it.push({ t: 'Monday report', d: `Week of ${fSemana(due.semana)} · ${tarde ? 'late' : 'due today before 12:00'}`, malo: tarde, a: `<a class="btn sm pri" href="#reporte/${due.semana}">Open</a>` }); }
+  for (const m of [masD(S.hoy.slice(0, 7) + '-01', -1).slice(0, 7), S.hoy.slice(0, 7)]) {
+    if (S.desde && m < S.desde.slice(0, 7)) continue;
+    const lv = ultimoViernes(m); if (S.hoy >= lv && !S.cierres.some((c) => c.mes === m))
+      it.push({ t: `Monthly close · ${fMes(m)}`, d: `Costs, events, complaints · was due ${fFecha(lv)}`, malo: S.hoy > masD(lv, 3), a: p ? `<button class="btn sm" data-a="cierre" data-mes="${m}">Fill in</button>` : '' });
+  }
+  // Pre-loaded initiatives wait for his confirmation; until then they sit in one "confirm" line, not ten check-in lines.
+  const porConf = S.iniciativas.filter((i) => i.revisar).length + S.logros.filter((l) => l.revisar).length;
+  if (porConf && p) it.push({ t: `Confirm what we pre-loaded (${porConf})`, d: 'Your initiatives and wins since April: confirm or fix each one so it counts as yours', a: '<a class="btn sm" href="#iniciativas">Start</a>' });
+  const act = S.iniciativas.filter((i) => i.score && !i.revisar);
+  for (const i of act.filter((x) => x.sin60)) it.push({ t: i.titulo, href: `#i/${i.id}`, d: 'Live 60+ days with no measured revenue: kill or redesign', malo: true, a: `<a class="btn sm" href="#i/${i.id}">Decide</a>` });
+  for (const i of act.filter((x) => !x.sin60 && (x.score.pendiente || x.score.hace > 7))) it.push({ t: i.titulo, href: `#i/${i.id}`, d: i.score.pendiente ? 'Ready for its first check-in' : `Last check-in ${hace(i.registros[0].fecha)}`, a: p ? `<button class="btn sm" data-a="registro" data-id="${i.id}">Check in</button>` : '' });
+  for (const i of act.filter((x) => !x.sin60 && !x.score.pendiente && x.score.hace <= 7 && (!x.siguiente || (x.siguiente_fecha && x.siguiente_fecha < S.hoy)))) it.push({ t: i.titulo, href: `#i/${i.id}`, d: !i.siguiente ? 'Next step missing' : `Next step was due ${fFecha(i.siguiente_fecha)}`, a: p ? `<button class="btn sm" data-a="siguiente" data-id="${i.id}">Set</button>` : '' });
+  const en2 = masD(S.hoy, 2);
+  for (const c of abiertos().filter((c) => c.siguiente_fecha && c.siguiente_fecha <= en2).sort((a, b) => a.siguiente_fecha.localeCompare(b.siguiente_fecha)))
+    it.push({ t: c.negocio || c.nombre, d: `CRM: ${c.siguiente || 'follow up'} · ${c.siguiente_fecha < S.hoy ? 'was due ' : ''}${c.siguiente_fecha === S.hoy ? 'today' : fFecha(c.siguiente_fecha)}`, malo: c.siguiente_fecha < S.hoy, a: `<button class="btn sm" data-a="contacto" data-id="${c.id}">Open</button>` });
+  const MAX = 7;
+  return `<section class="card semana"><div class="head"><h2>Your week</h2><span class="note">${it.length ? `${it.length} to do` : 'on track'}</span></div>
+    ${it.length ? it.slice(0, ui.todoSemana ? 99 : MAX).map((x) => `<div class="fila">${x.malo ? '<i class="punto malo" aria-hidden="true"></i>' : '<i class="punto" aria-hidden="true"></i>'}${x.href ? `<a class="cx" href="${x.href}">` : '<div class="cx">'}<b>${esc(x.t)}</b><span${x.malo ? ' style="color:var(--bad)"' : ''}>${esc(x.d)}</span>${x.href ? '</a>' : '</div>'}${x.a}</div>`).join('')
+      + (it.length > MAX && !ui.todoSemana ? `<p class="note" style="margin-top:8px"><button class="lnk" data-a="todo-semana">${it.length - MAX} more</button></p>` : '')
+      : `<p class="note">Everything is up to date: report sent, check-ins in, next steps set. Next Monday report: ${fFecha(masD(lunesHoy, 7))}.</p>`}
+    ${!due || due.enviado ? `<p class="note" style="margin-top:10px">Monday report for ${fSemana(lunesHoy)}: <a href="#reporte/${lunesHoy}">fill it in as the week goes</a>.</p>` : ''}</section>`;
+}
+
+// Google, from Pulso: the rating, five-star reviews this month, and guests naming Michael.
+function cardGoogle(lleno) {
+  const g = S.google; if (!g) return '';
+  const men = g.menciones || [], ult = men.slice(0, lleno ? 50 : 2), q = S.tablero && S.tablero.trimestre;
+  const enQ = men.filter((m) => S.tablero && m.fecha >= trimestreInicio()).length;
+  return `<section class="card"><div class="head"><h2>Guests on Google</h2><span class="note">synced by Pulso</span></div>
+    <div class="kpis"><div><b class="tnum">${g.promedio != null ? g.promedio.toFixed(1) + '★' : '—'}</b><span>rating · ${g.total} reviews</span></div><div><b class="tnum">${g.mes5}</b><span>five-star this month</span></div><div><b class="tnum">${men.length}</b><span>name you${q ? ` · ${enQ} in ${q.split(' ')[0]}` : ''}</span></div></div>
+    ${ult.map((m) => `<blockquote class="mencion ${m.tono === 'neg' ? 'neg' : ''}"><p>“${esc(m.cita || m.texto.slice(0, 160))}”</p><span>${'★'.repeat(m.estrellas)} · ${esc(m.autor || 'Guest')} · ${fFecha(m.fecha, true)}</span></blockquote>`).join('')}
+    ${!lleno && men.length > 2 ? `<p class="note" style="margin-top:8px"><button class="lnk" data-a="menciones">All ${men.length} mentions</button></p>` : ''}
+    ${!men.length ? '<p class="note" style="margin-top:8px">When a guest names you in a review, it shows up here.</p>' : ''}</section>`;
+}
+const trimestreInicio = () => { const y = S.hoy.slice(0, 4), q = Math.floor((+S.hoy.slice(5, 7) - 1) / 3); return `${y}-${String(q * 3 + 1).padStart(2, '0')}-01`; };
 
 // ---- Iniciativas
 function tarjetaIni(i) {
@@ -123,7 +148,10 @@ function vIniciativas() {
     .map(([k, t]) => `<button data-f="ini:${k}" aria-pressed="${ui.ini === k}">${t}<span class="n">${g[k].length}</span></button>`).join('');
   const l = g[ui.ini].slice().sort((a, b) => (a.score && b.score ? (a.score.total ?? 101) - (b.score.total ?? 101) : 0));
   const vacio = `<div class="card vacio"><b>${ui.ini === 'activas' ? 'No initiatives in progress yet' : 'Nothing here'}</b>Pick an idea from the library or write your own.<br><a class="btn pri" href="#ideas">See ideas</a></div>`;
-  return ['Initiatives', `<div class="seg">${seg}</div>${ui.ini === 'activas' && l.length ? `<p class="note">${S.activas} of ${S.tope} active slots (Planning and Live). The ones needing most attention first.</p>` : ''}${ui.ini === 'ideas' ? '<p class="note">Saved ideas. Open one and move it to Planning when you start working on it.</p>' : ''}<div class="lista">${l.length ? l.map(tarjetaIni).join('') : vacio}</div>`];
+  const g0 = S.score;
+  const salud = `<section class="card"><div class="hero">${anillo(g0.total, true)}<div><h2 style="font-size:1rem">Initiative health${g0.total == null ? '' : ` ${g0.total}/100`}</h2><p class="note">${g0.total == null ? (g0.pendientes ? `Starts with the first weekly check-in. ${g0.pendientes} ready to start.` : 'Adopt an idea to start.') : 'Whether the work is moving: check-ins, next steps, milestones and numbers.'} <button class="lnk" data-a="formula">How it’s scored</button></p></div></div></section>
+    <a class="card idealink" href="#ideas"><svg viewBox="0 0 24 24" aria-hidden="true">${IC.ideas}</svg><div><b>Ideas library</b><span>${S.biblioteca.length} proven plays to adopt, starred ones first</span></div><svg viewBox="0 0 24 24" aria-hidden="true" class="flecha"><path d="m9 6 6 6-6 6"/></svg></a>`;
+  return ['Initiatives', `${salud}<div class="seg">${seg}</div>${ui.ini === 'activas' && l.length ? `<p class="note">${S.activas} of ${S.tope} active slots (Planning and Live). The ones needing most attention first.</p>` : ''}${ui.ini === 'ideas' ? '<p class="note">Saved ideas. Open one and move it to Planning when you start working on it.</p>' : ''}<div class="lista">${l.length ? l.map(tarjetaIni).join('') : vacio}</div>`];
 }
 
 function vDetalle(id) {
@@ -133,18 +161,18 @@ function vDetalle(id) {
   let h = `<section class="card det"><div class="chips" style="margin-bottom:8px"><span class="chip">${AREA[i.area] || i.area}</span><span class="chip">${{ ingreso: 'Brings in revenue', ahorro: 'Saves money', base: 'Operating foundation' }[i.tipo]}</span>${i.revisar ? '<span class="chip aviso">To confirm</span>' : ''}</div>
     <h2 class="t">${esc(i.titulo)}</h2>${i.porque ? `<p class="porque">${esc(i.porque)}</p>` : ''}
     <div class="linea" style="margin-top:14px"><label class="note" for="etapa">Stage</label>${p ? `<select class="sel" id="etapa" data-id="${i.id}">${Object.entries(ETAPA).map(([k, t]) => `<option value="${k}" ${k === i.etapa ? 'selected' : ''}>${t}</option>`).join('')}</select>` : chipE(i.etapa)}</div>
-    ${i.revisar && p ? `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-a="confirmar-ini" data-id="${i.id}">Confirm: yes, I’m working on this</button></div><p class="note" style="margin-top:6px">We loaded this from what you’ve already been doing. Adjust the stage, milestones and targets to reality.</p>` : ''}</section>`;
+    ${i.revisar && p ? `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-a="confirmar-ini" data-id="${i.id}">${i.origen === 'sugerida' ? 'Confirm: I’m taking this on' : 'Confirm: yes, I’m working on this'}</button></div><p class="note" style="margin-top:6px">${i.origen === 'sugerida' ? 'Eric suggested this. Make it yours: change the milestones and targets however you see fit, or pause it if now isn’t the time.' : 'We loaded this from what you’ve already been doing. Adjust the stage, milestones and targets to reality.'}</p>` : ''}</section>`;
   if (i.sin60) h += `<section class="card alerta"><h2>Live ${i.diasVivo} days with no measured revenue</h2><p class="note" style="margin-top:4px">Tracker rule: a Live initiative without measured revenue in 60 days gets killed or redesigned. Log any revenue it has brought in, or decide.</p>${p ? `<div class="chips" style="margin-top:10px"><button class="btn sm" data-a="redisenar" data-id="${i.id}">Redesign: back to Planning</button><button class="btn sm" data-a="matar" data-id="${i.id}">Close it</button></div>` : ''}</section>`;
-  if (['planeacion', 'marcha', 'resultado'].includes(i.etapa) || i.meta_ingreso || i.costo) h += cardTracker(i);
+  if (s) h += `<section class="card"><div class="head"><h2>Next step</h2>${p ? `<button class="lnk" data-a="siguiente" data-id="${i.id}">${i.siguiente ? 'Change' : 'Set'}</button>` : ''}</div>${i.siguiente ? `<p><b style="font-weight:600">${esc(i.siguiente)}</b></p><p class="note" style="${i.siguiente_fecha && i.siguiente_fecha < S.hoy ? 'color:var(--bad)' : ''}">${i.siguiente_fecha ? (i.siguiente_fecha < S.hoy ? 'Was due ' : 'Due ') + fFecha(i.siguiente_fecha) : 'No date'}</p>` : '<p class="note">One concrete action, with a date.</p>'}</section>`;
   if (s && s.pendiente) h += `<section class="card"><p class="note">It starts counting at its first weekly check-in: what you did, the numbers and what’s next.</p>${p ? `<button class="btn pri sm" style="margin-top:10px" data-a="registro" data-id="${i.id}">First check-in</button>` : ''}</section>`;
   else if (s) h += `<section class="card"><div class="hero">${anillo(s.total)}<div class="partes">${partes(s)}</div></div>${s.notas.length ? `<ul class="notas">${s.notas.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}${s.porHitos ? '<p class="note" style="margin-top:8px">No numeric target: Result is scored by milestones done.</p>' : ''}</section>`;
   else if (i.etapa === 'idea') h += `<section class="card"><p class="note">It’s an idea: not scored yet. Move it to Planning when you start working on it${S.activas >= S.tope ? ` (you have ${S.activas} of ${S.tope} active slots: close or pause one first)` : ''}.</p></section>`;
-  if (s) h += `<section class="card"><div class="head"><h2>Next step</h2>${p ? `<button class="lnk" data-a="siguiente" data-id="${i.id}">${i.siguiente ? 'Change' : 'Set'}</button>` : ''}</div>${i.siguiente ? `<p><b style="font-weight:600">${esc(i.siguiente)}</b></p><p class="note" style="${i.siguiente_fecha && i.siguiente_fecha < S.hoy ? 'color:var(--bad)' : ''}">${i.siguiente_fecha ? (i.siguiente_fecha < S.hoy ? 'Was due ' : 'Due ') + fFecha(i.siguiente_fecha) : 'No date'}</p>` : '<p class="note">One concrete action, with a date.</p>'}</section>`;
   h += `<section class="card"><div class="head"><h2>Numbers</h2>${p ? `<button class="lnk" data-a="medida" data-id="${i.id}">Add</button>` : ''}</div>${i.medidas.length ? i.medidas.map((m) => { const l = m.lectura;
     return `<div class="medida"><div class="r"><b>${esc(m.nombre)}</b><span><b class="tnum">${fNum(l.valor, m.unidad)}</b>${l.meta != null ? ` of ${fNum(l.meta, m.unidad)}` : ''}${uni(m.unidad)}</span></div>${l.meta != null ? `<div class="bar ${l.pct >= 1 ? 'ok' : ''}"><i style="width:${Math.round(100 * (l.pct || 0))}%"></i></div>` : ''}
       <div class="pie"><span>${m.auto ? 'Automatic, from the club system' : m.modo === 'ultimo' ? 'Latest value' : 'Sum'} · ${S.ventana} days${m.sentido === 'baja' ? ' · lower is better' : ''}${l.meta == null ? ' · no target' : ''}</span>${p ? `<button class="lnk" data-a="medida" data-id="${i.id}" data-m="${m.id}">Edit</button>` : ''}</div></div>`; }).join('') : '<p class="note">No numbers yet. Add one or two that tell whether this is working.</p>'}</section>`;
   h += `<section class="card"><div class="head"><h2>Milestones</h2><span class="note">${i.pasos.filter((x) => x.hecho).length} of ${i.pasos.length}</span></div>${i.pasos.map((x) => `<label class="paso ${x.hecho ? 'hecho' : ''}"><input type="checkbox" data-paso="${x.id}" ${x.hecho ? 'checked' : ''} ${p ? '' : 'disabled'}><span>${esc(x.texto)}</span>${p ? `<button type="button" data-a="borra-paso" data-id="${x.id}" aria-label="Remove milestone">×</button>` : ''}</label>`).join('')}
     ${p ? `<form class="agrega" data-form="paso" data-id="${i.id}"><label class="c"><input name="texto" placeholder="Add a milestone" maxlength="200" aria-label="New milestone"></label><button class="btn">Add</button></form>` : ''}</section>`;
+  if (['planeacion', 'marcha', 'resultado'].includes(i.etapa) || i.meta_ingreso || i.costo) h += cardTracker(i);
   const imp = i.registros.reduce((a, r) => a + (r.impacto || 0), 0);
   h += `<section class="card"><div class="head"><h2>Check-ins</h2>${imp ? `<span class="note">${fPesos(imp)} impact</span>` : ''}${p && s ? `<button class="btn pri sm" data-a="registro" data-id="${i.id}">Check in</button>` : ''}</div>${i.registros.length ? i.registros.slice(0, 12).map((r) => `<div class="reg"><div class="r"><span>${fFecha(r.fecha)}</span>${p ? `<button class="x" data-a="borra-reg" data-id="${r.id}" aria-label="Delete check-in">×</button>` : ''}</div>
       ${Object.keys(r.valores).length || r.impacto ? `<div class="v">${r.impacto ? `<span class="chip e-resultado">Impact ${fPesos(r.impacto)}</span>` : ''}${Object.entries(r.valores).map(([k, v]) => nomM.has(k) ? `<span class="chip">${esc(nomM.get(k).nombre)}: ${fNum(v, nomM.get(k).unidad)}</span>` : '').join('')}</div>` : ''}${r.nota ? `<p>${esc(r.nota)}</p>` : ''}</div>`).join('') : '<p class="note">One check-in a week: the numbers, what happened and what’s next.</p>'}</section>`;
@@ -173,7 +201,7 @@ function vIdeas() {
       ${m ? `<a class="btn" href="#i/${m.id}">Open on my board</a>` : S.yo.puede ? `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-a="adoptar" data-clave="${c.clave}">${sug ? 'Suggest to Michael' : 'Adopt'}</button>${sug ? '' : `<button class="btn" data-a="adoptar" data-clave="${c.clave}" data-idea="1">Save as idea</button>`}</div>` : ''}</div></details>`; };
   const top = l.filter((c) => c.destacada), resto = l.filter((c) => !c.destacada);
   const h = (top.length ? `<div class="grupo prioridad"><h3>★ Priority now: fill the next two months</h3><p class="note">Empty weeks in the next two months come first. Start here.</p><div class="lista">${top.map(tarjeta).join('')}</div></div>` : '')
-    + areas.filter((a) => resto.some((c) => c.area === a)).map((a) => `<div class="grupo"><h3>${AREA[a]}</h3><div class="lista">${resto.filter((c) => c.area === a).map(tarjeta).join('')}</div></div>`).join('');
+    + areas.filter((a) => resto.some((c) => c.area === a)).map((a) => `<div class="grupo"><h3>${AREA[a]}</h3>${a === 'bar' ? '<p class="note">The biggest open opportunity in the restaurant: quality of what comes out of the bar.</p>' : ''}<div class="lista">${resto.filter((c) => c.area === a).map(tarjeta).join('')}</div></div>`).join('');
   return ['Ideas', `<p class="note">Proven F&B director plays to bring in revenue or save money. Adopt one and it lands on your board with its milestones and numbers ready; everything can be adjusted.</p><div class="seg">${seg}</div>${h}${S.yo.puede ? `<div class="card vacio"><b>Have another in mind?</b>Write your own initiative.<br><button class="btn" data-a="nueva">Create your own initiative</button></div>` : ''}`];
 }
 
@@ -346,7 +374,7 @@ const fSemana = (sem) => { const fin = masD(sem, 6); return sem.slice(5, 7) === 
 const fMes = (m) => `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][+m.slice(5) - 1]} ${m.slice(0, 4)}`;
 const ultimoViernes = (mes) => { let d = masD(masD((+mes.slice(5) === 12 ? +mes.slice(0, 4) + 1 + '-01' : mes.slice(0, 4) + '-' + String(+mes.slice(5) + 1).padStart(2, '0')) + '-01', 0), -1); while (new Date(d + 'T00:00:00Z').getUTCDay() !== 5) d = masD(d, -1); return d; };
 const fK = (v, u) => { if (v == null) return '—'; if (u === '$') return fPesos(v); const r = Math.round(v * 10) / 10;
-  if (u === '%') return `${r}%`; if (u === '★') return `${(Math.round(v * 100) / 100).toFixed(2)}★`; return `${r.toLocaleString('en-US')} ${esc(u)}`; };
+  if (u === '%') return `${r}%`; if (u === '★') return `${(Math.round(v * 100) / 100).toFixed(2)}★`; return `${r.toLocaleString('en-US')} ${esc(r === 1 && /s$/.test(u) ? u.slice(0, -1) : u)}`; };
 const notaChip = (n) => (n == null ? '' : `<span class="chip nota n${n}">${n}/5</span>`);
 const semanaAbierta = () => { const due = S.informes.find((x) => x.semana === S.semanaDebida); return due && !due.enviado ? due.semana : lunesC(S.hoy); };
 
@@ -363,19 +391,6 @@ function cardScore() {
     <p class="note" style="margin-top:12px">${tb.primero ? 'First quarter on the scorecard: it sets the baselines. ' : ''}${tb.total == null ? 'The score fills in from your Monday reports and the monthly close.' : `${tb.kpis.filter((k) => k.nota != null).length} of 18 KPIs with data · quarter ${tb.avance}% gone.`}</p>
     ${S.lecturaQ ? `<p class="lectura ${S.lecturaQ.tono}">${esc(S.lecturaQ.texto)}</p>` : ''}</section>`;
 }
-function cardReporte() {
-  const due = S.informes.find((x) => x.semana === S.semanaDebida), lunesHoy = lunesC(S.hoy), proximo = masD(lunesHoy, 7);
-  let t, chip = '', sem;
-  if (due && !due.enviado) {
-    const tarde = S.hoy > lunesHoy || (S.hoy === lunesHoy && new Date().getHours() >= 12);
-    sem = due.semana; chip = tarde ? '<span class="chip malo">Late</span>' : '<span class="chip aviso">Due today</span>';
-    t = `Week of ${fSemana(due.semana)}. Due Monday ${fFecha(lunesHoy)} before 12:00.`;
-  } else if (due) { sem = lunesHoy; chip = '<span class="chip e-resultado">Sent</span>'; t = `Week of ${fSemana(due.semana)} sent ${hace(due.enviado.slice(0, 10))}. Next one: Monday ${fFecha(proximo)}, covering ${fSemana(lunesHoy)}.`; }
-  else { sem = lunesHoy; t = `First one: Monday ${fFecha(proximo)} before 12:00, covering ${fSemana(lunesHoy)}. You can fill it in as the week goes.`; }
-  return `<section class="card"><div class="head"><h2>Monday report</h2>${chip}</div><p class="note">${t} One page; under 20 minutes.</p>
-    <div class="chips" style="margin-top:10px"><a class="btn sm ${due && !due.enviado ? 'pri' : ''}" href="#reporte/${sem}">Open report</a></div></section>`;
-}
-
 function vScorecard() {
   const tb = S.tablero, ant = S.tableroAnt, adm = S.yo.admin && !S.yo.director;
   if (!tb || tb.antes) return ['Scorecard', `<div class="card vacio"><b>The scorecard starts ${fFecha(S.desde)}</b>The first quarter sets the baselines.</div>`];
@@ -387,8 +402,9 @@ function vScorecard() {
   const meses = [mesAnt, mesHoy].filter((m) => m >= dm);
   h += `<section class="card"><div class="head"><h2>Monthly close</h2><span class="note">last Friday of the month</span></div>${meses.map((m) => { const c = S.cierres.find((x) => x.mes === m), lv = ultimoViernes(m);
     return `<div class="fila"><div class="cx"><b>${fMes(m)}</b><span>${c ? `Closed · food ${fK(c.datos.costo_alimentos, '%')} · beverage ${fK(c.datos.costo_bebidas, '%')} · labor ${fK(c.datos.nomina, '%')}` : `Due Friday ${fFecha(lv)}`}</span></div>${S.yo.puede ? `<button class="btn sm ${!c && S.hoy >= lv ? 'pri' : ''}" data-a="cierre" data-mes="${m}">${c ? 'Edit' : 'Fill in'}</button>` : ''}</div>`; }).join('') || '<p class="note">The first close is at the end of the first month.</p>'}
-    <p class="note" style="margin-top:8px">Costs, events with an F&B package, packages, complaints and the Google rating. Update the initiatives the same day, for the monthly review with Eric.</p></section>`;
+    <p class="note" style="margin-top:8px">Costs, events with an F&B package, packages and complaints. Update the initiatives the same day, for the monthly review with Eric.</p></section>`;
   for (const s of tb.secciones) {
+    if (s.id === 'D') h += cardGoogle();
     h += `<section class="card"><div class="head"><h2>${s.id}. ${s.nombre} <span class="note">· ${s.peso}%</span></h2>${s.nota == null ? '<span class="note">no data yet</span>' : notaChip(Math.round(s.nota))}</div>
       ${tb.kpis.filter((k) => k.sec === s.id).map((k) => {
         const est = k.estado === 'base' ? 'Setting the baseline' : k.estado === 'sin-datos' ? 'No data yet' : '';
@@ -419,7 +435,7 @@ function vReporte(sem) {
       <p class="note" style="margin-top:10px">${d.cubiertos != null || d.visitantes != null ? `${d.cubiertos ?? '—'} restaurant covers · ${d.visitantes ?? '—'} wine tourism visitors · ` : ''}Wine club sign-ups this week: <b>${a.club ?? '—'}</b> (month to date: ${a.clubMes ?? '—'}) <span class="auto">auto</span></p></section>
     <section class="card"><div class="head"><h2>2. Commercial activity</h2></div><dl class="pares">
       <div><dt>Active promotions</dt><dd>${d.promociones ? esc(d.promociones) : '—'}</dd></div>
-      <div><dt>New reviews</dt><dd>${d.resenas ?? '—'} total / ${d.resenas_5 ?? '—'} five-star</dd></div>
+      <div><dt>New Google reviews</dt><dd>${a.resenas ? `${a.resenas.n} total / ${a.resenas.n5} five-star` : `${d.resenas ?? '—'} total / ${d.resenas_5 ?? '—'} five-star`} <span class="auto">auto</span></dd></div>
       <div><dt>Partner meetings / activated</dt><dd>${d.reuniones ?? '—'} / ${a.socios.length}${a.socios.length ? ` (${a.socios.map(esc).join(', ')})` : ''} <span class="auto">auto</span></dd></div>
       <div><dt>Initiatives launched this week</dt><dd>${a.lanzadas.length ? a.lanzadas.map(esc).join(', ') : 'None'} <span class="auto">auto</span></dd></div>
       <div><dt>Initiatives in progress</dt><dd>${S.enCurso.length ? S.enCurso.map(esc).join(', ') : 'None'} <span class="auto">auto</span></dd></div></dl></section>
@@ -438,19 +454,17 @@ function dReporte(sem) {
   abrir(`Week of ${fSemana(sem)}`, `<h3>1. Revenue this week</h3>
     ${campo('Restaurant', n('v_restaurante', v.restaurante), 'from the POS')}${campo('Wine tourism', n('v_enoturismo', v.enoturismo), 'tours, tastings and shop')}${campo('Events F&B', n('v_eventos', v.eventos))}
     <div class="dos">${campo('Restaurant covers', n('cubiertos', d.cubiertos, 'guests'))}${campo('Tour visitors', n('visitantes', d.visitantes, 'people'))}</div>
-    <p class="note">Wine club sign-ups (${a.club ?? '—'} this week), partners activated and initiatives launched fill in by themselves.</p>
+    <p class="note">Wine club sign-ups, Google reviews, partners activated and initiatives launched fill in by themselves.</p>
     <h3>2. Commercial activity</h3>
     ${campo('Active promotions this week', `<input name="promociones" maxlength="600" value="${esc(d.promociones)}" placeholder="e.g. Wednesday locals’ lunch, Friday tasting">`)}
-    <div class="dos">${campo('New reviews', n('resenas', d.resenas, 'total'))}${campo('Five-star', n('resenas_5', d.resenas_5, '★'))}</div>
     ${campo('Meetings with operators, hotels, concierges', n('reuniones', d.reuniones, 'meetings'))}
     <h3>3. Top 3 wins</h3>${a.logros.length ? `<p class="note">Logged this week: ${a.logros.map(esc).join('; ')}</p>` : ''}${[0, 1, 2].map((i) => `<input class="campo" name="g${i}" maxlength="300" value="${esc((d.ganados || [])[i] || a.logros[i] || '')}" aria-label="Win ${i + 1}" placeholder="Win ${i + 1}">`).join('')}
     <h3>4. Top 3 problems</h3>${[0, 1, 2].map((i) => `<input class="campo" name="p${i}" maxlength="300" value="${esc((d.problemas || [])[i] || '')}" aria-label="Problem ${i + 1}" placeholder="Problem ${i + 1}">`).join('')}
     <h3>5. Help I need</h3><p class="note">Leave blank where you need nothing.</p>${AYUDA.map((de) => `<div class="ayuda"><b>${de}</b><input class="campo" name="aq_${de}" maxlength="300" value="${esc(ay(de).que)}" placeholder="What I need" aria-label="What I need from ${de}"><input class="campo" type="date" name="ac_${de}" value="${ay(de).cuando || ''}" aria-label="By when"></div>`).join('')}`,
     async (f) => {
       const datos = { ventas: { restaurante: f.v_restaurante, enoturismo: f.v_enoturismo, eventos: f.v_eventos }, cubiertos: f.cubiertos, visitantes: f.visitantes,
-        resenas: f.resenas, resenas_5: f.resenas_5, reuniones: f.reuniones, promociones: f.promociones,
+        reuniones: f.reuniones, promociones: f.promociones,
         ganados: [f.g0, f.g1, f.g2], problemas: [f.p0, f.p1, f.p2], ayuda: AYUDA.map((de) => ({ de, que: f['aq_' + de], cuando: f['ac_' + de] })).filter((x) => x.que.trim()) };
-      if (f.resenas_5 !== '' && f.resenas !== '' && +f.resenas_5 > +f.resenas) throw new Error('Five-star reviews can’t be more than the total');
       const enviar = f._btn === 'enviar' && !r.enviado;
       await api(`/reportes/${sem}`, 'PUT', { datos, enviar });
       return enviar ? 'Sent to Eric' : r.enviado ? 'Report updated' : 'Draft saved';
@@ -466,7 +480,7 @@ function dCierre(mes) {
     <h3>Events</h3><div class="dos">${campo('Events this month', n('eventos', 'events'))}${campo('With an F&B package', n('eventos_paquete', 'events'))}</div>
     ${campo('Event packages created or improved with Lalo', n('paquetes', 'packages'))}
     <h3>Guest experience</h3><div class="dos">${campo('Complaints received', n('quejas', ''))}${campo('Resolved within 48 h', n('quejas_resueltas', ''))}</div>
-    ${campo('Google rating', n('google', '★', 'e.g. 4.6'), 'as shown on Google today')}`,
+    <p class="note">Google reviews and the rating come in by themselves from Pulso.</p>`,
     async (f) => { delete f._btn; await api(`/cierres/${mes}`, 'PUT', { datos: f }); return 'Monthly close saved'; });
 }
 function cardTracker(i) {
@@ -508,6 +522,8 @@ document.addEventListener('click', async (e) => {
     'elige-registro': () => { const l = S.iniciativas.filter((i) => i.score); if (!l.length) return toast('First adopt or create an initiative');
       abrir('Which initiative?', l.map((i) => `<button type="button" class="fila" style="background:none;border:0;border-top:1px solid var(--rule);text-align:left;cursor:pointer;width:100%" data-a="registro" data-id="${i.id}">${anillo(i.score.total, true)}<span class="cx"><b>${esc(i.titulo)}</b><span>${i.registros[0] ? 'Last check-in ' + hace(i.registros[0].fecha) : 'No check-in yet'}</span></span></button>`).join('').replace('border-top:1px solid var(--rule);', ''), null); },
     adoptar: () => hacer(async () => { const r = await api('/iniciativas', 'POST', { clave: d.clave, etapa: d.idea ? 'idea' : undefined }); toast(r.aviso || (r.etapa === 'idea' ? 'Saved as an idea' : 'Adopted: it’s on your board')); if (r.etapa !== 'idea') location.hash = '#i/' + r.id; }),
+    'todo-semana': () => { ui.todoSemana = 1; pintar(); },
+    menciones: () => abrir('Guests naming you', cardGoogle(true).replace(/^<section class="card">/, '<section>'), null),
     tracker: () => dTracker(d.id), leccion: () => dLeccion(d.id), cierre: () => dCierre(d.mes), reporte: () => dReporte(d.semana), base: () => dBase(d.id),
     enviar: () => hacer(async () => { const r = S.informes.find((x) => x.semana === d.semana); await api(`/reportes/${d.semana}`, 'PUT', { datos: r.datos, enviar: true }); }, 'Sent to Eric'),
     redisenar: () => hacer(() => api(`/iniciativas/${d.id}`, 'PATCH', { etapa: 'planeacion', lanzada: '' }), 'Back to Planning: redesign it and relaunch'),

@@ -8,7 +8,7 @@
   },
   {
    "nombre": "Restaurant",
-   "texto": "The full operation: menu, costs, waste, margins and service. With the kitchen: menu engineering, pairings and promotions that fill slow days and hours."
+   "texto": "The full operation, kitchen and bar: menu, cocktails and coffee, costs, waste, margins and service. With the kitchen: menu engineering, pairings and promotions that fill slow days and hours."
   },
   {
    "nombre": "Events",
@@ -22,7 +22,7 @@
   },
   {
    "quien": "Michael",
-   "hace": "Final authority for the restaurant, staff included. Delivers event F&B, keeps menus current and raises spend per guest."
+   "hace": "Final authority for the restaurant, staff included. Owns the quality of the food, the bar and the coffee. Delivers event F&B, keeps menus current and raises spend per guest."
   },
   {
    "quien": "Lalo",
@@ -45,6 +45,14 @@
   {
    "t": "The restaurant in his hands",
    "d": "Michael has the final word in the restaurant, staff included, with Jess on the floor. The goal is for the two of them to handle 95% of what comes up without escalating to Eric, so Eric can focus on production."
+  },
+  {
+   "t": "Quality of everything served",
+   "d": "Kitchen and bar. Every plate, glass and cup that goes out meets a written standard. He sets the standards, tastes and checks them during service, and fixes what is off; Jess and the team run them day to day."
+  },
+  {
+   "t": "Bar and coffee program",
+   "d": "The biggest open opportunity in the restaurant. Coffee that holds up next to the wine, a short cocktail list built on our wines and nuestro Vin d'Orange Amère, pre-batched signatures that come out fast and the same every time, spec cards and standard pours. He owns it; how he gets there is his call."
   },
   {
    "t": "The calendar ahead",

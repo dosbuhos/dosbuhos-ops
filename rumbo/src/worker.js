@@ -4,13 +4,14 @@ import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
 import { calificar, general, lectura, hoyEn, masDias, dias, ETAPAS, ACTIVAS, VENTANA } from './score.js';
 import { club, clubDias } from './club.js';
+import { resenas } from './resenas.js';
 import { tablero, lectura as lecturaQ, trimestre, lunes, mesDeSemana } from './kpis.js';
 import biblioteca from './data/biblioteca.json';
 import rol from './data/rol.json';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const mal = (msg, status = 400) => json({ error: msg }, status);
-const AREAS = ['restaurante', 'enoturismo', 'eventos', 'club', 'alianzas', 'marketing', 'costos', 'controles', 'equipo'];
+const AREAS = ['bar', 'restaurante', 'enoturismo', 'eventos', 'club', 'alianzas', 'marketing', 'costos', 'controles', 'equipo'];
 const TIPOS_C = ['operador', 'hotel', 'planner', 'etiqueta', 'empresa', 'evento', 'otro'];
 const ETAPAS_C = ['contacto', 'conversacion', 'propuesta', 'ganado', 'perdido'];
 const AREA_DE_TIPO = { evento: 'eventos', otro: 'alianzas' };   // everything else is an alliance
@@ -50,6 +51,12 @@ async function estado(env, yo) {
     all(env, 'SELECT * FROM contactos ORDER BY id DESC')]);
   const [reps, cier, bases, cd] = await Promise.all([all(env, 'SELECT * FROM reportes ORDER BY semana DESC'), all(env, 'SELECT * FROM cierres ORDER BY mes DESC'),
     all(env, 'SELECT * FROM kpi_base'), clubDias(env, trimestre(masDias(trimestre(hoy).inicio, -1)).inicio)]);
+  const gg = await resenas(env, trimestre(masDias(trimestre(hoy).inicio, -1)).inicio);
+  // The Google rating's baseline is the listing's rating the first time Rumbo sees it after the scorecard starts.
+  if (gg && gg.promedio != null && hoy >= (fecha(env.SCORECARD_DESDE) || '') && !bases.some((b) => b.kpi === 13)) {
+    await env.DB.prepare("INSERT OR IGNORE INTO kpi_base (kpi, base, por, actualizado) VALUES (13, ?, 'auto', ?)").bind(gg.promedio, ahora()).run();
+    bases.push({ kpi: 13, base: gg.promedio, por: 'auto' });
+  }
   const autos = cl ? { club_altas: cl.altas, club_neto: cl.neto } : {};
   for (const r of registros) { try { r.valores = JSON.parse(r.valores || '{}'); } catch { r.valores = {}; } }
   const por = (rows, k) => rows.reduce((m, r) => (m.set(r[k], [...(m.get(r[k]) || []), r]), m), new Map());
@@ -97,7 +104,8 @@ async function estado(env, yo) {
   const visitantesMes = {};
   for (const r of reportes) { const v = Number(r.datos.visitantes); if (v) { const m = mesDeSemana(r.semana); visitantesMes[m] = (visitantesMes[m] || 0) + v; } }
   const ctx = { reportes: reportes.map((r) => ({ semana: r.semana, ...r.datos })), cierres, club: cd, iniciativas: inis, contactos, desde: fecha(env.SCORECARD_DESDE),
-    bases: Object.fromEntries(bases.map((b) => [b.kpi, b.base])), visitantesMes };
+    bases: Object.fromEntries(bases.map((b) => [b.kpi, b.base])), basesAuto: bases.filter((b) => b.por === 'auto').map((b) => b.kpi), visitantesMes,
+    google: gg ? { promedio: gg.promedio, dias5: Object.fromEntries(Object.entries(gg.dias).map(([d, x]) => [d, x.n5])) } : null };
   const tb = tablero(ctx, hoy), qAnt = trimestre(masDias(trimestre(hoy).inicio, -1)), tbAnt = tablero(ctx, qAnt.fin);
   // The Monday report: the week that ended last Sunday, due Monday before noon. Automatic lines are filled here.
   const semanaDebida = masDias(lunes(hoy), -7);
@@ -106,13 +114,16 @@ async function estado(env, yo) {
     return { club: cd ? sumDias(cd.altas, sem, fin) : null, clubMes: cd ? sumDias(cd.altas, fin.slice(0, 7) + '-01', fin) : null,
       socios: contactos.filter((c) => c.etapa === 'ganado' && ['operador', 'hotel', 'planner'].includes(c.tipo) && c.cerrado >= sem && c.cerrado <= fin).map((c) => c.negocio || c.nombre),
       lanzadas: inis.filter((i) => i.lanzada >= sem && i.lanzada <= fin).map((i) => i.titulo),
-      logros: logros.filter((l) => l.fecha >= sem && l.fecha <= fin).map((l) => l.titulo) }; };
+      logros: logros.filter((l) => l.fecha >= sem && l.fecha <= fin).map((l) => l.titulo),
+      resenas: gg ? Object.entries(gg.dias).filter(([d]) => d >= sem && d <= fin).reduce((x, [, v]) => ({ n: x.n + v.n, n5: x.n5 + v.n5 }), { n: 0, n5: 0 }) : null }; };
   const desdeSc = fecha(env.SCORECARD_DESDE) || '0000';
   const semanas = [...new Set([semanaDebida, lunes(hoy), ...reportes.map((r) => r.semana)])].filter((x) => x >= lunes(desdeSc === '0000' ? '2000-01-03' : desdeSc)).sort().reverse().slice(0, 16);
   const informes = semanas.map((s) => { const r = reportes.find((x) => x.semana === s);
     return { semana: s, datos: r ? r.datos : {}, enviado: r ? r.enviado : '', actualizado: r ? r.actualizado : '', auto: autoReporte(s) }; });
   return { hoy, ventana: VENTANA, yo, desde: fecha(env.SCORECARD_DESDE), tablero: tb, tableroAnt: tbAnt, lecturaQ: lecturaQ(tb, tbAnt), informes, semanaDebida, cierres: cierres.slice(0, 12),
-    enCurso: inis.filter((i) => i.etapa === 'marcha').map((i) => i.titulo), iniciativas, logros, comentarios, club: cl, score: general(iniciativas, hoy, autos), impacto, cobertura, autonomia, contactos, tiposContacto: TIPOS_C, temas: TEMAS,
+    enCurso: inis.filter((i) => i.etapa === 'marcha').map((i) => i.titulo),
+    google: gg ? { promedio: gg.promedio, total: gg.total, ultima: gg.ultima, menciones: gg.menciones,
+      mes5: Object.entries(gg.dias).filter(([d]) => d.startsWith(hoy.slice(0, 7))).reduce((x, [, v]) => x + v.n5, 0) } : null, iniciativas, logros, comentarios, club: cl, score: general(iniciativas, hoy, autos), impacto, cobertura, autonomia, contactos, tiposContacto: TIPOS_C, temas: TEMAS,
     tope: TOPE(env), activas: iniciativas.filter((i) => ACTIVAS.includes(i.etapa)).length, biblioteca, rol, areas: AREAS };
 }
 

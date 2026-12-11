@@ -183,3 +183,10 @@ dialog .cuerpo h3 { margin: 6px 0 -6px; }
 input.campo { font-size: 1rem; color: var(--text); background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; min-height: var(--tap); width: 100%; min-width: 0; }
 .ayuda { display: grid; grid-template-columns: 64px 1fr 132px; gap: 8px; align-items: center; } .ayuda b { font-size: .85rem; }
 @media (max-width: 420px) { .ayuda { grid-template-columns: 1fr 132px; } .ayuda b { grid-column: 1 / -1; margin-bottom: -4px; } }
+/* Your week, Google mentions, ideas link */
+.semana .fila { align-items: center; }
+.punto { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; margin-right: 2px; } .punto.malo { background: var(--bad); }
+.mencion { margin: 12px 0 0; padding: 10px 12px; border-left: 3px solid color-mix(in srgb, var(--ok) 60%, transparent); background: var(--soft); border-radius: 0 10px 10px 0; }
+.mencion.neg { border-left-color: var(--bad); } .mencion p { margin: 0; font-style: italic; } .mencion span { display: block; margin-top: 4px; font-size: .78rem; color: var(--muted); }
+.card.idealink { display: flex; align-items: center; gap: 12px; color: inherit; } .card.idealink > svg { width: 26px; height: 26px; fill: none; stroke: var(--accent); stroke-width: 1.7; flex: none; }
+.card.idealink div { flex: 1; display: grid; } .card.idealink span { font-size: .85rem; color: var(--muted); } .card.idealink .flecha { width: 18px; height: 18px; stroke: var(--muted); }

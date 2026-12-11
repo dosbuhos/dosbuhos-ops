@@ -10,6 +10,9 @@
     { "binding": "DB", "database_name": "rumbo", "database_id": "c4f2857e-4bed-4ef1-8c5e-bc92a28ae132", "migrations_dir": "migrations" },
     // The wine club's database, read-only (src/club.js only SELECTs): new and cancelled subscriptions feed the club measure
     // so nobody types it. Its migrations stay in wineclub/. Without it the club measure simply shows no number.
+    // Pulso's database, READ-ONLY use (src/resenas.js only SELECTs): Google reviews Pulso syncs from the Business Profile,
+    // the listing's rating, and the staff each review names. For the review KPIs and Michael's mentions.
+    { "binding": "RESENAS", "database_name": "reservaciones", "database_id": "cde5dfc3-5171-45bd-88d7-7ff2dd33d978" },
     { "binding": "CLUB", "database_name": "wineclub-production", "database_id": "4c77e154-a12c-47c2-992e-43977abffc78" }
   ],
   // The Hub's session secret from the account Secrets Store: checks that requests really come from the Hub (src/hub-secret.js).

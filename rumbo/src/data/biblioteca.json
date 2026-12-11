@@ -328,6 +328,154 @@
   ]
  },
  {
+  "clave": "bar-programa",
+  "titulo": "Bar and coffee program",
+  "area": "bar",
+  "tipo": "ingreso",
+  "resumen": "Own the quality of what comes out of the bar: coffee, cocktails and wine service. Set the standard, write it down, check it during service.",
+  "paga": "Drinks are the highest margin in the restaurant and what guests photograph. A great coffee and two signature cocktails raise spend per guest and give people a reason to come back.",
+  "pasos": [
+   "Taste everything the bar serves today, with Jess, and list what's not up to standard",
+   "Coffee: check grinder, beans, dial-in, milk and cleaning before deciding on the machine",
+   "Short cocktail list built on our wines and nuestro Vin d'Orange Amère",
+   "Two or three pre-batched signatures for speed and consistency",
+   "Spec card for every drink, jiggers at every station, standard wine pour",
+   "Weekly quality check: taste the coffee and two cocktails during service"
+  ],
+  "medidas": [
+   {
+    "nombre": "Beverage cost",
+    "unidad": "%",
+    "meta": 24,
+    "periodo": "mes",
+    "modo": "ultimo",
+    "sentido": "baja",
+    "auto": ""
+   },
+   {
+    "nombre": "Bar and coffee sales",
+    "unidad": "$",
+    "meta": null,
+    "periodo": "semana",
+    "modo": "suma",
+    "sentido": "sube",
+    "auto": ""
+   }
+  ]
+ },
+ {
+  "clave": "bar-cafe",
+  "titulo": "Coffee worth ordering",
+  "area": "bar",
+  "tipo": "ingreso",
+  "resumen": "Bad espresso is usually the grinder, the beans, the dial-in, the milk or the cleaning, not the machine. Fix those first; replace the machine only if it is really the machine.",
+  "paga": "Every lunch and every tour ends with coffee. Good coffee sells a second one and a dessert; bad coffee is the last thing a guest remembers.",
+  "pasos": [
+   "Taste the espresso and a milk drink with Jess, and note what's wrong",
+   "Check beans (roast date, supplier), grinder and daily dial-in",
+   "Clean and backflush routine, written and on the wall",
+   "Train whoever makes coffee: dose, time, milk texture",
+   "If it is the machine, bring Eric a replacement with costs"
+  ],
+  "medidas": [
+   {
+    "nombre": "Coffees sold",
+    "unidad": "coffees",
+    "meta": null,
+    "periodo": "semana",
+    "modo": "suma",
+    "sentido": "sube",
+    "auto": ""
+   }
+  ]
+ },
+ {
+  "clave": "bar-coctel",
+  "titulo": "Signature cocktails and pre-batch",
+  "area": "bar",
+  "tipo": "ingreso",
+  "resumen": "A short cocktail list built on our wines and nuestro Vin d'Orange Amère, with two or three pre-batched signatures that come out in seconds and taste the same every time.",
+  "paga": "Pre-batched cocktails are fast, consistent and high margin, and they're made for social media. They sell our own products in a new way.",
+  "pasos": [
+   "Draft five cocktails around our wines and nuestro Vin d'Orange Amère",
+   "Taste with Eric and Jess; keep the best three",
+   "Batch recipe, dilution, bottle, label and shelf life for each",
+   "Photo for social and the menu",
+   "Track how many sell each week"
+  ],
+  "medidas": [
+   {
+    "nombre": "Cocktails sold",
+    "unidad": "cocktails",
+    "meta": null,
+    "periodo": "semana",
+    "modo": "suma",
+    "sentido": "sube",
+    "auto": ""
+   },
+   {
+    "nombre": "Cocktail sales",
+    "unidad": "$",
+    "meta": null,
+    "periodo": "semana",
+    "modo": "suma",
+    "sentido": "sube",
+    "auto": ""
+   }
+  ]
+ },
+ {
+  "clave": "bar-specs",
+  "titulo": "Spec cards and standard pours",
+  "area": "bar",
+  "tipo": "ahorro",
+  "resumen": "A written spec for every drink (recipe, glass, garnish, photo), jiggers at every station, and one standard pour for wine by the glass.",
+  "paga": "Same drink every time, whoever makes it, and pour cost under control. Free pouring is the quietest leak in a bar.",
+  "pasos": [
+   "Spec card for every drink on the menu",
+   "Jiggers and pour spouts at every station",
+   "Standard wine pour, marked glass or measure",
+   "Train the bar and floor team on the specs",
+   "Monthly: beverage cost against the target"
+  ],
+  "medidas": [
+   {
+    "nombre": "Beverage cost",
+    "unidad": "%",
+    "meta": 24,
+    "periodo": "mes",
+    "modo": "ultimo",
+    "sentido": "baja",
+    "auto": ""
+   }
+  ]
+ },
+ {
+  "clave": "cal-servicio",
+  "titulo": "Quality check during service",
+  "area": "bar",
+  "tipo": "base",
+  "resumen": "Once a week, taste what's actually going out, kitchen and bar, during service: two plates, the coffee, two drinks. Fix what's off the same day.",
+  "paga": "Quality slips quietly. Catching it at the pass costs nothing; catching it in a review costs a guest.",
+  "pasos": [
+   "Pick a fixed day and time in service",
+   "Taste two plates, the coffee and two drinks against their specs",
+   "Note and fix what's off with the person responsible",
+   "Bring repeat problems to the Saturday pre-shift"
+  ],
+  "medidas": [
+   {
+    "nombre": "Quality checks done",
+    "unidad": "checks",
+    "meta": 4,
+    "periodo": "mes",
+    "modo": "suma",
+    "sentido": "sube",
+    "auto": ""
+   }
+  ]
+ },
+ {
   "clave": "rest-ticket",
   "titulo": "Raise spend per guest",
   "area": "restaurante",
