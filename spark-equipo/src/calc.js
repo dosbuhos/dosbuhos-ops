@@ -447,7 +447,7 @@ export function paraVer(m, quien) {
 // the Monday review, strategy notes and plan drafts) stays with management; promotions stay, cut to the rep's accounts.
 export function soloSuyo(m, persona) {
   const mio = (k, f) => { if (Array.isArray(m[k])) m[k] = m[k].filter((x) => x[f] === persona); };
-  for (const k of ['embudo', 'semanas', 'semanas_regla', 'contactos', 'seguimiento', 'foco', 'meses', 'copeo', 'encuestas', 'cierres', 'eventos', 'crecimiento', 'efectividad', 'tareas']) mio(k, 'persona');
+  for (const k of ['embudo', 'semanas', 'semanas_regla', 'contactos', 'seguimiento', 'foco', 'meses', 'copeo', 'encuestas', 'cierres', 'eventos', 'crecimiento', 'efectividad', 'tareas', 'calidad']) mio(k, 'persona');
   for (const k of ['ordenes', 'clientes', 'cobertura', 'mes', 'pedidos', 'revision']) mio(k, 'vendedor');
   mio('preguntas', 'para'); mio('prospectos', 'responsable');
   // The client book: their accounts plus accounts nobody owns yet (new prospects typed in Spark).

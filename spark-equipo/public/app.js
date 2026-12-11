@@ -802,11 +802,28 @@ const VISTAS = {
         serv ? [h('h3', {}, serv[0]), h('p', { class: 'note' }, serv[1])] : null); };
     const cap = (x) => Math.max(0, Math.min(1, x));
     const pun = (p) => { const u = puntualidad(p); return [u.ok, 'Semanas con el CRM al día', u.texto]; }, ser = (p) => { const v = servicio(p); return [`Servicio al cliente este mes: ${v.n} de 4`, v.texto + '. Cuenta lo registrado con esas actividades.']; };
-    const ejecutivo = (p) => { const v = venta(p), m = meta(p), pc = m ? v / m : 0, e = (D.crecimiento || []).find((x) => x.persona === p) || { nuevos: [] }, cal = e.nuevos.filter((c) => neto(c.monto) >= 3500).length;
-      const mios = F.filter((f) => f.vendedor === p), venc = mios.filter((f) => (f.dias || 0) > 30);
-      return tarjeta(p, 'Ejecutivo comercial', [['Ingresos contra presupuesto', 70, `${peso(v)} de ${peso(m)} a la fecha (${Math.round(pc * 100)}%)`, 70 * cap(pc)],
-        ['Cuentas nuevas calificadas', 15, `${cal} del año con $3,500 o más`, null, 'El documento no fija meta mensual; falta definirla.'], ['Copeos activos (VPC)', 15, 'El CRM todavía no registra copeos', null]],
-        [[!venc.length, 'Cartera al corriente', venc.length ? `${peso(saldo(venc))} con más de 30 días de vencido en ${new Set(venc.map((f) => f.cliente)).size} clientes` : ''], [alDiaSem(p) !== false, 'CRM al día la semana pasada', (semanal(p).ultima || { razones: [] }).razones.join('; ')], pun(p)], ser(p)); };
+    // Sales executive: results 60, activity from the CRM 25, quality of the contacts 15 (Claude's weekly read of the notes,
+    // which Dirección can override). Activity and quality are this month; results are the year to date.
+    const ejecutivo = (p) => { const v = venta(p), m = meta(p), pc = m ? v / m : 0, e = (D.crecimiento || []).find((x) => x.persona === p) || { nuevos: [] }, cal = e.nuevos.filter((c) => neto(c.monto) >= 3500).length, metaN = 2 * mH;
+      const mios = F.filter((f) => f.vendedor === p), venc = mios.filter((f) => (f.dias || 0) > 30), ym = D.hoy.slice(0, 7);
+      const wm = D.semanas.filter((r) => r.persona === p && r.semana.slice(0, 7) === ym), cM = sumar(wm, (r) => r.contactos), mC = sumar(wm, (r) => r.meta);
+      const capa = D.contactos.filter((c) => c.persona === p && c.fecha.slice(0, 7) === ym && c.actividad === 'Capacitación').length;
+      const seg = D.seguimiento.filter((r) => r.persona === p && r.estado !== 'cerrada'), segOk = seg.length ? seg.filter((r) => r.estado !== 'vencida').length / seg.length : null;
+      const T = (D.tareas || []).filter((t) => t.persona === p && t.vence <= D.hoy), tOk = T.length ? T.filter((t) => t.estado === 'hecha' && t.hecha_fecha <= t.vence).length / T.length : null;
+      const Q = (D.calidad || []).filter((q) => q.persona === p && q.semana.slice(0, 7) === ym), qv = (q) => (q.ajuste != null ? q.ajuste : q.puntos), qProm = Q.length ? sumar(Q, qv) / Q.length : null, ult = (D.calidad || []).find((q) => q.persona === p);
+      const pct = (x) => Math.round(x * 100) + '%';
+      return tarjeta(p, 'Ejecutivo comercial · resultados 60, actividad 25, calidad 15', [
+        ['Ventas contra presupuesto', 45, `${peso(v)} de ${peso(m)} a la fecha (${Math.round(pc * 100)}%)`, 45 * cap(pc)],
+        ['Cuentas nuevas calificadas', 10, `${cal} del año con $3,500 o más; meta ${metaN} (2 al mes)`, 10 * cap(cal / metaN)],
+        ['Copeos activos', 5, 'El CRM todavía no registra copeos', null],
+        ['Contactos del mes', 8, `${cM} de ${mC} (30 por semana)`, mC ? 8 * cap(cM / mC) : null],
+        ['Capacitaciones del mes', 5, `${capa} de 2`, 5 * cap(capa / 2)],
+        ['Seguimientos al día', 6, segOk == null ? 'Sin cuentas en seguimiento' : `${pct(segOk)} de ${seg.length} cuentas sin fecha vencida`, segOk == null ? null : 6 * segOk],
+        ['Tareas a tiempo', 6, tOk == null ? 'Ninguna tarea ha vencido todavía' : `${pct(tOk)} de ${T.length} cerradas a tiempo`, tOk == null ? null : 6 * tOk],
+        ['Calidad de los contactos', 15, qProm == null ? 'Se califica cada martes la semana anterior' : `${Math.round(qProm)} de 100 este mes`, qProm == null ? null : 15 * qProm / 100,
+          'Lectura semanal de las notas por IA; Dirección puede corregirla.']],
+        [[!venc.length, 'Cartera al corriente', venc.length ? `${peso(saldo(venc))} con más de 30 días de vencido en ${new Set(venc.map((f) => f.cliente)).size} clientes` : ''], [alDiaSem(p) !== false, 'CRM al día la semana pasada', (semanal(p).ultima || { razones: [] }).razones.join('; ')], pun(p)],
+        ['Viajes de venta y servicio', `Meta: entre 6 y 12 viajes de venta al año. ${ser(p)[1]}`]); };
     const director = (p) => { const vs = vendedores(), v = sumar(vs, venta), m = sumar(vs, meta), pc = m ? v / m : 0, ct = cartera(F), DP = D.prospectos.filter((x) => x.de_carlos), dist = DP.filter((x) => x.avance === 'Catalogado').length;
       return tarjeta(p + ' · Dirección comercial', 'Director comercial', [['Venta del equipo contra presupuesto', 35, `${peso(v)} de ${peso(m)} (${Math.round(pc * 100)}%)`, 35 * cap(pc)],
         ['Distribuidores activados y recomprando', 25, `${dist} de ${DP.length} prospectados ya catalogados`, 0, 'Solo cuenta con 2 pedidos o más y 5 cuentas activas. Ninguno llega todavía.'],
@@ -816,7 +833,14 @@ const VISTAS = {
       [[alDiaSem(p) !== false, 'CRM al día la semana pasada', (semanal(p).ultima || { razones: [] }).razones.join('; ')], pun(p)], ser(p));
     const ps = personas().filter((p) => p !== 'Tito');
     return h('div', {}, revAviso(), cierreCard(), h('p', { class: 'note' }, 'Estimado con los tableros de junio de 2026. Ventas del año a la fecha, antes de impuestos. No sustituye el cálculo de comisiones.'),
-      h('div', { class: 'grid3' }, ps.flatMap((p) => (p === 'Daniel' ? [embajador(p)] : p === 'Carlos' ? [director(p), ejecutivo(p)] : [ejecutivo(p)]))));
+      h('div', { class: 'kgrid' }, ps.flatMap((p) => (p === 'Daniel' ? [embajador(p)] : p === 'Carlos' ? [director(p), ejecutivo(p)] : [ejecutivo(p)]))),
+      // The weekly quality reads behind the 15%: each one with its reasons; Dirección can correct a score or run a week again.
+      (D.calidad || []).length || D.yo.dueno ? h('section', { class: 'card', style: 'margin-top:16px' }, h('h3', {}, 'Calidad de los contactos, semana por semana'),
+        h('ul', { class: 'rows' }, (D.calidad || []).filter((q) => ps.includes(q.persona)).slice(0, 12).map((q) => h('li', {},
+          h('div', { class: 'l1' }, h('span', {}, `${q.persona} · semana del ${dia(q.semana)} · ${q.contactos} contactos`), pill(`${q.ajuste != null ? q.ajuste : q.puntos} de 100${q.ajuste != null ? ' · corregida' : ''}`, (q.ajuste ?? q.puntos) >= 70 ? 'ok' : (q.ajuste ?? q.puntos) >= 40 ? 'warn' : 'bad')),
+          h('div', { class: 'l2' }, q.razones.join(' · ')),
+          D.yo.dueno ? h('button', { class: 'linkb note', onclick: async () => { const v = prompt(`Calificación de ${q.persona} (0 a 100). Vacío regresa a la de la IA (${q.puntos}).`, q.ajuste ?? q.puntos); if (v === null) return; await enviar('api/admin/calidad', { semana: q.semana, persona: q.persona, puntos: v }); } }, 'Corregir') : null))),
+        D.yo.dueno ? h('button', { class: 'btn sm sec', style: 'margin-top:8px', onclick: async (ev) => { ev.target.disabled = true; ev.target.textContent = 'Calificando…'; await enviar('api/admin/calidad', { semana: sumaDias(lunesDe(D.hoy), -7) }); } }, 'Calificar la semana pasada ahora') : null) : null);
   },
 
   efectividad() {

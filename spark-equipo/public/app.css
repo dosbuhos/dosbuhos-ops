@@ -505,3 +505,6 @@ details.nota { margin: 0 0 10px; } details.nota summary { cursor: pointer; color
 .urg-t { font-weight: 600; line-height: 1.3; } .urg-d { grid-column: 1; color: var(--muted); font-size: .84rem; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .urg-go { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--muted); font-size: 1.3rem; }
 .urg-mas { margin-top: 8px; } .urg-mas > summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: .9rem; padding: 6px 0; } .urg-mas .urg { margin-top: 6px; }
+
+/* KPI scorecards: two per row on wide screens so the four columns of each table have room */
+.kgrid { display: grid; gap: 16px; grid-template-columns: 1fr; } @media (min-width: 900px) { .kgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

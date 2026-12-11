@@ -16,6 +16,7 @@ import prospCarlos from './data/prospeccion_carlos.json';
 import usa from './data/usa.json';
 import { encuestaPublica } from './encuesta.js';
 import { resumenDiario } from './resumen.js';
+import { calificaSemana } from './calidad.js';
 import { diff, NO_VENTA, APLICA_AJUSTE, enDuda, estadoRev, TIPOS_REV, REVISION_DIAS } from './calc.js';
 import { cierreDe, REGLA_DESDE, AJUSTE_DESDE, SEMANAL_MES, semanaDe, mesSemanal, lunesDe, sumaDias } from '../public/regla.js';
 
@@ -160,6 +161,7 @@ export default {
       if (cc.cobranza_conciliar_antes) m.cobranza.conciliar_antes = cc.cobranza_conciliar_antes;
       // The 90-day plan and event requests. Plan drafts are the owner's until he publishes them.
       m.tareas = await todo('SELECT * FROM tareas ORDER BY vence, id');
+      m.calidad = (await todo('SELECT * FROM kpi_calidad ORDER BY semana DESC')).map((r) => { let z = []; try { z = JSON.parse(r.razones); } catch { /* keep empty */ } return { ...r, razones: z }; });
       // Wine leads that came in through Pulso, for whoever hands out tasks (src/leads.js).
       // Admins see every lead; a rep, the ones Pulso gave him (José Luis first for wine, Eric 9 Dec 2026).
       m.leads = (await leadsAbiertos(env)).filter((l) => yo.admin || (yo.persona && l.de === yo.persona));
@@ -400,6 +402,15 @@ export default {
     }
     // The plan itself (add, change, show to the team, remove) belongs to the owner.
     // Tasks are handed out by admins (Dirección and the commercial manager): create, change or remove.
+    // Quality score: run it for a week now ({ semana, rehacer }), or override one person's score ({ semana, persona, puntos }).
+    if (p === '/api/admin/calidad' && request.method === 'POST') {
+      const b = await cuerpo(), sem = /^\d{4}-\d{2}-\d{2}$/.test(b.semana || '') ? lunesDe(b.semana) : undefined;
+      if (b.persona) { if (!yo.dueno && !(yo.admin && !yo.persona)) return json({ error: 'Esto lo hace Dirección' }, 403);
+        const v = b.puntos === '' || b.puntos == null ? null : Math.max(0, Math.min(100, Math.round(Number(b.puntos))));
+        await env.DB.prepare('UPDATE kpi_calidad SET ajuste = ?, ajusto = ? WHERE semana = ? AND persona = ?').bind(v, v == null ? '' : (yo.nombre || yo.email), sem, b.persona).run();
+        return json({ ok: true }); }
+      return json(await calidadSemana(env, !!b.rehacer, sem));
+    }
     // The owner's daily summary: GET shows it as a page (preview), POST sends it now.
     if (p === '/api/admin/resumen' && yo.dueno) {
       if (request.method === 'POST') return json(await enviaResumen(env));
@@ -554,7 +565,7 @@ export default {
     const c = event.cron;
     // 6:00 on Tuesday: after the first read of the day, the week that ended on Sunday is frozen (its deadline was Monday).
     if (c === '30 13 * * *') return ctx.waitUntil(enviaResumen(env));   // 7:30: the owner's daily summary
-    ctx.waitUntil(c === '0 12 * * *' ? sync(env, null, { primera: true }).then(() => congelaSemana(env)) : c === '0 18 * * *' || c === '0 0 * * *' ? sync(env, null) : sync(env, 'hoja'));
+    ctx.waitUntil(c === '0 12 * * *' ? sync(env, null, { primera: true }).then(() => congelaSemana(env)).then(() => calidadSemana(env)) : c === '0 18 * * *' || c === '0 0 * * *' ? sync(env, null) : sync(env, 'hoja'));
   }
 };
 
@@ -583,6 +594,15 @@ async function enviaResumen(env) {
   } catch (e) { out = { at: new Date().toISOString(), ok: false, error: String(e.message || e) }; }
   await setMeta(env, 'resumen', JSON.stringify(out));
   return out;
+}
+
+// ---- Quality of the contacts (src/calidad.js): last week, scored once the week has closed ----
+async function calidadSemana(env, rehacer = false, semana) {
+  const hoy = hoyEn(env.TZ), lunes = semana || sumaDias(lunesDe(hoy), -7);
+  if (sumaDias(lunes, 7) >= hoy && !semana) return { skipped: 'La semana todavía no cierra' };
+  try { const m = await modelo(env); const r = await calificaSemana(env, m.contactos, lunes, { rehacer });
+    await setMeta(env, 'sync_calidad', JSON.stringify({ at: new Date().toISOString(), ok: true, semana: lunes, ...r })); return r; }
+  catch (e) { await setMeta(env, 'sync_calidad', JSON.stringify({ at: new Date().toISOString(), ok: false, error: String(e.message || e) })); return { error: String(e.message || e) }; }
 }
 
 // ---- The weekly rule: frozen weeks ----
