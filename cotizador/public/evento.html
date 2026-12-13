@@ -121,24 +121,49 @@
   body.mode-list .dock{display:none}
   .empty{padding:30px 6px;text-align:center;color:var(--muted);font-size:14px}
   @media (min-width:560px){ .stats{grid-template-columns:repeat(4,1fr)} }
+
+  /* ===== header with photo (13 dic 2026) ===== */
+  html,body{overflow-x:clip}
+  .top{padding:calc(var(--sat) + 10px) 14px 10px}
+  .top .brand{display:flex;align-items:center;gap:10px;text-decoration:none;min-width:0}
+  .top .brand img{height:22px}
+  .top .brand span{font-family:"Cormorant Garamond",Georgia,serif;font-size:21px;font-weight:500;line-height:1;padding-left:10px;border-left:1px solid rgba(246,242,231,.35)}
+  .top .btns a{padding:9px 11px;font-size:10px;letter-spacing:.14em}
+  .hero{position:relative;height:190px;background:#2b1a20 center/cover no-repeat;color:#fff}
+  .hero:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,12,20,.05) 0%,rgba(40,14,26,.3) 40%,rgba(64,20,38,.93) 100%)}
+  .hero .hx{position:absolute;left:16px;right:16px;bottom:14px}
+  @media (min-width:712px){.hero .hx{left:calc(50% - 324px);right:auto;width:648px}}
+  .hero .k{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#e6cfa0}
+  .hero .n{font-family:"Cormorant Garamond",Georgia,serif;font-size:30px;font-weight:500;line-height:1.05;margin-top:4px;text-shadow:0 1px 14px rgba(0,0,0,.35);overflow-wrap:anywhere}
+  .hero .m{font-size:13px;opacity:.94;margin-top:5px;line-height:1.35}
+  .hero .m .chip{color:#f6f2e7;border-color:rgba(246,242,231,.5);margin:0 0 0 4px}
+  .hero .m .chip.cerrado{background:#e6cfa0;color:var(--wine);border-color:#e6cfa0}
+  .hero .lk{display:inline-block;margin-top:8px;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#e6cfa0;text-decoration:none;border-bottom:1px solid rgba(230,207,160,.5)}
+  .tabs{top:var(--tb,52px);margin-top:0}
+  .qrow{grid-template-columns:56px 1fr auto;align-items:center}
+  .qrow .th{width:56px;height:56px;background:#d9d1c0 center/cover no-repeat;grid-row:span 1}
+  @media (max-width:370px){ .top .btns a{padding:8px 9px} .stat .v{font-size:21px} }
 </style>
 </head>
 <body class="mode-list">
-<div class="top">
-  <a href="./" style="text-decoration:none"><img src="icons/logo-light.png" alt="Dos Búhos"><div class="t">Velada · <span id="ttl">Eventos</span></div></a>
+<div class="top" id="topbar">
+  <a class="brand" href="./"><img src="icons/logo-light.png" alt="Dos Búhos"><span>Velada</span></a><span id="ttl" hidden></span>
   <div class="btns"><a href="./" id="b_list">Eventos</a><a href="ajustes">Ajustes</a></div>
 </div>
 
 <!-- ============ LISTA ============ -->
-<main id="list"><div class="wrap">
+<main id="list">
+<header class="hero" style="background-image:url(img/hacienda.jpg)"><div class="hx"><div class="k">Velada · hojas de evento</div><div class="n">Eventos</div><div class="m" id="l_m">Plantilla, pagos, orden de servicio y cierre de cada evento cotizado</div></div></header>
+<div class="wrap">
   <input class="search" id="q" placeholder="Buscar cliente, evento o fecha" oninput="renderList()">
   <div class="seg" id="seg"><button data-f="prox" class="on">Próximos</button><button data-f="todos">Todos</button><button data-f="pas">Pasados</button></div>
   <div id="rows"><div class="empty">Cargando…</div></div>
 </div></main>
 
 <!-- ============ EVENTO ============ -->
-<main id="ev"><div class="wrap">
-  <div class="evh"><div class="n" id="h_n"></div><div class="m" id="h_m"></div><a class="lk" id="h_lk" target="_blank" rel="noopener">Editar la cotización ›</a></div>
+<main id="ev">
+<header class="hero" id="ev_hero"><div class="hx"><div class="k" id="h_k">Evento</div><div class="n" id="h_n"></div><div class="m" id="h_m"></div><a class="lk" id="h_lk" target="_blank" rel="noopener">Editar la cotización ›</a></div></header>
+<div class="wrap">
   <div id="h_warn"></div>
   <nav class="tabs" id="tabs">
     <button data-t="resumen" class="on">Resumen</button><button data-t="personal">Personal y pagos</button><button data-t="orden">Orden de servicio</button><button data-t="conta">Contabilidad</button><button data-t="cierre">Cierre</button>
@@ -242,7 +267,10 @@ const $ = id => document.getElementById(id);
 const m = x => (x < 0 ? "-" : "") + "$" + Math.round(Math.abs(x || 0)).toLocaleString("en-US");
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const num = v => { const x = Number(v); return isNaN(x) ? 0 : x; };
-const COTIZADOR = "https://cotizador.dos-buhos.workers.dev/";
+const COTIZADOR = "https://velada.dosbuhos.com/";
+const PH = { bodega: "bodega-arte-ui.jpg", garden: "winegarden-night.jpg", rest: "lunch-table.jpg" };
+const fitTabs = () => document.documentElement.style.setProperty("--tb", $("topbar").offsetHeight + "px");
+addEventListener("resize", fitTabs);
 const id = new URLSearchParams(location.search).get("id") || "";
 let QT = null, C = null, E = {}, CFG = V.config({}), ME = "", TAB = "resumen", LIST = [], FILTER = "prox", saveTimer = null;
 
@@ -268,7 +296,8 @@ function renderList() {
   let rows = LIST.filter(x => !q || `${x.cliente} ${x.evento} ${x.fecha} ${x.por}`.toLowerCase().includes(q));
   if (FILTER === "prox") rows = rows.filter(x => x.estado !== "cancelada" && (!x.fecha_iso || x.fecha_iso >= hoy)).sort((a, b) => (a.fecha_iso || "9999").localeCompare(b.fecha_iso || "9999"));
   if (FILTER === "pas") rows = rows.filter(x => x.fecha_iso && x.fecha_iso < hoy).sort((a, b) => b.fecha_iso.localeCompare(a.fecha_iso));
-  $("rows").innerHTML = rows.length ? rows.map(x => `<a class="qrow" href="evento?id=${encodeURIComponent(x.id)}">
+  $("l_m").textContent = `${LIST.filter(x => x.estado === "confirmada").length} confirmados · ${LIST.length} cotizaciones`;
+  $("rows").innerHTML = rows.length ? rows.map(x => `<a class="qrow" href="evento?id=${encodeURIComponent(x.id)}"><div class="th" style="background-image:url(img/${PH[x.espacio] || "winegarden-night.jpg"})"></div>
       <div><div class="a">${esc(x.cliente || "Sin cliente")}${x.evento ? " · " + esc(x.evento) : ""}</div><div class="b"><span class="chip ${esc(x.estado)}">${esc(x.estado)}</span>${[x.fecha, x.pax ? x.pax + " invitados" : ""].filter(Boolean).map(esc).join(" · ")}</div></div>
       <div class="v">${m(x.total)}</div></a>`).join("") : `<div class="empty">${q ? "Nada con ese texto." : FILTER === "prox" ? "Sin eventos próximos. Las cotizaciones aparecen aquí en cuanto se guardan." : "Sin cotizaciones."}</div>`;
 }
@@ -326,8 +355,10 @@ function DEF(k) {
 // ---------- render ----------
 function render() {
   const P = calcFor(false), F = keyed(P), title = [C.cliente, C.evento].filter(Boolean).join(" · ") || "Evento";
-  $("h_n").textContent = title;
+  $("h_n").textContent = C.cliente || C.evento || "Evento";
+  $("h_k").textContent = [C.cliente ? C.evento : "", C.fact ? "factura completa" : ""].filter(Boolean).join(" · ") || "Evento";
   $("h_m").innerHTML = [C.fecha, C.hora, C.pax ? C.pax + " invitados" : "", C.space].filter(Boolean).map(esc).join(" · ") + ` <span class="chip ${esc(QT.estado)}">${esc(QT.estado)}</span>${E.cierre?.cerrado ? `<span class="chip cerrado">cerrado</span>` : ""}`;
+  $("ev_hero").style.backgroundImage = `url(img/${PH[C.espacio] || "winegarden-night.jpg"})`;
   document.title = `Velada · ${title}`;
   if (C.gap > 0) $("h_warn").innerHTML = `<div class="alert">Bajo el consumo mínimo: faltan ${m(C.gap)} de ${m(C.MIN)}.</div>`; else $("h_warn").innerHTML = "";
   renderResumen(P, F); renderPersonal(P, F); renderOrden(); renderConta(P, F); renderCierre(F);
@@ -536,6 +567,7 @@ function pdfTab(btn) {
   $("pdfform").submit(); const t = btn.textContent; btn.textContent = "…"; btn.disabled = true; setTimeout(() => { btn.textContent = t; btn.disabled = false; }, 5000);
 }
 
+fitTabs();
 if (id) loadEvent(); else { document.body.className = "mode-list"; loadList(); }
 </script>
 </body>

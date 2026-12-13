@@ -1,6 +1,9 @@
 # Velada · cotizador de eventos
 
-**Velada** (since 2026-12-13) is the cotizador plus an event sheet behind each quote. Same Worker (`cotizador`) and address.
+**Velada** (since 2026-12-13) is the cotizador plus an event sheet behind each quote. Same Worker (`cotizador`), now at **velada.dosbuhos.com** (custom domain in `wrangler.jsonc`; cotizador.dos-buhos.workers.dev still works).
+
+- **Visual builder.** Photo header that updates with the client, date, guests and space; swipeable photo cards for the kind of evening (presets fill menu, bar, welcome and bites) and for the space; tiles for menu, bar, welcome and bites; steppers for guests and hours; extras folded. The original selects stay hidden as the single source of truth (`buildUI()`, `syncUI()`). Open bar always matches the event's hours. Photos in `public/img/` (`bodega-arte-ui.jpg` is cropped to drop the watermark).
+- **Contract page.** Section 7: "Incluir contrato" (on by default), who signs for the client and for Dos Búhos. The proposal (screen and PDF page 4) shows a "Contrato adjunto" placeholder, the key terms, the tip acceptance box and both signature lines.
 
 - **Quote rules (new model).** No servicio line by default: the **propina** is 15 % of consumption (food and drink before IVA), agreed in the quote with a "☐ Acepto la propina para el equipo" box, paid in cash to our coordinator on the day or up to 3 days before, shown in an **Aparte, fuera del total** block with the provider's waiters and bar (headcount × (event h + set-up) × `Q.linoHora`, paid by the client directly). **Factura completa** (`fb_fact`) brings back Servicio 15 % + Cargo administrativo 4 % (`P.cargoAdm`) on the invoice, paid through payroll. **Meseros Dos Búhos** (`st_mdb`, 0–2) replace provider waiters and are billed on our invoice at the provider's rate. Cash helpers (valet, baños) are quoted × `efectivoFactor` inside the space when Ajustes has amounts. Minimum spend `P.minimo` = $32,500 before IVA for 3 h (+$5,000/h).
 - **Cómo funciona** — collapsible block at the top of the quoter with the basic rules, built from the live numbers (`renderHow()`).

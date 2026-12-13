@@ -37,7 +37,9 @@ export function proposalHTML(d, base, note) {
     ? ['Equipo de servicio de Dos Búhos, con montaje y cierre', 'Mobiliario, mantelería y vajilla', 'Cristalería de la casa', 'Coordinación en sitio', 'Estacionamiento atendido', 'Sanitarios atendidos', `${d.space.hrs || 3} horas de evento`]
     : d.space?.key === 'rest' ? ['Mesa reservada en horario regular', 'Hasta 3 horas', 'Servicio de nuestro equipo'] : [];
   const pageHead = (k) => `<div class="ph"><img src="${LOGO_DARK}" alt="Dos Búhos"><span>${esc(k)}</span></div>`;
-  const pageFoot = (n) => `<div class="pf"><span>Bodega Dos Búhos · Viñedo orgánico certificado · San Miguel de Allende, Guanajuato</span><span>${n} / 3</span></div>`;
+  const pages = d.contrato ? 4 : 3;
+  const pageFoot = (n) => `<div class="pf"><span>Bodega Dos Búhos · Viñedo orgánico certificado · San Miguel de Allende, Guanajuato</span><span>${n} / ${pages}</span></div>`;
+  const K = d.contrato;
 
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Propuesta · ${esc(title)}</title>
 <style>
@@ -125,6 +127,17 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
 .apn{font-size:8.5pt;color:#555;margin-top:.05in;line-height:1.35}
 .apc{font-size:9.5pt;color:#5c1e33;margin-top:.07in}
 .dense .apt{padding:.08in .16in;margin:.02in 0 .1in}
+.ctr{border:1px dashed #a0783a;background:#fbf7ec;padding:.2in .26in;margin:.06in 0 .22in;font-size:10.5pt;color:#4a423b}
+.ctr b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-size:18pt;font-weight:500;color:#5c1e33;margin-bottom:.04in}
+.ckv{border-top:1px solid #e4dccb;margin-bottom:.22in}
+.ckv div{display:flex;justify-content:space-between;gap:.2in;padding:.07in 0;border-bottom:1px solid #e4dccb;font-size:10.5pt}
+.ckv div span:first-child{color:#7d7466}
+.ctk{font-size:10.5pt;color:#5c1e33;margin:.1in 0 .2in}
+.sigs{display:grid;grid-template-columns:1fr 1fr;gap:.5in;margin-top:.7in}
+.sigs .ln2{border-top:1px solid #2b2420;margin-bottom:.07in}
+.sigs b{display:block;font-weight:400;font-size:11pt}
+.sigs span{display:block;font-size:8.5pt;color:#7d7466;margin-top:.02in}
+.fecha{margin-top:.45in;font-size:9.5pt;color:#7d7466}
 .nx{display:grid;grid-template-columns:1fr 1fr;column-gap:.45in;margin-top:.1in}
 .nx b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:13pt;color:#5c1e33;margin-bottom:.05in}
 .nx div{font-size:9.5pt}
@@ -178,15 +191,36 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
     </div>`}
     <div class="grand"><div><div class="l">Total del evento</div><div class="n">${d.fact ? 'Alimentos, bebidas, espacio, servicio e IVA incluidos' : 'Alimentos, bebidas, espacio e IVA incluidos'}</div></div><div><div class="v">${esc(d.grand || '$0')}</div><div class="pp">${esc(d.pp ? d.pp + ' por invitado' : '')}</div></div></div>
     ${d.minNote ? `<div class="min">${esc(d.minNote)}</div>` : ''}
-    ${d.aparte && (d.aparte.lines || []).length ? `<div class="apt"><b>Aparte, fuera del total</b>${lines(d.aparte.lines)}${d.aparte.nota ? `<div class="apn">${esc(d.aparte.nota)}</div>` : ''}${d.aparte.check ? `<div class="apc">&#9744;&nbsp; ${esc(d.aparte.check)}</div>` : ''}</div>` : ''}
+    ${d.aparte && (d.aparte.lines || []).length ? `<div class="apt"><b>Aparte, fuera del total</b>${lines(d.aparte.lines)}${d.aparte.nota ? `<div class="apn">${esc(d.aparte.nota)}</div>` : ''}${d.aparte.check && !d.contrato ? `<div class="apc">&#9744;&nbsp; ${esc(d.aparte.check)}</div>` : ''}</div>` : ''}
     <div class="nx3">
     ${d.notas ? `<div><b>Notas</b><div class="notes">${para(d.notas)}</div></div>` : ''}
       <div><b>Cómo reservar</b>La fecha se aparta con 50 % de anticipo; el saldo, cinco días antes del evento. Menú y número final de invitados, diez días antes. Pagos por transferencia bancaria.</div>
       <div><b>Su contacto</b>${d.por ? esc(d.por) + '<br>' : 'Luis Alberto Quezada · Embajador de Experiencias<br>Melanie Harris · Curadora de eventos<br>'}<a href="mailto:eventos@dosbuhos.com">eventos@dosbuhos.com</a><br>WhatsApp +52 415 139 0978</div>
     </div>
   </div>
-  ${d.detail ? '' : `<div class="band tall" style="background-image:url('${pick('lunch-table.jpg', 'winegarden-night.jpg', 'bodega-arte.jpg', 'recorrido.jpg')}')"><span>Los esperamos en el viñedo.</span></div>`}
+  ${(() => { const ap = !!(d.aparte && (d.aparte.lines || []).length);   // the outside-the-total block takes room: shorter band, or none
+    if (d.detail || (ap && d.minNote)) return '';
+    return `<div class="band${ap ? '' : ' tall'}" style="background-image:url('${pick('lunch-table.jpg', 'winegarden-night.jpg', 'bodega-arte.jpg', 'recorrido.jpg')}')"><span>Los esperamos en el viñedo.</span></div>`; })()}
   ${pageFoot(3)}
 </section>
+${K ? `<!-- 4 · Contrato (placeholder until the real contract is attached) -->
+<section class="pg">
+  ${pageHead('Contrato · ' + title)}
+  <div class="bd">
+    <h2>Contrato de servicios<small>Se adjunta a esta propuesta</small></h2>
+    <div class="ctr"><b>Contrato adjunto</b>${esc(K.nota)}</div>
+    <h3>Lo que se contrata</h3>
+    <div class="ckv">
+      ${[['Cliente', d.cliente], ['Evento', d.evento], ['Fecha', d.fecha], ['Horario', d.hora], ['Invitados', d.pax ? String(d.pax) : ''], ['Espacio', d.space ? (d.space.est ? 'Hacienda completa en exclusiva' : d.space.name) : ''], ['Total del evento', d.grand], ['Anticipo para apartar la fecha', '50 %'], ['Saldo', 'Cinco días antes del evento']].filter(r => r[1]).map(([a, b]) => `<div><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('')}
+    </div>
+    ${K.check ? `<div class="ctk">&#9744;&nbsp; ${esc(K.check)}</div>` : ''}
+    <div class="sigs">
+      <div><div class="ln2"></div><b>${esc(K.cliente || ' ')}</b><span>Por el cliente</span></div>
+      <div><div class="ln2"></div><b>${esc(K.db)}</b><span>Por ${esc(K.razon)}</span></div>
+    </div>
+    <div class="fecha">Lugar y fecha: San Miguel de Allende, Guanajuato, ____ de ______________ de 20___</div>
+  </div>
+  ${pageFoot(4)}
+</section>` : ''}
 </body></html>`;
 }

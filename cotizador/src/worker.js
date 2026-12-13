@@ -71,8 +71,8 @@ async function quotesApi(request, env, url) {
   if (request.method === 'GET' && !id) {
     const q = str(url.searchParams.get('q') || '', 80).toLowerCase();
     const rows = q
-      ? await env.DB.prepare(`SELECT ${COLS} FROM quotes WHERE lower(cliente || ' ' || evento || ' ' || fecha || ' ' || por) LIKE ? ORDER BY updated_at DESC LIMIT 200`).bind(`%${q}%`).all()
-      : await env.DB.prepare(`SELECT ${COLS} FROM quotes ORDER BY updated_at DESC LIMIT 200`).all();
+      ? await env.DB.prepare(`SELECT ${COLS}, json_extract(data, '$.sp_space') AS espacio FROM quotes WHERE lower(cliente || ' ' || evento || ' ' || fecha || ' ' || por) LIKE ? ORDER BY updated_at DESC LIMIT 200`).bind(`%${q}%`).all()
+      : await env.DB.prepare(`SELECT ${COLS}, json_extract(data, '$.sp_space') AS espacio FROM quotes ORDER BY updated_at DESC LIMIT 200`).all();
     return json({ quotes: rows.results || [] });
   }
   if (request.method === 'GET') {
