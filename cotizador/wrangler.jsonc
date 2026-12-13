@@ -11,7 +11,7 @@
     { "binding": "HUB_SESSION_SECRET", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "HUB_SESSION_SECRET" }
   ],
   "vars": { "HUB_ORIGIN": "https://apps.dosbuhos.com" },
-  // Cotizaciones guardadas (migrations/). Applied with the Cloudflare D1 tool from chat; 0001 is applied.
-  "d1_databases": [{ "binding": "DB", "database_name": "cotizador", "database_id": "cbd5649b-f219-4fc7-9960-083dbf0fb2e2" }],
+  // Cotizaciones guardadas, hojas de evento y reglas de pago (migrations/). Applied with the Cloudflare D1 tool from chat; 0001–0003 are applied.
+  "d1_databases": [{ "binding": "DB", "database_name": "cotizador", "database_id": "cbd5649b-f219-4fc7-9960-083dbf0fb2e2", "migrations_dir": "migrations" }],
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "single-page-application" }
 }

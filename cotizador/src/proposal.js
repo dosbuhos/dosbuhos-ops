@@ -120,6 +120,11 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
 .dense .nx3{margin-top:.18in;padding-top:.16in}
 .dense .nx3 > div,.dense .notes p{font-size:9pt}
 .dense .min{font-size:10.5pt;margin:.06in 0 .1in}
+.apt{border:1px solid #d9c9a3;background:#faf6ec;padding:.12in .18in;margin:.04in 0 .16in;font-size:9.5pt}
+.apt>b{display:block;font-size:7.5pt;letter-spacing:.2em;text-transform:uppercase;color:#a0783a;margin-bottom:.04in}
+.apn{font-size:8.5pt;color:#555;margin-top:.05in;line-height:1.35}
+.apc{font-size:9.5pt;color:#5c1e33;margin-top:.07in}
+.dense .apt{padding:.08in .16in;margin:.02in 0 .1in}
 .nx{display:grid;grid-template-columns:1fr 1fr;column-gap:.45in;margin-top:.1in}
 .nx b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:13pt;color:#5c1e33;margin-bottom:.05in}
 .nx div{font-size:9.5pt}
@@ -134,7 +139,7 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
   <div class="cv">
     <div class="intro">${esc(note || '').trim() ? esc(note) : introText(d)}</div>
     <div class="stats">
-      <div><div class="k">Total del evento</div><div class="v">${esc(d.grand || '$0')}</div><div class="s">Servicio e IVA incluidos</div></div>
+      <div><div class="k">Total del evento</div><div class="v">${esc(d.grand || '$0')}</div><div class="s">${d.fact ? 'Servicio e IVA incluidos' : 'IVA incluido'}</div></div>
       <div><div class="k">Por invitado</div><div class="v">${esc(d.pp || '—')}</div><div class="s">${d.pax ? esc(d.pax) + ' invitados' : '&nbsp;'}</div></div>
       <div><div class="k">El espacio</div><div class="v" style="font-size:19pt;margin-top:.1in">${esc(d.space?.est ? 'Hacienda completa' : (sp?.name || 'Por definir'))}</div><div class="s">${d.space?.key && d.space.key !== 'rest' ? esc(`${d.space.hrs || 3} horas en exclusiva`) : (d.space?.key === 'rest' ? 'Horario regular' : '&nbsp;')}</div></div>
     </div>
@@ -163,16 +168,17 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
 <section class="pg${d.detail ? ' dense' : ''}">
   ${pageHead('Propuesta · ' + title)}
   <div class="bd">
-    <h2>La inversión<small>Precios por persona en pesos mexicanos; servicio e IVA desglosados</small></h2>
+    <h2>La inversión<small>Precios por persona en pesos mexicanos; ${d.fact ? 'servicio e IVA desglosados' : 'IVA desglosado'}</small></h2>
     ${d.detail ? `<div class="cols">
       <div><h3 style="margin-top:0">Alimentos y bebidas</h3>${lines(d.fb?.lines)}<div class="ln tot"><span>Total alimentos y bebidas</span><span>${esc(d.fb?.total || '$0')}</span></div></div>
       <div><h3 style="margin-top:0">El espacio</h3>${d.sp ? lines(d.sp.lines) + `<div class="ln tot"><span>Total espacio</span><span>${esc(d.sp.total)}</span></div>` : '<div class="ln sub"><span>Sin espacio elegido</span><span></span></div>'}</div>
     </div>` : `<div style="max-width:4.6in">
-      <div class="ln"><span>Alimentos y bebidas · servicio e IVA incluidos</span><span>${esc(d.fb?.total || '$0')}</span></div>
+      <div class="ln"><span>Alimentos y bebidas · ${d.fact ? 'servicio e IVA incluidos' : 'IVA incluido'}</span><span>${esc(d.fb?.total || '$0')}</span></div>
       ${d.sp ? `<div class="ln"><span>${esc(d.space?.est ? 'Hacienda completa en exclusiva · IVA incluido' : (sp?.name || 'Espacio') + ' · IVA incluido')}</span><span>${esc(d.sp.total)}</span></div>` : ''}
     </div>`}
-    <div class="grand"><div><div class="l">Total del evento</div><div class="n">Alimentos, bebidas, espacio, servicio e IVA incluidos</div></div><div><div class="v">${esc(d.grand || '$0')}</div><div class="pp">${esc(d.pp ? d.pp + ' por invitado' : '')}</div></div></div>
+    <div class="grand"><div><div class="l">Total del evento</div><div class="n">${d.fact ? 'Alimentos, bebidas, espacio, servicio e IVA incluidos' : 'Alimentos, bebidas, espacio e IVA incluidos'}</div></div><div><div class="v">${esc(d.grand || '$0')}</div><div class="pp">${esc(d.pp ? d.pp + ' por invitado' : '')}</div></div></div>
     ${d.minNote ? `<div class="min">${esc(d.minNote)}</div>` : ''}
+    ${d.aparte && (d.aparte.lines || []).length ? `<div class="apt"><b>Aparte, fuera del total</b>${lines(d.aparte.lines)}${d.aparte.nota ? `<div class="apn">${esc(d.aparte.nota)}</div>` : ''}${d.aparte.check ? `<div class="apc">&#9744;&nbsp; ${esc(d.aparte.check)}</div>` : ''}</div>` : ''}
     <div class="nx3">
     ${d.notas ? `<div><b>Notas</b><div class="notes">${para(d.notas)}</div></div>` : ''}
       <div><b>Cómo reservar</b>La fecha se aparta con 50 % de anticipo; el saldo, cinco días antes del evento. Menú y número final de invitados, diez días antes. Pagos por transferencia bancaria.</div>

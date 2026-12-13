@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Velada · Ajustes · Dos Búhos</title>
+<meta name="theme-color" content="#5c1e33">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  @font-face{font-family:"Cormorant Garamond";font-weight:500;font-style:normal;font-display:swap;src:url(fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2")}
+  @font-face{font-family:Lato;font-weight:300;font-style:normal;font-display:swap;src:url(fonts/lato-latin-300-normal.woff2) format("woff2")}
+  @font-face{font-family:Lato;font-weight:400;font-style:normal;font-display:swap;src:url(fonts/lato-latin-400-normal.woff2) format("woff2")}
+  :root{--bg:#f6f2e7;--paper:#fffef8;--ink:#2b2420;--wine:#5c1e33;--gold:#a0783a;--muted:#7d7466;--line:#e4dccb;--red:#b8302a;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg);color:var(--ink);font-family:Lato,system-ui,sans-serif;font-weight:300;line-height:1.45;-webkit-font-smoothing:antialiased}
+  .top{background:var(--wine);color:#f6f2e7;padding:calc(var(--sat) + 12px) 16px 12px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+  .top img{height:24px;display:block}
+  .top .t{font-size:10px;letter-spacing:.24em;text-transform:uppercase;opacity:.85;margin-top:3px}
+  .top a.b{color:#f6f2e7;border:1px solid rgba(246,242,231,.4);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;padding:7px 10px;text-decoration:none}
+  .wrap{max-width:640px;margin:0 auto;padding:14px 16px calc(var(--sab) + 100px)}
+  h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:24px;color:var(--wine);margin:24px 0 8px;line-height:1.1}
+  h2 small{display:block;font-family:Lato,sans-serif;font-weight:300;font-size:12.5px;color:var(--muted);margin-top:2px}
+  .card{background:var(--paper);border:1px solid var(--line);padding:6px 14px}
+  .g{display:grid;grid-template-columns:1fr 92px 92px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+  .g:last-child{border-bottom:0}
+  .g.h{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding:10px 0 4px}
+  .g.two{grid-template-columns:1fr 120px}
+  .g small{display:block;font-size:12px;color:var(--muted)}
+  input,select,textarea{width:100%;font:inherit;font-size:16px;font-weight:400;color:var(--ink);background:#fff;border:1px solid var(--line);padding:8px 9px;border-radius:0;-webkit-appearance:none;appearance:none;text-align:right}
+  textarea,input.l{text-align:left}
+  .note{font-size:13px;color:var(--muted);padding:8px 2px}
+  .dock{position:fixed;left:0;right:0;bottom:0;background:var(--wine);color:#f6f2e7;padding:10px 16px calc(var(--sab) + 10px);z-index:6}
+  .dock .in{max-width:640px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .dock span{font-size:12px;opacity:.85;min-width:0}
+  .g > span{min-width:0;overflow-wrap:anywhere}
+  .dock button{background:#f6f2e7;color:var(--wine);border:0;font:inherit;font-size:11px;letter-spacing:.18em;text-transform:uppercase;padding:12px 16px;cursor:pointer}
+  .dock button.sec{background:none;color:#f6f2e7;border:1px solid rgba(246,242,231,.45)}
+</style>
+</head>
+<body>
+<div class="top"><a href="./" style="text-decoration:none;color:inherit"><img src="icons/logo-light.png" alt="Dos Búhos"><div class="t">Velada · Ajustes</div></a><a class="b" href="./">Eventos</a></div>
+<div class="wrap">
+  <div class="note">Reglas de pago de eventos. Cambian el reparto en todas las hojas de evento al abrirlas. La propina y la tarifa del proveedor también cambian las cotizaciones nuevas; las ya guardadas conservan su monto hasta que se vuelvan a abrir.</div>
+
+  <h2>Propina<small>Porcentaje del consumo antes de IVA</small></h2>
+  <div class="card">
+    <div class="g two"><span>Propina total</span><input data-k="propina" type="number" step="0.5" inputmode="decimal"></div>
+    <div class="g two"><span>Para nuestro equipo, por puntos</span><input data-k="equipo" type="number" step="0.5" inputmode="decimal"></div>
+    <div class="g two"><span>Para los meseros</span><input data-k="meseros" type="number" step="0.5" inputmode="decimal"></div>
+  </div>
+
+  <h2>Por puesto<small>Puntos, día normal (base más propinas) y hora extra</small></h2>
+  <div class="card" id="roles"></div>
+  <div class="card" style="margin-top:8px"><div class="g two"><span>Cocinero o lavaloza externo<small>puntos de propina</small></span><input data-k="puntos.externo" type="number" step="0.25" inputmode="decimal"></div></div>
+
+  <h2>Garantía<small>Mínimo en días normales según el tamaño del evento</small></h2>
+  <div class="card">
+    <div class="g h"><span>Tamaño</span><span>Hasta</span><span>Días</span></div>
+    <div class="g"><span>Chico</span><input data-k="bandas.0.0" type="number" inputmode="numeric"><input data-k="bandas.0.1" type="number" step="0.25" inputmode="decimal"></div>
+    <div class="g"><span>Mediano</span><input data-k="bandas.1.0" type="number" inputmode="numeric"><input data-k="bandas.1.1" type="number" step="0.25" inputmode="decimal"></div>
+    <div class="g"><span>Grande<small>todo lo demás</small></span><span></span><input data-k="bandas.2.1" type="number" step="0.25" inputmode="decimal"></div>
+    <div class="g two"><span>Horas extra máximas al día</span><input data-k="topeExtra" type="number" inputmode="numeric"></div>
+  </div>
+
+  <h2>Proveedor de meseros<small>Sale en la cotización</small></h2>
+  <div class="card">
+    <div class="g two"><span>Nombre<small>vacío = "nuestro proveedor"</small></span><input class="l" data-k="linoNombre" data-t="text"></div>
+    <div class="g two"><span>Tarifa por persona por hora</span><input data-k="linoHora" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Externo de cocina, por hora</span><input data-k="externoHora" type="number" inputmode="numeric"></div>
+  </div>
+
+  <h2>Efectivo y apoyo<small>Estacionamiento y baños se cotizan × el factor</small></h2>
+  <div class="card">
+    <div class="g two"><span>Estacionamiento, por persona y evento</span><input data-k="valet" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Baños, por evento</span><input data-k="banos" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Factor para cotizar efectivo</span><input data-k="efectivoFactor" type="number" step="0.01" inputmode="decimal"></div>
+    <div class="g two"><span>Transporte por persona<small>eventos privados</small></span><input data-k="transporte" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Comida del equipo, por persona</span><input data-k="comida" type="number" inputmode="numeric"></div>
+  </div>
+
+  <h2>Comisión de Melanie</h2>
+  <div class="card">
+    <div class="g two"><span>Porcentaje<small>0 = por definir</small></span><input data-k="comision" type="number" step="0.25" inputmode="decimal"></div>
+    <div class="g two" style="grid-template-columns:70px 1fr"><span>Sobre</span><select data-k="comisionBase" data-t="text" style="text-align:left"><option value="consumo">Consumo antes de IVA</option><option value="total">Total antes de IVA (con espacio)</option></select></div>
+  </div>
+
+  <h2>Equipo disponible<small>Nombres por puesto, separados por coma · solo nombres</small></h2>
+  <div class="card" id="roster"></div>
+</div>
+<div class="dock"><div class="in"><span id="st">&nbsp;</span><div style="display:flex;gap:6px"><button class="sec" onclick="resetDef()">Restablecer</button><button onclick="save()">Guardar</button></div></div></div>
+
+<script src="reglas.js"></script>
+<script>
+const V = window.VELADA, $ = id => document.getElementById(id);
+const ROLES = [["coordinador", "Coordinador(a)"], ["chef", "Chef"], ["sous", "Sous chef"], ["cocinero", "Cocinero"], ["lavaloza", "Lavaloza"]];
+let CFG = V.config({});
+$("roles").innerHTML = `<div class="g h" style="grid-template-columns:minmax(0,1fr) 58px 78px 66px"><span>Puesto</span><span>Puntos</span><span>Día normal</span><span>Hora extra</span></div>` +
+  ROLES.map(([k, n]) => `<div class="g" style="grid-template-columns:minmax(0,1fr) 58px 78px 66px"><span>${n}</span><input data-k="puntos.${k}" type="number" step="0.25" inputmode="decimal"><input data-k="dia.${k}" type="number" inputmode="numeric"><input data-k="extra.${k}" type="number" inputmode="numeric"></div>`).join("");
+$("roster").innerHTML = ROLES.map(([k, n]) => `<div class="g two" style="grid-template-columns:110px 1fr"><span>${n}</span><input class="l" data-k="plantilla.${k}" data-t="list" placeholder="Nombres"></div>`).join("");
+const get = (o, p) => p.split(".").reduce((a, k) => a == null ? undefined : a[k], o);
+function set(o, p, v) { const ks = p.split("."); let a = o; ks.slice(0, -1).forEach(k => a = a[k]); a[ks[ks.length - 1]] = v; }
+function fill() { document.querySelectorAll("[data-k]").forEach(el => { const v = get(CFG, el.dataset.k); el.value = el.dataset.t === "list" ? (v || []).join(", ") : (v ?? ""); }); }
+function read() {
+  const c = JSON.parse(JSON.stringify(CFG));
+  document.querySelectorAll("[data-k]").forEach(el => { const t = el.dataset.t, v = el.value;
+    set(c, el.dataset.k, t === "list" ? v.split(",").map(s => s.trim()).filter(Boolean) : t === "text" ? v.trim() : (v === "" ? 0 : Number(v))); });
+  return c;
+}
+async function load() {
+  try { const r = await fetch("api/settings"); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
+    CFG = V.config(j.reglas || {}); fill(); $("st").textContent = j.updated_at ? `Última edición ${j.updated_at.slice(0, 16)} UTC${j.updated_by ? " · " + j.updated_by : ""}` : "Sin cambios guardados todavía";
+  } catch (e) { $("st").textContent = "No se pudo cargar: " + e.message; fill(); }
+}
+async function save() {
+  const c = read();
+  if (Math.abs(c.equipo + c.meseros - c.propina) > 0.01) { $("st").textContent = "Equipo + meseros debe sumar la propina total."; return; }
+  $("st").textContent = "Guardando…";
+  try { const r = await fetch("api/settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ reglas: c }) });
+    $("st").textContent = r.ok ? `Guardado ${new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}` : "No se guardó"; if (r.ok) CFG = c;
+  } catch (e) { $("st").textContent = "Sin conexión · no se guardó"; }
+}
+function resetDef() { if (!confirm("¿Volver a los valores de fábrica? Se aplica al guardar.")) return; CFG = V.config({}); fill(); $("st").textContent = "Valores de fábrica · falta guardar"; }
+load();
+</script>
+</body>
+</html>

@@ -1,10 +1,13 @@
-// Cotizador de eventos — static app behind a PIN (secret PIN) or the Hub's signed header (secret HUB_SECRET),
+// Velada (cotizador de eventos) — static app behind a PIN (secret PIN) or the Hub's signed header (secret HUB_SECRET),
 // plus POST /pdf: renders the client proposal as a real PDF with Browser Rendering (binding BROWSER).
+// The event page (/evento, /ajustes, /api/events, /api/settings, /pdf/doc) is only reachable through the Hub as app `velada`
+// (apps.dosbuhos.com/velada/, Google sign-in, granted per person in Admin → People): v1 is Eric and Melanie.
 // Optional secret ANTHROPIC_API_KEY: Claude writes the proposal's opening note for the client; without it a template note is used.
 import puppeteer from '@cloudflare/puppeteer';
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
 import { proposalHTML, introText } from './proposal.js';
+import { docHTML } from './docs.js';
 
 const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -105,6 +108,63 @@ async function quotesApi(request, env, url) {
   return json({ error: 'Método' }, 405);
 }
 
+// Event sheet per quote (D1 `events`, one JSON document) and the editable pay rules (D1 `settings`, key 'reglas').
+async function eventsApi(request, env, url, who) {
+  const id = (url.pathname.match(/^\/api\/events\/([a-z0-9]+)\/?$/) || [])[1];
+  if (!id) return json({ error: 'Ruta' }, 404);
+  if (request.method === 'GET') {
+    const row = await env.DB.prepare('SELECT data, updated_by, updated_at FROM events WHERE quote_id = ?').bind(id).first();
+    let data = {}; try { data = row ? JSON.parse(row.data) : {}; } catch { data = {}; }
+    return json({ quote_id: id, data, updated_by: row?.updated_by || '', updated_at: row?.updated_at || '' });
+  }
+  if (request.method === 'PUT') {
+    const txt = await request.text();
+    if (txt.length > 300000) return json({ error: 'Demasiado grande' }, 413);
+    let b; try { b = JSON.parse(txt); } catch { return json({ error: 'JSON' }, 400); }
+    const data = b && typeof b.data === 'object' && b.data ? b.data : {};
+    const q = await env.DB.prepare('SELECT id FROM quotes WHERE id = ?').bind(id).first();
+    if (!q) return json({ error: 'No existe la cotización' }, 404);
+    await env.DB.prepare("INSERT INTO events (quote_id, data, updated_by, updated_at) VALUES (?, ?, ?, datetime('now')) ON CONFLICT(quote_id) DO UPDATE SET data = excluded.data, updated_by = excluded.updated_by, updated_at = excluded.updated_at")
+      .bind(id, JSON.stringify(data), str(who?.email, 120)).run();
+    return json({ ok: true, updated_at: new Date().toISOString() });
+  }
+  return json({ error: 'Método' }, 405);
+}
+// Keys the quote page may read (client-facing): the tip %, the provider's rate and name, cash helpers.
+const QUOTE_KEYS = ['propina', 'linoHora', 'linoNombre', 'valet', 'banos', 'efectivoFactor'];
+async function readReglas(env) {
+  const row = await env.DB.prepare("SELECT v, updated_by, updated_at FROM settings WHERE k = 'reglas'").first();
+  let v = {}; try { v = row ? JSON.parse(row.v) : {}; } catch { v = {}; }
+  return { reglas: v, updated_by: row?.updated_by || '', updated_at: row?.updated_at || '' };
+}
+async function settingsApi(request, env, url, who, admin) {
+  if (request.method === 'GET' && url.searchParams.get('scope') === 'quote') {
+    const { reglas } = await readReglas(env), quote = {};
+    for (const k of QUOTE_KEYS) if (reglas[k] !== undefined) quote[k] = reglas[k];
+    return json({ quote });
+  }
+  if (!admin) return json({ error: 'Solo Eric y Melanie (Velada en el Hub).' }, 403);
+  if (request.method === 'GET') return json(await readReglas(env));
+  if (request.method === 'PUT') {
+    let b; try { b = await request.json(); } catch { return json({ error: 'JSON' }, 400); }
+    const v = b && typeof b.reglas === 'object' && b.reglas ? b.reglas : {};
+    await env.DB.prepare("INSERT INTO settings (k, v, updated_by, updated_at) VALUES ('reglas', ?, ?, datetime('now')) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated_by = excluded.updated_by, updated_at = excluded.updated_at")
+      .bind(JSON.stringify(v), str(who?.email, 120)).run();
+    return json({ ok: true });
+  }
+  return json({ error: 'Método' }, 405);
+}
+async function renderPDF(env, html, landscape) {
+  const browser = await puppeteer.launch(env.BROWSER);
+  try {
+    const page = await browser.newPage();
+    page.setDefaultNavigationTimeout(20000);
+    await page.setContent(html, { waitUntil: 'load' });
+    await page.evaluateHandle('document.fonts.ready');
+    return await page.pdf({ format: 'letter', landscape: !!landscape, printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
+  } finally { try { await browser.close(); } catch (e) {} }
+}
+
 export default {
   async fetch(request, env) {
     env = await withHubSecret(env);   // HUB_SECRET from the Secrets Store
@@ -117,6 +177,14 @@ export default {
     // Asset fetches use the clean URL (/personal, /guia, /gate): with html_handling "auto-trailing-slash" the asset
     // store answers /x.html with a 301 to /x, and mapping /x back to /x.html would loop.
     const viaHub = request.headers.get('X-DB-App') === 'personal' && (url.pathname === '/' || url.pathname === '/index.html');
+    // Velada: only through the Hub (app `velada`), where the Hub has already checked the person's grant.
+    const admin = !!who && request.headers.get('X-DB-App') === 'velada';
+    const veladaPage = /^\/(evento|ajustes)(\.html)?\/?$/.test(url.pathname);
+    if (admin && (url.pathname === '/' || url.pathname === '/index.html')) return env.ASSETS.fetch(new Request(new URL('/evento', request.url), request));
+    if (veladaPage) {
+      if (!admin) return Response.redirect(`${env.HUB_ORIGIN || 'https://apps.dosbuhos.com'}/velada${url.pathname.replace(/\.html$/, '')}${url.search}`, 302);
+      return env.ASSETS.fetch(new Request(new URL('/' + url.pathname.split('/')[1].replace(/\.html$/, ''), request.url), request));
+    }
     if (viaHub || url.pathname === '/personal') return env.ASSETS.fetch(new Request(new URL('/personal', request.url), request));
     // Guía del cotizador for the events team (public/guia.html): instructions, no PIN.
     if (url.pathname === '/guia') return env.ASSETS.fetch(new Request(new URL('/guia', request.url), request));
@@ -135,7 +203,7 @@ export default {
       }
       return json({ ok: false }, 401);
     }
-    if (url.pathname === '/me') return json({ locked: locked && !ok });
+    if (url.pathname === '/me') return json({ locked: locked && !ok, user: who?.email || '', admin });
 
     // Cotizaciones guardadas (D1 `quotes`). Same gate as the app.
     if (url.pathname.startsWith('/api/quotes')) {
@@ -143,6 +211,29 @@ export default {
       if (!env.DB) return json({ error: 'Sin base de datos (binding DB).' }, 500);
       try { return await quotesApi(request, env, url); }
       catch (e) { return json({ error: String(e && e.message || e) }, 500); }
+    }
+
+    if (url.pathname.startsWith('/api/events/') || url.pathname === '/api/settings') {
+      if (!env.DB) return json({ error: 'Sin base de datos (binding DB).' }, 500);
+      try {
+        if (url.pathname === '/api/settings') { if (!ok && !admin) return json({ error: 'PIN' }, 401); return await settingsApi(request, env, url, who, admin); }
+        if (!admin) return json({ error: 'Solo Eric y Melanie (Velada en el Hub).' }, 403);
+        return await eventsApi(request, env, url, who);
+      } catch (e) { return json({ error: String(e && e.message || e) }, 500); }
+    }
+
+    // Event documents (orden de servicio, plantilla y pagos, contabilidad, cierre) as PDF. Body: form field q = {title, sub, body, landscape}.
+    if (url.pathname === '/pdf/doc' && request.method === 'POST') {
+      if (!admin) return new Response('Solo Eric y Melanie (Velada en el Hub).', { status: 403, headers: { 'content-type': 'text/plain;charset=utf-8' } });
+      let d = {};
+      try { const fd = await request.formData(); d = JSON.parse(String(fd.get('q') || '{}')); } catch (e) { return new Response('Documento inválido', { status: 400 }); }
+      const html = docHTML(d);
+      if (url.searchParams.get('html')) return new Response(html, { headers: { 'content-type': 'text/html;charset=utf-8' } });
+      if (!env.BROWSER) return new Response('Browser Rendering no está configurado (binding BROWSER).', { status: 500 });
+      try {
+        const pdf = await renderPDF(env, html, d.landscape);
+        return new Response(pdf, { headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="Dos Buhos - ${safeName(d.title)}${d.sub ? ' - ' + safeName(d.sub) : ''}.pdf"`, 'cache-control': 'no-store' } });
+      } catch (e) { return new Response(`No se pudo generar el PDF: ${e && e.message ? e.message : e}`, { status: 500, headers: { 'content-type': 'text/plain;charset=utf-8' } }); }
     }
 
     if (url.pathname === '/pdf' && request.method === 'POST') {

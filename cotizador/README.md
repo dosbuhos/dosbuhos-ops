@@ -1,4 +1,15 @@
-# Cotizador de eventos
+# Velada · cotizador de eventos
+
+**Velada** (since 2026-12-13) is the cotizador plus an event sheet behind each quote. Same Worker (`cotizador`) and address.
+
+- **Quote rules (new model).** No servicio line by default: the **propina** is 15 % of consumption (food and drink before IVA), agreed in the quote with a "☐ Acepto la propina para el equipo" box, paid in cash to our coordinator on the day or up to 3 days before, shown in an **Aparte, fuera del total** block with the provider's waiters and bar (headcount × (event h + set-up) × `Q.linoHora`, paid by the client directly). **Factura completa** (`fb_fact`) brings back Servicio 15 % + Cargo administrativo 4 % (`P.cargoAdm`) on the invoice, paid through payroll. **Meseros Dos Búhos** (`st_mdb`, 0–2) replace provider waiters and are billed on our invoice at the provider's rate. Cash helpers (valet, baños) are quoted × `efectivoFactor` inside the space when Ajustes has amounts. Minimum spend `P.minimo` = $32,500 before IVA for 3 h (+$5,000/h).
+- **Cómo funciona** — collapsible block at the top of the quoter with the basic rules, built from the live numbers (`renderHow()`).
+- **Personal del evento** (quote page) now shows slots only (ours, the provider's, cash helpers) and who pays each; no pay. Button **Abrir hoja del evento** → `apps.dosbuhos.com/velada/evento?id=<quote>`.
+- Every save stores `data._calc` (consumption, tip, crew, lines, totals, itinerary…) so the event page never recomputes prices. Old quotes get it the next time they are opened in the quoter (`/?q=<id>` deep link).
+- **Event page** `public/evento.html` (list of events when there is no `id`): Resumen · Personal y pagos (slot names from the roster, overrides with a reason, logged) · Orden de servicio · Contabilidad (payments, provider paid, tip log, payroll for Antonio, cash, Melanie's commission) · Cierre (tip received, real hours → final split). Each tab: **PDF** (`POST /pdf/doc`, `src/docs.js`) and **WhatsApp**. Data in D1 `events` (one JSON per quote). **Ajustes** `public/ajustes.html` edits the pay rules (D1 `settings`, key `reglas`); defaults in `public/reglas.js`, the pay engine shared by both pages.
+- **Access.** `/evento`, `/ajustes`, `/api/events/*`, `/api/settings` (except `?scope=quote`) and `/pdf/doc` only answer through the Hub as app `velada` (proxy, binding `COTIZADOR`, hub migration `0017_velada.sql`; Hub admins plus grants: Melanie). Direct hits redirect to the Hub. `GET /api/settings?scope=quote` returns only the client-facing keys (tip %, provider rate and name, cash helpers).
+- Pending from Eric (placeholders in Ajustes): Melanie's commission and base, valet/baños amounts, provider name, roster for sous chef; Melanie's orden de servicio format; keep or drop "operación fuera de horario" (`P.operacion`, still charged).
+
 
 The Acrobat quoter (Cotizador Para Eventos) as a phone app: capture the event, the space and food & beverage; the quote, the per-person price, the minimum-spend check and the internal numbers update as you type; **Propuesta** previews the client view, **PDF** renders the three-page proposal (cover with photo, the evening's rhythm and the space, the investment and next steps) as a real PDF, and **WhatsApp** shares a text summary.
 
