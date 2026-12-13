@@ -120,7 +120,7 @@
   body.mode-list #list,body.mode-ev #ev{display:block}
   body.mode-list .dock{display:none}
   .empty{padding:30px 6px;text-align:center;color:var(--muted);font-size:14px}
-  @media (min-width:560px){ .stats{grid-template-columns:repeat(4,1fr)} }
+
 
   /* ===== header with photo (13 dic 2026) ===== */
   html,body{overflow-x:clip}
@@ -143,13 +143,63 @@
   .qrow{grid-template-columns:56px 1fr auto;align-items:center}
   .qrow .th{width:56px;height:56px;background:#d9d1c0 center/cover no-repeat;grid-row:span 1}
   @media (max-width:370px){ .top .btns a{padding:8px 9px} .stat .v{font-size:21px} }
+
+  /* ===== one column on phones (13 dic 2026) ===== */
+  .top .hb{width:44px;height:40px;border:1px solid rgba(246,242,231,.4);background:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:0;cursor:pointer;flex:0 0 auto}
+  .top .hb span{display:block;width:20px;height:1.5px;background:#f6f2e7}
+  .sheet{position:fixed;inset:0;z-index:40;background:rgba(30,12,20,.45);display:none;align-items:flex-end}
+  .sheet.on{display:flex}
+  .sheet nav{width:100%;max-width:680px;margin:0 auto;background:var(--paper);padding:6px 0 calc(var(--sab) + 6px);box-shadow:0 -10px 30px rgba(0,0,0,.25)}
+  .sheet nav > *{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 18px;color:var(--ink);text-decoration:none;cursor:pointer}
+  .sheet nav b{display:block;font-weight:400;font-size:16px;color:var(--wine)}
+  .sheet nav span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+  .sheet nav .x{text-align:center;color:var(--muted);font-size:11px;letter-spacing:.2em;text-transform:uppercase;border-bottom:0}
+  .row2{grid-template-columns:1fr !important;gap:0 !important}
+  .row2 .f{border-bottom:1px solid var(--line)}
+  .stats{grid-template-columns:1fr !important;gap:0;border:1px solid var(--line);background:var(--paper)}
+  .stat{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--line);padding:10px 14px}
+  .stat:last-child{border-bottom:0}
+  .stat .v{font-size:22px;text-align:right;white-space:nowrap}
+  .pc .r2{flex-direction:column;align-items:stretch;gap:6px}
+  .pc input.nm{width:100%}
+  .pc .dn{text-align:left;display:flex;align-items:center;gap:8px;white-space:normal}
+  .pc .dn .bar{display:inline-block;margin:0;flex:0 0 auto}
+  .qrow{display:block !important;padding:0 !important}
+  .qrow .th{width:100% !important;height:92px !important}
+  .qrow > div:not(.th){padding:0 14px}
+  .qrow > div:nth-child(2){padding:10px 14px 0}
+  .qrow .v{text-align:left !important;padding:4px 14px 12px !important}
+  .seg button{letter-spacing:.1em}
+  .dock .bt button{letter-spacing:.1em}
+  .dock .bt button.ic{padding:0;width:46px;display:flex;align-items:center;justify-content:center}
+  .pay-row{grid-template-columns:1fr auto auto}
+
+  /* "?" panels */
+  h2.hq{position:relative;padding-right:44px}
+  h2.hq .q{position:absolute;right:0;top:0}
+  .q{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--gold);background:none;color:var(--gold);font:inherit;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;line-height:1;padding:0}
+  .q.on{background:var(--gold);color:#fff}
+  .whyb{background:#fbf7ec;border:1px solid #e6d7b5;border-left:3px solid var(--gold);padding:4px 14px 10px;margin:0 0 12px}
+  .wh{padding:10px 0;border-bottom:1px solid #eee3c9}
+  .wh > b{display:block;font-weight:400;font-size:14.5px;color:var(--wine);margin-bottom:3px}
+  .wh p{font-size:13.5px;color:#4a423b;line-height:1.45;margin-top:3px}
+  .wr div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:5px 0;border-bottom:1px dotted #e6d7b5;font-size:13.5px}
+  .wr div:last-child{border-bottom:0}
+  .wr em{font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .whyf{font-size:12px;color:var(--muted);padding-top:9px}
 </style>
 </head>
 <body class="mode-list">
 <div class="top" id="topbar">
   <a class="brand" href="./"><img src="icons/logo-light.png" alt="Dos Búhos"><span>Velada</span></a><span id="ttl" hidden></span>
-  <div class="btns"><a href="./" id="b_list">Eventos</a><a href="ajustes">Ajustes</a></div>
+  <button class="hb" id="hb" onclick="menu(true)" aria-label="Menú" aria-expanded="false"><span></span><span></span><span></span></button>
 </div>
+<div class="sheet" id="menu" onclick="if (event.target === this) menu(false)"><nav>
+  <a href="./"><b>Eventos</b><span>Todas las hojas de evento</span></a>
+  <a href="ajustes"><b>Ajustes</b><span>Reglas de pago, tarifas y equipo disponible</span></a>
+  <a href="https://velada.dosbuhos.com/" target="_blank" rel="noopener"><b>Cotizador</b><span>Velada · nueva cotización</span></a>
+  <button class="x" onclick="menu(false)">Cerrar</button>
+</nav></div>
 
 <!-- ============ LISTA ============ -->
 <main id="list">
@@ -180,7 +230,8 @@
 
   <section data-tab="personal">
     <div class="stats" id="p_stats"></div>
-    <h2>Nuestro equipo<small>Lugares que fija la cotización · nombres de quienes se anotaron</small></h2>
+    <h2 class="hq"><button type="button" class="q" onclick="why('pagos', this)" aria-label="Cómo se paga" aria-expanded="false">?</button>Nuestro equipo<small>Lugares que fija la cotización · nombres de quienes se anotaron</small></h2>
+    <div class="whyb" id="why_pagos" hidden></div>
     <div id="p_ours"></div>
     <button class="btn sec full" onclick="$('addx').classList.toggle('on')">+ Persona fuera de regla</button>
     <div class="card addx" id="addx">
@@ -234,7 +285,8 @@
     <div class="card" id="c_lino"></div>
     <h2>Propina<small>Bitácora del efectivo</small></h2>
     <div class="card" id="c_tip"></div>
-    <h2>Nómina<small>Para Antonio · tiempo extra, bonos por evento y externos</small></h2>
+    <h2 class="hq"><button type="button" class="q" onclick="why('nomina', this)" aria-label="Cómo se calcula" aria-expanded="false">?</button>Nómina<small>Para Antonio · tiempo extra, bonos por evento y externos</small></h2>
+    <div class="whyb" id="why_nomina" hidden></div>
     <div class="lines" id="c_pay"></div>
     <h2>Efectivo pagado<small>Con recibo firmado</small></h2>
     <div class="card" id="c_cash"></div>
@@ -243,7 +295,8 @@
   </section>
 
   <section data-tab="cierre">
-    <h2>Después del evento<small>Lo que pasó de verdad · recalcula el reparto</small></h2>
+    <h2 class="hq"><button type="button" class="q" onclick="why('cierre', this)" aria-label="Cómo se calcula" aria-expanded="false">?</button>Después del evento<small>Lo que pasó de verdad · recalcula el reparto</small></h2>
+    <div class="whyb" id="why_cierre" hidden></div>
     <div class="card">
       <div class="row2"><div class="f"><label>Propina recibida</label><input data-b="propina.recibida" type="number" inputmode="decimal" min="0" placeholder="0"></div><div class="f"><label>Horas reales de evento</label><input data-b="cierre.hrs" type="number" inputmode="decimal" min="0" step="0.5"></div></div>
       <div class="f"><label>Notas del cierre</label><textarea data-b="cierre.notas" placeholder="Qué salió bien, qué cambiar, incidencias"></textarea></div>
@@ -256,7 +309,7 @@
   </section>
 </div></main>
 
-<div class="dock"><div class="in"><div class="l" id="d_l"><b id="d_t"></b><span id="d_s"></span></div><div class="bt"><button class="sec" onclick="shareTab()">WhatsApp</button><button onclick="pdfTab(this)">PDF</button></div></div></div>
+<div class="dock"><div class="in"><div class="l" id="d_l"><b id="d_t"></b><span id="d_s"></span></div><div class="bt"><button class="sec ic" onclick="shareTab()" aria-label="Compartir por WhatsApp"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M4 20l1.3-3.9A8 8 0 1 1 8.2 19z"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M9 10.5h6M9 13.5h4"/></svg></button><button onclick="pdfTab(this)">PDF</button></div></div></div>
 <form id="pdfform" method="post" action="pdf/doc" target="_blank" hidden><input type="hidden" name="q" id="pdfq"></form>
 <datalist id="dl_coordinador"></datalist><datalist id="dl_chef"></datalist><datalist id="dl_sous"></datalist><datalist id="dl_cocinero"></datalist><datalist id="dl_lavaloza"></datalist><datalist id="dl_ext"></datalist>
 
@@ -269,6 +322,8 @@ const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const num = v => { const x = Number(v); return isNaN(x) ? 0 : x; };
 const COTIZADOR = "https://velada.dosbuhos.com/";
 const PH = { bodega: "bodega-arte-ui.jpg", garden: "winegarden-night.jpg", rest: "lunch-table.jpg" };
+function menu(on) { $("menu").classList.toggle("on", on); $("hb").setAttribute("aria-expanded", on ? "true" : "false"); }
+document.addEventListener("keydown", e => { if (e.key === "Escape") menu(false); });
 const fitTabs = () => document.documentElement.style.setProperty("--tb", $("topbar").offsetHeight + "px");
 addEventListener("resize", fitTabs);
 const id = new URLSearchParams(location.search).get("id") || "";
@@ -364,7 +419,7 @@ function render() {
   renderResumen(P, F); renderPersonal(P, F); renderOrden(); renderConta(P, F); renderCierre(F);
   dock();
 }
-function stat(k, v, s) { return `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s || "&nbsp;"}</div></div>`; }
+function stat(k, v, s) { return `<div class="stat"><div><div class="k">${k}</div>${s ? `<div class="s">${s}</div>` : ""}</div><div class="v">${v}</div></div>`; }
 function renderResumen(P, F) {
   const ours = F.filter(f => !f.ext).length;
   $("r_stats").innerHTML = stat("Total cliente", m(C.grand), C.fact ? "factura completa" : "IVA incluido") + stat("Consumo", m(C.consumo), "antes de IVA") +
@@ -501,6 +556,33 @@ function tab(t) {
 $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) tab(b.dataset.t); });
 const DOCN = { resumen: "Resumen del evento", personal: "Plantilla y pagos", orden: "Orden de servicio", conta: "Resumen para contabilidad", cierre: "Cierre del evento" };
 function dock() { $("d_t").textContent = DOCN[TAB]; }
+
+// ---------- "?" panels: the pay rules in force, from Ajustes ----------
+const WH = (t, body) => `<div class="wh"><b>${t}</b>${body}</div>`;
+const WR = rows => `<div class="wr">${rows.map(([a, b]) => `<div><span>${a}</span><em>${b}</em></div>`).join("")}</div>`;
+const WP = t => `<p>${t}</p>`;
+const RN = { coordinador: "Coordinador(a)", chef: "Chef", sous: "Sous chef", cocinero: "Cocinero", lavaloza: "Lavaloza" };
+const WHY = {
+  pagos: () => WH("Propina", WP(`${CFG.propina} % del consumo antes de IVA, en efectivo: ${CFG.equipo} % para nuestro equipo por puntos y ${CFG.meseros} % para los meseros (los del proveedor y los de Dos Búhos, parejo). Si llega menos, se reparte lo que llegó en la misma proporción. Con factura completa es servicio por nómina: en mano queda ${Math.round(CFG.enManoNomina * 100)} %.`)) +
+    WH("Puntos por puesto", WR([...Object.entries(RN).map(([k, n]) => [n, CFG.puntos[k]]), ["Cocinero o lavaloza externo", CFG.puntos.externo]])) +
+    WH("Día normal y hora extra", WR(Object.entries(RN).map(([k, n]) => [n, `${m(CFG.dia[k])} · ${m(CFG.extra[k])}/h`]))) +
+    WH("Horas extra", WP(`Solo en eventos privados fuera de horario, al doble, máximo ${CFG.topeExtra} al día: coordinación horas del evento + 1, cocina las horas del evento, lavaloza + 2. En mano queda ${Math.round(CFG.enManoExtra * 100)} %.`)) +
+    WH("Garantía", WP(`Nadie de los nuestros gana menos de ${CFG.bandas[0][1]} días normales hasta ${CFG.bandas[0][0]} invitados, ${CFG.bandas[1][1]} hasta ${CFG.bandas[1][0]} y ${CFG.bandas[2][1]} arriba. La diferencia se paga por nómina como bono por evento.`)) +
+    WH("Externos y meseros", WP(`Cocina o lavaloza externo: ${m(CFG.externoHora)} por hora en mano, sin garantía, con ${CFG.puntos.externo} punto de propina. Meseros del proveedor: ${m(CFG.linoHora)} por hora que les paga el cliente, más su parte de la propina.`)) +
+    WH("Además", WP(`Transporte ${m(CFG.transporte)} por persona en eventos privados y comida ${m(CFG.comida)} por persona.`)),
+  nomina: () => WH("Qué va por nómina", WP(`Tiempo extra al doble (bruto), bonos por evento para llegar a la garantía (en mano ÷ ${CFG.enManoNomina} para el bruto), cocineros y lavaloza externos por hora, meseros Dos Búhos a ${m(CFG.linoHora)} por hora y, con factura completa, el servicio.`)) +
+    WH("Qué no", WP("La propina en efectivo no pasa por nómina ni por caja: se entrega en sobre, contra firma. Estacionamiento y baños se pagan en efectivo con recibo.")) +
+    WH("Costo para la casa", WP(`Cada peso bruto de nómina cuesta ${CFG.costoNomina} con cargas; el tiempo extra suma 3 % de ISN; un externo cuesta ${CFG.costoExterno} por peso en mano.`)) +
+    WH("Comisión de Melanie", WP(CFG.comision ? `${CFG.comision} % sobre ${CFG.comisionBase === "total" ? "el total antes de IVA" : "el consumo antes de IVA"}.` : "Porcentaje y base por definir en Ajustes.")),
+  cierre: () => WH("Propina recibida", WP(`Con lo que llegó de verdad: ${CFG.equipo} partes para nuestro equipo y ${CFG.meseros} para los meseros. Si llegó menos que lo acordado, cada quien recibe menos en la misma proporción y la garantía se cubre con bono por evento.`)) +
+    WH("Horas reales", WP("Si el evento duró más o menos, captura las horas reales: cambia el tiempo extra de los nuestros (con el tope diario).")) +
+    WH("Cerrar", WP("Cerrar el evento deja la fecha y quién lo cerró en la bitácora; se puede reabrir.")),
+};
+function why(k, btn) {
+  const el = $("why_" + k), on = el.hidden;
+  if (on) el.innerHTML = WHY[k]() + `<div class="whyf">Así está programado hoy (Ajustes). Si algo no cuadra, se cambia en Ajustes.</div>`;
+  el.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false"); btn.classList.toggle("on", on);
+}
 
 // ---------- documents: PDF body + WhatsApp text per tab ----------
 const T = (head, rows, cls) => `<table><tr>${head.map((h, i) => `<th${i && cls && cls[i] ? ` class="${cls[i]}"` : ""}>${h}</th>`).join("")}</tr>${rows.map(r => `<tr class="${r._c || ""}">${r.map((c, i) => `<td${i && cls && cls[i] ? ` class="${cls[i]}"` : ""}>${c}</td>`).join("")}</tr>`).join("")}</table>`;
