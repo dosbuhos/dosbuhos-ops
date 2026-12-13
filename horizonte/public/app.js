@@ -128,7 +128,7 @@ function tick() { const n = Date.now(); if (n > lastMs) { lastMs = n; ctr = 0; }
 
 // The build number this page runs. The server refuses sync from builds older than its minimum (MIN_CLIENT in worker.js),
 // so a tab left open on an old version cannot keep writing; this page reloads when told to.
-const BUILD = 80;
+const BUILD = 81;
 // IndexedDB: 'rec' holds records (key "kind:id"), 'meta' holds the outbox and the sync cursor.
 let idb;
 function openDB() {
@@ -1163,6 +1163,12 @@ document.addEventListener('click', async (e) => {
   if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); return; }
   // a quick-create popover is open: a click anywhere outside it dismisses it (like Google Calendar)
   if (S.ui.draft && !e.target.closest('.qc,.draft')) { S.ui.draft = null; render(); return; }
+  // Desktop layout on a touch screen (iPad): pressing the grid scrolls it, so a tap on empty space opens the same
+  // 30-minute quick-create popover a mouse click makes.
+  if (isDesk() && lastPtr === 'touch') { const g = e.target.closest('.d .grid[data-drop^="slot:"]');
+    if (g && !e.target.closest('.card[data-tid],.appt,.qc,.nowline,.draft')) { const r = g.getBoundingClientRect(), h0 = Number(g.dataset.h0), hpx = Number(g.dataset.hpx);
+      const m = Math.max(0, Math.min(23 * 60 + 30, Math.floor(((e.clientY - r.top) / hpx * 60 + h0 * 60) / 30) * 30));
+      S.ui.draft = { k: g.dataset.drop.slice(5), at: fromMin(m), dur: 30, kind: '', color: '', title: '', durSet: false }; render(); $('#qc-title')?.focus(); return; } }
   if (!isDesk() && e.target.matches('.m .grid')) { const g = e.target, r = g.getBoundingClientRect(), h0 = Number(g.dataset.h0), hpx = Number(g.dataset.hpx);
     const m = Math.max(0, Math.min(23 * 60 + 30, Math.floor(((e.clientY - r.top) / hpx * 60 + h0 * 60) / 30) * 30)); captureSheet({ when: g.dataset.drop.slice(5), at: fromMin(m) }); return; }
   const el = e.target.closest('[data-act],[data-zoom],[data-src],[data-tab],[data-mzoom]'); if (!el) return;
@@ -1423,6 +1429,8 @@ function saveDraft() {
 // ── drag and drop (mouse, pen, touch) ─────────────────────────
 // Mouse: press and move 5px. Touch: hold 350 ms. On a phone the week rail slides in from the right.
 let drag = null, press = null, suppressClick = false;
+let lastPtr = 'mouse'; // pointer type of the latest press, so a click knows whether it came from a finger
+document.addEventListener('pointerdown', (e) => { lastPtr = e.pointerType; }, true);
 document.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || sheetState) return;
   // Desktop Hours grid, Google Calendar style: press on empty space and drag down to draw a new block,

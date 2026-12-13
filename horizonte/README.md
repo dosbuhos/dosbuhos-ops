@@ -109,3 +109,6 @@ Every day list (desktop Days columns, past and future; phone Days and Horizons) 
 
 ## Melanie's copy (horizonte-melanie)
 Same code deployed a second time as Worker `horizonte-melanie` with its own D1 database `horizonte-melanie` (`env.melanie` in wrangler.jsonc), so her tasks, sessions, Google Calendar link and reminders are separate from Eric's. Workers Builds deploys it with the deploy command `npx wrangler deploy --env melanie`. `OWNER_EMAIL` accepts a comma-separated list. It needs its own `GOOGLE_CLIENT_SECRET` secret (same value as Eric's Worker) and https://horizonte-melanie.dos-buhos.workers.dev as an Authorized JavaScript origin plus `/auth/callback` redirect on the Horizonte OAuth client. Migrations apply to both databases.
+
+## Tablets (v81)
+On a touch screen wide enough for the desktop layout (iPad), pressing the Hours grid scrolls it, so a tap on empty space opens the 30-minute quick-create popover a mouse click makes.
