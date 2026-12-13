@@ -333,6 +333,22 @@
   .ban span{font-size:12.5px;opacity:.92;margin-top:3px}
   .ban em{font-style:normal;color:#e6cfa0}
   .ban + .tiles{border-top:0}
+
+  /* "Ver" expanders: what each menu, bite and bar includes */
+  .ti{border-bottom:1px solid var(--line)}
+  .ti:last-child{border-bottom:0}
+  .tr{display:flex;align-items:stretch}
+  .tr .tl{flex:1;min-width:0;border-bottom:0}
+  .xp{flex:0 0 auto;width:72px;border:0;border-left:1px solid var(--line);background:#fbf7ec;color:var(--wine);font:inherit;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+  .xp[aria-expanded="true"]{background:var(--gold);color:#fff}
+  .mdet{background:#fbf7ec;padding:4px 16px 12px;border-top:1px dotted #e6d7b5}
+  .mt{font-family:"Cormorant Garamond",Georgia,serif;font-size:19px;font-weight:500;color:var(--wine);padding:12px 0 0}
+  .mc{padding:9px 0 2px}
+  .mc b{display:block;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:400;margin-bottom:3px}
+  .mc p{font-size:14.5px;line-height:1.4;color:var(--ink);margin:2px 0}
+  .mc em{display:block;font-style:italic;font-family:"Cormorant Garamond",Georgia,serif;font-size:15px;color:var(--muted);margin:1px 0}
+  .mn{font-size:12.5px;color:var(--muted);padding-top:8px;line-height:1.4}
+  .wmenu .mt:first-child{padding-top:2px}
 </style>
 </head>
 <body>
@@ -515,6 +531,7 @@
   </div>
 </div>
 
+<script src="/reglas.js"></script>
 <script>
 // ===================== PRECIOS (editar aquí) =====================
 const P = {
@@ -717,9 +734,32 @@ const SPN = { bodega: "Bodega de Arte", garden: "Winegarden", rest: "Restaurante
 function menu(on) { $("menu").classList.toggle("on", on); $("hb").setAttribute("aria-expanded", on ? "true" : "false"); }
 document.addEventListener("keydown", e => { if (e.key === "Escape") menu(false); });
 function bump(id, d) { const el = $(id), v = Math.max(0, (Number(el.value) || 0) + d); el.value = v || ""; recalc(); }
-function pick(id, idx) { $(id).selectedIndex = idx; recalc(); }
+// What each option includes ("Ver" panels). Texts live in reglas.js and can be edited in Ajustes → Menús.
+const EXP = { fb_menu: [null, "esencial", "seleccion", "reserva", "huerta", "fuego"], fb_bot: [null, "canapes", "botanera", "botanera", ["canapes", "botanera"], ["canapes", "botanera"]], bar: { est: "barEst", gr: "barGR" } };
+const MNAME = { esencial: "Menú Esencial", seleccion: "Menú Selección", reserva: "Menú Reserva", huerta: "Parrillada de la huerta", fuego: "Parrillada fuego y bodega", canapes: "Canapés de la casa", botanera: "Barra botanera de feria", barEst: "Barra estándar", barGR: "Barra Gran Reserva" };
+const mtxt = k => (Q.menus && Q.menus[k]) || VELADA.DEFAULTS.menus[k] || "";
+function menuHTML(keys, titles) {
+  keys = [].concat(keys);
+  return keys.map(k => { const M = VELADA.menuParse(mtxt(k));
+    return `${titles || keys.length > 1 ? `<div class="mt">${MNAME[k]}</div>` : ""}` +
+      M.cursos.map(([c, ds]) => `<div class="mc">${c ? `<b>${c}</b>` : ""}${ds.map(d => `<p>${d}</p>`).join(/^(entrada|fuerte|postre)$/i.test(c) ? `<em>o</em>` : "")}</div>`).join("") +
+      (M.nota ? `<div class="mn">${M.nota}</div>` : ""); }).join("");
+}
+const tileRow = (label, sub, onclick, exp, extra = "") => `<div class="ti"><div class="tr"><button type="button" class="tl" ${extra} onclick="${onclick}"><b>${label}</b><span>${sub}</span></button>${exp ? `<button type="button" class="xp" onclick="xpand(this)" aria-expanded="false" aria-label="Ver qué incluye">Ver</button>` : ""}</div>${exp ? `<div class="mdet" data-k='${JSON.stringify(exp)}' hidden></div>` : ""}</div>`;
+function xpand(btn, force) {
+  const d = btn.closest(".ti").querySelector(".mdet"), on = force !== undefined ? force : d.hidden;
+  if (on) d.innerHTML = menuHTML(JSON.parse(d.dataset.k));
+  d.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false"); btn.textContent = on ? "Cerrar" : "Ver";
+}
+// Picking an option opens what it includes (and closes the others in that list).
+function pick(id, idx) {
+  $(id).selectedIndex = idx; recalc();
+  const tl = document.querySelector(`.tiles[data-for="${id}"]`); if (!tl) return;
+  tl.querySelectorAll(".ti").forEach((t, j) => { const x = t.querySelector(".xp"); if (x) xpand(x, j === idx); });
+}
 const evHrs = () => Math.min(8, Math.max(3, Math.ceil(Number($("sp_hrs").value) || horasDelHorario() || 3)));
 const barTier = () => { const v = $("fb_bar").value; return !parseInt(v, 10) ? "" : v.includes("Gran") ? "gr" : "est"; };
+function barOpen(v) { $("bar_tiles").querySelectorAll(".ti").forEach(t => { const x = t.querySelector(".xp"), b = t.querySelector(".tl"); if (x) xpand(x, b.dataset.v === v); }); }
 function setBar(tier) { const h = evHrs(), want = tier ? `${h} horas · ${tier === "gr" ? "Gran Reserva" : "estándar"}` : "Sin barra libre"; const o = [...$("fb_bar").options].findIndex(x => x.text === want); if (o >= 0) $("fb_bar").selectedIndex = o; }
 function pickSpace(v) { $("sp_space").value = $("sp_space").value === v ? "" : v; recalc(); }
 function applyPreset(k) {
@@ -735,8 +775,8 @@ function applyPreset(k) {
 function buildUI() {
   $("pre_rail").innerHTML = PRESETS.map(x => `<button type="button" class="ph2" data-k="${x.k}" style="background-image:url(${IMG(x.img)})" onclick="applyPreset('${x.k}')"><span class="ck"></span><span class="tx"><b>${x.t}</b><span>${x.s}</span></span></button>`).join("");
   $("sp_rail").innerHTML = SPACES.map(x => `<button type="button" class="ph2" data-v="${x.v}" style="background-image:url(${IMG(x.img)})" onclick="pickSpace('${x.v}')"><span class="ck"></span><span class="tx"><b>${x.t}</b><span class="s"></span></span></button>`).join("");
-  document.querySelectorAll(".tiles[data-for]").forEach(t => { const id = t.dataset.for; t.innerHTML = TILES[id].map(([a, b], i) => `<button type="button" class="tl" onclick="pick('${id}',${i})"><b>${a}</b><span>${b}</span></button>`).join(""); });
-  $("bar_tiles").innerHTML = [["", "Sin barra"], ["est", "Estándar"], ["gr", "Gran Reserva"]].map(([v, a]) => `<button type="button" class="tl" data-v="${v}" onclick="setBar('${v}');recalc()"><b>${a}</b><span></span></button>`).join("");
+  document.querySelectorAll(".tiles[data-for]").forEach(t => { const id = t.dataset.for; t.innerHTML = TILES[id].map(([a, b], i) => tileRow(a, b, `pick('${id}',${i})`, (EXP[id] || [])[i])).join(""); });
+  $("bar_tiles").innerHTML = [["", "Sin barra"], ["est", "Estándar"], ["gr", "Gran Reserva"]].map(([v, a]) => tileRow(a, "", `setBar('${v}');recalc();barOpen('${v}')`, EXP.bar[v], `data-v="${v}"`)).join("");
   document.querySelector('.seg[data-for="sp_dia"]').innerHTML = `<button type="button" data-v="vd">Viernes a domingo</button><button type="button" data-v="lj">Lunes a jueves</button>`;
   document.querySelector('.seg[data-for="sp_dia"]').addEventListener("click", e => { const b = e.target.closest("button"); if (b) { $("sp_dia").value = b.dataset.v; recalc(); } });
   $("int_tog").addEventListener("change", () => { document.body.classList.toggle("int", $("int_tog").checked); save(); });
@@ -747,9 +787,9 @@ function syncUI() {
   const d = $("sp_dia").value, sp = $("sp_space").value;
   document.querySelectorAll("#pre_rail .ph2").forEach(c => c.classList.toggle("on", c.dataset.k === $("cz_tipo").value));
   document.querySelectorAll("#sp_rail .ph2").forEach(c => { c.classList.toggle("on", c.dataset.v === sp); c.querySelector(".s").textContent = SPACES.find(x => x.v === c.dataset.v).s(d); });
-  document.querySelectorAll(".tiles[data-for]").forEach(tl => { const i = $(tl.dataset.for).selectedIndex; [...tl.children].forEach((b, j) => b.classList.toggle("on", j === i)); });
+  document.querySelectorAll(".tiles[data-for]").forEach(tl => { const i = $(tl.dataset.for).selectedIndex; tl.querySelectorAll(".tl").forEach((b, j) => b.classList.toggle("on", j === i)); });
   const h = evHrs();
-  [...$("bar_tiles").children].forEach(b => { b.classList.toggle("on", b.dataset.v === t); b.querySelector("span").textContent = b.dataset.v === "" ? "—" : `${m(b.dataset.v === "gr" ? P.barGR[h] : P.bar[h])} p/p`; });
+  $("bar_tiles").querySelectorAll(".tl").forEach(b => { b.classList.toggle("on", b.dataset.v === t); b.querySelector("span").textContent = b.dataset.v === "" ? "—" : `${m(b.dataset.v === "gr" ? P.barGR[h] : P.bar[h])} p/p`; });
   $("bar_hint").textContent = `· ${h} h, las mismas del evento`;
   document.querySelectorAll('.seg[data-for="sp_dia"] button').forEach(b => b.classList.toggle("on", b.dataset.v === d));
   $("int_tog").checked = document.body.classList.contains("int");
@@ -788,7 +828,9 @@ const WHY = {
       WP(`Cortesía en la renta: hasta ${P.cortesiaMax} % a criterio del equipo; más, solo con autorización de Eric. No aplica a la operación.`) +
       WP(Q.valet || Q.banos ? `Estacionamiento y sanitarios atendidos: ${m(Q.valet)} por persona de estacionamiento y ${m(Q.banos)} de baños, en efectivo, cotizados × ${Q.efectivoFactor}.` : "Estacionamiento y sanitarios: el monto en efectivo está por definir en Ajustes; mientras, no se cobra aparte.") +
       WP(`Todo más IVA ${Math.round(P.iva * 100)} %.`)),
-  mesa: () => WH("Menús por persona, antes de IVA", WR(Object.entries(P.menus).map(([v, nm]) => [nm, m(Number(v))])) + WP("Regla de la casa: costo de alimentos de Lalo × 3.33. Cubre nuestra cocina y la coordinación.")) +
+  mesa: () => WH("Qué incluye cada menú", `<div class="wmenu">${menuHTML(["esencial", "seleccion", "reserva", "huerta", "fuego"], true)}</div>`) +
+    WH("Bocados", `<div class="wmenu">${menuHTML(["canapes", "botanera"], true)}</div>`) +
+    WH("Menús por persona, antes de IVA", WR(Object.entries(P.menus).map(([v, nm]) => [nm, m(Number(v))])) + WP("Regla de la casa: costo de alimentos de Lalo × 3.33. Cubre nuestra cocina y la coordinación.")) +
     WH("Barra libre por persona", WP("Estándar: " + [3, 4, 5, 6, 7, 8].map(h => `${h} h ${m(P.bar[h])}`).join(" · ")) + WP("Gran Reserva: " + [3, 4, 5, 6, 7, 8].map(h => `${h} h ${m(P.barGR[h])}`).join(" · ")) + WP("Sin alcohol: " + [3, 4, 5, 6, 7, 8].map(h => `${h} h ${m(P.barNA[h])}`).join(" · ")) + WP("Siempre las mismas horas que el evento. Incluye cerveza; destilados no.")) +
     WH("Bienvenida, bocados y extras", WR([["Copa de espumoso cobrada", m(P.copa) + " p/p"], ["Canapés, 6 piezas", m(P.canapes) + " p/p"], ["Barra botanera hasta 2 h", m(P.botanera2h) + " p/p"], ["Barra botanera hasta 5 h", m(P.botanera5h) + " p/p"], ["Recorrido, por copa", m(P.tourCopa)], ["Recorrido sin alcohol", m(P.tourCopa) + " p/p"], ["Botella de obsequio, IVA incluido", m(P.botella)]])) +
     WH("Consumo mínimo en uso privado", WP(`${m(P.minimo)} antes de IVA hasta 3 horas, más ${m(P.minimoHoraExtra)} por hora adicional. Cuenta el consumo (menú, barra, bocados, copa) más recorridos y botellas sin IVA. En horario regular no aplica.`)) +

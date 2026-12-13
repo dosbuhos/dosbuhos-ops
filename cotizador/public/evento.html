@@ -399,7 +399,8 @@ const nombre = f => (E.asign || {})[f.key] || "";
 const dias = f => f.diasNormales == null ? "" : `${f.diasNormales.toFixed(1)} días normales`;
 function DEF(k) {
   if (!C) return "";
-  if (k === "menu") return [C.menu, C.bocados, C.copa && C.copa !== "Sin selección" ? "Bienvenida: " + C.copa : ""].filter(Boolean).join("\n") + (C.pax ? `\n${C.pax} invitados` : "");
+  if (k === "menu") { const MK = { "Menú Esencial": "esencial", "Menú Selección": "seleccion", "Menú Reserva": "reserva", "Parrillada de la huerta": "huerta", "Parrillada fuego y bodega": "fuego" }, M = V.menuParse((CFG.menus || {})[MK[C.menu]] || "");
+    return [C.menu, ...M.cursos.map(([c, ds]) => `${c}: ${ds.join(/^(entrada|fuerte|postre)$/i.test(c) ? " o " : ", ")}`), M.nota, C.bocados, C.copa && C.copa !== "Sin selección" ? "Bienvenida: " + C.copa : ""].filter(Boolean).join("\n") + (C.pax ? `\n${C.pax} invitados` : ""); }
   if (k === "barra") return C.bar ? `Barra libre ${C.bar}${C.sinAlcohol ? ` · ${C.sinAlcohol} sin alcohol` : ""}` : "Sin barra libre";
   if (k === "crono") return (C.it || []).map(([t, h, d]) => `${t || "—"} · ${h}: ${d}`).join("\n");
   if (k === "prov") return C.lino?.n ? `Meseros y barra: ${CFG.linoNombre || "proveedor"} · ${C.lino.n} personas × ${C.H} h` : "";

@@ -35,6 +35,7 @@
   /* one column: the label on its own line, the field full width under it */
   .g,.g.two{grid-template-columns:1fr !important;gap:6px}
   .g input,.g select{text-align:left}
+  textarea.mtx{min-height:150px;font-size:14px;line-height:1.45}
   .rh{font-family:"Cormorant Garamond",Georgia,serif;font-size:19px;font-weight:500;color:var(--wine);padding:14px 0 0}
   .dock button{letter-spacing:.1em}
   .g > span{min-width:0;overflow-wrap:anywhere}
@@ -91,6 +92,9 @@
 
   <h2>Equipo disponible<small>Nombres por puesto, separados por coma · solo nombres</small></h2>
   <div class="card" id="roster"></div>
+
+  <h2>Menús<small>Lo que muestra el cotizador en "Ver" · una línea por tiempo: <b>Tiempo: plato | plato</b>; la línea <b>Nota:</b> va al final</small></h2>
+  <div class="card" id="menus"></div>
 </div>
 <div class="dock"><div class="in"><span id="st">&nbsp;</span><div style="display:flex;gap:6px"><button class="sec" onclick="resetDef()">Restablecer</button><button onclick="save()">Guardar</button></div></div></div>
 
@@ -100,6 +104,8 @@ const V = window.VELADA, $ = id => document.getElementById(id);
 const ROLES = [["coordinador", "Coordinador(a)"], ["chef", "Chef"], ["sous", "Sous chef"], ["cocinero", "Cocinero"], ["lavaloza", "Lavaloza"]];
 let CFG = V.config({});
 $("roles").innerHTML = ROLES.map(([k, n]) => `<div class="rh">${n}</div><div class="g two"><span>Puntos de propina</span><input data-k="puntos.${k}" type="number" step="0.25" inputmode="decimal"></div><div class="g two"><span>Día normal (base más propinas)</span><input data-k="dia.${k}" type="number" inputmode="numeric"></div><div class="g two"><span>Hora extra</span><input data-k="extra.${k}" type="number" inputmode="numeric"></div>`).join("");
+$("menus").innerHTML = [["esencial", "Menú Esencial"], ["seleccion", "Menú Selección"], ["reserva", "Menú Reserva"], ["huerta", "Parrillada de la huerta"], ["fuego", "Parrillada fuego y bodega"], ["canapes", "Canapés de la casa"], ["botanera", "Barra botanera de feria"], ["barEst", "Barra libre estándar"], ["barGR", "Barra libre Gran Reserva"]]
+  .map(([k, n]) => `<div class="rh">${n}</div><div class="g two"><textarea class="mtx" data-k="menus.${k}" data-t="text" rows="6"></textarea></div>`).join("");
 $("roster").innerHTML = ROLES.map(([k, n]) => `<div class="g two"><span>${n}</span><input class="l" data-k="plantilla.${k}" data-t="list" placeholder="Nombres, separados por coma"></div>`).join("");
 const get = (o, p) => p.split(".").reduce((a, k) => a == null ? undefined : a[k], o);
 function set(o, p, v) { const ks = p.split("."); let a = o; ks.slice(0, -1).forEach(k => a = a[k]); a[ks[ks.length - 1]] = v; }

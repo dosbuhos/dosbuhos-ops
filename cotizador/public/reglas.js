@@ -23,6 +23,45 @@
     comision: 0, comisionBase: 'consumo',   // comisión de Melanie: % y base (pendiente)
     equipoMax: { coordinador: 2, chef: 1, sous: 1, cocinero: 2, lavaloza: 1 },
     plantilla: { coordinador: ['Jess', 'Fer', 'Michael'], chef: ['Lalo'], sous: [], cocinero: ['Issa', 'Liz', 'Pepe'], lavaloza: ['Ana'] },
+    // What each menu, bite and bar includes, as shown in the quoter's "Ver" panels. One line per course:
+    // "Curso: plato | plato"; a line starting "Nota:" is the footnote. Editable in Ajustes → Menús.
+    // Source: "Menús de eventos 2026" deck (as sold today) and the master events proposal (parrilladas, canapés, botanera).
+    menus: {
+      esencial: `Entrada: Setas en aguachile negro, pepino encurtido y verjus | Elote tatemado, crema de La Factoría, requesón y chiles ahumados de la casa
+Fuerte: Pollo de Rancho Viejo asado, limón quemado, papas ahumadas y pico de gallo de xoconostle | Espaldilla de cerdo, cebolla encurtida y pasilla
+Postre: Flan de Café Tal, caramelo salado y menta | Panna cotta de mandarina y vainilla de Papantla
+Nota: El anfitrión elige una opción por tiempo para todo el grupo. Opción vegetariana: risotto de pipián verde, champiñones y epazote.`,
+      seleccion: `Entrada: Frijol heirloom y elote al fuego, menta y verjus | Crema de zanahoria baby del huerto, poro y papa dulce
+Fuerte: Chuleta de cerdo de Rancho Las Glorias a la brasa, mole de guayaba y cebolla encurtida | Pappardelle, ragú de borrego al pasilla y queso añejo
+Postre: Pastel de naranja, crema fresca de rancho y nuestro Vin d'Orange Amère | Panna cotta de mandarina y vainilla de Papantla
+Nota: El anfitrión elige una opción por tiempo para todo el grupo. Opción vegetariana: risotto de pipián verde, champiñones y epazote.`,
+      reserva: `Entrada: Barbero del Golfo curado en cítricos, aguacate, jalapeño y tostada | Betabel a la brasa, requesón de tomillo y pepita
+Fuerte: Lubina de Ensenada, romesco de adobo y mastuerzo | Filete mignon, puré de chayote y jugo al oporto
+Postre: Pastel de naranja, crema fresca de rancho y nuestro Vin d'Orange Amère | Natilla de chocolate oaxaqueño y tuna
+Nota: El anfitrión elige una opción por tiempo para todo el grupo. Opción vegetariana: risotto de pipián verde, champiñones y epazote.`,
+      huerta: `Al centro: Guacamole de molcajete, xoconostle y pepita | Ensalada de la huerta con vinagreta de nuestro vinagre de vino tinto | Salsas de la casa: tatemada, verde y macha, con encurtidos | Tortillas de maíz criollo hechas a mano
+De la parrilla: Arrachera al carbón, marinada de la casa | Pollo adobado a la brasa | Chorizo verde de la casa
+Para acompañar: Frijoles charros de olla | Nopales y cebollitas tatemadas
+Postre: Plátano macho a la brasa, crema de rancho y canela
+Nota: Al centro de la mesa o en estaciones, para compartir. Opción vegetariana: setas y calabacitas a la brasa.`,
+      fuego: `Para empezar: Charcutería de la casa, encurtidos y pan de la casa | Queso asadero a la brasa, hongos y salsa macha
+Al centro: Todo lo de la parrillada de la huerta: guacamole, ensalada, salsas y tortillas
+De la parrilla: Arrachera en corte generoso | Pollo adobado a la brasa y chorizo verde de la casa | Elote tatemado, mayonesa de chile y queso añejo
+Postre: Pastel tibio de elote, crema ácida y fruta de temporada
+Nota: Nuestra parrillada más generosa. Al centro de la mesa o en estaciones. Opción vegetariana: setas y calabacitas a la brasa.`,
+      canapes: `Salados: Tostada de betabel tatemado, crema de cabra, pepita y xoconostle | Brocheta de camarón a la brasa, salsa macha y limón | Panza de cerdo al carbón, glaseado de xoconostle | Taco en hoja santa, hongos al comal y frijol negro
+Dulces: Granita de cítricos con nuestro vino espumoso | Profiterol de cajeta de Celaya, envinada con nuestro generoso
+Nota: Seis piezas por persona, servidas al paso. Para un cóctel que sustituye la cena se cotizan de 10 a 12 piezas.`,
+      botanera: `Al carbón: Esquites tatemados, mayonesa de chile, queso añejo y epazote
+De la huerta: Fruta de temporada con chile y chamoy de xoconostle de la casa
+Para picar: Papas fritas en aceite de aguacate | Cacahuates y pepitas al comal | Chicharrón preparado
+Algo dulce: Palanqueta de pepita con piloncillo
+Nota: Barra de antojos de feria, hasta 2 o hasta 5 horas.`,
+      barEst: `Incluye: Nuestros vinos de la casa | Cerveza artesanal | Bebidas sin alcohol
+Nota: Las mismas horas que el evento. Sin destilados; el cliente puede traer los suyos solo si contrata la barra de vino y cerveza.`,
+      barGR: `Incluye: Nuestro Tempranillo Gran Reserva | Nuestro Cabernet Sauvignon Gran Reserva | Nuestro Sauvignon Blanc | Cerveza artesanal | Bebidas sin alcohol
+Nota: Las mismas horas que el evento. Sin destilados.`,
+    },
   };
   const ROL = { coordinador: 'Coordinador(a)', chef: 'Chef', sous: 'Sous chef', cocinero: 'Cocinero', lavaloza: 'Lavaloza',
     cocExt: 'Cocinero externo', lavExt: 'Lavaloza externo' };
@@ -107,6 +146,16 @@
     return { corp, acordada, recibido, poolEq, poolMes, puntos, punto, dias, banda: bandaNombre(pax, cfg), filas, lino, mdb, efectivo, costo, comision };
   }
 
-  const api = { DEFAULTS, ROL, ORDER, config, merge, banda, bandaNombre, plantilla, pagos };
+  // "Curso: a | b" lines → { cursos: [[curso, [platos]]], nota }
+  function menuParse(txt) {
+    const cursos = [], out = { cursos, nota: '' };
+    String(txt || '').split(/\n+/).map(l => l.trim()).filter(Boolean).forEach(l => {
+      const i = l.indexOf(':'), k = i > 0 ? l.slice(0, i).trim() : '', v = i > 0 ? l.slice(i + 1).trim() : l;
+      if (/^nota$/i.test(k)) out.nota = v; else cursos.push([k, v.split('|').map(x => x.trim()).filter(Boolean)]);
+    });
+    return out;
+  }
+
+  const api = { DEFAULTS, ROL, ORDER, config, merge, banda, bandaNombre, plantilla, pagos, menuParse };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.VELADA = api;
 })(typeof window !== 'undefined' ? window : globalThis);
