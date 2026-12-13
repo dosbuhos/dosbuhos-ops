@@ -10,6 +10,8 @@ const store = { get(k, d) { try { const v = localStorage.getItem('hz.' + k); ret
   set(k, v) { try { localStorage.setItem('hz.' + k, JSON.stringify(v)); } catch {} } };
 
 const I = {
+  full: `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`,
+  unfull: `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>`,
   // Horizonte mark: the sun crossed by the horizon, one reflection bar beneath. Same geometry as the app icon.
   logo: (s = 22) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 32 32"><defs><linearGradient id="hzsun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC25C"/><stop offset="1" stop-color="#F07A2A"/></linearGradient></defs><circle cx="16" cy="14.5" r="8.4" fill="url(#hzsun)"/><rect x="1" y="14.5" width="30" height="2.9" rx="1.45" fill="currentColor"/><rect x="7" y="20.8" width="18" height="2.5" rx="1.25" fill="currentColor" opacity=".55"/></svg>`,
   left: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg>',
@@ -128,7 +130,7 @@ function tick() { const n = Date.now(); if (n > lastMs) { lastMs = n; ctr = 0; }
 
 // The build number this page runs. The server refuses sync from builds older than its minimum (MIN_CLIENT in worker.js),
 // so a tab left open on an old version cannot keep writing; this page reloads when told to.
-const BUILD = 81;
+const BUILD = 82;
 // IndexedDB: 'rec' holds records (key "kind:id"), 'meta' holds the outbox and the sync cursor.
 let idb;
 function openDB() {
@@ -456,7 +458,7 @@ function renderDesk() {
 <div class="brandrow"><button class="btn icon" data-act="togglepanel" aria-label="${S.ui.panelHidden ? 'Show lists' : 'Hide lists'}" title="${S.ui.panelHidden ? 'Show lists' : 'Hide lists'} (\\)" aria-pressed="${!S.ui.panelHidden}">${I.side}</button><button class="brand" data-act="settings" title="Settings">${I.logo(22)}<span class="wm">Horizonte</span></button></div>
 <nav class="seg" aria-label="Zoom level">${ZOOMS.map(([z, l], i) => `<button aria-pressed="${S.ui.zoom === z}" data-zoom="${z}" title="${l} (${i + 1})">${l}</button>`).join('')}</nav>
 <div class="steps"><button class="btn icon" aria-label="Earlier" data-act="prev">${I.left}</button><button class="btn" data-act="today">Today</button><button class="btn icon" aria-label="Later" data-act="next">${I.right}</button><div class="title">${esc(deskTitle())}</div></div>
-<div class="right">${runPill()}<button class="btn icon" data-act="summary" aria-label="Day in review" title="Day in review (r)">${I.chart}</button><button data-sync class="dot" data-act="settings"></button></div>
+<div class="right">${runPill()}${fsBtn()}<button class="btn icon" data-act="summary" aria-label="Day in review" title="Day in review (r)">${I.chart}</button><button data-sync class="dot" data-act="settings"></button></div>
 </header>
 <div class="main" style="--pw:${S.ui.pw || 320}px">${S.ui.panelHidden ? '' : renderPanel() + '<div class="resizer" data-resize="panel" role="separator" aria-orientation="vertical" aria-label="Resize lists panel" title="Drag to resize · double-click to reset"></div>'}<main class="tl" aria-label="Timeline">${renderTimeline()}</main></div></div>`;
 }
@@ -1213,6 +1215,7 @@ document.addEventListener('click', async (e) => {
     case 'tagtoggle': { const t = S.tasks.get(st.id); if (!t) return; const cur = t.tags || [], id = el.dataset.t; put('task', st.id, { tags: cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id] }); render(); taskSheet(st.id); return; }
     case 'tagnew': S.ui.tagAdding = true; taskSheet(st.id); return;
     case 'tagdone': { const v = $('#newtag')?.value.trim(); S.ui.tagAdding = false; if (v) { const t = S.tasks.get(st.id), id = ensureTag(v); if (id && t && !(t.tags || []).includes(id)) put('task', t.id, { tags: [...(t.tags || []), id] }); render(); } taskSheet(st.id); return; }
+    case 'fullscreen': toggleFull(); return;
     case 'summary': summarySheet(el.dataset.k || todayK(), S.ui.sumMode || 'day'); return;
     case 'sum-mode': summarySheet(S.ui.sumK, el.dataset.m); return;
     case 'sum-nav': { const n = +el.dataset.n, k = S.ui.sumK || todayK(); summarySheet(n === 0 ? todayK() : S.ui.sumMode === 'week' ? addDays(k, 7 * n) : addDays(k, n)); return; }
@@ -1428,6 +1431,17 @@ function saveDraft() {
 
 // ── drag and drop (mouse, pen, touch) ─────────────────────────
 // Mouse: press and move 5px. Touch: hold 350 ms. On a phone the week rail slides in from the right.
+// Full screen in the browser (iPad Safari/Chrome, desktop): hides the address bar and tabs. Not offered when the browser
+// can't do it (iPhone) or when Horizonte already runs as a home-screen app.
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsOK = () => (document.fullscreenEnabled || document.webkitFullscreenEnabled) && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone;
+const fsBtn = () => fsOK() ? `<button class="btn icon" data-act="fullscreen" aria-label="${fsEl() ? 'Exit full screen' : 'Full screen'}" title="${fsEl() ? 'Exit full screen (Esc)' : 'Full screen'}">${fsEl() ? I.unfull : I.full}</button>` : '';
+function toggleFull() {
+  const d = document.documentElement;
+  if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else (d.requestFullscreen || d.webkitRequestFullscreen).call(d)?.catch?.(() => toast('Full screen isn’t available here'));
+}
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => render()));
 let drag = null, press = null, suppressClick = false;
 let lastPtr = 'mouse'; // pointer type of the latest press, so a click knows whether it came from a finger
 document.addEventListener('pointerdown', (e) => { lastPtr = e.pointerType; }, true);

@@ -112,3 +112,6 @@ Same code deployed a second time as Worker `horizonte-melanie` with its own D1 d
 
 ## Tablets (v81)
 On a touch screen wide enough for the desktop layout (iPad), pressing the Hours grid scrolls it, so a tap on empty space opens the 30-minute quick-create popover a mouse click makes.
+
+## Full screen (v82)
+A full-screen button (corner arrows, top right, next to Day in review) hides the browser address bar and tabs on iPad and desktop. Tap it again (or Esc) to exit. Hidden where the browser cannot do it (iPhone) and when running as a home-screen app, which is already full screen.
