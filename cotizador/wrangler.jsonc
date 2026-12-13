@@ -4,6 +4,9 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
+  // Velada's own address. Custom domain: Cloudflare creates the DNS record for this one subdomain on deploy (approved by Eric 2026-12-13).
+  // workers_dev stays true so cotizador.dos-buhos.workers.dev keeps working alongside it.
+  "routes": [{ "pattern": "velada.dosbuhos.com", "custom_domain": true }],
   "browser": { "binding": "BROWSER" },
   "secrets_store_secrets": [
     { "binding": "ANTHROPIC_API_KEY", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "ANTHROPIC_API_KEY" },
