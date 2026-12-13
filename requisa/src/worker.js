@@ -1,0 +1,373 @@
+// Requisa — purchase requests, and the supplier and price database they produce.
+//
+// The rule the app exists for: money does not leave before somebody with the authority to spend it
+// has approved the request, and every peso that left has a factura behind it that we can read.
+//
+// Two inputs: the staff raising requisiciones on their phones, and the CFDI XMLs from the SAT (the
+// accountants' monthly dump today, the descarga masiva later). They meet at the UUID.
+import { hubUser } from './hub-auth.js';
+import { withHubSecret } from './hub-secret.js';
+import { parseCFDI } from './cfdi.js';
+import { unzip } from './zip.js';
+import { all, one, run, ahora, ajustes, guardaCFDI, levantaBandera } from './db.js';
+import { TIPOS, revisaCFDI, revisaPrecio, revisaCadencia, revisaFraccionamiento, resumenMes } from './intel.js';
+
+const json = (o, status = 200) => new Response(JSON.stringify(o), {
+  status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+const mal = (msg, status = 400) => json({ error: msg }, status);
+const lista = (s) => (s || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+const txt = (v, max = 400) => String(v ?? '').trim().slice(0, max);
+const nmero = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+
+const AREAS = ['campo', 'restaurante', 'tienda', 'mantenimiento', 'bodega', 'admin', 'otro'];
+const ESTADOS = ['pendiente', 'aprobada', 'rechazada', 'comprada', 'recibida', 'cerrada', 'cancelada'];
+
+// Who is asking. Fails closed: the workers.dev address is public, so without the Hub's signature nothing is served.
+async function quien(request, env) {
+  let who = null;
+  if (env.ENVIRONMENT === 'dev' && env.DEV_USER) who = { email: env.DEV_USER, name: env.DEV_NAME || 'Dev', hubAdmin: env.DEV_ADMIN === '1' };
+  else if (env.HUB_SECRET) who = await hubUser(request, env);
+  if (!who) return null;
+  const email = who.email.toLowerCase();
+  const dueno = !!who.hubAdmin || lista(env.DUENO_EMAILS).includes(email);
+  const jefe = dueno || lista(env.JEFE_EMAILS).includes(email);
+  const compras = dueno || lista(env.COMPRAS_EMAILS).includes(email);
+  return { email, nombre: who.name || email, dueno, jefe, compras };
+}
+
+// Which rung of the ladder an amount needs. Under umbral_auto nobody is asked.
+function quienAprueba(monto, aj) {
+  if (monto < aj.umbral_auto) return 'auto';
+  if (monto < aj.umbral_direccion) return 'jefe_area';
+  return 'dueno';
+}
+const puedeAprobar = (yo, rol) => rol === 'auto' || (rol === 'jefe_area' ? yo.jefe : yo.dueno);
+
+async function folioNuevo(env) {
+  const r = await one(env, "SELECT folio FROM requisicion ORDER BY id DESC LIMIT 1");
+  const n = r ? Number(String(r.folio).replace(/\D/g, '')) + 1 : 1;
+  return `R-${String(n).padStart(4, '0')}`;
+}
+
+async function bitacora(env, requisicionId, accion, yo, extra = {}) {
+  await run(env,
+    `INSERT INTO aprobacion (requisicion_id, accion, quien, quien_nombre, monto, nota, metodo, credencial_id, firma_png, ua, at)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+    requisicionId, accion, yo.email, yo.nombre, extra.monto ?? null, extra.nota || null,
+    extra.metodo || 'hub', extra.credencial_id || null, extra.firma_png || null, extra.ua || null, ahora());
+}
+
+// ---------- ingest ----------
+// A multi-year dump is thousands of files and a Worker has a CPU budget, so the zip is parked in R2
+// once and then chewed through in slices; the browser loops and shows the progress.
+async function procesaLote(env, zipKey, desde, limite) {
+  const obj = await env.DUMPS.get(zipKey);
+  if (!obj) return { error: 'ese archivo ya no está, vuelve a subirlo' };
+  const buf = await obj.arrayBuffer();
+
+  const cache = new Map();
+  const aj = await ajustes(env);
+  let vistos = 0, nuevos = 0, duplicados = 0, ajenos = 0, errores = 0, banderas = 0, fin = true;
+  const problemas = [];
+
+  for await (const f of unzip(buf, (n) => /\.xml$/i.test(n))) {
+    if (vistos < desde) { vistos++; continue; }
+    if (vistos >= desde + limite) { fin = false; break; }
+    vistos++;
+    if (f.error) { errores++; problemas.push(`${f.name}: ${f.error}`); continue; }
+    try {
+      const parsed = parseCFDI(new TextDecoder().decode(f.bytes), f.name);
+      if (parsed.error) { errores++; problemas.push(`${f.name}: ${parsed.error}`); continue; }
+      const r = await guardaCFDI(env, parsed, 'dump', env.RFC_EMPRESA, cache);
+      if (r.estado === 'duplicado') { duplicados++; continue; }
+      if (r.estado === 'ajeno') { ajenos++; continue; }
+      nuevos++;
+      for (const b of revisaCFDI(parsed.header, parsed.items)) {
+        await levantaBandera(env, { ...b, severidad: TIPOS[b.tipo]?.sev, titulo: TIPOS[b.tipo]?.titulo || b.tipo });
+        banderas++;
+      }
+    } catch (e) {
+      errores++; problemas.push(`${f.name}: ${String(e && e.message || e)}`);
+    }
+  }
+  return { vistos, nuevos, duplicados, ajenos, errores, banderas, fin, problemas: problemas.slice(0, 20),
+    siguiente: fin ? null : desde + limite, dias_ppd: aj.dias_ppd };
+}
+
+// Rules that need the whole ledger. Run after a dump, and nightly by cron.
+async function repasaLedger(env) {
+  const aj = await ajustes(env);
+  let n = 0;
+
+  // Price rises, item by item, against each item's own trailing average.
+  const items = await all(env, `SELECT i.id, i.nombre, i.unidad_base, COUNT(ci.id) AS compras
+    FROM item i JOIN cfdi_item ci ON ci.item_id = i.id GROUP BY i.id HAVING compras >= 3`);
+  for (const it of items) {
+    const h = await all(env, `SELECT fecha, precio_base, importe, emisor_rfc FROM cfdi_item
+      WHERE item_id = ? AND precio_base > 0 ORDER BY fecha`, it.id);
+    if (h.length < 3) continue;
+    const ultimo = h[h.length - 1];
+    const b = revisaPrecio(it, ultimo, h.slice(0, -1), aj.alza_pct);
+    if (b) { await levantaBandera(env, { ...b, severidad: TIPOS[b.tipo].sev, titulo: TIPOS[b.tipo].titulo }); n++; }
+    const c = revisaCadencia(it, h.map((x) => x.fecha));
+    if (c) { await levantaBandera(env, { ...c, severidad: TIPOS[c.tipo].sev, titulo: TIPOS[c.tipo].titulo }); n++; }
+  }
+
+  // PPD invoices nobody ever settled.
+  const corte = new Date(Date.now() - aj.dias_ppd * 86400000).toISOString();
+  for (const c of await all(env, `SELECT uuid, emisor_rfc, total, fecha FROM cfdi
+      WHERE metodo_pago = 'PPD' AND pagado = 0 AND fecha < ? AND tipo = 'I' LIMIT 200`, corte)) {
+    await levantaBandera(env, { tipo: 'ppd_sin_pago', severidad: 'alta', titulo: TIPOS.ppd_sin_pago.titulo,
+      uuid: c.uuid, rfc: c.emisor_rfc, monto: c.total,
+      detalle: `Lleva ${Math.round((Date.now() - new Date(c.fecha)) / 86400000)} días sin complemento de pago.` });
+    n++;
+  }
+
+  // Facturas with no requisición behind them: the real audit, SAT's list against ours.
+  for (const c of await all(env, `SELECT uuid, emisor_rfc, total, fecha FROM cfdi
+      WHERE requisicion_id IS NULL AND tipo = 'I' AND fecha > date('now','-90 day') LIMIT 200`)) {
+    await levantaBandera(env, { tipo: 'sin_requisicion', severidad: 'alta', titulo: TIPOS.sin_requisicion.titulo,
+      uuid: c.uuid, rfc: c.emisor_rfc, monto: c.total,
+      detalle: `Factura del ${String(c.fecha).slice(0, 10)} sin requisición asociada: nadie la autorizó en el sistema.` });
+    n++;
+  }
+
+  // Split purchases under the threshold.
+  const reqs = await all(env, `SELECT id, folio, solicitante, solicitante_nombre, monto_estimado, creado_at
+    FROM requisicion WHERE creado_at > date('now','-60 day') ORDER BY creado_at`);
+  for (const b of revisaFraccionamiento(reqs, aj.umbral_direccion, aj.ventana_fraccion)) {
+    await levantaBandera(env, { ...b, severidad: TIPOS[b.tipo].sev, titulo: TIPOS[b.tipo].titulo });
+    n++;
+  }
+  return { banderas: n };
+}
+
+export default {
+  async fetch(request, rawEnv, ctx) {
+    const env = await withHubSecret(rawEnv);
+    const url = new URL(request.url);
+    const p = url.pathname;
+    if (!p.startsWith('/api/')) return env.ASSETS.fetch(request);
+
+    const yo = await quien(request, env);
+    if (!yo) return mal('Entra por el Hub', 401);
+    const body = request.method === 'POST' || request.method === 'PUT'
+      ? await request.json().catch(() => ({})) : {};
+
+    try {
+      // --- quién soy y cómo está todo ---
+      if (p === '/api/estado') {
+        const aj = await ajustes(env);
+        const [cf, req, ban, prov] = await Promise.all([
+          one(env, "SELECT COUNT(*) n, COALESCE(SUM(total),0) t, MIN(fecha) desde, MAX(fecha) hasta FROM cfdi WHERE tipo='I'"),
+          one(env, "SELECT COUNT(*) n FROM requisicion WHERE estado='pendiente'"),
+          one(env, "SELECT COUNT(*) n FROM bandera WHERE estado='abierta'"),
+          one(env, 'SELECT COUNT(*) n FROM proveedor'),
+        ]);
+        return json({ yo, ajustes: aj, facturas: cf, pendientes: req.n, banderas: ban.n, proveedores: prov.n });
+      }
+
+      // --- ingesta del dump ---
+      if (p === '/api/ingesta/subir' && request.method === 'POST') {
+        if (!yo.dueno) return mal('Solo dirección sube el dump', 403);
+        return mal('usa PUT con el archivo', 400);
+      }
+      if (p === '/api/ingesta/archivo' && request.method === 'PUT') {
+        if (!yo.dueno) return mal('Solo dirección sube el dump', 403);
+        const key = `dump-${Date.now()}.zip`;
+        await env.DUMPS.put(key, request.body);
+        return json({ key });
+      }
+      if (p === '/api/ingesta/procesar' && request.method === 'POST') {
+        if (!yo.dueno) return mal('Solo dirección procesa el dump', 403);
+        const r = await procesaLote(env, txt(body.key, 120), nmero(body.desde), Math.min(nmero(body.limite) || 300, 500));
+        return r.error ? mal(r.error) : json(r);
+      }
+      if (p === '/api/ingesta/xml' && request.method === 'POST') {
+        // One factura at a time: what the phone posts after scanning a QR or picking an XML.
+        const parsed = parseCFDI(txt(body.xml, 400000), txt(body.archivo, 200));
+        if (parsed.error) return mal(parsed.error);
+        const r = await guardaCFDI(env, parsed, txt(body.origen, 20) || 'carga', env.RFC_EMPRESA, null);
+        if (r.estado === 'nuevo') {
+          for (const b of revisaCFDI(parsed.header, parsed.items)) {
+            await levantaBandera(env, { ...b, severidad: TIPOS[b.tipo]?.sev, titulo: TIPOS[b.tipo]?.titulo || b.tipo });
+          }
+          if (body.requisicion_id) {
+            await run(env, 'UPDATE cfdi SET requisicion_id = ? WHERE uuid = ?', nmero(body.requisicion_id), parsed.header.uuid);
+            await run(env, "UPDATE requisicion SET estado='comprada', comprado_at=?, comprado_por=? WHERE id=? AND estado='aprobada'",
+              ahora(), yo.email, nmero(body.requisicion_id));
+            await bitacora(env, nmero(body.requisicion_id), 'compra', yo, { monto: parsed.header.total });
+          }
+        }
+        return json({ ...r, header: parsed.header, items: parsed.items });
+      }
+      if (p === '/api/ingesta/repaso' && request.method === 'POST') {
+        if (!yo.dueno) return mal('Solo dirección', 403);
+        return json(await repasaLedger(env));
+      }
+
+      // --- requisiciones ---
+      if (p === '/api/requisiciones' && request.method === 'GET') {
+        const estado = url.searchParams.get('estado');
+        const rows = await all(env, `SELECT r.*, (SELECT COUNT(*) FROM cfdi WHERE requisicion_id = r.id) AS facturas
+          FROM requisicion r ${estado && ESTADOS.includes(estado) ? 'WHERE r.estado = ?' : ''}
+          ORDER BY r.creado_at DESC LIMIT 200`, ...(estado && ESTADOS.includes(estado) ? [estado] : []));
+        return json({ requisiciones: rows });
+      }
+      if (p === '/api/requisiciones' && request.method === 'POST') {
+        const area = AREAS.includes(body.area) ? body.area : 'otro';
+        const lineas = Array.isArray(body.lineas) ? body.lineas.slice(0, 30) : [];
+        if (!lineas.length) return mal('Agrega al menos un artículo');
+        const monto = lineas.reduce((s, l) => s + nmero(l.cantidad) * nmero(l.precio_estimado), 0);
+        const aj = await ajustes(env);
+        const rol = quienAprueba(monto, aj);
+        const folio = await folioNuevo(env);
+        const at = ahora();
+        const r = await run(env,
+          `INSERT INTO requisicion (folio, solicitante, solicitante_nombre, puesto, area, motivo, urgente,
+            monto_estimado, estado, creado_at, decidido_at, decidido_por)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+          folio, yo.email, yo.nombre, txt(body.puesto, 80), area, txt(body.motivo, 500), body.urgente ? 1 : 0,
+          monto, rol === 'auto' ? 'aprobada' : 'pendiente', at,
+          rol === 'auto' ? at : null, rol === 'auto' ? 'sistema (bajo el umbral)' : null);
+        const id = r.meta.last_row_id;
+        for (const l of lineas) {
+          await run(env, `INSERT INTO requisicion_linea (requisicion_id, item_id, descripcion, cantidad, unidad, precio_estimado, importe_estimado)
+            VALUES (?,?,?,?,?,?,?)`, id, l.item_id || null, txt(l.descripcion, 200), nmero(l.cantidad) || 1,
+            txt(l.unidad, 20), nmero(l.precio_estimado), nmero(l.cantidad) * nmero(l.precio_estimado));
+        }
+        await bitacora(env, id, 'solicita', yo, { monto });
+        if (rol === 'auto') await bitacora(env, id, 'aprueba', yo, { monto, metodo: 'sistema', nota: `Bajo el umbral de ${aj.umbral_auto}` });
+        return json({ id, folio, monto, requiere: rol });
+      }
+      const mReq = p.match(/^\/api\/requisiciones\/(\d+)$/);
+      if (mReq && request.method === 'GET') {
+        const id = Number(mReq[1]);
+        const [r, lineas, bit, facturas] = await Promise.all([
+          one(env, 'SELECT * FROM requisicion WHERE id = ?', id),
+          all(env, 'SELECT * FROM requisicion_linea WHERE requisicion_id = ?', id),
+          all(env, 'SELECT * FROM aprobacion WHERE requisicion_id = ? ORDER BY id', id),
+          all(env, 'SELECT uuid, emisor_nombre, fecha, total, metodo_pago, pagado FROM cfdi WHERE requisicion_id = ?', id),
+        ]);
+        if (!r) return mal('No existe', 404);
+        return json({ requisicion: r, lineas, bitacora: bit, facturas });
+      }
+      const mDec = p.match(/^\/api\/requisiciones\/(\d+)\/(aprueba|rechaza|recibe|cierra|cancela)$/);
+      if (mDec && request.method === 'POST') {
+        const id = Number(mDec[1]), accion = mDec[2];
+        const r = await one(env, 'SELECT * FROM requisicion WHERE id = ?', id);
+        if (!r) return mal('No existe', 404);
+        const aj = await ajustes(env);
+
+        if (accion === 'aprueba' || accion === 'rechaza') {
+          if (r.estado !== 'pendiente') return mal(`Ya está ${r.estado}`);
+          const rol = quienAprueba(r.monto_estimado, aj);
+          if (!puedeAprobar(yo, rol)) return mal(`Esta requisición necesita ${rol === 'dueno' ? 'dirección' : 'jefe de área'}`, 403);
+          if (r.solicitante === yo.email && !(rol === 'auto')) return mal('Nadie aprueba su propia requisición', 403);
+          await run(env, 'UPDATE requisicion SET estado = ?, decidido_at = ?, decidido_por = ? WHERE id = ?',
+            accion === 'aprueba' ? 'aprobada' : 'rechazada', ahora(), yo.email, id);
+        } else if (accion === 'recibe') {
+          if (r.comprado_por === yo.email) return mal('Quien compra no confirma la recepción', 403);
+          await run(env, 'UPDATE requisicion SET estado = ?, recibido_at = ?, recibido_por = ? WHERE id = ?', 'recibida', ahora(), yo.email, id);
+        } else if (accion === 'cierra') {
+          if (!yo.jefe) return mal('Solo jefes cierran', 403);
+          await run(env, "UPDATE requisicion SET estado = 'cerrada', cerrado_at = ? WHERE id = ?", ahora(), id);
+        } else {
+          if (r.solicitante !== yo.email && !yo.jefe) return mal('No es tuya', 403);
+          await run(env, "UPDATE requisicion SET estado = 'cancelada' WHERE id = ?", id);
+        }
+        await bitacora(env, id, accion, yo, { monto: r.monto_estimado, nota: txt(body.nota, 500),
+          metodo: body.credencial_id ? 'passkey' : 'hub', credencial_id: txt(body.credencial_id, 200),
+          firma_png: txt(body.firma_png, 60000), ua: txt(request.headers.get('user-agent'), 200) });
+        return json({ ok: true });
+      }
+
+      // --- el catálogo y los precios ---
+      if (p === '/api/items') {
+        const q = txt(url.searchParams.get('q'), 60);
+        const rows = await all(env, `SELECT i.id, i.nombre, i.categoria, i.unidad_base, i.factor, i.clave_prodserv,
+            COUNT(ci.id) AS compras, SUM(ci.importe) AS gasto,
+            MAX(ci.fecha) AS ultima, 
+            (SELECT valor_unitario FROM cfdi_item WHERE item_id = i.id ORDER BY fecha DESC LIMIT 1) AS ultimo_precio,
+            (SELECT precio_base FROM cfdi_item WHERE item_id = i.id ORDER BY fecha DESC LIMIT 1) AS ultimo_base,
+            (SELECT AVG(precio_base) FROM cfdi_item WHERE item_id = i.id AND precio_base > 0) AS promedio_base
+          FROM item i LEFT JOIN cfdi_item ci ON ci.item_id = i.id
+          ${q ? 'WHERE i.nombre LIKE ?' : ''}
+          GROUP BY i.id ORDER BY gasto DESC NULLS LAST LIMIT 300`, ...(q ? [`%${q}%`] : []));
+        return json({ items: rows });
+      }
+      const mItem = p.match(/^\/api\/items\/(\d+)$/);
+      if (mItem && request.method === 'PUT') {
+        if (!yo.jefe) return mal('Solo jefes editan el catálogo', 403);
+        await run(env, 'UPDATE item SET nombre = ?, categoria = ?, unidad_base = ?, factor = ?, factor_fuente = ? WHERE id = ?',
+          txt(body.nombre, 120), txt(body.categoria, 60), txt(body.unidad_base, 10), nmero(body.factor) || 1, 'manual', Number(mItem[1]));
+        return json({ ok: true });
+      }
+      if (mItem) {
+        const id = Number(mItem[1]);
+        const [item, compras] = await Promise.all([
+          one(env, 'SELECT * FROM item WHERE id = ?', id),
+          all(env, `SELECT ci.fecha, ci.cantidad, ci.valor_unitario, ci.precio_base, ci.importe, ci.descripcion,
+              c.emisor_nombre, c.emisor_rfc, c.uuid
+            FROM cfdi_item ci JOIN cfdi c ON c.uuid = ci.uuid WHERE ci.item_id = ? ORDER BY ci.fecha`, id),
+        ]);
+        if (!item) return mal('No existe', 404);
+        return json({ item, compras });
+      }
+
+      if (p === '/api/proveedores') {
+        const rows = await all(env, `SELECT p.*, COUNT(c.uuid) AS facturas, COALESCE(SUM(c.total),0) AS gasto
+          FROM proveedor p LEFT JOIN cfdi c ON c.emisor_rfc = p.rfc AND c.tipo = 'I'
+          GROUP BY p.rfc ORDER BY gasto DESC LIMIT 300`);
+        return json({ proveedores: rows });
+      }
+
+      if (p === '/api/banderas') {
+        const estado = txt(url.searchParams.get('estado'), 20) || 'abierta';
+        const rows = await all(env, `SELECT b.*, c.emisor_nombre, c.fecha AS cfdi_fecha, r.folio
+          FROM bandera b LEFT JOIN cfdi c ON c.uuid = b.uuid LEFT JOIN requisicion r ON r.id = b.requisicion_id
+          WHERE b.estado = ? ORDER BY CASE b.severidad WHEN 'alta' THEN 0 WHEN 'media' THEN 1 ELSE 2 END, b.creado_at DESC
+          LIMIT 300`, estado);
+        return json({ banderas: rows });
+      }
+      const mBan = p.match(/^\/api\/banderas\/(\d+)$/);
+      if (mBan && request.method === 'POST') {
+        const estado = ['revisada', 'ignorada', 'abierta'].includes(body.estado) ? body.estado : 'revisada';
+        await run(env, 'UPDATE bandera SET estado = ?, resuelto_por = ?, resuelto_at = ?, nota_cierre = ? WHERE id = ?',
+          estado, yo.email, ahora(), txt(body.nota, 300), Number(mBan[1]));
+        return json({ ok: true });
+      }
+
+      // --- el resumen del gasto ---
+      if (p === '/api/gasto') {
+        const desde = txt(url.searchParams.get('desde'), 10) || '2000-01-01';
+        const lineas = await all(env, `SELECT ci.importe, i.categoria, c.requisicion_id
+          FROM cfdi_item ci JOIN cfdi c ON c.uuid = ci.uuid LEFT JOIN item i ON i.id = ci.item_id
+          WHERE c.tipo = 'I' AND c.fecha >= ?`, desde);
+        const porMes = await all(env, `SELECT substr(fecha,1,7) AS mes, COUNT(*) AS facturas, SUM(total) AS total
+          FROM cfdi WHERE tipo = 'I' AND fecha >= ? GROUP BY mes ORDER BY mes`, desde);
+        return json({ resumen: resumenMes(lineas), meses: porMes });
+      }
+
+      if (p === '/api/ajustes' && request.method === 'PUT') {
+        if (!yo.dueno) return mal('Solo dirección', 403);
+        for (const [k, v] of Object.entries(body || {})) {
+          await run(env, 'INSERT INTO ajustes (clave, valor) VALUES (?,?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor',
+            txt(k, 40), txt(String(v), 40));
+        }
+        return json({ ok: true });
+      }
+
+      return mal('No existe esa ruta', 404);
+    } catch (e) {
+      console.log('requisa error', p, String(e && e.stack || e));
+      return mal('Algo falló: ' + String(e && e.message || e), 500);
+    }
+  },
+
+  // Nightly: the rules that need the whole ledger.
+  async scheduled(event, rawEnv, ctx) {
+    const env = await withHubSecret(rawEnv);
+    ctx.waitUntil(repasaLedger(env).then((r) => console.log('repaso', JSON.stringify(r))));
+  },
+};

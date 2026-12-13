@@ -1,0 +1,426 @@
+// Requisa — phone app. Four tabs: what needs me, the requisiciones, what things cost, what looks wrong.
+// Everything renders from one state object; no framework, no build step (house rule).
+
+const $ = (s, r = document) => r.querySelector(s);
+const api = async (ruta, opc) => {
+  const r = await fetch(`api/${ruta}`, { headers: { 'content-type': 'application/json' }, ...opc });
+  const d = await r.json().catch(() => ({ error: 'respuesta ilegible' }));
+  if (!r.ok) throw new Error(d.error || `error ${r.status}`);
+  return d;
+};
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const money = (n) => `$${Math.round(Number(n || 0)).toLocaleString('es-MX')}`;
+const money2 = (n) => `$${Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const fecha = (s) => s ? new Date(s).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: '2-digit' }) : '';
+const hace = (s) => { if (!s) return ''; const d = Math.round((Date.now() - new Date(s)) / 86400000);
+  return d === 0 ? 'hoy' : d === 1 ? 'ayer' : d < 31 ? `hace ${d} días` : `hace ${Math.round(d / 30)} meses`; };
+
+let S = { yo: null, ajustes: {}, estado: null, vista: 'inicio' };
+
+function toast(msg, clase = '') {
+  const t = $('#toast'); t.textContent = msg; t.className = `toast ${clase}`; t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 3200);
+}
+
+const ICONOS = {
+  inicio: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  requisiciones: '<path d="M8 3h8l2 4H6z"/><rect x="4" y="7" width="16" height="14" rx="2"/><path d="M9 12h6M9 16h4"/>',
+  precios: '<path d="M4 19V5"/><path d="M8 19v-6M12 19V9M16 19v-4M20 19V7"/>',
+  banderas: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+};
+
+function pintaTabs() {
+  const tabs = [['inicio', 'Inicio'], ['requisiciones', 'Requisiciones'], ['precios', 'Precios'], ['banderas', 'Banderas']];
+  $('#tabs').innerHTML = tabs.map(([id, txt]) => `
+    <a href="#${id}" ${S.vista === id ? 'aria-current="page"' : ''}>
+      <span class="tab-i"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[id]}</svg></span>${txt}
+      ${id === 'banderas' && S.estado?.banderas ? `<span class="chip rojo" style="position:absolute;transform:translate(22px,-34px)">${S.estado.banderas}</span>` : ''}
+    </a>`).join('');
+}
+
+// ---------- inicio ----------
+async function vistaInicio() {
+  const e = S.estado;
+  const pend = await api('requisiciones?estado=pendiente');
+  const mias = pend.requisiciones.filter((r) => puedoAprobar(r));
+  const gasto = await api('gasto?desde=' + new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10)).catch(() => null);
+
+  const kpi = (n, t, clase = '') => `<div class="card" style="padding:14px"><div class="v ${clase}" style="font-size:1.5rem;font-weight:650" class="tnum">${n}</div><small>${t}</small></div>`;
+
+  return `
+  <div class="lead"><p class="note">Hola ${esc((S.yo.nombre || '').split(' ')[0])}.</p></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    ${kpi(mias.length, 'Por aprobar', mias.length ? 'acento' : '')}
+    ${kpi(e.banderas, 'Banderas abiertas', e.banderas ? 'neg' : '')}
+    ${kpi(e.facturas.n.toLocaleString('es-MX'), 'Facturas en la base')}
+    ${kpi(e.proveedores, 'Proveedores')}
+  </div>
+
+  ${mias.length ? `
+    <div class="sec sep"><h3>Esperan tu firma</h3></div>
+    <div class="card lista">${mias.map(filaRequisicion).join('')}</div>` : `
+    <div class="card sep"><div class="vacio chico">
+      <svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+      <b>Nada esperando tu firma</b><span>Las requisiciones bajo ${money(S.ajustes.umbral_auto)} se aprueban solas.</span>
+    </div></div>`}
+
+  ${gasto && gasto.meses.length ? `
+    <div class="sec sep"><h3>Gasto por mes</h3><span class="note">${gasto.meses.length} meses</span></div>
+    <div class="card">${barrasMes(gasto.meses)}
+      ${gasto.resumen.sin_requisicion_pct > 1 ? `<p class="note sep">${Math.round(gasto.resumen.sin_requisicion_pct)}% del gasto no tiene requisición atrás.</p>` : ''}
+    </div>` : ''}
+
+  ${S.yo.dueno ? `<div class="sep"><button class="btn ancho" id="ir-ajustes">Cargar facturas y ajustes</button></div>` : ''}`;
+}
+
+function barrasMes(meses) {
+  const max = Math.max(...meses.map((m) => m.total), 1);
+  return `<div class="chispa" style="height:60px">${meses.slice(-18).map((m, i, a) =>
+    `<i style="height:${Math.max(3, (m.total / max) * 100)}%" class="${i === a.length - 1 ? 'ult' : ''}" title="${m.mes}: ${money(m.total)}"></i>`).join('')}</div>
+    <div class="sec" style="margin-top:6px"><small>${meses.at(-18)?.mes || meses[0].mes}</small><small>${meses.at(-1).mes} · ${money(meses.at(-1).total)}</small></div>`;
+}
+
+const puedoAprobar = (r) => {
+  if (r.solicitante === S.yo.email) return false;
+  if (r.monto_estimado < S.ajustes.umbral_direccion) return S.yo.jefe;
+  return S.yo.dueno;
+};
+
+const ESTADO_CHIP = { pendiente: 'ambar', aprobada: 'azul', rechazada: 'rojo', comprada: 'azul', recibida: 'verde', cerrada: '', cancelada: '' };
+
+const filaRequisicion = (r) => `
+  <button class="fila" data-req="${r.id}">
+    <span class="fila-t">
+      <b>${esc(r.folio)} · ${esc(r.solicitante_nombre)}</b>
+      <span class="meta">${esc(r.area)} · ${esc(r.motivo || 'sin motivo')}</span>
+      <span class="meta">${hace(r.creado_at)}${r.facturas ? ` · ${r.facturas} factura${r.facturas > 1 ? 's' : ''}` : ''}</span>
+    </span>
+    <span class="fila-v"><span class="v tnum">${money(r.monto_estimado)}</span>
+      <span class="chip ${ESTADO_CHIP[r.estado] || ''}">${esc(r.estado)}</span></span>
+  </button>`;
+
+// ---------- requisiciones ----------
+let filtroEstado = '';
+async function vistaRequisiciones() {
+  const d = await api('requisiciones' + (filtroEstado ? `?estado=${filtroEstado}` : ''));
+  const filtros = ['', 'pendiente', 'aprobada', 'comprada', 'recibida'];
+  return `
+  <div class="chips lead" style="margin-bottom:10px">${filtros.map((f) =>
+    `<button class="chip ${filtroEstado === f ? 'azul' : ''}" data-filtro="${f}" style="height:34px;padding:0 12px">${f || 'Todas'}</button>`).join('')}</div>
+  ${d.requisiciones.length
+    ? `<div class="card lista">${d.requisiciones.map(filaRequisicion).join('')}</div>`
+    : `<div class="card"><div class="vacio chico"><svg class="i" viewBox="0 0 24 24">${ICONOS.requisiciones}</svg>
+        <b>Sin requisiciones</b><span>Toca el botón para levantar la primera.</span></div></div>`}`;
+}
+
+async function abreRequisicion(id) {
+  const d = await api(`requisiciones/${id}`);
+  const r = d.requisicion;
+  const puedo = r.estado === 'pendiente' && puedoAprobar(r);
+  hoja(`${esc(r.folio)}`, `
+    <div class="card" style="border:0;padding:0">
+      <div class="precio"><b>${money2(r.monto_estimado)}</b><span class="chip ${ESTADO_CHIP[r.estado] || ''}">${esc(r.estado)}</span></div>
+      <p class="note sep">${esc(r.solicitante_nombre)} · ${esc(r.area)} · ${fecha(r.creado_at)}</p>
+      ${r.motivo ? `<p class="sep">${esc(r.motivo)}</p>` : ''}
+    </div>
+    <h3 class="sep">Artículos</h3>
+    <div class="card lista">${d.lineas.map((l) => `
+      <div class="fila plano"><span class="fila-t"><b>${esc(l.descripcion)}</b>
+        <span class="meta">${l.cantidad} ${esc(l.unidad || '')} × ${money2(l.precio_estimado)}</span></span>
+        <span class="fila-v"><span class="v tnum">${money(l.importe_estimado)}</span></span></div>`).join('')}</div>
+    ${d.facturas.length ? `<h3 class="sep">Facturas</h3><div class="card lista">${d.facturas.map((f) => `
+      <div class="fila plano"><span class="fila-t"><b>${esc(f.emisor_nombre || '')}</b>
+        <span class="meta mono">${esc(f.uuid.slice(0, 8))} · ${fecha(f.fecha)} · ${f.metodo_pago}${f.pagado ? '' : ' · sin complemento'}</span></span>
+        <span class="fila-v"><span class="v tnum">${money(f.total)}</span></span></div>`).join('')}</div>` : ''}
+    <h3 class="sep">Quién hizo qué</h3>
+    <div class="card lista">${d.bitacora.map((b) => `
+      <div class="fila plano"><span class="fila-t"><b>${esc(b.accion)}</b>
+        <span class="meta">${esc(b.quien_nombre)} · ${fecha(b.at)}${b.metodo === 'passkey' ? ' · firmado con el teléfono' : ''}</span>
+        ${b.nota ? `<span class="meta">${esc(b.nota)}</span>` : ''}</span></div>`).join('')}</div>
+    ${puedo ? `
+      <label class="sep"><span>Nota <span class="opc">opcional</span></span><input id="nota-dec" placeholder="Por qué sí o por qué no"></label>
+      <div class="botones sep" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button class="btn peligro" data-dec="rechaza" data-id="${r.id}">Rechazar</button>
+        <button class="btn pri" data-dec="aprueba" data-id="${r.id}">Aprobar</button>
+      </div>` : ''}
+    ${r.estado === 'comprada' && r.comprado_por !== S.yo.email ? `
+      <button class="btn pri ancho sep" data-dec="recibe" data-id="${r.id}">Confirmar que llegó</button>` : ''}`);
+}
+
+function hojaNueva() {
+  let lineas = [{ descripcion: '', cantidad: 1, unidad: 'pza', precio_estimado: 0 }];
+  const render = () => `
+    <label><span>Área</span><select id="area">
+      ${['campo', 'restaurante', 'tienda', 'mantenimiento', 'bodega', 'admin', 'otro'].map((a) => `<option value="${a}">${a}</option>`).join('')}
+    </select></label>
+    <label class="sep"><span>Para qué es</span><input id="motivo" placeholder="Se acabaron las croquetas de los gatos"></label>
+    <h3 class="sep">Artículos</h3>
+    <div id="renglones">${lineas.map((l, i) => `
+      <div class="renglon" data-i="${i}">
+        <label><span>Qué</span><input class="d" value="${esc(l.descripcion)}" placeholder="Croquetas gato 20 kg" list="catalogo"></label>
+        <div class="dos">
+          <label><span>Cuántos</span><input class="c" type="number" inputmode="decimal" min="0" step="any" value="${l.cantidad}"></label>
+          <label><span>Precio c/u</span><input class="p" type="number" inputmode="decimal" min="0" step="any" value="${l.precio_estimado || ''}"></label>
+        </div>
+        ${lineas.length > 1 ? `<button class="btn sm quitar" data-quitar="${i}">Quitar</button>` : ''}
+      </div>`).join('')}</div>
+    <datalist id="catalogo"></datalist>
+    <button class="btn sm sep" id="otra">Agregar otro artículo</button>
+    <div class="aviso-fila sep" id="aviso"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+      <span><b id="total-txt">$0</b><i class="note" id="quien-txt">Bajo ${money(S.ajustes.umbral_auto)} se aprueba sola.</i></span></div>
+    <button class="btn pri grande sep" id="enviar">Enviar requisición</button>`;
+
+  hoja('Nueva requisición', render());
+
+  const lee = () => {
+    lineas = [...document.querySelectorAll('.renglon')].map((el) => ({
+      descripcion: $('.d', el).value.trim(), cantidad: Number($('.c', el).value) || 0, unidad: 'pza',
+      precio_estimado: Number($('.p', el).value) || 0 }));
+    const total = lineas.reduce((s, l) => s + l.cantidad * l.precio_estimado, 0);
+    $('#total-txt').textContent = money2(total);
+    $('#quien-txt').textContent = total < S.ajustes.umbral_auto ? 'Se aprueba sola, no tiene que firmarla nadie.'
+      : total < S.ajustes.umbral_direccion ? 'La tiene que aprobar un jefe de área.' : 'La tiene que aprobar dirección.';
+    return total;
+  };
+  const dlg = $('#dlg');
+  dlg.addEventListener('input', lee);
+  dlg.addEventListener('click', async (ev) => {
+    const q = ev.target.closest('[data-quitar]');
+    if (q) { lee(); lineas.splice(Number(q.dataset.quitar), 1); $('#dlg .hoja-cuerpo').innerHTML = render(); lee(); return; }
+    if (ev.target.id === 'otra') { lee(); lineas.push({ descripcion: '', cantidad: 1, unidad: 'pza', precio_estimado: 0 });
+      $('#dlg .hoja-cuerpo').innerHTML = render(); lee(); return; }
+    if (ev.target.id === 'enviar') {
+      const total = lee();
+      if (!lineas.some((l) => l.descripcion)) return toast('Escribe al menos un artículo', 'mal');
+      ev.target.disabled = true;
+      try {
+        const r = await api('requisiciones', { method: 'POST', body: JSON.stringify({
+          area: $('#area').value, motivo: $('#motivo').value, lineas: lineas.filter((l) => l.descripcion) }) });
+        dlg.close();
+        toast(r.requiere === 'auto' ? `${r.folio} aprobada automáticamente` : `${r.folio} enviada a aprobar`, 'ok');
+        await carga();
+      } catch (e) { toast(e.message, 'mal'); ev.target.disabled = false; }
+    }
+  });
+  lee();
+  // Fill the suggestions from the catalog, with what we last paid.
+  api('items').then((d) => {
+    $('#catalogo').innerHTML = d.items.slice(0, 200).map((i) => `<option value="${esc(i.nombre)}">${money2(i.ultimo_precio || 0)}</option>`).join('');
+  }).catch(() => {});
+}
+
+// ---------- precios ----------
+let busca = '';
+async function vistaPrecios() {
+  const d = await api('items' + (busca ? `?q=${encodeURIComponent(busca)}` : ''));
+  return `
+  <label class="busca lead"><input id="q" value="${esc(busca)}" placeholder="Buscar un artículo" autocomplete="off"></label>
+  ${d.items.length ? `<div class="card lista sep">${d.items.map((i) => {
+    const sube = i.promedio_base && i.ultimo_base ? ((i.ultimo_base - i.promedio_base) / i.promedio_base) * 100 : 0;
+    const cls = Math.abs(sube) < 3 ? 'igual' : sube > 0 ? 'sube' : 'baja';
+    return `<button class="fila" data-item="${i.id}">
+      <span class="fila-t"><b>${esc(i.nombre)}</b>
+        <span class="meta">${i.compras} compra${i.compras === 1 ? '' : 's'} · ${money(i.gasto || 0)} en total · ${hace(i.ultima)}</span></span>
+      <span class="fila-v"><span class="v tnum">${money2(i.ultimo_precio || 0)}</span>
+        <span class="base">${i.factor > 1 ? `${money2(i.ultimo_base || 0)}/${esc(i.unidad_base)}` : ''}</span>
+        ${i.compras > 2 ? `<span class="delta ${cls}">${sube > 0 ? '+' : ''}${Math.round(sube)}%</span>` : ''}</span>
+    </button>`; }).join('')}</div>`
+  : `<div class="card sep"><div class="vacio chico"><svg class="i" viewBox="0 0 24 24">${ICONOS.precios}</svg>
+      <b>Todavía no hay precios</b><span>Carga las facturas y el catálogo se arma solo.</span></div></div>`}`;
+}
+
+async function abreItem(id) {
+  const d = await api(`items/${id}`);
+  const max = Math.max(...d.compras.map((c) => c.precio_base || 0), 1);
+  const prov = new Map();
+  for (const c of d.compras) prov.set(c.emisor_nombre, (prov.get(c.emisor_nombre) || 0) + c.importe);
+  hoja(esc(d.item.nombre), `
+    <div class="precio"><b>${money2(d.compras.at(-1)?.valor_unitario || 0)}</b>
+      ${d.item.factor > 1 ? `<span class="base">${money2(d.compras.at(-1)?.precio_base || 0)} por ${esc(d.item.unidad_base)}</span>` : ''}</div>
+    <p class="note">${d.compras.length} compras · clave SAT ${esc(d.item.clave_prodserv || '—')}</p>
+    <div class="chispa">${d.compras.map((c, i, a) =>
+      `<i style="height:${Math.max(4, ((c.precio_base || 0) / max) * 100)}%" class="${i === a.length - 1 ? 'ult' : ''}"></i>`).join('')}</div>
+    <div class="sec"><small>${fecha(d.compras[0]?.fecha)}</small><small>${fecha(d.compras.at(-1)?.fecha)}</small></div>
+
+    <h3 class="sep">Quién nos lo vende</h3>
+    <div class="card lista">${[...prov.entries()].sort((a, b) => b[1] - a[1]).map(([n, m]) => `
+      <div class="fila plano"><span class="fila-t"><b>${esc(n || '—')}</b></span>
+        <span class="fila-v"><span class="v tnum">${money(m)}</span></span></div>`).join('')}</div>
+
+    <h3 class="sep">Cada compra</h3>
+    <div class="card lista">${d.compras.slice().reverse().map((c) => `
+      <div class="fila plano"><span class="fila-t"><b>${fecha(c.fecha)}</b>
+        <span class="meta">${c.cantidad} × ${money2(c.valor_unitario)}${d.item.factor > 1 ? ` · ${money2(c.precio_base)}/${esc(d.item.unidad_base)}` : ''}</span>
+        <span class="meta">${esc(c.emisor_nombre || '')}</span></span>
+        <span class="fila-v"><span class="v tnum">${money(c.importe)}</span></span></div>`).join('')}</div>
+    ${d.item.factor_fuente === 'auto' && d.item.factor > 1 ? `
+      <p class="note sep">El tamaño (${d.item.factor} ${esc(d.item.unidad_base)}) se leyó de la descripción de la factura. Si está mal, corrígelo para que el precio por ${esc(d.item.unidad_base)} sirva.</p>` : ''}`);
+}
+
+// ---------- banderas ----------
+async function vistaBanderas() {
+  const d = await api('banderas');
+  if (!d.banderas.length) return `<div class="card"><div class="vacio">
+    <svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+    <b>Nada que revisar</b><span>Ninguna factura ni requisición levantó bandera.</span></div></div>`;
+  return `<div style="display:grid;gap:10px">${d.banderas.map((b) => `
+    <button class="card bandera ${esc(b.severidad)}" data-bandera="${b.id}" style="text-align:left;width:100%;cursor:pointer">
+      <div class="head"><div><span class="sev ${esc(b.severidad)}">${esc(b.severidad)}</span>
+        <h2 style="margin-top:2px">${esc(b.titulo)}</h2></div>
+        ${b.monto ? `<span class="v tnum">${money(b.monto)}</span>` : ''}</div>
+      <p class="note">${esc(b.detalle || '')}</p>
+      ${b.emisor_nombre ? `<p class="note sep"><b>${esc(b.emisor_nombre)}</b> · ${fecha(b.cfdi_fecha)}</p>` : ''}
+    </button>`).join('')}</div>`;
+}
+
+async function abreBandera(id) {
+  const d = await api('banderas');
+  const b = d.banderas.find((x) => x.id === Number(id));
+  if (!b) return;
+  hoja(b.titulo, `
+    <span class="sev ${esc(b.severidad)}">${esc(b.severidad)}</span>
+    <p class="sep">${esc(b.detalle || '')}</p>
+    ${b.emisor_nombre ? `<p class="note sep">${esc(b.emisor_nombre)} · ${fecha(b.cfdi_fecha)}${b.monto ? ` · ${money2(b.monto)}` : ''}</p>` : ''}
+    ${b.uuid ? `<p class="note mono sep">${esc(b.uuid)}</p>` : ''}
+    <label class="sep"><span>Qué pasó <span class="opc">opcional</span></span><input id="nota-ban" placeholder="Ya pedí la refactura"></label>
+    <div class="botones sep" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button class="btn" data-ban="ignorada" data-id="${b.id}">No aplica</button>
+      <button class="btn pri" data-ban="revisada" data-id="${b.id}">Ya la revisé</button>
+    </div>`);
+}
+
+// ---------- ajustes e ingesta ----------
+function hojaAjustes() {
+  hoja('Cargar facturas y ajustes', `
+    <h3>El dump de XMLs</h3>
+    <p class="note">Sube el .zip que manda el contador. Se lee factura por factura: las repetidas se ignoran solas.</p>
+    <label class="foto-campo sep"><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+      <span>Escoger el .zip<i>o un solo archivo .xml</i></span><input type="file" id="zip" accept=".zip,.xml"></label>
+    <div id="prog" hidden><div class="progreso"><i id="prog-b" style="width:0%"></i></div><p class="note" id="prog-t"></p></div>
+
+    <h3 class="sep">Umbrales</h3>
+    <label class="sep"><span>Se aprueba sola hasta</span><input id="a1" type="number" value="${S.ajustes.umbral_auto}"></label>
+    <label class="sep"><span>Arriba de esto lo aprueba dirección</span><input id="a2" type="number" value="${S.ajustes.umbral_direccion}"></label>
+    <label class="sep"><span>Avisar si un precio sube más de (%)</span><input id="a3" type="number" value="${S.ajustes.alza_pct}"></label>
+    <button class="btn ancho sep" id="guardar-aj">Guardar umbrales</button>
+    <button class="btn ancho sep" id="repaso">Revisar toda la base ahora</button>`);
+}
+
+async function subeDump(file) {
+  const prog = $('#prog'), barra = $('#prog-b'), txt = $('#prog-t');
+  prog.hidden = false; txt.textContent = 'Subiendo…'; barra.style.width = '4%';
+
+  if (file.name.toLowerCase().endsWith('.xml')) {
+    const r = await api('ingesta/xml', { method: 'POST', body: JSON.stringify({ xml: await file.text(), archivo: file.name }) });
+    barra.style.width = '100%';
+    txt.textContent = r.estado === 'nuevo' ? `Lista: ${r.header.emisor_nombre}, ${money2(r.header.total)}` : `Esa factura ya estaba (${r.estado}).`;
+    return carga();
+  }
+
+  const { key } = await fetch('api/ingesta/archivo', { method: 'PUT', body: file }).then((r) => r.json());
+  let desde = 0, tot = { nuevos: 0, duplicados: 0, errores: 0, ajenos: 0, banderas: 0 };
+  for (;;) {
+    const r = await api('ingesta/procesar', { method: 'POST', body: JSON.stringify({ key, desde, limite: 250 }) });
+    for (const k of Object.keys(tot)) tot[k] += r[k] || 0;
+    desde = r.siguiente ?? desde;
+    txt.textContent = `${(tot.nuevos + tot.duplicados).toLocaleString('es-MX')} facturas leídas · ${tot.nuevos.toLocaleString('es-MX')} nuevas`;
+    barra.style.width = r.fin ? '100%' : `${Math.min(95, 4 + (desde % 5000) / 55)}%`;
+    if (r.fin) break;
+  }
+  txt.textContent = `Listo: ${tot.nuevos.toLocaleString('es-MX')} facturas nuevas, ${tot.duplicados.toLocaleString('es-MX')} repetidas, ` +
+    `${tot.ajenos} de otro RFC, ${tot.errores} ilegibles. ${tot.banderas} banderas.`;
+  await api('ingesta/repaso', { method: 'POST' }).catch(() => {});
+  await carga();
+}
+
+// ---------- shell ----------
+function hoja(titulo, html) {
+  const d = $('#dlg');
+  d.innerHTML = `<div class="hoja-cab"><h2 id="dlg-t">${titulo}</h2>
+    <button class="ico" data-cerrar aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="hoja-cuerpo" style="padding:0 16px 24px;overflow:auto">${html}</div>`;
+  d.showModal();
+}
+
+async function carga() {
+  try {
+    const e = await api('estado');
+    S.yo = e.yo; S.ajustes = e.ajustes; S.estado = e;
+    $('.avatar').textContent = (e.yo.nombre || '?')[0].toUpperCase();
+  } catch (err) {
+    $('#main').innerHTML = `<div class="card"><div class="vacio"><b>No pude entrar</b><span>${esc(err.message)}</span></div></div>`;
+    return;
+  }
+  await pinta();
+}
+
+async function pinta() {
+  const v = S.vista;
+  $('#titulo').textContent = { inicio: 'Requisa', requisiciones: 'Requisiciones', precios: 'Precios', banderas: 'Banderas' }[v];
+  $('#sub').textContent = v === 'precios' && S.estado.facturas.n
+    ? `${S.estado.facturas.n.toLocaleString('es-MX')} facturas desde ${fecha(S.estado.facturas.desde)}` : '';
+  $('#fab').hidden = v !== 'requisiciones' && v !== 'inicio';
+  pintaTabs();
+  try {
+    $('#main').innerHTML = await { inicio: vistaInicio, requisiciones: vistaRequisiciones, precios: vistaPrecios, banderas: vistaBanderas }[v]();
+  } catch (e) {
+    $('#main').innerHTML = `<div class="card"><div class="vacio"><b>No cargó</b><span>${esc(e.message)}</span></div></div>`;
+  }
+}
+
+addEventListener('hashchange', () => { S.vista = location.hash.slice(1) || 'inicio'; pinta(); });
+
+document.addEventListener('click', async (ev) => {
+  const t = ev.target;
+  if (t.closest('[data-cerrar]')) return $('#dlg').close();
+  if (t.id === 'fab' || t.closest('#fab')) return hojaNueva();
+  if (t.id === 'ir-ajustes') return hojaAjustes();
+
+  const req = t.closest('[data-req]'); if (req) return abreRequisicion(req.dataset.req);
+  const item = t.closest('[data-item]'); if (item) return abreItem(item.dataset.item);
+  const ban = t.closest('[data-bandera]'); if (ban) return abreBandera(ban.dataset.bandera);
+
+  const f = t.closest('[data-filtro]');
+  if (f) { filtroEstado = f.dataset.filtro; return pinta(); }
+
+  const dec = t.closest('[data-dec]');
+  if (dec) {
+    dec.disabled = true;
+    try {
+      await api(`requisiciones/${dec.dataset.id}/${dec.dataset.dec}`, { method: 'POST',
+        body: JSON.stringify({ nota: $('#nota-dec')?.value || '' }) });
+      $('#dlg').close(); toast('Listo', 'ok'); await carga();
+    } catch (e) { toast(e.message, 'mal'); dec.disabled = false; }
+  }
+
+  const bd = t.closest('[data-ban]');
+  if (bd) {
+    try {
+      await api(`banderas/${bd.dataset.id}`, { method: 'POST', body: JSON.stringify({ estado: bd.dataset.ban, nota: $('#nota-ban')?.value || '' }) });
+      $('#dlg').close(); toast('Listo', 'ok'); await carga();
+    } catch (e) { toast(e.message, 'mal'); }
+  }
+
+  if (t.id === 'guardar-aj') {
+    try {
+      await api('ajustes', { method: 'PUT', body: JSON.stringify({
+        umbral_auto: $('#a1').value, umbral_direccion: $('#a2').value, alza_pct: $('#a3').value }) });
+      toast('Guardado', 'ok'); await carga();
+    } catch (e) { toast(e.message, 'mal'); }
+  }
+  if (t.id === 'repaso') {
+    t.disabled = true; toast('Revisando…');
+    try { const r = await api('ingesta/repaso', { method: 'POST' }); toast(`${r.banderas} banderas`, 'ok'); await carga(); }
+    catch (e) { toast(e.message, 'mal'); } finally { t.disabled = false; }
+  }
+});
+
+document.addEventListener('change', (ev) => {
+  if (ev.target.id === 'zip' && ev.target.files[0]) subeDump(ev.target.files[0]).catch((e) => toast(e.message, 'mal'));
+});
+document.addEventListener('input', (ev) => {
+  if (ev.target.id === 'q') { busca = ev.target.value; clearTimeout(pinta._t); pinta._t = setTimeout(pinta, 250); }
+});
+
+S.vista = location.hash.slice(1) || 'inicio';
+carga();

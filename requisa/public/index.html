@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F1EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Requisa">
+<title>Requisa · Dos Búhos</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<script>/* Relative asset and API paths need the trailing slash (/requisa/ behind the Hub). */ if (!location.pathname.endsWith('/')) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+<link rel="preload" href="fonts/geist-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/theme.css?app=requisa">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="requisa.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#inicio" aria-label="Inicio"><img class="logo" src="logo.svg" alt="" width="30" height="30"></a>
+  <button class="ico" id="atras" aria-label="Volver" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="ttl"><h1 id="titulo">Requisa</h1><p id="sub"></p></div>
+  <button class="perfil-btn" id="cuenta" aria-label="Tu cuenta"><span class="avatar">·</span></button>
+</header>
+<main id="main"><div class="skel"><div class="card"><span></span><span></span><span></span></div></div></main>
+<button class="fab" id="fab" aria-label="Nueva requisición" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<nav class="tabs" id="tabs" aria-label="Secciones"></nav>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "name": "requisa",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  // Phone app (static). The Worker answers /api/* only.
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // Requisiciones, the CFDI ledger with its line items, the item catalog, suppliers and the banderas.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "requisa", "database_id": "9ffee56f-be1e-459a-8f81-856bd3abdae4", "migrations_dir": "migrations" }
+  ],
+  // Where a multi-year XML dump is parked while it is processed in slices, and scanned facturas.
+  "r2_buckets": [{ "binding": "DUMPS", "bucket_name": "requisa-dumps" }],
+  // The Hub's session secret from the account Secrets Store: checks that requests really come from the Hub.
+  "secrets_store_secrets": [
+    { "binding": "HUB_SESSION_SECRET", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "HUB_SESSION_SECRET" }
+  ],
+  // The id of the deployed version, so an open tab can tell that a newer one is live.
+  "version_metadata": { "binding": "VERSION" },
+  // UTC. San Miguel is UTC-6: 09:40 UTC = 3:40 am. Nightly pass over the ledger for price and payment flags.
+  "triggers": { "crons": ["40 9 * * *"] },
+  "vars": {
+    "TZ": "America/Mexico_City",
+    // Only CFDIs issued to this RFC are filed; anything else in a dump is counted as "ajeno" and skipped.
+    "RFC_EMPRESA": "CDB201214N74",
+    // Dirección: approves anything, uploads the dump, edits the thresholds.
+    "DUENO_EMAILS": "cabosari@dosbuhos.com",
+    // Jefes de área: approve between the two thresholds, edit the catalog, close requisiciones.
+    "JEFE_EMAILS": "",
+    // Compras: the people who actually buy and attach the factura.
+    "COMPRAS_EMAILS": ""
+  }
+  // Secrets (Worker → Settings → Variables and Secrets):
+  //   None. HUB_SECRET comes from HUB_SESSION_SECRET in the Secrets Store.
+}

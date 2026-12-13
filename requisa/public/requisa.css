@@ -1,0 +1,38 @@
+/* Only what app.css does not already carry. Everything else comes from the shared system. */
+
+/* A price with its comparable unit under it: $1,100 the sack, $55 the kilo. The kilo is the number
+   that travels between vendors, so it gets its own line rather than a cramped side column. */
+.precio { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.precio b { font-size: 1.12rem; font-weight: 600; letter-spacing: -.015em; }
+.precio .base { font-size: .82rem; color: var(--muted); font-weight: 500; }
+.delta { font-size: .78rem; font-weight: 600; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+.delta.sube { color: var(--bad); background: var(--bad-soft); }
+.delta.baja { color: var(--ok); background: var(--ok-soft); }
+.delta.igual { color: var(--muted); background: var(--soft); }
+
+/* Sparkline of what we have paid per base unit over time. Bars, not a line: at six to twenty
+   purchases a line invents a trend that is not there. */
+.chispa { display: flex; align-items: flex-end; gap: 2px; height: 34px; margin-top: 8px; }
+.chispa i { flex: 1; min-width: 2px; background: var(--ink-muted); border-radius: 2px 2px 0 0; display: block; }
+.chispa i.ult { background: var(--accent); }
+
+/* A bandera. The colour is doubled by the word, never used alone. */
+.bandera { border-left: 3px solid var(--rule); }
+.bandera.alta { border-left-color: var(--bad); }
+.bandera.media { border-left-color: var(--warn); }
+.bandera.baja { border-left-color: var(--ink-muted); }
+.sev { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.sev.alta { color: var(--bad); } .sev.media { color: var(--warn); } .sev.baja { color: var(--muted); }
+
+/* Ingest progress. One bar, one sentence, no spinner theatre. */
+.progreso { height: 8px; border-radius: 999px; background: var(--soft); overflow: hidden; margin: 10px 0 6px; }
+.progreso i { display: block; height: 100%; background: var(--accent); transition: width .25s ease; }
+
+/* The requisición lines being built, one row each, full width. */
+.renglon { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.renglon:last-child { border-bottom: 0; }
+.renglon .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.renglon .quitar { justify-self: start; }
+
+/* The shared sheet labels its FAB "Registrar"; here it opens a requisición. */
+.fab::after { content: 'Requisición'; }
