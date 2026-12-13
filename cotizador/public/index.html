@@ -324,6 +324,15 @@
   .wr span{color:#4a423b}
   .wr em{font-style:normal;white-space:nowrap;color:var(--ink);font-variant-numeric:tabular-nums}
   .whyf{font-size:12px;color:var(--muted);padding-top:9px}
+
+  /* food & drink photo headers in "La mesa y la barra" */
+  .ban{position:relative;height:128px;background:#2b1a20 center/cover no-repeat;margin:16px 0 0;display:flex;flex-direction:column;justify-content:flex-end;padding:10px 14px 11px;color:#fff}
+  .ban:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 25%,rgba(40,14,26,.86) 100%)}
+  .ban b,.ban span{position:relative}
+  .ban b{font-family:"Cormorant Garamond",Georgia,serif;font-size:24px;font-weight:500;line-height:1.05}
+  .ban span{font-size:12.5px;opacity:.92;margin-top:3px}
+  .ban em{font-style:normal;color:#e6cfa0}
+  .ban + .tiles{border-top:0}
 </style>
 </head>
 <body>
@@ -384,10 +393,10 @@
     <section class="blk">
       <h2 class="hq"><button type="button" class="q" onclick="why('mesa', this)" aria-label="Cómo se calcula" aria-expanded="false">?</button><i>4</i>La mesa y la barra<small>Por persona, más IVA · la propina va aparte</small></h2>
       <div class="whyb" id="why_mesa" hidden></div>
-      <div class="lbl">Menú</div>
+      <div class="ban" style="background-image:url(/img/fb-maridaje.jpg)"><b>Menú</b><span>Tres tiempos de nuestra cocina, o parrillada al centro</span></div>
       <div class="tiles" data-for="fb_menu"></div>
       <select id="fb_menu" class="vh" tabindex="-1" aria-hidden="true"><option value="">Sin menú</option><option value="342">Menú Esencial · tres tiempos · $342</option><option value="470">Menú Selección · tres tiempos · $470</option><option value="640">Menú Reserva · tres tiempos · $640</option><option value="412.29">Parrillada de la huerta · $412</option><option value="637.18">Parrillada fuego y bodega · $637</option></select>
-      <div class="lbl">Barra libre <span id="bar_hint"></span></div>
+      <div class="ban" style="background-image:url(/img/fb-vinos.jpg)"><b>Barra libre</b><span>Nuestros vinos y cerveza <em id="bar_hint"></em></span></div>
       <div class="tiles t3" id="bar_tiles"></div>
       <select id="fb_bar" class="vh" tabindex="-1" aria-hidden="true"><option>Sin barra libre</option><option>3 horas · estándar</option><option>3 horas · Gran Reserva</option><option>4 horas · estándar</option><option>4 horas · Gran Reserva</option><option>5 horas · estándar</option><option>5 horas · Gran Reserva</option><option>6 horas · estándar</option><option>6 horas · Gran Reserva</option><option>7 horas · estándar</option><option>7 horas · Gran Reserva</option><option>8 horas · estándar</option><option>8 horas · Gran Reserva</option></select>
       <div class="lbl">Bienvenida</div>
@@ -601,8 +610,8 @@ function aparte(F, ST) {
   const L = [], nota = [], prov = Q.linoNombre ? Q.linoNombre : "nuestro proveedor";
   if (F.tip) { L.push([`Propina para el equipo · ${Q.propina} % del consumo`, m(F.tip)]);
     nota.push("La propina se entrega en efectivo al coordinador de Dos Búhos el día del evento o hasta 3 días antes. No se factura ni forma parte del pago a Dos Búhos."); }
-  if (ST.lino) { L.push([`Meseros${ST.bar ? " y barra" : ""} · ${ST.lino} × ${ST.H} h × ${m(Q.linoHora)} · estimado`, m(ST.lino * ST.H * Q.linoHora)]);
-    nota.push(`Meseros${ST.bar ? " y barra" : ""} los contrata y paga usted directamente con ${prov}; el monto es un estimado, montaje incluido.`); }
+  if (ST.lino) { L.push([`Meseros${ST.bar ? " y barra" : ""} de banquete · ${ST.lino} × ${ST.H} h × ${m(Q.linoHora)} · estimado`, m(ST.lino * ST.H * Q.linoHora)]);
+    nota.push(`El servicio a la mesa${ST.bar ? " y la barra" : ""} lo dan meseros profesionales de banquete, el equipo con el que trabajamos en cada evento. Nosotros los convocamos y los coordinamos el día del evento; usted les paga directamente, sin intermediarios ni comisión. El monto es un estimado, montaje incluido.`); }
   return { lines: L, nota: nota.join(" "), check: F.tip ? "Acepto la propina para el equipo" : "" };
 }
 
@@ -696,7 +705,7 @@ const PRESETS = [
   { k: "cena", t: "Cena servida", s: "Tres tiempos y barra libre", img: "bodega-arte-ui.jpg", menu: "470", bar: "est", copa: 0, bot: 0, sp: "bodega" },
   { k: "coctel", t: "Cóctel", s: "Canapés, botanera y barra", img: "wedding-toast.jpg", menu: "", bar: "est", copa: 0, bot: 5, sp: "garden" },
   { k: "parrillada", t: "Parrillada", s: "Al carbón, para compartir", img: "hacienda.jpg", menu: "412.29", bar: "est", copa: 0, bot: 0, sp: "garden" },
-  { k: "comida", t: "Comida en el restaurante", s: "Horario regular, sin renta", img: "lunch-table.jpg", menu: "342", bar: "", copa: 2, bot: 0, sp: "rest", force: true },
+  { k: "comida", t: "Comida en el restaurante", s: "Horario regular, sin renta", img: "fb-comida.jpg", menu: "342", bar: "", copa: 2, bot: 0, sp: "rest", force: true },
   { k: "recorrido", t: "Recorrido y cata", s: "Viñedo, bodega y copas", img: "recorrido.jpg", menu: "", bar: "", copa: 2, bot: 0, tour: true },
 ];
 const TILES = {
@@ -881,7 +890,7 @@ function spaceText(S) {
   const SN = { bodega: "La Bodega de Arte", garden: "El Winegarden" };
   if (S.s === "rest") return "Una mesa en nuestro restaurante, en horario regular, hasta 3 horas.";
   if (!S.s) return "";
-  return (S.est ? `La hacienda completa en exclusiva, con ${SN[S.s].toLowerCase()} como espacio principal` : `${SN[S.s]} en exclusiva para su grupo`) + `, abierta fuera de nuestro horario regular · ${S.h || 3} horas.\n\nEquipo de servicio de Dos Búhos durante todo el evento, con montaje y cierre. Estacionamiento y sanitarios atendidos; mobiliario, mantelería, cristalería y vajilla, y coordinación en sitio.` + (S.desc ? "\n\nCon cortesía de la casa en la renta del espacio." : "");
+  return (S.est ? `La hacienda completa en exclusiva, con ${SN[S.s].toLowerCase()} como espacio principal` : `${SN[S.s]} en exclusiva para su grupo`) + `, abierta fuera de nuestro horario regular · ${S.h || 3} horas.\n\nCoordinación de Dos Búhos de principio a fin, con montaje y cierre. Estacionamiento y sanitarios atendidos; mobiliario, mantelería, cristalería y vajilla.` + (S.desc ? "\n\nCon cortesía de la casa en la renta del espacio." : "");
 }
 function showProp() {
   const { F, S, ST, grand, pax } = recalc();

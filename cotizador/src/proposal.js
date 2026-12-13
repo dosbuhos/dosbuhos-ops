@@ -34,7 +34,7 @@ export function proposalHTML(d, base, note) {
   const hasTour = (d.it || []).some(r => /recorrido/i.test(r[1]));
   const lines = (L) => (L || []).map(([a, b, k]) => `<div class="ln ${k || ''}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('');
   const incl = d.space?.key && d.space.key !== 'rest'
-    ? ['Equipo de servicio de Dos Búhos, con montaje y cierre', 'Mobiliario, mantelería y vajilla', 'Cristalería de la casa', 'Coordinación en sitio', 'Estacionamiento atendido', 'Sanitarios atendidos', `${d.space.hrs || 3} horas de evento`]
+    ? ['Coordinación de Dos Búhos de principio a fin', 'Nuestra cocina, con montaje y cierre', 'Mobiliario, mantelería y vajilla', 'Cristalería de la casa', 'Estacionamiento atendido', 'Sanitarios atendidos', `${d.space.hrs || 3} horas de evento`]
     : d.space?.key === 'rest' ? ['Mesa reservada en horario regular', 'Hasta 3 horas', 'Servicio de nuestro equipo'] : [];
   const pageHead = (k) => `<div class="ph"><img src="${LOGO_DARK}" alt="Dos Búhos"><span>${esc(k)}</span></div>`;
   const pages = d.contrato ? 4 : 3;
