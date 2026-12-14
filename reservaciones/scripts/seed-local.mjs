@@ -40,6 +40,9 @@ const MESAS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'ARC1', 'ARC2', '
 const NOMBRES = ['Ana', 'Luis', 'María', 'Jorge', 'Sofía', 'Diego', 'Lucía', 'Andrés', 'Paula', 'Emilio', 'Carmen', 'Rafael', 'Elena', 'Tomás', 'Julia', 'Héctor', 'Karen', 'Mark', 'Susan', 'Peter'];
 const APELLIDOS = ['Prueba', 'Inventado', 'Demostración', 'Ejemplo Ruiz', 'Muestra', 'De la Finca', 'Sample', 'Tester', 'Ficticia', 'Modelo'];
 const EXP_OT = [['796500', 70000], ['842882', 45000], ['793495', 195000], ['793530', 97750]];
+const PIDEN = ['Alergia a las nueces', 'Mesa en la sombra, por favor', 'Vegetarian menu for two of us', 'Silla alta para bebé', 'Venimos con un perro pequeño'];
+const OCASIONES = ['Cumpleaños', 'Aniversario', 'Ocasión especial', 'Comida de negocios'];
+const NOTAS = ['Socio del Club de Vinos', 'Viene con el grupo de la boda Prueba', 'Rezdy R123 - Visita guiada. Ver pago en Rezdy; no cobrar aquí.'];
 
 const growth = [], propia = [];
 
@@ -95,7 +98,10 @@ for (let f = '2026-09-02'; f <= mas(hoy, 28); f = mas(f, 1)) {
     const llego = estado === 'completed' && azar() < 0.75 ? at + entre(-12, 18) * 60_000 : null, sentado = llego ? llego + entre(0, 15) * 60_000 : null, salio = sentado && azar() < 0.8 ? sentado + entre(55, 150) * 60_000 : null;
     const id = String(++conf);
     growth.push(`INSERT INTO ot_reservations (confirmation_id, created_at, created_date, scheduled_at, service_date, party_size, origin, status, status_rank, status_at, table_name, arrived_at, seated_at, done_at, pos_total_minor, currency, updated_at) VALUES ${fila(id, creada, new Date(creada - OFF).toISOString().slice(0, 10), at, f, personas, azar() < 0.73 ? 'web' : 'phone', estado, 3, at, azar() < 0.04 ? '' : uno(MESAS), llego, sentado, salio, null, '', ahora - entre(2, 25) * 60_000)};`);
-    if (azar() < 0.93) propia.push(`INSERT INTO guests (confirmation_id, first_name, last_name, email, phone, service_date, event_at, updated_at) VALUES ${fila(id, uno(NOMBRES), uno(APELLIDOS), azar() < 0.85 ? `huesped${conf}@example.com` : '', azar() < 0.9 ? `+52 415 555 01${String(entre(0, 99)).padStart(2, '0')}` : '', f, creada, ahora)};`);
+    // Some bookings carry what the guest asked for, an occasion or a host's note (in production Klaviyo's Reservation
+    // records bring them, src/registros.js). Picked by the confirmation number, so the rest of the data stays the same.
+    const pide = conf % 6 === 0 ? PIDEN[conf % PIDEN.length] : '', ocasion = conf % 8 === 3 ? OCASIONES[conf % OCASIONES.length] : '', nota = conf % 13 === 5 ? NOTAS[conf % NOTAS.length] : '';
+    if (azar() < 0.93) propia.push(`INSERT INTO guests (confirmation_id, first_name, last_name, email, phone, service_date, event_at, updated_at, notes, occasion, request) VALUES ${fila(id, uno(NOMBRES), uno(APELLIDOS), azar() < 0.85 ? `huesped${conf}@example.com` : '', azar() < 0.9 ? `+52 415 555 01${String(entre(0, 99)).padStart(2, '0')}` : '', f, creada, ahora, nota, ocasion, pide)};`);
     // About a third are prepaid experiences booked on the hour.
     if (mm === '00' && estado !== 'cancelled' && azar() < 0.45) { const [exp, precio] = uno(EXP_OT); growth.push(cargo(f, hora, personas * precio + (azar() < 0.25 ? Math.round(personas * precio * 0.05) : 0), exp, creada)); }
   }
@@ -103,6 +109,20 @@ for (let f = '2026-09-02'; f <= mas(hoy, 28); f = mas(f, 1)) {
   if (f > hoy && azar() < 0.5) growth.push(cargo(f, uno(['11:00', '12:00', '14:00']), uno([140000, 90000, 390000]), uno(['796500', '842882', '793495']), ms(mas(hoy, -4), '12:00')));
   if (azar() < 0.05) growth.push(cargo(f, '13:00', 140000, '796500', ms(mas(f, -3), '12:00'), 140000));
 }
+// ---- Groups taken by phone with no number on file, further ahead: what "Por resolver" asks the hosts to chase.
+// (Phone bookings without contact get an empty guest row from the records, so "no phone" is known, not missing.)
+{
+  const lejos = [[11, '13:00', 10, 'Grupo', 'Ficticio', ''], [16, '14:00', 8, 'Empresa', 'Inventada', 'eventos@example.com'], [23, '13:30', 19, '', '', '']];
+  for (const [dias, hora, personas, nombre, apellido, correo] of lejos) {
+    let f = mas(hoy, dias); while (!abierto(f)) f = mas(f, 1);
+    const id = `ko-local${dias}`, at = ms(f, hora), creada = ms(mas(hoy, -3), '11:20');
+    growth.push(`INSERT INTO ot_reservations (confirmation_id, kv_ref, created_at, created_date, scheduled_at, service_date, party_size, origin, status, status_rank, status_at, table_name, arrived_at, seated_at, done_at, pos_total_minor, currency, updated_at) VALUES ${fila(id, `1258120-local${dias}`, creada, mas(hoy, -3), at, f, personas, 'phone', 'created', 1, creada, 'M8', null, null, null, null, '', ahora - 4 * 60_000)};`);
+    propia.push(`INSERT INTO guests (confirmation_id, first_name, last_name, email, phone, service_date, event_at, updated_at, notes, occasion, request) VALUES ${fila(id, nombre, apellido, correo, '', f, 0, ahora, '', '', '')};`);
+  }
+}
+// The Klaviyo connection read a couple of minutes ago: what the screen's "actualizadas hace…" goes by.
+growth.push(`UPDATE connections SET health = 'connected', last_success_at = ${ahora - 2 * 60_000}, updated_at = ${ahora} WHERE id = 'conn_klaviyo';`);
+
 function cargo(f, hora, monto, exp, creado, reembolso = 0) {
   return `INSERT INTO stripe_payments (id, created_at, local_date, currency, amount_minor, refunded_minor, status, disputed, source, kind, experience_id, platform, service_date, service_time, booking_ref, card_country, application, fetched_at) VALUES ${fila(`ch_local${++ch}`, creado, new Date(creado - OFF).toISOString().slice(0, 10), 'MXN', monto, reembolso, 'succeeded', 0, 'opentable', 'experiences', exp, 'Diner Web', f, hora, '', 'MX', '', ahora)};`;
 }

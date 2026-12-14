@@ -32,9 +32,10 @@
     // OAuth client secret of "Pulso - correo Bodega": full read of bodega.dosbuhos@gmail.com after its one-time sign-in (src/bodega.js).
     { "binding": "GMAIL_OAUTH_SECRET", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "GMAIL_OAUTH_SECRET" }
   ],
-  // UTC, every 15 minutes: read new guests from Klaviyo and delete those whose visit was more than 90 days ago.
-  // The :04 run each hour also reads and grades the bots' conversations (src/conversaciones.js).
-  "triggers": { "crons": ["4,19,34,49 * * * *"] },
+  // UTC, every 5 minutes: read the guests of new reservations from Klaviyo (through growth). The quarter-hour runs
+  // (:04, :19, :34, :49) also read each booking's request, notes and occasion (src/registros.js) and do the heavier
+  // jobs; the :04 run each hour reads and grades the bots' conversations (src/conversaciones.js).
+  "triggers": { "crons": ["4,9,14,19,24,29,34,39,44,49,54,59 * * * *"] },
   "vars": {
     // Always admins here, besides Hub admins (comma separated): they see sales and can start a guest read by hand.
     "ADMIN_EMAILS": "cabosari@dosbuhos.com",

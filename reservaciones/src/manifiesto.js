@@ -10,9 +10,10 @@ import { clima } from './clima.js';
 import { cuentasLigadas, sueltasPorDia } from './cuentas.js';
 import { pronostico, vinieron as quienesVinieron } from './pronostico.js';
 
-/** First day with complete reservations: the Klaviyo feed started on 22 Nov 2026, and the Guest Center import
- *  (scripts/importar-guestcenter.mjs, 24 Nov) filled in every booking, walk-in and guest from here on, future ones
- *  included. So the days ahead are no longer short, and repeat-guest history reaches back to this day. */
+/** First day with complete reservations: the Klaviyo feed started on 22 Nov 2026, and the Guest Center imports
+ *  (scripts/importar-guestcenter.mjs, 24 Nov to 14 Dec) filled in every booking, walk-in and guest from here on, future
+ *  ones included; since 14 Dec Klaviyo's Reservation records bring them all. So the days ahead are not short, and
+ *  repeat-guest history reaches back to this day. */
 export const FEED_DESDE = '2026-09-02';
 /** Nearly every booking is made within a few weeks of the visit; after this many days the warning stops. */
 const AVISO_DIAS = 60;
@@ -74,6 +75,31 @@ async function historial(env, reservas, huespedes) {
   return out;
 }
 
+/** Groups of this size or more, booked beyond the week on screen, get one notice when nobody can call them. */
+const GRUPO = 6;
+const GRUPOS_DIAS = 60;
+/**
+ * Groups booked after `hasta` (up to GRUPOS_DIAS ahead) that are still unconfirmed and have no phone on file: the page
+ * lists them once under "Por resolver" while there is time to find the number. The week on screen flags its own.
+ */
+async function gruposSinTelefono(env, hasta, hoy) {
+  const filas = await todos(env.GROWTH, `SELECT confirmation_id, service_date, scheduled_at, party_size FROM ot_reservations
+    WHERE service_date > ? AND service_date <= ? AND status = 'created' AND IFNULL(origin, '') <> 'walk-in' AND party_size >= ? ORDER BY scheduled_at, confirmation_id`, hasta, sumarDias(hoy, GRUPOS_DIAS), GRUPO);
+  if (!filas.length) return [];
+  const hs = await huespedesDe(env.DB, filas.map((r) => r.confirmation_id));
+  const out = [];
+  // Only once the guest's data has arrived: a booking read a minute ago is not "without a phone" yet.
+  for (const r of filas) {
+    const h = hs.get(r.confirmation_id); if (!h || telClave(h.phone)) continue;
+    const nombre = nombrePropio(`${h.first_name || ''} ${h.last_name || ''}`) || null;
+    // One group with two bookings that day (the visit, then lunch) is one group to call: the larger count stands.
+    const misma = nombre && out.find((x) => x.fecha === r.service_date && x.nombre === nombre);
+    if (misma) { misma.personas = Math.max(misma.personas || 0, r.party_size || 0); continue; }
+    out.push({ id: r.confirmation_id, fecha: r.service_date, hora: r.scheduled_at === null ? null : horaLocal(r.scheduled_at), personas: r.party_size, nombre, correo: !!correoClave(h.email) });
+  }
+  return out;
+}
+
 async function huespedesDe(db, ids) {
   const out = new Map();
   for (let i = 0; i < ids.length; i += 80) {
@@ -124,7 +150,9 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
     preciosConocidos(g, hoy, ahora),
     diasAbiertos(g, hoy, ahora),
     yo.ventas ? ventasDeLaSemana(g, desde, hasta, hoy, ahora) : null,
-    g.prepare("SELECT (SELECT MAX(updated_at) FROM ot_reservations WHERE confirmation_id NOT LIKE 'gc-%') AS reservas, (SELECT MAX(updated_at) FROM ot_reservations WHERE confirmation_id LIKE 'gc-%') AS guestcenter, (SELECT MAX(fetched_at) FROM pos_orders) AS ventas").first(),
+    // Reservations are as fresh as growth's last good read of Klaviyo (a quiet hour changes no row); until one is on
+    // record, the newest row stands in.
+    g.prepare("SELECT COALESCE((SELECT last_success_at FROM connections WHERE id = 'conn_klaviyo'), (SELECT MAX(updated_at) FROM ot_reservations)) AS reservas, (SELECT MAX(fetched_at) FROM pos_orders) AS ventas").first(),
     estadoSync(env.DB),
     clima(ahora),
     // Checks matched to visits by table and time (managers only: it is money).
@@ -133,8 +161,9 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
     quienesVinieron(g, desde, hasta, hoy).catch((e) => { console.log('vinieron', String(e)); return new Map(); }),
   ]);
   const sueltas = ligadas ? sueltasPorDia(ligadas, desde, hasta) : null;
-  // Walk-ins (imported from Guest Center, origin walk-in) are counted per day, never listed as reservations. One has a
-  // guest row only when the host typed a name or phone for it; with a phone or email it counts as contact captured.
+  // Walk-ins (origin walk-in, as the hosts log them in OpenTable) are counted per day, never listed as reservations.
+  // One has a guest row only when the host typed a phone or a note for it; with a phone or email it counts as contact
+  // captured.
   const vivasTodas = todasLasFilas.filter((r) => r.status !== 'cancelled');
   const huespedes = await huespedesDe(env.DB, vivasTodas.map((r) => r.confirmation_id));
   const alcanzable = (id) => { const h = huespedes.get(id); return !!h && !!(telClave(h.phone) || correoClave(h.email)); };
@@ -153,6 +182,8 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
   const futuros = rango(desde, hasta).filter((f) => f >= hoy);
   const esperado = await pronostico(g, futuros, hoy).catch((e) => { console.log('pronostico', String(e)); return new Map(); });
   const antes = await historial(env, reservas, huespedes);
+  // Only the week that has today in it asks about the groups further ahead.
+  const grupos = desde <= hoy && hoy <= hasta ? await gruposSinTelefono(env, hasta, hoy).catch((e) => { console.log('grupos', String(e)); return []; }) : [];
   const avisoHasta = sumarDias(FEED_DESDE, AVISO_DIAS);
 
   let sinHuesped = 0;
@@ -204,7 +235,8 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
     totales: { reservas: t('reservas'), personas: t('personas'), canceladas: t('canceladas'), noLlegaron: t('noLlegaron'), prepagos: dias.reduce((a, d) => a + d.prepagos.length, 0) },
     dias,
     feedDesde: FEED_DESDE,
-    fresco: { reservas: frescura?.reservas ?? null, guestcenter: frescura?.guestcenter ?? null, ventas: yo.ventas ? frescura?.ventas ?? null : undefined, huespedes: sync.bien, errorHuespedes: yo.admin ? sync.error : sync.error ? 'pendiente' : '' },
+    fresco: { reservas: frescura?.reservas ?? null, ventas: yo.ventas ? frescura?.ventas ?? null : undefined, huespedes: sync.bien, errorHuespedes: yo.admin ? sync.error : sync.error ? 'pendiente' : '' },
+    sinTelefono: grupos,
     sinHuesped, syncCorrio: sync.corrio,
   };
 }

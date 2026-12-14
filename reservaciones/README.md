@@ -37,11 +37,12 @@ Nothing is synced twice. The Growth Terminal already keeps everything in its D1 
 
 | Data | Table (database) | Kept fresh by |
 |---|---|---|
-| OpenTable reservations (through Klaviyo) | `ot_reservations` (growth) | growth, every 30 min |
+| OpenTable reservations (through Klaviyo) | `ot_reservations` (growth) | growth, every 5 min from 09:00 to 20:00 San Miguel time, every 30 min the rest of the day |
 | Parrot checks, items, payments | `pos_orders`, `pos_items`, `pos_payments` (growth) | growth, every 15 min |
 | Old point of sale, daily totals to Aug 2026 | `pos_daily_history` (growth) | loaded once |
 | Stripe prepayments of OpenTable experiences | `stripe_payments` (growth) | growth, every 15 min |
-| Guest name, phone, email per reservation | `guests` (reservaciones) | this app, every 15 min |
+| Guest name, phone, email per reservation | `guests` (reservaciones) | this app, every 5 min |
+| The guest's request, the host's visit notes, the occasion | `guests` (reservaciones) | this app, every 15 min (`src/registros.js`) |
 | Team inboxes' sent mail (headers only) | marks `conversaciones` "En contacto" | this app, hourly (`src/correo.js`) |
 | bodega.dosbuhos@gmail.com, full read | `conversaciones` (canal `correo`), `cuentas_correo` | this app, hourly (`src/bodega.js`) |
 
@@ -52,6 +53,23 @@ every three minutes when the manifest finds a reservation without a guest. Guest
 a returning guest must be recognised months later; the old 90-day purge is gone), and so are conversations with their
 contact. Names are stored and shown tidy (`src/texto.js`: "maggie bolin" → "Maggie Bolin"); notes get spacing and
 capitals fixed on the way out. Everyone the Hub lets in sees names and contact details.
+
+**Requests, notes and occasions.** The events only exist for guests with a Klaviyo profile and never carried what the
+guest asked for. Klaviyo's Reservation records do, for every booking: `src/registros.js` walks them on the quarter-hour
+cron through the same entrypoint (`records()`), and writes each booking's request, the host's visit notes and the
+occasion into `guests`, plus the phone or email when no event brought one. A booking that is not a walk-in always gets
+a row, even an empty one, so "OpenTable has no phone for this guest" is known and not just missing. The record is the
+booking as it stands (a request the guest removes goes away), except for bookings that came from a Guest Center import
+(`gc-`), whose imported notes an empty record never erases. Names never come from the records: they have none, so a
+phone booking taken without a name stays "Huésped sin nombre" until someone types it in OpenTable. The walk remembers
+its place in `guest_sync` (row `__registros__`).
+
+**No phone on file.** A booking still unconfirmed whose guest has no phone cannot be confirmed by WhatsApp, nor called
+when the table sits empty (2 to 13 Dec 2026: 5 of 23 such bookings did not show up, against 4 of 48 with a phone). The
+day's "Por resolver" lists them once per day (rule `sintel` in `public/reservas.js`), each card carries "Sin teléfono",
+and its sheet opens that day in OpenTable. Groups of 6 or more booked beyond the week on screen, up to 60 days ahead,
+come from the server (`sinTelefono` in `/api/semana`) as one item. Only bookings whose guest data has arrived count; the
+flag clears when the phone reaches OpenTable or the booking is confirmed there.
 
 **Bodega inbox.** The winery's old Gmail is read in full (scope `gmail.readonly`) after a one-time Google sign-in that an
 admin starts from `GET /api/correo/bodega` (it returns the link; Google returns to `/auth/gmail`, which checks the signed
@@ -71,13 +89,17 @@ reply in our voice. Until Google opens the Business Profile API, reviews come in
 dates, and `POST /api/resena/publicar` to post a reply. Local dev seeds made-up reviews and conversations
 (`scripts/seed-resenas.mjs`).
 
-**Scheduled runs.** Every 15 minutes: guests and grading of waiting chats. By quarter hour: :04 Chatbase, the team
-inboxes' sent mail and the Business Profile; :19 the bodega@ inbox; :34 and :49 up to 30 reviews.
+**Scheduled runs.** Every 5 minutes: the guests of new reservations. Every 15 minutes (:04, :19, :34, :49): requests,
+notes and occasions, and grading of waiting chats. By quarter hour: :04 Chatbase, the team inboxes' sent mail and the
+Business Profile; :19 the bodega@ inbox; :34 and :49 up to 30 reviews. The Reservas screen reads again every two
+minutes while it is open on the current week between 9:00 and 20:00 (any other time or screen, every five).
 
 ## What the screen is honest about
 
 - Missing data reads "sin dato", never 0. A day with no checks that was being recorded is a real zero ("sin servicio").
-- Walk-ins are not in the feed: the manifest is reservations only.
+- Walk-ins are counted per day ("sin reservar"), never listed as reservations.
+- "Reservaciones de OpenTable, actualizadas hace…" is growth's last good read of Klaviyo (`connections.conn_klaviyo`),
+  not the last time a row changed: a quiet hour still reads as fresh.
 - OpenTable was connected to Klaviyo on 2026-11-22 (`FEED_DESDE`). A reservation booked before that for a later date is
   absent until OpenTable sends another event for it, so for 60 days the days ahead carry a notice.
 - Tour or restaurant is not in the feed. Prepaid experiences are **estimated** from Stripe (`src/experiencias.js`): a
@@ -132,8 +154,9 @@ also see sales.
 - `GUESTS`: service binding to `growth`, entrypoint `KlaviyoGuests`. The growth Worker has to be deployed first.
 - `HUB_SESSION_SECRET`, `CHATBASE_API_KEY`, `ANTHROPIC_API_KEY`, `GMAIL_SA_KEY` (service account, team inboxes' headers), `GMAIL_OAUTH_SECRET` (OAuth client "Pulso - correo Bodega"): account Secrets Store.
 - Vars: `CHATBASE_AGENT_ID` (Tito Alba), `AI_MODEL` (grader, default `claude-sonnet-5-5`), `CORREO_BUZONES`, `GMAIL_OAUTH_CLIENT`.
-- Cron: every 15 minutes (guests); the :04 run also reads Chatbase's export endpoint (the only one that returns
-  widget, Instagram and Messenger chats); every run grades up to 25 waiting conversations, newest first. Transcripts and contacts are cleared after 120 days.
+- Cron: every 5 minutes (guests); the quarter-hour runs (:04, :19, :34, :49) do the rest. The :04 run also reads
+  Chatbase's export endpoint (the only one that returns widget, Instagram and Messenger chats); every quarter-hour run
+  grades up to 25 waiting conversations, newest first. Transcripts and contacts are cleared after 120 days.
 - Secrets on the Worker itself: none.
 
 ## Local
@@ -148,17 +171,25 @@ npm test           # node --test; the growth schema comes from ../growth/migrati
 In local dev `?hoy=2026-11-21` before the `#` pretends it is that day. The guest read needs the growth Worker, so
 locally it reports that it is missing; the seed provides made-up guests instead.
 
-## Guest Center import
+## Guest Center import (by hand, now and then)
 
-The Klaviyo feed misses bookings OpenTable never passes on (mostly phone and in-house), future bookings made before
+Since 14 Dec 2026 nothing depends on this import: growth reads every booking, walk-ins and phone bookings without
+contact included, from Klaviyo's Reservation records, and this app reads their requests and notes (above). The scheduled
+import is off. What only a Guest Center export still tells is whether an online booking came through OpenTable's network
+or our own site (`ot_reservations.booking_source`, for the "Red de OpenTable contra su sitio" card in Ventas), the name
+of a guest booked by phone with no contact, and bookings made before 22 Nov 2026 that nobody has touched since (they
+have no record in Klaviyo). The importer treats a booking known through its record (`ko-`) as already stored: it only
+adds its `booking_source`, and writes guests for `gc-` rows alone.
+
+The Klaviyo events miss bookings OpenTable never passes on (mostly phone and in-house), future bookings made before
 22 Nov 2026, and walk-ins. `scripts/importar-guestcenter.mjs` takes Guest Center's reservations export (Reporting →
 Reservations, all statuses, with the Created / Canceled / No-show / Seated / Finished / Last Updated columns) and the
 current rows (`FILAS_SQL` in the script), matches them by visit date and creation minute, and writes SQL with the
 sync's own upsert. Missing rows get a stable `gc-` id; walk-ins are stored with origin `walk-in` and shown here only as
 a per-day count. When the feed first brings a `gc-` reservation under its real number (same visit date and time, party size and
 creation minute), the sync deletes the copy (growth `klaviyo-reservations.ts`); the importer deletes a copy only when
-its export no longer accounts for it. Bookings entered in the same minute keep their own rows. Run it after each
-Guest Center export (a daily scheduled task is pending approval).
+its export no longer accounts for it. Bookings entered in the same minute keep their own rows. A `gc-` row is tied to
+its Klaviyo record when one exists (`kv_ref`), so the records keep it current from then on.
 
 Weather: each day carries Open-Meteo's forecast (past days: what it was), no key, cached an hour (`src/clima.js`).
 To-dos offer "Confirmar por WhatsApp" with the message written in the guest's language (guessed from the phone).

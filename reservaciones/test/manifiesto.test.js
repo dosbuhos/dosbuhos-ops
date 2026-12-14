@@ -118,3 +118,45 @@ test('walk-ins imported from Guest Center are counted per day, never listed as r
   assert.deepEqual({ visitas: sab.sinReservar.visitas, personas: sab.sinReservar.personas, mesas: sab.sinReservar.mesas.length }, { visitas: 2, personas: 5, mesas: 2 });   // each walk-in also comes as a table for the timeline
   assert.equal(s.dias.find((d) => d.fecha === '2026-11-27').sinReservar, null);
 });
+
+test('groups booked beyond this week with no phone are listed once, only while someone can still act', async () => {
+  const { G, P, env } = datos();
+  const sin = (id, o = {}) => huesped(P.db, id, { telefono: '', correo: '', ...o });
+  const a = reserva(G.db, { fecha: '2026-12-05', hora: '13:00', personas: 10, estado: 'created', origen: 'phone' }); sin(a, { nombre: 'Grupo', apellido: 'Uno' });
+  // The same group's lunch after its visit: one group to call, not two.
+  const a2 = reserva(G.db, { fecha: '2026-12-05', hora: '14:30', personas: 12, estado: 'created', origen: 'phone' }); sin(a2, { nombre: 'Grupo', apellido: 'Uno' });
+  const b = reserva(G.db, { fecha: '2026-12-12', hora: '14:00', personas: 6, estado: 'created', origen: 'web' }); sin(b, { nombre: 'Con', apellido: 'Correo', correo: 'con@example.com' });
+  // None of these belong: has a phone, already confirmed, a small table, this week's (the day flags its own), too far
+  // ahead, cancelled, a walk-in, and one whose guest data has not arrived yet.
+  huesped(P.db, reserva(G.db, { fecha: '2026-12-05', hora: '15:00', personas: 8, estado: 'created' }));
+  sin(reserva(G.db, { fecha: '2026-12-06', hora: '13:00', personas: 8, estado: 'confirmed' }));
+  sin(reserva(G.db, { fecha: '2026-12-06', hora: '13:30', personas: 4, estado: 'created' }));
+  sin(reserva(G.db, { fecha: '2026-11-28', hora: '13:00', personas: 9, estado: 'created' }));
+  sin(reserva(G.db, { fecha: '2027-02-20', hora: '13:00', personas: 9, estado: 'created' }));
+  sin(reserva(G.db, { fecha: '2026-12-06', hora: '14:00', personas: 9, estado: 'cancelled' }));
+  sin(reserva(G.db, { fecha: '2026-12-06', hora: '14:30', personas: 9, estado: 'created', origen: 'walk-in' }));
+  reserva(G.db, { fecha: '2026-12-06', hora: '15:00', personas: 9, estado: 'created' });
+  const s = await semana(env, { nombre: 'Anfitrión', ventas: false, admin: false }, LUNES, HOY, AHORA);
+  assert.deepEqual(s.sinTelefono, [
+    { id: a, fecha: '2026-12-05', hora: '13:00', personas: 12, nombre: 'Grupo Uno', correo: false },
+    { id: b, fecha: '2026-12-12', hora: '14:00', personas: 6, nombre: 'Con Correo', correo: true },
+  ]);
+  // Another week does not repeat it: the notice lives on the week that has today.
+  olvidar();
+  assert.deepEqual((await semana(env, { nombre: 'Anfitrión', ventas: false, admin: false }, '2026-11-30', HOY, AHORA)).sinTelefono, []);
+});
+
+test('reservations are as fresh as growth\'s last good read of them; Guest Center has no stamp of its own any more', async () => {
+  const { G, env } = datos();
+  reserva(G.db, { id: 'ko-aaaa', fecha: '2026-11-28', hora: '13:00', personas: 2, estado: 'created', origen: 'phone' });
+  G.db.prepare("UPDATE ot_reservations SET updated_at = ? WHERE confirmation_id = 'ko-aaaa'").run(AHORA - 3_600_000);
+  const yo = { nombre: 'A', ventas: false, admin: false };
+  // Until a good read is on record, the newest row stands in.
+  assert.equal((await semana(env, yo, LUNES, HOY, AHORA)).fresco.reservas, AHORA - 3_600_000);
+  // A quiet hour changes no row, yet the read two minutes ago is what counts.
+  assert.equal(G.db.prepare("UPDATE connections SET last_success_at = ? WHERE id = 'conn_klaviyo'").run(AHORA - 120_000).changes, 1);
+  olvidar();
+  const s = await semana(env, yo, LUNES, HOY, AHORA);
+  assert.equal(s.fresco.reservas, AHORA - 120_000);
+  assert.equal('guestcenter' in s.fresco, false);
+});

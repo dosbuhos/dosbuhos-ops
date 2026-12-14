@@ -346,13 +346,19 @@ function abrirHoja(id) {
       : `${SD} <span class="est">no se encontró su cuenta en Parrot por mesa y hora</span>`);
   }
   if (e.c === 'sincerrar') fila('Pendiente', 'En OpenTable nadie la marcó como atendida, cancelada o que no llegó.');
-  fila('Confirmación', `<span class="tnum">${esc(r.id)}</span>`);
+  // Only OpenTable's own confirmation number: a booking known through its Klaviyo record (ko-) or a Guest Center
+  // export (gc-) carries an id of ours, which means nothing to the host or the guest.
+  if (/^\d+$/.test(String(r.id))) fila('Confirmación', `<span class="tnum">${esc(r.id)}</span>`);
   const pasos = [['Reservó', r.reservada && fDiaMes(fechaDe(r.reservada))], ['Llegó', r.llego && horaDe(r.llego)], ['Mesa', r.sentado && horaDe(r.sentado)], ['Salió', r.salio && horaDe(r.salio)]];
   const linea = r.llego || r.sentado || r.salio ? `<div class="linea-t" aria-label="Visita">${pasos.map(([k, v]) => `<div class="${v ? 'si' : ''}"><i></i><b>${v || '–'}</b>${k}</div>`).join('')}</div>${r.sentado && r.salio && r.salio > r.sentado ? `<p class="nota">${duracion(r.salio - r.sentado)} en mesa.</p>` : ''}` : '';
   const wa = e.c === 'reservada' && !dia.pasado ? mensajeConfirmar(r, dia) : null;
-  const acciones = h ? `<div class="acciones">${t ? `<a class="btn" href="tel:${esc(t.tel)}">${IC.tel}Llamar</a>${wa ? '' : `<a class="btn" href="https://wa.me/${esc(t.wa)}" target="_blank" rel="noopener">${IC.chat}WhatsApp</a>`}` : ''}${h.correo ? `<a class="btn" href="${esc(ligaCorreo(h.correo))}"${atrCorreo()}>${IC.correo}Correo</a>` : ''}</div>
+  // A booking still to come with no phone: one tap to its day in OpenTable, where the number is typed in.
+  const porVenir = !dia.pasado && !['cancelled', 'no_show', 'completed'].includes(r.estado) && !r.sentado;
+  const capturar = !t && porVenir ? `<a class="btn" href="${esc(ligaGuestCenter(dia.fecha))}" target="_blank" rel="noopener" aria-label="Abrir este día en OpenTable para capturar el teléfono">${IC.externo}OpenTable</a>` : '';
+  const botones = h ? `${t ? `<a class="btn" href="tel:${esc(t.tel)}">${IC.tel}Llamar</a>${wa ? '' : `<a class="btn" href="https://wa.me/${esc(t.wa)}" target="_blank" rel="noopener">${IC.chat}WhatsApp</a>`}` : ''}${h.correo ? `<a class="btn" href="${esc(ligaCorreo(h.correo))}"${atrCorreo()}>${IC.correo}Correo</a>` : ''}${capturar}` : capturar;
+  const acciones = h ? `${botones ? `<div class="acciones">${botones}</div>` : ''}
     <div class="contacto">${h.telefono ? `<span>${esc(h.telefono)}</span>` : `<span>Teléfono: ${SD}</span>`}${h.correo ? `<a href="${esc(ligaCorreo(h.correo))}"${atrCorreo()}>${esc(h.correo)}</a>` : `<span>Correo: ${SD}</span>`}</div>`
-    : '<p class="nota">Todavía no llegan los datos de este huésped. Se leen de OpenTable cada 15 minutos.</p>';
+    : `${botones ? `<div class="acciones">${botones}</div>` : ''}<p class="nota">Todavía no llegan los datos de este huésped. Se leen de OpenTable cada pocos minutos.</p>`;
   const ant = antelacion(r, dia);
   hoja.innerHTML = `<div class="asa" aria-hidden="true"></div><button class="ico cierra" type="button" data-cerrar aria-label="Cerrar">${IC.equis}</button>
     <div class="cuerpo">
@@ -549,7 +555,7 @@ function bloqueContacto(d) {
     return `<div class="cap"><span class="et">${nombre}</span><span class="barra" role="img" aria-label="${si} de ${de}"><i style="width:${p}%"></i></span><b>${de ? `${p}%` : '–'}</b><small>${num(si)} de ${num(de)}</small></div>`; };
   return `<section class="bloque contacto" aria-label="Contacto capturado"><h2>Contacto capturado</h2><p class="nota">Mesas con teléfono o correo en OpenTable, esta semana. Las reservaciones en línea siempre lo traen.</p>
     ${w[1] ? fila('Sin reservación', w) : ''}${t[1] ? fila('Por teléfono', t) : ''}
-    <p class="nota">Los walk-ins llegan solos de OpenTable (vía Klaviyo) cada 30 minutos.</p></section>`;
+    <p class="nota">Los walk-ins llegan solos de OpenTable (vía Klaviyo) cada pocos minutos.</p></section>`;
 }
 
 function bloqueDia(d) {
@@ -626,7 +632,7 @@ function pintarManifiesto(d) {
   const soltar = () => { if (cerrados.length) { h += `<p class="cerrados">${mayus(cerrados.map((f) => `${DIAS[pf(f).w]} ${pf(f).d}`).join(' y '))}: sin servicio.</p>`; cerrados = []; } };
   for (const x of d.dias) { if (x.abierto) { soltar(); h += bloqueDia(x); } else cerrados.push(x.fecha); }
   soltar();
-  h += `<div class="pie"><p>Quien llega sin reservar se cuenta aparte ("sin reservar"), con lo que el equipo registra en OpenTable; llega solo cada 30 minutos.</p><p>Reservaciones de OpenTable${d.fresco.reservas ? `, actualizadas ${hace(d.fresco.reservas)}` : ''}${d.fresco.huespedes ? `; huéspedes ${hace(d.fresco.huespedes)}` : ''}${d.fresco.ventas ? `; Parrot ${hace(d.fresco.ventas)}` : ''}.</p></div>`;
+  h += `<div class="pie"><p>Quien llega sin reservar se cuenta aparte ("sin reservar"), con lo que el equipo registra en OpenTable; llega solo cada pocos minutos.</p><p>Reservaciones de OpenTable${d.fresco.reservas ? `, actualizadas ${hace(d.fresco.reservas)}` : ''}${d.fresco.huespedes ? `; huéspedes ${hace(d.fresco.huespedes)}` : ''}${d.fresco.ventas ? `; Parrot ${hace(d.fresco.ventas)}` : ''}.</p></div>`;
   main.innerHTML = h;
 }
 
@@ -755,7 +761,7 @@ function figuraRed(v) {
   const c = v.cobroRed; if (!c || !(c.red.personas || c.web.personas)) return '';
   return figura('Red de OpenTable contra su sitio', 'Personas sentadas en reservaciones en línea de estas fechas, según Guest Center.', `<div class="dos-cifras"><div><b>${num(c.red.personas)}</b><span>de la red de OpenTable, en ${cuantos(c.red.visitas, 'mesa', 'mesas')}</span><small>≈ ${pesos(c.red.costo)} a $12 por persona</small></div>
     <div><b>${num(c.web.personas)}</b><span>de su sitio web, en ${cuantos(c.web.visitas, 'mesa', 'mesas')}</span><small>Gratis</small></div></div>
-    ${c.sinClasificar.personas ? `<p class="nota">${cuantos(c.sinClasificar.personas, 'persona más', 'personas más')} en línea todavía sin clasificar: se sabe con la siguiente importación de Guest Center.</p>` : ''}
+    ${c.sinClasificar.personas ? `<p class="nota">${cuantos(c.sinClasificar.personas, 'persona más', 'personas más')} en línea todavía sin clasificar: eso solo lo dice una exportación de Guest Center, que ya no se importa sola.</p>` : ''}
     <p class="nota">Compáralo con la factura de OpenTable ("Comensales sentados desde la red de OpenTable").</p>`);
 }
 function figuraVip(v) {
@@ -1418,7 +1424,11 @@ addEventListener('hashchange', () => {
 let redibujo = 0;
 addEventListener('resize', () => { clearTimeout(redibujo); redibujo = setTimeout(dibujar, 150); });
 // Keep the screen fresh while it is being looked at: every five minutes, and when coming back to the tab.
-setInterval(() => { if (!document.hidden && Date.now() - S.cargado > 290_000) cargar({ quieto: true }); }, 60_000);
+// Reservas follows the floor (who arrived, who is late). While the restaurant serves (growth reads OpenTable every five
+// minutes from 9:00 to 20:00, San Miguel time) and the week on screen is this one, it reads again every two minutes;
+// any other time or screen, every five.
+const cadaCuanto = () => { const m = ahoraMin(), d = S.datos; return S.vista === 'r' && m >= 9 * 60 && m < 20 * 60 && d?.desde <= HOY && HOY <= d?.hasta ? 110_000 : 290_000; };
+setInterval(() => { if (!document.hidden && Date.now() - S.cargado > cadaCuanto()) cargar({ quieto: true }); }, 60_000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - S.cargado > 120_000) cargar({ quieto: true }); });
 
 leerRuta(); armazon(); cargar();
@@ -1431,7 +1441,7 @@ addEventListener('online', () => cargar({ quieto: true }));
 // Reservas lives in its own module (public/reservas.js): one day at a time, with what to know pulled to the top.
 const repintarR = () => { const y = scrollY; pintar(); scrollTo(0, y); };
 const RV = crearReservas({ esc, num, cuantos, pesos, IC, pf, sumar, DIAS, DIA_C, MESES, mayus, fLargo, hace, S, estadoDe, nombreDe, telDe, mensajeConfirmar, notaCorta,
-  lineaMesas, GRANDE, TIPOS_R, tipoReserva, ocupacion, mesasDe, avisosCerrados, minDelDia, RESET_MESA, ORIGEN_C, EXP_C, minutosDe, ahoraMin, duracion, ruta, ir, hoyLocal, api: (c) => api(c), avisoC, hoja, ligaCorreo, atrCorreo, repintar: () => { const y = scrollY; pintar(); scrollTo(0, Math.min(y, 400)); } });
+  lineaMesas, GRANDE, TIPOS_R, tipoReserva, ocupacion, mesasDe, avisosCerrados, minDelDia, RESET_MESA, MES_C, ORIGEN_C, EXP_C, minutosDe, ahoraMin, duracion, ruta, ir, hoyLocal, api: (c) => api(c), avisoC, hoja, ligaCorreo, atrCorreo, repintar: () => { const y = scrollY; pintar(); scrollTo(0, Math.min(y, 400)); } });
 
 // Mensajes' Bandeja and Equipos live in public/mensajes.js; a team's list and Tito's page are painted here.
 const MV = crearMensajes({ esc, num, cuantos, IC, S, EQUIPO, PIPELINE, CERRADO_C, fuenteTxt, mxn, mxnCorto, avisoC, avisoDeshacer, corto, menuDueno, cerrarMenus, fechaDe, horaDe, fLargo, fCorto, mayus, hoyLocal, sumar, ESTADO_TXT, opcionesEtapa, etapaTxt,

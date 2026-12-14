@@ -4,7 +4,7 @@
 //   GET  /api/meses                         this month and the next five: booked, last year, promotion ideas
 //   GET  /api/calendario?mes=YYYY-MM         guests booked per day of that month and which days open (the date picker)
 //   GET  /api/ventas?p=dia|semana|mes&d=...  sales of that period (owners only)
-//   POST /api/sincronizar                    read guests from Klaviyo now (admins)
+//   POST /api/sincronizar                    read guests, and each booking's request and notes, from Klaviyo now (admins)
 //   GET  /api/conversaciones?dias=7|30|90    the bots' conversations, graded, and the follow-up list (everyone in Pulso)
 //   GET  /api/conversacion?id=...            one conversation with its transcript (everyone in Pulso)
 //   POST /api/conversacion/atendida          {id, si} follow-up done or not (managers)
@@ -50,6 +50,7 @@ import { semana, calendario } from './manifiesto.js';
 import { proximosMeses } from './meses.js';
 import { ventas, PERIODOS } from './ventas.js';
 import { sincronizar } from './huespedes.js';
+import { sincronizarRegistros } from './registros.js';
 import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar, asignarPorArea, unirContinuaciones, pasarA, repartir, EQUIPOS } from './conversaciones.js';
 import { estimarValores, fijarValor } from './valor.js';
 
@@ -104,7 +105,8 @@ async function api(request, env, ctx, url, yo) {
   }
   if (M === 'POST' && p === '/sincronizar') {
     if (!yo.admin) return mal('Solo administradores', 403);
-    return json(await sincronizar(env, ahora));
+    const r = await sincronizar(env, ahora);
+    return json({ ...r, registros: await sincronizarRegistros(env, ahora) });
   }
   // Follow-up is the whole team's job: everyone in Pulso already sees guests' contacts on the manifest.
   if (p === '/responsable' && M === 'POST') {
@@ -267,10 +269,16 @@ export default {
   async scheduled(c, env, ctx) {
     env = await withHubSecret(env);              // the bodega token and signed links derive their keys from the Hub secret
     const ahora = Date.now(), log = (k) => (r) => { if (r && (r.error || r.ok === false)) console.log(k, r.error || 'falló'); }, mal = (k) => (e) => console.log(k, String(e));
+    // Every five minutes: the guests of new reservations (growth reads the reservations themselves at that pace while
+    // the restaurant serves). Everything else keeps to the quarter hours (:04, :19, :34, :49).
     ctx.waitUntil(sincronizar(env, ahora).then(log('huespedes')).catch(mal('huespedes')));
+    const minuto = new Date(c?.scheduledTime || ahora).getUTCMinutes();
+    if (minuto % 15 !== 4) return;
+    // What the guest asked for, the visit notes, the occasion and the missing phones, for every booking (src/registros.js).
+    ctx.waitUntil(sincronizarRegistros(env, ahora).then(log('registros')).catch(mal('registros')));
     // Each quarter hour has its own heavier job, so one run never does everything at once:
     //   :04 read Chatbase + team inboxes' sent mail + the Business Profile   :19 the bodega@ inbox   :34 and :49 reviews
-    const cuarto = Math.floor(new Date(c?.scheduledTime || ahora).getUTCMinutes() / 15), leer = cuarto === 0;
+    const cuarto = Math.floor(minuto / 15), leer = cuarto === 0;
     // Conversations: every run grades whatever is still waiting; the :04 run also reads Chatbase.
     // Owners are given right after the sync, so a conversation read and graded in this run is assigned in this run too
     // (in parallel it waited for the next quarter hour).

@@ -2,7 +2,7 @@
 // day that is picked in the strip of days at the top:
 //   header       "Reservas", the day's date, and + for a new reservation
 //   day strip    the open days of the week with their covers; a dot marks days with something to know; week arrows
-//   warnings     the Guest Center import is stale, guest names are not updating
+//   warnings     guest names are not updating
 //   the day      covers and tables, confirmed against still to confirm, the next (or first) arrival
 //   por resolver only what someone has to act on and the list does not make obvious (rules below), each one with
 //                what to do, each one hidden until tomorrow with its ✕
@@ -13,7 +13,7 @@
 export function crearReservas(H) {
   const { esc, num, cuantos, pesos, IC, pf, sumar, DIAS, DIA_C, MESES, mayus, fLargo, hace, S, estadoDe, nombreDe, telDe, mensajeConfirmar, notaCorta,
     lineaMesas, GRANDE, ORIGEN_C, EXP_C, minutosDe, ahoraMin, duracion, ruta, ir, hoyLocal, repintar, api, avisoC, hoja, ligaCorreo, atrCorreo,
-    TIPOS_R, tipoReserva, ocupacion, mesasDe, avisosCerrados, minDelDia, RESET_MESA } = H;
+    TIPOS_R, tipoReserva, ocupacion, mesasDe, avisosCerrados, minDelDia, RESET_MESA, MES_C } = H;
 
   // ---------- Which day is shown ----------
   const enSemana = (d, f) => f >= d.desde && f <= d.hasta;
@@ -42,13 +42,18 @@ export function crearReservas(H) {
   //   reagenda  a guest cancelled one booking and the other one is still unconfirmed.
   //   falto     a guest who did not show up before, this booking still unconfirmed.
   //   sinmesa   a restaurant booking for today or tomorrow without a table.
+  //   sintel    bookings still unconfirmed with no phone on file: nobody can confirm them, or call when the table sits
+  //             empty (Dec 2026: one in five of these did not show up, against one in twelve with a phone). One item
+  //             per day, naming each booking; with only an email, it says to ask for the number there.
   //   prepago   an online payment for an experience with no booking to match it.
   //   sinconf   today's or tomorrow's bookings still unconfirmed, when that day is not the one on screen.
   //   abiertas  bookings of past days nobody closed in OpenTable.
-  // Days after the one on screen add their mesa, doble, reagenda and prepago items (worth fixing ahead of time).
+  //   grupos    groups of six or more booked beyond this week, unconfirmed and with no phone: one item for all of them,
+  //             while there is still time to find the number (the server lists them: d.sinTelefono).
+  // Days after the one on screen add their mesa, doble, reagenda, sintel and prepago items (worth fixing ahead of time).
   const RESET = RESET_MESA;
-  const ORDEN = { mesa: 1, doble: 2, reagenda: 3, falto: 4, sinmesa: 5, prepago: 6, sinconf: 7, abiertas: 8 };
-  const ADELANTE = new Set(['mesa', 'doble', 'reagenda', 'prepago']);
+  const ORDEN = { mesa: 1, doble: 2, reagenda: 3, falto: 4, sinmesa: 5, sintel: 6, prepago: 7, sinconf: 8, abiertas: 9, grupos: 10 };
+  const ADELANTE = new Set(['mesa', 'doble', 'reagenda', 'prepago', 'sintel']);
   // A guest is the same person across bookings when the phone (last ten digits), the email or the full name match.
   const quien = (r) => {
     const h = r.huesped; if (!h) return null;
@@ -98,6 +103,16 @@ export function crearReservas(H) {
     for (const r of vs) if (r.historial?.faltas && sinConf(r, dia)) item('falto', [r], `${nombre(r)} no llegó ${r.historial.faltas === 1 ? 'una vez' : `${num(r.historial.faltas)} veces`} antes y esta reservación no está confirmada. Confirma que sí viene.`);
     // sinmesa
     if (dia.fecha <= sumar(hoy, 1)) for (const r of vs) if (!r.mesa && tipoReserva(r) === 'restaurante') item('sinmesa', [r], `${nombre(r)}, ${esc(r.hora || 's/h')} para ${num(r.personas || 0)}, no tiene mesa. Asígnala en OpenTable.`);
+    // sintel: only once the guest's data has arrived (a booking made a minute ago is not "without a phone" yet); not
+    // for a booking that already arrived, nor for one whose time passed half an hour ago. One booking opens its sheet;
+    // several open the day, where each card carries the flag.
+    const ya = dia.fecha === hoy ? ahoraMin() : -1;
+    const mudas = vs.filter((r) => r.huesped && !telDe(r.huesped) && sinConf(r, dia) && !r.llego && !r.sentado && !(r.hora && minutosDe(r.hora) < ya - 30));
+    const muda = (r) => `${nombre(r)}, ${esc(r.hora || 's/h')} para ${num(r.personas || 0)}, no tiene teléfono${r.huesped.correo ? '. Pídeselo por correo y captúralo en OpenTable.' : ' ni correo: no hay cómo confirmarla. Consigue su número y captúralo en OpenTable.'}`;
+    if (mudas.length === 1) item('sintel', mudas, muda(mudas[0]));
+    else if (mudas.length) items.push({ tipo: 'sintel', orden: ORDEN.sintel, ids: mudas.map((r) => r.id), dia: dia.fecha, clave: `pr:sintel:${dia.fecha}:${mudas.map((r) => r.id).join('+')}`,
+      txt: `<b>${num(mudas.length)} reservaciones sin teléfono</b>: ${mudas.map((r) => `${nombre(r)} (${esc(r.hora || 's/h')}, ${num(r.personas || 0)})`).join(', ')}. No hay cómo confirmarlas por WhatsApp. Consigue los números y captúralos en OpenTable.`,
+      de: Object.fromEntries(mudas.map((r) => [r.id, muda(r)])) });                  // what each booking's own sheet says
     // prepago (no amounts here: sales figures stay with management)
     for (const c of dia.prepagos || []) if (c.motivo === 'sin_reserva') items.push({ tipo: 'prepago', orden: ORDEN.prepago, dia: dia.fecha, hora: c.hora, clave: `pr:prepago:${dia.fecha}:${c.hora}:${c.experiencia}`, txt: `Hay un pago en línea de «${esc(c.experiencia)}» para las ${esc(c.hora)} sin reservación que coincida. Búscala o créala en OpenTable.` });
     const hora = (x) => (x.r?.hora ? minutosDe(x.r.hora) : x.hora ? minutosDe(x.hora) : 9999);
@@ -117,6 +132,14 @@ export function crearReservas(H) {
       if (dia.fecha <= sel.fecha || dia.pasado) continue;
       for (const x of porResolverDia(dia, d.hoy)) if (ADELANTE.has(x.tipo)) items.push({ ...x, cuando: `${etiqueta(d, dia.fecha)}${x.r?.hora || x.hora ? ` ${x.r?.hora || x.hora}` : ''}` });
     }
+    if (enSemana(d, d.hoy) && d.sinTelefono?.length) {
+      const xs = d.sinTelefono, gente = xs.reduce((a, x) => a + (x.personas || 0), 0);
+      const cada = xs.map((x) => { const p = pf(x.fecha); return `<b>${x.nombre ? esc(x.nombre) : 'Huésped sin nombre'}</b> (${p.d} ${MES_C[p.m - 1]}, ${num(x.personas || 0)})`; }).join(', ');
+      items.push({ tipo: 'grupos', orden: ORDEN.grupos, dia: xs[0].fecha, clave: `pr:grupos:${xs.map((x) => x.id).join('+')}`, cuando: 'Más adelante',
+        txt: xs.length === 1
+          ? `${cada} es un grupo sin teléfono y sin confirmar. Consigue su número con tiempo y captúralo en OpenTable.`
+          : `<b>${num(xs.length)} grupos sin teléfono</b> y sin confirmar, ${cuantos(gente, 'persona', 'personas')}: ${cada}. Consigue los números con tiempo y captúralos en OpenTable.` });
+    }
     if (enSemana(d, d.hoy)) {
       const abiertas = d.dias.filter((x) => x.pasado).flatMap((x) => x.reservas.filter((r) => estadoDe(r, x).c === 'sincerrar').map(() => x.fecha));
       if (abiertas.length) items.push({ tipo: 'abiertas', orden: ORDEN.abiertas, dia: abiertas[0], clave: `pr:abiertas:${abiertas.length}`, cuando: 'Días pasados', txt: `${cuantos(abiertas.length, 'reservación sigue abierta', 'reservaciones siguen abiertas')} en OpenTable. Márcalas como atendidas o que no llegaron.` });
@@ -129,12 +152,12 @@ export function crearReservas(H) {
   const diaConPendiente = (d, x) => !x.pasado && (porResolverDia(x, d.hoy).some(vigente)
     || (x.fecha <= sumar(d.hoy, 1) && vigente({ clave: `pr:sinconf:${x.fecha}` }) && vivas(x).some((r) => sinConf(r, x))));
   // What the card itself flags next to its status, from the same rules, in two or three words.
-  const MARCA = { mesa: 'Choca en la mesa', doble: '¿Duplicada?', reagenda: 'Canceló otra', falto: 'No llegó antes' };
+  const MARCA = { mesa: 'Choca en la mesa', doble: '¿Duplicada?', reagenda: 'Canceló otra', falto: 'No llegó antes', sintel: 'Sin teléfono' };
   function marcas(dia) {
     const out = new Map();
     for (const x of porResolverDia(dia, S.datos?.hoy || hoyLocal())) {
       if (!MARCA[x.tipo]) continue;
-      for (const id of x.tipo === 'mesa' || x.tipo === 'doble' ? x.ids : [x.ids[0]]) if (!out.has(id)) out.set(id, MARCA[x.tipo]);
+      for (const id of x.tipo === 'mesa' || x.tipo === 'doble' || x.tipo === 'sintel' ? x.ids : [x.ids[0]]) if (!out.has(id)) out.set(id, MARCA[x.tipo]);
     }
     return out;
   }
@@ -166,11 +189,6 @@ export function crearReservas(H) {
 
   function avisos(d) {
     let h = '';
-    const gc = d.fresco?.guestcenter;
-    if (gc && Date.now() - gc > 36 * 3_600_000) {
-      const f = new Date(gc - 6 * 3_600_000), dia = f.getUTCDate(), mes = MESES[f.getUTCMonth()];
-      h += avisoC('guestcenter', `${IC.alerta}<p><b>Guest Center no se importa desde el ${dia} de ${mes}.</b> Faltan los walk-ins y las reservaciones por teléfono de estos días.</p>`, 'r2-aviso');
-    }
     if (d.fresco?.errorHuespedes) h += avisoC('huespedes', `${IC.alerta}<p><b>Los nombres de los huéspedes no se están actualizando.</b> Se reintenta solo.</p>`, 'r2-aviso mal');
     return h;
   }
@@ -307,7 +325,7 @@ export function crearReservas(H) {
     const avisoOcultos = soloOcultos ? avisoC(`ocultos-${soloOcultos}`, `${IC.alerta}<p><b>${cuantos(soloOcultos, 'pendiente sigue', 'pendientes siguen')} sin resolver</b>, oculto${soloOcultos === 1 ? '' : 's'} hasta mañana. <button type="button" class="enlace" data-ver-ocultos>Ver</button></p>`, 'r2-aviso') : '';
     main.innerHTML = `<div class="r2">${cabecera(d, sel)}${avisos(d)}${avisoOcultos}<div class="r2-cuerpo"><div class="r2-izq">${resumen(d, sel)}${lista(d, sel)}${parrot(d, sel)}</div>${tenerEnCuenta(d, sel)}</div>
       ${proximos(d)}
-      <div class="pie"><p>Reservaciones de OpenTable${d.fresco.reservas ? `, actualizadas ${hace(d.fresco.reservas)}` : ''}${d.fresco.guestcenter ? `; Guest Center ${hace(d.fresco.guestcenter)}` : ''}${d.fresco.huespedes ? `; huéspedes ${hace(d.fresco.huespedes)}` : ''}.</p></div></div>`;
+      <div class="pie"><p>Reservaciones de OpenTable${d.fresco.reservas ? `, actualizadas ${hace(d.fresco.reservas)}` : ''}${d.fresco.huespedes ? `; huéspedes ${hace(d.fresco.huespedes)}` : ''}.</p></div></div>`;
   }
 
   // ---------- Próximos meses (Eric, 6 Dec 2026: "January has nothing; we should already be promoting it") ----------
@@ -397,7 +415,7 @@ export function crearReservas(H) {
   function avisosDe(id) {
     for (const dia of S.datos?.dias || []) {
       if (!dia.reservas.some((r) => r.id === id)) continue;
-      return porResolverDia(dia, S.datos.hoy).filter((x) => x.ids?.includes(id)).map((x) => ({ orden: x.orden, txt: x.txt }));
+      return porResolverDia(dia, S.datos.hoy).filter((x) => x.ids?.includes(id)).map((x) => ({ orden: x.orden, txt: x.de?.[id] || x.txt }));
     }
     return [];
   }
