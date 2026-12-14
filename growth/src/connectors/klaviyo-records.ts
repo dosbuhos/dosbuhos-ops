@@ -54,8 +54,9 @@ export const recordId = (ref: string) => `ko-${ref.slice(ref.indexOf('-') + 1).t
 /**
  * The statements that bring one record into ot_reservations, in order:
  * 1. Find the row it belongs to when none carries its ref yet: an OpenTable confirmation (from the events) made at the
- *    same second, or a row from a Guest Center export (gc-, minute precision) with the same party size made within a
- *    minute and booked for the same time (walk-ins: seated within a minute of that).
+ *    same second, or a row from a Guest Center export (gc-, minute precision) with the same party size booked for the
+ *    same time (walk-ins: seated within a minute of that) and made within a minute. Older exports had no creation
+ *    time: such a row matches on time and party alone, and on the table when both have one.
  * 2. Update that row from the record. The record is the current state, so it wins over what the events said, and
  *    the row is only written when something actually changed.
  * 3. If no row has the ref after that, add one as ko-<id>.
@@ -66,9 +67,10 @@ export function recordStatements(db: D1Database, r: RecordRow, tz: string, now: 
     `UPDATE ot_reservations SET kv_ref = ?1 WHERE NOT EXISTS (SELECT 1 FROM ot_reservations WHERE kv_ref = ?1) AND confirmation_id = (
        SELECT confirmation_id FROM ot_reservations WHERE kv_ref IS NULL AND (
          (confirmation_id NOT LIKE 'gc-%' AND confirmation_id NOT LIKE 'ko-%' AND created_at = ?2)
-         OR (confirmation_id LIKE 'gc-%' AND party_size IS ?3 AND created_at BETWEEN ?2 - 60000 AND ?2 + 60000 AND ABS(scheduled_at - ?4) <= 60000))
-       ORDER BY confirmation_id LIKE 'gc-%', confirmation_id LIMIT 1)`)
-    .bind(r.ref, r.createdAt, r.partySize, r.scheduledAt ?? -1));
+         OR (confirmation_id LIKE 'gc-%' AND party_size IS ?3 AND ABS(scheduled_at - ?4) <= 60000
+             AND (created_at BETWEEN ?2 - 60000 AND ?2 + 60000 OR (created_at IS NULL AND (table_name = '' OR ?5 = '' OR table_name = ?5)))))
+       ORDER BY confirmation_id LIKE 'gc-%', created_at IS NULL, confirmation_id LIMIT 1)`)
+    .bind(r.ref, r.createdAt, r.partySize, r.scheduledAt ?? -1, r.tableName));
   const service = r.scheduledAt === null ? null : localDate(r.scheduledAt, tz);
   const status = r.status, rank = status ? RANK[status] : null;
   out.push(db.prepare(

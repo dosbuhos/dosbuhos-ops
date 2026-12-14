@@ -79,6 +79,15 @@ describe('bringing the records into ot_reservations', () => {
     expect(rows(db)).toEqual([{ confirmation_id: 'gc-abc', kv_ref: '1258120-AAAA1111-0000', service_date: '2026-12-12', party_size: 4, origin: 'walk-in', status: 'completed', table_name: 'M2' }]);
   });
 
+  it('also takes over a Guest Center row from an export with no creation time, on time, party and table', async () => {
+    const { db, d1 } = sqliteD1();
+    const ins = db.prepare("INSERT INTO ot_reservations (confirmation_id, created_at, created_date, scheduled_at, service_date, party_size, origin, status, status_rank, status_at, table_name, updated_at) VALUES (?, NULL, NULL, ?, '2026-12-20', 10, 'phone', 'created', 1, 1, ?, 1)");
+    ins.run('gc-q1', Date.parse('2026-12-20T20:00:00Z'), 'M8'); ins.run('gc-q2', Date.parse('2026-12-20T19:00:00Z'), 'REC4');
+    await run(d1, klaviyo([rec({ id: '1258120-aaaa0001-0000', Origin: 'Phone', PartySize: 10, ScheduledTime: '2026-12-20T20:00:00Z', TableNumber: ['M8'], CreatedDate: '2026-11-29T16:27:13Z' }),
+      rec({ id: '1258120-aaaa0002-0000', Origin: 'Phone', PartySize: 10, ScheduledTime: '2026-12-20T19:00:00Z', TableNumber: ['REC4'], CreatedDate: '2026-11-29T16:25:44Z' })]));
+    expect(rows(db).map(r => [r.confirmation_id, r.kv_ref])).toEqual([['gc-q1', '1258120-aaaa0001-0000'], ['gc-q2', '1258120-aaaa0002-0000']]);
+  });
+
   it('gives way to the confirmation number when the booking event arrives later', async () => {
     const { db, d1 } = sqliteD1();
     await run(d1, klaviyo([rec({ Origin: 'Phone' })]));
