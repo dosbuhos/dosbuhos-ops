@@ -90,9 +90,9 @@ test('zones and prospects come out complete', () => {
   assert.ok(m.prospectos.some((p) => p.clase === 'dist'));
 });
 
-test('sheet rows: header and undated rows are dropped', () => {
-  const rows = rowsFromValues('Carlos', [['Fecha', 'Zona', 'Cuenta'], ['2026-09-07', 'SMA', ' atrio '], ['', '', 'sin fecha'], ['7/9/2026', 'SMA', 'mal']]);
-  assert.equal(rows.length, 1); assert.equal(rows[0].cuenta, 'atrio'); assert.equal(rows[0].persona, 'Carlos'); assert.equal(rows[0].pedido, '');
+test('sheet rows: header and undated rows are dropped; d/m dates typed as text are read', () => {
+  const rows = rowsFromValues('Carlos', [['Fecha', 'Zona', 'Cuenta'], ['2026-09-07', 'SMA', ' atrio '], ['', '', 'sin fecha'], ['7/9/2026', 'SMA', 'otra'], ['hola', 'SMA', 'mal']], '2026-12-14');
+  assert.equal(rows.length, 2); assert.equal(rows[1].fecha, '2026-09-07'); assert.equal(rows[0].cuenta, 'atrio'); assert.equal(rows[0].persona, 'Carlos'); assert.equal(rows[0].pedido, '');
 });
 
 test('suggestions: which accounts need one, and reading the reply', async () => {

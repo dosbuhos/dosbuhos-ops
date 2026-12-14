@@ -136,3 +136,15 @@ test('daily summary email', async () => {
   assert.ok(r.html.includes('$10,000'), 'orders before tax');
   assert.ok(r.html.includes('Sin contactos ayer') && r.html.includes('Daniel'), 'who logged nothing');
 });
+
+// José Luis's sheet: "4 dic" as text, and "7/12" turned into 12 July by a US-format sheet.
+test('short and flipped dates from the CRM sheet', async () => {
+  const { fechaFila, proximoFecha, corrigeVolteadas } = await import('../src/sheets.js');
+  assert.equal(fechaFila('4  dic', '2026-12-14'), '2026-12-04');
+  assert.equal(fechaFila('1 dic ', '2026-12-14'), '2026-12-01');
+  assert.equal(proximoFecha('12/16/2026', '2026-12-10'), '2026-12-16');
+  assert.equal(proximoFecha('8/12/2026', '2026-12-10'), '2026-12-08');
+  assert.deepEqual(corrigeVolteadas(['2026-11-30', '2026-12-04', '2026-07-12', '2026-08-12', '2026-10-12', '2026-12-11'], '2026-12-14'),
+    ['2026-11-30', '2026-12-04', '2026-12-07', '2026-12-08', '2026-12-10', '2026-12-11']);
+  assert.deepEqual(corrigeVolteadas(['2026-09-07', '2026-09-08'], '2026-12-14'), ['2026-09-07', '2026-09-08']);
+});

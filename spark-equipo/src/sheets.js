@@ -29,7 +29,7 @@ export function proximoFecha(txt, fecha) {
   let d, m, y;
   const a = t.match(/^(\d{1,2})\s*(?:de\s+)?([a-zá-ú]{3})[a-zá-ú]*\.?(?:\s*(?:de\s+)?(\d{4}))?$/), b = t.match(/^(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?$/);
   if (a && MESES[a[2]]) [d, m, y] = [+a[1], MESES[a[2]], a[3] ? +a[3] : null];
-  else if (b) [d, m, y] = [+b[1], +b[2], b[3] ? +(b[3].length === 2 ? '20' + b[3] : b[3]) : null];
+  else if (b) { [d, m, y] = [+b[1], +b[2], b[3] ? +(b[3].length === 2 ? '20' + b[3] : b[3]) : null]; if (m > 12 && d <= 12) [d, m] = [m, d]; }   // day/month, unless the second number can't be a month (12/16/2026)
   else return String(txt).trim();
   if (m < 1 || m > 12 || d < 1 || d > 31) return String(txt).trim();
   if (!y) { const fy = +fecha.slice(0, 4), fm = +fecha.slice(5, 7); y = m < fm - 6 ? fy + 1 : fy; }
@@ -45,15 +45,29 @@ export function fechaFila(txt, hoy = new Date().toISOString().slice(0, 10)) {
   const t = String(txt || '').trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
   const a = t.toLowerCase().match(/^(?:[a-zá-ú]+,?\s+)?(\d{1,2})\s+(?:de\s+)?([a-zá-ú]+)(?:,?\s+(?:de\s+)?(\d{4}))?$/);
-  if (!a || !MONTHS[a[2]]) return '';
+  if (!a || !MONTHS[a[2]]) {   // short forms the reps type: "4 dic", "7/12", "15/12/26"
+    if (!/^\d{1,2}(\s*(de\s+)?[a-zá-ú]{3}|[/-]\d{1,2})/.test(t.toLowerCase())) return '';
+    const iso = proximoFecha(t, hoy); return /^\d{4}-\d{2}-\d{2}$/.test(iso) && iso <= sumaD(hoy, 7) ? iso : '';
+  }
   const m = MONTHS[a[2]], d = +a[1], hy = +hoy.slice(0, 4), hm = +hoy.slice(5, 7);
   const y = a[3] ? +a[3] : m > hm + 1 ? hy - 1 : hy;
   const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   return new Date(iso + 'T12:00:00Z').toISOString().slice(0, 10) === iso ? iso : '';
 }
 
+const sumaD = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+// Sheets set to US dates turn "7/12" (7 December) into 12 July. Rows are appended in order, so a date that falls well before
+// the row above it, and that makes sense with day and month swapped, is read swapped.
+export function corrigeVolteadas(fechas, hoy) {
+  let prev = '';
+  return fechas.map((f) => { let x = f;
+    if (x && prev && x < sumaD(prev, -20)) { const [y, m, d] = x.split('-'); const sw = `${y}-${d}-${m}`;
+      if (+d <= 12 && new Date(sw + 'T12:00:00Z').toISOString().slice(0, 10) === sw && sw >= sumaD(prev, -3) && sw <= sumaD(hoy || sw, 1)) x = sw; }
+    if (x) prev = x > prev ? x : prev; return x; });
+}
 export function rowsFromValues(persona, values, hoy) {
-  return (values || []).slice(1).map((r) => (r ? [fechaFila(r[0], hoy), ...r.slice(1)] : r)).filter((r) => r && r[0])
+  const filas = (values || []).slice(1), F = corrigeVolteadas(filas.map((r) => (r ? fechaFila(r[0], hoy) : '')), hoy);
+  return filas.map((r, i) => (r ? [F[i], ...r.slice(1)] : r)).filter((r) => r && r[0])
     .map((r) => { const o = { persona, ...Object.fromEntries(COLS.map((k, i) => [k, String(r[i] ?? '').trim()])) }; o.proximo = proximoFecha(fechaFila(o.proximo, hoy) || o.proximo, o.fecha); return o; });
 }
 
