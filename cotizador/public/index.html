@@ -1130,6 +1130,7 @@ async function saveRemote() {
     if (r.status === 404 && quoteId) { quoteId = ""; localStorage.removeItem("cz_id"); return saveRemote(); }   // deleted elsewhere: start a new row
     if (!r.ok) { stat("Sin guardar"); return; }
     const j = await r.json(); if (j.id) { quoteId = j.id; localStorage.setItem("cz_id", quoteId); setGo(); }
+    if (M.por) localStorage.setItem("cz_por", M.por);   // the next new quote starts with the same "Prepara"
     stat(`Guardada ${new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}${M.por ? " · " + M.por : ""}`);
   } catch (e) { stat("Sin guardar"); }
 }
@@ -1142,7 +1143,7 @@ function renderList() {
   $("list_rows").innerHTML = rows.length ? rows.map(x => `<div class="qrow" onclick="loadQuote('${x.id}')"><div class="th" style="background-image:url(${IMG((SPACES.find(s => s.v === x.espacio) || {}).img || "winegarden-night.jpg")})"></div>
     <div><div class="a">${esc(x.cliente || "Sin cliente")}${x.evento ? " · " + esc(x.evento) : ""}</div><div class="b">${[x.fecha, x.pax ? x.pax + " invitados" : ""].filter(Boolean).map(esc).join(" · ") || "&nbsp;"}</div></div>
     <div class="v">${m(x.total)}</div>
-    <div class="acts" onclick="event.stopPropagation()"><span class="b">${esc(x.por) || "—"} · ${when(x.updated_at)}</span>
+    <div class="acts" onclick="event.stopPropagation()"><span class="b">Creada por ${esc(x.created_by || x.por) || "—"} · editada ${when(x.updated_at)}${x.updated_by && x.updated_by !== (x.created_by || x.por) ? " por " + esc(x.updated_by) : ""}</span>
       <select onchange="setEstado('${x.id}', this.value)"><option value="borrador"${x.estado == "borrador" ? " selected" : ""}>Borrador</option><option value="enviada"${x.estado == "enviada" ? " selected" : ""}>Enviada</option><option value="confirmada"${x.estado == "confirmada" ? " selected" : ""}>Confirmada</option><option value="cancelada"${x.estado == "cancelada" ? " selected" : ""}>Cancelada</option></select>
       <button onclick="dupQuote('${x.id}')">Duplicar</button><button class="del" onclick="delQuote('${x.id}')">Eliminar</button></div>
   </div>`).join("") : `<div class="note">${q ? "Nada con ese texto." : "Todavía no hay cotizaciones guardadas. Se guardan solas en cuanto capturas cliente, evento o invitados."}</div>`;
@@ -1163,7 +1164,7 @@ async function dupQuote(id) { try { const r = await fetch(`/api/quotes/${id}`); 
     const j = await r2.json(); if (j.id) loadQuote(j.id); } catch (e) { alert("No se pudo duplicar."); }
 }
 function load() { try { const o = fixPago(JSON.parse(localStorage.getItem("cotizador") || "{}")); IDS.forEach(i => { if (o[i] !== undefined) { if ($(i).type === "checkbox") $(i).checked = !!o[i]; else $(i).value = o[i]; } }); if (o._int) document.body.classList.add("int"); } catch (e) {} }
-function resetAll(fromList) { if (!fromList && !confirm("¿Empezar una cotización nueva? Lo capturado ya quedó guardado en Guardadas.")) return; clearTimeout(saveTimer); quoteId = ""; localStorage.removeItem("cz_id"); stat(""); document.body.classList.remove("list"); IDS.forEach(i => { if ($(i).type === "checkbox") $(i).checked = false; else if ($(i).tagName === "SELECT") $(i).selectedIndex = 0; else if (!i.endsWith("_notas") && !i.startsWith("st_")) $(i).value = ""; }); $("st_setup").value = 2; $("st_mdb").value = "0"; $("ct_on").checked = true; document.body.classList.remove("int"); setGo(); window.scrollTo(0, 0); recalc(); }
+function resetAll(fromList) { if (!fromList && !confirm("¿Empezar una cotización nueva? Lo capturado ya quedó guardado en Guardadas.")) return; clearTimeout(saveTimer); quoteId = ""; localStorage.removeItem("cz_id"); stat(""); document.body.classList.remove("list"); IDS.forEach(i => { if ($(i).type === "checkbox") $(i).checked = false; else if ($(i).tagName === "SELECT") $(i).selectedIndex = 0; else if (!i.endsWith("_notas") && !i.startsWith("st_")) $(i).value = ""; }); $("st_setup").value = 2; $("st_mdb").value = "0"; $("ct_on").checked = true; $("cv_por").value = localStorage.getItem("cz_por") || ""; document.body.classList.remove("int"); setGo(); window.scrollTo(0, 0); recalc(); }
 // Horario en pasos de media hora, de 8:00 a 2:00 de la mañana; las horas del evento se llenan solas (redondeadas hacia arriba).
 (() => { const opts = ['<option value="">—</option>']; for (let t = 8 * 60; t <= 26 * 60; t += 30) { const h = Math.floor(t / 60) % 24, mm = t % 60, v = `${h}:${mm ? "30" : "00"}`; opts.push(`<option value="${v}">${v}${t >= 24 * 60 ? " (día sig.)" : ""}</option>`); } $("cv_inicio").innerHTML = opts.join(""); $("cv_fin").innerHTML = opts.join(""); })();
 const fillHoras = () => { const hh = horasDelHorario(); if (hh) $("sp_hrs").value = Math.ceil(hh); };
@@ -1177,7 +1178,7 @@ $("desc_u").addEventListener("click", () => { const S = LAST && LAST.S, toMxn = 
   if (S && S.desc) $("sp_desc").value = toMxn ? Math.round(S.desc) : S.pct;
   $("sp_desc_t").value = toMxn ? "mxn" : ""; recalc(); });
 $("cv_fecha").addEventListener("change", () => { $("sp_dia_man").value = ""; recalc(); });   // a new date resets any manual rate
-load(); buildUI(); renderHow(); recalc();
+load(); if (!$("cv_por").value) $("cv_por").value = localStorage.getItem("cz_por") || ""; buildUI(); renderHow(); recalc();
 try { if (localStorage.getItem("how_acc") === "open") $("how").setAttribute("open", ""); } catch (e) {}
 $("how").addEventListener("toggle", () => { try { localStorage.setItem("how_acc", $("how").open ? "open" : "closed"); } catch (e) {} });
 { const qq = new URLSearchParams(location.search).get("q"); if (qq) { history.replaceState(null, "", "/"); loadQuote(qq); } }   // deep link from Velada: ?q=<quote id>

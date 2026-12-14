@@ -65,16 +65,24 @@ const safeName = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').r
 const ESTADOS = new Set(['borrador', 'enviada', 'confirmada', 'cancelada']);
 const newId = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(10)); return Array.from(b, x => a[x % a.length]).join(''); };
 const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
-async function quotesApi(request, env, url) {
+// Who is saving: the Hub sign-in name when proxied through the Hub; otherwise the quote's "Prepara" field (the quoter on
+// velada.dosbuhos.com has a shared PIN, no personal sign-in).
+const quien = (who, b) => str(who ? (who.name || String(who.email || '').split('@')[0]) : (b && b.por), 80);
+async function quotesApi(request, env, url, who) {
   const m = url.pathname.match(/^\/api\/quotes(?:\/([a-z0-9]+))?\/?$/);
   if (!m) return json({ error: 'Ruta' }, 404);
   const id = m[1] || '';
   const COLS = 'id, created_at, updated_at, por, cliente, evento, fecha, fecha_iso, pax, total, estado';
   if (request.method === 'GET' && !id) {
+    // Last edit = the later of the quote and its event sheet, with whoever made it.
     const q = str(url.searchParams.get('q') || '', 80).toLowerCase();
+    const SEL = `SELECT q.id, q.created_at, q.por, q.cliente, q.evento, q.fecha, q.fecha_iso, q.pax, q.total, q.estado, q.created_by,
+      max(q.updated_at, coalesce(e.updated_at, '')) AS updated_at,
+      CASE WHEN coalesce(e.updated_at, '') > q.updated_at THEN e.updated_by ELSE q.updated_by END AS updated_by,
+      json_extract(q.data, '$.sp_space') AS espacio FROM quotes q LEFT JOIN events e ON e.quote_id = q.id`;
     const rows = q
-      ? await env.DB.prepare(`SELECT ${COLS}, json_extract(data, '$.sp_space') AS espacio FROM quotes WHERE lower(cliente || ' ' || evento || ' ' || fecha || ' ' || por) LIKE ? ORDER BY updated_at DESC LIMIT 200`).bind(`%${q}%`).all()
-      : await env.DB.prepare(`SELECT ${COLS}, json_extract(data, '$.sp_space') AS espacio FROM quotes ORDER BY updated_at DESC LIMIT 200`).all();
+      ? await env.DB.prepare(`${SEL} WHERE lower(q.cliente || ' ' || q.evento || ' ' || q.fecha || ' ' || q.por || ' ' || q.created_by) LIKE ? ORDER BY updated_at DESC LIMIT 200`).bind(`%${q}%`).all()
+      : await env.DB.prepare(`${SEL} ORDER BY updated_at DESC LIMIT 200`).all();
     return json({ quotes: rows.results || [] });
   }
   if (request.method === 'GET') {
@@ -84,7 +92,7 @@ async function quotesApi(request, env, url) {
     return json(row);
   }
   if (request.method === 'DELETE' && id) {
-    await env.DB.prepare('DELETE FROM quotes WHERE id = ?').bind(id).run();
+    await env.DB.batch([env.DB.prepare('DELETE FROM events WHERE quote_id = ?').bind(id), env.DB.prepare('DELETE FROM quotes WHERE id = ?').bind(id)]);   // the event sheet goes with it
     return json({ ok: true });
   }
   if ((request.method === 'POST' && !id) || (request.method === 'PUT' && id)) {
@@ -94,17 +102,18 @@ async function quotesApi(request, env, url) {
     const vals = [str(b.por, 80), str(b.cliente), str(b.evento), str(b.fecha, 120), iso, Math.max(0, Math.floor(Number(b.pax) || 0)), Math.max(0, Math.round(Number(b.total) || 0)), estado, JSON.stringify(b.data && typeof b.data === 'object' ? b.data : {})];
     if (request.method === 'POST') {
       const nid = newId();
-      await env.DB.prepare('INSERT INTO quotes (id, por, cliente, evento, fecha, fecha_iso, pax, total, estado, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(nid, ...vals).run();
+      const by = quien(who, b);
+      await env.DB.prepare('INSERT INTO quotes (id, por, cliente, evento, fecha, fecha_iso, pax, total, estado, data, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(nid, ...vals, by, by).run();
       return json({ id: nid });
     }
-    const r = await env.DB.prepare("UPDATE quotes SET por = ?, cliente = ?, evento = ?, fecha = ?, fecha_iso = ?, pax = ?, total = ?, estado = ?, data = ?, updated_at = datetime('now') WHERE id = ?").bind(...vals, id).run();
+    const r = await env.DB.prepare("UPDATE quotes SET por = ?, cliente = ?, evento = ?, fecha = ?, fecha_iso = ?, pax = ?, total = ?, estado = ?, data = ?, updated_by = coalesce(nullif(?, ''), updated_by), created_by = CASE WHEN created_by = '' THEN ? ELSE created_by END, updated_at = datetime('now') WHERE id = ?").bind(...vals, quien(who, b), quien(who, b), id).run();
     if (!r.meta || !r.meta.changes) return json({ error: 'No existe' }, 404);
     return json({ id });
   }
   if (request.method === 'PATCH' && id) {   // only the estado
     let b; try { b = await request.json(); } catch { return json({ error: 'JSON' }, 400); }
     if (!ESTADOS.has(b.estado)) return json({ error: 'estado' }, 400);
-    await env.DB.prepare("UPDATE quotes SET estado = ?, updated_at = datetime('now') WHERE id = ?").bind(b.estado, id).run();
+    await env.DB.prepare("UPDATE quotes SET estado = ?, updated_by = coalesce(nullif(?, ''), updated_by), updated_at = datetime('now') WHERE id = ?").bind(b.estado, quien(who, b), id).run();
     return json({ id, estado: b.estado });
   }
   return json({ error: 'Método' }, 405);
@@ -127,7 +136,7 @@ async function eventsApi(request, env, url, who) {
     const q = await env.DB.prepare('SELECT id FROM quotes WHERE id = ?').bind(id).first();
     if (!q) return json({ error: 'No existe la cotización' }, 404);
     await env.DB.prepare("INSERT INTO events (quote_id, data, updated_by, updated_at) VALUES (?, ?, ?, datetime('now')) ON CONFLICT(quote_id) DO UPDATE SET data = excluded.data, updated_by = excluded.updated_by, updated_at = excluded.updated_at")
-      .bind(id, JSON.stringify(data), str(who?.email, 120)).run();
+      .bind(id, JSON.stringify(data), quien(who, null)).run();   // name, like the quotes
     return json({ ok: true, updated_at: new Date().toISOString() });
   }
   return json({ error: 'Método' }, 405);
@@ -211,7 +220,7 @@ export default {
     if (url.pathname.startsWith('/api/quotes')) {
       if (!ok) return json({ error: 'PIN' }, 401);
       if (!env.DB) return json({ error: 'Sin base de datos (binding DB).' }, 500);
-      try { return await quotesApi(request, env, url); }
+      try { return await quotesApi(request, env, url, who); }
       catch (e) { return json({ error: String(e && e.message || e) }, 500); }
     }
 

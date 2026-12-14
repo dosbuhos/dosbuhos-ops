@@ -48,6 +48,10 @@
   .qrow{display:grid;grid-template-columns:1fr auto;gap:3px 12px;background:var(--paper);border:1px solid var(--line);padding:12px 14px;margin-top:8px;text-decoration:none}
   .qrow .a{font-size:15.5px;font-weight:400}
   .qrow .b{font-size:12.5px;color:var(--muted)}
+  .qitem{background:var(--paper);border:1px solid var(--line);margin-top:8px}
+  .qitem .qrow{border:0;margin-top:0}
+  .qmeta{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 14px 10px;font-size:12.5px;color:var(--muted)}
+  .qmeta button{font:inherit;font-size:11px;letter-spacing:.12em;text-transform:uppercase;background:none;border:1px solid var(--line);color:#a3471f;padding:7px 12px;cursor:pointer;flex:none}
   .qrow .v{font-family:"Cormorant Garamond",Georgia,serif;font-size:21px;font-weight:600;color:var(--wine);text-align:right;line-height:1.1}
   .chip{display:inline-block;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;padding:2px 7px;border:1px solid var(--line);color:var(--muted);margin-right:6px;vertical-align:1px}
   .chip.enviada{color:#7a5a1e;border-color:#ead9b3}
@@ -364,9 +368,25 @@ function renderList() {
   if (FILTER === "prox") rows = rows.filter(x => x.estado !== "cancelada" && (!x.fecha_iso || x.fecha_iso >= hoy)).sort((a, b) => (a.fecha_iso || "9999").localeCompare(b.fecha_iso || "9999"));
   if (FILTER === "pas") rows = rows.filter(x => x.fecha_iso && x.fecha_iso < hoy).sort((a, b) => b.fecha_iso.localeCompare(a.fecha_iso));
   $("l_m").textContent = `${LIST.filter(x => x.estado === "confirmada").length} confirmados · ${LIST.length} cotizaciones`;
-  $("rows").innerHTML = rows.length ? rows.map(x => `<a class="qrow" href="evento?id=${encodeURIComponent(x.id)}"><div class="th" style="background-image:url(img/${PH[x.espacio] || "winegarden-night.jpg"})"></div>
+  $("rows").innerHTML = rows.length ? rows.map(x => { const nm = v => String(v || "").split("@")[0], by = nm(x.created_by || x.por), ub = nm(x.updated_by), ed = ub && ub !== by ? " por " + esc(ub) : "";
+    return `<div class="qitem"><a class="qrow" href="evento?id=${encodeURIComponent(x.id)}"><div class="th" style="background-image:url(img/${PH[x.espacio] || "winegarden-night.jpg"})"></div>
       <div><div class="a">${esc(x.cliente || "Sin cliente")}${x.evento ? " · " + esc(x.evento) : ""}</div><div class="b"><span class="chip ${esc(x.estado)}">${esc(x.estado)}</span>${[x.fecha, x.pax ? x.pax + " invitados" : ""].filter(Boolean).map(esc).join(" · ")}</div></div>
-      <div class="v">${m(x.total)}</div></a>`).join("") : `<div class="empty">${q ? "Nada con ese texto." : FILTER === "prox" ? "Sin eventos próximos. Las cotizaciones aparecen aquí en cuanto se guardan." : "Sin cotizaciones."}</div>`;
+      <div class="v">${m(x.total)}</div></a>
+      <div class="qmeta"><span>Creada por ${esc(by) || "—"} · editada ${cuandoDia(x.updated_at)}${ed}</span><button type="button" onclick="delQuote('${esc(x.id)}')">Eliminar</button></div></div>`; }).join("") : `<div class="empty">${q ? "Nada con ese texto." : FILTER === "prox" ? "Sin eventos próximos. Las cotizaciones aparecen aquí en cuanto se guardan." : "Sin cotizaciones."}</div>`;
+}
+// "hoy 13:40", "ayer 18:02", "12 dic" (D1 stores UTC as "yyyy-mm-dd hh:mm:ss").
+function cuandoDia(t) {
+  const d = new Date(String(t || "").replace(" ", "T") + "Z"); if (isNaN(d)) return "—";
+  const dia = x => x.toLocaleDateString("es-MX", { year: "numeric", month: "2-digit", day: "2-digit" }), hoy = new Date(), ayer = new Date(Date.now() - 864e5);
+  const hr = d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false });
+  return dia(d) === dia(hoy) ? `hoy ${hr}` : dia(d) === dia(ayer) ? `ayer ${hr}` : d.toLocaleDateString("es-MX", { day: "numeric", month: "short", year: d.getFullYear() === hoy.getFullYear() ? undefined : "numeric" });
+}
+// Deletes the quote and its event sheet (pay, orden, cierre). Permanent: the confirm says so.
+async function delQuote(qid) {
+  const x = LIST.find(y => y.id === qid), n = x ? [x.cliente, x.evento].filter(Boolean).join(" · ") || "esta cotización" : "esta cotización";
+  if (!confirm(`¿Eliminar ${n}? Se borran la cotización y su hoja de evento. No se puede deshacer.`)) return;
+  try { const r = await fetch(`api/quotes/${encodeURIComponent(qid)}`, { method: "DELETE" }); if (!r.ok) throw new Error(r.status); LIST = LIST.filter(y => y.id !== qid); renderList(); }
+  catch (e) { alert("No se pudo eliminar. Inténtalo de nuevo."); }
 }
 $("seg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; FILTER = b.dataset.f; [...$("seg").children].forEach(x => x.classList.toggle("on", x === b)); renderList(); });
 
