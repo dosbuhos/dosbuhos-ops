@@ -187,6 +187,17 @@
   .wr div:last-child{border-bottom:0}
   .wr em{font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums}
   .whyf{font-size:12px;color:var(--muted);padding-top:9px}
+  #emb{display:none}
+  body.embed>*:not(#emb):not(form){display:none!important}
+  body.embed{padding:0;background:#e9e3d6}
+  body.embed #emb{display:flex;flex-direction:column;height:100vh}
+  #emb .eb{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:var(--paper);border-bottom:1px solid var(--line)}
+  #emb .eb b{font-family:"Cormorant Garamond",Georgia,serif;font-size:19px;font-weight:500;color:var(--wine)}
+  #emb .eb span{display:flex;align-items:center;gap:8px}
+  #emb .eb a{font-size:13px;color:var(--wine);margin-right:4px}
+  #emb_f{flex:1;border:0;width:100%;background:#fff}
+  #emb .eb button{font:inherit;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;background:var(--wine);color:#f6f2e7;border:0;min-height:40px;padding:0 16px;cursor:pointer}
+  #emb .eb button.ic{background:none;color:var(--wine);border:1px solid var(--line);width:42px;padding:0;display:flex;align-items:center;justify-content:center}
 </style>
 </head>
 <body class="mode-list">
@@ -309,6 +320,7 @@
   </section>
 </div></main>
 
+<div id="emb"><div class="eb"><b id="emb_t"></b><span><a id="emb_edit" target="_blank" rel="noopener">Editar en la hoja ↗</a><button class="sec ic" onclick="shareTab()" aria-label="Compartir por WhatsApp"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M4 20l1.3-3.9A8 8 0 1 1 8.2 19z"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M9 10.5h6M9 13.5h4"/></svg></button><button onclick="pdfTab(this)">PDF</button></span></div><iframe id="emb_f" title="Vista previa del documento"></iframe></div>
 <div class="dock"><div class="in"><div class="l" id="d_l"><b id="d_t"></b><span id="d_s"></span></div><div class="bt"><button class="sec ic" onclick="shareTab()" aria-label="Compartir por WhatsApp"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M4 20l1.3-3.9A8 8 0 1 1 8.2 19z"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M9 10.5h6M9 13.5h4"/></svg></button><button onclick="pdfTab(this)">PDF</button></div></div></div>
 <form id="pdfform" method="post" action="pdf/doc" target="_blank" hidden><input type="hidden" name="q" id="pdfq"></form>
 <datalist id="dl_coordinador"></datalist><datalist id="dl_chef"></datalist><datalist id="dl_sous"></datalist><datalist id="dl_cocinero"></datalist><datalist id="dl_lavaloza"></datalist><datalist id="dl_ext"></datalist>
@@ -420,15 +432,21 @@ function render() {
   renderResumen(P, F); renderPersonal(P, F); renderOrden(); renderConta(P, F); renderCierre(F);
   dock();
 }
+// Quote rows as the client sees them: direct payments (waiters, tip) under food and drinks; the invoice is "Pago a Dos Búhos".
+function quoteRows() {
+  const A = C.aparte || { lines: [] }, dir = (A.lines || []).map(([a, b]) => [a, b]), todo = C.todo ?? (C.grand + (A.total || 0));
+  return [...(C.fb.lines || []), ["Total alimentos y bebidas", m(C.fb.total), "tot"], ...dir, ...(C.sp ? [...C.sp.lines, ["Total espacio", m(C.sp.total), "tot"]] : []),
+    ...(dir.length ? [["Total del evento, con pagos directos", m(todo), "tot"], ["Pago a Dos Búhos (se factura)", m(C.grand), "sub"]] : [["Total del evento", m(C.grand), "tot"]])];
+}
 function stat(k, v, s) { return `<div class="stat"><div><div class="k">${k}</div>${s ? `<div class="s">${s}</div>` : ""}</div><div class="v">${v}</div></div>`; }
 function renderResumen(P, F) {
   const ours = F.filter(f => !f.ext).length;
   $("r_stats").innerHTML = stat("Total cliente", m(C.grand), C.fact ? "factura completa" : "IVA incluido") + stat("Consumo", m(C.consumo), "antes de IVA") +
     stat(C.fact ? "Servicio" : "Propina", m(C.fact ? C.fb.serv : C.propina), C.fact ? "por nómina" : `${C.propinaPct} % en efectivo`) + stat("Equipo", `${ours} + ${P.lino.n}`, `nuestros + proveedor`);
-  const L = [...(C.fb.lines || []), ["Total alimentos y bebidas", m(C.fb.total), "tot"], ...(C.sp ? [...C.sp.lines, ["Total espacio", m(C.sp.total), "tot"]] : []), ["Total del evento", m(C.grand), "tot"]];
+  const L = quoteRows();
   $("r_quote").innerHTML = L.map(([a, b, k]) => `<div class="ln ${k || ""}"><b>${esc(a)}</b><i>${esc(b)}</i></div>`).join("");
   const A = C.aparte || { lines: [] };
-  $("r_aparte").innerHTML = A.lines.length ? `<div class="lines" style="margin-top:8px;border-left:3px solid var(--gold)"><div class="ln sec2"><b>Aparte · fuera del total</b><i></i></div>${A.lines.map(([a, b]) => `<div class="ln"><b>${esc(a)}</b><i>${esc(b)}</i></div>`).join("")}</div><div class="note">${esc(A.nota)}</div>` : "";
+  $("r_aparte").innerHTML = A.lines.length ? `<div class="note" style="white-space:pre-line">${esc(A.nota)}</div>` : "";
   const lg = (E.log || []).slice().reverse();
   $("r_log").innerHTML = lg.length ? lg.map(x => `<div class="log"><b>${esc(x.txt)}</b><br>${esc(x.por)} · ${cuando(x.at)}</div>`).join("") : `<div class="note">Sin movimientos todavía.</div>`;
 }
@@ -591,8 +609,8 @@ const KV = pairs => `<div class="kv">${pairs.filter(p => p[1] !== "" && p[1] != 
 const lnRows = L => L.map(([a, b, k]) => { const r = [esc(a), esc(b)]; r._c = k === "tot" ? "tot" : k === "sub" ? "sub" : ""; return r; });
 function docBody(t) {
   const P = calcFor(t === "cierre"), F = keyed(P), head = KV([["Fecha", C.fecha], ["Horario", C.hora], ["Invitados", C.pax], ["Espacio", C.space]]);
-  if (t === "resumen") return head + `<h2>Cotización</h2>` + T(["Concepto", "Importe"], lnRows([...(C.fb.lines || []), ["Total alimentos y bebidas", m(C.fb.total), "tot"], ...(C.sp ? [...C.sp.lines, ["Total espacio", m(C.sp.total), "tot"]] : []), ["Total del evento", m(C.grand), "tot"]]), ["", "n"]) +
-    ((C.aparte?.lines || []).length ? `<h2>Aparte, fuera del total</h2>` + T(["Concepto", "Importe"], lnRows(C.aparte.lines), ["", "n"]) + `<div class="note">${esc(C.aparte.nota)}</div>` : "") +
+  if (t === "resumen") return head + `<h2>Cotización</h2>` + T(["Concepto", "Importe"], lnRows(quoteRows()), ["", "n"]) +
+    ((C.aparte?.lines || []).length ? `<div class="note" style="white-space:pre-line">${esc(C.aparte.nota)}</div>` : "") +
     ((E.log || []).length ? `<h2>Bitácora</h2>` + T(["Cuándo", "Quién", "Qué"], E.log.map(x => [esc(cuando(x.at)), esc(x.por), esc(x.txt)])) : "");
   if (t === "personal" || t === "cierre") {
     const rows = F.map(f => [esc(nombre(f) || "—"), esc(f.nombre) + (f.extra ? `<br><span class="note">fuera de regla: ${esc(f.extra)}</span>` : ""), f.horas, f.ext ? m(f.base) : m(f.base), f.pts, m(f.tip), f.ext ? "—" : m(f.minimo), f.comp > 0.5 ? m(f.comp) : "—", `<b>${m(f.paga)}</b>`, f.ext ? "" : `<span class="bar" style="width:${Math.min(60, (f.diasNormales || 0) * 15)}px"></span>${(f.diasNormales || 0).toFixed(1)}`]);
@@ -650,8 +668,18 @@ function pdfTab(btn) {
   $("pdfform").submit(); const t = btn.textContent; btn.textContent = "…"; btn.disabled = true; setTimeout(() => { btn.textContent = t; btn.disabled = false; }, 5000);
 }
 
+// Embedded document (the quoter's Propuesta tabs): the printable document itself, with PDF, WhatsApp and a link to edit.
+const EMB = new URLSearchParams(location.search).get("embed") === "1" ? (new URLSearchParams(location.search).get("doc") || "orden") : "";
+async function showEmbed() {
+  if (!C) { document.body.classList.add("embed"); $("emb_t").textContent = "Documento"; $("emb_f").srcdoc = `<p style="font:15px sans-serif;padding:20px;color:#5c1e33">Esta cotización todavía no tiene números guardados. Vuelve a la cotización, espera a que diga "Guardada" y abre la pestaña otra vez.</p>`; return; }
+  TAB = DOCN[EMB] ? EMB : "orden"; document.body.classList.add("embed");
+  $("emb_t").textContent = DOCN[TAB]; $("emb_edit").href = `evento?id=${encodeURIComponent(id)}#${TAB}`;
+  const fd = new FormData(); fd.set("q", JSON.stringify({ kind: DOCN[TAB], title: DOCN[TAB], sub: [[C.cliente, C.evento].filter(Boolean).join(" · "), C.fecha].filter(Boolean).join(" · "), body: docBody(TAB), landscape: TAB === "personal" || TAB === "cierre" }));
+  try { const r = await fetch("pdf/doc?html=1", { method: "POST", body: fd }); $("emb_f").srcdoc = await r.text(); }
+  catch (e) { $("emb_f").srcdoc = `<p style="font:15px sans-serif;padding:20px">No se pudo armar la vista previa: ${esc(e.message)}</p>`; }
+}
 fitTabs();
-if (id) loadEvent(); else { document.body.className = "mode-list"; loadList(); }
+if (id) loadEvent().then(() => { if (EMB) showEmbed(); }); else { document.body.className = "mode-list"; loadList(); }
 </script>
 </body>
 </html>

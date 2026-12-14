@@ -38,6 +38,9 @@ tr.sub td{color:#7d7466}
 .sig div{border-top:1px solid #2b2420;padding-top:4px;font-size:8pt;color:#7d7466}
 .warn{border:1px solid #ead9b3;background:#fbf3e3;color:#7a5a1e;padding:6px 9px;margin-top:6px}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+/* on-screen preview on a phone (Velada's document tabs): one column; wide tables scroll sideways. Print is unchanged. */
+@media screen{body{padding:14px 16px}}
+@media screen and (max-width:640px){.kv,.cols,.sig{grid-template-columns:1fr}table{display:block;overflow-x:auto;white-space:nowrap}td,th{white-space:nowrap}}
 </style></head><body>
 <div class="hd"><img src="${LOGO_DARK}" alt="Dos Búhos"><div class="r">${esc(d.kind || 'Velada')}<br>${esc(hoy)}</div></div>
 <h1>${esc(d.title)}</h1>${d.sub ? `<div class="sub">${esc(d.sub)}</div>` : ''}

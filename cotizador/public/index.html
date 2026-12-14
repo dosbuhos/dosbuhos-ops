@@ -144,6 +144,19 @@
   body.prop #prop{display:block}
   .pp-bar{background:var(--wine);color:#f6f2e7;padding:calc(var(--sat) + 12px) 16px 12px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
   .pp-bar button{background:none;border:1px solid rgba(246,242,231,.45);color:#f6f2e7;font:inherit;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;padding:8px 11px}
+  .ptabs{display:flex;overflow-x:auto;background:#f1ebdd;border-bottom:1px solid var(--line);scrollbar-width:none}
+  .ptabs::-webkit-scrollbar{display:none}
+  .ptabs button{flex:1 0 auto;font:inherit;font-size:11px;letter-spacing:.07em;text-transform:uppercase;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:14px 6px 12px;cursor:pointer;white-space:nowrap}
+  .ptabs .wd{display:none}
+  @media (min-width:560px){.ptabs .wd{display:inline}.ptabs button{letter-spacing:.14em;padding:14px 14px 12px}}
+  .ptabs button.on{color:var(--wine);border-bottom-color:var(--wine)}
+  #pdoc{display:none;background:#e9e3d6}
+  body.pdoc #pdoc{display:block}
+  body.pdoc #prop .page,body.pdoc #detbtn,body.pdoc #pp_pdf{display:none}
+  #pdoc_msg:empty{display:none}
+  #pdoc_msg{padding:14px 16px}
+  #pdoc_f{width:100%;height:calc(100vh - 150px);min-height:420px;border:0;display:block;background:#e9e3d6}
+  .pdn{padding:8px 16px 14px}
   .page{max-width:720px;margin:0 auto;padding:30px 24px 60px;background:#fffef8;color:var(--ink)}
   .page .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--gold);padding-bottom:12px}
   .page .hd img{height:30px}
@@ -172,7 +185,7 @@
   .page .ct b{display:block;font-weight:400;color:var(--wine)}
   @media print{
     body{background:#fff}
-    .pp-bar,.dock,#app{display:none !important}
+    .pp-bar,.dock,#app,.ptabs,#pdoc{display:none !important}
     #prop{display:block !important}
     .page{max-width:none;padding:0;margin:0}
     @page{size:letter;margin:16mm 16mm 18mm}
@@ -256,6 +269,11 @@
   details.more[open] summary em:after{content:"  ▴"}
   details.more[open] summary{border-bottom:1px solid var(--line)}
   .lines.grand{margin-top:10px}
+  .ln.dir b{font-weight:400}
+  .ln.chk b{color:var(--wine)}
+  .minflag{border:1px solid #d9a08a;border-left:4px solid #a3471f;background:#fbf0ea;padding:12px 14px;margin:0 0 12px;font-size:14px;line-height:1.45;color:#5a2a17}
+  .minflag b{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#a3471f;margin-bottom:4px}
+  .dwarn{color:#f3b9a0}
   .dock .dt{min-width:0}
   .dock .tt{font-size:28px}
   .dock .pp{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -421,7 +439,7 @@
     </section>
 
     <section class="blk">
-      <h2 class="hq"><button type="button" class="q" onclick="why('mesa', this)" aria-label="Cómo se calcula" aria-expanded="false">?</button><i>4</i>La mesa y la barra<small>Por persona, más IVA · la propina va aparte</small></h2>
+      <h2 class="hq"><button type="button" class="q" onclick="why('mesa', this)" aria-label="Cómo se calcula" aria-expanded="false">?</button><i>4</i>La mesa y la barra<small>Por persona, más IVA · meseros y propina se pagan directo</small></h2>
       <div class="whyb" id="why_mesa" hidden></div>
       <div class="ban" style="background-image:url(/img/fb-maridaje.jpg)"><b>Menú</b><span>Tres tiempos de nuestra cocina, o parrillada al centro</span></div>
       <div class="tiles" data-for="fb_menu"></div>
@@ -447,13 +465,14 @@
     <section class="blk">
       <h2 class="hq"><button type="button" class="q" onclick="why('cotizacion', this)" aria-label="Cómo se calcula" aria-expanded="false">?</button><i>5</i>La cotización<small>Lo que ve el cliente</small></h2>
       <div class="whyb" id="why_cotizacion" hidden></div>
+      <div id="o_minflag"></div>
       <div class="lines" id="fb_lines"></div>
       <div class="note" id="o_pp"></div>
       <div class="lines" id="sp_lines"></div>
       <div class="note" id="o_sp_pp"></div>
-      <div class="lines grand"><div class="ln tot"><b>Total del evento<span class="d" id="o_grand_lbl">Alimentos, bebidas y espacio · IVA incluido</span></b><i id="o_grand">$0</i></div></div>
+      <div class="lines grand"><div class="ln tot"><b>Total del evento<span class="d" id="o_grand_lbl">Alimentos, bebidas y espacio · IVA incluido</span></b><i id="o_grand">$0</i></div><div id="o_split"></div></div>
       <div class="note" id="o_grand_pp"></div>
-      <div id="o_aparte"></div>
+      <div id="o_aparte" class="note" style="white-space:pre-line"></div>
       <div id="o_min_note" class="note" style="white-space:pre-line"></div>
       <div class="card" style="margin-top:8px"><div class="sw"><span>Números internos<small>Alertas, renta neta, cortesía y opciones para llegar al mínimo</small></span><label class="tog"><input type="checkbox" id="int_tog"><i></i></label></div></div>
       <div class="internal">
@@ -524,7 +543,9 @@
 
 <!-- ================= PROPUESTA ================= -->
 <div id="prop">
-  <div class="pp-bar"><button onclick="document.body.classList.remove('prop')">‹ Editar</button><button onclick="document.body.classList.toggle('det')" id="detbtn">Detalle</button><button onclick="makePDF(this)">PDF</button></div>
+  <div class="pp-bar"><button onclick="document.body.classList.remove('prop')">‹ Editar</button><button onclick="document.body.classList.toggle('det')" id="detbtn">Detalle</button><button onclick="makePDF(this)" id="pp_pdf">PDF</button></div>
+  <div class="ptabs" id="ptabs"><button data-d="prop" class="on">Propuesta</button><button data-d="orden">Orden<span class="wd"> de servicio</span></button><button data-d="conta">Contabilidad</button><button data-d="personal">Personal</button></div>
+  <div id="pdoc"><p class="note" id="pdoc_msg"></p><iframe id="pdoc_f" title="Documento del evento"></iframe><p class="note pdn">Orden, contabilidad y personal son internos: se abren con tu cuenta de Google (Eric y Melanie). ¿No carga? <a id="pdoc_open" target="_blank" rel="noopener">Ábrelo en una pestaña ↗</a></p></div>
   <form id="pdfform" method="post" action="/pdf" target="_blank" hidden><input type="hidden" name="q" id="pdfq"></form>
   <div class="page">
     <div class="hd"><img src="/icons/logo-dark.png" alt="Dos Búhos"><div class="k">Su cotización</div></div>
@@ -539,7 +560,7 @@
     <div class="detwrap"><h3 id="r_det_h">Detalle</h3><div class="det" id="r_det"></div></div>
     <h3>Notas</h3><p id="r_notas"></p>
     <h3>Siguientes pasos</h3>
-    <div class="ct"><div><b>Cómo reservar</b>La fecha se aparta con 50 % de anticipo; el saldo, cinco días antes del evento. Menú y número final de invitados, diez días antes. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.</div><div><b>Contacto</b>Luis Alberto Quezada · Embajador de Experiencias<br>Melanie Harris · Curadora de eventos<br>eventos@dosbuhos.com<br>WhatsApp +52 415 139 0978</div></div>
+    <div class="ct"><div><b>Cómo reservar</b>La fecha se aparta con 50 % de anticipo del pago a Dos Búhos; el saldo, cinco días antes del evento. Menú y número final de invitados, diez días antes. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.</div><div><b>Contacto</b>Luis Alberto Quezada · Embajador de Experiencias<br>Melanie Harris · Curadora de eventos<br>eventos@dosbuhos.com<br>WhatsApp +52 415 139 0978</div></div>
     <div id="r_ctr"></div>
     <div class="fine">Bodega Dos Búhos · Viñedo orgánico certificado · San Miguel de Allende, Guanajuato · eventos@dosbuhos.com · +52 415 139 0978</div>
   </div>
@@ -636,14 +657,15 @@ function taxFB(F, ST) {
   const tip = fact ? 0 : F.sub * Q.propina / 100;
   return Object.assign(F, { L, fact, mdbAmt, serv, cargo, iva, total, tip, antesIva: base + serv + cargo });
 }
-// What the client pays outside our total: the tip in cash and the provider's waiters (estimate).
+// What the client pays directly, in cash, never on our invoice: the banquet waiters (estimate) and the tip.
+// It sits in the quote under food and drinks and counts in the event total; "Pago a Dos Búhos" (grand) stays the invoice.
 function aparte(F, ST) {
-  const L = [], nota = [], prov = Q.linoNombre ? Q.linoNombre : "nuestro proveedor";
-  if (F.tip) { L.push([`Propina para el equipo · ${Q.propina} % del consumo`, m(F.tip)]);
-    nota.push("La propina se entrega en efectivo al coordinador de Dos Búhos el día del evento o hasta 3 días antes. No se factura ni forma parte del pago a Dos Búhos."); }
-  if (ST.lino) { L.push([`Meseros${ST.bar ? " y barra" : ""} de banquete · ${ST.lino} × ${ST.H} h × ${m(Q.linoHora)} · estimado`, m(ST.lino * ST.H * Q.linoHora)]);
-    nota.push(`El servicio a la mesa${ST.bar ? " y la barra" : ""} lo dan meseros profesionales de banquete, el equipo con el que trabajamos en cada evento. Nosotros los convocamos y los coordinamos el día del evento; usted les paga directamente, sin intermediarios ni comisión. El monto es un estimado, montaje incluido.`); }
-  return { lines: L, nota: nota.join(" "), check: F.tip ? "Acepto la propina para el equipo" : "" };
+  const L = [], nota = [], lino = ST.lino ? ST.lino * ST.H * Q.linoHora : 0;
+  if (lino) { L.push([`Meseros banqueteros${ST.bar ? " y barra" : ""} · ${ST.lino} × ${ST.H} h × ${m(Q.linoHora)} (estimado; se paga directo a los meseros, en efectivo)`, m(lino), "dir"]);
+    nota.push(`Meseros banqueteros: trabajamos en convenio con ${Q.linoNombre ? Q.linoNombre + ", una empresa de servicio que reúne" : "una empresa de servicio que reúne"} a los mejores meseros banqueteros de San Miguel. Nosotros los convocamos y coordinamos el día del evento; usted les paga directamente, en efectivo, sin intermediarios ni comisión. El monto es un estimado, montaje incluido.`); }
+  if (F.tip) { L.push([`Propina para el equipo · ${Q.propina} % del consumo (en efectivo, directo al equipo)`, m(F.tip), "dir"]);
+    nota.push("Propina: se entrega en efectivo al coordinador de Dos Búhos el día del evento o hasta 3 días antes. No se factura."); }
+  return { lines: L, nota: nota.join("\n\n"), check: F.tip ? "Acepto la propina para el equipo" : "", total: lino + (F.tip || 0) };
 }
 
 // ===================== ESPACIO =====================
@@ -879,9 +901,9 @@ const WHY = {
     WH("Barra libre por persona", WP("Estándar: " + [3, 4, 5, 6, 7, 8].map(h => `${h} h ${m(P.bar[h])}`).join(" · ")) + WP("Gran Reserva: " + [3, 4, 5, 6, 7, 8].map(h => `${h} h ${m(P.barGR[h])}`).join(" · ")) + WP("Sin alcohol: " + [3, 4, 5, 6, 7, 8].map(h => `${h} h ${m(P.barNA[h])}`).join(" · ")) + WP("Siempre las mismas horas que el evento. Incluye cerveza; destilados no.")) +
     WH("Bienvenida, bocados y extras", WR([["Copa de espumoso cobrada", m(P.copa) + " p/p"], ["Canapés, 6 piezas", m(P.canapes) + " p/p"], ["Barra botanera hasta 2 h", m(P.botanera2h) + " p/p"], ["Barra botanera hasta 5 h", m(P.botanera5h) + " p/p"], ["Recorrido, por copa", m(P.tourCopa)], ["Recorrido sin alcohol", m(P.tourCopa) + " p/p"], ["Botella de obsequio, IVA incluido", m(P.botella)]])) +
     WH("Consumo mínimo en uso privado", WP(`${m(P.minimo)} antes de IVA hasta 3 horas, más ${m(P.minimoHoraExtra)} por hora adicional. Cuenta el consumo (menú, barra, bocados, copa) más recorridos y botellas sin IVA. En horario regular no aplica.`)) +
-    WH("Propina", WP(`${Q.propina} % del consumo antes de IVA, aparte del total, en efectivo. Con Factura completa se cambia por servicio ${Math.round(P.servicio * 100)} % más cargo administrativo ${Math.round(P.cargoAdm * 100)} % en la factura (el 4 % cubre la nómina del servicio).`)),
+    WH("Propina", WP(`${Q.propina} % del consumo antes de IVA, en efectivo, directo al equipo: sale bajo alimentos y bebidas y cuenta en el total del evento, pero no en el pago a Dos Búhos. Con Factura completa se cambia por servicio ${Math.round(P.servicio * 100)} % más cargo administrativo ${Math.round(P.cargoAdm * 100)} % en la factura (el 4 % cubre la nómina del servicio).`)),
   cotizacion: () => WH("Total del evento", WP("Alimentos y bebidas más IVA, más el espacio más IVA. Recorridos y botellas ya traen IVA.")) +
-    WH("Aparte, fuera del total", WP(`Propina: ${Q.propina} % del consumo, en efectivo.`) + WP(`Meseros y barra del proveedor: personas × (horas del evento + montaje) × ${m(Q.linoHora)}. El cliente le paga directo; es un estimado.`)) +
+    WH("Pago directo", WP(`Meseros banqueteros del convenio: personas × (horas del evento + montaje) × ${m(Q.linoHora)}, estimado; el cliente les paga directo, en efectivo. Propina: ${Q.propina} % del consumo, en efectivo.`) + WP(`Los dos salen bajo alimentos y bebidas, marcados "directo, en efectivo", y cuentan en el total del evento. El anticipo y la factura van solo sobre el pago a Dos Búhos.`)) +
     WH("Meseros Dos Búhos", WP(`Solo como excepción: van en nuestra factura a ${m(Q.linoHora)} por hora, en lugar de uno del proveedor.`)),
   personal: () => WH("Meseros del proveedor", WP("Uno por cada " + Object.entries(R.meseros).map(([k, v]) => `${v} en ${FMTN[k]}`).join(", ") + `; mínimo ${R.meserosMin}. "Automático" usa emplatada con menú, parrillada con parrillada y cóctel sin menú.`)) +
     WH("Coordinación de Dos Búhos", WP(`Siempre una persona (Jess, Fer o Michael); dos desde ${R.lider2Desde} invitados. Con menos de ${R.liderDesde} invitados la coordinación ocupa uno de los lugares de mesero.`)) +
@@ -904,7 +926,7 @@ function renderHow() {
   const R1 = (a, b) => `<div><b>${a}</b><span>${b}</span></div>`;
   $("how_b").innerHTML = [
     R1("Lo que se cobra", "Alimentos y bebidas por persona, más IVA. El espacio, más IVA. Los dos suman el total del evento."),
-    R1("Propina", `${Q.propina} % del consumo, aparte del total. Se acuerda en la cotización (el cliente marca la casilla) y se paga en efectivo al coordinador de Dos Búhos el día del evento o hasta 3 días antes. No se factura y no es condición para reservar.`),
+    R1("Propina", `${Q.propina} % del consumo, en el total del evento como pago directo (no en el pago a Dos Búhos). Se acuerda en la cotización (el cliente marca la casilla) y se paga en efectivo al coordinador de Dos Búhos el día del evento o hasta 3 días antes. No se factura y no es condición para reservar.`),
     R1("Meseros y barra", `Los pone ${Q.linoNombre || "nuestro proveedor"} y el cliente le paga directo: ${m(Q.linoHora)} por persona por hora, montaje incluido. La cotización muestra el estimado fuera de nuestro total.`),
     R1("Factura completa", `Si el cliente necesita factura de todo, o solo puede pagar la propina por transferencia o tarjeta, activa "Factura completa": la propina se vuelve servicio 15 % más cargo administrativo 4 % en la factura.`),
     R1("Consumo mínimo", `Uso privado: ${m(P.minimo)} antes de IVA hasta 3 horas, más ${m(P.minimoHoraExtra)} por hora adicional. Si falta, sale la línea roja; en "Números internos" hay opciones para llegar. No se envía con la línea roja.`),
@@ -918,24 +940,28 @@ function renderHow() {
 }
 
 // ===================== RENDER =====================
-function lines(el, L, totalLabel, total) {
-  el.innerHTML = L.map(([a, b, k]) => `<div class="ln ${k || ""}"><b>${a}</b><i>${b}</i></div>`).join("") + (totalLabel ? `<div class="ln tot"><b>${totalLabel}</b><i>${m(total)}</i></div>` : "");
+function lines(el, L, totalLabel, total, after) {
+  const row = ([a, b, k]) => `<div class="ln ${k || ""}"><b>${a}</b><i>${b}</i></div>`;
+  el.innerHTML = L.map(row).join("") + (totalLabel ? `<div class="ln tot"><b>${totalLabel}</b><i>${m(total)}</i></div>` : "") + (after || []).map(row).join("");
 }
 function recalc() {
   syncUI();
   { const hh = horasDelHorario(); $("o_hora").textContent = hh ? (Number.isInteger(hh) ? `${hh} h de evento` : `${hh} h → se cotizan ${Math.ceil(hh)} h`) : ""; }
-  const F0 = calcFB(), S = calcSP(F0.pax), ST = calcST(F0, S), F = taxFB(F0, ST);
-  lines($("fb_lines"), F.L, "Total alimentos y bebidas", F.total);
+  const F0 = calcFB(), S = calcSP(F0.pax), ST = calcST(F0, S), F = taxFB(F0, ST), A = aparte(F, ST);
+  lines($("fb_lines"), F.L, "Total alimentos y bebidas", F.total, A.lines.concat(A.check ? [[`☐ ${A.check}`, "", "chk"]] : []));
   $("o_pp").textContent = F.pax ? `${m(F.total / F.pax)} por invitado · MXN, ${F.fact ? "servicio e IVA incluidos" : "IVA incluido"}` : "";
   lines($("sp_lines"), S.L, "Total espacio", S.total);
   $("o_sp_basis").textContent = S.basis; syncDesc(S);
   $("o_sp_pp").textContent = (S.pax && S.total) ? `${m(S.total / S.pax)} por invitado · MXN, IVA incluido` : "";
-  const grand = F.total + S.total, pax = F.pax || S.pax || 0;
-  $("o_grand").textContent = m(grand); $("dock_total").textContent = m(grand);
-  $("o_grand_lbl").textContent = `Alimentos, bebidas y espacio · ${F.fact ? "servicio e IVA incluidos" : "IVA incluido"}`;
-  const A = aparte(F, ST);
-  $("o_aparte").innerHTML = A.lines.length ? `<div class="lines apt"><div class="ln sec2"><b>Aparte · fuera del total</b><i></i></div>${A.lines.map(([a, b]) => `<div class="ln"><b>${a}</b><i>${b}</i></div>`).join("")}${A.check ? `<div class="ln chk"><b>☐ ${A.check}</b><i></i></div>` : ""}</div><div class="note">${A.nota}</div>` : "";
-  $("o_grand_pp").textContent = pax ? `${m(grand / pax)} por invitado · MXN` : ""; $("dock_pp").textContent = pax ? `${m(grand / pax)} por invitado · ${pax} invitados` : "Captura invitados, espacio y menú";
+  // grand = what Dos Búhos invoices (deposit, billing, event page); todo = the event total the client sees, direct payments included.
+  const grand = F.total + S.total, todo = grand + A.total, pax = F.pax || S.pax || 0;
+  $("o_grand").textContent = m(todo); $("dock_total").textContent = m(todo);
+  $("o_grand_lbl").textContent = (A.total ? `Alimentos, bebidas, espacio, meseros y propina · ` : `Alimentos, bebidas y espacio · `) + (F.fact ? "servicio e IVA incluidos" : "IVA incluido");
+  $("o_split").innerHTML = A.total ? `<div class="ln sub"><b>Pago a Dos Búhos</b><i>${m(grand)}</i></div><div class="ln sub"><b>Directo, en efectivo (meseros y propina)</b><i>${m(A.total)}</i></div>` : "";
+  $("o_aparte").textContent = A.nota;
+  $("o_grand_pp").textContent = pax ? `${m(todo / pax)} por invitado · MXN` : "";
+  const bajo = F.prv && F.gap > 0;
+  $("dock_pp").innerHTML = bajo ? `<span class="dwarn">Bajo el mínimo · faltan ${m(F.gap)}</span>` : (pax ? `${m(todo / pax)} por invitado · ${pax} invitados` : "Captura invitados, espacio y menú");
   $("o_min_note").textContent = (F.prv && F.gap > 0) ? `Para eventos privados fuera de nuestro horario regular manejamos un consumo mínimo de ${m(F.MIN)} en alimentos y bebidas para un evento de ${F.shh} horas, antes de IVA: así abrimos la bodega solo para ustedes, con todo nuestro equipo. Para grupos pequeños, lo que falte lo convertimos en algo que disfruten: un mejor menú, canapés o vino de nuestra bodega para llevar a casa.` : "";
   // interno
   const priv = S.s === "bodega" || S.s === "garden";
@@ -957,7 +983,8 @@ function recalc() {
     if (F.bargr) o.push(`barra Gran Reserva suma ${m(F.bargr)}${F.bargr >= F.gap ? " (cubre el mínimo)" : ""}`);
     if (o.length) t += ` Opciones: ${o.join("; ")}; o botellas de obsequio ($${P.botella} c/u).`; }
   $("in_gap").textContent = t;
-  LAST = { F, S, ST, grand, pax, A };
+  $("o_minflag").innerHTML = bajo ? `<div class="minflag"><b>Bajo el consumo mínimo</b>Consumo de ${m(F.spend)} antes de IVA; el mínimo para ${F.shh} h es ${m(F.MIN)}. Faltan ${m(F.gap)}.${t.includes("Opciones:") ? " " + t.slice(t.indexOf("Opciones:")) : ""} Si se manda así, que lo autorice Eric.</div>` : "";
+  LAST = { F, S, ST, grand, todo, pax, A };
   save(); return LAST;
 }
 
@@ -986,16 +1013,33 @@ function showProp() {
   $("r_evento").textContent = a + (a && b ? "\n" : "") + b;
   $("r_it").innerHTML = itinerary(F).map(([t, h, d]) => `<div class="tm">${t}</div><div><b>${h}</b><span>${d}</span></div>`).join("") || `<div class="tm"></div><div><span>Captura menú, barra o recorrido para armar la velada.</span></div>`;
   $("r_space").textContent = spaceText(S);
-  $("r_total").textContent = m(grand); $("r_pp").textContent = pax ? `${m(grand / pax)} por invitado · MXN` : ""; $("r_fb_note").textContent = grand ? `Alimentos, bebidas, espacio${F.fact ? ", servicio" : ""} e IVA incluidos` : "";
-  { const A = aparte(F, ST); $("r_aparte").innerHTML = A.lines.length ? `<h3>Aparte, fuera del total</h3><div class="det" style="display:block">${A.lines.map(([a, b]) => `<div class="ln"><b>${a}</b><i>${b}</i></div>`).join("")}</div><p>${A.nota}</p>${A.check && !$("ct_on").checked ? `<p style="color:var(--wine)">☐ ${A.check}</p>` : ""}` : ""; }
+  const A = aparte(F, ST), todo = grand + A.total;
+  $("r_total").textContent = m(todo); $("r_pp").textContent = pax ? `${m(todo / pax)} por invitado · MXN` : "";
+  $("r_fb_note").textContent = grand ? `Alimentos, bebidas, espacio${A.total ? ", meseros y propina" : ""}${F.fact ? ", servicio" : ""} e IVA incluidos` : "";
+  $("r_aparte").innerHTML = A.lines.length ? `<div class="det" style="display:block">${A.lines.map(([a, b]) => `<div class="ln"><b>${a}</b><i>${b}</i></div>`).join("")}<div class="ln"><b>Pago a Dos Búhos</b><i>${m(grand)}</i></div></div><p style="white-space:pre-line">${A.nota}</p>${A.check && !$("ct_on").checked ? `<p style="color:var(--wine)">☐ ${A.check}</p>` : ""}` : "";
   $("r_min").textContent = $("o_min_note").textContent;
-  const det = F.L.concat([["Total alimentos y bebidas", m(F.total), "tot"]]).concat(S.s ? S.LC.concat([["Total espacio", m(S.total), "tot"]]) : []);
+  const det = F.L.concat([["Total alimentos y bebidas", m(F.total), "tot"]], A.lines).concat(S.s ? S.LC.concat([["Total espacio", m(S.total), "tot"]]) : []);
   $("r_det").innerHTML = det.filter(x => x[2] !== "red").map(([a, b, k]) => `<div class="ln ${k || ""}"><b>${a}</b><i>${b}</i></div>`).join("");
   $("r_notas").textContent = [g("fb_notas"), g("sp_notas")].filter(Boolean).join("\n\n");
   const K = contrato(F, ST);
   $("r_ctr").innerHTML = K ? `<h3>Contrato</h3><div class="ctr"><b>Contrato adjunto</b>${K.nota}</div>${K.check ? `<p style="color:var(--wine)">☐ ${K.check}</p>` : ""}<div class="sig"><div>${K.cliente || "&nbsp;"}<small>Por el cliente</small></div><div>${K.db}<small>Por ${K.razon}</small></div></div>` : "";
-  document.body.classList.add("prop"); window.scrollTo(0, 0);
+  document.body.classList.add("prop"); pdoc("prop");
 }
+// Propuesta tabs: the client proposal here; orden de servicio, contabilidad and personal come from the event page (Hub, Google
+// sign-in) as an embedded preview with its own PDF and WhatsApp. The quote is saved first so the documents use the latest numbers.
+const HUBV = "https://apps.dosbuhos.com/velada/";
+async function pdoc(d) {
+  document.querySelectorAll("#ptabs button").forEach(b => b.classList.toggle("on", b.dataset.d === d));
+  document.body.classList.toggle("pdoc", d !== "prop"); window.scrollTo(0, 0);
+  if (d === "prop") return;
+  $("pdoc_msg").textContent = "Guardando la cotización y armando el documento…"; $("pdoc_f").removeAttribute("src");
+  clearTimeout(saveTimer); await saveRemote();
+  if (!quoteId) { $("pdoc_msg").textContent = "Captura cliente, evento o invitados: la cotización se guarda y el documento se arma solo."; return; }
+  $("pdoc_open").href = `${HUBV}evento?id=${encodeURIComponent(quoteId)}#${d}`;
+  $("pdoc_f").src = `${HUBV}evento?id=${encodeURIComponent(quoteId)}&doc=${d}&embed=1&t=${Date.now()}`;
+  $("pdoc_msg").textContent = "";
+}
+$("ptabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) pdoc(b.dataset.d); });
 // Contract page (placeholder until the real contract is ready): who signs, and the tip acceptance box.
 function contrato(F, ST) {
   if (!$("ct_on").checked) return null;
@@ -1014,7 +1058,8 @@ function proposalData() {
     hoy: new Date().toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }),
     space: S.s ? { key: S.s, name: SN[S.s], hrs: S.h || 3, est: !!S.est, text: spaceText(S) } : null,
     it: itinerary(F), fb: { lines: keep(F.L), total: m(F.total) }, sp: S.s ? { lines: S.LC, total: m(S.total) } : null,
-    grand: m(grand), pp: pax ? m(grand / pax) : "", minNote: $("o_min_note").textContent, fact: F.fact, aparte: aparte(F, ST), contrato: contrato(F, ST),
+    ...(() => { const A = aparte(F, ST), todo = grand + A.total; return { grand: m(todo), pp: pax ? m(todo / pax) : "", dbTotal: m(grand), directo: A.total ? m(A.total) : "", aparte: A }; })(),
+    minNote: $("o_min_note").textContent, fact: F.fact, contrato: contrato(F, ST),
     notas: [g("fb_notas"), g("sp_notas")].filter(Boolean).join("\n\n"), detail: document.body.classList.contains("det") };
 }
 function makePDF(btn) {
@@ -1023,12 +1068,12 @@ function makePDF(btn) {
   if (btn) { const t = btn.textContent; btn.textContent = "Generando…"; btn.disabled = true; setTimeout(() => { btn.textContent = t; btn.disabled = false; }, 6000); }
 }
 function shareWA() {
-  const { F, S, ST, grand, pax } = recalc();
+  const { F, S, ST, grand, pax } = recalc(), WA_A = aparte(F, ST);
   const g = id => String($(id).value || "").trim();
   const t = [`*Dos Búhos · Cotización*`, [g("cv_cliente"), g("cv_evento")].filter(Boolean).join(" · "), [fechaTexto(), horaTexto(), pax ? pax + " invitados" : ""].filter(Boolean).join(" · "), "",
-    ...F.L.filter(x => x[2] !== "sub" && x[2] !== "red").map(([a, b]) => `• ${a}: ${b}`), S.s ? `• ${S.LC[0][0]}: ${S.LC[0][1]}` : "", "",
-    `*Total del evento: ${m(grand)}*` + (pax ? ` · ${m(grand / pax)} por invitado` : ""), `${F.fact ? "Servicio e IVA incluidos" : "IVA incluido"}. Propuesta vigente 15 días.`,
-    ...(() => { const A = aparte(F, ST); return A.lines.length ? ["", "*Aparte, fuera del total*", ...A.lines.map(([a, b]) => `• ${a}: ${b}`), A.nota] : []; })(),
+    ...F.L.filter(x => x[2] !== "sub" && x[2] !== "red").map(([a, b]) => `• ${a}: ${b}`), ...WA_A.lines.map(([a, b]) => `• ${a}: ${b}`), S.s ? `• ${S.LC[0][0]}: ${S.LC[0][1]}` : "", "",
+    `*Total del evento: ${m(grand + WA_A.total)}*` + (pax ? ` · ${m((grand + WA_A.total) / pax)} por invitado` : ""), `${F.fact ? "Servicio e IVA incluidos" : "IVA incluido"}. Propuesta vigente 15 días.`,
+    ...(WA_A.total ? [`Pago a Dos Búhos: ${m(grand)} · directo en efectivo (meseros y propina): ${m(WA_A.total)}`, "", WA_A.nota] : []),
     "", "eventos@dosbuhos.com · +52 415 139 0978"].filter(x => x !== null).join("\n");
   window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank");
 }
@@ -1046,7 +1091,7 @@ function calcSummary() {
     lino: { n: ST.lino, hora: Q.linoHora, total: r(ST.lino * ST.H * Q.linoHora) }, mdbAmt: r(F.mdbAmt),
     fb: { lines: F.L.filter(x => x[2] !== "red"), total: r(F.total), iva: r(F.iva), serv: r(F.serv), cargo: r(F.cargo) },
     sp: S.s ? { lines: S.LC, total: r(S.total), sub: r(S.sub), iva: r(S.iva), op: r(S.op) } : null,
-    grand: r(grand), aparte: A, espacio: S.s, space: S.s ? SN[S.s] : "", estate: !!S.est,
+    grand: r(grand), todo: r(grand + A.total), aparte: A, espacio: S.s, space: S.s ? SN[S.s] : "", estate: !!S.est,
     menu: F.menu ? P.menus[String(F.menu)] : "", bar: F.h ? `${F.h} h · ${F.grb ? "Gran Reserva" : "estándar"}` : "", sinAlcohol: F.nal,
     copa: $("fb_copa").value, bocados: $("fb_bot").value === "Sin selección" ? "" : $("fb_bot").value,
     tour: F.tp, tourCopas: F.tw, tourNA: F.tnp, botellas: F.bq, gap: r(F.gap), MIN: F.MIN,

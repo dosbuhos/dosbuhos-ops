@@ -124,7 +124,10 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
 .dense .min{font-size:10.5pt;margin:.06in 0 .1in}
 .apt{border:1px solid #d9c9a3;background:#faf6ec;padding:.12in .18in;margin:.04in 0 .16in;font-size:9.5pt}
 .apt>b{display:block;font-size:7.5pt;letter-spacing:.2em;text-transform:uppercase;color:#a0783a;margin-bottom:.04in}
-.apn{font-size:8.5pt;color:#555;margin-top:.05in;line-height:1.35}
+.apn{font-size:8.5pt;color:#555;margin:.02in 0 .1in;line-height:1.35}
+.ln.dir span:first-child{font-weight:300}
+.split{display:flex;justify-content:space-between;gap:.3in;font-size:9pt;color:#7d7466;margin:-.12in 0 .16in;padding:0 .02in}
+.split b{font-weight:500;color:#5c1e33}
 .apc{font-size:9.5pt;color:#5c1e33;margin-top:.07in}
 .dense .apt{padding:.08in .16in;margin:.02in 0 .1in}
 .ctr{border:1px dashed #a0783a;background:#fbf7ec;padding:.2in .26in;margin:.06in 0 .22in;font-size:10.5pt;color:#4a423b}
@@ -152,7 +155,7 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
   <div class="cv">
     <div class="intro">${esc(note || '').trim() ? esc(note) : introText(d)}</div>
     <div class="stats">
-      <div><div class="k">Total del evento</div><div class="v">${esc(d.grand || '$0')}</div><div class="s">${d.fact ? 'Servicio e IVA incluidos' : 'IVA incluido'}</div></div>
+      <div><div class="k">Total del evento</div><div class="v">${esc(d.grand || '$0')}</div><div class="s">${d.directo ? 'IVA incluido · con meseros y propina' : d.fact ? 'Servicio e IVA incluidos' : 'IVA incluido'}</div></div>
       <div><div class="k">Por invitado</div><div class="v">${esc(d.pp || '—')}</div><div class="s">${d.pax ? esc(d.pax) + ' invitados' : '&nbsp;'}</div></div>
       <div><div class="k">El espacio</div><div class="v" style="font-size:19pt;margin-top:.1in">${esc(d.space?.est ? 'Hacienda completa' : (sp?.name || 'Por definir'))}</div><div class="s">${d.space?.key && d.space.key !== 'rest' ? esc(`${d.space.hrs || 3} horas en exclusiva`) : (d.space?.key === 'rest' ? 'Horario regular' : '&nbsp;')}</div></div>
     </div>
@@ -183,22 +186,24 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
   <div class="bd">
     <h2>La inversión<small>Precios por persona en pesos mexicanos; ${d.fact ? 'servicio e IVA desglosados' : 'IVA desglosado'}</small></h2>
     ${d.detail ? `<div class="cols">
-      <div><h3 style="margin-top:0">Alimentos y bebidas</h3>${lines(d.fb?.lines)}<div class="ln tot"><span>Total alimentos y bebidas</span><span>${esc(d.fb?.total || '$0')}</span></div></div>
+      <div><h3 style="margin-top:0">Alimentos y bebidas</h3>${lines(d.fb?.lines)}<div class="ln tot"><span>Total alimentos y bebidas</span><span>${esc(d.fb?.total || '$0')}</span></div>${lines(d.aparte?.lines)}</div>
       <div><h3 style="margin-top:0">El espacio</h3>${d.sp ? lines(d.sp.lines) + `<div class="ln tot"><span>Total espacio</span><span>${esc(d.sp.total)}</span></div>` : '<div class="ln sub"><span>Sin espacio elegido</span><span></span></div>'}</div>
     </div>` : `<div style="max-width:4.6in">
       <div class="ln"><span>Alimentos y bebidas · ${d.fact ? 'servicio e IVA incluidos' : 'IVA incluido'}</span><span>${esc(d.fb?.total || '$0')}</span></div>
+      ${lines(d.aparte?.lines)}
       ${d.sp ? `<div class="ln"><span>${esc(d.space?.est ? 'Hacienda completa en exclusiva · IVA incluido' : (sp?.name || 'Espacio') + ' · IVA incluido')}</span><span>${esc(d.sp.total)}</span></div>` : ''}
     </div>`}
-    <div class="grand"><div><div class="l">Total del evento</div><div class="n">${d.fact ? 'Alimentos, bebidas, espacio, servicio e IVA incluidos' : 'Alimentos, bebidas, espacio e IVA incluidos'}</div></div><div><div class="v">${esc(d.grand || '$0')}</div><div class="pp">${esc(d.pp ? d.pp + ' por invitado' : '')}</div></div></div>
+    <div class="grand"><div><div class="l">Total del evento</div><div class="n">Alimentos, bebidas, espacio${d.directo ? ', meseros y propina' : ''}${d.fact ? ', servicio' : ''} e IVA incluidos</div></div><div><div class="v">${esc(d.grand || '$0')}</div><div class="pp">${esc(d.pp ? d.pp + ' por invitado' : '')}</div></div></div>
+    ${d.directo ? `<div class="split"><span>Pago a Dos Búhos <b>${esc(d.dbTotal)}</b></span><span>Directo, en efectivo (meseros y propina) <b>${esc(d.directo)}</b></span></div>` : ''}
     ${d.minNote ? `<div class="min">${esc(d.minNote)}</div>` : ''}
-    ${d.aparte && (d.aparte.lines || []).length ? `<div class="apt"><b>Aparte, fuera del total</b>${lines(d.aparte.lines)}${d.aparte.nota ? `<div class="apn">${esc(d.aparte.nota)}</div>` : ''}${d.aparte.check && !d.contrato ? `<div class="apc">&#9744;&nbsp; ${esc(d.aparte.check)}</div>` : ''}</div>` : ''}
+    ${d.aparte?.nota ? `<div class="apn" style="white-space:pre-line">${esc(d.aparte.nota)}</div>` : ''}${d.aparte?.check && !d.contrato ? `<div class="apc">&#9744;&nbsp; ${esc(d.aparte.check)}</div>` : ''}
     <div class="nx3">
     ${d.notas ? `<div><b>Notas</b><div class="notes">${para(d.notas)}</div></div>` : ''}
-      <div><b>Cómo reservar</b>La fecha se aparta con 50 % de anticipo; el saldo, cinco días antes del evento. Menú y número final de invitados, diez días antes. Pagos por transferencia bancaria.</div>
+      <div><b>Cómo reservar</b>La fecha se aparta con 50 % de anticipo del pago a Dos Búhos; el saldo, cinco días antes del evento. Menú y número final de invitados, diez días antes. Pagos por transferencia bancaria.</div>
       <div><b>Su contacto</b>${d.por ? esc(d.por) + '<br>' : 'Luis Alberto Quezada · Embajador de Experiencias<br>Melanie Harris · Curadora de eventos<br>'}<a href="mailto:eventos@dosbuhos.com">eventos@dosbuhos.com</a><br>WhatsApp +52 415 139 0978</div>
     </div>
   </div>
-  ${(() => { const ap = !!(d.aparte && (d.aparte.lines || []).length);   // the outside-the-total block takes room: shorter band, or none
+  ${(() => { const ap = !!d.aparte?.nota;   // the outside-the-total block takes room: shorter band, or none
     if (d.detail || (ap && d.minNote)) return '';
     return `<div class="band${ap ? '' : ' tall'}" style="background-image:url('${pick('lunch-table.jpg', 'winegarden-night.jpg', 'bodega-arte.jpg', 'recorrido.jpg')}')"><span>Los esperamos en el viñedo.</span></div>`; })()}
   ${pageFoot(3)}
@@ -211,7 +216,7 @@ ${K ? `<!-- 4 · Contrato (placeholder until the real contract is attached) -->
     <div class="ctr"><b>Contrato adjunto</b>${esc(K.nota)}</div>
     <h3>Lo que se contrata</h3>
     <div class="ckv">
-      ${[['Cliente', d.cliente], ['Evento', d.evento], ['Fecha', d.fecha], ['Horario', d.hora], ['Invitados', d.pax ? String(d.pax) : ''], ['Espacio', d.space ? (d.space.est ? 'Hacienda completa en exclusiva' : d.space.name) : ''], ['Total del evento', d.grand], ['Anticipo para apartar la fecha', '50 %'], ['Saldo', 'Cinco días antes del evento']].filter(r => r[1]).map(([a, b]) => `<div><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('')}
+      ${[['Cliente', d.cliente], ['Evento', d.evento], ['Fecha', d.fecha], ['Horario', d.hora], ['Invitados', d.pax ? String(d.pax) : ''], ['Espacio', d.space ? (d.space.est ? 'Hacienda completa en exclusiva' : d.space.name) : ''], ['Total del evento', d.grand], ['Pago a Dos Búhos', d.directo ? d.dbTotal : ''], ['Directo, en efectivo (meseros y propina)', d.directo], ['Anticipo para apartar la fecha', d.directo ? '50 % del pago a Dos Búhos' : '50 %'], ['Saldo', 'Cinco días antes del evento']].filter(r => r[1]).map(([a, b]) => `<div><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('')}
     </div>
     ${K.check ? `<div class="ctk">&#9744;&nbsp; ${esc(K.check)}</div>` : ''}
     <div class="sigs">
