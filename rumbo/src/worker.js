@@ -3,7 +3,7 @@
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
 import { calificar, general, lectura, hoyEn, masDias, dias, ETAPAS, ACTIVAS, VENTANA } from './score.js';
-import { club, clubDias } from './club.js';
+import { club, clubDias, clubNuevos } from './club.js';
 import { resenas } from './resenas.js';
 import { tablero, lectura as lecturaQ, trimestre, lunes, mesDeSemana } from './kpis.js';
 import biblioteca from './data/biblioteca.json';
@@ -51,7 +51,15 @@ async function estado(env, yo) {
     all(env, 'SELECT * FROM contactos ORDER BY id DESC')]);
   const [reps, cier, bases, cd] = await Promise.all([all(env, 'SELECT * FROM reportes ORDER BY semana DESC'), all(env, 'SELECT * FROM cierres ORDER BY mes DESC'),
     all(env, 'SELECT * FROM kpi_base'), clubDias(env, trimestre(masDias(trimestre(hoy).inicio, -1)).inicio)]);
-  const gg = await resenas(env, trimestre(masDias(trimestre(hoy).inicio, -1)).inicio);
+  const desdeSc0 = fecha(env.SCORECARD_DESDE) || hoy;
+  const [gg, acts, ventas, nuevos, ajC] = await Promise.all([resenas(env, trimestre(masDias(trimestre(hoy).inicio, -1)).inicio),
+    all(env, 'SELECT * FROM actividades ORDER BY fecha DESC, id DESC'), all(env, 'SELECT * FROM club_ventas ORDER BY inicio DESC, id DESC'),
+    clubNuevos(env, masDias(desdeSc0 < hoy ? desdeSc0 : hoy, -30)), env.DB.prepare("SELECT v FROM ajustes WHERE k = 'comision_club'").first()]);
+  // CRM history on each lead, newest first, and the meetings with partners that feed KPI 7.
+  for (const c of contactos) { c.actividades = acts.filter((a) => a.contacto_id === c.id); c.ultimoToque = c.actividades[0] ? c.actividades[0].fecha : ''; }
+  const reunionesDias = {};
+  for (const a of acts) { const c = contactos.find((x) => x.id === a.contacto_id);
+    if (a.tipo === 'reunion' && c && ['operador', 'hotel', 'planner'].includes(c.tipo)) reunionesDias[a.fecha] = (reunionesDias[a.fecha] || 0) + 1; }
   // The Google rating's baseline is the listing's rating the first time Rumbo sees it after the scorecard starts.
   if (gg && gg.promedio != null && hoy >= (fecha(env.SCORECARD_DESDE) || '') && !bases.some((b) => b.kpi === 13)) {
     await env.DB.prepare("INSERT OR IGNORE INTO kpi_base (kpi, base, por, actualizado) VALUES (13, ?, 'auto', ?)").bind(gg.promedio, ahora()).run();
@@ -104,7 +112,7 @@ async function estado(env, yo) {
   const visitantesMes = {};
   for (const r of reportes) { const v = Number(r.datos.visitantes); if (v) { const m = mesDeSemana(r.semana); visitantesMes[m] = (visitantesMes[m] || 0) + v; } }
   const ctx = { reportes: reportes.map((r) => ({ semana: r.semana, ...r.datos })), cierres, club: cd, iniciativas: inis, contactos, desde: fecha(env.SCORECARD_DESDE),
-    bases: Object.fromEntries(bases.map((b) => [b.kpi, b.base])), basesAuto: bases.filter((b) => b.por === 'auto').map((b) => b.kpi), visitantesMes,
+    bases: Object.fromEntries(bases.map((b) => [b.kpi, b.base])), basesAuto: bases.filter((b) => b.por === 'auto').map((b) => b.kpi), visitantesMes, reuniones: reunionesDias,
     google: gg ? { promedio: gg.promedio, dias5: Object.fromEntries(Object.entries(gg.dias).map(([d, x]) => [d, x.n5])) } : null };
   const tb = tablero(ctx, hoy), qAnt = trimestre(masDias(trimestre(hoy).inicio, -1)), tbAnt = tablero(ctx, qAnt.fin);
   // The Monday report: the week that ended last Sunday, due Monday before noon. Automatic lines are filled here.
@@ -115,6 +123,8 @@ async function estado(env, yo) {
       socios: contactos.filter((c) => c.etapa === 'ganado' && ['operador', 'hotel', 'planner'].includes(c.tipo) && c.cerrado >= sem && c.cerrado <= fin).map((c) => c.negocio || c.nombre),
       lanzadas: inis.filter((i) => i.lanzada >= sem && i.lanzada <= fin).map((i) => i.titulo),
       logros: logros.filter((l) => l.fecha >= sem && l.fecha <= fin).map((l) => l.titulo),
+      reuniones: Object.entries(reunionesDias).filter(([d]) => d >= sem && d <= fin).reduce((x, [, k]) => x + k, 0),
+      ventasClub: ventas.filter((v) => v.inicio >= sem && v.inicio <= fin).length,
       resenas: gg ? Object.entries(gg.dias).filter(([d]) => d >= sem && d <= fin).reduce((x, [, v]) => ({ n: x.n + v.n, n5: x.n5 + v.n5 }), { n: 0, n5: 0 }) : null }; };
   const desdeSc = fecha(env.SCORECARD_DESDE) || '0000';
   const semanas = [...new Set([semanaDebida, lunes(hoy), ...reportes.map((r) => r.semana)])].filter((x) => x >= lunes(desdeSc === '0000' ? '2000-01-03' : desdeSc)).sort().reverse().slice(0, 16);
@@ -122,6 +132,9 @@ async function estado(env, yo) {
     return { semana: s, datos: r ? r.datos : {}, enviado: r ? r.enviado : '', actualizado: r ? r.actualizado : '', auto: autoReporte(s) }; });
   return { hoy, ventana: VENTANA, yo, desde: fecha(env.SCORECARD_DESDE), tablero: tb, tableroAnt: tbAnt, lecturaQ: lecturaQ(tb, tbAnt), informes, semanaDebida, cierres: cierres.slice(0, 12),
     enCurso: inis.filter((i) => i.etapa === 'marcha').map((i) => i.titulo),
+    // Wine club sign-ups he claims (commission basis) and the new subscriptions still unclaimed.
+    clubVentas: ventas, clubNuevos: nuevos ? nuevos.map((x) => ({ ...x, reclamada: ventas.some((v) => v.subscription_id === x.id) })) : null,
+    comisionClub: ajC && ajC.v !== '' ? Number(ajC.v) : null,
     google: gg ? { promedio: gg.promedio, total: gg.total, ultima: gg.ultima, menciones: gg.menciones,
       mes5: Object.entries(gg.dias).filter(([d]) => d.startsWith(hoy.slice(0, 7))).reduce((x, [, v]) => x + v.n5, 0) } : null, iniciativas, logros, comentarios, club: cl, score: general(iniciativas, hoy, autos), impacto, cobertura, autonomia, contactos, tiposContacto: TIPOS_C, temas: TEMAS,
     tope: TOPE(env), activas: iniciativas.filter((i) => ACTIVAS.includes(i.etapa)).length, biblioteca, rol, areas: AREAS };
@@ -297,6 +310,44 @@ async function api(request, env, url, yo) {
   if (mMed && M === 'DELETE') { await env.DB.prepare('DELETE FROM medidas WHERE id = ?').bind(+mMed[1]).run(); return json({ ok: true }); }
   const mReg = p.match(/^\/registros\/(\d+)$/);
   if (mReg && M === 'DELETE') { await env.DB.prepare('DELETE FROM registros WHERE id = ?').bind(+mReg[1]).run(); return json({ ok: true }); }
+
+  // ---- CRM history: log a touch on a lead, optionally setting its next step in the same go.
+  const mAct = p.match(/^\/contactos\/(\d+)\/actividades$/);
+  if (mAct && M === 'POST') {
+    const cid = +mAct[1], c = await env.DB.prepare('SELECT id, etapa FROM contactos WHERE id = ?').bind(cid).first();
+    if (!c) return mal('Not found', 404);
+    const tipo = ['llamada', 'whatsapp', 'correo', 'reunion', 'nota'].includes(b.tipo) ? b.tipo : 'nota', f = fecha(b.fecha) || hoyEn(env.TZ);
+    if (f > hoyEn(env.TZ)) return mal('The date can’t be in the future');
+    const texto = txt(b.texto, 1000); if (!texto && tipo === 'nota') return mal('Write what happened');
+    const lote = [env.DB.prepare('INSERT INTO actividades (contacto_id, tipo, texto, fecha, por, creado) VALUES (?,?,?,?,?,?)').bind(cid, tipo, texto, f, yo.email, ahora())];
+    if (b.siguiente !== undefined && !['ganado', 'perdido'].includes(c.etapa))
+      lote.push(env.DB.prepare('UPDATE contactos SET siguiente = ?, siguiente_fecha = ?, actualizado = ? WHERE id = ?').bind(txt(b.siguiente, 160), fecha(b.siguiente_fecha), ahora(), cid));
+    if (b.etapa && ETAPAS_C.includes(b.etapa) && !['ganado', 'perdido'].includes(b.etapa) && b.etapa !== c.etapa)
+      lote.push(env.DB.prepare('UPDATE contactos SET etapa = ?, actualizado = ? WHERE id = ?').bind(b.etapa, ahora(), cid));
+    await env.DB.batch(lote);
+    return json({ ok: true });
+  }
+  const mActD = p.match(/^\/actividades\/(\d+)$/);
+  if (mActD && M === 'DELETE') { await env.DB.prepare('DELETE FROM actividades WHERE id = ?').bind(+mActD[1]).run(); return json({ ok: true }); }
+
+  // ---- Wine club sign-ups he closed. Only real new subscriptions can be claimed, once each.
+  if (M === 'POST' && p === '/club-ventas') {
+    const sid = Number(b.subscription_id); if (!sid || !env.CLUB) return mal('Pick a sign-up');
+    const s = (await clubNuevos(env, '2000-01-01') || []).find((x) => x.id === sid);
+    if (!s) return mal('That sign-up isn’t in the club system');
+    if (await env.DB.prepare('SELECT 1 FROM club_ventas WHERE subscription_id = ?').bind(sid).first()) return mal('Already claimed', 409);
+    await env.DB.prepare('INSERT INTO club_ventas (subscription_id, socio, inicio, monto, cada, quien, nota, por, creado) VALUES (?,?,?,?,?,?,?,?,?)')
+      .bind(sid, s.socio, s.inicio, s.monto, s.cada, txt(b.quien, 60) || 'Michael', txt(b.nota, 300), yo.email, ahora()).run();
+    return json({ ok: true });
+  }
+  const mCv = p.match(/^\/club-ventas\/(\d+)$/);
+  if (mCv && M === 'DELETE') { await env.DB.prepare('DELETE FROM club_ventas WHERE id = ?').bind(+mCv[1]).run(); return json({ ok: true }); }
+  if (M === 'PUT' && p === '/comision') {
+    if (!yo.admin || yo.director) return mal('Owner only', 403);
+    const v = num(b.comision); if (v != null && v < 0) return mal('Check the amount');
+    await env.DB.prepare('INSERT INTO ajustes (k, v, actualizado, por) VALUES (?,?,?,?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, actualizado = excluded.actualizado, por = excluded.por').bind('comision_club', v == null ? '' : String(v), ahora(), yo.email).run();
+    return json({ ok: true });
+  }
 
   // ---- Leads. Moving to "ganado" creates the win; moving out of it removes that automatic win again.
   const mCon = p.match(/^\/contactos(?:\/(\d+))?$/);

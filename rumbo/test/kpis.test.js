@@ -112,3 +112,9 @@ test('reviews come from Google: five-star count and the listing rating against i
   assert.equal(k(tb, 13).valor, 4.62); assert.equal(k(tb, 13).meta, 4.6); assert.equal(k(tb, 13).nota, 5); assert.equal(k(tb, 13).baseFija, false);
   assert.equal(tablero({ ...ctx, google: null }, '2026-12-10').kpis.find((x) => x.id === 13).estado, 'sin-datos');
 });
+
+test('partner meetings come from the CRM log', () => {
+  const ctx = { ...vacio, desde: '2026-12-07', reuniones: { '2026-12-01': 3, '2026-12-08': 1, '2026-12-09': 2 } };
+  assert.equal(k(tablero(ctx, '2026-12-10'), 7).valor, 3);
+  assert.equal(k(tablero({ ...vacio, desde: '2026-12-07' }, '2026-12-10'), 7).valor, 0);
+});

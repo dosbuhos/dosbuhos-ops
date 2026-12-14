@@ -33,3 +33,14 @@ export async function clubDias(env, desde) {
     return { altas: Object.fromEntries(a.results.map((r) => [r.d, r.n])), bajas: Object.fromEntries(b.results.map((r) => [r.d, r.n])) };
   } catch (e) { console.log('clubDias:', String(e)); return null; }
 }
+
+// New subscriptions since `desde`, for the director to claim the ones he or his team closed (read-only).
+export async function clubNuevos(env, desde) {
+  if (!env.CLUB) return null;
+  try {
+    const r = await env.CLUB.prepare(`SELECT s.id, m.name, substr(s.start_date,1,10) inicio, s.status, s.price_amount, s.billing_interval, s.billing_interval_count
+      FROM subscriptions s JOIN members m ON m.id = s.member_id WHERE m.merged_into IS NULL AND substr(s.start_date,1,10) >= ? ORDER BY s.start_date DESC LIMIT 200`).bind(desde).all();
+    return r.results.map((x) => ({ id: x.id, socio: x.name, inicio: x.inicio, activa: x.status !== 'canceled',
+      monto: x.price_amount != null ? x.price_amount / 100 : null, cada: x.billing_interval === 'year' ? 12 * (x.billing_interval_count || 1) : (x.billing_interval_count || 1) }));
+  } catch (e) { console.log('clubNuevos:', String(e)); return null; }
+}

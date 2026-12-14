@@ -45,13 +45,13 @@ async function hacer(fn, ok) { try { const r = await fn(); await cargar(); if (o
 // ---- router
 function ruta() { const h = location.hash.replace(/^#/, '') || 'inicio'; const [v, id] = h.split('/'); return { v, id }; }
 function pintar() {
-  const { v, id } = ruta(), tab = v === 'i' || v === 'ideas' ? 'iniciativas' : v;
+  const { v, id } = ruta(), tab = v === 'i' || v === 'ideas' ? 'iniciativas' : v === 'c' ? 'contactos' : v;
   const nav = TABS.map(([k, t]) => `<a href="#${k}" ${k === tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg><span>${t}</span></a>`).join('');
   $('#tabs').innerHTML = nav; $('#nav').innerHTML = nav + `<a href="#rol" ${v === 'rol' ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.600"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></svg><span>My role</span></a><a href="#ideas" ${v === 'ideas' ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24">${IC.ideas}</svg><span>Ideas library</span></a><a href="#reporte" ${v === 'reporte' ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24"><path d="M7 3.500h7l4 4V20.500H7z"/><path d="M14 3.500V8h4M10 12h5M10 15.500h5"/></svg><span>Monday report</span></a>`;
   $('#me').textContent = S.yo.nombre; $('#fab').hidden = !S.yo.puede; $('#pop').hidden = true;
   $('#rol').toggleAttribute('aria-current', v === 'rol'); if (v === 'rol') $('#rol').setAttribute('aria-current', 'page');
-  const det = ['i', 'reporte', 'ideas'].includes(v); $('#atras').hidden = !det; $('.brand.mob').hidden = det;
-  const vistas = { inicio: vInicio, iniciativas: vIniciativas, i: () => vDetalle(id), ideas: vIdeas, logros: vLogros, contactos: vContactos, rol: vRol, scorecard: vScorecard, reporte: () => vReporte(id) };
+  const det = ['i', 'reporte', 'ideas', 'c'].includes(v); $('#atras').hidden = !det; $('.brand.mob').hidden = det;
+  const vistas = { inicio: vInicio, iniciativas: vIniciativas, i: () => vDetalle(id), ideas: vIdeas, logros: vLogros, contactos: vContactos, rol: vRol, scorecard: vScorecard, reporte: () => vReporte(id), c: () => vLead(id) };
   const [titulo, html] = (vistas[v] || vInicio)();
   $('#titulo').textContent = titulo; $('#main').innerHTML = html;
   if (pintar.ultima !== location.hash) { window.scrollTo(0, 0); pintar.ultima = location.hash; }
@@ -68,7 +68,8 @@ function vInicio() {
   h += `<section class="card"><div class="head"><h2>What your work brings in</h2><span class="note">your estimates</span></div>${im.registros
     ? `<div class="kpis"><div><b class="tnum">${fPesos(im.ventana)}</b><span>last ${S.ventana} days</span></div><div><b class="tnum">${fPesos(im.ingreso)}</b><span>revenue, since start</span></div><div><b class="tnum">${fPesos(im.ahorro)}</b><span>savings, since start</span></div></div>`
     : '<p class="note">Each weekly check-in asks what that initiative brought in or saved. An estimate is fine: this adds up what your work generates.</p>'}
-    <div class="fila" style="margin-top:10px"><div class="cx"><b>${S.logros.length} wins logged</b><span>${delMes} this month · ${S.logros.filter((l) => l.etapa === 'resultado').length} with results</span></div><a class="btn sm" href="#logros">Wins</a></div></section>`;
+    ${S.clubNuevos ? `<div class="fila" style="margin-top:10px"><div class="cx"><b>${S.clubVentas.filter((x) => x.inicio.startsWith(mes)).length} wine club sign-ups closed this month</b><span>${S.clubVentas.length} claimed in total${S.comisionClub != null ? ` · ${fPesos(S.comisionClub * S.clubVentas.filter((x) => x.inicio.startsWith(mes)).length)} commission this month` : ''}</span></div><a class="btn sm" href="#contactos">Club</a></div>` : ''}
+    <div class="fila" style="margin-top:${S.clubNuevos ? 0 : 10}px"><div class="cx"><b>${S.logros.length} wins logged</b><span>${delMes} this month · ${S.logros.filter((l) => l.etapa === 'resultado').length} with results</span></div><a class="btn sm" href="#logros">Wins</a></div></section>`;
   h += cardGoogle();
   const cb = S.cobertura;
   if (cb) h += `<section class="card"><div class="head"><h2>Cost coverage</h2><button class="lnk" data-a="ajustes">${cb.costo ? 'Adjust' : 'Set cost'}</button></div>${cb.costo
@@ -112,6 +113,10 @@ function cardSemana() {
   const en2 = masD(S.hoy, 2);
   for (const c of abiertos().filter((c) => c.siguiente_fecha && c.siguiente_fecha <= en2).sort((a, b) => a.siguiente_fecha.localeCompare(b.siguiente_fecha)))
     it.push({ t: c.negocio || c.nombre, d: `CRM: ${c.siguiente || 'follow up'} · ${c.siguiente_fecha < S.hoy ? 'was due ' : ''}${c.siguiente_fecha === S.hoy ? 'today' : fFecha(c.siguiente_fecha)}`, malo: c.siguiente_fecha < S.hoy, a: `<button class="btn sm" data-a="contacto" data-id="${c.id}">Open</button>` });
+  const sinPaso = abiertos().filter((c) => !c.siguiente || !c.siguiente_fecha);
+  if (sinPaso.length) it.push({ t: `${sinPaso.length} open lead${sinPaso.length === 1 ? '' : 's'} with no next step`, d: 'Give each one a next step and a date, or mark it lost', a: '<a class="btn sm" href="#contactos">CRM</a>' });
+  const porReclamar = (S.clubNuevos || []).filter((x) => !x.reclamada && S.desde && x.inicio >= S.desde).length;
+  if (porReclamar && p) it.push({ t: `New wine club members to claim (${porReclamar})`, d: 'Claim the ones you or your team closed: it’s what your commission is based on', a: '<a class="btn sm" href="#contactos">Claim</a>' });
   const MAX = 7;
   return `<section class="card semana"><div class="head"><h2>Your week</h2><span class="note">${it.length ? `${it.length} to do` : 'on track'}</span></div>
     ${it.length ? it.slice(0, ui.todoSemana ? 99 : MAX).map((x) => `<div class="fila">${x.malo ? '<i class="punto malo" aria-hidden="true"></i>' : '<i class="punto" aria-hidden="true"></i>'}${x.href ? `<a class="cx" href="${x.href}">` : '<div class="cx">'}<b>${esc(x.t)}</b><span${x.malo ? ' style="color:var(--bad)"' : ''}>${esc(x.d)}</span>${x.href ? '</a>' : '</div>'}${x.a}</div>`).join('')
@@ -160,7 +165,7 @@ function vDetalle(id) {
   const nomM = new Map(i.medidas.map((m) => [String(m.id), m]));
   let h = `<section class="card det"><div class="chips" style="margin-bottom:8px"><span class="chip">${AREA[i.area] || i.area}</span><span class="chip">${{ ingreso: 'Brings in revenue', ahorro: 'Saves money', base: 'Operating foundation' }[i.tipo]}</span>${i.revisar ? '<span class="chip aviso">To confirm</span>' : ''}</div>
     <h2 class="t">${esc(i.titulo)}</h2>${i.porque ? `<p class="porque">${esc(i.porque)}</p>` : ''}
-    <div class="linea" style="margin-top:14px"><label class="note" for="etapa">Stage</label>${p ? `<select class="sel" id="etapa" data-id="${i.id}">${Object.entries(ETAPA).map(([k, t]) => `<option value="${k}" ${k === i.etapa ? 'selected' : ''}>${t}</option>`).join('')}</select>` : chipE(i.etapa)}</div>
+    <div class="campo-linea"><label class="note" for="etapa">Stage</label>${p ? `<select class="sel" id="etapa" data-id="${i.id}">${Object.entries(ETAPA).map(([k, t]) => `<option value="${k}" ${k === i.etapa ? 'selected' : ''}>${t}</option>`).join('')}</select>` : chipE(i.etapa)}</div>
     ${i.revisar && p ? `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-a="confirmar-ini" data-id="${i.id}">${i.origen === 'sugerida' ? 'Confirm: I’m taking this on' : 'Confirm: yes, I’m working on this'}</button></div><p class="note" style="margin-top:6px">${i.origen === 'sugerida' ? 'Eric suggested this. Make it yours: change the milestones and targets however you see fit, or pause it if now isn’t the time.' : 'We loaded this from what you’ve already been doing. Adjust the stage, milestones and targets to reality.'}</p>` : ''}</section>`;
   if (i.sin60) h += `<section class="card alerta"><h2>Live ${i.diasVivo} days with no measured revenue</h2><p class="note" style="margin-top:4px">Tracker rule: a Live initiative without measured revenue in 60 days gets killed or redesigned. Log any revenue it has brought in, or decide.</p>${p ? `<div class="chips" style="margin-top:10px"><button class="btn sm" data-a="redisenar" data-id="${i.id}">Redesign: back to Planning</button><button class="btn sm" data-a="matar" data-id="${i.id}">Close it</button></div>` : ''}</section>`;
   if (s) h += `<section class="card"><div class="head"><h2>Next step</h2>${p ? `<button class="lnk" data-a="siguiente" data-id="${i.id}">${i.siguiente ? 'Change' : 'Set'}</button>` : ''}</div>${i.siguiente ? `<p><b style="font-weight:600">${esc(i.siguiente)}</b></p><p class="note" style="${i.siguiente_fecha && i.siguiente_fecha < S.hoy ? 'color:var(--bad)' : ''}">${i.siguiente_fecha ? (i.siguiente_fecha < S.hoy ? 'Was due ' : 'Due ') + fFecha(i.siguiente_fecha) : 'No date'}</p>` : '<p class="note">One concrete action, with a date.</p>'}</section>`;
@@ -217,18 +222,23 @@ function filaContacto(c) {
   const sub = ABIERTAS.includes(c.etapa)
     ? (c.siguiente ? `${esc(c.siguiente)}${c.siguiente_fecha ? ` · <span style="${tarde ? 'color:var(--bad);font-weight:600' : ''}">${tarde ? 'was due ' : ''}${hoyEs ? 'today' : fFecha(c.siguiente_fecha)}</span>` : ''}` : '<span style="color:var(--warn)">Next step missing</span>')
     : `${ETAPA_C[c.etapa]} ${c.cerrado ? fFecha(c.cerrado) : ''}`;
-  return `<button type="button" class="fila" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer;font:inherit;color:inherit" data-a="contacto" data-id="${c.id}">
-    <span class="cx"><b>${esc(c.negocio || c.nombre)}${c.negocio && c.nombre ? ` <span style="font-weight:400;color:var(--muted)">· ${esc(c.nombre)}</span>` : ''}</b><span>${TIPO_C[c.tipo]}${c.valor ? ' · ' + fPesos(c.valor) : ''}</span><span style="display:block">${sub}</span></span>${chipC(c.etapa)}</button>`;
+  const q = `${c.negocio} ${c.nombre} ${c.nota} ${TIPO_C[c.tipo]}`.toLowerCase();
+  return `<a class="fila lead" href="#c/${c.id}" data-q="${esc(q)}">
+    <span class="cx"><b>${esc(c.negocio || c.nombre)}${c.negocio && c.nombre ? ` <span style="font-weight:400;color:var(--muted)">· ${esc(c.nombre)}</span>` : ''}</b><span>${TIPO_C[c.tipo]}${c.valor ? ' · ' + fPesos(c.valor) : ''}${c.ultimoToque ? ` · last touch ${hace(c.ultimoToque)}` : ''}</span><span style="display:block">${sub}</span></span>${chipC(c.etapa)}</a>`;
 }
 function vContactos() {
   const f = { abiertos: (c) => ABIERTAS.includes(c.etapa), ganado: (c) => c.etapa === 'ganado', perdido: (c) => c.etapa === 'perdido' };
   const seg = [['abiertos', 'Open'], ['ganado', 'Won'], ['perdido', 'Lost']].filter(([k]) => k === 'abiertos' || S.contactos.some(f[k]))
     .map(([k, t]) => `<button data-f="con:${k}" aria-pressed="${ui.con === k}">${t}<span class="n">${S.contactos.filter(f[k]).length}</span></button>`).join('');
-  const embudo = ABIERTAS.map((e) => { const l = S.contactos.filter((c) => c.etapa === e); return `<div><b class="tnum">${l.length}</b><span>${ETAPA_C[e].toLowerCase()}${l.some((c) => c.valor) ? ' · ' + fPesos(l.reduce((a, c) => a + (c.valor || 0), 0)) : ''}</span></div>`; }).join('');
+  const ab = abiertos(), valorAb = ab.reduce((a, c) => a + (c.valor || 0), 0);
+  const embudo = `<p class="embudo">${ABIERTAS.map((e) => `<span><b class="tnum">${S.contactos.filter((c) => c.etapa === e).length}</b> ${ETAPA_C[e].toLowerCase()}</span>`).join('<i>›</i>')}</p>${valorAb ? `<p class="note">${fPesos(valorAb)} estimated in open leads</p>` : ''}`;
   const l = S.contactos.filter(f[ui.con] || f.abiertos).sort((a, b) => ui.con === 'abiertos' ? (a.siguiente_fecha || '9').localeCompare(b.siguiente_fecha || '9') : (b.cerrado || '').localeCompare(a.cerrado || ''));
-  const vacio = `<div class="card vacio"><b>${S.contactos.length ? 'Nothing here' : 'No leads yet'}</b>Tour operators, hotels, planners, private-label accounts, companies: each with its next step and date.${S.yo.puede ? '<br><button class="btn pri" data-a="contacto">Add lead</button>' : ''}</div>`;
-  return ['CRM', `<section class="card"><div class="head"><h2>Pipeline</h2><span class="note">open leads</span></div><div class="kpis">${embudo}</div></section>
-    <div class="seg">${seg}</div>${ui.con === 'abiertos' && l.length ? '<p class="note">Soonest follow-ups first.</p>' : ''}${l.length ? `<section class="card">${l.map(filaContacto).join('')}</section>` : vacio}`];
+  const vacio = `<div class="card vacio"><b>${S.contactos.length ? 'Nothing here' : 'No leads yet'}</b>Tour operators, hotels, planners, private-label accounts, companies: each with its next step, a date and every touch logged.</div>`;
+  const buscar = S.contactos.length > 6 ? `<label class="c buscar"><input type="search" id="buscarC" placeholder="Search leads" aria-label="Search leads" autocomplete="off"></label>` : '';
+  return ['CRM', `${S.yo.puede ? '<button class="btn pri ancho" data-a="contacto">Add lead</button>' : ''}
+    <section class="card"><div class="head"><h2>Pipeline</h2><span class="note">${ab.length} open</span></div>${embudo}</section>
+    <div class="seg">${seg}</div>${buscar}${ui.con === 'abiertos' && l.length ? '<p class="note">Soonest follow-ups first.</p>' : ''}${l.length ? `<section class="card" id="listaC">${l.map(filaContacto).join('')}</section>` : vacio}
+    ${cardClub()}`];
 }
 function dContacto(id, iniId) {
   const c = S.contactos.find((x) => x.id === +id) || { nombre: '', negocio: '', tipo: 'operador', telefono: '', email: '', valor: '', etapa: 'contacto', siguiente: '', siguiente_fecha: '', iniciativa_id: iniId ? +iniId : null, nota: '' };
@@ -247,7 +257,8 @@ function dContacto(id, iniId) {
     ${campo('Initiative', `<select name="iniciativa_id"><option value="">None</option>${S.iniciativas.filter((i) => i.etapa !== 'cerrada' || i.id === c.iniciativa_id).map((i) => `<option value="${i.id}" ${i.id === c.iniciativa_id ? 'selected' : ''}>${esc(i.titulo)}</option>`).join('')}</select>`, 'opcional')}
     ${campo('Notes', `<textarea name="nota" maxlength="800" placeholder="What’s worth remembering">${esc(c.nota)}</textarea>`, 'optional')}`,
     async (d) => { if (!d.negocio.trim() && !d.nombre.trim()) throw new Error('Enter the business or the person');
-      const r = await api(c.id ? `/contactos/${c.id}` : '/contactos', c.id ? 'PATCH' : 'POST', { ...d, iniciativa_id: d.iniciativa_id || null });
+      delete d._btn; const r = await api(c.id ? `/contactos/${c.id}` : '/contactos', c.id ? 'PATCH' : 'POST', { ...d, iniciativa_id: d.iniciativa_id || null });
+      if (!c.id && r.id) setTimeout(() => { location.hash = '#c/' + r.id; }, 0);
       return r.ganado ? 'Won: logged as a win' : c.id ? 'Lead saved' : 'Lead added'; },
     { boton: c.id ? 'Save' : 'Add', extra: c.id ? `<button type="button" class="btn peligro" data-a="borra-contacto" data-id="${c.id}">Delete</button>` : '' });
   const f = $('form', dlg);
@@ -432,11 +443,11 @@ function vReporte(sem) {
     ${p ? `<div class="chips" style="margin-top:10px"><button class="btn sm ${r.actualizado ? '' : 'pri'}" data-a="reporte" data-semana="${sem}">${r.actualizado ? 'Edit' : 'Fill in'}</button>${r.actualizado && !r.enviado ? `<button class="btn sm pri" data-a="enviar" data-semana="${sem}">Send to Eric</button>` : ''}</div>` : ''}</section>
     <section class="card"><div class="head"><h2>1. Revenue this week</h2></div><table class="tabla"><thead><tr><th>Unit</th><th>This week</th><th>Prior week</th><th>vs. prior</th></tr></thead><tbody>
       ${fila('Restaurant', v.restaurante, pv.restaurante)}${fila('Wine tourism', v.enoturismo, pv.enoturismo)}${fila('Events F&B', v.eventos, pv.eventos)}${fila('<b>Total</b>', tot(v), tot(pv))}</tbody></table>
-      <p class="note" style="margin-top:10px">${d.cubiertos != null || d.visitantes != null ? `${d.cubiertos ?? '—'} restaurant covers · ${d.visitantes ?? '—'} wine tourism visitors · ` : ''}Wine club sign-ups this week: <b>${a.club ?? '—'}</b> (month to date: ${a.clubMes ?? '—'}) <span class="auto">auto</span></p></section>
+      <p class="note" style="margin-top:10px">${d.cubiertos != null || d.visitantes != null ? `${d.cubiertos ?? '—'} restaurant covers · ${d.visitantes ?? '—'} wine tourism visitors · ` : ''}Wine club sign-ups this week: <b>${a.club ?? '—'}</b>, ${a.ventasClub || 0} closed by you (month to date: ${a.clubMes ?? '—'}) <span class="auto">auto</span></p></section>
     <section class="card"><div class="head"><h2>2. Commercial activity</h2></div><dl class="pares">
       <div><dt>Active promotions</dt><dd>${d.promociones ? esc(d.promociones) : '—'}</dd></div>
       <div><dt>New Google reviews</dt><dd>${a.resenas ? `${a.resenas.n} total / ${a.resenas.n5} five-star` : `${d.resenas ?? '—'} total / ${d.resenas_5 ?? '—'} five-star`} <span class="auto">auto</span></dd></div>
-      <div><dt>Partner meetings / activated</dt><dd>${d.reuniones ?? '—'} / ${a.socios.length}${a.socios.length ? ` (${a.socios.map(esc).join(', ')})` : ''} <span class="auto">auto</span></dd></div>
+      <div><dt>Partner meetings / activated</dt><dd>${a.reuniones ?? d.reuniones ?? '—'} / ${a.socios.length}${a.socios.length ? ` (${a.socios.map(esc).join(', ')})` : ''} <span class="auto">auto</span></dd></div>
       <div><dt>Initiatives launched this week</dt><dd>${a.lanzadas.length ? a.lanzadas.map(esc).join(', ') : 'None'} <span class="auto">auto</span></dd></div>
       <div><dt>Initiatives in progress</dt><dd>${S.enCurso.length ? S.enCurso.map(esc).join(', ') : 'None'} <span class="auto">auto</span></dd></div></dl></section>
     <section class="card"><div class="head"><h2>3. Top 3 wins</h2></div>${lista(d.ganados, a.logros.length ? `Wins logged this week: ${a.logros.map(esc).join('; ')}.` : 'Not filled in yet.')}</section>
@@ -454,18 +465,17 @@ function dReporte(sem) {
   abrir(`Week of ${fSemana(sem)}`, `<h3>1. Revenue this week</h3>
     ${campo('Restaurant', n('v_restaurante', v.restaurante), 'from the POS')}${campo('Wine tourism', n('v_enoturismo', v.enoturismo), 'tours, tastings and shop')}${campo('Events F&B', n('v_eventos', v.eventos))}
     <div class="dos">${campo('Restaurant covers', n('cubiertos', d.cubiertos, 'guests'))}${campo('Tour visitors', n('visitantes', d.visitantes, 'people'))}</div>
-    <p class="note">Wine club sign-ups, Google reviews, partners activated and initiatives launched fill in by themselves.</p>
+    <p class="note">Wine club sign-ups, Google reviews, partner meetings (from the CRM), partners activated and initiatives launched fill in by themselves.</p>
     <h3>2. Commercial activity</h3>
     ${campo('Active promotions this week', `<input name="promociones" maxlength="600" value="${esc(d.promociones)}" placeholder="e.g. Wednesday locals’ lunch, Friday tasting">`)}
-    ${campo('Meetings with operators, hotels, concierges', n('reuniones', d.reuniones, 'meetings'))}
     <h3>3. Top 3 wins</h3>${a.logros.length ? `<p class="note">Logged this week: ${a.logros.map(esc).join('; ')}</p>` : ''}${[0, 1, 2].map((i) => `<input class="campo" name="g${i}" maxlength="300" value="${esc((d.ganados || [])[i] || a.logros[i] || '')}" aria-label="Win ${i + 1}" placeholder="Win ${i + 1}">`).join('')}
     <h3>4. Top 3 problems</h3>${[0, 1, 2].map((i) => `<input class="campo" name="p${i}" maxlength="300" value="${esc((d.problemas || [])[i] || '')}" aria-label="Problem ${i + 1}" placeholder="Problem ${i + 1}">`).join('')}
     <h3>5. Help I need</h3><p class="note">Leave blank where you need nothing.</p>${AYUDA.map((de) => `<div class="ayuda"><b>${de}</b><input class="campo" name="aq_${de}" maxlength="300" value="${esc(ay(de).que)}" placeholder="What I need" aria-label="What I need from ${de}"><input class="campo" type="date" name="ac_${de}" value="${ay(de).cuando || ''}" aria-label="By when"></div>`).join('')}`,
     async (f) => {
       const datos = { ventas: { restaurante: f.v_restaurante, enoturismo: f.v_enoturismo, eventos: f.v_eventos }, cubiertos: f.cubiertos, visitantes: f.visitantes,
-        reuniones: f.reuniones, promociones: f.promociones,
+ promociones: f.promociones,
         ganados: [f.g0, f.g1, f.g2], problemas: [f.p0, f.p1, f.p2], ayuda: AYUDA.map((de) => ({ de, que: f['aq_' + de], cuando: f['ac_' + de] })).filter((x) => x.que.trim()) };
-      const enviar = f._btn === 'enviar' && !r.enviado;
+      const enviar = f._btn === 'enviar' && !r.enviado; if (!location.hash.includes(sem)) location.hash = '#reporte/' + sem;
       await api(`/reportes/${sem}`, 'PUT', { datos, enviar });
       return enviar ? 'Sent to Eric' : r.enviado ? 'Report updated' : 'Draft saved';
     }, { boton: r.enviado ? 'Save' : 'Send to Eric', extra: r.enviado ? '' : '<button class="btn" value="borrador">Save draft</button>' });
@@ -511,21 +521,86 @@ function dBase(id) { const k = S.tablero.kpis.find((x) => x.id === +id);
     async (d) => { await api(`/bases/${id}`, 'PUT', { base: d.base }); return 'Baseline saved'; });
 }
 
+
+// ---- A lead's page: who, where it stands, the next step, and every touch. Lists show; sheets edit.
+const TOQUE = { llamada: 'Call', whatsapp: 'WhatsApp', correo: 'Email', reunion: 'Meeting or visit', nota: 'Note' };
+function vLead(id) {
+  const c = S.contactos.find((x) => x.id === +id); if (!c) return ['Lead', '<div class="card vacio"><b>This lead no longer exists</b><a class="btn" href="#contactos">Back</a></div>'];
+  const p = S.yo.puede, abierto = ABIERTAS.includes(c.etapa), tel = (c.telefono || '').replace(/[^\d]/g, ''), wa = tel ? `https://wa.me/${tel.length === 10 ? '52' + tel : tel}` : '';
+  const tarde = c.siguiente_fecha && c.siguiente_fecha < S.hoy, ini = c.iniciativa_id ? porId(c.iniciativa_id) : null;
+  let h = `<section class="card det"><div class="chips" style="margin-bottom:8px"><span class="chip">${TIPO_C[c.tipo]}</span>${chipC(c.etapa)}${c.valor ? `<span class="chip">${fPesos(c.valor)}</span>` : ''}</div>
+    <h2 class="t">${esc(c.negocio || c.nombre)}</h2>${c.negocio && c.nombre ? `<p class="porque">${esc(c.nombre)}</p>` : ''}
+    ${p ? `<div class="campo-linea"><label class="note" for="etapaC">Stage</label><select class="sel" id="etapaC" data-id="${c.id}">${Object.entries(ETAPA_C).map(([k, t]) => `<option value="${k}" ${k === c.etapa ? 'selected' : ''}>${t}</option>`).join('')}</select></div>` : ''}
+    <div class="chips" style="margin-top:12px">${wa ? `<a class="btn sm" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${tel ? `<a class="btn sm" href="tel:${tel}">Call</a>` : ''}${c.email ? `<a class="btn sm" href="mailto:${esc(c.email)}">Email</a>` : ''}${p ? `<button class="btn sm" data-a="editar-contacto" data-id="${c.id}">Edit details</button>` : ''}</div>
+    ${c.tipo === 'evento' ? '<p class="note" style="margin-top:10px">Luis sells events: pass him the lead and track the follow-up here until it’s confirmed.</p>' : ''}</section>`;
+  if (abierto) h += `<section class="card ${tarde ? 'alerta' : ''}"><div class="head"><h2>Next step</h2>${p ? `<button class="lnk" data-a="sig-contacto" data-id="${c.id}">${c.siguiente ? 'Change' : 'Set'}</button>` : ''}</div>${c.siguiente
+    ? `<p><b style="font-size:1.05rem">${esc(c.siguiente)}</b></p><p class="note">${c.siguiente_fecha ? (tarde ? 'Was due ' : 'Due ') + fFecha(c.siguiente_fecha) : 'No date'}</p>`
+    : '<p class="note">Every open lead needs one next step with a date, or it goes cold.</p>'}</section>`;
+  else h += `<section class="card"><p class="note">${c.etapa === 'ganado' ? `Won ${fFecha(c.cerrado, true)}. It counts as a win${c.valor ? ` and ${fPesos(c.valor)} in what your work brings in` : ''}.` : `Lost ${fFecha(c.cerrado, true)}. Note why in the history: it helps the next one.`}</p></section>`;
+  h += `<section class="card"><div class="head"><h2>History</h2>${p ? `<button class="btn pri sm" data-a="actividad" data-id="${c.id}">Log a touch</button>` : ''}</div>
+    ${c.actividades.length ? `<ol class="historia">${c.actividades.map((a) => `<li><div class="r"><b>${TOQUE[a.tipo]}</b><span class="note">${fFecha(a.fecha, true)}</span>${p ? `<button class="x" data-a="borra-actividad" data-id="${a.id}" aria-label="Delete entry">×</button>` : ''}</div>${a.texto ? `<p>${esc(a.texto)}</p>` : ''}</li>`).join('')}</ol>`
+      : '<p class="note">Each call, WhatsApp, email or visit goes here, so anyone can pick up where you left off. Meetings and visits with operators, hotels and planners count on your scorecard.</p>'}</section>`;
+  if (c.nota || ini) h += `<section class="card">${c.nota ? `<h3>Notes</h3><p style="white-space:pre-wrap;margin-top:4px">${esc(c.nota)}</p>` : ''}${ini ? `<p class="note" style="margin-top:${c.nota ? 10 : 0}px">Part of <a href="#i/${ini.id}">${esc(ini.titulo)}</a></p>` : ''}</section>`;
+  return [c.negocio || c.nombre, h];
+}
+function dActividad(id, tipo) { const c = S.contactos.find((x) => x.id === +id), abierto = ABIERTAS.includes(c.etapa);
+  abrir('Log a touch', `<p class="note">${esc(c.negocio || c.nombre)}</p>
+    ${campo('What kind', `<select name="tipo">${Object.entries(TOQUE).map(([k, t]) => `<option value="${k}" ${k === (tipo || 'whatsapp') ? 'selected' : ''}>${t}</option>`).join('')}</select>`)}
+    ${campo('What happened', '<textarea name="texto" maxlength="1000" placeholder="What you talked about, what they need, what you agreed"></textarea>')}
+    ${campo('When', `<input type="date" name="fecha" value="${S.hoy}" max="${S.hoy}">`)}
+    ${abierto ? `${campo('Stage now', `<select name="etapa">${ABIERTAS.map((k) => `<option value="${k}" ${k === c.etapa ? 'selected' : ''}>${ETAPA_C[k]}</option>`).join('')}</select>`)}
+      ${campo('Next step', `<input name="siguiente" maxlength="160" value="${esc(c.siguiente)}" placeholder="e.g. Send the proposal">`)}${campo('Due', `<input type="date" name="siguiente_fecha" value="${c.siguiente_fecha && c.siguiente_fecha >= S.hoy ? c.siguiente_fecha : ''}" min="${S.hoy}">`)}` : ''}`,
+    async (d) => { delete d._btn; if (d.tipo === 'nota' && !d.texto.trim()) throw new Error('Write what happened');
+      if (abierto && d.siguiente.trim() && !d.siguiente_fecha) throw new Error('Give the next step a date');
+      await api(`/contactos/${id}/actividades`, 'POST', d); return 'Logged'; }, { boton: 'Log it' });
+}
+function dSigContacto(id) { const c = S.contactos.find((x) => x.id === +id);
+  abrir('Next step', `<p class="note">${esc(c.negocio || c.nombre)}</p>${campo('What’s next', `<input name="siguiente" maxlength="160" value="${esc(c.siguiente)}" placeholder="One concrete action" required>`)}${campo('Due', `<input type="date" name="siguiente_fecha" value="${c.siguiente_fecha}" min="${S.hoy}" required>`)}`,
+    async (d) => { await api(`/contactos/${id}`, 'PATCH', { siguiente: d.siguiente, siguiente_fecha: d.siguiente_fecha }); return 'Next step set'; });
+}
+
+// ---- Wine club sign-ups he closed: claimed from the real list of new subscriptions; the basis for his commission.
+const fPlan = (x) => (x.monto ? `${fPesos(x.monto)} ${x.cada === 1 ? 'a month' : `every ${x.cada} months`}` : '');
+function cardClub() {
+  if (!S.clubNuevos) return '';
+  const mes = S.hoy.slice(0, 7), v = S.clubVentas, delMes = v.filter((x) => x.inicio.startsWith(mes)).length;
+  const sin = S.clubNuevos.filter((x) => !x.reclamada && (!S.desde || x.inicio >= masD(S.desde, -30)));
+  const com = S.comisionClub, adm = S.yo.admin && !S.yo.director, todos = ui.todosClub ? v : v.slice(0, 4);
+  return `<section class="card"><div class="head"><h2>Wine club sign-ups you closed</h2>${adm ? `<button class="lnk" data-a="comision">${com != null ? 'Commission' : 'Set commission'}</button>` : ''}</div>
+    <div class="kpis"><div><b class="tnum">${delMes}</b><span>this month</span></div><div><b class="tnum">${v.length}</b><span>since you started logging</span></div><div><b class="tnum">${com != null ? fPesos(com * delMes) : '—'}</b><span>${com != null ? `commission this month · ${fPesos(com)} each` : 'commission: rate not set yet'}</span></div></div>
+    ${sin.length ? `<h3 style="margin-top:14px">New members to claim</h3><p class="note">New subscriptions in the club system. Claim the ones you or your team closed; Eric sees every claim.</p>${sin.map((x) => `<div class="fila"><div class="cx"><b>${esc(x.socio)}</b><span>Joined ${fFecha(x.inicio, true)} · ${fPlan(x)}${x.activa ? '' : ' · canceled'}</span></div>${S.yo.puede ? `<button class="btn sm" data-a="reclamar" data-id="${x.id}">Mine</button>` : ''}</div>`).join('')}` : ''}
+    ${v.length ? `<h3 style="margin-top:14px">Claimed</h3>${todos.map((x) => `<div class="fila"><div class="cx"><b>${esc(x.socio)}</b><span>${fFecha(x.inicio, true)} · ${fPlan(x)} · closed by ${esc(x.quien)}${x.nota ? ' · ' + esc(x.nota) : ''}</span></div>${S.yo.puede ? `<button class="x" data-a="borra-venta" data-id="${x.id}" aria-label="Remove claim">×</button>` : ''}</div>`).join('')}${v.length > todos.length ? `<p class="note" style="margin-top:6px"><button class="lnk" data-a="todos-club">All ${v.length}</button></p>` : ''}` : ''}
+    ${!sin.length && !v.length ? '<p class="note" style="margin-top:10px">When someone joins the club, they show up here for you to claim if you or your team closed them.</p>' : ''}</section>`;
+}
+function dReclamar(id) { const x = S.clubNuevos.find((y) => y.id === +id);
+  abrir('Claim this sign-up', `<p><b>${esc(x.socio)}</b></p><p class="note">Joined ${fFecha(x.inicio, true)} · ${fPlan(x)}</p>
+    ${campo('Closed by', `<input name="quien" maxlength="60" value="Michael" list="equipo"><datalist id="equipo"><option value="Michael"><option value="Jess"><option value="Marina"><option value="Marcos"></datalist>`, 'you, or whoever on your team made the sale')}
+    ${campo('How it happened', '<input name="nota" maxlength="300" placeholder="e.g. Friday tasting, tour close, lunch table">', 'optional')}`,
+    async (d) => { await api('/club-ventas', 'POST', { subscription_id: x.id, quien: d.quien, nota: d.nota }); return 'Claimed'; }, { boton: 'Claim it' });
+}
+function dComision() {
+  abrir('Club commission', `<p class="note">What Michael earns for each wine club sign-up he or his team closes. He sees the rate and the total.</p>
+    ${campo('Per sign-up', `<div class="conu"><input type="number" inputmode="decimal" step="any" min="0" name="comision" value="${S.comisionClub ?? ''}"><em>MXN</em></div>`, 'leave blank until you decide')}`,
+    async (d) => { await api('/comision', 'PUT', { comision: d.comision }); return 'Saved'; });
+}
 // ---- events
 document.addEventListener('click', async (e) => {
   const f = e.target.closest('[data-f]'); if (f) { const [k, v] = f.dataset.f.split(':'); ui[k] = v; if (f.tagName === 'A') return; return pintar(); }
   const a = e.target.closest('[data-a]'); if (!a) { if (!e.target.closest('#fab')) $('#pop').hidden = true; return; }
   const d = a.dataset; $('#pop').hidden = true;
   const acc = {
-    formula: dFormula, ajustes: dAjustes, contacto: () => dContacto(d.id, d.ini),
-    'borra-contacto': () => confirm('Delete this lead?') && hacer(async () => { await api(`/contactos/${d.id}`, 'DELETE'); dlg.close(); }, 'Lead deleted'), mando: () => dMando(d.tipo), 'borra-mando': () => hacer(async () => { await api(`/mando/${d.id}`, 'DELETE'); dlg.close(); }), registro: () => dRegistro(d.id), siguiente: () => dSiguiente(d.id), medida: () => dMedida(d.id, d.m), nueva: dNueva, logro: () => dLogro(d.id, d.ini),
+    formula: dFormula, ajustes: dAjustes, contacto: () => (d.id ? (location.hash = '#c/' + d.id) : dContacto(null, d.ini)), 'editar-contacto': () => dContacto(d.id),
+    actividad: () => dActividad(d.id, d.tipo), 'borra-actividad': () => confirm('Delete this entry?') && hacer(() => api(`/actividades/${d.id}`, 'DELETE'), 'Deleted'),
+    'sig-contacto': () => dSigContacto(d.id), reclamar: () => dReclamar(d.id), 'borra-venta': () => confirm('Remove this claim?') && hacer(() => api(`/club-ventas/${d.id}`, 'DELETE'), 'Removed'),
+    comision: dComision, 'todos-club': () => { ui.todosClub = 1; pintar(); },
+    'borra-contacto': () => confirm('Delete this lead and its history?') && hacer(async () => { await api(`/contactos/${d.id}`, 'DELETE'); dlg.close(); location.hash = '#contactos'; }, 'Lead deleted'), mando: () => dMando(d.tipo), 'borra-mando': () => hacer(async () => { await api(`/mando/${d.id}`, 'DELETE'); dlg.close(); }), registro: () => dRegistro(d.id), siguiente: () => dSiguiente(d.id), medida: () => dMedida(d.id, d.m), nueva: dNueva, logro: () => dLogro(d.id, d.ini),
     'elige-registro': () => { const l = S.iniciativas.filter((i) => i.score); if (!l.length) return toast('First adopt or create an initiative');
       abrir('Which initiative?', l.map((i) => `<button type="button" class="fila" style="background:none;border:0;border-top:1px solid var(--rule);text-align:left;cursor:pointer;width:100%" data-a="registro" data-id="${i.id}">${anillo(i.score.total, true)}<span class="cx"><b>${esc(i.titulo)}</b><span>${i.registros[0] ? 'Last check-in ' + hace(i.registros[0].fecha) : 'No check-in yet'}</span></span></button>`).join('').replace('border-top:1px solid var(--rule);', ''), null); },
     adoptar: () => hacer(async () => { const r = await api('/iniciativas', 'POST', { clave: d.clave, etapa: d.idea ? 'idea' : undefined }); toast(r.aviso || (r.etapa === 'idea' ? 'Saved as an idea' : 'Adopted: it’s on your board')); if (r.etapa !== 'idea') location.hash = '#i/' + r.id; }),
     'todo-semana': () => { ui.todoSemana = 1; pintar(); },
     menciones: () => abrir('Guests naming you', cardGoogle(true).replace(/^<section class="card">/, '<section>'), null),
     tracker: () => dTracker(d.id), leccion: () => dLeccion(d.id), cierre: () => dCierre(d.mes), reporte: () => dReporte(d.semana), base: () => dBase(d.id),
-    enviar: () => hacer(async () => { const r = S.informes.find((x) => x.semana === d.semana); await api(`/reportes/${d.semana}`, 'PUT', { datos: r.datos, enviar: true }); }, 'Sent to Eric'),
+    enviar: () => { location.hash = '#reporte/' + d.semana; hacer(async () => { const r = S.informes.find((x) => x.semana === d.semana); await api(`/reportes/${d.semana}`, 'PUT', { datos: r.datos, enviar: true }); }, 'Sent to Eric'); },
     redisenar: () => hacer(() => api(`/iniciativas/${d.id}`, 'PATCH', { etapa: 'planeacion', lanzada: '' }), 'Back to Planning: redesign it and relaunch'),
     matar: () => confirm('Close this initiative? Leave a lesson note on what you learned.') && hacer(() => api(`/iniciativas/${d.id}`, 'PATCH', { etapa: 'cerrada' }), 'Closed').then((r) => { if (r) dLeccion(d.id, true); }),
     'confirmar-ini': () => hacer(() => api(`/iniciativas/${d.id}`, 'PATCH', { revisar: 0 }), 'Confirmed'),
@@ -541,10 +616,16 @@ document.addEventListener('click', async (e) => {
 });
 $('#fab').onclick = () => { const p = $('#pop'); p.hidden = !p.hidden;
   p.innerHTML = `<button role="menuitem" data-a="contacto"><b>Lead</b><span>A client or partner you’re working</span></button><button role="menuitem" data-a="logro"><b>Win</b><span>Something you did or solved</span></button><button role="menuitem" data-a="reporte" data-semana="${semanaAbierta()}"><b>Monday report</b><span>The week on one page, for Eric</span></button><button role="menuitem" data-a="elige-registro"><b>Weekly check-in</b><span>Numbers and progress on an initiative</span></button>${S.yo.director || S.yo.admin ? '<button role="menuitem" data-a="mando" data-tipo="resuelto"><b>We handled it</b><span>A restaurant issue, without escalating to Eric</span></button>' : ''}${S.yo.admin ? '<button role="menuitem" data-a="mando" data-tipo="intervencion"><b>I had to step in</b><span>A restaurant issue that reached you</span></button>' : ''}<button role="menuitem" data-a="nueva"><b>Your own initiative</b><span>An idea that isn’t in the library</span></button>`; };
-$('#atras').onclick = () => { if (history.length > 1 && document.referrer !== '' || pintar.ultima) history.back(); else location.hash = ruta().v === 'i' ? '#iniciativas' : '#inicio'; };
+$('#atras').onclick = () => { if (history.length > 1 && document.referrer !== '' || pintar.ultima) history.back(); else location.hash = ruta().v === 'i' ? '#iniciativas' : ruta().v === 'c' ? '#contactos' : '#inicio'; };
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'buscarC') return; const q = e.target.value.trim().toLowerCase();
+  for (const r of document.querySelectorAll('#listaC .lead')) r.hidden = !!q && !r.dataset.q.includes(q);
+});
 document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.matches('[data-paso]')) hacer(() => api(`/pasos/${t.dataset.paso}`, 'PATCH', { hecho: t.checked }));
+  if (t.id === 'etapaC') { if (t.value === 'ganado' && !confirm('Mark this lead as won? It will be logged as a win.')) return pintar();
+    hacer(() => api(`/contactos/${t.dataset.id}`, 'PATCH', { etapa: t.value }), t.value === 'ganado' ? 'Won: logged as a win' : 'Stage updated').then((r) => { if (!r) pintar(); }); return; }
   if (t.id === 'etapa') hacer(() => api(`/iniciativas/${t.dataset.id}`, 'PATCH', { etapa: t.value }), 'Stage updated').then((r) => { if (!r) return pintar(); const i = porId(t.dataset.id); if (['resultado', 'cerrada'].includes(t.value) && i && !i.leccion) dLeccion(i.id, true); });
 });
 document.addEventListener('submit', (e) => {

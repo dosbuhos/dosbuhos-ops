@@ -190,3 +190,22 @@ input.campo { font-size: 1rem; color: var(--text); background: var(--card); bord
 .mencion.neg { border-left-color: var(--bad); } .mencion p { margin: 0; font-style: italic; } .mencion span { display: block; margin-top: 4px; font-size: .78rem; color: var(--muted); }
 .card.idealink { display: flex; align-items: center; gap: 12px; color: inherit; } .card.idealink > svg { width: 26px; height: 26px; fill: none; stroke: var(--accent); stroke-width: 1.7; flex: none; }
 .card.idealink div { flex: 1; display: grid; } .card.idealink span { font-size: .85rem; color: var(--muted); } .card.idealink .flecha { width: 18px; height: 18px; stroke: var(--muted); }
+
+/* Lead page, CRM history, search */
+a.fila.lead { color: inherit; } a.fila.lead[hidden] { display: none; }
+.btn.ancho { width: 100%; justify-content: center; }
+.buscar input { width: 100%; }
+.campo-linea { display: grid; gap: 6px; margin-top: 14px; } .campo-linea .sel { width: 100%; }
+ol.historia { list-style: none; margin: 0; padding: 0; display: grid; } ol.historia li { padding: 10px 0 10px 14px; border-left: 2px solid var(--rule); position: relative; }
+ol.historia li::before { content: ''; position: absolute; left: -5px; top: 15px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+ol.historia .r { display: flex; gap: 8px; align-items: baseline; } ol.historia .r .note { flex: 1; } ol.historia p { margin: 4px 0 0; white-space: pre-wrap; }
+/* Mobile: one column. No side-by-side fields, tiles or label/value columns on a phone. */
+@media (max-width: 600px) {
+  .dos, .pares.dos { grid-template-columns: 1fr !important; }
+  .kpis { grid-template-columns: 1fr; gap: 6px; } .kpis div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .kpis b { font-size: 1.2rem; order: 2; } .kpis span { font-size: .85rem; }
+  .ayuda { grid-template-columns: 1fr !important; } .ayuda b { grid-column: auto; margin-bottom: 0; }
+  .hero { grid-template-columns: 1fr; } .hero > .anillo, .hero > .score5, a.hero > .score5 { justify-self: center; }
+  .card .linea:has(> select) { flex-direction: column; align-items: stretch; } .card .linea:has(> select) .sel { width: 100%; }
+}
+
+.embudo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; font-size: .92rem; } .embudo b { font-size: 1.15rem; } .embudo i { font-style: normal; color: var(--muted); }
