@@ -349,6 +349,16 @@
   .mc em{display:block;font-style:italic;font-family:"Cormorant Garamond",Georgia,serif;font-size:15px;color:var(--muted);margin:1px 0}
   .mn{font-size:12.5px;color:var(--muted);padding-top:8px;line-height:1.4}
   .wmenu .mt:first-child{padding-top:2px}
+
+  /* Wider screens: photo cards in a grid so every card (and its selector circle) is visible; phones keep the swipe row */
+  @media (min-width:600px){
+    .rail.sp,.rail.pre{display:grid;overflow:visible;margin:0;padding:2px 0 12px;scroll-snap-type:none}
+    .rail.sp{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .rail.pre{grid-template-columns:repeat(5,minmax(0,1fr))}
+    .rail.sp .ph2,.rail.pre .ph2{width:auto;max-width:none}
+    .rail.sp .ph2{height:200px}
+    .rail.sp .ph2 b{font-size:22px}
+  }
 </style>
 </head>
 <body>
@@ -393,7 +403,7 @@
     </section>
 
     <section class="blk">
-      <h2 class="hq"><button type="button" class="q" onclick="why('espacio', this)" aria-label="Cómo se calcula" aria-expanded="false">?</button><i>3</i>El espacio<small>Desliza y elige · renta más IVA</small></h2>
+      <h2 class="hq"><button type="button" class="q" onclick="why('espacio', this)" aria-label="Cómo se calcula" aria-expanded="false">?</button><i>3</i>El espacio<small>Toca para elegir · renta más IVA</small></h2>
       <div class="whyb" id="why_espacio" hidden></div>
       <div class="rail sp" id="sp_rail"></div>
       <select id="sp_space" class="vh" tabindex="-1" aria-hidden="true"><option value="">Elegir…</option><option value="bodega">Bodega de Arte · uso privado</option><option value="garden">Winegarden · uso privado</option><option value="rest">Restaurante · horario regular</option></select>
