@@ -354,7 +354,7 @@ export async function asignarPorArea(env, ahora = Date.now()) {
  *    persona  give it to one person (tag unchanged)
  *    ignorar  not for anyone (spam, a past event, a survey): closed as ignored
  *    unir     the same person's other open conversation already has it: this one joins that one and closes */
-export async function repartir(env, id, { accion = 'equipo', equipo = '', persona = '', con = '', quien = '' } = {}, ahora) {
+export async function repartir(env, id, { accion = 'equipo', equipo = '', persona = '', con = '', quien = '', estado = '' } = {}, ahora) {
   const db = env.DB, f = await uno(db, 'SELECT id, area, asignado, estado, contacto, nombre, actualizada, unida_a FROM conversaciones WHERE id=?', id);
   if (!f || f.unida_a) return false;
   quien = String(quien || '').slice(0, 80);
@@ -371,9 +371,14 @@ export async function repartir(env, id, { accion = 'equipo', equipo = '', person
     return true;
   }
   if (accion === 'persona') {
-    if (!(persona in EQUIPO)) return false;
+    if (!(persona in EQUIPO) || (estado && !ESTADOS.includes(estado))) return false;
     await db.prepare('UPDATE conversaciones SET asignado=?, ruta_en=?, ruta_por=? WHERE id=?').bind(persona, ahora, quien, id).run();
     await hist(f.estado || 'pendiente', `Mandada a ${EQUIPO[persona]}`);
+    // With a stage (Eric, 14 Dec 2026: he answers some himself while handing them out), it also moves there: an open
+    // stage keeps it on that person's list, a closed one takes it off.
+    if (estado && estado !== 'pendiente' && estado !== (f.estado || 'pendiente')) {
+      return marcarEstado(env, id, { estado, nota: null, quien }, ahora);
+    }
     return true;
   }
   // Already taken care of outside Pulso (Eric, 6 Dec 2026): it closes saying who did it, or, with nobody, as not

@@ -1434,7 +1434,7 @@ const RV = crearReservas({ esc, num, cuantos, pesos, IC, pf, sumar, DIAS, DIA_C,
   lineaMesas, GRANDE, TIPOS_R, tipoReserva, ocupacion, mesasDe, avisosCerrados, minDelDia, RESET_MESA, ORIGEN_C, EXP_C, minutosDe, ahoraMin, duracion, ruta, ir, hoyLocal, api: (c) => api(c), avisoC, hoja, ligaCorreo, atrCorreo, repintar: () => { const y = scrollY; pintar(); scrollTo(0, Math.min(y, 400)); } });
 
 // Mensajes' Bandeja and Equipos live in public/mensajes.js; a team's list and Tito's page are painted here.
-const MV = crearMensajes({ esc, num, cuantos, IC, S, EQUIPO, PIPELINE, CERRADO_C, fuenteTxt, mxn, mxnCorto, avisoC, avisoDeshacer, corto, menuDueno, cerrarMenus, fechaDe, horaDe, fLargo, fCorto, mayus, hoyLocal, sumar, ESTADO_TXT,
+const MV = crearMensajes({ esc, num, cuantos, IC, S, EQUIPO, PIPELINE, CERRADO_C, fuenteTxt, mxn, mxnCorto, avisoC, avisoDeshacer, corto, menuDueno, cerrarMenus, fechaDe, horaDe, fLargo, fCorto, mayus, hoyLocal, sumar, ESTADO_TXT, opcionesEtapa, etapaTxt,
   cargar: (o) => cargar(o), repintar: () => repintarConv() });
 
 // Reseñas lives in its own module (public/resenas.js); it paints with the same pieces as the rest of the app.

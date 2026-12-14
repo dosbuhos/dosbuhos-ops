@@ -11,7 +11,7 @@
 //   POST /api/conversacion/estado            {id, estado, nota} pendiente | contactado|propuesta | ganada|perdida|resuelto|descartado; a note is required to move it (everyone in Pulso)
 //   POST /api/conversacion/area              {id, area} move a conversation to another tag (everyone in Pulso)
 //   POST /api/conversacion/asignado          {id, asignado: luis|melanie|... or ''} whose list it is on
-//   POST /api/conversacion/ruta              {id, accion: equipo|persona|atendida|ignorar|unir, equipo?, persona?, con?}: where a new one goes
+//   POST /api/conversacion/ruta              {id, accion: equipo|persona|atendida|ignorar|unir, equipo?, persona?, con?, estado?}: where a new one goes
 //   POST /api/conversacion/valor             {id, valor}: a person sets the deal value (pesos); the estimator leaves it alone
 //   POST /api/conversacion/nueva             {nombre, contacto, pregunta, area, estado, nota, valor?}: add a client by hand
 //   POST /api/conversacion/tipo              {id, tipo: venta|reserva|servicio|proveedor} (everyone in Pulso)
@@ -188,7 +188,7 @@ async function api(request, env, ctx, url, yo) {
     }
     if (M === 'POST' && p === '/conversacion/ruta') {
       const b = await request.json().catch(() => ({}));
-      const ok = await repartir(env, String(b.id || ''), { accion: String(b.accion || 'equipo'), equipo: String(b.equipo || ''), persona: String(b.persona || ''), con: String(b.con || ''), quien: yo.nombre || '' }, ahora);
+      const ok = await repartir(env, String(b.id || ''), { accion: String(b.accion || 'equipo'), equipo: String(b.equipo || ''), persona: String(b.persona || ''), con: String(b.con || ''), estado: String(b.estado || ''), quien: yo.nombre || '' }, ahora);
       return ok ? json({ ok: true }) : mal('No se pudo mandar. Recarga e intenta de nuevo.');
     }
     if (M === 'POST' && p === '/conversacion/valor') {

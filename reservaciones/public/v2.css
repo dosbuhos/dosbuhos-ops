@@ -567,6 +567,8 @@ button.r2-e.nc { min-height: 36px; padding: 0 12px; border-radius: 999px; backgr
 .m2-c-pie .m2-ok { width: 100%; min-height: 50px; border-radius: 12px; font-size: 1rem; font-weight: 750; display: inline-flex; align-items: center; justify-content: center; }
 .m2-c-pie .m2-ok:disabled { background: none; border: 1px dashed var(--rule-2); color: var(--muted); }
 .m2-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.m2-etapa { display: grid; gap: 6px; }
+.m2-etapa select { width: 100%; min-height: 50px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 1rem; font-weight: 650; }
 .m2-c-pie .m2-ya { width: 100%; min-height: 50px; border-radius: 12px; font-size: 1rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .m2-c-pie .m2-ya:disabled { opacity: .5; }
 

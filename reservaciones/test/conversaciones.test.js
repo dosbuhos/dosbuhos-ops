@@ -391,3 +391,16 @@ test('Instagram and Messenger go to Diana by default, with a note saying why (Lu
   assert.match(ig.historial[0].nota, /Instagram solo se contesta desde la bandeja de Meta.*que le pregunte a Luis Quezada/);
   assert.doesNotMatch(ms.historial[0].nota, /pregunte/);                    // restaurant is already Diana's team
 });
+
+test('handing out with a stage: Contactado keeps it on the person\'s list, Resuelta closes it (Eric, 14 Dec 2026)', async () => {
+  const { d1 } = propia(), env = { DB: d1 };
+  const { repartir } = await import('../src/conversaciones.js');
+  await guardar(d1, ['p1', 'p2', 'p3'].map((x) => normalizar(exportada(x, { source: 'Widget or Iframe' }))));
+  for (const id of ['cb:p1', 'cb:p2', 'cb:p3']) await d1.prepare("UPDATE conversaciones SET calificada=1, seguimiento=1, area='restaurante' WHERE id=?").bind(id).run();
+  assert.equal(await repartir(env, 'cb:p1', { accion: 'persona', persona: 'diana', estado: 'contactado', quien: 'Eric' }, AHORA), true);
+  assert.equal(await repartir(env, 'cb:p2', { accion: 'persona', persona: 'diana', estado: 'resuelto', quien: 'Eric' }, AHORA), true);
+  assert.equal(await repartir(env, 'cb:p3', { accion: 'persona', persona: 'diana', estado: 'inventado', quien: 'Eric' }, AHORA), false);
+  const a = await detalle(env, 'cb:p1'), b = await detalle(env, 'cb:p2');
+  assert.deepEqual([a.asignado, a.estado, a.atiende], ['diana', 'contactado', 'Eric']);
+  assert.deepEqual([b.asignado, b.estado], ['diana', 'resuelto']);
+});

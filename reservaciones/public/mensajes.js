@@ -9,7 +9,7 @@
 // Staff-facing text in Spanish. Built with the same helpers as the rest of the app (passed in from app.js).
 
 export function crearMensajes(H) {
-  const { esc, num, cuantos, IC, S, EQUIPO, PIPELINE, CERRADO_C, fuenteTxt, mxn, mxnCorto, avisoC, avisoDeshacer, cargar, repintar, corto, menuDueno, cerrarMenus, fechaDe, horaDe, fLargo, fCorto, mayus, hoyLocal, sumar, ESTADO_TXT } = H;
+  const { esc, num, cuantos, IC, S, EQUIPO, PIPELINE, CERRADO_C, fuenteTxt, mxn, mxnCorto, avisoC, avisoDeshacer, cargar, repintar, corto, menuDueno, cerrarMenus, fechaDe, horaDe, fLargo, fCorto, mayus, hoyLocal, sumar, ESTADO_TXT, opcionesEtapa, etapaTxt } = H;
   try { S.cOrden = S.cOrden || localStorage.getItem('pulso-orden-todas') || 'persona'; } catch { S.cOrden = S.cOrden || 'persona'; }
 
   const DIA = 86_400_000;
@@ -31,12 +31,15 @@ export function crearMensajes(H) {
 
   // ---------- Bandeja ----------
   // Who gets each new conversation (Eric, 6 Dec 2026). The label above the field says who Pulso suggests; the field is a
-  // full row (people by team with full names, "Nadie: no aplica", and "Unir" when the same person wrote twice). Under it
-  // two equal buttons: "Asignar" puts it on that person's list; "Ya se atendió" closes it saying who took care of it
-  // (or, with Nadie, that it did not apply). Nothing is thrown away in one tap, and picking in the list only changes the
-  // choice: nothing is saved until a button.
+  // full row (people by team with full names, "Nadie: no aplica", and "Unir" when the same person wrote twice). Under
+  // it, the stage (Eric, 14 Dec 2026: "Ya se atendió" closed it outright; he answers some while handing them out and
+  // wants them to stay in the pipeline at the right step): "Por atender" just assigns it; Contactado or Propuesta keeps
+  // it on that person's list one step on; Ganada, Perdida or Resuelta closes it. One button saves both. Nothing is
+  // thrown away in one tap, and picking only changes the choice: nothing is saved until the button.
   const equipoDe = (k) => Object.values(equipos()).find((e) => e.gente.includes(k));
   const eleccion = new Map();                                 // conversation id -> 'p:<person>' | 'nadie' | 'unir:<id>'
+  const etapas = new Map();                                   // conversation id -> chosen stage
+  const CIERRA = new Set(['ganada', 'perdida', 'resuelto', 'descartado']);
   function tarjetaNueva(x) {
     const e = x.asignado ? equipoDe(x.asignado) : null, d = x.duplicado;
     const elegido = eleccion.get(x.id) || (x.asignado ? `p:${x.asignado}` : '');
@@ -45,10 +48,18 @@ export function crearMensajes(H) {
     const sub = d ? 'Escribió dos veces. Puedes unir las dos conversaciones o asignarla.'
       : x.asignado ? `Pulso sugiere a ${EQUIPO[x.asignado]}${e ? ` (${e.nombre})` : ''}. Si es para alguien más, cámbialo.` : 'Pulso no supo a quién. Elige a alguien.';
     const texto = elegido === 'nadie' ? 'Nadie: no aplica' : unir ? 'Unir con su otra conversación' : '';
+    const etapa = etapas.get(x.id) || (x.estado && x.estado !== 'nuevo' ? x.estado : 'pendiente');
+    const nombreP = persona ? esc(EQUIPO[persona].split(' ')[0]) : '';
+    const accion = elegido === 'nadie' ? 'Cerrar: no aplica'
+      : !persona ? 'Asignar'
+      : etapa === 'pendiente' ? `Asignar a ${nombreP}`
+      : CIERRA.has(etapa) ? `Cerrar: ${esc(etapaTxt(etapa, x.tipo))}`
+      : `A ${nombreP}: ${esc(etapaTxt(etapa, x.tipo))}`;
+    const selEtapa = unir || elegido === 'nadie' ? ''
+      : `<label class="m2-etapa"><span class="dueno-l">Etapa</span><select data-etapa-ruta="${esc(x.id)}">${opcionesEtapa(x.tipo, etapa).replace(/<option value="pasar"[^>]*>[^<]*<\/option>/, '').replace(/<optgroup label="Otra cosa"><\/optgroup>/, '')}</select></label>`;
     const botones = unir
       ? `<button type="button" class="btn pri m2-ok" data-confirmar="${esc(x.id)}">Unir conversaciones</button>`
-      : `<div class="m2-dos"><button type="button" class="btn pri m2-ok" data-confirmar="${esc(x.id)}"${persona ? '' : ' disabled'}>Asignar${persona && persona !== x.asignado ? ` a ${esc(EQUIPO[persona].split(' ')[0])}` : ''}</button>
-          <button type="button" class="btn m2-ya" data-atendida="${esc(x.id)}"${elegido ? '' : ' disabled'}>${elegido === 'nadie' ? 'Cerrar: no aplica' : 'Ya se atendió'}</button></div>`;
+      : `${selEtapa}<button type="button" class="btn pri m2-ok" data-confirmar="${esc(x.id)}"${persona || elegido === 'nadie' ? '' : ' disabled'}>${accion}</button>`;
     return `<li class="m2-c${x.asignado ? '' : ' nadie'}" data-id="${esc(x.id)}">
       <button type="button" class="m2-c-cab" data-conv="${esc(x.id)}"><span class="m2-c-n">${esc(x.nombre || 'Sin nombre')}</span><small>${esc(canal(x))}, ${hace(x.fecha)}</small></button>
       <p class="m2-c-q">${esc(x.pregunta || 'Conversación')}</p>
@@ -67,7 +78,7 @@ export function crearMensajes(H) {
       <small>La que más lleva: ${cuantos(vieja.sinRespuesta, 'día', 'días')}${vieja.equipo && equipos()[vieja.equipo] ? `, en ${esc(equipos()[vieja.equipo].nombre)}` : ''}</small></span>${IC.der}</a>` : '';
     const listas = nuevas.filter((x) => x.asignado).length;
     const lista = nuevas.length
-      ? `<section class="m2-sec"><div class="m2-sec-t"><h2>Por repartir <span>${num(nuevas.length)}</span></h2><p>Pulso sugiere a quién le toca. <b>Asignar</b> la pone en la lista de esa persona; <b>Ya se atendió</b> la cierra diciendo quién la atendió.</p></div>
+      ? `<section class="m2-sec"><div class="m2-sec-t"><h2>Por repartir <span>${num(nuevas.length)}</span></h2><p>Pulso sugiere a quién le toca. Elige quién la tiene y en qué etapa va: si ya la contestaste, ponla en Contactado y sigue en la lista de esa persona; Ganada, Perdida o Resuelta la cierran.</p></div>
           <ul class="m2-lista">${nuevas.map(tarjetaNueva).join('')}</ul>
           ${listas > 1 ? `<button type="button" class="btn m2-todas" data-confirmar-todas>Asignar las ${num(listas)} como sugiere Pulso</button>` : ''}</section>`
       : `<section class="m2-sec m2-vacio"><h2>Todo está repartido</h2><p>Lo nuevo que llegue por chat o correo aparece aquí con una sugerencia de a quién le toca.</p><a class="btn" href="#c/${c.dias}/eq/todos">Ver todos los equipos</a></section>`;
@@ -185,11 +196,12 @@ export function crearMensajes(H) {
     const nombre = x.nombre || 'La conversación';
     let ok, msg, deshacer = null;
     if (valor.startsWith('p:')) {
-      const p = valor.slice(2);
-      Object.assign(x, { asignado: p, rutaEn: Date.now() }); repintar();
-      ok = await enviar('ruta', { id, accion: 'persona', persona: p });
-      msg = `${nombre}: la tiene ${EQUIPO[p]}.`;
-      deshacer = () => { Object.assign(x, antes); repintar(); enviar('asignado', { id, asignado: antes.asignado || '' }); };
+      const p = valor.slice(2), et = etapas.get(id) || ''; etapas.delete(id);
+      const cambia = et && et !== 'pendiente' && et !== (x.estado || 'pendiente');
+      Object.assign(x, { asignado: p, rutaEn: Date.now(), ...(cambia ? { estado: et } : {}) }); repintar();
+      ok = await enviar('ruta', { id, accion: 'persona', persona: p, ...(cambia ? { estado: et } : {}) });
+      msg = cambia ? `${nombre}: ${CIERRA.has(et) ? 'cerrada' : 'la tiene ' + EQUIPO[p]}, ${etapaTxt(et, x.tipo).toLowerCase()}.` : `${nombre}: la tiene ${EQUIPO[p]}.`;
+      deshacer = () => { Object.assign(x, antes); repintar(); enviar('asignado', { id, asignado: antes.asignado || '' }); if (cambia) enviar('estado', { id, estado: antes.estado || 'pendiente', nota: 'Deshecho' }); };
     } else if (valor.startsWith('atendida:')) {
       const p = valor.slice(9);
       Object.assign(x, { estado: p ? 'resuelto' : 'descartado', asignado: p, rutaEn: Date.now() }); repintar();
@@ -223,7 +235,7 @@ export function crearMensajes(H) {
   function alTocar(el) {
     const d = el.dataset;
     if ('elegirRuta' in d) { cerrarMenus(); eleccion.set(d.id, d.elegirRuta); repintar(); return true; }
-    if ('confirmar' in d) { const x = buscar(d.confirmar), v = eleccion.get(d.confirmar) || (x?.asignado ? `p:${x.asignado}` : ''); if (x && v && v !== 'nadie') { eleccion.delete(x.id); decidir(x.id, v); } return true; }
+    if ('confirmar' in d) { const x = buscar(d.confirmar), v = eleccion.get(d.confirmar) || (x?.asignado ? `p:${x.asignado}` : ''); if (x && v) { eleccion.delete(x.id); decidir(x.id, v === 'nadie' ? 'atendida:' : v); } return true; }
     if ('atendida' in d) { const x = buscar(d.atendida), v = eleccion.get(d.atendida) || (x?.asignado ? `p:${x.asignado}` : ''); if (x && v) { eleccion.delete(x.id); decidir(x.id, `atendida:${v.startsWith('p:') ? v.slice(2) : ''}`); } return true; }
     if ('confirmarTodas' in d) { confirmarTodas(); return true; }
     if ('ordenTodas' in d) { S.cOrden = d.ordenTodas; try { localStorage.setItem('pulso-orden-todas', S.cOrden); } catch { /* fine */ } repintar(); return true; }
@@ -239,7 +251,12 @@ export function crearMensajes(H) {
     }
     return false;
   }
-  const alCambiar = () => false;
+  // Picking a stage only changes the choice and the button's words; nothing is saved until the button.
+  function alCambiar(e) {
+    const sel = e.target.closest?.('[data-etapa-ruta]'); if (!sel) return false;
+    etapas.set(sel.dataset.etapaRuta, sel.value); repintar();
+    return true;
+  }
   // Typing in the search repaints only the list, so the keyboard stays up.
   function alEscribir(e) {
     const i = e.target.closest?.('[data-buscar-todas]'); if (!i) return false;
