@@ -156,23 +156,58 @@ function cardHtml(w) {
     <div class="meta"><span>${bs.length} bottle${bs.length === 1 ? '' : 's'}</span><span>${esc(where(bs))}</span>${by ? `<span>Bought by ${esc(by)}</span>` : ''}${w.flag ? '<span class="warn">Check first</span>' : ''}</div></div>
     ${w.score ? `<span class="score">${w.score}</span>` : ''}</a>`;
 }
-function viewBottles() {
+// Filters live behind one Filter button that opens a sheet; active ones show as removable chips (UX.md §7).
+// The filtered view has its own address: #/bottles?type=Red&by=Eric&flag=1&q=chenin
+const FTYPES = ['Red', 'White', 'Orange', 'Sparkling', 'Fortified'];
+const FILTER_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
+const X_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+function activeFilters() {
+  return [filt.type && ['type', filt.type], filt.by && ['by', 'Bought by ' + filt.by], filt.flag && ['flag', 'Check first']].filter(Boolean);
+}
+function filtUrl() {
+  const p = new URLSearchParams(); if (filt.type) p.set('type', filt.type); if (filt.by) p.set('by', filt.by); if (filt.flag) p.set('flag', '1'); if (filt.q) p.set('q', filt.q);
+  const h = '#/bottles' + (p.toString() ? '?' + p : ''); if (location.hash !== h) history.replaceState(null, '', h);
+}
+function viewBottles(params) {
   tab('bottles');
+  if (params && [...params.keys()].length) filt = { q: params.get('q') || '', type: FTYPES.includes(params.get('type')) ? params.get('type') : '', by: BUYERS.slice(0, 2).includes(params.get('by')) ? params.get('by') : '', flag: params.get('flag') === '1' };
   const draw = () => {
     const ws = filtered(); listIds = ws.map((w) => w.id);
     head('San Antonio · Rack 1', 'Bottles', `${ws.length} wine${ws.length === 1 ? '' : 's'} · ${ws.reduce((n, w) => n + bottlesOf(w.id).length, 0)} bottles`);
-    $('#list').innerHTML = ws.length ? ws.map(cardHtml).join('') : '<p class="empty">No bottles match. Clear a filter or search for something else.</p>';
+    $('#list').innerHTML = ws.length ? ws.map(cardHtml).join('') : `<p class="empty">No bottles match.${activeFilters().length ? ' <button type="button" class="linkbtn" id="clr0">Clear filters</button>' : ''}</p>`;
+    if ($('#clr0')) $('#clr0').onclick = () => { filt = { ...filt, type: '', by: '', flag: false }; filtUrl(); viewBottles(); };
   };
-  const chip = (k, v, txt) => `<button type="button" class="chip" data-k="${k}" data-v="${esc(v)}" aria-pressed="${k === 'flag' ? filt.flag : filt[k] === v}">${txt}</button>`;
-  main.innerHTML = `<label class="cap" for="q" style="display:block;margin-top:6px">Search</label><input id="q" class="search" type="search" placeholder="Chenin, Goichot, 2019…" value="${esc(filt.q)}">
-    <div class="chips">${['Red', 'White', 'Orange', 'Sparkling', 'Fortified'].map((t) => chip('type', t, t)).join('')}</div>
-    <div class="chips">${BUYERS.slice(0, 2).map((b) => chip('by', b, 'Bought by ' + b)).join('')}${chip('flag', '1', 'Check first')}</div><div id="list"></div>`;
-  $('#q').oninput = (e) => { filt.q = e.target.value; draw(); };
-  main.querySelectorAll('.chip').forEach((c) => c.onclick = () => {
-    const k = c.dataset.k; if (k === 'flag') filt.flag = !filt.flag; else filt[k] = filt[k] === c.dataset.v ? '' : c.dataset.v;
-    viewBottles();
+  const act = activeFilters();
+  main.innerHTML = `<div class="findbar"><label class="sr" for="q">Find a bottle</label><span class="findbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" class="search" type="search" placeholder="Find a bottle" value="${esc(filt.q)}"></span>
+      <button type="button" class="filterbtn${act.length ? ' on' : ''}" id="fb" aria-label="Filter${act.length ? `, ${act.length} on` : ''}">${FILTER_ICON}<span>Filter</span>${act.length ? `<b>${act.length}</b>` : ''}</button></div>
+    ${act.length ? `<div class="fchips">${act.map(([k, t]) => `<button type="button" class="fchip" data-x="${k}" aria-label="Remove filter ${esc(t)}">${esc(t)}${X_ICON}</button>`).join('')}<button type="button" class="linkbtn" data-x="all">Clear</button></div>` : ''}
+    <div id="list"></div>`;
+  $('#q').oninput = (e) => { filt.q = e.target.value; filtUrl(); draw(); };
+  $('#fb').onclick = filterSheet;
+  main.querySelectorAll('[data-x]').forEach((b) => b.onclick = () => {
+    const k = b.dataset.x; if (k === 'all') filt = { ...filt, type: '', by: '', flag: false }; else filt[k] = k === 'flag' ? false : '';
+    filtUrl(); viewBottles();
   });
   draw();
+}
+function filterSheet() {
+  const F = { type: filt.type, by: filt.by, flag: filt.flag };
+  const count = () => { const keep = filt; filt = { ...filt, ...F }; const n = filtered().length; filt = keep; return n; };
+  const opt = (k, v, t) => `<button type="button" class="opt" data-k="${k}" data-v="${esc(v)}" aria-pressed="${k === 'flag' ? F.flag : F[k] === v}"><i></i>${esc(t)}</button>`;
+  const body = () => `<h2>Filter</h2>
+    <p class="cap" style="margin-top:14px">Type</p>${FTYPES.map((t) => opt('type', t, t)).join('')}
+    <p class="cap" style="margin-top:14px">Bought by</p>${BUYERS.slice(0, 2).map((b) => opt('by', b, b)).join('')}
+    <p class="cap" style="margin-top:14px">Condition</p>${opt('flag', '1', 'Check first (stored poorly or unsure)')}
+    <div class="btns"><button type="button" class="btn" id="fx">Clear</button><button type="button" class="btn primary" id="fok">Show ${count()} wine${count() === 1 ? '' : 's'}</button></div>`;
+  const bind = (d) => {
+    d.querySelectorAll('.opt').forEach((o) => o.onclick = () => {
+      const k = o.dataset.k; if (k === 'flag') F.flag = !F.flag; else F[k] = F[k] === o.dataset.v ? '' : o.dataset.v;
+      d.querySelector('form').innerHTML = body(); bind(d);
+    });
+    d.querySelector('#fx').onclick = () => { F.type = ''; F.by = ''; F.flag = false; d.querySelector('form').innerHTML = body(); bind(d); };
+    d.querySelector('#fok').onclick = () => { filt = { ...filt, ...F }; dlg.close(); filtUrl(); viewBottles(); };
+  };
+  sheet(body(), bind);
 }
 
 // ---------- A wine ----------
@@ -446,7 +481,7 @@ async function route() {
   if (p[1] === 'w' && p[2]) return viewWine(Number(p[2]));
   if (p[1] === 'taste' && p[2] === 'new') return viewTasteNew();
   if (p[1] === 'taste' && p[2]) return viewTaste(Number(p[2]));
-  if (p[1] === 'bottles') return viewBottles();
+  if (p[1] === 'bottles') return viewBottles(params);
   if (p[1] === 'tasted') return viewTasted();
   if (p[1] === 'add') return viewAdd(params);
   return viewCave();
