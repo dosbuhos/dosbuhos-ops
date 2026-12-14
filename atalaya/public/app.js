@@ -121,7 +121,8 @@
   function pintaPipeline() {
     var d = estado.datos, r = d.resumen;
     var h = '<div class="tiras">' +
-      tira('Leads del periodo', ene(r.leads), r.sin_movimiento + ' sin movimiento en 7 días', null) +
+      tira('Leads del periodo', ene(r.leads),
+        r.sin_movimiento + ' abiertos sin mover 7 d, de cualquier fecha', null) +
       tira('Valor estimado', corto(r.valor), 'Lo estima Pulso, se puede ajustar', null) +
       tira('Ingreso del periodo', corto(r.ingreso), 'Zoho y Parrot; las visitas no traen monto', null) +
       tira('Círculo, al mes', corto(r.club.mensual),
@@ -155,8 +156,8 @@
       h += '<div class="dinero-col"><b style="font-size:15px;color:var(--ink)">' + corto(u.valor) + '</b>' +
         '<span style="font-size:11px;color:var(--mut);margin-top:3px">' +
         esc(ingresoTexto(u.ingreso, true)) + '</span>' +
-        (u.sin_movimiento ? '<span class="quieto-col"><i style="width:6px;height:6px;border-radius:50%;background:var(--rojo);display:block"></i>' +
-          u.sin_movimiento + ' sin tocar 7 d</span>' : '') + '</div>';
+        (u.sin_movimiento ? '<span class="quieto-col"><i style="width:6px;height:6px;border-radius:50%;background:var(--rojo);display:block;flex:none"></i>' +
+          '<span>' + u.sin_movimiento + ' sin mover 7 d, de cualquier fecha</span></span>' : '') + '</div>';
 
       h += '<div class="chips">' + ETAPAS.map(function (e) {
         var c = u.etapas[e.id] || { n: 0 };
@@ -164,8 +165,8 @@
       }).join('') + '</div>';
 
       if (u.sin_movimiento) {
-        h += '<div class="quieto"><i style="width:6px;height:6px;border-radius:50%;background:var(--rojo);display:block"></i>' +
-          u.sin_movimiento + ' sin movimiento en 7 días</div>';
+        h += '<div class="quieto"><i style="width:6px;height:6px;border-radius:50%;background:var(--rojo);display:block;flex:none"></i>' +
+          '<span>' + u.sin_movimiento + ' abiertos sin mover 7 d, de cualquier fecha</span></div>';
       }
 
       if (abierto) h += '<div class="cuerpo">' + pintaLeads(u) + '</div>';

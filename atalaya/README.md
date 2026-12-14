@@ -50,6 +50,13 @@ None. `HUB_SECRET` comes from `HUB_SESSION_SECRET` in the Secrets Store.
 Hub admins plus `ADMIN_EMAILS`. It shows every unit's money and every person's numbers, so it is a short list on
 purpose; the reps see their own leads through Pulso's own links, not here.
 
+## Scope: the period filters leads and income, never the stale count
+
+The period filters leads by arrival and income by sale date. "Sin mover 7 d" deliberately ignores it and counts
+every open lead nobody has touched in a week, whenever it came in — those are exactly the ones worth seeing, and
+with a month filter a period-scoped version would show almost none. Every label that carries the number says so,
+because a row reading "3 leads · 14 sin mover" looks broken otherwise.
+
 ## Two things to know about the data
 
 - `orders.vendedor` is empty on a large share of Zoho orders, so per-person revenue under-reports. The figure is

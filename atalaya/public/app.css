@@ -124,7 +124,8 @@ button { font-family: inherit; font-size: inherit; color: inherit; cursor: point
   .fila.rej .dinero-col { border-left: 1px solid var(--line2); padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; }
   .fila.rej .chips, .fila.rej .quieto { display: none; }
   .fila.rej .cuerpo { grid-column: 1 / -1; }
-  .fila.rej .quieto-col { font-size: 11px; color: var(--rojo); margin-top: 4px; display: flex; align-items: center; gap: 5px; }
+  .fila.rej .quieto-col { font-size: 11px; color: var(--rojo); margin-top: 4px; display: flex; align-items: flex-start; gap: 5px; line-height: 1.3; }
+  .fila.rej .quieto-col > i { margin-top: 4px; }
   .leads-rej { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   .leads-rej .grupo { padding-top: 0; }
 }
