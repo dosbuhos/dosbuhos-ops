@@ -549,7 +549,7 @@ function bloqueContacto(d) {
     return `<div class="cap"><span class="et">${nombre}</span><span class="barra" role="img" aria-label="${si} de ${de}"><i style="width:${p}%"></i></span><b>${de ? `${p}%` : '–'}</b><small>${num(si)} de ${num(de)}</small></div>`; };
   return `<section class="bloque contacto" aria-label="Contacto capturado"><h2>Contacto capturado</h2><p class="nota">Mesas con teléfono o correo en OpenTable, esta semana. Las reservaciones en línea siempre lo traen.</p>
     ${w[1] ? fila('Sin reservación', w) : ''}${t[1] ? fila('Por teléfono', t) : ''}
-    <p class="nota">Los walk-ins se leen de Guest Center con la importación diaria.</p></section>`;
+    <p class="nota">Los walk-ins llegan solos de OpenTable (vía Klaviyo) cada 30 minutos.</p></section>`;
 }
 
 function bloqueDia(d) {
@@ -626,7 +626,7 @@ function pintarManifiesto(d) {
   const soltar = () => { if (cerrados.length) { h += `<p class="cerrados">${mayus(cerrados.map((f) => `${DIAS[pf(f).w]} ${pf(f).d}`).join(' y '))}: sin servicio.</p>`; cerrados = []; } };
   for (const x of d.dias) { if (x.abierto) { soltar(); h += bloqueDia(x); } else cerrados.push(x.fecha); }
   soltar();
-  h += `<div class="pie"><p>Quien llega sin reservar se cuenta aparte ("sin reservar"), con lo que Guest Center registra; se importa cada mañana.</p><p>Reservaciones de OpenTable${d.fresco.reservas ? `, actualizadas ${hace(d.fresco.reservas)}` : ''}${d.fresco.guestcenter ? `; importación de Guest Center ${hace(d.fresco.guestcenter)}` : ''}${d.fresco.huespedes ? `; huéspedes ${hace(d.fresco.huespedes)}` : ''}${d.fresco.ventas ? `; Parrot ${hace(d.fresco.ventas)}` : ''}.</p></div>`;
+  h += `<div class="pie"><p>Quien llega sin reservar se cuenta aparte ("sin reservar"), con lo que el equipo registra en OpenTable; llega solo cada 30 minutos.</p><p>Reservaciones de OpenTable${d.fresco.reservas ? `, actualizadas ${hace(d.fresco.reservas)}` : ''}${d.fresco.huespedes ? `; huéspedes ${hace(d.fresco.huespedes)}` : ''}${d.fresco.ventas ? `; Parrot ${hace(d.fresco.ventas)}` : ''}.</p></div>`;
   main.innerHTML = h;
 }
 
