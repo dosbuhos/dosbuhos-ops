@@ -31,7 +31,9 @@
 /* The requisición lines being built, one row each, full width. */
 .renglon { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
 .renglon:last-child { border-bottom: 0; }
-.renglon .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* Quantity and unit price stack: a label beside a 150px-wide field reads as a scrap on a phone.
+   One field per row, label above it, field the full width (Eric's rule for every mobile layout). */
+.renglon .dos { display: grid; gap: 8px; }
 .renglon .quitar { justify-self: start; }
 
 /* The shared sheet labels its FAB "Registrar"; here it opens a requisición. */
