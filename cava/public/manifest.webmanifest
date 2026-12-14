@@ -1,0 +1,3 @@
+{ "name": "Cava · San Antonio", "short_name": "Cava", "start_url": "./", "scope": "./", "display": "standalone",
+  "background_color": "#f1ecdf", "theme_color": "#f1ecdf",
+  "icons": [{ "src": "logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }
