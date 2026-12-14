@@ -60,7 +60,10 @@
     // databases and only SELECTs — so the Hub proxying it adds no way to write anything.
     { "binding": "ATALAYA", "service": "atalaya" },
     // Cava (/cava/): the San Antonio wine cave. Checks the Hub signature itself.
-    { "binding": "CAVA", "service": "cava" }
+    { "binding": "CAVA", "service": "cava" },
+    // Requisa (/requisa/): purchase requisitions and the supplier and price database built from the CFDI dump.
+    // It only answers requests signed by the Hub.
+    { "binding": "REQUISA", "service": "requisa" }
   ],
   // The session secret, shared by name with every app behind the Hub (account Secrets Store). Read in src/hub-secret.js.
   "secrets_store_secrets": [
