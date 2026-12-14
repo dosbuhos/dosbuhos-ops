@@ -56,6 +56,9 @@
     { "binding": "CONTEMPLO", "service": "contemplo" },
     // Arqueo (/arqueo/): the count of Almacén 1 at every surtido, and the conciliación against Zoho.
     { "binding": "ARQUEO", "service": "arqueo" },
+    // Atalaya (/atalaya/): one screen across the business units. Read-only — it binds the other apps'
+    // databases and only SELECTs — so the Hub proxying it adds no way to write anything.
+    { "binding": "ATALAYA", "service": "atalaya" },
     // Cava (/cava/): the San Antonio wine cave. Checks the Hub signature itself.
     { "binding": "CAVA", "service": "cava" }
   ],
