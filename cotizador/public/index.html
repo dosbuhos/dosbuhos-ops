@@ -507,7 +507,7 @@
       <div class="whyb" id="why_contrato" hidden></div>
       <div class="card">
         <div class="sw"><span>Incluir contrato<small>Página de contrato con los nombres de quienes firman</small></span><label class="tog"><input type="checkbox" id="ct_on" checked><i></i></label></div>
-        <div class="row2"><div class="f"><label for="ct_cliente">Firma el cliente</label><input id="ct_cliente" placeholder="Nombre completo" autocomplete="off"></div><div class="f"><label for="ct_db">Firma Dos Búhos</label><input id="ct_db" placeholder="Melanie Harris" autocomplete="off"></div></div>
+        <div class="row2"><div class="f"><label for="ct_cliente">Firma el cliente</label><input id="ct_cliente" placeholder="Nombre completo" autocomplete="off"></div><div class="f"><label for="ct_db">Firma Dos Búhos</label><input id="ct_db" placeholder="Diane Maycotte, representante legal" autocomplete="off"></div></div>
         <div class="f"><label for="fb_notas">Notas de alimentos y bebidas</label><textarea class="textarea" id="fb_notas">Opción vegetariana disponible en todos los menús. Les agradeceremos compartir alergias y restricciones alimentarias de sus invitados.</textarea></div>
         <div class="f"><label for="sp_notas">Notas de espacio y pagos</label><textarea class="textarea" id="sp_notas">Anticipo de 50% para apartar la fecha; saldo cinco días antes del evento. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.</textarea></div>
       </div>
@@ -661,8 +661,8 @@ function taxFB(F, ST) {
 // It sits in the quote under food and drinks and counts in the event total; "Pago a Dos Búhos" (grand) stays the invoice.
 function aparte(F, ST) {
   const L = [], nota = [], lino = ST.lino ? ST.lino * ST.H * Q.linoHora : 0;
-  if (lino) { L.push([`Meseros banqueteros${ST.bar ? " y barra" : ""} · ${ST.lino} × ${ST.H} h × ${m(Q.linoHora)} (estimado; se paga directo a los meseros, en efectivo)`, m(lino), "dir"]);
-    nota.push(`Meseros banqueteros: trabajamos en convenio con ${Q.linoNombre ? Q.linoNombre + ", una empresa de servicio que reúne" : "una empresa de servicio que reúne"} a los mejores meseros banqueteros de San Miguel. Nosotros los convocamos y coordinamos el día del evento; usted les paga directamente, en efectivo, sin intermediarios ni comisión. El monto es un estimado, montaje incluido.`); }
+  if (lino) { L.push([`Meseros banqueteros externos${ST.bar ? " y barra" : ""} · ${ST.lino} × ${ST.H} h × ${m(Q.linoHora)} (contratación externa; se les paga directo, en efectivo)`, m(lino), "dir"]);
+    nota.push(`Meseros banqueteros externos: Dos Búhos pone la comida, la bebida y el espacio; no contamos con meseros propios para eventos. El servicio es una contratación externa que le ayudamos a hacer con ${Q.linoNombre ? Q.linoNombre + "," : "una"} empresa de servicio con la que tenemos convenio, la que reúne a los mejores meseros banqueteros de San Miguel. Usted les paga directamente, en efectivo. El monto es un estimado, montaje incluido.`); }
   if (F.tip) { L.push([`Propina para el equipo · ${Q.propina} % del consumo (en efectivo, directo al equipo)`, m(F.tip), "dir"]);
     nota.push("Propina: se entrega en efectivo al coordinador de Dos Búhos el día del evento o hasta 3 días antes. No se factura."); }
   return { lines: L, nota: nota.join("\n\n"), check: F.tip ? "Acepto la propina para el equipo" : "", total: lino + (F.tip || 0) };
@@ -903,7 +903,7 @@ const WHY = {
     WH("Consumo mínimo en uso privado", WP(`${m(P.minimo)} antes de IVA hasta 3 horas, más ${m(P.minimoHoraExtra)} por hora adicional. Cuenta el consumo (menú, barra, bocados, copa) más recorridos y botellas sin IVA. En horario regular no aplica.`)) +
     WH("Propina", WP(`${Q.propina} % del consumo antes de IVA, en efectivo, directo al equipo: sale bajo alimentos y bebidas y cuenta en el total del evento, pero no en el pago a Dos Búhos. Con Factura completa se cambia por servicio ${Math.round(P.servicio * 100)} % más cargo administrativo ${Math.round(P.cargoAdm * 100)} % en la factura (el 4 % cubre la nómina del servicio).`)),
   cotizacion: () => WH("Total del evento", WP("Alimentos y bebidas más IVA, más el espacio más IVA. Recorridos y botellas ya traen IVA.")) +
-    WH("Pago directo", WP(`Meseros banqueteros del convenio: personas × (horas del evento + montaje) × ${m(Q.linoHora)}, estimado; el cliente les paga directo, en efectivo. Propina: ${Q.propina} % del consumo, en efectivo.`) + WP(`Los dos salen bajo alimentos y bebidas, marcados "directo, en efectivo", y cuentan en el total del evento. El anticipo y la factura van solo sobre el pago a Dos Búhos.`)) +
+    WH("Pago directo", WP(`Meseros banqueteros externos (contratación externa con la empresa del convenio; Dos Búhos no tiene meseros propios para eventos): personas × (horas del evento + montaje) × ${m(Q.linoHora)}, estimado; el cliente les paga directo, en efectivo. Propina: ${Q.propina} % del consumo, en efectivo.`) + WP(`Los dos salen bajo alimentos y bebidas, marcados "directo, en efectivo", y cuentan en el total del evento. El anticipo y la factura van solo sobre el pago a Dos Búhos.`)) +
     WH("Meseros Dos Búhos", WP(`Solo como excepción: van en nuestra factura a ${m(Q.linoHora)} por hora, en lugar de uno del proveedor.`)),
   personal: () => WH("Meseros del proveedor", WP("Uno por cada " + Object.entries(R.meseros).map(([k, v]) => `${v} en ${FMTN[k]}`).join(", ") + `; mínimo ${R.meserosMin}. "Automático" usa emplatada con menú, parrillada con parrillada y cóctel sin menú.`)) +
     WH("Coordinación de Dos Búhos", WP(`Siempre una persona (Jess, Fer o Michael); dos desde ${R.lider2Desde} invitados. Con menos de ${R.liderDesde} invitados la coordinación ocupa uno de los lugares de mesero.`)) +
@@ -1044,7 +1044,7 @@ $("ptabs").addEventListener("click", e => { const b = e.target.closest("button")
 function contrato(F, ST) {
   if (!$("ct_on").checked) return null;
   const g = id => String($(id).value || "").trim(), A = aparte(F, ST);
-  return { cliente: g("ct_cliente") || g("cv_cliente"), db: g("ct_db") || "Melanie Harris", razon: "Comercializadora Dos Búhos, S. de R.L. de C.V.",
+  return { cliente: g("ct_cliente") || g("cv_cliente"), db: g("ct_db") || "Diane Maycotte, representante legal", razon: "Comercializadora Dos Búhos, S. de R.L. de C.V.",
     nota: "El contrato de prestación de servicios de este evento se envía junto con esta propuesta. Las condiciones de esta cotización forman parte de él.",
     check: A.check ? `${A.check}: ${Q.propina} % del consumo (${m(F.tip)}), en efectivo, el día del evento o hasta 3 días antes.` : "" };
 }
