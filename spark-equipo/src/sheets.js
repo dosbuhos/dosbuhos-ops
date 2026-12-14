@@ -100,8 +100,24 @@ async function tabValues(env, ranges = Object.values(TABS).map((tab) => `'${tab}
 
 const llave = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 // primera: the first read of the day (6 am). A row it finds was typed after the last read of the evening, so it is dated the day before.
+// Two-way: contacts logged in the app that are not in the sheet yet are appended to the rep's tab (oldest first).
+// Returns how many went in; a failure leaves them pending for the next try and is reported, never thrown.
+export async function subeApp(env) {
+  if (!env.SHEETS_W) return { pendientes: 0, error: 'Falta la conexión SHEETS_W' };
+  const P = (await env.DB.prepare("SELECT rowid AS rid, * FROM activity WHERE origen = 'app' AND en_hoja = 0 ORDER BY fecha, rowid LIMIT 200").all()).results;
+  let subidos = 0, error = '';
+  for (const [persona, tab] of Object.entries(TABS)) {
+    const L = P.filter((x) => x.persona === persona);
+    if (!L.length) continue;
+    try { await env.SHEETS_W.append(env.CRM_SHEET_ID, tab, L.map((x) => COLS.map((k) => x[k] ?? '')));
+      await env.DB.batch(L.map((x) => env.DB.prepare('UPDATE activity SET en_hoja = 1 WHERE rowid = ?').bind(x.rid))); subidos += L.length; }
+    catch (e) { error = String(e.message || e); }
+  }
+  return { subidos, pendientes: P.length - subidos, error };
+}
 export async function syncSheet(env, { primera = false } = {}) {
   if (!env.SHEETS && !env.GOOGLE_SA_KEY) return { skipped: 'Falta la conexión con Google Sheets' };
+  const sube = await subeApp(env);
   const vals = await tabValues(env);
   const rows = Object.keys(TABS).flatMap((p, i) => rowsFromValues(p, vals[i]));
   if (!rows.length) throw new Error('La hoja no devolvió renglones; no se reemplazó nada');
@@ -121,7 +137,7 @@ export async function syncSheet(env, { primera = false } = {}) {
     if (v === undefined) { const o = V.get(vieja(x)); v = o !== undefined ? o : hoy; V.set(k, v); nuevos.push(visto.bind(k, v)); }
     x.registrado = v; }
   const ins = env.DB.prepare(`INSERT INTO activity (persona, ${COLS.join(', ')}, registrado) VALUES (${Array(COLS.length + 2).fill('?').join(',')})`);
-  const stmts = [...nuevos, env.DB.prepare("DELETE FROM activity WHERE origen = 'hoja'"), ...rows.map((x) => ins.bind(x.persona, ...COLS.map((k) => x[k]), x.registrado))];
+  const stmts = [...nuevos, env.DB.prepare("DELETE FROM activity WHERE origen = 'hoja' OR (origen = 'app' AND en_hoja = 1)"), ...rows.map((x) => ins.bind(x.persona, ...COLS.map((k) => x[k]), x.registrado))];
   for (let i = 0; i < stmts.length; i += 90) await env.DB.batch(stmts.slice(i, i + 90));
   // Distributor scouting tab. A missing or empty tab leaves the last copy in place.
   let distribuidores = 0;
@@ -133,6 +149,6 @@ export async function syncSheet(env, { primera = false } = {}) {
       for (let i = 0; i < sd.length; i += 90) await env.DB.batch(sd.slice(i, i + 90));
       distribuidores = d.length;
     }
-  } catch (e) { return { rows: rows.length, distribuidores_error: String(e.message || e) }; }
-  return { rows: rows.length, distribuidores };
+  } catch (e) { return { rows: rows.length, a_la_hoja: sube, distribuidores_error: String(e.message || e) }; }
+  return { rows: rows.length, a_la_hoja: sube, distribuidores };
 }

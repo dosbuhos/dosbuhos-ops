@@ -71,3 +71,19 @@ export async function readValues(env, sheetId, ranges) {
   if (!r.ok) throw new Error('Google Sheets: ' + (j.error?.message || r.status));
   return (j.valueRanges || []).map((v) => v.values || []);
 }
+
+// Append-only writes for Spark Equipo: a contact logged in the app is added as a new row at the end of that rep's tab of the
+// CRM sheet, so the sheet stays the full record. Only sheets in SHEETS_WRITE_IDS and tabs named "Actividad - <persona>".
+// Values are written RAW (dates as yyyy-mm-dd text) so the sheet's US locale cannot flip day and month.
+export async function appendRows(env, sheetId, tab, rows) {
+  const ok = String(env.SHEETS_WRITE_IDS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (!ok.includes(sheetId)) throw new Error('Hoja no permitida: ' + sheetId);
+  if (!/^Actividad - [^'!]+$/.test(tab || '')) throw new Error('Pestaña no permitida: ' + tab);
+  if (!Array.isArray(rows) || !rows.length || rows.length > 200) throw new Error('Renglones inválidos');
+  const range = `'${tab}'!A:O`;
+  const r = await fetch(sheetsBase(env) + sheetId + '/values/' + encodeURIComponent(range) + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',
+    { method: 'POST', headers: { authorization: 'Bearer ' + await accessToken(env), 'content-type': 'application/json' }, body: JSON.stringify({ values: rows.map((x) => x.map((v) => String(v ?? ''))) }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('Google Sheets: ' + (j.error?.message || r.status));
+  return { filas: rows.length, rango: j.updates?.updatedRange || '' };
+}

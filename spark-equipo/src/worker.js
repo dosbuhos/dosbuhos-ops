@@ -6,7 +6,7 @@ import { leadsAbiertos, anotarEnPulso, duenoDe } from './leads.js';
 import { build, paraVer, soloSuyo, hoyEn, GENTE, PERSONAS, CASA, VENDEDORES, norm, esInterno, deEric, vendedorDe, masDias, conciliador, PLAN_GENTE, EVENTO_TOPE, BOTELLA_MUESTRA } from './calc.js';
 import { sugerir } from './ai.js';
 import { syncZoho } from './zoho.js';
-import { syncSheet, sheetEmail } from './sheets.js';
+import { syncSheet, sheetEmail, subeApp } from './sheets.js';
 import zonasCfg from './data/zonas.json';
 import prospectos from './data/prospectos.json';
 import aliasSeed from './data/alias.json';
@@ -212,6 +212,7 @@ export default {
         .bind(persona, fecha, txt(b.zona, 40), txt(b.cuenta, 120), txt(b.tipo, 40), txt(b.actividad, 40) || 'Seguimiento', txt(b.medio, 40), txt(b.etapa, 40), txt(b.contacto, 120), txt(b.telefono, 120), txt(b.resultado, 2000), txt(b.siguiente_paso, 500), prox,
           Number(b.minutos) > 0 ? Math.min(600, Math.round(Number(b.minutos))) : null, Number(b.botellas_mes) > 0 ? Math.round(Number(b.botellas_mes)) : null, HOY).run();
       if (b.pausa === 'si' || b.pausa === 'no') await ponPausa(env, txt(b.cuenta, 120), b.pausa === 'si', HOY, yo.nombre || yo.email);
+      ctx.waitUntil(subeApp(env).catch(() => {}));   // also into the rep's tab of the CRM sheet (retried at each sync if it fails)
       return json({ ok: true });
     }
     // Time a contact really took (corrects the estimate).

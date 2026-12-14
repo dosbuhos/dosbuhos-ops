@@ -21,6 +21,8 @@
     { "binding": "ZOHO", "service": "dosbuhos-ops", "entrypoint": "ZohoRead" },
     // Google Sheets through the cellar Worker: it holds the service-account key and reads the CRM sheet for us (read-only).
     { "binding": "SHEETS", "service": "cellar", "entrypoint": "SheetsRead" },
+    // Contacts logged in the app are appended to the rep's tab of the CRM sheet (two-way sync; the sheet is shared as Editor).
+    { "binding": "SHEETS_W", "service": "cellar", "entrypoint": "SheetsAppend" },
     // Gmail (read-only) through the cellar Worker: sales mailboxes on dosbuhos.com, for the owner's review and the Buzón.
     { "binding": "GMAIL", "service": "cellar", "entrypoint": "GmailRead" },
     // Sending through the cellar Worker: the owner's daily summary, from cabosari@dosbuhos.com to dosbuhos.com addresses only.
