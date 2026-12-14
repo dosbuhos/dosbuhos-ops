@@ -88,7 +88,9 @@ async function api(request, env, who, url) {
   // Add bottles: an existing wine (wine_id) or a new one (wine {...}), into one or more open slots.
   if (p === '/bottles' && m === 'POST') {
     const slots = Array.isArray(body.slots) ? body.slots : [];
-    if (!slots.length) return bad('Choose at least one open slot.');
+    // Off the rack: a count of bottles kept somewhere without a slot (a case on the floor, a box…).
+    const off = int(body.off), place = str(body.place, 40) || 'Off the rack';
+    if (!slots.length && !(off >= 1 && off <= 48)) return bad('Choose at least one open slot, or say how many go off the rack.');
     for (const s of slots) if (int(s.row) === null || int(s.slot) === null || s.row < 0 || s.row > ROWS || s.slot < 1 || s.slot > SLOTS) return bad('That slot is not on the rack.');
     const by = BUYERS.includes(body.bought_by) ? body.bought_by : '';
     let wineId = int(body.wine_id);
@@ -99,6 +101,11 @@ async function api(request, env, who, url) {
       const res = await env.DB.prepare('INSERT INTO wines (code, name, producer, vintage, region, type, about, flag, ours, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
         .bind(makeCode(f.name, f.vintage, codes), f.name, f.producer, f.vintage, f.region, f.type, f.about, f.flag, f.ours, now, now).run();
       wineId = res.meta.last_row_id;
+    }
+    if (!slots.length) {
+      await env.DB.batch(Array.from({ length: off }, () => env.DB.prepare('INSERT INTO bottles (wine_id, rack, row, slot, bought_by, added_at, added_by) VALUES (?,?,NULL,NULL,?,?,?)').bind(wineId, place, by, now, who.name)));
+      if (str(body.note, 2000)) await env.DB.prepare('INSERT INTO notes (wine_id, at, by, text) VALUES (?,?,?,?)').bind(wineId, now, who.name, str(body.note, 2000)).run();
+      return json({ wine_id: wineId, ...(await cave(env)) });
     }
     const taken = (await env.DB.prepare('SELECT row, slot FROM bottles WHERE pulled_at IS NULL AND row IS NOT NULL').all()).results;
     const busy = new Set(taken.map((t) => t.row + '-' + t.slot));
@@ -135,7 +142,7 @@ async function api(request, env, who, url) {
         if (row === null || slot === null || row < 0 || row > ROWS || slot < 1 || slot > SLOTS) return bad('That slot is not on the rack.');
         const busy = await env.DB.prepare('SELECT id FROM bottles WHERE pulled_at IS NULL AND row = ? AND slot = ? AND id != ?').bind(row, slot, id).first();
         if (busy) return bad(`Row ${row}, slot ${slot} already has a bottle.`, 409);
-        await env.DB.prepare('UPDATE bottles SET row = ?, slot = ? WHERE id = ?').bind(row, slot, id).run();
+        await env.DB.prepare('UPDATE bottles SET rack = \'Rack 1\', row = ?, slot = ? WHERE id = ?').bind(row, slot, id).run();
       }
       return json({ ok: true, ...(await cave(env)) });
     }

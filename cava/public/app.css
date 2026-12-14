@@ -114,3 +114,12 @@ dialog.peek{position:fixed;inset:auto 0 0 0;z-index:30;box-shadow:0 -10px 30px r
 /* A label photo shows whole, at its own 4:5 shape, on the paper colour it was cropped onto. */
 .photo:has(img){height:auto;aspect-ratio:4/5;max-height:62vh;background:#f1ecdf;margin-left:auto;margin-right:auto;width:auto;max-width:100%}
 .photo:has(img) img{object-fit:cover}
+/* Off the rack: bottles drawn standing up. */
+.stands{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:flex-end}
+.stand{width:26px;height:64px;border:0;padding:0;background:none;position:relative}
+.stand svg{width:100%;height:100%;display:block}
+.stand svg path{fill:var(--red)}
+.stand.s-White svg path{fill:var(--white);stroke:var(--ink);stroke-width:1}
+.stand.s-Orange svg path{fill:var(--orange)} .stand.s-Rosé svg path,.stand.s-Sparkling svg path{fill:var(--rose)} .stand.s-Fortified svg path,.stand.s-Aperitif svg path{fill:var(--fort)}
+.stand.flag::after{content:"";position:absolute;left:4px;right:4px;bottom:-6px;height:3px;background:var(--orange)}
+.stand.sel{outline:2px solid var(--ink);outline-offset:3px}

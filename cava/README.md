@@ -2,7 +2,7 @@
 
 The wine cave in San Antonio that Eric and Diane share. English UI (it's a personal cave, not a staff app).
 
-- **Cave**: the rack map. Rows 0 (floor under the rack, ~8 sparkling bottles) to 8, slots 1 (far left) to 9. Tap a slot to open, taste or pull.
+- **Cave**: the rack map. Rows 0 (floor under the rack, ~8 sparkling bottles) to 8, slots 1 (far left) to 9. Tap a slot to open, taste or pull. Bottles kept off the rack (Floor, a case…) show standing up below it; "Rack it" moves one into an open slot.
 - **Bottles**: search and filter (type, bought by, check first). Each wine shows where its bottles are and who bought them.
 - **Wine**: label photo, swipe to the next wine, bottles with a "Bought by" tag (Eric, Diane, Both), about, tastings, notes, edit.
 - **Taste**: quick notes — tasters, look, aromas by family, structure 1–5, score /100, drink window, impression.

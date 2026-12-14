@@ -31,9 +31,11 @@ async function api(path, opt = {}) {
 const keep = (d) => { if (d && d.wines) { S.wines = d.wines; S.bottles = d.bottles; } return d; };
 const wine = (id) => S.wines.find((w) => w.id === id);
 const bottlesOf = (id) => S.bottles.filter((b) => b.wine_id === id).sort((a, b) => b.row - a.row || a.slot - b.slot);
+const pos = (b) => (b && b.row !== null && b.row !== undefined ? `Row ${b.row} · Slot ${b.slot}` : esc(b?.rack && b.rack !== 'Rack 1' ? b.rack : 'Off the rack'));
 const label = (w) => `${w.name}${w.vintage ? ' ' + w.vintage : ''}`;
-const where = (bs) => { if (!bs.length) return 'Not in the cave'; const byRow = {}; for (const b of bs) (byRow[b.row] ||= []).push(b.slot);
-  return Object.keys(byRow).sort((a, b) => b - a).map((r) => `Row ${r} · slot${byRow[r].length > 1 ? 's' : ''} ${byRow[r].sort((a, b) => a - b).join(', ')}`).join(' / '); };
+const where = (bs) => { if (!bs.length) return 'Not in the cave'; const byRow = {}, off = bs.filter((b) => b.row === null); for (const b of bs) if (b.row !== null) (byRow[b.row] ||= []).push(b.slot);
+  return [...Object.keys(byRow).sort((a, b) => b - a).map((r) => `Row ${r} · slot${byRow[r].length > 1 ? 's' : ''} ${byRow[r].sort((a, b) => a - b).join(', ')}`),
+    ...(off.length ? [`${off.length} off the rack`] : [])].join(' / '); };
 const buyersOf = (bs) => [...new Set(bs.map((b) => b.bought_by).filter(Boolean))].join(', ');
 const when = (ms) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
@@ -60,8 +62,8 @@ function peek(html, bind) {
   main.style.paddingBottom = dlg.offsetHeight + 'px';
 }
 dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
-dlg.addEventListener('close', () => { main.style.paddingBottom = ''; if (dlg.classList.contains('peek') && sel) { sel = null; document.querySelectorAll('.slot.sel').forEach((x) => x.classList.remove('sel')); } });
-document.addEventListener('click', (e) => { if (dlg.open && dlg.classList.contains('peek') && !dlg.contains(e.target) && !e.target.closest('.slot')) dlg.close(); });
+dlg.addEventListener('close', () => { main.style.paddingBottom = ''; if (dlg.classList.contains('peek') && sel) { sel = null; document.querySelectorAll('.sel').forEach((x) => x.classList.remove('sel')); } });
+document.addEventListener('click', (e) => { if (dlg.open && dlg.classList.contains('peek') && !dlg.contains(e.target) && !e.target.closest('.slot, .stand')) dlg.close(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dlg.open && dlg.classList.contains('peek')) dlg.close(); });
 
 // ---------- Cave (rack map) ----------
@@ -87,11 +89,42 @@ function viewCave() {
   head('San Antonio · Rack 1', 'The cave', `${S.bottles.length} bottles · ${Math.max(0, open)} open slots${flagged ? ` · ${flagged} to check` : ''}`);
   main.innerHTML = rackHtml() + `
     <div class="legend"><span><i class="t-Red"></i>Red</span><span><i class="t-White"></i>White</span><span><i class="t-Orange"></i>Orange</span><span><i class="t-Rosé"></i>Rosé &amp; sparkling</span><span><i class="t-Fortified"></i>Fortified</span><span><i style="border:2px solid var(--orange)"></i>Check first</span></div>
-    <p class="stats">Row 0 is the floor under the rack (fits about 8). Slot 1 is far left.</p>`;
-  main.querySelectorAll('.slot').forEach((el) => el.onclick = () => slotSheet(el.dataset.k));
+    <p class="stats">Row 0 is the floor under the rack (fits about 8). Slot 1 is far left.</p>
+    ${offHtml()}`;
+  main.querySelectorAll('.rack .slot').forEach((el) => el.onclick = () => slotSheet(el.dataset.k));
+  main.querySelectorAll('.stand').forEach((el) => el.onclick = () => offSheet(Number(el.dataset.b)));
+}
+// Bottles without a slot, drawn standing up and grouped by where they are (Floor, a case…).
+const BOTTLE = '<svg viewBox="0 0 20 60" aria-hidden="true"><path d="M8 1h4v15c0 4 6 6 6 13v29a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V29c0-7 6-9 6-13z"/></svg>';
+function offHtml() {
+  const off = S.bottles.filter((b) => b.row === null);
+  if (!off.length) return '';
+  const groups = {}; for (const b of off) (groups[b.rack && b.rack !== 'Rack 1' ? b.rack : 'Off the rack'] ||= []).push(b);
+  return Object.entries(groups).map(([g, bs]) => `<div class="sec"><h2 class="cap">${esc(g)} · ${bs.length}</h2><div class="stands">${bs.map((b) => { const w = wine(b.wine_id);
+    return `<button type="button" class="stand s-${w.type}${w.flag ? ' flag' : ''}${sel === 'b' + b.id ? ' sel' : ''}" data-b="${b.id}" aria-label="${esc(label(w))}, ${esc(g)}">${BOTTLE}</button>`; }).join('')}</div></div>`).join('');
+}
+function offSheet(bid) {
+  const b = S.bottles.find((x) => x.id === bid), w = b && wine(b.wine_id); if (!w) return;
+  sel = 'b' + bid; document.querySelectorAll('.sel').forEach((x) => x.classList.remove('sel')); document.querySelector(`.stand[data-b="${bid}"]`)?.classList.add('sel');
+  peek(`<p class="cap">${pos(b)}</p><h2>${esc(label(w))}</h2><p style="color:var(--muted)">${esc([w.producer, w.region].filter(Boolean).join(' · '))}</p>
+    ${w.flag ? `<div class="flagbox">${esc(w.flag)}</div>` : ''}
+    <div class="btns"><a class="btn primary" href="#/w/${w.id}">Open</a><button type="button" class="btn" id="mv">Rack it</button><button type="button" class="btn" id="pl">Pull</button></div>`, (d) => {
+    d.querySelector('a').onclick = () => dlg.close();
+    d.querySelector('#pl').onclick = () => { dlg.close(); pullSheet(b); };
+    d.querySelector('#mv').onclick = () => { dlg.close(); moveSheet(b); };
+  });
+}
+// Put an off-the-rack bottle into an open slot.
+function moveSheet(b) {
+  sheet(`<p class="cap">${esc(label(wine(b.wine_id)))}</p><h2>Tap an open slot</h2>${rackHtml({ pick: true, chosen: [] })}`, (d) => {
+    d.querySelectorAll('.slot.open').forEach((el) => el.onclick = async () => {
+      const [row, slot] = el.dataset.k.split('-').map(Number);
+      try { keep(await api('bottle/' + b.id, { method: 'PATCH', body: { row, slot } })); dlg.close(); sel = null; viewCave(); toast(`Racked in row ${row}, slot ${slot}`); } catch (e) { toast(e.message); }
+    });
+  });
 }
 function slotSheet(key) {
-  sel = key; document.querySelectorAll('.slot.sel').forEach((x) => x.classList.remove('sel')); document.querySelector(`.slot[data-k="${key}"]`)?.classList.add('sel');
+  sel = key; document.querySelectorAll('.sel').forEach((x) => x.classList.remove('sel')); document.querySelector(`.slot[data-k="${key}"]`)?.classList.add('sel');
   const [row, slot] = key.split('-').map(Number), b = S.bottles.find((x) => x.row === row && x.slot === slot), w = b && wine(b.wine_id);
   if (!w) return peek(`<p class="cap">Row ${row} · Slot ${slot}</p><h2>Open slot</h2><p style="color:var(--muted)">Nothing here yet.</p>
     <div class="btns"><a class="btn primary" href="#/add?row=${row}&slot=${slot}">Add a bottle here</a></div>`, (d) => d.querySelector('a').onclick = () => dlg.close());
@@ -156,7 +189,7 @@ async function viewWine(id) {
     ${i >= 0 ? `<div class="pager"><button type="button" id="pv" aria-label="Previous wine" ${prev ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span>${i + 1} of ${listIds.length} · swipe</span><button type="button" id="nx" aria-label="Next wine" ${next ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>` : ''}
     ${w.flag ? `<div class="flagbox">${esc(w.flag)}</div>` : ''}
     <div class="sec"><h2 class="cap">In the cave · ${live.length}</h2>
-      ${live.length ? live.map((b) => `<div class="bottle"><div class="r1"><span>Row ${b.row ?? '—'} · Slot ${b.slot ?? '—'}</span><span style="font-weight:500;color:var(--muted)">Added ${when(b.added_at)}</span></div>
+      ${live.length ? live.map((b) => `<div class="bottle"><div class="r1"><span>${pos(b)}</span><span style="font-weight:500;color:var(--muted)">Added ${when(b.added_at)}</span></div>
         <button type="button" class="tagbtn" data-b="${b.id}" aria-label="Bought by ${esc(b.bought_by || 'not set')}. Change">${TAG}<span>Bought by ${esc(b.bought_by || 'not set')}</span></button></div>`).join('') : '<p class="empty">All bottles of this wine are out of the cave.</p>'}
       ${gone.length ? `<p style="font-size:14px;color:var(--muted);margin:4px 0 0">Pulled: ${gone.map((b) => `${esc(b.pull_reason)} ${when(b.pulled_at)}${b.pulled_by ? ' · ' + esc(b.pulled_by) : ''}`).join('; ')}</p>` : ''}
     </div>
@@ -194,19 +227,19 @@ function tastingHtml(t) {
 }
 function buyerSheet(bid, wid) {
   const b = S.bottles.find((x) => x.id === bid);
-  sheet(`<p class="cap">Row ${b?.row} · Slot ${b?.slot}</p><h2>Bought by</h2>${['', ...BUYERS].map((v) => `<button type="button" class="opt" data-v="${v}" aria-pressed="${(b?.bought_by || '') === v}"><i></i>${v || 'Not set'}</button>`).join('')}`, (d) => {
+  sheet(`<p class="cap">${pos(b)}</p><h2>Bought by</h2>${['', ...BUYERS].map((v) => `<button type="button" class="opt" data-v="${v}" aria-pressed="${(b?.bought_by || '') === v}"><i></i>${v || 'Not set'}</button>`).join('')}`, (d) => {
     d.querySelectorAll('.opt').forEach((o) => o.onclick = async () => { dlg.close();
       try { keep(await api('bottle/' + bid, { method: 'PATCH', body: { bought_by: o.dataset.v } })); viewWine(wid); toast('Saved'); } catch (e) { toast(e.message); } });
   });
 }
 function whichSheet(live) {
-  sheet(`<h2>Which bottle?</h2>${live.map((b) => `<button type="button" class="opt" data-b="${b.id}"><i></i>Row ${b.row} · Slot ${b.slot}${b.bought_by ? ' · ' + esc(b.bought_by) : ''}</button>`).join('')}`, (d) => {
+  sheet(`<h2>Which bottle?</h2>${live.map((b) => `<button type="button" class="opt" data-b="${b.id}"><i></i>${pos(b)}${b.bought_by ? ' · ' + esc(b.bought_by) : ''}</button>`).join('')}`, (d) => {
     d.querySelectorAll('.opt').forEach((o) => o.onclick = () => { dlg.close(); pullSheet(live.find((b) => b.id === Number(o.dataset.b))); });
   });
 }
 function pullSheet(b) {
   const w = wine(b.wine_id); let reason = REASONS[0], taste = true;
-  sheet(`<p class="cap">Row ${b.row} · Slot ${b.slot}</p><h2>Pull ${esc(label(w))}</h2>
+  sheet(`<p class="cap">${pos(b)}</p><h2>Pull ${esc(label(w))}</h2>
     <p class="lbl" style="font-weight:700;margin:12px 0 0">Why is it leaving?</p>
     ${REASONS.map((r, i) => `<button type="button" class="opt" data-r="${esc(r)}" aria-pressed="${i === 0}"><i></i>${r}</button>`).join('')}
     <button type="button" class="opt" id="tg" aria-pressed="true" style="margin-top:14px"><i></i>Log a tasting after</button>
@@ -215,7 +248,7 @@ function pullSheet(b) {
     d.querySelector('#tg').onclick = (e) => { taste = !taste; e.currentTarget.setAttribute('aria-pressed', taste); };
     d.querySelector('#go').onclick = async () => {
       try { keep(await api(`bottle/${b.id}/pull`, { method: 'POST', body: { reason } })); dlg.close(); sel = null;
-        toast(`Pulled from row ${b.row}, slot ${b.slot}`, async () => { keep(await api(`bottle/${b.id}/undo`, { method: 'POST' })); route(); });
+        toast(b.row === null ? 'Pulled' : `Pulled from row ${b.row}, slot ${b.slot}`, async () => { keep(await api(`bottle/${b.id}/undo`, { method: 'POST' })); route(); });
         if (taste && reason !== 'Broken or spoiled' && reason !== 'Gift') location.hash = '#/taste/' + w.id; else route();
       } catch (e) { toast(e.message); }
     };
@@ -348,7 +381,7 @@ async function viewTasted() {
 function viewAdd(params) {
   tab('add');
   head('San Antonio · Rack 1', 'Add bottles', '', '#/');
-  const A = { wine: null, q: '', name: '', producer: '', vintage: '', region: '', type: 'Red', by: 'Eric', qty: 1, chosen: [], note: '', err: '' };
+  const A = { wine: null, q: '', name: '', producer: '', vintage: '', region: '', type: 'Red', by: 'Eric', qty: 1, chosen: [], note: '', err: '', off: false, place: 'Floor' };
   if (S.me === 'Diane') A.by = 'Diane';
   if (params.get('row')) A.chosen = [params.get('row') + '-' + params.get('slot')];
   const nextOpen = () => { for (const r of [1, 2, 3, 4, 5, 6, 7, 8, 0]) for (let s = 1; s <= 9; s++) { const k = r + '-' + s; if (r === 0 && s === 1) continue; /* row 0's far-left spot may not fit a bottle */ if (!S.bottles.some((b) => b.row === r && b.slot === s) && !A.chosen.includes(k)) return k; } return null; };
@@ -368,12 +401,16 @@ function viewAdd(params) {
       <div class="sec"><h2 class="cap">2 · Bought by</h2><div class="seg">${BUYERS.map((b) => `<button type="button" class="chip" data-by="${b}" aria-pressed="${A.by === b}">${b}</button>`).join('')}</div>
         <p class="lbl" style="margin:10px 0 0;font-weight:700;font-size:14px">How many bottles</p>
         <div class="stepper"><button type="button" id="qm" aria-label="One fewer">−</button><output>${A.qty}</output><button type="button" id="qp" aria-label="One more">+</button></div></div>
-      <div class="sec"><h2 class="cap">3 · Where they go</h2><p style="margin:0;font-size:14px;color:var(--muted)">Picked: ${A.chosen.map((k) => { const [r, s] = k.split('-'); return `row ${r} slot ${s}`; }).join(', ') || 'none'}. Tap open slots to change.</p>
-        ${rackHtml({ pick: true, chosen: A.chosen })}</div>
+      <div class="sec"><h2 class="cap">3 · Where they go</h2>
+        <div class="seg" style="margin-bottom:10px">${[['', 'On the rack'], ['1', 'Off the rack']].map(([v, t]) => `<button type="button" class="chip" data-off="${v}" aria-pressed="${A.off === !!v}">${t}</button>`).join('')}</div>
+        ${A.off ? `<div class="fld"><label for="a-place">Where are they?</label><input id="a-place" class="inp" value="${esc(A.place)}" placeholder="Floor, a case, the closet…"></div>`
+        : `<p style="margin:0;font-size:14px;color:var(--muted)">Picked: ${A.chosen.map((k) => { const [r, s] = k.split('-'); return `row ${r} slot ${s}`; }).join(', ') || 'none'}. Tap open slots to change.</p>
+        ${rackHtml({ pick: true, chosen: A.chosen })}`}</div>
       <div class="sec"><label class="cap" for="a-note">Note (optional)</label><textarea id="a-note" class="inp" rows="2" placeholder="Gift from…, open after…, pair with…">${esc(A.note)}</textarea></div>
       ${A.err ? `<p class="err">${esc(A.err)}</p>` : ''}
-      <div class="actions"><button type="button" class="btn primary" id="go">Add ${A.chosen.length || ''} to the cave</button></div>`;
-    const save = () => { main.querySelectorAll('[data-f]').forEach((i) => (A[i.dataset.f] = i.value)); if ($('#a-type')) A.type = $('#a-type').value; A.note = $('#a-note').value; };
+      <div class="actions"><button type="button" class="btn primary" id="go">Add ${A.off ? A.qty : A.chosen.length || ''} to the cave</button></div>`;
+    const save = () => { main.querySelectorAll('[data-f]').forEach((i) => (A[i.dataset.f] = i.value)); if ($('#a-type')) A.type = $('#a-type').value; A.note = $('#a-note').value; if ($('#a-place')) A.place = $('#a-place').value; };
+    main.querySelectorAll('[data-off]').forEach((b) => b.onclick = () => { save(); A.off = !!b.dataset.off; fill(); draw(); });
     if ($('#qq')) $('#qq').oninput = (e) => { save(); A.q = e.target.value; const p = e.target.selectionStart; draw(); const n = $('#qq'); n.focus(); n.setSelectionRange(p, p); };
     main.querySelectorAll('[data-w]').forEach((b) => b.onclick = () => { save(); A.wine = wine(Number(b.dataset.w)); draw(); });
     if ($('#clr')) $('#clr').onclick = () => { A.wine = null; draw(); };
@@ -389,11 +426,12 @@ function viewAdd(params) {
     $('#go').onclick = async () => {
       save(); A.err = '';
       if (!A.wine && !A.name.trim()) A.err = 'Give the wine a name, or search for one already in the cave.';
-      else if (!A.chosen.length) A.err = 'Tap at least one open slot.';
+      else if (!A.off && !A.chosen.length) A.err = 'Tap at least one open slot.';
       if (A.err) { draw(); return; }
-      const body = { bought_by: A.by, note: A.note, slots: A.chosen.map((k) => { const [row, slot] = k.split('-').map(Number); return { row, slot }; }) };
+      const body = A.off ? { bought_by: A.by, note: A.note, slots: [], off: A.qty, place: A.place.trim() || 'Off the rack' }
+        : { bought_by: A.by, note: A.note, slots: A.chosen.map((k) => { const [row, slot] = k.split('-').map(Number); return { row, slot }; }) };
       if (A.wine) body.wine_id = A.wine.id; else body.wine = { name: A.name, producer: A.producer, vintage: A.vintage, region: A.region, type: A.type, ours: /b[uú]hos/i.test(A.producer) };
-      try { const d = keep(await api('bottles', { method: 'POST', body })); toast(`Added ${A.chosen.length} bottle${A.chosen.length === 1 ? '' : 's'}`); location.hash = '#/w/' + d.wine_id; }
+      try { const d = keep(await api('bottles', { method: 'POST', body })); const n = A.off ? A.qty : A.chosen.length; toast(`Added ${n} bottle${n === 1 ? '' : 's'}`); location.hash = '#/w/' + d.wine_id; }
       catch (e) { A.err = e.message; draw(); }
     };
   };
