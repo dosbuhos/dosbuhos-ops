@@ -241,6 +241,9 @@
   .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);background:#fff}
   .seg button{font:inherit;font-size:14px;padding:11px 6px;border:0;background:none;color:var(--muted);cursor:pointer}
   .seg button.on{background:var(--wine);color:#f6f2e7}
+  .du{display:grid;grid-template-columns:1fr 64px;border:1px solid var(--line);background:#fff}
+  .f .du input{border:0;font-size:19px;padding:10px 12px}
+  .du button{font:inherit;font-size:17px;border:0;border-left:1px solid var(--line);background:#f1ebdd;color:var(--wine);cursor:pointer;min-height:46px}
   .step{display:grid;grid-template-columns:54px 1fr 54px;border:1px solid var(--line);background:#fff}
   .step button{font:inherit;font-size:15px;border:0;background:#f1ebdd;color:var(--wine);cursor:pointer;min-height:46px}
   .f .step input{border:0;text-align:center;font-size:19px;padding:10px 4px}
@@ -359,6 +362,7 @@
     .rail.sp .ph2{height:200px}
     .rail.sp .ph2 b{font-size:22px}
   }
+  .hint.warnh{color:#a3471f}
 </style>
 </head>
 <body>
@@ -408,11 +412,11 @@
       <div class="rail sp" id="sp_rail"></div>
       <select id="sp_space" class="vh" tabindex="-1" aria-hidden="true"><option value="">Elegir…</option><option value="bodega">Bodega de Arte · uso privado</option><option value="garden">Winegarden · uso privado</option><option value="rest">Restaurante · horario regular</option></select>
       <div class="card">
-        <div class="f"><label>Día</label><div class="seg" data-for="sp_dia"></div><select id="sp_dia" class="vh" tabindex="-1" aria-hidden="true"><option value="vd">Viernes a domingo</option><option value="lj">Lunes a jueves</option></select></div>
-        <div class="f"><label for="sp_hrs">Horas del evento</label><div class="step"><button type="button" onclick="bump('sp_hrs',-1)" aria-label="Una hora menos">−</button><input id="sp_hrs" type="number" inputmode="numeric" min="0" placeholder="3"><button type="button" onclick="bump('sp_hrs',1)" aria-label="Una hora más">+</button></div><div class="hint">Se llenan solas con el horario</div></div>
+        <div class="f"><label>Tarifa</label><div class="seg" data-for="sp_dia"></div><select id="sp_dia" class="vh" tabindex="-1" aria-hidden="true"><option value="vd">Fin de semana</option><option value="lj">Entre semana</option></select><input type="hidden" id="sp_dia_man"><div class="hint" id="dia_hint"></div></div>
+        <div class="f"><label for="sp_hrs">Horas del evento</label><div class="step"><button type="button" onclick="bump('sp_hrs',-1)" aria-label="Una hora menos">−</button><input id="sp_hrs" type="number" inputmode="numeric" min="0" placeholder="3"><button type="button" onclick="bump('sp_hrs',1)" aria-label="Una hora más">+</button></div><div class="hint" id="hrs_hint">Se llenan solas con el horario</div></div>
         <div class="sw"><span>Hacienda completa en exclusiva<small>Toda la hacienda, cargo aparte</small></span><label class="tog"><input type="checkbox" id="sp_estate"><i></i></label></div>
         <div class="hint" id="o_sp_basis" style="padding:10px 0 8px"></div>
-        <div class="internal"><div class="f intl" style="padding-left:12px"><label for="sp_desc">Cortesía en la renta (%)</label><input id="sp_desc" type="number" inputmode="numeric" min="0" max="100" placeholder="0"><div class="hint">Hasta 20 % a tu criterio; más, solo con autorización de Eric. 100 = renta sin costo.</div></div></div>
+        <div class="f"><label for="sp_desc">Descuento en el espacio</label><div class="du"><input id="sp_desc" type="number" inputmode="decimal" min="0" placeholder="0"><button type="button" id="desc_u" aria-label="Cambiar entre porcentaje y pesos">%</button></div><input type="hidden" id="sp_desc_t"><div class="hint" id="desc_hint"></div></div>
       </div>
     </section>
 
@@ -571,7 +575,7 @@ const R = {
 const Q = { propina: 15, linoHora: 150, linoNombre: "", valet: 0, banos: 0, efectivoFactor: 1.67 };
 let LAST = null;
 const step = (tbl, x) => { for (const [lim, v] of tbl) if (x <= lim) return v; return tbl[tbl.length - 1][1]; };
-const IDS = ["cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","sp_space","sp_dia","sp_hrs","sp_estate","sp_desc","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db"];
+const IDS = ["cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db"];
 const $ = id => document.getElementById(id);
 const n = id => { const v = Number($(id).value); return (isNaN(v) || v < 0) ? 0 : v; };
 const m = x => (x < 0 ? "-" : "") + "$" + Math.round(Math.abs(x)).toLocaleString("en-US");
@@ -658,7 +662,9 @@ function calcSP(fbpax) {
   const op = (pax && s && s !== "rest") ? P.operacion * Math.max(h, P.minHrs) : 0;   // our crew's overtime, never discounted
   const nEst = (pax && s && s !== "rest") ? step(R.estacionamiento, pax) : 0;
   const ayuda = (pax && s && s !== "rest") ? (nEst * Q.valet + Q.banos) * Q.efectivoFactor : 0;   // valet y baños: efectivo × 1.67
-  const pct = Math.min(n("sp_desc"), 100), desc = (space + extra + est) * pct / 100, sub = space + extra + est + op + ayuda - desc, iva = sub * P.iva, total = sub + iva;
+  // Manual discount on the rent (never on the after-hours operation): a percentage, or pesos when sp_desc_t is "mxn".
+  const base = space + extra + est, mxn = $("sp_desc_t").value === "mxn";
+  const desc = mxn ? Math.min(n("sp_desc"), base) : base * Math.min(n("sp_desc"), 100) / 100, pct = base ? Math.round(desc / base * 1000) / 10 : 0, sub = space + extra + est + op + ayuda - desc, iva = sub * P.iva, total = sub + iva;
   const L = [["Renta del espacio", s === "rest" ? "Sin costo" : m(space)]];
   if (op) L.push([`Operación fuera de horario · ${Math.max(h, P.minHrs)} h × ${m(P.operacion)}`, m(op)]);
   if (extra) L.push(["Horas adicionales", m(extra)]);
@@ -743,7 +749,16 @@ const TILES = {
 const SPN = { bodega: "Bodega de Arte", garden: "Winegarden", rest: "Restaurante" };
 function menu(on) { $("menu").classList.toggle("on", on); $("hb").setAttribute("aria-expanded", on ? "true" : "false"); }
 document.addEventListener("keydown", e => { if (e.key === "Escape") menu(false); });
-function bump(id, d) { const el = $(id), v = Math.max(0, (Number(el.value) || 0) + d); el.value = v || ""; recalc(); }
+// With a schedule, hours come only from it: − / + move the end time (section 2) instead of disagreeing with it.
+function bumpHoras(d) {
+  const a = toMin($("cv_inicio").value), hh = horasDelHorario();
+  if (a < 0 || !hh) return false;
+  const nh = Math.max(1, hh + d), x = (a + Math.round(nh * 60)) % 1440, v = `${Math.floor(x / 60)}:${x % 60 ? "30" : "00"}`;
+  if ([...$("cv_fin").options].some(o => o.value === v)) { $("cv_fin").value = v; fillHoras(); recalc(); }
+  return true;
+}
+function bump(id, d) {
+  if (id === "sp_hrs" && bumpHoras(d)) return; const el = $(id), v = Math.max(0, (Number(el.value) || 0) + d); el.value = v || ""; recalc(); }
 // What each option includes ("Ver" panels). Texts live in reglas.js and can be edited in Ajustes → Menús.
 const EXP = { fb_menu: [null, "esencial", "seleccion", "reserva", "huerta", "fuego"], fb_bot: [null, "canapes", "botanera", "botanera", ["canapes", "botanera"], ["canapes", "botanera"]], bar: { est: "barEst", gr: "barGR" } };
 const MNAME = { esencial: "Menú Esencial", seleccion: "Menú Selección", reserva: "Menú Reserva", huerta: "Parrillada de la huerta", fuego: "Parrillada fuego y bodega", canapes: "Canapés de la casa", botanera: "Barra botanera de feria", barEst: "Barra estándar", barGR: "Barra Gran Reserva" };
@@ -787,13 +802,33 @@ function buildUI() {
   $("sp_rail").innerHTML = SPACES.map(x => `<button type="button" class="ph2" data-v="${x.v}" style="background-image:url(${IMG(x.img)})" onclick="pickSpace('${x.v}')"><span class="ck"></span><span class="tx"><b>${x.t}</b><span class="s"></span></span></button>`).join("");
   document.querySelectorAll(".tiles[data-for]").forEach(t => { const id = t.dataset.for; t.innerHTML = TILES[id].map(([a, b], i) => tileRow(a, b, `pick('${id}',${i})`, (EXP[id] || [])[i])).join(""); });
   $("bar_tiles").innerHTML = [["", "Sin barra"], ["est", "Estándar"], ["gr", "Gran Reserva"]].map(([v, a]) => tileRow(a, "", `setBar('${v}');recalc();barOpen('${v}')`, EXP.bar[v], `data-v="${v}"`)).join("");
-  document.querySelector('.seg[data-for="sp_dia"]').innerHTML = `<button type="button" data-v="vd">Viernes a domingo</button><button type="button" data-v="lj">Lunes a jueves</button>`;
-  document.querySelector('.seg[data-for="sp_dia"]').addEventListener("click", e => { const b = e.target.closest("button"); if (b) { $("sp_dia").value = b.dataset.v; recalc(); } });
+  document.querySelector('.seg[data-for="sp_dia"]').innerHTML = `<button type="button" data-v="vd">Fin de semana · viernes a domingo</button><button type="button" data-v="lj">Entre semana · lunes a jueves</button>`;
+  // A tap that differs from the date's rate is a manual override (kept until the date changes); matching the date clears it.
+  document.querySelector('.seg[data-for="sp_dia"]').addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const ft = tierFromDate();
+    $("sp_dia").value = b.dataset.v; $("sp_dia_man").value = ft && b.dataset.v !== ft ? "1" : ""; recalc(); });
   $("int_tog").addEventListener("change", () => { document.body.classList.toggle("int", $("int_tog").checked); save(); });
 }
 // Keeps the visual controls, the hero and the bar hours in step with the hidden fields.
+// The date decides the rate: Friday to Sunday is fin de semana, Monday to Thursday entre semana.
+function tierFromDate() { const d = fechaParts(); return d ? ([5, 6, 0].includes(d.getDay()) ? "vd" : "lj") : ""; }
+function syncDesc(S) {
+  const mxn = $("sp_desc_t").value === "mxn";
+  $("desc_u").textContent = mxn ? "$" : "%";
+  const h = $("desc_hint"), over = S && S.pct > P.cortesiaMax;
+  h.className = over ? "hint warnh" : "hint";
+  h.textContent = !S || !S.desc ? `En ${mxn ? "pesos" : "porcentaje"} sobre la renta (toca ${mxn ? "$" : "%"} para cambiar). Hasta ${P.cortesiaMax} % a tu criterio; más, con autorización de Eric. La operación fuera de horario no se descuenta.`
+    : `Descuento de ${m(S.desc)} (${S.pct} % de la renta). Sale en la cotización como "Cortesía de la casa".${over ? ` Más de ${P.cortesiaMax} %: necesita autorización de Eric.` : ""}`;
+}
 function syncUI() {
+  { const hh = horasDelHorario();   // the schedule is the one source of event hours
+    $("sp_hrs").readOnly = !!hh; if (hh) $("sp_hrs").value = Math.ceil(hh);
+    $("hrs_hint").textContent = hh ? `Del horario: ${horaTexto()}${hh % 1 ? ` (${hh} h, se cobra ${Math.ceil(hh)})` : ""}. Con − / + se mueve la hora de fin.` : "Pon inicio y fin en El evento y se llenan solas."; }
   const t = barTier(); if (t) setBar(t);   // open bar always covers the event's hours
+  const ft = tierFromDate(), man = $("sp_dia_man").value === "1" && ft && $("sp_dia").value !== ft;
+  if (ft && !man) { $("sp_dia").value = ft; $("sp_dia_man").value = ""; }
+  { const d = fechaParts(), dn = d ? DIAS[d.getDay()] : "", tn = { vd: "fin de semana", lj: "entre semana" };
+    $("dia_hint").className = man ? "hint warnh" : "hint";
+    $("dia_hint").textContent = !ft ? "Se elige sola con la fecha del evento." : man ? `Tarifa manual: ${tn[$("sp_dia").value]} para un ${dn}. ${$("sp_dia").value === "lj" ? "Es un descuento sobre la tarifa de fin de semana." : "Es más alta que la que corresponde al día."}` : `Automática por la fecha: ${dn} → tarifa de ${tn[ft]}.`; }
   const d = $("sp_dia").value, sp = $("sp_space").value;
   document.querySelectorAll("#pre_rail .ph2").forEach(c => c.classList.toggle("on", c.dataset.k === $("cz_tipo").value));
   document.querySelectorAll("#sp_rail .ph2").forEach(c => { c.classList.toggle("on", c.dataset.v === sp); c.querySelector(".s").textContent = SPACES.find(x => x.v === c.dataset.v).s(d); });
@@ -825,7 +860,7 @@ const steps = tbl => tbl.map(([l, v], i) => l >= 9999 ? `${v} con más de ${tbl[
 const WHY = {
   velada: () => PRESETS.map(x => WH(x.t, WP([x.menu ? P.menus[x.menu] : "Sin menú", x.bar ? "barra libre estándar, mismas horas del evento" : "sin barra libre", ["copa de bienvenida de cortesía", "copa cobrada", "sin copa"][x.copa], x.bot ? $("fb_bot").options[x.bot].text.replace(/ · \$\d+$/, "") : "", x.sp ? `espacio ${SPN[x.sp]}${x.force ? "" : " si no hay uno elegido"}` : "", x.tour ? "recorrido con 3 copas para todos los invitados" : ""].filter(Boolean).join(" · ") + "."))).join("") + WP("Es solo un punto de partida: todo se puede cambiar después. El formato de servicio queda en automático."),
   evento: () => WH("Horas", WP("El inicio y el fin llenan las horas del evento, redondeadas hacia arriba. Si el fin es antes del inicio, se entiende que pasa de medianoche.")) +
-    WH("Día", WP("La fecha elige la tarifa del espacio: viernes, sábado y domingo cobran la tarifa de fin de semana; lunes a jueves, la de entre semana. Se puede cambiar a mano.")) +
+    WH("Tarifa", WP("La fecha elige la tarifa del espacio: viernes, sábado y domingo, fin de semana; lunes a jueves, entre semana. Se puede cambiar a mano (por ejemplo, para dar la tarifa entre semana un sábado): queda marcada como manual hasta que cambie la fecha.")) +
     WH("Invitados", WP(`Mueven el espacio, el consumo y la plantilla. Uso privado se cobra como mínimo a ${P.minPax} invitados.`)),
   espacio: () => ["bodega", "garden"].map(k => { const r = P.espacios[k]; return WH(SPN[k] + " · uso privado", WR([
       ["Por persona por hora · lunes a jueves", m(r.lj)], ["Por persona por hora · viernes a domingo", m(r.vd)],
@@ -835,7 +870,7 @@ const WHY = {
     WH("Restaurante", WP("En horario regular, sin renta hasta 3 horas. Más tiempo, se cotiza aparte.")) +
     WH("Cómo se calcula", WP(`Renta = tarifa × invitados × horas, con mínimo ${P.minPax} invitados y ${P.minHrs} horas, y nunca más que el tope del espacio completo (el tope sube con las horas adicionales).`) +
       WP(`Operación fuera de horario: ${m(P.operacion)} por hora de evento (mínimo ${P.minHrs} h) en uso privado; el cliente lo ve dentro de "Espacio y operación del evento privado". No tiene descuento. Pendiente de decidir si se mantiene.`) +
-      WP(`Cortesía en la renta: hasta ${P.cortesiaMax} % a criterio del equipo; más, solo con autorización de Eric. No aplica a la operación.`) +
+      WP(`Descuento en el espacio: en porcentaje o en pesos, solo sobre la renta (y hacienda completa u horas adicionales). Hasta ${P.cortesiaMax} % a criterio del equipo; más, solo con autorización de Eric. El cliente lo ve como "Cortesía de la casa". No aplica a la operación fuera de horario.`) +
       WP(Q.valet || Q.banos ? `Estacionamiento y sanitarios atendidos: ${m(Q.valet)} por persona de estacionamiento y ${m(Q.banos)} de baños, en efectivo, cotizados × ${Q.efectivoFactor}.` : "Estacionamiento y sanitarios: el monto en efectivo está por definir en Ajustes; mientras, no se cobra aparte.") +
       WP(`Todo más IVA ${Math.round(P.iva * 100)} %.`)),
   mesa: () => WH("Qué incluye cada menú", `<div class="wmenu">${menuHTML(["esencial", "seleccion", "reserva", "huerta", "fuego"], true)}</div>`) +
@@ -876,7 +911,7 @@ function renderHow() {
     R1("Rápido", "Elige el tipo de velada y el espacio con las fotos: el menú, la barra y la bienvenida se llenan solos, y la barra libre siempre dura lo mismo que el evento. Luego ajusta con los botones."),
     R1("Contrato", "La propuesta lleva una página de contrato con los nombres de quienes firman; ahí el cliente marca la propina. Se apaga en la sección 7."),
     R1("Personal", "La cotización fija cuántas personas van por puesto. Melanie asigna los nombres en la hoja del evento; agregar a alguien fuera de la regla pide motivo y queda registrado. Meseros de Dos Búhos solo como excepción, cobrados a la tarifa del proveedor."),
-    R1("Cortesía", `En la renta, hasta ${P.cortesiaMax} % a tu criterio; más, solo con autorización de Eric.`),
+    R1("Descuento en el espacio", `En % o en pesos, sobre la renta; hasta ${P.cortesiaMax} % a tu criterio; más, solo con autorización de Eric.`),
     R1("Pagos", "50 % de anticipo para apartar la fecha y saldo cinco días antes. Menú y número final de invitados, diez días antes. Propuesta vigente 15 días."),
     R1("Más detalle", `<a href="/guia">Guía completa del cotizador</a>`),
   ].join("");
@@ -893,7 +928,7 @@ function recalc() {
   lines($("fb_lines"), F.L, "Total alimentos y bebidas", F.total);
   $("o_pp").textContent = F.pax ? `${m(F.total / F.pax)} por invitado · MXN, ${F.fact ? "servicio e IVA incluidos" : "IVA incluido"}` : "";
   lines($("sp_lines"), S.L, "Total espacio", S.total);
-  $("o_sp_basis").textContent = S.basis;
+  $("o_sp_basis").textContent = S.basis; syncDesc(S);
   $("o_sp_pp").textContent = (S.pax && S.total) ? `${m(S.total / S.pax)} por invitado · MXN, IVA incluido` : "";
   const grand = F.total + S.total, pax = F.pax || S.pax || 0;
   $("o_grand").textContent = m(grand); $("dock_total").textContent = m(grand);
@@ -909,7 +944,7 @@ function recalc() {
   const al = [];
   if (F.prv && F.gap > 0) al.push(`BAJO EL CONSUMO MÍNIMO · faltan ${m(F.gap)} de ${m(F.MIN)}. Ver opciones abajo antes de enviar.`);
   if (F.h && S.h && F.h != S.h) al.push(`ATENCIÓN · La barra libre (${F.h} h) debe cubrir las mismas horas del evento (${S.h} h).`);
-  if (S.pct > P.cortesiaMax) al.push(`ATENCIÓN · Cortesía de ${S.pct} %: más de ${P.cortesiaMax} % requiere autorización de Eric antes de enviar.`);
+  if (S.pct > P.cortesiaMax) al.push(`ATENCIÓN · Descuento de ${S.pct} %: más de ${P.cortesiaMax} % requiere autorización de Eric antes de enviar.`);
   $("in_alert").innerHTML = al.length ? `<div class="alert">${al.join("\n")}</div>` : `<div class="ok">Sin alertas.</div>`;
   let t;
   if (!F.prv) t = "Consumo mínimo: no aplica (restaurante en horario regular o sin espacio elegido).";
@@ -1072,7 +1107,11 @@ IDS.forEach(i => { $(i).addEventListener("input", recalc); $(i).addEventListener
 try { if (localStorage.getItem("st_acc") === "open") $("st_acc").setAttribute("open", ""); } catch (e) {}
 $("st_acc").addEventListener("toggle", () => { try { localStorage.setItem("st_acc", $("st_acc").open ? "open" : "closed"); } catch (e) {} });
 // La fecha decide la tarifa del espacio: viernes a domingo o lunes a jueves (se puede cambiar a mano después).
-$("cv_fecha").addEventListener("change", () => { const d = fechaParts(); if (d) { $("sp_dia").value = [5, 6, 0].includes(d.getDay()) ? "vd" : "lj"; recalc(); } });
+// Switching % and $ keeps the same discount: the amount is converted to the other unit.
+$("desc_u").addEventListener("click", () => { const S = LAST && LAST.S, toMxn = $("sp_desc_t").value !== "mxn";
+  if (S && S.desc) $("sp_desc").value = toMxn ? Math.round(S.desc) : S.pct;
+  $("sp_desc_t").value = toMxn ? "mxn" : ""; recalc(); });
+$("cv_fecha").addEventListener("change", () => { $("sp_dia_man").value = ""; recalc(); });   // a new date resets any manual rate
 load(); buildUI(); renderHow(); recalc();
 try { if (localStorage.getItem("how_acc") === "open") $("how").setAttribute("open", ""); } catch (e) {}
 $("how").addEventListener("toggle", () => { try { localStorage.setItem("how_acc", $("how").open ? "open" : "closed"); } catch (e) {} });
