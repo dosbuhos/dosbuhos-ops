@@ -164,7 +164,7 @@ function hojaNueva() {
   let lineas = [{ descripcion: '', cantidad: 1, unidad: 'pza', precio_estimado: 0 }];
   const render = () => `
     <label><span>Área</span><select id="area">
-      ${['campo', 'restaurante', 'tienda', 'mantenimiento', 'bodega', 'admin', 'otro'].map((a) => `<option value="${a}">${a}</option>`).join('')}
+      ${['campo', 'restaurante', 'tienda', 'mantenimiento', 'bodega', 'admin', 'otro'].map((a) => `<option value="${a}">${titulo(a)}</option>`).join('')}
     </select></label>
     <label class="sep"><span>Para qué es</span><input id="motivo" placeholder="Se acabaron las croquetas de los gatos"></label>
     <h3 class="sep">Artículos</h3>

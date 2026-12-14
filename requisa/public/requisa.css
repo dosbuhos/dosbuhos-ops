@@ -83,5 +83,8 @@
 .f-chip[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: transparent; }
 .f-chip:active { background: var(--press); }
 
-/* The sheet body: was set inline on a node rebuilt every time a sheet opens. */
-.hoja-cuerpo { padding: 0 16px 24px; overflow: auto; }
+/* The sheet body: was set inline on a node rebuilt every time a sheet opens.
+   Scrolls down only — a sheet that scrolls sideways means something inside it is too wide, and hiding
+   the overflow keeps one stray element from breaking the whole layout on a narrow phone. */
+.hoja-cuerpo { padding: 0 16px 24px; overflow-y: auto; overflow-x: hidden; }
+.hoja-cuerpo > * { max-width: 100%; }
