@@ -92,6 +92,6 @@ export function sqliteD1(): { db: DatabaseSync; d1: D1Database } {
     first: async () => db.prepare(sql).get(...(binds as never[])) ?? null,
     run: async () => { const r = db.prepare(sql).run(...(binds as never[])); return { meta: { changes: Number(r.changes) } }; },
   });
-  const d1 = { prepare: (sql: string) => stmt(sql), batch: async (list: { run: () => Promise<unknown> }[]) => { for (const s of list) await s.run(); return []; } } as unknown as D1Database;
+  const d1 = { prepare: (sql: string) => stmt(sql), batch: async (list: { run: () => Promise<unknown> }[]) => { const out: unknown[] = []; for (const s of list) out.push(await s.run()); return out; } } as unknown as D1Database;
   return { db, d1 };
 }

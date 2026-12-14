@@ -17,6 +17,7 @@ import { runVisibilityCheck } from '../ai/visibility.ts';
 import { syncParrot, ParrotError } from '../connectors/parrot.ts';
 import { syncStripePayments } from '../connectors/stripe-payments.ts';
 import { syncKlaviyoReservations, KlaviyoError } from '../connectors/klaviyo-reservations.ts';
+import { syncKlaviyoRecords } from '../connectors/klaviyo-records.ts';
 import { buildWeeklyEmail, sendViaResend } from '../report/weekly-email.ts';
 export const APP_URL = 'https://apps.dosbuhos.com/growth/';
 // Resend's shared sender works without verifying dosbuhos.com (no DNS change), but only delivers to the Resend account's own address.
@@ -144,10 +145,20 @@ export async function runSchedule(env: Env, now: number): Promise<{ ran: string[
           if (!env.KLAVIYO_API_KEY || env.DATA_KIND !== 'real') { await finishJob(env.DB, job.runKey, 'skipped', 'Falta KLAVIYO_API_KEY: las reservaciones de OpenTable llegan por Klaviyo'); break; }
           try {
             const r = await syncKlaviyoReservations(env.DB, env.KLAVIYO_API_KEY, now, env.WINERY_TZ, { restaurantId: env.OPENTABLE_RID });
+            // Then the Reservation records: phone bookings without contact, walk-ins, and the current date of each
+            // booking. A key without the custom-objects scope only skips this part.
+            let records = '';
+            try {
+              const k = await syncKlaviyoRecords(env.DB, env.KLAVIYO_API_KEY, now, env.WINERY_TZ, { restaurantId: env.OPENTABLE_RID });
+              records = k.ready ? ` Registros de reservación: ${k.records} leídos, ${k.written} cambios${k.lapDone ? ' (vuelta completa)' : ''}.` : ' Klaviyo no tiene el objeto Reservation.';
+            } catch (e) {
+              const st = e instanceof KlaviyoError ? e.status : 0;
+              records = st === 401 || st === 403 ? ' La llave no puede leer Custom Objects: faltan teléfono sin contacto y walk-ins.' : ` Registros de reservación: ${(e as Error).message.slice(0, 120)}`;
+            }
             const waiting = r.missing.length ? ` Klaviyo todavía no tiene: ${r.missing.join(', ')}.` : '';
             await env.DB.prepare("UPDATE connections SET health = 'connected', health_reason = ?, last_success_at = ?, freshness_at = COALESCE(?, freshness_at), last_error = NULL, updated_at = ? WHERE id = 'conn_klaviyo'")
               .bind(r.complete ? `Reservaciones de OpenTable por Klaviyo, cada 30 minutos.${waiting}` : `Cargando historial de reservaciones (se completa solo).${waiting}`, now, r.newestAt, now).run();
-            await finishJob(env.DB, job.runKey, 'succeeded', `Klaviyo: ${r.events} eventos leídos, ${r.reservations} reservaciones en total${r.complete ? '' : ' (cargando historial)'}`);
+            await finishJob(env.DB, job.runKey, 'succeeded', `Klaviyo: ${r.events} eventos leídos, ${r.reservations} reservaciones en total${r.complete ? '' : ' (cargando historial)'}.${records}`);
           } catch (e) {
             const status = e instanceof KlaviyoError ? e.status : 0, msg = (e as Error).message.slice(0, 300);
             const refused = status === 401 || status === 403;

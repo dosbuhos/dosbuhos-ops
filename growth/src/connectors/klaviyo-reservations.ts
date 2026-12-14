@@ -145,7 +145,14 @@ export async function syncKlaviyoReservations(db: D1Database, key: string, now: 
           if (row.createdAt !== null && row.scheduledAt !== null && row.partySize !== null) stmts.push(db.prepare(
             "DELETE FROM ot_reservations WHERE confirmation_id LIKE 'gc-%' AND service_date = ? AND scheduled_at = ? AND party_size = ? AND created_at BETWEEN ? AND ? AND NOT EXISTS (SELECT 1 FROM ot_reservations WHERE confirmation_id = ?)")
             .bind(localDate(row.scheduledAt, tz), row.scheduledAt, row.partySize, row.createdAt - 60_000, row.createdAt + 60_000, row.confirmationId));
+          // The event's $event_id is the id of the booking's Reservation record (klaviyo-records.ts). A row added from
+          // that record alone (ko-), or a Guest Center row it was matched to, gives way when the booking's own
+          // confirmation number first arrives; the record then keeps this row up to date through kv_ref.
+          const ref = String((e.attributes?.event_properties as Json | undefined)?.['$event_id'] ?? '');
+          const kvRef = /^[0-9]{1,12}-[A-Za-z0-9-]{6,60}$/.test(ref) ? ref : null;
+          if (kvRef) stmts.push(db.prepare("DELETE FROM ot_reservations WHERE kv_ref = ? AND (confirmation_id LIKE 'ko-%' OR confirmation_id LIKE 'gc-%') AND NOT EXISTS (SELECT 1 FROM ot_reservations WHERE confirmation_id = ?)").bind(kvRef, row.confirmationId));
           stmts.push(upsert(db, row, tz, now)); stored++;
+          if (kvRef) stmts.push(db.prepare('UPDATE ot_reservations SET kv_ref = ?1 WHERE confirmation_id = ?2 AND kv_ref IS NULL AND NOT EXISTS (SELECT 1 FROM ot_reservations WHERE kv_ref = ?1)').bind(kvRef, row.confirmationId));
         }
       }
       url = typeof j.links?.next === 'string' && j.links.next.startsWith(`${KLAVIYO_BASE}/`) ? j.links.next : null;

@@ -117,7 +117,7 @@ is a charge in that same Stripe account, so this is also the source for prepaid 
 ## OpenTable reservations (through Klaviyo)
 OpenTable gives restaurants no reservation API, but its Klaviyo integration (connected 2026-11-22) sends Klaviyo every
 reservation event in real time, with two years of history. `KLAVIYO_API_KEY` is a read-only Klaviyo private key
-(scopes `events:read` and `metrics:read`).
+(scopes `events:read`, `metrics:read`, `custom-objects:read`, and `profiles:read` for the entrypoint below).
 
 - `booking_sync` (every 30 minutes, `src/connectors/klaviyo-reservations.ts`) finds the five OpenTable metrics by name
   (Created, Confirmed, Completed, Cancelled and No Showed Reservation; Klaviyo creates a metric with its first event,
@@ -126,6 +126,16 @@ reservation event in real time, with two years of history. `KLAVIYO_API_KEY` is 
 - One row per reservation in `ot_reservations` (OpenTable's confirmation number). Events can arrive in any order: the
   newest decides the status and the details that can change (time, party, table), and a detail an event does not
   carry never erases a known one.
+- The events only exist for guests with a Klaviyo profile and carry the booking as it was then. So the same job then
+  walks Klaviyo's Reservation records (`src/connectors/klaviyo-records.ts`, scope `custom-objects:read`), 25 pages of
+  100 a run, spaced for Klaviyo's 60 requests a minute, resuming from `klaviyo_sync_state` row
+  `__reservation_records__` and starting over after the last page. A record is the booking's current state and covers
+  phone bookings with no guest contact and walk-ins. `kv_ref` holds its id (the same as the events' `$event_id`): a
+  record updates the row with that ref (date, time, party, table, status, seated and finished times, only when
+  something changed); else it claims the OpenTable row made at the same second, or a Guest Center row (gc-) with the
+  same party made within a minute for the same time; else it adds a `ko-<id>` row. When a booking's confirmation
+  number first arrives in an event, a ko- or gc- row with its ref gives way to it. Nothing about the guest is read
+  from the records (no notes, requests, email or phone). A key without the scope only skips this part.
 - Kept: confirmation number, when it was made, the reserved time, party size, how it was booked (web, phone,
   walk-in), table, the times it was seated and finished, status, and the check total if OpenTable ever matches one.
   Never read by this sync: the guest's profile. Dropped on arrival: guest request, visit tags, the server's name.
@@ -238,6 +248,11 @@ before the code that needs it is pushed.
 `0013_stripe_payments.sql` adds `stripe_payments`, `stripe_sync_state` and the `conn_stripe` connection. Nothing older
 reads them, so it is applied to the remote database before the code is pushed. The `wineclub` Worker has to be
 deployed first: the `STRIPE` binding names its `StripeRead` entrypoint.
+
+## Migration 0016
+
+`0016_ot_klaviyo_records.sql` adds `ot_reservations.kv_ref` and its unique index. Applied to the remote database before
+the code is pushed.
 
 ## Migration 0014
 
