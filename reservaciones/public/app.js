@@ -58,7 +58,9 @@ const ligaCorreo = (para, asunto = '', cuerpo = '') => (enCompu()
   ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(para)}${asunto ? `&su=${encodeURIComponent(asunto)}` : ''}${cuerpo ? `&body=${encodeURIComponent(cuerpo)}` : ''}`
   : `mailto:${para}${asunto || cuerpo ? `?${[asunto && `subject=${encodeURIComponent(asunto)}`, cuerpo && `body=${encodeURIComponent(cuerpo)}`].filter(Boolean).join('&')}` : ''}`);
 // The Gmail thread of a conversation read from bodega.dosbuhos@gmail.com (id 'gm:<threadId>'), opened in that account.
-const ligaHilo = (id) => (/^gm:[0-9a-f]+$/i.test(String(id || '')) ? `https://mail.google.com/mail/u/?authuser=bodega.dosbuhos%40gmail.com#all/${String(id).slice(3)}` : '');
+// Through Google's account chooser: someone not signed in to that inbox picks or adds it instead of landing in their own.
+const ligaHilo = (id) => (/^gm:[0-9a-f]+$/i.test(String(id || '')) ? hiloGmail(String(id).slice(3)) : '');
+const hiloGmail = (t) => `https://accounts.google.com/AccountChooser?Email=bodega.dosbuhos%40gmail.com&continue=${encodeURIComponent(`https://mail.google.com/mail/u/?authuser=bodega.dosbuhos@gmail.com#all/${t}`)}`;
 const atrCorreo = () => (enCompu() ? ' target="_blank" rel="noopener"' : '');
 
 const ic = (d, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${extra}>${d}</svg>`;

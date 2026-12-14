@@ -111,7 +111,7 @@ function contactos(x) {
     const hola = `Hola${x.nombre ? ` ${nombrePropio(x.nombre).split(' ')[0]}` : ''}, te escribimos de Dos Búhos por tu mensaje${x.pregunta ? ` sobre ${x.pregunta.charAt(0).toLowerCase()}${x.pregunta.slice(1)}` : ''}. ¿Te ayudamos?`;
     b.push(`<a class="b wa" href="https://wa.me/${dig.length === 10 ? `52${dig}` : dig}?text=${encodeURIComponent(hola)}" target="_blank" rel="noopener">WhatsApp</a>`);
   }
-  if (/^gm:[0-9a-f]+$/i.test(String(x.id || ''))) b.push(`<a class="b" href="https://mail.google.com/mail/u/?authuser=bodega.dosbuhos%40gmail.com#all/${x.id.slice(3)}" target="_blank" rel="noopener">Correo</a>`);   // opens the thread itself
+  if (/^gm:[0-9a-f]+$/i.test(String(x.id || ''))) b.push(`<a class="b" href="https://accounts.google.com/AccountChooser?Email=bodega.dosbuhos%40gmail.com&amp;continue=${encodeURIComponent(`https://mail.google.com/mail/u/?authuser=bodega.dosbuhos@gmail.com#all/${x.id.slice(3)}`)}" target="_blank" rel="noopener">Correo</a>`);   // opens the thread itself
   else if (correo) b.push(`<a class="b" href="mailto:${esc(correo)}?subject=${encodeURIComponent('Dos Búhos')}">Correo</a>`);
   if (INBOX[x.fuente]) b.push(`<a class="b" href="${INBOX[x.fuente]}" target="_blank" rel="noopener">Responder en ${esc(x.fuente)} (solo Diana)</a>`);
   return b.join('');
