@@ -161,6 +161,21 @@ describe('schedules (AC 19)', () => {
     expect(zonedToUtc('2026-11-01', 1, 30, 'America/Los_Angeles')).toBe(at('2026-11-01T08:30:00Z'));
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
   });
+  it('reads reservations every 5 minutes while the restaurant serves, every 30 the rest of the day', () => {
+    const at = (iso: string) => Date.parse(iso);
+    const key = (iso: string) => dueJobs(at(iso), DEFAULT_SCHEDULE).find(j => j.job === 'booking_sync')!.runKey;
+    // San Miguel is UTC-6: 15:00Z is 09:00 there, 02:00Z is 20:00 the evening before.
+    expect(key('2026-12-15T19:00:00Z')).not.toBe(key('2026-12-15T19:05:00Z'));       // 13:00 and 13:05: two runs
+    expect(key('2026-12-15T19:00:00Z')).toBe(key('2026-12-15T19:04:59Z'));
+    expect(key('2026-12-15T15:00:00Z')).toMatch(/^booking_sync:5m:/);                // 09:00: service pace starts
+    expect(key('2026-12-15T14:55:00Z')).toBe(key('2026-12-15T14:30:00Z'));           // 08:30 to 08:59: one run
+    expect(key('2026-12-16T01:55:00Z')).toMatch(/^booking_sync:5m:/);                // 19:55: still serving
+    expect(key('2026-12-16T02:00:00Z')).toBe(key('2026-12-16T02:25:00Z'));           // 20:00 on: every half hour
+    // The other jobs keep their own pace on the faster cron: one watchdog per quarter hour.
+    const watchdog = (iso: string) => dueJobs(at(iso), DEFAULT_SCHEDULE).find(j => j.job === 'watchdog')!.runKey;
+    expect(watchdog('2026-12-15T19:00:00Z')).toBe(watchdog('2026-12-15T19:10:00Z'));
+    expect(watchdog('2026-12-15T19:00:00Z')).not.toBe(watchdog('2026-12-15T19:15:00Z'));
+  });
   it('notifications are off when no owner zone is configured (never the server zone)', () => {
     const jobs = dueJobs(Date.parse('2026-11-14T20:00:00Z'), DEFAULT_SCHEDULE).map(j => j.job);
     expect(jobs).not.toContain('notify_daily');

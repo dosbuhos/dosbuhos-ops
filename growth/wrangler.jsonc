@@ -47,8 +47,10 @@
     { "name": "growth-daily-review", "binding": "DAILY_REVIEW", "class_name": "DailyReviewWorkflow" },
     { "name": "growth-weekly-review", "binding": "WEEKLY_REVIEW", "class_name": "WeeklyReviewWorkflow" }
   ],
-  // Every 15 minutes (UTC): watchdog, hourly Google Ads mirror, and the daily/weekly reviews by logical run key.
-  "triggers": { "crons": ["*/15 * * * *"] },
+  // Every 5 minutes (UTC). Each job keeps its own pace through its logical run key (src/domain/scheduler.ts): OpenTable
+  // reservations every 5 minutes from 9:00 to 20:00 San Miguel time and every 30 otherwise; the watchdog, Parrot and
+  // Stripe every 15; the Google Ads mirror hourly; the daily and weekly reviews once.
+  "triggers": { "crons": ["*/5 * * * *"] },
   "env": {
     // Local demo only: synthetic data in a local database, simulated ad account, no sign-in.
     "dev": {
@@ -61,7 +63,7 @@
         { "name": "growth-dev-daily-review", "binding": "DAILY_REVIEW", "class_name": "DailyReviewWorkflow" },
         { "name": "growth-dev-weekly-review", "binding": "WEEKLY_REVIEW", "class_name": "WeeklyReviewWorkflow" }
       ],
-      "triggers": { "crons": ["*/15 * * * *"] }
+      "triggers": { "crons": ["*/5 * * * *"] }
     }
   }
   // Secrets (Worker growth → Settings → Variables and Secrets; Eric pastes the values):

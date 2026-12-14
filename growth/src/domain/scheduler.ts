@@ -1,4 +1,4 @@
-// One canonical scheduler: a single UTC cron (every 15 minutes) calls dueJobs(). Each job has a *logical run key*
+// One canonical scheduler: a single UTC cron (every 5 minutes) calls dueJobs(). Each job has a *logical run key*
 // (e.g. daily_review:2026-11-14) derived from the job's own local zone. The key is claimed in job_runs with a UNIQUE
 // constraint, so duplicate cron firings, retries and catch-up after a missed tick all run a logical job exactly once.
 import { localParts, weekStart, type LocalDate } from './time.ts';
@@ -27,9 +27,15 @@ export interface DueJob { job: JobKey; runKey: string; logicalDate?: LocalDate }
 
 const atOrAfter = (p: { hour: number; minute: number }, t: { hour: number; minute: number }) => p.hour > t.hour || (p.hour === t.hour && p.minute >= t.minute);
 
+/** Reservations are read every 5 minutes while the restaurant serves (the hosts work the floor from Pulso's day view,
+ *  which shows who arrived and who is late) and every 30 minutes the rest of the day. Winery-local hours: from the
+ *  first, up to but not including the second. */
+export const SERVICE_HOURS = { from: 9, to: 20 };
+
 /** Every job whose logical run is due at `nowMs`. Callers claim each runKey before doing work. */
 export function dueJobs(nowMs: number, s: ScheduleSettings): DueJob[] {
   const out: DueJob[] = [];
+  const w = localParts(nowMs, s.wineryTz);
   const slot = Math.floor(nowMs / (s.spendPollMinutes * 60_000));
   out.push({ job: 'watchdog', runKey: `watchdog:${slot}` });
   out.push({ job: 'spend_poll', runKey: `spend_poll:${slot}` });
@@ -37,10 +43,10 @@ export function dueJobs(nowMs: number, s: ScheduleSettings): DueJob[] {
   out.push({ job: 'ads_ingest', runKey: `ads_ingest:${hour}` });
   out.push({ job: 'pos_sync', runKey: `pos_sync:${slot}` }); // Parrot POS: every cron tick, small request budget
   out.push({ job: 'payments_sync', runKey: `payments_sync:${slot}` }); // Stripe card payments through the wine club Worker
-  out.push({ job: 'booking_sync', runKey: `booking_sync:${Math.floor(nowMs / 1_800_000)}` });
+  const serving = w.hour >= SERVICE_HOURS.from && w.hour < SERVICE_HOURS.to;
+  out.push({ job: 'booking_sync', runKey: serving ? `booking_sync:5m:${Math.floor(nowMs / 300_000)}` : `booking_sync:${Math.floor(nowMs / 1_800_000)}` });
   out.push({ job: 'ot_availability', runKey: `ot_availability:${Math.floor(nowMs / 10_800_000)}` }); // every 3 h
 
-  const w = localParts(nowMs, s.wineryTz);
   // Monthly AI visibility check: once per winery-local month, from the 1st at the daily review time.
   if (atOrAfter(w, s.dailyReviewLocal)) out.push({ job: 'ai_visibility', runKey: `ai_visibility:${w.date.slice(0, 7)}`, logicalDate: w.date.slice(0, 7) });
   if (atOrAfter(w, s.dailyReviewLocal)) out.push({ job: 'daily_review', runKey: `daily_review:${w.date}`, logicalDate: w.date });

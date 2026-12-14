@@ -1,8 +1,8 @@
 // Who made each OpenTable reservation: name, email and phone, read from Klaviyo for the Reservaciones app
 // (reservaciones/). Growth Terminal neither stores nor shows any of this: the rows go straight out through the
 // KlaviyoGuests entrypoint (src/guests.ts) to the one Worker that binds it, and the key stays here. Read-only
-// (scopes events:read and profiles:read). Everything else in the event stays behind: guest requests, visit tags and
-// the server's name are never passed on.
+// (scopes events:read and profiles:read). Everything else in the event stays behind: the server's name is never passed
+// on, and what the guest asked for and the occasion travel with the booking's record instead (klaviyo-record-guests.ts).
 // API: https://developers.klaviyo.com/en/reference/get_events with include=profile (200 events a page).
 import { KLAVIYO_BASE, KLAVIYO_REVISION, KlaviyoError, RESERVATION_METRICS } from './klaviyo-reservations.ts';
 
@@ -29,9 +29,9 @@ interface Body { data?: Resource[]; included?: Resource[]; links?: { next?: stri
 
 const time = (v: unknown): number | null => { const t = typeof v === 'string' ? Date.parse(v) : NaN; return Number.isFinite(t) && t > Date.UTC(2015, 0, 1) && t < Date.UTC(2100, 0, 1) ? t : null; };
 const iso = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
-const text = (v: unknown, max: number) => (typeof v === 'string' ? v : '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
-const emailOf = (v: unknown) => { const s = text(v, 200).toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? s : ''; };
-const phoneOf = (v: unknown) => { const s = text(v, 40); return /^\+?[0-9][0-9 ()\-.]{5,30}$/.test(s) ? s : ''; };
+export const text = (v: unknown, max: number) => (typeof v === 'string' ? v : '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+export const emailOf = (v: unknown) => { const s = text(v, 200).toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? s : ''; };
+export const phoneOf = (v: unknown) => { const s = text(v, 40); return /^\+?[0-9][0-9 ()\-.]{5,30}$/.test(s) ? s : ''; };
 
 /** One page of the reservation events of one metric, each reduced to the reservation number and who booked it. */
 export async function readGuestPage(db: D1Database, key: string, q: GuestQuery, now: number, opts: { restaurantId?: string; fetchFn?: typeof fetch } = {}): Promise<GuestPage> {

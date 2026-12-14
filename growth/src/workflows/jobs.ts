@@ -64,7 +64,7 @@ export async function defaultAccount(db: D1Database): Promise<{ id: string; curr
   return db.prepare("SELECT id, currency FROM ad_accounts WHERE provider = 'google_ads' ORDER BY created_at LIMIT 1").first();
 }
 
-/** The cron entry point: every 15 minutes, UTC. */
+/** The cron entry point: every 5 minutes, UTC. Each job keeps its own pace through its run key (scheduler.ts). */
 export async function runSchedule(env: Env, now: number): Promise<{ ran: string[] }> {
   await assertDataKind(env);
   const ran: string[] = [];
@@ -157,7 +157,7 @@ export async function runSchedule(env: Env, now: number): Promise<{ ran: string[
             }
             const waiting = r.missing.length ? ` Klaviyo todavía no tiene: ${r.missing.join(', ')}.` : '';
             await env.DB.prepare("UPDATE connections SET health = 'connected', health_reason = ?, last_success_at = ?, freshness_at = COALESCE(?, freshness_at), last_error = NULL, updated_at = ? WHERE id = 'conn_klaviyo'")
-              .bind(r.complete ? `Reservaciones de OpenTable por Klaviyo, cada 30 minutos.${waiting}` : `Cargando historial de reservaciones (se completa solo).${waiting}`, now, r.newestAt, now).run();
+              .bind(r.complete ? `Reservaciones de OpenTable por Klaviyo: cada 5 minutos de 9:00 a 20:00, cada 30 el resto del día.${waiting}` : `Cargando historial de reservaciones (se completa solo).${waiting}`, now, r.newestAt, now).run();
             await finishJob(env.DB, job.runKey, 'succeeded', `Klaviyo: ${r.events} eventos leídos, ${r.reservations} reservaciones en total${r.complete ? '' : ' (cargando historial)'}.${records}`);
           } catch (e) {
             const status = e instanceof KlaviyoError ? e.status : 0, msg = (e as Error).message.slice(0, 300);

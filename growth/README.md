@@ -119,7 +119,8 @@ OpenTable gives restaurants no reservation API, but its Klaviyo integration (con
 reservation event in real time, with two years of history. `KLAVIYO_API_KEY` is a read-only Klaviyo private key
 (scopes `events:read`, `metrics:read`, `custom-objects:read`, and `profiles:read` for the entrypoint below).
 
-- `booking_sync` (every 30 minutes, `src/connectors/klaviyo-reservations.ts`) finds the five OpenTable metrics by name
+- `booking_sync` (every 5 minutes from 9:00 to 20:00 winery time, when the hosts work the floor from Pulso, and every
+  30 minutes otherwise: `SERVICE_HOURS` in `src/domain/scheduler.ts`; `src/connectors/klaviyo-reservations.ts`) finds the five OpenTable metrics by name
   (Created, Confirmed, Completed, Cancelled and No Showed Reservation; Klaviyo creates a metric with its first event,
   so a missing one is asked for again once a day), reads their events oldest first, a few pages a run, and resumes
   from `klaviyo_sync_state`. Once caught up it re-reads the last two days each run.
@@ -134,8 +135,15 @@ reservation event in real time, with two years of history. `KLAVIYO_API_KEY` is 
   record updates the row with that ref (date, time, party, table, status, seated and finished times, only when
   something changed); else it claims the OpenTable row made at the same second, or a Guest Center row (gc-) with the
   same party made within a minute for the same time; else it adds a `ko-<id>` row. When a booking's confirmation
-  number first arrives in an event, a ko- or gc- row with its ref gives way to it. Nothing about the guest is read
-  from the records (no notes, requests, email or phone). A key without the scope only skips this part.
+  number first arrives in an event, a ko- or gc- row with its ref gives way to it. Once a row is tied to its record,
+  the record decides its date, time, party, table and the times of the visit: re-reading the event of a booking the
+  guest later moved does not move it back, and the "completed" event of a visit a host closed by mistake and seated
+  again does not bring back the wrong table and times (events still set the status and fill a time the row lacks).
+  That holds only while the records are being read: after three hours without a saved page (`RECORDS_FRESH_MS`) the
+  events decide again. The rows already tied are read once per run and compared in memory, so a lap that finds
+  nothing new writes nothing. Klaviyo is asked only for the booking's facts (`RECORD_FACTS`, a sparse fieldset; should it
+  refuse the list, the whole record is read and the rest dropped on arrival): the guest's request, the venue's notes
+  and the guest's email and phone never reach this sync. A key without the scope only skips this part.
 - Kept: confirmation number, when it was made, the reserved time, party size, how it was booked (web, phone,
   walk-in), table, the times it was seated and finished, status, and the check total if OpenTable ever matches one.
   Never read by this sync: the guest's profile. Dropped on arrival: guest request, visit tags, the server's name.
@@ -143,8 +151,12 @@ reservation event in real time, with two years of history. `KLAVIYO_API_KEY` is 
   (`reservaciones/`) shows them to the floor staff, so the `KlaviyoGuests` entrypoint (`src/guests.ts`,
   `src/connectors/klaviyo-guests.ts`) hands it, over a service binding only, one page of a reservation metric's
   events reduced to the confirmation number, the reserved time and the booker's first name, last name, email and
-  phone (Klaviyo scope `profiles:read`, which the key already has). That app keeps them in its own D1 database and
-  deletes them 90 days after the visit. Nothing in Growth Terminal calls the entrypoint.
+  phone (Klaviyo scope `profiles:read`, which the key already has). Its `records()` method
+  (`src/connectors/klaviyo-record-guests.ts`) hands the same app one page of the Reservation records reduced to the
+  record's id, the reserved time, what the guest asked for, the venue's notes on the visit, the occasion tags and
+  the guest's email and phone: the floor needs them (an allergy, a birthday, "no cobrar aquí"), and they cover the
+  bookings that never had an event. That app keeps them in its own D1 database, for good (a returning guest must be
+  recognised months later). Nothing in Growth Terminal calls the entrypoint.
 - `GET /api/reservations` (`src/read/reservations.ts`) feeds the first card of **Reservaciones → De dónde vienen**:
   reservations made in the last 28 days and how, next to what GA4 saw of the web ones; how the visits ended
   (came, cancelled, no-show, never closed); visits closed less than five minutes after being seated (OpenTable

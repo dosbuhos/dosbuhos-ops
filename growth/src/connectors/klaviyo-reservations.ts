@@ -19,6 +19,12 @@ const HISTORY_MS = 760 * 86_400_000;
 /** Once caught up, each run re-reads the last two days: an event can arrive late with an older time. */
 const OVERLAP_MS = 2 * 86_400_000;
 const METRIC_RETRY_MS = 20 * 3_600_000;
+/** The row in klaviyo_sync_state that the Reservation records walk keeps (klaviyo-records.ts): its object type id, how
+ *  far the walk got, and when it last saved a page. */
+export const RECORDS_STATE = '__reservation_records__';
+/** The records decide a booking's details only while they are being read: after this long without a saved page (the
+ *  key lost its scope, Klaviyo is failing) the events decide again, as they did before the records were read. */
+export const RECORDS_FRESH_MS = 3 * 3_600_000;
 
 export class KlaviyoError extends Error { constructor(public readonly status: number, message: string) { super(message); } }
 
@@ -62,16 +68,24 @@ export function parseReservation(props: Json | null | undefined, status: Reserva
 }
 
 /** Events can arrive in any order: the newest one decides the status and the details that can change (time, party,
- *  table); a detail an event does not carry never erases one that is already known. */
+ *  table); a detail an event does not carry never erases one that is already known. Once a booking is tied to its
+ *  Reservation record (kv_ref, klaviyo-records.ts), the record decides those details and the times of the visit: an
+ *  event is the booking as it was when it fired, so re-reading the event of a booking the guest later moved must not
+ *  move it back, and the "completed" event of a visit a host closed by mistake and seated again (13 Dec 2026: done
+ *  27 seconds after seating at ARC1, then the real visit at M3) must not bring back the wrong table and times. An
+ *  event still fills a time the row does not have yet, and decides everything again if the records stop being read
+ *  (RECORDS_FRESH_MS). */
 function upsert(db: D1Database, r: ReservationRow, tz: string, now: number): D1PreparedStatement {
   const newer = '(excluded.status_at > ot_reservations.status_at OR (excluded.status_at = ot_reservations.status_at AND excluded.status_rank >= ot_reservations.status_rank))';
-  const latest = (c: string) => `${c} = CASE WHEN ${newer} THEN COALESCE(excluded.${c}, ot_reservations.${c}) ELSE COALESCE(ot_reservations.${c}, excluded.${c}) END`;
-  const latestText = (c: string) => `${c} = CASE WHEN ${newer} AND excluded.${c} <> '' THEN excluded.${c} WHEN ot_reservations.${c} <> '' THEN ot_reservations.${c} ELSE excluded.${c} END`;
+  const tied = `(ot_reservations.kv_ref IS NOT NULL AND IFNULL((SELECT updated_at FROM klaviyo_sync_state WHERE metric = '${RECORDS_STATE}'), 0) > excluded.updated_at - ${RECORDS_FRESH_MS})`;
+  const latest = (c: string) => `${c} = CASE WHEN ${tied} THEN COALESCE(ot_reservations.${c}, excluded.${c}) WHEN ${newer} THEN COALESCE(excluded.${c}, ot_reservations.${c}) ELSE COALESCE(ot_reservations.${c}, excluded.${c}) END`;
+  const latestText = (c: string) => `${c} = CASE WHEN ${tied} AND ot_reservations.${c} <> '' THEN ot_reservations.${c} WHEN ${newer} AND excluded.${c} <> '' THEN excluded.${c} WHEN ot_reservations.${c} <> '' THEN ot_reservations.${c} ELSE excluded.${c} END`;
   const keep = (c: string) => `${c} = COALESCE(excluded.${c}, ot_reservations.${c})`;
+  const visit = (c: string) => `${c} = CASE WHEN ${tied} THEN COALESCE(ot_reservations.${c}, excluded.${c}) ELSE COALESCE(excluded.${c}, ot_reservations.${c}) END`;
   return db.prepare(`INSERT INTO ot_reservations (confirmation_id, created_at, created_date, scheduled_at, service_date, party_size, origin, status, status_rank, status_at, table_name, arrived_at, seated_at, done_at, pos_total_minor, currency, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(confirmation_id) DO UPDATE SET ${keep('created_at')}, ${keep('created_date')}, ${latest('scheduled_at')}, ${latest('service_date')}, ${latest('party_size')}, ${latestText('origin')}, ${latestText('table_name')},
-      ${keep('arrived_at')}, ${keep('seated_at')}, ${keep('done_at')}, ${keep('pos_total_minor')}, ${latestText('currency')},
+      ${visit('arrived_at')}, ${visit('seated_at')}, ${visit('done_at')}, ${keep('pos_total_minor')}, ${latestText('currency')},
       status = CASE WHEN ${newer} THEN excluded.status ELSE ot_reservations.status END, status_rank = CASE WHEN ${newer} THEN excluded.status_rank ELSE ot_reservations.status_rank END,
       status_at = MAX(excluded.status_at, ot_reservations.status_at), updated_at = excluded.updated_at`)
     .bind(r.confirmationId, r.createdAt, r.createdAt === null ? null : localDate(r.createdAt, tz), r.scheduledAt, r.scheduledAt === null ? null : localDate(r.scheduledAt, tz), r.partySize, r.origin, r.status, RANK[r.status], r.statusAt,
