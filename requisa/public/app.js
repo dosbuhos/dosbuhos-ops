@@ -35,7 +35,7 @@ function pintaTabs() {
   $('#tabs').innerHTML = tabs.map(([id, txt]) => `
     <a href="#${id}" ${S.vista === id ? 'aria-current="page"' : ''}>
       <span class="tab-i"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[id]}</svg>
-        ${id === 'banderas' && abiertas ? `<b class="badge">${abiertas > 99 ? '99+' : abiertas}</b>` : ''}</span>${txt}
+        ${id === 'banderas' && abiertas ? `<b class="badge" aria-label="${abiertas} sin revisar">${abiertas > 99 ? '99+' : abiertas}</b>` : ''}</span>${txt}
     </a>`).join('');
 }
 
@@ -44,8 +44,6 @@ async function vistaInicio() {
   const e = S.estado;
   const pend = await api('requisiciones?estado=pendiente');
   const mias = pend.requisiciones.filter((r) => puedoAprobar(r));
-  const gasto = await api('gasto?desde=' + new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10)).catch(() => null);
-
   const kpi = (n, t, clase = '') => `<div class="kpi-t"><b class="tnum ${clase}">${n}</b><small>${t}</small></div>`;
 
   // Nothing loaded yet: four zeros tell you nothing and look broken. Say what to do first instead.
@@ -59,6 +57,8 @@ async function vistaInicio() {
       </ol>
       ${S.yo.dueno ? `<button class="btn pri grande" id="ir-ajustes">Cargar facturas</button>` : ''}
     </div>`;
+
+  const gasto = await api('gasto?desde=' + new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10)).catch(() => null);
 
   return `
   <div class="kpis-r">
@@ -98,13 +98,14 @@ const puedoAprobar = (r) => {
   return S.yo.dueno;
 };
 
+const titulo = (s) => { const t = String(s || ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 const ESTADO_CHIP = { pendiente: 'ambar', aprobada: 'azul', rechazada: 'rojo', comprada: 'azul', recibida: 'verde', cerrada: '', cancelada: '' };
 
 const filaRequisicion = (r) => `
   <button class="fila" data-req="${r.id}">
     <span class="fila-t">
       <b>${esc(r.folio)} · ${esc(r.solicitante_nombre)}</b>
-      <span class="meta">${esc(r.area)} · ${esc(r.motivo || 'sin motivo')}</span>
+      <span class="meta">${esc(titulo(r.area))} · ${esc(r.motivo || 'Sin motivo')}</span>
       <span class="meta">${hace(r.creado_at)}${r.facturas ? ` · ${r.facturas} factura${r.facturas > 1 ? 's' : ''}` : ''}</span>
     </span>
     <span class="fila-v"><span class="v tnum">${money(r.monto_estimado)}</span>
@@ -117,8 +118,8 @@ async function vistaRequisiciones() {
   const d = await api('requisiciones' + (filtroEstado ? `?estado=${filtroEstado}` : ''));
   const filtros = ['', 'pendiente', 'aprobada', 'comprada', 'recibida'];
   return `
-  <div class="chips lead" style="margin-bottom:10px">${filtros.map((f) =>
-    `<button class="chip ${filtroEstado === f ? 'azul' : ''}" data-filtro="${f}" style="height:34px;padding:0 12px">${f || 'Todas'}</button>`).join('')}</div>
+  <div class="filtros">${filtros.map((f) =>
+    `<button class="f-chip" data-filtro="${f}" ${filtroEstado === f ? 'aria-pressed="true"' : ''}>${f ? titulo(f) : 'Todas'}</button>`).join('')}</div>
   ${d.requisiciones.length
     ? `<div class="card lista">${d.requisiciones.map(filaRequisicion).join('')}</div>`
     : `<div class="card"><div class="vacio chico"><svg class="i" viewBox="0 0 24 24">${ICONOS.requisiciones}</svg>
@@ -131,8 +132,8 @@ async function abreRequisicion(id) {
   const puedo = r.estado === 'pendiente' && puedoAprobar(r);
   hoja(`${esc(r.folio)}`, `
     <div class="card" style="border:0;padding:0">
-      <div class="precio"><b>${money2(r.monto_estimado)}</b><span class="chip ${ESTADO_CHIP[r.estado] || ''}">${esc(r.estado)}</span></div>
-      <p class="note sep">${esc(r.solicitante_nombre)} · ${esc(r.area)} · ${fecha(r.creado_at)}</p>
+      <div class="precio"><b>${money2(r.monto_estimado)}</b><span class="chip ${ESTADO_CHIP[r.estado] || ''}">${esc(titulo(r.estado))}</span></div>
+      <p class="note sep">${esc(r.solicitante_nombre)} · ${esc(titulo(r.area))} · ${fecha(r.creado_at)}</p>
       ${r.motivo ? `<p class="sep">${esc(r.motivo)}</p>` : ''}
     </div>
     <h3 class="sep">Artículos</h3>
@@ -350,7 +351,7 @@ function hoja(titulo, html) {
   const d = $('#dlg');
   d.innerHTML = `<div class="hoja-cab"><h2 id="dlg-t">${titulo}</h2>
     <button class="ico" data-cerrar aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="hoja-cuerpo" style="padding:0 16px 24px;overflow:auto">${html}</div>`;
+    <div class="hoja-cuerpo">${html}</div>`;
   d.showModal();
 }
 
