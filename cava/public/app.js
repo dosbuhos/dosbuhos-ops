@@ -6,6 +6,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const main = $('#main'), dlg = $('#dlg');
 const TYPES = ['Red', 'White', 'Rosé', 'Orange', 'Sparkling', 'Fortified', 'Aperitif'];
 const BUYERS = ['Eric', 'Diane', 'Both'];
+const PLACES = ['San Antonio cave', 'San Miguel', 'AOC'];
 const REASONS = ['Opened at home', 'Poured for guests', 'Gift', 'Event or sample', 'Broken or spoiled'];
 const AROMAS = [
   ['Fruit', ['Blackcurrant', 'Black cherry', 'Plum', 'Blackberry', 'Red cherry', 'Raspberry', 'Strawberry', 'Fig', 'Citrus', 'Green apple', 'Pear', 'Stone fruit', 'Tropical', 'Dried fruit']],
@@ -49,8 +50,19 @@ function toast(msg, undo) {
   if (undo) t.querySelector('button').onclick = async () => { t.hidden = true; await undo(); };
   toastT = setTimeout(() => (t.hidden = true), undo ? 10000 : 3500);
 }
-function sheet(html, bind) { dlg.innerHTML = `<form method="dialog" class="sheet">${html}</form>`; bind && bind(dlg); dlg.showModal(); }
+// sheet(): a modal bottom sheet. peek(): the same sheet without the dimmed backdrop, so the rack behind it stays tappable
+// (tap another bottle and the sheet switches to it; tap anywhere else to close).
+function sheet(html, bind) { if (dlg.open) dlg.close(); dlg.classList.remove('peek'); dlg.innerHTML = `<form method="dialog" class="sheet">${html}</form>`; bind && bind(dlg); dlg.showModal(); }
+function peek(html, bind) {
+  if (dlg.open && !dlg.classList.contains('peek')) dlg.close();
+  dlg.classList.add('peek'); dlg.innerHTML = `<form method="dialog" class="sheet">${html}</form>`; bind && bind(dlg);
+  if (!dlg.open) dlg.show();
+  main.style.paddingBottom = dlg.offsetHeight + 'px';
+}
 dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+dlg.addEventListener('close', () => { main.style.paddingBottom = ''; if (dlg.classList.contains('peek') && sel) { sel = null; document.querySelectorAll('.slot.sel').forEach((x) => x.classList.remove('sel')); } });
+document.addEventListener('click', (e) => { if (dlg.open && dlg.classList.contains('peek') && !dlg.contains(e.target) && !e.target.closest('.slot')) dlg.close(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dlg.open && dlg.classList.contains('peek')) dlg.close(); });
 
 // ---------- Cave (rack map) ----------
 function slotHtml(row, slot, opts = {}) {
@@ -64,8 +76,8 @@ function slotHtml(row, slot, opts = {}) {
   return `<button type="button" class="slot ${cls}${sel === key ? ' sel' : ''}" data-k="${key}" aria-label="Row ${row} slot ${slot}: ${w ? esc(label(w)) : 'open'}"></button>`;
 }
 function rackHtml(opts = {}) {
-  let h = `<div class="rack${opts.pick ? ' pick' : ''}"><div class="rrow"><span class="cap" style="text-align:center">Row</span>${[9, 8, 7, 6, 5, 4, 3, 2, 1].map((s) => `<span class="cap" style="text-align:center">${s}</span>`).join('')}</div>`;
-  for (let r = S.rows; r >= 0; r--) h += `<div class="rrow${r === 0 ? ' floor' : ''}"><span class="lab">${r}</span>${[9, 8, 7, 6, 5, 4, 3, 2, 1].map((s) => slotHtml(r, s, opts)).join('')}</div>`;
+  let h = `<div class="rack${opts.pick ? ' pick' : ''}"><div class="rrow"><span class="cap" style="text-align:center">Row</span>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((s) => `<span class="cap" style="text-align:center">${s}</span>`).join('')}</div>`;
+  for (let r = S.rows; r >= 0; r--) h += `<div class="rrow${r === 0 ? ' floor' : ''}"><span class="lab">${r}</span>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((s) => slotHtml(r, s, opts)).join('')}</div>`;
   return h + '</div>';
 }
 function viewCave() {
@@ -75,15 +87,15 @@ function viewCave() {
   head('San Antonio · Rack 1', 'The cave', `${S.bottles.length} bottles · ${Math.max(0, open)} open slots${flagged ? ` · ${flagged} to check` : ''}`);
   main.innerHTML = rackHtml() + `
     <div class="legend"><span><i class="t-Red"></i>Red</span><span><i class="t-White"></i>White</span><span><i class="t-Orange"></i>Orange</span><span><i class="t-Rosé"></i>Rosé &amp; sparkling</span><span><i class="t-Fortified"></i>Fortified</span><span><i style="border:2px solid var(--orange)"></i>Check first</span></div>
-    <p class="stats">Row 0 is the floor under the rack (fits about 8). Slot 1 is far right.</p>`;
+    <p class="stats">Row 0 is the floor under the rack (fits about 8). Slot 1 is far left.</p>`;
   main.querySelectorAll('.slot').forEach((el) => el.onclick = () => slotSheet(el.dataset.k));
 }
 function slotSheet(key) {
-  sel = key; viewCave();
+  sel = key; document.querySelectorAll('.slot.sel').forEach((x) => x.classList.remove('sel')); document.querySelector(`.slot[data-k="${key}"]`)?.classList.add('sel');
   const [row, slot] = key.split('-').map(Number), b = S.bottles.find((x) => x.row === row && x.slot === slot), w = b && wine(b.wine_id);
-  if (!w) return sheet(`<p class="cap">Row ${row} · Slot ${slot}</p><h2>Open slot</h2><p style="color:var(--muted)">Nothing here yet.</p>
+  if (!w) return peek(`<p class="cap">Row ${row} · Slot ${slot}</p><h2>Open slot</h2><p style="color:var(--muted)">Nothing here yet.</p>
     <div class="btns"><a class="btn primary" href="#/add?row=${row}&slot=${slot}">Add a bottle here</a></div>`, (d) => d.querySelector('a').onclick = () => dlg.close());
-  sheet(`<p class="cap">Row ${row} · Slot ${slot}</p><h2>${esc(label(w))}</h2><p style="color:var(--muted)">${esc([w.producer, w.region].filter(Boolean).join(' · '))}</p>
+  peek(`<p class="cap">Row ${row} · Slot ${slot}</p><h2>${esc(label(w))}</h2><p style="color:var(--muted)">${esc([w.producer, w.region].filter(Boolean).join(' · '))}</p>
     ${w.flag ? `<div class="flagbox">${esc(w.flag)}</div>` : ''}
     <p class="cap" style="margin-top:8px">Bought by ${esc(b.bought_by || 'not set')}</p>
     <div class="btns"><a class="btn primary" href="#/w/${w.id}">Open</a><a class="btn" href="#/taste/${w.id}">Taste</a><button type="button" class="btn" id="pl">Pull</button></div>`, (d) => {
@@ -178,7 +190,7 @@ function tastingHtml(t) {
     ${t.aromas.length ? `<p style="margin:6px 0 0;font-size:15px">${esc(t.aromas.join(', '))}</p>` : ''}
     ${lv.map((k) => `<div class="bar"><span>${k}</span><i><b style="width:${t[k.toLowerCase()] * 20}%"></b></i></div>`).join('')}
     ${t.impression ? `<p style="margin:8px 0 0;font-size:15px;white-space:pre-wrap">${esc(t.impression)}</p>` : ''}
-    <small>${esc((t.tasters.length ? t.tasters : [t.by]).join(', '))} · ${when(t.at)} · <button type="button" class="linkbtn" style="min-height:0" data-t="${t.id}">Delete</button></small></div>`;
+    <small>${esc((t.tasters.length ? t.tasters : [t.by]).join(', '))} · ${when(t.at)}${t.place ? ' · ' + esc(t.place) : ''} · <button type="button" class="linkbtn" style="min-height:0" data-t="${t.id}">Delete</button></small></div>`;
 }
 function buyerSheet(bid, wid) {
   const b = S.bottles.find((x) => x.id === bid);
@@ -245,12 +257,15 @@ $('#file').onchange = async (e) => {
 // ---------- Taste ----------
 function viewTaste(id) {
   tab('tasted');
-  const w = wine(id); if (!w) { main.innerHTML = '<p class="empty">That wine is not in the cave.</p>'; return; }
-  head(where(bottlesOf(id)) || 'Quick tasting', label(w), 'Quick tasting · ' + when(Date.now()), '#/w/' + id);
-  const T = { tasters: [S.me].filter(Boolean), look: '', aromas: [], score: 90, drink: '', lv: {} };
+  const w = wine(id); if (!w) { main.innerHTML = '<p class="empty">That wine is not here. Start from Tasted → New tasting.</p>'; return; }
+  const inCave = bottlesOf(id).length > 0;
+  head(inCave ? where(bottlesOf(id)) : 'Outside the cave', label(w), 'Quick tasting · ' + when(Date.now()), '#/w/' + id);
+  const T = { tasters: [S.me].filter(Boolean), look: '', aromas: [], score: 90, drink: '', lv: {}, place: inCave ? 'San Antonio cave' : '' };
   const chip = (on, attrs, txt) => `<button type="button" class="chip" ${attrs} aria-pressed="${on}">${esc(txt)}</button>`;
   const draw = () => {
     main.innerHTML = `
+      <div class="sec" style="border:0;margin-top:0;padding-top:0"><label class="cap" for="pl">Where</label><input id="pl" class="inp" value="${esc(T.place)}" placeholder="AOC, San Miguel, a dinner…" autocomplete="off">
+        <div class="chips">${PLACES.map((n) => chip(T.place === n, `data-pc="${esc(n)}"`, n)).join('')}</div></div>
       <div class="sec"><h2 class="cap">Tasted by</h2><div class="chips">${['Eric', 'Diane', 'Melanie', 'Guest'].map((n) => chip(T.tasters.includes(n), `data-tt="${n}"`, n)).join('')}</div></div>
       <div class="sec"><h2 class="cap">Look</h2><div class="seg">${['Pale', 'Medium', 'Deep'].map((n) => chip(T.look === n, `data-lk="${n}"`, n)).join('')}</div></div>
       <div class="sec"><h2 class="cap">Aromas · tap all you find</h2>${AROMAS.map(([g, xs]) => `<p style="margin:6px 0 0;font-weight:700;font-size:14px">${g}</p><div class="chips" style="margin:6px 0 0">${xs.map((a) => chip(T.aromas.includes(a), `data-ar="${a}"`, a)).join('')}</div>`).join('')}</div>
@@ -262,7 +277,8 @@ function viewTaste(id) {
       <div class="sec"><label class="cap" for="imp">Impression</label><textarea id="imp" class="inp" rows="4" placeholder="One or two lines in your own words.">${esc(T.imp || '')}</textarea></div>
       <div class="actions"><button type="button" class="btn primary" id="sv">Save tasting</button></div>`;
     const tog = (arr, v) => (arr.includes(v) ? arr.splice(arr.indexOf(v), 1) : arr.push(v));
-    const keepImp = () => (T.imp = $('#imp').value);
+    const keepImp = () => { T.imp = $('#imp').value; T.place = $('#pl').value.trim(); };
+    main.querySelectorAll('[data-pc]').forEach((b) => b.onclick = () => { keepImp(); T.place = T.place === b.dataset.pc ? '' : b.dataset.pc; const y = scrollY; draw(); scrollTo(0, y); });
     main.querySelectorAll('[data-tt]').forEach((b) => b.onclick = () => { keepImp(); tog(T.tasters, b.dataset.tt); draw(); });
     main.querySelectorAll('[data-lk]').forEach((b) => b.onclick = () => { keepImp(); T.look = T.look === b.dataset.lk ? '' : b.dataset.lk; draw(); });
     main.querySelectorAll('[data-ar]').forEach((b) => b.onclick = () => { keepImp(); tog(T.aromas, b.dataset.ar); b.setAttribute('aria-pressed', T.aromas.includes(b.dataset.ar)); });
@@ -272,7 +288,7 @@ function viewTaste(id) {
     $('#dn').onclick = () => { keepImp(); T.score = Math.max(50, T.score - 1); const y = scrollY; draw(); scrollTo(0, y); };
     $('#sv').onclick = async () => {
       keepImp();
-      const body = { tasters: T.tasters, look: T.look, aromas: T.aromas, score: T.score, drink: T.drink, impression: T.imp || '' };
+      const body = { tasters: T.tasters, look: T.look, aromas: T.aromas, score: T.score, drink: T.drink, impression: T.imp || '', place: T.place };
       for (const k of Object.keys(LEVELS)) body[k.toLowerCase()] = T.lv[k] || null;
       try { await api(`wine/${id}/tastings`, { method: 'POST', body }); await refresh(); toast('Tasting saved'); location.replace('#/w/' + id); } catch (e) { toast(e.message); }
     };
@@ -280,6 +296,37 @@ function viewTaste(id) {
   draw();
 }
 const word = (s) => (s >= 95 ? 'Exceptional' : s >= 90 ? 'Outstanding' : s >= 85 ? 'Very good' : s >= 80 ? 'Good' : s >= 70 ? 'Fair' : 'Poor');
+
+// ---------- New tasting: pick any wine, or name one that never entered the cave ----------
+function viewTasteNew() {
+  tab('tasted');
+  head('Quick tasting', 'New tasting', 'Any wine, in the cave or not', '#/tasted');
+  const N = { q: '', name: '', producer: '', vintage: '', region: '', type: 'Red', err: '' };
+  const draw = () => {
+    const q = N.q.toLowerCase();
+    const matches = q.length > 1 ? S.wines.filter((w) => `${w.name} ${w.producer} ${w.vintage}`.toLowerCase().includes(q)).slice(0, 8) : [];
+    main.innerHTML = `
+      <div class="sec" style="border:0;margin-top:0;padding-top:0"><div class="fld"><label for="qq">Tasted it before, or it's in the cave? Search it</label><input id="qq" class="inp" value="${esc(N.q)}" placeholder="Name or producer" autocomplete="off"></div>
+        ${matches.length ? `<div class="results">${matches.map((w) => `<button type="button" data-w="${w.id}">${esc(label(w))}<small>${esc(w.producer)}${bottlesOf(w.id).length ? '' : ' · not in the cave'}</small></button>`).join('')}</div>` : ''}</div>
+      <div class="sec"><h2 class="cap">Or a new wine</h2>
+        ${[['name', 'Wine', 'Les Argiles'], ['producer', 'Producer', 'François Chidaine'], ['vintage', 'Vintage', '2023 or NV'], ['region', 'Region', 'Loire']].map(([k, l, ph]) => `<div class="fld"><label for="n-${k}">${l}${k === 'name' ? ' *' : ''}</label><input id="n-${k}" class="inp" data-f="${k}" value="${esc(N[k])}" placeholder="${ph}"></div>`).join('')}
+        <div class="fld"><label for="n-type">Type</label><select id="n-type" class="inp">${TYPES.map((t) => `<option ${t === N.type ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+        <p style="margin:4px 0 0;font-size:14px;color:var(--muted)">It won't show on the rack or in Bottles, only in Tasted.</p></div>
+      ${N.err ? `<p class="err">${esc(N.err)}</p>` : ''}
+      <div class="actions"><button type="button" class="btn primary" id="go">Start tasting</button></div>`;
+    const save = () => { main.querySelectorAll('[data-f]').forEach((i) => (N[i.dataset.f] = i.value)); N.type = $('#n-type').value; };
+    $('#qq').oninput = (e) => { save(); N.q = e.target.value; const p = e.target.selectionStart; draw(); const n = $('#qq'); n.focus(); n.setSelectionRange(p, p); };
+    main.querySelectorAll('[data-w]').forEach((b) => b.onclick = () => location.replace('#/taste/' + b.dataset.w));
+    $('#go').onclick = async () => {
+      save(); N.err = '';
+      if (!N.name.trim()) { N.err = 'Give the wine a name, or search for one above.'; draw(); return; }
+      try { const d = await api('wines', { method: 'POST', body: { name: N.name, producer: N.producer, vintage: N.vintage, region: N.region, type: N.type, ours: /b[uú]hos/i.test(N.producer) } });
+        await refresh(); location.replace('#/taste/' + d.id); }
+      catch (e) { N.err = e.message; draw(); }
+    };
+  };
+  draw();
+}
 
 // ---------- Tasted ----------
 async function viewTasted() {
@@ -289,11 +336,12 @@ async function viewTasted() {
   const latest = new Map(); for (const t of d.tastings) if (!latest.has(t.wine_id)) latest.set(t.wine_id, t);
   const ranked = [...latest.values()].filter((t) => t.score).sort((a, b) => b.score - a.score);
   $('#sub').textContent = `${d.tastings.length} tasting${d.tastings.length === 1 ? '' : 's'} · ${latest.size} wine${latest.size === 1 ? '' : 's'}`;
-  if (!d.tastings.length) { main.innerHTML = '<p class="empty">No tastings yet. Open a bottle and tap Taste.</p>'; return; }
-  main.innerHTML = `<div class="sec" style="border:0;margin-top:0;padding-top:0"><h2 class="cap">Ranking · latest score</h2>
+  const newBtn = '<a class="btn primary" href="#/taste/new" style="width:100%;margin:6px 0 4px">New tasting</a><p style="margin:0 0 6px;font-size:14px;color:var(--muted)">Any wine, in the cave or not: a bottle at AOC, a dinner in San Miguel…</p>';
+  if (!d.tastings.length) { main.innerHTML = newBtn + '<p class="empty">No tastings yet.</p>'; return; }
+  main.innerHTML = newBtn + `<div class="sec"><h2 class="cap">Ranking · latest score</h2>
     ${ranked.map((t, i) => `<a class="card" href="#/w/${t.wine_id}"><span class="score" style="width:34px;font-size:20px;color:var(--muted)">${i + 1}</span><div class="body"><h3>${esc(t.name)} ${esc(t.vintage)}</h3><p>${esc(t.producer)}${t.drink ? ' · ' + esc(t.drink) : ''}</p></div><span class="score">${t.score}</span></a>`).join('')}</div>
     <div class="sec"><h2 class="cap">Every tasting</h2>
-    ${d.tastings.map((t) => `<a class="card" href="#/w/${t.wine_id}"><span class="dot t-${t.type}"></span><div class="body"><h3>${esc(t.name)} ${esc(t.vintage)}</h3><p>${when(t.at)} · ${esc(t.by)}${t.aromas.length ? ' · ' + esc(t.aromas.slice(0, 4).join(', ')) : ''}</p>${t.impression ? `<p style="color:var(--ink)">${esc(t.impression)}</p>` : ''}</div>${t.score ? `<span class="score">${t.score}</span>` : ''}</a>`).join('')}</div>`;
+    ${d.tastings.map((t) => `<a class="card" href="#/w/${t.wine_id}"><span class="dot t-${t.type}"></span><div class="body"><h3>${esc(t.name)} ${esc(t.vintage)}</h3><p>${when(t.at)} · ${esc(t.by)}${t.place ? ' · ' + esc(t.place) : ''}${t.aromas.length ? ' · ' + esc(t.aromas.slice(0, 4).join(', ')) : ''}</p>${t.impression ? `<p style="color:var(--ink)">${esc(t.impression)}</p>` : ''}</div>${t.score ? `<span class="score">${t.score}</span>` : ''}</a>`).join('')}</div>`;
 }
 
 // ---------- Add ----------
@@ -303,7 +351,7 @@ function viewAdd(params) {
   const A = { wine: null, q: '', name: '', producer: '', vintage: '', region: '', type: 'Red', by: 'Eric', qty: 1, chosen: [], note: '', err: '' };
   if (S.me === 'Diane') A.by = 'Diane';
   if (params.get('row')) A.chosen = [params.get('row') + '-' + params.get('slot')];
-  const nextOpen = () => { for (const r of [1, 2, 3, 4, 5, 6, 7, 8, 0]) for (let s = 1; s <= 9; s++) { const k = r + '-' + s; if (r === 0 && s === 9) continue; if (!S.bottles.some((b) => b.row === r && b.slot === s) && !A.chosen.includes(k)) return k; } return null; };
+  const nextOpen = () => { for (const r of [1, 2, 3, 4, 5, 6, 7, 8, 0]) for (let s = 1; s <= 9; s++) { const k = r + '-' + s; if (r === 0 && s === 1) continue; /* row 0's far-left spot may not fit a bottle */ if (!S.bottles.some((b) => b.row === r && b.slot === s) && !A.chosen.includes(k)) return k; } return null; };
   const fill = () => { while (A.chosen.length < A.qty) { const k = nextOpen(); if (!k) break; A.chosen.push(k); } A.chosen = A.chosen.slice(0, A.qty); };
   fill();
   const draw = () => {
@@ -356,8 +404,9 @@ function viewAdd(params) {
 async function refresh() { const d = await api('cave'); S = { ...S, ...d }; S.me = d.me || S.me; }
 async function route() {
   const [path, qs] = (location.hash.slice(1) || '/').split('?'), params = new URLSearchParams(qs || ''), p = path.split('/');
-  dlg.open && dlg.close(); scrollTo(0, 0);
+  dlg.open && dlg.close(); sel = null; scrollTo(0, 0);
   if (p[1] === 'w' && p[2]) return viewWine(Number(p[2]));
+  if (p[1] === 'taste' && p[2] === 'new') return viewTasteNew();
   if (p[1] === 'taste' && p[2]) return viewTaste(Number(p[2]));
   if (p[1] === 'bottles') return viewBottles();
   if (p[1] === 'tasted') return viewTasted();

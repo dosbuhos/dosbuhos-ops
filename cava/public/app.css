@@ -109,3 +109,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:9;background:var(--strong);color:var(--on-strong);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;max-width:600px;margin:0 auto}
 .toast button{border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;min-height:40px}
 @media (min-width:700px){.top{padding-left:max(20px,calc(50% - 300px));padding-right:max(20px,calc(50% - 300px))}}
+/* The slot sheet without a backdrop: the rack stays tappable behind it. */
+dialog.peek{position:fixed;inset:auto 0 0 0;z-index:30;box-shadow:0 -10px 30px rgba(0,0,0,.22);overflow:auto}
+/* A label photo shows whole, at its own 4:5 shape, on the paper colour it was cropped onto. */
+.photo:has(img){height:auto;aspect-ratio:4/5;max-height:62vh;background:#f1ecdf;margin-left:auto;margin-right:auto;width:auto;max-width:100%}
+.photo:has(img) img{object-fit:cover}
