@@ -1,0 +1,29 @@
+-- Starter label photos: crops of Eric's cave photos, shipped in public/labels/<id>.jpg.
+-- Only fills wines that have no photo yet.
+UPDATE wines SET photo = 'label/20.jpg' WHERE id = 20 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/21.jpg' WHERE id = 21 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/22.jpg' WHERE id = 22 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/23.jpg' WHERE id = 23 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/24.jpg' WHERE id = 24 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/25.jpg' WHERE id = 25 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/26.jpg' WHERE id = 26 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/27.jpg' WHERE id = 27 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/28.jpg' WHERE id = 28 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/29.jpg' WHERE id = 29 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/30.jpg' WHERE id = 30 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/31.jpg' WHERE id = 31 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/32.jpg' WHERE id = 32 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/33.jpg' WHERE id = 33 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/34.jpg' WHERE id = 34 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/35.jpg' WHERE id = 35 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/36.jpg' WHERE id = 36 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/37.jpg' WHERE id = 37 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/38.jpg' WHERE id = 38 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/39.jpg' WHERE id = 39 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/40.jpg' WHERE id = 40 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/41.jpg' WHERE id = 41 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/42.jpg' WHERE id = 42 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/43.jpg' WHERE id = 43 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/44.jpg' WHERE id = 44 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/45.jpg' WHERE id = 45 AND (photo IS NULL OR photo = '');
+UPDATE wines SET photo = 'label/46.jpg' WHERE id = 46 AND (photo IS NULL OR photo = '');

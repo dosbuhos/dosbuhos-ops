@@ -183,7 +183,8 @@ async function api(request, env, who, url) {
   }
   if ((r = p.match(/^\/photo\/(label\/[\w.-]+)$/)) && m === 'GET') {
     const o = await env.FOTOS.get(r[1]);
-    if (!o) return new Response('Not found', { status: 404 });
+    // Starter label crops ship with the app in public/labels/ (label/<id>.jpg → /labels/<id>.jpg). A photo taken in the app replaces them in R2.
+    if (!o) return env.ASSETS.fetch(new Request(new URL('/' + r[1].replace(/^label\//, 'labels/'), request.url)));
     return new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType || 'image/jpeg', 'cache-control': 'private, max-age=31536000, immutable' } });
   }
 
