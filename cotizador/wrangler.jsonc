@@ -16,5 +16,7 @@
   "vars": { "HUB_ORIGIN": "https://apps.dosbuhos.com" },
   // Cotizaciones guardadas, hojas de evento y reglas de pago (migrations/). Applied with the Cloudflare D1 tool from chat; 0001–0003 are applied.
   "d1_databases": [{ "binding": "DB", "database_name": "cotizador", "database_id": "cbd5649b-f219-4fc7-9960-083dbf0fb2e2", "migrations_dir": "migrations" }],
+  // Melanie's event contract (src/contrato-eventos.pdf) is imported as bytes and appended to the proposal PDF.
+  "rules": [{ "type": "Data", "globs": ["**/*.pdf"], "fallthrough": true }],
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "single-page-application" }
 }

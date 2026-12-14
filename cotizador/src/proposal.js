@@ -37,7 +37,7 @@ export function proposalHTML(d, base, note) {
     ? ['Coordinación de Dos Búhos de principio a fin', 'Nuestra cocina, con montaje y cierre', 'Mobiliario, mantelería y vajilla', 'Cristalería de la casa', 'Estacionamiento atendido', 'Sanitarios atendidos', `${d.space.hrs || 3} horas de evento`]
     : d.space?.key === 'rest' ? ['Mesa reservada en horario regular', 'Hasta 3 horas', 'Servicio de nuestro equipo'] : [];
   const pageHead = (k) => `<div class="ph"><img src="${LOGO_DARK}" alt="Dos Búhos"><span>${esc(k)}</span></div>`;
-  const pages = d.contrato ? 4 : 3;
+  const pages = d.contrato && !d.contrato.adjunto ? 4 : 3;   // with the real contract attached, the placeholder page goes away
   const pageFoot = (n) => `<div class="pf"><span>Bodega Dos Búhos · Viñedo orgánico certificado · San Miguel de Allende, Guanajuato</span><span>${n} / ${pages}</span></div>`;
   const K = d.contrato;
 
@@ -196,10 +196,11 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
     <div class="grand"><div><div class="l">Total del evento</div><div class="n">Alimentos, bebidas, espacio${d.directo ? ', meseros y propina' : ''}${d.fact ? ', servicio' : ''} e IVA incluidos</div></div><div><div class="v">${esc(d.grand || '$0')}</div><div class="pp">${esc(d.pp ? d.pp + ' por invitado' : '')}</div></div></div>
     ${d.directo ? `<div class="split"><span>Pago a Dos Búhos <b>${esc(d.dbTotal)}</b></span><span>Directo, en efectivo (meseros y propina) <b>${esc(d.directo)}</b></span></div>` : ''}
     ${d.minNote ? `<div class="min">${esc(d.minNote)}</div>` : ''}
-    ${d.aparte?.nota ? `<div class="apn" style="white-space:pre-line">${esc(d.aparte.nota)}</div>` : ''}${d.aparte?.check && !d.contrato ? `<div class="apc">&#9744;&nbsp; ${esc(d.aparte.check)}</div>` : ''}
+    ${d.aparte?.nota ? `<div class="apn" style="white-space:pre-line">${esc(d.aparte.nota)}</div>` : ''}
+    ${K && K.adjunto ? `<div class="apn"><b style="color:#5c1e33;font-weight:500">Contrato adjunto.</b> El contrato de arrendamiento de espacios para eventos sigue a esta propuesta, con la carátula llena con los datos de esta cotización.</div>` : ''}${d.aparte?.check && (!d.contrato || d.contrato.adjunto) ? `<div class="apc">&#9744;&nbsp; ${esc(d.aparte.check)}</div>` : ''}
     <div class="nx3">
     ${d.notas ? `<div><b>Notas</b><div class="notes">${para(d.notas)}</div></div>` : ''}
-      <div><b>Cómo reservar</b>La fecha se aparta con 50 % de anticipo del pago a Dos Búhos; el saldo, cinco días antes del evento. Menú y número final de invitados, diez días antes. Pagos por transferencia bancaria.</div>
+      <div><b>Cómo reservar</b>La fecha se aparta con 50 % de anticipo del pago a Dos Búhos y la firma del contrato; el saldo, 30 días antes del evento. Depósito de seguridad de $20,000 en efectivo, 48 horas antes; se devuelve en efectivo 5 días hábiles después. Menú y número final de invitados, 14 días antes. Pagos por transferencia bancaria.</div>
       <div><b>Su contacto</b>${d.por ? esc(d.por) + '<br>' : 'Luis Alberto Quezada · Embajador de Experiencias<br>Melanie Harris · Curadora de eventos<br>'}<a href="mailto:eventos@dosbuhos.com">eventos@dosbuhos.com</a><br>WhatsApp +52 415 139 0978</div>
     </div>
   </div>
@@ -208,7 +209,7 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
     return `<div class="band${ap ? '' : ' tall'}" style="background-image:url('${pick('lunch-table.jpg', 'winegarden-night.jpg', 'bodega-arte.jpg', 'recorrido.jpg')}')"><span>Los esperamos en el viñedo.</span></div>`; })()}
   ${pageFoot(3)}
 </section>
-${K ? `<!-- 4 · Contrato (placeholder until the real contract is attached) -->
+${K && !K.adjunto ? `<!-- 4 · Contrato (placeholder, only when the real contract is not attached) -->
 <section class="pg">
   ${pageHead('Contrato · ' + title)}
   <div class="bd">

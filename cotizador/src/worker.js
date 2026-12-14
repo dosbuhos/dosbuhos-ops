@@ -8,6 +8,8 @@ import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
 import { proposalHTML, introText } from './proposal.js';
 import { docHTML } from './docs.js';
+import { withContract } from './contrato.js';
+import CONTRATO from './contrato-eventos.pdf';   // Melanie's event contract, bundled as data (wrangler rules), not served publicly
 
 const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -259,8 +261,9 @@ export default {
           await page.setContent(html, { waitUntil: 'load' });   // everything is inline (fonts, logos, photos): no network needed
           await page.evaluateHandle('document.fonts.ready');
           stage = 'pdf';
-          const pdf = await page.pdf({ format: 'letter', printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
-          const name = `Dos Buhos - Propuesta${d.cliente ? ' - ' + safeName(d.cliente) : ''}.pdf`;
+          let pdf = await page.pdf({ format: 'letter', printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
+          if (d.contrato && d.contrato.adjunto) { stage = 'contrato'; pdf = await withContract(pdf, CONTRATO, d.contrato.caratula); }
+          const name = `Dos Buhos - Propuesta${d.contrato && d.contrato.adjunto ? ' y contrato' : ''}${d.cliente ? ' - ' + safeName(d.cliente) : ''}.pdf`;
           return new Response(pdf, { headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${name}"`, 'cache-control': 'no-store', 'x-note': note ? 'ai' : 'template' } });
         } finally { try { await browser.close(); } catch (e) {} }
       } catch (e) {
