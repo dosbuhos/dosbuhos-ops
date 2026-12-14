@@ -57,6 +57,8 @@ const enCompu = () => matchMedia('(min-width: 900px) and (pointer: fine)').match
 const ligaCorreo = (para, asunto = '', cuerpo = '') => (enCompu()
   ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(para)}${asunto ? `&su=${encodeURIComponent(asunto)}` : ''}${cuerpo ? `&body=${encodeURIComponent(cuerpo)}` : ''}`
   : `mailto:${para}${asunto || cuerpo ? `?${[asunto && `subject=${encodeURIComponent(asunto)}`, cuerpo && `body=${encodeURIComponent(cuerpo)}`].filter(Boolean).join('&')}` : ''}`);
+// The Gmail thread of a conversation read from bodega.dosbuhos@gmail.com (id 'gm:<threadId>'), opened in that account.
+const ligaHilo = (id) => (/^gm:[0-9a-f]+$/i.test(String(id || '')) ? `https://mail.google.com/mail/u/?authuser=bodega.dosbuhos%40gmail.com#all/${String(id).slice(3)}` : '');
 const atrCorreo = () => (enCompu() ? ' target="_blank" rel="noopener"' : '');
 
 const ic = (d, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${extra}>${d}</svg>`;
@@ -793,7 +795,10 @@ function botonesContacto(x, { corto = false } = {}) {
     const hola = `Hola${x.nombre ? ` ${x.nombre.split(' ')[0]}` : ''}, te escribimos de Dos Búhos por tu mensaje${x.pregunta ? ` sobre ${x.pregunta.charAt(0).toLowerCase()}${x.pregunta.slice(1)}` : ''}. ¿Te ayudamos?`;
     b.push(`<a class="btn wa" href="https://wa.me/${wa}?text=${encodeURIComponent(hola)}" target="_blank" rel="noopener" aria-label="WhatsApp">${IC.chat}<span class="t">WhatsApp</span></a>`);
   }
-  if (correo) b.push(`<a class="btn" href="${esc(ligaCorreo(correo, 'Dos Búhos'))}"${atrCorreo()} aria-label="Correo">${IC.correo}<span class="t">Correo</span></a>`);
+  // An email that came into the winery inbox opens its own Gmail thread, so the reply stays in it (Eric, 14 Dec 2026).
+  const hilo = ligaHilo(x.id);
+  if (hilo) b.push(`<a class="btn" href="${esc(hilo)}" target="_blank" rel="noopener" aria-label="Abrir el correo en Gmail">${IC.correo}<span class="t">Correo</span></a>`);
+  else if (correo) b.push(`<a class="btn" href="${esc(ligaCorreo(correo, 'Dos Búhos'))}"${atrCorreo()} aria-label="Correo">${IC.correo}<span class="t">Correo</span></a>`);
   if (INBOX[x.fuente]) b.push(`<a class="btn inbox" href="${INBOX[x.fuente]}" target="_blank" rel="noopener">${IC.externo}${corto ? `${x.fuente} · Diana` : `Responder en ${x.fuente} (solo Diana)`}</a>`);   // only Diana has Meta inbox access
   return b.join('');
 }
