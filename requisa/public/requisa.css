@@ -38,3 +38,34 @@
 
 /* The shared sheet labels its FAB "Registrar"; here it opens a requisición. */
 .fab::after { content: 'Requisición'; }
+
+/* ---------- the four numbers on Inicio ----------
+   One tile per number, two across even on a 360 px phone: these are a count and a short label, not a
+   field with a heading, so they stay side by side where a form field would not. */
+.kpis-r { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kpi-t { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); padding: 14px; display: grid; gap: 1px; }
+.kpi-t b { font-size: 1.6rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; }
+.kpi-t b.acento { color: var(--accent); }
+.kpi-t b.neg { color: var(--bad); }
+.kpi-t small { color: var(--muted); }
+
+/* ---------- first run ----------
+   Four zeros look like a broken app. Until something is loaded, the screen is the two things to do. */
+.arranque h2 { margin-bottom: 4px; }
+.pasos-arranque { counter-reset: paso; margin: 16px 0 18px; display: grid; gap: 14px; }
+.pasos-arranque li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; }
+.pasos-arranque li::before { counter-increment: paso; content: counter(paso); width: 28px; height: 28px; border-radius: 9px;
+  background: var(--accent-soft); color: var(--accent); font-size: .85rem; font-weight: 700; display: grid; place-items: center; }
+.pasos-arranque b { font-weight: 600; font-size: .97rem; }
+.pasos-arranque span { display: block; color: var(--muted); font-size: .85rem; line-height: 1.45; }
+
+/* ---------- the open-banderas count on its tab ----------
+   Sits on the icon, not floated over the bar with a transform, so it survives a bigger system font. */
+.tab-i { position: relative; }
+.tabs .badge { position: absolute; top: -3px; right: 8px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
+  background: var(--bad); color: #fff; font-size: .64rem; font-weight: 700; font-style: normal; display: grid; place-items: center;
+  border: 2px solid var(--card); font-variant-numeric: tabular-nums; }
+
+/* The comparable price under the headline price in a list row, e.g. "$55.00/kg" under "$1,100.00".
+   It was unstyled outside .precio, so it rendered at full body size and fought the number above it. */
+.fila-v .base { font-size: .78rem; color: var(--muted); font-weight: 500; white-space: nowrap; }

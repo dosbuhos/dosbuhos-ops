@@ -31,10 +31,11 @@ const ICONOS = {
 
 function pintaTabs() {
   const tabs = [['inicio', 'Inicio'], ['requisiciones', 'Requisiciones'], ['precios', 'Precios'], ['banderas', 'Banderas']];
+  const abiertas = S.estado?.banderas || 0;
   $('#tabs').innerHTML = tabs.map(([id, txt]) => `
     <a href="#${id}" ${S.vista === id ? 'aria-current="page"' : ''}>
-      <span class="tab-i"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[id]}</svg></span>${txt}
-      ${id === 'banderas' && S.estado?.banderas ? `<span class="chip rojo" style="position:absolute;transform:translate(22px,-34px)">${S.estado.banderas}</span>` : ''}
+      <span class="tab-i"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[id]}</svg>
+        ${id === 'banderas' && abiertas ? `<b class="badge">${abiertas > 99 ? '99+' : abiertas}</b>` : ''}</span>${txt}
     </a>`).join('');
 }
 
@@ -45,11 +46,22 @@ async function vistaInicio() {
   const mias = pend.requisiciones.filter((r) => puedoAprobar(r));
   const gasto = await api('gasto?desde=' + new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10)).catch(() => null);
 
-  const kpi = (n, t, clase = '') => `<div class="card" style="padding:14px"><div class="v ${clase}" style="font-size:1.5rem;font-weight:650" class="tnum">${n}</div><small>${t}</small></div>`;
+  const kpi = (n, t, clase = '') => `<div class="kpi-t"><b class="tnum ${clase}">${n}</b><small>${t}</small></div>`;
+
+  // Nothing loaded yet: four zeros tell you nothing and look broken. Say what to do first instead.
+  if (!e.facturas.n && !pend.requisiciones.length) return `
+    <div class="card arranque">
+      <h2>Todavía no hay nada aquí</h2>
+      <p class="note">Requisa se llena de dos lados, y los dos empiezan hoy.</p>
+      <ol class="pasos-arranque">
+        <li><b>Carga las facturas</b><span>El .zip de XML del contador. De ahí salen solos el catálogo, los proveedores y el historial de precios.</span></li>
+        <li><b>Levanta una requisición</b><span>Lo que alguien necesita comprar. Bajo ${money(S.ajustes.umbral_auto)} se aprueba sola.</span></li>
+      </ol>
+      ${S.yo.dueno ? `<button class="btn pri grande" id="ir-ajustes">Cargar facturas</button>` : ''}
+    </div>`;
 
   return `
-  <div class="lead"><p class="note">Hola ${esc((S.yo.nombre || '').split(' ')[0])}.</p></div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+  <div class="kpis-r">
     ${kpi(mias.length, 'Por aprobar', mias.length ? 'acento' : '')}
     ${kpi(e.banderas, 'Banderas abiertas', e.banderas ? 'neg' : '')}
     ${kpi(e.facturas.n.toLocaleString('es-MX'), 'Facturas en la base')}
@@ -355,10 +367,14 @@ async function carga() {
 }
 
 async function pinta() {
-  const v = S.vista;
-  $('#titulo').textContent = { inicio: 'Requisa', requisiciones: 'Requisiciones', precios: 'Precios', banderas: 'Banderas' }[v];
-  $('#sub').textContent = v === 'precios' && S.estado.facturas.n
-    ? `${S.estado.facturas.n.toLocaleString('es-MX')} facturas desde ${fecha(S.estado.facturas.desde)}` : '';
+  const v = S.vista, e = S.estado;
+  $('#titulo').textContent = 'Requisa';
+  $('#sub').textContent = {
+    inicio: e.facturas.n ? `${money(e.facturas.t)} en ${e.facturas.n.toLocaleString('es-MX')} facturas` : 'Compras de Dos Búhos',
+    requisiciones: e.pendientes ? `${e.pendientes} esperando aprobación` : 'Ninguna pendiente',
+    precios: e.facturas.n ? `${e.facturas.n.toLocaleString('es-MX')} facturas desde ${fecha(e.facturas.desde)}` : 'Sin facturas cargadas',
+    banderas: e.banderas ? `${e.banderas} sin revisar` : 'Nada que revisar',
+  }[v];
   $('#fab').hidden = v !== 'requisiciones' && v !== 'inicio';
   pintaTabs();
   try {
