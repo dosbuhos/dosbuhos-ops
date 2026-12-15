@@ -1,0 +1,958 @@
+[
+ {
+  "marco": "f_p_inicio",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1745,
+  "ronda": "final",
+  "titulo": "Inicio del vendedor, final",
+  "sustituido_por": "e_p_inicio"
+ },
+ {
+  "marco": "f_p_inicio_ok",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1068,
+  "ronda": "final",
+  "titulo": "Inicio del vendedor sin pendientes, final",
+  "sustituido_por": "e_p_inicio_ok"
+ },
+ {
+  "marco": "f_p_menu",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "final",
+  "titulo": "Menú Más, final",
+  "sustituido_por": "e_p_menu"
+ },
+ {
+  "marco": "f_p_tareas",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1781,
+  "ronda": "final",
+  "titulo": "Tareas del vendedor, final"
+ },
+ {
+  "marco": "f_p_tarea",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "final",
+  "titulo": "Tarea abierta, final"
+ },
+ {
+  "marco": "f_p_seg",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1047,
+  "ronda": "final",
+  "titulo": "Seguimiento del vendedor, final"
+ },
+ {
+  "marco": "f_p_ficha",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1487,
+  "ronda": "final",
+  "titulo": "Ficha de cuenta, final"
+ },
+ {
+  "marco": "f_p_ficha_ok",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "final",
+  "titulo": "Contacto guardado, final"
+ },
+ {
+  "marco": "f_p_regmenu",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "final",
+  "titulo": "Registrar, final"
+ },
+ {
+  "marco": "f_p_reg",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1052,
+  "ronda": "final",
+  "titulo": "Registrar contacto, final"
+ },
+ {
+  "marco": "f_p_reg_err",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1132,
+  "ronda": "final",
+  "titulo": "Registrar contacto sin conexión, final"
+ },
+ {
+  "marco": "f_p_comova",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1948,
+  "ronda": "final",
+  "titulo": "Cómo va cada una, final",
+  "sustituido_por": "e_p_comova"
+ },
+ {
+  "marco": "f_p_directorio",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1507,
+  "ronda": "final",
+  "titulo": "Directorio del vendedor, final"
+ },
+ {
+  "marco": "f_p_ventas",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 2073,
+  "ronda": "final",
+  "titulo": "Ventas del mes del vendedor, final",
+  "sustituido_por": "e_p_ventas"
+ },
+ {
+  "marco": "f_p_kpis",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1915,
+  "ronda": "final",
+  "titulo": "KPIs del vendedor, final",
+  "sustituido_por": "e_p_kpis"
+ },
+ {
+  "marco": "f_p_recursos",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1237,
+  "ronda": "final",
+  "titulo": "Recursos del vendedor, final"
+ },
+ {
+  "marco": "f_p_buzon",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1105,
+  "ronda": "final",
+  "titulo": "Buzón del vendedor, final"
+ },
+ {
+  "marco": "f_p_dir_inicio",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1682,
+  "ronda": "final",
+  "titulo": "Inicio de Dirección en teléfono, final",
+  "sustituido_por": "e_p_dir_inicio"
+ },
+ {
+  "marco": "f_p_dir_menu",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "final",
+  "titulo": "Menú Más, final"
+ },
+ {
+  "marco": "f_p_lead",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "final",
+  "titulo": "Lead nuevo, final"
+ },
+ {
+  "marco": "f_p_viene",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1333,
+  "ronda": "final",
+  "titulo": "Lo que viene del vendedor, idea nueva"
+ },
+ {
+  "marco": "f_p_dir_regmenu",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "final",
+  "titulo": "Registrar de Dirección, final"
+ },
+ {
+  "marco": "e_p_inicio",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 2378,
+  "ronda": "etapa 0",
+  "titulo": "Inicio del vendedor, etapa 0"
+ },
+ {
+  "marco": "e_p_inicio_ok",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1603,
+  "ronda": "etapa 0",
+  "titulo": "Inicio del vendedor sin pendientes, etapa 0"
+ },
+ {
+  "marco": "e_p_comova",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 2119,
+  "ronda": "etapa 0",
+  "titulo": "Cómo va cada una, etapa 0"
+ },
+ {
+  "marco": "e_p_ventas",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 2156,
+  "ronda": "etapa 0",
+  "titulo": "Ventas del mes del vendedor, etapa 0"
+ },
+ {
+  "marco": "e_p_kpis",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 2072,
+  "ronda": "etapa 0",
+  "titulo": "KPIs del vendedor, etapa 0"
+ },
+ {
+  "marco": "e_p_efect",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1675,
+  "ronda": "etapa 0",
+  "titulo": "Efectividad del vendedor, etapa 0"
+ },
+ {
+  "marco": "e_p_dir_inicio",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1924,
+  "ronda": "etapa 0",
+  "titulo": "Inicio de Dirección en teléfono, etapa 0"
+ },
+ {
+  "marco": "e_p_dir_inicio_anio",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 2237,
+  "ronda": "etapa 0",
+  "titulo": "Inicio de Dirección en teléfono, vista del año, etapa 0"
+ },
+ {
+  "marco": "e_p_menu",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Menú Más, etapa 0"
+ },
+ {
+  "marco": "e_p_cobranza",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1234,
+  "ronda": "etapa 0",
+  "titulo": "Cobranza del vendedor, etapa 0"
+ },
+ {
+  "marco": "e_p_semanas",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1885,
+  "ronda": "etapa 0",
+  "titulo": "Semanas y meses del vendedor, etapa 0"
+ },
+ {
+  "marco": "e_p_confirmar",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1175,
+  "ronda": "etapa 0",
+  "titulo": "Por confirmar del vendedor, etapa 0"
+ },
+ {
+  "marco": "e_p_dir_leads",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1282,
+  "ronda": "etapa 0",
+  "titulo": "Leads entrantes de Dirección en teléfono, etapa 0"
+ },
+ {
+  "marco": "e_p_lead_ficha",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 927,
+  "ronda": "etapa 0",
+  "titulo": "Ficha de un lead, etapa 0"
+ },
+ {
+  "marco": "e_p_zonas",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1242,
+  "ronda": "etapa 0",
+  "titulo": "Zonas y prospectos del vendedor, etapa 0"
+ },
+ {
+  "marco": "e_p_dir_zonas",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 2132,
+  "ronda": "etapa 0",
+  "titulo": "Zonas de Dirección en teléfono, etapa 0"
+ },
+ {
+  "marco": "e_p_dir_usa",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 2250,
+  "ronda": "etapa 0",
+  "titulo": "Estados Unidos en teléfono, etapa 0"
+ },
+ {
+  "marco": "e_p_distrib",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 863,
+  "ronda": "etapa 0",
+  "titulo": "Distribuidores del vendedor, etapa 0"
+ },
+ {
+  "marco": "e_p_prosp_ficha",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 960,
+  "ronda": "etapa 0",
+  "titulo": "Ficha de un prospecto, etapa 0"
+ },
+ {
+  "marco": "e_p_eventos",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1252,
+  "ronda": "etapa 0",
+  "titulo": "Eventos del vendedor, etapa 0"
+ },
+ {
+  "marco": "e_p_estrategia",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1473,
+  "ronda": "etapa 0",
+  "titulo": "Promociones y estrategia del vendedor, etapa 0"
+ },
+ {
+  "marco": "e_p_dir_lunes",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 3492,
+  "ronda": "etapa 0",
+  "titulo": "Revisión del lunes en teléfono, etapa 0"
+ },
+ {
+  "marco": "e_p_dir_plan",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1384,
+  "ronda": "etapa 0",
+  "titulo": "Plan de 90 días en teléfono, etapa 0"
+ },
+ {
+  "marco": "e_p_dir_viene",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1898,
+  "ronda": "etapa 0",
+  "titulo": "Lo que viene de Dirección en teléfono, etapa 0"
+ },
+ {
+  "marco": "e_p_f_reasignar",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: de quién es la venta, etapa 0"
+ },
+ {
+  "marco": "e_p_f_tiempo",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: tiempo que tomó, etapa 0"
+ },
+ {
+  "marco": "e_p_f_confirmar",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: qué es este pedido, etapa 0"
+ },
+ {
+  "marco": "e_p_f_verificar",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: verificar un pedido, etapa 0"
+ },
+ {
+  "marco": "e_p_f_cuenta_nueva",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1048,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: cliente o prospecto nuevo, etapa 0"
+ },
+ {
+  "marco": "e_p_f_cuenta_editar",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1572,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: datos de la cuenta, etapa 0"
+ },
+ {
+  "marco": "e_p_f_cobro",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: gestión de cobro, etapa 0"
+ },
+ {
+  "marco": "e_p_f_valor",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: ajustar el valor al año, etapa 0"
+ },
+ {
+  "marco": "e_p_f_encuesta",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: enviar encuesta, etapa 0"
+ },
+ {
+  "marco": "e_p_f_lead_tarea",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 878,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: tarea para un lead, etapa 0"
+ },
+ {
+  "marco": "e_p_f_lead_noaplica",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: lead que no aplica, etapa 0"
+ },
+ {
+  "marco": "e_p_f_lead_contacte",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: lead ya contactado, etapa 0"
+ },
+ {
+  "marco": "e_p_f_tarea",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1045,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: tarea nueva, etapa 0"
+ },
+ {
+  "marco": "e_p_f_compromiso",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 899,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: compromiso nuevo, etapa 0"
+ },
+ {
+  "marco": "e_p_f_compromiso_hecho",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: compromiso hecho, etapa 0"
+ },
+ {
+  "marco": "e_p_f_lunes_numero",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: número de la revisión, etapa 0"
+ },
+ {
+  "marco": "e_p_f_meta",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: meta nueva, etapa 0"
+ },
+ {
+  "marco": "e_p_f_promo",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1209,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: promoción nueva, etapa 0"
+ },
+ {
+  "marco": "e_p_f_promo_doc",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: documento de una promoción, etapa 0"
+ },
+ {
+  "marco": "e_p_f_evento_pedir",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1379,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: pedir un evento, etapa 0"
+ },
+ {
+  "marco": "e_p_f_evento_autorizar",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: autorizar un evento, etapa 0"
+ },
+ {
+  "marco": "e_p_f_evento_no",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: no autorizar un evento, etapa 0"
+ },
+ {
+  "marco": "e_p_f_evento_cerrar",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 850,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: cerrar un evento, etapa 0"
+ },
+ {
+  "marco": "e_p_f_pregunta",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: pregunta nueva, etapa 0"
+ },
+ {
+  "marco": "e_p_f_material",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Formulario: agregar material, etapa 0"
+ },
+ {
+  "marco": "e_p_f_registrar_mas",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1588,
+  "ronda": "etapa 0",
+  "titulo": "Registrar contacto con más detalles, etapa 0"
+ },
+ {
+  "marco": "e_p_cobro_ficha",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Cobranza de un cliente, etapa 0"
+ },
+ {
+  "marco": "e_p_dir_evento",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Evento por autorizar en teléfono, etapa 0"
+ },
+ {
+  "marco": "e_p_dir_ajustes",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1985,
+  "ronda": "etapa 0",
+  "titulo": "Ajustes en teléfono, etapa 0"
+ },
+ {
+  "marco": "e_p_st_cargando",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 910,
+  "ronda": "etapa 0",
+  "titulo": "Estado: cargando, etapa 0"
+ },
+ {
+  "marco": "e_p_st_vacio",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Estado: nada aquí, etapa 0"
+ },
+ {
+  "marco": "e_p_st_error",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Estado: no se pudo cargar, etapa 0"
+ },
+ {
+  "marco": "e_p_st_sinsenal",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1827,
+  "ronda": "etapa 0",
+  "titulo": "Estado: sin señal, etapa 0"
+ },
+ {
+  "marco": "e_p_st_largo",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1020,
+  "ronda": "etapa 0",
+  "titulo": "Estado: nombres y textos muy largos, etapa 0"
+ },
+ {
+  "marco": "f_d_inicio",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1249,
+  "ronda": "final",
+  "titulo": "Inicio de Dirección, final",
+  "sustituido_por": "e_d_inicio"
+ },
+ {
+  "marco": "f_d_tareas",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1062,
+  "ronda": "final",
+  "titulo": "Tareas de Dirección, final"
+ },
+ {
+  "marco": "f_d_seg",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1428,
+  "ronda": "final",
+  "titulo": "Seguimiento con la ficha abierta, final"
+ },
+ {
+  "marco": "f_d_comova",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1422,
+  "ronda": "final",
+  "titulo": "Cómo va cada una, final",
+  "sustituido_por": "e_d_comova"
+ },
+ {
+  "marco": "f_d_directorio",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1688,
+  "ronda": "final",
+  "titulo": "Directorio, final"
+ },
+ {
+  "marco": "f_d_cobranza",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1067,
+  "ronda": "final",
+  "titulo": "Cobranza, final"
+ },
+ {
+  "marco": "f_d_leads",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1064,
+  "ronda": "final",
+  "titulo": "Leads entrantes, final"
+ },
+ {
+  "marco": "f_d_zonas",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1401,
+  "ronda": "final",
+  "titulo": "Zonas y prospectos, final"
+ },
+ {
+  "marco": "f_d_prospectos",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1430,
+  "ronda": "final",
+  "titulo": "Zonas y prospectos, la lista de prospectos, final"
+ },
+ {
+  "marco": "f_d_usa",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1314,
+  "ronda": "final",
+  "titulo": "Zonas y prospectos, Estados Unidos, idea nueva"
+ },
+ {
+  "marco": "f_d_distrib",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1304,
+  "ronda": "final",
+  "titulo": "Distribuidores, final"
+ },
+ {
+  "marco": "f_d_ventas",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 2323,
+  "ronda": "final",
+  "titulo": "Ventas del mes, final"
+ },
+ {
+  "marco": "f_d_semanas",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1874,
+  "ronda": "final",
+  "titulo": "Semanas y meses, final"
+ },
+ {
+  "marco": "f_d_kpis",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1621,
+  "ronda": "final",
+  "titulo": "KPIs, final"
+ },
+ {
+  "marco": "f_d_efect",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1594,
+  "ronda": "final",
+  "titulo": "Efectividad, final",
+  "sustituido_por": "e_d_efect"
+ },
+ {
+  "marco": "f_d_confirmar",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1041,
+  "ronda": "final",
+  "titulo": "Pedidos por confirmar, final",
+  "sustituido_por": "e_d_confirmar"
+ },
+ {
+  "marco": "e_d_inicio",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1515,
+  "ronda": "etapa 0",
+  "titulo": "Inicio de Dirección, etapa 0"
+ },
+ {
+  "marco": "e_d_inicio_anio",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1515,
+  "ronda": "etapa 0",
+  "titulo": "Inicio de Dirección, vista del año, etapa 0"
+ },
+ {
+  "marco": "e_d_comova",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1516,
+  "ronda": "etapa 0",
+  "titulo": "Cómo va cada una, etapa 0"
+ },
+ {
+  "marco": "e_d_lunes",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1405,
+  "ronda": "etapa 0",
+  "titulo": "Revisión del lunes, etapa 0"
+ },
+ {
+  "marco": "e_d_efect",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1594,
+  "ronda": "etapa 0",
+  "titulo": "Efectividad, etapa 0"
+ },
+ {
+  "marco": "e_d_confirmar",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1041,
+  "ronda": "etapa 0",
+  "titulo": "Pedidos por confirmar, etapa 0"
+ },
+ {
+  "marco": "e_d_recursos",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1252,
+  "ronda": "etapa 0",
+  "titulo": "Recursos, materiales de venta, etapa 0"
+ },
+ {
+  "marco": "e_d_donde",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1556,
+  "ronda": "etapa 0",
+  "titulo": "Recursos, dónde nos venden, etapa 0"
+ },
+ {
+  "marco": "e_d_premios",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1180,
+  "ronda": "etapa 0",
+  "titulo": "Recursos, premios, etapa 0"
+ },
+ {
+  "marco": "e_d_buzon",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1063,
+  "ronda": "etapa 0",
+  "titulo": "Buzón de Dirección, etapa 0"
+ },
+ {
+  "marco": "e_d_ajustes",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1867,
+  "ronda": "etapa 0",
+  "titulo": "Ajustes, etapa 0"
+ },
+ {
+  "marco": "e_d_regmenu",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1249,
+  "ronda": "etapa 0",
+  "titulo": "Registrar en computadora, el menú, etapa 0"
+ },
+ {
+  "marco": "e_d_regpanel",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1573,
+  "ronda": "etapa 0",
+  "titulo": "Registrar en computadora, el formulario en el lugar de la ficha, etapa 0"
+ },
+ {
+  "marco": "e_d_st_cargando",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 795,
+  "ronda": "etapa 0",
+  "titulo": "Estado en computadora: cargando, etapa 0"
+ },
+ {
+  "marco": "e_d_st_vacio",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 653,
+  "ronda": "etapa 0",
+  "titulo": "Estado en computadora: nada aquí y ninguna fila elegida, etapa 0"
+ },
+ {
+  "marco": "e_d_st_error",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 653,
+  "ronda": "etapa 0",
+  "titulo": "Estado en computadora: no se pudo cargar, etapa 0"
+ },
+ {
+  "marco": "f_d_viene_emb",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1665,
+  "ronda": "final",
+  "titulo": "Lo que viene, el embudo en dinero, idea nueva"
+ },
+ {
+  "marco": "f_d_viene",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1424,
+  "ronda": "final",
+  "titulo": "Lo que viene, semana por semana, idea nueva"
+ },
+ {
+  "marco": "f_d_lunes",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1371,
+  "ronda": "final",
+  "titulo": "Revisión del lunes, final",
+  "sustituido_por": "e_d_lunes"
+ },
+ {
+  "marco": "f_d_plan",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 883,
+  "ronda": "final",
+  "titulo": "Plan de 90 días, final"
+ },
+ {
+  "marco": "f_d_eventos",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 955,
+  "ronda": "final",
+  "titulo": "Eventos, final"
+ },
+ {
+  "marco": "f_d_estrategia",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1626,
+  "ronda": "final",
+  "titulo": "Promociones y estrategia, final"
+ }
+]

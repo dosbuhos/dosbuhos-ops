@@ -1,0 +1,326 @@
+# Final pass library for the Spark redesign: phone and computer primitives.
+from lib import *
+
+ICONS.update({
+    'menu': 'M4 7h16M4 12h16M4 17h16',
+    'plan': 'M9 11.5l2.2 2.2L15.5 9.4M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z',
+    'nowifi': 'M4 4l16 16M8.5 12.8a5.5 5.5 0 0 1 3-1.2M5 9.4a11 11 0 0 1 3.4-2.2M12 7a11 11 0 0 1 7 2.4M14.6 11.9a5.5 5.5 0 0 1 1 .9M12 17h.01',
+})
+BR = '#5c5b57'      # rule on the dark band
+REDL = '#e3c6bd'; AMBL = '#e8d3a8'; GRNL = '#c5dcc2'
+CHEV = '#8d877b'    # chevrons on beige (3.4:1)
+BCHEV = '#aaa59a'   # chevrons on the band (3.9:1)
+FIELD = '#b9b2a4'
+
+TPL = '''<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>%(title)s</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;family=Bodoni+Moda:opsz,wght@6..96,400..900&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+h1,h2,h3,p,ul,ol{margin:0}
+button{font:inherit;cursor:pointer}
+a{color:%(acc)s}a:hover{color:#5a1626}
+svg{flex:none}
+.num{font-variant-numeric:tabular-nums}
+::placeholder{color:#655f56;opacity:1}
+</style>
+</helmet>
+<div style="%(root)s">
+%(body)s
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":%(w)s,"height":__PH__}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
+'''
+BASE = (f"font-family: Archivo, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; line-height: 1.45; color: {INK}; "
+        f"background: {GROUND}; font-variation-settings: 'wdth' 100; -webkit-font-smoothing: antialiased;")
+
+
+def pdoc(title, body):
+    # Phone frame: fixed 390 wide, as tall as its content (the builder fills __H__ and __PH__).
+    root = BASE + ' width: 390px; min-height: __H__px; display: flex; flex-direction: column; position: relative;'
+    return TPL % {'title': title, 'acc': ACC, 'root': root, 'body': body, 'w': 390}
+
+
+def ddoc(title, body, w=1366):
+    # Computer page: fluid, fills its frame.
+    root = BASE + ' width: 100%; min-height: 100%;'
+    return TPL % {'title': title, 'acc': ACC, 'root': root, 'body': body, 'w': w}
+
+
+def bdoc(title, body, w):
+    # Fixed board (map).
+    root = BASE + f' width: {w}px; min-height: __H__px;'
+    return TPL % {'title': title, 'acc': ACC, 'root': root, 'body': body, 'w': w}
+
+
+def sbar(pct, pace=None, color=ACC, track=RULE, h=6, pace_color=INK):
+    p = (f'<span style="position: absolute; left: {pace}%; top: -3px; bottom: -3px; width: 2px; background: {pace_color};"></span>'
+         if pace is not None else '')
+    return (f'<span style="display: block; position: relative; height: {h}px; border-radius: 3px; background: {track};">'
+            f'<span style="display: block; width: {min(pct, 100)}%; height: 100%; border-radius: 3px; background: {color};"></span>{p}</span>')
+
+
+# ---------------- Phone ----------------
+def p_top(buzon=1):
+    right = icon_btn('search', 'Buscar cuenta o material') + icon_btn('bell', 'Buzón', buzon) + icon_btn('menu', 'Más secciones')
+    return (f'<header style="background: {TOP}; color: {BANDTXT}; display: flex; align-items: center; justify-content: space-between; '
+            f'min-height: 56px; padding: 0 4px 0 16px;">{logo(21)}<div style="display: flex; align-items: center;">{right}</div></header>')
+
+
+def p_nav(active, role='rep'):
+    items = [('Inicio', 'home'), ('Cuentas', 'users'), ('Ventas', 'chart'), ('Recursos', 'doc') if role == 'rep' else ('Plan', 'plan')]
+    out = ''.join(
+        f'<a href="#" {"aria-current=\"page\" " if n == active else ""}style="flex: 1; min-height: 56px; display: flex; flex-direction: column; '
+        f'align-items: center; justify-content: center; gap: 3px; color: {ACC if n == active else MUTED}; font-size: 12.5px; '
+        f'font-weight: {700 if n == active else 550}; text-decoration: none;">{ic(i, 22)}{n}</a>' for n, i in items)
+    return (f'<nav aria-label="Secciones" style="display: flex; background: {GROUND}; border-top: 1px solid {RULE}; '
+            f'padding: 4px 6px 10px;">{out}</nav>')
+
+
+def p_foot(active, role='rep', fab=True):
+    # One round plus in the same corner of every screen with the bottom bar: it always opens the Registrar sheet.
+    f = ''
+    if fab:
+        f = (f'<div style="display: flex; justify-content: flex-end; padding: 0 16px 10px; pointer-events: none;">'
+             f'<button type="button" aria-label="Registrar" style="pointer-events: auto; width: 56px; height: 56px; border-radius: 50%; border: 0; '
+             f'background: {ACC}; color: #fff; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(38,31,26,.28);">{ic("plus", 26, "#fff", 2.2)}</button></div>')
+    return f'<div style="margin-top: auto; position: sticky; bottom: 0; padding-top: 14px;">{f}{p_nav(active, role)}</div>'
+
+
+def p_band(*parts, pb=4):
+    return (f'<section style="background: {BAND}; color: {BANDTXT}; padding: 12px 16px {pb}px; display: flex; flex-direction: column; '
+            f'gap: 10px;">{"".join(parts)}</section>')
+
+
+def p_title(text, kicker='', right='', size=27):
+    k = f'<p style="font-size: 14px; color: {BANDMUTED};">{kicker}</p>' if kicker else ''
+    return (f'<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 8px;">'
+            f'<div style="min-width: 0;">{k}{serif_h1(text, size)}</div>{right}</div>')
+
+
+def p_tabs(items, active):
+    # Page tabs on the phone: all of them fit in 390, in the narrower cut of the same typeface. Nothing scrolls sideways.
+    out = ''.join(
+        f'<button type="button" {"aria-current=\"page\" " if t == active else ""}style="min-height: 44px; min-width: 44px; padding: 0 1px; border: 0; '
+        f'border-bottom: 3px solid {BANDTXT if t == active else "transparent"}; background: transparent; color: {BANDTXT if t == active else "#b9b2a4"}; '
+        f'font-weight: {700 if t == active else 550}; font-size: 14.5px; font-variation-settings: \'wdth\' 88; white-space: nowrap;">{t}</button>' for t in items)
+    return (f'<div><nav style="display: flex; justify-content: {"space-between" if len(items) > 3 else "flex-start"}; gap: {8 if len(items) > 3 else 20}px;">{out}</nav>'
+            f'<div style="border-top: 1px solid {BR};"></div></div>')
+
+
+def p_stats(rows, flush=True):
+    return f'<div style="margin-top: {"-10px" if flush else "0"};">{rows}</div>'
+
+
+def p_stat(label, value, sub='', pct=None, pace=None, tone=None, first=False):
+    col = {'r': '#f2a493', 'a': '#e8c37a', 'g': '#9fd0a8', None: BANDTXT}[tone]
+    b = f'<span style="display: block; margin-top: 8px;">{sbar(pct, pace, ROSE, BR, 5, BANDTXT)}</span>' if pct is not None else ''
+    s = f'<span style="display: block; font-size: 13.5px; color: {BANDMUTED}; margin-top: 5px; line-height: 1.35;">{sub}</span>' if sub else ''
+    return (f'<button type="button" style="display: block; width: 100%; text-align: left; border: 0; border-top: {"0" if first else "1px solid " + BR}; '
+            f'background: transparent; color: {BANDTXT}; padding: 10px 0 11px; min-height: 48px;">'
+            f'<span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px;">'
+            f'<span style="font-size: 14px; color: {BANDMUTED}; font-weight: 600;">{label}</span>'
+            f'<span style="display: inline-flex; align-items: center; gap: 2px; white-space: nowrap;">'
+            f'<span class="num" style="font-size: 20px; font-weight: 700; line-height: 1.1; color: {col};">{value}</span>{ic("right", 16, BCHEV)}</span></span>{b}{s}</button>')
+
+
+def p_hero(label, value, sub=''):
+    return (f'<div><p style="font-size: 13.5px; color: {BANDMUTED}; font-weight: 600;">{label}</p>'
+            f'<p class="num" style="font-size: 42px; font-weight: 700; line-height: 1.05; letter-spacing: -0.015em;">{value}</p>'
+            + (f'<p style="font-size: 14px; color: {BANDMUTED}; margin-top: 3px;">{sub}</p>' if sub else '') + '</div>')
+
+
+def p_h2(text, right=''):
+    return (f'<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px;">'
+            f'<h2 style="font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px;">{text}</h2>{right}</div>')
+
+
+def p_count(t):
+    return f'<span class="num" style="color: {MUTED}; font-size: 14px;">{t}</span>'
+
+
+def p_link(t):
+    return f'<a href="#" style="display: inline-flex; align-items: center; justify-content: flex-end; min-height: 44px; min-width: 44px; font-weight: 650;">{t}</a>'
+
+
+def p_sec(title, right='', body='', top=18):
+    return f'<section style="padding: {top}px 16px 0;">{p_h2(title, right)}<div>{body}</div></section>'
+
+
+def p_row(title, sub='', right='', line=True, extra='', rule=RULE):
+    return (f'<button type="button" style="width: 100%; text-align: left; border: 0; border-bottom: {"1px solid " + rule if line else "0"}; '
+            f'background: transparent; color: {INK}; padding: 11px 0; display: flex; align-items: flex-start; gap: 10px; min-height: 56px;">'
+            f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; align-items: flex-start;">'
+            f'<span style="font-weight: 700; font-size: 15.5px; line-height: 1.3;">{title}</span>'
+            + (f'<span style="color: {MUTED}; font-size: 14px; line-height: 1.38;">{sub}</span>' if sub else '') + extra +
+            f'</span><span style="display: flex; align-items: center; gap: 2px; padding-top: 1px;">{right}{ic("right", 18, CHEV)}</span></button>')
+
+
+def p_block(title, n, rows, kind='r', note=''):
+    bg, bd = (REDT, REDL) if kind == 'r' else (AMBT, AMBL)
+    nt = f'<p style="font-size: 13.5px; color: {MUTED}; margin-top: 2px;">{note}</p>' if note else ''
+    return (f'<section style="margin: 16px 16px 0; border: 1px solid {bd}; background: {bg}; border-radius: 12px; padding: 10px 14px 2px;">'
+            f'<h2 style="font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px;">{title} {chip(str(n), kind)}</h2>{nt}{rows}</section>')
+
+
+def p_check(t, sub, due, k='n', p='Normal', tags='', line=True, rule=RULE):
+    ring = ACC if p == 'Alta' else '#8d877b'
+    pr = chip('Alta', 'acc') if p == 'Alta' else (chip('Baja', 'n') if p == 'Baja' else '')
+    return (f'<div style="display: flex; align-items: flex-start; gap: 6px; border-bottom: {"1px solid " + rule if line else "0"}; padding: 8px 0;">'
+            f'<button type="button" aria-label="Marcar hecha: {t}" style="width: 44px; height: 44px; margin: -4px 0 0 -10px; border: 0; '
+            f'background: transparent; display: grid; place-items: center; flex: none;">'
+            f'<span style="width: 24px; height: 24px; border-radius: 50%; border: 2px solid {ring}; display: block;"></span></button>'
+            f'<button type="button" style="flex: 1; min-width: 0; border: 0; background: transparent; text-align: left; padding: 4px 0 2px; '
+            f'color: {INK}; min-height: 44px;"><span style="display: block; font-weight: 650; font-size: 15.5px; line-height: 1.3;">{t}</span>'
+            + (f'<span style="display: block; font-size: 13.5px; color: {MUTED}; margin-top: 2px;">{sub}</span>' if sub else '')
+            + f'<span style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;">{pr}{chip(due, k)}{tags}</span></button></div>')
+
+
+def p_chips(items, active, pad='14px 16px 2px'):
+    # items: (label, count, colour of the count)
+    out = ''.join(
+        f'<button type="button" {"aria-pressed=\"true\" " if l == active else ""}style="min-height: 44px; padding: 0 9px; flex: 1 1 auto; '
+        f'justify-content: center; border-radius: 10px; border: 1px solid {INK if l == active else "#c9c2b2"}; '
+        f'background: {INK if l == active else "transparent"}; color: {"#f6f4ee" if l == active else INK}; font-weight: 650; font-size: 14.5px; '
+        f'white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;">{l}'
+        f'<span class="num" style="font-size: 13px; font-weight: 700; color: {"#f6f4ee" if l == active else c};">{n}</span></button>'
+        for l, n, c in items)
+    return f'<div style="display: flex; flex-wrap: wrap; gap: 6px; padding: {pad};">{out}</div>'
+
+
+def p_hint(t):
+    return f'<p style="font-size: 13.5px; color: {MUTED}; padding: 8px 16px 0;">{t}</p>'
+
+
+def p_yr(label, value, sub='', pct=None, pace=None, tone=None, line=True):
+    # One number of the year on the light ground: name and value on a line, the bar, then what it means across the full width. Opens its screen.
+    col = {'g': GRN, 'r': RED, None: INK}[tone]
+    b = f'<span style="display: block; margin-top: 8px;">{sbar(pct, pace, ACC, RULE, 6, INK)}</span>' if pct is not None else ''
+    s = f'<span style="display: block; font-size: 13.5px; color: {MUTED}; margin-top: 5px; line-height: 1.35;">{sub}</span>' if sub else ''
+    return (f'<button type="button" style="display: block; width: 100%; text-align: left; border: 0; border-bottom: {"1px solid " + RULE if line else "0"}; '
+            f'background: transparent; color: {INK}; padding: 11px 0 12px; min-height: 56px;">'
+            f'<span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px;">'
+            f'<span style="font-size: 14px; color: {MUTED}; font-weight: 600;">{label}</span>'
+            f'<span style="display: inline-flex; align-items: center; gap: 2px; white-space: nowrap;">'
+            f'<span class="num" style="font-size: 18px; font-weight: 700; line-height: 1.1; color: {col};">{value}</span>{ic("right", 16, CHEV)}</span></span>{b}{s}</button>')
+
+
+def p_kv(k, v, sub='', line=True, sub_color=MUTED):
+    s = f'<span style="display: block; font-size: 13px; color: {sub_color}; font-weight: {650 if sub_color != MUTED else 400};">{sub}</span>' if sub else ''
+    return (f'<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; '
+            f'border-bottom: {"1px solid " + RULE if line else "0"};"><span style="font-size: 14px; color: {MUTED};">{k}</span>'
+            f'<span style="text-align: right; font-weight: 650;">{v}{s}</span></div>')
+
+
+def p_sheet(label, inner, under=64):
+    return (f'<div style="background: rgba(28,26,24,.55); flex: 1; display: flex; flex-direction: column;">'
+            f'<div aria-hidden="true" style="height: {under}px;"></div>'
+            f'<section role="dialog" aria-label="{label}" style="background: {GROUND}; border-radius: 18px 18px 0 0; flex: 1; display: flex; flex-direction: column;">'
+            f'<div style="display: flex; justify-content: center; padding-top: 8px;"><span style="width: 40px; height: 5px; border-radius: 3px; background: #c9c2b2;"></span></div>'
+            f'{inner}</section></div>')
+
+
+def sheet_head(kicker, title, sub='', size=24):
+    k = f'<p style="font-size: 13px; color: {MUTED}; font-weight: 650;">{kicker}</p>' if kicker else ''
+    s = f'<p style="font-size: 14px; color: {MUTED}; margin-top: 3px;">{sub}</p>' if sub else ''
+    return (f'<div style="padding: 4px 4px 0 16px; display: flex; align-items: flex-start; gap: 8px;">'
+            f'<div style="flex: 1; min-width: 0; padding-top: 8px;">{k}<h1 style="font-family: {SERIF}; font-weight: 500; font-size: {size}px; '
+            f'line-height: 1.15;">{title}</h1>{s}</div>{icon_btn("x", "Cerrar", color=INK)}</div>')
+
+
+def p_bars(rows, total, fmt='${:,}', w1=104, w3=72):
+    # label | bar | value, one colour: magnitude only
+    return '<div style="display: flex; flex-direction: column; gap: 10px;">' + ''.join(
+        f'<div style="display: grid; grid-template-columns: {w1}px 1fr {w3}px; align-items: center; gap: 10px; font-size: 14px;">'
+        f'<span style="color: {MUTED};">{a}</span>{sbar(round(v / total * 100), color=ACC, h=10)}'
+        f'<span class="num" style="text-align: right; font-weight: 650;">{fmt.format(v)}</span></div>' for a, v in rows) + '</div>'
+
+
+# ---------------- Computer ----------------
+NAV = ['Inicio', 'Cuentas', 'Prospectos', 'Ventas', 'Plan', 'Recursos']
+
+
+def d_top(active):
+    nav = ''.join(
+        f'<a href="#" {"aria-current=\"page\" " if n == active else ""}style="min-height: 60px; display: inline-flex; align-items: center; '
+        f'padding: 0 2px; border-bottom: 3px solid {BANDTXT if n == active else "transparent"}; color: {BANDTXT if n == active else "#b9b2a4"}; '
+        f'font-weight: {700 if n == active else 550}; text-decoration: none; white-space: nowrap;">{n}</a>' for n in NAV)
+    return (f'<header style="background: {TOP}; color: {BANDTXT}; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 28px; padding: 0 24px; min-height: 60px;">'
+            f'{logo(22)}<nav style="display: flex; gap: 22px; flex: 1; overflow-x: auto;">{nav}</nav>'
+            f'<div style="display: flex; align-items: center; gap: 6px;">{icon_btn("search", "Buscar cuenta o material")}{icon_btn("bell", "Buzón", 4)}'
+            f'<button type="button" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 0; background: {ACC}; color: #fff; '
+            f'font-weight: 650; display: inline-flex; align-items: center; gap: 6px;">{ic("plus", 18)}Registrar</button>'
+            f'<span style="margin-left: 8px; font-size: 13.5px; color: #b9b2a4; white-space: nowrap;">Eric · Dirección</span></div></header>')
+
+
+def d_stat(label, value, sub, pct=None, pace=None, color=ROSE, link=None, tone=None):
+    col = {'r': '#f2a493', 'a': '#e8c37a', 'g': '#9fd0a8', None: BANDTXT}[tone]
+    b = f'<span style="display: block;">{sbar(pct, pace, color, BR, 6, BANDTXT)}</span>' if pct is not None else ''
+    return (f'<button type="button" style="text-align: left; border: 0; background: transparent; color: {BANDTXT}; padding: 0; '
+            f'display: flex; flex-direction: column; gap: 6px; min-width: 0; width: 100%;">'
+            f'<span style="font-size: 13px; color: {BANDMUTED}; font-weight: 600; display: inline-flex; align-items: center; gap: 3px;">{label}{ic("right", 14, BCHEV)}</span>'
+            f'<span class="num" style="font-size: 30px; font-weight: 700; line-height: 1.05; letter-spacing: -0.01em; color: {col};">{value}</span>{b}'
+            f'<span style="font-size: 13.5px; color: {BANDMUTED}; line-height: 1.4;">{sub}</span></button>')
+
+
+# ---------------- Small chart: one count per month of the year (new clients). One series, each bar labelled, no legend. ----------------
+MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+
+
+def mes_bars(vals, what='Clientes nuevos por mes en 2026', dark=True, h=26):
+    mx_ = max(vals) or 1
+    fg, mu, col, base = (BANDTXT, BANDMUTED, ROSE, BR) if dark else (INK, MUTED, ACC, RULE)
+    said = ', '.join(f'{MESES[i]} {v}' for i, v in enumerate(vals) if v) or 'ninguno'
+    cols = ''.join(
+        f'<span style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-width: 0;">'
+        f'<span class="num" style="font-size: 12px; font-weight: 700; color: {fg}; line-height: 1; visibility: {"visible" if v else "hidden"};">{v}</span>'
+        f'<span style="width: 100%; max-width: 12px; height: {max(2, round(v / mx_ * h))}px; border-radius: 2px 2px 0 0; background: {col if v else base};"></span>'
+        f'<span style="font-size: 12px; color: {mu}; line-height: 1;">{MESES[i][0].upper()}</span></span>' for i, v in enumerate(vals))
+    return (f'<span role="img" aria-label="{what}: {said}." style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; '
+            f'height: {h + 32}px;">{cols}</span>')
+
+
+def p_stat_x(label, value, sub, extra, first=False):
+    # A phone band stat that carries a small chart under its line.
+    return (f'<button type="button" style="display: block; width: 100%; text-align: left; border: 0; border-top: {"0" if first else "1px solid " + BR}; '
+            f'background: transparent; color: {BANDTXT}; padding: 10px 0 11px; min-height: 48px;">'
+            f'<span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px;">'
+            f'<span style="font-size: 14px; color: {BANDMUTED}; font-weight: 600;">{label}</span>'
+            f'<span style="display: inline-flex; align-items: center; gap: 2px; white-space: nowrap;">'
+            f'<span class="num" style="font-size: 20px; font-weight: 700; line-height: 1.1;">{value}</span>{ic("right", 16, BCHEV)}</span></span>'
+            f'<span style="display: block; font-size: 13.5px; color: {BANDMUTED}; margin-top: 5px; line-height: 1.35;">{sub}</span>'
+            f'<span style="display: block; margin-top: 8px;">{extra}</span></button>')
+
+
+def d_stat_chart(label, value, chart, sub):
+    # A computer band stat with a small chart beside its number.
+    return (f'<button type="button" style="text-align: left; border: 0; background: transparent; color: {BANDTXT}; padding: 0; '
+            f'display: flex; flex-direction: column; gap: 6px; min-width: 0; width: 100%;">'
+            f'<span style="font-size: 13px; color: {BANDMUTED}; font-weight: 600; display: inline-flex; align-items: center; gap: 3px;">{label}{ic("right", 14, BCHEV)}</span>'
+            f'<span style="display: flex; align-items: flex-start; gap: 16px;"><span class="num" style="font-size: 30px; font-weight: 700; line-height: 1.05; letter-spacing: -0.01em;">{value}</span>'
+            f'<span style="flex: 1; min-width: 0; max-width: 200px; margin-top: -8px;">{chart}</span></span>'
+            f'<span style="font-size: 13.5px; color: {BANDMUTED}; line-height: 1.4;">{sub}</span></button>')
+
+
+def p_seg(items, active):
+    # Two views of one block on the phone: one control, full width, 44 px.
+    return ('<div role="group" aria-label="Vista" style="display: flex; padding: 3px; border-radius: 12px; border: 1px solid #b9b2a4; margin-top: 4px;">'
+            + ''.join(f'<button type="button" {"aria-pressed=\"true\" " if t == active else ""}style="flex: 1 1 0; min-height: 44px; border: 0; border-radius: 9px; '
+                      f'background: {INK if t == active else "transparent"}; color: {"#f6f4ee" if t == active else INK}; font-weight: 650; font-size: 15px;">{t}</button>' for t in items) + '</div>')

@@ -1,0 +1,28 @@
+/* What the app adds to spark.css (written by diseno/kit/exporta.py: the fonts and the rules of the frames). Nothing here
+   may change how a frame is painted: diseno/comparar would catch it. Everything hangs from a class on <html> that the
+   exact view of a frame (#/marco/...) does not carry. */
+:focus-visible { outline: 2px solid #7a1f33; outline-offset: 2px; }
+html.vista, html.vista body { background: #f6f4ee; }
+html.vista.tel #app, html.vista.lista #app { max-width: 430px; margin: 0 auto; }
+html.vista.comp #app > .marco { min-width: 1024px; }
+@media (min-width: 900px) { html.vista.lista #app { max-width: 760px; } }
+
+/* the strip over a sample screen */
+.tira { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 16px 0 6px; background: #261f1a; color: #c9c4b7; font: 600 13.5px/1.2 Archivo, 'Helvetica Neue', Arial, sans-serif; border-bottom: 1px solid #5c5b57; }
+.tira a { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 10px 0 4px; color: #f1ecdf; text-decoration: none; font-weight: 650; }
+.tira a:hover { color: #fff; }
+
+/* the list of screens */
+.gal-top { background: #261f1a; color: #f1ecdf; display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 16px; }
+.gal-top span { font-size: 13.5px; color: #c9c4b7; }
+.gal-banda { background: #444340; color: #f1ecdf; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.gal-banda .k { font-size: 14px; color: #c9c4b7; }
+.gal-banda .t { font-size: 14.5px; color: #c9c4b7; line-height: 1.45; }
+.gal-banda a { color: #f1ecdf; font-weight: 650; display: inline-flex; align-items: center; min-height: 44px; }
+.gal-sec { padding: 18px 16px 0; }
+.gal-sec:last-child { padding-bottom: 40px; }
+.gal-sec h2 { font-size: 17px; font-weight: 700; display: flex; align-items: baseline; justify-content: space-between; min-height: 36px; }
+.gal-sec h2 small { font-size: 14px; font-weight: 400; color: #655f56; }
+.fila { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 0; border-bottom: 1px solid #dcd6c8; color: #1c1a18; text-decoration: none; font-weight: 650; font-size: 15.5px; line-height: 1.3; }
+.fila:hover { color: #7a1f33; }
+.fila span { flex: 1; min-width: 0; }

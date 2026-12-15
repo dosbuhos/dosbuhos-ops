@@ -1,3 +1,6 @@
 node_modules
 .wrangler
 .dev.vars
+diseno/kit/out/
+diseno/comparar/dif-*.png
+diseno/ref/_prueba/

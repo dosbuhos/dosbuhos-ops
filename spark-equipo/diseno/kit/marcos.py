@@ -1,0 +1,36 @@
+# Every app screen drawn on the canvas, by frame name: f_ is the approved Final round, e_ the stage 0 round that completes
+# it (an e_ frame replaces the f_ frame of the same screen). _p_ frames are the phone, _d_ frames the computer.
+import fp2, fd2, fd, fe, fq, fc, ff, fs
+
+PHONES = {
+    'f_p_inicio': lambda: fp2.inicio(), 'f_p_inicio_ok': lambda: fp2.inicio(clear=True), 'f_p_menu': lambda: fp2.menu(),
+    'f_p_tareas': lambda: fp2.tareas(), 'f_p_tarea': lambda: fp2.tarea(),
+    'f_p_seg': lambda: fp2.seguimiento(), 'f_p_ficha': lambda: fp2.ficha(), 'f_p_ficha_ok': lambda: fp2.ficha(saved=True),
+    'f_p_regmenu': lambda: fp2.registrar_menu(), 'f_p_reg': lambda: fp2.registrar(), 'f_p_reg_err': lambda: fp2.registrar(error=True),
+    'f_p_comova': lambda: fp2.como_va(), 'f_p_directorio': lambda: fp2.directorio(), 'f_p_ventas': lambda: fp2.ventas(), 'f_p_kpis': lambda: fp2.kpis(),
+    'f_p_recursos': lambda: fp2.recursos(), 'f_p_buzon': lambda: fp2.buzon(),
+    'f_p_dir_inicio': lambda: fp2.dir_inicio(), 'f_p_dir_menu': lambda: fp2.menu('dir'), 'f_p_lead': lambda: fp2.lead_nuevo(),
+    'f_p_viene': lambda: fp2.viene(), 'f_p_dir_regmenu': lambda: fp2.registrar_menu('dir'),
+    # stage 0 (e_): new versions wait on the canvas page 'Etapa 0' until Eric approves them
+    'e_p_inicio': lambda: fp2.inicio(e0=True), 'e_p_inicio_ok': lambda: fp2.inicio(True, e0=True), 'e_p_comova': lambda: fp2.como_va(e0=True),
+    'e_p_ventas': lambda: fp2.ventas(e0=True), 'e_p_kpis': lambda: fp2.kpis(e0=True), 'e_p_efect': lambda: fe.p_efect(),
+    'e_p_dir_inicio': lambda: fp2.dir_inicio(e0=True), 'e_p_dir_inicio_anio': lambda: fp2.dir_inicio(e0=True, vista='anio'), 'e_p_menu': lambda: fp2.menu(e0=True),
+    'e_p_cobranza': fq.cobranza, 'e_p_semanas': fq.semanas, 'e_p_confirmar': fq.confirmar,
+    'e_p_dir_leads': fq.dir_leads, 'e_p_lead_ficha': fq.lead_ficha, 'e_p_zonas': fq.zonas, 'e_p_dir_zonas': fq.dir_zonas, 'e_p_dir_usa': fq.dir_usa,
+    'e_p_distrib': fq.distribuidores, 'e_p_prosp_ficha': fq.prospecto_ficha,
+    'e_p_eventos': fq.eventos, 'e_p_estrategia': fq.estrategia, 'e_p_dir_lunes': fq.dir_lunes, 'e_p_dir_plan': fq.dir_plan, 'e_p_dir_viene': fq.dir_viene,
+    'e_p_f_reasignar': ff.reasignar, 'e_p_f_tiempo': ff.tiempo, 'e_p_f_confirmar': ff.confirmar, 'e_p_f_verificar': ff.verificar, 'e_p_f_cuenta_nueva': ff.cuenta_nueva, 'e_p_f_cuenta_editar': ff.cuenta_editar, 'e_p_f_cobro': ff.cobro, 'e_p_f_valor': ff.valor, 'e_p_f_encuesta': ff.encuesta, 'e_p_f_lead_tarea': ff.lead_tarea, 'e_p_f_lead_noaplica': ff.lead_noaplica, 'e_p_f_lead_contacte': ff.lead_contacte, 'e_p_f_tarea': ff.tarea, 'e_p_f_compromiso': ff.compromiso, 'e_p_f_compromiso_hecho': ff.compromiso_hecho, 'e_p_f_lunes_numero': ff.lunes_numero, 'e_p_f_meta': ff.meta, 'e_p_f_promo': ff.promo, 'e_p_f_promo_doc': ff.promo_doc, 'e_p_f_evento_pedir': ff.evento_pedir, 'e_p_f_evento_autorizar': ff.evento_autorizar, 'e_p_f_evento_no': ff.evento_no, 'e_p_f_evento_cerrar': ff.evento_cerrar, 'e_p_f_pregunta': ff.pregunta, 'e_p_f_material': ff.material, 'e_p_f_registrar_mas': ff.registrar_mas,
+    'e_p_cobro_ficha': fs.cobro_ficha, 'e_p_dir_evento': fs.dir_evento, 'e_p_dir_ajustes': fs.dir_ajustes,
+    'e_p_st_cargando': fs.st_cargando, 'e_p_st_vacio': fs.st_vacio, 'e_p_st_error': fs.st_error, 'e_p_st_sinsenal': fs.st_sinsenal, 'e_p_st_largo': fs.st_largo,
+}
+DESKS = {
+    'f_d_inicio': fd2.inicio, 'f_d_tareas': fd2.tareas, 'f_d_seg': fd2.seguimiento, 'f_d_comova': fd2.como_va, 'f_d_directorio': fd2.directorio,
+    'f_d_cobranza': fd2.cobranza, 'f_d_leads': fd2.leads, 'f_d_zonas': fd2.zonas, 'f_d_prospectos': fd2.prospectos, 'f_d_usa': fd2.usa, 'f_d_distrib': fd2.distribuidores,
+    'f_d_ventas': fd2.ventas, 'f_d_semanas': fd2.semanas, 'f_d_kpis': fd2.kpis, 'f_d_efect': fd2.efectividad, 'f_d_confirmar': fd2.confirmar,
+    'e_d_inicio': lambda: fd.inicio(e0=True), 'e_d_inicio_anio': lambda: fd.inicio(e0=True, vista='anio'), 'e_d_comova': fe.como_va2,
+    'e_d_lunes': lambda: fd2.lunes(e0=True), 'e_d_efect': lambda: fd2.efectividad(e0=True),
+    'e_d_confirmar': lambda: fd2.confirmar(e0=True), 'e_d_recursos': fc.recursos, 'e_d_donde': fc.donde, 'e_d_premios': fc.premios, 'e_d_buzon': fc.buzon, 'e_d_ajustes': fc.ajustes,
+    'e_d_regmenu': fc.registrar_menu, 'e_d_regpanel': fc.registrar_panel,
+    'e_d_st_cargando': fs.d_st_cargando, 'e_d_st_vacio': fs.d_st_vacio, 'e_d_st_error': fs.d_st_error,
+    'f_d_viene_emb': fd2.viene_embudo, 'f_d_viene': fd2.lo_que_viene, 'f_d_lunes': fd2.lunes, 'f_d_plan': fd2.plan, 'f_d_eventos': fd2.eventos, 'f_d_estrategia': fd2.estrategia,
+}

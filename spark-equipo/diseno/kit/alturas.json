@@ -1,0 +1,486 @@
+{
+ "f_p_inicio": [
+  390,
+  1745
+ ],
+ "f_p_inicio_ok": [
+  390,
+  1068
+ ],
+ "f_p_menu": [
+  390,
+  844
+ ],
+ "f_p_tareas": [
+  390,
+  1781
+ ],
+ "f_p_tarea": [
+  390,
+  844
+ ],
+ "f_p_seg": [
+  390,
+  1047
+ ],
+ "f_p_ficha": [
+  390,
+  1487
+ ],
+ "f_p_ficha_ok": [
+  390,
+  844
+ ],
+ "f_p_regmenu": [
+  390,
+  844
+ ],
+ "f_p_reg": [
+  390,
+  1052
+ ],
+ "f_p_reg_err": [
+  390,
+  1132
+ ],
+ "f_p_comova": [
+  390,
+  1948
+ ],
+ "f_p_directorio": [
+  390,
+  1507
+ ],
+ "f_p_ventas": [
+  390,
+  2073
+ ],
+ "f_p_kpis": [
+  390,
+  1915
+ ],
+ "f_p_recursos": [
+  390,
+  1237
+ ],
+ "f_p_buzon": [
+  390,
+  1105
+ ],
+ "f_p_dir_inicio": [
+  390,
+  1682
+ ],
+ "f_p_dir_menu": [
+  390,
+  844
+ ],
+ "f_p_lead": [
+  390,
+  844
+ ],
+ "f_d_inicio": [
+  1366,
+  1249
+ ],
+ "f_d_tareas": [
+  1366,
+  1062
+ ],
+ "f_d_seg": [
+  1366,
+  1428
+ ],
+ "f_d_comova": [
+  1366,
+  1422
+ ],
+ "f_d_directorio": [
+  1366,
+  1688
+ ],
+ "f_d_cobranza": [
+  1366,
+  1067
+ ],
+ "f_d_leads": [
+  1366,
+  1064
+ ],
+ "f_d_zonas": [
+  1366,
+  1401
+ ],
+ "f_d_prospectos": [
+  1366,
+  1430
+ ],
+ "f_d_distrib": [
+  1366,
+  1304
+ ],
+ "f_d_ventas": [
+  1366,
+  2323
+ ],
+ "f_d_semanas": [
+  1366,
+  1874
+ ],
+ "f_d_kpis": [
+  1366,
+  1621
+ ],
+ "f_d_efect": [
+  1366,
+  1594
+ ],
+ "f_d_confirmar": [
+  1366,
+  1041
+ ],
+ "f_d_lunes": [
+  1366,
+  1371
+ ],
+ "f_d_plan": [
+  1366,
+  883
+ ],
+ "f_d_eventos": [
+  1366,
+  955
+ ],
+ "f_d_estrategia": [
+  1366,
+  1626
+ ],
+ "f_d_viene": [
+  1366,
+  1424
+ ],
+ "f_b_donde": [
+  1100,
+  1601
+ ],
+ "f_b_quien": [
+  1240,
+  1046
+ ],
+ "f_d_usa": [
+  1366,
+  1314
+ ],
+ "f_p_viene": [
+  390,
+  1333
+ ],
+ "f_p_dir_regmenu": [
+  390,
+  844
+ ],
+ "f_d_viene_emb": [
+  1366,
+  1665
+ ],
+ "e_p_inicio": [
+  390,
+  2378
+ ],
+ "e_p_inicio_ok": [
+  390,
+  1603
+ ],
+ "e_p_comova": [
+  390,
+  2119
+ ],
+ "e_p_ventas": [
+  390,
+  2156
+ ],
+ "e_p_kpis": [
+  390,
+  2072
+ ],
+ "e_p_efect": [
+  390,
+  1675
+ ],
+ "e_d_inicio": [
+  1366,
+  1515
+ ],
+ "e_d_inicio_anio": [
+  1366,
+  1515
+ ],
+ "e_d_comova": [
+  1366,
+  1516
+ ],
+ "e_d_lunes": [
+  1366,
+  1405
+ ],
+ "e_d_efect": [
+  1366,
+  1594
+ ],
+ "e_p_dir_inicio": [
+  390,
+  1924
+ ],
+ "e_p_dir_inicio_anio": [
+  390,
+  2237
+ ],
+ "e_p_menu": [
+  390,
+  844
+ ],
+ "e_p_cobranza": [
+  390,
+  1234
+ ],
+ "e_p_semanas": [
+  390,
+  1885
+ ],
+ "e_p_confirmar": [
+  390,
+  1175
+ ],
+ "e_b_quien": [
+  1240,
+  1069
+ ],
+ "e_p_dir_leads": [
+  390,
+  1282
+ ],
+ "e_p_lead_ficha": [
+  390,
+  927
+ ],
+ "e_p_zonas": [
+  390,
+  1242
+ ],
+ "e_p_dir_zonas": [
+  390,
+  2132
+ ],
+ "e_p_dir_usa": [
+  390,
+  2250
+ ],
+ "e_p_distrib": [
+  390,
+  863
+ ],
+ "e_p_prosp_ficha": [
+  390,
+  960
+ ],
+ "e_p_eventos": [
+  390,
+  1252
+ ],
+ "e_p_estrategia": [
+  390,
+  1473
+ ],
+ "e_p_dir_lunes": [
+  390,
+  3492
+ ],
+ "e_p_dir_plan": [
+  390,
+  1384
+ ],
+ "e_p_dir_viene": [
+  390,
+  1898
+ ],
+ "e_d_confirmar": [
+  1366,
+  1041
+ ],
+ "e_d_recursos": [
+  1366,
+  1252
+ ],
+ "e_d_donde": [
+  1366,
+  1556
+ ],
+ "e_d_premios": [
+  1366,
+  1180
+ ],
+ "e_d_buzon": [
+  1366,
+  1063
+ ],
+ "e_d_ajustes": [
+  1366,
+  1867
+ ],
+ "e_d_regmenu": [
+  1366,
+  1249
+ ],
+ "e_d_regpanel": [
+  1366,
+  1573
+ ],
+ "e_p_f_reasignar": [
+  390,
+  844
+ ],
+ "e_p_f_tiempo": [
+  390,
+  844
+ ],
+ "e_p_f_confirmar": [
+  390,
+  844
+ ],
+ "e_p_f_verificar": [
+  390,
+  844
+ ],
+ "e_p_f_cuenta_nueva": [
+  390,
+  1048
+ ],
+ "e_p_f_cuenta_editar": [
+  390,
+  1572
+ ],
+ "e_p_f_cobro": [
+  390,
+  844
+ ],
+ "e_p_f_valor": [
+  390,
+  844
+ ],
+ "e_p_f_encuesta": [
+  390,
+  844
+ ],
+ "e_p_f_lead_tarea": [
+  390,
+  878
+ ],
+ "e_p_f_lead_noaplica": [
+  390,
+  844
+ ],
+ "e_p_f_lead_contacte": [
+  390,
+  844
+ ],
+ "e_p_f_tarea": [
+  390,
+  1045
+ ],
+ "e_p_f_compromiso": [
+  390,
+  899
+ ],
+ "e_p_f_compromiso_hecho": [
+  390,
+  844
+ ],
+ "e_p_f_lunes_numero": [
+  390,
+  844
+ ],
+ "e_p_f_meta": [
+  390,
+  844
+ ],
+ "e_p_f_promo": [
+  390,
+  1209
+ ],
+ "e_p_f_promo_doc": [
+  390,
+  844
+ ],
+ "e_p_f_evento_pedir": [
+  390,
+  1379
+ ],
+ "e_p_f_evento_autorizar": [
+  390,
+  844
+ ],
+ "e_p_f_evento_no": [
+  390,
+  844
+ ],
+ "e_p_f_evento_cerrar": [
+  390,
+  850
+ ],
+ "e_p_f_pregunta": [
+  390,
+  844
+ ],
+ "e_p_f_material": [
+  390,
+  844
+ ],
+ "e_p_f_registrar_mas": [
+  390,
+  1588
+ ],
+ "e_p_st_sinsenal": [
+  390,
+  1827
+ ],
+ "e_p_st_largo": [
+  390,
+  1020
+ ],
+ "e_d_st_cargando": [
+  1366,
+  795
+ ],
+ "e_d_st_vacio": [
+  1366,
+  653
+ ],
+ "e_d_st_error": [
+  1366,
+  653
+ ],
+ "e_p_cobro_ficha": [
+  390,
+  844
+ ],
+ "e_p_dir_evento": [
+  390,
+  844
+ ],
+ "e_p_dir_ajustes": [
+  390,
+  1985
+ ],
+ "e_p_st_cargando": [
+  390,
+  910
+ ],
+ "e_p_st_vacio": [
+  390,
+  844
+ ],
+ "e_p_st_error": [
+  390,
+  844
+ ]
+}

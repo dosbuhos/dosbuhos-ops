@@ -92,6 +92,17 @@ Plan and events (`public/plan.js`): **Plan** is the 90-day plan, commitments wit
 
 Without `HUB_SECRET` every `/api` route answers 401, so the workers.dev address shows nothing.
 
+## The redesign (preview under /n/)
+
+The redesign approved on the Design canvas is being built next to today's app, in `public/n/`, and reaches the team only
+when Eric names the day. Until then `/n/` opens only for the addresses in the `PREVIEW_EMAILS` var (`src/previa.js`);
+anyone else lands on today's app. How it is kept equal to the approved frames, and the commands, are in
+`diseno/README.md`.
+
+| Route | Who | What |
+|---|---|---|
+| `GET /n/` | the preview list | The new app. Today: every approved screen painted from the canvas sample |
+
 ## Bindings
 - `DB`: D1 `spark-equipo` (activity, orders, invoices, alias, people, meta)
 - `ASSETS`: `public/`

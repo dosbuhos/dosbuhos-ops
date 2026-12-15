@@ -1,0 +1,263 @@
+// Written by diseno/kit/convierte.py from diseno/kit/fl.py: the code that drew the approved frames. Do not edit
+// by hand; change the kit and convert again.
+import * as py from './py.js';
+import { ACC, AMBT, BAND, BANDMUTED, BANDTXT, GRN, GROUND, ICONS, INK, MUTED, RED, REDT, ROSE, RULE, SERIF, TOP, chip, ic, icon_btn, logo, serif_h1 } from './lib.js';
+
+Object.assign(ICONS, { menu: 'M4 7h16M4 12h16M4 17h16', plan: 'M9 11.5l2.2 2.2L15.5 9.4M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z', nowifi: 'M4 4l16 16M8.5 12.8a5.5 5.5 0 0 1 3-1.2M5 9.4a11 11 0 0 1 3.4-2.2M12 7a11 11 0 0 1 7 2.4M14.6 11.9a5.5 5.5 0 0 1 1 .9M12 17h.01' });
+
+export const BR = '#5c5b57';
+
+export const REDL = '#e3c6bd';
+
+export const AMBL = '#e8d3a8';
+
+export const GRNL = '#c5dcc2';
+
+export const CHEV = '#8d877b';
+
+export const BCHEV = '#aaa59a';
+
+export const FIELD = '#b9b2a4';
+
+export const TPL = '<!doctype html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n<title>%(title)s</title>\n<script src="./support.js"></script>\n</head>\n<body>\n<x-dc>\n<helmet>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;family=Bodoni+Moda:opsz,wght@6..96,400..900&amp;display=swap">\n<style>\nbody{margin:0}\n*{box-sizing:border-box}\nh1,h2,h3,p,ul,ol{margin:0}\nbutton{font:inherit;cursor:pointer}\na{color:%(acc)s}a:hover{color:#5a1626}\nsvg{flex:none}\n.num{font-variant-numeric:tabular-nums}\n::placeholder{color:#655f56;opacity:1}\n</style>\n</helmet>\n<div style="%(root)s">\n%(body)s\n</div>\n</x-dc>\n<script type="text/x-dc" data-dc-script data-props=\'{"$preview":{"width":%(w)s,"height":__PH__}}\'>\nclass Component extends DCLogic {\nrenderVals() {\nreturn {};\n}\n}\n</script>\n</body>\n</html>\n';
+
+export const BASE = `font-family: Archivo, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; line-height: 1.45; color: ${INK}; background: ${GROUND}`
+    + `; font-variation-settings: 'wdth' 100; -webkit-font-smoothing: antialiased;`;
+
+export function ddoc(title, body, w = 1366) {
+  const root = BASE + ' width: 100%; min-height: 100%;';
+  return py.mod(TPL, { title: title, acc: ACC, root: root, body: body, w: w });
+}
+
+export function sbar(pct, pace = null, color = ACC, track = RULE, h = 6, pace_color = INK) {
+  const p = (pace != null) ? `<span style="position: absolute; left: ${pace}%; top: -3px; bottom: -3px; width: 2px; background: ${pace_color};"></span>` : '';
+  return `<span style="display: block; position: relative; height: ${h}px; border-radius: 3px; background: ${track};"><span style="display: block; width: `
+    + `${Math.min(pct, 100)}%; height: 100%; border-radius: 3px; background: ${color};"></span>${p}</span>`;
+}
+
+export function p_top(buzon = 1) {
+  const right = icon_btn('search', 'Buscar cuenta o material') + icon_btn('bell', 'Buzón', buzon) + icon_btn('menu', 'Más secciones');
+  return `<header style="background: ${TOP}; color: ${BANDTXT}`
+    + `; display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 4px 0 16px;">${logo(21)}`
+    + `<div style="display: flex; align-items: center;">${right}</div></header>`;
+}
+
+export function p_nav(active, role = 'rep') {
+  const items = [['Inicio', 'home'], ['Cuentas', 'users'], ['Ventas', 'chart'], (role === 'rep') ? ['Recursos', 'doc'] : ['Plan', 'plan']];
+  const out = items.map(([n, i]) => `<a href="#" ${(n === active) ? 'aria-current="page" ' : ''}`
+    + `style="flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: `
+    + `${(n === active) ? ACC : MUTED}; font-size: 12.5px; font-weight: ${(n === active) ? 700 : 550}; text-decoration: none;">${ic(i, 22)}${n}</a>`).join('');
+  return `<nav aria-label="Secciones" style="display: flex; background: ${GROUND}; border-top: 1px solid ${RULE}; padding: 4px 6px 10px;">${out}</nav>`;
+}
+
+export function p_foot(active, role = 'rep', fab = true) {
+  let f;
+  f = '';
+  if (fab) {
+    f = `<div style="display: flex; justify-content: flex-end; padding: 0 16px 10px; pointer-events: none;"><button type="button" aria-label="Registrar" style="pointer-events: auto; width: 56px; height: 56px; border-radius: 50%; border: 0; background: `
+    + `${ACC}; color: #fff; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(38,31,26,.28);">${ic('plus', 26, '#fff', 2.2)}</button></div>`;
+  }
+  return `<div style="margin-top: auto; position: sticky; bottom: 0; padding-top: 14px;">${f}${p_nav(active, role)}</div>`;
+}
+
+export function p_band(parts = [], pb = 4) {
+  return `<section style="background: ${BAND}; color: ${BANDTXT}; padding: 12px 16px ${pb}px; display: flex; flex-direction: column; gap: 10px;">`
+    + `${parts.join('')}</section>`;
+}
+
+export function p_title(text, kicker = '', right = '', size = 27) {
+  const k = kicker ? `<p style="font-size: 14px; color: ${BANDMUTED};">${kicker}</p>` : '';
+  return `<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 8px;"><div style="min-width: 0;">${k}${serif_h1(text, size)}`
+    + `</div>${right}</div>`;
+}
+
+export function p_tabs(items, active) {
+  const out = items.map((t) => `<button type="button" ${(t === active) ? 'aria-current="page" ' : ''}`
+    + `style="min-height: 44px; min-width: 44px; padding: 0 1px; border: 0; border-bottom: 3px solid ${(t === active) ? BANDTXT : 'transparent'}`
+    + `; background: transparent; color: ${(t === active) ? BANDTXT : '#b9b2a4'}; font-weight: ${(t === active) ? 700 : 550}`
+    + `; font-size: 14.5px; font-variation-settings: 'wdth' 88; white-space: nowrap;">${t}</button>`).join('');
+  return `<div><nav style="display: flex; justify-content: ${(items.length > 3) ? 'space-between' : 'flex-start'}; gap: ${(items.length > 3) ? 8 : 20}px;">`
+    + `${out}</nav><div style="border-top: 1px solid ${BR};"></div></div>`;
+}
+
+export function p_stats(rows, flush = true) {
+  return `<div style="margin-top: ${flush ? '-10px' : '0'};">${rows}</div>`;
+}
+
+export function p_stat(label, value, sub = '', pct = null, pace = null, tone = null, first = false) {
+  const col = { r: '#f2a493', a: '#e8c37a', g: '#9fd0a8', null: BANDTXT }[tone];
+  const b = (pct != null) ? `<span style="display: block; margin-top: 8px;">${sbar(pct, pace, ROSE, BR, 5, BANDTXT)}</span>` : '';
+  const s = sub ? `<span style="display: block; font-size: 13.5px; color: ${BANDMUTED}; margin-top: 5px; line-height: 1.35;">${sub}</span>` : '';
+  return `<button type="button" style="display: block; width: 100%; text-align: left; border: 0; border-top: ${first ? '0' : '1px solid ' + BR}`
+    + `; background: transparent; color: ${BANDTXT}`
+    + `; padding: 10px 0 11px; min-height: 48px;"><span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px;"><span style="font-size: 14px; color: `
+    + `${BANDMUTED}; font-weight: 600;">${label}`
+    + `</span><span style="display: inline-flex; align-items: center; gap: 2px; white-space: nowrap;"><span class="num" style="font-size: 20px; font-weight: 700; line-height: 1.1; color: `
+    + `${col};">${value}</span>${ic('right', 16, BCHEV)}</span></span>${b}${s}</button>`;
+}
+
+export function p_hero(label, value, sub = '') {
+  return `<div><p style="font-size: 13.5px; color: ${BANDMUTED}; font-weight: 600;">${label}`
+    + `</p><p class="num" style="font-size: 42px; font-weight: 700; line-height: 1.05; letter-spacing: -0.015em;">${value}</p>` + (sub ? `<p style="font-size: 14px; color: ${BANDMUTED}; margin-top: 3px;">${sub}</p>` : '') + '</div>';
+}
+
+export function p_h2(text, right = '') {
+  return `<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px;"><h2 style="font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px;">`
+    + `${text}</h2>${right}</div>`;
+}
+
+export function p_count(t) {
+  return `<span class="num" style="color: ${MUTED}; font-size: 14px;">${t}</span>`;
+}
+
+export function p_link(t) {
+  return `<a href="#" style="display: inline-flex; align-items: center; justify-content: flex-end; min-height: 44px; min-width: 44px; font-weight: 650;">${t}`
+    + `</a>`;
+}
+
+export function p_sec(title, right = '', body = '', top = 18) {
+  return `<section style="padding: ${top}px 16px 0;">${p_h2(title, right)}<div>${body}</div></section>`;
+}
+
+export function p_row(title, sub = '', right = '', line = true, extra = '', rule = RULE) {
+  return `<button type="button" style="width: 100%; text-align: left; border: 0; border-bottom: ${line ? '1px solid ' + rule : '0'}`
+    + `; background: transparent; color: ${INK}`
+    + `; padding: 11px 0; display: flex; align-items: flex-start; gap: 10px; min-height: 56px;"><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; align-items: flex-start;"><span style="font-weight: 700; font-size: 15.5px; line-height: 1.3;">`
+    + `${title}</span>` + (sub ? `<span style="color: ${MUTED}; font-size: 14px; line-height: 1.38;">${sub}</span>` : '') + extra + `</span><span style="display: flex; align-items: center; gap: 2px; padding-top: 1px;">${right}${ic('right', 18, CHEV)}</span></button>`;
+}
+
+export function p_block(title, n, rows, kind = 'r', note = '') {
+  const [bg, bd] = (kind === 'r') ? [REDT, REDL] : [AMBT, AMBL];
+  const nt = note ? `<p style="font-size: 13.5px; color: ${py.str(MUTED)}; margin-top: 2px;">${py.str(note)}</p>` : '';
+  return `<section style="margin: 16px 16px 0; border: 1px solid ${bd}; background: ${bg}`
+    + `; border-radius: 12px; padding: 10px 14px 2px;"><h2 style="font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px;">${title} `
+    + `${chip(String(n), kind)}</h2>${nt}${rows}</section>`;
+}
+
+export function p_check(t, sub, due, k = 'n', p = 'Normal', tags = '', line = true, rule = RULE) {
+  const ring = (p === 'Alta') ? ACC : '#8d877b';
+  const pr = (p === 'Alta') ? chip('Alta', 'acc') : (p === 'Baja') ? chip('Baja', 'n') : '';
+  return `<div style="display: flex; align-items: flex-start; gap: 6px; border-bottom: ${line ? '1px solid ' + rule : '0'}`
+    + `; padding: 8px 0;"><button type="button" aria-label="Marcar hecha: ${t}`
+    + `" style="width: 44px; height: 44px; margin: -4px 0 0 -10px; border: 0; background: transparent; display: grid; place-items: center; flex: none;"><span style="width: 24px; height: 24px; border-radius: 50%; border: 2px solid `
+    + `${ring}`
+    + `; display: block;"></span></button><button type="button" style="flex: 1; min-width: 0; border: 0; background: transparent; text-align: left; padding: 4px 0 2px; color: `
+    + `${INK}; min-height: 44px;"><span style="display: block; font-weight: 650; font-size: 15.5px; line-height: 1.3;">${t}</span>` + (sub ? `<span style="display: block; font-size: 13.5px; color: ${MUTED}; margin-top: 2px;">${sub}</span>` : '') + `<span style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;">${pr}${chip(due, k)}${tags}</span></button></div>`;
+}
+
+export function p_chips(items, active, pad = '14px 16px 2px') {
+  const out = items.map(([l, n, c]) => `<button type="button" ${(l === active) ? 'aria-pressed="true" ' : ''}`
+    + `style="min-height: 44px; padding: 0 9px; flex: 1 1 auto; justify-content: center; border-radius: 10px; border: 1px solid `
+    + `${(l === active) ? INK : '#c9c2b2'}; background: ${(l === active) ? INK : 'transparent'}; color: ${(l === active) ? '#f6f4ee' : INK}`
+    + `; font-weight: 650; font-size: 14.5px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;">${l}`
+    + `<span class="num" style="font-size: 13px; font-weight: 700; color: ${(l === active) ? '#f6f4ee' : c};">${n}</span></button>`).join('');
+  return `<div style="display: flex; flex-wrap: wrap; gap: 6px; padding: ${pad};">${out}</div>`;
+}
+
+export function p_hint(t) {
+  return `<p style="font-size: 13.5px; color: ${MUTED}; padding: 8px 16px 0;">${t}</p>`;
+}
+
+export function p_yr(label, value, sub = '', pct = null, pace = null, tone = null, line = true) {
+  const col = { g: GRN, r: RED, null: INK }[tone];
+  const b = (pct != null) ? `<span style="display: block; margin-top: 8px;">${sbar(pct, pace, ACC, RULE, 6, INK)}</span>` : '';
+  const s = sub ? `<span style="display: block; font-size: 13.5px; color: ${MUTED}; margin-top: 5px; line-height: 1.35;">${sub}</span>` : '';
+  return `<button type="button" style="display: block; width: 100%; text-align: left; border: 0; border-bottom: ${line ? '1px solid ' + RULE : '0'}`
+    + `; background: transparent; color: ${INK}`
+    + `; padding: 11px 0 12px; min-height: 56px;"><span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px;"><span style="font-size: 14px; color: `
+    + `${MUTED}; font-weight: 600;">${label}`
+    + `</span><span style="display: inline-flex; align-items: center; gap: 2px; white-space: nowrap;"><span class="num" style="font-size: 18px; font-weight: 700; line-height: 1.1; color: `
+    + `${col};">${value}</span>${ic('right', 16, CHEV)}</span></span>${b}${s}</button>`;
+}
+
+export function p_kv(k, v, sub = '', line = true, sub_color = MUTED) {
+  const s = sub ? `<span style="display: block; font-size: 13px; color: ${sub_color}; font-weight: ${(sub_color !== MUTED) ? 650 : 400};">${sub}</span>` : '';
+  return `<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: `
+    + `${line ? '1px solid ' + RULE : '0'};"><span style="font-size: 14px; color: ${MUTED};">${k}</span><span style="text-align: right; font-weight: 650;">`
+    + `${v}${s}</span></div>`;
+}
+
+export function p_sheet(label, inner, under = 64) {
+  return `<div style="background: rgba(28,26,24,.55); flex: 1; display: flex; flex-direction: column;"><div aria-hidden="true" style="height: ${under}`
+    + `px;"></div><section role="dialog" aria-label="${label}" style="background: ${GROUND}`
+    + `; border-radius: 18px 18px 0 0; flex: 1; display: flex; flex-direction: column;"><div style="display: flex; justify-content: center; padding-top: 8px;"><span style="width: 40px; height: 5px; border-radius: 3px; background: #c9c2b2;"></span></div>`
+    + `${inner}</section></div>`;
+}
+
+export function sheet_head(kicker, title, sub = '', size = 24) {
+  const k = kicker ? `<p style="font-size: 13px; color: ${MUTED}; font-weight: 650;">${kicker}</p>` : '';
+  const s = sub ? `<p style="font-size: 14px; color: ${MUTED}; margin-top: 3px;">${sub}</p>` : '';
+  return `<div style="padding: 4px 4px 0 16px; display: flex; align-items: flex-start; gap: 8px;"><div style="flex: 1; min-width: 0; padding-top: 8px;">${k}`
+    + `<h1 style="font-family: ${SERIF}; font-weight: 500; font-size: ${size}px; line-height: 1.15;">${title}</h1>${s}</div>`
+    + `${icon_btn('x', 'Cerrar', undefined, INK)}</div>`;
+}
+
+export function p_bars(rows, total, fmt = '${:,}', w1 = 104, w3 = 72) {
+  return '<div style="display: flex; flex-direction: column; gap: 10px;">' + rows.map(([a, v]) => `<div style="display: grid; grid-template-columns: ${w1}px 1fr ${w3}px; align-items: center; gap: 10px; font-size: 14px;"><span style="color: ${MUTED}`
+    + `;">${a}</span>${sbar(py.round(v / total * 100), undefined, ACC, undefined, 10)}<span class="num" style="text-align: right; font-weight: 650;">`
+    + `${py.format(fmt, v)}</span></div>`).join('') + '</div>';
+}
+
+export const NAV = ['Inicio', 'Cuentas', 'Prospectos', 'Ventas', 'Plan', 'Recursos'];
+
+export function d_top(active) {
+  const nav = NAV.map((n) => `<a href="#" ${(n === active) ? 'aria-current="page" ' : ''}`
+    + `style="min-height: 60px; display: inline-flex; align-items: center; padding: 0 2px; border-bottom: 3px solid `
+    + `${(n === active) ? BANDTXT : 'transparent'}; color: ${(n === active) ? BANDTXT : '#b9b2a4'}; font-weight: ${(n === active) ? 700 : 550}`
+    + `; text-decoration: none; white-space: nowrap;">${n}</a>`).join('');
+  return `<header style="background: ${TOP}; color: ${BANDTXT}`
+    + `; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 28px; padding: 0 24px; min-height: 60px;">${logo(22)}`
+    + `<nav style="display: flex; gap: 22px; flex: 1; overflow-x: auto;">${nav}</nav><div style="display: flex; align-items: center; gap: 6px;">`
+    + `${icon_btn('search', 'Buscar cuenta o material')}${icon_btn('bell', 'Buzón', 4)}`
+    + `<button type="button" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 0; background: ${ACC}`
+    + `; color: #fff; font-weight: 650; display: inline-flex; align-items: center; gap: 6px;">${ic('plus', 18)}`
+    + `Registrar</button><span style="margin-left: 8px; font-size: 13.5px; color: #b9b2a4; white-space: nowrap;">Eric · Dirección</span></div></header>`;
+}
+
+export function d_stat(label, value, sub, pct = null, pace = null, color = ROSE, link = null, tone = null) {
+  const col = { r: '#f2a493', a: '#e8c37a', g: '#9fd0a8', null: BANDTXT }[tone];
+  const b = (pct != null) ? `<span style="display: block;">${sbar(pct, pace, color, BR, 6, BANDTXT)}</span>` : '';
+  return `<button type="button" style="text-align: left; border: 0; background: transparent; color: ${BANDTXT}`
+    + `; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; width: 100%;"><span style="font-size: 13px; color: ${BANDMUTED}`
+    + `; font-weight: 600; display: inline-flex; align-items: center; gap: 3px;">${label}${ic('right', 14, BCHEV)}`
+    + `</span><span class="num" style="font-size: 30px; font-weight: 700; line-height: 1.05; letter-spacing: -0.01em; color: ${col};">${value}</span>${b}`
+    + `<span style="font-size: 13.5px; color: ${BANDMUTED}; line-height: 1.4;">${sub}</span></button>`;
+}
+
+export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+export function mes_bars(vals, what = 'Clientes nuevos por mes en 2026', dark = true, h = 26) {
+  const mx_ = Math.max(...vals) || 1;
+  const [fg, mu, col, base] = dark ? [BANDTXT, BANDMUTED, ROSE, BR] : [INK, MUTED, ACC, RULE];
+  const said = py.enumerate(vals).filter(([i, v]) => v).map(([i, v]) => `${MESES[i]} ${v}`).join(', ') || 'ninguno';
+  const cols = vals.map((v, i) => `<span style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-width: 0;"><span class="num" style="font-size: 12px; font-weight: 700; color: `
+    + `${fg}; line-height: 1; visibility: ${v ? 'visible' : 'hidden'};">${v}</span><span style="width: 100%; max-width: 12px; height: `
+    + `${Math.max(2, py.round(v / mx_ * h))}px; border-radius: 2px 2px 0 0; background: ${v ? col : base};"></span><span style="font-size: 12px; color: ${mu}`
+    + `; line-height: 1;">${MESES[i][0].toUpperCase()}</span></span>`).join('');
+  return `<span role="img" aria-label="${what}: ${said}`
+    + `." style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; height: ${h + 32}px;">${cols}</span>`;
+}
+
+export function p_stat_x(label, value, sub, extra, first = false) {
+  return `<button type="button" style="display: block; width: 100%; text-align: left; border: 0; border-top: ${first ? '0' : '1px solid ' + BR}`
+    + `; background: transparent; color: ${BANDTXT}`
+    + `; padding: 10px 0 11px; min-height: 48px;"><span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px;"><span style="font-size: 14px; color: `
+    + `${BANDMUTED}; font-weight: 600;">${label}`
+    + `</span><span style="display: inline-flex; align-items: center; gap: 2px; white-space: nowrap;"><span class="num" style="font-size: 20px; font-weight: 700; line-height: 1.1;">`
+    + `${value}</span>${ic('right', 16, BCHEV)}</span></span><span style="display: block; font-size: 13.5px; color: ${BANDMUTED}`
+    + `; margin-top: 5px; line-height: 1.35;">${sub}</span><span style="display: block; margin-top: 8px;">${extra}</span></button>`;
+}
+
+export function d_stat_chart(label, value, chart, sub) {
+  return `<button type="button" style="text-align: left; border: 0; background: transparent; color: ${BANDTXT}`
+    + `; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; width: 100%;"><span style="font-size: 13px; color: ${BANDMUTED}`
+    + `; font-weight: 600; display: inline-flex; align-items: center; gap: 3px;">${label}${ic('right', 14, BCHEV)}`
+    + `</span><span style="display: flex; align-items: flex-start; gap: 16px;"><span class="num" style="font-size: 30px; font-weight: 700; line-height: 1.05; letter-spacing: -0.01em;">`
+    + `${value}</span><span style="flex: 1; min-width: 0; max-width: 200px; margin-top: -8px;">${chart}</span></span><span style="font-size: 13.5px; color: `
+    + `${BANDMUTED}; line-height: 1.4;">${sub}</span></button>`;
+}
+
+export function p_seg(items, active) {
+  return '<div role="group" aria-label="Vista" style="display: flex; padding: 3px; border-radius: 12px; border: 1px solid #b9b2a4; margin-top: 4px;">' + items.map((t) => `<button type="button" ${(t === active) ? 'aria-pressed="true" ' : ''}style="flex: 1 1 0; min-height: 44px; border: 0; border-radius: 9px; background: `
+    + `${(t === active) ? INK : 'transparent'}; color: ${(t === active) ? '#f6f4ee' : INK}; font-weight: 650; font-size: 15px;">${t}</button>`).join('') + '</div>';
+}

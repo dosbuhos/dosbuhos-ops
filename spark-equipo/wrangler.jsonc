@@ -3,8 +3,8 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-10-01",
   "workers_dev": true,
-  // Phone app (static). The Worker answers /api/* only.
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/auth/*", "/e/*"] },
+  // Phone app (static). The Worker answers /api/*, the public survey (/e/*) and the page of the redesign's preview (/n/).
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/auth/*", "/e/*", "/n", "/n/", "/n/index.html"] },
   // Copies of the CRM sheet and of Zoho orders and invoices, the Zoho ↔ CRM name table and who is who.
   "d1_databases": [{ "binding": "DB", "database_name": "spark-equipo", "database_id": "4b2b0c5a-265d-4971-afdf-6470dadd7bc7", "migrations_dir": "migrations" },
     // Pulso's database (Worker reservaciones): the wine leads that come in by chat and email, shown under Prospectos → Leads
@@ -43,6 +43,8 @@
     "ADMIN_EMAILS": "cabosari@dosbuhos.com",
     // Who gets the daily summary email (dosbuhos.com addresses only, comma separated).
     "RESUMEN_PARA": "cabosari@dosbuhos.com",
+    // Who may open the redesign under /n/ before the team is switched over (comma separated). Everyone else gets today's app.
+    "PREVIEW_EMAILS": "cabosari@dosbuhos.com",
     // Pesos per US dollar for export orders (La Competencia Imports), which Zoho holds in dollars. Update when it moves.
     "USD_MXN": "17.5"
   }

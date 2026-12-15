@@ -1,0 +1,66 @@
+# Spark redesign: references, kit and comparison
+
+The redesign of Spark was approved frame by frame on a Design canvas ("Spark Equipo · rediseño",
+https://claude.ai/artifact/CnZL3a8egvrSkb4sTZ92ca). This folder is how the live app is kept faithful to it. The plan,
+its stages and its checks: https://claude.ai/artifact/TDiFnKM3PcN7TFzposWtJU.
+
+The rule: **the canvas is the spec.** A design change goes to the canvas first and waits for Eric's OK there; then the
+kit is edited, the references are saved again and the app is converted again. Nothing here is edited by hand except
+where a file says so.
+
+## What is where
+
+| Folder | What it is |
+|---|---|
+| `kit/` | The Python that drew every frame of the canvas (`lib.py`, `fl.py`: the parts; `fp*.py`, `fq.py`, `ff.py`: phone screens and forms; `fd*.py`, `fe.py`, `fc.py`, `fs.py`: computer screens and states; `desk.py`, `phone.py`, `r2.py`, `r3.py`: parts from earlier rounds still in use; `fb.py`: the "who sees what" board). `marcos.py` lists the 118 app screens by frame name. The sample is invented: no real customer or figure. |
+| `ref/` | The 118 screens as pages that stand on their own, with their fonts: the references. `marcos.json` lists them (frame, phone or computer, width, height, round, title, and `sustituido_por` when a stage 0 frame replaced a Final one). |
+| `comparar/` | The checks. |
+| `../public/n/` | The new app. `kit/*.js` is the kit converted to JavaScript, `spark.css` the one stylesheet, `fonts/` the same font files as `ref/fonts/`. |
+
+Frame names: `f_` is the approved Final round, `e_` the stage 0 round that completed it; `_p_` is the phone, `_d_` the
+computer.
+
+## The three commands
+
+```
+python3 kit/exporta.py      # canvas kit -> ref/*.html, ref/marcos.json, public/n/marcos.json, public/n/spark.css
+python3 kit/convierte.py    # canvas kit -> public/n/kit/*.js   (and kit/out/salida.json for comparar/kit.mjs)
+python3 kit/build_final.py  # canvas kit -> kit/out/*.dc.html for the canvas, heights in kit/alturas.json (Playwright for Python)
+```
+
+`convierte.py` does not translate by hand or by guess. It runs the kit once with every expression watched, so it knows
+the type each one really takes, and writes the JavaScript from the syntax tree with that knowledge. Only what the 118
+screens reach is written. `public/n/kit/py.js` (the few places where Python and JavaScript disagree: rounding, sorting,
+truth of an empty list) and `public/n/kit/datos.js` (the state outlines and the awards, read from the app's own
+`public/estados.json` and `public/marca.js`) are written by hand.
+
+## The checks, from cheapest to strictest
+
+| Check | Command | What it proves |
+|---|---|---|
+| Same HTML | `npm test` in `spark-equipo/` (`test/kit.test.js`) | Every screen the app's kit paints is, character for character, its reference. Runs with the app's tests, no browser. |
+| Same HTML as the canvas kit | `python3 kit/convierte.py && node comparar/kit.mjs` | The converted kit returns what the Python kit returns, for all 118. |
+| The comparison itself | `npm run prueba` in `comparar/` | Each reference against itself passes, and against four spoiled copies (a changed word, a block 2 px lower, a colour one step off, type half a pixel smaller) fails the check that names the fault. |
+| Same picture | `node comparar/app.mjs [frame ...]` | The app, in a real browser with its own stylesheet and fonts, against each reference: every visible string, the place, size, type and paint of every element (1 px on place and size, nothing on the rest) and every pixel. |
+| One screen by hand | `node comparar/compara.mjs ref/<frame>.html <url or file> <width> [diff.png]` | The same three comparisons for any page, for example a live one. |
+
+`comparar/` needs `npm ci` once, and Playwright (it falls back to `/opt/npm-tools`).
+
+## The app and its preview
+
+`public/n/` is served only to the addresses in the `PREVIEW_EMAILS` var (`src/previa.js`): anyone else who asks for
+`/n/` lands on today's app. Its routes:
+
+- `#/` the list of screens;
+- `#/ver/<frame>` one screen as the app shows it;
+- `#/marco/<frame>` one screen with the exact geometry of its reference, which is what `comparar/app.mjs` measures.
+
+Today every screen is painted from the canvas sample. A screen is done when its data comes from `/api/*` and, fed the
+sample in that shape, it still equals its frame.
+
+## Known debts
+
+- The converted kit is 370 KB of modules loaded at once, laid out as the canvas kit was written (by drawing round, not
+  by section of the app). As each screen is wired to data it moves to its own module.
+- The frames are styled inline, as they were drawn: no hover or focus states beyond the browser's, and the phone and
+  the computer are two sets of screens, not one that adapts. Both come with the shell.
