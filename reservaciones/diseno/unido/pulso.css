@@ -3195,3 +3195,4 @@ svg { flex: none; }
 .t{border-collapse:separate;border-spacing:0;overflow:clip}
 .t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0!important}
 .t th:last-child,.t td:last-child{padding-right:0!important}
+@media (max-width: 699px) { .movil, .q4-tel, .q5-tel, .q7-tel, .q8-tel, .q10-tel, .q11-tel { width: 100%; } .q1-cd-1, .q3-cd-1, .q4-cd-1, .q6-cd-1, .q7-cd-1, .q8-cd-1, .q9-cd-1, .q10-cd-1, .q11-cd-1 { flex-wrap: wrap; row-gap: 4px; } }

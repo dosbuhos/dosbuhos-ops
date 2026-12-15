@@ -3,7 +3,7 @@
 import { C, IC } from './kit.mjs';
 import { barra, barraM } from './comun.mjs';
 import { AHORA } from './datos.mjs';
-import { reloj } from './dia.mjs';
+import { reloj, cuantos } from './dia.mjs';
 import { sinReservaVan, canceladas, porResolverTxt, resumenTxt } from './dice.mjs';
 import { css as cssHD, bandaDia, navR, enLinea, BEIGE } from './hibrido-d.mjs';
 import { css as cssHV, bandaV } from './hibrido-v.mjs';
@@ -58,7 +58,7 @@ const prod = VPC.productos(BEIGE).html, hojaProd = enLinea(prod.slice(prod.index
 // ---------- phone ----------
 export const B = TEMA.beige, FR = RTEL.hoy(B, { w: 390 }), FV = VTEL.resumen(B, { w: 390 });
 export const corta = (h, a) => { const i = h.indexOf(a); return h.slice(i, h.indexOf('</section>', i) + 10); };
-const pend = vivas.filter((r) => !r.llego).sort((x, y) => x.t - y.t), ya = pend.filter((r) => r.t <= AHORA), luego = pend.filter((r) => r.t > AHORA);
+const pend = vivas.filter((r) => !r.aqui).sort((x, y) => x.t - y.t), ya = pend.filter((r) => r.t <= AHORA), luego = pend.filter((r) => r.t > AHORA);
 const lim = (r) => ({ ...r, urge: null }), cartas = (rs) => `<div role="list">\n${rs.map((r, i) => tarjeta(B, lim(r), { ultima: i === rs.length - 1 })).join('\n')}\n</div>`;
 const personas = (rs) => rs.reduce((s, r) => s + r.personas, 0);
 export const cuerpoTel = `<div class="pg tel"><main>
@@ -73,9 +73,9 @@ export const cuerpoTel = `<div class="pg tel"><main>
     ${cartas(ya)}
     <div style="display: flex; align-items: center; gap: 8px; padding: 9px 16px 8px; font-size: 13.5px; font-weight: 650; border-bottom: 1px solid ${B.raya}"><span style="color: ${C.luna}; display: inline-flex">${IC.luna(15)}</span><span>Ahora, ${reloj}</span><span style="flex: 1; border-top: 1.5px solid ${C.luna}"></span></div>
     ${cartas(luego)}
-    <div class="gh"><h2 class="gh-t">En mesa<span class="gh-n tab">${enMesa.length} con reservación, ${personas(enMesa)} personas</span></h2></div>
+    <div class="gh"><h2 class="gh-t">En mesa<span class="gh-n tab">${enMesa.length} con reservación, ${cuantos(personas(enMesa), 'persona', 'personas')}</span></h2></div>
     ${cartas(enMesa)}
-    <div style="padding: 0 16px; border-top: 1px solid ${B.raya}"><button class="br-pl" type="button" aria-expanded="false"><span class="br-plt">Ya atendidas</span><span class="br-n">${atendidas.length} grupos, ${personas(atendidas)} personas</span><span class="br-plc">${IC2.abajo(16)}</span></button></div>
+    <div style="padding: 0 16px; border-top: 1px solid ${B.raya}"><button class="br-pl" type="button" aria-expanded="false"><span class="br-plt">Ya atendidas</span><span class="br-n">${cuantos(atendidas.length, 'grupo', 'grupos')}, ${cuantos(personas(atendidas), 'persona', 'personas')}</span><span class="br-plc">${IC2.abajo(16)}</span></button></div>
     <div class="pie" style="border-top: 1px solid ${B.raya}">${sinReservaVan ? `<span>${sinReservaVan}</span>` : ''}${canceladas(' hoy') ? `<span>${canceladas(' hoy')}</span>` : ''}</div>
   </section>
 </main></div>`;

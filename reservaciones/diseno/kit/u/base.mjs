@@ -54,7 +54,7 @@ export const IC = { ...IC0,
 /** A booking's status as a chip: an icon and the status word, never colour alone. */
 const ESTADOS = {
   sinconf: ['c-mal', 'equis', 'Sin confirmar'], tarde: ['c-mal', 'reloj', 'Sin marcar'], confirmada: ['c-ok', 'palomita', 'Confirmada'],
-  enmesa: ['c-ok', 'punto', 'En mesa'], atendida: ['c-gr', 'palomita', 'Atendida'], cancelada: ['c-gr', 'prohibido', 'Cancelada'],
+  enmesa: ['c-ok', 'punto', 'En mesa'], llego: ['c-ok', 'palomita', 'Ya llegó'], atendida: ['c-gr', 'palomita', 'Atendida'], cancelada: ['c-gr', 'prohibido', 'Cancelada'],
   nollego: ['c-mal', 'alerta', 'No llegó'], sincerrar: ['c-av', 'reloj', 'Sin cerrar'],
 };
 export const chip = (c, texto) => { const [cls, i, t] = ESTADOS[c]; return `<span class="chip ${cls}">${IC[i](14)}${texto || t}</span>`; };

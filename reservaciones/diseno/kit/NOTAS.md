@@ -323,7 +323,7 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   everything (names too): no fault, only scales and chance matches left. The 8 frames waiting for approval (free tables,
   reminders) still build byte for byte. New wordings are listed in mapa-reservas.md. Gap E: the API has no list of tables.
   NEXT: the adapter (app/adaptar.js): /api/semana answer + clock -> the input above; fixture shaped like the real answer.
-- (15 Dec 16:45) THE ADAPTER. diseno/app/adaptar.js: adaptar(respuesta de /api/semana, { fecha, ahora, seleccion }) -> the day's
+- (15 Dec 15:30) THE ADAPTER. diseno/app/adaptar.js: adaptar(respuesta de /api/semana, { fecha, ahora, seleccion }) -> the day's
   input (times to the winery's clock, UTC-6 fixed; WMO code -> word and icon; SEMANA from dias[]; MESAS from r.mesas or the
   day's parties). comparar/muestra-semana.mjs writes the sample as the API would answer it WITH the planned fields
   (historial.antes, confirmada, dias[].normal {total, medias}, clima.atardece, mesas). app.mjs: adapted + built = the same HTML
@@ -333,3 +333,16 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   ahead, a closed day, an empty day, no-show and sin cerrar (draw first), bookings with no time or no table, behaviour
   (tabs, selecting a row, day arrows, Lista/Mesas), fetching, offline, the admin-only preview. NEXT BEST STEP: run adaptar +
   construir over real answers of /api/semana (anonymised in the page, via Chrome) to find what breaks on real days.
+- (15 Dec 16:20) REAL DAYS. Read 3 weeks of the live /api/semana through Chrome (console.log in chunks + read_console_messages;
+  javascript_tool output is cut at ~1 KB and blocks anything that looks like cookies: avoid "=" and ";"), anonymised IN THE PAGE
+  (sizes only) -> comparar/dias-reales.txt (Adler-32 per part), dias-reales.mjs (semanasReales, enElMomento(semana, fecha, ahora,
+  {campos})), reales.mjs (build check 625 pages; VER=1 paints 900 screens; FOTO=1 keeps PNGs in app/real-*), servir.mjs.
+  Kit rules added, all 32 refs byte-identical, the 14 frames waiting for approval identical too (canvas.mjs output equals the
+  canvas files except the __ALTO__ height placeholder; restore the dc files after such a check): cuantos/punto in dia.mjs; aqui /
+  enSitio / state 'llego' ("Ya llegó") in datos.mjs; PIDE/pideDe (today's SENALES); hasta()/pasada in r-datos (a party never
+  marked gone keeps its table); lanes + clamp in mesasHora; summary groups hidden when empty; "Sin mesa"; same-day bookings not
+  asked to confirm; pulso guards. build-u.mjs appends an APP block to pulso.css (phone width 100%, .cd-1 wraps).
+  adaptar.js: enElDia (a step marked on another day reads as not marked), telefono(), sinNombre, seg.
+  FOUND, NOT DECIDED: created (unconfirmed) is the norm in real data (53 of 60) so the page is mostly red; "Primera visita" is
+  only true since 2 Sep; long notes make tall rows; today (Tue) is closed. NEXT: draw closed day / past day / day ahead / empty
+  day; gaps A-E in the Worker; behaviour (tabs, selection, arrows); Por resolver port with its screen.

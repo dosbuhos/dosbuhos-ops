@@ -3,7 +3,7 @@ import { IC, esc, cssBase, cssCromo, barraTel, navTel, chip } from './base.mjs';
 import { cssR, comoVa, leyendaPulso, elPulso, tarjeta, ficha, breve, urgentes, tranquilas, enMesa, atendidas, vivas, hoy, LIBRES } from './r-partes.mjs';
 import { de, elegidaTel, avance } from './r-datos.mjs';
 import { DiaLargo, climaTxt, climaIc } from '../src/dia.mjs';
-import { normalSon, lista } from '../src/dice.mjs';
+import { normalSon, lista, esperadasResumen } from '../src/dice.mjs';
 
 const cssTel = (T, w) => cssBase(T) + cssCromo(T) + cssR(T) + `
 .tel { width: ${w}px; }
@@ -92,7 +92,7 @@ ${navTel('reservas')}
   </div>
   <div class="p-va">
     <div class="van"><span class="fig van-n">${hoy.esperadas}</span><span class="van-t">personas esperadas</span></div>
-    <p class="dice">${hoy.reservadas} con reservación en ${vivas.length} mesas y unas ${hoy.sinReserva} sin reservación. ${normalSon}</p>
+    <p class="dice">${esperadasResumen} ${normalSon}</p>
   </div>
   ${breve(T)}
   <div class="fila-bt"><button class="bt bt-p bt-x" type="button">${IC.chat(17)}Mandar al equipo</button><button class="bt bt-x" type="button">${IC.imprimir(17)}Imprimir</button></div>

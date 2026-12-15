@@ -9,6 +9,15 @@ const local = (ms) => new Date(ms - DESFASE);
 /** A moment as the winery's clock reads it: "13:40", "2026-12-19 13:40". undefined for no moment. */
 export const hhmm = (ms) => (ms == null ? undefined : `${dos(local(ms).getUTCHours())}:${dos(local(ms).getUTCMinutes())}`);
 export const fechaHora = (ms) => (ms == null ? undefined : `${local(ms).getUTCFullYear()}-${dos(local(ms).getUTCMonth() + 1)}-${dos(local(ms).getUTCDate())} ${hhmm(ms)}`);
+// A step of the visit (arrived, seated, gone) as a clock time of the day on screen. One marked on another day (a table
+// closed the morning after) is no time of this day: the page reads it as not marked.
+const enElDia = (ms, fecha) => (ms == null || fechaHora(ms).slice(0, 10) !== fecha ? undefined : hhmm(ms));
+/** A phone as people read it: "+52 415 555 0172", "+1 646 555 0105"; any other number as it came. */
+export const telefono = (t) => { const s = String(t || '').trim(), d = s.replace(/\D/g, ''), g = (x) => `${x.slice(0, 3)} ${x.slice(3, 6)} ${x.slice(6)}`; if (!s) return undefined;
+  if (s.startsWith('+') && d.length === 12 && d.startsWith('52')) return `+52 ${g(d.slice(2))}`;
+  if (s.startsWith('+') && d.length === 13 && d.startsWith('521')) return `+52 ${g(d.slice(3))}`;
+  if (s.startsWith('+') && d.length === 11 && d.startsWith('1')) return `+1 ${g(d.slice(1))}`;
+  return !s.startsWith('+') && d.length === 10 ? g(d) : s; };
 
 // Open-Meteo's weather codes (WMO), up to each number: the sky in a word and the page's icon for it.
 const CIELO = [[0, 'despejado', 'sol'], [1, 'casi despejado', 'sol'], [2, 'medio nublado', 'solnube'], [3, 'nublado', 'nube'], [48, 'niebla', 'nube'], [57, 'llovizna', 'nube'], [67, 'lluvia', 'nube'], [77, 'nieve', 'nube'], [82, 'lluvia', 'nube'], [86, 'nieve', 'nube'], [99, 'tormenta', 'nube']];
@@ -30,15 +39,16 @@ export function adaptar(r, { fecha = r.hoy, ahora = Date.now(), seleccion = null
   const dia = (r.dias || []).find((d) => d.fecha === fecha);
   if (!dia) throw new Error(`La semana no trae el día ${fecha}`);
   const AHORA = hhmm(ahora), hora = Number(AHORA.slice(0, 2));
-  const RESERVAS = (dia.reservas || []).map((x) => { const h = x.huesped, hi = x.historial, e = x.experiencia;
-    return [x.hora, x.personas || 0, h ? h.nombre || 'Huésped sin nombre' : 'nombre sin dato', '', x.mesa || '', x.origen || 'web', x.estado, limpio({
-      id: x.id, creada: fechaHora(x.reservada), confirmada: fechaHora(x.confirmada), llego: hhmm(x.llego), sentado: hhmm(x.sentado), salio: hhmm(x.salio),
-      tel: h && h.telefono, correo: h && h.correo, ocasion: h && h.ocasion, pide: h && h.solicitud, nota: h && h.nota,
-      exp: e && e.nombre, pais: e && e.pais, visitas: hi && hi.visitas, faltas: hi && hi.faltas, ultima: hi && hi.ultima,
+  const RESERVAS = (dia.reservas || []).map((x) => { const h = x.huesped, hi = x.historial, e = x.experiencia, nombre = h ? String(h.nombre || '').trim() : '';
+    // today's wording for a booking whose guest has no name, or whose guest data has not arrived yet (nombreDe, public/app.js)
+    return [x.hora, x.personas || 0, nombre || (h ? 'Huésped sin nombre' : 'nombre sin dato'), '', x.mesa || '', x.origen || 'web', x.estado, limpio({
+      id: x.id, sinNombre: nombre ? undefined : true, creada: fechaHora(x.reservada), confirmada: fechaHora(x.confirmada), llego: enElDia(x.llego, fecha), sentado: enElDia(x.sentado, fecha), salio: enElDia(x.salio, fecha),
+      tel: h && telefono(h.telefono), correo: h && h.correo, ocasion: h && h.ocasion, pide: h && h.solicitud, nota: h && h.nota,
+      exp: e && e.nombre, pais: e && e.pais, seg: e && e.seguridad === 'unica' ? 'unica' : undefined, visitas: hi && hi.visitas, faltas: hi && hi.faltas, ultima: hi && hi.ultima,
       antes: hi && hi.antes ? hi.antes.map((v) => [v.fecha, v.personas, v.mesa || '', ...(v.estado === 'no_show' ? ['no_show'] : [])]) : undefined })]; });
   // tables seated without a booking, earliest first; one with no time on record cannot be placed and is left out
   const WALKINS = ((dia.sinReservar && dia.sinReservar.mesas) || []).filter((w) => w.inicio != null).sort((a, b) => a.inicio - b.inicio)
-    .map((w) => [hhmm(w.inicio), w.personas || 0, w.mesa || '', w.fin != null ? hhmm(w.fin) : null]);
+    .map((w) => [hhmm(w.inicio), w.personas || 0, w.mesa || '', enElDia(w.fin, fecha) || null]);
   const c = dia.clima, ahoraC = dia.hoy && c && (c.horas || []).find((x) => x.h === hora);
   const grados = ahoraC && ahoraC.temp != null ? ahoraC.temp : c && c.max, [, palabra, icono] = cielo((ahoraC && ahoraC.codigo != null ? ahoraC.codigo : c && c.codigo) ?? 3);
   const CLIMA = grados == null ? null : limpio({ grados: Math.round(grados), cielo: palabra, icono, atardece: c.atardece });

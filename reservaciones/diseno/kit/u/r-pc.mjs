@@ -4,7 +4,8 @@
 import { IC, esc, cssBase, cssCromo, barraPc, subPc, tipo, delta, sobreDe } from './base.mjs';
 import { cssR, cssRpc, comoVa, leyendaPulso, elPulso, fila, cabFilas, ficha, breve, mesasHora, leyendaMesas, urgentes, tranquilas, enMesa, atendidas, vivas, hoy, LIBRES } from './r-partes.mjs';
 import { de, elegida, avance, ocupadas, semanas, pendientesDias, mes, mesTotales, ritmo, llegadas, comoReservan, anticipacion } from './r-datos.mjs';
-import { normalSon, lista } from '../src/dice.mjs';
+import { normalSon, lista, esperadasResumen } from '../src/dice.mjs';
+import { dura } from '../src/dia.mjs';
 import { MESAS } from '../datos-sabado.mjs';
 
 export const cssPc = (T) => cssBase(T) + cssCromo(T) + cssR(T) + cssRpc(T) + `
@@ -180,7 +181,7 @@ ${cabecera(T)}
 <div class="d-dos">
   <div class="d-col">
   <main class="d-main" aria-label="Mesas por hora">
-    <div class="d-herr"><div class="d-herr-t"><h2 class="tit">Mesas por hora</h2><span class="sm mut">${MESAS.length} mesas, de 10:00 a 19:00</span></div>${cambio('mesas')}</div>
+    <div class="d-herr"><div class="d-herr-t"><h2 class="tit">Mesas por hora</h2><span class="sm mut">${MESAS.length} ${MESAS.length === 1 ? 'mesa' : 'mesas'}, de 10:00 a 19:00</span></div>${cambio('mesas')}</div>
     <div class="d-ley">${leyendaMesas(T)}</div>
     <div class="desl">${mesasHora(T)}</div>
   </main>
@@ -190,7 +191,7 @@ ${cabecera(T)}
     <table class="t" style="min-width: 640px">
       <thead><tr><th scope="col" style="width: 12%">Mesa</th><th scope="col" style="width: 27%">En mesa</th><th scope="col" class="n" style="width: 11%">Personas</th><th scope="col" class="n" style="width: 12%">Se sentó</th><th scope="col" style="width: 20%">Se desocupa hacia</th><th scope="col" class="u" style="width: 18%">Después</th></tr></thead>
       <tbody>
-      ${ocupadas.map((o) => `<tr><th scope="row"><div class="neg tab">${o.mesa}</div></th><td><div>${o.tipo ? `<span class="kd"><span class="kd-s" style="background: ${T.tipo[o.tipo]}"></span>${esc(o.quien)}</span>` : `<span class="sec">${o.quien}</span>`}</div></td><td class="n"><div class="tab">${o.personas}</div></td><td class="n"><div class="tab">${o.desde}</div></td><td><div><span class="neg tab">${o.hasta}</span><span class="mut">, en ${o.falta >= 60 ? `${Math.floor(o.falta / 60)} h${o.falta % 60 ? ` ${o.falta % 60} min` : ''}` : `${o.falta} min`}</span></div></td><td class="u"><div>${o.sig ? esc(o.sig) : '<span class="mut">Queda libre</span>'}</div></td></tr>`).join('\n      ')}
+      ${ocupadas.map((o) => `<tr><th scope="row"><div class="neg tab">${o.mesa}</div></th><td><div>${o.tipo ? `<span class="kd"><span class="kd-s" style="background: ${T.tipo[o.tipo]}"></span>${esc(o.quien)}</span>` : `<span class="sec">${o.quien}</span>`}</div></td><td class="n"><div class="tab">${o.personas}</div></td><td class="n"><div class="tab">${o.desde}</div></td><td><div>${o.pasada ? `<span class="mut">Ya pasó su tiempo usual: lleva ${dura(o.lleva)}</span>` : `<span class="neg tab">${o.hasta}</span><span class="mut">${o.falta > 0 ? `, en ${o.falta >= 60 ? `${Math.floor(o.falta / 60)} h${o.falta % 60 ? ` ${o.falta % 60} min` : ''}` : `${o.falta} min`}` : ', ya'}</span>`}</div></td><td class="u"><div>${o.sig ? esc(o.sig) : '<span class="mut">Queda libre</span>'}</div></td></tr>`).join('\n      ') || '<tr><td colspan="6"><div class="mut">No hay nadie en mesa.</div></td></tr>'}
       </tbody>
     </table>
     </div>
@@ -200,7 +201,7 @@ ${cabecera(T)}
     <div class="d-insp-c"><span class="eti">Resumen de servicio</span><button class="ib ib-d" type="button" aria-label="Cerrar">${IC.equis(18)}</button></div>
     <div style="display: flex; flex-direction: column; gap: 14px">
       <div class="d-va"><div class="van"><span class="fig van-n">${hoy.esperadas}</span><span class="van-t">personas esperadas</span></div>
-        <p class="dice">${hoy.reservadas} con reservación en ${vivas.length} mesas y unas ${hoy.sinReserva} sin reservación. ${normalSon}</p></div>
+        <p class="dice">${esperadasResumen} ${normalSon}</p></div>
       <div class="fila-bt"><button class="bt bt-d bt-p bt-x" type="button">${IC.chat(16)}Mandar al equipo</button><button class="bt bt-d bt-x" type="button">${IC.imprimir(16)}Imprimir</button></div>
       ${breve(T, { plegar: true })}
     </div>

@@ -1,6 +1,7 @@
 // Reservas, desktop. One busy Saturday in mid-service.
 import { C, IC, TIPO, esc, pulso, mesas } from './kit.mjs';
-import { vivas, walkins, bins, hoy, semana, filasMesas, porTipo, avisos, breve, LIBRES, AHORA } from './datos.mjs';
+import { vivas, walkins, bins, hoy, semana, filasMesas, porTipo, avisos, breve, LIBRES, AHORA, pideDe } from './datos.mjs';
+import { punto } from './dia.mjs';
 import { cssComun, barra } from './comun.mjs';
 
 export const css = cssComun + `
@@ -121,13 +122,13 @@ export const css = cssComun + `
 `;
 
 export const ESTADO = {
-  atendida: ['e-gris', 'palomita'], enmesa: ['e-mesa', 'punto'], tarde: ['e-mal', 'reloj'], sinconf: ['e-mal', 'equis'], confirmada: ['e-ok', 'palomita'], cancelada: ['e-gris', 'prohibido'],
+  atendida: ['e-gris', 'palomita'], enmesa: ['e-mesa', 'punto'], tarde: ['e-mal', 'reloj'], sinconf: ['e-mal', 'equis'], confirmada: ['e-ok', 'palomita'], cancelada: ['e-gris', 'prohibido'], llego: ['e-ok', 'palomita'],
 };
-export const historia = (r) => (r.faltas ? '<span class="e-mal">No llegó una vez</span>' : r.visitas >= 1 ? `${r.visitas + 1}ª visita` : 'Primera visita') + (r.origen === 'phone' ? ', por teléfono' : '');
+export const historia = (r) => (r.faltas ? `<span class="e-mal">No llegó ${r.faltas === 1 ? 'una vez' : `${r.faltas} veces`}</span>` : r.visitas >= 1 ? `${r.visitas + 1}ª visita` : 'Primera visita') + (r.origen === 'phone' ? ', por teléfono' : '');
 export const notas = (r, s = 16) => { const o = [];
-  if (r.ocasion) o.push([r.ocasion === 'Cumpleaños' ? IC.pastel(s) : IC.corazon(s), `${r.ocasion}${r.nota ? `. ${r.nota}.` : ''}`]);
-  else if (r.nota) o.push([IC.grupo(s), `${r.nota}.`]);
-  if (r.pide) o.push([/alergia/i.test(r.pide) ? IC.alergia(s) : IC.chat(s), `“${r.pide}”`]);
+  if (r.ocasion) o.push([r.ocasion === 'Cumpleaños' ? IC.pastel(s) : IC.corazon(s), `${r.ocasion}${r.nota ? `. ${punto(r.nota)}` : ''}`]);
+  else if (r.nota) o.push([IC.grupo(s), punto(r.nota)]);
+  if (r.pide) o.push([(pideDe(r.pide) || [])[0] === 'alergia' ? IC.alergia(s) : IC.chat(s), `“${r.pide}”`]);
   return o; };
 function accion(r) {
   const wa = `<button class="b b-s b-i2" type="button" aria-label="WhatsApp a ${esc(r.nombre)}">${IC.chat(16)}</button>`, tel = `<button class="b b-s b-i2" type="button" aria-label="Llamar a ${esc(r.nombre)}">${IC.tel(16)}</button>`;
@@ -151,8 +152,9 @@ const fila = (r, u) => { const [cls, ico] = ESTADO[r.st.c], n = notas(r);
 const filas = (rs) => rs.map((r, i) => fila(r, i === rs.length - 1)).join('\n');
 
 export const orden = [...vivas].sort((a, b) => a.t - b.t);
-export const pend = orden.filter((r) => !r.llego), yaDebian = pend.filter((r) => r.t <= AHORA), despues = pend.filter((r) => r.t > AHORA);
-export const enMesa = orden.filter((r) => r.st.c === 'enmesa'), hechas = orden.filter((r) => r.st.c === 'atendida');
+// To arrive: nobody has marked them here. A party marked as arrived and not seated is listed with those at a table.
+export const pend = orden.filter((r) => !r.aqui), yaDebian = pend.filter((r) => r.t <= AHORA), despues = pend.filter((r) => r.t > AHORA);
+export const enMesa = orden.filter((r) => r.enSitio), hechas = orden.filter((r) => r.st.c === 'atendida');
 export const personas = (rs) => rs.reduce((s, r) => s + r.personas, 0);
 export const maxSem = Math.max(...semana.map((d) => Math.max(d.res + d.walk + (d.sinRes || 0), d.normal)));
 

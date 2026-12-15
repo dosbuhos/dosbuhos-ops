@@ -33,7 +33,11 @@ k = U.hojaPrimerKit(pags, cercaDe);
 writeFileSync(`${SAL}fugas.txt`, [...fugas].map(([t, ps]) => `${t.slice(0, 150)}\n     llega a: ${[...ps].map(corto).join(' ')}\n     cerca: ${cercaDe(t, k.lista.find((r) => r.t === t).paginas)}`).join('\n'));
 const fuera = [], sets = U.conjuntos().map((s) => U.cssDeConjunto(s, fuera));
 for (const c of U.conjuntos()) for (const txt of [k.css, ...U.conjuntos().map((x) => x.css)]) if (new RegExp(`\\.${c.id}(?![\\w-])`).test(txt)) throw new Error(`the set id ${c.id} is also a class of a kit`);
-const hoja = `${fuentes}\n@layer k {\n${k.css}\n}\n${sets.join('\n')}\n${lienzo}\n`;
+// What the app needs beyond the drawings, on a phone: a frame is drawn 390 px wide and a phone is as wide as it is; on a
+// narrow one, a card whose first line does not fit (a long table name such as REC4+REC5) lets its status drop to the next.
+const deClase = (c) => U.conjuntos().filter((x) => new RegExp(`\\.${c}\\s*\\{`).test(x.css)).map((x) => `.${x.id}-${c}`).join(', ');
+const APP = `@media (max-width: 699px) { .movil, ${deClase('tel')} { width: 100%; } ${deClase('cd-1')} { flex-wrap: wrap; row-gap: 4px; } }`;
+const hoja = `${fuentes}\n@layer k {\n${k.css}\n}\n${sets.join('\n')}\n${lienzo}\n${APP}\n`;
 writeFileSync(`${SAL}pulso.css`, hoja); { const cs = U.conjuntos().map((c) => ({ id: c.id, huella: U.huella(c.css) })); if (new Set(cs.map((c) => c.huella)).size !== cs.length) throw new Error('two style sets share a fingerprint'); writeFileSync(`${SAL}conjuntos.json`, JSON.stringify(cs)); } writeFileSync(`${SAL}choques.json`, JSON.stringify(k.choques, null, 1)); writeFileSync(`${SAL}fuera.txt`, [...new Set(fuera)].join('\n'));
 for (const p of pags) writeFileSync(`${SAL}${p.archivo}.html`, doc(p, '').replace('<style></style>', '<link rel="stylesheet" href="pulso.css">'));
 console.log(`hoja ${hoja.length} bytes | primer kit ${k.reglas} reglas, ${k.choques.length} selectores con dos versiones (${k.sinArreglo.length} sin arreglo) | conjuntos del kit final ${sets.length} (${U.conjuntos().map((s) => `${s.id}:${s.css.length}b x${s.usos}`).join(' ')}) | fuera ${new Set(fuera).size} | reglas que llegaban a otra pagina: ${fugas.size} | reglas en orden cruzado: ${k.ciclo.length}`); if (k.ciclo.length) console.log('  ciclo:', k.ciclo.slice(0, 12).join(' || '));

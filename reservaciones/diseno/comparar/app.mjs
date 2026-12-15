@@ -3,18 +3,11 @@
 //   node app.mjs [frame ...]        DETALLE=1 prints the first differences and writes ../app/dif-<frame>.png
 //   SERVIR=1 node app.mjs           only serves the shell, to look at it by hand (prints the address)
 //   FIJOS=1 node app.mjs            lists what the day page still prints from the sample when it is fed another day
-import http from 'node:http';
-import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
-import { extname, join, normalize } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { comparar } from './compara.mjs';
-const DISENO = new URL('..', import.meta.url).pathname, REF = `${DISENO}ref/`;
+import { servir, DISENO, REF } from './servir.mjs';
 await import('../kit/empaca.mjs');   // the bundle is rebuilt from the kit every time: it is never out of date
-// the shell's own files first; the stylesheet and the fonts come from where they are generated and kept
-const RAICES = [`${DISENO}app/`, `${DISENO}unido/`, REF], TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.json': 'application/json' };
-const srv = http.createServer((q, r) => { const rel = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^[/\\]+/, '') || 'index.html';
-  for (const raiz of RAICES) { const f = join(raiz, rel); if (f.startsWith(raiz) && existsSync(f) && statSync(f).isFile()) { r.writeHead(200, { 'content-type': TIPOS[extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(readFileSync(f)); return; } }
-  r.writeHead(404); r.end(); });
-await new Promise((ok) => srv.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${srv.address().port}/`;
+const { base, cerrar } = await servir(), srv = { close: cerrar };
 if (process.env.SERVIR) { console.log(base); await new Promise(() => {}); }
 // What is still hand-written: feed the day page a day where every row, time, count, name and table differs, and list the
 // texts with a figure, a guest or a table in them that came out exactly as on the sample. Scales (10:00, 12:00...) show up

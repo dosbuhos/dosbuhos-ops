@@ -1,17 +1,16 @@
 // The sentences of the day page that follow its bookings: the next arrival, who is still seated without a booking, what
 // was cancelled, what "Por resolver" and "Resumen de servicio" hold. Rules, so no day is typed into a template.
 import { reservas, vivas, walkins, hoy, semana, AHORA } from './datos.mjs';
-import { diaNombre, diasNombre } from './dia.mjs';
+import { diaNombre, diasNombre, cuantos } from './dia.mjs';
 import { vivas as conSenales, urgentes } from '../u/r-datos.mjs';
 
-const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 export const lista = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0] || '');
 /** "en 20 min", "en 1 h", "en 1 h 15 min" */
 export const en = (m) => (m < 60 ? `en ${m} min` : `en ${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
 
 /** The next arrival: the earliest time among bookings that have not arrived and are not yet "sin marcar" (15 minutes
  *  past their time), with everyone booked for that time. null when nobody is left to arrive. */
-export const siguiente = (() => { const falta = vivas.filter((r) => !r.llego && r.t > AHORA - 15).sort((a, b) => a.t - b.t); if (!falta.length) return null;
+export const siguiente = (() => { const falta = vivas.filter((r) => !r.aqui && r.t > AHORA - 15).sort((a, b) => a.t - b.t); if (!falta.length) return null;
   const t = falta[0].t; return { hora: falta[0].hora, cuando: t <= AHORA ? 'ahora' : en(t - AHORA), personas: falta.filter((r) => r.t === t).reduce((s, r) => s + r.personas, 0) }; })();
 /** The header's fact: the time in figures, and beside it when and how many. */
 export const siguienteV = siguiente ? siguiente.hora : '–';
@@ -41,6 +40,8 @@ const hoyS = semana.find((d) => d.hoy) || {};
 const promedio = hoyS.muestras ? (hoyS.muestras === 1 ? `, lo que trajo el último ${diaNombre}` : `, el promedio de los últimos ${hoyS.muestras} ${diasNombre}`) : '';
 export const esperadasPc = `${hoy.reservadas} con reservación en ${cuantos(hoy.mesas, 'mesa', 'mesas')}${hoy.sinReserva ? ` y unas ${hoy.sinReserva} sin reservación${promedio}` : ''}.`;
 export const esperadasTel = `${hoy.reservadas} con reservación${hoy.sinReserva ? ` y unas ${hoy.sinReserva} sin reservación` : ''}.`;
+/** The service summary's opening line: "18 con reservación en 15 mesas y unas 30 sin reservación." */
+export const esperadasResumen = `${hoy.reservadas} con reservación en ${cuantos(hoy.mesas, 'mesa', 'mesas')}${hoy.sinReserva ? ` y unas ${hoy.sinReserva} sin reservación` : ''}.`;
 /** "Un sábado normal" for the chart's legend, and "Un sábado normal son 78." for the service summary ('' without a figure). */
 export const unDiaNormal = `Un ${diaNombre} normal`;
 export const normalSon = hoyS.normal ? `${unDiaNormal} son ${hoyS.normal}.` : '';

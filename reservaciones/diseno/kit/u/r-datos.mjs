@@ -2,8 +2,9 @@
 // Same bookings as v1 (src/datos.mjs). Nobody here is real.
 import { reservas as R, vivas as V0, walkins, bins, hoy, semana, filasMesas, AHORA } from '../src/datos.mjs';
 export { walkins, bins, hoy, semana, filasMesas, AHORA };
-import { SELECCION, SELECCION_TEL, MESAS } from '../datos-sabado.mjs';
-import { fecha, hoy as HOY, diasAntes, hm, dura, SEM, SEM_C, MES, MES_C } from '../src/dia.mjs';
+import { SELECCION, SELECCION_TEL, MESAS, DIA } from '../datos-sabado.mjs';
+import { pideDe } from '../src/datos.mjs';
+import { fecha, hoy as HOY, diasAntes, hm, dura, punto, SEM, SEM_C, MES, MES_C } from '../src/dia.mjs';
 
 // What only the card shows, said from the booking's own data: when and how it was booked and how long before, the last
 // visits, the prepaid experience, when it was confirmed. (Until 15 Dec 2026 this was typed guest by guest.)
@@ -21,41 +22,47 @@ const detalle = (r) => { const o = r.o || {}, out = { conf: o.id };
   if (ultima) out.ultima = diaMes(ultima, true);
   if (falto) out.falto = diaMes(falto[0], true);
   if (o.antes) out.antes = o.antes.map(([f, p, m, x]) => [diaMes(f), p, m, ...(x === 'no_show' ? ['No llegó'] : [])]);
-  if (o.exp) { out.exp = o.exp; out.pais = (o.pais && paises && paises.of(o.pais)) || o.pais || ''; }
+  if (o.exp) { out.exp = o.exp; out.pais = (o.pais && paises && paises.of(o.pais)) || o.pais || ''; out.seg = o.seg || 'personas'; }
   return out; };
 // What a person has to do now about a booking that is late or unconfirmed, in the notice wording of UX.md section 6: the
 // action is named, nothing repeats the card. One rule per reason, the most pressing first.
 const urgeDe = (r) => { if (r.st.c !== 'tarde' && r.st.c !== 'sinconf') return null;
+  // booked today and not yet late: they have just said they are coming, nobody needs to ask them again
+  if (r.st.c === 'sinconf' && r.o && r.o.creada && r.o.creada.slice(0, 10) === DIA) return null;
   const confirmar = [['chat', 'Confirmar', 1], ['tel', 'Llamar']], abrir = [['externo', 'Abrir en OpenTable']];
   if (r.st.c === 'tarde') return { por: `Su hora pasó hace ${dura(AHORA - r.t)} y nadie la marcó.`, hacer: r.tel ? 'Si ya llegó, márcala en OpenTable. Si no, llámale.' : 'Si ya llegó, márcala en OpenTable.', acc: r.tel ? [['tel', 'Llamar', 1], ['chat', 'WhatsApp']] : abrir };
   if (!r.tel) return { extra: 'Sin teléfono', por: r.correo ? 'No hay teléfono para confirmarla.' : 'No hay teléfono ni correo para confirmarla.', hacer: r.correo ? 'Pídeselo por correo y captúralo en OpenTable.' : 'Consigue su número y captúralo en OpenTable.', acc: abrir };
   if (r.faltas) { const veces = r.faltas === 1 ? 'una vez' : `${r.faltas} veces`; return { extra: `No llegó ${veces}`, por: `No llegó ${veces} antes y esta no está confirmada.`, hacer: 'Confirma que sí viene.', acc: confirmar }; }
   return { acc: confirmar }; };
-const senales = (r) => { const s = [];
-  if (/alergia/i.test(r.pide)) s.push({ k: 'alergia', i: 'alergia', t: r.pide, mal: true });
-  if (r.ocasion) s.push({ k: r.ocasion === 'Cumpleaños' ? 'cumple' : 'aniv', i: r.ocasion === 'Cumpleaños' ? 'pastel' : 'corazon', t: r.ocasion + (r.ocasion === 'Cumpleaños' && r.nota ? `. ${r.nota}.` : '') });
-  if (/sombra/i.test(r.pide)) s.push({ k: 'sombra', i: 'sombra', t: `“${r.pide}”` });
-  if (/perro/i.test(r.pide)) s.push({ k: 'mascota', i: 'perro', t: `“${r.pide}”` });
-  if (r.nota && r.ocasion !== 'Cumpleaños') s.push({ k: 'nota', i: 'grupo', t: `${r.nota}.` });
+// What to know before the guest sits down: an allergy or a diet first, in red and in plain words; the occasion OpenTable
+// tagged; the guest's request in their own words, with the icon of what it is about (today's rules, pideDe); the visit
+// note. Every request and note shows, whatever its words.
+const esCumple = (r) => /cumplea|birthday/i.test(r.ocasion);
+const senales = (r) => { const s = [], de = pideDe(r.pide), cumple = esCumple(r);
+  if (de && de[0] === 'alergia') s.push({ k: 'alergia', i: 'alergia', t: r.pide, mal: true });
+  if (r.ocasion) s.push({ k: cumple ? 'cumple' : 'aniv', i: cumple ? 'pastel' : /aniversario|anniversary/i.test(r.ocasion) ? 'corazon' : 'chispa', t: r.ocasion + (cumple && r.nota ? `. ${punto(r.nota)}` : '') });
+  if (r.pide && !(de && de[0] === 'alergia')) s.push({ k: de ? de[0] : 'pide', i: de ? de[1] : 'chat', t: `“${r.pide}”` });
+  if (r.nota && !cumple) s.push({ k: 'nota', i: r.personas >= 6 ? 'grupo' : 'info', t: punto(r.nota) });
   return s; };
 export const reservas = R.map((r) => ({ ...r, ...detalle(r), urge: urgeDe(r), senales: senales(r),
-  canal: r.origen === 'phone' ? 'Por teléfono' : 'En línea', apellido: r.nombre.split(' ').slice(-1)[0] }));
+  canal: r.origen === 'phone' ? 'Por teléfono' : 'En línea', apellido: r.o && r.o.sinNombre ? r.nombre : r.nombre.split(' ').slice(-1)[0] }));
 export const vivas = reservas.filter((r) => r.estado !== 'cancelled' && r.estado !== 'no_show').sort((a, b) => a.t - b.t);
 export const de = (nombre) => reservas.find((r) => r.nombre === nombre);
-export const pendientes = vivas.filter((r) => !r.llego), urgentes = pendientes.filter((r) => r.urge), tranquilas = pendientes.filter((r) => !r.urge);
+export const pendientes = vivas.filter((r) => !r.aqui), urgentes = pendientes.filter((r) => r.urge), tranquilas = pendientes.filter((r) => !r.urge);
 /** The booking open in the card: the one asked for by its confirmation number; else the first to resolve, the next to
  *  arrive, the first of the day; null on a day without bookings. */
 const porId = (id) => (id ? reservas.find((r) => r.id === id) : null);
 export const elegida = porId(SELECCION) || urgentes[0] || pendientes[0] || vivas[0] || null;
 export const elegidaTel = porId(SELECCION_TEL) || elegida;
-export const enMesa = vivas.filter((r) => r.st.c === 'enmesa'), atendidas = vivas.filter((r) => r.st.c === 'atendida');
+export const enMesa = vivas.filter((r) => r.enSitio), atendidas = vivas.filter((r) => r.st.c === 'atendida');
 export const personas = (rs) => rs.reduce((s, r) => s + r.personas, 0);
 export const sinReservaEnMesa = walkins.filter((w) => !w.salio);
 
 // The day in three parts, for the progress bar: here already, booked and still to come, walk-ins a normal Saturday still brings.
 export const avance = { llegaron: hoy.llegaron, porLlegar: hoy.porLlegar, sinReserva: hoy.sinReserva - hoy.llegaronWalk, total: hoy.esperadas };
 // Booked covers by hour, for the brief.
-export const porHora = [11, 12, 13, 14, 15, 16, 17].map((h) => { const rs = vivas.filter((r) => Math.floor(r.t / 60) === h); return { h, p: personas(rs), n: rs.length }; });
+const horaDe = (r) => Math.floor(r.t / 60), desdeH = Math.min(11, ...vivas.map(horaDe)), hastaH = Math.max(17, ...vivas.map(horaDe));
+export const porHora = Array.from({ length: hastaH - desdeH + 1 }, (_, i) => desdeH + i).map((h) => { const rs = vivas.filter((r) => Math.floor(r.t / 60) === h); return { h, p: personas(rs), n: rs.length }; });
 export const otrosDias = [
   { cuando: 'Mañana', txt: '2 reservaciones del domingo siguen sin confirmar. Escríbeles hoy.' },
   { cuando: 'Más adelante', txt: '<b>3 grupos sin teléfono</b> y sin confirmar, 37 personas: Grupo Ficticio (25 dic, 10), Empresa Inventada (30 dic, 8) y Huésped sin nombre (6 ene, 19). Consigue los números con tiempo.' },
@@ -68,9 +75,12 @@ const min = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
 const ESTANCIA = { restaurante: 120, visita: 90, cata: 90, picnic: 180 };
 const ORDEN = MESAS;
 const hhmm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+// Until when a party holds its table: the time it left; else its arrival plus the usual stay. A party that is here and
+// was never marked as gone keeps the table past that (pasada): nobody has freed it, so the page does not call it free.
+const hasta = (a, usual, sale, aqui) => { const b = sale != null ? Math.max(sale, a) : a + usual; return sale == null && aqui && b <= AHORA ? { b: AHORA + 1, pasada: true } : { b }; };
 const tabla = ORDEN.map((mesa) => { const bloques = [];
-  for (const r of vivas) if (String(r.mesa || '').split('+').includes(mesa)) { const a = r.sentado ? min(r.sentado) : r.t; bloques.push({ a, b: r.salio ? min(r.salio) : a + ESTANCIA[r.tipo], r }); }
-  for (const w of walkins) if (w.mesa === mesa) bloques.push({ a: w.t, b: w.fin, walk: w });
+  for (const r of vivas) if (String(r.mesa || '').split('+').includes(mesa)) { const a = r.sentado ? min(r.sentado) : r.t; bloques.push({ a, ...hasta(a, ESTANCIA[r.tipo], r.salio ? min(r.salio) : null, r.enSitio), r }); }
+  for (const w of walkins) if (String(w.mesa || '').split('+').includes(mesa)) bloques.push({ a: w.t, ...hasta(w.t, w.fin - w.t, w.salio ? w.fin : null, !w.salio), walk: w });
   return { mesa, bloques: bloques.sort((x, y) => x.a - y.a) }; });
 // Free now: a real table (REC are the tour's slots) nobody holds at this minute, seated or booked for a time already come;
 // with the time its next party is due, null when nothing else is booked on it today.
@@ -79,11 +89,11 @@ export const mesas = tabla.map((f) => ({ ...f, libre: (LIBRES.find((x) => x[0] =
 
 // Parties at a table right now, by when the table should free up (arrival plus the usual stay for its kind: an estimate).
 export const ocupadas = (() => { const vistos = new Set(), out = [];
-  for (const f of mesas) { const b = f.bloques.find((x) => x.a <= AHORA && x.b > AHORA && (x.walk ? !x.walk.salio : x.r.llego && !x.r.salio)); if (!b) continue;
-    const clave = b.r ? b.r.nombre : `w-${f.mesa}`; if (vistos.has(clave)) continue; vistos.add(clave);
+  for (const f of mesas) { const b = f.bloques.find((x) => x.a <= AHORA && x.b > AHORA && (x.walk ? !x.walk.salio : x.r.enSitio)); if (!b) continue;
+    const clave = b.r ? b.r.id || b.r.nombre : `w-${b.walk.mesa}-${b.walk.hora}`; if (vistos.has(clave)) continue; vistos.add(clave);
     const sig = f.bloques.find((n) => n !== b && n.a > AHORA && n.r);
-    const fin = Math.round(b.b / 5) * 5;
-    out.push({ mesa: b.r ? b.r.mesa : f.mesa, quien: b.r ? b.r.nombre : 'Sin reservación', tipo: b.r ? b.r.tipo : null, personas: b.r ? b.r.personas : b.walk.personas, desde: hhmm(b.a), hasta: hhmm(fin), falta: fin - AHORA, sig: sig ? `${sig.r.apellido}, ${sig.r.hora}` : '' }); }
+    const fin = Math.max(Math.round(b.b / 5) * 5, AHORA);
+    out.push({ mesa: b.r ? b.r.mesa : b.walk.mesa, quien: b.r ? b.r.nombre : 'Sin reservación', tipo: b.r ? b.r.tipo : null, personas: b.r ? b.r.personas : b.walk.personas, desde: hhmm(b.a), hasta: hhmm(fin), falta: fin - AHORA, pasada: !!b.pasada, lleva: AHORA - b.a, sig: sig ? `${sig.r.apellido}, ${sig.r.hora}` : '' }); }
   return out.sort((x, y) => x.falta - y.falta); })();
 
 // The days around today (Wednesday to Sunday; closed Monday and Tuesday). Past days are what happened; from today on,

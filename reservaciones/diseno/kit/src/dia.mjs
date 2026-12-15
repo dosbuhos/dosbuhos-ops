@@ -15,6 +15,10 @@ export const diasAntes = (f) => Math.round((Date.UTC(hoy.y, hoy.m - 1, hoy.d) - 
 export const hm = (t) => `${Number(t.slice(0, 2))}:${t.slice(3)}`;
 /** "40 min", "1 h", "1 h 40 min". */
 export const dura = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
+/** "1 mesa", "4 mesas": a count with its noun. */
+export const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+/** A note as a sentence: as written when it already ends in a stop, with a full stop otherwise. */
+export const punto = (t) => { const s = String(t).trim(); return /[.!?…]$/.test(s) ? s : `${s}.`; };
 /** "sábado 19 de diciembre" and, to open a line, "Sábado 19 de diciembre". */
 export const diaLargo = `${SEM[hoy.w]} ${hoy.d} de ${MES[hoy.m - 1]}`;
 export const DiaLargo = diaLargo[0].toUpperCase() + diaLargo.slice(1);

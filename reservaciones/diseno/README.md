@@ -89,6 +89,14 @@ the page's code again for the day it is given. `app.mjs` checks it against the t
 `mapa-reservas.md` has the input it takes. `app/adaptar.js` makes that input from the answer of `/api/semana`; `app.mjs`
 also checks it, on the sample written as the API would answer it (`comparar/muestra-semana.mjs`).
 
+Real days: `comparar/dias-reales.txt` holds fifteen service days as the live app answered them, with no guest in them
+(sizes only), and `node comparar/reales.mjs` runs the day page over each at every half hour of service: it must build
+and read right. `VER=1` also paints them at the widths people use and reports what does not fit; `FOTO=1` keeps the
+screenshots in `app/` (not in git) to look at. `comparar/servir.mjs` is the local server both runners use.
+
+The app's own rules, beyond the drawings (a phone page as wide as the phone, a card's status wrapping on a narrow one),
+are the last block of `unido/pulso.css`, written by `kit/build-u.mjs`.
+
 ## mapa-reservas.md: the day page against the app's data
 
 What each thing on the Reservas day frames is made of, field by field, against `GET /api/semana`; the four fields the

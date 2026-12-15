@@ -102,8 +102,8 @@ ${barraM()}
   </div>
   <div>
     <div class="m-fila"><span>Ya llegaron</span><span class="m-fila-v cif tab">${hoy.llegaron} <span class="m-fila-u">de ${hoy.esperadas}</span></span></div>
-    <div class="m-fila"><span>En mesa ahora</span><span class="m-fila-v cif tab">${hoy.enMesa} <span class="m-fila-u">en ${hoy.mesasEnMesa} mesas</span></span></div>
-    <div class="m-fila"><span>Por llegar con reservación</span><span class="m-fila-v cif tab">${hoy.porLlegar} <span class="m-fila-u">en ${hoy.reservasPorLlegar} mesas</span></span></div>
+    <div class="m-fila"><span>En mesa ahora</span><span class="m-fila-v cif tab">${hoy.enMesa} <span class="m-fila-u">en ${hoy.mesasEnMesa} ${hoy.mesasEnMesa === 1 ? 'mesa' : 'mesas'}</span></span></div>
+    <div class="m-fila"><span>Por llegar con reservación</span><span class="m-fila-v cif tab">${hoy.porLlegar} <span class="m-fila-u">en ${hoy.reservasPorLlegar} ${hoy.reservasPorLlegar === 1 ? 'mesa' : 'mesas'}</span></span></div>
     <div class="m-fila" style="padding-bottom: 0"><span>Siguiente llegada</span><span class="m-fila-v cif tab">${siguienteV} <span class="m-fila-u">${siguienteU}</span></span></div>
   </div>
   <div>

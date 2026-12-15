@@ -1,7 +1,7 @@
 // Reservas, final version: the parts both the phone and the desktop use (the day's header, the booking card and row,
 // the booking sheet, the pre-shift brief).
 import { IC, esc, chip, tipo, pulso, TIPOS } from './base.mjs';
-import { diaLargo, reloj } from '../src/dia.mjs';
+import { diaLargo, reloj, cuantos } from '../src/dia.mjs';
 import { unDiaNormal } from '../src/dice.mjs';
 import { vivas, urgentes, tranquilas, enMesa, atendidas, personas, avance, hoy, bins, LIBRES, porHora, otrosDias, sinReservaEnMesa, AHORA } from './r-datos.mjs';
 
@@ -91,8 +91,8 @@ export const senalFila = (s, n = 16) => `<div class="cd-s"><span class="cd-si${s
 export function tarjeta(T, r, { ultima = false } = {}) {
   const u = r.urge, estado = chip(r.st.c);
   return `<div class="cd" role="listitem"${ultima ? ' style="border-bottom: 0"' : ''}>
-  <a class="cd-a" href="#ficha" aria-label="${esc(`${r.hora}, ${r.nombre}, ${r.personas} personas, mesa ${r.mesa}, ${r.st.t}`)}">
-    <span class="cd-1"><span class="cd-h"><span class="fig cd-hora">${r.hora}</span>${per(r.personas)}<span class="cd-mesa tab">${r.mesa}</span></span>${estado}</span>
+  <a class="cd-a" href="#ficha" aria-label="${esc(`${r.hora}, ${r.nombre}, ${cuantos(r.personas, 'persona', 'personas')}, ${r.mesa ? `mesa ${r.mesa}` : 'sin mesa'}, ${r.st.t}`)}">
+    <span class="cd-1"><span class="cd-h"><span class="fig cd-hora">${r.hora}</span>${per(r.personas)}<span class="cd-mesa tab">${r.mesa || 'Sin mesa'}</span></span>${estado}</span>
     <span class="tit">${esc(r.nombre)}</span>
     <span class="cd-meta">${meta(T, r)}${u?.extra ? `<span class="t-mal neg">${u.extra}</span>` : ''}${!u && r.st.d === 'llega ahora' ? '<span class="neg sec">Llega ahora</span>' : ''}</span>
   </a>${r.senales.length ? `\n  <div>${r.senales.map((s) => senalFila(s)).join('')}</div>` : ''}${u?.hacer ? `\n  <p class="cd-que">${u.por} ${u.hacer}</p>` : ''}${u?.acc ? `\n  <div class="fila-bt">${u.acc.map(([i, t, p]) => `<button class="bt bt-x" type="button"${t === 'Confirmar' ? ' aria-label="Confirmar por WhatsApp"' : ''}>${IC[i](17)}${t}</button>`).join('')}</div>` : ''}
@@ -107,10 +107,12 @@ export function ficha(T, r, { pc = false } = {}) {
   const contacto = [r.tel && !(principal && principal[0] === 'chat') ? ['chat', 'WhatsApp'] : null, r.tel && !(principal && principal[0] === 'tel') ? ['tel', 'Llamar'] : null, r.correo ? ['correo', 'Correo'] : null].filter(Boolean);
   const filas = []; for (let i = 0; i < contacto.length; i += 2) filas.push(contacto.slice(i, i + 2));
   const s = (e, v) => `<div class="fi-s"><span class="eti">${e}</span>${v}</div>`;
+  // a no-show before: its date when the earlier visits are known, the count otherwise
+  const falto = r.falto ? ` <span class="t-mal neg">No llegó el ${r.falto}.</span>` : r.faltas ? ` <span class="t-mal neg">No llegó ${r.faltas === 1 ? 'una vez' : `${r.faltas} veces`}.</span>` : '';
   return `<div class="fi">
   <div class="fi-cab"><span class="fi-cu"><span class="fig fi-hora">${r.hora}</span><span class="sm mut">hoy, ${diaLargo}</span></span>${chip(r.st.c)}</div>
   <h2 class="dsp fi-nom">${esc(r.nombre)}</h2>
-  <div class="fi-meta"><span><span class="fig${r.personas >= 6 ? ' gr' : ''}">${r.personas}</span> personas</span><span class="neg tab">Mesa ${r.mesa}</span>${tipo(T, r.tipo)}</div>
+  <div class="fi-meta"><span><span class="fig${r.personas >= 6 ? ' gr' : ''}">${r.personas}</span> ${r.personas === 1 ? 'persona' : 'personas'}</span><span class="neg tab">${r.mesa ? `Mesa ${r.mesa}` : 'Sin mesa'}</span>${tipo(T, r.tipo)}</div>
   ${u?.hacer ? `<div class="fi-ur"><span class="fi-ur-i">${IC.alerta(18)}</span><p>${u.por} <b>${u.hacer}</b></p></div>` : ''}
   ${r.senales.length ? `<div class="fi-se">${r.senales.map((x) => senalFila(x, 17)).join('')}</div>` : ''}
   <div style="display: flex; flex-direction: column; gap: 8px">
@@ -122,8 +124,8 @@ export function ficha(T, r, { pc = false } = {}) {
   <div>
     ${s('Contacto', r.tel || r.correo ? `<span class="fi-v tab">${[r.tel, r.correo].filter(Boolean).map(esc).join('<br>')}</span>` : '<span class="fi-v">Sin teléfono ni correo en OpenTable.</span>')}
     ${s('Reservó', `<span class="fi-v">${r.canal}${r.creada ? `, ${r.creada} (${r.ant})` : ''}.</span>`)}
-    ${r.exp ? s('Pagó en línea', `<span class="fi-v">${esc(r.exp)}, con tarjeta de ${r.pais}. No se cobra de nuevo.</span><span class="sm mut">Estimación: el pago coincide con esta reservación por hora y personas.</span>`) : ''}
-    ${s('Nos conoce', r.visitas ? `<span class="fi-v">${r.visitas + 1}ª visita.${r.ultima ? ` La última, el ${r.ultima}.` : ''}${r.falto ? ` <span class="t-mal neg">No llegó el ${r.falto}.</span>` : ''}</span>${(r.antes || []).map(([f, p, m, x]) => `<span class="fi-vis tab"><span class="fi-vf">${f}</span><span>${p} personas</span><span>${m}</span>${x ? `<span class="t-mal neg">${x}</span>` : ''}</span>`).join('')}` : '<span class="fi-v">Primera visita.</span>')}
+    ${r.exp ? s('Pagó en línea', `<span class="fi-v">${esc(r.exp)}${r.pais ? `, con tarjeta de ${r.pais}` : ''}. No se cobra de nuevo.</span><span class="sm mut">Estimación: el pago coincide con esta reservación por hora${r.seg === 'unica' ? '' : ' y personas'}.</span>`) : ''}
+    ${s('Nos conoce', r.visitas || r.faltas ? `<span class="fi-v">${r.visitas ? `${r.visitas + 1}ª visita.` : 'No ha venido antes.'}${r.ultima ? ` La última, el ${r.ultima}.` : ''}${falto}</span>${(r.antes || []).map(([f, p, m, x]) => `<span class="fi-vis tab"><span class="fi-vf">${f}</span><span>${cuantos(p, 'persona', 'personas')}</span><span>${m}</span>${x ? `<span class="t-mal neg">${x}</span>` : ''}</span>`).join('')}` : '<span class="fi-v">Primera visita.</span>')}
     ${s('Recorrido', `<div class="tl"><span class="tl-l"></span>${paso('Reservó', r.creadaC)}${paso('Confirmó', r.confirmo)}${paso('Llegó', r.llego)}${paso('Mesa', r.sentado)}${paso('Salió', r.salio)}</div>`)}
     ${r.conf ? s('Confirmación de OpenTable', `<span class="fi-v tab">${r.conf}</span>`) : ''}
   </div>
@@ -135,22 +137,23 @@ export function ficha(T, r, { pc = false } = {}) {
 /** An hour as people say it: "la 1 de la tarde", "las 11 de la mañana". */
 const horaDicha = (h) => (h < 12 ? `las ${h} de la mañana` : h === 12 ? 'las 12 del día' : h === 13 ? 'la 1 de la tarde' : h < 19 ? `las ${h - 12} de la tarde` : `las ${h - 12} de la noche`);
 export function breve(T, { plegar = false } = {}) {
-  const fila = (r, texto, dato) => `<div class="br-f"><div class="br-1"><span class="br-q">${esc(r.nombre)}</span><span class="br-d tab">${dato || `${r.hora}, ${r.mesa}`}</span></div>${texto ? `<span class="br-x">${esc(texto)}</span>` : ''}</div>`;
-  const grupo = (i, t, n, cuerpo, mal) => `<section class="br-g"><h3 class="br-t${mal ? ' t-mal' : ''}">${IC[i](16)}<span>${t}</span><span class="br-n">${n}</span></h3><div>${cuerpo}</div></section>`;
-  const plegado = (i, t, n) => `<section class="br-g br-gp"><button class="br-pl" type="button" aria-expanded="false">${IC[i](16)}<span class="br-plt">${t}</span><span class="br-n">${n}</span><span class="br-plc">${IC.abajo(16)}</span></button></section>`;
+  const fila = (r, texto, dato) => `<div class="br-f"><div class="br-1"><span class="br-q">${esc(r.nombre)}</span><span class="br-d tab">${dato || `${r.hora}${r.mesa ? `, ${r.mesa}` : ''}`}</span></div>${texto ? `<span class="br-x">${esc(texto)}</span>` : ''}</div>`;
+  // a group nobody is in is left out
+  const grupo = (i, t, n, cuerpo, mal) => (!n ? '' : `<section class="br-g"><h3 class="br-t${mal ? ' t-mal' : ''}">${IC[i](16)}<span>${t}</span><span class="br-n">${n}</span></h3><div>${cuerpo}</div></section>`);
+  const plegado = (i, t, n) => (!n ? '' : `<section class="br-g br-gp"><button class="br-pl" type="button" aria-expanded="false">${IC[i](16)}<span class="br-plt">${t}</span><span class="br-n">${n}</span><span class="br-plc">${IC.abajo(16)}</span></button></section>`);
   const con = (k) => vivas.filter((r) => r.senales.some((s) => k.includes(s.k)));
-  const alergias = con(['alergia']), celebran = con(['cumple', 'aniv']), piden = con(['sombra', 'mascota']), grandes = vivas.filter((r) => r.personas >= 6);
+  const alergias = con(['alergia']), celebran = con(['cumple', 'aniv']), piden = con(['sombra', 'mascota', 'bebe', 'movilidad', 'pide']), grandes = vivas.filter((r) => r.personas >= 6);
   const casa = [...vivas].filter((r) => r.visitas >= 3).sort((a, b) => b.visitas - a.visitas), pagaron = vivas.filter((r) => r.prepago), ingles = vivas.filter((r) => r.ingles);
-  const max = Math.max(...porHora.map((x) => x.p));
+  const max = Math.max(0, ...porHora.map((x) => x.p)), de = (r, ks) => (r.senales.find((s) => ks.includes(s.k)) || {}).t || '';
   return `<div class="br">
   <section class="br-g" style="border-top: 0; padding-top: 0"><h3 class="br-t">${IC.reloj(16)}<span>Cuándo llegan los que reservaron</span></h3>
-    <div class="hh" role="img" aria-label="Personas con reservación por hora: ${porHora.map((x) => `${x.h}:00, ${x.p}`).join('; ')}">${porHora.map((x) => `<div class="hh-f"><span class="hh-e tab">${x.h}:00</span><span class="hh-t"><span class="hh-b${x.p === max ? ' hh-max' : ''}" style="width: ${((x.p / max) * 100).toFixed(1)}%"></span></span><span class="hh-v tab">${x.p} en ${x.n} ${x.n === 1 ? 'mesa' : 'mesas'}</span></div>`).join('')}</div>
+    <div class="hh" role="img" aria-label="Personas con reservación por hora: ${porHora.map((x) => `${x.h}:00, ${x.p}`).join('; ')}">${porHora.map((x) => `<div class="hh-f"><span class="hh-e tab">${x.h}:00</span><span class="hh-t"><span class="hh-b${max && x.p === max ? ' hh-max' : ''}" style="width: ${(max ? (x.p / max) * 100 : 0).toFixed(1)}%"></span></span><span class="hh-v tab">${x.p} en ${x.n} ${x.n === 1 ? 'mesa' : 'mesas'}</span></div>`).join('')}</div>
     <p class="br-x" style="padding-bottom: 10px">${max ? `La hora fuerte es ${horaDicha(porHora.find((x) => x.p === max).h)}.` : 'Nadie ha reservado.'}${hoy.sinReserva ? ` Sin reservación suelen llegar unas ${hoy.sinReserva} personas más.` : ''}</p></section>
   ${grupo('alergia', 'Alergias y dietas', alergias.length, alergias.map((r) => fila(r, r.pide)).join(''), true)}
-  ${grupo('pastel', 'Celebran', celebran.length, celebran.map((r) => fila(r, r.ocasion + (r.ocasion === 'Cumpleaños' && r.nota ? `. ${r.nota}.` : ''))).join(''))}
-  ${grupo('grupo', 'Mesas de 6 o más', grandes.length, grandes.map((r) => fila(r, r.ocasion === 'Cumpleaños' ? '' : r.nota ? `${r.nota}.` : '', `${r.personas} personas, ${r.hora}, ${r.mesa}`)).join(''))}
+  ${grupo('pastel', 'Celebran', celebran.length, celebran.map((r) => fila(r, de(r, ['cumple', 'aniv']))).join(''))}
+  ${grupo('grupo', 'Mesas de 6 o más', grandes.length, grandes.map((r) => fila(r, de(r, ['nota']), `${r.personas} personas, ${r.hora}${r.mesa ? `, ${r.mesa}` : ''}`)).join(''))}
   ${grupo('chat', 'Piden', piden.length, piden.map((r) => fila(r, r.pide)).join(''))}
-  ${plegar ? plegado('corazon', 'Clientes de casa', casa.length) + plegado('boleto', 'Ya pagaron en línea', pagaron.length) + plegado('mundo', 'Con teléfono de Estados Unidos', ingles.length) : `${grupo('corazon', 'Clientes de casa', casa.length, `${casa.slice(0, 3).map((r) => fila(r, '', `${r.visitas + 1}ª visita, ${r.hora}`)).join('')}<p class="br-x" style="padding-bottom: 10px">Y ${casa.length - 3} más que ya nos conocen: ${casa.slice(3).map((r) => r.apellido).join(', ')}.</p>`)}
+  ${plegar ? plegado('corazon', 'Clientes de casa', casa.length) + plegado('boleto', 'Ya pagaron en línea', pagaron.length) + plegado('mundo', 'Con teléfono de Estados Unidos', ingles.length) : `${grupo('corazon', 'Clientes de casa', casa.length, `${casa.slice(0, 3).map((r) => fila(r, '', `${r.visitas + 1}ª visita, ${r.hora}`)).join('')}${casa.length > 3 ? `<p class="br-x" style="padding-bottom: 10px">${casa.length === 4 ? 'Y uno más que ya nos conoce' : `Y ${casa.length - 3} más que ya nos conocen`}: ${casa.slice(3).map((r) => r.apellido).join(', ')}.</p>` : ''}`)}
   ${grupo('boleto', 'Ya pagaron en línea', pagaron.length, `<p class="br-x" style="padding-bottom: 10px">${pagaron.map((r) => `${r.apellido} (${r.hora}, ${TIPOS[r.tipo].toLowerCase()})`).join(', ')}. No se les cobra de nuevo.</p>`)}
   ${grupo('mundo', 'Con teléfono de Estados Unidos', ingles.length, `<p class="br-x" style="padding-bottom: 10px">${ingles.map((r) => r.apellido).join(', ')}. Ten a la mano la carta en inglés.</p>`)}`}
 </div>`;
@@ -216,16 +219,21 @@ export const cabFilas = () => `<div class="fl fl-cab" aria-hidden="true"><span c
 /** Tables by the hour, 10:00 to 19:00. Filled = at the table, pale = left, outline = booked and still to come, hatched = no booking. */
 export function mesasHora(T, { ancho = 96 } = {}) {
   const x = (m) => ((m - 600) / 540) * 100, area = (m) => m.replace(/\d+$/, ''), libres = new Set(LIBRES.map((l) => l[0]));
-  const bloque = (b) => { const izq = x(b.a), w = x(Math.min(b.b, 1140)) - izq, st = `left: ${izq.toFixed(2)}%; width: calc(${w.toFixed(2)}% - 2px)`;
+  // A block stays inside the day's scale and is never thinner than a quarter of an hour. `k` of `n`: its lane when two
+  // parties hold one table at once (a tour's slot is shared by its parties; on a restaurant table it is a clash to see).
+  const carriles = (bs) => { const fin = []; return bs.map((b) => { let k = fin.findIndex((f) => f <= b.a); if (k < 0) k = fin.length; fin[k] = Math.max(b.b, b.a + 15); return k; }); };
+  const bloque = (b, k = 0, n = 1) => { const a = Math.max(b.a, 600), izq = x(a), w = x(Math.min(Math.max(b.b, a + 15), 1140)) - izq, st = `left: ${izq.toFixed(2)}%; width: calc(${w.toFixed(2)}% - 2px)${n > 1 ? `; top: ${3 + k * 27}px; bottom: auto; height: 24px` : ''}`;
     if (b.walk) return `<span class="ms-b ${b.walk.salio ? 'ms-wy' : 'ms-w'}" style="${st}"><span class="ms-n">${b.b - b.a < 100 ? b.walk.personas : `Sin reservación, ${b.walk.personas}`}</span></span>`;
     const r = b.r, c = T.tipo[r.tipo];
-    const tinte = r.salio ? `background: ${mezcla(c, T.hoja, 0.12)}; box-shadow: inset 0 0 0 1px ${mezcla(c, T.hoja, 0.34)}; color: ${T.tinta2}` : r.llego ? `background: ${mezcla(c, T.hoja, 0.34)}; box-shadow: inset 0 0 0 1px ${c}; color: ${T.tinta}` : `background: ${T.hoja}; box-shadow: inset 0 0 0 1.5px ${c}; color: ${T.tinta}`;
+    const tinte = r.st.c === 'atendida' ? `background: ${mezcla(c, T.hoja, 0.12)}; box-shadow: inset 0 0 0 1px ${mezcla(c, T.hoja, 0.34)}; color: ${T.tinta2}` : r.aqui ? `background: ${mezcla(c, T.hoja, 0.34)}; box-shadow: inset 0 0 0 1px ${c}; color: ${T.tinta}` : `background: ${T.hoja}; box-shadow: inset 0 0 0 1.5px ${c}; color: ${T.tinta}`;
     return `<span class="ms-b" style="${st}; ${tinte}"><span class="ms-n">${esc(r.apellido)}, ${r.personas}</span></span>`; };
-  const ahora = x(AHORA).toFixed(2), eje = `<span class="ms-e" style="width: ${ancho}px"></span>`;
-  return `<div class="ms" style="min-width: 800px" role="img" aria-label="Mesas por hora, de 10:00 a 19:00. Libres ahora: ${LIBRES.map(([m, h]) => `${m}${h ? ` hasta las ${h}` : ''}`).join(', ')}">
-  <div class="ms-f">${eje}<div class="ms-hh" style="height: 24px"><span class="ms-aht tab" style="left: ${ahora}%">ahora, ${reloj}</span></div></div>
-  <div class="ms-f">${eje}<div class="ms-hh">${[10, 11, 12, 13, 14, 15, 16, 17, 18].map((h, i) => `<span class="ms-hl tab" style="left: ${(i * 11.1111).toFixed(2)}%">${h}:00</span>`).join('')}<span class="ms-ah" style="left: ${ahora}%"></span></div></div>
-  ${MESAS.map((f, i) => `${i && area(f.mesa) !== area(MESAS[i - 1].mesa) ? '<div class="ms-gap"></div>' : ''}<div class="ms-f"><span class="ms-e tab" style="width: ${ancho}px">${f.mesa}${libres.has(f.mesa) ? '<span class="ms-lb">libre</span>' : ''}</span><div class="ms-p">${f.bloques.map(bloque).join('')}<span class="ms-ah" style="left: ${ahora}%"></span></div></div>`).join('\n  ')}
+  // "now" is only on the scale during service
+  const ahora = x(AHORA).toFixed(2), enServicio = AHORA >= 600 && AHORA <= 1140, marca = enServicio ? `<span class="ms-ah" style="left: ${ahora}%"></span>` : '', eje = `<span class="ms-e" style="width: ${ancho}px"></span>`;
+  return `<div class="ms" style="min-width: 800px" role="img" aria-label="Mesas por hora, de 10:00 a 19:00. Libres ahora: ${LIBRES.map(([m, h]) => `${m}${h ? ` hasta las ${h}` : ''}`).join(', ') || 'ninguna'}">
+  <div class="ms-f">${eje}<div class="ms-hh" style="height: 24px">${enServicio ? `<span class="ms-aht tab" style="left: ${ahora}%">ahora, ${reloj}</span>` : ''}</div></div>
+  <div class="ms-f">${eje}<div class="ms-hh">${[10, 11, 12, 13, 14, 15, 16, 17, 18].map((h, i) => `<span class="ms-hl tab" style="left: ${(i * 11.1111).toFixed(2)}%">${h}:00</span>`).join('')}${marca}</div></div>
+  ${MESAS.map((f, i) => { const vis = f.bloques.filter((b) => b.b > 600 && b.a < 1140), ks = carriles(vis), n = Math.max(0, ...ks) + 1;
+    return `${i && area(f.mesa) !== area(MESAS[i - 1].mesa) ? '<div class="ms-gap"></div>' : ''}<div class="ms-f"><span class="ms-e tab" style="width: ${ancho}px">${f.mesa}${libres.has(f.mesa) ? '<span class="ms-lb">libre</span>' : ''}</span><div class="ms-p"${n > 1 ? ` style="height: ${3 + n * 27}px"` : ''}>${vis.map((b, j) => bloque(b, ks[j], n)).join('')}${marca}</div></div>`; }).join('\n  ')}
 </div>`;
 }
 export const leyendaMesas = (T) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${mezcla(T.tinta3, T.hoja, 0.4)}; box-shadow: inset 0 0 0 1px ${T.tinta3}"></span>En mesa</span><span class="ley-i"><span class="sw" style="background: ${mezcla(T.tinta3, T.hoja, 0.12)}; box-shadow: inset 0 0 0 1px ${mezcla(T.tinta3, T.hoja, 0.4)}"></span>Ya salió</span><span class="ley-i"><span class="sw" style="background: ${T.hoja}; box-shadow: inset 0 0 0 1.5px ${T.tinta3}"></span>Reservó y falta</span><span class="ley-i"><span class="sw" style="background: repeating-linear-gradient(135deg, ${T.d[2]} 0 3px, ${T.d[0]} 3px 6px)"></span>Sin reservación</span>${Object.keys(TIPOS).map((k) => `<span class="ley-i"><span class="sw" style="background: ${mezcla(T.tipo[k], T.hoja, 0.5)}; box-shadow: inset 0 0 0 1px ${T.tipo[k]}"></span>${TIPOS[k]}</span>`).join('')}</div>`;

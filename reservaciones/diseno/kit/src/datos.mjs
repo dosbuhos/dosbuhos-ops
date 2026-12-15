@@ -2,6 +2,12 @@
 // The same rows were loaded into the local databases for the "before" captures. Nobody here is real.
 import { RESERVAS as R0, WALKINS, AHORA as RELOJ, DIA, SEMANA, NORMAL, MESAS } from '../datos-sabado.mjs';
 import { fecha, SEM_C, dura } from './dia.mjs';
+
+// What a guest's request is about, by its words: today's rules (SENALES in public/app.js). [key, icon in u/base.mjs, words]
+export const PIDE = [['alergia', 'alergia', /alerg|allerg|cel[ií]ac|gluten|vegan|vegetarian|no (?:eat|come)|sin (?:carne|l[aá]cteos|nueces)|\bnuts?\b/i], ['bebe', 'bebe', /beb[eé]|baby|\bni[ñn]os?\b|\bkids?\b|children|silla alta|high ?chair|carriola|stroller/i],
+  ['movilidad', 'rueda', /silla de ruedas|wheelchair|bast[oó]n|movilidad|mobility|andadera|walker/i], ['mascota', 'perro', /perr|\bdog\b|mascota|\bpet\b/i], ['sombra', 'sombra', /sombra|shade/i]];
+/** The first of those a text is about, or undefined. */
+export const pideDe = (t) => PIDE.find(([, , re]) => re.test(t || ''));
 import { C, TIPO } from './kit.mjs';
 
 const min = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
@@ -16,15 +22,19 @@ export const reservas = R0.map(([hora, personas, nombre, apellido, mesa, origen,
   let st;
   if (estado === 'cancelled') st = { c: 'cancelada', t: 'Cancelada' };
   else if (estado === 'no_show') st = { c: 'nollego', t: 'No llegó' };
-  else if (estado === 'completed') st = { c: 'atendida', t: 'Atendida', d: `salió ${o.salio}` };
+  else if (estado === 'completed' || o.salio) st = { c: 'atendida', t: 'Atendida', ...(o.salio ? { d: `salió ${o.salio}` } : {}) };   // gone, whatever OpenTable calls it
   else if (o.sentado) st = { c: 'enmesa', t: 'En mesa', d: `desde las ${o.sentado}` };
+  // Marked as arrived and not yet at a table (on the visit, or waiting for it): here, so neither late nor to confirm.
+  else if (o.llego) st = { c: 'llego', t: 'Ya llegó', d: `a las ${o.llego}` };
   // Past its time and nobody marked it in OpenTable: the app cannot tell "late" from "seated but not marked", so it says what it knows.
   else if (t <= AHORA - 15) st = { c: 'tarde', t: 'Sin marcar', d: `hace ${dura(AHORA - t)}` };
   else if (t <= AHORA) st = { c: estado === 'created' ? 'sinconf' : 'confirmada', t: estado === 'created' ? 'Sin confirmar' : 'Confirmada', d: 'llega ahora' };
   else if (estado === 'created') st = { c: 'sinconf', t: 'Sin confirmar' };
   else st = { c: 'confirmada', t: 'Confirmada' };
   const visitas = o.visitas || 0;
-  return { id: o.id, o, hora, t, personas, nombre: apellido ? `${nombre} ${apellido}` : nombre, mesa, origen, estado, tipo, st, tel: o.tel || '', correo: o.correo || '', ocasion: o.ocasion || '', pide: o.pide || '', nota: o.nota || '',
+  // aqui: came today, as today's app counts it (marked arrived or seated, or already attended). enSitio: here right now.
+  const aqui = !!(o.llego || o.sentado || estado === 'completed'), enSitio = st.c === 'enmesa' || st.c === 'llego';
+  return { id: o.id, o, aqui, enSitio, hora, t, personas, nombre: apellido ? `${nombre} ${apellido}` : nombre, mesa, origen, estado, tipo, st, tel: o.tel || '', correo: o.correo || '', ocasion: o.ocasion || '', pide: o.pide || '', nota: o.nota || '',
     prepago: !!o.exp, visitas, faltas: o.faltas || 0, ingles: (o.tel || '').startsWith('+1'), llego: o.llego, sentado: o.sentado, salio: o.salio, fin: t + ESTANCIA[tipo] };
 });
 // As in today's app, a booking that was cancelled or did not show up is out of the day's counts and lists.
@@ -36,17 +46,17 @@ export const walkins = WALKINS.map(([hora, personas, mesa, salio]) => ({ hora, t
 const TIPICO = Array.from({ length: 18 }, (_, i) => (NORMAL && NORMAL[i]) || 0);   // a usual day of this weekday, by half hour
 export const bins = TIPICO.map((tipico, i) => {
   const a = 600 + i * 30, en = (x) => x.t >= a && x.t < a + 30;
-  const rs = vivas.filter(en), llego = rs.filter((r) => r.llego).reduce((s, r) => s + r.personas, 0), falta = rs.filter((r) => !r.llego).reduce((s, r) => s + r.personas, 0);
+  const rs = vivas.filter(en), llego = rs.filter((r) => r.aqui).reduce((s, r) => s + r.personas, 0), falta = rs.filter((r) => !r.aqui).reduce((s, r) => s + r.personas, 0);
   const walk = walkins.filter(en).reduce((s, w) => s + w.personas, 0), tot = llego + falta + walk;
   return { a, tipico, res: llego, falta, walk, rotulo: tot >= 10 ? tot : '' };
 });
 const suma = (xs, f) => xs.reduce((s, x) => s + f(x), 0);
 export const hoy = {
   reservadas: suma(vivas, (r) => r.personas), mesas: vivas.length, sinReserva: SEMANA.find((x) => x.fecha === DIA)?.sinRes ?? 0,
-  llegaronRes: suma(vivas.filter((r) => r.llego), (r) => r.personas), llegaronWalk: suma(walkins, (w) => w.personas),
-  enMesa: suma(vivas.filter((r) => r.sentado && !r.salio), (r) => r.personas) + suma(walkins.filter((w) => !w.salio), (w) => w.personas),
-  mesasEnMesa: vivas.filter((r) => r.sentado && !r.salio).length + walkins.filter((w) => !w.salio).length,
-  porLlegar: suma(vivas.filter((r) => !r.llego), (r) => r.personas), reservasPorLlegar: vivas.filter((r) => !r.llego).length,
+  llegaronRes: suma(vivas.filter((r) => r.aqui), (r) => r.personas), llegaronWalk: suma(walkins, (w) => w.personas),
+  enMesa: suma(vivas.filter((r) => r.enSitio), (r) => r.personas) + suma(walkins.filter((w) => !w.salio), (w) => w.personas),
+  mesasEnMesa: vivas.filter((r) => r.enSitio).length + walkins.filter((w) => !w.salio).length,
+  porLlegar: suma(vivas.filter((r) => !r.aqui), (r) => r.personas), reservasPorLlegar: vivas.filter((r) => !r.aqui).length,
 };
 hoy.esperadas = hoy.reservadas + hoy.sinReserva; hoy.llegaron = hoy.llegaronRes + hoy.llegaronWalk;
 
@@ -79,7 +89,7 @@ export const LIBRES = 'Libres ahora: M1 hasta las 17:00, M4 hasta las 14:00, ARC
 const ORDEN = MESAS;
 export const filasMesas = ORDEN.map((mesa) => {
   const bloques = [];
-  for (const r of vivas) if (r.mesa.split('+').includes(mesa)) bloques.push({ a: r.sentado ? min(r.sentado) : r.t, b: r.salio ? min(r.salio) : (r.sentado ? min(r.sentado) : r.t) + ESTANCIA[r.tipo], n: r.personas, color: TIPO[r.tipo][1], pend: !r.llego });
+  for (const r of vivas) if (r.mesa.split('+').includes(mesa)) bloques.push({ a: r.sentado ? min(r.sentado) : r.t, b: r.salio ? min(r.salio) : (r.sentado ? min(r.sentado) : r.t) + ESTANCIA[r.tipo], n: r.personas, color: TIPO[r.tipo][1], pend: !r.aqui });
   for (const w of walkins) if (w.mesa === mesa) bloques.push({ a: w.t, b: w.fin, n: w.personas, walk: true });
   return { mesa, bloques };
 });

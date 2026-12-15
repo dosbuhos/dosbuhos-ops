@@ -6,7 +6,7 @@ import { load } from 'cheerio';
 import { C, IC, TIPO, esc, pulso } from './kit.mjs';
 import { vivas, walkins, bins, hoy, semana, porTipo, AHORA } from './datos.mjs';
 import { barra } from './comun.mjs';
-import { DiaLargo, reloj, climaTxt, climaIc } from './dia.mjs';
+import { DiaLargo, reloj, climaTxt, climaIc, cuantos } from './dia.mjs';
 import { siguienteV, siguienteU, sinReservaVan, siguenEn, canceladas, nCanceladas, esperadasPc, unDiaNormal } from './dice.mjs';
 import { css as cssV1, ESTADO, historia, notas, pend, yaDebian, despues, enMesa, hechas, personas } from './reservas-d.mjs';
 import { TEMA, IC as IC2, cssBase } from '../u/base.mjs';
@@ -73,7 +73,7 @@ ${navR('Día', modo)}  <div class="b1">
     </div>
     <div class="dias" role="group" aria-label="Días de esta semana">
       <button class="dias-f" type="button" aria-label="Semana anterior">${IC.izq(20)}</button>
-      ${semana.map((d) => `<button class="dia${d.hoy ? ' dia-on' : ''}" type="button"${d.hoy ? ' aria-pressed="true"' : ''}><span class="dia-d">${d.hoy ? 'Hoy' : d.d} ${d.n}</span><span class="dia-n cif tab">${d.res}</span><span class="dia-b"><span class="dia-bi" style="width: ${Math.round((d.res / Math.max(...semana.map((x) => x.res))) * 100)}%"></span></span></button>`).join('\n      ')}
+      ${semana.map((d) => `<button class="dia${d.hoy ? ' dia-on' : ''}" type="button"${d.hoy ? ' aria-pressed="true"' : ''}><span class="dia-d">${d.hoy ? 'Hoy' : d.d} ${d.n}</span><span class="dia-n cif tab">${d.res}</span><span class="dia-b"><span class="dia-bi" style="width: ${Math.round((d.res / Math.max(1, ...semana.map((x) => x.res))) * 100)}%"></span></span></button>`).join('\n      ')}
       <button class="dias-f" type="button" aria-label="Semana siguiente">${IC.der(20)}</button>
     </div>
   </div>
@@ -85,8 +85,8 @@ ${navR('Día', modo)}  <div class="b1">
       </div>
       <div class="marcha">
         <div class="marcha-f"><span class="marcha-e">Ya llegaron</span><span class="marcha-v cif tab">${hoy.llegaron} <span class="marcha-u">de ${hoy.esperadas}</span></span></div>
-        <div class="marcha-f"><span class="marcha-e">En mesa ahora</span><span class="marcha-v cif tab">${hoy.enMesa} <span class="marcha-u">en ${hoy.mesasEnMesa} mesas</span></span></div>
-        <div class="marcha-f"><span class="marcha-e">Por llegar con reservación</span><span class="marcha-v cif tab">${hoy.porLlegar} <span class="marcha-u">en ${hoy.reservasPorLlegar} mesas</span></span></div>
+        <div class="marcha-f"><span class="marcha-e">En mesa ahora</span><span class="marcha-v cif tab">${hoy.enMesa} <span class="marcha-u">en ${cuantos(hoy.mesasEnMesa, 'mesa', 'mesas')}</span></span></div>
+        <div class="marcha-f"><span class="marcha-e">Por llegar con reservación</span><span class="marcha-v cif tab">${hoy.porLlegar} <span class="marcha-u">en ${cuantos(hoy.reservasPorLlegar, 'mesa', 'mesas')}</span></span></div>
         <div class="marcha-f"><span class="marcha-e">Siguiente llegada</span><span class="marcha-v cif tab">${siguienteV} <span class="marcha-u">${siguienteU}</span></span></div>${mas}
       </div>
     </div>
@@ -104,7 +104,7 @@ const fila = (r, u) => { const [cls, ico] = ESTADO[r.st.c], n = notas(r), sel = 
 <div class="l-c k0"><div class="c-h cif tab">${r.hora}</div></div>
 <div class="l-c k1"><div class="c-p cif tab"><span${r.personas >= 6 ? ' class="c-pg"' : ''}>${r.personas}</span></div></div>
 <div class="l-c k2"><div class="c-n">${esc(r.nombre)}</div><div class="c-s">${historia(r)}</div></div>
-<div class="l-c k3"><div class="c-m tab">${r.mesa}</div></div>
+<div class="l-c k3"><div class="c-m tab">${r.mesa || 'Sin mesa'}</div></div>
 <div class="l-c k4"><div class="c-t"><span class="sw" style="background: ${TIPO[r.tipo][1]}"></span>${TIPO[r.tipo][0]}</div>${r.prepago ? '<div class="c-s">Ya pagó en línea</div>' : ''}</div>
 <div class="l-c k5">${n.map(([i, t]) => `<div class="c-o"><span class="c-oi">${i}</span><span>${esc(t)}</span></div>`).join('')}</div>
 <div class="l-c k6"><div class="c-e ${cls}">${IC[ico](16)}${r.st.t}</div>${r.st.d ? `<div class="c-s">${r.st.d}</div>` : ''}</div>
@@ -132,9 +132,9 @@ ${bandaDia('lista')}
 ${filas(yaDebian)}
       <div class="ahora">${IC.luna(15)}<span>Ahora, ${reloj}</span><span class="ahora-l"></span></div>
 ${filas(despues)}
-      <h3 class="grupo">En mesa<span class="grupo-n">${enMesa.length} mesas con reservación, ${personas(enMesa)} personas</span></h3>
+      <h3 class="grupo">En mesa<span class="grupo-n">${cuantos(enMesa.length, 'mesa', 'mesas')} con reservación, ${cuantos(personas(enMesa), 'persona', 'personas')}</span></h3>
 ${filas(enMesa)}
-      <h3 class="grupo">Ya atendidas<span class="grupo-n">${hechas.length} grupos, ${personas(hechas)} personas</span></h3>
+      <h3 class="grupo">Ya atendidas<span class="grupo-n">${cuantos(hechas.length, 'grupo', 'grupos')}, ${cuantos(personas(hechas), 'persona', 'personas')}</span></h3>
 ${filas(hechas)}
     </div></div>
     <div class="pie-l">${sinReservaVan ? `
@@ -143,7 +143,7 @@ ${filas(hechas)}
     </div>
   </section>
 
-  <aside class="hb-panel" aria-label="Reservación de ${esc(elegida ? elegida.nombre : '')}">
+  <aside class="hb-panel" aria-label="${elegida ? `Reservación de ${esc(elegida.nombre)}` : 'Reservación'}">
     <nav class="hb-pt" aria-label="Qué muestra el panel"><a class="tab-a tab-on" href="#reservacion" aria-current="true">Reservación</a><a class="tab-a" href="#porresolver">Por resolver<span class="hb-n tab">${urgentes.length}</span></a></nav>
     ${hoja}
   </aside>

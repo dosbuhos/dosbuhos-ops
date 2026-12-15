@@ -173,6 +173,9 @@ Rules written that no frame shows yet, so the wording is new and needs Eric's lo
 - A booking made in another month says the month ("el sábado 28 de noviembre a las 10:00"); hours in a sentence drop
   the leading zero ("a las 8:12"); a visit in another year says the year.
 - A day with no bookings has no card: the panel is empty until that state is drawn.
+- From the real days (see below): "Ya llegó, a las 14:02"; "Sin mesa"; "Ya pasó su tiempo usual: lleva 2 h 59 min";
+  "No hay nadie en mesa."; "No ha venido antes."; "No llegó 2 veces."; "Y uno más que ya nos conoce: Prieto."; the
+  prepaid estimate "por hora."; singulars ("1 persona", "en 1 mesa", "1 grupo").
 
 Still typed, outside the hybrid frames: the first proposal's own pages (`kit/src/reservas-d.mjs`, parts of
 `reservas-m.mjs`: its notices, brief and "Libres ahora" sentence). The app does not show them.
@@ -190,10 +193,82 @@ What the adapter decides, to review with the first real days:
   lluvia, tormenta. The degrees are this hour's on the day itself, the day's high otherwise. Rain has no icon of its own yet.
 - A day that is not today gets the same page as today with the clock as it is: wrong for a day already served and for a
   day ahead. Those two states are still to draw; until then the adapter is for today.
-- A booking with no time, a booking with no table ("Mesa" with nothing after it) and a walk-in with no seating time
-  (left out) have no wording yet. A no-show is out of the lists and counts, as today, and has no tab.
+- A booking with no table says "Sin mesa". A walk-in with no seating time is left out (none in the real days). A step
+  of the visit marked on another day (a table closed the morning after) is read as not marked. A no-show is out of the
+  lists and counts, as today, and has no tab or line yet.
+- A guest with no name is "Huésped sin nombre", a booking whose guest data has not arrived "nombre sin dato" (today's
+  wording). Phones are written as people read them (+52 415 555 0172, +1 646 555 0105).
 - Without gap E the tables are the ones of the day's own parties, so a table nobody booked or sat at is missing from
   Mesas and from the free tables.
+
+## Real days (15 Dec 2026)
+
+Three weeks of the live `/api/semana` (23 to 29 Nov, 7 to 13 Dec, 14 to 20 Dec) were read in the browser: 15 service
+days, 105 bookings, 28 tables seated without a booking. Everything about a guest was taken out in the page before it
+left the browser: `comparar/dias-reales.txt` holds sizes (a name's word lengths, the length of a phone, a note, a
+request), and `comparar/dias-reales.mjs` writes the answers back with invented words of those sizes.
+`comparar/reales.mjs` rewinds each day to every half hour of service and builds the five views, as the API answers
+today and again with the fields of gaps A to E, plus once per booking with that booking in the card (625 pages); with
+`VER=1` it paints 900 screens at 1440, 1366, 1024, 390, 360 and 430 px and reports what the sample itself does not do.
+Result at this commit: every page builds, nothing reads wrong, nothing overflows or overlaps.
+
+What the answer is really like, against the sample:
+
+- Unconfirmed is the norm: of 60 bookings still to come, 53 were `created` and 7 `confirmed`. The states in all of the
+  history are created, confirmed, completed, cancelled and no_show: nothing says "seated", only the times do.
+- A guest is missing only on cancelled bookings (21 of 21). Live ones always have a name, of one to four words, up to
+  32 characters. 20 of 84 have no phone or email (bookings taken by phone). 33 of 64 phones are +1.
+- `historial` came on 3 of 105: the feed starts on 2 Sep 2026, so almost every guest reads as new.
+- A prepaid experience on 23 of 105, always with the card's country; `seguridad` is unica or personas.
+- Times: arrived and never seated (tours), seated without an arrival, completed without a leaving time, closed the next
+  morning, all three steps at the same minute. `reservada` is missing on 10; some bookings are made minutes before.
+- Tables: 26 names (M1 to M9, ARC1 to ARC4, PIC1 to PIC5, PIR1 to PIR3, REC1 to REC5), joined ones (REC4+REC5), one
+  booking with none, and several parties on one tour slot at once.
+- Notes up to 228 characters, requests up to 72.
+- The day it was read, a Tuesday, is closed (`abierto: false`): the first thing a live preview shows is a closed day.
+
+What broke on them, now rules in the kit (the 32 references did not change by a byte):
+
+- Counts say their noun: 1 persona, en 1 mesa, 1 grupo (`cuantos` in `kit/src/dia.mjs`).
+- Here or not, as today's app counts it: marked arrived or seated, or already attended (`aqui`). The sample only had
+  bookings with all the steps marked.
+- "Ya llegó, a las 14:02": marked as arrived and not seated. Listed with those at a table, counted as "en mesa ahora".
+- Attended with no leaving time has no "salió" line. Gone is gone, whatever OpenTable calls the booking.
+- "Sin mesa" for a booking with no table, on the row, the card and the summary.
+- A party that is here and was never marked as gone keeps its table past the usual stay: the tables view draws it up to
+  now and the list says "Ya pasó su tiempo usual: lleva 2 h 59 min" instead of a time. Otherwise half the floor would
+  read as free. "No hay nadie en mesa." when the list is empty.
+- Tables by the hour: two parties on one table at once each get a lane (a tour slot is shared), a block stays inside
+  10:00 to 19:00 and is at least a quarter of an hour wide, "ahora" only shows during service.
+- What a request is about follows today's rules (`PIDE` in `kit/src/datos.mjs`, from `SENALES` in public/app.js):
+  allergy or diet, baby or children, mobility, pet, shade. Every request shows, with a speech icon when it is about
+  none of those; before, one with no known word was dropped. A note on a party under six has an "i", not the group icon.
+- An occasion that is neither a birthday nor an anniversary (Ocasión especial, Noche de cita) has a spark.
+- The service summary leaves out a group nobody is in, says "Y uno más que ya nos conoce", and takes the hours from the
+  bookings when one is before 11:00 or after 17:00.
+- A booking made today is not asked to confirm (today's app tags it "Mismo día").
+- A no-show before, without the earlier visits (gap A): "No llegó una vez." / "No llegó 2 veces."; with no visit at
+  all, "No ha venido antes."
+- The prepaid line says "por hora" when the payment was the only candidate, "por hora y personas" otherwise (today's).
+- An empty day has no scale to divide by (the arrivals chart, the summary's bars, the day chips).
+- On a phone the page is as wide as the phone (the frames are drawn at 390), and on a narrow one a card's status drops
+  to the next line when a long table name (REC4+REC5) leaves no room: app-only rules at the end of `unido/pulso.css`.
+
+Open, for Eric to decide (the default is what the code does now):
+
+- With real data almost every booking still to come is red, "Sin confirmar", and lands in Por resolver. That is what
+  OpenTable holds. [Left as approved. The alternatives: turn on OpenTable's automatic confirmations, or keep the state
+  and stop counting it as something to resolve.]
+- "Primera visita" under a name is only true since 2 Sep 2026, and a booking with no phone or email cannot be matched to
+  earlier ones at all. Today's app says nothing in that case. [Left as approved.]
+- A 228-character note makes a row nine lines tall on the computer. The long-text frame (waiting for his OK) cuts it to
+  two lines with the whole text in the card. [Not built until he approves it.]
+- "0 en 0 mesas" for an hour with no bookings in the summary. [Left.]
+
+Still not built: Por resolver follows only "sin confirmar" and "sin marcar"; today's other rules (a table double
+booked, the same guest twice, cancelled and rebooked, no table, a prepayment with no booking, the days ahead) come with
+that screen, which is waiting for approval. The page for a closed day, a day already served and a day ahead. Gaps A to
+E in the Worker.
 
 One more field the answer lacks, besides gaps A to D: the list of tables (E). The Mesas page and the free tables need
 every table, also those with nothing booked today; the API knows only the tables of the day's bookings. Take the tables

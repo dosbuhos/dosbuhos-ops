@@ -84,7 +84,7 @@ const columna = (x, y, w, h, fill, extra = '') => { if (h <= 0) return ''; const
 export function pulso({ w, h, bins, ahoraMin, oscuro = true, etiqueta = `ahora ${Math.floor(ahoraMin / 60)}:${String(ahoraMin % 60).padStart(2, '0')}`, compacto = false }) {
   const pi = compacto ? 4 : 8, pd = compacto ? 4 : 8, top = 40, base = h - 22, alto = base - top;
   const n = bins.length, paso = (w - pi - pd) / n, ancho = Math.min(compacto ? 11 : 18, paso - 6);
-  const max = Math.max(...bins.map((b) => Math.max(b.res + b.walk + b.falta, b.tipico))) * 1.08;
+  const max = (Math.max(...bins.map((b) => Math.max(b.res + b.walk + b.falta, b.tipico))) || 1) * 1.08;
   const y = (v) => base - (v / max) * alto;
   const fg = oscuro ? C.papel : C.tinta, suave = oscuro ? 'rgba(241,236,223,.42)' : 'rgba(28,26,24,.32)', linea = oscuro ? C.etiqueta3 : C.raya2, texto = oscuro ? C.tenue : C.muted;
   const xAhora = pi + ((ahoraMin - 600) / 30) * paso;
@@ -108,9 +108,10 @@ export function pulso({ w, h, bins, ahoraMin, oscuro = true, etiqueta = `ahora $
   for (let hr = 10; hr <= 19; hr++) { const x = pi + ((hr - 10) * 2) * paso; if (compacto && hr % 2) continue; s += `<text x="${r1(x)}" y="${h - 5}" font-size="12" fill="${texto}" text-anchor="${hr === 10 ? 'start' : hr === 19 ? 'end' : 'middle'}">${hr}:00</text>`; }
   // now
   const xa = pi + ((ahoraMin - 600) / 30) * paso;
+  if (ahoraMin < 600 || ahoraMin > 1140) return s + '</svg>';
   s += `<line x1="${r1(xa)}" y1="20" x2="${r1(xa)}" y2="${base}" stroke="${C.luna}" stroke-width="1.5"/>`;
   s += `<g transform="translate(${r1(xa - 7)} 2)"><path d="M12.300 8.500A5.200 5.200 0 0 1 5.900 2.100a5.200 5.200 0 1 0 6.400 6.400z" fill="${C.luna}"/></g>`;
-  s += `<text x="${r1(xa + 11)}" y="14" font-size="12" font-weight="650" fill="${fg}">${etiqueta}</text>`;
+  s += xa > w - pd - 84 ? `<text x="${r1(xa - 11)}" y="14" text-anchor="end" font-size="12" font-weight="650" fill="${fg}">${etiqueta}</text>` : `<text x="${r1(xa + 11)}" y="14" font-size="12" font-weight="650" fill="${fg}">${etiqueta}</text>`;
   return s + '</svg>';
 }
 
