@@ -21,6 +21,7 @@ export async function exchange(env, code) {
   return { tok, email: String(email).toLowerCase() };
 }
 export async function save(env, tok, email) {
+  await env.DB.prepare("DELETE FROM meta WHERE k = 'gcal_resume'").run().catch(() => {}); // a fresh link starts a fresh import
   await env.DB.prepare(`INSERT INTO gcal (id, email, refresh_token, access_token, access_exp, sync_token, last_pull, calendar_id) VALUES (1, ?, ?, ?, ?, NULL, 0, 'primary')
     ON CONFLICT (id) DO UPDATE SET email = excluded.email, refresh_token = excluded.refresh_token, access_token = excluded.access_token, access_exp = excluded.access_exp, sync_token = NULL, last_pull = 0`)
     .bind(email, tok.refresh_token, tok.access_token, Date.now() + (tok.expires_in - 60) * 1000).run();
@@ -100,13 +101,24 @@ export async function pull(env, applyOps, { force = false } = {}) {
   await env.DB.prepare('UPDATE gcal SET last_pull = ? WHERE id = 1').bind(Date.now()).run();
   const zone = await tz(env);
   let pageToken = null, syncToken = row.sync_token, n = 0, nextSync = null;
-  const since = new Date(Date.now() - 30 * 864e5).toISOString();
-  for (let i = 0; i < 20; i++) {
-    const q = new URLSearchParams({ singleEvents: 'true', maxResults: '250', showDeleted: 'true' });
-    if (syncToken) q.set('syncToken', syncToken); else q.set('timeMin', since);
+  // The first full import is bounded (30 days back to 18 months ahead: repeating events would otherwise expand for
+  // decades) and resumable: a calendar too big for one run continues on the next one from the saved page.
+  let win = { min: new Date(Date.now() - 30 * 864e5).toISOString(), max: new Date(Date.now() + 548 * 864e5).toISOString() };
+  if (!syncToken) {
+    const saved = await env.DB.prepare("SELECT v FROM meta WHERE k = 'gcal_resume'").first().catch(() => null);
+    if (saved) { try { const r = JSON.parse(saved.v); win = { min: r.min, max: r.max }; pageToken = r.page || null; } catch {} }
+  }
+  const saveResume = (page) => page
+    ? env.DB.prepare("INSERT INTO meta (k, v) VALUES ('gcal_resume', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v").bind(JSON.stringify({ ...win, page })).run()
+    : env.DB.prepare("DELETE FROM meta WHERE k = 'gcal_resume'").run();
+  // Each event costs a few database queries and a Worker run allows about 1,000, so one run takes at most 150 events;
+  // anything left waits for the next run (every 5 minutes).
+  for (let i = 0; i < 3; i++) {
+    const q = new URLSearchParams({ singleEvents: 'true', maxResults: '50', showDeleted: 'true' });
+    if (syncToken) q.set('syncToken', syncToken); else { q.set('timeMin', win.min); q.set('timeMax', win.max); }
     if (pageToken) q.set('pageToken', pageToken);
     const r = await gfetch(env, row, `/calendars/${row.calendar_id}/events?${q}`);
-    if (r.status === 410) { syncToken = null; pageToken = null; await env.DB.prepare('UPDATE gcal SET sync_token = NULL WHERE id = 1').run(); continue; }
+    if (r.status === 410) { syncToken = null; pageToken = null; await env.DB.prepare('UPDATE gcal SET sync_token = NULL WHERE id = 1').run(); await saveResume(null); continue; }
     if (!r.ok) throw new Error('events.list ' + r.status);
     const j = await r.json(), ops = [];
     for (const ev of j.items || []) {
@@ -132,6 +144,7 @@ export async function pull(env, applyOps, { force = false } = {}) {
     }
     if (ops.length) await applyOps(env, ops);
     pageToken = j.nextPageToken || null; nextSync = j.nextSyncToken || nextSync;
+    if (!syncToken) await saveResume(pageToken); // remember where the full import is, in case this run stops here
     if (!pageToken) break;
   }
   if (nextSync) await env.DB.prepare('UPDATE gcal SET sync_token = ? WHERE id = 1').bind(nextSync).run();

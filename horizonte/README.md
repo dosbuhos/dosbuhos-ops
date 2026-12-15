@@ -122,3 +122,6 @@ On a touch screen wide enough for the desktop layout (iPad), pressing the Hours 
 
 ## Full screen (v82)
 A full-screen button (corner arrows, top right, next to Day in review) hides the browser address bar and tabs on iPad and desktop. Tap it again (or Esc) to exit. Hidden where the browser cannot do it (iPhone) and when running as a home-screen app, which is already full screen.
+
+## Google Calendar first import (Dec 2026)
+The first pull after linking a calendar covers 30 days back to 18 months ahead (repeating events would otherwise expand for decades) and takes at most 150 events per 5-minute run, saving its place in `meta` (`gcal_resume`) so a big calendar finishes over a few runs. Once it reaches the end, Google's sync token takes over and later pulls only fetch changes.
