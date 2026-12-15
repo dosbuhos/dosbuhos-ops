@@ -223,11 +223,17 @@ function hojaNueva() {
 }
 
 // ---------- precios ----------
-let busca = '';
+let busca = '', verPrecios = '';
 async function vistaPrecios() {
-  const d = await api('items' + (busca ? `?q=${encodeURIComponent(busca)}` : ''));
+  const qs = new URLSearchParams();
+  if (busca) qs.set('q', busca);
+  if (verPrecios) qs.set('ver', verPrecios);
+  const d = await api('items' + (qs.toString() ? `?${qs}` : ''));
+  const vistas = [['', 'Todos'], ['referencia', 'Contra el mercado'], ['revisar', 'Revisar tamaño']];
   return `
   <label class="busca lead"><input id="q" value="${esc(busca)}" placeholder="Buscar un artículo" autocomplete="off"></label>
+  <div class="filtros" style="margin-top:10px">${vistas.map(([v, t]) =>
+    `<button class="f-chip" data-ver="${v}" ${verPrecios === v ? 'aria-pressed="true"' : ''}>${t}</button>`).join('')}</div>
   ${d.items.length ? `<div class="card lista sep">${d.items.map((i) => {
     // A unit price only means something when the pack size was read correctly and the line is a good
     // rather than a service. "Venta de uva" at a different quantity every time has no unit price, and
@@ -248,7 +254,11 @@ async function vistaPrecios() {
         ${sube !== null ? `<span class="delta ${cls}">${sube > 0 ? '+' : ''}${Math.round(sube)}%</span>` : ''}</span>
     </button>`; }).join('')}</div>`
   : `<div class="card sep"><div class="vacio chico"><svg class="i" viewBox="0 0 24 24">${ICONOS.precios}</svg>
-      <b>Todavía no hay precios</b><span>Carga las facturas y el catálogo se arma solo.</span></div></div>`}`;
+      <b>${verPrecios === 'referencia' ? 'Sin precios de mercado todavía'
+        : verPrecios === 'revisar' ? 'Nada que revisar' : 'Todavía no hay precios'}</b>
+      <span>${verPrecios === 'referencia' ? 'Se agregan artículo por artículo, buscando el producto en el mercado.'
+        : verPrecios === 'revisar' ? 'Ningún artículo tiene un precio por unidad que no cuadre.'
+        : 'Carga las facturas y el catálogo se arma solo.'}</span></div></div>`}`;
 }
 
 async function abreItem(id) {
@@ -417,6 +427,9 @@ document.addEventListener('click', async (ev) => {
 
   const f = t.closest('[data-filtro]');
   if (f) { filtroEstado = f.dataset.filtro; return pinta(); }
+
+  const v = t.closest('[data-ver]');
+  if (v) { verPrecios = v.dataset.ver; return pinta(); }
 
   const dec = t.closest('[data-dec]');
   if (dec) {

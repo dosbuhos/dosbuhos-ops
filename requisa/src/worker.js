@@ -402,6 +402,11 @@ export default {
       // --- el catálogo y los precios ---
       if (p === '/api/items') {
         const q = txt(url.searchParams.get('q'), 60);
+        // The catalog is ~12,000 rows and the list shows the 300 biggest, so the handful with a market
+        // reference on them sits well below the cut. These views are how you reach them.
+        const ver = txt(url.searchParams.get('ver'), 20);
+        const filtro = ver === 'referencia' ? 'AND r.item_id IS NOT NULL'
+          : ver === 'revisar' ? 'AND i.revisar_unidad = 1' : '';
         const rows = await all(env, `SELECT i.id, i.nombre, i.categoria, i.unidad_base, i.factor, i.clave_prodserv,
             i.revisar_unidad, r.precio AS ref_precio, r.fuente AS ref_fuente, r.confianza AS ref_confianza,
             COUNT(ci.id) AS compras, SUM(ci.importe) AS gasto,
@@ -411,7 +416,7 @@ export default {
             (SELECT AVG(precio_base) FROM cfdi_item WHERE item_id = i.id AND precio_base > 0) AS promedio_base
           FROM item i LEFT JOIN cfdi_item ci ON ci.item_id = i.id
           LEFT JOIN referencia r ON r.item_id = i.id
-          ${q ? 'WHERE i.nombre LIKE ?' : ''}
+          WHERE 1=1 ${q ? 'AND i.nombre LIKE ?' : ''} ${filtro}
           GROUP BY i.id ORDER BY gasto DESC NULLS LAST LIMIT 300`, ...(q ? [`%${q}%`] : []));
         const aj = await ajustes(env);
         return json({ items: rows.map((r) => ({ ...r, semaforo: semaforo(r, aj.semaforo_amarillo) })), amarillo: aj.semaforo_amarillo });
