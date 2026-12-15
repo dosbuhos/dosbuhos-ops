@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { parseCFDI, normalizaUnidad, huella, ivaEsperado } from '../src/cfdi.js';
 import { unzip } from '../src/zip.js';
-import { revisaCFDI, revisaPrecio, revisaCadencia, revisaFraccionamiento } from '../src/intel.js';
+import { revisaCFDI, revisaIVA, revisaPrecio, revisaCadencia, revisaFraccionamiento } from '../src/intel.js';
 
 const dump = new URL('./fixtures/dump.zip', import.meta.url);
 
@@ -30,12 +30,31 @@ test('la huella junta dos redacciones del mismo producto', () => {
   assert.equal(huella('Gatos - Whiskas Alimento - Bulto de 20 Kg'), huella('WHISKAS ALIMENTO GATOS 20KG'));
 });
 
-test('el IVA 0% en croquetas levanta bandera', () => {
+test('el IVA 0% en croquetas levanta bandera: ahi la tasa es ley', () => {
   assert.equal(ivaEsperado('10121801').tasa, 0.16);
-  const b = revisaCFDI({ uuid: 'u', emisor_rfc: 'r', metodo_pago: 'PUE', total: 1100 },
-    [{ clave_prodserv: '10121801', descripcion: 'croquetas', iva_tasa: 0, importe: 1100 }]);
-  assert.equal(b.length, 1);
-  assert.equal(b[0].tipo, 'iva_mal');
+  const b = revisaIVA({ clave_prodserv: '10121801', descripcion: 'croquetas', iva_tasa: 0, importe: 1100 },
+    null, { uuid: 'u', emisor_rfc: 'r' });
+  assert.equal(b.tipo, 'iva_mal');
+});
+
+test('el agua embotellada al 16% ya no levanta bandera', () => {
+  // 50202310 sits in the "alimentos" range but is correctly 16%. The old hardcoded table called this
+  // an error 275 times over five years; nothing in law says it is one.
+  assert.equal(ivaEsperado('50202310'), null);
+  const norma = { tasa: 0.16, n: 275, pct: 0.97 };
+  assert.equal(revisaIVA({ clave_prodserv: '50202310', descripcion: 'AGUA JUMEX 600 ML', iva_tasa: 0.16, importe: 20 },
+    norma, { uuid: 'u', emisor_rfc: 'r' }), null);
+});
+
+test('una clave con tasas mezcladas no dice nada', () => {
+  // 60/40 across the ledger is the vendor deciding per product, not a mistake anyone can call.
+  const mezclada = { tasa: 0.16, n: 200, pct: 0.6 };
+  assert.equal(revisaIVA({ clave_prodserv: '99999999', descripcion: 'x', iva_tasa: 0, importe: 10 },
+    mezclada, { uuid: 'u', emisor_rfc: 'r' }), null);
+  // but a near-unanimous family with volume does
+  const firme = { tasa: 0.16, n: 300, pct: 0.98 };
+  assert.equal(revisaIVA({ clave_prodserv: '99999999', descripcion: 'x', iva_tasa: 0, importe: 10 },
+    firme, { uuid: 'u', emisor_rfc: 'r' }).tipo, 'iva_mal');
 });
 
 test('una PPD se marca como no comprobada', () => {

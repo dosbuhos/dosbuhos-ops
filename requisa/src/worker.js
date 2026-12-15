@@ -10,7 +10,7 @@ import { withHubSecret } from './hub-secret.js';
 import { parseCFDI } from './cfdi.js';
 import { unzip } from './zip.js';
 import { all, one, run, ahora, ajustes, guardaCFDI, levantaBandera } from './db.js';
-import { TIPOS, revisaCFDI, revisaPrecio, revisaCadencia, revisaFraccionamiento, resumenMes } from './intel.js';
+import { TIPOS, revisaCFDI, revisaIVA, revisaPrecio, revisaCadencia, revisaFraccionamiento, resumenMes } from './intel.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -98,6 +98,30 @@ async function procesaLote(env, zipKey, desde, limite) {
 async function repasaLedger(env) {
   const aj = await ajustes(env);
   let n = 0;
+
+  // What each SAT family is actually stamped at here, recomputed from the whole ledger. This is what
+  // makes the IVA flag worth reading: it compares a line against its own family's five-year habit
+  // rather than against a rate somebody guessed when writing the app.
+  await run(env, 'DELETE FROM clave_iva');
+  await run(env,
+    `INSERT INTO clave_iva (clave, tasa, n, pct, actualizado_at)
+     SELECT clave_prodserv, tasa, n, CAST(n AS REAL) / total, ?
+     FROM (
+       SELECT clave_prodserv, iva_tasa AS tasa, COUNT(*) AS n,
+              SUM(COUNT(*)) OVER (PARTITION BY clave_prodserv) AS total,
+              ROW_NUMBER() OVER (PARTITION BY clave_prodserv ORDER BY COUNT(*) DESC) AS rk
+       FROM cfdi_item WHERE clave_prodserv IS NOT NULL AND iva_tasa IS NOT NULL
+       GROUP BY clave_prodserv, iva_tasa
+     ) WHERE rk = 1`, ahora());
+
+  // Lines that break their family's pattern. Only recent ones: refacturing a 2022 bill is not on.
+  const normas = new Map();
+  for (const r of await all(env, 'SELECT clave, tasa, n, pct FROM clave_iva')) normas.set(r.clave, r);
+  for (const l of await all(env, `SELECT ci.*, c.emisor_rfc AS rfc_emisor FROM cfdi_item ci JOIN cfdi c ON c.uuid = ci.uuid
+      WHERE c.tipo = 'I' AND c.fecha > date('now','-180 day') AND ci.iva_tasa IS NOT NULL LIMIT 4000`)) {
+    const b = revisaIVA(l, normas.get(l.clave_prodserv), { uuid: l.uuid, emisor_rfc: l.rfc_emisor });
+    if (b) { await levantaBandera(env, { ...b, severidad: TIPOS.iva_mal.sev, titulo: TIPOS.iva_mal.titulo }); n++; }
+  }
 
   // Price rises, item by item, against each item's own trailing average.
   const items = await all(env, `SELECT i.id, i.nombre, i.unidad_base, COUNT(ci.id) AS compras

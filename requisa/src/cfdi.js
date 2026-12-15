@@ -197,22 +197,17 @@ export function parseCFDI(xml, archivo) {
   return { header, items, pagos };
 }
 
-// --- what the SAT product code implies --------------------------------------------------------
-// Only the families we actually buy, and only where the rate is not a judgement call. Used to ask a
-// question ("esta factura trae IVA 0%, debería ser 16%"), never to change a number.
-// 10121800 is processed pet food: the 2014 reform took it off the 0% rate and the Corte upheld that.
-const IVA_POR_CLAVE = [
-  [/^1012(18|19)/, 0.16, 'alimento procesado para mascotas'],
-  [/^5[01]/, 0, 'alimentos y bebidas para consumo humano'],
-  [/^101[01]/, 0, 'animales vivos y productos agrícolas'],
-  [/^(14111|44)/, 0.16, 'papelería y consumibles de oficina'],
-  [/^(47|53102)/, 0.16, 'limpieza'],
-  [/^(31|39|40|46|52|56|72|73)/, 0.16, 'materiales, herramienta y servicios'],
-  [/^(80|81|82|84|85|86|90|91|93|94)/, 0.16, 'servicios'],
+// --- the one rate that is settled law ----------------------------------------------------------
+// Everything else is learned from our own ledger (see clave_iva and revisaIVA): a table of rates written
+// by hand was wrong on this data, because bottled water, refrescos and malt sit in the "alimentos"
+// range and are correctly 16%. Processed food for dogs, cats and small household pets is different: the
+// 2014 reform took it off the 0% rate and the Corte upheld that, so a 0% line here is a real question.
+const IVA_POR_LEY = [
+  [/^1012(18|19)/, 0.16, 'alimento procesado para mascotas: la ley lo grava al 16%'],
 ];
 
 export function ivaEsperado(claveProdServ) {
   const k = String(claveProdServ || '');
-  for (const [re, tasa, porque] of IVA_POR_CLAVE) if (re.test(k)) return { tasa, porque };
+  for (const [re, tasa, porque] of IVA_POR_LEY) if (re.test(k)) return { tasa, porque };
   return null;
 }

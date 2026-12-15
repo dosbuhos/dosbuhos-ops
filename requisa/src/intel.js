@@ -24,17 +24,8 @@ const dias = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
 export function revisaCFDI(header, items) {
   const out = [];
 
-  for (const it of items) {
-    const esp = ivaEsperado(it.clave_prodserv);
-    if (esp && it.iva_tasa !== null && it.iva_tasa !== undefined && Math.abs(it.iva_tasa - esp.tasa) > 0.001) {
-      out.push({
-        tipo: 'iva_mal', uuid: header.uuid, rfc: header.emisor_rfc, monto: it.importe,
-        detalle: `"${it.descripcion}" (clave ${it.clave_prodserv}, ${esp.porque}) viene con IVA ${pct(it.iva_tasa * 100)} ` +
-                 `y debería ser ${pct(esp.tasa * 100)}. Si está mal timbrada, el gasto puede no ser deducible: pedir refactura.`,
-      });
-      break; // one per factura is enough to make the point
-    }
-  }
+  // The IVA check is not here. Whether a rate is wrong depends on what this family is normally stamped
+  // at, which is only knowable once the ledger exists, so it runs in revisaIVA over the whole history.
 
   if (header.metodo_pago === 'PPD') {
     out.push({
@@ -45,6 +36,26 @@ export function revisaCFDI(header, items) {
   }
 
   return out;
+}
+
+// Flags a line whose IVA breaks its own family's pattern. `norma` is { tasa, n, pct } learned from the
+// ledger. Only families that are near-unanimous and have real volume behind them can say anything: a
+// family stamped 60/40 is a judgement call the vendor makes per product, not a mistake we can call.
+// `ley` is the one case where the rate is settled law rather than local habit.
+export function revisaIVA(linea, norma, header) {
+  if (linea.iva_tasa === null || linea.iva_tasa === undefined) return null;
+  const ley = ivaEsperado(linea.clave_prodserv);
+  const esperada = ley ? ley.tasa : (norma && norma.n >= 20 && norma.pct >= 0.9 ? norma.tasa : null);
+  if (esperada === null) return null;
+  if (Math.abs(linea.iva_tasa - esperada) < 0.001) return null;
+  const porque = ley
+    ? ley.porque
+    : `en 5 años esta clave se timbra al ${pct(esperada * 100)} en ${Math.round(norma.pct * 100)}% de ${norma.n} renglones`;
+  return {
+    tipo: 'iva_mal', uuid: header.uuid, rfc: header.emisor_rfc, monto: linea.importe,
+    detalle: `"${linea.descripcion}" (clave ${linea.clave_prodserv}) viene con IVA ${pct(linea.iva_tasa * 100)} ` +
+             `y se esperaba ${pct(esperada * 100)}: ${porque}. Si está mal timbrada el gasto puede no ser deducible.`,
+  };
 }
 
 // --- across the ledger ---------------------------------------------------------------------------
