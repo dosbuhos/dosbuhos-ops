@@ -229,14 +229,23 @@ async function vistaPrecios() {
   return `
   <label class="busca lead"><input id="q" value="${esc(busca)}" placeholder="Buscar un artículo" autocomplete="off"></label>
   ${d.items.length ? `<div class="card lista sep">${d.items.map((i) => {
-    const sube = i.promedio_base && i.ultimo_base ? ((i.ultimo_base - i.promedio_base) / i.promedio_base) * 100 : 0;
-    const cls = Math.abs(sube) < 3 ? 'igual' : sube > 0 ? 'sube' : 'baja';
+    // A unit price only means something when the pack size was read correctly and the line is a good
+    // rather than a service. "Venta de uva" at a different quantity every time has no unit price, and
+    // showing it -100% was noise.
+    const comparable = i.factor > 1 && !i.revisar_unidad && i.compras > 2;
+    const sube = comparable && i.promedio_base && i.ultimo_base
+      ? ((i.ultimo_base - i.promedio_base) / i.promedio_base) * 100 : null;
+    const cls = sube === null ? '' : Math.abs(sube) < 3 ? 'igual' : sube > 0 ? 'sube' : 'baja';
+    const sem = i.semaforo;
     return `<button class="fila" data-item="${i.id}">
       <span class="fila-t"><b>${esc(i.nombre)}</b>
-        <span class="meta">${i.compras} compra${i.compras === 1 ? '' : 's'} · ${money(i.gasto || 0)} en total · ${hace(i.ultima)}</span></span>
+        <span class="meta">${i.compras} compra${i.compras === 1 ? '' : 's'} · ${money(i.gasto || 0)} en total · ${hace(i.ultima)}</span>
+        ${sem ? `<span class="luz ${sem.color}">${sem.color === 'verde' ? 'Al precio de mercado o mejor'
+          : sem.color === 'amarillo' ? `${sem.sobre}% arriba del mercado` : `${sem.sobre}% arriba del mercado`}</span>` : ''}
+        ${i.revisar_unidad ? `<span class="meta aviso-unidad">Revisar el tamaño: el precio por ${esc(i.unidad_base)} no cuadra</span>` : ''}</span>
       <span class="fila-v"><span class="v tnum">${money2(i.ultimo_precio || 0)}</span>
-        <span class="base">${i.factor > 1 ? `${money2(i.ultimo_base || 0)}/${esc(i.unidad_base)}` : ''}</span>
-        ${i.compras > 2 ? `<span class="delta ${cls}">${sube > 0 ? '+' : ''}${Math.round(sube)}%</span>` : ''}</span>
+        <span class="base">${comparable ? `${money2(i.ultimo_base || 0)}/${esc(i.unidad_base)}` : ''}</span>
+        ${sube !== null ? `<span class="delta ${cls}">${sube > 0 ? '+' : ''}${Math.round(sube)}%</span>` : ''}</span>
     </button>`; }).join('')}</div>`
   : `<div class="card sep"><div class="vacio chico"><svg class="i" viewBox="0 0 24 24">${ICONOS.precios}</svg>
       <b>Todavía no hay precios</b><span>Carga las facturas y el catálogo se arma solo.</span></div></div>`}`;
@@ -247,10 +256,19 @@ async function abreItem(id) {
   const max = Math.max(...d.compras.map((c) => c.precio_base || 0), 1);
   const prov = new Map();
   for (const c of d.compras) prov.set(c.emisor_nombre, (prov.get(c.emisor_nombre) || 0) + c.importe);
+  const sem = d.semaforo;
   hoja(esc(d.item.nombre), `
     <div class="precio"><b>${money2(d.compras.at(-1)?.valor_unitario || 0)}</b>
-      ${d.item.factor > 1 ? `<span class="base">${money2(d.compras.at(-1)?.precio_base || 0)} por ${esc(d.item.unidad_base)}</span>` : ''}</div>
+      ${d.item.factor > 1 && !d.item.revisar_unidad ? `<span class="base">${money2(d.compras.at(-1)?.precio_base || 0)} por ${esc(d.item.unidad_base)}</span>` : ''}</div>
     <p class="note">${d.compras.length} compras · clave SAT ${esc(d.item.clave_prodserv || '—')}</p>
+    ${sem ? `<div class="mercado ${sem.color}">
+      <div class="sec"><b>${sem.color === 'verde' ? 'Al precio de mercado o mejor' : `${sem.sobre}% arriba del mercado`}</b>
+        <span class="v tnum">${money2(sem.referencia)}/${esc(d.item.unidad_base)}</span></div>
+      <p class="note">Pagamos ${money2(d.compras.at(-1)?.precio_base || 0)}/${esc(d.item.unidad_base)}. Referencia: ${esc(sem.fuente)}${sem.confianza === 'baja' ? ' (comparación aproximada)' : ''}.</p>
+      <p class="note">La factura incluye entrega y crédito, así que esto es para hacer una llamada, no para concluir nada.</p>
+    </div>` : ''}
+    ${d.item.revisar_unidad ? `<div class="mercado rojo"><b>El tamaño no cuadra</b>
+      <p class="note">El precio por ${esc(d.item.unidad_base)} varía demasiado entre compras, así que el tamaño que se leyó de la descripción está mal. Corrígelo para que la comparación sirva.</p></div>` : ''}
     <div class="chispa">${d.compras.map((c, i, a) =>
       `<i style="height:${Math.max(4, ((c.precio_base || 0) / max) * 100)}%" class="${i === a.length - 1 ? 'ult' : ''}"></i>`).join('')}</div>
     <div class="sec"><small>${fecha(d.compras[0]?.fecha)}</small><small>${fecha(d.compras.at(-1)?.fecha)}</small></div>

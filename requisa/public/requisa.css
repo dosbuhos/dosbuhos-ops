@@ -88,3 +88,19 @@
    the overflow keeps one stray element from breaking the whole layout on a narrow phone. */
 .hoja-cuerpo { padding: 0 16px 24px; overflow-y: auto; overflow-x: hidden; }
 .hoja-cuerpo > * { max-width: 100%; }
+
+/* ---------- precio contra el mercado ----------
+   Colour plus the sentence, never colour alone: the number has to say what it means to someone who
+   does not already know the convention, and to someone who cannot tell the two from each other. */
+.luz { font-size: .78rem; font-weight: 600; margin-top: 3px; display: inline-block; }
+.luz.verde { color: var(--ok); }
+.luz.amarillo { color: var(--warn); }
+.luz.rojo { color: var(--bad); }
+.aviso-unidad { color: var(--warn); font-weight: 600; }
+
+.mercado { border-radius: var(--r); padding: 12px 14px; margin: 12px 0; border: 1px solid var(--rule); }
+.mercado.verde { background: var(--ok-soft); border-color: transparent; }
+.mercado.amarillo { background: var(--warn-soft); border-color: transparent; }
+.mercado.rojo { background: var(--bad-soft); border-color: transparent; }
+.mercado b { font-size: .97rem; }
+.mercado .note { margin-top: 6px; }

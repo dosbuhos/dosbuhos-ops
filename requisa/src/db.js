@@ -17,6 +17,7 @@ export async function ajustes(env) {
     alza_pct: Number(o.alza_pct || 8),
     dias_ppd: Number(o.dias_ppd || 45),
     ventana_fraccion: Number(o.ventana_fraccion || 7),
+    semaforo_amarillo: Number(o.semaforo_amarillo || 15),
   };
 }
 

@@ -19,6 +19,15 @@ const lista = (s) => (s || '').split(',').map((x) => x.trim().toLowerCase()).fil
 const txt = (v, max = 400) => String(v ?? '').trim().slice(0, max);
 const nmero = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
+// Green, yellow or red against the market price, for the few items that have one. An item whose pack
+// size we could not read has no comparable unit price, so it gets no colour rather than a wrong one.
+function semaforo(r, amarillo) {
+  if (!r || !r.ref_precio || r.revisar_unidad || !r.ultimo_base) return null;
+  const sobre = ((r.ultimo_base - r.ref_precio) / r.ref_precio) * 100;
+  return { color: sobre <= 0 ? 'verde' : sobre <= amarillo ? 'amarillo' : 'rojo',
+    sobre: Math.round(sobre), referencia: r.ref_precio, fuente: r.ref_fuente, confianza: r.ref_confianza };
+}
+
 const AREAS = ['campo', 'restaurante', 'tienda', 'mantenimiento', 'bodega', 'admin', 'otro'];
 const ESTADOS = ['pendiente', 'aprobada', 'rechazada', 'comprada', 'recibida', 'cerrada', 'cancelada'];
 
@@ -149,6 +158,14 @@ async function repasaLedger(env) {
       pagado_at = COALESCE(pagado_at, (SELECT MAX(fecha_pago) FROM pago_doc WHERE doc_uuid = cfdi.uuid))
     WHERE pagado = 0 AND uuid IN (SELECT doc_uuid FROM pago_doc)`);
 
+  // A pack size read off a description can be wrong ("8L" in a cable's part number is not eight
+  // litres). We cannot tell by reading, but we can tell by the spread: a real unit price does not
+  // move five-fold between purchases of the same thing.
+  await run(env, `UPDATE item SET revisar_unidad = 0 WHERE revisar_unidad = 1`);
+  await run(env, `UPDATE item SET revisar_unidad = 1 WHERE id IN (
+    SELECT item_id FROM cfdi_item WHERE item_id IS NOT NULL AND precio_base > 0
+    GROUP BY item_id HAVING COUNT(*) >= 3 AND MAX(precio_base) > MIN(precio_base) * 5)`);
+
   // Price rises: each item's latest price against the average of its previous six, in one query
   // rather than one per item.
   for (const r of await all(env, `
@@ -162,7 +179,7 @@ async function repasaLedger(env) {
     SELECT h.item_id, h.precio_base, h.importe, h.emisor_rfc, h.fecha, p.media, p.n,
            i.nombre, i.unidad_base
     FROM h JOIN previas p ON p.item_id = h.item_id JOIN item i ON i.id = h.item_id
-    WHERE h.rk = 1 AND p.n >= 2 AND p.media > 0
+    WHERE h.rk = 1 AND p.n >= 2 AND p.media > 0 AND i.revisar_unidad = 0
       AND (h.precio_base - p.media) / p.media * 100 >= ?
       AND h.fecha > date('now','-365 day')
     ORDER BY h.importe DESC LIMIT 150`, aj.alza_pct)) {
@@ -386,16 +403,34 @@ export default {
       if (p === '/api/items') {
         const q = txt(url.searchParams.get('q'), 60);
         const rows = await all(env, `SELECT i.id, i.nombre, i.categoria, i.unidad_base, i.factor, i.clave_prodserv,
+            i.revisar_unidad, r.precio AS ref_precio, r.fuente AS ref_fuente, r.confianza AS ref_confianza,
             COUNT(ci.id) AS compras, SUM(ci.importe) AS gasto,
             MAX(ci.fecha) AS ultima, 
             (SELECT valor_unitario FROM cfdi_item WHERE item_id = i.id ORDER BY fecha DESC LIMIT 1) AS ultimo_precio,
             (SELECT precio_base FROM cfdi_item WHERE item_id = i.id ORDER BY fecha DESC LIMIT 1) AS ultimo_base,
             (SELECT AVG(precio_base) FROM cfdi_item WHERE item_id = i.id AND precio_base > 0) AS promedio_base
           FROM item i LEFT JOIN cfdi_item ci ON ci.item_id = i.id
+          LEFT JOIN referencia r ON r.item_id = i.id
           ${q ? 'WHERE i.nombre LIKE ?' : ''}
           GROUP BY i.id ORDER BY gasto DESC NULLS LAST LIMIT 300`, ...(q ? [`%${q}%`] : []));
-        return json({ items: rows });
+        const aj = await ajustes(env);
+        return json({ items: rows.map((r) => ({ ...r, semaforo: semaforo(r, aj.semaforo_amarillo) })), amarillo: aj.semaforo_amarillo });
       }
+      if (p === '/api/referencias' && request.method === 'GET') {
+        return json({ referencias: await all(env, `SELECT r.*, i.nombre, i.unidad_base FROM referencia r
+          JOIN item i ON i.id = r.item_id ORDER BY i.nombre`) });
+      }
+      if (p === '/api/referencias' && request.method === 'PUT') {
+        if (!yo.jefe) return mal('Solo jefes editan las referencias', 403);
+        await run(env, `INSERT INTO referencia (item_id, precio, unidad, fuente, url, confianza, nota, revisado_at)
+          VALUES (?,?,?,?,?,?,?,?)
+          ON CONFLICT(item_id) DO UPDATE SET precio=excluded.precio, unidad=excluded.unidad, fuente=excluded.fuente,
+            url=excluded.url, confianza=excluded.confianza, nota=excluded.nota, revisado_at=excluded.revisado_at`,
+          nmero(body.item_id), nmero(body.precio), txt(body.unidad, 10), txt(body.fuente, 120),
+          txt(body.url, 300), txt(body.confianza, 10) || 'media', txt(body.nota, 300), ahora());
+        return json({ ok: true });
+      }
+
       const mItem = p.match(/^\/api\/items\/(\d+)$/);
       if (mItem && request.method === 'PUT') {
         if (!yo.jefe) return mal('Solo jefes editan el catálogo', 403);
@@ -406,13 +441,18 @@ export default {
       if (mItem) {
         const id = Number(mItem[1]);
         const [item, compras] = await Promise.all([
-          one(env, 'SELECT * FROM item WHERE id = ?', id),
+          one(env, `SELECT i.*, r.precio AS ref_precio, r.fuente AS ref_fuente, r.url AS ref_url,
+            r.confianza AS ref_confianza, r.nota AS ref_nota, r.revisado_at AS ref_at
+            FROM item i LEFT JOIN referencia r ON r.item_id = i.id WHERE i.id = ?`, id),
           all(env, `SELECT ci.fecha, ci.cantidad, ci.valor_unitario, ci.precio_base, ci.importe, ci.descripcion,
               c.emisor_nombre, c.emisor_rfc, c.uuid
             FROM cfdi_item ci JOIN cfdi c ON c.uuid = ci.uuid WHERE ci.item_id = ? ORDER BY ci.fecha`, id),
         ]);
         if (!item) return mal('No existe', 404);
-        return json({ item, compras });
+        const ajI = await ajustes(env);
+        const ultimo = compras.length ? compras[compras.length - 1].precio_base : null;
+        return json({ item, compras, amarillo: ajI.semaforo_amarillo,
+          semaforo: semaforo({ ...item, ultimo_base: ultimo }, ajI.semaforo_amarillo) });
       }
 
       if (p === '/api/proveedores') {
