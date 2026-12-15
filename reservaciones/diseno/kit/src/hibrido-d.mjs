@@ -62,7 +62,8 @@ export const navR = (vista, modo = '') => `  <div class="hb-nav">
     <div class="hb-acc">${modo ? `<div class="hb-segd" role="group" aria-label="Cómo ver el día"><button class="hb-segd-b${modo === 'lista' ? ' hb-segd-on' : ''}" type="button"${modo === 'lista' ? ' aria-pressed="true"' : ''}>${IC2.lista(16)}Lista</button><button class="hb-segd-b${modo === 'mesas' ? ' hb-segd-on' : ''}" type="button"${modo === 'mesas' ? ' aria-pressed="true"' : ''}>${IC2.mesas(16)}Mesas</button></div>` : ''}<a class="hb-b" href="#resumen">${IC2.hoja(16)}Resumen de servicio</a></div>
   </div>
 `;
-export const bandaDia = (modo = 'lista') => `<section class="banda"><div class="banda-in">
+// `mas`: more facts after the four of the approved frame (the free-tables revision, src/mz-libre.mjs)
+export const bandaDia = (modo = 'lista', mas = '') => `<section class="banda"><div class="banda-in">
 ${navR('Día', modo)}  <div class="b1">
     <div>
       <div class="clima">${IC.sol(18)}<span>24° y despejado. Atardece a las 18:02.</span></div>
@@ -84,7 +85,7 @@ ${navR('Día', modo)}  <div class="b1">
         <div class="marcha-f"><span class="marcha-e">Ya llegaron</span><span class="marcha-v cif tab">${hoy.llegaron} <span class="marcha-u">de ${hoy.esperadas}</span></span></div>
         <div class="marcha-f"><span class="marcha-e">En mesa ahora</span><span class="marcha-v cif tab">${hoy.enMesa} <span class="marcha-u">en ${hoy.mesasEnMesa} mesas</span></span></div>
         <div class="marcha-f"><span class="marcha-e">Por llegar con reservación</span><span class="marcha-v cif tab">${hoy.porLlegar} <span class="marcha-u">en ${hoy.reservasPorLlegar} mesas</span></span></div>
-        <div class="marcha-f"><span class="marcha-e">Siguiente llegada</span><span class="marcha-v cif tab">13:30 <span class="marcha-u">ahora, 12 personas</span></span></div>
+        <div class="marcha-f"><span class="marcha-e">Siguiente llegada</span><span class="marcha-v cif tab">13:30 <span class="marcha-u">ahora, 12 personas</span></span></div>${mas}
       </div>
     </div>
     <div class="pulso">

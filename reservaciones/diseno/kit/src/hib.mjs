@@ -54,12 +54,12 @@ ${cuerpoR(k)}
 const prod = VPC.productos(BEIGE).html, hojaProd = enLinea(prod.slice(prod.indexOf('<main class="v-hoja">'), prod.indexOf('</main>') + 7), cssV(BEIGE));
 
 // ---------- phone ----------
-const B = TEMA.beige, FR = RTEL.hoy(B, { w: 390 }), FV = VTEL.resumen(B, { w: 390 });
-const corta = (h, a) => { const i = h.indexOf(a); return h.slice(i, h.indexOf('</section>', i) + 10); };
+export const B = TEMA.beige, FR = RTEL.hoy(B, { w: 390 }), FV = VTEL.resumen(B, { w: 390 });
+export const corta = (h, a) => { const i = h.indexOf(a); return h.slice(i, h.indexOf('</section>', i) + 10); };
 const pend = vivas.filter((r) => !r.llego).sort((x, y) => x.t - y.t), ya = pend.filter((r) => r.t <= AHORA), luego = pend.filter((r) => r.t > AHORA);
 const lim = (r) => ({ ...r, urge: null }), cartas = (rs) => `<div role="list">\n${rs.map((r, i) => tarjeta(B, lim(r), { ultima: i === rs.length - 1 })).join('\n')}\n</div>`;
 const personas = (rs) => rs.reduce((s, r) => s + r.personas, 0);
-const cuerpoTel = `<div class="pg tel"><main>
+export const cuerpoTel = `<div class="pg tel"><main>
   <section class="p-lista" aria-label="Reservaciones de hoy">
     <div style="padding: 14px 16px 2px; display: flex; flex-direction: column; gap: 10px">
       <a class="p-brief" href="#porresolver">${IC2.alerta(22)}<span class="p-brief-t"><span class="neg t-mal">Por resolver, ${urgentes.length}</span><span class="sm mut">4 sin confirmar y 1 sin marcar</span></span>${IC2.der(20)}</a>

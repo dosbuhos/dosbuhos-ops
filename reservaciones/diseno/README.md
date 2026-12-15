@@ -36,6 +36,8 @@ not redrawn: that is what keeps the app faithful. `canvas.mjs`, `shoot.mjs`, `mi
 scripts used while drawing; they expect the kit at /tmp/mock and the canvas project at /home/claude/pulso-canvas/project.
 `NOTAS.md` is the working log of the mock-up rounds. `src/mz-est.mjs` draws the states the frames never showed (loading, no results, could not load, no signal, very long
 names); they are on the canvas for approval and are not references yet.
+`src/mz-libre.mjs` draws the free-tables revision (15 Dec): the day page's header with "Mesas libres ahora" and "Siguiente
+mesa libre" on computer and phone, and the phone's Mesas view. Also on the canvas for approval, not references yet.
 
 ## unido/: one stylesheet for the whole app
 
@@ -78,6 +80,12 @@ stands in for juice and cheerio, which never run on this path.
 All 32 frames, painted by a browser through the shell, equal their references: same text, same boxes, no pixel
 different (15 Dec 2026). Today every screen is the kit's sample. A screen is done when its data comes from `/api/*`
 and, fed the sample in that shape, it still equals its frame.
+
+## mapa-reservas.md: the day page against the app's data
+
+What each thing on the Reservas day frames is made of, field by field, against `GET /api/semana`; the four fields the
+answer lacks; how long tables really stay and how often they get marked in OpenTable; what is not drawn yet. Stage 1
+starts from it.
 
 ## comparar/: is a live screen the same as its frame?
 

@@ -1,0 +1,107 @@
+# Reservas, day page: what the frames show and where it comes from
+
+Stage 1 of the rollout, first step (15 Dec 2026, in progress). Frames: Hibrido-reservas (computer), Hibrido-tel-reservas,
+Hibrido-tel-ficha and Hibrido-tel-resumen (phone). The page reads one answer, `GET /api/semana?d=<date>`
+(`src/manifiesto.js`, `semana()`), the one today's page reads. The kit draws from its own sample
+(`kit/datos-sabado.mjs` -> `kit/src/datos.mjs` -> `kit/u/r-datos.mjs`), whose rows were shaped like that answer, so most
+fields map one to one.
+
+## One reservation
+
+| The frame shows | Kit field | In `/api/semana`, `dias[].reservas[]` | To do |
+| --- | --- | --- | --- |
+| time, people, table, how it was booked | hora, personas, mesa, origen | hora, personas, mesa, origen | none |
+| name | nombre | huesped.nombre, null until the guest's data arrives | wording for a booking with no guest yet: take today's |
+| kind (Restaurante, Visita guiada, Degustación, Picnic), "ya pagó" | tipo, prepago | experiencia.nombre, mesa | one rule: the page's `tipoReserva` (public/app.js) |
+| state and its detail ("En mesa desde las 12:04", "Sin marcar") | st | estado, llego, sentado, salio, hora, the clock | rule in kit/src/datos.mjs; times arrive as ms |
+| phone, email, occasion, request, note | tel, correo, ocasion, pide, nota | huesped.telefono, correo, ocasion, solicitud, nota | none |
+| "4ª visita", "No llegó una vez", "La última, el 8 de noviembre" | visitas, faltas, ultima | historial.visitas, faltas, ultima | none |
+| the last three visits (date, people, table, "No llegó") | antes, falto | not there | gap A |
+| "Reservó en línea, el miércoles 16 a las 19:42 (3 días antes)" | creada, ant, canal | reservada, origen | format only |
+| steps Reservó, Confirmó, Llegó, Mesa, Salió | creada, confirmo, llego, sentado, salio | reservada, llego, sentado, salio | gap B (Confirmó) |
+| experience, country of the card that paid | exp, pais | experiencia.nombre, experiencia.pais | country code to name |
+| OpenTable confirmation number, "Abrir en OpenTable" | conf | id | none |
+| what to do now, in "Por resolver" | urge | derived | port today's rules (`porResolverDia`, public/reservas.js) and add "sin marcar" |
+| icons and notes (allergy, birthday, shade, pet, group) | senales | derived from ocasion, solicitud, nota | keyword rules, written once |
+| WhatsApp text in English | ingles | huesped.telefono starts with +1 | take today's rule |
+
+## The day
+
+| The frame shows | Kit | In `/api/semana`, `dias[]` | To do |
+| --- | --- | --- | --- |
+| tables seated without a reservation | walkins | sinReservar.mesas (mesa, inicio, fin, personas) | none |
+| "unas 30 sin reservación" | hoy.sinReserva | pronostico.sinReservar | none |
+| header figures (esperadas, ya llegaron, en mesa, por llegar, siguiente llegada) | hoy | derived from reservas and sinReservar | none |
+| chart: arrived with and without a reservation, booked and not here yet | bins | derived from the same | none |
+| chart: "Un sábado normal" | bins[].tipico | not there | gap C |
+| day chips (mié 16 21 ... dom 20 11) | semana | dias[].totales.personas | none |
+| "24° y despejado" | fixed text | clima (codigo, max, min, hourly) | none |
+| "Atardece a las 18:02" | fixed text | not there | gap D |
+| "Por resolver" for other days | avisos | other dias[], sinTelefono | port today's rules (`porResolver`) |
+| "Resumen de servicio" | breve() | derived from reservas | rules live in kit/u/r-partes.mjs already |
+
+## Gaps: additions to the answer, nothing removed
+
+- A. `historial` gains the last three earlier visits: date, people, table, state. `historial()` already reads those rows.
+- B. When a booking was confirmed. `ot_reservations` keeps only the time of its latest state (`status_at`): known while
+  the booking is still "confirmed", lost once it is seated. Default: the day when known, a plain mark otherwise.
+- C. A normal day of that weekday by half hour: people arrived in each half hour over the last six of that weekday.
+  New field `dias[].normal`.
+- D. Sunset: add `sunset` to the Open-Meteo call in `src/clima.js`.
+
+## Free tables (Eric, 15 Dec 2026)
+
+He wants to see when the next table frees up, from when each party sat and how long tables usually stay.
+
+- Approved already: the computer's Mesas page lists it ("Mesas que se desocupan": table, who, people, sat at, frees up
+  around, who is next). Today's live app says nothing of the kind.
+- Drawn, waiting for his OK (kit/src/mz-libre.mjs; on the canvas at the end of the Reservas row): the day page's header
+  with two more facts, "Mesas libres ahora" and "Siguiente mesa libre" (Hibrido-reservas-2, Hibrido-tel-reservas-2), and
+  the phone's Mesas view as two lists, free now and freeing up (Hibrido-tel-mesas). They are not references yet.
+- The estimate: the time the party sat plus the usual stay. Today's app and the kit assume a fixed stay per kind
+  (restaurante 120 min, visita 90, cata 90, picnic 180). Measured from `ot_reservations`, 2 Sep to 13 Dec 2026, visits
+  with a believable stay (15 min to 7 h between `seated_at` and `done_at`, 316 of them), median minutes:
+
+  | Kind (by table) | 1-2 people | 3-4 | 5-6 | 7 or more |
+  | --- | --- | --- | --- | --- |
+  | Restaurante | 124 (n 124) | 126 (n 85) | 154 (n 39) | 151 (n 18) |
+  | Picnic (PIC) | 135 (n 19) | 135 (n 10) | too few | |
+  | Visita (REC) | 79 (n 12) | too few | | |
+
+  The live estimate uses the median for the kind and group size over a rolling window, and falls back to the fixed
+  figure when there are fewer than about ten visits to go by.
+- Its limit: a table is known to be taken only when someone marks it seated in OpenTable. Of the reservations that came,
+  those marked seated and closed at believable times: Wed 45%, Thu 63%, Fri 23%, Sat 65%, Sun 48% (203 of 407). The
+  rest have no time (118), were marked and closed within 15 minutes (62) or were closed more than 7 hours later (24).
+- Parrot cannot confirm a seated table today: growth stores closed checks only (`pos_orders.status` is FINISHED or
+  VOIDED), with the table's name (the same names as OpenTable) but no closing time. Worth asking Parrot's API for open
+  checks later: a check open on a table that OpenTable shows empty is the exact reminder.
+
+## Reminders to mark tables (Eric, 15 Dec 2026): to draw before building
+
+- "Sin marcar" in "Por resolver", 15 minutes after a booking's time with no mark: in the approved frames already.
+- Encargado de OpenTable: one name per weekday, set by gerencia, shown on the day page.
+- A notification on that person's phone while a booking stays unmarked. Needs web push: Pulso installed on the home
+  screen, notifications allowed, a subscription per device, and the cron that already runs during service.
+- A daily score for gerencia: bookings marked on time, by day.
+
+## Not drawn yet
+
+A day already served, a day ahead, a closed day, today before opening; a booking with no guest data yet; prepaid
+experiences that match no booking (`prepagos`); the "data is this fresh" line (`fresco`); the warning for days the feed
+does not cover (`incompleto`). Today's page shows each of these.
+
+## Still to read
+
+The rest of `public/reservas.js` (`resumen`, `tenerEnCuenta`, `fila`, `parrot`, `proximos`) and the day part of
+`public/app.js` (`estadoDe`, `tipoReserva`, `ocupacion`), so nothing the team uses is lost without a decision:
+`contacto`, `vinieron`, `sinRegistro`, `cuenta` (money, managers only).
+
+## How the kit will take real data (the plan, not proven yet)
+
+The templates read the sample from module constants, and `kit/src/datos.mjs` and `kit/u/r-datos.mjs` still hold
+hand-written sample values (visit counts by name, the normal Saturday, the day chips, when each guest booked, what to do
+about each urgent booking). Step 1: move every one of those into `kit/datos-sabado.mjs` as plain data, or turn it into a
+rule, with all 32 references still byte for byte the same. Step 2: build the page modules so their code runs again for
+each answer, with `datos-sabado.mjs` replaced by the adapter's output (the API answer turned into the sample's rows).
+Fed the sample in API shape, the page must still equal its frame: that is the test.

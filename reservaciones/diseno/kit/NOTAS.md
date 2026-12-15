@@ -266,3 +266,19 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   NEXT (stage 1, Reservas): the templates read the sample at module level (src/datos.mjs, src/reservas-d.mjs, u/r-datos.mjs).
   Write the data map (sample shape vs what /api/* answers), list what the frames show that the API does not have, and decide how
   the page modules take data and screen state (selected row, tab, day) before touching a template.
+- (15 Dec 15:00) Eric, three messages while the shell was being proven:
+  (1) "explain bullet 1": answered with the five phone states as pictures.
+  (2) 14:27, FREE TABLES: he wants "when the next table is likely going to be available", from seating time and average stay.
+  The approved computer Mesas page already has "Mesas que se desocupan"; the live app has nothing. DRAWN and published (canvas
+  version 1797367112-c79c, end of row y=0, note th-libres): Hibrido-tel-reservas-2 x10540 (390x3151), Hibrido-tel-mesas x11010
+  (390x2576), Hibrido-reservas-2 x11480 (1440x2090). Source src/mz-libre.mjs: bandaDia(modo, mas) takes extra facts; hib.mjs now
+  exports B, FR, corta, cuerpoTel; the module throws if it stops assembling the phone day page exactly as hib.mjs does.
+  Facts: "Mesas libres ahora 4 M1, PIC1, ARC1 y M4" and "Siguiente mesa libre 14:00 en 20 min, M7". Phone Mesas = two lists
+  (Libres ahora, Se desocupan), no timeline: today's phone has the timeline, so keeping it is a decision to ask.
+  NOT references yet. All 32 references still byte for byte; UNIDO 32 of 32; app 32 of 32.
+  Real stays (growth D1, 316 visits): restaurant 1-4 people about 125 min, 5+ about 152, picnic 135, visita 79; the app assumes
+  120 / 180 / 90. Marked seated and closed believably: Wed 45%, Thu 63%, Fri 23%, Sat 65%, Sun 48%.
+  (3) 14:36, REMINDERS: "make the app remind them if they aren't seating them ... someone in charge of OT when the host doesn't
+  work". Proposed, to draw: Encargado de OpenTable per weekday (gerencia sets it), web push to that person while a booking stays
+  unmarked, a daily score for gerencia. Parrot cannot confirm seating: growth keeps closed checks only.
+  Everything is written down in diseno/mapa-reservas.md (the data map for stage 1, with gaps A to D).
