@@ -38,6 +38,9 @@
   // The apps the Hub can proxy to (/<slug>/… → that Worker, with a signed X-DB-User header). An app's row in the
   // registry says which binding it uses (apps.binding) and whether it is proxied yet (apps.mode = 'proxy').
   "services": [
+    // horizonte.dosbuhos.com is passed straight through to Horizonte (not proxied under /horizonte/, no Hub sign-in):
+    // Horizonte signs people in itself and sends each person to their own planner.
+    { "binding": "HORIZONTE", "service": "horizonte" },
     { "binding": "CELLAR", "service": "cellar" },
     { "binding": "HUERTO", "service": "huerto-dos-buhos" },
     { "binding": "MANTENIMIENTO", "service": "dosbuhos-mantenimiento" },

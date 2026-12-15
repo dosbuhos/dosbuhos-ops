@@ -16,7 +16,7 @@ import { bibliotecaRoute } from './biblioteca.js';
 const OPEN = /^\/(kit\/|logo-[\w-]+\.png$|icon-[\w-]+\.png$|manifest\.webmanifest$|favicon\.ico$|robots\.txt$)/;
 // <name>.dosbuhos.com → the app's slug under the Hub.
 // A full URL is an app outside the Hub (Horizonte has its own Google sign-in, tied to its workers.dev address).
-const SHORT_HOSTS = { 'spark.dosbuhos.com': 'spark', 'growth.dosbuhos.com': 'growth', 'horizonte.dosbuhos.com': 'https://horizonte.dos-buhos.workers.dev', 'crianza.dosbuhos.com': 'https://cellar.dos-buhos.workers.dev', 'manifest.dosbuhos.com': 'reservaciones', 'pulso.dosbuhos.com': 'reservaciones', 'rumbo.dosbuhos.com': 'rumbo', 'cava.dosbuhos.com': 'cava', 'requisa.dosbuhos.com': 'requisa' };
+const SHORT_HOSTS = { 'spark.dosbuhos.com': 'spark', 'growth.dosbuhos.com': 'growth', 'crianza.dosbuhos.com': 'https://cellar.dos-buhos.workers.dev', 'manifest.dosbuhos.com': 'reservaciones', 'pulso.dosbuhos.com': 'reservaciones', 'rumbo.dosbuhos.com': 'rumbo', 'cava.dosbuhos.com': 'cava', 'requisa.dosbuhos.com': 'requisa' };
 const RESERVED = new Set(['api', 'auth', 'admin', 'kit', 'theme', 'ads', 'club', 'c', 'biblioteca']);
 
 export default {
@@ -29,6 +29,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), p = url.pathname;
     // Short addresses: spark.dosbuhos.com → apps.dosbuhos.com/spark/ (same sign-in, same app). Hosts are routes in wrangler.jsonc.
+    if (url.hostname === 'horizonte.dosbuhos.com' && env.HORIZONTE) return env.HORIZONTE.fetch(request); // Horizonte answers its own address
     const short = SHORT_HOSTS[url.hostname];
     if (short) return Response.redirect((short.startsWith('https://') ? short : `${env.PUBLIC_ORIGIN || 'https://apps.dosbuhos.com'}/${short}`) + p + url.search, 302);
     env = await withHubSecret(env);   // SESSION_SECRET from the Secrets Store

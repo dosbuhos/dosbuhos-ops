@@ -107,8 +107,15 @@ Audit = screenshot every screen at 360/390/430, light and dark, and check: nothi
 ## Day lists: timed first, then No set time (v80)
 Every day list (desktop Days columns, past and future; phone Days and Horizons) shows what has a clock time first, meetings and timed tasks merged in time order, then the untimed tasks under a small "No set time" label (or under Targets / If there's time when the day has targets). Week, month and longer columns stay plain lists: they have no hours.
 
+## One address: horizonte.dosbuhos.com (Dec 2026)
+Everyone uses https://horizonte.dosbuhos.com and signs in with Google; the sign-in decides whose planner opens.
+- The domain is a custom domain of the Hub Worker, which passes every request for that host straight through to this Worker (service binding `HORIZONTE`). No Hub sign-in in front.
+- Eric's Worker (`horizonte`) handles sign-in. An email in `OWNER_EMAIL` gets this planner. An email listed in `TENANTS` (JSON, email -> binding) is handed to that person's own Worker: the `Handoff` entrypoint's `signIn` opens a session there (and stores their Google Calendar tokens), and the cookie `hz_t` sends their later requests to that binding. Sign-out, or an expired session, clears `hz_t`.
+- `Handoff` is only reachable through a service binding, never from the internet.
+- The workers.dev addresses keep working.
+
 ## Melanie's copy (horizonte-melanie)
-Same code deployed a second time as Worker `horizonte-melanie` with its own D1 database `horizonte-melanie` (`env.melanie` in wrangler.jsonc), so her tasks, sessions, Google Calendar link and reminders are separate from Eric's. Workers Builds deploys it with the deploy command `npx wrangler deploy --env melanie`. `OWNER_EMAIL` accepts a comma-separated list. It needs its own `GOOGLE_CLIENT_SECRET` secret (same value as Eric's Worker) and https://horizonte-melanie.dos-buhos.workers.dev as an Authorized JavaScript origin plus `/auth/callback` redirect on the Horizonte OAuth client. Migrations apply to both databases.
+Same code deployed a second time as Worker `horizonte-melanie` with its own D1 database `horizonte-melanie` (`env.melanie` in wrangler.jsonc), so her tasks, sessions, Google Calendar link and reminders are separate from Eric's. Workers Builds deploys it with the deploy command `npx wrangler deploy --env melanie` (root directory /horizonte). She signs in at horizonte.dosbuhos.com with galeriaatelier@gmail.com (binding `MELANIE` in Eric's Worker). It needs its own `GOOGLE_CLIENT_SECRET` secret (same value as Eric's Worker). Migrations apply to both databases.
 
 ## Tablets (v81)
 On a touch screen wide enough for the desktop layout (iPad), pressing the Hours grid scrolls it, so a tap on empty space opens the 30-minute quick-create popover a mouse click makes.

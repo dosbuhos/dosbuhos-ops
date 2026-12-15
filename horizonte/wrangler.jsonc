@@ -22,10 +22,16 @@
   "vars": {
     // Only this Google account can sign in. Eric's personal planner, not part of the Hub.
     "OWNER_EMAIL": "emaycotte@gmail.com",
-    "APP_ORIGIN": "https://horizonte.dos-buhos.workers.dev", // VAPID subject and links inside push notifications
+    "APP_ORIGIN": "https://horizonte.dosbuhos.com", // VAPID subject and links inside push notifications
+    // People with their own Horizonte who sign in at horizonte.dosbuhos.com: Google email -> service binding below.
+    "TENANTS": "{\"galeriaatelier@gmail.com\": \"MELANIE\"}",
     // Horizonte's own OAuth client ("Horizonte" in Google Cloud project dos-buhos), separate from the Hub's.
     "GOOGLE_CLIENT_ID": "700169529332-h8g8o6bgvmu96jq77e70da5v51r2oojn.apps.googleusercontent.com"
   },
+  // horizonte.dosbuhos.com is everyone's address. The domain sits on the Hub Worker, which passes those requests straight
+  // through to this Worker (service binding HORIZONTE); this Worker then hands each person to their own planner.
+  // Melanie's planner (Worker horizonte-melanie, entrypoint Handoff): her sign-ins and requests are passed to it.
+  "services": [{ "binding": "MELANIE", "service": "horizonte-melanie", "entrypoint": "Handoff" }],
   // Melanie's own copy: same code, its own Worker (horizonte-melanie) and its own database, so nothing is shared with Eric's.
   // Workers Builds deploys it with the deploy command `npx wrangler deploy --env melanie` (root directory /horizonte).
   "env": {
@@ -39,7 +45,7 @@
         // Melanie's Google account(s) allowed to sign in, comma-separated. Her personal Gmail.
         "OWNER_EMAIL": "galeriaatelier@gmail.com",
         "OWNER_NAME": "Melanie", // name used in the assistant (MCP) instructions
-        "APP_ORIGIN": "https://horizonte-melanie.dos-buhos.workers.dev",
+        "APP_ORIGIN": "https://horizonte.dosbuhos.com", // she signs in at the shared address
         "GOOGLE_CLIENT_ID": "700169529332-h8g8o6bgvmu96jq77e70da5v51r2oojn.apps.googleusercontent.com" // same Horizonte OAuth client
       }
     }
