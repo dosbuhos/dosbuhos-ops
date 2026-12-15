@@ -57,10 +57,12 @@ ${kit2(`<div class="pg tel"><main class="av-pant" aria-label="Avisos de Pulso en
 </div>`;
 
 // ---- 3. what the notice opens: Por resolver, the unmarked booking first, OpenTable one tap away ----
-const carta = (r) => { const t = tarjeta(B, r);
-  if (r.st.c !== 'tarde') return t;
-  const fila = '<div class="fila-bt">'; if (t.split(fila).length !== 2) throw new Error('the card of a late booking changed');
-  return t.replace(fila, `<button class="bt bt-p" type="button" style="width: 100%">${IC2.externo(17)}Abrir en OpenTable</button>\n  ${fila}`); };
+// Each item keeps the ✕ today's Por resolver has: it hides the item until tomorrow, when it comes back if still true.
+const carta = (r) => { const fila = '<div class="fila-bt">'; let t = tarjeta(B, r);
+  if (t.split(fila).length !== 2) throw new Error('the card of an urgent booking changed');
+  const fin = t.indexOf('</div>', t.indexOf(fila));
+  t = `${t.slice(0, fin)}<button class="ib" type="button" aria-label="Ocultar hasta mañana" style="flex: none; color: ${B.tinta3}">${IC2.equis(18)}</button>${t.slice(fin)}`;
+  return r.st.c === 'tarde' ? t.replace(fila, `<button class="bt bt-p" type="button" style="width: 100%">${IC2.externo(17)}Abrir en OpenTable</button>\n  ${fila}`) : t; };
 const porResolver = sub('Por resolver', `  <section class="p-lista" style="border-top: 0" aria-label="Por resolver">
     <div class="av-lleva">${IC2.campana(20)}<span class="av-lleva-t"><span class="neg">${LLEVA} lleva OpenTable hoy</span><span class="sm mut">Le llega un aviso si una reservación pasa su hora sin marcar.</span></span><button class="bt bt-t" type="button" style="min-height: 44px; color: ${B.acento}">Cambiar</button></div>
     <div class="gh"><h2 class="gh-t t-mal">Hoy<span class="gh-n tab">${urgentes.length}</span></h2></div>

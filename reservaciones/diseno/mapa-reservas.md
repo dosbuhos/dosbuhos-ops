@@ -97,11 +97,36 @@ A day already served, a day ahead, a closed day, today before opening; a booking
 experiences that match no booking (`prepagos`); the "data is this fresh" line (`fresco`); the warning for days the feed
 does not cover (`incompleto`). Today's page shows each of these.
 
-## Still to read
+## Today's rules the new page keeps (public/app.js, public/reservas.js)
 
-The rest of `public/reservas.js` (`resumen`, `tenerEnCuenta`, `fila`, `parrot`, `proximos`) and the day part of
-`public/app.js` (`estadoDe`, `tipoReserva`, `ocupacion`), so nothing the team uses is lost without a decision:
-`contacto`, `vinieron`, `sinRegistro`, `cuenta` (money, managers only).
+- Kind (`tipoReserva`): picnic if the experience says picnic or the table starts with PIC; visita if it says visita,
+  recorrido or tour, or the table starts with REC; cata if it says "degustación de 4" or cata; otherwise restaurante.
+- State (`estadoDe`): Cancelada, No llegó, Atendida, En mesa (seated and not gone), Sin cerrar (a past day, never closed),
+  Confirmada, Sin confirmar. The frames add two for today: "Sin marcar" 15 minutes after the time with no mark, and
+  "llega ahora". The sample has no "No llegó" or "Sin cerrar": both need to be seen on a frame before building.
+- Name (`nombreDe`): "Huésped sin nombre" when the guest has no name, "nombre sin dato" until the guest's data arrives.
+- Tables (`ocupacion`, `mesasDe`): from the seating time, or the booked time, to the leaving time or the usual stay;
+  "M5+M6" is two tables; 15 minutes to reset a table (`RESET_MESA`).
+- Por resolver (`porResolverDia`, `porResolver`): the ten rules and their wording (mesa, doble, reagenda, falto, sinmesa,
+  sintel, prepago, sinconf, abiertas, grupos), most urgent first; each item hides until tomorrow with its ✕ and comes
+  back if still true; items of the days ahead that are worth fixing early.
+- Experience names shortened (`EXP_C`), countries by `Intl.DisplayNames`, English WhatsApp text for +1 phones.
+
+## What today's day page shows and the approved frames do not
+
+Each needs a decision before the switch; the default is in brackets.
+
+- "Lo que se vendió ese día" for managers: net sales, checks, guests, per guest, "Ver ventas". [Gone from Reservas: the
+  frames keep money in Ventas only.]
+- "Los nombres de los huéspedes no se están actualizando. Se reintenta solo." [Keep, as the strip under the top bar that
+  the state frames use.]
+- The ✕ on each Por resolver item and "N ocultos hasta mañana, sin resolver. Ver". [Keep: drawn on Hibrido-tel-porresolver.]
+- "Nueva reservación" on the phone (the computer's top bar has it). [Keep: to draw.]
+- Empty days: "No hubo reservaciones." and "Sin reservaciones por ahora." [Keep the wording: to draw.]
+- The tables timeline on the phone ("Mesas por hora"). [Asked: the phone's Mesas view is drawn as lists.]
+- Contact captured by the house (`contacto`: walk-ins and phone bookings with a phone or email), people Parrot counted
+  without a booking (`vinieron`, `sinRegistro`), the check matched to a visit (`cuenta`, money). [Not on the day frames;
+  check where each lands in Semana and Ventas before stage 2.]
 
 ## How the kit will take real data (the plan, not proven yet)
 
