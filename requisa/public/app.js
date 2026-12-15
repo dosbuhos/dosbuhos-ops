@@ -331,7 +331,7 @@ async function subeDump(file) {
   }
 
   const { key } = await fetch('api/ingesta/archivo', { method: 'PUT', body: file }).then((r) => r.json());
-  let desde = 0, tot = { nuevos: 0, duplicados: 0, errores: 0, ajenos: 0, banderas: 0 };
+  let desde = 0, tot = { nuevos: 0, duplicados: 0, errores: 0, ajenos: 0, banderas: 0, articulos_nuevos: 0 };
   for (;;) {
     const r = await api('ingesta/procesar', { method: 'POST', body: JSON.stringify({ key, desde, limite: 250 }) });
     for (const k of Object.keys(tot)) tot[k] += r[k] || 0;
@@ -340,8 +340,8 @@ async function subeDump(file) {
     barra.style.width = r.fin ? '100%' : `${Math.min(95, 4 + (desde % 5000) / 55)}%`;
     if (r.fin) break;
   }
-  txt.textContent = `Listo: ${tot.nuevos.toLocaleString('es-MX')} facturas nuevas, ${tot.duplicados.toLocaleString('es-MX')} repetidas, ` +
-    `${tot.ajenos} de otro RFC, ${tot.errores} ilegibles. ${tot.banderas} banderas.`;
+  txt.textContent = `Listo: ${tot.nuevos.toLocaleString('es-MX')} facturas nuevas, ${tot.duplicados.toLocaleString('es-MX')} ya estaban, ` +
+    `${tot.ajenos} de otro RFC, ${tot.errores} ilegibles. ${tot.articulos_nuevos.toLocaleString('es-MX')} artículos al catálogo.`;
   await api('ingesta/repaso', { method: 'POST' }).catch(() => {});
   await carga();
 }

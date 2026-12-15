@@ -116,3 +116,105 @@ export async function levantaBandera(env, b) {
     t, b.severidad || 'media', b.uuid || null, b.requisicion_id || null, b.item_id || null, b.rfc || null,
     b.titulo, b.detalle || null, b.monto ?? null, ahora());
 }
+
+// --- bulk ingest ---------------------------------------------------------------------------------
+// One factura at a time is a round trip to D1 per row. A five-year dump is ~10k facturas and ~38k line
+// items, which at one statement per row is tens of thousands of sequential round trips: far past what a
+// request can do. So a slice resolves its catalog lookups in memory against a map loaded once, and
+// sends its writes to D1 in batches.
+
+export async function cargaAliases(env) {
+  const m = new Map();
+  for (const r of await all(env, 'SELECT descripcion, item_id FROM item_alias WHERE rfc IS NULL')) m.set(r.descripcion, r.item_id);
+  return m;
+}
+
+export async function uuidsConocidos(env, uuids) {
+  const vistos = new Set();
+  for (let i = 0; i < uuids.length; i += 200) {
+    const trozo = uuids.slice(i, i + 200);
+    const q = `SELECT uuid FROM cfdi WHERE uuid IN (${trozo.map(() => '?').join(',')})`;
+    for (const r of await all(env, q, ...trozo)) vistos.add(r.uuid);
+  }
+  return vistos;
+}
+
+// New catalog rows for wordings never seen before. Done first and in one batch, because every line
+// that follows needs an item_id to point at.
+export async function creaItemsFaltantes(env, faltantes, aliases) {
+  if (!faltantes.length) return;
+  const at = ahora();
+  const stmts = faltantes.map((f) => env.DB.prepare(
+    `INSERT INTO item (nombre, clave_prodserv, unidad_base, factor, factor_fuente, iva_esperado, creado_at)
+     VALUES (?,?,?,?,?,?,?)`).bind(
+      (f.descripcion || '').slice(0, 120), f.clave_prodserv || null, f.unidad_base, f.factor, f.factor_fuente, null, at));
+  await env.DB.batch(stmts);
+  // Read the ids back by fingerprint rather than trusting insert order.
+  for (let i = 0; i < faltantes.length; i += 100) {
+    const trozo = faltantes.slice(i, i + 100);
+    const nombres = trozo.map((f) => (f.descripcion || '').slice(0, 120));
+    const rows = await all(env, `SELECT id, nombre FROM item WHERE nombre IN (${nombres.map(() => '?').join(',')}) ORDER BY id`, ...nombres);
+    const porNombre = new Map();
+    for (const r of rows) if (!porNombre.has(r.nombre)) porNombre.set(r.nombre, r.id);
+    const al = [];
+    for (const f of trozo) {
+      const id = porNombre.get((f.descripcion || '').slice(0, 120));
+      if (!id) continue;
+      aliases.set(f.huella, id);
+      al.push(env.DB.prepare(
+        'INSERT OR IGNORE INTO item_alias (item_id, descripcion, rfc, confianza, creado_at) VALUES (?,?,NULL,?,?)')
+        .bind(id, f.huella, 'auto', at));
+    }
+    if (al.length) await env.DB.batch(al);
+  }
+}
+
+// Writes a whole slice: the facturas, their line items, the suppliers and any payment complementos.
+export async function guardaLote(env, parsed, origen, aliases) {
+  const at = ahora();
+  const stmts = [];
+  const prov = new Map();
+
+  for (const { header: h, items, pagos } of parsed) {
+    stmts.push(env.DB.prepare(
+      `INSERT OR IGNORE INTO cfdi (uuid, serie, folio, tipo, version, emisor_rfc, emisor_nombre, receptor_rfc, fecha,
+        fecha_timbrado, subtotal, descuento, iva_trasladado, total, moneda, tipo_cambio, forma_pago, metodo_pago,
+        uso_cfdi, pagado, origen, archivo, creado_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(
+      h.uuid, h.serie, h.folio, h.tipo, h.version, h.emisor_rfc, h.emisor_nombre, h.receptor_rfc, h.fecha,
+      h.fecha_timbrado, h.subtotal, h.descuento, h.iva_trasladado, h.total, h.moneda, h.tipo_cambio, h.forma_pago,
+      h.metodo_pago, h.uso_cfdi, h.metodo_pago === 'PUE' ? 1 : 0, origen, h.archivo, at));
+
+    const p = prov.get(h.emisor_rfc);
+    if (!p) prov.set(h.emisor_rfc, { nombre: h.emisor_nombre || h.emisor_rfc, min: h.fecha, max: h.fecha });
+    else { if (h.fecha < p.min) p.min = h.fecha; if (h.fecha > p.max) p.max = h.fecha; }
+
+    for (const l of items) {
+      const itemId = aliases.get(l.huella) || null;
+      stmts.push(env.DB.prepare(
+        `INSERT INTO cfdi_item (uuid, linea, clave_prodserv, no_identificacion, descripcion, cantidad, clave_unidad,
+          unidad, valor_unitario, descuento, importe, objeto_imp, iva_tasa, item_id, precio_base, fecha, emisor_rfc)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(
+        h.uuid, l.linea, l.clave_prodserv, l.no_identificacion, l.descripcion, l.cantidad, l.clave_unidad, l.unidad,
+        l.valor_unitario, l.descuento, l.importe, l.objeto_imp, l.iva_tasa, itemId, l.precio_base, h.fecha, h.emisor_rfc));
+    }
+
+    for (const pg of pagos) {
+      stmts.push(env.DB.prepare('INSERT OR IGNORE INTO pago_doc (pago_uuid, doc_uuid, fecha_pago, imp_pagado, forma_pago) VALUES (?,?,?,?,?)')
+        .bind(h.uuid, pg.doc_uuid, pg.fecha_pago, pg.imp_pagado, pg.forma_pago));
+      stmts.push(env.DB.prepare('UPDATE cfdi SET pagado = 1, pagado_at = ? WHERE uuid = ?').bind(pg.fecha_pago || at, pg.doc_uuid));
+    }
+  }
+
+  for (const [rfc, v] of prov) {
+    stmts.push(env.DB.prepare(
+      `INSERT INTO proveedor (rfc, nombre, primera_compra, ultima_compra, creado_at) VALUES (?,?,?,?,?)
+       ON CONFLICT(rfc) DO UPDATE SET nombre = excluded.nombre,
+         primera_compra = MIN(COALESCE(proveedor.primera_compra, excluded.primera_compra), excluded.primera_compra),
+         ultima_compra  = MAX(COALESCE(proveedor.ultima_compra,  excluded.ultima_compra),  excluded.ultima_compra)`)
+      .bind(rfc, v.nombre, v.min, v.max, at));
+  }
+
+  for (let i = 0; i < stmts.length; i += 80) await env.DB.batch(stmts.slice(i, i + 80));
+  return stmts.length;
+}

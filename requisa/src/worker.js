@@ -9,7 +9,7 @@ import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
 import { parseCFDI } from './cfdi.js';
 import { unzip } from './zip.js';
-import { all, one, run, ahora, ajustes, guardaCFDI, levantaBandera } from './db.js';
+import { all, one, run, ahora, ajustes, guardaCFDI, levantaBandera, cargaAliases, uuidsConocidos, creaItemsFaltantes, guardaLote } from './db.js';
 import { TIPOS, revisaCFDI, revisaIVA, revisaPrecio, revisaCadencia, revisaFraccionamiento, resumenMes } from './intel.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), {
@@ -65,11 +65,11 @@ async function procesaLote(env, zipKey, desde, limite) {
   if (!obj) return { error: 'ese archivo ya no está, vuelve a subirlo' };
   const buf = await obj.arrayBuffer();
 
-  const cache = new Map();
-  const aj = await ajustes(env);
-  let vistos = 0, nuevos = 0, duplicados = 0, ajenos = 0, errores = 0, banderas = 0, fin = true;
+  // Read the slice out of the zip first and keep it in memory; nothing touches D1 until the whole
+  // slice is parsed, so the writes can go in batches instead of one round trip per row.
+  const lote = [];
+  let vistos = 0, errores = 0, fin = true;
   const problemas = [];
-
   for await (const f of unzip(buf, (n) => /\.xml$/i.test(n))) {
     if (vistos < desde) { vistos++; continue; }
     if (vistos >= desde + limite) { fin = false; break; }
@@ -78,20 +78,40 @@ async function procesaLote(env, zipKey, desde, limite) {
     try {
       const parsed = parseCFDI(new TextDecoder().decode(f.bytes), f.name);
       if (parsed.error) { errores++; problemas.push(`${f.name}: ${parsed.error}`); continue; }
-      const r = await guardaCFDI(env, parsed, 'dump', env.RFC_EMPRESA, cache);
-      if (r.estado === 'duplicado') { duplicados++; continue; }
-      if (r.estado === 'ajeno') { ajenos++; continue; }
-      nuevos++;
-      for (const b of revisaCFDI(parsed.header, parsed.items)) {
-        await levantaBandera(env, { ...b, severidad: TIPOS[b.tipo]?.sev, titulo: TIPOS[b.tipo]?.titulo || b.tipo });
-        banderas++;
-      }
-    } catch (e) {
-      errores++; problemas.push(`${f.name}: ${String(e && e.message || e)}`);
+      lote.push(parsed);
+    } catch (e) { errores++; problemas.push(`${f.name}: ${String(e && e.message || e)}`); }
+  }
+
+  // Anything already filed, and anything addressed to somebody else, drops out before the writes.
+  const ajenos = lote.filter((p) => env.RFC_EMPRESA && p.header.receptor_rfc !== env.RFC_EMPRESA).length;
+  const mios = lote.filter((p) => !env.RFC_EMPRESA || p.header.receptor_rfc === env.RFC_EMPRESA);
+  const ya = await uuidsConocidos(env, mios.map((p) => p.header.uuid));
+  const nuevos = mios.filter((p) => !ya.has(p.header.uuid));
+  const duplicados = mios.length - nuevos.length;
+
+  // One catalog lookup table for the whole slice, in memory.
+  const aliases = await cargaAliases(env);
+  const faltantes = new Map();
+  for (const p of nuevos) for (const l of p.items) {
+    if (!l.huella || aliases.has(l.huella) || faltantes.has(l.huella)) continue;
+    faltantes.set(l.huella, { huella: l.huella, descripcion: l.descripcion, clave_prodserv: l.clave_prodserv,
+      unidad_base: l.unidad_base, factor: l.factor, factor_fuente: l.factor_fuente });
+  }
+  await creaItemsFaltantes(env, [...faltantes.values()], aliases);
+  await guardaLote(env, nuevos, 'dump', aliases);
+
+  // Only the per-factura flags here. Prices, cadence and IVA need the whole ledger, so they run in the
+  // repaso once the load is done rather than on a slice that has no history behind it.
+  let banderas = 0;
+  for (const p of nuevos) {
+    for (const b of revisaCFDI(p.header, p.items)) {
+      await levantaBandera(env, { ...b, severidad: TIPOS[b.tipo]?.sev, titulo: TIPOS[b.tipo]?.titulo || b.tipo });
+      banderas++;
     }
   }
-  return { vistos, nuevos, duplicados, ajenos, errores, banderas, fin, problemas: problemas.slice(0, 20),
-    siguiente: fin ? null : desde + limite, dias_ppd: aj.dias_ppd };
+
+  return { vistos, nuevos: nuevos.length, duplicados, ajenos, errores, banderas, fin,
+    articulos_nuevos: faltantes.size, problemas: problemas.slice(0, 20), siguiente: fin ? null : desde + limite };
 }
 
 // Rules that need the whole ledger. Run after a dump, and nightly by cron.
