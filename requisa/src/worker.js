@@ -211,9 +211,14 @@ async function repasaLedger(env) {
     n++;
   }
 
-  // Facturas with no requisición behind them: the real audit, SAT's list against ours.
-  for (const c of await all(env, `SELECT uuid, emisor_rfc, total, fecha FROM cfdi
-      WHERE requisicion_id IS NULL AND tipo = 'I' AND fecha > date('now','-90 day') LIMIT 200`)) {
+  // Facturas with no requisición behind them: the real audit, SAT's list against ours. It can only
+  // start once people are actually raising requisiciones — before that every factura trips it, which
+  // on a five-year historical load meant 200 flags that said nothing. So it looks only at purchases
+  // made after the first requisición existed.
+  const arranque = await one(env, 'SELECT MIN(creado_at) AS desde FROM requisicion');
+  for (const c of arranque?.desde ? await all(env, `SELECT uuid, emisor_rfc, total, fecha FROM cfdi
+      WHERE requisicion_id IS NULL AND tipo = 'I' AND fecha > ? AND fecha > date('now','-90 day') LIMIT 200`,
+      arranque.desde) : []) {
     await levantaBandera(env, { tipo: 'sin_requisicion', severidad: 'alta', titulo: TIPOS.sin_requisicion.titulo,
       uuid: c.uuid, rfc: c.emisor_rfc, monto: c.total,
       detalle: `Factura del ${String(c.fecha).slice(0, 10)} sin requisición asociada: nadie la autorizó en el sistema.` });
