@@ -15,6 +15,7 @@ export const reservas = R0.map(([hora, personas, nombre, apellido, mesa, origen,
   const tipo = tipoDe(mesa, o.exp), t = min(hora);
   let st;
   if (estado === 'cancelled') st = { c: 'cancelada', t: 'Cancelada' };
+  else if (estado === 'no_show') st = { c: 'nollego', t: 'No llegó' };
   else if (estado === 'completed') st = { c: 'atendida', t: 'Atendida', d: `salió ${o.salio}` };
   else if (o.sentado) st = { c: 'enmesa', t: 'En mesa', d: `desde las ${o.sentado}` };
   // Past its time and nobody marked it in OpenTable: the app cannot tell "late" from "seated but not marked", so it says what it knows.
@@ -23,10 +24,11 @@ export const reservas = R0.map(([hora, personas, nombre, apellido, mesa, origen,
   else if (estado === 'created') st = { c: 'sinconf', t: 'Sin confirmar' };
   else st = { c: 'confirmada', t: 'Confirmada' };
   const visitas = o.visitas || 0;
-  return { id: o.id, o, hora, t, personas, nombre: `${nombre} ${apellido}`, mesa, origen, estado, tipo, st, tel: o.tel || '', correo: o.correo || '', ocasion: o.ocasion || '', pide: o.pide || '', nota: o.nota || '',
+  return { id: o.id, o, hora, t, personas, nombre: apellido ? `${nombre} ${apellido}` : nombre, mesa, origen, estado, tipo, st, tel: o.tel || '', correo: o.correo || '', ocasion: o.ocasion || '', pide: o.pide || '', nota: o.nota || '',
     prepago: !!o.exp, visitas, faltas: o.faltas || 0, ingles: (o.tel || '').startsWith('+1'), llego: o.llego, sentado: o.sentado, salio: o.salio, fin: t + ESTANCIA[tipo] };
 });
-export const vivas = reservas.filter((r) => r.estado !== 'cancelled');
+// As in today's app, a booking that was cancelled or did not show up is out of the day's counts and lists.
+export const vivas = reservas.filter((r) => r.estado !== 'cancelled' && r.estado !== 'no_show');
 export const porTipo = ['restaurante', 'visita', 'cata', 'picnic'].map((k) => { const rs = vivas.filter((r) => r.tipo === k); return { k, n: rs.length, p: rs.reduce((s, r) => s + r.personas, 0) }; });
 export const walkins = WALKINS.map(([hora, personas, mesa, salio]) => ({ hora, t: min(hora), personas, mesa, salio, fin: salio ? min(salio) : min(hora) + 110 }));
 

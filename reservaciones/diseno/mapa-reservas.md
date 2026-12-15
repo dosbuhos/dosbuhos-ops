@@ -177,6 +177,24 @@ Rules written that no frame shows yet, so the wording is new and needs Eric's lo
 Still typed, outside the hybrid frames: the first proposal's own pages (`kit/src/reservas-d.mjs`, parts of
 `reservas-m.mjs`: its notices, brief and "Libres ahora" sentence). The app does not show them.
 
+## The adapter
+
+`app/adaptar.js` turns the answer of `/api/semana`, the clock and the selected booking into the input above. Proven on
+15 Dec 2026: `comparar/muestra-semana.mjs` writes the sample Saturday as the API would answer it, with the fields the
+answer is still to gain; adapted and built, the five views come out character for character the same as from the sample
+itself, which equal their frames. So once the answer carries gaps A to E, the page fed by the live API is the mock-up.
+
+What the adapter decides, to review with the first real days:
+
+- The weather's words, from Open-Meteo's codes: despejado, casi despejado, medio nublado, nublado, niebla, llovizna,
+  lluvia, tormenta. The degrees are this hour's on the day itself, the day's high otherwise. Rain has no icon of its own yet.
+- A day that is not today gets the same page as today with the clock as it is: wrong for a day already served and for a
+  day ahead. Those two states are still to draw; until then the adapter is for today.
+- A booking with no time, a booking with no table ("Mesa" with nothing after it) and a walk-in with no seating time
+  (left out) have no wording yet. A no-show is out of the lists and counts, as today, and has no tab.
+- Without gap E the tables are the ones of the day's own parties, so a table nobody booked or sat at is missing from
+  Mesas and from the free tables.
+
 One more field the answer lacks, besides gaps A to D: the list of tables (E). The Mesas page and the free tables need
 every table, also those with nothing booked today; the API knows only the tables of the day's bookings. Take the tables
 seen in the last 60 days, in a fixed order.

@@ -23,7 +23,7 @@ export const diaNombre = SEM[hoy.w], diasNombre = diaNombre.endsWith('s') ? diaN
 /** The clock as the day page prints it: "13:40". */
 export const reloj = RELOJ;
 /** "24° y despejado. Atardece a las 18:02." and the name of its icon in both icon sets (sol, nube, solnube). */
-export const climaTxt = `${CLIMA.grados}° y ${CLIMA.cielo}. Atardece a las ${CLIMA.atardece}.`;
-export const climaIc = CLIMA.icono;
+export const climaTxt = CLIMA ? `${CLIMA.grados}° y ${CLIMA.cielo}.${CLIMA.atardece ? ` Atardece a las ${CLIMA.atardece}.` : ''}` : '';
+export const climaIc = (CLIMA && CLIMA.icono) || 'nube';
 /** "OpenTable, leído hace 2 min": how old the reservations on screen are. */
-export const leido = `OpenTable, leído hace ${LEIDO} min`;
+export const leido = LEIDO == null ? 'OpenTable' : `OpenTable, leído hace ${dura(LEIDO)}`;

@@ -1,0 +1,52 @@
+// Turns the answer of GET /api/semana (src/manifiesto.js) into the day's input the page code takes; the kit names and
+// explains each piece in kit/datos-sabado.mjs. Nothing here draws. It renames, puts times on the winery's clock and
+// leaves out what the answer does not have, so a missing piece is an absent line on the page, never a made-up one.
+// Fields the answer does not carry yet (diseno/mapa-reservas.md, gaps A to E) are read when present:
+//   reservas[].historial.antes, reservas[].confirmada, dias[].normal { total, medias }, dias[].clima.atardece, mesas.
+const DESFASE = 6 * 3600_000;                                  // San Miguel de Allende is UTC-6 all year
+const dos = (n) => String(n).padStart(2, '0');
+const local = (ms) => new Date(ms - DESFASE);
+/** A moment as the winery's clock reads it: "13:40", "2026-12-19 13:40". undefined for no moment. */
+export const hhmm = (ms) => (ms == null ? undefined : `${dos(local(ms).getUTCHours())}:${dos(local(ms).getUTCMinutes())}`);
+export const fechaHora = (ms) => (ms == null ? undefined : `${local(ms).getUTCFullYear()}-${dos(local(ms).getUTCMonth() + 1)}-${dos(local(ms).getUTCDate())} ${hhmm(ms)}`);
+
+// Open-Meteo's weather codes (WMO), up to each number: the sky in a word and the page's icon for it.
+const CIELO = [[0, 'despejado', 'sol'], [1, 'casi despejado', 'sol'], [2, 'medio nublado', 'solnube'], [3, 'nublado', 'nube'], [48, 'niebla', 'nube'], [57, 'llovizna', 'nube'], [67, 'lluvia', 'nube'], [77, 'nieve', 'nube'], [82, 'lluvia', 'nube'], [86, 'nieve', 'nube'], [99, 'tormenta', 'nube']];
+const cielo = (codigo) => CIELO.find(([hasta]) => codigo <= hasta) || CIELO[3];
+
+// Until the answer lists every table (gap E): the tables of the day's own parties, in the floor's usual order.
+const AREAS = ['M', 'ARC', 'PIC', 'PIR', 'PAT', 'BAR', 'REC'];
+const ordenMesa = (m) => { const [, area = m, n = '0'] = /^([A-Z]+)(\d+)$/.exec(m) || []; return [AREAS.includes(area) ? AREAS.indexOf(area) : AREAS.length, area, Number(n)]; };
+const mesasDelDia = (reservas, walkins) => [...new Set([...reservas.flatMap((x) => String(x[4] || '').toUpperCase().split(/\s*[+,]\s*/)), ...walkins.map((w) => String(w[2] || '').toUpperCase())].filter(Boolean))]
+  .sort((a, b) => { const x = ordenMesa(a), y = ordenMesa(b); return x[0] - y[0] || x[1].localeCompare(y[1]) || x[2] - y[2]; });
+
+const limpio = (o) => { for (const k of Object.keys(o)) if (o[k] === undefined || o[k] === null || o[k] === '') delete o[k]; return o; };
+
+/**
+ * r: the answer of /api/semana for the week that holds `fecha`. ahora: the moment, in ms. seleccion: the confirmation
+ * number of the booking open in the card, or null. Returns the day's input for construir() (app/dia.js).
+ */
+export function adaptar(r, { fecha = r.hoy, ahora = Date.now(), seleccion = null, seleccionTel } = {}) {
+  const dia = (r.dias || []).find((d) => d.fecha === fecha);
+  if (!dia) throw new Error(`La semana no trae el día ${fecha}`);
+  const AHORA = hhmm(ahora), hora = Number(AHORA.slice(0, 2));
+  const RESERVAS = (dia.reservas || []).map((x) => { const h = x.huesped, hi = x.historial, e = x.experiencia;
+    return [x.hora, x.personas || 0, h ? h.nombre || 'Huésped sin nombre' : 'nombre sin dato', '', x.mesa || '', x.origen || 'web', x.estado, limpio({
+      id: x.id, creada: fechaHora(x.reservada), confirmada: fechaHora(x.confirmada), llego: hhmm(x.llego), sentado: hhmm(x.sentado), salio: hhmm(x.salio),
+      tel: h && h.telefono, correo: h && h.correo, ocasion: h && h.ocasion, pide: h && h.solicitud, nota: h && h.nota,
+      exp: e && e.nombre, pais: e && e.pais, visitas: hi && hi.visitas, faltas: hi && hi.faltas, ultima: hi && hi.ultima,
+      antes: hi && hi.antes ? hi.antes.map((v) => [v.fecha, v.personas, v.mesa || '', ...(v.estado === 'no_show' ? ['no_show'] : [])]) : undefined })]; });
+  // tables seated without a booking, earliest first; one with no time on record cannot be placed and is left out
+  const WALKINS = ((dia.sinReservar && dia.sinReservar.mesas) || []).filter((w) => w.inicio != null).sort((a, b) => a.inicio - b.inicio)
+    .map((w) => [hhmm(w.inicio), w.personas || 0, w.mesa || '', w.fin != null ? hhmm(w.fin) : null]);
+  const c = dia.clima, ahoraC = dia.hoy && c && (c.horas || []).find((x) => x.h === hora);
+  const grados = ahoraC && ahoraC.temp != null ? ahoraC.temp : c && c.max, [, palabra, icono] = cielo((ahoraC && ahoraC.codigo != null ? ahoraC.codigo : c && c.codigo) ?? 3);
+  const CLIMA = grados == null ? null : limpio({ grados: Math.round(grados), cielo: palabra, icono, atardece: c.atardece });
+  const SEMANA = r.dias.filter((d) => d.abierto || d.fecha === fecha).map((d) => limpio({ fecha: d.fecha, res: d.fecha === fecha ? undefined : d.totales.personas,
+    // days already served: the people who came without a booking; from today on, none yet and the usual ones still expected
+    walk: d.fecha < fecha ? (d.vinieron ? d.vinieron.sinRest + d.vinieron.sinTours : (d.sinReservar && d.sinReservar.personas) || 0) : 0,
+    normal: d.normal && d.normal.total, sinRes: d.fecha >= fecha && d.pronostico ? d.pronostico.sinReservar : undefined, muestras: d.fecha >= fecha && d.pronostico ? d.pronostico.muestras : undefined }));
+  for (const d of SEMANA) if (d.walk === undefined) d.walk = 0;
+  return { DIA: fecha, AHORA, RESERVAS, WALKINS, MESAS: r.mesas || mesasDelDia(RESERVAS, WALKINS), CLIMA, SEMANA, NORMAL: (dia.normal && dia.normal.medias) || [],
+    LEIDO: r.fresco && r.fresco.reservas ? Math.max(0, Math.round((ahora - r.fresco.reservas) / 60000)) : null, SELECCION: seleccion, ...(seleccionTel ? { SELECCION_TEL: seleccionTel } : {}) };
+}

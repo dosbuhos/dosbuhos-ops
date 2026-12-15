@@ -86,7 +86,8 @@ and, fed the sample in that shape, it still equals its frame.
 
 `app/dia.js` (generated, not committed) is the first step of that for the Reservas day page: `construir(datos)` runs
 the page's code again for the day it is given. `app.mjs` checks it against the two day frames and against a changed day;
-`mapa-reservas.md` lists what is still hand-written.
+`mapa-reservas.md` has the input it takes. `app/adaptar.js` makes that input from the answer of `/api/semana`; `app.mjs`
+also checks it, on the sample written as the API would answer it (`comparar/muestra-semana.mjs`).
 
 ## mapa-reservas.md: the day page against the app's data
 

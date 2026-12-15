@@ -40,7 +40,7 @@ const senales = (r) => { const s = [];
   return s; };
 export const reservas = R.map((r) => ({ ...r, ...detalle(r), urge: urgeDe(r), senales: senales(r),
   canal: r.origen === 'phone' ? 'Por teléfono' : 'En línea', apellido: r.nombre.split(' ').slice(-1)[0] }));
-export const vivas = reservas.filter((r) => r.estado !== 'cancelled').sort((a, b) => a.t - b.t);
+export const vivas = reservas.filter((r) => r.estado !== 'cancelled' && r.estado !== 'no_show').sort((a, b) => a.t - b.t);
 export const de = (nombre) => reservas.find((r) => r.nombre === nombre);
 export const pendientes = vivas.filter((r) => !r.llego), urgentes = pendientes.filter((r) => r.urge), tranquilas = pendientes.filter((r) => !r.urge);
 /** The booking open in the card: the one asked for by its confirmation number; else the first to resolve, the next to

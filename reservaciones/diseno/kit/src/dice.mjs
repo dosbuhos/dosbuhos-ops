@@ -19,7 +19,7 @@ export const siguienteU = siguiente ? `${siguiente.cuando}, ${cuantos(siguiente.
 
 /** "Sin reservación van 24 personas en 9 mesas." and, for the computer, " Siguen en M7, PIR1 y ARC4." ('' when none). */
 export const sinReservaVan = walkins.length ? `Sin reservación van ${cuantos(hoy.llegaronWalk, 'persona', 'personas')} en ${cuantos(walkins.length, 'mesa', 'mesas')}.` : '';
-const sentados = walkins.filter((w) => !w.salio).map((w) => w.mesa);
+const sentados = walkins.filter((w) => !w.salio).map((w) => w.mesa).filter(Boolean);
 export const siguenEn = sentados.length ? ` ${sentados.length === 1 ? 'Sigue' : 'Siguen'} en ${lista(sentados)}.` : '';
 
 /** "Una cancelada: 12:30 para 2, en la M3." ('' when none; several are listed with their tables in brackets). */

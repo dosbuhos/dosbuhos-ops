@@ -323,3 +323,13 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   everything (names too): no fault, only scales and chance matches left. The 8 frames waiting for approval (free tables,
   reminders) still build byte for byte. New wordings are listed in mapa-reservas.md. Gap E: the API has no list of tables.
   NEXT: the adapter (app/adaptar.js): /api/semana answer + clock -> the input above; fixture shaped like the real answer.
+- (15 Dec 16:45) THE ADAPTER. diseno/app/adaptar.js: adaptar(respuesta de /api/semana, { fecha, ahora, seleccion }) -> the day's
+  input (times to the winery's clock, UTC-6 fixed; WMO code -> word and icon; SEMANA from dias[]; MESAS from r.mesas or the
+  day's parties). comparar/muestra-semana.mjs writes the sample as the API would answer it WITH the planned fields
+  (historial.antes, confirmada, dias[].normal {total, medias}, clima.atardece, mesas). app.mjs: adapted + built = the same HTML
+  strings as from the sample, 5 views. Kit guards added for real data: apellido may be '' (full name in nombre), no_show out of
+  vivas (state nollego, no chip yet), CLIMA null or without atardece, LEIDO null, walk-in without table.
+  NOT DONE: the five additive fields in the Worker (served code: do it with the preview), the states for a past day, a day
+  ahead, a closed day, an empty day, no-show and sin cerrar (draw first), bookings with no time or no table, behaviour
+  (tabs, selecting a row, day arrows, Lista/Mesas), fetching, offline, the admin-only preview. NEXT BEST STEP: run adaptar +
+  construir over real answers of /api/semana (anonymised in the page, via Chrome) to find what breaks on real days.

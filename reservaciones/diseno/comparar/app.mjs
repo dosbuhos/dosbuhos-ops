@@ -4,7 +4,7 @@
 //   SERVIR=1 node app.mjs           only serves the shell, to look at it by hand (prints the address)
 //   FIJOS=1 node app.mjs            lists what the day page still prints from the sample when it is fed another day
 import http from 'node:http';
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { comparar } from './compara.mjs';
 const DISENO = new URL('..', import.meta.url).pathname, REF = `${DISENO}ref/`;
@@ -62,5 +62,15 @@ if (DIA.length) { const pw = await import('playwright').catch(() => import('/opt
     return Object.fromEntries(Object.entries(v).filter(([k]) => ['Hibrido-reservas', 'Hibrido-tel-reservas'].includes(k)).map(([k, h]) => [k, { nombre: t(h).includes('Zenón Prueba'), viejo: t(h).includes('Emily Carter'), esperadas: /\b96\b/.test(t(h)) && !/\b96\b/.test(t(v0[k])) && /\b61\b/.test(t(v0[k])) && !/\b61\b/.test(t(h)) }])); });
   await nav.close(); const sigue = Object.values(otro).every((x) => x.nombre && !x.viejo && x.esperadas);
   console.log(`el día desde datos: ${dia} de ${DIA.length} iguales a su referencia; con otro día ${sigue ? 'sigue los datos (nombre, total y el día en la tira)' : 'NO sigue: ' + JSON.stringify(otro)}`);
-  if (dia !== DIA.length || !sigue) bien = -1; }
+  if (dia !== DIA.length || !sigue) bien = -1;
+  // The adapter (app/adaptar.js): the sample as /api/semana would answer it must give the very same pages as the sample itself.
+  const { semanaDeMuestra, AHORA_MS } = await import('./muestra-semana.mjs'); writeFileSync(`${DISENO}app/muestra-semana.json`, JSON.stringify(semanaDeMuestra()));
+  const nav2 = await pw.chromium.launch(), pag2 = await nav2.newPage(); await pag2.goto(base);
+  const ad = await pag2.evaluate(async (ahora) => { const [{ construir }, { adaptar }, muestra, semana] = await Promise.all([import('./dia.js'), import('./adaptar.js'), fetch('muestra-datos.json').then((r) => r.json()), fetch('muestra-semana.json').then((r) => r.json())]);
+    const a = construir(muestra).vistas, b = construir(adaptar(semana, { ahora, seleccion: muestra.SELECCION, seleccionTel: muestra.SELECCION_TEL })).vistas, out = {};
+    for (const k of Object.keys(a)) { if (a[k] === b[k]) continue; let i = 0; while (a[k][i] === b[k][i]) i++; out[k] = `en ${i}: «${a[k].slice(Math.max(0, i - 60), i + 60)}» frente a «${b[k].slice(Math.max(0, i - 60), i + 60)}»`; }
+    return { vistas: Object.keys(a).length, distintas: out }; }, AHORA_MS);
+  await nav2.close(); const igual = !Object.keys(ad.distintas).length;
+  console.log(`el adaptador, con la muestra como la contesta /api/semana: ${igual ? `las ${ad.vistas} vistas salen idénticas` : 'DISTINTO ' + JSON.stringify(ad.distintas).slice(0, 900)}`);
+  if (!igual) bien = -1; }
 srv.close(); process.exit(bien === cuales.length ? 0 : 1);
