@@ -10,7 +10,7 @@ const pide = (ruta, prefijo = '/spark') => new Request('https://x' + ruta, { hea
 
 test('only the preview list opens the redesign', async () => {
   let r = await previa(pide('/n/'), env({ DEV_USER: 'vendedor@dosbuhos.com' }), '/n/');
-  assert.equal(r.status, 302); assert.equal(r.headers.get('location'), '/spark/', 'a rep lands on the app he knows');
+  assert.equal(r.status, 302); assert.equal(r.headers.get('location'), '/', 'a rep lands on the app he knows (the Hub puts its prefix in front)');
   r = await previa(pide('/n/'), env({ DEV_USER: 'cabosari@dosbuhos.com' }), '/n/');
   assert.equal(r.status, 200); assert.match(await r.text(), /nueva/); assert.equal(r.headers.get('cache-control'), 'private, no-store');
   r = await previa(pide('/n/'), env({ DEV_USER: 'Cabosari@DosBuhos.com' }), '/n/');
@@ -28,7 +28,7 @@ test('nobody passes without a verified sign-in, and an empty list lets nobody in
 test('the page is asked for with its trailing slash, so its relative files resolve under the Hub', async () => {
   for (const p of ['/n', '/n/index.html']) {
     const r = await previa(pide(p), env({ DEV_USER: 'cabosari@dosbuhos.com' }), p);
-    assert.equal(r.status, 302); assert.equal(r.headers.get('location'), '/spark/n/');
+    assert.equal(r.status, 302); assert.equal(r.headers.get('location'), '/n/', 'from the app root: the Hub re-roots it, a prefix here would double');
   }
 });
 
