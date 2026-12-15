@@ -31,7 +31,7 @@ export const cssR = (T) => `
 .otros-t { flex: 1; min-width: 0; }
 .pie { padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: ${T.tinta3}; }
 
-.fi { display: flex; flex-direction: column; gap: 16px; }
+.fi { display: flex; flex-direction: column; gap: 16px; overflow-wrap: break-word; }
 .fi-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .fi-cu { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .fi-hora { font-size: 20px; line-height: 1.2; }

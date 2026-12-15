@@ -12,6 +12,10 @@ https://claude.ai/artifact/J9wwXHd1NDUr44UMR4ZhZb.
 list). When they were saved, each of the 30 frames built by `kit/build.mjs` was compared with its canvas artboard: same
 height, no pixel different.
 
+Two changes since: the hour labels of the phone day chart went from 11 to 12 px (the one frame that changed to the
+eye, republished on the canvas), and the guest card wraps a long address instead of widening the page (no frame changed).
+After any change to the kit's styles, `node comp-refs.mjs` in `kit/` says which frames still equal their reference.
+
 Do not edit a reference by hand. A reference changes only when the canvas changes and Eric approves it; then it is
 rebuilt from `kit/` and saved again.
 
@@ -27,7 +31,8 @@ and the samples inside `src/mz-*.mjs`). Every guest and client in the sample is 
 A clean copy rebuilds all 32 references byte for byte. The live screens are ported from these functions and their styles,
 not redrawn: that is what keeps the app faithful. `canvas.mjs`, `shoot.mjs`, `mide-h.mjs` and `audita-z.mjs` are the
 scripts used while drawing; they expect the kit at /tmp/mock and the canvas project at /home/claude/pulso-canvas/project.
-`NOTAS.md` is the working log of the mock-up rounds.
+`NOTAS.md` is the working log of the mock-up rounds. `src/mz-est.mjs` draws the states the frames never showed (loading, no results, could not load, no signal, very long
+names); they are on the canvas for approval and are not references yet.
 
 ## unido/: one stylesheet for the whole app
 

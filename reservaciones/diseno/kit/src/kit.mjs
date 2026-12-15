@@ -105,7 +105,7 @@ export function pulso({ w, h, bins, ahoraMin, oscuro = true, etiqueta = 'ahora 1
       s += `<text x="${r1(cerca ? xAhora + 5 : cx)}" y="${r1(yy - 6)}" text-anchor="${cerca ? 'start' : 'middle'}" font-size="12" font-weight="650" fill="${fg}">${b.rotulo}</text>`; }
   });
   // hours along the foot
-  for (let hr = 10; hr <= 19; hr++) { const x = pi + ((hr - 10) * 2) * paso; if (compacto && hr % 2) continue; s += `<text x="${r1(x)}" y="${h - 5}" font-size="${compacto ? 11 : 12}" fill="${texto}" text-anchor="${hr === 10 ? 'start' : hr === 19 ? 'end' : 'middle'}">${hr}:00</text>`; }
+  for (let hr = 10; hr <= 19; hr++) { const x = pi + ((hr - 10) * 2) * paso; if (compacto && hr % 2) continue; s += `<text x="${r1(x)}" y="${h - 5}" font-size="12" fill="${texto}" text-anchor="${hr === 10 ? 'start' : hr === 19 ? 'end' : 'middle'}">${hr}:00</text>`; }
   // now
   const xa = pi + ((ahoraMin - 600) / 30) * paso;
   s += `<line x1="${r1(xa)}" y1="20" x2="${r1(xa)}" y2="${base}" stroke="${C.luna}" stroke-width="1.5"/>`;
