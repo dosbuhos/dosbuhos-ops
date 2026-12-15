@@ -30,6 +30,7 @@ PEOPLE = {
     "melanie":  {"name": "Melanie Harris",    "role": {"en": "Head of Events & Community", "es": "Directora de Eventos y Comunidad"}, "first": "Melanie", "last": "Harris", "title": "Head of Events & Community", "email": "melanie@dosbuhos.com", "whatsapp": "15127678084"},
     "michael":  {"name": "Michael Dunlop",    "role": {"en": "Food & Beverage Director", "es": "Director de Alimentos y Bebidas"}, "first": "Michael", "last": "Dunlop", "title": "Food & Beverage Director", "email": "michael@dosbuhos.com", "whatsapp": "524461422578"},
     "carlos":   {"name": "Carlos Tapia",      "role": {"en": "Commercial Director", "es": "Director Comercial"}, "first": "Carlos", "last": "Tapia", "title": "Commercial Director", "email": "ventas@dosbuhos.com", "whatsapp": "525585768836"},
+    "joseluis": {"name": "José Luis Zamora",  "role": {"en": "Sales Executive", "es": "Ejecutivo de Ventas"}, "first": "José Luis", "last": "Zamora", "title": "Sales Executive", "email": "joseluis@dosbuhos.com", "whatsapp": "525590185468"},
 }
 
 WINES_APP = [

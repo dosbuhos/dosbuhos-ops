@@ -1,0 +1,12 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Zamora;José Luis;;;
+FN:José Luis Zamora
+ORG:Bodega Dos Búhos
+TITLE:Sales Executive
+EMAIL;TYPE=INTERNET:joseluis@dosbuhos.com
+TEL;TYPE=WORK:+525590185468
+URL:https://hola.dosbuhos.com/joseluis
+ADR;TYPE=WORK:;;Km 6 Carretera San Miguel de Allende–Querétaro;San Miguel de Allende;Guanajuato;;México
+NOTE:Certified organic wine at 6,600 ft, San Miguel de Allende, Mexico.
+END:VCARD
