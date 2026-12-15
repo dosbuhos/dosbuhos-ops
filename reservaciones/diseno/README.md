@@ -63,6 +63,22 @@ one element and its ancestors in both versions when a frame does not match.
 Known debts: 274 KB (26 KB gzipped) because the eleven sets repeat each other; no hover, focus or responsive rules
 beyond what the frames show; the set ids say nothing.
 
+## app/: the new Pulso's shell, painted by the kit's own code
+
+`app/index.html` and `app/app.js` are the shell of the new app while it is being built. Nothing in it is served yet. It
+does not type the screens again: `kit/empaca.mjs` bundles the kit's template code for the browser (`app/muestra.js`,
+generated, not committed) and the shell paints what that code returns, styled by `unido/pulso.css`. Two pieces differ
+from the Node build, both in `kit/navegador/`: `unido-nav.mjs` gives a fragment its set's class names through the DOM
+instead of cheerio (it finds the set by a fingerprint of its styles, listed in `unido/conjuntos.json`), and `vacio.mjs`
+stands in for juice and cheerio, which never run on this path.
+
+    cd comparar && node app.mjs          # rebuilds the bundle, opens every frame in the shell, compares it with ../ref
+    SERVIR=1 node app.mjs                # only serves the shell: /#/marco/<frame>, or / for the day page by width
+
+All 32 frames, painted by a browser through the shell, equal their references: same text, same boxes, no pixel
+different (15 Dec 2026). Today every screen is the kit's sample. A screen is done when its data comes from `/api/*`
+and, fed the sample in that shape, it still equals its frame.
+
 ## comparar/: is a live screen the same as its frame?
 
     npm ci
@@ -75,3 +91,4 @@ app adds do not matter. `prueba.mjs` compares four frames with themselves (every
 spoiled four ways (a changed word, a block moved 2 px, a colour one step off, type half a pixel smaller); each fault
 must be caught. `comparar({ antes })` takes a hook that runs on the live page before it loads: the place to answer
 `/api/*` with the sample and to set the clock to the sample day (19 Dec 2026, 13:40).
+`app.mjs` runs the same comparison over the app's shell for every frame (see app/ above).

@@ -234,3 +234,35 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   51 of 51 patches of the header and chart, and 50 of 56 of the list and card, land at one offset within 1 px (the other 6 are
   repeated rows matched to a twin; median score 0.96). Phone frame Hibrido-tel-reservas at 18%: the whole reference matches at 0.978.
   So the references are what Eric sees. Method scripts: /tmp/lienzo/casa.mjs and casa.py (not in the repo).
+- (15 Dec 14:50) Eric: "continue". STATES DRAWN and published (canvas version 1797364131-f29a; row y 15760 on page hibrido, note
+  th-estados): Estado-tel-cargando x0, Estado-tel-sin-resultados x470, Estado-tel-error x940, Estado-tel-sin-senal x1410,
+  Estado-tel-largos x1880 (phones), Estado-largos x2470 (1440). Source src/mz-est.mjs (cssEst: es-tira strip, es-msj message block,
+  es-esq skeleton); the phone day frame is cut into bar / band / body / tabs and recombined; wording is today's app's.
+  NOT references yet (not in ref/marcos.json, cssEst not in pulso.css) until Eric approves.
+  Fixes found by the stress test, pushed (commit ffe860e): (1) `.fi { overflow-wrap: break-word }` in u/r-partes.mjs so a long
+  address wraps in the guest card (a global rule on body broke "11.3%" in a Ventas table; `anywhere` changed the Mensajes card:
+  neither is safe); (2) phone chart hour labels 11 -> 12 px (kit.mjs pulso, compacto): Hibrido-tel-reservas republished and
+  re-saved as reference. All references re-saved (31 same to the eye), pulso.css regenerated, 32 of 32. comp-refs.mjs in the kit
+  compares out/ with the references after a style change.
+  OPEN QUESTION asked to Eric: kind colours differ, computer (first kit: Restaurante #008c99, Visita #7d5a9c, Degustación #bd8312,
+  Picnic #b8583c) vs phone (final kit: #00909e, #6f52cf, #c0407c, #2f6fd0). Recommendation: phone takes the computer's.
+  All other phone references are clean in the audit (no overflow, 44 px targets, nothing clipped, no type under 12 px).
+  NEXT: after his OK on states and colours: add states to ref/ and pulso.css; then public/nuevo/ (shell, fonts, router, body
+  classes, preview gate, sw.js) and the fixtures runner.
+- (15 Dec 14:05) Eric: "Make the phone use the computer's colors." DONE everywhere: TEMA.beige.tipo in u/base.mjs and BEIGE.tipo
+  in src/hibrido-d.mjs (teal #008c99, plum #7d5a9c, ochre #bd8312, brick #b8583c). It also recolours the computer's Mesas page and
+  Ventas' "Tours y degustaciones" (same tokens). Seven references changed colour only; 11 artboards republished (canvas version
+  1797365323-44fc); references re-saved, pulso.css regenerated, 32 of 32; commit 7698ddb.
+  He asked what "Estados" meant: sent him the five phone states as pictures in the chat (/tmp/lienzo/envio) with one line each.
+  Still waiting on his "ok" for them. José Luis signs in as joseluis@dosbuhos.com (already a Hub user, Spark only). Luis Quezada
+  has no Hub user; asked whether he signs in as eventos@dosbuhos.com.
+- (15 Dec 14:35) THE KIT RUNS IN THE BROWSER. navegador/unido-nav.mjs is enLineaU through the DOM (the set is found by an FNV
+  fingerprint of its styles; build-u.mjs writes unido/conjuntos.json); navegador/vacio.mjs stands in for juice and cheerio.
+  empaca.mjs bundles all 32 frames on the sample into diseno/app/muestra.js (entry generated from cierre.json, esbuild from
+  reservaciones/node_modules, process.env.UNIDO defined as "1"). diseno/app/ = index.html + app.js: #/marco/<frame> paints one
+  frame, anything else the day page by width (phone markup up to 699 px). Not served. comparar/app.mjs serves app/ + unido/ +
+  ref/ on a free port and compares every frame: 32 of 32 (text, boxes, zero pixels). SERVIR=1 only serves. compara.mjs now
+  forces a layout before waiting for fonts (a page painted by script asks for them late); self-test still 20 of 20.
+  NEXT (stage 1, Reservas): the templates read the sample at module level (src/datos.mjs, src/reservas-d.mjs, u/r-datos.mjs).
+  Write the data map (sample shape vs what /api/* answers), list what the frames show that the API does not have, and decide how
+  the page modules take data and screen state (selected row, tab, day) before touching a template.

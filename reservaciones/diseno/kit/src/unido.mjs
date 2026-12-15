@@ -16,6 +16,8 @@ const SETS = new Map();
 // ids must not be a class of either kit (the final kit has a class `fi`): q1, q2, ... and build-u.mjs checks it
 const letra = (n) => `q${n + 1}`;
 export const conjuntos = () => [...SETS.values()];
+/** A short fingerprint of a style set: how the browser, which has no registry, finds the id the build gave it. */
+export const huella = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
 
 export function enLineaU(html, css) {
   let s = SETS.get(css); if (!s) { s = { id: letra(SETS.size), css, usos: 0 }; SETS.set(css, s); } s.usos++;

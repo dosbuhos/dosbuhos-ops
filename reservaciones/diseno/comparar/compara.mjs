@@ -60,7 +60,8 @@ async function abrir(nav, donde, ancho, antes) {
   const pag = await (await nav.newContext({ viewport: { width: ancho, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' })).newPage();
   if (antes) await antes(pag);
   await pag.goto(/^https?:|^file:/.test(donde) ? donde : pathToFileURL(donde).href, { waitUntil: 'load' });
-  await pag.evaluate(() => document.fonts.ready); await pag.waitForTimeout(250);
+  // a page a script paints asks for its fonts at its first layout: force that layout, then wait for them
+  await pag.evaluate(async () => { document.body.getBoundingClientRect(); await document.fonts.ready; }); await pag.waitForTimeout(250);
   const d = await pag.evaluate(LEER), png = PNG.sync.read(await pag.screenshot({ fullPage: true }));
   await pag.context().close(); return { ...d, png };
 }
