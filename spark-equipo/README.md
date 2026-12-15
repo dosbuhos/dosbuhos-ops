@@ -22,6 +22,15 @@ On Monday it shows the week that closes that night. Built in `src/resumen.js`; s
 `GmailSend`, from cabosari@dosbuhos.com). The last result is kept in meta `resumen`. The owner can preview it at
 `GET /api/admin/resumen` and send it now with `POST /api/admin/resumen`.
 
+## Weekly roll-up for the meeting
+
+Every Tuesday at 7:30 in San Miguel, right after the daily email, Spark emails `RESUMEN_PARA` the week that closed Monday at
+21:00 (`src/semanal.js`): "Para la junta", five to eight points Claude picks from the week's CRM notes, closed tasks and
+orders, each naming the account, the action and who does it; then per person the frozen weekly-rule verdict, contacts
+against the goal, capacitaciones, the quality score with its reasons, tasks closed and late; and the week's orders against
+the week before. The owner previews it at `GET /api/admin/semanal[?semana=YYYY-MM-DD]` and sends it with a POST. The last
+result is in meta `semanal`.
+
 ## Tasks (Inicio → Tareas)
 
 Admins (Dirección and Carlos) hand one person a concrete task with a due date, optionally tied to a client and a campaign

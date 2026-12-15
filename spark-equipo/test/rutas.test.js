@@ -148,3 +148,18 @@ test('short and flipped dates from the CRM sheet', async () => {
     ['2026-11-30', '2026-12-04', '2026-12-07', '2026-12-08', '2026-12-10', '2026-12-11']);
   assert.deepEqual(corrigeVolteadas(['2026-09-07', '2026-09-08'], '2026-12-14'), ['2026-09-07', '2026-09-08']);
 });
+
+// The Tuesday roll-up: per person, the frozen verdict, quality and tasks; Claude's points listed, never invented.
+test('weekly roll-up for the meeting', async () => {
+  const { resumenSemanal } = await import('../src/semanal.js');
+  const lunes = '2026-12-07';
+  const m = { contactos: [{ persona: 'Carlos', fecha: '2026-12-08', cuenta: 'Bar <B>', actividad: 'Capacitación' }], semanas: [{ persona: 'Carlos', semana: lunes, contactos: 1, meta: 30 }],
+    ordenes: [{ fecha: '2026-12-09', cliente: 'Bar B', vendedor: 'Carlos', total: 14674 }] };
+  const r = resumenSemanal({ m, lunes, hoy: '2026-12-15', congeladas: [{ persona: 'Carlos', semana: lunes, al_dia: false, razones: ['2 contactos sin fecha'] }],
+    calidad: [{ persona: 'Carlos', semana: lunes, puntos: 64, razones: ['Pocas citas'] }], tareas: [{ persona: 'Carlos', titulo: 'Cata', estado: 'hecha', hecha_fecha: '2026-12-09', nota: 'Pidió 2 cajas' }],
+    puntos: { puntos: [{ titulo: 'Bar B quiere cata', accion: 'Agendar', quien: 'Carlos' }], nota: '' } });
+  assert.match(r.asunto, /semana del 7 dic al 13 dic/);
+  for (const t of ['No al día: 5%', '2 contactos sin fecha', '64', 'Pidió 2 cajas', 'Bar B quiere cata', '$10,000']) assert.ok(r.html.includes(t), t);
+  const vacio = resumenSemanal({ m, lunes, hoy: '2026-12-15', puntos: { puntos: [], nota: 'Falta la llave de Claude.' } });
+  assert.ok(vacio.html.includes('Falta la llave de Claude.'));
+});

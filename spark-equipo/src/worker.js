@@ -17,6 +17,7 @@ import usa from './data/usa.json';
 import { encuestaPublica } from './encuesta.js';
 import { resumenDiario } from './resumen.js';
 import { calificaSemana } from './calidad.js';
+import { resumenSemanal, puntosJunta } from './semanal.js';
 import { diff, NO_VENTA, APLICA_AJUSTE, enDuda, estadoRev, TIPOS_REV, REVISION_DIAS } from './calc.js';
 import { cierreDe, REGLA_DESDE, AJUSTE_DESDE, SEMANAL_MES, semanaDe, mesSemanal, lunesDe, sumaDias } from '../public/regla.js';
 
@@ -412,6 +413,13 @@ export default {
         return json({ ok: true }); }
       return json(await calidadSemana(env, !!b.rehacer, sem));
     }
+    // The week's roll-up: GET previews it (?semana=YYYY-MM-DD, a Monday), POST sends it now.
+    if (p === '/api/admin/semanal' && yo.dueno) {
+      const q = new URL(request.url).searchParams.get('semana'), sem = /^\d{4}-\d{2}-\d{2}$/.test(q || '') ? lunesDe(q) : undefined;
+      if (request.method === 'POST') return json(await enviaSemanal(env, sem));
+      const r = await armaSemanal(env, sem);
+      return new Response(r.html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+    }
     // The owner's daily summary: GET shows it as a page (preview), POST sends it now.
     if (p === '/api/admin/resumen' && yo.dueno) {
       if (request.method === 'POST') return json(await enviaResumen(env));
@@ -565,7 +573,8 @@ export default {
     // The noon and 6 pm runs also continue the suggestions (sync writes them whenever `what` is empty or 'ia').
     const c = event.cron;
     // 6:00 on Tuesday: after the first read of the day, the week that ended on Sunday is frozen (its deadline was Monday).
-    if (c === '30 13 * * *') return ctx.waitUntil(enviaResumen(env));   // 7:30: the owner's daily summary
+    // 7:30: the owner's daily summary; on Tuesday also the week's roll-up for the meeting (the week froze Monday 21:00).
+    if (c === '30 13 * * *') return ctx.waitUntil(enviaResumen(env).then(() => (new Date(hoyEn(env.TZ) + 'T12:00:00Z').getUTCDay() === 2 ? enviaSemanal(env) : null)));
     ctx.waitUntil(c === '0 12 * * *' ? sync(env, null, { primera: true }).then(() => congelaSemana(env)).then(() => calidadSemana(env)) : c === '0 18 * * *' || c === '0 0 * * *' ? sync(env, null) : sync(env, 'hoja'));
   }
 };
@@ -594,6 +603,25 @@ async function enviaResumen(env) {
     out = { at: new Date().toISOString(), ok: true, para: env.RESUMEN_PARA, asunto: r.asunto };
   } catch (e) { out = { at: new Date().toISOString(), ok: false, error: String(e.message || e) }; }
   await setMeta(env, 'resumen', JSON.stringify(out));
+  return out;
+}
+
+// ---- The week's roll-up for the meeting (src/semanal.js): last week, sent Tuesday morning ----
+async function armaSemanal(env, semana) {
+  const hoy = hoyEn(env.TZ), lunes = semana || sumaDias(lunesDe(hoy), -7), dom = sumaDias(lunes, 6);
+  const m = await modelo(env), tareas = (await env.DB.prepare('SELECT * FROM tareas').all()).results;
+  const calidad = (await env.DB.prepare('SELECT * FROM kpi_calidad WHERE semana = ?').bind(lunes).all()).results.map((r) => { let z = []; try { z = JSON.parse(r.razones); } catch { /* keep empty */ } return { ...r, razones: z }; });
+  const enSem = (f) => f >= lunes && f <= dom;
+  const puntos = await puntosJunta(env, (m.contactos || []).filter((c) => enSem(c.fecha)), tareas.filter((t) => t.estado === 'hecha' && enSem(t.hecha_fecha || '')), (m.ordenes || []).filter((o) => enSem(o.fecha)));
+  return resumenSemanal({ m, tareas, congeladas: await congeladas(env), calidad, lunes, hoy, puntos });
+}
+async function enviaSemanal(env, semana) {
+  let out;
+  try { if (!env.MAIL) throw new Error('Falta la conexión MAIL (cellar → GmailSend)');
+    const r = await armaSemanal(env, semana); await env.MAIL.send(env.RESUMEN_PARA, r.asunto, r.html);
+    out = { at: new Date().toISOString(), ok: true, asunto: r.asunto }; }
+  catch (e) { out = { at: new Date().toISOString(), ok: false, error: String(e.message || e) }; }
+  await setMeta(env, 'semanal', JSON.stringify(out));
   return out;
 }
 
