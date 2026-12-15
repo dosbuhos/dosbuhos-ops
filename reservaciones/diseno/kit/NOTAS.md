@@ -282,3 +282,15 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   work". Proposed, to draw: Encargado de OpenTable per weekday (gerencia sets it), web push to that person while a booking stays
   unmarked, a daily score for gerencia. Parrot cannot confirm seating: growth keeps closed checks only.
   Everything is written down in diseno/mapa-reservas.md (the data map for stage 1, with gaps A to D).
+- (15 Dec 15:00, continued on my own by a scheduled check-in) REMINDERS DRAWN and published (canvas version 1797367993-5d3d; new
+  row y=19440 on page hibrido, note th-avisos y=19100): Hibrido-tel-reservas-3 x0 (390x3173, the band says "Jessica lleva
+  OpenTable hoy."), Hibrido-tel-aviso x470 (900, the notices as the phone shows them: 13:15 first, 13:30 repeat, 13:45 also to
+  Michael), Hibrido-tel-porresolver x940 (1481, Por resolver opened: who carries it + Cambiar, the unmarked booking first with
+  "Abrir en OpenTable" as primary, links to other days and to the score), Hibrido-tel-encargado x1410 (1111, sheet: one
+  full-width field per day, Wed to Fri "Sin asignar", backup after 30 more minutes, who has notices on, "Mandar la liga"),
+  Hibrido-tel-marcado x1880 (900, "OpenTable al día": yesterday 2 de 7, this week by day, last 4 weeks by weekday).
+  Source src/mz-avisos.mjs (mz-libre.mjs now exports armar and bandaTel). Names are examples from the roster (personal table:
+  Jessica líder de piso, Marcos mesero, Marina bar, Michael director de A&B ...). Phone audits clean, artboards equal previews.
+  Pictures 9 to 13 sent to Eric. NOT references. Floor staff have no Hub accounts: activation by personal link is the plan.
+  NEXT: stage 1 for real: finish reading public/reservas.js + the day part of app.js into mapa-reservas.md, then move the
+  hand-written sample values out of src/datos.mjs and u/r-datos.mjs (see "How the kit will take real data" in the map).

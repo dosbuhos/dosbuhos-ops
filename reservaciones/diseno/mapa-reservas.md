@@ -77,13 +77,19 @@ He wants to see when the next table frees up, from when each party sat and how l
   VOIDED), with the table's name (the same names as OpenTable) but no closing time. Worth asking Parrot's API for open
   checks later: a check open on a table that OpenTable shows empty is the exact reminder.
 
-## Reminders to mark tables (Eric, 15 Dec 2026): to draw before building
+## Reminders to mark tables (Eric, 15 Dec 2026): drawn, waiting for his OK
+
+Five phone frames, bottom row of the canvas (kit/src/mz-avisos.mjs). The names in them are examples from the roster.
 
 - "Sin marcar" in "Por resolver", 15 minutes after a booking's time with no mark: in the approved frames already.
 - Encargado de OpenTable: one name per weekday, set by gerencia, shown on the day page.
 - A notification on that person's phone while a booking stays unmarked. Needs web push: Pulso installed on the home
   screen, notifications allowed, a subscription per device, and the cron that already runs during service.
 - A daily score for gerencia: bookings marked on time, by day.
+- As drawn: the first notice 15 minutes after the booking's time, again at 30, and at 45 also to a backup person;
+  the notice opens Por resolver with that booking first and "Abrir en OpenTable" as its main button. Floor staff have no
+  Pulso account today (Hub users are management), so a device would be activated from a personal link, like the
+  no-login lists. Decisions open: the timing, the backup, who sees the score, computer versions (not drawn).
 
 ## Not drawn yet
 

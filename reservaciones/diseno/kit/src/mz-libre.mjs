@@ -24,8 +24,8 @@ const htmlPc = htmlD.replace(viejaPc, bandaDia('lista', pc));
 
 const filaTel = /<div class="m-fila" style="padding-bottom: 0">(<span>Siguiente llegada<\/span>.*?)<\/div>\n/s;
 const bandaTel0 = corta(htmlRM, '<section class="m-banda"'); if (!filaTel.test(bandaTel0)) throw new Error('the phone header rows changed');
-const bandaTel = bandaTel0.replace(filaTel, (_, dentro) => `<div class="m-fila">${dentro}</div>\n${datos.map(([e, v, u], i) => `    <div class="m-fila"${i === datos.length - 1 ? ' style="padding-bottom: 0"' : ''}><span>${e}</span><span class="m-fila-v cif tab">${v} <span class="m-fila-u">${u}</span></span></div>\n`).join('')}`);
-const armar = (banda, cuerpo) => `<div class="pg movil">
+export const bandaTel = bandaTel0.replace(filaTel, (_, dentro) => `<div class="m-fila">${dentro}</div>\n${datos.map(([e, v, u], i) => `    <div class="m-fila"${i === datos.length - 1 ? ' style="padding-bottom: 0"' : ''}><span>${e}</span><span class="m-fila-v cif tab">${v} <span class="m-fila-u">${u}</span></span></div>\n`).join('')}`);
+export const armar = (banda, cuerpo) => `<div class="pg movil">
 ${enLinea(barraTel(B, ['Día', 'Semana', 'Meses'], 'Día', 'Qué días ver'), FR.css)}
 ${banda}
 ${enLinea(cuerpo, FR.css)}

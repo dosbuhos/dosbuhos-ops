@@ -38,6 +38,8 @@ scripts used while drawing; they expect the kit at /tmp/mock and the canvas proj
 names); they are on the canvas for approval and are not references yet.
 `src/mz-libre.mjs` draws the free-tables revision (15 Dec): the day page's header with "Mesas libres ahora" and "Siguiente
 mesa libre" on computer and phone, and the phone's Mesas view. Also on the canvas for approval, not references yet.
+`src/mz-avisos.mjs` draws the reminders to mark tables in OpenTable (15 Dec): who carries OpenTable today on the day
+page, the notice on the phone, Por resolver opened, the sheet where gerencia assigns each day, and the score. Same status.
 
 ## unido/: one stylesheet for the whole app
 
