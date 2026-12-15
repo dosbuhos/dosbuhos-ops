@@ -4,6 +4,7 @@
 #   python3 exporta.py
 # A reference changes only when the canvas changes and Eric approves it; then the kit is edited and this is run again.
 import json, os, re, sys
+from bs4 import BeautifulSoup      # pip install beautifulsoup4
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import fl
@@ -30,6 +31,33 @@ def partes(doc):
     return m.group(1), m.group(2), m.group(3)
 
 
+def sin_cuenta(t):
+    """'Por confirmar · 2' and 'Fichas 12' without their count: what a tab or a chip is called."""
+    return re.sub(r'(\s*·)?\s*\d+$', '', t.strip())
+
+
+def lugar(html, tipo, nombre):
+    """Where a frame stands in the app, read from its own markup: section, page tab, the choices that are on, whether it
+    is a sheet. The app's preview uses it to move between frames (public/n/ruta.js)."""
+    s = BeautifulSoup(html, 'html.parser')
+    nav = s.select_one('nav[aria-label="Secciones"]') if tipo == 'tel' else s.select_one('header nav')
+    act = nav.select_one('[aria-current="page"]') if nav else None
+    tabs = next((n for n in s.select('nav') if n is not nav and n.select('button')), None)
+    en = tabs.select_one('[aria-current="page"]') if tabs else None
+    nombres = [sin_cuenta(b.get_text(' ', strip=True)) for b in tabs.select('button')] if tabs else []
+    h1 = s.select_one('h1'); hoja = s.select_one('[role="dialog"]')
+    seccion = act.get_text(strip=True) if act else None
+    if not seccion and not hoja:      # the phone pages under "Más" light no item of the bar: their tabs or title say where they are
+        seccion = ('Prospectos' if 'Leads entrantes' in nombres else 'Plan' if 'Eventos' in nombres
+                   else h1.get_text(strip=True) if h1 and h1.get_text(strip=True) in ('Ajustes', 'Buzón') else None)
+    d = {'seccion': seccion, 'pestana': sin_cuenta(en.get_text(' ', strip=True)) if en else None,
+         'hoja': hoja.get('aria-label') if hoja else None,
+         'prendidos': [sin_cuenta(b.get_text(' ', strip=True)) for b in s.select('[aria-pressed="true"]')],
+         'rol': 'dir' if tipo == 'comp' or '_dir_' in nombre else 'rep',
+         'variante': bool(re.search(r'(_ok|_anio|_err|_emb|regpanel|regmenu|_st_[a-z]+|_largo)$', nombre))}
+    return {k: v for k, v in d.items() if v}
+
+
 def main():
     alturas = json.load(open(os.path.join(AQUI, 'alturas.json')))
     marcos = []
@@ -41,7 +69,7 @@ def main():
             else:
                 titulo, raiz, cuerpo = partes(fn())
             open(os.path.join(REF, k + '.html'), 'w', encoding='utf-8').write(PAGINA.format(titulo=titulo, css=FUENTES + REGLAS, raiz=raiz, cuerpo=cuerpo))
-            m = {'marco': k, 'tipo': tipo, 'ancho': ancho, 'alto': alto, 'ronda': 'final' if k[0] == 'f' else 'etapa 0', 'titulo': titulo}
+            m = {'marco': k, 'tipo': tipo, 'ancho': ancho, 'alto': alto, 'ronda': 'final' if k[0] == 'f' else 'etapa 0', 'titulo': titulo, **lugar(cuerpo, tipo, k)}
             if k[0] == 'f' and 'e' + k[1:] in grupo:
                 m['sustituido_por'] = 'e' + k[1:]
             marcos.append(m)

@@ -1,0 +1,23 @@
+// Walks the preview the way a person does, on the phone and on the computer, and checks that every tap lands on the frame
+// it should: the bar, the page tabs, the "Más" sheet, the plus and the Registrar sheet, a choice of a page, back.
+//   SERVIR=1 node app.mjs      (prints the address)      then      node paseo.mjs <that address>
+const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
+const base = process.argv[2], nav = await pw.chromium.launch(), fallos = [];
+async function paseo(ancho, pasos) {
+  const pag = await nav.newPage({ viewport: { width: ancho, height: 900 } }); pag.on('pageerror', (e) => fallos.push('error: ' + String(e).slice(0, 200)));
+  await pag.goto(base); await pag.waitForFunction(() => /^#\/ver\//.test(location.hash) && document.documentElement.dataset.listo === location.hash);
+  const donde = async () => (await pag.evaluate(() => location.hash)).replace('#/ver/', ''); const camino = [await donde()];
+  for (const [como, debe] of pasos) {
+    if (como === 'atras') await pag.goBack(); else await pag.locator(como).first().click();
+    await pag.waitForTimeout(150); const d = await donde(); camino.push(d); if (d !== debe) fallos.push(`${ancho}: ${como} -> ${d}, se esperaba ${debe}`);
+  }
+  console.log(ancho, camino.join(' > ')); await pag.close();
+}
+const barra = (t) => `.marco nav[aria-label="Secciones"] a:has-text("${t}")`, pest = (t) => `.marco nav:not([aria-label]) button:text-is("${t}")`;
+await paseo(390, [[barra('Cuentas'), 'f_p_seg'], [pest('Cobranza'), 'e_p_cobranza'], ['.marco button[aria-label="Más secciones"]', 'f_p_dir_menu'], ['.marco [role="dialog"] button:has-text("Plan")', 'e_p_dir_lunes'],
+  [pest('90 días'), 'e_p_dir_plan'], ['.marco button[aria-label="Registrar"]', 'f_p_dir_regmenu'], ['.marco [role="dialog"] button:has-text("Tarea para")', 'e_p_f_tarea'], ['.marco button[aria-label="Cerrar"]', 'f_p_dir_regmenu'],
+  ['.marco button[aria-label="Cerrar"]', 'e_p_dir_plan'], [barra('Inicio'), 'e_p_dir_inicio'], ['.marco button:text-is("El año")', 'e_p_dir_inicio_anio'], ['.marco button[aria-label="Buzón"]', 'f_p_buzon'], [barra('Ventas'), 'e_p_ventas'], [barra('Inicio'), 'e_p_dir_inicio']]);
+await paseo(1366, [['.marco header nav a:text-is("Cuentas")', 'f_d_seg'], [`.marco nav button:text-is("Directorio")`, 'f_d_directorio'], ['.marco header nav a:text-is("Ventas")', 'f_d_ventas'], [`.marco nav button:has-text("Por confirmar")`, 'e_d_confirmar'],
+  ['.marco header nav a:text-is("Plan")', 'e_d_lunes'], ['.marco header button:has-text("Registrar")', 'e_d_regmenu'], ['.marco [role="dialog"] button:has-text("Hotel Piedra Viva")', 'e_d_regpanel'], ['.marco header nav a:text-is("Recursos")', 'e_d_recursos'],
+  ['.marco button:has-text("Dónde nos venden")', 'e_d_donde'], ['.marco header button[aria-label="Buzón"]', 'e_d_buzon'], ['.marco header nav a:text-is("Inicio")', 'e_d_inicio'], ['.marco button:text-is("El año")', 'e_d_inicio_anio']]);
+console.log(fallos.length ? fallos.join('\n') : 'el recorrido llega a donde debe en cada paso'); await nav.close(); process.exit(fallos.length ? 1 : 0);

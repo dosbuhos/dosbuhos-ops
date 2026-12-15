@@ -18,7 +18,7 @@ html.vista.comp #app > .marco { min-width: 1024px; }
 .gal-banda { background: #444340; color: #f1ecdf; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 8px; }
 .gal-banda .k { font-size: 14px; color: #c9c4b7; }
 .gal-banda .t { font-size: 14.5px; color: #c9c4b7; line-height: 1.45; }
-.gal-banda a { color: #f1ecdf; font-weight: 650; display: inline-flex; align-items: center; min-height: 44px; }
+.gal-banda a { color: #f1ecdf; font-weight: 650; display: flex; align-items: center; min-height: 44px; }
 .gal-sec { padding: 18px 16px 0; }
 .gal-sec:last-child { padding-bottom: 40px; }
 .gal-sec h2 { font-size: 17px; font-weight: 700; display: flex; align-items: baseline; justify-content: space-between; min-height: 36px; }

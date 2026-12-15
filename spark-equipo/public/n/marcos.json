@@ -6,6 +6,9 @@
   "alto": 1745,
   "ronda": "final",
   "titulo": "Inicio del vendedor, final",
+  "seccion": "Inicio",
+  "pestana": "Inicio",
+  "rol": "rep",
   "sustituido_por": "e_p_inicio"
  },
  {
@@ -15,6 +18,10 @@
   "alto": 1068,
   "ronda": "final",
   "titulo": "Inicio del vendedor sin pendientes, final",
+  "seccion": "Inicio",
+  "pestana": "Inicio",
+  "rol": "rep",
+  "variante": true,
   "sustituido_por": "e_p_inicio_ok"
  },
  {
@@ -24,6 +31,8 @@
   "alto": 844,
   "ronda": "final",
   "titulo": "Menú Más, final",
+  "hoja": "Más",
+  "rol": "rep",
   "sustituido_por": "e_p_menu"
  },
  {
@@ -32,7 +41,13 @@
   "ancho": 390,
   "alto": 1781,
   "ronda": "final",
-  "titulo": "Tareas del vendedor, final"
+  "titulo": "Tareas del vendedor, final",
+  "seccion": "Inicio",
+  "pestana": "Tareas",
+  "prendidos": [
+   "Por hacer"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "f_p_tarea",
@@ -40,7 +55,12 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "final",
-  "titulo": "Tarea abierta, final"
+  "titulo": "Tarea abierta, final",
+  "hoja": "Tarea",
+  "prendidos": [
+   "Alta"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "f_p_seg",
@@ -48,7 +68,13 @@
   "ancho": 390,
   "alto": 1047,
   "ronda": "final",
-  "titulo": "Seguimiento del vendedor, final"
+  "titulo": "Seguimiento del vendedor, final",
+  "seccion": "Cuentas",
+  "pestana": "Seguimiento",
+  "prendidos": [
+   "Vencidas"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "f_p_ficha",
@@ -56,7 +82,9 @@
   "ancho": 390,
   "alto": 1487,
   "ronda": "final",
-  "titulo": "Ficha de cuenta, final"
+  "titulo": "Ficha de cuenta, final",
+  "hoja": "Hotel Piedra Viva",
+  "rol": "rep"
  },
  {
   "marco": "f_p_ficha_ok",
@@ -64,7 +92,10 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "final",
-  "titulo": "Contacto guardado, final"
+  "titulo": "Contacto guardado, final",
+  "hoja": "Hotel Piedra Viva",
+  "rol": "rep",
+  "variante": true
  },
  {
   "marco": "f_p_regmenu",
@@ -72,7 +103,10 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "final",
-  "titulo": "Registrar, final"
+  "titulo": "Registrar, final",
+  "hoja": "Registrar",
+  "rol": "rep",
+  "variante": true
  },
  {
   "marco": "f_p_reg",
@@ -80,7 +114,14 @@
   "ancho": 390,
   "alto": 1052,
   "ronda": "final",
-  "titulo": "Registrar contacto, final"
+  "titulo": "Registrar contacto, final",
+  "hoja": "Registrar contacto",
+  "prendidos": [
+   "WhatsApp",
+   "Quiere muestra o cata",
+   "Viernes"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "f_p_reg_err",
@@ -88,7 +129,15 @@
   "ancho": 390,
   "alto": 1132,
   "ronda": "final",
-  "titulo": "Registrar contacto sin conexión, final"
+  "titulo": "Registrar contacto sin conexión, final",
+  "hoja": "Registrar contacto",
+  "prendidos": [
+   "WhatsApp",
+   "Quiere muestra o cata",
+   "Viernes"
+  ],
+  "rol": "rep",
+  "variante": true
  },
  {
   "marco": "f_p_comova",
@@ -97,6 +146,12 @@
   "alto": 1948,
   "ronda": "final",
   "titulo": "Cómo va cada una, final",
+  "seccion": "Cuentas",
+  "pestana": "Cómo va cada una",
+  "prendidos": [
+   "Todas"
+  ],
+  "rol": "rep",
   "sustituido_por": "e_p_comova"
  },
  {
@@ -105,7 +160,13 @@
   "ancho": 390,
   "alto": 1507,
   "ronda": "final",
-  "titulo": "Directorio del vendedor, final"
+  "titulo": "Directorio del vendedor, final",
+  "seccion": "Cuentas",
+  "pestana": "Directorio",
+  "prendidos": [
+   "Todas"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "f_p_ventas",
@@ -114,6 +175,9 @@
   "alto": 2073,
   "ronda": "final",
   "titulo": "Ventas del mes del vendedor, final",
+  "seccion": "Ventas",
+  "pestana": "Ventas del mes",
+  "rol": "rep",
   "sustituido_por": "e_p_ventas"
  },
  {
@@ -123,6 +187,9 @@
   "alto": 1915,
   "ronda": "final",
   "titulo": "KPIs del vendedor, final",
+  "seccion": "Ventas",
+  "pestana": "KPIs",
+  "rol": "rep",
   "sustituido_por": "e_p_kpis"
  },
  {
@@ -131,7 +198,13 @@
   "ancho": 390,
   "alto": 1237,
   "ronda": "final",
-  "titulo": "Recursos del vendedor, final"
+  "titulo": "Recursos del vendedor, final",
+  "seccion": "Recursos",
+  "pestana": "Materiales de venta",
+  "prendidos": [
+   "Fichas"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "f_p_buzon",
@@ -139,7 +212,12 @@
   "ancho": 390,
   "alto": 1105,
   "ronda": "final",
-  "titulo": "Buzón del vendedor, final"
+  "titulo": "Buzón del vendedor, final",
+  "seccion": "Buzón",
+  "prendidos": [
+   "Todo"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "f_p_dir_inicio",
@@ -148,6 +226,9 @@
   "alto": 1682,
   "ronda": "final",
   "titulo": "Inicio de Dirección en teléfono, final",
+  "seccion": "Inicio",
+  "pestana": "Inicio",
+  "rol": "dir",
   "sustituido_por": "e_p_dir_inicio"
  },
  {
@@ -156,7 +237,9 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "final",
-  "titulo": "Menú Más, final"
+  "titulo": "Menú Más, final",
+  "hoja": "Más",
+  "rol": "dir"
  },
  {
   "marco": "f_p_lead",
@@ -164,7 +247,13 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "final",
-  "titulo": "Lead nuevo, final"
+  "titulo": "Lead nuevo, final",
+  "hoja": "Lead nuevo",
+  "prendidos": [
+   "José Luis",
+   "Viernes"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "f_p_viene",
@@ -172,7 +261,9 @@
   "ancho": 390,
   "alto": 1333,
   "ronda": "final",
-  "titulo": "Lo que viene del vendedor, idea nueva"
+  "titulo": "Lo que viene del vendedor, idea nueva",
+  "seccion": "Ventas",
+  "rol": "rep"
  },
  {
   "marco": "f_p_dir_regmenu",
@@ -180,7 +271,10 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "final",
-  "titulo": "Registrar de Dirección, final"
+  "titulo": "Registrar de Dirección, final",
+  "hoja": "Registrar",
+  "rol": "dir",
+  "variante": true
  },
  {
   "marco": "e_p_inicio",
@@ -188,7 +282,10 @@
   "ancho": 390,
   "alto": 2378,
   "ronda": "etapa 0",
-  "titulo": "Inicio del vendedor, etapa 0"
+  "titulo": "Inicio del vendedor, etapa 0",
+  "seccion": "Inicio",
+  "pestana": "Inicio",
+  "rol": "rep"
  },
  {
   "marco": "e_p_inicio_ok",
@@ -196,7 +293,11 @@
   "ancho": 390,
   "alto": 1603,
   "ronda": "etapa 0",
-  "titulo": "Inicio del vendedor sin pendientes, etapa 0"
+  "titulo": "Inicio del vendedor sin pendientes, etapa 0",
+  "seccion": "Inicio",
+  "pestana": "Inicio",
+  "rol": "rep",
+  "variante": true
  },
  {
   "marco": "e_p_comova",
@@ -204,7 +305,13 @@
   "ancho": 390,
   "alto": 2119,
   "ronda": "etapa 0",
-  "titulo": "Cómo va cada una, etapa 0"
+  "titulo": "Cómo va cada una, etapa 0",
+  "seccion": "Cuentas",
+  "pestana": "Cómo va cada una",
+  "prendidos": [
+   "Todas"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_ventas",
@@ -212,7 +319,10 @@
   "ancho": 390,
   "alto": 2156,
   "ronda": "etapa 0",
-  "titulo": "Ventas del mes del vendedor, etapa 0"
+  "titulo": "Ventas del mes del vendedor, etapa 0",
+  "seccion": "Ventas",
+  "pestana": "Ventas del mes",
+  "rol": "rep"
  },
  {
   "marco": "e_p_kpis",
@@ -220,7 +330,10 @@
   "ancho": 390,
   "alto": 2072,
   "ronda": "etapa 0",
-  "titulo": "KPIs del vendedor, etapa 0"
+  "titulo": "KPIs del vendedor, etapa 0",
+  "seccion": "Ventas",
+  "pestana": "KPIs",
+  "rol": "rep"
  },
  {
   "marco": "e_p_efect",
@@ -228,7 +341,9 @@
   "ancho": 390,
   "alto": 1675,
   "ronda": "etapa 0",
-  "titulo": "Efectividad del vendedor, etapa 0"
+  "titulo": "Efectividad del vendedor, etapa 0",
+  "seccion": "Ventas",
+  "rol": "rep"
  },
  {
   "marco": "e_p_dir_inicio",
@@ -236,7 +351,13 @@
   "ancho": 390,
   "alto": 1924,
   "ronda": "etapa 0",
-  "titulo": "Inicio de Dirección en teléfono, etapa 0"
+  "titulo": "Inicio de Dirección en teléfono, etapa 0",
+  "seccion": "Inicio",
+  "pestana": "Inicio",
+  "prendidos": [
+   "Esta semana"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "e_p_dir_inicio_anio",
@@ -244,7 +365,14 @@
   "ancho": 390,
   "alto": 2237,
   "ronda": "etapa 0",
-  "titulo": "Inicio de Dirección en teléfono, vista del año, etapa 0"
+  "titulo": "Inicio de Dirección en teléfono, vista del año, etapa 0",
+  "seccion": "Inicio",
+  "pestana": "Inicio",
+  "prendidos": [
+   "El año"
+  ],
+  "rol": "dir",
+  "variante": true
  },
  {
   "marco": "e_p_menu",
@@ -252,7 +380,9 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Menú Más, etapa 0"
+  "titulo": "Menú Más, etapa 0",
+  "hoja": "Más",
+  "rol": "rep"
  },
  {
   "marco": "e_p_cobranza",
@@ -260,7 +390,13 @@
   "ancho": 390,
   "alto": 1234,
   "ronda": "etapa 0",
-  "titulo": "Cobranza del vendedor, etapa 0"
+  "titulo": "Cobranza del vendedor, etapa 0",
+  "seccion": "Cuentas",
+  "pestana": "Cobranza",
+  "prendidos": [
+   "Más de 90 días"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_semanas",
@@ -268,7 +404,13 @@
   "ancho": 390,
   "alto": 1885,
   "ronda": "etapa 0",
-  "titulo": "Semanas y meses del vendedor, etapa 0"
+  "titulo": "Semanas y meses del vendedor, etapa 0",
+  "seccion": "Ventas",
+  "pestana": "Semanas y meses",
+  "prendidos": [
+   "Semana"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_confirmar",
@@ -276,7 +418,13 @@
   "ancho": 390,
   "alto": 1175,
   "ronda": "etapa 0",
-  "titulo": "Por confirmar del vendedor, etapa 0"
+  "titulo": "Por confirmar del vendedor, etapa 0",
+  "seccion": "Ventas",
+  "pestana": "Por confirmar",
+  "prendidos": [
+   "Todos"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_dir_leads",
@@ -284,7 +432,13 @@
   "ancho": 390,
   "alto": 1282,
   "ronda": "etapa 0",
-  "titulo": "Leads entrantes de Dirección en teléfono, etapa 0"
+  "titulo": "Leads entrantes de Dirección en teléfono, etapa 0",
+  "seccion": "Prospectos",
+  "pestana": "Leads entrantes",
+  "prendidos": [
+   "Sin avance"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "e_p_lead_ficha",
@@ -292,7 +446,9 @@
   "ancho": 390,
   "alto": 927,
   "ronda": "etapa 0",
-  "titulo": "Ficha de un lead, etapa 0"
+  "titulo": "Ficha de un lead, etapa 0",
+  "hoja": "Grupo Montaña",
+  "rol": "rep"
  },
  {
   "marco": "e_p_zonas",
@@ -300,7 +456,13 @@
   "ancho": 390,
   "alto": 1242,
   "ronda": "etapa 0",
-  "titulo": "Zonas y prospectos del vendedor, etapa 0"
+  "titulo": "Zonas y prospectos del vendedor, etapa 0",
+  "seccion": "Prospectos",
+  "pestana": "Zonas y prospectos",
+  "prendidos": [
+   "En proceso"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_dir_zonas",
@@ -308,7 +470,13 @@
   "ancho": 390,
   "alto": 2132,
   "ronda": "etapa 0",
-  "titulo": "Zonas de Dirección en teléfono, etapa 0"
+  "titulo": "Zonas de Dirección en teléfono, etapa 0",
+  "seccion": "Prospectos",
+  "pestana": "Zonas y prospectos",
+  "prendidos": [
+   "Zonas"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "e_p_dir_usa",
@@ -316,7 +484,13 @@
   "ancho": 390,
   "alto": 2250,
   "ronda": "etapa 0",
-  "titulo": "Estados Unidos en teléfono, etapa 0"
+  "titulo": "Estados Unidos en teléfono, etapa 0",
+  "seccion": "Prospectos",
+  "pestana": "Zonas y prospectos",
+  "prendidos": [
+   "Estados Unidos"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "e_p_distrib",
@@ -324,7 +498,13 @@
   "ancho": 390,
   "alto": 863,
   "ronda": "etapa 0",
-  "titulo": "Distribuidores del vendedor, etapa 0"
+  "titulo": "Distribuidores del vendedor, etapa 0",
+  "seccion": "Prospectos",
+  "pestana": "Distribuidores",
+  "prendidos": [
+   "En proceso"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_prosp_ficha",
@@ -332,7 +512,12 @@
   "ancho": 390,
   "alto": 960,
   "ronda": "etapa 0",
-  "titulo": "Ficha de un prospecto, etapa 0"
+  "titulo": "Ficha de un prospecto, etapa 0",
+  "hoja": "Bodega Querétaro Gourmet",
+  "prendidos": [
+   "En proceso"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_eventos",
@@ -340,7 +525,13 @@
   "ancho": 390,
   "alto": 1252,
   "ronda": "etapa 0",
-  "titulo": "Eventos del vendedor, etapa 0"
+  "titulo": "Eventos del vendedor, etapa 0",
+  "seccion": "Plan",
+  "pestana": "Eventos",
+  "prendidos": [
+   "Por autorizar"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_estrategia",
@@ -348,7 +539,10 @@
   "ancho": 390,
   "alto": 1473,
   "ronda": "etapa 0",
-  "titulo": "Promociones y estrategia del vendedor, etapa 0"
+  "titulo": "Promociones y estrategia del vendedor, etapa 0",
+  "seccion": "Plan",
+  "pestana": "Promociones y estrategia",
+  "rol": "rep"
  },
  {
   "marco": "e_p_dir_lunes",
@@ -356,7 +550,10 @@
   "ancho": 390,
   "alto": 3492,
   "ronda": "etapa 0",
-  "titulo": "Revisión del lunes en teléfono, etapa 0"
+  "titulo": "Revisión del lunes en teléfono, etapa 0",
+  "seccion": "Plan",
+  "pestana": "Lunes",
+  "rol": "dir"
  },
  {
   "marco": "e_p_dir_plan",
@@ -364,7 +561,14 @@
   "ancho": 390,
   "alto": 1384,
   "ronda": "etapa 0",
-  "titulo": "Plan de 90 días en teléfono, etapa 0"
+  "titulo": "Plan de 90 días en teléfono, etapa 0",
+  "seccion": "Plan",
+  "pestana": "90 días",
+  "prendidos": [
+   "Esta semana",
+   "Todos"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "e_p_dir_viene",
@@ -372,7 +576,12 @@
   "ancho": 390,
   "alto": 1898,
   "ronda": "etapa 0",
-  "titulo": "Lo que viene de Dirección en teléfono, etapa 0"
+  "titulo": "Lo que viene de Dirección en teléfono, etapa 0",
+  "seccion": "Ventas",
+  "prendidos": [
+   "Equipo"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "e_p_f_reasignar",
@@ -380,7 +589,12 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Formulario: de quién es la venta, etapa 0"
+  "titulo": "Formulario: de quién es la venta, etapa 0",
+  "hoja": "SO-1201 · Cantina Los Arcos",
+  "prendidos": [
+   "Carlos"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_tiempo",
@@ -388,7 +602,9 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Formulario: tiempo que tomó, etapa 0"
+  "titulo": "Formulario: tiempo que tomó, etapa 0",
+  "hoja": "Rosa de Sal",
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_confirmar",
@@ -396,7 +612,12 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Formulario: qué es este pedido, etapa 0"
+  "titulo": "Formulario: qué es este pedido, etapa 0",
+  "hoja": "Público en general",
+  "prendidos": [
+   "Sí es venta"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_verificar",
@@ -404,7 +625,12 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Formulario: verificar un pedido, etapa 0"
+  "titulo": "Formulario: verificar un pedido, etapa 0",
+  "hoja": "Hotel Faro Azul",
+  "prendidos": [
+   "Muestra o cortesía"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_cuenta_nueva",
@@ -412,7 +638,12 @@
   "ancho": 390,
   "alto": 1048,
   "ronda": "etapa 0",
-  "titulo": "Formulario: cliente o prospecto nuevo, etapa 0"
+  "titulo": "Formulario: cliente o prospecto nuevo, etapa 0",
+  "hoja": "Cliente o prospecto nuevo",
+  "prendidos": [
+   "Hotel"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_cuenta_editar",
@@ -420,7 +651,14 @@
   "ancho": 390,
   "alto": 1572,
   "ronda": "etapa 0",
-  "titulo": "Formulario: datos de la cuenta, etapa 0"
+  "titulo": "Formulario: datos de la cuenta, etapa 0",
+  "hoja": "Hotel Piedra Viva",
+  "prendidos": [
+   "Catalogado",
+   "Sí, nos sirven por copa",
+   "No"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_cobro",
@@ -428,7 +666,9 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Formulario: gestión de cobro, etapa 0"
+  "titulo": "Formulario: gestión de cobro, etapa 0",
+  "hoja": "Bar Mezquite",
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_valor",
@@ -436,7 +676,9 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Formulario: ajustar el valor al año, etapa 0"
+  "titulo": "Formulario: ajustar el valor al año, etapa 0",
+  "hoja": "Bodega Querétaro Gourmet",
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_encuesta",
@@ -444,7 +686,12 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Formulario: enviar encuesta, etapa 0"
+  "titulo": "Formulario: enviar encuesta, etapa 0",
+  "hoja": "Hotel Piedra Viva",
+  "prendidos": [
+   "WhatsApp"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_lead_tarea",
@@ -452,7 +699,14 @@
   "ancho": 390,
   "alto": 878,
   "ronda": "etapa 0",
-  "titulo": "Formulario: tarea para un lead, etapa 0"
+  "titulo": "Formulario: tarea para un lead, etapa 0",
+  "hoja": "Lucía Benítez",
+  "prendidos": [
+   "José Luis",
+   "Viernes",
+   "Normal"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_lead_noaplica",
@@ -460,7 +714,9 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Formulario: lead que no aplica, etapa 0"
+  "titulo": "Formulario: lead que no aplica, etapa 0",
+  "hoja": "Pablo Reyes",
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_lead_contacte",
@@ -468,7 +724,9 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Formulario: lead ya contactado, etapa 0"
+  "titulo": "Formulario: lead ya contactado, etapa 0",
+  "hoja": "Andrea Solís",
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_tarea",
@@ -476,7 +734,14 @@
   "ancho": 390,
   "alto": 1045,
   "ronda": "etapa 0",
-  "titulo": "Formulario: tarea nueva, etapa 0"
+  "titulo": "Formulario: tarea nueva, etapa 0",
+  "hoja": "Tarea para alguien del equipo",
+  "prendidos": [
+   "José Luis",
+   "Viernes",
+   "Normal"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_compromiso",
@@ -484,7 +749,14 @@
   "ancho": 390,
   "alto": 899,
   "ronda": "etapa 0",
-  "titulo": "Formulario: compromiso nuevo, etapa 0"
+  "titulo": "Formulario: compromiso nuevo, etapa 0",
+  "hoja": "Nuevo compromiso",
+  "prendidos": [
+   "Dirección",
+   "Diciembre",
+   "Solo yo"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_compromiso_hecho",
@@ -492,7 +764,9 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Formulario: compromiso hecho, etapa 0"
+  "titulo": "Formulario: compromiso hecho, etapa 0",
+  "hoja": "Lista de restaurantes de lujo en San Miguel",
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_lunes_numero",
@@ -500,7 +774,9 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Formulario: número de la revisión, etapa 0"
+  "titulo": "Formulario: número de la revisión, etapa 0",
+  "hoja": "Distribuidores nuevos con pedido",
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_meta",
@@ -508,7 +784,12 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Formulario: meta nueva, etapa 0"
+  "titulo": "Formulario: meta nueva, etapa 0",
+  "hoja": "Nueva meta",
+  "prendidos": [
+   "Solo administradores"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_promo",
@@ -516,7 +797,12 @@
   "ancho": 390,
   "alto": 1209,
   "ronda": "etapa 0",
-  "titulo": "Formulario: promoción nueva, etapa 0"
+  "titulo": "Formulario: promoción nueva, etapa 0",
+  "hoja": "Nueva promoción",
+  "prendidos": [
+   "Todo el equipo"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_promo_doc",
@@ -524,7 +810,9 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Formulario: documento de una promoción, etapa 0"
+  "titulo": "Formulario: documento de una promoción, etapa 0",
+  "hoja": "Adjuntar el documento original",
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_evento_pedir",
@@ -532,7 +820,9 @@
   "ancho": 390,
   "alto": 1379,
   "ronda": "etapa 0",
-  "titulo": "Formulario: pedir un evento, etapa 0"
+  "titulo": "Formulario: pedir un evento, etapa 0",
+  "hoja": "Pedir un evento",
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_evento_autorizar",
@@ -540,7 +830,9 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Formulario: autorizar un evento, etapa 0"
+  "titulo": "Formulario: autorizar un evento, etapa 0",
+  "hoja": "Autorizar la cata para el piso de Casa Olmo",
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_evento_no",
@@ -548,7 +840,9 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Formulario: no autorizar un evento, etapa 0"
+  "titulo": "Formulario: no autorizar un evento, etapa 0",
+  "hoja": "No autorizar la capacitación en Ópalo",
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_evento_cerrar",
@@ -556,7 +850,9 @@
   "ancho": 390,
   "alto": 850,
   "ronda": "etapa 0",
-  "titulo": "Formulario: cerrar un evento, etapa 0"
+  "titulo": "Formulario: cerrar un evento, etapa 0",
+  "hoja": "Capacitación en Hacienda Tres Cruces",
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_pregunta",
@@ -564,7 +860,13 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Formulario: pregunta nueva, etapa 0"
+  "titulo": "Formulario: pregunta nueva, etapa 0",
+  "hoja": "Nueva pregunta",
+  "prendidos": [
+   "Carlos",
+   "Viernes"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_material",
@@ -572,7 +874,9 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Formulario: agregar material, etapa 0"
+  "titulo": "Formulario: agregar material, etapa 0",
+  "hoja": "Agregar material",
+  "rol": "rep"
  },
  {
   "marco": "e_p_f_registrar_mas",
@@ -580,7 +884,16 @@
   "ancho": 390,
   "alto": 1588,
   "ronda": "etapa 0",
-  "titulo": "Registrar contacto con más detalles, etapa 0"
+  "titulo": "Registrar contacto con más detalles, etapa 0",
+  "hoja": "Registrar contacto",
+  "prendidos": [
+   "WhatsApp",
+   "Quiere muestra o cata",
+   "Viernes",
+   "Sin cambio",
+   "No"
+  ],
+  "rol": "rep"
  },
  {
   "marco": "e_p_cobro_ficha",
@@ -588,7 +901,9 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Cobranza de un cliente, etapa 0"
+  "titulo": "Cobranza de un cliente, etapa 0",
+  "hoja": "Bar Mezquite",
+  "rol": "rep"
  },
  {
   "marco": "e_p_dir_evento",
@@ -596,7 +911,9 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Evento por autorizar en teléfono, etapa 0"
+  "titulo": "Evento por autorizar en teléfono, etapa 0",
+  "hoja": "Cata para el piso de Casa Olmo",
+  "rol": "dir"
  },
  {
   "marco": "e_p_dir_ajustes",
@@ -604,7 +921,9 @@
   "ancho": 390,
   "alto": 1985,
   "ronda": "etapa 0",
-  "titulo": "Ajustes en teléfono, etapa 0"
+  "titulo": "Ajustes en teléfono, etapa 0",
+  "seccion": "Ajustes",
+  "rol": "dir"
  },
  {
   "marco": "e_p_st_cargando",
@@ -612,7 +931,11 @@
   "ancho": 390,
   "alto": 910,
   "ronda": "etapa 0",
-  "titulo": "Estado: cargando, etapa 0"
+  "titulo": "Estado: cargando, etapa 0",
+  "seccion": "Cuentas",
+  "pestana": "Seguimiento",
+  "rol": "rep",
+  "variante": true
  },
  {
   "marco": "e_p_st_vacio",
@@ -620,7 +943,14 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Estado: nada aquí, etapa 0"
+  "titulo": "Estado: nada aquí, etapa 0",
+  "seccion": "Cuentas",
+  "pestana": "Seguimiento",
+  "prendidos": [
+   "Vencidas"
+  ],
+  "rol": "rep",
+  "variante": true
  },
  {
   "marco": "e_p_st_error",
@@ -628,7 +958,11 @@
   "ancho": 390,
   "alto": 844,
   "ronda": "etapa 0",
-  "titulo": "Estado: no se pudo cargar, etapa 0"
+  "titulo": "Estado: no se pudo cargar, etapa 0",
+  "seccion": "Cuentas",
+  "pestana": "Seguimiento",
+  "rol": "rep",
+  "variante": true
  },
  {
   "marco": "e_p_st_sinsenal",
@@ -636,7 +970,11 @@
   "ancho": 390,
   "alto": 1827,
   "ronda": "etapa 0",
-  "titulo": "Estado: sin señal, etapa 0"
+  "titulo": "Estado: sin señal, etapa 0",
+  "seccion": "Inicio",
+  "pestana": "Inicio",
+  "rol": "rep",
+  "variante": true
  },
  {
   "marco": "e_p_st_largo",
@@ -644,7 +982,14 @@
   "ancho": 390,
   "alto": 1020,
   "ronda": "etapa 0",
-  "titulo": "Estado: nombres y textos muy largos, etapa 0"
+  "titulo": "Estado: nombres y textos muy largos, etapa 0",
+  "seccion": "Cuentas",
+  "pestana": "Seguimiento",
+  "prendidos": [
+   "Vencidas"
+  ],
+  "rol": "rep",
+  "variante": true
  },
  {
   "marco": "f_d_inicio",
@@ -653,6 +998,9 @@
   "alto": 1249,
   "ronda": "final",
   "titulo": "Inicio de Dirección, final",
+  "seccion": "Inicio",
+  "pestana": "Inicio",
+  "rol": "dir",
   "sustituido_por": "e_d_inicio"
  },
  {
@@ -661,7 +1009,14 @@
   "ancho": 1366,
   "alto": 1062,
   "ronda": "final",
-  "titulo": "Tareas de Dirección, final"
+  "titulo": "Tareas de Dirección, final",
+  "seccion": "Inicio",
+  "pestana": "Tareas",
+  "prendidos": [
+   "Todos",
+   "Por hacer"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "f_d_seg",
@@ -669,7 +1024,14 @@
   "ancho": 1366,
   "alto": 1428,
   "ronda": "final",
-  "titulo": "Seguimiento con la ficha abierta, final"
+  "titulo": "Seguimiento con la ficha abierta, final",
+  "seccion": "Cuentas",
+  "pestana": "Seguimiento",
+  "prendidos": [
+   "Equipo",
+   "Vencidas"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "f_d_comova",
@@ -678,6 +1040,13 @@
   "alto": 1422,
   "ronda": "final",
   "titulo": "Cómo va cada una, final",
+  "seccion": "Cuentas",
+  "pestana": "Cómo va cada una",
+  "prendidos": [
+   "Equipo",
+   "Todas"
+  ],
+  "rol": "dir",
   "sustituido_por": "e_d_comova"
  },
  {
@@ -686,7 +1055,13 @@
   "ancho": 1366,
   "alto": 1688,
   "ronda": "final",
-  "titulo": "Directorio, final"
+  "titulo": "Directorio, final",
+  "seccion": "Cuentas",
+  "pestana": "Directorio",
+  "prendidos": [
+   "Todas"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "f_d_cobranza",
@@ -694,7 +1069,14 @@
   "ancho": 1366,
   "alto": 1067,
   "ronda": "final",
-  "titulo": "Cobranza, final"
+  "titulo": "Cobranza, final",
+  "seccion": "Cuentas",
+  "pestana": "Cobranza",
+  "prendidos": [
+   "Equipo",
+   "Más de 90 días"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "f_d_leads",
@@ -702,7 +1084,13 @@
   "ancho": 1366,
   "alto": 1064,
   "ronda": "final",
-  "titulo": "Leads entrantes, final"
+  "titulo": "Leads entrantes, final",
+  "seccion": "Prospectos",
+  "pestana": "Leads entrantes",
+  "prendidos": [
+   "Sin avance"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "f_d_zonas",
@@ -710,7 +1098,13 @@
   "ancho": 1366,
   "alto": 1401,
   "ronda": "final",
-  "titulo": "Zonas y prospectos, final"
+  "titulo": "Zonas y prospectos, final",
+  "seccion": "Prospectos",
+  "pestana": "Zonas y prospectos",
+  "prendidos": [
+   "Zonas"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "f_d_prospectos",
@@ -718,7 +1112,14 @@
   "ancho": 1366,
   "alto": 1430,
   "ronda": "final",
-  "titulo": "Zonas y prospectos, la lista de prospectos, final"
+  "titulo": "Zonas y prospectos, la lista de prospectos, final",
+  "seccion": "Prospectos",
+  "pestana": "Zonas y prospectos",
+  "prendidos": [
+   "Prospectos",
+   "En proceso"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "f_d_usa",
@@ -726,7 +1127,13 @@
   "ancho": 1366,
   "alto": 1314,
   "ronda": "final",
-  "titulo": "Zonas y prospectos, Estados Unidos, idea nueva"
+  "titulo": "Zonas y prospectos, Estados Unidos, idea nueva",
+  "seccion": "Prospectos",
+  "pestana": "Zonas y prospectos",
+  "prendidos": [
+   "Estados Unidos"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "f_d_distrib",
@@ -734,7 +1141,13 @@
   "ancho": 1366,
   "alto": 1304,
   "ronda": "final",
-  "titulo": "Distribuidores, final"
+  "titulo": "Distribuidores, final",
+  "seccion": "Prospectos",
+  "pestana": "Distribuidores",
+  "prendidos": [
+   "En proceso"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "f_d_ventas",
@@ -742,7 +1155,14 @@
   "ancho": 1366,
   "alto": 2323,
   "ronda": "final",
-  "titulo": "Ventas del mes, final"
+  "titulo": "Ventas del mes, final",
+  "seccion": "Ventas",
+  "pestana": "Ventas del mes",
+  "prendidos": [
+   "Equipo",
+   "Todas"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "f_d_semanas",
@@ -750,7 +1170,14 @@
   "ancho": 1366,
   "alto": 1874,
   "ronda": "final",
-  "titulo": "Semanas y meses, final"
+  "titulo": "Semanas y meses, final",
+  "seccion": "Ventas",
+  "pestana": "Semanas y meses",
+  "prendidos": [
+   "Semana",
+   "Equipo"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "f_d_kpis",
@@ -758,7 +1185,13 @@
   "ancho": 1366,
   "alto": 1621,
   "ronda": "final",
-  "titulo": "KPIs, final"
+  "titulo": "KPIs, final",
+  "seccion": "Ventas",
+  "pestana": "KPIs",
+  "prendidos": [
+   "José Luis"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "f_d_efect",
@@ -767,6 +1200,12 @@
   "alto": 1594,
   "ronda": "final",
   "titulo": "Efectividad, final",
+  "seccion": "Ventas",
+  "pestana": "Efectividad",
+  "prendidos": [
+   "Equipo"
+  ],
+  "rol": "dir",
   "sustituido_por": "e_d_efect"
  },
  {
@@ -776,6 +1215,13 @@
   "alto": 1041,
   "ronda": "final",
   "titulo": "Pedidos por confirmar, final",
+  "seccion": "Ventas",
+  "pestana": "Por confirmar",
+  "prendidos": [
+   "Equipo",
+   "Todos"
+  ],
+  "rol": "dir",
   "sustituido_por": "e_d_confirmar"
  },
  {
@@ -784,7 +1230,14 @@
   "ancho": 1366,
   "alto": 1515,
   "ronda": "etapa 0",
-  "titulo": "Inicio de Dirección, etapa 0"
+  "titulo": "Inicio de Dirección, etapa 0",
+  "seccion": "Inicio",
+  "pestana": "Inicio",
+  "prendidos": [
+   "Equipo",
+   "Esta semana"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "e_d_inicio_anio",
@@ -792,7 +1245,15 @@
   "ancho": 1366,
   "alto": 1515,
   "ronda": "etapa 0",
-  "titulo": "Inicio de Dirección, vista del año, etapa 0"
+  "titulo": "Inicio de Dirección, vista del año, etapa 0",
+  "seccion": "Inicio",
+  "pestana": "Inicio",
+  "prendidos": [
+   "Equipo",
+   "El año"
+  ],
+  "rol": "dir",
+  "variante": true
  },
  {
   "marco": "e_d_comova",
@@ -800,7 +1261,14 @@
   "ancho": 1366,
   "alto": 1516,
   "ronda": "etapa 0",
-  "titulo": "Cómo va cada una, etapa 0"
+  "titulo": "Cómo va cada una, etapa 0",
+  "seccion": "Cuentas",
+  "pestana": "Cómo va cada una",
+  "prendidos": [
+   "Equipo",
+   "Todas"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "e_d_lunes",
@@ -808,7 +1276,10 @@
   "ancho": 1366,
   "alto": 1405,
   "ronda": "etapa 0",
-  "titulo": "Revisión del lunes, etapa 0"
+  "titulo": "Revisión del lunes, etapa 0",
+  "seccion": "Plan",
+  "pestana": "Revisión del lunes",
+  "rol": "dir"
  },
  {
   "marco": "e_d_efect",
@@ -816,7 +1287,13 @@
   "ancho": 1366,
   "alto": 1594,
   "ronda": "etapa 0",
-  "titulo": "Efectividad, etapa 0"
+  "titulo": "Efectividad, etapa 0",
+  "seccion": "Ventas",
+  "pestana": "Efectividad",
+  "prendidos": [
+   "Equipo"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "e_d_confirmar",
@@ -824,7 +1301,14 @@
   "ancho": 1366,
   "alto": 1041,
   "ronda": "etapa 0",
-  "titulo": "Pedidos por confirmar, etapa 0"
+  "titulo": "Pedidos por confirmar, etapa 0",
+  "seccion": "Ventas",
+  "pestana": "Por confirmar",
+  "prendidos": [
+   "Equipo",
+   "Todos"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "e_d_recursos",
@@ -832,7 +1316,13 @@
   "ancho": 1366,
   "alto": 1252,
   "ronda": "etapa 0",
-  "titulo": "Recursos, materiales de venta, etapa 0"
+  "titulo": "Recursos, materiales de venta, etapa 0",
+  "seccion": "Recursos",
+  "pestana": "Materiales de venta",
+  "prendidos": [
+   "Fichas"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "e_d_donde",
@@ -840,7 +1330,13 @@
   "ancho": 1366,
   "alto": 1556,
   "ronda": "etapa 0",
-  "titulo": "Recursos, dónde nos venden, etapa 0"
+  "titulo": "Recursos, dónde nos venden, etapa 0",
+  "seccion": "Recursos",
+  "pestana": "Materiales de venta",
+  "prendidos": [
+   "Dónde nos venden"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "e_d_premios",
@@ -848,7 +1344,13 @@
   "ancho": 1366,
   "alto": 1180,
   "ronda": "etapa 0",
-  "titulo": "Recursos, premios, etapa 0"
+  "titulo": "Recursos, premios, etapa 0",
+  "seccion": "Recursos",
+  "pestana": "Premios",
+  "prendidos": [
+   "Por vino"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "e_d_buzon",
@@ -856,7 +1358,13 @@
   "ancho": 1366,
   "alto": 1063,
   "ronda": "etapa 0",
-  "titulo": "Buzón de Dirección, etapa 0"
+  "titulo": "Buzón de Dirección, etapa 0",
+  "seccion": "Buzón",
+  "prendidos": [
+   "Equipo",
+   "Todo"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "e_d_ajustes",
@@ -864,7 +1372,9 @@
   "ancho": 1366,
   "alto": 1867,
   "ronda": "etapa 0",
-  "titulo": "Ajustes, etapa 0"
+  "titulo": "Ajustes, etapa 0",
+  "seccion": "Ajustes",
+  "rol": "dir"
  },
  {
   "marco": "e_d_regmenu",
@@ -872,7 +1382,12 @@
   "ancho": 1366,
   "alto": 1249,
   "ronda": "etapa 0",
-  "titulo": "Registrar en computadora, el menú, etapa 0"
+  "titulo": "Registrar en computadora, el menú, etapa 0",
+  "seccion": "Inicio",
+  "pestana": "Inicio",
+  "hoja": "Registrar",
+  "rol": "dir",
+  "variante": true
  },
  {
   "marco": "e_d_regpanel",
@@ -880,7 +1395,18 @@
   "ancho": 1366,
   "alto": 1573,
   "ronda": "etapa 0",
-  "titulo": "Registrar en computadora, el formulario en el lugar de la ficha, etapa 0"
+  "titulo": "Registrar en computadora, el formulario en el lugar de la ficha, etapa 0",
+  "seccion": "Cuentas",
+  "pestana": "Seguimiento",
+  "prendidos": [
+   "Equipo",
+   "Vencidas",
+   "Llamada",
+   "Quiere muestra o cata",
+   "Viernes"
+  ],
+  "rol": "dir",
+  "variante": true
  },
  {
   "marco": "e_d_st_cargando",
@@ -888,7 +1414,11 @@
   "ancho": 1366,
   "alto": 795,
   "ronda": "etapa 0",
-  "titulo": "Estado en computadora: cargando, etapa 0"
+  "titulo": "Estado en computadora: cargando, etapa 0",
+  "seccion": "Cuentas",
+  "pestana": "Seguimiento",
+  "rol": "dir",
+  "variante": true
  },
  {
   "marco": "e_d_st_vacio",
@@ -896,7 +1426,15 @@
   "ancho": 1366,
   "alto": 653,
   "ronda": "etapa 0",
-  "titulo": "Estado en computadora: nada aquí y ninguna fila elegida, etapa 0"
+  "titulo": "Estado en computadora: nada aquí y ninguna fila elegida, etapa 0",
+  "seccion": "Cuentas",
+  "pestana": "Seguimiento",
+  "prendidos": [
+   "Equipo",
+   "Vencidas"
+  ],
+  "rol": "dir",
+  "variante": true
  },
  {
   "marco": "e_d_st_error",
@@ -904,7 +1442,11 @@
   "ancho": 1366,
   "alto": 653,
   "ronda": "etapa 0",
-  "titulo": "Estado en computadora: no se pudo cargar, etapa 0"
+  "titulo": "Estado en computadora: no se pudo cargar, etapa 0",
+  "seccion": "Cuentas",
+  "pestana": "Seguimiento",
+  "rol": "dir",
+  "variante": true
  },
  {
   "marco": "f_d_viene_emb",
@@ -912,7 +1454,16 @@
   "ancho": 1366,
   "alto": 1665,
   "ronda": "final",
-  "titulo": "Lo que viene, el embudo en dinero, idea nueva"
+  "titulo": "Lo que viene, el embudo en dinero, idea nueva",
+  "seccion": "Ventas",
+  "pestana": "Lo que viene",
+  "prendidos": [
+   "Embudo",
+   "Equipo",
+   "En proceso 34 $2,680,000 $938,"
+  ],
+  "rol": "dir",
+  "variante": true
  },
  {
   "marco": "f_d_viene",
@@ -920,7 +1471,14 @@
   "ancho": 1366,
   "alto": 1424,
   "ronda": "final",
-  "titulo": "Lo que viene, semana por semana, idea nueva"
+  "titulo": "Lo que viene, semana por semana, idea nueva",
+  "seccion": "Ventas",
+  "pestana": "Lo que viene",
+  "prendidos": [
+   "Semana por semana",
+   "Equipo"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "f_d_lunes",
@@ -929,6 +1487,9 @@
   "alto": 1371,
   "ronda": "final",
   "titulo": "Revisión del lunes, final",
+  "seccion": "Plan",
+  "pestana": "Revisión del lunes",
+  "rol": "dir",
   "sustituido_por": "e_d_lunes"
  },
  {
@@ -937,7 +1498,14 @@
   "ancho": 1366,
   "alto": 883,
   "ronda": "final",
-  "titulo": "Plan de 90 días, final"
+  "titulo": "Plan de 90 días, final",
+  "seccion": "Plan",
+  "pestana": "Plan de 90 días",
+  "prendidos": [
+   "Esta semana",
+   "Todos"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "f_d_eventos",
@@ -945,7 +1513,13 @@
   "ancho": 1366,
   "alto": 955,
   "ronda": "final",
-  "titulo": "Eventos, final"
+  "titulo": "Eventos, final",
+  "seccion": "Plan",
+  "pestana": "Eventos",
+  "prendidos": [
+   "Por autorizar"
+  ],
+  "rol": "dir"
  },
  {
   "marco": "f_d_estrategia",
@@ -953,6 +1527,9 @@
   "ancho": 1366,
   "alto": 1626,
   "ronda": "final",
-  "titulo": "Promociones y estrategia, final"
+  "titulo": "Promociones y estrategia, final",
+  "seccion": "Plan",
+  "pestana": "Promociones y estrategia",
+  "rol": "dir"
  }
 ]

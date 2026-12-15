@@ -101,7 +101,7 @@ anyone else lands on today's app. How it is kept equal to the approved frames, a
 
 | Route | Who | What |
 |---|---|---|
-| `GET /n/` | the preview list | The new app. Today: every approved screen painted from the canvas sample |
+| `GET /n/` | the preview list | The new app. Today: every approved screen painted from the canvas sample, with the bar, the page tabs, the plus and the "Más" sheet leading from one to the next |
 
 ## Bindings
 - `DB`: D1 `spark-equipo` (activity, orders, invoices, alias, people, meta)

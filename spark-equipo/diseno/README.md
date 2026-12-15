@@ -43,16 +43,20 @@ truth of an empty list) and `public/n/kit/datos.js` (the state outlines and the 
 | The comparison itself | `npm run prueba` in `comparar/` | Each reference against itself passes, and against four spoiled copies (a changed word, a block 2 px lower, a colour one step off, type half a pixel smaller) fails the check that names the fault. |
 | Same picture | `node comparar/app.mjs [frame ...]` | The app, in a real browser with its own stylesheet and fonts, against each reference: every visible string, the place, size, type and paint of every element (1 px on place and size, nothing on the rest) and every pixel. |
 | One screen by hand | `node comparar/compara.mjs ref/<frame>.html <url or file> <width> [diff.png]` | The same three comparisons for any page, for example a live one. |
+| The walk | `SERVIR=1 node comparar/app.mjs`, then `node comparar/paseo.mjs <address>` | In a real browser, every tap of a walk through the phone and the computer lands on the frame it should. The same paths, without a browser, are in `test/ruta.test.js`. |
 
-`comparar/` needs `npm ci` once, and Playwright (it falls back to `/opt/npm-tools`).
+`comparar/` needs `npm ci` once, and Playwright (it falls back to `/opt/npm-tools`). `kit/exporta.py` needs `beautifulsoup4`.
 
 ## The app and its preview
 
 `public/n/` is served only to the addresses in the `PREVIEW_EMAILS` var (`src/previa.js`): anyone else who asks for
 `/n/` lands on today's app. Its routes:
 
-- `#/` the list of screens;
-- `#/ver/<frame>` one screen as the app shows it;
+- `#/` opens Inicio of the sample, on the phone or on the computer;
+- `#/pantallas` the list of screens;
+- `#/ver/<frame>` one screen as the app shows it. The bar, the page tabs, the plus, the "Más" sheet, the Registrar sheet
+  and the choices of a page lead from one sample screen to the next (`public/n/ruta.js`: each frame says where it stands
+  in `marcos.json`, read from its own markup by `kit/exporta.py`). The rest of a sample screen does nothing yet;
 - `#/marco/<frame>` one screen with the exact geometry of its reference, which is what `comparar/app.mjs` measures.
 
 Today every screen is painted from the canvas sample. A screen is done when its data comes from `/api/*` and, fed the
