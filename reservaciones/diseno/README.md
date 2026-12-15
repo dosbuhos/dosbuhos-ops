@@ -29,6 +29,32 @@ not redrawn: that is what keeps the app faithful. `canvas.mjs`, `shoot.mjs`, `mi
 scripts used while drawing; they expect the kit at /tmp/mock and the canvas project at /home/claude/pulso-canvas/project.
 `NOTAS.md` is the working log of the mock-up rounds.
 
+## unido/: one stylesheet for the whole app
+
+`unido/pulso.css` is the stylesheet the app will ship. It is generated, never edited by hand:
+
+    cd kit && npm ci && (cd ../comparar && npm ci)
+    UNIDO=1 node build-u.mjs            # rebuilds ../unido and compares all 32 frames with ../ref
+
+The frames mix two kits. In the references the final version's styles are written onto each element; an app cannot ship
+that (no hover, no focus, no media queries), so here the same fragments keep classes (`kit/src/unido.mjs`):
+
+- Each distinct set of final-kit styles has an id, `q1` to `q11`. Its classes are `<id>-<class>`, and every element of a
+  fragment also carries the bare id. A fragment sits in a bare `<div>`, as in the references.
+- The first kit is in `@layer k` and the final-kit sets are outside it, so they win over the first kit the way an inline
+  style did.
+- `<body>` must carry `s-<section>` (reservas, ventas, resenas, mensajes, crm) and `v-<view>` (the frame's name without
+  "Hibrido-"). Ten selectors are styled differently in Ventas (`choques.json`) and four table rules belong to the Ventas
+  views only (`fugas.txt`); those are fenced with `:where(body...)`, which adds no weight.
+
+Built with this one stylesheet, all 32 frames compare equal to their references: same text, same boxes, no pixel
+different (15 Dec 2026). `UNIDO=1 node build-u.mjs` also writes each frame as class-based HTML in `unido/` (not
+committed): that markup is what a screen is ported from. `node mira.mjs <frame> "<text>"` prints the computed layout of
+one element and its ancestors in both versions when a frame does not match.
+
+Known debts: 274 KB (26 KB gzipped) because the eleven sets repeat each other; no hover, focus or responsive rules
+beyond what the frames show; the set ids say nothing.
+
 ## comparar/: is a live screen the same as its frame?
 
     npm ci

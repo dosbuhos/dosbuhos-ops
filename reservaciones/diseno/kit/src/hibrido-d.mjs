@@ -10,15 +10,18 @@ import { css as cssV1, ESTADO, historia, notas, pend, yaDebian, despues, enMesa,
 import { TEMA, IC as IC2, cssBase } from '../u/base.mjs';
 import { cssR, cssRpc, ficha, urgentes } from '../u/r-partes.mjs';
 import { de } from '../u/r-datos.mjs';
+import { enLineaU } from './unido.mjs';
 
 // The first proposal's beige ground instead of the final version's white sheets: flat, with thin rules.
 export const BEIGE = { ...TEMA.claro, pagina: C.pagina, hoja: C.pagina, hoja2: C.suave, hoja3: '#e6e1d5', raya: '#dcd6c8', raya2: '#c9c2b2' };
 const T = BEIGE, QUIEN = 'Ricardo Montiel';
 // The final version's sheet, with its own styles written onto each element so the two kits never meet.
 const FUERA = [/^body\b/, /^\*/, /^h1\b/, /^button\b/, /^a\b/, /^table\b/, /^svg\b/, /^\.t tbody tr:last-child/, /^\.t \.u\b/];
-const enLinea = (html, css) => { const limpio = css.split('}').map((r) => r.trim()).filter((r) => r && !FUERA.some((x) => x.test(r))).map((r) => `${r}}`).join('\n');
+const enLineaJ = (html, css) => { const limpio = css.split('}').map((r) => r.trim()).filter((r) => r && !FUERA.some((x) => x.test(r))).map((r) => `${r}}`).join('\n');
   const $ = load(juice(`<style>${limpio}</style><div>${html}</div>`, { removeStyleTags: true, preserveMediaQueries: false, applyWidthAttributes: false, applyHeightAttributes: false, applyAttributesTableElements: false }), null, false);
   $('[class]').each((_, e) => { if (e.tagName === 'table' && ($(e).attr('class') || '').split(/\s+/).includes('t')) $(e).attr('class', 't'); else $(e).removeAttr('class'); }); return $.html().replace(/&quot;/g, "'"); };
+// UNIDO=1 keeps classes instead of inline styles, for the app's single stylesheet (src/unido.mjs).
+const enLinea = process.env.UNIDO ? enLineaU : enLineaJ;
 const hoja = enLinea(ficha(T, de(QUIEN), { pc: true }), cssBase(T) + cssR(T) + cssRpc(T));
 
 export const cssHb = `

@@ -21,7 +21,9 @@ const pc = (a, b) => Math.round(((a - b) / b) * 100);
 const dos = (h) => h.slice(h.indexOf('<div class="d-dos">'), h.lastIndexOf('</div>'));
 // the Lista / Mesas switch already sits on the dark header
 const sinCambio = (h) => h.replace(/<div class="seg" role="group" aria-label="Cómo verlas">.*?<\/div>/s, '');
-const cuerpoR = (k) => enLinea(sinCambio(dos(RPC[k](BEIGE).html)), cssR(BEIGE)).replace('max-width: 1366px', 'max-width: 1440px').replace('padding: 0 24px 40px', 'padding: 32px 40px 48px');
+// The hybrid widens the final version's body: written as a rule for the single stylesheet, as a change to the inline text otherwise.
+const cuerpoR = (k) => (process.env.UNIDO ? enLinea(sinCambio(dos(RPC[k](BEIGE).html)), `${cssR(BEIGE)}\n.d-dos { max-width: 1440px; padding: 32px 40px 48px; }`)
+  : enLinea(sinCambio(dos(RPC[k](BEIGE).html)), cssR(BEIGE)).replace('max-width: 1366px', 'max-width: 1440px').replace('padding: 0 24px 40px', 'padding: 32px 40px 48px'));
 const paso = (a, b) => `<div class="hb-paso"><button class="titulo-b" type="button" aria-label="${a}">${IC.izq(20)}</button><button class="titulo-b" type="button" aria-label="${b}">${IC.der(20)}</button></div>`;
 const heroe = (n, t, s) => `<div class="heroe hb-h2"><div class="heroe-n cif">${n}</div><div><div class="heroe-t">${t}</div><p class="heroe-s">${s}</p></div></div>`;
 const banda = (vista, clima, titulo, [a, b], volver, heroes) => `<section class="banda"><div class="banda-in">

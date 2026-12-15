@@ -77,7 +77,14 @@ export async function comparar({ referencia, vivo, ancho, salida, antes }) {
       const lugar = Object.entries(d).filter(([, v]) => Math.abs(v) > TOLERANCIA.px).map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${Math.round(v * 10) / 10}`);
       const pinta = [...new Set([...Object.keys(a.estilo), ...Object.keys(b.estilo)])].filter((k) => a.estilo[k] !== b.estilo[k]).map((k) => `${k}: ${a.estilo[k]} -> ${b.estilo[k]}`);
       if (lugar.length || pinta.length) { fuera.push({ clave: a.clave, en: `${Math.round(a.x)},${Math.round(a.y)}`, lugar, pinta }); const k = lugar.join(' ') || 'solo pintura'; corridas.set(k, (corridas.get(k) || 0) + 1); } }
-    const cajas = { referencia: R.cajas.length, vivo: V.cajas.length, emparejadas: p.length, fuera: fuera.length, primeras: fuera.slice(0, 8), porDesfase: [...corridas].sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k, n]) => `${n} x ${k}`) };
+    // a box left over on each side with the same place, size and paint is the same box under another tag (the page ground
+    // painted by <body> in a frame and by the shell's <div> in the app): it is not a difference
+    { const ir0 = new Set(p.map((x) => x[0])), iv0 = new Set(p.map((x) => x[1])), libresV = V.cajas.map((c, j) => j).filter((j) => !iv0.has(j) && V.cajas[j].clave.startsWith('<'));
+      R.cajas.forEach((a, i) => { if (ir0.has(i) || !a.clave.startsWith('<')) return;
+        const k = libresV.findIndex((j) => { const b = V.cajas[j]; return ['x', 'y', 'w', 'h'].every((q) => Math.abs(a[q] - b[q]) <= TOLERANCIA.px) && JSON.stringify(a.estilo) === JSON.stringify(b.estilo); });
+        if (k >= 0) p.push([i, libresV.splice(k, 1)[0]]); }); }
+    const ir = new Set(p.map((x) => x[0])), iv = new Set(p.map((x) => x[1])), suelta = (c) => `${c.clave.slice(0, 50)} @${Math.round(c.x)},${Math.round(c.y)} ${Math.round(c.w)}x${Math.round(c.h)}`;
+    const cajas = { referencia: R.cajas.length, vivo: V.cajas.length, emparejadas: p.length, fuera: fuera.length, soloReferencia: R.cajas.filter((_, i) => !ir.has(i)).slice(0, 12).map(suelta), soloVivo: V.cajas.filter((_, i) => !iv.has(i)).slice(0, 12).map(suelta), primeras: fuera.slice(0, 8), porDesfase: [...corridas].sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k, n]) => `${n} x ${k}`) };
     // pixels: over the larger of the two pages, the missing strip counts as different
     const w = Math.max(R.png.width, V.png.width), h = Math.max(R.png.height, V.png.height), lienzo = (png, relleno) => { const o = new PNG({ width: w, height: h }); o.data.fill(relleno); PNG.bitblt(png, o, 0, 0, png.width, png.height, 0, 0); return o; };
     const dif = new PNG({ width: w, height: h }), n = pixelmatch(lienzo(R.png, 255).data, lienzo(V.png, 0).data, dif.data, w, h, { threshold: 0, includeAA: true });

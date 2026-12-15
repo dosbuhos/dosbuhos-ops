@@ -1,0 +1,443 @@
+[
+ {
+  "sel": ".heroe-n",
+  "versiones": [
+   {
+    "cuerpo": "font-size: 98px; line-height: .8; color: #f1ecdf; font-weight: 750; letter-spacing: -0.02em",
+    "secciones": [
+     "reservas",
+     "crm",
+     "mensajes",
+     "resenas"
+    ],
+    "paginas": [
+     "Hibrido-reservas-mesas",
+     "Hibrido-reservas-meses",
+     "Hibrido-reservas-semana",
+     "Hibrido-tel-reservas",
+     "Hibrido-reservas",
+     "Hibrido-crm",
+     "Hibrido-lista",
+     "Hibrido-mensajes-equipos",
+     "Hibrido-mensajes-tito",
+     "Hibrido-mensajes",
+     "Hibrido-resenas-dicen",
+     "Hibrido-resenas",
+     "Hibrido-reservas-meses-2",
+     "Hibrido-tel-conversacion",
+     "Hibrido-tel-crm-equipos",
+     "Hibrido-tel-crm",
+     "Hibrido-tel-lista-conversacion",
+     "Hibrido-tel-lista",
+     "Hibrido-tel-mensajes",
+     "Hibrido-tel-meses-2",
+     "Hibrido-tel-meses",
+     "Hibrido-tel-resena",
+     "Hibrido-tel-resenas",
+     "Hibrido-tel-semana",
+     "Hibrido-tel-ficha",
+     "Hibrido-tel-resumen"
+    ]
+   },
+   {
+    "cuerpo": "font-size: 84px; line-height: .86; color: #f1ecdf; font-weight: 750; letter-spacing: -0.02em",
+    "secciones": [
+     "ventas"
+    ],
+    "paginas": [
+     "Hibrido-tel-ventas",
+     "Hibrido-ventas-productos",
+     "Hibrido-ventas",
+     "Hibrido-ventas-horas",
+     "Hibrido-ventas-huespedes",
+     "Hibrido-ventas-pagos"
+    ]
+   }
+  ]
+ },
+ {
+  "sel": ".heroe-t",
+  "versiones": [
+   {
+    "cuerpo": "font-size: 18px; font-weight: 650; line-height: 1.25",
+    "secciones": [
+     "reservas",
+     "crm",
+     "mensajes",
+     "resenas"
+    ],
+    "paginas": [
+     "Hibrido-reservas-mesas",
+     "Hibrido-reservas-meses",
+     "Hibrido-reservas-semana",
+     "Hibrido-tel-reservas",
+     "Hibrido-reservas",
+     "Hibrido-crm",
+     "Hibrido-lista",
+     "Hibrido-mensajes-equipos",
+     "Hibrido-mensajes-tito",
+     "Hibrido-mensajes",
+     "Hibrido-resenas-dicen",
+     "Hibrido-resenas",
+     "Hibrido-reservas-meses-2",
+     "Hibrido-tel-conversacion",
+     "Hibrido-tel-crm-equipos",
+     "Hibrido-tel-crm",
+     "Hibrido-tel-lista-conversacion",
+     "Hibrido-tel-lista",
+     "Hibrido-tel-mensajes",
+     "Hibrido-tel-meses-2",
+     "Hibrido-tel-meses",
+     "Hibrido-tel-resena",
+     "Hibrido-tel-resenas",
+     "Hibrido-tel-semana",
+     "Hibrido-tel-ficha",
+     "Hibrido-tel-resumen"
+    ]
+   },
+   {
+    "cuerpo": "font-size: 18px; font-weight: 650; line-height: 1.25; margin-top: 12px",
+    "secciones": [
+     "ventas"
+    ],
+    "paginas": [
+     "Hibrido-tel-ventas",
+     "Hibrido-ventas-productos",
+     "Hibrido-ventas",
+     "Hibrido-ventas-horas",
+     "Hibrido-ventas-huespedes",
+     "Hibrido-ventas-pagos"
+    ]
+   }
+  ]
+ },
+ {
+  "sel": ".heroe-s",
+  "versiones": [
+   {
+    "cuerpo": "font-size: 14.5px; color: #c9c4b7; margin-top: 3px",
+    "secciones": [
+     "reservas",
+     "crm",
+     "mensajes",
+     "resenas"
+    ],
+    "paginas": [
+     "Hibrido-reservas-mesas",
+     "Hibrido-reservas-meses",
+     "Hibrido-reservas-semana",
+     "Hibrido-tel-reservas",
+     "Hibrido-reservas",
+     "Hibrido-crm",
+     "Hibrido-lista",
+     "Hibrido-mensajes-equipos",
+     "Hibrido-mensajes-tito",
+     "Hibrido-mensajes",
+     "Hibrido-resenas-dicen",
+     "Hibrido-resenas",
+     "Hibrido-reservas-meses-2",
+     "Hibrido-tel-conversacion",
+     "Hibrido-tel-crm-equipos",
+     "Hibrido-tel-crm",
+     "Hibrido-tel-lista-conversacion",
+     "Hibrido-tel-lista",
+     "Hibrido-tel-mensajes",
+     "Hibrido-tel-meses-2",
+     "Hibrido-tel-meses",
+     "Hibrido-tel-resena",
+     "Hibrido-tel-resenas",
+     "Hibrido-tel-semana",
+     "Hibrido-tel-ficha",
+     "Hibrido-tel-resumen"
+    ]
+   },
+   {
+    "cuerpo": "font-size: 14.5px; color: #c9c4b7",
+    "secciones": [
+     "ventas"
+    ],
+    "paginas": [
+     "Hibrido-tel-ventas",
+     "Hibrido-ventas-productos",
+     "Hibrido-ventas",
+     "Hibrido-ventas-horas",
+     "Hibrido-ventas-huespedes",
+     "Hibrido-ventas-pagos"
+    ]
+   }
+  ]
+ },
+ {
+  "sel": ".m-banda",
+  "versiones": [
+   {
+    "cuerpo": "background: #444340; color: #f1ecdf; padding: 12px 16px 18px; display: flex; flex-direction: column; gap: 14px",
+    "secciones": [
+     "reservas",
+     "mensajes",
+     "crm",
+     "resenas"
+    ],
+    "paginas": [
+     "Hibrido-tel-reservas",
+     "Hibrido-tel-conversacion",
+     "Hibrido-tel-crm-equipos",
+     "Hibrido-tel-crm",
+     "Hibrido-tel-lista-conversacion",
+     "Hibrido-tel-lista",
+     "Hibrido-tel-mensajes",
+     "Hibrido-tel-meses-2",
+     "Hibrido-tel-meses",
+     "Hibrido-tel-resena",
+     "Hibrido-tel-resenas",
+     "Hibrido-tel-semana",
+     "Hibrido-tel-ficha",
+     "Hibrido-tel-resumen"
+    ]
+   },
+   {
+    "cuerpo": "background: #444340; color: #f1ecdf; padding: 14px 16px 20px; display: flex; flex-direction: column; gap: 16px",
+    "secciones": [
+     "ventas"
+    ],
+    "paginas": [
+     "Hibrido-tel-ventas"
+    ]
+   }
+  ]
+ },
+ {
+  "sel": ".m-titulo-t",
+  "versiones": [
+   {
+    "cuerpo": "font-size: 28px; line-height: 1.1",
+    "secciones": [
+     "reservas",
+     "mensajes",
+     "crm",
+     "resenas"
+    ],
+    "paginas": [
+     "Hibrido-tel-reservas",
+     "Hibrido-tel-conversacion",
+     "Hibrido-tel-crm-equipos",
+     "Hibrido-tel-crm",
+     "Hibrido-tel-lista-conversacion",
+     "Hibrido-tel-lista",
+     "Hibrido-tel-mensajes",
+     "Hibrido-tel-meses-2",
+     "Hibrido-tel-meses",
+     "Hibrido-tel-resena",
+     "Hibrido-tel-resenas",
+     "Hibrido-tel-semana",
+     "Hibrido-tel-ficha",
+     "Hibrido-tel-resumen"
+    ]
+   },
+   {
+    "cuerpo": "font-size: 27px; line-height: 1.1; text-align: center",
+    "secciones": [
+     "ventas"
+    ],
+    "paginas": [
+     "Hibrido-tel-ventas"
+    ]
+   }
+  ]
+ },
+ {
+  "sel": ".m-heroe-n",
+  "versiones": [
+   {
+    "cuerpo": "font-size: 74px; line-height: .8; font-weight: 750; letter-spacing: -0.02em",
+    "secciones": [
+     "reservas",
+     "mensajes",
+     "crm",
+     "resenas"
+    ],
+    "paginas": [
+     "Hibrido-tel-reservas",
+     "Hibrido-tel-conversacion",
+     "Hibrido-tel-crm-equipos",
+     "Hibrido-tel-crm",
+     "Hibrido-tel-lista-conversacion",
+     "Hibrido-tel-lista",
+     "Hibrido-tel-mensajes",
+     "Hibrido-tel-meses-2",
+     "Hibrido-tel-meses",
+     "Hibrido-tel-resena",
+     "Hibrido-tel-resenas",
+     "Hibrido-tel-semana",
+     "Hibrido-tel-ficha",
+     "Hibrido-tel-resumen"
+    ]
+   },
+   {
+    "cuerpo": "font-size: 66px; line-height: .9; font-weight: 750; letter-spacing: -0.02em",
+    "secciones": [
+     "ventas"
+    ],
+    "paginas": [
+     "Hibrido-tel-ventas"
+    ]
+   }
+  ]
+ },
+ {
+  "sel": ".m-heroe-t",
+  "versiones": [
+   {
+    "cuerpo": "font-size: 17px; font-weight: 650; line-height: 1.25",
+    "secciones": [
+     "reservas",
+     "mensajes",
+     "crm",
+     "resenas"
+    ],
+    "paginas": [
+     "Hibrido-tel-reservas",
+     "Hibrido-tel-conversacion",
+     "Hibrido-tel-crm-equipos",
+     "Hibrido-tel-crm",
+     "Hibrido-tel-lista-conversacion",
+     "Hibrido-tel-lista",
+     "Hibrido-tel-mensajes",
+     "Hibrido-tel-meses-2",
+     "Hibrido-tel-meses",
+     "Hibrido-tel-resena",
+     "Hibrido-tel-resenas",
+     "Hibrido-tel-semana",
+     "Hibrido-tel-ficha",
+     "Hibrido-tel-resumen"
+    ]
+   },
+   {
+    "cuerpo": "font-size: 17px; font-weight: 650; line-height: 1.25; margin-top: 10px",
+    "secciones": [
+     "ventas"
+    ],
+    "paginas": [
+     "Hibrido-tel-ventas"
+    ]
+   }
+  ]
+ },
+ {
+  "sel": ".m-heroe-s",
+  "versiones": [
+   {
+    "cuerpo": "font-size: 14px; color: #c9c4b7; margin-top: 2px",
+    "secciones": [
+     "reservas",
+     "mensajes",
+     "crm",
+     "resenas"
+    ],
+    "paginas": [
+     "Hibrido-tel-reservas",
+     "Hibrido-tel-conversacion",
+     "Hibrido-tel-crm-equipos",
+     "Hibrido-tel-crm",
+     "Hibrido-tel-lista-conversacion",
+     "Hibrido-tel-lista",
+     "Hibrido-tel-mensajes",
+     "Hibrido-tel-meses-2",
+     "Hibrido-tel-meses",
+     "Hibrido-tel-resena",
+     "Hibrido-tel-resenas",
+     "Hibrido-tel-semana",
+     "Hibrido-tel-ficha",
+     "Hibrido-tel-resumen"
+    ]
+   },
+   {
+    "cuerpo": "font-size: 14px; color: #c9c4b7",
+    "secciones": [
+     "ventas"
+    ],
+    "paginas": [
+     "Hibrido-tel-ventas"
+    ]
+   }
+  ]
+ },
+ {
+  "sel": ".m-cuerpo",
+  "versiones": [
+   {
+    "cuerpo": "padding: 28px 16px 30px; display: flex; flex-direction: column; gap: 42px",
+    "secciones": [
+     "reservas",
+     "mensajes",
+     "crm",
+     "resenas"
+    ],
+    "paginas": [
+     "Hibrido-tel-reservas",
+     "Hibrido-tel-conversacion",
+     "Hibrido-tel-crm-equipos",
+     "Hibrido-tel-crm",
+     "Hibrido-tel-lista-conversacion",
+     "Hibrido-tel-lista",
+     "Hibrido-tel-mensajes",
+     "Hibrido-tel-meses-2",
+     "Hibrido-tel-meses",
+     "Hibrido-tel-resena",
+     "Hibrido-tel-resenas",
+     "Hibrido-tel-semana",
+     "Hibrido-tel-ficha",
+     "Hibrido-tel-resumen"
+    ]
+   },
+   {
+    "cuerpo": "padding: 8px 16px 30px; display: flex; flex-direction: column; gap: 42px",
+    "secciones": [
+     "ventas"
+    ],
+    "paginas": [
+     "Hibrido-tel-ventas"
+    ]
+   }
+  ]
+ },
+ {
+  "sel": ".m-hc",
+  "versiones": [
+   {
+    "cuerpo": "display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 10px; border-",
+    "secciones": [
+     "reservas",
+     "mensajes",
+     "crm",
+     "resenas"
+    ],
+    "paginas": [
+     "Hibrido-tel-reservas",
+     "Hibrido-tel-conversacion",
+     "Hibrido-tel-crm-equipos",
+     "Hibrido-tel-crm",
+     "Hibrido-tel-lista-conversacion",
+     "Hibrido-tel-lista",
+     "Hibrido-tel-mensajes",
+     "Hibrido-tel-meses-2",
+     "Hibrido-tel-meses",
+     "Hibrido-tel-resena",
+     "Hibrido-tel-resenas",
+     "Hibrido-tel-semana",
+     "Hibrido-tel-ficha",
+     "Hibrido-tel-resumen"
+    ]
+   },
+   {
+    "cuerpo": "display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; padding-",
+    "secciones": [
+     "ventas"
+    ],
+    "paginas": [
+     "Hibrido-tel-ventas"
+    ]
+   }
+  ]
+ }
+]
