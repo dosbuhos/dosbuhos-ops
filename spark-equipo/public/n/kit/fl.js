@@ -201,7 +201,7 @@ export function p_bars(rows, total, fmt = '${:,}', w1 = 104, w3 = 72) {
 
 export const NAV = ['Inicio', 'Cuentas', 'Prospectos', 'Ventas', 'Plan', 'Recursos'];
 
-export function d_top(active) {
+export function d_top(active, buzon = 4, quien = 'Eric · Dirección') {
   const nav = NAV.map((n) => `<a href="#" ${(n === active) ? 'aria-current="page" ' : ''}`
     + `style="min-height: 60px; display: inline-flex; align-items: center; padding: 0 2px; border-bottom: 3px solid `
     + `${(n === active) ? BANDTXT : 'transparent'}; color: ${(n === active) ? BANDTXT : '#b9b2a4'}; font-weight: ${(n === active) ? 700 : 550}`
@@ -209,10 +209,10 @@ export function d_top(active) {
   return `<header style="background: ${TOP}; color: ${BANDTXT}`
     + `; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 28px; padding: 0 24px; min-height: 60px;">${logo(22)}`
     + `<nav style="display: flex; gap: 22px; flex: 1; overflow-x: auto;">${nav}</nav><div style="display: flex; align-items: center; gap: 6px;">`
-    + `${icon_btn('search', 'Buscar cuenta o material')}${icon_btn('bell', 'Buzón', 4)}`
+    + `${icon_btn('search', 'Buscar cuenta o material')}${icon_btn('bell', 'Buzón', buzon)}`
     + `<button type="button" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 0; background: ${ACC}`
     + `; color: #fff; font-weight: 650; display: inline-flex; align-items: center; gap: 6px;">${ic('plus', 18)}`
-    + `Registrar</button><span style="margin-left: 8px; font-size: 13.5px; color: #b9b2a4; white-space: nowrap;">Eric · Dirección</span></div></header>`;
+    + `Registrar</button><span style="margin-left: 8px; font-size: 13.5px; color: #b9b2a4; white-space: nowrap;">${quien}</span></div></header>`;
 }
 
 export function d_stat(label, value, sub, pct = null, pace = null, color = ROSE, link = null, tone = null) {

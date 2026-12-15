@@ -41,10 +41,12 @@ def th(cells, aligns=None):
     return '<tr>' + ''.join(f'<th scope="col" style="text-align: {a}; font-size: 13px; font-weight: 650; color: {MUTED}; padding: 10px 12px 10px 0; border-bottom: 1px solid {RULE}; white-space: nowrap;">{c}</th>' for c, a in zip(cells, aligns)) + '</tr>'
 
 
-def tr(cells, aligns=None, sel=False):
+def tr(cells, aligns=None, sel=False, key=''):
+    # key: which record this row is, for the live app (data-k). The sample passes none, so no frame carries it.
     aligns = aligns or ['left'] * len(cells)
     bg = f'background: {ACCT};' if sel else ''
-    return f'<tr style="{bg}">' + ''.join(f'<td style="text-align: {a}; padding: 12px 12px 12px 0; border-bottom: 1px solid {RULE}; vertical-align: top;">{c}</td>' for c, a in zip(cells, aligns)) + '</tr>'
+    dk = f' data-k="{key}"' if key else ''
+    return f'<tr{dk} style="{bg}">' + ''.join(f'<td style="text-align: {a}; padding: 12px 12px 12px 0; border-bottom: 1px solid {RULE}; vertical-align: top;">{c}</td>' for c, a in zip(cells, aligns)) + '</tr>'
 
 
 def table(head, rows, aligns=None):

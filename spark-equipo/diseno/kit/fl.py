@@ -259,17 +259,18 @@ def p_bars(rows, total, fmt='${:,}', w1=104, w3=72):
 NAV = ['Inicio', 'Cuentas', 'Prospectos', 'Ventas', 'Plan', 'Recursos']
 
 
-def d_top(active):
+def d_top(active, buzon=4, quien='Eric · Dirección'):
+    # buzon, quien: what the live app knows of who is signed in; the defaults are the sample's
     nav = ''.join(
         f'<a href="#" {"aria-current=\"page\" " if n == active else ""}style="min-height: 60px; display: inline-flex; align-items: center; '
         f'padding: 0 2px; border-bottom: 3px solid {BANDTXT if n == active else "transparent"}; color: {BANDTXT if n == active else "#b9b2a4"}; '
         f'font-weight: {700 if n == active else 550}; text-decoration: none; white-space: nowrap;">{n}</a>' for n in NAV)
     return (f'<header style="background: {TOP}; color: {BANDTXT}; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 28px; padding: 0 24px; min-height: 60px;">'
             f'{logo(22)}<nav style="display: flex; gap: 22px; flex: 1; overflow-x: auto;">{nav}</nav>'
-            f'<div style="display: flex; align-items: center; gap: 6px;">{icon_btn("search", "Buscar cuenta o material")}{icon_btn("bell", "Buzón", 4)}'
+            f'<div style="display: flex; align-items: center; gap: 6px;">{icon_btn("search", "Buscar cuenta o material")}{icon_btn("bell", "Buzón", buzon)}'
             f'<button type="button" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 0; background: {ACC}; color: #fff; '
             f'font-weight: 650; display: inline-flex; align-items: center; gap: 6px;">{ic("plus", 18)}Registrar</button>'
-            f'<span style="margin-left: 8px; font-size: 13.5px; color: #b9b2a4; white-space: nowrap;">Eric · Dirección</span></div></header>')
+            f'<span style="margin-left: 8px; font-size: 13.5px; color: #b9b2a4; white-space: nowrap;">{quien}</span></div></header>')
 
 
 def d_stat(label, value, sub, pct=None, pace=None, color=ROSE, link=None, tone=None):

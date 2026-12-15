@@ -24,7 +24,7 @@ PHONES = {
     'e_p_st_cargando': fs.st_cargando, 'e_p_st_vacio': fs.st_vacio, 'e_p_st_error': fs.st_error, 'e_p_st_sinsenal': fs.st_sinsenal, 'e_p_st_largo': fs.st_largo,
 }
 DESKS = {
-    'f_d_inicio': fd2.inicio, 'f_d_tareas': fd2.tareas, 'f_d_seg': fd2.seguimiento, 'f_d_comova': fd2.como_va, 'f_d_directorio': fd2.directorio,
+    'f_d_inicio': fd2.inicio, 'f_d_tareas': lambda: fv.tareas_comp(), 'f_d_seg': fd2.seguimiento, 'f_d_comova': fd2.como_va, 'f_d_directorio': fd2.directorio,
     'f_d_cobranza': fd2.cobranza, 'f_d_leads': fd2.leads, 'f_d_zonas': fd2.zonas, 'f_d_prospectos': fd2.prospectos, 'f_d_usa': fd2.usa, 'f_d_distrib': fd2.distribuidores,
     'f_d_ventas': fd2.ventas, 'f_d_semanas': fd2.semanas, 'f_d_kpis': fd2.kpis, 'f_d_efect': fd2.efectividad, 'f_d_confirmar': fd2.confirmar,
     'e_d_inicio': lambda: fd.inicio(e0=True), 'e_d_inicio_anio': lambda: fd.inicio(e0=True, vista='anio'), 'e_d_comova': fe.como_va2,

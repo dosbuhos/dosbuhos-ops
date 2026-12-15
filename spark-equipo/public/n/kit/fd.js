@@ -14,8 +14,8 @@ export const PT = ['Revisión del lunes', 'Plan de 90 días', 'Eventos', 'Promoc
 
 export const PRT = ['Leads entrantes', 'Zonas y prospectos', 'Distribuidores'];
 
-export function pg(title, nav, band_html, body) {
-  return ddoc(title, d_top(nav) + band_html + wrap(body));
+export function pg(title, nav, band_html, body, buzon = 4, quien = 'Eric · Dirección') {
+  return ddoc(title, d_top(nav, buzon, quien) + band_html + wrap(body));
 }
 
 export function people(active = 'Equipo', casa = false) {
@@ -138,33 +138,6 @@ export function inicio(e0 = false, vista = 'semana') {
     return pg((vista === 'anio') ? 'Inicio de Dirección, vista del año, etapa 0' : 'Inicio de Dirección, etapa 0', 'Inicio', b, filt([people('Equipo', true)]) + split(urg + team, feed + gap + salud + gap + promo));
   }
   return pg('Inicio de Dirección, final', 'Inicio', b, split(urg + team, feed + '<div style="height: 16px;"></div>' + promo));
-}
-
-export function tareas() {
-  const b = band('Tareas', ['Inicio', 'Tareas'], 'Tareas', [d_stat('Por hacer', '68', 'José Luis 38 · Carlos 30. De prioridad alta: 9.'), d_stat('Vencidas', '5', 'La semana pasada: 3. La más vieja: 6 días.', undefined, undefined, undefined, undefined, 'r'), d_stat('Vencen en siete días', '14', '6 son de la campaña Crecer 2027.'), d_stat('Hechas a tiempo en diciembre', '82%', '9 de 11. Noviembre: 64%.', 82)], btn('Agregar tarea', 'plus'));
-  const f = filt([status_tabs([['Todos', '', 'n'], ['José Luis', 38, 'n'], ['Carlos', 30, 'n'], ['Daniel', 0, 'n']], 'Todos'), status_tabs([['Por hacer', 68, 'n'], ['Alta', 9, 'n'], ['Vencidas', 5, 'r'], ['Hechas', 11, 'g']], 'Por hacer')]);
-  const camps = '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center;">' + ['Todas las campañas', 'Crecer 2027 · 21', 'Plan Q1 2027 · 9', 'Catas virtuales · 3', 'Bonificación 8% · 6', 'Recuperar 2027 · 2', 'Seguimientos vencidos · 7'].map((t, i) => `<button type="button" style="min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid ${(i === 0) ? INK : RULE}; background: `
-    + `${(i === 0) ? INK : 'transparent'}; color: ${(i === 0) ? '#f6f4ee' : INK}; font-size: 13.5px; font-weight: 600;">${t}</button>`).join('') + '</div>';
-  const R = [['Vencida 2 días', 'r', 'Monterrey: cata para restaurantes con Norvin', 'Carlos', 'Crecer 2027', 'Alta', true], ['Vencida 2 días', 'r', 'Pasar sus clientes a su correo de la bodega', 'José Luis', '', 'Normal', false], ['Hoy', 'a', 'Enviar cotización a Casa Olmo', 'José Luis', 'Seguimientos vencidos', 'Normal', false], ['Vie 18', 'n', '3 catas virtuales: elegir vinos y enviar', 'Carlos', 'Catas virtuales', 'Alta', false], ['Vie 18', 'n', 'Nube Baja: propuesta de carta de invierno', 'José Luis', 'Crecer 2027', 'Alta', false], ['Vie 18', 'n', 'Lista de 15 restaurantes de lujo en San Miguel', 'José Luis', 'Crecer 2027', 'Alta', false], ['Sáb 19', 'n', 'Proponer cierres de inicio de año', 'Carlos', 'Plan Q1 2027', 'Normal', false], ['Lun 21', 'n', 'Llamar a 3 cuentas cerca de la bonificación del 8%', 'Carlos', 'Bonificación 8%', 'Normal', false], ['Lun 28', 'n', 'Completar el directorio de sus cuentas', 'Los tres', '', 'Baja', false]];
-  const pr = { Alta: chip('Alta', 'acc'), Normal: mut('Normal'), Baja: chip('Baja', 'n') };
-  const rows = R.map(([d, k, t, q, c, p, s]) => tr([chip(d, k), nm(t), q, mut(c), pr[p]], undefined, s));
-  const left = f + camps + hint('Por fecha. La prioridad alta va marcada y tiene su filtro.') + table(['Para cuándo', 'Tarea', 'De quién es', 'Campaña', 'Prioridad'], rows);
-  const right = card(`<div style="display: flex; justify-content: space-between; gap: 8px;"><div><p style="font-size: 13px; color: ${MUTED}`
-    + `; font-weight: 650;">Carlos · Crecer 2027 · la pidió Eric el 11 dic</p>\n<h2 style="font-family: ${SERIF}`
-    + `; font-weight: 500; font-size: 25px; line-height: 1.15;">Monterrey: cata para restaurantes con Norvin</h2></div>`
-    + `${icon_btn('x', 'Cerrar', undefined, INK)}`
-    + `</div>\n<p>Proponer a Norvin una cata en enero para 8 grupos de restaurantes de San Pedro, con muestras de nuestra parte.</p>\n<div style="padding: 12px 14px; border-radius: 12px; background: `
-    + `${REDT}; border: 1px solid ${REDL}`
-    + `;"><div style="display: flex; justify-content: space-between; gap: 8px;"><span style="font-size: 13px; font-weight: 700; color: ${RED}`
-    + `;">Vencida</span>${chip('Era para el lunes 14', 'r')}`
-    + `</div>\n<p style="margin-top: 6px;">Último contacto de Carlos con Norvin: ayer, llamada. "Acepta la cata; propone el 21 de enero."</p></div>\n<div><p style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">Prioridad</p><div style="display: flex; gap: 8px;">`
-    + `${sbtn('Alta', true)}${sbtn('Normal')}${sbtn('Baja')}`
-    + `</div></div>\n<div style="display: flex; flex-direction: column; gap: 8px;"><div style="display: flex;">${btn('Marcar hecha', 'check', 'pri', true)}`
-    + `</div>\n<div style="display: flex; flex-wrap: wrap; gap: 6px;">${sbtn('Registrar contacto', undefined, 'plus')}`
-    + `${sbtn('Cambiar fecha', undefined, 'cal')}${sbtn('Editar')}</div></div>\n<div style="border-top: 1px solid ${RULE}`
-    + `; padding-top: 12px;"><p style="font-size: 13px; color: ${MUTED}`
-    + `; font-weight: 650;">Notas</p>\n<p style="font-size: 14.5px; margin-top: 4px;"><b>Carlos, ayer:</b> Norvin confirma interés; falta lista de restaurantes y fecha.</p></div>`);
-  return pg('Tareas de Dirección, final', 'Inicio', b, split(left, right));
 }
 
 export function seguimiento() {

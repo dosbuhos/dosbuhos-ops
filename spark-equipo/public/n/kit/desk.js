@@ -28,10 +28,11 @@ export function th(cells, aligns = null) {
     + `${RULE}; white-space: nowrap;">${c}</th>`).join('') + '</tr>';
 }
 
-export function tr(cells, aligns = null, sel = false) {
+export function tr(cells, aligns = null, sel = false, key = '') {
   aligns = py.o(aligns, py.mul(['left'], cells.length));
   const bg = sel ? `background: ${ACCT};` : '';
-  return `<tr style="${bg}">` + py.zip(cells, aligns).map(([c, a]) => `<td style="text-align: ${a}; padding: 12px 12px 12px 0; border-bottom: 1px solid ${RULE}; vertical-align: top;">${c}</td>`).join('') + '</tr>';
+  const dk = key ? ` data-k="${py.str(key)}"` : '';
+  return `<tr${dk} style="${bg}">` + py.zip(cells, aligns).map(([c, a]) => `<td style="text-align: ${a}; padding: 12px 12px 12px 0; border-bottom: 1px solid ${RULE}; vertical-align: top;">${c}</td>`).join('') + '</tr>';
 }
 
 export function table(head, rows, aligns = null) {

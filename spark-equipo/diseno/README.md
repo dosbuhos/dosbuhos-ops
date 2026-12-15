@@ -70,7 +70,8 @@ recipe, screen by screen:
 4. Look at it with an invented model (`DATOS=<file.json> SERVIR=1 node comparar/app.mjs`), then live with real data, and
    compare its numbers with today's app.
 
-Wired so far: Tareas on the phone (`#/tareas`), read only. Everything else is still the canvas sample.
+Wired so far: Tareas (`#/tareas`), on the phone and on the computer, read only: its filters and the choice of a task
+work, its buttons do not save yet. Everything else is still the canvas sample.
 
 ## Known debts
 

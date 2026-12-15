@@ -53,3 +53,52 @@ export function tareasTel(D, est = {}) {
   return { ...base, vencidas: L.filter((t) => t.vence < hoy).map(fila), grupos: [['Vence hoy', hoyL.length, hoyL.map(fila)], ['En siete días', sem.length, sem.map(fila)], ['Después', desp.length, ver.map(fila)]],
     resto: desp.length > ver.length ? (desp.length - ver.length === 1 ? 'Ver la restante' : `Ver las ${desp.length - ver.length} restantes`) : '' };
 }
+
+// ---------------- Tareas, computer (kit: fv.tareas_comp) ----------------
+const GENTE = ['José Luis', 'Carlos', 'Daniel'];
+const MEDIO = { presencial: 'visita', llamada: 'llamada', whatsapp: 'WhatsApp', correo: 'correo' };
+/** 'hoy', 'ayer', 'hace 5 días', 'el 3 de noviembre'. */
+export const haceCuanto = (s, hoy) => { const d = dias(s, hoy); return d === 0 ? 'hoy' : d === 1 ? 'ayer' : d > 1 && d <= 14 ? `hace ${d} días` : `el ${+s.slice(8, 10)} de ${MES[+s.slice(5, 7) - 1]}`; };
+const diaLargo = (s) => `${DIA[utc(s).getUTCDay()]} ${+s.slice(8, 10)}`;
+const parrafos = (s) => esc(String(s || '').trim()).replace(/\n+/g, '<br>');
+
+// est: { persona: '' | name, estado: 'Por hacer' | 'Alta' | 'Vencidas' | 'Hechas', campana: '' | name, elegida: id | null | undefined (the first row) }
+export function tareasComp(D, est = {}) {
+  const hoy = D.hoy, yo = D.yo, mes = hoy.slice(0, 7), estado = est.estado || 'Por hacer', en7 = masDias(hoy, 7), hace7 = masDias(hoy, -7);
+  const T = (D.tareas || []).filter((t) => yo.admin || t.persona === yo.persona);
+  const orden = (a, b) => (a.vence < b.vence ? -1 : a.vence > b.vence ? 1 : a.id - b.id);
+  const abiertas = (L) => L.filter((t) => t.estado !== 'hecha').sort(orden);
+  const hechasDe = (L, m) => L.filter((t) => t.estado === 'hecha' && (t.hecha_fecha || '').slice(0, 7) === m).sort((a, b) => (a.hecha_fecha < b.hecha_fecha ? 1 : a.hecha_fecha > b.hecha_fecha ? -1 : b.id - a.id));
+  // the band speaks of everything this person may see; the tabs and the list, of what the filters leave
+  const ab = abiertas(T), venc = ab.filter((t) => t.vence < hoy), alta = ab.filter((t) => t.prioridad === 'Alta'), pronto = ab.filter((t) => t.vence >= hoy && t.vence <= en7), he = hechasDe(T, mes);
+  const aTiempo = he.filter((t) => t.hecha_fecha <= t.vence).length, mesAntes = masDias(`${mes}-01`, -1).slice(0, 7), heAntes = hechasDe(T, mesAntes);
+  const vencAntes = T.filter((t) => t.vence < hace7 && (t.estado !== 'hecha' || (t.hecha_fecha || '') > hace7)).length;
+  const porLote = (L) => { const m = new Map(); for (const t of L) if (t.lote) m.set(t.lote, (m.get(t.lote) || 0) + 1); return [...m.entries()]; };
+  const masLote = porLote(pronto).sort((a, b) => b[1] - a[1])[0], nMes = MES[+hoy.slice(5, 7) - 1], nAntes = MES[+mesAntes.slice(5, 7) - 1];
+  const banda = [
+    ['Por hacer', String(ab.length), (yo.admin ? GENTE.map((g) => [g, ab.filter((t) => t.persona === g).length]).filter((x) => x[1]).map(([g, n]) => `${g} ${n}`).join(' · ') + '.' : `Esta semana: ${ab.filter((t) => t.vence <= en7).length}.`) + (alta.length ? ` De prioridad alta: ${alta.length}.` : ''), null, null],
+    ['Vencidas', String(venc.length), `La semana pasada: ${vencAntes}.` + (venc.length ? ` La más vieja: ${plural(dias(venc[0].vence, hoy), 'día', 'días')}.` : ''), null, venc.length ? 'r' : null],
+    ['Vencen en siete días', String(pronto.length), masLote ? `${masLote[1] === 1 ? '1 es' : `${masLote[1]} son`} de la campaña ${esc(masLote[0])}.` : 'Ninguna es de una campaña.', null, null],
+    [`Hechas a tiempo en ${nMes}`, he.length ? `${Math.round(aTiempo / he.length * 100)}%` : 'Ninguna', (he.length ? `${aTiempo} de ${he.length}.` : 'Todavía no se cierra ninguna este mes.') + (heAntes.length ? ` ${nAntes[0].toUpperCase()}${nAntes.slice(1)}: ${Math.round(heAntes.filter((t) => t.hecha_fecha <= t.vence).length / heAntes.length * 100)}%.` : ''), he.length ? Math.round(aTiempo / he.length * 100) : null, null]];
+  const persona = yo.admin && GENTE.includes(est.persona) ? est.persona : '', deP = (L) => (persona ? L.filter((t) => t.persona === persona) : L);
+  const lotes = porLote(abiertas(deP(T)).sort((a, b) => a.id - b.id)), campana = lotes.some(([l]) => l === est.campana) ? est.campana : '', deC = (L) => (campana ? L.filter((t) => t.lote === campana) : L);
+  const V = deC(deP(T)), vAb = abiertas(V), vHe = hechasDe(V, mes);
+  const lista = estado === 'Hechas' ? vHe : estado === 'Vencidas' ? vAb.filter((t) => t.vence < hoy) : estado === 'Alta' ? vAb.filter((t) => t.prioridad === 'Alta') : vAb;
+  const cuando = (t) => { if (t.estado === 'hecha') return [`Hecha ${fechaCorta(t.hecha_fecha, hoy)}`, t.hecha_fecha <= t.vence ? 'g' : 'a']; const d = dias(hoy, t.vence); return d < 0 ? [`Vencida ${plural(-d, 'día', 'días')}`, 'r'] : d === 0 ? ['Hoy', 'a'] : [fechaCorta(t.vence, hoy), 'n']; };
+  const elegida = est.elegida === undefined ? (lista[0] || {}).id : est.elegida, t = lista.find((x) => x.id === elegida) || null;
+  let ficha = null;
+  if (t) {
+    const d = dias(hoy, t.vence), hecha = t.estado === 'hecha', c = t.cuenta ? (D.contactos || []).filter((x) => x.cuenta === t.cuenta).sort((a, b) => (a.fecha < b.fecha ? 1 : -1))[0] : null;
+    const ultimo = c ? `Último contacto de ${esc(c.persona)} con ${esc(t.cuenta)}: ${haceCuanto(c.fecha, hoy)}${MEDIO[String(c.medio || '').toLowerCase()] ? `, ${MEDIO[String(c.medio).toLowerCase()]}` : ''}.${c.resultado ? ` &quot;${esc(corta(c.resultado, 140))}&quot;` : ''}` : '';
+    ficha = { antes: esc([t.persona, t.lote, `la pidió ${t.creada_por || 'Dirección'}${t.creada ? ` el ${+t.creada.slice(8, 10)} ${MES[+t.creada.slice(5, 7) - 1].slice(0, 3)}` : ''}`].filter(Boolean).join(' · ')), titulo: esc(t.titulo), detalle: parrafos(t.detalle),
+      aviso: hecha ? [t.hecha_fecha <= t.vence ? 'g' : 'a', t.hecha_fecha <= t.vence ? 'Hecha a tiempo' : 'Hecha tarde', `El ${diaLargo(t.hecha_fecha)}`, t.nota ? `Qué resultó: ${esc(t.nota)}` : '']
+        : d < 0 ? ['r', 'Vencida', `Era para el ${diaLargo(t.vence)}`, ultimo] : d === 0 ? ['a', 'Vence hoy', 'Hoy', ultimo] : ['n', 'Por hacer', `Para el ${diaLargo(t.vence)}${t.vence.slice(0, 7) !== mes ? ` de ${MES[+t.vence.slice(5, 7) - 1]}` : ''}`, ultimo],
+      prioridad: t.prioridad || 'Normal', principal: hecha ? 'Reabrir' : 'Marcar hecha', notas: [] };
+  }
+  return { buzon: buzon(D), quien: quien(yo).etiqueta, banda,
+    personas: yo.admin ? [['Todos', '', 'n'], ...GENTE.map((g) => [g, ab.filter((x) => x.persona === g).length, 'n'])] : [], persona: persona || 'Todos',
+    estados: [['Por hacer', vAb.length, 'n'], ['Alta', vAb.filter((x) => x.prioridad === 'Alta').length, 'n'], ['Vencidas', vAb.filter((x) => x.vence < hoy).length, 'r'], ['Hechas', vHe.length, 'g']], estado,
+    campanas: ['Todas las campañas', ...lotes.map(([l, n]) => `${esc(l)} · ${n}`)], campana: campana ? `${esc(campana)} · ${lotes.find(([l]) => l === campana)[1]}` : 'Todas las campañas',
+    nota: estado === 'Hechas' ? 'La más reciente primero.' : 'Por fecha. La prioridad alta va marcada y tiene su filtro.',
+    filas: lista.map((x) => { const [c, k] = cuando(x); return { k: x.id, cuando: c, tono: k, titulo: esc(x.titulo), quien: esc(x.persona), campana: esc(x.lote || ''), prioridad: x.prioridad || 'Normal', sel: !!t && x.id === t.id }; }), ficha };
+}

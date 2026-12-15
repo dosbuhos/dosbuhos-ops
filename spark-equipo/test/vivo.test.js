@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buzon, corta, dias, esc, fechaCorta, masDias, quien, tareasTel } from '../public/n/vivo.js';
-import { tareas_tel, TAREAS_TEL } from '../public/n/kit/fv.js';
+import { buzon, corta, dias, esc, fechaCorta, haceCuanto, masDias, quien, tareasComp, tareasTel } from '../public/n/vivo.js';
+import { tareas_comp, tareas_tel, TAREAS_COMP, TAREAS_TEL } from '../public/n/kit/fv.js';
 
 // What the app reads from /api/data, turned into what a screen of the kit takes. The tasks here are invented.
 const t = (id, persona, vence, mas = {}) => ({ id, persona, titulo: `Tarea ${id}`, detalle: '', cuenta: '', lote: '', vence, estado: 'pendiente', nota: '', hecha_fecha: '', creada_por: 'Eric', ...mas });
@@ -55,4 +55,32 @@ test('fed the sample, the screen is its frame; fed nothing, it still stands', ()
   assert.equal(tareas_tel(TAREAS_TEL)[1], tareas_tel()[1]);
   const vacio = tareas_tel(tareasTel(D(REP, [])))[1];
   assert.ok(vacio.includes('Por hacer') && !vacio.includes('Vencidas <'), 'no red block when nothing is late');
+});
+
+test('Tareas on the computer: the band, the filters, the list and the task that is open', () => {
+  const C = [{ cuenta: 'Casa Olmo', persona: 'José Luis', fecha: '2026-12-15', medio: 'Llamada', resultado: 'Pide la cotización <hoy>' }, { cuenta: 'Casa Olmo', persona: 'José Luis', fecha: '2026-12-01', medio: 'Presencial', resultado: 'Viejo' }];
+  const T2 = T.map((x) => (x.id === 1 ? { ...x, cuenta: 'Casa Olmo', lote: 'Crecer 2027', creada: '2026-12-11', detalle: 'Línea uno\nLínea dos' } : x)), m = { ...D(DIR, T2), contactos: C };
+  const d = tareasComp(m);
+  assert.deepEqual(d.banda.map((b) => [b[1], b[2], b[3], b[4]]), [['8', 'José Luis 7 · Carlos 1.', null, null], ['2', 'La semana pasada: 1. La más vieja: 6 días.', null, 'r'],
+    ['3', '1 es de la campaña Seguimientos vencidos.', null, null], ['50%', '1 de 2. Noviembre: 100%.', 50, null]]);
+  assert.deepEqual(d.personas, [['Todos', '', 'n'], ['José Luis', 7, 'n'], ['Carlos', 1, 'n'], ['Daniel', 0, 'n']]);
+  assert.deepEqual(d.estados, [['Por hacer', 8, 'n'], ['Alta', 0, 'n'], ['Vencidas', 2, 'r'], ['Hechas', 2, 'g']]);
+  assert.deepEqual(d.campanas, ['Todas las campañas', 'Crecer 2027 · 1', 'Seguimientos vencidos · 1']);
+  assert.deepEqual(d.filas.slice(0, 3).map((f) => [f.k, f.cuando, f.tono, f.quien, f.sel]), [[8, 'Vencida 6 días', 'r', 'Carlos', true], [1, 'Vencida 2 días', 'r', 'José Luis', false], [2, 'Hoy', 'a', 'José Luis', false]]);
+  assert.deepEqual(d.ficha.aviso, ['r', 'Vencida', 'Era para el jueves 10', ''], 'the first row is open until another is chosen');
+  const una = tareasComp(m, { elegida: 1 }).ficha;
+  assert.equal(una.antes, 'José Luis · Crecer 2027 · la pidió Eric el 11 dic'); assert.equal(una.detalle, 'Línea uno<br>Línea dos');
+  assert.equal(una.aviso[3], 'Último contacto de José Luis con Casa Olmo: ayer, llamada. &quot;Pide la cotización &lt;hoy&gt;&quot;');
+  assert.equal(tareasComp(m, { elegida: null }).ficha, null);
+  assert.deepEqual(tareasComp(m, { persona: 'Carlos' }).filas.map((f) => f.k), [8]); assert.deepEqual(tareasComp(m, { campana: 'Crecer 2027' }).filas.map((f) => f.k), [1]);
+  const h = tareasComp(m, { estado: 'Hechas' }); assert.deepEqual([h.filas.map((f) => f.cuando), h.ficha.aviso.slice(0, 3), h.ficha.principal], [['Hecha Vie 11', 'Hecha Vie 4'], ['a', 'Hecha tarde', 'El viernes 11'], 'Reabrir']);
+  assert.deepEqual(tareasComp({ ...m, yo: REP }).personas, [], 'a rep has no one to choose');
+  assert.equal(haceCuanto('2026-11-03', '2026-12-16'), 'el 3 de noviembre');
+});
+
+test('the computer screen fed the sample is its frame, and stands on real shapes', () => {
+  assert.equal(tareas_comp(TAREAS_COMP), tareas_comp());
+  const m = { ...D(DIR, T), contactos: [] };
+  for (const est of [{}, { elegida: null }, { estado: 'Hechas' }, { estado: 'Alta' }, { persona: 'Daniel' }]) assert.ok(tareas_comp(tareasComp(m, est)).includes('</main>'));
+  assert.ok(tareas_comp(tareasComp(m)).includes('data-k="8"') && tareas_comp(tareasComp(m, { elegida: null })).includes('Ninguna tarea elegida'));
 });

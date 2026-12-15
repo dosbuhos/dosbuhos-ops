@@ -15,8 +15,8 @@ PRT = ['Leads entrantes', 'Zonas y prospectos', 'Distribuidores']
 L6 = ['left'] * 6
 
 
-def pg(title, nav, band_html, body):
-    return ddoc(title, d_top(nav) + band_html + wrap(body))
+def pg(title, nav, band_html, body, buzon=4, quien='Eric · Dirección'):
+    return ddoc(title, d_top(nav, buzon, quien) + band_html + wrap(body))
 
 
 def people(active='Equipo', casa=False):
