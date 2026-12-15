@@ -136,26 +136,33 @@ page's views with `kit/datos-sabado.mjs` replaced by what the caller passes. `co
 fed the sample as JSON, both day frames equal their references (text, boxes, pixels); fed a day with one guest renamed
 and five more people, the name and the totals follow.
 
-What still does not follow the data. `FIJOS=1 node comparar/app.mjs` feeds the page a day where every row differs and
-lists the texts that come out as on the sample; today that is this list, to be turned one by one into input or rule,
-each time with all 32 references still byte for byte the same:
+The day's input, as the kit's sample file names it (`kit/datos-sabado.mjs`; the app's adapter fills the same names):
+`DIA`, `AHORA`, `RESERVAS`, `WALKINS`, `CLIMA` (degrees, the sky in a word, the icon, sunset), `SEMANA` (the days of the
+service week: booked, seated without booking, a normal day, walk-ins still expected) and `LEIDO` (minutes since the
+reservations were read). `kit/src/dia.mjs` turns the date, clock, weather and data age into the page's words;
+`kit/src/dice.mjs` holds the sentences that follow the bookings.
 
-1. The clock: `AHORA` is a constant in `kit/src/datos.mjs` ("ahora 13:40", "Ahora, 13:40", the state rules).
-2. The date: "Sábado 19 de diciembre", and "hoy, sábado 19 de diciembre" in the card.
-3. The weather line and its icon.
-4. The day chips (mié 16 21 ... dom 20 11) and the width of their bars (a literal 61).
-5. "Siguiente llegada": "13:30 ahora, 12 personas" is typed. Rule: the earliest time among bookings not yet arrived and
-   not yet "sin marcar"; the people at that time; "ahora" when the time has come. Wording for a later time: to decide.
-6. "OpenTable, leído hace 2 min".
-7. The list's footers: "Siguen en M7, PIR1...", "Una cancelada: 12:30 para 2, en la M3.", and on the phone "Sin
-   reservación van 24 personas en 9 mesas." with its own cancelled line.
-8. The phone's two link rows: "4 sin confirmar y 1 sin marcar", "1 alergia, 3 celebran, 3 mesas de 6 o más".
+Done on 15 Dec, each with all 32 references still byte for byte the same: the clock, the date, the weather line and its
+icon, the day chips and their bars, the next arrival, "OpenTable, leído hace N min", the list's footers on computer
+and phone, the phone's two link rows, and the count on the Canceladas tab. A made-up Friday at 15:10 with every booking
+changed (`app/otro-viernes.json`, opened at `#/dia/<frame>/otro-viernes`) paints on both devices without a fault.
+
+Rules written that no frame shows yet, so the wording is new and needs a look before the preview:
+
+- Next arrival later than now: "15:30 en 20 min, 4 personas". Nobody left to arrive: "– ya llegaron todos".
+- Several cancellations: "3 canceladas: 12:30 para 2 (M3), 13:00 para 4 (M1) y 14:00 para 2 (ARC2)." None: no line.
+- One walk-in table still seated: "Sigue en M7." No walk-ins: no line.
+- Nothing for the summary row: "Sin alergias, celebraciones ni mesas grandes". Nothing to resolve: the row is hidden.
+- "Sin marcar, hace 100 min" on a long delay reads badly: use hours past 60 minutes ("hace 1 h 40 min").
+
+Still hand-written (`FIJOS=1 node comparar/app.mjs` lists what comes out as on the sample when every row differs):
+
 9. The booking in the card is picked by a typed name (`QUIEN` in hibrido-d.mjs; defaults in u/r-pc.mjs and u/r-tel.mjs).
 10. What only the card shows, typed per guest in `MAS` (kit/u/r-datos.mjs): when and how they booked, the last visits,
     the experience, the country, the confirmation number, when they confirmed. Visit counts by name in `VISITAS`.
 11. What to do about each urgent booking, typed per guest in `URGE`: a rule per reason (sin marcar, sin teléfono, no
     llegó antes, sin confirmar).
-12. The walk-in forecast (30), "el promedio de los últimos 6 sábados", the normal Saturday by half hour (`TIPICO`) and
-    the chart's legend "Un sábado normal".
+12. "el promedio de los últimos 6 sábados", the normal Saturday by half hour (`TIPICO`) and the chart's legend "Un sábado
+    normal". (The walk-in forecast itself now comes from `SEMANA`.)
 13. Anything typed inside a sentence that otherwise follows the data does not show in that list: read each template
     once more when its turn comes.

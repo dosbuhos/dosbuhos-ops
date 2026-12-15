@@ -1,0 +1,36 @@
+// The sentences of the day page that follow its bookings: the next arrival, who is still seated without a booking, what
+// was cancelled, what "Por resolver" and "Resumen de servicio" hold. Rules, so no day is typed into a template.
+import { reservas, vivas, walkins, hoy, AHORA } from './datos.mjs';
+import { vivas as conSenales, urgentes } from '../u/r-datos.mjs';
+
+const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+const lista = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0] || '');
+/** "en 20 min", "en 1 h", "en 1 h 15 min" */
+export const en = (m) => (m < 60 ? `en ${m} min` : `en ${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
+
+/** The next arrival: the earliest time among bookings that have not arrived and are not yet "sin marcar" (15 minutes
+ *  past their time), with everyone booked for that time. null when nobody is left to arrive. */
+export const siguiente = (() => { const falta = vivas.filter((r) => !r.llego && r.t > AHORA - 15).sort((a, b) => a.t - b.t); if (!falta.length) return null;
+  const t = falta[0].t; return { hora: falta[0].hora, cuando: t <= AHORA ? 'ahora' : en(t - AHORA), personas: falta.filter((r) => r.t === t).reduce((s, r) => s + r.personas, 0) }; })();
+/** The header's fact: the time in figures, and beside it when and how many. */
+export const siguienteV = siguiente ? siguiente.hora : '–';
+export const siguienteU = siguiente ? `${siguiente.cuando}, ${cuantos(siguiente.personas, 'persona', 'personas')}` : 'ya llegaron todos';
+
+/** "Sin reservación van 24 personas en 9 mesas." and, for the computer, " Siguen en M7, PIR1 y ARC4." ('' when none). */
+export const sinReservaVan = walkins.length ? `Sin reservación van ${cuantos(hoy.llegaronWalk, 'persona', 'personas')} en ${cuantos(walkins.length, 'mesa', 'mesas')}.` : '';
+const sentados = walkins.filter((w) => !w.salio).map((w) => w.mesa);
+export const siguenEn = sentados.length ? ` ${sentados.length === 1 ? 'Sigue' : 'Siguen'} en ${lista(sentados)}.` : '';
+
+/** "Una cancelada: 12:30 para 2, en la M3." ('' when none; several are listed with their tables in brackets). */
+const fuera = reservas.filter((r) => r.estado === 'cancelled'), una = (r) => `${r.hora} para ${r.personas}`;
+export const nCanceladas = fuera.length;
+export const canceladas = (cuando = '') => (!fuera.length ? '' : fuera.length === 1
+  ? `Una cancelada${cuando}: ${una(fuera[0])}, ${fuera[0].mesa ? `en la ${fuera[0].mesa}` : 'sin mesa'}.`
+  : `${fuera.length} canceladas${cuando}: ${lista(fuera.map((r) => `${una(r)}${r.mesa ? ` (${r.mesa})` : ''}`))}.`);
+
+/** Under "Por resolver, 5": "4 sin confirmar y 1 sin marcar". */
+export const porResolverTxt = lista([[urgentes.filter((r) => r.st.c !== 'tarde').length, 'sin confirmar'], [urgentes.filter((r) => r.st.c === 'tarde').length, 'sin marcar']].filter(([n]) => n).map(([n, t]) => `${n} ${t}`));
+/** Under "Resumen de servicio": "1 alergia, 3 celebran, 3 mesas de 6 o más". */
+const con = (ks) => conSenales.filter((r) => r.senales.some((s) => ks.includes(s.k))).length;
+export const resumenTxt = [[con(['alergia']), 'alergia', 'alergias'], [con(['cumple', 'aniv']), 'celebra', 'celebran'], [conSenales.filter((r) => r.personas >= 6).length, 'mesa de 6 o más', 'mesas de 6 o más']]
+  .filter(([n]) => n).map(([n, u, v]) => cuantos(n, u, v)).join(', ') || 'Sin alergias, celebraciones ni mesas grandes';

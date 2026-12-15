@@ -1,6 +1,7 @@
 // Chrome and small parts shared by the four screens: the wood top bar, the charcoal band, headings, buttons, legends,
 // and the phone's top bar and bottom tabs.
 import { C, IC } from './kit.mjs';
+import { leido } from './dia.mjs';
 
 export const cssComun = `
 .top { background: ${C.madera}; color: ${C.papel}; }
@@ -57,7 +58,7 @@ export const cssComun = `
 const SECCIONES = [['reservas', 'Reservas', 'campana'], ['ventas', 'Ventas', 'ventas'], ['mensajes', 'Mensajes', 'chat'], ['resenas', 'Reseñas', 'estrella']];
 
 /** Desktop top bar. One slim row gives the page its whole width (today's app spends 184 px on a sidebar). */
-export function barra(actual, { nota = 'OpenTable, leído hace 2 min', nueva = true } = {}) {
+export function barra(actual, { nota = leido, nueva = true } = {}) {
   return `<header class="top"><div class="top-in">
   <div class="marca">${IC.pulso(22)}<span class="marca-n bodoni">Pulso</span></div>
   <nav class="nav" aria-label="Secciones">${SECCIONES.map(([k, t]) => `<a class="nav-a${k === actual ? ' nav-on' : ''}" href="#${k}"${k === actual ? ' aria-current="page"' : ''}>${t}${k === 'mensajes' ? '<span class="nav-n">3</span>' : ''}</a>`).join('')}</nav>

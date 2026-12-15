@@ -6,6 +6,8 @@ import { load } from 'cheerio';
 import { C, IC, TIPO, esc, pulso } from './kit.mjs';
 import { vivas, walkins, bins, hoy, semana, porTipo, AHORA } from './datos.mjs';
 import { barra } from './comun.mjs';
+import { DiaLargo, reloj, climaTxt, climaIc } from './dia.mjs';
+import { siguienteV, siguienteU, sinReservaVan, siguenEn, canceladas, nCanceladas } from './dice.mjs';
 import { css as cssV1, ESTADO, historia, notas, pend, yaDebian, despues, enMesa, hechas, personas } from './reservas-d.mjs';
 import { TEMA, IC as IC2, cssBase } from '../u/base.mjs';
 import { cssR, cssRpc, ficha, urgentes } from '../u/r-partes.mjs';
@@ -66,12 +68,12 @@ export const navR = (vista, modo = '') => `  <div class="hb-nav">
 export const bandaDia = (modo = 'lista', mas = '') => `<section class="banda"><div class="banda-in">
 ${navR('Día', modo)}  <div class="b1">
     <div>
-      <div class="clima">${IC.sol(18)}<span>24° y despejado. Atardece a las 18:02.</span></div>
-      <div class="titulo"><h1 class="titulo-t bodoni">Sábado 19 de diciembre</h1><button class="titulo-b" type="button" aria-label="Elegir otra fecha">${IC.abajo(20)}</button></div>
+      <div class="clima">${IC[climaIc](18)}<span>${climaTxt}</span></div>
+      <div class="titulo"><h1 class="titulo-t bodoni">${DiaLargo}</h1><button class="titulo-b" type="button" aria-label="Elegir otra fecha">${IC.abajo(20)}</button></div>
     </div>
     <div class="dias" role="group" aria-label="Días de esta semana">
       <button class="dias-f" type="button" aria-label="Semana anterior">${IC.izq(20)}</button>
-      ${semana.map((d) => `<button class="dia${d.hoy ? ' dia-on' : ''}" type="button"${d.hoy ? ' aria-pressed="true"' : ''}><span class="dia-d">${d.hoy ? 'Hoy' : d.d} ${d.n}</span><span class="dia-n cif tab">${d.res}</span><span class="dia-b"><span class="dia-bi" style="width: ${Math.round((d.res / 61) * 100)}%"></span></span></button>`).join('\n      ')}
+      ${semana.map((d) => `<button class="dia${d.hoy ? ' dia-on' : ''}" type="button"${d.hoy ? ' aria-pressed="true"' : ''}><span class="dia-d">${d.hoy ? 'Hoy' : d.d} ${d.n}</span><span class="dia-n cif tab">${d.res}</span><span class="dia-b"><span class="dia-bi" style="width: ${Math.round((d.res / Math.max(...semana.map((x) => x.res))) * 100)}%"></span></span></button>`).join('\n      ')}
       <button class="dias-f" type="button" aria-label="Semana siguiente">${IC.der(20)}</button>
     </div>
   </div>
@@ -85,7 +87,7 @@ ${navR('Día', modo)}  <div class="b1">
         <div class="marcha-f"><span class="marcha-e">Ya llegaron</span><span class="marcha-v cif tab">${hoy.llegaron} <span class="marcha-u">de ${hoy.esperadas}</span></span></div>
         <div class="marcha-f"><span class="marcha-e">En mesa ahora</span><span class="marcha-v cif tab">${hoy.enMesa} <span class="marcha-u">en ${hoy.mesasEnMesa} mesas</span></span></div>
         <div class="marcha-f"><span class="marcha-e">Por llegar con reservación</span><span class="marcha-v cif tab">${hoy.porLlegar} <span class="marcha-u">en ${hoy.reservasPorLlegar} mesas</span></span></div>
-        <div class="marcha-f"><span class="marcha-e">Siguiente llegada</span><span class="marcha-v cif tab">13:30 <span class="marcha-u">ahora, 12 personas</span></span></div>${mas}
+        <div class="marcha-f"><span class="marcha-e">Siguiente llegada</span><span class="marcha-v cif tab">${siguienteV} <span class="marcha-u">${siguienteU}</span></span></div>${mas}
       </div>
     </div>
     <div class="pulso">
@@ -120,7 +122,7 @@ ${bandaDia('lista')}
   <section class="libro" aria-label="Reservaciones de hoy">
     <div class="libro-c">
       <h2 class="h2 bodoni bodoni-t libro-t hb-tit">Reservaciones de hoy</h2>
-      <nav class="tabs" aria-label="Estado"><a class="tab-a tab-on" href="#todas">Todas<span class="tab-n">${vivas.length}</span></a><a class="tab-a" href="#porllegar">Por llegar<span class="tab-n">${pend.length}</span></a><a class="tab-a" href="#enmesa">En mesa<span class="tab-n">${enMesa.length}</span></a><a class="tab-a" href="#atendidas">Atendidas<span class="tab-n">${hechas.length}</span></a><a class="tab-a" href="#canceladas">Canceladas<span class="tab-n">1</span></a></nav>
+      <nav class="tabs" aria-label="Estado"><a class="tab-a tab-on" href="#todas">Todas<span class="tab-n">${vivas.length}</span></a><a class="tab-a" href="#porllegar">Por llegar<span class="tab-n">${pend.length}</span></a><a class="tab-a" href="#enmesa">En mesa<span class="tab-n">${enMesa.length}</span></a><a class="tab-a" href="#atendidas">Atendidas<span class="tab-n">${hechas.length}</span></a><a class="tab-a" href="#canceladas">Canceladas<span class="tab-n">${nCanceladas}</span></a></nav>
     </div>
       <div class="tipos" role="group" aria-label="Filtrar por a qué vienen">
       ${porTipo.map((x) => `<button class="tipo" type="button"><span class="sw" style="background: ${TIPO[x.k][1]}"></span><span class="tipo-n">${TIPO[x.k][0]}</span><span class="tipo-v tab">${x.p} en ${x.n} ${x.k === 'restaurante' ? (x.n === 1 ? 'mesa' : 'mesas') : (x.n === 1 ? 'grupo' : 'grupos')}</span></button>`).join('\n      ')}
@@ -128,16 +130,16 @@ ${bandaDia('lista')}
     <div class="caja"><div class="lista" role="list">
       <div class="l-cab hb-f" aria-hidden="true">${['Hora', 'Pers.', 'Huésped', 'Mesa', 'Viene a', 'Para tener en cuenta', 'Estado', ''].map((t, k) => `<div class="l-c k${k}">${t}</div>`).join('')}</div>
 ${filas(yaDebian)}
-      <div class="ahora">${IC.luna(15)}<span>Ahora, 13:40</span><span class="ahora-l"></span></div>
+      <div class="ahora">${IC.luna(15)}<span>Ahora, ${reloj}</span><span class="ahora-l"></span></div>
 ${filas(despues)}
       <h3 class="grupo">En mesa<span class="grupo-n">${enMesa.length} mesas con reservación, ${personas(enMesa)} personas</span></h3>
 ${filas(enMesa)}
       <h3 class="grupo">Ya atendidas<span class="grupo-n">${hechas.length} grupos, ${personas(hechas)} personas</span></h3>
 ${filas(hechas)}
     </div></div>
-    <div class="pie-l">
-      <div class="pie-f"><span class="c-oi">${IC.grupo(17)}</span><span>Sin reservación van ${hoy.llegaronWalk} personas en ${walkins.length} mesas. Siguen en M7, PIR1, PIR2, M3, PIR3 y ARC4.</span></div>
-      <div class="pie-f"><span class="c-oi">${IC.prohibido(17)}</span><span>Una cancelada: 12:30 para 2, en la M3.</span></div>
+    <div class="pie-l">${sinReservaVan ? `
+      <div class="pie-f"><span class="c-oi">${IC.grupo(17)}</span><span>${sinReservaVan}${siguenEn}</span></div>` : ''}${canceladas() ? `
+      <div class="pie-f"><span class="c-oi">${IC.prohibido(17)}</span><span>${canceladas()}</span></div>` : ''}
     </div>
   </section>
 

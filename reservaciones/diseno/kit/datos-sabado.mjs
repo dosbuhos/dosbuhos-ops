@@ -24,5 +24,19 @@ export const RESERVAS = [
 ];
 // Tables seated with no reservation so far: [hora, personas, mesa, salió?]
 export const WALKINS = [['10:40', 2, 'M1', '11:55'], ['11:20', 4, 'M3', '13:05'], ['11:45', 2, 'ARC1', '13:20'], ['12:10', 3, 'M7', null], ['12:25', 2, 'PIR1', null], ['12:50', 2, 'PIR2', null], ['13:05', 4, 'M3', null], ['13:15', 2, 'PIR3', null], ['13:25', 3, 'ARC4', null]];
+// What the day brings besides its bookings. In the app the adapter fills the same names from /api/semana.
+// The weather at the winery: degrees now, the sky in a word, the kit's icon for it (sol, nube, solnube), sunset.
+export const CLIMA = { grados: 24, cielo: 'despejado', icono: 'sol', atardece: '18:02' };
+// The days of this service week. res: people booked (today's comes from the bookings above); walk: people seated without a
+// booking; normal: a usual day of that weekday; sinRes: the walk-ins such a day still brings (today and later).
+export const SEMANA = [
+  { fecha: '2026-12-16', res: 21, walk: 19, normal: 34 },
+  { fecha: '2026-12-17', res: 11, walk: 15, normal: 29 },
+  { fecha: '2026-12-18', res: 17, walk: 22, normal: 36 },
+  { fecha: '2026-12-19', walk: 0, sinRes: 30, normal: 78 },
+  { fecha: '2026-12-20', res: 11, walk: 0, sinRes: 53, normal: 70 },
+];
+// Minutes since the reservations were last read from OpenTable.
+export const LEIDO = 2;
 export const EXP = { visita: ['796500', 70000], cata: ['842882', 45000], picnic: ['793530', 97750] };
 export { ms };

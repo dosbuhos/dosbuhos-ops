@@ -303,3 +303,12 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   rebuild all frames and cmp against diseno/ref (32 byte for byte) after each.
   Also: Por resolver frame got the ✕ (hide until tomorrow) today's app has; mapa-reservas.md has today's rules to keep
   (tipoReserva, estadoDe, nombreDe, ocupacion, porResolverDia) and what today's page shows that the frames do not.
+- (15 Dec 15:45) STAGE 1, ITEMS 1 TO 8 DONE (scheduled check-in). New inputs in datos-sabado.mjs: CLIMA, SEMANA, LEIDO (DATOS in
+  empaca.mjs lists them). New modules: src/dia.mjs (date, clock, weather, data age; imported by datos.mjs too, so it must not
+  import datos.mjs) and src/dice.mjs (next arrival, walk-in and cancelled sentences, the two link rows, nCanceladas). kit.mjs
+  pulso() labels "ahora HH:MM" from ahoraMin; comun.mjs barra() takes its note from dia.mjs. /tmp/lienzo/verifica.sh rebuilds
+  every frame and compares with the references: 32 of 32 after each step. app.js: #/dia/<frame>/<file> loads another day's
+  JSON, and sets data-listo on <html> when painted; compara.mjs waits for it (the app paints after load on that route).
+  app/otro-viernes.json (not committed) = a made-up Friday at 15:10: both devices paint it. Lesson: do not inject HTML into
+  the shell from a test, a full-page screenshot crosses the phone breakpoint for an instant and the shell repaints its route.
+  New wording written by rule and not on any frame is listed in mapa-reservas.md for Eric's look. LEFT: items 9 to 13.

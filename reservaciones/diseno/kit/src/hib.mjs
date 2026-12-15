@@ -3,6 +3,8 @@
 import { C, IC } from './kit.mjs';
 import { barra, barraM } from './comun.mjs';
 import { AHORA } from './datos.mjs';
+import { reloj } from './dia.mjs';
+import { sinReservaVan, canceladas, porResolverTxt, resumenTxt } from './dice.mjs';
 import { css as cssHD, bandaDia, navR, enLinea, BEIGE } from './hibrido-d.mjs';
 import { css as cssHV, bandaV } from './hibrido-v.mjs';
 import { css as cssRM, html as htmlRM } from './reservas-m.mjs';
@@ -62,19 +64,19 @@ const personas = (rs) => rs.reduce((s, r) => s + r.personas, 0);
 export const cuerpoTel = `<div class="pg tel"><main>
   <section class="p-lista" aria-label="Reservaciones de hoy">
     <div style="padding: 14px 16px 2px; display: flex; flex-direction: column; gap: 10px">
-      <a class="p-brief" href="#porresolver">${IC2.alerta(22)}<span class="p-brief-t"><span class="neg t-mal">Por resolver, ${urgentes.length}</span><span class="sm mut">4 sin confirmar y 1 sin marcar</span></span>${IC2.der(20)}</a>
-      <a class="p-brief" href="#resumen">${IC2.hoja(22)}<span class="p-brief-t"><span class="neg">Resumen de servicio</span><span class="sm mut">1 alergia, 3 celebran, 3 mesas de 6 o más</span></span>${IC2.der(20)}</a>
+      ${urgentes.length ? `<a class="p-brief" href="#porresolver">${IC2.alerta(22)}<span class="p-brief-t"><span class="neg t-mal">Por resolver, ${urgentes.length}</span><span class="sm mut">${porResolverTxt}</span></span>${IC2.der(20)}</a>
+      ` : ''}<a class="p-brief" href="#resumen">${IC2.hoja(22)}<span class="p-brief-t"><span class="neg">Resumen de servicio</span><span class="sm mut">${resumenTxt}</span></span>${IC2.der(20)}</a>
     </div>
     <div style="padding: 18px 16px 0"><h2 class="dsp" style="font-size: 24px; line-height: 1.15">Reservaciones de hoy</h2></div>
     <nav class="pest p-pest" aria-label="Estado"><a class="pest-a pest-on" href="#todas" aria-current="true">Todas<span class="pest-n tab">${vivas.length}</span></a><a class="pest-a" href="#porllegar">Por llegar<span class="pest-n tab">${pend.length}</span></a><a class="pest-a" href="#enmesa">En mesa<span class="pest-n tab">${enMesa.length}</span></a></nav>
     <div class="p-herr"><div class="fila-bt"><button class="bt" type="button" style="padding: 0; width: 44px" aria-label="Buscar huésped">${IC2.lupa(19)}</button><button class="bt" type="button">${IC2.filtro(18)}Filtrar</button></div><div class="seg" role="group" aria-label="Cómo verlas"><button class="seg-b seg-on" type="button" aria-pressed="true">${IC2.lista(17)}Lista</button><button class="seg-b" type="button">${IC2.mesas(17)}Mesas</button></div></div>
     ${cartas(ya)}
-    <div style="display: flex; align-items: center; gap: 8px; padding: 9px 16px 8px; font-size: 13.5px; font-weight: 650; border-bottom: 1px solid ${B.raya}"><span style="color: ${C.luna}; display: inline-flex">${IC.luna(15)}</span><span>Ahora, 13:40</span><span style="flex: 1; border-top: 1.5px solid ${C.luna}"></span></div>
+    <div style="display: flex; align-items: center; gap: 8px; padding: 9px 16px 8px; font-size: 13.5px; font-weight: 650; border-bottom: 1px solid ${B.raya}"><span style="color: ${C.luna}; display: inline-flex">${IC.luna(15)}</span><span>Ahora, ${reloj}</span><span style="flex: 1; border-top: 1.5px solid ${C.luna}"></span></div>
     ${cartas(luego)}
     <div class="gh"><h2 class="gh-t">En mesa<span class="gh-n tab">${enMesa.length} con reservación, ${personas(enMesa)} personas</span></h2></div>
     ${cartas(enMesa)}
     <div style="padding: 0 16px; border-top: 1px solid ${B.raya}"><button class="br-pl" type="button" aria-expanded="false"><span class="br-plt">Ya atendidas</span><span class="br-n">${atendidas.length} grupos, ${personas(atendidas)} personas</span><span class="br-plc">${IC2.abajo(16)}</span></button></div>
-    <div class="pie" style="border-top: 1px solid ${B.raya}"><span>Sin reservación van 24 personas en 9 mesas.</span><span>Una cancelada hoy: 12:30 para 2, en la M3.</span></div>
+    <div class="pie" style="border-top: 1px solid ${B.raya}">${sinReservaVan ? `<span>${sinReservaVan}</span>` : ''}${canceladas(' hoy') ? `<span>${canceladas(' hoy')}</span>` : ''}</div>
   </section>
 </main></div>`;
 const secV = FV.html.slice(FV.html.indexOf('<section class="p-sec" aria-label="Indicadores">'), FV.html.indexOf('</main>'));

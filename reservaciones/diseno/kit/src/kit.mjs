@@ -81,7 +81,7 @@ const columna = (x, y, w, h, fill, extra = '') => { if (h <= 0) return ''; const
  * without one, outlined = booked and not here yet (late before "ahora", expected after it). A hairline step shows a
  * normal day of that weekday. One amber crescent marks now.
  */
-export function pulso({ w, h, bins, ahoraMin, oscuro = true, etiqueta = 'ahora 13:40', compacto = false }) {
+export function pulso({ w, h, bins, ahoraMin, oscuro = true, etiqueta = `ahora ${Math.floor(ahoraMin / 60)}:${String(ahoraMin % 60).padStart(2, '0')}`, compacto = false }) {
   const pi = compacto ? 4 : 8, pd = compacto ? 4 : 8, top = 40, base = h - 22, alto = base - top;
   const n = bins.length, paso = (w - pi - pd) / n, ancho = Math.min(compacto ? 11 : 18, paso - 6);
   const max = Math.max(...bins.map((b) => Math.max(b.res + b.walk + b.falta, b.tipico))) * 1.08;

@@ -1,10 +1,11 @@
 // The made-up Saturday (19 Dec 2026, 13:40) and the made-up week of sales (7 to 13 Dec 2026) that every mock-up shows.
 // The same rows were loaded into the local databases for the "before" captures. Nobody here is real.
-import { RESERVAS as R0, WALKINS } from '../datos-sabado.mjs';
+import { RESERVAS as R0, WALKINS, AHORA as RELOJ, DIA, SEMANA } from '../datos-sabado.mjs';
+import { fecha, SEM_C } from './dia.mjs';
 import { C, TIPO } from './kit.mjs';
 
 const min = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
-export const AHORA = 13 * 60 + 40;
+export const AHORA = min(RELOJ);
 const tipoDe = (mesa, exp) => (exp === 'picnic' || /^PIC/.test(mesa) ? 'picnic' : exp === 'visita' || /^REC/.test(mesa) ? 'visita' : exp === 'cata' ? 'cata' : 'restaurante');
 const ESTANCIA = { restaurante: 120, visita: 90, cata: 90, picnic: 180 };
 
@@ -39,7 +40,7 @@ export const bins = TIPICO.map((tipico, i) => {
 });
 const suma = (xs, f) => xs.reduce((s, x) => s + f(x), 0);
 export const hoy = {
-  reservadas: suma(vivas, (r) => r.personas), mesas: vivas.length, sinReserva: 30,
+  reservadas: suma(vivas, (r) => r.personas), mesas: vivas.length, sinReserva: SEMANA.find((x) => x.fecha === DIA)?.sinRes ?? 0,
   llegaronRes: suma(vivas.filter((r) => r.llego), (r) => r.personas), llegaronWalk: suma(walkins, (w) => w.personas),
   enMesa: suma(vivas.filter((r) => r.sentado && !r.salio), (r) => r.personas) + suma(walkins.filter((w) => !w.salio), (w) => w.personas),
   mesasEnMesa: vivas.filter((r) => r.sentado && !r.salio).length + walkins.filter((w) => !w.salio).length,
@@ -49,13 +50,8 @@ hoy.esperadas = hoy.reservadas + hoy.sinReserva; hoy.llegaron = hoy.llegaronRes 
 
 // res = people with a reservation; walk = people seated without one (so far); normal = the average of the last six of that weekday;
 // sinRes = walk-ins a normal day of that weekday still brings (today and later).
-export const semana = [
-  { d: 'mié', n: 16, res: 21, walk: 19, normal: 34, pasado: true },
-  { d: 'jue', n: 17, res: 11, walk: 15, normal: 29, pasado: true },
-  { d: 'vie', n: 18, res: 17, walk: 22, normal: 36, pasado: true },
-  { d: 'sáb', n: 19, res: 61, walk: 0, sinRes: 30, normal: 78, hoy: true },
-  { d: 'dom', n: 20, res: 11, walk: 0, sinRes: 53, normal: 70 },
-];
+export const semana = SEMANA.map(({ fecha: f, ...x }) => { const p = fecha(f);
+  return { d: SEM_C[p.w], n: p.d, ...x, ...(f === DIA ? { res: hoy.reservadas, hoy: true } : f < DIA ? { pasado: true } : {}) }; });
 
 // What needs doing, in the app's own notice wording (UX.md section 6): the action is named, nothing repeats the row.
 export const avisos = [

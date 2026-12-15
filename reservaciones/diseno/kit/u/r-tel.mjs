@@ -2,6 +2,7 @@
 import { IC, esc, cssBase, cssCromo, barraTel, navTel, chip } from './base.mjs';
 import { cssR, comoVa, leyendaPulso, elPulso, tarjeta, ficha, breve, urgentes, tranquilas, enMesa, atendidas, vivas, hoy, LIBRES } from './r-partes.mjs';
 import { de, avance } from './r-datos.mjs';
+import { DiaLargo, climaTxt, climaIc } from '../src/dia.mjs';
 
 const cssTel = (T, w) => cssBase(T) + cssCromo(T) + cssR(T) + `
 .tel { width: ${w}px; }
@@ -73,7 +74,7 @@ ${navTel('reservas')}
 </div>` }),
 
   ficha: (T, { w = 390, quien = 'Ana Lucía Prieto' } = {}) => ({ titulo: 'Reservas, ficha de la reservación', w, css: cssTel(T, w), html: `<div class="pg tel">
-<div class="fondo" aria-hidden="true">${alcance(T)}<div class="p-cab"${T.banda ? ` style="background: ${T.banda}; color: ${T.bandaT}"` : ''}><div><div class="dsp p-tit">Sábado 19 de diciembre</div><p class="sm mut p-clima"${T.banda ? ` style="color: ${T.bandaT2}"` : ''}>${IC.sol(16)}<span>24° y despejado. Atardece a las 18:02.</span></p></div></div><span class="velo"></span></div>
+<div class="fondo" aria-hidden="true">${alcance(T)}<div class="p-cab"${T.banda ? ` style="background: ${T.banda}; color: ${T.bandaT}"` : ''}><div><div class="dsp p-tit">${DiaLargo}</div><p class="sm mut p-clima"${T.banda ? ` style="color: ${T.bandaT2}"` : ''}>${IC[climaIc](16)}<span>${climaTxt}</span></p></div></div><span class="velo"></span></div>
 <section class="hj" role="dialog" aria-label="Reservación de ${esc(quien)}">
   <span class="asa"></span>
   <div class="hj-x"><button class="ib" type="button" aria-label="Cerrar">${IC.equis(20)}</button></div>
@@ -85,8 +86,8 @@ ${navTel('reservas')}
 <header class="bar p-sub"><button class="ib" type="button" aria-label="Volver a hoy">${IC.izq(22)}</button><span class="p-sub-t">Resumen de servicio</span><button class="ib" type="button" aria-label="Imprimir">${IC.imprimir(20)}</button></header>
 <main class="p-doc">
   <div>
-    <h1 class="dsp p-tit">Sábado 19 de diciembre</h1>
-    <p class="sm mut p-clima">${IC.sol(16)}<span>24° y despejado. Atardece a las 18:02.</span></p>
+    <h1 class="dsp p-tit">${DiaLargo}</h1>
+    <p class="sm mut p-clima">${IC[climaIc](16)}<span>${climaTxt}</span></p>
   </div>
   <div class="p-va">
     <div class="van"><span class="fig van-n">${hoy.esperadas}</span><span class="van-t">personas esperadas</span></div>

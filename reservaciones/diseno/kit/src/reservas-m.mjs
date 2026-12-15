@@ -2,6 +2,8 @@
 import { C, IC, TIPO, esc, pulso, mesas } from './kit.mjs';
 import { vivas, walkins, bins, hoy, semana, filasMesas, porTipo, avisos, breve, LIBRES, AHORA } from './datos.mjs';
 import { barraM, pieM, acordeon } from './comun.mjs';
+import { DiaLargo, reloj, climaTxt, climaIc } from './dia.mjs';
+import { siguienteV, siguienteU } from './dice.mjs';
 import { css as cssD, ESTADO, historia, notas, yaDebian, despues, enMesa, hechas, personas, bloqueSemana, bloqueMeses, bloqueAnt } from './reservas-d.mjs';
 
 export const css = cssD + `
@@ -88,8 +90,8 @@ export const html = `<div class="pg movil">
 ${barraM()}
 <section class="m-banda" aria-label="El día">
   <div>
-    <div class="m-clima">${IC.sol(17)}<span>24° y despejado. Atardece a las 18:02.</span></div>
-    <div class="m-titulo"><h1 class="m-titulo-t bodoni">Sábado 19 de diciembre</h1><button class="m-titulo-b" type="button" aria-label="Elegir otra fecha">${IC.abajo(22)}</button></div>
+    <div class="m-clima">${IC[climaIc](17)}<span>${climaTxt}</span></div>
+    <div class="m-titulo"><h1 class="m-titulo-t bodoni">${DiaLargo}</h1><button class="m-titulo-b" type="button" aria-label="Elegir otra fecha">${IC.abajo(22)}</button></div>
   </div>
   <div class="m-dias" role="group" aria-label="Días de esta semana">
     ${semana.map((d) => `<button class="m-dia${d.hoy ? ' m-dia-on' : ''}" type="button"${d.hoy ? ' aria-pressed="true"' : ''}><span class="m-dia-d">${d.hoy ? 'Hoy' : d.d} ${d.n}</span><span class="m-dia-n cif tab">${d.res}</span></button>`).join('\n    ')}
@@ -102,7 +104,7 @@ ${barraM()}
     <div class="m-fila"><span>Ya llegaron</span><span class="m-fila-v cif tab">${hoy.llegaron} <span class="m-fila-u">de ${hoy.esperadas}</span></span></div>
     <div class="m-fila"><span>En mesa ahora</span><span class="m-fila-v cif tab">${hoy.enMesa} <span class="m-fila-u">en ${hoy.mesasEnMesa} mesas</span></span></div>
     <div class="m-fila"><span>Por llegar con reservación</span><span class="m-fila-v cif tab">${hoy.porLlegar} <span class="m-fila-u">en ${hoy.reservasPorLlegar} mesas</span></span></div>
-    <div class="m-fila" style="padding-bottom: 0"><span>Siguiente llegada</span><span class="m-fila-v cif tab">13:30 <span class="m-fila-u">ahora, 12 personas</span></span></div>
+    <div class="m-fila" style="padding-bottom: 0"><span>Siguiente llegada</span><span class="m-fila-v cif tab">${siguienteV} <span class="m-fila-u">${siguienteU}</span></span></div>
   </div>
   <div>
     <div class="m-sub">Llegadas cada media hora</div>
@@ -126,7 +128,7 @@ ${barraM()}
     <div class="m-tipos">${porTipo.map((x) => `<span class="m-tipo"><span class="sw" style="background: ${TIPO[x.k][1]}"></span>${TIPO[x.k][0]} ${x.p}</span>`).join('')}</div>
     <div role="list">
 ${filas(yaDebian)}
-      <div class="m-ahora">${IC.luna(15)}<span>Ahora, 13:40</span><span class="ahora-l"></span></div>
+      <div class="m-ahora">${IC.luna(15)}<span>Ahora, ${reloj}</span><span class="ahora-l"></span></div>
 ${filas(despues)}
       <h3 class="m-grupo">En mesa<span class="grupo-n">${enMesa.length} con reservación, ${personas(enMesa)} personas</span></h3>
 ${filas(enMesa)}

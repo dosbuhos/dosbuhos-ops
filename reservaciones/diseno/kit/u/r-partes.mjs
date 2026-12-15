@@ -1,6 +1,7 @@
 // Reservas, final version: the parts both the phone and the desktop use (the day's header, the booking card and row,
 // the booking sheet, the pre-shift brief).
 import { IC, esc, chip, tipo, pulso, TIPOS } from './base.mjs';
+import { diaLargo, reloj } from '../src/dia.mjs';
 import { vivas, urgentes, tranquilas, enMesa, atendidas, personas, avance, hoy, bins, LIBRES, porHora, otrosDias, sinReservaEnMesa, AHORA } from './r-datos.mjs';
 
 export const cssR = (T) => `
@@ -106,7 +107,7 @@ export function ficha(T, r, { pc = false } = {}) {
   const filas = []; for (let i = 0; i < contacto.length; i += 2) filas.push(contacto.slice(i, i + 2));
   const s = (e, v) => `<div class="fi-s"><span class="eti">${e}</span>${v}</div>`;
   return `<div class="fi">
-  <div class="fi-cab"><span class="fi-cu"><span class="fig fi-hora">${r.hora}</span><span class="sm mut">hoy, sábado 19 de diciembre</span></span>${chip(r.st.c)}</div>
+  <div class="fi-cab"><span class="fi-cu"><span class="fig fi-hora">${r.hora}</span><span class="sm mut">hoy, ${diaLargo}</span></span>${chip(r.st.c)}</div>
   <h2 class="dsp fi-nom">${esc(r.nombre)}</h2>
   <div class="fi-meta"><span><span class="fig${r.personas >= 6 ? ' gr' : ''}">${r.personas}</span> personas</span><span class="neg tab">Mesa ${r.mesa}</span>${tipo(T, r.tipo)}</div>
   ${u?.hacer ? `<div class="fi-ur"><span class="fi-ur-i">${IC.alerta(18)}</span><p>${u.por} <b>${u.hacer}</b></p></div>` : ''}
@@ -219,7 +220,7 @@ export function mesasHora(T, { ancho = 96 } = {}) {
     return `<span class="ms-b" style="${st}; ${tinte}"><span class="ms-n">${esc(r.apellido)}, ${r.personas}</span></span>`; };
   const ahora = x(AHORA).toFixed(2), eje = `<span class="ms-e" style="width: ${ancho}px"></span>`;
   return `<div class="ms" style="min-width: 800px" role="img" aria-label="Mesas por hora, de 10:00 a 19:00. Libres ahora: ${LIBRES.map(([m, h]) => `${m} hasta las ${h}`).join(', ')}">
-  <div class="ms-f">${eje}<div class="ms-hh" style="height: 24px"><span class="ms-aht tab" style="left: ${ahora}%">ahora, 13:40</span></div></div>
+  <div class="ms-f">${eje}<div class="ms-hh" style="height: 24px"><span class="ms-aht tab" style="left: ${ahora}%">ahora, ${reloj}</span></div></div>
   <div class="ms-f">${eje}<div class="ms-hh">${[10, 11, 12, 13, 14, 15, 16, 17, 18].map((h, i) => `<span class="ms-hl tab" style="left: ${(i * 11.1111).toFixed(2)}%">${h}:00</span>`).join('')}<span class="ms-ah" style="left: ${ahora}%"></span></div></div>
   ${MESAS.map((f, i) => `${i && area(f.mesa) !== area(MESAS[i - 1].mesa) ? '<div class="ms-gap"></div>' : ''}<div class="ms-f"><span class="ms-e tab" style="width: ${ancho}px">${f.mesa}${libres.has(f.mesa) ? '<span class="ms-lb">libre</span>' : ''}</span><div class="ms-p">${f.bloques.map(bloque).join('')}<span class="ms-ah" style="left: ${ahora}%"></span></div></div>`).join('\n  ')}
 </div>`;
