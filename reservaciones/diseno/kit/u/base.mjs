@@ -190,7 +190,8 @@ export function pulso(T, { w, h, bins, ahora, cada = 1, fondo }) {
 }
 
 // The first proposal's beige ground (flat, thin rules) for the hybrid; `banda` is its dark header.
-TEMA.beige = { ...TEMA.claro, pagina: '#f6f4ee', hoja: '#f6f4ee', hoja2: '#efece3', hoja3: '#e6e1d5', raya: '#dcd6c8', raya2: '#c9c2b2', banda: '#444340', bandaT: '#f1ecdf', bandaT2: '#c9c4b7' };
+// The hybrid's kinds wear the first proposal's colours on every screen and device (Eric, 15 Dec 2026): teal, plum, ochre, brick.
+TEMA.beige = { ...TEMA.claro, pagina: '#f6f4ee', hoja: '#f6f4ee', hoja2: '#efece3', hoja3: '#e6e1d5', raya: '#dcd6c8', raya2: '#c9c2b2', banda: '#444340', bandaT: '#f1ecdf', bandaT2: '#c9c4b7', tipo: { restaurante: '#008c99', visita: '#7d5a9c', cata: '#bd8312', picnic: '#b8583c' } };
 const lumi = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const razon = (a, b) => { const [x, y] = [lumi(a), lumi(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 /** The ink that reads best on a fill: the theme's text colour or its sheet colour. */

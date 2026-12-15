@@ -14,6 +14,9 @@ height, no pixel different.
 
 Two changes since: the hour labels of the phone day chart went from 11 to 12 px (the one frame that changed to the
 eye, republished on the canvas), and the guest card wraps a long address instead of widening the page (no frame changed).
+A third change, on 15 Dec: the kinds of reservation (Restaurante, Visita guiada, Degustación, Picnic) wear the same four
+colours on every screen and device (teal, plum, ochre, brick); the phone, the Mesas page and the tours line in Ventas had
+another set. Seven frames changed colour only and were republished.
 After any change to the kit's styles, `node comp-refs.mjs` in `kit/` says which frames still equal their reference.
 
 Do not edit a reference by hand. A reference changes only when the canvas changes and Eric approves it; then it is

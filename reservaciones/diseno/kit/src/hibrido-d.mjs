@@ -13,7 +13,7 @@ import { de } from '../u/r-datos.mjs';
 import { enLineaU } from './unido.mjs';
 
 // The first proposal's beige ground instead of the final version's white sheets: flat, with thin rules.
-export const BEIGE = { ...TEMA.claro, pagina: C.pagina, hoja: C.pagina, hoja2: C.suave, hoja3: '#e6e1d5', raya: '#dcd6c8', raya2: '#c9c2b2' };
+export const BEIGE = { ...TEMA.claro, pagina: C.pagina, hoja: C.pagina, hoja2: C.suave, hoja3: '#e6e1d5', raya: '#dcd6c8', raya2: '#c9c2b2', tipo: { restaurante: C.teal, visita: C.ciruela, cata: C.ocre, picnic: C.ladrillo } };
 const T = BEIGE, QUIEN = 'Ricardo Montiel';
 // The final version's sheet, with its own styles written onto each element so the two kits never meet.
 const FUERA = [/^body\b/, /^\*/, /^h1\b/, /^button\b/, /^a\b/, /^table\b/, /^svg\b/, /^\.t tbody tr:last-child/, /^\.t \.u\b/];
