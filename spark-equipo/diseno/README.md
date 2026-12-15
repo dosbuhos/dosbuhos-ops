@@ -12,7 +12,7 @@ where a file says so.
 
 | Folder | What it is |
 |---|---|
-| `kit/` | The Python that drew every frame of the canvas (`lib.py`, `fl.py`: the parts; `fp*.py`, `fq.py`, `ff.py`: phone screens and forms; `fd*.py`, `fe.py`, `fc.py`, `fs.py`: computer screens and states; `desk.py`, `phone.py`, `r2.py`, `r3.py`: parts from earlier rounds still in use; `fb.py`: the "who sees what" board). `marcos.py` lists the 118 app screens by frame name. The sample is invented: no real customer or figure. |
+| `kit/` | The Python that drew every frame of the canvas (`fv.py`: the screens that already take their data; `lib.py`, `fl.py`: the parts; `fp*.py`, `fq.py`, `ff.py`: phone screens and forms; `fd*.py`, `fe.py`, `fc.py`, `fs.py`: computer screens and states; `desk.py`, `phone.py`, `r2.py`, `r3.py`: parts from earlier rounds still in use; `fb.py`: the "who sees what" board). `marcos.py` lists the 118 app screens by frame name. The sample is invented: no real customer or figure. |
 | `ref/` | The 118 screens as pages that stand on their own, with their fonts: the references. `marcos.json` lists them (frame, phone or computer, width, height, round, title, and `sustituido_por` when a stage 0 frame replaced a Final one). |
 | `comparar/` | The checks. |
 | `../public/n/` | The new app. `kit/*.js` is the kit converted to JavaScript, `spark.css` the one stylesheet, `fonts/` the same font files as `ref/fonts/`. |
@@ -59,8 +59,18 @@ truth of an empty list) and `public/n/kit/datos.js` (the state outlines and the 
   in `marcos.json`, read from its own markup by `kit/exporta.py`). The rest of a sample screen does nothing yet;
 - `#/marco/<frame>` one screen with the exact geometry of its reference, which is what `comparar/app.mjs` measures.
 
-Today every screen is painted from the canvas sample. A screen is done when its data comes from `/api/*` and, fed the
-sample in that shape, it still equals its frame.
+A screen is done when its data comes from `/api/*` and, fed the sample in that shape, it still equals its frame. The
+recipe, screen by screen:
+
+1. In `kit/fv.py` the screen becomes a function of its data, with the canvas sample as the default of its argument, and
+   `kit/marcos.py` draws the frame from it. Run `exporta.py`: no reference may change (`git status`). Run `convierte.py`.
+2. In `public/n/vivo.js` a pure function turns what `/api/data` answers into that data. Everything a person typed is
+   escaped there. Its tests, with an invented model, are in `test/vivo.test.js`.
+3. In `public/n/app.js` the screen gets its route in `VIVAS`. The walk leads to it instead of its sample.
+4. Look at it with an invented model (`DATOS=<file.json> SERVIR=1 node comparar/app.mjs`), then live with real data, and
+   compare its numbers with today's app.
+
+Wired so far: Tareas on the phone (`#/tareas`), read only. Everything else is still the canvas sample.
 
 ## Known debts
 

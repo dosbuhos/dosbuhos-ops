@@ -62,19 +62,6 @@ export function menu(role = 'rep', e0 = false) {
   return [e0 ? 'Menú Más, etapa 0' : 'Menú Más, final', p_sheet('Más', inner, (role === 'rep') ? 330 : 250)];
 }
 
-export function tareas() {
-  const band = p_band([p_tabs(['Inicio', 'Tareas'], 'Tareas'), p_stats(p_stat('Por hacer', '38', '4 son de prioridad alta. Esta semana: 7.', undefined, undefined, undefined, true) + p_stat('Vencidas', '1', 'La semana pasada: 2.', undefined, undefined, 'r') + p_stat('Hechas a tiempo en diciembre', '4 de 5', undefined, 80))]);
-  const chips = p_chips([['Por hacer', 38, MUTED], ['Alta', 4, ACC], ['Vencidas', 1, RED], ['Hechas', 5, GRN]], 'Por hacer');
-  const venc = p_block('Vencidas', 1, p_check('Pasar tus clientes a tu correo de la bodega', 'De Eric · era para el lunes 14', 'Vencida 2 días', 'r', undefined, undefined, false));
-  function grp(t, n) {
-    return `<h2 style="font-size: 14px; font-weight: 700; color: ${MUTED}; padding: 16px 0 0; display: flex; justify-content: space-between;">${t}`
-    + `<span class="num">${n}</span></h2>`;
-  }
-  const lst = '<div style="padding: 0 16px;">' + grp('Vence hoy', 1) + p_check('Enviar cotización a Casa Olmo', 'De Eric · 12 cajas de Rosado para eventos', 'Hoy', 'a', undefined, camp('Seguimientos vencidos')) + grp('En siete días', 5) + p_check('Nube Baja: propuesta de carta de invierno', 'De Eric · Diane revisa los vinos antes de enviar', 'Vie 18', 'n', 'Alta', camp('Crecer 2027')) + p_check('Lista de 15 restaurantes de lujo en San Miguel', 'De Eric · nombre, comprador y si ya nos conocen', 'Vie 18', 'n', 'Alta', camp('Crecer 2027')) + p_check('Proponer 2 fechas fijas de capacitación en enero', 'De Eric', 'Sáb 19', 'n', undefined, camp('Plan Q1 2027')) + p_check('Llamar a 2 cuentas cerca de la bonificación del 8%', 'De Eric · Fonda Ámbar y Rosa de Sal', 'Lun 21', 'n', undefined, camp('Bonificación 8%')) + p_check('Querétaro: 10 restaurantes para invitar a la bodega', 'De Eric · para la comida de enero', 'Mar 22', 'n', 'Alta', camp('Crecer 2027')) + grp('Después', 31) + p_check('Completar el directorio de tus cuentas', 'De Eric · teléfono, correo y comprador de cada una', 'Lun 28', 'n', 'Baja') + p_check('Proponer 2 viajes de venta para el primer trimestre', 'De Eric · destino, fechas y a quién vas a ver', 'Lun 28', 'n', undefined, camp('Plan Q1 2027'), false) + p_link('Ver las 29 restantes') + '</div>';
-  const body = p_top() + band + chips + p_hint('Por fecha. Las de prioridad alta llevan la etiqueta Alta.') + venc + lst + p_foot('Inicio', undefined, 'Nueva tarea');
-  return ['Tareas del vendedor, final', body];
-}
-
 export function tarea() {
   const inner = sheet_head('Tarea de Eric · Crecer 2027', 'Nube Baja: propuesta de carta de invierno') + (`<div style="padding: 12px 16px 0; display: flex; flex-direction: column; gap: 16px;">\n<p>Proponer 4 vinos para la carta de invierno, con precio por botella y por copa. Diane revisa antes de enviar.</p>\n<div style="border-top: 1px solid `
     + `${RULE};">${p_kv('Para cuándo', 'Viernes 18 dic', 'En 2 días', undefined, AMB)}`

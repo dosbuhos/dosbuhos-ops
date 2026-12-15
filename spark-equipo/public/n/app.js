@@ -5,10 +5,13 @@
 //   #/ver/<frame>     one screen as the app shows it (full width on a phone); the bar, the page tabs, the plus and
 //                     the "Más" sheet lead from one sample screen to the next (ruta.js)
 //   #/marco/<frame>   one screen with the exact geometry of its reference frame: what diseno/comparar measures
+//   #/tareas          a screen on real data (VIVAS below lists them): the same kit code, fed what /api/data answers
 import { PHONES, DESKS } from './kit/marcos.js';
 import { BASE, CHEV } from './kit/fl.js';
 import { ic, logo, serif_h1 } from './kit/lib.js';
-import { aEleccion, aHoja, aPestana, aSeccion, enHoja, enOrden, inicio } from './ruta.js';
+import { tareas_tel } from './kit/fv.js';
+import { aEleccion, aHoja, aPestana, aSeccion, enHoja, enOrden, inicio, sinCuenta } from './ruta.js';
+import { datos, quien, tareasTel } from './vivo.js';
 
 // title, root style and body of a computer page as the kit's ddoc returns it
 const PAG = /<title>(.*?)<\/title>[\s\S]*?<\/helmet>\n<div style="([^"]*)">\n([\s\S]*)\n<\/div>\n<\/x-dc>/;
@@ -34,17 +37,45 @@ function lista() {
     + `<section class="gal-banda"><p class="k">Solo la ves tú</p>${serif_h1('Pantallas aprobadas', 27)}`
     + '<p class="t">Cada pantalla del lienzo, pintada por la app nueva con los datos de ejemplo. La barra, las pestañas, el más y el menú Más ya llevan de una pantalla a otra; lo demás todavía no responde ni lee los datos reales. El equipo sigue en la app de hoy.</p>'
     + '<a href="#/">Recorrer la app desde Inicio</a><a href="../">Abrir la app de hoy</a></section>'
+    + `<section class="gal-sec"><h2>Con tus datos <small>${Object.keys(VIVAS).length} de ${vivos.length}</small></h2>${Object.entries(VIVAS).map(([r, v]) => `<a class="fila" href="${r}"><span>${v.nombre}</span>${ic('right', 18, CHEV)}</a>`).join('')}</section>`
     + grupos.map(([t, n]) => { const g = vivos.filter((m) => m.tipo === t); return `<section class="gal-sec"><h2>${n} <small>${g.length} pantallas</small></h2>${g.map(fila).join('')}</section>`; }).join('')
     + '</div>';
 }
 
 const esTel = () => !matchMedia('(min-width: 900px)').matches;
+
+// The screens that already read real data. Each stands for a frame (so the walk knows where it is), is painted by the
+// kit's screen fed by its function of vivo.js, and keeps what the person chose on it (est). `comp`: the sample shown on
+// the computer while only the phone's version is wired.
+const VIVAS = {
+  '#/tareas': { nombre: 'Tareas, en el teléfono', marco: 'f_p_tareas', comp: 'f_d_tareas', pinta: (D, est) => tareas_tel(tareasTel(D, est))[1] },
+};
+const REAL = Object.fromEntries(Object.entries(VIVAS).map(([ruta, v]) => [v.marco, ruta]));
+let viva = null, est = {};
+
+async function pintaViva(v, desdeArriba) {
+  if (!esTel()) { location.replace(`#/ver/${v.comp}`); return; }
+  let D;
+  try { D = await datos(); } catch (e) {
+    app.innerHTML = `<div style="${BASE} min-height: 100dvh; padding: 28px 16px;"><p style="font-weight: 700; font-size: 17px;">No se pudo cargar.</p>`
+      + `<p style="color: #655f56; margin-top: 4px;">${e.status === 401 || e.status === 403 ? 'Entra por el Hub: apps.dosbuhos.com.' : 'Revisa tu conexión e inténtalo otra vez.'}</p>`
+      + '<p style="margin-top: 14px;"><a href="" style="font-weight: 650;">Reintentar</a></p></div>';
+    return;
+  }
+  rol = quien(D.yo).rol; actual = { ...POR.get(v.marco), rol };
+  doc.className = 'vista tel';
+  document.title = `${v.nombre.split(',')[0]} · Spark`;
+  app.innerHTML = `<div class="marco" style="${BASE} width: 100%; min-height: 100dvh; display: flex; flex-direction: column; position: relative;">\n${v.pinta(D, est)}\n</div>`;
+  if (desdeArriba) scrollTo(0, 0);
+}
 let actual = null;      // the frame in view, when one is
 // Whose app is being walked: Dirección's or a rep's. Set by the screen the walk starts from (the first one, or one picked
 // from the list); taps keep it, also across the screens drawn for one role only.
 let rol = 'dir', fijaRol = true;
 
-function pinta() {
+async function pinta() {
+  viva = VIVAS[location.hash] || null;
+  if (viva) { est = {}; await pintaViva(viva, true); doc.dataset.listo = location.hash; return; }
   if (!/^#\/(marco|ver|pantallas)\b/.test(location.hash)) { location.replace(`#/ver/${inicio(MARCOS, esTel()).marco}`); return; }
   const [, modo, cual] = location.hash.match(/^#\/(marco|ver)\/([\w-]+)$/) || [], m = POR.get(cual);
   actual = m && modo === 'ver' ? m : null;
@@ -67,8 +98,13 @@ function toca(e) {
   if (e.target.closest('.fila')) fijaRol = true;
   if (!enMarco || !actual) return;
   const yo = { ...actual, rol };
+  if (viva) {      // what a tap changes on a live screen: the filter that is on, or how much of a long list shows
+    const v = e.target.closest('button, a'), t = v ? v.textContent.replace(/\s+/g, ' ').trim() : '';
+    if (v && v.tagName === 'BUTTON' && !v.closest('nav, header') && v.parentElement.querySelector(':scope > [aria-pressed="true"]')) { est.filtro = sinCuenta(t); return pintaViva(viva); }
+    if (v && v.tagName === 'A' && /^Ver las? /.test(t)) { est.todas = true; return pintaViva(viva); }
+  }
   const b = e.target.closest('button, a'); if (!b) return;
-  const etiqueta = b.getAttribute('aria-label') || '', texto = b.textContent.replace(/\s+/g, ' ').trim(), ir = (m) => { if (m && m.marco !== actual.marco) location.hash = `#/ver/${m.marco}`; };
+  const etiqueta = b.getAttribute('aria-label') || '', texto = b.textContent.replace(/\s+/g, ' ').trim(), ir = (m) => { if (m && m.marco !== actual.marco) location.hash = (esTel() && REAL[m.marco]) || `#/ver/${m.marco}`; };
   if (etiqueta === 'Cerrar' || etiqueta === 'Cerrar sin guardar' || (b.tagName === 'A' && b.querySelector('path[d="M15 6l-6 6 6 6"]'))) return history.back();
   if (b.closest('nav[aria-label="Secciones"], header nav')) return ir(aSeccion(MARCOS, yo, texto));
   if (etiqueta === 'Más secciones') return ir(aHoja(MARCOS, yo, 'Más'));

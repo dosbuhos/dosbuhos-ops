@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buzon, corta, dias, esc, fechaCorta, masDias, quien, tareasTel } from '../public/n/vivo.js';
+import { tareas_tel, TAREAS_TEL } from '../public/n/kit/fv.js';
+
+// What the app reads from /api/data, turned into what a screen of the kit takes. The tasks here are invented.
+const t = (id, persona, vence, mas = {}) => ({ id, persona, titulo: `Tarea ${id}`, detalle: '', cuenta: '', lote: '', vence, estado: 'pendiente', nota: '', hecha_fecha: '', creada_por: 'Eric', ...mas });
+const D = (yo, tareas, preguntas = []) => ({ hoy: '2026-12-16', yo, tareas, preguntas });
+const REP = { admin: false, dueno: false, persona: 'José Luis', nombre: 'José Luis' }, DIR = { admin: true, dueno: true, persona: null, nombre: 'Tito Alba' };
+const T = [t(1, 'José Luis', '2026-12-14', { titulo: 'Pasar <clientes> & "correos"' }), t(2, 'José Luis', '2026-12-16', { lote: 'Seguimientos vencidos', detalle: '12 cajas de Rosado para eventos' }),
+  t(3, 'José Luis', '2026-12-18'), t(4, 'José Luis', '2026-12-23'), t(5, 'José Luis', '2026-12-28'), t(6, 'José Luis', '2026-12-29'), t(7, 'José Luis', '2027-01-12'), t(8, 'Carlos', '2026-12-10'),
+  t(9, 'José Luis', '2026-12-05', { estado: 'hecha', hecha_fecha: '2026-12-04', nota: 'Visita agendada' }), t(10, 'José Luis', '2026-12-08', { estado: 'hecha', hecha_fecha: '2026-12-11', nota: 'Tarde' }),
+  t(11, 'José Luis', '2026-11-20', { estado: 'hecha', hecha_fecha: '2026-11-19' })];
+
+test('dates are days: no time zone moves one', () => {
+  assert.equal(masDias('2026-12-28', 7), '2027-01-04'); assert.equal(masDias('2027-03-01', -1), '2027-02-28'); assert.equal(dias('2026-12-16', '2026-12-14'), -2);
+  assert.equal(fechaCorta('2026-12-18', '2026-12-16'), 'Vie 18'); assert.equal(fechaCorta('2027-01-12', '2026-12-16'), '12 ene');
+  assert.equal(corta('  una   frase larga que no cabe en la línea  ', 20), 'una frase larga que…'); assert.equal(corta('corta', 20), 'corta');
+});
+
+test('a rep sees his own tasks, by date, with what each number says', () => {
+  const d = tareasTel(D(REP, T));
+  assert.deepEqual(d.banda, [['Por hacer', '7', 'Esta semana: 4.', null, null], ['Vencidas', '1', 'La semana pasada: 1.', null, 'r'], ['Hechas a tiempo en diciembre', '1 de 2', '', 50, null]]);
+  assert.deepEqual(d.filtros, [['Por hacer', 7, 'n'], ['Alta', 0, 'acc'], ['Vencidas', 1, 'r'], ['Hechas', 2, 'g']]);
+  assert.deepEqual(d.vencidas.map((x) => [x.k, x.cuando, x.tono, x.sub]), [[1, 'Vencida 2 días', 'r', 'De Eric · era para el lunes 14']]);
+  assert.deepEqual(d.grupos.map(([n, c, L]) => [n, c, L.map((x) => x.k)]), [['Vence hoy', 1, [2]], ['En siete días', 2, [3, 4]], ['Después', 3, [5, 6]]]);
+  assert.equal(d.resto, 'Ver la restante'); assert.equal(tareasTel(D(REP, T), { todas: true }).resto, '');
+  assert.deepEqual([d.grupos[0][2][0].cuando, d.grupos[0][2][0].tono, d.grupos[0][2][0].sub, d.grupos[0][2][0].campana], ['Hoy', 'a', 'De Eric · 12 cajas de Rosado para eventos', 'Seguimientos vencidos']);
+  assert.equal(d.grupos[1][2][0].cuando, 'Vie 18');
+});
+
+test('what a person typed is escaped before it reaches the page', () => {
+  const d = tareasTel(D(REP, T)), html = tareas_tel(d)[1];
+  assert.equal(d.vencidas[0].titulo, 'Pasar &lt;clientes&gt; &amp; &quot;correos&quot;');
+  assert.ok(html.includes('aria-label="Marcar hecha: Pasar &lt;clientes&gt; &amp; &quot;correos&quot;"') && !html.includes('<clientes>'));
+  assert.ok(html.includes('data-k="1"'), 'a real row says which task it is');
+  assert.equal(esc(null), ''); assert.equal(esc("a'b"), 'a&#39;b');
+});
+
+test('the filters, and Dirección sees the whole team with the owner on each row', () => {
+  assert.deepEqual(tareasTel(D(REP, T), { filtro: 'Hechas' }).grupos.map(([n, c, L]) => [n, c, L.map((x) => [x.k, x.cuando, x.tono])]), [['Hechas en diciembre', 2, [[10, 'Hecha Vie 11', 'a'], [9, 'Hecha Vie 4', 'g']]]]);
+  const v = tareasTel(D(REP, T), { filtro: 'Vencidas' }); assert.deepEqual([v.vencidas.length, v.grupos.length, v.resto], [1, 0, '']);
+  const dir = tareasTel(D(DIR, T));
+  assert.equal(dir.banda[0][1], '8'); assert.deepEqual(dir.vencidas.map((x) => x.sub), ['Carlos · era para el jueves 10', 'José Luis · era para el lunes 14']);
+  assert.equal(dir.banda[1][2], 'La semana pasada: 1.', 'task 10 was a day late a week ago');
+});
+
+test('who is signed in and the number on the bell', () => {
+  assert.deepEqual(quien(DIR), { rol: 'dir', etiqueta: 'Eric · Dirección' }); assert.deepEqual(quien(REP), { rol: 'rep', etiqueta: 'José Luis' });
+  const P = [{ para: 'José Luis', respuesta: '' }, { para: 'Carlos', respuesta: '' }, { para: 'José Luis', respuesta: 'Listo' }];
+  assert.equal(buzon(D(REP, [], P)), 1); assert.equal(buzon(D(DIR, [], P)), 2);
+});
+
+test('fed the sample, the screen is its frame; fed nothing, it still stands', () => {
+  assert.equal(tareas_tel(TAREAS_TEL)[1], tareas_tel()[1]);
+  const vacio = tareas_tel(tareasTel(D(REP, [])))[1];
+  assert.ok(vacio.includes('Por hacer') && !vacio.includes('Vencidas <'), 'no red block when nothing is late');
+});

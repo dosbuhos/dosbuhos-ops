@@ -134,10 +134,11 @@ export function p_block(title, n, rows, kind = 'r', note = '') {
     + `${chip(String(n), kind)}</h2>${nt}${rows}</section>`;
 }
 
-export function p_check(t, sub, due, k = 'n', p = 'Normal', tags = '', line = true, rule = RULE) {
+export function p_check(t, sub, due, k = 'n', p = 'Normal', tags = '', line = true, rule = RULE, key = '') {
+  const dk = key ? ` data-k="${py.str(key)}"` : '';
   const ring = (p === 'Alta') ? ACC : '#8d877b';
   const pr = (p === 'Alta') ? chip('Alta', 'acc') : (p === 'Baja') ? chip('Baja', 'n') : '';
-  return `<div style="display: flex; align-items: flex-start; gap: 6px; border-bottom: ${line ? '1px solid ' + rule : '0'}`
+  return `<div${dk} style="display: flex; align-items: flex-start; gap: 6px; border-bottom: ${line ? '1px solid ' + rule : '0'}`
     + `; padding: 8px 0;"><button type="button" aria-label="Marcar hecha: ${t}`
     + `" style="width: 44px; height: 44px; margin: -4px 0 0 -10px; border: 0; background: transparent; display: grid; place-items: center; flex: none;"><span style="width: 24px; height: 24px; border-radius: 50%; border: 2px solid `
     + `${ring}`

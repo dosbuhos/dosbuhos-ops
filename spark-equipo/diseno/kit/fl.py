@@ -180,10 +180,12 @@ def p_block(title, n, rows, kind='r', note=''):
             f'<h2 style="font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px;">{title} {chip(str(n), kind)}</h2>{nt}{rows}</section>')
 
 
-def p_check(t, sub, due, k='n', p='Normal', tags='', line=True, rule=RULE):
+def p_check(t, sub, due, k='n', p='Normal', tags='', line=True, rule=RULE, key=''):
+    # key: which record this row is, for the live app (data-k). The sample passes none, so no frame carries it.
+    dk = f' data-k="{key}"' if key else ''
     ring = ACC if p == 'Alta' else '#8d877b'
     pr = chip('Alta', 'acc') if p == 'Alta' else (chip('Baja', 'n') if p == 'Baja' else '')
-    return (f'<div style="display: flex; align-items: flex-start; gap: 6px; border-bottom: {"1px solid " + rule if line else "0"}; padding: 8px 0;">'
+    return (f'<div{dk} style="display: flex; align-items: flex-start; gap: 6px; border-bottom: {"1px solid " + rule if line else "0"}; padding: 8px 0;">'
             f'<button type="button" aria-label="Marcar hecha: {t}" style="width: 44px; height: 44px; margin: -4px 0 0 -10px; border: 0; '
             f'background: transparent; display: grid; place-items: center; flex: none;">'
             f'<span style="width: 24px; height: 24px; border-radius: 50%; border: 2px solid {ring}; display: block;"></span></button>'
