@@ -36,8 +36,8 @@
         { "binding": "DB", "database_name": "horizonte-melanie", "database_id": "4cbbb38a-3607-46bf-90f2-44087d41df8b", "migrations_dir": "migrations" }
       ],
       "vars": {
-        // Melanie's Google account(s) allowed to sign in, comma-separated. Empty until she confirms which one.
-        "OWNER_EMAIL": "",
+        // Melanie's Google account(s) allowed to sign in, comma-separated. Her personal Gmail.
+        "OWNER_EMAIL": "galeriaatelier@gmail.com",
         "OWNER_NAME": "Melanie", // name used in the assistant (MCP) instructions
         "APP_ORIGIN": "https://horizonte-melanie.dos-buhos.workers.dev",
         "GOOGLE_CLIENT_ID": "700169529332-h8g8o6bgvmu96jq77e70da5v51r2oojn.apps.googleusercontent.com" // same Horizonte OAuth client
