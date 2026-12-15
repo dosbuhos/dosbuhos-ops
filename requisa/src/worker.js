@@ -195,7 +195,10 @@ export default {
 
     const yo = await quien(request, env);
     if (!yo) return mal('Entra por el Hub', 401);
-    const body = request.method === 'POST' || request.method === 'PUT'
+    // Only read a body as JSON when it says it is JSON. This used to run on every POST and PUT, which
+    // consumed the zip on its way to R2: the upload then hung with the stream already spent.
+    const esJson = (request.headers.get('content-type') || '').includes('application/json');
+    const body = esJson && (request.method === 'POST' || request.method === 'PUT')
       ? await request.json().catch(() => ({})) : {};
 
     try {
@@ -219,8 +222,12 @@ export default {
       if (p === '/api/ingesta/archivo' && request.method === 'PUT') {
         if (!yo.dueno) return mal('Solo dirección sube el dump', 403);
         const key = `dump-${Date.now()}.zip`;
-        await env.DUMPS.put(key, request.body);
-        return json({ key });
+        // Buffered rather than streamed: through the Hub's proxy the body arrives without a length,
+        // and R2 needs one. A dump slice is a few MB, so holding it is cheap and removes the ambiguity.
+        const bytes = await request.arrayBuffer();
+        if (!bytes.byteLength) return mal('Llegó vacío el archivo');
+        await env.DUMPS.put(key, bytes);
+        return json({ key, bytes: bytes.byteLength });
       }
       if (p === '/api/ingesta/procesar' && request.method === 'POST') {
         if (!yo.dueno) return mal('Solo dirección procesa el dump', 403);
