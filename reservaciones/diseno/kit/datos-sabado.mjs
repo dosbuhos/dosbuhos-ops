@@ -1,6 +1,10 @@
 // Made-up bookings for one busy Saturday in mid-service (19 Dec 2026, 13:40), used for BOTH the "before" capture of
 // today's app (loaded into the local databases) and the "after" mock-ups. Every person here is invented.
 export const DIA = '2026-12-19', AHORA = '13:40';
+// Today's date: the day on screen here. Another one when the page shows a day already served or a day ahead.
+export const HOY = DIA;
+// Whether today is a day without service (Monday, Tuesday): the page then opens on the next day with service.
+export const CERRADO = false;
 const ms = (f, hhmm) => Date.parse(`${f}T${hhmm}:00-06:00`);
 // hora, personas, nombre, apellido, mesa, origen, estado, { id: OpenTable's confirmation number; creada, confirmada: when it
 // was booked and confirmed, local time; llego, sentado, salio; tel, correo, ocasion, pide, nota; exp: the prepaid experience
@@ -33,8 +37,11 @@ export const SELECCION = '2110448873';
 export const SELECCION_TEL = '2110444391';
 // Tables seated with no reservation so far: [hora, personas, mesa, salió?]
 export const WALKINS = [['10:40', 2, 'M1', '11:55'], ['11:20', 4, 'M3', '13:05'], ['11:45', 2, 'ARC1', '13:20'], ['12:10', 3, 'M7', null], ['12:25', 2, 'PIR1', null], ['12:50', 2, 'PIR2', null], ['13:05', 4, 'M3', null], ['13:15', 2, 'PIR3', null], ['13:25', 3, 'ARC4', null]];
+// On a day already served, the people who came as Parrot counts them: { total, conReserva, sinRest, sinTours }. null today.
+export const VINIERON = null;
 // What the day brings besides its bookings. In the app the adapter fills the same names from /api/semana.
-// The weather at the winery: degrees now, the sky in a word, the kit's icon for it (sol, nube, solnube), sunset.
+// The weather at the winery: degrees now (the day's high on another day), the sky in a word, the kit's icon for it (sol,
+// nube, solnube), sunset; lluvia: the chance of rain in percent, for a day ahead.
 export const CLIMA = { grados: 24, cielo: 'despejado', icono: 'sol', atardece: '18:02' };
 // The days of this service week. res: people booked (today's comes from the bookings above); walk: people seated without a
 // booking; normal: a usual day of that weekday; sinRes: the walk-ins such a day still brings (today and later); muestras:

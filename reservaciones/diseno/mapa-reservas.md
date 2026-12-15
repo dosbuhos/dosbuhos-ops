@@ -91,11 +91,73 @@ Five phone frames, bottom row of the canvas (kit/src/mz-avisos.mjs). The names i
   Pulso account today (Hub users are management), so a device would be activated from a personal link, like the
   no-login lists. Decisions open: the timing, the backup, who sees the score, computer versions (not drawn).
 
+## Other days (15 Dec 2026): drawn, waiting for his OK
+
+The approved frames show one moment: a Saturday at 13:40. Eight more frames on the canvas (page Híbrido, the last row,
+"Otros días") show the day page in the states that Saturday cannot: `Dia-tel-cerrado`, `Dia-tel-pasado`,
+`Dia-tel-adelante`, `Dia-tel-vacio` and the same four on the computer. They are mock-ups, not references: nothing of
+them is in `ref/`, `cierre.json` or `unido/pulso.css`, and `app/dia.js` does not build them yet.
+
+Which day the page shows is today's rule (`diaElegido`, public/reservas.js), now in the adapter: a day without service
+is never shown unless something is booked on it; asked for one, the page lands on the next day with service that week,
+else on the last one before it. The state follows from the day on screen and today:
+
+- **Today has no service** (Mondays and Tuesdays, so the first thing the page shows two days a week). The page opens on
+  the next day with service, as a day ahead, and the band's first line says so: "Hoy no hay servicio. Abrimos mañana,
+  miércoles." ("Abrimos el miércoles." when it is not tomorrow).
+- **A day ahead.** The band: "Pronóstico: 22° y despejado." (rain is said from 30%), "40 personas esperadas el
+  miércoles", then what to get ready: Sin confirmar "5 de 7 reservaciones", Primera llegada, Hora fuerte, Mesas de 6 o
+  más. The chart is "Reservaciones cada media hora" against a usual day, with no "ahora". One list in time order; tabs
+  Todas, Sin confirmar, Confirmadas (and Canceladas on the computer). To resolve: the unconfirmed ones. The card keeps
+  its contact buttons.
+- **A day already served.** The band says who came, by Parrot's count: "40 personas vinieron", "21 con reservación y
+  19 sin reservación. Un miércoles normal son 34.", then Con reservación "21 en 6 mesas", Sin reservación "19 según
+  Parrot", No llegaron "1 reservación, 2 personas", Sin cerrar "2 reservaciones en OpenTable" (zero: "llegaron todos",
+  "todo quedó cerrado"). The chart is the arrivals, with "Reservó, sin llegada registrada" as the outline. One list with
+  what OpenTable ended up holding: Atendida with "salió 14:41", No llegó (red), Sin cerrar (amber, with "llegó 14:10"
+  when there is an arrival). Tabs: Todas, Atendidas, No llegaron, Sin cerrar, Canceladas; on the phone Todas, No
+  llegaron, Sin cerrar (five do not fit 390 px). Under the list, today's line: "Sin reservación, por Parrot: 15 personas
+  en mesas del restaurante y 4 boletos de visita guiada." To resolve: only what is still open in OpenTable. Its card has
+  no contact buttons, one button "Abrir en OpenTable", and says "Llegó y sigue abierta en OpenTable. Márcala como
+  atendida." or, with no arrival on record, "Sigue abierta en OpenTable y nadie marcó su llegada. Márcala como atendida
+  o como que no llegó." A day Parrot did not count says what today's page says for it, "15 personas en 3
+  reservaciones", with "Parrot no tiene el conteo de ese día: solo cuentan las reservaciones."
+- **Today, nobody booked yet.** The approved band with its own words for nothing ("Nadie ha reservado. Sin reservación
+  suelen llegar unas 15.", "Siguiente llegada: – nadie ha reservado"), today's message where the list goes ("Sin
+  reservaciones por ahora." with "Una reservación nueva tarda hasta 5 minutos en aparecer aquí." and the button "Nueva
+  reservación"; "No hubo reservaciones." on a day already served), and on the computer the panel on Por resolver with
+  today's words, "Nada por resolver hoy ni el resto de la semana."
+
+New in the day's input: `HOY` (today, when it is not the day on screen), `CERRADO` (today has no service), `VINIERON`
+(Parrot's count of a day already served: total, conReserva, sinRest, sinTours) and `CLIMA.lluvia`. `kit/src/dia.mjs`
+exports `MODO` (hoy, pasado, adelante); with it a booking of a past day is "Sin cerrar" where today it would be late,
+and one of a day ahead is never late. The page is `kit/src/mz-dias.mjs`, run on four made-up days
+(`kit/dias-de-muestra.mjs`: the sample's own week seen on Tuesday, on Thursday morning and on Saturday, and a quiet
+Thursday in January) by `kit/otro-dia.mjs`, which bundles the kit with another day's data.
+
+On the real days (`kit/otros-dias-reales.mjs`, run from a copy of the kit with its packages): each of the 15 service
+days as a day already served, as a day ahead or the day a closed Tuesday lands on, and as today with its bookings taken
+away. 45 pages build, land on the right day and state, and read right; painted at 390 and at 1440, 1366 and 1024 px
+(180 screens) nothing overflows or overlaps that the made-up days do not already do. Two things the real days say:
+
+- In the three weeks read, no booking of a past day was still open: OpenTable had closed every one as attended, no-show
+  or cancelled, some the next morning. "Sin cerrar" is then a state of the morning after, which is how the frame shows
+  it (Wednesday, seen on Thursday at 11:20). It also means "Atendida" on a past day often says that OpenTable closed the
+  booking by itself, not that someone marked the table: what the reminders above are for.
+- A past day with nothing marked and no count from Parrot has only its bookings to show. The page says so in words
+  (above) and counts the bookings; it does not say that nobody came.
+
+Decided to keep going, his to change: three tabs on the phone for a day already served; no contact buttons on its
+card; the closed day opens on the next day with service and not on an empty page; a day ahead lists "Sin confirmar"
+as its thing to resolve (the open question under "Real days" applies here too).
+
 ## Not drawn yet
 
-A day already served, a day ahead, a closed day, today before opening; a booking with no guest data yet; prepaid
-experiences that match no booking (`prepagos`); the "data is this fresh" line (`fresco`); the warning for days the feed
-does not cover (`incompleto`). Today's page shows each of these.
+For the other days: their Mesas view, the phone's Por resolver and summary sheets, and the guest sheet of a booking
+that is still open. For any day: a booking with no guest data yet; prepaid experiences that match no booking
+(`prepagos`); the warning for days the feed does not cover (`incompleto`); "N mesas en Parrot sin registro en
+OpenTable" (`sinRegistro`). Today's page shows each of these. Today before opening needs no frame: the approved page
+with nobody arrived, and "ahora" shows only from 10:00 to 19:00.
 
 ## Today's rules the new page keeps (public/app.js, public/reservas.js)
 
@@ -103,7 +165,8 @@ does not cover (`incompleto`). Today's page shows each of these.
   recorrido or tour, or the table starts with REC; cata if it says "degustación de 4" or cata; otherwise restaurante.
 - State (`estadoDe`): Cancelada, No llegó, Atendida, En mesa (seated and not gone), Sin cerrar (a past day, never closed),
   Confirmada, Sin confirmar. The frames add two for today: "Sin marcar" 15 minutes after the time with no mark, and
-  "llega ahora". The sample has no "No llegó" or "Sin cerrar": both need to be seen on a frame before building.
+  "llega ahora". "No llegó" and "Sin cerrar" are on the frames of a day already served (see "Other days"), waiting
+  for his OK.
 - Name (`nombreDe`): "Huésped sin nombre" when the guest has no name, "nombre sin dato" until the guest's data arrives.
 - Tables (`ocupacion`, `mesasDe`): from the seating time, or the booked time, to the leaving time or the usual stay;
   "M5+M6" is two tables; 15 minutes to reset a table (`RESET_MESA`).
@@ -122,11 +185,12 @@ Each needs a decision before the switch; the default is in brackets.
   the state frames use.]
 - The ✕ on each Por resolver item and "N ocultos hasta mañana, sin resolver. Ver". [Keep: drawn on Hibrido-tel-porresolver.]
 - "Nueva reservación" on the phone (the computer's top bar has it). [Keep: to draw.]
-- Empty days: "No hubo reservaciones." and "Sin reservaciones por ahora." [Keep the wording: to draw.]
+- Empty days: "No hubo reservaciones." and "Sin reservaciones por ahora." [Kept: drawn on Dia-tel-vacio and Dia-vacio.]
 - The tables timeline on the phone ("Mesas por hora"). [Asked: the phone's Mesas view is drawn as lists.]
 - Contact captured by the house (`contacto`: walk-ins and phone bookings with a phone or email), people Parrot counted
-  without a booking (`vinieron`, `sinRegistro`), the check matched to a visit (`cuenta`, money). [Not on the day frames;
-  check where each lands in Semana and Ventas before stage 2.]
+  without a booking (`vinieron`, `sinRegistro`), the check matched to a visit (`cuenta`, money). [`vinieron` is the band
+  of a day already served (see "Other days"). The others are not on the day frames; check where each lands in Semana
+  and Ventas before stage 2.]
 
 ## How the kit takes real data
 
@@ -141,10 +205,12 @@ The day's input, as the kit's sample file names it (`kit/datos-sabado.mjs`; the 
 | Name | What it is |
 | --- | --- |
 | `DIA`, `AHORA` | the date on screen and the clock, local time |
+| `HOY`, `CERRADO` | today's date, when it is not the day on screen, and whether today has no service |
+| `VINIERON` | on a day already served, Parrot's count of who came: total, with a booking, without one at the restaurant and on tours |
 | `RESERVAS` | one row per booking: time, people, name, surname, table, origin, state, and its details: confirmation number, when it was booked and confirmed, arrived, seated, left, phone, email, occasion, request, note, the prepaid experience by name, the card's country, visits and no-shows before today, the last visit, the last three visits |
 | `WALKINS` | tables seated without a booking: time, people, table, when they left |
 | `MESAS` | every table, in the floor's order |
-| `CLIMA` | degrees, the sky in a word, the icon, sunset |
+| `CLIMA` | degrees, the sky in a word, the icon, sunset, the chance of rain |
 | `SEMANA` | the days of the service week: booked, seated without booking, a usual day, walk-ins still expected, how many past days the usual figures average |
 | `NORMAL` | people arriving per half hour, 10:00 to 19:00, on a usual day of this weekday |
 | `LEIDO` | minutes since the reservations were read |
@@ -172,7 +238,11 @@ Rules written that no frame shows yet, so the wording is new and needs Eric's lo
 - Nobody booked: "Nadie ha reservado." in the service summary. The busiest hour is said as people say it ("las 2 de la tarde").
 - A booking made in another month says the month ("el sábado 28 de noviembre a las 10:00"); hours in a sentence drop
   the leading zero ("a las 8:12"); a visit in another year says the year.
-- A day with no bookings has no card: the panel is empty until that state is drawn.
+- A day with no bookings has no card: the panel shows Por resolver, "Nada por resolver hoy ni el resto de la semana."
+- A count of nothing stands alone: "Por llegar con reservación 0", "Degustación 0" above the list, never "0 en 0 mesas".
+- A diet is not called an allergy: "1 alergia o dieta" in the summary's line when a request is a diet (vegetarian,
+  vegan); "1 alergia" stays when every one is an allergy.
+- The other days' own wording is in "Other days", above.
 - From the real days (see below): "Ya llegó, a las 14:02"; "Sin mesa"; "Ya pasó su tiempo usual: lleva 2 h 59 min";
   "No hay nadie en mesa."; "No ha venido antes."; "No llegó 2 veces."; "Y uno más que ya nos conoce: Prieto."; the
   prepaid estimate "por hora."; singulars ("1 persona", "en 1 mesa", "1 grupo").
@@ -191,11 +261,16 @@ What the adapter decides, to review with the first real days:
 
 - The weather's words, from Open-Meteo's codes: despejado, casi despejado, medio nublado, nublado, niebla, llovizna,
   lluvia, tormenta. The degrees are this hour's on the day itself, the day's high otherwise. Rain has no icon of its own yet.
-- A day that is not today gets the same page as today with the clock as it is: wrong for a day already served and for a
-  day ahead. Those two states are still to draw; until then the adapter is for today.
+- Which day: asked for a day without service and with nothing booked, it answers for the next day with service that
+  week, else the last one before it (today's `diaElegido`). The answer says the day it took (`DIA`), today (`HOY`),
+  whether today has no service (`CERRADO`) and, for a day already served, Parrot's count (`VINIERON`).
+- `app/dia.js` still builds only the approved views, which are today's page. A day that is not today is drawn (see
+  "Other days") and waits for approval, so until then the shell paints another day with today's page: the states are
+  right (Sin cerrar, never "late" on a day ahead), the band is not.
+- In the week's days, a day already served carries who came with a booking by Parrot's count, where there is one.
 - A booking with no table says "Sin mesa". A walk-in with no seating time is left out (none in the real days). A step
-  of the visit marked on another day (a table closed the morning after) is read as not marked. A no-show is out of the
-  lists and counts, as today, and has no tab or line yet.
+  of the visit marked on another day (a table closed the morning after) is read as not marked. A no-show is out of
+  today's lists and counts, as in today's app; on a day already served it is a row, "No llegó", and a tab.
 - A guest with no name is "Huésped sin nombre", a booking whose guest data has not arrived "nombre sin dato" (today's
   wording). Phones are written as people read them (+52 415 555 0172, +1 646 555 0105).
 - Without gap E the tables are the ones of the day's own parties, so a table nobody booked or sat at is missing from
@@ -251,6 +326,8 @@ What broke on them, now rules in the kit (the 32 references did not change by a 
   all, "No ha venido antes."
 - The prepaid line says "por hora" when the payment was the only candidate, "por hora y personas" otherwise (today's).
 - An empty day has no scale to divide by (the arrivals chart, the summary's bars, the day chips).
+- A count of nothing stands alone, "0", never "0 en 0 mesas": the band's facts and the figures by type above the list
+  (`enCuantos` in `kit/src/dia.mjs`, `tipoV` in `kit/src/dice.mjs`).
 - On a phone the page is as wide as the phone (the frames are drawn at 390), and on a narrow one a card's status drops
   to the next line when a long table name (REC4+REC5) leaves no room: app-only rules at the end of `unido/pulso.css`.
 
@@ -263,12 +340,11 @@ Open, for Eric to decide (the default is what the code does now):
   earlier ones at all. Today's app says nothing in that case. [Left as approved.]
 - A 228-character note makes a row nine lines tall on the computer. The long-text frame (waiting for his OK) cuts it to
   two lines with the whole text in the card. [Not built until he approves it.]
-- "0 en 0 mesas" for an hour with no bookings in the summary. [Left.]
 
 Still not built: Por resolver follows only "sin confirmar" and "sin marcar"; today's other rules (a table double
 booked, the same guest twice, cancelled and rebooked, no table, a prepayment with no booking, the days ahead) come with
-that screen, which is waiting for approval. The page for a closed day, a day already served and a day ahead. Gaps A to
-E in the Worker.
+that screen, which is waiting for approval. The page for a closed day, a day already served and a day ahead is drawn
+and waits for approval too ("Other days"). Gaps A to E in the Worker.
 
 One more field the answer lacks, besides gaps A to D: the list of tables (E). The Mesas page and the free tables need
 every table, also those with nothing booked today; the API knows only the tables of the day's bookings. Take the tables

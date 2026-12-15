@@ -10,6 +10,7 @@ import { writeFileSync } from 'node:fs';
 import { servir, DISENO } from './servir.mjs';
 import { semanasReales, enElMomento, momento } from './dias-reales.mjs';
 import { adaptar } from '../app/adaptar.js';
+import { medir } from './medir.mjs';
 await import('../kit/empaca.mjs');
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 const { base, cerrar } = await servir(), nav = await pw.chromium.launch();
@@ -62,23 +63,7 @@ for (const [k, v] of [...hallazgos].sort((a, b) => b[1].n - a[1].n).slice(0, Num
 // ---- 2. paint and measure ----
 let malPintadas = 0;
 if (process.env.VER) {
-  /* Runs in the page: what does not fit. Keys carry the element's classes, so the sample's own cases can be set aside. */
-  const medir = () => { const W = document.documentElement.clientWidth, out = [], firma = (e) => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')}`;
-    if (document.documentElement.scrollWidth > W + 1) out.push(['DESBORDA la página', `${document.documentElement.scrollWidth} px en ${W}`]);
-    const cajas = [];
-    for (const e of document.querySelectorAll('#app *')) { if (e.closest('svg') || !e.getClientRects().length) continue; const cs = getComputedStyle(e); if (cs.visibility === 'hidden') continue;
-      const propio = [...e.childNodes].filter((n) => n.nodeType === 3 && n.nodeValue.trim());
-      if (e.scrollWidth > e.clientWidth + 1 && cs.overflowX !== 'visible' && e.textContent.trim()) out.push([cs.textOverflow === 'ellipsis' ? 'puntos suspensivos' : 'cortado a lo ancho', `${firma(e)} «${e.textContent.trim().slice(0, 40)}»`]);
-      if (e.scrollHeight > e.clientHeight + 1 && cs.overflowY !== 'visible' && cs.overflowY !== 'auto' && e.textContent.trim() && e.clientHeight > 0) out.push(['cortado a lo alto', `${firma(e)} «${e.textContent.trim().slice(0, 40)}»`]);
-      // what shows of a text is what its clipping ancestors let through: a label cut by its block does not touch the next one
-      let x0 = -1e9, x1 = 1e9, y0 = -1e9, y1 = 1e9; for (let p = e; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.overflowX === 'visible' && c.overflowY === 'visible') continue; const r = p.getBoundingClientRect(); x0 = Math.max(x0, r.left); x1 = Math.min(x1, r.right); y0 = Math.max(y0, r.top); y1 = Math.min(y1, r.bottom); }
-      for (const n of propio) { const rg = document.createRange(); rg.selectNodeContents(n); for (const q0 of rg.getClientRects()) { const q = { left: Math.max(q0.left, x0), right: Math.min(q0.right, x1), top: Math.max(q0.top, y0), bottom: Math.min(q0.bottom, y1) }; if (q.right - q.left < 1 || q.bottom - q.top < 1) continue;
-        if (q.right > W + 1 || q.left < -1) out.push(['texto fuera de la pantalla', `${firma(e)} «${n.nodeValue.trim().slice(0, 40)}»`]);
-        cajas.push({ e, q, t: n.nodeValue.trim().slice(0, 28) }); } } }
-    for (let i = 0; i < cajas.length; i++) for (let j = i + 1; j < cajas.length; j++) { const a = cajas[i], b = cajas[j]; if (a.e === b.e || a.e.contains(b.e) || b.e.contains(a.e)) continue;
-      const x = Math.min(a.q.right, b.q.right) - Math.max(a.q.left, b.q.left), y = Math.min(a.q.bottom, b.q.bottom) - Math.max(a.q.top, b.q.top);
-      if (x > 2 && y > 3) out.push(['textos encimados', `${firma(a.e)} «${a.t}» con ${firma(b.e)} «${b.t}»`]); }
-    return out; };
+  // what does not fit, measured in the page (medir.mjs); findings carry the element's classes, so the sample's own cases can be set aside
   const abrir = async (ruta, ancho, foto) => { const ctx = await nav.newContext({ viewport: { width: ancho, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' }), p = await ctx.newPage(), errores = [];
     p.on('pageerror', (e) => errores.push(String(e).slice(0, 200))); await p.goto(`${base}#${ruta}`);
     await p.waitForFunction((h) => document.documentElement.dataset.listo === h, `#${ruta}`, { timeout: 15000 }).catch(() => errores.push('no terminó de pintar'));

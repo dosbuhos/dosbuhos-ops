@@ -4,7 +4,7 @@ import { reservas as R, vivas as V0, walkins, bins, hoy, semana, filasMesas, AHO
 export { walkins, bins, hoy, semana, filasMesas, AHORA };
 import { SELECCION, SELECCION_TEL, MESAS, DIA } from '../datos-sabado.mjs';
 import { pideDe } from '../src/datos.mjs';
-import { fecha, hoy as HOY, diasAntes, hm, dura, punto, SEM, SEM_C, MES, MES_C } from '../src/dia.mjs';
+import { fecha, hoy as HOY, diasAntes, hm, dura, punto, MODO, SEM, SEM_C, MES, MES_C } from '../src/dia.mjs';
 
 // What only the card shows, said from the booking's own data: when and how it was booked and how long before, the last
 // visits, the prepaid experience, when it was confirmed. (Until 15 Dec 2026 this was typed guest by guest.)
@@ -14,10 +14,10 @@ const paises = (() => { try { return new Intl.DisplayNames(['es-MX'], { type: 'r
 const diaMes = (f, largo) => { const p = fecha(f); return largo ? `${p.d} de ${MES[p.m - 1]}${p.y !== HOY.y ? ` de ${p.y}` : ''}` : `${p.d} ${MES_C[p.m - 1]}`; };
 const detalle = (r) => { const o = r.o || {}, out = { conf: o.id };
   if (o.creada) { const [f, t] = o.creada.split(' '), p = fecha(f), n = diasAntes(p), horas = n * 24 + (r.t - minutos(t)) / 60;
-    out.creada = n === 0 ? `hoy a las ${hm(t)}` : `el ${SEM[p.w]} ${p.d}${p.m !== HOY.m || p.y !== HOY.y ? ` de ${MES[p.m - 1]}` : ''} a las ${hm(t)}`;
+    out.creada = n === 0 ? `${MODO === 'hoy' ? 'hoy' : 'ese mismo día'} a las ${hm(t)}` : `el ${SEM[p.w]} ${p.d}${p.m !== HOY.m || p.y !== HOY.y ? ` de ${MES[p.m - 1]}` : ''} a las ${hm(t)}`;
     out.ant = horas < 24 ? `${Math.max(1, Math.round(horas))} h antes` : `${n} ${n === 1 ? 'día' : 'días'} antes`;
     out.creadaC = n === 0 ? hm(t) : diaMes(f); }
-  if (o.confirmada) { const [f, t] = o.confirmada.split(' '), p = fecha(f); out.confirmo = diasAntes(p) === 0 ? `hoy ${hm(t)}` : `${SEM_C[p.w]} ${p.d}`; }
+  if (o.confirmada) { const [f, t] = o.confirmada.split(' '), p = fecha(f); out.confirmo = diasAntes(p) === 0 ? (MODO === 'hoy' ? `hoy ${hm(t)}` : hm(t)) : `${SEM_C[p.w]} ${p.d}`; }
   const vino = (o.antes || []).find((x) => x[3] !== 'no_show'), falto = (o.antes || []).find((x) => x[3] === 'no_show'), ultima = o.ultima || (vino && vino[0]);
   if (ultima) out.ultima = diaMes(ultima, true);
   if (falto) out.falto = diaMes(falto[0], true);
@@ -26,7 +26,12 @@ const detalle = (r) => { const o = r.o || {}, out = { conf: o.id };
   return out; };
 // What a person has to do now about a booking that is late or unconfirmed, in the notice wording of UX.md section 6: the
 // action is named, nothing repeats the card. One rule per reason, the most pressing first.
-const urgeDe = (r) => { if (r.st.c !== 'tarde' && r.st.c !== 'sinconf') return null;
+const urgeDe = (r) => {
+  // a day already served: the booking is still open in OpenTable (today's wording, "abiertas" in public/reservas.js)
+  // a day already served: OpenTable still holds it open. With an arrival on record it came; with none, nobody knows
+  if (r.st.c === 'sincerrar') return r.st.d ? { por: 'Llegó y sigue abierta en OpenTable.', hacer: 'Márcala como atendida.', acc: [['externo', 'Abrir en OpenTable', 1]] }
+    : { por: 'Sigue abierta en OpenTable y nadie marcó su llegada.', hacer: 'Márcala como atendida o como que no llegó.', acc: [['externo', 'Abrir en OpenTable', 1]] };
+  if (r.st.c !== 'tarde' && r.st.c !== 'sinconf') return null;
   // booked today and not yet late: they have just said they are coming, nobody needs to ask them again
   if (r.st.c === 'sinconf' && r.o && r.o.creada && r.o.creada.slice(0, 10) === DIA) return null;
   const confirmar = [['chat', 'Confirmar', 1], ['tel', 'Llamar']], abrir = [['externo', 'Abrir en OpenTable']];
@@ -48,7 +53,8 @@ export const reservas = R.map((r) => ({ ...r, ...detalle(r), urge: urgeDe(r), se
   canal: r.origen === 'phone' ? 'Por teléfono' : 'En línea', apellido: r.o && r.o.sinNombre ? r.nombre : r.nombre.split(' ').slice(-1)[0] }));
 export const vivas = reservas.filter((r) => r.estado !== 'cancelled' && r.estado !== 'no_show').sort((a, b) => a.t - b.t);
 export const de = (nombre) => reservas.find((r) => r.nombre === nombre);
-export const pendientes = vivas.filter((r) => !r.aqui), urgentes = pendientes.filter((r) => r.urge), tranquilas = pendientes.filter((r) => !r.urge);
+// To resolve: today, among those still to arrive; on another day, whatever asks for something (unconfirmed ahead, never closed behind).
+export const pendientes = vivas.filter((r) => !r.aqui), urgentes = (MODO === 'hoy' ? pendientes : vivas).filter((r) => r.urge), tranquilas = pendientes.filter((r) => !r.urge);
 /** The booking open in the card: the one asked for by its confirmation number; else the first to resolve, the next to
  *  arrive, the first of the day; null on a day without bookings. */
 const porId = (id) => (id ? reservas.find((r) => r.id === id) : null);

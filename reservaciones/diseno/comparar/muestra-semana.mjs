@@ -18,6 +18,8 @@ export function semanaDeMuestra() {
       totales: { reservas: esHoy ? vivas.length : 0, personas: esHoy ? vivas.reduce((s, r) => s + r.personas, 0) : d.res, canceladas: esHoy ? reservas.length - vivas.length : 0, noLlegaron: 0, porLlegar: 0 },
       reservas: esHoy ? reservas : [],
       sinReservar: esHoy ? { visitas: S.WALKINS.length, personas: S.WALKINS.reduce((s, w) => s + w[1], 0), mesas: S.WALKINS.map(([hora, p, mesa, salio]) => ({ mesa, inicio: hoy(hora), fin: hoy(salio), personas: p })) } : pasado ? { visitas: 0, personas: d.walk, mesas: [] } : null,
+      // a day already served carries Parrot's count of who came, as the API answers it; its booked people stay in totales
+      vinieron: pasado ? { total: d.res + d.walk, conReserva: d.res, sinRest: d.walk, sinTours: 0, mesas: d.res + d.walk, tours: 0 } : null,
       pronostico: pasado ? null : { sinReservar: d.sinRes, muestras: d.muestras || 6, anio: null },
       clima: esHoy ? { codigo: 0, max: 26, min: 9, lluvia: 0, mm: 0, viento: 8, horas: [11, 12, 13, 14, 15, 16, 17, 18].map((h) => ({ h, codigo: 0, temp: h === 13 ? S.CLIMA.grados : 22, lluvia: 0, viento: 6 })), atardece: S.CLIMA.atardece } : null,
       normal: { total: d.normal, ...(esHoy ? { medias: S.NORMAL } : {}) } }); }

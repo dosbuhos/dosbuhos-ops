@@ -1,7 +1,10 @@
 // What a day page says that depends on the day itself: its date, the clock, the weather, how fresh the data is.
 // Built from the day's input (datos-sabado.mjs in the kit; in the app, what its adapter makes of /api/semana), so no
 // template types them.
-import { DIA, AHORA as RELOJ, CLIMA, LEIDO } from '../datos-sabado.mjs';
+import { DIA, AHORA as RELOJ, CLIMA, LEIDO, HOY } from '../datos-sabado.mjs';
+
+/** The day on screen against today: 'hoy', 'pasado' (already served) or 'adelante'. */
+export const MODO = !HOY || HOY === DIA ? 'hoy' : DIA < HOY ? 'pasado' : 'adelante';
 
 export const SEM = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 export const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -17,6 +20,8 @@ export const hm = (t) => `${Number(t.slice(0, 2))}:${t.slice(3)}`;
 export const dura = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
 /** "1 mesa", "4 mesas": a count with its noun. */
 export const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+// "en 3 mesas", and nothing when there are none: a count of 0 stands alone, never "0 en 0 mesas"
+export const enCuantos = (n, uno, varios) => (n ? `en ${cuantos(n, uno, varios)}` : '');
 /** A note as a sentence: as written when it already ends in a stop, with a full stop otherwise. */
 export const punto = (t) => { const s = String(t).trim(); return /[.!?…]$/.test(s) ? s : `${s}.`; };
 /** "sábado 19 de diciembre" and, to open a line, "Sábado 19 de diciembre". */

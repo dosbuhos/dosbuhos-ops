@@ -31,7 +31,7 @@ console.log(`app/muestra.js: ${roots.length + 2} marcos, ${statSync(`${APP}muest
 // with the sample day (datos-sabado.mjs) is replaced by whatever the caller passes. construir(datos) returns the views.
 // Until every hand-written value of the sample has moved into that file or become a rule (../mapa-reservas.md), only
 // the rows follow the data.
-const DATOS = ['DIA', 'AHORA', 'RESERVAS', 'WALKINS', 'MESAS', 'CLIMA', 'SEMANA', 'NORMAL', 'LEIDO', 'SELECCION', 'SELECCION_TEL'];
+const DATOS = ['DIA', 'HOY', 'CERRADO', 'VINIERON', 'AHORA', 'RESERVAS', 'WALKINS', 'MESAS', 'CLIMA', 'SEMANA', 'NORMAL', 'LEIDO', 'SELECCION', 'SELECCION_TEL'];
 const deFuera = { name: 'datos', setup(b) {
   b.onResolve({ filter: /datos-sabado\.mjs$/ }, () => ({ path: 'datos', namespace: 'pulso-datos' }));
   b.onLoad({ filter: /.*/, namespace: 'pulso-datos' }, () => ({ loader: 'js', contents: `${DATOS.map((k) => `export const ${k} = __DATOS.${k};`).join('\n')}\nexport const ms = (f, hhmm) => Date.parse(f + 'T' + hhmm + ':00-06:00');` })); } };

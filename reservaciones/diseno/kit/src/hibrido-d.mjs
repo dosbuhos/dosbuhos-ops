@@ -6,8 +6,8 @@ import { load } from 'cheerio';
 import { C, IC, TIPO, esc, pulso } from './kit.mjs';
 import { vivas, walkins, bins, hoy, semana, porTipo, AHORA } from './datos.mjs';
 import { barra } from './comun.mjs';
-import { DiaLargo, reloj, climaTxt, climaIc, cuantos } from './dia.mjs';
-import { siguienteV, siguienteU, sinReservaVan, siguenEn, canceladas, nCanceladas, esperadasPc, unDiaNormal } from './dice.mjs';
+import { DiaLargo, reloj, climaTxt, climaIc, cuantos, enCuantos, MODO } from './dia.mjs';
+import { siguienteV, siguienteU, sinReservaVan, siguenEn, canceladas, nCanceladas, esperadasPc, unDiaNormal, tipoV } from './dice.mjs';
 import { css as cssV1, ESTADO, historia, notas, pend, yaDebian, despues, enMesa, hechas, personas } from './reservas-d.mjs';
 import { TEMA, IC as IC2, cssBase } from '../u/base.mjs';
 import { cssR, cssRpc, ficha, urgentes } from '../u/r-partes.mjs';
@@ -24,7 +24,7 @@ const enLineaJ = (html, css) => { const limpio = css.split('}').map((r) => r.tri
   $('[class]').each((_, e) => { if (e.tagName === 'table' && ($(e).attr('class') || '').split(/\s+/).includes('t')) $(e).attr('class', 't'); else $(e).removeAttr('class'); }); return $.html().replace(/&quot;/g, "'"); };
 // UNIDO=1 keeps classes instead of inline styles, for the app's single stylesheet (src/unido.mjs).
 const enLinea = process.env.UNIDO ? enLineaU : enLineaJ;
-const hoja = elegida ? enLinea(ficha(T, elegida, { pc: true }), cssBase(T) + cssR(T) + cssRpc(T)) : '';
+export const hoja = elegida ? enLinea(ficha(T, elegida, { pc: true }), cssBase(T) + cssR(T) + cssRpc(T)) : '';
 
 export const cssHb = `
 .hb-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; border-bottom: 1px solid ${C.etiqueta3}; margin-top: -10px; }
@@ -85,8 +85,8 @@ ${navR('Día', modo)}  <div class="b1">
       </div>
       <div class="marcha">
         <div class="marcha-f"><span class="marcha-e">Ya llegaron</span><span class="marcha-v cif tab">${hoy.llegaron} <span class="marcha-u">de ${hoy.esperadas}</span></span></div>
-        <div class="marcha-f"><span class="marcha-e">En mesa ahora</span><span class="marcha-v cif tab">${hoy.enMesa} <span class="marcha-u">en ${cuantos(hoy.mesasEnMesa, 'mesa', 'mesas')}</span></span></div>
-        <div class="marcha-f"><span class="marcha-e">Por llegar con reservación</span><span class="marcha-v cif tab">${hoy.porLlegar} <span class="marcha-u">en ${cuantos(hoy.reservasPorLlegar, 'mesa', 'mesas')}</span></span></div>
+        <div class="marcha-f"><span class="marcha-e">En mesa ahora</span><span class="marcha-v cif tab">${hoy.enMesa} <span class="marcha-u">${enCuantos(hoy.mesasEnMesa, 'mesa', 'mesas')}</span></span></div>
+        <div class="marcha-f"><span class="marcha-e">Por llegar con reservación</span><span class="marcha-v cif tab">${hoy.porLlegar} <span class="marcha-u">${enCuantos(hoy.reservasPorLlegar, 'mesa', 'mesas')}</span></span></div>
         <div class="marcha-f"><span class="marcha-e">Siguiente llegada</span><span class="marcha-v cif tab">${siguienteV} <span class="marcha-u">${siguienteU}</span></span></div>${mas}
       </div>
     </div>
@@ -99,8 +99,9 @@ ${navR('Día', modo)}  <div class="b1">
   </div>
 </div></section>`;
 
-const fila = (r, u) => { const [cls, ico] = ESTADO[r.st.c], n = notas(r), sel = !!elegida && r.id === elegida.id;
-  return `<div class="l-f hb-f${u ? ' l-u' : ''}${r.st.c === 'atendida' ? ' hecha' : ''}${sel ? ' hb-sel' : ''}" role="listitem"${sel ? ' aria-current="true"' : ''}>
+// A row of the list. Today an attended party steps back (hecha); on a day already served they are the page.
+export const fila = (r, u) => { const [cls, ico] = ESTADO[r.st.c], n = notas(r), sel = !!elegida && r.id === elegida.id;
+  return `<div class="l-f hb-f${u ? ' l-u' : ''}${r.st.c === 'atendida' && MODO === 'hoy' ? ' hecha' : ''}${sel ? ' hb-sel' : ''}" role="listitem"${sel ? ' aria-current="true"' : ''}>
 <div class="l-c k0"><div class="c-h cif tab">${r.hora}</div></div>
 <div class="l-c k1"><div class="c-p cif tab"><span${r.personas >= 6 ? ' class="c-pg"' : ''}>${r.personas}</span></div></div>
 <div class="l-c k2"><div class="c-n">${esc(r.nombre)}</div><div class="c-s">${historia(r)}</div></div>
@@ -110,7 +111,7 @@ const fila = (r, u) => { const [cls, ico] = ESTADO[r.st.c], n = notas(r), sel = 
 <div class="l-c k6"><div class="c-e ${cls}">${IC[ico](16)}${r.st.t}</div>${r.st.d ? `<div class="c-s">${r.st.d}</div>` : ''}</div>
 <div class="l-c k7"><div class="hb-ir${sel ? ' hb-ir-on' : ''}">${IC.der(18)}</div></div>
 </div>`; };
-const filas = (rs) => rs.map((r, i) => fila(r, i === rs.length - 1)).join('\n');
+export const filas = (rs) => rs.map((r, i) => fila(r, i === rs.length - 1)).join('\n');
 
 export const html = `<div class="pg">
 ${barra('reservas')}
@@ -125,7 +126,7 @@ ${bandaDia('lista')}
       <nav class="tabs" aria-label="Estado"><a class="tab-a tab-on" href="#todas">Todas<span class="tab-n">${vivas.length}</span></a><a class="tab-a" href="#porllegar">Por llegar<span class="tab-n">${pend.length}</span></a><a class="tab-a" href="#enmesa">En mesa<span class="tab-n">${enMesa.length}</span></a><a class="tab-a" href="#atendidas">Atendidas<span class="tab-n">${hechas.length}</span></a><a class="tab-a" href="#canceladas">Canceladas<span class="tab-n">${nCanceladas}</span></a></nav>
     </div>
       <div class="tipos" role="group" aria-label="Filtrar por a qué vienen">
-      ${porTipo.map((x) => `<button class="tipo" type="button"><span class="sw" style="background: ${TIPO[x.k][1]}"></span><span class="tipo-n">${TIPO[x.k][0]}</span><span class="tipo-v tab">${x.p} en ${x.n} ${x.k === 'restaurante' ? (x.n === 1 ? 'mesa' : 'mesas') : (x.n === 1 ? 'grupo' : 'grupos')}</span></button>`).join('\n      ')}
+      ${porTipo.map((x) => `<button class="tipo" type="button"><span class="sw" style="background: ${TIPO[x.k][1]}"></span><span class="tipo-n">${TIPO[x.k][0]}</span><span class="tipo-v tab">${tipoV(x)}</span></button>`).join('\n      ')}
       </div>
     <div class="caja"><div class="lista" role="list">
       <div class="l-cab hb-f" aria-hidden="true">${['Hora', 'Pers.', 'Huésped', 'Mesa', 'Viene a', 'Para tener en cuenta', 'Estado', ''].map((t, k) => `<div class="l-c k${k}">${t}</div>`).join('')}</div>

@@ -1,7 +1,7 @@
 // The made-up Saturday (19 Dec 2026, 13:40) and the made-up week of sales (7 to 13 Dec 2026) that every mock-up shows.
 // The same rows were loaded into the local databases for the "before" captures. Nobody here is real.
 import { RESERVAS as R0, WALKINS, AHORA as RELOJ, DIA, SEMANA, NORMAL, MESAS } from '../datos-sabado.mjs';
-import { fecha, SEM_C, dura } from './dia.mjs';
+import { fecha, SEM_C, dura, MODO } from './dia.mjs';
 
 // What a guest's request is about, by its words: today's rules (SENALES in public/app.js). [key, icon in u/base.mjs, words]
 export const PIDE = [['alergia', 'alergia', /alerg|allerg|cel[ií]ac|gluten|vegan|vegetarian|no (?:eat|come)|sin (?:carne|l[aá]cteos|nueces)|\bnuts?\b/i], ['bebe', 'bebe', /beb[eé]|baby|\bni[ñn]os?\b|\bkids?\b|children|silla alta|high ?chair|carriola|stroller/i],
@@ -23,6 +23,10 @@ export const reservas = R0.map(([hora, personas, nombre, apellido, mesa, origen,
   if (estado === 'cancelled') st = { c: 'cancelada', t: 'Cancelada' };
   else if (estado === 'no_show') st = { c: 'nollego', t: 'No llegó' };
   else if (estado === 'completed' || o.salio) st = { c: 'atendida', t: 'Atendida', ...(o.salio ? { d: `salió ${o.salio}` } : {}) };   // gone, whatever OpenTable calls it
+  // A day already served: what is neither attended nor a no-show was never closed in OpenTable (today's app: "Sin cerrar").
+  else if (MODO === 'pasado') st = { c: 'sincerrar', t: 'Sin cerrar', ...(o.llego || o.sentado ? { d: `llegó ${o.llego || o.sentado}` } : {}) };
+  // A day ahead: nobody arrives yet, so a booking is confirmed or it is not.
+  else if (MODO === 'adelante') st = estado === 'created' ? { c: 'sinconf', t: 'Sin confirmar' } : { c: 'confirmada', t: 'Confirmada' };
   else if (o.sentado) st = { c: 'enmesa', t: 'En mesa', d: `desde las ${o.sentado}` };
   // Marked as arrived and not yet at a table (on the visit, or waiting for it): here, so neither late nor to confirm.
   else if (o.llego) st = { c: 'llego', t: 'Ya llegó', d: `a las ${o.llego}` };

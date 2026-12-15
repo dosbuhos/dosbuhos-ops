@@ -38,6 +38,7 @@ export const IC = {
   chat: (s) => ic('<path d="M4.500 19.500l1.300-3.800A8 8 0 1 1 8.600 18.400z"/>', s),
   tel: (s) => ic('<path d="M6.500 4h3l1.500 4-2 1.500a11 11 0 0 0 5.500 5.500l1.500-2 4 1.500v3a2 2 0 0 1-2 2A15 15 0 0 1 4.500 6a2 2 0 0 1 2-2z"/>', s),
   correo: (s) => ic('<rect x="3.500" y="5.500" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>', s),
+  alerta: (s) => ic('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.300v.2"/>', s),
   palomita: (s) => ic('<path d="M5 12.500l4.500 4.500L19 7.500"/>', s),
   equis: (s) => ic('<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>', s),
   reloj: (s) => ic('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>', s),

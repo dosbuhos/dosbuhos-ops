@@ -346,3 +346,24 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   FOUND, NOT DECIDED: created (unconfirmed) is the norm in real data (53 of 60) so the page is mostly red; "Primera visita" is
   only true since 2 Sep; long notes make tall rows; today (Tue) is closed. NEXT: draw closed day / past day / day ahead / empty
   day; gaps A-E in the Worker; behaviour (tabs, selection, arrows); Por resolver port with its screen.
+- (15 Dec 17:10) OTHER DAYS, DRAWN (scheduled check-in). Eight frames on the canvas, page hibrido, new row y=23100 (note
+  th-dias y=22760): Dia-tel-cerrado x0 (2075), Dia-tel-pasado x470 (2130), Dia-tel-adelante x940 (1586), Dia-tel-vacio
+  x1410 (1172), Dia-cerrado x2000 (1474), Dia-pasado x3520 (1357), Dia-adelante x5040 (1362), Dia-vacio x6560 (902).
+  NOT references. Canvas version after the last publish: 1797376161-eac0, 76 files.
+  New inputs in datos-sabado.mjs: HOY, CERRADO, VINIERON (DATOS in empaca.mjs lists them); CLIMA.lluvia. dia.mjs exports
+  MODO (hoy | pasado | adelante) and enCuantos; datos.mjs: a booking of a past day is 'sincerrar', one of a day ahead is
+  never late; reservas-d ESTADO has nollego and sincerrar; r-datos urgeDe for sincerrar (two texts: with and without an
+  arrival), urgentes over vivas when the day is not today; r-partes ficha: a past day has no contact buttons and "Abrir en
+  OpenTable" as its button, the amber box for sincerrar is an inline style (a rule in cssR would change two references);
+  dice.mjs: tipoV (a plain 0, never "0 en 0 grupos"), "alergia o dieta", the sentences for nobody booked.
+  src/mz-dias.mjs is the page (evaluated once per day, exports tel and pc); src/mz-partes.mjs holds cssEst, msj, tira
+  (moved out of mz-est.mjs); otro-dia.mjs kitCon(datos, modulo, nombre) bundles the kit with another day's data (esbuild
+  from the app: DISENO=<repo>/reservaciones/diseno/ when run from /tmp/mock); dias-de-muestra.mjs has the four days.
+  The served day is "yesterday seen at 11:20" because in the real days OpenTable had closed every past booking by itself.
+  otros-dias-reales.mjs: the states over the real days: 45 pages build and land right, 180 screens painted, nothing new.
+  build.mjs exports documento(); comparar/medir.mjs is the in-page measuring function (reales.mjs imports it).
+  app/adaptar.js: follows today's diaElegido (a day without service lands on the next with service), gives HOY, CERRADO,
+  VINIERON, CLIMA.lluvia; past days of the week carry vinieron.conReserva.
+  Checks at this point: verifica 32 of 32; the 14 older frames waiting for approval rebuild identical but the height
+  placeholder; UNIDO 32 of 32; app.mjs 32 + 5 + adapter; reales 625 pages / VER 900 screens clean.
+  NEXT: Eric's OK on the eight; then gaps A-E in the Worker, behaviour (tabs, selection, arrows), the Por resolver port.

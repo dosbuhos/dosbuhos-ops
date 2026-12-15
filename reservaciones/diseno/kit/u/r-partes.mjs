@@ -1,7 +1,7 @@
 // Reservas, final version: the parts both the phone and the desktop use (the day's header, the booking card and row,
 // the booking sheet, the pre-shift brief).
 import { IC, esc, chip, tipo, pulso, TIPOS } from './base.mjs';
-import { diaLargo, reloj, cuantos } from '../src/dia.mjs';
+import { diaLargo, reloj, cuantos, MODO } from '../src/dia.mjs';
 import { unDiaNormal } from '../src/dice.mjs';
 import { vivas, urgentes, tranquilas, enMesa, atendidas, personas, avance, hoy, bins, LIBRES, porHora, otrosDias, sinReservaEnMesa, AHORA } from './r-datos.mjs';
 
@@ -104,21 +104,25 @@ export function ficha(T, r, { pc = false } = {}) {
   const u = r.urge, paso = (e, v) => `<div class="tl-p"><span class="tl-d${v ? ' tl-si' : ''}"></span><span class="tl-e">${e}</span><span class="tl-v tab">${v || '–'}</span></div>`;
   const b = (i, t, p) => `<button class="bt${pc ? ' bt-d' : ''} bt-x${p ? ' bt-p' : ''}" type="button">${IC[i](pc ? 16 : 17)}${t}</button>`;
   const p0 = u?.acc?.find((a) => a[2]), principal = p0 && [p0[0], p0[1] === 'Confirmar' ? 'Confirmar por WhatsApp' : p0[1]];
-  const contacto = [r.tel && !(principal && principal[0] === 'chat') ? ['chat', 'WhatsApp'] : null, r.tel && !(principal && principal[0] === 'tel') ? ['tel', 'Llamar'] : null, r.correo ? ['correo', 'Correo'] : null].filter(Boolean);
+  // on a day already served there is nobody to call: the only button opens the booking in OpenTable
+  const pasado = MODO === 'pasado', abrir = principal && principal[0] === 'externo';
+  // something to tidy, not something that needs a person now: amber, as its chip
+  const tibia = r.st.c === 'sincerrar';
+  const contacto = pasado ? [] : [r.tel && !(principal && principal[0] === 'chat') ? ['chat', 'WhatsApp'] : null, r.tel && !(principal && principal[0] === 'tel') ? ['tel', 'Llamar'] : null, r.correo ? ['correo', 'Correo'] : null].filter(Boolean);
   const filas = []; for (let i = 0; i < contacto.length; i += 2) filas.push(contacto.slice(i, i + 2));
   const s = (e, v) => `<div class="fi-s"><span class="eti">${e}</span>${v}</div>`;
   // a no-show before: its date when the earlier visits are known, the count otherwise
   const falto = r.falto ? ` <span class="t-mal neg">No llegó el ${r.falto}.</span>` : r.faltas ? ` <span class="t-mal neg">No llegó ${r.faltas === 1 ? 'una vez' : `${r.faltas} veces`}.</span>` : '';
   return `<div class="fi">
-  <div class="fi-cab"><span class="fi-cu"><span class="fig fi-hora">${r.hora}</span><span class="sm mut">hoy, ${diaLargo}</span></span>${chip(r.st.c)}</div>
+  <div class="fi-cab"><span class="fi-cu"><span class="fig fi-hora">${r.hora}</span><span class="sm mut">${MODO === 'hoy' ? 'hoy, ' : ''}${diaLargo}</span></span>${chip(r.st.c)}</div>
   <h2 class="dsp fi-nom">${esc(r.nombre)}</h2>
   <div class="fi-meta"><span><span class="fig${r.personas >= 6 ? ' gr' : ''}">${r.personas}</span> ${r.personas === 1 ? 'persona' : 'personas'}</span><span class="neg tab">${r.mesa ? `Mesa ${r.mesa}` : 'Sin mesa'}</span>${tipo(T, r.tipo)}</div>
-  ${u?.hacer ? `<div class="fi-ur"><span class="fi-ur-i">${IC.alerta(18)}</span><p>${u.por} <b>${u.hacer}</b></p></div>` : ''}
+  ${u?.hacer ? `<div class="fi-ur"${tibia ? ` style="background: ${T.avisoF}"` : ''}><span class="fi-ur-i"${tibia ? ` style="color: ${T.aviso}"` : ''}>${IC.alerta(18)}</span><p>${u.por} <b>${u.hacer}</b></p></div>` : ''}
   ${r.senales.length ? `<div class="fi-se">${r.senales.map((x) => senalFila(x, 17)).join('')}</div>` : ''}
   <div style="display: flex; flex-direction: column; gap: 8px">
     ${principal ? `<div class="fila-bt">${b(principal[0], principal[1], true)}</div>` : ''}
     ${filas.map((f) => `<div class="fila-bt">${f.map(([i, t]) => b(i, t)).join('')}</div>`).join('\n    ')}
-    ${!r.tel ? `<div class="fila-bt">${b('externo', 'Abrir en OpenTable')}</div>` : ''}
+    ${(!r.tel || pasado) && !abrir ? `<div class="fila-bt">${b('externo', 'Abrir en OpenTable')}</div>` : ''}
   </div>
   ${principal && principal[0] === 'chat' ? `<p class="sm mut" style="margin-top: -8px">El mensaje sale escrito en ${r.ingles ? 'inglés' : 'español'}; lo puedes cambiar antes de mandarlo.</p>` : ''}
   <div>
@@ -129,7 +133,7 @@ export function ficha(T, r, { pc = false } = {}) {
     ${s('Recorrido', `<div class="tl"><span class="tl-l"></span>${paso('Reservó', r.creadaC)}${paso('Confirmó', r.confirmo)}${paso('Llegó', r.llego)}${paso('Mesa', r.sentado)}${paso('Salió', r.salio)}</div>`)}
     ${r.conf ? s('Confirmación de OpenTable', `<span class="fi-v tab">${r.conf}</span>`) : ''}
   </div>
-  ${r.tel ? `<a class="enl" href="#opentable" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: ${pc ? 32 : 44}px">${IC.externo(16)}Abrir en OpenTable</a>` : ''}
+  ${r.tel && !pasado && !abrir ? `<a class="enl" href="#opentable" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: ${pc ? 32 : 44}px">${IC.externo(16)}Abrir en OpenTable</a>` : ''}
 </div>`;
 }
 

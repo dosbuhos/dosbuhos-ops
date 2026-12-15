@@ -123,6 +123,7 @@ export const css = cssComun + `
 
 export const ESTADO = {
   atendida: ['e-gris', 'palomita'], enmesa: ['e-mesa', 'punto'], tarde: ['e-mal', 'reloj'], sinconf: ['e-mal', 'equis'], confirmada: ['e-ok', 'palomita'], cancelada: ['e-gris', 'prohibido'], llego: ['e-ok', 'palomita'],
+  nollego: ['e-mal', 'alerta'], sincerrar: ['e-av', 'reloj'],   // drawn in src/mz-dias.mjs, which brings the style of e-av
 };
 export const historia = (r) => (r.faltas ? `<span class="e-mal">No llegó ${r.faltas === 1 ? 'una vez' : `${r.faltas} veces`}</span>` : r.visitas >= 1 ? `${r.visitas + 1}ª visita` : 'Primera visita') + (r.origen === 'phone' ? ', por teléfono' : '');
 export const notas = (r, s = 16) => { const o = [];

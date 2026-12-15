@@ -5,6 +5,8 @@ import { diaNombre, diasNombre, cuantos } from './dia.mjs';
 import { vivas as conSenales, urgentes } from '../u/r-datos.mjs';
 
 export const lista = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0] || '');
+// a type's figure above the list: "16 en 5 mesas", "2 en 1 grupo", and a plain 0 when nobody comes for it
+export const tipoV = (x) => (x.n ? `${x.p} en ${x.n} ${x.k === 'restaurante' ? (x.n === 1 ? 'mesa' : 'mesas') : (x.n === 1 ? 'grupo' : 'grupos')}` : '0');
 /** "en 20 min", "en 1 h", "en 1 h 15 min" */
 export const en = (m) => (m < 60 ? `en ${m} min` : `en ${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
 
@@ -14,7 +16,7 @@ export const siguiente = (() => { const falta = vivas.filter((r) => !r.aqui && r
   const t = falta[0].t; return { hora: falta[0].hora, cuando: t <= AHORA ? 'ahora' : en(t - AHORA), personas: falta.filter((r) => r.t === t).reduce((s, r) => s + r.personas, 0) }; })();
 /** The header's fact: the time in figures, and beside it when and how many. */
 export const siguienteV = siguiente ? siguiente.hora : '–';
-export const siguienteU = siguiente ? `${siguiente.cuando}, ${cuantos(siguiente.personas, 'persona', 'personas')}` : 'ya llegaron todos';
+export const siguienteU = siguiente ? `${siguiente.cuando}, ${cuantos(siguiente.personas, 'persona', 'personas')}` : vivas.length ? 'ya llegaron todos' : 'nadie ha reservado';
 
 /** "Sin reservación van 24 personas en 9 mesas." and, for the computer, " Siguen en M7, PIR1 y ARC4." ('' when none). */
 export const sinReservaVan = walkins.length ? `Sin reservación van ${cuantos(hoy.llegaronWalk, 'persona', 'personas')} en ${cuantos(walkins.length, 'mesa', 'mesas')}.` : '';
@@ -32,16 +34,19 @@ export const canceladas = (cuando = '') => (!fuera.length ? '' : fuera.length ==
 export const porResolverTxt = lista([[urgentes.filter((r) => r.st.c !== 'tarde').length, 'sin confirmar'], [urgentes.filter((r) => r.st.c === 'tarde').length, 'sin marcar']].filter(([n]) => n).map(([n, t]) => `${n} ${t}`));
 /** Under "Resumen de servicio": "1 alergia, 3 celebran, 3 mesas de 6 o más". */
 const con = (ks) => conSenales.filter((r) => r.senales.some((s) => ks.includes(s.k))).length;
-export const resumenTxt = [[con(['alergia']), 'alergia', 'alergias'], [con(['cumple', 'aniv']), 'celebra', 'celebran'], [conSenales.filter((r) => r.personas >= 6).length, 'mesa de 6 o más', 'mesas de 6 o más']]
+// a diet (vegetarian, vegan) is listed with the allergies and is not called one
+const deCuidado = conSenales.filter((r) => r.senales.some((s) => s.k === 'alergia')), soloAlergias = deCuidado.every((r) => /alerg|allerg|cel[ií]ac|gluten|nueces|\bnuts?\b/i.test(r.pide));
+export const resumenTxt = [[deCuidado.length, soloAlergias ? 'alergia' : 'alergia o dieta', soloAlergias ? 'alergias' : 'alergias o dietas'], [con(['cumple', 'aniv']), 'celebra', 'celebran'], [conSenales.filter((r) => r.personas >= 6).length, 'mesa de 6 o más', 'mesas de 6 o más']]
   .filter(([n]) => n).map(([n, u, v]) => cuantos(n, u, v)).join(', ') || 'Sin alergias, celebraciones ni mesas grandes';
 
 /** Under the day's big figure: who is expected, and where the walk-in estimate comes from. */
 const hoyS = semana.find((d) => d.hoy) || {};
 const promedio = hoyS.muestras ? (hoyS.muestras === 1 ? `, lo que trajo el último ${diaNombre}` : `, el promedio de los últimos ${hoyS.muestras} ${diasNombre}`) : '';
-export const esperadasPc = `${hoy.reservadas} con reservación en ${cuantos(hoy.mesas, 'mesa', 'mesas')}${hoy.sinReserva ? ` y unas ${hoy.sinReserva} sin reservación${promedio}` : ''}.`;
-export const esperadasTel = `${hoy.reservadas} con reservación${hoy.sinReserva ? ` y unas ${hoy.sinReserva} sin reservación` : ''}.`;
+const nadie = (cola) => `Nadie ha reservado.${hoy.sinReserva ? ` Sin reservación suelen llegar unas ${hoy.sinReserva}${cola}.` : ''}`;
+export const esperadasPc = !hoy.mesas ? nadie(promedio) : `${hoy.reservadas} con reservación en ${cuantos(hoy.mesas, 'mesa', 'mesas')}${hoy.sinReserva ? ` y unas ${hoy.sinReserva} sin reservación${promedio}` : ''}.`;
+export const esperadasTel = !hoy.mesas ? nadie('') : `${hoy.reservadas} con reservación${hoy.sinReserva ? ` y unas ${hoy.sinReserva} sin reservación` : ''}.`;
 /** The service summary's opening line: "18 con reservación en 15 mesas y unas 30 sin reservación." */
-export const esperadasResumen = `${hoy.reservadas} con reservación en ${cuantos(hoy.mesas, 'mesa', 'mesas')}${hoy.sinReserva ? ` y unas ${hoy.sinReserva} sin reservación` : ''}.`;
+export const esperadasResumen = !hoy.mesas ? nadie('') : `${hoy.reservadas} con reservación en ${cuantos(hoy.mesas, 'mesa', 'mesas')}${hoy.sinReserva ? ` y unas ${hoy.sinReserva} sin reservación` : ''}.`;
 /** "Un sábado normal" for the chart's legend, and "Un sábado normal son 78." for the service summary ('' without a figure). */
 export const unDiaNormal = `Un ${diaNombre} normal`;
 export const normalSon = hoyS.normal ? `${unDiaNormal} son ${hoyS.normal}.` : '';

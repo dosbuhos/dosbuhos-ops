@@ -40,6 +40,15 @@ names); they are on the canvas for approval and are not references yet.
 mesa libre" on computer and phone, and the phone's Mesas view. Also on the canvas for approval, not references yet.
 `src/mz-avisos.mjs` draws the reminders to mark tables in OpenTable (15 Dec): who carries OpenTable today on the day
 page, the notice on the phone, Por resolver opened, the sheet where gerencia assigns each day, and the score. Same status.
+`src/mz-dias.mjs` draws the day page on the days the sample Saturday cannot show (15 Dec): the day the page opens on
+when today has no service, a day ahead, a day already served, and today with nobody booked; phone and computer, eight
+frames (`src/mz-Dia-*.mjs`). Same status. The page's code runs there on four made-up days (`dias-de-muestra.mjs`)
+through `otro-dia.mjs`, which bundles the kit with another day's data.
+
+    DISENO=<path to diseno/> node otros-dias-reales.mjs        # those states over the real service days: build and read
+    DISENO=<path to diseno/> VER=1 node otros-dias-reales.mjs  # and painted at the frames' widths (build the Dia-* previews first)
+
+`build.mjs` also exports `documento(p)`, the page a mock-up is written as.
 
 ## unido/: one stylesheet for the whole app
 
@@ -92,16 +101,18 @@ also checks it, on the sample written as the API would answer it (`comparar/mues
 Real days: `comparar/dias-reales.txt` holds fifteen service days as the live app answered them, with no guest in them
 (sizes only), and `node comparar/reales.mjs` runs the day page over each at every half hour of service: it must build
 and read right. `VER=1` also paints them at the widths people use and reports what does not fit; `FOTO=1` keeps the
-screenshots in `app/` (not in git) to look at. `comparar/servir.mjs` is the local server both runners use.
+screenshots in `app/` (not in git) to look at. `comparar/servir.mjs` is the local server both runners use, and
+`comparar/medir.mjs` is the function that measures a painted page (also used by `kit/otros-dias-reales.mjs`).
 
 The app's own rules, beyond the drawings (a phone page as wide as the phone, a card's status wrapping on a narrow one),
 are the last block of `unido/pulso.css`, written by `kit/build-u.mjs`.
 
 ## mapa-reservas.md: the day page against the app's data
 
-What each thing on the Reservas day frames is made of, field by field, against `GET /api/semana`; the four fields the
-answer lacks; how long tables really stay and how often they get marked in OpenTable; what is not drawn yet. Stage 1
-starts from it.
+What each thing on the Reservas day frames is made of, field by field, against `GET /api/semana`; the five fields the
+answer lacks; how long tables really stay and how often they get marked in OpenTable; the day page on other days (a
+closed day, a day ahead, a day already served, nobody booked); what the real days showed; what is not drawn yet.
+Stage 1 starts from it.
 
 ## comparar/: is a live screen the same as its frame?
 

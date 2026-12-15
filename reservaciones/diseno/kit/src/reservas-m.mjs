@@ -2,7 +2,7 @@
 import { C, IC, TIPO, esc, pulso, mesas } from './kit.mjs';
 import { vivas, walkins, bins, hoy, semana, filasMesas, porTipo, avisos, breve, LIBRES, AHORA } from './datos.mjs';
 import { barraM, pieM, acordeon } from './comun.mjs';
-import { DiaLargo, reloj, climaTxt, climaIc } from './dia.mjs';
+import { DiaLargo, reloj, climaTxt, climaIc, enCuantos } from './dia.mjs';
 import { siguienteV, siguienteU, esperadasTel, unDiaNormal } from './dice.mjs';
 import { css as cssD, ESTADO, historia, notas, yaDebian, despues, enMesa, hechas, personas, bloqueSemana, bloqueMeses, bloqueAnt } from './reservas-d.mjs';
 
@@ -102,8 +102,8 @@ ${barraM()}
   </div>
   <div>
     <div class="m-fila"><span>Ya llegaron</span><span class="m-fila-v cif tab">${hoy.llegaron} <span class="m-fila-u">de ${hoy.esperadas}</span></span></div>
-    <div class="m-fila"><span>En mesa ahora</span><span class="m-fila-v cif tab">${hoy.enMesa} <span class="m-fila-u">en ${hoy.mesasEnMesa} ${hoy.mesasEnMesa === 1 ? 'mesa' : 'mesas'}</span></span></div>
-    <div class="m-fila"><span>Por llegar con reservación</span><span class="m-fila-v cif tab">${hoy.porLlegar} <span class="m-fila-u">en ${hoy.reservasPorLlegar} ${hoy.reservasPorLlegar === 1 ? 'mesa' : 'mesas'}</span></span></div>
+    <div class="m-fila"><span>En mesa ahora</span><span class="m-fila-v cif tab">${hoy.enMesa} <span class="m-fila-u">${enCuantos(hoy.mesasEnMesa, 'mesa', 'mesas')}</span></span></div>
+    <div class="m-fila"><span>Por llegar con reservación</span><span class="m-fila-v cif tab">${hoy.porLlegar} <span class="m-fila-u">${enCuantos(hoy.reservasPorLlegar, 'mesa', 'mesas')}</span></span></div>
     <div class="m-fila" style="padding-bottom: 0"><span>Siguiente llegada</span><span class="m-fila-v cif tab">${siguienteV} <span class="m-fila-u">${siguienteU}</span></span></div>
   </div>
   <div>
