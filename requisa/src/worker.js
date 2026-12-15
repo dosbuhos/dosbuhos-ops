@@ -143,18 +143,62 @@ async function repasaLedger(env) {
     if (b) { await levantaBandera(env, { ...b, severidad: TIPOS.iva_mal.sev, titulo: TIPOS.iva_mal.titulo }); n++; }
   }
 
-  // Price rises, item by item, against each item's own trailing average.
-  const items = await all(env, `SELECT i.id, i.nombre, i.unidad_base, COUNT(ci.id) AS compras
-    FROM item i JOIN cfdi_item ci ON ci.item_id = i.id GROUP BY i.id HAVING compras >= 3`);
-  for (const it of items) {
-    const h = await all(env, `SELECT fecha, precio_base, importe, emisor_rfc FROM cfdi_item
-      WHERE item_id = ? AND precio_base > 0 ORDER BY fecha`, it.id);
-    if (h.length < 3) continue;
-    const ultimo = h[h.length - 1];
-    const b = revisaPrecio(it, ultimo, h.slice(0, -1), aj.alza_pct);
+  // A complemento can arrive in the same load as the factura it pays, or before it, so the link is
+  // settled set-wise after the fact rather than trusted to the order rows happened to be written in.
+  await run(env, `UPDATE cfdi SET pagado = 1,
+      pagado_at = COALESCE(pagado_at, (SELECT MAX(fecha_pago) FROM pago_doc WHERE doc_uuid = cfdi.uuid))
+    WHERE pagado = 0 AND uuid IN (SELECT doc_uuid FROM pago_doc)`);
+
+  // Price rises: each item's latest price against the average of its previous six, in one query
+  // rather than one per item.
+  for (const r of await all(env, `
+    WITH h AS (
+      SELECT ci.item_id, ci.fecha, ci.precio_base, ci.importe, ci.emisor_rfc,
+             ROW_NUMBER() OVER (PARTITION BY ci.item_id ORDER BY ci.fecha DESC) AS rk
+      FROM cfdi_item ci JOIN cfdi c ON c.uuid = ci.uuid
+      WHERE ci.item_id IS NOT NULL AND ci.precio_base > 0 AND c.tipo = 'I'
+    ),
+    previas AS (SELECT item_id, AVG(precio_base) AS media, COUNT(*) AS n FROM h WHERE rk BETWEEN 2 AND 7 GROUP BY item_id)
+    SELECT h.item_id, h.precio_base, h.importe, h.emisor_rfc, h.fecha, p.media, p.n,
+           i.nombre, i.unidad_base
+    FROM h JOIN previas p ON p.item_id = h.item_id JOIN item i ON i.id = h.item_id
+    WHERE h.rk = 1 AND p.n >= 2 AND p.media > 0
+      AND (h.precio_base - p.media) / p.media * 100 >= ?
+      AND h.fecha > date('now','-365 day')
+    ORDER BY h.importe DESC LIMIT 150`, aj.alza_pct)) {
+    const b = revisaPrecio({ id: r.item_id, nombre: r.nombre, unidad_base: r.unidad_base },
+      { precio_base: r.precio_base, importe: r.importe, emisor_rfc: r.emisor_rfc },
+      Array.from({ length: r.n }, () => ({ precio_base: r.media })), aj.alza_pct);
     if (b) { await levantaBandera(env, { ...b, severidad: TIPOS[b.tipo].sev, titulo: TIPOS[b.tipo].titulo }); n++; }
-    const c = revisaCadencia(it, h.map((x) => x.fecha));
-    if (c) { await levantaBandera(env, { ...c, severidad: TIPOS[c.tipo].sev, titulo: TIPOS[c.tipo].titulo }); n++; }
+  }
+
+  // Cadence: the gap since the last purchase against this item's own average gap, also in one query.
+  for (const r of await all(env, `
+    WITH h AS (
+      SELECT ci.item_id, ci.fecha, ROW_NUMBER() OVER (PARTITION BY ci.item_id ORDER BY ci.fecha DESC) AS rk,
+             COUNT(*) OVER (PARTITION BY ci.item_id) AS compras
+      FROM cfdi_item ci JOIN cfdi c ON c.uuid = ci.uuid WHERE ci.item_id IS NOT NULL AND c.tipo = 'I'
+    ),
+    bordes AS (
+      SELECT item_id, compras,
+             MAX(CASE WHEN rk = 1 THEN fecha END) AS ultima,
+             MAX(CASE WHEN rk = 2 THEN fecha END) AS previa,
+             MIN(fecha) AS primera
+      FROM h GROUP BY item_id, compras
+    )
+    SELECT b.item_id, i.nombre, b.compras,
+           julianday(b.ultima) - julianday(b.previa) AS hueco,
+           (julianday(b.ultima) - julianday(b.primera)) / (b.compras - 1) AS promedio
+    FROM bordes b JOIN item i ON i.id = b.item_id
+    WHERE b.compras >= 5 AND b.previa IS NOT NULL AND b.ultima > date('now','-180 day')
+      AND (julianday(b.ultima) - julianday(b.primera)) / (b.compras - 1) >= 7
+      AND julianday(b.ultima) - julianday(b.previa) < ((julianday(b.ultima) - julianday(b.primera)) / (b.compras - 1)) * 0.5
+    LIMIT 100`)) {
+    await levantaBandera(env, { tipo: 'cadencia', severidad: TIPOS.cadencia.sev, titulo: TIPOS.cadencia.titulo,
+      item_id: r.item_id,
+      detalle: `${r.nombre} se compró a los ${Math.round(r.hueco)} días de la compra anterior; el promedio de ` +
+               `sus ${r.compras} compras son ${Math.round(r.promedio)} días. Puede ser consumo real, merma o algo que ya estaba en almacén.` });
+    n++;
   }
 
   // PPD invoices nobody ever settled.

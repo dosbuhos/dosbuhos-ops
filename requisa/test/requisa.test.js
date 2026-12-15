@@ -57,9 +57,11 @@ test('una clave con tasas mezcladas no dice nada', () => {
     firme, { uuid: 'u', emisor_rfc: 'r' }).tipo, 'iva_mal');
 });
 
-test('una PPD se marca como no comprobada', () => {
+test('una PPD no levanta bandera al cargarla', () => {
+  // Every deferred factura is PPD: flagging on sight marked all 2,374 of them. Only the ones still
+  // without a complemento after dias_ppd matter, and that is decided in the repaso.
   const b = revisaCFDI({ uuid: 'u', emisor_rfc: 'r', metodo_pago: 'PPD', forma_pago: '99', total: 1100 }, []);
-  assert.equal(b[0].tipo, 'ppd_sin_pago');
+  assert.deepEqual(b, []);
 });
 
 test('una subida de precio se detecta contra el promedio', () => {

@@ -27,13 +27,9 @@ export function revisaCFDI(header, items) {
   // The IVA check is not here. Whether a rate is wrong depends on what this family is normally stamped
   // at, which is only knowable once the ledger exists, so it runs in revisaIVA over the whole history.
 
-  if (header.metodo_pago === 'PPD') {
-    out.push({
-      tipo: 'ppd_sin_pago', uuid: header.uuid, rfc: header.emisor_rfc, monto: header.total,
-      detalle: `Timbrada como PPD (pago en parcialidades o diferido) con forma de pago ${header.forma_pago === '99' ? '"99 Por definir"' : header.forma_pago}. ` +
-               `No comprueba el pago por sí sola: falta el complemento de pago del proveedor.`,
-    });
-  }
+  // The PPD flag is not raised here either. Every deferred factura is PPD; only the ones still without a
+  // complemento after dias_ppd are worth anyone's attention, and that is a ledger question, not a
+  // property of the document in hand. Raising it at ingest flagged all 2,374 of Eric's PPD facturas.
 
   return out;
 }
