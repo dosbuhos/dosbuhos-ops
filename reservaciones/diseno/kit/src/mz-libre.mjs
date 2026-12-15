@@ -13,7 +13,7 @@ const min = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
 const en = (m) => (m < 60 ? `en ${m} min` : `en ${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
 const lista = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0] || '');
 // Free now, the one that stays free longest first: that is the table a host offers.
-const libres = LIBRES.map(([mesa, hasta]) => { const sig = mesas.find((f) => f.mesa === mesa).bloques.find((b) => b.a > AHORA && b.r); return { mesa, hasta, sig: sig ? sig.r : null }; }).sort((a, b) => min(b.hasta) - min(a.hasta));
+const libres = LIBRES.map(([mesa, hasta]) => { const sig = mesas.find((f) => f.mesa === mesa).bloques.find((b) => b.a > AHORA && b.r); return { mesa, hasta, sig: sig ? sig.r : null }; }).sort((a, b) => (b.hasta ? min(b.hasta) : 1440) - (a.hasta ? min(a.hasta) : 1440));
 const sale = ocupadas[0];   // the next table to free up (ocupadas is sorted by that)
 
 // ---- the two facts, in the header's own pattern: a figure, then what it is ----
@@ -46,7 +46,7 @@ const cuerpoMesas = `${arriba}<div style="padding: 18px 16px 0"><h2 class="dsp" 
     <div class="p-herr"><span class="sm mut">${ocupadas.length} ocupadas y ${libres.length} libres</span><div class="seg" role="group" aria-label="Cómo verlas"><button class="seg-b" type="button">${IC2.lista(17)}Lista</button><button class="seg-b seg-on" type="button" aria-pressed="true">${IC2.mesas(17)}Mesas</button></div></div>
     <div class="gh"><h2 class="gh-t">Libres ahora<span class="gh-n tab">${libres.length}</span></h2></div>
     <div role="list">
-${libres.map((l, i) => carta(l.mesa, `libre hasta las ${l.hasta}`, '', '', [l.sig ? `Después, ${esc(l.sig.apellido)} para ${l.sig.personas}` : 'Sin reservación después'], i === libres.length - 1)).join('\n')}
+${libres.map((l, i) => carta(l.mesa, l.hasta ? `libre hasta las ${l.hasta}` : 'libre el resto del día', '', '', [l.sig ? `Después, ${esc(l.sig.apellido)} para ${l.sig.personas}` : 'Sin reservación después'], i === libres.length - 1)).join('\n')}
     </div>
     <div class="gh" style="border-top: 1px solid ${B.raya}"><h2 class="gh-t">Se desocupan<span class="gh-n tab">${ocupadas.length}, la primera ${en(sale.falta)}</span></h2></div>
     <div role="list">

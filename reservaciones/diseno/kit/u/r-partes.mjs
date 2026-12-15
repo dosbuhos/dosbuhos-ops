@@ -2,6 +2,7 @@
 // the booking sheet, the pre-shift brief).
 import { IC, esc, chip, tipo, pulso, TIPOS } from './base.mjs';
 import { diaLargo, reloj } from '../src/dia.mjs';
+import { unDiaNormal } from '../src/dice.mjs';
 import { vivas, urgentes, tranquilas, enMesa, atendidas, personas, avance, hoy, bins, LIBRES, porHora, otrosDias, sinReservaEnMesa, AHORA } from './r-datos.mjs';
 
 export const cssR = (T) => `
@@ -80,7 +81,7 @@ export const comoVa = () => { const a = avance, w = (n) => `${((n / a.total) * 1
   return `<div class="van"><span class="fig van-n">${a.llegaron}</span><span class="van-t">de ${a.total} personas ya llegaron</span></div>
     <div class="pb" role="img" aria-label="${a.llegaron} ya llegaron, ${a.porLlegar} faltan con reservación, unas ${a.sinReserva} más sin reservación"><span class="pb-a" style="width: ${w(a.llegaron)}"></span><span class="pb-b" style="width: ${w(a.porLlegar)}"></span><span class="pb-c" style="width: ${w(a.sinReserva)}"></span></div>`; };
 export const leyendaVa = (T) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T.dato}"></span>Ya llegaron</span><span class="ley-i"><span class="sw" style="background: ${T.datoF}; box-shadow: inset 0 0 0 1.5px ${T.dato}"></span>Faltan con reservación, ${avance.porLlegar}</span><span class="ley-i"><span class="sw" style="background: ${T.d[1]}"></span>Sin reservación, unas ${avance.sinReserva} más</span></div>`;
-export const leyendaPulso = (T) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T.dato}"></span>Llegó con reservación</span><span class="ley-i"><span class="sw" style="background: ${T.d[2]}"></span>Sin reservación</span><span class="ley-i"><span class="sw" style="background: ${T.datoF}; box-shadow: inset 0 0 0 1.5px ${T.dato}"></span>Reservó y falta</span><span class="ley-i"><span class="sw" style="background: ${T.d[0]}"></span>Un sábado normal</span></div>`;
+export const leyendaPulso = (T) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T.dato}"></span>Llegó con reservación</span><span class="ley-i"><span class="sw" style="background: ${T.d[2]}"></span>Sin reservación</span><span class="ley-i"><span class="sw" style="background: ${T.datoF}; box-shadow: inset 0 0 0 1.5px ${T.dato}"></span>Reservó y falta</span><span class="ley-i"><span class="sw" style="background: ${T.d[0]}"></span>${unDiaNormal}</span></div>`;
 export const elPulso = (T, o) => pulso(T, { bins, ahora: AHORA, ...o });
 
 const per = (n) => `<span class="cd-per"><span class="fig${n >= 6 ? ' gr' : ''}">${n}</span> ${n === 1 ? 'persona' : 'personas'}</span>`;
@@ -120,10 +121,10 @@ export function ficha(T, r, { pc = false } = {}) {
   ${principal && principal[0] === 'chat' ? `<p class="sm mut" style="margin-top: -8px">El mensaje sale escrito en ${r.ingles ? 'inglés' : 'español'}; lo puedes cambiar antes de mandarlo.</p>` : ''}
   <div>
     ${s('Contacto', r.tel || r.correo ? `<span class="fi-v tab">${[r.tel, r.correo].filter(Boolean).map(esc).join('<br>')}</span>` : '<span class="fi-v">Sin teléfono ni correo en OpenTable.</span>')}
-    ${s('Reservó', `<span class="fi-v">${r.canal}, ${r.creada} (${r.ant}).</span>`)}
+    ${s('Reservó', `<span class="fi-v">${r.canal}${r.creada ? `, ${r.creada} (${r.ant})` : ''}.</span>`)}
     ${r.exp ? s('Pagó en línea', `<span class="fi-v">${esc(r.exp)}, con tarjeta de ${r.pais}. No se cobra de nuevo.</span><span class="sm mut">Estimación: el pago coincide con esta reservación por hora y personas.</span>`) : ''}
-    ${s('Nos conoce', r.visitas ? `<span class="fi-v">${r.visitas + 1}ª visita. La última, el ${r.ultima}.${r.falto ? ` <span class="t-mal neg">No llegó el ${r.falto}.</span>` : ''}</span>${(r.antes || []).map(([f, p, m, x]) => `<span class="fi-vis tab"><span class="fi-vf">${f}</span><span>${p} personas</span><span>${m}</span>${x ? `<span class="t-mal neg">${x}</span>` : ''}</span>`).join('')}` : '<span class="fi-v">Primera visita.</span>')}
-    ${s('Recorrido', `<div class="tl"><span class="tl-l"></span>${paso('Reservó', r.creada.replace(/^el \S+ (\d+) a las.*$/, '$1 dic').replace(/^hoy a las (.*)$/, '$1'))}${paso('Confirmó', r.confirmo)}${paso('Llegó', r.llego)}${paso('Mesa', r.sentado)}${paso('Salió', r.salio)}</div>`)}
+    ${s('Nos conoce', r.visitas ? `<span class="fi-v">${r.visitas + 1}ª visita.${r.ultima ? ` La última, el ${r.ultima}.` : ''}${r.falto ? ` <span class="t-mal neg">No llegó el ${r.falto}.</span>` : ''}</span>${(r.antes || []).map(([f, p, m, x]) => `<span class="fi-vis tab"><span class="fi-vf">${f}</span><span>${p} personas</span><span>${m}</span>${x ? `<span class="t-mal neg">${x}</span>` : ''}</span>`).join('')}` : '<span class="fi-v">Primera visita.</span>')}
+    ${s('Recorrido', `<div class="tl"><span class="tl-l"></span>${paso('Reservó', r.creadaC)}${paso('Confirmó', r.confirmo)}${paso('Llegó', r.llego)}${paso('Mesa', r.sentado)}${paso('Salió', r.salio)}</div>`)}
     ${r.conf ? s('Confirmación de OpenTable', `<span class="fi-v tab">${r.conf}</span>`) : ''}
   </div>
   ${r.tel ? `<a class="enl" href="#opentable" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: ${pc ? 32 : 44}px">${IC.externo(16)}Abrir en OpenTable</a>` : ''}
@@ -131,6 +132,8 @@ export function ficha(T, r, { pc = false } = {}) {
 }
 
 /** The pre-shift brief: what the floor should know before the guests sit down. Allergies first. */
+/** An hour as people say it: "la 1 de la tarde", "las 11 de la mañana". */
+const horaDicha = (h) => (h < 12 ? `las ${h} de la mañana` : h === 12 ? 'las 12 del día' : h === 13 ? 'la 1 de la tarde' : h < 19 ? `las ${h - 12} de la tarde` : `las ${h - 12} de la noche`);
 export function breve(T, { plegar = false } = {}) {
   const fila = (r, texto, dato) => `<div class="br-f"><div class="br-1"><span class="br-q">${esc(r.nombre)}</span><span class="br-d tab">${dato || `${r.hora}, ${r.mesa}`}</span></div>${texto ? `<span class="br-x">${esc(texto)}</span>` : ''}</div>`;
   const grupo = (i, t, n, cuerpo, mal) => `<section class="br-g"><h3 class="br-t${mal ? ' t-mal' : ''}">${IC[i](16)}<span>${t}</span><span class="br-n">${n}</span></h3><div>${cuerpo}</div></section>`;
@@ -142,7 +145,7 @@ export function breve(T, { plegar = false } = {}) {
   return `<div class="br">
   <section class="br-g" style="border-top: 0; padding-top: 0"><h3 class="br-t">${IC.reloj(16)}<span>Cuándo llegan los que reservaron</span></h3>
     <div class="hh" role="img" aria-label="Personas con reservación por hora: ${porHora.map((x) => `${x.h}:00, ${x.p}`).join('; ')}">${porHora.map((x) => `<div class="hh-f"><span class="hh-e tab">${x.h}:00</span><span class="hh-t"><span class="hh-b${x.p === max ? ' hh-max' : ''}" style="width: ${((x.p / max) * 100).toFixed(1)}%"></span></span><span class="hh-v tab">${x.p} en ${x.n} ${x.n === 1 ? 'mesa' : 'mesas'}</span></div>`).join('')}</div>
-    <p class="br-x" style="padding-bottom: 10px">La hora fuerte es la 1 de la tarde. Sin reservación suelen llegar unas 30 personas más.</p></section>
+    <p class="br-x" style="padding-bottom: 10px">${max ? `La hora fuerte es ${horaDicha(porHora.find((x) => x.p === max).h)}.` : 'Nadie ha reservado.'}${hoy.sinReserva ? ` Sin reservación suelen llegar unas ${hoy.sinReserva} personas más.` : ''}</p></section>
   ${grupo('alergia', 'Alergias y dietas', alergias.length, alergias.map((r) => fila(r, r.pide)).join(''), true)}
   ${grupo('pastel', 'Celebran', celebran.length, celebran.map((r) => fila(r, r.ocasion + (r.ocasion === 'Cumpleaños' && r.nota ? `. ${r.nota}.` : ''))).join(''))}
   ${grupo('grupo', 'Mesas de 6 o más', grandes.length, grandes.map((r) => fila(r, r.ocasion === 'Cumpleaños' ? '' : r.nota ? `${r.nota}.` : '', `${r.personas} personas, ${r.hora}, ${r.mesa}`)).join(''))}
@@ -219,7 +222,7 @@ export function mesasHora(T, { ancho = 96 } = {}) {
     const tinte = r.salio ? `background: ${mezcla(c, T.hoja, 0.12)}; box-shadow: inset 0 0 0 1px ${mezcla(c, T.hoja, 0.34)}; color: ${T.tinta2}` : r.llego ? `background: ${mezcla(c, T.hoja, 0.34)}; box-shadow: inset 0 0 0 1px ${c}; color: ${T.tinta}` : `background: ${T.hoja}; box-shadow: inset 0 0 0 1.5px ${c}; color: ${T.tinta}`;
     return `<span class="ms-b" style="${st}; ${tinte}"><span class="ms-n">${esc(r.apellido)}, ${r.personas}</span></span>`; };
   const ahora = x(AHORA).toFixed(2), eje = `<span class="ms-e" style="width: ${ancho}px"></span>`;
-  return `<div class="ms" style="min-width: 800px" role="img" aria-label="Mesas por hora, de 10:00 a 19:00. Libres ahora: ${LIBRES.map(([m, h]) => `${m} hasta las ${h}`).join(', ')}">
+  return `<div class="ms" style="min-width: 800px" role="img" aria-label="Mesas por hora, de 10:00 a 19:00. Libres ahora: ${LIBRES.map(([m, h]) => `${m}${h ? ` hasta las ${h}` : ''}`).join(', ')}">
   <div class="ms-f">${eje}<div class="ms-hh" style="height: 24px"><span class="ms-aht tab" style="left: ${ahora}%">ahora, ${reloj}</span></div></div>
   <div class="ms-f">${eje}<div class="ms-hh">${[10, 11, 12, 13, 14, 15, 16, 17, 18].map((h, i) => `<span class="ms-hl tab" style="left: ${(i * 11.1111).toFixed(2)}%">${h}:00</span>`).join('')}<span class="ms-ah" style="left: ${ahora}%"></span></div></div>
   ${MESAS.map((f, i) => `${i && area(f.mesa) !== area(MESAS[i - 1].mesa) ? '<div class="ms-gap"></div>' : ''}<div class="ms-f"><span class="ms-e tab" style="width: ${ancho}px">${f.mesa}${libres.has(f.mesa) ? '<span class="ms-lb">libre</span>' : ''}</span><div class="ms-p">${f.bloques.map(bloque).join('')}<span class="ms-ah" style="left: ${ahora}%"></span></div></div>`).join('\n  ')}

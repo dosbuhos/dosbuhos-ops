@@ -3,7 +3,9 @@
 // out of the shift.
 import { IC, esc, cssBase, cssCromo, barraPc, subPc, tipo, delta, sobreDe } from './base.mjs';
 import { cssR, cssRpc, comoVa, leyendaPulso, elPulso, fila, cabFilas, ficha, breve, mesasHora, leyendaMesas, urgentes, tranquilas, enMesa, atendidas, vivas, hoy, LIBRES } from './r-partes.mjs';
-import { de, avance, ocupadas, semanas, pendientesDias, mes, mesTotales, ritmo, llegadas, comoReservan, anticipacion } from './r-datos.mjs';
+import { de, elegida, avance, ocupadas, semanas, pendientesDias, mes, mesTotales, ritmo, llegadas, comoReservan, anticipacion } from './r-datos.mjs';
+import { normalSon, lista } from '../src/dice.mjs';
+import { MESAS } from '../datos-sabado.mjs';
 
 export const cssPc = (T) => cssBase(T) + cssCromo(T) + cssR(T) + cssRpc(T) + `
 .d-cab { max-width: 1366px; margin: 0 auto; padding: 22px 24px 22px; display: flex; flex-wrap: wrap; gap: 20px 56px; align-items: flex-end; }
@@ -93,7 +95,7 @@ const cabecera = (T) => `<section class="d-cab" aria-label="Cómo va el día">
     <div class="d-va">
       ${comoVa()}
       <p class="dice"><b class="ink">${hoy.enMesa}</b> están en mesa. Faltan <b class="ink">${avance.porLlegar}</b> con reservación y unas ${avance.sinReserva} sin reservar. Siguiente llegada: <b class="ink">13:30</b>.</p>
-      <p class="dice"><b class="ink">Mesas libres ahora:</b> ${LIBRES.slice(0, -1).map((x) => x[0]).join(', ')} y ${LIBRES.at(-1)[0]}.</p>
+      <p class="dice"><b class="ink">Mesas libres ahora:</b> ${LIBRES.length ? lista(LIBRES.map((x) => x[0])) : 'ninguna'}.</p>
     </div>
   </div>
   <div class="d-cab-d">
@@ -142,7 +144,7 @@ function calorLlegadas(T) {
 const barras = (filas, total, sufijo, colores = []) => `<div>${filas.map(([e, v], i) => `<div class="bh-f"${i ? '' : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${sufijo ? `${v}%` : `${Math.round((v / total) * 100)}%`}</span></div><span class="bh-b" style="width: ${((v / Math.max(...filas.map((f) => f[1]))) * 100).toFixed(1)}%${colores[i] ? `; background: ${colores[i]}` : ''}"></span></div>`).join('')}</div>`;
 
 export const marcos = {
-  hoy: (T, { quien = 'Ricardo Montiel' } = {}) => ({ titulo: 'Reservas, hoy (lista y ficha)', w: 1366, pagina: true, css: cssPc(T), html: `<div class="pg">
+  hoy: (T, { quien = elegida ? elegida.nombre : '' } = {}) => ({ titulo: 'Reservas, hoy (lista y ficha)', w: 1366, pagina: true, css: cssPc(T), html: `<div class="pg">
 ${barraPc(T, 'reservas')}
 ${subPc(VISTAS, 'Día', acciones(false))}
 ${cabecera(T)}
@@ -166,7 +168,7 @@ ${tranquilas.map((r, i) => fila(T, r, { sel: r.nombre === quien, ultima: i === t
   </div>
   <aside class="d-insp" aria-label="Reservación de ${esc(quien)}">
     <div class="d-insp-c"><span class="eti">Reservación</span><button class="ib ib-d" type="button" aria-label="Cerrar">${IC.equis(18)}</button></div>
-    ${ficha(T, de(quien), { pc: true })}
+    ${de(quien) ? ficha(T, de(quien), { pc: true }) : ''}
   </aside>
 </div>
 </div>` }),
@@ -178,7 +180,7 @@ ${cabecera(T)}
 <div class="d-dos">
   <div class="d-col">
   <main class="d-main" aria-label="Mesas por hora">
-    <div class="d-herr"><div class="d-herr-t"><h2 class="tit">Mesas por hora</h2><span class="sm mut">19 mesas, de 10:00 a 19:00</span></div>${cambio('mesas')}</div>
+    <div class="d-herr"><div class="d-herr-t"><h2 class="tit">Mesas por hora</h2><span class="sm mut">${MESAS.length} mesas, de 10:00 a 19:00</span></div>${cambio('mesas')}</div>
     <div class="d-ley">${leyendaMesas(T)}</div>
     <div class="desl">${mesasHora(T)}</div>
   </main>
@@ -198,7 +200,7 @@ ${cabecera(T)}
     <div class="d-insp-c"><span class="eti">Resumen de servicio</span><button class="ib ib-d" type="button" aria-label="Cerrar">${IC.equis(18)}</button></div>
     <div style="display: flex; flex-direction: column; gap: 14px">
       <div class="d-va"><div class="van"><span class="fig van-n">${hoy.esperadas}</span><span class="van-t">personas esperadas</span></div>
-        <p class="dice">${hoy.reservadas} con reservación en ${vivas.length} mesas y unas ${hoy.sinReserva} sin reservación. Un sábado normal son 78.</p></div>
+        <p class="dice">${hoy.reservadas} con reservación en ${vivas.length} mesas y unas ${hoy.sinReserva} sin reservación. ${normalSon}</p></div>
       <div class="fila-bt"><button class="bt bt-d bt-p bt-x" type="button">${IC.chat(16)}Mandar al equipo</button><button class="bt bt-d bt-x" type="button">${IC.imprimir(16)}Imprimir</button></div>
       ${breve(T, { plegar: true })}
     </div>

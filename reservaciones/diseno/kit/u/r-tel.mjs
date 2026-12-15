@@ -1,8 +1,9 @@
 // Reservas on the phone, final version: Hoy (service), the booking sheet, the pre-shift brief.
 import { IC, esc, cssBase, cssCromo, barraTel, navTel, chip } from './base.mjs';
 import { cssR, comoVa, leyendaPulso, elPulso, tarjeta, ficha, breve, urgentes, tranquilas, enMesa, atendidas, vivas, hoy, LIBRES } from './r-partes.mjs';
-import { de, avance } from './r-datos.mjs';
+import { de, elegidaTel, avance } from './r-datos.mjs';
 import { DiaLargo, climaTxt, climaIc } from '../src/dia.mjs';
+import { normalSon, lista } from '../src/dice.mjs';
 
 const cssTel = (T, w) => cssBase(T) + cssCromo(T) + cssR(T) + `
 .tel { width: ${w}px; }
@@ -40,7 +41,7 @@ const cabecera = (T, w) => `<section class="p-cab" aria-label="Cómo va el día"
     <div class="p-va">
       ${comoVa()}
       <p class="dice"><b class="ink">${hoy.enMesa}</b> están en mesa. Faltan <b class="ink">${avance.porLlegar}</b> con reservación y unas ${avance.sinReserva} sin reservar. Siguiente llegada: <b class="ink">13:30</b>.</p>
-      <p class="dice"><b class="ink">Mesas libres ahora:</b> ${LIBRES.slice(0, -1).map((x) => x[0]).join(', ')} y ${LIBRES.at(-1)[0]}.</p>
+      <p class="dice"><b class="ink">Mesas libres ahora:</b> ${LIBRES.length ? lista(LIBRES.map((x) => x[0])) : 'ninguna'}.</p>
     </div>
     <div class="p-pulso">
       <span class="eti">Llegadas cada media hora</span>
@@ -73,12 +74,12 @@ ${tranquilas.map((r, i) => tarjeta(T, r, { ultima: i === tranquilas.length - 1 }
 ${navTel('reservas')}
 </div>` }),
 
-  ficha: (T, { w = 390, quien = 'Ana Lucía Prieto' } = {}) => ({ titulo: 'Reservas, ficha de la reservación', w, css: cssTel(T, w), html: `<div class="pg tel">
+  ficha: (T, { w = 390, r = elegidaTel } = {}) => ({ titulo: 'Reservas, ficha de la reservación', w, css: cssTel(T, w), html: `<div class="pg tel">
 <div class="fondo" aria-hidden="true">${alcance(T)}<div class="p-cab"${T.banda ? ` style="background: ${T.banda}; color: ${T.bandaT}"` : ''}><div><div class="dsp p-tit">${DiaLargo}</div><p class="sm mut p-clima"${T.banda ? ` style="color: ${T.bandaT2}"` : ''}>${IC[climaIc](16)}<span>${climaTxt}</span></p></div></div><span class="velo"></span></div>
-<section class="hj" role="dialog" aria-label="Reservación de ${esc(quien)}">
+<section class="hj" role="dialog" aria-label="Reservación de ${esc(r ? r.nombre : '')}">
   <span class="asa"></span>
   <div class="hj-x"><button class="ib" type="button" aria-label="Cerrar">${IC.equis(20)}</button></div>
-  ${ficha(T, de(quien))}
+  ${r ? ficha(T, r) : ''}
 </section>
 </div>` }),
 
@@ -91,7 +92,7 @@ ${navTel('reservas')}
   </div>
   <div class="p-va">
     <div class="van"><span class="fig van-n">${hoy.esperadas}</span><span class="van-t">personas esperadas</span></div>
-    <p class="dice">${hoy.reservadas} con reservación en ${vivas.length} mesas y unas ${hoy.sinReserva} sin reservación. Un sábado normal son 78.</p>
+    <p class="dice">${hoy.reservadas} con reservación en ${vivas.length} mesas y unas ${hoy.sinReserva} sin reservación. ${normalSon}</p>
   </div>
   ${breve(T)}
   <div class="fila-bt"><button class="bt bt-p bt-x" type="button">${IC.chat(17)}Mandar al equipo</button><button class="bt bt-x" type="button">${IC.imprimir(17)}Imprimir</button></div>

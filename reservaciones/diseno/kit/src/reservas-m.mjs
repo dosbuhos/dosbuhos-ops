@@ -3,7 +3,7 @@ import { C, IC, TIPO, esc, pulso, mesas } from './kit.mjs';
 import { vivas, walkins, bins, hoy, semana, filasMesas, porTipo, avisos, breve, LIBRES, AHORA } from './datos.mjs';
 import { barraM, pieM, acordeon } from './comun.mjs';
 import { DiaLargo, reloj, climaTxt, climaIc } from './dia.mjs';
-import { siguienteV, siguienteU } from './dice.mjs';
+import { siguienteV, siguienteU, esperadasTel, unDiaNormal } from './dice.mjs';
 import { css as cssD, ESTADO, historia, notas, yaDebian, despues, enMesa, hechas, personas, bloqueSemana, bloqueMeses, bloqueAnt } from './reservas-d.mjs';
 
 export const css = cssD + `
@@ -98,7 +98,7 @@ ${barraM()}
   </div>
   <div class="m-heroe">
     <div class="m-heroe-n cif">${hoy.esperadas}</div>
-    <div><div class="m-heroe-t">personas esperadas hoy</div><p class="m-heroe-s">${hoy.reservadas} con reservación y unas ${hoy.sinReserva} sin reservación.</p></div>
+    <div><div class="m-heroe-t">personas esperadas hoy</div><p class="m-heroe-s">${esperadasTel}</p></div>
   </div>
   <div>
     <div class="m-fila"><span>Ya llegaron</span><span class="m-fila-v cif tab">${hoy.llegaron} <span class="m-fila-u">de ${hoy.esperadas}</span></span></div>
@@ -109,7 +109,7 @@ ${barraM()}
   <div>
     <div class="m-sub">Llegadas cada media hora</div>
     ${pulso({ w: 358, h: 164, bins, ahoraMin: AHORA, compacto: true })}
-    <div class="ley" style="margin-top: 8px"><span class="ley-i"><span class="sw" style="background: ${C.papel}"></span>Llegó con reservación</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.42)"></span>Llegó sin reservación</span><span class="ley-i"><span class="sw" style="border: 1.5px solid ${C.papel}"></span>Reservó y aún no llega</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.14)"></span>Un sábado normal</span></div>
+    <div class="ley" style="margin-top: 8px"><span class="ley-i"><span class="sw" style="background: ${C.papel}"></span>Llegó con reservación</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.42)"></span>Llegó sin reservación</span><span class="ley-i"><span class="sw" style="border: 1.5px solid ${C.papel}"></span>Reservó y aún no llega</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.14)"></span>${unDiaNormal}</span></div>
   </div>
 </section>
 

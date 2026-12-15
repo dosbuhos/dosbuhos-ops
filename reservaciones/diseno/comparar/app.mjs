@@ -18,17 +18,21 @@ await new Promise((ok) => srv.listen(0, '127.0.0.1', ok)); const base = `http://
 if (process.env.SERVIR) { console.log(base); await new Promise(() => {}); }
 // What is still hand-written: feed the day page a day where every row, time, count, name and table differs, and list the
 // texts with a figure, a guest or a table in them that came out exactly as on the sample. Scales (10:00, 12:00...) show up
-// too. The two guests the templates still pick by name keep their names, or the page would not build.
+// too.
 if (process.env.FIJOS) { const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs')), nav = await pw.chromium.launch(), pag = await nav.newPage();
   await import('../kit/empaca.mjs'); await pag.goto(base);
   const r = await pag.evaluate(async () => { const { construir } = await import('./dia.js'), d0 = await (await fetch('muestra-datos.json')).json(), d = structuredClone(d0);
     const mas = (h) => { if (!h) return h; const t = Number(h.slice(0, 2)) * 60 + Number(h.slice(3)) + 30; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
     const mesa = (m) => m.split('+').map((x) => x.replace(/\d+$/, (n) => (Number(n) % (x.startsWith('M') ? 8 : x.startsWith('ARC') ? 4 : x.startsWith('PIR') ? 3 : 2)) + 1)).join('+');
-    const FIJO = ['Ricardo Montiel', 'Ana Lucía Prieto'], nombres = d0.RESERVAS.flatMap((x) => [x[2], x[3]]);
-    d.DIA = '2026-12-11'; d.AHORA = '15:10'; d.LEIDO = 7; d.CLIMA = { grados: 17, cielo: 'nublado', icono: 'nube', atardece: '18:05' };
-    d.SEMANA = [['2026-12-09', 14, 9, 31], ['2026-12-10', 8, 12, 27], ['2026-12-11', 0, 0, 33, 22], ['2026-12-12', 37, 0, 75, 41], ['2026-12-13', 26, 0, 68, 50]].map(([fecha, res, walk, normal, sinRes]) => ({ fecha, ...(fecha === d.DIA ? {} : { res }), walk, normal, ...(sinRes ? { sinRes } : {}) }));
-    d.RESERVAS.forEach((x, i) => { x[0] = mas(x[0]); x[1] += 1; if (!FIJO.includes(`${x[2]} ${x[3]}`)) { x[2] = `Nombre${i}`; x[3] = `Apellido${i}`; } x[4] = mesa(x[4]); const o = x[7];
-      for (const k of ['llego', 'sentado', 'salio']) if (o[k]) o[k] = mas(o[k]); if (o.tel) o.tel = o.tel.replace(/\d{4}$/, '9999'); if (o.correo) o.correo = `otro${i}@example.com`; for (const k of ['ocasion', 'pide', 'nota']) if (o[k]) o[k] = `Otra ${o[k]}`; });
+    const nombres = d0.RESERVAS.flatMap((x) => [x[2], x[3]]), dos = (n) => String(n).padStart(2, '0');
+    const antes8 = (f) => f.replace(/-(\d\d)( |$)/, (m, x, fin) => `-${dos(Math.max(1, Number(x) - 8))}${fin}`), min7 = (t) => t.replace(/:(\d\d)$/, (m, x) => `:${dos((Number(x) + 7) % 60)}`);
+    d.DIA = '2026-12-11'; d.AHORA = '15:10'; d.LEIDO = 7; d.CLIMA = { grados: 17, cielo: 'nublado', icono: 'nube', atardece: '18:05' }; d.NORMAL = d0.NORMAL.map((n, i) => n + (i % 3));
+    d.SEMANA = [['2026-12-09', 14, 9, 31], ['2026-12-10', 8, 12, 27], ['2026-12-11', 0, 0, 33, 22], ['2026-12-12', 37, 0, 75, 41], ['2026-12-13', 26, 0, 68, 50]].map(([fecha, res, walk, normal, sinRes]) => ({ fecha, ...(fecha === d.DIA ? { muestras: 4 } : { res }), walk, normal, ...(sinRes ? { sinRes } : {}) }));
+    d.RESERVAS.forEach((x, i) => { x[0] = mas(x[0]); x[1] += 1; x[2] = `Nombre${i}`; x[3] = `Apellido${i}`; x[4] = mesa(x[4]); const o = x[7]; o.id = String(3000000000 + i * 7);
+      for (const k of ['llego', 'sentado', 'salio']) if (o[k]) o[k] = mas(o[k]); for (const k of ['creada', 'confirmada']) if (o[k]) o[k] = min7(antes8(o[k]));
+      if (o.ultima) o.ultima = antes8(o.ultima); if (o.antes) o.antes = o.antes.map(([f, p, m, n]) => [antes8(f), p + 1, mesa(m), ...(n ? [n] : [])]); if (o.visitas) o.visitas += 2;
+      if (o.tel) o.tel = o.tel.replace(/\d{4}$/, '9999'); if (o.correo) o.correo = `otro${i}@example.com`; for (const k of ['pide', 'nota']) if (o[k]) o[k] = `Otra ${o[k]}`; });
+    d.SELECCION = d.RESERVAS[11][7].id; d.SELECCION_TEL = d.RESERVAS[2][7].id;
     d.WALKINS.forEach((w) => { w[0] = mas(w[0]); w[1] += 1; w[2] = mesa(w[2]); if (w[3]) w[3] = mas(w[3]); });
     const textos = (h) => { const e = document.createElement('div'); e.innerHTML = h; const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), out = []; for (let n; (n = tw.nextNode());) { const t = n.nodeValue.replace(/\s+/g, ' ').trim(); if (t && !['STYLE', 'SCRIPT'].includes(n.parentElement.tagName)) out.push(t); } return out; };
     let a, b; try { a = construir(d0).vistas; b = construir(d).vistas; } catch (e) { return { error: String(e && e.stack || e).slice(0, 400) }; }
@@ -47,7 +51,7 @@ for (const a of cuales) { const m = marcos.find((x) => x.marco === a); if (!m) {
   console.log(`NO ${a} @${m.ancho}: textos ${r.pasa.textos ? 'ok' : 'x'} | cajas ${r.cajas.fuera}/${r.cajas.emparejadas} (ref ${r.cajas.referencia}, vivo ${r.cajas.vivo}) | pixeles ${(r.pixeles.parte * 100).toFixed(3)}% alto ${r.pixeles.altoReferencia}/${r.pixeles.altoVivo}`); }
 console.log(`la app pinta igual que su referencia: ${bien} de ${cuales.length}`);
 // The day page built from data (app/dia.js): fed the sample it must equal its frame, and fed another day it must follow.
-let dia = 0; const DIA = ['Hibrido-reservas', 'Hibrido-tel-reservas'].filter((a) => cuales.includes(a));
+let dia = 0; const DIA = ['Hibrido-reservas', 'Hibrido-reservas-mesas', 'Hibrido-tel-reservas', 'Hibrido-tel-ficha', 'Hibrido-tel-resumen'].filter((a) => cuales.includes(a));
 for (const a of DIA) { const m = marcos.find((x) => x.marco === a), r = await comparar({ referencia: `${REF}${a}.html`, vivo: `${base}#/dia/${a}`, ancho: m.ancho });
   if (r.todo) dia++; else console.log(`NO ${a} desde datos: textos ${r.pasa.textos ? 'ok' : 'x'} | cajas ${r.cajas.fuera}/${r.cajas.emparejadas} | pixeles ${(r.pixeles.parte * 100).toFixed(3)}%`); }
 if (DIA.length) { const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs')), nav = await pw.chromium.launch(), pag = await nav.newPage();
@@ -55,7 +59,7 @@ if (DIA.length) { const pw = await import('playwright').catch(() => import('/opt
     const i = d.RESERVAS.findIndex((r) => r[2] === 'Emily'); d.RESERVAS[i][2] = 'Zenón'; d.RESERVAS[i][3] = 'Prueba'; d.RESERVAS[i][1] += 5;
     const v = construir(d).vistas, t = (h) => { const e = document.createElement('div'); e.innerHTML = h; const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), o = []; for (let n; (n = tw.nextNode());) o.push(n.nodeValue); return o.join(' '); };
     const v0 = construir(await (await fetch('muestra-datos.json')).json()).vistas;
-    return Object.fromEntries(Object.entries(v).map(([k, h]) => [k, { nombre: t(h).includes('Zenón Prueba'), viejo: t(h).includes('Emily Carter'), esperadas: /\b96\b/.test(t(h)) && !/\b96\b/.test(t(v0[k])) && /\b61\b/.test(t(v0[k])) && !/\b61\b/.test(t(h)) }])); });
+    return Object.fromEntries(Object.entries(v).filter(([k]) => ['Hibrido-reservas', 'Hibrido-tel-reservas'].includes(k)).map(([k, h]) => [k, { nombre: t(h).includes('Zenón Prueba'), viejo: t(h).includes('Emily Carter'), esperadas: /\b96\b/.test(t(h)) && !/\b96\b/.test(t(v0[k])) && /\b61\b/.test(t(v0[k])) && !/\b61\b/.test(t(h)) }])); });
   await nav.close(); const sigue = Object.values(otro).every((x) => x.nombre && !x.viejo && x.esperadas);
   console.log(`el día desde datos: ${dia} de ${DIA.length} iguales a su referencia; con otro día ${sigue ? 'sigue los datos (nombre, total y el día en la tira)' : 'NO sigue: ' + JSON.stringify(otro)}`);
   if (dia !== DIA.length || !sigue) bien = -1; }

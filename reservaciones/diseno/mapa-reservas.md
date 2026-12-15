@@ -137,32 +137,46 @@ fed the sample as JSON, both day frames equal their references (text, boxes, pix
 and five more people, the name and the totals follow.
 
 The day's input, as the kit's sample file names it (`kit/datos-sabado.mjs`; the app's adapter fills the same names):
-`DIA`, `AHORA`, `RESERVAS`, `WALKINS`, `CLIMA` (degrees, the sky in a word, the icon, sunset), `SEMANA` (the days of the
-service week: booked, seated without booking, a normal day, walk-ins still expected) and `LEIDO` (minutes since the
-reservations were read). `kit/src/dia.mjs` turns the date, clock, weather and data age into the page's words;
-`kit/src/dice.mjs` holds the sentences that follow the bookings.
 
-Done on 15 Dec, each with all 32 references still byte for byte the same: the clock, the date, the weather line and its
-icon, the day chips and their bars, the next arrival, "OpenTable, leído hace N min", the list's footers on computer
-and phone, the phone's two link rows, and the count on the Canceladas tab. A made-up Friday at 15:10 with every booking
-changed (`app/otro-viernes.json`, opened at `#/dia/<frame>/otro-viernes`) paints on both devices without a fault.
+| Name | What it is |
+| --- | --- |
+| `DIA`, `AHORA` | the date on screen and the clock, local time |
+| `RESERVAS` | one row per booking: time, people, name, surname, table, origin, state, and its details: confirmation number, when it was booked and confirmed, arrived, seated, left, phone, email, occasion, request, note, the prepaid experience by name, the card's country, visits and no-shows before today, the last visit, the last three visits |
+| `WALKINS` | tables seated without a booking: time, people, table, when they left |
+| `MESAS` | every table, in the floor's order |
+| `CLIMA` | degrees, the sky in a word, the icon, sunset |
+| `SEMANA` | the days of the service week: booked, seated without booking, a usual day, walk-ins still expected, how many past days the usual figures average |
+| `NORMAL` | people arriving per half hour, 10:00 to 19:00, on a usual day of this weekday |
+| `LEIDO` | minutes since the reservations were read |
+| `SELECCION` | the confirmation number of the booking open in the card; null picks the first to resolve, else the next to arrive |
 
-Rules written that no frame shows yet, so the wording is new and needs a look before the preview:
+`kit/src/dia.mjs` turns the date, clock, weather and data age into the page's words; `kit/src/dice.mjs` holds the
+sentences that follow the bookings; `kit/u/r-datos.mjs` says each booking's details, what to do about a late or
+unconfirmed one, which tables are free and which booking the card shows. Nothing of one day is typed in a template of
+the Day section any more (15 Dec 2026): `comparar/app.mjs` builds five frames from the sample as data (day and Mesas on
+the computer; day, guest sheet and service summary on the phone) and all five equal their references; fed a day where
+every row, name, time, table and date differs (`FIJOS=1`), only scales and chance matches come out the same.
+
+Rules written that no frame shows yet, so the wording is new and needs Eric's look before the preview:
 
 - Next arrival later than now: "15:30 en 20 min, 4 personas". Nobody left to arrive: "– ya llegaron todos".
 - Several cancellations: "3 canceladas: 12:30 para 2 (M3), 13:00 para 4 (M1) y 14:00 para 2 (ARC2)." None: no line.
 - One walk-in table still seated: "Sigue en M7." No walk-ins: no line.
 - Nothing for the summary row: "Sin alergias, celebraciones ni mesas grandes". Nothing to resolve: the row is hidden.
-- "Sin marcar, hace 100 min" on a long delay reads badly: use hours past 60 minutes ("hace 1 h 40 min").
+- A delay past an hour: "Sin marcar, hace 1 h 40 min"; in Por resolver, "Su hora pasó hace 1 h 40 min y nadie la marcó."
+- A late booking without a phone: "Si ya llegó, márcala en OpenTable." with "Abrir en OpenTable" as its button.
+- Unconfirmed, no phone but an email: "No hay teléfono para confirmarla. Pídeselo por correo y captúralo en OpenTable."
+- Several no-shows: "No llegó 2 veces antes y esta no está confirmada."
+- The walk-in estimate from one past day: "..., lo que trajo el último sábado". No estimate: the sentence ends at the tables.
+- A table free with nothing booked later: "libre el resto del día". No free table: "Mesas libres ahora: ninguna."
+- Nobody booked: "Nadie ha reservado." in the service summary. The busiest hour is said as people say it ("las 2 de la tarde").
+- A booking made in another month says the month ("el sábado 28 de noviembre a las 10:00"); hours in a sentence drop
+  the leading zero ("a las 8:12"); a visit in another year says the year.
+- A day with no bookings has no card: the panel is empty until that state is drawn.
 
-Still hand-written (`FIJOS=1 node comparar/app.mjs` lists what comes out as on the sample when every row differs):
+Still typed, outside the hybrid frames: the first proposal's own pages (`kit/src/reservas-d.mjs`, parts of
+`reservas-m.mjs`: its notices, brief and "Libres ahora" sentence). The app does not show them.
 
-9. The booking in the card is picked by a typed name (`QUIEN` in hibrido-d.mjs; defaults in u/r-pc.mjs and u/r-tel.mjs).
-10. What only the card shows, typed per guest in `MAS` (kit/u/r-datos.mjs): when and how they booked, the last visits,
-    the experience, the country, the confirmation number, when they confirmed. Visit counts by name in `VISITAS`.
-11. What to do about each urgent booking, typed per guest in `URGE`: a rule per reason (sin marcar, sin teléfono, no
-    llegó antes, sin confirmar).
-12. "el promedio de los últimos 6 sábados", the normal Saturday by half hour (`TIPICO`) and the chart's legend "Un sábado
-    normal". (The walk-in forecast itself now comes from `SEMANA`.)
-13. Anything typed inside a sentence that otherwise follows the data does not show in that list: read each template
-    once more when its turn comes.
+One more field the answer lacks, besides gaps A to D: the list of tables (E). The Mesas page and the free tables need
+every table, also those with nothing booked today; the API knows only the tables of the day's bookings. Take the tables
+seen in the last 60 days, in a fixed order.

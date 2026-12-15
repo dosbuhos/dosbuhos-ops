@@ -1,16 +1,16 @@
 // The made-up Saturday (19 Dec 2026, 13:40) and the made-up week of sales (7 to 13 Dec 2026) that every mock-up shows.
 // The same rows were loaded into the local databases for the "before" captures. Nobody here is real.
-import { RESERVAS as R0, WALKINS, AHORA as RELOJ, DIA, SEMANA } from '../datos-sabado.mjs';
-import { fecha, SEM_C } from './dia.mjs';
+import { RESERVAS as R0, WALKINS, AHORA as RELOJ, DIA, SEMANA, NORMAL, MESAS } from '../datos-sabado.mjs';
+import { fecha, SEM_C, dura } from './dia.mjs';
 import { C, TIPO } from './kit.mjs';
 
 const min = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
 export const AHORA = min(RELOJ);
-const tipoDe = (mesa, exp) => (exp === 'picnic' || /^PIC/.test(mesa) ? 'picnic' : exp === 'visita' || /^REC/.test(mesa) ? 'visita' : exp === 'cata' ? 'cata' : 'restaurante');
+// The app's rule (tipoReserva in public/app.js): a picnic first, then a visit by its experience or a REC table, then a tasting.
+const tipoDe = (mesa, exp) => { const e = String(exp || '').toLowerCase(), m = String(mesa || '').toUpperCase();
+  return /picnic/.test(e) || /^PIC/.test(m) ? 'picnic' : /visita|recorrido|tour/.test(e) || /^REC/.test(m) ? 'visita' : /degustaci[oó]n de 4|cata/.test(e) ? 'cata' : 'restaurante'; };
 const ESTANCIA = { restaurante: 120, visita: 90, cata: 90, picnic: 180 };
 
-// Earlier visits, as the local preview counted them from its history (so before and after say the same).
-const VISITAS = { 'Sofía Aranda': 5, 'Rodrigo Olvera': 12, 'Marcela Ibáñez': 4, 'Ricardo Montiel': 3, 'Ana Lucía Prieto': 8, 'Graciela Ponce': 9, 'Valeria Cano': 4, "Michael O'Brien": 5 };
 export const reservas = R0.map(([hora, personas, nombre, apellido, mesa, origen, estado, o]) => {
   const tipo = tipoDe(mesa, o.exp), t = min(hora);
   let st;
@@ -18,12 +18,12 @@ export const reservas = R0.map(([hora, personas, nombre, apellido, mesa, origen,
   else if (estado === 'completed') st = { c: 'atendida', t: 'Atendida', d: `salió ${o.salio}` };
   else if (o.sentado) st = { c: 'enmesa', t: 'En mesa', d: `desde las ${o.sentado}` };
   // Past its time and nobody marked it in OpenTable: the app cannot tell "late" from "seated but not marked", so it says what it knows.
-  else if (t <= AHORA - 15) st = { c: 'tarde', t: 'Sin marcar', d: `hace ${AHORA - t} min` };
+  else if (t <= AHORA - 15) st = { c: 'tarde', t: 'Sin marcar', d: `hace ${dura(AHORA - t)}` };
   else if (t <= AHORA) st = { c: estado === 'created' ? 'sinconf' : 'confirmada', t: estado === 'created' ? 'Sin confirmar' : 'Confirmada', d: 'llega ahora' };
   else if (estado === 'created') st = { c: 'sinconf', t: 'Sin confirmar' };
   else st = { c: 'confirmada', t: 'Confirmada' };
-  const visitas = VISITAS[`${nombre} ${apellido}`] ?? (o.visitas || 0);
-  return { hora, t, personas, nombre: `${nombre} ${apellido}`, mesa, origen, estado, tipo, st, tel: o.tel || '', correo: o.correo || '', ocasion: o.ocasion || '', pide: o.pide || '', nota: o.nota || '',
+  const visitas = o.visitas || 0;
+  return { id: o.id, o, hora, t, personas, nombre: `${nombre} ${apellido}`, mesa, origen, estado, tipo, st, tel: o.tel || '', correo: o.correo || '', ocasion: o.ocasion || '', pide: o.pide || '', nota: o.nota || '',
     prepago: !!o.exp, visitas, faltas: o.faltas || 0, ingles: (o.tel || '').startsWith('+1'), llego: o.llego, sentado: o.sentado, salio: o.salio, fin: t + ESTANCIA[tipo] };
 });
 export const vivas = reservas.filter((r) => r.estado !== 'cancelled');
@@ -31,7 +31,7 @@ export const porTipo = ['restaurante', 'visita', 'cata', 'picnic'].map((k) => { 
 export const walkins = WALKINS.map(([hora, personas, mesa, salio]) => ({ hora, t: min(hora), personas, mesa, salio, fin: salio ? min(salio) : min(hora) + 110 }));
 
 // Half-hour bins, 10:00 to 19:00
-const TIPICO = [1, 2, 3, 4, 6, 7, 9, 10, 9, 8, 7, 5, 3, 2, 1, 1, 0, 0];   // a normal Saturday: 78 people
+const TIPICO = Array.from({ length: 18 }, (_, i) => (NORMAL && NORMAL[i]) || 0);   // a usual day of this weekday, by half hour
 export const bins = TIPICO.map((tipico, i) => {
   const a = 600 + i * 30, en = (x) => x.t >= a && x.t < a + 30;
   const rs = vivas.filter(en), llego = rs.filter((r) => r.llego).reduce((s, r) => s + r.personas, 0), falta = rs.filter((r) => !r.llego).reduce((s, r) => s + r.personas, 0);
@@ -74,7 +74,7 @@ export const breve = [
 export const LIBRES = 'Libres ahora: M1 hasta las 17:00, M4 hasta las 14:00, ARC1 hasta las 14:30 y PIC1 hasta las 15:00.';
 
 // Tables by the hour
-const ORDEN = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'ARC1', 'ARC2', 'ARC3', 'ARC4', 'PIC1', 'PIC2', 'PIR1', 'PIR2', 'PIR3', 'REC1', 'REC2'];
+const ORDEN = MESAS;
 export const filasMesas = ORDEN.map((mesa) => {
   const bloques = [];
   for (const r of vivas) if (r.mesa.split('+').includes(mesa)) bloques.push({ a: r.sentado ? min(r.sentado) : r.t, b: r.salio ? min(r.salio) : (r.sentado ? min(r.sentado) : r.t) + ESTANCIA[r.tipo], n: r.personas, color: TIPO[r.tipo][1], pend: !r.llego });

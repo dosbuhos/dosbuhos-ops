@@ -2,34 +2,35 @@
 // Same bookings as v1 (src/datos.mjs). Nobody here is real.
 import { reservas as R, vivas as V0, walkins, bins, hoy, semana, filasMesas, AHORA } from '../src/datos.mjs';
 export { walkins, bins, hoy, semana, filasMesas, AHORA };
+import { SELECCION, SELECCION_TEL, MESAS } from '../datos-sabado.mjs';
+import { fecha, hoy as HOY, diasAntes, hm, dura, SEM, SEM_C, MES, MES_C } from '../src/dia.mjs';
 
-// What only the sheet shows: when and how they booked, earlier visits, the prepaid experience.
-const MAS = {
-  'Sofía Aranda': { creada: 'el lunes 14 a las 10:05', ant: '5 días antes', ultima: '29 de noviembre', exp: 'Visita guiada + degustación', pais: 'México', conf: '2110441102', confirmo: 'jue 17' },
-  'James Whitfield': { creada: 'el domingo 6 a las 16:40', ant: '13 días antes', exp: 'Visita guiada + degustación', pais: 'Estados Unidos', conf: '2110398557', confirmo: 'jue 17' },
-  'Rodrigo Olvera': { creada: 'el jueves 17 a las 12:15', ant: '2 días antes', ultima: '6 de diciembre', confirmo: 'vie 18', antes: [['6 dic', 4, 'M5'], ['15 nov', 6, 'M5+M6'], ['25 oct', 2, 'ARC1']] },
-  'Laura Benítez': { creada: 'el viernes 18 a las 20:31', ant: '16 h antes', conf: '2110466290', confirmo: 'hoy 9:12' },
-  'Daniel Kessler': { creada: 'el martes 8 a las 08:12', ant: '11 días antes', exp: 'Picnic orgánico', pais: 'Estados Unidos', conf: '2110410233', confirmo: 'vie 18' },
-  'Marcela Ibáñez': { creada: 'el miércoles 16 a las 13:48', ant: '3 días antes', ultima: '14 de noviembre', conf: '2110452718', confirmo: 'vie 18', antes: [['14 nov', 2, 'ARC3'], ['3 oct', 4, 'M2'], ['12 sep', 3, 'ARC3']] },
-  'Tomás Guerra': { creada: 'hoy a las 9:54', ant: '4 h antes', conf: '2110470015', confirmo: 'hoy 9:54' },
-  'Paola Serrano': { creada: 'el sábado 12 a las 11:20', ant: '7 días antes' },
-  'Emily Carter': { creada: 'el jueves 10 a las 22:03', ant: '9 días antes', exp: 'Visita guiada + degustación', pais: 'Estados Unidos', conf: '2110421876', confirmo: 'vie 18' },
-  'Ricardo Montiel': { creada: 'el miércoles 16 a las 19:42', ant: '3 días antes', ultima: '8 de noviembre', falto: '25 de octubre', conf: '2110448873', antes: [['8 nov', 4, 'M4'], ['25 oct', 5, 'M4', 'No llegó'], ['20 sep', 2, 'M2']] },
-  'Ana Lucía Prieto': { creada: 'el martes 15 a las 21:10', ant: '4 días antes', ultima: '22 de noviembre', conf: '2110444391', confirmo: 'vie 18', antes: [['22 nov', 2, 'ARC1'], ['1 nov', 4, 'M4'], ['11 oct', 2, 'ARC1']] },
-  'Andrés Villaseñor': { creada: 'el lunes 14 a las 17:26', ant: '5 días antes', exp: 'Picnic orgánico', pais: 'México', conf: '2110439968', confirmo: 'vie 18' },
-  'Graciela Ponce': { creada: 'el viernes 11 a las 12:02', ant: '8 días antes', ultima: '28 de noviembre', antes: [['28 nov', 8, 'M5+M6'], ['31 oct', 7, 'M5+M6'], ['26 sep', 8, 'M5+M6']] },
-  'Héctor Zamora': { creada: 'el jueves 17 a las 23:15', ant: '2 días antes', exp: 'Degustación de 4 vinos', pais: 'México', conf: '2110461207', confirmo: 'vie 18' },
-  'Valeria Cano': { creada: 'el viernes 18 a las 14:37', ant: '1 día antes', ultima: '18 de octubre', conf: '2110463852' },
-  "Michael O'Brien": { creada: 'el domingo 13 a las 07:58', ant: '6 días antes', ultima: '5 de abril', conf: '2110430144', confirmo: 'vie 18' },
-};
-// What a person has to do now, in the notice wording of UX.md section 6: the action is named, nothing repeats the card.
-const URGE = {
-  'Marcela Ibáñez': { por: 'Su hora pasó hace 40 min y nadie la marcó.', hacer: 'Si ya llegó, márcala en OpenTable. Si no, llámale.', acc: [['tel', 'Llamar', 1], ['chat', 'WhatsApp']] },
-  'Paola Serrano': { extra: 'Sin teléfono', por: 'No hay teléfono ni correo para confirmarla.', hacer: 'Consigue su número y captúralo en OpenTable.', acc: [['externo', 'Abrir en OpenTable']] },
-  'Ricardo Montiel': { extra: 'No llegó una vez', por: 'No llegó una vez antes y esta no está confirmada.', hacer: 'Confirma que sí viene.', acc: [['chat', 'Confirmar', 1], ['tel', 'Llamar']] },
-  'Graciela Ponce': { acc: [['chat', 'Confirmar', 1], ['tel', 'Llamar']] },
-  'Valeria Cano': { acc: [['chat', 'Confirmar', 1], ['tel', 'Llamar']] },
-};
+// What only the card shows, said from the booking's own data: when and how it was booked and how long before, the last
+// visits, the prepaid experience, when it was confirmed. (Until 15 Dec 2026 this was typed guest by guest.)
+const minutos = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+const paises = (() => { try { return new Intl.DisplayNames(['es-MX'], { type: 'region' }); } catch { return null; } })();
+/** "8 nov", or in full "8 de noviembre" (with the year when it is not this one). */
+const diaMes = (f, largo) => { const p = fecha(f); return largo ? `${p.d} de ${MES[p.m - 1]}${p.y !== HOY.y ? ` de ${p.y}` : ''}` : `${p.d} ${MES_C[p.m - 1]}`; };
+const detalle = (r) => { const o = r.o || {}, out = { conf: o.id };
+  if (o.creada) { const [f, t] = o.creada.split(' '), p = fecha(f), n = diasAntes(p), horas = n * 24 + (r.t - minutos(t)) / 60;
+    out.creada = n === 0 ? `hoy a las ${hm(t)}` : `el ${SEM[p.w]} ${p.d}${p.m !== HOY.m || p.y !== HOY.y ? ` de ${MES[p.m - 1]}` : ''} a las ${hm(t)}`;
+    out.ant = horas < 24 ? `${Math.max(1, Math.round(horas))} h antes` : `${n} ${n === 1 ? 'día' : 'días'} antes`;
+    out.creadaC = n === 0 ? hm(t) : diaMes(f); }
+  if (o.confirmada) { const [f, t] = o.confirmada.split(' '), p = fecha(f); out.confirmo = diasAntes(p) === 0 ? `hoy ${hm(t)}` : `${SEM_C[p.w]} ${p.d}`; }
+  const vino = (o.antes || []).find((x) => x[3] !== 'no_show'), falto = (o.antes || []).find((x) => x[3] === 'no_show'), ultima = o.ultima || (vino && vino[0]);
+  if (ultima) out.ultima = diaMes(ultima, true);
+  if (falto) out.falto = diaMes(falto[0], true);
+  if (o.antes) out.antes = o.antes.map(([f, p, m, x]) => [diaMes(f), p, m, ...(x === 'no_show' ? ['No llegó'] : [])]);
+  if (o.exp) { out.exp = o.exp; out.pais = (o.pais && paises && paises.of(o.pais)) || o.pais || ''; }
+  return out; };
+// What a person has to do now about a booking that is late or unconfirmed, in the notice wording of UX.md section 6: the
+// action is named, nothing repeats the card. One rule per reason, the most pressing first.
+const urgeDe = (r) => { if (r.st.c !== 'tarde' && r.st.c !== 'sinconf') return null;
+  const confirmar = [['chat', 'Confirmar', 1], ['tel', 'Llamar']], abrir = [['externo', 'Abrir en OpenTable']];
+  if (r.st.c === 'tarde') return { por: `Su hora pasó hace ${dura(AHORA - r.t)} y nadie la marcó.`, hacer: r.tel ? 'Si ya llegó, márcala en OpenTable. Si no, llámale.' : 'Si ya llegó, márcala en OpenTable.', acc: r.tel ? [['tel', 'Llamar', 1], ['chat', 'WhatsApp']] : abrir };
+  if (!r.tel) return { extra: 'Sin teléfono', por: r.correo ? 'No hay teléfono para confirmarla.' : 'No hay teléfono ni correo para confirmarla.', hacer: r.correo ? 'Pídeselo por correo y captúralo en OpenTable.' : 'Consigue su número y captúralo en OpenTable.', acc: abrir };
+  if (r.faltas) { const veces = r.faltas === 1 ? 'una vez' : `${r.faltas} veces`; return { extra: `No llegó ${veces}`, por: `No llegó ${veces} antes y esta no está confirmada.`, hacer: 'Confirma que sí viene.', acc: confirmar }; }
+  return { acc: confirmar }; };
 const senales = (r) => { const s = [];
   if (/alergia/i.test(r.pide)) s.push({ k: 'alergia', i: 'alergia', t: r.pide, mal: true });
   if (r.ocasion) s.push({ k: r.ocasion === 'Cumpleaños' ? 'cumple' : 'aniv', i: r.ocasion === 'Cumpleaños' ? 'pastel' : 'corazon', t: r.ocasion + (r.ocasion === 'Cumpleaños' && r.nota ? `. ${r.nota}.` : '') });
@@ -37,18 +38,22 @@ const senales = (r) => { const s = [];
   if (/perro/i.test(r.pide)) s.push({ k: 'mascota', i: 'perro', t: `“${r.pide}”` });
   if (r.nota && r.ocasion !== 'Cumpleaños') s.push({ k: 'nota', i: 'grupo', t: `${r.nota}.` });
   return s; };
-export const reservas = R.map((r) => ({ ...r, ...(MAS[r.nombre] || {}), urge: r.st.c === 'tarde' || r.st.c === 'sinconf' ? (URGE[r.nombre] || {}) : null, senales: senales(r),
+export const reservas = R.map((r) => ({ ...r, ...detalle(r), urge: urgeDe(r), senales: senales(r),
   canal: r.origen === 'phone' ? 'Por teléfono' : 'En línea', apellido: r.nombre.split(' ').slice(-1)[0] }));
 export const vivas = reservas.filter((r) => r.estado !== 'cancelled').sort((a, b) => a.t - b.t);
 export const de = (nombre) => reservas.find((r) => r.nombre === nombre);
 export const pendientes = vivas.filter((r) => !r.llego), urgentes = pendientes.filter((r) => r.urge), tranquilas = pendientes.filter((r) => !r.urge);
+/** The booking open in the card: the one asked for by its confirmation number; else the first to resolve, the next to
+ *  arrive, the first of the day; null on a day without bookings. */
+const porId = (id) => (id ? reservas.find((r) => r.id === id) : null);
+export const elegida = porId(SELECCION) || urgentes[0] || pendientes[0] || vivas[0] || null;
+export const elegidaTel = porId(SELECCION_TEL) || elegida;
 export const enMesa = vivas.filter((r) => r.st.c === 'enmesa'), atendidas = vivas.filter((r) => r.st.c === 'atendida');
 export const personas = (rs) => rs.reduce((s, r) => s + r.personas, 0);
 export const sinReservaEnMesa = walkins.filter((w) => !w.salio);
 
 // The day in three parts, for the progress bar: here already, booked and still to come, walk-ins a normal Saturday still brings.
 export const avance = { llegaron: hoy.llegaron, porLlegar: hoy.porLlegar, sinReserva: hoy.sinReserva - hoy.llegaronWalk, total: hoy.esperadas };
-export const LIBRES = [['M1', '17:00'], ['M4', '14:00'], ['ARC1', '14:30'], ['PIC1', '15:00']];
 // Booked covers by hour, for the brief.
 export const porHora = [11, 12, 13, 14, 15, 16, 17].map((h) => { const rs = vivas.filter((r) => Math.floor(r.t / 60) === h); return { h, p: personas(rs), n: rs.length }; });
 export const otrosDias = [
@@ -61,14 +66,18 @@ export const otrosDias = [
 // plus the usual stay for its kind).
 const min = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
 const ESTANCIA = { restaurante: 120, visita: 90, cata: 90, picnic: 180 };
-const ORDEN = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'ARC1', 'ARC2', 'ARC3', 'ARC4', 'PIC1', 'PIC2', 'PIR1', 'PIR2', 'PIR3', 'REC1', 'REC2'];
-export const mesas = ORDEN.map((mesa) => { const bloques = [];
-  for (const r of vivas) if (r.mesa.split('+').includes(mesa)) { const a = r.sentado ? min(r.sentado) : r.t; bloques.push({ a, b: r.salio ? min(r.salio) : a + ESTANCIA[r.tipo], r }); }
+const ORDEN = MESAS;
+const hhmm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+const tabla = ORDEN.map((mesa) => { const bloques = [];
+  for (const r of vivas) if (String(r.mesa || '').split('+').includes(mesa)) { const a = r.sentado ? min(r.sentado) : r.t; bloques.push({ a, b: r.salio ? min(r.salio) : a + ESTANCIA[r.tipo], r }); }
   for (const w of walkins) if (w.mesa === mesa) bloques.push({ a: w.t, b: w.fin, walk: w });
-  return { mesa, bloques: bloques.sort((x, y) => x.a - y.a), libre: (LIBRES.find((x) => x[0] === mesa) || [])[1] }; });
+  return { mesa, bloques: bloques.sort((x, y) => x.a - y.a) }; });
+// Free now: a real table (REC are the tour's slots) nobody holds at this minute, seated or booked for a time already come;
+// with the time its next party is due, null when nothing else is booked on it today.
+export const LIBRES = tabla.filter((f) => !/^REC/.test(f.mesa) && !f.bloques.some((b) => b.a <= AHORA && b.b > AHORA)).map((f) => { const sig = f.bloques.find((b) => b.a > AHORA); return [f.mesa, sig ? hhmm(sig.a) : null]; });
+export const mesas = tabla.map((f) => ({ ...f, libre: (LIBRES.find((x) => x[0] === f.mesa) || [])[1] }));
 
 // Parties at a table right now, by when the table should free up (arrival plus the usual stay for its kind: an estimate).
-const hhmm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 export const ocupadas = (() => { const vistos = new Set(), out = [];
   for (const f of mesas) { const b = f.bloques.find((x) => x.a <= AHORA && x.b > AHORA && (x.walk ? !x.walk.salio : x.r.llego && !x.r.salio)); if (!b) continue;
     const clave = b.r ? b.r.nombre : `w-${f.mesa}`; if (vistos.has(clave)) continue; vistos.add(clave);

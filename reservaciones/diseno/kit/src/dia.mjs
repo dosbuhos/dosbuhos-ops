@@ -3,15 +3,23 @@
 // template types them.
 import { DIA, AHORA as RELOJ, CLIMA, LEIDO } from '../datos-sabado.mjs';
 
-const SEM = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-export const SEM_C = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+export const SEM = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+export const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+export const SEM_C = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], MES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 /** A date as its parts, with the weekday (0 = Sunday), read without a time zone. */
 export const fecha = (f) => { const [y, m, d] = f.split('-').map(Number); return { y, m, d, w: new Date(Date.UTC(y, m - 1, d)).getUTCDay() }; };
-const hoy = fecha(DIA);
+export const hoy = fecha(DIA);
+/** Whole days from a date to the day on screen. */
+export const diasAntes = (f) => Math.round((Date.UTC(hoy.y, hoy.m - 1, hoy.d) - Date.UTC(f.y, f.m - 1, f.d)) / 86400000);
+/** "09:54" as people say it: "9:54". */
+export const hm = (t) => `${Number(t.slice(0, 2))}:${t.slice(3)}`;
+/** "40 min", "1 h", "1 h 40 min". */
+export const dura = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
 /** "sábado 19 de diciembre" and, to open a line, "Sábado 19 de diciembre". */
 export const diaLargo = `${SEM[hoy.w]} ${hoy.d} de ${MES[hoy.m - 1]}`;
 export const DiaLargo = diaLargo[0].toUpperCase() + diaLargo.slice(1);
+/** "sábado" and "sábados": the weekday on screen, for "un sábado normal" and "los últimos 6 sábados". */
+export const diaNombre = SEM[hoy.w], diasNombre = diaNombre.endsWith('s') ? diaNombre : `${diaNombre}s`;
 /** The clock as the day page prints it: "13:40". */
 export const reloj = RELOJ;
 /** "24° y despejado. Atardece a las 18:02." and the name of its icon in both icon sets (sol, nube, solnube). */

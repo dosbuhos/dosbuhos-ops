@@ -1,10 +1,11 @@
 // The sentences of the day page that follow its bookings: the next arrival, who is still seated without a booking, what
 // was cancelled, what "Por resolver" and "Resumen de servicio" hold. Rules, so no day is typed into a template.
-import { reservas, vivas, walkins, hoy, AHORA } from './datos.mjs';
+import { reservas, vivas, walkins, hoy, semana, AHORA } from './datos.mjs';
+import { diaNombre, diasNombre } from './dia.mjs';
 import { vivas as conSenales, urgentes } from '../u/r-datos.mjs';
 
 const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
-const lista = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0] || '');
+export const lista = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0] || '');
 /** "en 20 min", "en 1 h", "en 1 h 15 min" */
 export const en = (m) => (m < 60 ? `en ${m} min` : `en ${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
 
@@ -34,3 +35,12 @@ export const porResolverTxt = lista([[urgentes.filter((r) => r.st.c !== 'tarde')
 const con = (ks) => conSenales.filter((r) => r.senales.some((s) => ks.includes(s.k))).length;
 export const resumenTxt = [[con(['alergia']), 'alergia', 'alergias'], [con(['cumple', 'aniv']), 'celebra', 'celebran'], [conSenales.filter((r) => r.personas >= 6).length, 'mesa de 6 o más', 'mesas de 6 o más']]
   .filter(([n]) => n).map(([n, u, v]) => cuantos(n, u, v)).join(', ') || 'Sin alergias, celebraciones ni mesas grandes';
+
+/** Under the day's big figure: who is expected, and where the walk-in estimate comes from. */
+const hoyS = semana.find((d) => d.hoy) || {};
+const promedio = hoyS.muestras ? (hoyS.muestras === 1 ? `, lo que trajo el último ${diaNombre}` : `, el promedio de los últimos ${hoyS.muestras} ${diasNombre}`) : '';
+export const esperadasPc = `${hoy.reservadas} con reservación en ${cuantos(hoy.mesas, 'mesa', 'mesas')}${hoy.sinReserva ? ` y unas ${hoy.sinReserva} sin reservación${promedio}` : ''}.`;
+export const esperadasTel = `${hoy.reservadas} con reservación${hoy.sinReserva ? ` y unas ${hoy.sinReserva} sin reservación` : ''}.`;
+/** "Un sábado normal" for the chart's legend, and "Un sábado normal son 78." for the service summary ('' without a figure). */
+export const unDiaNormal = `Un ${diaNombre} normal`;
+export const normalSon = hoyS.normal ? `${unDiaNormal} son ${hoyS.normal}.` : '';

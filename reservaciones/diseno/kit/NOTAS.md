@@ -312,3 +312,14 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   app/otro-viernes.json (not committed) = a made-up Friday at 15:10: both devices paint it. Lesson: do not inject HTML into
   the shell from a test, a full-page screenshot crosses the phone breakpoint for an instant and the shell repaints its route.
   New wording written by rule and not on any frame is listed in mapa-reservas.md for Eric's look. LEFT: items 9 to 13.
+- (15 Dec 16:20) STAGE 1, THE DAY SECTION NO LONGER HAS ANYTHING TYPED (scheduled check-in). Items 9 to 12 and two the list
+  missed: SELECCION / SELECCION_TEL (confirmation numbers; r-datos exports elegida, elegidaTel; hibrido-d compares by id), the
+  per-guest MAS and VISITAS tables are gone (sample rows carry id, creada, confirmada, pais, ultima, antes, exp by name; r-datos
+  detalle() says them; datos.mjs tipoDe is the app's tipoReserva regex and keeps the raw row as r.o), URGE is urgeDe() (one rule
+  per reason, reproduces the five sample texts), weekday words + muestras + NORMAL (TIPICO) + MESAS (ORDEN) are inputs, LIBRES
+  is derived (reproduces M1 17:00, M4 14:00, ARC1 14:30, PIC1 15:00), breve's busiest-hour sentence is a rule. DATOS in
+  empaca.mjs: DIA AHORA RESERVAS WALKINS MESAS CLIMA SEMANA NORMAL LEIDO SELECCION SELECCION_TEL. app/dia.js now returns five
+  views (day + Mesas on the computer; day, ficha, resumen on the phone): 5 of 5 equal their references from data. FIJOS mutates
+  everything (names too): no fault, only scales and chance matches left. The 8 frames waiting for approval (free tables,
+  reminders) still build byte for byte. New wordings are listed in mapa-reservas.md. Gap E: the API has no list of tables.
+  NEXT: the adapter (app/adaptar.js): /api/semana answer + clock -> the input above; fixture shaped like the real answer.

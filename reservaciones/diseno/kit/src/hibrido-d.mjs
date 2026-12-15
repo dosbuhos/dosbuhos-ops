@@ -7,16 +7,16 @@ import { C, IC, TIPO, esc, pulso } from './kit.mjs';
 import { vivas, walkins, bins, hoy, semana, porTipo, AHORA } from './datos.mjs';
 import { barra } from './comun.mjs';
 import { DiaLargo, reloj, climaTxt, climaIc } from './dia.mjs';
-import { siguienteV, siguienteU, sinReservaVan, siguenEn, canceladas, nCanceladas } from './dice.mjs';
+import { siguienteV, siguienteU, sinReservaVan, siguenEn, canceladas, nCanceladas, esperadasPc, unDiaNormal } from './dice.mjs';
 import { css as cssV1, ESTADO, historia, notas, pend, yaDebian, despues, enMesa, hechas, personas } from './reservas-d.mjs';
 import { TEMA, IC as IC2, cssBase } from '../u/base.mjs';
 import { cssR, cssRpc, ficha, urgentes } from '../u/r-partes.mjs';
-import { de } from '../u/r-datos.mjs';
+import { elegida } from '../u/r-datos.mjs';
 import { enLineaU } from './unido.mjs';
 
 // The first proposal's beige ground instead of the final version's white sheets: flat, with thin rules.
 export const BEIGE = { ...TEMA.claro, pagina: C.pagina, hoja: C.pagina, hoja2: C.suave, hoja3: '#e6e1d5', raya: '#dcd6c8', raya2: '#c9c2b2', tipo: { restaurante: C.teal, visita: C.ciruela, cata: C.ocre, picnic: C.ladrillo } };
-const T = BEIGE, QUIEN = 'Ricardo Montiel';
+const T = BEIGE;
 // The final version's sheet, with its own styles written onto each element so the two kits never meet.
 const FUERA = [/^body\b/, /^\*/, /^h1\b/, /^button\b/, /^a\b/, /^table\b/, /^svg\b/, /^\.t tbody tr:last-child/, /^\.t \.u\b/];
 const enLineaJ = (html, css) => { const limpio = css.split('}').map((r) => r.trim()).filter((r) => r && !FUERA.some((x) => x.test(r))).map((r) => `${r}}`).join('\n');
@@ -24,7 +24,7 @@ const enLineaJ = (html, css) => { const limpio = css.split('}').map((r) => r.tri
   $('[class]').each((_, e) => { if (e.tagName === 'table' && ($(e).attr('class') || '').split(/\s+/).includes('t')) $(e).attr('class', 't'); else $(e).removeAttr('class'); }); return $.html().replace(/&quot;/g, "'"); };
 // UNIDO=1 keeps classes instead of inline styles, for the app's single stylesheet (src/unido.mjs).
 const enLinea = process.env.UNIDO ? enLineaU : enLineaJ;
-const hoja = enLinea(ficha(T, de(QUIEN), { pc: true }), cssBase(T) + cssR(T) + cssRpc(T));
+const hoja = elegida ? enLinea(ficha(T, elegida, { pc: true }), cssBase(T) + cssR(T) + cssRpc(T)) : '';
 
 export const cssHb = `
 .hb-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; border-bottom: 1px solid ${C.etiqueta3}; margin-top: -10px; }
@@ -81,7 +81,7 @@ ${navR('Día', modo)}  <div class="b1">
     <div class="izq">
       <div class="heroe">
         <div class="heroe-n cif">${hoy.esperadas}</div>
-        <div><div class="heroe-t">personas esperadas hoy</div><p class="heroe-s">${hoy.reservadas} con reservación en ${hoy.mesas} mesas y unas ${hoy.sinReserva} sin reservación, el promedio de los últimos 6 sábados.</p></div>
+        <div><div class="heroe-t">personas esperadas hoy</div><p class="heroe-s">${esperadasPc}</p></div>
       </div>
       <div class="marcha">
         <div class="marcha-f"><span class="marcha-e">Ya llegaron</span><span class="marcha-v cif tab">${hoy.llegaron} <span class="marcha-u">de ${hoy.esperadas}</span></span></div>
@@ -92,14 +92,14 @@ ${navR('Día', modo)}  <div class="b1">
     </div>
     <div class="pulso">
       <div class="pulso-c"><span class="pulso-t">Llegadas cada media hora</span>
-        <div class="ley"><span class="ley-i"><span class="sw" style="background: ${C.papel}"></span>Llegó con reservación</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.42)"></span>Llegó sin reservación</span><span class="ley-i"><span class="sw" style="border: 1.5px solid ${C.papel}"></span>Reservó y aún no llega</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.14)"></span>Un sábado normal</span></div>
+        <div class="ley"><span class="ley-i"><span class="sw" style="background: ${C.papel}"></span>Llegó con reservación</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.42)"></span>Llegó sin reservación</span><span class="ley-i"><span class="sw" style="border: 1.5px solid ${C.papel}"></span>Reservó y aún no llega</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.14)"></span>${unDiaNormal}</span></div>
       </div>
       ${pulso({ w: 760, h: 186, bins, ahoraMin: AHORA })}
     </div>
   </div>
 </div></section>`;
 
-const fila = (r, u) => { const [cls, ico] = ESTADO[r.st.c], n = notas(r), sel = r.nombre === QUIEN;
+const fila = (r, u) => { const [cls, ico] = ESTADO[r.st.c], n = notas(r), sel = !!elegida && r.id === elegida.id;
   return `<div class="l-f hb-f${u ? ' l-u' : ''}${r.st.c === 'atendida' ? ' hecha' : ''}${sel ? ' hb-sel' : ''}" role="listitem"${sel ? ' aria-current="true"' : ''}>
 <div class="l-c k0"><div class="c-h cif tab">${r.hora}</div></div>
 <div class="l-c k1"><div class="c-p cif tab"><span${r.personas >= 6 ? ' class="c-pg"' : ''}>${r.personas}</span></div></div>
@@ -143,7 +143,7 @@ ${filas(hechas)}
     </div>
   </section>
 
-  <aside class="hb-panel" aria-label="Reservación de ${esc(QUIEN)}">
+  <aside class="hb-panel" aria-label="Reservación de ${esc(elegida ? elegida.nombre : '')}">
     <nav class="hb-pt" aria-label="Qué muestra el panel"><a class="tab-a tab-on" href="#reservacion" aria-current="true">Reservación</a><a class="tab-a" href="#porresolver">Por resolver<span class="hb-n tab">${urgentes.length}</span></a></nav>
     ${hoja}
   </aside>
