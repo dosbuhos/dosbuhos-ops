@@ -5,12 +5,11 @@ import { applyOp, validOp } from './merge.js';
 import * as gcal from './gcal.js';
 import * as mcp from './mcp.js';
 import * as push from './push.js';
-import { WorkerEntrypoint } from 'cloudflare:workers';
 
 const COOKIE = 'hz_session', STATE = 'hz_state', DAYS = 60;
-// One address for everyone (horizonte.dosbuhos.com). Eric's Worker answers it; anyone listed in TENANTS signs in here and
-// is then handed to their own Horizonte Worker (own database) through a service binding. HZ_TENANT remembers which one.
-const TENANT = 'hz_t';
+// One app, one database per person. USERS maps a Google email to the D1 binding that holds that person's planner
+// (OWNER_EMAIL's accounts use DB). The cookie hz_db says which database this browser's session lives in.
+const DBCOOKIE = 'hz_db';
 const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -37,16 +36,29 @@ async function verifyGoogleIdToken(token, clientId) {
 }
 // OWNER_EMAIL may list several Google accounts (comma-separated) that share this planner, e.g. a personal and a work account.
 const owners = (env) => String(env.OWNER_EMAIL || '').toLowerCase().split(/[,\s]+/).filter(Boolean);
-const isOwner = (env, email) => !!email && owners(env).includes(String(email).toLowerCase());
-const tenants = (env) => { try { return JSON.parse(env.TENANTS || '{}'); } catch { return {}; } };
-const tenantFor = (env, email) => { const b = tenants(env)[String(email || '').toLowerCase()]; return b && env[b] ? b : null; };
-// Finish a sign-in for someone whose planner lives on another Worker: that Worker opens the session (and keeps their
-// Google Calendar tokens); this one only remembers where to send them.
-async function handOff(env, b, email, tok, body) {
-  const o = await env[b].signIn({ email, tok: tok || null });
-  const h = new Headers({ 'content-type': 'application/json', 'cache-control': 'no-store' });
-  h.append('set-cookie', o.cookie); h.append('set-cookie', cookie(TENANT, b, DAYS * 86400));
-  return body === null ? h : new Response(JSON.stringify(body || { email, calendar: o.calendar }), { headers: h });
+const users = (env) => {
+  let m = {}; try { m = JSON.parse(env.USERS || '{}'); } catch {}
+  const out = {}; for (const [e, b] of Object.entries(m)) out[e.toLowerCase()] = b;
+  for (const e of owners(env)) out[e] ??= 'DB';
+  return out;
+};
+// The database binding for this person, or null if they can't use Horizonte.
+const dbFor = (env, email) => { const b = users(env)[String(email || '').toLowerCase()]; return b && env.__dbs?.[b] ? b : null; };
+// env with DB pointing at one person's database (every query in this file and the modules goes through env.DB).
+const withDb = (env, b) => ({ ...env, DB: env.__dbs[b], HZ_DB: b });
+const prepEnv = (env) => {
+  const __dbs = {}; for (const b of new Set(['DB', ...Object.values(users(env))])) if (env[b]) __dbs[b] = env[b];
+  return { ...env, __dbs, HZ_DB: 'DB' };
+};
+// Signed-in account belongs to the database this request is using.
+const isOwner = (env, email) => !!email && dbFor(env, email) === (env.HZ_DB || 'DB');
+// Finish a sign-in: open the session in that person's database and remember which database it is.
+async function signIn(request, env, email) {
+  const b = dbFor(env, email); if (!b) return null;
+  const uenv = withDb(env, b), h = new Headers({ 'cache-control': 'no-store' });
+  h.append('set-cookie', await startSession(request, uenv, email));
+  h.append('set-cookie', b === 'DB' ? cookie(DBCOOKIE, '', 0) : cookie(DBCOOKIE, b, DAYS * 86400));
+  return { uenv, h };
 }
 
 async function startSession(request, env, email) {
@@ -94,46 +106,38 @@ async function auth(request, env, url, ctx) {
     const p = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(tok.id_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
     const email = String(p.email || '').toLowerCase();
     if (p.aud !== env.GOOGLE_CLIENT_ID || !p.email_verified) return page(`${email || 'This account'} can't use Horizonte.`);
-    if (!isOwner(env, email)) {
-      const b = tenantFor(env, email); if (!b) return page(`${email || 'This account'} can't use Horizonte.`);
-      const h = await handOff(env, b, email, null, null); h.delete('content-type'); h.set('location', '/'); h.append('set-cookie', cookie(STATE, '', 0));
-      return new Response(null, { status: 302, headers: h });
-    }
-    const headers = new Headers({ location: '/' });
-    headers.append('set-cookie', await startSession(request, env, email));
-    headers.append('set-cookie', cookie(TENANT, '', 0));
-    headers.append('set-cookie', cookie(STATE, '', 0));
-    return new Response(null, { status: 302, headers });
+    const si = await signIn(request, env, email);
+    if (!si) return page(`${email || 'This account'} can't use Horizonte.`);
+    si.h.set('location', '/'); si.h.append('set-cookie', cookie(STATE, '', 0));
+    return new Response(null, { status: 302, headers: si.h });
   }
   // Sign in with Google + calendar in one consent (code flow). Needs GOOGLE_CLIENT_SECRET.
   if (url.pathname === '/auth/code' && request.method === 'POST') {
     if (!env.GOOGLE_CLIENT_SECRET) return json({ error: 'not set up' }, 400);
     const body = await request.json().catch(() => ({}));
     let res; try { res = await gcal.exchange(env, String(body.code || '')); } catch (e) { return json({ error: `Google sign-in failed (${e.message})` }, 401); }
-    if (!isOwner(env, res.email)) {
-      const b = tenantFor(env, res.email); if (!b) return json({ error: `${res.email || 'This account'} can't use Horizonte.` }, 403);
-      return handOff(env, b, res.email, res.tok);
-    }
+    const si = await signIn(request, env, res.email);
+    if (!si) return json({ error: `${res.email || 'This account'} can't use Horizonte.` }, 403);
     let calendar = false;
-    if (res.tok.refresh_token && /calendar/.test(res.tok.scope || '')) { await gcal.save(env, res.tok, res.email); calendar = true; ctx.waitUntil(gcal.pull(env, applyOps, { force: true }).catch(e => console.log('first pull', e.message))); }
-    const h = new Headers({ 'content-type': 'application/json' });
-    h.append('set-cookie', await startSession(request, env, res.email)); h.append('set-cookie', cookie(TENANT, '', 0));
-    return new Response(JSON.stringify({ email: res.email, calendar }), { headers: h });
+    if (res.tok.refresh_token && /calendar/.test(res.tok.scope || '')) { await gcal.save(si.uenv, res.tok, res.email); calendar = true; ctx.waitUntil(gcal.pull(si.uenv, applyOps, { force: true }).catch(e => console.log('first pull', e.message))); }
+    si.h.set('content-type', 'application/json');
+    return new Response(JSON.stringify({ email: res.email, calendar }), { headers: si.h });
   }
   if (url.pathname === '/auth/gsi' && request.method === 'POST') {
     const body = await request.json().catch(() => ({}));
     let p; try { p = await verifyGoogleIdToken(body.credential, env.GOOGLE_CLIENT_ID); } catch (e) { return json({ error: `Google sign-in failed (${e.message})` }, 401); }
     const email = String(p.email || '').toLowerCase();
     if (!p.email_verified) return json({ error: `${email || 'This account'} can't use Horizonte.` }, 403);
-    if (!isOwner(env, email)) { const b = tenantFor(env, email); if (!b) return json({ error: `${email || 'This account'} can't use Horizonte.` }, 403); return handOff(env, b, email, null, { email }); }
-    const h = new Headers({ 'content-type': 'application/json' });
-    h.append('set-cookie', await startSession(request, env, email)); h.append('set-cookie', cookie(TENANT, '', 0));
-    return new Response(JSON.stringify({ email }), { headers: h });
+    const si = await signIn(request, env, email);
+    if (!si) return json({ error: `${email || 'This account'} can't use Horizonte.` }, 403);
+    si.h.set('content-type', 'application/json');
+    return new Response(JSON.stringify({ email }), { headers: si.h });
   }
   if (url.pathname === '/auth/logout') {
     const v = getCookie(request, COOKIE);
     if (v) await env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(v).run();
-    return new Response(null, { status: 302, headers: { location: '/', 'set-cookie': cookie(COOKIE, '', 0) } });
+    const h = new Headers({ location: '/' }); h.append('set-cookie', cookie(COOKIE, '', 0)); h.append('set-cookie', cookie(DBCOOKIE, '', 0));
+    return new Response(null, { status: 302, headers: h });
   }
   return null;
 }
@@ -208,33 +212,33 @@ async function tokens(request, env, url) {
 
 const worker = {
   async scheduled(event, env, ctx) {
-    if (env.GOOGLE_CLIENT_SECRET) ctx.waitUntil(gcal.pull(env, applyOps, { force: true }).catch(e => console.log('cron pull', e.message)));
-    ctx.waitUntil(push.tick(env, env.APP_ORIGIN || 'https://horizonte.dos-buhos.workers.dev').catch(e => console.log('push tick', e.message)));
+    // Every person's planner: Google Calendar pull and reminders, each against their own database.
+    const base = prepEnv(env);
+    for (const b of Object.keys(base.__dbs)) {
+      const e = withDb(base, b);
+      if (env.GOOGLE_CLIENT_SECRET) ctx.waitUntil(gcal.pull(e, applyOps, { force: true }).catch(err => console.log('cron pull', b, err.message)));
+      ctx.waitUntil(push.tick(e, env.APP_ORIGIN || 'https://horizonte.dosbuhos.com').catch(err => console.log('push tick', b, err.message)));
+    }
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    // Signed in as someone with their own Horizonte: pass everything to their Worker, except a fresh sign-in,
-    // which this Worker sorts out (it may be a different person on the same device).
-    const tb = getCookie(request, TENANT);
-    if (tb && env[tb] && Object.values(tenants(env)).includes(tb) && !/^\/auth\/(code|gsi|google|callback)$/.test(url.pathname)) {
-      const res = await env[tb].fetch(request);
-      const out = new Response(res.body, res);
-      if (url.pathname === '/auth/logout' || (url.pathname === '/api/me' && res.status === 401)) out.headers.append('set-cookie', cookie(TENANT, '', 0));
-      else if (url.pathname === '/api/me' && res.ok) out.headers.append('set-cookie', cookie(TENANT, tb, DAYS * 86400));
-      return out;
-    }
+    // Pick this browser's database (set at sign-in). Unknown or missing: the main one.
+    env = prepEnv(env);
+    const pick = getCookie(request, DBCOOKIE);
+    if (pick && env.__dbs[pick]) env = withDb(env, pick);
     if (url.pathname.startsWith('/auth/')) return (await auth(request, env, url, ctx)) || new Response('Not found', { status: 404 });
     if (url.pathname === '/api/import') return importOps(request, env);
     if (url.pathname === '/mcp' || url.pathname.startsWith('/mcp/')) return mcp.handle(request, env, ctx, url, { applyOps, afterWrite: (touched) => afterWrite(env, ctx, touched) });
     if (url.pathname.startsWith('/api/')) {
       const user = await currentUser(request, env).catch(() => null);
       if (url.pathname === '/api/me') {
-        if (!user) return json({ email: null, setup: true, clientId: env.GOOGLE_CLIENT_ID, calendarReady: !!env.GOOGLE_CLIENT_SECRET }, 401);
+        if (!user) { const r = json({ email: null, setup: true, clientId: env.GOOGLE_CLIENT_ID, calendarReady: !!env.GOOGLE_CLIENT_SECRET }, 401); if (pick) r.headers.append('Set-Cookie', cookie(DBCOOKIE, '', 0)); return r; }
         // Sliding session: every visit pushes the expiry out again, so a device in regular use never has to sign in twice.
         const res = json({ email: user.email });
         if (user.sid) { // (the local DEV_USER shortcut has no session row)
           ctx.waitUntil(env.DB.prepare('UPDATE sessions SET expires_at = ? WHERE id = ?').bind(Date.now() + DAYS * 864e5, user.sid).run().catch(() => {}));
           res.headers.append('Set-Cookie', cookie(COOKIE, user.sid, DAYS * 86400));
+          if (env.HZ_DB !== 'DB') res.headers.append('Set-Cookie', cookie(DBCOOKIE, env.HZ_DB, DAYS * 86400));
         }
         return res;
       }
@@ -265,17 +269,3 @@ const worker = {
   },
 };
 export default worker;
-
-// Reached only through a service binding from the Worker that answers the shared address (never from the internet).
-export class Handoff extends WorkerEntrypoint {
-  fetch(request) { return worker.fetch(request, this.env, this.ctx); }
-  async signIn({ email, tok }) {
-    if (!isOwner(this.env, email)) throw new Error('not this planner');
-    let calendar = false;
-    if (tok?.refresh_token && /calendar/.test(tok.scope || '')) {
-      await gcal.save(this.env, tok, email); calendar = true;
-      this.ctx.waitUntil(gcal.pull(this.env, applyOps, { force: true }).catch(e => console.log('first pull', e.message)));
-    }
-    return { cookie: await startSession(null, this.env, email), calendar };
-  }
-}

@@ -17,33 +17,38 @@
       "database_name": "horizonte",
       "database_id": "846a8b97-1a40-4964-a45f-7ec5911d7747",
       "migrations_dir": "migrations"
+    },
+    // Melanie's planner (galeriaatelier@gmail.com). Same schema; every migration is applied to each database.
+    {
+      "binding": "DB_MELANIE",
+      "database_name": "horizonte-melanie",
+      "database_id": "4cbbb38a-3607-46bf-90f2-44087d41df8b",
+      "migrations_dir": "migrations"
     }
   ],
   "vars": {
     // Only this Google account can sign in. Eric's personal planner, not part of the Hub.
     "OWNER_EMAIL": "emaycotte@gmail.com",
     "APP_ORIGIN": "https://horizonte.dosbuhos.com", // VAPID subject and links inside push notifications
-    // People with their own Horizonte who sign in at horizonte.dosbuhos.com: Google email -> service binding below.
-    "TENANTS": "{\"galeriaatelier@gmail.com\": \"MELANIE\"}",
+    // Everyone else who uses Horizonte: Google email -> the D1 binding holding their planner (see d1_databases).
+    "USERS": "{\"galeriaatelier@gmail.com\": \"DB_MELANIE\"}",
     // Horizonte's own OAuth client ("Horizonte" in Google Cloud project dos-buhos), separate from the Hub's.
     "GOOGLE_CLIENT_ID": "700169529332-h8g8o6bgvmu96jq77e70da5v51r2oojn.apps.googleusercontent.com"
   },
-  // horizonte.dosbuhos.com is everyone's address. The domain sits on the Hub Worker, which passes those requests straight
-  // through to this Worker (service binding HORIZONTE); this Worker then hands each person to their own planner.
-  // Melanie's planner (Worker horizonte-melanie, entrypoint Handoff): her sign-ins and requests are passed to it.
-  "services": [{ "binding": "MELANIE", "service": "horizonte-melanie", "entrypoint": "Handoff" }],
-  // Melanie's own copy: same code, its own Worker (horizonte-melanie) and its own database, so nothing is shared with Eric's.
-  // Workers Builds deploys it with the deploy command `npx wrangler deploy --env melanie` (root directory /horizonte).
+  // horizonte.dosbuhos.com is everyone's address: the domain sits on the Hub Worker, which passes those requests
+  // straight through to this Worker (service binding HORIZONTE). Sign-in decides whose database is used.
+  // RETIRED: the separate horizonte-melanie Worker (Melanie now uses this Worker, database DB_MELANIE). Kept only so that
+  // Worker's builds keep passing until it is deleted in the dashboard; no crons, nobody can sign in to it.
   "env": {
     "melanie": {
       "name": "horizonte-melanie",
-      "triggers": { "crons": ["*/5 * * * *"] }, // Google Calendar pull + reminders, as above
+      "triggers": { "crons": [] },
       "d1_databases": [
         { "binding": "DB", "database_name": "horizonte-melanie", "database_id": "4cbbb38a-3607-46bf-90f2-44087d41df8b", "migrations_dir": "migrations" }
       ],
       "vars": {
         // Melanie's Google account(s) allowed to sign in, comma-separated. Her personal Gmail.
-        "OWNER_EMAIL": "galeriaatelier@gmail.com",
+        "OWNER_EMAIL": "",
         "OWNER_NAME": "Melanie", // name used in the assistant (MCP) instructions
         "APP_ORIGIN": "https://horizonte.dosbuhos.com", // she signs in at the shared address
         "GOOGLE_CLIENT_ID": "700169529332-h8g8o6bgvmu96jq77e70da5v51r2oojn.apps.googleusercontent.com" // same Horizonte OAuth client
@@ -52,7 +57,7 @@
   }
   // Sign-in needs no secret (Google button; ID token checked against Google's public keys).
   // Google Calendar sync needs the secret GOOGLE_CLIENT_SECRET (added by Eric in the dashboard) to keep a refresh token.
-  // horizonte-melanie needs the same GOOGLE_CLIENT_SECRET on its own Worker, and https://horizonte-melanie.dos-buhos.workers.dev
-  // as an Authorized JavaScript origin (plus /auth/callback as a redirect URI) on the Horizonte OAuth client.
+  // One secret serves everyone in USERS. The Horizonte OAuth client lists https://horizonte.dosbuhos.com as an Authorized
+  // JavaScript origin and /auth/callback there as a redirect URI.
   // Google Cloud client "Cellar calendar" must list https://horizonte.dos-buhos.workers.dev as an Authorized JavaScript origin.
 }
