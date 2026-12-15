@@ -1,0 +1,18 @@
+[
+ {
+  "stem": "Hibrido-tel-ficha",
+  "previa": "u-r-tel-ficha-beige",
+  "w": 390,
+  "titulo": "Reservas, ficha de la reservación",
+  "pagina": false,
+  "h": 987
+ },
+ {
+  "stem": "Hibrido-tel-resumen",
+  "previa": "u-r-tel-resumen-beige",
+  "w": 390,
+  "titulo": "Reservas, resumen de servicio",
+  "pagina": false,
+  "h": 1793
+ }
+]

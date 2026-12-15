@@ -1,0 +1,148 @@
+// Reservas, desktop: the hybrid Eric asked for on 15 Dec. The first proposal's top section (the dark band and
+// "Reservaciones de hoy" as a timeline with its tabs), with the final version's booking sheet on the right in place of
+// "Por resolver", the final version's way into the other pages, and nothing below the list.
+import juice from 'juice';
+import { load } from 'cheerio';
+import { C, IC, TIPO, esc, pulso } from './kit.mjs';
+import { vivas, walkins, bins, hoy, semana, porTipo, AHORA } from './datos.mjs';
+import { barra } from './comun.mjs';
+import { css as cssV1, ESTADO, historia, notas, pend, yaDebian, despues, enMesa, hechas, personas } from './reservas-d.mjs';
+import { TEMA, IC as IC2, cssBase } from '../u/base.mjs';
+import { cssR, cssRpc, ficha, urgentes } from '../u/r-partes.mjs';
+import { de } from '../u/r-datos.mjs';
+
+// The first proposal's beige ground instead of the final version's white sheets: flat, with thin rules.
+export const BEIGE = { ...TEMA.claro, pagina: C.pagina, hoja: C.pagina, hoja2: C.suave, hoja3: '#e6e1d5', raya: '#dcd6c8', raya2: '#c9c2b2' };
+const T = BEIGE, QUIEN = 'Ricardo Montiel';
+// The final version's sheet, with its own styles written onto each element so the two kits never meet.
+const FUERA = [/^body\b/, /^\*/, /^h1\b/, /^button\b/, /^a\b/, /^table\b/, /^svg\b/, /^\.t tbody tr:last-child/, /^\.t \.u\b/];
+const enLinea = (html, css) => { const limpio = css.split('}').map((r) => r.trim()).filter((r) => r && !FUERA.some((x) => x.test(r))).map((r) => `${r}}`).join('\n');
+  const $ = load(juice(`<style>${limpio}</style><div>${html}</div>`, { removeStyleTags: true, preserveMediaQueries: false, applyWidthAttributes: false, applyHeightAttributes: false, applyAttributesTableElements: false }), null, false);
+  $('[class]').each((_, e) => { if (e.tagName === 'table' && ($(e).attr('class') || '').split(/\s+/).includes('t')) $(e).attr('class', 't'); else $(e).removeAttr('class'); }); return $.html().replace(/&quot;/g, "'"); };
+const hoja = enLinea(ficha(T, de(QUIEN), { pc: true }), cssBase(T) + cssR(T) + cssRpc(T));
+
+export const cssHb = `
+.hb-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; border-bottom: 1px solid ${C.etiqueta3}; margin-top: -10px; }
+.hb-vistas { display: flex; flex-wrap: wrap; gap: 4px 28px; }
+.hb-v { display: inline-flex; align-items: center; min-height: 46px; font-size: 15px; font-weight: 600; color: ${C.tenue}; }
+.hb-v-on { color: ${C.papel}; box-shadow: inset 0 -2px 0 ${C.papel}; }
+.hb-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 6px 0; }
+.hb-b { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px; border: 1px solid ${C.etiqueta3}; border-radius: 9px; color: ${C.papel}; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.hb-fil { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.hb-seg { display: inline-flex; flex: none; padding: 3px; border-radius: 10px; background: ${C.suave}; }
+.hb-seg-b { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: ${C.tinta2}; font-size: 14px; font-weight: 600; }
+.hb-seg-on { background: ${C.hoja}; color: ${C.tinta}; box-shadow: 0 0 0 1px ${C.raya2}; }
+.hb-f { padding-left: 10px; }
+.hb-sel { background: ${C.suave}; box-shadow: inset 3px 0 0 ${C.tealTexto}; }
+.k0 { width: 8%; } .k1 { width: 6%; } .k2 { width: 21%; } .k3 { width: 9%; } .k4 { width: 14%; } .k5 { width: 24%; } .k6 { width: 15%; } .k7 { width: 3%; padding-right: 0; }
+.hb-tit { flex: none; white-space: nowrap; }
+.hb-segd { display: inline-flex; flex: none; padding: 3px; border-radius: 10px; background: ${C.etiqueta2}; }
+.hb-segd-b { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: ${C.tenue}; font-size: 14px; font-weight: 600; }
+.hb-segd-on { background: ${C.papel}; color: ${C.tinta}; }
+.hb-ir { display: flex; justify-content: flex-end; color: ${C.raya2}; padding-top: 2px; }
+.hb-ir-on { color: ${C.tealTexto}; }
+.hb-panel { flex: 1 1 360px; max-width: 420px; min-width: 0; border: 1px solid ${C.raya2}; border-radius: 12px; padding: 4px 20px 22px; }
+.hb-pt { display: flex; flex-wrap: wrap; gap: 4px 24px; border-bottom: 1px solid ${C.raya}; margin-bottom: 16px; }
+.hb-paso { display: inline-flex; gap: 6px; margin-left: 12px; }
+.hb-hoy { height: 36px; padding: 0 14px; border: 1px solid ${C.etiqueta3}; border-radius: 9px; background: transparent; color: ${C.papel}; font-size: 14px; font-weight: 600; }
+.hb-h2 { flex: 1 1 380px; max-width: 580px; }
+.hb-n { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: ${C.mal}; color: ${C.hoja}; font-size: 12.5px; font-weight: 700; text-align: center; }
+.hb-nota { max-width: 1440px; margin: 0 auto; padding: 0 40px 44px; font-size: 13px; color: ${C.muted}; }
+`;
+
+export const css = cssV1 + cssHb;
+export { enLinea };
+
+/** The row of views on the dark header. `modo` (lista or mesas) only shows on the day view. */
+export const navR = (vista, modo = '') => `  <div class="hb-nav">
+    <nav class="hb-vistas" aria-label="Vistas">${['Día', 'Semana', 'Meses'].map((v) => `<a class="hb-v${v === vista ? ' hb-v-on' : ''}" href="#${v}"${v === vista ? ' aria-current="page"' : ''}>${v}</a>`).join('')}</nav>
+    <div class="hb-acc">${modo ? `<div class="hb-segd" role="group" aria-label="Cómo ver el día"><button class="hb-segd-b${modo === 'lista' ? ' hb-segd-on' : ''}" type="button"${modo === 'lista' ? ' aria-pressed="true"' : ''}>${IC2.lista(16)}Lista</button><button class="hb-segd-b${modo === 'mesas' ? ' hb-segd-on' : ''}" type="button"${modo === 'mesas' ? ' aria-pressed="true"' : ''}>${IC2.mesas(16)}Mesas</button></div>` : ''}<a class="hb-b" href="#resumen">${IC2.hoja(16)}Resumen de servicio</a></div>
+  </div>
+`;
+export const bandaDia = (modo = 'lista') => `<section class="banda"><div class="banda-in">
+${navR('Día', modo)}  <div class="b1">
+    <div>
+      <div class="clima">${IC.sol(18)}<span>24° y despejado. Atardece a las 18:02.</span></div>
+      <div class="titulo"><h1 class="titulo-t bodoni">Sábado 19 de diciembre</h1><button class="titulo-b" type="button" aria-label="Elegir otra fecha">${IC.abajo(20)}</button></div>
+    </div>
+    <div class="dias" role="group" aria-label="Días de esta semana">
+      <button class="dias-f" type="button" aria-label="Semana anterior">${IC.izq(20)}</button>
+      ${semana.map((d) => `<button class="dia${d.hoy ? ' dia-on' : ''}" type="button"${d.hoy ? ' aria-pressed="true"' : ''}><span class="dia-d">${d.hoy ? 'Hoy' : d.d} ${d.n}</span><span class="dia-n cif tab">${d.res}</span><span class="dia-b"><span class="dia-bi" style="width: ${Math.round((d.res / 61) * 100)}%"></span></span></button>`).join('\n      ')}
+      <button class="dias-f" type="button" aria-label="Semana siguiente">${IC.der(20)}</button>
+    </div>
+  </div>
+  <div class="b2">
+    <div class="izq">
+      <div class="heroe">
+        <div class="heroe-n cif">${hoy.esperadas}</div>
+        <div><div class="heroe-t">personas esperadas hoy</div><p class="heroe-s">${hoy.reservadas} con reservación en ${hoy.mesas} mesas y unas ${hoy.sinReserva} sin reservación, el promedio de los últimos 6 sábados.</p></div>
+      </div>
+      <div class="marcha">
+        <div class="marcha-f"><span class="marcha-e">Ya llegaron</span><span class="marcha-v cif tab">${hoy.llegaron} <span class="marcha-u">de ${hoy.esperadas}</span></span></div>
+        <div class="marcha-f"><span class="marcha-e">En mesa ahora</span><span class="marcha-v cif tab">${hoy.enMesa} <span class="marcha-u">en ${hoy.mesasEnMesa} mesas</span></span></div>
+        <div class="marcha-f"><span class="marcha-e">Por llegar con reservación</span><span class="marcha-v cif tab">${hoy.porLlegar} <span class="marcha-u">en ${hoy.reservasPorLlegar} mesas</span></span></div>
+        <div class="marcha-f"><span class="marcha-e">Siguiente llegada</span><span class="marcha-v cif tab">13:30 <span class="marcha-u">ahora, 12 personas</span></span></div>
+      </div>
+    </div>
+    <div class="pulso">
+      <div class="pulso-c"><span class="pulso-t">Llegadas cada media hora</span>
+        <div class="ley"><span class="ley-i"><span class="sw" style="background: ${C.papel}"></span>Llegó con reservación</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.42)"></span>Llegó sin reservación</span><span class="ley-i"><span class="sw" style="border: 1.5px solid ${C.papel}"></span>Reservó y aún no llega</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.14)"></span>Un sábado normal</span></div>
+      </div>
+      ${pulso({ w: 760, h: 186, bins, ahoraMin: AHORA })}
+    </div>
+  </div>
+</div></section>`;
+
+const fila = (r, u) => { const [cls, ico] = ESTADO[r.st.c], n = notas(r), sel = r.nombre === QUIEN;
+  return `<div class="l-f hb-f${u ? ' l-u' : ''}${r.st.c === 'atendida' ? ' hecha' : ''}${sel ? ' hb-sel' : ''}" role="listitem"${sel ? ' aria-current="true"' : ''}>
+<div class="l-c k0"><div class="c-h cif tab">${r.hora}</div></div>
+<div class="l-c k1"><div class="c-p cif tab"><span${r.personas >= 6 ? ' class="c-pg"' : ''}>${r.personas}</span></div></div>
+<div class="l-c k2"><div class="c-n">${esc(r.nombre)}</div><div class="c-s">${historia(r)}</div></div>
+<div class="l-c k3"><div class="c-m tab">${r.mesa}</div></div>
+<div class="l-c k4"><div class="c-t"><span class="sw" style="background: ${TIPO[r.tipo][1]}"></span>${TIPO[r.tipo][0]}</div>${r.prepago ? '<div class="c-s">Ya pagó en línea</div>' : ''}</div>
+<div class="l-c k5">${n.map(([i, t]) => `<div class="c-o"><span class="c-oi">${i}</span><span>${esc(t)}</span></div>`).join('')}</div>
+<div class="l-c k6"><div class="c-e ${cls}">${IC[ico](16)}${r.st.t}</div>${r.st.d ? `<div class="c-s">${r.st.d}</div>` : ''}</div>
+<div class="l-c k7"><div class="hb-ir${sel ? ' hb-ir-on' : ''}">${IC.der(18)}</div></div>
+</div>`; };
+const filas = (rs) => rs.map((r, i) => fila(r, i === rs.length - 1)).join('\n');
+
+export const html = `<div class="pg">
+${barra('reservas')}
+
+${bandaDia('lista')}
+
+<main class="cuerpo" style="padding-bottom: 48px">
+<div class="dos" style="gap: 32px 36px">
+  <section class="libro" aria-label="Reservaciones de hoy">
+    <div class="libro-c">
+      <h2 class="h2 bodoni bodoni-t libro-t hb-tit">Reservaciones de hoy</h2>
+      <nav class="tabs" aria-label="Estado"><a class="tab-a tab-on" href="#todas">Todas<span class="tab-n">${vivas.length}</span></a><a class="tab-a" href="#porllegar">Por llegar<span class="tab-n">${pend.length}</span></a><a class="tab-a" href="#enmesa">En mesa<span class="tab-n">${enMesa.length}</span></a><a class="tab-a" href="#atendidas">Atendidas<span class="tab-n">${hechas.length}</span></a><a class="tab-a" href="#canceladas">Canceladas<span class="tab-n">1</span></a></nav>
+    </div>
+      <div class="tipos" role="group" aria-label="Filtrar por a qué vienen">
+      ${porTipo.map((x) => `<button class="tipo" type="button"><span class="sw" style="background: ${TIPO[x.k][1]}"></span><span class="tipo-n">${TIPO[x.k][0]}</span><span class="tipo-v tab">${x.p} en ${x.n} ${x.k === 'restaurante' ? (x.n === 1 ? 'mesa' : 'mesas') : (x.n === 1 ? 'grupo' : 'grupos')}</span></button>`).join('\n      ')}
+      </div>
+    <div class="caja"><div class="lista" role="list">
+      <div class="l-cab hb-f" aria-hidden="true">${['Hora', 'Pers.', 'Huésped', 'Mesa', 'Viene a', 'Para tener en cuenta', 'Estado', ''].map((t, k) => `<div class="l-c k${k}">${t}</div>`).join('')}</div>
+${filas(yaDebian)}
+      <div class="ahora">${IC.luna(15)}<span>Ahora, 13:40</span><span class="ahora-l"></span></div>
+${filas(despues)}
+      <h3 class="grupo">En mesa<span class="grupo-n">${enMesa.length} mesas con reservación, ${personas(enMesa)} personas</span></h3>
+${filas(enMesa)}
+      <h3 class="grupo">Ya atendidas<span class="grupo-n">${hechas.length} grupos, ${personas(hechas)} personas</span></h3>
+${filas(hechas)}
+    </div></div>
+    <div class="pie-l">
+      <div class="pie-f"><span class="c-oi">${IC.grupo(17)}</span><span>Sin reservación van ${hoy.llegaronWalk} personas en ${walkins.length} mesas. Siguen en M7, PIR1, PIR2, M3, PIR3 y ARC4.</span></div>
+      <div class="pie-f"><span class="c-oi">${IC.prohibido(17)}</span><span>Una cancelada: 12:30 para 2, en la M3.</span></div>
+    </div>
+  </section>
+
+  <aside class="hb-panel" aria-label="Reservación de ${esc(QUIEN)}">
+    <nav class="hb-pt" aria-label="Qué muestra el panel"><a class="tab-a tab-on" href="#reservacion" aria-current="true">Reservación</a><a class="tab-a" href="#porresolver">Por resolver<span class="hb-n tab">${urgentes.length}</span></a></nav>
+    ${hoja}
+  </aside>
+</div>
+</main>
+</div>`;
+
+export const meta = { archivo: 'Hibrido-reservas', titulo: 'Reservas, híbrido', w: 1440, pagina: true };

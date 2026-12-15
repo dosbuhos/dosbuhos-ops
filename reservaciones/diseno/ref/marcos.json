@@ -1,0 +1,231 @@
+[
+ {
+  "marco": "Hibrido-reservas",
+  "ancho": 1440,
+  "alto": 2040,
+  "seccion": "reservas",
+  "titulo": "Híbrido: Reservas, día (lista)"
+ },
+ {
+  "marco": "Hibrido-reservas-mesas",
+  "ancho": 1440,
+  "alto": 1888,
+  "seccion": "reservas",
+  "titulo": "Híbrido: Reservas, día (mesas)"
+ },
+ {
+  "marco": "Hibrido-reservas-meses",
+  "ancho": 1440,
+  "alto": 1506,
+  "seccion": "reservas",
+  "titulo": "Híbrido: Reservas, meses (primera versión, con calendario)",
+  "sustituido_por": "Hibrido-reservas-meses-2"
+ },
+ {
+  "marco": "Hibrido-reservas-meses-2",
+  "ancho": 1440,
+  "alto": 2130,
+  "seccion": "reservas",
+  "titulo": "Híbrido: Reservas, meses (versión consolidada)"
+ },
+ {
+  "marco": "Hibrido-reservas-semana",
+  "ancho": 1440,
+  "alto": 1561,
+  "seccion": "reservas",
+  "titulo": "Híbrido: Reservas, semana"
+ },
+ {
+  "marco": "Hibrido-tel-ficha",
+  "ancho": 390,
+  "alto": 987,
+  "seccion": "reservas",
+  "titulo": "Híbrido en teléfono: ficha del huésped"
+ },
+ {
+  "marco": "Hibrido-tel-meses",
+  "ancho": 390,
+  "alto": 2060,
+  "seccion": "reservas",
+  "titulo": "Híbrido en teléfono: Reservas, meses (primera versión, con calendario)",
+  "sustituido_por": "Hibrido-tel-meses-2"
+ },
+ {
+  "marco": "Hibrido-tel-meses-2",
+  "ancho": 390,
+  "alto": 2897,
+  "seccion": "reservas",
+  "titulo": "Híbrido en teléfono: Reservas, meses (versión consolidada)"
+ },
+ {
+  "marco": "Hibrido-tel-reservas",
+  "ancho": 390,
+  "alto": 3067,
+  "seccion": "reservas",
+  "titulo": "Híbrido en teléfono: Reservas, día"
+ },
+ {
+  "marco": "Hibrido-tel-resumen",
+  "ancho": 390,
+  "alto": 1793,
+  "seccion": "reservas",
+  "titulo": "Híbrido en teléfono: resumen de servicio"
+ },
+ {
+  "marco": "Hibrido-tel-semana",
+  "ancho": 390,
+  "alto": 2262,
+  "seccion": "reservas",
+  "titulo": "Híbrido en teléfono: Reservas, semana"
+ },
+ {
+  "marco": "Hibrido-ventas",
+  "ancho": 1440,
+  "alto": 2095,
+  "seccion": "ventas",
+  "titulo": "Híbrido: Ventas, resumen"
+ },
+ {
+  "marco": "Hibrido-ventas-horas",
+  "ancho": 1440,
+  "alto": 1592,
+  "seccion": "ventas",
+  "titulo": "Híbrido: Ventas, horas"
+ },
+ {
+  "marco": "Hibrido-ventas-huespedes",
+  "ancho": 1440,
+  "alto": 1374,
+  "seccion": "ventas",
+  "titulo": "Híbrido: Ventas, huéspedes"
+ },
+ {
+  "marco": "Hibrido-ventas-pagos",
+  "ancho": 1440,
+  "alto": 1262,
+  "seccion": "ventas",
+  "titulo": "Híbrido: Ventas, pagos"
+ },
+ {
+  "marco": "Hibrido-ventas-productos",
+  "ancho": 1440,
+  "alto": 2062,
+  "seccion": "ventas",
+  "titulo": "Híbrido: Ventas, productos y vino"
+ },
+ {
+  "marco": "Hibrido-tel-ventas",
+  "ancho": 390,
+  "alto": 2863,
+  "seccion": "ventas",
+  "titulo": "Híbrido en teléfono: Ventas"
+ },
+ {
+  "marco": "Hibrido-resenas",
+  "ancho": 1440,
+  "alto": 1911,
+  "seccion": "resenas",
+  "titulo": "Híbrido: Reseñas, todas"
+ },
+ {
+  "marco": "Hibrido-resenas-dicen",
+  "ancho": 1440,
+  "alto": 1934,
+  "seccion": "resenas",
+  "titulo": "Híbrido: Reseñas, qué dicen"
+ },
+ {
+  "marco": "Hibrido-tel-resena",
+  "ancho": 390,
+  "alto": 1226,
+  "seccion": "resenas",
+  "titulo": "Híbrido en teléfono: la reseña"
+ },
+ {
+  "marco": "Hibrido-tel-resenas",
+  "ancho": 390,
+  "alto": 2284,
+  "seccion": "resenas",
+  "titulo": "Híbrido en teléfono: Reseñas"
+ },
+ {
+  "marco": "Hibrido-mensajes",
+  "ancho": 1440,
+  "alto": 2195,
+  "seccion": "mensajes",
+  "titulo": "Híbrido: Mensajes, bandeja"
+ },
+ {
+  "marco": "Hibrido-mensajes-equipos",
+  "ancho": 1440,
+  "alto": 1881,
+  "seccion": "mensajes",
+  "titulo": "Híbrido: Mensajes, equipos"
+ },
+ {
+  "marco": "Hibrido-mensajes-tito",
+  "ancho": 1440,
+  "alto": 1718,
+  "seccion": "mensajes",
+  "titulo": "Híbrido: Mensajes, Tito"
+ },
+ {
+  "marco": "Hibrido-tel-conversacion",
+  "ancho": 390,
+  "alto": 1742,
+  "seccion": "mensajes",
+  "titulo": "Híbrido en teléfono: Mensajes, la conversación"
+ },
+ {
+  "marco": "Hibrido-tel-mensajes",
+  "ancho": 390,
+  "alto": 3222,
+  "seccion": "mensajes",
+  "titulo": "Híbrido en teléfono: Mensajes, bandeja"
+ },
+ {
+  "marco": "Hibrido-crm",
+  "ancho": 1440,
+  "alto": 1726,
+  "seccion": "crm",
+  "titulo": "CRM dentro de Pulso: Eventos, con la sesión de Melanie"
+ },
+ {
+  "marco": "Hibrido-lista",
+  "ancho": 1440,
+  "alto": 1726,
+  "seccion": "crm",
+  "titulo": "Híbrido: la lista de Eventos en computadora",
+  "sustituido_por": "Hibrido-crm"
+ },
+ {
+  "marco": "Hibrido-tel-crm",
+  "ancho": 390,
+  "alto": 1510,
+  "seccion": "crm",
+  "titulo": "CRM dentro de Pulso, en teléfono: lo de Luis, con su sesión"
+ },
+ {
+  "marco": "Hibrido-tel-crm-equipos",
+  "ancho": 390,
+  "alto": 1944,
+  "seccion": "crm",
+  "titulo": "CRM dentro de Pulso, en teléfono: equipos, con la sesión de Eric"
+ },
+ {
+  "marco": "Hibrido-tel-lista",
+  "ancho": 390,
+  "alto": 1805,
+  "seccion": "crm",
+  "titulo": "Híbrido en teléfono: la lista de Eventos",
+  "sustituido_por": "Hibrido-tel-crm"
+ },
+ {
+  "marco": "Hibrido-tel-lista-conversacion",
+  "ancho": 390,
+  "alto": 1301,
+  "seccion": "crm",
+  "titulo": "Híbrido en teléfono: una conversación de la lista",
+  "sustituido_por": "Hibrido-tel-conversacion"
+ }
+]

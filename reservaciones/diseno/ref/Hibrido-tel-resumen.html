@@ -1,0 +1,209 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reservas, resumen de servicio</title><style>
+@font-face { font-family: "Archivo"; src: url(fonts/archivo-latin-standard-normal.woff2) format("woff2-variations"); font-weight: 100 900; font-stretch: 62% 125%; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Archivo"; src: url(fonts/archivo-latin-ext-standard-normal.woff2) format("woff2-variations"); font-weight: 100 900; font-stretch: 62% 125%; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Bodoni Moda"; src: url(fonts/bodoni-moda-latin-standard-normal.woff2) format("woff2-variations"); font-weight: 400 900; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Bodoni Moda"; src: url(fonts/bodoni-moda-latin-ext-standard-normal.woff2) format("woff2-variations"); font-weight: 400 900; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+body{margin:0;background:#f6f4ee}
+* { box-sizing: border-box; }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+table { border-collapse: separate; border-spacing: 0; }
+svg { flex: none; }
+.pg { font-family: Archivo, "Helvetica Neue", Arial, sans-serif; font-size: 15px; line-height: 1.45; color: #1c1a18; background: #f6f4ee; font-variation-settings: "wdth" 100; -webkit-font-smoothing: antialiased; }
+.dsp { font-family: "Bodoni Moda", "Bodoni 72", Didot, serif; font-weight: 500; font-variation-settings: "opsz" 28; letter-spacing: -0.005em; }
+.fig { font-stretch: 84%; font-variation-settings: "wdth" 84; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tab { font-variant-numeric: tabular-nums; }
+.hoy-p { flex: none; padding: 1px 7px 2px; border-radius: 9px; background: #0a6f7c; color: #ffffff; font-size: 12px; font-weight: 700; }
+.desl { overflow-x: auto; }
+.tit { font-size: 17px; font-weight: 650; line-height: 1.3; }
+.sm { font-size: 13px; line-height: 1.4; }
+.mut { color: #69635a; }
+.sec { color: #4a463f; }
+.neg { font-weight: 650; }
+.ink { font-weight: 650; color: #1c1a18; }
+
+.bt { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #c9c2b2; background: #f6f4ee; color: #1c1a18; font-size: 15px; font-weight: 650; white-space: nowrap; }
+.bt-p { background: #0a6f7c; border-color: #0a6f7c; color: #ffffff; }
+.bt-x { flex: 1 1 0; min-width: 0; }
+.bt-d { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 8px; gap: 6px; }
+.bt-t { border-color: transparent; background: transparent; padding: 0 6px; font-weight: 600; }
+.ib { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: #1c1a18; border-radius: 10px; padding: 0; }
+.ib-d { width: 36px; height: 36px; border-radius: 8px; }
+.fila-bt { display: flex; gap: 8px; }
+
+.chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 6px; border-radius: 6px; font-size: 13px; font-weight: 650; white-space: nowrap; }
+.c-mal { color: #a3301e; background: #f7e4df; }
+.c-ok { color: #2a6a3c; background: #e2eddf; }
+.c-av { color: #855600; background: #f6ead0; }
+.c-gr { color: #69635a; background: #efece3; }
+.t-mal { color: #a3301e; } .t-ok { color: #2a6a3c; } .t-av { color: #855600; }
+.kd { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.kd-s { flex: none; width: 9px; height: 9px; border-radius: 3px; display: block; }
+.dl { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; white-space: nowrap; }
+.dl-s { color: #2a6a3c; } .dl-b { color: #a3301e; }
+.gr { display: inline-block; min-width: 26px; padding: 0 7px; border-radius: 7px; background: #1c1a18; color: #f6f4ee; text-align: center; }
+.enl { font-weight: 650; color: #0a6f7c; text-decoration: underline; text-decoration-color: #7fb8c0; text-underline-offset: 3px; }
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: #efece3; border: 1px solid #dcd6c8; }
+.seg-b { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: #4a463f; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.seg-on { background: #f6f4ee; color: #1c1a18; box-shadow: 0 0 0 1px #c9c2b2; }
+.pest { display: flex; gap: 22px; border-bottom: 1px solid #dcd6c8; }
+.pest-a { display: inline-flex; align-items: baseline; gap: 6px; padding: 10px 0 11px; font-size: 15px; font-weight: 600; color: #69635a; white-space: nowrap; }
+.pest-on { color: #1c1a18; box-shadow: inset 0 -3px 0 #0a6f7c; }
+.pest-n { font-size: 13px; font-weight: 650; }
+.eti { font-size: 13px; font-weight: 650; color: #69635a; }
+.linea { height: 0; border-top: 1px solid #dcd6c8; }
+.ley { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: #69635a; }
+.ley-i { display: inline-flex; align-items: center; gap: 6px; }
+.sw { flex: none; width: 10px; height: 10px; border-radius: 3px; display: block; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); }
+
+.bar { background: #261f1a; color: #f1ecdf; }
+.marca { display: inline-flex; align-items: center; gap: 9px; }
+.marca-n { font-family: "Bodoni Moda", "Bodoni 72", Didot, serif; font-weight: 500; font-variation-settings: "opsz" 20; font-size: 23px; line-height: 1; color: #f1ecdf; }
+.seg-m { display: inline-flex; padding: 3px; border-radius: 10px; border: 1px solid #3d332c; }
+.seg-mb { min-height: 44px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: #b9b2a4; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.seg-mon { background: #f1ecdf; color: #1c1a18; }
+
+.d-bar-in { max-width: 1366px; margin: 0 auto; padding: 0 24px; min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 32px; }
+.d-nav { display: flex; flex-wrap: wrap; gap: 2px 26px; flex: 1 1 auto; }
+.d-nav-a { display: inline-flex; align-items: center; gap: 7px; min-height: 56px; font-size: 15px; font-weight: 600; color: #b9b2a4; }
+.d-nav-on { color: #f1ecdf; box-shadow: inset 0 -2px 0 #f1ecdf; }
+.d-nav-n { font-size: 12px; font-weight: 700; background: #3d332c; color: #f1ecdf; border-radius: 9px; padding: 1px 7px; }
+.d-busca { display: flex; align-items: center; gap: 8px; width: 300px; flex: 0 1 auto; min-width: 0; max-width: 100%; height: 36px; padding: 0 12px; border-radius: 9px; background: #3d332c; color: #b9b2a4; font-size: 14px; }
+.d-der { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: 6px 16px; max-width: 100%; padding: 6px 0; }
+.d-sync { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: #b9b2a4; white-space: nowrap; }
+.d-punto { width: 7px; height: 7px; border-radius: 50%; background: #7fc48f; display: block; }
+.d-yo { width: 32px; height: 32px; border-radius: 50%; background: #3d332c; color: #f1ecdf; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.d-sub { max-width: 1366px; margin: 0 auto; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; border-bottom: 1px solid #dcd6c8; }
+.d-sub-a { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; font-size: 15px; font-weight: 600; color: #69635a; white-space: nowrap; }
+.d-sub-on { color: #1c1a18; box-shadow: inset 0 -3px 0 #0a6f7c; }
+.d-sub-n { display: flex; flex-wrap: wrap; gap: 0 26px; }
+.d-sub-d { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; }
+.p-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; padding: 0 12px 0 16px; }
+.p-nav { display: flex; background: #f6f4ee; border-top: 1px solid #dcd6c8; padding: 4px 6px 10px; }
+.p-nav-a { flex: 1; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 600; color: #69635a; position: relative; }
+.p-nav-on { color: #0a6f7c; font-weight: 700; }
+.p-nav-n { position: absolute; top: 2px; left: 50%; margin-left: 7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #a3301e; color: #f6f4ee; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+
+.van { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.van-n { font-size: 40px; line-height: 1; }
+.van-t { font-size: 17px; font-weight: 650; }
+.pb { display: flex; gap: 2px; height: 10px; }
+.pb-a { background: #00909e; border-radius: 3px; }
+.pb-b { border: 1.5px solid #00909e; background: #ddeeef; border-radius: 3px; }
+.pb-c { background: #d5cdbc; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); }
+.dice { font-size: 15px; color: #4a463f; }
+
+.cd { padding: 14px 16px 15px; border-bottom: 1px solid #dcd6c8; display: flex; flex-direction: column; gap: 10px; }
+.cd-a { display: flex; flex-direction: column; gap: 4px; }
+.cd-1 { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; }
+.cd-h { display: flex; align-items: baseline; gap: 12px; }
+.cd-hora { font-size: 20px; line-height: 1.2; }
+.cd-per { white-space: nowrap; }
+.cd-mesa { font-weight: 650; white-space: nowrap; }
+.cd-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: #69635a; }
+.cd-s { display: flex; gap: 8px; color: #4a463f; }
+.cd-si { flex: none; padding-top: 2px; color: #69635a; }
+.cd-que { color: #1c1a18; }
+.gh { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 16px 0; }
+.gh-t { display: inline-flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 700; }
+.gh-n { font-weight: 650; color: #69635a; }
+.otros { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid #dcd6c8; color: #4a463f; }
+.otros-t { flex: 1; min-width: 0; }
+.pie { padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #69635a; }
+
+.fi { display: flex; flex-direction: column; gap: 16px; }
+.fi-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fi-cu { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.fi-hora { font-size: 20px; line-height: 1.2; }
+.fi-nom { font-size: 30px; line-height: 1.08; margin-top: -8px; }
+.fi-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-top: -8px; color: #4a463f; }
+.fi-ur { padding: 12px 14px; border-radius: 10px; background: #f7e4df; display: flex; gap: 10px; }
+.fi-ur-i { flex: none; color: #a3301e; padding-top: 1px; }
+.fi-se { display: flex; flex-direction: column; gap: 6px; }
+.fi-s { padding-top: 14px; border-top: 1px solid #dcd6c8; display: flex; flex-direction: column; gap: 3px; }
+.fi-v { color: #1c1a18; }
+.fi-vis { display: flex; gap: 14px; font-size: 13px; color: #4a463f; padding-top: 2px; }
+.fi-vf { width: 52px; }
+.tl { display: flex; position: relative; padding-top: 4px; }
+.tl-l { position: absolute; left: 10%; right: 10%; top: 9px; height: 0; border-top: 1.5px solid #c9c2b2; }
+.tl-p { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; text-align: center; }
+.tl-d { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #c9c2b2; background: #f6f4ee; display: block; }
+.tl-si { background: #1c1a18; border-color: #1c1a18; }
+.tl-e { font-size: 13px; color: #69635a; }
+.tl-v { font-size: 13px; font-weight: 650; }
+
+.br { display: flex; flex-direction: column; }
+.br-g { padding: 14px 0 4px; border-top: 1px solid #dcd6c8; display: flex; flex-direction: column; gap: 8px; }
+.br-t { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+.br-n { font-weight: 650; color: #69635a; }
+.br-gp { padding: 0; }
+.br-pl { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: #1c1a18; font-size: 13px; font-weight: 700; text-align: left; }
+.br-plt { flex: none; }
+.br-plc { margin-left: auto; color: #69635a; display: inline-flex; }
+.br-f { display: flex; flex-direction: column; gap: 1px; padding-bottom: 10px; }
+.br-1 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.br-q { font-weight: 650; }
+.br-d { flex: none; font-size: 13px; color: #69635a; white-space: nowrap; }
+.br-x { color: #4a463f; }
+.hh { display: flex; flex-direction: column; gap: 5px; }
+.hh-f { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.hh-e { flex: none; width: 40px; color: #69635a; }
+.hh-t { flex: 1; height: 10px; }
+.hh-b { display: block; height: 10px; border-radius: 0 3px 3px 0; background: #157380; }
+.hh-max { background: #085660; }
+.hh-v { flex: none; width: 118px; color: #4a463f; }
+
+.tel { width: 390px; }
+.p-cab { padding: 18px 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.p-tit { font-size: 27px; line-height: 1.1; }
+.p-dia { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+.p-dia-t { font-size: 24px; line-height: 1.15; padding-top: 6px; }
+.p-dia-b { display: flex; flex: none; margin: -2px -10px 0 0; }
+.p-clima { display: flex; align-items: center; gap: 7px; margin-top: 4px; }
+.p-va { display: flex; flex-direction: column; gap: 9px; }
+.p-pulso { display: flex; flex-direction: column; gap: 6px; }
+.p-brief { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 12px 10px 14px; border: 1px solid #c9c2b2; border-radius: 12px; background: #f6f4ee; }
+.p-brief-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.p-lista { background: #f6f4ee; border-top: 1px solid #dcd6c8; }
+.p-pest { padding: 2px 16px 0; }
+.p-pest .pest-a { min-height: 46px; align-items: center; padding: 0; }
+.p-herr { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px 4px; }
+.p-herr .seg-b { min-height: 44px; }
+.p-sub { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 0 8px 0 4px; }
+.p-sub-t { flex: 1; font-size: 17px; font-weight: 650; color: #f1ecdf; }
+.p-sub .ib { color: #f1ecdf; }
+.p-doc { background: #f6f4ee; padding: 20px 16px 24px; display: flex; flex-direction: column; gap: 16px; }
+.fondo { position: relative; height: 150px; overflow: hidden; }
+.velo { position: absolute; inset: 0; background: rgba(28,26,24,.46); }
+.hj { position: relative; margin-top: -22px; background: #f6f4ee; border-radius: 20px 20px 0 0; padding: 8px 16px 28px; box-shadow: 0 -8px 28px rgba(28,26,24,.16); }
+.asa { width: 40px; height: 4px; border-radius: 2px; background: #c9c2b2; margin: 0 auto 4px; display: block; }
+.hj-x { display: flex; justify-content: flex-end; margin: -4px -10px -6px 0; }
+</style></head><body><div class="pg tel">
+<header class="bar p-sub"><button class="ib" type="button" aria-label="Volver a hoy"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 6l-6 6 6 6"/></svg></button><span class="p-sub-t">Resumen de servicio</span><button class="ib" type="button" aria-label="Imprimir"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/></svg></button></header>
+<main class="p-doc">
+  <div>
+    <h1 class="dsp p-tit">Sábado 19 de diciembre</h1>
+    <p class="sm mut p-clima"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg><span>24° y despejado. Atardece a las 18:02.</span></p>
+  </div>
+  <div class="p-va">
+    <div class="van"><span class="fig van-n">91</span><span class="van-t">personas esperadas</span></div>
+    <p class="dice">61 con reservación en 16 mesas y unas 30 sin reservación. Un sábado normal son 78.</p>
+  </div>
+  <div class="br">
+  <section class="br-g" style="border-top: 0; padding-top: 0"><h3 class="br-t"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></svg><span>Cuándo llegan los que reservaron</span></h3>
+    <div class="hh" role="img" aria-label="Personas con reservación por hora: 11:00, 6; 12:00, 8; 13:00, 19; 14:00, 9; 15:00, 12; 16:00, 5; 17:00, 2"><div class="hh-f"><span class="hh-e tab">11:00</span><span class="hh-t"><span class="hh-b" style="width: 31.6%"></span></span><span class="hh-v tab">6 en 2 mesas</span></div><div class="hh-f"><span class="hh-e tab">12:00</span><span class="hh-t"><span class="hh-b" style="width: 42.1%"></span></span><span class="hh-v tab">8 en 2 mesas</span></div><div class="hh-f"><span class="hh-e tab">13:00</span><span class="hh-t"><span class="hh-b hh-max" style="width: 100.0%"></span></span><span class="hh-v tab">19 en 4 mesas</span></div><div class="hh-f"><span class="hh-e tab">14:00</span><span class="hh-t"><span class="hh-b" style="width: 47.4%"></span></span><span class="hh-v tab">9 en 3 mesas</span></div><div class="hh-f"><span class="hh-e tab">15:00</span><span class="hh-t"><span class="hh-b" style="width: 63.2%"></span></span><span class="hh-v tab">12 en 2 mesas</span></div><div class="hh-f"><span class="hh-e tab">16:00</span><span class="hh-t"><span class="hh-b" style="width: 26.3%"></span></span><span class="hh-v tab">5 en 2 mesas</span></div><div class="hh-f"><span class="hh-e tab">17:00</span><span class="hh-t"><span class="hh-b" style="width: 10.5%"></span></span><span class="hh-v tab">2 en 1 mesa</span></div></div>
+    <p class="br-x" style="padding-bottom: 10px">La hora fuerte es la 1 de la tarde. Sin reservación suelen llegar unas 30 personas más.</p></section>
+  <section class="br-g"><h3 class="br-t t-mal"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.500l8.500 15h-17z"/><path d="M12 10v4M12 16.800v.2"/></svg><span>Alergias y dietas</span><span class="br-n">1</span></h3><div><div class="br-f"><div class="br-1"><span class="br-q">Laura Benítez</span><span class="br-d tab">12:30, ARC2</span></div><span class="br-x">Alergia a las nueces</span></div></div></section>
+  <section class="br-g"><h3 class="br-t"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M5 20v-6.500a1.500 1.500 0 0 1 1.500-1.500h11a1.500 1.500 0 0 1 1.500 1.500V20M5 16c1.200 1 2.300 1 3.500 0s2.300-1 3.500 0 2.300 1 3.500 0 2.300-1 3.500 0M12 12V8.500M12 5.500v.2"/></svg><span>Celebran</span><span class="br-n">3</span></h3><div><div class="br-f"><div class="br-1"><span class="br-q">Rodrigo Olvera</span><span class="br-d tab">12:00, M5+M6</span></div><span class="br-x">Cumpleaños. Pastel en la cocina, sale con el postre.</span></div><div class="br-f"><div class="br-1"><span class="br-q">Daniel Kessler</span><span class="br-d tab">13:00, PIC2</span></div><span class="br-x">Aniversario</span></div><div class="br-f"><div class="br-1"><span class="br-q">Ana Lucía Prieto</span><span class="br-d tab">14:30, ARC1</span></div><span class="br-x">Aniversario</span></div></div></section>
+  <section class="br-g"><h3 class="br-t"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.500" r="3"/><circle cx="16.500" cy="9.500" r="2.300"/><path d="M3.500 19a5.500 5.500 0 0 1 11 0M14.500 14.300A4.500 4.500 0 0 1 20.500 18.500"/></svg><span>Mesas de 6 o más</span><span class="br-n">3</span></h3><div><div class="br-f"><div class="br-1"><span class="br-q">Rodrigo Olvera</span><span class="br-d tab">6 personas, 12:00, M5+M6</span></div></div><div class="br-f"><div class="br-1"><span class="br-q">Paola Serrano</span><span class="br-d tab">10 personas, 13:30, M8</span></div><span class="br-x">Grupo de Hacienda Luna, llegan en camioneta.</span></div><div class="br-f"><div class="br-1"><span class="br-q">Graciela Ponce</span><span class="br-d tab">8 personas, 15:00, M5+M6</span></div><span class="br-x">Club de lectura, cuenta separada por persona.</span></div></div></section>
+  <section class="br-g"><h3 class="br-t"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 19.500l1.300-3.800A8 8 0 1 1 8.600 18.400z"/></svg><span>Piden</span><span class="br-n">2</span></h3><div><div class="br-f"><div class="br-1"><span class="br-q">Ana Lucía Prieto</span><span class="br-d tab">14:30, ARC1</span></div><span class="br-x">Mesa en la sombra, por favor</span></div><div class="br-f"><div class="br-1"><span class="br-q">Andrés Villaseñor</span><span class="br-d tab">15:00, PIC1</span></div><span class="br-x">Venimos con un perro pequeño</span></div></div></section>
+  <section class="br-g"><h3 class="br-t"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19.500s-7-4.300-7-9.300A3.900 3.900 0 0 1 12 8a3.900 3.900 0 0 1 7 2.200c0 5-7 9.300-7 9.300z"/></svg><span>Clientes de casa</span><span class="br-n">8</span></h3><div><div class="br-f"><div class="br-1"><span class="br-q">Rodrigo Olvera</span><span class="br-d tab">13ª visita, 12:00</span></div></div><div class="br-f"><div class="br-1"><span class="br-q">Graciela Ponce</span><span class="br-d tab">10ª visita, 15:00</span></div></div><div class="br-f"><div class="br-1"><span class="br-q">Ana Lucía Prieto</span><span class="br-d tab">9ª visita, 14:30</span></div></div><p class="br-x" style="padding-bottom: 10px">Y 5 más que ya nos conocen: Aranda, O'Brien, Ibáñez, Cano, Montiel.</p></div></section>
+  <section class="br-g"><h3 class="br-t"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.500A1.500 1.500 0 0 1 5.500 7h13A1.500 1.500 0 0 1 20 8.500v2a1.500 1.500 0 0 0 0 3v2a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 15.500v-2a1.500 1.500 0 0 0 0-3z"/><path d="M14 7v10"/></svg><span>Ya pagaron en línea</span><span class="br-n">6</span></h3><div><p class="br-x" style="padding-bottom: 10px">Aranda (11:00, visita guiada), Whitfield (11:00, visita guiada), Kessler (13:00, picnic), Carter (14:00, visita guiada), Villaseñor (15:00, picnic), Zamora (16:00, degustación). No se les cobra de nuevo.</p></div></section>
+  <section class="br-g"><h3 class="br-t"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.500 2.300 3.700 5.200 3.700 8.500s-1.200 6.200-3.700 8.500c-2.500-2.300-3.700-5.200-3.700-8.500s1.200-6.200 3.700-8.500z"/></svg><span>Con teléfono de Estados Unidos</span><span class="br-n">4</span></h3><div><p class="br-x" style="padding-bottom: 10px">Whitfield, Kessler, Carter, O'Brien. Ten a la mano la carta en inglés.</p></div></section>
+</div>
+  <div class="fila-bt"><button class="bt bt-p bt-x" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 19.500l1.300-3.800A8 8 0 1 1 8.600 18.400z"/></svg>Mandar al equipo</button><button class="bt bt-x" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/></svg>Imprimir</button></div>
+  <p class="sm mut">Se arma solo con lo que hay en OpenTable: la ocasión, lo que pidió el huésped y las notas de la visita.</p>
+</main>
+<nav class="p-nav" aria-label="Secciones"><a class="p-nav-a p-nav-on" href="#reservas" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17a7 7 0 0 1 14 0z"/><path d="M3 17h18M12 10V8.500M10 7h4"/></svg><span>Reservas</span></a><a class="p-nav-a" href="#ventas"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M10 20V5M15 20v-6M20 20V8"/></svg><span>Ventas</span></a><a class="p-nav-a" href="#mensajes"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 19.500l1.300-3.800A8 8 0 1 1 8.600 18.400z"/></svg><span>Mensajes</span><span class="p-nav-n">3</span></a><a class="p-nav-a" href="#resenas"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.800l2.500 5.100 5.600.8-4 3.900.9 5.600-5-2.600-5 2.600.9-5.600-4-3.900 5.600-.8z"/></svg><span>Reseñas</span></a></nav>
+</div></body></html>

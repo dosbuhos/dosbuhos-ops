@@ -1,0 +1,106 @@
+// The rest of the hybrid (Eric, 15 Dec): every page keeps the first proposal's dark header and beige ground, with the
+// final version's content below it. Desktop: Mesas, Semana, Meses, Productos y vino. Phone: Reservas and Ventas.
+import { C, IC } from './kit.mjs';
+import { barra, barraM } from './comun.mjs';
+import { AHORA } from './datos.mjs';
+import { css as cssHD, bandaDia, navR, enLinea, BEIGE } from './hibrido-d.mjs';
+import { css as cssHV, bandaV } from './hibrido-v.mjs';
+import { css as cssRM, html as htmlRM } from './reservas-m.mjs';
+import { css as cssVM, html as htmlVM } from './ventas-m.mjs';
+import { marcos as RPC, cssPc as cssR } from '../u/r-pc.mjs';
+import { marcos as VPC, cssPc as cssV } from '../u/v-pc.mjs';
+import { marcos as RTEL } from '../u/r-tel.mjs';
+import { marcos as VTEL } from '../u/v-tel.mjs';
+import { TEMA, IC as IC2, barraTel, navTel } from '../u/base.mjs';
+import { tarjeta, urgentes, enMesa, atendidas, vivas } from '../u/r-partes.mjs';
+import { semanas, mesTotales } from '../u/r-datos.mjs';
+import { DEFS } from '../u/v-partes.mjs';
+
+const pc = (a, b) => Math.round(((a - b) / b) * 100);
+// ---------- desktop: the final version's body, flat on beige, under the dark header ----------
+const dos = (h) => h.slice(h.indexOf('<div class="d-dos">'), h.lastIndexOf('</div>'));
+// the Lista / Mesas switch already sits on the dark header
+const sinCambio = (h) => h.replace(/<div class="seg" role="group" aria-label="Cómo verlas">.*?<\/div>/s, '');
+const cuerpoR = (k) => enLinea(sinCambio(dos(RPC[k](BEIGE).html)), cssR(BEIGE)).replace('max-width: 1366px', 'max-width: 1440px').replace('padding: 0 24px 40px', 'padding: 32px 40px 48px');
+const paso = (a, b) => `<div class="hb-paso"><button class="titulo-b" type="button" aria-label="${a}">${IC.izq(20)}</button><button class="titulo-b" type="button" aria-label="${b}">${IC.der(20)}</button></div>`;
+const heroe = (n, t, s) => `<div class="heroe hb-h2"><div class="heroe-n cif">${n}</div><div><div class="heroe-t">${t}</div><p class="heroe-s">${s}</p></div></div>`;
+const banda = (vista, clima, titulo, [a, b], volver, heroes) => `<section class="banda"><div class="banda-in">
+${navR(vista)}
+  <div class="b1">
+    <div>
+      <div class="clima">${IC2.calendario(18)}<span>${clima}</span></div>
+      <div class="titulo"><h1 class="titulo-t bodoni">${titulo}</h1>${paso(a, b)}</div>
+    </div>
+    <button class="hb-hoy" type="button">${volver}</button>
+  </div>
+  <div class="b2">${heroes}</div>
+</div></section>`;
+const [sa, sb] = semanas, hecho = sa.dias.filter((x) => x.pasado), hT = hecho.reduce((s, x) => s + x.total, 0), hN = hecho.reduce((s, x) => s + x.normal, 0), m = mesTotales;
+const bandaSemana = banda('Semana', 'Miércoles a domingo. Cerrado lunes y martes.', 'Del 16 al 27 de diciembre', ['Dos semanas antes', 'Dos semanas después'], 'Esta semana',
+  heroe(sa.total, 'personas esta semana', `De miércoles a viernes se atendió a ${hT}, ${pc(hT, hN)}% más de lo normal. Entre hoy y mañana se esperan ${sa.total - hT}.`)
+  + heroe(sb.total, 'personas esperadas la semana que viene', `Va ${Math.abs(pc(sb.total, sb.normal))}% abajo de una semana normal. Los días más flojos: el miércoles 23 y el sábado 26.`));
+const bandaMeses = banda('Meses', '22 días de servicio en el mes. Van 13.', 'Diciembre de 2026', ['Mes anterior', 'Mes siguiente'], 'Este mes',
+  heroe(m.hecho, 'personas atendidas hasta ayer', 'En 13 días de servicio. 209 llegaron con reservación, el 37%.')
+  + heroe(m.cierre.toLocaleString('en-US'), 'personas esperadas al cierre del mes', `Con lo reservado y lo que suele llegar sin reservar: ${Math.abs(pc(m.cierre, m.normal))}% ${m.cierre < m.normal ? 'abajo' : 'arriba'} de un mes normal.`));
+const paginaR = (b, k) => `<div class="pg">
+${barra('reservas')}
+
+${b}
+
+${cuerpoR(k)}
+</div>`;
+const prod = VPC.productos(BEIGE).html, hojaProd = enLinea(prod.slice(prod.indexOf('<main class="v-hoja">'), prod.indexOf('</main>') + 7), cssV(BEIGE));
+
+// ---------- phone ----------
+const B = TEMA.beige, FR = RTEL.hoy(B, { w: 390 }), FV = VTEL.resumen(B, { w: 390 });
+const corta = (h, a) => { const i = h.indexOf(a); return h.slice(i, h.indexOf('</section>', i) + 10); };
+const pend = vivas.filter((r) => !r.llego).sort((x, y) => x.t - y.t), ya = pend.filter((r) => r.t <= AHORA), luego = pend.filter((r) => r.t > AHORA);
+const lim = (r) => ({ ...r, urge: null }), cartas = (rs) => `<div role="list">\n${rs.map((r, i) => tarjeta(B, lim(r), { ultima: i === rs.length - 1 })).join('\n')}\n</div>`;
+const personas = (rs) => rs.reduce((s, r) => s + r.personas, 0);
+const cuerpoTel = `<div class="pg tel"><main>
+  <section class="p-lista" aria-label="Reservaciones de hoy">
+    <div style="padding: 14px 16px 2px; display: flex; flex-direction: column; gap: 10px">
+      <a class="p-brief" href="#porresolver">${IC2.alerta(22)}<span class="p-brief-t"><span class="neg t-mal">Por resolver, ${urgentes.length}</span><span class="sm mut">4 sin confirmar y 1 sin marcar</span></span>${IC2.der(20)}</a>
+      <a class="p-brief" href="#resumen">${IC2.hoja(22)}<span class="p-brief-t"><span class="neg">Resumen de servicio</span><span class="sm mut">1 alergia, 3 celebran, 3 mesas de 6 o más</span></span>${IC2.der(20)}</a>
+    </div>
+    <div style="padding: 18px 16px 0"><h2 class="dsp" style="font-size: 24px; line-height: 1.15">Reservaciones de hoy</h2></div>
+    <nav class="pest p-pest" aria-label="Estado"><a class="pest-a pest-on" href="#todas" aria-current="true">Todas<span class="pest-n tab">${vivas.length}</span></a><a class="pest-a" href="#porllegar">Por llegar<span class="pest-n tab">${pend.length}</span></a><a class="pest-a" href="#enmesa">En mesa<span class="pest-n tab">${enMesa.length}</span></a></nav>
+    <div class="p-herr"><div class="fila-bt"><button class="bt" type="button" style="padding: 0; width: 44px" aria-label="Buscar huésped">${IC2.lupa(19)}</button><button class="bt" type="button">${IC2.filtro(18)}Filtrar</button></div><div class="seg" role="group" aria-label="Cómo verlas"><button class="seg-b seg-on" type="button" aria-pressed="true">${IC2.lista(17)}Lista</button><button class="seg-b" type="button">${IC2.mesas(17)}Mesas</button></div></div>
+    ${cartas(ya)}
+    <div style="display: flex; align-items: center; gap: 8px; padding: 9px 16px 8px; font-size: 13.5px; font-weight: 650; border-bottom: 1px solid ${B.raya}"><span style="color: ${C.luna}; display: inline-flex">${IC.luna(15)}</span><span>Ahora, 13:40</span><span style="flex: 1; border-top: 1.5px solid ${C.luna}"></span></div>
+    ${cartas(luego)}
+    <div class="gh"><h2 class="gh-t">En mesa<span class="gh-n tab">${enMesa.length} con reservación, ${personas(enMesa)} personas</span></h2></div>
+    ${cartas(enMesa)}
+    <div style="padding: 0 16px; border-top: 1px solid ${B.raya}"><button class="br-pl" type="button" aria-expanded="false"><span class="br-plt">Ya atendidas</span><span class="br-n">${atendidas.length} grupos, ${personas(atendidas)} personas</span><span class="br-plc">${IC2.abajo(16)}</span></button></div>
+    <div class="pie" style="border-top: 1px solid ${B.raya}"><span>Sin reservación van 24 personas en 9 mesas.</span><span>Una cancelada hoy: 12:30 para 2, en la M3.</span></div>
+  </section>
+</main></div>`;
+const secV = FV.html.slice(FV.html.indexOf('<section class="p-sec" aria-label="Indicadores">'), FV.html.indexOf('</main>'));
+
+export const paginas = {
+  'Hibrido-reservas-mesas': { css: cssHD, html: paginaR(bandaDia('mesas'), 'mesas'), meta: { archivo: 'Hibrido-reservas-mesas', titulo: 'Reservas, híbrido: mesas', w: 1440, pagina: true } },
+  'Hibrido-reservas-semana': { css: cssHD, html: paginaR(bandaSemana, 'semana'), meta: { archivo: 'Hibrido-reservas-semana', titulo: 'Reservas, híbrido: semana', w: 1440, pagina: true } },
+  'Hibrido-reservas-meses': { css: cssHD, html: paginaR(bandaMeses, 'meses'), meta: { archivo: 'Hibrido-reservas-meses', titulo: 'Reservas, híbrido: meses', w: 1440, pagina: true } },
+  'Hibrido-ventas-productos': { css: cssHV, html: `<div class="pg">
+${barra('ventas', { nota: 'Parrot, leído hace 6 min', nueva: false })}
+
+${bandaV('Productos y vino')}
+
+<main class="cuerpo" style="padding-bottom: 48px; gap: 16px">
+${hojaProd}
+<p class="hb-pie">${DEFS}</p>
+</main>
+</div>`, meta: { archivo: 'Hibrido-ventas-productos', titulo: 'Ventas, híbrido: productos y vino', w: 1440, pagina: true } },
+  'Hibrido-tel-reservas': { css: cssRM, html: `<div class="pg movil">
+${enLinea(barraTel(B, ['Día', 'Semana', 'Meses'], 'Día', 'Qué días ver'), FR.css)}
+${corta(htmlRM, '<section class="m-banda"')}
+${enLinea(cuerpoTel, FR.css)}
+${enLinea(navTel('reservas'), FR.css)}
+</div>`, meta: { archivo: 'Hibrido-tel-reservas', titulo: 'Reservas en teléfono, híbrido', w: 390 } },
+  'Hibrido-tel-ventas': { css: cssVM, html: `<div class="pg movil">
+${barraM({ nueva: false })}
+${corta(htmlVM, '<section class="m-banda"')}
+${enLinea(`<div class="pg tel"><main>${secV}</main></div>`, FV.css)}
+${enLinea(navTel('ventas'), FV.css)}
+</div>`, meta: { archivo: 'Hibrido-tel-ventas', titulo: 'Ventas en teléfono, híbrido', w: 390 } },
+};

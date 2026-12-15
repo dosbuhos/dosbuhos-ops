@@ -1,0 +1,197 @@
+# Pulso "versión final" (the ultimate mock-up) — working notes
+
+Asked by Eric, Mon 14 Dec 2026 20:51: keep the v1 frames, make the ultimate version overnight, five more passes if needed;
+think about how the app works, who the user is, the most useful information, UX, UI, professional display, other
+professional apps; must NOT feel like a clunky vibe-coded dashboard. He is asleep: no questions, decide and build.
+
+## Where things are
+- v1 build: /tmp/mock/src/{kit,comun,datos,reservas-d,reservas-m,ventas-d,ventas-m}.mjs, build.mjs, shoot.mjs, canvas.mjs.
+- Ultimate build: /tmp/mock/u/*.mjs (new kit, themes), same data (src/datos.mjs + u/datos2.mjs).
+- Canvas: slug b2f8ddba-5998-4387-8cef-66587f3200c3, url https://claude.ai/artifact/P6pDRQcdcKEMKS2Z4SBCti,
+  files in /home/claude/pulso-canvas/project. v1 boards have no `page`. Plan: pages = [final, v1]; give every v1 board
+  and note "page":"v1"; new boards "page":"final"; launch {"view":"canvas","page":"final"}. Re-read the index right
+  before sending it (rule). One artboard per publish call; index first with the first new artboard.
+- House rules: /home/claude/dosbuhos-ops/UX.md (read it again if unsure). Key: phone first (360), readable over compact
+  (names and notes get a full row and wrap, no narrow side columns), lists show / sheets edit (side panel on desktop),
+  card = 4 to 6 lines and at most two actions, buttons full width or equal halves, one primary per screen, type scale
+  title/body/small, colour = meaning (red needs a person now, amber to tidy, green done well, muted closed; kind colours
+  never a status), filters behind one "Filtrar" button, tabs = the states things move through, urgent on top with a
+  switch to "por hora", Spanish sentence case, dark mode with the same care, review at 360 dark / 390 light / 1366.
+- Live app facts (reservaciones/README.md): phone first; roles: viewer (hosts) sees guests, never money; editor/admin
+  also see Ventas. Statuses: Sin confirmar (red ✕), Confirmada, En mesa, Atendida, No llegó, Cancelada, Sin cerrar.
+  Kinds: Restaurante, Visita guiada, Degustación, Picnic (kind colours live: #00909e #6f52cf #c0407c #2f6fd0; dark
+  #199e9e #9085e9 #d55181 #5c7fe0). Experiences are an ESTIMATE from Stripe prepayments ("estimación"). Signals read from
+  notes: Cumpleaños, Aniversario, Ocasión especial, Alergia o dieta, Bebé o niños, Movilidad, Mascota, Sombra.
+  Sheet today: Llamar / WhatsApp / Correo / OpenTable, Reservó (channel, when), Prepago (experience, card country),
+  Antes (visits, last, no-shows), Cuenta (managers), timeline Reservó-Llegó-Mesa-Salió, lead time.
+  Notices: mesa doble, doble reservación, reagenda, faltó antes, sin mesa, sin teléfono, prepago sin reservación, sin
+  confirmar hoy/mañana, grupos sin teléfono más adelante, días pasados abiertas. WhatsApp confirm text in guest's language.
+
+## The idea
+Pulso is two tools and each should look like what it is.
+- RESERVAS = operational (hosts, floor lead; phone, during service): the current state, what needs a person, who is
+  next. Three moments: Hoy (service) / Semana (the days ahead) / Meses (demand and what to promote). No history charts in Hoy.
+- VENTAS = analytical (owner, managers): the answer, then why, then drill down. Resumen / Productos y vino / Horas / Huéspedes / Pagos.
+Master-detail everywhere: a row opens its Ficha (bottom sheet on phone, side panel on desktop) without leaving the shift.
+The pre-shift brief ("Resumen de servicio") is a first-class thing: share by WhatsApp or print.
+
+## Look ("Etiqueta, sobria")
+Calm tool, brand in the chrome only: wood bar, Bodoni for wordmark + screen title + the guest's name on the ficha
+(like a place card). Everything else Archivo. Ink-and-paper data (one warm ink ramp for magnitude), colour ONLY for
+status (red/amber/green/grey) and kind swatches (teal/violet/magenta/blue). "Ahora" = ink line + ink pill.
+Type scale: display (Bodoni 30 desktop / 26 phone), title 17/650, body 15, small 13; figures condensed tabular 40/26/19.
+4 px grid. Radius 12 sheets, 8 buttons. Hairlines, no shadows except the sheet.
+
+## Frames (final page)
+Phone 390: P1 Reservas·Hoy (light), P2 Ficha (sheet), P3 Resumen de servicio, P4 Reservas·Hoy dark (844), P5 Ventas·Resumen.
+Desktop 1366: D1 Reservas·Hoy lista + ficha, D2 Reservas·Hoy mesas + resumen de servicio, D3 Reservas·Semana y meses,
+D4 Ventas·Resumen, D5 Ventas·Productos y vino.
+Must-haves first (P1, P2, P5, D1, D4), then the rest. Five passes: 1 structure, 2 hierarchy/density, 3 detail and
+states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark), 5 polish and copy.
+
+## Progress log
+- (start) research done: OpenTable design team (guest card must not take the host out of the shift; show what needs
+  attention and when; stronger cues per note type), OpenTable shift overview / covers report (print and share), Resy
+  (allergies first in tags; notes, tags, visit history), Toast (key metrics with % change that open the report;
+  did revenue change because of guests, orders or average check), dashboard types (operational = current state, speed;
+  analytical = depth, drill down).
+- (21:15) Pass 1 written: u/base.mjs, r-datos.mjs, r-partes.mjs, r-tel.mjs (hoy, ficha, resumen), r-pc.mjs (hoy = lista +
+  ficha; mesas = mesas por hora + resumen de servicio), v-partes.mjs (Ventas parts, not rendered yet). Renders: shots/u1-*.png.
+  To fix next: Mesas view (ahora pill over hour labels; "libre hasta" text collides with next block -> tag "libre" by the
+  table name; narrow walk-in blocks -> count only; replace status tabs by a title in Mesas view; add "Se desocupan pronto"
+  table under it; collapse low-priority groups of the brief on desktop). Column "Pers." -> "Personas".
+  Still to write: r-pc semana (D3), v-tel (P5), v-pc (D4, D5), dark phone, 360 check, contrast, canvas conversion.
+- (later) Passes 1-3 done for all frames. Written: u/r-pc.mjs (hoy, mesas, semana, meses), u/v-partes.mjs, u/v-tel.mjs (resumen),
+  u/v-pc.mjs (resumen, productos), u/audita.mjs (overflow / touch / clipped / tiny type: clean at 360, 390, 1280, 1366, 1440),
+  u/contraste2.mjs (text pairs all >= 4.5 both themes; ramp d2 re-stepped to #908775 / dark #8a8273; pale marks get a 40% ink
+  inner edge `T.borde`; kind swatch on Mesas blocks gets a sheet ring). Kind colours pass the dataviz validator on #fcfbf8 and #1e1a17.
+  Frames to publish (11): r-tel:hoy, r-tel:ficha, r-tel:resumen, r-tel:hoy:oscuro, v-tel:resumen (390) and r-pc:hoy, r-pc:mesas,
+  r-pc:semana, r-pc:meses, v-pc:resumen, v-pc:productos (1366, expand fill).
+  Next: final visual look (dark phone, D1), copy read-through, convert with a u/ canvas script, publish page "Versión final".
+- (later) All 11 artboards converted (u/canvas.mjs, u/medir.mjs; pixel-identical to previews; heights in u/marcos.json) and
+  written to /home/claude/pulso-canvas/project/F-*.dc.html. Backup of the v1 index: /tmp/mock/canvas-v1-backup.json.
+  Publish plan: list_files + read_file canvas.json first; index + F-reservas-pc-hoy in the first publish; then one artboard per call.
+  Layout of page "final": row A y=0 desktop Reservas x 0/1446/2892/4338; row B y=2161: Ventas desktop x 0/1446, Reservas phones
+  x 2992/3462/3932/4402, Ventas phone x 4972; title notes 340 above each row.
+- (published) Canvas version 1797306178-e755: page "final" (Versión final, opens first) with 11 artboards F-*.dc.html, page "v1" with
+  the 8 earlier ones. Six desktop pages also hold at 390/600/1024 (scroll boxes). All checks: u/audita.mjs 46 ok, u/contraste2.mjs,
+  u/medir.mjs pixel-identical. Not done: no browser look at the published canvas itself (Chrome not connected).
+  Remaining: final reply (link first), offer a handoff prompt to build it.
+- (15 Dec 09:25) Eric asked (1) final and first proposal side by side: DONE, canvas version 1797348233-10fb: page "final" renamed
+  "Primera propuesta y versión final" (row 1 y=0 Reservas pc: Main x0 + F hoy 1520, mesas 2966, semana 4412, meses 5858; row 2 y=3640
+  Ventas pc: Ventas-escritorio x0 + F resumen 1520, productos 2966; row 3 y=7240 phones: Reservas-movil x0, F tel hoy 470, ficha 940,
+  resumen 1410, oscuro 1880, Ventas-movil 2530, F ventas tel 3000); page "v1" renamed "La app de hoy" (4 captures).
+  (2) "why did we get rid of the color? I like the beige and cream backgrounds but with the pops of color" -> bring colour back
+  into the final version (colour with a job: accent, kind colours in charts and table blocks, sales lines), republish the 11 F-* files.
+- (15 Dec 09:35) Colour pass on the final version (ink copy kept in /tmp/mock/u-tinta): tokens acento #0a6f7c (buttons, links, selected,
+  "hoy"), dato #00909e (main series), datoF pale fill, s = teal ramp #7fb8c0,#49a8b4,#2e919f,#157380,#085660 (dark: #1a575b,#227276,
+  #339399,#46b3b8,#89cccf; both pass the ordinal validator); Mesas blocks tinted by kind (mezcla); sales lines teal / violet / tan;
+  walk-ins and last year stay warm neutral; status colours untouched. Eric also asked where "Por resolver" is: it was renamed
+  "Atiende primero" -> renamed back to "Por resolver" (and "Por resolver en otros días" in Semana). Next: look, convert, republish 11 F-*.
+- (15 Dec 09:35, published) Canvas version 1797348876-a75d: all 11 F-* artboards republished with colour, "Por resolver" label,
+  day arrows (desktop: [<][Hoy][>] under the date; phone: arrows beside the date + "hoy" pill), first tab renamed "Día".
+  Heights now: pc-hoy 1714, pc-mesas 1751, tel-hoy and oscuro 2785. Checks: audita 46 ok, pixel-identical conversion, contrast ok,
+  ramps pass the ordinal validator. Ink version kept in /tmp/mock/u-tinta (and in the canvas history before 1797348836).
+  Not built for other days: tomorrow's frame (the arrows are drawn, the day view for another date is not).
+- (15 Dec 09:45, published) Canvas version 1797349515-d8b6: two HYBRIDS added on page "final" (renamed "Primera propuesta, híbrido y
+  versión final"), each between its first proposal and its final version: Hibrido-reservas.dc.html (x1520,y0, 1440x2040) and
+  Hibrido-ventas.dc.html (x1520,y3640, 1440x2095); final desktop frames shifted right (Reservas: 3040/4486/5932/7378; Ventas: 3040/4486).
+  Sources: /tmp/mock/src/hibrido-d.mjs and hibrido-v.mjs (first-proposal kit + final components pre-inlined with enLinea; theme BEIGE =
+  first proposal's beige ground instead of white sheets), built with `node build.mjs hibrido-d hibrido-v`, converted with
+  `node canvas.mjs hibrido-d:Hibrido-reservas hibrido-v:Hibrido-ventas`, measured with mide-h.mjs.
+  Eric's direction (09:37-09:43): Reservas day page = first proposal's black header + "Reservaciones de hoy" timeline with tabs
+  (Todas/Por llegar/En mesa/Atendidas/Canceladas), the booking sheet on the right instead of Por resolver (panel tabs: Reservación |
+  Por resolver 5), no action buttons in rows, no long run-on below; keep the final's 4 pages. Ventas = final version + first proposal's
+  black header. Colour scheme: prefers the first proposal's beige to the final's white.
+  Open: carry black header + beige to the other final pages (Mesas, Semana, Meses, Productos, phones) once he confirms.
+- (15 Dec 10:00) Eric: hybrid Día is good; wants the WHOLE hybrid (all pages + phone) as one system, black header everywhere.
+  Built: src/hib.mjs (pages Hibrido-reservas-mesas/-semana/-meses, Hibrido-ventas-productos, Hibrido-tel-reservas, Hibrido-tel-ventas;
+  wrappers src/hb-<page>.mjs), plus u/ frames with theme beige (r-tel:ficha:beige -> Hibrido-tel-ficha, r-tel:resumen:beige ->
+  Hibrido-tel-resumen; TEMA.beige in u/base.mjs). Canvas: new FIRST page id "hibrido" ("Híbrido") with 10 frames: row y=0 Reservas pc
+  x 0/1520/3040/4560; row y=2500 Ventas pc x 0/1520, phones x 3220/3690/4160/4630. Page "final" back to first proposal + final only.
+- (15 Dec 09:56, published) Canvas version 1797350166-e108: page "hibrido" (first, opens there) has the 10 hybrid frames;
+  page "final" = first proposal + final version (no hybrids); page "v1" = today's app. own_file_count 30.
+  Hybrid decisions: black header on every page (views in it; Lista/Mesas switch in it on the day view); beige ground, thin rules;
+  day list = timeline with tabs, no row buttons, booking sheet on the right with tabs Reservación | Por resolver; phone: wood bar with
+  Día/Semana/Meses + black header, "Por resolver, 5" and "Resumen de servicio" rows, timeline cards without buttons, tabs Todas /
+  Por llegar / En mesa (Atendidas folded at the end, Canceladas in the footer). Not drawn in the hybrid: phone Semana/Meses/Mesas,
+  dark mode, desktop Horas/Huéspedes/Pagos.
+- (15 Dec 10:40) Eric: "take the hibrido criteria and apply it to the rest of the sections of the app so it's unified, including
+  messages and reseñas; messages needs a lot of work, still confusing". Also saved skill app-redesign-review (he saved it).
+  New kit files: src/mz.mjs (shared: banda/heroe/marcha/pilas/trazo/tabs/chips/panel/hoja/lin, cssZ + cssZf), src/mz-men.mjs
+  (Mensajes: pages Hibrido-mensajes, -mensajes-equipos, -mensajes-tito, Hibrido-tel-mensajes, Hibrido-tel-conversacion),
+  wrappers src/mz-<page>.mjs. Build: node build.mjs mz-<page>...; convert: node canvas.mjs mz-<page>:<page>; measure:
+  node mide-h.mjs <page>[:390]. Sample data: 3 por atender (badge 3), 9 en contacto, 14 cerradas, $1.29 M en juego, 87 in 30 days
+  (26 needed a person, 37 Tito alone of 49 chats, 24 mails no reply needed). No Mondays/Tuesdays as dates.
+  Mensajes structure: Bandeja (one list, tabs Todas/Por atender/En contacto/Cerradas, team chips, card on the right with tabs
+  Conversación | Por resolver 4) · Equipos (manager: per team table, money by tema, who has what, channels) · Tito (bot report).
+- (15 Dec 10:57, published) Canvas version 1797353839-f7ed. Page hibrido re-laid out by section rows: Reservas y=0 (pcs x0/1520/3040/4560,
+  phones x6200/6670/7140; reserved 7610/8080 for tel semana/meses), Ventas y=3540 (pcs x0/1520, tel-ventas x3160; if Horas/Huéspedes/Pagos
+  are added use x3040/4560/6080 and move the phone to 7720), Mensajes y=6880 (pcs x0/1520/3040, phones x4680/5150), Reseñas planned
+  y=10580 (pcs x0/1520, phones x3160/3630). Notes: th-reservas-pc, th-ventas-pc (y3200), th-mensajes (y6540); th-tel removed.
+  Backup of index before this: /tmp/mock/canvas-hibrido-backup.json. base_version for next publish: 1797353839-f7ed.
+  Still to do: Reseñas (pc Por responder + Qué dicen; tel), Ventas Horas/Huéspedes/Pagos, tel Reservas Semana/Meses.
+- (15 Dec 11:01, published) Reseñas added: src/mz-res.mjs (pages Hibrido-resenas [page "Todas": list + review card], Hibrido-resenas-dicen,
+  Hibrido-tel-resenas, Hibrido-tel-resena). Nav is two pages: Qué dicen | Todas (badge 3 = por responder); tabs Todas/Por responder/
+  Respondidas. Sample: 4.6 on Google with 517, 36 in 90 days (4.67, +0.09), 3 por responder. Row y=10580 (pcs x0/1520, phones x3160/3630),
+  note th-resenas y10240. After the 4th Reseñas publish the version is the one returned by Hibrido-tel-resena (see next line when logged).
+  Left to do: Ventas Horas/Huéspedes/Pagos (pc), tel Reservas Semana/Meses. Then final checks and reply.
+- (15 Dec 11:04, published) Ventas Horas / Huéspedes / Pagos added: src/mz-ven.mjs (pages Hibrido-ventas-horas, -huespedes, -pagos), row y=3540
+  at x3040/4560/6080; tel-ventas moved to x7720. Reseñas published before (4 frames). Left: tel Reservas Semana and Meses (x7610/8080, y0),
+  then final checks and the reply. Use the version returned by the Pagos publish as base_version.
+- (15 Dec 11:07, published) Phone Reservas Semana and Meses added (src/mz-tel.mjs; x7610/8080 y0). Fixes republished: 44 px targets on the
+  phone conversation sheet ("Pasar a otra persona", "Cambiar"), stars darkened to #a26f0b (3.97:1 on beige). Checks: audita-z.mjs on the 6 new
+  phone frames (no overflow at 390, no target under 44, no clipped text, no type under 12); mide-h on every new frame (identical or 1-2 px
+  from the table last-row rule; no overflow at 390/600/1024/1280/1366 for the 8 new desktop pages); text contrast pairs all >= 4.5;
+  team colours pass the dataviz validator on #f6f4ee (ocre needs its label: it has one); teal/brick pair passes.
+  Híbrido page now has 24 frames. Last version: the one returned by the Hibrido-tel-resena publish (after 1797354452-752b).
+  NOT done: published canvas not viewed in a browser; 360 px and dark mode not drawn for the hybrid; phone pages for Mesas, Ventas
+  (Productos, Horas, Huéspedes, Pagos), Mensajes Equipos/Tito and Reseñas Qué dicen; "Agregar un cliente" form; the Por resolver panel open.
+- (15 Dec 12:05, published) Eric (11:57): show each person's mini CRM page in the mock-up, redesigned to track the stages of what they close.
+  That page is the no-login list (reservaciones/src/lista-publica.js, /s/<token>; team link todo~~~~eventos). Before captures rendered from
+  the real code with the sample data: /tmp/mock/antes-lista.mjs (node:sqlite + migrations) -> out/Antes-lista*.html -> PNGs uploaded as
+  assets (/_blob/9304300b978b60ef6ca76c8e186ef4d5 por atender, /_blob/0b8988505aaad067f75727fabea9635b en contacto).
+  New: src/mz-lis.mjs (pages Hibrido-lista [pc], Hibrido-tel-lista, Hibrido-tel-lista-conversacion). Row y=13340 on page hibrido:
+  Antes-lista x0, Antes-lista-contacto x470, Hibrido-tel-lista x1140, Hibrido-tel-lista-conversacion x1610, Hibrido-lista x2200; note th-lista.
+  Design: stage tiles with money in the dark header (Por atender / En contacto / Propuesta / Cerradas), list grouped by stage with a
+  4-step strip per conversation and the last note, card with Recorrido (dates) above Etapa (dropdown preselected on the next stage).
+  The Mensajes conversation card was reordered the same way (Recorrido above Etapa) and republished.
+  NOTE: a version 1797357325-8d15 appeared between my publishes (11:55 local, like 1797351878 at 10:24): it seems to be the app saving on
+  its own when Eric interacts; canvas.json was identical the first time. Still: re-read canvas.json before the next index publish.
+  Use the version returned by the last publish (Hibrido-tel-conversacion) as base_version.
+- (15 Dec 12:10, published) Eric (12:06): doubts the day calendar with mini bars on Meses (phone and desktop); "maybe show all the months,
+  or a more consolidated view... I don't see myself taking a look at that screen". Agreed. New: src/mz-mes.mjs (Hibrido-reservas-meses-2,
+  Hibrido-tel-meses-2): twelve months of people served in the dark header (with the same month of 2025 as a mark; real data has monthly
+  guests since Oct 2025 in growth pos_daily_history), the month as five week rows (one long bar each, vs a normal week), Lo que viene
+  (booked vs a year ago), Qué días cargan el mes (weekday averages vs normal), then how they arrive. No calendar. `pilas` in mz.mjs now
+  draws `ref` marks. Canvas: Reservas row phones shifted +1520 (7720/8190/8660/9130/9600); new desktop at x6080, new phone at x10070;
+  old Meses frames kept and retitled "(primera versión, con calendario)". Server index was identical to local before publishing.
+  base_version for the next publish: the one returned by the Hibrido-tel-meses-2 publish.
+- (15 Dec 12:25, published) Eric (12:12): approved the consolidated Meses ("works fine for me"). Asked whether Luis or Melanie could
+  sign in and use the events CRM on their own "like it's part of Pulso", with a CRM menu section where each person opens their own CRM
+  by login. Facts checked: Pulso gets {email, name, role} from the Hub (hub-auth.js); roles admin=Administración (only one with Ventas),
+  editor=Gerencia, viewer=Anfitrión; EQUIPO in conversaciones.js maps keys to names only (no Google address), so a person-to-account
+  table is missing; Hub grants on reservaciones: Diana, Melanie (never signed in), Michael, all editor; Luis has no Hub user.
+  New: src/mz-crm.mjs (Hibrido-crm computer as Melanie; Hibrido-tel-crm phone as Luis, CRM only, no bottom tabs; Hibrido-tel-crm-equipos
+  phone as Eric with five tabs). Page tabs in CRM: Las mías | <team> | Equipos (Equipos for Gerencia and Administración).
+  mz-lis.mjs and mz-men.mjs only gained an export line. Canvas: same row as the personal list (y 13340), x 3720 / 4190 / 4660,
+  note th-crm at x3720 y13000. Other frames still show a four-item menu. Decisions flagged: the name CRM, what Luis sees besides it,
+  Equipos moving out of Mensajes, what happens to the no-login links. base_version: the one returned by the Hibrido-crm publish.
+- (15 Dec 12:55) Eric (12:44): "go ahead and roll this app redesign out to the live app", with "a really careful plan" and "a way to
+  check and recheck against the mock-up" so there is no back and forth later. Delivered the PLAN ONLY (nothing built, nothing pushed):
+  Claude doc "Pulso redesign: rollout plan and fidelity checks" https://claude.ai/artifact/J9wwXHd1NDUr44UMR4ZhZb
+  (doc id 8aeb2a56-68b9-4936-986d-ec447f9f2db2, body node dbf5f2b3-0b62, Status enum a15e9b2c-1141, last rev 7).
+  Plan in short: port the kit's template functions and CSS into the app (no redrawing); Playwright harness serves public/ and answers
+  /api/* with fixtures built from the mock-up sample, clock frozen on the sample day; per screen: text diff (zero), box-by-box diff
+  (1 px), pixel diff (0.1%), widths, real-data states, roles, behaviour, contrast, then live in Chrome and on Eric's phone.
+  Stages: 0 foundations, 1 Reservas, 2 Ventas, 3 Reseñas, 4 Mensajes and CRM (waits on decisions), 5 switch (all staff at once,
+  old app reachable two weeks). New app built beside today's behind an admin-only preview switch.
+  Facts found: public/ = app.js 158 KB, reservas.js, mensajes.js, resenas.js, graficas.js, app.css 113 KB, v2.css 57 KB (an earlier
+  redesign layer, r2- classes), offline.js, sw.js (CACHE 'pulso-v13', BASE asset list: bump and extend at the switch); Archivo is
+  self-hosted, Bodoni Moda is NOT in the app; today's app follows dark mode (9 media queries), the mock-up is light only; tests:
+  node --test (18 files), npm run check = wrangler deploy --dry-run, .dev.vars exists for local dev; Playwright lives at
+  /opt/npm-tools/node_modules/playwright; ot_reservations starts Sep 2026 so "Lo que viene vs a year ago" cannot be computed yet.
+  NEXT, when Eric says start (must be in THIS conversation, the kit only exists in /tmp/mock): stage 0 step 1 = save the kit under
+  reservaciones/diseno/. BEFORE committing: check the import graph (which of src/, u/, *.json, datos-sabado.mjs are needed), scan the
+  data files for real guest names, phones or sales figures and leave those out, note that the scripts hardcode /tmp/mock,
+  /home/claude/pulso-canvas/project and the Playwright path, and prove a clean copy rebuilds a frame byte for byte.

@@ -1,0 +1,403 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reservas en teléfono, híbrido: meses</title><style>
+@font-face { font-family: "Archivo"; src: url(fonts/archivo-latin-standard-normal.woff2) format("woff2-variations"); font-weight: 100 900; font-stretch: 62% 125%; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Archivo"; src: url(fonts/archivo-latin-ext-standard-normal.woff2) format("woff2-variations"); font-weight: 100 900; font-stretch: 62% 125%; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Bodoni Moda"; src: url(fonts/bodoni-moda-latin-standard-normal.woff2) format("woff2-variations"); font-weight: 400 900; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Bodoni Moda"; src: url(fonts/bodoni-moda-latin-ext-standard-normal.woff2) format("woff2-variations"); font-weight: 400 900; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+
+body { margin: 0; }
+.pg { font-family: Archivo, "Helvetica Neue", Arial, sans-serif; font-size: 15px; line-height: 1.45; color: #1c1a18; background: #f6f4ee; font-variation-settings: "wdth" 100; -webkit-font-smoothing: antialiased; }
+* { box-sizing: border-box; }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+table { border-collapse: separate; border-spacing: 0; }
+svg { flex: none; }
+.bodoni { font-family: "Bodoni Moda", "Bodoni 72", Didot, serif; font-weight: 500; letter-spacing: -0.012em; font-variation-settings: "opsz" 28; }
+.bodoni-t { font-variation-settings: "opsz" 16; font-weight: 600; letter-spacing: -0.005em; }
+.cif { font-stretch: 82%; font-variation-settings: "wdth" 82; font-weight: 700; letter-spacing: -0.01em; }
+.tab { font-variant-numeric: tabular-nums; }
+.fila { display: flex; align-items: center; }
+
+.top { background: #261f1a; color: #f1ecdf; }
+.top-in { max-width: 1440px; margin: 0 auto; padding: 0 40px; min-height: 58px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 36px; }
+.marca { display: flex; align-items: center; gap: 10px; }
+.marca-n { font-size: 25px; line-height: 1; color: #f1ecdf; }
+.nav { display: flex; flex-wrap: wrap; gap: 4px 28px; flex: 1 1 auto; }
+.nav-a { display: flex; align-items: center; gap: 7px; min-height: 58px; font-size: 15px; font-weight: 550; color: #b9b2a4; }
+.nav-on { color: #f1ecdf; box-shadow: inset 0 -2px 0 #f1ecdf; }
+.nav-n { font-size: 12px; font-weight: 700; background: #5f5d56; color: #f1ecdf; border-radius: 9px; padding: 1px 7px; }
+.top-d { display: flex; align-items: center; gap: 14px; }
+.top-nota { font-size: 13px; color: #b9b2a4; }
+.ib { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; border: 0; background: transparent; color: #f1ecdf; }
+.btn-papel { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px 0 11px; border-radius: 10px; border: 0; background: #f1ecdf; color: #1c1a18; font-size: 14.5px; font-weight: 650; }
+.yo { width: 34px; height: 34px; border-radius: 50%; background: #444340; color: #f1ecdf; display: grid; place-items: center; font-size: 14px; font-weight: 700; }
+
+.banda { background: #444340; color: #f1ecdf; }
+.banda-in { max-width: 1440px; margin: 0 auto; padding: 22px 40px 28px; display: flex; flex-direction: column; gap: 22px; }
+.titulo { display: flex; align-items: center; gap: 12px; }
+.titulo-t { font-size: 44px; line-height: 1.04; color: #f1ecdf; }
+.titulo-b { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 1px solid #5f5d56; background: transparent; color: #f1ecdf; display: grid; place-items: center; }
+.cuerpo { max-width: 1440px; margin: 0 auto; padding: 36px 40px 72px; display: flex; flex-direction: column; gap: 52px; }
+.h2 { font-size: 28px; line-height: 1.12; color: #1c1a18; }
+.h3 { font-size: 23px; line-height: 1.15; color: #1c1a18; }
+.sub { font-size: 14.5px; color: #655f56; }
+.b { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid #d2ccbe; background: #fdfcf9; font-size: 14px; font-weight: 650; color: #1c1a18; white-space: nowrap; }
+.b-i { width: 36px; padding: 0; justify-content: center; }
+.b-p { background: #1c1a18; border-color: #1c1a18; color: #fdfcf9; }
+.b-s { height: 32px; font-size: 13.5px; padding: 0 11px; }
+.b-i2 { width: 32px; padding: 0; justify-content: center; }
+.ley { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: #c9c4b7; }
+.ley-i { display: flex; align-items: center; gap: 6px; }
+.sw { flex: none; width: 10px; height: 10px; border-radius: 3px; display: block; }
+.sube { color: #2f6b3f; } .baja { color: #a8321f; }
+.delta { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; white-space: nowrap; }
+
+.m-acd { border-bottom: 1px solid #e4e0d5; }
+.m-acd-u { border-bottom: 0; }
+.m-acd-b { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 14px 0; border: 0; background: transparent; color: #1c1a18; text-align: left; }
+.m-acd-x { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.m-acd-t { font-size: 22px; line-height: 1.15; }
+.m-acd-s { font-size: 15px; color: #47433c; }
+.m-acd-i { flex: none; display: grid; place-items: center; width: 24px; height: 28px; }
+.m-acd-c { display: flex; flex-direction: column; gap: 12px; padding: 0 0 20px; }
+.m-top { background: #261f1a; color: #f1ecdf; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 16px; min-height: 52px; }
+.m-marca-n { font-size: 22px; line-height: 1; color: #f1ecdf; }
+.m-ib { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: #f1ecdf; border-radius: 12px; }
+.m-pie { display: flex; background: #fdfcf9; border-top: 1px solid #d2ccbe; padding: 4px 6px 8px; }
+.m-tab { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 600; color: #655f56; position: relative; }
+.m-tab-on { color: #1c1a18; font-weight: 700; }
+.m-tab-n { position: absolute; top: 4px; left: 50%; margin-left: 6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #1c1a18; color: #fdfcf9; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+
+.b1 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 18px 40px; }
+.clima { display: flex; align-items: center; gap: 8px; font-size: 14.5px; color: #c9c4b7; margin-bottom: 4px; }
+.dias { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; max-width: 100%; }
+.dias-f { width: 34px; border: 0; background: transparent; color: #c9c4b7; display: grid; place-items: center; border-radius: 10px; }
+.dia { width: 78px; padding: 8px 11px 9px; border-radius: 11px; border: 1px solid #5f5d56; background: transparent; color: #f1ecdf; text-align: left; display: flex; flex-direction: column; gap: 2px; }
+.dia-on { background: #f1ecdf; border-color: #f1ecdf; color: #1c1a18; }
+.dia-d { font-size: 13px; color: #c9c4b7; white-space: nowrap; }
+.dia-on .dia-d { color: #47433c; font-weight: 650; }
+.dia-n { font-size: 23px; line-height: 1.05; }
+.dia-b { height: 3px; border-radius: 2px; background: #5f5d56; margin-top: 4px; }
+.dia-on .dia-b { background: #d2ccbe; }
+.dia-bi { display: block; height: 3px; border-radius: 2px; background: #f1ecdf; }
+.dia-on .dia-bi { background: #1c1a18; }
+
+.b2 { display: flex; flex-wrap: wrap; align-items: stretch; gap: 24px 64px; }
+.izq { flex: 1 1 400px; max-width: 470px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+.heroe { display: flex; align-items: flex-end; gap: 18px; }
+.heroe-n { font-size: 98px; line-height: .8; color: #f1ecdf; font-weight: 750; letter-spacing: -0.02em; }
+.heroe-t { font-size: 18px; font-weight: 650; line-height: 1.25; }
+.heroe-s { font-size: 14.5px; color: #c9c4b7; margin-top: 3px; }
+.marcha { display: flex; flex-wrap: wrap; }
+.marcha-f { flex: 1 1 50%; min-width: 180px; display: flex; flex-direction: column; gap: 1px; padding: 8px 14px 8px 0; border-top: 1px solid #5f5d56; }
+.marcha-e { font-size: 13.5px; color: #c9c4b7; }
+.marcha-v { font-size: 24px; line-height: 1.1; color: #f1ecdf; white-space: nowrap; }
+.marcha-u { font-size: 14px; font-weight: 500; color: #c9c4b7; font-stretch: 100%; font-variation-settings: "wdth" 100; letter-spacing: 0; }
+.pulso { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pulso-c { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 20px; }
+.pulso-t { font-size: 15px; font-weight: 650; }
+
+.dos { display: flex; flex-wrap: wrap; gap: 44px 52px; align-items: flex-start; }
+.libro { flex: 999 1 640px; min-width: 0; }
+.rail { flex: 1 1 340px; max-width: 400px; display: flex; flex-direction: column; gap: 40px; }
+.libro-c { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 28px; border-bottom: 1px solid #d2ccbe; }
+.libro-t { padding-bottom: 10px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.tab-a { display: flex; align-items: baseline; gap: 6px; padding: 9px 0 11px; font-size: 14.5px; font-weight: 550; color: #655f56; }
+.tab-on { color: #1c1a18; box-shadow: inset 0 -2px 0 #1c1a18; }
+.tab-n { font-size: 13px; font-weight: 650; }
+.tipos { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 0 8px; }
+.tipo { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 10px; border-radius: 17px; border: 1px solid #d2ccbe; background: transparent; color: #1c1a18; font-size: 14px; white-space: nowrap; }
+.tipo-n { font-weight: 650; }
+.tipo-v { color: #655f56; }
+.caja { overflow-x: auto; }
+.lista { min-width: 800px; }
+.l-cab, .l-f { display: flex; align-items: flex-start; }
+.l-cab { border-bottom: 1px solid #e4e0d5; font-size: 13px; font-weight: 550; color: #655f56; }
+.l-f { border-bottom: 1px solid #e4e0d5; }
+.l-u { border-bottom: 0; }
+.l-c { flex: none; min-width: 0; padding: 12px 10px 12px 0; }
+.l-cab .l-c { padding: 9px 10px 8px 0; }
+.c0 { width: 7%; } .c1 { width: 5%; } .c2 { width: 18%; } .c3 { width: 8%; } .c4 { width: 12%; } .c5 { width: 21%; } .c6 { width: 14%; } .c7 { width: 15%; padding-right: 0; }
+.c-h { font-size: 20px; line-height: 1.15; color: #1c1a18; }
+.c-p { font-size: 20px; line-height: 1.15; }
+.c-pg { display: inline-block; padding: 0 7px 1px; margin-left: -7px; border-radius: 7px; background: #1c1a18; color: #fdfcf9; }
+.c-n { font-size: 16px; font-weight: 650; line-height: 1.3; }
+.c-s { font-size: 13.5px; color: #655f56; margin-top: 1px; }
+.c-m { font-size: 15px; font-weight: 600; line-height: 1.4; }
+.c-t { display: flex; align-items: center; gap: 7px; font-size: 14.5px; line-height: 1.45; }
+.c-o { display: flex; gap: 7px; font-size: 14.5px; color: #47433c; }
+.c-oi { flex: none; color: #655f56; padding-top: 2px; }
+.c-e { display: flex; align-items: center; gap: 5px; font-size: 14.5px; font-weight: 650; white-space: nowrap; line-height: 1.45; }
+.c-a { display: flex; justify-content: flex-end; gap: 6px; }
+.e-ok { color: #2f6b3f; } .e-mal { color: #a8321f; } .e-mesa { color: #006d78; } .e-gris { color: #655f56; }
+.hecha .c-h, .hecha .c-p, .hecha .c-n, .hecha .c-m { color: #655f56; }
+.ahora { display: flex; align-items: center; gap: 9px; padding: 7px 0 6px; font-size: 13.5px; font-weight: 650; color: #1c1a18; }
+.ahora-l { flex: 1; height: 0; border-top: 1.5px solid #d9900f; }
+.grupo { display: flex; align-items: baseline; gap: 10px; padding: 26px 0 8px; border-bottom: 1px solid #d2ccbe; font-size: 15px; font-weight: 700; color: #1c1a18; }
+.grupo-n { font-size: 14px; font-weight: 400; color: #655f56; }
+.pie-l { display: flex; flex-direction: column; gap: 8px; margin-top: 22px; padding-top: 14px; border-top: 1px solid #d2ccbe; font-size: 14.5px; color: #47433c; }
+.pie-f { display: flex; gap: 8px; }
+
+.pr-c { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid #d2ccbe; }
+.pr-i { padding: 13px 0 15px; border-bottom: 1px solid #e4e0d5; display: flex; flex-direction: column; gap: 7px; }
+.pr-u { border-bottom: 0; padding-bottom: 0; }
+.pr-a { display: flex; justify-content: space-between; align-items: center; }
+.pr-w { font-size: 13.5px; font-weight: 700; color: #8a5a00; }
+.pr-x { width: 28px; height: 28px; margin: -4px -6px -4px 0; border: 0; background: transparent; color: #655f56; display: grid; place-items: center; border-radius: 8px; }
+.pr-t { font-size: 15px; color: #1c1a18; }
+.pr-b { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.br-i { padding: 12px 0; border-bottom: 1px solid #e4e0d5; }
+.br-u { border-bottom: 0; padding-bottom: 0; }
+.br-e { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 650; color: #655f56; margin-bottom: 2px; }
+.br-t { font-size: 15px; color: #1c1a18; }
+
+.ms { border-top: 1px solid #d2ccbe; padding-top: 34px; display: flex; flex-direction: column; gap: 12px; }
+.ms-c { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; }
+.ms-p { font-size: 15px; color: #47433c; margin-top: -4px; }
+.ade { display: flex; flex-wrap: wrap; gap: 40px 56px; border-top: 1px solid #d2ccbe; padding-top: 34px; }
+.ade-b { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.ade-p { font-size: 15px; color: #47433c; }
+.sem { display: flex; align-items: flex-end; gap: 10px; height: 152px; padding-top: 22px; }
+.sem-c { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; position: relative; }
+.sem-g { position: absolute; bottom: 0; left: 50%; width: 40px; margin-left: -20px; background: #e4e0d5; border-radius: 4px 4px 0 0; }
+.sem-v { position: relative; font-size: 13px; font-weight: 650; margin-bottom: 4px; }
+.sem-w { position: relative; width: 20px; border-radius: 3px 3px 0 0; background: #7db6bc; margin-bottom: 2px; }
+.sem-x { position: relative; width: 20px; border: 1.5px solid #0b6a75; border-bottom: 0; border-radius: 3px 3px 0 0; margin-bottom: 2px; }
+.sem-r { position: relative; width: 20px; background: #0b6a75; }
+.sem-e { display: flex; gap: 10px; border-top: 1px solid #d2ccbe; padding-top: 6px; }
+.sem-d { flex: 1; text-align: center; font-size: 13px; color: #655f56; }
+.sem-hoy { color: #1c1a18; font-weight: 700; }
+.mes { display: flex; flex-direction: column; gap: 6px; }
+.mes-c { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
+.mes-n { font-weight: 650; }
+.mes-v { color: #47433c; }
+.mes-b { height: 8px; border-radius: 4px; background: #efece3; position: relative; }
+.mes-bi { display: block; height: 8px; border-radius: 4px; background: #0b6a75; }
+.mes-m { position: absolute; top: -4px; width: 0; height: 16px; border-left: 2px solid #1c1a18; }
+.mes-s { font-size: 13.5px; color: #655f56; }
+.pg .enl { font-size: 14.5px; font-weight: 650; color: #006d78; text-decoration: underline; text-underline-offset: 3px; }
+.ant { display: flex; gap: 2px; height: 28px; }
+.ant-s { display: flex; align-items: center; padding-left: 7px; border-radius: 4px; font-size: 12.5px; font-weight: 700; color: #1c1a18; }
+.ant-l { display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: #47433c; }
+.ant-f { display: flex; align-items: center; gap: 8px; }
+.ant-p { margin-left: auto; font-weight: 650; color: #1c1a18; }
+
+.movil { width: 390px; }
+.m-banda { background: #444340; color: #f1ecdf; padding: 12px 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.m-clima { display: flex; align-items: center; gap: 7px; font-size: 14px; color: #c9c4b7; }
+.m-titulo { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin-top: 2px; }
+.m-titulo-b { flex: none; width: 44px; height: 44px; margin-right: -11px; padding: 0; border: 0; background: transparent; color: #f1ecdf; display: grid; place-items: center; }
+.m-titulo-t { font-size: 28px; line-height: 1.1; }
+.m-dias { display: flex; gap: 6px; }
+.m-dia { flex: 1; min-width: 0; min-height: 56px; padding: 7px 9px 8px; border-radius: 11px; border: 1px solid #5f5d56; background: transparent; color: #f1ecdf; text-align: left; display: flex; flex-direction: column; gap: 2px; }
+.m-dia-on { background: #f1ecdf; border-color: #f1ecdf; color: #1c1a18; }
+.m-dia-d { font-size: 12.5px; color: #c9c4b7; white-space: nowrap; }
+.m-dia-on .m-dia-d { color: #47433c; font-weight: 650; }
+.m-dia-n { font-size: 22px; line-height: 1.05; }
+.m-heroe { display: flex; align-items: flex-end; gap: 14px; }
+.m-heroe-n { font-size: 74px; line-height: .8; font-weight: 750; letter-spacing: -0.02em; }
+.m-heroe-t { font-size: 17px; font-weight: 650; line-height: 1.25; }
+.m-heroe-s { font-size: 14px; color: #c9c4b7; margin-top: 2px; }
+.m-fila { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px solid #5f5d56; font-size: 15px; color: #c9c4b7; }
+.m-fila-v { font-size: 21px; line-height: 1.1; color: #f1ecdf; white-space: nowrap; }
+.m-fila-u { font-size: 14px; font-weight: 500; color: #c9c4b7; font-stretch: 100%; font-variation-settings: "wdth" 100; letter-spacing: 0; }
+.m-sub { font-size: 15px; font-weight: 650; margin-bottom: 4px; }
+.m-cuerpo { padding: 28px 16px 30px; display: flex; flex-direction: column; gap: 42px; }
+.m-sec { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.m-h { font-size: 25px; line-height: 1.12; color: #1c1a18; }
+.m-hc { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #d2ccbe; }
+.m-p { font-size: 15px; color: #47433c; }
+.m-b { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 14px; border-radius: 11px; border: 1px solid #d2ccbe; background: #fdfcf9; color: #1c1a18; font-size: 15px; font-weight: 650; white-space: nowrap; }
+.m-bp { background: #1c1a18; border-color: #1c1a18; color: #fdfcf9; }
+.m-ba { flex: 1 1 0; max-width: 220px; }
+.m-mas { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 0; border: 0; border-top: 1px solid #e4e0d5; background: transparent; color: #1c1a18; font-size: 15px; font-weight: 650; text-align: left; }
+.m-av { padding: 13px 0 15px; border-bottom: 1px solid #e4e0d5; display: flex; flex-direction: column; gap: 8px; }
+.m-av-u { border-bottom: 0; }
+.m-av-x { width: 44px; height: 44px; margin: -12px -12px -12px 0; border: 0; background: transparent; color: #655f56; display: grid; place-items: center; }
+.m-acc { display: flex; gap: 8px; }
+.m-ver { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 46px; padding: 0 14px; border-radius: 11px; border: 1px solid #d2ccbe; background: #fdfcf9; color: #1c1a18; font-size: 15px; text-align: left; }
+.m-tipos { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; color: #47433c; }
+.m-tipo { display: flex; align-items: center; gap: 6px; }
+.r { padding: 12px 0 13px; border-bottom: 1px solid #e4e0d5; display: flex; flex-direction: column; gap: 8px; }
+.r-u { border-bottom: 0; }
+.r-a { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; }
+.r-izq { flex: none; width: 58px; display: flex; flex-direction: column; gap: 2px; }
+.r-h { font-size: 19px; line-height: 1.2; }
+.r-m { font-size: 13.5px; font-weight: 650; color: #47433c; }
+.r-med { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.r-n { font-size: 16px; font-weight: 650; line-height: 1.3; }
+.r-s { font-size: 13.5px; color: #655f56; }
+.r-sw { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
+.r-der { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.r-p { font-size: 19px; line-height: 1.2; }
+.r-pu { font-size: 12.5px; font-weight: 500; color: #655f56; font-stretch: 100%; font-variation-settings: "wdth" 100; letter-spacing: 0; }
+.r-pg { display: inline-block; padding: 0 7px 1px; border-radius: 7px; background: #1c1a18; color: #fdfcf9; }
+.r-e { display: flex; align-items: center; gap: 4px; font-size: 13.5px; font-weight: 650; white-space: nowrap; }
+.r-x { padding-left: 70px; display: flex; flex-direction: column; gap: 3px; }
+.r-o { display: flex; gap: 7px; font-size: 14px; color: #47433c; }
+.r-acc { padding-left: 70px; display: flex; gap: 8px; }
+.r-hecha .r-h, .r-hecha .r-n, .r-hecha .r-p { color: #655f56; }
+.m-ahora { display: flex; align-items: center; gap: 8px; padding: 8px 0 7px; font-size: 13.5px; font-weight: 650; }
+.m-grupo { display: flex; align-items: baseline; gap: 10px; padding: 22px 0 8px; border-bottom: 1px solid #d2ccbe; font-size: 15px; font-weight: 700; }
+.m-nota { font-size: 13.5px; color: #655f56; }
+.m-pie-n { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #47433c; }
+
+.m-per { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 2px -10px 0; }
+.m-per-b { flex: none; width: 44px; height: 44px; border: 0; background: transparent; color: #f1ecdf; display: grid; place-items: center; border-radius: 12px; }
+
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0!important}
+.t th:last-child,.t td:last-child{padding-right:0!important}</style></head><body><div class="pg movil">
+<div><header style="background: #261f1a; color: #f1ecdf; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; padding: 0 12px 0 16px;"><div style="display: inline-flex; align-items: center; gap: 9px;"><svg viewBox="0 0 64 40" width="27" height="17" fill="none" aria-hidden="true"><path d="M3 22h14l5-9 8 21 8-30 6 18h17" stroke="#f1ecdf" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="font-family: 'Bodoni Moda', 'Bodoni 72', Didot, serif; font-weight: 500; font-variation-settings: 'opsz' 20; line-height: 1; color: #f1ecdf; font-size: 21px;">Pulso</span></div><div role="group" aria-label="Qué días ver" style="display: inline-flex; padding: 3px; border-radius: 10px; border: 1px solid #3d332c;"><button type="button" style="min-height: 44px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: #b9b2a4; font-size: 14px; font-weight: 600; white-space: nowrap;">Día</button><button type="button" style="min-height: 44px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: #b9b2a4; font-size: 14px; font-weight: 600; white-space: nowrap;">Semana</button><button type="button" aria-pressed="true" style="min-height: 44px; padding: 0 11px; border: 0; border-radius: 7px; font-size: 14px; font-weight: 600; white-space: nowrap; background: #f1ecdf; color: #1c1a18;">Meses</button></div></header></div>
+<section class="m-banda" aria-label="El mes">
+  <div>
+    <div class="m-clima"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.500" width="16" height="14.500" rx="2"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/></svg><span>22 días de servicio en el mes. Van 13.</span></div>
+    <div class="m-per"><button class="m-per-b" type="button" aria-label="Mes anterior"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 6l-6 6 6 6"/></svg></button><h1 class="m-titulo-t bodoni" style="text-align: center">Diciembre de 2026</h1><button class="m-per-b" type="button" aria-label="Mes siguiente"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 6l6 6-6 6"/></svg></button></div>
+  </div>
+  <div class="m-heroe"><div class="m-heroe-n cif">565</div><div><div class="m-heroe-t">personas atendidas hasta ayer</div><p class="m-heroe-s">En 13 días de servicio. 209 llegaron con reservación, el 37%.</p></div></div>
+  <div class="m-heroe"><div class="m-heroe-n cif">1,018</div><div><div class="m-heroe-t">esperadas al cierre del mes</div><p class="m-heroe-s">3% abajo de un mes normal.</p></div></div>
+</section>
+<div><div style="width: 390px; font-family: Archivo, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; line-height: 1.45; color: #1c1a18; background: #f6f4ee; font-variation-settings: 'wdth' 100; -webkit-font-smoothing: antialiased;"><main>
+  <section aria-label="El mes, día por día" style="background: #f6f4ee; border-top: 1px solid #dcd6c8;">
+    <div style="padding: 20px 16px 6px; display: flex; flex-direction: column; gap: 4px;"><h2 style="font-family: 'Bodoni Moda', 'Bodoni 72', Didot, serif; font-weight: 500; font-variation-settings: 'opsz' 28; letter-spacing: -0.005em; font-size: 24px; line-height: 1.15;">Personas por día</h2><div style="padding: 6px 0 8px"><div style="display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: #69635a;"><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="flex: none; width: 10px; height: 10px; border-radius: 3px; display: block; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); background: #00909e;"></span>Llegó con reservación</span><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="flex: none; width: 10px; height: 10px; border-radius: 3px; display: block; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); background: #908775;"></span>Llegó sin reservación</span><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="flex: none; width: 10px; height: 10px; border-radius: 3px; display: block; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e;"></span>Reservó y falta</span><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="flex: none; width: 10px; height: 10px; border-radius: 3px; display: block; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); background: #d5cdbc;"></span>Sin reservar, estimación</span><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 0; height: 14px; border-left: 2px solid #1c1a18; display: block; margin: 0 4px"></span>Un día normal</span></div></div></div>
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: #dcd6c8; border-top: 1px solid #dcd6c8; border-bottom: 1px solid #dcd6c8;"><span style="background: #f6f4ee; padding: 7px 0 6px; font-size: 13px; font-weight: 600; color: #69635a; text-align: center;">Mié</span><span style="background: #f6f4ee; padding: 7px 0 6px; font-size: 13px; font-weight: 600; color: #69635a; text-align: center;">Jue</span><span style="background: #f6f4ee; padding: 7px 0 6px; font-size: 13px; font-weight: 600; color: #69635a; text-align: center;">Vie</span><span style="background: #f6f4ee; padding: 7px 0 6px; font-size: 13px; font-weight: 600; color: #69635a; text-align: center;">Sáb</span><span style="background: #f6f4ee; padding: 7px 0 6px; font-size: 13px; font-weight: 600; color: #69635a; text-align: center;">Dom</span>
+      <a href="#dia-2" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">2</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05;">29</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 29.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 14 1 0; height: 7px; background: #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 15 1 0; height: 7px; background: #908775;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 34.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-3" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">3</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05;">25</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 25.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 11 1 0; height: 7px; background: #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 14 1 0; height: 7px; background: #908775;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 29.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-4" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">4</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05;">33</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 33.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 15 1 0; height: 7px; background: #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 18 1 0; height: 7px; background: #908775;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 36.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-5" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">5</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05;">62</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 62.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 27 1 0; height: 7px; background: #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 35 1 0; height: 7px; background: #908775;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 78.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-6" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">6</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05;">63</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 63.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 12 1 0; height: 7px; background: #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 51 1 0; height: 7px; background: #908775;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 70.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-9" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">9</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05;">42</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 42.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 19 1 0; height: 7px; background: #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 23 1 0; height: 7px; background: #908775;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 34.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-10" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">10</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05;">29</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 29.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 12 1 0; height: 7px; background: #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 17 1 0; height: 7px; background: #908775;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 29.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-11" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">11</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05;">43</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 43.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 18 1 0; height: 7px; background: #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 25 1 0; height: 7px; background: #908775;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 36.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-12" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">12</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05;">58</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 58.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 21 1 0; height: 7px; background: #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 37 1 0; height: 7px; background: #908775;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 78.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-13" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">13</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05;">76</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 76.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 11 1 0; height: 7px; background: #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 65 1 0; height: 7px; background: #908775;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 70.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-16" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">16</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05;">40</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 40.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 21 1 0; height: 7px; background: #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 19 1 0; height: 7px; background: #908775;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 34.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-17" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">17</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05;">26</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 26.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 11 1 0; height: 7px; background: #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 15 1 0; height: 7px; background: #908775;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 29.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-18" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">18</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05;">39</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 39.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 17 1 0; height: 7px; background: #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 22 1 0; height: 7px; background: #908775;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 36.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-19" style="padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px; background: #efece3; box-shadow: inset 0 0 0 2px #0a6f7c;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">19</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05;">91</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 91.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 18 1 0; height: 7px; background: #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 24 1 0; height: 7px; background: #908775;"></span><span style="display: block; border-radius: 3px; min-width: 3px; flex: 43 1 0; height: 7px; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 6 1 0; height: 7px; background: #d5cdbc;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 78.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-20" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">20</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05; color: #4a463f;">64</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 64.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; flex: 11 1 0; height: 7px; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 53 1 0; height: 7px; background: #d5cdbc;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 70.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-23" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">23</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05; color: #4a463f;">27</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 27.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; flex: 8 1 0; height: 7px; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 19 1 0; height: 7px; background: #d5cdbc;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 34.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-24" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">24</span><span style="width: 7px; height: 7px; border-radius: 50%; display: block; background: #69635a;"></span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05; color: #4a463f;">30</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 30.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; flex: 14 1 0; height: 7px; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 16 1 0; height: 7px; background: #d5cdbc;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 29.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-25" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">25</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05; color: #4a463f;">43</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 43.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; flex: 22 1 0; height: 7px; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 21 1 0; height: 7px; background: #d5cdbc;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 36.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-26" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">26</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05; color: #4a463f;">64</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 64.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; flex: 34 1 0; height: 7px; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 30 1 0; height: 7px; background: #d5cdbc;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 78.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-27" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">27</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05; color: #4a463f;">61</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 61.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; flex: 9 1 0; height: 7px; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 52 1 0; height: 7px; background: #d5cdbc;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 70.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-30" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">30</span><span style="width: 7px; height: 7px; border-radius: 50%; display: block; background: #a3301e;"></span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05; color: #4a463f;">29</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 29.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; flex: 10 1 0; height: 7px; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 19 1 0; height: 7px; background: #d5cdbc;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 34.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-31" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">31</span><span style="width: 7px; height: 7px; border-radius: 50%; display: block; background: #69635a;"></span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05; color: #4a463f;">44</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 44.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; flex: 28 1 0; height: 7px; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 16 1 0; height: 7px; background: #d5cdbc;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 29.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-1" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">1</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05; color: #4a463f;">33</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 33.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; flex: 12 1 0; height: 7px; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 21 1 0; height: 7px; background: #d5cdbc;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 36.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-2" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">2</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05; color: #4a463f;">44</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 44.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; flex: 14 1 0; height: 7px; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 30 1 0; height: 7px; background: #d5cdbc;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 78.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+      <a href="#dia-3" style="background: #f6f4ee; padding: 7px 8px 9px; min-height: 74px; display: flex; flex-direction: column; gap: 4px;">
+    <span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #4a463f;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">3</span></span>
+    <span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 21px; line-height: 1.05; color: #4a463f;">56</span>
+    <div style="position: relative; height: 7px;"><div style="display: flex; gap: 2px; width: 56.0%; height: 7px;"><span style="display: block; border-radius: 3px; min-width: 3px; flex: 4 1 0; height: 7px; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e;"></span><span style="display: block; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px rgba(28,26,24,.4); flex: 52 1 0; height: 7px; background: #d5cdbc;"></span></div><span style="position: absolute; width: 0; border-left: 2px solid #1c1a18; left: 70.0%; top: -3px; height: 13px; border-left-width: 1.5px;"></span></div>
+  </a>
+    </div>
+    <div style="padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #69635a;"><span><span style="font-weight: 650; color: #a3301e;">30, un grupo sin teléfono.</span> 24, Nochebuena. 31, Fin de año.</span><span>Toca un día para abrirlo.</span></div>
+    <div style="padding: 20px 16px 6px; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid #dcd6c8;"><h2 style="font-family: 'Bodoni Moda', 'Bodoni 72', Didot, serif; font-weight: 500; font-variation-settings: 'opsz' 28; letter-spacing: -0.005em; font-size: 24px; line-height: 1.15;">Lo que viene</h2><span style="color: #4a463f;">Navidad va 9% atrás de como iba hace un año a estas alturas; Año Nuevo va adelante.</span></div>
+    <div style="padding: 4px 16px 18px;"><div style="display: flex; flex-direction: column; gap: 6px; padding: 11px 0 12px; border-top: 0;"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;"><span><span style="font-weight: 650;">23 al 27 dic</span><span style="font-size: 13px; line-height: 1.4; color: #69635a;">, Navidad</span></span><span style="font-size: 13px; line-height: 1.4;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; font-size: 15px;">87</span> y 96 hace un año</span></div><div style="position: relative; height: 12px;"><span style="position: absolute; left: 0; top: 0; height: 12px; border-radius: 0 3px 3px 0; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e; width: 79.1%;"></span><span style="position: absolute; top: -4px; width: 0; height: 20px; border-left: 2px solid #1c1a18; left: 87.3%;"></span></div></div><div style="display: flex; flex-direction: column; gap: 6px; padding: 11px 0 12px; border-top: 1px solid #dcd6c8;"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;"><span><span style="font-weight: 650;">30 dic al 3 ene</span><span style="font-size: 13px; line-height: 1.4; color: #69635a;">, Año Nuevo</span></span><span style="font-size: 13px; line-height: 1.4;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; font-size: 15px;">68</span> y 61 hace un año</span></div><div style="position: relative; height: 12px;"><span style="position: absolute; left: 0; top: 0; height: 12px; border-radius: 0 3px 3px 0; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e; width: 61.8%;"></span><span style="position: absolute; top: -4px; width: 0; height: 20px; border-left: 2px solid #1c1a18; left: 55.5%;"></span></div></div><div style="display: flex; flex-direction: column; gap: 6px; padding: 11px 0 12px; border-top: 1px solid #dcd6c8;"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;"><span><span style="font-weight: 650;">6 al 10 ene</span><span style="font-size: 13px; line-height: 1.4; color: #69635a;">, Un grupo de 19</span></span><span style="font-size: 13px; line-height: 1.4;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; font-size: 15px;">31</span> y 14 hace un año</span></div><div style="position: relative; height: 12px;"><span style="position: absolute; left: 0; top: 0; height: 12px; border-radius: 0 3px 3px 0; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e; width: 28.2%;"></span><span style="position: absolute; top: -4px; width: 0; height: 20px; border-left: 2px solid #1c1a18; left: 12.7%;"></span></div></div><div style="display: flex; flex-direction: column; gap: 6px; padding: 11px 0 12px; border-top: 1px solid #dcd6c8;"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;"><span><span style="font-weight: 650;">13 al 17 ene</span></span><span style="font-size: 13px; line-height: 1.4;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; font-size: 15px;">9</span> y 12 hace un año</span></div><div style="position: relative; height: 12px;"><span style="position: absolute; left: 0; top: 0; height: 12px; border-radius: 0 3px 3px 0; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e; width: 8.2%;"></span><span style="position: absolute; top: -4px; width: 0; height: 20px; border-left: 2px solid #1c1a18; left: 10.9%;"></span></div></div><div style="display: flex; flex-direction: column; gap: 6px; padding: 11px 0 12px; border-top: 1px solid #dcd6c8;"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;"><span><span style="font-weight: 650;">20 al 24 ene</span></span><span style="font-size: 13px; line-height: 1.4;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; font-size: 15px;">6</span> y 9 hace un año</span></div><div style="position: relative; height: 12px;"><span style="position: absolute; left: 0; top: 0; height: 12px; border-radius: 0 3px 3px 0; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e; width: 5.5%;"></span><span style="position: absolute; top: -4px; width: 0; height: 20px; border-left: 2px solid #1c1a18; left: 8.2%;"></span></div></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: #69635a; padding-top: 6px;"><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="flex: none; width: 10px; height: 10px; border-radius: 3px; display: block; background: #ddeeef; box-shadow: inset 0 0 0 1.5px #00909e;"></span>Personas reservadas hoy</span><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 0; height: 14px; border-left: 2px solid #1c1a18; display: block; margin: 0 4px"></span>Hace un año, a estas alturas</span></div>
+    </div>
+    <div style="padding: 20px 16px 6px; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid #dcd6c8;"><h2 style="font-family: 'Bodoni Moda', 'Bodoni 72', Didot, serif; font-weight: 500; font-variation-settings: 'opsz' 28; letter-spacing: -0.005em; font-size: 24px; line-height: 1.15;">Cómo llegan</h2><span style="font-size: 13px; line-height: 1.4; color: #69635a;">Personas, últimos 90 días</span></div>
+    <div style="padding: 4px 16px 18px;"><div><div style="display: flex; flex-direction: column; gap: 5px; padding: 9px 0 10px; border-top: 0; padding-top: 0;"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;"><span>Sin reservación</span><span style="font-variant-numeric: tabular-nums; font-weight: 650;">63%</span></div><span style="display: block; height: 10px; border-radius: 0 3px 3px 0; background: #00909e; width: 63%;"></span></div><div style="display: flex; flex-direction: column; gap: 5px; padding: 9px 0 10px; border-top: 1px solid #dcd6c8;"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;"><span>En línea</span><span style="font-variant-numeric: tabular-nums; font-weight: 650;">22%</span></div><span style="display: block; height: 10px; border-radius: 0 3px 3px 0; background: #00909e; width: 22%;"></span></div><div style="display: flex; flex-direction: column; gap: 5px; padding: 9px 0 10px; border-top: 1px solid #dcd6c8;"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;"><span>Por teléfono o en persona</span><span style="font-variant-numeric: tabular-nums; font-weight: 650;">15%</span></div><span style="display: block; height: 10px; border-radius: 0 3px 3px 0; background: #00909e; width: 15%;"></span></div></div></div>
+    <div style="padding: 20px 16px 6px; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid #dcd6c8;"><h2 style="font-family: 'Bodoni Moda', 'Bodoni 72', Didot, serif; font-weight: 500; font-variation-settings: 'opsz' 28; letter-spacing: -0.005em; font-size: 24px; line-height: 1.15;">Con cuánta anticipación</h2><span style="font-size: 13px; line-height: 1.4; color: #69635a;">Reservaciones, últimos 90 días</span></div>
+    <div style="padding: 4px 16px 18px;"><div><div style="display: flex; flex-direction: column; gap: 5px; padding: 9px 0 10px; border-top: 0; padding-top: 0;"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;"><span>El mismo día</span><span style="font-variant-numeric: tabular-nums; font-weight: 650;">34%</span></div><span style="display: block; height: 10px; border-radius: 0 3px 3px 0; background: #00909e; width: 34%;"></span></div><div style="display: flex; flex-direction: column; gap: 5px; padding: 9px 0 10px; border-top: 1px solid #dcd6c8;"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;"><span>De 1 a 3 días antes</span><span style="font-variant-numeric: tabular-nums; font-weight: 650;">31%</span></div><span style="display: block; height: 10px; border-radius: 0 3px 3px 0; background: #00909e; width: 31%;"></span></div><div style="display: flex; flex-direction: column; gap: 5px; padding: 9px 0 10px; border-top: 1px solid #dcd6c8;"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;"><span>De 4 a 14 días antes</span><span style="font-variant-numeric: tabular-nums; font-weight: 650;">24%</span></div><span style="display: block; height: 10px; border-radius: 0 3px 3px 0; background: #00909e; width: 24%;"></span></div><div style="display: flex; flex-direction: column; gap: 5px; padding: 9px 0 10px; border-top: 1px solid #dcd6c8;"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;"><span>Más de 14 días antes</span><span style="font-variant-numeric: tabular-nums; font-weight: 650;">11%</span></div><span style="display: block; height: 10px; border-radius: 0 3px 3px 0; background: #00909e; width: 11%;"></span></div></div></div>
+  </section>
+</main></div></div>
+<div><nav aria-label="Secciones" style="display: flex; background: #f6f4ee; border-top: 1px solid #dcd6c8; padding: 4px 6px 10px;"><a href="#reservas" aria-current="page" style="flex: 1; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; position: relative; color: #0a6f7c; font-weight: 700;"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17a7 7 0 0 1 14 0z"></path><path d="M3 17h18M12 10V8.500M10 7h4"></path></svg><span>Reservas</span></a><a href="#ventas" style="flex: 1; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 600; color: #69635a; position: relative;"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M10 20V5M15 20v-6M20 20V8"></path></svg><span>Ventas</span></a><a href="#mensajes" style="flex: 1; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 600; color: #69635a; position: relative;"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 19.500l1.300-3.800A8 8 0 1 1 8.600 18.400z"></path></svg><span>Mensajes</span><span style="position: absolute; top: 2px; left: 50%; margin-left: 7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #a3301e; color: #f6f4ee; font-size: 12px; font-weight: 700; display: grid; place-items: center;">3</span></a><a href="#resenas" style="flex: 1; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 600; color: #69635a; position: relative;"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.800l2.500 5.100 5.600.8-4 3.900.9 5.600-5-2.600-5 2.600.9-5.600-4-3.900 5.600-.8z"></path></svg><span>Reseñas</span></a></nav></div>
+</div></body></html>

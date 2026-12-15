@@ -1,0 +1,90 @@
+[
+ {
+  "stem": "F-reservas-tel-hoy",
+  "previa": "u-r-tel-hoy",
+  "w": 390,
+  "titulo": "Reservas, hoy",
+  "pagina": false,
+  "h": 2785
+ },
+ {
+  "stem": "F-reservas-tel-ficha",
+  "previa": "u-r-tel-ficha",
+  "w": 390,
+  "titulo": "Reservas, ficha de la reservación",
+  "pagina": false,
+  "h": 987
+ },
+ {
+  "stem": "F-reservas-tel-resumen",
+  "previa": "u-r-tel-resumen",
+  "w": 390,
+  "titulo": "Reservas, resumen de servicio",
+  "pagina": false,
+  "h": 1793
+ },
+ {
+  "stem": "F-reservas-tel-hoy-oscuro",
+  "previa": "u-r-tel-hoy-oscuro",
+  "w": 390,
+  "titulo": "Reservas, hoy",
+  "pagina": false,
+  "h": 2785
+ },
+ {
+  "stem": "F-ventas-tel-resumen",
+  "previa": "u-v-tel-resumen",
+  "w": 390,
+  "titulo": "Ventas, resumen",
+  "pagina": false,
+  "h": 2786
+ },
+ {
+  "stem": "F-reservas-pc-hoy",
+  "previa": "u-r-pc-hoy",
+  "w": 1366,
+  "titulo": "Reservas, hoy (lista y ficha)",
+  "pagina": true,
+  "h": 1714
+ },
+ {
+  "stem": "F-reservas-pc-mesas",
+  "previa": "u-r-pc-mesas",
+  "w": 1366,
+  "titulo": "Reservas, hoy (mesas y resumen de servicio)",
+  "pagina": true,
+  "h": 1751
+ },
+ {
+  "stem": "F-reservas-pc-semana",
+  "previa": "u-r-pc-semana",
+  "w": 1366,
+  "titulo": "Reservas, semana",
+  "pagina": true,
+  "h": 1440
+ },
+ {
+  "stem": "F-reservas-pc-meses",
+  "previa": "u-r-pc-meses",
+  "w": 1366,
+  "titulo": "Reservas, meses",
+  "pagina": true,
+  "h": 1385
+ },
+ {
+  "stem": "F-ventas-pc-resumen",
+  "previa": "u-v-pc-resumen",
+  "w": 1366,
+  "titulo": "Ventas, resumen",
+  "pagina": true,
+  "h": 2017
+ },
+ {
+  "stem": "F-ventas-pc-productos",
+  "previa": "u-v-pc-productos",
+  "w": 1366,
+  "titulo": "Ventas, productos y vino",
+  "pagina": true,
+  "h": 1700
+ }
+]

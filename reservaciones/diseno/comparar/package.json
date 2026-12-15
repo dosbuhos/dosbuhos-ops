@@ -1,0 +1,1 @@
+{ "name": "pulso-comparar", "private": true, "type": "module", "description": "Compares a live Pulso screen with its reference frame: text, boxes, pixels.", "scripts": { "prueba": "node prueba.mjs" }, "dependencies": { "pixelmatch": "^6.0.0", "pngjs": "^7.0.0" } }

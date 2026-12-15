@@ -30,6 +30,13 @@ Spanish UI. Worker `reservaciones`, behind the Hub at `apps.dosbuhos.com/reserva
   change a conversation's tag from its sheet. **Salud de Tito**
   (`#c/30/tito`): average, share resolved, Qué arreglar, 12 weeks of trend, by tag and by question type.
 
+## The redesign (Dec 2026, in progress)
+
+The whole app is being rebuilt to the "Híbrido" mock-ups: [the canvas](https://claude.ai/artifact/P6pDRQcdcKEMKS2Z4SBCti)
+and [the rollout plan](https://claude.ai/artifact/J9wwXHd1NDUr44UMR4ZhZb), stage by stage. `diseno/` holds the reference
+frames, the kit that drew them and the script that compares a live screen with its frame (see `diseno/README.md`). No
+screen of the redesign is switched on until it passes that comparison. Today's app is unchanged.
+
 ## Where the data comes from
 
 Nothing is synced twice. The Growth Terminal already keeps everything in its D1 database `growth`; this app reads it

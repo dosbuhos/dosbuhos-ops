@@ -1,0 +1,280 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mensajes en teléfono, híbrido: la conversación</title><style>
+@font-face { font-family: "Archivo"; src: url(fonts/archivo-latin-standard-normal.woff2) format("woff2-variations"); font-weight: 100 900; font-stretch: 62% 125%; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Archivo"; src: url(fonts/archivo-latin-ext-standard-normal.woff2) format("woff2-variations"); font-weight: 100 900; font-stretch: 62% 125%; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Bodoni Moda"; src: url(fonts/bodoni-moda-latin-standard-normal.woff2) format("woff2-variations"); font-weight: 400 900; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Bodoni Moda"; src: url(fonts/bodoni-moda-latin-ext-standard-normal.woff2) format("woff2-variations"); font-weight: 400 900; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+
+body { margin: 0; }
+.pg { font-family: Archivo, "Helvetica Neue", Arial, sans-serif; font-size: 15px; line-height: 1.45; color: #1c1a18; background: #f6f4ee; font-variation-settings: "wdth" 100; -webkit-font-smoothing: antialiased; }
+* { box-sizing: border-box; }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+table { border-collapse: separate; border-spacing: 0; }
+svg { flex: none; }
+.bodoni { font-family: "Bodoni Moda", "Bodoni 72", Didot, serif; font-weight: 500; letter-spacing: -0.012em; font-variation-settings: "opsz" 28; }
+.bodoni-t { font-variation-settings: "opsz" 16; font-weight: 600; letter-spacing: -0.005em; }
+.cif { font-stretch: 82%; font-variation-settings: "wdth" 82; font-weight: 700; letter-spacing: -0.01em; }
+.tab { font-variant-numeric: tabular-nums; }
+.fila { display: flex; align-items: center; }
+
+.top { background: #261f1a; color: #f1ecdf; }
+.top-in { max-width: 1440px; margin: 0 auto; padding: 0 40px; min-height: 58px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 36px; }
+.marca { display: flex; align-items: center; gap: 10px; }
+.marca-n { font-size: 25px; line-height: 1; color: #f1ecdf; }
+.nav { display: flex; flex-wrap: wrap; gap: 4px 28px; flex: 1 1 auto; }
+.nav-a { display: flex; align-items: center; gap: 7px; min-height: 58px; font-size: 15px; font-weight: 550; color: #b9b2a4; }
+.nav-on { color: #f1ecdf; box-shadow: inset 0 -2px 0 #f1ecdf; }
+.nav-n { font-size: 12px; font-weight: 700; background: #5f5d56; color: #f1ecdf; border-radius: 9px; padding: 1px 7px; }
+.top-d { display: flex; align-items: center; gap: 14px; }
+.top-nota { font-size: 13px; color: #b9b2a4; }
+.ib { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; border: 0; background: transparent; color: #f1ecdf; }
+.btn-papel { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px 0 11px; border-radius: 10px; border: 0; background: #f1ecdf; color: #1c1a18; font-size: 14.5px; font-weight: 650; }
+.yo { width: 34px; height: 34px; border-radius: 50%; background: #444340; color: #f1ecdf; display: grid; place-items: center; font-size: 14px; font-weight: 700; }
+
+.banda { background: #444340; color: #f1ecdf; }
+.banda-in { max-width: 1440px; margin: 0 auto; padding: 22px 40px 28px; display: flex; flex-direction: column; gap: 22px; }
+.titulo { display: flex; align-items: center; gap: 12px; }
+.titulo-t { font-size: 44px; line-height: 1.04; color: #f1ecdf; }
+.titulo-b { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 1px solid #5f5d56; background: transparent; color: #f1ecdf; display: grid; place-items: center; }
+.cuerpo { max-width: 1440px; margin: 0 auto; padding: 36px 40px 72px; display: flex; flex-direction: column; gap: 52px; }
+.h2 { font-size: 28px; line-height: 1.12; color: #1c1a18; }
+.h3 { font-size: 23px; line-height: 1.15; color: #1c1a18; }
+.sub { font-size: 14.5px; color: #655f56; }
+.b { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid #d2ccbe; background: #fdfcf9; font-size: 14px; font-weight: 650; color: #1c1a18; white-space: nowrap; }
+.b-i { width: 36px; padding: 0; justify-content: center; }
+.b-p { background: #1c1a18; border-color: #1c1a18; color: #fdfcf9; }
+.b-s { height: 32px; font-size: 13.5px; padding: 0 11px; }
+.b-i2 { width: 32px; padding: 0; justify-content: center; }
+.ley { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: #c9c4b7; }
+.ley-i { display: flex; align-items: center; gap: 6px; }
+.sw { flex: none; width: 10px; height: 10px; border-radius: 3px; display: block; }
+.sube { color: #2f6b3f; } .baja { color: #a8321f; }
+.delta { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; white-space: nowrap; }
+
+.m-acd { border-bottom: 1px solid #e4e0d5; }
+.m-acd-u { border-bottom: 0; }
+.m-acd-b { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 14px 0; border: 0; background: transparent; color: #1c1a18; text-align: left; }
+.m-acd-x { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.m-acd-t { font-size: 22px; line-height: 1.15; }
+.m-acd-s { font-size: 15px; color: #47433c; }
+.m-acd-i { flex: none; display: grid; place-items: center; width: 24px; height: 28px; }
+.m-acd-c { display: flex; flex-direction: column; gap: 12px; padding: 0 0 20px; }
+.m-top { background: #261f1a; color: #f1ecdf; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 16px; min-height: 52px; }
+.m-marca-n { font-size: 22px; line-height: 1; color: #f1ecdf; }
+.m-ib { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: #f1ecdf; border-radius: 12px; }
+.m-pie { display: flex; background: #fdfcf9; border-top: 1px solid #d2ccbe; padding: 4px 6px 8px; }
+.m-tab { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 600; color: #655f56; position: relative; }
+.m-tab-on { color: #1c1a18; font-weight: 700; }
+.m-tab-n { position: absolute; top: 4px; left: 50%; margin-left: 6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #1c1a18; color: #fdfcf9; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+
+.b1 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 18px 40px; }
+.clima { display: flex; align-items: center; gap: 8px; font-size: 14.5px; color: #c9c4b7; margin-bottom: 4px; }
+.dias { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; max-width: 100%; }
+.dias-f { width: 34px; border: 0; background: transparent; color: #c9c4b7; display: grid; place-items: center; border-radius: 10px; }
+.dia { width: 78px; padding: 8px 11px 9px; border-radius: 11px; border: 1px solid #5f5d56; background: transparent; color: #f1ecdf; text-align: left; display: flex; flex-direction: column; gap: 2px; }
+.dia-on { background: #f1ecdf; border-color: #f1ecdf; color: #1c1a18; }
+.dia-d { font-size: 13px; color: #c9c4b7; white-space: nowrap; }
+.dia-on .dia-d { color: #47433c; font-weight: 650; }
+.dia-n { font-size: 23px; line-height: 1.05; }
+.dia-b { height: 3px; border-radius: 2px; background: #5f5d56; margin-top: 4px; }
+.dia-on .dia-b { background: #d2ccbe; }
+.dia-bi { display: block; height: 3px; border-radius: 2px; background: #f1ecdf; }
+.dia-on .dia-bi { background: #1c1a18; }
+
+.b2 { display: flex; flex-wrap: wrap; align-items: stretch; gap: 24px 64px; }
+.izq { flex: 1 1 400px; max-width: 470px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+.heroe { display: flex; align-items: flex-end; gap: 18px; }
+.heroe-n { font-size: 98px; line-height: .8; color: #f1ecdf; font-weight: 750; letter-spacing: -0.02em; }
+.heroe-t { font-size: 18px; font-weight: 650; line-height: 1.25; }
+.heroe-s { font-size: 14.5px; color: #c9c4b7; margin-top: 3px; }
+.marcha { display: flex; flex-wrap: wrap; }
+.marcha-f { flex: 1 1 50%; min-width: 180px; display: flex; flex-direction: column; gap: 1px; padding: 8px 14px 8px 0; border-top: 1px solid #5f5d56; }
+.marcha-e { font-size: 13.5px; color: #c9c4b7; }
+.marcha-v { font-size: 24px; line-height: 1.1; color: #f1ecdf; white-space: nowrap; }
+.marcha-u { font-size: 14px; font-weight: 500; color: #c9c4b7; font-stretch: 100%; font-variation-settings: "wdth" 100; letter-spacing: 0; }
+.pulso { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pulso-c { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 20px; }
+.pulso-t { font-size: 15px; font-weight: 650; }
+
+.dos { display: flex; flex-wrap: wrap; gap: 44px 52px; align-items: flex-start; }
+.libro { flex: 999 1 640px; min-width: 0; }
+.rail { flex: 1 1 340px; max-width: 400px; display: flex; flex-direction: column; gap: 40px; }
+.libro-c { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 28px; border-bottom: 1px solid #d2ccbe; }
+.libro-t { padding-bottom: 10px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.tab-a { display: flex; align-items: baseline; gap: 6px; padding: 9px 0 11px; font-size: 14.5px; font-weight: 550; color: #655f56; }
+.tab-on { color: #1c1a18; box-shadow: inset 0 -2px 0 #1c1a18; }
+.tab-n { font-size: 13px; font-weight: 650; }
+.tipos { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 0 8px; }
+.tipo { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 10px; border-radius: 17px; border: 1px solid #d2ccbe; background: transparent; color: #1c1a18; font-size: 14px; white-space: nowrap; }
+.tipo-n { font-weight: 650; }
+.tipo-v { color: #655f56; }
+.caja { overflow-x: auto; }
+.lista { min-width: 800px; }
+.l-cab, .l-f { display: flex; align-items: flex-start; }
+.l-cab { border-bottom: 1px solid #e4e0d5; font-size: 13px; font-weight: 550; color: #655f56; }
+.l-f { border-bottom: 1px solid #e4e0d5; }
+.l-u { border-bottom: 0; }
+.l-c { flex: none; min-width: 0; padding: 12px 10px 12px 0; }
+.l-cab .l-c { padding: 9px 10px 8px 0; }
+.c0 { width: 7%; } .c1 { width: 5%; } .c2 { width: 18%; } .c3 { width: 8%; } .c4 { width: 12%; } .c5 { width: 21%; } .c6 { width: 14%; } .c7 { width: 15%; padding-right: 0; }
+.c-h { font-size: 20px; line-height: 1.15; color: #1c1a18; }
+.c-p { font-size: 20px; line-height: 1.15; }
+.c-pg { display: inline-block; padding: 0 7px 1px; margin-left: -7px; border-radius: 7px; background: #1c1a18; color: #fdfcf9; }
+.c-n { font-size: 16px; font-weight: 650; line-height: 1.3; }
+.c-s { font-size: 13.5px; color: #655f56; margin-top: 1px; }
+.c-m { font-size: 15px; font-weight: 600; line-height: 1.4; }
+.c-t { display: flex; align-items: center; gap: 7px; font-size: 14.5px; line-height: 1.45; }
+.c-o { display: flex; gap: 7px; font-size: 14.5px; color: #47433c; }
+.c-oi { flex: none; color: #655f56; padding-top: 2px; }
+.c-e { display: flex; align-items: center; gap: 5px; font-size: 14.5px; font-weight: 650; white-space: nowrap; line-height: 1.45; }
+.c-a { display: flex; justify-content: flex-end; gap: 6px; }
+.e-ok { color: #2f6b3f; } .e-mal { color: #a8321f; } .e-mesa { color: #006d78; } .e-gris { color: #655f56; }
+.hecha .c-h, .hecha .c-p, .hecha .c-n, .hecha .c-m { color: #655f56; }
+.ahora { display: flex; align-items: center; gap: 9px; padding: 7px 0 6px; font-size: 13.5px; font-weight: 650; color: #1c1a18; }
+.ahora-l { flex: 1; height: 0; border-top: 1.5px solid #d9900f; }
+.grupo { display: flex; align-items: baseline; gap: 10px; padding: 26px 0 8px; border-bottom: 1px solid #d2ccbe; font-size: 15px; font-weight: 700; color: #1c1a18; }
+.grupo-n { font-size: 14px; font-weight: 400; color: #655f56; }
+.pie-l { display: flex; flex-direction: column; gap: 8px; margin-top: 22px; padding-top: 14px; border-top: 1px solid #d2ccbe; font-size: 14.5px; color: #47433c; }
+.pie-f { display: flex; gap: 8px; }
+
+.pr-c { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid #d2ccbe; }
+.pr-i { padding: 13px 0 15px; border-bottom: 1px solid #e4e0d5; display: flex; flex-direction: column; gap: 7px; }
+.pr-u { border-bottom: 0; padding-bottom: 0; }
+.pr-a { display: flex; justify-content: space-between; align-items: center; }
+.pr-w { font-size: 13.5px; font-weight: 700; color: #8a5a00; }
+.pr-x { width: 28px; height: 28px; margin: -4px -6px -4px 0; border: 0; background: transparent; color: #655f56; display: grid; place-items: center; border-radius: 8px; }
+.pr-t { font-size: 15px; color: #1c1a18; }
+.pr-b { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.br-i { padding: 12px 0; border-bottom: 1px solid #e4e0d5; }
+.br-u { border-bottom: 0; padding-bottom: 0; }
+.br-e { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 650; color: #655f56; margin-bottom: 2px; }
+.br-t { font-size: 15px; color: #1c1a18; }
+
+.ms { border-top: 1px solid #d2ccbe; padding-top: 34px; display: flex; flex-direction: column; gap: 12px; }
+.ms-c { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; }
+.ms-p { font-size: 15px; color: #47433c; margin-top: -4px; }
+.ade { display: flex; flex-wrap: wrap; gap: 40px 56px; border-top: 1px solid #d2ccbe; padding-top: 34px; }
+.ade-b { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.ade-p { font-size: 15px; color: #47433c; }
+.sem { display: flex; align-items: flex-end; gap: 10px; height: 152px; padding-top: 22px; }
+.sem-c { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; position: relative; }
+.sem-g { position: absolute; bottom: 0; left: 50%; width: 40px; margin-left: -20px; background: #e4e0d5; border-radius: 4px 4px 0 0; }
+.sem-v { position: relative; font-size: 13px; font-weight: 650; margin-bottom: 4px; }
+.sem-w { position: relative; width: 20px; border-radius: 3px 3px 0 0; background: #7db6bc; margin-bottom: 2px; }
+.sem-x { position: relative; width: 20px; border: 1.5px solid #0b6a75; border-bottom: 0; border-radius: 3px 3px 0 0; margin-bottom: 2px; }
+.sem-r { position: relative; width: 20px; background: #0b6a75; }
+.sem-e { display: flex; gap: 10px; border-top: 1px solid #d2ccbe; padding-top: 6px; }
+.sem-d { flex: 1; text-align: center; font-size: 13px; color: #655f56; }
+.sem-hoy { color: #1c1a18; font-weight: 700; }
+.mes { display: flex; flex-direction: column; gap: 6px; }
+.mes-c { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
+.mes-n { font-weight: 650; }
+.mes-v { color: #47433c; }
+.mes-b { height: 8px; border-radius: 4px; background: #efece3; position: relative; }
+.mes-bi { display: block; height: 8px; border-radius: 4px; background: #0b6a75; }
+.mes-m { position: absolute; top: -4px; width: 0; height: 16px; border-left: 2px solid #1c1a18; }
+.mes-s { font-size: 13.5px; color: #655f56; }
+.pg .enl { font-size: 14.5px; font-weight: 650; color: #006d78; text-decoration: underline; text-underline-offset: 3px; }
+.ant { display: flex; gap: 2px; height: 28px; }
+.ant-s { display: flex; align-items: center; padding-left: 7px; border-radius: 4px; font-size: 12.5px; font-weight: 700; color: #1c1a18; }
+.ant-l { display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: #47433c; }
+.ant-f { display: flex; align-items: center; gap: 8px; }
+.ant-p { margin-left: auto; font-weight: 650; color: #1c1a18; }
+
+.movil { width: 390px; }
+.m-banda { background: #444340; color: #f1ecdf; padding: 12px 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.m-clima { display: flex; align-items: center; gap: 7px; font-size: 14px; color: #c9c4b7; }
+.m-titulo { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin-top: 2px; }
+.m-titulo-b { flex: none; width: 44px; height: 44px; margin-right: -11px; padding: 0; border: 0; background: transparent; color: #f1ecdf; display: grid; place-items: center; }
+.m-titulo-t { font-size: 28px; line-height: 1.1; }
+.m-dias { display: flex; gap: 6px; }
+.m-dia { flex: 1; min-width: 0; min-height: 56px; padding: 7px 9px 8px; border-radius: 11px; border: 1px solid #5f5d56; background: transparent; color: #f1ecdf; text-align: left; display: flex; flex-direction: column; gap: 2px; }
+.m-dia-on { background: #f1ecdf; border-color: #f1ecdf; color: #1c1a18; }
+.m-dia-d { font-size: 12.5px; color: #c9c4b7; white-space: nowrap; }
+.m-dia-on .m-dia-d { color: #47433c; font-weight: 650; }
+.m-dia-n { font-size: 22px; line-height: 1.05; }
+.m-heroe { display: flex; align-items: flex-end; gap: 14px; }
+.m-heroe-n { font-size: 74px; line-height: .8; font-weight: 750; letter-spacing: -0.02em; }
+.m-heroe-t { font-size: 17px; font-weight: 650; line-height: 1.25; }
+.m-heroe-s { font-size: 14px; color: #c9c4b7; margin-top: 2px; }
+.m-fila { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px solid #5f5d56; font-size: 15px; color: #c9c4b7; }
+.m-fila-v { font-size: 21px; line-height: 1.1; color: #f1ecdf; white-space: nowrap; }
+.m-fila-u { font-size: 14px; font-weight: 500; color: #c9c4b7; font-stretch: 100%; font-variation-settings: "wdth" 100; letter-spacing: 0; }
+.m-sub { font-size: 15px; font-weight: 650; margin-bottom: 4px; }
+.m-cuerpo { padding: 28px 16px 30px; display: flex; flex-direction: column; gap: 42px; }
+.m-sec { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.m-h { font-size: 25px; line-height: 1.12; color: #1c1a18; }
+.m-hc { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #d2ccbe; }
+.m-p { font-size: 15px; color: #47433c; }
+.m-b { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 14px; border-radius: 11px; border: 1px solid #d2ccbe; background: #fdfcf9; color: #1c1a18; font-size: 15px; font-weight: 650; white-space: nowrap; }
+.m-bp { background: #1c1a18; border-color: #1c1a18; color: #fdfcf9; }
+.m-ba { flex: 1 1 0; max-width: 220px; }
+.m-mas { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 0; border: 0; border-top: 1px solid #e4e0d5; background: transparent; color: #1c1a18; font-size: 15px; font-weight: 650; text-align: left; }
+.m-av { padding: 13px 0 15px; border-bottom: 1px solid #e4e0d5; display: flex; flex-direction: column; gap: 8px; }
+.m-av-u { border-bottom: 0; }
+.m-av-x { width: 44px; height: 44px; margin: -12px -12px -12px 0; border: 0; background: transparent; color: #655f56; display: grid; place-items: center; }
+.m-acc { display: flex; gap: 8px; }
+.m-ver { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 46px; padding: 0 14px; border-radius: 11px; border: 1px solid #d2ccbe; background: #fdfcf9; color: #1c1a18; font-size: 15px; text-align: left; }
+.m-tipos { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; color: #47433c; }
+.m-tipo { display: flex; align-items: center; gap: 6px; }
+.r { padding: 12px 0 13px; border-bottom: 1px solid #e4e0d5; display: flex; flex-direction: column; gap: 8px; }
+.r-u { border-bottom: 0; }
+.r-a { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; }
+.r-izq { flex: none; width: 58px; display: flex; flex-direction: column; gap: 2px; }
+.r-h { font-size: 19px; line-height: 1.2; }
+.r-m { font-size: 13.5px; font-weight: 650; color: #47433c; }
+.r-med { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.r-n { font-size: 16px; font-weight: 650; line-height: 1.3; }
+.r-s { font-size: 13.5px; color: #655f56; }
+.r-sw { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
+.r-der { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.r-p { font-size: 19px; line-height: 1.2; }
+.r-pu { font-size: 12.5px; font-weight: 500; color: #655f56; font-stretch: 100%; font-variation-settings: "wdth" 100; letter-spacing: 0; }
+.r-pg { display: inline-block; padding: 0 7px 1px; border-radius: 7px; background: #1c1a18; color: #fdfcf9; }
+.r-e { display: flex; align-items: center; gap: 4px; font-size: 13.5px; font-weight: 650; white-space: nowrap; }
+.r-x { padding-left: 70px; display: flex; flex-direction: column; gap: 3px; }
+.r-o { display: flex; gap: 7px; font-size: 14px; color: #47433c; }
+.r-acc { padding-left: 70px; display: flex; gap: 8px; }
+.r-hecha .r-h, .r-hecha .r-n, .r-hecha .r-p { color: #655f56; }
+.m-ahora { display: flex; align-items: center; gap: 8px; padding: 8px 0 7px; font-size: 13.5px; font-weight: 650; }
+.m-grupo { display: flex; align-items: baseline; gap: 10px; padding: 22px 0 8px; border-bottom: 1px solid #d2ccbe; font-size: 15px; font-weight: 700; }
+.m-nota { font-size: 13.5px; color: #655f56; }
+.m-pie-n { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #47433c; }
+
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0!important}
+.t th:last-child,.t td:last-child{padding-right:0!important}</style></head><body><div class="pg movil"><div><div style="font-family: Archivo, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; line-height: 1.45; color: #1c1a18; background: #f6f4ee; font-variation-settings: 'wdth' 100; -webkit-font-smoothing: antialiased; width: 390px;">
+<div aria-hidden="true" style="position: relative; height: 150px; overflow: hidden;"><header style="background: #261f1a; color: #f1ecdf; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; padding: 0 12px 0 16px;"><div style="display: inline-flex; align-items: center; gap: 9px;"><svg viewBox="0 0 64 40" width="27" height="17" fill="none" aria-hidden="true"><path d="M3 22h14l5-9 8 21 8-30 6 18h17" stroke="#f1ecdf" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="font-family: 'Bodoni Moda', 'Bodoni 72', Didot, serif; font-weight: 500; font-variation-settings: 'opsz' 20; line-height: 1; color: #f1ecdf; font-size: 21px;">Pulso</span></div><div role="group" aria-label="Qué ver" style="display: inline-flex; padding: 3px; border-radius: 10px; border: 1px solid #3d332c;"><button type="button" aria-pressed="true" style="min-height: 44px; padding: 0 11px; border: 0; border-radius: 7px; font-size: 14px; font-weight: 600; white-space: nowrap; background: #f1ecdf; color: #1c1a18;">Bandeja</button><button type="button" style="min-height: 44px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: #b9b2a4; font-size: 14px; font-weight: 600; white-space: nowrap;">Equipos</button><button type="button" style="min-height: 44px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: #b9b2a4; font-size: 14px; font-weight: 600; white-space: nowrap;">Tito</button></div></header><div style="padding: 18px 16px 18px; display: flex; flex-direction: column; gap: 14px; background: #444340; color: #f1ecdf;"><div><div style="font-family: 'Bodoni Moda', 'Bodoni 72', Didot, serif; font-weight: 500; font-variation-settings: 'opsz' 28; letter-spacing: -0.005em; font-size: 27px; line-height: 1.1;">Últimos 30 días</div><p style="font-size: 13px; line-height: 1.4; display: flex; align-items: center; gap: 7px; margin-top: 4px; color: #c9c4b7;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 19.500l1.300-3.800A8 8 0 1 1 8.600 18.400z"></path></svg><span>Sitio web, Instagram, Messenger y correo.</span></p></div></div><span style="position: absolute; inset: 0; background: rgba(28,26,24,.46);"></span></div>
+<section role="dialog" aria-label="Conversación con Lucía Herrera" style="position: relative; margin-top: -22px; background: #f6f4ee; border-radius: 20px 20px 0 0; padding: 8px 16px 28px; box-shadow: 0 -8px 28px rgba(28,26,24,.16);">
+  <span style="width: 40px; height: 4px; border-radius: 2px; background: #c9c2b2; margin: 0 auto 4px; display: block;"></span>
+  <div style="display: flex; justify-content: flex-end; margin: -4px -10px -6px 0;"><button type="button" aria-label="Cerrar" style="width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: #1c1a18; border-radius: 10px; padding: 0;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"></path></svg></button></div>
+  <div style="display: flex; flex-direction: column; gap: 16px;">
+  <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;"><span style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;"><span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 20px; line-height: 1.2;">Jue 17</span><span style="font-size: 13px; line-height: 1.4; color: #69635a;">18:05, por Instagram</span></span><span style="display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 6px; border-radius: 6px; font-size: 13px; font-weight: 650; white-space: nowrap; color: #a3301e; background: #f7e4df;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"></path></svg>Sin respuesta</span></div>
+  <h2 style="font-family: 'Bodoni Moda', 'Bodoni 72', Didot, serif; font-weight: 500; font-variation-settings: 'opsz' 28; letter-spacing: -0.005em; font-size: 30px; line-height: 1.08; margin-top: -8px;">Lucía Herrera</h2>
+  <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-top: -8px; color: #4a463f;"><span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;"><span style="flex: none; width: 9px; height: 9px; border-radius: 3px; display: block; background: #b8583c;"></span>Eventos</span><span><span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; display: inline-block; min-width: 26px; padding: 0 7px; border-radius: 7px; background: #1c1a18; color: #f6f4ee; text-align: center;">120</span> personas</span><span>Octubre de 2027</span></div>
+  <div style="padding: 12px 14px; border-radius: 10px; background: #f7e4df; display: flex; gap: 10px;"><span style="flex: none; color: #a3301e; padding-top: 1px;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.500"></circle><path d="M12 7.500v5.500M12 16.300v.2"></path></svg></span><p>Lleva 2 días sin respuesta. <b>Contéstale hoy y anota en qué quedó.</b></p></div>
+  <p style="font-size: 16px; line-height: 1.45; color: #1c1a18;">Quiere casarse en el viñedo. Pide fechas libres en octubre de 2027, precio por persona y saber si la ceremonia puede ser entre las vides. Dejó su WhatsApp.</p>
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; gap: 8px;"><button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #c9c2b2; font-size: 15px; font-weight: 650; white-space: nowrap; background: #0a6f7c; border-color: #0a6f7c; color: #ffffff; flex: 1 1 0; min-width: 0;"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 19.500l1.300-3.800A8 8 0 1 1 8.600 18.400z"></path></svg>Responder por WhatsApp</button></div>
+    <div style="display: flex; gap: 8px;"><button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #c9c2b2; background: #f6f4ee; color: #1c1a18; font-size: 15px; font-weight: 650; white-space: nowrap; flex: 1 1 0; min-width: 0;"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 4h3l1.500 4-2 1.500a11 11 0 0 0 5.500 5.500l1.500-2 4 1.500v3a2 2 0 0 1-2 2A15 15 0 0 1 4.500 6a2 2 0 0 1 2-2z"></path></svg>Llamar</button><button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #c9c2b2; background: #f6f4ee; color: #1c1a18; font-size: 15px; font-weight: 650; white-space: nowrap; flex: 1 1 0; min-width: 0;"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg>Instagram</button></div>
+  </div>
+  <p style="font-size: 13px; line-height: 1.4; color: #69635a; margin-top: -8px;">El mensaje sale escrito con su nombre y lo que pidió; lo puedes cambiar antes de mandarlo. Instagram solo lo abre Diana.</p>
+  <div>
+    <div style="padding-top: 14px; border-top: 1px solid #dcd6c8; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 13px; font-weight: 650; color: #69635a;">La tiene</span><div style="display: flex; justify-content: space-between; gap: 12px; align-items: center;"><span style="font-weight: 650; color: #1c1a18;">Luis Quezada</span><a href="#cambiar" style="font-size: 13px; line-height: 1.4; font-weight: 650; color: #0a6f7c; text-decoration: underline; text-decoration-color: #7fb8c0; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px;">Pasar a otra persona</a></div><span style="font-size: 13px; line-height: 1.4; color: #69635a;">Pulso se la dio por ser de Eventos.</span></div>
+    <div style="padding-top: 14px; border-top: 1px solid #dcd6c8; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 13px; font-weight: 650; color: #69635a;">Recorrido</span><div style="display: flex; position: relative; padding-top: 4px;"><span style="position: absolute; left: 10%; right: 10%; top: 9px; height: 0; border-top: 1.5px solid #c9c2b2;"></span><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; text-align: center;"><span style="width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #c9c2b2; display: block; background: #1c1a18; border-color: #1c1a18;"></span><span style="font-size: 13px; color: #69635a;">Llegó</span><span style="font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 650;">17 dic</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; text-align: center;"><span style="width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #c9c2b2; display: block; background: #1c1a18; border-color: #1c1a18;"></span><span style="font-size: 13px; color: #69635a;">Asignada</span><span style="font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 650;">17 dic</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; text-align: center;"><span style="width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #c9c2b2; background: #f6f4ee; display: block;"></span><span style="font-size: 13px; color: #69635a;">Contactada</span><span style="font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 650;">–</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; text-align: center;"><span style="width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #c9c2b2; background: #f6f4ee; display: block;"></span><span style="font-size: 13px; color: #69635a;">Propuesta</span><span style="font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 650;">–</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; text-align: center;"><span style="width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #c9c2b2; background: #f6f4ee; display: block;"></span><span style="font-size: 13px; color: #69635a;">Cerrada</span><span style="font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 650;">–</span></div></div></div>
+    <div style="padding-top: 14px; border-top: 1px solid #dcd6c8; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 13px; font-weight: 650; color: #69635a;">Etapa</span><div style="display: flex; flex-direction: column; gap: 8px; padding-top: 4px"><div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid #c9c2b2; border-radius: 9px; font-weight: 600;"><span>Por atender</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></div><div style="display: flex; align-items: center; min-height: 40px; padding: 0 12px; border: 1px solid #c9c2b2; border-radius: 9px; color: #69635a;">Unas palabras de en qué quedó</div><div style="display: flex; gap: 8px;"><button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #c9c2b2; background: #f6f4ee; color: #1c1a18; font-size: 15px; font-weight: 650; white-space: nowrap; flex: 1 1 0; min-width: 0;">Guardar</button></div></div></div>
+    <div style="padding-top: 14px; border-top: 1px solid #dcd6c8; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 13px; font-weight: 650; color: #69635a;">Valor</span><div style="display: flex; justify-content: space-between; gap: 12px; align-items: center;"><span style="font-variant-numeric: tabular-nums; font-weight: 650; color: #1c1a18;">$420,000</span><a href="#valor" style="font-size: 13px; line-height: 1.4; font-weight: 650; color: #0a6f7c; text-decoration: underline; text-decoration-color: #7fb8c0; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px;">Cambiar</a></div><span style="font-size: 13px; line-height: 1.4; color: #69635a;">Estimado por Claude: 120 personas a $3,500.</span></div>
+    <div style="padding-top: 14px; border-top: 1px solid #dcd6c8; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 13px; font-weight: 650; color: #69635a;">Contacto</span><span style="font-variant-numeric: tabular-nums; color: #1c1a18;">+52 415 555 0142<br>@lucia.herrera.mx</span></div>
+    <div style="padding-top: 14px; border-top: 1px solid #dcd6c8; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 13px; font-weight: 650; color: #69635a;">Nos conoce</span><span style="color: #1c1a18;">Primera vez que escribe.</span></div>
+    <div style="padding-top: 14px; border-top: 1px solid #dcd6c8; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 13px; font-weight: 650; color: #69635a;">Conversación</span><div style="display: flex; flex-direction: column; gap: 10px; padding-top: 4px;">
+      <div style="display: flex; flex-direction: column; gap: 3px; max-width: 88%;"><span style="font-size: 13px; line-height: 1.4; color: #69635a;">Lucía, 18:05</span><span style="padding: 8px 12px; border-radius: 12px; background: #efece3; color: #1c1a18;">Hola, me caso en octubre de 2027 y me encantó su viñedo. ¿Tienen fechas?</span></div>
+      <div style="display: flex; flex-direction: column; gap: 3px; max-width: 88%; align-self: flex-end; align-items: flex-end;"><span style="font-size: 13px; line-height: 1.4; color: #69635a;">Tito</span><span style="padding: 8px 12px; border-radius: 12px; color: #1c1a18; background: #ddeeef;">Felicidades, Lucía. Sí hacemos bodas. Las fechas y los precios los ve nuestro equipo de eventos. ¿Me dejas tu WhatsApp?</span></div>
+      <div style="display: flex; flex-direction: column; gap: 3px; max-width: 88%;"><span style="font-size: 13px; line-height: 1.4; color: #69635a;">Lucía, 18:09</span><span style="padding: 8px 12px; border-radius: 12px; background: #efece3; color: #1c1a18;">Claro: 415 555 0142. Seríamos unas 120 personas, con ceremonia ahí mismo si se puede.</span></div>
+      <div style="display: flex; flex-direction: column; gap: 3px; max-width: 88%; align-self: flex-end; align-items: flex-end;"><span style="font-size: 13px; line-height: 1.4; color: #69635a;">Tito</span><span style="padding: 8px 12px; border-radius: 12px; color: #1c1a18; background: #ddeeef;">Gracias. Luis, de eventos, te escribe hoy mismo.</span></div>
+    </div></div>
+  </div>
+</div>
+</section>
+</div></div></div></body></html>
