@@ -162,9 +162,12 @@ async function repasaLedger(env) {
   // litres). We cannot tell by reading, but we can tell by the spread: a real unit price does not
   // move five-fold between purchases of the same thing.
   await run(env, `UPDATE item SET revisar_unidad = 0 WHERE revisar_unidad = 1`);
+  // Only items that actually carry a pack size read from their description. A service line swings in
+  // price because the quantity differs every time, which is normal and not a size that was misread.
   await run(env, `UPDATE item SET revisar_unidad = 1 WHERE id IN (
-    SELECT item_id FROM cfdi_item WHERE item_id IS NOT NULL AND precio_base > 0
-    GROUP BY item_id HAVING COUNT(*) >= 3 AND MAX(precio_base) > MIN(precio_base) * 5)`);
+    SELECT ci.item_id FROM cfdi_item ci JOIN item i2 ON i2.id = ci.item_id
+    WHERE ci.precio_base > 0 AND i2.factor > 1
+    GROUP BY ci.item_id HAVING COUNT(*) >= 3 AND MAX(ci.precio_base) > MIN(ci.precio_base) * 5)`);
 
   // Price rises: each item's latest price against the average of its previous six, in one query
   // rather than one per item.
