@@ -78,10 +78,15 @@ stands in for juice and cheerio, which never run on this path.
 
     cd comparar && node app.mjs          # rebuilds the bundle, opens every frame in the shell, compares it with ../ref
     SERVIR=1 node app.mjs                # only serves the shell: /#/marco/<frame>, or / for the day page by width
+    FIJOS=1 node app.mjs                 # what the day page still prints from the sample when fed another day
 
 All 32 frames, painted by a browser through the shell, equal their references: same text, same boxes, no pixel
 different (15 Dec 2026). Today every screen is the kit's sample. A screen is done when its data comes from `/api/*`
 and, fed the sample in that shape, it still equals its frame.
+
+`app/dia.js` (generated, not committed) is the first step of that for the Reservas day page: `construir(datos)` runs
+the page's code again for the day it is given. `app.mjs` checks it against the two day frames and against a changed day;
+`mapa-reservas.md` lists what is still hand-written.
 
 ## mapa-reservas.md: the day page against the app's data
 

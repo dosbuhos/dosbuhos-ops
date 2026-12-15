@@ -128,11 +128,34 @@ Each needs a decision before the switch; the default is in brackets.
   without a booking (`vinieron`, `sinRegistro`), the check matched to a visit (`cuenta`, money). [Not on the day frames;
   check where each lands in Semana and Ventas before stage 2.]
 
-## How the kit will take real data (the plan, not proven yet)
+## How the kit takes real data
 
-The templates read the sample from module constants, and `kit/src/datos.mjs` and `kit/u/r-datos.mjs` still hold
-hand-written sample values (visit counts by name, the normal Saturday, the day chips, when each guest booked, what to do
-about each urgent booking). Step 1: move every one of those into `kit/datos-sabado.mjs` as plain data, or turn it into a
-rule, with all 32 references still byte for byte the same. Step 2: build the page modules so their code runs again for
-each answer, with `datos-sabado.mjs` replaced by the adapter's output (the API answer turned into the sample's rows).
-Fed the sample in API shape, the page must still equal its frame: that is the test.
+Proven on 15 Dec 2026. The templates read the sample from module constants, so the page modules are bundled in a way
+that runs their code again for each day: `kit/empaca.mjs` writes `app/dia.js`, whose `construir(datos)` returns the day
+page's views with `kit/datos-sabado.mjs` replaced by what the caller passes. `comparar/app.mjs` checks it in a browser:
+fed the sample as JSON, both day frames equal their references (text, boxes, pixels); fed a day with one guest renamed
+and five more people, the name and the totals follow.
+
+What still does not follow the data. `FIJOS=1 node comparar/app.mjs` feeds the page a day where every row differs and
+lists the texts that come out as on the sample; today that is this list, to be turned one by one into input or rule,
+each time with all 32 references still byte for byte the same:
+
+1. The clock: `AHORA` is a constant in `kit/src/datos.mjs` ("ahora 13:40", "Ahora, 13:40", the state rules).
+2. The date: "Sábado 19 de diciembre", and "hoy, sábado 19 de diciembre" in the card.
+3. The weather line and its icon.
+4. The day chips (mié 16 21 ... dom 20 11) and the width of their bars (a literal 61).
+5. "Siguiente llegada": "13:30 ahora, 12 personas" is typed. Rule: the earliest time among bookings not yet arrived and
+   not yet "sin marcar"; the people at that time; "ahora" when the time has come. Wording for a later time: to decide.
+6. "OpenTable, leído hace 2 min".
+7. The list's footers: "Siguen en M7, PIR1...", "Una cancelada: 12:30 para 2, en la M3.", and on the phone "Sin
+   reservación van 24 personas en 9 mesas." with its own cancelled line.
+8. The phone's two link rows: "4 sin confirmar y 1 sin marcar", "1 alergia, 3 celebran, 3 mesas de 6 o más".
+9. The booking in the card is picked by a typed name (`QUIEN` in hibrido-d.mjs; defaults in u/r-pc.mjs and u/r-tel.mjs).
+10. What only the card shows, typed per guest in `MAS` (kit/u/r-datos.mjs): when and how they booked, the last visits,
+    the experience, the country, the confirmation number, when they confirmed. Visit counts by name in `VISITAS`.
+11. What to do about each urgent booking, typed per guest in `URGE`: a rule per reason (sin marcar, sin teléfono, no
+    llegó antes, sin confirmar).
+12. The walk-in forecast (30), "el promedio de los últimos 6 sábados", the normal Saturday by half hour (`TIPICO`) and
+    the chart's legend "Un sábado normal".
+13. Anything typed inside a sentence that otherwise follows the data does not show in that list: read each template
+    once more when its turn comes.

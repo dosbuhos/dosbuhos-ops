@@ -2,6 +2,7 @@
 // single stylesheet, and compares it with ../ref: same text, same boxes, no pixel apart.
 //   node app.mjs [frame ...]        DETALLE=1 prints the first differences and writes ../app/dif-<frame>.png
 //   SERVIR=1 node app.mjs           only serves the shell, to look at it by hand (prints the address)
+//   FIJOS=1 node app.mjs            lists what the day page still prints from the sample when it is fed another day
 import http from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
@@ -9,12 +10,34 @@ import { comparar } from './compara.mjs';
 const DISENO = new URL('..', import.meta.url).pathname, REF = `${DISENO}ref/`;
 await import('../kit/empaca.mjs');   // the bundle is rebuilt from the kit every time: it is never out of date
 // the shell's own files first; the stylesheet and the fonts come from where they are generated and kept
-const RAICES = [`${DISENO}app/`, `${DISENO}unido/`, REF], TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
+const RAICES = [`${DISENO}app/`, `${DISENO}unido/`, REF], TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.json': 'application/json' };
 const srv = http.createServer((q, r) => { const rel = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^[/\\]+/, '') || 'index.html';
   for (const raiz of RAICES) { const f = join(raiz, rel); if (f.startsWith(raiz) && existsSync(f) && statSync(f).isFile()) { r.writeHead(200, { 'content-type': TIPOS[extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(readFileSync(f)); return; } }
   r.writeHead(404); r.end(); });
 await new Promise((ok) => srv.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${srv.address().port}/`;
 if (process.env.SERVIR) { console.log(base); await new Promise(() => {}); }
+// What is still hand-written: feed the day page a day where every row, time, count, name and table differs, and list the
+// texts with a figure, a guest or a table in them that came out exactly as on the sample. Scales (10:00, 12:00...) show up
+// too. The two guests the templates still pick by name keep their names, or the page would not build.
+if (process.env.FIJOS) { const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs')), nav = await pw.chromium.launch(), pag = await nav.newPage();
+  await import('../kit/empaca.mjs'); await pag.goto(base);
+  const r = await pag.evaluate(async () => { const { construir } = await import('./dia.js'), d0 = await (await fetch('muestra-datos.json')).json(), d = structuredClone(d0);
+    const mas = (h) => { if (!h) return h; const t = Number(h.slice(0, 2)) * 60 + Number(h.slice(3)) + 30; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+    const mesa = (m) => m.split('+').map((x) => x.replace(/\d+$/, (n) => (Number(n) % (x.startsWith('M') ? 8 : x.startsWith('ARC') ? 4 : x.startsWith('PIR') ? 3 : 2)) + 1)).join('+');
+    const FIJO = ['Ricardo Montiel', 'Ana Lucía Prieto'], nombres = d0.RESERVAS.flatMap((x) => [x[2], x[3]]);
+    d.DIA = '2026-12-11'; d.AHORA = '15:10';
+    d.RESERVAS.forEach((x, i) => { x[0] = mas(x[0]); x[1] += 1; if (!FIJO.includes(`${x[2]} ${x[3]}`)) { x[2] = `Nombre${i}`; x[3] = `Apellido${i}`; } x[4] = mesa(x[4]); const o = x[7];
+      for (const k of ['llego', 'sentado', 'salio']) if (o[k]) o[k] = mas(o[k]); if (o.tel) o.tel = o.tel.replace(/\d{4}$/, '9999'); if (o.correo) o.correo = `otro${i}@example.com`; for (const k of ['ocasion', 'pide', 'nota']) if (o[k]) o[k] = `Otra ${o[k]}`; });
+    d.WALKINS.forEach((w) => { w[0] = mas(w[0]); w[1] += 1; w[2] = mesa(w[2]); if (w[3]) w[3] = mas(w[3]); });
+    const textos = (h) => { const e = document.createElement('div'); e.innerHTML = h; const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), out = []; for (let n; (n = tw.nextNode());) { const t = n.nodeValue.replace(/\s+/g, ' ').trim(); if (t && !['STYLE', 'SCRIPT'].includes(n.parentElement.tagName)) out.push(t); } return out; };
+    let a, b; try { a = construir(d0).vistas; b = construir(d).vistas; } catch (e) { return { error: String(e && e.stack || e).slice(0, 400) }; }
+    const sosp = (t) => /\d/.test(t) || nombres.some((n) => t.includes(n)) || /\b(M|ARC|PIC|PIR|REC)\d/.test(t), out = {};
+    for (const k of Object.keys(a)) { const antes = new Set(textos(a[k])); out[k] = [...new Set(textos(b[k]).filter((t) => antes.has(t) && sosp(t)))]; }
+    return out; });
+  await nav.close(); srv.close();
+  if (r.error) { console.log('no se pudo construir con otro día:', r.error); process.exit(1); }
+  for (const [k, v] of Object.entries(r)) { console.log(`${k}: ${v.length} textos siguen fijos`); console.log('  ' + v.map((t) => t.slice(0, 90)).join(' | ')); }
+  process.exit(0); }
 const marcos = JSON.parse(readFileSync(`${REF}marcos.json`, 'utf8')), cuales = process.argv.slice(2).length ? process.argv.slice(2) : marcos.map((m) => m.marco); let bien = 0;
 for (const a of cuales) { const m = marcos.find((x) => x.marco === a); if (!m) { console.log(`NO ${a}: no existe en ref/marcos.json`); continue; }
   const r = await comparar({ referencia: `${REF}${a}.html`, vivo: `${base}#/marco/${a}`, ancho: m.ancho, salida: process.env.DETALLE ? `${DISENO}app/dif-${a}.png` : undefined });
@@ -22,4 +45,17 @@ for (const a of cuales) { const m = marcos.find((x) => x.marco === a); if (!m) {
   if (process.env.DETALLE) console.log(JSON.stringify({ textosSoloRef: r.textos.soloReferencia.slice(0, 6), textosSoloVivo: r.textos.soloVivo.slice(0, 6), porDesfase: r.cajas.porDesfase, primeras: r.cajas.primeras.slice(0, 5), cajasSoloRef: r.cajas.soloReferencia, cajasSoloVivo: r.cajas.soloVivo }).slice(0, 2200));
   console.log(`NO ${a} @${m.ancho}: textos ${r.pasa.textos ? 'ok' : 'x'} | cajas ${r.cajas.fuera}/${r.cajas.emparejadas} (ref ${r.cajas.referencia}, vivo ${r.cajas.vivo}) | pixeles ${(r.pixeles.parte * 100).toFixed(3)}% alto ${r.pixeles.altoReferencia}/${r.pixeles.altoVivo}`); }
 console.log(`la app pinta igual que su referencia: ${bien} de ${cuales.length}`);
+// The day page built from data (app/dia.js): fed the sample it must equal its frame, and fed another day it must follow.
+let dia = 0; const DIA = ['Hibrido-reservas', 'Hibrido-tel-reservas'].filter((a) => cuales.includes(a));
+for (const a of DIA) { const m = marcos.find((x) => x.marco === a), r = await comparar({ referencia: `${REF}${a}.html`, vivo: `${base}#/dia/${a}`, ancho: m.ancho });
+  if (r.todo) dia++; else console.log(`NO ${a} desde datos: textos ${r.pasa.textos ? 'ok' : 'x'} | cajas ${r.cajas.fuera}/${r.cajas.emparejadas} | pixeles ${(r.pixeles.parte * 100).toFixed(3)}%`); }
+if (DIA.length) { const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs')), nav = await pw.chromium.launch(), pag = await nav.newPage();
+  await pag.goto(base); const otro = await pag.evaluate(async () => { const { construir } = await import('./dia.js'), d = await (await fetch('muestra-datos.json')).json();
+    const i = d.RESERVAS.findIndex((r) => r[2] === 'Emily'); d.RESERVAS[i][2] = 'Zenón'; d.RESERVAS[i][3] = 'Prueba'; d.RESERVAS[i][1] += 5;
+    const v = construir(d).vistas, t = (h) => { const e = document.createElement('div'); e.innerHTML = h; return e.textContent; };
+    const v0 = construir(await (await fetch('muestra-datos.json')).json()).vistas;
+    return Object.fromEntries(Object.entries(v).map(([k, h]) => [k, { nombre: t(h).includes('Zenón Prueba'), viejo: t(h).includes('Emily Carter'), esperadas: /\b96\b/.test(t(h)) && !/\b96\b/.test(t(v0[k])) }])); });
+  await nav.close(); const sigue = Object.values(otro).every((x) => x.nombre && !x.viejo && x.esperadas);
+  console.log(`el día desde datos: ${dia} de ${DIA.length} iguales a su referencia; con otro día ${sigue ? 'sigue los datos (nombre y total)' : 'NO sigue: ' + JSON.stringify(otro)}`);
+  if (dia !== DIA.length || !sigue) bien = -1; }
 srv.close(); process.exit(bien === cuales.length ? 0 : 1);

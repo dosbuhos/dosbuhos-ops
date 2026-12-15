@@ -294,3 +294,12 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   Pictures 9 to 13 sent to Eric. NOT references. Floor staff have no Hub accounts: activation by personal link is the plan.
   NEXT: stage 1 for real: finish reading public/reservas.js + the day part of app.js into mapa-reservas.md, then move the
   hand-written sample values out of src/datos.mjs and u/r-datos.mjs (see "How the kit will take real data" in the map).
+- (15 Dec 15:20) STAGE 1, THE MECHANISM IS PROVEN. empaca.mjs also writes app/dia.js: the day page's modules as an iife wrapped in
+  `export function construir(__DATOS)`, with datos-sabado.mjs replaced by a virtual module that reads __DATOS (esbuild plugin
+  deFuera; DATOS = DIA, AHORA, RESERVAS, WALKINS, EXP) and app/muestra-datos.json (the sample as JSON). app.js route #/dia/<frame>.
+  comparar/app.mjs: 32 of 32, then the two day frames from data equal their references, then a changed day (Emily Carter
+  renamed, +5 people) is followed. FIJOS=1 node app.mjs lists what still comes from the sample when every row differs: the list
+  of 13 is in diseno/mapa-reservas.md ("How the kit takes real data"). That list is the work: one item at a time, in /tmp/mock,
+  rebuild all frames and cmp against diseno/ref (32 byte for byte) after each.
+  Also: Por resolver frame got the ✕ (hide until tomorrow) today's app has; mapa-reservas.md has today's rules to keep
+  (tipoReserva, estadoDe, nombreDe, ocupacion, porResolverDia) and what today's page shows that the frames do not.
