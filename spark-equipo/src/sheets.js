@@ -136,17 +136,23 @@ export async function syncSheet(env, { primera = false } = {}) {
   for (const x of rows) { const k = clave(x); let v = V.get(k);
     if (v === undefined) { const o = V.get(vieja(x)); v = o !== undefined ? o : hoy; V.set(k, v); nuevos.push(visto.bind(k, v)); }
     x.registrado = v; }
-  const ins = env.DB.prepare(`INSERT INTO activity (persona, ${COLS.join(', ')}, registrado) VALUES (${Array(COLS.length + 2).fill('?').join(',')})`);
-  const stmts = [...nuevos, env.DB.prepare("DELETE FROM activity WHERE origen = 'hoja' OR (origen = 'app' AND en_hoja = 1)"), ...rows.map((x) => ins.bind(x.persona, ...COLS.map((k) => x[k]), x.registrado))];
+  // Filled into a staging table in batches, then swapped in with one batch (a single transaction), so a read during the
+  // sync sees the whole old copy or the whole new one, never part of it (migration 0027).
+  const C = ['persona', ...COLS, 'registrado'].join(', ');
+  const ins = env.DB.prepare(`INSERT INTO activity_nuevo (${C}) VALUES (${Array(COLS.length + 2).fill('?').join(',')})`);
+  const stmts = [env.DB.prepare('DELETE FROM activity_nuevo'), ...nuevos, ...rows.map((x) => ins.bind(x.persona, ...COLS.map((k) => x[k]), x.registrado))];
   for (let i = 0; i < stmts.length; i += 90) await env.DB.batch(stmts.slice(i, i + 90));
+  await env.DB.batch([env.DB.prepare("DELETE FROM activity WHERE origen = 'hoja' OR (origen = 'app' AND en_hoja = 1)"),
+    env.DB.prepare(`INSERT INTO activity (${C}) SELECT ${C} FROM activity_nuevo`), env.DB.prepare('DELETE FROM activity_nuevo')]);
   // Distributor scouting tab. A missing or empty tab leaves the last copy in place.
   let distribuidores = 0;
   try {
     const d = distFromValues((await tabValues(env, ["'Distribuidores'!A1:Q1000"]))[0]);
     if (d.length) {
-      const insD = env.DB.prepare(`INSERT INTO distribuidores (${DIST_COLS.join(', ')}) VALUES (${Array(DIST_COLS.length).fill('?').join(',')})`);
-      const sd = [env.DB.prepare('DELETE FROM distribuidores'), ...d.map((x) => insD.bind(...DIST_COLS.map((k) => x[k])))];
+      const CD = DIST_COLS.join(', '), insD = env.DB.prepare(`INSERT INTO distribuidores_nuevo (${CD}) VALUES (${Array(DIST_COLS.length).fill('?').join(',')})`);
+      const sd = [env.DB.prepare('DELETE FROM distribuidores_nuevo'), ...d.map((x) => insD.bind(...DIST_COLS.map((k) => x[k])))];
       for (let i = 0; i < sd.length; i += 90) await env.DB.batch(sd.slice(i, i + 90));
+      await env.DB.batch([env.DB.prepare('DELETE FROM distribuidores'), env.DB.prepare(`INSERT INTO distribuidores (${CD}) SELECT ${CD} FROM distribuidores_nuevo`), env.DB.prepare('DELETE FROM distribuidores_nuevo')]);
       distribuidores = d.length;
     }
   } catch (e) { return { rows: rows.length, a_la_hoja: sube, distribuidores_error: String(e.message || e) }; }

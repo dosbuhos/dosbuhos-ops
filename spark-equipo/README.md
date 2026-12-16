@@ -110,6 +110,7 @@ table changes, the test says so.
 - `src/calc.js` turns those rows into every figure on screen. Pure functions, covered by `test/calc.test.js`. The page (`public/app.js`) only lays the figures out.
 - `src/ai.js` asks Claude for a suggested next step per account, from the rep's last notes (table `sugerencias`). It runs after each sync, 40 accounts at a time, and only rewrites a suggestion when the notes or the follow-up state change. Claude writes words only; every number comes from `calc.js`.
 - Activity rows carry `origen`: `hoja` rows are replaced on every sheet sync; `app` rows (logged in Spark, next phase) are kept.
+- The sheet's copy (contacts and the Distribuidores tab) is filled into `activity_nuevo` / `distribuidores_nuevo` first and swapped in with one batch (migration 0027), so a read during a sync sees the whole old copy or the whole new one.
 
 ## Screens
 The app's six places (Inicio, Cuentas, Prospectos, Ventas, Plan, Recursos, plus Buzón, Tareas and Ajustes) and their routes are listed in `diseno/README.md`. What follows are the screens of the app before it, kept at `/?hoy=1` until 30 Dec 2026; the routes behind them are the same.

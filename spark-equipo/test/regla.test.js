@@ -39,15 +39,18 @@ test('the log is current when the last contact is at most two working days old a
 
 // A stand-in for D1 that understands the statements the sheet sync runs.
 function fakeDB() {
-  const vistos = new Map(); let activity = [];
+  const vistos = new Map(); let activity = [], nuevo = []; const vistas = [];
   const run = (s) => {
     if (s.sql.startsWith('INSERT OR IGNORE INTO vistos')) { if (!vistos.has(s.args[0])) vistos.set(s.args[0], s.args[1]); }
+    else if (s.sql.startsWith('DELETE FROM activity_nuevo')) nuevo = [];
+    else if (s.sql.startsWith('INSERT INTO activity_nuevo')) nuevo.push({ persona: s.args[0], fecha: s.args[1], cuenta: s.args[3], registrado: s.args.at(-1) });
     else if (s.sql.startsWith('DELETE FROM activity')) activity = [];
-    else if (s.sql.startsWith('INSERT INTO activity')) activity.push({ persona: s.args[0], fecha: s.args[1], cuenta: s.args[3], registrado: s.args.at(-1) });
+    else if (s.sql.startsWith('INSERT INTO activity') && s.sql.includes('FROM activity_nuevo')) activity = [...activity, ...nuevo];
   };
-  return { vistos, get activity() { return activity; },
+  // vistas: how many contacts a reader would see after each batch (the sync must never show part of them)
+  return { vistos, vistas, get activity() { return activity; },
     prepare: (sql) => ({ sql, args: [], bind(...args) { return { sql, args }; }, all: async () => ({ results: [...vistos].map(([clave, visto]) => ({ clave, visto })) }) }),
-    batch: async (L) => { L.forEach(run); } };
+    batch: async (L) => { L.forEach(run); vistas.push(activity.length); } };
 }
 const hoja = (...filas) => [['Fecha', 'Zona', 'Cuenta'], ...filas];
 
@@ -61,6 +64,7 @@ test('the first sync leaves the rows already in the sheet without a logged-on da
   const r = Object.fromEntries(DB.activity.map((x) => [x.cuenta, x.registrado]));
   assert.equal(r.Florios, ''); assert.equal(r['Malanquín'], '');
   assert.match(r.Numu, /^\d{4}-\d{2}-\d{2}$/, 'the new row is dated the day the sync first saw it');
+  assert.deepEqual([...new Set(DB.vistas)].filter((n) => n !== 0 && n !== 2 && n !== 3), [], 'a read during the sync sees the whole old copy or the whole new one');
 });
 
 // Before 23 November 2026 the key of a sheet row carried its note, so fixing a typo made the contact look logged that day,
@@ -100,4 +104,14 @@ test('the month-end close: percent on time, the adjustment and the late contacts
   assert.deepEqual(k.tardios.map((t) => [t.fecha, t.dias]), [['2026-12-07', 3]]);
   const vacio = cierreDe(L, 'José Luis', '2026-12');
   assert.equal(vacio.pc, null); assert.equal(vacio.ajuste, 30);
+});
+
+// A read during a sync of a long sheet sees the whole old copy or the whole new one, never part of it (migration 0027).
+test('the sheet sync swaps the contacts in at once', async () => {
+  const DB = fakeDB(); let n = 150;
+  const filas = () => Array.from({ length: n }, (_, i) => [`2026-11-${String(1 + (i % 28)).padStart(2, '0')}`, 'SMA', `Cuenta ${i}`]);
+  const env = { DB, TZ: 'America/Mexico_City', CRM_SHEET_ID: 'x', SHEETS: { values: async (_id, ranges) => (ranges.length === 3 ? [hoja(...filas()), hoja(), hoja()] : [[]]) } };
+  await syncSheet(env); n = 220; DB.vistas.length = 0;
+  assert.equal((await syncSheet(env)).rows, 220);
+  assert.deepEqual([...new Set(DB.vistas)], [150, 220], 'only the old count, then the new one');
 });
