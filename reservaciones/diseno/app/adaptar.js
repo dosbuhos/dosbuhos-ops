@@ -194,17 +194,22 @@ export function adaptarVentas(r, antes = null, { ahora = Date.now(), orden = '',
   // horasFuera says which edge holds such checks, so the Horas page can name it). An hour is the one a check was
   // opened in (horaDe). cuentasHora: how many checks were opened in each.
   const columna = (h) => Math.min(HORAS_N - 1, Math.max(0, h.hora - HORA_1)), deLaHora = (h) => h.neto > 0 || h.cuentas > 0;
-  const horasDe = (f) => { const o = Array(HORAS_N).fill(0); for (const h of r.horas || []) if (h.fecha === f) o[columna(h)] += h.neto / 100; return o.map(Math.round); };
-  const cuentasDe = (f) => { const o = Array(HORAS_N).fill(0); for (const h of r.horas || []) if (h.fecha === f) o[columna(h)] += h.cuentas || 0; return o; };
+  // f is a day, or a month ("2026-11") whose days are added together for a year's row
+  const horasDe = (f) => { const o = Array(HORAS_N).fill(0); for (const h of r.horas || []) if (h.fecha.startsWith(f)) o[columna(h)] += h.neto / 100; return o.map(Math.round); };
+  const cuentasDe = (f) => { const o = Array(HORAS_N).fill(0); for (const h of r.horas || []) if (h.fecha.startsWith(f)) o[columna(h)] += h.cuentas || 0; return o; };
   const fuera = { antes: (r.horas || []).some((h) => h.hora < HORA_1 && deLaHora(h)) || undefined, despues: (r.horas || []).some((h) => h.hora > HORA_1 + HORAS_N - 1 && deLaHora(h)) || undefined };
   const dias = serie.filter(conVenta).map((d) => { const esHoy = enCurso && d.fecha === hoy;
     const c = d.clima && d.clima.max != null ? cielo(cieloDelDia(d.clima)) : null;
     return limpio({ fecha: d.fecha, v: pesosDe(d.neto) || 0, antes: esHoy ? undefined : pesosDe(d.anterior), anio: esHoy ? undefined : pesosDe(d.anio), com: d.comensales == null ? undefined : d.comensales, cuentas: d.cuentas || 0,
       clima: c ? [c[2], Math.round(d.clima.max), c[1]] : undefined, horas: horasDe(d.fecha), cuentasHora: cuentasDe(d.fecha), hoy: esHoy || undefined }); });
+  // a year: one row per month so far, against the same month of the year before
+  const periodo = r.periodo || 'semana', hastaHoy = enCurso && (periodo === 'mes' || periodo === 'anio');
+  if (periodo === 'anio') dias.splice(0, dias.length, ...(r.meses || []).filter((m) => !m.futuro && ((m.cuentas || 0) > 0 || (m.neto || 0) > 0)).map((m) => limpio({ fecha: `${m.mes}-01`, mes: true,
+    v: pesosDe(m.neto) || 0, anio: m.parcial ? undefined : pesosDe(m.anio), com: m.comensales == null ? undefined : m.comensales, cuentas: m.cuentas || 0, horas: horasDe(m.mes), cuentasHora: cuentasDe(m.mes), hoy: m.parcial || undefined })));
   // a week in course: the days before today, if any sold, and the same days before
-  const ayer = enCurso ? serie.filter((d) => d.fecha < hoy) : [], hayAyer = ayer.some(conVenta);
+  const ayer = enCurso && !hastaHoy ? serie.filter((d) => d.fecha < hoy) : [], hayAyer = ayer.some(conVenta);
   const cerrado = hayAyer ? { neto: pesosDe(suma(ayer, (d) => d.neto)), comparable: pesosDe(suma(ayer, (d) => (d.comparable != null ? d.comparable : d.neto))), dias: ayer.filter(conVenta).length } : undefined;
-  const vs = r.vs || {}, de = (k, v) => (enCurso ? (hayAyer && cadaUno(ayer, k) ? pesosDe(suma(ayer, (d) => d[k])) : undefined) : v ? pesosDe(v.antes) : undefined);
+  const vs = r.vs || {}, de = (k, v) => (enCurso && !hastaHoy ? (hayAyer && cadaUno(ayer, k) ? pesosDe(suma(ayer, (d) => d[k])) : undefined) : v ? pesosDe(v.antes) : undefined);
   // the lines of business in their fixed order, each with what it sold the week before
   const lineaAntes = (id) => { if (!A) return undefined; const l = (A.lineas || []).find((x) => x.id === id); return pesosDe(l ? l.neto : 0); };
   const lineas = (r.lineas || []).map((l) => limpio({ n: l.nombre, v: pesosDe(l.neto) || 0, antes: lineaAntes(l.id), cats: (l.categorias || []).filter((c) => c.neto > 0).map((c) => [oracion(c.nombre), pesosDe(c.neto)]) }));
@@ -232,7 +237,7 @@ export function adaptarVentas(r, antes = null, { ahora = Date.now(), orden = '',
   const T = (r.tendencia || []).filter((w) => !w.parcial), R = (estado) => { const x = (r.reservas || []).find((y) => y.estado === estado); return [x ? x.reservas : 0, x ? x.personas : 0]; };
   const conGente = serie.filter((d) => d.vinieron), neto = pesosDe(t.neto) || 0, descuentos = pesosDe(t.descuentos) || 0;
   return { VENTAS: limpio({
-    periodo: 'semana', desde: r.desde, hasta: r.hasta, hoy, enCurso: enCurso || undefined, leido: r.fresco ? Math.max(0, Math.round((ahora - r.fresco) / 60000)) : undefined,
+    periodo, desde: r.desde, hasta: r.hasta, hoy, enCurso: enCurso || undefined, leido: r.fresco ? Math.max(0, Math.round((ahora - r.fresco) / 60000)) : undefined,
     neto, conIva: pesosDe(t.conIva) || 0, comparable: t.eventos > 0 ? pesosDe(t.neto - t.eventos) : undefined, cerrado,
     // a year back is the old point of sale's total, which never had the private events: the page says so by its line
     antes: de('anterior', vs.anterior), anio: de('anio', vs.anio), anioSinEventos: true,

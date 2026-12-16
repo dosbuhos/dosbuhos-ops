@@ -38,8 +38,8 @@ ${heroe ? `  <div class="v-f" style="border-top: 0">
 ` : ''}${SIN_CUENTAS ? `  <section class="v-f"${heroe ? '' : ' style="border-top: 0"'} aria-label="${W.indicadores}"><div class="v-c"><p class="mod-p">${vacioDice}</p></div></section>
 </main>` : `  <section class="v-f"${heroe ? '' : ' style="border-top: 0"'} aria-label="${W.indicadores}">${KPIS().map(([e, v, s], i) => `<div class="v-k${i ? ' v-cl' : ''}"><span class="sm mut">${e}</span><span class="fig kp-v">${v}</span><span class="sm mut">${s}</span></div>`).join('')}</section>
   <div class="v-f">
-    <section class="v-c" style="flex: 8 1 640px" aria-label="Los días">
-      ${h('Los días')}
+    <section class="v-c" style="flex: 8 1 640px" aria-label="${W.filas}">
+      ${h(W.filas)}
       <p class="mod-p">${DICE.dias}</p>
       ${diasTabla()}
       ${leyendaDias(T)}
@@ -120,7 +120,7 @@ ${SIN_CUENTAS ? `  <section class="v-f" style="border-top: 0" aria-label="Produc
   <div class="v-f">
     <section class="v-c" style="flex: 8 1 640px" aria-label="Productos">
       <div class="v-herr"><h2 class="tit">Productos</h2><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><div class="v-bus" role="search">${IC.lupa(16)}<span>Buscar producto</span></div><button class="bt bt-d" type="button">${IC.filtro(16)}Filtrar</button><div class="seg" role="group" aria-label="Orden"><button class="seg-b${piezas ? '' : ' seg-on'}" type="button"${piezas ? '' : ' aria-pressed="true"'}>Por venta</button><button class="seg-b${piezas ? ' seg-on' : ''}" type="button"${piezas ? ' aria-pressed="true"' : ''}>Por piezas</button></div></div></div>
-      ${PRODUCTOS.length ? tablaProductos(T, 14) : `<p class="mod-p">Las cuentas de ${W.esta} semana no traen productos.</p>`}
+      ${PRODUCTOS.length ? tablaProductos(T, 14) : `<p class="mod-p">Las cuentas de ${W.este} no traen productos.</p>`}
       ${!PRODUCTOS.length ? '' : mas ? `<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px"><p class="sm mut">${notaProductos(14)}</p>${mas}</div>` : `<p class="sm mut">${notaProductos(14)}</p>`}
     </section>
     <div style="flex: 4 1 320px; min-width: 0; display: flex; flex-direction: column" class="v-cl">

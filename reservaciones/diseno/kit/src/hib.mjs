@@ -94,7 +94,7 @@ const secV = FV.html.slice(FV.html.indexOf('<section class="p-sec" aria-label="I
 // and its arrows) instead of the summary's figure and chart, the report in one column, and the sections.
 const FVP = VTEL.productos(B, { w: 390 }), FVH = VTEL.horas(B, { w: 390 }), FVU = VTEL.huespedes(B, { w: 390 });
 const bandaInforme = (titulo) => `<section class="m-banda" aria-label="${titulo}" style="gap: 4px; padding: 6px 16px 12px">
-  <a class="m-clima" href="#Resumen" style="align-self: flex-start; min-height: 44px; padding-right: 12px; color: inherit; text-decoration: none">${IC.izq(18)}<span>Resumen de la semana</span></a>
+  <a class="m-clima" href="#Resumen" style="align-self: flex-start; min-height: 44px; padding-right: 12px; color: inherit; text-decoration: none">${IC.izq(18)}<span>Resumen ${W.de}</span></a>
   <h1 class="m-titulo-t bodoni" style="text-align: left">${titulo}</h1>
   <div class="m-per" style="margin-top: 0"><button class="m-per-b" type="button" aria-label="${W.ir[0]}">${IC.izq(22)}</button><span class="m-heroe-t" style="margin: 0; text-align: center">${tituloV}</span><button class="m-per-b" type="button" aria-label="${W.ir[1]}">${IC.der(22)}</button></div>${enCursoNota ? `
   <p class="m-clima" style="justify-content: center; text-align: center">${enCursoNota}</p>` : ''}

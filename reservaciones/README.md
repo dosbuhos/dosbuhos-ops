@@ -49,8 +49,13 @@ live app, so the new app replaced the old one that night. What a screen shows is
 - **A day ahead is an estimate of three things**: what is booked, the people who usually still book for such a day
   from this moment on, and the usual walk-ins of that weekday (`src/pronostico.js`). The pages show the last two as one
   figure, "sin reservar": the people who usually still come and have not booked yet.
-- **Connected to live data: Ventas, the week's summary** (16 Dec 2026), owners only. `#/ventas` opens the latest week
-  with something sold (on a closed Monday or Tuesday, and until the week's first check closes, the week before);
+- **Connected to live data: Ventas by day, week, month and year** (16 Dec 2026), owners only. `#/ventas` opens the
+  latest day with something sold (today once a check closes or is open; on a closed Monday or Tuesday, the Sunday
+  before). `#/ventas[/<report>]/<dia|semana|mes|anio>[/<date>]` the period that holds the date, the one in course when
+  there is none; the four reports work for every period. A day is compared with the same weekday a week before (and
+  its lines with that day), a month with the same days four weeks before, a year with the year before; a month and a
+  year in course are compared as far as they go. A day's arrows skip the closed Mondays and Tuesdays. A year's rows are
+  its months (`/api/ventas?p=anio` `meses`). The words for each period are rules in `kit/u/v-dice.mjs` (`W`).
   `#/ventas/semana[/<date>]` the week that holds the date, the week in course when there is none. It reads
   `/api/ventas?p=semana` twice, for the week and for the week before it (what is compared by line, product and
   indicator is the difference of the two, taken in `diseno/app/adaptar.js`). A week in course goes through today and is

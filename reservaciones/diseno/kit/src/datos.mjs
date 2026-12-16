@@ -4,7 +4,7 @@ import { RESERVAS as R0, WALKINS, AHORA as RELOJ, DIA, SEMANA, NORMAL, MESAS, VE
 import { VENTAS_MUESTRA } from '../ventas-muestra.mjs';
 import { RESENAS_MUESTRA } from '../resenas-muestra.mjs';
 import { CONVERSACIONES_MUESTRA } from '../mensajes-muestra.mjs';
-import { fecha, SEM_C, dura, MODO } from './dia.mjs';
+import { fecha, SEM_C, MES_C, dura, MODO } from './dia.mjs';
 
 // What a guest's request is about, by its words: today's rules (SENALES in public/app.js). [key, icon in u/base.mjs, words]
 export const PIDE = [['alergia', 'alergia', /alerg|allerg|cel[ií]ac|gluten|vegan|vegetarian|no (?:eat|come)|sin (?:carne|l[aá]cteos|nueces)|\bnuts?\b/i], ['bebe', 'bebe', /beb[eé]|baby|\bni[ñn]os?\b|\bkids?\b|children|silla alta|high ?chair|carriola|stroller/i],
@@ -110,7 +110,8 @@ export const filasMesas = ORDEN.map((mesa) => {
 const VACIO = { dias: [], lineas: [], productos: [], vinos: [], pagos: [], tendencia: [], canales: [], clientes: [], gente: [], reservas: { atendidas: [0, 0], faltaron: [0, 0], canceladas: [0, 0] }, chispas: { com: [], ticket: [], cuentas: [], prop: [], desc: [] } };
 const VS = { ...VACIO, ...(VENTAS || VENTAS_MUESTRA) };
 export const hayVentas = !!VENTAS;
-const deVentas = (S) => ({ ...S, dias: S.dias.map((x) => { const p = fecha(x.fecha); return { ...x, d: SEM_C[p.w], n: p.d }; }),
+// a year's rows are its months: "ene", not a weekday and a date
+const deVentas = (S) => ({ ...S, dias: S.dias.map((x) => { const p = fecha(x.fecha); return x.mes ? { ...x, d: MES_C[p.m - 1], n: '' } : { ...x, d: SEM_C[p.w], n: p.d }; }),
   horas: Object.fromEntries(S.dias.map((x) => [fecha(x.fecha).d, x.horas || []])), lineas: S.lineas.map((l, i) => ({ ...l, color: [C.teal, C.ciruela, C.ocre, C.ladrillo][i] })) });
 export const V = deVentas(VS);
 /** The made-up week, always: what the first proposal's pages (ventas-d.mjs and the body of ventas-m.mjs) are drawn

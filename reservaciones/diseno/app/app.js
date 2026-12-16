@@ -67,11 +67,12 @@ async function mesDe(m, viejaVale) {
 const conVentas = () => !!(yo && yo.ventas);
 /** The sales of the week that holds `d` (the week in course when none is given), kept for a minute under its Monday. */
 const ventasLeidas = new Map();
-async function ventasDe(d, viejaVale) {
-  const k = d ? lunesDe(d) : '', c = ventasLeidas.get(k); if (c && Date.now() - c.t < 60_000) return c.r;
+async function ventasDe(d, viejaVale, periodo = 'semana') {
+  const k = `${periodo}:${d ? (periodo === 'semana' ? lunesDe(d) : periodo === 'mes' ? `${d.slice(0, 7)}-01` : periodo === 'anio' ? `${d.slice(0, 4)}-01-01` : d) : ''}`, c = ventasLeidas.get(k);
+  if (c && Date.now() - c.t < 60_000) return c.r;
   try {
-    const r = await pedir(`api/ventas?p=semana${k ? `&d=${k}` : ''}`), g = { r, t: Date.now() };
-    ventasLeidas.set(k, g); ventasLeidas.set(r.desde, g); if (r.desde <= r.hoy && r.hoy <= r.hasta) ventasLeidas.set('', g);
+    const r = await pedir(`api/ventas?p=${periodo}${d ? `&d=${d}` : ''}`), g = { r, t: Date.now() };
+    ventasLeidas.set(k, g); ventasLeidas.set(`${periodo}:${r.desde}`, g); if (r.desde <= r.hoy && r.hoy <= r.hasta) ventasLeidas.set(`${periodo}:`, g);
     return r;
   } catch (e) { if (viejaVale && c && !e.sesion) return c.r; throw e; }
 }
@@ -206,33 +207,49 @@ const INFORMES = { '': ['Hibrido-ventas', 'Hibrido-tel-ventas'], productos: ['Hi
   horas: ['Hibrido-ventas-horas', 'Hibrido-tel-ventas-horas'], huespedes: ['Hibrido-ventas-huespedes', 'Hibrido-tel-ventas-huespedes'] };
 // what a tab, a link of the summary or a row of the phone's "Ver más" names, and the report it is
 const INFORME_DE = { Resumen: '', 'Productos y vino': 'productos', Horas: 'horas', 'Huéspedes': 'huespedes' };
-/** The address of a Ventas page: what is on screen, with what `c` changes. dicha: the address names the week ("semana",
- *  with a date or, without one, the week in course); bare, it is the latest week with something sold. piezas, todos
- *  and vinos are the product table's order, whether it shows every product listed, and whether the wine by label
- *  shows every label. */
-const rutaVentas = (c = {}) => { const e = { informe: estado.informe || '', dicha: !!estado.dicha, fecha: estado.fechaDicha || '', piezas: !!estado.piezas, todos: !!estado.todos, vinos: !!estado.vinos, ...c }, p = e.informe === 'productos';
-  return `#/ventas${e.informe ? `/${e.informe}` : ''}${e.dicha ? `/semana${e.fecha ? `/${e.fecha}` : ''}` : ''}${p && e.piezas ? '/piezas' : ''}${p && e.todos ? '/todos' : ''}${p && e.vinos ? '/vinos' : ''}`; };
+/** The address of a Ventas page: what is on screen, with what `c` changes. periodo: the address names the period
+ *  ("dia", "semana", "mes" or "anio", with a date or, without one, the one in course); bare, it is the latest day with
+ *  something sold (Eric, 16 Dec 2026: Ventas opens on the day). piezas, todos and vinos are the product table's order,
+ *  whether it shows every product listed, and whether the wine by label shows every label. */
+const PERIODOS_V = ['dia', 'semana', 'mes', 'anio'];
+const rutaVentas = (c = {}) => { const e = { informe: estado.informe || '', periodo: estado.periodoDicho || '', fecha: estado.fechaDicha || '', piezas: !!estado.piezas, todos: !!estado.todos, vinos: !!estado.vinos, ...c }, p = e.informe === 'productos';
+  return `#/ventas${e.informe ? `/${e.informe}` : ''}${e.periodo ? `/${e.periodo}${e.fecha ? `/${e.fecha}` : ''}` : ''}${p && e.piezas ? '/piezas' : ''}${p && e.todos ? '/todos' : ''}${p && e.vinos ? '/vinos' : ''}`; };
+/** The latest day with something sold, as far as `hoy`: today when a check closed or is open, else the last day of this
+ *  week or the one before that sold. */
+async function ultimoDiaConVenta(quieto) {
+  const hoyR = await ventasDe('', quieto, 'dia');
+  if ((hoyR.total && hoyR.total.cuentas) || (hoyR.abiertas && hoyR.abiertas.cuentas)) return hoyR.hoy;
+  for (const d of ['', null]) { const w = await ventasDe(d === null ? masDiasV(hoyR.hoy, -7) : '', quieto, 'semana');
+    const f = (w.serie || []).filter((x) => !x.futuro && x.fecha < hoyR.hoy && (x.cuentas || 0) > 0).map((x) => x.fecha).pop(); if (f) return f; }
+  return hoyR.hoy;
+}
+const masDiasV = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+/** A day's arrow skips Mondays and Tuesdays: the restaurant is closed. */
+const diaAbierto = (f, paso) => { let d = f; while ([1, 2].includes(new Date(`${d}T12:00:00Z`).getUTCDay())) d = masDiasV(d, paso); return d; };
 async function ventasSemana(resto, calla) {
   const informe = resto[0] && resto[0] !== 'semana' && INFORMES[resto[0]] ? resto[0] : '', r1 = informe ? resto.slice(1) : resto, pedido = location.hash, quieto = calla && estado.tipo === 'ventas';
-  const dicha = r1[0] === 'semana', fecha = r1.find((x) => FECHA.test(x)) || null, deProductos = informe === 'productos', piezas = deProductos && r1.includes('piezas'), todos = deProductos && r1.includes('todos'), vinos = deProductos && r1.includes('vinos');
+  const periodo = PERIODOS_V.includes(r1[0]) ? r1[0] : '', dicha = !!periodo, fecha = r1.find((x) => FECHA.test(x)) || null, deProductos = informe === 'productos', piezas = deProductos && r1.includes('piezas'), todos = deProductos && r1.includes('todos'), vinos = deProductos && r1.includes('vinos');
   if (yo && !conVentas()) { location.replace('#/reservas'); return; }         // sales are the owners'
   // an address this page does not have
-  if (!r1.every((x, i) => (i === 0 && x === 'semana') || (dicha && i === 1 && FECHA.test(x)) || (deProductos && ['piezas', 'todos', 'vinos'].includes(x)))) { location.replace('#/ventas'); return; }
+  if (!r1.every((x, i) => (i === 0 && PERIODOS_V.includes(x)) || (dicha && i === 1 && FECHA.test(x)) || (deProductos && ['piezas', 'todos', 'vinos'].includes(x)))) { location.replace('#/ventas'); return; }
   if (!app.firstChild) fuera('Pulso', '<span>Cargando las ventas…</span>');
-  const aqui = { tipo: 'ventas', informe, dicha, fechaDicha: fecha || '', piezas, todos, vinos };
+  const aqui = { tipo: 'ventas', informe, periodo: periodo || 'dia', periodoDicho: periodo, fechaDicha: fecha || '', piezas, todos, vinos };
   let r, antes, actual, partes;
   // the bar above the page is said from today, so the week of reservations that has today is read with the sales
-  try { [r, actual, ...partes] = await Promise.all([ventasDe(fecha, quieto), semana(null, quieto), import('./dia.js'), import('./adaptar.js')]);
+  try {
+    // The bare address is the latest day with something sold: today once a check closes or is open, else the last day
+    // that sold (a closed Monday or Tuesday shows the Sunday before). "Hoy" asks for today by name and gets it.
+    if (!periodo) { const f = await ultimoDiaConVenta(quieto); if (location.hash !== pedido) return; location.replace(rutaVentas({ informe, piezas, todos, vinos, periodo: 'dia', fecha: f })); return; }
+    [r, actual, ...partes] = await Promise.all([ventasDe(fecha, quieto, periodo), semana(null, quieto), import('./dia.js'), import('./adaptar.js')]);
     if (location.hash !== pedido) return;
-    // The bare address is the latest week with something sold: on a closed Monday or Tuesday, and until the first check
-    // of the week closes, that is the week before. "Esta semana" asks for the week in course by name and gets it.
-    if (!dicha && r.enCurso && !(r.total && r.total.cuentas) && !r.abiertas) { location.replace(rutaVentas({ informe, piezas, todos, vinos, dicha: true, fecha: r.anterior })); return; }
-    if (r.desde > r.hoy) { location.replace('#/ventas'); return; }             // a week that has not begun
-    // before Parrot there are only each day's totals: those weeks are in the app before the redesign
-    if (!r.conParrot || !r.total || r.total.neto == null) { location.replace(VENTAS_ANTES('semana', r.desde)); return; }
-    // the week before, for what is compared line by line; without it the page compares only its totals
-    antes = await ventasDe(r.anterior, quieto).catch((e) => { if (e.sesion) throw e; return null; }); }
-  catch (e) { if (location.hash !== pedido) return; if (e.status === 403) location.replace('#/reservas'); else noCargo(e, 'las ventas', fecha ? VENTAS_ANTES('semana', fecha) : `${ANTES}#v/semana`); return; }
+    if (r.desde > r.hoy) { location.replace(rutaVentas({ periodo, fecha: '' })); return; }            // a period that has not begun
+    // before Parrot there are only each day's totals: those periods are in the app before the redesign
+    if (!r.conParrot || !r.total || r.total.neto == null) { location.replace(VENTAS_ANTES(periodo, r.desde)); return; }
+    // what each line is compared with, line by line: a week, the week before; a day, the same weekday a week before.
+    // A month and a year compare only their totals (the API's own comparisons), so nothing more is read.
+    const conQue = periodo === 'semana' ? r.anterior : periodo === 'dia' ? masDiasV(r.desde, -7) : null;
+    antes = conQue ? await ventasDe(conQue, quieto, periodo).catch((e) => { if (e.sesion) throw e; return null; }) : null; }
+  catch (e) { if (location.hash !== pedido) return; if (e.status === 403) location.replace('#/reservas'); else noCargo(e, 'las ventas', fecha ? VENTAS_ANTES(periodo || 'dia', fecha) : `${ANTES}#v/${periodo || 'dia'}`); return; }
   if (location.hash !== pedido) return;
   const [{ construir }, { adaptar, adaptarVentas }] = partes;
   try {
@@ -240,7 +257,7 @@ async function ventasSemana(resto, calla) {
     estado = { ...aqui, r, antes, actual, hoy: r.hoy, t: ahora };
     // changing the table's order, or how much of it shows, is the same page: it stays where it was scrolled. Back to
     // the first fourteen from far down a long list, the page goes to where the list begins.
-    poner('ventas', marco.replace('Hibrido-', ''), p.vistas[marco], `ventas ${informe} ${r.desde} ${marco}`);
+    poner('ventas', marco.replace('Hibrido-', ''), p.vistas[marco], `ventas ${informe} ${periodo} ${r.desde} ${marco}`);
     if (alInicioDeLista) { alInicioDeLista = false; const l = app.querySelector('section[aria-label="Productos"]'); if (l) scrollTo(0, Math.max(0, Math.round(l.getBoundingClientRect().top + scrollY) - 72)); }
     // "Comparar con" and "Descargar" are not connected yet: a control that does nothing is not offered. Nor are the
     // product table's search and filter.
@@ -249,11 +266,11 @@ async function ventasSemana(resto, calla) {
     // Pagos is not offered either, for now. Eric had "Formas de pago" taken off Ventas on 6 Dec 2026, so the screen
     // before the redesign has nothing to open for it, and whether the redesign's Pagos page is wanted is his to say.
     for (const x of app.querySelectorAll('nav[aria-label="Vistas"] a[href="#Pagos"], section[aria-label="Ver más"] a[href="#Pagos"]')) x.remove();
-    // the arrow forward is off on the week in course: there is nothing after it
-    for (const b of app.querySelectorAll('button[aria-label="Semana siguiente"]')) { const si = r.siguiente > r.hoy; b.disabled = si; b.style.opacity = si ? '.35' : ''; }
+    // the arrow forward is off on the period in course: there is nothing after it
+    for (const b of app.querySelectorAll('button[aria-label$=" siguiente"]')) { const si = (periodo === 'dia' ? diaAbierto(r.siguiente, 1) : r.siguiente) > r.hoy; b.disabled = si; b.style.opacity = si ? '.35' : ''; }
   } catch (e) {
     console.error('Pulso: las ventas no se pudieron pintar', e);
-    fuera('Esta página no se pudo mostrar', `<span>Las ventas de esa semana están en la versión anterior.</span><span><a href="${VENTAS_ANTES('semana', r.desde)}" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
+    fuera('Esta página no se pudo mostrar', `<span>Estas ventas están en la versión anterior.</span><span><a href="${VENTAS_ANTES(periodo, r.desde)}" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
   }
 }
 
@@ -672,16 +689,20 @@ app.addEventListener('click', (e) => {
   if (enVentas) {                                               // ---- Ventas: the week's summary and its reports ----
     const r = estado.r;
     if (a && a.localName === 'button') {
-      // a week before Parrot has only each day's totals: it opens in the app before the redesign
-      if (rotulo === 'Semana anterior') { if (estado.antes && estado.antes.conParrot) ir(rutaVentas({ dicha: true, fecha: r.anterior })); else location.href = VENTAS_ANTES('semana', r.anterior); return; }
-      if (rotulo === 'Semana siguiente') { if (!a.disabled && r.siguiente <= r.hoy) ir(rutaVentas({ dicha: true, fecha: r.siguiente })); return; }
-      if (texto === 'Esta semana') { ir(rutaVentas({ dicha: true, fecha: '' })); return; }
+      // the arrows: the period before or after (a day skips the closed Mondays and Tuesdays). One before Parrot has only
+      // each day's totals: the page itself sends it to the app before the redesign.
+      const per = estado.periodo, ant = /^(Día|Semana|Mes|Año) anterior$/.test(rotulo), sig = /^(Día|Semana|Mes|Año) siguiente$/.test(rotulo);
+      if (ant) { ir(rutaVentas({ periodo: per, fecha: per === 'dia' ? diaAbierto(r.anterior, -1) : r.anterior })); return; }
+      if (sig) { const f = per === 'dia' ? diaAbierto(r.siguiente, 1) : r.siguiente; if (!a.disabled && f <= r.hoy) ir(rutaVentas({ periodo: per, fecha: f })); return; }
+      if (['Hoy', 'Esta semana', 'Este mes', 'Este año'].includes(texto)) { ir(rutaVentas({ periodo: per, fecha: '' })); return; }
       // the product table's order
       if (a.closest('[aria-label="Orden"]')) { ir(rutaVentas({ piezas: texto === 'Por piezas' })); return; }
-      // a day, a month and a year are not connected yet: each opens in the app before the redesign, on these dates
-      const periodo = { Día: 'dia', Mes: 'mes', Año: 'anio' }[texto];
-      if (periodo && a.closest('[aria-label="Periodo"]')) { const conVenta = (r.serie || []).filter((d) => !d.futuro && (d.cuentas || 0) > 0).map((d) => d.fecha).pop();
-        location.href = VENTAS_ANTES(periodo, periodo === 'dia' ? conVenta || r.corte || r.desde : r.corte || r.desde); }
+      // the periods: the one picked, on the date on screen (a day: the last one of the period that sold)
+      const periodo = { Día: 'dia', Semana: 'semana', Mes: 'mes', Año: 'anio' }[texto];
+      if (periodo && a.closest('[aria-label="Periodo"]') && periodo !== per) {
+        const conVenta = per === 'anio' ? null : (r.serie || []).filter((d) => !d.futuro && (d.cuentas || 0) > 0).map((d) => d.fecha).pop();
+        const f = periodo === 'dia' ? conVenta || (r.corte && r.corte <= r.hoy ? r.corte : r.hoy) : (r.corte || r.desde);
+        ir(rutaVentas({ periodo, fecha: periodo === 'dia' || (f < r.hoy) ? f : '' })); }
       return;
     }
     if (!a) return;

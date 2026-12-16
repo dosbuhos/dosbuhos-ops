@@ -11,8 +11,8 @@ export const delta = (a, b, { neutro = false } = {}) => { const p = pc(a, b), su
 const CLIMA = { sol: IC.sol, nube: IC.nube, solnube: IC.solnube };
 const HORAS = [10, 11, 12, 13, 14, 15, 16, 17, 18];
 const RAMPA = ['', C.r1, C.r2, C.r3, C.r4, C.r5];
-const porHora = HORAS.map((_, i) => V.dias.reduce((s, d) => s + V.horas[d.n][i], 0));
-const maxHora = Math.max(...V.dias.flatMap((d) => V.horas[d.n])), maxPorHora = Math.max(...porHora);
+const porHora = HORAS.map((_, i) => V.dias.reduce((s, d) => s + (d.horas || V.horas[d.n] || [])[i], 0));
+const maxHora = Math.max(...V.dias.flatMap((d) => (d.horas || V.horas[d.n] || []))), maxPorHora = Math.max(...porHora);
 const maxDia = Math.max(...V.dias.flatMap((d) => [d.v, d.anio]));
 const vino = V.vinos.reduce((s, x) => s + x.v, 0), maxVino = Math.max(...V.vinos.map((x) => x.v));
 const maxCat = Math.max(...V.lineas.flatMap((l) => l.cats.map((c) => c[1])));
@@ -168,7 +168,7 @@ export const puente = () => `<div class="pu" role="img" aria-label="De la semana
 
 export const calor = ({ m = false } = {}) => `<div class="hm" style="grid-template-columns: ${m ? '48px' : '64px'} repeat(9, minmax(0, 1fr))${m ? '' : ' 74px'}" role="img" aria-label="Venta por día y hora. La hora más fuerte: domingo a las 13:00, ${pesos(maxHora)}">
   <span></span>${HORAS.map((h) => `<span class="hm-h">${h}</span>`).join('')}${m ? '' : '<span class="hm-h" style="text-align: right">Día</span>'}
-  ${V.dias.map((d) => `<span class="hm-d">${d.d} ${d.n}</span>${V.horas[d.n].map((v) => { const p = v <= 0 ? 0 : Math.min(5, Math.ceil((v / maxHora) * 5)); return `<span class="hm-c${p ? '' : ' hm-0'}"${p ? ` style="background: ${RAMPA[p]}"` : ''}></span>`; }).join('')}${m ? '' : `<span class="hm-v tab">${pesos(d.v)}</span>`}`).join('\n  ')}
+  ${V.dias.map((d) => `<span class="hm-d">${d.d} ${d.n}</span>${(d.horas || V.horas[d.n] || []).map((v) => { const p = v <= 0 ? 0 : Math.min(5, Math.ceil((v / maxHora) * 5)); return `<span class="hm-c${p ? '' : ' hm-0'}"${p ? ` style="background: ${RAMPA[p]}"` : ''}></span>`; }).join('')}${m ? '' : `<span class="hm-v tab">${pesos(d.v)}</span>`}`).join('\n  ')}
   <span class="hm-d">${m ? 'Miles' : 'Por hora'}</span>${porHora.map((v) => `<span class="hm-p"><span class="hm-pb" style="height: ${Math.max(v ? 2 : 0, Math.round((v / maxPorHora) * 28))}px"></span><span class="hm-pv tab">${m ? Math.round(v / 1000) : v ? mil(v) : '$0'}</span></span>`).join('')}${m ? '' : '<span></span>'}
 </div>
 <div class="hm-l"><span>Menos</span>${RAMPA.slice(1).map((c) => `<span class="hm-ls" style="background: ${c}"></span>`).join('')}<span>Más: ${mil(maxHora)} en una hora</span></div>`;
