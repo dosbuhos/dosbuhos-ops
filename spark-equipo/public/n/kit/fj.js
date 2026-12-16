@@ -11,8 +11,8 @@ import { ACC, ACCT, AMB, AMBT, CARD, GROUND, INK, MUTED, RULE, SERIF, btn, chip,
 export function kit_tile(x) {
   const falta = x['falta'];
   const [bg, bd] = falta ? [AMBT, AMBL] : [CARD, RULE];
-  const pie = falta ? `<p style="font-size: 13.5px; color: ${AMB}; font-weight: 650;">${falta}</p>` : `<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">${btn('Mandar', 'wa', 'sec', undefined, 40)}`
-    + `${btn(x['copiar'], 'link', 'sec', undefined, 40)}</div>`;
+  const pie = falta ? `<p style="font-size: 13.5px; color: ${AMB}; font-weight: 650;">${falta}</p>` : `<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">${btn('Abrir', 'abrir', 'sec', undefined, 40)}`
+    + `${btn('Mandar', 'wa', 'sec', undefined, 40)}${btn(x['copiar'], 'link', 'sec', undefined, 40)}</div>`;
   return `<div data-k="${x['k']}" style="border: 1px solid ${bd}; background: ${bg}`
     + `; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0;"><div style="display: flex; justify-content: space-between; align-items: flex-start;"><span style="width: 40px; height: 40px; border-radius: 10px; background: `
     + `${falta ? '#fff7e6' : GROUND}; border: 1px solid ${bd}; display: grid; place-items: center; color: ${falta ? AMB : ACC};">${ic(x['icono'], 20)}</span>` + (x['lang'] ? chip(x['lang'], 'n', true) : '') + (`</div><div><p style="font-weight: 700; font-size: 16px;">${x['titulo']}</p><p style="font-size: 14px; color: ${MUTED}; margin-top: 2px;">${x['sub']}`
@@ -87,17 +87,22 @@ export function vinos_comp(d) {
 export function mandar_tel(d) {
   const band_ = p_band([p_title('Recursos'), p_tabs(d['pestanas'], 'Para mandar')], 0);
   const K = d['kit'];
-  const fila = (x, line) => `<div data-k="${x['k']}" style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: ${line ? '1px solid ' + RULE : '0'}`
-    + `;"><span style="width: 40px; height: 40px; border-radius: 10px; border: 1px solid ${x['falta'] ? AMBL : RULE}; background: ${x['falta'] ? AMBT : CARD}`
+  const fila = (x, line) => `<div data-k="${x['k']}" style="display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: ${line ? '1px solid ' + RULE : '0'};">` + (!x['falta'] ? `<button type="button" data-abrir style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: 0; background: transparent; color: `
+    + `${INK}; text-align: left; padding: 6px 0; min-height: 56px;">` : '<div style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 6px 0;">') + (`<span style="width: 40px; height: 40px; border-radius: 10px; border: 1px solid ${x['falta'] ? AMBL : RULE}; background: ${x['falta'] ? AMBT : CARD}`
     + `; display: grid; place-items: center; color: ${x['falta'] ? AMB : ACC}; flex: none;">${ic(x['icono'], 20)}`
-    + `</span><div style="flex: 1; min-width: 0;"><p style="font-weight: 700; line-height: 1.3;">${x['titulo']}</p><p style="font-size: 13.5px; color: `
-    + `${x['falta'] ? AMB : MUTED}; font-weight: ${x['falta'] ? 650 : 400};">${x['falta'] ? x['falta'] : x['sub']}</p></div>` + (x['falta'] ? '' : wa_btn('Mandar: ' + x['titulo'])) + '</div>';
+    + `</span><span style="flex: 1; min-width: 0; display: block;"><span style="display: block; font-weight: 700; line-height: 1.3;">${x['titulo']}`
+    + `</span><span style="display: block; font-size: 13.5px; color: ${x['falta'] ? AMB : MUTED}; font-weight: ${x['falta'] ? 650 : 400};">`
+    + `${x['falta'] ? x['falta'] : x['sub']}</span>`) + (x['falta'] ? '' : `<span style="display: inline-flex; align-items: center; gap: 4px; font-size: 13.5px; font-weight: 650; color: ${ACC}; margin-top: 3px;">`
+    + `${ic('abrir', 14)}Abrir</span>`) + '</span>' + (x['falta'] ? '</div>' : '</button>') + (x['falta'] ? '' : wa_btn('Mandar: ' + x['titulo'])) + '</div>';
   const B = d['bodega'];
   const E = d['equipo'];
-  const body = p_sec('Lo que más se manda', '', K.map((x, i) => fila(x, i < K.length - 1)).join(''), 14) + p_sec('Los que más se piden', ir(p_link(d['ver_vinos']), '#/recursos/vinos'), d['favoritos'].map((v) => _favorito(v, true)).join('')) + p_sec('La bodega: para invitar', '', B.map(([k, i, t, s], j) => `<div data-k="${k}" style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: `
-    + `${(j < B.length - 1) ? '1px solid ' + RULE : '0'};"><span style="color: ${ACC}; flex: none;">${ic(i, 22)}`
-    + `</span><div style="flex: 1; min-width: 0;"><p style="font-weight: 700;">${t}</p><p style="font-size: 13.5px; color: ${MUTED};">${s}</p></div>`
-    + `${wa_btn('Mandar: ' + t)}</div>`).join('')) + p_sec('Para el equipo', '', E.map(([t, s, a], j) => ir(p_row(t, s, undefined, j < E.length - 1), a)).join(''), 22);
+  const body = p_sec('Lo que más se manda', '', K.map((x, i) => fila(x, i < K.length - 1)).join(''), 14) + p_sec('Los que más se piden', ir(p_link(d['ver_vinos']), '#/recursos/vinos'), d['favoritos'].map((v) => _favorito(v, true)).join('')) + p_sec('La bodega: para invitar', '', B.map(([k, i, t, s], j) => `<div data-k="${k}" style="display: flex; align-items: center; gap: 10px; padding: 4px 0; border-bottom: `
+    + `${(j < B.length - 1) ? '1px solid ' + RULE : '0'}`
+    + `;"><button type="button" data-abrir style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: 0; background: transparent; color: `
+    + `${INK}; text-align: left; min-height: 56px; padding: 6px 0;"><span style="color: ${ACC}; flex: none;">${ic(i, 22)}`
+    + `</span><span style="flex: 1; min-width: 0; display: block;"><span style="display: block; font-weight: 700;">${t}`
+    + `</span><span style="display: block; font-size: 13.5px; color: ${MUTED};">${s}</span></span>${ic('abrir', 16, CHEV)}</button>${wa_btn('Mandar: ' + t)}`
+    + `</div>`).join('')) + p_sec('Para el equipo', '', E.map(([t, s, a], j) => ir(p_row(t, s, undefined, j < E.length - 1), a)).join(''), 22);
   return ['Recursos', p_top(d['buzon']) + band_ + body + p_foot('Recursos')];
 }
 

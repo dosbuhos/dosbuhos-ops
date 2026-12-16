@@ -16,6 +16,8 @@ export const mandar = { nombre: 'Recursos',
     if (!b || !box) return undefined;
     const D = await datos(), x = [...kit(D), ...BODEGA].find((y) => y.k === box.dataset.k);
     if (!x || x.falta) return undefined;
+    // the row (phone) or "Abrir" (computer): the document itself, to read, print or download
+    if (b.hasAttribute('data-abrir') || t === 'Abrir') { abre(x.url); return false; }
     if (t === 'Mandar' || /^Mandar: /.test(b.getAttribute('aria-label') || '')) { wa(`${x.texto}: ${x.url}`); return false; }
     if (/^(Copiar liga|Liga copiada)$/.test(t)) { try { await navigator.clipboard.writeText(x.url); } catch { /* the link stays visible in the card */ } est.copiado = x.k; return true; }
     return undefined;

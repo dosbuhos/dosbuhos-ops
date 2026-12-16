@@ -13,7 +13,7 @@ def kit_tile(x):
     falta = x['falta']
     bg, bd = (AMBT, AMBL) if falta else (CARD, RULE)
     pie = (f'<p style="font-size: 13.5px; color: {AMB}; font-weight: 650;">{falta}</p>' if falta else
-           f'<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">{btn("Mandar", "wa", "sec", h=40)}{btn(x["copiar"], "link", "sec", h=40)}</div>')
+           f'<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">{btn("Abrir", "abrir", "sec", h=40)}{btn("Mandar", "wa", "sec", h=40)}{btn(x["copiar"], "link", "sec", h=40)}</div>')
     return (f'<div data-k="{x["k"]}" style="border: 1px solid {bd}; background: {bg}; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0;">'
             f'<div style="display: flex; justify-content: space-between; align-items: flex-start;"><span style="width: 40px; height: 40px; border-radius: 10px; background: {"#fff7e6" if falta else GROUND}; '
             f'border: 1px solid {bd}; display: grid; place-items: center; color: {AMB if falta else ACC};">{ic(x["icono"], 20)}</span>'
@@ -87,16 +87,21 @@ def mandar_tel(d):
     # d: pestanas, kit (the same tiles, as rows), favoritos, bodega, equipo, ver_vinos, buzon.
     band_ = p_band(p_title('Recursos'), p_tabs(d['pestanas'], 'Para mandar'), pb=0)
     K = d['kit']
-    fila = lambda x, line: (f'<div data-k="{x["k"]}" style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: {"1px solid " + RULE if line else "0"};">'
-                            f'<span style="width: 40px; height: 40px; border-radius: 10px; border: 1px solid {AMBL if x["falta"] else RULE}; background: {AMBT if x["falta"] else CARD}; display: grid; place-items: center; '
+    # a row: tapping it opens the thing itself (to read, print or download it); WhatsApp sends it. One that is missing says so.
+    fila = lambda x, line: (f'<div data-k="{x["k"]}" style="display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: {"1px solid " + RULE if line else "0"};">'
+                            + (f'<button type="button" data-abrir style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: 0; background: transparent; color: {INK}; text-align: left; padding: 6px 0; min-height: 56px;">' if not x['falta'] else '<div style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 6px 0;">')
+                            + f'<span style="width: 40px; height: 40px; border-radius: 10px; border: 1px solid {AMBL if x["falta"] else RULE}; background: {AMBT if x["falta"] else CARD}; display: grid; place-items: center; '
                             f'color: {AMB if x["falta"] else ACC}; flex: none;">{ic(x["icono"], 20)}</span>'
-                            f'<div style="flex: 1; min-width: 0;"><p style="font-weight: 700; line-height: 1.3;">{x["titulo"]}</p><p style="font-size: 13.5px; color: {AMB if x["falta"] else MUTED}; font-weight: {650 if x["falta"] else 400};">{x["falta"] if x["falta"] else x["sub"]}</p></div>'
+                            f'<span style="flex: 1; min-width: 0; display: block;"><span style="display: block; font-weight: 700; line-height: 1.3;">{x["titulo"]}</span><span style="display: block; font-size: 13.5px; color: {AMB if x["falta"] else MUTED}; font-weight: {650 if x["falta"] else 400};">{x["falta"] if x["falta"] else x["sub"]}</span>'
+                            + ('' if x['falta'] else f'<span style="display: inline-flex; align-items: center; gap: 4px; font-size: 13.5px; font-weight: 650; color: {ACC}; margin-top: 3px;">{ic("abrir", 14)}Abrir</span>')
+                            + '</span>' + ('</div>' if x['falta'] else '</button>')
                             + ('' if x['falta'] else wa_btn('Mandar: ' + x['titulo'])) + '</div>')
     B = d['bodega']; E = d['equipo']
     body = (p_sec('Lo que más se manda', '', ''.join(fila(x, i < len(K) - 1) for i, x in enumerate(K)), 14)
             + p_sec('Los que más se piden', ir(p_link(d['ver_vinos']), '#/recursos/vinos'), ''.join(_favorito(v, True) for v in d['favoritos']))
-            + p_sec('La bodega: para invitar', '', ''.join(f'<div data-k="{k}" style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: {"1px solid " + RULE if j < len(B) - 1 else "0"};">'
-                                                          f'<span style="color: {ACC}; flex: none;">{ic(i, 22)}</span><div style="flex: 1; min-width: 0;"><p style="font-weight: 700;">{t}</p><p style="font-size: 13.5px; color: {MUTED};">{s}</p></div>{wa_btn("Mandar: " + t)}</div>'
+            + p_sec('La bodega: para invitar', '', ''.join(f'<div data-k="{k}" style="display: flex; align-items: center; gap: 10px; padding: 4px 0; border-bottom: {"1px solid " + RULE if j < len(B) - 1 else "0"};">'
+                                                          f'<button type="button" data-abrir style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: 0; background: transparent; color: {INK}; text-align: left; min-height: 56px; padding: 6px 0;">'
+                                                          f'<span style="color: {ACC}; flex: none;">{ic(i, 22)}</span><span style="flex: 1; min-width: 0; display: block;"><span style="display: block; font-weight: 700;">{t}</span><span style="display: block; font-size: 13.5px; color: {MUTED};">{s}</span></span>{ic("abrir", 16, CHEV)}</button>{wa_btn("Mandar: " + t)}</div>'
                                                           for j, (k, i, t, s) in enumerate(B)))
             + p_sec('Para el equipo', '', ''.join(ir(p_row(t, s, line=j < len(E) - 1), a) for j, (t, s, a) in enumerate(E)), 22))
     return 'Recursos', p_top(d['buzon']) + band_ + body + p_foot('Recursos')

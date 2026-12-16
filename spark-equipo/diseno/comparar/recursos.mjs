@@ -6,7 +6,7 @@ const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_mo
 const [dir, rep] = process.argv.slice(2), nav = await pw.chromium.launch(), fallos = [], debe = (ok, que) => { if (!ok) fallos.push(que); };
 await (await import('./filtro.mjs')).parche(nav);
 const abre = async (base, ruta, ancho) => { const p = await nav.newPage({ viewport: { width: ancho, height: 900 } }); p.on('pageerror', (e) => fallos.push('error: ' + String(e).slice(0, 200))); p.setDefaultTimeout(6000);
-  await p.addInitScript(() => { window.open = () => null; }); await p.goto(`${base}#/inicio`); await p.waitForSelector('.marco'); await p.goto(`${base}${ruta}`); await p.waitForTimeout(400); return p; };
+  await p.addInitScript(() => { window.abiertas = []; window.open = (u) => { window.abiertas.push(u); return null; }; }); await p.goto(`${base}#/inicio`); await p.waitForSelector('.marco'); await p.goto(`${base}${ruta}`); await p.waitForTimeout(400); return p; };
 const hash = (p) => p.evaluate(() => decodeURIComponent(location.hash)), w = (p) => p.waitForTimeout(350);
 const hay = async (p, sel, t) => (await p.locator(sel).filter({ hasText: t }).count()) > 0;
 const ancho = (p) => p.evaluate(() => document.documentElement.scrollWidth), boton = (p, t, en = '.marco') => p.locator(`${en} button, ${en} a`).filter({ hasText: new RegExp(t) }).first();
@@ -45,6 +45,11 @@ try {
   await p.locator('.marco nav[aria-label="Secciones"] a').filter({ hasText: 'Recursos' }).click(); await w(p);
   debe(await hash(p) === '#/recursos/mandar' && await hay(p, '.marco', 'Lo que más se manda'), 'phone, rep: the bottom bar leads to what is sent most');
   debe(await hay(p, '.marco', 'Tu tarjeta digital') && await hay(p, '.marco', 'Aglianico Gran Reserva'), 'phone, rep: his own card and the wines asked for most');
+  // a document opens to read or print it, not only to send it
+  await p.locator('.marco [data-k="sommeliers"] button[data-abrir]').click(); await w(p);
+  debe((await p.evaluate(() => window.abiertas)).some((u) => /Presentacion-Sommeliers/.test(u)), 'phone, rep: tapping a document opens it');
+  await p.locator('.marco [data-k="b-visita"] button[data-abrir]').click(); await w(p);
+  debe((await p.evaluate(() => window.abiertas)).some((u) => /opentable/.test(u)), 'phone, rep: the winery\'s rows open too');
   await p.locator('.marco a:has-text("Ver los 19")').first().click(); await w(p); debe(await hash(p) === '#/recursos/vinos', 'phone, rep: the 19 wines');
   await p.locator('.marco button:has-text("Chenin Blanc")').first().click(); await w(p); debe(await hash(p) === '#/recursos/vinos/chenin' && await hay(p, '[role="dialog"]', 'Mandar este vino por WhatsApp'), 'phone, rep: a wine opens its sheet');
   await p.goto(`${rep}#/recursos/materiales`); await w(p); debe(await hay(p, '.marco', 'Promociones'), 'phone, rep: the materials, one tab away');
