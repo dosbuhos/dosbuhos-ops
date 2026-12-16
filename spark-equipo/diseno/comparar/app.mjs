@@ -9,9 +9,15 @@ import { extname, join, normalize } from 'node:path';
 import { comparar } from './compara.mjs';
 const AQUI = new URL('.', import.meta.url).pathname, REF = join(AQUI, '..', 'ref') + '/', PUB = join(AQUI, '..', '..', 'public') + '/';
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml' };
+let MODELO = null; const GUARDADO = [];
 const srv = http.createServer((q, r) => { let rel = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^[/\\]+/, ''); if (!rel || rel.endsWith('/')) rel += 'index.html';
   // DATOS=<file.json>: what /api/data answers, to look at a live screen by hand with an invented model
-  if (rel === 'api/data' && process.env.DATOS) { r.writeHead(200, { 'content-type': 'application/json' }); r.end(readFileSync(process.env.DATOS)); return; }
+  if (rel === 'api/data' && process.env.DATOS) { MODELO = MODELO || JSON.parse(readFileSync(process.env.DATOS, 'utf8')); r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify(MODELO)); return; }
+  // ...and the saves a live screen makes, applied to that invented model the way the worker applies them, so a flow can be walked
+  if (q.method === 'POST' && rel.startsWith('api/') && MODELO) { let c = ''; q.on('data', (d) => { c += d; }); q.on('end', () => { const b = JSON.parse(c || '{}'), t = (MODELO.tareas || []).find((x) => x.id === Number(b.id)); let error = '';
+    if (rel === 'api/tareas/hecha') { if (!t) error = 'No existe esa tarea'; else if (b.deshacer) Object.assign(t, { estado: 'pendiente', hecha_fecha: '', nota: '' }); else if (!String(b.nota || '').trim()) error = 'Escribe qué resultó'; else Object.assign(t, { estado: 'hecha', hecha_fecha: MODELO.hoy, nota: b.nota }); }
+    else if (rel === 'api/admin/tareas' && t && b.prioridad && b.titulo === undefined) t.prioridad = b.prioridad; else error = 'Ruta sin ensayo';
+    GUARDADO.push([rel, b]); r.writeHead(error ? 400 : 200, { 'content-type': 'application/json' }); r.end(JSON.stringify(error ? { error } : { ok: true })); }); return; }
   const f = join(PUB, rel); if (f.startsWith(PUB) && existsSync(f) && statSync(f).isFile()) { r.writeHead(200, { 'content-type': TIPOS[extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(readFileSync(f)); return; }
   r.writeHead(404); r.end(); });
 await new Promise((ok) => srv.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${srv.address().port}/n/`;

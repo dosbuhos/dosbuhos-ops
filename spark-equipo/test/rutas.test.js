@@ -163,3 +163,15 @@ test('weekly roll-up for the meeting', async () => {
   const vacio = resumenSemanal({ m, lunes, hoy: '2026-12-15', puntos: { puntos: [], nota: 'Falta la llave de Claude.' } });
   assert.ok(vacio.html.includes('Falta la llave de Claude.'));
 });
+
+// A task's priority is one of three words, set by Dirección only (the route is under /api/admin/), and the buttons on a task's
+// card change nothing else of it.
+test('the priority of a task: three values, admin only, and nothing else changes', () => {
+  const src = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
+  const i = src.indexOf("if (p === '/api/admin/tareas'"), ruta = src.slice(i, src.indexOf("if (p === '/api/admin/", i + 10));
+  assert.match(ruta, /\['Alta', 'Normal', 'Baja'\]\.includes\(b\.prioridad\) \? b\.prioridad : null/);
+  assert.match(ruta, /b\.id && prioridad && b\.titulo === undefined\) \{ await env\.DB\.prepare\('UPDATE tareas SET prioridad = \? WHERE id = \?'\)/);
+  assert.match(ruta, /prioridad = COALESCE\(\?, prioridad\)/, 'an edit that says nothing of the priority keeps it');
+  const mig = readFileSync(new URL('../migrations/0022_tareas_prioridad.sql', import.meta.url), 'utf8');
+  assert.match(mig, /ADD COLUMN prioridad TEXT NOT NULL DEFAULT 'Normal'/);
+});

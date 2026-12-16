@@ -62,20 +62,6 @@ export function menu(role = 'rep', e0 = false) {
   return [e0 ? 'Menú Más, etapa 0' : 'Menú Más, final', p_sheet('Más', inner, (role === 'rep') ? 330 : 250)];
 }
 
-export function tarea() {
-  const inner = sheet_head('Tarea de Eric · Crecer 2027', 'Nube Baja: propuesta de carta de invierno') + (`<div style="padding: 12px 16px 0; display: flex; flex-direction: column; gap: 16px;">\n<p>Proponer 4 vinos para la carta de invierno, con precio por botella y por copa. Diane revisa antes de enviar.</p>\n<div style="border-top: 1px solid `
-    + `${RULE};">${p_kv('Para cuándo', 'Viernes 18 dic', 'En 2 días', undefined, AMB)}`
-    + `${p_kv('Cuenta', 'Hotel Nube Baja', '<a href="#" style="display: inline-block; padding: 15px 4px; margin: -15px -4px;">Abrir la ficha</a>')}`
-    + `${p_kv('La pidió', 'Eric, el 11 dic', undefined, false)}</div>\n<div>${lab('Prioridad')}${seg_btns(['Alta', 'Normal', 'Baja'], 'Alta')}`
-    + `</div>\n<div><label for="res" style="display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px;">Qué resultó</label>\n<textarea id="res" rows="3" placeholder="Lo que hiciste y en qué quedó" style="width: 100%; border: 1px solid `
-    + `${FIELD}; border-radius: 10px; background: ${GROUND}; padding: 10px 12px; font: inherit; color: ${INK}`
-    + `; resize: none;"></textarea></div>\n<div style="display: flex; flex-direction: column; gap: 8px;"><div style="display: flex;">`
-    + `${btn('Registrar contacto con Nube Baja', 'plus', 'sec', true)}</div><div style="display: flex;">${btn('Cambiar fecha', 'cal', 'sec', true)}`
-    + `</div></div>\n</div>\n<div style="margin-top: auto; padding: 14px 16px 18px;"><div style="display: flex; border-top: 1px solid ${RULE}`
-    + `; padding-top: 14px;">${btn('Marcar hecha', 'check', 'pri', true, 52)}</div></div>`);
-  return ['Tarea abierta, final', p_sheet('Tarea', inner)];
-}
-
 export function seguimiento() {
   const band = p_band([p_tabs(CT, 'Seguimiento'), p_stats(p_stat('Vencidas', '3', 'La semana pasada: 2. La más vieja: 9 días.', undefined, undefined, 'r', true) + p_stat('Sin próxima fecha', '2', 'Cuentan para la regla del lunes.', undefined, undefined, 'a') + p_stat('Seguimientos a tiempo en diciembre', '88%', 'Noviembre: 79%.', 88))]);
   const chips = p_chips([['Vencidas', 3, RED], ['Al día', 21, GRN], ['Sin fecha', 2, AMB], ['Principales', 15, MUTED], ['Todas', 26, MUTED]], 'Vencidas');

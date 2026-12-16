@@ -4,7 +4,7 @@ import fp2, fd2, fd, fe, fq, fc, ff, fs, fv
 
 PHONES = {
     'f_p_inicio': lambda: fp2.inicio(), 'f_p_inicio_ok': lambda: fp2.inicio(clear=True), 'f_p_menu': lambda: fp2.menu(),
-    'f_p_tareas': lambda: fv.tareas_tel(), 'f_p_tarea': lambda: fp2.tarea(),
+    'f_p_tareas': lambda: fv.tareas_tel(), 'f_p_tarea': lambda: fv.tarea_tel(),
     'f_p_seg': lambda: fp2.seguimiento(), 'f_p_ficha': lambda: fp2.ficha(), 'f_p_ficha_ok': lambda: fp2.ficha(saved=True),
     'f_p_regmenu': lambda: fp2.registrar_menu(), 'f_p_reg': lambda: fp2.registrar(), 'f_p_reg_err': lambda: fp2.registrar(error=True),
     'f_p_comova': lambda: fp2.como_va(), 'f_p_directorio': lambda: fp2.directorio(), 'f_p_ventas': lambda: fp2.ventas(), 'f_p_kpis': lambda: fp2.kpis(),

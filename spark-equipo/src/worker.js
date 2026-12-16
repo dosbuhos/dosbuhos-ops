@@ -432,14 +432,17 @@ export default {
     if (p === '/api/admin/tareas' && request.method === 'POST') {
       const b = await cuerpo();
       if (b.borrar) { await env.DB.prepare('DELETE FROM tareas WHERE id = ?').bind(Number(b.borrar) || 0).run(); return json({ ok: true }); }
+      const prioridad = ['Alta', 'Normal', 'Baja'].includes(b.prioridad) ? b.prioridad : null;
+      // Only the priority of a task that exists: the three buttons on its card.
+      if (b.id && prioridad && b.titulo === undefined) { await env.DB.prepare('UPDATE tareas SET prioridad = ? WHERE id = ?').bind(prioridad, Number(b.id)).run(); return json({ ok: true }); }
       const persona = GENTE.includes(b.persona) ? b.persona : null, titulo = txt(b.titulo, 300), vence = /^\d{4}-\d{2}-\d{2}$/.test(b.vence || '') ? b.vence : null;
       if (!persona || !titulo || !vence) return json({ error: 'Falta a quién, qué o para cuándo' }, 400);
       const v = [persona, titulo, txt(b.detalle, 1000) || '', txt(b.cuenta, 200) || '', txt(b.lote, 100) || '', vence];
-      if (b.id) await env.DB.prepare('UPDATE tareas SET persona = ?, titulo = ?, detalle = ?, cuenta = ?, lote = ?, vence = ? WHERE id = ?').bind(...v, Number(b.id)).run();
+      if (b.id) await env.DB.prepare('UPDATE tareas SET persona = ?, titulo = ?, detalle = ?, cuenta = ?, lote = ?, vence = ?, prioridad = COALESCE(?, prioridad) WHERE id = ?').bind(...v, prioridad, Number(b.id)).run();
       else {
         // From a lead (Prospectos → Leads entrantes): the task keeps the conversation, and Pulso notes who has it.
         const lead = /^(cb|gm|mn):[\w:@.-]{1,200}$/.test(b.lead || '') ? b.lead : '';
-        await env.DB.prepare('INSERT INTO tareas (persona, titulo, detalle, cuenta, lote, vence, creada_por, creada, lead) VALUES (?,?,?,?,?,?,?,?,?)').bind(...v, yo.nombre || yo.email, HOY, lead).run();
+        await env.DB.prepare('INSERT INTO tareas (persona, titulo, detalle, cuenta, lote, vence, creada_por, creada, lead, prioridad) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(...v, yo.nombre || yo.email, HOY, lead, prioridad || 'Normal').run();
         if (lead) await anotarEnPulso(env, lead, { nota: `Tarea en Spark para ${persona}, para el ${vence}: ${titulo}`, quien: yo.nombre || yo.email }).catch(() => {});
       }
       return json({ ok: true });

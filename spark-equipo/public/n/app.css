@@ -8,9 +8,7 @@ html.vista.comp #app > .marco { min-width: 1024px; }
 @media (min-width: 900px) { html.vista.lista #app { max-width: 760px; } }
 
 /* the strip over a sample screen */
-.tira { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 16px 0 6px; background: #261f1a; color: #c9c4b7; font: 600 13.5px/1.2 Archivo, 'Helvetica Neue', Arial, sans-serif; border-bottom: 1px solid #5c5b57; }
-.tira a { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 10px 0 4px; color: #f1ecdf; text-decoration: none; font-weight: 650; }
-.tira a:hover { color: #fff; }
+.tira { min-height: 28px; padding: 5px 16px; background: #261f1a; color: #c9c4b7; font: 600 12.5px/1.35 Archivo, 'Helvetica Neue', Arial, sans-serif; border-bottom: 1px solid #5c5b57; text-align: center; }
 
 /* the list of screens */
 .gal-top { background: #261f1a; color: #f1ecdf; display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 16px; }

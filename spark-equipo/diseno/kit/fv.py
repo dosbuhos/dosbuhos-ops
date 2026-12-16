@@ -3,6 +3,7 @@
 # from /api/data (public/n/paginas.js) it is the live screen.
 from fl import *
 from fp import camp
+from phone import seg_btns, lab
 from desk import band, split, table, tr, card, nm
 from fd import pg, filt, hint, mut, sbtn
 from fs import card_vacia
@@ -88,6 +89,8 @@ TAREAS_COMP = {
               'detalle': 'Proponer a Norvin una cata en enero para 8 grupos de restaurantes de San Pedro, con muestras de nuestra parte.',
               'aviso': ['r', 'Vencida', 'Era para el lunes 14', 'Último contacto de Carlos con Norvin: ayer, llamada. "Acepta la cata; propone el 21 de enero."'],
               'prioridad': 'Alta', 'principal': 'Marcar hecha',
+              # admin: may set the priority, the date and the text; cuenta: the task names an account; cierre: None, or the note being written to close it
+              'admin': True, 'cuenta': True, 'cierre': None,
               'notas': [['Carlos, ayer:', 'Norvin confirma interés; falta lista de restaurantes y fecha.']]},
 }
 AVISO = {'r': (REDT, REDL, RED), 'a': (AMBT, AMBL, AMB), 'g': (GRNT, GRNL, GRN), 'n': ('#ebe6da', RULE, MUTED)}
@@ -115,11 +118,60 @@ def tareas_comp(d=TAREAS_COMP):
     partes.append(f'<div style="padding: 12px 14px; border-radius: 12px; background: {fondo}; border: 1px solid {borde};"><div style="display: flex; justify-content: space-between; gap: 8px;">'
                   f'<span style="font-size: 13px; font-weight: 700; color: {tinta};">{F["aviso"][1]}</span>{chip(F["aviso"][2], F["aviso"][0])}</div>'
                   + (f'\n<p style="margin-top: 6px;">{F["aviso"][3]}</p>' if F['aviso'][3] else '') + '</div>')
-    partes.append(f'<div><p style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">Prioridad</p><div style="display: flex; gap: 8px;">'
-                  + ''.join(sbtn(p, p == F['prioridad']) for p in ['Alta', 'Normal', 'Baja']) + '</div></div>')
-    partes.append(f'<div style="display: flex; flex-direction: column; gap: 8px;"><div style="display: flex;">{btn(F["principal"], "check", "pri", True)}</div>\n'
-                  f'<div style="display: flex; flex-wrap: wrap; gap: 6px;">{sbtn("Registrar contacto", icon="plus")}{sbtn("Cambiar fecha", icon="cal")}{sbtn("Editar")}</div></div>')
+    partes.append(f'<div><p style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">Prioridad</p>'
+                  + ('<div style="display: flex; gap: 8px;">' + ''.join(sbtn(p, p == F['prioridad']) for p in ['Alta', 'Normal', 'Baja']) + '</div>' if F['admin'] else f'<p>{F["prioridad"]}</p>') + '</div>')
+    if F['cierre'] is not None:      # closing the task: what came of it, in the place of the buttons
+        partes.append(f'<div><label for="res" style="display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px;">Qué resultó</label>\n'
+                      f'<textarea id="res" rows="3" placeholder="Lo que hiciste y en qué quedó" style="width: 100%; border: 1px solid {FIELD}; border-radius: 10px; background: {GROUND}; padding: 10px 12px; font: inherit; color: {INK}; resize: none;">{F["cierre"]["nota"]}</textarea>'
+                      + (f'<p role="alert" style="font-size: 13px; color: {RED}; margin-top: 6px;">{F["cierre"]["error"]}</p>' if F['cierre']['error'] else '') + '</div>')
+        partes.append(f'<div style="display: flex; gap: 8px;">{btn("Marcar hecha", "check", "pri", True)}{btn("Cancelar", None, "sec")}</div>')
+    else:
+        otros = ([sbtn('Registrar contacto', icon='plus')] if F['cuenta'] else []) + ([sbtn('Cambiar fecha', icon='cal'), sbtn('Editar')] if F['admin'] else [])
+        principal = btn(F['principal'], None, 'sec', True) if F['principal'] == 'Reabrir' else btn(F['principal'], 'check', 'pri', True)
+        partes.append(f'<div style="display: flex; flex-direction: column; gap: 8px;"><div style="display: flex;">{principal}</div>'
+                      + (f'\n<div style="display: flex; flex-wrap: wrap; gap: 6px;">{"".join(otros)}</div>' if otros else '') + '</div>')
     if F['notas']:
         partes.append(f'<div style="border-top: 1px solid {RULE}; padding-top: 12px;"><p style="font-size: 13px; color: {MUTED}; font-weight: 650;">Notas</p>\n'
                       + '\n'.join(f'<p style="font-size: 14.5px; margin-top: 4px;"><b>{a}</b> {t}</p>' for a, t in F['notas']) + '</div>')
     return pg('Tareas de Dirección, final', 'Inicio', b, split(left, card('\n'.join(partes))), d['buzon'], d['quien'])
+
+
+# ---------------- A task, phone sheet ----------------
+TAREA_TEL = {
+    'antes': 'Tarea de Eric · Crecer 2027', 'titulo': 'Nube Baja: propuesta de carta de invierno',
+    'detalle': 'Proponer 4 vinos para la carta de invierno, con precio por botella y por copa. Diane revisa antes de enviar.',
+    'cuando': ['Viernes 18 dic', 'En 2 días', 'a'],      # the date, how far it is, the tone of that ('a', 'r' or '')
+    'cuenta': 'Hotel Nube Baja', 'cuenta_corta': 'Nube Baja', 'pidio': 'Eric, el 11 dic',
+    # admin: may set the priority and the date; hecha: the task is closed (nota then is what came of it); error: under the note
+    'prioridad': 'Alta', 'admin': True, 'hecha': False, 'nota': '', 'error': '',
+}
+SUBTONO = {'a': AMB, 'r': RED, 'g': GRN, '': MUTED}
+
+
+def tarea_tel(d=TAREA_TEL):
+    kv = p_kv('Para cuándo', d['cuando'][0], d['cuando'][1], sub_color=SUBTONO[d['cuando'][2]])
+    if d['cuenta']:
+        kv += p_kv('Cuenta', d['cuenta'], '<a href="#" style="display: inline-block; padding: 15px 4px; margin: -15px -4px;">Abrir la ficha</a>')
+    if not d['admin']:
+        kv += p_kv('Prioridad', d['prioridad'])
+    kv += p_kv('La pidió', d['pidio'], line=False)
+    L = ['<div style="padding: 12px 16px 0; display: flex; flex-direction: column; gap: 16px;">']
+    if d['detalle']:
+        L.append(f'<p>{d["detalle"]}</p>')
+    L.append(f'<div style="border-top: 1px solid {RULE};">{kv}</div>')
+    if d['admin']:
+        L.append(f'<div>{lab("Prioridad")}{seg_btns(["Alta", "Normal", "Baja"], d["prioridad"])}</div>')
+    if d['hecha']:
+        L.append(f'<div><p style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">Qué resultó</p><p>{d["nota"]}</p></div>')
+    else:
+        L.append('<div><label for="res" style="display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px;">Qué resultó</label>')
+        L.append(f'<textarea id="res" rows="3" placeholder="Lo que hiciste y en qué quedó" style="width: 100%; border: 1px solid {FIELD}; border-radius: 10px; background: {GROUND}; padding: 10px 12px; font: inherit; color: {INK}; resize: none;">{d["nota"]}</textarea>'
+                 + (f'<p role="alert" style="font-size: 13px; color: {RED}; margin-top: 6px;">{d["error"]}</p>' if d['error'] else '') + '</div>')
+    otros = ([f'<div style="display: flex;">{btn("Registrar contacto con " + d["cuenta_corta"], "plus", "sec", True)}</div>'] if d['cuenta'] and not d['hecha'] else []) + (
+        [f'<div style="display: flex;">{btn("Cambiar fecha", "cal", "sec", True)}</div>'] if d['admin'] and not d['hecha'] else [])
+    if otros:
+        L.append(f'<div style="display: flex; flex-direction: column; gap: 8px;">{"".join(otros)}</div>')
+    L.append('</div>')
+    principal = btn('Reabrir', None, 'sec', True, 52) if d['hecha'] else btn('Marcar hecha', 'check', 'pri', True, 52)
+    L.append(f'<div style="margin-top: auto; padding: 14px 16px 18px;"><div style="display: flex; border-top: 1px solid {RULE}; padding-top: 14px;">{principal}</div></div>')
+    return 'Tarea abierta, final', p_sheet('Tarea', sheet_head(d['antes'], d['titulo']) + '\n'.join(L))

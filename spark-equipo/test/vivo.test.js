@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buzon, corta, dias, esc, fechaCorta, haceCuanto, masDias, quien, tareasComp, tareasTel } from '../public/n/vivo.js';
-import { tareas_comp, tareas_tel, TAREAS_COMP, TAREAS_TEL } from '../public/n/kit/fv.js';
+import { buzon, corta, dias, esc, fechaCorta, haceCuanto, masDias, pidio, quien, tareaTel, tareasComp, tareasTel } from '../public/n/vivo.js';
+import { tarea_tel, tareas_comp, tareas_tel, TAREA_TEL, TAREAS_COMP, TAREAS_TEL } from '../public/n/kit/fv.js';
 
 // What the app reads from /api/data, turned into what a screen of the kit takes. The tasks here are invented.
 const t = (id, persona, vence, mas = {}) => ({ id, persona, titulo: `Tarea ${id}`, detalle: '', cuenta: '', lote: '', vence, estado: 'pendiente', nota: '', hecha_fecha: '', creada_por: 'Eric', ...mas });
@@ -83,4 +83,26 @@ test('the computer screen fed the sample is its frame, and stands on real shapes
   const m = { ...D(DIR, T), contactos: [] };
   for (const est of [{}, { elegida: null }, { estado: 'Hechas' }, { estado: 'Alta' }, { persona: 'Daniel' }]) assert.ok(tareas_comp(tareasComp(m, est)).includes('</main>'));
   assert.ok(tareas_comp(tareasComp(m)).includes('data-k="8"') && tareas_comp(tareasComp(m, { elegida: null })).includes('Ninguna tarea elegida'));
+});
+
+test('one task on the phone, and closing a task on the computer', () => {
+  const T2 = T.map((x) => (x.id === 3 ? { ...x, cuenta: 'Hotel de nombre muy largo en el centro', lote: 'Crecer 2027', creada: '2026-12-11', creada_por: 'Tito Alba', prioridad: 'Alta', detalle: 'Uno\nDos' } : x));
+  const rep = tareaTel(D(REP, T2), 3), dir = tareaTel(D(DIR, T2), 3, { nota: 'A <medias>', error: 'Escribe qué resultó.' });
+  assert.deepEqual([rep.antes, rep.cuando, rep.pidio, rep.prioridad, rep.admin, rep.hecha], ['Tarea de Eric · Crecer 2027', ['Viernes 18 dic', 'En 2 días', 'a'], 'Eric, el 11 dic', 'Alta', false, false]);
+  assert.deepEqual([dir.antes, dir.admin, dir.nota, dir.error, dir.cuenta_corta], ['Tarea de José Luis · Crecer 2027', true, 'A &lt;medias&gt;', 'Escribe qué resultó.', 'Hotel de nombre muy…']);
+  assert.equal(tareaTel(D(REP, T2), 8), null, 'a rep does not open the task of another');
+  assert.deepEqual(tareaTel(D(REP, T2), 1).cuando, ['Lunes 14 dic', 'Vencida hace 2 días', 'r']); assert.deepEqual(tareaTel(D(REP, T2), 10).cuando, ['Martes 8 dic', 'Hecha el viernes 11', 'a']);
+  const hr = tarea_tel(rep)[1], hd = tarea_tel(dir)[1], hh = tarea_tel(tareaTel(D(REP, T2), 10))[1];
+  assert.ok(!hr.includes('aria-pressed') && hr.includes('>Prioridad<') && !hr.includes('Cambiar fecha'), 'a rep reads the priority and the date, he does not set them');
+  assert.ok(hd.includes('aria-pressed') && hd.includes('Cambiar fecha') && hd.includes('role="alert"') && hd.includes('Uno<br>Dos'));
+  assert.ok(hh.includes('Reabrir') && !hh.includes('<textarea') && hh.includes('Tarde'));
+  assert.equal(tarea_tel(TAREA_TEL)[1], tarea_tel()[1]);
+  const m = { ...D(DIR, T2), contactos: [] }, c = tareasComp(m, { elegida: 3, cierre: true, nota: 'x', error: '' }).ficha;
+  assert.deepEqual([c.cierre, c.admin, c.cuenta], [{ nota: 'x', error: '' }, true, true]);
+  const html = tareas_comp(tareasComp(m, { elegida: 3, cierre: true }));
+  assert.ok(html.includes('<textarea id="res"') && html.includes('Cancelar') && !html.includes('Cambiar fecha'));
+  assert.equal(tareasComp(m, { estado: 'Hechas', elegida: 10, cierre: true }).ficha.cierre, null, 'a closed task is not closed again');
+  assert.ok(!tareas_comp(tareasComp({ ...m, yo: REP }, { elegida: 3 })).includes('Editar'), 'a rep cannot edit');
+  assert.equal(tareasComp(m, { elegida: 2 }).ficha.aviso[2], 'Miércoles 16');
+  assert.deepEqual(['Tito Alba', 'Eric Maycotte', 'Carlos Tapia', ''].map(pidio), ['Eric', 'Eric', 'Carlos', 'Dirección']);
 });

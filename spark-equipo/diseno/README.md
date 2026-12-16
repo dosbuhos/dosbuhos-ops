@@ -53,7 +53,7 @@ truth of an empty list) and `public/n/kit/datos.js` (the state outlines and the 
 `/n/` lands on today's app. Its routes:
 
 - `#/` opens Inicio of the sample, on the phone or on the computer;
-- `#/pantallas` the list of screens;
+- `#/pantallas` the list of screens (not linked from the app: it is for whoever builds it);
 - `#/ver/<frame>` one screen as the app shows it. The bar, the page tabs, the plus, the "Más" sheet, the Registrar sheet
   and the choices of a page lead from one sample screen to the next (`public/n/ruta.js`: each frame says where it stands
   in `marcos.json`, read from its own markup by `kit/exporta.py`). The rest of a sample screen does nothing yet;
@@ -70,8 +70,10 @@ recipe, screen by screen:
 4. Look at it with an invented model (`DATOS=<file.json> SERVIR=1 node comparar/app.mjs`), then live with real data, and
    compare its numbers with today's app.
 
-Wired so far: Tareas (`#/tareas`), on the phone and on the computer, read only: its filters and the choice of a task
-work, its buttons do not save yet. Everything else is still the canvas sample.
+Wired so far: Tareas (`#/tareas`, and `#/tareas/<id>` with a task open), on the phone and on the computer: its filters,
+closing a task with its note, reopening it and its priority (migration 0022). `comparar/tareas.mjs` walks those flows on
+an invented model. Still to wire there: adding and editing a task, its date, and Registrar contacto from a task.
+Everything else is still the canvas sample.
 
 ## Known debts
 

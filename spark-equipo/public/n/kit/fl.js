@@ -206,13 +206,16 @@ export function d_top(active, buzon = 4, quien = 'Eric · Dirección') {
     + `style="min-height: 60px; display: inline-flex; align-items: center; padding: 0 2px; border-bottom: 3px solid `
     + `${(n === active) ? BANDTXT : 'transparent'}; color: ${(n === active) ? BANDTXT : '#b9b2a4'}; font-weight: ${(n === active) ? 700 : 550}`
     + `; text-decoration: none; white-space: nowrap;">${n}</a>`).join('');
+  const ini = quien.split(' · ')[0].split(' ').slice(0, 2).filter((w) => w).map((w) => w[0]).join('').toUpperCase();
+  const cuenta = `<button type="button" aria-label="Cuenta: ${quien}" title="${quien}`
+    + `" style="width: 44px; height: 44px; border: 0; background: transparent; display: grid; place-items: center; border-radius: 10px;"><span style="width: 34px; height: 34px; border-radius: 50%; border: 1px solid #6b6862; color: `
+    + `${BANDTXT}; font-size: 13.5px; font-weight: 700; display: grid; place-items: center;">${ini}</span></button>`;
   return `<header style="background: ${TOP}; color: ${BANDTXT}`
     + `; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 28px; padding: 0 24px; min-height: 60px;">${logo(22)}`
     + `<nav style="display: flex; gap: 22px; flex: 1; overflow-x: auto;">${nav}</nav><div style="display: flex; align-items: center; gap: 6px;">`
-    + `${icon_btn('search', 'Buscar cuenta o material')}${icon_btn('bell', 'Buzón', buzon)}`
-    + `<button type="button" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 0; background: ${ACC}`
-    + `; color: #fff; font-weight: 650; display: inline-flex; align-items: center; gap: 6px;">${ic('plus', 18)}`
-    + `Registrar</button><span style="margin-left: 8px; font-size: 13.5px; color: #b9b2a4; white-space: nowrap;">${quien}</span></div></header>`;
+    + `${icon_btn('search', 'Buscar cuenta o material')}${icon_btn('bell', 'Buzón', buzon)}${cuenta}`
+    + `<button type="button" style="min-height: 44px; margin-left: 6px; padding: 0 14px; border-radius: 10px; border: 0; background: ${ACC}`
+    + `; color: #fff; font-weight: 650; display: inline-flex; align-items: center; gap: 6px;">${ic('plus', 18)}Registrar</button></div></header>`;
 }
 
 export function d_stat(label, value, sub, pct = null, pace = null, color = ROSE, link = null, tone = null) {

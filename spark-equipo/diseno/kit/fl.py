@@ -265,12 +265,17 @@ def d_top(active, buzon=4, quien='Eric · Dirección'):
         f'<a href="#" {"aria-current=\"page\" " if n == active else ""}style="min-height: 60px; display: inline-flex; align-items: center; '
         f'padding: 0 2px; border-bottom: 3px solid {BANDTXT if n == active else "transparent"}; color: {BANDTXT if n == active else "#b9b2a4"}; '
         f'font-weight: {700 if n == active else 550}; text-decoration: none; white-space: nowrap;">{n}</a>' for n in NAV)
+    # Who is signed in is a small round button with the initials, left of Registrar: the main action stays flush right, in the
+    # same place for everyone, whatever the length of a name (Eric, 15 Dec). The name and the role are its label and its title.
+    ini = ''.join(w[0] for w in quien.split(' · ')[0].split(' ')[:2] if w).upper()
+    cuenta = (f'<button type="button" aria-label="Cuenta: {quien}" title="{quien}" style="width: 44px; height: 44px; border: 0; background: transparent; display: grid; '
+              f'place-items: center; border-radius: 10px;"><span style="width: 34px; height: 34px; border-radius: 50%; border: 1px solid #6b6862; color: {BANDTXT}; '
+              f'font-size: 13.5px; font-weight: 700; display: grid; place-items: center;">{ini}</span></button>')
     return (f'<header style="background: {TOP}; color: {BANDTXT}; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 28px; padding: 0 24px; min-height: 60px;">'
             f'{logo(22)}<nav style="display: flex; gap: 22px; flex: 1; overflow-x: auto;">{nav}</nav>'
-            f'<div style="display: flex; align-items: center; gap: 6px;">{icon_btn("search", "Buscar cuenta o material")}{icon_btn("bell", "Buzón", buzon)}'
-            f'<button type="button" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 0; background: {ACC}; color: #fff; '
-            f'font-weight: 650; display: inline-flex; align-items: center; gap: 6px;">{ic("plus", 18)}Registrar</button>'
-            f'<span style="margin-left: 8px; font-size: 13.5px; color: #b9b2a4; white-space: nowrap;">{quien}</span></div></header>')
+            f'<div style="display: flex; align-items: center; gap: 6px;">{icon_btn("search", "Buscar cuenta o material")}{icon_btn("bell", "Buzón", buzon)}{cuenta}'
+            f'<button type="button" style="min-height: 44px; margin-left: 6px; padding: 0 14px; border-radius: 10px; border: 0; background: {ACC}; color: #fff; '
+            f'font-weight: 650; display: inline-flex; align-items: center; gap: 6px;">{ic("plus", 18)}Registrar</button></div></header>')
 
 
 def d_stat(label, value, sub, pct=None, pace=None, color=ROSE, link=None, tone=None):
