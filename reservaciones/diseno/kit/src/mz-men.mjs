@@ -81,6 +81,17 @@ const msg = (quien, t, nos) => `<div class="zf-m${nos ? ' zf-m-n' : ''}"><span c
 const CH = { tarde: ['c-mal', 'equis', 'Sin respuesta'], nueva: ['c-gr', 'reloj', 'Por atender'], denuevo: ['c-mal', 'chat', 'Escribió de nuevo'], contactado: ['c-pr', 'punto', 'Contactado'], propuesta: ['c-pr', 'punto', 'Propuesta enviada'],
   seguimiento: ['c-pr', 'punto', 'En seguimiento'], ganada: ['c-ok', 'palomita', 'Ganada'], perdida: ['c-gr', 'prohibido', 'Perdida'], resuelta: ['c-gr', 'palomita', 'Resuelta'], ignorada: ['c-gr', 'prohibido', 'Ignorada'] };
 const ICB = { wa: 'chat', tel: 'tel', canal: 'externo', correo: 'correo' };
+// The reply, in the app: written in place or by Claude with what Tito knows, kept by itself, and sent the way the
+// person wrote (WhatsApp with the text in it, the email's own thread, Meta's inbox). The frames have none.
+const respuestaConv = (x, { pc, bt, tam }) => { const R = x.respuesta, P = R.principal;
+  const otros = [R.texto ? 'Otra versión' : 'Escribir con Claude', ...(P && P.tipo !== 'copiar' ? ['Copiar'] : []), ...(R.llamar ? ['Llamar'] : [])];
+  return `<div style="display: flex; flex-direction: column; gap: 8px">
+    <div class="zf-fila"><span class="eti">Respuesta</span><span class="sm mut">Se guarda sola</span></div>
+    <div class="zf-area">${esc(R.texto || '')}</div>${P ? `
+    <div class="fila-bt"><button class="${bt} bt-p" type="button">${IC2[ICB[P.tipo] || 'copiar'] ? IC2[ICB[P.tipo] || 'copiar'](tam) : ''}${esc(P.texto)}</button></div>` : ''}
+    <div class="fila-bt">${otros.map((t) => `<button class="${bt}" type="button">${t === 'Llamar' ? IC2.tel(tam) : ''}${t}</button>`).join('')}</div>
+  </div>
+  ${R.nota ? `<p class="sm mut" style="margin-top: -8px">${esc(R.nota)}</p>` : ''}`; };
 export const tarjetaConv = (x, { pc = true } = {}) => { const [cls, ico, t] = CH[x.st] || CH.nueva, tam = pc ? 16 : 17, bt = `bt${pc ? ' bt-d' : ''} bt-x`, ir = pc ? '' : ' style="display: inline-flex; align-items: center; min-height: 44px"';
   const boton = (b, p) => `<button class="${bt}${p ? ' bt-p' : ''}" type="button">${IC2[ICB[b.tipo] || 'externo'](tam)}${esc(b.texto)}</button>`;
   const [b0, ...bs] = x.botones || [];
@@ -89,7 +100,7 @@ export const tarjetaConv = (x, { pc = true } = {}) => { const [cls, ico, t] = CH
   <h2 class="dsp fi-nom">${esc(x.nombre)}</h2>
   <div class="fi-meta"><span class="kd"><span class="kd-s" style="background: ${(EQ[x.eq] || EQ.otros)[1]}"></span>${esc(x.tema)}</span>${(x.meta || []).join('')}</div>
   ${x.alerta ? `<div class="fi-ur"><span class="fi-ur-i">${IC2.alerta(18)}</span><p>${x.alerta}</p></div>\n  ` : ''}${x.quiere ? `<p class="zf-q">${esc(x.quiere)}</p>` : ''}
-  ${b0 ? `<div style="display: flex; flex-direction: column; gap: 8px">
+  ${x.respuesta ? respuestaConv(x, { pc, bt, tam }) : b0 ? `<div style="display: flex; flex-direction: column; gap: 8px">
     <div class="fila-bt">${boton(b0, true)}</div>${bs.length ? `
     <div class="fila-bt">${bs.map((b) => boton(b)).join('')}</div>` : ''}
   </div>

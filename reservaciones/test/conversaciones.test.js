@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { propia } from './d1.js';
 import { normalizar, leerChats } from '../src/chatbase.js';
 import { leerCalificaciones } from '../src/calificar.js';
-import { guardar, calificarPendientes, sincronizarConversaciones, reporte, detalle, marcarAtendida, QUIETA_MS } from '../src/conversaciones.js';
+import { guardar, calificarPendientes, sincronizarConversaciones, reporte, detalle, marcarAtendida, QUIETA_MS, borradorConversacion, guardarBorrador } from '../src/conversaciones.js';
 
 const AHORA = Date.parse('2026-12-05T22:00:00Z');
 const seg = (ms) => Math.floor(ms / 1000);
@@ -405,4 +405,22 @@ test('handing out with a stage: Contactado keeps it on the person\'s list, Resue
   const a = await detalle(env, 'cb:p1'), b = await detalle(env, 'cb:p2');
   assert.deepEqual([a.asignado, a.estado, a.atiende], ['diana', 'contactado', 'Eric']);
   assert.deepEqual([b.asignado, b.estado], ['diana', 'resuelto']);
+});
+
+test('a reply is written with what Tito knows, kept, and a person can change it', async () => {
+  const { d1 } = propia(), env = { DB: d1, ANTHROPIC_API_KEY: 'k', CHATBASE_API_KEY: 'c', CHATBASE_AGENT_ID: 'ag' };
+  await guardar(d1, [normalizar(exportada('r'))]);
+  const pedidos = [];
+  const fetcher = async (u, o) => { pedidos.push([u, JSON.parse(o.body)]);
+    if (u.includes('chatbase')) return new Response(JSON.stringify({ data: { role: 'assistant', parts: [{ type: 'text', text: 'Hay carta a la carta; reserva en https://ot.example/mesa' }] } }));
+    return new Response(JSON.stringify({ content: [{ type: 'tool_use', name: 'respuesta', input: { texto: 'Hola Ana: sí tenemos carta. https://ot.example/mesa\n\nSaludos,\nEquipo Dos Búhos' } }] })); };
+  const id = (await d1.prepare('SELECT id FROM conversaciones').first()).id;
+  const t = await borradorConversacion(env, id, AHORA, fetcher);
+  assert.match(t, /^Hola Ana/); assert.equal((await detalle(env, id)).borrador, t);
+  // Tito was asked as the team, with stream off, and his answer reached Claude with our public links
+  const [uT, bT] = pedidos[0], [, bC] = pedidos[1];
+  assert.match(uT, /\/agents\/ag\/chat$/); assert.equal(bT.stream, false); assert.match(bT.message, /Consulta interna del equipo/);
+  assert.match(bC.messages[0].content, /carta a la carta/); assert.match(bC.messages[0].content, /opentable\.com\.mx/); assert.match(bC.system, /Nunca inventes precios/);
+  assert.ok(await guardarBorrador(env, id, 'Hola Ana, escrito a mano.', AHORA + 1)); assert.equal((await detalle(env, id)).borrador, 'Hola Ana, escrito a mano.');
+  assert.equal(await guardarBorrador(env, 'no-existe', 'x', AHORA), false);
 });

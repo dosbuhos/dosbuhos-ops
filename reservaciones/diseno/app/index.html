@@ -20,6 +20,10 @@
    aside while a reply or a field is being typed, when the keyboard is up. */
 /* a row or card of a list opens what it shows: the hand, not the text cursor */
 #app [role="list"] [data-id], #app [role="listitem"][data-id] { cursor: pointer; }
+/* a card's long words (links in a message, an email address) break instead of pushing the card off the page */
+#app :is(aside, section[role="dialog"]) :is([class$="-zf-b"], [class*="-zf-b "], [class*="-zf-area"], [role="textbox"]) { overflow-wrap: anywhere; }
+/* the reply being written: an empty box says what goes in it */
+#app [role="textbox"][data-vacia]:empty::before { content: attr(data-ph); color: #6d675e; }
 /* barra fija */
 nav[aria-label="Secciones"]:has(svg) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 body:has(nav[aria-label="Secciones"] svg) { padding-bottom: calc(65px + env(safe-area-inset-bottom)); }

@@ -1,6 +1,6 @@
 // Tito Alba's conversations from Chatbase (API v2). Only the export endpoint returns every source (widget, Instagram,
 // Messenger, WhatsApp); the list endpoints return API-created conversations only, so this reads the export.
-// Read-only: nothing here writes to Chatbase.
+// Read-only but for preguntarTito, which asks Tito a question from the team (an API conversation the sync leaves out).
 
 const BASE = 'https://www.chatbase.co/api/v2';
 /** Test and preview chats (dashboard and API): not guests. */
@@ -71,5 +71,24 @@ export async function instruccionesTito(env, fetcher = fetch) {
     if (!r.ok) return '';
     const j = await r.json();
     return String(j.instructions || j.data?.instructions || '').slice(0, 14000);
+  } catch { return ''; }
+}
+
+/**
+ * Asks Tito, as the team, what he knows for a guest's question. His answer comes from his own knowledge in Chatbase
+ * (menus, prices, hours, policies, links), the one place it is kept up to date, so Pulso's drafts say what he says.
+ * It is a conversation from the API, which the sync leaves out as not a guest. '' when it cannot.
+ */
+export async function preguntarTito(env, mensaje, fetcher = fetch) {
+  const key = await secreto(env.CHATBASE_API_KEY), agente = env.CHATBASE_AGENT_ID;
+  if (!key || !agente) return '';
+  try {
+    const r = await fetcher(`${BASE}/agents/${encodeURIComponent(agente)}/chat`, { method: 'POST',
+      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ message: String(mensaje).slice(0, 4000), stream: false, userId: 'pulso-borradores' }) });
+    if (!r.ok) return '';
+    const j = await r.json(), d = j.data || j;
+    const t = Array.isArray(d.parts) ? d.parts.filter((x) => x && x.type === 'text').map((x) => x.text).join('\n') : String(d.text || d.content || '');
+    return t.trim().slice(0, 6000);
   } catch { return ''; }
 }

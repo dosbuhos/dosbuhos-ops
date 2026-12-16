@@ -14,6 +14,7 @@
 //   POST /api/conversacion/asignado          {id, asignado: luis|melanie|... or ''} whose list it is on
 //   POST /api/conversacion/ruta              {id, accion: equipo|persona|atendida|ignorar|unir, equipo?, persona?, con?, estado?}: where a new one goes
 //   POST /api/conversacion/valor             {id, valor}: a person sets the deal value (pesos); the estimator leaves it alone
+//   POST /api/conversacion/borrador          {id} a reply written by Claude with what Tito knows; {id, texto} a person's edit (everyone in Pulso)
 //   POST /api/conversacion/nueva             {nombre, contacto, pregunta, area, estado, nota, valor?}: add a client by hand
 //   POST /api/conversacion/tipo              {id, tipo: venta|reserva|servicio|proveedor} (everyone in Pulso)
 //   POST /api/conversacion/prioridad         {id, prioridad: alta|media|baja} (everyone in Pulso; the grader keeps it)
@@ -53,7 +54,7 @@ import { mes as unMes } from './mes.js';
 import { ventas, PERIODOS } from './ventas.js';
 import { sincronizar } from './huespedes.js';
 import { sincronizarRegistros } from './registros.js';
-import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar, asignarPorArea, unirContinuaciones, pasarA, repartir, EQUIPOS } from './conversaciones.js';
+import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar, asignarPorArea, unirContinuaciones, pasarA, repartir, EQUIPOS, borradorConversacion, guardarBorrador } from './conversaciones.js';
 import { estimarValores, fijarValor } from './valor.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' } });
@@ -200,6 +201,12 @@ async function api(request, env, ctx, url, yo) {
       const ok = await repartir(env, String(b.id || ''), { accion: String(b.accion || 'equipo'), equipo: String(b.equipo || ''), persona: String(b.persona || ''), con: String(b.con || ''), estado: String(b.estado || ''), quien: yo.nombre || '' }, ahora);
       return ok ? json({ ok: true }) : mal('No se pudo mandar. Recarga e intenta de nuevo.');
     }
+    if (M === 'POST' && p === '/conversacion/borrador') {
+      const b = await request.json().catch(() => ({})), id = String(b.id || '');
+      if (typeof b.texto === 'string') return (await guardarBorrador(env, id, b.texto, ahora)) ? json({ ok: true }) : mal('No existe esa conversación', 404);
+      try { const t = await borradorConversacion(env, id, ahora); return t ? json({ ok: true, borrador: t }) : mal('No se pudo escribir la respuesta. Intenta de nuevo.', 502); }
+      catch (e) { return mal(`No se pudo escribir la respuesta: ${String(e.message || e).slice(0, 80)}`, 502); }
+    }
     if (M === 'POST' && p === '/conversacion/valor') {
       const b = await request.json().catch(() => ({}));
       return (await fijarValor(env, String(b.id || ''), b.valor, yo.nombre)) ? json({ ok: true }) : mal('Valor inválido o conversación inexistente');
@@ -284,7 +291,9 @@ export default {
     // What the guest asked for, the visit notes, the occasion and the missing phones, for every booking (src/registros.js).
     ctx.waitUntil(sincronizarRegistros(env, ahora).then(log('registros')).catch(mal('registros')));
     // Each quarter hour has its own heavier job, so one run never does everything at once:
-    //   :04 read Chatbase + team inboxes' sent mail + the Business Profile   :19 the bodega@ inbox   :34 and :49 reviews
+    //   :04 read Chatbase + team inboxes' sent mail + the Business Profile   :34 and :49 reviews
+    //   every quarter hour: the bodega@ inbox, so a reply sent from it shows as Contactado within 15 minutes (Eric,
+    //   16 Dec 2026). Reading Gmail costs nothing; Claude only sorts threads the guest wrote in.
     const cuarto = Math.floor(minuto / 15), leer = cuarto === 0;
     // Conversations: every run grades whatever is still waiting; the :04 run also reads Chatbase.
     // Owners are given right after the sync, so a conversation read and graded in this run is assigned in this run too
@@ -296,7 +305,7 @@ export default {
       ctx.waitUntil(revisarCorreo(env, ahora).then(log('correo')).catch(mal('correo')));
       ctx.waitUntil(sincronizarGoogle(env, ahora).then(log('gbp')).catch(mal('gbp')));
     }
-    if (cuarto === 1) ctx.waitUntil(sincronizarBodega(env, ahora).then(log('bodega')).catch(mal('bodega')));
+    ctx.waitUntil(sincronizarBodega(env, ahora).then(log('bodega')).catch(mal('bodega')));
     if (cuarto >= 2) ctx.waitUntil(analizarResenas(env, ahora, { max: 30 }).then(log('resenas')).catch(mal('resenas')));
     // Each person's link, kept in ligas_personas (src/lista-publica.js).
     ctx.waitUntil(ligasGuardadas(env, env.LISTA_ORIGIN || 'https://reservaciones.dos-buhos.workers.dev', ahora).catch(mal('ligas')));

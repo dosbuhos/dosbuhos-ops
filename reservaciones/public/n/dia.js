@@ -5059,6 +5059,17 @@ ${linT2(navTel("resenas"))}
     ignorada: ["c-gr", "prohibido", "Ignorada"]
   };
   var ICB = { wa: "chat", tel: "tel", canal: "externo", correo: "correo" };
+  var respuestaConv = (x, { pc: pc11, bt: bt2, tam }) => {
+    const R2 = x.respuesta, P = R2.principal;
+    const otros = [R2.texto ? "Otra versi\xF3n" : "Escribir con Claude", ...P && P.tipo !== "copiar" ? ["Copiar"] : [], ...R2.llamar ? ["Llamar"] : []];
+    return `<div style="display: flex; flex-direction: column; gap: 8px">
+    <div class="zf-fila"><span class="eti">Respuesta</span><span class="sm mut">Se guarda sola</span></div>
+    <div class="zf-area">${esc2(R2.texto || "")}</div>${P ? `
+    <div class="fila-bt"><button class="${bt2} bt-p" type="button">${IC2[ICB[P.tipo] || "copiar"] ? IC2[ICB[P.tipo] || "copiar"](tam) : ""}${esc2(P.texto)}</button></div>` : ""}
+    <div class="fila-bt">${otros.map((t) => `<button class="${bt2}" type="button">${t === "Llamar" ? IC2.tel(tam) : ""}${t}</button>`).join("")}</div>
+  </div>
+  ${R2.nota ? `<p class="sm mut" style="margin-top: -8px">${esc2(R2.nota)}</p>` : ""}`;
+  };
   var tarjetaConv = (x, { pc: pc11 = true } = {}) => {
     const [cls, ico, t] = CH[x.st] || CH.nueva, tam = pc11 ? 16 : 17, bt2 = `bt${pc11 ? " bt-d" : ""} bt-x`, ir2 = pc11 ? "" : ' style="display: inline-flex; align-items: center; min-height: 44px"';
     const boton = (b, p) => `<button class="${bt2}${p ? " bt-p" : ""}" type="button">${IC2[ICB[b.tipo] || "externo"](tam)}${esc2(b.texto)}</button>`;
@@ -5069,7 +5080,7 @@ ${linT2(navTel("resenas"))}
   <div class="fi-meta"><span class="kd"><span class="kd-s" style="background: ${(EQ[x.eq] || EQ.otros)[1]}"></span>${esc2(x.tema)}</span>${(x.meta || []).join("")}</div>
   ${x.alerta ? `<div class="fi-ur"><span class="fi-ur-i">${IC2.alerta(18)}</span><p>${x.alerta}</p></div>
   ` : ""}${x.quiere ? `<p class="zf-q">${esc2(x.quiere)}</p>` : ""}
-  ${b0 ? `<div style="display: flex; flex-direction: column; gap: 8px">
+  ${x.respuesta ? respuestaConv(x, { pc: pc11, bt: bt2, tam }) : b0 ? `<div style="display: flex; flex-direction: column; gap: 8px">
     <div class="fila-bt">${boton(b0, true)}</div>${bs.length ? `
     <div class="fila-bt">${bs.map((b) => boton(b)).join("")}</div>` : ""}
   </div>

@@ -3,7 +3,8 @@
 //   sincronizarConversaciones(env, ahora)   cron: read new chats, grade a few, clear old transcripts
 //   reporte(env, dias, ahora)               the screen's data for the last `dias` days
 //   detalle(env, id)                        one conversation with its transcript and grade
-import { leerChats, instruccionesTito } from './chatbase.js';
+import { leerChats, instruccionesTito, preguntarTito, secreto } from './chatbase.js';
+import { LIGAS } from './ligas.js';
 import { nombrePropio } from './texto.js';
 import { calificarLote, TIPOS, AREAS } from './calificar.js';
 import { fechaLocal } from './fechas.js';
@@ -193,6 +194,7 @@ export async function detalle(env, id) {
     calificada: !!f.calificada, puntaje: f.puntaje, resuelta: f.resuelta === null ? null : !!f.resuelta, resultado: f.resultado, tema: f.tema,
     pregunta: f.pregunta, resumen: f.resumen, problemas: JSON.parse(f.problemas || '[]'), seguimiento: !!f.seguimiento, motivo: f.motivo, atendida: f.atendida, nombre: nombrePropio(f.nombre), quien: f.quien, prioridad: f.prioridad,
     area: f.area || '', estado: f.estado || '', nota: f.nota, atiende: f.atiende, estadoEn: f.estado_en, tipo: f.tipo || tipoDe(f.area), valor: f.valor, valorBase: f.valor_base, valorFijo: !!f.valor_fijo, asignado: f.asignado || '',
+    borrador: f.borrador || '', borradorEn: f.borrador_en || null,
     historial: await todos(env.DB, 'SELECT estado, nota, quien, en FROM conv_historial WHERE conv=? ORDER BY en DESC, id DESC LIMIT 30', id).catch(() => []) };
 }
 
@@ -450,3 +452,44 @@ export async function guardarResponsable(env, { area, nombre, telefono }, ahora)
 
 /** Older call ("Listo"): resolved, or back to open. */
 export const marcarAtendida = (env, id, ahora, si = true, quien = '') => marcarEstado(env, id, { estado: si ? 'resuelto' : '', quien }, ahora);
+
+// ---------- A reply written by Claude (Eric, 16 Dec 2026) ----------
+// Tito is asked, as the team, for what he knows about what the person asked (his knowledge in Chatbase is the one kept
+// up to date: menus, prices, hours, policies, links); Claude writes the reply in our voice from that and the public
+// links, for the channel it goes out on. It is kept as the conversation's draft, which a person edits and sends.
+const CANAL_TXT = { correo: 'correo', chat: 'chat', manual: 'mensaje' };
+export const SISTEMA_RESPUESTA = `Escribes, como el equipo de Bodega Dos Búhos (San Miguel de Allende), la respuesta a una persona que nos escribió. La revisa y la manda alguien del equipo.
+- En el idioma en que escribió la persona. Cálida, directa y concreta; sin frases hechas de publicidad, sin exagerar, sin emojis.
+- Primero contesta exactamente lo que preguntó; luego, en una o dos frases, lo que hace especial venir: viñedo orgánico certificado a 2,000 m, la huerta, una cocina de lo que da el rancho y los ranchos cercanos, la comida bajo los mezquites con el viñedo al fondo, cada plato con su vino. Solo lo que venga al caso.
+- Usa solo los datos de Tito y las ligas que te damos. Nunca inventes precios, platillos, horarios ni políticas; si falta un dato, di que el equipo lo confirma.
+- Incluye la liga exacta para reservar lo que le interesa (como URL sola, sin formato) y, si ayuda, la del menú o la de la experiencia.
+- Eventos, bodas y grupos grandes: no des precios; di que alguien del equipo de eventos le escribe para conocer la fecha, el número de personas y lo que busca, y ofrece una llamada.
+- Correo: empieza con "Hola <nombre>:" (o "Hi <name>," en inglés), de 2 a 4 párrafos cortos, y cierra con "Saludos,\nEquipo Dos Búhos". WhatsApp, Instagram o Messenger: de 2 a 4 líneas cortas, sin asunto, cierra con "— Dos Búhos".
+- Texto plano, sin markdown.`;
+const HERRAMIENTA_R = { name: 'respuesta', description: 'La respuesta lista para mandar', input_schema: { type: 'object', required: ['texto'], properties: { texto: { type: 'string' } } } };
+
+export async function borradorConversacion(env, id, ahora, fetcher = fetch) {
+  const c = await detalle(env, id); if (!c) return null;
+  const key = await secreto(env.ANTHROPIC_API_KEY); if (!key) throw new Error('Falta ANTHROPIC_API_KEY.');
+  const msgs = (c.mensajes || []).filter((m) => m && m.t), suyos = msgs.filter((m) => m.r === 'u').slice(-4).map((m) => String(m.t).slice(0, 1500));
+  const canal = c.canal === 'correo' ? 'correo' : c.fuente && c.fuente !== 'Widget or Iframe' ? c.fuente : 'el chat del sitio web';
+  const pidio = [c.pregunta, c.resumen].filter(Boolean).join('. ');
+  const datos = await preguntarTito(env, `Consulta interna del equipo de Dos Búhos; no es un huésped. Una persona escribió por ${canal}. Lo que pidió: ${pidio || '(sin resumen)'}. Sus palabras: ${suyos.join(' / ').slice(0, 1800)}. Dame todos los datos que tengas para contestarle bien: lo que ofrecemos para eso, precios, días y horarios, políticas y las ligas exactas para reservar o ver más.`, fetcher);
+  const texto = [`Canal de la respuesta: ${c.canal === 'correo' ? 'correo (en el mismo hilo)' : canal === 'el chat del sitio web' ? 'WhatsApp o correo, a su contacto' : canal}`,
+    `Nombre: ${c.nombre || '(no lo sabemos)'}`, `Tipo de persona: ${c.quien || 'huésped'} · Tema: ${c.area || 'otro'}`, `Lo que pidió (resumen): ${pidio || '(sin resumen)'}`,
+    `Conversación (u = la persona, b = ${c.canal === 'correo' ? 'nosotros' : 'Tito, nuestro asistente'}):\n${msgs.slice(-12).map((m) => `${m.r}: ${String(m.t).slice(0, 1500)}`).join('\n')}`,
+    `Datos de Tito, nuestra fuente de verdad:\n${datos || '(Tito no contestó: no des precios, horarios ni platillos; di que el equipo confirma los detalles)'}`,
+    `Ligas públicas que puedes usar:\n${LIGAS.map((l) => `- ${l.titulo}: ${l.url}`).join('\n')}`].join('\n\n');
+  const r = await fetcher('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: env.AI_MODEL || 'claude-sonnet-5-5', max_tokens: 4000, system: SISTEMA_RESPUESTA, tools: [HERRAMIENTA_R], tool_choice: { type: 'tool', name: 'respuesta' }, messages: [{ role: 'user', content: texto }] }) });
+  if (!r.ok) throw new Error(`Claude ${r.status}`);
+  const j = await r.json(), t = String(((j.content || []).find((x) => x.type === 'tool_use') || {}).input?.texto || '').trim().slice(0, 6000);
+  if (!t) return null;
+  await env.DB.prepare('UPDATE conversaciones SET borrador=?, borrador_en=? WHERE id=?').bind(t, ahora, id).run();
+  return t;
+}
+/** A draft written or changed by a person: kept as is. */
+export async function guardarBorrador(env, id, texto, ahora) {
+  const r = await env.DB.prepare('UPDATE conversaciones SET borrador=?, borrador_en=? WHERE id=?').bind(String(texto || '').slice(0, 6000), ahora, id).run();
+  return !!(r && r.meta && r.meta.changes);
+}

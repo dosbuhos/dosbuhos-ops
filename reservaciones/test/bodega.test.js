@@ -108,6 +108,14 @@ test('the inbox becomes follow-ups: sorted by Claude, replies mark them in conta
   assert.equal(tarde.seguimiento.find((x) => x.id === 'gm:a').sinRespuesta, 3);          // late after a day: 3 days, 10 hours
   assert.equal(tarde.resumen.correo.sinRespuesta, 1);                                    // the one in contact is not "sin respuesta"...
   assert.equal(tarde.seguimiento.find((x) => x.id === 'gm:b').escribio, 1);              // ...its card says the guest wrote again
+  // Our reply to Laura: Contactado on the next read, kept as sorted, without asking Claude again.
+  let claude = 0; const cuenta = async (u, o) => { if (u.includes('anthropic')) claude++; return fetcher(u, o); };
+  hilos.a.messages.push(msg('6', BOD, 'Con gusto, le mando opciones', 0.5, true, '', 'laura@x.com'));
+  await sincronizarBodega(env, AHORA + 2 * 3600_000, { fetcher: async (u, o) => u.includes('/threads?') ? new Response(JSON.stringify({ threads: [{ id: 'a' }] })) : cuenta(u, o) });
+  const a2 = await detalle(env, 'gm:a');
+  assert.deepEqual([a2.estado, a2.area], ['contactado', 'eventos']);
+  assert.equal((await d1.prepare("SELECT calificada FROM conversaciones WHERE id='gm:a'").first()).calificada !== null, true);
+  assert.equal(claude, 0);
 });
 
 test('a reply without the tool still reads the JSON list', () => {

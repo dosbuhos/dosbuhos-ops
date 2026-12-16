@@ -180,7 +180,8 @@ made-up reviews and conversations (`scripts/seed-resenas.mjs`).
 
 **Scheduled runs.** Every 5 minutes: the guests of new reservations. Every 15 minutes (:04, :19, :34, :49): requests,
 notes and occasions, and grading of waiting chats. By quarter hour: :04 Chatbase, the team inboxes' sent mail and the
-Business Profile; :19 the bodega@ inbox; :34 and :49 up to 30 reviews. The Reservas screen reads again every two
+Business Profile; :34 and :49 up to 30 reviews. The bodega@ inbox is read every quarter hour, so a reply sent from it
+shows as Contactado within 15 minutes; Claude only sorts threads the guest wrote in, not our own replies. The Reservas screen reads again every two
 minutes while it is open on the current week between 9:00 and 20:00 (any other time or screen, every five).
 
 ## What the screen is honest about
@@ -220,6 +221,7 @@ minutes while it is open on the current week between 9:00 and 20:00 (any other t
 | `POST /api/conversacion/estado` | Pipeline stage: pendiente → contactado, propuesta → ganada, resuelto, perdida, descartado. Moving needs a short note; every change is kept in `conv_historial` |
 | `POST /api/conversacion/prioridad`, `/api/conversacion/tipo` | Priority (alta/media/baja) and type (venta/reserva/servicio/proveedor); the grader never overwrites a person's choice |
 | `GET /api/conversaciones/liga` | The no-login link to exactly the filtered list on screen |
+| `POST /api/conversacion/borrador` | `{id}`: Claude writes a reply from what Tito knows (asked through Chatbase) and the public links in `src/ligas.js`; `{id, texto}`: a person's edit. Kept in `conversaciones.borrador` (migration 0014) |
 | `POST /api/conversacion/valor`, `/api/conversacion/nueva` | A person's deal value (the estimator then leaves it alone); a client added by hand |
 | `GET /api/clientes?r=` | Guests as groups: card country, booking window, party size, no-shows, spend (managers; screen in progress) |
 | `GET /api/resenas?r=90\|365\|todo` | Reviews: rating over time, themes, staff, origins, reply queue (everyone) |

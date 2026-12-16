@@ -475,6 +475,11 @@ function arreglarMensajes({ ETAPAS_C, PERSONAS_C }) {
     b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); padre.append(s); s.addEventListener('change', () => ir(rutaMensajes({ dias: s.value, sel: '' })));
   }
   const S = estado.ficha; if (!S) return;
+  // the reply: written in place, kept by itself
+  const area = areaConv();
+  if (area) { area.contentEditable = 'plaintext-only'; if (area.contentEditable !== 'plaintext-only') area.contentEditable = 'true';
+    area.setAttribute('role', 'textbox'); area.setAttribute('aria-multiline', 'true'); area.setAttribute('aria-label', 'Respuesta'); area.spellcheck = true; area.style.whiteSpace = 'pre-wrap';
+    area.dataset.ph = 'Escribe la respuesta o pídesela a Claude'; if (!area.textContent.trim()) { area.textContent = ''; area.dataset.vacia = '1'; } }
   // the stage: the device's own list laid over the drawn one; the note is written in place
   const caja = selEtapa(), nota = notaEtapa();
   if (caja && nota) { const s = document.createElement('select'), etapas = ETAPAS_C[S.tipo] || ETAPAS_C.venta, actual = S.estado === 'nuevo' ? 'pendiente' : S.estado;
@@ -487,6 +492,22 @@ function arreglarMensajes({ ETAPAS_C, PERSONAS_C }) {
     st.textContent = '[data-vacia]:empty::before { content: attr(data-ph); color: #8a8378; } [role="textbox"][contenteditable]:focus { outline: 2px solid #0a6f7c; outline-offset: 1px; }'; document.head.append(st); }
   estado.personas = PERSONAS_C;
 }
+/** The reply's box: the block after the "Respuesta · Se guarda sola" line of the card. */
+function areaConv() { const n = [...app.querySelectorAll('aside[aria-label^="Conversación"] span, section[role="dialog"] span')].find((x) => /^(Se guarda sola|Guardando…|Guardada)$/.test(x.textContent.trim()));
+  return n && n.parentElement ? n.parentElement.nextElementSibling : null; }
+const textoConv = () => { const a = areaConv(); return a ? a.innerText.replace(/\u00a0/g, ' ').trim() : ''; };
+const copiar = (t, despues) => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => avisoResena(despues || 'Respuesta copiada.'), () => avisoResena('No se pudo copiar; selecciona el texto y cópialo.'));
+let guardaConv = null;
+app.addEventListener('input', (e) => {
+  if (estado.tipo !== 'mensajes' || !estado.ficha) return; const a = areaConv(); if (!a || !a.contains(e.target)) return;
+  delete a.dataset.vacia; clearTimeout(guardaConv); const id = estado.ficha.id;
+  const nota = [...app.querySelectorAll('aside[aria-label^="Conversación"] span, section[role="dialog"] span')].find((x) => /^(Se guarda sola|Guardando…|Guardada)$/.test(x.textContent.trim()));
+  if (nota) nota.textContent = 'Guardando…';
+  guardaConv = setTimeout(async () => { const texto = textoConv();
+    const res = await fetch(new URL('api/conversacion/borrador', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, texto }) }).catch(() => null);
+    if (nota) nota.textContent = res && res.ok ? 'Guardada' : 'Se guarda sola'; if (res && res.ok) { const d = detallesLeidos.get(id); if (d) d.borrador = texto; if (estado.ficha.respuesta) estado.ficha.respuesta.texto = texto; }
+    else avisoResena('No se pudo guardar la respuesta. Revisa la conexión.'); }, 900);
+});
 /** A change to a conversation: sent, then the conversations read again and the page painted with them. */
 async function cambiarConv(ruta, cuerpo, { boton, ocupado, listo } = {}) {
   const antes = boton ? boton.textContent : '';
@@ -525,6 +546,18 @@ function tocarMensajes(e) {
   // a team: pressed again, it lets go
   if (a && a.closest('[role="group"][aria-label="Filtrar por equipo"]')) { const k = EQUIPOS_C[sinN]; ir(rutaMensajes({ equipo: k && k !== estado.equipo ? k : '', sel: '' })); return; }
   if (rotulo === 'Cerrar') { ir(rutaMensajes({ sel: '' })); return; }
+  if (S && a && a.localName === 'button' && S.respuesta) {
+    // the reply: Claude writes it; it goes out the way the person wrote, with the text in it or copied
+    const R = S.respuesta, P = R.principal, t = textoConv();
+    if (texto === 'Escribir con Claude' || texto === 'Otra versión') { cambiarConv('conversacion/borrador', { id: S.id }, { boton: a, ocupado: 'Escribiendo…' }); return; }
+    if (texto === 'Copiar') { if (t) copiar(t); else avisoResena('Escribe la respuesta o pídesela a Claude.'); return; }
+    if (P && texto === P.texto) {
+      if (!t) { avisoResena('Escribe la respuesta o pídesela a Claude.'); return; }
+      if (P.tipo === 'wa') { window.open(`${P.liga}?text=${encodeURIComponent(t)}`, '_blank', 'noopener'); return; }
+      if (P.tipo === 'correo' && /^mailto:/.test(P.liga)) { location.href = `${P.liga}${P.liga.includes('?') ? '&' : '?'}body=${encodeURIComponent(t)}`; return; }
+      copiar(t, P.tipo === 'correo' ? 'Respuesta copiada. Pégala en el correo y mándala.' : 'Respuesta copiada. Pégala en el mensaje y mándala.');
+      if (P.liga) window.open(P.liga, '_blank', 'noopener'); return; }
+  }
   if (S && a) {
     // answering where the person is: WhatsApp with the greeting written, a call, the email thread, Meta's inbox
     const b = (S.botones || []).find((x) => x.texto === texto);

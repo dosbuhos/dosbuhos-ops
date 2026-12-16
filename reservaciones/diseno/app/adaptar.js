@@ -476,6 +476,15 @@ export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo
       etapa: ETAPA_TXT[f.estado] || 'Por atender', tipo: f.tipo || 'venta', estado: f.estado || 'nuevo', asignado: f.asignado || '',
       valor: dinero && f.valor ? { n: f.valor, por: f.valorFijo ? 'Lo puso el equipo.' : 'Estimado por Claude.' } : null, conValor: dinero,
       contacto: c ? c.split(/\s*[,;]\s*/).filter(Boolean) : [], conoce: f.unidas ? `Escribió ${f.unidas + 1} veces por lo mismo.` : f.duplicado ? `También escribió por ${f.duplicado.canal === 'correo' ? 'correo' : 'chat'}.` : '',
-      mensajes, sinMensajes: d && !msgs.length ? (d.borrada ? 'La conversación ya no está guardada.' : 'Sin mensajes guardados.') : '' }; }
+      mensajes, sinMensajes: d && !msgs.length ? (d.borrada ? 'La conversación ya no está guardada.' : 'Sin mensajes guardados.') : '' };
+    // the reply (the app only: the frames have none): the draft, and the way it goes out, by how the person wrote
+    const wa = botones.find((b) => b.tipo === 'wa'), cor = botones.find((b) => b.tipo === 'correo'), meta = botones.find((b) => b.tipo === 'canal');
+    const borr = (d && d.borrador) || '';
+    const principal = f.canal === 'correo' && cor ? { tipo: 'correo', texto: hilo ? 'Copiar y abrir el correo' : 'Abrir el correo con la respuesta', liga: cor.liga }
+      : wa ? { tipo: 'wa', texto: 'Mandar por WhatsApp', liga: wa.liga.replace(/\?.*$/, '') }
+      : cor ? { tipo: 'correo', texto: hilo ? 'Copiar y abrir el correo' : 'Abrir el correo con la respuesta', liga: cor.liga }
+      : meta ? { tipo: 'canal', texto: `Copiar y abrir ${f.fuente}`, liga: meta.liga } : { tipo: 'copiar', texto: 'Copiar', liga: '' };
+    CONVERSACIONES.sel.respuesta = { texto: borr, principal, llamar: !!wa,
+      nota: [borr ? 'Revísala antes de mandarla: Claude la escribe con lo que sabe Tito.' : 'Pídesela a Claude o escríbela aquí.', meta ? `${f.fuente} solo lo abre Diana.` : ''].filter(Boolean).join(' ') }; }
   return { CONVERSACIONES };
 }

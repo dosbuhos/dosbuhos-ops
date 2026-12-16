@@ -11,7 +11,7 @@ import { ventaReal, enCurso } from './ven-real.mjs';
 import { envReal, resenasDe, LEIDO } from './res-real.mjs';
 import { marcar } from '../../src/resenas.js';
 import { envConv, conversacionesReales } from './conv-real.mjs';
-import { detalle as detalleConv, marcarEstado, asignar, notaValida } from '../../src/conversaciones.js';
+import { detalle as detalleConv, marcarEstado, asignar, notaValida, guardarBorrador } from '../../src/conversaciones.js';
 import { fijarValor } from '../../src/valor.js';
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 
@@ -66,6 +66,9 @@ const apiConv = async (u, { metodo, cuerpo }) => { if (!envC) envC = envConv(rel
     return (await marcarEstado(envC, String(cuerpo.id), { estado: String(cuerpo.estado ?? ''), nota: String(cuerpo.nota || ''), quien: 'Prueba Uno' }, reloj)) ? { ok: true } : { __status: 400 }; }
   if (u.pathname === '/api/conversacion/asignado') return (await asignar(envC, String(cuerpo.id), String(cuerpo.asignado ?? ''), { por: 'Prueba Uno', ahora: reloj })) ? { ok: true } : { __status: 400 };
   if (u.pathname === '/api/conversacion/valor') return (await fijarValor(envC, String(cuerpo.id), cuerpo.valor, 'Prueba Uno')) ? { ok: true } : { __status: 400 };
+  // a draft: a person's text is kept as is; asked of Claude, a set text stands in for what Claude and Tito write
+  if (u.pathname === '/api/conversacion/borrador') { if (typeof cuerpo.texto === 'string') return (await guardarBorrador(envC, String(cuerpo.id), cuerpo.texto, reloj)) ? { ok: true } : { __status: 404 };
+    const t = 'Hola: sí, además del menú degustación tenemos carta. Reserva aquí: https://www.opentable.com.mx/r/bodega-dos-buhos\n\nSaludos,\nEquipo Dos Búhos'; await guardarBorrador(envC, String(cuerpo.id), t, reloj); return { ok: true, borrador: t }; }
   return null; };
 const api = (u, pedido = {}) => { if (/^\/api\/resenas?(\/|$)/.test(u.pathname)) return falla === 'red' ? null : apiResenas(u, pedido);
   if (/^\/api\/conversacion(es)?(\/|$)/.test(u.pathname)) return falla === 'red' ? null : apiConv(u, pedido);
@@ -511,7 +514,8 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   ok((await v.p.evaluate(() => location.hash)) === `#/mensajes/c/${encodeURIComponent(sel)}` && (await v.p.evaluate(() => (document.querySelector('#app [role="list"] [data-id][aria-current="true"]') || {}).dataset?.id)) === sel, 'N5b y sigue abierta después del cambio');
   await v.p.evaluate((id) => { location.hash = '#/mensajes/encontacto/c/' + encodeURIComponent(id); }, sel); await v.espera(`#/mensajes/encontacto/c/${encodeURIComponent(sel)}`);
   await tocar(v.p, 'aside a[href="#cambiar"]'); await v.p.evaluate(() => { const s = document.querySelector('#app aside select[aria-label="A quién se la pasas"]'); s.value = 'luis'; s.dispatchEvent(new Event('change', { bubbles: true })); });
-  await espera1(async () => abierta(sel).asignado === 'luis'); await espera1(async () => /Luis Quezada/.test(await ficha()));
+  // the card is painted again once the change is read back: the list of people is gone and the new owner shows
+  await espera1(async () => abierta(sel).asignado === 'luis'); await espera1(async () => /Luis Quezada/.test(await ficha()) && !(await v.p.evaluate(() => !!document.querySelector('#app aside select[aria-label="A quién se la pasas"]'))));
   ok(abierta(sel).asignado === 'luis' && /Luis Quezada/.test(await ficha()), 'N6 Pasar a otra persona la cambia de dueño');
   await tocar(v.p, 'aside a[href="#valor"]'); await v.p.evaluate(() => { const i = document.querySelector('#app aside input[aria-label="Valor en pesos"]'); i.value = '12500'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
   await espera1(async () => abierta(sel).valor === 12500); await espera1(async () => /12,500/.test(await ficha()));
@@ -530,8 +534,22 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   await v.p.evaluate(() => { location.hash = '#/mensajes'; }); await v.espera('#/mensajes');
   const correo = db.prepare("SELECT id FROM conversaciones WHERE canal='correo' AND seguimiento=1 AND estado='' AND creada > ? ORDER BY creada DESC").get(momento('2026-12-16', '08:30') - 30 * 86400000);
   await v.p.evaluate((id) => { location.hash = '#/mensajes/c/' + encodeURIComponent(id); }, correo.id); await v.espera(`#/mensajes/c/${encodeURIComponent(correo.id)}`);
-  await tocar(v.p, 'aside button', 'Responder el correo'); const abiertas = await v.p.evaluate(() => window.__abiertas);
-  ok(abiertas.length === 1 && /accounts\.google\.com\/AccountChooser\?Email=bodega\.dosbuhos/.test(abiertas[0]), `N13 un correo se contesta en su hilo de Gmail: ${abiertas.join(' ').slice(0, 80)}`);
+  // a message with a long link (Tito answers with OpenTable's) wraps inside the card instead of pushing it off the page
+  const sale = await v.p.evaluate(() => { const as = document.querySelector('#app aside'), g = [...as.querySelectorAll('[class*="zf-b"]')].pop(), m = g.parentElement.cloneNode(true), pre = (g.className.match(/(\S+)-zf-b\b/) || [])[1];
+    // Tito's side of the chat, as the card draws it: the same bubble with the "ours" variant
+    m.className += ` ${pre}-zf-m-n`; const b = m.lastElementChild; b.className += ` ${pre}-zf-b-n`; m.firstElementChild.textContent = 'Tito'; g.parentElement.after(m); b.textContent = 'Cata de 4 vinos: https://www.opentable.com.mx/booking/experiences-availability?rid=1258120&restref=1258120&lang=es-MX&ot_source=Restaurant%20website&experienceId=842882';
+    const r = as.getBoundingClientRect(); return [...as.querySelectorAll('*')].filter((x) => { const q = x.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.left < r.left - 1); }).length + (document.documentElement.scrollWidth > innerWidth ? 100 : 0); });
+  ok(sale === 0, `N12b una liga larga en un mensaje se parte dentro de la tarjeta: ${sale} cosas se salen`);
+  // the reply: Claude writes it with what Tito knows, it is kept, and an email goes out in its own Gmail thread
+  const caja = await v.p.evaluate(() => { const a = document.querySelector('#app aside [role="textbox"][aria-label="Respuesta"]'); return a ? a.dataset.ph : ''; });
+  ok(caja === 'Escribe la respuesta o pídesela a Claude' && await v.p.evaluate(() => [...document.querySelectorAll('#app aside button')].some((b) => b.textContent.trim() === 'Copiar y abrir el correo')), `N13 la conversación trae su respuesta, que se escribe ahí, y el botón para el correo: ${caja}`);
+  await tocar(v.p, 'aside button', 'Escribir con Claude'); await v.p.waitForFunction(() => /menú degustación tenemos carta/.test((document.querySelector('#app aside [role="textbox"][aria-label="Respuesta"]') || {}).innerText || ''), null, { timeout: 8000 }).catch(() => {});
+  ok(/menú degustación tenemos carta/.test(await v.p.evaluate(() => document.querySelector('#app aside [role="textbox"][aria-label="Respuesta"]').innerText)) && /Otra versión/.test(await v.p.evaluate(() => document.querySelector('#app aside').innerText)), 'N13b Escribir con Claude pone la respuesta en la caja');
+  await v.p.evaluate(() => { const a = document.querySelector('#app aside [role="textbox"][aria-label="Respuesta"]'); a.focus(); a.textContent = 'Hola: sí tenemos carta. Te esperamos.'; a.dispatchEvent(new InputEvent('input', { bubbles: true })); });
+  await v.p.waitForFunction(() => /Guardada/.test(document.querySelector('#app aside').innerText), null, { timeout: 5000 }).catch(() => {});
+  ok(envC.db.prepare('SELECT borrador FROM conversaciones WHERE id=?').get(correo.id).borrador === 'Hola: sí tenemos carta. Te esperamos.', 'N13c lo que se cambia se guarda solo');
+  await tocar(v.p, 'aside button', 'Copiar y abrir el correo'); const abiertas = await v.p.evaluate(() => window.__abiertas);
+  ok(abiertas.length === 1 && /accounts\.google\.com\/AccountChooser\?Email=bodega\.dosbuhos/.test(abiertas[0]), `N13d el correo se abre en su hilo de Gmail, con la respuesta copiada: ${abiertas.join(' ').slice(0, 80)}`);
   for (const [b, ruta] of [['Equipos', '/antes#c/30/equipos'], ['Tito', '/antes#c/30/tito']]) { const y = await v.sale(() => tocar(v.p, 'nav[aria-label="Vistas"] a', b)); ok(y.u === ruta, `N14 ${b} abre la versión anterior: ${y.u}`); await v.p.evaluate(() => { location.hash = '#/mensajes'; }); await v.espera('#/mensajes'); }
   await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reservas'); await v.espera('#/reservas'); await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Mensajes'); await v.espera('#/mensajes'); s = await v.lee();
   ok(s.clase === 's-mensajes v-mensajes', `N15 de Mensajes a Reservas y de vuelta: ${s.clase}`);

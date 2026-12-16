@@ -198,12 +198,13 @@ export async function sincronizarBodega(env, ahora, { fetcher = fetch } = {}) {
       const c = hiloAConversacion(await rh.json());
       if (!c) continue;
       leidos++;
-      // A changed thread goes back to be sorted; the team's status follows who wrote last.
+      // A thread the guest wrote in goes back to be sorted; one where we only replied keeps its sorting (Claude is not
+      // asked again for our own reply: the status below needs no reading). The team's status follows who wrote last.
       await db.prepare(`INSERT INTO conversaciones (id, canal, fuente, creada, actualizada, pais, mensajes, transcripcion, contacto, firma, nombre) VALUES (?,?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(id) DO UPDATE SET actualizada=excluded.actualizada, mensajes=excluded.mensajes, transcripcion=excluded.transcripcion, firma=excluded.firma,
-          calificada=CASE WHEN conversaciones.firma = excluded.firma THEN conversaciones.calificada ELSE NULL END,
-          intentos=CASE WHEN conversaciones.firma = excluded.firma THEN conversaciones.intentos ELSE 0 END`)
-        .bind(c.id, c.canal, c.fuente, c.creada, c.actualizada, c.pais, c.mensajes, c.transcripcion, c.contacto, c.firma, c.nombre).run();
+          calificada=CASE WHEN conversaciones.firma = excluded.firma OR ?12 = 1 THEN conversaciones.calificada ELSE NULL END,
+          intentos=CASE WHEN conversaciones.firma = excluded.firma OR ?12 = 1 THEN conversaciones.intentos ELSE 0 END`)
+        .bind(c.id, c.canal, c.fuente, c.creada, c.actualizada, c.pais, c.mensajes, c.transcripcion, c.contacto, c.firma, c.nombre, c.ultimoNuestro ? 1 : 0).run();
       // Once someone on the team has written to the guest it is "En contacto", and it stays there when the guest writes
       // back: the card says "Escribió de nuevo" instead of sending a conversation a real person is handling back to the
       // queue (Eric, 6 Dec 2026).
