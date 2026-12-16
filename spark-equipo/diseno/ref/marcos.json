@@ -1048,6 +1048,19 @@
   "rol": "rep"
  },
  {
+  "marco": "g_p_buzon",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1670,
+  "ronda": "etapa 0",
+  "titulo": "Buzón del vendedor, final",
+  "seccion": "Buzón",
+  "prendidos": [
+   "Todo"
+  ],
+  "rol": "rep"
+ },
+ {
   "marco": "f_d_inicio",
   "tipo": "comp",
   "ancho": 1366,
@@ -1629,6 +1642,20 @@
   "prendidos": [
    "Todos",
    "Por hacer"
+  ],
+  "rol": "dir"
+ },
+ {
+  "marco": "g_d_buzon",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1617,
+  "ronda": "etapa 0",
+  "titulo": "Buzón de Dirección, etapa 0",
+  "seccion": "Buzón",
+  "prendidos": [
+   "Equipo",
+   "Todo"
   ],
   "rol": "dir"
  }

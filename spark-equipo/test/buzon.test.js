@@ -14,7 +14,7 @@ test('days and moments are said the way people do, in San Miguel\'s hour', () =>
 
 test('a rep\'s Buzón: what waits for an answer on top, then notes and notices, the latest first', () => {
   const D = modelo(REP), d = buzonTel(D);
-  assert.equal(buzon(D), 2, 'the bell: one question and one note not seen yet');
+  assert.equal(buzon(D), 4, 'the bell: one question and one note not seen yet, and two orders to say what they are');
   assert.deepEqual(d.banda, ['Por responder', '1', 'Pregunta de Eric, de ayer.', 'r']);
   assert.deepEqual(d.abiertas.map((x) => [x.k, x.de, x.valor]), [['1', 'Pregunta de Eric · ayer · para hoy', '']]);
   assert.equal(d.abiertas[0].texto, 'Sobre los $28,600 a &quot;Público en general&quot;: ¿ventas o muestras?');

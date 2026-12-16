@@ -309,7 +309,7 @@ export function buzon_tel(d = BUZON_TEL) {
   const F = d['filas'];
   const lst = '<div style="padding: 2px 16px 0;">' + (F.length ? F.map(([t, s, tag, k, a], i) => ir(p_row(t, s, chip(tag, k), i < F.length - 1), a)).join('') : _vacio(d['vacio'])) + '</div>';
   const nueva = d['nueva'] ? `<div style="display: flex; padding: 16px 16px 0;">${btn('Nueva pregunta', 'plus', 'sec', true)}</div>` : '';
-  const body = p_top(d['buzon']) + band + nueva + q + chips + lst + p_foot(null);
+  const body = p_top(d['buzon']) + band + nueva + q + ((d['arriba'] ?? null) ? d['arriba'] : '') + chips + lst + p_foot(null);
   return ['Buzón del vendedor, final', body];
 }
 
@@ -327,7 +327,7 @@ export function buzon_comp(d = BUZON_COMP) {
   const f = filt([d['personas'].length ? people(d['persona'], false, d['personas']) : '', status_tabs(d['filtros'].map(([l, n, k]) => [l, n, k]), d['filtro'])]);
   const al = ['left', 'left', 'left', 'left'];
   const rows = d['filas'].map((x) => tr([mut(nw(x['cuando'])), nw(x['quien']), nm(x['texto'], x['que']), chip(x['tag'], x['tono'])], al, x['sel'], x['k']));
-  const left = f + hint(d['nota']) + (rows.length ? table(['Cuándo', d['cabeza'], 'Mensaje', 'Estado'], rows, al) : `<p style="color: ${MUTED}; padding: 18px 0;">${d['vacio']}</p>`);
+  const left = ((d['arriba'] ?? null) ? d['arriba'] : '') + f + hint(d['nota']) + (rows.length ? table(['Cuándo', d['cabeza'], 'Mensaje', 'Estado'], rows, al) : `<p style="color: ${MUTED}; padding: 18px 0;">${d['vacio']}</p>`);
   const F = d['ficha'];
   if (py.t(F)) {
     function blk(B) {

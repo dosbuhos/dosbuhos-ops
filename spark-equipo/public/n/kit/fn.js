@@ -42,3 +42,10 @@ export function opcion(t, sel = false, sub = '') {
     + `; background: transparent; color: ${INK}; text-align: left; padding: 6px 0;"><span style="flex: 1;"><span style="font-weight: ${sel ? 700 : 550};">`
     + `${t}</span>${s}</span>${sel ? ic('check', 20, ACC) : ''}</button>`;
 }
+
+export function tipo_btns(sel = '') {
+  const ops = ['Sí es venta', 'Muestra o cortesía', 'Traspaso', 'No es venta'];
+  return '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;">' + ops.map((o) => `<button type="button" ${(o === sel) ? 'aria-pressed="true" ' : ''}style="min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid `
+    + `${(o === sel) ? INK : FIELD}; background: ${(o === sel) ? INK : 'transparent'}; color: ${(o === sel) ? '#f6f4ee' : INK}`
+    + `; font-weight: 650; font-size: 14.5px;">${o}</button>`).join('') + '</div>';
+}

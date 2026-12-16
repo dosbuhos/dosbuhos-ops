@@ -5,7 +5,7 @@ import * as fv from './fv.js';
 import { card, lnk, table, tr } from './desk.js';
 import { hint, mut, nw, sbtn, sec_h } from './fd.js';
 import { AMBL, FIELD, GRNL, REDL, p_band, p_count, p_foot, p_kv, p_link, p_row, p_sec, p_sheet, p_stat, p_stats, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
-import { d_controles, d_drop, opcion, p_grupo, p_orden, quien_pidio } from './fn.js';
+import { d_controles, d_drop, opcion, p_grupo, p_orden, quien_pidio, tipo_btns } from './fn.js';
 import { _fila, _salud_tel, _urgente_tel, _vacio, ir } from './fv.js';
 import { ACC, AMB, AMBT, CARD, GRN, GRNT, GROUND, INK, MUTED, RED, REDT, RULE, btn, chip, h2 } from './lib.js';
 
@@ -198,6 +198,33 @@ export function pide_acciones(A) {
   return L.join('');
 }
 
+export function _caja(tel, inner, k = '') {
+  const dk = k ? ` data-k="${py.str(k)}"` : '';
+  return `<section${dk} style="${tel ? 'margin: 12px 16px 0;' : 'margin-bottom: 12px;'} border: 1px solid ${RULE}; background: ${CARD}`
+    + `; border-radius: 12px; padding: 12px 14px 14px;">${inner}</section>`;
+}
+
+export function por_confirmar(P) {
+  const tel = P['tel'];
+  const F = P['filas'];
+  const cab = `<div style="${tel ? 'padding: 18px 16px 0;' : 'margin-bottom: 8px;'}`
+    + ` display: flex; justify-content: space-between; align-items: baseline; gap: 8px;"><h2 style="font-size: ${tel ? 17 : 17}`
+    + `px; font-weight: 700;">Pedidos por decir qué son</h2>${p_count(P['cuenta'])}</div>`;
+  const cajas = F.map((x) => _caja(tel, `<p style="font-size: 13.5px; color: ${MUTED};"><b style="color: ${INK};">Pedido por confirmar</b> · ${x['cab']}`
+    + `</p><p style="font-weight: 650; margin-top: 4px;">${x['titulo']}</p><p style="font-size: 14px; color: ${MUTED};">${x['texto']}</p>`
+    + `${tipo_btns(x['elegido'])}`, x['k'])).join('');
+  return cab + cajas + `<p style="font-size: 13.5px; color: ${MUTED}; ${tel ? 'padding: 8px 16px 0;' : 'margin: -2px 0 18px;'}">${P['nota']}</p>`;
+}
+
+export function piden_tareas(P) {
+  const tel = P['tel'];
+  const cab = `<div style="${tel ? 'padding: 18px 16px 0;' : 'margin-bottom: 8px;'}`
+    + ` display: flex; justify-content: space-between; align-items: baseline; gap: 8px;"><h2 style="font-size: 17px; font-weight: 700;">Lo que te piden en las tareas</h2>`
+    + `${p_count(P['cuenta'])}</div>`;
+  return cab + P['filas'].map((x) => _caja(tel, `<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px;"><p style="font-size: 14px; font-weight: 650;">`
+    + `${x['cab']}</p>${ir(lnk('Abrir'), x['ir'])}</div>${x['html']}`, x['k'])).join('');
+}
+
 export function _pd(k, titulo, de, cuando, due, tono, prio = 'Normal', ini = '', nueva = false) {
   return { k: k, titulo: titulo, de: de, cuando: cuando, due: due, tono: tono, prio: prio, ini: ini, nueva: nueva, extra: null };
 }
@@ -240,4 +267,14 @@ export function g_p_tarea_dir() {
 
 export function g_d_tarea_rep() {
   return fv.tareas_comp({ ...fv.TAREAS_COMP, ficha: { ...fv.TAREAS_COMP['ficha'], admin: false, extra: pide_acciones({ de: 'Eric', pide: 'Pediste moverla al lunes 21. Eric todavía no contesta.', pregunta: ['¿Los precios van con o sin IVA?', 'Sin IVA, como en la lista 2027.'], hecha: false }) } });
+}
+
+export const CONFIRMAR = { cuenta: '2', nota: 'Elige qué es y, si hace falta, escribe a quién se le vendió. Dirección lo verifica después; mientras tanto no cuenta en ninguna cifra.', filas: [{ k: '', cab: 'SO-1193 · 12 dic', titulo: 'Público en general · $11,400', texto: 'Va a nombre de "Público en general". No cuenta como venta hasta que digas qué es.', elegido: '' }, { k: '', cab: 'SO-1187 · 9 dic', titulo: 'Público en general · $17,200', texto: 'Va a nombre de "Público en general". No cuenta como venta hasta que digas qué es.', elegido: '' }] };
+
+export function g_p_buzon() {
+  return fv.buzon_tel({ ...fv.BUZON_TEL, arriba: por_confirmar({ ...CONFIRMAR, tel: true }) });
+}
+
+export function g_d_buzon() {
+  return fv.buzon_comp({ ...fv.BUZON_COMP, arriba: piden_tareas({ tel: false, cuenta: '2', filas: [{ k: '', cab: 'Carlos · Agendar tres catas virtuales', html: respuesta_pide(RESPUESTA), ir: '' }, { k: '', cab: 'Daniel · Reporte de venta por cuenta de Ópalo', html: respuesta_pide({ ...RESPUESTA, fecha: null, pregunta: ['Pregunta de Daniel · ayer', '¿Solo Ópalo Polanco o también Ópalo Roma?', ''] }), ir: '' }] }) });
 }

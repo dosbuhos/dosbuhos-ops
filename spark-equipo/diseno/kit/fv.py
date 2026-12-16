@@ -492,7 +492,7 @@ def buzon_tel(d=BUZON_TEL):
     F = d['filas']
     lst = ('<div style="padding: 2px 16px 0;">' + (''.join(ir(p_row(t, s, chip(tag, k), i < len(F) - 1), a) for i, (t, s, tag, k, a) in enumerate(F)) if F else _vacio(d['vacio'])) + '</div>')
     nueva = f'<div style="display: flex; padding: 16px 16px 0;">{btn("Nueva pregunta", "plus", "sec", True)}</div>' if d['nueva'] else ''
-    body = p_top(d['buzon']) + band + nueva + q + chips + lst + p_foot(None)
+    body = p_top(d['buzon']) + band + nueva + q + (d['arriba'] if d.get('arriba') else '') + chips + lst + p_foot(None)
     return 'Buzón del vendedor, final', body
 
 
@@ -536,7 +536,8 @@ def buzon_comp(d=BUZON_COMP):
     f = filt(people(d['persona'], False, d['personas']) if d['personas'] else '', status_tabs([(l, n, k) for l, n, k in d['filtros']], d['filtro']))
     al = ['left', 'left', 'left', 'left']
     rows = [tr([mut(nw(x['cuando'])), nw(x['quien']), nm(x['texto'], x['que']), chip(x['tag'], x['tono'])], al, sel=x['sel'], key=x['k']) for x in d['filas']]
-    left = f + hint(d['nota']) + (table(['Cuándo', d['cabeza'], 'Mensaje', 'Estado'], rows, al) if rows else f'<p style="color: {MUTED}; padding: 18px 0;">{d["vacio"]}</p>')
+    # arriba: what has to be answered right here (fg.por_confirmar, fg.piden_tareas), already drawn
+    left = (d['arriba'] if d.get('arriba') else '') + f + hint(d['nota']) + (table(['Cuándo', d['cabeza'], 'Mensaje', 'Estado'], rows, al) if rows else f'<p style="color: {MUTED}; padding: 18px 0;">{d["vacio"]}</p>')
     F = d['ficha']
     if F:
         def blk(B):

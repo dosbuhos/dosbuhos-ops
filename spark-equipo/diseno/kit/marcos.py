@@ -24,7 +24,7 @@ PHONES = {
     'e_p_st_cargando': fs.st_cargando, 'e_p_st_vacio': fs.st_vacio, 'e_p_st_error': fs.st_error, 'e_p_st_sinsenal': fs.st_sinsenal, 'e_p_st_largo': fs.st_largo,
     # round of 16 Dec (g_): Lo que pide Dirección
     'g_p_inicio': lambda: fg.inicio_pide_tel(fg.INICIO_PIDE_TEL), 'g_p_pedido': lambda: fg.pedido_hoja(fg.PEDIDO_HOJA), 'g_p_orden': lambda: fg.orden_hoja(fg.ORDEN_HOJA),
-    'g_p_dir_inicio': fg.g_p_dir_inicio, 'g_p_tarea_dir': fg.g_p_tarea_dir,
+    'g_p_dir_inicio': fg.g_p_dir_inicio, 'g_p_tarea_dir': fg.g_p_tarea_dir, 'g_p_buzon': fg.g_p_buzon,
 }
 DESKS = {
     'f_d_inicio': fd2.inicio, 'f_d_tareas': lambda: fv.tareas_comp(), 'f_d_seg': lambda: fv.seguimiento_comp(), 'f_d_comova': fd2.como_va, 'f_d_directorio': lambda: fw.directorio_comp(),
@@ -37,7 +37,7 @@ DESKS = {
     'e_d_st_cargando': fs.d_st_cargando, 'e_d_st_vacio': fs.d_st_vacio, 'e_d_st_error': fs.d_st_error,
     'f_d_viene_emb': lambda: fx.viene_comp(fx.VIENE_EMB_COMP), 'f_d_viene': lambda: fx.viene_comp(), 'f_d_lunes': fd2.lunes, 'f_d_plan': lambda: fz.plan_comp(), 'f_d_eventos': lambda: fz.eventos_comp(), 'f_d_estrategia': lambda: fz.estrategia_comp(),
     # round of 16 Dec (g_): Lo que pide Dirección
-    'g_d_inicio': fg.g_d_inicio, 'g_d_tarea': fg.g_d_tarea, 'g_d_tarea_rep': fg.g_d_tarea_rep,
+    'g_d_inicio': fg.g_d_inicio, 'g_d_tarea': fg.g_d_tarea, 'g_d_tarea_rep': fg.g_d_tarea_rep, 'g_d_buzon': fg.g_d_buzon,
 }
 
 # What the live app calls and no frame draws: kept, like the frames, when the kit becomes JavaScript.

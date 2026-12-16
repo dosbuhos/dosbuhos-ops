@@ -5,7 +5,7 @@
 from fl import *
 from desk import band, split, table, tr, card, nm, lnk
 from fd import pg, hint, mut, nw, num, sec_h, sbtn
-from fn import quien_pidio, p_grupo, opcion, p_orden, d_drop, d_controles
+from fn import quien_pidio, p_grupo, opcion, p_orden, d_drop, d_controles, tipo_btns
 import fv
 from fv import ir, _urgente_tel, _salud_tel, _vacio, _fila
 
@@ -214,6 +214,33 @@ def pide_acciones(A):
     return ''.join(L)
 
 
+# ---------------- Buzón: what is answered right there ----------------
+def _caja(tel, inner, k=''):
+    dk = f' data-k="{k}"' if k else ''
+    return (f'<section{dk} style="{"margin: 12px 16px 0;" if tel else "margin-bottom: 12px;"} border: 1px solid {RULE}; background: {CARD}; border-radius: 12px; padding: 12px 14px 14px;">'
+            f'{inner}</section>')
+
+
+def por_confirmar(P):
+    # P: tel, cuenta, nota, filas [k (the order's number), cab (number and day), titulo (client and amount), texto (why it is here), elegido
+    # (the kind already said, or '')]. A kind opens the order's form with it chosen.
+    tel = P['tel']; F = P['filas']
+    cab = (f'<div style="{"padding: 18px 16px 0;" if tel else "margin-bottom: 8px;"} display: flex; justify-content: space-between; align-items: baseline; gap: 8px;">'
+           f'<h2 style="font-size: {17 if tel else 17}px; font-weight: 700;">Pedidos por decir qué son</h2>{p_count(P["cuenta"])}</div>')
+    cajas = ''.join(_caja(tel, f'<p style="font-size: 13.5px; color: {MUTED};"><b style="color: {INK};">Pedido por confirmar</b> · {x["cab"]}</p>'
+                               f'<p style="font-weight: 650; margin-top: 4px;">{x["titulo"]}</p><p style="font-size: 14px; color: {MUTED};">{x["texto"]}</p>{tipo_btns(x["elegido"])}', x['k']) for x in F)
+    return cab + cajas + (f'<p style="font-size: 13.5px; color: {MUTED}; {"padding: 8px 16px 0;" if tel else "margin: -2px 0 18px;"}">{P["nota"]}</p>')
+
+
+def piden_tareas(P):
+    # P: tel, cuenta, filas [k (t<task id>), cab (whose task and which), html (fg.respuesta_pide, drawn), ir (the task)].
+    tel = P['tel']
+    cab = (f'<div style="{"padding: 18px 16px 0;" if tel else "margin-bottom: 8px;"} display: flex; justify-content: space-between; align-items: baseline; gap: 8px;">'
+           f'<h2 style="font-size: 17px; font-weight: 700;">Lo que te piden en las tareas</h2>{p_count(P["cuenta"])}</div>')
+    return cab + ''.join(_caja(tel, f'<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px;">'
+                                    f'<p style="font-size: 14px; font-weight: 650;">{x["cab"]}</p>{ir(lnk("Abrir"), x["ir"])}</div>{x["html"]}', x['k']) for x in P['filas'])
+
+
 # ---------------- Samples: the canvas frames ----------------
 def _pd(k, titulo, de, cuando, due, tono, prio='Normal', ini='', nueva=False):
     return {'k': k, 'titulo': titulo, 'de': de, 'cuando': cuando, 'due': due, 'tono': tono, 'prio': prio, 'ini': ini, 'nueva': nueva, 'extra': None}
@@ -304,3 +331,18 @@ def g_p_tarea_dir():
 def g_d_tarea_rep():
     return fv.tareas_comp({**fv.TAREAS_COMP, 'ficha': {**fv.TAREAS_COMP['ficha'], 'admin': False, 'extra': pide_acciones({'de': 'Eric', 'pide': 'Pediste moverla al lunes 21. Eric todavía no contesta.',
                                                                                                                    'pregunta': ['¿Los precios van con o sin IVA?', 'Sin IVA, como en la lista 2027.'], 'hecha': False})}})
+
+
+CONFIRMAR = {'cuenta': '2', 'nota': 'Elige qué es y, si hace falta, escribe a quién se le vendió. Dirección lo verifica después; mientras tanto no cuenta en ninguna cifra.',
+             'filas': [{'k': '', 'cab': 'SO-1193 · 12 dic', 'titulo': 'Público en general · $11,400', 'texto': 'Va a nombre de "Público en general". No cuenta como venta hasta que digas qué es.', 'elegido': ''},
+                       {'k': '', 'cab': 'SO-1187 · 9 dic', 'titulo': 'Público en general · $17,200', 'texto': 'Va a nombre de "Público en general". No cuenta como venta hasta que digas qué es.', 'elegido': ''}]}
+
+
+def g_p_buzon():
+    return fv.buzon_tel({**fv.BUZON_TEL, 'arriba': por_confirmar({**CONFIRMAR, 'tel': True})})
+
+
+def g_d_buzon():
+    return fv.buzon_comp({**fv.BUZON_COMP, 'arriba': piden_tareas({'tel': False, 'cuenta': '2', 'filas': [
+        {'k': '', 'cab': 'Carlos · Agendar tres catas virtuales', 'html': respuesta_pide(RESPUESTA), 'ir': ''},
+        {'k': '', 'cab': 'Daniel · Reporte de venta por cuenta de Ópalo', 'html': respuesta_pide({**RESPUESTA, 'fecha': None, 'pregunta': ['Pregunta de Daniel · ayer', '¿Solo Ópalo Polanco o también Ópalo Roma?', '']}), 'ir': ''}]})})

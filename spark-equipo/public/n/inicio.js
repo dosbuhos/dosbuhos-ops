@@ -42,7 +42,7 @@ function urgentes(D, p, voz) {
     } else if (u.tipo === 'eventos') pon(plural(u.L.length, 'evento sin cerrar', 'eventos sin cerrar'), esc(u.L.slice(0, 2).map((e) => e.nombre).join(' · ')) + '. Registra contactos, botellas y venta.', 'Eventos', u.viejo > 7 ? 'r' : 'a', 'Cerrar', '#/plan/eventos');
     else if (u.tipo === 'leads') { const d = Math.max(...u.L.map((l) => dias(diaDe(l.creada || l.actualizada), hoy)));
       pon(plural(u.L.length, 'lead por contactar', 'leads por contactar'), esc(u.L.slice(0, 2).map((l) => l.nombre || l.contacto).filter(Boolean).join(' · ')), d > 0 ? plural(d, 'día', 'días') : 'Hoy', d >= 2 ? 'r' : 'a', 'Ver los leads', '#/prospectos/leads');
-    } else if (u.tipo === 'confirmar') pon(plural(u.L.length, 'pedido por confirmar', 'pedidos por confirmar'), `${peso(u.total)} que no ${u.L.length === 1 ? 'cuenta' : 'cuentan'} como venta todavía.`, 'Ventas', 'a', 'Ver los pedidos', '#/ventas/confirmar');
+    } else if (u.tipo === 'confirmar') pon(plural(u.L.length, 'pedido por confirmar', 'pedidos por confirmar'), `${peso(u.total)} que no ${u.L.length === 1 ? 'cuenta' : 'cuentan'} como venta todavía.`, 'Ventas', 'a', tu ? 'Contestar en el Buzón' : 'Ver los pedidos', tu ? '#/buzon' : '#/ventas/confirmar');
     else if (u.tipo === 'registrar') pon(esc(u.f.titulo), esc(u.f.detalle || ''), 'CRM', 'a', 'Ver', '#/ventas/semanas');
     else if (u.tipo === 'seguimiento') { const L = u.L, r = L[0];
       if (L.length === 1) pon(esc(r.cuenta), `Seguimiento vencido hace ${r.dias_vencido} días${r.sugerencia || r.ultima_nota ? ': ' + esc(corta(r.sugerencia || r.ultima_nota, 90)) : '.'}`, `${r.dias_vencido} días`, 'r', 'Abrir', `#/cuentas/seguimiento/${enc(claveDe(D, r))}`);

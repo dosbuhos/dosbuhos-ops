@@ -50,6 +50,10 @@ on time this month. Migration 0025 adds to `tareas`: `vista` (when the person fi
 `{id, fecha, motivo}` or `{id, pregunta}`), and on `POST /api/admin/tareas` `{id, fecha_pedida: true|false}` (accept the
 date or keep it) and `{id, respuesta}`. Screens: `public/n/pide.js` (the data) and the kit's `fg.py`.
 
+**Buzón = what has to be answered** (same round): a person's orders still to say what they are sit in the Buzón, with
+the four kinds as buttons (a kind opens the order's form with it chosen), and Dirección finds there what people asked on
+their tasks (accept the date or keep it; answer the question). The bell counts both. Inicio keeps the to-dos.
+
 ## Leads entrantes (Prospectos → Leads entrantes)
 
 Wine, wholesale and club leads that came in through Pulso (Tito's chats and the bodega@ inbox), read from Pulso's

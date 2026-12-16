@@ -256,8 +256,8 @@ export const FORMAS = {
     ventana: (v) => v.medio !== 'Correo',
     despues: (r, v, D, ctx, w) => { const { d, nombre } = fichaDe(D, ctx), pend = pendienteDe(D, nombre); mandaEncuesta(r.url || (pend ? ligaDe(D, pend) : ''), v.mensaje, v.medio, d, w); } },
   // ---------------- Ventas, Por confirmar: what an order is, and Dirección's last word ----------------
-  confirmar: { lugar: '#/ventas/confirmar', marco: 'e_p_f_confirmar', muestraDe: 'rep', muestraCtx: { arg: 'SO-1187' }, muestra: { tipo: 'Sí es venta', cuenta: 'Hacienda Tres Cruces', nota: 'Vino de la boda del 5 de diciembre. Lo pagó la hacienda de contado.' },
-    inicial: (D, ctx) => { const r = pedidoDe(D, decodeURIComponent(ctx.arg || '')) || {}; return { tipo: TIPOS_REV[r.dijo] || '', cuenta: '', nota: r.nota || '' }; },
+  confirmar: { lugar: ['#/ventas/confirmar', '#/buzon'], marco: 'e_p_f_confirmar', muestraDe: 'rep', muestraCtx: { arg: 'SO-1187' }, muestra: { tipo: 'Sí es venta', cuenta: 'Hacienda Tres Cruces', nota: 'Vino de la boda del 5 de diciembre. Lo pagó la hacienda de contado.' },
+    inicial: (D, ctx) => { const r = pedidoDe(D, decodeURIComponent(ctx.arg || '')) || {}; return { tipo: Object.values(TIPOS_REV).includes(ctx.tipo) ? ctx.tipo : TIPOS_REV[r.dijo] || '', cuenta: '', nota: r.nota || '' }; },
     arma: (D, ctx) => { const r = pedidoDe(D, decodeURIComponent(ctx.arg || '')) || { numero: '', fecha: D.hoy, cliente: '', total: 0 };
       return { antes: `${esc(r.numero)} · ${+r.fecha.slice(8)} de ${MES[+r.fecha.slice(5, 7) - 1]}`, titulo: esc(r.cliente), sub: `${peso(neto(r.total))} antes de impuestos. Está aquí porque ${porque(r)}.`, principal: 'Guardar y mandar a verificar',
         nota: 'Dirección lo verifica después. Mientras tanto no cuenta en ninguna cifra.', bajo: 40,

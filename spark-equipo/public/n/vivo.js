@@ -51,7 +51,10 @@ export const cuando = (dia, hoy) => { const d = dias(dia, hoy); return d === 0 ?
 export const quien = (yo) => ({ rol: yo.admin ? 'dir' : 'rep', etiqueta: yo.dueno ? 'Eric · Dirección' : yo.admin ? `${yo.persona || yo.nombre} · Dirección` : (yo.persona || yo.nombre) });
 /** The number on the bell: Eric's questions still open for this person (all of them for Dirección). */
 // The number on the bell: questions without an answer and, for a rep, the notes from Dirección not seen yet.
-export const buzon = (D) => (D.preguntas || []).filter((p) => !p.respondida && (D.yo.admin || p.para === D.yo.persona)).length + (D.yo.admin ? 0 : (D.notas || []).filter((n) => n.para === D.yo.persona && !n.vista).length);
+export const buzon = (D) => (D.preguntas || []).filter((p) => !p.respondida && (D.yo.admin || p.para === D.yo.persona)).length + (D.yo.admin ? 0 : (D.notas || []).filter((n) => n.para === D.yo.persona && !n.vista).length)
+  // and what is answered right in the Buzón: one's own orders still to say what they are; for Dirección, what people asked on their tasks
+  + (D.revision || []).filter((r) => r.estado === 'pendiente' && D.yo.persona && r.vendedor === D.yo.persona).length
+  + (D.yo.admin ? (D.tareas || []).filter((t) => t.estado !== 'hecha' && (t.pide_fecha || (t.pregunta && !t.respuesta))).length : 0);
 
 // ---------------- Tareas, phone (kit: fv.tareas_tel) ----------------
 // est: { filtro: 'Por hacer' | 'Alta' | 'Vencidas' | 'Hechas', todas: show every task of "Después" }
