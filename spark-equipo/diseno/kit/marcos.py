@@ -45,7 +45,7 @@ DESKS = {
 }
 
 # What the live app calls and no frame draws: kept, like the frames, when the kit becomes JavaScript.
-VIVOS = {'forma_comp': fv.forma_comp, 'ficha_tel': fz.ficha_tel, 'premios_tel': fr.premios_tel, 'premio_vino': fr.premio_vino, 'premios_familias': fr.premios_familias}
+VIVOS = {'seg_bloque': fg.seg_bloque, 'forma_comp': fv.forma_comp, 'ficha_tel': fz.ficha_tel, 'premios_tel': fr.premios_tel, 'premio_vino': fr.premio_vino, 'premios_familias': fr.premios_familias}
 
 # Run by convierte.py and never drawn: the data-driven screens fed what no frame of the canvas holds (lists with nothing in
 # them, a person without a goal), so every branch a live screen can take has been seen when the kit becomes JavaScript.
@@ -55,4 +55,5 @@ ENSAYOS = [lambda: fv.ensayo(), lambda: fw.ensayo(), lambda: fx.ensayo(), lambda
            lambda: fg.orden_hoja({**fg.ORDEN_HOJA, 'titulo_ini': 'Persona'}),
            lambda: fg.pediste_tel({**fg.PEDISTE_TEL, 'titulo': 'x', 'sin_pedir': True}),
            lambda: fz.lunes_comp({**fz.LUNES_COMP, 'arriba': 'x', 'acuerdos': {**fz.LUNES_COMP['acuerdos'], 'titulo': 'x'}}),
-           lambda: fz.lunes_tel({**fz.LUNES_TEL, 'arriba': 'x', 'acuerdos': {**fz.LUNES_TEL['acuerdos'], 'titulo': 'x'}})]
+           lambda: fz.lunes_tel({**fz.LUNES_TEL, 'arriba': 'x', 'acuerdos': {**fz.LUNES_TEL['acuerdos'], 'titulo': 'x'}}),
+           lambda: fg.seg_bloque({**fg.SEG, 'tel': False, 'abierto': False}), lambda: fg.inicio_pide_tel({**fg.INICIO_PIDE_TEL, 'seg': 'x'})]

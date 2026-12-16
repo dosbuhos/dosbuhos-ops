@@ -55,11 +55,11 @@ test('a rep\'s Inicio: his numbers, in his voice, with everything typed escaped'
     ['Hotel Piedra Viva', '20 días', 'r', '#/cuentas/seguimiento/Hotel%20Piedra%20Viva']]);
   assert.equal(d.urgente[0][1], 'Sobre los $28,600 a &quot;Público en general&quot;: ¿ventas o muestras?');
   assert.deepEqual(d.hoy.filas.map((f) => [f[0], f[2], f[3]]), [['La Mezcalera del Jardín', '', ''], ['Vinoteca Salto', 'Ya le tocaba pedir', 'a'], ['Rosa de Sal', '', ''], ['Fonda Ámbar', 'Le faltan $4,200 para el 8%', 'g']]);
-  assert.deepEqual([d.hoy.cuenta, d.tareas.enlace, d.tareas.filas.map((t) => t.k)], ['4 cuentas', 'Ver las 4', [1, 2, 3]]);
+  assert.deepEqual([d.hoy.cuenta, d.tareas.enlace, d.tareas.filas.map((t) => t.k)], ['4 cuentas', 'Ver todas', [1, 3, 4]]);
   assert.deepEqual(d.anio.map((f) => [f[0], f[1]]), [['Venta del año', '$1,284,600'], ['Crecimiento', '+24%'], ['Cuentas nuevas', '2'], ['Dejaron de comprar', '1'], ['Contactos del año', '310 de 468']]);
   assert.deepEqual(d.salud.filas.map((f) => f[0]), ['Vinoteca Salto y Café Arriero ya debían pedir', '3 saldos de más de 90 días']);
   const html = inicio_tel(d)[1];
-  assert.ok(html.includes('data-ir="#/tareas"') && html.includes('data-k="2"') && html.includes('Tu año') && !html.includes('<visita>'));
+  assert.ok(html.includes('data-ir="#/tareas"') && html.includes('data-k="3"') && html.includes('Tu año') && !html.includes('<visita>'));
   assert.equal(inicio_tel(INICIO_TEL)[1], inicio_tel()[1]);
 });
 

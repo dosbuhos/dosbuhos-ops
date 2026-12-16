@@ -1,9 +1,9 @@
 // Inicio on real data: #/inicio, and #/inicio/<persona> when Dirección looks at one person. On top: Lo que pide Dirección
 // (kit/fg.js): a rep sees what Eric or Carlos asked of him; Dirección sees everything it asked, with who opened it.
 import { inicio_comp, inicio_dir_tel } from './kit/fv.js';
-import { inicio_pide_tel, pide_tel, orden_hoja, pedidos_comp, cumple_card, pediste_tel } from './kit/fg.js';
+import { inicio_pide_tel, pide_tel, orden_hoja, pedidos_comp, cumple_card, pediste_tel, seg_bloque } from './kit/fg.js';
 import { inicioComp, inicioDirTel, inicioTel } from './inicio.js';
-import { pideTel, mias, ordenHoja, pedidosComp, cumple, pedisteTel, ORDENES } from './pide.js';
+import { pideTel, mias, ordenHoja, pedidosComp, cumple, pedisteTel, ORDENES, segBloque } from './pide.js';
 import { tocado, texto, encima } from './vista.js';
 
 const enc = encodeURIComponent, D_ADMIN = (g) => [...g.children].some((x) => x.textContent.trim() === 'Equipo');
@@ -13,17 +13,19 @@ export const inicio = { nombre: 'Inicio',
     const persona = est.arg ? decodeURIComponent(est.arg) : '', yo = D.yo;
     const quien = yo.admin && !persona ? '' : persona || yo.persona;      // whose asks the sheet sorts
     if (tel && est.ordenPide) return orden_hoja(ordenHoja(D, est, yo.admin && !yo.persona ? '' : yo.persona))[1];
+    // the follow-ups Spark drew from the CRM, folded under what Dirección asks: a person's own, or the team's for Dirección
+    const segDe = (quien, t) => { const S = segBloque(D, est, quien, t); return S ? seg_bloque(S) : ''; };
     if (!tel) {
       const d = inicioComp(D, { persona, vista: est.vista }), Q = yo.admin ? cumple(D) : null;
-      const pagina = inicio_comp({ ...d, arriba: pedidos_comp(pedidosComp(D, est, yo.admin ? persona : '')), lado: Q && !persona ? cumple_card(Q) : '' });
+      const pagina = inicio_comp({ ...d, arriba: pedidos_comp(pedidosComp(D, est, yo.admin ? persona : '')) + segDe(yo.admin ? persona : yo.persona, false), lado: Q && !persona ? cumple_card(Q) : '' });
       if (!est.ordenPide) return pagina;
       const i = pagina.lastIndexOf('\n</div>\n</x-dc>');      // inside the page the shell takes out of the kit's document
       return pagina.slice(0, i) + encima(orden_hoja(ordenHoja(D, est, quien))[1]) + pagina.slice(i);
     }
-    if (!yo.admin) return inicio_pide_tel({ ...inicioTel(D), pide: pideTel(D, est), mias: mias(D) })[1];
-    if (persona) return inicio_pide_tel({ ...inicioTel(D, persona), pide: pideTel({ ...D, yo: { ...yo, persona } }, est), mias: { enlace: '', ir: '', filas: [] } })[1];
+    if (!yo.admin) return inicio_pide_tel({ ...inicioTel(D), pide: pideTel(D, est), seg: segDe(yo.persona, true), mias: mias(D) })[1];
+    if (persona) return inicio_pide_tel({ ...inicioTel(D, persona), pide: pideTel({ ...D, yo: { ...yo, persona } }, est), seg: segDe(persona, true), mias: { enlace: '', ir: '', filas: [] } })[1];
     // Dirección: what it asked; a manager who also sells (Carlos) sees above it what is asked of him
-    return inicio_dir_tel({ ...inicioDirTel(D, est), arriba: (yo.persona ? pide_tel(pideTel(D, est)) : '') + pediste_tel(pedisteTel(D)) })[1];
+    return inicio_dir_tel({ ...inicioDirTel(D, est), arriba: (yo.persona ? pide_tel(pideTel(D, est)) : '') + pediste_tel(pedisteTel(D)) + segDe('', true) })[1];
   },
   toca(e, est, tel, va, abre) {
     const b = e.target.closest('button, a'), t = b ? texto(b) : '';
@@ -44,6 +46,8 @@ export const inicio = { nombre: 'Inicio',
       }
       return false;
     }
+    // Seguimientos del CRM: its header folds and unfolds it
+    if (b && b.closest('[data-seg]') && b.hasAttribute('aria-expanded')) { est.segAbierto = !est.segAbierto; return true; }
     const { grupo } = tocado(e), fila = e.target.closest('[data-k]');
     if (fila) {      // an ask (or a task of the week) opens as its sheet; its circle opens it ready to close
       est.y = scrollY;

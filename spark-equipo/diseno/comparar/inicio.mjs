@@ -4,7 +4,7 @@ const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_mo
 const [dir, rep] = process.argv.slice(2), nav = await pw.chromium.launch(), fallos = [], debe = (ok, que) => { if (!ok) fallos.push(que); };
 await (await import('./filtro.mjs')).parche(nav);
 const abre = async (base, ancho) => { const p = await nav.newPage({ viewport: { width: ancho, height: 900 } }); p.on('pageerror', (e) => fallos.push('error: ' + String(e).slice(0, 200))); await p.goto(`${base}#/`); await p.waitForSelector('.marco'); await p.waitForTimeout(200); return p; };
-const hash = (p) => p.evaluate(() => location.hash), txt = (p, sel) => p.locator(sel).first().innerText(), espera = (p) => p.waitForTimeout(250);
+const hash = (p) => p.evaluate(() => location.hash), txt = (p, sel) => p.locator(sel).first().innerText(), espera = (p) => p.waitForTimeout(250), hay = async (p, sel, t) => (await p.locator(sel).filter({ hasText: t }).count()) > 0;
 const equipo = (p) => p.locator('main table').last();      // the team table (Lo que pediste comes first)
 { const p = await abre(dir, 1366);
   debe(await hash(p) === '#/inicio', 'the app opens on Inicio'); debe(!(await p.locator('.tira').count()), 'Inicio carries no "Datos de ejemplo" strip');
@@ -45,10 +45,15 @@ const equipo = (p) => p.locator('main table').last();      // the team table (Lo
   debe(t.includes('Lo que te pide Dirección') && t.includes('Te la pidió Eric') && t.includes('Vencida') && !t.includes('Tareas de la semana'), 'phone, rep: what Dirección asks, on top');
   await p.locator('button:has-text("Ordenar y filtrar")').click(); await espera(p); debe((await txt(p, '[role="dialog"]')).toLowerCase().includes('ordenar por'), 'phone, rep: the one control opens its sheet');
   await p.locator('[role="dialog"] button:has-text("Crecer 2027")').click(); await espera(p); await p.locator('[role="dialog"] button:has-text("Ver 1 tarea")').click(); await espera(p);
-  debe((await txt(p, '.marco')).includes('Nube Baja') && !(await txt(p, '.marco')).includes('Enviar cotización a Casa Olmo'), 'phone, rep: filtered by initiative');
+  debe((await txt(p, '.marco')).includes('Nube Baja') && !(await txt(p, '.marco')).includes('Completar el directorio de tus cuentas'), 'phone, rep: filtered by initiative');
   await p.reload(); await p.waitForTimeout(800);
-  await p.locator('button:has-text("Enviar cotización a Casa Olmo")').first().click(); await espera(p); debe(await hash(p) === '#/tareas/2', 'phone, rep: an ask opens');
-  { const h = await txt(p, '[role="dialog"]'); debe(h.includes('Te la pidió Eric') && h.toLowerCase().includes('lo que pide') && h.includes('Eric la ve') && h.includes('Pedir otra fecha'), 'phone, rep: the ask\'s sheet'); }
+  // the CRM's follow-ups: folded under what Dirección asks, never in it
+  debe(await hay(p, '.marco [data-seg]', 'Seguimientos del CRM') && !(await hay(p, '.marco [data-seg]', 'Enviar cotización a Casa Olmo')), 'phone, rep: the CRM\'s follow-ups, folded');
+  await p.locator('.marco [data-seg] button[aria-expanded]').click(); await espera(p);
+  await p.locator('.marco [data-seg] button:has-text("Enviar cotización a Casa Olmo")').click(); await espera(p); debe(await hash(p) === '#/tareas/2' && (await txt(p, '[role="dialog"]')).includes('Seguimiento del CRM'), 'phone, rep: a follow-up opens, said to come from the CRM');
+  await p.goBack(); await espera(p);
+  await p.locator('button:has-text("Pasar tus clientes a tu correo")').first().click(); await espera(p); debe(await hash(p) === '#/tareas/1', 'phone, rep: an ask opens');
+  { const h = await txt(p, '[role="dialog"]'); debe(h.includes('Te la pidió Eric') && h.includes('Eric la ve') && h.includes('Pedir otra fecha'), 'phone, rep: the ask\'s sheet'); }
   await p.locator('[role="dialog"] button:has-text("Pedir otra fecha")').click(); await espera(p); debe((await hash(p)).endsWith('/+pide_fecha'), 'phone, rep: Pedir otra fecha opens its form');
   await p.goBack(); await espera(p);
   await p.goBack(); await espera(p); await p.locator('button:has-text("Hotel Piedra Viva")').first().click(); await espera(p); debe(decodeURIComponent(await hash(p)) === '#/cuentas/seguimiento/Hotel Piedra Viva' && (await p.locator('[role="dialog"] h1').innerText()) === 'Hotel Piedra Viva', 'phone, rep: an account leads to its card in Cuentas');

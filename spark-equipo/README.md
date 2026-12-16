@@ -246,6 +246,16 @@ Cada lugar agrupa sus pantallas como pestañas bajo el título (`SECC` en `publi
 y **＋ Registrar** abre las tres altas: contacto con una cuenta, cliente o prospecto nuevo, y evento.
 Spark usa sus propios neutros (blanco frío y pizarra, menú oscuro); del tema del Hub solo toma el color de acento.
 
+## Lo que pide Dirección y los seguimientos del CRM
+
+Una tarea es de dos tipos (`tareas.tipo`, migración 0028). `pedido`: lo que Eric o Carlos le pidieron a alguien; va arriba de su
+Inicio ("Lo que te pide Dirección"), en "Lo que pediste", en Quién cumple y en la Revisión del lunes. `seguimiento`: el
+seguimiento de una cuenta que Spark sacó del CRM (reconectar, el 8%, cobranza, seguimientos atrasados); vive en su propia
+lista plegada, "Seguimientos del CRM" (`segBloque` en `public/n/pide.js`, kit `fg.seg_bloque`), debajo de lo que pide
+Dirección, y su ficha dice "Seguimiento del CRM", no "Te la pidió Eric". La tarea de un lead nace como seguimiento; las
+demás como pedido. `POST /api/admin/tareas {id, tipo}` la cambia de lista. Las de diciembre se clasificaron por campaña:
+Reconectar clientes, Bonificación 8% y Seguimientos vencidos, las que tienen cuenta.
+
 ## Revisión del lunes
 
 Pantalla `lunes` (en Plan). Es la media hora de cada lunes en una sola vista:

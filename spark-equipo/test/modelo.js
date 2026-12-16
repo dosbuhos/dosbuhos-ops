@@ -23,7 +23,7 @@ const FASES = ['Contacto inicial', 'En proceso', 'Catalogado', 'Compra regular']
 // a line of the client book (src/worker.js), with nothing known of who to talk to there
 const dir = (nombre, vendedor, mas = {}) => ({ clave: nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), nombre, pais: 'México', zona: 'bajio', zona_nombre: 'Bajío', vendedor, tipo: '', contacto: '', puesto: '', telefono: '', email: '', ciudad: 'San Miguel',
   estado: 'Guanajuato', notas: '', vendido: 0, ritmo: 'Al corriente', dias_sin_pedir: 10, ultimo_contacto: '', pausa: '', ...mas });
-const tar = (id, persona, vence, titulo, mas = {}) => ({ id, persona, titulo, detalle: '', cuenta: '', lote: '', vence, estado: 'pendiente', nota: '', hecha_fecha: '', hecha_por: '', creada_por: 'Eric', creada: '2026-12-11', lead: '', prioridad: 'Normal', ...mas });
+const tar = (id, persona, vence, titulo, mas = {}) => ({ id, persona, titulo, detalle: '', cuenta: '', lote: '', vence, estado: 'pendiente', nota: '', hecha_fecha: '', hecha_por: '', creada_por: 'Eric', creada: '2026-12-11', lead: '', prioridad: 'Normal', tipo: 'pedido', ...mas });
 
 // a month of one person as the worker sums it up (src/calc.js: meses)
 const mesM = (mes, persona, contactos, habiles, mas = {}) => { const meta = persona === 'Tito' ? 0 : 6 * habiles;
@@ -81,7 +81,7 @@ export function modelo(yo = DIR) {
     mesM('2026-11', 'José Luis', 108, 21, { ventas: bruto(140300), ordenes: 11 }), mesM('2026-11', 'Carlos', 131, 21, { ventas: bruto(176600), ordenes: 15 }), mesM('2026-11', 'Daniel', 88, 21), mesM('2026-11', 'Tito', 22, 21)];
   return { hoy: HOY, semana_actual: LUNES, yo, semanas, meses: delMes, semanas_regla: [], contactos, seguimiento, ordenes, hechos: [],
     presupuesto: { anio: 2026, meses: { 'José Luis': meses(1350000).map((x, i) => (i === 11 ? 160000 : x)), Carlos: meses(1850000).map((x, i) => (i === 11 ? 180000 : x)) } },
-    tareas: [tar(1, 'José Luis', '2026-12-14', 'Pasar tus clientes a tu correo de la bodega'), tar(2, 'José Luis', HOY, 'Enviar cotización a Casa Olmo', { lote: 'Seguimientos vencidos', detalle: '12 cajas de Rosado para eventos, con precio por caja y entrega en la hacienda', cuenta: 'Casa Olmo' }),
+    tareas: [tar(1, 'José Luis', '2026-12-14', 'Pasar tus clientes a tu correo de la bodega'), tar(2, 'José Luis', HOY, 'Enviar cotización a Casa Olmo', { tipo: 'seguimiento', lote: 'Seguimientos vencidos', detalle: '12 cajas de Rosado para eventos, con precio por caja y entrega en la hacienda', cuenta: 'Casa Olmo' }),
       tar(3, 'José Luis', '2026-12-18', 'Nube Baja: propuesta de carta de invierno', { lote: 'Crecer 2027', prioridad: 'Alta', vista: '2026-12-15T16:12:00Z' }), tar(4, 'José Luis', '2026-12-23', 'Lista de 15 restaurantes de lujo en San Miguel con comprador y teléfono de cada uno'),
       tar(5, 'José Luis', '2026-12-28', 'Completar el directorio de tus cuentas', { prioridad: 'Baja' }), tar(6, 'Carlos', '2026-12-10', 'Proponer los vinos de cierre de inicio de año'), tar(7, 'Carlos', '2026-12-19', 'Agendar tres catas virtuales', { vista: '2026-12-12T15:00:00Z', pide_fecha: '2026-12-22', pide_motivo: 'Los clientes de fuera regresan después del 21.', pide_cuando: '2026-12-16T14:00:00Z' }),
       tar(8, 'José Luis', '2026-12-05', 'Visitar Hotel Faro Azul', { estado: 'hecha', hecha_fecha: '2026-12-04', nota: 'Visita agendada' }), tar(9, 'José Luis', '2026-12-08', 'Mandar precios a Bar Mezquite', { estado: 'hecha', hecha_fecha: '2026-12-11', nota: 'Tarde' }),

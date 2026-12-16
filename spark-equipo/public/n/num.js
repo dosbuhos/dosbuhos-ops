@@ -54,7 +54,8 @@ export function urgente(D, p) {
   const U = [], hoy = D.hoy, q = abiertasDe(D, p);
   if (q.length) U.push({ tipo: 'preguntas', L: q });
   if (p !== CASA) { const a = semanal(D, p).actual; if (a.sin_fecha.length || a.vencidas.length) U.push({ tipo: 'crm', a }); }
-  const T = (D.tareas || []).filter((t) => t.persona === p && t.estado !== 'hecha' && dias(hoy, t.vence) <= 3);
+  // what Dirección asked; the CRM's follow-ups have their own folded list (migration 0028)
+  const T = (D.tareas || []).filter((t) => t.persona === p && t.estado !== 'hecha' && t.tipo !== 'seguimiento' && dias(hoy, t.vence) <= 3);
   if (T.length) U.push({ tipo: 'tareas', L: T, venc: T.filter((t) => t.vence < hoy) });
   const C = (D.plan || []).filter((c) => c.persona === p && c.visible && c.estado !== 'hecho' && c.fecha && dias(hoy, c.fecha) <= 3);
   if (C.length) U.push({ tipo: 'plan', L: C, venc: C.filter((c) => c.fecha < hoy) });

@@ -504,6 +504,11 @@ export default {
         await env.DB.prepare('UPDATE tareas SET respuesta = ?, respuesta_cuando = ? WHERE id = ?').bind(r, new Date().toISOString(), Number(b.id)).run();
         return json({ ok: true });
       }
+      // Which list a task belongs to: what Dirección asked, or a follow-up of the CRM (migration 0028).
+      if (b.id && b.tipo !== undefined && b.titulo === undefined) {
+        if (!['pedido', 'seguimiento'].includes(b.tipo)) return json({ error: 'Tipo de tarea desconocido' }, 400);
+        await env.DB.prepare('UPDATE tareas SET tipo = ? WHERE id = ?').bind(b.tipo, Number(b.id)).run(); return json({ ok: true });
+      }
       const prioridad = ['Alta', 'Normal', 'Baja'].includes(b.prioridad) ? b.prioridad : null;
       // Only the priority of a task that exists: the three buttons on its card.
       if (b.id && prioridad && b.titulo === undefined) { await env.DB.prepare('UPDATE tareas SET prioridad = ? WHERE id = ?').bind(prioridad, Number(b.id)).run(); return json({ ok: true }); }
@@ -514,7 +519,9 @@ export default {
       else {
         // From a lead (Prospectos → Leads entrantes): the task keeps the conversation, and Pulso notes who has it.
         const lead = /^(cb|gm|mn):[\w:@.-]{1,200}$/.test(b.lead || '') ? b.lead : '';
-        await env.DB.prepare('INSERT INTO tareas (persona, titulo, detalle, cuenta, lote, vence, creada_por, creada, lead, prioridad) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(...v, yo.nombre || yo.email, HOY, lead, prioridad || 'Normal').run();
+        // a lead's task and one marked as a follow-up go to "Seguimientos del CRM"; everything else is an ask of Dirección
+        const tipo = b.tipo === 'seguimiento' || lead ? 'seguimiento' : 'pedido';
+        await env.DB.prepare('INSERT INTO tareas (persona, titulo, detalle, cuenta, lote, vence, creada_por, creada, lead, prioridad, tipo) VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(...v, yo.nombre || yo.email, HOY, lead, prioridad || 'Normal', tipo).run();
         if (lead) await anotarEnPulso(env, lead, { nota: `Tarea en Spark para ${persona}, para el ${vence}: ${titulo}`, quien: yo.nombre || yo.email }).catch(() => {});
       }
       return json({ ok: true });

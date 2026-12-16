@@ -64,7 +64,7 @@ def inicio_pide_tel(d):
     mias = p_sec('Tus pendientes', ir(p_link(M['enlace']), M['ir']) if M['enlace'] else '',
                  ''.join(_fila(t, i < len(M['filas']) - 1) for i, t in enumerate(M['filas']))) if M['filas'] else ''
     anio = p_sec(d['anio_titulo'], '', ''.join(ir(p_yr(l, v, s, pct, pace, tono, i < len(A) - 1), a) for i, (l, v, s, pct, pace, tono, a) in enumerate(A)), 22)
-    body = (p_top(d['buzon']) + band_ + pide_tel(d['pide']) + _urgente_tel(d['urgente'], d['calma']) + hoy + mias + anio + _salud_tel(d['salud'])
+    body = (p_top(d['buzon']) + band_ + pide_tel(d['pide']) + (d.get('seg') or '') + _urgente_tel(d['urgente'], d['calma']) + hoy + mias + anio + _salud_tel(d['salud'])
             + p_foot('Inicio', fab='Registrar'))
     return d['titulo'], body
 
@@ -348,3 +348,28 @@ def g_d_buzon():
     return fv.buzon_comp({**fv.BUZON_COMP, 'arriba': piden_tareas({'tel': False, 'cuenta': '2', 'filas': [
         {'k': '', 'cab': 'Carlos · Agendar tres catas virtuales', 'html': respuesta_pide(RESPUESTA), 'ir': ''},
         {'k': '', 'cab': 'Daniel · Reporte de venta por cuenta de Ópalo', 'html': respuesta_pide({**RESPUESTA, 'fecha': None, 'pregunta': ['Pregunta de Daniel · ayer', '¿Solo Ópalo Polanco o también Ópalo Roma?', '']}), 'ir': ''}]})})
+
+
+# ---------------- Seguimientos del CRM: the follow-ups Spark drew from the CRM, folded under what Dirección asks ----------------
+SEG = {'tel': True, 'abierto': True, 'titulo': 'Seguimientos del CRM', 'cuenta': '3', 'tono': 'r',
+       'nota': '1 vencido. Cuentas que Spark sacó del CRM: reconectar, el 8%, cobranza y seguimientos atrasados. No son pedidos de Dirección.',
+       'filas': [{'k': '31', 'titulo': 'Casa Olmo: cobrar la factura vencida', 'sub': 'Casa Olmo · Seguimientos vencidos', 'due': 'Vencida 2 días', 'tono': 'r'},
+                 {'k': '12', 'titulo': 'Reconectar con Fonda Ámbar: compra menos que hace un año', 'sub': 'Fonda Ámbar · Reconectar clientes', 'due': 'Vie 18', 'tono': 'n'}],
+       'ver': 'Ver en Tareas', 'ir': '#/tareas'}
+
+
+def seg_bloque(S=SEG):
+    # S: tel (phone margins), abierto (unfolded), titulo, cuenta, tono of the count ('r' when some are late), nota, filas
+    # [k, titulo, sub, due, tono], ver and ir. Folded it is one row; its header unfolds it in place. Live only.
+    F = S['filas']
+    head = (f'<button type="button" aria-expanded="{"true" if S["abierto"] else "false"}" style="width: 100%; min-height: 52px; display: flex; align-items: center; gap: 10px; border: 0; '
+            f'background: transparent; color: {INK}; text-align: left; padding: 0;"><span style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">'
+            f'<span style="font-size: {17 if S["tel"] else 17.5}px; font-weight: 700;">{S["titulo"]}</span>{chip(S["cuenta"], S["tono"])}</span>{ic("x" if S["abierto"] else "down", 18)}</button>')
+    filas = ''
+    if S['abierto']:
+        filas = (''.join(f'<button type="button" data-k="{x["k"]}" style="width: 100%; display: flex; gap: 10px; align-items: flex-start; border: 0; border-top: 1px solid {RULE}; background: transparent; '
+                         f'color: {INK}; text-align: left; padding: 10px 0; min-height: 52px;"><span style="flex: 1; min-width: 0;"><span style="display: block; font-weight: 650; line-height: 1.3;">{x["titulo"]}</span>'
+                         f'<span style="display: block; font-size: 13.5px; color: {MUTED}; margin-top: 2px;">{x["sub"]}</span></span>{chip(x["due"], x["tono"])}</button>' for x in F)
+                 + f'<div style="border-top: 1px solid {RULE}; padding-top: 8px;">{ir(lnk(S["ver"]), S["ir"])}</div>')
+    return (f'<section data-seg style="margin: {"16px 16px 0" if S["tel"] else "18px 0 0"}; border: 1px solid {RULE}; background: {CARD}; border-radius: 12px; padding: 4px 14px {"12px" if S["abierto"] else "10px"};">'
+            f'{head}<p style="font-size: 13.5px; color: {MUTED}; margin-top: -4px;">{S["nota"]}</p>{filas}</section>')

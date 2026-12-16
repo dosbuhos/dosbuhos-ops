@@ -66,7 +66,7 @@ export function tareasTel(D, est = {}) {
   const hechas = T.filter((t) => t.estado === 'hecha' && (t.hecha_fecha || '').slice(0, 7) === mes).sort((a, b) => (a.hecha_fecha < b.hecha_fecha ? 1 : a.hecha_fecha > b.hecha_fecha ? -1 : b.id - a.id));
   const aTiempo = hechas.filter((t) => t.hecha_fecha <= t.vence).length, hace7 = masDias(hoy, -7);
   const vencAntes = T.filter((t) => t.vence < hace7 && (t.estado !== 'hecha' || (t.hecha_fecha || '') > hace7)).length;
-  const de = (t) => (yo.admin ? t.persona : `De ${pidio(t.creada_por)}`);
+  const de = (t) => (yo.admin ? t.persona : t.tipo === 'seguimiento' ? 'Seguimiento del CRM' : `De ${pidio(t.creada_por)}`);
   const fila = (t) => { const d = dias(hoy, t.vence);
     return { k: t.id, titulo: esc(t.titulo), sub: esc([de(t), d < 0 ? `era para el ${DIA[utc(t.vence).getUTCDay()]} ${+t.vence.slice(8, 10)}` : corta(t.detalle, 64)].filter(Boolean).join(' · ')),
       cuando: d < 0 ? `Vencida ${plural(-d, 'día', 'días')}` : d === 0 ? 'Hoy' : fechaCorta(t.vence, hoy), tono: d < 0 ? 'r' : d === 0 ? 'a' : 'n', prioridad: t.prioridad || 'Normal', campana: esc(t.lote || '') }; };
@@ -120,7 +120,7 @@ export function tareasComp(D, est = {}) {
   if (t) {
     const d = dias(hoy, t.vence), hecha = t.estado === 'hecha', c = t.cuenta ? (D.contactos || []).filter((x) => x.cuenta === t.cuenta).sort((a, b) => (a.fecha < b.fecha ? 1 : -1))[0] : null;
     const ultimo = c ? `Último contacto de ${esc(c.persona)} con ${esc(t.cuenta)}: ${haceCuanto(c.fecha, hoy)}${MEDIO[String(c.medio || '').toLowerCase()] ? `, ${MEDIO[String(c.medio).toLowerCase()]}` : ''}.${c.resultado ? ` &quot;${esc(corta(c.resultado, 140))}&quot;` : ''}` : '';
-    ficha = { antes: esc([t.persona, t.lote, `la pidió ${pidio(t.creada_por)}${t.creada ? ` el ${+t.creada.slice(8, 10)} ${MES[+t.creada.slice(5, 7) - 1].slice(0, 3)}` : ''}`].filter(Boolean).join(' · ')), titulo: esc(t.titulo), detalle: parrafos(t.detalle),
+    ficha = { antes: esc([t.persona, t.lote, t.tipo === 'seguimiento' ? 'seguimiento del CRM' : `la pidió ${pidio(t.creada_por)}${t.creada ? ` el ${+t.creada.slice(8, 10)} ${MES[+t.creada.slice(5, 7) - 1].slice(0, 3)}` : ''}`].filter(Boolean).join(' · ')), titulo: esc(t.titulo), detalle: parrafos(t.detalle),
       aviso: hecha ? [t.hecha_fecha <= t.vence ? 'g' : 'a', t.hecha_fecha <= t.vence ? 'Hecha a tiempo' : 'Hecha tarde', `El ${diaLargo(t.hecha_fecha)}`, t.nota ? `Qué resultó: ${esc(t.nota)}` : '']
         : d < 0 ? ['r', 'Vencida', `Era para el ${diaLargo(t.vence)}`, ultimo] : d === 0 ? ['a', 'Vence hoy', `${diaLargo(t.vence)[0].toUpperCase()}${diaLargo(t.vence).slice(1)}`, ultimo] : ['n', 'Por hacer', `Para el ${diaLargo(t.vence)}${t.vence.slice(0, 7) !== mes ? ` de ${MES[+t.vence.slice(5, 7) - 1]}` : ''}`, ultimo],
       prioridad: t.prioridad || 'Normal', principal: hecha ? 'Reabrir' : 'Marcar hecha', notas: [], admin: !!yo.admin, cuenta: !!t.cuenta && !hecha,
@@ -140,8 +140,8 @@ export function tareaTel(D, id, est = {}) {
   const hoy = D.hoy, yo = D.yo, t = (D.tareas || []).find((x) => x.id === id && (yo.admin || x.persona === yo.persona));
   if (!t) return null;
   const d = dias(hoy, t.vence), hecha = t.estado === 'hecha', larga = (f) => { const n = DIA[utc(f).getUTCDay()]; return `${n[0].toUpperCase()}${n.slice(1)} ${+f.slice(8, 10)} ${MES[+f.slice(5, 7) - 1].slice(0, 3)}`; };
-  return { antes: esc([`Tarea de ${yo.admin ? t.persona : pidio(t.creada_por)}`, t.lote].filter(Boolean).join(' · ')), titulo: esc(t.titulo), detalle: parrafos(t.detalle),
+  return { antes: esc([yo.admin ? `Tarea de ${t.persona}` : t.tipo === 'seguimiento' ? 'Seguimiento del CRM' : `Tarea de ${pidio(t.creada_por)}`, t.lote].filter(Boolean).join(' · ')), titulo: esc(t.titulo), detalle: parrafos(t.detalle),
     cuando: [larga(t.vence), ...(hecha ? [`Hecha el ${diaLargo(t.hecha_fecha)}`, t.hecha_fecha <= t.vence ? 'g' : 'a'] : d < 0 ? [`Vencida hace ${plural(-d, 'día', 'días')}`, 'r'] : d === 0 ? ['Hoy', 'a'] : [`En ${plural(d, 'día', 'días')}`, d <= 3 ? 'a' : ''])],
-    cuenta: esc(t.cuenta || ''), cuenta_corta: esc(corta(t.cuenta, 24)), pidio: `${pidio(t.creada_por)}${t.creada ? `, el ${+t.creada.slice(8, 10)} ${MES[+t.creada.slice(5, 7) - 1].slice(0, 3)}` : ''}`,
+    cuenta: esc(t.cuenta || ''), cuenta_corta: esc(corta(t.cuenta, 24)), pidio: t.tipo === 'seguimiento' ? 'Spark, de lo que dice el CRM' : `${pidio(t.creada_por)}${t.creada ? `, el ${+t.creada.slice(8, 10)} ${MES[+t.creada.slice(5, 7) - 1].slice(0, 3)}` : ''}`,
     prioridad: t.prioridad || 'Normal', admin: !!yo.admin, hecha, nota: hecha ? parrafos(t.nota) : esc(est.nota || ''), error: esc(est.error || '') };
 }

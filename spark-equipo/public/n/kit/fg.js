@@ -7,7 +7,7 @@ import { hint, mut, nw, sbtn, sec_h } from './fd.js';
 import { AMBL, FIELD, GRNL, REDL, p_band, p_count, p_foot, p_kv, p_link, p_row, p_sec, p_sheet, p_stat, p_stats, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
 import { d_controles, d_drop, opcion, p_grupo, p_orden, quien_pidio, tipo_btns } from './fn.js';
 import { _fila, _salud_tel, _urgente_tel, _vacio, ir } from './fv.js';
-import { ACC, AMB, AMBT, CARD, GRN, GRNT, GROUND, INK, MUTED, RED, REDT, RULE, btn, chip, h2 } from './lib.js';
+import { ACC, AMB, AMBT, CARD, GRN, GRNT, GROUND, INK, MUTED, RED, REDT, RULE, btn, chip, h2, ic } from './lib.js';
 
 export function pedido_fila(t, line = true, rule = RULE) {
   const dk = t['k'] ? ` data-k="${py.str(t['k'])}"` : '';
@@ -59,7 +59,7 @@ export function inicio_pide_tel(d) {
   const hoy = p_sec('Contactar hoy', p_count(H['cuenta']), H['filas'].length ? H['filas'].map(([t, s, tag, k, a], i) => ir(p_row(t, s, undefined, i < H['filas'].length - 1, tag ? `<span style="margin-top: 4px;">${chip(tag, k)}</span>` : ''), a)).join('') : _vacio(H['vacio']) + (py.t(H['enlace']) ? ir(p_link(H['enlace']), H['ir']) : ''));
   const mias = M['filas'].length ? p_sec('Tus pendientes', M['enlace'] ? ir(p_link(M['enlace']), M['ir']) : '', M['filas'].map((t, i) => _fila(t, i < M['filas'].length - 1)).join('')) : '';
   const anio = p_sec(d['anio_titulo'], '', A.map(([l, v, s, pct, pace, tono, a], i) => ir(p_yr(l, v, s, pct, pace, tono, i < A.length - 1), a)).join(''), 22);
-  const body = p_top(d['buzon']) + band_ + pide_tel(d['pide']) + _urgente_tel(d['urgente'], d['calma']) + hoy + mias + anio + _salud_tel(d['salud']) + p_foot('Inicio', undefined, 'Registrar');
+  const body = p_top(d['buzon']) + band_ + pide_tel(d['pide']) + ((d['seg'] ?? null) || '') + _urgente_tel(d['urgente'], d['calma']) + hoy + mias + anio + _salud_tel(d['salud']) + p_foot('Inicio', undefined, 'Registrar');
   return [d['titulo'], body];
 }
 
@@ -278,4 +278,28 @@ export function g_p_buzon() {
 
 export function g_d_buzon() {
   return fv.buzon_comp({ ...fv.BUZON_COMP, arriba: piden_tareas({ tel: false, cuenta: '2', filas: [{ k: '', cab: 'Carlos · Agendar tres catas virtuales', html: respuesta_pide(RESPUESTA), ir: '' }, { k: '', cab: 'Daniel · Reporte de venta por cuenta de Ópalo', html: respuesta_pide({ ...RESPUESTA, fecha: null, pregunta: ['Pregunta de Daniel · ayer', '¿Solo Ópalo Polanco o también Ópalo Roma?', ''] }), ir: '' }] }) });
+}
+
+export const SEG = { tel: true, abierto: true, titulo: 'Seguimientos del CRM', cuenta: '3', tono: 'r', nota: '1 vencido. Cuentas que Spark sacó del CRM: reconectar, el 8%, cobranza y seguimientos atrasados. No son pedidos de Dirección.', filas: [{ k: '31', titulo: 'Casa Olmo: cobrar la factura vencida', sub: 'Casa Olmo · Seguimientos vencidos', due: 'Vencida 2 días', tono: 'r' }, { k: '12', titulo: 'Reconectar con Fonda Ámbar: compra menos que hace un año', sub: 'Fonda Ámbar · Reconectar clientes', due: 'Vie 18', tono: 'n' }], ver: 'Ver en Tareas', ir: '#/tareas' };
+
+export function seg_bloque(S = SEG) {
+  let filas;
+  const F = S['filas'];
+  const head = `<button type="button" aria-expanded="${S['abierto'] ? 'true' : 'false'}`
+    + `" style="width: 100%; min-height: 52px; display: flex; align-items: center; gap: 10px; border: 0; background: transparent; color: ${INK}`
+    + `; text-align: left; padding: 0;"><span style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><span style="font-size: `
+    + `${S['tel'] ? 17 : 17.5}px; font-weight: 700;">${S['titulo']}</span>${chip(S['cuenta'], S['tono'])}</span>${ic(S['abierto'] ? 'x' : 'down', 18)}`
+    + `</button>`;
+  filas = '';
+  if (S['abierto']) {
+    filas = py.iter(F).map((x) => `<button type="button" data-k="${py.str(x['k'])}`
+    + `" style="width: 100%; display: flex; gap: 10px; align-items: flex-start; border: 0; border-top: 1px solid ${py.str(RULE)}`
+    + `; background: transparent; color: ${py.str(INK)}`
+    + `; text-align: left; padding: 10px 0; min-height: 52px;"><span style="flex: 1; min-width: 0;"><span style="display: block; font-weight: 650; line-height: 1.3;">`
+    + `${py.str(x['titulo'])}</span><span style="display: block; font-size: 13.5px; color: ${py.str(MUTED)}; margin-top: 2px;">${py.str(x['sub'])}`
+    + `</span></span>${py.str(chip(x['due'], x['tono']))}</button>`).join('') + `<div style="border-top: 1px solid ${py.str(RULE)}; padding-top: 8px;">${py.str(ir(lnk(S['ver']), S['ir']))}</div>`;
+  }
+  return `<section data-seg style="margin: ${S['tel'] ? '16px 16px 0' : '18px 0 0'}; border: 1px solid ${RULE}; background: ${CARD}`
+    + `; border-radius: 12px; padding: 4px 14px ${S['abierto'] ? '12px' : '10px'};">${head}<p style="font-size: 13.5px; color: ${MUTED}; margin-top: -4px;">`
+    + `${S['nota']}</p>${filas}</section>`;
 }

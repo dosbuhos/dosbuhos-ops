@@ -12,7 +12,9 @@ const primer = (n) => String(n || '').trim().split(/\s+/)[0].toLowerCase();
 /** Who asked for a task, by first name ('Eric' for the owner's logins). */
 export const deQuien = (t) => pidio(t.creada_por);
 /** Was this task asked by someone else (and not written by its own person for themself)? */
-export const esPedido = (t) => !!t.creada_por && primer(pidio(t.creada_por)) !== primer(t.persona);
+export const esPedido = (t) => t.tipo !== 'seguimiento' && !!t.creada_por && primer(pidio(t.creada_por)) !== primer(t.persona);
+/** A follow-up of one account that Spark drew from the CRM (migration 0028): its own list, never "Lo que pide Dirección". */
+export const esSeguimiento = (t) => t.tipo === 'seguimiento';
 const cuandoPidio = (t, hoy) => { if (!t.creada) return ''; const d = dias(t.creada, hoy); return d === 0 ? 'hoy' : d === 1 ? 'ayer' : `el ${mes3(t.creada)}`; };
 /** The date chip of a task: what it says and its tone. */
 export function vence(t, hoy) {
@@ -72,7 +74,7 @@ export function pideTel(D, est = {}) {
 
 // The tasks a person wrote for themself (Carlos, who manages and also sells), under "Tus pendientes".
 export function mias(D) {
-  const hoy = D.hoy, L = (D.tareas || []).filter((t) => t.persona === D.yo.persona && !esPedido(t) && t.estado !== 'hecha').sort((a, b) => (a.vence < b.vence ? -1 : 1));
+  const hoy = D.hoy, L = (D.tareas || []).filter((t) => t.persona === D.yo.persona && !esPedido(t) && !esSeguimiento(t) && t.estado !== 'hecha').sort((a, b) => (a.vence < b.vence ? -1 : 1));
   return { enlace: '', ir: '', filas: L.slice(0, 5).map((t) => { const [cuando, tono] = vence(t, hoy); return { k: String(t.id), titulo: esc(t.titulo), sub: 'La agregaste tú', cuando, tono, prioridad: t.prioridad || 'Normal', campana: esc(t.lote || '') }; }) };
 }
 
@@ -172,4 +174,16 @@ export function pedidosLunesTel(D) {
     nota: [venc && plural(venc, 'vencida', 'vencidas'), sin && `${sin} sin abrir`].filter(Boolean).join(' y ').replace(/^./, (c) => c.toUpperCase()) + (venc || sin ? '. Lo más viejo primero.' : 'Todo va a tiempo.'),
     ver: L.length > 5 ? `Ver las ${L.length}` : '', ir: L.length > 5 ? '#/tareas' : '', vacio: 'Nada vencido ni sin abrir.',
     filas: L.slice(0, 5).map((t) => { const [due, tono] = vence(t, hoy); return { k: String(t.id), titulo: esc(t.titulo), para: esc(t.persona), due, tono, vio: vio(t, hoy), prio: t.prioridad || 'Normal' }; }) };
+}
+
+// ---------------- Seguimientos del CRM: the follow-ups Spark drew from the CRM, in a folded list (kit: fg.seg_bloque) ----------------
+/** For a person (their own) or, for Dirección, the team's (persona ''). est.segAbierto: unfolded. */
+export function segBloque(D, est = {}, persona = D.yo.persona, tel = false) {
+  const hoy = D.hoy, A = ordena((D.tareas || []).filter((t) => esSeguimiento(t) && t.estado !== 'hecha' && (!persona || t.persona === persona)), 'Para cuándo', hoy);
+  if (!A.length) return null;
+  const venc = A.filter((t) => t.vence < hoy).length, N = tel ? 8 : 10, equipo = !persona;
+  return { tel, abierto: !!est.segAbierto, titulo: 'Seguimientos del CRM', cuenta: String(A.length), tono: venc ? 'r' : 'n',
+    nota: `${venc ? `${plural(venc, 'vencido', 'vencidos')}. ` : ''}Cuentas que Spark sacó del CRM: reconectar, el 8%, cobranza y seguimientos atrasados. No son pedidos de Dirección.`,
+    filas: A.slice(0, N).map((t) => { const [due, tono] = vence(t, hoy); return { k: String(t.id), titulo: esc(t.titulo), sub: esc([t.cuenta, equipo ? t.persona : '', t.lote].filter(Boolean).join(' · ')), due, tono }; }),
+    ver: A.length > N ? `Ver los ${A.length} en Tareas` : 'Ver en Tareas', ir: '#/tareas' };
 }

@@ -8,8 +8,8 @@ import { pideTel, pedidosComp, cumple, pedisteTel, esPedido, vio, pedidoHoja, or
 
 test('the rep\'s block: grouped by date, who asked, new until opened', () => {
   const D = modelo(REP), P = pideTel(D);
-  assert.equal(P.cuenta, '5 por hacer');
-  assert.deepEqual(P.grupos.map((g) => g[0]), ['Vencida', 'Hoy', 'Esta semana', 'Después']);
+  assert.equal(P.cuenta, '4 por hacer', 'a follow-up of the CRM is not an ask of Dirección');
+  assert.deepEqual(P.grupos.map((g) => g[0]), ['Vencida', 'Esta semana', 'Después'], 'today\'s one was a follow-up of the CRM');
   const nube = P.grupos.flatMap((g) => g[2]).find((t) => t.titulo.startsWith('Nube Baja'));
   assert.equal(nube.de, 'Eric'); assert.equal(nube.nueva, false, 'opened yesterday'); assert.equal(nube.prio, 'Alta');
   assert.ok(P.grupos[0][2][0].nueva, 'the overdue one was never opened');
@@ -21,11 +21,11 @@ test('the rep\'s block: grouped by date, who asked, new until opened', () => {
 
 test('Dirección\'s table: who it is for, who asked, and what the person did with it', () => {
   const D = modelo(DIR), P = pedidosComp(D);
-  assert.ok(P.dir && P.pedir); assert.equal(P.cuenta, '8');
+  assert.ok(P.dir && P.pedir); assert.equal(P.cuenta, '7');
   const t7 = P.filas.find((x) => x.k === '7'), t10 = P.filas.find((x) => x.k === '10');
   assert.deepEqual(t7.vio, ['Pide otra fecha', 'a']); assert.deepEqual(t10.vio, ['Preguntó algo', 'a']); assert.equal(t10.de, 'Carlos');
   assert.equal(P.filas[0].tono, 'r', 'the overdue ones first');
-  assert.match(P.pie, /^José Luis 5 por hacer · Carlos 2 · Daniel 1$/);
+  assert.match(P.pie, /^José Luis 4 por hacer · Carlos 2 · Daniel 1$/);
   assert.deepEqual(vio({ estado: 'pendiente', vista: '' }, D.hoy), ['Sin abrir', 'a']);
   assert.equal(pedisteTel(D).filas.length, 5);
   const Q = cumple(D); assert.ok(Q.filas.some(([p]) => p === 'José Luis'));
@@ -47,4 +47,17 @@ test('the routes: only its person opens or asks; the date moves only when Direcc
   assert.ok(!/SET vence/.test(ruta), 'the person never moves the date');
   const a = src.indexOf('b.fecha_pedida !== undefined'), adm = src.slice(src.lastIndexOf("if (p === '/api/admin/tareas'", a), a + 600);
   assert.match(adm, /vence = CASE WHEN \? THEN pide_fecha ELSE vence END/);
+});
+
+test('the follow-ups Spark drew from the CRM: their own folded list, never "Lo que pide Dirección"', async () => {
+  const { segBloque, esPedido } = await import('../public/n/pide.js');
+  const { seg_bloque } = await import('../public/n/kit/fg.js');
+  const R = modelo(REP), t2 = R.tareas.find((t) => t.id === 2);
+  assert.equal(esPedido(t2), false);
+  const S = segBloque(R, {}, R.yo.persona, true);
+  assert.deepEqual([S.cuenta, S.abierto, S.filas.map((f) => f.k)], ['1', false, ['2']]);
+  assert.ok(!seg_bloque(S).includes('data-k="2"'), 'folded: its rows are not drawn');
+  assert.ok(seg_bloque(segBloque(R, { segAbierto: true }, R.yo.persona, true)).includes('data-k="2"'));
+  const D = modelo(DIR); assert.ok(segBloque(D, {}, '', false).filas[0].sub.includes('José Luis'), 'Dirección sees whose it is');
+  assert.equal(segBloque(modelo(DIR), {}, 'Daniel', true), null, 'nothing to show, no block');
 });
