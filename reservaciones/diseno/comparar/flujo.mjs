@@ -699,7 +699,7 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
 for (const ancho of [1440, 390]) { const LISTA = { titulo: 'Eventos', equipo: 'eventos', persona: '', gente: ['Luis Quezada', 'Melanie Harris'], vence: '2027-02-14' };
   const v = await abrir({ cuando: momento('2026-12-16', '13:00'), ancho, ruta: '#/reservas', lista: LISTA }); await v.espera('#/mensajes'); let s = await v.lee();
   const caja = await v.p.evaluate(() => (document.getElementById('quien-lista') || {}).innerText || '');
-  ok(s.h1 === 'Eventos' && !(await v.p.evaluate(() => !!document.querySelector('#app nav[aria-label="Secciones"], #app [aria-label="Filtrar por equipo"]'))) && /¿Quién eres\?/.test(caja) && /Luis Quezada/.test(caja) && s.ancho <= ancho,
+  ok((await v.p.evaluate(() => [...document.querySelectorAll('#app a, #app button')].some((a) => a.textContent.trim() === 'Eventos'))) && !/Tito resolvió solo|Lo que llegó cada semana/.test(s.texto) && !(await v.p.evaluate(() => !!document.querySelector('#app nav[aria-label="Secciones"], #app [aria-label="Filtrar por equipo"]'))) && /¿Quién eres\?/.test(caja) && /Luis Quezada/.test(caja) && s.ancho <= ancho,
     `P1 (${ancho}) la liga abre la lista en la página nueva, con su nombre, sin otras secciones ni equipos, y pregunta quién eres: ${s.hash} | ${s.h1}`);
   await v.p.evaluate(() => [...document.querySelectorAll('#quien-lista button')].find((b) => b.textContent.trim() === 'Melanie Harris').click());
   ok(/Eres Melanie Harris/.test(await v.p.evaluate(() => document.getElementById('quien-lista').innerText)), `P2 (${ancho}) el nombre queda en este teléfono`);

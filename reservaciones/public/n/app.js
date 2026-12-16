@@ -472,14 +472,19 @@ async function mensajes(resto, calla) {
 function arreglarLista() {
   document.title = `${LISTA.titulo} · Pulso`;
   quitar(app.querySelectorAll('nav[aria-label="Secciones"], [role="group"][aria-label="Filtrar por equipo"]'));
-  for (const a of app.querySelectorAll('nav[aria-label="Vistas"] a, [role="group"][aria-label="Qué ver"] a')) if (/^(Equipos|Tito)/.test(a.textContent.trim())) a.remove();
-  const h1 = app.querySelector('h1'); if (h1 && !h1.dataset.lista) { h1.textContent = LISTA.titulo; h1.dataset.lista = '1'; }
+  for (const a of app.querySelectorAll('nav[aria-label="Vistas"] a, [role="group"][aria-label="Qué ver"] a, [role="group"][aria-label="Qué ver"] button')) if (/^(Equipos|Tito)/.test(a.textContent.trim())) a.remove();
+  // the list's name where the page's own name goes (the title stays the period, with its list of periods)
+  for (const a of app.querySelectorAll('nav[aria-label="Vistas"] a, [role="group"][aria-label="Qué ver"] a, [role="group"][aria-label="Qué ver"] button')) if (/^Bandeja/.test(a.textContent.trim())) a.textContent = LISTA.titulo;
+  // Tito's own numbers are not this list's: the weekly chart of what came in and "Tito resolvió solo"
+  for (const x of app.querySelectorAll('#app *')) { const t = x.children.length ? '' : x.textContent.trim();
+    if (t === 'Lo que llegó cada semana') { const sec = x.closest('section, .pulso, div[class*="pulso"]'); if (sec) sec.remove(); }
+    else if (/^Tito resolvió solo/.test(t)) { const k = x.parentElement; if (k && k.parentElement) k.remove(); } }
   pedirQuien(true);
 }
 /** "¿Quién eres?": the people of this list as buttons, or another name; kept on this phone. */
 function pedirQuien(suave = false) {
   let caja = document.getElementById('quien-lista'), yo = quienSoy();
-  if (!caja) { caja = document.createElement('div'); caja.id = 'quien-lista'; caja.style.cssText = 'max-width: 1366px; margin: 12px auto 0; padding: 0 24px; box-sizing: border-box'; app.prepend(caja); }
+  if (!caja || !caja.isConnected) { caja = document.createElement('div'); caja.id = 'quien-lista'; caja.style.cssText = 'max-width: 1366px; margin: 12px auto; padding: 0 16px; box-sizing: border-box; font-family: inherit'; const cab = app.querySelector('header'); if (cab) cab.after(caja); else app.prepend(caja); }
   const b = (t, k) => `<button type="button" data-quien="${k}" style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #dcd6c8; background: #fffdf8; color: #1c1a18; font: inherit; font-weight: 600; cursor: pointer">${t}</button>`;
   caja.innerHTML = yo && suave ? `<p style="margin: 0; font-size: 14px; color: #5f5a52">Eres <b style="color: #1c1a18">${yo.replace(/[<&]/g, '')}</b>. <a href="#cambiar-quien" style="color: #0a6f7c; font-weight: 650">Cambiar</a></p>`
     : `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 12px; background: #fbf3e3; border: 1px solid #e8d3a8"><b style="flex: 1 1 100%">¿Quién eres? Así queda tu nombre en cada cambio.</b>${(LISTA.gente || []).map((n) => b(n, n)).join('')}${b('Otra persona', '')}</div>`;
