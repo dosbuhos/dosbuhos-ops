@@ -1,6 +1,8 @@
 // Ventas on the desktop, final version. One sheet read top to bottom like a report: the answer, the indicators, the
 // days and why it moved, what sold, when and to whom. Ruled sections, not a wall of cards.
 import { IC, esc, pesos, cssBase, cssCromo, barraPc, subPc, delta } from './base.mjs';
+import { W, hay, hayPuente, SIN_CUENTAS, vacioDice } from './v-dice.mjs';
+import { hayHoras, vinoTotal } from './v-partes.mjs';
 import { cssV, V, mejores, titular, KPIS, tendencia, leyendaTendencia, diasTabla, leyendaDias, puente, lineas, vino, vinoDice, top, calor, quien, DICE, DEFS, PRODUCTOS, tablaProductos, tablaVino, suben, pagos, PAGOS, categorias, leyendaLineas } from './v-partes.mjs';
 
 export const cssPc = (T) => cssBase(T) + cssCromo(T) + cssV(T) + `
@@ -32,7 +34,8 @@ ${heroe ? `  <div class="v-f" style="border-top: 0">
       <div class="desl"><div style="min-width: 760px">${tendencia(T, { w: 830, h: 210 })}</div></div>
     </section>
   </div>
-` : ''}  <section class="v-f"${heroe ? '' : ' style="border-top: 0"'} aria-label="Indicadores de la semana">${KPIS().map(([e, v, s], i) => `<div class="v-k${i ? ' v-cl' : ''}"><span class="sm mut">${e}</span><span class="fig kp-v">${v}</span><span class="sm mut">${s}</span></div>`).join('')}</section>
+` : ''}${SIN_CUENTAS ? `  <section class="v-f"${heroe ? '' : ' style="border-top: 0"'} aria-label="${W.indicadores}"><div class="v-c"><p class="mod-p">${vacioDice}</p></div></section>
+</main>` : `  <section class="v-f"${heroe ? '' : ' style="border-top: 0"'} aria-label="${W.indicadores}">${KPIS().map(([e, v, s], i) => `<div class="v-k${i ? ' v-cl' : ''}"><span class="sm mut">${e}</span><span class="fig kp-v">${v}</span><span class="sm mut">${s}</span></div>`).join('')}</section>
   <div class="v-f">
     <section class="v-c" style="flex: 8 1 640px" aria-label="Los días">
       ${h('Los días')}
@@ -40,44 +43,44 @@ ${heroe ? `  <div class="v-f" style="border-top: 0">
       ${diasTabla()}
       ${leyendaDias(T)}
     </section>
-    <section class="v-c v-cl" style="flex: 4 1 320px" aria-label="Por qué cambió">
+    ${hayPuente ? `<section class="v-c v-cl" style="flex: 4 1 320px" aria-label="Por qué cambió">
       ${h('Por qué cambió')}
       <p class="mod-p">${DICE.puente}</p>
       ${puente(T, { detalle: true })}
-    </section>
+    </section>` : ''}
   </div>
   <div class="v-f">
     <section class="v-c" style="flex: 1 1 320px" aria-label="Qué se vendió">
       ${h('Qué se vendió', ['Ver productos', 'productos'])}
       ${lineas(T, { detalle: 'cats' })}
     </section>
-    <section class="v-c v-cl" style="flex: 1 1 320px" aria-label="Vino">
+    ${vinoTotal ? `<section class="v-c v-cl" style="flex: 1 1 320px" aria-label="Vino">
       ${h('Vino')}
       <p class="mod-p">${vinoDice()}</p>
       ${vino()}
-    </section>
-    <section class="v-c v-cl" style="flex: 1 1 320px" aria-label="Lo más vendido">
-      ${h('Lo más vendido', [`Ver los ${PRODUCTOS.length}`, 'productos'])}
+    </section>` : ''}
+    ${PRODUCTOS.length ? `<section class="v-c v-cl" style="flex: 1 1 320px" aria-label="Lo más vendido">
+      ${h('Lo más vendido', [`Ver los ${V.productosTotal || PRODUCTOS.length}`, 'productos'])}
       ${top(5)}
-    </section>
+    </section>` : ''}
   </div>
   <div class="v-f">
-    <section class="v-c" style="flex: 8 1 640px" aria-label="Cuándo se vende">
+    ${hayHoras ? `<section class="v-c" style="flex: 8 1 640px" aria-label="Cuándo se vende">
       ${h('Cuándo se vende', ['Ver horas', 'horas'])}
       <p class="mod-p">${DICE.hora}</p>
       ${calor(T)}
-    </section>
-    <section class="v-c v-cl" style="flex: 4 1 320px" aria-label="Quién vino">
+    </section>` : ''}
+    <section class="v-c${hayHoras ? ' v-cl' : ''}" style="flex: 4 1 320px" aria-label="Quién vino">
       ${h('Quién vino', ['Ver huéspedes', 'huespedes'])}
       <p class="mod-p">${DICE.quien}</p>
       ${quien(T)}
-      <div style="border-top: 1px solid ${T.raya}; margin-top: 4px; padding-top: 16px; display: flex; flex-direction: column; gap: 12px">
-        <h3 class="neg">Quienes más consumieron</h3>
+      ${V.clientes.length ? `<div style="border-top: 1px solid ${T.raya}; margin-top: 4px; padding-top: 16px; display: flex; flex-direction: column; gap: 12px">
+        <h3 class="neg">Quienes más consumieron${V.clientesDias ? `, últimos ${V.clientesDias} días` : ''}</h3>
         ${mejores(3)}
-      </div>
+      </div>` : ''}
     </section>
   </div>
-</main>`;
+</main>`}`;
 
 export const marcos = {
   resumen: (T) => ({ titulo: 'Ventas, resumen', w: 1366, pagina: true, css: cssPc(T), html: `<div class="pg">

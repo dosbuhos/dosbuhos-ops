@@ -1,6 +1,6 @@
 // Ventas, desktop. The made-up week of 7 to 13 December.
 import { C, IC, esc, num, pesos, chispa, lineas } from './kit.mjs';
-import { V } from './datos.mjs';
+import { VM as V } from './datos.mjs';      // the made-up week, always: this page is the first proposal, connected to no data
 import { cssComun, barra } from './comun.mjs';
 
 const pc = (a, b) => Math.round(((a - b) / b) * 100);

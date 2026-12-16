@@ -1,6 +1,7 @@
 // The three Ventas pages that were missing from the hybrid: Horas, Huéspedes and Pagos. Same dark header as Resumen and
 // Productos (the week's number and twelve weeks), then the report sheet for that question. Same made-up week (7 to 13 Dec).
 import { T, IC2, pesos, hoja, cssZ } from './mz.mjs';
+import { leidoV } from '../u/v-dice.mjs';
 import { barra } from './comun.mjs';
 import { css as cssHV, bandaV } from './hibrido-v.mjs';
 import { V, calor, quien, pagos, PAGOS, DICE, DEFS } from '../u/v-partes.mjs';
@@ -70,7 +71,7 @@ const cuerpoPagos = hoja([
 ]);
 
 const pag = (vista, cuerpo) => `<div class="pg">
-${barra('ventas', { nota: 'Parrot, leído hace 6 min', nueva: false })}
+${barra('ventas', { nota: leidoV, nueva: false })}
 
 ${bandaV(vista)}
 

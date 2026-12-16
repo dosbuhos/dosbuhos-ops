@@ -1,5 +1,6 @@
-// Turns the answers of GET /api/semana (src/manifiesto.js) and GET /api/mes (src/mes.js) into the input the page code
-// takes; the kit names and explains each piece in kit/datos-sabado.mjs. Nothing here draws. It renames, puts times on the winery's clock and
+// Turns the answers of GET /api/semana (src/manifiesto.js), GET /api/mes (src/mes.js) and GET /api/ventas
+// (src/ventas.js) into the input the page code takes; the kit names and explains each piece in kit/datos-sabado.mjs
+// and kit/ventas-muestra.mjs. Nothing here draws. It renames, puts times on the winery's clock and
 // leaves out what the answer does not have, so a missing piece is an absent line on the page, never a made-up one.
 // Fields the answer does not carry yet (diseno/mapa-reservas.md, gaps A to E) are read when present:
 //   reservas[].historial.antes, reservas[].confirmada, dias[].normal { total, medias }, dias[].clima.atardece, mesas.
@@ -146,4 +147,83 @@ export function adaptarMes(r) {
     llegadas: hd.length ? { semanas: Math.max(...hd.map((x) => x.muestras || 0)), horas: hd[0].personas.map((_, i) => (H.desde || 0) + i), dias: hd.map((x) => [x.dia, x.personas]) } : undefined,
     comoLlegan: C ? { dias: entre(C.desde, C.hasta), sinReserva: C.sinReserva || 0, enLinea: C.enLinea || 0, telefono: C.telefono || 0 } : undefined,
     anticipacion: A ? { dias: entre(A.desde, A.hasta), mismo: A.mismo || 0, de1a3: A.de1a3 || 0, de4a14: A.de4a14 || 0, mas14: A.mas14 || 0 } : undefined }) };
+}
+
+// ---------- Ventas ----------
+// Parrot's words for a way of paying, in the page's; any other as it comes, without Parrot's "Pay".
+const PAGO = { 'pay tdc': 'Tarjeta de crédito', 'pay tdd': 'Tarjeta de débito', cash: 'Efectivo' };
+const pago = (t) => PAGO[String(t).trim().toLowerCase()] || String(t).replace(/^pay\s+/i, '').trim() || 'Sin tipo';
+// Which of Parrot's categories are wine, and how each is sold: by the bottle at the table, by the glass, or to take away.
+const VINO = { 'vinos por botella': 'mesa', 'vinos por copa': 'copas', 'vino para llevar': 'llevar' };
+const vinoDe = (categoria) => VINO[String(categoria || '').trim().toLowerCase()];
+// A wine's label from its products: Parrot lists a wine once per way of selling it ("Botella …", "Copa …", "Tienda …").
+const etiqueta = (nombre) => String(nombre).replace(/^(botella|copa|tienda)\s+/i, '').trim();
+// A category as a sentence writes it: Parrot's "Platos Fuertes" is "Platos fuertes". A word all in capitals stays, and
+// so does a name of the house's own.
+const PROPIOS = ['wine library'];
+const oracion = (t) => { const s = String(t).trim(); if (PROPIOS.includes(s.toLowerCase())) return s;
+  return s.split(/\s+/).map((x, i) => (x.length > 1 && x === x.toUpperCase() && x !== x.toLowerCase() ? x : i ? x.toLowerCase() : x.charAt(0).toUpperCase() + x.slice(1).toLowerCase())).join(' '); };
+// the line a product belongs to, as its row names it
+const LINEA_CORTA = { restaurante: 'Restaurante', experiencias: 'Tours y degustaciones', tienda: 'Tienda', eventos: 'Eventos' };
+const HORA_1 = 10, HORAS_N = 9;                                 // the hours the page draws: 10:00 to 18:00
+const MES_CORTO = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const pesosDe = (centavos) => (centavos == null ? undefined : Math.round(centavos / 100));
+const decima = (n) => Math.round((n || 0) * 10) / 10;
+
+/**
+ * The answer of GET /api/ventas for a week (r) and for the week before it (antes), as the period the Ventas pages
+ * draw (VENTAS in kit/ventas-muestra.mjs). Money in whole pesos. Without `antes` nothing is compared by line, product
+ * or indicator: only the totals, which the answer itself compares.
+ * A week in course (r.enCurso) goes through today, so it is compared through yesterday, day for day: what the days
+ * already closed sold (cerrado) against the same days of the week before and of a year before; today's row is not set
+ * against a whole day, the weeks drawn are the complete ones, and nothing is compared by line or product.
+ */
+export function adaptarVentas(r, antes = null, { ahora = Date.now() } = {}) {
+  const t = r.total || {}, enCurso = !!r.enCurso, hoy = r.hoy, corte = r.corte || r.hasta, serie = (r.serie || []).filter((d) => !d.futuro && d.fecha <= corte);
+  const A = !enCurso && antes && antes.conParrot && antes.total && antes.total.neto != null ? antes : null, ta = A ? A.total : {};
+  const suma = (xs, f) => xs.reduce((a, x) => a + (f(x) || 0), 0), todos = (xs, k) => xs.length > 0 && xs.every((d) => d[k] != null), conVenta = (d) => (d.cuentas || 0) > 0 || (d.neto || 0) > 0;
+  // each day's hours, folded into the ones the page draws: a check opened earlier or later counts at the edge
+  const horasDe = (f) => { const o = Array(HORAS_N).fill(0); for (const h of r.horas || []) if (h.fecha === f) o[Math.min(HORAS_N - 1, Math.max(0, h.hora - HORA_1))] += h.neto / 100; return o.map(Math.round); };
+  const dias = serie.filter(conVenta).map((d) => { const esHoy = enCurso && d.fecha === hoy;
+    // the sky while the tables were full (servicio), not the worst of the day's 24 hours (codigo)
+    const c = d.clima && d.clima.max != null ? cielo(d.clima.servicio != null ? d.clima.servicio : d.clima.codigo) : null;
+    return limpio({ fecha: d.fecha, v: pesosDe(d.neto) || 0, antes: esHoy ? undefined : pesosDe(d.anterior), anio: esHoy ? undefined : pesosDe(d.anio), com: d.comensales == null ? undefined : d.comensales, cuentas: d.cuentas || 0,
+      clima: c ? [c[2], Math.round(d.clima.max), c[1]] : undefined, horas: horasDe(d.fecha), hoy: esHoy || undefined }); });
+  // a week in course: the days before today, if any sold, and the same days before
+  const ayer = enCurso ? serie.filter((d) => d.fecha < hoy) : [], hayAyer = ayer.some(conVenta);
+  const cerrado = hayAyer ? { neto: pesosDe(suma(ayer, (d) => d.neto)), comparable: pesosDe(suma(ayer, (d) => (d.comparable != null ? d.comparable : d.neto))), dias: ayer.filter(conVenta).length } : undefined;
+  const vs = r.vs || {}, de = (k, v) => (enCurso ? (hayAyer && todos(ayer, k) ? pesosDe(suma(ayer, (d) => d[k])) : undefined) : v ? pesosDe(v.antes) : undefined);
+  // the lines of business in their fixed order, each with what it sold the week before
+  const lineaAntes = (id) => { if (!A) return undefined; const l = (A.lineas || []).find((x) => x.id === id); return pesosDe(l ? l.neto : 0); };
+  const lineas = (r.lineas || []).map((l) => limpio({ n: l.nombre, v: pesosDe(l.neto) || 0, antes: lineaAntes(l.id), cats: (l.categorias || []).filter((c) => c.neto > 0).map((c) => [oracion(c.nombre), pesosDe(c.neto)]) }));
+  // products: the change against the week before only where the week before lists the product (it lists its first 80)
+  const clave = (p) => `${p.categoria}\n${p.nombre}`, deAntes = new Map(A ? (A.productos || []).map((p) => [clave(p), p.neto]) : []);
+  const productos = (r.productos || []).map((p) => { const b = deAntes.get(clave(p)); return [p.nombre, LINEA_CORTA[p.linea] || p.linea, decima(p.cantidad), pesosDe(p.neto) || 0, b > 0 ? Math.round(((p.neto - b) / b) * 100) : null]; });
+  // wine by label, from the products listed; its total from the categories, which count every product
+  const porEtiqueta = new Map();
+  for (const p of r.productos || []) { const k = vinoDe(p.categoria); if (!k) continue; const n = etiqueta(p.nombre), e = porEtiqueta.get(n) || { n, mesa: 0, llevar: 0, copas: 0, v: 0 }; e[k] += p.cantidad || 0; e.v += (p.neto || 0) / 100; porEtiqueta.set(n, e); }
+  const vinos = [...porEtiqueta.values()].map((e) => ({ n: e.n, mesa: decima(e.mesa), llevar: decima(e.llevar), copas: decima(e.copas), v: Math.round(e.v) })).filter((e) => e.v > 0).sort((a, b) => b.v - a.v);
+  const vinoTotal = pesosDe(suma((r.lineas || []).flatMap((l) => l.categorias || []), (c) => (vinoDe(c.nombre) ? c.neto : 0)));
+  // ways of paying, Parrot's types that are the same way added together
+  const porPago = new Map(); for (const p of r.pagos || []) { const n = pago(p.tipo), e = porPago.get(n) || [n, 0, 0]; e[1] += p.monto || 0; e[2] += p.pagos || 0; porPago.set(n, e); }
+  const pagos = [...porPago.values()].filter((p) => p[1] > 0).map(([n, m, c]) => [n, pesosDe(m), c]).sort((a, b) => b[1] - a[1]);
+  const T = (r.tendencia || []).filter((w) => !w.parcial), R = (estado) => { const x = (r.reservas || []).find((y) => y.estado === estado); return [x ? x.reservas : 0, x ? x.personas : 0]; };
+  const conGente = serie.filter((d) => d.vinieron), neto = pesosDe(t.neto) || 0, descuentos = pesosDe(t.descuentos) || 0;
+  return { VENTAS: limpio({
+    periodo: 'semana', desde: r.desde, hasta: r.hasta, hoy, enCurso: enCurso || undefined, leido: r.fresco ? Math.max(0, Math.round((ahora - r.fresco) / 60000)) : undefined,
+    neto, conIva: pesosDe(t.conIva) || 0, comparable: t.eventos > 0 ? pesosDe(t.neto - t.eventos) : undefined, cerrado,
+    // a year back is the old point of sale's total, which never had the private events: the page says so by its line
+    antes: de('anterior', vs.anterior), anio: de('anio', vs.anio), anioSinEventos: true,
+    comensales: t.comensales == null ? undefined : t.comensales, comensalesAntes: A && vs.comensales ? vs.comensales.antes : undefined,
+    ticket: pesosDe(t.ticketComensal), ticketAntes: pesosDe(ta.ticketComensal), cuentas: t.cuentas || 0, cuentasAntes: A ? ta.cuentas : undefined, ticketCuenta: pesosDe(t.ticketCuenta), cortesias: t.sinCobro == null ? undefined : t.sinCobro,
+    propinas: pesosDe(t.propinas), propinasAntes: pesosDe(ta.propinas), tarjetas: pesosDe(suma((r.pagos || []).filter((p) => /tdc|tdd|tarjeta/i.test(p.tipo)), (p) => p.monto)),
+    descuentos, descuentosAntes: A ? pesosDe(ta.descuentos) || 0 : undefined, bruto: neto + descuentos, brutoAntes: A ? (pesosDe(ta.neto) || 0) + (pesosDe(ta.descuentos) || 0) : undefined,
+    abiertas: r.abiertas && r.abiertas.cuentas ? { cuentas: r.abiertas.cuentas, neto: pesosDe(r.abiertas.neto) || 0 } : undefined,
+    dias, lineas, productos, productosTotal: r.productosTotal, vinos, vinoTotal, pagos,
+    tendencia: T.map((w) => [w.neto == null ? null : Math.round(w.neto / 100), w.anio == null ? null : Math.round(w.anio / 100)]), tendenciaDesde: T.length ? T[0].semana : undefined,
+    reservas: { atendidas: R('completed'), faltaron: R('no_show'), canceladas: R('cancelled') },
+    conReserva: conGente.length ? suma(conGente, (d) => d.vinieron.conReserva) : undefined, sinReserva: conGente.length ? suma(conGente, (d) => d.vinieron.sinReserva) : undefined,
+    // the guests who spent the most are the last 90 days', whatever the week on screen
+    clientes: (r.vip || []).map((c) => [c.nombre, c.visitas, pesosDe(c.neto), c.ultima ? `${Number(c.ultima.slice(8))} ${MES_CORTO[Number(c.ultima.slice(5, 7)) - 1]}` : '']), clientesDias: r.vip && r.vip.length ? 90 : undefined,
+  }) };
 }

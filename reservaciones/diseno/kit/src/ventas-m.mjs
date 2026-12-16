@@ -1,6 +1,9 @@
 // Ventas, phone (390 wide). The same week, in one column.
 import { C, IC, esc, num, pesos, lineas } from './kit.mjs';
-import { V } from './datos.mjs';
+// V is the made-up week, always: the page below the band is the first proposal's, connected to no data. The band is the
+// hybrid's and takes the period on screen (VR).
+import { VM as V, V as VR } from './datos.mjs';
+import { W, PERIODO, ANIO_ANTES, tituloV, heroeNota, climaIcono, climaLineaTel, comparaciones, hayTendencia, tendenciaTitulo, tendenciaEjes, tendenciaAriaCorta } from '../u/v-dice.mjs';
 import { barraM, pieM, acordeon } from './comun.mjs';
 import { css as cssD, delta, mil, puente, calor, lineasNegocio, conSinReserva, gastoPorLlegada, tablaClientes, formasDePago, DEFS, T } from './ventas-d.mjs';
 
@@ -84,26 +87,25 @@ const vinos = [...V.vinos].sort((a, b) => b.v - a.v), top = V.productos.slice(0,
 
 export const html = `<div class="pg movil">
 ${barraM({ nueva: false })}
-<section class="m-banda" aria-label="La semana">
+<section class="m-banda" aria-label="${W.seccion}">
   <div>
-    <div class="m-clima">${IC.sol(17)}<span>Semana soleada, de 19° a 25°. Sin días festivos.</span></div>
-    <div class="m-per"><button class="m-per-b" type="button" aria-label="Semana anterior">${IC.izq(22)}</button><h1 class="m-titulo-t bodoni">7 al 13 de diciembre</h1><button class="m-per-b" type="button" aria-label="Semana siguiente">${IC.der(22)}</button></div>
+    <div class="m-clima">${(IC[climaIcono] || IC.reloj)(17)}<span>${climaLineaTel}</span></div>
+    <div class="m-per"><button class="m-per-b" type="button" aria-label="${W.ir[0]}">${IC.izq(22)}</button><h1 class="m-titulo-t bodoni">${tituloV}</h1><button class="m-per-b" type="button" aria-label="${W.ir[1]}">${IC.der(22)}</button></div>
   </div>
-  <div class="m-seg" role="group" aria-label="Periodo"><button class="m-seg-b" type="button">Día</button><button class="m-seg-b m-seg-on" type="button" aria-pressed="true">Semana</button><button class="m-seg-b" type="button">Mes</button><button class="m-seg-b" type="button">Año</button></div>
+  <div class="m-seg" role="group" aria-label="Periodo">${[['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes'], ['anio', 'Año']].map(([k, t]) => `<button class="m-seg-b${k === PERIODO ? ' m-seg-on' : ''}" type="button"${k === PERIODO ? ' aria-pressed="true"' : ''}>${t}</button>`).join('')}</div>
   <div>
-    <div class="m-heroe-n cif">${pesos(V.neto)}</div>
-    <div class="m-heroe-t">venta neta de la semana</div>
-    <p class="m-heroe-s">Sin IVA. Con IVA, ${pesos(V.conIva)}.</p>
+    <div class="m-heroe-n cif">${pesos(VR.neto)}</div>
+    <div class="m-heroe-t">${W.heroe}</div>
+    <p class="m-heroe-s">${heroeNota}</p>
   </div>
-  <div>
-    <div class="m-comp"><span class="m-comp-d cif tab">${IC.sube(11)}${pc(V.neto, V.antes)}%</span><span>contra la semana anterior, ${pesos(V.antes)}</span></div>
-    <div class="m-comp" style="padding-bottom: 0"><span class="m-comp-d cif tab">${IC.sube(11)}${pc(V.neto, V.anio)}%</span><span>contra la misma semana de 2025, ${pesos(V.anio)}</span></div>
-  </div>
-  <div>
-    <div class="m-sub">Venta neta, doce semanas</div>
-    ${lineas({ w: 358, h: 148, a: V.tendencia.map((x) => x[0]), b: V.tendencia.map((x) => x[1]), ejes: [[0, '21 sep'], [6, '2 nov'], [11, '7 dic']], fmt: (v) => mil(v), osc: true, rot: ['', ''], m: true })}
-    <div class="ley" style="margin-top: 6px"><span class="ley-i"><span class="ley-l"></span>Este año</span><span class="ley-i"><span class="ley-l" style="border-color: #8d8a80"></span>Las mismas semanas de 2025</span></div>
-  </div>
+  ${comparaciones.length ? `<div>
+    ${comparaciones.map(([p, t], i, xs) => `<div class="m-comp"${i === xs.length - 1 ? ' style="padding-bottom: 0"' : ''}><span class="m-comp-d cif tab">${p < 0 ? IC.baja(11) : IC.sube(11)}${Math.abs(p)}%</span><span>${t}</span></div>`).join('\n    ')}
+  </div>` : ''}
+  ${hayTendencia ? `<div>
+    <div class="m-sub">${tendenciaTitulo}</div>
+    ${lineas({ w: 358, h: 148, a: VR.tendencia.map((x) => x[0]), b: VR.tendencia.map((x) => x[1]), ejes: tendenciaEjes(true), fmt: (v) => mil(v), osc: true, rot: ['', ''], m: true, aria: tendenciaAriaCorta })}
+    <div class="ley" style="margin-top: 6px"><span class="ley-i"><span class="ley-l"></span>Este año</span><span class="ley-i"><span class="ley-l" style="border-color: #8d8a80"></span>${W.mismas}</span></div>
+  </div>` : ''}
 </section>
 
 <main class="m-cuerpo">

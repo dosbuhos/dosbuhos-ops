@@ -529,3 +529,78 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   days / 180 screens; prueba OK; npm test 100; dry run 261.38 KiB. All with 0 findings.
   NEXT TIME A SCREEN GOES ON LIVE DATA: read the live answer first and print what the page SAYS with it (DICE=1 in
   meses-reales.mjs) before trusting the frame's sentences; the sample's sentences were written for the sample's numbers.
+- (16 Dec 02:50 UTC) VENTAS, PLAN AND WHAT THE LIVE DATA IS. Frames: Hibrido-ventas (Resumen), -productos, -horas,
+  -huespedes, -pagos (1440) and Hibrido-tel-ventas (390: one page; its "Ver más" rows point at the four sub-pages,
+  which have no phone frame). Drawn by src/hibrido-v.mjs (band bandaV + u/v-pc.mjs hojaResumen), src/hib.mjs
+  (productos, tel-ventas), src/mz-ven.mjs (horas, huéspedes, pagos), parts in u/v-partes.mjs, sample V in
+  src/datos.mjs (line 104).
+  LIVE: GET /api/ventas?p=dia|semana|mes|anio&d= (src/ventas.js; owners only) already answers almost all of it:
+  total {neto, conIva, cuentas, comensales, sinConteo, ticketComensal, ticketCuenta, descuentos, sinCobro, propinas,
+  eventos} (minor units: divide by 100), vs {anterior{antes,pct}, anio{antes,pct}, comensales}, serie[] per day
+  {fecha, futuro, neto, cuentas, comensales, anterior, anio}, tendencia[12] {semana, parcial, neto, comensales, anio},
+  horas[] {fecha, hora, cuentas, neto}, lineas[] {id, nombre, neto, categorias[]}, productos[<=80] {nombre, categoria,
+  linea, cantidad, neto}, productosTotal, pagos[] {tipo, pagos, monto, propina}, reservas[] by estado {reservas,
+  personas}, sinReserva, abiertas, canales, cobroRed, diferencias, vip[10] {nombre, visitas, personas, neto, ultima, id}
+  (best guests of the last 90 days: names, never into chat). ~650 ms a call.
+  NOT in the answer, and how to get it without a Worker change: everything "against the week before" by line, product,
+  ticket, tips and discounts = a SECOND call for the period before (anterior) and subtract in the adapter.
+  Needs a Worker addition: the weather of each day of the period (the week's answer has it) and who came with and
+  without a booking per day (vinieron), unless the week is also read from /api/semana.
+  Real week 7 to 13 Dec 2026: neto $211,410, con IVA $245,236, 124 cuentas, 201 comensales, $777 por comensal, $1,705
+  por cuenta, descuentos $16,220, 6 sin cobro, propinas $16,346; −5% vs the week before ($223,463), −20% vs 2025
+  ($264,468: 10 Dec 2025 has one $100,737 dine-in day with 7 guests, a group, so "private events were never rung up in
+  Wansoft" is not quite true). Lines: restaurante $103,912, experiencias $52,354 (Enoturismo, Degustaciones), tienda
+  $70,957 (Vino Para Llevar $62,951); their sum ($227,223) is more than neto. Payment types are Parrot's own words:
+  "Pay TDC", "Pay TDD", "Cash", "Transferencia". Wine labels: "Botella <label> <year>" at the table (some without
+  "Botella"), "Copa <label> <year>", "Tienda <label> <year> [OP]" to go; categories Vinos por Botella, Vinos por Copa,
+  Vino Para Llevar. Hours (by when the check was opened): 14:00 is twice any other hour.
+  Reservations of the week: 30 completed (113 people), 4 no-show, 2 cancelled; "comensales" (201) are restaurant
+  guests only, so "con y sin reservación" must be said on people who came (265 that week, 113 with a booking), not
+  on comensales as the sample does.
+  STAGES: V1 Resumen + the phone page, week first; V2 Productos y vino and Pagos; V3 Horas and Huéspedes; V4 the other
+  periods (Día, Mes, Año), "Comparar con", Descargar. Until a tab is connected it opens the previous Ventas (antes#v).
+- (16 Dec ~03:40 UTC) VENTAS V1, KIT DONE FOR Resumen + phone (not yet adapter/shell). Worker c1e08d8: serie[].clima
+  and serie[].vinieron. Kit: the sample moved to kit/ventas-muestra.mjs (VENTAS_MUESTRA; datos-sabado re-exports it as
+  VENTAS; per day: fecha + horas[9]); src/datos.mjs builds V from VENTAS || the sample and exports hayVentas (the
+  sample stays in the bundle only so the sales modules have something to be built on when another section is on
+  screen; the two views are null without VENTAS). Rules in u/v-dice.mjs (W words of the period, tituloV, leidoV,
+  climaLinea/Tel + climaIcono, comparaciones, tendencia*, diceDias, dicePuente, diceHora, horaFuerte, diceQuien,
+  diceVino, hay). u/v-partes.mjs: KPIs guarded, lines coloured by their place among the four and shares over the
+  lines' sum (lineasTotal = bruto in the sample), the bridge takes lines that had sales either period plus a row
+  "Ajustes en las cuentas" for what lines and discounts do not explain, vino(n = 5), products with no period before
+  say "nuevo". Bands: src/hibrido-v.mjs bandaV and the band of src/ventas-m.mjs. empaca: DATOS + 'VENTAS', views
+  'Hibrido-ventas', 'Hibrido-tel-ventas'. verifica 32 of 32, Dia 8 of 8.
+  STILL TYPED (V2/V3): src/mz-ven.mjs (horas: franjas, "Dónde hay lugar y dónde falta"; huéspedes; pagos), the
+  products page headings in u/v-pc.mjs, "de la semana" in those.
+  NEXT: sync (cp also ventas-muestra.mjs), UNIDO 40 of 40, app.mjs with 11 views, adaptarVentas(actual, anterior)
+  in app/adaptar.js (two answers of /api/ventas: p=semana&d=X and d=anterior), sample as two answers, real fixture
+  (vip names must never leave the browser: lengths only), shell route #/ventas[/semana/<date>], flujo, publish.
+- (16 Dec ~06:30 UTC) VENTAS V1 (the week's summary, computer and phone) READY TO PUBLISH. What changed since the entry above:
+  WORKER (pushed, additive): d6c6bcc serie[].comparable (the day without private events); 6e4c65b serie[].clima.servicio
+  (the sky during service hours, cieloDeServicio in src/clima.js: the day's own code is the worst of its 24 hours and
+  called clear days fog and drizzle).
+  KIT: src/datos.mjs VACIO defaults, deVentas(), V (the period) and VM (the sample, always): ventas-d.mjs and the body of
+  ventas-m.mjs are the first proposal's pages and take VM, so real figures never reach their typed layouts; the band of
+  ventas-m.mjs takes VR. u/v-dice.mjs: EN_CURSO, SIN_CUENTAS, vacioDice, W.heroe, heroeNota (through today, open
+  checks), comparaciones (a week in course: "hasta ayer: $X contra $Y en los mismos días de …", from V.cerrado; a year
+  back "sin eventos privados" when V.comparable differs), cieloDice (rain days, one day's own sky), sinVenta, servicio
+  ("Van dos días de servicio"), tendenciaTitulo ("once semanas completas"), diceDias (closed days only in course; "N
+  veces" instead of a four-figure percent), hayPuente, dicePuente (a line that moved more than the whole, and the one
+  that pulled the other way), diceVino on V.vinoTotal, W.mismas + ", sin eventos" (V.anioSinEventos).
+  u/v-partes.mjs: hayHoras, vinoTotal, "hoy, en curso" on today's row, bridge rows "Cobros sin producto" (bruto minus
+  the lines, each week; real: $6,500 one week, $407 the next) and "Otros cambios en las cuentas", signed "de … a …",
+  singular counts, who-came bar only with a count and its note "Comensales y visitantes de tours, como los cuenta
+  Reservas." when it is not restaurant guests alone, KPI "sin dato" for tips. u/v-pc.mjs and u/v-tel.mjs: the sheet of
+  a period with no closed check is one sentence; sections with nothing to show are left out (bridge, wine, products,
+  hours, best guests).
+  ADAPTER app/adaptar.js adaptarVentas(r, antes, { ahora }); the check sets back vinos, vinoTotal, clientesDias and
+  anioSinEventos (comparar/app.mjs). FIXTURES comparar/ven-real.mjs (two real weeks, the week before each, the empty
+  week in course; guests' names made up), comparar/ventas-reales.mjs (21 cases; DICE=1, VER=1, FOTO=1, CASO=, ANCHOS=).
+  SHELL app/app.js: #/ventas (the latest week with something sold), #/ventas/semana[/<date>]; reads /api/ventas for the
+  week and the week before plus the week of reservations that has today; removes .hb-acc (Comparar con, Descargar:
+  not connected); forward arrow off on the week in course; back arrow to a week without Parrot, the other four tabs,
+  the summary's links into them and Día/Mes/Año open antes#v/<periodo>/<fecha>; a non-owner is sent to Reservas
+  (403); re-reads every 5 min in course, 30 min when over. app/index.html: html background (a short page).
+  comparar/flujo.mjs 118 steps (block I), servir.mjs { __status }.
+  NOT DONE (V2 to V4): Productos y vino, Horas, Huéspedes, Pagos pages (src/mz-ven.mjs is still typed and is not in
+  dia.js), periods Día/Mes/Año, Comparar con, Descargar; hours outside 10:00-18:00 are folded into the edge columns.

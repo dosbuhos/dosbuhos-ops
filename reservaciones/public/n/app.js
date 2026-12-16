@@ -1,13 +1,16 @@
 // The new Pulso. It is painted by the code that drew the approved frames (the kit, bundled by ../kit/empaca.mjs), so a
-// screen cannot drift from its drawing by being typed again: dia.js builds the Reservas pages from the answers of
-// /api/semana and /api/mes, and adaptar.js turns one into the other. ../publica.mjs copies this file and its neighbours
+// screen cannot drift from its drawing by being typed again: dia.js builds the pages from the answers of /api/semana,
+// /api/mes and /api/ventas, and adaptar.js turns one into the other. ../publica.mjs copies this file and its neighbours
 // to ../../public/n/, where the Worker serves them.
-// A screen is here once it runs on real data. Today those are the three Reservas pages (Día, Semana, Meses); every other
-// screen (Ventas, Mensajes, Reseñas, CRM) still opens in the app before the redesign, at antes, with its real data.
+// A screen is here once it runs on real data. Today those are the three Reservas pages (Día, Semana, Meses) and the
+// week's summary of Ventas; every other screen (the other Ventas reports and periods, Mensajes, Reseñas, CRM) still
+// opens in the app before the redesign, at antes, with its real data.
 // Routes (the hash):
 //   #/reservas[/<date>][/mesas][/r/<confirmation>][/resumen]   the day page
 //   #/reservas/semana[/<date>]                                 two weeks, from the week that holds the date (today's)
 //   #/reservas/meses[/<YYYY-MM>]                               one month (the current one)
+//   #/ventas                         the latest week with something sold (owners only)
+//   #/ventas/semana[/<date>]         the week that holds the date (the week in course)
 //   #r/..., #v/..., #c/..., #e/...   addresses of the app before the redesign (links already sent): passed on to it
 //   #/marco/<frame>, #/dia/<view>[/<file>]   only on this machine: one reference frame as it is, and the day page built
 //                                            from <file>.json next to this file. What ../comparar opens to compare.
@@ -17,7 +20,7 @@ const AQUI = new URL('.', import.meta.url), ANTES = 'antes', RID = '1258120', EN
 // what a test waits for: the page asked for is on screen
 const listo = () => { document.documentElement.dataset.listo = location.hash; };
 // where each section that is not connected yet lives in the app before the redesign
-const SECCION_ANTES = { ventas: 'v', mensajes: 'c', resenas: 'e', crm: 'c/30/equipos' };
+const SECCION_ANTES = { mensajes: 'c', resenas: 'e', crm: 'c/30/equipos' };
 
 // ---- who is asking and the week's answer ----
 const semanas = new Map(); let yo = null;
@@ -37,7 +40,7 @@ async function semana(d, viejaVale) {
 async function pedir(ruta) {
   const res = await fetch(new URL(ruta, document.baseURI), { headers: { accept: 'application/json' } });
   if (res.status === 401 || (res.ok && !(res.headers.get('content-type') || '').includes('json'))) throw Object.assign(new Error('sin sesión'), { sesion: true });
-  if (!res.ok) throw new Error(`${ruta} ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(`${ruta} ${res.status}`), { status: res.status });
   const r = await res.json(); if (r.yo) yo = r.yo;
   return r;
 }
@@ -53,6 +56,16 @@ async function mesDe(m, viejaVale) {
 }
 // Sales are the owners' (the API says who): nobody else is offered Ventas.
 const conVentas = () => !!(yo && yo.ventas);
+/** The sales of the week that holds `d` (the week in course when none is given), kept for a minute under its Monday. */
+const ventasLeidas = new Map();
+async function ventasDe(d, viejaVale) {
+  const k = d ? lunesDe(d) : '', c = ventasLeidas.get(k); if (c && Date.now() - c.t < 60_000) return c.r;
+  try {
+    const r = await pedir(`api/ventas?p=semana${k ? `&d=${k}` : ''}`), g = { r, t: Date.now() };
+    ventasLeidas.set(k, g); ventasLeidas.set(r.desde, g); if (r.desde <= r.hoy && r.hoy <= r.hasta) ventasLeidas.set('', g);
+    return r;
+  } catch (e) { if (viejaVale && c && !e.sesion) return c.r; throw e; }
+}
 
 // ---- what is on screen ----
 let estado = { tipo: '' }, ultima = '';
@@ -70,10 +83,11 @@ const fuera = (titulo, texto) => { document.body.className = 's-reservas v-esper
   app.innerHTML = `<div style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; background: #f6f4ee; color: #1c1a18; font: 16px/1.45 Archivo, system-ui, sans-serif; text-align: center"><strong style="font-size: 18px">${titulo}</strong>${texto}</div>`; listo(); };
 
 // what a page that could not read says: the session ended (sign in again), or the read failed (try again, or the old app)
-function noCargo(e) { const liga = 'style="color: #0a6f7c; font-weight: 650"';
-  if (e.sesion) fuera('Tu sesión terminó', `<span>Vuelve a entrar para ver las reservaciones.</span><span><a href="./" data-entrar ${liga}>Volver a entrar</a></span>`);
-  else fuera('No se pudieron cargar las reservaciones', `<span>Revisa la conexión y vuelve a intentar.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar ${liga}>Reintentar</a> · <a href="${ANTES}" ${liga}>Abrir la versión anterior</a></span>`); }
+function noCargo(e, que = 'las reservaciones', vieja = ANTES) { const liga = 'style="color: #0a6f7c; font-weight: 650"';
+  if (e.sesion) fuera('Tu sesión terminó', `<span>Vuelve a entrar para ver ${que}.</span><span><a href="./" data-entrar ${liga}>Volver a entrar</a></span>`);
+  else fuera(`No se pudieron cargar ${que}`, `<span>Revisa la conexión y vuelve a intentar.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar ${liga}>Reintentar</a> · <a href="${vieja}" ${liga}>Abrir la versión anterior</a></span>`); }
 const masDias = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+const lunesDe = (f) => masDias(f, -((new Date(`${f}T12:00:00Z`).getUTCDay() + 6) % 7));
 
 // ---- the Reservas day page ----
 const FECHA = /^\d{4}-\d\d-\d\d$/;
@@ -152,18 +166,55 @@ async function unMes(resto, calla) {
   }
 }
 
+// ---- Ventas: the summary of one week ----
+const VENTAS_ANTES = (periodo, fecha) => `${ANTES}#v/${periodo}/${fecha}`;
+async function ventasSemana(resto, calla) {
+  const dicha = resto[0] === 'semana', fecha = resto.find((x) => FECHA.test(x)) || null, pedido = location.hash, quieto = calla && estado.tipo === 'ventas';
+  if (yo && !conVentas()) { location.replace('#/reservas'); return; }         // sales are the owners'
+  if (!dicha && resto.length) { location.replace('#/ventas'); return; }       // an address this page does not have
+  if (!app.firstChild) fuera('Pulso', '<span>Cargando las ventas…</span>');
+  let r, antes, actual, partes;
+  // the bar above the page is said from today, so the week of reservations that has today is read with the sales
+  try { [r, actual, ...partes] = await Promise.all([ventasDe(fecha, quieto), semana(null, quieto), import('./dia.js'), import('./adaptar.js')]);
+    if (location.hash !== pedido) return;
+    // The bare address is the latest week with something sold: on a closed Monday or Tuesday, and until the first check
+    // of the week closes, that is the week before. "Esta semana" asks for the week in course by name and gets it.
+    if (!dicha && r.enCurso && !(r.total && r.total.cuentas) && !r.abiertas) { location.replace(`#/ventas/semana/${r.anterior}`); return; }
+    if (r.desde > r.hoy) { location.replace('#/ventas'); return; }             // a week that has not begun
+    // before Parrot there are only each day's totals: those weeks are in the app before the redesign
+    if (!r.conParrot || !r.total || r.total.neto == null) { location.replace(VENTAS_ANTES('semana', r.desde)); return; }
+    // the week before, for what is compared line by line; without it the page compares only its totals
+    antes = await ventasDe(r.anterior, quieto).catch((e) => { if (e.sesion) throw e; return null; }); }
+  catch (e) { if (location.hash !== pedido) return; if (e.status === 403) location.replace('#/reservas'); else noCargo(e, 'las ventas', fecha ? VENTAS_ANTES('semana', fecha) : `${ANTES}#v/semana`); return; }
+  if (location.hash !== pedido) return;
+  const [{ construir }, { adaptar, adaptarVentas }] = partes;
+  try {
+    const ahora = Date.now(), p = construir({ ...adaptar(actual, { fecha: actual.hoy, ahora }), ...adaptarVentas(r, antes, { ahora }) }), marco = tel.matches ? 'Hibrido-tel-ventas' : 'Hibrido-ventas';
+    estado = { tipo: 'ventas', r, antes, actual, hoy: r.hoy, t: ahora };
+    poner('ventas', marco.replace('Hibrido-', ''), p.vistas[marco], `ventas ${r.desde} ${marco}`);
+    // "Comparar con" and "Descargar" are not connected yet: a control that does nothing is not offered
+    for (const x of app.querySelectorAll('.hb-acc')) x.remove();
+    // the arrow forward is off on the week in course: there is nothing after it
+    for (const b of app.querySelectorAll('button[aria-label="Semana siguiente"]')) { const si = r.siguiente > r.hoy; b.disabled = si; b.style.opacity = si ? '.35' : ''; }
+  } catch (e) {
+    console.error('Pulso: las ventas no se pudieron pintar', e);
+    fuera('Esta página no se pudo mostrar', `<span>Las ventas de esa semana están en la versión anterior.</span><span><a href="${VENTAS_ANTES('semana', r.desde)}" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
+  }
+}
+
 async function pintar(calla) {
   const h = decodeURIComponent(location.hash);
   if (/^#(r|v|c|e)(\/|$)/.test(h)) { location.replace(`${ANTES}${location.hash}`); return; }
   if (EN_CASA) {
     const deDatos = /^#\/dia\/([^/]+)(?:\/([\w-]+))?$/.exec(h);
     if (deDatos) { const [{ construir }, datos] = await Promise.all([import('./dia.js'), fetch(new URL(`${deDatos[2] || 'muestra-datos'}.json`, AQUI)).then((r) => r.json())]), p = construir(datos), v = deDatos[1];
-      estado = { tipo: 'prueba' }; document.body.className = `s-reservas v-${v.startsWith('Dia-') ? `Dia-${v === 'Dia-tel' ? 'tel-' : ''}${p.otroDia}` : v.replace('Hibrido-', '')}`; app.innerHTML = p.vistas[v]; listo(); return; }
+      estado = { tipo: 'prueba' }; document.body.className = `s-${/ventas/.test(v) ? 'ventas' : 'reservas'} v-${v.startsWith('Dia-') ? `Dia-${v === 'Dia-tel' ? 'tel-' : ''}${p.otroDia}` : v.replace('Hibrido-', '')}`; app.innerHTML = p.vistas[v]; listo(); return; }
     const deMarco = /^#\/marco\/(.+)$/.exec(h);
     if (deMarco) { const { marcos } = await import('./muestra.js'), m = marcos[deMarco[1]]; if (!m) { fuera('Pulso', `<span>No existe el marco ${deMarco[1].replace(/[<&]/g, '')}.</span>`); return; }
       estado = { tipo: 'prueba' }; document.body.className = `s-${m.seccion} v-${deMarco[1].replace('Hibrido-', '')}`; app.innerHTML = m.html; listo(); return; }
   }
   const partes = h.replace(/^#\/?/, '').split('/').filter(Boolean), sec = partes[0] || 'reservas';
+  if (sec === 'ventas') return ventasSemana(partes.slice(1), calla === true);
   if (sec !== 'reservas') { if (SECCION_ANTES[sec]) location.replace(`${ANTES}#${SECCION_ANTES[sec]}`); else location.replace('#/reservas'); return; }
   return partes[1] === 'semana' ? dosSemanas(partes.slice(2), calla === true) : partes[1] === 'meses' ? unMes(partes.slice(2), calla === true) : dia(partes.slice(1), calla === true);
 }
@@ -197,17 +248,17 @@ function elegirFecha() {
 
 app.addEventListener('click', (e) => {
   if (estado.tipo === 'prueba') return;                         // a frame opened to be compared is left as drawn
-  if (e.target.closest('[data-reintentar]')) { e.preventDefault(); semanas.clear(); mesesLeidos.clear(); pintar(); return; }
+  if (e.target.closest('[data-reintentar]')) { e.preventDefault(); semanas.clear(); mesesLeidos.clear(); ventasLeidas.clear(); pintar(); return; }
   if (e.target.closest('[data-entrar]')) { e.preventDefault(); location.reload(); return; }   // the Hub answers with its sign-in page
-  const a = e.target.closest('a[href^="#"], button'), fila = e.target.closest('[data-id]'), enDia = estado.tipo === 'dia', enMes = estado.tipo === 'mes';
+  const a = e.target.closest('a[href^="#"], button'), fila = e.target.closest('[data-id]'), enDia = estado.tipo === 'dia', enMes = estado.tipo === 'mes', enVentas = estado.tipo === 'ventas';
   const semanaDelMes = enMes ? e.target.closest('[data-fecha]') : null;          // a week's row on the Meses page
-  if ((!a && !fila && !semanaDelMes) || (!enDia && !enMes && estado.tipo !== 'semana')) return;
+  if ((!a && !fila && !semanaDelMes) || (!enDia && !enMes && !enVentas && estado.tipo !== 'semana')) return;
   if (a && a.localName === 'a') e.preventDefault();             // the frames' own addresses (#todas, #ficha) are not routes
   const href = a && a.localName === 'a' ? a.getAttribute('href') : '', nav = a && a.closest('nav'), deNav = nav ? nav.getAttribute('aria-label') : '';
   const texto = a ? a.textContent.replace(/\s+/g, ' ').trim().replace(/\s*\d+$/, '') : '', rotulo = (a && a.getAttribute('aria-label')) || '';
   const hoy = enDia ? estado.r.hoy : estado.hoy, enPantalla = enDia ? estado.fecha : hoy;
-  // the other sections are not connected yet: they open in the app before the redesign, with their real data
-  if (deNav === 'Secciones') { const s = href.slice(1); if (s === 'reservas') ir('#/reservas'); else if (SECCION_ANTES[s]) location.href = `${ANTES}#${SECCION_ANTES[s]}`; return; }
+  // the sections that are not connected yet open in the app before the redesign, with their real data
+  if (deNav === 'Secciones') { const s = href.slice(1); if (s === 'reservas' || s === 'ventas') ir(`#/${s}`); else if (SECCION_ANTES[s]) location.href = `${ANTES}#${SECCION_ANTES[s]}`; return; }
   // Día, Semana, Meses: tabs on the computer, the segmented control at the top on the phone. Each opens on what is on
   // screen: the week or the month of the day shown, the first week of a month that is not this one.
   if (a && ['Día', 'Semana', 'Meses'].includes(texto) && (deNav === 'Vistas' || /(^|[\s-])seg-mb(\s|$)/.test(a.className))) {
@@ -217,10 +268,27 @@ app.addEventListener('click', (e) => {
     else if (texto === 'Semana') ir(`#/reservas/semana${enMes ? (mesVisto === esteMes || !primerDia ? '' : `/${primerDia}`) : enPantalla === hoy ? '' : `/${enPantalla}`}`);
     else ir(`#/reservas/meses${mesVisto === esteMes ? '' : `/${mesVisto}`}`);
     return; }
-  if (a && a.localName === 'button' && rotulo === 'Actualizar') { semanas.clear(); mesesLeidos.clear(); pintar(); return; }
+  if (a && a.localName === 'button' && rotulo === 'Actualizar') { semanas.clear(); mesesLeidos.clear(); ventasLeidas.clear(); pintar(); return; }
   if (a && a.localName === 'button' && texto === 'Nueva reservación') { abrir(ligaGuestCenter(enPantalla)); return; }
   // Por resolver is not connected yet either: today's list of it is on the day page of the app before the redesign
   if (href === '#porresolver') { location.href = `${ANTES}#r/${enPantalla}`; return; }
+  if (enVentas) {                                               // ---- Ventas, the week's summary ----
+    const r = estado.r;
+    if (a && a.localName === 'button') {
+      // a week before Parrot has only each day's totals: it opens in the app before the redesign
+      if (rotulo === 'Semana anterior') { if (estado.antes && estado.antes.conParrot) ir(`#/ventas/semana/${r.anterior}`); else location.href = VENTAS_ANTES('semana', r.anterior); return; }
+      if (rotulo === 'Semana siguiente') { if (!a.disabled && r.siguiente <= r.hoy) ir(`#/ventas/semana/${r.siguiente}`); return; }
+      if (texto === 'Esta semana') { ir('#/ventas/semana'); return; }
+      // a day, a month and a year are not connected yet: each opens in the app before the redesign, on these dates
+      const periodo = { Día: 'dia', Mes: 'mes', Año: 'anio' }[texto];
+      if (periodo && a.closest('[aria-label="Periodo"]')) { const conVenta = (r.serie || []).filter((d) => !d.futuro && (d.cuentas || 0) > 0).map((d) => d.fecha).pop();
+        location.href = VENTAS_ANTES(periodo, periodo === 'dia' ? conVenta || r.corte || r.desde : r.corte || r.desde); }
+      return;
+    }
+    // the week's other four reports, and the links of the summary into them, are not connected yet either
+    if (a && (deNav === 'Vistas' ? texto !== 'Resumen' : /^#(productos|horas|huespedes|Productos y vino|Horas|Huéspedes|Pagos)$/.test(href))) location.href = VENTAS_ANTES('semana', r.desde);
+    return;
+  }
   if (enMes) {                                                  // ---- the Meses page ----
     if (a && a.localName === 'button') {
       if (rotulo === 'Mes anterior' || rotulo === 'Mes siguiente') { const m = rotulo === 'Mes anterior' ? estado.r.anterior : estado.r.siguiente; if (m && !a.disabled) ir(`#/reservas/meses/${m}`); return; }
@@ -265,8 +333,10 @@ app.addEventListener('keydown', (e) => { const f = e.key === 'Enter' && estado.t
 
 addEventListener('hashchange', () => pintar()); tel.addEventListener('change', () => pintar());
 // a page of reservations reads them again every two minutes while it is in view, as they change during service; a
-// month moves slowly, so its page reads again every ten
-const viva = () => (estado.tipo === 'dia' || estado.tipo === 'semana' || (estado.tipo === 'mes' && Date.now() - estado.t >= 600_000)) && document.visibilityState === 'visible';
+// month moves slowly, so its page reads again every ten; a week of sales every five while it is in course, and every
+// half hour once it is over (a check closed late, and how long ago Parrot was read)
+const viva = () => (estado.tipo === 'dia' || estado.tipo === 'semana' || (estado.tipo === 'mes' && Date.now() - estado.t >= 600_000)
+  || (estado.tipo === 'ventas' && Date.now() - estado.t >= (estado.r.enCurso ? 300_000 : 1_800_000))) && document.visibilityState === 'visible';
 setInterval(() => { if (viva()) pintar(true); }, 120_000);
 document.addEventListener('visibilitychange', () => { if (viva()) pintar(true); });
 pintar();

@@ -83,6 +83,8 @@ export const PENDIENTES = {
   grupos: [{ id: '2110480021', fecha: '2026-12-25', nombre: 'Grupo Ficticio', personas: 10 }, { id: '2110480022', fecha: '2026-12-30', nombre: 'Empresa Inventada', personas: 8 }, { id: '2110480023', fecha: '2027-01-06', nombre: 'Huésped sin nombre', personas: 19 }],
   abiertas: { n: 14, fecha: '2026-12-16' },
 };
+// The Ventas pages: the sales of a period (ventas-muestra.mjs says what each piece is).
+export { VENTAS_MUESTRA as VENTAS } from './ventas-muestra.mjs';
 // The Meses page: one month. semanas: the weeks that touch it, a row per day with service, the same facts as a day of
 // SEMANAS (res, walk, falta, sinRes, normal, sinConf, grupos); notas: a week's own note by its first day, where the
 // named date of the week is not the one to say ('' for none). reservas: the month's bookings on days already served (how many, did not

@@ -47,9 +47,17 @@ live app, so the new app replaced the old one that night. What a screen shows is
 - **A day ahead is an estimate of three things**: what is booked, the people who usually still book for such a day
   from this moment on, and the usual walk-ins of that weekday (`src/pronostico.js`). The pages show the last two as one
   figure, "sin reservar": the people who usually still come and have not booked yet.
-- **Not connected yet: Por resolver, Ventas, Mensajes, Reseñas, CRM.** Their links open today's screens, with real
-  data, at `antes#…`. Order to connect them: Ventas, Reseñas, Mensajes, CRM. The number on Mensajes in the bar waits
-  for that section: nothing is shown until the app knows it.
+- **Connected to live data: Ventas, the week's summary** (16 Dec 2026), owners only. `#/ventas` opens the latest week
+  with something sold (on a closed Monday or Tuesday, and until the week's first check closes, the week before);
+  `#/ventas/semana[/<date>]` the week that holds the date, the week in course when there is none. It reads
+  `/api/ventas?p=semana` twice, for the week and for the week before it (what is compared by line, product and
+  indicator is the difference of the two, taken in `diseno/app/adaptar.js`). A week in course goes through today and is
+  compared through yesterday, day for day. A week before Parrot (11 Aug 2026) opens in the app before the redesign.
+- **Not connected yet: the rest of Ventas** (the reports Productos y vino, Horas, Huéspedes and Pagos; the periods Día,
+  Mes and Año: each opens today's Ventas screen on the same dates, `antes#v/<periodo>/<fecha>`; "Comparar con" and
+  "Descargar" are taken off the page until they work), **Por resolver, Mensajes, Reseñas, CRM.** Their links open
+  today's screens, with real data, at `antes#…`. Order to connect them: the rest of Ventas, Reseñas, Mensajes, CRM.
+  The number on Mensajes in the bar waits for that section: nothing is shown until the app knows it.
 - **`public/antes.html` is the app as it was before the flip**, whole, at `/antes` (its own files, `app.js`, `app.css`,
   `v2.css`, `reservas.js` and the rest, stay at the root of `public/`). Two things changed in it: its logo and its
   Reservas tab lead to the new page (`./#/reservas`), so there is one Reservas; its week of reservations is what the

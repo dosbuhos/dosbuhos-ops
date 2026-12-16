@@ -83,3 +83,40 @@ export function mesDeMuestra() {
     comoLlegan: { desde: masDias(hoy, -M.comoLlegan.dias), hasta: masDias(hoy, -1), dias: 60, sinReserva: M.comoLlegan.sinReserva, enLinea: M.comoLlegan.enLinea, telefono: M.comoLlegan.telefono },
     anticipacion: { desde: masDias(hoy, -M.anticipacion.dias), hasta: masDias(hoy, -1), mismo: M.anticipacion.mismo, de1a3: M.anticipacion.de1a3, de4a14: M.anticipacion.de4a14, mas14: M.anticipacion.mas14 } };
 }
+
+/**
+ * The sample's week of sales (kit/ventas-muestra.mjs) as GET /api/ventas would answer it: the week and the week before
+ * it, in centavos. What the sample has that is not in an answer, the check sets back: the wine labels and their total
+ * (typed apart from the products, under other names), how far back the best guests are counted (the sample says
+ * nothing; an answer is always the last 90 days) and the note that a year back has no private events.
+ */
+export function ventasDeMuestra() {
+  const V = S.VENTAS, c = (pesos) => Math.round(pesos * 100), pct = (a, b) => ((a - b) / b) * 100;
+  const ID = ['restaurante', 'experiencias', 'tienda', 'eventos'], LINEA = { Restaurante: 'restaurante', 'Tours y degustaciones': 'experiencias', Tienda: 'tienda', Eventos: 'eventos' };
+  const CAT = { restaurante: 'Platos Fuertes', experiencias: 'Degustaciones', tienda: 'Tienda Alimentos', eventos: 'Eventos' }, CIELO = { sol: 0, solnube: 2, nube: 3 }, PAGO = { 'Tarjeta de crédito': 'Pay TDC', 'Tarjeta de débito': 'Pay TDD', Efectivo: 'Cash' };
+  const masDias = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10), dia = (f) => V.dias.find((d) => d.fecha === f);
+  // who came each day: the day's guests, so many of them booked that the week adds up to the sample's
+  let faltan = V.conReserva; const conRes = V.dias.map((d, i) => { const n = i === V.dias.length - 1 ? faltan : Math.floor((d.com * V.conReserva) / V.comensales); faltan -= n; return n; });
+  const serie = Array.from({ length: 7 }, (_, i) => { const f = masDias(V.desde, i), d = dia(f), k = V.dias.indexOf(d);
+    return d ? { fecha: f, futuro: false, neto: c(d.v), comparable: c(d.v), cuentas: d.cuentas, comensales: d.com, anterior: c(d.antes), anio: c(d.anio), clima: { codigo: CIELO[d.clima[0]], max: d.clima[1] }, vinieron: { total: d.com, conReserva: conRes[k], sinReserva: d.com - conRes[k] } }
+      : { fecha: f, futuro: false, neto: 0, comparable: 0, cuentas: 0, comensales: 0, anterior: 0, anio: 0, clima: { codigo: 0, max: 22 }, vinieron: null }; });
+  const productos = V.productos.map(([nombre, linea, cantidad, v]) => ({ nombre, categoria: CAT[LINEA[linea]], linea: LINEA[linea], cantidad, neto: c(v) })).sort((a, b) => b.neto - a.neto);
+  // the week before sold of each product what makes the sample's change, to the percent
+  const antesDe = V.productos.map(([nombre, linea, , v, d]) => { const neto = Math.round(c(v) / (1 + d / 100)); if (Math.round(pct(c(v), neto)) !== d) throw new Error(`el cambio de ${nombre} no sale: ${d}`); return { nombre, categoria: CAT[LINEA[linea]], linea: LINEA[linea], cantidad: 1, neto }; });
+  const actual = { hoy: V.hoy, periodo: 'semana', desde: V.desde, hasta: V.hasta, corte: V.hasta, anterior: masDias(V.desde, -7), siguiente: masDias(V.desde, 7), atras: 7, enCurso: false, parrotDesde: '2026-08-11', conParrot: true, comensalesDesde: '2026-11-04',
+    total: { neto: c(V.neto), conIva: c(V.conIva), cuentas: V.cuentas, comensales: V.comensales, sinConteo: 0, ticketComensal: c(V.ticket), ticketCuenta: c(V.ticketCuenta), descuentos: c(V.descuentos), sinCobro: V.cortesias, propinas: c(V.propinas), eventos: 0 },
+    vs: { anterior: { antes: c(V.antes), pct: pct(V.neto, V.antes) }, anio: { antes: c(V.anio), pct: pct(V.neto, V.anio) }, comensales: { antes: V.comensalesAntes, pct: pct(V.comensales, V.comensalesAntes) } },
+    serie, tendencia: V.tendencia.map(([v, anio], i) => ({ semana: masDias(V.tendenciaDesde, 7 * i), parcial: false, neto: c(v), comensales: null, anio: c(anio) })),
+    horas: V.dias.flatMap((d) => d.horas.map((v, i) => ({ fecha: d.fecha, hora: 10 + i, cuentas: v ? 1 : 0, neto: c(v) })).filter((h) => h.neto > 0)),
+    lineas: V.lineas.map((l, i) => ({ id: ID[i], nombre: l.n, neto: c(l.v), categorias: l.cats.map(([nombre, v]) => ({ nombre, neto: c(v) })) })),
+    productos, productosTotal: productos.length,
+    pagos: V.pagos.map(([n, monto, pagos]) => ({ tipo: PAGO[n] || n, pagos, monto: c(monto), propina: 0 })),
+    reservas: [{ estado: 'completed', reservas: V.reservas.atendidas[0], personas: V.reservas.atendidas[1] }, { estado: 'no_show', reservas: V.reservas.faltaron[0], personas: V.reservas.faltaron[1] }, { estado: 'cancelled', reservas: V.reservas.canceladas[0], personas: V.reservas.canceladas[1] }],
+    sinReserva: null, fresco: AHORA_MS - V.leido * 60000, abiertas: null, canales: { canales: [], sinVisita: {} }, cobroRed: null, diferencias: { total: 0, ejemplos: [] },
+    vip: V.clientes.map(([nombre, visitas, v, ult], i) => { const [d, m] = ult.split(' '); return { nombre, visitas, personas: visitas * 2, neto: c(v), ultima: `2026-${String(['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'].indexOf(m) + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, id: `m${i}` }; }),
+    yo: { rol: 'admin', ventas: true } };
+  const anterior = { hoy: V.hoy, periodo: 'semana', desde: masDias(V.desde, -7), hasta: masDias(V.desde, -1), corte: masDias(V.desde, -1), enCurso: false, conParrot: true,
+    total: { neto: c(V.antes), conIva: Math.round(c(V.antes) * 1.16), cuentas: V.cuentasAntes, comensales: V.comensalesAntes, sinConteo: 0, ticketComensal: c(V.ticketAntes), ticketCuenta: Math.round(c(V.antes) / V.cuentasAntes), descuentos: c(V.descuentosAntes), sinCobro: 0, propinas: c(V.propinasAntes), eventos: 0 },
+    vs: {}, serie: [], tendencia: [], horas: [], lineas: V.lineas.map((l, i) => ({ id: ID[i], nombre: l.n, neto: c(l.antes), categorias: [] })), productos: antesDe, productosTotal: antesDe.length, pagos: [], reservas: [], vip: [], yo: { rol: 'admin', ventas: true } };
+  return [actual, anterior];
+}

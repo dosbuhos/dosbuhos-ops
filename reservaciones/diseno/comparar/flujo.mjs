@@ -1,11 +1,13 @@
 // Walks the new Pulso as the Worker serves it (../../public), with the real service days (dias-reales.txt) standing in
-// for /api/semana and three real months (mes-real.mjs) for /api/mes, at a set clock: what opens, what each tap leads to, who is offered Ventas, where the screens that are
-// not connected yet lead (the app before the redesign, at /antes), and that nothing breaks on the way.
+// for /api/semana, three real months (mes-real.mjs) for /api/mes and real weeks of sales (ven-real.mjs) for /api/ventas,
+// at a set clock: what opens, what each tap leads to, who is offered Ventas, where the screens that are not connected
+// yet lead (the app before the redesign, at /antes), and that nothing breaks on the way.
 //   node flujo.mjs            VER=1 keeps a screenshot of each stop in ../app/flujo-*.png (not in git)
 // Run ../publica.mjs first: this reads what is published, not the working copy.
 import { servir, DISENO } from './servir.mjs';
 import { semanasReales, enElMomento, momento } from './dias-reales.mjs';
 import { mesReal, enOtroDia } from './mes-real.mjs';
+import { ventaReal, enCurso } from './ven-real.mjs';
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 
 const semanas = semanasReales();
@@ -25,9 +27,20 @@ const MESES_REALES = ['2026-11', '2026-12', '2027-01'];
 const apiMes = (u) => { const hoy = diaDe(reloj), m = u.searchParams.get('m') || hoy.slice(0, 7);
   if (m < MESES_REALES[0]) return { ...mesReal(MESES_REALES[0]), mes: m, hoy, yo: YO[rol] };
   return MESES_REALES.includes(m) ? { ...enOtroDia(mesReal(m), hoy), yo: YO[rol] } : null; };
-const api = (u) => { if (u.pathname !== '/api/semana' && u.pathname !== '/api/mes') return null;
+// /api/ventas: owners only. The two real weeks as the day of the test sees them (whole, or in course at that hour), the
+// week in course with nothing sold when the test is on its closed Monday or Tuesday, and before them a week with no
+// Parrot (in this test Parrot begins on 30 November), which the page hands to the app before the redesign.
+const lunesDe = (f) => masDias(f, -((new Date(`${f}T12:00:00Z`).getUTCDay() + 6) % 7));
+const apiVentas = (u) => { if (rol !== 'duena') return { __status: 403 };
+  const hoy = diaDe(reloj), d = lunesDe(u.searchParams.get('d') || hoy), esta = lunesDe(hoy), hora = new Date(reloj - 6 * 3_600_000).getUTCHours(), con = (r) => ({ ...r, hoy, fresco: reloj - 240000, yo: YO[rol] });
+  if (d === '2026-12-07' || d === '2026-11-30') return con(d === esta ? enCurso(ventaReal(d), hoy, { hora })[0] : ventaReal(d)[0]);
+  if (d === esta && esta === '2026-12-14' && hoy <= '2026-12-15') return con(ventaReal(d)[0]);
+  if (d < '2026-11-30') return con({ periodo: 'semana', desde: d, hasta: masDias(d, 6), corte: masDias(d, 6), anterior: masDias(d, -7), siguiente: masDias(d, 7), atras: 7, enCurso: false, parrotDesde: '2026-11-30', conParrot: false,
+    total: { neto: 15734260, conIva: 18251750, cuentas: 142, comensales: null, sinConteo: 5, ticketComensal: null, ticketCuenta: 110805, descuentos: 0, sinCobro: null, propinas: null, eventos: 0 }, vs: { anterior: null, anio: null, comensales: null }, serie: [], tendencia: [], horas: [], lineas: [], productos: [], productosTotal: 0, pagos: [], reservas: [], sinReserva: null, abiertas: null });
+  return null; };
+const api = (u) => { if (!['/api/semana', '/api/mes', '/api/ventas'].includes(u.pathname)) return null;
   if (falla === 'sesion') return { __html: '<!doctype html><title>Entrar</title><p>Entrar con Google</p>' }; if (falla === 'red') return null;
-  if (u.pathname === '/api/mes') return apiMes(u);
+  if (u.pathname === '/api/mes') return apiMes(u); if (u.pathname === '/api/ventas') return apiVentas(u);
   const hoy = diaDe(reloj), d = u.searchParams.get('d') || hoy, s = semanas.find((x) => x.dias.some((y) => y.fecha === d)); if (!s) return rellena ? { ...semanaVacia(d, hoy), yo: YO[rol] } : null;
   return { ...enElMomento(s, hoy, reloj), yo: YO[rol] }; };
 const { base, cerrar } = await servir({ publico: true, api }), nav = await pw.chromium.launch();
@@ -65,8 +78,10 @@ const tocar = (p, sel, texto) => p.evaluate(([s, t]) => { const e = [...document
     await tocar(v.p, 'a[href="#opentable"]'); const ab = await v.p.evaluate(() => window.__abiertas); ok(ab.some((u) => /guestcenter\.opentable\.com\/restaurant\/1258120\/front-of-house\/reservations\/2026-12-17$/.test(u)), 'A6 Abrir en OpenTable abre ese día en Guest Center');
   } else ok(true, 'A5 (el jueves tiene una sola reservación: sin otro renglón que tocar)');
   // what is not connected yet opens in the app before the redesign, on its own page for that section
-  let x = await v.sale(() => tocar(v.p, 'nav[aria-label="Secciones"] a', 'Ventas')); ok(x.u === '/antes#v' && /Pulso/.test(x.t), `A7 Ventas abre la versión anterior en Ventas: ${x.u}`);
-  x = await v.sale(() => tocar(v.p, 'nav[aria-label="Secciones"] a', 'Mensajes')); ok(x.u === '/antes#c', `A8 Mensajes: ${x.u}`);
+  // Ventas is connected: on a closed Tuesday with nothing sold yet this week, it opens the week before
+  await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Ventas'); await v.espera('#/ventas/semana/2026-12-07'); s = await v.lee(); ok(s.clase === 's-ventas v-ventas' && /7 al 13 de diciembre/.test(s.h1), `A7 Ventas abre la página nueva, en la última semana con ventas: ${s.clase} | ${s.h1}`);
+  await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reservas'); await v.espera('#/reservas'); await v.p.evaluate(() => { location.hash = ''; }); await v.espera('');
+  let x = await v.sale(() => tocar(v.p, 'nav[aria-label="Secciones"] a', 'Mensajes')); ok(x.u === '/antes#c', `A8 Mensajes: ${x.u}`);
   x = await v.sale(() => tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reseñas')); ok(x.u === '/antes#e', `A9 Reseñas: ${x.u}`);
   x = await v.sale(() => tocar(v.p, 'a[href="#porresolver"]')); ok(x.u === '/antes#r/2026-12-16', `A11 Por resolver, igual: ${x.u}`);
   s = await v.lee(); ok(s.clase === 's-reservas v-Dia-cerrado' && s.hash === '', `A12 de vuelta, la página nueva: ${s.clase}`);
@@ -128,7 +143,8 @@ const tocar = (p, sel, texto) => p.evaluate(([s, t]) => { const e = [...document
   const w = await abrir({ cuando: momento('2026-12-15', '17:50'), ancho: 1440, ruta: '#c/30/conv/abc' }); await w.p.waitForURL(/\/antes#c\/30\/conv\/abc$/, { timeout: 8000 }).catch(() => {}); const u = w.p.url().replace(base, '/'), t = await w.p.title();
   ok(u === '/antes#c/30/conv/abc' && /Pulso/.test(t), `E3 una liga vieja (#c/...) llega a la versión anterior: ${u}`);
   const vuelta = await w.p.evaluate(() => [...document.querySelectorAll('a.marca')].map((a) => a.getAttribute('href')).join(' ')); ok(vuelta === './ ./', `E4 la marca de la versión anterior lleva de vuelta a la página nueva: ${vuelta}`); await w.cerrar();
-  const z = await abrir({ cuando: momento('2026-12-15', '17:50'), ancho: 1440, ruta: '#/ventas/pagos' }); await z.p.waitForURL(/\/antes#v$/, { timeout: 8000 }).catch(() => {}); ok(z.p.url().replace(base, '/') === '/antes#v', `E5 una dirección de una sección sin conectar va a la versión anterior: ${z.p.url().replace(base, '/')}`); await z.cerrar(); }
+  const z = await abrir({ cuando: momento('2026-12-15', '17:50'), ancho: 1440, ruta: '#/ventas/pagos' }); await z.espera('#/ventas/semana/2026-12-07'); const zs = await z.lee(); ok(zs.clase === 's-ventas v-ventas', `E5 una dirección de Ventas que la página no tiene abre Ventas: ${zs.hash} | ${zs.clase}`); await z.cerrar();
+  const y = await abrir({ cuando: momento('2026-12-15', '17:50'), ancho: 1440, ruta: '#/crm' }); await y.p.waitForURL(/\/antes#c\/30\/equipos$/, { timeout: 8000 }).catch(() => {}); ok(y.p.url().replace(base, '/') === '/antes#c/30/equipos', `E6 una dirección de una sección sin conectar va a la versión anterior: ${y.p.url().replace(base, '/')}`); await y.cerrar(); }
 
 // ---- F. What the page does when it cannot read: by itself with a day on screen, and with the session ended. ----
 { const v = await abrir({ cuando: momento('2026-11-28', '14:30'), ancho: 1366 }); await v.espera(''); let s = await v.lee();
@@ -218,6 +234,49 @@ const tocar = (p, sel, texto) => p.evaluate(([s, t]) => { const e = [...document
   ok(s.clase === 's-reservas v-tel-meses-2' && s.ancho <= 390 && /Enero de 2027/.test(s.h1), `H18 la flecha en el teléfono: ${s.h1}`);
   await tocar(v.p, 'button', 'Semana'); await v.espera('#/reservas/semana/2027-01-01'); await tocar(v.p, 'button', 'Día'); await v.espera('#/reservas'); s = await v.lee(); ok(s.clase === 's-reservas v-tel-reservas', `H19 Semana y Día desde el mes: ${s.clase}`);
   ok(!v.errores.length, `H20 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
+
+// ---- I. Ventas, the week's summary. Tuesday 15 Dec 2026, 17:50, computer, as an owner; a host; then the phone on a Friday in service. ----
+{ const v = await abrir({ cuando: momento('2026-12-15', '17:50'), ancho: 1440, ruta: '#/ventas' }); rellena = true; await v.espera('#/ventas/semana/2026-12-07'); let s = await v.lee(); await v.foto('ventas-pc');
+  const SIN_SENTIDO = /undefined|NaN|\bnull\b|Infinity/;
+  ok(s.clase === 's-ventas v-ventas' && /7 al 13 de diciembre/.test(s.h1) && /\$211,410/.test(s.texto) && /venta neta de la semana/.test(s.texto) && /Por qué cambió/.test(s.texto) && !SIN_SENTIDO.test(s.texto) && s.ancho <= 1440,
+    `I1 sin nada vendido aún esta semana, Ventas abre la anterior completa: ${s.hash} | ${s.h1}`);
+  ok(!/Comparar con|Descargar/.test(s.texto) && s.ventas, 'I2 lo que aún no funciona (Comparar con, Descargar) no se ofrece');
+  await tocar(v.p, 'button[aria-label="Semana siguiente"]'); await v.espera('#/ventas/semana/2026-12-14'); s = await v.lee(); await v.foto('ventas-en-curso-vacia-pc');
+  const adelante = await v.p.evaluate(() => { const b = document.querySelector('#app button[aria-label="Semana siguiente"]'); const d = b.disabled; b.click(); return d; });
+  ok(/14 al 20 de diciembre/.test(s.h1) && /Todavía no hay cuentas cerradas esta semana/.test(s.texto) && /en lo que va de la semana/.test(s.texto) && adelante && (await v.lee()).hash === '#/ventas/semana/2026-12-14' && !SIN_SENTIDO.test(s.texto),
+    `I3 la flecha lleva a la semana en curso, que lo dice sin una hoja de ceros, y de ahí no hay más adelante: ${s.h1} | apagada ${adelante}`);
+  await tocar(v.p, 'button[aria-label="Semana anterior"]'); await v.espera('#/ventas/semana/2026-12-07'); await tocar(v.p, 'button', 'Esta semana'); await v.espera('#/ventas/semana'); s = await v.lee();
+  ok(/14 al 20 de diciembre/.test(s.h1), `I4 Esta semana es la semana en curso, tenga o no ventas: ${s.h1}`);
+  await v.p.evaluate(() => { location.hash = '#/ventas/semana/2026-12-10'; }); await v.espera('#/ventas/semana/2026-12-10'); s = await v.lee(); ok(/7 al 13 de diciembre/.test(s.h1), `I5 una fecha abre su semana: ${s.h1}`);
+  await tocar(v.p, 'button[aria-label="Semana anterior"]'); await v.espera('#/ventas/semana/2026-11-30'); s = await v.lee(); await v.foto('ventas-noviembre-pc');
+  ok(/30 de noviembre al 6 de diciembre/.test(s.h1) && /sin eventos privados/.test(s.texto) && !/Por qué cambió/.test(s.texto) && !SIN_SENTIDO.test(s.texto), `I6 la semana anterior, con su evento aparte al comparar con el año pasado, y sin "Por qué cambió" si la de antes no tiene Parrot: ${s.h1}`);
+  let x = await v.sale(() => tocar(v.p, 'button[aria-label="Semana anterior"]')); ok(x.u === '/antes#v/semana/2026-11-23', `I7 antes de Parrot, la flecha abre esa semana en la versión anterior: ${x.u}`);
+  const ir = async (h) => { await v.p.evaluate((q) => { location.hash = q; }, h); await v.espera(h); };
+  await ir('#/ventas/semana/2026-12-07'); x = await v.sale(() => tocar(v.p, 'nav[aria-label="Vistas"] a', 'Productos y vino')); ok(x.u === '/antes#v/semana/2026-12-07', `I8 los otros informes de la semana abren la versión anterior en esa semana: ${x.u}`);
+  await ir('#/ventas/semana/2026-12-07'); x = await v.sale(() => tocar(v.p, 'a[href="#horas"]')); ok(x.u === '/antes#v/semana/2026-12-07', `I9 y las ligas del resumen hacia ellos: ${x.u}`);
+  await ir('#/ventas/semana/2026-12-07'); x = await v.sale(() => tocar(v.p, '[aria-label="Periodo"] button', 'Mes')); ok(x.u === '/antes#v/mes/2026-12-13', `I10 Mes abre el mes de esa semana en la versión anterior: ${x.u}`);
+  await ir('#/ventas/semana/2026-12-07'); x = await v.sale(() => tocar(v.p, '[aria-label="Periodo"] button', 'Día')); ok(x.u === '/antes#v/dia/2026-12-13', `I11 Día, su último día con ventas: ${x.u}`);
+  await ir('#/ventas/semana/2026-12-07'); x = await v.sale(() => tocar(v.p, '[aria-label="Periodo"] button', 'Año')); ok(x.u === '/antes#v/anio/2026-12-13', `I12 Año: ${x.u}`);
+  await ir('#/ventas/semana/2026-12-07'); await tocar(v.p, '[aria-label="Periodo"] button', 'Semana'); await tocar(v.p, 'nav[aria-label="Vistas"] a', 'Resumen'); s = await v.lee(); ok(s.hash === '#/ventas/semana/2026-12-07' && s.clase === 's-ventas v-ventas', `I13 Semana y Resumen, que ya están en pantalla, no llevan a otra parte: ${s.hash}`);
+  await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reservas'); await v.espera('#/reservas'); s = await v.lee(); ok(s.clase === 's-reservas v-Dia-cerrado', `I14 de Ventas a Reservas: ${s.clase}`);
+  await ir('#/ventas/semana/2026-12-07'); falla = 'sesion'; await tocar(v.p, 'button[aria-label="Actualizar"]');
+  await v.p.waitForFunction(() => /Tu sesión terminó/.test(document.getElementById('app').innerText), null, { timeout: 8000 }).catch(() => {}); s = await v.lee(); ok(/Tu sesión terminó/.test(s.texto) && /ver las ventas/.test(s.texto), 'I15 sin sesión, Actualizar lo dice y ofrece volver a entrar');
+  ok(!v.errores.length, `I16 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
+{ const v = await abrir({ cuando: momento('2026-12-15', '17:50'), ancho: 1440, como: 'anfitrion', ruta: '#/ventas' }); rellena = true; await v.espera('#/reservas'); let s = await v.lee();
+  ok(s.clase === 's-reservas v-Dia-cerrado' && !s.ventas && !/\$\s?\d/.test(s.texto), `I17 un anfitrión que escribe la dirección de Ventas llega a Reservas, sin dinero: ${s.hash} | ${s.clase}`);
+  await v.p.evaluate(() => { location.hash = '#/ventas/semana/2026-12-07'; }); await v.espera('#/reservas'); s = await v.lee(); ok(s.clase === 's-reservas v-Dia-cerrado' && !/\$\s?\d/.test(s.texto), `I18 y con una semana en la dirección, igual: ${s.hash}`);
+  ok(!v.errores.filter((e) => !/403/.test(e)).length, `I19 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
+{ const v = await abrir({ cuando: momento('2026-12-11', '15:10'), ancho: 390 }); rellena = true; await v.espera(''); let s = await v.lee();
+  await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Ventas'); await v.espera('#/ventas'); s = await v.lee(); await v.foto('ventas-en-curso-tel');
+  ok(s.clase === 's-ventas v-tel-ventas' && s.ancho <= 390 && /7 al 13 de diciembre/.test(s.h1) && /venta neta en lo que va de la semana/.test(s.texto) && /hasta ayer: \$47,550 contra/.test(s.texto) && /hoy, en curso/.test(s.texto) && !/Por qué cambió/.test(s.texto) && !/undefined|NaN|\bnull\b|Infinity/.test(s.texto),
+    `I20 en viernes con servicio, Ventas abre la semana en curso en el teléfono, comparada hasta ayer: ${s.hash} | ${s.clase} ancho ${s.ancho}`);
+  const adelante = await v.p.evaluate(() => document.querySelector('#app button[aria-label="Semana siguiente"]').disabled); ok(adelante, 'I21 no hay semana siguiente a la que va en curso');
+  await tocar(v.p, 'button[aria-label="Semana anterior"]'); await v.espera('#/ventas/semana/2026-11-30'); s = await v.lee(); ok(s.clase === 's-ventas v-tel-ventas' && s.ancho <= 390 && /30 de noviembre al 6 de diciembre/.test(s.h1) && /venta neta de la semana/.test(s.texto), `I22 la flecha, a la semana anterior completa: ${s.h1}`);
+  await tocar(v.p, 'button[aria-label="Semana siguiente"]'); await v.espera('#/ventas/semana/2026-12-07'); s = await v.lee(); ok(/en lo que va de la semana/.test(s.texto), `I23 y de vuelta a la que va en curso: ${s.hash}`);
+  let x = await v.sale(() => tocar(v.p, 'a[href="#Pagos"]')); ok(x.u === '/antes#v/semana/2026-12-07', `I24 un renglón de Ver más abre ese informe en la versión anterior: ${x.u}`);
+  await v.p.evaluate(() => { location.hash = '#/ventas'; }); await v.espera('#/ventas'); x = await v.sale(() => tocar(v.p, '[aria-label="Periodo"] button', 'Día')); ok(x.u === '/antes#v/dia/2026-12-11', `I25 Día abre hoy en la versión anterior: ${x.u}`);
+  await v.p.evaluate(() => { location.hash = '#/ventas'; }); await v.espera('#/ventas'); await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reservas'); await v.espera('#/reservas'); s = await v.lee(); ok(/^s-reservas /.test(s.clase), `I26 y Reservas vuelve: ${s.clase}`);
+  ok(!v.errores.length, `I27 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
 
 await nav.close(); cerrar();
 console.log(`flujo de la app publicada: ${visto.length - fallas.length} de ${visto.length} pasos bien`);

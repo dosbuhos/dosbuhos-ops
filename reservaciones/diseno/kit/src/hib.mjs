@@ -18,6 +18,7 @@ import { tarjeta, urgentes, enMesa, atendidas, vivas } from '../u/r-partes.mjs';
 import { semanas, mesTotales } from '../u/r-datos.mjs';
 import { tituloSemanas, heroesSemana } from '../u/s-dice.mjs';
 import { DEFS } from '../u/v-partes.mjs';
+import { leidoV } from '../u/v-dice.mjs';
 
 const pc = (a, b) => Math.round(((a - b) / b) * 100);
 // ---------- desktop: the final version's body, flat on beige, under the dark header ----------
@@ -86,7 +87,7 @@ export const paginas = {
   'Hibrido-reservas-semana': semanas.length ? { css: cssHD, html: paginaR(bandaSemana, 'semana'), meta: { archivo: 'Hibrido-reservas-semana', titulo: 'Reservas, híbrido: semana', w: 1440, pagina: true } } : null,
   'Hibrido-reservas-meses': { css: cssHD, html: paginaR(bandaMeses, 'meses'), meta: { archivo: 'Hibrido-reservas-meses', titulo: 'Reservas, híbrido: meses', w: 1440, pagina: true } },
   'Hibrido-ventas-productos': { css: cssHV, html: `<div class="pg">
-${barra('ventas', { nota: 'Parrot, leído hace 6 min', nueva: false })}
+${barra('ventas', { nota: leidoV, nueva: false })}
 
 ${bandaV('Productos y vino')}
 

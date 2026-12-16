@@ -96,6 +96,16 @@ listed in `unido/conjuntos.json`), and `vacio.mjs` stands in for juice and cheer
 
 What the shell does (`app/app.js`):
 
+- `#/ventas` and `#/ventas/semana[/<date>]` are Ventas, the week's summary, for owners (anyone else is sent to
+  Reservas; the API answers them 403). Three reads: `/api/ventas?p=semana` for the week and for the week before it,
+  and the week of reservations that has today, for the bar. `#/ventas` is the latest week with something sold: on a
+  closed Monday or Tuesday, and until the week's first check closes, it moves to the week before; `#/ventas/semana` is
+  the week in course whatever it has. Wired: the week arrows (forward is off on the week in course), "Esta semana",
+  Actualizar, the sections. Opens today's Ventas screen on the same dates (`antes#v/<periodo>/<fecha>`): the tabs
+  Productos y vino, Horas, Huéspedes and Pagos, the summary's links into them ("Ver productos", "Ver los 139", "Ver
+  horas", "Ver huéspedes", the phone's "Ver más" rows), Día, Mes and Año, and the back arrow into a week before Parrot.
+  Taken off the page until they work: "Comparar con" and "Descargar". It reads again every five minutes while the week
+  is in course and every half hour once it is over.
 - `#/reservas/semana[/<date>]` is the Semana page: two answers of `/api/semana` (the week that holds the date, today's
   by default, and the one after it), plus the week that has today when the page shows other weeks, because what waits
   on other days is always said from today. Wired: Día, Semana, the arrows (two weeks back and forward), "Esta semana",
@@ -117,8 +127,8 @@ What the shell does (`app/app.js`):
   WhatsApp with today's texts in Spanish or English, "Llamar", "Correo". It reads again every two minutes and when the
   tab comes back. Not wired yet (they do nothing): the state tabs and type chips as filters, Filtrar, Buscar, the
   computer's "Resumen de servicio", the phone's Mesas view, the Mesas page's buttons.
-- Everything not connected opens today's screen, with real data: Ventas (`antes#v`), Mensajes (`antes#c`), Reseñas
-  (`antes#e`), Por resolver (`antes#r/<date>`). An old address opened here
+- Everything not connected opens today's screen, with real data: the rest of Ventas (above), Mensajes (`antes#c`),
+  Reseñas (`antes#e`), Por resolver (`antes#r/<date>`). An old address opened here
   (`#r…`, `#v…`, `#c…`, `#e…`) is passed on to `antes` with its hash, so links already shared keep working.
 - Ventas is removed from the navigation for anyone the API does not give `yo.ventas` (hosts never see money).
 - A failed read or a failed paint shows a message with a link to `antes`, never a blank screen.
@@ -149,7 +159,26 @@ screen (the day stays and says its age), the session ended (the Hub answers its 
 "Volver a entrar"), the Semana page (its rows, arrows and buttons, weeks with nothing counted, the phone) and the
 Meses page, answered by three real months (`comparar/mes-real.mjs`): the month in course, a week's row by tap and by
 keyboard, the arrows to a month ahead and a month over, the arrow that is off, an earlier month, a host on the phone,
-the session ended. 90 steps.
+the session ended; and Ventas, answered by real weeks of sales (`comparar/ven-real.mjs`): the bare address on a closed
+Tuesday, the week in course with nothing sold, "Esta semana", a date, the week with a private event, the arrow into a
+week before Parrot, every tab, link and period that opens the app before the redesign, a host who types the address,
+the session ended, and the phone on a Friday in service (the week in course, compared through yesterday). 118 steps.
+
+The Ventas summary (16 Dec 2026) is the same bundle: `construir(datos)` also returns `Hibrido-ventas` and
+`Hibrido-tel-ventas` when the data brings a period's sales (`VENTAS`, described in `kit/ventas-muestra.mjs`, which is
+the sample week); null without it. `kit/u/v-dice.mjs` says every sentence from the period's facts (the weather line,
+the figure's note, the comparisons, the days, why it moved, the hours, who came, the wine) and what a week in course
+changes; `kit/u/v-partes.mjs`, `v-pc.mjs` and `v-tel.mjs` leave out what has nothing to show. `app/adaptar.js`
+`adaptarVentas(r, antes)` makes `VENTAS` from two answers of `/api/ventas`. The first proposal's Ventas pages
+(`kit/src/ventas-d.mjs` and the body of `ventas-m.mjs`) are kept for the canvas and always take the sample (`VM` in
+`kit/src/datos.mjs`). `comparar/app.mjs` builds both views from the sample and from the sample written as two answers
+(`muestra-semana.mjs`, `ventasDeMuestra()`): they equal their frames. `node comparar/ventas-reales.mjs` runs the page
+over real weeks (`comparar/ven-real.mjs`: a whole week, a whole week with a private event, the week in course on a
+closed Tuesday; business figures only, the best guests' names made up), as read, as a week in course at other
+moments, and with pieces missing: 21 cases, none fails to build or prints nonsense; `VER=1` paints 126 screens at
+1440, 1366, 1024, 390, 360 and 430 (`ANCHOS=820,700` for others) and finds nothing the sample does not have; `DICE=1`
+prints what each case says. What the live page says that the frame does not, and what each thing is made of, is in
+`mapa-ventas.md`.
 
 The Meses page (16 Dec 2026) is the same bundle: `construir(datos)` also returns `Hibrido-reservas-meses-2` and
 `Hibrido-tel-meses-2` when the data brings the month (`MES`); null without it. `kit/u/r-datos.mjs` derives the weeks,
@@ -191,6 +220,11 @@ screenshots in `app/` (not in git) to look at. `comparar/servir.mjs` is the loca
 
 The app's own rules, beyond the drawings (a phone page as wide as the phone, a card's status wrapping on a narrow one),
 are the last block of `unido/pulso.css`, written by `kit/build-u.mjs`.
+
+## mapa-ventas.md: the Ventas summary against the app's data
+
+What each thing on the two Ventas frames is made of, field by field, against `GET /api/ventas`; what the live page
+says that the frame does not, and why; a week in course; what is still to connect.
 
 ## mapa-reservas.md: the day page against the app's data
 
