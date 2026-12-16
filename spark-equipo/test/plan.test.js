@@ -48,7 +48,7 @@ test('events: who decides, the filter, and what is owed', () => {
 test('promotions and strategy: what the team sees and what Dirección keeps', () => {
   const D = modelo(DIR), d = estrategiaComp(D);
   assert.deepEqual(d.promos.filas.map((f) => [f[0], f[4][0]]), [['Bonificación 8%', 'Vigente'], ['Cierres de inicio de año', 'En preparación']]);
-  assert.deepEqual(d.iniciativas.filas.map((f) => f[0]), ['Seguimientos vencidos', 'Crecer 2027']); assert.equal(d.docs.filas.length, 1);
+  assert.equal(d.iniciativas, null, 'initiatives live in Plan de 90 días'); assert.equal(d.banda[0].l, 'Promociones vigentes'); assert.equal(d.docs.filas.length, 1);
   const R = modelo(REP), r = estrategiaTel(R);
   assert.deepEqual([r.promos.filas.map((f) => f[0]), r.docs], [['Bonificación 8%'], null], 'a rep sees what is shown to the team');
   const p = promoComp(D, '1');
@@ -92,4 +92,11 @@ test('initiatives: their tasks, where they stand, the latest first among the lat
   const d = plan90Comp(D); assert.equal(d.pestanas[0], 'Plan de 90 días'); assert.ok(d.ficha && d.boton === 'Nueva iniciativa');
   assert.equal(d.filas[0].estado === 'Atrasada' || d.filas[0].estado === 'En riesgo' || d.filas[0].estado === 'En tiempo', true);
   const R = modelo(REP); R.iniciativas = []; const t = plan90Tel(R); assert.equal(t.boton, ''); assert.ok(t.tarjetas.length >= 1);
+  // one sorter: whose initiatives, and in what order
+  const { ordenIni } = await import('../public/n/ini.js');
+  assert.deepEqual(d.controles, [['Persona', 'Todos'], ['Ordenar', 'Lo atrasado primero']]);
+  const n = plan90Comp(D, { iOrden: 'Nombre' }).filas.map((f) => f.nombre); assert.deepEqual(n, [...n].sort((a, b) => a.localeCompare(b, 'es')));
+  const jl = plan90Comp(D, { iPersona: 'José Luis' }); assert.ok(jl.filas.every((f) => I.find((x) => x.nombre === f.nombre).L.some((t) => t.persona === 'José Luis') || f.lleva.includes('José Luis')));
+  assert.equal(plan90Comp(D, { iPersona: 'Nadie' }).vacio, 'Nadie no tiene tareas en ninguna iniciativa.');
+  const h = ordenIni(D, { iPersona: 'José Luis' }); assert.equal(h.titulo_ini, 'Persona'); assert.ok(h.iniciativas.some(([p, s]) => p === 'José Luis' && s) && /^Ver \d+ iniciativa/.test(h.ver));
 });

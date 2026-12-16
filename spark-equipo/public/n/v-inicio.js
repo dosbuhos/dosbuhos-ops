@@ -4,14 +4,9 @@ import { inicio_comp, inicio_dir_tel } from './kit/fv.js';
 import { inicio_pide_tel, pide_tel, orden_hoja, pedidos_comp, cumple_card, pediste_tel } from './kit/fg.js';
 import { inicioComp, inicioDirTel, inicioTel } from './inicio.js';
 import { pideTel, mias, ordenHoja, pedidosComp, cumple, pedisteTel, ORDENES } from './pide.js';
-import { tocado, texto } from './vista.js';
+import { tocado, texto, encima } from './vista.js';
 
 const enc = encodeURIComponent, D_ADMIN = (g) => [...g.children].some((x) => x.textContent.trim() === 'Equipo');
-// The sort-and-filter sheet over the computer's page: the sheet's own panel, in a veil that closes on a tap.
-const encima = (html) => {
-  const s = html.slice(html.indexOf('<section role="dialog"'), html.lastIndexOf('</div>')).replace('border-radius: 18px 18px 0 0;', 'border-radius: 18px;');
-  return `\n<div class="encima encima-pide" style="position: fixed; inset: 0; z-index: 40; background: rgba(28,26,24,.45); display: flex; justify-content: center; align-items: flex-start; padding: 72px 16px 24px; overflow: auto;"><div style="width: min(460px, 100%);">${s}</div></div>`;
-};
 
 export const inicio = { nombre: 'Inicio',
   pinta(D, est, tel) {

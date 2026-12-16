@@ -212,11 +212,11 @@ export function promoTel(D, id, est = {}) {
 const verEq = (e) => (e.visible ? 'Ocultar al equipo' : 'Mostrar al equipo');
 /** Promociones y estrategia on the computer (kit: fz.estrategia_comp). est: { quitar: 'p3' | 'e5', elegida: a promotion's id } */
 export function estrategiaComp(D, est = {}) {
-  const yo = D.yo, hoy = D.hoy, Y = hoy.slice(0, 4), admin = !!yo.admin, P = promos(D), E = estrategia(D), metas = E.filter((e) => e.tipo === 'meta'), docs = E.filter((e) => e.tipo !== 'meta'), I = iniciativas(D);
+  const yo = D.yo, hoy = D.hoy, Y = hoy.slice(0, 4), admin = !!yo.admin, P = promos(D), E = estrategia(D), metas = E.filter((e) => e.tipo === 'meta'), docs = E.filter((e) => e.tipo !== 'meta');
   const vig = P.filter((p) => estadoP(p, hoy)[0] === 'Vigente'), V = ventas(D, admin ? VENDEN : yo.persona), pres = D.presupuesto || { meses: {} }, conMeta = [...GENTE, CASA].filter((p) => (pres.meses[p] || []).length === 12 && (admin || p === yo.persona));
   const quita = (k) => (est.quitar === k ? QUITAR : 'Quitar'), liga = (e) => (e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">Abrir documento</a> · ` : '');
   return { ...base(D, false), titulo: 'Promociones y estrategia',
-    banda: [{ l: I.length ? 'Promociones e iniciativas' : 'Promociones vigentes', v: I.length ? `${vig.length} y ${I.length}` : String(vig.length), t: vig.length ? `${esc(vig.map((p) => p.nombre).slice(0, 2).join(' · '))}${esF(vig[0].fin) ? ` hasta el ${dm(vig[0].fin)}` : ''}.` : 'Ninguna promoción vigente.', pct: null, pace: null, tono: null },
+    banda: [{ l: 'Promociones vigentes', v: String(vig.length), t: vig.length ? `${esc(vig.map((p) => p.nombre).slice(0, 2).join(' · '))}${esF(vig[0].fin) ? ` hasta el ${dm(vig[0].fin)}` : ''}.` : 'Ninguna promoción vigente.', pct: null, pace: null, tono: null },
       V.conMeta ? { l: `${admin ? 'Presupuesto de ventas' : 'Tu presupuesto'} ${Y}`, v: peso(V.anio), t: `${pc(V.anio, V.anual)}% de ${peso(V.anual)}. El ritmo pide ${pc(V.aFecha, V.anual)}%.`, pct: pc(V.anio, V.anual), pace: pc(V.aFecha, V.anual), tono: null }
         : { l: `Presupuesto de ventas ${Y}`, v: '—', t: `Sin metas cargadas para ${Y}.`, pct: null, pace: null, tono: null },
       { l: 'Metas escritas', v: String(metas.length), t: metas.length ? 'Además del presupuesto de ventas.' : 'Fuera del presupuesto, ninguna todavía.', pct: null, pace: null, tono: null }],
@@ -224,7 +224,8 @@ export function estrategiaComp(D, est = {}) {
       filas: P.map((p) => { const a = avanceP(D, p);
         return [esc(p.nombre), esc(p.resumen || corta(p.detalle, 220)), [fechasP(p), p.autorizo ? `la autorizó ${esc(p.autorizo)}${esF(p.autorizada) ? ` el ${dm(p.autorizada)}` : ''}` : '', a.A.length ? ganaron(a, !admin) : '', admin && !p.visible ? 'solo administradores' : ''].filter(Boolean).join(' · '),
           [a.A.length ? `Ver las ${plural(a.A.length, 'cuenta', 'cuentas').replace(/^1 /, '')}`.replace('Ver las cuenta', 'Ver su cuenta') : 'Ver condiciones', ...(p.archivo_id ? ['Ver los términos'] : [])], estadoP(p, hoy), `p${p.id}`]; }) },
-    iniciativas: I.length ? { boton: '', filas: I.map((x) => [esc(x.lote), x.que, x.quien, ['Ver sus tareas'], `${x.h} de ${x.n}`, x.pct, esc(`i${x.lote}`)]) } : null,
+    // initiatives live in Plan de 90 días since 16 Dec; this page keeps promotions, goals, budget and documents
+    iniciativas: null,
     metas: admin || metas.length ? { boton: admin ? 'Agregar meta' : '', vacio: 'Sin metas escritas todavía, fuera del presupuesto.',
       filas: metas.map((e) => [`<b style="font-weight: 650;">${esc(e.titulo)}</b>${e.nota ? `<br><span style="font-size: 13.5px; color: #655f56;">${parrafos(e.nota)}</span>` : ''}${e.url || admin ? `<br><span style="font-size: 13.5px;">${liga(e).replace(/ · $/, admin ? ' · ' : '')}${admin ? `<a href="#">${verEq(e)}</a> · <a href="#">${quita(`e${e.id}`)}</a>` : ''}</span>` : ''}`,
         [admin && !e.visible ? `${e.anio || Y} · solo administradores` : String(e.anio || Y), 'n'], `e${e.id}`]) } : null,
@@ -237,7 +238,7 @@ export function estrategiaComp(D, est = {}) {
 }
 /** Promociones y estrategia on the phone (kit: fz.estrategia_tel). */
 export function estrategiaTel(D) {
-  const yo = D.yo, hoy = D.hoy, Y = hoy.slice(0, 4), admin = !!yo.admin, P = promos(D), E = estrategia(D), metas = E.filter((e) => e.tipo === 'meta'), docs = E.filter((e) => e.tipo !== 'meta'), I = iniciativas(D);
+  const yo = D.yo, hoy = D.hoy, Y = hoy.slice(0, 4), admin = !!yo.admin, P = promos(D), E = estrategia(D), metas = E.filter((e) => e.tipo === 'meta'), docs = E.filter((e) => e.tipo !== 'meta');
   const vig = P.filter((p) => estadoP(p, hoy)[0] === 'Vigente'), v0 = vig[0], a0 = v0 ? avanceP(D, v0) : null, V = ventas(D, admin ? VENDEN : yo.persona), tu = !admin;
   const copa = (D.cuentas || []).filter((c) => c.copeo === 'si').length;
   return { ...base(D, true), titulo: 'Promociones y estrategia', pestana: admin ? 'Promociones' : 'Promociones y estrategia',
@@ -245,7 +246,7 @@ export function estrategiaTel(D) {
       [`${tu ? 'Tu meta' : 'Presupuesto'} ${Y}`, V.conMeta ? peso(V.anual) : '—', V.conMeta ? `${tu ? 'Llevas' : 'Va'} ${peso(V.anio)}: ${pc(V.anio, V.anual)}%. El ritmo pide ${pc(V.aFecha, V.anual)}%.` : `Sin meta cargada para ${Y}.`, V.conMeta ? pc(V.anio, V.anual) : null],
       ['Nos sirven por copa', String(copa), tu ? 'Cuentas tuyas confirmadas en su ficha.' : 'Cuentas confirmadas en su ficha.', null]],
     promos: { cuenta: P.length ? String(P.length) : '', vacio: 'No hay promociones vigentes.', filas: P.map((p) => [esc(p.nombre), esc(p.resumen || corta(p.detalle, 160)), fechasP(p), estadoP(p, hoy), `#/plan/estrategia/p${p.id}`]) },
-    iniciativas: I.length ? { titulo: tu ? 'Iniciativas en las que estás' : 'Iniciativas', cuenta: String(I.length), filas: I.map((x) => [esc(x.lote), `${x.que}${admin ? ` ${x.quien}.` : ''}`, `${x.h} de ${x.n}`, x.pct]) } : null,
+    iniciativas: null,
     metas: metas.length ? { cuenta: String(metas.length), filas: metas.map((e) => [esc(e.titulo), esc(corta(e.nota, 120)), [String(e.anio || Y), 'n']]) } : null,
     docs: docs.length || admin ? { cuenta: docs.length ? String(docs.length) : '', filas: docs.map((e) => [esc(e.titulo), `${e.anio || Y}${e.nota ? ` · ${esc(corta(e.nota, 80))}` : ''}`, '']),
       nota: admin ? 'Promociones, metas y documentos se agregan desde la computadora.' : 'Aquí aparece lo que Dirección comparte con el equipo.' } : null };

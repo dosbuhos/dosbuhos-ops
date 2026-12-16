@@ -110,14 +110,15 @@ def pedido_hoja(d):
 
 # ---------------- Sort and filter: the one control, as a sheet ----------------
 def orden_hoja(d):
-    # d: sub (what is sorted), ordenes and mostrar [label, what it means, chosen], iniciativas [label, chosen], ver (the button).
+    # d: sub (what is sorted), ordenes and mostrar [label, what it means, chosen], iniciativas [label, chosen], ver (the button);
+    # titulo_ini (live only): the third section's title when it filters by something else (Persona in Plan de 90 días).
     sec = lambda t: f'<p style="font-size: 13px; font-weight: 700; color: {MUTED}; text-transform: uppercase; letter-spacing: .04em; padding: 16px 0 2px;">{t}</p>'
     I = d['iniciativas']
     inner = (sheet_head('', 'Ordenar y filtrar', d['sub'], 24)
              + '<div style="padding: 0 16px 16px;">'
              + sec('Ordenar por') + ''.join(opcion(t, s, sub) for t, sub, s in d['ordenes'])
              + sec('Mostrar') + ''.join(opcion(t, s, sub) for t, sub, s in d['mostrar'])
-             + (sec('Iniciativa') + ''.join(opcion(t, s) for t, s in I) if len(I) > 1 else '')
+             + (sec(d.get('titulo_ini') or 'Iniciativa') + ''.join(opcion(t, s) for t, s in I) if len(I) > 1 else '')
              + f'<div style="display: flex; padding-top: 16px;">{btn(d["ver"], None, "pri", True, 48)}</div></div>')
     return 'Ordenar y filtrar', p_sheet('Ordenar y filtrar', inner, 40)
 

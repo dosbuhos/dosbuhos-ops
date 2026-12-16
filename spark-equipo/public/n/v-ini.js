@@ -2,8 +2,9 @@
 // sheet on the phone). Everyone sees it; Dirección creates, edits, shows or hides an initiative and asks for its tasks.
 //   +iniciativa (new), +iniciativa_editar, +pedir (an ask with the initiative written in)
 import { plan90_comp, plan90_tel, ini_hoja } from './kit/fh.js';
-import { plan90Comp, plan90Tel, fichaIni, iniDe } from './ini.js';
-import { tocado, salva } from './vista.js';
+import { orden_hoja } from './kit/fg.js';
+import { plan90Comp, plan90Tel, fichaIni, iniDe, ordenIni, ORDEN_INI } from './ini.js';
+import { tocado, salva, encima } from './vista.js';
 
 const P = '#/plan/90';
 export const iniciativas = { nombre: 'Plan de 90 días', ficha: true,
@@ -18,10 +19,33 @@ export const iniciativas = { nombre: 'Plan de 90 días', ficha: true,
     est.d = plan90Comp(D, { ...est, elegida: est.cerrada ? null : k || undefined });
     est.x = est.d.elegida ? iniDe(D, est.d.elegida) : null;
     // a form over the page (+pedir) is not drawn again in the card's place
-    return plan90_comp({ ...est.d, panel: est.forma && est.forma.def.encima ? '' : est.panel || '' });
+    const pagina = plan90_comp({ ...est.d, panel: est.forma && est.forma.def.encima ? '' : est.panel || '' });
+    if (!est.ordenIni) return pagina;
+    const i = pagina.lastIndexOf('\n</div>\n</x-dc>');      // the sort sheet over the page, inside what the shell keeps
+    return pagina.slice(0, i) + encima(orden_hoja(ordenIni(D, est))[1]) + pagina.slice(i);
   },
   async toca(e, est, tel, va, abre) {
+    // the sort-and-filter sheet (computer): ordering, done or not, and whose initiatives
+    if (est.ordenIni) {
+      const b = e.target.closest('button, a');
+      if (e.target.classList && e.target.classList.contains('encima-pide')) { est.ordenIni = false; return true; }
+      if (!b) return false;
+      if (b.getAttribute('aria-label') === 'Cerrar' || /^Ver \d|^Cerrar$/.test(b.textContent.trim())) { est.ordenIni = false; return true; }
+      if (b.getAttribute('role') === 'menuitemradio') {
+        const n = (b.querySelector('span > span') || b).textContent.trim();
+        let h = b.previousElementSibling; while (h && h.tagName !== 'P') h = h.previousElementSibling;
+        const sec = h ? h.textContent.trim().toLowerCase() : '';
+        if (sec === 'ordenar por' && ORDEN_INI.some(([o]) => o === n)) { est.iOrden = n; return true; }
+        if (sec === 'mostrar') est.hechas = n === 'Hechas';
+        else if (sec === 'persona') est.iPersona = n === 'Todos' ? '' : n;
+        else return false;
+        est.cerrada = false; if (est.arg) location.replace(P);      // the list changed: its first initiative opens
+        return true;
+      }
+      return false;
+    }
     const { b, t } = tocado(e), x = est.x, fila = e.target.closest('[data-k]');
+    if (!tel && b && /^(Persona|Ordenar):/.test(t.replace(/\s+/g, ''))) { est.ordenIni = true; return true; }
     const nombre = x ? x.nombre : '';
     if (b && t === 'Nueva iniciativa') { abre('iniciativa'); return false; }
     if (b && x && (t === 'Editar' || t === 'Escribir su porqué')) { abre('iniciativa_editar'); return false; }

@@ -37,6 +37,11 @@ try {
   debe(await hash(p) === '#/plan/lunes' && !(await p.locator('.marco [data-k="plan~4"]').count()), 'computer: done, it leaves what waits for a decision');
   // the 90-day plan
   await pestana(p, 'Plan de 90 días'); debe(await hash(p) === '#/plan/90' && await hay(p, '.marco', 'Cada iniciativa es lo que Dirección quiere lograr') && await hay(p, '.marco aside', 'Por qué'), 'computer: the 90-day plan tab: initiatives, the first one open');
+  // one sorter: whose initiatives and in what order, in a sheet over the page
+  await p.locator('.marco main button:has-text("Persona:")').click(); await w(p); debe(await p.locator('.encima-pide [role="dialog"]').count() === 1, 'computer: the plan\'s sorter opens over the page');
+  await p.locator('.encima-pide button[role="menuitemradio"]:has-text("José Luis")').first().click(); await w(p); await p.locator('.encima-pide button[aria-label="Cerrar"]').click(); await w(p);
+  debe((await p.locator('.marco main').innerText()).replace(/\s+/g, ' ').includes('Persona: José Luis'), 'computer: the plan narrowed to one person');
+  await p.locator('.marco main button:has-text("Persona:")').click(); await w(p); await p.locator('.encima-pide button[role="menuitemradio"]:has-text("Todos")').first().click(); await w(p); await p.locator('.encima-pide button[aria-label="Cerrar"]').click(); await w(p);
   await boton(p, '^Nueva iniciativa$', '.marco').click(); await w(p); debe(await hash(p) === '#/plan/90/+iniciativa', 'computer: a new initiative opens its form');
   await p.locator('.marco aside [data-campo="nombre"] input').fill('Monterrey con Vinpar'); await p.locator('.marco aside [data-campo="porque"] textarea').fill('Activar a Vinpar con catas a grupos de restaurantes.');
   await guarda(p, 'Crear iniciativa', '.marco aside'); debe(decodeURIComponent(await hash(p)) === '#/plan/90/Monterrey con Vinpar' && await hay(p, '.marco aside', 'Activar a Vinpar'), 'computer: created, its card open');

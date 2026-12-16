@@ -111,7 +111,7 @@ export function pedido_hoja(d) {
 export function orden_hoja(d) {
   const sec = (t) => `<p style="font-size: 13px; font-weight: 700; color: ${MUTED}; text-transform: uppercase; letter-spacing: .04em; padding: 16px 0 2px;">${t}</p>`;
   const I = d['iniciativas'];
-  const inner = sheet_head('', 'Ordenar y filtrar', d['sub'], 24) + '<div style="padding: 0 16px 16px;">' + sec('Ordenar por') + d['ordenes'].map(([t, sub, s]) => opcion(t, s, sub)).join('') + sec('Mostrar') + d['mostrar'].map(([t, sub, s]) => opcion(t, s, sub)).join('') + ((I.length > 1) ? sec('Iniciativa') + I.map(([t, s]) => opcion(t, s)).join('') : '') + `<div style="display: flex; padding-top: 16px;">${btn(d['ver'], null, 'pri', true, 48)}</div></div>`;
+  const inner = sheet_head('', 'Ordenar y filtrar', d['sub'], 24) + '<div style="padding: 0 16px 16px;">' + sec('Ordenar por') + d['ordenes'].map(([t, sub, s]) => opcion(t, s, sub)).join('') + sec('Mostrar') + d['mostrar'].map(([t, sub, s]) => opcion(t, s, sub)).join('') + ((I.length > 1) ? sec((d['titulo_ini'] ?? null) || 'Iniciativa') + I.map(([t, s]) => opcion(t, s)).join('') : '') + `<div style="display: flex; padding-top: 16px;">${btn(d['ver'], null, 'pri', true, 48)}</div></div>`;
   return ['Ordenar y filtrar', p_sheet('Ordenar y filtrar', inner, 40)];
 }
 
