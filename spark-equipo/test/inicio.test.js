@@ -118,3 +118,8 @@ test('a client who buys and nobody contacts: 14 days while the account is new, 3
   assert.deepEqual(sinContacto(E, ['José Luis']).map((z) => [z.cliente, z.d]), [['Casa Vieja', null]]);
   assert.deepEqual(sinContacto(E, ['Carlos']), []);
 });
+
+test('walk-in sales ("Público en general") are no account to contact', () => {
+  const E = { hoy: '2026-12-16', ordenes: [{ cliente: 'Público en general', vendedor: 'Carlos', fecha: '2026-12-01' }], contactos: [] };
+  assert.deepEqual(sinContacto(E, ['Carlos']), []);
+});
