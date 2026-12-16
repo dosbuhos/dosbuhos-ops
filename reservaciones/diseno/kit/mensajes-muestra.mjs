@@ -17,13 +17,17 @@
 //                            st (tarde nueva denuevo contactado propuesta seguimiento ganada perdida resuelta), d, av }
 //   cerradasN                { ganadas, perdidas, resueltas } closed in the period (the list shows some of them)
 //   otrosCorreos             emails that did not ask for a reply
+//   abiertas, enfria         open conversations (atender + contacto), and the pesos in the ones not moving
+//   embudo                   { llegaron, contactadas, propuesta, ganadas }: { n, valor } of the period's leads, each counted up
+//                            to the furthest stage it reached
 //   porResolver              { n, sub } what needs a person now (late, wrote again, not moving)
 //   sel                      the selected conversation's card (null: none)
 export const CONVERSACIONES_MUESTRA = {
   rango: '30', titulo: 'Últimos 30 días', periodo: 'en estos 30 días',
   leido: 'Chat y correo, leídos hace 12 min', canales: 'Sitio web, Instagram, Messenger y correo.',
   atender: 3, heroe: 'La que más lleva: Lucía Herrera, 2 días, en Eventos. Las otras dos escribieron hoy.', heroeTel: 'La que más lleva: 2 días, en Eventos.',
-  contacto: 9, sinMov: 2, juego: 1292400, conValor: 11, ganadas: 4, ventas: 6, ganado: 179050,
+  contacto: 9, sinMov: 2, juego: 1292400, conValor: 11, abiertas: 12, enfria: 486000,
+  embudo: { llegaron: { n: 31, valor: 1850000 }, contactadas: { n: 24, valor: 1620000 }, propuesta: { n: 9, valor: 1050000 }, ganadas: { n: 4, valor: 179050 } }, ganadas: 4, ventas: 6, ganado: 179050,
   tito: { pct: 76, chats: 49, solo: 37 },
   semanas: [['28 sep', 4, 7], ['5 oct', 5, 8], ['12 oct', 4, 8], ['19 oct', 6, 9], ['26 oct', 5, 8], ['2 nov', 7, 10], ['9 nov', 5, 9], ['16 nov', 6, 11], ['23 nov', 6, 9], ['30 nov', 8, 11], ['7 dic', 7, 10], ['14 dic', 5, 7]],
   conteos: { todas: 26, atender: 3, contacto: 9, cerradas: 14 }, pestana: 'Todas',

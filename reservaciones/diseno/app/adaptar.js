@@ -443,6 +443,9 @@ export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo
     contacto: abiertas.filter((x) => !esAtender(x)).length, sinMov: quieta,
     juego: dinero ? abiertas.reduce((a, x) => a + x.valor, 0) : 0, conValor: dinero ? abiertas.filter((x) => x.valor).length : 0,
     ganadas: R.ganadas || 0, ventas: (R.ganadas || 0) + (R.perdidas || 0), ganado: dinero ? (R.valor && R.valor.ganado) || 0 : 0,
+    abiertas: abiertas.length, enfria: dinero ? abiertas.filter((x) => x.av).reduce((a, x) => a + x.valor, 0) : 0,
+    // the period's funnel (server: each lead counted up to the furthest stage it reached); pesos only for those who see money
+    embudo: Object.fromEntries(Object.entries(r.embudo || {}).map(([k, x]) => [k, { n: x.n || 0, valor: dinero ? x.valor || 0 : 0 }])),
     tito: { pct: chats ? Math.round((solo / chats) * 100) : null, chats, solo },
     semanas: SC,
     conteos: { todas: vAt.length + vCo.length + vCe.length, atender: vAt.length, contacto: vCo.length, cerradas: vCe.length }, pestana: resolver ? 'Todas' : pestana,

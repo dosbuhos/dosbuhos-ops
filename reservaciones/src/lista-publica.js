@@ -355,7 +355,7 @@ export async function listaApp(request, env, token, resto, ahora) {
   const p = resto.slice(4), yo = { nombre: '', email: '', rol: 'Lista', ventas: true, gerencia: false, admin: false, lista: true };
   if (M === 'GET' && p === 'semana') return jsonR({ ...semanaVacia(ahora), yo });
   if (M === 'GET' && p === 'conversaciones') {
-    const dias = [7, 30, 90].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30, r = await reporte(env, dias, ahora);
+    const dias = [7, 30, 90].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30, r = await reporte(env, dias, ahora, { dentro: (f) => dentroDe(filtro, f) });
     const seg = (r.seguimiento || []).filter((x) => dentroDe(filtro, x)), cer = (r.cerradas || []).filter((x) => dentroDe(filtro, x)), valor = (xs) => xs.reduce((a, x) => a + (x.valor || 0), 0);
     const ganadas = cer.filter((x) => x.estado === 'ganada'), perdidas = cer.filter((x) => x.estado === 'perdida');
     return jsonR({ ...r, seguimiento: seg, cerradas: cer, conversaciones: [], semanas: [], areas: [], temas: [], fuentes: [], tendencia: [], arreglos: [],

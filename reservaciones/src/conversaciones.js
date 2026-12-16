@@ -80,7 +80,7 @@ const pctDe = (n, d) => (d ? Math.round((n / d) * 100) : null);
 const lunes = (ms) => { const f = fechaLocal(ms), d = new Date(`${f}T12:00:00Z`), w = (d.getUTCDay() + 6) % 7; return new Date(d.getTime() - w * DIA).toISOString().slice(0, 10); };
 
 /** Everything the screen shows for the last `dias` days, plus 12 weeks of trend. */
-export async function reporte(env, dias, ahora) {
+export async function reporte(env, dias, ahora, { dentro = null } = {}) {
   const db = env.DB, desde = ahora - dias * DIA;
   const filas = await todos(db, `SELECT id, canal, fuente, creada, actualizada, mensajes, contacto, calificada, puntaje, resuelta, resultado, tema, pregunta, resumen, problemas, seguimiento, motivo, atendida, nombre, quien, prioridad, area, estado, nota, atiende, estado_en, tipo, valor, valor_base, valor_fijo, asignado, ruta_en, ruta_por, unida_a
     FROM conversaciones WHERE creada >= ? OR (estado NOT IN ('ganada', 'perdida', 'resuelto', 'descartado') AND (seguimiento = 1 OR estado <> ''))
@@ -152,6 +152,16 @@ export async function reporte(env, dias, ahora) {
   for (const f of filas) { if (f.unida_a || f.resultado === 'fuera_de_tema') continue;
     const i = enSemana.get(lunes(f.canal === 'correo' ? f.actualizada : f.creada)); if (i == null) continue;
     if (f.canal !== 'chat' || f.seguimiento || f.estado) llegadas[i].equipo++; else if (f.calificada) llegadas[i].tito++; }
+  // The funnel of the period (Eric, 16 Dec 2026: the header shows how far the leads that came in got, not Tito's share).
+  // A lead is a conversation of the period that needed someone (followed up, or moved by a person), not spam. Each one
+  // counts in every stage up to the furthest it ever reached, by its status now and its history: won passes through all.
+  const leads = vigentes.filter((f) => enPeriodo(f) && (f.seguimiento || f.estado) && f.estado !== 'descartado' && (!dentro || dentro(f)));
+  const alcanzo = new Map(leads.map((f) => [f.id, NIVEL[f.estado] || 0]));
+  if (leads.length) { const desdeH = Math.min(...leads.map((f) => f.creada || ahora));
+    for (const h of await todos(db, "SELECT conv, estado FROM conv_historial WHERE en >= ? AND estado IN ('contactado', 'propuesta', 'ganada', 'perdida', 'resuelto')", desdeH).catch(() => []))
+      if (alcanzo.has(h.conv)) alcanzo.set(h.conv, Math.max(alcanzo.get(h.conv), NIVEL[h.estado] || 0)); }
+  const etapa = (n) => { const xs = leads.filter((f) => alcanzo.get(f.id) >= n); return { n: xs.length, valor: suma(xs) }; };
+  const embudo = { llegaron: etapa(0), contactadas: etapa(1), propuesta: etapa(2), ganadas: etapa(3) };
   // Chats Tito resolved with nobody from the team in them, in the period.
   const titoSolo = cal.filter((f) => f.canal === 'chat' && f.resuelta && !f.seguimiento && !f.estado).length;
   // The bodega inbox's health: of the business emails, how many already have a person on them, and how many are waiting.
@@ -178,7 +188,7 @@ export async function reporte(env, dias, ahora) {
     fuentes: [...porFuente].map(([fuente, n]) => ({ fuente, n })).sort((a, b) => b.n - a.n),
     temas: [...temas].map(([tema, xs]) => ({ tema, n: xs.length, puntaje: promedio(xs.map((x) => x.puntaje)), resueltas: pctDe(xs.filter((x) => x.resuelta).length, xs.length) })).sort((a, b) => b.n - a.n),
     areas: [...areas.values()].sort((a, b) => b.cola - a.cola || b.n - a.n),
-    tendencia, arreglos, semanas: llegadas,
+    tendencia, arreglos, semanas: llegadas, embudo,
     // Most urgent first, then the ones nobody has touched, then newest.
     seguimiento: cola.sort((a, b) => (RANGO[a.prioridad] ?? 1) - (RANGO[b.prioridad] ?? 1) || PIPELINE.has(a.estado) - PIPELINE.has(b.estado) || b.actualizada - a.actualizada).map(tarjeta),
     cerradas: cerradas.sort((a, b) => (b.estado_en || 0) - (a.estado_en || 0)).slice(0, 150).map(tarjeta),
@@ -205,6 +215,8 @@ export const SIN_MOVIMIENTO_MS = 5 * 86_400_000;
 export const ESTADOS = ['pendiente', 'contactado', 'propuesta', 'ganada', 'perdida', 'resuelto', 'descartado', ''];
 export const PIPELINE = new Set(['contactado', 'propuesta']);
 export const CERRADO = new Set(['ganada', 'perdida', 'resuelto', 'descartado']);
+// How far a lead got: 1 someone talked to them (a lost or answered one was talked to), 2 a proposal went out, 3 won.
+const NIVEL = { contactado: 1, resuelto: 1, perdida: 1, propuesta: 2, ganada: 3 };
 export const NOTA_MIN = 5;   // a status change needs a few words on what happened
 
 /** The team's status on a conversation, with the note and who did it; every change is kept in conv_historial. */

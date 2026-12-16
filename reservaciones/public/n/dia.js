@@ -415,6 +415,9 @@ svg { flex: none; }
     sinMov: 2,
     juego: 1292400,
     conValor: 11,
+    abiertas: 12,
+    enfria: 486e3,
+    embudo: { llegaron: { n: 31, valor: 185e4 }, contactadas: { n: 24, valor: 162e4 }, propuesta: { n: 9, valor: 105e4 }, ganadas: { n: 4, valor: 179050 } },
     ganadas: 4,
     ventas: 6,
     ganado: 179050,
@@ -664,7 +667,7 @@ svg { flex: none; }
   var VACIO_R = { meses: [], resenas: [], conteos: { todas: 0, porResp: 0, resp: 0, porRespBajas: 0, porRespPeor: 0 }, filtros: [], dist: [], temas: [], equipo: [], citas: [], origen: { n: 0, xs: [] }, ocasiones: [], grupos: [], comensales: [], notas: {} };
   var RS = { ...VACIO_R, ...RESENAS || RESENAS_MUESTRA };
   var hayResenas = !!RESENAS;
-  var VACIO_C = { semanas: [], conteos: { todas: 0, atender: 0, contacto: 0, cerradas: 0 }, equipos: [], filas: [], cerradasN: { ganadas: 0, perdidas: 0, resueltas: 0 }, porResolver: { n: 0, sub: "" }, tito: { pct: null, chats: 0, solo: 0 }, sel: null };
+  var VACIO_C = { semanas: [], embudo: {}, abiertas: 0, enfria: 0, conteos: { todas: 0, atender: 0, contacto: 0, cerradas: 0 }, equipos: [], filas: [], cerradasN: { ganadas: 0, perdidas: 0, resueltas: 0 }, porResolver: { n: 0, sub: "" }, tito: { pct: null, chats: 0, solo: 0 }, sel: null };
   var CV = { ...VACIO_C, ...CONVERSACIONES || CONVERSACIONES_MUESTRA };
   var hayConversaciones = !!CONVERSACIONES;
   var LS = { pestana: "Todas", tipo: "", resumen: false, ...LISTA || {} };
@@ -4495,7 +4498,7 @@ ${cuerpo2}
   };
   var tot = comoReservan.reduce((a, x) => a + x[1], 0);
   var maxR = 110;
-  var barras2 = (filas7, pct2) => `<div>${filas7.map(([e, v], i) => `<div class="bh-f"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${pct2(v)}%</span></div><span class="bh-b" style="width: ${pct2(v)}%"></span></div>`).join("")}</div>`;
+  var barras2 = (filas7, pct3) => `<div>${filas7.map(([e, v], i) => `<div class="bh-f"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${pct3(v)}%</span></div><span class="bh-b" style="width: ${pct3(v)}%"></span></div>`).join("")}</div>`;
   var bandaMes = `<section class="m-banda" aria-label="El mes">
   <div>
     <div class="m-clima">${IC2.calendario(17)}<span>${m2.dias} d\xEDas de servicio en el mes. Van 13.</span></div>
@@ -4599,7 +4602,7 @@ ${llegan}
     ${x.nota || x.ojo ? `<span class="zm-2">${x.nota ? `<span class="sec">${x.nota}</span>` : "<span></span>"}${x.ojo ? `<span class="t-mal neg">${x.ojo}</span>` : ""}</span>` : ""}
   </a>`;
   var tot2 = comoReservan.reduce((a, x) => a + x[1], 0);
-  var barrasT = (filas7, pct2) => `<div>${filas7.map(([e, v], i) => `<div class="bh-f"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${pct2(v)}%</span></div><span class="bh-b" style="width: ${pct2(v)}%"></span></div>`).join("")}</div>`;
+  var barrasT = (filas7, pct3) => `<div>${filas7.map(([e, v], i) => `<div class="bh-f"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${pct3(v)}%</span></div><span class="bh-b" style="width: ${pct3(v)}%"></span></div>`).join("")}</div>`;
   var perM2 = `<div class="m-per"><button class="m-per-b" type="button" aria-label="Mes anterior">${IC.izq(22)}</button><h1 class="m-titulo-t bodoni" style="text-align: center">${tituloMes}</h1><button class="m-per-b" type="button" aria-label="Mes siguiente">${IC.der(22)}</button></div>`;
   var filasTel = [contraNormalMes && [contraNormalMes[3], contraNormalMes[1], contraNormalMes[4]], contraAnioMes].filter(Boolean);
   var bandaTel = `<section class="m-banda" aria-label="El mes y el a\xF1o">
@@ -5130,16 +5133,39 @@ ${linT2(navTel("resenas"))}
   </div>
 </div>`;
   };
+  var EQB = { eventos: ["Eventos", "#d96a93"], visitas: ["Visitas", "#9a78f0"], reservas: ["Reservas", "#22a3b2"], vinos: ["Vino", "#a49618"] };
+  var EQB_OTRO = ["Otros", "#8d8a83"];
+  var BB = { papel: "#f1ecdf", tenue: "#c9c3b6", raya: "#5c5a55", vacio: "#56544f", dato: "#86d4dc", verde: "#a6d6b0", ambar: "#e9c47e" };
+  var ETAPAS = [["llegaron", "llegaron", "lleg\xF3"], ["contactadas", "contactadas", "contactada"], ["propuesta", "con propuesta", "con propuesta"], ["ganadas", "ganadas", "ganada"]];
+  var pct2 = (a, b) => b ? `${Math.round(a / b * 100)}%` : "";
+  function embudoB({ ancho = false } = {}) {
+    const E3 = CV.embudo || {}, base2 = (E3.llegaron || {}).n || 0, f = ancho ? 15 : 14.5;
+    const filas7 = base2 ? ETAPAS.map(([k, muchas, una2], i) => {
+      const x = E3[k] || { n: 0, valor: 0 }, prev = i ? (E3[ETAPAS[i - 1][0]] || {}).n || 0 : 0;
+      const der = [CV.sinDinero || !i || !x.valor ? "" : mil4(x.valor), i ? `<b style="color: ${BB.papel}">${pct2(x.n, prev)}</b>` : ""].filter(Boolean).join(" \xB7 ");
+      return `<div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: ${f}px"><span><b class="tab" style="font-size: 18px">${x.n}</b> ${x.n === 1 ? una2 : muchas}</span><span class="tab" style="color: ${BB.tenue}">${der}</span></div><div style="height: 12px; border-radius: 3px; background: ${BB.vacio}"><div style="height: 12px; width: ${(x.n / base2 * 100).toFixed(1)}%; min-width: ${x.n ? 4 : 0}px; border-radius: 3px; background: ${i === 3 ? BB.verde : BB.dato}"></div></div></div>`;
+    }).join("\n    ") : `<p style="font-size: 14.5px; color: ${BB.tenue}">No lleg\xF3 nada que necesitara al equipo ${CV.periodo}.</p>`;
+    const eqs = CV.equipos || [], abiertas = eqs.reduce((a, [, n]) => a + n, 0), otros = eqs.filter(([k]) => !EQB[k]).reduce((a, [, n]) => a + n, 0);
+    const piezas = [...eqs.filter(([k]) => EQB[k]).map(([k, n]) => [k, ...EQB[k], n]), ...otros ? [["", ...EQB_OTRO, otros]] : []];
+    const tira = abiertas ? `<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; margin-top: 2px; border-top: 1px solid ${BB.raya}">
+      <div style="font-size: 15px; font-weight: 650">${cuantas2(abiertas, "abierta", "abiertas")}, por equipo</div>
+      <div style="display: flex; gap: 2px; height: 10px" aria-hidden="true">${piezas.map(([, , c, n]) => `<div style="flex: ${n} 0 0; border-radius: 3px; background: ${c}"></div>`).join("")}</div>
+      <div role="group" aria-label="Abiertas por equipo" style="display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 14px">${piezas.map(([k, t, c, n]) => `${k ? `<button type="button" data-eq="${k}" aria-label="Ver solo ${t}, ${cuantas2(n, "abierta", "abiertas")}"` : "<span"} style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; white-space: nowrap"><span style="width: 10px; height: 10px; border-radius: 3px; background: ${c}"></span>${t} <b class="tab">${n}</b>${k ? "</button>" : "</span>"}`).join("")}</div>
+    </div>` : "";
+    return `<div style="display: flex; flex-direction: column; gap: 10px${ancho ? "; flex: 1 1 520px; max-width: 700px" : ""}">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><span style="font-size: 15px; font-weight: 650">Las que llegaron ${CV.periodo}</span>${base2 ? `<span style="font-size: 13px; color: ${BB.tenue}">% que pasa</span>` : ""}</div>
+    ${filas7}
+    ${tira}
+  </div>`;
+  }
+  var enfriaB = () => CV.sinMov ? `<a href="#porresolver" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(233, 196, 126, .14); border: 1px solid rgba(233, 196, 126, .45); color: ${BB.papel}; text-decoration: none"><span style="flex: 1"><span style="display: block; font-size: 15.5px; font-weight: 650; color: ${BB.ambar}">Se est\xE1 enfriando${!CV.sinDinero && CV.enfria ? `: ${mil4(CV.enfria)}` : ""}</span><span style="display: block; font-size: 13px; color: ${BB.tenue}">${cuantas2(CV.sinMov, "conversaci\xF3n", "conversaciones")} sin movimiento hace m\xE1s de 5 d\xEDas</span></span>${IC2.der(18)}</a>` : "";
+  var heroeB = () => CV.sinDinero ? [CV.abiertas, CV.abiertas === 1 ? "conversaci\xF3n abierta" : "conversaciones abiertas", `${CV.atender} ${CV.atender === 1 ? "espera" : "esperan"} respuesta, ${CV.contacto} en contacto.`] : [mil4(CV.juego), `en juego, ${cuantas2(CV.abiertas, "conversaci\xF3n abierta", "conversaciones abiertas")}`, CV.conValor < CV.abiertas ? `Valor estimado por Claude o puesto por el equipo. ${CV.abiertas - CV.conValor} sin valor todav\xEDa.` : "Valor estimado por Claude o puesto por el equipo."];
   var bandaBandeja = cabV(`
-    <div class="izq">
-      ${heroe3(CV.atender, CV.atender === 1 ? "persona espera respuesta" : "personas esperan respuesta", CV.heroe)}
-      ${marcha([["En contacto", CV.contacto, CV.sinMov ? `${CV.sinMov} sin movimiento` : ""], ...CV.sinDinero ? [] : [[`En juego, ${cuantas2(CV.conValor, "abierta", "abiertas")}`, mil4(CV.juego), ""]], [`Ganadas ${CV.periodo.replace("en estos ", "en ")}`, CV.ganadas, CV.ventas ? `de ${CV.ventas}${CV.sinDinero ? "" : `, ${mil4(CV.ganado)}`}` : ""], ["Tito resolvi\xF3 solo", CV.tito.pct == null ? "\u2013" : `${CV.tito.pct}%`, `de ${cuantas2(CV.tito.chats, "chat", "chats")}`]])}
+    <div class="izq" style="display: flex; flex-direction: column; gap: 22px; max-width: 470px">
+      ${(([n, t, sub]) => `<div><div class="cif" style="font-size: 84px; line-height: .92; font-weight: 750; letter-spacing: -0.02em; white-space: nowrap">${n}</div><div style="font-size: 20px; font-weight: 650; margin-top: 10px">${t}</div><p style="font-size: 15px; color: ${BB.tenue}; margin-top: 3px">${sub}</p></div>`)(heroeB())}
+      ${enfriaB()}
     </div>
-    ${grafica(
-    "Lo que lleg\xF3 cada semana",
-    [[`background: ${C.papel}`, "Necesit\xF3 a alguien del equipo"], ["background: rgba(241,236,223,.42)", "Lo resolvi\xF3 Tito"]],
-    pilas({ datos: CV.semanas.map(([e, a, b], i) => ({ eje: i === CV.semanas.length - 1 ? "esta semana" : e, a, b, hoy: i === CV.semanas.length - 1 })), aria: "Conversaciones por semana, doce semanas: las que necesitaron a alguien del equipo y las que resolvi\xF3 Tito" })
-  )}`);
+    ${embudoB({ ancho: true })}`);
   var VACIO_G = { atender: "Nadie espera la primera respuesta", contacto: "Ninguna conversaci\xF3n en contacto", cerradas: `Ninguna se cerr\xF3 ${CV.periodo}` };
   var grupos = (() => {
     const g = [];
@@ -5264,28 +5290,18 @@ ${hoja3([
   var cartas3 = (xs) => `<div role="list">
 ${xs.map((x, i) => carta2(x, i === xs.length - 1)).join("\n")}
 </div>`;
-  var SEM_C2 = CV.semanas.map(([e, a, b], i) => ({ eje: i === CV.semanas.length - 1 ? e : i % 3 === 0 ? e : "", a, b, hoy: i === CV.semanas.length - 1 }));
-  var bandaTel3 = `<section class="m-banda" aria-label="C\xF3mo va la bandeja">
+  var bandaTel3 = (() => {
+    const [n, t, sub] = heroeB();
+    return `<section class="m-banda" aria-label="C\xF3mo va la bandeja">
   <div>
     <div class="m-clima">${IC.chat(17)}<span>${CV.canales}</span></div>
     <div class="m-titulo"><h1 class="m-titulo-t bodoni">${CV.titulo}</h1><button class="m-titulo-b" type="button" aria-label="Elegir otro periodo: 7, 30 o 90 d\xEDas">${IC.abajo(22)}</button></div>
   </div>
-  <div class="m-heroe">
-    <div class="m-heroe-n cif">${CV.atender}</div>
-    <div><div class="m-heroe-t">${CV.atender === 1 ? "persona espera respuesta" : "personas esperan respuesta"}</div><p class="m-heroe-s">${CV.heroeTel}</p></div>
-  </div>
-  <div>
-    <div class="m-fila"><span>En contacto</span><span class="m-fila-v cif tab">${CV.contacto} <span class="m-fila-u">${CV.sinMov ? `${CV.sinMov} sin movimiento` : ""}</span></span></div>
-${CV.sinDinero ? "" : `    <div class="m-fila"><span>En juego</span><span class="m-fila-v cif tab">${mil4(CV.juego)} <span class="m-fila-u">${cuantas2(CV.conValor, "abierta", "abiertas")}</span></span></div>
-`}    <div class="m-fila"><span>Ganadas ${CV.periodo.replace("en estos ", "en ")}</span><span class="m-fila-v cif tab">${CV.ganadas} <span class="m-fila-u">${CV.ventas ? `de ${CV.ventas}${CV.sinDinero ? "" : `, ${mil4(CV.ganado)}`}` : ""}</span></span></div>
-    <div class="m-fila" style="padding-bottom: 0"><span>Tito resolvi\xF3 solo</span><span class="m-fila-v cif tab">${CV.tito.pct == null ? "\u2013" : `${CV.tito.pct}%`} <span class="m-fila-u">de ${cuantas2(CV.tito.chats, "chat", "chats")}</span></span></div>
-  </div>
-  <div>
-    <div class="m-sub">Lo que lleg\xF3 cada semana</div>
-    ${pilas({ w: 358, h: 150, datos: SEM_C2, ancho0: 16, aria: "Conversaciones por semana, doce semanas" })}
-    <div class="ley" style="margin-top: 8px"><span class="ley-i"><span class="sw" style="background: ${C.papel}"></span>Necesit\xF3 a alguien del equipo</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.42)"></span>Lo resolvi\xF3 Tito</span></div>
-  </div>
+  <div><div class="cif" style="font-size: 60px; line-height: .95; font-weight: 750; letter-spacing: -0.02em">${n}</div><div style="font-size: 18px; font-weight: 650; margin-top: 6px">${t}</div><p style="font-size: 14px; color: ${BB.tenue}; margin-top: 2px">${sub}</p></div>
+  <div style="padding-top: 12px; border-top: 1px solid ${BB.raya}">${embudoB()}</div>
+  ${enfriaB()}
 </section>`;
+  })();
   var gruposTel = (() => {
     const g = [];
     if (CV.resolver) return [["Por resolver", CV.porResolver.sub, CV.filas]];

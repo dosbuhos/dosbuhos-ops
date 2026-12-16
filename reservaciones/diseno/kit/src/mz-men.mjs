@@ -118,13 +118,45 @@ export const tarjetaConv = (x, { pc = true } = {}) => { const [cls, ico, t] = CH
   </div>
 </div>`; };
 
+
+// ---------- The header's funnel (Eric, 16 Dec 2026, option B3): how far the period's leads got, then the open ones by team ----------
+// Team colours on the dark band, validated (dataviz, dark, surface #444340); a lone pair is close for deutan, so the
+// strip keeps 2px gaps and every colour has its name and count beside it.
+const EQB = { eventos: ['Eventos', '#d96a93'], visitas: ['Visitas', '#9a78f0'], reservas: ['Reservas', '#22a3b2'], vinos: ['Vino', '#a49618'] }, EQB_OTRO = ['Otros', '#8d8a83'];
+const BB = { papel: '#f1ecdf', tenue: '#c9c3b6', raya: '#5c5a55', vacio: '#56544f', dato: '#86d4dc', verde: '#a6d6b0', ambar: '#e9c47e' };
+const ETAPAS = [['llegaron', 'llegaron', 'llegó'], ['contactadas', 'contactadas', 'contactada'], ['propuesta', 'con propuesta', 'con propuesta'], ['ganadas', 'ganadas', 'ganada']];
+const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '');
+function embudoB({ ancho = false } = {}) {
+  const E = V.embudo || {}, base = (E.llegaron || {}).n || 0, f = ancho ? 15 : 14.5;
+  const filas = base ? ETAPAS.map(([k, muchas, una], i) => { const x = E[k] || { n: 0, valor: 0 }, prev = i ? (E[ETAPAS[i - 1][0]] || {}).n || 0 : 0;
+    const der = [V.sinDinero || !i || !x.valor ? '' : mil(x.valor), i ? `<b style="color: ${BB.papel}">${pct(x.n, prev)}</b>` : ''].filter(Boolean).join(' · ');
+    return `<div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: ${f}px"><span><b class="tab" style="font-size: 18px">${x.n}</b> ${x.n === 1 ? una : muchas}</span><span class="tab" style="color: ${BB.tenue}">${der}</span></div><div style="height: 12px; border-radius: 3px; background: ${BB.vacio}"><div style="height: 12px; width: ${((x.n / base) * 100).toFixed(1)}%; min-width: ${x.n ? 4 : 0}px; border-radius: 3px; background: ${i === 3 ? BB.verde : BB.dato}"></div></div></div>`; }).join('\n    ')
+    : `<p style="font-size: 14.5px; color: ${BB.tenue}">No llegó nada que necesitara al equipo ${V.periodo}.</p>`;
+  // open ones by team: the four sales teams, the rest folded into Otros
+  const eqs = V.equipos || [], abiertas = eqs.reduce((a, [, n]) => a + n, 0), otros = eqs.filter(([k]) => !EQB[k]).reduce((a, [, n]) => a + n, 0);
+  const piezas = [...eqs.filter(([k]) => EQB[k]).map(([k, n]) => [k, ...EQB[k], n]), ...(otros ? [['', ...EQB_OTRO, otros]] : [])];
+  const tira = abiertas ? `<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; margin-top: 2px; border-top: 1px solid ${BB.raya}">
+      <div style="font-size: 15px; font-weight: 650">${cuantas(abiertas, 'abierta', 'abiertas')}, por equipo</div>
+      <div style="display: flex; gap: 2px; height: 10px" aria-hidden="true">${piezas.map(([, , c, n]) => `<div style="flex: ${n} 0 0; border-radius: 3px; background: ${c}"></div>`).join('')}</div>
+      <div role="group" aria-label="Abiertas por equipo" style="display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 14px">${piezas.map(([k, t, c, n]) => `${k ? `<button type="button" data-eq="${k}" aria-label="Ver solo ${t}, ${cuantas(n, 'abierta', 'abiertas')}"` : '<span'} style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; white-space: nowrap"><span style="width: 10px; height: 10px; border-radius: 3px; background: ${c}"></span>${t} <b class="tab">${n}</b>${k ? '</button>' : '</span>'}`).join('')}</div>
+    </div>` : '';
+  return `<div style="display: flex; flex-direction: column; gap: 10px${ancho ? '; flex: 1 1 520px; max-width: 700px' : ''}">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><span style="font-size: 15px; font-weight: 650">Las que llegaron ${V.periodo}</span>${base ? `<span style="font-size: 13px; color: ${BB.tenue}">% que pasa</span>` : ''}</div>
+    ${filas}
+    ${tira}
+  </div>`;
+}
+// Money with no movement in five days; a count only for those who do not see money.
+const enfriaB = () => (V.sinMov ? `<a href="#porresolver" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(233, 196, 126, .14); border: 1px solid rgba(233, 196, 126, .45); color: ${BB.papel}; text-decoration: none"><span style="flex: 1"><span style="display: block; font-size: 15.5px; font-weight: 650; color: ${BB.ambar}">Se está enfriando${!V.sinDinero && V.enfria ? `: ${mil(V.enfria)}` : ''}</span><span style="display: block; font-size: 13px; color: ${BB.tenue}">${cuantas(V.sinMov, 'conversación', 'conversaciones')} sin movimiento hace más de 5 días</span></span>${IC2.der(18)}</a>` : '');
+const heroeB = () => (V.sinDinero ? [V.abiertas, V.abiertas === 1 ? 'conversación abierta' : 'conversaciones abiertas', `${V.atender} ${V.atender === 1 ? 'espera' : 'esperan'} respuesta, ${V.contacto} en contacto.`]
+  : [mil(V.juego), `en juego, ${cuantas(V.abiertas, 'conversación abierta', 'conversaciones abiertas')}`, V.conValor < V.abiertas ? `Valor estimado por Claude o puesto por el equipo. ${V.abiertas - V.conValor} sin valor todavía.` : 'Valor estimado por Claude o puesto por el equipo.']);
+
 const bandaBandeja = cabV(`
-    <div class="izq">
-      ${heroe(V.atender, V.atender === 1 ? 'persona espera respuesta' : 'personas esperan respuesta', V.heroe)}
-      ${marcha([['En contacto', V.contacto, V.sinMov ? `${V.sinMov} sin movimiento` : ''], ...(V.sinDinero ? [] : [[`En juego, ${cuantas(V.conValor, 'abierta', 'abiertas')}`, mil(V.juego), '']]), [`Ganadas ${V.periodo.replace('en estos ', 'en ')}`, V.ganadas, V.ventas ? `de ${V.ventas}${V.sinDinero ? '' : `, ${mil(V.ganado)}`}` : ''], ['Tito resolvió solo', V.tito.pct == null ? '–' : `${V.tito.pct}%`, `de ${cuantas(V.tito.chats, 'chat', 'chats')}`]])}
+    <div class="izq" style="display: flex; flex-direction: column; gap: 22px; max-width: 470px">
+      ${(([n, t, sub]) => `<div><div class="cif" style="font-size: 84px; line-height: .92; font-weight: 750; letter-spacing: -0.02em; white-space: nowrap">${n}</div><div style="font-size: 20px; font-weight: 650; margin-top: 10px">${t}</div><p style="font-size: 15px; color: ${BB.tenue}; margin-top: 3px">${sub}</p></div>`)(heroeB())}
+      ${enfriaB()}
     </div>
-    ${grafica('Lo que llegó cada semana', [[`background: ${C.papel}`, 'Necesitó a alguien del equipo'], ['background: rgba(241,236,223,.42)', 'Lo resolvió Tito']],
-    pilas({ datos: V.semanas.map(([e, a, b], i) => ({ eje: i === V.semanas.length - 1 ? 'esta semana' : e, a, b, hoy: i === V.semanas.length - 1 })), aria: 'Conversaciones por semana, doce semanas: las que necesitaron a alguien del equipo y las que resolvió Tito' }))}`);
+    ${embudoB({ ancho: true })}`);
 
 // The list's groups for the tab on screen. Todas shows the first closed ones and links to the rest.
 const VACIO_G = { atender: 'Nadie espera la primera respuesta', contacto: 'Ninguna conversación en contacto', cerradas: `Ninguna se cerró ${V.periodo}` };
@@ -246,28 +278,15 @@ const carta = (x, ultima) => { const [cls, ico, t] = CH[x.st];
   <div class="zf-fila sm"><span><span class="mut">La tiene</span> <span class="neg">${x.dueno ? esc(x.dueno) : 'Nadie todavía'}</span></span><span class="${x.av ? 't-av neg' : ['tarde', 'denuevo'].includes(x.st) ? 't-mal neg' : 'mut'}" style="flex: none">${esc(String(x.d || '').replace(new RegExp(`^${(x.duenoCorto || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `), ''))}</span></div>
 </div>`; };
 const cartas = (xs) => `<div role="list">\n${xs.map((x, i) => carta(x, i === xs.length - 1)).join('\n')}\n</div>`;
-const SEM_C = V.semanas.map(([e, a, b], i) => ({ eje: i === V.semanas.length - 1 ? e : i % 3 === 0 ? e : '', a, b, hoy: i === V.semanas.length - 1 }));
-const bandaTel = `<section class="m-banda" aria-label="Cómo va la bandeja">
+const bandaTel = (() => { const [n, t, sub] = heroeB(); return `<section class="m-banda" aria-label="Cómo va la bandeja">
   <div>
     <div class="m-clima">${IC.chat(17)}<span>${V.canales}</span></div>
     <div class="m-titulo"><h1 class="m-titulo-t bodoni">${V.titulo}</h1><button class="m-titulo-b" type="button" aria-label="Elegir otro periodo: 7, 30 o 90 días">${IC.abajo(22)}</button></div>
   </div>
-  <div class="m-heroe">
-    <div class="m-heroe-n cif">${V.atender}</div>
-    <div><div class="m-heroe-t">${V.atender === 1 ? 'persona espera respuesta' : 'personas esperan respuesta'}</div><p class="m-heroe-s">${V.heroeTel}</p></div>
-  </div>
-  <div>
-    <div class="m-fila"><span>En contacto</span><span class="m-fila-v cif tab">${V.contacto} <span class="m-fila-u">${V.sinMov ? `${V.sinMov} sin movimiento` : ''}</span></span></div>
-${V.sinDinero ? '' : `    <div class="m-fila"><span>En juego</span><span class="m-fila-v cif tab">${mil(V.juego)} <span class="m-fila-u">${cuantas(V.conValor, 'abierta', 'abiertas')}</span></span></div>
-`}    <div class="m-fila"><span>Ganadas ${V.periodo.replace('en estos ', 'en ')}</span><span class="m-fila-v cif tab">${V.ganadas} <span class="m-fila-u">${V.ventas ? `de ${V.ventas}${V.sinDinero ? '' : `, ${mil(V.ganado)}`}` : ''}</span></span></div>
-    <div class="m-fila" style="padding-bottom: 0"><span>Tito resolvió solo</span><span class="m-fila-v cif tab">${V.tito.pct == null ? '–' : `${V.tito.pct}%`} <span class="m-fila-u">de ${cuantas(V.tito.chats, 'chat', 'chats')}</span></span></div>
-  </div>
-  <div>
-    <div class="m-sub">Lo que llegó cada semana</div>
-    ${pilas({ w: 358, h: 150, datos: SEM_C, ancho0: 16, aria: 'Conversaciones por semana, doce semanas' })}
-    <div class="ley" style="margin-top: 8px"><span class="ley-i"><span class="sw" style="background: ${C.papel}"></span>Necesitó a alguien del equipo</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.42)"></span>Lo resolvió Tito</span></div>
-  </div>
-</section>`;
+  <div><div class="cif" style="font-size: 60px; line-height: .95; font-weight: 750; letter-spacing: -0.02em">${n}</div><div style="font-size: 18px; font-weight: 650; margin-top: 6px">${t}</div><p style="font-size: 14px; color: ${BB.tenue}; margin-top: 2px">${sub}</p></div>
+  <div style="padding-top: 12px; border-top: 1px solid ${BB.raya}">${embudoB()}</div>
+  ${enfriaB()}
+</section>`; })();
 // The phone's list: what needs a person first, the tabs (closed ones fold under a button), the groups, the footnote.
 const gruposTel = (() => { const g = [];
   if (V.resolver) return [['Por resolver', V.porResolver.sub, V.filas]];

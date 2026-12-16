@@ -128,7 +128,7 @@ export const hayResenas = !!RESENAS;
 // ---------- Conversations (Mensajes) ----------
 // The period's conversations come with the data (CONVERSACIONES); with none, the made-up ones stand in and
 // hayConversaciones says the pages must not be shown. What an answer does not bring is nothing.
-const VACIO_C = { semanas: [], conteos: { todas: 0, atender: 0, contacto: 0, cerradas: 0 }, equipos: [], filas: [], cerradasN: { ganadas: 0, perdidas: 0, resueltas: 0 }, porResolver: { n: 0, sub: '' }, tito: { pct: null, chats: 0, solo: 0 }, sel: null };
+const VACIO_C = { semanas: [], embudo: {}, abiertas: 0, enfria: 0, conteos: { todas: 0, atender: 0, contacto: 0, cerradas: 0 }, equipos: [], filas: [], cerradasN: { ganadas: 0, perdidas: 0, resueltas: 0 }, porResolver: { n: 0, sub: '' }, tito: { pct: null, chats: 0, solo: 0 }, sel: null };
 export const CV = { ...VACIO_C, ...(CONVERSACIONES || CONVERSACIONES_MUESTRA) };
 export const hayConversaciones = !!CONVERSACIONES;
 

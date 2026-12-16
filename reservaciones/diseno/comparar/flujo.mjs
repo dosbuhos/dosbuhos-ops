@@ -542,8 +542,19 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   const tabs = () => v.p.evaluate(() => [...document.querySelectorAll('#app nav[aria-label="Estado"] a')].map((a) => `${a.textContent.replace(/(\D)(\d)/, '$1 $2')}${a.getAttribute('aria-current') ? '*' : ''}`).join(', '));
   const espera1 = async (f) => { for (let i = 0; i < 40; i++) { if (await f()) return true; await new Promise((r) => setTimeout(r, 100)); } return false; };
   const db = envC.db, abierta = (id) => db.prepare('SELECT estado, asignado, valor, valor_fijo FROM conversaciones WHERE id=?').get(id);
-  ok(s.clase === 's-mensajes v-mensajes' && /Últimos 30 días/.test(s.h1) && /personas esperan respuesta/.test(s.texto) && /Lo que llegó cada semana/.test(s.texto) && !SIN_SENTIDO.test(s.texto) && s.ancho <= 1440 && !(await v.p.evaluate(() => !!document.querySelector('#app [role="search"]'))), `N1 Mensajes abre en los últimos 30 días, con lo real y sin la búsqueda que no funciona: ${s.clase} | ${s.h1}`);
+  ok(s.clase === 's-mensajes v-mensajes' && /Últimos 30 días/.test(s.h1) && /en juego, \d+ conversaciones abiertas/.test(s.texto) && /Las que llegaron en estos 30 días/.test(s.texto) && /\d+ llegaron/.test(s.texto) && /abiertas, por equipo/.test(s.texto) && !/Lo que llegó cada semana/.test(s.texto) && !SIN_SENTIDO.test(s.texto) && s.ancho <= 1440 && !(await v.p.evaluate(() => !!document.querySelector('#app [role="search"]'))), `N1 Mensajes abre en los últimos 30 días, con lo real y sin la búsqueda que no funciona: ${s.clase} | ${['en juego, \\d+ conversaciones abiertas', 'Las que llegaron en estos 30 días', '\\d+ llegaron', 'abiertas, por equipo'].filter((r) => !new RegExp(r).test(s.texto)).join(' / ')} | ${(s.texto.match(/.{0,40}(undefined|NaN|\bnull\b|Infinity|\[object).{0,40}/) || [''])[0]} | ancho ${s.ancho} | ${s.h1}`);
   ok((await tabs()) === 'Todas 54*, Por atender 7, En contacto 12, Cerradas 35' && (await filas()) === 23, `N2 las pestañas cuentan lo real y Todas lista lo abierto y las cuatro últimas cerradas: ${await tabs()} | ${await filas()}`);
+  // the header: the funnel only narrows, and the team key filters the list (pressed again, it lets go)
+  const emb = await v.p.evaluate(() => [...document.querySelectorAll('#app section *')].filter((x) => !x.children.length || x.localName === 'span').map((x) => x.textContent.trim()).join('|'));
+  const ns = ['llegaron', 'contactadas', 'con propuesta', 'ganadas'].map((t) => Number((emb.match(new RegExp(`(\\d+)\\|? ?${t}`)) || [])[1]));
+  ok(ns.every((n) => Number.isFinite(n)) && ns[0] >= ns[1] && ns[1] >= ns[2] && ns[2] >= ns[3], `N1b el embudo baja de una etapa a la siguiente: ${ns.join(' > ')}`);
+  const clave = await v.p.evaluate(() => { const b = document.querySelector('#app [role="group"][aria-label="Abiertas por equipo"] button[data-eq]'); if (!b) return ''; b.click(); return b.dataset.eq; });
+  await espera1(async () => (await v.p.evaluate(() => location.hash)).includes(clave) && (await tabs()) !== 'Todas 54*, Por atender 7, En contacto 12, Cerradas 35');
+  const conEq = await tabs(), hashEq = await v.p.evaluate(() => location.hash), pres = await v.p.evaluate(() => (document.querySelector('#app [role="group"][aria-label="Abiertas por equipo"] button[aria-pressed="true"]') || {}).dataset?.eq || '');
+  ok(clave && hashEq.includes(clave) && pres === clave && conEq !== 'Todas 54*, Por atender 7, En contacto 12, Cerradas 35', `N1c la clave de equipos filtra la lista: ${clave} | ${hashEq} | ${conEq}`);
+  await v.p.evaluate((k) => document.querySelector(`#app [role="group"][aria-label="Abiertas por equipo"] button[data-eq="${k}"]`).click(), clave);
+  await espera1(async () => (await tabs()) === 'Todas 54*, Por atender 7, En contacto 12, Cerradas 35');
+  ok((await tabs()) === 'Todas 54*, Por atender 7, En contacto 12, Cerradas 35', `N1d otra vez, la suelta: ${await tabs()}`);
   let f = await ficha(); const sel = await v.p.evaluate(() => (document.querySelector('#app [role="list"] [data-id][aria-current="true"]') || {}).dataset?.id || '');
   ok(sel && /Por atender|Sin respuesta/.test(f) && /La tiene/.test(f) && /Etapa/.test(f) && /Guardar/.test(f) && !SIN_SENTIDO.test(f), `N3 a la derecha, la primera de la lista, con quién la tiene y su etapa: ${f.slice(0, 120)}`);
   // the stage needs a few words: without them it says so and changes nothing
@@ -700,7 +711,7 @@ for (const ancho of [1440, 390]) { const LISTA = { titulo: 'Eventos', equipo: 'e
   const v = await abrir({ cuando: momento('2026-12-16', '13:00'), ancho, ruta: '#/reservas', lista: LISTA }); await v.espera('#/mensajes'); let s = await v.lee();
   const caja = await v.p.evaluate(() => (document.getElementById('quien-lista') || {}).innerText || '');
   ok((await v.p.evaluate(() => [...document.querySelectorAll('#app a, #app button')].some((a) => a.textContent.trim() === 'Eventos'))) && !/Tito resolvió solo|Lo que llegó cada semana/.test(s.texto) && !(await v.p.evaluate(() => !!document.querySelector('#app nav[aria-label="Secciones"], #app [aria-label="Filtrar por equipo"]'))) && /¿Quién eres\?/.test(caja) && /Luis Quezada/.test(caja) && s.ancho <= ancho,
-    `P1 (${ancho}) la liga abre la lista en la página nueva, con su nombre, sin otras secciones ni equipos, y pregunta quién eres: ${s.hash} | ${s.h1}`);
+    `P1 (${ancho}) la liga abre la lista en la página nueva, con su nombre, sin otras secciones ni equipos, y pregunta quién eres: ${s.hash} | ${s.h1} | ancho ${s.ancho} | ${/Tito resolvió solo|Lo que llegó cada semana/.test(s.texto) ? 'Tito' : ''}`);
   await v.p.evaluate(() => [...document.querySelectorAll('#quien-lista button')].find((b) => b.textContent.trim() === 'Melanie Harris').click());
   ok(/Eres Melanie Harris/.test(await v.p.evaluate(() => document.getElementById('quien-lista').innerText)), `P2 (${ancho}) el nombre queda en este teléfono`);
   const fila = await v.p.evaluate(() => (document.querySelector('#app [role="list"] [data-id]') || {}).dataset?.id || '');

@@ -475,10 +475,10 @@ function arreglarLista() {
   for (const a of app.querySelectorAll('nav[aria-label="Vistas"] a, [role="group"][aria-label="Qué ver"] a, [role="group"][aria-label="Qué ver"] button')) if (/^(Equipos|Tito)/.test(a.textContent.trim())) a.remove();
   // the list's name where the page's own name goes (the title stays the period, with its list of periods)
   for (const a of app.querySelectorAll('nav[aria-label="Vistas"] a, [role="group"][aria-label="Qué ver"] a, [role="group"][aria-label="Qué ver"] button')) if (/^Bandeja/.test(a.textContent.trim())) a.textContent = LISTA.titulo;
-  // Tito's own numbers are not this list's: the weekly chart of what came in and "Tito resolvió solo"
-  for (const x of app.querySelectorAll('#app *')) { const t = x.children.length ? '' : x.textContent.trim();
-    if (t === 'Lo que llegó cada semana') { const sec = x.closest('section, .pulso, div[class*="pulso"]'); if (sec) sec.remove(); }
-    else if (/^Tito resolvió solo/.test(t)) { const k = x.parentElement; if (k && k.parentElement) k.remove(); } }
+  // Tito's own footnote is not this list's
+  for (const x of app.querySelectorAll('#app span')) if (!x.children.length && /^Tito resolvió solo/.test(x.textContent.trim())) x.remove();
+  // the header's team key only reads in a list (the list is already one team or one person)
+  for (const b of app.querySelectorAll('[role="group"][aria-label="Abiertas por equipo"] button')) { b.disabled = true; b.style.cursor = 'default'; }
   pedirQuien(true);
 }
 /** "¿Quién eres?": the people of this list as buttons, or another name; kept on this phone. */
@@ -514,6 +514,8 @@ function arreglarMensajes({ ETAPAS_C, PERSONAS_C }) {
   for (const b of app.querySelectorAll('[role="group"][aria-label="Filtrar por equipo"] button')) { const k = EQUIPOS_C[b.textContent.replace(/\s*\d+$/, '').trim()];
     b.setAttribute('aria-pressed', String(k === estado.equipo)); if (k === estado.equipo) { b.style.background = '#1c1a18'; b.style.color = '#f6f4ee'; b.style.borderColor = '#1c1a18'; } }
   // the order of the list: newest first unless the oldest are asked for
+  for (const b of app.querySelectorAll('[role="group"][aria-label="Abiertas por equipo"] button[data-eq]')) { const on = b.dataset.eq === estado.equipo;
+    b.setAttribute('aria-pressed', String(on)); if (on) { b.style.textDecoration = 'underline'; b.style.textUnderlineOffset = '4px'; b.style.fontWeight = '700'; } }
   const lugar = app.querySelector('[role="group"][aria-label="Filtrar por equipo"]') || ([...app.querySelectorAll('main button')].find((b) => /Agregar un cliente/.test(b.textContent)) || {}).parentElement;
   if (lugar && !estado.resolver) { const s = document.createElement('select'); s.setAttribute('aria-label', 'Orden de la lista');
     s.innerHTML = `<option value="">Nuevas primero</option><option value="antiguas"${estado.antiguas ? ' selected' : ''}>Antiguas primero</option>`;
@@ -600,7 +602,8 @@ function tocarMensajes(e) {
   if (a && (deNav === 'Estado' || deNav === 'Etapa')) { ir(rutaMensajes({ pestana: PESTANA_C[sinN] ?? '', resolver: false, sel: '' })); return; }
   if (a && (/^Ver las \d+ cerradas$/.test(texto) || (a.localName === 'button' && /^Cerradas/.test(texto)))) { ir(rutaMensajes({ pestana: 'cerradas', resolver: false, sel: '' })); return; }
   if (a && (deNav === 'Qué muestra el panel' || href === '#porresolver')) { const r = /^Por resolver/.test(texto) || href === '#porresolver'; ir(rutaMensajes({ resolver: r, sel: r ? '' : estado.selDicha })); return; }
-  // a team: pressed again, it lets go
+  // a team: pressed again, it lets go; the header's key of open ones by team filters the same way
+  if (a && a.closest('[role="group"][aria-label="Abiertas por equipo"]') && a.dataset.eq && !LISTA) { const k = a.dataset.eq; ir(rutaMensajes({ equipo: k !== estado.equipo ? k : '', resolver: false, sel: '' })); return; }
   if (a && a.closest('[role="group"][aria-label="Filtrar por equipo"]')) { const k = EQUIPOS_C[sinN]; ir(rutaMensajes({ equipo: k && k !== estado.equipo ? k : '', sel: '' })); return; }
   if (rotulo === 'Cerrar') { ir(rutaMensajes({ sel: '' })); return; }
   if (S && a && a.localName === 'button' && S.respuesta) {

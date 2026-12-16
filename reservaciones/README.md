@@ -85,6 +85,10 @@ live app, so the new app replaced the old one that night. What a screen shows is
   requiere respuesta" mark it, "Volver a por responder" undoes that. The search box and the phone's Buscar and Filtrar
   are taken off until they work. The adapter is `adaptarResenas` in `diseno/app/adaptar.js`.
 - **Connected to live data: Mensajes, the Bandeja** (16 Dec 2026), for everyone (hosts see no money).
+  Its header (Eric's pick B3, 16 Dec): pesos in play and the open count; the period's funnel from `/api/conversaciones`
+  `embudo` (leads of the period that needed someone, each counted up to the furthest stage it reached in its status or
+  `conv_historial`: llegaron, contactadas, con propuesta, ganadas, with pesos); the open ones by team as one strip whose
+  key filters the list; and "Se está enfriando" (pesos with no movement in 5 days). A no-login list gets its own funnel.
   `#/mensajes[/7|/90][/poratender|/encontacto|/cerradas|/resolver][/e/<equipo>][/c/<id>]`: the chats and emails of the
   period in one list with the tabs Todas, Por atender, En contacto and Cerradas, the team chips, Por resolver (late,
   wrote again, not moving), and the conversation on the right (a sheet on the phone) with who has it, its path, the
