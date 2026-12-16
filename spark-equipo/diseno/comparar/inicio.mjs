@@ -30,7 +30,7 @@ const hash = (p) => p.evaluate(() => location.hash), txt = (p, sel) => p.locator
 { const p = await abre(rep, 390);
   const t = await txt(p, '.marco'); debe(t.includes('Hola, José Luis') && t.includes('Tu año') && t.includes('Contactar hoy'), 'phone, rep: his own page');
   await p.locator('button:has-text("Enviar cotización a Casa Olmo")').first().click(); await espera(p); debe(await hash(p) === '#/tareas/2', 'phone, rep: a task of the week opens');
-  await p.goBack(); await espera(p); await p.locator('button:has-text("Hotel Piedra Viva")').first().click(); await espera(p); debe(await hash(p) === '#/ver/f_p_seg', 'phone, rep: an account leads to Cuentas (sample for now)');
+  await p.goBack(); await espera(p); await p.locator('button:has-text("Hotel Piedra Viva")').first().click(); await espera(p); debe(decodeURIComponent(await hash(p)) === '#/cuentas/seguimiento/Hotel Piedra Viva' && (await p.locator('[role="dialog"] h1').innerText()) === 'Hotel Piedra Viva', 'phone, rep: an account leads to its card in Cuentas');
   await p.close(); }
 { const p = await abre(rep, 1366);
   const t = await txt(p, 'main'); debe(t.includes('Tu avance') && !t.includes('Abrir la revisión del lunes') && !t.includes('Equipo'), 'computer, rep: his own page, no team and no Monday review');

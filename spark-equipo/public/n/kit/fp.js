@@ -1,9 +1,8 @@
 // Written by diseno/kit/convierte.py from diseno/kit/fp.py: the code that drew the approved frames. Do not edit
 // by hand; change the kit and convert again.
 import * as py from './py.js';
-import { CHEV, FIELD, GRNL, REDL, p_band, p_bars, p_block, p_check, p_chips, p_count, p_foot, p_h2, p_hint, p_kv, p_link, p_row, p_sec, p_seg, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
-import { ACC, AMB, BANDTXT, CARD, GRN, GRNT, GROUND, INK, MUTED, RED, REDT, RULE, btn, chip, ic } from './lib.js';
-import { lab, seg_btns } from './phone.js';
+import { CHEV, FIELD, GRNL, REDL, p_band, p_block, p_check, p_chips, p_count, p_foot, p_hint, p_link, p_row, p_sec, p_seg, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
+import { ACC, AMB, BANDTXT, CARD, GRN, GRNT, INK, MUTED, RED, RULE, chip, ic } from './lib.js';
 
 export const CT = ['Seguimiento', 'Cómo va cada una', 'Directorio', 'Cobranza'];
 
@@ -61,92 +60,6 @@ export function menu(role = 'rep', e0 = false) {
   const inner = sheet_head('', 'Más', who) + `<div style="padding: 8px 16px 0;">${rows}</div>` + (`<div style="margin-top: auto; padding: 14px 16px 20px; border-top: 1px solid ${RULE};"><p style="font-size: 13.5px; color: ${MUTED}`
     + `;">Inicio, Cuentas, Ventas y Recursos están siempre abajo. El Buzón se abre con la campana.</p><a href="#" style="display: inline-flex; align-items: center; min-height: 44px; font-weight: 650;">Cerrar sesión</a></div>`);
   return [e0 ? 'Menú Más, etapa 0' : 'Menú Más, final', p_sheet('Más', inner, (role === 'rep') ? 330 : 250)];
-}
-
-export function seguimiento() {
-  const band = p_band([p_tabs(CT, 'Seguimiento'), p_stats(p_stat('Vencidas', '3', 'La semana pasada: 2. La más vieja: 9 días.', undefined, undefined, 'r', true) + p_stat('Sin próxima fecha', '2', 'Cuentan para la regla del lunes.', undefined, undefined, 'a') + p_stat('Seguimientos a tiempo en diciembre', '88%', 'Noviembre: 79%.', 88))]);
-  const chips = p_chips([['Vencidas', 3, RED], ['Al día', 21, GRN], ['Sin fecha', 2, AMB], ['Principales', 15, MUTED], ['Todas', 26, MUTED]], 'Vencidas');
-  function r(n, nxt, m, due, line = true) {
-    return p_row(n, nxt, chip(due, 'r'), line, meta(m));
-  }
-  const lst = '<div style="padding: 2px 16px 0;">' + r('Hotel Piedra Viva', 'Llevar muestras del Tempranillo Gran Reserva.', 'Último contacto hace 16 días · próximo pedido ~$14,800', '9 días') + r('Cantina Los Arcos', 'Confirmar el Rosado para Navidad.', 'Último contacto hace 12 días · próximo pedido ~$8,200', '4 días') + r('Hacienda Tres Cruces', 'Cerrar el vino de la boda del 9 de enero.', 'Último contacto hace 8 días · próximo pedido ~$10,700', '1 día', false) + '</div>';
-  const nxt = `<div style="margin: 14px 16px 0; padding: 4px 14px; border-radius: 12px; background: ${CARD}; border: 1px solid ${RULE}`
-    + `; display: flex; justify-content: space-between; align-items: center; gap: 10px;"><p style="font-size: 14.5px;"><b>Hoy tocan 4 cuentas más.</b> Están en Al día.</p>`
-    + `${p_link('Verlas')}</div>`;
-  const body = p_top() + band + chips + p_hint('La más atrasada primero. Toca una cuenta para abrir su ficha.') + lst + nxt + p_foot('Cuentas');
-  return ['Seguimiento del vendedor, final', body];
-}
-
-export function ficha(saved = false) {
-  let nxt, toast;
-  const head = sheet_head('', 'Hotel Piedra Viva', 'San Miguel · Mariana Ruiz, compras', 26);
-  const tags = `<div style="padding: 8px 16px 0; display: flex; flex-wrap: wrap; gap: 6px;">${chip('Catalogado', 'n')}${chip('Copeo: Rosado', 'acc')}`
-    + `${chip('Encuesta: le toca', 'a')}</div>`;
-  const acts = `<div style="padding: 12px 16px 0; display: flex; gap: 8px;">${btn('WhatsApp', 'wa', 'sec', true)}${btn('Llamar', 'tel', 'sec', true)}`
-    + `</div><div style="padding: 8px 16px 0; display: flex;">${btn('Registrar contacto', 'plus', 'pri', true, 48)}</div>`;
-  if (saved) {
-    nxt = `<div style="margin: 14px 16px 0; padding: 12px 14px; border-radius: 12px; background: ${GRNT}; border: 1px solid ${GRNL}`
-    + `;"><div style="display: flex; justify-content: space-between; gap: 8px; align-items: center;"><span style="font-size: 13px; font-weight: 700; color: `
-    + `${GRN};">Siguiente paso</span>${chip('Viernes 18', 'g')}`
-    + `</div><p style="margin-top: 6px; font-weight: 600;">Cata con el chef: llevar 2 tintos.</p></div>`;
-  } else {
-    nxt = `<div style="margin: 14px 16px 0; padding: 12px 14px; border-radius: 12px; background: ${REDT}; border: 1px solid ${REDL}`
-    + `;"><div style="display: flex; justify-content: space-between; gap: 8px; align-items: center;"><span style="font-size: 13px; font-weight: 700; color: `
-    + `${RED};">Siguiente paso</span>${chip('Vencido desde el 7 dic', 'r')}`
-    + `</div><p style="margin-top: 6px; font-weight: 600;">Llevar muestras del Tempranillo Gran Reserva para la carta de invierno.</p></div>`;
-  }
-  const promo = `<div style="margin: 10px 16px 0; padding: 10px 14px; border-radius: 12px; background: ${GRNT}; border: 1px solid ${GRNL}`
-    + `; display: flex; gap: 10px; align-items: flex-start;">${ic('sparkle', 20, GRN)}`
-    + `<p style="font-size: 14.5px;"><b>Bonificación 8%:</b> ya la ganó este trimestre. En enero ofrécele los cierres de inicio de año.</p></div>`;
-  const nums = `<div style="margin: 14px 16px 0; border-top: 1px solid ${RULE};">` + p_kv('Venta 2026', '$186,400', '+22% contra 2025', undefined, GRN) + p_kv('Último pedido', '2 dic · $14,800') + p_kv('Próximo pedido', '~$14,800', 'Hacia el 27 dic · pide cada 25 días') + p_kv('Por cobrar', 'Al corriente') + '</div>';
-  function ev(m, t) {
-    return `<li style="padding: 10px 0; border-bottom: 1px solid ${RULE};"><p style="font-size: 13px; color: ${MUTED}; font-weight: 650;">${m}`
-    + `</p><p style="font-size: 14.5px; margin-top: 1px;">${t}</p></li>`;
-  }
-  const items = (saved ? ev('Hoy · WhatsApp · José Luis', 'Mariana confirma la cata el viernes con el chef. Llevo Tempranillo Gran Reserva y Tinto Joven Syrah.') : '') + ev('2 dic · Pedido · Zoho', '$14,800: 24 Chenin Blanc y 12 Rosado.') + ev('30 nov · Visita · José Luis', 'Con Mariana y el chef. Quieren un tinto con más cuerpo para el menú de invierno; pidieron muestras.') + (saved ? '' : ev('18 nov · WhatsApp · José Luis', 'Confirmó que el Rosado se vende bien en la terraza.'));
-  const hist = `<section style="padding: 16px 16px 0;">${p_h2('Historial')}<ul style="list-style: none; padding: 0;">${items}</ul>`
-    + `${p_link(saved ? 'Ver los 15 contactos' : 'Ver los 14 contactos')}</section>`;
-  if (saved) {
-    toast = `<div style="margin: auto 16px 14px; padding: 6px 4px 6px 14px; border-radius: 12px; background: ${INK}`
-    + `; color: #f6f4ee; display: flex; align-items: center; gap: 10px; box-shadow: 0 6px 18px rgba(38,31,26,.3);">${ic('check', 20, '#9fd0a8')}`
-    + `<p style="flex: 1; font-size: 14.5px;">Contacto guardado. También quedó en tu hoja de Drive.</p><button type="button" style="min-height: 44px; padding: 0 10px; border: 0; background: transparent; color: #f6f4ee; font-weight: 700; text-decoration: underline;">Deshacer</button></div>`;
-    return ['Contacto guardado, final', p_sheet('Hotel Piedra Viva', head + tags + acts + nxt + hist + toast)];
-  }
-  const compra = `<section style="padding: 8px 16px 0;">${p_h2('Lo que compra', p_count('botellas en 2026'))}` + p_bars([['Chenin Blanc', 96], ['Rosado', 60], ['Tinto Joven', 24]], 96, '{}', 110, 36) + '</section>';
-  const datos = `<section style="padding: 16px 16px 0;">${p_h2('Directorio', p_link('Editar'))}<div style="border-top: 1px solid ${RULE};">` + p_kv('Compras', 'Mariana Ruiz') + p_kv('Teléfono', '415 555 0100') + p_kv('Correo', `<span style="color: ${AMB};">Falta</span>`) + p_kv('Encuesta', 'Le toca', 'La última, el 14 sep: contenta', false) + '</div></section>';
-  const share = `<div style="padding: 10px 16px 22px; display: flex; flex-direction: column; gap: 8px;"><div style="display: flex;">`
-    + `${btn('Enviar encuesta', 'mail', 'sec', true)}</div><div style="display: flex;">${btn('Compartir ficha o lista de precios', 'wa', 'sec', true)}`
-    + `</div></div>`;
-  return ['Ficha de cuenta, final', p_sheet('Hotel Piedra Viva', head + tags + acts + nxt + promo + nums + hist + compra + datos + share)];
-}
-
-export function registrar(error = false) {
-  let err;
-  err = '';
-  if (error) {
-    err = `<div style="margin: 12px 16px 0; padding: 12px 14px; border-radius: 12px; background: ${REDT}; border: 1px solid ${REDL}`
-    + `; display: flex; gap: 10px; align-items: flex-start;">${ic('nowifi', 20, RED)}`
-    + `<p style="font-size: 14.5px;"><b>Sin conexión. No se guardó.</b> Tu nota sigue aquí y se manda sola cuando vuelva la señal.</p></div>`;
-  }
-  const inner = sheet_head('Registrar contacto', 'Hotel Piedra Viva') + err + (`<div style="padding: 14px 16px 0; display: flex; flex-direction: column; gap: 18px;">\n<div>`
-    + `${lab('Cómo', `<span style="font-size: 13px; color: ${MUTED}`
-    + `;">Hoy, 11:40 · <a href="#" style="display: inline-block; padding: 15px 4px; margin: -15px -4px;">cambiar</a></span>`)}`
-    + `${seg_btns(['WhatsApp', 'Llamada', 'Visita', 'Correo'], 'WhatsApp')}</div>\n<div>${lab('Cómo quedó')}`
-    + `${seg_btns(['Hizo pedido', 'Quiere muestra o cata', 'Lo va a pensar', 'No contestó', 'No por ahora'], 'Quiere muestra o cata')}`
-    + `</div>\n<div><label for="nota" style="display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px;">Qué pasó</label>\n<div style="position: relative;"><textarea id="nota" rows="3" style="width: 100%; border: 1px solid `
-    + `${FIELD}; border-radius: 10px; background: ${GROUND}; padding: 10px 48px 10px 12px; font: inherit; color: ${INK}`
-    + `; resize: none;">Mariana confirma la cata el viernes con el chef. Llevo Tempranillo Gran Reserva y Tinto Joven Syrah.</textarea>\n<button type="button" aria-label="Dictar" style="position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; border: 0; background: transparent; color: `
-    + `${ACC}; display: grid; place-items: center;">${ic('mic', 20)}</button></div></div>\n<div>${lab('Próximo contacto')}`
-    + `${seg_btns(['Mañana', 'Viernes 18', 'En una semana', 'En dos semanas', 'Otra fecha', 'Cerrar la cuenta'], 'Viernes 18')}`
-    + `\n<p style="font-size: 13px; color: ${MUTED}`
-    + `; margin-top: 8px;">Sin fecha, este contacto cuenta contra tu CRM de la semana.</p></div>\n<div><label for="sig" style="display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px;">Qué sigue</label>\n<input id="sig" value="Cata con el chef: llevar 2 tintos" style="width: 100%; min-height: 46px; border: 1px solid `
-    + `${FIELD}; border-radius: 10px; background: ${GROUND}; padding: 0 12px; font: inherit; color: ${INK}`
-    + `;"></div>\n<button type="button" style="align-self: flex-start; border: 0; background: transparent; min-height: 44px; padding: 0; color: ${INK}`
-    + `; font-weight: 650; display: inline-flex; align-items: center; gap: 6px; text-align: left;">${ic('down', 18)}`
-    + `Más detalles: tipo de visita, etapa, botellas, tiempo</button>\n</div>\n<div style="margin-top: auto; padding: 12px 16px 16px;"><div style="display: flex; border-top: 1px solid `
-    + `${RULE}; padding-top: 12px;">${btn(error ? 'Reintentar' : 'Guardar', 'check', 'pri', true, 52)}</div>\n<p style="font-size: 13px; color: ${MUTED}`
-    + `; text-align: center; margin-top: 8px;">También queda en tu hoja de Drive.</p></div>`);
-  return [error ? 'Registrar contacto sin conexión, final' : 'Registrar contacto, final', p_sheet('Registrar contacto', inner)];
 }
 
 export function directorio() {

@@ -4,7 +4,7 @@ import { sinCuenta } from './ruta.js';
 import { tareaTel, tareasComp, tareasTel } from './vivo.js';
 import { salva, texto } from './vista.js';
 
-export const tareas = { nombre: 'Tareas',
+export const tareas = { nombre: 'Tareas', ficha: true,
   escribe(e, est) { if (e.target.id === 'res') est.nota = e.target.value; },
     pinta(D, est, tel) {
       if (!tel) return tareas_comp({ ...tareasComp(D, { ...est, elegida: est.arg ? Number(est.arg) : est.cerrada ? null : undefined }), panel: est.panel || '' });

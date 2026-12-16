@@ -2,12 +2,10 @@
 // by hand; change the kit and convert again.
 import * as py from './py.js';
 import * as datos from './datos.js';
-import * as fd from './fd.js';
 import { band, card, lnk, nm, split, table, tr } from './desk.js';
 import { acts, filt, hint, kvd, mut, num, nw, pg, sbtn, sec_h, segl } from './fd.js';
 import { CHEV, FIELD, d_stat } from './fl.js';
-import { ACC, ACCT, BANDTXT, CARD, GROUND, INK, MUTED, RULE, SERIF, btn, chip, h2, ic, icon_btn, status_tabs } from './lib.js';
-import { lab, seg_btns } from './phone.js';
+import { ACC, ACCT, BANDTXT, CARD, GROUND, INK, MUTED, RULE, btn, chip, h2, ic, status_tabs } from './lib.js';
 import { head_card } from './r3.js';
 
 export const RT = ['Materiales de venta', 'Premios'];
@@ -201,60 +199,4 @@ export function ajustes() {
     + `${d}</p></div>`).join('') + '</div>' + `<div style="display: flex;">${lnk('Cambiar horas y destinatarios')}</div>`);
   const version = card(h2('Esta versión') + `<div style="margin-top: -6px;">${kvd('Spark', 'Versión del 16 de diciembre')}${kvd('Entraste como', 'Eric · Dirección')}</div>`);
   return pg('Ajustes, etapa 0', null, b, split(datos + accesos + reglas + valor, correos + '<div style="height: 16px;"></div>' + version));
-}
-
-export function registrar_menu() {
-  let html;
-  function acc(n, s, line = true) {
-    return `<button type="button" style="width: 100%; text-align: left; border: 0; border-bottom: ${line ? '1px solid ' + RULE : '0'}`
-    + `; background: transparent; color: ${INK}`
-    + `; padding: 9px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 52px;"><span style="min-width: 0;"><b style="display: block; font-weight: 700;">`
-    + `${n}</b><span style="display: block; font-size: 13.5px; color: ${MUTED};">${s}</span></span>${ic('right', 18, CHEV)}</button>`;
-  }
-  function opt(icon, title, sub, new_ = false, line = true) {
-    const tag = new_ ? chip('Nuevo', 'acc') : '';
-    return `<button type="button" style="width: 100%; text-align: left; border: 0; border-bottom: ${line ? '1px solid ' + RULE : '0'}`
-    + `; background: transparent; color: ${INK}`
-    + `; padding: 10px 0; display: flex; align-items: center; gap: 12px; min-height: 56px;"><span style="width: 36px; height: 36px; border-radius: 10px; background: `
-    + `${ACCT}; color: ${ACC}; display: grid; place-items: center; flex: none;">${ic(icon, 18)}`
-    + `</span><span style="flex: 1; min-width: 0;"><span style="display: flex; align-items: center; gap: 8px; font-weight: 700;">${title}${tag}`
-    + `</span><span style="display: block; font-size: 13.5px; color: ${MUTED};">${sub}</span></span>${ic('right', 18, CHEV)}</button>`;
-  }
-  const menu = `<div style="position: relative; height: 0; z-index: 5;"><section role="dialog" aria-label="Registrar" style="position: absolute; top: -4px; right: 132px; width: 400px; background: `
-    + `${GROUND}; border: 1px solid ${RULE}`
-    + `; border-radius: 14px; box-shadow: 0 14px 36px rgba(28,26,24,.3); padding: 16px 18px 8px;"><p style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">Contacto con una cuenta</p><label style="display: flex; align-items: center; gap: 8px; min-height: 44px; border: 1px solid `
-    + `${FIELD}; border-radius: 10px; padding: 0 12px; color: ${MUTED};">${ic('search', 18)}`
-    + `<span>Buscar cuenta</span></label><p style="font-size: 13px; color: ${MUTED}; font-weight: 650; margin-top: 12px;">Las últimas que abriste</p>` + acc('Mesón Tula, Condesa', 'Carlos · seguimiento vencido hace 1 día') + acc('Hotel Piedra Viva', 'José Luis · seguimiento vencido hace 9 días') + acc('Lone Star Vinos', 'Tito · casa · importador en Texas', false) + `<p style="font-size: 14px; font-weight: 700; margin-top: 14px; padding-top: 12px; border-top: 1px solid ${RULE};">Otra cosa</p>` + opt('check', 'Tarea para alguien del equipo', 'Qué, quién y para cuándo') + opt('plus', 'Cliente o prospecto nuevo', 'Un lugar que vas a trabajar tú') + opt('pin', 'Lead para alguien del equipo', 'Un lugar que conociste y quieres que otro siga', true) + opt('cal', 'Evento', 'Una cata, capacitación o cena por autorizar', undefined, false) + '</section></div>';
-  html = fd.inicio();
-  const i = html.indexOf('</header>') + '</header>'.length;
-  html = html.slice(0, i) + menu + html.slice(i);
-  return html.replaceAll('<title>Inicio de Dirección, final</title>', () => '<title>Registrar en computadora, el menú, etapa 0</title>');
-}
-
-export function registrar_panel() {
-  let html;
-  const inp = `width: 100%; min-height: 44px; border: 1px solid ${FIELD}; border-radius: 10px; background: ${GROUND}; padding: 0 12px; font: inherit; color: ${INK};`;
-  const form = card(`<div style="display: flex; justify-content: space-between; gap: 8px;"><div><p style="font-size: 13px; color: ${MUTED}`
-    + `; font-weight: 650;">Registrar contacto</p>\n<h2 style="font-family: ${SERIF}`
-    + `; font-weight: 500; font-size: 26px; line-height: 1.1;">Hotel Piedra Viva</h2></div>${icon_btn('x', 'Cerrar sin guardar', undefined, INK)}`
-    + `</div>\n<div><label for="q0" style="display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px;">A nombre de</label><select id="q0" style="`
-    + `${inp}"><option>José Luis</option></select></div>\n<div>`
-    + `${lab('Cómo', `<span style="font-size: 13px; color: ${MUTED};">Hoy, 11:40 · <a href="#">cambiar</a></span>`)}`
-    + `${seg_btns(['WhatsApp', 'Llamada', 'Visita', 'Correo'], 'Llamada')}</div>\n<div>${lab('Cómo quedó')}`
-    + `${seg_btns(['Hizo pedido', 'Quiere muestra o cata', 'Lo va a pensar', 'No contestó', 'No por ahora'], 'Quiere muestra o cata')}`
-    + `</div>\n<div><label for="q1" style="display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px;">Qué pasó</label>\n<textarea id="q1" rows="3" style="width: 100%; border: 1px solid `
-    + `${FIELD}; border-radius: 10px; background: ${GROUND}; padding: 10px 12px; font: inherit; color: ${INK}`
-    + `; resize: none;">Mariana confirma la cata el viernes con el chef. José Luis lleva Tempranillo Gran Reserva y Tinto Joven Syrah.</textarea></div>\n<div>`
-    + `${lab('Próximo contacto')}${seg_btns(['Mañana', 'Viernes 18', 'En una semana', 'En dos semanas', 'Otra fecha', 'Cerrar la cuenta'], 'Viernes 18')}`
-    + `\n<p style="font-size: 13px; color: ${MUTED}`
-    + `; margin-top: 8px;">Sin fecha, este contacto cuenta contra su CRM de la semana.</p></div>\n<div><label for="q2" style="display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px;">Qué sigue</label><input id="q2" value="Cata con el chef: llevar 2 tintos" style="`
-    + `${inp}"></div>\n<button type="button" style="align-self: flex-start; border: 0; background: transparent; min-height: 44px; padding: 0; color: ${INK}`
-    + `; font-weight: 650; display: inline-flex; align-items: center; gap: 6px; text-align: left;">${ic('down', 18)}`
-    + `Más detalles: tipo de visita, etapa, botellas, tiempo</button>\n<div style="display: flex; gap: 8px; border-top: 1px solid ${RULE}`
-    + `; padding-top: 14px;">${btn('Guardar', 'check', 'pri', true, 48)}${btn('Cancelar', null, 'sec', false, 48)}</div>\n<p style="font-size: 13px; color: `
-    + `${MUTED}; text-align: center; margin-top: -6px;">También queda en la hoja de Drive de José Luis.</p>`);
-  html = fd.seguimiento();
-  const [i, j] = [html.indexOf('<aside'), html.indexOf('</aside>') + '</aside>'.length];
-  html = html.slice(0, i) + form + html.slice(j);
-  return html.replaceAll('<title>Seguimiento con la ficha abierta, final</title>', () => '<title>Registrar en computadora, el formulario en el lugar de la ficha, etapa 0</title>');
 }

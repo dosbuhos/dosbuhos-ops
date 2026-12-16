@@ -14,6 +14,7 @@ import { datos, quien } from './vivo.js';
 import { abreForma, despuesForma, escribeForma, guardaForma, hojaTel, panelComp, tocaForma } from './forma.js';
 import { FORMAS } from './formas.js';
 import { buzon } from './v-buzon.js';
+import { seguimiento } from './v-cuentas.js';
 import { inicio } from './v-inicio.js';
 import { tareas } from './v-tareas.js';
 
@@ -65,13 +66,13 @@ const LUGARES = {
   '#/recursos/materiales': ['f_p_recursos', '', 'e_d_recursos'], '#/recursos/donde': ['f_p_recursos', '', 'e_d_donde'], '#/recursos/premios': ['f_p_recursos', '', 'e_d_premios'],
   '#/ajustes': ['e_p_dir_ajustes', '', 'e_d_ajustes'],
 };
-const VIVAS = { '#/inicio': inicio, '#/tareas': tareas, '#/buzon': buzon };
+const VIVAS = { '#/inicio': inicio, '#/tareas': tareas, '#/buzon': buzon, '#/cuentas/seguimiento': seguimiento };
 // A route as its place and what is open on it: '#/tareas/28' is the place '#/tareas' with 28 open.
 const lugarDe = (h) => { const P = String(h || '').split('/+')[0].split('/'); for (const n of [3, 2]) { const b = P.slice(0, n).join('/'); if (LUGARES[b]) return [b, P.slice(n).join('/')]; } return ['', '']; };
 const formaDe = (h) => String(h || '').split('/+')[1] || '';
 const marcoDe = (base, tel, r) => { const L = LUGARES[base]; return tel ? (r === 'dir' && L[1]) || L[0] : L[2]; };
 const REAL = Object.fromEntries(Object.keys(VIVAS).flatMap((ruta) => LUGARES[ruta].filter(Boolean).map((m) => [m, ruta])));
-let viva = null, est = {};
+let viva = null, est = {}, lleva = null;
 
 async function pintaViva(v, desdeArriba) {
   const base = lugarDe(location.hash)[0];
@@ -87,13 +88,18 @@ async function pintaViva(v, desdeArriba) {
   doc.className = `vista ${tel ? 'tel' : 'comp'}`;
   document.title = `${v.nombre} · Spark`;
   // A form open on this place (formas.js): a sheet on the phone; on the computer the place draws it where its card goes (est.panel).
-  const id = formaDe(location.hash), def = FORMAS[id], ctx = { arg: est.arg, persona: est.persona || '' };
-  if (!def || (def.admin && !D.yo.admin)) { est.forma = null; if (id) { location.replace(location.hash.split('/+')[0]); return; } }
+  const id = formaDe(location.hash), def = FORMAS[id], ctx = { arg: est.arg, persona: est.persona || '', hora: new Date().toTimeString().slice(0, 5), ...(est.para || {}) };
+  if (!def || (def.admin && !D.yo.admin) || (def.lugar && def.lugar !== base)) { est.forma = null; if (id) { location.replace(location.hash.split('/+')[0]); return; } }      // no such form, not this person's, or not of this place
   else if (!est.forma || est.forma.id !== id || est.forma.ctx.arg !== ctx.arg) est.forma = abreForma(def, id, D, ctx);
   const fo = est.forma, F = fo ? (fo.F = fo.def.arma(D, fo.ctx, fo.v)) : null;
-  est.panel = F && !tel ? panelComp(F, fo.v, fo.errores) : '';
-  const sale = F && tel ? hojaTel(F, fo.v, fo.errores) : v.pinta(D, est, tel), [, , raiz, cuerpo] = tel ? [0, 0, `${BASE} width: 100%; min-height: 100dvh; display: flex; flex-direction: column; position: relative;`, sale] : sale.match(PAG);
+  est.panel = F && !tel && !F.flota ? panelComp(F, fo.v, fo.errores) : '';
+  // on the computer a menu (Registrar) hangs under the top bar: it goes right after the page's header
+  const sale = F && tel ? hojaTel(F, fo.v, fo.errores) : F && F.flota ? v.pinta(D, est, tel).replace('</header>', `</header>${F.flota()}`) : v.pinta(D, est, tel), [, , raiz, cuerpo] = tel ? [0, 0, `${BASE} width: 100%; min-height: 100dvh; display: flex; flex-direction: column; position: relative;`, sale] : sale.match(PAG);
+  const antes = app.querySelector('.pegada'), sy = antes && est.pintada === location.hash ? antes.scrollTop : 0; est.pintada = location.hash;
   app.innerHTML = `<div class="marco" style="${raiz}">\n${cuerpo}\n</div>`;
+  // On the computer the card beside a list (v.ficha) stays in view down a long list, and scrolls by itself when it is taller
+  // than the window (app.css: .pegada). Drawn again on the same address, it stays where it was read to.
+  if (!tel && v.ficha) { const a = app.querySelector('.marco aside'); if (a) { a.parentElement.classList.add('pegada'); a.parentElement.scrollTop = sy; } }
   if (F) despuesForma(app, F);
   if (desdeArriba) scrollTo(0, 0);
   const res = document.getElementById('res');
@@ -108,8 +114,9 @@ async function pinta() {
   const [base, arg] = lugarDe(location.hash), antes = viva;
   viva = VIVAS[base] || null;
   if (viva) {
-    if (viva !== antes) est = { pintar: () => pintaViva(viva) };      // a live screen may ask to be painted again when something arrives later
+    if (viva !== antes) { est = { pintar: () => pintaViva(viva), para: lleva }; lleva = null; }      // pintar: a live screen may ask to be painted again when something arrives later; para: what the place before handed over
     const abre = est.arg !== arg, forma = formaDe(location.hash), conForma = forma !== (est.enForma || ''); est.arg = arg || ''; est.enForma = forma;
+    if (est.guardado && est.guardado !== location.hash) est.guardado = false;
     await pintaViva(viva, viva !== antes || (abre && esTel() && !!arg) || (conForma && esTel()));
     if (abre && !arg && esTel() && est.y) scrollTo(0, est.y);      // back from a task's sheet: the list where it was
     doc.dataset.listo = location.hash; return;
@@ -135,13 +142,14 @@ async function toca(e) {
   if (a) e.preventDefault();
   if (e.target.closest('.fila')) fijaRol = true;
   if (!enMarco || !actual) return;
-  const yo = { ...actual, rol }, lleva = e.target.closest('[data-ir]');
-  if (lleva) { e.preventDefault(); return va(lleva.dataset.ir); }
-  // an open form takes the taps on it: a choice, its calendar, save, close
-  if (viva && est.forma && (esTel() || e.target.closest('aside'))) { const fo = est.forma, r = tocaForma(e, fo, fo.F, () => pintaViva(viva));
+  const yo = { ...actual, rol }, lleva = e.target.closest('[data-ir]'), enMenu = !!(viva && est.forma && est.forma.def.menu);
+  if (lleva) { e.preventDefault(); return va(lleva.dataset.ir, null, enMenu); }      // from the Registrar menu the next step takes its place: back skips the menu
+  // an open form takes the taps on it: a choice, its calendar, save, close. A tap outside the Registrar menu closes it.
+  if (enMenu && !esTel() && !e.target.closest('[role="dialog"]')) return cierraForma();
+  if (viva && est.forma && (esTel() || e.target.closest(enMenu ? '[role="dialog"]' : 'aside'))) { const fo = est.forma, r = tocaForma(e, fo, fo.F, () => pintaViva(viva));
     if (r === 'pinta') return pintaViva(viva);
     if (r === 'cierra') return cierraForma();
-    if (r === 'guarda') { const ok = await guardaForma(fo, fo.F, await datos()); return ok ? cierraForma() : pintaViva(viva); }
+    if (r === 'guarda') return guardaYa();
     return; }
   // a live screen answers its own taps: true, it has to be painted again; false, it took the tap; nothing, the tap is the shell's
   if (viva) { const r = await viva.toca(e, est, esTel(), va, abreF); if (r === true) return pintaViva(viva); if (r === false) return; }
@@ -151,19 +159,41 @@ async function toca(e) {
   if (b.closest('nav[aria-label="Secciones"], header nav')) return ir(aSeccion(MARCOS, yo, texto));
   if (etiqueta === 'Más secciones') return ir(aHoja(MARCOS, yo, 'Más'));
   if (etiqueta === 'Buzón') return ir(aSeccion(MARCOS, yo, 'Buzón'));
-  if (etiqueta === 'Registrar' || (b.closest('header') && texto === 'Registrar')) return ir(aHoja(MARCOS, yo, 'Registrar'));
+  if (etiqueta === 'Registrar' || (b.closest('header') && texto === 'Registrar')) return viva ? abreF('registrar') : ir(aHoja(MARCOS, yo, 'Registrar'));
   if (b.closest('[role="dialog"]')) return ir(enHoja(MARCOS, yo, texto));
   if (b.closest('nav')) return ir(aPestana(MARCOS, yo, texto));
   if (b.tagName === 'BUTTON' && !b.hasAttribute('aria-pressed') && b.parentElement.querySelector(':scope > [aria-pressed="true"]')) return ir(aEleccion(MARCOS, yo, texto));
 }
 
+// Saving the open form: once saved it closes and the place says so (est.guardado); if not, the form says why.
+async function guardaYa() {
+  const fo = est.forma; if (!fo) return;
+  if (await guardaForma(fo, fo.F, await datos())) { est.guardado = location.hash.split('/+')[0]; return cierraForma(true); }      // guardado: where it was saved, so the place says so there and nowhere else
+  await pintaViva(viva);
+  // what is missing may be far from the button that was tapped: it is brought into view
+  if (fo.errores._) { scrollTo({ top: 0, behavior: 'smooth' }); const c = app.querySelector('.pegada'); if (c) c.scrollTo({ top: 0, behavior: 'smooth' }); }
+  else { const a = app.querySelector('[data-campo] [role="alert"]'); if (a) a.closest('[data-campo]').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+}
+// A form that could not leave for lack of signal is sent by itself when the signal is back.
+addEventListener('online', () => { if (viva && est.forma && est.forma.errores._ === 'red') guardaYa(); });
 // A form opens on the place in view, as one more step of the history (so "back" closes it); it closes by going back.
-function abreF(id) { est.y = scrollY; location.hash = `${location.hash.split('/+')[0]}/+${id}`; }
-function cierraForma() { const sin = location.hash.split('/+')[0]; if (history.length > 1) history.back(); else location.replace(sin); }
+// Two cases have nothing to go back to and show what lies under the form instead: the app was entered on the form's own
+// address (directo), and a form reached from somewhere else (the Registrar menu) was saved: what was saved is shown where it lives.
+let directo = !!formaDe(location.hash);
+function abreF(id) { directo = false; est.y = scrollY; est.bajo = location.hash.split('/+')[0]; location.hash = `${est.bajo}/+${id}`; }
+function cierraForma(guardado) { const sin = location.hash.split('/+')[0]; if (directo || (guardado && est.bajo !== sin)) { directo = false; location.replace(sin); } else history.back(); }
 // To a place of the app: its live screen, or the canvas sample while it has none.
-function va(ruta) { const [base] = lugarDe(ruta); if (!base) return; if (est) est.y = scrollY; location.hash = VIVAS[base] ? ruta : `#/ver/${marcoDe(base, esTel(), rol)}`; }
+function va(ruta, para, enSuLugar) { const [base] = lugarDe(ruta); if (!base) return; if (est) est.y = scrollY; lleva = para || null; const a = VIVAS[base] ? ruta : `#/ver/${marcoDe(base, esTel(), rol)}`; if (enSuLugar) location.replace(a); else location.hash = a; }
 app.addEventListener('click', toca);
 // what is being typed survives a repaint of the screen
-app.addEventListener('input', (e) => { if (viva && est.forma && e.target.closest('[data-campo]')) return escribeForma(e, est.forma); if (viva && viva.escribe) viva.escribe(e, est); });
+app.addEventListener('input', async (e) => {
+  if (viva && est.forma && e.target.id === 'busca') {      // the search of the Registrar menu narrows its accounts: drawn again, the field keeps the cursor
+    est.forma.v.busca = e.target.value; await pintaViva(viva);
+    const i = document.getElementById('busca'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }
+  if (viva && est.forma && e.target.closest('[data-campo]')) return escribeForma(e, est.forma);
+  if (viva && viva.escribe) viva.escribe(e, est);
+});
+// Esc closes the Registrar menu (a form stays: what was typed in it is not lost to a key)
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && viva && est.forma && est.forma.def.menu) cierraForma(); });
 addEventListener('hashchange', pinta);
 pinta();

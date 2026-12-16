@@ -6,7 +6,7 @@ import { guarda } from './vivo.js';
 import { manda, tocado } from './vista.js';
 
 const num = (k) => Number(String(k).slice(1));
-export const buzon = { nombre: 'Buzón',
+export const buzon = { nombre: 'Buzón', ficha: true,
   pinta(D, est, tel) {
     // The first time the person a question or a note is for opens the Buzón, Spark notes that it was seen, when and on what.
     if (!D.yo.admin && !est.visto && [...(D.preguntas || []), ...(D.notas || [])].some((x) => !x.vista)) { est.visto = true;

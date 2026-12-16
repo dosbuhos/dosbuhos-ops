@@ -1,7 +1,6 @@
 // Written by diseno/kit/convierte.py from diseno/kit/ff.py: the code that drew the approved frames. Do not edit
 // by hand; change the kit and convert again.
 import * as py from './py.js';
-import * as fp from './fp.js';
 import { AMBL, FIELD, GRNL, REDL, p_sheet, sheet_head } from './fl.js';
 import { ACC, AMBT, CARD, GRNT, GROUND, INK, MUTED, REDT, RULE, btn, ic } from './lib.js';
 import { lab, seg_btns } from './phone.js';
@@ -203,15 +202,4 @@ export function pregunta() {
 
 export function material() {
   return form('Formulario: agregar material', 'Recursos', 'Agregar material', 'Por ahora son ligas: Drive, un PDF o una carpeta de fotos.', [text('Título', '', 'Por ejemplo: Lista de precios restaurantes 2027'), text('Liga', '', 'https://', undefined, undefined, 'url'), select('Categoría', 'Listas de precios'), text('Nota corta', '', '', true)], 'Agregar', undefined, undefined, undefined, 180);
-}
-
-export function registrar_mas() {
-  const [title, html] = fp.registrar();
-  const m = py.re_search('<button type="button" style="align-self: flex-start;[^>]*>.*?Más detalles: tipo de visita, etapa, botellas, tiempo</button>', html, 's');
-  if (!(py.t(m))) throw new Error('no se cumple: m');
-  const abierto = `<button type="button" aria-expanded="true" style="align-self: flex-start; border: 0; background: transparent; min-height: 44px; padding: 0; color: `
-    + `${INK}`
-    + `; font-weight: 650; display: inline-flex; align-items: center; gap: 6px; text-align: left;"><span style="display: inline-flex; transform: rotate(180deg);">`
-    + `${ic('down', 18)}</span>Menos detalles</button>` + select('Qué fue', 'Cata / prueba de vino') + seg('Etapa de la cuenta', ['Sin cambio', 'Contacto inicial', 'En proceso', 'Catalogado', 'Compra regular'], 'Sin cambio') + num('Botellas al mes que podría comprar', '', 'botellas', 'Tu estimado', true) + num('Tiempo que te tomó, con el traslado', '', 'min', '5', true, 'Si lo dejas vacío, Spark pone 5 min por un mensaje.') + seg('Envíos pausados por cobranza', ['No', 'Sí, hasta que paguen'], 'No');
-  return ['Registrar contacto con más detalles, etapa 0', html.slice(0, m.start()) + abierto + html.slice(m.end())];
 }

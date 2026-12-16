@@ -40,7 +40,7 @@ test('what cannot wait for a person, and the health of the book apart', () => {
 test('the board of a sales executive scores what Spark can measure', () => {
   const t = tablero(modelo(DIR), 'José Luis');
   assert.deepEqual(t.filas.map((f) => f[0]).slice(0, 3), ['Ventas contra presupuesto', 'Cuentas nuevas calificadas', 'Copeos activos']);
-  assert.equal(t.filas[2][3], null); assert.equal(t.mide, 95); assert.equal(t.puntos, 73);
+  assert.equal(t.filas[2][3], null); assert.equal(t.mide, 95); assert.equal(t.puntos, 74);
 });
 
 test('a rep\'s Inicio: his numbers, in his voice, with everything typed escaped', () => {
@@ -91,7 +91,7 @@ test('Inicio on the computer: the team for Dirección, one person when chosen, a
   const D = modelo(DIR), d = inicioComp(D), jl = inicioComp(D, { persona: 'José Luis', vista: 'anio' }), casa = inicioComp(D, { persona: 'Tito · casa' }), rep = inicioComp(modelo(REP), { persona: 'Carlos' });
   assert.deepEqual(d.banda.map((b) => [b[0], b[1], b[2]]), [['Venta de diciembre', '$234,000', ''], ['Venta del año', '$3,000,900', ''], ['Contactos esta semana', '42', 'de 90'], ['CRM de la semana', '1 de 3 al día', ''], ['Leads sin dueño', '1', '']]);
   assert.deepEqual([d.personas, d.persona, d.equipo, d.quien], [['Equipo', 'José Luis', 'Carlos', 'Daniel', 'Tito · casa'], 'Equipo', 'El equipo', 'Eric · Dirección']);
-  assert.deepEqual(d.semana.map((x) => [x.nombre, x.contactos[0], x.venta && x.venta[0], x.crm && x.crm[0], x.kpis, x.vencidas]), [['José Luis', '14', '$112,300', '2 sin fecha, 1 vencida', '73', '1'], ['Carlos', '19', '$121,700', 'Al día', '72', '1'],
+  assert.deepEqual(d.semana.map((x) => [x.nombre, x.contactos[0], x.venta && x.venta[0], x.crm && x.crm[0], x.kpis, x.vencidas]), [['José Luis', '14', '$112,300', '2 sin fecha, 1 vencida', '74', '1'], ['Carlos', '19', '$121,700', 'Al día', '72', '1'],
     ['Daniel', '9', null, '3 vencidas', null, '0'], ['Tito · casa', '6', '$34,400', null, null, '0']]);
   assert.deepEqual(d.ayer.filas.map((f) => [f[0], f[1], f[4]]), [['Pedido', 'José Luis', 'Zoho'], ['Pedido', 'Carlos', 'Zoho'], ['Visita', 'José Luis', 'Hoja'], ['Visita', 'José Luis', 'Hoja']]);
   assert.deepEqual([d.ayer.resumen, d.ayer.enlace, d.promos.map((p) => p[0])], ['5 contactos · 2 pedidos', 'Ver los 7', ['Bonificación 8%', 'Cierres de inicio de año']]);

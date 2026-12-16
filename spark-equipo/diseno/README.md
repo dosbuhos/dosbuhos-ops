@@ -44,6 +44,7 @@ truth of an empty list) and `public/n/kit/datos.js` (the state outlines and the 
 | Same picture | `node comparar/app.mjs [frame ...]` | The app, in a real browser with its own stylesheet and fonts, against each reference: every visible string, the place, size, type and paint of every element (1 px on place and size, nothing on the rest) and every pixel. |
 | One screen by hand | `node comparar/compara.mjs ref/<frame>.html <url or file> <width> [diff.png]` | The same three comparisons for any page, for example a live one. |
 | The walk | `SERVIR=1 node comparar/app.mjs`, then `node comparar/paseo.mjs <address>` | In a real browser, every tap of a walk through the phone and the computer lands on the frame it should. The same paths, without a browser, are in `test/ruta.test.js`. |
+| The live screens | `sh comparar/paseos.sh [walk ...]` | Each live screen walked in a real browser on the invented model, as Dirección and as a rep, on the phone and on the computer: what it shows, where each tap leads, what each form asks for and saves. |
 
 `comparar/` needs `npm ci` once, and Playwright (it falls back to `/opt/npm-tools`). `kit/exporta.py` needs `beautifulsoup4`.
 
@@ -80,13 +81,30 @@ Wired so far (the places in `VIVAS` of `public/n/app.js`; `LUGARES` lists every 
   Adapters in `public/n/buzon.js`. `comparar/buzon.mjs` walks it.
 - **Tareas** (`#/tareas`, `#/tareas/<id>`): filters, closing a task with its note, reopening it, its priority (migration
   0022), adding, editing and changing the date (forms). `comparar/tareas.mjs` walks it.
+- **Cuentas, Seguimiento** (`#/cuentas/seguimiento`, `#/cuentas/seguimiento/<account>`): the follow-up list with its filters
+  and people, and the card of an account (a sheet on the phone): its next step, its sales, its next order, its history, its
+  line of the directory. An account is named in a route by its name, with who carries it in front when two people carry one
+  of that name (`cuentas.js`: `claveDe`, `cuentaDe`). The worker says which Zoho client stands behind each CRM account
+  (`seguimiento[].cliente`, `src/calc.js`). Adapters in `public/n/cuentas.js`. `comparar/cuentas.mjs` walks it.
 
 **Forms** are data (`public/n/formas.js`) drawn by one engine (`public/n/forma.js`) with the kit's own form pieces
 (`kit/ff.js`): a sheet on the phone, and on the computer the same fields in the place of the card on the right
 (`fv.forma_comp`; a computer screen takes it as `d['panel']`). A form opens as one more step of the route
 (`#/tareas/28/+editar`), so "back" closes it. `test/formas.test.js` proves that a form fed the values of its canvas frame
-gives that frame's markup. Wired: a new task, editing one, changing its date, a new question, changing one.
-`comparar/formas.mjs` walks them.
+gives that frame's markup. Wired: a new task, editing one, changing its date, a new question, changing one, and
+**Registrar contacto** (`+contacto` on an account), the one form with a layout of its own: its definition hands the
+engine the kit's `fv.contacto_tel` and `fv.contacto_comp` (`hoja`, `panel`). It saves through `POST /api/actividad`, as
+today's app does; with no signal it keeps what was written and sends it when the signal is back.
+`comparar/formas.mjs` and `comparar/cuentas.mjs` walk them.
+
+**Registrar** (the plus on the phone, the button of the top bar) opens on every live screen as `+registrar`: a sheet on
+the phone and a menu under the button on the computer (`fv.registrar_menu_tel`, `fv.registrar_menu_comp`), with a search
+of the accounts, the ones due today (a rep) or the last ones opened (Dirección), and the other things that can be
+registered as their forms get wired. What is picked takes the menu's place in the history, so "back" skips the menu; a
+form reached that way and saved shows what was saved where it lives (the account's card, the list of tasks).
+
+On the computer the card beside a list stays in view down a long list and scrolls by itself when it is taller than the
+window (`app.css`: `.pegada`, set by `app.js` on screens that say `ficha: true`). Unscrolled, the page is its frame.
 
 A piece of a live screen says where a tap leads with `data-ir="<route>"` (`fv.ir`); a place that has no live screen yet
 opens its canvas sample, marked "Datos de ejemplo". `test/modelo.js` is the invented `/api/data` the tests and the walks
@@ -96,7 +114,7 @@ Everything else is still the canvas sample.
 
 ## Known debts
 
-- The converted kit is 370 KB of modules loaded at once, laid out as the canvas kit was written (by drawing round, not
+- The converted kit is 390 KB of modules loaded at once, laid out as the canvas kit was written (by drawing round, not
   by section of the app). As each screen is wired to data it moves to its own module.
 - The frames are styled inline, as they were drawn: no hover or focus states beyond the browser's, and the phone and
   the computer are two sets of screens, not one that adapts. Both come with the shell.

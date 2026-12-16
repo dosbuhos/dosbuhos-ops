@@ -32,24 +32,25 @@ const PIEZA = {
   caja: (c) => ff.box(c.html, c.clase || 'g'),
 };
 // Each field as the kit draws it, marked with its key (so a tap or a keystroke knows whose it is) and with what is wrong with it.
-function piezas(F, v, errores, comp) {
-  return F.campos.map((c) => { let h = PIEZA[c.tipo](c, v[c.k] == null ? '' : String(v[c.k]), comp).replace('<div', `<div data-campo="${c.k}"`);
+export function piezas(F, v, errores, comp) {
+  return F.campos.filter((c) => !c.aparte).map((c) => { let h = PIEZA[c.tipo](c, v[c.k] == null ? '' : String(v[c.k]), comp).replace('<div', `<div data-campo="${c.k}"`);
     if (errores[c.k]) h = h.replace(/<\/div>$/, `<p role="alert" style="font-size: 13px; color: ${RED}; margin-top: 8px;">${esc(errores[c.k])}</p></div>`);
     return h; });
 }
-const aviso = (t) => (t ? ff.box(`<b>No se guardó.</b> ${esc(t)}`, 'r') : '');
+const SIN_RED = 'Sin conexión. Lo que escribiste sigue aquí; se manda solo cuando vuelva la señal.';
+const aviso = (t) => (t ? ff.box(`<b>No se guardó.</b> ${t === 'red' ? SIN_RED : esc(t)}`, 'r') : '');
 /** The form as a sheet (phone). F: what the definition's `arma` answers; v: the values; errores: by field, and `_` for the save itself. */
-export const hojaTel = (F, v, errores = {}) => ff.form('', F.antes, F.titulo, F.sub || '', piezas(F, v, errores, false), F.principal, F.nota || '', F.icono || 'check', '', F.bajo == null ? 64 : F.bajo,
-  errores._ ? `<div style="padding: 12px 16px 0;">${aviso(errores._)}</div>` : '')[1];
+export const hojaTel = (F, v, errores = {}) => (F.hoja ? F.hoja(v, errores) : ff.form('', F.antes, F.titulo, F.sub || '', piezas(F, v, errores, false), F.principal, F.nota || '', F.icono || 'check', '', F.bajo == null ? 64 : F.bajo,
+  errores._ ? `<div style="padding: 12px 16px 0;">${aviso(errores._)}</div>` : '')[1]);
 /** The form in the place of the card (computer). */
-export const panelComp = (F, v, errores = {}) => forma_comp(F.antes, F.titulo, F.sub || '', [...(errores._ ? [aviso(errores._)] : []), ...piezas(F, v, errores, true)], F.principal, F.nota || '', F.icono || 'check');
+export const panelComp = (F, v, errores = {}) => (F.panel ? F.panel(v, errores) : forma_comp(F.antes, F.titulo, F.sub || '', [...(errores._ ? [aviso(errores._)] : []), ...piezas(F, v, errores, true)], F.principal, F.nota || '', F.icono || 'check'));
 
 /** A form about to be shown: its definition, what it is about (ctx) and its starting values. */
 export const abreForma = (def, id, D, ctx) => ({ id, def, ctx, v: def.inicial(D, ctx), errores: {} });
 /** What is missing before it can be saved: every field that does not say "opcional" has to have something. */
 export function falta(F, v, def, D, ctx) {
   const E = {};
-  for (const c of F.campos) if (!c.opc && c.tipo !== 'caja' && !String(v[c.k] == null ? '' : v[c.k]).trim()) E[c.k] = c.tipo === 'seg' || c.tipo === 'select' || c.tipo === 'fecha' ? 'Elige una opción.' : 'Falta este dato.';
+  for (const c of F.campos) if (!c.opc && !c.libre && c.tipo !== 'caja' && !String(v[c.k] == null ? '' : v[c.k]).trim()) E[c.k] = c.tipo === 'seg' || c.tipo === 'select' || c.tipo === 'fecha' ? 'Elige una opción.' : 'Falta este dato.';
   return Object.assign(E, (def.valida && def.valida(v, D, ctx)) || {});
 }
 /** What is typed goes to the form's values. */
@@ -59,6 +60,7 @@ export function tocaForma(e, fo, F, pintar) {
   const b = e.target.closest('button, a'); if (!b) return 'nada';
   const et = b.getAttribute('aria-label') || '', t = texto(b), el = b.closest('[data-campo]'), c = el && F.campos.find((x) => x.k === el.dataset.campo);
   if (et === 'Cerrar' || et === 'Cerrar sin guardar' || t === 'Cancelar') return 'cierra';
+  if (fo.def.toca) { const r = fo.def.toca(b, t, fo); if (r) return r; }      // what only this form has (a fold, a link)
   if (c && c.tipo === 'seg' && c.ops.includes(t)) { fo.v[c.k] = c.opc && fo.v[c.k] === t ? '' : t; delete fo.errores[c.k]; return 'pinta'; }
   if (c && c.tipo === 'fecha') {      // the frame draws a button: the day is picked with the device's own calendar
     const i = document.createElement('input'); i.type = 'date'; i.value = fo.v[c.k] || ''; if (c.min) i.min = c.min; i.style.cssText = 'position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none;';
@@ -66,14 +68,15 @@ export function tocaForma(e, fo, F, pintar) {
     try { i.showPicker(); } catch (x) { i.focus(); i.click(); }
     return 'nada'; }
   if (c && et === 'Dictar') { dicta(el.querySelector('textarea'), fo, c); return 'nada'; }
-  return t === F.principal ? 'guarda' : 'nada';
+  return t === F.principal || t === 'Reintentar' ? 'guarda' : 'nada';
 }
 /** Saves an open form. It answers true when it was saved; otherwise fo.errores says why. */
 export async function guardaForma(fo, F, D) {
   fo.errores = falta(F, fo.v, fo.def, D, fo.ctx);
   if (Object.keys(fo.errores).length || fo.guardando) return false;
   fo.guardando = true;
-  try { const [ruta, cuerpo] = fo.def.guarda(fo.v, D, fo.ctx); await guarda(ruta, cuerpo); return true; } catch (err) { fo.errores = { _: err.message }; return false; } finally { fo.guardando = false; }
+  // TypeError: the request never left (no signal)
+  try { const [ruta, cuerpo] = fo.def.guarda(fo.v, D, fo.ctx); await guarda(ruta, cuerpo); return true; } catch (err) { fo.errores = { _: err instanceof TypeError ? 'red' : err.message }; return false; } finally { fo.guardando = false; }
 }
 // Dictation, where the browser has it: what is said is added to the field.
 const Voz = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);

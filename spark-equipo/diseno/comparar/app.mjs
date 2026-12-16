@@ -32,6 +32,12 @@ function ensaya(ruta, b) {
     if (b.borrar) { M.preguntas = M.preguntas.filter((x) => x.id !== Number(b.borrar)); return ''; } if (b.reabrir) { if (p) p.respondida = ''; return ''; }
     if (!String(b.texto || '').trim()) return 'Escribe la pregunta'; if (p) { Object.assign(p, { texto: b.texto, fecha: b.fecha || '', vista: '', vista_en: '' }); return ''; }
     if (!b.para) return 'Elige para quién es y escribe la pregunta'; M.preguntas.unshift({ id: sig(M.preguntas), para: b.para, texto: b.texto, creada: M.hoy, creada_por: yo.nombre, respuesta: '', respondio: '', respondida: '', fecha: b.fecha || '', vista: '', vista_en: '' }); return ''; }
+  if (ruta === 'actividad') { if (!b.persona) return 'Elige a nombre de quién se registra'; if (!String(b.cuenta || '').trim() || !String(b.resultado || '').trim()) return 'Faltan la cuenta y lo que pasó';
+    M.contactos.unshift({ id: sig(M.contactos), persona: b.persona, fecha: b.fecha || M.hoy, zona: '', cuenta: b.cuenta, tipo: '', distribuidor: '', actividad: b.actividad || 'Seguimiento', medio: b.medio || '', etapa: b.etapa || '', contacto: '', telefono: '',
+      muestras: b.muestras || '', resultado: b.resultado, siguiente_paso: b.siguiente_paso || '', proximo: b.proximo || '', pedido: b.pedido || '', origen: 'app', minutos: Number(b.minutos) || 0, botellas_mes: Number(b.botellas_mes) || 0, registrado: ya, en_hoja: false, semana: '' });
+    const s = M.seguimiento.find((x) => x.persona === b.persona && x.cuenta === b.cuenta), cerrada = /^cerrado/i.test(b.siguiente_paso || '');      // the worker works the follow-up out again from the contacts
+    if (s) Object.assign(s, { ultimo_contacto: b.fecha || M.hoy, dias_sin_contacto: 0, proximo: b.proximo || null, dias_vencido: 0, estado: cerrada ? 'cerrada' : b.proximo ? 'al día' : 'sin fecha', ultima_nota: b.resultado, sugerencia: b.siguiente_paso || '' });
+    return ''; }
   return 'Ruta sin ensayo: ' + ruta;
 }
 const srv = http.createServer((q, r) => { let rel = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^[/\\]+/, ''); if (!rel || rel.endsWith('/')) rel += 'index.html';

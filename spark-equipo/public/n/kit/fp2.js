@@ -90,26 +90,6 @@ export function lead_nuevo() {
   return ['Lead nuevo, final', p_sheet('Lead nuevo', inner)];
 }
 
-export function registrar_menu(role = 'rep') {
-  function opt(icon, title, sub, new_ = false, line = true) {
-    const tag = new_ ? chip('Nuevo', 'acc') : '';
-    return `<button type="button" style="width: 100%; text-align: left; border: 0; border-bottom: ${line ? '1px solid ' + RULE : '0'}`
-    + `; background: transparent; color: ${INK}`
-    + `; padding: 12px 0; display: flex; align-items: center; gap: 12px; min-height: 60px;"><span style="width: 40px; height: 40px; border-radius: 10px; background: `
-    + `${ACCT}; color: ${ACC}; display: grid; place-items: center; flex: none;">${ic(icon, 20)}`
-    + `</span><span style="flex: 1; min-width: 0;"><span style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15.5px;">${title}`
-    + `${tag}</span><span style="display: block; font-size: 13.5px; color: ${MUTED};">${sub}</span></span>${ic('right', 18, CHEV)}</button>`;
-  }
-  function acc(n, s, line = true) {
-    return p_row(n, s, '', line);
-  }
-  const inner = sheet_head('', 'Registrar') + (`<div style="padding: 12px 16px 0;"><p style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">Contacto con una cuenta</p><label style="display: flex; align-items: center; gap: 8px; min-height: 46px; border: 1px solid `
-    + `${FIELD}; border-radius: 10px; padding: 0 12px; color: ${MUTED};">${ic('search', 18)}`
-    + `<span>Buscar cuenta</span></label><p style="font-size: 13px; color: ${MUTED}; font-weight: 650; margin-top: 12px;">`
-    + `${(role === 'dir') ? 'Las últimas que abriste' : 'Te tocan hoy'}</p>`) + ((role === 'dir') ? acc('Mesón Tula, Condesa', 'Carlos · seguimiento vencido hace 1 día') + acc('Hotel Piedra Viva', 'José Luis · seguimiento vencido hace 9 días') + acc('Lone Star Vinos', 'Tito · casa · importador en Texas', false) : acc('La Mezcalera del Jardín', 'Confirmar fecha de la cata con el equipo de piso.') + acc('Vinoteca Salto', 'Ofrecer el resurtido antes de Navidad.') + acc('Rosa de Sal', 'Agradecer el pedido y ofrecer la capacitación de enero.', false)) + '</div>' + `<div style="margin-top: 14px; padding: 14px 16px 18px; border-top: 1px solid ${RULE};"><p style="font-size: 14px; font-weight: 700;">Otra cosa</p>` + ((role === 'dir') ? opt('check', 'Tarea para alguien del equipo', 'Qué, quién y para cuándo') : '') + opt('plus', 'Cliente o prospecto nuevo', 'Un lugar que vas a trabajar tú') + opt('pin', 'Lead para alguien del equipo', 'Un lugar que conociste y quieres que otro siga', true) + opt('cal', 'Evento', 'Una cata, capacitación o cena por autorizar', undefined, false) + '</div>';
-  return [(role === 'dir') ? 'Registrar de Dirección, final' : 'Registrar, final', p_sheet('Registrar', inner, (role === 'dir') ? 60 : 120)];
-}
-
 export function viene() {
   const back = `<a href="#" style="display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -8px 0 -6px -4px; color: ${BANDMUTED}`
     + `; font-weight: 650; text-decoration: none;">${ic('left', 18)}Ventas</a>`;

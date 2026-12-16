@@ -7,6 +7,10 @@ html.vista.tel #app, html.vista.lista #app { max-width: 430px; margin: 0 auto; }
 html.vista.comp #app > .marco { min-width: 1024px; }
 @media (min-width: 900px) { html.vista.lista #app { max-width: 760px; } }
 
+/* The card beside a list, on the computer and only on live screens (app.js: v.ficha): it stays in view down a long list, and
+   scrolls by itself when it is taller than the window. Unscrolled, the page is the frame of the canvas. */
+@media (min-width: 1100px) { html.vista.comp .pegada { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow-y: auto; scrollbar-width: thin; } }
+
 /* the strip over a sample screen */
 .tira { min-height: 28px; padding: 5px 16px; background: #261f1a; color: #c9c4b7; font: 600 12.5px/1.35 Archivo, 'Helvetica Neue', Arial, sans-serif; border-bottom: 1px solid #5c5b57; text-align: center; }
 

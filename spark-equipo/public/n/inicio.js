@@ -3,6 +3,7 @@
 import { esc, dias, masDias, plural, corta, DIA, MES, diaLargo, fechaCorta, pidio, buzon, quien, utc } from './vivo.js';
 import { GENTE, CASA, neto, peso, sumar, pc, signo, ventas, contactos, semanal, urgente, tablero, leadsSinAvance, diaDe, porConciliar } from './num.js';
 import { SEMANA_PCT } from '../regla.js';
+import { claveDe } from './cuentas.js';
 
 export const ZONA = { 'José Luis': 'San Miguel, Bajío, Querétaro', Carlos: 'CDMX, Monterrey', Daniel: 'Embajador en CDMX', Tito: 'Eric y Diane' };
 export const nombreDe = (p) => (p === CASA ? 'Tito · casa' : p), personaDe = (n) => (n === 'Tito · casa' ? CASA : n);
@@ -44,7 +45,7 @@ function urgentes(D, p, voz) {
     } else if (u.tipo === 'confirmar') pon(plural(u.L.length, 'pedido por confirmar', 'pedidos por confirmar'), `${peso(u.total)} que no ${u.L.length === 1 ? 'cuenta' : 'cuentan'} como venta todavía.`, 'Ventas', 'a', 'Ver los pedidos', '#/ventas/confirmar');
     else if (u.tipo === 'registrar') pon(esc(u.f.titulo), esc(u.f.detalle || ''), 'CRM', 'a', 'Ver', '#/ventas/semanas');
     else if (u.tipo === 'seguimiento') { const L = u.L, r = L[0];
-      if (L.length === 1) pon(esc(r.cuenta), `Seguimiento vencido hace ${r.dias_vencido} días${r.sugerencia || r.ultima_nota ? ': ' + esc(corta(r.sugerencia || r.ultima_nota, 90)) : '.'}`, `${r.dias_vencido} días`, 'r', 'Abrir', `#/cuentas/seguimiento/${enc(r.cuenta)}`);
+      if (L.length === 1) pon(esc(r.cuenta), `Seguimiento vencido hace ${r.dias_vencido} días${r.sugerencia || r.ultima_nota ? ': ' + esc(corta(r.sugerencia || r.ultima_nota, 90)) : '.'}`, `${r.dias_vencido} días`, 'r', 'Abrir', `#/cuentas/seguimiento/${enc(claveDe(D, r))}`);
       else pon(`${L.length} seguimientos con más de 14 días de atraso`, esc(L.slice(0, 3).map((x) => `${x.cuenta} (${x.dias_vencido} d)`).join(' · ')), `${r.dias_vencido} días`, 'r', 'Ver las cuentas', '#/cuentas/seguimiento'); }
   }
   return R;
@@ -166,7 +167,7 @@ export function inicioTel(D, de) {
   return { titulo: 'Inicio', buzon: buzon(D), fecha: hoyLargo(D), hola: de ? `${nombreDe(p)} · ${ZONA[p] || ''}` : hola(D.yo), banda: [B.contactos, B.mes, B.crm].map(tel),
     urgente: U.map((u) => [u.t, u.s, u.tag, u.k, u.ir]), calma: `Sin seguimientos vencidos ni preguntas pendientes, y ${voz} CRM está al día.`, anio_titulo: de ? 'Su año' : 'Tu año',
     hoy: { cuenta: plural(S.length, 'cuenta', 'cuentas'), vacio: `Hoy no toca ninguna cuenta.${man ? ` Mañana ${man === 1 ? 'toca 1' : `tocan ${man}`}.` : ''}`, enlace: man ? 'Ver las de mañana' : '', ir: '#/cuentas/seguimiento',
-      filas: S.map((r) => { const g = r.pausa ? ['Envíos pausados', 'r'] : toca.has(r.cuenta) ? ['Ya le tocaba pedir', 'a'] : bono(r.cuenta) || ['', '']; return [esc(r.cuenta), esc(corta(r.sugerencia || r.ultima_nota, 100)), g[0], g[1], `#/cuentas/seguimiento/${enc(r.cuenta)}`]; }) },
+      filas: S.map((r) => { const g = r.pausa ? ['Envíos pausados', 'r'] : toca.has(r.cuenta) ? ['Ya le tocaba pedir', 'a'] : bono(r.cuenta) || ['', '']; return [esc(r.cuenta), esc(corta(r.sugerencia || r.ultima_nota, 100)), g[0], g[1], `#/cuentas/seguimiento/${enc(claveDe(D, r))}`]; }) },
     tareas: { enlace: sem.length > 3 ? `Ver las ${sem.length}` : T.length ? 'Ver todas' : '', ir: '#/tareas', vacio: 'Nada vence en estos siete días.', filas: sem.slice(0, 3).map(fila) },
     anio: anio(D, p, true), salud: (({ cuenta, vacio, filas }) => ({ cuenta, vacio, filas: filas.map(([t, s, , ir]) => [t, s, ir]) }))(salud(D, [p], voz)) };
 }

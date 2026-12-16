@@ -2,6 +2,7 @@
 // name and figure is made up: the accounts are the ones of the canvas sample. The day is Wednesday 16 December 2026.
 export const HOY = '2026-12-16', LUNES = '2026-12-14';
 export const REP = { admin: false, dueno: false, persona: 'José Luis', nombre: 'José Luis' }, DIR = { admin: true, dueno: true, persona: null, nombre: 'Tito Alba' };
+const CLIENTES = ['Hotel Piedra Viva', 'Fonda Ámbar', 'Rosa de Sal', 'Vinoteca Salto', 'Bar Mezquite', 'Casa Olmo', 'Norvin'];
 const IVA = 1.4674, bruto = (n) => Math.round(n * IVA);      // Zoho totals carry taxes; the app shows them without
 const ms = (dia) => Date.parse(dia + 'T18:00:00Z');
 
@@ -10,9 +11,11 @@ const sem = (semana, persona, contactos, meta, mas = {}) => ({ semana, persona, 
 const con = (id, persona, fecha, cuenta, mas = {}) => ({ id, persona, fecha, zona: '', cuenta, tipo: 'Restaurante', distribuidor: '', actividad: 'Seguimiento', medio: 'Presencial', etapa: 'Compra regular', contacto: '', telefono: '',
   muestras: '', resultado: 'Pidieron la lista de precios.', siguiente_paso: 'Llamar', proximo: '2026-12-22', pedido: '', origen: 'hoja', minutos: 0, botellas_mes: 0, registrado: fecha + 'T20:00:00Z', en_hoja: true, semana: '', ...mas });
 const seg = (cuenta, persona, proximo, mas = {}) => { const d = Math.round((Date.parse(HOY) - Date.parse(proximo)) / 864e5);
-  return { cuenta, persona, ultimo_contacto: '2026-12-01', dias_sin_contacto: 15, proximo, dias_vencido: Math.max(0, d), estado: d > 0 ? 'vencida' : 'al día', etapa: 'Compra regular', ultima_nota: '', de_archivo: false, sugerencia: '', pausa: false, ...mas }; };
+  return { cuenta, persona, cliente: CLIENTES.includes(cuenta) ? cuenta : '', ultimo_contacto: '2026-12-01', dias_sin_contacto: 15, proximo, dias_vencido: Math.max(0, d), estado: !proximo ? 'sin fecha' : d > 0 ? 'vencida' : 'al día', etapa: 'Compra regular', ultima_nota: '', de_archivo: false, sugerencia: '', pausa: '', ...mas }; };
 const ord = (fecha, vendedor, cliente, neto, n) => ({ fecha, semana: '', orden: `SO-${n}`, cliente, vendedor, total: bruto(neto), facturacion: 'Facturado', pago: 'Pagado' });
 const fac = (cliente, vendedor, saldo, dias) => ({ fecha: '2026-08-01', vence: '2026-08-31', factura: `F-${saldo}`, cliente, saldo, vendedor, pronostico: 0, comentario: '', dias, conciliar: false });
+const cli = (cliente, vendedor, actual, pasado, cada_dias, ultima_factura, mas = {}) => ({ cliente, vendedor, antepasado: Math.round(pasado * .8), pasado, pasado_mp: pasado, actual, cambio_pct: pasado ? Math.round((actual - pasado) / pasado * 1000) / 10 : null, ultima_factura,
+  pedidos_12m: cada_dias ? Math.round(365 / cada_dias) : 1, cada_dias, dias_sin_pedir: 10, ritmo: 'Al corriente', ...mas });
 const tar = (id, persona, vence, titulo, mas = {}) => ({ id, persona, titulo, detalle: '', cuenta: '', lote: '', vence, estado: 'pendiente', nota: '', hecha_fecha: '', hecha_por: '', creada_por: 'Eric', creada: '2026-12-11', lead: '', prioridad: 'Normal', ...mas });
 
 export function modelo(yo = DIR) {
@@ -26,12 +29,15 @@ export function modelo(yo = DIR) {
     con(5, 'Carlos', '2026-12-15', 'Bistró Lumbre, Roma Norte', { resultado: 'Quieren el Chenin Blanc por copa desde enero. Cata el 22.', origen: 'app' }),
     con(6, 'Carlos', '2026-12-15', 'Norvin, Monterrey', { medio: 'Llamada', resultado: 'Acepta la cata para restaurantes en enero; propone el 21.', origen: 'app' }),
     con(7, 'Carlos', '2026-12-14', 'Casa Olmo'), con(8, 'Daniel', '2026-12-15', 'Ópalo Polanco', { medio: 'WhatsApp' }), con(9, 'Daniel', '2026-12-14', 'Ópalo Condesa'),
-    con(10, 'José Luis', '2026-12-03', 'Hotel Faro Azul', { actividad: 'Capacitación' })];
+    con(10, 'José Luis', '2026-12-03', 'Hotel Faro Azul', { actividad: 'Capacitación' }),
+    con(11, 'José Luis', '2026-11-30', 'Hotel Piedra Viva', { resultado: 'Con Mariana y el chef. Quieren un tinto con más cuerpo; pidieron muestras.', proximo: '2026-11-26', siguiente_paso: 'Llevar muestras' }),
+    con(12, 'José Luis', '2026-11-18', 'Hotel Piedra Viva', { medio: 'WhatsApp', resultado: 'Confirmó que el Rosado se vende bien en la terraza.', proximo: '2026-11-30' }),
+    con(13, 'José Luis', '2026-11-10', 'Hotel Piedra Viva', { medio: 'Llamada', resultado: 'Pidió la lista de precios.', proximo: '2026-11-14' })];
   const seguimiento = [
     seg('Hotel Piedra Viva', 'José Luis', '2026-11-26', { sugerencia: 'Llevar muestras del Tempranillo Gran Reserva.' }), seg('Hostal Cuatro Vientos', 'José Luis', '2026-12-12'),
     seg('La Mezcalera del Jardín', 'José Luis', HOY, { sugerencia: 'Confirmar fecha de la cata con el equipo de piso.' }), seg('Vinoteca Salto', 'José Luis', HOY, { ultima_nota: 'Ofrecer el resurtido antes de Navidad.' }),
     seg('Rosa de Sal', 'José Luis', HOY, { sugerencia: 'Agradecer el pedido y ofrecer la capacitación de enero.' }), seg('Fonda Ámbar', 'José Luis', HOY, { sugerencia: 'Llevar la lista de precios 2027.' }),
-    seg('Bar Mezquite', 'José Luis', '2026-12-17'), seg('Casa Olmo', 'Carlos', '2026-12-20'), seg('Norvin', 'Carlos', '2026-12-19'),
+    seg('Bar Mezquite', 'José Luis', '2026-12-17'), seg('Bistró Corredor', 'José Luis', '', { ultimo_contacto: LUNES, dias_sin_contacto: 2 }), seg('Casa Olmo', 'Carlos', '2026-12-20'), seg('Norvin', 'Carlos', '2026-12-19'),
     seg('Ópalo Polanco', 'Daniel', '2026-12-01'), seg('Ópalo Condesa', 'Daniel', '2026-12-03'), seg('Ópalo Roma', 'Daniel', '2026-12-05'), seg('Ópalo Coyoacán', 'Daniel', '2026-12-21')];
   const ordenes = [
     ord('2026-12-15', 'José Luis', 'Rosa de Sal', 13600, 1201), ord('2026-12-09', 'José Luis', 'Fonda Ámbar', 98700, 1190), ord('2026-12-10', 'Carlos', 'Casa Olmo', 121700, 1192), ord('2026-12-15', 'Carlos', 'Norvin', 0, 1202),
@@ -58,8 +64,14 @@ export function modelo(yo = DIR) {
     efectividad: [], calidad: [{ semana: '2026-12-07', persona: 'José Luis', puntos: 86, razones: [], contactos: 31, ajuste: null }, { semana: '2026-12-07', persona: 'Carlos', puntos: 93, razones: [], contactos: 29, ajuste: null }],
     pedidos: [{ vendedor: 'José Luis', ya_les_tocaba: [{ cliente: 'Vinoteca Salto', vendedor: 'José Luis', pedidos_12m: 4, total_12m: bruto(48000), dias_sin_pedir: 70, cada_dias: 45 }, { cliente: 'Café Arriero', vendedor: 'José Luis', pedidos_12m: 2, total_12m: bruto(15400), dias_sin_pedir: 95, cada_dias: 60 }] },
       { vendedor: 'Carlos', ya_les_tocaba: [{ cliente: 'Casa Olmo', vendedor: 'Carlos', pedidos_12m: 6, total_12m: bruto(129600), dias_sin_pedir: 50, cada_dias: 30 }] }, { vendedor: 'Tito', ya_les_tocaba: [] }],
-    clientes: [{ cliente: 'Hotel Piedra Viva', vendedor: 'José Luis', actual: 300000 }, { cliente: 'Fonda Ámbar', vendedor: 'José Luis', actual: 280000 }, { cliente: 'Rosa de Sal', vendedor: 'José Luis', actual: 260000 }, { cliente: 'Vinoteca Salto', vendedor: 'José Luis', actual: 250000 }, { cliente: 'Bar Mezquite', vendedor: 'José Luis', actual: 194600 },
-      { cliente: 'Casa Olmo', vendedor: 'Carlos', actual: 900000 }, { cliente: 'Norvin', vendedor: 'Carlos', actual: 816300 }],
+    clientes: [cli('Hotel Piedra Viva', 'José Luis', 300000, 246000, 25, '2026-12-02'), cli('Fonda Ámbar', 'José Luis', 280000, 0, 30, '2026-12-09', { ritmo: 'Nuevo', cambio_pct: null }), cli('Rosa de Sal', 'José Luis', 260000, 290000, 20, '2026-12-15'),
+      cli('Vinoteca Salto', 'José Luis', 250000, 240000, 45, '2026-10-07', { ritmo: 'Ya le tocaba', dias_sin_pedir: 70 }), cli('Bar Mezquite', 'José Luis', 194600, 300000, 0, '2026-08-01', { ritmo: 'Inactivo' }),
+      cli('Casa Olmo', 'Carlos', 900000, 700000, 30, '2026-12-10'), cli('Norvin', 'Carlos', 816300, 900000, 40, '2026-12-15'), cli('Lone Star Vinos', 'Tito', 412000, 0, 0, '2026-05-02', { ritmo: 'Nuevo', cambio_pct: null })],
+    directorio: [{ clave: 'hotel piedra viva', nombre: 'Hotel Piedra Viva', pais: 'México', zona: 'bajio', zona_nombre: 'Bajío', vendedor: 'José Luis', tipo: 'Hotel', contacto: 'Mariana Ruiz', puesto: 'compras', telefono: '415 555 0100', email: '', ciudad: 'San Miguel', estado: 'Guanajuato', notas: '', vendido: 300000, ritmo: 'Al corriente', dias_sin_pedir: 14, ultimo_contacto: '2026-11-30', pausa: '' },
+      { clave: 'casa olmo', nombre: 'Casa Olmo', pais: 'México', zona: 'centro', zona_nombre: 'Centro', vendedor: 'Carlos', tipo: 'Restaurante', contacto: 'Raúl <Peña>', puesto: 'sommelier', telefono: '55 5555 0142', email: 'raul@casaolmo.example', ciudad: 'CDMX', estado: 'CDMX', notas: '', vendido: 900000, ritmo: 'Al corriente', dias_sin_pedir: 6, ultimo_contacto: LUNES, pausa: '' }],
+    cobertura: [{ cliente: 'Hotel Piedra Viva', vendedor: 'José Luis', actual: 300000, cambio_pct: 22, ultimo_contacto: '2026-11-30', dias: 16, estado: 'amarillo', contacto_por: 'José Luis', ultima_nota: '', pausa: '' },
+      { cliente: 'Casa Olmo', vendedor: 'Carlos', actual: 900000, cambio_pct: 28.6, ultimo_contacto: LUNES, dias: 2, estado: 'verde', contacto_por: 'Carlos', ultima_nota: '', pausa: '' },
+      { cliente: 'Lone Star Vinos', vendedor: 'Tito', actual: 412000, cambio_pct: null, ultimo_contacto: null, dias: null, estado: 'sin registro', contacto_por: '', ultima_nota: '', pausa: '' }],
     cobranza: { fuente: 'Zoho', corte: HOY, gestiones: [], facturas: [fac('Bar Mezquite', 'José Luis', 21300, 120), fac('La Barra de Ana', 'José Luis', 15800, 101), fac('Hostal Cuatro Vientos', 'José Luis', 13000, 96), fac('Rosa de Sal', 'José Luis', 9000, 12),
       fac('Norvin', 'Carlos', 135900, 140)] },
     revision: [{ numero: 'SO-1188', fecha: '2026-12-08', cliente: 'Público en general', vendedor: 'José Luis', total: bruto(20000), motivo: 'Cliente genérico', estado: 'pendiente', tipo: '', cuenta: '', nota: '' },
@@ -71,5 +83,6 @@ export function modelo(yo = DIR) {
       { id: 2, nombre: 'Cierres de inicio de año', detalle: 'Vinos con poca existencia a precio de cierre.', aplica: '', inicio: '2027-01-05', fin: '2027-01-31', visible: 0, resumen: 'Carlos entrega la lista el 19.', avance: [] }],
     eventos: [{ id: 1, persona: 'José Luis', nombre: 'Cata para el piso de Casa Olmo', tipo: 'Cata o cena maridaje', fecha: '2026-12-22', estado: 'solicitado', costo: 3000, botellas: 6 }, { id: 2, persona: 'Carlos', nombre: 'Capacitación en Ópalo', tipo: 'Capacitación', fecha: '2027-01-12', estado: 'solicitado', costo: 0, botellas: 4 }],
     cierres: [], reglas: { plan_gente: [], evento_tope: 10000, botella_muestra: 200, aplica_ajuste: 'Carlos' }, sync: {}, lunes: { numeros: [], personas: {}, publicado: false }, meses: [], mes: [],
-    directorio: [], embudo: [], zonas: [], prospectos: [], copeo: [], cobertura: [], cuentas: [], encuestas: [], materiales: [], usa_envios: [], prosp_carlos: [], estrategia: [] };
+    embudo: [], zonas: [], prospectos: [], copeo: [{ persona: 'José Luis', cuenta: 'Hotel Piedra Viva', fecha: '2026-11-30', nota: 'Rosado por copa en la terraza', menciones: 2 }], cuentas: [],
+    encuestas: [{ token: 't1', cliente: 'Hotel Piedra Viva', clave: 'hotel piedra viva', persona: 'José Luis', creada: '2026-09-10', respuesta: 'contenta', comentario: 'Quisiéramos más capacitación al piso.', respondida: '2026-09-14' }], materiales: [], usa_envios: [], prosp_carlos: [], estrategia: [] };
 }

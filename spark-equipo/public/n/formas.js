@@ -3,9 +3,11 @@
 // the route and the body it saves with, and `valida` when a field alone cannot say what is wrong. ctx.arg: what was open
 // when the form was called (a task, a question). `marco` and `muestra`: its frame of the canvas and the values drawn there,
 // for the test that says the form is its frame.
-import { GENTE } from './num.js';
-import { camposFecha, fechaDe, pickDe, cuandos } from './forma.js';
-import { corta, pidio } from './vivo.js';
+import { GENTE, CASA } from './num.js';
+import { camposFecha, fechaDe, pickDe, cuandos, piezas, fechaLarga } from './forma.js';
+import { corta, pidio, esc, masDias } from './vivo.js';
+import { contacto_tel, contacto_comp, registrar_menu_tel, registrar_menu_comp, MEDIOS, QUEDO, ETAPAS } from './kit/fv.js';
+import { cuentaDe, norm, menuRegistrar, enHoja } from './cuentas.js';
 
 const tareaDe = (D, ctx) => (D.tareas || []).find((t) => t.id === Number(ctx.arg)) || null, preguntaDe = (D, ctx) => (D.preguntas || []).find((q) => `p${q.id}` === ctx.arg) || null;
 const cuentasDe = (D) => [...new Set([...(D.seguimiento || []).map((r) => r.cuenta), ...(D.clientes || []).map((c) => c.cliente)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
@@ -16,7 +18,53 @@ const camposTarea = (D, v) => [{ k: 'persona', tipo: 'seg', t: 'De quién es', o
 const cuerpoTarea = (v, D) => ({ persona: v.persona, vence: fechaDe(D.hoy, v.cuando, v.cuando_f), titulo: v.titulo.trim(), cuenta: v.cuenta.trim(), detalle: v.detalle.trim(), lote: v.lote.trim(), prioridad: v.prioridad });
 const falta = (D, v, k) => (v[k] === 'Otra fecha' && !v[`${k}_f`] ? { [`${k}_f`]: 'Elige la fecha.' } : null);
 
+// ---------------- Registrar contacto: the one form with a layout of its own (kit/fv.js: contacto_tel, contacto_comp) ----------------
+const ACTIVIDADES = ['Seguimiento', 'Prospección', 'Cata / prueba de vino', 'Capacitación', 'Visita del cliente a la bodega', 'Detalle o Magnum', 'Cobranza', 'Entrega', 'Evento', 'Presencia de marca'];
+const A_MEDIO = { WhatsApp: 'WhatsApp', Llamada: 'Llamada', Visita: 'Presencial', Correo: 'Correo' }, DE_MEDIO = { whatsapp: 'WhatsApp', llamada: 'Llamada', presencial: 'Visita', correo: 'Correo' };
+// The minutes the worker counts when none are given (src/calc.js: MINUTOS), said in the form.
+const ESTIMADO = { Visita: ['60', 'Si lo dejas vacío, Spark pone 60 min por una visita.'], Llamada: ['10', 'Si lo dejas vacío, Spark pone 10 min por una llamada.'], WhatsApp: ['5', 'Si lo dejas vacío, Spark pone 5 min por un mensaje.'], Correo: ['5', 'Si lo dejas vacío, Spark pone 5 min por un mensaje.'] };
+const proximos = (hoy) => { const C = cuandos(hoy); return [C[0], C[1], C[2], ['En dos semanas', masDias(hoy, 14)], C[3], ['Cerrar la cuenta', '']]; };
+const suyas = (D) => (D.seguimiento || []).filter((r) => D.yo.admin || r.persona === D.yo.persona);      // the accounts this person may register a contact with
+const NOMBRES = [...GENTE, 'Tito · casa'], personaDe = (n) => (n === 'Tito · casa' ? CASA : n);
+// The way this person usually makes contact, to start from: the most frequent of their last thirty.
+const suMedio = (D, p) => { const n = {}; for (const c of (D.contactos || []).filter((x) => x.persona === p).slice(0, 30)) { const m = DE_MEDIO[String(c.medio || '').toLowerCase()]; if (m) n[m] = (n[m] || 0) + 1; } return Object.entries(n).sort((a, b) => b[1] - a[1]).map(([m]) => m)[0] || 'WhatsApp'; };
+const contacto = { lugar: '#/cuentas/seguimiento', marco: 'f_p_reg', muestraDe: 'rep', muestraCtx: { arg: 'Hotel%20Piedra%20Viva', hora: '11:40' },
+  muestra: { medio: 'WhatsApp', quedo: 'Quiere muestra o cata', nota: 'Mariana confirma la cata el viernes con el chef. Llevo Tempranillo Gran Reserva y Tinto Joven Syrah.', proximo: 'Viernes 18', sigue: 'Cata con el chef: llevar 2 tintos' },
+  inicial: (D, ctx) => { const s = cuentaDe(D, ctx.arg ? decodeURIComponent(ctx.arg) : ''), p = s ? s.persona : D.yo.admin ? (GENTE.includes(ctx.persona) ? ctx.persona : GENTE[0]) : D.yo.persona;
+    return { persona: p === CASA ? 'Tito · casa' : p, cuenta: s ? s.cuenta : '', fecha: D.hoy, cambia: false, medio: suMedio(D, p), quedo: '', nota: '', proximo: '', proximo_f: '', sigue: '', mas: false, actividad: 'Seguimiento', etapa: 'Sin cambio', botellas: '', minutos: '',
+      pausa: s && s.pausa ? 'Sí, hasta que paguen' : 'No', pausada: !!(s && s.pausa) }; },
+  arma: (D, ctx, v) => { const s = cuentaDe(D, ctx.arg ? decodeURIComponent(ctx.arg) : ''), yo = D.yo, P = proximos(D.hoy), su = yo.admin ? 'su' : 'tu';
+    const extra = [...(yo.admin ? [{ k: 'persona', tipo: 'select', t: 'A nombre de', ops: NOMBRES, movil: true }] : []), ...(s ? [] : [{ k: 'cuenta', tipo: 'buscar', t: 'Cuenta', ph: 'Buscar la cuenta', lista: [...new Set(suyas(D).map((r) => r.cuenta))].sort((a, b) => a.localeCompare(b, 'es')) }]),
+      ...(v.cambia ? [{ k: 'fecha', tipo: 'fecha', t: 'Cuándo fue', max: D.hoy }] : [])], otra = v.proximo === 'Otra fecha' ? [{ k: 'proximo_f', tipo: 'fecha', t: 'Fecha del próximo contacto', min: D.hoy }] : [];
+    const d = (comp, errores) => ({ titulo: 'Registrar contacto', cuenta: s ? esc(s.cuenta) : 'Registrar contacto', vivo: true, error: errores._ ? (errores._ === 'red' ? 'red' : esc(errores._)) : '',
+      antes: piezas({ campos: extra.filter((c) => !(comp && c.k === 'persona')) }, v, errores, comp).join('\n') + (extra.length ? '\n' : ''), cuando: v.fecha === D.hoy ? `Hoy, ${ctx.hora || ''}`.replace(/, $/, '') : fechaLarga(v.fecha), medio: v.medio, quedo: v.quedo, nota: esc(v.nota), falta: esc(errores.nota || ''),
+      proximos: P.map(([t]) => t), proximo: v.proximo, otra: otra.length ? '\n' + piezas({ campos: otra }, v, errores, comp).join('') : '', pista: `Sin fecha, este contacto cuenta contra ${su} CRM de la semana.`, sigue: esc(v.sigue),
+      mas: v.mas ? { actividad: v.actividad, actividades: ACTIVIDADES, etapa: v.etapa, botellas: esc(v.botellas), minutos: esc(v.minutos), pausa: v.pausa, estimado: ESTIMADO[v.medio] || ESTIMADO.WhatsApp } : null,
+      pie: enHoja(D, personaDe(v.persona), false) || 'La cuenta de la casa no lleva hoja de Drive: queda en Spark.', persona: yo.admin ? v.persona : '', personas: NOMBRES });
+    return { principal: 'Guardar', hoja: (vv, errores) => contacto_tel(d(false, errores))[1], panel: (vv, errores) => contacto_comp(d(true, errores)),
+      campos: [...extra, { k: 'medio', tipo: 'seg', t: 'Cómo', ops: MEDIOS }, { k: 'quedo', tipo: 'seg', t: 'Cómo quedó', ops: QUEDO, opc: true }, { k: 'nota', tipo: 'area', t: 'Qué pasó', libre: true }, { k: 'proximo', tipo: 'seg', t: 'Próximo contacto', ops: P.map(([t]) => t), opc: true },
+        ...otra, { k: 'sigue', tipo: 'texto', t: 'Qué sigue', opc: true }, ...(v.mas ? [{ k: 'actividad', tipo: 'select', t: 'Qué fue', ops: ACTIVIDADES }, { k: 'etapa', tipo: 'seg', t: 'Etapa de la cuenta', ops: ETAPAS }, { k: 'botellas', tipo: 'numero', t: 'Botellas', opc: true },
+          { k: 'minutos', tipo: 'numero', t: 'Minutos', opc: true }, { k: 'pausa', tipo: 'seg', t: 'Envíos pausados por cobranza', ops: ['No', 'Sí, hasta que paguen'] }] : [])] }; },
+  // the two things only this form has: the link that lets the day of the contact be changed, and the fold of the details
+  toca: (b, t, fo) => { if (t === 'cambiar') { fo.v.cambia = true; return 'pinta'; } if (/^(Más detalles|Menos detalles)/.test(t)) { fo.v.mas = !fo.v.mas; return 'pinta'; } return ''; },
+  valida: (v, D, ctx) => { const E = {}, s = cuentaDe(D, ctx.arg ? decodeURIComponent(ctx.arg) : '');
+    if (!v.quedo && !v.nota.trim()) E.nota = 'Elige cómo quedó o escribe qué pasó.';
+    if (!s && v.cuenta.trim() && !suyas(D).some((r) => norm(r.cuenta) === norm(v.cuenta))) E.cuenta = 'Elige una cuenta de la lista. Si es nueva, dala de alta primero.';
+    if (v.proximo === 'Otra fecha' && !v.proximo_f) E.proximo_f = 'Elige la fecha.';
+    return E; },
+  guarda: (v, D, ctx) => { const s = cuentaDe(D, ctx.arg ? decodeURIComponent(ctx.arg) : ''), P = proximos(D.hoy), cierra = v.proximo === 'Cerrar la cuenta', prox = cierra ? '' : (P.find(([t]) => t === v.proximo) || [])[1] || (v.proximo === 'Otra fecha' ? v.proximo_f : '');
+    return ['actividad', { persona: personaDe(v.persona), cuenta: s ? s.cuenta : (suyas(D).find((r) => norm(r.cuenta) === norm(v.cuenta)) || { cuenta: v.cuenta.trim() }).cuenta, fecha: v.fecha, medio: A_MEDIO[v.medio] || v.medio, actividad: v.actividad, resultado: [v.quedo, v.nota.trim()].filter(Boolean).join('. ').replace(/\.\.$/, '.'),
+      siguiente_paso: cierra ? `Cerrado${v.sigue.trim() ? `: ${v.sigue.trim()}` : ''}` : v.sigue.trim(), proximo: prox,
+      etapa: v.etapa === 'Sin cambio' ? '' : v.etapa, minutos: v.minutos, botellas_mes: v.botellas, pausa: v.pausa !== 'No' && !v.pausada ? 'si' : v.pausa === 'No' && v.pausada ? 'no' : '' }]; } };
+
+// What the plus opens: not a form but the way into them. A sheet on the phone; on the computer a menu under the button.
+const recientes = () => { try { return JSON.parse(localStorage.getItem('spark.recientes') || '[]'); } catch (e) { return []; } };
+const registrar = { menu: true, inicial: () => ({ busca: '' }),
+  arma: (D, ctx, v) => { const d = menuRegistrar(D, v.busca, recientes());
+    return { campos: [], principal: '', hoja: () => registrar_menu_tel({ ...d, bajo: D.yo.admin ? 60 : 120 })[1], flota: () => registrar_menu_comp({ ...d, derecha: 24 }) }; } };
+
 export const FORMAS = {
+  registrar, contacto,
   // ---------------- Tareas (only Dirección hands them out) ----------------
   tarea: { lugar: '#/tareas', admin: true, marco: 'e_p_f_tarea', muestra: { persona: 'José Luis', cuando: 'Viernes 18', titulo: 'Enviar cotización a Casa Olmo', cuenta: 'Casa Olmo', detalle: '', prioridad: 'Normal', lote: '' },
     inicial: (D, ctx) => ({ persona: ctx.persona || GENTE[0], cuando: cuandos(D.hoy)[1][0], cuando_f: '', titulo: ctx.titulo || '', cuenta: ctx.cuenta || '', detalle: ctx.detalle || '', prioridad: 'Normal', lote: ctx.lote || '' }),

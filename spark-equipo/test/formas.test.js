@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { modelo, DIR, HOY } from './modelo.js';
+import { modelo, DIR, REP, HOY } from './modelo.js';
 import { PHONES } from '../public/n/kit/marcos.js';
 import { FORMAS } from '../public/n/formas.js';
 import { cuandos, fechaDe, pickDe, hojaTel, panelComp, abreForma, falta } from '../public/n/forma.js';
@@ -10,12 +10,12 @@ import { cuandos, fechaDe, pickDe, hojaTel, panelComp, abreForma, falta } from '
 const NO_ES_CIERTO = [['Le llega a su Inicio y a su correo.', 'Le llega a su Inicio.']];      // Spark sends the team no mail
 const limpio = (h) => h.replace(/\b(id|for)="c\d+"/g, '$1="c"').replace(/ data-campo="[\w_]+"/g, '');
 test('each form with a frame draws that frame', () => {
-  const D = modelo(DIR); let n = 0;
+  let n = 0;
   for (const [id, def] of Object.entries(FORMAS)) { if (!def.marco) continue; n++;
     let marco = limpio(PHONES[def.marco]()[1]); for (const [a, b] of NO_ES_CIERTO) marco = marco.replace(a, b);
-    const v = { ...def.inicial(D, {}), ...def.muestra };
-    assert.equal(limpio(hojaTel(def.arma(D, {}, v), v)), marco, `${id} is not ${def.marco}`); }
-  assert.ok(n >= 2);
+    const D = modelo(def.muestraDe === 'rep' ? REP : DIR), ctx = def.muestraCtx || {}, v = { ...def.inicial(D, ctx), ...def.muestra };
+    assert.equal(limpio(hojaTel(def.arma(D, ctx, v), v)), marco, `${id} is not ${def.marco}`); }
+  assert.ok(n >= 3);
 });
 
 test('the quick picks of a date follow the week', () => {

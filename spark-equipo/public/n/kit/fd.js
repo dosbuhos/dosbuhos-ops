@@ -140,44 +140,6 @@ export function inicio(e0 = false, vista = 'semana') {
   return pg('Inicio de Dirección, final', 'Inicio', b, split(urg + team, feed + '<div style="height: 16px;"></div>' + promo));
 }
 
-export function seguimiento() {
-  const b = band('Cuentas', CT, 'Seguimiento', [d_stat('Cuentas del equipo', '75', 'José Luis 26 · Carlos 31 · Daniel 18.'), d_stat('Vencidas', '7', 'La semana pasada: 4. La más atrasada: 9 días.', undefined, undefined, undefined, undefined, 'r'), d_stat('Sin próxima fecha', '5', 'Cuentan para la regla del lunes.', undefined, undefined, undefined, undefined, 'a'), d_stat('En juego en las vencidas', '$43,500', 'Pedidos que tocan antes de un mes en 4 de las 7. De las otras 3, 2 aún no compran y 1 compra por Ópalo.', undefined, undefined, undefined, undefined, 'a'), d_stat('Seguimientos a tiempo', '86%', 'En diciembre. Noviembre: 79%.', 86)]);
-  const f = filt([people(), status_tabs([['Vencidas', 7, 'r'], ['Al día', 63, 'g'], ['Sin fecha', 5, 'a'], ['Principales', 15, 'n'], ['Todas', 75, 'n']], 'Vencidas')]);
-  const R = [['Hotel Piedra Viva', 'José Luis', 'Catalogado', 'hace 16 días · Visita', 'Llevar muestras del Tempranillo Gran Reserva.', '9 días', true, '~$14,800', 'hacia el 27 dic'], ['Taquería Bruma', 'Daniel', 'Contacto inicial', 'hace 14 días · WhatsApp', 'Mandar la carta de vinos sugerida.', '7 días', false, '', 'aún no compra'], ['Cantina Los Arcos', 'José Luis', 'Compra regular', 'hace 12 días · Visita', 'Confirmar el Rosado para Navidad.', '4 días', false, '~$8,200', 'hacia el 4 ene'], ['Café Mareas', 'Daniel', 'En proceso', 'hace 5 días · WhatsApp', 'Volver a intentar; no contestó.', '3 días', false, '', 'aún no compra'], ['Comedor Arena', 'Daniel', 'Catalogado', 'hace 11 días · Llamada', 'Revisar por qué Ópalo no ha resurtido.', '2 días', false, '', 'compra por Ópalo'], ['Hacienda Tres Cruces', 'José Luis', 'Compra regular', 'hace 8 días · Llamada', 'Cerrar el vino de la boda del 9 de enero.', '1 día', false, '~$10,700', 'hacia el 29 dic'], ['Mesón Tula, Condesa', 'Carlos', 'Catalogado', 'hace 9 días · Llamada', 'Enviar cotización de Chenin Blanc por caja.', '1 día', false, '~$9,800', 'ya le tocaba']];
-  const al = ['left', 'left', 'left', 'left', 'right', 'left'];
-  const rows = R.map(([a, p, e, u, s, d, sel, v, w]) => tr([nm(a, e), nw(p), mut(u), s, (v ? num(v) : '') + `<div style="font-size: 13px; color: ${(w === 'ya le tocaba') ? AMB : MUTED}; white-space: nowrap;">${w}</div>`, chip('Vencida ' + d, 'r')], al, sel));
-  const left = f + hint('La más atrasada primero. El próximo pedido sale de su ritmo y de su pedido promedio.') + table(['Cuenta', 'Vendedor', 'Último contacto', 'Siguiente paso', 'Próximo pedido', 'Próximo contacto'], rows, al);
-  function ev(m, t) {
-    return `<li style="padding: 9px 0; border-bottom: 1px solid ${RULE};"><p style="font-size: 13px; color: ${MUTED};">${m}</p><p style="font-size: 14.5px;">${t}`
-    + `</p></li>`;
-  }
-  const right = card(`<div style="display: flex; justify-content: space-between; gap: 8px;"><div><p style="font-size: 13px; color: ${MUTED}`
-    + `; font-weight: 650;">José Luis · San Miguel</p>\n<h2 style="font-family: ${SERIF}`
-    + `; font-weight: 500; font-size: 26px; line-height: 1.1;">Hotel Piedra Viva</h2>\n<p style="font-size: 14px; color: ${MUTED}`
-    + `;">Mariana Ruiz, compras · 415 555 0100</p>\n<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;">${chip('Catalogado', 'n')}`
-    + `${chip('Copeo: Rosado', 'acc')}${chip('Encuesta: le toca', 'a')}</div></div>${icon_btn('x', 'Cerrar', undefined, INK)}</div>\n`
-    + `${acts([['WhatsApp', 'wa'], ['Llamar', 'tel']], ['Registrar contacto', 'plus'])}\n<div style="padding: 12px 14px; border-radius: 12px; background: `
-    + `${REDT}; border: 1px solid ${REDL}`
-    + `;"><div style="display: flex; justify-content: space-between; gap: 8px;"><span style="font-size: 13px; font-weight: 700; color: ${RED}`
-    + `;">Siguiente paso</span>${chip('Vencido desde el 7 dic', 'r')}`
-    + `</div>\n<p style="margin-top: 6px; font-weight: 600;">Llevar muestras del Tempranillo Gran Reserva para la carta de invierno.</p></div>\n<div style="padding: 10px 14px; border-radius: 12px; background: `
-    + `${GRNT}; border: 1px solid ${GRNL}; display: flex; gap: 10px; align-items: flex-start;">${ic('sparkle', 20, GRN)}`
-    + `<p style="font-size: 14.5px;"><b>Bonificación 8%:</b> ya la ganó este trimestre.</p></div>\n<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; border-top: 1px solid `
-    + `${RULE}; border-bottom: 1px solid ${RULE}; padding: 12px 0;">\n<div><p style="font-size: 12.5px; color: ${MUTED}`
-    + `; font-weight: 600;">Venta 2026</p><p class="num" style="font-size: 19px; font-weight: 700;">$186,400</p><p style="font-size: 12.5px; color: ${GRN}`
-    + `; font-weight: 650;">+22% contra 2025</p></div>\n<div><p style="font-size: 12.5px; color: ${MUTED}`
-    + `; font-weight: 600;">Último pedido</p><p class="num" style="font-size: 19px; font-weight: 700;">$14,800</p><p style="font-size: 12.5px; color: `
-    + `${MUTED};">2 dic</p></div>\n<div><p style="font-size: 12.5px; color: ${MUTED}`
-    + `; font-weight: 600;">Próximo pedido</p><p class="num" style="font-size: 19px; font-weight: 700;">~$14,800</p><p style="font-size: 12.5px; color: `
-    + `${MUTED};">hacia el 27 dic · pide cada 25 días</p></div></div>\n<div>${h2('Historial')}<ul style="list-style: none; padding: 0; margin: 4px 0 0;">\n`
-    + `${ev('2 dic · Pedido · Zoho', '$14,800: 24 Chenin Blanc y 12 Rosado.')}\n`
-    + `${ev('30 nov · Visita · José Luis', 'Quieren un tinto con más cuerpo para el menú de invierno; pidieron muestras.')}\n`
-    + `${ev('14 sep · Encuesta · Dirección', 'Contenta. "Quisiéramos más capacitación al piso."')}</ul>${lnk('Ver los 14 contactos')}`
-    + `</div>\n<div style="display: flex; flex-wrap: wrap; gap: 4px 18px;">${lnk('Ver su directorio')}${lnk('Cómo va la cuenta')}`
-    + `${lnk('Hacerle una tarea a José Luis')}</div>`);
-  return pg('Seguimiento con la ficha abierta, final', 'Cuentas', b, split(left, right));
-}
-
 export function como_va() {
   const b = band('Cuentas', CT, 'Cómo va cada una', [d_stat('Venta 2026 de las cuentas', '$3,000,900', '+14% contra 2025 a la misma fecha ($2,636,600).', undefined, undefined, undefined, undefined, 'g'), d_stat('Clientes activos', '58 <span style="font-size: 17px; color: #c9c4b7;">de 75</span>', 'Pidieron en los últimos 90 días.', 77), d_stat('Clientes nuevos en diciembre', '2', 'En el año: 7, y 5 ya volvieron a pedir (71%).'), d_stat('Pedido promedio', '$10,200', '23 pedidos en diciembre. Noviembre: $9,400.'), d_stat('Sirven por copa', '14 <span style="font-size: 17px; color: #c9c4b7;">de 20</span>', 'Iniciativa de copeo: meta al 31 de marzo. 2 por confirmar.', 70)]);
   const perd = urg_block('Pérdidas críticas', 3, [t_item('Mesón Tula, Condesa · Carlos', '$119,600 a $88,500. Ya le tocaba pedir: 44 días.', chip('−$31,100', 'r'), undefined, REDL), t_item('Cantina Los Arcos · José Luis', '$149,600 a $122,700. Pide menos Rosado desde septiembre.', chip('−$26,900', 'r'), undefined, REDL), t_item('Vinoteca Salto · José Luis', '$71,300 a $52,900. Sin pedido en 40 días.', chip('−$18,400', 'r'), undefined, REDL)]);

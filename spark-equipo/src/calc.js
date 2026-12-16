@@ -425,6 +425,8 @@ export function build({ activity, orders, invoices, alias, zonasCfg, prospectos,
       vendido: c.actual, ritmo: c.ritmo, dias_sin_pedir: c.dias_sin_pedir, ultimo_contacto: notas[0] ? notas[0].fecha : '' };
   });
 
+  // The Zoho client behind each CRM account, when there is one: the new app shows its sales, orders and balance on the account's card.
+  for (const s of seguimiento) { const k = clientes.find((x) => x.vendedor === s.persona && match(s.cuenta, x.cliente)) || clientes.find((x) => match(s.cuenta, x.cliente)); s.cliente = k ? k.cliente : ''; }
   // ---- Pipeline: where each account stands, from the stage on its latest CRM entry ----
   const FASES = ['Contacto inicial', 'En proceso', 'Catalogado', 'Compra regular'];
   const embudo = PERSONAS.map((v) => ({ persona: v, fases: FASES.map((f) => { const L = seguimiento.filter((r) => r.persona === v && r.estado !== 'cerrada' && r.etapa === f); return { fase: f, n: L.length, cuentas: L.map((r) => r.cuenta) }; }),
