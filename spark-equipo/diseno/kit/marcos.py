@@ -1,6 +1,6 @@
 # Every app screen drawn on the canvas, by frame name: f_ is the approved Final round, e_ the stage 0 round that completes
 # it (an e_ frame replaces the f_ frame of the same screen). _p_ frames are the phone, _d_ frames the computer.
-import fp2, fd2, fd, fe, fq, fc, ff, fs, fv, fw
+import fp2, fd2, fd, fe, fq, fc, ff, fs, fv, fw, fx
 
 PHONES = {
     'f_p_inicio': lambda: fp2.inicio(), 'f_p_inicio_ok': lambda: fp2.inicio(clear=True), 'f_p_menu': lambda: fp2.menu(),
@@ -10,15 +10,15 @@ PHONES = {
     'f_p_comova': lambda: fp2.como_va(), 'f_p_directorio': lambda: fw.directorio_tel(), 'f_p_ventas': lambda: fp2.ventas(), 'f_p_kpis': lambda: fp2.kpis(),
     'f_p_recursos': lambda: fp2.recursos(), 'f_p_buzon': lambda: fv.buzon_tel(),
     'f_p_dir_inicio': lambda: fp2.dir_inicio(), 'f_p_dir_menu': lambda: fp2.menu('dir'), 'f_p_lead': lambda: fp2.lead_nuevo(),
-    'f_p_viene': lambda: fp2.viene(), 'f_p_dir_regmenu': lambda: fv.registrar_menu_tel(fv.REGMENU_TEL_DIR),
+    'f_p_viene': lambda: fx.viene_tel(), 'f_p_dir_regmenu': lambda: fv.registrar_menu_tel(fv.REGMENU_TEL_DIR),
     # stage 0 (e_): new versions wait on the canvas page 'Etapa 0' until Eric approves them
     'e_p_inicio': lambda: fv.inicio_tel(), 'e_p_inicio_ok': lambda: fv.inicio_tel(fv.INICIO_TEL_OK), 'e_p_comova': lambda: fw.comova_tel(),
-    'e_p_ventas': lambda: fp2.ventas(e0=True), 'e_p_kpis': lambda: fp2.kpis(e0=True), 'e_p_efect': lambda: fe.p_efect(),
+    'e_p_ventas': lambda: fx.ventas_tel(), 'e_p_kpis': lambda: fx.kpis_tel(), 'e_p_efect': lambda: fx.efect_tel(),
     'e_p_dir_inicio': lambda: fv.inicio_dir_tel(), 'e_p_dir_inicio_anio': lambda: fv.inicio_dir_tel(fv.INICIO_DIR_TEL_ANIO), 'e_p_menu': lambda: fp2.menu(e0=True),
-    'e_p_cobranza': lambda: fw.cobranza_tel(), 'e_p_semanas': fq.semanas, 'e_p_confirmar': fq.confirmar,
+    'e_p_cobranza': lambda: fw.cobranza_tel(), 'e_p_semanas': lambda: fx.semanas_tel(), 'e_p_confirmar': lambda: fx.confirmar_tel(),
     'e_p_dir_leads': fq.dir_leads, 'e_p_lead_ficha': fq.lead_ficha, 'e_p_zonas': fq.zonas, 'e_p_dir_zonas': fq.dir_zonas, 'e_p_dir_usa': fq.dir_usa,
     'e_p_distrib': fq.distribuidores, 'e_p_prosp_ficha': fq.prospecto_ficha,
-    'e_p_eventos': fq.eventos, 'e_p_estrategia': fq.estrategia, 'e_p_dir_lunes': fq.dir_lunes, 'e_p_dir_plan': fq.dir_plan, 'e_p_dir_viene': fq.dir_viene,
+    'e_p_eventos': fq.eventos, 'e_p_estrategia': fq.estrategia, 'e_p_dir_lunes': fq.dir_lunes, 'e_p_dir_plan': fq.dir_plan, 'e_p_dir_viene': lambda: fx.viene_tel(fx.VIENE_TEL_DIR),
     'e_p_f_reasignar': ff.reasignar, 'e_p_f_tiempo': ff.tiempo, 'e_p_f_confirmar': ff.confirmar, 'e_p_f_verificar': ff.verificar, 'e_p_f_cuenta_nueva': ff.cuenta_nueva, 'e_p_f_cuenta_editar': ff.cuenta_editar, 'e_p_f_cobro': ff.cobro, 'e_p_f_valor': ff.valor, 'e_p_f_encuesta': ff.encuesta, 'e_p_f_lead_tarea': ff.lead_tarea, 'e_p_f_lead_noaplica': ff.lead_noaplica, 'e_p_f_lead_contacte': ff.lead_contacte, 'e_p_f_tarea': ff.tarea, 'e_p_f_compromiso': ff.compromiso, 'e_p_f_compromiso_hecho': ff.compromiso_hecho, 'e_p_f_lunes_numero': ff.lunes_numero, 'e_p_f_meta': ff.meta, 'e_p_f_promo': ff.promo, 'e_p_f_promo_doc': ff.promo_doc, 'e_p_f_evento_pedir': ff.evento_pedir, 'e_p_f_evento_autorizar': ff.evento_autorizar, 'e_p_f_evento_no': ff.evento_no, 'e_p_f_evento_cerrar': ff.evento_cerrar, 'e_p_f_pregunta': ff.pregunta, 'e_p_f_material': ff.material, 'e_p_f_registrar_mas': lambda: fv.contacto_tel(fv.CONTACTO_TEL_MAS),
     'e_p_cobro_ficha': lambda: fw.cobro_ficha_tel(), 'e_p_dir_evento': fs.dir_evento, 'e_p_dir_ajustes': fs.dir_ajustes,
     'e_p_st_cargando': fs.st_cargando, 'e_p_st_vacio': fs.st_vacio, 'e_p_st_error': fs.st_error, 'e_p_st_sinsenal': fs.st_sinsenal, 'e_p_st_largo': fs.st_largo,
@@ -26,13 +26,13 @@ PHONES = {
 DESKS = {
     'f_d_inicio': fd2.inicio, 'f_d_tareas': lambda: fv.tareas_comp(), 'f_d_seg': lambda: fv.seguimiento_comp(), 'f_d_comova': fd2.como_va, 'f_d_directorio': lambda: fw.directorio_comp(),
     'f_d_cobranza': lambda: fw.cobranza_comp(), 'f_d_leads': fd2.leads, 'f_d_zonas': fd2.zonas, 'f_d_prospectos': fd2.prospectos, 'f_d_usa': fd2.usa, 'f_d_distrib': fd2.distribuidores,
-    'f_d_ventas': fd2.ventas, 'f_d_semanas': fd2.semanas, 'f_d_kpis': fd2.kpis, 'f_d_efect': fd2.efectividad, 'f_d_confirmar': fd2.confirmar,
+    'f_d_ventas': lambda: fx.ventas_comp(), 'f_d_semanas': lambda: fx.semanas_comp(), 'f_d_kpis': lambda: fx.kpis_comp(), 'f_d_efect': fd2.efectividad, 'f_d_confirmar': fd2.confirmar,
     'e_d_inicio': lambda: fv.inicio_comp(), 'e_d_inicio_anio': lambda: fv.inicio_comp(fv.INICIO_COMP_ANIO), 'e_d_comova': lambda: fw.comova_comp(),
-    'e_d_lunes': lambda: fd2.lunes(e0=True), 'e_d_efect': lambda: fd2.efectividad(e0=True),
-    'e_d_confirmar': lambda: fd2.confirmar(e0=True), 'e_d_recursos': fc.recursos, 'e_d_donde': fc.donde, 'e_d_premios': fc.premios, 'e_d_buzon': lambda: fv.buzon_comp(), 'e_d_ajustes': fc.ajustes,
+    'e_d_lunes': lambda: fd2.lunes(e0=True), 'e_d_efect': lambda: fx.efect_comp(),
+    'e_d_confirmar': lambda: fx.confirmar_comp(), 'e_d_recursos': fc.recursos, 'e_d_donde': fc.donde, 'e_d_premios': fc.premios, 'e_d_buzon': lambda: fv.buzon_comp(), 'e_d_ajustes': fc.ajustes,
     'e_d_regmenu': lambda: fv.regmenu_marco(), 'e_d_regpanel': lambda: fv.seguimiento_comp(fv.SEG_COMP_REG),
     'e_d_st_cargando': fs.d_st_cargando, 'e_d_st_vacio': fs.d_st_vacio, 'e_d_st_error': fs.d_st_error,
-    'f_d_viene_emb': fd2.viene_embudo, 'f_d_viene': fd2.lo_que_viene, 'f_d_lunes': fd2.lunes, 'f_d_plan': fd2.plan, 'f_d_eventos': fd2.eventos, 'f_d_estrategia': fd2.estrategia,
+    'f_d_viene_emb': lambda: fx.viene_comp(fx.VIENE_EMB_COMP), 'f_d_viene': lambda: fx.viene_comp(), 'f_d_lunes': fd2.lunes, 'f_d_plan': fd2.plan, 'f_d_eventos': fd2.eventos, 'f_d_estrategia': fd2.estrategia,
 }
 
 # What the live app calls and no frame draws: kept, like the frames, when the kit becomes JavaScript.
@@ -40,6 +40,6 @@ VIVOS = {'forma_comp': fv.forma_comp}
 
 # Run by convierte.py and never drawn: the data-driven screens fed what no frame of the canvas holds (lists with nothing in
 # them, a person without a goal), so every branch a live screen can take has been seen when the kit becomes JavaScript.
-ENSAYOS = [lambda: fv.ensayo(), lambda: fw.ensayo(), lambda: ff.select('a', 'b', False, '', ['a', 'b']), lambda: ff.date('a', 'b') + ff.text('a', 'b', 'c', True, 'd', 'email') + ff.area('a', 'b', 'c', True, 'd', 4, False) + ff.money('a', '1', '0', True, 'd')
+ENSAYOS = [lambda: fv.ensayo(), lambda: fw.ensayo(), lambda: fx.ensayo(), lambda: ff.select('a', 'b', False, '', ['a', 'b']), lambda: ff.date('a', 'b') + ff.text('a', 'b', 'c', True, 'd', 'email') + ff.area('a', 'b', 'c', True, 'd', 4, False) + ff.money('a', '1', '0', True, 'd')
            + ff.num('a', '1', 'u', 'p', True, 'd') + ff.file('a', 'n', True, 'd') + ff.search('a', 'p', 'v', True, 'd') + ff.seg('a', ['x', 'y'], 'x', True, 'h', 'e') + ff.box('a', 'r')
            + ff.form('a', 'b', 'c', 'd', ['e'], 'f', 'g', 'check', 'h', 10, 'i')[1]]

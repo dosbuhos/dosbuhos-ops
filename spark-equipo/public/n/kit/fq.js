@@ -2,11 +2,10 @@
 // by hand; change the kit and convert again.
 import * as py from './py.js';
 import * as mx from './mx.js';
-import { TILES, USA, WK, ZLBL, ZN, mini_mx, spark, tendencia, zmoney } from './fd2.js';
-import { AMBL, BR, CHEV, FIELD, REDL, p_band, p_bars, p_block, p_check, p_chips, p_count, p_foot, p_hero, p_hint, p_kv, p_link, p_row, p_sec, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, sbar, sheet_head } from './fl.js';
+import { TILES, USA, ZLBL, ZN, mini_mx, zmoney } from './fd2.js';
+import { AMBL, BR, CHEV, FIELD, REDL, p_band, p_block, p_check, p_chips, p_count, p_foot, p_hint, p_kv, p_link, p_row, p_sec, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, sbar, sheet_head } from './fl.js';
 import { meta } from './fp.js';
-import { VT } from './fp2.js';
-import { ACC, ACCT, AMB, AMBT, BAND, BANDMUTED, BANDTXT, CARD, GRN, GRNT, GROUND, INK, MUTED, RED, REDT, RULE, SERIF, arrows, btn, chip, ic } from './lib.js';
+import { ACC, ACCT, AMB, AMBT, BAND, BANDMUTED, BANDTXT, CARD, GRN, GROUND, INK, MUTED, RED, REDT, RULE, SERIF, arrows, btn, chip, ic } from './lib.js';
 import { lab, seg_btns } from './phone.js';
 
 export const PRT = ['Leads entrantes', 'Zonas y prospectos', 'Distribuidores'];
@@ -68,44 +67,6 @@ export function note_card(text, link) {
 
 export function rows(r = []) {
   return '<div style="padding: 2px 16px 0;">' + r.join('') + '</div>';
-}
-
-export function semanas() {
-  const band = p_band([p_title('14 al 20 dic', 'Semana', arrows('')), p_tabs(VT, 'Semanas y meses'), p_seg_dark(['Semana', 'Mes'], 'Semana'), p_stats(p_stat('Contactos', '14 de 30', 'Al miércoles el ritmo pide 18: te faltan 4. Vas en 4.7 al día y la meta es 6.', 47, 60, undefined, true) + p_stat('Vendido en la semana', '$22,300', '2 órdenes. La semana pasada: $40,800.') + p_stat('Trabajo registrado', '6 h de 24 h', 'Estimado: visita 1 h, llamada 10 min, mensaje 5 min.'), false)]);
-  const nivel = `<div style="padding: 14px 16px 0; display: flex; gap: 8px; align-items: flex-start;">${chip('Regular · en curso', 'a')}`
-    + `<span style="font-size: 13.5px; color: ${MUTED};">Verde: 30 contactos o más. Ámbar: de 15 a 29. Rojo: menos de 15.</span></div>`;
-  const que = p_sec('Qué hiciste', p_count('14 contactos · 11 cuentas'), p_bars([['Mensajes', 6], ['Visitas', 5], ['Llamadas', 3]], 6, '{}', 104, 28) + '<div style="margin-top: 10px;">' + p_kv('Prospección', '2') + p_kv('Catas, capacitaciones y eventos', '1') + p_kv('Cobranza', '1', undefined, false) + '</div>');
-  const [[trend, tk], tnote] = tendencia('José Luis');
-  const ten = p_sec('Tendencia, 16 semanas', chip(trend, tk), `<div style="margin-top: 4px;">${spark(WK['José Luis'], 358, 84)}</div><p style="font-size: 13px; color: ${MUTED}; margin-top: 6px;">${tnote}</p>`, 22);
-  function cell(v, cur) {
-    const [bg, fg] = (v >= 30) ? [GRNT, GRN] : (v >= 15) ? [AMBT, AMB] : [REDT, RED];
-    return `<span class="num" style="height: 36px; border-radius: 7px; background: ${bg}; color: ${fg}`
-    + `; font-weight: 700; display: grid; place-items: center; border: 2px solid ${cur ? INK : bg};">${v}</span>`;
-  }
-  function grid(vals, off) {
-    return '<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px;">' + vals.map((x, i) => cell(x, off + i === 15)).join('') + '</div>';
-  }
-  const v = WK['José Luis'];
-  const cap_ = `font-size: 13px; color: ${MUTED};`;
-  const sem = p_sec('Semáforo', '', `<p style="${cap_} margin-bottom: 6px;">Del 31 de agosto al 25 de octubre</p>${grid(v.slice(0, 8), 0)}<p style="${cap_}`
-    + ` margin: 12px 0 6px;">Del 26 de octubre al 20 de diciembre. La última va en curso.</p>${grid(v.slice(8), 8)}`, 22);
-  function c(d, n, act, res, line = true) {
-    return p_row(n, res, when(d), line, meta(act));
-  }
-  const quien = p_sec('A quién contactaste', p_count('14 esta semana'), c('15 dic', 'Rosa de Sal', 'Seguimiento · presencial · 1 h', 'Hicieron pedido de $13,600. Quieren capacitación en enero.') + c('14 dic', 'Cantina Los Arcos', 'Seguimiento · presencial · 1 h', 'Pidieron Rosado para Navidad; falta confirmar cajas.') + c('14 dic', 'Bistró Corredor', 'Seguimiento · llamada · 10 min', 'Llegó su primer pedido. Piden las fichas técnicas.', false) + p_link('Ver los 14'), 22);
-  const vend = p_sec('Qué vendiste', p_count('2 órdenes · $22,300'), p_kv('15 dic · Rosa de Sal', '$13,600') + p_kv('14 dic · Cantina Los Arcos', '$8,700', undefined, false), 14);
-  const body = p_top() + band + nivel + que + ten + sem + quien + vend + p_foot('Ventas');
-  return ['Semanas y meses del vendedor, etapa 0', body];
-}
-
-export function confirmar() {
-  const band = p_band([p_title('Diciembre 2026', undefined, arrows('')), p_tabs(VT, 'Por confirmar'), p_stats(p_stat('Por decir qué son', '2', '$28,600 que todavía no cuentan en tu venta.', undefined, undefined, 'a', true) + p_stat('Esperan verificación', '0', 'Dirección da la verificación final.') + p_stat('Verificados en diciembre', '1', '$6,100 eran muestras.'))]);
-  const why = p_hint('Zoho guarda como pedido cosas que no son venta: muestras, traspasos y ventas sin cliente. Di qué es cada uno; mientras tanto no cuenta en ninguna cifra.');
-  const chips = p_chips([['Todos', 3, MUTED], ['Por decir qué son', 2, AMB], ['Esperan verificación', 0, MUTED], ['Verificados', 1, GRN]], 'Todos', '12px 16px 2px');
-  const pend = p_block('Por decir qué son', 2, p_row('SO-1187 · $17,200', '9 dic, a nombre de "Público en general". 24 Chenin Blanc, 12 Rosado y 12 Tinto Joven.', chip('Falta decir', 'a'), undefined, undefined, AMBL) + p_row('SO-1193 · $11,400', '12 dic, a nombre de "Público en general". 12 Tempranillo Gran Reserva y 12 Rosado.', chip('Falta decir', 'a'), false), 'a');
-  const ver = p_sec('Verificados', p_count('1'), p_row('SO-1171 · $6,100', '28 nov, Casa Olmo. Eran muestras para la cata del piso. Verificó Eric el 3 dic.', chip('Muestras', 'n'), false), 22);
-  const body = p_top() + band + why + chips + pend + ver + note_card('<b>Eric te preguntó ayer</b> por los dos.', 'Abrir el Buzón') + p_foot('Ventas');
-  return ['Por confirmar del vendedor, etapa 0', body];
 }
 
 export function dir_leads() {
@@ -311,32 +272,4 @@ export function dir_plan() {
   const add = `<div style="padding: 14px 16px 0; display: flex;">${btn('Agregar compromiso', 'plus', 'sec', true, 48)}</div>`;
   const body = p_top(4) + band + chips + p_hint('El que vence primero arriba. El círculo lo marca hecho; el texto abre el compromiso.') + lst + add + p_foot(null);
   return ['Plan de 90 días en teléfono, etapa 0', body];
-}
-
-export function dir_viene() {
-  const band = p_band([back('Ventas'), p_title('Lo que viene'), p_hero('Próximas 4 semanas', '$379,100', 'Del 17 de diciembre al 14 de enero'), p_stats(p_stat('Les toca pedir', '$159,400', '31 clientes. 6 ya se pasaron de su fecha.') + p_stat('Primeros pedidos de clientes nuevos', '$34,400', 'Por la probabilidad de cada etapa.') + p_stat('Cobranza prometida', '$185,300', 'Lo que cada cliente dijo que paga en estas fechas.'), false)]);
-  const quien = p_chips(['Equipo', 'José Luis', 'Carlos', 'Daniel', 'Tito · casa'].map((n) => [n, '', MUTED]), 'Equipo');
-  function brow(label, n, unit, v, pct, sel = false) {
-    return `<button type="button" ${sel ? 'aria-expanded="true" ' : ''}`
-    + `style="display: grid; grid-template-columns: 116px 1fr 84px 16px; gap: 8px; align-items: center; width: 100%; min-height: 56px; padding: 6px 8px; border: 0; border-bottom: 1px solid `
-    + `${RULE}; background: ${sel ? ACCT : 'transparent'}; color: ${INK}`
-    + `; text-align: left;"><span><span style="display: block; font-weight: 650; font-size: 14.5px;">${label}`
-    + `</span><span class="num" style="display: block; font-size: 13px; color: ${MUTED};">${n} ${unit}</span></span><span>`
-    + `${sbar(pct, null, ACC, sel ? '#e3d2d6' : RULE, 12)}</span><span class="num" style="text-align: right; font-weight: 650;">$${py.comma(v)}`
-    + `</span><span style="display: grid; place-items: center; color: ${CHEV};">${ic(sel ? 'down' : 'right', 16)}</span></button>`;
-  }
-  function inner(n, sub, v, cold = false, line = true) {
-    return `<button type="button" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 8px 8px 8px 12px; border: 0; border-bottom: `
-    + `${line ? '1px solid ' + RULE : '0'}; background: transparent; color: ${INK}`
-    + `; text-align: left;"><span style="min-width: 0;"><span style="display: block; font-weight: 700;">${n}`
-    + `</span><span style="display: block; font-size: 13px; color: ${cold ? RED : MUTED}; font-weight: ${cold ? 650 : 400};">${sub}`
-    + `</span></span><span class="num" style="font-weight: 650; white-space: nowrap;">${v}</span></button>`;
-  }
-  const R = [['Ya les tocaba', 6, 41300], ['17 al 23 dic', 6, 16800], ['24 al 31 dic', 6, 56900], ['1 al 7 ene', 7, 27900], ['8 al 14 ene', 6, 16500]];
-  const res = p_sec('Les toca pedir', p_count('31 clientes · $159,400'), R.map(([l, n, v]) => brow(l, n, 'clientes', v, py.round(v / 56900 * 100))).join(''));
-  const nue = p_sec('Clientes nuevos', p_count('51 · $3,143,400 al año'), brow('Leads', 6, 'sin avance', 83400, 3) + brow('Contacto inicial', 11, 'lugares', 380000, 14) + brow('En proceso', 34, 'lugares', 2680000, 100, true) + `<div style="border-left: 3px solid ${ACC}; margin: 0 0 4px 8px;">` + inner('Autoservicio Sierra', 'Carlos · 244 días sin contacto', '$300,000', true) + inner('Selecta Occidente', 'José Luis · contacto hace 12 días', '$240,000') + inner('Vinos del Pacífico', 'Carlos · 272 días sin contacto', '$220,000', true, false) + `<div style="padding: 0 8px 0 12px;">${p_link('Ver los 34')}</div></div>` + (`<p style="font-size: 13.5px; color: ${MUTED}; padding: 10px 0 0;">Lo que valdrían al año si compran. Lo probable: <b style="color: ${INK}`
-    + `;">$1,003,340</b>. Los 37 prospectos por contactar no suman: todavía no hay un primer contacto.</p>`), 22);
-  const cada = p_sec('Cuánto persigue cada quien', '', p_kv('José Luis', '$746,000', 'lo probable $241,900 · les toca pedir $74,600') + p_kv('Carlos', '$2,165,000', 'lo probable $711,750 · les toca pedir $84,800') + p_kv('Daniel', '$149,000', 'lo probable $41,350 · compra por Ópalo') + p_kv('Leads sin avance', '$83,400', 'lo probable $8,340', false), 22);
-  const body = p_top(4) + band + quien + p_hint('Toca una barra para ver quién está ahí.') + res + nue + cada + p_foot('Ventas');
-  return ['Lo que viene de Dirección en teléfono, etapa 0', body];
 }

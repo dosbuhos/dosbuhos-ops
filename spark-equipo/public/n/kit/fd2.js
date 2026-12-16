@@ -3,10 +3,10 @@
 import * as py from './py.js';
 import * as mx from './mx.js';
 import * as r3 from './r3.js';
-import { band, card, lnk, nm, split, table, tr, urg_block, urg_item } from './desk.js';
-import { PRT, PT, VT, _fix, acts, filt, hint, kvd, mut, num, nw, people, pg, sbtn, sec_h, t_item, tint_block } from './fd.js';
-import { AMBL, BR, CHEV, FIELD, GRNL, REDL, d_stat, sbar } from './fl.js';
-import { ACC, ACCT, AMB, AMBT, BAND, BANDMUTED, BANDTXT, CARD, GRN, GRNT, GROUND, INK, MUTED, RED, REDT, RULE, arrows, bar, btn, chip, h2, ic, serif_h1, status_tabs, tabs } from './lib.js';
+import { band, card, lnk, nm, split, table, tr } from './desk.js';
+import { PRT, PT, VT, _fix, acts, filt, hint, kvd, mut, num, nw, people, pg, sbtn, sec_h } from './fd.js';
+import { AMBL, BR, FIELD, REDL, d_stat, sbar } from './fl.js';
+import { ACC, AMB, AMBT, BAND, BANDMUTED, BANDTXT, CARD, GROUND, INK, MUTED, REDT, RULE, arrows, bar, btn, chip, h2, ic, serif_h1, status_tabs, tabs } from './lib.js';
 import { head_card } from './r3.js';
 
 export function gauge(pct, w = 190) {
@@ -24,42 +24,6 @@ export function gauge(pct, w = 190) {
   const ny = cy - (r - 4) * Math.sin(Math.PI * p);
   return `<svg viewBox="0 0 200 108" width="${w}" height="${py.round(w * 108 / 200)}" role="img" aria-label="${pct} de 100">` + arc(0, 0.39, '#b3402d') + arc(0.405, 0.69, '#a87a1c') + arc(0.705, 1, '#2f7a45') + (`<line x1="${cx}" y1="${cy}" x2="${py.fixed(nx, 1)}" y2="${py.fixed(ny, 1)}" stroke="${INK}`
     + `" stroke-width="4" stroke-linecap="round"></line><circle cx="${cx}" cy="${cy}" r="6.5" fill="${INK}"></circle></svg>`);
-}
-
-export function spark(vals, w = 300, h = 72, top = 40) {
-  const n = vals.length;
-  const sx = (w - 8) / (n - 1);
-  function y(v) {
-    return h - 5 - Math.min(v, top) / top * (h - 10);
-  }
-  const pts = vals.map((v, i) => `${py.fixed(4 + i * sx, 1)},${py.fixed(y(v), 1)}`).join(' ');
-  function bnd(a, c, col) {
-    return `<rect x="0" y="${py.fixed(y(c), 1)}" width="${w}" height="${py.fixed(y(a) - y(c), 1)}" fill="${col}"></rect>`;
-  }
-  return `<svg viewBox="0 0 ${w} ${h}" style="display: block; width: 100%; height: auto;" role="img" aria-label="Contactos por semana, 16 semanas">` + bnd(30, top, GRNT) + bnd(15, 30, AMBT) + bnd(0, 15, REDT) + `<polyline points="${pts}" fill="none" stroke="${ACC}" stroke-width="2" stroke-linejoin="round"></polyline>` + (`<circle cx="${py.fixed(4 + (n - 1) * sx, 1)}" cy="${py.fixed(y(vals.at(-1)), 1)}" r="3.5" fill="${ACC}" stroke="${GROUND}`
-    + `" stroke-width="1.5"></circle></svg>`);
-}
-
-export const WK = { 'José Luis': [8, 20, 15, 12, 13, 26, 11, 18, 14, 21, 23, 27, 29, 28, 31, 14], Carlos: [7, 10, 7, 8, 6, 15, 12, 14, 13, 13, 22, 26, 30, 33, 34, 19], Daniel: [16, 20, 18, 15, 21, 18, 15, 20, 19, 22, 18, 21, 20, 24, 22, 9] };
-
-export const MES_EN = { 0: 'sep', 5: 'oct', 9: 'nov', 13: 'dic' };
-
-export function tendencia(n) {
-  const v = WK[n];
-  const a = py.round(py.sum(v.slice(7, 11)) / 4 + 0.001);
-  const b = py.round(py.sum(v.slice(11, 15)) / 4 + 0.001);
-  return [(b - a >= 4) ? ['Subiendo', 'g'] : (a - b >= 4) ? ['Bajando', 'r'] : ['Estable', 'n'], `De ${a} a ${b} por semana: las últimas 4 completas contra las 4 anteriores.`];
-}
-
-export function heat() {
-  function cell(v, cur) {
-    const [bg, fg] = (v >= 30) ? [GRNT, GRN] : (v >= 15) ? [AMBT, AMB] : [REDT, RED];
-    return `<td style="padding: 3px;"><div class="num" style="height: 34px; min-width: 34px; border-radius: 7px; background: ${bg}; color: ${fg}`
-    + `; font-weight: 700; display: grid; place-items: center; border: 2px solid ${cur ? INK : bg};">${v}</div></td>`;
-  }
-  const head = '<tr><th></th>' + py.range(16).map((i) => `<th style="font-size: 12.5px; font-weight: 600; color: ${MUTED}; text-align: left; padding: 0 3px 4px;">${(MES_EN[i] ?? '')}</th>`).join('') + '</tr>';
-  const body = Object.entries(WK).map(([n, vs]) => `<tr><th scope="row" style="text-align: left; font-weight: 650; font-size: 14.5px; padding-right: 12px; white-space: nowrap;">${n}</th>` + vs.map((v, i) => cell(v, i === 15)).join('') + '</tr>').join('');
-  return `<div style="overflow-x: auto;"><table style="border-collapse: collapse; width: 100%;"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
 }
 
 export function lrow(k, v) {
@@ -83,137 +47,6 @@ export function phead(name, role, tag = '') {
 
 export function cap(t) {
   return `<p style="font-size: 12.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: ${MUTED};">${t}</p>`;
-}
-
-export const MES = [['Enero', 85000, 78400, 120000, 109300], ['Febrero', 90000, 96200, 130000, 124800], ['Marzo', 100000, 91700, 140000, 131500], ['Abril', 100000, 104300, 145000, 150200], ['Mayo', 105000, 99800, 150000, 139600], ['Junio', 100000, 88600, 145000, 128400], ['Julio', 105000, 112900, 150000, 147900], ['Agosto', 110000, 101500, 155000, 151300], ['Septiembre', 125000, 131200, 170000, 163800], ['Octubre', 130000, 127400, 180000, 171200], ['Noviembre', 140000, 140300, 185000, 176600], ['Diciembre, al 16', 160000, 112300, 180000, 121700]];
-
-export function ventas() {
-  let cur, tc, tcs, tj, tjs;
-  const b = band('Diciembre 2026', VT, 'Ventas del mes', [d_stat('Vendido en diciembre', '$234,000', '69% de $340,000. Vamos $39,700 arriba del ritmo.', 69, 57), d_stat('Contra diciembre 2025', '+13%', 'A la misma fecha: $207,400.', undefined, undefined, undefined, undefined, 'g'), d_stat('Vendido en el año', '$3,000,900', '94% de $3,200,000. El ritmo pide 95%: faltan $53,400.', 94, 95), d_stat('Sin facturar', '$18,400', '2 pedidos. Facturado sin pagar: $83,500.'), d_stat('Por confirmar', '2 pedidos', '$28,600 que no cuentan todavía.', undefined, undefined, undefined, undefined, 'a')], arrows(''));
-  function money(label, val, pct, pace, line, tone = null) {
-    const col = { null: MUTED, g: GRN, a: AMB }[tone];
-    return `<div><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px;"><span class="num" style="font-size: 30px; font-weight: 700; letter-spacing: -0.01em;">`
-    + `${val}</span><span style="font-size: 14px; color: ${MUTED};">${label}</span></div><div style="margin: 8px 0 6px;">`
-    + `${sbar(pct, pace, ACC, RULE, 8, INK)}</div><p style="font-size: 13.5px; color: ${col}; font-weight: ${tone ? 650 : 400};">${line}</p></div>`;
-  }
-  function cells(items) {
-    return `<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 14px; border-top: 1px solid ${RULE}; border-bottom: 1px solid `
-    + `${RULE}; padding: 12px 0;">` + items.map(([k, v, c]) => `<div><p style="font-size: 12.5px; color: ${MUTED}; font-weight: 600; white-space: nowrap;">${k}`
-    + `</p><p class="num" style="font-size: 16px; font-weight: 700; color: ${c || INK};">${v}</p></div>`).join('') + '</div>';
-  }
-  const jl = pcard(phead('José Luis', 'San Miguel, Bajío, Querétaro', chip('Arriba del ritmo', 'g')) + cap('Diciembre') + money('70% de $160,000', '$112,300', 70, 57, 'Va $20,900 arriba del ritmo del mes (la raya).', 'g') + cells([['Contra dic 2025', '+16%', GRN], ['Órdenes', '9', ''], ['Clientes', '9', ''], ['Sin facturar', '$0', ''], ['Facturado sin pagar', '$22,300', ''], ['Por confirmar', '$28,600', AMB]]) + cap('Meta de ventas 2026') + money('95% de $1,350,000', '$1,284,600', 95, 95, 'Meta a la fecha: $1,281,400. Va $3,200 arriba.', 'g'));
-  const ca = pcard(phead('Carlos', 'CDMX, Monterrey, Caribe, Los Cabos', chip('Arriba del ritmo', 'g')) + cap('Diciembre') + money('68% de $180,000', '$121,700', 68, 57, 'Va $18,800 arriba del ritmo del mes (la raya).', 'g') + cells([['Contra dic 2025', '+10%', GRN], ['Órdenes', '14', ''], ['Clientes', '11', ''], ['Sin facturar', '$18,400', ''], ['Facturado sin pagar', '$61,200', ''], ['Por confirmar', '$0', '']]) + cap('Meta de ventas 2026') + money('93% de $1,850,000', '$1,716,300', 93, 96, 'Meta a la fecha: $1,772,900. Le faltan $56,600.', 'a'));
-  const ti = pcard(phead('Tito · casa', 'Las cuentas que llevan Eric y Diane. No entra en el total del equipo.', chip('Sin meta', 'n')) + cap('Diciembre') + `<div><span class="num" style="font-size: 30px; font-weight: 700; letter-spacing: -0.01em;">$34,400</span></div>` + cells([['Contra dic 2025', '+6%', GRN], ['Órdenes', '4', ''], ['Clientes', '4', ''], ['Sin facturar', '$0', ''], ['Facturado sin pagar', '$0', ''], ['Por confirmar', '$0', '']]) + cap('Año 2026') + (`<div><span class="num" style="font-size: 30px; font-weight: 700; letter-spacing: -0.01em;">$412,000</span><p style="font-size: 13.5px; color: ${MUTED}`
-    + `; margin-top: 6px;">Con el importador de Texas: $148,000. En 2025, a la misma fecha: $388,700.</p></div>`));
-  const top = filt([people('Equipo', true)]) + cards3([jl, ca, ti]);
-  const O = [['15 dic', 'Rosa de Sal', 'SO-1204', 'José Luis', 'Facturada', 'Sin pagar', 13600], ['15 dic', 'Bistró Lumbre', 'SO-1203', 'Carlos', 'Sin facturar', '', 16900], ['14 dic', 'Cantina Los Arcos', 'SO-1201', 'José Luis', 'Facturada', 'Sin pagar', 8700], ['14 dic', 'Café Olivar', 'SO-1200', 'Carlos', 'Sin facturar', '', 1500], ['14 dic', 'Hostal Azul', 'SO-1199', 'Carlos', 'Facturada', 'Pagada', 500], ['12 dic', 'Grupo Pinar Polanco', 'SO-1198', 'Carlos', 'Facturada', 'Sin pagar', 27400], ['11 dic', 'Hacienda Tres Cruces', 'SO-1196', 'José Luis', 'Facturada', 'Pagada', 21600], ['9 dic', 'Terraza Nopal', 'SO-1189', 'José Luis', 'Facturada', 'Pagada', 7900]];
-  const alo = ['left', 'left', 'left', 'left', 'left', 'left', 'right'];
-  const orows = O.map(([d, n, so, q, f, p, v]) => tr([mut(nw(d)), nm(n), mut(so), nw(q), (f === 'Sin facturar') ? chip(f, 'a') : mut(f), p ? chip(p, (p === 'Pagada') ? 'g' : 'a') : mut('Falta la factura'), num(`$${py.comma(v)}`)], alo));
-  const ords = `<section>${sec_h('Órdenes del mes', mut('Antes de IEPS e IVA'))}` + (`<div style="margin-bottom: 10px;">${status_tabs([['Todas', 23, 'n'], ['Sin facturar', 2, 'a'], ['Sin pagar', 7, 'a'], ['Pagadas', 14, 'g']], 'Todas')}`
-    + `</div>`) + hint('La más reciente primero. Una fila abre el pedido con sus vinos.') + table(['Fecha', 'Cliente', 'Orden', 'Vendedor', 'Facturación', 'Pago', 'Total'], orows, alo) + lnk('Ver las 23') + '</section>';
-  const res = urg_block('Por resolver', 8, [urg_item('2 pedidos por confirmar', '$28,600 a "Público en general", de José Luis. No cuentan hasta decir qué son.', chip('Ventas', 'r'), lnk('Ver')), urg_item('Mesón Tula, Condesa · Carlos', 'Sin pedido este mes. Último: 2 nov, $9,700.', chip('44 días', 'a'), lnk('Abrir')), urg_item('Vinoteca Salto · José Luis', 'Sin pedido este mes. Último: 6 nov, $12,900.', chip('40 días', 'a'), lnk('Abrir')), urg_item('Café Arriero · José Luis', 'Sin pedido este mes. Último: 12 nov, $8,400.', chip('34 días', 'a'), lnk('Abrir'))]) + lnk('Ver las 6 cuentas sin pedido este mes');
-  function pc(sold, goal, cur = false) {
-    const p = py.round(sold / goal * 100);
-    const col = cur ? MUTED : (p >= 100) ? GRN : (p >= 90) ? AMB : RED;
-    return `<span class="num" style="color: ${col}; font-weight: 650;">${p}%</span>`;
-  }
-  const al = [...['left'], ...py.mul(['right'], 8)];
-  const rows = [];
-  tj = 0;
-  tjs = tj;
-  tc = tj;
-  tcs = tj;
-  for (const [m, gj, sj, gc, sc] of MES) {
-    cur = m.startsWith('Diciembre');
-    tj += gj;
-    tjs += sj;
-    tc += gc;
-    tcs += sc;
-    rows.push(tr([cur ? `<b>${m}</b>` : m, num(`$${py.comma(gj)}`, false), num(`$${py.comma(sj)}`), pc(sj, gj, cur), num(`$${py.comma(gc)}`, false), num(`$${py.comma(sc)}`), pc(sc, gc, cur), num(`$${py.comma(sj + sc)}`), pc(sj + sc, gj + gc, cur)], al, cur));
-  }
-  rows.push(tr(['<b>Año</b>', num(`$${py.comma(tj)}`), num(`$${py.comma(tjs)}`), pc(tjs, tj, true), num(`$${py.comma(tc)}`), num(`$${py.comma(tcs)}`), pc(tcs, tc, true), num(`$${py.comma(tjs + tcs)}`), pc(tjs + tcs, tj + tc, true)], al));
-  function gh(t, n) {
-    return `<th colspan="${n}" style="padding: 0 12px 0 0;"><div style="margin-left: 36px; border-bottom: 2px solid ${INK}`
-    + `; padding: 4px 0 5px; text-align: right; font-size: 14px; font-weight: 700;">${t}</div></th>`;
-  }
-  const grp = `<tr><th></th>${gh('José Luis', 3)}${gh('Carlos', 3)}${gh('Equipo', 2)}</tr>`;
-  const tbl = table(['Mes', 'Meta', 'Vendido', '%', 'Meta', 'Vendido', '%', 'Vendido', '%'], rows, al).replace('<thead>', () => '<thead>' + grp);
-  const mes = `<section style="margin-top: 32px;">${sec_h('Mes por mes: meta contra vendido', mut('Meta 2026: $3,200,000 · Meta 2027: $3,590,000'))}${tbl}`
-    + `<p style="font-size: 13px; color: ${MUTED}`
-    + `; margin-top: 8px;">Vendido: pedidos de Zoho sin impuestos, sin muestras ni la cuenta de la casa. Verde: 100% o más. Ámbar: de 90 a 99%. Rojo: menos de 90%.</p></section>`;
-  const body = top + `<div style="margin-top: 30px;">${split(ords, res)}</div>` + mes;
-  return pg('Ventas del mes, final', 'Ventas', b, body);
-}
-
-export function semanas() {
-  const toggle = `<div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;"><div role="group" aria-label="Periodo" style="display: inline-flex; padding: 3px; border-radius: 10px; border: 1px solid #6b6862;"><button type="button" aria-pressed="true" style="min-height: 38px; padding: 0 14px; border: 0; border-radius: 7px; background: `
-    + `${BANDTXT}; color: ${INK}`
-    + `; font-weight: 650;">Semana</button><button type="button" style="min-height: 38px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; color: `
-    + `${BANDTXT}; font-weight: 650;">Mes</button></div>${arrows('')}</div>`;
-  const b = band('Semana del 14 al 20 de diciembre', VT, 'Semanas y meses', [d_stat('Contactos del equipo', '42 <span style="font-size: 17px; color: #c9c4b7;">de 90</span>', 'Al miércoles el ritmo pide 54. La semana pasada cerró en 87.', 47, 60), d_stat('Por persona al día', '4.7', 'La meta es 6. La semana pasada: 5.8.', undefined, undefined, undefined, undefined, 'a'), d_stat('Vendido en la semana', '$41,200', '5 órdenes. La semana pasada: $92,000 en 9.'), d_stat('Trabajo registrado', '22 h de 72 h', 'Estimado: visita 1 h, llamada 10 min, mensaje 5 min.')], toggle);
-  function person(n, role, tag, k, pct, big, line, hrs, rows) {
-    const box = { g: [GRNT, GRNL], a: [AMBT, AMBL], r: [REDT, REDL] }[k];
-    const [[trend, tk], tnote] = tendencia(n);
-    return pcard(phead(n, role, chip(tag, k)) + (`<div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">${gauge(pct, 170)}`
-    + `<div><p class="num" style="font-size: 34px; font-weight: 700; line-height: 1;">${big}</p><p style="font-size: 14px; color: ${MUTED}`
-    + `;">contactos al miércoles</p></div></div>`) + (`<div style="padding: 10px 12px; border-radius: 10px; background: ${box[0]}; border: 1px solid ${box[1]}; font-size: 14.5px;"><b>${line}</b><br>${hrs}`
-    + `</div>`) + '<div>' + rows.map(([a, c]) => lrow(a, c)).join('') + '</div>' + (`<div><div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">${cap('Tendencia, 16 semanas')}`
-    + `${chip(trend, tk)}</div>${spark(WK[n])}<p style="font-size: 13px; color: ${MUTED}; margin-top: 6px;">${tnote}</p></div>`));
-  }
-  const c3 = cards3([person('José Luis', 'San Miguel, Bajío, Querétaro', 'Regular · en curso', 'a', 78, '14 de 18', '4.7 contactos al día en 3 días hábiles. La meta es 6.', 'Trabajo registrado: unas 6 h de 24 h.', [['Ventas de la semana', '$22,300 · 2 órd.'], ['Cuentas distintas', '11'], ['Visitas en persona', '5'], ['Llamadas', '3'], ['Mensajes (WhatsApp, correo)', '6'], ['Prospección', '2'], ['Catas, capacitaciones, eventos', '1'], ['Cobranza', '1']]), person('Carlos', 'CDMX, Monterrey', 'Productiva · en curso', 'g', 100, '19 de 18', '6.3 contactos al día en 3 días hábiles. La meta es 6.', 'Trabajo registrado: unas 9 h de 24 h.', [['Ventas de la semana', '$18,900 · 3 órd.'], ['Cuentas distintas', '15'], ['Visitas en persona', '8'], ['Llamadas', '5'], ['Mensajes (WhatsApp, correo)', '6'], ['Prospección', '4'], ['Catas, capacitaciones, eventos', '2'], ['Cobranza', '2']]), person('Daniel', 'Embajador en CDMX', 'Floja · en curso', 'r', 50, '9 de 18', '3 contactos al día en 3 días hábiles. La meta es 6.', 'Trabajo registrado: unas 6 h de 24 h.', [['Ventas de la semana', 'No lleva venta directa'], ['Cuentas distintas', '8'], ['Visitas en persona', '6'], ['Llamadas', '1'], ['Mensajes (WhatsApp, correo)', '2'], ['Prospección', '1'], ['Catas, capacitaciones, eventos', '2'], ['Cobranza', '0']])]);
-  const sem = `<section style="margin-top: 28px;">${sec_h('Semáforo', mut('Verde: 30 o más. Ámbar: de 15 a 29. Rojo: menos de 15. La última va en curso.'))}${heat()}`
-    + `</section>`;
-  const C = [['16 dic', 'Carlos', 'Norvin, Monterrey', 'Prospección', 'Llamada', '10 min', 'Acepta la cata para restaurantes en enero; propone el 21.'], ['15 dic', 'José Luis', 'Rosa de Sal', 'Seguimiento', 'Presencial', '1 h', 'Hicieron pedido de $13,600. Quieren capacitación en enero.'], ['15 dic', 'Carlos', 'Bistró Lumbre', 'Cata / prueba de vino', 'Presencial', '1 h', 'Quieren el Chenin Blanc por copa desde enero.'], ['15 dic', 'Daniel', 'Pulquería Lirio', 'Seguimiento', 'WhatsApp', '5 min', 'Le gustó el Rosado; manda pedido la próxima semana.'], ['14 dic', 'José Luis', 'Cantina Los Arcos', 'Seguimiento', 'Presencial', '1 h', 'Pidieron Rosado para Navidad; falta confirmar cajas.']];
-  const rows = C.map(([d, q, a, act, md, t, r]) => tr([mut(nw(d)), nw(q), nm(a, r), act, mut(md), num(t, false)], ['left', 'left', 'left', 'left', 'left', 'right']));
-  const quien = `<section style="margin-top: 28px;">${sec_h('A quién contactaron', mut('42 esta semana'))}` + table(['Fecha', 'Quién', 'Cuenta y resultado', 'Actividad', 'Medio', 'Tiempo'], rows, ['left', 'left', 'left', 'left', 'left', 'right']) + lnk('Ver los 42') + '</section>';
-  const vend = card(h2('Qué vendieron', mut('5 órdenes · $41,200')) + '<div style="margin-top: -10px;">' + [['15 dic', 'Rosa de Sal · José Luis', 13600], ['15 dic', 'Bistró Lumbre · Carlos', 16900], ['14 dic', 'Cantina Los Arcos · José Luis', 8700], ['14 dic', 'Café Olivar · Carlos', 1500], ['14 dic', 'Hostal Azul · Carlos', 500]].map(([d, n, v]) => lrow(`${d} · ${n}`, `$${py.comma(v)}`)).join('') + '</div>');
-  const body = filt([people('Equipo', true)]) + c3 + sem + split(quien, `<div style="margin-top: 28px;">${vend}</div>`);
-  return pg('Semanas y meses, final', 'Ventas', b, body);
-}
-
-export const KP_JL = [['Resultados · 60', [['Ventas contra presupuesto', 45, 'Proyecta 123% de la meta de diciembre: $197,000 de $160,000', 45], ['Cuentas nuevas calificadas', 10, '1 del mes con $3,500 o más; la meta son 2', 5], ['Copeos activos', 5, '2 de 3', 3]]], ['Actividad en el CRM · 25', [['Contactos del mes', 8, '73 de 72 al ritmo (30 por semana)', 8], ['Capacitaciones del mes', 5, '1 de 2', 3], ['Seguimientos al día', 6, '23 de 26 cuentas sin fecha vencida', 5], ['Tareas a tiempo', 6, '4 de 5 cerradas a tiempo', 5]]], ['Calidad · 15', [['Calidad de los contactos', 15, '78 de 100. La califica Spark cada martes; Dirección puede corregirla', 12]]]];
-
-export const KP_CD = [['Venta del equipo contra presupuesto', 35, 33], ['Distribuidores activados y recomprando', 25, 10], ['Cuentas clave ganadas', 20, 12], ['Cartera del equipo al corriente', 10, 5], ['Productividad por ejecutivo', 5, 4], ['Apoyo en construcción de marca', 5, 4]];
-
-export const KP_DA = [['Mantener catalogación y recompra', 50, 30], ['Catalogaciones nuevas con pedido', 20, 10], ['Colocaciones a copeo', 15, 6], ['Mezcla premium', 5, 3], ['Tasa de resurtido', 5, 3], ['Apoyo en construcción de marca', 5, 3]];
-
-export function kpis() {
-  let blk, items, n, p, pct, pts, res, sub;
-  const b = band('Diciembre 2026', VT, 'KPIs', [d_stat('José Luis · Ejecutivo comercial', '86 <span style="font-size: 17px; color: #c9c4b7;">de 100</span>', 'Noviembre: 71. Variable: en riesgo por el CRM de esta semana.', 86), d_stat('Carlos · Ejecutivo comercial', '93 <span style="font-size: 17px; color: #c9c4b7;">de 100</span>', 'Noviembre: 82. Variable: cumple.', 93), d_stat('Carlos · Dirección comercial', '68 <span style="font-size: 17px; color: #c9c4b7;">de 100</span>', 'Noviembre: 61. Spark mide 75% del tablero.', 68), d_stat('Daniel · Embajador de marca', '55 <span style="font-size: 17px; color: #c9c4b7;">de 100</span>', 'Noviembre: 58. Falta el reporte de Ópalo por cuenta.', 55)], arrows(''));
-  const f = filt([status_tabs([['José Luis', 86, 'n'], ['Carlos · ejecutivo', 93, 'n'], ['Carlos · dirección', 68, 'n'], ['Daniel', 55, 'n']], 'José Luis')]);
-  const rows = [];
-  for ([blk, items] of KP_JL) {
-    sub = py.sum(items.map((i) => i[3]));
-    rows.push(`<tr><td colspan="4" style="padding: 16px 0 6px; font-weight: 700; color: ${MUTED}; border-bottom: 1px solid ${RULE};">${blk}`
-    + ` <span class="num" style="float: right; color: ${INK};">${sub}</span></td></tr>`);
-    for ([n, p, res, pts] of items) {
-      pct = py.round(pts / p * 100);
-      rows.push(tr([`<a href="#" style="color: ${INK}; font-weight: 650; text-decoration: none;">${n}</a>`, num(`${p}%`, false), mut(res), `<div style="display: flex; align-items: center; gap: 10px; justify-content: flex-end;"><div style="width: 110px;">`
-    + `${bar(pct, null, (pct >= 60) ? ACC : AMB, RULE, 6)}</div><span class="num" style="font-weight: 700; width: 24px; text-align: right;">${pts}`
-    + `</span></div>`], ['left', 'right', 'left', 'right']));
-    }
-  }
-  rows.push(tr(['<b>Total</b>', num('100%'), mut('Estimado al 16 de diciembre. No sustituye el cálculo de comisiones.'), '<span class="num" style="font-size: 20px; font-weight: 700;">86</span>'], ['left', 'right', 'left', 'right']));
-  const board = sec_h('Tablero de José Luis', mut('Toca un indicador para ver cómo se calcula y qué cuentas lo mueven')) + table(['Indicador', 'Peso', 'Resultado', 'Puntos'], rows, ['left', 'right', 'left', 'right']);
-  function mini(title, sub, items, total) {
-    return card(h2(title, `<span class="num" style="font-size: 18px; font-weight: 700;">${total}</span>`) + `<p style="font-size: 13.5px; color: ${MUTED}; margin-top: -10px;">${sub}</p><div>` + items.map(([n, p, v]) => `<div style="display: grid; grid-template-columns: 1fr 40px 90px 26px; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid ${RULE}`
-    + `; font-size: 14px;"><span>${n}</span><span class="num" style="color: ${MUTED}; text-align: right;">${p}%</span>`
-    + `${sbar(py.round(v / p * 100), null, (v / p >= 0.6) ? ACC : AMB, RULE, 6)}<span class="num" style="font-weight: 700; text-align: right;">${v}`
-    + `</span></div>`).join('') + '</div>');
-  }
-  const others = `<div style="display: flex; flex-wrap: wrap; gap: 16px; margin-top: 26px;"><div style="flex: 1 1 360px; min-width: 0;">` + mini('Carlos · Dirección comercial', 'Su segundo tablero, por el equipo.', KP_CD, 68) + '</div><div style="flex: 1 1 360px; min-width: 0;">' + mini('Daniel · Embajador de marca', 'Se mide por lo que Ópalo coloca y resurte.', KP_DA, 55) + '</div></div>';
-  const var_ = tint_block('Filtros para cobrar el variable', 1, [t_item('Semanas con el CRM al día', '2 de 2 este mes. Esta semana le faltan 2 fechas: si el lunes sigue así, 5% menos.', chip('En riesgo', 'a'), undefined, AMBL), t_item('CRM al día la semana pasada', 'Semana del 7 al 13: al día.', chip('Cumple', 'g'), undefined, AMBL), t_item('Cartera al corriente', 'Nada con más de 30 días de vencido.', chip('Cumple', 'g'), undefined, AMBL)], 'a');
-  const cierre = card(h2('Cierre del mes: ajuste por CRM al día') + (`<p style="font-size: 14px; color: ${MUTED}`
-    + `; margin-top: -8px;">Cada semana que no está al día cuesta 5% de la comisión del mes, hasta 20%. Al cerrar el mes, Dirección corre el ajuste y cada quien ve el suyo.</p>\n<div>`
-    + `${lrow('José Luis · 2 de 2 semanas al día', 'Sin ajuste')}${lrow('Carlos · 2 de 2', 'Sin ajuste')}${lrow('Daniel · 1 de 2', '5% menos')}</div>\n<div>`
-    + `${sbtn('Correr el ensayo de diciembre', true)}</div>`));
-  const cal = card(h2('Calidad de los contactos, semana por semana') + (`<div style="margin-top: -8px;">${lrow('7 al 13 dic · notas claras; faltan siguientes pasos con fecha', '78')}${lrow('30 nov al 6 dic', '74')}`
-    + `${lrow('23 al 29 nov', '69')}</div>\n<div style="display: flex; gap: 8px; flex-wrap: wrap;">${sbtn('Corregir')}`
-    + `${sbtn('Calificar la semana pasada ahora')}</div>`));
-  const via = card(h2('Viajes de venta y servicio') + (`<p style="font-size: 14px; color: ${MUTED}; margin-top: -8px;">Meta: entre 6 y 12 viajes de venta al año. Lleva 7.</p>\n<div>${lrow('Catas', '10')}`
-    + `${lrow('Capacitaciones', '1')}${lrow('Visitas a la bodega', '0')}${lrow('Detalles o Magnums', '0')}</div>`));
-  const gap = '<div style="height: 16px;"></div>';
-  return pg('KPIs, final', 'Ventas', b, f + split(board + others, var_ + gap + cierre + gap + cal + gap + via));
 }
 
 export function efectividad(e0 = false) {
@@ -529,31 +362,6 @@ export function distribuidores() {
   return pg('Distribuidores, final', 'Prospectos', b, split(left, right));
 }
 
-export function lo_que_viene() {
-  const b = band('Lo que viene', [...VT, ...['Lo que viene']], 'Lo que viene', [d_stat('Próximas 4 semanas', '$379,100', 'Lo que debería entrar del 17 de diciembre al 14 de enero.'), d_stat('Resurtidos esperados', '$159,400', '31 clientes a los que les toca pedir, por su ritmo y su pedido promedio.'), d_stat('Primeros pedidos de clientes nuevos', '$34,400', 'De 11 prospectos y leads, por la probabilidad de su etapa.'), d_stat('Cobranza prometida', '$185,300', 'Lo que 14 clientes dijeron que pagan en estas fechas.')], vtoggle('Semana por semana'));
-  const W = ['17 al 23 dic', '24 al 31 dic', '1 al 7 ene', '8 al 14 ene'];
-  const S = [['Resurtidos esperados', [58100, 56900, 27900, 16500]], ['Primeros pedidos de clientes nuevos', [6300, 4100, 9800, 14200]], ['Cobranza prometida', [76300, 65400, 25000, 18600]]];
-  const mx_ = 76300;
-  function cell(v, bold = false) {
-    return `<div class="num" style="font-weight: ${bold ? 700 : 650};">$${py.comma(v)}</div>` + (bold ? '' : `<div style="margin-top: 5px; margin-left: auto; width: 100%; max-width: 120px;">${sbar(py.round(v / mx_ * 100), null, ACC, RULE, 6)}</div>`);
-  }
-  const al = [...['left'], ...py.mul(['right'], 5)];
-  const rows = S.map(([n, vs]) => tr([...[...[`<b style="font-weight: 650;">${n}</b>`], ...vs.map((v) => cell(v))], ...[num(`$${py.comma(py.sum(vs))}`)]], al));
-  const tot = py.range(4).map((i) => py.sum(S.map(([, vs]) => vs[i])));
-  rows.push(tr([...[...['<b>Total</b>'], ...tot.map((v) => cell(v, true))], ...[`<span class="num" style="font-size: 17px; font-weight: 700;">$${py.comma(py.sum(tot))}</span>`]], al));
-  const sem = sec_h('Semana por semana', mut('Antes de IEPS e IVA')) + table([...[...['Qué entra'], ...W], ...['Total']], rows, al);
-  const L = [['Ya le tocaba', 'Resurtido', 'acc', 'Mesón Tula, Condesa', 'Carlos', '~$9,800', 'Pide cada 33 días y lleva 44. Tiene seguimiento vencido.'], ['Sáb 19', 'Cobranza', 'n', 'La Barra de Ana', 'José Luis', '$16,200', 'Prometió pagar ese día.'], ['Dom 20', 'Cobranza', 'n', 'Terraza Olivo', 'Carlos', '$22,700', 'Prometió pagar ese día.'], ['Hacia el 26 dic', 'Resurtido', 'acc', 'Grupo Pinar Polanco', 'Carlos', '~$15,500', 'Pide cada 14 días.'], ['Hacia el 27 dic', 'Resurtido', 'acc', 'Hotel Piedra Viva', 'José Luis', '~$14,800', 'Pide cada 25 días. Tiene seguimiento vencido.'], ['Hacia el 29 dic', 'Resurtido', 'acc', 'Hacienda Tres Cruces', 'José Luis', '~$10,700', 'Pide cada 18 días.'], ['Hacia el 5 ene', 'Cliente nuevo', 'a', 'Restaurante Ébano', 'Carlos', '~$2,600', 'Primer pedido de $7,500 con 35% de probabilidad.'], ['Enero', 'Cobranza', 'n', 'Distribuidora Altiplano', 'Carlos', '$25,000', 'Pago parcial prometido; envíos pausados.']];
-  const al2 = ['left', 'left', 'left', 'left', 'right'];
-  const lrows = L.map(([d, t, k, a, q, v, note]) => tr([(d !== 'Ya le tocaba') ? mut(nw(d)) : chip(d, 'a'), chip(t, k), nm(a, note), nw(q), num(v)], al2));
-  const lst = `<section style="margin-top: 30px;">${sec_h('Lo más grande que viene', mut('Por fecha'))}` + table(['Cuándo', 'Qué es', 'Cuenta', 'Quién', 'Monto'], lrows, al2) + lnk('Ver los 56') + '</section>';
-  const per = card(h2('Por persona') + `<div style="margin-top: -8px;">${lrow('José Luis', '$131,200')}${lrow('Carlos', '$223,400')}${lrow('Tito · casa', '$24,500')}</div>`);
-  const como = card(h2('Cómo se calcula') + (`<p style="font-size: 14.5px; margin-top: -8px;"><b>Resurtido:</b> el pedido promedio del cliente, en la fecha que marca su ritmo de compra. Los que ya se pasaron cuentan en la primera semana.</p>\n<p style="font-size: 14.5px;"><b>Clientes nuevos:</b> el primer pedido que estima Spark por tipo de cuenta, por la probabilidad de su etapa. Quien lleva la cuenta puede ajustarlo.</p>\n<p style="font-size: 14.5px;"><b>Cobranza:</b> lo que cada cliente prometió y para cuándo.</p>\n<div style="border-top: 1px solid `
-    + `${RULE}; padding-top: 12px;"><p style="font-size: 13px; color: ${MUTED}`
-    + `; font-weight: 650;">Qué tan bien atinó</p>\n<p style="font-size: 14.5px; margin-top: 4px;">Para noviembre esperaba $412,000 y entraron $389,500: 95%.</p></div>`));
-  const body = filt([people('Equipo', true)]) + split(sem + lst, per + '<div style="height: 16px;"></div>' + como);
-  return pg('Lo que viene, semana por semana, idea nueva', 'Ventas', b, body);
-}
-
 export const TILES = { AK: [0, 0], ME: [10, 0], WI: [5, 1], VT: [9, 1], NH: [10, 1], WA: [0, 2], ID: [1, 2], MT: [2, 2], ND: [3, 2], MN: [4, 2], IL: [5, 2], MI: [6, 2], NY: [8, 2], MA: [9, 2], OR: [0, 3], NV: [1, 3], WY: [2, 3], SD: [3, 3], IA: [4, 3], IN: [5, 3], OH: [6, 3], PA: [7, 3], NJ: [8, 3], CT: [9, 3], RI: [10, 3], CA: [0, 4], UT: [1, 4], CO: [2, 4], NE: [3, 4], MO: [4, 4], KY: [5, 4], WV: [6, 4], VA: [7, 4], MD: [8, 4], DE: [9, 4], AZ: [1, 5], NM: [2, 5], KS: [3, 5], AR: [4, 5], TN: [5, 5], NC: [6, 5], SC: [7, 5], DC: [8, 5], OK: [3, 6], LA: [4, 6], MS: [5, 6], AL: [6, 6], GA: [7, 6], HI: [0, 7], TX: [3, 7], FL: [8, 7] };
 
 export const USA = [['TX', 'Texas', 'g', 'Hill Country Wine Co. · Gulf Coast Spirits', 60, 13, 'oct', 'Sí'], ['CA', 'California', 'a', 'Pacific Cellars · Bay Wine Merchants · Sierra Imports', 30, 0, 'sep', 'Sí'], ['CO', 'Colorado', 'a', 'Front Range Beverage', 28, 0, 'nov', 'Sí'], ['IL', 'Illinois', 'a', 'Prairie Wine Partners', 12, 0, 'ago', 'Sí'], ['AZ', 'Arizona', 'a', 'Sonoran Spirits', 10, 0, 'jun', 'Sí'], ['MI', 'Michigan', 'a', 'Lakeshore Wine Co.', 9, 0, 'jul', 'No'], ['GA', 'Georgia', 'a', 'Peachtree Imports', 8, 0, 'may', 'Sí'], ['FL', 'Florida', 'a', 'Sunshine Beverage', 7, 0, 'abr', 'No'], ['NY', 'Nueva York', 'a', 'Hudson Selections', 6, 0, 'mar', 'Sí']];
@@ -607,59 +415,4 @@ export function usa() {
     + `</div></div>\n<div style="display: flex; justify-content: space-between; gap: 10px; align-items: center;"><p style="font-size: 13.5px; color: ${MUTED}`
     + `;">Reporte del importador, cargado el 13 nov.</p>${sbtn('Subir reporte nuevo')}</div>`);
   return pg('Zonas y prospectos, Estados Unidos, idea nueva', 'Prospectos', b, split(left, right));
-}
-
-export const VV = ['Embudo', 'Semana por semana'];
-
-export function vtoggle(active) {
-  return '<div role="group" aria-label="Vista" style="display: inline-flex; padding: 3px; border-radius: 10px; border: 1px solid #6b6862;">' + VV.map((t) => `<button type="button" ${(t === active) ? 'aria-pressed="true" ' : ''}`
-    + `style="min-height: 38px; padding: 0 14px; border: 0; border-radius: 7px; background: ${(t === active) ? BANDTXT : 'transparent'}; color: `
-    + `${(t === active) ? INK : BANDTXT}; font-weight: 650;">${t}</button>`).join('') + '</div>';
-}
-
-export function barlist(cols, head, rows, total) {
-  let out;
-  const g = `display: grid; grid-template-columns: ${cols}; gap: 10px; align-items: center;`;
-  const hd = `<div style="${g} padding: 0 10px 8px; border-bottom: 1px solid ${RULE}; font-size: 13px; font-weight: 650; color: ${MUTED};">` + head.map(([t, a]) => `<span style="text-align: ${a};">${t}</span>`).join('') + '</div>';
-  out = '';
-  for (const [label, pct, cells, sel] of rows) {
-    out += `<button type="button" ${sel ? 'aria-pressed="true" ' : ''}style="${g}`
-    + ` width: 100%; min-height: 52px; padding: 6px 10px; border: 0; border-bottom: 1px solid ${RULE}; background: ${sel ? ACCT : 'transparent'}; color: `
-    + `${INK}; text-align: left; font-size: 14.5px;"><span style="font-weight: 650;">${label}</span><span>${bar(pct, null, ACC, sel ? '#e3d2d6' : RULE, 12)}`
-    + `</span>` + cells.map(([c, w]) => `<span class="num" style="text-align: right; font-weight: ${w}; white-space: nowrap;">${c}</span>`).join('') + `<span style="display: grid; place-items: center; color: ${CHEV};">${ic('right', 16)}</span></button>`;
-  }
-  const tot = `<div style="${g} padding: 12px 10px 0; font-size: 14.5px;"><span style="font-weight: 700;">Total</span><span></span>` + total.map((c) => `<span class="num" style="text-align: right; font-weight: 700; white-space: nowrap;">${c}</span>`).join('') + '<span></span></div>';
-  return `<div>${hd}${out}${tot}</div>`;
-}
-
-export function viene_embudo() {
-  const b = band('Lo que viene', [...VT, ...['Lo que viene']], 'Lo que viene', [d_stat('Les toca pedir', '$159,400', '31 clientes en las próximas 4 semanas. 6 ya se pasaron de su fecha.'), d_stat('Clientes nuevos, al año', '$3,143,400', '51 en el embudo, si todos compran.'), d_stat('Lo probable de los nuevos', '$1,003,340', 'Al año, por lo que ha cerrado antes cada etapa.'), d_stat('Próximas 4 semanas', '$379,100', 'Resurtidos, primeros pedidos y cobranza: está en Semana por semana.')], vtoggle('Embudo'));
-  const R = [[chip('Ya les tocaba', 'a'), 6, 41300], ['17 al 23 dic', 6, 16800], ['24 al 31 dic', 6, 56900], ['1 al 7 ene', 7, 27900], ['8 al 14 ene', 6, 16500]];
-  const ca = '150px minmax(60px, 1fr) 62px 104px 16px';
-  const a = sec_h('Clientes que ya compran: les toca pedir', mut('Su pedido promedio, en la fecha de su ritmo')) + barlist(ca, [['Cuándo', 'left'], ['', 'left'], ['Clientes', 'right'], ['Pedido esperado', 'right'], ['', 'left']], R.map(([l, n, v]) => [l, py.round(v / 56900 * 100), [[String(n), 400], [`$${py.comma(v)}`, 650]], false]), [String(py.sum(R.map(([, n]) => n))), `$${py.comma(py.sum(R.map(([, , v]) => v)))}`]);
-  const E = [['Leads sin avance', 6, 83400, 8340], ['Contacto inicial', 11, 380000, 57000], ['En proceso', 34, 2680000, 938000]];
-  const cb = '150px minmax(60px, 1fr) 62px 104px 104px 16px';
-  const e = `<section style="margin-top: 32px;">` + sec_h('Clientes nuevos: el embudo', mut('Lo que valdrían al año si compran')) + barlist(cb, [['Etapa', 'left'], ['', 'left'], ['Lugares', 'right'], ['Valor al año', 'right'], ['Lo probable', 'right'], ['', 'left']], E.map(([l, n, v, p]) => [l, Math.max(2, py.round(v / 2680000 * 100)), [[String(n), 400], [`$${py.comma(v)}`, 650], [`$${py.comma(p)}`, 400]], l === 'En proceso']), [String(py.sum(E.map(([, n]) => n))), `$${py.comma(py.sum(E.map(([, , v]) => v)))}`, `$${py.comma(py.sum(E.map(([, , , p]) => p)))}`]) + (`<p style="font-size: 13.5px; color: ${MUTED}`
-    + `; margin-top: 12px;">El valor lo estima Spark por tipo de cuenta, y quien la lleva lo ajusta en la ficha. Los 37 prospectos por contactar no suman: todavía no hay un primer contacto.</p></section>`);
-  const P = [['José Luis', '9', '$74,600', '10', '$746,000', '$241,900'], ['Carlos', '22', '$84,800', '28', '$2,165,000', '$711,750'], ['Daniel', '', '', '7', '$149,000', '$41,350'], ['Leads sin avance', '', '', '6', '$83,400', '$8,340']];
-  const al = ['left', 'right', 'right', 'right', 'right'];
-  const prow_ = P.map(([n, rn, rv, en, ev, pv]) => tr([`<b style="font-weight: 650;">${n}</b>`, rv ? num(rv) + `<div style="font-size: 13px; color: ${MUTED};">${rn} clientes</div>` : mut((n === 'Daniel') ? 'Compra por Ópalo' : 'No aplica'), num(ev) + `<div style="font-size: 13px; color: ${MUTED};">${en} lugares</div>`, num(pv, false)], ['left', 'right', 'right', 'right']));
-  const per = `<section style="margin-top: 32px;">` + sec_h('Cuánto persigue cada quien') + table(['Quién', 'Les toca pedir', 'Clientes nuevos, al año', 'Lo probable'], prow_, ['left', 'right', 'right', 'right']) + '</section>';
-  const W = [['Autoservicio Sierra', 'Cadena de autoservicio · Chihuahua', 'Carlos · 244 días sin contacto', true, '$300,000', 'Estimado'], ['Selecta Occidente', 'Cadena de vinaterías · Guadalajara', 'José Luis · contacto hace 12 días', false, '$240,000', 'Ajustado'], ['Vinos del Pacífico', 'Distribuidor · Mazatlán', 'Carlos · 272 días sin contacto', true, '$220,000', 'Estimado'], ['Abastos del Caribe', 'Distribuidor de hoteles · Cancún', 'Carlos · contacto hace 21 días', false, '$200,000', 'Ajustado'], ['Bodega Querétaro Gourmet', 'Distribuidor con tienda · Querétaro', 'José Luis · contacto hace 4 días', false, '$180,000', 'Ajustado'], ['Costa Vinos', 'Distribuidor · Puerto Vallarta', 'Carlos · 144 días sin contacto', true, '$160,000', 'Estimado'], ['Cava del Golfo', 'Distribuidor · Veracruz', 'Carlos · 111 días sin contacto', true, '$150,000', 'Estimado'], ['Selecta Puebla', 'Distribuidor con tienda · Puebla', 'Carlos · 232 días sin contacto', true, '$140,000', 'Estimado'], ['Hotel Casa Alameda', 'Hotel boutique · Querétaro', 'José Luis · contacto hace 6 días', false, '$90,000', 'Estimado'], ['Restaurante Ébano', 'Restaurante · Monterrey', 'Carlos · contacto ayer', false, '$60,000', 'Estimado']];
-  const who = W.map(([n, sub, last, cold, v, src]) => `<li style="display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid ${RULE}`
-    + `;"><span style="min-width: 0;"><a href="#" style="color: ${INK}; font-weight: 700; text-decoration: none;">${n}`
-    + `</a><span style="display: block; font-size: 13px; color: ${MUTED};">${sub}`
-    + `</span><span style="display: block; font-size: 13px; margin-top: 2px; color: ${cold ? RED : MUTED}; font-weight: ${cold ? 650 : 400};">${last}`
-    + `</span></span><span style="text-align: right; flex: none;"><span class="num" style="font-weight: 700;">${v}`
-    + `</span><span style="display: block; font-size: 12.5px; color: ${MUTED};">${src}</span></span></li>`).join('');
-  const right = card(`${head_card('Clientes nuevos · etapa', 'En proceso', '34 lugares: 14 cuentas y 20 prospectos')}`
-    + `\n<div style="display: flex; gap: 6px; flex-wrap: wrap;">${chip('$2,680,000 al año', 'n')}${chip('Lo probable $938,000', 'g')}`
-    + `</div>\n<div style="border: 1px solid ${AMBL}; background: ${AMBT}`
-    + `; border-radius: 12px; padding: 12px 14px;"><p style="font-size: 14.5px;"><b>13 distribuidores llevan más de 30 días sin contacto.</b> Valen $1,290,000 al año.</p>\n<p style="margin-top: 4px;">`
-    + `${lnk('Verlos en Distribuidores')}</p></div>\n<div>${h2('Quién está aquí', mut('El de más valor primero'))}`
-    + `<ul style="list-style: none; padding: 0; margin: 4px 0 0;">${who}`
-    + `</ul>\n<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">${lnk('Ver los 34')}`
-    + `<span style="font-size: 13px; color: ${MUTED};">Abre uno para ajustar su valor.</span></div></div>`);
-  const body = filt([people('Equipo', true)]) + split(hint('Elige una barra para ver quién está ahí.') + a + e + per, right);
-  return pg('Lo que viene, el embudo en dinero, idea nueva', 'Ventas', b, body);
 }

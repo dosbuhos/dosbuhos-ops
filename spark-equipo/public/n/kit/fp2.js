@@ -1,9 +1,9 @@
 // Written by diseno/kit/convierte.py from diseno/kit/fp2.py: the code that drew the approved frames. Do not edit
 // by hand; change the kit and convert again.
 import * as py from './py.js';
-import { AMBL, BR, CHEV, FIELD, GRNL, REDL, mes_bars, p_band, p_bars, p_block, p_chips, p_count, p_foot, p_hero, p_hint, p_kv, p_link, p_row, p_sec, p_sheet, p_stat, p_stat_x, p_stats, p_tabs, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
+import { AMBL, BR, FIELD, GRNL, REDL, mes_bars, p_band, p_bars, p_block, p_chips, p_count, p_foot, p_hero, p_hint, p_kv, p_link, p_row, p_sec, p_sheet, p_stat, p_stat_x, p_stats, p_tabs, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
 import { CT, meta } from './fp.js';
-import { ACC, ACCT, AMB, AMBT, BANDMUTED, BANDTXT, GRN, GRNT, GROUND, INK, MUTED, ROSE, RULE, arrows, btn, chip, ic } from './lib.js';
+import { ACC, AMB, AMBT, BANDMUTED, BANDTXT, GRN, GRNT, GROUND, INK, MUTED, ROSE, RULE, arrows, btn, chip, ic } from './lib.js';
 import { lab, seg_btns } from './phone.js';
 
 export const VT = ['Ventas del mes', 'Semanas y meses', 'KPIs', 'Por confirmar'];
@@ -88,32 +88,4 @@ export function lead_nuevo() {
     + `${btn('Guardar y avisarle a José Luis', 'check', 'pri', true, 52)}</div>\n<p style="font-size: 13px; color: ${MUTED}`
     + `; text-align: center; margin-top: 8px;">Le llega a su Inicio como lead nuevo, con su tarea y la fecha.</p></div>`);
   return ['Lead nuevo, final', p_sheet('Lead nuevo', inner)];
-}
-
-export function viene() {
-  const back = `<a href="#" style="display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -8px 0 -6px -4px; color: ${BANDMUTED}`
-    + `; font-weight: 650; text-decoration: none;">${ic('left', 18)}Ventas</a>`;
-  const band = p_band([back, p_title('Lo que viene'), p_hero('Próximas 4 semanas', '$131,200', 'Del 17 de diciembre al 14 de enero'), p_stats(p_stat('Les toca pedir', '$74,600', '9 clientes. 2 ya se pasaron de su fecha.') + p_stat('Primeros pedidos de clientes nuevos', '$9,700', 'De 3 prospectos, por la probabilidad de su etapa.') + p_stat('Cobranza prometida', '$46,900', '4 clientes dijeron que pagan en estas fechas.'), false)]);
-  function brow(label, n, unit, v, pct, sel = false) {
-    return `<button type="button" ${sel ? 'aria-expanded="true" ' : ''}`
-    + `style="display: grid; grid-template-columns: 116px 1fr 78px 16px; gap: 8px; align-items: center; width: 100%; min-height: 56px; padding: 6px 8px; border: 0; border-bottom: 1px solid `
-    + `${RULE}; background: ${sel ? ACCT : 'transparent'}; color: ${INK}`
-    + `; text-align: left;"><span><span style="display: block; font-weight: 650; font-size: 14.5px;">${label}`
-    + `</span><span class="num" style="display: block; font-size: 13px; color: ${MUTED};">${n} ${unit}</span></span><span>`
-    + `${sbar(pct, null, ACC, sel ? '#e3d2d6' : RULE, 12)}</span><span class="num" style="text-align: right; font-weight: 650;">$${py.comma(v)}`
-    + `</span><span style="display: grid; place-items: center; color: ${CHEV};">${ic(sel ? 'down' : 'right', 16)}</span></button>`;
-  }
-  function inner(n, sub, v, line = true) {
-    return `<button type="button" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 8px 8px 8px 12px; border: 0; border-bottom: `
-    + `${line ? '1px solid ' + RULE : '0'}; background: transparent; color: ${INK}`
-    + `; text-align: left;"><span style="min-width: 0;"><span style="display: block; font-weight: 700;">${n}`
-    + `</span><span style="display: block; font-size: 13px; color: ${MUTED};">${sub}`
-    + `</span></span><span class="num" style="font-weight: 650; white-space: nowrap;">${v}</span></button>`;
-  }
-  const R = [['17 al 23 dic', 1, 3200], ['24 al 31 dic', 3, 33100], ['1 al 7 ene', 2, 16100], ['8 al 14 ene', 1, 2500]];
-  const res = p_sec('Les toca pedir', p_count('9 clientes · $74,600'), brow('Ya les tocaba', 2, 'clientes', 19700, py.round(19700 / 33100 * 100), true) + `<div style="border-left: 3px solid ${ACC}; margin: 0 0 4px 8px;">` + inner('Vinoteca Salto', 'Pide cada 30 días y lleva 40.', '~$11,600') + inner('Café Arriero', 'Pide cada 28 días y lleva 34.', '~$8,100', false) + '</div>' + R.map(([l, n, v]) => brow(l, n, (n === 1) ? 'cliente' : 'clientes', v, py.round(v / 33100 * 100))).join(''));
-  const nue = p_sec('Clientes nuevos', p_count('10 · $746,000 al año'), brow('Contacto inicial', 3, 'lugares', 96000, py.round(96000 / 650000 * 100)) + brow('En proceso', 7, 'lugares', 650000, 100) + (`<p style="font-size: 13.5px; color: ${MUTED}; padding: 10px 0 0;">Lo que valdrían al año si compran. Lo probable: <b style="color: ${INK}`
-    + `;">$241,900</b>. El valor lo estima Spark y tú lo ajustas en la ficha de cada uno.</p>`), 22);
-  const body = p_top() + band + p_hint('Toca una barra para ver quién está ahí.') + res + nue + p_foot('Ventas');
-  return ['Lo que viene del vendedor, idea nueva', body];
 }
