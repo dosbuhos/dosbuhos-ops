@@ -51,17 +51,16 @@ function cerrarAviso(b) {
   try { localStorage.setItem(AVISOS_K, JSON.stringify(a)); } catch { /* private mode: closes for now */ }
   const el = b.closest('.cerrable'); el?.classList.add('saliendo'); setTimeout(() => el?.remove(), 180);
 }
-// Email: on a computer, Gmail's compose window in a new tab (everyone works in Google Workspace); on a phone, the phone's
-// own mail app. The address, subject and text arrive filled in either way.
+// Email always goes out from bodega.dosbuhos@gmail.com in Gmail (never the device's default mail app): Gmail's compose
+// window, through Google's account chooser so whoever isn't signed in to that inbox picks or adds it. Address, subject
+// and text arrive filled in. On a phone the link opens Gmail (app or web).
 const enCompu = () => matchMedia('(min-width: 900px) and (pointer: fine)').matches;
-const ligaCorreo = (para, asunto = '', cuerpo = '') => (enCompu()
-  ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(para)}${asunto ? `&su=${encodeURIComponent(asunto)}` : ''}${cuerpo ? `&body=${encodeURIComponent(cuerpo)}` : ''}`
-  : `mailto:${para}${asunto || cuerpo ? `?${[asunto && `subject=${encodeURIComponent(asunto)}`, cuerpo && `body=${encodeURIComponent(cuerpo)}`].filter(Boolean).join('&')}` : ''}`);
+const ligaCorreo = (para, asunto = '', cuerpo = '') => `https://accounts.google.com/AccountChooser?Email=bodega.dosbuhos%40gmail.com&continue=${encodeURIComponent(`https://mail.google.com/mail/u/?authuser=bodega.dosbuhos@gmail.com&view=cm&fs=1&to=${encodeURIComponent(para)}${asunto ? `&su=${encodeURIComponent(asunto)}` : ''}${cuerpo ? `&body=${encodeURIComponent(cuerpo)}` : ''}`)}`;
 // The Gmail thread of a conversation read from bodega.dosbuhos@gmail.com (id 'gm:<threadId>'), opened in that account.
 // Through Google's account chooser: someone not signed in to that inbox picks or adds it instead of landing in their own.
 const ligaHilo = (id) => (/^gm:[0-9a-f]+$/i.test(String(id || '')) ? hiloGmail(String(id).slice(3)) : '');
 const hiloGmail = (t) => `https://accounts.google.com/AccountChooser?Email=bodega.dosbuhos%40gmail.com&continue=${encodeURIComponent(`https://mail.google.com/mail/u/?authuser=bodega.dosbuhos@gmail.com#all/${t}`)}`;
-const atrCorreo = () => (enCompu() ? ' target="_blank" rel="noopener"' : '');
+const atrCorreo = () => ' target="_blank" rel="noopener"';
 
 const ic = (d, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${extra}>${d}</svg>`;
 const IC = {
