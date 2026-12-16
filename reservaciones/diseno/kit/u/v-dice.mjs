@@ -32,7 +32,7 @@ const W_SEMANA = { de: 'de la semana', heroe: EN_CURSO ? 'venta neta en lo que v
 export const W = PERIODO === 'semana' ? { ...W_SEMANA, este: 'esta semana', Este: 'Esta semana', filas: 'Los días', fila: 'Día' } : {
   de: `${DE_P} ${NOM}`, heroe: EN_CURSO ? `venta neta en lo que va ${DE_P} ${NOM}` : `venta neta ${DE_P} ${NOM}`,
   antes: ES_DIA ? 'el mismo día de la semana anterior' : ES_MES ? 'los mismos días, cuatro semanas antes' : `${ANIO_ANTES}`,
-  LaAntes: ES_DIA ? 'La semana anterior' : ES_MES ? 'Cuatro semanas antes' : `${ANIO_ANTES}`, Antes: ES_DIA ? 'Semana anterior' : ES_MES ? 'Cuatro semanas antes' : `${ANIO_ANTES}`,
+  LaAntes: ES_DIA ? 'Hace una semana' : ES_MES ? 'Cuatro semanas antes' : `${ANIO_ANTES}`, Antes: ES_DIA ? 'Hace una semana' : ES_MES ? 'Cuatro semanas antes' : `${ANIO_ANTES}`,
   Esta: ES_DIA ? 'Hoy' : `${May(ESTE)} ${NOM}`, esta: ESTE, este: ES_DIA ? 'este día' : `${ESTE} ${NOM}`, Este: ES_DIA ? 'Este día' : `${May(ESTE)} ${NOM}`,
   misma: ES_ANIO ? (EN_CURSO ? `los mismos días de ${ANIO_ANTES}` : `${ANIO_ANTES}`) : ES_DIA ? `el mismo día de ${ANIO_ANTES}` : `los mismos días de ${ANIO_ANTES}`, Misma: ES_ANIO ? `${ANIO_ANTES}` : `El mismo de ${ANIO_ANTES}`,
   ir: [`${May(NOM)} anterior`, `${May(NOM)} siguiente`],
