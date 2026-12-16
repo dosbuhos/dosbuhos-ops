@@ -407,6 +407,57 @@ const detalleDe = (f, st, ahora) => { const q = corto(f.asignado);
  * pestana: Todas | Por atender | En contacto | Cerradas; equipo: a team chip pressed (kit key) or ''; resolver: the
  * list of what needs a person now; sel: the id of the conversation on screen.
  */
+// ---------- Mensajes → Equipos and Tito, from the report (they used to open the previous app) ----------
+const SERVIDOR_EQ = { eventos: 'eventos', visitas: 'visitas', reservas: 'reservas', vinos: 'vinos', prensa: 'marketing', otros: 'general', proveedores: 'proveedores' };
+const diasTxt = (d) => (d <= 0 ? 'hoy' : d === 1 ? '1 día' : `${d} días`);
+const horasTxt = (h) => (h == null ? '–' : h < 1 ? 'menos de 1 h' : h < 36 ? `${Math.round(h)} h` : `${Math.round(h / 24)} días`);
+const TIPO_FALLA = { no_supo: 'No sabía el dato', incorrecto: 'Dio un dato equivocado', verificar: 'Dato que no se pudo confirmar', no_dio_liga: 'No dio la liga para reservar', confuso: 'Respuesta confusa', repetitivo: 'Se repitió', largo: 'Respuesta demasiado larga', robotico: 'Sonó a robot', idioma: 'Contestó en otro idioma', no_escalo: 'Debió pasar con el equipo' };
+const DIAS_SEM = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+function paginaEquipos(r, ahora, dinero) {
+  const abiertas = r.seguimiento || [], cerradas = r.cerradas || [], R = r.resumen || {}, eqDe = (f) => AREA_EQ[f.area] || EQUIPO_KIT[f.equipo] || 'otros';
+  const atender = (f) => !['contactado', 'propuesta'].includes(f.estado), v = (f) => (dinero ? f.valor || 0 : 0), suma = (xs) => xs.reduce((a, f) => a + v(f), 0);
+  const filas = ORDEN_EQ.map((k) => { const ab = abiertas.filter((f) => eqDe(f) === k), ce = cerradas.filter((f) => eqDe(f) === k), esp = ab.filter(atender);
+    const d = esp.length ? Math.max(...esp.map((f) => Math.floor((ahora - (f.fecha || f.creada || ahora)) / DIA_MS))) : null, pr = (r.primera || {})[SERVIDOR_EQ[k]];
+    return { k, esperan: esp.length, vieja: d == null ? '' : diasTxt(d), viejaMal: d != null && d >= 1, contacto: ab.length - esp.length, juego: suma(ab),
+      ganado: suma(ce.filter((f) => f.estado === 'ganada')), perdido: suma(ce.filter((f) => f.estado === 'perdida')), primera: horasTxt(pr ? pr.horas : null), primeraMal: !!pr && pr.horas > 24 }; })
+    .filter((x) => x.esperan || x.contacto || x.juego || x.ganado || x.perdido || x.primera !== '–');
+  const temasM = new Map(); for (const f of [...abiertas, ...cerradas]) { const n = AREA_TXT[f.area] || 'Otro', t = temasM.get(n) || [n, 0, 0, 0];
+    if (!['ganada', 'perdida', 'resuelto', 'descartado'].includes(f.estado)) t[1] += v(f); else if (f.estado === 'ganada') t[2] += v(f); else if (f.estado === 'perdida') t[3] += v(f); temasM.set(n, t); }
+  const temas = [...temasM.values()].filter((t) => t[1] + t[2] + t[3] > 0).sort((a, b) => b[1] + b[2] + b[3] - (a[1] + a[2] + a[3]));
+  const quien = new Map(); for (const f of abiertas) { const p = f.asignado || ''; if (!p) continue; const x = quien.get(p) || { p, ab: 0, pa: 0, eqs: new Set(), tarde: 0, denuevo: 0, quieta: 0, cerro: 0 };
+    x.ab++; if (atender(f)) x.pa++; x.eqs.add(eqDe(f)); if (f.sinRespuesta) x.tarde = Math.max(x.tarde, f.sinRespuesta); if (f.escribio) x.denuevo++; if (f.sinMovimiento) x.quieta = Math.max(x.quieta, f.sinMovimiento); quien.set(p, x); }
+  for (const f of cerradas) { const p = f.asignado || ''; if (!p) continue; const x = quien.get(p) || { p, ab: 0, pa: 0, eqs: new Set(), tarde: 0, denuevo: 0, quieta: 0, cerro: 0 }; x.cerro++; x.eqs.add(eqDe(f)); quien.set(p, x); }
+  const NOM_EQ = { eventos: 'Eventos', visitas: 'Visitas', reservas: 'Reservas', vinos: 'Vino y mayoreo', prensa: 'Prensa', otros: 'Otros', proveedores: 'Proveedores' };
+  const gente = [...quien.values()].sort((a, b) => b.ab - a.ab || b.cerro - a.cerro).map((x) => {
+    const [ojo, c] = x.tarde ? [`${x.tarde === 1 ? '1 lleva 1 día' : `1 lleva ${x.tarde} días`} sin respuesta`, 'mal'] : x.denuevo ? [`${x.denuevo} ${x.denuevo === 1 ? 'escribió' : 'escribieron'} de nuevo`, 'mal'] : x.quieta ? [`1 lleva ${x.quieta} días sin movimiento`, 'av'] : ['', ''];
+    return [PERSONA[x.p] || x.p, [...x.eqs].map((k) => NOM_EQ[k] || 'Otros').join(', '), x.ab, x.pa, ojo, x.cerro, c]; });
+  const canales = (r.canales || []).filter((c) => c.total).map((c) => [c.canal, c.total, c.equipo]);
+  const juego = suma(abiertas), conValor = abiertas.filter((f) => v(f)).length;
+  const ganadas = R.ganadas || 0, perdidas = R.perdidas || 0, resueltas = cerradas.filter((f) => f.estado === 'resuelto').length;
+  const ganado = dinero ? (R.valor && R.valor.ganado) || 0 : 0, perdido = dinero ? (R.valor && R.valor.perdido) || 0 : 0;
+  // one line on the table: who holds most of the money and who takes longest to answer
+  const masDinero = [...filas].sort((a, b) => b.juego - a.juego)[0], lento = filas.filter((x) => x.primeraMal).sort((a, b) => parseFloat(b.primera) - parseFloat(a.primera))[0];
+  const NOMBRE = { eventos: 'Eventos', visitas: 'Visitas y operadores', reservas: 'Reservas', vinos: 'Vino y mayoreo', prensa: 'Marketing y prensa', otros: 'Otros', proveedores: 'Proveedores' };
+  const dice = [dinero && masDinero && juego ? `${NOMBRE[masDinero.k]} tiene ${Math.round((masDinero.juego / juego) * 100)}% del dinero en juego.` : '', lento ? `${NOMBRE[lento.k]} es el que más tarda en dar la primera respuesta: ${lento.primera}.` : 'Ningún equipo tarda más de un día en dar la primera respuesta.'].filter(Boolean).join(' ');
+  const grandes = abiertas.filter((f) => v(f) >= 300000);
+  return { juego, conValor, ganado, perdido, ganadas, perdidas, resueltas, filas, temas, gente, canales, dice, dinero,
+    juegoSub: `En ${conValor} conversaciones abiertas.${grandes.length ? ` ${grandes.length === 1 ? 'Una' : grandes.length} de más de $300 mil ${grandes.length === 1 ? 'hace' : 'hacen'} ${milP(suma(grandes))}.` : ''}`,
+    periodo: `en ${r.dias} días` };
+}
+function paginaTito(r, ahora) {
+  const R = r.resumen || {}, cal = R.calificadas || 0, tend = r.tendencia || [];
+  const sem = tend.map((t) => t.puntaje), conDatos = sem.filter((x) => x != null);
+  const ejes = tend.map((t, i) => [i, i === tend.length - 1 ? 'esta semana' : (() => { const f = new Date(`${t.semana}T12:00:00Z`); return `${f.getUTCDate()} ${MES_CORTO[f.getUTCMonth()]}`; })()]).filter(([i]) => i === tend.length - 1 || i % 3 === 0);
+  const fallas = (r.arreglos || []).slice(0, 5).map((a) => [TIPO_FALLA[a.tipo] || a.tipo, a.n, (a.ejemplos[0] || {}).cita || '', (a.ejemplos[0] || {}).arreglo || '']);
+  const preg = (r.temas || []).filter((t) => t.puntaje != null).slice(0, 8).map((t) => [t.tema, t.puntaje, t.n]);
+  const areas = (r.areas || []).slice(0, 8).map((a) => [AREA_TXT[a.area] || 'Otro', a.n, a.cola]);
+  const FUENTE = { website: 'Sitio web', instagram: 'Instagram', messenger: 'Messenger' };
+  const malos = (r.conversaciones || []).filter((f) => f.canal !== 'correo' && f.calificada && f.puntaje != null && f.puntaje <= 2 && !f.fueraDeTema).slice(0, 8).map((f) => { const d = new Date(f.fecha - 6 * 3_600_000);
+    return [FUENTE[String(f.fuente || '').toLowerCase()] || f.fuente || 'Chat', `${DIAS_SEM[d.getUTCDay()]} ${d.getUTCDate()}`, f.pregunta || f.tema || 'Sin resumen', f.id]; });
+  const ult = r.estado && r.estado.ultima;
+  return { nota: R.puntaje, cal, bien: R.bien || 0, medias: R.regular || 0, mal: R.malas || 0, conEquipo: R.conEquipo || 0, chats: cal, sem, ejes,
+    hace12: conDatos.length ? conDatos[0] : null, fallas, preg, areas, malos, leido: ult ? `Leído de Chatbase ${haceMin(ult, ahora)}.` : 'Chatbase sin leer todavía.' };
+}
 // pesos the way the headers say them ($1.19 M, $480 mil)
 const milP = (n) => (n >= 1e6 ? `$${(n / 1e6).toFixed(2)} M` : n >= 1000 ? `$${Math.round(n / 1000)} mil` : `$${n}`);
 export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo = '', resolver = false, enfria = false, sel = '', orden = 'nuevas' } = {}) {
@@ -458,6 +509,7 @@ export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo
     filas: lista.map(({ _f, ...x }) => x),
     cerradasN: { ganadas: vCe.filter((x) => x.st === 'ganada').length, perdidas: vCe.filter((x) => x.st === 'perdida').length, resueltas: vCe.filter((x) => x.st === 'resuelta' || x.st === 'ignorada').length },
     otrosCorreos: (R.correo && R.correo.otros) || 0,
+    equiposPag: paginaEquipos(r, ahora, dinero), titoPag: paginaTito(r, ahora),
     porResolver: { n: nUrge, sub: yLista([[tarde, 'sin respuesta', 'sin respuesta'], [denuevo, 'escribió de nuevo', 'escribieron de nuevo'], [quieta, 'sin movimiento', 'sin movimiento']].filter(([n]) => n).map(([n, a, b]) => `${n} ${n === 1 ? a : b}`)) },
     sel: null,
   };

@@ -29,7 +29,8 @@ const AQUI = new URL('.', import.meta.url), ANTES = 'antes', RID = '1258120', EN
 // what a test waits for: the page asked for is on screen
 const listo = () => { document.documentElement.dataset.listo = location.hash; };
 // where each section that is not connected yet lives in the app before the redesign
-const SECCION_ANTES = { crm: 'c/30/equipos' };
+// a section with no page of its own: the CRM is Mensajes' Equipos (it used to open the previous app)
+const SECCION_NUEVA = { crm: '#/mensajes/equipos' };
 // A no-login list link (/s/<token>, src/lista-publica.js listaApp): this same page, set to that link's list. Only the
 // conversations: no other section, no team chips, and every change carries the name picked on this phone.
 const LISTA = window.PULSO_LISTA || null;
@@ -396,7 +397,7 @@ function tocarResenas(e) {
   if (e.target.closest('select')) return;
   const href = a && a.localName === 'a' ? a.getAttribute('href') : '', nav = a && a.closest('nav'), deNav = nav ? nav.getAttribute('aria-label') : '';
   const texto = a ? a.textContent.replace(/\s+/g, ' ').trim() : '', sinN = texto.replace(/\s*\d+$/, ''), rotulo = (a && a.getAttribute('aria-label')) || '', S = estado.ficha;
-  if (deNav === 'Secciones') { const s = href.slice(1); if (['reservas', 'ventas', 'resenas', 'mensajes'].includes(s)) ir(`#/${s}`); else if (SECCION_ANTES[s]) location.href = `${ANTES}#${SECCION_ANTES[s]}`; return; }
+  if (deNav === 'Secciones') { const s = href.slice(1); if (['reservas', 'ventas', 'resenas', 'mensajes'].includes(s)) ir(`#/${s}`); else if (SECCION_NUEVA[s]) ir(SECCION_NUEVA[s]); return; }
   // Qué dicen and Todas: tabs on the computer, the control at the top on the phone
   if (a && (deNav === 'Vistas' || a.closest('[role="group"][aria-label="Qué ver"]')) && ['Qué dicen', 'Todas'].includes(sinN)) { ir(rutaResenas({ dicen: sinN === 'Qué dicen', sel: '', pestana: '', filtro: '' })); return; }
   // the tabs of the list and "Ver las N respondidas"
@@ -423,6 +424,44 @@ function tocarResenas(e) {
 
 // ---- Mensajes: the inbox of chats and emails, who has each one and how it is going ----
 /** The conversations of a period (7, 30 or 90 days), kept for a minute; one conversation's detail, kept until a change. */
+/** "Agregar un cliente": a sheet in the new design, one column (name, contact, what they want, topic, value), sent to
+ *  /api/conversacion/nueva; the new one opens in the list. It used to send people to the previous app. */
+const TEMAS_NUEVA = [['eventos', 'Eventos'], ['enoturismo', 'Enoturismo'], ['restaurante', 'Restaurante'], ['vino', 'Vino menudeo'], ['mayoreo', 'Vino mayoreo'], ['club', 'Club'], ['operador', 'Operadores'], ['prensa', 'Prensa'], ['proveedor', 'Proveedores'], ['otro', 'Otro']];
+function agregarCliente() {
+  if (document.getElementById('nueva-c')) return;
+  const fondo = document.createElement('div'); fondo.id = 'nueva-c';
+  fondo.style.cssText = 'position: fixed; inset: 0; z-index: 60; background: rgba(28,26,24,.45); display: flex; align-items: flex-end; justify-content: center';
+  const campo = 'display: block; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #c9c2b2; border-radius: 10px; background: #fdfcf9; color: #1c1a18; font: 400 16px/1.35 Archivo, system-ui, sans-serif';
+  const eti = (t, h) => `<label style="display: flex; flex-direction: column; gap: 6px"><span style="font: 650 14px/1.2 Archivo, system-ui, sans-serif; color: #4a4540">${t}</span>${h}</label>`;
+  fondo.innerHTML = `<form role="dialog" aria-label="Agregar un cliente" style="width: min(560px, 100%); max-height: 92vh; overflow: auto; background: #f6f4ee; border-radius: 16px 16px 0 0; padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 -8px 30px rgba(0,0,0,.2)">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><h2 style="margin: 0; font: 500 26px/1.1 'Bodoni Moda', Georgia, serif">Agregar un cliente</h2><button type="button" data-cerrar aria-label="Cerrar" style="width: 44px; height: 44px; border: 0; background: none; font-size: 24px; cursor: pointer">×</button></div>
+    <p style="margin: 0; font: 400 14px/1.4 Archivo, system-ui, sans-serif; color: #6b655d">Alguien que llamó, escribió por WhatsApp o llegó en persona. Queda en Mensajes como cualquier otra conversación.</p>
+    ${eti('Nombre', `<input name="nombre" required maxlength="80" autocomplete="off" style="${campo}">`)}
+    ${eti('Teléfono o correo', `<input name="contacto" maxlength="80" autocomplete="off" style="${campo}">`)}
+    ${eti('Qué quiere', `<textarea name="pregunta" required maxlength="240" rows="3" style="${campo}; resize: vertical"></textarea>`)}
+    ${eti('Tema', `<select name="area" style="${campo}">${TEMAS_NUEVA.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`)}
+    ${conVentas() ? eti('Valor en pesos (si ya lo sabes)', `<input name="valor" inputmode="numeric" autocomplete="off" style="${campo}">`) : ''}
+    <p data-aviso role="status" style="margin: 0; min-height: 1em; font: 600 14px/1.3 Archivo, system-ui, sans-serif; color: #a3301e"></p>
+    <button type="submit" style="min-height: 48px; border: 0; border-radius: 12px; background: #0a6f7c; color: #fff; font: 650 16px/1 Archivo, system-ui, sans-serif; cursor: pointer">Agregar</button>
+  </form>`;
+  const cerrar = () => fondo.remove();
+  fondo.addEventListener('click', (e) => { if (e.target === fondo || e.target.closest('[data-cerrar]')) cerrar(); });
+  document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { cerrar(); document.removeEventListener('keydown', esc); } });
+  const f = fondo.querySelector('form'), aviso = fondo.querySelector('[data-aviso]');
+  f.addEventListener('submit', async (e) => { e.preventDefault(); const d = Object.fromEntries(new FormData(f)); const b = f.querySelector('button[type="submit"]');
+    if (!String(d.nombre || '').trim() || !String(d.pregunta || '').trim()) { aviso.textContent = 'Falta el nombre o qué quiere.'; return; }
+    const valor = String(d.valor || '').replace(/[^\d]/g, '');
+    b.disabled = true; b.textContent = 'Agregando…';
+    try {
+      const res = await fetch(new URL('api/conversacion/nueva', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(conQuien({ nombre: d.nombre, contacto: d.contacto || '', pregunta: d.pregunta, area: d.area, estado: 'pendiente', ...(valor ? { valor: Number(valor) } : {}) })) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || !j.id) throw new Error(j.error || `No se pudo (${res.status})`);
+      cerrar(); convLeidas.clear(); ir(rutaMensajes({ pestana: '', resolver: false, enfria: false, sel: j.id }));
+    } catch (err) { b.disabled = false; b.textContent = 'Agregar'; aviso.textContent = String(err.message || err); }
+  });
+  document.body.append(fondo); fondo.querySelector('input[name="nombre"]').focus();
+}
 const convLeidas = new Map(), detallesLeidos = new Map();
 async function convDe(dias, viejaVale) {
   const c = convLeidas.get(dias); if (c && Date.now() - c.t < 60_000) return c.r;
@@ -435,12 +474,13 @@ const DIAS_C = ['7', '30', '90'], PESTANAS_C = { poratender: 'Por atender', enco
 const EQUIPOS_C = { 'Eventos': 'eventos', 'Visitas y operadores': 'visitas', 'Reservas': 'reservas', 'Vino y mayoreo': 'vinos', 'Marketing y prensa': 'prensa', 'Otros': 'otros', 'Proveedores': 'proveedores' };
 /** The address of the Mensajes page: what is on screen, with what `c` changes. */
 let bajarALista = false;
-const rutaMensajes = (c = {}) => { const e = { dias: estado.dias || '30', pestana: estado.pestana || '', resolver: !!estado.resolver, enfria: !!estado.enfria, equipo: estado.equipo || '', antiguas: !!estado.antiguas, sel: estado.selDicha || '', ...c };
+const rutaMensajes = (c = {}) => { const e = { dias: estado.dias || '30', vista: estado.vista || '', pestana: estado.pestana || '', resolver: !!estado.resolver, enfria: !!estado.enfria, equipo: estado.equipo || '', antiguas: !!estado.antiguas, sel: estado.selDicha || '', ...c };
+  if (e.vista) return `#/mensajes${e.dias === '30' ? '' : `/${e.dias}`}/${e.vista}`;
   return `#/mensajes${e.dias === '30' ? '' : `/${e.dias}`}${e.enfria ? '/enfriando' : e.resolver ? '/resolver' : e.pestana ? `/${e.pestana}` : ''}${e.equipo ? `/e/${e.equipo}` : ''}${e.antiguas ? '/antiguas' : ''}${e.sel ? `/c/${encodeURIComponent(e.sel)}` : ''}`; };
 async function mensajes(resto, calla) {
-  let dias = '30', pestana = '', resolver = false, enfria = false, equipo = '', antiguas = false, sel = '', mal = false;
+  let dias = '30', vista = '', pestana = '', resolver = false, enfria = false, equipo = '', antiguas = false, sel = '', mal = false;
   for (let i = 0; i < resto.length; i++) { const x = resto[i];
-    if (DIAS_C.includes(x)) dias = x; else if (PESTANAS_C[x]) pestana = x; else if (x === 'resolver') resolver = true; else if (x === 'enfriando') enfria = true; else if (x === 'antiguas') antiguas = true;
+    if (DIAS_C.includes(x)) dias = x; else if (PESTANAS_C[x]) pestana = x; else if (x === 'resolver') resolver = true; else if (x === 'enfriando') enfria = true; else if (x === 'equipos' || x === 'tito') vista = x; else if (x === 'antiguas') antiguas = true;
     else if (x === 'e' && resto[i + 1] && Object.values(EQUIPOS_C).includes(resto[i + 1])) equipo = resto[++i]; else if (x === 'c' && resto[i + 1]) sel = resto[++i]; else mal = true; }
   if (mal) { location.replace('#/mensajes'); return; }
   const pedido = location.hash, quieto = calla && estado.tipo === 'mensajes';
@@ -458,10 +498,12 @@ async function mensajes(resto, calla) {
     const det = eleg ? await detalleDe(eleg) : null; if (location.hash !== pedido) return;
     const datos = { ...adaptar(actual, { fecha: actual.hoy, ahora }), ...adaptarConversaciones(r, det, { ...opciones, sel: eleg }) };
     if (sel && !datos.CONVERSACIONES.sel) { location.replace(rutaMensajes({ dias, pestana, resolver, enfria, equipo, antiguas, sel: '' })); return; }   // no longer listed
-    const p = construir(datos), marco = t ? (sel ? 'Hibrido-tel-conversacion' : 'Hibrido-tel-mensajes') : 'Hibrido-mensajes';
-    estado = { tipo: 'mensajes', r, dias, pestana, resolver, enfria, equipo, antiguas, sel: datos.CONVERSACIONES.sel ? datos.CONVERSACIONES.sel.id : '', selDicha: sel, ficha: datos.CONVERSACIONES.sel || null, hoy: actual.hoy, t: ahora };
+    // Equipos and Tito: management's pages (they used to open the previous app); the same page on the phone, its tables slide
+    if (vista && !conVentas()) { location.replace(rutaMensajes({ dias, vista: '' })); return; }
+    const p = construir(datos), marco = vista ? `Hibrido-mensajes-${vista}` : t ? (sel ? 'Hibrido-tel-conversacion' : 'Hibrido-tel-mensajes') : 'Hibrido-mensajes';
+    estado = { tipo: 'mensajes', r, dias, vista, pestana, resolver, enfria, equipo, antiguas, sel: datos.CONVERSACIONES.sel ? datos.CONVERSACIONES.sel.id : '', selDicha: sel, ficha: datos.CONVERSACIONES.sel || null, hoy: actual.hoy, t: ahora };
     // a tab, a team or the order changes the list in place: the page stays where it was scrolled (Eric, 16 Dec)
-    poner('mensajes', marco.replace('Hibrido-', ''), p.vistas[marco], `mensajes ${dias}${t && sel ? ` ${sel}` : ''}`);
+    poner('mensajes', marco.replace('Hibrido-', ''), p.vistas[marco], `mensajes ${dias}${vista ? ` ${vista}` : ''}${t && sel ? ` ${sel}` : ''}`);
     arreglarMensajes(partes[1]); if (LISTA) arreglarLista();
     // a link in the header that changes the list (Se está enfriando, Por resolver, a team): the list comes into view
     if (bajarALista) { bajarALista = false; const l = app.querySelector('#app [role="list"]'), g = l && (l.previousElementSibling || l);
@@ -602,10 +644,10 @@ function tocarMensajes(e) {
   if (e.target.closest('select, input, [contenteditable]')) return;
   const href = a && a.localName === 'a' ? a.getAttribute('href') : '', nav = a && a.closest('nav'), deNav = nav ? nav.getAttribute('aria-label') : '';
   const texto = a ? a.textContent.replace(/\s+/g, ' ').trim() : '', sinN = texto.replace(/\s*\d+$/, ''), rotulo = (a && a.getAttribute('aria-label')) || '', S = estado.ficha;
-  if (deNav === 'Secciones') { const s = href.slice(1); if (['reservas', 'ventas', 'resenas', 'mensajes'].includes(s)) ir(`#/${s}`); else if (SECCION_ANTES[s]) location.href = `${ANTES}#${SECCION_ANTES[s]}`; return; }
+  if (deNav === 'Secciones') { const s = href.slice(1); if (['reservas', 'ventas', 'resenas', 'mensajes'].includes(s)) ir(`#/${s}`); else if (SECCION_NUEVA[s]) ir(SECCION_NUEVA[s]); return; }
   // Equipos and Tito are still the previous app's pages
-  if (a && (deNav === 'Vistas' || a.closest('[role="group"][aria-label="Qué ver"]'))) { if (sinN === 'Equipos') location.href = `${ANTES}#c/${estado.dias}/equipos`; else if (sinN === 'Tito') location.href = `${ANTES}#c/${estado.dias}/tito`; else ir(rutaMensajes({ resolver: false, pestana: '', sel: '' })); return; }
-  if (a && /^Agregar un cliente$/.test(texto)) { location.href = `${ANTES}#c/${estado.dias}`; return; }
+  if (a && (deNav === 'Vistas' || a.closest('[role="group"][aria-label="Qué ver"]'))) { if (sinN === 'Equipos' || sinN === 'Tito') ir(rutaMensajes({ vista: sinN.toLowerCase(), sel: '' })); else ir(rutaMensajes({ vista: '', resolver: false, pestana: '', sel: '' })); return; }
+  if (a && /^Agregar un cliente$/.test(texto)) { agregarCliente(); return; }
   // the tabs, "Ver las N cerradas", the phone's folded closed ones, and what needs a person
   if (a && deNav === 'Estado' && sinN === 'Por resolver') { ir(rutaMensajes({ resolver: true, enfria: false, pestana: '', sel: '' })); return; }
   if (a && (deNav === 'Estado' || deNav === 'Etapa')) { ir(rutaMensajes({ pestana: PESTANA_C[sinN] ?? '', resolver: false, enfria: false, sel: '' })); return; }
@@ -615,6 +657,8 @@ function tocarMensajes(e) {
   // a team: pressed again, it lets go; the header's key of open ones by team filters the same way
   if (a && a.closest('[role="group"][aria-label="Abiertas por equipo"]') && a.dataset.eq && !LISTA) { const k = a.dataset.eq; bajarALista = true; ir(rutaMensajes({ equipo: k !== estado.equipo ? k : '', enfria: false, resolver: false, sel: '' })); return; }
   if (a && a.closest('[role="group"][aria-label="Filtrar por equipo"]')) { const k = EQUIPOS_C[sinN]; ir(rutaMensajes({ equipo: k && k !== estado.equipo ? k : '', sel: '' })); return; }
+  // Equipos' table: a team's "Ver" opens the inbox with that team
+  if (a && /^#equipo-/.test(href)) { ir(rutaMensajes({ vista: '', equipo: href.slice(8), pestana: '', resolver: false, enfria: false, sel: '' })); return; }
   if (rotulo === 'Cerrar') { ir(rutaMensajes({ sel: '' })); return; }
   if (S && a && a.localName === 'button' && S.respuesta) {
     // the reply: Claude writes it; it goes out the way the person wrote, with the text in it or copied
@@ -654,12 +698,21 @@ function tocarMensajes(e) {
   if (fila && fila.dataset.id && !(a && a.localName === 'button')) { if (tel.matches) guardado.set(ultima, scrollY); ir(rutaMensajes({ sel: fila.dataset.id })); }
 }
 
+/** A link in the previous app's form (#c/30/conv/<id>, #r/<date>, #v/<period>/<date>, #e) to the same page in this one;
+ *  only what has no page here yet goes on to the previous app (Eric, 16 Dec 2026: no vestiges of the old app). */
+function deLigaVieja(h) { const p = h.slice(1).split('/'), F = /^\d{4}-\d{2}-\d{2}$/;
+  if (p[0] === 'c') { const d = DIAS_C.includes(p[1]) ? p[1] : '30', pre = `#/mensajes${d === '30' ? '' : `/${d}`}`, r = p.slice(DIAS_C.includes(p[1]) ? 2 : 1);
+    if (!r.length) return pre; if (r[0] === 'equipos' || r[0] === 'tito') return `${pre}/${r[0]}`; if (r[0] === 'conv' && r[1]) return `${pre}/c/${encodeURIComponent(r[1])}`; return pre; }
+  if (p[0] === 'r') return F.test(p[1] || '') ? `#/reservas/${p[1]}` : '#/reservas';
+  if (p[0] === 'v') { const per = ['dia', 'semana', 'mes', 'anio'].includes(p[1]) ? p[1] : 'dia'; return F.test(p[2] || '') ? `#/ventas/${per}/${p[2]}` : `#/ventas/${per}`; }
+  if (p[0] === 'e') return '#/resenas';
+  return ''; }
 async function pintar(calla) {
   // a newer version of the app has been published (see the end of this file): load it, at this same address. When the
   // page is only reading again by itself, not while someone is partway down it.
   if (nueva && (calla !== true || scrollY < 40)) { location.reload(); return; }
   const h = decodeURIComponent(location.hash);
-  if (/^#(r|v|c|e)(\/|$)/.test(h)) { location.replace(`${ANTES}${location.hash}`); return; }
+  if (/^#(r|v|c|e)(\/|$)/.test(h)) { const n = deLigaVieja(h); location.replace(n || `${ANTES}${location.hash}`); return; }
   if (EN_CASA) {
     const deDatos = /^#\/dia\/([^/]+)(?:\/([\w-]+))?$/.exec(h);
     if (deDatos) { const [{ construir }, datos] = await Promise.all([import('./dia.js'), fetch(new URL(`${deDatos[2] || 'muestra-datos'}.json`, AQUI)).then((r) => r.json())]), p = construir(datos), v = deDatos[1];
@@ -673,7 +726,7 @@ async function pintar(calla) {
   if (sec === 'ventas') return ventasSemana(partes.slice(1), calla === true);
   if (sec === 'resenas') return resenas(partes.slice(1), calla === true);
   if (sec === 'mensajes') return mensajes(partes.slice(1), calla === true);
-  if (sec !== 'reservas') { if (SECCION_ANTES[sec]) location.replace(`${ANTES}#${SECCION_ANTES[sec]}`); else location.replace('#/reservas'); return; }
+  if (sec !== 'reservas') { if (SECCION_NUEVA[sec]) location.replace(SECCION_NUEVA[sec]); else location.replace('#/reservas'); return; }
   return partes[1] === 'semana' ? dosSemanas(partes.slice(2), calla === true) : partes[1] === 'meses' ? unMes(partes.slice(2), calla === true) : dia(partes.slice(1), calla === true);
 }
 
@@ -718,7 +771,7 @@ app.addEventListener('click', (e) => {
   const texto = a ? a.textContent.replace(/\s+/g, ' ').trim().replace(/\s*\d+$/, '') : '', rotulo = (a && a.getAttribute('aria-label')) || '';
   const hoy = enDia ? estado.r.hoy : estado.hoy, enPantalla = enDia ? estado.fecha : hoy;
   // the sections that are not connected yet open in the app before the redesign, with their real data
-  if (deNav === 'Secciones') { const s = href.slice(1); if (['reservas', 'ventas', 'resenas', 'mensajes'].includes(s)) ir(`#/${s}`); else if (SECCION_ANTES[s]) location.href = `${ANTES}#${SECCION_ANTES[s]}`; return; }
+  if (deNav === 'Secciones') { const s = href.slice(1); if (['reservas', 'ventas', 'resenas', 'mensajes'].includes(s)) ir(`#/${s}`); else if (SECCION_NUEVA[s]) ir(SECCION_NUEVA[s]); return; }
   // Día, Semana, Meses: tabs on the computer, the segmented control at the top on the phone. Each opens on what is on
   // screen: the week or the month of the day shown, the first week of a month that is not this one.
   if (a && ['Día', 'Semana', 'Meses'].includes(texto) && (deNav === 'Vistas' || /(^|[\s-])seg-mb(\s|$)/.test(a.className))) {
@@ -731,7 +784,9 @@ app.addEventListener('click', (e) => {
   if (a && a.localName === 'button' && rotulo === 'Actualizar') { semanas.clear(); mesesLeidos.clear(); ventasLeidas.clear(); pintar(); return; }
   if (a && a.localName === 'button' && texto === 'Nueva reservación') { abrir(ligaGuestCenter(enPantalla)); return; }
   // Por resolver is not connected yet either: today's list of it is on the day page of the app before the redesign
-  if (href === '#porresolver') { location.href = `${ANTES}#r/${enPantalla}`; return; }
+  // Por resolver: the group of that name in the day's own list (it used to open the previous app)
+  if (href === '#porresolver') { const g = [...app.querySelectorAll('h2, h3')].find((h) => /^Por resolver/.test(h.textContent.trim()));
+    if (g) scrollTo({ top: Math.max(0, g.getBoundingClientRect().top + scrollY - 90), behavior: 'smooth' }); return; }
   if (enDia && a) {                                             // ---- the day's list: its tabs, visit types and summary ----
     const pest = { Todas: '', 'Por llegar': 'porllegar', 'En mesa': 'enmesa', Atendidas: 'atendidas', Canceladas: 'canceladas' };
     if (deNav === 'Estado' && texto in pest) { ir(rutaDia({ pestana: pest[texto], sel: tel.matches ? null : estado.sel, hoja: null })); return; }
@@ -783,9 +838,13 @@ app.addEventListener('click', (e) => {
       const f = a.dataset.fecha, id = a.dataset.id;
       if (f && id) {                                            // a booking waiting on another day: write to its guest, or open that day in OpenTable
         const d = [...estado.actual.dias, ...estado.a.dias, ...estado.b.dias].find((x) => x.fecha === f), x = d && d.reservas.find((r) => String(r.id) === id), t = x && telDe(x.huesped);
-        abrir(texto === 'Confirmar' && t ? `https://wa.me/${t.wa}?text=${encodeURIComponent(mensaje(x, true, f))}` : ligaGuestCenter(f)); return; }
+        // Confirmar writes to the guest; anything else opens that day here with the booking (it used to open OpenTable)
+        if (texto === 'Confirmar' && t) abrir(`https://wa.me/${t.wa}?text=${encodeURIComponent(mensaje(x, true, f))}`); else ir(`#/reservas/${f}/r/${encodeURIComponent(id)}`); return; }
       if (f) { ir(`#/reservas/${f}`); return; }                 // the bookings of past days still open: the first of those days
     }
+    // a booking's name in "Por resolver en otros días" opens that day here, with the booking
+    const pend = !a && e.target.closest('aside[aria-label="Por resolver en otros días"] div'), bp = pend && [...pend.parentElement.querySelectorAll('button')].find((b) => pend.contains(b) && b.dataset.id);
+    if (bp) { ir(`#/reservas/${bp.dataset.fecha}/r/${encodeURIComponent(bp.dataset.id)}`); return; }
     const d = e.target.closest('a[data-fecha]'); if (d) ir(`#/reservas/${d.dataset.fecha}`);      // a day's row opens that day
     return;
   }

@@ -148,7 +148,8 @@ const tocar = (p, sel, texto) => p.evaluate(([s, t]) => { const e = [...document
   await v.p.evaluate(() => { location.hash = ''; }); await v.espera('');
   await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reseñas'); await v.espera('#/resenas'); s = await v.lee(); ok(s.clase === 's-resenas v-resenas', `A9 Reseñas abre la página nueva: ${s.clase}`);
   await v.p.evaluate(() => { location.hash = ''; }); await v.espera('');
-  let x = await v.sale(() => tocar(v.p, 'a[href="#porresolver"]')); ok(x.u === '/antes#r/2026-12-16', `A11 Por resolver, igual: ${x.u}`);
+  const h0 = await v.p.evaluate(() => location.pathname + location.hash); await tocar(v.p, 'a[href="#porresolver"]'); await new Promise((r) => setTimeout(r, 700));
+  let x = { u: await v.p.evaluate(() => location.pathname + location.hash) }; ok(x.u === h0 && !/antes/.test(x.u), `A11 Por resolver baja a su grupo en la misma página: ${x.u}`);
   s = await v.lee(); ok(s.clase === 's-reservas v-Dia-cerrado' && s.hash === '', `A12 de vuelta, la página nueva: ${s.clase}`);
   await tocar(v.p, 'nav[aria-label="Vistas"] a', 'Día'); await v.espera('#/reservas'); s = await v.lee(); ok(s.clase === 's-reservas v-Dia-cerrado', `A13 Día: ${s.clase}`);
   // the date button asks the device for a date and goes there
@@ -214,11 +215,12 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
 { const v = await abrir({ cuando: momento('2026-12-15', '17:50'), ancho: 390 }); await v.espera(''); let s = await v.lee(); await v.foto('cerrado-tel');
   ok(s.clase === 's-reservas v-Dia-tel-cerrado' && /Hoy no hay servicio/.test(s.texto) && s.ancho <= 390, `E1 día cerrado en el teléfono: ${s.clase} ancho ${s.ancho}`);
   ok(!v.errores.length, `E2 sin errores: ${v.errores.join(' | ')}`); await v.cerrar();
-  const w = await abrir({ cuando: momento('2026-12-15', '17:50'), ancho: 1440, ruta: '#c/30/conv/abc' }); await w.p.waitForURL(/\/antes#c\/30\/conv\/abc$/, { timeout: 8000 }).catch(() => {}); const u = w.p.url().replace(base, '/'), t = await w.p.title();
-  ok(u === '/antes#c/30/conv/abc' && /Pulso/.test(t), `E3 una liga vieja (#c/...) llega a la versión anterior: ${u}`);
+  const w = await abrir({ cuando: momento('2026-12-15', '17:50'), ancho: 1440, ruta: '#c/30/equipos' }); await w.espera('#/mensajes/equipos'); const u = await w.p.evaluate(() => location.hash), t = await w.p.evaluate(() => document.body.innerText);
+  ok(u === '#/mensajes/equipos' && /Por equipo/.test(t) && !/\/antes/.test(w.p.url()), `E3 una liga vieja (#c/...) abre la misma página en la app nueva: ${u} | ${t.replace(/\s+/g, ' ').slice(0, 160)}`);
+  await w.p.goto(`${base}antes#r/2026-12-15`); await w.p.waitForSelector('a.marca', { timeout: 8000 }).catch(() => {});
   const vuelta = await w.p.evaluate(() => [...document.querySelectorAll('a.marca')].map((a) => a.getAttribute('href')).join(' ')); ok(vuelta === './ ./', `E4 la marca de la versión anterior lleva de vuelta a la página nueva: ${vuelta}`); await w.cerrar();
   const z = await abrir({ cuando: momento('2026-12-15', '17:50'), ancho: 1440, ruta: '#/ventas/pagos' }); await z.espera('#/ventas/dia/2026-12-13'); const zs = await z.lee(); ok(zs.clase === 's-ventas v-ventas', `E5 una dirección de Ventas que la página no tiene abre Ventas: ${zs.hash} | ${zs.clase}`); await z.cerrar();
-  const y = await abrir({ cuando: momento('2026-12-15', '17:50'), ancho: 1440, ruta: '#/crm' }); await y.p.waitForURL(/\/antes#c\/30\/equipos$/, { timeout: 8000 }).catch(() => {}); ok(y.p.url().replace(base, '/') === '/antes#c/30/equipos', `E6 una dirección de una sección sin conectar va a la versión anterior: ${y.p.url().replace(base, '/')}`); await y.cerrar(); }
+  const y = await abrir({ cuando: momento('2026-12-15', '17:50'), ancho: 1440, ruta: '#/crm' }); await y.espera('#/mensajes/equipos'); ok((await y.p.evaluate(() => location.hash)) === '#/mensajes/equipos' && !/\/antes/.test(y.p.url()), `E6 el CRM abre Equipos en la app nueva: ${y.p.url().replace(base, '/')}`); await y.cerrar(); }
 
 // ---- F. What the page does when it cannot read: by itself with a day on screen, and with the session ended. ----
 { const v = await abrir({ cuando: momento('2026-11-28', '14:30'), ancho: 1366 }); await v.espera(''); let s = await v.lee();
@@ -246,9 +248,11 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   ok(s.clase === 's-reservas v-reservas-semana' && /^9 al 20 dic$/.test(s.h1.trim()) && /personas esta semana/.test(s.texto) && /esperadas la semana que viene/.test(s.texto) && s.ancho <= 1440, `G1 Semana abre las dos semanas: ${s.clase} | ${s.h1} | ancho ${s.ancho}`);
   ok(filas.length === 10 && filas[0] === '2026-12-09' && filas[9] === '2026-12-20' && /Jueves 10\s*hoy/.test(s.texto), `G2 un renglón por día con servicio, y el de hoy marcado: ${filas.length} (${filas[0]} a ${filas[9]})`);
   ok(/Esta semana, del 9 al 13 de diciembre/.test(s.texto) && /La semana que viene, del 16 al 20 de diciembre/.test(s.texto) && /Por resolver en otros días/.test(s.texto) && !/undefined|NaN|null/.test(s.texto), `G3 los dos encabezados y el panel: ${(/Por resolver en otros días\s*\d*/.exec(s.texto) || [''])[0]}`);
-  // what waits on other days: every button writes to a guest or opens that day in OpenTable
+  // what waits on other days: every button writes to a guest or opens that day here, with the booking
   const bot = await v.p.evaluate(() => { const out = []; for (const b of document.querySelectorAll('#app aside button[data-fecha]')) { const n = window.__abiertas.length; b.click(); out.push([b.textContent.trim().replace(/\d+/g, '#'), b.dataset.id ? 'r' : 'd', (window.__abiertas[n] || location.hash).replace(/\d{9,}/g, 'N').slice(0, 110)]); } return out; });
-  ok(bot.every(([t, k, u]) => (k === 'd' ? /^#\/reservas\/2026-12-\d\d$/.test(u) : t === 'Confirmar' ? /^https:\/\/wa\.me\/N\?text=(Hola|Hi)/.test(u) || /guestcenter/.test(u) : /guestcenter\.opentable\.com\/restaurant\/1258120\/front-of-house\/reservations\/20\d\d-\d\d-\d\d$/.test(u))), `G4 los botones del panel (${bot.length}): ${bot.map((x) => `${x[0]}>${x[2].slice(0, 28)}`).join(' | ').slice(0, 200)}`);
+  ok(bot.every(([t, k, u]) => (k === 'd' ? /^#\/reservas\/2026-12-\d\d$/.test(u) : t === 'Confirmar' ? /^https:\/\/wa\.me\/N\?text=(Hola|Hi)/.test(u) || /guestcenter/.test(u) : /^#\/reservas\/2026-12-\d\d\/r\/N$/.test(u))), `G4 los botones del panel (${bot.length}): ${bot.map((x) => `${x[0]}>${x[2].slice(0, 28)}`).join(' | ').slice(0, 200)}`);
+  // a booking's button now opens its day here: back to the two weeks before the next steps
+  await v.p.evaluate(() => { location.hash = '#/reservas/semana'; }); await v.espera('#/reservas/semana');
   if (bot.some(([, k]) => k === 'd')) { await v.espera(await v.p.evaluate(() => location.hash)); s = await v.lee(); ok(/v-Dia-pasado/.test(s.clase), `G4b "Ver las que siguen abiertas" lleva a ese día ya servido: ${s.clase}`); await v.p.evaluate(() => { location.hash = '#/reservas/semana'; }); await v.espera('#/reservas/semana'); }
   // a day's row opens that day
   await v.p.evaluate(() => document.querySelector('#app a[data-fecha="2026-12-12"]').click()); await v.espera('#/reservas/2026-12-12'); s = await v.lee(); ok(s.clase === 's-reservas v-Dia-adelante' && /Sábado 12 de diciembre/.test(s.h1), `G5 un renglón abre su día: ${s.clase} | ${s.h1}`);
@@ -629,7 +633,10 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   await v.p.evaluate((id) => { location.hash = '#/mensajes/c/' + encodeURIComponent(id); }, ig); await espera1(async () => /por Instagram/.test(await ficha()));
   const prim = await v.p.evaluate(() => { const b = [...document.querySelectorAll('#app aside button')].find((x) => /\bbt-p\b|-bt-p\b/.test(x.className)); return b ? b.textContent.trim() : ''; });
   ok(prim === 'Copiar y abrir Instagram', `N13e una de Instagram se contesta en Instagram: ${prim} ${(await ficha()).slice(0, 60)}`);
-  for (const [b, ruta] of [['Equipos', '/antes#c/30/equipos'], ['Tito', '/antes#c/30/tito']]) { const y = await v.sale(() => tocar(v.p, 'nav[aria-label="Vistas"] a', b)); ok(y.u === ruta, `N14 ${b} abre la versión anterior: ${y.u}`); await v.p.evaluate(() => { location.hash = '#/mensajes'; }); await v.espera('#/mensajes'); }
+  for (const [b, ruta, dice] of [['Equipos', '#/mensajes/equipos', /Por equipo/], ['Tito', '#/mensajes/tito', /Cómo contestó/]]) { await tocar(v.p, 'nav[aria-label="Vistas"] a', b); await v.espera(ruta); const y = await v.lee();
+    ok(y.hash === ruta && dice.test(y.texto) && !/undefined|NaN|\bnull\b/.test(y.texto) && y.ancho <= 1440, `N14 ${b} abre su página en la app nueva, con lo real: ${y.hash} | ${y.ancho} | ${(y.texto.match(/.{0,40}(undefined|NaN|\bnull\b).{0,40}/) || [''])[0]} | ${y.texto.replace(/\s+/g, ' ').slice(0, 120)}`); await v.p.evaluate(() => { location.hash = '#/mensajes'; }); await v.espera('#/mensajes'); }
+  await tocar(v.p, 'button', 'Agregar un cliente'); const hoja = await v.p.evaluate(() => !!document.querySelector('form[aria-label="Agregar un cliente"]')); await v.p.evaluate(() => document.getElementById('nueva-c')?.remove());
+  ok(hoja, 'N14b "Agregar un cliente" abre su hoja aquí, no la versión anterior');
   await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reservas'); await v.espera('#/reservas'); await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Mensajes'); await v.espera('#/mensajes'); s = await v.lee();
   ok(s.clase === 's-mensajes v-mensajes', `N15 de Mensajes a Reservas y de vuelta: ${s.clase}`);
   // Eric, 16 Dec: the newest first, a filter that changes the list where it is, an order to pick, any row opens

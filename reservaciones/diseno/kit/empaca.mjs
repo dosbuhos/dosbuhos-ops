@@ -59,7 +59,9 @@ export const vistas = { 'Hibrido-reservas': pc, 'Hibrido-reservas-mesas': pagina
   // Mensajes, when the data brings the period's conversations (CONVERSACIONES): the inbox with the conversation open on
   // the computer; on the phone the list and the conversation's sheet
   'Hibrido-mensajes': hayConversaciones ? PC['Hibrido-mensajes'].html : null, 'Hibrido-tel-mensajes': hayConversaciones ? PC['Hibrido-tel-mensajes'].html : null,
-  'Hibrido-tel-conversacion': hayConversaciones ? PC['Hibrido-tel-conversacion'].html : null };
+  'Hibrido-tel-conversacion': hayConversaciones ? PC['Hibrido-tel-conversacion'].html : null,
+  // Mensajes' Equipos and Tito (management), from the same data; the phone shows the same page with its tables sliding
+  'Hibrido-mensajes-equipos': hayConversaciones ? PC['Hibrido-mensajes-equipos'].html : null, 'Hibrido-mensajes-tito': hayConversaciones ? PC['Hibrido-mensajes-tito'].html : null };
 // which of those it is: cerrado, adelante, pasado or vacio; null when the approved page is the one to show
 export const otroDia = otro;`;
 const r = await esbuild.build({ ...comun, stdin: { contents: entradaDia, resolveDir: `${KIT}navegador`, sourcefile: 'dia.mjs', loader: 'js' }, format: 'iife', globalName: '__pulso', write: false, plugins: [unidoNav, deFuera] });

@@ -5227,73 +5227,104 @@ ${pieBandeja.map(([i, t]) => `      <div class="pie-f"><span class="c-oi">${i}</
   ${panel(SEL ? `Conversaci\xF3n con ${esc2(SEL.nombre)}` : "Conversaci\xF3n", [["Conversaci\xF3n"]], lin(SEL ? tarjetaConv(SEL) : panelVacio))}
 </div>
 </main>`;
-  var EQS = [["eventos", 1, "2 d\xEDas", 3, 1174e3, 16e4, 425e3, "26 h"], ["visitas", 1, "hoy", 2, 73400, 7850, 0, "3 h"], ["vinos", 1, "hoy", 1, 31200, 0, 0, "9 h"], ["reservas", 0, "", 2, 13800, 11200, 0, "2 h"], ["prensa", 0, "", 1, 0, 0, 0, "5 h"], ["otros", 0, "", 0, 0, 0, 0, "4 h"], ["proveedores", 0, "", 0, 0, 0, 0, "1 d\xEDa"]];
+  var EP_MUESTRA = {
+    dinero: true,
+    juego: N.juego,
+    conValor: N.conValor,
+    ganado: N.ganado,
+    perdido: N.perdido,
+    ganadas: N.ganadas,
+    perdidas: N.perdidas,
+    resueltas: N.resueltas,
+    periodo: "en 30 d\xEDas",
+    juegoSub: `En ${N.conValor} conversaciones abiertas. Dos de m\xE1s de $300 mil hacen ${mil4(9e5)}.`,
+    dice: "Eventos tiene 91% del dinero en juego. Eventos es el que m\xE1s tarda en dar la primera respuesta: 26 h.",
+    filas: [["eventos", 1, "2 d\xEDas", true, 3, 1174e3, 16e4, 425e3, "26 h", true], ["visitas", 1, "hoy", false, 2, 73400, 7850, 0, "3 h", false], ["vinos", 1, "hoy", false, 1, 31200, 0, 0, "9 h", false], ["reservas", 0, "", false, 2, 13800, 11200, 0, "2 h", false], ["prensa", 0, "", false, 1, 0, 0, 0, "5 h", false]].map(([k, esperan, vieja, viejaMal, contacto, juego, ganado, perdido, primera2, primeraMal]) => ({ k, esperan, vieja, viejaMal, contacto, juego, ganado, perdido, primera: primera2, primeraMal })),
+    temas: [["Eventos", 1174e3, 16e4, 425e3], ["Enoturismo", 17400, 7850, 0], ["Operadores", 56e3, 0, 0], ["Vino mayoreo", 24e3, 0, 0], ["Restaurante", 13800, 11200, 0], ["Vino menudeo", 7200, 0, 0]],
+    gente: [["Diana Gonz\xE1lez", "Visitas, Reservas, Prensa", 6, 1, "1 escribi\xF3 de nuevo", 9, "mal"], ["Luis Quezada", "Eventos", 3, 1, "1 lleva 2 d\xEDas sin respuesta", 3, "mal"], ["Jos\xE9 Luis Zamora", "Vino y mayoreo", 2, 1, "1 lleva 8 d\xEDas sin movimiento", 0, "av"], ["Melanie Harris", "Eventos", 1, 0, "", 1, ""]],
+    canales: [["Correo", 38, 14], ["Instagram", 24, 7], ["Sitio web", 21, 4], ["Messenger", 4, 1]]
+  };
+  var EP = CV.equiposPag || EP_MUESTRA;
   var d = (v) => v ? mil4(v) : "\u2013";
-  var tablaEquipos = `<div class="desl"><table class="t" style="min-width: 900px">
-  <thead><tr><th style="width: 25%">Equipo</th><th class="n" style="width: 11%">Esperan respuesta</th><th style="width: 10%">La que m\xE1s lleva</th><th class="n" style="width: 9%">En contacto</th><th class="n" style="width: 10%">En juego</th><th class="n" style="width: 10%">Ganado</th><th class="n" style="width: 9%">Perdido</th><th class="n" style="width: 9%">Primera respuesta</th><th class="u" style="width: 7%"></th></tr></thead>
-  <tbody>${EQS.map(([k, esp, vieja, con3, juego, gan, per2, resp2]) => `<tr><th><span class="kd neg"><span class="kd-s" style="background: ${EQ[k][1]}"></span>${EQ[k][0]}</span><span class="sm mut" style="display: block">${EQ[k][2]}</span></th>
-    <td class="n"><span class="fig${esp ? "" : " mut"}" style="font-size: 19px">${esp}</span></td><td>${vieja === "2 d\xEDas" ? `<span class="chip c-mal">${IC2.equis(14)}${vieja}</span>` : vieja || '<span class="mut">\u2013</span>'}</td><td class="n tab">${con3}</td><td class="n tab neg">${d(juego)}</td><td class="n tab">${d(gan)}</td><td class="n tab">${d(per2)}</td><td class="n tab${resp2 === "26 h" ? " t-mal neg" : ""}">${resp2}</td>
-    <td class="u" style="text-align: right">${esp ? `<a class="enl sm" href="#recordar">Recordar</a>` : ""}</td></tr>`).join("")}</tbody>
-</table></div>`;
-  var TEMAS = [["Eventos", 1174e3, 16e4, 425e3], ["Enoturismo", 17400, 7850, 0], ["Operadores", 56e3, 0, 0], ["Vino mayoreo", 24e3, 0, 0], ["Restaurante", 13800, 11200, 0], ["Vino menudeo", 7200, 0, 0]];
-  var maxT = 1174e3 + 16e4 + 425e3;
-  var barrasTema = `<div>${TEMAS.map(([n, j, g, p], i) => `<div class="zf-bar"${i ? "" : ' style="border-top: 0"'}><span class="zf-bar-e">${n}</span><span class="zf-bar-t">${[[j, T5.dato], [g, T5.s[4]], [p, T5.d[1]]].filter(([v]) => v).map(([v, c]) => `<span class="zf-bar-b" style="width: ${Math.max(0.6, v / maxT * 100).toFixed(1)}%; background: ${c}; box-shadow: inset 0 0 0 1px ${T5.borde}"></span>`).join("")}</span><span class="zf-bar-v tab">${mil4(j)}</span></div>`).join("")}</div>
-<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T5.dato}"></span>En juego</span><span class="ley-i"><span class="sw" style="background: ${T5.s[4]}"></span>Ganado en 30 d\xEDas</span><span class="ley-i"><span class="sw" style="background: ${T5.d[1]}"></span>Perdido</span></div>`;
-  var CANALES = [["Correo", 38, 14], ["Instagram", 24, 7], ["Sitio web", 21, 4], ["Messenger", 4, 1]];
-  var barrasCanal = `<div>${CANALES.map(([n, tot3, per2], i) => `<div class="rk"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n">${n}</span><span class="rk-v tab">${tot3}</span></div><span class="ln-b"><span class="ln-s" style="width: ${(per2 / 38 * 100).toFixed(1)}%; background: ${T5.dato}"></span><span class="ln-s" style="width: ${((tot3 - per2) / 38 * 100).toFixed(1)}%; background: ${T5.d[1]}"></span></span><div class="rk-2"><span>${per2} necesitaron a alguien del equipo</span></div></div>`).join("")}</div>
-<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T5.dato}"></span>Necesit\xF3 a alguien</span><span class="ley-i"><span class="sw" style="background: ${T5.d[1]}"></span>No hizo falta</span></div>`;
-  var GENTE2 = [["Diana Gonz\xE1lez", "Visitas, Reservas, Prensa y Otros", 6, 1, "1 escribi\xF3 de nuevo", 9, "mal"], ["Luis Quezada", "Eventos", 3, 1, "1 lleva 2 d\xEDas sin respuesta", 3, "mal"], ["Jos\xE9 Luis Zamora", "Vino y mayoreo", 2, 1, "1 lleva 8 d\xEDas sin movimiento", 0, "av"], ["Melanie Harris", "Eventos", 1, 0, "", 1], ["Eric Maycotte", "Proveedores", 0, 0, "", 1]];
-  var tablaGente = `<div class="desl"><table class="t" style="min-width: 600px">
-  <thead><tr><th style="width: 32%">Qui\xE9n</th><th class="n" style="width: 12%">Abiertas</th><th class="n" style="width: 13%">Por atender</th><th style="width: 29%; padding-left: 16px">Ojo</th><th class="n u" style="width: 14%">Cerr\xF3 en 30 d\xEDas</th></tr></thead>
-  <tbody>${GENTE2.map(([n, e, ab, pa, ojo, ce, c]) => `<tr><th><span class="neg">${n}</span><span class="sm mut" style="display: block">${e}</span></th><td class="n tab neg">${ab}</td><td class="n tab${pa ? "" : " mut"}">${pa}</td><td style="padding-left: 16px"${ojo ? ` class="t-${c} neg"` : ' class="mut"'}>${ojo || "\u2013"}</td><td class="n tab u">${ce}</td></tr>`).join("")}</tbody>
-</table></div>`;
-  var cierres = `<div class="ln-b" role="img" aria-label="4 ganadas, 2 perdidas, 8 resueltas"><span class="ln-s" style="width: ${4 / 14 * 100}%; background: ${T5.s[4]}"></span><span class="ln-s" style="width: ${2 / 14 * 100}%; background: ${T5.d[1]}"></span><span class="ln-s" style="width: ${8 / 14 * 100}%; background: ${T5.s[0]}"></span></div>
-<div>${[["Ganadas", 4, pesos2(N.ganado), T5.s[4]], ["Perdidas", 2, pesos2(N.perdido), T5.d[1]], ["Resueltas", 8, "solo eran consultas", T5.s[0]]].map(([n, c, v, col3], i) => `<div class="ln-g"${i ? "" : ' style="border-top: 0"'}><div class="ln-f"><span class="ln-n"><span class="sw" style="background: ${col3}"></span><span class="neg">${n}</span></span><span class="ln-v tab">${c}</span><span class="sm mut tab" style="flex: none; width: 130px; text-align: right">${v}</span></div></div>`).join("")}</div>
-<p class="sm mut">De las 6 que eran venta se ganaron 4. Las dos perdidas eran bodas y eventos grandes.</p>`;
+  var tablaEquipos = EP.filas.length ? `<div class="desl"><table class="t" style="min-width: ${EP.dinero ? 900 : 640}px">
+  <thead><tr><th style="width: 25%">Equipo</th><th class="n" style="width: 11%">Esperan respuesta</th><th style="width: 12%">La que m\xE1s lleva</th><th class="n" style="width: 9%">En contacto</th>${EP.dinero ? '<th class="n" style="width: 10%">En juego</th><th class="n" style="width: 10%">Ganado</th><th class="n" style="width: 9%">Perdido</th>' : ""}<th class="n" style="width: 9%">Primera respuesta</th><th class="u" style="width: 5%"></th></tr></thead>
+  <tbody>${EP.filas.map((x) => `<tr><th><span class="kd neg"><span class="kd-s" style="background: ${(EQ[x.k] || EQ.otros)[1]}"></span>${(EQ[x.k] || EQ.otros)[0]}</span><span class="sm mut" style="display: block">${(EQ[x.k] || EQ.otros)[2]}</span></th>
+    <td class="n"><span class="fig${x.esperan ? "" : " mut"}" style="font-size: 19px">${x.esperan}</span></td><td>${x.viejaMal ? `<span class="chip c-mal">${IC2.equis(14)}${x.vieja}</span>` : x.vieja || '<span class="mut">\u2013</span>'}</td><td class="n tab">${x.contacto}</td>${EP.dinero ? `<td class="n tab neg">${d(x.juego)}</td><td class="n tab">${d(x.ganado)}</td><td class="n tab">${d(x.perdido)}</td>` : ""}<td class="n tab${x.primeraMal ? " t-mal neg" : ""}">${x.primera}</td>
+    <td class="u" style="text-align: right">${x.esperan ? `<a class="enl sm" href="#equipo-${x.k}">Ver</a>` : ""}</td></tr>`).join("")}</tbody>
+</table></div>` : '<p class="mod-p">Nada abierto ni cerrado en este periodo.</p>';
+  var maxT = Math.max(1, ...EP.temas.map(([, j, g, p]) => j + g + p));
+  var barrasTema = EP.temas.length ? `<div>${EP.temas.map(([n, j, g, p], i) => `<div class="zf-bar"${i ? "" : ' style="border-top: 0"'}><span class="zf-bar-e">${n}</span><span class="zf-bar-t">${[[j, T5.dato], [g, T5.s[4]], [p, T5.d[1]]].filter(([v]) => v).map(([v, c]) => `<span class="zf-bar-b" style="width: ${Math.max(0.6, v / maxT * 100).toFixed(1)}%; background: ${c}; box-shadow: inset 0 0 0 1px ${T5.borde}"></span>`).join("")}</span><span class="zf-bar-v tab">${mil4(j + g + p)}</span></div>`).join("")}</div>
+<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T5.dato}"></span>En juego</span><span class="ley-i"><span class="sw" style="background: ${T5.s[4]}"></span>Ganado ${EP.periodo}</span><span class="ley-i"><span class="sw" style="background: ${T5.d[1]}"></span>Perdido</span></div>` : '<p class="mod-p">Ninguna conversaci\xF3n tiene valor todav\xEDa.</p>';
+  var maxC = Math.max(1, ...EP.canales.map(([, t]) => t));
+  var barrasCanal = EP.canales.length ? `<div>${EP.canales.map(([n, tot3, per2], i) => `<div class="rk"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n">${n}</span><span class="rk-v tab">${tot3}</span></div><span class="ln-b"><span class="ln-s" style="width: ${(per2 / maxC * 100).toFixed(1)}%; background: ${T5.dato}"></span><span class="ln-s" style="width: ${((tot3 - per2) / maxC * 100).toFixed(1)}%; background: ${T5.d[1]}"></span></span></div>`).join("")}</div>
+<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T5.dato}"></span>Necesit\xF3 a alguien</span><span class="ley-i"><span class="sw" style="background: ${T5.d[1]}"></span>No hizo falta</span></div>` : '<p class="mod-p">Nada lleg\xF3 en este periodo.</p>';
+  var tablaGente = EP.gente.length ? `<div class="desl"><table class="t" style="min-width: 600px">
+  <thead><tr><th style="width: 32%">Qui\xE9n</th><th class="n" style="width: 12%">Abiertas</th><th class="n" style="width: 13%">Por atender</th><th style="width: 29%; padding-left: 16px">Ojo</th><th class="n u" style="width: 14%">Cerr\xF3 ${EP.periodo}</th></tr></thead>
+  <tbody>${EP.gente.map(([n, e, ab, pa, ojo, ce, c]) => `<tr><th><span class="neg">${esc2(n)}</span><span class="sm mut" style="display: block">${esc2(e)}</span></th><td class="n tab neg">${ab}</td><td class="n tab${pa ? "" : " mut"}">${pa}</td><td style="padding-left: 16px"${ojo ? ` class="t-${c} neg"` : ' class="mut"'}>${ojo || "\u2013"}</td><td class="n tab u">${ce}</td></tr>`).join("")}</tbody>
+</table></div>` : '<p class="mod-p">Nadie tiene conversaciones asignadas.</p>';
+  var totC = EP.ganadas + EP.perdidas + EP.resueltas;
+  var cierres = totC ? `<div class="ln-b" role="img" aria-label="${cuantas2(EP.ganadas, "ganada", "ganadas")}, ${cuantas2(EP.perdidas, "perdida", "perdidas")}, ${cuantas2(EP.resueltas, "resuelta", "resueltas")}"><span class="ln-s" style="width: ${EP.ganadas / totC * 100}%; background: ${T5.s[4]}"></span><span class="ln-s" style="width: ${EP.perdidas / totC * 100}%; background: ${T5.d[1]}"></span><span class="ln-s" style="width: ${EP.resueltas / totC * 100}%; background: ${T5.s[0]}"></span></div>
+<div>${[["Ganadas", EP.ganadas, EP.dinero ? pesos2(EP.ganado) : "", T5.s[4]], ["Perdidas", EP.perdidas, EP.dinero ? pesos2(EP.perdido) : "", T5.d[1]], ["Resueltas", EP.resueltas, "solo eran consultas", T5.s[0]]].map(([n, c, v, col3], i) => `<div class="ln-g"${i ? "" : ' style="border-top: 0"'}><div class="ln-f"><span class="ln-n"><span class="sw" style="background: ${col3}"></span><span class="neg">${n}</span></span><span class="ln-v tab">${c}</span><span class="sm mut tab" style="flex: none; min-width: 110px; text-align: right">${v}</span></div></div>`).join("")}</div>
+<p class="sm mut">${EP.ganadas + EP.perdidas ? `De las ${EP.ganadas + EP.perdidas} que eran venta se ${EP.ganadas === 1 ? "gan\xF3 1" : `ganaron ${EP.ganadas}`}.` : "Ninguna venta se cerr\xF3 todav\xEDa."}</p>` : `<p class="mod-p">Ninguna se cerr\xF3 ${EP.periodo}.</p>`;
   var bandaEquipos = cab3(
     "Equipos",
-    heroe3(`${(N.juego / 1e6).toFixed(2)}<span class="z-heroe-u">millones</span>`, "de pesos en juego", `En ${N.conValor} conversaciones abiertas. Dos bodas hacen ${mil4(9e5)}; las dos son de Eventos.`, { ancho: true }) + heroe3(`${Math.round(N.ganado / 1e3)}<span class="z-heroe-u">mil</span>`, "pesos ganados en 30 d\xEDas", `${N.ganadas} ganadas y ${N.perdidas} perdidas (${mil4(N.perdido)}). Valores estimados por Claude, salvo los que el equipo cambi\xF3.`, { ancho: true }),
-    "Qui\xE9n tiene qu\xE9, qui\xE9n espera y el dinero que se persigue. Solo lo ven gerencia y administraci\xF3n."
+    EP.dinero ? heroe3(`${(EP.juego / 1e6).toFixed(2)}<span class="z-heroe-u">millones</span>`, "de pesos en juego", EP.juegoSub, { ancho: true }) + heroe3(`${Math.round(EP.ganado / 1e3)}<span class="z-heroe-u">mil</span>`, `pesos ganados ${EP.periodo}`, `${EP.ganadas} ${EP.ganadas === 1 ? "ganada" : "ganadas"} y ${EP.perdidas} ${EP.perdidas === 1 ? "perdida" : "perdidas"} (${mil4(EP.perdido)}). Valores estimados por Claude, salvo los que el equipo cambi\xF3.`, { ancho: true }) : heroe3(EP.filas.reduce((a, x) => a + x.esperan, 0), "esperan respuesta", `${EP.filas.reduce((a, x) => a + x.contacto, 0)} en contacto.`, { ancho: true }),
+    "Qui\xE9n tiene qu\xE9, qui\xE9n espera y el dinero que se persigue."
   );
   var cuerpoEquipos = `<div class="z-hoja">
 ${hoja3([
-    [["1 1 100%", "Por equipo", `<p class="mod-p">Eventos tiene casi todo el dinero y es el que m\xE1s tarda en dar la primera respuesta: 26 horas.</p>${tablaEquipos}`]],
-    [["8 1 640px", "Dinero por tema", barrasTema], ["4 1 320px", "C\xF3mo terminaron", cierres]],
-    [["8 1 640px", "Qui\xE9n tiene qu\xE9", tablaGente], ["4 1 320px", "Por d\xF3nde llegan", barrasCanal]]
+    [["1 1 100%", "Por equipo", `<p class="mod-p">${EP.dice}</p>${tablaEquipos}`]],
+    [["8 1 640px", EP.dinero ? "Dinero por tema" : "Qui\xE9n tiene qu\xE9", EP.dinero ? barrasTema : tablaGente], ["4 1 320px", "C\xF3mo terminaron", cierres]],
+    [["8 1 640px", EP.dinero ? "Qui\xE9n tiene qu\xE9" : "Por d\xF3nde llegan", EP.dinero ? tablaGente : barrasCanal], ...EP.dinero ? [["4 1 320px", "Por d\xF3nde llegan", barrasCanal]] : []]
   ])}
-<p class="z-pie">Primera respuesta: la mediana desde que llega el mensaje hasta que alguien contesta o lo marca como contactado. Un d\xEDa sin primera respuesta cuenta como tarde.</p>
+<p class="z-pie">Primera respuesta: la mediana desde que llega el mensaje hasta que alguien lo marca como contactado (contestar desde Pulso lo marca solo).</p>
 </div>`;
-  var TITO = { nota: 4.2, cal: 46, bien: 33, medias: 7, mal: 6, sem: [3.7, 3.8, 3.6, 3.9, 4, 3.9, 4.1, 4, 4.2, 4.1, 4.3, 4.2] };
-  var FALLAS = [
-    ["No sab\xEDa el dato", 5, "\xBFCu\xE1nto cuesta una boda para 100 personas?", "Agregar a lo que sabe Tito el rango por persona y que el detalle lo da el equipo de eventos."],
-    ["Debi\xF3 pasar con el equipo", 4, "Quiero cambiar mi reservaci\xF3n del s\xE1bado.", "Cuando pidan cambiar o cancelar, que pida nombre y tel\xE9fono y avise a Reservas."],
-    ["Respuesta demasiado larga", 3, "\xBFA qu\xE9 hora abren?", "Contestar el horario en una l\xEDnea y ofrecer la liga para reservar."],
-    ["Contest\xF3 en otro idioma", 1, "Do you allow dogs on the tour?", "Contestar siempre en el idioma en que escriben."]
-  ];
-  var fallas = `<div>${FALLAS.map(([t, n, cita2, fix], i) => `<div class="zf-cita"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="zf-fila"><span class="neg">${t}</span><span class="fig" style="font-size: 17px">${n}</span></div><span class="sec">Le preguntaron: \u201C${cita2}\u201D</span><div class="zf-fix"><span class="eti">Arreglo sugerido</span><br>${fix}</div></div>`).join("")}</div>
-<p class="sm mut">Nada se cambia solo: rev\xEDsalo antes de pegarlo en Chatbase.</p>`;
-  var comoFue = `<div class="ln-b" role="img" aria-label="33 resolvi\xF3, 7 a medias, 6 no resolvi\xF3" style="height: 14px"><span class="ln-s" style="width: ${33 / 46 * 100}%; background: ${T5.s[3]}"></span><span class="ln-s" style="width: ${7 / 46 * 100}%; background: ${T5.s[0]}"></span><span class="ln-s" style="width: ${6 / 46 * 100}%; background: ${T5.d[1]}"></span></div>
-<div>${[["Resolvi\xF3", 33, "calificaci\xF3n 4 o 5", T5.s[3]], ["A medias", 7, "calificaci\xF3n 3", T5.s[0]], ["No resolvi\xF3", 6, "calificaci\xF3n 1 o 2", T5.d[1]]].map(([n, c, v, col3], i) => `<div class="ln-g"${i ? "" : ' style="border-top: 0"'}><div class="ln-f"><span class="ln-n"><span class="sw" style="background: ${col3}"></span><span class="neg">${n}</span></span><span class="ln-v tab">${c}</span><span class="sm mut" style="flex: none; width: 130px; text-align: right">${v}</span></div></div>`).join("")}</div>
-<p class="sm mut">46 de 49 chats calificados; saludos sueltos y spam no cuentan. El correo no lo contesta Tito.</p>`;
-  var rango = (xs, max, fmt, sub, w = 128) => `<div>${xs.map(([n, v, x], i) => `<div class="zf-bar"${i ? "" : ' style="border-top: 0"'}><span class="zf-bar-e">${n}</span><span class="zf-bar-t"><span class="zf-bar-b" style="width: ${(v / max * 100).toFixed(1)}%; background: ${T5.dato}"></span></span><span class="zf-bar-v tab" style="width: 34px">${fmt(v)}</span><span class="sm mut" style="flex: none; width: ${w}px; text-align: right">${sub(x)}</span></div>`).join("")}</div>`;
-  var MALOS = [["Sitio web", "Vie 18", "Pregunt\xF3 el precio de una boda para 100 y no supo qu\xE9 decir."], ["Instagram", "Jue 17", "Quer\xEDa cambiar su reservaci\xF3n del s\xE1bado; le mand\xF3 la liga para reservar."], ["Sitio web", "Mi\xE9 16", "Pregunt\xF3 en ingl\xE9s por los perros en la visita y contest\xF3 en espa\xF1ol."], ["Instagram", "S\xE1b 12", "Pidi\xF3 hablar con alguien de eventos y sigui\xF3 contestando Tito."], ["Messenger", "Jue 10", "Pregunt\xF3 por env\xEDos de vino a Estados Unidos; no ten\xEDa el dato."], ["Sitio web", "S\xE1b 5", "Pregunt\xF3 el precio del picnic para ni\xF1os; dio el de adultos."]];
-  var malos = `<div>${MALOS.map(([c, f, q], i) => `<div class="rk"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n" style="font-weight: 400">${q}</span><span class="sm mut" style="flex: none">${IC2.der(16)}</span></div><div class="rk-2"><span>${c}, ${f}</span></div></div>`).join("")}</div>`;
-  var AREAS = [["Enoturismo", 19, 2], ["Restaurante", 12, 2], ["Eventos", 7, 3], ["Vino menudeo", 5, 1], ["Club", 3, 0], ["Otro", 3, 0]];
-  var PREG = [["Ubicaci\xF3n", 4.8, 5], ["Horarios", 4.7, 9], ["Reservas", 4.5, 14], ["Vinos y tienda", 4.1, 6], ["Precios", 3.6, 7], ["Eventos y grupos", 3.4, 5]];
+  var TP_MUESTRA = {
+    nota: 4.2,
+    cal: 46,
+    bien: 33,
+    medias: 7,
+    mal: 6,
+    conEquipo: 12,
+    chats: 49,
+    hace12: 3.7,
+    leido: "Le\xEDdo de Chatbase hace 12 min.",
+    sem: [3.7, 3.8, 3.6, 3.9, 4, 3.9, 4.1, 4, 4.2, 4.1, 4.3, 4.2],
+    ejes: [[0, "28 sep"], [3, "19 oct"], [6, "9 nov"], [9, "30 nov"], [11, "esta semana"]],
+    fallas: [
+      ["No sab\xEDa el dato", 5, "\xBFCu\xE1nto cuesta una boda para 100 personas?", "Agregar a lo que sabe Tito el rango por persona y que el detalle lo da el equipo de eventos."],
+      ["Debi\xF3 pasar con el equipo", 4, "Quiero cambiar mi reservaci\xF3n del s\xE1bado.", "Cuando pidan cambiar o cancelar, que pida nombre y tel\xE9fono y avise a Reservas."],
+      ["Respuesta demasiado larga", 3, "\xBFA qu\xE9 hora abren?", "Contestar el horario en una l\xEDnea y ofrecer la liga para reservar."],
+      ["Contest\xF3 en otro idioma", 1, "Do you allow dogs on the tour?", "Contestar siempre en el idioma en que escriben."]
+    ],
+    preg: [["Ubicaci\xF3n", 4.8, 5], ["Horarios", 4.7, 9], ["Reservas", 4.5, 14], ["Vinos y tienda", 4.1, 6], ["Precios", 3.6, 7], ["Eventos y grupos", 3.4, 5]],
+    areas: [["Enoturismo", 19, 2], ["Restaurante", 12, 2], ["Eventos", 7, 3], ["Vino menudeo", 5, 1], ["Club", 3, 0], ["Otro", 3, 0]],
+    malos: [["Sitio web", "Vie 18", "Pregunt\xF3 el precio de una boda para 100 y no supo qu\xE9 decir."], ["Instagram", "Jue 17", "Quer\xEDa cambiar su reservaci\xF3n del s\xE1bado; le mand\xF3 la liga para reservar."], ["Sitio web", "Mi\xE9 16", "Pregunt\xF3 en ingl\xE9s por los perros en la visita y contest\xF3 en espa\xF1ol."]]
+  };
+  var TP = CV.titoPag || TP_MUESTRA;
+  var fallas = TP.fallas.length ? `<div>${TP.fallas.map(([t, n, cita2, fix], i) => `<div class="zf-cita"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="zf-fila"><span class="neg">${esc2(t)}</span><span class="fig" style="font-size: 17px">${n}</span></div>${cita2 ? `<span class="sec">Tito dijo: \u201C${esc2(cita2)}\u201D</span>` : ""}${fix ? `<div class="zf-fix"><span class="eti">Arreglo sugerido</span><br>${esc2(fix)}</div>` : ""}</div>`).join("")}</div>
+<p class="sm mut">Nada se cambia solo: rev\xEDsalo antes de pegarlo en Chatbase.</p>` : '<p class="mod-p">Claude no encontr\xF3 fallas en los chats de este periodo.</p>';
+  var comoFue = TP.cal ? `<div class="ln-b" role="img" aria-label="${TP.bien} resolvi\xF3, ${TP.medias} a medias, ${TP.mal} no resolvi\xF3" style="height: 14px"><span class="ln-s" style="width: ${TP.bien / TP.cal * 100}%; background: ${T5.s[3]}"></span><span class="ln-s" style="width: ${TP.medias / TP.cal * 100}%; background: ${T5.s[0]}"></span><span class="ln-s" style="width: ${TP.mal / TP.cal * 100}%; background: ${T5.d[1]}"></span></div>
+<div>${[["Resolvi\xF3", TP.bien, "calificaci\xF3n 4 o 5", T5.s[3]], ["A medias", TP.medias, "calificaci\xF3n 3", T5.s[0]], ["No resolvi\xF3", TP.mal, "calificaci\xF3n 1 o 2", T5.d[1]]].map(([n, c, v, col3], i) => `<div class="ln-g"${i ? "" : ' style="border-top: 0"'}><div class="ln-f"><span class="ln-n"><span class="sw" style="background: ${col3}"></span><span class="neg">${n}</span></span><span class="ln-v tab">${c}</span><span class="sm mut" style="flex: none; min-width: 130px; text-align: right">${v}</span></div></div>`).join("")}</div>
+<p class="sm mut">${TP.cal} chats calificados; saludos sueltos y spam no cuentan. El correo no lo contesta Tito.</p>` : '<p class="mod-p">Ning\xFAn chat calificado en este periodo.</p>';
+  var rango = (xs, max, fmt, sub, w = 128) => `<div>${xs.map(([n, v, x], i) => `<div class="zf-bar"${i ? "" : ' style="border-top: 0"'}><span class="zf-bar-e">${esc2(n)}</span><span class="zf-bar-t"><span class="zf-bar-b" style="width: ${(v / max * 100).toFixed(1)}%; background: ${T5.dato}"></span></span><span class="zf-bar-v tab" style="width: 34px">${fmt(v)}</span><span class="sm mut" style="flex: none; width: ${w}px; text-align: right">${sub(x)}</span></div>`).join("")}</div>`;
+  var malos = TP.malos.length ? `<div>${TP.malos.map(([c, f, q, id], i) => `<div class="rk"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n" style="font-weight: 400">${esc2(q)}</span></div><div class="rk-2"><span>${esc2(c)}, ${f}</span></div></div>`).join("")}</div>` : '<p class="mod-p">Ninguno: todos los chats calificados resolvieron al menos a medias.</p>';
+  var maxA = Math.max(1, ...TP.areas.map(([, n]) => n));
+  var SEM_TITO = TP.sem.map((x, i, a) => x ?? [...a.slice(0, i)].reverse().find((v) => v != null) ?? a.find((v) => v != null) ?? 0);
   var bandaTito = cab3(
     "Tito",
     `
     <div class="izq">
-      ${heroe3(TITO.nota.toFixed(1), "de 5, la calificaci\xF3n de Tito", "Claude revisa cada chat terminado: si la persona obtuvo lo que buscaba. Es sobre el asistente, no sobre el equipo.")}
-      ${marcha([["Obtuvo lo que buscaba", "72%", `${TITO.bien} de ${TITO.cal} chats`], ["No resolvi\xF3", TITO.mal, "calificaci\xF3n 1 o 2"], ["Pasaron con el equipo", 12, `de ${N.chats} chats`], ["Hace 12 semanas", "3.7", "de 5"]])}
+      ${heroe3(TP.nota == null ? "\u2013" : TP.nota.toFixed(1), "de 5, la calificaci\xF3n de Tito", "Claude revisa cada chat terminado: si la persona obtuvo lo que buscaba. Es sobre el asistente, no sobre el equipo.")}
+      ${marcha([["Obtuvo lo que buscaba", TP.cal ? `${Math.round(TP.bien / TP.cal * 100)}%` : "\u2013", `${TP.bien} de ${TP.cal} chats`], ["No resolvi\xF3", TP.mal, "calificaci\xF3n 1 o 2"], ["Pasaron con el equipo", TP.conEquipo, `de ${TP.chats} chats`], ["Hace 12 semanas", TP.hace12 == null ? "\u2013" : TP.hace12.toFixed(1), "de 5"]])}
     </div>
-    ${grafica("Calificaci\xF3n promedio, semana a semana", [], trazo({ vals: TITO.sem, min: 3, max: 5, fmt: (v) => v.toFixed(1), ejes: [[0, "28 sep"], [3, "19 oct"], [6, "9 nov"], [9, "30 nov"], [11, "esta semana"]], aria: "Calificaci\xF3n promedio de Tito por semana, doce semanas, de 3.7 a 4.2" }))}`,
-    "El asistente del sitio web, Instagram y Messenger. Le\xEDdo de Chatbase hace 12 min."
+    ${TP.sem.filter((x) => x != null).length > 1 ? grafica("Calificaci\xF3n promedio, semana a semana", [], trazo({ vals: SEM_TITO, min: Math.max(1, Math.floor(Math.min(...SEM_TITO) - 0.5)), max: 5, fmt: (v) => v.toFixed(1), ejes: TP.ejes, aria: "Calificaci\xF3n promedio de Tito por semana, doce semanas" })) : ""}`,
+    `El asistente del sitio web, Instagram y Messenger. ${TP.leido}`
   );
   var cuerpoTito = `<div class="z-hoja">
 ${hoja3([
-    [["4 1 320px", "C\xF3mo contest\xF3", `${comoFue}<div style="border-top: 1px solid ${T5.raya}; margin-top: 4px; padding-top: 16px; display: flex; flex-direction: column; gap: 12px"><h2 class="tit">Por tipo de pregunta</h2><p class="mod-p">Qu\xE9 tan bien le sale cada una, de 1 a 5.</p>${rango(PREG, 5, (v) => v.toFixed(1), (x) => `${x} chats`, 64)}</div>`], ["8 1 640px", "Por qu\xE9 no resolvi\xF3", fallas]],
-    [["1 1 320px", "Por tema de negocio", `<p class="mod-p">Cu\xE1ntos chats hubo y cu\xE1ntos pasaron con el equipo.</p>${rango(AREAS, 19, (v) => v, (x) => x ? `${x} con el equipo` : "ninguno")}`], ["1 1 320px", "Los que no resolvi\xF3", `<p class="mod-p">Los seis chats con calificaci\xF3n 1 o 2. \xC1brelos para leerlos completos.</p>${malos}`]]
+    [["4 1 320px", "C\xF3mo contest\xF3", `${comoFue}${TP.preg.length ? `<div style="border-top: 1px solid ${T5.raya}; margin-top: 4px; padding-top: 16px; display: flex; flex-direction: column; gap: 12px"><h2 class="tit">Por tipo de pregunta</h2><p class="mod-p">Qu\xE9 tan bien le sale cada una, de 1 a 5.</p>${rango(TP.preg, 5, (v) => v.toFixed(1), (x) => cuantas2(x, "chat", "chats"), 64)}</div>` : ""}`], ["8 1 640px", "Por qu\xE9 no resolvi\xF3", fallas]],
+    [["1 1 320px", "Por tema de negocio", TP.areas.length ? `<p class="mod-p">Cu\xE1ntos chats hubo y cu\xE1ntos pasaron con el equipo.</p>${rango(TP.areas, maxA, (v) => v, (x) => x ? `${x} con el equipo` : "ninguno")}` : '<p class="mod-p">Sin chats en este periodo.</p>'], ["1 1 320px", "Los que no resolvi\xF3", `<p class="mod-p">Los chats con calificaci\xF3n 1 o 2.</p>${malos}`]]
   ])}
 </div>`;
   var B5 = TEMA.beige;
@@ -5641,7 +5672,10 @@ ${enLinea(navTel("reservas"), FR.css)}
     // the computer; on the phone the list and the conversation's sheet
     "Hibrido-mensajes": hayConversaciones ? paginas6["Hibrido-mensajes"].html : null,
     "Hibrido-tel-mensajes": hayConversaciones ? paginas6["Hibrido-tel-mensajes"].html : null,
-    "Hibrido-tel-conversacion": hayConversaciones ? paginas6["Hibrido-tel-conversacion"].html : null
+    "Hibrido-tel-conversacion": hayConversaciones ? paginas6["Hibrido-tel-conversacion"].html : null,
+    // Mensajes' Equipos and Tito (management), from the same data; the phone shows the same page with its tables sliding
+    "Hibrido-mensajes-equipos": hayConversaciones ? paginas6["Hibrido-mensajes-equipos"].html : null,
+    "Hibrido-mensajes-tito": hayConversaciones ? paginas6["Hibrido-mensajes-tito"].html : null
   };
   var otroDia = estado3;
   return __toCommonJS(dia_exports);

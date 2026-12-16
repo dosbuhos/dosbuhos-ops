@@ -156,12 +156,20 @@ export async function reporte(env, dias, ahora, { dentro = null } = {}) {
   // A lead is a conversation of the period that needed someone (followed up, or moved by a person), not spam. Each one
   // counts in every stage up to the furthest it ever reached, by its status now and its history: won passes through all.
   const leads = vigentes.filter((f) => enPeriodo(f) && (f.seguimiento || f.estado) && f.estado !== 'descartado' && (!dentro || dentro(f)));
-  const alcanzo = new Map(leads.map((f) => [f.id, NIVEL[f.estado] || 0]));
+  const alcanzo = new Map(leads.map((f) => [f.id, NIVEL[f.estado] || 0])), primeraEn = new Map();
   if (leads.length) { const desdeH = Math.min(...leads.map((f) => f.creada || ahora));
-    for (const h of await todos(db, "SELECT conv, estado FROM conv_historial WHERE en >= ? AND estado IN ('contactado', 'propuesta', 'ganada', 'perdida', 'resuelto')", desdeH).catch(() => []))
-      if (alcanzo.has(h.conv)) alcanzo.set(h.conv, Math.max(alcanzo.get(h.conv), NIVEL[h.estado] || 0)); }
+    for (const h of await todos(db, "SELECT conv, estado, en FROM conv_historial WHERE en >= ? AND estado IN ('contactado', 'propuesta', 'ganada', 'perdida', 'resuelto')", desdeH).catch(() => []))
+      if (alcanzo.has(h.conv)) { alcanzo.set(h.conv, Math.max(alcanzo.get(h.conv), NIVEL[h.estado] || 0)); if (!primeraEn.has(h.conv) || h.en < primeraEn.get(h.conv)) primeraEn.set(h.conv, h.en); } }
   const etapa = (n) => { const xs = leads.filter((f) => alcanzo.get(f.id) >= n); return { n: xs.length, valor: suma(xs) }; };
   const embudo = { llegaron: etapa(0), contactadas: etapa(1), propuesta: etapa(2), ganadas: etapa(3) };
+  // Per team, the median hours from a lead arriving to its first contact (the first status a person gave it), for
+  // Mensajes → Equipos; and per channel what came in and how much of it needed someone.
+  const mediana = (xs) => { if (!xs.length) return null; const o = [...xs].sort((a, b) => a - b), m = o.length >> 1; return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2; };
+  const horasPor = new Map(); for (const f of leads) { const en = primeraEn.get(f.id); if (en && f.creada && en >= f.creada) { const k = equipoDe(f.area || 'otro') || 'general'; horasPor.set(k, [...(horasPor.get(k) || []), (en - f.creada) / 3_600_000]); } }
+  const primera = Object.fromEntries([...horasPor].map(([k, xs]) => [k, { horas: Math.round(mediana(xs) * 10) / 10, n: xs.length }]));
+  const canalesM = new Map(); for (const f of periodo) { const k = f.canal === 'correo' ? 'Correo' : f.canal === 'manual' ? 'Agregada a mano' : f.fuente || 'Chat'; const x = canalesM.get(k) || { canal: k, total: 0, equipo: 0 }; x.total++; canalesM.set(k, x); }
+  for (const f of leads) { const k = f.canal === 'correo' ? 'Correo' : f.canal === 'manual' ? 'Agregada a mano' : f.fuente || 'Chat'; const x = canalesM.get(k); if (x) x.equipo++; }
+  const canales = [...canalesM.values()].sort((a, b) => b.total - a.total);
   // Chats Tito resolved with nobody from the team in them, in the period.
   const titoSolo = cal.filter((f) => f.canal === 'chat' && f.resuelta && !f.seguimiento && !f.estado).length;
   // The bodega inbox's health: of the business emails, how many already have a person on them, and how many are waiting.
@@ -173,7 +181,7 @@ export async function reporte(env, dias, ahora, { dentro = null } = {}) {
     estado: { ultima: est.last_ok_at || null, intento: est.last_run_at || null, error: est.last_error || '', pendientes, historia: !!est.historia },
     resumen: { total: periodo.length, calificadas: cal.length, puntaje: promedio(cal.map((f) => f.puntaje)), resueltas: pctDe(cal.filter((f) => f.resuelta).length, cal.length),
       conProblemas: pctDe(cal.filter((f) => f.problemas !== '[]').length, cal.length), malas: cal.filter((f) => f.puntaje <= 2).length,
-      titoSolo, bien: cal.filter((f) => f.puntaje >= 4).length, regular: cal.filter((f) => f.puntaje === 3).length,
+      titoSolo, conEquipo: cal.filter((f) => f.seguimiento || f.estado).length, bien: cal.filter((f) => f.puntaje >= 4).length, regular: cal.filter((f) => f.puntaje === 3).length,
       seguimiento: cola.length, porAtender: cola.filter((f) => !PIPELINE.has(f.estado)).length, contactados: cola.filter((f) => PIPELINE.has(f.estado)).length, cerradas: cerradas.length,
       // The online channel's pipeline in pesos: open (and how much of it is waiting too long for a first reply), in contact, won.
       valor: { porAtender: suma(cola.filter((f) => !PIPELINE.has(f.estado))), enRiesgo: suma(cola.filter((f) => !PIPELINE.has(f.estado) && ahora - f.actualizada > SIN_RESPUESTA_MS)),
@@ -188,7 +196,7 @@ export async function reporte(env, dias, ahora, { dentro = null } = {}) {
     fuentes: [...porFuente].map(([fuente, n]) => ({ fuente, n })).sort((a, b) => b.n - a.n),
     temas: [...temas].map(([tema, xs]) => ({ tema, n: xs.length, puntaje: promedio(xs.map((x) => x.puntaje)), resueltas: pctDe(xs.filter((x) => x.resuelta).length, xs.length) })).sort((a, b) => b.n - a.n),
     areas: [...areas.values()].sort((a, b) => b.cola - a.cola || b.n - a.n),
-    tendencia, arreglos, semanas: llegadas, embudo,
+    tendencia, arreglos, semanas: llegadas, embudo, primera, canales,
     // Most urgent first, then the ones nobody has touched, then newest.
     seguimiento: cola.sort((a, b) => (RANGO[a.prioridad] ?? 1) - (RANGO[b.prioridad] ?? 1) || PIPELINE.has(a.estado) - PIPELINE.has(b.estado) || b.actualizada - a.actualizada).map(tarjeta),
     cerradas: cerradas.sort((a, b) => (b.estado_en || 0) - (a.estado_en || 0)).slice(0, 150).map(tarjeta),
