@@ -57,7 +57,11 @@ test('the week so far: net of IVA, guests from dine-in checks only, tickets, and
   assert.deepEqual({ desde: v.desde, hasta: v.hasta, corte: v.corte, enCurso: v.enCurso, anterior: v.anterior, siguiente: v.siguiente }, { desde: '2026-11-16', hasta: '2026-11-22', corte: '2026-11-22', enCurso: false, anterior: '2026-11-09', siguiente: '2026-11-23' });
   assert.deepEqual(v.total, { neto: 1000000, conIva: 1160000, cuentas: 4, comensales: 6, sinConteo: 0, ticketComensal: 66667, ticketCuenta: 250000, descuentos: 110000, sinCobro: 1, propinas: 46400, eventos: 500000 });
   assert.equal(v.serie.length, 7);
-  assert.deepEqual(v.serie[5], { fecha: '2026-11-21', futuro: false, neto: 1000000, cuentas: 4, comensales: 6, anterior: 200000, anio: 400000 });
+  // beside the day's sales: who came (6 at tables, 4 of them booked; the no-show is nobody) and the weather, which is
+  // the forecast service's and null when it does not answer
+  const { clima: tiempo, ...sabado } = v.serie[5];
+  assert.deepEqual(sabado, { fecha: '2026-11-21', futuro: false, neto: 1000000, cuentas: 4, comensales: 6, anterior: 200000, anio: 400000, vinieron: { total: 6, conReserva: 4, sinReserva: 2 } });
+  assert.equal(tiempo === null || typeof tiempo.max === 'number', true); assert.equal(v.serie[0].vinieron, null);
   assert.deepEqual({ neto: v.serie[0].neto, anio: v.serie[0].anio }, { neto: 0, anio: 0 });                 // Monday: recorded and closed, a zero and not a gap
 });
 

@@ -10,6 +10,8 @@
 //   un año antes    52 weeks back (364 days), so every day is compared with the same weekday
 import { sumarDias, rango, lunesDe, primeroDelMes, finDeMes, diasEntre, diaSemana, menor, OFFSET_S } from './fechas.js';
 import { cuentasLigadas, porCanal, cobroRed, diferenciasPersonas, mejoresClientes } from './cuentas.js';
+import { clima } from './clima.js';
+import { vinieron } from './pronostico.js';
 
 export const COMENSALES_DESDE = '2026-11-04';
 export const CATEGORIA_EVENTOS = 'Eventos';
@@ -140,11 +142,15 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
   const anioPrevio = esAnio ? (() => { const f = rango(`${y0}-01-01`, `${y0}-12-31`), vistos = f.filter((d) => previo.cubierto(d, hoy));
     return vistos.length ? { anio: y0, neto: suma(previo, vistos, 'neto'), completo: vistos.length === f.length, desde: vistos[0] } : null; })() : null;
 
+  // Beside each day: the weather it had (the last month is all the forecast service keeps) and who came, with and
+  // without a booking, as the Reservas pages count them (restaurant guests and tour tickets).
+  const [tiempo, vino] = esAnio ? [new Map(), new Map()] : await Promise.all([clima(ahora).catch(() => new Map()), vinieron(db, P.desde, corte, hoy).catch(() => new Map())]);
   const serie = esAnio ? [] : rango(P.desde, P.hasta).map((d) => {
     const x = de(actual, d), y = de(antes, sumarDias(d, -ANIO)), z = de(actual, sumarDias(d, -P.atras));
-    const visto = actual.cubierto(d, hoy);
+    const visto = actual.cubierto(d, hoy), t = tiempo.get(d), v = vino.get(d);
     return { fecha: d, futuro: d > hoy, neto: visto ? x?.neto ?? 0 : null, cuentas: visto ? x?.cuentas ?? 0 : null, comensales: x ? x.comensales : visto && d >= COMENSALES_DESDE ? 0 : null,
-      anterior: actual.cubierto(sumarDias(d, -P.atras), hoy) ? z?.neto ?? 0 : null, anio: antes.cubierto(sumarDias(d, -ANIO), hoy) ? y?.comparable ?? 0 : null };
+      anterior: actual.cubierto(sumarDias(d, -P.atras), hoy) ? z?.neto ?? 0 : null, anio: antes.cubierto(sumarDias(d, -ANIO), hoy) ? y?.comparable ?? 0 : null,
+      clima: t && t.max != null ? { codigo: t.codigo, max: t.max } : null, vinieron: v ? { total: v.total, conReserva: v.conReserva, sinReserva: v.sinRest + v.sinTours } : null };
   });
 
   // Twelve weeks of weekly sales, with the same weeks a year earlier.
