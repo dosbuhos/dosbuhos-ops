@@ -67,6 +67,14 @@ was expected of the clients of today in each of the last four-week windows again
 hoy by when each reorders, Clientes nuevos by stage (leads, to contact, in process, listed without an order, first order
 this month). Tabs: Embudo, Zonas y prospectos, Distribuidores; the leads' page opens from the Embudo and from Inicio.
 
+**Recursos with everything of the QR card** (same round): Recursos opens on Para mandar (`#/recursos/mandar`): what is
+sent most (the sommeliers' presentation, technical sheets, the 2027 price list when it is uploaded to Materiales, awards,
+press kit, booking the visit, the wine club and the person's own card on hola.dosbuhos.com), each one sent by WhatsApp
+with its text and link or copied; the wines asked for most; the winery to invite to; and what is for the team. Vinos
+(`#/recursos/vinos[/<slug>]`) has the 19 wines with bottle, note, awards and price (`public/n/vinos.js` and
+`public/n/vinos/*.webp`, taken from the card's `WINES` and `bottles/`). Materiales de venta and Premios stay as they were.
+`public/n/mandar.js`, `v-mandar.js`, kit `fj.py`.
+
 **Buzón = what has to be answered** (same round): a person's orders still to say what they are sit in the Buzón, with
 the four kinds as buttons (a kind opens the order's form with it chosen), and Dirección finds there what people asked on
 their tasks (accept the date or keep it; answer the question). The bell counts both. Inicio keeps the to-dos.

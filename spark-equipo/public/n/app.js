@@ -20,6 +20,7 @@ import { leads as prospLeads, zonas as prospZonas, distribuidores as prospDistri
 import { lunes as planLunes, noventa as plan90, eventos as planEventos, estrategia as planEstrategia } from './v-plan.js';
 import { iniciativas as planIni } from './v-ini.js';
 import { embudo as prospEmbudo } from './v-embudo.js';
+import { mandar as recMandar, vinos as recVinos } from './v-mandar.js';
 import { materiales as recMateriales, donde as recDonde, premios as recPremios } from './v-recursos.js';
 import { ajustes } from './v-ajustes.js';
 import { inicio } from './v-inicio.js';
@@ -72,10 +73,11 @@ const LUGARES = {
   '#/plan/estrategia': ['e_p_estrategia', '', 'f_d_estrategia'],
   '#/recursos/materiales': ['f_p_recursos', '', 'e_d_recursos'], '#/recursos/donde': ['f_p_recursos', '', 'e_d_donde'], '#/recursos/premios': ['f_p_recursos', '', 'e_d_premios'],
   '#/ajustes': ['e_p_dir_ajustes', '', 'e_d_ajustes'],
+  '#/recursos/mandar': ['j_p_mandar', '', 'j_d_mandar'], '#/recursos/vinos': ['j_p_vinos', '', 'j_d_vinos'],
 };
 const VIVAS = { '#/inicio': inicio, '#/tareas': tareas, '#/buzon': buzon, '#/cuentas/seguimiento': seguimiento, '#/cuentas/cobranza': cobranza, '#/cuentas/comova': comova, '#/cuentas/directorio': directorio,
   '#/ventas/mes': ventasMes, '#/ventas/semanas': ventasSemanas, '#/ventas/kpis': ventasKpis, '#/ventas/efectividad': ventasEfect, '#/ventas/confirmar': ventasConfirmar, '#/ventas/viene': ventasViene,
-  '#/prospectos/embudo': prospEmbudo, '#/prospectos/leads': prospLeads, '#/prospectos/zonas': prospZonas, '#/prospectos/distribuidores': prospDistrib,
+  '#/prospectos/embudo': prospEmbudo, '#/recursos/mandar': recMandar, '#/recursos/vinos': recVinos, '#/prospectos/leads': prospLeads, '#/prospectos/zonas': prospZonas, '#/prospectos/distribuidores': prospDistrib,
   '#/plan/lunes': planLunes, '#/plan/90': planIni, '#/plan/compromisos': plan90, '#/plan/eventos': planEventos, '#/plan/estrategia': planEstrategia,
   // the phone has one frame for the three pages of Recursos: the last of them here is where it leads (REAL), so Materiales goes last
   '#/recursos/premios': recPremios, '#/recursos/donde': recDonde, '#/recursos/materiales': recMateriales, '#/ajustes': ajustes };
@@ -173,11 +175,15 @@ async function toca(e) {
     return; }
   // a live screen answers its own taps: true, it has to be painted again; false, it took the tap; nothing, the tap is the shell's
   if (viva) { const r = await viva.toca(e, est, esTel(), va, abreF); if (r === true) return pintaViva(viva); if (r === false) return; }
+  // a number of the dark band with no place of its own: its chevron leads to the detail below it, on the same page
+  { const st = e.target.closest('button'); if (viva && st && !st.closest('main, header, nav, [role="dialog"]') && st.closest('section') && st.querySelector('svg path[d="M9 6l6 6-6 6"]') && !st.closest('[data-ir]')) {
+    const m = document.querySelector('.marco main') || st.closest('section').nextElementSibling; if (m) m.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; } }
   const b = e.target.closest('button, a'); if (!b) return;
   const etiqueta = b.getAttribute('aria-label') || '', texto = b.textContent.replace(/\s+/g, ' ').trim(), ir = (m, seccion) => { let a = m && (REAL[m.marco] || `#/ver/${m.marco}`);
     // Plan opens on the 90-day plan (its initiatives); Dirección's commitments are reached from there
     if (a && ((viva && a === '#/plan/compromisos') || (seccion && a.startsWith('#/plan/')))) a = '#/plan/90';
     if (a && seccion && a.startsWith('#/prospectos/')) a = '#/prospectos/embudo';      // and Prospectos on its pipeline
+    if (a && seccion && a.startsWith('#/recursos/')) a = '#/recursos/mandar';      // and Recursos on what is sent most
     if (a && a !== location.hash && (viva || m.marco !== actual.marco)) location.hash = a; };
   if (etiqueta === 'Cerrar' || etiqueta === 'Cerrar sin guardar' || (b.tagName === 'A' && b.querySelector('path[d="M15 6l-6 6 6 6"]'))) return history.back();
   if (b.closest('nav[aria-label="Secciones"], header nav')) return ir(aSeccion(MARCOS, yo, texto), true);

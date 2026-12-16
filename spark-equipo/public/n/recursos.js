@@ -7,7 +7,7 @@ import { DONDE } from '../marca.js';
 import { SEMANA_PCT, SEMANA_TOPE, VENCIDA_DIAS } from '../regla.js';
 
 export const HOLA = 'https://hola.dosbuhos.com';
-const RT = ['Materiales de venta', 'Premios'];
+const RT = ['Para mandar', 'Vinos', 'Materiales de venta', 'Premios'];      // the first two: mandar.js
 const dm = (d) => `${+d.slice(8, 10)} ${MES[+d.slice(5, 7) - 1].slice(0, 3)}`, diaMes = (d) => `${+d.slice(8, 10)} de ${MES[+d.slice(5, 7) - 1]}`;
 const sinAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 // Files hosted on the QR card (hola.dosbuhos.com/docs): pages and size (public/mas.js keeps the same list for today's app).

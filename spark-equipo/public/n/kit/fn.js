@@ -43,6 +43,11 @@ export function opcion(t, sel = false, sub = '') {
     + `${t}</span>${s}</span>${sel ? ic('check', 20, ACC) : ''}</button>`;
 }
 
+export function wa_btn(label = 'Mandar por WhatsApp') {
+  return `<button type="button" aria-label="${label}" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid ${FIELD}`
+    + `; background: transparent; color: ${INK}; display: grid; place-items: center; flex: none;">${ic('wa', 20)}</button>`;
+}
+
 export function tipo_btns(sel = '') {
   const ops = ['Sí es venta', 'Muestra o cortesía', 'Traspaso', 'No es venta'];
   return '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;">' + ops.map((o) => `<button type="button" ${(o === sel) ? 'aria-pressed="true" ' : ''}style="min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid `

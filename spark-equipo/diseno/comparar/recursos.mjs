@@ -42,7 +42,11 @@ try {
 // ---------------- A rep, on the phone ----------------
 { const p = await abre(rep, '#/inicio', 390);
   await p.locator('.marco nav[aria-label="Secciones"] a').filter({ hasText: 'Recursos' }).click(); await w(p);
-  debe(await hash(p) === '#/recursos/materiales' && await hay(p, '.marco', 'Promociones'), 'phone, rep: the bottom bar leads to the materials');
+  debe(await hash(p) === '#/recursos/mandar' && await hay(p, '.marco', 'Lo que más se manda'), 'phone, rep: the bottom bar leads to what is sent most');
+  debe(await hay(p, '.marco', 'Tu tarjeta digital') && await hay(p, '.marco', 'Aglianico Gran Reserva'), 'phone, rep: his own card and the wines asked for most');
+  await p.locator('.marco a:has-text("Ver los 19")').first().click(); await w(p); debe(await hash(p) === '#/recursos/vinos', 'phone, rep: the 19 wines');
+  await p.locator('.marco button:has-text("Chenin Blanc")').first().click(); await w(p); debe(await hash(p) === '#/recursos/vinos/chenin' && await hay(p, '[role="dialog"]', 'Mandar este vino por WhatsApp'), 'phone, rep: a wine opens its sheet');
+  await p.goto(`${rep}#/recursos/materiales`); await w(p); debe(await hay(p, '.marco', 'Promociones'), 'phone, rep: the materials, one tab away');
   await boton(p, '^Dónde nos venden').click(); await w(p); debe(await hay(p, '.marco', 'México: distribuidores'), 'phone, rep: where we are sold, under its chip');
   await boton(p, '^Fotos').click(); await w(p); await p.locator('.marco [data-k="bchenin"] p').first().click(); await w(p);
   debe(await hash(p) === '#/recursos/materiales/bchenin' && await hay(p, '.marco', 'Mandar por WhatsApp'), 'phone, rep: a bottle photo opens');

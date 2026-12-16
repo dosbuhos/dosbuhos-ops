@@ -52,6 +52,10 @@ export const buzon = { nombre: 'Buzón', ficha: true,
     else if (e.target.id === 'nt') est.nota = e.target.value;
   },
   async toca(e, est, tel, va, abre) {
+    // a number of the band filters the list below to what it counts (its chevron says it leads somewhere)
+    { const bb = e.target.closest('button'), lab = bb && bb.closest('section') && !bb.closest('main') ? ((bb.querySelector('span') || {}).textContent || '').trim() : '';
+      const F = { 'Preguntas sin responder': 'Preguntas', 'Respuesta a tus preguntas': 'Preguntas', 'Por responder': 'Preguntas', 'Avisos de hoy': 'Avisos', 'Notas que escribiste': 'Notas', 'Notas de Dirección': 'Notas' }[lab];
+      if (F) { est.filtro = F; est.cerrada = false; if (est.arg) location.replace('#/buzon'); setTimeout(() => { const L = document.querySelector('main table, .marco [aria-pressed="true"]'); if (L) L.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); return true; } }
     { const r = await contesta(e, est, va); if (r !== undefined) return r; }
     const { b, t, grupo } = tocado(e), R = (est.resp = est.resp || {}), E = (est.error = est.error || {});
     const responde = (id) => { const v = String(R[id] || '').trim(); if (!v) { E[id] = 'Escribe tu respuesta.'; return true; }

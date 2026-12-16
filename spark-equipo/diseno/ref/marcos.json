@@ -1095,6 +1095,38 @@
   "rol": "rep"
  },
  {
+  "marco": "j_p_mandar",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1266,
+  "ronda": "etapa 0",
+  "titulo": "Recursos",
+  "seccion": "Recursos",
+  "pestana": "Para mandar",
+  "rol": "rep"
+ },
+ {
+  "marco": "j_p_vinos",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Recursos: los vinos",
+  "seccion": "Recursos",
+  "pestana": "Vinos",
+  "rol": "rep"
+ },
+ {
+  "marco": "j_p_vino",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Aglianico Gran Reserva",
+  "hoja": "Aglianico Gran Reserva",
+  "rol": "rep"
+ },
+ {
   "marco": "f_d_inicio",
   "tipo": "comp",
   "ancho": 1366,
@@ -1730,6 +1762,28 @@
   "prendidos": [
    "Clientes nuevos · $251,"
   ],
+  "rol": "dir"
+ },
+ {
+  "marco": "j_d_mandar",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1117,
+  "ronda": "etapa 0",
+  "titulo": "Recursos",
+  "seccion": "Recursos",
+  "pestana": "Para mandar",
+  "rol": "dir"
+ },
+ {
+  "marco": "j_d_vinos",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 932,
+  "ronda": "etapa 0",
+  "titulo": "Recursos: los vinos",
+  "seccion": "Recursos",
+  "pestana": "Vinos",
   "rol": "dir"
  }
 ]
