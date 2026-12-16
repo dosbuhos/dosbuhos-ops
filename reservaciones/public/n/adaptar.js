@@ -23,6 +23,9 @@ export const telefono = (t) => { const s = String(t || '').trim(), d = s.replace
 // Open-Meteo's weather codes (WMO), up to each number: the sky in a word and the page's icon for it.
 const CIELO = [[0, 'despejado', 'sol'], [1, 'casi despejado', 'sol'], [2, 'algo nublado', 'solnube'], [3, 'nublado', 'nube'], [48, 'niebla', 'nube'], [57, 'llovizna', 'nube'], [67, 'lluvia', 'nube'], [77, 'nieve', 'nube'], [82, 'lluvia', 'nube'], [86, 'nieve', 'nube'], [99, 'tormenta', 'nube']];
 const cielo = (codigo) => CIELO.find(([hasta]) => codigo <= hasta) || CIELO[3];
+// A day's sky is the one its service hours had (clima.servicio), not the worst weather of its 24 hours (clima.codigo),
+// which names a clear day by the fog at dawn. An answer without it (an older one) falls back to the day's code.
+const cieloDelDia = (c) => (c ? (c.servicio != null ? c.servicio : c.codigo) : null);
 
 // Until the answer lists every table (gap E): the tables of the day's own parties, in the floor's usual order.
 const AREAS = ['M', 'ARC', 'PIC', 'PIR', 'PAT', 'BAR', 'REC'];
@@ -61,7 +64,7 @@ export function adaptar(r, { fecha: pedida = r.hoy, ahora = Date.now(), seleccio
   const WALKINS = ((dia.sinReservar && dia.sinReservar.mesas) || []).filter((w) => w.inicio != null).sort((a, b) => a.inicio - b.inicio)
     .map((w) => [hhmm(w.inicio), w.personas || 0, w.mesa || '', enElDia(w.fin, fecha) || null]);
   const c = dia.clima, ahoraC = dia.hoy && c && (c.horas || []).find((x) => x.h === hora);
-  const grados = ahoraC && ahoraC.temp != null ? ahoraC.temp : c && c.max, [, palabra, icono] = cielo((ahoraC && ahoraC.codigo != null ? ahoraC.codigo : c && c.codigo) ?? 3);
+  const grados = ahoraC && ahoraC.temp != null ? ahoraC.temp : c && c.max, [, palabra, icono] = cielo((ahoraC && ahoraC.codigo != null ? ahoraC.codigo : cieloDelDia(c)) ?? 3);
   const CLIMA = grados == null ? null : limpio({ grados: Math.round(grados), cielo: palabra, icono, atardece: c.atardece, lluvia: c.lluvia });
   // The week's days. The day on screen takes its booked people from its own bookings. A day already served: who came with
   // a booking when Parrot counted, and the people who came without one. From today on: who usually still comes beyond the
@@ -96,7 +99,7 @@ const GRUPO = 6;                                                 // a party the 
  */
 export function adaptarSemanas(semanas, actual = semanas[0]) {
   const hoy = actual.hoy, manana = masDias(hoy, 1), conServicio = (x) => x.abierto || (x.reservas || []).length > 0;
-  const unDia = (d) => { const c = d.clima, v = vivasDe(d), [, palabra, icono] = cielo((c && c.codigo) ?? 3);
+  const unDia = (d) => { const c = d.clima, v = vivasDe(d), [, palabra, icono] = cielo(cieloDelDia(c) ?? 3);
     const base = { fecha: d.fecha, clima: c && c.max != null ? [icono, Math.round(c.max), palabra] : undefined, normal: d.normal && d.normal.total > 0 ? d.normal.total : undefined, normalN: (d.normal && d.normal.muestras) || undefined };
     if (d.fecha < hoy) { const p = d.vinieron;                  // a day already served: who came, by Parrot's count when there is one
       return limpio({ ...base, ...(p ? { res: p.conReserva, walk: p.sinRest + p.sinTours } : { res: d.totales.personas, walk: (d.sinReservar && d.sinReservar.personas) || 0, sinConteo: true }), noLlegaron: d.totales.noLlegaron || undefined }); }
@@ -185,8 +188,7 @@ export function adaptarVentas(r, antes = null, { ahora = Date.now() } = {}) {
   // each day's hours, folded into the ones the page draws: a check opened earlier or later counts at the edge
   const horasDe = (f) => { const o = Array(HORAS_N).fill(0); for (const h of r.horas || []) if (h.fecha === f) o[Math.min(HORAS_N - 1, Math.max(0, h.hora - HORA_1))] += h.neto / 100; return o.map(Math.round); };
   const dias = serie.filter(conVenta).map((d) => { const esHoy = enCurso && d.fecha === hoy;
-    // the sky while the tables were full (servicio), not the worst of the day's 24 hours (codigo)
-    const c = d.clima && d.clima.max != null ? cielo(d.clima.servicio != null ? d.clima.servicio : d.clima.codigo) : null;
+    const c = d.clima && d.clima.max != null ? cielo(cieloDelDia(d.clima)) : null;
     return limpio({ fecha: d.fecha, v: pesosDe(d.neto) || 0, antes: esHoy ? undefined : pesosDe(d.anterior), anio: esHoy ? undefined : pesosDe(d.anio), com: d.comensales == null ? undefined : d.comensales, cuentas: d.cuentas || 0,
       clima: c ? [c[2], Math.round(d.clima.max), c[1]] : undefined, horas: horasDe(d.fecha), hoy: esHoy || undefined }); });
   // a week in course: the days before today, if any sold, and the same days before

@@ -479,3 +479,15 @@ Eric to correct:
   "Qué días cargan el mes"; a month ahead of the one in course notes "Diciembre va en curso: está contado hasta ayer."
 
 Not on the page: "Resumen de servicio" (computer) does nothing yet.
+
+## The weather is the sky during service (16 Dec 2026)
+
+Found while connecting Ventas: a day was named by `clima.codigo`, Open-Meteo's code for the day, which is the worst
+weather of its 24 hours. Of the fifteen real days, that named 10 Dec "niebla" (clear from 13:00 on), 11 Dec "nublado"
+(clear), 13 Dec "llovizna" (partly cloudy; 0.2 mm fell outside service) and 28 Nov "lluvia" (overcast, dry while open).
+`/api/semana` now carries `clima.servicio` for every day (`cieloDeServicio` in `src/clima.js`, from the hours 11:00 to
+18:00 the answer already had): rain when it rains two of those hours or more (the worst of them), else the sky most
+of them have. `app/adaptar.js` (`cieloDelDia`) uses it for the day page's weather when the day is not today in
+service (today in service shows the hour's own sky, as before), for each day of the Semana page, and for the days of
+Ventas. An answer without it falls back to `codigo`. The temperature is still the day's maximum, and the chance of
+rain (`lluvia`) is still the day's.

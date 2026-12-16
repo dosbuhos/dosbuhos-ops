@@ -624,3 +624,11 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   re-read only at the top of the page); visibilitychange reloads too; registration.update() on coming back into view
   and every ten minutes. Helps from the NEXT deploy on: pages opened before this one still have code without it.
   comparar/flujo.mjs block J (a stand-in service worker), 125 steps. sw cache v18.
+- (16 Dec ~04:20 UTC) THE WEATHER ON RESERVAS IS THE SKY DURING SERVICE (task #110). src/clima.js leer() gives every day
+  `servicio` (cieloDeServicio of its hours 11:00-18:00), so /api/semana and /api/ventas both carry it; app/adaptar.js
+  cieloDelDia(c) = servicio, else codigo: the day page (when not today in service), the Semana page's days, Ventas'
+  days. comparar/dias-reales.mjs computes it for the real days the same way. Real days it changes: 10 Dec niebla ->
+  despejado, 11 Dec nublado -> despejado, 13 Dec llovizna -> algo nublado, 25 Nov niebla -> casi despejado, 28 Nov
+  lluvia -> nublado, 26 Nov lluvia -> llovizna; forecast 19 Dec stays llovizna (three hours of it from 16:00).
+  Checks unchanged: app.mjs 40/40 + 11 + adapter identical (the sample's answers carry no servicio), reales 625/900,
+  semanas-reales 192/288. sw cache v19.

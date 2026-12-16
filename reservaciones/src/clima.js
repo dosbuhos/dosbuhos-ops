@@ -9,7 +9,7 @@ const VIGENCIA_MS = 60 * 60_000;                             // the forecast cha
 
 let memo = { at: 0, dias: null };
 
-/** Map(YYYY-MM-DD -> { codigo, max, min, lluvia, mm, viento }) or an empty Map when the service does not answer. */
+/** Map(YYYY-MM-DD -> { codigo, servicio, max, min, lluvia, mm, viento, horas }) or an empty Map when the service does not answer. */
 export async function clima(ahora = Date.now(), fetcher = fetch) {
   if (memo.dias && ahora - memo.at < VIGENCIA_MS) return memo.dias;
   try {
@@ -38,7 +38,9 @@ export function leer(j) {
   });
   (d.time || []).forEach((f, i) => {
     const n = (k) => (Array.isArray(d[k]) && d[k][i] != null ? Number(d[k][i]) : null);
-    out.set(f, { codigo: n('weather_code'), max: n('temperature_2m_max'), min: n('temperature_2m_min'), lluvia: n('precipitation_probability_max'), mm: n('precipitation_sum'), viento: n('wind_speed_10m_max'), horas: porDia.get(f) || [] });
+    const horas = porDia.get(f) || [];
+    // codigo is the worst weather of the day's 24 hours; servicio is the sky while the tables are full (see below)
+    out.set(f, { codigo: n('weather_code'), servicio: cieloDeServicio(horas), max: n('temperature_2m_max'), min: n('temperature_2m_min'), lluvia: n('precipitation_probability_max'), mm: n('precipitation_sum'), viento: n('wind_speed_10m_max'), horas });
   });
   return out;
 }

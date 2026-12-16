@@ -152,7 +152,7 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
     const visto = actual.cubierto(d, hoy), t = tiempo.get(d), v = vino.get(d);
     return { fecha: d, futuro: d > hoy, neto: visto ? x?.neto ?? 0 : null, comparable: visto ? x?.comparable ?? 0 : null, cuentas: visto ? x?.cuentas ?? 0 : null, comensales: x ? x.comensales : visto && d >= COMENSALES_DESDE ? 0 : null,
       anterior: actual.cubierto(sumarDias(d, -P.atras), hoy) ? z?.neto ?? 0 : null, anio: antes.cubierto(sumarDias(d, -ANIO), hoy) ? y?.comparable ?? 0 : null,
-      clima: t && t.max != null ? { codigo: t.codigo, max: t.max, servicio: cieloDeServicio(t.horas) } : null, vinieron: v ? { total: v.total, conReserva: v.conReserva, sinReserva: v.sinRest + v.sinTours } : null };
+      clima: t && t.max != null ? { codigo: t.codigo, max: t.max, servicio: t.servicio ?? cieloDeServicio(t.horas) } : null, vinieron: v ? { total: v.total, conReserva: v.conReserva, sinReserva: v.sinRest + v.sinTours } : null };
   });
 
   // Twelve weeks of weekly sales, with the same weeks a year earlier.

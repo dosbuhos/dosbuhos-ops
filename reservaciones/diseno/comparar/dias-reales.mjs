@@ -3,6 +3,7 @@
 // run. And enElMomento(): the same answer as it would have read at a moment of the day itself, because the file holds
 // each day as it stood on 15 Dec 2026, long closed.
 import { readFileSync } from 'node:fs';
+import { cieloDeServicio } from '../../src/clima.js';
 
 const OCASION = ['Cumpleaños', 'Ocasión especial', 'Noche de cita', 'Aniversario'];
 const EXPERIENCIA = ['Degustación de 4 vinos', 'Visita guiada + degustación', 'Menú degustación 5 tiempos'];
@@ -57,7 +58,9 @@ export function semanasReales() {
         sinReservar: sinRes === '-' ? null : { visitas: s[0], personas: s[1], mesas: [] },
         vinieron: vinieron === '-' ? null : { total: v[0], conReserva: v[1], sinRest: v[2], sinTours: v[3], mesas: v[4], tours: v[5] }, contacto: null, sinRegistro: {},
         pronostico: pron === '-' ? null : { sinReservar: p[0], muestras: p[1], anio: p[2] },
-        clima: clima === '-' ? null : { codigo: k[0], max: k[1], min: k[2], lluvia: k[3], mm: k[4], viento: k[5], horas: horas === '-' ? [] : horas.split(',').map((x) => { const [h, codigo, temp, lluvia, viento] = x.split(':').map(Number); return { h, codigo, temp, lluvia, viento }; }) },
+        // the sky during service is said by the Worker from the day's hours (clima.servicio, since 16 Dec): the same here
+        clima: clima === '-' ? null : (() => { const hs = horas === '-' ? [] : horas.split(',').map((x) => { const [h, codigo, temp, lluvia, viento] = x.split(':').map(Number); return { h, codigo, temp, lluvia, viento }; });
+          return { codigo: k[0], servicio: cieloDeServicio(hs), max: k[1], min: k[2], lluvia: k[3], mm: k[4], viento: k[5], horas: hs }; })(),
         prepagos: Array.from({ length: Number(prepagos) }, () => ({})), ventas: null };
       sem.dias.push(dia); }
     else if (c[0] === 'W') { const [, mesa, inicio, fin, personas] = c, m0 = medianoche(dia.fecha); dia.sinReservar.mesas.push({ mesa, inicio: m0 + Number(inicio) * MIN, fin: fin === '' ? null : m0 + Number(fin) * MIN, personas: Number(personas) }); }

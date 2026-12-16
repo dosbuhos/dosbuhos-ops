@@ -233,6 +233,10 @@ its export no longer accounts for it. Bookings entered in the same minute keep t
 its Klaviyo record when one exists (`kv_ref`), so the records keep it current from then on.
 
 Weather: each day carries Open-Meteo's forecast (past days: what it was), no key, cached an hour (`src/clima.js`).
+`codigo` is the day's own weather code, which is the worst of its 24 hours; `servicio` (since 16 Dec 2026) is the sky
+during service hours, 11:00 to 18:00 (`cieloDeServicio`: rain when it rains two of those hours or more, else the sky
+most of them have). The redesign's pages name a day by `servicio`: by `codigo`, a clear day with fog at dawn read
+"niebla".
 To-dos offer "Confirmar por WhatsApp" with the message written in the guest's language (guessed from the phone).
 Signals (birthday, anniversary, allergy or diet, baby, mobility, dog, shade) are read from the occasion, the guest's
 request and the visit note. Managers see "Contacto capturado": walk-ins and phone bookings with a phone or email.
