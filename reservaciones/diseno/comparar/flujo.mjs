@@ -506,7 +506,7 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   await tocar(v.p, 'aside button', 'Guardar'); await espera1(async () => /en pocas palabras/.test(await v.p.evaluate(() => (document.getElementById('aviso-r') || {}).textContent || '')));
   ok(/en pocas palabras/.test(await v.p.evaluate(() => (document.getElementById('aviso-r') || {}).textContent || '')) && abierta(sel).estado !== 'contactado', 'N4 sin unas palabras de en qué quedó, la etapa no cambia y lo dice');
   await v.p.evaluate(() => { const n = document.querySelector('#app aside [role="textbox"][aria-label="En qué quedó"]'); n.focus(); n.textContent = 'Le escribí por correo con precios.'; n.dispatchEvent(new InputEvent('input', { bubbles: true })); });
-  await tocar(v.p, 'aside button', 'Guardar'); await espera1(async () => abierta(sel).estado === 'contactado'); await espera1(async () => /Contactado/.test(await ficha()));
+  await tocar(v.p, 'aside button', 'Guardar'); await espera1(async () => abierta(sel).estado === 'contactado'); await espera1(async () => /Por atender 6/.test(await tabs()));
   ok(abierta(sel).estado === 'contactado' && /Contactado/.test(await ficha()) && /Por atender 6/.test(await tabs()) && /En contacto 13/.test(await tabs()), `N5 con la nota, pasa a Contactado y cambia de grupo: ${await tabs()}`);
   ok((await v.p.evaluate(() => location.hash)) === `#/mensajes/c/${encodeURIComponent(sel)}` && (await v.p.evaluate(() => (document.querySelector('#app [role="list"] [data-id][aria-current="true"]') || {}).dataset?.id)) === sel, 'N5b y sigue abierta después del cambio');
   await v.p.evaluate((id) => { location.hash = '#/mensajes/encontacto/c/' + encodeURIComponent(id); }, sel); await v.espera(`#/mensajes/encontacto/c/${encodeURIComponent(sel)}`);
