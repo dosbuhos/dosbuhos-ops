@@ -371,6 +371,25 @@ export default {
       }
       return json({ ok: true });
     }
+    // Lo que pide Dirección, from the person's side: opening a task (Dirección sees when), asking for another date with why
+    // (the date changes only when Dirección accepts it), and asking a question about it (Dirección answers on the task).
+    if (p === '/api/tareas/pide' && request.method === 'POST') {
+      const b = await cuerpo(), t = await env.DB.prepare('SELECT * FROM tareas WHERE id = ?').bind(Number(b.id) || 0).first(), ya = new Date().toISOString();
+      if (!t) return json({ error: 'No existe esa tarea' }, 404);
+      if (t.persona !== yo.persona) return json(b.vista ? { ok: true } : { error: 'Esta tarea es de ' + t.persona }, b.vista ? 200 : 403);
+      if (b.vista) { if (!t.vista) await env.DB.prepare('UPDATE tareas SET vista = ? WHERE id = ?').bind(ya, t.id).run(); return json({ ok: true }); }
+      if (b.fecha !== undefined) {
+        const f = /^\d{4}-\d{2}-\d{2}$/.test(b.fecha || '') ? b.fecha : '', motivo = txt(b.motivo, 400);
+        if (!f || f <= HOY) return json({ error: 'Elige una fecha después de hoy' }, 400);
+        if (!motivo) return json({ error: 'Di por qué necesitas otra fecha' }, 400);
+        await env.DB.prepare('UPDATE tareas SET pide_fecha = ?, pide_motivo = ?, pide_cuando = ? WHERE id = ?').bind(f, motivo, ya, t.id).run();
+        return json({ ok: true });
+      }
+      const q = txt(b.pregunta, 600);
+      if (!q) return json({ error: 'Escribe tu pregunta' }, 400);
+      await env.DB.prepare("UPDATE tareas SET pregunta = ?, pregunta_cuando = ?, respuesta = '', respuesta_cuando = '' WHERE id = ?").bind(q, ya, t.id).run();
+      return json({ ok: true });
+    }
     // A lead brought in by hand (a restaurant Eric visited, someone who asked at a tasting): it is added to Pulso, where the
     // leads live. Dirección says whose it is; a rep who can hold leads in Pulso adds his own.
     if (p === '/api/leads/nuevo' && request.method === 'POST') {
@@ -468,6 +487,21 @@ export default {
     if (p === '/api/admin/tareas' && request.method === 'POST') {
       const b = await cuerpo();
       if (b.borrar) { await env.DB.prepare('DELETE FROM tareas WHERE id = ?').bind(Number(b.borrar) || 0).run(); return json({ ok: true }); }
+      // A new date the person asked for: Dirección accepts it (the task moves) or keeps the date it set. Either way the ask closes.
+      if (b.id && b.fecha_pedida !== undefined) {
+        const t = await env.DB.prepare('SELECT * FROM tareas WHERE id = ?').bind(Number(b.id)).first();
+        if (!t || !t.pide_fecha) return json({ error: 'Esa tarea no tiene una fecha pedida' }, 400);
+        await env.DB.prepare("UPDATE tareas SET vence = CASE WHEN ? THEN pide_fecha ELSE vence END, pide_fecha = '', pide_motivo = '', pide_cuando = '' WHERE id = ?")
+          .bind(b.fecha_pedida ? 1 : 0, t.id).run();
+        return json({ ok: true });
+      }
+      // Dirección's answer to the person's question about a task.
+      if (b.id && b.respuesta !== undefined) {
+        const r = txt(b.respuesta, 600);
+        if (!r) return json({ error: 'Escribe la respuesta' }, 400);
+        await env.DB.prepare('UPDATE tareas SET respuesta = ?, respuesta_cuando = ? WHERE id = ?').bind(r, new Date().toISOString(), Number(b.id)).run();
+        return json({ ok: true });
+      }
       const prioridad = ['Alta', 'Normal', 'Baja'].includes(b.prioridad) ? b.prioridad : null;
       // Only the priority of a task that exists: the three buttons on its card.
       if (b.id && prioridad && b.titulo === undefined) { await env.DB.prepare('UPDATE tareas SET prioridad = ? WHERE id = ?').bind(prioridad, Number(b.id)).run(); return json({ ok: true }); }

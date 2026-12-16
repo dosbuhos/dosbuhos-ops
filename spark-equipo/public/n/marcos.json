@@ -992,6 +992,62 @@
   "variante": true
  },
  {
+  "marco": "g_p_inicio",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 2482,
+  "ronda": "etapa 0",
+  "titulo": "Inicio de José Luis, lo que le pide Dirección arriba",
+  "seccion": "Inicio",
+  "rol": "rep"
+ },
+ {
+  "marco": "g_p_pedido",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Agendar la cata en Querétaro con 6 restaurantes",
+  "hoja": "Tarea de Eric",
+  "rol": "rep"
+ },
+ {
+  "marco": "g_p_orden",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 866,
+  "ronda": "etapa 0",
+  "titulo": "Ordenar y filtrar",
+  "hoja": "Ordenar y filtrar",
+  "rol": "rep"
+ },
+ {
+  "marco": "g_p_dir_inicio",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 2338,
+  "ronda": "etapa 0",
+  "titulo": "Inicio de Dirección en teléfono con lo que pediste",
+  "seccion": "Inicio",
+  "prendidos": [
+   "Esta semana"
+  ],
+  "rol": "dir"
+ },
+ {
+  "marco": "g_p_tarea_dir",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1099,
+  "ronda": "etapa 0",
+  "titulo": "Tarea abierta, final",
+  "hoja": "Tarea",
+  "prendidos": [
+   "Alta"
+  ],
+  "rol": "rep"
+ },
+ {
   "marco": "f_d_inicio",
   "tipo": "comp",
   "ancho": 1366,
@@ -1530,6 +1586,50 @@
   "titulo": "Promociones y estrategia, final",
   "seccion": "Plan",
   "pestana": "Promociones y estrategia",
+  "rol": "dir"
+ },
+ {
+  "marco": "g_d_inicio",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1845,
+  "ronda": "etapa 0",
+  "titulo": "Inicio de Dirección con lo que pediste",
+  "seccion": "Inicio",
+  "prendidos": [
+   "Equipo",
+   "Esta semana"
+  ],
+  "rol": "dir"
+ },
+ {
+  "marco": "g_d_tarea",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1198,
+  "ronda": "etapa 0",
+  "titulo": "Tareas de Dirección, final",
+  "seccion": "Inicio",
+  "pestana": "Tareas",
+  "prendidos": [
+   "Todos",
+   "Por hacer"
+  ],
+  "rol": "dir"
+ },
+ {
+  "marco": "g_d_tarea_rep",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1244,
+  "ronda": "etapa 0",
+  "titulo": "Tareas de Dirección, final",
+  "seccion": "Inicio",
+  "pestana": "Tareas",
+  "prendidos": [
+   "Todos",
+   "Por hacer"
+  ],
   "rol": "dir"
  }
 ]

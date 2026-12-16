@@ -79,7 +79,10 @@ export function tareas_comp(d = TAREAS_COMP) {
   partes.push(`<div style="padding: 12px 14px; border-radius: 12px; background: ${fondo}; border: 1px solid ${borde}`
     + `;"><div style="display: flex; justify-content: space-between; gap: 8px;"><span style="font-size: 13px; font-weight: 700; color: ${tinta};">`
     + `${F['aviso'][1]}</span>${chip(F['aviso'][2], F['aviso'][0])}</div>` + (F['aviso'][3] ? `\n<p style="margin-top: 6px;">${F['aviso'][3]}</p>` : '') + '</div>');
-  partes.push(`<div><p style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">Prioridad</p>` + (F['admin'] ? '<div style="display: flex; gap: 8px;">' + ['Alta', 'Normal', 'Baja'].map((p) => sbtn(p, p === F['prioridad'])).join('') + '</div>' : `<p>${py.str(F['prioridad'])}</p>`) + '</div>');
+  if ((F['extra'] ?? null)) {
+    partes.push(F['extra']);
+  }
+  partes.push(`<div><p style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">Prioridad</p>` + (F['admin'] ? '<div style="display: flex; gap: 8px;">' + ['Alta', 'Normal', 'Baja'].map((p) => sbtn(p, p === F['prioridad'])).join('') + '</div>' : `<p>${F['prioridad']}</p>`) + '</div>');
   if (F['cierre'] != null) {
     partes.push(`<div><label for="res" style="display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px;">Qué resultó</label>\n<textarea id="res" rows="3" placeholder="Lo que hiciste y en qué quedó" style="width: 100%; border: 1px solid `
     + `${py.str(FIELD)}; border-radius: 10px; background: ${py.str(GROUND)}; padding: 10px 12px; font: inherit; color: ${py.str(INK)}; resize: none;">`
@@ -113,6 +116,9 @@ export function tarea_tel(d = TAREA_TEL) {
   const L = ['<div style="padding: 12px 16px 0; display: flex; flex-direction: column; gap: 16px;">'];
   if (d['detalle']) {
     L.push(`<p>${d['detalle']}</p>`);
+  }
+  if ((d['extra'] ?? null)) {
+    L.push(d['extra']);
   }
   L.push(`<div style="border-top: 1px solid ${RULE};">${kv}</div>`);
   if (d['admin']) {
@@ -190,7 +196,7 @@ export const INICIO_DIR_TEL = { titulo: 'Inicio de Dirección en teléfono, etap
 export const INICIO_DIR_TEL_ANIO = { ...INICIO_DIR_TEL, titulo: 'Inicio de Dirección en teléfono, vista del año, etapa 0', vista: 'anio' };
 
 export function inicio_dir_tel(d = INICIO_DIR_TEL) {
-  const band = p_band([p_title(d['fecha'], d['hola']), p_tabs(['Inicio', 'Tareas'], 'Inicio'), _banda_tel(d['banda'])]);
+  const band = (d['arriba'] ?? null) ? p_band([p_title(d['fecha'], d['hola']), p_stats(d['banda'].map(([l, v, s, pct, pace, tono, a], i) => ir(p_stat(l, v, s, pct, pace, tono, i === 0), a)).join(''), false)], 8) : p_band([p_title(d['fecha'], d['hola']), p_tabs(['Inicio', 'Tareas'], 'Inicio'), _banda_tel(d['banda'])]);
   function person(x, line = true) {
     const venta = x['venta'] ? `<span style="display: flex; justify-content: space-between; font-size: 14px; margin-top: 8px;"><span>${d['mes']}</span><span class="num"><b>`
     + `${x['venta']}</b> · ${x['vpct']}% de su meta</span></span><span style="display: block; margin-top: 5px;">${sbar(x['vpct'], x['vpaso'])}</span>` : `<span style="display: block; font-size: 14px; color: ${MUTED}; margin-top: 8px;">${x['nota']}</span>`;
@@ -222,7 +228,7 @@ export function inicio_dir_tel(d = INICIO_DIR_TEL) {
   const ayer = `<div style="margin: 14px 16px 0; padding: 4px 14px; border-radius: 12px; background: ${CARD}; border: 1px solid ${RULE}`
     + `; display: flex; justify-content: space-between; align-items: center; gap: 10px;"><p style="font-size: 14.5px;"><b>${Y[0]}:</b> ${Y[1]}</p>`
     + `${ir(p_link('Verlos'), Y[2])}</div>`;
-  const body = p_top(d['buzon']) + band + _urgente_tel(d['urgente'], d['calma']) + team + _salud_tel(d['salud']) + ayer + p_foot('Inicio', undefined, 'Registrar');
+  const body = p_top(d['buzon']) + band + ((d['arriba'] ?? null) ? d['arriba'] : '') + _urgente_tel(d['urgente'], d['calma']) + team + _salud_tel(d['salud']) + ayer + p_foot('Inicio', undefined, 'Registrar');
   return [d['titulo'], body];
 }
 
@@ -239,7 +245,7 @@ export const INICIO_COMP = { titulo: 'Inicio de Dirección, etapa 0', buzon: 4, 
 export const INICIO_COMP_ANIO = { ...INICIO_COMP, titulo: 'Inicio de Dirección, vista del año, etapa 0', vista: 'anio' };
 
 export function inicio_comp(d = INICIO_COMP) {
-  const b = band(d['fecha'], ['Inicio', 'Tareas'], 'Inicio', d['banda'].map(([l, v, de, s, pct, pace, tono, a]) => ir(d_stat(l, de ? `${v} <span style="font-size: 17px; color: #c9c4b7;">${de}</span>` : v, s, pct, pace, undefined, undefined, tono), a)), undefined, d['hola']);
+  const b = band(d['fecha'], (d['arriba'] ?? null) ? null : ['Inicio', 'Tareas'], 'Inicio', d['banda'].map(([l, v, de, s, pct, pace, tono, a]) => ir(d_stat(l, de ? `${v} <span style="font-size: 17px; color: #c9c4b7;">${de}</span>` : v, s, pct, pace, undefined, undefined, tono), a)), undefined, d['hola']);
   const U = d['urgente'];
   const urg = U.length ? urg_block('Urgente', U.length, U.map(([t, s, tag, k, ac, a]) => urg_item(t, s, chip(tag, k), ir(lnk(ac), a)))) : `<section style="border: 1px solid ${GRNL}; background: ${GRNT}`
     + `; border-radius: 14px; padding: 14px 18px; display: flex; gap: 12px; align-items: center;"><span style="width: 36px; height: 36px; border-radius: 50%; background: `
@@ -286,7 +292,7 @@ export function inicio_comp(d = INICIO_COMP) {
   const salud = card(h2('Salud de la cartera', cnt(S['cuenta'])) + '\n' + (S['filas'].length ? ul + '\n' + S['filas'].map((f) => sl(...f)).join('\n') + '\n</ul>' : txt(S['vacio'])));
   const promo = card(h2('Promociones', ir(lnk('Abrir'), d['promos_ir'])) + '\n' + (P.length ? P.map(([n, t], i) => `<p style="font-size: 14.5px;${(i === 0) ? ' margin-top: -8px;' : ''}"><b>${n}</b> ${t}</p>`).join('\n') : txt('Ninguna promoción vigente.')));
   const gap = '<div style="height: 16px;"></div>';
-  return pg(d['titulo'], 'Inicio', b, (d['personas'].length ? filt([people(d['persona'], true, d['personas'])]) : '') + split(urg + team, feed + gap + salud + gap + promo), d['buzon'], d['quien']);
+  return pg(d['titulo'], 'Inicio', b, (d['personas'].length ? filt([people(d['persona'], true, d['personas'])]) : '') + split(((d['arriba'] ?? null) ? d['arriba'] + '<div style="height: 28px;"></div>' : '') + urg + team, ((d['lado'] ?? null) ? d['lado'] + gap : '') + feed + gap + salud + gap + promo), d['buzon'], d['quien']);
 }
 
 export const BUZON_TEL = { buzon: 1, nueva: false, banda: ['Por responder', '1', 'Pregunta de Eric, de ayer.', 'r'], abiertas: [{ k: '', de: 'Pregunta de Eric · ayer', texto: 'En Zoho hay $28,600 en pedidos a "Público en general" a tu nombre. ¿Son ventas o muestras? ¿A qué clientes van?', valor: '', error: '' }], filtros: [['Todo', 6, 'n'], ['Preguntas', 1, 'r'], ['Notas', 3, 'n'], ['Avisos', 2, 'n']], filtro: 'Todo', filas: [['Bien: Rosa de Sal pidió $13,600', 'Nota de Eric · hoy', 'Nota', 'g', ''], ['Hotel Piedra Viva lleva 9 días vencido', 'Aviso de Spark · hoy', 'Aviso', 'a', ''], ['Esta semana: 14 contactos de 18 al ritmo', 'Aviso de Spark · hoy', 'Aviso', 'a', ''], ['La propuesta de Nube Baja la revisa Diane antes', 'Nota de Eric · lunes', 'Nota', 'n', ''], ['Semana del 7 al 13: tu CRM quedó al día', 'Nota de Eric · lunes', 'Nota', 'g', '']], vacio: '' };

@@ -1,0 +1,50 @@
+// Lo que pide Dirección: an ask is a task written by someone else; it is grouped by when it is due, says who asked and
+// whether it was opened, and only its own person opens it, asks another date or asks a question.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { modelo, REP, DIR } from './modelo.js';
+import { pideTel, pedidosComp, cumple, pedisteTel, esPedido, vio, pedidoHoja, ordenHoja } from '../public/n/pide.js';
+
+test('the rep\'s block: grouped by date, who asked, new until opened', () => {
+  const D = modelo(REP), P = pideTel(D);
+  assert.equal(P.cuenta, '5 por hacer');
+  assert.deepEqual(P.grupos.map((g) => g[0]), ['Vencida', 'Hoy', 'Esta semana', 'Después']);
+  const nube = P.grupos.flatMap((g) => g[2]).find((t) => t.titulo.startsWith('Nube Baja'));
+  assert.equal(nube.de, 'Eric'); assert.equal(nube.nueva, false, 'opened yesterday'); assert.equal(nube.prio, 'Alta');
+  assert.ok(P.grupos[0][2][0].nueva, 'the overdue one was never opened');
+  const solo = pideTel(D, { pIni: 'Crecer 2027' });
+  assert.deepEqual(solo.grupos.flatMap((g) => g[2]).map((t) => t.titulo), ['Nube Baja: propuesta de carta de invierno']);
+  assert.equal(pideTel(D, { pMostrar: 'Hechas' }).grupos[0][0], 'Hechas');
+  assert.equal(ordenHoja(D, { pIni: 'Crecer 2027' }).ver, 'Ver 1 tarea');
+});
+
+test('Dirección\'s table: who it is for, who asked, and what the person did with it', () => {
+  const D = modelo(DIR), P = pedidosComp(D);
+  assert.ok(P.dir && P.pedir); assert.equal(P.cuenta, '8');
+  const t7 = P.filas.find((x) => x.k === '7'), t10 = P.filas.find((x) => x.k === '10');
+  assert.deepEqual(t7.vio, ['Pide otra fecha', 'a']); assert.deepEqual(t10.vio, ['Preguntó algo', 'a']); assert.equal(t10.de, 'Carlos');
+  assert.equal(P.filas[0].tono, 'r', 'the overdue ones first');
+  assert.match(P.pie, /^José Luis 5 por hacer · Carlos 2 · Daniel 1$/);
+  assert.deepEqual(vio({ estado: 'pendiente', vista: '' }, D.hoy), ['Sin abrir', 'a']);
+  assert.equal(pedisteTel(D).filas.length, 5);
+  const Q = cumple(D); assert.ok(Q.filas.some(([p]) => p === 'José Luis'));
+});
+
+test('an ask is written by someone else; a person\'s own note is not one', () => {
+  assert.ok(esPedido({ persona: 'José Luis', creada_por: 'Tito Alba' }));
+  assert.ok(esPedido({ persona: 'Daniel', creada_por: 'Carlos Tapia' }));
+  assert.ok(!esPedido({ persona: 'Carlos', creada_por: 'Carlos Tapia' }));
+  const D = modelo(REP); assert.equal(pedidoHoja(D, 6), null, 'a rep does not open someone else\'s');
+  assert.match(pedidoHoja(D, 2).kicker, /^Te la pidió Eric/);
+});
+
+test('the routes: only its person opens or asks; the date moves only when Dirección accepts', () => {
+  const src = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
+  const i = src.indexOf("if (p === '/api/tareas/pide'"), ruta = src.slice(i, src.indexOf("if (p === '/api/leads/nuevo'", i));
+  assert.match(ruta, /if \(t\.persona !== yo\.persona\)/);
+  assert.match(ruta, /if \(!f \|\| f <= HOY\)/);
+  assert.ok(!/SET vence/.test(ruta), 'the person never moves the date');
+  const a = src.indexOf('b.fecha_pedida !== undefined'), adm = src.slice(src.lastIndexOf("if (p === '/api/admin/tareas'", a), a + 600);
+  assert.match(adm, /vence = CASE WHEN \? THEN pide_fecha ELSE vence END/);
+});

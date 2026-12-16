@@ -40,6 +40,16 @@ Table `tareas` (migration 0018; `prioridad` Alta, Normal or Baja since migration
 Routes: `POST /api/tareas/hecha` (owner or admin), `POST /api/admin/tareas` (create,
 change, remove).
 
+**Lo que pide Dirección** (round of 16 Dec): a task written by someone other than its person (Eric or Carlos) is an ask.
+It sits on top of that person's Inicio with who asked, its priority, its initiative (`lote`) and a "Nueva" mark until it is
+opened; one control sorts it (date, priority, who asked, initiative) and filters it (to do or done, one initiative).
+Dirección sees every ask on its own Inicio: who it is for, who asked, whether it was opened ("La vio"), and who delivers
+on time this month. Migration 0025 adds to `tareas`: `vista` (when the person first opened it), `pide_fecha`,
+`pide_motivo`, `pide_cuando` (another date the person asks for; the date moves only when Dirección accepts), and
+`pregunta`, `respuesta` with their moments. Routes: `POST /api/tareas/pide` (the person: `{id, vista}`,
+`{id, fecha, motivo}` or `{id, pregunta}`), and on `POST /api/admin/tareas` `{id, fecha_pedida: true|false}` (accept the
+date or keep it) and `{id, respuesta}`. Screens: `public/n/pide.js` (the data) and the kit's `fg.py`.
+
 ## Leads entrantes (Prospectos → Leads entrantes)
 
 Wine, wholesale and club leads that came in through Pulso (Tito's chats and the bodega@ inbox), read from Pulso's

@@ -20,6 +20,14 @@ if (/^modelo/.test(DAT)) { const m = await import('../../test/modelo.js'); MODEL
 function ensaya(ruta, b) {
   const M = MODELO, yo = M.yo, t = (M.tareas || []).find((x) => x.id === Number(b.id)), ya = '2026-12-16T18:00:00Z', sig = (L) => Math.max(0, ...L.map((x) => x.id)) + 1;
   if (ruta === 'tareas/hecha') { if (!t) return 'No existe esa tarea'; if (b.deshacer) Object.assign(t, { estado: 'pendiente', hecha_fecha: '', nota: '' }); else if (!String(b.nota || '').trim()) return 'Escribe qué resultó'; else Object.assign(t, { estado: 'hecha', hecha_fecha: M.hoy, nota: b.nota }); return ''; }
+  // Lo que pide Dirección: the person opens an ask, asks another date or a question; Dirección accepts the date or answers.
+  if (ruta === 'tareas/pide') { if (!t) return 'No existe esa tarea'; if (t.persona !== yo.persona) return b.vista ? '' : 'Esta tarea es de ' + t.persona;
+    if (b.vista) { if (!t.vista) t.vista = ya; return ''; }
+    if (b.fecha !== undefined) { if (!/^\d{4}-\d\d-\d\d$/.test(b.fecha || '') || b.fecha <= M.hoy) return 'Elige una fecha después de hoy'; if (!String(b.motivo || '').trim()) return 'Di por qué necesitas otra fecha';
+      Object.assign(t, { pide_fecha: b.fecha, pide_motivo: b.motivo, pide_cuando: ya }); return ''; }
+    if (!String(b.pregunta || '').trim()) return 'Escribe tu pregunta'; Object.assign(t, { pregunta: b.pregunta, pregunta_cuando: ya, respuesta: '', respuesta_cuando: '' }); return ''; }
+  if (ruta === 'admin/tareas' && t && b.fecha_pedida !== undefined) { if (!t.pide_fecha) return 'Esa tarea no tiene una fecha pedida'; if (b.fecha_pedida) t.vence = t.pide_fecha; Object.assign(t, { pide_fecha: '', pide_motivo: '', pide_cuando: '' }); return ''; }
+  if (ruta === 'admin/tareas' && t && b.respuesta !== undefined) { if (!String(b.respuesta).trim()) return 'Escribe la respuesta'; Object.assign(t, { respuesta: b.respuesta, respuesta_cuando: ya }); return ''; }
   if (ruta === 'admin/tareas') { if (b.borrar) { M.tareas = M.tareas.filter((x) => x.id !== Number(b.borrar)); return ''; }
     if (t && b.prioridad && b.titulo === undefined) { t.prioridad = b.prioridad; return ''; }
     if (!b.persona || !String(b.titulo || '').trim() || !/^\d{4}-\d\d-\d\d$/.test(b.vence || '')) return 'Falta a quién, qué o para cuándo';

@@ -1,6 +1,6 @@
 # Every app screen drawn on the canvas, by frame name: f_ is the approved Final round, e_ the stage 0 round that completes
 # it (an e_ frame replaces the f_ frame of the same screen). _p_ frames are the phone, _d_ frames the computer.
-import fp2, fd2, fd, fe, fq, fc, ff, fs, fv, fw, fx, fy, fz, fr, fa
+import fp2, fd2, fd, fe, fq, fc, ff, fs, fv, fw, fx, fy, fz, fr, fa, fg
 
 PHONES = {
     'f_p_inicio': lambda: fp2.inicio(), 'f_p_inicio_ok': lambda: fp2.inicio(clear=True), 'f_p_menu': lambda: fp2.menu(),
@@ -22,6 +22,9 @@ PHONES = {
     'e_p_f_reasignar': ff.reasignar, 'e_p_f_tiempo': ff.tiempo, 'e_p_f_confirmar': ff.confirmar, 'e_p_f_verificar': ff.verificar, 'e_p_f_cuenta_nueva': ff.cuenta_nueva, 'e_p_f_cuenta_editar': ff.cuenta_editar, 'e_p_f_cobro': ff.cobro, 'e_p_f_valor': ff.valor, 'e_p_f_encuesta': ff.encuesta, 'e_p_f_lead_tarea': ff.lead_tarea, 'e_p_f_lead_noaplica': ff.lead_noaplica, 'e_p_f_lead_contacte': ff.lead_contacte, 'e_p_f_tarea': ff.tarea, 'e_p_f_compromiso': ff.compromiso, 'e_p_f_compromiso_hecho': ff.compromiso_hecho, 'e_p_f_lunes_numero': ff.lunes_numero, 'e_p_f_meta': ff.meta, 'e_p_f_promo': ff.promo, 'e_p_f_promo_doc': ff.promo_doc, 'e_p_f_evento_pedir': ff.evento_pedir, 'e_p_f_evento_autorizar': ff.evento_autorizar, 'e_p_f_evento_no': ff.evento_no, 'e_p_f_evento_cerrar': ff.evento_cerrar, 'e_p_f_pregunta': ff.pregunta, 'e_p_f_material': ff.material, 'e_p_f_registrar_mas': lambda: fv.contacto_tel(fv.CONTACTO_TEL_MAS),
     'e_p_cobro_ficha': lambda: fw.cobro_ficha_tel(), 'e_p_dir_evento': fs.dir_evento, 'e_p_dir_ajustes': lambda: fa.ajustes_tel(),
     'e_p_st_cargando': fs.st_cargando, 'e_p_st_vacio': fs.st_vacio, 'e_p_st_error': fs.st_error, 'e_p_st_sinsenal': fs.st_sinsenal, 'e_p_st_largo': fs.st_largo,
+    # round of 16 Dec (g_): Lo que pide Dirección
+    'g_p_inicio': lambda: fg.inicio_pide_tel(fg.INICIO_PIDE_TEL), 'g_p_pedido': lambda: fg.pedido_hoja(fg.PEDIDO_HOJA), 'g_p_orden': lambda: fg.orden_hoja(fg.ORDEN_HOJA),
+    'g_p_dir_inicio': fg.g_p_dir_inicio, 'g_p_tarea_dir': fg.g_p_tarea_dir,
 }
 DESKS = {
     'f_d_inicio': fd2.inicio, 'f_d_tareas': lambda: fv.tareas_comp(), 'f_d_seg': lambda: fv.seguimiento_comp(), 'f_d_comova': fd2.como_va, 'f_d_directorio': lambda: fw.directorio_comp(),
@@ -33,6 +36,8 @@ DESKS = {
     'e_d_regmenu': lambda: fv.regmenu_marco(), 'e_d_regpanel': lambda: fv.seguimiento_comp(fv.SEG_COMP_REG),
     'e_d_st_cargando': fs.d_st_cargando, 'e_d_st_vacio': fs.d_st_vacio, 'e_d_st_error': fs.d_st_error,
     'f_d_viene_emb': lambda: fx.viene_comp(fx.VIENE_EMB_COMP), 'f_d_viene': lambda: fx.viene_comp(), 'f_d_lunes': fd2.lunes, 'f_d_plan': lambda: fz.plan_comp(), 'f_d_eventos': lambda: fz.eventos_comp(), 'f_d_estrategia': lambda: fz.estrategia_comp(),
+    # round of 16 Dec (g_): Lo que pide Dirección
+    'g_d_inicio': fg.g_d_inicio, 'g_d_tarea': fg.g_d_tarea, 'g_d_tarea_rep': fg.g_d_tarea_rep,
 }
 
 # What the live app calls and no frame draws: kept, like the frames, when the kit becomes JavaScript.

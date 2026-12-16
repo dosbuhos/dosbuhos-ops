@@ -222,6 +222,15 @@ use (`DATOS=modelo` or `DATOS=modelo:rep` with `SERVIR=1 node app.mjs`). `marcos
 holds (empty lists) when the kit is converted, so those branches have been seen.
 Everything else is still the canvas sample.
 
+**Round of 16 Dec** (approved by Eric the same day): `kit/fg.py` draws Lo que pide Dirección: the person's block on top
+of Inicio (`pide_tel`, in `inicio_pide_tel`, which drops the Inicio/Tareas switch), an ask's sheet (`pedido_hoja`), the one
+sort-and-filter control as a sheet (`orden_hoja`; over the page on the computer), Dirección's table and "Quién cumple"
+(`pedidos_comp`, `cumple_card`, handed to `fv.inicio_comp` as `arriba` and `lado`), its phone list (`pediste_tel`, as
+`arriba` of `fv.inicio_dir_tel`), and what the person asked on a task, for Dirección to answer (`respuesta_pide`, as
+`extra` of the task's card) or for the person to see (`pide_acciones`). Frames `g_*` in `marcos.py`. `kit/fn.py` and
+`kit/build_nueva.py` are the mock-ups of that round (the canvas "Spark · cambios del 16 de diciembre"); they are not
+part of the app.
+
 ## Known debts
 
 - The converted kit is 390 KB of modules loaded at once, laid out as the canvas kit was written (by drawing round, not

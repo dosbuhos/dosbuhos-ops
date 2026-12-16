@@ -130,6 +130,8 @@ def tareas_comp(d=TAREAS_COMP):
     partes.append(f'<div style="padding: 12px 14px; border-radius: 12px; background: {fondo}; border: 1px solid {borde};"><div style="display: flex; justify-content: space-between; gap: 8px;">'
                   f'<span style="font-size: 13px; font-weight: 700; color: {tinta};">{F["aviso"][1]}</span>{chip(F["aviso"][2], F["aviso"][0])}</div>'
                   + (f'\n<p style="margin-top: 6px;">{F["aviso"][3]}</p>' if F['aviso'][3] else '') + '</div>')
+    if F.get('extra'):
+        partes.append(F['extra'])
     partes.append(f'<div><p style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">Prioridad</p>'
                   + ('<div style="display: flex; gap: 8px;">' + ''.join(sbtn(p, p == F['prioridad']) for p in ['Alta', 'Normal', 'Baja']) + '</div>' if F['admin'] else f'<p>{F["prioridad"]}</p>') + '</div>')
     if F['cierre'] is not None:      # closing the task: what came of it, in the place of the buttons
@@ -170,6 +172,8 @@ def tarea_tel(d=TAREA_TEL):
     L = ['<div style="padding: 12px 16px 0; display: flex; flex-direction: column; gap: 16px;">']
     if d['detalle']:
         L.append(f'<p>{d["detalle"]}</p>')
+    if d.get('extra'):
+        L.append(d['extra'])
     L.append(f'<div style="border-top: 1px solid {RULE};">{kv}</div>')
     if d['admin']:
         L.append(f'<div>{lab("Prioridad")}{seg_btns(["Alta", "Normal", "Baja"], d["prioridad"])}</div>')
@@ -316,7 +320,8 @@ INICIO_DIR_TEL_ANIO = {**INICIO_DIR_TEL, 'titulo': 'Inicio de Dirección en tel�
 
 
 def inicio_dir_tel(d=INICIO_DIR_TEL):
-    band = p_band(p_title(d['fecha'], d['hola']), p_tabs(['Inicio', 'Tareas'], 'Inicio'), _banda_tel(d['banda']))
+    band = (p_band(p_title(d['fecha'], d['hola']), p_stats(''.join(ir(p_stat(l, v, s, pct, pace, tono, i == 0), a) for i, (l, v, s, pct, pace, tono, a) in enumerate(d['banda'])), False), pb=8)
+            if d.get('arriba') else p_band(p_title(d['fecha'], d['hola']), p_tabs(['Inicio', 'Tareas'], 'Inicio'), _banda_tel(d['banda'])))
 
     def person(x, line=True):
         venta = (f'<span style="display: flex; justify-content: space-between; font-size: 14px; margin-top: 8px;"><span>{d["mes"]}</span><span class="num"><b>{x["venta"]}</b> · {x["vpct"]}% de su meta</span></span>'
@@ -345,7 +350,7 @@ def inicio_dir_tel(d=INICIO_DIR_TEL):
     Y = d['ayer']
     ayer = (f'<div style="margin: 14px 16px 0; padding: 4px 14px; border-radius: 12px; background: {CARD}; border: 1px solid {RULE}; display: flex; justify-content: space-between; '
             f'align-items: center; gap: 10px;"><p style="font-size: 14.5px;"><b>{Y[0]}:</b> {Y[1]}</p>{ir(p_link("Verlos"), Y[2])}</div>')
-    body = p_top(d['buzon']) + band + _urgente_tel(d['urgente'], d['calma']) + team + _salud_tel(d['salud']) + ayer + p_foot('Inicio', fab='Registrar')
+    body = p_top(d['buzon']) + band + (d['arriba'] if d.get('arriba') else '') + _urgente_tel(d['urgente'], d['calma']) + team + _salud_tel(d['salud']) + ayer + p_foot('Inicio', fab='Registrar')
     return d['titulo'], body
 
 
@@ -403,7 +408,8 @@ INICIO_COMP_ANIO = {**INICIO_COMP, 'titulo': 'Inicio de Dirección, vista del a�
 
 
 def inicio_comp(d=INICIO_COMP):
-    b = band(d['fecha'], ['Inicio', 'Tareas'], 'Inicio',
+    # arriba / lado: Lo que pide Dirección (fg.pedidos_comp, fg.cumple_card), already drawn; with them the Inicio/Tareas switch goes.
+    b = band(d['fecha'], None if d.get('arriba') else ['Inicio', 'Tareas'], 'Inicio',
              [ir(d_stat(l, f'{v} <span style="font-size: 17px; color: #c9c4b7;">{de}</span>' if de else v, s, pct, pace, tone=tono), a) for l, v, de, s, pct, pace, tono, a in d['banda']], kicker=d['hola'])
     U = d['urgente']
     urg = (urg_block('Urgente', len(U), [urg_item(t, s, chip(tag, k), ir(lnk(ac), a)) for t, s, tag, k, ac, a in U]) if U else
@@ -452,7 +458,7 @@ def inicio_comp(d=INICIO_COMP):
     promo = card(h2('Promociones', ir(lnk('Abrir'), d['promos_ir'])) + '\n' + ('\n'.join(
         f'<p style="font-size: 14.5px;{" margin-top: -8px;" if i == 0 else ""}"><b>{n}</b> {t}</p>' for i, (n, t) in enumerate(P)) if P else txt('Ninguna promoción vigente.')))
     gap = '<div style="height: 16px;"></div>'
-    return pg(d['titulo'], 'Inicio', b, (filt(people(d['persona'], True, d['personas'])) if d['personas'] else '') + split(urg + team, feed + gap + salud + gap + promo), d['buzon'], d['quien'])
+    return pg(d['titulo'], 'Inicio', b, (filt(people(d['persona'], True, d['personas'])) if d['personas'] else '') + split((d['arriba'] + '<div style="height: 28px;"></div>' if d.get('arriba') else '') + urg + team, (d['lado'] + gap if d.get('lado') else '') + feed + gap + salud + gap + promo), d['buzon'], d['quien'])
 
 
 # ---------------- Buzón, phone ----------------
