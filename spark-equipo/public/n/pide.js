@@ -109,7 +109,7 @@ export function pedidoHoja(D, id, est = {}) {
 export function pideAcciones(D, t) {
   const de = deQuien(t);
   return { de, pide: t.pide_fecha && t.estado !== 'hecha' ? `Pediste moverla al ${diaLargo(t.pide_fecha)} de ${MES[+t.pide_fecha.slice(5, 7) - 1]}. ${de} todavía no contesta.` : '',
-    pregunta: t.pregunta ? [esc(t.pregunta), esc(t.respuesta || '')] : null, hecha: t.estado === 'hecha' };
+    pregunta: t.pregunta ? [esc(t.pregunta), esc(t.respuesta || '')] : [], hecha: t.estado === 'hecha' };
 }
 // What the person asked on a task, for Dirección (kit: fg.respuesta_pide). h: the buttons' height (44 on the phone).
 export function respuestaPide(D, t, est = {}, h = 40) {

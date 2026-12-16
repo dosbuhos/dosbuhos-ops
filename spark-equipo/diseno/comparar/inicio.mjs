@@ -14,9 +14,12 @@ const equipo = (p) => p.locator('main table').last();      // the team table (Lo
   await p.locator('main button:has-text("Ordenar:")').click(); await espera(p); debe(await p.locator('.encima-pide [role="dialog"]').count() === 1, 'computer: the one control opens over the page');
   await p.locator('.encima-pide button:has-text("Prioridad")').click(); await espera(p); await p.locator('.encima-pide button[aria-label="Cerrar"]').click(); await espera(p);
   debe((await txt(p, 'main')).replace(/\s+/g, ' ').includes('Ordenar: Prioridad'), 'computer: sorted by priority');
-  await p.locator('main tr:has-text("Agendar tres catas virtuales")').click(); await espera(p); debe(await hash(p) === '#/tareas/7', 'computer: an ask opens its card');
-  { const t = await txt(p, 'main aside, main section:last-of-type'); void t; } debe((await txt(p, 'main')).includes('Carlos pide moverla al martes 22'), 'computer: the asked date, on the card');
-  await p.locator('main button:text-is("Aceptar la fecha")').click(); await espera(p); debe(!(await txt(p, 'main')).includes('pide moverla'), 'computer: accepting the date closes the ask');
+  await p.locator('main tr:has-text("Agendar tres catas virtuales")').click(); await espera(p); debe(await hash(p) === '#/inicio' && await p.locator('.encima-tarea aside').count() === 1, 'computer: an ask opens its card over Inicio');
+  debe((await txt(p, '.encima-tarea')).includes('Carlos pide moverla al martes 22'), 'computer: the asked date, on the card');
+  await p.locator('.encima-tarea button:text-is("Aceptar la fecha")').click(); await espera(p); debe(!(await txt(p, '.encima-tarea')).includes('pide moverla'), 'computer: accepting the date closes the ask');
+  await p.locator('.encima-tarea [data-notas] textarea').fill('Confirmo con Vinpar el martes.'); await p.locator('.encima-tarea [data-notas] button:has-text("Guardar nota")').click(); await espera(p);
+  debe((await txt(p, '.encima-tarea')).includes('Confirmo con Vinpar el martes.'), 'computer: a note saved on the card over Inicio');
+  await p.locator('.encima-tarea aside button[aria-label="Cerrar"]').click(); await espera(p); debe(await p.locator('.encima-tarea').count() === 0 && await hash(p) === '#/inicio', 'computer: its cross closes it, still on Inicio');
   await p.goto(`${dir}#/inicio`); await espera(p);
   await p.locator('main button:text-is("El año")').click(); await espera(p); debe((await equipo(p).innerText()).includes('Crecimiento contra 2025'), 'computer: the year view of the team');
   await p.locator('main button:text-is("Esta semana")').click(); await espera(p);

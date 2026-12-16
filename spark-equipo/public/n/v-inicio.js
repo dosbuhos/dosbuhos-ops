@@ -5,8 +5,12 @@ import { inicio_pide_tel, pide_tel, orden_hoja, pedidos_comp, cumple_card, pedis
 import { inicioComp, inicioDirTel, inicioTel } from './inicio.js';
 import { pideTel, mias, ordenHoja, pedidosComp, cumple, pedisteTel, ORDENES, segBloque } from './pide.js';
 import { tocado, texto, encima } from './vista.js';
+import { tareas } from './v-tareas.js';
 
 const enc = encodeURIComponent, D_ADMIN = (g) => [...g.children].some((x) => x.textContent.trim() === 'Equipo');
+
+// The veil and box of a task opened over Inicio (computer).
+const encimaTarea = (aside) => `\n<div class="encima encima-tarea" style="position: fixed; inset: 0; z-index: 40; background: rgba(28,26,24,.45); display: flex; justify-content: center; align-items: flex-start; padding: 64px 16px 24px; overflow: auto;"><div style="width: min(540px, 100%);">${aside.replace(/position: ?sticky;?/g, '')}</div></div>`;
 
 export const inicio = { nombre: 'Inicio',
   pinta(D, est, tel) {
@@ -18,8 +22,15 @@ export const inicio = { nombre: 'Inicio',
     if (!tel) {
       const d = inicioComp(D, { persona, vista: est.vista }), Q = yo.admin ? cumple(D) : null;
       const pagina = inicio_comp({ ...d, arriba: pedidos_comp(pedidosComp(D, est, yo.admin ? persona : '')) + segDe(yo.admin ? persona : yo.persona, false), lado: Q && !persona ? cumple_card(Q) : '' });
-      if (!est.ordenPide) return pagina;
       const i = pagina.lastIndexOf('\n</div>\n</x-dc>');      // inside the page the shell takes out of the kit's document
+      // an ask (or a follow-up) opens over Inicio: the same card as in Tareas, drawn by the Tareas view, without leaving the page
+      if (est.sub) {
+        est.sub.borrador = est.borrador; est.sub.errNota = est.errNota;
+        const m = /<aside[\s\S]*<\/aside>/.exec(tareas.pinta(D, est.sub, false));
+        if (m) return pagina.slice(0, i) + encimaTarea(m[0]) + pagina.slice(i);
+        est.sub = null;
+      }
+      if (!est.ordenPide) return pagina;
       return pagina.slice(0, i) + encima(orden_hoja(ordenHoja(D, est, quien))[1]) + pagina.slice(i);
     }
     if (!yo.admin) return inicio_pide_tel({ ...inicioTel(D), pide: pideTel(D, est), seg: segDe(yo.persona, true), mias: mias(D) })[1];
@@ -27,8 +38,21 @@ export const inicio = { nombre: 'Inicio',
     // Dirección: what it asked; a manager who also sells (Carlos) sees above it what is asked of him
     return inicio_dir_tel({ ...inicioDirTel(D, est), arriba: (yo.persona ? pide_tel(pideTel(D, est)) : '') + pediste_tel(pedisteTel(D)) + segDe('', true) })[1];
   },
-  toca(e, est, tel, va, abre) {
+  escribe(e, est) { if (est.sub && tareas.escribe) tareas.escribe(e, est.sub); },
+  async toca(e, est, tel, va, abre) {
     const b = e.target.closest('button, a'), t = b ? texto(b) : '';
+    // the task open over Inicio (computer): the veil or its cross closes it; its buttons are the Tareas view's
+    if (!tel && est.sub) {
+      if (e.target.classList && e.target.classList.contains('encima-tarea')) { est.sub = null; return true; }
+      if (!e.target.closest('.encima-tarea')) return false;
+      if (b && b.getAttribute('aria-label') === 'Cerrar') { est.sub = null; return true; }
+      const id = est.sub.arg;
+      // what opens a form (another date, a question, edit) goes to the task in Tareas, where its forms live
+      if (b && (['Pedir otra fecha', 'Cambiar fecha', 'Editar'].includes(t) || /^Preguntar a /.test(t))) { est.sub = null; location.hash = `#/tareas/${id}`; return false; }
+      const r = await tareas.toca(e, est.sub, false, va, abre);
+      if (location.hash !== '#/inicio' && /^#\/tareas/.test(location.hash)) { est.sub = null; return false; }
+      return r === undefined ? false : r;
+    }
     // the sort-and-filter sheet
     if (est.ordenPide) {
       if (e.target.classList && e.target.classList.contains('encima-pide')) { est.ordenPide = false; return true; }
@@ -51,6 +75,10 @@ export const inicio = { nombre: 'Inicio',
     const { grupo } = tocado(e), fila = e.target.closest('[data-k]');
     if (fila) {      // an ask (or a task of the week) opens as its sheet; its circle opens it ready to close
       est.y = scrollY;
+      if (!tel && /^\d+$/.test(fila.dataset.k)) {      // computer: over Inicio, ready to close when its circle was tapped
+        const cierre = !!(b && /^Marcar hecha/.test(b.getAttribute('aria-label') || ''));
+        est.sub = { arg: fila.dataset.k, cierre, foco: cierre, nota: '', error: '' }; return true;
+      }
       if (b && /^Marcar hecha/.test(b.getAttribute('aria-label') || '')) { va(`#/tareas/${fila.dataset.k}`, { cierre: true }); return false; }
       location.hash = `#/tareas/${fila.dataset.k}`; return false;
     }
