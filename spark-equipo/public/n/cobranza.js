@@ -48,6 +48,8 @@ const NOTA = { 'Por conciliar': 'Facturas a "Público en general" y de exportaci
 // Who needs a call: more than 90 days overdue and nobody has followed up in the last 30 days.
 const sinGestion = (B) => B.L.filter((g) => g.dias > 90 && (g.sinGestion == null || g.sinGestion > 30)).sort((a, b) => b.saldo - a.saldo);
 const debe = (g, pausa) => `${peso(g.saldo)} en ${plural(g.facturas.length, 'factura', 'facturas')}${g.facturas.length > 1 ? `. La más vieja, de ${g.dias} días` : ` de ${g.dias} días`}.${pausa ? ' Envíos pausados.' : ''}`;
+// What the collection file says of a client, when nobody has registered a follow-up in Spark: it goes with what the client owes.
+const nota = (g) => (!g.ultima && g.comentario ? ` Nota de cobranza: ${esc(punto(corta(g.comentario, 70)))}` : '');
 const vieja = (g) => (g.dias > 0 ? [plural(g.dias, 'día', 'días'), tono(g.dias)] : ['Al corriente', 'g']);
 const promete = (g, mes) => (!g.promesa ? 'Sin promesa' : g.promesa.vencida ? `Era para el ${dm(g.promesa.fecha)}` : g.promesa.fecha.slice(0, 7) === mes ? peso(g.promesa.monto) : `${peso(g.promesa.monto)} en ${MES[+g.promesa.fecha.slice(5, 7) - 1].slice(0, 3)}`);
 const dirDe = (D, cliente) => (D.directorio || []).find((d) => norm(d.nombre) === norm(cliente)) || {};
@@ -59,7 +61,7 @@ export function cobTel(D, est = {}) {
   return { titulo: 'Cobranza', buzon: buzon(D), hero: [yo.admin ? 'Por cobrar del equipo' : 'Por cobrar de tus cuentas', peso(c.total), c.n ? `${plural(c.n, 'factura', 'facturas')} de ${plural(c.m, 'cliente', 'clientes')}` : 'Nadie debe nada.'],
     banda: [['Vencido de más de 90 días', peso(c.viejo), c.viejo ? `${pc(c.viejo, c.total)}% ${tu} saldo, en ${plural(c.m90, 'cliente', 'clientes')}.` : 'Nada tan viejo.', c.viejo ? 'r' : null],
       ['Prometido', peso(c.prometido), c.nProm ? `${c.nProm === 1 ? '1 cliente dijo' : `${c.nProm} clientes dijeron`} cuándo ${c.nProm === 1 ? 'paga' : 'pagan'}.` : 'Nadie ha dicho cuándo paga.', null]],
-    urgente: ['Sin gestión en 30 días', U.slice(0, 3).map((g) => [esc(g.cliente) + (yo.admin ? ` · ${esc(suyo(g.vendedor))}` : ''), `${debe(g, dirDe(D, g.cliente).pausa)}${g.promesa ? '' : ' Sin promesa de pago.'}`, g.sinGestion == null ? 'Sin gestión' : plural(g.sinGestion, 'día', 'días'), ruta(g)]),
+    urgente: ['Sin gestión en 30 días', U.slice(0, 3).map((g) => [esc(g.cliente) + (yo.admin ? ` · ${esc(suyo(g.vendedor))}` : ''), `${debe(g, dirDe(D, g.cliente).pausa)}${g.promesa ? '' : ' Sin promesa de pago.'}${nota(g)}`, g.sinGestion == null ? 'Sin gestión' : plural(g.sinGestion, 'día', 'días'), ruta(g)]),
       U.length, U.length > 3 ? `Los 3 que más deben; los otros ${U.length - 3} están en la lista.` : ''],
     filtros: V.filtros, filtro: V.filtro, nota: NOTA[V.filtro] || 'La factura más vieja primero. Toca un cliente para ver sus facturas y registrar la gestión.',
     filas: ver.map((g) => { const e = vieja(g);
@@ -99,14 +101,14 @@ export function cobComp(D, est = {}) {
   let fichaD = null;
   if (el) { const f = ficha(D, el), p = prometeN(el);
     fichaD = { antes: esc([deQuien(el.vendedor), ...f.lugar].filter(Boolean).join(' · ')), nombre: esc(el.cliente), sub: f.pausa || esc(f.contacto), acciones: f.tel ? [['Llamar', 'tel'], ['WhatsApp', 'wa']] : [],
-      numeros: [['Saldo', peso(el.saldo), '', el.dias > 30 ? 'r' : ''], ['Promete', p[0], p[1], ''], [f.compro[0], f.compro[1], '', '']], facturas: f.facturas.map((x) => [x.k, `${x.saldo} · ${x.edad}`]), gestiones: f.gestiones,
+      numeros: [['Saldo', peso(el.saldo), '', el.dias > 30 ? 'r' : ''], el.promesa ? ['Promete', p[0], p[1], ''] : ['Promete', '—', 'Sin promesa', ''], [f.compro[0], f.compro[1], '', '']], facturas: f.facturas.map((x) => [x.k, `${x.saldo} · ${x.edad}`]), gestiones: f.gestiones,
       enlaces: f.irCuenta ? ['Abrir la ficha de la cuenta'] : [], tel: f.tel, irCuenta: f.irCuenta }; }
   return { titulo: 'Cobranza', panel: '', buzon: buzon(D), quien: quien(yo).etiqueta,
     banda: [['Por cobrar', peso(c.total), c.n ? `${plural(c.n, 'factura', 'facturas')} de ${plural(c.m, 'cliente', 'clientes')}.` : 'Nadie debe nada.', null],
       ['Vencido de más de 90 días', peso(c.viejo), c.viejo ? `${pc(c.viejo, c.total)}% del saldo, en ${plural(c.m90, 'cliente', 'clientes')}.` : 'Nada tan viejo.', c.viejo ? 'r' : null],
       [`Se espera cobrar en ${mes}`, peso(c.delMes), `${c.delMes ? 'Según lo que prometió cada cliente.' : 'Nadie ha prometido pagar este mes.'} Gestiones del mes: ${B.gestionesMes}.`, null]],
     edades: c.edades.map(([t, v], i) => [t, Math.round(v / tope * 100), peso(v), i === 3]),
-    urgente: ['Sin gestión en 30 días', U.slice(0, 3).map((g) => [esc(g.cliente) + (yo.admin && !persona ? ` · ${esc(suyo(g.vendedor))}` : ''), debe(g, dirDe(D, g.cliente).pausa), g.sinGestion == null ? 'Sin gestión' : plural(g.sinGestion, 'día', 'días'), 'Abrir', ruta(g)]),
+    urgente: ['Sin gestión en 30 días', U.slice(0, 3).map((g) => [esc(g.cliente) + (yo.admin && !persona ? ` · ${esc(suyo(g.vendedor))}` : ''), debe(g, dirDe(D, g.cliente).pausa) + nota(g), g.sinGestion == null ? 'Sin gestión' : plural(g.sinGestion, 'día', 'días'), 'Abrir', ruta(g)]),
       U.length, U.length > 3 ? `Son los 3 que más deben. Los otros ${U.length - 3} están en la lista.` : ''],
     personas: yo.admin ? ['Equipo', ...GENTE] : null, persona: persona || 'Equipo', filtros: V.filtros, filtro: V.filtro, nota: NOTA[V.filtro] || 'La factura más vieja primero.', vacio: V.filtro === 'Todas' ? 'Nadie debe nada.' : 'Ningún cliente en esta lista.', mes: mes.slice(0, 3),
     filas: V.lista.map((g) => ({ k: g.cliente, cliente: esc(g.cliente), persona: esc(deQuien(g.vendedor)), facturas: String(g.facturas.length), saldo: peso(g.saldo), vieja: vieja(g),

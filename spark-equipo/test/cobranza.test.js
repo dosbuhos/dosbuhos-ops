@@ -77,6 +77,11 @@ test('Cobranza on the computer: the band, who needs a call, the list and the car
   assert.ok(cobranza_comp(cobComp(D, { elegida: null })).includes('Ningún cliente elegido') && cobranza_comp(cobComp(D, { persona: 'Daniel' })).includes('Nadie debe nada.'));
   const r = cobComp(modelo(REP)); assert.deepEqual([r.personas, r.banda[0][1], r.urgente[1].map((u) => u[0])], [null, '$59,100', ['Bar Mezquite', 'Hostal Cuatro Vientos']]);
   // many who need a call: the three that owe the most, and a line about the rest
+  // what the collection file says of a client goes with what it owes when Spark has no follow-up of its own; and a card with no promise says so in small
+  const N = modelo(DIR); N.cobranza.facturas.find((f) => f.cliente === 'Hostal Cuatro Vientos').comentario = 'Pagado 13 nov <falta comprobante>';
+  const n = cobComp(N, { elegida: 'hostal cuatro vientos' });
+  assert.ok(n.urgente[1].some((u) => u[1] === '$12,400 en 1 factura de 91 días. Nota de cobranza: Pagado 13 nov &lt;falta comprobante&gt;.') && !n.urgente[1].some((u) => /Bar Mezquite/.test(u[0]) && /Nota/.test(u[1])));
+  assert.deepEqual(n.ficha.numeros[1], ['Promete', '—', 'Sin promesa', '']);
   const M = modelo(DIR); for (let i = 0; i < 5; i++) M.cobranza.facturas.push({ fecha: '2026-06-01', vence: '2026-07-01', factura: `X-${i}`, cliente: `Deudor ${i}`, saldo: 1000 + i, vendedor: 'Carlos', pronostico: 0, comentario: '', dias: 168, conciliar: false });
   const u = cobComp(M).urgente; assert.deepEqual([u[1].length, u[2], u[3]], [3, 8, 'Son los 3 que más deben. Los otros 5 están en la lista.']);
   assert.ok(cobranza_comp(cobComp(M)).includes('Los otros 5 están en la lista.') && cobranza_comp(d).includes('data-k="Bar Mezquite"') && cobranza_comp(d).includes('Pronóstico dic'));
