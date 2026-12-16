@@ -675,3 +675,21 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   from q5 to q3 and rewrote pulso.css with the same bytes count and other class names. Nothing broke (dia.js carries
   the same numbering), but a phone holding the old pulso.css with the new dia.js would have painted the wrong rules.
   Check after UNIDO: `git status -- reservaciones/diseno/unido` must show nothing when no frame's styles changed.
+- (16 Dec 05:00 UTC = Tue 15 Dec 23:00 at the winery) VENTAS V2 IS LIVE. Commit 27f08cb, build ok, sw cache v21,
+  pulso.css as published. Live check in Chrome as an owner, week of 7 Dec: #/ventas/productos/semana/2026-12-07,
+  s-ventas v-ventas-productos, tabs "Resumen, Productos y vino*, Horas, Huéspedes" (Pagos gone: 595ea04 is live too),
+  nothing that does not work on the page, 14 of 139 products, "Ver los 139 productos", wine $93,746 with 8 of 31
+  labels and "Incluye $517 de vino que Parrot tiene en Postres y fortificados."; Por piezas 56 26 23 21 (the fourth is
+  the $272 one); all 139 and back (the list at 72 px from the top); "Ver las 31" without lengthening the products; the
+  arrow to 30 Nov (132 products, all listed, Cambio against 23 Nov, 25 labels, no "Incluye" that week), Resumen and
+  "Ver productos", the bare address (opens 7 Dec), "Esta semana" (14 Dec, nothing sold, forward off); /api/ventas
+  lists 139/139, 132/132, 120/120 in 600-870 ms, 22-24 KB; the previous app still says "Ver 25 de 139". 390 px
+  iframe: v-tel-ventas-productos, scrollWidth 375, its six sections, order, "Ver las 31" in place, back to the
+  summary and the summary's row back in. No console errors on a fresh load. The summary now says $93,746 in wine
+  (was $93,229: the glasses kept under Postres y Fortificados count).
+  The self-update worked on its own: the tab was loaded under the old service worker, the new one took over, and the
+  first tap reloaded the page at the address asked for (the evaluation in Chrome died with "target navigated").
+  That Chrome has devicePixelRatio 2.18: 44 px targets measure 43.99 there (min-height computed 44px), not a fault.
+  NOT CHECKED LIVE: a week in course (starts with Wednesday's first closed check), a host, an iPhone.
+  NEXT: V3 Horas and Huéspedes; V4 Día, Mes, Año, Comparar con, Descargar, Buscar producto, Filtrar. Pagos waits for
+  Eric. Then Reseñas, Mensajes, CRM.
