@@ -102,10 +102,12 @@ What the shell does (`app/app.js`):
   closed Monday or Tuesday, and until the week's first check closes, it moves to the week before; `#/ventas/semana` is
   the week in course whatever it has. Wired: the week arrows (forward is off on the week in course), "Esta semana",
   Actualizar, the sections. Opens today's Ventas screen on the same dates (`antes#v/<periodo>/<fecha>`): the tabs
-  Productos y vino, Horas, Huéspedes and Pagos, the summary's links into them ("Ver productos", "Ver los 139", "Ver
+  Productos y vino, Horas and Huéspedes, the summary's links into them ("Ver productos", "Ver los 139", "Ver
   horas", "Ver huéspedes", the phone's "Ver más" rows), Día, Mes and Año, and the back arrow into a week before Parrot.
-  Taken off the page until they work: "Comparar con" and "Descargar". It reads again every five minutes while the week
-  is in course and every half hour once it is over.
+  Taken off the page until they work: "Comparar con" and "Descargar". Taken off the page until Eric says it is wanted:
+  the Pagos tab and the phone's Pagos row (he had "Formas de pago" removed from Ventas on 6 Dec 2026, commit 65e96e0,
+  so the previous screen has nothing to open for it). It reads again every five minutes while the week is in course
+  and every half hour once it is over.
 - `#/reservas/semana[/<date>]` is the Semana page: two answers of `/api/semana` (the week that holds the date, today's
   by default, and the one after it), plus the week that has today when the page shows other weeks, because what waits
   on other days is always said from today. Wired: Día, Semana, the arrows (two weeks back and forward), "Esta semana",

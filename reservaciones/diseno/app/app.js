@@ -194,6 +194,9 @@ async function ventasSemana(resto, calla) {
     poner('ventas', marco.replace('Hibrido-', ''), p.vistas[marco], `ventas ${r.desde} ${marco}`);
     // "Comparar con" and "Descargar" are not connected yet: a control that does nothing is not offered
     for (const x of app.querySelectorAll('.hb-acc')) x.remove();
+    // Pagos is not offered either, for now. Eric had "Formas de pago" taken off Ventas on 6 Dec 2026, so the screen
+    // before the redesign has nothing to open for it, and whether the redesign's Pagos page is wanted is his to say.
+    for (const x of app.querySelectorAll('nav[aria-label="Vistas"] a[href="#Pagos"], section[aria-label="Ver más"] a[href="#Pagos"]')) x.remove();
     // the arrow forward is off on the week in course: there is nothing after it
     for (const b of app.querySelectorAll('button[aria-label="Semana siguiente"]')) { const si = r.siguiente > r.hoy; b.disabled = si; b.style.opacity = si ? '.35' : ''; }
   } catch (e) {
@@ -289,7 +292,7 @@ app.addEventListener('click', (e) => {
       return;
     }
     // the week's other four reports, and the links of the summary into them, are not connected yet either
-    if (a && (deNav === 'Vistas' ? texto !== 'Resumen' : /^#(productos|horas|huespedes|Productos y vino|Horas|Huéspedes|Pagos)$/.test(href))) location.href = VENTAS_ANTES('semana', r.desde);
+    if (a && (deNav === 'Vistas' ? texto !== 'Resumen' : /^#(productos|horas|huespedes|Productos y vino|Horas|Huéspedes)$/.test(href))) location.href = VENTAS_ANTES('semana', r.desde);
     return;
   }
   if (enMes) {                                                  // ---- the Meses page ----

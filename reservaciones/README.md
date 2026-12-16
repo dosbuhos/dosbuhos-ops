@@ -55,9 +55,11 @@ live app, so the new app replaced the old one that night. What a screen shows is
   `/api/ventas?p=semana` twice, for the week and for the week before it (what is compared by line, product and
   indicator is the difference of the two, taken in `diseno/app/adaptar.js`). A week in course goes through today and is
   compared through yesterday, day for day. A week before Parrot (11 Aug 2026) opens in the app before the redesign.
-- **Not connected yet: the rest of Ventas** (the reports Productos y vino, Horas, Huéspedes and Pagos; the periods Día,
+- **Not connected yet: the rest of Ventas** (the reports Productos y vino, Horas and Huéspedes; the periods Día,
   Mes and Año: each opens today's Ventas screen on the same dates, `antes#v/<periodo>/<fecha>`; "Comparar con" and
-  "Descargar" are taken off the page until they work), **Por resolver, Mensajes, Reseñas, CRM.** Their links open
+  "Descargar" are taken off the page until they work; so is the Pagos tab: Eric had "Formas de pago" taken off
+  Ventas on 6 Dec 2026, so today's screen has nothing to open for it, and whether the redesign's Pagos page gets
+  built is his to say), **Por resolver, Mensajes, Reseñas, CRM.** Their links open
   today's screens, with real data, at `antes#…`. Order to connect them: the rest of Ventas, Reseñas, Mensajes, CRM.
   The number on Mensajes in the bar waits for that section: nothing is shown until the app knows it.
 - **`public/antes.html` is the app as it was before the flip**, whole, at `/antes` (its own files, `app.js`, `app.css`,

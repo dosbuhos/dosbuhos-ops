@@ -55,6 +55,13 @@ is compared by line, product or indicator, and there is no "Por qué cambió": t
 
 ## Still to connect
 
-Productos y vino, Horas, Huéspedes, Pagos (`kit/src/mz-ven.mjs` still has typed sentences and is not in the app's
-bundle); the periods Día, Mes and Año; "Comparar con"; "Descargar". Until then each opens today's Ventas screen on
-the same dates.
+Productos y vino, Horas, Huéspedes (`kit/src/mz-ven.mjs` still has typed sentences and is not in the app's bundle);
+the periods Día, Mes and Año; "Comparar con"; "Descargar". Until then each opens today's Ventas screen on the same
+dates.
+
+Pagos is a question for Eric before it is work: on 6 Dec 2026 he had "Formas de pago" (and "Personas que no
+coinciden") taken off Ventas (commit 65e96e0), and the mock-up drawn a week later has a Pagos page (how they paid,
+tips, discounts, card against cash). Until he says, the tab and the phone's row are not on the page: the previous
+screen has nothing to open for them. One thing the frame says that the data does not: "Lo cobrado lleva IVA y
+propina". Parrot's payment amounts carry IVA and not the tip (they add up to the checks' total with IVA; tips are
+their own field).

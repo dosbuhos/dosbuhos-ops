@@ -244,6 +244,8 @@ const tocar = (p, sel, texto) => p.evaluate(([s, t]) => { const e = [...document
   ok(s.clase === 's-ventas v-ventas' && /7 al 13 de diciembre/.test(s.h1) && /\$211,410/.test(s.texto) && /venta neta de la semana/.test(s.texto) && /Por qué cambió/.test(s.texto) && !SIN_SENTIDO.test(s.texto) && s.ancho <= 1440,
     `I1 sin nada vendido aún esta semana, Ventas abre la anterior completa: ${s.hash} | ${s.h1}`);
   ok(!/Comparar con|Descargar/.test(s.texto) && s.ventas, 'I2 lo que aún no funciona (Comparar con, Descargar) no se ofrece');
+  const pestanas = await v.p.evaluate(() => [...document.querySelectorAll('#app nav[aria-label="Vistas"] a')].map((a) => a.textContent.trim()).join(', '));
+  ok(pestanas === 'Resumen, Productos y vino, Horas, Huéspedes', `I2b Pagos no se ofrece (la pantalla anterior ya no tiene formas de pago): ${pestanas}`);
   await tocar(v.p, 'button[aria-label="Semana siguiente"]'); await v.espera('#/ventas/semana/2026-12-14'); s = await v.lee(); await v.foto('ventas-en-curso-vacia-pc');
   const adelante = await v.p.evaluate(() => { const b = document.querySelector('#app button[aria-label="Semana siguiente"]'); const d = b.disabled; b.click(); return d; });
   ok(/14 al 20 de diciembre/.test(s.h1) && /Todavía no hay cuentas cerradas esta semana/.test(s.texto) && /en lo que va de la semana/.test(s.texto) && adelante && (await v.lee()).hash === '#/ventas/semana/2026-12-14' && !SIN_SENTIDO.test(s.texto),
@@ -276,7 +278,8 @@ const tocar = (p, sel, texto) => p.evaluate(([s, t]) => { const e = [...document
   const adelante = await v.p.evaluate(() => document.querySelector('#app button[aria-label="Semana siguiente"]').disabled); ok(adelante, 'I21 no hay semana siguiente a la que va en curso');
   await tocar(v.p, 'button[aria-label="Semana anterior"]'); await v.espera('#/ventas/semana/2026-11-30'); s = await v.lee(); ok(s.clase === 's-ventas v-tel-ventas' && s.ancho <= 390 && /30 de noviembre al 6 de diciembre/.test(s.h1) && /venta neta de la semana/.test(s.texto), `I22 la flecha, a la semana anterior completa: ${s.h1}`);
   await tocar(v.p, 'button[aria-label="Semana siguiente"]'); await v.espera('#/ventas/semana/2026-12-07'); s = await v.lee(); ok(/en lo que va de la semana/.test(s.texto), `I23 y de vuelta a la que va en curso: ${s.hash}`);
-  let x = await v.sale(() => tocar(v.p, 'a[href="#Pagos"]')); ok(x.u === '/antes#v/semana/2026-12-07', `I24 un renglón de Ver más abre ese informe en la versión anterior: ${x.u}`);
+  const renglones = await v.p.evaluate(() => [...document.querySelectorAll('#app section[aria-label="Ver más"] a')].map((a) => a.getAttribute('href')).join(' '));
+  let x = await v.sale(() => tocar(v.p, 'a[href="#Horas"]')); ok(x.u === '/antes#v/semana/2026-12-07' && renglones === '#Productos y vino #Horas #Huéspedes', `I24 un renglón de Ver más abre ese informe en la versión anterior, y Pagos no está: ${x.u} | ${renglones}`);
   await v.p.evaluate(() => { location.hash = '#/ventas'; }); await v.espera('#/ventas'); x = await v.sale(() => tocar(v.p, '[aria-label="Periodo"] button', 'Día')); ok(x.u === '/antes#v/dia/2026-12-11', `I25 Día abre hoy en la versión anterior: ${x.u}`);
   await v.p.evaluate(() => { location.hash = '#/ventas'; }); await v.espera('#/ventas'); await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reservas'); await v.espera('#/reservas'); s = await v.lee(); ok(/^s-reservas /.test(s.clase), `I26 y Reservas vuelve: ${s.clase}`);
   ok(!v.errores.length, `I27 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }

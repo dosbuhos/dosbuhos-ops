@@ -632,3 +632,10 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   lluvia -> nublado, 26 Nov lluvia -> llovizna; forecast 19 Dec stays llovizna (three hours of it from 16:00).
   Checks unchanged: app.mjs 40/40 + 11 + adapter identical (the sample's answers carry no servicio), reales 625/900,
   semanas-reales 192/288. sw cache v19.
+- (16 Dec ~04:50 UTC) PAGOS IS OFF THE PAGE UNTIL ERIC SAYS. Found before starting V2: on 6 Dec he had "Formas de pago"
+  and "Personas que no coinciden" removed from Ventas (commit 65e96e0, old task #68), so the Pagos tab and the phone's
+  Pagos row, which opened antes#v, led to a screen with no payments. app/app.js removes both (by href #Pagos) after
+  painting; flujo I2b and I24 check it (126 steps). Ask him: build the mock-up's Pagos page or drop the tab. If it is
+  built: Parrot's payment amounts carry IVA and NOT the tip (sum = conIva; tip_minor is apart), so the frame's "Lo
+  cobrado lleva IVA y propina" is false on real data. V2 is therefore Productos y vino alone (computer, then phone).
+  sw cache v20.
