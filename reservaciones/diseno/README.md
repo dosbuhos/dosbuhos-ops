@@ -132,6 +132,11 @@ What the shell does (`app/app.js`):
   (`#r…`, `#v…`, `#c…`, `#e…`) is passed on to `antes` with its hash, so links already shared keep working.
 - Ventas is removed from the navigation for anyone the API does not give `yo.ventas` (hosts never see money).
 - A failed read or a failed paint shows a message with a link to `antes`, never a blank screen.
+- A page left open picks up a newer published version by itself: it asks the service worker for an update when it
+  comes back into view and every ten minutes, and once a newer one has taken over (its `CACHE` name changed) it loads
+  itself again at the next paint (a tap, coming back to the page, or its own re-read while at the top), at the same
+  address. Without this an open page kept the code it had loaded, and an address only the newer code knows (the day
+  Ventas went live, `#/ventas`) was read by the old code.
 - `#/marco/<frame>` and `#/dia/<view>[/<file>]` answer only on 127.0.0.1 and localhost: they paint the kit's sample
   for the comparisons. The sample bundle (`app/muestra.js`) is not published.
 
@@ -162,7 +167,9 @@ keyboard, the arrows to a month ahead and a month over, the arrow that is off, a
 the session ended; and Ventas, answered by real weeks of sales (`comparar/ven-real.mjs`): the bare address on a closed
 Tuesday, the week in course with nothing sold, "Esta semana", a date, the week with a private event, the arrow into a
 week before Parrot, every tab, link and period that opens the app before the redesign, a host who types the address,
-the session ended, and the phone on a Friday in service (the week in course, compared through yesterday). 118 steps.
+the session ended, and the phone on a Friday in service (the week in course, compared through yesterday); and a newer
+version published while the page is open (a stand-in service worker: the page loads itself again at the next tap or
+when it comes back into view, not before, and not at every tap after). 125 steps.
 
 The Ventas summary (16 Dec 2026) is the same bundle: `construir(datos)` also returns `Hibrido-ventas` and
 `Hibrido-tel-ventas` when the data brings a period's sales (`VENTAS`, described in `kit/ventas-muestra.mjs`, which is

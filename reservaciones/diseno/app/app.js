@@ -203,6 +203,9 @@ async function ventasSemana(resto, calla) {
 }
 
 async function pintar(calla) {
+  // a newer version of the app has been published (see the end of this file): load it, at this same address. When the
+  // page is only reading again by itself, not while someone is partway down it.
+  if (nueva && (calla !== true || scrollY < 40)) { location.reload(); return; }
   const h = decodeURIComponent(location.hash);
   if (/^#(r|v|c|e)(\/|$)/.test(h)) { location.replace(`${ANTES}${location.hash}`); return; }
   if (EN_CASA) {
@@ -338,5 +341,18 @@ addEventListener('hashchange', () => pintar()); tel.addEventListener('change', (
 const viva = () => (estado.tipo === 'dia' || estado.tipo === 'semana' || (estado.tipo === 'mes' && Date.now() - estado.t >= 600_000)
   || (estado.tipo === 'ventas' && Date.now() - estado.t >= (estado.r.enCurso ? 300_000 : 1_800_000))) && document.visibilityState === 'visible';
 setInterval(() => { if (viva()) pintar(true); }, 120_000);
-document.addEventListener('visibilitychange', () => { if (viva()) pintar(true); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && nueva) location.reload(); else if (viva()) pintar(true); });
+
+// ---- a newer version of the app ----
+// A page left open (the host stand's screen, the app on a phone's home screen) keeps the code it loaded, so a change
+// published since would not reach it, and an address only the newer code knows would be misread. The service worker
+// changes with every published change (the CACHE name in public/sw.js). So the page looks for a newer one when it comes
+// back into view and every ten minutes, and once one has taken over it loads itself again the next time it paints (a
+// tap, coming back to the page, or its own re-read at the top of the page): the address keeps the day, the booking or
+// the week that was on screen.
+let nueva = false;
+if ('serviceWorker' in navigator) { const sw = navigator.serviceWorker, tenia = !!sw.controller;
+  sw.addEventListener('controllerchange', () => { if (tenia) nueva = true; });           // the first one ever is not a newer one
+  const busca = () => { try { Promise.resolve(sw.getRegistration()).then((r) => r && r.update()).catch(() => {}); } catch { /* no service worker here */ } };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') busca(); }); setInterval(busca, 600_000); }
 pintar();

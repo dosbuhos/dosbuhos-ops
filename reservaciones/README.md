@@ -40,6 +40,8 @@ live app, so the new app replaced the old one that night. What a screen shows is
 - **`public/index.html` is the new app** and its files are in `public/n/` (`app.js`, `adaptar.js`, `dia.js`,
   `pulso.css`, `fonts/`). Both are **generated**: never edit them. Change `diseno/app/` or `diseno/kit/`, run
   `node diseno/publica.mjs`, raise `CACHE` in `public/sw.js`, commit what it wrote. See `diseno/README.md`.
+  Raising `CACHE` is also what tells a page already open that there is a newer version: it loads itself again at
+  its next paint (since 16 Dec 2026).
 - **Connected to live data: the three Reservas pages.** Día (`#/reservas[/<date>][/mesas][/r/<confirmation>][/resumen]`)
   and Semana (`#/reservas/semana[/<date>]`: the week that holds the date and the one after it) on `/api/semana`; Meses
   (`#/reservas/meses[/<YYYY-MM>]`: one month, from November 2026, the first with guest counts) on `/api/mes`.

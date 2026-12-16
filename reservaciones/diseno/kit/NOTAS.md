@@ -617,3 +617,10 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   más consumieron" on, or hide the h3's parent, before reading or photographing the Ventas page.
   NEXT (V2): Productos y vino and Pagos; then V3 Horas and Huéspedes; V4 Día, Mes, Año, Comparar con, Descargar. Also:
   the Reservas pages still name a day by its worst hour (clima.codigo); switch them to the sky during service.
+- (16 Dec ~04:15 UTC) AN OPEN PAGE NOW UPDATES ITSELF. Found on the live check: a tab that had the app open before the
+  deploy kept the old app.js in memory, and "navigating" it to #/ventas was only a hash change, so the OLD code read
+  the address and sent it to antes#v. (Not the service worker: it is network first.) app/app.js: `nueva` is set on the
+  service worker's controllerchange (only when there was a controller before); pintar() reloads when it is set (a quiet
+  re-read only at the top of the page); visibilitychange reloads too; registration.update() on coming back into view
+  and every ten minutes. Helps from the NEXT deploy on: pages opened before this one still have code without it.
+  comparar/flujo.mjs block J (a stand-in service worker), 125 steps. sw cache v18.

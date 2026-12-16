@@ -47,10 +47,13 @@ const { base, cerrar } = await servir({ publico: true, api }), nav = await pw.ch
 const fallas = [], visto = []; let paso = 0;
 const ok = (cond, que) => { visto.push(que); if (!cond) fallas.push(que); };
 
-async function abrir({ cuando, ancho, como = 'duena', ruta = '' }) {
+async function abrir({ cuando, ancho, como = 'duena', ruta = '', sw = false }) {
   reloj = cuando; rol = como; falla = ''; rellena = false;
   const ctx = await nav.newContext({ viewport: { width: ancho, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' }), p = await ctx.newPage(), errores = [];
   await ctx.addInitScript((t) => { Date.now = () => t; window.__abiertas = []; window.open = (u) => { window.__abiertas.push(String(u)); return null; }; }, cuando);
+  // a stand-in for the service worker (none is registered on this machine): one already in charge, which the test can replace
+  if (sw) await ctx.addInitScript(() => { const t = new EventTarget(); t.controller = {}; t.register = async () => ({}); t.getRegistration = async () => ({ update: async () => { sessionStorage.setItem('buscadas', String(Number(sessionStorage.getItem('buscadas') || 0) + 1)); } });
+    Object.defineProperty(navigator, 'serviceWorker', { value: t, configurable: true }); });
   p.on('pageerror', (e) => errores.push(String(e).slice(0, 200))); p.on('console', (m) => { if (m.type() === 'error' && !/favicon|manifest|404/.test(m.text())) errores.push(m.text().slice(0, 200)); });
   await p.goto(`${base}${ruta}`);
   const espera = async (h) => { await p.waitForFunction((x) => document.documentElement.dataset.listo === x && !document.body.classList.contains('v-espera'), h, { timeout: 15000 }).catch(() => errores.push(`no llegó a ${h} (está en ${p.url().replace(base, '/')})`)); };
@@ -277,6 +280,19 @@ const tocar = (p, sel, texto) => p.evaluate(([s, t]) => { const e = [...document
   await v.p.evaluate(() => { location.hash = '#/ventas'; }); await v.espera('#/ventas'); x = await v.sale(() => tocar(v.p, '[aria-label="Periodo"] button', 'Día')); ok(x.u === '/antes#v/dia/2026-12-11', `I25 Día abre hoy en la versión anterior: ${x.u}`);
   await v.p.evaluate(() => { location.hash = '#/ventas'; }); await v.espera('#/ventas'); await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reservas'); await v.espera('#/reservas'); s = await v.lee(); ok(/^s-reservas /.test(s.clase), `I26 y Reservas vuelve: ${s.clase}`);
   ok(!v.errores.length, `I27 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
+
+// ---- J. A newer version is published while the page is open: it loads itself again at the next paint, at the same address. ----
+{ const v = await abrir({ cuando: momento('2026-12-15', '17:50'), ancho: 1440, sw: true }); rellena = true; await v.espera('');
+  const marca = () => v.p.evaluate(() => { window.__vieja = true; }), esVieja = () => v.p.evaluate(() => window.__vieja === true), llega = () => v.p.evaluate(() => navigator.serviceWorker.dispatchEvent(new Event('controllerchange')));
+  await marca(); await tocar(v.p, 'nav[aria-label="Vistas"] a', 'Semana'); await v.espera('#/reservas/semana/2026-12-16'); ok(await esVieja(), 'J1 sin versión nueva, cambiar de página no vuelve a cargar la app');
+  await llega(); await v.p.waitForTimeout(200); ok(await esVieja(), 'J2 al llegar una versión nueva la página no se mueve sola en ese momento');
+  await tocar(v.p, 'nav[aria-label="Vistas"] a', 'Meses'); await v.p.waitForFunction(() => window.__vieja !== true, null, { timeout: 8000 }).catch(() => {}); await v.espera('#/reservas/meses'); let s = await v.lee();
+  ok(!(await esVieja()) && s.clase === 's-reservas v-reservas-meses-2' && /Diciembre de 2026/.test(s.h1), `J3 al siguiente toque la app se carga de nuevo y queda en la página pedida: ${s.hash} | ${s.clase}`);
+  await marca(); await tocar(v.p, 'nav[aria-label="Vistas"] a', 'Día'); await v.espera('#/reservas'); ok(await esVieja(), 'J4 ya con la versión nueva, no se vuelve a cargar a cada toque');
+  await llega(); await v.p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await v.p.waitForFunction(() => window.__vieja !== true, null, { timeout: 8000 }).catch(() => {}); await v.espera('#/reservas'); s = await v.lee();
+  ok(!(await esVieja()) && s.clase === 's-reservas v-Dia-cerrado', `J5 y al volver a la página con otra versión esperando, también: ${s.clase}`);
+  const buscadas = await v.p.evaluate(() => Number(sessionStorage.getItem('buscadas') || 0)); ok(buscadas >= 1, `J6 al volver a la página se busca si hay versión nueva: ${buscadas}`);
+  ok(!v.errores.length, `J7 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
 
 await nav.close(); cerrar();
 console.log(`flujo de la app publicada: ${visto.length - fallas.length} de ${visto.length} pasos bien`);
