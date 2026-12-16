@@ -49,8 +49,10 @@ export async function leerBuzon(env, buzon, { ahora = Date.now(), desde, max = 2
     const r = await fetcher(`${GMAIL}/messages?maxResults=100${pagina ? `&pageToken=${pagina}` : ''}`, { headers: h }), j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(`Gmail ${r.status}: ${j.error?.message || ''}`);
     const ids = (j.messages || []).map((x) => x.id);
-    for (let i = 0; i < ids.length; i += 20) {
-      const ms = await Promise.all(ids.slice(i, i + 20).map((id) => fetcher(`${GMAIL}/messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Reply-To&metadataHeaders=List-Unsubscribe&metadataHeaders=Precedence&metadataHeaders=Auto-Submitted`, { headers: h }).then((x) => x.json()).catch(() => null)));
+    for (let i = 0; i < ids.length; i += 10) {
+      // ten at a time, each retried when Gmail says to slow down: a message that cannot be read stops the page, so
+      // nothing is skipped without notice (the page is read again on the next call)
+      const ms = await Promise.all(ids.slice(i, i + 10).map((id) => uno(`${GMAIL}/messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Reply-To&metadataHeaders=List-Unsubscribe&metadataHeaders=Precedence&metadataHeaders=Auto-Submitted`, h, fetcher)));
       const stmts = [];
       for (const m of ms) {
         if (!m || !m.internalDate) continue; const fecha = Number(m.internalDate); leidos++;
@@ -62,19 +64,32 @@ export async function leerBuzon(env, buzon, { ahora = Date.now(), desde, max = 2
       if (stmts.length) await db.batch(stmts);
     }
     pagina = j.nextPageToken || ''; if (!pagina) viejo = true;
+    await db.prepare(`INSERT INTO resp_lectura (buzon, pagina, hasta, leidos, terminado) VALUES (?,?,?,0,0) ON CONFLICT(buzon) DO UPDATE SET pagina=excluded.pagina, error=''`).bind(buzon, pagina, desde).run();
   }
   await db.prepare(`INSERT INTO resp_lectura (buzon, pagina, hasta, leidos, terminado) VALUES (?,?,?,?,?) ON CONFLICT(buzon) DO UPDATE SET pagina=excluded.pagina,
     hasta=excluded.hasta, leidos=resp_lectura.leidos + ?, terminado=excluded.terminado`).bind(buzon, pagina, desde, leidos, viejo ? 1 : 0, leidos).run();
   return { buzon, terminado: viejo, leidos: (st.leidos || 0) + leidos, entradas, envios };
 }
 
+async function uno(u, h, fetcher) {
+  for (let i = 0; ; i++) {
+    const r = await fetcher(u, { headers: h }), j = await r.json().catch(() => ({}));
+    if (r.ok && j.internalDate) return j;
+    if (r.status === 404) return null;                                   // deleted since the list
+    if (i >= 4) throw new Error(`Gmail ${r.status}: ${(j.error?.message || '').slice(0, 120)}`);
+    await new Promise((ok) => setTimeout(ok, 800 * (i + 1)));
+  }
+}
+
 const mediana = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
 const MES = (t) => new Date(t - 6 * H).toISOString().slice(0, 7);         // San Miguel is UTC-6
 
 /** First replies to each inquiry between `desde` and `hasta`. Only numbers come out: no address, hashed or not. */
-export async function medir(env, { desde, hasta, ahora = Date.now() }) {
-  const db = env.DB;
-  const ent = (await db.prepare('SELECT buzon, de, fecha, dominio FROM resp_entrada WHERE fecha >= ? AND fecha < ? ORDER BY de, fecha').bind(desde - VENTANA, hasta).all()).results;
+// Inquiries are what reaches the shared inboxes; people's own inboxes are read only for the replies they send.
+export const COMPARTIDOS = [BUZON_BODEGA, 'reservaciones@dosbuhos.com', 'marketing@dosbuhos.com', 'eventos@dosbuhos.com'];
+export async function medir(env, { desde, hasta, ahora = Date.now(), compartidos = COMPARTIDOS }) {
+  const db = env.DB, deCompartido = new Set(compartidos);
+  const ent = (await db.prepare('SELECT buzon, de, fecha, dominio FROM resp_entrada WHERE fecha >= ? AND fecha < ? ORDER BY de, fecha').bind(desde - VENTANA, hasta).all()).results.filter((e) => deCompartido.has(e.buzon));
   const env_ = (await db.prepare('SELECT buzon, para, fecha FROM resp_envio WHERE fecha >= ? AND fecha < ? ORDER BY para, fecha').bind(desde - VENTANA, hasta + VENTANA).all()).results;
   const envios = new Map(); for (const e of env_) { if (!envios.has(e.para)) envios.set(e.para, []); envios.get(e.para).push(e); }
   // people who write often (suppliers, the accountants, partners) are not guests: more than 6 inquiries in the window
