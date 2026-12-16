@@ -268,6 +268,7 @@ svg { flex: none; }
   var VENTAS = __DATOS.VENTAS;
   var RESENAS = __DATOS.RESENAS;
   var CONVERSACIONES = __DATOS.CONVERSACIONES;
+  var LISTA = __DATOS.LISTA;
 
   // kit/ventas-muestra.mjs
   var VENTAS_MUESTRA = {
@@ -510,7 +511,7 @@ svg { flex: none; }
   var hm = (t) => `${Number(t.slice(0, 2))}:${t.slice(3)}`;
   var dura = (m3) => m3 < 60 ? `${m3} min` : `${Math.floor(m3 / 60)} h${m3 % 60 ? ` ${m3 % 60} min` : ""}`;
   var cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
-  var gancho = (k, v) => v != null && v !== "" ? ` data-${k}="${String(v).replace(/[^\w.:-]/g, "")}"` : "";
+  var gancho = (k, v) => v != null && v !== "" ? ` data-${k}="${String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}"` : "";
   var enCuantos = (n, uno, varios) => n ? `en ${cuantos(n, uno, varios)}` : "";
   var punto = (t) => {
     const s3 = String(t).trim();
@@ -666,6 +667,8 @@ svg { flex: none; }
   var VACIO_C = { semanas: [], conteos: { todas: 0, atender: 0, contacto: 0, cerradas: 0 }, equipos: [], filas: [], cerradasN: { ganadas: 0, perdidas: 0, resueltas: 0 }, porResolver: { n: 0, sub: "" }, tito: { pct: null, chats: 0, solo: 0 }, sel: null };
   var CV = { ...VACIO_C, ...CONVERSACIONES || CONVERSACIONES_MUESTRA };
   var hayConversaciones = !!CONVERSACIONES;
+  var LS = { pestana: "Todas", tipo: "", resumen: false, ...LISTA || {} };
+  var deTipo = (rs) => LS.tipo ? rs.filter((r2) => r2.tipo === LS.tipo) : rs;
 
   // kit/src/comun.mjs
   var cssComun = `
@@ -1895,6 +1898,12 @@ svg { flex: none; }
   var T = BEIGE;
   var enLinea = "1" ? enLineaU : enLineaJ;
   var hoja = elegida ? enLinea(ficha(T, elegida, { pc: true }), cssBase(T) + cssR(T) + cssRpc(T)) : "";
+  var resumenPc = () => enLinea(`<div class="fi">
+  <div class="fi-cab"><span class="eti">Resumen de servicio</span><button class="ib" type="button" aria-label="Cerrar">${IC2.equis(18)}</button></div>
+  <div style="display: flex; flex-direction: column; gap: 6px"><div class="van"><span class="fig van-n">${hoy2.esperadas}</span><span class="van-t">personas esperadas</span></div><p class="dice">${esperadasResumen} ${normalSon}</p></div>
+  ${breve2(T, { plegar: true })}
+  <p class="sm mut">Se arma solo con lo que hay en OpenTable: la ocasi\xF3n, lo que pidi\xF3 el hu\xE9sped y las notas de la visita.</p>
+</div>`, cssBase(T) + cssR(T) + cssRpc(T));
   var cssHb = `
 .hb-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; border-bottom: 1px solid ${C.etiqueta3}; margin-top: -10px; }
 .hb-vistas { display: flex; flex-wrap: wrap; gap: 4px 28px; }
@@ -1926,7 +1935,7 @@ svg { flex: none; }
   var css2 = css + cssHb;
   var navR = (vista, modo = "") => `  <div class="hb-nav">
     <nav class="hb-vistas" aria-label="Vistas">${["D\xEDa", "Semana", "Meses"].map((v) => `<a class="hb-v${v === vista ? " hb-v-on" : ""}" href="#${v}"${v === vista ? ' aria-current="page"' : ""}>${v}</a>`).join("")}</nav>
-    <div class="hb-acc">${modo ? `<div class="hb-segd" role="group" aria-label="C\xF3mo ver el d\xEDa"><button class="hb-segd-b${modo === "lista" ? " hb-segd-on" : ""}" type="button"${modo === "lista" ? ' aria-pressed="true"' : ""}>${IC2.lista(16)}Lista</button><button class="hb-segd-b${modo === "mesas" ? " hb-segd-on" : ""}" type="button"${modo === "mesas" ? ' aria-pressed="true"' : ""}>${IC2.mesas(16)}Mesas</button></div>` : ""}<a class="hb-b" href="#resumen">${IC2.hoja(16)}Resumen de servicio</a></div>
+    <div class="hb-acc">${modo ? `<div class="hb-segd" role="group" aria-label="C\xF3mo ver el d\xEDa"><button class="hb-segd-b${modo === "lista" ? " hb-segd-on" : ""}" type="button"${modo === "lista" ? ' aria-pressed="true"' : ""}>${IC2.lista(16)}Lista</button><button class="hb-segd-b${modo === "mesas" ? " hb-segd-on" : ""}" type="button"${modo === "mesas" ? ' aria-pressed="true"' : ""}>${IC2.mesas(16)}Mesas</button></div>` : ""}<a class="hb-b" href="#resumen"${LS.resumen ? ' aria-current="true"' : ""}>${IC2.hoja(16)}Resumen de servicio</a></div>
   </div>
 `;
   var bandaDia = (modo = "lista", mas = "") => `<section class="banda"><div class="banda-in">
@@ -1976,6 +1985,24 @@ ${navR("D\xEDa", modo)}  <div class="b1">
 </div>`;
   };
   var filas2 = (rs) => rs.map((r2, i) => fila3(r2, i === rs.length - 1)).join("\n");
+  var fYa = deTipo(yaDebian);
+  var fDespues = deTipo(despues);
+  var fEnMesa = deTipo(enMesa2);
+  var fHechas = deTipo(hechas);
+  var fCanceladas = deTipo(reservas.filter((r2) => r2.estado === "cancelled"));
+  var PESTANAS = [["Todas", "todas", deTipo(vivas).length], ["Por llegar", "porllegar", fYa.length + fDespues.length], ["En mesa", "enmesa", fEnMesa.length], ["Atendidas", "atendidas", fHechas.length], ["Canceladas", "canceladas", LS.tipo ? fCanceladas.length : nCanceladas]];
+  var grupoH = (t, n) => `      <h3 class="grupo">${t}<span class="grupo-n">${n}</span></h3>`;
+  var gEnMesa = () => `${grupoH("En mesa", fEnMesa.length ? `${cuantos(fEnMesa.length, "mesa", "mesas")} con reservaci\xF3n, ${cuantos(personas2(fEnMesa), "persona", "personas")}` : "Nadie en mesa con reservaci\xF3n")}
+${filas2(fEnMesa)}`;
+  var gHechas = () => `${grupoH("Ya atendidas", fHechas.length ? `${cuantos(fHechas.length, "grupo", "grupos")}, ${cuantos(personas2(fHechas), "persona", "personas")}` : "Nadie todav\xEDa")}
+${filas2(fHechas)}`;
+  var gPorLlegar = () => `${filas2(fYa)}
+      <div class="ahora">${IC.luna(15)}<span>Ahora, ${reloj}</span><span class="ahora-l"></span></div>
+${filas2(fDespues)}`;
+  var cuerpoLista = LS.pestana === "Por llegar" ? fYa.length + fDespues.length ? gPorLlegar() : grupoH("Por llegar", "Nadie m\xE1s por llegar con reservaci\xF3n") : LS.pestana === "En mesa" ? gEnMesa() : LS.pestana === "Atendidas" ? gHechas() : LS.pestana === "Canceladas" ? `${grupoH("Canceladas", fCanceladas.length ? `${cuantos(fCanceladas.length, "reservaci\xF3n", "reservaciones")}, ${cuantos(personas2(fCanceladas), "persona", "personas")}` : "Ninguna")}
+${filas2(fCanceladas)}` : `${gPorLlegar()}
+${gEnMesa()}
+${gHechas()}`;
   var html2 = `<div class="pg">
 ${barra("reservas")}
 
@@ -1986,30 +2013,24 @@ ${bandaDia("lista")}
   <section class="libro" aria-label="Reservaciones de hoy">
     <div class="libro-c">
       <h2 class="h2 bodoni bodoni-t libro-t hb-tit">Reservaciones de hoy</h2>
-      <nav class="tabs" aria-label="Estado"><a class="tab-a tab-on" href="#todas">Todas<span class="tab-n">${vivas.length}</span></a><a class="tab-a" href="#porllegar">Por llegar<span class="tab-n">${pend.length}</span></a><a class="tab-a" href="#enmesa">En mesa<span class="tab-n">${enMesa2.length}</span></a><a class="tab-a" href="#atendidas">Atendidas<span class="tab-n">${hechas.length}</span></a><a class="tab-a" href="#canceladas">Canceladas<span class="tab-n">${nCanceladas}</span></a></nav>
+      <nav class="tabs" aria-label="Estado">${PESTANAS.map(([t, h2, n]) => `<a class="tab-a${t === LS.pestana ? " tab-on" : ""}" href="#${h2}"${t === LS.pestana && t !== "Todas" ? ' aria-current="true"' : ""}>${t}<span class="tab-n">${n}</span></a>`).join("")}</nav>
     </div>
       <div class="tipos" role="group" aria-label="Filtrar por a qu\xE9 vienen">
-      ${porTipo.map((x) => `<button class="tipo" type="button"><span class="sw" style="background: ${TIPO[x.k][1]}"></span><span class="tipo-n">${TIPO[x.k][0]}</span><span class="tipo-v tab">${tipoV(x)}</span></button>`).join("\n      ")}
+      ${porTipo.map((x) => `<button class="tipo" type="button"${LS.tipo === x.k ? ' aria-pressed="true"' : ""}${gancho("tipo", x.k)}><span class="sw" style="background: ${TIPO[x.k][1]}"></span><span class="tipo-n">${TIPO[x.k][0]}</span><span class="tipo-v tab">${tipoV(x)}</span></button>`).join("\n      ")}
       </div>
     <div class="caja"><div class="lista" role="list">
       <div class="l-cab hb-f" aria-hidden="true">${["Hora", "Pers.", "Hu\xE9sped", "Mesa", "Viene a", "Para tener en cuenta", "Estado", ""].map((t, k) => `<div class="l-c k${k}">${t}</div>`).join("")}</div>
-${filas2(yaDebian)}
-      <div class="ahora">${IC.luna(15)}<span>Ahora, ${reloj}</span><span class="ahora-l"></span></div>
-${filas2(despues)}
-      <h3 class="grupo">En mesa<span class="grupo-n">${cuantos(enMesa2.length, "mesa", "mesas")} con reservaci\xF3n, ${cuantos(personas2(enMesa2), "persona", "personas")}</span></h3>
-${filas2(enMesa2)}
-      <h3 class="grupo">Ya atendidas<span class="grupo-n">${cuantos(hechas.length, "grupo", "grupos")}, ${cuantos(personas2(hechas), "persona", "personas")}</span></h3>
-${filas2(hechas)}
+${cuerpoLista}
     </div></div>
-    <div class="pie-l">${sinReservaVan ? `
+    ${LS.pestana === "Todas" ? `<div class="pie-l">${sinReservaVan ? `
       <div class="pie-f"><span class="c-oi">${IC.grupo(17)}</span><span>${sinReservaVan}${siguenEn}</span></div>` : ""}${canceladas() ? `
       <div class="pie-f"><span class="c-oi">${IC.prohibido(17)}</span><span>${canceladas()}</span></div>` : ""}
-    </div>
+    </div>` : ""}
   </section>
 
-  <aside class="hb-panel" aria-label="${elegida ? `Reservaci\xF3n de ${esc(elegida.nombre)}` : "Reservaci\xF3n"}">
-    <nav class="hb-pt" aria-label="Qu\xE9 muestra el panel"><a class="tab-a tab-on" href="#reservacion" aria-current="true">Reservaci\xF3n</a><a class="tab-a" href="#porresolver">Por resolver<span class="hb-n tab">${urgentes.length}</span></a></nav>
-    ${hoja}
+  <aside class="hb-panel" aria-label="${LS.resumen ? "Resumen de servicio" : elegida ? `Reservaci\xF3n de ${esc(elegida.nombre)}` : "Reservaci\xF3n"}">
+    <nav class="hb-pt" aria-label="Qu\xE9 muestra el panel"><a class="tab-a${LS.resumen ? "" : " tab-on"}" href="#reservacion"${LS.resumen ? "" : ' aria-current="true"'}>Reservaci\xF3n</a><a class="tab-a" href="#porresolver">Por resolver<span class="hb-n tab">${urgentes.length}</span></a></nav>
+    ${LS.resumen ? resumenPc() : hoja}
   </aside>
 </div>
 </main>
@@ -4134,6 +4155,13 @@ ${cuerpoR(k)}
 ${rs.map((r2, i) => tarjeta(B, lim(r2), { ultima: i === rs.length - 1 })).join("\n")}
 </div>`;
   var personas3 = (rs) => rs.reduce((s3, r2) => s3 + r2.personas, 0);
+  var tTipo = (rs) => LS.tipo ? rs.filter((r2) => r2.tipo === LS.tipo) : rs;
+  var tYa = tTipo(ya);
+  var tLuego = tTipo(luego);
+  var tEnMesa = tTipo(enMesa);
+  var tAtendidas = tTipo(atendidas);
+  var grupoTel = (t, n, rs, primero) => `    <div class="gh"${primero ? "" : ""}><h2 class="gh-t">${t}<span class="gh-n tab">${n}</span></h2></div>
+    ${cartas(rs)}`;
   var cuerpoTel = `<div class="pg tel"><main>
   <section class="p-lista" aria-label="Reservaciones de hoy">
     <div style="padding: 14px 16px 2px; display: flex; flex-direction: column; gap: 10px">
@@ -4141,14 +4169,13 @@ ${rs.map((r2, i) => tarjeta(B, lim(r2), { ultima: i === rs.length - 1 })).join("
       ` : ""}<a class="p-brief" href="#resumen">${IC2.hoja(22)}<span class="p-brief-t"><span class="neg">Resumen de servicio</span><span class="sm mut">${resumenTxt}</span></span>${IC2.der(20)}</a>
     </div>
     <div style="padding: 18px 16px 0"><h2 class="dsp" style="font-size: 24px; line-height: 1.15">Reservaciones de hoy</h2></div>
-    <nav class="pest p-pest" aria-label="Estado"><a class="pest-a pest-on" href="#todas" aria-current="true">Todas<span class="pest-n tab">${vivas2.length}</span></a><a class="pest-a" href="#porllegar">Por llegar<span class="pest-n tab">${pend2.length}</span></a><a class="pest-a" href="#enmesa">En mesa<span class="pest-n tab">${enMesa.length}</span></a></nav>
+    <nav class="pest p-pest" aria-label="Estado">${[["Todas", "todas", tTipo(vivas2).length], ["Por llegar", "porllegar", tYa.length + tLuego.length], ["En mesa", "enmesa", tEnMesa.length]].map(([t, h2, n]) => `<a class="pest-a${t === LS.pestana ? " pest-on" : ""}" href="#${h2}"${t === LS.pestana ? ' aria-current="true"' : ""}>${t}<span class="pest-n tab">${n}</span></a>`).join("")}</nav>
     <div class="p-herr"><div class="fila-bt"><button class="bt" type="button" style="padding: 0; width: 44px" aria-label="Buscar hu\xE9sped">${IC2.lupa(19)}</button><button class="bt" type="button">${IC2.filtro(18)}Filtrar</button></div><div class="seg" role="group" aria-label="C\xF3mo verlas"><button class="seg-b seg-on" type="button" aria-pressed="true">${IC2.lista(17)}Lista</button><button class="seg-b" type="button">${IC2.mesas(17)}Mesas</button></div></div>
-    ${cartas(ya)}
+${LS.pestana === "En mesa" ? grupoTel("En mesa", tEnMesa.length ? `${tEnMesa.length} con reservaci\xF3n, ${cuantos(personas3(tEnMesa), "persona", "personas")}` : "Nadie en mesa con reservaci\xF3n", tEnMesa, true) : LS.pestana === "Atendidas" ? grupoTel("Ya atendidas", tAtendidas.length ? `${cuantos(tAtendidas.length, "grupo", "grupos")}, ${cuantos(personas3(tAtendidas), "persona", "personas")}` : "Nadie todav\xEDa", tAtendidas, true) : `    ${cartas(tYa)}
     <div style="display: flex; align-items: center; gap: 8px; padding: 9px 16px 8px; font-size: 13.5px; font-weight: 650; border-bottom: 1px solid ${B.raya}"><span style="color: ${C.luna}; display: inline-flex">${IC.luna(15)}</span><span>Ahora, ${reloj}</span><span style="flex: 1; border-top: 1.5px solid ${C.luna}"></span></div>
-    ${cartas(luego)}
-    <div class="gh"><h2 class="gh-t">En mesa<span class="gh-n tab">${enMesa.length} con reservaci\xF3n, ${cuantos(personas3(enMesa), "persona", "personas")}</span></h2></div>
-    ${cartas(enMesa)}
-    <div style="padding: 0 16px; border-top: 1px solid ${B.raya}"><button class="br-pl" type="button" aria-expanded="false"><span class="br-plt">Ya atendidas</span><span class="br-n">${cuantos(atendidas.length, "grupo", "grupos")}, ${cuantos(personas3(atendidas), "persona", "personas")}</span><span class="br-plc">${IC2.abajo(16)}</span></button></div>
+    ${cartas(tLuego)}${LS.pestana === "Por llegar" ? "" : `
+${grupoTel("En mesa", `${tEnMesa.length} con reservaci\xF3n, ${cuantos(personas3(tEnMesa), "persona", "personas")}`, tEnMesa)}
+    <div style="padding: 0 16px; border-top: 1px solid ${B.raya}"><button class="br-pl" type="button" aria-expanded="false"><span class="br-plt">Ya atendidas</span><span class="br-n">${cuantos(tAtendidas.length, "grupo", "grupos")}, ${cuantos(personas3(tAtendidas), "persona", "personas")}</span><span class="br-plc">${IC2.abajo(16)}</span></button></div>`}`}
     <div class="pie" style="border-top: 1px solid ${B.raya}">${sinReservaVan ? `<span>${sinReservaVan}</span>` : ""}${canceladas(" hoy") ? `<span>${canceladas(" hoy")}</span>` : ""}</div>
   </section>
 </main></div>`;
@@ -4755,7 +4782,7 @@ ${cuerpo2}
   ${S.st === "falta" ? `<a class="enl" href="#ignorar" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: ${pc11 ? 32 : 44}px">No requiere respuesta</a>` : S.st === "ignorar" || !S.respuesta ? `<a class="enl" href="#pendiente" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: ${pc11 ? 32 : 44}px">Volver a por responder</a>` : ""}
 </div>`;
   var vacioLista = RS.n || porResp.length ? "" : `<p style="padding: 16px 0; color: ${C.muted}">No hay rese\xF1as ${enPeriodo}.</p>`;
-  var cuerpoLista = `<main class="cuerpo" style="padding-bottom: 48px">
+  var cuerpoLista2 = `<main class="cuerpo" style="padding-bottom: 48px">
 <div class="dos" style="gap: 32px 36px">
   <section class="libro" aria-label="Rese\xF1as">
     <div class="libro-c">
@@ -4915,7 +4942,7 @@ ${xs.map((x, i) => carta(x, i === xs.length - 1)).join("\n")}
 </div>`;
   var pag2 = (vista, cuerpo2) => pagina("resenas", TOP, cab2(vista), cuerpo2);
   var paginas5 = {
-    "Hibrido-resenas": { css: css7, html: pag2("Todas", cuerpoLista), meta: { archivo: "Hibrido-resenas", titulo: "Rese\xF1as, h\xEDbrido: todas", w: 1440, pagina: true } },
+    "Hibrido-resenas": { css: css7, html: pag2("Todas", cuerpoLista2), meta: { archivo: "Hibrido-resenas", titulo: "Rese\xF1as, h\xEDbrido: todas", w: 1440, pagina: true } },
     "Hibrido-resenas-dicen": { css: css7, html: pag2("Qu\xE9 dicen", cuerpoDicen), meta: { archivo: "Hibrido-resenas-dicen", titulo: "Rese\xF1as, h\xEDbrido: qu\xE9 dicen", w: 1440, pagina: true } },
     "Hibrido-tel-resenas": { css: css5, html: `<div class="pg movil">
 ${linT2(barraTel(B4, VT, "Todas", "Qu\xE9 ver"))}

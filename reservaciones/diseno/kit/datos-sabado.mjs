@@ -33,6 +33,9 @@ export const RESERVAS = [
 export const MESAS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'ARC1', 'ARC2', 'ARC3', 'ARC4', 'PIC1', 'PIC2', 'PIR1', 'PIR2', 'PIR3', 'REC1', 'REC2'];
 // The booking open in the card, by its confirmation number (null: the first one to resolve, else the next to arrive).
 export const SELECCION = '2110448873';
+// The day's list as the page shows it: the tab (Todas, Por llegar, En mesa, Atendidas, Canceladas), the visit type
+// pressed ('' none) and whether the computer's panel shows the service summary. The frames show the list whole.
+export const LISTA = { pestana: 'Todas', tipo: '', resumen: false };
 // Only for the mock-up: the phone's sheet frame was drawn with another booking than the computer's card.
 export const SELECCION_TEL = '2110444391';
 // Tables seated with no reservation so far: [hora, personas, mesa, salió?]

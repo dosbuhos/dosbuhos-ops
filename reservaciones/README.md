@@ -89,6 +89,13 @@ live app, so the new app replaced the old one that night. What a screen shows is
   cliente" and search still open the previous screens (`antes#c/<días>/equipos`, `antes#c/<días>/tito`,
   `antes#c/<días>`). `/api/conversaciones` now also gives `semanas` (twelve weeks: what needed the team and what Tito
   closed alone), `resumen.titoSolo` and `resumen.correo.otros`. The adapter is `adaptarConversaciones`.
+- **Reservas' day list works its controls** (16 Dec 2026): the tabs Todas, Por llegar, En mesa, Atendidas and
+  Canceladas (`/t/<tab>`), the visit-type chips (`/v/<type>`, pressed again lets go; on the phone, Filtrar is the list),
+  the phone's folded "Ya atendidas", and Resumen de servicio on the computer, which opens in the panel. Search and the
+  phone's Lista/Mesas are taken off until they work. Mensajes, after Eric's first look: newest first with an order list,
+  dates as Hoy, Ayer or "15 dic" ("Mar 15" read as March), tabs and filters change the list without scrolling to the
+  top (Reseñas too), and rows with an "@" in their id (Instagram chats from Chatbase) open: the data hooks are escaped,
+  not trimmed.
 - **The phone's section bar stays at the bottom of the screen** (16 Dec 2026, Eric: having to scroll to the end to
   change section was slow). The frames draw it at the end of the page; the rules in `diseno/app/index.html` pin it,
   keep room under the page for it, lift it above the iPhone's home bar and hide it while something is being typed.

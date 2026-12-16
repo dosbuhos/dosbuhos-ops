@@ -24,6 +24,8 @@
 /* Phone: the section bar (the one with icons; the computer's has none) stays at the bottom of the screen instead of at
    the end of the page, above the iPhone's home bar. The page keeps room under its last line for it, and the bar steps
    aside while a reply or a field is being typed, when the keyboard is up. */
+/* a row or card of a list opens what it shows: the hand, not the text cursor */
+#app [role="list"] [data-id], #app [role="listitem"][data-id] { cursor: pointer; }
 /* barra fija */
 nav[aria-label="Secciones"]:has(svg) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 body:has(nav[aria-label="Secciones"] svg) { padding-bottom: calc(65px + env(safe-area-inset-bottom)); }

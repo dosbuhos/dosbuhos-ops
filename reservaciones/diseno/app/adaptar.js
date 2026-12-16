@@ -270,8 +270,8 @@ const diasDe = (ms, ahora) => Math.round((Date.UTC(local(ahora).getUTCFullYear()
 export const haceCuanto = (ms, ahora) => { const d = diasDe(ms, ahora); if (d <= 0) return 'hoy'; if (d === 1) return 'ayer'; if (d < 7) return `hace ${d} días`;
   if (d < 30) { const s = Math.floor(d / 7); return `hace ${s} ${s === 1 ? 'semana' : 'semanas'}`; } if (d < 365) { const m = Math.max(1, Math.floor(d / 30.4)); return `hace ${m} ${m === 1 ? 'mes' : 'meses'}`; }
   const a = Math.floor(d / 365); return `hace ${a} ${a === 1 ? 'año' : 'años'}`; };
-/** The list's date: "Mié 16" in the last ten days, "5 dic" before, "5 dic 2025" in another year. */
-const fechaLista = (ms, ahora) => { const f = local(ms), d = diasDe(ms, ahora); if (d < 10) return `${SEM_CORTO[f.getUTCDay()]} ${f.getUTCDate()}`;
+/** The list's date: "Hoy", "Ayer", "5 dic", "5 dic 2025" in another year ("Mar 15" read as March; Eric, 16 Dec). */
+const fechaLista = (ms, ahora) => { const f = local(ms), d = diasDe(ms, ahora); if (d <= 0) return 'Hoy'; if (d === 1) return 'Ayer';
   return `${f.getUTCDate()} ${MES_CORTO[f.getUTCMonth()]}${f.getUTCFullYear() !== local(ahora).getUTCFullYear() ? ` ${f.getUTCFullYear()}` : ''}`; };
 /** When it was answered: "jueves 17" in the last week, "6 de diciembre" before, "6 de diciembre de 2025" in another year. */
 const fechaLarga = (ms, ahora) => { const f = local(ms), d = diasDe(ms, ahora); if (d < 7) return `${SEM_LARGO[f.getUTCDay()]} ${f.getUTCDate()}`;
@@ -376,7 +376,8 @@ export const PERSONAS_C = PERSONA;
 /** The Gmail thread of an email that came into the winery's inbox (its id is gm:<thread>), signed in as that inbox. */
 export const hiloGmail = (id) => (/^gm:[0-9a-f]+$/i.test(String(id || '')) ? `https://accounts.google.com/AccountChooser?Email=bodega.dosbuhos%40gmail.com&continue=${encodeURIComponent(`https://mail.google.com/mail/u/?authuser=bodega.dosbuhos@gmail.com#all/${String(id).slice(3)}`)}` : '');
 const fechaCorta = (ms, ahora) => { const f = local(ms); return `${f.getUTCDate()} ${MES_CORTO[f.getUTCMonth()]}${f.getUTCFullYear() !== local(ahora).getUTCFullYear() ? ` ${f.getUTCFullYear()}` : ''}`; };
-const llegoDia = (ms, ahora) => (diasDe(ms, ahora) <= 0 ? 'Hoy' : fechaLista(ms, ahora));
+// "Hoy", "Ayer", "15 dic": no weekday abbreviation, which reads as a month ("Mar 15" is martes, not March; Eric, 16 Dec)
+const llegoDia = (ms, ahora) => { const d = diasDe(ms, ahora); return d <= 0 ? 'Hoy' : d === 1 ? 'Ayer' : fechaCorta(ms, ahora); };
 const dias = (n) => `${n} ${n === 1 ? 'día' : 'días'}`;
 const corto = (k) => PERSONA_CORTO[k] || primerNombre(PERSONA[k] || '');
 const cuantasC = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -401,15 +402,17 @@ const detalleDe = (f, st, ahora) => { const q = corto(f.asignado);
  * pestana: Todas | Por atender | En contacto | Cerradas; equipo: a team chip pressed (kit key) or ''; resolver: the
  * list of what needs a person now; sel: the id of the conversation on screen.
  */
-export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo = '', resolver = false, sel = '' } = {}) {
+export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo = '', resolver = false, sel = '', orden = 'nuevas' } = {}) {
   const yo = r.yo || {}, dinero = !!yo.ventas, R = r.resumen || {};
   const periodo = `en estos ${r.dias} días`;
   const fila = (f) => { const st = stDe(f), k = AREA_EQ[f.area] || EQUIPO_KIT[f.equipo] || 'otros';
     return { id: f.id, dia: llegoDia(f.creada || f.fecha, ahora), hora: hhmm(f.creada || f.fecha), nombre: f.nombre || 'Sin nombre', canal: f.canal === 'manual' ? 'Agregada a mano' : FUENTE_C[f.fuente] || (f.canal === 'correo' ? 'Correo' : f.fuente || 'Chat'),
       quiere: f.pregunta || f.resumen || '', eq: k, tema: AREA_TXT[f.area] || 'Otro', dueno: PERSONA[f.asignado] || '', duenoCorto: corto(f.asignado), valor: dinero ? f.valor || 0 : 0,
       st, d: detalleDe(f, st, ahora), av: !!f.sinMovimiento, cerrada: ['ganada', 'perdida', 'resuelta', 'ignorada'].includes(st), _f: f }; };
-  // open ones in the order they arrived (who has waited longest first); closed ones as they closed, the latest first
-  const abiertas = (r.seguimiento || []).map(fila).sort((a, b) => (a._f.creada || a._f.fecha) - (b._f.creada || b._f.fecha)), cerradas = (r.cerradas || []).map(fila);
+  // open ones by when they arrived, the newest first unless the oldest are asked for (Eric, 16 Dec: what is new must
+  // not get lost under old ones); closed ones as they closed, the latest first
+  const llego = (x) => x._f.creada || x._f.fecha, sentido = orden === 'antiguas' ? 1 : -1;
+  const abiertas = (r.seguimiento || []).map(fila).sort((a, b) => sentido * (llego(a) - llego(b))), cerradas = (r.cerradas || []).map(fila);
   const esAtender = (x) => ['tarde', 'nueva'].includes(x.st), urge = (x) => x.st === 'tarde' || x.st === 'denuevo' || x.av;
   const deEquipo = (x) => !equipo || x.eq === equipo;
   const vAt = abiertas.filter((x) => esAtender(x) && deEquipo(x)), vCo = abiertas.filter((x) => !esAtender(x) && deEquipo(x)), vCe = cerradas.filter(deEquipo);
@@ -430,7 +433,7 @@ export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo
   const leido = ult.length ? `Chat y correo, leídos ${haceMin(Math.min(...ult), ahora)}` : 'Chat y correo sin leer todavía';
   const SC = (r.semanas || []).map((s) => { const f = new Date(`${s.semana}T12:00:00Z`); return [`${f.getUTCDate()} ${MES_CORTO[f.getUTCMonth()]}`, s.equipo, s.tito]; });
   const CONVERSACIONES = {
-    rango: String(r.dias), titulo: `Últimos ${r.dias} días`, periodo, leido, sinDinero: !dinero, canales: 'Sitio web, Instagram, Messenger y correo.',
+    rango: String(r.dias), titulo: `Últimos ${r.dias} días`, periodo, leido, sinDinero: !dinero, orden, canales: 'Sitio web, Instagram, Messenger y correo.',
     atender: abiertas.filter(esAtender).length, heroe, heroeTel,
     contacto: abiertas.filter((x) => !esAtender(x)).length, sinMov: quieta,
     juego: dinero ? abiertas.reduce((a, x) => a + x.valor, 0) : 0, conValor: dinero ? abiertas.filter((x) => x.valor).length : 0,

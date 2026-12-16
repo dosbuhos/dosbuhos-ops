@@ -4,13 +4,13 @@
 import juice from 'juice';
 import { load } from 'cheerio';
 import { C, IC, TIPO, esc, pulso } from './kit.mjs';
-import { vivas, walkins, bins, hoy, semana, porTipo, AHORA } from './datos.mjs';
+import { vivas, walkins, bins, hoy, semana, porTipo, AHORA, reservas, LS, deTipo } from './datos.mjs';
 import { barra } from './comun.mjs';
 import { DiaLargo, reloj, climaTxt, climaIc, cuantos, enCuantos, MODO, gancho } from './dia.mjs';
-import { siguienteV, siguienteU, sinReservaVan, siguenEn, canceladas, nCanceladas, esperadasPc, unDiaNormal, hayNormal, tipoV } from './dice.mjs';
+import { siguienteV, siguienteU, sinReservaVan, siguenEn, canceladas, nCanceladas, esperadasPc, unDiaNormal, hayNormal, tipoV, esperadasResumen, normalSon } from './dice.mjs';
 import { css as cssV1, ESTADO, historia, notas, pend, yaDebian, despues, enMesa, hechas, personas } from './reservas-d.mjs';
 import { TEMA, IC as IC2, cssBase } from '../u/base.mjs';
-import { cssR, cssRpc, ficha, urgentes } from '../u/r-partes.mjs';
+import { cssR, cssRpc, ficha, urgentes, breve } from '../u/r-partes.mjs';
 import { elegida } from '../u/r-datos.mjs';
 import { enLineaU } from './unido.mjs';
 
@@ -25,6 +25,13 @@ const enLineaJ = (html, css) => { const limpio = css.split('}').map((r) => r.tri
 // UNIDO=1 keeps classes instead of inline styles, for the app's single stylesheet (src/unido.mjs).
 const enLinea = process.env.UNIDO ? enLineaU : enLineaJ;
 export const hoja = elegida ? enLinea(ficha(T, elegida, { pc: true }), cssBase(T) + cssR(T) + cssRpc(T)) : '';
+// The service summary in the computer's panel, from the parts of the phone's summary page (same style set as the card).
+const resumenPc = () => enLinea(`<div class="fi">
+  <div class="fi-cab"><span class="eti">Resumen de servicio</span><button class="ib" type="button" aria-label="Cerrar">${IC2.equis(18)}</button></div>
+  <div style="display: flex; flex-direction: column; gap: 6px"><div class="van"><span class="fig van-n">${hoy.esperadas}</span><span class="van-t">personas esperadas</span></div><p class="dice">${esperadasResumen} ${normalSon}</p></div>
+  ${breve(T, { plegar: true })}
+  <p class="sm mut">Se arma solo con lo que hay en OpenTable: la ocasión, lo que pidió el huésped y las notas de la visita.</p>
+</div>`, cssBase(T) + cssR(T) + cssRpc(T));
 
 export const cssHb = `
 .hb-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; border-bottom: 1px solid ${C.etiqueta3}; margin-top: -10px; }
@@ -61,7 +68,7 @@ export { enLinea };
 /** The row of views on the dark header. `modo` (lista or mesas) only shows on the day view. */
 export const navR = (vista, modo = '') => `  <div class="hb-nav">
     <nav class="hb-vistas" aria-label="Vistas">${['Día', 'Semana', 'Meses'].map((v) => `<a class="hb-v${v === vista ? ' hb-v-on' : ''}" href="#${v}"${v === vista ? ' aria-current="page"' : ''}>${v}</a>`).join('')}</nav>
-    <div class="hb-acc">${modo ? `<div class="hb-segd" role="group" aria-label="Cómo ver el día"><button class="hb-segd-b${modo === 'lista' ? ' hb-segd-on' : ''}" type="button"${modo === 'lista' ? ' aria-pressed="true"' : ''}>${IC2.lista(16)}Lista</button><button class="hb-segd-b${modo === 'mesas' ? ' hb-segd-on' : ''}" type="button"${modo === 'mesas' ? ' aria-pressed="true"' : ''}>${IC2.mesas(16)}Mesas</button></div>` : ''}<a class="hb-b" href="#resumen">${IC2.hoja(16)}Resumen de servicio</a></div>
+    <div class="hb-acc">${modo ? `<div class="hb-segd" role="group" aria-label="Cómo ver el día"><button class="hb-segd-b${modo === 'lista' ? ' hb-segd-on' : ''}" type="button"${modo === 'lista' ? ' aria-pressed="true"' : ''}>${IC2.lista(16)}Lista</button><button class="hb-segd-b${modo === 'mesas' ? ' hb-segd-on' : ''}" type="button"${modo === 'mesas' ? ' aria-pressed="true"' : ''}>${IC2.mesas(16)}Mesas</button></div>` : ''}<a class="hb-b" href="#resumen"${LS.resumen ? ' aria-current="true"' : ''}>${IC2.hoja(16)}Resumen de servicio</a></div>
   </div>
 `;
 // `mas`: more facts after the four of the approved frame (the free-tables revision, src/mz-libre.mjs)
@@ -113,6 +120,27 @@ export const fila = (r, u) => { const [cls, ico] = ESTADO[r.st.c], n = notas(r),
 </div>`; };
 export const filas = (rs) => rs.map((r, i) => fila(r, i === rs.length - 1)).join('\n');
 
+// The list for the tab on screen (Todas, Por llegar, En mesa, Atendidas, Canceladas) and the visit type picked. With
+// neither, the whole list as the approved frame draws it.
+const fYa = deTipo(yaDebian), fDespues = deTipo(despues), fEnMesa = deTipo(enMesa), fHechas = deTipo(hechas);
+const fCanceladas = deTipo(reservas.filter((r) => r.estado === 'cancelled'));
+const PESTANAS = [['Todas', 'todas', deTipo(vivas).length], ['Por llegar', 'porllegar', fYa.length + fDespues.length], ['En mesa', 'enmesa', fEnMesa.length], ['Atendidas', 'atendidas', fHechas.length], ['Canceladas', 'canceladas', LS.tipo ? fCanceladas.length : nCanceladas]];
+const grupoH = (t, n) => `      <h3 class="grupo">${t}<span class="grupo-n">${n}</span></h3>`;
+const gEnMesa = () => `${grupoH('En mesa', fEnMesa.length ? `${cuantos(fEnMesa.length, 'mesa', 'mesas')} con reservación, ${cuantos(personas(fEnMesa), 'persona', 'personas')}` : 'Nadie en mesa con reservación')}
+${filas(fEnMesa)}`;
+const gHechas = () => `${grupoH('Ya atendidas', fHechas.length ? `${cuantos(fHechas.length, 'grupo', 'grupos')}, ${cuantos(personas(fHechas), 'persona', 'personas')}` : 'Nadie todavía')}
+${filas(fHechas)}`;
+const gPorLlegar = () => `${filas(fYa)}
+      <div class="ahora">${IC.luna(15)}<span>Ahora, ${reloj}</span><span class="ahora-l"></span></div>
+${filas(fDespues)}`;
+const cuerpoLista = LS.pestana === 'Por llegar' ? (fYa.length + fDespues.length ? gPorLlegar() : grupoH('Por llegar', 'Nadie más por llegar con reservación'))
+  : LS.pestana === 'En mesa' ? gEnMesa() : LS.pestana === 'Atendidas' ? gHechas()
+  : LS.pestana === 'Canceladas' ? `${grupoH('Canceladas', fCanceladas.length ? `${cuantos(fCanceladas.length, 'reservación', 'reservaciones')}, ${cuantos(personas(fCanceladas), 'persona', 'personas')}` : 'Ninguna')}
+${filas(fCanceladas)}`
+  : `${gPorLlegar()}
+${gEnMesa()}
+${gHechas()}`;
+
 export const html = `<div class="pg">
 ${barra('reservas')}
 
@@ -123,30 +151,24 @@ ${bandaDia('lista')}
   <section class="libro" aria-label="Reservaciones de hoy">
     <div class="libro-c">
       <h2 class="h2 bodoni bodoni-t libro-t hb-tit">Reservaciones de hoy</h2>
-      <nav class="tabs" aria-label="Estado"><a class="tab-a tab-on" href="#todas">Todas<span class="tab-n">${vivas.length}</span></a><a class="tab-a" href="#porllegar">Por llegar<span class="tab-n">${pend.length}</span></a><a class="tab-a" href="#enmesa">En mesa<span class="tab-n">${enMesa.length}</span></a><a class="tab-a" href="#atendidas">Atendidas<span class="tab-n">${hechas.length}</span></a><a class="tab-a" href="#canceladas">Canceladas<span class="tab-n">${nCanceladas}</span></a></nav>
+      <nav class="tabs" aria-label="Estado">${PESTANAS.map(([t, h, n]) => `<a class="tab-a${t === LS.pestana ? ' tab-on' : ''}" href="#${h}"${t === LS.pestana && t !== 'Todas' ? ' aria-current="true"' : ''}>${t}<span class="tab-n">${n}</span></a>`).join('')}</nav>
     </div>
       <div class="tipos" role="group" aria-label="Filtrar por a qué vienen">
-      ${porTipo.map((x) => `<button class="tipo" type="button"><span class="sw" style="background: ${TIPO[x.k][1]}"></span><span class="tipo-n">${TIPO[x.k][0]}</span><span class="tipo-v tab">${tipoV(x)}</span></button>`).join('\n      ')}
+      ${porTipo.map((x) => `<button class="tipo" type="button"${LS.tipo === x.k ? ' aria-pressed="true"' : ''}${gancho('tipo', x.k)}><span class="sw" style="background: ${TIPO[x.k][1]}"></span><span class="tipo-n">${TIPO[x.k][0]}</span><span class="tipo-v tab">${tipoV(x)}</span></button>`).join('\n      ')}
       </div>
     <div class="caja"><div class="lista" role="list">
       <div class="l-cab hb-f" aria-hidden="true">${['Hora', 'Pers.', 'Huésped', 'Mesa', 'Viene a', 'Para tener en cuenta', 'Estado', ''].map((t, k) => `<div class="l-c k${k}">${t}</div>`).join('')}</div>
-${filas(yaDebian)}
-      <div class="ahora">${IC.luna(15)}<span>Ahora, ${reloj}</span><span class="ahora-l"></span></div>
-${filas(despues)}
-      <h3 class="grupo">En mesa<span class="grupo-n">${cuantos(enMesa.length, 'mesa', 'mesas')} con reservación, ${cuantos(personas(enMesa), 'persona', 'personas')}</span></h3>
-${filas(enMesa)}
-      <h3 class="grupo">Ya atendidas<span class="grupo-n">${cuantos(hechas.length, 'grupo', 'grupos')}, ${cuantos(personas(hechas), 'persona', 'personas')}</span></h3>
-${filas(hechas)}
+${cuerpoLista}
     </div></div>
-    <div class="pie-l">${sinReservaVan ? `
+    ${LS.pestana === 'Todas' ? `<div class="pie-l">${sinReservaVan ? `
       <div class="pie-f"><span class="c-oi">${IC.grupo(17)}</span><span>${sinReservaVan}${siguenEn}</span></div>` : ''}${canceladas() ? `
       <div class="pie-f"><span class="c-oi">${IC.prohibido(17)}</span><span>${canceladas()}</span></div>` : ''}
-    </div>
+    </div>` : ''}
   </section>
 
-  <aside class="hb-panel" aria-label="${elegida ? `Reservación de ${esc(elegida.nombre)}` : 'Reservación'}">
-    <nav class="hb-pt" aria-label="Qué muestra el panel"><a class="tab-a tab-on" href="#reservacion" aria-current="true">Reservación</a><a class="tab-a" href="#porresolver">Por resolver<span class="hb-n tab">${urgentes.length}</span></a></nav>
-    ${hoja}
+  <aside class="hb-panel" aria-label="${LS.resumen ? 'Resumen de servicio' : elegida ? `Reservación de ${esc(elegida.nombre)}` : 'Reservación'}">
+    <nav class="hb-pt" aria-label="Qué muestra el panel"><a class="tab-a${LS.resumen ? '' : ' tab-on'}" href="#reservacion"${LS.resumen ? '' : ' aria-current="true"'}>Reservación</a><a class="tab-a" href="#porresolver">Por resolver<span class="hb-n tab">${urgentes.length}</span></a></nav>
+    ${LS.resumen ? resumenPc() : hoja}
   </aside>
 </div>
 </main>

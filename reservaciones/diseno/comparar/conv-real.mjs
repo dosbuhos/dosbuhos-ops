@@ -261,7 +261,8 @@ export const filas = () => FILAS.split('\n').map((l) => { const c = l.split('|')
   return { k: n(0), pre: c[1], canal: c[2], fuente: c[3], creada: n(4) * 1000, act: n(5) * 60_000, mensajes: n(6), calificada: n(7), puntaje: n(8), resuelta: n(9), resultado: c[10], tema: c[11],
     seguimiento: n(12) || 0, prioridad: c[13], area: c[14], estado: c[15], estadoEn: c[16] === '' ? null : n(16) * 60_000, tipo: c[17], valor: n(18), valorFijo: n(19) || 0, asignado: c[20],
     rutaEn: c[21] === '' ? null : n(21) * 60_000, rutaPor: c[22], unida: n(23), quien: c[24], contacto: c[25], roles: c[26], problemas: n(27), atendida: n(31), intentos: n(32) || 0 }; });
-const idDe = (f) => (f.pre === 'gm' ? `gm:${(0x19a0000 + f.k).toString(16)}` : `cb:prueba${f.k}`);
+// Chatbase gives Instagram chats ids with an "@" in them (9 in the real data): so do these, to keep that case tested.
+const idDe = (f) => (f.pre === 'gm' ? `gm:${(0x19a0000 + f.k).toString(16)}` : f.fuente === 'Instagram' ? `cb:prueba${f.k}@ig` : `cb:prueba${f.k}`);
 
 /** A database of the test's own with the real conversations in it; `ahora` sets when chat and email were last read. */
 export function envConv(ahora = Date.parse('2026-12-16T14:30:00Z')) {

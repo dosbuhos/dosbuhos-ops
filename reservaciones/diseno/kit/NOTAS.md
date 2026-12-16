@@ -737,3 +737,13 @@ seguimiento=1 still open (nothing falls off). Never print names, contacts, quest
   reporte() semanas/titoSolo/correo.otros, conv-real.mjs (236 real rows, made-up names), mensajes-reales.mjs (14 cases,
   VER 126 screens 0), flujo block N (235/235), CACHE pulso-v24. NEXT: Equipos and Tito from rules (stage B), the
   Mensajes count on the bar, then Ventas Día/Mes/Año, CRM.
+
+16 Dec ~12:00: Reservas day list controls (LISTA input: pestana, tipo, resumen; hibrido-d.mjs groups per tab,
+  cancelled rows, chips aria-pressed + data-tipo, resumenPc() in the panel's own style set; hib.mjs phone tabs, folded
+  atendidas; shell /t/<tab> /v/<type>, arreglarDia: phone Filtrar as a native list, search and Lista/Mesas off).
+  Bug met: estado had tipo twice (page kind and visit type): the visit type is vtipo. Eric's Mensajes notes: newest
+  first + order list (/antiguas), Hoy/Ayer/"15 dic", scroll kept on tab/filter (clave without them, Reseñas too),
+  gancho escapes instead of trimming ("@" in Chatbase Instagram ids), hand cursor on list rows (index.html).
+  The other session's short Semana title (879860e) is now in ref/Hibrido-reservas-semana.html and -tel-semana.html
+  and in flow G/H. Checks: verifica 32/32, Dia 8/8, UNIDO 40/40, app 40/40, flujo 255/255, mensajes 14/126, reseñas
+  16/240, ventas 27, reales 625, semanas 192, meses 19, otros-dias 45, npm 103, CACHE v26.

@@ -1,6 +1,6 @@
 // The made-up Saturday (19 Dec 2026, 13:40) and the made-up week of sales (7 to 13 Dec 2026) that every mock-up shows.
 // The same rows were loaded into the local databases for the "before" captures. Nobody here is real.
-import { RESERVAS as R0, WALKINS, AHORA as RELOJ, DIA, SEMANA, NORMAL, MESAS, VENTAS, RESENAS, CONVERSACIONES } from '../datos-sabado.mjs';
+import { RESERVAS as R0, WALKINS, AHORA as RELOJ, DIA, SEMANA, NORMAL, MESAS, VENTAS, RESENAS, CONVERSACIONES, LISTA } from '../datos-sabado.mjs';
 import { VENTAS_MUESTRA } from '../ventas-muestra.mjs';
 import { RESENAS_MUESTRA } from '../resenas-muestra.mjs';
 import { CONVERSACIONES_MUESTRA } from '../mensajes-muestra.mjs';
@@ -130,3 +130,9 @@ export const hayResenas = !!RESENAS;
 const VACIO_C = { semanas: [], conteos: { todas: 0, atender: 0, contacto: 0, cerradas: 0 }, equipos: [], filas: [], cerradasN: { ganadas: 0, perdidas: 0, resueltas: 0 }, porResolver: { n: 0, sub: '' }, tito: { pct: null, chats: 0, solo: 0 }, sel: null };
 export const CV = { ...VACIO_C, ...(CONVERSACIONES || CONVERSACIONES_MUESTRA) };
 export const hayConversaciones = !!CONVERSACIONES;
+
+// ---------- The day's list as shown ----------
+// The tab and the visit type the person picked (LISTA); with none, the whole list, as the frames draw it.
+export const LS = { pestana: 'Todas', tipo: '', resumen: false, ...(LISTA || {}) };
+/** The bookings of the type picked ('' all). */
+export const deTipo = (rs) => (LS.tipo ? rs.filter((r) => r.tipo === LS.tipo) : rs);

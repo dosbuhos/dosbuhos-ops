@@ -7,7 +7,8 @@
 // the review and its reply, and Qué dicen); every other screen (the periods of Ventas other than the week, Mensajes,
 // CRM) still opens in the app before the redesign, at antes, with its real data.
 // Routes (the hash):
-//   #/reservas[/<date>][/mesas][/r/<confirmation>][/resumen]   the day page
+//   #/reservas[/<date>][/mesas][/t/<tab>][/v/<type>][/r/<confirmation>][/resumen]   the day page (tab: porllegar, enmesa,
+//                                                     atendidas, canceladas; type: restaurante, visita, cata, picnic)
 //   #/reservas/semana[/<date>]                                 two weeks, from the week that holds the date (today's)
 //   #/reservas/meses[/<YYYY-MM>]                               one month (the current one)
 //   #/ventas                         the latest week with something sold (owners only)
@@ -99,11 +100,14 @@ const lunesDe = (f) => masDias(f, -((new Date(`${f}T12:00:00Z`).getUTCDay() + 6)
 
 // ---- the Reservas day page ----
 const FECHA = /^\d{4}-\d\d-\d\d$/;
+// the day list's tabs and visit types, as the address writes them and as the page names them
+const PESTANA_DIA = { porllegar: 'Por llegar', enmesa: 'En mesa', atendidas: 'Atendidas', canceladas: 'Canceladas' }, TIPOS_DIA = { restaurante: 'Restaurante', visita: 'Visita guiada', cata: 'Degustación', picnic: 'Picnic' };
 const rutaDia = (c = {}) => { const e = { ...estado, ...c };
-  return `#/reservas/${e.fecha}${e.vista === 'mesas' ? '/mesas' : ''}${e.sel ? `/r/${e.sel}` : ''}${e.hoja ? `/${e.hoja}` : ''}`; };
+  return `#/reservas/${e.fecha}${e.vista === 'mesas' ? '/mesas' : ''}${e.pestana ? `/t/${e.pestana}` : ''}${e.vtipo ? `/v/${e.vtipo}` : ''}${e.sel ? `/r/${e.sel}` : ''}${e.hoja ? `/${e.hoja}` : ''}`; };
 async function dia(resto, calla) {
-  let fecha = null, vista = 'lista', sel = null, hoja = null;
-  for (let i = 0; i < resto.length; i++) { const x = resto[i]; if (FECHA.test(x)) fecha = x; else if (x === 'mesas') vista = 'mesas'; else if (x === 'r') sel = resto[++i] || null; else if (x === 'resumen') hoja = 'resumen'; }
+  let fecha = null, vista = 'lista', sel = null, hoja = null, pestana = '', tipo = '';
+  for (let i = 0; i < resto.length; i++) { const x = resto[i]; if (FECHA.test(x)) fecha = x; else if (x === 'mesas') vista = 'mesas'; else if (x === 'r') sel = resto[++i] || null; else if (x === 'resumen') hoja = 'resumen';
+    else if (x === 't' && PESTANA_DIA[resto[i + 1]]) pestana = resto[++i]; else if (x === 'v' && TIPOS_DIA[resto[i + 1]]) tipo = resto[++i]; }
   const pedido = location.hash; if (!app.firstChild) fuera('Pulso', '<span>Cargando las reservaciones…</span>');
   let r, partes;
   // The page's own two-minute read failing with the day on screen keeps the day: the last answer, at the time it is now,
@@ -113,16 +117,36 @@ async function dia(resto, calla) {
   if (location.hash !== pedido) return;                          // another page was asked for while this one loaded
   const [{ construir }, { adaptar }] = partes;
   try {
-    const datos = adaptar(r, { fecha: fecha || r.hoy, ahora: Date.now(), seleccion: sel, ...(sel ? { seleccionTel: sel } : {}) }), p = construir(datos), t = tel.matches;
+    const t = tel.matches, datos = adaptar(r, { fecha: fecha || r.hoy, ahora: Date.now(), seleccion: sel, ...(sel ? { seleccionTel: sel } : {}) });
+    // the tab and the visit type picked; on the computer the service summary opens in the panel
+    datos.LISTA = { pestana: PESTANA_DIA[pestana] || 'Todas', tipo, resumen: !t && hoja === 'resumen' };
+    const p = construir(datos);
     // a day that is not a today with bookings has its own page (closed today, ahead, already served, nobody booked)
     const marco = t ? (sel ? 'Hibrido-tel-ficha' : hoja ? 'Hibrido-tel-resumen' : p.otroDia ? 'Dia-tel' : 'Hibrido-tel-reservas') : p.otroDia ? 'Dia-pc' : vista === 'mesas' ? 'Hibrido-reservas-mesas' : 'Hibrido-reservas';
-    estado = { tipo: 'dia', r, datos, fecha: datos.DIA, vista, sel, hoja };
+    estado = { tipo: 'dia', r, datos, fecha: datos.DIA, vista, sel, hoja, pestana, vtipo: tipo };
     poner('reservas', marco.startsWith('Dia-') ? `Dia-${t ? 'tel-' : ''}${p.otroDia}` : marco.replace('Hibrido-', ''), p.vistas[marco], `dia ${datos.DIA} ${marco}`);
+    arreglarDia();
   } catch (e) {
     // a day the page cannot draw must never leave a blank screen: say so, and the app before the redesign has the same day
     console.error('Pulso: el día no se pudo pintar', e);
     fuera('Esta página no se pudo mostrar', `<span>Las reservaciones de ese día están en la versión anterior.</span><span><a href="${ANTES}#r/${FECHA.test(fecha || '') ? fecha : r.hoy}" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
   }
+}
+
+/** The day page's controls the drawing has and the data runs: the visit type pressed, the phone's Filtrar as a list. */
+function arreglarDia() {
+  for (const b of app.querySelectorAll('[role="group"][aria-label="Filtrar por a qué vienen"] button')) { const on = b.dataset.tipo === estado.vtipo;
+    b.setAttribute('aria-pressed', String(on)); if (on) { b.style.background = '#1c1a18'; b.style.color = '#f6f4ee'; b.style.borderColor = '#1c1a18'; } }
+  // the phone: search and Lista/Mesas do nothing yet and come off; Filtrar picks the visit type from the device's own list
+  const buscar = app.querySelector('button[aria-label="Buscar huésped"]'); if (buscar) buscar.remove();
+  quitar(app.querySelectorAll('[role="group"][aria-label="Cómo verlas"]'));
+  const filtrar = [...app.querySelectorAll('main button')].find((b) => b.textContent.trim() === 'Filtrar');
+  if (filtrar) { const s = document.createElement('select'), padre = filtrar.parentElement; s.setAttribute('aria-label', 'A qué vienen');
+    s.innerHTML = `<option value="">Todas</option>${Object.entries(TIPOS_DIA).map(([k, t]) => `<option value="${k}"${k === estado.vtipo ? ' selected' : ''}>${t}</option>`).join('')}`;
+    if (estado.vtipo) { filtrar.lastChild.textContent = TIPOS_DIA[estado.vtipo]; filtrar.style.background = '#1c1a18'; filtrar.style.color = '#f6f4ee'; filtrar.style.borderColor = '#1c1a18'; }
+    if (getComputedStyle(padre).position === 'static') padre.style.position = 'relative';
+    s.style.cssText = `position: absolute; left: ${filtrar.offsetLeft}px; top: ${filtrar.offsetTop}px; width: ${filtrar.offsetWidth}px; height: ${filtrar.offsetHeight}px; opacity: 0; cursor: pointer; font-size: 16px; border: 0`;
+    filtrar.tabIndex = -1; filtrar.setAttribute('aria-hidden', 'true'); padre.append(s); s.addEventListener('change', () => ir(rutaDia({ vtipo: s.value, sel: null, hoja: null }))); }
 }
 
 /** Paints what the address asks for. `calla`: the page reading again by itself, not a person asking. */
@@ -268,7 +292,8 @@ async function resenas(resto, calla) {
     const p = construir(datos), marco = dicen ? (t ? 'Hibrido-tel-resenas-dicen' : 'Hibrido-resenas-dicen') : t ? (sel ? 'Hibrido-tel-resena' : 'Hibrido-tel-resenas') : 'Hibrido-resenas';
     estado = { tipo: 'resenas', r, rango, dicen, pestana, filtro, sel: datos.RESENAS.sel ? datos.RESENAS.sel.id : '', selDicha: sel, ficha: datos.RESENAS.sel || null, hoy: actual.hoy, t: ahora };
     // the list is the same page whichever review is open, so it keeps where it was scrolled; a sheet is a page of its own
-    poner('resenas', marco.replace('Hibrido-', ''), p.vistas[marco], `resenas ${rango} ${dicen} ${pestana} ${filtro}${t && sel ? ` ${sel}` : ''}`);
+    // a tab or a filter changes the list in place: the page stays where it was scrolled (Eric, 16 Dec)
+    poner('resenas', marco.replace('Hibrido-', ''), p.vistas[marco], `resenas ${rango} ${dicen}${t && sel ? ` ${sel}` : ''}`);
     arreglarResenas();
   } catch (e) {
     console.error('Pulso: las reseñas no se pudieron pintar', e);
@@ -385,12 +410,12 @@ async function detalleDe(id) { if (!id) return null; if (detallesLeidos.has(id))
 const DIAS_C = ['7', '30', '90'], PESTANAS_C = { poratender: 'Por atender', encontacto: 'En contacto', cerradas: 'Cerradas' }, PESTANA_C = { 'Todas': '', 'Por atender': 'poratender', 'En contacto': 'encontacto', 'Cerradas': 'cerradas' };
 const EQUIPOS_C = { 'Eventos': 'eventos', 'Visitas y operadores': 'visitas', 'Reservas': 'reservas', 'Vino y mayoreo': 'vinos', 'Marketing y prensa': 'prensa', 'Otros': 'otros', 'Proveedores': 'proveedores' };
 /** The address of the Mensajes page: what is on screen, with what `c` changes. */
-const rutaMensajes = (c = {}) => { const e = { dias: estado.dias || '30', pestana: estado.pestana || '', resolver: !!estado.resolver, equipo: estado.equipo || '', sel: estado.selDicha || '', ...c };
-  return `#/mensajes${e.dias === '30' ? '' : `/${e.dias}`}${e.resolver ? '/resolver' : e.pestana ? `/${e.pestana}` : ''}${e.equipo ? `/e/${e.equipo}` : ''}${e.sel ? `/c/${encodeURIComponent(e.sel)}` : ''}`; };
+const rutaMensajes = (c = {}) => { const e = { dias: estado.dias || '30', pestana: estado.pestana || '', resolver: !!estado.resolver, equipo: estado.equipo || '', antiguas: !!estado.antiguas, sel: estado.selDicha || '', ...c };
+  return `#/mensajes${e.dias === '30' ? '' : `/${e.dias}`}${e.resolver ? '/resolver' : e.pestana ? `/${e.pestana}` : ''}${e.equipo ? `/e/${e.equipo}` : ''}${e.antiguas ? '/antiguas' : ''}${e.sel ? `/c/${encodeURIComponent(e.sel)}` : ''}`; };
 async function mensajes(resto, calla) {
-  let dias = '30', pestana = '', resolver = false, equipo = '', sel = '', mal = false;
+  let dias = '30', pestana = '', resolver = false, equipo = '', antiguas = false, sel = '', mal = false;
   for (let i = 0; i < resto.length; i++) { const x = resto[i];
-    if (DIAS_C.includes(x)) dias = x; else if (PESTANAS_C[x]) pestana = x; else if (x === 'resolver') resolver = true;
+    if (DIAS_C.includes(x)) dias = x; else if (PESTANAS_C[x]) pestana = x; else if (x === 'resolver') resolver = true; else if (x === 'antiguas') antiguas = true;
     else if (x === 'e' && resto[i + 1] && Object.values(EQUIPOS_C).includes(resto[i + 1])) equipo = resto[++i]; else if (x === 'c' && resto[i + 1]) sel = resto[++i]; else mal = true; }
   if (mal) { location.replace('#/mensajes'); return; }
   const pedido = location.hash, quieto = calla && estado.tipo === 'mensajes';
@@ -400,17 +425,18 @@ async function mensajes(resto, calla) {
   catch (e) { if (location.hash !== pedido) return; noCargo(e, 'los mensajes', `${ANTES}#c/${dias}`); return; }
   if (location.hash !== pedido) return;
   const [{ construir }, { adaptar, adaptarConversaciones }] = partes, t = tel.matches, ahora = Date.now();
-  const opciones = { ahora, pestana: PESTANAS_C[pestana] || 'Todas', equipo, resolver };
+  const opciones = { ahora, pestana: PESTANAS_C[pestana] || 'Todas', equipo, resolver, orden: antiguas ? 'antiguas' : 'nuevas' };
   try {
     // the conversation open: the one in the address; on the computer, with none, the first of the list
     let eleg = sel;
     if (!eleg && !t) eleg = (adaptarConversaciones(r, null, opciones).CONVERSACIONES.filas[0] || {}).id || '';
     const det = eleg ? await detalleDe(eleg) : null; if (location.hash !== pedido) return;
     const datos = { ...adaptar(actual, { fecha: actual.hoy, ahora }), ...adaptarConversaciones(r, det, { ...opciones, sel: eleg }) };
-    if (sel && !datos.CONVERSACIONES.sel) { location.replace(rutaMensajes({ dias, pestana, resolver, equipo, sel: '' })); return; }   // no longer listed
+    if (sel && !datos.CONVERSACIONES.sel) { location.replace(rutaMensajes({ dias, pestana, resolver, equipo, antiguas, sel: '' })); return; }   // no longer listed
     const p = construir(datos), marco = t ? (sel ? 'Hibrido-tel-conversacion' : 'Hibrido-tel-mensajes') : 'Hibrido-mensajes';
-    estado = { tipo: 'mensajes', r, dias, pestana, resolver, equipo, sel: datos.CONVERSACIONES.sel ? datos.CONVERSACIONES.sel.id : '', selDicha: sel, ficha: datos.CONVERSACIONES.sel || null, hoy: actual.hoy, t: ahora };
-    poner('mensajes', marco.replace('Hibrido-', ''), p.vistas[marco], `mensajes ${dias} ${pestana} ${resolver} ${equipo}${t && sel ? ` ${sel}` : ''}`);
+    estado = { tipo: 'mensajes', r, dias, pestana, resolver, equipo, antiguas, sel: datos.CONVERSACIONES.sel ? datos.CONVERSACIONES.sel.id : '', selDicha: sel, ficha: datos.CONVERSACIONES.sel || null, hoy: actual.hoy, t: ahora };
+    // a tab, a team or the order changes the list in place: the page stays where it was scrolled (Eric, 16 Dec)
+    poner('mensajes', marco.replace('Hibrido-', ''), p.vistas[marco], `mensajes ${dias}${t && sel ? ` ${sel}` : ''}`);
     arreglarMensajes(partes[1]);
   } catch (e) {
     console.error('Pulso: los mensajes no se pudieron pintar', e);
@@ -431,6 +457,13 @@ function arreglarMensajes({ ETAPAS_C, PERSONAS_C }) {
   // the team chip pressed
   for (const b of app.querySelectorAll('[role="group"][aria-label="Filtrar por equipo"] button')) { const k = EQUIPOS_C[b.textContent.replace(/\s*\d+$/, '').trim()];
     b.setAttribute('aria-pressed', String(k === estado.equipo)); if (k === estado.equipo) { b.style.background = '#1c1a18'; b.style.color = '#f6f4ee'; b.style.borderColor = '#1c1a18'; } }
+  // the order of the list: newest first unless the oldest are asked for
+  const lugar = app.querySelector('[role="group"][aria-label="Filtrar por equipo"]') || ([...app.querySelectorAll('main button')].find((b) => /Agregar un cliente/.test(b.textContent)) || {}).parentElement;
+  if (lugar && !estado.resolver) { const s = document.createElement('select'); s.setAttribute('aria-label', 'Orden de la lista');
+    s.innerHTML = `<option value="">Nuevas primero</option><option value="antiguas"${estado.antiguas ? ' selected' : ''}>Antiguas primero</option>`;
+    s.style.cssText = 'font: 600 14px/1.2 Archivo, system-ui, sans-serif; min-height: 44px; padding: 0 12px; border: 1px solid #c9c2b2; border-radius: 999px; background: #fdfcf9; color: #1c1a18; cursor: pointer; margin-left: auto';
+    if (lugar.getAttribute('role') === 'group') { lugar.style.flexWrap = 'wrap'; lugar.append(s); } else { lugar.style.flexWrap = 'wrap'; lugar.style.gap = '8px'; s.style.marginLeft = '0'; s.style.minWidth = '0'; lugar.prepend(s); }
+    s.addEventListener('change', () => ir(rutaMensajes({ antiguas: s.value === 'antiguas' }))); }
   // Por resolver in the panel is current while the list shows it
   if (estado.resolver) for (const a of app.querySelectorAll('nav[aria-label="Qué muestra el panel"] a')) { const on = /^Por resolver/.test(a.textContent.trim()); if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }
   // the period: the device's own list over the arrow next to the title
@@ -587,6 +620,14 @@ app.addEventListener('click', (e) => {
   if (a && a.localName === 'button' && texto === 'Nueva reservación') { abrir(ligaGuestCenter(enPantalla)); return; }
   // Por resolver is not connected yet either: today's list of it is on the day page of the app before the redesign
   if (href === '#porresolver') { location.href = `${ANTES}#r/${enPantalla}`; return; }
+  if (enDia && a) {                                             // ---- the day's list: its tabs, visit types and summary ----
+    const pest = { Todas: '', 'Por llegar': 'porllegar', 'En mesa': 'enmesa', Atendidas: 'atendidas', Canceladas: 'canceladas' };
+    if (deNav === 'Estado' && texto in pest) { ir(rutaDia({ pestana: pest[texto], sel: tel.matches ? null : estado.sel, hoja: null })); return; }
+    if (a.closest('[role="group"][aria-label="Filtrar por a qué vienen"]')) { const k = a.dataset.tipo || ''; ir(rutaDia({ vtipo: k && k !== estado.vtipo ? k : '', hoja: null })); return; }
+    if (a.localName === 'button' && /^Ya atendidas/.test(a.textContent.trim())) { ir(rutaDia({ pestana: 'atendidas', sel: null, hoja: null })); return; }
+    if (href === '#resumen' && !tel.matches) { ir(rutaDia({ hoja: estado.hoja === 'resumen' ? null : 'resumen' })); return; }
+    if (href === '#reservacion') { ir(rutaDia({ hoja: null })); return; }
+  }
   if (enVentas) {                                               // ---- Ventas: the week's summary and its reports ----
     const r = estado.r;
     if (a && a.localName === 'button') {
