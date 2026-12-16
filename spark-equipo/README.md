@@ -50,6 +50,14 @@ on time this month. Migration 0025 adds to `tareas`: `vista` (when the person fi
 `{id, fecha, motivo}` or `{id, pregunta}`), and on `POST /api/admin/tareas` `{id, fecha_pedida: true|false}` (accept the
 date or keep it) and `{id, respuesta}`. Screens: `public/n/pide.js` (the data) and the kit's `fg.py`.
 
+**Plan de 90 días = initiatives** (same round): Plan opens on its initiatives (`#/plan/90`, everyone; `public/n/ini.js`,
+`v-ini.js`, kit `fh.py`). An initiative is a row of `iniciativas` (migration 0026: name, why, how it is measured, deadline,
+who carries it, shown or hidden, closed) or a campaign (`lote`) of tasks that has no row yet; its tasks are the tasks with
+its name. Where it stands comes from its tasks (late, at risk when the next one is unopened or the deadline is near, on
+time, done). Route `POST /api/admin/iniciativas` (create, change: renaming moves its tasks; `{id, visible}`; `{id,
+cerrar}`; `{id, borrar}`). Dirección's commitments moved to `#/plan/compromisos`, linked from the plan. Tabs: Plan de 90
+días, Promociones y estrategia, Eventos, and the Monday review last.
+
 **Buzón = what has to be answered** (same round): a person's orders still to say what they are sit in the Buzón, with
 the four kinds as buttons (a kind opens the order's form with it chosen), and Dirección finds there what people asked on
 their tasks (accept the date or keep it; answer the question). The bell counts both. Inicio keeps the to-dos.

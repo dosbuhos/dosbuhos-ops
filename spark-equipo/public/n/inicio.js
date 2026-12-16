@@ -32,7 +32,7 @@ function urgentes(D, p, voz) {
       pon([sf && plural(sf, 'contacto sin próxima fecha', 'contactos sin próxima fecha'), ve && plural(ve, 'cuenta vencida', 'cuentas vencidas')].filter(Boolean).join(' y '),
         esc(N.length ? `${N.length > 2 ? `${N.slice(0, 2).join(', ')} y ${N.length - 2} más` : lista(N)}. ` : '') + `Si el lunes ${sf + ve === 1 ? 'sigue' : 'siguen'} así, la semana cuesta ${SEMANA_PCT}% de ${tu ? 'tu' : 'su'} comisión.`,
         'CRM', 'a', 'Ver las cuentas', '#/cuentas/seguimiento');
-    } else if (u.tipo === 'tareas' || u.tipo === 'plan') { const es = u.tipo === 'tareas', f = (x) => (es ? x.vence : x.fecha), V = u.venc, ir = es ? '#/tareas' : '#/plan/90', ac = es ? 'Ver las tareas' : 'Abrir el plan';
+    } else if (u.tipo === 'tareas' || u.tipo === 'plan') { const es = u.tipo === 'tareas', f = (x) => (es ? x.vence : x.fecha), V = u.venc, ir = es ? '#/tareas' : '#/plan/compromisos', ac = es ? 'Ver las tareas' : 'Abrir el plan';
       const uno = es ? 'tarea' : 'compromiso', a = es ? 'a' : 'o';
       if (V.length) { const d = Math.max(...V.map((x) => dias(f(x), hoy)));
         pon(V.length === 1 ? `${may(uno)} vencid${a}: ${esc(corta(V[0].titulo, 70))}` : `${V.length} ${uno}s vencid${a}s`,
@@ -128,7 +128,7 @@ export function urgentesEquipo(D) {
   if (ev.length) pon(plural(ev.length, 'evento por autorizar', 'eventos por autorizar'), '', esc(ev.slice(0, 2).map((e) => `${e.nombre} (${e.persona})`).join(' y ')) + '.', esc(ev.slice(0, 2).map((e) => e.nombre).join(' y ')) + '.', 'Eventos', 'a', 'Revisar', '#/plan/eventos');
   const pl = (D.plan || []).filter((c) => c.estado !== 'hecho' && c.fecha && c.fecha < hoy).sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
   if (pl.length) { const d = dias(pl[0].fecha, hoy);
-    pon(pl.length === 1 ? `Compromiso vencido: ${esc(corta(pl[0].titulo, 70))}` : `${pl.length} compromisos vencidos en el plan`, '', pl.length === 1 ? `Plan de 90 días. Era para el ${fecha(pl[0].fecha)}.` : esc(pl.slice(0, 2).map((c) => corta(c.titulo, 50)).join(' · ')), pl.length === 1 ? `Plan de 90 días. Era para ${d === 1 ? 'ayer' : `el ${diaLargo(pl[0].fecha)}`}.` : '', plural(d, 'día', 'días'), d > 7 ? 'r' : 'a', 'Abrir el plan', '#/plan/90'); }
+    pon(pl.length === 1 ? `Compromiso vencido: ${esc(corta(pl[0].titulo, 70))}` : `${pl.length} compromisos vencidos en el plan`, '', pl.length === 1 ? `Plan de 90 días. Era para el ${fecha(pl[0].fecha)}.` : esc(pl.slice(0, 2).map((c) => corta(c.titulo, 50)).join(' · ')), pl.length === 1 ? `Plan de 90 días. Era para ${d === 1 ? 'ayer' : `el ${diaLargo(pl[0].fecha)}`}.` : '', plural(d, 'día', 'días'), d > 7 ? 'r' : 'a', 'Abrir el plan', '#/plan/compromisos'); }
   return R;
 }
 

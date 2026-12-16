@@ -171,6 +171,8 @@ export default {
       if (cc.cobranza_conciliar_antes) m.cobranza.conciliar_antes = cc.cobranza_conciliar_antes;
       // The 90-day plan and event requests. Plan drafts are the owner's until he publishes them.
       m.tareas = await todo('SELECT * FROM tareas ORDER BY vence, id');
+      // Initiatives (Plan de 90 días): a rep sees those shown to the team.
+      m.iniciativas = (await todo('SELECT * FROM iniciativas ORDER BY id')).filter((x) => yo.admin || x.visible);
       m.calidad = (await todo('SELECT * FROM kpi_calidad ORDER BY semana DESC')).map((r) => { let z = []; try { z = JSON.parse(r.razones); } catch { /* keep empty */ } return { ...r, razones: z }; });
       // Wine leads that came in through Pulso, for whoever hands out tasks (src/leads.js).
       // Admins see every lead; a rep, the ones Pulso gave him (José Luis first for wine, Eric 9 Dec 2026).
@@ -514,6 +516,30 @@ export default {
         const lead = /^(cb|gm|mn):[\w:@.-]{1,200}$/.test(b.lead || '') ? b.lead : '';
         await env.DB.prepare('INSERT INTO tareas (persona, titulo, detalle, cuenta, lote, vence, creada_por, creada, lead, prioridad) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(...v, yo.nombre || yo.email, HOY, lead, prioridad || 'Normal').run();
         if (lead) await anotarEnPulso(env, lead, { nota: `Tarea en Spark para ${persona}, para el ${vence}: ${titulo}`, quien: yo.nombre || yo.email }).catch(() => {});
+      }
+      return json({ ok: true });
+    }
+    // Initiatives of the 90-day plan: created, changed, shown or hidden, closed or removed. Renaming one renames its tasks'
+    // campaign, so its tasks follow it.
+    if (p === '/api/admin/iniciativas' && request.method === 'POST') {
+      const b = await cuerpo(), ya = await env.DB.prepare('SELECT * FROM iniciativas WHERE id = ?').bind(Number(b.id) || 0).first();
+      if (b.borrar) { if (ya) await env.DB.prepare('DELETE FROM iniciativas WHERE id = ?').bind(ya.id).run(); return json({ ok: true }); }
+      if (ya && b.visible !== undefined && b.nombre === undefined) { await env.DB.prepare('UPDATE iniciativas SET visible = ? WHERE id = ?').bind(b.visible ? 1 : 0, ya.id).run(); return json({ ok: true }); }
+      if (ya && b.cerrar !== undefined && b.nombre === undefined) { await env.DB.prepare('UPDATE iniciativas SET cerrada = ? WHERE id = ?').bind(b.cerrar ? HOY : '', ya.id).run(); return json({ ok: true }); }
+      const nombre = txt(b.nombre, 80), limite = /^\d{4}-\d{2}-\d{2}$/.test(b.limite || '') ? b.limite : '';
+      if (!nombre) return json({ error: 'Ponle nombre a la iniciativa' }, 400);
+      if (!txt(b.porque, 600)) return json({ error: 'Di por qué importa: es lo que lee el equipo' }, 400);
+      const otra = await env.DB.prepare('SELECT id FROM iniciativas WHERE nombre = ?').bind(nombre).first();
+      if (otra && (!ya || otra.id !== ya.id)) return json({ error: 'Ya hay una iniciativa con ese nombre' }, 400);
+      const v = [nombre, txt(b.porque, 600), txt(b.mide, 200), limite, txt(b.lleva, 120)];
+      if (ya) {
+        await env.DB.prepare('UPDATE iniciativas SET nombre = ?, porque = ?, mide = ?, limite = ?, lleva = ? WHERE id = ?').bind(...v, ya.id).run();
+        if (ya.nombre !== nombre) await env.DB.prepare('UPDATE tareas SET lote = ? WHERE lote = ?').bind(nombre, ya.nombre).run();
+      } else {
+        await env.DB.prepare('INSERT INTO iniciativas (nombre, porque, mide, limite, lleva, visible, creada, creada_por) VALUES (?,?,?,?,?,?,?,?)')
+          .bind(...v, b.visible === false ? 0 : 1, HOY, yo.nombre || yo.email).run();
+        // a campaign of tasks that gets its card (and maybe a better name): its tasks follow it
+        const de = txt(b.de, 80); if (de && de !== nombre) await env.DB.prepare('UPDATE tareas SET lote = ? WHERE lote = ?').bind(nombre, de).run();
       }
       return json({ ok: true });
     }

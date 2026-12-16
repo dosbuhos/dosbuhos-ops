@@ -1,13 +1,14 @@
 // Plan on real data.
 //   #/plan/lunes                 the Monday review (administrators). A person's points open in place; a number typed in by
 //                                hand opens +lunes_numero; what waits for a decision leads to where it is decided
-//   #/plan/90[/<id>]             the 90-day plan; one commitment open is the card on the computer and a sheet on the phone.
+//   #/plan/90[/<name>]           the 90-day plan: its initiatives (v-ini.js).
+//   #/plan/compromisos[/<id>]    Dirección's commitments of the plan; one open is the card on the computer and a sheet on the phone.
 //                                +compromiso, +compromiso_hecho, +compromiso_fecha, +compromiso_editar
 //   #/plan/eventos[/<id>]        the events asked for, authorized, to report and closed. +evento_pedir, +evento_autorizar,
 //                                +evento_no, +evento_cerrar
 //   #/plan/estrategia[/p<id>]    promotions, initiatives (the tasks' campaigns), goals, the budget and documents.
 //                                +promo, +promo_doc, +meta, +documento
-// A rep has Eventos and Promociones y estrategia; another page of Plan takes him to Eventos.
+// A rep has the 90-day plan, Eventos and Promociones y estrategia; another page of Plan takes him to the 90-day plan.
 import { plan_comp, plan_tel, plan_ficha_comp, eventos_comp, eventos_tel, estrategia_comp, estrategia_tel, lunes_comp, lunes_tel, ficha_tel } from './kit/fz.js';
 import { planComp, planTel, compromisoTel, compromisoDe, eventosComp, eventosTel, eventoTel, eventoDe, puedeEvento, estrategiaComp, estrategiaTel, promoComp, promoTel, promoDe, archivoDe, estrategiaDe, loteDe,
   lunesComp, lunesTel, numerosLunes, hayLunes, ACUERDOS } from './plan.js';
@@ -22,7 +23,7 @@ const etiqueta = (b) => b.getAttribute('aria-label') || '';
 function noEsSuya(D, pagina) {
   const tiene = pagina === 'lunes' ? hayLunes(D) : pagina === '90' ? !!D.yo.admin : true;
   if (tiene) return false;
-  location.replace(D.yo.admin && pagina === 'lunes' ? '#/plan/90' : '#/plan/eventos'); return true;
+  location.replace('#/plan/90'); return true;
 }
 // Removing asks for a second tap: the first one turns the link into "Toca otra vez…".
 const quitaOtraVez = (t) => /^Toca otra vez para quitar/.test(t);
@@ -55,7 +56,7 @@ export const lunes = { nombre: 'Revisión del lunes',
   } };
 
 // ---------------- Plan de 90 días ----------------
-const P = '#/plan/90';
+const P = '#/plan/compromisos';
 export const noventa = { nombre: 'Plan de 90 días', ficha: true,
   pinta(D, est, tel) {
     if (noEsSuya(D, '90')) return '';

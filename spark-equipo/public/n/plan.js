@@ -8,11 +8,12 @@ import { lunesDe, sumaDias, SEMANA_PCT } from '../regla.js';
 const dm = (d) => `${+d.slice(8, 10)} ${MES[+d.slice(5, 7) - 1].slice(0, 3)}`, may = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const diaMes = (d) => `${+d.slice(8, 10)} de ${MES[+d.slice(5, 7) - 1]}`, larga = (d) => `${may(DIA[utc(d).getUTCDay()])} ${diaMes(d)}`;
 const esF = (d) => /^\d{4}-\d\d-\d\d$/.test(d || ''), enc = encodeURIComponent;
-const PT = ['Revisión del lunes', 'Plan de 90 días', 'Eventos', 'Promociones y estrategia'], PT_DIR = ['Lunes', '90 días', 'Eventos', 'Promociones'], PT_REP = ['Eventos', 'Promociones y estrategia'];
+// Plan opens on the 90-day plan (its initiatives, everyone's); the Monday review is the last page, for administrators.
+const PT = ['Plan de 90 días', 'Promociones y estrategia', 'Eventos', 'Revisión del lunes'], PT_DIR = ['90 días', 'Promociones', 'Eventos', 'Lunes'], PT_REP = ['Plan de 90 días', 'Promociones y estrategia', 'Eventos'];
 /** Whether this person has the Monday review: an administrator, once the worker sends it (the owner always; the others when the plan is shown). */
 export const hayLunes = (D) => !!D.yo.admin && !!D.lunes;
 /** The pages of Plan for whoever is signed in. */
-export const pestanasPlan = (D, tel) => (D.yo.admin ? (tel ? PT_DIR : PT).slice(hayLunes(D) ? 0 : 1) : PT_REP);
+export const pestanasPlan = (D, tel) => (D.yo.admin ? (tel ? PT_DIR : PT).slice(0, hayLunes(D) ? 4 : 3) : PT_REP);
 const base = (D, tel) => (tel ? { buzon: buzon(D), pestanas: pestanasPlan(D, true) } : { buzon: buzon(D), quien: quien(D.yo).etiqueta, panel: '', pestanas: pestanasPlan(D, false) });
 const QUITAR = 'Toca otra vez para quitar', lista = (A) => (A.length <= 1 ? A.join('') : `${A.slice(0, -1).join(', ')} y ${A[A.length - 1]}`);
 
@@ -301,7 +302,7 @@ function revision(D, est) {
   const acuerdos = T.filter((t) => t.lote === ACUERDOS && t.estado !== 'hecha').sort((a, b) => (a.vence < b.vence ? -1 : a.vence > b.vence ? 1 : a.id - b.id));
   const vencen = P.filter((c) => c.estado !== 'hecho' && esF(c.fecha) && c.fecha >= hoy && dias(hoy, c.fecha) <= 7).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : a.id - b.id));
   return { yo, hoy, cfg, antes, dom, decidir, personas, punto, acuerdos, n: sumar(personas, (x) => x.puntos.length),
-    vencen: { cuenta: String(vencen.length), filas: vencen.map((c) => { const [t, k] = cuandoDe(c, hoy); return [esc(c.titulo), esc(c.persona), t, k, `#/plan/90/${c.id}`]; }), enlace: ['Abrir el plan de 90 días', '#/plan/90'], vacio: 'Nada vence esta semana.' } };
+    vencen: { cuenta: String(vencen.length), filas: vencen.map((c) => { const [t, k] = cuandoDe(c, hoy); return [esc(c.titulo), esc(c.persona), t, k, `#/plan/compromisos/${c.id}`]; }), enlace: ['Abrir los compromisos', '#/plan/compromisos'], vacio: 'Nada vence esta semana.' } };
 }
 const semanaDice = (a, b, largo) => (a.slice(5, 7) === b.slice(5, 7) ? `Semana del ${+a.slice(8)} al ${+b.slice(8)} ${largo ? `de ${MES[+b.slice(5, 7) - 1]}` : MES[+b.slice(5, 7) - 1].slice(0, 3)}` : `Semana del ${dm(a)} al ${dm(b)}`);
 const soloTu = (R) => (R.yo.dueno && !R.cfg.publicado ? ' Por ahora solo tú ves esta pantalla.' : '');

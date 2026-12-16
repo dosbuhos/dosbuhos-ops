@@ -20,6 +20,14 @@ if (/^modelo/.test(DAT)) { const m = await import('../../test/modelo.js'); MODEL
 function ensaya(ruta, b) {
   const M = MODELO, yo = M.yo, t = (M.tareas || []).find((x) => x.id === Number(b.id)), ya = '2026-12-16T18:00:00Z', sig = (L) => Math.max(0, ...L.map((x) => x.id)) + 1;
   if (ruta === 'tareas/hecha') { if (!t) return 'No existe esa tarea'; if (b.deshacer) Object.assign(t, { estado: 'pendiente', hecha_fecha: '', nota: '' }); else if (!String(b.nota || '').trim()) return 'Escribe qué resultó'; else Object.assign(t, { estado: 'hecha', hecha_fecha: M.hoy, nota: b.nota }); return ''; }
+  // Plan de 90 días: an initiative created or changed (the worker's /api/admin/iniciativas, enough to walk it)
+  if (ruta === 'admin/iniciativas') { M.iniciativas = M.iniciativas || []; const r = M.iniciativas.find((x) => x.id === Number(b.id));
+    if (r && b.visible !== undefined && b.nombre === undefined) { r.visible = b.visible ? 1 : 0; return ''; }
+    if (!String(b.nombre || '').trim()) return 'Ponle nombre a la iniciativa'; if (!String(b.porque || '').trim()) return 'Di por qué importa: es lo que lee el equipo';
+    const v = { nombre: b.nombre, porque: b.porque, mide: b.mide || '', limite: b.limite || '', lleva: b.lleva || '' };
+    if (r) { if (r.nombre !== v.nombre) for (const t of M.tareas) if (t.lote === r.nombre) t.lote = v.nombre; Object.assign(r, v); }
+    else { M.iniciativas.push({ id: sig(M.iniciativas), ...v, visible: b.visible === false ? 0 : 1, cerrada: '' }); if (b.de && b.de !== v.nombre) for (const t of M.tareas) if (t.lote === b.de) t.lote = v.nombre; }
+    return ''; }
   // Lo que pide Dirección: the person opens an ask, asks another date or a question; Dirección accepts the date or answers.
   if (ruta === 'tareas/pide') { if (!t) return 'No existe esa tarea'; if (t.persona !== yo.persona) return b.vista ? '' : 'Esta tarea es de ' + t.persona;
     if (b.vista) { if (!t.vista) t.vista = ya; return ''; }

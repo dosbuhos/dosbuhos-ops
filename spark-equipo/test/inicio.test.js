@@ -80,7 +80,7 @@ test('Dirección\'s Inicio on the phone: the team, who is behind, and what needs
   assert.deepEqual(d.banda.map((b) => [b[0], b[1], b[5]]), [['Venta de diciembre', '$234,000', null], ['Contactos esta semana', '42 de 90', null], ['CRM de la semana', '1 de 3 al día', 'a'], ['Leads sin dueño', '1', 'r']]);
   assert.equal(d.banda[1][2], 'Al miércoles el ritmo pide 54. La semana pasada: 87.'); assert.equal(d.banda[2][2], 'José Luis: 2 sin fecha, 1 vencida. Daniel: 3 vencidas.');
   assert.deepEqual(d.urgente.map((u) => [u[0], u[2], u[4]]), [['José Luis va atrás', 'CRM', '#/inicio/Jos%C3%A9%20Luis'], ['Daniel va atrás', 'CRM', '#/inicio/Daniel'], ['Lead sin dueño: Grupo Montaña', '4 días', '#/prospectos/leads'],
-    ['2 pedidos por confirmar', 'Ventas', '#/ventas/confirmar'], ['2 eventos por autorizar', 'Eventos', '#/plan/eventos'], ['Compromiso vencido: Lista de precios 2027', '1 día', '#/plan/90']]);
+    ['2 pedidos por confirmar', 'Ventas', '#/ventas/confirmar'], ['2 eventos por autorizar', 'Eventos', '#/plan/eventos'], ['Compromiso vencido: Lista de precios 2027', '1 día', '#/plan/compromisos']]);
   assert.equal(d.urgente[5][1], 'Plan de 90 días. Era para ayer.');
   assert.deepEqual(d.semana.map((x) => [x.nombre, x.contactos, x.ritmo, x.venta, x.crm, x.tono]), [['José Luis', 14, 18, '$112,300', '2 sin fecha, 1 vencida', 'r'], ['Carlos', 19, 18, '$121,700', 'Al día', 'g'], ['Daniel', 9, 18, '', '3 vencidas', 'r']]);
   assert.deepEqual(a.anio.map((x) => [x[0], x[2].length]), [['José Luis', 5], ['Carlos', 5], ['Daniel', 1], ['Tito · casa', 2]]);

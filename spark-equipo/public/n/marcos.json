@@ -1061,6 +1061,27 @@
   "rol": "rep"
  },
  {
+  "marco": "h_p_plan",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1087,
+  "ronda": "etapa 0",
+  "titulo": "Plan de 90 días",
+  "seccion": "Plan",
+  "pestana": "Plan de 90 días",
+  "rol": "rep"
+ },
+ {
+  "marco": "h_p_ini",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 844,
+  "ronda": "etapa 0",
+  "titulo": "Monterrey con Vinpar",
+  "hoja": "Iniciativa",
+  "rol": "rep"
+ },
+ {
   "marco": "f_d_inicio",
   "tipo": "comp",
   "ancho": 1366,
@@ -1657,6 +1678,17 @@
    "Equipo",
    "Todo"
   ],
+  "rol": "dir"
+ },
+ {
+  "marco": "h_d_plan",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1200,
+  "ronda": "etapa 0",
+  "titulo": "Plan de 90 días",
+  "seccion": "Plan",
+  "pestana": "Plan de 90 días",
   "rol": "dir"
  }
 ]

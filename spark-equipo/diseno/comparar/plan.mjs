@@ -36,23 +36,28 @@ try {
   await p.locator('.marco aside [data-campo="nota"] textarea').fill('Firmadas; están en la carpeta de contratos.'); await guarda(p, 'Marcar hecho', '.marco aside');
   debe(await hash(p) === '#/plan/lunes' && !(await p.locator('.marco [data-k="plan~4"]').count()), 'computer: done, it leaves what waits for a decision');
   // the 90-day plan
-  await pestana(p, 'Plan de 90 días'); debe(await hash(p) === '#/plan/90' && await hay(p, '.marco', 'Vencen en siete días'), 'computer: the 90-day plan tab');
+  await pestana(p, 'Plan de 90 días'); debe(await hash(p) === '#/plan/90' && await hay(p, '.marco', 'Cada iniciativa es lo que Dirección quiere lograr') && await hay(p, '.marco aside', 'Por qué'), 'computer: the 90-day plan tab: initiatives, the first one open');
+  await boton(p, '^Nueva iniciativa$', '.marco').click(); await w(p); debe(await hash(p) === '#/plan/90/+iniciativa', 'computer: a new initiative opens its form');
+  await p.locator('.marco aside [data-campo="nombre"] input').fill('Monterrey con Vinpar'); await p.locator('.marco aside [data-campo="porque"] textarea').fill('Activar a Vinpar con catas a grupos de restaurantes.');
+  await guarda(p, 'Crear iniciativa', '.marco aside'); debe(decodeURIComponent(await hash(p)) === '#/plan/90/Monterrey con Vinpar' && await hay(p, '.marco aside', 'Activar a Vinpar'), 'computer: created, its card open');
+  await boton(p, '^Pedir algo para esta iniciativa$', '.marco aside').click(); await w(p); debe((await hash(p)).endsWith('/+pedir') && (await p.locator('.marco [data-campo="lote"] input').inputValue()) === 'Monterrey con Vinpar', 'computer: an ask for it, its initiative written in');
+  await p.goto(`${dir}#/plan/compromisos`); await w(p); debe(await hay(p, '.marco', 'Vencen en siete días'), 'computer: Dirección\'s commitments, a link away');
   await boton(p, '^Vencidos', '.marco main').click(); await w(p); await fila(p, 'Lista de precios 2027').click(); await w(p);
-  debe(await hash(p) === '#/plan/90/1' && await hay(p, '.marco aside', 'Solo tú'), 'computer: a row opens its commitment');
+  debe(await hash(p) === '#/plan/compromisos/1' && await hay(p, '.marco aside', 'Solo tú'), 'computer: a row opens its commitment');
   await boton(p, '^Mostrar al equipo$', '.marco aside').click(); await w(p); await w(p);
   debe(await hay(p, '.marco aside', 'Ocultar al equipo') && await hay(p, '.marco aside', 'Todo el equipo'), 'computer: shown to the team, one commitment at a time');
-  await boton(p, '^Cambiar fecha$', '.marco aside').click(); await w(p); debe(await hash(p) === '#/plan/90/1/+compromiso_fecha', 'computer: "Cambiar fecha" opens its form');
+  await boton(p, '^Cambiar fecha$', '.marco aside').click(); await w(p); debe(await hash(p) === '#/plan/compromisos/1/+compromiso_fecha', 'computer: "Cambiar fecha" opens its form');
   await boton(p, '^Cancelar$', '.marco aside').click(); await w(p);
   await boton(p, '^Quitar$', '.marco aside').click(); await w(p); debe(await hay(p, '.marco aside', 'Toca otra vez para quitarlo'), 'computer: removing asks for a second tap');
-  await boton(p, '^Toca otra vez', '.marco aside').click(); await w(p); await w(p); debe(await hash(p) === '#/plan/90' && !(await hay(p, '.marco', 'Lista de precios 2027')), 'computer: and it is gone');
-  await boton(p, '^Agregar compromiso$', '.marco').click(); await w(p); debe(await hash(p) === '#/plan/90/+compromiso' && await hay(p, '.marco aside', 'Nuevo compromiso'), 'computer: a new commitment');
+  await boton(p, '^Toca otra vez', '.marco aside').click(); await w(p); await w(p); debe(await hash(p) === '#/plan/compromisos' && !(await hay(p, '.marco', 'Lista de precios 2027')), 'computer: and it is gone');
+  await boton(p, '^Agregar compromiso$', '.marco').click(); await w(p); debe(await hash(p) === '#/plan/compromisos/+compromiso' && await hay(p, '.marco aside', 'Nuevo compromiso'), 'computer: a new commitment');
   await guarda(p, 'Guardar', '.marco aside'); debe(await p.locator('.marco aside [role="alert"]').count() === 2, 'computer: it needs a date and what will be done');
   await p.locator('.marco aside [data-campo="titulo"] textarea').fill('Cata en <Monterrey> con Norvin'); await boton(p, '^Carlos$', '.marco aside').click(); await w(p);
   await p.evaluate(() => { const i = document.createElement('input'); i.id = 'x'; document.body.appendChild(i); });      // the date comes from the device's calendar: given here as it would arrive
   await boton(p, 'Elegir fecha', '.marco aside').click(); await w(p);
   await p.locator('.marco aside [data-campo="fecha"] input[type="date"]').evaluate((i) => { i.value = '2026-12-21'; i.dispatchEvent(new Event('change')); }); await w(p);
   await guarda(p, 'Guardar', '.marco aside'); await boton(p, '^Esta semana', '.marco main').click(); await w(p);
-  debe(await hash(p) === '#/plan/90' && await hay(p, '.marco table', 'Cata en <Monterrey> con Norvin'), 'computer: saved, it is in this week\'s list');
+  debe(await hash(p) === '#/plan/compromisos' && await hay(p, '.marco table', 'Cata en <Monterrey> con Norvin'), 'computer: saved, it is in this week\'s list');
   // events
   await pestana(p, 'Eventos'); await fila(p, 'Capacitación en Ópalo').click(); await w(p);
   debe(await hash(p) === '#/plan/eventos/2' && await hay(p, '.marco aside', '$6,000') && await hay(p, '.marco aside', 'Autorizar'), 'computer: an event to authorize');
@@ -67,19 +72,20 @@ try {
   await p.close(); }
 
 // ---------------- Dirección, on the phone ----------------
-{ const p = await abre(dir, '#/plan/90', 390);
+{ const p = await abre(dir, '#/plan/compromisos', 390);
   debe(await hay(p, '.marco', 'Plan de 90 días') && await p.locator('.marco [data-k="3"]').count() === 1, 'phone, Dirección: the plan');
   await p.locator('.marco [data-k="3"] button').first().click(); await w(p);
-  debe(await hash(p) === '#/plan/90/3/+compromiso_hecho' && await hay(p, '.marco', 'Lista de restaurantes de lujo en San Miguel'), 'phone, Dirección: the circle marks it done');
+  debe(await hash(p) === '#/plan/compromisos/3/+compromiso_hecho' && await hay(p, '.marco', 'Lista de restaurantes de lujo en San Miguel'), 'phone, Dirección: the circle marks it done');
   await p.goBack(); await w(p); await p.locator('.marco [data-k="3"] button').nth(1).click(); await w(p);
-  debe(await hash(p) === '#/plan/90/3' && await hay(p, '.marco', '15 lugares con comprador'), 'phone, Dirección: the text opens the commitment');
+  debe(await hash(p) === '#/plan/compromisos/3' && await hay(p, '.marco', '15 lugares con comprador'), 'phone, Dirección: the text opens the commitment');
   await p.goBack(); await w(p); await pestana(p, 'Lunes'); debe(await hash(p) === '#/plan/lunes' && await hay(p, '.marco', 'Persona por persona'), 'phone, Dirección: the review');
   debe(await ancho(p) <= 390, 'phone, Dirección: nothing wider than the screen');
   await p.close(); }
 
 // ---------------- A rep, on the phone ----------------
 { const p = await abre(rep, '#/plan/90', 390);
-  debe(await hash(p) === '#/plan/eventos', 'phone, rep: the 90-day plan is not his; Plan opens on his events');
+  debe(await hash(p) === '#/plan/90' && await hay(p, '.marco', 'Tus iniciativas'), 'phone, rep: Plan opens on the 90-day plan, his initiatives');
+  await p.goto(`${rep}#/plan/eventos`); await w(p);
   debe(await hay(p, '.marco', 'Falta el resultado de Capacitación en Hacienda Tres Cruces') && !(await hay(p, '.marco', 'Capacitación en Ópalo')), 'phone, rep: what he owes, and only his own events');
   await p.locator('.marco [data-ir="#/plan/eventos/3"]').first().click(); await w(p);
   debe(await hash(p) === '#/plan/eventos/3' && await hay(p, '.marco', 'Cerrar evento'), 'phone, rep: the event to close');

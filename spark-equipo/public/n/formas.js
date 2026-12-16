@@ -17,6 +17,7 @@ import { lugarDe as prospectoDe, leadDe, deQue } from './prospectos.js';
 import { compromisoDe, gentePlan, numeroDe, eventoDe, reglasEv, veces, FILTRO, TIPOS_EVENTO, promoDe } from './plan.js';
 import { utc, DIA, plural } from './vivo.js';
 import { CATEGORIAS } from './recursos.js';
+import { iniDe } from './ini.js';
 import { cuerpoAcceso } from './ajustes.js';
 
 const ordenDe = (D, ctx) => (D.ordenes || []).find((o) => o.orden === decodeURIComponent(ctx.arg || '')) || null;
@@ -30,6 +31,12 @@ const camposTarea = (D, v) => [{ k: 'persona', tipo: 'seg', t: 'De quién es', o
   { k: 'cuenta', tipo: 'buscar', t: 'Cliente', ph: 'Buscar la cuenta', opc: true, lista: cuentasDe(D) }, { k: 'detalle', tipo: 'area', t: 'Cómo o por qué', ph: 'El contexto que necesita para hacerla bien', opc: true },
   { k: 'prioridad', tipo: 'seg', t: 'Prioridad', ops: ['Alta', 'Normal', 'Baja'] }, { k: 'lote', tipo: 'texto', t: 'Campaña', ph: 'Por ejemplo: Reconectar clientes', opc: true }];
 const cuerpoTarea = (v, D) => ({ persona: v.persona, vence: fechaDe(D.hoy, v.cuando, v.cuando_f), titulo: v.titulo.trim(), cuenta: v.cuenta.trim(), detalle: v.detalle.trim(), lote: v.lote.trim(), prioridad: v.prioridad });
+const camposIni = (D, v, nueva) => [{ k: 'nombre', tipo: 'texto', t: 'Nombre', ph: 'Por ejemplo: Querétaro 2027' },
+  { k: 'porque', tipo: 'area', t: 'Por qué importa', ph: 'Lo que queremos lograr y por qué. Es lo que lee el equipo.' },
+  { k: 'mide', tipo: 'texto', t: 'Cómo se mide', ph: 'Por ejemplo: 3 catas y un pedido de $60,000', opc: true },
+  { k: 'limite', tipo: 'fecha', t: 'Fecha límite', opc: true, hoy: D.hoy }, { k: 'lleva', tipo: 'texto', t: 'Quién la lleva', ph: 'Por ejemplo: Carlos', opc: true },
+  ...(nueva ? [{ k: 'visible', tipo: 'seg', t: 'Quién la ve', ops: ['Todo el equipo', 'Solo administradores'] }] : [])];
+const cuerpoIni = (v) => ({ nombre: v.nombre.trim(), porque: v.porque.trim(), mide: v.mide.trim(), limite: v.limite || '', lleva: v.lleva.trim(), visible: v.visible !== 'Solo administradores' });
 const falta = (D, v, k) => (v[k] === 'Otra fecha' && !v[`${k}_f`] ? { [`${k}_f`]: 'Elige la fecha.' } : null);
 
 // ---------------- Registrar contacto: the one form with a layout of its own (kit/fv.js: contacto_tel, contacto_comp) ----------------
@@ -149,11 +156,21 @@ export const FORMAS = {
     arma: (D, ctx, v) => ({ antes: 'Nueva', titulo: 'Tarea para alguien del equipo', principal: 'Crear tarea', nota: 'Le llega a su Inicio.', bajo: 40, campos: camposTarea(D, v) }),
     valida: (v, D) => falta(D, v, 'cuando'), guarda: (v, D) => ['admin/tareas', cuerpoTarea(v, D)] },
   // "Pedir algo" from Dirección's Inicio: the same task, asked of someone (over the page on the computer). Back to Inicio after.
-  pedir: { lugar: '#/inicio', admin: true, encima: true,
-    inicial: (D, ctx) => ({ persona: GENTE.includes(decodeURIComponent(ctx.arg || '')) ? decodeURIComponent(ctx.arg) : GENTE[0], cuando: cuandos(D.hoy)[1][0], cuando_f: '', titulo: '', cuenta: '', detalle: '', prioridad: 'Normal', lote: '' }),
+  pedir: { lugar: ['#/inicio', '#/plan/90'], admin: true, encima: true,
+    inicial: (D, ctx) => ({ persona: GENTE.includes(decodeURIComponent(ctx.arg || '')) ? decodeURIComponent(ctx.arg) : GENTE[0], cuando: cuandos(D.hoy)[1][0], cuando_f: '', titulo: '', cuenta: '', detalle: '', prioridad: 'Normal', lote: ctx.lote || '' }),
     arma: (D, ctx, v) => ({ antes: 'Pedir algo', titulo: 'Lo que le pides a alguien del equipo', principal: 'Pedirlo', nota: 'Le llega arriba de su Inicio con tu nombre. Ves cuándo la abre.', bajo: 40,
       campos: camposTarea(D, v).map((c) => (c.k === 'lote' ? { ...c, t: 'Iniciativa', ph: 'Por ejemplo: Querétaro 2027' } : c.k === 'titulo' ? { ...c, t: 'Qué le pides' } : c)) }),
     valida: (v, D) => falta(D, v, 'cuando'), guarda: (v, D) => ['admin/tareas', cuerpoTarea(v, D)] },
+  // ---------------- Plan de 90 días: an initiative, new or changed (its tasks are asked with +pedir) ----------------
+  iniciativa: { lugar: '#/plan/90', admin: true,
+    inicial: () => ({ nombre: '', porque: '', mide: '', limite: '', lleva: '', visible: 'Todo el equipo' }),
+    arma: (D, ctx, v) => ({ antes: 'Nueva', titulo: 'Iniciativa del plan', sub: 'Lo que Dirección quiere lograr y por qué. Sus tareas se piden después, desde la iniciativa.', principal: 'Crear iniciativa', bajo: 40, campos: camposIni(D, v, true) }),
+    guarda: (v) => ['admin/iniciativas', cuerpoIni(v)], luego: (v) => `#/plan/90/${encodeURIComponent(v.nombre.trim())}` },
+  iniciativa_editar: { lugar: '#/plan/90', admin: true,
+    inicial: (D, ctx) => { const x = iniDe(D, ctx.arg || '') || { nombre: '', r: null }, r = x.r || {}; return { nombre: x.nombre, porque: r.porque || '', mide: r.mide || '', limite: r.limite || '', lleva: r.lleva || '', visible: 'Todo el equipo' }; },
+    arma: (D, ctx, v) => { const x = iniDe(D, ctx.arg || ''); return { antes: 'Iniciativa', titulo: x ? esc(x.nombre) : 'Iniciativa', sub: x && !x.r ? 'Sus tareas ya existen; falta decir por qué importa y cómo se mide.' : 'Si le cambias el nombre, sus tareas lo siguen.', principal: 'Guardar', bajo: 40, campos: camposIni(D, v, x && !x.r) }; },
+    guarda: (v, D, ctx) => { const x = iniDe(D, ctx.arg || ''); return ['admin/iniciativas', { ...cuerpoIni(v), id: x && x.r ? x.r.id : undefined, de: x ? x.nombre : '' }]; },
+    luego: (v) => `#/plan/90/${encodeURIComponent(v.nombre.trim())}` },
   // The person's side of an ask (#/tareas/<id>): another date, with why; a question to whoever asked.
   pide_fecha: { lugar: '#/tareas',
     inicial: () => ({ cuando: 'En una semana', cuando_f: '', motivo: '' }),
@@ -304,23 +321,23 @@ export const FORMAS = {
     valida: (v, D, ctx) => (clienteDe(D, decodeURIComponent(ctx.arg || '')) ? {} : { nota: 'Ese cliente ya no debe nada.' }),
     guarda: (v, D, ctx) => ['cobros', { cliente: clienteDe(D, decodeURIComponent(ctx.arg || '')).cliente, nota: v.nota.trim(), promesa: v.promesa, monto: Number(String(v.monto).replace(/[^\d.]/g, '')) || '' }] },
   // ---------------- Plan: the commitments of the 90-day plan (only the owner changes them), the review's numbers, events, promotions ----------------
-  compromiso: { lugar: '#/plan/90', dueno: true, marco: 'e_p_f_compromiso', muestra: { persona: 'Dirección', fecha: '2026-12-31', etapa: 'Diciembre', visible: 'Solo yo' },
+  compromiso: { lugar: '#/plan/compromisos', dueno: true, marco: 'e_p_f_compromiso', muestra: { persona: 'Dirección', fecha: '2026-12-31', etapa: 'Diciembre', visible: 'Solo yo' },
     inicial: (D) => ({ persona: 'Dirección', fecha: '', titulo: '', medida: '', etapa: etapaPara(D.hoy, ''), visible: 'Solo yo' }),
     arma: (D) => ({ antes: 'Plan de 90 días', titulo: 'Nuevo compromiso', principal: 'Guardar', bajo: 40, campos: camposCompromiso(D, true) }),
     guarda: (v) => ['admin/plan', { persona: v.persona, fecha: v.fecha, titulo: v.titulo.trim(), medida: v.medida.trim(), etapa: v.etapa, visible: v.visible === 'Todo el equipo' ? 'si' : 'no' }],
-    luego: () => '#/plan/90' },
-  compromiso_editar: { lugar: '#/plan/90', dueno: true,
+    luego: () => '#/plan/compromisos' },
+  compromiso_editar: { lugar: '#/plan/compromisos', dueno: true,
     inicial: (D, ctx) => { const c = compromisoCtx(D, ctx) || {}; return { persona: c.persona || 'Dirección', fecha: c.fecha || '', titulo: c.titulo || '', medida: c.medida || '', etapa: c.etapa || '' }; },
     arma: (D, ctx) => ({ antes: 'Compromiso', titulo: 'Editar compromiso', principal: 'Guardar', bajo: 40, campos: camposCompromiso(D, false, compromisoCtx(D, ctx)) }),
     valida: (v, D, ctx) => (compromisoCtx(D, ctx) ? null : { titulo: 'Ese compromiso ya no está en el plan.' }),
     guarda: (v, D, ctx) => ['admin/plan', { id: compromisoCtx(D, ctx).id, persona: v.persona, fecha: v.fecha, titulo: v.titulo.trim(), medida: v.medida.trim(), etapa: v.etapa }] },
-  compromiso_fecha: { lugar: ['#/plan/90', '#/plan/lunes'], dueno: true,
+  compromiso_fecha: { lugar: ['#/plan/compromisos', '#/plan/lunes'], dueno: true,
     inicial: (D, ctx) => ({ fecha: (compromisoCtx(D, ctx) || {}).fecha || '' }),
     arma: (D, ctx) => { const c = compromisoCtx(D, ctx) || {}; return { antes: 'Cambiar fecha', titulo: esc(corta(c.titulo || 'Compromiso', 80)), sub: c.persona ? `De ${esc(c.persona)}${c.fecha ? `. Era para el ${fechaLarga(c.fecha).toLowerCase()}.` : '.'}` : '', principal: 'Guardar', bajo: 300,
       campos: [{ k: 'fecha', tipo: 'fecha', t: 'Para cuándo', min: D.hoy, hoy: D.hoy }] }; },
     valida: (v, D, ctx) => (compromisoCtx(D, ctx) ? null : { fecha: 'Ese compromiso ya no está en el plan.' }),
     guarda: (v, D, ctx) => { const c = compromisoCtx(D, ctx); return ['admin/plan', { id: c.id, persona: c.persona, titulo: c.titulo, medida: c.medida || '', etapa: etapaPara(v.fecha, c.etapa), fecha: v.fecha }]; } },
-  compromiso_hecho: { lugar: ['#/plan/90', '#/plan/lunes'], marco: 'e_p_f_compromiso_hecho', muestraCtx: { arg: '3' }, muestra: {},
+  compromiso_hecho: { lugar: ['#/plan/compromisos', '#/plan/lunes'], marco: 'e_p_f_compromiso_hecho', muestraCtx: { arg: '3' }, muestra: {},
     inicial: () => ({ nota: '' }),
     arma: (D, ctx) => { const c = compromisoCtx(D, ctx) || {};
       return { antes: 'Marcar como hecho', titulo: esc(c.titulo || 'Compromiso'), sub: `${esc(c.persona || '')}${c.fecha ? ` · para el ${cuandoCorto(D.hoy, c.fecha)}` : ''}.${c.medida ? ` Se mide: ${esc(c.medida.replace(/\.$/, ''))}.` : ''}`, principal: 'Marcar hecho', bajo: 300,

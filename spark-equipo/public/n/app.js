@@ -18,6 +18,7 @@ import { seguimiento, cobranza, comova, directorio } from './v-cuentas.js';
 import { mes as ventasMes, semanas as ventasSemanas, kpis as ventasKpis, efectividad as ventasEfect, confirmar as ventasConfirmar, viene as ventasViene } from './v-ventas.js';
 import { leads as prospLeads, zonas as prospZonas, distribuidores as prospDistrib } from './v-prospectos.js';
 import { lunes as planLunes, noventa as plan90, eventos as planEventos, estrategia as planEstrategia } from './v-plan.js';
+import { iniciativas as planIni } from './v-ini.js';
 import { materiales as recMateriales, donde as recDonde, premios as recPremios } from './v-recursos.js';
 import { ajustes } from './v-ajustes.js';
 import { inicio } from './v-inicio.js';
@@ -66,7 +67,7 @@ const LUGARES = {
   '#/ventas/mes': ['e_p_ventas', '', 'f_d_ventas'], '#/ventas/kpis': ['e_p_kpis', '', 'f_d_kpis'], '#/ventas/efectividad': ['e_p_efect', '', 'e_d_efect'],
   '#/ventas/semanas': ['e_p_semanas', '', 'f_d_semanas'], '#/ventas/confirmar': ['e_p_confirmar', '', 'e_d_confirmar'], '#/ventas/viene': ['f_p_viene', 'e_p_dir_viene', 'f_d_viene'],
   '#/prospectos/leads': ['e_p_dir_leads', '', 'f_d_leads'], '#/prospectos/zonas': ['e_p_zonas', 'e_p_dir_zonas', 'f_d_zonas'], '#/prospectos/distribuidores': ['e_p_distrib', '', 'f_d_distrib'],
-  '#/plan/lunes': ['e_p_dir_lunes', '', 'e_d_lunes'], '#/plan/90': ['e_p_dir_plan', '', 'f_d_plan'], '#/plan/eventos': ['e_p_eventos', '', 'f_d_eventos'],
+  '#/plan/lunes': ['e_p_dir_lunes', '', 'e_d_lunes'], '#/plan/90': ['h_p_plan', '', 'h_d_plan'], '#/plan/compromisos': ['e_p_dir_plan', '', 'f_d_plan'], '#/plan/eventos': ['e_p_eventos', '', 'f_d_eventos'],
   '#/plan/estrategia': ['e_p_estrategia', '', 'f_d_estrategia'],
   '#/recursos/materiales': ['f_p_recursos', '', 'e_d_recursos'], '#/recursos/donde': ['f_p_recursos', '', 'e_d_donde'], '#/recursos/premios': ['f_p_recursos', '', 'e_d_premios'],
   '#/ajustes': ['e_p_dir_ajustes', '', 'e_d_ajustes'],
@@ -74,7 +75,7 @@ const LUGARES = {
 const VIVAS = { '#/inicio': inicio, '#/tareas': tareas, '#/buzon': buzon, '#/cuentas/seguimiento': seguimiento, '#/cuentas/cobranza': cobranza, '#/cuentas/comova': comova, '#/cuentas/directorio': directorio,
   '#/ventas/mes': ventasMes, '#/ventas/semanas': ventasSemanas, '#/ventas/kpis': ventasKpis, '#/ventas/efectividad': ventasEfect, '#/ventas/confirmar': ventasConfirmar, '#/ventas/viene': ventasViene,
   '#/prospectos/leads': prospLeads, '#/prospectos/zonas': prospZonas, '#/prospectos/distribuidores': prospDistrib,
-  '#/plan/lunes': planLunes, '#/plan/90': plan90, '#/plan/eventos': planEventos, '#/plan/estrategia': planEstrategia,
+  '#/plan/lunes': planLunes, '#/plan/90': planIni, '#/plan/compromisos': plan90, '#/plan/eventos': planEventos, '#/plan/estrategia': planEstrategia,
   // the phone has one frame for the three pages of Recursos: the last of them here is where it leads (REAL), so Materiales goes last
   '#/recursos/premios': recPremios, '#/recursos/donde': recDonde, '#/recursos/materiales': recMateriales, '#/ajustes': ajustes };
 // A route as its place and what is open on it: '#/tareas/28' is the place '#/tareas' with 28 open.
@@ -172,15 +173,18 @@ async function toca(e) {
   // a live screen answers its own taps: true, it has to be painted again; false, it took the tap; nothing, the tap is the shell's
   if (viva) { const r = await viva.toca(e, est, esTel(), va, abreF); if (r === true) return pintaViva(viva); if (r === false) return; }
   const b = e.target.closest('button, a'); if (!b) return;
-  const etiqueta = b.getAttribute('aria-label') || '', texto = b.textContent.replace(/\s+/g, ' ').trim(), ir = (m) => { const a = m && (REAL[m.marco] || `#/ver/${m.marco}`); if (a && a !== location.hash && (viva || m.marco !== actual.marco)) location.hash = a; };
+  const etiqueta = b.getAttribute('aria-label') || '', texto = b.textContent.replace(/\s+/g, ' ').trim(), ir = (m, seccion) => { let a = m && (REAL[m.marco] || `#/ver/${m.marco}`);
+    // Plan opens on the 90-day plan (its initiatives); Dirección's commitments are reached from there
+    if (a && ((viva && a === '#/plan/compromisos') || (seccion && a.startsWith('#/plan/')))) a = '#/plan/90';
+    if (a && a !== location.hash && (viva || m.marco !== actual.marco)) location.hash = a; };
   if (etiqueta === 'Cerrar' || etiqueta === 'Cerrar sin guardar' || (b.tagName === 'A' && b.querySelector('path[d="M15 6l-6 6 6 6"]'))) return history.back();
-  if (b.closest('nav[aria-label="Secciones"], header nav')) return ir(aSeccion(MARCOS, yo, texto));
+  if (b.closest('nav[aria-label="Secciones"], header nav')) return ir(aSeccion(MARCOS, yo, texto), true);
   if (etiqueta === 'Más secciones') return ir(aHoja(MARCOS, yo, 'Más'));
   if (etiqueta === 'Buzón') return ir(aSeccion(MARCOS, yo, 'Buzón'));
   // the magnifier of the top bar: the Directorio's search, which finds an account, a person, a phone or a city
   if ((etiqueta === 'Buscar cuenta' || etiqueta === 'Buscar cuenta o material') && viva) { buscar = true; if (location.hash === '#/cuentas/directorio') { pinta(); } else location.hash = '#/cuentas/directorio'; return; }
   if (etiqueta === 'Registrar' || (b.closest('header') && texto === 'Registrar')) return viva ? abreF('registrar') : ir(aHoja(MARCOS, yo, 'Registrar'));
-  if (b.closest('[role="dialog"]')) return ir(enHoja(MARCOS, yo, texto));
+  if (b.closest('[role="dialog"]')) return ir(enHoja(MARCOS, yo, texto), true);
   if (b.closest('nav')) return ir(aPestana(MARCOS, yo, texto));
   if (b.tagName === 'BUTTON' && !b.hasAttribute('aria-pressed') && b.parentElement.querySelector(':scope > [aria-pressed="true"]')) return ir(aEleccion(MARCOS, yo, texto));
 }

@@ -1,6 +1,6 @@
 # Every app screen drawn on the canvas, by frame name: f_ is the approved Final round, e_ the stage 0 round that completes
 # it (an e_ frame replaces the f_ frame of the same screen). _p_ frames are the phone, _d_ frames the computer.
-import fp2, fd2, fd, fe, fq, fc, ff, fs, fv, fw, fx, fy, fz, fr, fa, fg
+import fp2, fd2, fd, fe, fq, fc, ff, fs, fv, fw, fx, fy, fz, fr, fa, fg, fh
 
 PHONES = {
     'f_p_inicio': lambda: fp2.inicio(), 'f_p_inicio_ok': lambda: fp2.inicio(clear=True), 'f_p_menu': lambda: fp2.menu(),
@@ -25,6 +25,7 @@ PHONES = {
     # round of 16 Dec (g_): Lo que pide Dirección
     'g_p_inicio': lambda: fg.inicio_pide_tel(fg.INICIO_PIDE_TEL), 'g_p_pedido': lambda: fg.pedido_hoja(fg.PEDIDO_HOJA), 'g_p_orden': lambda: fg.orden_hoja(fg.ORDEN_HOJA),
     'g_p_dir_inicio': fg.g_p_dir_inicio, 'g_p_tarea_dir': fg.g_p_tarea_dir, 'g_p_buzon': fg.g_p_buzon,
+    'h_p_plan': fh.h_p_plan, 'h_p_ini': fh.h_p_ini,
 }
 DESKS = {
     'f_d_inicio': fd2.inicio, 'f_d_tareas': lambda: fv.tareas_comp(), 'f_d_seg': lambda: fv.seguimiento_comp(), 'f_d_comova': fd2.como_va, 'f_d_directorio': lambda: fw.directorio_comp(),
@@ -38,6 +39,7 @@ DESKS = {
     'f_d_viene_emb': lambda: fx.viene_comp(fx.VIENE_EMB_COMP), 'f_d_viene': lambda: fx.viene_comp(), 'f_d_lunes': fd2.lunes, 'f_d_plan': lambda: fz.plan_comp(), 'f_d_eventos': lambda: fz.eventos_comp(), 'f_d_estrategia': lambda: fz.estrategia_comp(),
     # round of 16 Dec (g_): Lo que pide Dirección
     'g_d_inicio': fg.g_d_inicio, 'g_d_tarea': fg.g_d_tarea, 'g_d_tarea_rep': fg.g_d_tarea_rep, 'g_d_buzon': fg.g_d_buzon,
+    'h_d_plan': fh.h_d_plan,
 }
 
 # What the live app calls and no frame draws: kept, like the frames, when the kit becomes JavaScript.

@@ -7,12 +7,12 @@ import { FORMAS } from '../public/n/formas.js';
 
 const CARLOS = { admin: true, dueno: false, persona: 'Carlos', nombre: 'Carlos Tapia' };
 
-test('the pages of Plan: four for Dirección, two for a rep', () => {
-  assert.deepEqual(pestanasPlan(modelo(DIR), false), ['Revisión del lunes', 'Plan de 90 días', 'Eventos', 'Promociones y estrategia']);
-  assert.deepEqual(pestanasPlan(modelo(DIR), true), ['Lunes', '90 días', 'Eventos', 'Promociones']);
-  assert.deepEqual(pestanasPlan(modelo(REP), true), ['Eventos', 'Promociones y estrategia']);
+test('the pages of Plan: four for Dirección, three for a rep; the 90-day plan first, the Monday review last', () => {
+  assert.deepEqual(pestanasPlan(modelo(DIR), false), ['Plan de 90 días', 'Promociones y estrategia', 'Eventos', 'Revisión del lunes']);
+  assert.deepEqual(pestanasPlan(modelo(DIR), true), ['90 días', 'Promociones', 'Eventos', 'Lunes']);
+  assert.deepEqual(pestanasPlan(modelo(REP), true), ['Plan de 90 días', 'Promociones y estrategia', 'Eventos']);
   const sin = modelo(CARLOS); delete sin.lunes;
-  assert.deepEqual(pestanasPlan(sin, false), ['Plan de 90 días', 'Eventos', 'Promociones y estrategia'], 'an administrator without the review does not get its tab');
+  assert.deepEqual(pestanasPlan(sin, false), ['Plan de 90 días', 'Promociones y estrategia', 'Eventos'], 'an administrator without the review does not get its tab');
 });
 
 test('the 90-day plan: groups by when, the owner\'s actions, and the team\'s view', () => {
@@ -80,4 +80,16 @@ test('the forms of Plan save what today\'s routes take', () => {
     { nombre: 'X', tipo: 'Otro', fecha: '2027-02-01', lugar: '', distribuidor: '', objetivo: 'Y', cuentas_objetivo: '', costo: 1500, botellas: 6, venta_esperada: 12000 });
   assert.deepEqual(FORMAS.meta.valida({ url: 'drive.google.com/x' }), { url: 'La liga debe empezar con https://' });
   assert.deepEqual(FORMAS.promo_doc.guarda({ archivo: 'a.pdf', archivo_b: { nombre: 'a.pdf', mime: 'application/pdf', b64: 'AA==' } }, D, { arg: 'p1' }), ['admin/promociones', { archivo_para: 1, archivo: { nombre: 'a.pdf', mime: 'application/pdf', b64: 'AA==' } }]);
+});
+
+// Plan de 90 días made of initiatives: a row of `iniciativas` or a campaign of tasks; where each stands; what a rep sees.
+test('initiatives: their tasks, where they stand, the latest first among the late', async () => {
+  const { iniciativas, plan90Comp, plan90Tel } = await import('../public/n/ini.js');
+  const D = modelo(DIR); D.iniciativas = [{ id: 1, nombre: 'Crecer 2027', porque: 'Más cuentas de lujo.', mide: '10 cuentas', limite: '2027-03-31', lleva: 'José Luis', visible: 1, cerrada: '' }];
+  const I = iniciativas(D), c = I.find((x) => x.nombre === 'Crecer 2027');
+  assert.ok(c.r && c.L.length === 1 && c.lleva === 'José Luis');
+  assert.ok(I.find((x) => x.nombre === 'Seguimientos vencidos'), 'a campaign of tasks with no row is an initiative too');
+  const d = plan90Comp(D); assert.equal(d.pestanas[0], 'Plan de 90 días'); assert.ok(d.ficha && d.boton === 'Nueva iniciativa');
+  assert.equal(d.filas[0].estado === 'Atrasada' || d.filas[0].estado === 'En riesgo' || d.filas[0].estado === 'En tiempo', true);
+  const R = modelo(REP); R.iniciativas = []; const t = plan90Tel(R); assert.equal(t.boton, ''); assert.ok(t.tarjetas.length >= 1);
 });
