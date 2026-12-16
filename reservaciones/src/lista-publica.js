@@ -25,14 +25,16 @@ const tabDeEstado = (e) => (e === 'descartado' ? 'ignoradas' : CERRADO.has(e) ? 
 const PRIO_TXT = { alta: 'Urgente', media: 'Normal', baja: 'Baja' };
 const CANAL_TXT = { chat: 'Chats', correo: 'Correo', manual: 'Agregadas a mano' };
 
-/** A filter as it travels in a link: "eventos", or "eventos~correo~alta~luis~vinos" (tag, channel, priority, person, team;
- *  any part may be empty; "todo" = every tag). A team link ("todo~~~~eventos") opens every tag that team covers. */
+/** A filter as it travels in a link: "eventos", or "eventos-correo-alta-luis-vinos" (tag, channel, priority, person, team;
+ *  any part may be empty; "todo" = every tag). A team link ("todo----eventos") opens every tag that team covers.
+ *  Links made before 16 Dec 2026 used "~", which WhatsApp and chat apps read as strikethrough and cut the link at:
+ *  they are still read. */
 export function filtroDe(texto) {
-  const [area = 'todo', canal = '', prio = '', persona = '', equipo = ''] = String(texto || '').split('~');
+  const [area = 'todo', canal = '', prio = '', persona = '', equipo = ''] = String(texto || '').split(/[~-]/);
   if (!(area === 'todo' || AREAS.includes(area)) || !['', 'chat', 'correo', 'manual'].includes(canal) || !(prio === '' || PRIORIDADES.includes(prio)) || !(persona === '' || persona in EQUIPO) || !(equipo === '' || equipo in EQUIPOS)) return null;
   return { area, canal, prio, persona, equipo };
 }
-const textoFiltro = ({ area = 'todo', canal = '', prio = '', persona = '', equipo = '' }) => [area, canal, prio, persona, equipo].join('~').replace(/~+$/, '');
+const textoFiltro = ({ area = 'todo', canal = '', prio = '', persona = '', equipo = '' }) => [area, canal, prio, persona, equipo].join('-').replace(/-+$/, '');
 const tituloFiltro = (f) => (f.equipo ? EQUIPOS[f.equipo].nombre : [f.persona ? `Lista de ${EQUIPO[f.persona]}` : '', f.area === 'todo' ? (f.canal || f.prio || f.persona ? '' : AREA_TXT.todo) : AREA_TXT[f.area], CANAL_TXT[f.canal], f.prio ? `${PRIO_TXT[f.prio]}s` : ''].filter(Boolean).join(' · ') || AREA_TXT.todo);
 /** The tags a filter covers: one tag, a team's tags, or all of them (null). */
 const areasDe = (f) => (f.equipo ? EQUIPOS[f.equipo].areas : f.area === 'todo' ? null : [f.area]);

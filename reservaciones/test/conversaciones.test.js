@@ -174,7 +174,10 @@ test('a filtered link (tag + channel + priority) shows and changes only what is 
   await d1.prepare("UPDATE conversaciones SET calificada=1, seguimiento=1, area='eventos', pregunta='Boda', prioridad=CASE id WHEN 'cb:a' THEN 'alta' ELSE 'media' END, canal=CASE id WHEN 'cb:c' THEN 'correo' ELSE 'chat' END").run();
   const liga = await ligaFiltro(env, 'https://x', { area: 'eventos', canal: 'chat', prio: 'alta' }, AHORA);
   const t = liga.split('/s/')[1];
-  assert.match(t, /^eventos~chat~alta\./);
+  assert.match(t, /^eventos-chat-alta\./);                                       // no "~": chat apps strike it through and cut the link
+  // a link made before, with "~", still opens the same list
+  const { firmarLista } = await import('../src/lista-publica.js'), viejo = await firmarLista(env, 'eventos~chat~alta', AHORA);
+  assert.match(await (await listaPublica(new Request(`https://x/s/${viejo}`), env, viejo, AHORA)).text(), /cb:a/);
   assert.equal(await ligaFiltro(env, 'https://x', { area: 'inventado' }, AHORA), '');
   const html = await (await listaPublica(new Request(liga), env, t, AHORA)).text();
   assert.match(html, /cb:a/); assert.doesNotMatch(html, /cb:b|cb:c/); assert.match(html, /Eventos · Chats · Urgentes/);
