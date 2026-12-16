@@ -2842,7 +2842,7 @@ ${kpis()}
   var horasDia = (T6) => {
     const xs = porHora4, max = Math.max(1, ...xs), k = xs.indexOf(Math.max(...xs));
     return `<div role="img" aria-label="Venta por hora.${horaFuerte ? ` La hora m\xE1s fuerte: ${horaFuerte}, ${pesos(maxPorHora3)}` : ""}" style="flex: 1 1 auto; min-height: 240px; display: flex; flex-direction: column; gap: 6px">
-  <div style="flex: 1 1 auto; display: flex; align-items: stretch; gap: 10px; border-bottom: 1px solid ${T6.raya2}">${xs.map((v, i) => `<div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px"><span class="sm tab${i === k && v ? " neg" : " mut"}" style="white-space: nowrap">${v ? mil2(v) : ""}</span><span style="width: 100%; max-width: 56px; height: ${(v / max * 100).toFixed(1)}%; min-height: ${v ? 3 : 0}px; border-radius: 4px 4px 0 0; background: ${i === k ? T6.s[4] : T6.dato}"></span></div>`).join("")}</div>
+  <div style="flex: 1 1 auto; display: flex; align-items: stretch; gap: 10px; border-bottom: 1px solid ${T6.raya2}">${xs.map((v, i) => `<div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px"><span class="sm tab${i === k && v ? " neg" : " mut"}" style="white-space: nowrap">${v ? v < 1e3 ? pesos(v) : mil2(v) : ""}</span><span style="width: 100%; max-width: 56px; height: ${(v / max * 100).toFixed(1)}%; min-height: ${v ? 3 : 0}px; border-radius: 4px 4px 0 0; background: ${i === k ? T6.s[4] : T6.dato}"></span></div>`).join("")}</div>
   <div style="display: flex; gap: 10px">${HORAS3.map((h2) => `<span class="sm mut tab" style="flex: 1 1 0; text-align: center">${h2}:00</span>`).join("")}</div>
 </div>`;
   };
