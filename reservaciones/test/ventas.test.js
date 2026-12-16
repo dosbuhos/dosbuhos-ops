@@ -60,9 +60,10 @@ test('the week so far: net of IVA, guests from dine-in checks only, tickets, and
   // beside the day's sales: who came (6 at tables, 4 of them booked; the no-show is nobody) and the weather, which is
   // the forecast service's and null when it does not answer
   const { clima: tiempo, ...sabado } = v.serie[5];
-  assert.deepEqual(sabado, { fecha: '2026-11-21', futuro: false, neto: 1000000, cuentas: 4, comensales: 6, anterior: 200000, anio: 400000, vinieron: { total: 6, conReserva: 4, sinReserva: 2 } });
+  // comparable: the day without its private event (500,000 of the 1,000,000), what a year back is compared with
+  assert.deepEqual(sabado, { fecha: '2026-11-21', futuro: false, neto: 1000000, comparable: 500000, cuentas: 4, comensales: 6, anterior: 200000, anio: 400000, vinieron: { total: 6, conReserva: 4, sinReserva: 2 } });
   assert.equal(tiempo === null || typeof tiempo.max === 'number', true); assert.equal(v.serie[0].vinieron, null);
-  assert.deepEqual({ neto: v.serie[0].neto, anio: v.serie[0].anio }, { neto: 0, anio: 0 });                 // Monday: recorded and closed, a zero and not a gap
+  assert.deepEqual({ neto: v.serie[0].neto, comparable: v.serie[0].comparable, anio: v.serie[0].anio }, { neto: 0, comparable: 0, anio: 0 });                 // Monday: recorded and closed, a zero and not a gap
 });
 
 test('compared with the week before and, without private events, with the same weekdays a year earlier', async () => {
