@@ -173,14 +173,20 @@ const masCerradas = PEST === 'Todas' && !V.resolver && V.conteos.cerradas > vCer
 const pieBandeja = [V.tito.solo ? [IC.chat(17), `Tito resolvió solo otros ${V.tito.solo} chats ${V.periodo}. Están en la página Tito.`] : null, V.otrosCorreos ? [IC.correo(17), `Otros ${cuantas(V.otrosCorreos, 'correo no pedía', 'correos no pedían')} respuesta: avisos, facturas y publicidad.`] : null].filter(Boolean);
 const panelVacio = `<div class="fi"><p class="zf-q">Elige una conversación de la lista para ver qué pidió, quién la tiene y en qué quedó.</p></div>`;
 
+// One filter row for the list (Eric, 16 Dec 2026: the tabs, two rows of team chips and Por resolver in the panel were a
+// mess). The states are tabs, Por resolver first with its count in red; the team and the order are two lists at the end
+// of the same row.
+const selF = (aria, ops, on) => `<select aria-label="${aria}" style="width: auto; flex: none; font: 600 14px/1.2 Archivo, system-ui, sans-serif; min-height: 40px; padding: 0 34px 0 14px; border: 1px solid #c9c2b2; border-radius: 999px; background: #fdfcf9; color: #1c1a18; cursor: pointer">${ops.map(([v, t]) => `<option value="${v}"${v === on ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+const filtrosBandeja = `<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; border-bottom: 1px solid ${C.raya || '#dcd6c8'}">
+      <nav class="tabs" aria-label="Estado" style="border-bottom: 0">${[['Por resolver', V.porResolver.n], ['Todas', V.conteos.todas], ['Por atender', V.conteos.atender], ['En contacto', V.conteos.contacto], ['Cerradas', V.conteos.cerradas]].map(([t, n]) => { const on = V.resolver && !V.grupoResolver ? t === 'Por resolver' : !V.resolver && t === PEST;
+        return `<a class="tab-a${on ? ' tab-on' : ''}" href="#${esc(t)}"${on ? ' aria-current="true"' : ''}>${t}${n == null ? '' : t === 'Por resolver' ? (n ? `<span class="hb-n tab">${n}</span>` : '') : `<span class="tab-n">${n}</span>`}</a>`; }).join('')}</nav>
+      <div role="group" aria-label="Filtros" style="display: flex; gap: 8px; align-items: center">${selF('Equipo', [['', 'Todos los equipos'], ...V.equipos.map(([k, n]) => [k, `${(EQ[k] || EQ.otros)[0]} (${n})`])], V.equipo)}${V.resolver ? '' : selF('Orden de la lista', [['nuevas', 'Nuevas primero'], ['antiguas', 'Antiguas primero']], V.orden || 'nuevas')}</div>
+    </div>`;
 const cuerpoBandeja = `<main class="cuerpo" style="padding-bottom: 48px">
 <div class="dos" style="gap: 32px 36px">
   <section class="libro" aria-label="Conversaciones">
-    <div class="libro-c">
-      <h2 class="h2 bodoni bodoni-t libro-t hb-tit">Conversaciones</h2>
-      ${tabs([['Todas', V.conteos.todas], ['Por atender', V.conteos.atender], ['En contacto', V.conteos.contacto], ['Cerradas', V.conteos.cerradas]], V.resolver ? '' : PEST)}
-    </div>
-      ${chips(V.equipos.map(([k, n]) => [(EQ[k] || EQ.otros)[1], (EQ[k] || EQ.otros)[0], n]), 'Filtrar por equipo')}
+    <h2 class="h2 bodoni bodoni-t libro-t hb-tit">Conversaciones</h2>
+    ${filtrosBandeja}
     <div class="caja"><div class="lista" role="list" style="min-width: 860px">
       <div class="l-cab hb-f" aria-hidden="true">${['Llegó', 'Quién', 'Qué quiere', 'Tema', 'La tiene', 'Valor', 'Etapa', ''].map((t, k) => `<div class="l-c m${k}">${t}</div>`).join('')}</div>
 ${grupos.map(([t, n, xs], i) => `      <h3 class="grupo"${i ? '' : ' style="padding-top: 16px"'}>${t}<span class="grupo-n">${n}</span></h3>
@@ -192,7 +198,7 @@ ${pieBandeja.map(([i, t]) => `      <div class="pie-f"><span class="c-oi">${i}</
     </div>` : ''}
   </section>
 
-  ${panel(SEL ? `Conversación con ${esc(SEL.nombre)}` : 'Conversación', [['Conversación'], ['Por resolver', V.porResolver.n]], lin(SEL ? tarjetaConv(SEL) : panelVacio))}
+  ${panel(SEL ? `Conversación con ${esc(SEL.nombre)}` : 'Conversación', [['Conversación']], lin(SEL ? tarjetaConv(SEL) : panelVacio))}
 </div>
 </main>`;
 

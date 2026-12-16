@@ -272,15 +272,11 @@ svg { flex: none; }
 <main class="cuerpo" style="padding-bottom: 48px">
 <div class="dos" style="gap: 32px 36px">
   <section class="libro" aria-label="Conversaciones">
-    <div class="libro-c">
-      <h2 class="h2 bodoni bodoni-t libro-t hb-tit">Conversaciones</h2>
-      <nav class="tabs" aria-label="Estado"><a class="tab-a tab-on" href="#Todas" aria-current="true">Todas<span class="tab-n">26</span></a><a class="tab-a" href="#Por atender">Por atender<span class="tab-n">3</span></a><a class="tab-a" href="#En contacto">En contacto<span class="tab-n">9</span></a><a class="tab-a" href="#Cerradas">Cerradas<span class="tab-n">14</span></a></nav>
+    <h2 class="h2 bodoni bodoni-t libro-t hb-tit">Conversaciones</h2>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; border-bottom: 1px solid #e4e0d5">
+      <nav class="tabs" aria-label="Estado" style="border-bottom: 0"><a class="tab-a" href="#Por resolver">Por resolver<span class="hb-n tab">4</span></a><a class="tab-a tab-on" href="#Todas" aria-current="true">Todas<span class="tab-n">26</span></a><a class="tab-a" href="#Por atender">Por atender<span class="tab-n">3</span></a><a class="tab-a" href="#En contacto">En contacto<span class="tab-n">9</span></a><a class="tab-a" href="#Cerradas">Cerradas<span class="tab-n">14</span></a></nav>
+      <div role="group" aria-label="Filtros" style="display: flex; gap: 8px; align-items: center"><select aria-label="Equipo" style="width: auto; flex: none; font: 600 14px/1.2 Archivo, system-ui, sans-serif; min-height: 40px; padding: 0 34px 0 14px; border: 1px solid #c9c2b2; border-radius: 999px; background: #fdfcf9; color: #1c1a18; cursor: pointer"><option value="" selected>Todos los equipos</option><option value="eventos">Eventos (4)</option><option value="visitas">Visitas y operadores (3)</option><option value="reservas">Reservas (2)</option><option value="vinos">Vino y mayoreo (2)</option><option value="prensa">Marketing y prensa (1)</option></select><select aria-label="Orden de la lista" style="width: auto; flex: none; font: 600 14px/1.2 Archivo, system-ui, sans-serif; min-height: 40px; padding: 0 34px 0 14px; border: 1px solid #c9c2b2; border-radius: 999px; background: #fdfcf9; color: #1c1a18; cursor: pointer"><option value="nuevas" selected>Nuevas primero</option><option value="antiguas">Antiguas primero</option></select></div>
     </div>
-      <div class="tipos" role="group" aria-label="Filtrar por equipo"><button class="tipo" type="button"><span class="sw" style="background: #b8583c"></span><span class="tipo-n">Eventos</span><span class="tipo-v tab">4</span></button>
-      <button class="tipo" type="button"><span class="sw" style="background: #7d5a9c"></span><span class="tipo-n">Visitas y operadores</span><span class="tipo-v tab">3</span></button>
-      <button class="tipo" type="button"><span class="sw" style="background: #008c99"></span><span class="tipo-n">Reservas</span><span class="tipo-v tab">2</span></button>
-      <button class="tipo" type="button"><span class="sw" style="background: #bd8312"></span><span class="tipo-n">Vino y mayoreo</span><span class="tipo-v tab">2</span></button>
-      <button class="tipo" type="button"><span class="sw" style="background: #8a8377"></span><span class="tipo-n">Marketing y prensa</span><span class="tipo-v tab">1</span></button></div>
     <div class="caja"><div class="lista" role="list" style="min-width: 860px">
       <div class="l-cab hb-f" aria-hidden="true"><div class="l-c m0">Llegó</div><div class="l-c m1">Quién</div><div class="l-c m2">Qué quiere</div><div class="l-c m3">Tema</div><div class="l-c m4">La tiene</div><div class="l-c m5">Valor</div><div class="l-c m6">Etapa</div><div class="l-c m7"></div></div>
       <h3 class="grupo" style="padding-top: 16px">Por atender<span class="grupo-n">3 personas esperan la primera respuesta</span></h3>
@@ -455,7 +451,7 @@ svg { flex: none; }
   </section>
 
   <aside class="hb-panel" aria-label="Conversación con Lucía Herrera">
-    <nav class="hb-pt" aria-label="Qué muestra el panel"><a class="tab-a tab-on" href="#Conversación" aria-current="true">Conversación</a><a class="tab-a" href="#Por resolver">Por resolver<span class="hb-n tab">4</span></a></nav>
+    <nav class="hb-pt" aria-label="Qué muestra el panel"><a class="tab-a tab-on" href="#Conversación" aria-current="true">Conversación</a></nav>
     <div><div style="display: flex; flex-direction: column; gap: 16px; overflow-wrap: break-word;">
   <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;"><span style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;"><span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 20px; line-height: 1.2;">Jue 17</span><span style="font-size: 13px; line-height: 1.4; color: #69635a;">18:05, por Instagram</span></span><span style="display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 6px; border-radius: 6px; font-size: 13px; font-weight: 650; white-space: nowrap; color: #a3301e; background: #f7e4df;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"></path></svg>Sin respuesta</span></div>
   <h2 style="font-family: 'Bodoni Moda', 'Bodoni 72', Didot, serif; font-weight: 500; font-variation-settings: 'opsz' 28; letter-spacing: -0.005em; font-size: 30px; line-height: 1.08; margin-top: -8px;">Lucía Herrera</h2>

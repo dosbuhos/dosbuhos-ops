@@ -475,7 +475,7 @@ async function mensajes(resto, calla) {
  *  who is using it, asked once on this phone. */
 function arreglarLista() {
   document.title = `${LISTA.titulo} · Pulso`;
-  quitar(app.querySelectorAll('nav[aria-label="Secciones"], [role="group"][aria-label="Filtrar por equipo"]'));
+  quitar(app.querySelectorAll('nav[aria-label="Secciones"], [role="group"][aria-label="Filtrar por equipo"], #app select[aria-label="Equipo"]'));
   for (const a of app.querySelectorAll('nav[aria-label="Vistas"] a, [role="group"][aria-label="Qué ver"] a, [role="group"][aria-label="Qué ver"] button')) if (/^(Equipos|Tito)/.test(a.textContent.trim())) a.remove();
   // the list's name where the page's own name goes (the title stays the period, with its list of periods)
   for (const a of app.querySelectorAll('nav[aria-label="Vistas"] a, [role="group"][aria-label="Qué ver"] a, [role="group"][aria-label="Qué ver"] button')) if (/^Bandeja/.test(a.textContent.trim())) a.textContent = LISTA.titulo;
@@ -521,7 +521,11 @@ function arreglarMensajes({ ETAPAS_C, PERSONAS_C }) {
   for (const b of app.querySelectorAll('[role="group"][aria-label="Abiertas por equipo"] button[data-eq]')) { const on = b.dataset.eq === estado.equipo;
     b.setAttribute('aria-pressed', String(on)); if (on) { b.style.textDecoration = 'underline'; b.style.textUnderlineOffset = '4px'; b.style.fontWeight = '700'; } }
   const lugar = app.querySelector('[role="group"][aria-label="Filtrar por equipo"]') || ([...app.querySelectorAll('main button')].find((b) => /Agregar un cliente/.test(b.textContent)) || {}).parentElement;
-  if (lugar && !estado.resolver) { const s = document.createElement('select'); s.setAttribute('aria-label', 'Orden de la lista');
+  // the filter row's two lists (computer): the team and the order
+  const selEq = app.querySelector('#app select[aria-label="Equipo"]'), selOr = app.querySelector('#app select[aria-label="Orden de la lista"]');
+  if (selEq) { selEq.value = estado.equipo || ''; selEq.addEventListener('change', () => ir(rutaMensajes({ equipo: selEq.value, sel: '' }))); }
+  if (selOr) { selOr.value = estado.antiguas ? 'antiguas' : 'nuevas'; selOr.addEventListener('change', () => ir(rutaMensajes({ antiguas: selOr.value === 'antiguas' }))); }
+  if (lugar && !estado.resolver && !selOr) { const s = document.createElement('select'); s.setAttribute('aria-label', 'Orden de la lista');
     s.innerHTML = `<option value="">Nuevas primero</option><option value="antiguas"${estado.antiguas ? ' selected' : ''}>Antiguas primero</option>`;
     s.style.cssText = 'font: 600 14px/1.2 Archivo, system-ui, sans-serif; min-height: 44px; padding: 0 12px; border: 1px solid #c9c2b2; border-radius: 999px; background: #fdfcf9; color: #1c1a18; cursor: pointer; margin-left: auto';
     if (lugar.getAttribute('role') === 'group') { lugar.style.flexWrap = 'wrap'; lugar.append(s); } else { lugar.style.flexWrap = 'wrap'; lugar.style.gap = '8px'; s.style.marginLeft = '0'; s.style.minWidth = '0'; lugar.prepend(s); }
@@ -603,6 +607,7 @@ function tocarMensajes(e) {
   if (a && (deNav === 'Vistas' || a.closest('[role="group"][aria-label="Qué ver"]'))) { if (sinN === 'Equipos') location.href = `${ANTES}#c/${estado.dias}/equipos`; else if (sinN === 'Tito') location.href = `${ANTES}#c/${estado.dias}/tito`; else ir(rutaMensajes({ resolver: false, pestana: '', sel: '' })); return; }
   if (a && /^Agregar un cliente$/.test(texto)) { location.href = `${ANTES}#c/${estado.dias}`; return; }
   // the tabs, "Ver las N cerradas", the phone's folded closed ones, and what needs a person
+  if (a && deNav === 'Estado' && sinN === 'Por resolver') { ir(rutaMensajes({ resolver: true, enfria: false, pestana: '', sel: '' })); return; }
   if (a && (deNav === 'Estado' || deNav === 'Etapa')) { ir(rutaMensajes({ pestana: PESTANA_C[sinN] ?? '', resolver: false, enfria: false, sel: '' })); return; }
   if (a && (/^Ver las \d+ cerradas$/.test(texto) || (a.localName === 'button' && /^Cerradas/.test(texto)))) { ir(rutaMensajes({ pestana: 'cerradas', resolver: false, enfria: false, sel: '' })); return; }
   if (a && href === '#enfriando' && estado.tipo === 'mensajes') { bajarALista = true; ir(rutaMensajes({ enfria: true, resolver: false, pestana: '', sel: '' })); return; }

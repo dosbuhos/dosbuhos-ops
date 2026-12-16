@@ -5200,14 +5200,19 @@ ${linT2(navTel("resenas"))}
   var masCerradas = PEST === "Todas" && !CV.resolver && CV.conteos.cerradas > vCerradas.length;
   var pieBandeja = [CV.tito.solo ? [IC.chat(17), `Tito resolvi\xF3 solo otros ${CV.tito.solo} chats ${CV.periodo}. Est\xE1n en la p\xE1gina Tito.`] : null, CV.otrosCorreos ? [IC.correo(17), `Otros ${cuantas2(CV.otrosCorreos, "correo no ped\xEDa", "correos no ped\xEDan")} respuesta: avisos, facturas y publicidad.`] : null].filter(Boolean);
   var panelVacio = `<div class="fi"><p class="zf-q">Elige una conversaci\xF3n de la lista para ver qu\xE9 pidi\xF3, qui\xE9n la tiene y en qu\xE9 qued\xF3.</p></div>`;
+  var selF = (aria, ops, on) => `<select aria-label="${aria}" style="width: auto; flex: none; font: 600 14px/1.2 Archivo, system-ui, sans-serif; min-height: 40px; padding: 0 34px 0 14px; border: 1px solid #c9c2b2; border-radius: 999px; background: #fdfcf9; color: #1c1a18; cursor: pointer">${ops.map(([v, t]) => `<option value="${v}"${v === on ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+  var filtrosBandeja = `<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; border-bottom: 1px solid ${C.raya || "#dcd6c8"}">
+      <nav class="tabs" aria-label="Estado" style="border-bottom: 0">${[["Por resolver", CV.porResolver.n], ["Todas", CV.conteos.todas], ["Por atender", CV.conteos.atender], ["En contacto", CV.conteos.contacto], ["Cerradas", CV.conteos.cerradas]].map(([t, n]) => {
+    const on = CV.resolver && !CV.grupoResolver ? t === "Por resolver" : !CV.resolver && t === PEST;
+    return `<a class="tab-a${on ? " tab-on" : ""}" href="#${esc2(t)}"${on ? ' aria-current="true"' : ""}>${t}${n == null ? "" : t === "Por resolver" ? n ? `<span class="hb-n tab">${n}</span>` : "" : `<span class="tab-n">${n}</span>`}</a>`;
+  }).join("")}</nav>
+      <div role="group" aria-label="Filtros" style="display: flex; gap: 8px; align-items: center">${selF("Equipo", [["", "Todos los equipos"], ...CV.equipos.map(([k, n]) => [k, `${(EQ[k] || EQ.otros)[0]} (${n})`])], CV.equipo)}${CV.resolver ? "" : selF("Orden de la lista", [["nuevas", "Nuevas primero"], ["antiguas", "Antiguas primero"]], CV.orden || "nuevas")}</div>
+    </div>`;
   var cuerpoBandeja = `<main class="cuerpo" style="padding-bottom: 48px">
 <div class="dos" style="gap: 32px 36px">
   <section class="libro" aria-label="Conversaciones">
-    <div class="libro-c">
-      <h2 class="h2 bodoni bodoni-t libro-t hb-tit">Conversaciones</h2>
-      ${tabs([["Todas", CV.conteos.todas], ["Por atender", CV.conteos.atender], ["En contacto", CV.conteos.contacto], ["Cerradas", CV.conteos.cerradas]], CV.resolver ? "" : PEST)}
-    </div>
-      ${chips(CV.equipos.map(([k, n]) => [(EQ[k] || EQ.otros)[1], (EQ[k] || EQ.otros)[0], n]), "Filtrar por equipo")}
+    <h2 class="h2 bodoni bodoni-t libro-t hb-tit">Conversaciones</h2>
+    ${filtrosBandeja}
     <div class="caja"><div class="lista" role="list" style="min-width: 860px">
       <div class="l-cab hb-f" aria-hidden="true">${["Lleg\xF3", "Qui\xE9n", "Qu\xE9 quiere", "Tema", "La tiene", "Valor", "Etapa", ""].map((t, k) => `<div class="l-c m${k}">${t}</div>`).join("")}</div>
 ${grupos.map(([t, n, xs], i) => `      <h3 class="grupo"${i ? "" : ' style="padding-top: 16px"'}>${t}<span class="grupo-n">${n}</span></h3>
@@ -5219,7 +5224,7 @@ ${pieBandeja.map(([i, t]) => `      <div class="pie-f"><span class="c-oi">${i}</
     </div>` : ""}
   </section>
 
-  ${panel(SEL ? `Conversaci\xF3n con ${esc2(SEL.nombre)}` : "Conversaci\xF3n", [["Conversaci\xF3n"], ["Por resolver", CV.porResolver.n]], lin(SEL ? tarjetaConv(SEL) : panelVacio))}
+  ${panel(SEL ? `Conversaci\xF3n con ${esc2(SEL.nombre)}` : "Conversaci\xF3n", [["Conversaci\xF3n"]], lin(SEL ? tarjetaConv(SEL) : panelVacio))}
 </div>
 </main>`;
   var EQS = [["eventos", 1, "2 d\xEDas", 3, 1174e3, 16e4, 425e3, "26 h"], ["visitas", 1, "hoy", 2, 73400, 7850, 0, "3 h"], ["vinos", 1, "hoy", 1, 31200, 0, 0, "9 h"], ["reservas", 0, "", 2, 13800, 11200, 0, "2 h"], ["prensa", 0, "", 1, 0, 0, 0, "5 h"], ["otros", 0, "", 0, 0, 0, 0, "4 h"], ["proveedores", 0, "", 0, 0, 0, 0, "1 d\xEDa"]];
