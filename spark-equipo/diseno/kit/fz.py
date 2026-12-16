@@ -428,7 +428,7 @@ def lunes_comp(d=LUNES_COMP):
                          f'<span style="width: 22px; height: 22px; border-radius: 50%; border: 2px solid {ACC if alta else "#8d877b"}; flex: none; margin-top: 1px;"></span>'
                          f'<div style="flex: 1; min-width: 0;"><p style="font-weight: 650;">{t}</p><div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px;">{chip(w, "n")}{chip(due, "n")}{chip("Alta", "acc") if alta else ""}</div></div></li>', a)
                       for t, w, due, alta, a in AC['filas'])
-        acuerdos = card(h2('Acuerdos de esta junta', f'<span class="num" style="font-size: 14px; color: #655f56;">{AC["cuenta"]}</span>')
+        acuerdos = card(h2(AC.get('titulo') or 'Acuerdos de esta junta', f'<span class="num" style="font-size: 14px; color: #655f56;">{AC["cuenta"]}</span>')
                         + (f'<ul style="list-style: none; padding: 0; margin-top: -10px;">{ags}</ul>' if AC['filas'] else f'<p style="color: {MUTED}; margin-top: -8px;">{AC["vacio"]}</p>')
                         + (f'<label style="display: flex; align-items: center; gap: 8px; min-height: 44px; border: 1px solid {FIELD}; border-radius: 10px; padding: 0 6px 0 12px; color: {MUTED};">'
                            f'<span style="flex: 1;">{AC["campo"]}</span>{sbtn(AC["agregar"])}</label>' if AC['campo'] else f'<div style="display: flex;">{btn(AC["agregar"], "plus", "sec", True)}</div>' if AC['agregar'] else '')
@@ -442,7 +442,9 @@ def lunes_comp(d=LUNES_COMP):
         vencen = (f'<section style="margin-top: 22px;">{sec_h("Vencen esta semana en el plan", "<span class=&quot;num&quot; style=&quot;font-size: 14px; color: #655f56;&quot;>" + VE["cuenta"] + "</span>")}'
                   + (f'<ul style="list-style: none; padding: 0;">{cis}</ul>' if VE['filas'] else f'<p style="color: {MUTED};">{VE["vacio"]}</p>')
                   + (ir(lnk(VE['enlace'][0]), VE['enlace'][1]) if VE['enlace'] else '') + '</section>')
-    return pg(d['titulo'], 'Plan', b, agenda + split(decide + personas, d['panel'] if d['panel'] else acuerdos + vencen), d['buzon'], d['quien'])
+    # arriba (live only): what was asked and is late or unopened, drawn by fg.pedidos_comp, before what waits for a decision
+    arriba = f'<div style="margin-bottom: 26px;">{d.get("arriba")}</div>' if d.get('arriba') else ''
+    return pg(d['titulo'], 'Plan', b, agenda + split(arriba + decide + personas, d['panel'] if d['panel'] else acuerdos + vencen), d['buzon'], d['quien'])
 
 
 # ---------------- Revisión del lunes, phone ----------------
@@ -503,7 +505,7 @@ def lunes_tel(d=LUNES_TEL):
     acuerdos = ''
     if AC:
         L = AC['filas']
-        acuerdos = p_sec('Acuerdos de esta junta', p_count(AC['cuenta']),
+        acuerdos = p_sec(AC.get('titulo') or 'Acuerdos de esta junta', p_count(AC['cuenta']),
                          (''.join(p_check(t, w, due, 'n', pr, line=i < len(L) - 1, key=c) for i, (t, w, due, pr, c) in enumerate(L)) if L else f'<p style="color: {MUTED};">{AC["vacio"]}</p>')
                          + (f'<label for="ac" style="display: block; font-size: 14px; font-weight: 700; margin: 12px 0 8px;">Acuerdo nuevo</label>'
                             f'<div style="display: flex; gap: 8px;"><input id="ac" placeholder="{AC["campo"]}" style="flex: 1; min-width: 0; min-height: 46px; border: 1px solid {FIELD}; border-radius: 10px; '
@@ -518,7 +520,7 @@ def lunes_tel(d=LUNES_TEL):
         vencen = p_sec('Vencen esta semana en el plan', p_count(VE['cuenta']),
                        (''.join(ir(p_row(t, w, chip(x, k), i < len(L) - 1), a) for i, (t, w, x, k, a) in enumerate(L)) if L else f'<p style="color: {MUTED};">{VE["vacio"]}</p>')
                        + (ir(p_link(VE['enlace'][0]), VE['enlace'][1]) if VE['enlace'] else ''), 22)
-    body = p_top(d['buzon']) + band_ + p_hint(d['pista']) + decide + personas + acuerdos + vencen + p_foot(None)
+    body = p_top(d['buzon']) + band_ + p_hint(d['pista']) + (d.get('arriba') or '') + decide + personas + acuerdos + vencen + p_foot(None)
     return d['titulo'], body
 
 

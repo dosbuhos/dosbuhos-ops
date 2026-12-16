@@ -330,7 +330,7 @@ export function lunes_comp(d = LUNES_COMP) {
     + `; flex: none; margin-top: 1px;"></span><div style="flex: 1; min-width: 0;"><p style="font-weight: 650;">${t}`
     + `</p><div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px;">${chip(w, 'n')}${chip(due, 'n')}${alta ? chip('Alta', 'acc') : ''}`
     + `</div></div></li>`, a)).join('');
-    acuerdos = card(h2('Acuerdos de esta junta', `<span class="num" style="font-size: 14px; color: #655f56;">${AC['cuenta']}</span>`) + (AC['filas'].length ? `<ul style="list-style: none; padding: 0; margin-top: -10px;">${ags}</ul>` : `<p style="color: ${MUTED}; margin-top: -8px;">${AC['vacio']}</p>`) + (AC['campo'] ? `<label style="display: flex; align-items: center; gap: 8px; min-height: 44px; border: 1px solid ${FIELD}`
+    acuerdos = card(h2((AC['titulo'] ?? null) || 'Acuerdos de esta junta', `<span class="num" style="font-size: 14px; color: #655f56;">${AC['cuenta']}</span>`) + (AC['filas'].length ? `<ul style="list-style: none; padding: 0; margin-top: -10px;">${ags}</ul>` : `<p style="color: ${MUTED}; margin-top: -8px;">${AC['vacio']}</p>`) + (AC['campo'] ? `<label style="display: flex; align-items: center; gap: 8px; min-height: 44px; border: 1px solid ${FIELD}`
     + `; border-radius: 10px; padding: 0 6px 0 12px; color: ${MUTED};"><span style="flex: 1;">${AC['campo']}</span>${sbtn(AC['agregar'])}</label>` : AC['agregar'] ? `<div style="display: flex;">${btn(AC['agregar'], 'plus', 'sec', true)}</div>` : '') + (AC['cerrar'] ? `<div style="display: flex;">${btn(AC['cerrar'], 'check', 'pri', true)}</div>` : '') + (AC['nota'] ? `<p style="font-size: 13px; color: ${MUTED};">${AC['nota']}</p>` : ''));
   }
   const VE = d['vencen'];
@@ -341,7 +341,8 @@ export function lunes_comp(d = LUNES_COMP) {
     vencen = `<section style="margin-top: 22px;">`
     + `${sec_h('Vencen esta semana en el plan', '<span class=&quot;num&quot; style=&quot;font-size: 14px; color: #655f56;&quot;>' + VE['cuenta'] + '</span>')}` + (VE['filas'].length ? `<ul style="list-style: none; padding: 0;">${cis}</ul>` : `<p style="color: ${MUTED};">${VE['vacio']}</p>`) + (py.t(VE['enlace']) ? ir(lnk(VE['enlace'][0]), VE['enlace'][1]) : '') + '</section>';
   }
-  return pg(d['titulo'], 'Plan', b, agenda + split(decide + personas, d['panel'] ? d['panel'] : acuerdos + vencen), d['buzon'], d['quien']);
+  const arriba = (d['arriba'] ?? null) ? `<div style="margin-bottom: 26px;">${(d['arriba'] ?? null)}</div>` : '';
+  return pg(d['titulo'], 'Plan', b, agenda + split(arriba + decide + personas, d['panel'] ? d['panel'] : acuerdos + vencen), d['buzon'], d['quien']);
 }
 
 export const LUNES_TEL = { titulo: 'Revisión del lunes en teléfono, etapa 0', buzon: 4, pestanas: PT_DIR, semana: 'Semana del 7 al 13 de diciembre', antes: true, despues: true, banda: _NUMEROS, pista: 'Media hora. Spark la preparó el martes a las 7:30. Arriba, los cinco números del plan.', decidir: _DECIDIR, personas: { cuenta: '8 puntos', filas: [{ nombre: 'José Luis', zona: 'San Miguel, Bajío', k: '', puntos: '3 puntos', resumen: '', abierta: { datos: [['Contactos', '31 de 30', '', ''], ['CRM semanal', 'Al día', '2 de 2 en dic', 'g'], ['Calidad', '78', 'faltan siguientes pasos con fecha', ''], ['Diciembre contra el ritmo', '+$20,900', '', ''], ['Capacitaciones', '1 de 2', '', ''], ['Tareas', '1 vencida', '4 de 5 a tiempo', ''], ['Preguntas tuyas', '1', 'sin responder', '']], puntos: _PUNTOS_JL } }, { nombre: 'Carlos', zona: 'CDMX, Monterrey', k: '', puntos: '2 puntos', resumen: 'Contactos 34 de 30 · CRM al día · 4 tareas vencidas · +$18,800 contra el ritmo', abierta: null }, { nombre: 'Daniel', zona: 'Embajador, CDMX', k: '', puntos: '3 puntos', resumen: 'Contactos 22 de 30 · CRM no al día · Ópalo −2% contra 2025', abierta: null }] }, acuerdos: { cuenta: '3', filas: [['Propuesta de carta para Nube Baja', 'José Luis', 'Vie 18', 'Alta', ''], ['Confirmar con Norvin la cata del 21 de enero', 'Carlos', 'Vie 18', 'Normal', ''], ['Lista de precios 2027 en Materiales', 'Eric', 'Jue 17', 'Alta', '']], campo: 'Qué, quién y para cuándo', agregar: 'Agregar', cerrar: 'Cerrar la junta y mandar el resumen', nota: 'Cada acuerdo queda como tarea de su dueño. El resumen les llega por correo.', vacio: '' }, vencen: { cuenta: '5', filas: _VENCEN, enlace: ['Abrir el plan de 90 días', ''], vacio: '' } };
@@ -391,7 +392,7 @@ export function lunes_tel(d = LUNES_TEL) {
   acuerdos = '';
   if (py.t(AC)) {
     L = AC['filas'];
-    acuerdos = p_sec('Acuerdos de esta junta', p_count(AC['cuenta']), (L.length ? L.map(([t, w, due, pr, c], i) => p_check(t, w, due, 'n', pr, undefined, i < L.length - 1, undefined, c)).join('') : `<p style="color: ${MUTED};">${AC['vacio']}</p>`) + (AC['campo'] ? `<label for="ac" style="display: block; font-size: 14px; font-weight: 700; margin: 12px 0 8px;">Acuerdo nuevo</label><div style="display: flex; gap: 8px;"><input id="ac" placeholder="`
+    acuerdos = p_sec((AC['titulo'] ?? null) || 'Acuerdos de esta junta', p_count(AC['cuenta']), (L.length ? L.map(([t, w, due, pr, c], i) => p_check(t, w, due, 'n', pr, undefined, i < L.length - 1, undefined, c)).join('') : `<p style="color: ${MUTED};">${AC['vacio']}</p>`) + (AC['campo'] ? `<label for="ac" style="display: block; font-size: 14px; font-weight: 700; margin: 12px 0 8px;">Acuerdo nuevo</label><div style="display: flex; gap: 8px;"><input id="ac" placeholder="`
     + `${AC['campo']}" style="flex: 1; min-width: 0; min-height: 46px; border: 1px solid ${FIELD}; border-radius: 10px; background: ${GROUND}`
     + `; padding: 0 12px; font: inherit; color: ${INK};">${btn(AC['agregar'], null, 'sec')}</div>` : AC['agregar'] ? `<div style="display: flex; margin-top: 12px;">${btn(AC['agregar'], 'plus', 'sec', true, 48)}</div>` : '') + (AC['cerrar'] ? `<div style="display: flex; margin-top: 14px;">${btn(AC['cerrar'], 'check', 'pri', true, 52)}</div>` : '') + (AC['nota'] ? `<p style="font-size: 13px; color: ${MUTED}; text-align: center; margin-top: 8px;">${AC['nota']}</p>` : ''), 22);
   }
@@ -401,7 +402,7 @@ export function lunes_tel(d = LUNES_TEL) {
     L = VE['filas'];
     vencen = p_sec('Vencen esta semana en el plan', p_count(VE['cuenta']), (L.length ? L.map(([t, w, x, k, a], i) => ir(p_row(t, w, chip(x, k), i < L.length - 1), a)).join('') : `<p style="color: ${MUTED};">${VE['vacio']}</p>`) + (py.t(VE['enlace']) ? ir(p_link(VE['enlace'][0]), VE['enlace'][1]) : ''), 22);
   }
-  const body = p_top(d['buzon']) + band_ + p_hint(d['pista']) + decide + personas + acuerdos + vencen + p_foot(null);
+  const body = p_top(d['buzon']) + band_ + p_hint(d['pista']) + ((d['arriba'] ?? null) || '') + decide + personas + acuerdos + vencen + p_foot(null);
   return [d['titulo'], body];
 }
 

@@ -52,4 +52,7 @@ VIVOS = {'forma_comp': fv.forma_comp, 'ficha_tel': fz.ficha_tel, 'premios_tel': 
 ENSAYOS = [lambda: fv.ensayo(), lambda: fw.ensayo(), lambda: fx.ensayo(), lambda: fy.ensayo(), lambda: fz.ensayo(), lambda: fr.ensayo(), lambda: fa.ensayo(), lambda: ff.select('a', 'b', False, '', ['a', 'b']), lambda: ff.date('a', 'b') + ff.text('a', 'b', 'c', True, 'd', 'email') + ff.area('a', 'b', 'c', True, 'd', 4, False) + ff.money('a', '1', '0', True, 'd')
            + ff.num('a', '1', 'u', 'p', True, 'd') + ff.file('a', 'n', True, 'd') + ff.search('a', 'p', 'v', True, 'd') + ff.seg('a', ['x', 'y'], 'x', True, 'h', 'e') + ff.box('a', 'r')
            + ff.form('a', 'b', 'c', 'd', ['e'], 'f', 'g', 'check', 'h', 10, 'i')[1],
-           lambda: fg.orden_hoja({**fg.ORDEN_HOJA, 'titulo_ini': 'Persona'})]
+           lambda: fg.orden_hoja({**fg.ORDEN_HOJA, 'titulo_ini': 'Persona'}),
+           lambda: fg.pediste_tel({**fg.PEDISTE_TEL, 'titulo': 'x', 'sin_pedir': True}),
+           lambda: fz.lunes_comp({**fz.LUNES_COMP, 'arriba': 'x', 'acuerdos': {**fz.LUNES_COMP['acuerdos'], 'titulo': 'x'}}),
+           lambda: fz.lunes_tel({**fz.LUNES_TEL, 'arriba': 'x', 'acuerdos': {**fz.LUNES_TEL['acuerdos'], 'titulo': 'x'}})]

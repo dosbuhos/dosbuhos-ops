@@ -55,7 +55,7 @@ date or keep it) and `{id, respuesta}`. Screens: `public/n/pide.js` (the data) a
 who carries it, shown or hidden, closed) or a campaign (`lote`) of tasks that has no row yet; its tasks are the tasks with
 its name. Where it stands comes from its tasks (late, at risk when the next one is unopened or the deadline is near, on
 time, done). Route `POST /api/admin/iniciativas` (create, change: renaming moves its tasks; `{id, visible}`; `{id,
-cerrar}`; `{id, borrar}`). Dirección's commitments moved to `#/plan/compromisos`, linked from the plan. Tabs: Plan de 90
+cerrar}`; `{id, borrar}`). Dirección's commitments moved to `#/plan/compromisos`, linked from the plan. On the computer one sorter (`Persona:` / `Ordenar:`) opens the same sheet as Inicio's: whose initiatives, in what order (late first, deadline, name), open or done. Promociones y estrategia no longer lists initiatives. Tabs: Plan de 90
 días, Promociones y estrategia, Eventos, and the Monday review last.
 
 **Prospectos → Embudo** (same round, with Eric's changes): Prospectos opens on the pipeline (`#/prospectos/embudo`;
@@ -255,6 +255,11 @@ Pantalla `lunes` (en Plan). Es la media hora de cada lunes en una sola vista:
 - **Compromisos vencidos y los que vencen en siete días**, tomados del Plan.
 - Cada número abre la pantalla que lo explica: venta, seguimiento, cobranza, distribuidores o zonas.
 - **Una tarjeta por persona**: venta del mes, contactos de la semana, puntualidad, compromisos y los puntos que se revisan con ella.
+
+Desde el 16 dic la revisión sigue cuatro pasos, que en la computadora llevan a su parte: **1. Lo que se pidió** (lo que Eric y
+Carlos pidieron y está vencido o nadie ha abierto, `pedidosLunes` en `public/n/pide.js`; cada fila abre la tarea), **2. Para
+decidir**, **3. Persona por persona** (la celda Tareas dice también cuántas siguen sin abrir) y **4. Lo que sale de esta junta**
+(cada punto es una tarea de la campaña "Junta del lunes", con "Agregar tarea de la junta").
 
 Qué números son, sus metas y los puntos de cada persona viven en D1 (`meta`, llave `lunes_cfg`, un JSON), no en el repositorio,
 porque nombran cuentas. El dueño la ve siempre; el equipo la ve cuando hay al menos un compromiso que ya se le muestra.

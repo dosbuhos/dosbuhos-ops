@@ -4,6 +4,7 @@
 import { esc, plural, MES, DIA, utc, dias, corta, buzon, quien, fechaCorta, haceCuanto, parrafos } from './vivo.js';
 import { GENTE, CASA, neto, peso, sumar, pc, ventas, semanal, semDe, abiertasDe } from './num.js';
 import { lunesDe, sumaDias, SEMANA_PCT } from '../regla.js';
+import { cuentaLunes } from './pide.js';
 
 const dm = (d) => `${+d.slice(8, 10)} ${MES[+d.slice(5, 7) - 1].slice(0, 3)}`, may = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const diaMes = (d) => `${+d.slice(8, 10)} de ${MES[+d.slice(5, 7) - 1]}`, larga = (d) => `${may(DIA[utc(d).getUTCDay()])} ${diaMes(d)}`;
@@ -288,7 +289,8 @@ function revision(D, est) {
   const personas = Object.keys(cfg.personas || {}).filter((p) => GENTE.includes(p)).map((p) => { const eq = GENTE.includes(p), puntos = (cfg.personas[p] || []).map(String), abierta = est.abierta === p;
     const mias = T.filter((t) => t.persona === p), venc = mias.filter((t) => t.estado !== 'hecha' && t.vence < hoy).length, hechas = mias.filter((t) => t.estado === 'hecha'), aT = hechas.filter((t) => t.hecha_fecha <= t.vence).length, sem = mias.filter((t) => t.estado !== 'hecha' && t.vence >= hoy && dias(hoy, t.vence) <= 7).length;
     const Q = abiertasDe(D, p).length, comp = P.filter((c) => c.persona === p && c.estado !== 'hecho' && esF(c.fecha)), cv = comp.filter((c) => c.fecha < hoy).length;
-    const cTareas = ['Tareas', plural(venc, 'vencida', 'vencidas'), hechas.length ? `${aT} de ${hechas.length} a tiempo` : mias.length ? 'ninguna hecha todavía' : 'sin tareas', ''], cPreg = ['Preguntas', String(Q), Q ? 'sin responder' : 'al corriente', ''];
+    const sinAbrir = mias.filter((t) => t.estado !== 'hecha' && !t.vista && t.creada_por && t.creada_por !== t.persona).length;
+    const cTareas = ['Tareas', plural(venc, 'vencida', 'vencidas'), [sinAbrir ? `${sinAbrir} sin abrir` : '', hechas.length ? `${aT} de ${hechas.length} a tiempo` : mias.length ? 'ninguna hecha todavía' : 'sin tareas'].filter(Boolean).join(' · '), ''], cPreg = ['Preguntas', String(Q), Q ? 'sin responder' : 'al corriente', ''];
     if (!eq) return { p, eq, puntos, abierta, q: null, venc, sem, celdas: [cTareas, ['Compromisos', cv ? plural(cv, 'vencido', 'vencidos') : comp.length ? plural(comp.length, 'abierto', 'abiertos') : 'Sin pendientes', '', ''], cPreg],
       resumen: [venc ? plural(venc, 'tarea vencida', 'tareas vencidas') : '', cv ? plural(cv, 'compromiso vencido', 'compromisos vencidos') : ''].filter(Boolean).join(' · ') };
     const S = semanal(D, p), u = S.ultima, w = semDe(D, antes, p), V = ventas(D, p), q = (D.calidad || []).find((x) => x.persona === p && x.semana === antes) || null, capa = (D.contactos || []).filter((c) => c.persona === p && c.fecha.slice(0, 7) === ym && c.actividad === 'Capacitación').length;
@@ -311,12 +313,12 @@ const soloTu = (R) => (R.yo.dueno && !R.cfg.publicado ? ' Por ahora solo tú ves
 export function lunesComp(D, est = {}) {
   const R = revision(D, est);
   return { ...base(D, false), titulo: 'Revisión del lunes', semana: semanaDice(R.antes, R.dom, false), antes: false, despues: false, banda: numerosLunes(D).map((x) => ({ l: x.l, v: x.v, t: x.t, pct: x.pct, pace: x.pace, tono: x.tono })),
-    pasos: [['Los números', 0, ''], ['Para decidir', R.decidir.length, 'r'], ['Persona por persona', R.n, 'n'], ['Acuerdos', R.acuerdos.length, 'n']], nota: `Media hora cada lunes.${soloTu(R)}`, decidir: R.decidir,
+    pasos: [['Lo que se pidió', cuentaLunes(D), 'r'], ['Para decidir', R.decidir.length, 'r'], ['Persona por persona', R.n, 'n'], ['Lo que sale de la junta', R.acuerdos.length, 'n']], nota: `Media hora cada lunes.${soloTu(R)}`, decidir: R.decidir,
     personas: { sub: semanaDice(R.antes, R.dom, true), filas: R.personas.map((x) => ({ nombre: esc(x.p), zona: '', k: esc(x.p), puntos: x.puntos.length ? plural(x.puntos.length, 'punto', 'puntos') : 'Ver', celdas: x.celdas,
       abierta: x.abierta ? { calidad: x.q ? [`Calidad ${x.q.ajuste != null ? x.q.ajuste : x.q.puntos}:`, esc((x.q.razones || []).join('; ')) || 'sin observaciones.', ''] : null, puntos: x.puntos.map((t) => R.punto(x, t)),
         enlaces: [[`Ver sus tareas: ${plural(x.venc, 'vencida', 'vencidas')}, ${x.sem} esta semana`, ''], ...(x.eq ? [['Ver su avance', `#/inicio/${enc(x.p)}`]] : [])] } : null })) },
-    acuerdos: R.yo.admin ? { cuenta: String(R.acuerdos.length), filas: R.acuerdos.map((t) => [esc(t.titulo), esc(t.persona), fechaCorta(t.vence, R.hoy), t.prioridad === 'Alta', `#/tareas/${t.id}`]), campo: '', agregar: 'Agregar acuerdo', cerrar: '',
-      nota: 'Cada acuerdo queda como tarea de su dueño, en la campaña "Junta del lunes". Aquí siguen hasta que se hacen.', vacio: 'Ningún acuerdo abierto.' } : null,
+    acuerdos: R.yo.admin ? { cuenta: String(R.acuerdos.length), filas: R.acuerdos.map((t) => [esc(t.titulo), esc(t.persona), fechaCorta(t.vence, R.hoy), t.prioridad === 'Alta', `#/tareas/${t.id}`]), campo: '', agregar: 'Agregar tarea de la junta', cerrar: '', titulo: 'Lo que sale de esta junta',
+      nota: 'Cada punto es una tarea con nombre y fecha, en la campaña "Junta del lunes". Le llega a su dueño arriba de su Inicio y sigue aquí hasta que se hace.', vacio: 'Todavía nada. Lo que se acuerde, que salga como tarea.' } : null,
     vencen: R.vencen, abierta: est.abierta || '' };
 }
 /** The Monday review on the phone (kit: fz.lunes_tel). est: { abierta } */
@@ -326,7 +328,7 @@ export function lunesTel(D, est = {}) {
     pista: `Media hora cada lunes. Arriba, los números del plan.${soloTu(R)}`, decidir: R.decidir,
     personas: { cuenta: R.n ? plural(R.n, 'punto', 'puntos') : '', filas: R.personas.map((x) => ({ nombre: esc(x.p), zona: '', k: esc(x.p), puntos: x.puntos.length ? plural(x.puntos.length, 'punto', 'puntos') : 'Ver', resumen: x.abierta ? '' : x.resumen,
       abierta: x.abierta ? { datos: x.celdas, puntos: x.puntos.map((t) => R.punto(x, t)) } : null })) },
-    acuerdos: R.yo.admin ? { cuenta: String(R.acuerdos.length), filas: R.acuerdos.map((t) => [esc(t.titulo), esc(t.persona), fechaCorta(t.vence, R.hoy), t.prioridad || 'Normal', String(t.id)]), campo: '', agregar: 'Agregar acuerdo', cerrar: '',
-      nota: 'Cada acuerdo queda como tarea de su dueño.', vacio: 'Ningún acuerdo abierto.' } : null,
+    acuerdos: R.yo.admin ? { cuenta: String(R.acuerdos.length), filas: R.acuerdos.map((t) => [esc(t.titulo), esc(t.persona), fechaCorta(t.vence, R.hoy), t.prioridad || 'Normal', String(t.id)]), campo: '', agregar: 'Agregar tarea de la junta', cerrar: '', titulo: 'Lo que sale de esta junta',
+      nota: 'Cada punto es una tarea de su dueño; le llega arriba de su Inicio.', vacio: 'Todavía nada.' } : null,
     vencen: R.vencen, abierta: est.abierta || '' };
 }

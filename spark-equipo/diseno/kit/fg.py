@@ -161,7 +161,8 @@ def cumple_card(Q):
 
 # ---------------- Dirección on the phone: what it asked, on its Inicio ----------------
 def pediste_tel(P):
-    # P: cuenta, nota, filas [k, titulo, para, due, tono, vio [what, tone], prio], ver and ir.
+    # P: cuenta, nota, filas [k, titulo, para, due, tono, vio [what, tone], prio], ver and ir. Live only: titulo (the section's
+    # title, 'Lo que pediste' by default) and sin_pedir (no "Pedir algo" link: the Monday review).
     F = P['filas']
 
     def fila(x, line):
@@ -173,10 +174,10 @@ def pediste_tel(P):
                 f'<span style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;">{chip("Alta", "acc") if x["prio"] == "Alta" else ""}{chip(x["due"], x["tono"])}{vio}</span></button>')
     lista = ''.join(fila(x, i < len(F) - 1) for i, x in enumerate(F)) if F else _vacio(P['vacio'])
     return (f'<section style="margin: 16px 16px 0; border: 1px solid {RULE}; border-top: 4px solid {ACC}; background: {CARD}; border-radius: 12px; padding: 12px 14px 6px;">'
-            f'<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;"><h2 style="font-size: 18px; font-weight: 700;">Lo que pediste</h2>'
+            f'<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;"><h2 style="font-size: 18px; font-weight: 700;">{P.get("titulo") or "Lo que pediste"}</h2>'
             f'{p_count(P["cuenta"])}</div><p style="font-size: 14px; color: {MUTED}; margin: 2px 0 4px;">{P["nota"]}</p>{lista}'
             f'<div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid {RULE}; margin-top: 2px;">'
-            f'{ir(p_link("Pedir algo"), P["pedir"])}{ir(p_link(P["ver"]), P["ir"]) if P["ver"] else ""}</div></section>')
+            f'{"<span></span>" if P.get("sin_pedir") else ir(p_link("Pedir algo"), P["pedir"])}{ir(p_link(P["ver"]), P["ir"]) if P["ver"] else ""}</div></section>')
 
 
 # ---------------- What the person asked on an ask (a new date, a question), for Dirección on the task's card ----------------

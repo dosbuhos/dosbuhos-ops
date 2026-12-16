@@ -10,6 +10,8 @@
 //                                +promo, +promo_doc, +meta, +documento
 // A rep has the 90-day plan, Eventos and Promociones y estrategia; another page of Plan takes him to the 90-day plan.
 import { plan_comp, plan_tel, plan_ficha_comp, eventos_comp, eventos_tel, estrategia_comp, estrategia_tel, lunes_comp, lunes_tel, ficha_tel } from './kit/fz.js';
+import { pedidos_comp, pediste_tel } from './kit/fg.js';
+import { pedidosLunes, pedidosLunesTel } from './pide.js';
 import { planComp, planTel, compromisoTel, compromisoDe, eventosComp, eventosTel, eventoTel, eventoDe, puedeEvento, estrategiaComp, estrategiaTel, promoComp, promoTel, promoDe, archivoDe, estrategiaDe, loteDe,
   lunesComp, lunesTel, numerosLunes, hayLunes, ACUERDOS } from './plan.js';
 import { sinCuenta } from './ruta.js';
@@ -33,16 +35,24 @@ export const lunes = { nombre: 'Revisión del lunes',
   pinta(D, est, tel) {
     if (noEsSuya(D, 'lunes')) return '';
     est.n = numerosLunes(D);
-    if (tel) return lunes_tel(lunesTel(D, est))[1];
-    est.d = lunesComp(D, est); return lunes_comp({ ...est.d, panel: est.panel || '' });
+    // the review starts with what was asked and is late or unopened (Dirección's asks, fg.pedidos_comp / fg.pediste_tel)
+    if (tel) return lunes_tel({ ...lunesTel(D, est), arriba: pediste_tel(pedidosLunesTel(D)) })[1];
+    est.d = lunesComp(D, est); return lunes_comp({ ...est.d, arriba: pedidos_comp(pedidosLunes(D)), panel: est.panel || '' });
   },
   toca(e, est, tel, va, abre) {
     const { b, t } = tocado(e); limpia(est, b);
+    // an ask of "Lo que se pidió" (a task by its number, a row or a button) opens its card
+    const pide = e.target.closest('[data-k]');
+    if (pide && /^\d+$/.test(pide.dataset.k) && pide.closest('section') && /Lo que se pidió/.test((pide.closest('section').querySelector('h2') || {}).textContent || '')) { est.y = scrollY; location.hash = `#/tareas/${pide.dataset.k}`; return false; }
     if (!b) return undefined;
     // a number of the band: one typed in by hand is updated here; the others open the screen that explains them
     const n = b.tagName === 'BUTTON' && (est.n || []).find((x) => t.startsWith(texto(Object.assign(document.createElement('p'), { innerHTML: x.l }))));
     if (n) { if (n.manual) va('#/plan/lunes/+lunes_numero', { clave: n.clave }); else if (n.a) location.hash = n.a; return false; }
     const caja = b.closest('[data-k]'), k = caja ? caja.dataset.k : '';
+    // a step of the agenda scrolls to its part
+    const paso = /^\d\s*(Lo que se pidió|Para decidir|Persona por persona|Lo que sale de la junta)/.exec(t);
+    if (paso) { const h = [...document.querySelectorAll('.marco main h2')].find((x) => x.textContent.includes(paso[1] === 'Lo que sale de la junta' ? 'Lo que sale de esta junta' : paso[1]));
+      if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); return false; }
     // what waits for a decision
     if (/^crm~/.test(k)) { location.hash = `#/inicio/${enc(k.slice(4))}`; return false; }
     if (/^plan~/.test(k)) { const id = Number(k.slice(5)); if (t === 'Hecho') va('#/plan/lunes/+compromiso_hecho', { id }); else if (t === 'Mover fecha') va('#/plan/lunes/+compromiso_fecha', { id }); return false; }
@@ -51,7 +61,7 @@ export const lunes = { nombre: 'Revisión del lunes',
     if (b.hasAttribute('aria-expanded') && caja) { est.abierta = est.abierta === k ? '' : k; return true; }
     if (t === 'Hacer tarea' && caja) { const p = b.closest('li'), q = p && p.querySelector('p'); va('#/tareas/+tarea', { persona: k, titulo: q ? q.textContent.trim() : '' }); return false; }
     if (/^Ver sus tareas/.test(t) && caja) { va('#/tareas', { persona: k }); return false; }
-    if (t === 'Agregar acuerdo') { va('#/tareas/+tarea', { lote: ACUERDOS }); return false; }
+    if (t === 'Agregar tarea de la junta') { va('#/tareas/+tarea', { lote: ACUERDOS }); return false; }
     return undefined;
   } };
 
@@ -149,6 +159,10 @@ export const estrategia = { nombre: 'Promociones y estrategia', ficha: true,
     if (!b) return undefined;
     const a = (que) => { location.replace(que ? `${S}/${enc(que)}` : S); return false; };
     const caja = b.closest('[data-k]'), k = caja ? caja.dataset.k : '';
+    // a step of the agenda scrolls to its part
+    const paso = /^\d\s*(Lo que se pidió|Para decidir|Persona por persona|Lo que sale de la junta)/.exec(t);
+    if (paso) { const h = [...document.querySelectorAll('.marco main h2')].find((x) => x.textContent.includes(paso[1] === 'Lo que sale de la junta' ? 'Lo que sale de esta junta' : paso[1]));
+      if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); return false; }
     const p = est.f || (/^p\d+$/.test(k) ? promoDe(D, k.slice(1)) : null), pid = p ? p.id : null;
     // the card of a promotion (on the phone, its sheet)
     if (est.f && (tel || b.closest('aside'))) {

@@ -64,8 +64,20 @@ test('the Monday review: the plan\'s numbers, what waits for a decision, and the
   assert.deepEqual(d.personas.filas.map((p) => p.nombre), ['José Luis', 'Carlos', 'Daniel'], 'only the team; a consultant who left keeps her points in the setup');
   assert.deepEqual(d.decidir.map((x) => x[4]), ['crm~José Luis', 'crm~Carlos', 'crm~Daniel', 'plan~4', 'ev~1', 'ev~2']);
   assert.deepEqual(d.personas.filas[0].abierta.puntos.map((p) => [p[2], p[3]]), [['', [['Hacer tarea', true]]], ['Ya es tarea de José Luis · mié 16', []]]);
-  assert.ok(lunes_comp(d).includes('data-k="José Luis"') && lunes_tel(lunesTel(D))[1].includes('Agregar acuerdo'));
+  assert.ok(lunes_comp(d).includes('data-k="José Luis"') && lunes_tel(lunesTel(D))[1].includes('Agregar tarea de la junta'));
   assert.equal(lunes_tel(LUNES_TEL)[1], lunes_tel()[1]);
+  // it starts with what was asked and is late or unopened; what comes out of it is tasks
+  assert.deepEqual(d.pasos.map((x) => x[0]), ['Lo que se pidió', 'Para decidir', 'Persona por persona', 'Lo que sale de la junta']);
+  assert.equal(d.acuerdos.titulo, 'Lo que sale de esta junta');
+});
+test('the Monday review: what was asked and is late or still unopened', async () => {
+  const { pedidosLunes, pedidosLunesTel, cuentaLunes } = await import('../public/n/pide.js');
+  const D = modelo(DIR), d = pedidosLunes(D), hoy = D.hoy;
+  assert.ok(d.filas.length && d.filas.every((f) => { const t = D.tareas.find((x) => String(x.id) === f.k); return t.estado !== 'hecha' && (t.vence < hoy || !t.vista) && t.creada_por !== t.persona; }));
+  assert.equal(d.cuenta, String(cuentaLunes(D))); assert.equal(d.pedir, false); assert.deepEqual(d.controles, []);
+  const t = pedidosLunesTel(D); assert.ok(t.sin_pedir && t.titulo === '1. Lo que se pidió' && t.filas.length <= 5);
+  const { pedidos_comp, pediste_tel } = await import('../public/n/kit/fg.js');
+  assert.ok(pedidos_comp(d).includes('1. Lo que se pidió') && !pediste_tel(t).includes('Pedir algo'));
 });
 
 test('the forms of Plan save what today\'s routes take', () => {

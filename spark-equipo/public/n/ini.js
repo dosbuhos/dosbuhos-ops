@@ -57,7 +57,7 @@ const gentePlan = (I) => [...new Set(I.flatMap((x) => x.L.map((t) => t.persona))
 export function ordenIni(D, est = {}) {
   const e = eleccionIni(est), I = iniciativas(D).filter((x) => deLaPersona(x, e.persona)), A = I.filter((x) => x.estado[0] !== 'Hecha'), H = I.length - A.length, n = est.hechas ? H : A.length;
   return { sub: 'Plan de 90 días', titulo_ini: 'Persona', ordenes: ORDEN_INI.map(([t, s]) => [t, s, e.orden === t]),
-    mostrar: [['Por hacer', String(A.length), !est.hechas], ['Hechas', String(H), !!est.hechas]],
+    mostrar: [['Por hacer', plural(A.length, 'iniciativa abierta', 'iniciativas abiertas'), !est.hechas], ['Hechas', H ? plural(H, 'terminada', 'terminadas') : 'Ninguna terminada', !!est.hechas]],
     iniciativas: [['Todos', !e.persona], ...gentePlan(iniciativas(D)).map((p) => [esc(p), e.persona === p])], ver: n ? `Ver ${plural(n, 'iniciativa', 'iniciativas')}` : 'Cerrar' };
 }
 

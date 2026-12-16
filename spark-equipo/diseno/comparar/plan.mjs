@@ -18,6 +18,12 @@ try {
 { const p = await abre(dir, '#/plan/lunes', 1366);
   debe(await hay(p, '.marco', 'Venta de noviembre y diciembre') && await hay(p, '.marco', 'Para decidir') && !(await hay(p, '.marco', 'Datos de ejemplo')), 'computer: the Monday review on real data');
   debe(!(await hay(p, '.marco main', 'Cartera al corriente')), 'computer: a consultant who left is not in the review');
+  // it starts with what was asked and is late or unopened; a step of the agenda scrolls, an ask opens its card
+  debe(await hay(p, '.marco main', '1. Lo que se pidió') && await hay(p, '.marco main', 'Lo que sale de esta junta'), 'computer: the review starts with what was asked, and ends with what comes out of it');
+  await p.locator('.marco main a').filter({ hasText: /Persona por persona/ }).first().click(); await w(p); debe(await hash(p) === '#/plan/lunes', 'computer: a step of the agenda stays on the review');
+  { const k = await p.locator('.marco main section:has-text("1. Lo que se pidió") tr[data-k]').first().getAttribute('data-k');
+    await p.locator('.marco main section:has-text("1. Lo que se pidió") tr[data-k]').first().click(); await w(p); debe(await hash(p) === `#/tareas/${k}`, 'computer: an ask of the review opens its card');
+    await p.goto(`${dir}#/plan/lunes`); await w(p); }
   // a number typed in by hand
   await p.locator('.marco button').filter({ hasText: /^Distribuidores nuevos con pedido/ }).first().click(); await w(p);
   debe(await hash(p) === '#/plan/lunes/+lunes_numero' && await hay(p, '.marco aside', 'Valor de hoy'), 'computer: a number typed in by hand opens its form');
@@ -83,7 +89,7 @@ try {
   debe(await hash(p) === '#/plan/compromisos/3/+compromiso_hecho' && await hay(p, '.marco', 'Lista de restaurantes de lujo en San Miguel'), 'phone, Dirección: the circle marks it done');
   await p.goBack(); await w(p); await p.locator('.marco [data-k="3"] button').nth(1).click(); await w(p);
   debe(await hash(p) === '#/plan/compromisos/3' && await hay(p, '.marco', '15 lugares con comprador'), 'phone, Dirección: the text opens the commitment');
-  await p.goBack(); await w(p); await pestana(p, 'Lunes'); debe(await hash(p) === '#/plan/lunes' && await hay(p, '.marco', 'Persona por persona'), 'phone, Dirección: the review');
+  await p.goBack(); await w(p); await pestana(p, 'Lunes'); debe(await hash(p) === '#/plan/lunes' && await hay(p, '.marco', 'Persona por persona') && await hay(p, '.marco', '1. Lo que se pidió') && !(await hay(p, '.marco section:has-text("1. Lo que se pidió")', 'Pedir algo')), 'phone, Dirección: the review, starting with what was asked');
   debe(await ancho(p) <= 390, 'phone, Dirección: nothing wider than the screen');
   await p.close(); }
 

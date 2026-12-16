@@ -154,10 +154,11 @@ export function pediste_tel(P) {
   }
   const lista = F.length ? F.map((x, i) => fila(x, i < F.length - 1)).join('') : _vacio(P['vacio']);
   return `<section style="margin: 16px 16px 0; border: 1px solid ${RULE}; border-top: 4px solid ${ACC}; background: ${CARD}`
-    + `; border-radius: 12px; padding: 12px 14px 6px;"><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;"><h2 style="font-size: 18px; font-weight: 700;">Lo que pediste</h2>`
-    + `${p_count(P['cuenta'])}</div><p style="font-size: 14px; color: ${MUTED}; margin: 2px 0 4px;">${P['nota']}</p>${lista}`
-    + `<div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid ${RULE}; margin-top: 2px;">`
-    + `${ir(p_link('Pedir algo'), P['pedir'])}${P['ver'] ? ir(p_link(P['ver']), P['ir']) : ''}</div></section>`;
+    + `; border-radius: 12px; padding: 12px 14px 6px;"><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;"><h2 style="font-size: 18px; font-weight: 700;">`
+    + `${(P['titulo'] ?? null) || 'Lo que pediste'}</h2>${p_count(P['cuenta'])}</div><p style="font-size: 14px; color: ${MUTED}; margin: 2px 0 4px;">`
+    + `${P['nota']}</p>${lista}<div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid ${RULE}`
+    + `; margin-top: 2px;">${(P['sin_pedir'] ?? null) ? '<span></span>' : ir(p_link('Pedir algo'), P['pedir'])}`
+    + `${P['ver'] ? ir(p_link(P['ver']), P['ir']) : ''}</div></section>`;
 }
 
 export function respuesta_pide(R) {

@@ -150,3 +150,26 @@ export function pedisteTel(D) {
     pedir: '#/inicio/+pedir', ver: A.length > 5 ? `Ver las ${A.length}` : '', ir: A.length > 5 ? '#/tareas' : '', vacio: 'No has pedido nada que siga abierto.',
     filas: A.slice(0, 5).map((t) => { const [due, tono] = vence(t, hoy); return { k: String(t.id), titulo: esc(t.titulo), para: esc(t.persona), due, tono, vio: vio(t, hoy), prio: t.prioridad || 'Normal' }; }) };
 }
+
+// ---------------- The Monday review starts here: what was asked and is late or still unopened ----------------
+const atorados = (D) => ordena(pedidosDe(D, '').filter((t) => t.estado !== 'hecha' && (t.vence < D.hoy || !t.vista)), 'Para cuándo', D.hoy);
+const totalLunes = (D) => { const A = pedidosDe(D, '').filter((t) => t.estado !== 'hecha'); return { A, venc: A.filter((t) => t.vence < D.hoy).length, sin: A.filter((t) => !t.vista).length }; };
+/** Its count for the review's first step. */
+export const cuentaLunes = (D) => atorados(D).length;
+/** On the computer (kit: fg.pedidos_comp, without its controls). */
+export function pedidosLunes(D) {
+  const hoy = D.hoy, L = atorados(D), N = 8, { A, venc, sin } = totalLunes(D);
+  const por = GENTE.map((p) => [p, L.filter((t) => t.persona === p).length]).filter(([, n]) => n);
+  return { titulo: '1. Lo que se pidió: lo vencido y lo sin abrir', cuenta: String(L.length), dir: true, pedir: false, controles: [],
+    nota: `De ${plural(A.length, 'cosa por hacer', 'cosas por hacer')} que pidieron Eric y Carlos, ${[venc && plural(venc, 'está vencida', 'están vencidas'), sin && `${sin} sin abrir`].filter(Boolean).join(' y ') || 'nada va tarde'}. Lo más viejo primero.`,
+    filas: L.slice(0, N).map((t) => { const [due, tono] = vence(t, hoy); return { k: String(t.id), due, tono, titulo: esc(t.titulo), ini: esc(t.lote || ''), para: esc(t.persona), de: deQuien(t), vio: vio(t, hoy), prio: t.prioridad || 'Normal' }; }),
+    pie: por.map(([p, n]) => `${p} ${n}`).join(' · '), ver: 'Ver todo lo que se pidió', ir: '#/inicio', vacio: 'Nada vencido ni sin abrir: todo lo que se pidió va a tiempo.' };
+}
+/** On the phone (kit: fg.pediste_tel, titled for the review, without "Pedir algo"). */
+export function pedidosLunesTel(D) {
+  const hoy = D.hoy, L = atorados(D), { A, venc, sin } = totalLunes(D);
+  return { titulo: '1. Lo que se pidió', sin_pedir: true, cuenta: `${L.length} de ${A.length}`, pedir: '',
+    nota: [venc && plural(venc, 'vencida', 'vencidas'), sin && `${sin} sin abrir`].filter(Boolean).join(' y ').replace(/^./, (c) => c.toUpperCase()) + (venc || sin ? '. Lo más viejo primero.' : 'Todo va a tiempo.'),
+    ver: L.length > 5 ? `Ver las ${L.length}` : '', ir: L.length > 5 ? '#/tareas' : '', vacio: 'Nada vencido ni sin abrir.',
+    filas: L.slice(0, 5).map((t) => { const [due, tono] = vence(t, hoy); return { k: String(t.id), titulo: esc(t.titulo), para: esc(t.persona), due, tono, vio: vio(t, hoy), prio: t.prioridad || 'Normal' }; }) };
+}
