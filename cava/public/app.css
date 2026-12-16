@@ -168,3 +168,13 @@ dialog.peek{position:fixed;inset:auto 0 0 0;z-index:30;box-shadow:0 -10px 30px r
 .quality button{min-height:50px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:17px;text-align:left;padding:0 14px}
 .quality button[aria-pressed=true]{border:2px solid var(--ink);background:var(--card);font-weight:700}
 .tnote{margin-top:20px;padding:14px;border:1px solid var(--ink);background:var(--card)} .tnote p:last-child{margin:6px 0 0;font-family:var(--display);font-size:18px;line-height:1.35}
+/* Nose: grape suggestions, Primary/Secondary/Tertiary, group tiles that open. */
+.sugg{margin:18px 0 6px;padding:12px;border:1px solid var(--line);background:var(--card)} .sugg .chips{margin:8px 0 0}
+.kinds{margin-top:14px} .kinds button{flex:1;min-height:46px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font-weight:700;font-size:15px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 2px}
+.kinds button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.tile{border:1px solid var(--line);margin-top:8px} .tile.on{border-color:var(--ink);background:var(--card)}
+.tbtn{width:100%;min-height:50px;display:flex;align-items:center;gap:12px;padding:0 14px;border:0;background:none;color:var(--ink);font-size:17px;text-align:left}
+.tbtn i{width:14px;height:14px;border-radius:50%;flex:none} .tbtn span{flex:1} .tbtn em{font-style:normal;font-weight:700;font-size:20px;color:var(--muted)}
+.tile.on .tbtn{font-weight:700} .tile.on .tbtn em{color:var(--ink)}
+.tile .chips{padding:0 12px 12px;margin:0}
+.picked{margin:14px 0 0;font-size:15px;color:var(--muted)} .picked b{color:var(--ink)}

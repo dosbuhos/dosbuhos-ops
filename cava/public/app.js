@@ -25,7 +25,7 @@ const FAM = {   // aroma family: [dot colour, aromas]
   'Black fruit': ['#3b1e3f', ['Blackberry', 'Black cherry', 'Blackcurrant', 'Blueberry', 'Black plum']],
   'Dried & cooked fruit': ['#7b3f2a', ['Fig', 'Prune', 'Raisin', 'Jammy', 'Kirsch', 'Date']],
   'Citrus': ['#e6c229', ['Lemon', 'Lime', 'Grapefruit', 'Orange peel']],
-  'Green fruit': ['#8db33a', ['Green apple', 'Pear', 'Gooseberry', 'Quince']],
+  'Green fruit': ['#8db33a', ['Green apple', 'Pear', 'Gooseberry', 'Quince', 'Grape']],
   'Stone fruit': ['#f0a04b', ['Peach', 'Apricot', 'Nectarine']],
   'Tropical': ['#f4b400', ['Pineapple', 'Mango', 'Passion fruit', 'Melon', 'Lychee', 'Banana']],
   'Rosé fruit': ['#e57c8a', ['Strawberry', 'Raspberry', 'Red cherry', 'Watermelon', 'Redcurrant', 'Peach']],
@@ -36,10 +36,10 @@ const FAM = {   // aroma family: [dot colour, aromas]
   'Spice': ['#a0522d', ['Black pepper', 'Liquorice', 'Clove', 'Cinnamon', 'Ginger', 'Nutmeg']],
   'Mineral': ['#8c8c8c', ['Wet stone', 'Flint', 'Chalk', 'Saline', 'Graphite']],
   'Lees & yeast': ['#d2b48c', ['Brioche', 'Bread dough', 'Biscuit', 'Toast', 'Butter', 'Cream']],
-  'Oak': ['#8b5a2b', ['Vanilla', 'Cedar', 'Toast', 'Smoke', 'Coconut', 'Coffee', 'Chocolate']],
+  'Oak': ['#8b5a2b', ['Vanilla', 'Cedar', 'Toast', 'Smoke', 'Coconut', 'Dill', 'Coffee', 'Chocolate']],
   'Nuts & caramel': ['#9c6b3c', ['Almond', 'Hazelnut', 'Walnut', 'Toffee', 'Caramel', 'Honey', 'Beeswax']],
   'Bitter & herbal': ['#5a6b2e', ['Bitter orange', 'Gentian', 'Quinine', 'Wormwood', 'Herbs']],
-  'Earth & age': ['#5b4636', ['Leather', 'Forest floor', 'Tobacco', 'Mushroom', 'Earth', 'Game', 'Wet leaves']],
+  'Earth & age': ['#5b4636', ['Leather', 'Forest floor', 'Tobacco', 'Mushroom', 'Earth', 'Game', 'Tar', 'Wet leaves']],
   'Age (whites)': ['#b08d3c', ['Honey', 'Petrol', 'Hazelnut', 'Dried apricot', 'Ginger', 'Mushroom']] };
 const FAMS = {
   red: ['Red fruit', 'Black fruit', 'Dried & cooked fruit', 'Floral', 'Green & herbal', 'Spice', 'Oak', 'Earth & age'],
@@ -47,6 +47,65 @@ const FAMS = {
   rose: ['Rosé fruit', 'Citrus', 'Floral', 'Green & herbal', 'Mineral', 'Lees & yeast'],
   orange: ['Stone fruit', 'Dried fruit & peel', 'Citrus', 'Floral', 'Tea & herbs', 'Spice', 'Nuts & caramel', 'Mineral'],
   fortified: ['Dried & cooked fruit', 'Black fruit', 'Nuts & caramel', 'Spice', 'Bitter & herbal', 'Dried fruit & peel', 'Oak', 'Earth & age'] };
+// WSET's three kinds of aroma. Each tab shows only the groups that fit the wine.
+const KIND = { Primary: ['Red fruit', 'Black fruit', 'Rosé fruit', 'Citrus', 'Green fruit', 'Stone fruit', 'Tropical', 'Dried fruit & peel', 'Dried & cooked fruit', 'Floral', 'Green & herbal', 'Tea & herbs', 'Spice', 'Mineral', 'Bitter & herbal'],
+  Secondary: ['Lees & yeast', 'Oak'], Tertiary: ['Earth & age', 'Age (whites)', 'Nuts & caramel'] };
+// What each grape usually shows (WSET / Wine Folly). Found in the wine's name, notes or appellation.
+const GRAPES = [
+  ['Cabernet Sauvignon', /cabernet sauvignon|cab(ernet)? sauv|pauillac|margaux|bordeaux|médoc|medoc/i, ['Blackcurrant', 'Black cherry', 'Cedar', 'Bell pepper', 'Mint', 'Graphite', 'Vanilla', 'Tobacco']],
+  ['Cabernet Franc', /cabernet franc|cab franc|chinon|bourgueil/i, ['Raspberry', 'Red cherry', 'Bell pepper', 'Graphite', 'Violet', 'Tobacco', 'Dried herbs']],
+  ['Merlot', /merlot|pomerol|saint-émilion|st-emilion/i, ['Red plum', 'Black cherry', 'Chocolate', 'Vanilla', 'Fig']],
+  ['Malbec', /malbec|cahors/i, ['Black plum', 'Blackberry', 'Violet', 'Chocolate', 'Vanilla', 'Leather']],
+  ['Tempranillo', /tempranillo|rioja|ribera/i, ['Red cherry', 'Red plum', 'Tobacco', 'Leather', 'Vanilla', 'Coconut', 'Dill']],
+  ['Aglianico', /aglianico|taurasi/i, ['Black cherry', 'Black plum', 'Leather', 'Black pepper', 'Smoke', 'Earth', 'Violet']],
+  ['Syrah', /syrah|shiraz|hermitage|côte-rôtie|cote-rotie|\bgsm\b/i, ['Blackberry', 'Black plum', 'Black pepper', 'Violet', 'Smoke', 'Game', 'Liquorice']],
+  ['Grenache', /grenache|garnacha|\bgsm\b|châteauneuf|chateauneuf/i, ['Raspberry', 'Strawberry', 'Red cherry', 'Dried herbs', 'Black pepper', 'Liquorice']],
+  ['Mourvèdre', /mourv[eè]dre|monastrell|bandol|\bgsm\b/i, ['Blackberry', 'Game', 'Leather', 'Earth', 'Black pepper']],
+  ['Petite Sirah', /petite? sirah/i, ['Blackberry', 'Blueberry', 'Black pepper', 'Chocolate', 'Liquorice']],
+  ['Pinot Noir', /pinot noir|pommard|volnay|bourgogne rouge|burgundy|gevrey|nuits|crémant de bourgogne ros|cremant de bourgogne ros/i, ['Red cherry', 'Raspberry', 'Strawberry', 'Forest floor', 'Mushroom', 'Rose', 'Clove']],
+  ['Barbera', /barbera/i, ['Red cherry', 'Black cherry', 'Red plum', 'Dried herbs', 'Liquorice', 'Vanilla']],
+  ['Montepulciano', /montepulciano/i, ['Black cherry', 'Black plum', 'Dried herbs', 'Liquorice', 'Leather']],
+  ['Nebbiolo', /nebbiolo|barolo|barbaresco/i, ['Red cherry', 'Rose', 'Tar', 'Liquorice', 'Dried herbs', 'Leather']],
+  ['Sangiovese', /sangiovese|chianti|brunello/i, ['Red cherry', 'Red plum', 'Dried herbs', 'Tomato leaf', 'Leather']],
+  ['Zinfandel', /zinfandel|primitivo/i, ['Blackberry', 'Raspberry', 'Jammy', 'Black pepper', 'Cinnamon']],
+  ['Chardonnay', /chardonnay|pouilly-fuiss|chablis|mâcon|macon|meursault|white hill/i, ['Green apple', 'Lemon', 'Peach', 'Butter', 'Vanilla', 'Toast', 'Hazelnut', 'Wet stone']],
+  ['Chenin Blanc', /chenin|savenni|montlouis|vouvray|anjou|choisilles|argiles|clos du breuil/i, ['Green apple', 'Quince', 'Pear', 'Chamomile', 'Honey', 'Wet stone', 'Beeswax']],
+  ['Sauvignon Blanc', /sauvignon blanc|sancerre|pouilly-fum|mosaico blanco/i, ['Grapefruit', 'Lime', 'Gooseberry', 'Grass', 'Passion fruit', 'Flint']],
+  ['Sémillon', /s[eé]mill[oó]n|mosaico blanco|espont[aá]neo anaranjado/i, ['Lemon', 'Beeswax', 'Honey', 'Toast', 'Grass']],
+  ['Moscato', /moscato|muscat|moscatel/i, ['Orange blossom', 'Peach', 'Apricot', 'Grape', 'Honeysuckle', 'Orange peel']],
+  ['Riesling', /riesling/i, ['Lime', 'Green apple', 'Peach', 'Petrol', 'Honey']],
+  ['Viognier', /viognier|condrieu/i, ['Apricot', 'Peach', 'Honeysuckle', 'Ginger']],
+  ["Vin d'orange", /vin d.orange/i, ['Bitter orange', 'Orange peel', 'Quinine', 'Clove', 'Cinnamon', 'Black cherry']],
+  ['Port style', /port|oporto|reserva de la casa/i, ['Black plum', 'Raisin', 'Fig', 'Chocolate', 'Toffee', 'Walnut']] ];
+const TYPICAL = { red: ['Red cherry', 'Blackberry', 'Black plum', 'Black pepper', 'Vanilla', 'Leather'], white: ['Lemon', 'Green apple', 'Peach', 'Floral', 'Wet stone', 'Honey'],
+  rose: ['Strawberry', 'Raspberry', 'Watermelon', 'Grapefruit', 'Rose', 'Dried herbs'], orange: ['Dried apricot', 'Orange peel', 'Black tea', 'Chamomile', 'Almond', 'Ginger'],
+  fortified: ['Raisin', 'Fig', 'Walnut', 'Toffee', 'Orange peel', 'Clove'] };
+const WHITE_GRAPES = ['Chardonnay', 'Chenin Blanc', 'Sauvignon Blanc', 'Sémillon', 'Moscato', 'Riesling', 'Viognier'];
+function grapeHints(w, fam) {
+  // Grapes named in the wine's name come first, then the ones in its notes, in the order they're written.
+  // A grape only counts if it fits the wine's colour (a Burgundy white is Chardonnay, not Pinot Noir).
+  const whiteish = fam === 'white' || fam === 'orange', name = w.name || '', rest = [w.region, w.about, w.producer].filter(Boolean).join(' ');
+  const hit = GRAPES.map((g) => { const [n, re] = g; const fits = WHITE_GRAPES.includes(n) ? whiteish || fam === 'rose' && false : !whiteish;
+      if (!fits && !(fam === 'fortified')) return null;
+      const i = name.search(re), j = rest.search(re); return i >= 0 ? [i, g] : j >= 0 ? [1000 + j, g] : null; })
+    .filter(Boolean).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  const allowed = new Set([...FAMS[fam], ...(w.type === 'Sparkling' ? ['Lees & yeast'] : [])]);
+  const fits = (a) => Object.keys(FAM).some((f) => allowed.has(f) && FAM[f][1].includes(a)) || allowed.has(a);
+  const seen = new Set(), out = [];
+  for (let i = 0; i < 8; i++) for (const [, , xs] of hit) { const a = xs[i]; if (a && !seen.has(a) && fits(a)) { seen.add(a); out.push(a); } }
+  if (w.type === 'Sparkling') for (const a of ['Brioche', 'Toast']) if (!seen.has(a)) out.push(a);
+  return { grapes: hit.map((g) => g[0]), aromas: (out.length >= 6 ? out : [...out, ...TYPICAL[fam].filter((a) => !seen.has(a))]).slice(0, 10) };
+}
+// How a group reads in the note when no single aroma in it was picked.
+const GROUP_WORD = { 'Red fruit': 'red fruit', 'Black fruit': 'black fruit', 'Dried & cooked fruit': 'dried fruit', 'Citrus': 'citrus', 'Green fruit': 'green fruit', 'Stone fruit': 'stone fruit',
+  'Tropical': 'tropical fruit', 'Rosé fruit': 'red berries', 'Dried fruit & peel': 'dried fruit and peel', 'Floral': 'flowers', 'Green & herbal': 'herbs', 'Tea & herbs': 'tea and herbs',
+  'Spice': 'spice', 'Mineral': 'minerality', 'Lees & yeast': 'yeasty notes', 'Oak': 'oak', 'Nuts & caramel': 'nuts and caramel', 'Bitter & herbal': 'bitter herbs',
+  'Earth & age': 'earthy notes', 'Age (whites)': 'aged notes' };
+const aromaWord = (a) => (GROUP_WORD[a] || a).toLowerCase();
+const famOf = (a) => Object.keys(FAM).find((f) => FAM[f][1].includes(a));
+// The aromas as they read in the note: a group alone ("black fruit") only when none of its aromas was picked.
+const cleanAromas = (list) => list.filter((a) => !FAM[a] || !FAM[a][1].some((x) => list.includes(x)));
+
 // WSET words. Each scale is stored 1..n.
 const SCALE = {
   look: ['Pale', 'Medium', 'Deep'],
@@ -67,7 +126,7 @@ const LEVELS = { Acidity: SCALE.acidity, Tannin: SCALE.tannin, Body: SCALE.body,
 function composeNote(T, fam) {
   const L = (k) => (T.lv[k] ? SCALE[k][T.lv[k] - 1].toLowerCase() : '');
   const look = [T.look ? SCALE.look[T.look - 1] : '', T.colour ? T.colour.toLowerCase() : ''].filter(Boolean).join(' ');
-  const ar = T.aromas.map((a) => a.toLowerCase());
+  const ar = cleanAromas(T.aromas).map(aromaWord);
   const list = ar.length > 1 ? ar.slice(0, -1).join(', ') + ' and ' + ar[ar.length - 1] : ar[0] || '';
   const nose = list ? `${T.lv.nose ? SCALE.nose[T.lv.nose - 1] + ' nose' : 'Nose'} of ${list}.` : (T.lv.nose ? `${SCALE.nose[T.lv.nose - 1]} nose.` : '');
   const pal = [L('sweetness'), L('acidity') && L('acidity') + ' acidity', T.lv.tannin && fam !== 'white' && fam !== 'rose' ? L('tannin') + ' tannin' : '', T.lv.mousse ? L('mousse') + ' mousse' : '',
@@ -385,7 +444,8 @@ function viewTaste(id) {
   const w = wine(id); if (!w) { main.innerHTML = '<p class="empty">That wine is not here. Start from Tasted → New tasting.</p>'; return; }
   const inCave = bottlesOf(id).length > 0, fam = tfam(w), sparkling = w.type === 'Sparkling';
   head(inCave ? where(bottlesOf(id)) : 'Outside the cave', label(w), 'Tasting · ' + when(Date.now()), '#/w/' + id);
-  const T = { step: 0, tasters: [S.me].filter(Boolean), look: 0, colour: '', aromas: [], lv: {}, quality: '', score: null, again: '', drink: '', imp: '', place: inCave ? 'San Antonio cave' : '' };
+  const hints = grapeHints(w, fam);
+  const T = { step: 0, kind: 'Primary', tasters: [S.me].filter(Boolean), look: 0, colour: '', aromas: [], lv: {}, quality: '', score: null, again: '', drink: '', imp: '', place: inCave ? 'San Antonio cave' : '' };
   const STEPS = ['Look', 'Nose', 'Palate', 'Verdict'];
   const famList = [...FAMS[fam], ...(sparkling && !FAMS[fam].includes('Lees & yeast') ? ['Lees & yeast'] : [])];
   const palate = ['sweetness', 'acidity', ...(fam === 'white' || fam === 'rose' ? [] : ['tannin']), ...(sparkling ? ['mousse'] : []), 'body', 'alcohol', 'finish'];
@@ -402,9 +462,20 @@ function viewTaste(id) {
     if (st === 0) body = `<div class="sec" style="border:0;margin-top:0;padding-top:0"><h2 class="tq">What colour is it?</h2><p class="hint">Tilt the glass over something white and look at the middle.</p>
         <div class="swatches">${COLOURS[fam].map(([n, c]) => `<button type="button" data-col="${n}" aria-pressed="${T.colour === n}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>
         <h2 class="tq" style="margin-top:22px">How deep?</h2><div class="seg">${SCALE.look.map((n, i) => chip(T.look === i + 1, `data-lk="${i + 1}"`, n)).join('')}</div></div>`;
-    if (st === 1) body = `<div class="sec" style="border:0;margin-top:0;padding-top:0"><h2 class="tq">Swirl, then smell</h2>${scaleRow('nose', 'How strong is the smell?')}
-        <p class="hint" style="margin-top:18px">Tap what you find. Start with the fruit, then anything else. ${T.aromas.length ? `<b>${T.aromas.length} picked</b>` : ''}</p>
-        ${famList.map((f) => `<div class="afam"><p><i style="background:${FAM[f][0]}"></i>${f}</p><div class="chips">${FAM[f][1].map((a) => chip(T.aromas.includes(a), `data-ar="${esc(a)}"`, a)).join('')}</div></div>`).join('')}</div>`;
+    if (st === 1) {
+      const picked = cleanAromas(T.aromas);
+      const groups = KIND[T.kind].filter((f) => famList.includes(f));
+      const famOn = (f) => T.aromas.includes(f) || FAM[f][1].some((a) => T.aromas.includes(a));
+      body = `<div class="sec" style="border:0;margin-top:0;padding-top:0"><h2 class="tq">Swirl, then smell</h2>${scaleRow('nose', 'How strong is the smell?')}
+        <div class="sugg"><p class="cap">${hints.grapes.length ? 'Typical of ' + esc(hints.grapes.join(' · ')) : 'Typical for this kind of wine'}</p>
+          <div class="chips">${hints.aromas.map((a) => chip(T.aromas.includes(a), `data-ar="${esc(a)}"`, a)).join('')}</div></div>
+        <div class="seg2 kinds" role="tablist">${Object.keys(KIND).filter((k) => KIND[k].some((f) => famList.includes(f))).map((k) => { const n = KIND[k].filter((f) => famList.includes(f) && famOn(f)).length;
+          return `<button type="button" role="tab" data-kind="${k}" aria-selected="${T.kind === k}">${k}${n ? ` <b>${n}</b>` : ''}</button>`; }).join('')}</div>
+        <p class="hint">${{ Primary: 'From the grape: fruit, flowers, herbs, spice.', Secondary: 'From winemaking: yeast, butter, oak.', Tertiary: 'From age: earth, leather, nuts, honey.' }[T.kind]} Tap a group; open it to be more precise.</p>
+        ${groups.map((f) => { const on = famOn(f); return `<div class="tile${on ? ' on' : ''}"><button type="button" class="tbtn" data-fam="${esc(f)}" aria-pressed="${on}"><i style="background:${FAM[f][0]}"></i><span>${f}</span><em>${on ? '✓' : '+'}</em></button>
+          ${on ? `<div class="chips">${FAM[f][1].map((a) => chip(T.aromas.includes(a), `data-ar="${esc(a)}"`, a)).join('')}</div>` : ''}</div>`; }).join('')}
+        ${picked.length ? `<p class="picked"><b>${picked.length} picked:</b> ${esc(picked.map(aromaWord).join(', '))}</p>` : ''}</div>`;
+    }
     if (st === 2) body = `<div class="sec" style="border:0;margin-top:0;padding-top:0"><h2 class="tq">Take a sip and hold it</h2>${palate.map((k) => scaleRow(k, k[0].toUpperCase() + k.slice(1))).join('')}</div>`;
     if (st === 3) body = `<div class="sec" style="border:0;margin-top:0;padding-top:0"><h2 class="tq">How good is it?</h2>
         <div class="quality">${QUALITY.map(([q]) => `<button type="button" data-q="${q}" aria-pressed="${T.quality === q}">${q}</button>`).join('')}</div>
@@ -422,7 +493,13 @@ function viewTaste(id) {
     main.querySelectorAll('[data-st]').forEach((b) => b.onclick = () => { keep(); T.step = Number(b.dataset.st); redraw(true); });
     main.querySelectorAll('[data-col]').forEach((b) => b.onclick = () => { T.colour = T.colour === b.dataset.col ? '' : b.dataset.col; redraw(); });
     main.querySelectorAll('[data-lk]').forEach((b) => b.onclick = () => { T.look = T.look === Number(b.dataset.lk) ? 0 : Number(b.dataset.lk); redraw(); });
-    main.querySelectorAll('[data-ar]').forEach((b) => b.onclick = () => { tog(T.aromas, b.dataset.ar); redraw(); });
+    main.querySelectorAll('[data-ar]').forEach((b) => b.onclick = () => { const a = b.dataset.ar; tog(T.aromas, a);
+      const f = famOf(a); if (f && T.aromas.includes(a)) T.aromas = T.aromas.filter((x) => x !== f);   // a precise aroma stands in for its group
+      redraw(); });
+    main.querySelectorAll('[data-fam]').forEach((b) => b.onclick = () => { const f = b.dataset.fam;
+      const on = T.aromas.includes(f) || FAM[f][1].some((a) => T.aromas.includes(a));
+      T.aromas = on ? T.aromas.filter((x) => x !== f && !FAM[f][1].includes(x)) : [...T.aromas, f]; redraw(); });
+    main.querySelectorAll('[data-kind]').forEach((b) => b.onclick = () => { T.kind = b.dataset.kind; redraw(); });
     main.querySelectorAll('[data-lv]').forEach((b) => b.onclick = () => { keep(); const k = b.dataset.lv, v = Number(b.dataset.v); T.lv[k] = T.lv[k] === v ? 0 : v; redraw(); });
     main.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => { keep(); const q = QUALITY.find((x) => x[0] === b.dataset.q); if (T.quality === q[0]) { T.quality = ''; T.score = null; } else { T.quality = q[0]; T.score = q[1]; } redraw(); });
     main.querySelectorAll('[data-ag]').forEach((b) => b.onclick = () => { keep(); T.again = T.again === b.dataset.ag ? '' : b.dataset.ag; redraw(); });
@@ -434,7 +511,7 @@ function viewTaste(id) {
     if ($('#nx')) $('#nx').onclick = () => { keep(); T.step++; redraw(true); };
     if ($('#sv')) $('#sv').onclick = async () => {
       keep();
-      const body = { tasters: T.tasters, look: T.look ? SCALE.look[T.look - 1] : '', colour: T.colour, aromas: T.aromas, score: T.score, quality: T.quality, again: T.again, drink: T.drink,
+      const body = { tasters: T.tasters, look: T.look ? SCALE.look[T.look - 1] : '', colour: T.colour, aromas: cleanAromas(T.aromas), score: T.score, quality: T.quality, again: T.again, drink: T.drink,
         impression: T.imp, place: T.place, note: composeNote(T, fam), nose: T.lv.nose || null };
       for (const k of ['sweetness', 'acidity', 'tannin', 'body', 'alcohol', 'finish', 'mousse']) body[k] = T.lv[k] || null;
       try { await api(`wine/${id}/tastings`, { method: 'POST', body }); await refresh(); toast('Tasting saved'); location.replace('#/w/' + id); } catch (e) { toast(e.message); }
