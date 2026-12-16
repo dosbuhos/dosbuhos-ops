@@ -35,6 +35,11 @@ DESKS = {
     'f_d_viene_emb': fd2.viene_embudo, 'f_d_viene': fd2.lo_que_viene, 'f_d_lunes': fd2.lunes, 'f_d_plan': fd2.plan, 'f_d_eventos': fd2.eventos, 'f_d_estrategia': fd2.estrategia,
 }
 
+# What the live app calls and no frame draws: kept, like the frames, when the kit becomes JavaScript.
+VIVOS = {'forma_comp': fv.forma_comp}
+
 # Run by convierte.py and never drawn: the data-driven screens fed what no frame of the canvas holds (lists with nothing in
 # them, a person without a goal), so every branch a live screen can take has been seen when the kit becomes JavaScript.
-ENSAYOS = [lambda: fv.ensayo()]
+ENSAYOS = [lambda: fv.ensayo(), lambda: ff.select('a', 'b', False, '', ['a', 'b']), lambda: ff.date('a', 'b') + ff.text('a', 'b', 'c', True, 'd', 'email') + ff.area('a', 'b', 'c', True, 'd', 4, False) + ff.money('a', '1', '0', True, 'd')
+           + ff.num('a', '1', 'u', 'p', True, 'd') + ff.file('a', 'n', True, 'd') + ff.search('a', 'p', 'v', True, 'd') + ff.seg('a', ['x', 'y'], 'x', True, 'h', 'e') + ff.box('a', 'r')
+           + ff.form('a', 'b', 'c', 'd', ['e'], 'f', 'g', 'check', 'h', 10, 'i')[1]]

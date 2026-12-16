@@ -77,9 +77,16 @@ Wired so far (the places in `VIVAS` of `public/n/app.js`; `LUGARES` lists every 
   in `public/n/num.js` (it imports `public/regla.js`, the weekly rule, unchanged). `comparar/inicio.mjs` walks it.
 - **Buzón** (`#/buzon`, `#/buzon/<message>` on the computer): questions with their answers, the notes Dirección writes
   to a person and when each was seen (migration 0023: table `notas`, columns `vista` and `vista_en`), what Spark points out.
-  Adapters in `public/n/buzon.js`. `comparar/buzon.mjs` walks it. Still to wire: asking and changing a question (forms).
+  Adapters in `public/n/buzon.js`. `comparar/buzon.mjs` walks it.
 - **Tareas** (`#/tareas`, `#/tareas/<id>`): filters, closing a task with its note, reopening it, its priority (migration
-  0022). `comparar/tareas.mjs` walks it. Still to wire there: adding and editing a task, its date.
+  0022), adding, editing and changing the date (forms). `comparar/tareas.mjs` walks it.
+
+**Forms** are data (`public/n/formas.js`) drawn by one engine (`public/n/forma.js`) with the kit's own form pieces
+(`kit/ff.js`): a sheet on the phone, and on the computer the same fields in the place of the card on the right
+(`fv.forma_comp`; a computer screen takes it as `d['panel']`). A form opens as one more step of the route
+(`#/tareas/28/+editar`), so "back" closes it. `test/formas.test.js` proves that a form fed the values of its canvas frame
+gives that frame's markup. Wired: a new task, editing one, changing its date, a new question, changing one.
+`comparar/formas.mjs` walks them.
 
 A piece of a live screen says where a tap leads with `data-ir="<route>"` (`fv.ir`); a place that has no live screen yet
 opens its canvas sample, marked "Datos de ejemplo". `test/modelo.js` is the invented `/api/data` the tests and the walks

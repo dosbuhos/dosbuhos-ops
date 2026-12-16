@@ -42,9 +42,11 @@ def seg(t, opts, on, opt=False, hint='', extra=''):
     return f'<div>{lab(t + (OPT if opt else ""), extra)}{seg_btns(opts, on)}{fhint(hint)}</div>'
 
 
-def select(t, value, opt=False, hint=''):
+def select(t, value, opt=False, hint='', ops=None):
+    # ops: every choice, in the live app; the canvas draws the one that is chosen
     i = _id()
-    return (f'<div>{flab(i, t, opt)}<div style="position: relative;"><select id="{i}" style="{INP} appearance: none; -webkit-appearance: none; padding-right: 40px;"><option>{value}</option></select>'
+    o = ''.join(f'<option{" selected" if x == value else ""}>{x}</option>' for x in ops) if ops else f'<option>{value}</option>'
+    return (f'<div>{flab(i, t, opt)}<div style="position: relative;"><select id="{i}" style="{INP} appearance: none; -webkit-appearance: none; padding-right: 40px;">{o}</select>'
             f'<span style="position: absolute; right: 12px; top: 14px; pointer-events: none; color: {MUTED};">{ic("down", 18)}</span></div>{fhint(hint)}</div>')
 
 

@@ -9,10 +9,11 @@ const num = (k) => Number(String(k).slice(1));
 export const buzon = { nombre: 'Buzón',
   pinta(D, est, tel) {
     // The first time the person a question or a note is for opens the Buzón, Spark notes that it was seen, when and on what.
-    if (!D.yo.admin && !est.visto && [...(D.preguntas || []), ...(D.notas || [])].some((x) => !x.vista)) { est.visto = true; guarda('buzon/visto', { tel }).catch(() => {}); }
+    if (!D.yo.admin && !est.visto && [...(D.preguntas || []), ...(D.notas || [])].some((x) => !x.vista)) { est.visto = true;
+      guarda('buzon/visto', { tel }).then(() => { if (est.pintar && (document.activeElement || {}).tagName !== 'TEXTAREA') est.pintar(); }).catch(() => {}); }
     if (tel) return buzon_tel(buzonTel(D, est))[1];
     est.d = buzonComp(D, { ...est, elegida: est.cerrada ? null : est.arg || undefined });
-    return buzon_comp(est.d);
+    return buzon_comp({ ...est.d, panel: est.panel || '' });
   },
   escribe(e, est) {
     const sec = e.target.closest('section[data-k]');
@@ -20,13 +21,14 @@ export const buzon = { nombre: 'Buzón',
     else if (e.target.id === 'r1' && est.d) (est.resp = est.resp || {})[num(est.d.elegida)] = e.target.value;  // computer: the answer to the one open
     else if (e.target.id === 'nt') est.nota = e.target.value;
   },
-  toca(e, est, tel, va) {
+  toca(e, est, tel, va, abre) {
     const { b, t, grupo } = tocado(e), R = (est.resp = est.resp || {}), E = (est.error = est.error || {});
     const responde = (id) => { const v = String(R[id] || '').trim(); if (!v) { E[id] = 'Escribe tu respuesta.'; return true; }
       return manda(est, 'preguntas/responder', { id: Number(id), respuesta: v }, (m) => { E[id] = m; }, () => { delete R[id]; delete E[id]; }); };
     if (tel) {
       const sec = e.target.closest('section[data-k]');
       if (sec && t === 'Responder') return responde(sec.dataset.k);
+      if (t === 'Nueva pregunta') { abre('pregunta'); return false; }
       if (grupo) { est.filtro = sinCuenta(t); return true; }
       return undefined;
     }
@@ -38,6 +40,7 @@ export const buzon = { nombre: 'Buzón',
       if (t === 'Mandar nota') { const v = String(est.nota || '').trim(); if (!v) { est.errorNota = 'Escribe la nota.'; return true; }
         return manda(est, 'admin/notas', { para: d.para, texto: v }, (m) => { est.errorNota = m; }, () => { est.nota = ''; est.errorNota = ''; }); }
       if (t === 'Reabrir') return manda(est, 'admin/preguntas', { reabrir: id }, () => {});
+      if (t === 'Cambiar la pregunta') { abre('cambiar'); return false; }
       if (t === 'Recordarle por WhatsApp') { window.open(`https://wa.me/?text=${encodeURIComponent(d.wa)}`, '_blank', 'noopener'); return false; }
       if (/^Quitar la (pregunta|nota)$/.test(t)) { est.quitar = k; return true; }                 // removing asks for a second tap
       if (t === 'Toca otra vez para quitarla') return manda(est, k[0] === 'p' ? 'admin/preguntas' : 'admin/notas', { borrar: id }, () => {}, () => { limpia(); location.replace('#/buzon'); });
@@ -45,6 +48,7 @@ export const buzon = { nombre: 'Buzón',
       if (d.ir && b.tagName === 'BUTTON' && !grupo) { va(d.ir); return false; }                   // a notice: its one button opens what it points at
       return false;
     }
+    if (t === 'Nueva pregunta') { abre('pregunta'); return false; }
     if (!grupo) return undefined;
     limpia(); if (est.arg) location.replace('#/buzon');
     if ([...grupo.children].some((x) => x.textContent.trim() === 'Equipo')) est.persona = t === 'Equipo' ? '' : t; else est.filtro = sinCuenta(t);

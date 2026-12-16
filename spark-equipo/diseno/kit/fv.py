@@ -72,6 +72,7 @@ def _f(cuando, tono, titulo, quien, campana, prioridad, sel=False, k=''):
 
 
 TAREAS_COMP = {
+    'panel': '',      # a form (forma_comp) in the place of the card, when one is open
     'buzon': 4, 'quien': 'Eric · Dirección',
     'banda': [['Por hacer', '68', 'José Luis 38 · Carlos 30. De prioridad alta: 9.', None, None],
               ['Vencidas', '5', 'La semana pasada: 3. La más vieja: 6 días.', None, 'r'],
@@ -115,6 +116,8 @@ def tareas_comp(d=TAREAS_COMP):
     rows = [tr([chip(x['cuando'], x['tono']), nm(x['titulo']), x['quien'], mut(x['campana']), pr[x['prioridad']]], sel=x['sel'], key=x['k']) for x in d['filas']]
     left = f + camps + hint(d['nota']) + table(['Para cuándo', 'Tarea', 'De quién es', 'Campaña', 'Prioridad'], rows)
     F = d['ficha']
+    if d['panel']:
+        return pg('Tareas de Dirección, final', 'Inicio', b, split(left, d['panel']), d['buzon'], d['quien'])
     if F is None:
         return pg('Tareas de Dirección, final', 'Inicio', b, split(left, card_vacia('Ninguna tarea elegida', 'Elige una tarea de la lista para verla aquí.')), d['buzon'], d['quien'])
     fondo, borde, tinta = AVISO[F['aviso'][0]]
@@ -452,7 +455,7 @@ def inicio_comp(d=INICIO_COMP):
 
 # ---------------- Buzón, phone ----------------
 BUZON_TEL = {
-    'buzon': 1,
+    'buzon': 1, 'nueva': False,      # Dirección asks questions: her Buzón has the button for a new one
     # what waits: label, how many, what it is, tone
     'banda': ['Por responder', '1', 'Pregunta de Eric, de ayer.', 'r'],
     # the questions waiting for this person: who asked and when, the question, what is typed so far, what went wrong
@@ -480,7 +483,8 @@ def buzon_tel(d=BUZON_TEL):
     chips = p_chips([(l, n, TONO[k]) for l, n, k in d['filtros']], d['filtro'], '18px 16px 2px')
     F = d['filas']
     lst = ('<div style="padding: 2px 16px 0;">' + (''.join(ir(p_row(t, s, chip(tag, k), i < len(F) - 1), a) for i, (t, s, tag, k, a) in enumerate(F)) if F else _vacio(d['vacio'])) + '</div>')
-    body = p_top(d['buzon']) + band + q + chips + lst + p_foot(None)
+    nueva = f'<div style="display: flex; padding: 16px 16px 0;">{btn("Nueva pregunta", "plus", "sec", True)}</div>' if d['nueva'] else ''
+    body = p_top(d['buzon']) + band + nueva + q + chips + lst + p_foot(None)
     return 'Buzón del vendedor, final', body
 
 
@@ -490,6 +494,7 @@ def _m(cuando, quien, texto, que, tag, tono, sel=False, k=''):
 
 
 BUZON_COMP = {
+    'panel': '',
     'titulo': 'Buzón de Dirección, etapa 0', 'buzon': 4, 'quien': 'Eric · Dirección',
     # label, value, what it means, tone
     'banda': [['Preguntas sin responder', '1', 'José Luis, desde ayer: los $28,600 a "Público en general".', 'r'], ['Avisos de hoy', '2', 'Daniel va atrás y hay un lead sin dueño hace 4 días.', 'a'],
@@ -550,7 +555,17 @@ def buzon_comp(d=BUZON_COMP):
         right = card('\n'.join(P))
     else:
         right = card_vacia('Ningún mensaje elegido', 'Elige un mensaje de la lista para verlo aquí.')
-    return pg(d['titulo'], None, b, split(left, right), d['buzon'], d['quien'])
+    return pg(d['titulo'], None, b, split(left, d['panel'] if d['panel'] else right), d['buzon'], d['quien'])
+
+
+# ---------------- A form on the computer: the same fields as on the phone (ff), in the place of the card on the right ----------------
+def forma_comp(antes, titulo, sub, campos, principal, nota='', icono='check'):
+    st = f'<p style="font-size: 14px; color: {MUTED}; margin-top: 2px;">{sub}</p>' if sub else ''
+    return card(f'<div style="display: flex; justify-content: space-between; gap: 8px;"><div><p style="font-size: 13px; color: {MUTED}; font-weight: 650;">{antes}</p>\n'
+                f'<h2 style="font-family: {SERIF}; font-weight: 500; font-size: 26px; line-height: 1.1;">{titulo}</h2>{st}</div>{icon_btn("x", "Cerrar sin guardar", color=INK)}</div>\n'
+                + '\n'.join(campos)
+                + f'\n<div style="display: flex; gap: 8px; border-top: 1px solid {RULE}; padding-top: 14px;">{btn(principal, icono, "pri", True, 48)}{btn("Cancelar", None, "sec", False, 48)}</div>'
+                + (f'\n<p style="font-size: 13px; color: {MUTED}; text-align: center; margin-top: -6px;">{nota}</p>' if nota else ''))
 
 
 # ---------------- What no frame holds (see ENSAYOS in marcos.py) ----------------
@@ -573,8 +588,10 @@ def ensayo():
                      'salud': {'cuenta': '1', 'vacio': '', 'filas': [['a', 'b', 'c', '#/x']]}})
     tareas_tel({**TAREAS_TEL, 'vencidas': [], 'grupos': [], 'resto': ''})
     tareas_comp({**TAREAS_COMP, 'filas': [], 'ficha': None})
+    P = forma_comp('a', 'b', 'c', ['<div>d</div>', '<div>e</div>'], 'Guardar', 'f') + forma_comp('a', 'b', '', [], 'Guardar')
+    tareas_comp({**TAREAS_COMP, 'panel': P}); buzon_comp({**BUZON_COMP, 'panel': P})
     tarea_tel({**TAREA_TEL, 'admin': True}); tarea_tel({**TAREA_TEL, 'hecha': True, 'nota': 'x'}); tarea_tel({**TAREA_TEL, 'error': 'x', 'cuenta': '', 'detalle': ''})
-    buzon_tel({**BUZON_TEL, 'abiertas': [], 'filas': [], 'vacio': 'Nada'})
+    buzon_tel({**BUZON_TEL, 'abiertas': [], 'filas': [], 'vacio': 'Nada', 'nueva': True})
     buzon_tel({**BUZON_TEL, 'abiertas': [{'k': '7', 'de': 'a', 'texto': 'b', 'valor': 'c', 'error': 'd'}, {'k': '8', 'de': 'a', 'texto': 'b', 'valor': '', 'error': ''}], 'filas': [['a', 'b', 'c', 'g', '#/x']]})
     buzon_comp({**BUZON_COMP, 'nueva': False, 'personas': [], 'filas': [], 'vacio': 'Nada', 'ficha': None})
     F = BUZON_COMP['ficha']

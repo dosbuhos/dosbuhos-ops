@@ -11,6 +11,8 @@ import { BASE, CHEV } from './kit/fl.js';
 import { ic, logo, serif_h1 } from './kit/lib.js';
 import { aEleccion, aHoja, aPestana, aSeccion, enHoja, enOrden, inicio as primera } from './ruta.js';
 import { datos, quien } from './vivo.js';
+import { abreForma, despuesForma, escribeForma, guardaForma, hojaTel, panelComp, tocaForma } from './forma.js';
+import { FORMAS } from './formas.js';
 import { buzon } from './v-buzon.js';
 import { inicio } from './v-inicio.js';
 import { tareas } from './v-tareas.js';
@@ -65,7 +67,8 @@ const LUGARES = {
 };
 const VIVAS = { '#/inicio': inicio, '#/tareas': tareas, '#/buzon': buzon };
 // A route as its place and what is open on it: '#/tareas/28' is the place '#/tareas' with 28 open.
-const lugarDe = (h) => { const P = String(h || '').split('/'); for (const n of [3, 2]) { const b = P.slice(0, n).join('/'); if (LUGARES[b]) return [b, P.slice(n).join('/')]; } return ['', '']; };
+const lugarDe = (h) => { const P = String(h || '').split('/+')[0].split('/'); for (const n of [3, 2]) { const b = P.slice(0, n).join('/'); if (LUGARES[b]) return [b, P.slice(n).join('/')]; } return ['', '']; };
+const formaDe = (h) => String(h || '').split('/+')[1] || '';
 const marcoDe = (base, tel, r) => { const L = LUGARES[base]; return tel ? (r === 'dir' && L[1]) || L[0] : L[2]; };
 const REAL = Object.fromEntries(Object.keys(VIVAS).flatMap((ruta) => LUGARES[ruta].filter(Boolean).map((m) => [m, ruta])));
 let viva = null, est = {};
@@ -83,8 +86,15 @@ async function pintaViva(v, desdeArriba) {
   rol = quien(D.yo).rol; fijaRol = false; actual = { ...POR.get(marcoDe(base, tel, rol)), rol };      // who is signed in decides whose app this is
   doc.className = `vista ${tel ? 'tel' : 'comp'}`;
   document.title = `${v.nombre} · Spark`;
-  const sale = v.pinta(D, est, tel), [, , raiz, cuerpo] = tel ? [0, 0, `${BASE} width: 100%; min-height: 100dvh; display: flex; flex-direction: column; position: relative;`, sale] : sale.match(PAG);
+  // A form open on this place (formas.js): a sheet on the phone; on the computer the place draws it where its card goes (est.panel).
+  const id = formaDe(location.hash), def = FORMAS[id], ctx = { arg: est.arg, persona: est.persona || '' };
+  if (!def || (def.admin && !D.yo.admin)) { est.forma = null; if (id) { location.replace(location.hash.split('/+')[0]); return; } }
+  else if (!est.forma || est.forma.id !== id || est.forma.ctx.arg !== ctx.arg) est.forma = abreForma(def, id, D, ctx);
+  const fo = est.forma, F = fo ? (fo.F = fo.def.arma(D, fo.ctx, fo.v)) : null;
+  est.panel = F && !tel ? panelComp(F, fo.v, fo.errores) : '';
+  const sale = F && tel ? hojaTel(F, fo.v, fo.errores) : v.pinta(D, est, tel), [, , raiz, cuerpo] = tel ? [0, 0, `${BASE} width: 100%; min-height: 100dvh; display: flex; flex-direction: column; position: relative;`, sale] : sale.match(PAG);
   app.innerHTML = `<div class="marco" style="${raiz}">\n${cuerpo}\n</div>`;
+  if (F) despuesForma(app, F);
   if (desdeArriba) scrollTo(0, 0);
   const res = document.getElementById('res');
   if (res && est.foco) { res.focus(); est.foco = false; }
@@ -98,9 +108,9 @@ async function pinta() {
   const [base, arg] = lugarDe(location.hash), antes = viva;
   viva = VIVAS[base] || null;
   if (viva) {
-    if (viva !== antes) est = {};
-    const abre = est.arg !== arg; est.arg = arg || '';
-    await pintaViva(viva, viva !== antes || (abre && esTel() && !!arg));
+    if (viva !== antes) est = { pintar: () => pintaViva(viva) };      // a live screen may ask to be painted again when something arrives later
+    const abre = est.arg !== arg, forma = formaDe(location.hash), conForma = forma !== (est.enForma || ''); est.arg = arg || ''; est.enForma = forma;
+    await pintaViva(viva, viva !== antes || (abre && esTel() && !!arg) || (conForma && esTel()));
     if (abre && !arg && esTel() && est.y) scrollTo(0, est.y);      // back from a task's sheet: the list where it was
     doc.dataset.listo = location.hash; return;
   }
@@ -127,8 +137,14 @@ async function toca(e) {
   if (!enMarco || !actual) return;
   const yo = { ...actual, rol }, lleva = e.target.closest('[data-ir]');
   if (lleva) { e.preventDefault(); return va(lleva.dataset.ir); }
+  // an open form takes the taps on it: a choice, its calendar, save, close
+  if (viva && est.forma && (esTel() || e.target.closest('aside'))) { const fo = est.forma, r = tocaForma(e, fo, fo.F, () => pintaViva(viva));
+    if (r === 'pinta') return pintaViva(viva);
+    if (r === 'cierra') return cierraForma();
+    if (r === 'guarda') { const ok = await guardaForma(fo, fo.F, await datos()); return ok ? cierraForma() : pintaViva(viva); }
+    return; }
   // a live screen answers its own taps: true, it has to be painted again; false, it took the tap; nothing, the tap is the shell's
-  if (viva) { const r = await viva.toca(e, est, esTel(), va); if (r === true) return pintaViva(viva); if (r === false) return; }
+  if (viva) { const r = await viva.toca(e, est, esTel(), va, abreF); if (r === true) return pintaViva(viva); if (r === false) return; }
   const b = e.target.closest('button, a'); if (!b) return;
   const etiqueta = b.getAttribute('aria-label') || '', texto = b.textContent.replace(/\s+/g, ' ').trim(), ir = (m) => { const a = m && (REAL[m.marco] || `#/ver/${m.marco}`); if (a && a !== location.hash && (viva || m.marco !== actual.marco)) location.hash = a; };
   if (etiqueta === 'Cerrar' || etiqueta === 'Cerrar sin guardar' || (b.tagName === 'A' && b.querySelector('path[d="M15 6l-6 6 6 6"]'))) return history.back();
@@ -141,10 +157,13 @@ async function toca(e) {
   if (b.tagName === 'BUTTON' && !b.hasAttribute('aria-pressed') && b.parentElement.querySelector(':scope > [aria-pressed="true"]')) return ir(aEleccion(MARCOS, yo, texto));
 }
 
+// A form opens on the place in view, as one more step of the history (so "back" closes it); it closes by going back.
+function abreF(id) { est.y = scrollY; location.hash = `${location.hash.split('/+')[0]}/+${id}`; }
+function cierraForma() { const sin = location.hash.split('/+')[0]; if (history.length > 1) history.back(); else location.replace(sin); }
 // To a place of the app: its live screen, or the canvas sample while it has none.
 function va(ruta) { const [base] = lugarDe(ruta); if (!base) return; if (est) est.y = scrollY; location.hash = VIVAS[base] ? ruta : `#/ver/${marcoDe(base, esTel(), rol)}`; }
 app.addEventListener('click', toca);
 // what is being typed survives a repaint of the screen
-app.addEventListener('input', (e) => { if (viva && viva.escribe) viva.escribe(e, est); });
+app.addEventListener('input', (e) => { if (viva && est.forma && e.target.closest('[data-campo]')) return escribeForma(e, est.forma); if (viva && viva.escribe) viva.escribe(e, est); });
 addEventListener('hashchange', pinta);
 pinta();

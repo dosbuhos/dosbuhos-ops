@@ -32,7 +32,7 @@ export function buzonTel(D, est = {}) {
     : m.tipo === 'n' ? [esc(corta(m.n.texto, 200)), esc(yo.admin ? `Nota para ${m.para} · ${min(cuando(m.dia, hoy))}` : `Nota de ${pidio(m.n.creada_por)} · ${min(cuando(m.dia, hoy))}`), 'Nota', tonoNota(m.n.texto), '']
       : [m.t, `Aviso de Spark · hoy${yo.admin || !m.s ? '' : ''}`, 'Aviso', m.tono, m.ir]);
   const viejo = ab.length ? ab[ab.length - 1] : null;
-  return { buzon: buzon(D),
+  return { buzon: buzon(D), nueva: !!yo.admin,
     banda: yo.admin ? ['Sin responder', String(ab.length), ab.length ? `${lista([...new Set(ab.map((m) => m.para))])}. La más vieja, de ${min(cuando(viejo.q.creada, hoy))}.` : 'Todas tus preguntas tienen respuesta.', ab.length ? 'r' : null]
       : ['Por responder', String(ab.length), ab.length ? `${ab.length === 1 ? 'Pregunta' : 'Preguntas'} de ${pidio(ab[0].q.creada_por)}, de ${min(cuando(viejo.q.creada, hoy))}.` : 'Nada espera tu respuesta.', ab.length ? 'r' : null],
     abiertas: yo.admin ? [] : ab.map((m) => ({ k: String(m.q.id), de: esc(`Pregunta de ${pidio(m.q.creada_por)} · ${min(cuando(m.q.creada, hoy))}${m.q.fecha ? ` · para ${m.q.fecha < hoy ? 'antes' : min(cuando(m.q.fecha, hoy)).replace(/^(\d)/, 'el $1')}` : ''}`), texto: esc(m.q.texto), valor: esc(R[m.q.id] || ''), error: esc(E[m.q.id] || '') })),

@@ -2,15 +2,15 @@
 // by hand; change the kit and convert again.
 import * as py from './py.js';
 
-export const GROUND = '#f6f4ee';
+export const MUTED = '#655f56';
 
 export const INK = '#1c1a18';
 
-export const MUTED = '#655f56';
+export const RULE = '#dcd6c8';
 
 export const CARD = '#f1ecdf';
 
-export const RULE = '#dcd6c8';
+export const GROUND = '#f6f4ee';
 
 export const BANDTXT = '#f1ecdf';
 

@@ -7,11 +7,11 @@ import { salva, texto } from './vista.js';
 export const tareas = { nombre: 'Tareas',
   escribe(e, est) { if (e.target.id === 'res') est.nota = e.target.value; },
     pinta(D, est, tel) {
-      if (!tel) return tareas_comp(tareasComp(D, { ...est, elegida: est.arg ? Number(est.arg) : est.cerrada ? null : undefined }));
+      if (!tel) return tareas_comp({ ...tareasComp(D, { ...est, elegida: est.arg ? Number(est.arg) : est.cerrada ? null : undefined }), panel: est.panel || '' });
       const hoja = est.arg ? tareaTel(D, Number(est.arg), est) : null;
       return hoja ? tarea_tel(hoja)[1] : tareas_tel(tareasTel(D, est))[1];
     },
-    async toca(e, est, tel) {
+    async toca(e, est, tel, va, abre) {
       const b = e.target.closest('button, a'), t = b ? texto(b) : '', id = Number(est.arg), nota = () => ((document.getElementById('res') || {}).value || '').trim();
       const cierra = () => { const n = nota(); if (!n) { est.error = 'Escribe qué resultó.'; return true; } return salva(est, 'tareas/hecha', { id, nota: n }, () => { est.cierre = false; est.nota = ''; }); };
       if (tel) {
@@ -22,6 +22,7 @@ export const tareas = { nombre: 'Tareas',
           if (t === 'Marcar hecha') return cierra();
           if (t === 'Reabrir') return salva(est, 'tareas/hecha', { id, deshacer: true });
           if (['Alta', 'Normal', 'Baja'].includes(t)) return salva(est, 'admin/tareas', { id, prioridad: t });
+          if (t === 'Cambiar fecha') { abre('fecha'); return false; }
           return false;
         }
         const grupo = b && b.tagName === 'BUTTON' && !b.closest('nav, header') ? b.parentElement : null;
@@ -37,8 +38,11 @@ export const tareas = { nombre: 'Tareas',
         if (t === 'Cancelar') { est.cierre = false; est.nota = ''; est.error = ''; return true; }
         if (t === 'Reabrir' && id) return salva(est, 'tareas/hecha', { id, deshacer: true });
         if (['Alta', 'Normal', 'Baja'].includes(t) && id) return salva(est, 'admin/tareas', { id, prioridad: t });
+        if (t === 'Cambiar fecha' && id) { abre('fecha'); return false; }
+        if (t === 'Editar' && id) { abre('editar'); return false; }
         return false;
       }
+      if (t === 'Agregar tarea' && b.closest('section')) { abre('tarea'); return false; }
       const grupo = b && b.tagName === 'BUTTON' && !b.closest('nav, header') ? b.parentElement : null;
       if (!grupo) return undefined;
       const n = sinCuenta(t), limpia = () => { Object.assign(est, { cierre: false, nota: '', error: '', cerrada: false }); if (est.arg) location.replace('#/tareas'); };

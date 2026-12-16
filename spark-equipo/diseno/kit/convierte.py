@@ -172,6 +172,7 @@ class Kit:
                             s.mod(m.ns[e.id][1]).ns[a.targets[0].attr] = m.ns[a.value.id]
                     m.efectos.remove(st)
         s.pide(RAIZ, 'PHONES'); s.pide(RAIZ, 'DESKS')
+        if 'VIVOS' in s.mod(RAIZ).liga: s.pide(RAIZ, 'VIVOS')      # what only the live app calls (see marcos.py)
         vivos = set()
         while s.cola:
             mod, name = s.cola.pop()

@@ -43,12 +43,13 @@ export function seg(t, opts, on, opt = false, hint = '', extra = '') {
   return `<div>${lab(t + (opt ? OPT : ''), extra)}${seg_btns(opts, on)}${fhint(hint)}</div>`;
 }
 
-export function select(t, value, opt = false, hint = '') {
+export function select(t, value, opt = false, hint = '', ops = null) {
   const i = _id();
+  const o = py.t(ops) ? ops.map((x) => `<option${(x === value) ? ' selected' : ''}>${x}</option>`).join('') : `<option>${value}</option>`;
   return `<div>${flab(i, t, opt)}<div style="position: relative;"><select id="${i}" style="${INP}`
-    + ` appearance: none; -webkit-appearance: none; padding-right: 40px;"><option>${value}`
-    + `</option></select><span style="position: absolute; right: 12px; top: 14px; pointer-events: none; color: ${MUTED};">${ic('down', 18)}</span></div>`
-    + `${fhint(hint)}</div>`;
+    + ` appearance: none; -webkit-appearance: none; padding-right: 40px;">${o}`
+    + `</select><span style="position: absolute; right: 12px; top: 14px; pointer-events: none; color: ${MUTED};">${ic('down', 18)}</span></div>${fhint(hint)}`
+    + `</div>`;
 }
 
 export function date(t, value = '', ph = 'Elegir fecha', opt = false, hint = '') {
