@@ -17,6 +17,7 @@ import { buzon } from './v-buzon.js';
 import { seguimiento, cobranza, comova, directorio } from './v-cuentas.js';
 import { mes as ventasMes, semanas as ventasSemanas, kpis as ventasKpis, efectividad as ventasEfect, confirmar as ventasConfirmar, viene as ventasViene } from './v-ventas.js';
 import { leads as prospLeads, zonas as prospZonas, distribuidores as prospDistrib } from './v-prospectos.js';
+import { lunes as planLunes, noventa as plan90, eventos as planEventos, estrategia as planEstrategia } from './v-plan.js';
 import { inicio } from './v-inicio.js';
 import { tareas } from './v-tareas.js';
 
@@ -70,7 +71,8 @@ const LUGARES = {
 };
 const VIVAS = { '#/inicio': inicio, '#/tareas': tareas, '#/buzon': buzon, '#/cuentas/seguimiento': seguimiento, '#/cuentas/cobranza': cobranza, '#/cuentas/comova': comova, '#/cuentas/directorio': directorio,
   '#/ventas/mes': ventasMes, '#/ventas/semanas': ventasSemanas, '#/ventas/kpis': ventasKpis, '#/ventas/efectividad': ventasEfect, '#/ventas/confirmar': ventasConfirmar, '#/ventas/viene': ventasViene,
-  '#/prospectos/leads': prospLeads, '#/prospectos/zonas': prospZonas, '#/prospectos/distribuidores': prospDistrib };
+  '#/prospectos/leads': prospLeads, '#/prospectos/zonas': prospZonas, '#/prospectos/distribuidores': prospDistrib,
+  '#/plan/lunes': planLunes, '#/plan/90': plan90, '#/plan/eventos': planEventos, '#/plan/estrategia': planEstrategia };
 // A route as its place and what is open on it: '#/tareas/28' is the place '#/tareas' with 28 open.
 const lugarDe = (h) => { const P = String(h || '').split('/+')[0].split('/'); for (const n of [3, 2]) { const b = P.slice(0, n).join('/'); if (LUGARES[b]) return [b, P.slice(n).join('/')]; } return ['', '']; };
 const formaDe = (h) => String(h || '').split('/+')[1] || '';
@@ -93,7 +95,7 @@ async function pintaViva(v, desdeArriba) {
   document.title = `${v.nombre} · Spark`;
   // A form open on this place (formas.js): a sheet on the phone; on the computer the place draws it where its card goes (est.panel).
   const id = formaDe(location.hash), def = FORMAS[id], ctx = { arg: est.arg, lugar: base, persona: est.persona || '', hora: new Date().toTimeString().slice(0, 5), ...(est.para || {}) };
-  if (!def || (def.admin && !D.yo.admin) || (def.lugar && ![].concat(def.lugar).includes(base))) { est.forma = null; if (id) { location.replace(location.hash.split('/+')[0]); return; } }      // no such form, not this person's, or not of this place
+  if (!def || (def.admin && !D.yo.admin) || (def.dueno && !D.yo.dueno) || (def.lugar && ![].concat(def.lugar).includes(base))) { est.forma = null; if (id) { location.replace(location.hash.split('/+')[0]); return; } }      // no such form, not this person's, or not of this place
   else if (!est.forma || est.forma.id !== id || est.forma.ctx.arg !== ctx.arg) est.forma = abreForma(def, id, D, ctx);
   const fo = est.forma, F = fo ? (fo.F = fo.def.arma(D, fo.ctx, fo.v)) : null;
   est.panel = F && !tel && !F.flota ? panelComp(F, fo.v, fo.errores) : '';
@@ -200,6 +202,8 @@ function cierraForma(guardado) { const sin = location.hash.split('/+')[0]; if (d
 function va(ruta, para, enSuLugar) {
   const [base] = lugarDe(ruta); if (!base) return;
   if (est) est.y = scrollY; lleva = para || null;
+  // to a form of the place in view: what it is about goes to that place's state at once (it is not left for a place to come)
+  if (para && viva && est && base === lugarDe(location.hash)[0]) { est.para = para; lleva = null; }
   const a = VIVAS[base] ? ruta : `#/ver/${marcoDe(base, esTel(), rol)}`;
   // a form opened from a row of the place in view is one more step of the history, as with abreF: saved, it goes back to the list
   if (formaDe(a) && !enSuLugar && viva && base === lugarDe(location.hash)[0]) { directo = false; est.bajo = a.split('/+')[0]; }

@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { modelo, DIR, REP } from './modelo.js';
+import { planComp, planTel, compromisoTel, eventosComp, eventosTel, eventoTel, puedeEvento, estrategiaComp, estrategiaTel, promoComp, promoTel, lunesComp, lunesTel, numerosLunes, pestanasPlan } from '../public/n/plan.js';
+import { plan_comp, plan_tel, eventos_comp, eventos_tel, estrategia_comp, estrategia_tel, lunes_comp, lunes_tel, ficha_tel, plan_ficha_comp, PLAN_COMP, LUNES_TEL } from '../public/n/kit/fz.js';
+import { FORMAS } from '../public/n/formas.js';
+
+const CARLOS = { admin: true, dueno: false, persona: 'Carlos', nombre: 'Carlos Tapia' };
+
+test('the pages of Plan: four for Dirección, two for a rep', () => {
+  assert.deepEqual(pestanasPlan(modelo(DIR), false), ['Revisión del lunes', 'Plan de 90 días', 'Eventos', 'Promociones y estrategia']);
+  assert.deepEqual(pestanasPlan(modelo(DIR), true), ['Lunes', '90 días', 'Eventos', 'Promociones']);
+  assert.deepEqual(pestanasPlan(modelo(REP), true), ['Eventos', 'Promociones y estrategia']);
+  const sin = modelo(CARLOS); delete sin.lunes;
+  assert.deepEqual(pestanasPlan(sin, false), ['Plan de 90 días', 'Eventos', 'Promociones y estrategia'], 'an administrator without the review does not get its tab');
+});
+
+test('the 90-day plan: groups by when, the owner\'s actions, and the team\'s view', () => {
+  const D = modelo(DIR), d = planComp(D);
+  assert.deepEqual(d.filtros, [['Vencidos', 2, 'r'], ['Esta semana', 1, 'a'], ['Después', 1, 'n'], ['Hechos', 1, 'g']]);
+  assert.equal(d.filtro, 'Esta semana'); assert.deepEqual(d.filas.map((f) => [f.titulo, f.cuando]), [['Lista de restaurantes de lujo en San Miguel', 'Vie 18']]);
+  assert.deepEqual(d.ficha.botones.map((b) => b[0]), ['Marcar hecho', 'Cambiar fecha']); assert.deepEqual(d.ficha.enlaces.map((e) => e[0]), ['Editar', 'Ocultar al equipo', 'Quitar']);
+  const v = planComp(D, { filtro: 'Vencidos' });
+  assert.deepEqual(v.filas.map((f) => f.titulo), ['Reglas de custodia de &lt;muestras&gt; <span style="font-weight: 400; color: #655f56;">· solo tú</span>', 'Lista de precios 2027 <span style="font-weight: 400; color: #655f56;">· solo tú</span>']);
+  const h = planComp(D, { filtro: 'Hechos' });
+  assert.deepEqual([h.ficha.nota[1], h.ficha.botones.map((b) => b[0])], ['Está en la carpeta de &lt;Ópalo&gt;.<br>Lo revisó Carlos.', ['Reabrir']]);
+  assert.equal(planComp(D, { elegido: '1', quitar: 1 }).ficha.enlaces[2][0], 'Toca otra vez para quitarlo');
+  const c = planComp(modelo(CARLOS));
+  assert.deepEqual([c.boton, c.ficha.enlaces, c.ficha.botones.map((b) => b[0])], ['', [], ['Marcar hecho']], 'another administrator marks done but does not change the plan');
+  assert.deepEqual(planTel(D).filas.map((f) => f[4]), ['3']); assert.equal(compromisoTel(D, '3').datos[1][1], '<b>Viernes 18 de diciembre</b>');
+  assert.ok(plan_comp(d).includes('data-k="3"') && plan_tel(planTel(D))[1].includes('data-k="3"') && ficha_tel(compromisoTel(D, '4'))[1].includes('Vencido 16 días'));
+  assert.equal(plan_comp(PLAN_COMP), plan_comp());
+});
+
+test('events: who decides, the filter, and what is owed', () => {
+  const D = modelo(DIR), d = eventosComp(D);
+  assert.deepEqual(d.filtros, [['Por autorizar', 2, 'a'], ['Autorizados', 0, 'n'], ['Por reportar', 1, 'r'], ['Cerrados', 1, 'g']]);
+  assert.deepEqual(d.banda.map((b) => b.v), ['2', '6', '$26,500', '1']);
+  assert.deepEqual(d.ficha.celdas.map((c) => c[1]), ['$1,600', '$18,000', 'Dir. comercial']); assert.deepEqual(d.ficha.botones.map((b) => b[0]), ['Autorizar', 'No autorizar']);
+  const C = modelo(CARLOS), e2 = C.eventos.find((e) => e.id === 2), e1 = C.eventos.find((e) => e.id === 1);
+  assert.deepEqual([puedeEvento(C, e2).decide, puedeEvento(C, e2).deDireccion, puedeEvento(C, e1).decide], [false, true, true], 'nobody but the owner decides on his own event');
+  const R = modelo(REP), r = eventosTel(R);
+  assert.deepEqual([r.resolver.length, r.filas.map((f) => f[0]), r.banda[2][0]], [1, ['Cata para el piso de Casa Olmo'], 'Venta atribuida a tus eventos']);
+  assert.deepEqual(eventoTel(R, '3').botones.map((b) => b[0]), ['Cerrar evento']); assert.equal(eventoTel(R, '2'), null, 'a rep sees only his own events');
+  assert.ok(eventos_comp(d).includes('Cómo se autoriza un evento') && eventos_tel(r)[1].includes('#/plan/eventos/3'));
+});
+
+test('promotions and strategy: what the team sees and what Dirección keeps', () => {
+  const D = modelo(DIR), d = estrategiaComp(D);
+  assert.deepEqual(d.promos.filas.map((f) => [f[0], f[4][0]]), [['Bonificación 8%', 'Vigente'], ['Cierres de inicio de año', 'En preparación']]);
+  assert.deepEqual(d.iniciativas.filas.map((f) => f[0]), ['Seguimientos vencidos', 'Crecer 2027']); assert.equal(d.docs.filas.length, 1);
+  const R = modelo(REP), r = estrategiaTel(R);
+  assert.deepEqual([r.promos.filas.map((f) => f[0]), r.docs], [['Bonificación 8%'], null], 'a rep sees what is shown to the team');
+  const p = promoComp(D, '1');
+  assert.ok(p.datos.some(([k]) => k === 'Fonda Ámbar · José Luis') && promoTel(R, '1').celdas.length === 2 && promoTel(R, '2') === null);
+  assert.ok(estrategia_comp(d).includes('data-k="p1"') && estrategia_tel(r)[1].includes('#/plan/estrategia/p1') && plan_ficha_comp(p).includes('Ver las') === false);
+});
+
+test('the Monday review: the plan\'s numbers, what waits for a decision, and the team one by one', () => {
+  const D = modelo(DIR), n = numerosLunes(D);
+  assert.deepEqual(n.map((x) => [x.clave, x.v, x.manual, x.a]), [['venta', '$244,000', false, '#/ventas/mes'], ['registro', '0 de 3', false, '#/cuentas/seguimiento'], ['vencido', '$186,000', false, '#/cuentas/cobranza'],
+    ['distribuidores', '1 de 3', true, ''], ['sanmiguel', '6 de 9', true, '']]);
+  const d = lunesComp(D, { abierta: 'José Luis' });
+  assert.deepEqual(d.personas.filas.map((p) => p.nombre), ['José Luis', 'Carlos', 'Daniel'], 'only the team; a consultant who left keeps her points in the setup');
+  assert.deepEqual(d.decidir.map((x) => x[4]), ['crm~José Luis', 'crm~Carlos', 'crm~Daniel', 'plan~4', 'ev~1', 'ev~2']);
+  assert.deepEqual(d.personas.filas[0].abierta.puntos.map((p) => [p[2], p[3]]), [['', [['Hacer tarea', true]]], ['Ya es tarea de José Luis · mié 16', []]]);
+  assert.ok(lunes_comp(d).includes('data-k="José Luis"') && lunes_tel(lunesTel(D))[1].includes('Agregar acuerdo'));
+  assert.equal(lunes_tel(LUNES_TEL)[1], lunes_tel()[1]);
+});
+
+test('the forms of Plan save what today\'s routes take', () => {
+  const D = modelo(DIR);
+  assert.deepEqual(FORMAS.compromiso.guarda({ persona: 'Carlos', fecha: '2027-01-20', titulo: ' Cata en Monterrey ', medida: '', etapa: 'Enero', visible: 'Todo el equipo' }, D),
+    ['admin/plan', { persona: 'Carlos', fecha: '2027-01-20', titulo: 'Cata en Monterrey', medida: '', etapa: 'Enero', visible: 'si' }]);
+  assert.deepEqual(FORMAS.compromiso_fecha.guarda({ fecha: '2027-01-08' }, D, { arg: '4' })[1], { id: 4, persona: 'Dirección', titulo: 'Reglas de custodia de <muestras>', medida: 'Firmadas por cada vendedor', etapa: 'Enero', fecha: '2027-01-08' });
+  assert.deepEqual(FORMAS.compromiso_hecho.guarda({ nota: ' Listo ' }, D, { id: 4 }), ['plan/hecho', { id: 4, nota: 'Listo' }]);
+  assert.deepEqual(FORMAS.lunes_numero.guarda({ valor: '2' }, D, { clave: 'distribuidores' }), ['admin/lunes', { clave: 'distribuidores', valor: 2 }]);
+  assert.deepEqual(FORMAS.evento_no.guarda({ nota: 'No ahora' }, D, { arg: '2' }), ['admin/eventos', { id: 2, decision: 'rechazado', nota: 'No ahora' }]);
+  assert.deepEqual(FORMAS.evento_pedir.guarda({ nombre: 'X', tipo: 'Otro', fecha: '2027-02-01', lugar: '', distribuidor: '', objetivo: 'Y', cuentas: '', costo: '1,500', botellas: '6', venta: '12,000' }, D)[1],
+    { nombre: 'X', tipo: 'Otro', fecha: '2027-02-01', lugar: '', distribuidor: '', objetivo: 'Y', cuentas_objetivo: '', costo: 1500, botellas: 6, venta_esperada: 12000 });
+  assert.deepEqual(FORMAS.meta.valida({ url: 'drive.google.com/x' }), { url: 'La liga debe empezar con https://' });
+  assert.deepEqual(FORMAS.promo_doc.guarda({ archivo: 'a.pdf', archivo_b: { nombre: 'a.pdf', mime: 'application/pdf', b64: 'AA==' } }, D, { arg: 'p1' }), ['admin/promociones', { archivo_para: 1, archivo: { nombre: 'a.pdf', mime: 'application/pdf', b64: 'AA==' } }]);
+});

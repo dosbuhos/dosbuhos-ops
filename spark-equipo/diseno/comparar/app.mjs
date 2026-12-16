@@ -69,6 +69,31 @@ function ensaya(ruta, b) {
       asignado: '', de: yo.admin ? b.de || '' : yo.persona }); return ''; }
   if (ruta === 'leads' || ruta === 'admin/leads') { const l = M.leads.find((x) => x.id === b.id); if (!l) return 'Falta el lead'; if (!yo.admin && l.de !== yo.persona) return 'Este lead no es tuyo';
     if (b.accion === 'descartar') { M.leads = M.leads.filter((x) => x !== l); return ''; } if (b.accion !== 'contacte') return 'Falta el lead'; if (!String(b.nota || '').trim()) return 'Escribe qué pasó'; l.estado = 'contactado'; return ''; }
+  // Plan: the commitments (only the owner changes them; whose it is or an administrator marks one done), the review's numbers, events, promotions and strategy
+  const hoy = '2026-12-16', n = (v, d = 0) => Math.max(0, Math.round(Number(v === '' || v == null ? d : v) || 0));
+  if (ruta === 'plan/hecho') { const c = M.plan.find((x) => x.id === Number(b.id)); if (!c) return 'No existe ese compromiso'; if (!yo.admin && c.persona !== yo.persona) return 'Este compromiso es de ' + c.persona;
+    if (b.deshacer) Object.assign(c, { estado: 'pendiente', hecho_fecha: '', hecho_por: '' }); else { if (!String(b.nota || '').trim()) return 'Escribe qué quedó hecho y dónde se ve'; Object.assign(c, { estado: 'hecho', hecho_fecha: hoy, hecho_por: yo.nombre, nota: b.nota }); } return ''; }
+  if (ruta === 'admin/plan') { if (!yo.dueno) return 'Solo Eric cambia el plan'; if (b.borrar) { M.plan = M.plan.filter((x) => x.id !== Number(b.borrar)); return ''; }
+    if (b.publicar) { const c = M.plan.find((x) => x.id === b.publicar); if (c) c.visible = b.ocultar ? 0 : 1; return ''; }
+    if (!b.persona || !String(b.titulo || '').trim() || !b.fecha) return 'Faltan la persona, el compromiso y la fecha';
+    if (b.id) Object.assign(M.plan.find((x) => x.id === Number(b.id)), { persona: b.persona, titulo: b.titulo, medida: b.medida, fecha: b.fecha, etapa: b.etapa });
+    else M.plan.push({ id: sig(M.plan), persona: b.persona, titulo: b.titulo, medida: b.medida, fecha: b.fecha, etapa: b.etapa, estado: 'pendiente', hecho_fecha: '', nota: '', visible: b.visible === 'si' ? 1 : 0, origen: 'Spark' }); return ''; }
+  if (ruta === 'admin/lunes') { const x = (M.lunes.numeros || []).find((y) => y.clave === b.clave && y.tipo === 'manual'); if (!x) return 'Ese número no se captura a mano'; x.valor = n(b.valor); return ''; }
+  if (ruta === 'eventos') { if (b.cerrar) { const e = M.eventos.find((x) => x.id === Number(b.cerrar)); if (!e) return 'No existe ese evento'; if (!String(b.reporte || '').trim()) return 'Escribe qué pasó y qué sigue';
+      Object.assign(e, { estado: 'cerrado', contactos: n(b.contactos), cuentas_nuevas: n(b.cuentas_nuevas), botellas_usadas: n(b.botellas_usadas), venta_real: n(b.venta_real), reporte: b.reporte }); return ''; }
+    if (!String(b.nombre || '').trim() || !b.fecha || !String(b.objetivo || '').trim()) return 'Faltan el nombre, la fecha y para qué vamos';
+    M.eventos.push({ id: sig(M.eventos), persona: yo.persona || yo.nombre, nombre: b.nombre, tipo: b.tipo, lugar: b.lugar, fecha: b.fecha, objetivo: b.objetivo, cuentas_objetivo: b.cuentas_objetivo, distribuidor: b.distribuidor,
+      costo: n(b.costo), botellas: n(b.botellas), venta_esperada: n(b.venta_esperada), estado: 'solicitado', creado: hoy }); return ''; }
+  if (ruta === 'admin/eventos') { const e = M.eventos.find((x) => x.id === Number(b.id)); if (!e) return 'No existe ese evento'; if (e.persona === yo.persona && !yo.dueno) return 'Tu propio evento lo decide Dirección';
+    if (b.borrar) { M.eventos = M.eventos.filter((x) => x !== e); return ''; } const si = b.decision === 'aprobado'; if (!si && !String(b.nota || '').trim()) return 'Escribe por qué no';
+    Object.assign(e, { estado: si ? 'aprobado' : 'rechazado', decidio: yo.nombre, decidido: hoy, nota_decision: b.nota || '', botellas_aprobadas: si ? n(b.botellas_aprobadas, e.botellas) : 0, costo_aprobado: si ? n(b.costo_aprobado, e.costo) : 0 }); return ''; }
+  if (ruta === 'admin/estrategia' || ruta === 'admin/promociones') { const L = ruta.endsWith('estrategia') ? M.estrategia : M.promociones;
+    if (b.borrar) { L.splice(L.findIndex((x) => x.id === Number(b.borrar)), 1); return ''; }
+    if (b.visible_id) { const x = L.find((y) => y.id === Number(b.visible_id)); if (x) x.visible = b.visible ? 1 : 0; return ''; }
+    if (b.archivo_para) { const x = L.find((y) => y.id === Number(b.archivo_para)); if (!b.archivo || !b.archivo.b64) return 'Elige el documento'; Object.assign(x, { archivo_id: 99, archivo_nombre: b.archivo.nombre }); return ''; }
+    if (L === M.estrategia) { if (!String(b.titulo || '').trim()) return 'Pon un título'; L.push({ id: sig(L), tipo: b.tipo, titulo: b.titulo, url: b.url, nota: b.nota, anio: b.anio, visible: b.visible === 'si' ? 1 : 0 }); return ''; }
+    if (!String(b.nombre || '').trim()) return 'Falta el nombre de la promoción';
+    L.push({ id: sig(L), nombre: b.nombre, resumen: b.resumen, detalle: b.detalle, aplica: b.aplica, inicio: b.inicio, fin: b.fin, autorizo: b.autorizo, autorizada: b.autorizada, visible: b.visible === 'no' ? 0 : 1, avance: [], archivo_id: b.archivo ? 98 : null }); return ''; }
   return 'Ruta sin ensayo: ' + ruta;
 }
 const srv = http.createServer((q, r) => { let rel = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^[/\\]+/, ''); if (!rel || rel.endsWith('/')) rel += 'index.html';

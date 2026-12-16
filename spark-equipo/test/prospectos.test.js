@@ -98,6 +98,11 @@ test('the zones before taxes, the rep\'s own zone, and the United States for Dir
     ['<b>Sin cobertura:</b> 46 estados y Washington D. C.', ''], '2', ['Verlas en el Directorio', '#/cuentas/directorio']]);
   assert.deepEqual([c.ficha.nombre, c.ficha.etiquetas, c.ficha.cuentas.slice(1), ut.abierto, ut.dentro.map((x) => x[0])], ['Colorado', [['Solo distribuidor', 'a'], ['28 cajas en 2026', 'n']], [[], null, 'No sabemos en qué lugares se vende en este estado.'], 'TX', ['Hill Country Wine Co.', 'Gulf Coast Spirits', 'Lone Star Vinos', 'Tejas Wine Bar']]);
   assert.deepEqual([zonasComp(R).vistas, zonasComp(R).fuera, usaComp({ ...D, usa_envios: [], directorio: [] }).ficha], [['Zonas', 'Prospectos · 3'], null, null]);
+  // the report writes a state loosely ("Tenesse", "California-AL"): it is one state with its proper name; a directory line with no state is not on the map, and the band says so
+  const M = modelo(DIR); M.usa_envios.push({ cliente: 'Music City Wines', estado: 'Tenesse', cajas: 3 }, { cliente: 'Bay Imports', estado: 'California-AL', cajas: 5 }, { cliente: 'Golden Gate', estado: 'california', cajas: 9 });
+  M.directorio.push({ ...M.directorio.find((x) => x.pais === 'Estados Unidos'), clave: 'sin estado', nombre: 'Sin Estado Wines', estado: '' });
+  assert.deepEqual([estadosUsa(M).map((e) => [e.k, e.nombre, e.cajas, e.dist.length, e.cuentas.length]).slice(2), usaComp(M).banda[2].t, usaComp(M).sin[0]], [[['CA', 'California', 14, 2, 0], ['IL', 'Illinois', 12, 1, 0], ['LA', 'Louisiana', 7, 1, 0], ['TN', 'Tennessee', 3, 1, 0]],
+    'En Texas. En los otros 5 estados con distribuidor no sabemos dónde se vende. Hay 1 más sin estado en el Directorio.', '<b>Sin cobertura:</b> 44 estados y Washington D. C.']);
   for (const x of [d, n, zonasComp(R), zonasComp(D, { elegido: null }), zonasComp({ ...D, zonas: [], prospectos: [] })]) assert.ok(fy.zonas_comp(x));
   for (const x of [t, td, zonasTel(D), zonasTel({ ...R, zonas: [], prospectos: [] })]) assert.ok(fy.zonas_tel(x)[1]);
   for (const x of [u, c, usaComp(D, { elegido: null })]) assert.ok(fy.usa_comp(x));

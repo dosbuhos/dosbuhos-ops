@@ -14,6 +14,8 @@ import { TIPOS as TIPOS_REV, motivo, pedidoDe } from './confirmar.js';
 import { neto } from './num.js';
 import { peso } from './num.js';
 import { lugarDe as prospectoDe, leadDe, deQue } from './prospectos.js';
+import { compromisoDe, gentePlan, numeroDe, eventoDe, reglasEv, veces, FILTRO, TIPOS_EVENTO, promoDe } from './plan.js';
+import { utc, DIA, plural } from './vivo.js';
 
 const tareaDe = (D, ctx) => (D.tareas || []).find((t) => t.id === Number(ctx.arg)) || null, preguntaDe = (D, ctx) => (D.preguntas || []).find((q) => `p${q.id}` === ctx.arg) || null;
 const cuentasDe = (D) => [...new Set([...(D.seguimiento || []).map((r) => r.cuenta), ...(D.clientes || []).map((c) => c.cliente)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
@@ -104,6 +106,34 @@ const numero = (t) => Math.round(Number(String(t).replace(/[^\d.]/g, '')) || 0),
 const AREA_LEAD = { Mayoreo: 'mayoreo', Menudeo: 'vino', Club: 'club' };
 // What the person who gets a lead's task needs to know of it: what was asked, how to reach them, and how it came in.
 const detalleLead = (x) => [x.pide ? `${x.pide}${/[.!?]$/.test(x.pide) ? '' : '.'}` : '', x.contacto ? `Contacto: ${x.contacto}.` : '', x.canal === 'A mano' ? 'Lo dio de alta el equipo.' : `Llegó por ${x.canal.toLowerCase()}.`].filter(Boolean).join(' ');
+
+// ---------------- Plan ----------------
+const ETAPAS_PLAN = ['Esta semana', 'Diciembre', 'Enero', 'Febrero y marzo'];
+const compromisoCtx = (D, ctx) => compromisoDe(D, ctx.id || ctx.arg);
+const promoCtx = (D, ctx) => promoDe(D, String(ctx.id || ctx.arg || '').replace(/^p/, ''));
+// The stage a new date falls in, as the plan names them: this week, the month (December, January), or February and March.
+function etapaPara(fecha, antes) {
+  if (!fecha) return antes || 'Diciembre';
+  const m = +fecha.slice(5, 7);
+  return m === 12 ? 'Diciembre' : m === 1 ? 'Enero' : m === 2 || m === 3 ? 'Febrero y marzo' : antes || ETAPAS_PLAN[1];
+}
+const camposCompromiso = (D, nuevo, c) => { const P = (D.plan || []).map((x) => x.etapa).filter(Boolean), gente = gentePlan(D);
+  return [{ k: 'persona', tipo: 'seg', t: 'De quién es', ops: c && !gente.includes(c.persona) ? [...gente, c.persona] : gente }, { k: 'fecha', tipo: 'fecha', t: 'Para cuándo', min: nuevo ? D.hoy : '' },
+    { k: 'titulo', tipo: 'area', t: 'Compromiso', ph: 'Qué va a quedar hecho' }, { k: 'medida', tipo: 'area', t: 'Cómo se mide', ph: 'El dato o la evidencia que dirá que se cumplió', opc: true },
+    { k: 'etapa', tipo: 'seg', t: 'Etapa', ops: [...new Set([...ETAPAS_PLAN, ...P])] }, ...(nuevo ? [{ k: 'visible', tipo: 'seg', t: 'Quién lo ve', ops: ['Solo yo', 'Todo el equipo'] }] : [])]; };
+// "viernes 18" within the coming week, "15 de enero" further on
+const cuandoCorto = (hoy, f) => { const n = Math.round((utc(f) - utc(hoy)) / 864e5); return n >= 0 && n < 7 ? `${DIA[utc(f).getUTCDay()]} ${+f.slice(8)}` : `${+f.slice(8)} de ${MES[+f.slice(5, 7) - 1]}`; };
+// "la cata para el piso de Casa Olmo" for the usual kinds of event (all feminine); any other name is said as it was written
+const EV_COMUNES = ['Cata', 'Capacitación', 'Cena', 'Comida', 'Visita', 'Gira', 'Feria', 'Degustación', 'Presentación'];
+const elEvento = (n) => { const x = esc(n || 'evento'), w = x.split(' ')[0]; return EV_COMUNES.includes(w) ? `la ${w.toLowerCase()}${x.slice(w.length)}` : `el evento ${x}`; };
+// whether what is asked passes the filter: the sale expected against what it costs, the wine at the price of a sample bottle
+function filtroEvento(D, v) {
+  const R = reglasEv(D), b = numero(v.botellas), costo = numero(v.costo) + b * R.vino, venta = numero(v.venta);
+  if (!b && !numero(v.costo)) return [];
+  const x = veces(venta, costo), pasa = venta >= FILTRO * costo;
+  return [{ k: '_filtro', tipo: 'caja', clase: pasa ? 'g' : 'a', html: `<b>${pasa ? 'Pasa el filtro.' : 'No pasa el filtro todavía.'}</b> Cuesta ${peso(costo)} con el vino a ${peso(R.vino)} por botella. La venta esperada es ${x} veces el costo; el mínimo es ${FILTRO}.` }];
+}
+const liga = (u) => (u.trim() && !/^https:\/\//.test(u.trim()) ? { url: 'La liga debe empezar con https://' } : null);
 
 export const FORMAS = {
   registrar, contacto,
@@ -228,6 +258,106 @@ export const FORMAS = {
           { k: 'monto', tipo: 'dinero', t: 'Monto prometido', ph: Math.round(g.saldo).toLocaleString('en-US'), opc: true }] }; },
     valida: (v, D, ctx) => (clienteDe(D, decodeURIComponent(ctx.arg || '')) ? {} : { nota: 'Ese cliente ya no debe nada.' }),
     guarda: (v, D, ctx) => ['cobros', { cliente: clienteDe(D, decodeURIComponent(ctx.arg || '')).cliente, nota: v.nota.trim(), promesa: v.promesa, monto: Number(String(v.monto).replace(/[^\d.]/g, '')) || '' }] },
+  // ---------------- Plan: the commitments of the 90-day plan (only the owner changes them), the review's numbers, events, promotions ----------------
+  compromiso: { lugar: '#/plan/90', dueno: true, marco: 'e_p_f_compromiso', muestra: { persona: 'Dirección', fecha: '2026-12-31', etapa: 'Diciembre', visible: 'Solo yo' },
+    inicial: (D) => ({ persona: 'Dirección', fecha: '', titulo: '', medida: '', etapa: etapaPara(D.hoy, ''), visible: 'Solo yo' }),
+    arma: (D) => ({ antes: 'Plan de 90 días', titulo: 'Nuevo compromiso', principal: 'Guardar', bajo: 40, campos: camposCompromiso(D, true) }),
+    guarda: (v) => ['admin/plan', { persona: v.persona, fecha: v.fecha, titulo: v.titulo.trim(), medida: v.medida.trim(), etapa: v.etapa, visible: v.visible === 'Todo el equipo' ? 'si' : 'no' }],
+    luego: () => '#/plan/90' },
+  compromiso_editar: { lugar: '#/plan/90', dueno: true,
+    inicial: (D, ctx) => { const c = compromisoCtx(D, ctx) || {}; return { persona: c.persona || 'Dirección', fecha: c.fecha || '', titulo: c.titulo || '', medida: c.medida || '', etapa: c.etapa || '' }; },
+    arma: (D, ctx) => ({ antes: 'Compromiso', titulo: 'Editar compromiso', principal: 'Guardar', bajo: 40, campos: camposCompromiso(D, false, compromisoCtx(D, ctx)) }),
+    valida: (v, D, ctx) => (compromisoCtx(D, ctx) ? null : { titulo: 'Ese compromiso ya no está en el plan.' }),
+    guarda: (v, D, ctx) => ['admin/plan', { id: compromisoCtx(D, ctx).id, persona: v.persona, fecha: v.fecha, titulo: v.titulo.trim(), medida: v.medida.trim(), etapa: v.etapa }] },
+  compromiso_fecha: { lugar: ['#/plan/90', '#/plan/lunes'], dueno: true,
+    inicial: (D, ctx) => ({ fecha: (compromisoCtx(D, ctx) || {}).fecha || '' }),
+    arma: (D, ctx) => { const c = compromisoCtx(D, ctx) || {}; return { antes: 'Cambiar fecha', titulo: esc(corta(c.titulo || 'Compromiso', 80)), sub: c.persona ? `De ${esc(c.persona)}${c.fecha ? `. Era para el ${fechaLarga(c.fecha).toLowerCase()}.` : '.'}` : '', principal: 'Guardar', bajo: 300,
+      campos: [{ k: 'fecha', tipo: 'fecha', t: 'Para cuándo', min: D.hoy, hoy: D.hoy }] }; },
+    valida: (v, D, ctx) => (compromisoCtx(D, ctx) ? null : { fecha: 'Ese compromiso ya no está en el plan.' }),
+    guarda: (v, D, ctx) => { const c = compromisoCtx(D, ctx); return ['admin/plan', { id: c.id, persona: c.persona, titulo: c.titulo, medida: c.medida || '', etapa: etapaPara(v.fecha, c.etapa), fecha: v.fecha }]; } },
+  compromiso_hecho: { lugar: ['#/plan/90', '#/plan/lunes'], marco: 'e_p_f_compromiso_hecho', muestraCtx: { arg: '3' }, muestra: {},
+    inicial: () => ({ nota: '' }),
+    arma: (D, ctx) => { const c = compromisoCtx(D, ctx) || {};
+      return { antes: 'Marcar como hecho', titulo: esc(c.titulo || 'Compromiso'), sub: `${esc(c.persona || '')}${c.fecha ? ` · para el ${cuandoCorto(D.hoy, c.fecha)}` : ''}.${c.medida ? ` Se mide: ${esc(c.medida.replace(/\.$/, ''))}.` : ''}`, principal: 'Marcar hecho', bajo: 300,
+        campos: [{ k: 'nota', tipo: 'area', t: 'Qué quedó hecho y dónde se ve', ph: 'Por ejemplo: acuerdo firmado; está en la carpeta de contratos' }] }; },
+    valida: (v, D, ctx) => (compromisoCtx(D, ctx) ? null : { nota: 'Ese compromiso ya no está en el plan.' }),
+    guarda: (v, D, ctx) => ['plan/hecho', { id: compromisoCtx(D, ctx).id, nota: v.nota.trim() }] },
+  lunes_numero: { lugar: '#/plan/lunes', admin: true, marco: 'e_p_f_lunes_numero', muestraCtx: { clave: 'distribuidores' }, muestra: {},
+    inicial: (D, ctx) => ({ valor: String((numeroDe(D, ctx.clave) || {}).valor || 0) }),
+    arma: (D, ctx) => { const n = numeroDe(D, ctx.clave) || { titulo: 'Número', meta: 0 };
+      return { antes: 'Actualizar', titulo: esc(n.titulo), sub: `Meta: ${n.meta}${n.fecha ? ` al ${+n.fecha.slice(8)} de ${MES[+n.fecha.slice(5, 7) - 1]}` : ''}.`, principal: 'Guardar', bajo: 380,
+        campos: [{ k: 'valor', tipo: 'numero', t: 'Valor de hoy', unidad: `de ${n.meta}`, pista: 'Este número se captura a mano en la revisión, hasta que Spark lo pueda calcular.' }] }; },
+    valida: (v, D, ctx) => (!numeroDe(D, ctx.clave) ? { valor: 'Ese número ya no se captura a mano.' } : /^\d+$/.test(String(v.valor).trim()) ? null : { valor: 'Pon un número entero.' }),
+    guarda: (v, D, ctx) => ['admin/lunes', { clave: ctx.clave, valor: numero(v.valor) }] },
+  evento_pedir: { lugar: '#/plan/eventos', marco: 'e_p_f_evento_pedir', muestraDe: 'rep',
+    muestra: { nombre: 'Cata para el piso de Casa Olmo', tipo: 'Cata o cena maridaje', fecha: '2027-01-07', lugar: 'Querétaro', distribuidor: 'La bodega, directo', objetivo: 'Que el piso venda por copa el Chenin Blanc y el Rosado.',
+      cuentas: '14 meseros y 2 capitanes. Lucía Ferrer, gerente.', costo: '0', botellas: '8', venta: '18,000' },
+    inicial: () => ({ nombre: '', tipo: 'Cata o cena maridaje', fecha: '', lugar: '', distribuidor: '', objetivo: '', cuentas: '', costo: '', botellas: '', venta: '' }),
+    arma: (D, ctx, v) => ({ antes: 'Nuevo', titulo: 'Pedir un evento', sub: 'Pídelo con 15 días de anticipación.', principal: 'Enviar solicitud', nota: 'Dirección contesta en 2 días.', bajo: 40,
+      campos: [{ k: 'nombre', tipo: 'texto', t: 'Evento', ph: 'Por ejemplo: Aire Tinto, Val’Quirico' }, { k: 'tipo', tipo: 'select', t: 'Qué es', ops: TIPOS_EVENTO }, { k: 'fecha', tipo: 'fecha', t: 'Fecha', min: D.hoy },
+        { k: 'lugar', tipo: 'texto', t: 'Ciudad', opc: true }, { k: 'distribuidor', tipo: 'texto', t: 'Quién surte ahí', ph: 'Distribuidor, o “nadie todavía”', opc: true },
+        { k: 'objetivo', tipo: 'area', t: 'Para qué vamos', ph: 'Qué cuentas o distribuidores queremos abrir o cuidar' }, { k: 'cuentas', tipo: 'area', t: 'A quién vamos a ver, con nombre', ph: 'Compradores, sommeliers, distribuidores', opc: true },
+        { k: 'costo', tipo: 'dinero', t: 'Costo: lugar, viaje, hotel', opc: true }, { k: 'botellas', tipo: 'numero', t: 'Botellas que pides', unidad: 'botellas' }, { k: 'venta', tipo: 'dinero', t: 'Venta que esperas en 60 días' },
+        ...filtroEvento(D, v)] }),
+    valida: (v) => (/^\d+$/.test(String(v.botellas).replace(/,/g, '').trim()) ? null : { botellas: 'Pon cuántas botellas, en número.' }),
+    guarda: (v) => ['eventos', { nombre: v.nombre.trim(), tipo: v.tipo, fecha: v.fecha, lugar: v.lugar.trim(), distribuidor: v.distribuidor.trim(), objetivo: v.objetivo.trim(), cuentas_objetivo: v.cuentas.trim(),
+      costo: numero(v.costo), botellas: numero(v.botellas), venta_esperada: numero(v.venta) }],
+    luego: () => '#/plan/eventos' },
+  evento_autorizar: { lugar: '#/plan/eventos', admin: true, marco: 'e_p_f_evento_autorizar', muestraCtx: { arg: '1' }, muestra: {},
+    inicial: (D, ctx) => { const e = eventoDe(D, ctx.arg) || {}; return { botellas: String(e.botellas || 0), costo: miles(e.costo || 0), nota: '' }; },
+    arma: (D, ctx) => { const e = eventoDe(D, ctx.arg) || { nombre: 'Evento', persona: '', fecha: D.hoy };
+      return { antes: `${esc(e.persona)} · ${fechaLarga(e.fecha).toLowerCase()}`, titulo: `Autorizar ${elEvento(e.nombre)}`, sub: `Pide ${plural(e.botellas || 0, 'botella', 'botellas')} y ${peso(e.costo || 0)} de gasto. Venta esperada: ${peso(e.venta_esperada || 0)}.`,
+        principal: 'Autorizar', nota: 'Las botellas salen como pedido en $0 en Zoho.', bajo: 150,
+        campos: [{ k: 'botellas', tipo: 'numero', t: 'Botellas autorizadas', unidad: 'botellas' }, { k: 'costo', tipo: 'dinero', t: 'Gasto autorizado' }, { k: 'nota', tipo: 'area', t: 'Condiciones', ph: 'Por ejemplo: va con el distribuidor; cierre en 7 días', opc: true }] }; },
+    valida: (v, D, ctx) => (!eventoDe(D, ctx.arg) ? { botellas: 'Ese evento ya no está en la lista.' } : null),
+    guarda: (v, D, ctx) => ['admin/eventos', { id: Number(ctx.arg), decision: 'aprobado', botellas_aprobadas: numero(v.botellas), costo_aprobado: numero(v.costo), nota: v.nota.trim() }] },
+  evento_no: { lugar: '#/plan/eventos', admin: true, marco: 'e_p_f_evento_no', muestraCtx: { arg: '2' }, muestra: {},
+    inicial: () => ({ nota: '' }),
+    arma: (D, ctx) => { const e = eventoDe(D, ctx.arg) || { nombre: 'Evento', persona: '', fecha: D.hoy };
+      return { antes: `${esc(e.persona)} · ${fechaLarga(e.fecha).toLowerCase()}`, titulo: `No autorizar ${elEvento(e.nombre)}`, sub: `${plural(e.botellas || 0, 'botella', 'botellas')} y ${peso(e.costo || 0)}. Venta esperada: ${peso(e.venta_esperada || 0)}.`,
+        principal: 'No autorizar', icono: null, nota: `${esc(e.persona)} lo ve en Eventos con tu motivo.`, bajo: 300, campos: [{ k: 'nota', tipo: 'area', t: 'Por qué no' }] }; },
+    valida: (v, D, ctx) => (!eventoDe(D, ctx.arg) ? { nota: 'Ese evento ya no está en la lista.' } : null),
+    guarda: (v, D, ctx) => ['admin/eventos', { id: Number(ctx.arg), decision: 'rechazado', nota: v.nota.trim() }] },
+  evento_cerrar: { lugar: '#/plan/eventos', marco: 'e_p_f_evento_cerrar', muestraDe: 'rep', muestraCtx: { arg: '3' }, muestra: { contactos: '9', cuentas_nuevas: '1', botellas_usadas: '6', venta_real: '10,700' },
+    inicial: (D, ctx) => { const e = eventoDe(D, ctx.arg) || {}, c = e.estado === 'cerrado';
+      return { contactos: c ? String(e.contactos || 0) : '', cuentas_nuevas: c ? String(e.cuentas_nuevas || 0) : '', botellas_usadas: c ? String(e.botellas_usadas || 0) : String(e.botellas_aprobadas || ''), venta_real: c ? miles(e.venta_real || 0) : '', reporte: c ? e.reporte || '' : '' }; },
+    arma: (D, ctx) => { const e = eventoDe(D, ctx.arg) || { nombre: 'Evento', fecha: D.hoy }, c = e.estado === 'cerrado';
+      return { antes: c ? 'Actualizar resultado' : 'Cerrar evento', titulo: esc(e.nombre), sub: `Fue el ${+e.fecha.slice(8)} de ${MES[+e.fecha.slice(5, 7) - 1]}. ${plural(e.botellas_aprobadas || 0, 'botella autorizada', 'botellas autorizadas')}.`, principal: c ? 'Guardar' : 'Cerrar evento',
+        nota: 'Registra también cada contacto en su cuenta. La venta se actualiza a los 60 días; sin cierre no se autoriza el siguiente evento.', bajo: 40,
+        campos: [{ k: 'contactos', tipo: 'numero', t: 'Contactos nuevos con nombre' }, { k: 'cuentas_nuevas', tipo: 'numero', t: 'Cuentas que ya compraron' }, { k: 'botellas_usadas', tipo: 'numero', t: 'Botellas usadas', unidad: 'botellas' },
+          { k: 'venta_real', tipo: 'dinero', t: 'Venta a la fecha' }, { k: 'reporte', tipo: 'area', t: 'Qué pasó y qué sigue', ph: 'Con quién hablaste, qué pidieron, siguiente paso y fecha', filas: 4 }] }; },
+    valida: (v, D, ctx) => (!eventoDe(D, ctx.arg) ? { reporte: 'Ese evento ya no está en la lista.' } : null),
+    guarda: (v, D, ctx) => ['eventos', { cerrar: Number(ctx.arg), contactos: numero(v.contactos), cuentas_nuevas: numero(v.cuentas_nuevas), botellas_usadas: numero(v.botellas_usadas), venta_real: numero(v.venta_real), reporte: v.reporte.trim() }] },
+  meta: { lugar: '#/plan/estrategia', admin: true, marco: 'e_p_f_meta', muestra: { anio: '2027' },
+    inicial: (D) => ({ titulo: '', nota: '', url: '', anio: String(+D.hoy.slice(0, 4) + (+D.hoy.slice(5, 7) >= 11 ? 1 : 0)), visible: 'Solo administradores' }),
+    arma: () => ({ antes: 'Promociones y estrategia', titulo: 'Nueva meta', principal: 'Guardar', bajo: 120,
+      campos: [{ k: 'titulo', tipo: 'texto', t: 'Meta', ph: 'Por ejemplo: 40 cuentas con copeo al cierre de 2027' }, { k: 'nota', tipo: 'area', t: 'Cómo se mide y para cuándo' },
+        { k: 'url', tipo: 'texto', t: 'Liga al documento', ph: 'https://', opc: true, clase: 'url' }, { k: 'anio', tipo: 'numero', t: 'Año' }, { k: 'visible', tipo: 'seg', t: 'Quién lo ve', ops: ['Solo administradores', 'Todo el equipo'] }] }),
+    valida: (v) => liga(v.url),
+    guarda: (v, D) => ['admin/estrategia', { tipo: 'meta', titulo: v.titulo.trim(), nota: v.nota.trim(), url: v.url.trim(), anio: numero(v.anio) || +D.hoy.slice(0, 4), visible: v.visible === 'Todo el equipo' ? 'si' : 'no' }] },
+  documento: { lugar: '#/plan/estrategia', admin: true,
+    inicial: (D) => ({ titulo: '', url: '', nota: '', anio: D.hoy.slice(0, 4), visible: 'Solo administradores' }),
+    arma: () => ({ antes: 'Promociones y estrategia', titulo: 'Nuevo documento', sub: 'Una liga a Drive o a un PDF: el plan, la presentación, una lista de precios.', principal: 'Guardar', bajo: 120,
+      campos: [{ k: 'titulo', tipo: 'texto', t: 'Documento', ph: 'Por ejemplo: Plan comercial 2027' }, { k: 'url', tipo: 'texto', t: 'Liga', ph: 'https://', clase: 'url' }, { k: 'nota', tipo: 'area', t: 'Qué es', opc: true },
+        { k: 'anio', tipo: 'numero', t: 'Año' }, { k: 'visible', tipo: 'seg', t: 'Quién lo ve', ops: ['Solo administradores', 'Todo el equipo'] }] }),
+    valida: (v) => liga(v.url),
+    guarda: (v, D) => ['admin/estrategia', { tipo: 'documento', titulo: v.titulo.trim(), url: v.url.trim(), nota: v.nota.trim(), anio: numero(v.anio) || +D.hoy.slice(0, 4), visible: v.visible === 'Todo el equipo' ? 'si' : 'no' }] },
+  promo: { lugar: '#/plan/estrategia', admin: true, marco: 'e_p_f_promo', muestra: {},
+    inicial: (D) => ({ nombre: '', resumen: '', detalle: '', archivo: '', aplica: '', inicio: '', fin: '', autorizo: 'Eric', autorizada: D.hoy, visible: 'Todo el equipo' }),
+    arma: (D) => ({ antes: 'Promociones y estrategia', titulo: 'Nueva promoción', principal: 'Guardar', bajo: 40,
+      campos: [{ k: 'nombre', tipo: 'texto', t: 'Promoción', ph: 'Por ejemplo: 6 + 1 en Mosaico Blanco' }, { k: 'resumen', tipo: 'texto', t: 'La oferta en una línea', ph: '1 botella sin costo por cada 6 de la misma etiqueta' },
+        { k: 'detalle', tipo: 'area', t: 'Condiciones completas', ph: 'Etiquetas, vigencia, cómo se valida', opc: true }, { k: 'archivo', tipo: 'archivo', t: 'Documento original', opc: true, pista: 'PDF, hasta 1.5 MB.' },
+        { k: 'aplica', tipo: 'texto', t: 'A quién aplica', ph: 'Restaurantes de San Miguel, distribuidores, todos', opc: true }, { k: 'inicio', tipo: 'fecha', t: 'Empieza', opc: true }, { k: 'fin', tipo: 'fecha', t: 'Termina', opc: true },
+        { k: 'autorizo', tipo: 'texto', t: 'Quién la autorizó' }, { k: 'autorizada', tipo: 'fecha', t: 'Fecha de autorización', hoy: D.hoy }, { k: 'visible', tipo: 'seg', t: 'Quién la ve', ops: ['Todo el equipo', 'Solo administradores'] }] }),
+    valida: (v) => (v.inicio && v.fin && v.fin < v.inicio ? { fin: 'Termina antes de empezar.' } : null),
+    guarda: (v) => ['admin/promociones', { nombre: v.nombre.trim(), resumen: v.resumen.trim(), detalle: v.detalle.trim(), aplica: v.aplica.trim(), inicio: v.inicio, fin: v.fin, autorizo: v.autorizo.trim(), autorizada: v.autorizada,
+      visible: v.visible === 'Solo administradores' ? 'no' : 'si', ...(v.archivo_b ? { archivo: v.archivo_b } : {}) }] },
+  promo_doc: { lugar: '#/plan/estrategia', admin: true, marco: 'e_p_f_promo_doc', muestraCtx: { arg: 'p1' }, muestra: {},
+    inicial: () => ({ archivo: '' }),
+    arma: (D, ctx) => { const p = promoCtx(D, ctx) || { nombre: 'Promoción' };
+      return { antes: esc(p.nombre), titulo: p.archivo_id ? 'Cambiar el documento original' : 'Adjuntar el documento original', principal: 'Guardar', bajo: 420, campos: [{ k: 'archivo', tipo: 'archivo', t: 'Documento', pista: 'PDF, PNG o JPG, hasta 1.5 MB.' }] }; },
+    valida: (v, D, ctx) => (!promoCtx(D, ctx) ? { archivo: 'Esa promoción ya no está.' } : v.archivo_b ? null : { archivo: 'Elige el documento.' }),
+    guarda: (v, D, ctx) => ['admin/promociones', { archivo_para: promoCtx(D, ctx).id, archivo: v.archivo_b }] },
   // ---------------- Buzón ----------------
   pregunta: { lugar: '#/buzon', admin: true, marco: 'e_p_f_pregunta', muestra: { para: 'Carlos', texto: '', cuando: 'Viernes 18' },
     inicial: (D, ctx) => ({ para: GENTE.includes(ctx.persona) ? ctx.persona : GENTE[0], texto: ctx.texto || '', cuando: cuandos(D.hoy)[1][0], cuando_f: '' }),

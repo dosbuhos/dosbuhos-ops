@@ -25,11 +25,14 @@ const PIEZA = {
   area: (c, v, comp) => ff.area(c.t, esc(v), c.ph || '', !!c.opc, c.pista || '', c.filas || 3, !comp && !c.sinMic),
   seg: (c, v) => ff.seg(c.t, c.ops, v, !!c.opc, c.pista || '', c.extra || ''),
   select: (c, v) => ff.select(c.t, v, !!c.opc, c.pista || '', c.ops),
-  fecha: (c, v) => ff.date(c.t, v ? fechaLarga(v) : '', c.ph || 'Elegir fecha', !!c.opc, c.pista || ''),
+  // a date that may be today says so ("Hoy, 16 de diciembre") when the field is told which day today is
+  fecha: (c, v) => ff.date(c.t, !v ? '' : c.hoy && v === c.hoy ? `Hoy, ${+v.slice(8)} de ${MES[+v.slice(5, 7) - 1]}` : fechaLarga(v), c.ph || 'Elegir fecha', !!c.opc, c.pista || ''),
   dinero: (c, v) => ff.money(c.t, esc(v), c.ph || '0', !!c.opc, c.pista || ''),
   numero: (c, v) => ff.num(c.t, esc(v), c.unidad || '', c.ph || '', !!c.opc, c.pista || ''),
   buscar: (c, v) => ff.search(c.t, c.ph || '', esc(v), !!c.opc, c.pista || ''),
   caja: (c) => ff.box(c.html, c.clase || 'g'),
+  // a document to attach: the field holds its name; what it carries waits beside it (v[k + '_b']) until the form is saved
+  archivo: (c, v) => ff.file(c.t, esc(v), !!c.opc, c.pista || ''),
 };
 // Each field as the kit draws it, marked with its key (so a tap or a keystroke knows whose it is) and with what is wrong with it.
 export function piezas(F, v, errores, comp) {
@@ -37,13 +40,18 @@ export function piezas(F, v, errores, comp) {
     if (errores[c.k]) h = h.replace(/<\/div>$/, `<p role="alert" style="font-size: 13px; color: ${RED}; margin-top: 8px;">${esc(errores[c.k])}</p></div>`);
     return h; });
 }
+// What the worker takes as a document: a PDF or a picture of up to 1.5 MB (src/worker.js: guardaArchivo).
+const MIMES = ['application/pdf', 'image/png', 'image/jpeg'];
+/** Why a document cannot be attached, or nothing when it can. */
+export const archivoMal = (f) => (!MIMES.includes(f.type) ? 'El documento debe ser PDF, PNG o JPG.' : f.size > 1500000 ? 'Pesa más de 1.5 MB: redúcelo y vuelve a elegirlo.' : '');
 const SIN_RED = 'Sin conexión. Lo que escribiste sigue aquí; se manda solo cuando vuelva la señal.';
 const aviso = (t) => (t ? ff.box(`<b>No se guardó.</b> ${t === 'red' ? SIN_RED : esc(t)}`, 'r') : '');
 /** The form as a sheet (phone). F: what the definition's `arma` answers; v: the values; errores: by field, and `_` for the save itself. */
-export const hojaTel = (F, v, errores = {}) => (F.hoja ? F.hoja(v, errores) : ff.form('', F.antes, F.titulo, F.sub || '', piezas(F, v, errores, false), F.principal, F.nota || '', F.icono || 'check', F.segundo || '', F.bajo == null ? 64 : F.bajo,
+const icono = (F) => (F.icono === null ? null : F.icono || 'check');      // a form that says no has no tick on its button
+export const hojaTel = (F, v, errores = {}) => (F.hoja ? F.hoja(v, errores) : ff.form('', F.antes, F.titulo, F.sub || '', piezas(F, v, errores, false), F.principal, F.nota || '', icono(F), F.segundo || '', F.bajo == null ? 64 : F.bajo,
   errores._ ? `<div style="padding: 12px 16px 0;">${aviso(errores._)}</div>` : '')[1]);
 /** The form in the place of the card (computer). */
-export const panelComp = (F, v, errores = {}) => (F.panel ? F.panel(v, errores) : forma_comp(F.antes, F.titulo, F.sub || '', [...(errores._ ? [aviso(errores._)] : []), ...piezas(F, v, errores, true)], F.principal, F.nota || '', F.icono || 'check', F.segundo || ''));
+export const panelComp = (F, v, errores = {}) => (F.panel ? F.panel(v, errores) : forma_comp(F.antes, F.titulo, F.sub || '', [...(errores._ ? [aviso(errores._)] : []), ...piezas(F, v, errores, true)], F.principal, F.nota || '', icono(F), F.segundo || ''));
 
 /** A form about to be shown: its definition, what it is about (ctx) and its starting values. */
 export const abreForma = (def, id, D, ctx) => ({ id, def, ctx, v: def.inicial(D, ctx), errores: {} });
@@ -67,6 +75,14 @@ export function tocaForma(e, fo, F, pintar) {
     el.style.position = 'relative'; el.appendChild(i); i.addEventListener('change', () => { fo.v[c.k] = i.value; delete fo.errores[c.k]; pintar(); });
     try { i.showPicker(); } catch (x) { i.focus(); i.click(); }
     return 'nada'; }
+  if (c && c.tipo === 'archivo') {      // the frame draws a button: the document is picked with the device's own chooser, and read here
+    const i = document.createElement('input'); i.type = 'file'; i.accept = c.acepta || MIMES.join(','); i.style.cssText = 'position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none;';
+    el.style.position = 'relative'; el.appendChild(i);
+    i.addEventListener('change', () => { const f = i.files && i.files[0]; if (!f) return;
+      const mal = archivoMal(f); if (mal) { fo.errores[c.k] = mal; pintar(); return; }
+      const lee = new FileReader(); lee.onerror = () => { fo.errores[c.k] = 'No se pudo leer el documento.'; pintar(); };
+      lee.onload = () => { fo.v[`${c.k}_b`] = { nombre: f.name, mime: f.type, b64: String(lee.result).split(',')[1] }; fo.v[c.k] = f.name; delete fo.errores[c.k]; pintar(); }; lee.readAsDataURL(f); });
+    i.click(); return 'nada'; }
   if (c && et === 'Dictar') { dicta(el.querySelector('textarea'), fo, c); return 'nada'; }
   if (F.segundo && t === F.segundo) return 'segundo';      // the form's other way out (a value goes back to Spark's estimate)
   return t === F.principal || t === 'Reintentar' ? 'guarda' : 'nada';

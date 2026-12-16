@@ -7,6 +7,8 @@ import { salva, texto } from './vista.js';
 export const tareas = { nombre: 'Tareas', ficha: true,
   escribe(e, est) { if (e.target.id === 'res') est.nota = e.target.value; },
     pinta(D, est, tel) {
+      // from another place: whose tasks, or which campaign (an initiative of Plan), the list opens on
+      if (est.para && !est.filtrada) { est.filtrada = true; if (D.yo.admin && est.para.persona) est.persona = est.para.persona; if (est.para.campana) est.campana = est.para.campana; }
       if (!tel) return tareas_comp({ ...tareasComp(D, { ...est, elegida: est.arg ? Number(est.arg) : est.cerrada ? null : undefined }), panel: est.panel || '' });
       const hoja = est.arg ? tareaTel(D, Number(est.arg), est) : null;
       return hoja ? tarea_tel(hoja)[1] : tareas_tel(tareasTel(D, est))[1];

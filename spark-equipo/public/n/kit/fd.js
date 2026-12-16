@@ -163,10 +163,3 @@ export function como_va() {
   const cop = '';
   return pg('Cómo va cada una, final', 'Cuentas', b, split(two + f + tbl, emb));
 }
-
-export function _fix(html, pairs = []) {
-  for (const [a, c] of pairs) {
-    html = html.replaceAll(a, () => c);
-  }
-  return html.replaceAll(', propuesta</title>', () => ', final</title>');
-}

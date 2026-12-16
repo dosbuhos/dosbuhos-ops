@@ -7,11 +7,11 @@ Object.assign(ICONS, { menu: 'M4 7h16M4 12h16M4 17h16', plan: 'M9 11.5l2.2 2.2L1
 
 export const BR = '#5c5b57';
 
+export const GRNL = '#c5dcc2';
+
 export const REDL = '#e3c6bd';
 
 export const AMBL = '#e8d3a8';
-
-export const GRNL = '#c5dcc2';
 
 export const CHEV = '#8d877b';
 

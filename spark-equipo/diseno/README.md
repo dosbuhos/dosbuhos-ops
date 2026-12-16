@@ -148,6 +148,24 @@ Wired so far (the places in `VIVAS` of `public/n/app.js`; `LUGARES` lists every 
     it is the first: the worker opens its row from it) and its value (`+valor`, `POST /api/cuenta/valor`; the second
     button of the form goes back to Spark's estimate). The parts of the canvas that take what Spark does not have (the
     QR card's choice of accounts, the importer's report upload, "último envío") are not drawn.
+- **Plan** (kit source `fz.py`; adapters in `public/n/plan.js`, views in `public/n/v-plan.js`; `comparar/plan.mjs` walks it).
+  Dirección has four pages; a rep, Eventos and Promociones y estrategia (another page of Plan takes him to Eventos).
+  - **Revisión del lunes** (`#/plan/lunes`, administrators who get `lunes`): the plan's numbers in the band (one typed in
+    by hand opens `+lunes_numero`, `POST /api/admin/lunes`; the others lead to the screen that explains them), what waits
+    for a decision (who did not end last week up to date, Dirección's overdue commitments, events to authorize), the team
+    one by one with the points Dirección set (a point becomes a task of that person; a point already a task says so), the
+    agreements of the meeting (tasks in the campaign "Junta del lunes") and what is due this week. Spark mails nothing, so
+    the canvas's "Cerrar la junta y mandar el resumen" is not drawn; nor are the week arrows (the review is of last week).
+  - **Plan de 90 días** (`#/plan/90[/<id>]`): the commitments by when they are due. Only the owner adds, changes, shows
+    or removes one (`POST /api/admin/plan`: `+compromiso`, `+compromiso_editar`, `+compromiso_fecha`); whose it is or an
+    administrator marks it done with what was done (`+compromiso_hecho`, `POST /api/plan/hecho`) or reopens it.
+  - **Eventos** (`#/plan/eventos[/<id>]`): asked (`+evento_pedir`, `POST /api/eventos`, with the filter said as it is
+    typed), authorized or not (`+evento_autorizar`, `+evento_no`, `POST /api/admin/eventos`; nobody but the owner decides
+    on his own event or one over the limit) and closed with its result (`+evento_cerrar`).
+  - **Promociones y estrategia** (`#/plan/estrategia[/p<id>]`): promotions (a promotion's card has where each account
+    with a goal stands; `+promo`, `+promo_doc` with the original document, read in the browser and sent as base64), the
+    initiatives (the tasks' campaigns), goals and documents (`+meta`, `+documento`, `POST /api/admin/estrategia`), and the
+    year's budget by person. A rep sees what is shown to the team.
   - **Distribuidores** (`#/prospectos/distribuidores`, `#/prospectos/distribuidores/<prospect>`): the prospects that are
     distributors, the one longest without contact first, with "Solo fríos". "Nuevo distribuidor" and "Prospecto nuevo en
     esta zona" start the new-account form with the kind or the zone already chosen.

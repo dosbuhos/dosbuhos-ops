@@ -230,20 +230,24 @@ const USA = { alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', califo
   louisiana: 'LA', maine: 'ME', maryland: 'MD', massachusetts: 'MA', michigan: 'MI', minnesota: 'MN', mississippi: 'MS', missouri: 'MO', montana: 'MT', nebraska: 'NE', nevada: 'NV', 'new hampshire': 'NH', 'new jersey': 'NJ', 'new mexico': 'NM', 'new york': 'NY',
   'north carolina': 'NC', 'north dakota': 'ND', ohio: 'OH', oklahoma: 'OK', oregon: 'OR', pennsylvania: 'PA', 'rhode island': 'RI', 'south carolina': 'SC', 'south dakota': 'SD', tennessee: 'TN', texas: 'TX', utah: 'UT', vermont: 'VT', virginia: 'VA',
   washington: 'WA', 'west virginia': 'WV', wisconsin: 'WI', wyoming: 'WY', 'district of columbia': 'DC', 'nueva york': 'NY', 'nuevo mexico': 'NM', 'carolina del norte': 'NC', 'carolina del sur': 'SC' };
-const estadoDe = (s) => { const n = norm(String(s || '').split('-')[0]); return { nombre: may(String(s || '').split('-')[0].trim()), k: USA[n] || '' }; };
+// a state as the importer's report or the directory writes it ("California-AL", "Tenesse"): its code, and its name written properly
+const USA_MAL = { tenesse: 'TN', tennesse: 'TN', tenessee: 'TN', tejas: 'TX', 'washington dc': 'DC', 'washington d.c.': 'DC' };
+const USA_NOMBRE = Object.fromEntries(Object.entries(USA).filter(([n]) => !/^(nueva|nuevo|carolina del)/.test(n)).map(([n, c]) => [c, c === 'DC' ? 'Washington D. C.' : n.replace(/(^| )(\p{L})/gu, (x, a, b) => a + b.toUpperCase())]));
+const estadoDe = (s) => { const t = String(s || '').split('-')[0].trim(), n = norm(t), k = USA[n] || USA_MAL[n] || (/^[a-z]{2}$/.test(n) && USA_NOMBRE[n.toUpperCase()] ? n.toUpperCase() : ''); return { nombre: k ? USA_NOMBRE[k] : may(t), k }; };
 const cajas = (n) => (Math.round(n * 10) / 10).toLocaleString('en-US');
 /** The states where the wine is sold, the one with most cases first: its distributors and the accounts known there. */
 export function estadosUsa(D) {
   const M = new Map(), de = (s) => { const e = estadoDe(s), k = e.k || e.nombre; if (!M.has(k)) M.set(k, { k, cod: e.k, nombre: e.nombre, dist: [], cuentas: [], cajas: 0 }); return M.get(k); };
   for (const u of D.usa_envios || []) { const e = de(u.estado); e.dist.push({ nombre: u.cliente, cajas: u.cajas || 0 }); e.cajas += u.cajas || 0; }
-  for (const d of (D.directorio || []).filter((x) => x.pais === 'Estados Unidos')) de(d.estado).cuentas.push(d);
+  for (const d of (D.directorio || []).filter((x) => x.pais === 'Estados Unidos' && String(x.estado || '').trim())) de(d.estado).cuentas.push(d);      // a line with no state is in the Directorio, not on this map
   return [...M.values()].map((e) => ({ ...e, dist: e.dist.sort((a, b) => b.cajas - a.cajas), cob: e.cuentas.length ? 'g' : 'a' })).sort((a, b) => b.cajas - a.cajas || b.cuentas.length - a.cuentas.length);
 }
 const filaU = (e, sel) => ({ k: e.k, nombre: esc(e.nombre), cob: e.cob, dist: esc(e.dist.map((d) => d.nombre).join(' · ')) || 'Sin distribuidor en el reporte', cajas: Math.round(e.cajas * 10) / 10, cuentas: e.cuentas.length, ultimo: '', tarjeta: '', sel });
 function bandaUsa(D, U) {
   const con = U.filter((e) => e.dist.length), nd = sumar(U, (e) => e.dist.length), cu = U.filter((e) => e.cuentas.length), nc = sumar(U, (e) => e.cuentas.length), Y = D.hoy.slice(0, 4);
+  const sinEstado = (D.directorio || []).filter((x) => x.pais === 'Estados Unidos' && !String(x.estado || '').trim()).length, sinD = con.filter((e) => !e.cuentas.length).length;
   return [[`Cajas enviadas en ${Y}`, cajas(sumar(U, (e) => e.cajas)), 'Del reporte del importador.', 'g'], ['Estados con distribuidor', String(con.length), plural(nd, 'distribuidor', 'distribuidores') + '.', null],
-    ['Cuentas conocidas', String(nc), nc ? `En ${lista(cu.map((e) => esc(e.nombre)))}.${con.length > cu.length ? ` En ${con.length - cu.length === 1 ? 'el otro estado' : `los otros ${con.length - cu.length} estados`} no sabemos dónde se vende.` : ''}` : 'No sabemos en qué lugares se vende.', con.length > cu.length ? 'a' : null]];
+    ['Cuentas conocidas', String(nc), `${nc ? `En ${lista(cu.map((e) => esc(e.nombre)))}.${sinD ? ` En ${sinD === 1 ? 'el otro estado' : `los otros ${sinD} estados`} con distribuidor no sabemos dónde se vende.` : ''}` : 'No sabemos en qué lugares se vende.'}${sinEstado ? ` ${sinEstado === 1 ? 'Hay 1 más' : `Hay ${sinEstado} más`} sin estado en el Directorio.` : ''}`, sinD ? 'a' : null]];
 }
 const sinCobertura = (U) => { const con = new Set(U.map((e) => e.cod).filter(Boolean)), n = 50 - [...con].filter((c) => c !== 'DC').length, dc = !con.has('DC');
   return n > 0 || dc ? `<b>Sin cobertura:</b> ${[n > 0 ? plural(n, 'estado', 'estados') : '', dc ? 'Washington D. C.' : ''].filter(Boolean).join(' y ')}${dc ? '' : '.'}` : ''; };
