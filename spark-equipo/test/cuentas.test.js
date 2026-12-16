@@ -61,7 +61,7 @@ test('a rep\'s list on the phone', () => {
   assert.deepEqual(d.banda, [['Vencidas', '2', 'La más vieja: 20 días.', null, 'r'], ['Sin próxima fecha', '1', 'Cuentan para la regla del lunes.', null, 'a'], ['Seguimientos a tiempo en diciembre', 'Sin datos', 'Noviembre: 50%.', null, null]]);
   assert.deepEqual(d.filtros, [['Vencidas', 2, 'r'], ['Al día', 5, 'g'], ['Sin fecha', 1, 'a'], ['Principales', 1, 'n'], ['Todas', 8, 'n']]);
   assert.deepEqual(d.filas.map((f) => [f[0], f[3], f[4], f[5]]), [['Hotel Piedra Viva', '20 días', 'r', '#/cuentas/seguimiento/Hotel%20Piedra%20Viva'], ['Hostal Cuatro Vientos', '4 días', 'r', '#/cuentas/seguimiento/Hostal%20Cuatro%20Vientos']]);
-  assert.equal(d.filas[0][2], 'Último contacto hace 15 días · próximo pedido ~$1,720,200', 'a rep is not told whose account it is');
+  assert.equal(d.filas[0][2], 'Último contacto hace 15 días · próximo pedido ~$1,573,500', 'a rep is not told whose account it is');
   assert.deepEqual(d.aparte, ['Hoy tocan 4 cuentas más.', 'Están en Al día.', 'Verlas', '']);
   const t = segTel(R, { filtro: 'Al día' });
   assert.deepEqual(t.filas.map((f) => [f[0], f[3], f[4]]), [['La Mezcalera del Jardín', 'Hoy', 'a'], ['Vinoteca Salto', 'Hoy', 'a'], ['Rosa de Sal', 'Hoy', 'a'], ['Fonda Ámbar', 'Hoy', 'a'], ['Bar Mezquite', 'Jue 17', 'g']]);
@@ -105,11 +105,11 @@ test('the card of an account', () => {
 
 test('Seguimiento on the computer: the list, whose it is, and the card of the account chosen', () => {
   const D = modelo(DIR), d = segComp(D);
-  assert.deepEqual(d.banda.map((b) => [b[0], b[1]]), [['Cuentas del equipo', '14'], ['Vencidas', '5'], ['Sin próxima fecha', '1'], ['En juego en las vencidas', '$1,720,200'], ['Seguimientos a tiempo', 'Sin datos']]);
+  assert.deepEqual(d.banda.map((b) => [b[0], b[1]]), [['Cuentas del equipo', '14'], ['Vencidas', '5'], ['Sin próxima fecha', '1'], ['En juego en las vencidas', '$1,573,500'], ['Seguimientos a tiempo', 'Sin datos']]);
   assert.deepEqual([d.personas, d.persona, d.filtro, d.elegida], [['Equipo', ...GENTE], 'Equipo', 'Vencidas', 'Hotel Piedra Viva']);
   assert.deepEqual(d.filas.map((f) => [f.k, f.persona, f.estado, f.sel]), [['Hotel Piedra Viva', 'José Luis', ['Vencida 20 días', 'r'], true], ['Ópalo Polanco', 'Daniel', ['Vencida 15 días', 'r'], false],
     ['Ópalo Condesa', 'Daniel', ['Vencida 13 días', 'r'], false], ['Ópalo Roma', 'Daniel', ['Vencida 11 días', 'r'], false], ['Hostal Cuatro Vientos', 'José Luis', ['Vencida 4 días', 'r'], false]]);
-  assert.deepEqual([d.filas[0].ultimo, d.filas[0].pedido, d.filas[1].pedido], ['hace 15 días · Visita', ['~$1,720,200', 'ya le tocaba', 'a'], ['', 'por distribuidor', '']]);
+  assert.deepEqual([d.filas[0].ultimo, d.filas[0].pedido, d.filas[1].pedido], ['hace 15 días · Visita', ['~$1,573,500', 'ya le tocaba', 'a'], ['', 'por distribuidor', '']]);
   assert.deepEqual([d.ficha.antes, d.ficha.nombre, d.ficha.sub, d.ficha.enlaces, d.ficha.registrar, d.tel, d.de], ['José Luis · San Miguel', 'Hotel Piedra Viva', 'Mariana Ruiz, compras · 415 555 0100', ['Hacerle una tarea a José Luis'], true, '4155550100', 'José Luis']);
   // one person; a row chosen that is not in the list in view; none chosen
   const c = segComp(D, { persona: 'Carlos', filtro: 'Todas', elegida: 'Norvin' });

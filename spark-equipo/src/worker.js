@@ -21,6 +21,7 @@ import { calificaSemana } from './calidad.js';
 import { resumenSemanal, puntosJunta } from './semanal.js';
 import { diff, NO_VENTA, APLICA_AJUSTE, enDuda, estadoRev, TIPOS_REV, REVISION_DIAS } from './calc.js';
 import { cierreDe, REGLA_DESDE, AJUSTE_DESDE, SEMANAL_MES, semanaDe, mesSemanal, lunesDe, sumaDias } from '../public/regla.js';
+import { estimados } from '../public/estima.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const setMeta = (env, k, v) => env.DB.prepare('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, String(v)).run();
@@ -80,6 +81,9 @@ async function modelo(env, conActividad) {
       nueva: true, contacto: c.contacto, telefono: c.telefono, email: c.email, vendedor: c.vendedor }));
   const m = build({ activity, orders, invoices: inv, alias, zonasCfg, prospectos: [...prospectos, ...nuevas], distribuidores: hoja.length ? hoja : prospCarlos, hoy: hoyEn(env.TZ) });
   m.dist_fuente = hoja.length ? 'hoja' : 'archivo'; m.crm_hoja = env.CRM_SHEET_ID;
+  // What the new app's estimates rest on (the season, what a client of each kind buys, the chance of each stage), reckoned on
+  // the whole company before a rep's model is cut to their own rows, so everybody reads the same figures.
+  m.estimados = estimados(m);
   m.asignaciones = asig;
   m.revision = revision.sort((a, b) => (a.fecha < b.fecha ? 1 : -1)); m.reglas_revision = { dias: REVISION_DIAS, tipos: TIPOS_REV };
   // Receivables straight from Zoho: invoiced sales orders with a balance. Due date is taken as 30 days after the order

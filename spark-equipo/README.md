@@ -102,6 +102,17 @@ when Eric names the day. Until then `/n/` opens only for the addresses in the `P
 anyone else lands on today's app. How it is kept equal to the approved frames, and the commands, are in
 `diseno/README.md`.
 
+**What Spark estimates** (`public/estima.js`, shared by the worker and the new app; `test/estima.test.js`). For Ventas,
+Lo que viene, `GET /api/data` carries `estimados`, reckoned on the whole company before a rep's model is cut to their own
+rows: the season of the next four weeks (what those weeks sold a year ago against the average, between 0.5 and 1.5), what
+a client of each kind buys in a year on average, the median first order of a new client, and the chance that a place ends
+up buying by its stage (it starts at 10% for a lead, 15% at first contact and 35% in process, and moves with what our own
+accounts have done). The reorders expected are each client's average order on the date its rhythm marks, times how much has
+come in from clients like it (`CUMPLE`, measured on 15 Dec 2026 over 21 windows of four weeks of our own orders: 0.85 for
+who orders every three weeks or less, 0.65 for the rest, 0.75 for who is late, 0.5 for who is very late) and times the
+season. Measured the same way, the plain sum of average orders ran 21% high and missed by 90% a window; this reckoning
+missed by 42%. The screen says how the last window did.
+
 | Route | Who | What |
 |---|---|---|
 | `GET /n/` | the preview list | The new app. Today: every approved screen painted from the canvas sample, with the bar, the page tabs, the plus and the "Más" sheet leading from one to the next |

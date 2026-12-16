@@ -15,6 +15,7 @@ import { abreForma, despuesForma, escribeForma, guardaForma, hojaTel, panelComp,
 import { FORMAS } from './formas.js';
 import { buzon } from './v-buzon.js';
 import { seguimiento, cobranza, comova, directorio } from './v-cuentas.js';
+import { mes as ventasMes, semanas as ventasSemanas, kpis as ventasKpis, efectividad as ventasEfect, confirmar as ventasConfirmar, viene as ventasViene } from './v-ventas.js';
 import { inicio } from './v-inicio.js';
 import { tareas } from './v-tareas.js';
 
@@ -66,7 +67,8 @@ const LUGARES = {
   '#/recursos/materiales': ['f_p_recursos', '', 'e_d_recursos'], '#/recursos/donde': ['f_p_recursos', '', 'e_d_donde'], '#/recursos/premios': ['f_p_recursos', '', 'e_d_premios'],
   '#/ajustes': ['e_p_dir_ajustes', '', 'e_d_ajustes'],
 };
-const VIVAS = { '#/inicio': inicio, '#/tareas': tareas, '#/buzon': buzon, '#/cuentas/seguimiento': seguimiento, '#/cuentas/cobranza': cobranza, '#/cuentas/comova': comova, '#/cuentas/directorio': directorio };
+const VIVAS = { '#/inicio': inicio, '#/tareas': tareas, '#/buzon': buzon, '#/cuentas/seguimiento': seguimiento, '#/cuentas/cobranza': cobranza, '#/cuentas/comova': comova, '#/cuentas/directorio': directorio,
+  '#/ventas/mes': ventasMes, '#/ventas/semanas': ventasSemanas, '#/ventas/kpis': ventasKpis, '#/ventas/efectividad': ventasEfect, '#/ventas/confirmar': ventasConfirmar, '#/ventas/viene': ventasViene };
 // A route as its place and what is open on it: '#/tareas/28' is the place '#/tareas' with 28 open.
 const lugarDe = (h) => { const P = String(h || '').split('/+')[0].split('/'); for (const n of [3, 2]) { const b = P.slice(0, n).join('/'); if (LUGARES[b]) return [b, P.slice(n).join('/')]; } return ['', '']; };
 const formaDe = (h) => String(h || '').split('/+')[1] || '';
@@ -192,7 +194,14 @@ let directo = !!formaDe(location.hash);
 function abreF(id) { directo = false; est.y = scrollY; est.bajo = location.hash.split('/+')[0]; location.hash = `${est.bajo}/+${id}`; }
 function cierraForma(guardado) { const sin = location.hash.split('/+')[0]; if (directo || (guardado && est.bajo !== sin)) { directo = false; location.replace(sin); } else history.back(); }
 // To a place of the app: its live screen, or the canvas sample while it has none.
-function va(ruta, para, enSuLugar) { const [base] = lugarDe(ruta); if (!base) return; if (est) est.y = scrollY; lleva = para || null; const a = VIVAS[base] ? ruta : `#/ver/${marcoDe(base, esTel(), rol)}`; if (enSuLugar) location.replace(a); else location.hash = a; }
+function va(ruta, para, enSuLugar) {
+  const [base] = lugarDe(ruta); if (!base) return;
+  if (est) est.y = scrollY; lleva = para || null;
+  const a = VIVAS[base] ? ruta : `#/ver/${marcoDe(base, esTel(), rol)}`;
+  // a form opened from a row of the place in view is one more step of the history, as with abreF: saved, it goes back to the list
+  if (formaDe(a) && !enSuLugar && viva && base === lugarDe(location.hash)[0]) { directo = false; est.bajo = a.split('/+')[0]; }
+  if (enSuLugar) location.replace(a); else location.hash = a;
+}
 app.addEventListener('click', toca);
 // what is being typed survives a repaint of the screen
 app.addEventListener('input', async (e) => {

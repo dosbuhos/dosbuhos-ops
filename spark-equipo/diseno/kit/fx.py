@@ -16,7 +16,8 @@ _TONO = {'': INK, 'g': GRN, 'a': AMB, 'r': RED}
 
 
 def flechas(antes=True, despues=True):
-    # The arrows to the month (or week) before and after. One that leads nowhere is dimmed and does nothing.
+    # The arrows to the month (or week) before and after. One that leads nowhere is dimmed and does nothing; with nowhere to go either way there are none.
+    if not antes and not despues: return ''
     a = arrows('')
     if not antes: a = a.replace('aria-label="Anterior" style="', 'aria-label="Anterior" disabled style="opacity: .35; ', 1)
     if not despues: a = a.replace('aria-label="Siguiente" style="', 'aria-label="Siguiente" disabled style="opacity: .35; ', 1)
@@ -26,6 +27,12 @@ def flechas(antes=True, despues=True):
 def _s(l, v, t, pct=None, pace=None, tono=None):
     # A number of the computer band: its name, the number, what it means, and a bar with the pace mark when it has a goal.
     return {'l': l, 'v': v, 't': t, 'pct': pct, 'pace': pace, 'tono': tono}
+
+
+def _tarjetas(C):
+    # The people's cards side by side. One alone (a rep's own, or the person chosen) keeps a card's width.
+    if not C: return ''
+    return f'<div style="max-width: 560px;">{cards3(*C)}</div>' if len(C) == 1 else cards3(*C)
 
 
 def _stats(B):
@@ -121,7 +128,7 @@ def _pc(p, k):
 
 def ventas_comp(d=VENTAS_COMP):
     b = band(d['mes'], d['pestanas'], 'Ventas del mes', _stats(d['banda']), right=flechas(d['antes'], d['despues']))
-    top = filt(status_tabs([(n, '', 'n') for n in d['personas']], d['persona'])) + cards3(*[_tarjeta(t) for t in d['tarjetas']])
+    top = (filt(status_tabs([(n, '', 'n') for n in d['personas']], d['persona'])) if d['personas'] else '') + _tarjetas([_tarjeta(t) for t in d['tarjetas']])
     O = d['ordenes']
     alo = ['left', 'left', 'left', 'left', 'left', 'left', 'right']
     orows = [ir(tr([mut(nw(o['dia'])), nm(o['cliente']), mut(o['orden']), nw(o['quien']), chip(o['fact'], 'a') if o['fact'] != 'Facturada' else mut(o['fact']),
@@ -132,7 +139,7 @@ def ventas_comp(d=VENTAS_COMP):
             + (table(['Fecha', 'Cliente', 'Orden', 'Vendedor', 'Facturación', 'Pago', 'Total'], orows, alo) if orows else f'<p style="color: {MUTED}; padding: 18px 0;">{O["vacio"]}</p>')
             + (lnk(O['resto']) if O['resto'] else '') + '</section>')
     R = d['resolver']
-    res = ((urg_block(R[0], R[1], [urg_item(t, s, chip(tag, k), ir(lnk(l), a)) for t, s, tag, k, l, a in R[2]]) + (ir(lnk(R[3][0]), R[3][1]) if R[3] else '')) if R
+    res = ((urg_block(R[0], R[1], [urg_item(t, s, chip(tag, k), ir(lnk(l), a) if l else '') for t, s, tag, k, l, a in R[2]]) + (ir(lnk(R[3][0]), R[3][1]) if R[3] else '')) if R
            else f'<section style="border: 1px solid {RULE}; background: {CARD}; border-radius: 14px; padding: 14px 18px;"><h2 style="font-size: 17px; font-weight: 700;">Por resolver</h2>'
                 f'<p style="font-size: 14px; color: {MUTED}; margin-top: 4px;">{d["calma"]}</p></section>')
     M = d['meses']
@@ -159,7 +166,7 @@ def ventas_comp(d=VENTAS_COMP):
 
 # ---------------- Ventas del mes, phone ----------------
 VENTAS_TEL = {
-    'titulo': 'Ventas del mes del vendedor, etapa 0', 'buzon': 1, 'mes': 'Diciembre 2026', 'pestanas': VT4, 'antes': True, 'despues': True,
+    'titulo': 'Ventas del mes del vendedor, etapa 0', 'buzon': 1, 'mes': 'Diciembre 2026', 'pestanas': VT4, 'antes': True, 'despues': True, 'personas': [], 'persona': '',
     'heroe': ['Vendido al 16 de diciembre', '$112,300', '70% de tu meta de $160,000'],
     # the bar of the month against its goal: percent, pace, and the two ends of the line under it (None: no goal)
     'barra': [70, 57, 'La raya es el ritmo del mes: 57%', 'Meta'],
@@ -181,6 +188,11 @@ VENTAS_TEL = {
                 'filas': [['15 dic', 'Rosa de Sal', 'SO-1204 · facturada, sin pagar', '$13,600', ''], ['14 dic', 'Cantina Los Arcos', 'SO-1201 · facturada, sin pagar', '$8,700', ''],
                           ['11 dic', 'Hacienda Tres Cruces', 'SO-1196 · pagada', '$21,600', ''], ['9 dic', 'Terraza Nopal', 'SO-1189 · pagada', '$7,900', ''], ['8 dic', 'Casa Olmo', 'SO-1185 · pagada', '$11,300', '']]},
 }
+
+
+def _gente(d):
+    # Whose numbers a phone screen shows, for Dirección: a row of choices under the band, as on Lo que viene. A rep's screen has none.
+    return p_chips([(n, '', MUTED) for n in d['personas']], d['persona']) if d['personas'] else ''
 
 
 def ventas_tel(d=VENTAS_TEL):
@@ -208,7 +220,7 @@ def ventas_tel(d=VENTAS_TEL):
            f'<span style="flex: 1; min-width: 0;"><span style="display: block; font-weight: 600;">{n}</span><span style="display: block; font-size: 13px; color: {MUTED};">{st}</span></span>'
            f'<span class="num" style="font-weight: 650;">{v}</span></button>', a) for f, n, st, v, a in O['filas']) if O['filas'] else f'<p style="color: {MUTED}; padding: 10px 0 4px;">{O["vacio"]}</p>')
         + (p_link(O['resto']) if O['resto'] else ''))
-    body = p_top(d['buzon']) + band + det + res + plan + sem + ped + p_foot('Ventas')
+    body = p_top(d['buzon']) + band + _gente(d) + det + res + plan + sem + ped + p_foot('Ventas')
     return d['titulo'], body
 
 
@@ -239,8 +251,9 @@ SEMANAS_COMP = {
         _p('Daniel', 'Embajador en CDMX', ['Floja · en curso', 'r'], 50, '9 de 18', ['3 contactos al día en 3 días hábiles. La meta es 6.', 'Trabajo registrado: unas 6 h de 24 h.'],
            [['Ventas de la semana', 'No lleva venta directa'], ['Cuentas distintas', '8'], ['Visitas en persona', '6'], ['Llamadas', '1'], ['Mensajes (WhatsApp, correo)', '2'], ['Prospección', '1'], ['Catas, capacitaciones, eventos', '2'], ['Cobranza', '0']],
            [['Estable', 'n'], 'De 20 a 22 por semana: las últimas 4 completas contra las 4 anteriores.'], W16['Daniel'])],
-    # the weeks as lights: the note, the month over each column ('' where it goes on), each person with a count per week, which column is in course (-1: none), and the bounds of green and amber
-    'semaforo': {'nota': 'Verde: 30 o más. Ámbar: de 15 a 29. Rojo: menos de 15. La última va en curso.', 'meses': M16, 'filas': [[n, W16[n]] for n in ['José Luis', 'Carlos', 'Daniel']], 'actual': 15, 'verde': 30, 'ambar': 15},
+    # the weeks as lights: the note, the month over each column ('' where it goes on), each person with a count per week, which column is the one in view (-1: none), the bounds of green and amber,
+    # and the column still in course with its own bounds (the pace so far; -1: none)
+    'semaforo': {'nota': 'Verde: 30 o más. Ámbar: de 15 a 29. Rojo: menos de 15. La última va en curso.', 'meses': M16, 'filas': [[n, W16[n]] for n in ['José Luis', 'Carlos', 'Daniel']], 'actual': 15, 'verde': 30, 'ambar': 15, 'enCurso': -1, 'verdeHoy': 30, 'ambarHoy': 15},
     # who they talked to: the count, each contact [day, who, account, what came of it, activity, medium, time, where a tap leads], the link to the rest, what is said when there are none
     'contactos': {'cuenta': '42 esta semana', 'resto': 'Ver los 42', 'vacio': '',
                   'filas': [['16 dic', 'Carlos', 'Norvin, Monterrey', 'Acepta la cata para restaurantes en enero; propone el 21.', 'Prospección', 'Llamada', '10 min', ''],
@@ -249,7 +262,7 @@ SEMANAS_COMP = {
                             ['15 dic', 'Daniel', 'Pulquería Lirio', 'Le gustó el Rosado; manda pedido la próxima semana.', 'Seguimiento', 'WhatsApp', '5 min', ''],
                             ['14 dic', 'José Luis', 'Cantina Los Arcos', 'Pidieron Rosado para Navidad; falta confirmar cajas.', 'Seguimiento', 'Presencial', '1 h', '']]},
     # what they sold: the count, each order [what, amount], what is said when there are none
-    'vendido': {'cuenta': '5 órdenes · $41,200', 'vacio': '', 'filas': [['15 dic · Rosa de Sal · José Luis', '$13,600'], ['15 dic · Bistró Lumbre · Carlos', '$16,900'], ['14 dic · Cantina Los Arcos · José Luis', '$8,700'],
+    'vendido': {'cuenta': '5 órdenes · $41,200', 'vacio': '', 'resto': '', 'filas': [['15 dic · Rosa de Sal · José Luis', '$13,600'], ['15 dic · Bistró Lumbre · Carlos', '$16,900'], ['14 dic · Cantina Los Arcos · José Luis', '$8,700'],
                                                                          ['14 dic · Café Olivar · Carlos', '$1,500'], ['14 dic · Hostal Azul · Carlos', '$500']]},
 }
 
@@ -275,13 +288,13 @@ def _luz(v, verde, ambar):
 
 
 def _semaforo(S):
-    def cell(v, cur):
-        bg, fg = _luz(v, S['verde'], S['ambar'])
+    def cell(v, cur, hoy):
+        bg, fg = _luz(v, S['verdeHoy'] if hoy else S['verde'], S['ambarHoy'] if hoy else S['ambar'])
         return (f'<td style="padding: 3px;"><div class="num" style="height: 34px; min-width: 34px; border-radius: 7px; background: {bg}; color: {fg}; font-weight: 700; '
                 f'display: grid; place-items: center; border: 2px solid {INK if cur else bg};">{v}</div></td>')
     head = '<tr><th></th>' + ''.join(f'<th style="font-size: 12.5px; font-weight: 600; color: {MUTED}; text-align: left; padding: 0 3px 4px;">{m}</th>' for m in S['meses']) + '</tr>'
     body = ''.join(f'<tr><th scope="row" style="text-align: left; font-weight: 650; font-size: 14.5px; padding-right: 12px; white-space: nowrap;">{n}</th>'
-                   + ''.join(cell(v, i == S['actual']) for i, v in enumerate(vs)) + '</tr>' for n, vs in S['filas'])
+                   + ''.join(cell(v, i == S['actual'], i == S['enCurso']) for i, v in enumerate(vs)) + '</tr>' for n, vs in S['filas'])
     return f'<div style="overflow-x: auto;"><table style="border-collapse: collapse; width: 100%;"><thead>{head}</thead><tbody>{body}</tbody></table></div>'
 
 
@@ -308,7 +321,7 @@ def semanas_comp(d=SEMANAS_COMP):
                      + '<div>' + ''.join(lrow(a, c) for a, c in t['filas']) + '</div>'
                      + ((f'<div><div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">{cap(d["tendencia"])}{chip(T[0][0], T[0][1])}</div>{chispa(t["valores"], 300, 72, d["tope"])}'
                          f'<p style="font-size: 13px; color: {MUTED}; margin-top: 6px;">{T[1]}</p></div>') if T else ''))
-    c3 = cards3(*[person(t) for t in d['tarjetas']])
+    c3 = _tarjetas([person(t) for t in d['tarjetas']])
     S = d['semaforo']
     sem = (f'<section style="margin-top: 28px;">{sec_h("Semáforo", mut(S["nota"]))}{_semaforo(S)}</section>') if S else ''
     C = d['contactos']
@@ -318,14 +331,15 @@ def semanas_comp(d=SEMANAS_COMP):
              + (table(['Fecha', 'Quién', 'Cuenta y resultado', 'Actividad', 'Medio', 'Tiempo'], rows, al) if rows else f'<p style="color: {MUTED}; padding: 18px 0;">{C["vacio"]}</p>')
              + (lnk(C['resto']) if C['resto'] else '') + '</section>')
     V = d['vendido']
-    vend = card(h2('Qué vendieron', mut(V['cuenta'])) + ('<div style="margin-top: -10px;">' + ''.join(lrow(a, v) for a, v in V['filas']) + '</div>' if V['filas'] else f'<p style="font-size: 14.5px; color: {MUTED}; margin-top: -8px;">{V["vacio"]}</p>'))
+    vend = card(h2('Qué vendieron', mut(V['cuenta'])) + ('<div style="margin-top: -10px;">' + ''.join(lrow(a, v) for a, v in V['filas']) + '</div>' if V['filas'] else f'<p style="font-size: 14.5px; color: {MUTED}; margin-top: -8px;">{V["vacio"]}</p>')
+                + (f'<p style="font-size: 13.5px; color: {MUTED};">{V["resto"]}</p>' if V['resto'] else ''))
     body = filt(status_tabs([(n, '', 'n') for n in d['personas']], d['persona'])) + c3 + sem + split(quien, f'<div style="margin-top: 28px;">{vend}</div>')
     return pg(d['titulo'], 'Ventas', b, body, d['buzon'], d['quien'])
 
 
 # ---------------- Semanas y meses, phone ----------------
 SEMANAS_TEL = {
-    'titulo': 'Semanas y meses del vendedor, etapa 0', 'buzon': 1, 'cuando': '14 al 20 dic', 'antetitulo': 'Semana', 'pestanas': VT4, 'periodo': 'Semana', 'antes': True, 'despues': True,
+    'titulo': 'Semanas y meses del vendedor, etapa 0', 'buzon': 1, 'cuando': '14 al 20 dic', 'antetitulo': 'Semana', 'pestanas': VT4, 'periodo': 'Semana', 'antes': True, 'despues': True, 'personas': [], 'persona': '',
     # label, value, what it means, bar and pace or None, tone or None
     'banda': [['Contactos', '14 de 30', 'Al miércoles el ritmo pide 18: te faltan 4. Vas en 4.7 al día y la meta es 6.', 47, 60, None], ['Vendido en la semana', '$22,300', '2 órdenes. La semana pasada: $40,800.', None, None, None],
               ['Trabajo registrado', '6 h de 24 h', 'Estimado: visita 1 h, llamada 10 min, mensaje 5 min.', None, None, None]],
@@ -336,7 +350,7 @@ SEMANAS_TEL = {
     # the trend: heading, its tag (text and tone), its note, the counts and the top of the scale (None: no trend to draw)
     'tend': ['Tendencia, 16 semanas', ['Subiendo', 'g'], 'De 19 a 29 por semana: las últimas 4 completas contra las 4 anteriores.', W16['José Luis'], 40],
     # the weeks as lights, eight to a row: each row [what it covers, its counts], which count is in course (-1: none), and the bounds of green and amber (None: no lights)
-    'semaforo': {'filas': [['Del 31 de agosto al 25 de octubre', W16['José Luis'][:8]], ['Del 26 de octubre al 20 de diciembre. La última va en curso.', W16['José Luis'][8:]]], 'actual': 15, 'verde': 30, 'ambar': 15},
+    'semaforo': {'filas': [['Del 31 de agosto al 25 de octubre', W16['José Luis'][:8]], ['Del 26 de octubre al 20 de diciembre. La última va en curso.', W16['José Luis'][8:]]], 'actual': 15, 'verde': 30, 'ambar': 15, 'enCurso': -1, 'verdeHoy': 30, 'ambarHoy': 15},
     # who was talked to: heading, the count, each contact [day, account, activity, what came of it, where a tap leads], the link to the rest, what is said when there are none
     'contactos': {'titulo': 'A quién contactaste', 'cuenta': '14 esta semana', 'resto': 'Ver los 14', 'vacio': '',
                   'filas': [['15 dic', 'Rosa de Sal', 'Seguimiento · presencial · 1 h', 'Hicieron pedido de $13,600. Quieren capacitación en enero.', ''],
@@ -362,15 +376,15 @@ def semanas_tel(d=SEMANAS_TEL):
     S = d['semaforo']
     sem = ''
     if S:
-        def cell(v, cur):
-            bg, fg = _luz(v, S['verde'], S['ambar'])
+        def cell(v, cur, hoy):
+            bg, fg = _luz(v, S['verdeHoy'] if hoy else S['verde'], S['ambarHoy'] if hoy else S['ambar'])
             return (f'<span class="num" style="height: 36px; border-radius: 7px; background: {bg}; color: {fg}; font-weight: 700; display: grid; place-items: center; '
                     f'border: 2px solid {INK if cur else bg};">{v}</span>')
         cap_ = f'font-size: 13px; color: {MUTED};'
         partes = ''; off = 0
         for i, (t, vals) in enumerate(S['filas']):
             partes += (f'<p style="{cap_} {"margin-bottom: 6px;" if i == 0 else "margin: 12px 0 6px;"}">{t}</p>'
-                       '<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px;">' + ''.join(cell(x, off + j == S['actual']) for j, x in enumerate(vals)) + '</div>')
+                       '<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px;">' + ''.join(cell(x, off + j == S['actual'], off + j == S['enCurso']) for j, x in enumerate(vals)) + '</div>')
             off += len(vals)
         sem = p_sec('Semáforo', '', partes, 22)
     C = d['contactos']
@@ -379,7 +393,7 @@ def semanas_tel(d=SEMANAS_TEL):
                   + (p_link(C['resto']) if C['resto'] else ''), 22)
     V = d['vendido']
     vend = p_sec(V['titulo'], p_count(V['cuenta']), ''.join(p_kv(a, v, line=i < len(V['filas']) - 1) for i, (a, v) in enumerate(V['filas'])) if V['filas'] else f'<p style="color: {MUTED}; padding: 10px 0 4px;">{V["vacio"]}</p>', 14)
-    body = p_top(d['buzon']) + band + nivel + que + ten + sem + quien + vend + p_foot('Ventas')
+    body = p_top(d['buzon']) + band + _gente(d) + nivel + que + ten + sem + quien + vend + p_foot('Ventas')
     return d['titulo'], body
 
 
@@ -468,7 +482,7 @@ def kpis_comp(d=KPIS_COMP):
 
 # ---------------- KPIs, phone ----------------
 KPIS_TEL = {
-    'titulo': 'KPIs del vendedor, etapa 0', 'buzon': 1, 'mes': 'Diciembre 2026', 'pestanas': VT4, 'antes': True, 'despues': True,
+    'titulo': 'KPIs del vendedor, etapa 0', 'buzon': 1, 'mes': 'Diciembre 2026', 'pestanas': VT4, 'antes': True, 'despues': True, 'personas': [], 'persona': '',
     # the points, and the two lines beside them
     'puntos': ['86', 'de 100, estimado al 16 dic.', 'Ejecutivo comercial. Noviembre: 71.'],
     # the blocks of the board: name, points in words, percent
@@ -516,7 +530,7 @@ def kpis_tel(d=KPIS_TEL):
                    f'<p style="font-size: 14.5px; color: {MUTED};">{J[0]}</p>' + ''.join(p_kv(k, v, line=i < len(J[1]) - 1) for i, (k, v) in enumerate(J[1])), 16) if J else ''
     E = d['efectividad']
     efe = p_sec(E[0], '', ir(p_yr(E[1][0], E[1][1], E[1][2], E[1][3], line=False), E[2]), 22) if E else ''
-    body = (p_top(d['buzon']) + band + var + f'<section style="padding: 2px 16px 0;">{rows}'
+    body = (p_top(d['buzon']) + band + _gente(d) + var + f'<section style="padding: 2px 16px 0;">{rows}'
             f'<p style="font-size: 13px; color: {MUTED}; margin-top: 10px;">{d["pie"]}</p></section>' + viajes + efe + p_foot('Ventas'))
     return d['titulo'], body
 
@@ -568,7 +582,7 @@ def efect_comp(d=EFECT_COMP):
         return pcard(phead(t['nombre'], t['rol'], chip(f'{t["puntos"]} de 100', t['tono'])) + f'<div style="display: flex; justify-content: center;">{gauge(t["puntos"], 200)}</div>'
                      + met(t['medidas']) + cuerpo + (lnk(t['resto']) if t['resto'] else ''))
     gente = filt(status_tabs([(n, '', 'n') for n in d['personas']], d['persona'])) if d['personas'] else ''
-    body = gente + hint(d['pista']) + cards3(*[tarjeta(t) for t in d['tarjetas']])
+    body = gente + hint(d['pista']) + _tarjetas([tarjeta(t) for t in d['tarjetas']])
     return pg(d['titulo'], 'Ventas', b, body, d['buzon'], d['quien'])
 
 
@@ -592,8 +606,7 @@ def efect_tel(d=EFECT_TEL):
     back = (f'<a href="#" style="display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -8px 0 -6px -4px; color: {BANDMUTED}; font-weight: 650; '
             f'text-decoration: none;">{ic("left", 18)}{d["atras"]}</a>')
     U = d['puntos']
-    gente = p_seg_dark(d['personas'], d['persona']) if d['personas'] else ''
-    band_ = p_band(back, p_title(d['anio']), gente,
+    band_ = p_band(back, p_title(d['anio']),
                    f'<div style="display: flex; align-items: flex-end; gap: 12px;"><p class="num" style="font-size: 52px; font-weight: 700; line-height: 1;">{U[0]}</p>'
                    f'<p style="font-size: 14px; color: {BANDMUTED}; padding-bottom: 5px;">{U[1]}<br>{U[2]}</p></div>',
                    f'<p style="font-size: 14px; color: {BANDMUTED}; border-top: 1px solid {BR}; padding: 10px 0 8px;">{d["frase"]}</p>')
@@ -606,7 +619,7 @@ def efect_tel(d=EFECT_TEL):
         f'<span style="display: block; font-size: 13.5px; color: {MUTED};">{v}</span></button>' for i, (n, v, pts, mx_) in enumerate(M))
     secs = ''.join(p_sec(h, p_count(c) if c else '', (f'<p style="font-size: 14.5px; color: {MUTED};">{p}</p>' if p else '')
                          + ''.join(p_row(n, t, chip(tag, k)) if i < len(L) - 1 else p_row(n, t, chip(tag, k), False) for i, (n, t, tag, k) in enumerate(L)) + (p_link(r) if r else ''), 22) for h, c, p, L, r in d['secciones'])
-    body = p_top(d['buzon']) + band_ + f'<section style="padding: 6px 16px 0;">{rows}</section>' + secs + p_foot('Ventas')
+    body = p_top(d['buzon']) + band_ + _gente(d) + f'<section style="padding: 6px 16px 0;">{rows}</section>' + secs + p_foot('Ventas')
     return d['titulo'], body
 
 
@@ -630,7 +643,9 @@ CONFIRMAR_COMP = {
                ['Verificados', 3, [_r('Grupo Pinar Polanco', 'SO-1158 · 21 nov', 'Carlos', 'Sí fue venta. Verificó Eric el 4 dic.', '$24,100', ['Venta', 'g'])]]],
     # the card of the order chosen (None for none): over its name, the name, under it, the cells [what, value, whether it is a figure], what was said of it [what, value],
     # and, on the canvas only, the form as a picture (in the app the form itself takes this card's place: panel)
+    # in the app: what was just saved ('' for nothing), what the server said when it refused ('' for nothing) and the card's buttons [label, whether it is the main one]
     'ficha': {'antes': 'SO-1187 · 9 dic · José Luis', 'nombre': 'Público en general', 'sub': '24 Chenin Blanc, 12 Rosado y 12 Tinto Joven', 'celdas': [['Antes de impuestos', '$17,200', True], ['Factura', 'Sin factura', False]], 'dicho': [],
+              'guardado': '', 'error': '', 'acciones': [],
               'forma': {'tipos': ['Sí es venta', 'Muestra o cortesía', 'Traspaso de inventario', 'No es venta'], 'cuenta': 'Buscar la cuenta', 'nota': 'A quién se le vendió, o para qué salió el vino', 'boton': 'Guardar y mandar a verificar',
                         'pie': ['Eric le preguntó ayer en el Buzón. José Luis no ha contestado.', 'Recordarle']}},
 }
@@ -638,6 +653,11 @@ CONFIRMAR_COMP = {
 
 def confirmar_ficha_comp(F):
     P = [head_card(F['antes'], F['nombre'], F['sub'])]
+    if F['guardado']:
+        P.append(f'<div role="status" style="padding: 10px 14px; border-radius: 12px; background: {GRNT}; border: 1px solid {GRNL}; display: flex; gap: 10px; align-items: center;">{ic("check", 20, GRN)}'
+                 f'<p style="font-size: 14.5px; font-weight: 600;">{F["guardado"]}</p></div>')
+    if F['error']:
+        P.append(f'<div role="alert" style="padding: 10px 14px; border-radius: 12px; background: {REDT}; border: 1px solid {REDL};"><p style="font-size: 14.5px;"><b>No se guardó.</b> {F["error"]}</p></div>')
     if F['celdas']:
         P.append(f'<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; border-top: 1px solid {RULE}; border-bottom: 1px solid {RULE}; padding: 12px 0;">\n'
                  + '\n'.join(f'<div><p style="font-size: 12.5px; color: {MUTED}; font-weight: 600;">{k}</p><p{" class=\"num\"" if n else ""} style="font-size: 19px; font-weight: 700;">{v}</p></div>' for k, v, n in F['celdas']) + '</div>')
@@ -651,6 +671,7 @@ def confirmar_ficha_comp(F):
                  f'<div style="min-height: 64px; border: 1px solid {FIELD}; border-radius: 10px; padding: 10px 12px; color: {MUTED};">{M["nota"]}</div></div>')
         P.append(f'<div style="display: flex; gap: 8px; flex-wrap: wrap;">{btn(M["boton"], "check")}</div>')
         if M['pie']: P.append(f'<div style="border-top: 1px solid {RULE}; padding-top: 12px; display: flex; justify-content: space-between; gap: 10px; align-items: center;"><p style="font-size: 14px; color: {MUTED};">{M["pie"][0]}</p>{sbtn(M["pie"][1])}</div>')
+    if F['acciones']: P.append('<div style="display: flex; gap: 8px; flex-wrap: wrap;">' + ''.join(btn(t, 'check' if p else None, 'pri' if p else 'sec') for t, p in F['acciones']) + '</div>')
     return card('\n'.join(P))
 
 
@@ -672,7 +693,7 @@ def confirmar_comp(d=CONFIRMAR_COMP):
 
 # ---------------- Por confirmar, phone ----------------
 CONFIRMAR_TEL = {
-    'titulo': 'Por confirmar del vendedor, etapa 0', 'buzon': 1, 'mes': 'Diciembre 2026', 'pestanas': VT4, 'antes': True, 'despues': True,
+    'titulo': 'Por confirmar del vendedor, etapa 0', 'buzon': 1, 'mes': 'Diciembre 2026', 'pestanas': VT4, 'antes': True, 'despues': True, 'personas': [], 'persona': '',
     # label, value, what it means, tone or None
     'banda': [['Por decir qué son', '2', '$28,600 que todavía no cuentan en tu venta.', 'a'], ['Esperan verificación', '0', 'Dirección da la verificación final.', None], ['Verificados en diciembre', '1', '$6,100 eran muestras.', None]],
     'porque': 'Zoho guarda como pedido cosas que no son venta: muestras, traspasos y ventas sin cliente. Di qué es cada uno; mientras tanto no cuenta en ninguna cifra.',
@@ -699,7 +720,7 @@ def confirmar_tel(d=CONFIRMAR_TEL):
     grupos = ''.join(p_sec(h, p_count(c), ''.join(ir(p_row(t, s, chip(tag, k), i < len(L) - 1), a) for i, (t, s, tag, k, a) in enumerate(L)), 22) for h, c, L in d['grupos'])
     nada = f'<p style="color: {MUTED}; padding: 18px 16px 0;">{d["vacio"]}</p>' if d['vacio'] and not P and not d['grupos'] else ''
     A = d['aviso']
-    body = (p_top(d['buzon']) + band + why + chips + pend + grupos + nada + (ir(note_card(A[0], A[1]), A[2]) if A else '') + p_foot('Ventas'))
+    body = (p_top(d['buzon']) + band + _gente(d) + why + chips + pend + grupos + nada + (ir(note_card(A[0], A[1]), A[2]) if A else '') + p_foot('Ventas'))
     return d['titulo'], body
 
 
@@ -747,9 +768,9 @@ VIENE_EMB_COMP = {
     'embudo': {'nota': 'Lo que valdrían al año si compran', 'total': ['51', '$3,143,400', '$1,003,340'],
                'filas': [['Leads sin avance', '6', '$83,400', '$8,340', 3, False], ['Contacto inicial', '11', '$380,000', '$57,000', 14, False], ['En proceso', '34', '$2,680,000', '$938,000', 100, True]],
                'pie': 'El valor lo estima Spark por tipo de cuenta, y quien la lleva lo ajusta en la ficha. Los 37 prospectos por contactar no suman: todavía no hay un primer contacto.'},
-    # what each one is after: who, the clients due an order [how many, amount] or why none, the new ones [places, a year], the likely part
-    'persigue': [['José Luis', ['9', '$74,600'], '', ['10', '$746,000'], '$241,900'], ['Carlos', ['22', '$84,800'], '', ['28', '$2,165,000'], '$711,750'], ['Daniel', None, 'Compra por Ópalo', ['7', '$149,000'], '$41,350'],
-                 ['Leads sin avance', None, 'No aplica', ['6', '$83,400'], '$8,340']],
+    # what each one is after: who, the clients due an order [how many in words, amount] or why none, the new ones [places in words, a year], the likely part
+    'persigue': [['José Luis', ['9 clientes', '$74,600'], '', ['10 lugares', '$746,000'], '$241,900'], ['Carlos', ['22 clientes', '$84,800'], '', ['28 lugares', '$2,165,000'], '$711,750'], ['Daniel', None, 'Compra por Ópalo', ['7 lugares', '$149,000'], '$41,350'],
+                 ['Leads sin avance', None, 'No aplica', ['6 lugares', '$83,400'], '$8,340']],
     # the card of the bar chosen (None for none): what it is, its name, under it, its tags [text, tone], a warning [in bold, the rest, its link, where it leads] or None,
     # who is there [name, what it is, the last contact, whether that is cold, worth, where the worth comes from, where a tap leads], the link to the rest, the line beside it
     'ficha': _lado_e('Clientes nuevos · etapa', 'En proceso', '34 lugares: 14 cuentas y 20 prospectos', [['$2,680,000 al año', 'n'], ['Lo probable $938,000', 'g']],
@@ -818,8 +839,8 @@ def viene_comp(d=VIENE_COMP):
                        [(l, pct, [(n, 400), (v, 650), (p, 400)], sel, f'etapa:{l}' if d['vivo_k'] else '') for l, n, v, p, pct, sel in E['filas']], E['total'])
              + f'<p style="font-size: 13.5px; color: {MUTED}; margin-top: 12px;">{E["pie"]}</p></section>')
         al = ['left', 'right', 'right', 'right']
-        prow_ = [tr([f'<b style="font-weight: 650;">{n}</b>', (num(R[1]) + f'<div style="font-size: 13px; color: {MUTED};">{R[0]} clientes</div>') if R else mut(sin),
-                     num(N[1]) + f'<div style="font-size: 13px; color: {MUTED};">{N[0]} lugares</div>', num(pv, False)], al) for n, R, sin, N, pv in d['persigue']]
+        prow_ = [tr([f'<b style="font-weight: 650;">{n}</b>', (num(R[1]) + f'<div style="font-size: 13px; color: {MUTED};">{R[0]}</div>') if R else mut(sin),
+                     num(N[1]) + f'<div style="font-size: 13px; color: {MUTED};">{N[0]}</div>', num(pv, False)], al) for n, R, sin, N, pv in d['persigue']]
         per = ('<section style="margin-top: 32px;">' + sec_h('Cuánto persigue cada quien')
                + table(['Quién', 'Les toca pedir', 'Clientes nuevos, al año', 'Lo probable'], prow_, al) + '</section>') if prow_ else ''
         right = d['panel'] if d['panel'] else viene_ficha_comp(d['ficha']) if d['ficha'] else card_vacia('Ninguna barra elegida', 'Elige una barra para ver quién está ahí y cuánto vale.')
@@ -932,13 +953,13 @@ def ensayo():
     ventas_comp({**V, 'antes': False, 'despues': False, 'resolver': None, 'calma': 'x', 'meses': None, 'ordenes': {**V['ordenes'], 'filas': [], 'vacio': 'x', 'resto': ''},
                  'tarjetas': [{**V['tarjetas'][0], 'tag': None, 'celdas': [], 'mes': ['a', 'b', 'c', 10, None, 'd', 'r'], 'anio': ['a', 'b', '', None, None, '', '']}]})
     S = SEMANAS_COMP
-    semanas_comp({**S, 'periodo': 'Mes', 'semaforo': None, 'contactos': {'cuenta': '0', 'resto': '', 'vacio': 'x', 'filas': []}, 'vendido': {'cuenta': '0', 'vacio': 'x', 'filas': []},
+    semanas_comp({**S, 'periodo': 'Mes', 'semaforo': None, 'contactos': {'cuenta': '0', 'resto': '', 'vacio': 'x', 'filas': []}, 'vendido': {'cuenta': '0', 'vacio': 'x', 'resto': '', 'filas': []},
                   'tarjetas': [{**S['tarjetas'][0], 'tag': ['a', 'n'], 'tend': None, 'valores': []}, {**S['tarjetas'][0], 'valores': [3]}]})
-    semanas_comp({**S, 'contactos': {**S['contactos'], 'filas': [['a', 'b', 'c', 'd', 'e', 'f', 'g', '#/x']]}})
+    semanas_comp({**S, 'contactos': {**S['contactos'], 'filas': [['a', 'b', 'c', 'd', 'e', 'f', 'g', '#/x']]}, 'vendido': {**S['vendido'], 'resto': 'x'}, 'semaforo': {**S['semaforo'], 'enCurso': 15, 'verdeHoy': 18, 'ambarHoy': 9}, 'tarjetas': [S['tarjetas'][0]]})
     Z = SEMANAS_TEL
     semanas_tel({**Z, 'periodo': 'Mes', 'nivel': None, 'tend': None, 'semaforo': None, 'contactos': {'titulo': 'a', 'cuenta': '0', 'resto': '', 'vacio': 'x', 'filas': []}, 'vendido': {'titulo': 'a', 'cuenta': '0', 'vacio': 'x', 'filas': []},
                  'hecho': {**Z['hecho'], 'barras': [], 'filas': []}})
-    semanas_tel({**Z, 'contactos': {**Z['contactos'], 'filas': [['a', 'b', 'c', 'd', '#/x']]}})
+    semanas_tel({**Z, 'contactos': {**Z['contactos'], 'filas': [['a', 'b', 'c', 'd', '#/x']]}, 'semaforo': {**Z['semaforo'], 'enCurso': 15, 'verdeHoy': 18, 'ambarHoy': 9}})
     K = KPIS_COMP
     kpis_comp({**K, 'otros': [], 'variable': None, 'cierre': None, 'calidad': None, 'viajes': None,
                'principal': {**K['principal'], 'bloques': [['a', 0, [['b', 5, 'c', None], ['b', 5, 'c', 1]]]]}})
@@ -955,6 +976,7 @@ def ensayo():
     confirmar_comp({**C, 'panel': '<aside></aside>', 'grupos': [['a', 1, [_r('a', 'b', 'c d', 'e', 'f', ['g', 'n'], '', True, 'k')]]]})
     confirmar_comp({**C, 'ficha': {**C['ficha'], 'sub': '', 'celdas': [], 'dicho': [['a', 'b']], 'forma': None}})
     confirmar_comp({**C, 'ficha': {**C['ficha'], 'forma': {**C['ficha']['forma'], 'pie': None}}})
+    confirmar_comp({**C, 'ficha': {**C['ficha'], 'forma': None, 'guardado': 'a', 'error': 'b', 'acciones': [['a', True], ['b', False]]}})
     X = CONFIRMAR_TEL
     confirmar_tel({**X, 'antes': False, 'pendientes': None, 'grupos': [], 'vacio': 'x', 'aviso': None})
     confirmar_tel({**X, 'pendientes': ['a', 1, [['a', 'b', 'c', 'r', '#/x']]], 'grupos': [['a', '1', [['a', 'b', 'c', 'acc', '#/x'], ['a', 'b', 'c', 'g', '']]]], 'aviso': ['a', 'b', '#/x']})
@@ -971,5 +993,10 @@ def ensayo():
     viene_tel({**VIENE_TEL_DIR, 'tocan': {'cuenta': '0', 'filas': [_bt('a', 'b', 'c', 5, True, [], 'Ver')]}})
     T = VENTAS_TEL
     ventas_tel({**T, 'antes': False, 'barra': None, 'detalle': [], 'resolver': None, 'plan': None, 'semanas': {'filas': [], 'tope': 1}, 'ordenes': {'cuenta': '0', 'resto': '', 'vacio': 'x', 'filas': []}})
+    ventas_tel({**T, 'personas': ['a', 'b'], 'persona': 'a'})
+    semanas_tel({**Z, 'personas': ['a', 'b'], 'persona': 'a'})
+    kpis_tel({**Q, 'personas': ['a', 'b'], 'persona': 'a'})
+    confirmar_tel({**X, 'personas': ['a', 'b'], 'persona': 'a'})
     ventas_tel({**T, 'plan': ['a', '', 'b', 10, None, [['a', 'b', 'c', 'r'], ['a', 'b', '', 'a']]], 'resolver': ['a', 1, [['a', 'b', 'c', 'r', '#/x']]], 'ordenes': {**T['ordenes'], 'filas': [['a', 'b', 'c', 'd', '#/x']]}})
+    ventas_comp({**V, 'personas': [], 'tarjetas': [], 'resolver': ['a', 1, [['a', 'b', 'c', 'a', '', '']], ['a', '#/x']]})
     ventas_comp({**V, 'resolver': ['a', 1, [['a', 'b', 'c', 'a', 'd', '#/x']], None], 'ordenes': {**V['ordenes'], 'filas': [_o('a', 'b', 'c', 'd', 'Factura parcial', 'Pago parcial', 'e', '#/x')]}})

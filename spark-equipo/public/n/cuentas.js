@@ -112,6 +112,13 @@ export function deDirectorio(D, d) {
   const k = norm(d.nombre), ve = (s) => D.yo.admin || s.persona === D.yo.persona || (s.sinCRM && !s.persona);
   return (D.seguimiento || []).find((s) => norm(s.cuenta) === k && ve(s)) || (D.seguimiento || []).find((s) => s.cliente === d.nombre && ve(s)) || indice(D).extra.find((s) => norm(s.cuenta) === k && ve(s)) || null;
 }
+/** Where the card of a Zoho client's account is for the person signed in: its row in the CRM, or the client itself when it has
+ *  none. '' when it is not theirs to see. */
+export function rutaCliente(D, cliente) {
+  const ve = (s) => D.yo.admin || s.persona === D.yo.persona, S = D.seguimiento || [], k = norm(cliente);
+  const s = S.find((x) => x.cliente === cliente && ve(x)) || S.find((x) => norm(x.cuenta) === k && ve(x)) || indice(D).extra.find((x) => (x.cliente === cliente || norm(x.cuenta) === k) && (ve(x) || !x.persona));
+  return s ? `#/cuentas/seguimiento/${encodeURIComponent(claveDe(D, s))}` : '';
+}
 /** The line of the directory of an account, if it has one. */
 export const lineaDe = (D, s) => { const I = indice(D); return I.dir.get(norm(s.cliente || s.cuenta)) || I.dir.get(norm(s.cuenta)) || null; };
 const hace90 = (hoy) => masDias(hoy, -90);

@@ -10,6 +10,8 @@ import { contacto_tel, contacto_comp, registrar_menu_tel, registrar_menu_comp, M
 import { cuentaDe, norm, menuRegistrar, enHoja, lineaDe, encuestaDe } from './cuentas.js';
 import { lineaPorClave, mensajeEncuesta, pendienteDe, ligaDe } from './directorio.js';
 import { clienteDe } from './cobranza.js';
+import { TIPOS as TIPOS_REV, motivo, pedidoDe } from './confirmar.js';
+import { neto } from './num.js';
 import { peso } from './num.js';
 
 const tareaDe = (D, ctx) => (D.tareas || []).find((t) => t.id === Number(ctx.arg)) || null, preguntaDe = (D, ctx) => (D.preguntas || []).find((q) => `p${q.id}` === ctx.arg) || null;
@@ -60,6 +62,8 @@ const contacto = { lugar: '#/cuentas/seguimiento', marco: 'f_p_reg', muestraDe: 
       siguiente_paso: cierra ? `Cerrado${v.sigue.trim() ? `: ${v.sigue.trim()}` : ''}` : v.sigue.trim(), proximo: prox,
       etapa: v.etapa === 'Sin cambio' ? '' : v.etapa, minutos: v.minutos, botellas_mes: v.botellas, pausa: v.pausa !== 'No' && !v.pausada ? 'si' : v.pausa === 'No' && v.pausada ? 'no' : '' }]; } };
 
+// Why an order is set apart, as the end of a sentence.
+const porque = (r) => { const m = motivo(r); return /^A nombre de/.test(m) ? `va ${m[0].toLowerCase()}${m.slice(1)}` : `${m[0].toLowerCase()}${m.slice(1)}`; };
 // The account a form of Cuentas is about, by where it was opened: a line of the directory, or an account of the follow-up list.
 // nombre: the name its record is kept under (the directory's when it has a line there); d: its line; a: its record; s: its row in the CRM.
 function fichaDe(D, ctx) {
@@ -142,6 +146,23 @@ export const FORMAS = {
     guarda: (v, D, ctx) => { const { d, nombre } = fichaDe(D, ctx); return pendienteDe(D, nombre) ? null : ['encuestas', { cliente: nombre, persona: d.vendedor || '' }]; },
     ventana: (v) => v.medio !== 'Correo',
     despues: (r, v, D, ctx, w) => { const { d, nombre } = fichaDe(D, ctx), pend = pendienteDe(D, nombre); mandaEncuesta(r.url || (pend ? ligaDe(D, pend) : ''), v.mensaje, v.medio, d, w); } },
+  // ---------------- Ventas, Por confirmar: what an order is, and Dirección's last word ----------------
+  confirmar: { lugar: '#/ventas/confirmar', marco: 'e_p_f_confirmar', muestraDe: 'rep', muestraCtx: { arg: 'SO-1187' }, muestra: { tipo: 'Sí es venta', cuenta: 'Hacienda Tres Cruces', nota: 'Vino de la boda del 5 de diciembre. Lo pagó la hacienda de contado.' },
+    inicial: (D, ctx) => { const r = pedidoDe(D, decodeURIComponent(ctx.arg || '')) || {}; return { tipo: TIPOS_REV[r.dijo] || '', cuenta: '', nota: r.nota || '' }; },
+    arma: (D, ctx) => { const r = pedidoDe(D, decodeURIComponent(ctx.arg || '')) || { numero: '', fecha: D.hoy, cliente: '', total: 0 };
+      return { antes: `${esc(r.numero)} · ${+r.fecha.slice(8)} de ${MES[+r.fecha.slice(5, 7) - 1]}`, titulo: esc(r.cliente), sub: `${peso(neto(r.total))} antes de impuestos. Está aquí porque ${porque(r)}.`, principal: 'Guardar y mandar a verificar',
+        nota: 'Dirección lo verifica después. Mientras tanto no cuenta en ninguna cifra.', bajo: 40,
+        campos: [{ k: 'tipo', tipo: 'seg', t: '¿Qué es este pedido?', ops: Object.values(TIPOS_REV) }, { k: 'cuenta', tipo: 'buscar', t: 'A qué cuenta va', ph: 'Buscar la cuenta', pista: 'Queda escrita en la nota del pedido, para que Dirección sepa de quién es.', libre: true, lista: cuentasDe(D) },
+          { k: 'nota', tipo: 'area', t: 'A quién se le vendió, o para qué salió el vino' }] }; },
+    valida: (v, D, ctx) => (pedidoDe(D, decodeURIComponent(ctx.arg || '')) ? {} : { tipo: 'Ese pedido ya no está en revisión.' }),
+    guarda: (v, D, ctx) => ['revision', { numero: decodeURIComponent(ctx.arg || ''), tipo: Object.keys(TIPOS_REV).find((k) => TIPOS_REV[k] === v.tipo), nota: [v.cuenta.trim() ? `Cuenta: ${v.cuenta.trim()}.` : '', v.nota.trim()].filter(Boolean).join(' ') }] },
+  verificar: { lugar: '#/ventas/confirmar', admin: true, marco: 'e_p_f_verificar', muestraCtx: { arg: 'SO-1176' }, muestra: {},
+    inicial: (D, ctx) => { const r = pedidoDe(D, decodeURIComponent(ctx.arg || '')) || {}; return { veredicto: TIPOS_REV[r.dijo || r.tipo] || '', nota: '' }; },
+    arma: (D, ctx) => { const r = pedidoDe(D, decodeURIComponent(ctx.arg || '')) || { numero: '', fecha: D.hoy, cliente: '', total: 0 };
+      return { antes: `Verificar ${esc(r.numero)} · ${+r.fecha.slice(8)} de ${MES[+r.fecha.slice(5, 7) - 1]}`, titulo: esc(r.cliente), sub: `${peso(neto(r.total))}. ${esc(String(r.anoto || r.vendedor || '').split(' ')[0])} dijo: ${(TIPOS_REV[r.dijo || r.tipo] || '').toLowerCase()}.${r.nota ? ` "${esc(r.nota)}"` : ''}`,
+        principal: 'Verificar', bajo: 200, campos: [{ k: 'veredicto', tipo: 'seg', t: 'Veredicto final', ops: Object.values(TIPOS_REV) }, { k: 'nota', tipo: 'area', t: 'Nota', ph: 'Lo que quieras dejar escrito', opc: true, pista: 'Obligatoria si tu veredicto no coincide con el del equipo.' }] }; },
+    valida: (v, D, ctx) => { const r = pedidoDe(D, decodeURIComponent(ctx.arg || '')); return !r ? { veredicto: 'Ese pedido ya no está en revisión.' } : v.veredicto && v.veredicto !== TIPOS_REV[r.dijo || r.tipo] && !v.nota.trim() ? { nota: 'Escribe por qué no coincide con lo que dijo el equipo.' } : {}; },
+    guarda: (v, D, ctx) => ['admin/revision', { numero: decodeURIComponent(ctx.arg || ''), veredicto: Object.keys(TIPOS_REV).find((k) => TIPOS_REV[k] === v.veredicto), nota: v.nota.trim() }] },
   // ---------------- Cobranza: what was done to collect from a client ----------------
   cobro: { lugar: '#/cuentas/cobranza', marco: 'e_p_f_cobro', muestraDe: 'rep', muestraCtx: { arg: 'Bar%20Mezquite' }, muestra: {},
     inicial: () => ({ nota: '', promesa: '', monto: '' }),
@@ -154,7 +175,7 @@ export const FORMAS = {
     guarda: (v, D, ctx) => ['cobros', { cliente: clienteDe(D, decodeURIComponent(ctx.arg || '')).cliente, nota: v.nota.trim(), promesa: v.promesa, monto: Number(String(v.monto).replace(/[^\d.]/g, '')) || '' }] },
   // ---------------- Buzón ----------------
   pregunta: { lugar: '#/buzon', admin: true, marco: 'e_p_f_pregunta', muestra: { para: 'Carlos', texto: '', cuando: 'Viernes 18' },
-    inicial: (D, ctx) => ({ para: GENTE.includes(ctx.persona) ? ctx.persona : GENTE[0], texto: '', cuando: cuandos(D.hoy)[1][0], cuando_f: '' }),
+    inicial: (D, ctx) => ({ para: GENTE.includes(ctx.persona) ? ctx.persona : GENTE[0], texto: ctx.texto || '', cuando: cuandos(D.hoy)[1][0], cuando_f: '' }),
     arma: (D, ctx, v) => ({ antes: 'Buzón', titulo: 'Nueva pregunta', principal: 'Preguntar', nota: 'Le llega a su Buzón. Sin respuesta, aparece en la revisión del lunes.', bajo: 200,
       campos: [{ k: 'para', tipo: 'seg', t: 'Para quién', ops: GENTE }, { k: 'texto', tipo: 'area', t: 'Pregunta', ph: 'Lo que necesitas saber' }, ...camposFecha(D.hoy, v, 'cuando', 'Para cuándo')] }),
     valida: (v, D) => falta(D, v, 'cuando'), guarda: (v, D) => ['admin/preguntas', { para: v.para, texto: v.texto.trim(), fecha: fechaDe(D.hoy, v.cuando, v.cuando_f) }] },

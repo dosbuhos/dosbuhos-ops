@@ -101,17 +101,47 @@ Wired so far (the places in `VIVAS` of `public/n/app.js`; `LUGARES` lists every 
   `POST /api/encuestas`, then WhatsApp or the mail program with the message and the link; a survey still waiting for its
   answer goes again with the same link and nothing new is saved). Adapters in `public/n/directorio.js`.
   `comparar/directorio.mjs` walks it.
+- **Ventas** (kit source `fx.py`; views in `public/n/v-ventas.js`; `comparar/ventas.mjs` walks all of it). Amounts are
+  before taxes. The team is who invoices and has a goal; the house (`Tito · casa`) stays apart.
+  - **Ventas del mes** (`#/ventas/mes`): the month against its goal and its pace, a card for each person, the orders with
+    their filters (a row opens the account's card), what is to be resolved (orders to confirm, accounts past their usual
+    order) and the year month by month. The arrows move within this year. Adapters in `public/n/ventas.js`.
+  - **Semanas y meses** (`#/ventas/semanas`): the week (or the month) of each person in the team's own words (Productiva,
+    A medias, Floja), the week in course lit against its own pace, sixteen weeks of trend. Adapters in `public/n/ventas.js`.
+  - **KPIs** (`#/ventas/kpis`): each person's board as it stands today (`num.js`: `tablero`; Carlos has a second one as
+    commercial director; Daniel's waits for his distributor's report), the filters for the variable pay, the month's
+    adjustment for the weekly CRM rule and the quality of the contacts. What Spark cannot measure says "Sin dato" and adds
+    nothing. Only the month in course can be reckoned: no arrows. Adapters in `public/n/kpis.js`.
+  - **Efectividad** (`#/ventas/efectividad`): what the worker says of each person's year (`efectividad`, `src/calc.js`).
+    Dirección sees the three; a rep, only his own (the worker sends him no other).
+  - **Por confirmar** (`#/ventas/confirmar`, `#/ventas/confirmar/<order>`): the orders Zoho holds that may not be a sale.
+    Whoever made one says what it is (`+confirmar`, `POST /api/revision`; the account it belongs to goes in the note,
+    because Spark cannot move an order to another client); Dirección gives the last word (`+verificar`,
+    `POST /api/admin/revision`) or takes it back, and may ask the rep about one from the card (the question goes to the
+    Buzón already written, naming the order, and the card finds it afterwards). Adapters in `public/n/confirmar.js`.
+  - **Lo que viene** (`#/ventas/viene`): what should come in the four weeks that start tomorrow, week by week, and the
+    same as a funnel in money whose bars open who is in them. Three kinds of money: the reorders of clients with a rhythm
+    (their average order on the date the rhythm marks, by how much has come in from clients like them and by the season),
+    the first orders of places that do not buy yet (the typical first order of their kind by the chance of their stage,
+    in the week of their next contact) and what clients promised to pay. The reckoning is `public/estima.js`, shared with
+    the worker, which sends the company-wide figures (`estimados`: the seasons, what a client of each kind buys a year,
+    the first order, the chance of each stage) so Dirección and a rep read the same numbers; a model without them (the
+    tests) reckons its own. `atino` says how the reorders did in the windows before. Each place is counted once: an
+    account of the CRM with no client behind it, a prospect being worked, or a lead nobody has moved; a prospect nobody has
+    contacted does not count. Adapters in `public/n/viene.js`; `test/estima.test.js` adds the reckoning up by hand.
 
 **Forms** are data (`public/n/formas.js`) drawn by one engine (`public/n/forma.js`) with the kit's own form pieces
 (`kit/ff.js`): a sheet on the phone, and on the computer the same fields in the place of the card on the right
 (`fv.forma_comp`; a computer screen takes it as `d['panel']`). A form opens as one more step of the route
 (`#/tareas/28/+editar`), so "back" closes it. `test/formas.test.js` proves that a form fed the values of its canvas frame
 gives that frame's markup. Wired: a new task, editing one, changing its date, a new question, changing one, a new
-account, what is known of one, its survey, a collection follow-up, and
+account, what is known of one, its survey, a collection follow-up, what an order is, Dirección's verdict on it, and
 **Registrar contacto** (`+contacto` on an account), the one form with a layout of its own: its definition hands the
 engine the kit's `fv.contacto_tel` and `fv.contacto_comp` (`hoja`, `panel`). It saves through `POST /api/actividad`, as
 today's app does; with no signal it keeps what was written and sends it when the signal is back.
-`comparar/formas.mjs`, `comparar/cuentas.mjs` and `comparar/directorio.mjs` walk them. A form may say where what it
+`comparar/formas.mjs`, `comparar/cuentas.mjs`, `comparar/directorio.mjs` and `comparar/ventas.mjs` walk them. A form
+opened from a row of a list (`data-ir` to `…/+form`) is one more step of the history, as one opened from a card: saved or
+closed, it goes back to the list. A form may say where what it
 saved lives (`luego`: a new account lands on its line), end in another window (`ventana`, `despues`: a survey opens
 WhatsApp) or have nothing to save (`guarda` answers nothing). The card under a form says what was saved by the form it
 came from (`est.guardadoDe`).

@@ -39,7 +39,7 @@ test('a rep\'s clients on the phone', () => {
   assert.deepEqual(d.hero, ['Tus 5 cuentas, venta 2026 al 16 dic', '$1,284,600', '+19% contra 2025 a la misma fecha ($1,076,000)']);
   assert.deepEqual(d.banda.map((b) => [b.l, b.v, b.t]), [['Clientes activos', '4 de 5', 'Pidieron en los últimos 90 días.'], ['Clientes nuevos este mes', '1', 'Fonda Ámbar. En el año: 4, y 3 ya volvieron a pedir (75%).'], ['Pedido promedio', '$82,395', '2 pedidos en diciembre.']]);
   assert.deepEqual([d.perdidas[1].map((p) => p[0]), d.ganancias[1].map((p) => p[0])], [['Bar Mezquite'], ['Fonda Ámbar']], 'a rep is not told whose client it is');
-  assert.deepEqual(d.filas[0], ['Hotel Piedra Viva', '$300,000', '+22%', 'g', 'Compra regular · cada 25 días · último 10 jun', '2025 completo $246,000 · 12 meses $1,720,233', [['Copeo: Rosado', 'acc']], '#/cuentas/seguimiento/Hotel%20Piedra%20Viva']);
+  assert.deepEqual(d.filas[0], ['Hotel Piedra Viva', '$300,000', '+22%', 'g', 'Compra regular · cada 25 días · último 10 jun', '2025 completo $246,000 · 12 meses $1,573,493', [['Copeo: Rosado', 'acc']], '#/cuentas/seguimiento/Hotel%20Piedra%20Viva']);
   assert.deepEqual(d.filas.map((f) => [f[0], f[2], f[3]]), [['Hotel Piedra Viva', '+22%', 'g'], ['Fonda Ámbar', 'nuevo', 'acc'], ['Rosa de Sal', '−10%', 'r'], ['Vinoteca Salto', '+4%', 'g'], ['Bar Mezquite', '−35%', 'r']]);
   assert.deepEqual([d.embudo, d.filtros[4], d.resto], [{ filas: [['Contacto inicial', 2], ['En proceso', 1], ['Catalogado', 1], ['Compra regular', 4]], tope: 4 }, ['Con copeo', 2, 'acc'], '']);
   assert.deepEqual(comovaTel(R, { filtro: 'Inactivas' }).filas.map((f) => f[0]), ['Bar Mezquite']);

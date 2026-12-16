@@ -51,6 +51,15 @@ function ensaya(ruta, b) {
     M.directorio.push({ clave: k, nombre: b.nombre, pais: 'México', zona: z.zona, zona_nombre: z.nombre, vendedor: b.persona || yo.persona || '', tipo: b.tipo || '', contacto: b.contacto || '', puesto: '', telefono: b.telefono || '', email: b.email || '', ciudad: b.ciudad || '', estado: '',
       notas: '', vendido: 0, ritmo: '', dias_sin_pedir: null, ultimo_contacto: '', pausa: '', prospecto: true }); return ''; }
   if (ruta === 'encuestas') { if (!String(b.cliente || '').trim()) return 'Falta el cliente'; M.encuestas.unshift({ token: `t${M.encuestas.length + 1}`, cliente: b.cliente, clave: clave(b.cliente), persona: b.persona || yo.persona || 'Eric', creada: M.hoy, respuesta: '', comentario: '', respondida: '' }); return ''; }
+  // an order set apart: whoever made it says what it is, Dirección gives the last word or takes it back (src/worker.js)
+  const TIPOS_REV = ['venta', 'muestra', 'traspaso', 'no_venta'];
+  if (ruta === 'revision') { const r = M.revision.find((x) => x.numero === b.numero); if (!r) return 'Ese pedido no está en revisión'; if (!yo.admin && r.vendedor !== yo.persona) return 'Este pedido es de ' + r.vendedor;
+    if (r.estado === 'verificado') return 'Contabilidad ya lo verificó. Si está mal, Dirección lo reabre.'; if (!TIPOS_REV.includes(b.tipo)) return 'Elige qué es este pedido'; if (!String(b.nota || '').trim()) return 'Escribe una nota: a quién se le vendió o para qué salió el vino';
+    Object.assign(r, { estado: 'anotado', tipo: b.tipo, dijo: b.tipo, nota: b.nota, anoto: yo.nombre, anotado: M.hoy, cuenta: false }); return ''; }
+  if (ruta === 'admin/revision') { const r = M.revision.find((x) => x.numero === b.numero); if (!r || r.estado === 'pendiente') return 'Primero falta la nota de quien hizo el pedido';
+    if (b.reabrir) { if (!yo.dueno) return 'Solo Dirección reabre una verificación'; Object.assign(r, { estado: 'anotado', tipo: r.dijo, verifico: '', verificado: '', nota_conta: '', cuenta: false }); return ''; }
+    if (r.estado === 'verificado') return 'Ya está verificado'; if (!TIPOS_REV.includes(b.veredicto)) return 'Elige el veredicto'; if (b.veredicto !== r.dijo && !String(b.nota || '').trim()) return 'Si no coincide con la nota del equipo, escribe por qué';
+    Object.assign(r, { estado: 'verificado', tipo: b.veredicto, verifico: yo.nombre, verificado: M.hoy, nota_conta: b.nota || '', cuenta: b.veredicto === 'venta' }); return ''; }
   return 'Ruta sin ensayo: ' + ruta;
 }
 const srv = http.createServer((q, r) => { let rel = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^[/\\]+/, ''); if (!rel || rel.endsWith('/')) rel += 'index.html';
