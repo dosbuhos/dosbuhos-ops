@@ -18,13 +18,13 @@ export async function guarda(ruta, cuerpo) {
 }
 
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const DIA3 = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+export const DIA3 = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+export const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 // dates are 'YYYY-MM-DD' and are days, not moments: all the arithmetic is in UTC so no time zone moves one
-const utc = (s) => new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)));
+export const utc = (s) => new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)));
 export const masDias = (s, n) => new Date(utc(s).getTime() + n * 864e5).toISOString().slice(0, 10);
 export const dias = (a, b) => Math.round((utc(b) - utc(a)) / 864e5);
-const plural = (n, uno, varios) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
+export const plural = (n, uno, varios) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
 /** 'Vie 18' while the date is near, '12 ene' once it is more than two weeks away. */
 export const fechaCorta = (s, hoy) => (Math.abs(dias(hoy, s)) <= 14 ? `${DIA3[utc(s).getUTCDay()]} ${+s.slice(8, 10)}` : `${+s.slice(8, 10)} ${MES[+s.slice(5, 7) - 1].slice(0, 3)}`);
 /** A long text cut at a word, for a line of a list. */
@@ -71,8 +71,8 @@ const GENTE = ['José Luis', 'Carlos', 'Daniel'];
 const MEDIO = { presencial: 'visita', llamada: 'llamada', whatsapp: 'WhatsApp', correo: 'correo' };
 /** 'hoy', 'ayer', 'hace 5 días', 'el 3 de noviembre'. */
 export const haceCuanto = (s, hoy) => { const d = dias(s, hoy); return d === 0 ? 'hoy' : d === 1 ? 'ayer' : d > 1 && d <= 14 ? `hace ${d} días` : `el ${+s.slice(8, 10)} de ${MES[+s.slice(5, 7) - 1]}`; };
-const diaLargo = (s) => `${DIA[utc(s).getUTCDay()]} ${+s.slice(8, 10)}`;
-const parrafos = (s) => esc(String(s || '').trim()).replace(/\n+/g, '<br>');
+export const diaLargo = (s) => `${DIA[utc(s).getUTCDay()]} ${+s.slice(8, 10)}`;
+export const parrafos = (s) => esc(String(s || '').trim()).replace(/\n+/g, '<br>');
 
 // est: { persona: '' | name, estado: 'Por hacer' | 'Alta' | 'Vencidas' | 'Hechas', campana: '' | name, elegida: id | null | undefined (the first row) }
 export function tareasComp(D, est = {}) {

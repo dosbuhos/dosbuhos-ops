@@ -1,15 +1,19 @@
 // Written by diseno/kit/convierte.py from diseno/kit/fv.py: the code that drew the approved frames. Do not edit
 // by hand; change the kit and convert again.
 import * as py from './py.js';
-import { band, card, nm, split, table, tr } from './desk.js';
-import { filt, hint, mut, pg, sbtn } from './fd.js';
-import { AMBL, FIELD, GRNL, REDL, d_stat, p_band, p_block, p_check, p_chips, p_foot, p_hint, p_kv, p_link, p_sheet, p_stat, p_stats, p_tabs, p_top, sheet_head } from './fl.js';
+import { band, card, lnk, nm, pbar, split, table, tr, urg_block, urg_item } from './desk.js';
+import { filt, hint, mut, num, nw, people, pg, sbtn, segl } from './fd.js';
+import { AMBL, CHEV, FIELD, GRNL, REDL, d_stat, p_band, p_block, p_check, p_chips, p_count, p_foot, p_hint, p_kv, p_link, p_row, p_sec, p_seg, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
 import { camp } from './fp.js';
 import { card_vacia } from './fs.js';
-import { ACC, AMB, AMBT, GRN, GRNT, GROUND, INK, MUTED, RED, REDT, RULE, SERIF, btn, chip, icon_btn, status_tabs } from './lib.js';
+import { ACC, AMB, AMBT, CARD, GRN, GRNT, GROUND, INK, MUTED, RED, REDT, RULE, SERIF, btn, chip, h2, ic, icon_btn, status_tabs } from './lib.js';
 import { lab, seg_btns } from './phone.js';
 
 export const TONO = { n: MUTED, acc: ACC, r: RED, g: GRN };
+
+export function ir(html, a = '') {
+  return a ? html.replace('>', () => ` data-ir="${a}">`) : html;
+}
 
 export function _t(titulo, sub, cuando, tono = 'n', prioridad = 'Normal', campana = '', k = '') {
   return { k: k, titulo: titulo, sub: sub, cuando: cuando, tono: tono, prioridad: prioridad, campana: campana };
@@ -107,11 +111,11 @@ export function tarea_tel(d = TAREA_TEL) {
     L.push(`<div>${lab('Prioridad')}${seg_btns(['Alta', 'Normal', 'Baja'], d['prioridad'])}</div>`);
   }
   if (d['hecha']) {
-    L.push(`<div><p style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">Qué resultó</p><p>${py.str(d['nota'])}</p></div>`);
+    L.push(`<div><p style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">Qué resultó</p><p>${d['nota']}</p></div>`);
   } else {
     L.push('<div><label for="res" style="display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px;">Qué resultó</label>');
     L.push(`<textarea id="res" rows="3" placeholder="Lo que hiciste y en qué quedó" style="width: 100%; border: 1px solid ${FIELD}`
-    + `; border-radius: 10px; background: ${GROUND}; padding: 10px 12px; font: inherit; color: ${INK}; resize: none;">${d['nota']}</textarea>` + (d['error'] ? `<p role="alert" style="font-size: 13px; color: ${py.str(RED)}; margin-top: 6px;">${py.str(d['error'])}</p>` : '') + '</div>');
+    + `; border-radius: 10px; background: ${GROUND}; padding: 10px 12px; font: inherit; color: ${INK}; resize: none;">${d['nota']}</textarea>` + (d['error'] ? `<p role="alert" style="font-size: 13px; color: ${RED}; margin-top: 6px;">${d['error']}</p>` : '') + '</div>');
   }
   const otros = [...((d['cuenta'] && !d['hecha']) ? [`<div style="display: flex;">${btn('Registrar contacto con ' + d['cuenta_corta'], 'plus', 'sec', true)}</div>`] : []), ...((d['admin'] && !d['hecha']) ? [`<div style="display: flex;">${btn('Cambiar fecha', 'cal', 'sec', true)}</div>`] : [])];
   if (otros.length) {
@@ -122,4 +126,157 @@ export function tarea_tel(d = TAREA_TEL) {
   L.push(`<div style="margin-top: auto; padding: 14px 16px 18px;"><div style="display: flex; border-top: 1px solid ${RULE}; padding-top: 14px;">${principal}`
     + `</div></div>`);
   return ['Tarea abierta, final', p_sheet('Tarea', sheet_head(d['antes'], d['titulo']) + L.join('\n'))];
+}
+
+export const _ANIO_JL = [['Venta del año', '$1,284,600', '95% de $1,350,000. Vas $3,200 arriba de la meta a la fecha.', 95, 95, null, ''], ['Crecimiento', '+24%', 'Las mismas cuentas contra 2025, sin las heredadas.', null, null, 'g', ''], ['Cuentas nuevas', '4', '$179,300 este año. 3 ya volvieron a pedir.', null, null, null, ''], ['Dejaron de comprar', '1', 'Café del Parque: $31,200 en 2025 y nada este año.', null, null, null, ''], ['Contactos del año', '310 de 480', 'Desde el 31 de agosto. La meta es de 30 por semana.', 65, null, null, '']];
+
+export const INICIO_TEL = { titulo: 'Inicio del vendedor, etapa 0', buzon: 1, fecha: 'Miércoles 16 de diciembre', hola: 'Hola, José Luis', banda: [['Contactos esta semana', '14 de 30', 'Al miércoles el ritmo pide 18. Te faltan 4.', 47, 60, null, ''], ['Venta de diciembre', '$112,300', '70% de $160,000. Vas $20,900 arriba del ritmo.', 70, 57, null, ''], ['CRM de la semana', 'Faltan 2 fechas', 'Cierra el lunes 21 a las 9 pm.', null, null, 'a', '']], urgente: [['Hotel Piedra Viva', 'Seguimiento vencido hace 9 días: llevar muestras del Tempranillo Gran Reserva.', '9 días', 'r', ''], ['Pregunta de Eric sin responder', 'Sobre los $28,600 a "Público en general": ¿ventas o muestras?', 'Buzón', 'r', ''], ['2 contactos sin próxima fecha', 'Bistró Corredor y Café Arriero. Si el lunes siguen así, la semana cuesta 5% de tu comisión.', 'CRM', 'a', ''], ['Tarea vencida: pasar tus clientes a tu correo', 'Era para el lunes 14.', '2 días', 'r', '']], calma: '', hoy: { cuenta: '4 cuentas', vacio: '', enlace: '', ir: '', filas: [['La Mezcalera del Jardín', 'Confirmar fecha de la cata con el equipo de piso.', '', '', ''], ['Vinoteca Salto', 'Ofrecer el resurtido antes de Navidad.', 'Ya le tocaba pedir', 'a', ''], ['Rosa de Sal', 'Agradecer el pedido y ofrecer la capacitación de enero.', '', '', ''], ['Fonda Ámbar', 'Llevar la lista de precios 2027.', 'Le faltan $4,200 para el 8%', 'g', '']] }, tareas: { enlace: 'Ver las 7', ir: '', vacio: '', filas: [_t('Enviar cotización a Casa Olmo', 'De Eric', 'Hoy', 'a'), _t('Nube Baja: propuesta de carta de invierno', 'De Eric', 'Vie 18', 'n', 'Alta'), _t('Lista de 15 restaurantes de lujo en San Miguel', 'De Eric', 'Vie 18', 'n', 'Alta')] }, anio: _ANIO_JL, anio_titulo: 'Tu año', salud: { cuenta: '2 avisos', vacio: '', filas: [['Vinoteca Salto y Café Arriero ya debían pedir', 'Pedidos esperados por $19,700.', ''], ['3 saldos de más de 90 días', '$50,100: Bar Mezquite, La Barra de Ana y Hostal Cuatro Vientos.', '']] } };
+
+export const INICIO_TEL_OK = { titulo: 'Inicio del vendedor sin pendientes, etapa 0', buzon: 0, fecha: 'Miércoles 16 de diciembre', hola: 'Hola, José Luis', banda: [['Contactos esta semana', '18 de 30', 'Vas al ritmo del miércoles.', 60, 60, null, ''], ['Venta de diciembre', '$112,300', '70% de $160,000. Vas $20,900 arriba del ritmo.', 70, 57, null, ''], ['CRM de la semana', 'Al día', 'Cierra el lunes 21 a las 9 pm.', null, null, 'g', '']], urgente: [], calma: 'Sin seguimientos vencidos ni preguntas pendientes, y tu CRM está al día.', hoy: { cuenta: '0 cuentas', vacio: 'Hoy no toca ninguna cuenta. Mañana tocan 3.', enlace: 'Ver las de mañana', ir: '', filas: [] }, tareas: { enlace: 'Ver las 6', ir: '', vacio: '', filas: [_t('Nube Baja: propuesta de carta de invierno', 'De Eric', 'Vie 18', 'n', 'Alta'), _t('Proponer 2 fechas fijas de capacitación en enero', 'De Eric', 'Sáb 19', 'n')] }, anio: _ANIO_JL, anio_titulo: 'Tu año', salud: { cuenta: 'Sin avisos', vacio: 'Nadie pasó su fecha de pedido y no hay saldos de más de 90 días.', filas: [] } };
+
+export function _fila(t, line = true) {
+  return p_check(t['titulo'], t['sub'], t['cuando'], t['tono'], t['prioridad'], t['campana'] ? camp(t['campana']) : '', line, undefined, t['k']);
+}
+
+export function _vacio(t) {
+  return `<p style="padding: 6px 0 0; color: ${MUTED};">${t}</p>`;
+}
+
+export function _banda_tel(B) {
+  return p_stats(B.map(([l, v, s, pct, pace, tono, a], i) => ir(p_stat(l, v, s, pct, pace, tono, i === 0), a)).join(''));
+}
+
+export function _urgente_tel(U, calma) {
+  if (U.length) {
+    return p_block('Urgente', U.length, U.map(([t, s, tag, k, a], i) => ir(p_row(t, s, chip(tag, k), i < U.length - 1, undefined, REDL), a)).join(''));
+  }
+  return `<section style="margin: 16px 16px 0; border: 1px solid ${GRNL}; background: ${GRNT}`
+    + `; border-radius: 12px; padding: 14px; display: flex; gap: 12px; align-items: center;"><span style="width: 36px; height: 36px; border-radius: 50%; background: `
+    + `${GRN}; color: #fff; display: grid; place-items: center; flex: none;">${ic('check', 20)}`
+    + `</span><div><h2 style="font-size: 16px; font-weight: 700;">Nada urgente</h2><p style="font-size: 14px; color: ${MUTED};">${calma}</p></div></section>`;
+}
+
+export function _salud_tel(S) {
+  const F = S['filas'];
+  return p_sec('Salud de la cartera', p_count(S['cuenta']), F.length ? F.map(([t, s, a], i) => ir(p_row(t, s, '', i < F.length - 1), a)).join('') : _vacio(S['vacio']), 22);
+}
+
+export function inicio_tel(d = INICIO_TEL) {
+  const band = p_band([p_title(d['fecha'], d['hola']), p_tabs(['Inicio', 'Tareas'], 'Inicio'), _banda_tel(d['banda'])]);
+  const H = d['hoy'];
+  const T = d['tareas'];
+  const A = d['anio'];
+  const hoy = p_sec('Contactar hoy', p_count(H['cuenta']), H['filas'].length ? H['filas'].map(([t, s, tag, k, a], i) => ir(p_row(t, s, undefined, i < H['filas'].length - 1, tag ? `<span style="margin-top: 4px;">${chip(tag, k)}</span>` : ''), a)).join('') : _vacio(H['vacio']) + (H['enlace'] ? ir(p_link(H['enlace']), H['ir']) : ''));
+  const tar = p_sec('Tareas de la semana', T['enlace'] ? ir(p_link(T['enlace']), T['ir']) : '', T['filas'].length ? T['filas'].map((t, i) => _fila(t, i < T['filas'].length - 1)).join('') : _vacio(T['vacio']));
+  const anio = p_sec(d['anio_titulo'], '', A.map(([l, v, s, pct, pace, tono, a], i) => ir(p_yr(l, v, s, pct, pace, tono, i < A.length - 1), a)).join(''), 22);
+  const body = p_top(d['buzon']) + band + _urgente_tel(d['urgente'], d['calma']) + hoy + tar + anio + _salud_tel(d['salud']) + p_foot('Inicio', undefined, 'Registrar');
+  return [d['titulo'], body];
+}
+
+export function _p(nombre, zona, contactos, ritmo, pct, paso, venta, vpct, vpaso, crm, tono, nota = '', a = '') {
+  return { nombre: nombre, zona: zona, contactos: contactos, ritmo: ritmo, pct: pct, paso: paso, venta: venta, vpct: vpct, vpaso: vpaso, crm: crm, tono: tono, nota: nota, ir: a };
+}
+
+export const INICIO_DIR_TEL = { titulo: 'Inicio de Dirección en teléfono, etapa 0', buzon: 4, fecha: 'Miércoles 16 de diciembre', hola: 'Hola, Eric', banda: [['Venta de diciembre', '$234,000', '69% de $340,000. Vamos $39,700 arriba del ritmo.', 69, 57, null, ''], ['Contactos esta semana', '42 de 90', 'Al miércoles el ritmo pide 54. La semana pasada: 87.', 47, 60, null, ''], ['CRM de la semana', '1 de 3 al día', 'José Luis: 2 sin fecha. Daniel: 3 vencidas.', null, null, 'a', ''], ['Leads sin dueño', '3', 'El más viejo llegó hace 4 días.', null, null, 'r', '']], urgente: [['Daniel va atrás', '9 contactos de 18 y 3 cuentas vencidas. El lunes le cuesta 5% de su comisión.', 'CRM', 'r', ''], ['Lead sin dueño: Grupo Montaña', 'Monterrey. Lista de precios para 4 restaurantes. $38,000.', '4 días', 'r', ''], ['2 pedidos por confirmar', '$28,600 de José Luis que no cuentan todavía.', 'Ventas', 'a', ''], ['2 eventos por autorizar', 'Cata en Casa Olmo y capacitación en Ópalo.', 'Eventos', 'a', ''], ['Compromiso vencido: lista de precios 2027', 'Plan de 90 días. Era para ayer.', '1 día', 'a', '']], calma: '', vista: 'semana', mes: 'Diciembre', lunes: '', semana: [_p('José Luis', 'San Miguel, Bajío, Querétaro', 14, 18, 47, 60, '$112,300', 70, 57, 'Faltan 2 fechas', 'a'), _p('Carlos', 'CDMX, Monterrey', 19, 18, 63, 60, '$121,700', 68, 57, 'Al día', 'g'), _p('Daniel', 'Embajador en CDMX, cuentas de Ópalo', 9, 18, 30, 60, '', 0, 57, '3 vencidas', 'r', 'Sin meta de venta. Ópalo compra 2% menos que en 2025.')], anio: [['José Luis', 'San Miguel, Bajío, Querétaro', [['Venta del año', '$1,284,600', '95% de su meta', 95, 95, null], ['Crecimiento contra 2025', '+24%', 'sin heredadas', null, null, 'g'], ['Cuentas nuevas', '4', '$179,300', null, null, null], ['Dejaron de comprar', '1', 'Café del Parque', null, null, null], ['Contactos del año', '310', 'de 480', 65, null, null]], ''], ['Carlos', 'CDMX, Monterrey', [['Venta del año', '$1,716,300', '93% de su meta', 93, 96, null], ['Crecimiento contra 2025', '+9%', 'sin heredadas', null, null, 'g'], ['Cuentas nuevas', '3', '$136,900', null, null, null], ['Dejaron de comprar', '0', '', null, null, null], ['Contactos del año', '269', 'de 480', 56, null, null]], ''], ['Daniel', 'Embajador en CDMX, cuentas de Ópalo', [['Lo que compra Ópalo contra 2025', '−2%', '', null, null, 'r'], ['Contactos del año', '298', 'de 480', 62, null, null]], ''], ['Tito · casa', 'Eric y Diane', [['Venta del año', '$412,000', 'aparte del equipo', null, null, null], ['Contactos del año', '88', 'sin meta', null, null, null]], '']], anio_nota: 'Los contactos del año cuentan desde el 31 de agosto. La meta es de 30 por semana.', salud: { cuenta: '2 avisos', vacio: '', filas: [['6 clientes ya debían pedir', '$41,300 en pedidos esperados. José Luis 2, Carlos 4.', ''], ['6 saldos de más de 90 días', '$186,000. Carlos $135,900, José Luis $50,100.', '']] }, ayer: ['Ayer', '17 contactos y 2 pedidos.', ''] };
+
+export const INICIO_DIR_TEL_ANIO = { ...INICIO_DIR_TEL, titulo: 'Inicio de Dirección en teléfono, vista del año, etapa 0', vista: 'anio' };
+
+export function inicio_dir_tel(d = INICIO_DIR_TEL) {
+  const band = p_band([p_title(d['fecha'], d['hola']), p_tabs(['Inicio', 'Tareas'], 'Inicio'), _banda_tel(d['banda'])]);
+  function person(x, line = true) {
+    const venta = x['venta'] ? `<span style="display: flex; justify-content: space-between; font-size: 14px; margin-top: 8px;"><span>${d['mes']}</span><span class="num"><b>`
+    + `${x['venta']}</b> · ${x['vpct']}% de su meta</span></span><span style="display: block; margin-top: 5px;">${sbar(x['vpct'], x['vpaso'])}</span>` : `<span style="display: block; font-size: 14px; color: ${MUTED}; margin-top: 8px;">${x['nota']}</span>`;
+    return ir(`<button type="button" style="width: 100%; text-align: left; border: 0; border-bottom: ${line ? '1px solid ' + RULE : '0'}`
+    + `; background: transparent; color: ${INK}`
+    + `; padding: 12px 0; display: block;"><span style="display: flex; justify-content: space-between; align-items: center; gap: 8px;"><span style="font-weight: 700; font-size: 15.5px;">`
+    + `${x['nombre']}</span>${chip(x['crm'], x['tono'])}</span><span style="display: block; font-size: 13px; color: ${MUTED};">${x['zona']}`
+    + `</span><span style="display: flex; justify-content: space-between; font-size: 14px; margin-top: 8px;"><span>Contactos</span><span class="num"><b>`
+    + `${x['contactos']}</b> de ${x['ritmo']} al ritmo</span></span><span style="display: block; margin-top: 5px;">${sbar(x['pct'], x['paso'])}</span>`
+    + `${venta}</button>`, x['ir']);
+  }
+  function kv(k, v, s = '', pct = null, pace = null, tone = null) {
+    const col = { null: INK, g: GRN, r: RED }[tone];
+    return `<span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; margin-top: 8px;"><span>${k}`
+    + `</span><span class="num" style="text-align: right;"><b style="color: ${col};">${v}</b>${s ? ' · ' + s : ''}</span></span>` + ((pct != null) ? `<span style="display: block; margin-top: 5px;">${sbar(pct, pace)}</span>` : '');
+  }
+  function pyear(n, zone, rows, line = true, a = '') {
+    return ir(`<button type="button" style="width: 100%; text-align: left; border: 0; border-bottom: ${line ? '1px solid ' + RULE : '0'}`
+    + `; background: transparent; color: ${INK}`
+    + `; padding: 12px 0; display: block;"><span style="display: flex; justify-content: space-between; align-items: center; gap: 8px;"><span style="font-weight: 700; font-size: 15.5px;">`
+    + `${n}</span>${ic('right', 18, CHEV)}</span><span style="display: block; font-size: 13px; color: ${MUTED};">${zone}</span>${rows}</button>`, a);
+  }
+  const S = d['semana'];
+  const A = d['anio'];
+  const anio = A.map(([n, z, R, a], i) => pyear(n, z, R.map(([k, v, s, pct, pace, tone]) => kv(k, v, s, pct, pace, tone)).join(''), i < A.length - 1, a)).join('') + `<p style="font-size: 13px; color: ${MUTED}; margin-top: 8px;">${d['anio_nota']}</p>`;
+  const semana = S.map((x, i) => person(x, i < S.length - 1)).join('');
+  const team = p_sec('El equipo', ir(p_link('Revisión del lunes'), d['lunes']), p_seg(['Esta semana', 'El año'], (d['vista'] === 'anio') ? 'El año' : 'Esta semana') + ((d['vista'] === 'anio') ? anio : semana));
+  const Y = d['ayer'];
+  const ayer = `<div style="margin: 14px 16px 0; padding: 4px 14px; border-radius: 12px; background: ${CARD}; border: 1px solid ${RULE}`
+    + `; display: flex; justify-content: space-between; align-items: center; gap: 10px;"><p style="font-size: 14.5px;"><b>${Y[0]}:</b> ${Y[1]}</p>`
+    + `${ir(p_link('Verlos'), Y[2])}</div>`;
+  const body = p_top(d['buzon']) + band + _urgente_tel(d['urgente'], d['calma']) + team + _salud_tel(d['salud']) + ayer + p_foot('Inicio', undefined, 'Registrar');
+  return [d['titulo'], body];
+}
+
+export function _ps(nombre, zona, contactos, venta, crm, kpis, vencidas, nota = '', a = '') {
+  return { nombre: nombre, zona: zona, contactos: contactos, venta: venta, nota: nota, crm: crm, kpis: kpis, vencidas: vencidas, ir: a };
+}
+
+export function _pa(nombre, zona, venta, crec, nuevas, perdidas, contactos, nota = '', a = '') {
+  return { nombre: nombre, zona: zona, venta: venta, nota: nota, crec: crec, nuevas: nuevas, perdidas: perdidas, contactos: contactos, ir: a };
+}
+
+export const INICIO_COMP = { titulo: 'Inicio de Dirección, etapa 0', buzon: 4, quien: 'Eric · Dirección', fecha: 'Miércoles 16 de diciembre', hola: 'Hola, Eric', banda: [['Venta de diciembre', '$234,000', '', '69% de $340,000. Vamos $39,700 arriba del ritmo.', 69, 57, null, ''], ['Venta del año', '$3,000,900', '', '94% de $3,200,000. El ritmo pide 95%: faltan $53,400.', 94, 95, null, ''], ['Contactos esta semana', '42', 'de 90', 'Al miércoles el ritmo pide 54. La semana pasada: 87.', 47, 60, null, ''], ['CRM de la semana', '1 de 3 al día', '', 'José Luis: 2 sin fecha. Daniel: 3 vencidas.', null, null, 'a', ''], ['Leads sin dueño', '3', '', 'El más viejo llegó hace 4 días.', null, null, 'r', '']], personas: ['Equipo', 'José Luis', 'Carlos', 'Daniel', 'Tito · casa'], persona: 'Equipo', urgente: [['Daniel va atrás: 9 contactos de 18 y 3 cuentas vencidas', 'Si el lunes sigue así, su semana cuesta 5% de la comisión de diciembre.', 'CRM', 'r', 'Ver su semana', ''], ['Lead sin dueño: Grupo Montaña, Monterrey', 'Lista de precios para 4 restaurantes en San Pedro. Valor estimado: $38,000.', '4 días', 'r', 'Asignar', ''], ['2 pedidos por confirmar: $28,600 fuera de la venta', 'A "Público en general", de José Luis. Le preguntaste ayer y no ha contestado.', 'Ventas', 'a', 'Ver los pedidos', ''], ['2 eventos por autorizar', 'Cata en Casa Olmo (José Luis) y capacitación en Ópalo (Carlos).', 'Eventos', 'a', 'Revisar', ''], ['Compromiso vencido: lista de precios 2027', 'Plan de 90 días. Era para el 15 de diciembre.', '1 día', 'a', 'Abrir el plan', '']], calma: '', vista: 'semana', lunes: '', equipo: 'El equipo', semana: [_ps('José Luis', 'San Miguel, Bajío, Querétaro', ['14', 'de 18 al ritmo', 47, 60], ['$112,300', '70% de su meta', 70, 57], ['Faltan 2 fechas', 'a'], '86', '1'), _ps('Carlos', 'CDMX, Monterrey', ['19', 'de 18 al ritmo', 63, 60], ['$121,700', '68% de su meta', 68, 57], ['Al día', 'g'], '93', '4'), _ps('Daniel', 'Embajador en CDMX, cuentas de Ópalo', ['9', 'de 18 al ritmo', 30, 60], null, ['3 vencidas', 'r'], '55', '0', 'Sin meta de venta. Ópalo compra 2% menos que en 2025.'), _ps('Tito · casa', 'Eric y Diane', ['6', 'sin meta', null, null], ['$34,400', 'aparte del equipo', null, null], null, null, '0')], anio: [_pa('José Luis', 'San Miguel, Bajío, Querétaro', ['$1,284,600', '95% de su meta', 95, 95], ['+24%', 'las mismas cuentas, sin heredadas', 'g'], ['4', '$179,300 este año'], ['1', 'Café del Parque'], ['310', 'de 480', 65]), _pa('Carlos', 'CDMX, Monterrey', ['$1,716,300', '93% de su meta', 93, 96], ['+9%', 'las mismas cuentas, sin heredadas', 'g'], ['3', '$136,900 este año'], ['0', ''], ['269', 'de 480', 56]), _pa('Daniel', 'Embajador en CDMX', null, ['−2%', 'lo que compra Ópalo', 'r'], null, null, ['298', 'de 480', 62], 'Sin meta de venta'), _pa('Tito · casa', 'Eric y Diane', ['$412,000', 'aparte del equipo', null, null], null, null, null, ['88', 'sin meta', null])], anio_nota: 'Los contactos del año cuentan desde el 31 de agosto, la primera semana registrada. La meta es de 30 por semana.', ayer: { titulo: 'Ayer', resumen: '17 contactos · 2 pedidos', enlace: 'Ver los 17', ir: '', vacio: '', filas: [['Visita', 'Carlos', 'Bistró Lumbre, Roma Norte', 'Quieren el Chenin Blanc por copa desde enero. Cata el 22.', 'App'], ['Pedido', 'José Luis', 'Rosa de Sal', '$13,600: Tinto Joven y Rosado.', 'Zoho'], ['Llamada', 'Carlos', 'Norvin, Monterrey', 'Acepta la cata para restaurantes en enero; propone el 21.', 'App'], ['Visita', 'José Luis', 'Cantina Los Arcos', 'Pidieron Rosado para Navidad, falta confirmar cajas.', 'Hoja']] }, salud: { cuenta: '2 avisos', vacio: '', filas: [['6 clientes ya debían pedir', '$41,300 en pedidos esperados. José Luis 2, Carlos 4.', 'Verlos', ''], ['6 saldos de más de 90 días', '$186,000. Carlos $135,900, José Luis $50,100.', 'Cobranza', '']] }, promos: [['Bonificación 8%', 'termina el 31 de diciembre: 4 cuentas ya la ganaron y 6 están cerca.'], ['Cierres de inicio de año', 'empieza el 5 de enero. Carlos entrega la lista el 19.']], promos_ir: '' };
+
+export const INICIO_COMP_ANIO = { ...INICIO_COMP, titulo: 'Inicio de Dirección, vista del año, etapa 0', vista: 'anio' };
+
+export function inicio_comp(d = INICIO_COMP) {
+  const b = band(d['fecha'], ['Inicio', 'Tareas'], 'Inicio', d['banda'].map(([l, v, de, s, pct, pace, tono, a]) => ir(d_stat(l, de ? `${v} <span style="font-size: 17px; color: #c9c4b7;">${de}</span>` : v, s, pct, pace, undefined, undefined, tono), a)), undefined, d['hola']);
+  const U = d['urgente'];
+  const urg = U.length ? urg_block('Urgente', U.length, U.map(([t, s, tag, k, ac, a]) => urg_item(t, s, chip(tag, k), ir(lnk(ac), a)))) : `<section style="border: 1px solid ${GRNL}; background: ${GRNT}`
+    + `; border-radius: 14px; padding: 14px 18px; display: flex; gap: 12px; align-items: center;"><span style="width: 36px; height: 36px; border-radius: 50%; background: `
+    + `${GRN}; color: #fff; display: grid; place-items: center; flex: none;">${ic('check', 20)}`
+    + `</span><div><h2 style="font-size: 17px; font-weight: 700;">Nada urgente</h2><p style="font-size: 14px; color: ${MUTED};">${d['calma']}`
+    + `</p></div></section>`;
+  function cell(main, sub, pct = null, pace = null) {
+    return `${num(main)} ${mut(sub)}` + ((pct != null) ? pbar(pct, pace) : '');
+  }
+  const na = mut('No aplica');
+  const al = ['left', 'left', 'left', 'left', 'left', 'right'];
+  const rows = d['semana'].map((x) => tr([ir(nm(x['nombre'], x['zona']), x['ir']), cell(...x['contactos']), py.t(x['venta']) ? cell(...x['venta']) : mut(x['nota']), py.t(x['crm']) ? chip(x['crm'][0], x['crm'][1]) : na, x['kpis'] ? nw(`${num(x['kpis'])} ${mut('de 100')}`) : na, x['vencidas']], al));
+  const up = (t) => `<span class="num" style="color: ${GRN}; font-weight: 700;">${t}</span>`;
+  const dn = (t) => `<span class="num" style="color: ${RED}; font-weight: 700;">${t}</span>`;
+  const sub = (t) => `<div style="font-size: 13px; color: ${MUTED};">${t}</div>`;
+  const al2 = ['left', 'left', 'left', 'left', 'left', 'left'];
+  const c2 = (main, st, pct = null, pace = null) => num(main) + sub(st) + ((pct != null) ? pbar(pct, pace) : '');
+  const yrows = d['anio'].map((x) => tr([ir(nm(x['nombre'], x['zona']), x['ir']), py.t(x['venta']) ? c2(...x['venta']) : mut(x['nota']), py.t(x['crec']) ? ((x['crec'][2] === 'g') ? up(x['crec'][0]) : dn(x['crec'][0])) + sub(x['crec'][1]) : na, py.t(x['nuevas']) ? num(x['nuevas'][0]) + (x['nuevas'][1] ? sub(nw(x['nuevas'][1])) : '') : na, py.t(x['perdidas']) ? num(x['perdidas'][0]) + (x['perdidas'][1] ? sub(x['perdidas'][1]) : '') : na, cell(...x['contactos'])], al2));
+  const hd = `<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px 18px; flex-wrap: wrap; margin-bottom: 6px;"><h2 style="font-size: 17px; font-weight: 700;">`
+    + `${d['equipo']}</h2><div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">`
+    + `${segl(['Esta semana', 'El año'], (d['vista'] === 'anio') ? 'El año' : 'Esta semana')}`
+    + `${d['personas'].length ? ir(lnk('Abrir la revisión del lunes'), d['lunes']) : ''}</div></div>`;
+  const tb = (d['vista'] === 'anio') ? table(['Persona', 'Venta del año', 'Crecimiento contra 2025', 'Cuentas nuevas', 'Dejaron de comprar', 'Contactos del año'], yrows, al2) + `<p style="font-size: 13px; color: ${MUTED}; margin-top: 10px;">${d['anio_nota']}</p>` : table(['Persona', 'Contactos', 'Venta del mes', 'CRM semanal', 'KPIs', 'Tareas vencidas'], rows, al);
+  const team = `<section style="margin-top: 28px;">${hd}${tb}</section>`;
+  function fe(t, who, acc, txt, src) {
+    return `<li style="padding: 11px 0; border-bottom: 1px solid ${RULE}`
+    + `;"><div style="display: flex; justify-content: space-between; gap: 8px;"><span style="font-size: 13px; color: ${MUTED};"><b style="color: ${INK};">`
+    + `${who}</b> · ${t}</span>${chip(src, 'n', true)}</div><p style="font-weight: 650; margin-top: 2px;">${acc}</p><p style="font-size: 14px; color: `
+    + `${MUTED};">${txt}</p></li>`;
+  }
+  function sl(t, s, a, to) {
+    return `<li style="padding: 11px 0; border-bottom: 1px solid ${RULE}`
+    + `; display: flex; justify-content: space-between; gap: 12px; align-items: flex-start;"><span style="min-width: 0;"><span style="display: block; font-weight: 650;">`
+    + `${t}</span><span style="display: block; font-size: 14px; color: ${MUTED};">${s}</span></span><span style="flex: none; white-space: nowrap;">`
+    + `${ir(lnk(a), to)}</span></li>`;
+  }
+  const cnt = (t) => `<span class="num" style="font-size: 14px; color: #655f56;">${t}</span>`;
+  const ul = '<ul style="list-style: none; padding: 0; margin: -6px 0 0;">';
+  const txt = (t) => `<p style="font-size: 14.5px; margin-top: -8px; color: ${MUTED};">${t}</p>`;
+  const Y = d['ayer'];
+  const S = d['salud'];
+  const P = d['promos'];
+  const feed = card(h2(Y['titulo'], cnt(Y['resumen'])) + (Y['filas'].length ? `\n${ul}\n` + Y['filas'].map((f) => fe(...f)).join('\n') + '\n</ul>' + (Y['enlace'] ? ir(lnk(Y['enlace']), Y['ir']) : '') : '\n' + txt(Y['vacio'])));
+  const salud = card(h2('Salud de la cartera', cnt(S['cuenta'])) + '\n' + (S['filas'].length ? ul + '\n' + S['filas'].map((f) => sl(...f)).join('\n') + '\n</ul>' : txt(S['vacio'])));
+  const promo = card(h2('Promociones', ir(lnk('Abrir'), d['promos_ir'])) + '\n' + (P.length ? P.map(([n, t], i) => `<p style="font-size: 14.5px;${(i === 0) ? ' margin-top: -8px;' : ''}"><b>${n}</b> ${t}</p>`).join('\n') : txt('Ninguna promoción vigente.')));
+  const gap = '<div style="height: 16px;"></div>';
+  return pg(d['titulo'], 'Inicio', b, (d['personas'].length ? filt([people(d['persona'], true, d['personas'])]) : '') + split(urg + team, feed + gap + salud + gap + promo), d['buzon'], d['quien']);
 }

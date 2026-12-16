@@ -9,10 +9,13 @@ import { extname, join, normalize } from 'node:path';
 import { comparar } from './compara.mjs';
 const AQUI = new URL('.', import.meta.url).pathname, REF = join(AQUI, '..', 'ref') + '/', PUB = join(AQUI, '..', '..', 'public') + '/';
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml' };
-let MODELO = null; const GUARDADO = [];
+// DATOS=modelo (Dirección) or DATOS=modelo:rep: the invented model of test/modelo.js; DATOS=<file.json>: any other one.
+const DAT = process.env.DATOS || '', GUARDADO = [];
+let MODELO = null;
+if (/^modelo/.test(DAT)) { const m = await import('../../test/modelo.js'); MODELO = m.modelo(DAT.endsWith(':rep') ? m.REP : m.DIR); } else if (DAT) MODELO = JSON.parse(readFileSync(DAT, 'utf8'));
 const srv = http.createServer((q, r) => { let rel = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^[/\\]+/, ''); if (!rel || rel.endsWith('/')) rel += 'index.html';
   // DATOS=<file.json>: what /api/data answers, to look at a live screen by hand with an invented model
-  if (rel === 'api/data' && process.env.DATOS) { MODELO = MODELO || JSON.parse(readFileSync(process.env.DATOS, 'utf8')); r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify(MODELO)); return; }
+  if (rel === 'api/data' && MODELO) { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify(MODELO)); return; }
   // ...and the saves a live screen makes, applied to that invented model the way the worker applies them, so a flow can be walked
   if (q.method === 'POST' && rel.startsWith('api/') && MODELO) { let c = ''; q.on('data', (d) => { c += d; }); q.on('end', () => { const b = JSON.parse(c || '{}'), t = (MODELO.tareas || []).find((x) => x.id === Number(b.id)); let error = '';
     if (rel === 'api/tareas/hecha') { if (!t) error = 'No existe esa tarea'; else if (b.deshacer) Object.assign(t, { estado: 'pendiente', hecha_fecha: '', nota: '' }); else if (!String(b.nota || '').trim()) error = 'Escribe qué resultó'; else Object.assign(t, { estado: 'hecha', hecha_fecha: MODELO.hoy, nota: b.nota }); }

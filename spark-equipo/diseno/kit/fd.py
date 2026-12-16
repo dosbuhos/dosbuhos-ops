@@ -19,8 +19,8 @@ def pg(title, nav, band_html, body, buzon=4, quien='Eric · Dirección'):
     return ddoc(title, d_top(nav, buzon, quien) + band_html + wrap(body))
 
 
-def people(active='Equipo', casa=False):
-    names = ['Equipo', 'José Luis', 'Carlos', 'Daniel'] + (['Tito · casa'] if casa else [])
+def people(active='Equipo', casa=False, names=None):
+    names = names or ['Equipo', 'José Luis', 'Carlos', 'Daniel'] + (['Tito · casa'] if casa else [])
     return status_tabs([(n, '', 'n') for n in names], active)
 
 

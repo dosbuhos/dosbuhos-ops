@@ -70,9 +70,18 @@ recipe, screen by screen:
 4. Look at it with an invented model (`DATOS=<file.json> SERVIR=1 node comparar/app.mjs`), then live with real data, and
    compare its numbers with today's app.
 
-Wired so far: Tareas (`#/tareas`, and `#/tareas/<id>` with a task open), on the phone and on the computer: its filters,
-closing a task with its note, reopening it and its priority (migration 0022). `comparar/tareas.mjs` walks those flows on
-an invented model. Still to wire there: adding and editing a task, its date, and Registrar contacto from a task.
+Wired so far (the places in `VIVAS` of `public/n/app.js`; `LUGARES` lists every place with its frames):
+
+- **Inicio** (`#/inicio`, and `#/inicio/<persona>` when Dirección looks at one person): a rep's page, Dirección's team page
+  on the phone and on the computer, the week and the year. Adapters in `public/n/inicio.js`, the arithmetic of today's app
+  in `public/n/num.js` (it imports `public/regla.js`, the weekly rule, unchanged). `comparar/inicio.mjs` walks it.
+- **Tareas** (`#/tareas`, `#/tareas/<id>`): filters, closing a task with its note, reopening it, its priority (migration
+  0022). `comparar/tareas.mjs` walks it. Still to wire there: adding and editing a task, its date.
+
+A piece of a live screen says where a tap leads with `data-ir="<route>"` (`fv.ir`); a place that has no live screen yet
+opens its canvas sample, marked "Datos de ejemplo". `test/modelo.js` is the invented `/api/data` the tests and the walks
+use (`DATOS=modelo` or `DATOS=modelo:rep` with `SERVIR=1 node app.mjs`). `marcos.ENSAYOS` feeds the screens what no frame
+holds (empty lists) when the kit is converted, so those branches have been seen.
 Everything else is still the canvas sample.
 
 ## Known debts

@@ -18,8 +18,8 @@ export function pg(title, nav, band_html, body, buzon = 4, quien = 'Eric · Dire
   return ddoc(title, d_top(nav, buzon, quien) + band_html + wrap(body));
 }
 
-export function people(active = 'Equipo', casa = false) {
-  const names = [...['Equipo', 'José Luis', 'Carlos', 'Daniel'], ...(casa ? ['Tito · casa'] : [])];
+export function people(active = 'Equipo', casa = false, names = null) {
+  names = py.o(names, [...['Equipo', 'José Luis', 'Carlos', 'Daniel'], ...(casa ? ['Tito · casa'] : [])]);
   return status_tabs(names.map((n) => [n, '', 'n']), active);
 }
 
@@ -96,18 +96,18 @@ export function inicio(e0 = false, vista = 'semana') {
   const rows = [tr([nm('José Luis', 'San Miguel, Bajío, Querétaro'), cell('14', 'de 18 al ritmo', 47, 60), cell('$112,300', '70% de su meta', 70, 57), chip('Faltan 2 fechas', 'a'), nw(`${num('86')} ${mut('de 100')}`), '1'], al), tr([nm('Carlos', 'CDMX, Monterrey'), cell('19', 'de 18 al ritmo', 63, 60), cell('$121,700', '68% de su meta', 68, 57), chip('Al día', 'g'), nw(`${num('93')} ${mut('de 100')}`), '4'], al), tr([nm('Daniel', 'Embajador en CDMX, cuentas de Ópalo'), cell('9', 'de 18 al ritmo', 30, 60), mut('Sin meta de venta. Ópalo compra 2% menos que en 2025.'), chip('3 vencidas', 'r'), nw(`${num('55')} ${mut('de 100')}`), '0'], al), tr([nm('Tito · casa', 'Eric y Diane'), cell('6', 'sin meta'), cell('$34,400', 'aparte del equipo'), mut('No aplica'), mut('No aplica'), '0'], al)];
   team = `<section style="margin-top: 28px;">${sec_h('El equipo esta semana', lnk('Abrir la revisión del lunes'))}` + table(['Persona', 'Contactos', 'Venta del mes', 'CRM semanal', 'KPIs', 'Tareas vencidas'], rows, al) + '</section>';
   if (e0) {
-    up = (t) => `<span class="num" style="color: ${GRN}; font-weight: 700;">${t}</span>`;
-    dn = (t) => `<span class="num" style="color: ${RED}; font-weight: 700;">${t}</span>`;
-    sub = (t) => `<div style="font-size: 13px; color: ${MUTED};">${t}</div>`;
+    up = (t) => `<span class="num" style="color: ${py.str(GRN)}; font-weight: 700;">${py.str(t)}</span>`;
+    dn = (t) => `<span class="num" style="color: ${py.str(RED)}; font-weight: 700;">${py.str(t)}</span>`;
+    sub = (t) => `<div style="font-size: 13px; color: ${py.str(MUTED)};">${py.str(t)}</div>`;
     na = mut('No aplica');
     al2 = ['left', 'left', 'left', 'left', 'left', 'left'];
     c2 = (main, st, pct = null, pace = null) => num(main) + sub(st) + ((pct != null) ? pbar(pct, pace) : '');
     yrows = [tr([nm('José Luis', 'San Miguel, Bajío, Querétaro'), c2('$1,284,600', '95% de su meta', 95, 95), up('+24%') + sub('las mismas cuentas, sin heredadas'), num('4') + sub(nw('$179,300 este año')), num('1') + sub('Café del Parque'), cell('310', 'de 480', 65)], al2), tr([nm('Carlos', 'CDMX, Monterrey'), c2('$1,716,300', '93% de su meta', 93, 96), up('+9%') + sub('las mismas cuentas, sin heredadas'), num('3') + sub(nw('$136,900 este año')), num('0'), cell('269', 'de 480', 56)], al2), tr([nm('Daniel', 'Embajador en CDMX'), mut('Sin meta de venta'), dn('−2%') + sub('lo que compra Ópalo'), na, na, cell('298', 'de 480', 62)], al2), tr([nm('Tito · casa', 'Eric y Diane'), c2('$412,000', 'aparte del equipo'), na, na, na, cell('88', 'sin meta')], al2)];
     hd = `<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px 18px; flex-wrap: wrap; margin-bottom: 6px;"><h2 style="font-size: 17px; font-weight: 700;">El equipo</h2><div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">`
-    + `${segl(['Esta semana', 'El año'], (vista === 'anio') ? 'El año' : 'Esta semana')}${lnk('Abrir la revisión del lunes')}</div></div>`;
-    tb = (vista === 'anio') ? table(['Persona', 'Venta del año', 'Crecimiento contra 2025', 'Cuentas nuevas', 'Dejaron de comprar', 'Contactos del año'], yrows, al2) + (`<p style="font-size: 13px; color: ${MUTED}`
+    + `${py.str(segl(['Esta semana', 'El año'], (vista === 'anio') ? 'El año' : 'Esta semana'))}${py.str(lnk('Abrir la revisión del lunes'))}</div></div>`;
+    tb = (vista === 'anio') ? table(['Persona', 'Venta del año', 'Crecimiento contra 2025', 'Cuentas nuevas', 'Dejaron de comprar', 'Contactos del año'], yrows, al2) + (`<p style="font-size: 13px; color: ${py.str(MUTED)}`
     + `; margin-top: 10px;">Los contactos del año cuentan desde el 31 de agosto, la primera semana registrada. La meta es de 30 por semana.</p>`) : table(['Persona', 'Contactos', 'Venta del mes', 'CRM semanal', 'KPIs', 'Tareas vencidas'], rows, al);
-    team = `<section style="margin-top: 28px;">${hd}${tb}</section>`;
+    team = `<section style="margin-top: 28px;">${py.str(hd)}${py.str(tb)}</section>`;
   }
   function fe(t, who, acc, txt, src) {
     return `<li style="padding: 11px 0; border-bottom: 1px solid ${RULE}`
@@ -125,15 +125,15 @@ export function inicio(e0 = false, vista = 'semana') {
     + `\n<p style="font-size: 14.5px; margin-top: -8px;"><b>Bonificación 8%</b> termina el 31 de diciembre: 4 cuentas ya la ganaron y 6 están cerca.</p>\n<p style="font-size: 14.5px;"><b>Cierres de inicio de año</b> empieza el 5 de enero. Carlos entrega la lista el 19.</p>`);
   if (e0) {
     function sl(t, s, a) {
-      return `<li style="padding: 11px 0; border-bottom: 1px solid ${RULE}`
+      return `<li style="padding: 11px 0; border-bottom: 1px solid ${py.str(RULE)}`
     + `; display: flex; justify-content: space-between; gap: 12px; align-items: flex-start;"><span style="min-width: 0;"><span style="display: block; font-weight: 650;">`
-    + `${t}</span><span style="display: block; font-size: 14px; color: ${MUTED};">${s}</span></span><span style="flex: none; white-space: nowrap;">${lnk(a)}`
-    + `</span></li>`;
+    + `${py.str(t)}</span><span style="display: block; font-size: 14px; color: ${py.str(MUTED)};">${py.str(s)}`
+    + `</span></span><span style="flex: none; white-space: nowrap;">${py.str(lnk(a))}</span></li>`;
     }
-    salud = card(`${h2('Salud de la cartera', '<span class="num" style="font-size: 14px; color: #655f56;">2 avisos</span>')}`
+    salud = card(`${py.str(h2('Salud de la cartera', '<span class="num" style="font-size: 14px; color: #655f56;">2 avisos</span>'))}`
     + `\n<ul style="list-style: none; padding: 0; margin: -6px 0 0;">\n`
-    + `${sl('6 clientes ya debían pedir', '$41,300 en pedidos esperados. José Luis 2, Carlos 4.', 'Verlos')}\n`
-    + `${sl('6 saldos de más de 90 días', '$186,000. Carlos $135,900, José Luis $50,100.', 'Cobranza')}\n</ul>`);
+    + `${py.str(sl('6 clientes ya debían pedir', '$41,300 en pedidos esperados. José Luis 2, Carlos 4.', 'Verlos'))}\n`
+    + `${py.str(sl('6 saldos de más de 90 días', '$186,000. Carlos $135,900, José Luis $50,100.', 'Cobranza'))}\n</ul>`);
     gap = '<div style="height: 16px;"></div>';
     return pg((vista === 'anio') ? 'Inicio de Dirección, vista del año, etapa 0' : 'Inicio de Dirección, etapa 0', 'Inicio', b, filt([people('Equipo', true)]) + split(urg + team, feed + gap + salud + gap + promo));
   }

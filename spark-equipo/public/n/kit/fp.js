@@ -1,5 +1,6 @@
 // Written by diseno/kit/convierte.py from diseno/kit/fp.py: the code that drew the approved frames. Do not edit
 // by hand; change the kit and convert again.
+import * as py from './py.js';
 import { CHEV, FIELD, GRNL, REDL, p_band, p_bars, p_block, p_check, p_chips, p_count, p_foot, p_h2, p_hint, p_kv, p_link, p_row, p_sec, p_seg, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
 import { ACC, AMB, BANDTXT, CARD, GRN, GRNT, GROUND, INK, MUTED, RED, REDT, RULE, btn, chip, ic } from './lib.js';
 import { lab, seg_btns } from './phone.js';
@@ -37,13 +38,13 @@ export function inicio(clear = false, e0 = false) {
   }
   if (e0) {
     anio = p_sec('Tu año', '', p_yr('Venta del año', '$1,284,600', '95% de $1,350,000. Vas $3,200 arriba de la meta a la fecha.', 95, 95) + p_yr('Crecimiento', '+24%', 'Las mismas cuentas contra 2025, sin las heredadas.', undefined, undefined, 'g') + p_yr('Cuentas nuevas', '4', '$179,300 este año. 3 ya volvieron a pedir.') + p_yr('Dejaron de comprar', '1', 'Café del Parque: $31,200 en 2025 y nada este año.') + p_yr('Contactos del año', '310 de 480', 'Desde el 31 de agosto. La meta es de 30 por semana.', 65, undefined, undefined, false), 22);
-    if (clear) {
-      salud = p_sec('Salud de la cartera', p_count('Sin avisos'), `<p style="padding: 6px 0 0; color: ${MUTED};">Nadie pasó su fecha de pedido y no hay saldos de más de 90 días.</p>`, 22);
+    if (py.t(clear)) {
+      salud = p_sec('Salud de la cartera', p_count('Sin avisos'), `<p style="padding: 6px 0 0; color: ${py.str(MUTED)};">Nadie pasó su fecha de pedido y no hay saldos de más de 90 días.</p>`, 22);
     } else {
       salud = p_sec('Salud de la cartera', p_count('2 avisos'), p_row('Vinoteca Salto y Café Arriero ya debían pedir', 'Pedidos esperados por $19,700.') + p_row('3 saldos de más de 90 días', '$50,100: Bar Mezquite, La Barra de Ana y Hostal Cuatro Vientos.', '', false), 22);
     }
-    body = p_top(clear ? 0 : 1) + band + urg + hoy + tar + anio + salud + p_foot('Inicio', undefined, 'Registrar');
-    return [clear ? 'Inicio del vendedor sin pendientes, etapa 0' : 'Inicio del vendedor, etapa 0', body];
+    body = p_top(py.t(clear) ? 0 : 1) + band + urg + hoy + tar + anio + salud + p_foot('Inicio', undefined, 'Registrar');
+    return [py.t(clear) ? 'Inicio del vendedor sin pendientes, etapa 0' : 'Inicio del vendedor, etapa 0', body];
   }
   body = p_top(clear ? 0 : 1) + band + urg + hoy + tar + p_foot('Inicio', undefined, 'Registrar');
   return [clear ? 'Inicio del vendedor sin pendientes, final' : 'Inicio del vendedor, final', body];
@@ -221,16 +222,19 @@ export function dir_inicio(e0 = false, vista = 'semana') {
   if (e0) {
     function kv(k, v, s = '', pct = null, pace = null, tone = null) {
       const col = { null: INK, g: GRN, r: RED }[tone];
-      return `<span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; margin-top: 8px;"><span>${k}`
-    + `</span><span class="num" style="text-align: right;"><b style="color: ${col};">${v}</b>${s ? ' · ' + s : ''}</span></span>` + ((pct != null) ? `<span style="display: block; margin-top: 5px;">${sbar(pct, pace)}</span>` : '');
+      return `<span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; margin-top: 8px;"><span>${py.str(k)}`
+    + `</span><span class="num" style="text-align: right;"><b style="color: ${py.str(col)};">${py.str(v)}</b>${py.str(py.t(s) ? ' · ' + s : '')}`
+    + `</span></span>` + ((pct != null) ? `<span style="display: block; margin-top: 5px;">${py.str(sbar(pct, pace))}</span>` : '');
     }
     function pyear(n, zone, rows, line = true) {
-      return `<button type="button" style="width: 100%; text-align: left; border: 0; border-bottom: ${line ? '1px solid ' + RULE : '0'}`
-    + `; background: transparent; color: ${INK}`
+      return `<button type="button" style="width: 100%; text-align: left; border: 0; border-bottom: ${py.str(py.t(line) ? '1px solid ' + RULE : '0')}`
+    + `; background: transparent; color: ${py.str(INK)}`
     + `; padding: 12px 0; display: block;"><span style="display: flex; justify-content: space-between; align-items: center; gap: 8px;"><span style="font-weight: 700; font-size: 15.5px;">`
-    + `${n}</span>${ic('right', 18, CHEV)}</span><span style="display: block; font-size: 13px; color: ${MUTED};">${zone}</span>${rows}</button>`;
+    + `${py.str(n)}</span>${py.str(ic('right', 18, CHEV))}</span><span style="display: block; font-size: 13px; color: ${py.str(MUTED)};">${py.str(zone)}`
+    + `</span>${py.str(rows)}</button>`;
     }
-    anio = pyear('José Luis', 'San Miguel, Bajío, Querétaro', kv('Venta del año', '$1,284,600', '95% de su meta', 95, 95) + kv('Crecimiento contra 2025', '+24%', 'sin heredadas', undefined, undefined, 'g') + kv('Cuentas nuevas', '4', '$179,300') + kv('Dejaron de comprar', '1', 'Café del Parque') + kv('Contactos del año', '310', 'de 480', 65)) + pyear('Carlos', 'CDMX, Monterrey', kv('Venta del año', '$1,716,300', '93% de su meta', 93, 96) + kv('Crecimiento contra 2025', '+9%', 'sin heredadas', undefined, undefined, 'g') + kv('Cuentas nuevas', '3', '$136,900') + kv('Dejaron de comprar', '0') + kv('Contactos del año', '269', 'de 480', 56)) + pyear('Daniel', 'Embajador en CDMX, cuentas de Ópalo', kv('Lo que compra Ópalo contra 2025', '−2%', undefined, undefined, undefined, 'r') + kv('Contactos del año', '298', 'de 480', 62)) + pyear('Tito · casa', 'Eric y Diane', kv('Venta del año', '$412,000', 'aparte del equipo') + kv('Contactos del año', '88', 'sin meta'), false) + `<p style="font-size: 13px; color: ${MUTED}; margin-top: 8px;">Los contactos del año cuentan desde el 31 de agosto. La meta es de 30 por semana.</p>`;
+    anio = pyear('José Luis', 'San Miguel, Bajío, Querétaro', kv('Venta del año', '$1,284,600', '95% de su meta', 95, 95) + kv('Crecimiento contra 2025', '+24%', 'sin heredadas', undefined, undefined, 'g') + kv('Cuentas nuevas', '4', '$179,300') + kv('Dejaron de comprar', '1', 'Café del Parque') + kv('Contactos del año', '310', 'de 480', 65)) + pyear('Carlos', 'CDMX, Monterrey', kv('Venta del año', '$1,716,300', '93% de su meta', 93, 96) + kv('Crecimiento contra 2025', '+9%', 'sin heredadas', undefined, undefined, 'g') + kv('Cuentas nuevas', '3', '$136,900') + kv('Dejaron de comprar', '0') + kv('Contactos del año', '269', 'de 480', 56)) + pyear('Daniel', 'Embajador en CDMX, cuentas de Ópalo', kv('Lo que compra Ópalo contra 2025', '−2%', undefined, undefined, undefined, 'r') + kv('Contactos del año', '298', 'de 480', 62)) + pyear('Tito · casa', 'Eric y Diane', kv('Venta del año', '$412,000', 'aparte del equipo') + kv('Contactos del año', '88', 'sin meta'), false) + (`<p style="font-size: 13px; color: ${py.str(MUTED)}`
+    + `; margin-top: 8px;">Los contactos del año cuentan desde el 31 de agosto. La meta es de 30 por semana.</p>`);
     semana = person('José Luis', 'San Miguel, Bajío, Querétaro', 14, 47, '$112,300', 70, 'Faltan 2 fechas', 'a') + person('Carlos', 'CDMX, Monterrey', 19, 63, '$121,700', 68, 'Al día', 'g') + person('Daniel', 'Embajador en CDMX, cuentas de Ópalo', 9, 30, '', 0, '3 vencidas', 'r', false, 'Sin meta de venta. Ópalo compra 2% menos que en 2025.');
     team = p_sec('El equipo', p_link('Revisión del lunes'), p_seg(['Esta semana', 'El año'], (vista === 'anio') ? 'El año' : 'Esta semana') + ((vista === 'anio') ? anio : semana));
     salud = p_sec('Salud de la cartera', p_count('2 avisos'), p_row('6 clientes ya debían pedir', '$41,300 en pedidos esperados. José Luis 2, Carlos 4.') + p_row('6 saldos de más de 90 días', '$186,000. Carlos $135,900, José Luis $50,100.', '', false), 22);

@@ -750,6 +750,7 @@ def main():
     for grupo in (marcos.PHONES, marcos.DESKS):
         for k, fn in grupo.items():
             salida[k] = fn()
+    for fn in getattr(marcos, 'ENSAYOS', []): fn()      # the branches no frame takes (see marcos.py); nothing of theirs is kept
     os.makedirs(os.path.join(AQUI, 'out'), exist_ok=True)
     json.dump(salida, open(os.path.join(AQUI, 'out', 'salida.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     kit = Kit(); vivos = kit.corre()

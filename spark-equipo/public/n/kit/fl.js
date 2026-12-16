@@ -135,7 +135,7 @@ export function p_block(title, n, rows, kind = 'r', note = '') {
 }
 
 export function p_check(t, sub, due, k = 'n', p = 'Normal', tags = '', line = true, rule = RULE, key = '') {
-  const dk = key ? ` data-k="${py.str(key)}"` : '';
+  const dk = key ? ` data-k="${key}"` : '';
   const ring = (p === 'Alta') ? ACC : '#8d877b';
   const pr = (p === 'Alta') ? chip('Alta', 'acc') : (p === 'Baja') ? chip('Baja', 'n') : '';
   return `<div${dk} style="display: flex; align-items: flex-start; gap: 6px; border-bottom: ${line ? '1px solid ' + rule : '0'}`

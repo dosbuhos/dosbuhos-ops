@@ -4,11 +4,16 @@
 from fl import *
 from fp import camp
 from phone import seg_btns, lab
-from desk import band, split, table, tr, card, nm
-from fd import pg, filt, hint, mut, sbtn
+from desk import band, split, table, tr, card, nm, pbar, urg_item, urg_block, lnk
+from fd import pg, filt, hint, mut, sbtn, people, nw, num, segl
 from fs import card_vacia
 
 TONO = {'n': MUTED, 'acc': ACC, 'r': RED, 'g': GRN}
+
+
+def ir(html, a=''):
+    # Where a tap on this piece leads in the live app: a route, read by app.js. The canvas samples name none, so a frame keeps its markup.
+    return html.replace('>', f' data-ir="{a}">', 1) if a else html
 
 
 # ---------------- Tareas, phone ----------------
@@ -175,3 +180,292 @@ def tarea_tel(d=TAREA_TEL):
     principal = btn('Reabrir', None, 'sec', True, 52) if d['hecha'] else btn('Marcar hecha', 'check', 'pri', True, 52)
     L.append(f'<div style="margin-top: auto; padding: 14px 16px 18px;"><div style="display: flex; border-top: 1px solid {RULE}; padding-top: 14px;">{principal}</div></div>')
     return 'Tarea abierta, final', p_sheet('Tarea', sheet_head(d['antes'], d['titulo']) + '\n'.join(L))
+
+
+# ---------------- Inicio, phone, a rep ----------------
+_ANIO_JL = [['Venta del año', '$1,284,600', '95% de $1,350,000. Vas $3,200 arriba de la meta a la fecha.', 95, 95, None, ''],
+            ['Crecimiento', '+24%', 'Las mismas cuentas contra 2025, sin las heredadas.', None, None, 'g', ''],
+            ['Cuentas nuevas', '4', '$179,300 este año. 3 ya volvieron a pedir.', None, None, None, ''],
+            ['Dejaron de comprar', '1', 'Café del Parque: $31,200 en 2025 y nada este año.', None, None, None, ''],
+            ['Contactos del año', '310 de 480', 'Desde el 31 de agosto. La meta es de 30 por semana.', 65, None, None, '']]
+INICIO_TEL = {
+    'titulo': 'Inicio del vendedor, etapa 0', 'buzon': 1, 'fecha': 'Miércoles 16 de diciembre', 'hola': 'Hola, José Luis',
+    # label, value, what it means, bar and pace (0 to 100) or None, tone or None, where a tap leads
+    'banda': [['Contactos esta semana', '14 de 30', 'Al miércoles el ritmo pide 18. Te faltan 4.', 47, 60, None, ''],
+              ['Venta de diciembre', '$112,300', '70% de $160,000. Vas $20,900 arriba del ritmo.', 70, 57, None, ''],
+              ['CRM de la semana', 'Faltan 2 fechas', 'Cierra el lunes 21 a las 9 pm.', None, None, 'a', '']],
+    # title, what it is, tag, the tag's tone, where a tap leads. With none, 'calma' says so.
+    'urgente': [['Hotel Piedra Viva', 'Seguimiento vencido hace 9 días: llevar muestras del Tempranillo Gran Reserva.', '9 días', 'r', ''],
+                ['Pregunta de Eric sin responder', 'Sobre los $28,600 a "Público en general": ¿ventas o muestras?', 'Buzón', 'r', ''],
+                ['2 contactos sin próxima fecha', 'Bistró Corredor y Café Arriero. Si el lunes siguen así, la semana cuesta 5% de tu comisión.', 'CRM', 'a', ''],
+                ['Tarea vencida: pasar tus clientes a tu correo', 'Era para el lunes 14.', '2 días', 'r', '']],
+    'calma': '',
+    # account, what to do, a tag and its tone ('' for none), where a tap leads
+    'hoy': {'cuenta': '4 cuentas', 'vacio': '', 'enlace': '', 'ir': '',
+            'filas': [['La Mezcalera del Jardín', 'Confirmar fecha de la cata con el equipo de piso.', '', '', ''],
+                      ['Vinoteca Salto', 'Ofrecer el resurtido antes de Navidad.', 'Ya le tocaba pedir', 'a', ''],
+                      ['Rosa de Sal', 'Agradecer el pedido y ofrecer la capacitación de enero.', '', '', ''],
+                      ['Fonda Ámbar', 'Llevar la lista de precios 2027.', 'Le faltan $4,200 para el 8%', 'g', '']]},
+    'tareas': {'enlace': 'Ver las 7', 'ir': '', 'vacio': '',
+               'filas': [_t('Enviar cotización a Casa Olmo', 'De Eric', 'Hoy', 'a'), _t('Nube Baja: propuesta de carta de invierno', 'De Eric', 'Vie 18', 'n', 'Alta'),
+                         _t('Lista de 15 restaurantes de lujo en San Miguel', 'De Eric', 'Vie 18', 'n', 'Alta')]},
+    'anio': _ANIO_JL, 'anio_titulo': 'Tu año',
+    # what it is, the figures, where a tap leads
+    'salud': {'cuenta': '2 avisos', 'vacio': '', 'filas': [['Vinoteca Salto y Café Arriero ya debían pedir', 'Pedidos esperados por $19,700.', ''],
+                                                          ['3 saldos de más de 90 días', '$50,100: Bar Mezquite, La Barra de Ana y Hostal Cuatro Vientos.', '']]},
+}
+INICIO_TEL_OK = {
+    'titulo': 'Inicio del vendedor sin pendientes, etapa 0', 'buzon': 0, 'fecha': 'Miércoles 16 de diciembre', 'hola': 'Hola, José Luis',
+    'banda': [['Contactos esta semana', '18 de 30', 'Vas al ritmo del miércoles.', 60, 60, None, ''],
+              ['Venta de diciembre', '$112,300', '70% de $160,000. Vas $20,900 arriba del ritmo.', 70, 57, None, ''],
+              ['CRM de la semana', 'Al día', 'Cierra el lunes 21 a las 9 pm.', None, None, 'g', '']],
+    'urgente': [], 'calma': 'Sin seguimientos vencidos ni preguntas pendientes, y tu CRM está al día.',
+    'hoy': {'cuenta': '0 cuentas', 'vacio': 'Hoy no toca ninguna cuenta. Mañana tocan 3.', 'enlace': 'Ver las de mañana', 'ir': '', 'filas': []},
+    'tareas': {'enlace': 'Ver las 6', 'ir': '', 'vacio': '',
+               'filas': [_t('Nube Baja: propuesta de carta de invierno', 'De Eric', 'Vie 18', 'n', 'Alta'), _t('Proponer 2 fechas fijas de capacitación en enero', 'De Eric', 'Sáb 19', 'n')]},
+    'anio': _ANIO_JL, 'anio_titulo': 'Tu año',
+    'salud': {'cuenta': 'Sin avisos', 'vacio': 'Nadie pasó su fecha de pedido y no hay saldos de más de 90 días.', 'filas': []},
+}
+
+
+def _fila(t, line=True):
+    return p_check(t['titulo'], t['sub'], t['cuando'], t['tono'], t['prioridad'], camp(t['campana']) if t['campana'] else '', line, key=t['k'])
+
+
+def _vacio(t):
+    return f'<p style="padding: 6px 0 0; color: {MUTED};">{t}</p>'
+
+
+def _banda_tel(B):
+    return p_stats(''.join(ir(p_stat(l, v, s, pct, pace, tono, i == 0), a) for i, (l, v, s, pct, pace, tono, a) in enumerate(B)))
+
+
+def _urgente_tel(U, calma):
+    if U:
+        return p_block('Urgente', len(U), ''.join(ir(p_row(t, s, chip(tag, k), i < len(U) - 1, rule=REDL), a) for i, (t, s, tag, k, a) in enumerate(U)))
+    return (f'<section style="margin: 16px 16px 0; border: 1px solid {GRNL}; background: {GRNT}; border-radius: 12px; padding: 14px; display: flex; gap: 12px; align-items: center;">'
+            f'<span style="width: 36px; height: 36px; border-radius: 50%; background: {GRN}; color: #fff; display: grid; place-items: center; flex: none;">{ic("check", 20)}</span>'
+            f'<div><h2 style="font-size: 16px; font-weight: 700;">Nada urgente</h2>'
+            f'<p style="font-size: 14px; color: {MUTED};">{calma}</p></div></section>')
+
+
+def _salud_tel(S):
+    F = S['filas']
+    return p_sec('Salud de la cartera', p_count(S['cuenta']), ''.join(ir(p_row(t, s, '', i < len(F) - 1), a) for i, (t, s, a) in enumerate(F)) if F else _vacio(S['vacio']), 22)
+
+
+def inicio_tel(d=INICIO_TEL):
+    band = p_band(p_title(d['fecha'], d['hola']), p_tabs(['Inicio', 'Tareas'], 'Inicio'), _banda_tel(d['banda']))
+    H = d['hoy']; T = d['tareas']; A = d['anio']
+    hoy = p_sec('Contactar hoy', p_count(H['cuenta']),
+                ''.join(ir(p_row(t, s, extra=f'<span style="margin-top: 4px;">{chip(tag, k)}</span>' if tag else '', line=i < len(H['filas']) - 1), a)
+                        for i, (t, s, tag, k, a) in enumerate(H['filas'])) if H['filas']
+                else _vacio(H['vacio']) + (ir(p_link(H['enlace']), H['ir']) if H['enlace'] else ''))
+    tar = p_sec('Tareas de la semana', ir(p_link(T['enlace']), T['ir']) if T['enlace'] else '',
+                ''.join(_fila(t, i < len(T['filas']) - 1) for i, t in enumerate(T['filas'])) if T['filas'] else _vacio(T['vacio']))
+    anio = p_sec(d['anio_titulo'], '', ''.join(ir(p_yr(l, v, s, pct, pace, tono, i < len(A) - 1), a) for i, (l, v, s, pct, pace, tono, a) in enumerate(A)), 22)
+    body = p_top(d['buzon']) + band + _urgente_tel(d['urgente'], d['calma']) + hoy + tar + anio + _salud_tel(d['salud']) + p_foot('Inicio', fab='Registrar')
+    return d['titulo'], body
+
+
+# ---------------- Inicio, phone, Dirección ----------------
+def _p(nombre, zona, contactos, ritmo, pct, paso, venta, vpct, vpaso, crm, tono, nota='', a=''):
+    return {'nombre': nombre, 'zona': zona, 'contactos': contactos, 'ritmo': ritmo, 'pct': pct, 'paso': paso, 'venta': venta, 'vpct': vpct, 'vpaso': vpaso,
+            'crm': crm, 'tono': tono, 'nota': nota, 'ir': a}
+
+
+INICIO_DIR_TEL = {
+    'titulo': 'Inicio de Dirección en teléfono, etapa 0', 'buzon': 4, 'fecha': 'Miércoles 16 de diciembre', 'hola': 'Hola, Eric',
+    'banda': [['Venta de diciembre', '$234,000', '69% de $340,000. Vamos $39,700 arriba del ritmo.', 69, 57, None, ''],
+              ['Contactos esta semana', '42 de 90', 'Al miércoles el ritmo pide 54. La semana pasada: 87.', 47, 60, None, ''],
+              ['CRM de la semana', '1 de 3 al día', 'José Luis: 2 sin fecha. Daniel: 3 vencidas.', None, None, 'a', ''],
+              ['Leads sin dueño', '3', 'El más viejo llegó hace 4 días.', None, None, 'r', '']],
+    'urgente': [['Daniel va atrás', '9 contactos de 18 y 3 cuentas vencidas. El lunes le cuesta 5% de su comisión.', 'CRM', 'r', ''],
+                ['Lead sin dueño: Grupo Montaña', 'Monterrey. Lista de precios para 4 restaurantes. $38,000.', '4 días', 'r', ''],
+                ['2 pedidos por confirmar', '$28,600 de José Luis que no cuentan todavía.', 'Ventas', 'a', ''],
+                ['2 eventos por autorizar', 'Cata en Casa Olmo y capacitación en Ópalo.', 'Eventos', 'a', ''],
+                ['Compromiso vencido: lista de precios 2027', 'Plan de 90 días. Era para ayer.', '1 día', 'a', '']],
+    'calma': '', 'vista': 'semana', 'mes': 'Diciembre', 'lunes': '',
+    # one person this week: contacts so far against what the pace asks, the month's sales against the goal (or a note when there is no goal), the week's CRM
+    'semana': [_p('José Luis', 'San Miguel, Bajío, Querétaro', 14, 18, 47, 60, '$112,300', 70, 57, 'Faltan 2 fechas', 'a'),
+               _p('Carlos', 'CDMX, Monterrey', 19, 18, 63, 60, '$121,700', 68, 57, 'Al día', 'g'),
+               _p('Daniel', 'Embajador en CDMX, cuentas de Ópalo', 9, 18, 30, 60, '', 0, 57, '3 vencidas', 'r', 'Sin meta de venta. Ópalo compra 2% menos que en 2025.')],
+    # one person's year: name, zone, and lines of [what, value, a note, bar, pace, tone]
+    'anio': [['José Luis', 'San Miguel, Bajío, Querétaro', [['Venta del año', '$1,284,600', '95% de su meta', 95, 95, None], ['Crecimiento contra 2025', '+24%', 'sin heredadas', None, None, 'g'],
+                                                             ['Cuentas nuevas', '4', '$179,300', None, None, None], ['Dejaron de comprar', '1', 'Café del Parque', None, None, None],
+                                                             ['Contactos del año', '310', 'de 480', 65, None, None]], ''],
+             ['Carlos', 'CDMX, Monterrey', [['Venta del año', '$1,716,300', '93% de su meta', 93, 96, None], ['Crecimiento contra 2025', '+9%', 'sin heredadas', None, None, 'g'],
+                                            ['Cuentas nuevas', '3', '$136,900', None, None, None], ['Dejaron de comprar', '0', '', None, None, None],
+                                            ['Contactos del año', '269', 'de 480', 56, None, None]], ''],
+             ['Daniel', 'Embajador en CDMX, cuentas de Ópalo', [['Lo que compra Ópalo contra 2025', '−2%', '', None, None, 'r'], ['Contactos del año', '298', 'de 480', 62, None, None]], ''],
+             ['Tito · casa', 'Eric y Diane', [['Venta del año', '$412,000', 'aparte del equipo', None, None, None], ['Contactos del año', '88', 'sin meta', None, None, None]], '']],
+    'anio_nota': 'Los contactos del año cuentan desde el 31 de agosto. La meta es de 30 por semana.',
+    'salud': {'cuenta': '2 avisos', 'vacio': '', 'filas': [['6 clientes ya debían pedir', '$41,300 en pedidos esperados. José Luis 2, Carlos 4.', ''],
+                                                          ['6 saldos de más de 90 días', '$186,000. Carlos $135,900, José Luis $50,100.', '']]},
+    # the day's name, what happened, where a tap leads
+    'ayer': ['Ayer', '17 contactos y 2 pedidos.', ''],
+}
+INICIO_DIR_TEL_ANIO = {**INICIO_DIR_TEL, 'titulo': 'Inicio de Dirección en teléfono, vista del año, etapa 0', 'vista': 'anio'}
+
+
+def inicio_dir_tel(d=INICIO_DIR_TEL):
+    band = p_band(p_title(d['fecha'], d['hola']), p_tabs(['Inicio', 'Tareas'], 'Inicio'), _banda_tel(d['banda']))
+
+    def person(x, line=True):
+        venta = (f'<span style="display: flex; justify-content: space-between; font-size: 14px; margin-top: 8px;"><span>{d["mes"]}</span><span class="num"><b>{x["venta"]}</b> · {x["vpct"]}% de su meta</span></span>'
+                 f'<span style="display: block; margin-top: 5px;">{sbar(x["vpct"], x["vpaso"])}</span>') if x['venta'] else f'<span style="display: block; font-size: 14px; color: {MUTED}; margin-top: 8px;">{x["nota"]}</span>'
+        return ir(f'<button type="button" style="width: 100%; text-align: left; border: 0; border-bottom: {"1px solid " + RULE if line else "0"}; background: transparent; color: {INK}; padding: 12px 0; display: block;">'
+                  f'<span style="display: flex; justify-content: space-between; align-items: center; gap: 8px;"><span style="font-weight: 700; font-size: 15.5px;">{x["nombre"]}</span>{chip(x["crm"], x["tono"])}</span>'
+                  f'<span style="display: block; font-size: 13px; color: {MUTED};">{x["zona"]}</span>'
+                  f'<span style="display: flex; justify-content: space-between; font-size: 14px; margin-top: 8px;"><span>Contactos</span><span class="num"><b>{x["contactos"]}</b> de {x["ritmo"]} al ritmo</span></span>'
+                  f'<span style="display: block; margin-top: 5px;">{sbar(x["pct"], x["paso"])}</span>{venta}</button>', x['ir'])
+
+    def kv(k, v, s='', pct=None, pace=None, tone=None):
+        col = {None: INK, 'g': GRN, 'r': RED}[tone]
+        return (f'<span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; margin-top: 8px;"><span>{k}</span>'
+                f'<span class="num" style="text-align: right;"><b style="color: {col};">{v}</b>{(" · " + s) if s else ""}</span></span>'
+                + (f'<span style="display: block; margin-top: 5px;">{sbar(pct, pace)}</span>' if pct is not None else ''))
+
+    def pyear(n, zone, rows, line=True, a=''):
+        return ir(f'<button type="button" style="width: 100%; text-align: left; border: 0; border-bottom: {"1px solid " + RULE if line else "0"}; background: transparent; color: {INK}; padding: 12px 0; display: block;">'
+                  f'<span style="display: flex; justify-content: space-between; align-items: center; gap: 8px;"><span style="font-weight: 700; font-size: 15.5px;">{n}</span>{ic("right", 18, CHEV)}</span>'
+                  f'<span style="display: block; font-size: 13px; color: {MUTED};">{zone}</span>{rows}</button>', a)
+    S = d['semana']; A = d['anio']
+    anio = (''.join(pyear(n, z, ''.join(kv(k, v, s, pct, pace, tone) for k, v, s, pct, pace, tone in R), i < len(A) - 1, a) for i, (n, z, R, a) in enumerate(A))
+            + f'<p style="font-size: 13px; color: {MUTED}; margin-top: 8px;">{d["anio_nota"]}</p>')
+    semana = ''.join(person(x, i < len(S) - 1) for i, x in enumerate(S))
+    team = p_sec('El equipo', ir(p_link('Revisión del lunes'), d['lunes']), p_seg(['Esta semana', 'El año'], 'El año' if d['vista'] == 'anio' else 'Esta semana') + (anio if d['vista'] == 'anio' else semana))
+    Y = d['ayer']
+    ayer = (f'<div style="margin: 14px 16px 0; padding: 4px 14px; border-radius: 12px; background: {CARD}; border: 1px solid {RULE}; display: flex; justify-content: space-between; '
+            f'align-items: center; gap: 10px;"><p style="font-size: 14.5px;"><b>{Y[0]}:</b> {Y[1]}</p>{ir(p_link("Verlos"), Y[2])}</div>')
+    body = p_top(d['buzon']) + band + _urgente_tel(d['urgente'], d['calma']) + team + _salud_tel(d['salud']) + ayer + p_foot('Inicio', fab='Registrar')
+    return d['titulo'], body
+
+
+# ---------------- Inicio, computer ----------------
+def _ps(nombre, zona, contactos, venta, crm, kpis, vencidas, nota='', a=''):
+    return {'nombre': nombre, 'zona': zona, 'contactos': contactos, 'venta': venta, 'nota': nota, 'crm': crm, 'kpis': kpis, 'vencidas': vencidas, 'ir': a}
+
+
+def _pa(nombre, zona, venta, crec, nuevas, perdidas, contactos, nota='', a=''):
+    return {'nombre': nombre, 'zona': zona, 'venta': venta, 'nota': nota, 'crec': crec, 'nuevas': nuevas, 'perdidas': perdidas, 'contactos': contactos, 'ir': a}
+
+
+INICIO_COMP = {
+    'titulo': 'Inicio de Dirección, etapa 0', 'buzon': 4, 'quien': 'Eric · Dirección', 'fecha': 'Miércoles 16 de diciembre', 'hola': 'Hola, Eric',
+    # label, value, a smaller "de N" after it, what it means, bar, pace, tone, where a tap leads
+    'banda': [['Venta de diciembre', '$234,000', '', '69% de $340,000. Vamos $39,700 arriba del ritmo.', 69, 57, None, ''],
+              ['Venta del año', '$3,000,900', '', '94% de $3,200,000. El ritmo pide 95%: faltan $53,400.', 94, 95, None, ''],
+              ['Contactos esta semana', '42', 'de 90', 'Al miércoles el ritmo pide 54. La semana pasada: 87.', 47, 60, None, ''],
+              ['CRM de la semana', '1 de 3 al día', '', 'José Luis: 2 sin fecha. Daniel: 3 vencidas.', None, None, 'a', ''],
+              ['Leads sin dueño', '3', '', 'El más viejo llegó hace 4 días.', None, None, 'r', '']],
+    # the people to choose from (none for a rep, who sees only his own) and the one chosen
+    'personas': ['Equipo', 'José Luis', 'Carlos', 'Daniel', 'Tito · casa'], 'persona': 'Equipo',
+    # title, what it is, tag, the tag's tone, the action and where it leads
+    'urgente': [['Daniel va atrás: 9 contactos de 18 y 3 cuentas vencidas', 'Si el lunes sigue así, su semana cuesta 5% de la comisión de diciembre.', 'CRM', 'r', 'Ver su semana', ''],
+                ['Lead sin dueño: Grupo Montaña, Monterrey', 'Lista de precios para 4 restaurantes en San Pedro. Valor estimado: $38,000.', '4 días', 'r', 'Asignar', ''],
+                ['2 pedidos por confirmar: $28,600 fuera de la venta', 'A "Público en general", de José Luis. Le preguntaste ayer y no ha contestado.', 'Ventas', 'a', 'Ver los pedidos', ''],
+                ['2 eventos por autorizar', 'Cata en Casa Olmo (José Luis) y capacitación en Ópalo (Carlos).', 'Eventos', 'a', 'Revisar', ''],
+                ['Compromiso vencido: lista de precios 2027', 'Plan de 90 días. Era para el 15 de diciembre.', '1 día', 'a', 'Abrir el plan', '']],
+    'calma': '', 'vista': 'semana', 'lunes': '', 'equipo': 'El equipo',
+    # this week, one person a row: contacts and month sales are [figure, note, bar, pace] (without sales, None and a note), CRM is [tag, tone] or None, KPIs a number or None
+    'semana': [_ps('José Luis', 'San Miguel, Bajío, Querétaro', ['14', 'de 18 al ritmo', 47, 60], ['$112,300', '70% de su meta', 70, 57], ['Faltan 2 fechas', 'a'], '86', '1'),
+               _ps('Carlos', 'CDMX, Monterrey', ['19', 'de 18 al ritmo', 63, 60], ['$121,700', '68% de su meta', 68, 57], ['Al día', 'g'], '93', '4'),
+               _ps('Daniel', 'Embajador en CDMX, cuentas de Ópalo', ['9', 'de 18 al ritmo', 30, 60], None, ['3 vencidas', 'r'], '55', '0', 'Sin meta de venta. Ópalo compra 2% menos que en 2025.'),
+               _ps('Tito · casa', 'Eric y Diane', ['6', 'sin meta', None, None], ['$34,400', 'aparte del equipo', None, None], None, None, '0')],
+    # the year: sales [figure, note, bar, pace] (without sales, None and a note), growth [figure, note, tone], new and lost accounts [count, note], contacts [figure, note, bar]; None reads "No aplica"
+    'anio': [_pa('José Luis', 'San Miguel, Bajío, Querétaro', ['$1,284,600', '95% de su meta', 95, 95], ['+24%', 'las mismas cuentas, sin heredadas', 'g'], ['4', '$179,300 este año'], ['1', 'Café del Parque'], ['310', 'de 480', 65]),
+             _pa('Carlos', 'CDMX, Monterrey', ['$1,716,300', '93% de su meta', 93, 96], ['+9%', 'las mismas cuentas, sin heredadas', 'g'], ['3', '$136,900 este año'], ['0', ''], ['269', 'de 480', 56]),
+             _pa('Daniel', 'Embajador en CDMX', None, ['−2%', 'lo que compra Ópalo', 'r'], None, None, ['298', 'de 480', 62], 'Sin meta de venta'),
+             _pa('Tito · casa', 'Eric y Diane', ['$412,000', 'aparte del equipo', None, None], None, None, None, ['88', 'sin meta', None])],
+    'anio_nota': 'Los contactos del año cuentan desde el 31 de agosto, la primera semana registrada. La meta es de 30 por semana.',
+    # yesterday: the day's name, its count, rows of [kind, who, account, what happened, where it was logged], the link under them and where it leads
+    'ayer': {'titulo': 'Ayer', 'resumen': '17 contactos · 2 pedidos', 'enlace': 'Ver los 17', 'ir': '', 'vacio': '',
+             'filas': [['Visita', 'Carlos', 'Bistró Lumbre, Roma Norte', 'Quieren el Chenin Blanc por copa desde enero. Cata el 22.', 'App'],
+                       ['Pedido', 'José Luis', 'Rosa de Sal', '$13,600: Tinto Joven y Rosado.', 'Zoho'],
+                       ['Llamada', 'Carlos', 'Norvin, Monterrey', 'Acepta la cata para restaurantes en enero; propone el 21.', 'App'],
+                       ['Visita', 'José Luis', 'Cantina Los Arcos', 'Pidieron Rosado para Navidad, falta confirmar cajas.', 'Hoja']]},
+    # what it is, the figures, the action and where it leads
+    'salud': {'cuenta': '2 avisos', 'vacio': '', 'filas': [['6 clientes ya debían pedir', '$41,300 en pedidos esperados. José Luis 2, Carlos 4.', 'Verlos', ''],
+                                                          ['6 saldos de más de 90 días', '$186,000. Carlos $135,900, José Luis $50,100.', 'Cobranza', '']]},
+    # promotions in force or about to start: name and what to know; then where "Abrir" leads
+    'promos': [['Bonificación 8%', 'termina el 31 de diciembre: 4 cuentas ya la ganaron y 6 están cerca.'], ['Cierres de inicio de año', 'empieza el 5 de enero. Carlos entrega la lista el 19.']],
+    'promos_ir': '',
+}
+INICIO_COMP_ANIO = {**INICIO_COMP, 'titulo': 'Inicio de Dirección, vista del año, etapa 0', 'vista': 'anio'}
+
+
+def inicio_comp(d=INICIO_COMP):
+    b = band(d['fecha'], ['Inicio', 'Tareas'], 'Inicio',
+             [ir(d_stat(l, f'{v} <span style="font-size: 17px; color: #c9c4b7;">{de}</span>' if de else v, s, pct, pace, tone=tono), a) for l, v, de, s, pct, pace, tono, a in d['banda']], kicker=d['hola'])
+    U = d['urgente']
+    urg = (urg_block('Urgente', len(U), [urg_item(t, s, chip(tag, k), ir(lnk(ac), a)) for t, s, tag, k, ac, a in U]) if U else
+           f'<section style="border: 1px solid {GRNL}; background: {GRNT}; border-radius: 14px; padding: 14px 18px; display: flex; gap: 12px; align-items: center;">'
+           f'<span style="width: 36px; height: 36px; border-radius: 50%; background: {GRN}; color: #fff; display: grid; place-items: center; flex: none;">{ic("check", 20)}</span>'
+           f'<div><h2 style="font-size: 17px; font-weight: 700;">Nada urgente</h2><p style="font-size: 14px; color: {MUTED};">{d["calma"]}</p></div></section>')
+
+    def cell(main, sub, pct=None, pace=None):
+        return f'{num(main)} {mut(sub)}' + (pbar(pct, pace) if pct is not None else '')
+    na = mut('No aplica')
+    al = ['left', 'left', 'left', 'left', 'left', 'right']
+    rows = [tr([ir(nm(x['nombre'], x['zona']), x['ir']), cell(*x['contactos']), cell(*x['venta']) if x['venta'] else mut(x['nota']),
+                chip(x['crm'][0], x['crm'][1]) if x['crm'] else na, nw(f'{num(x["kpis"])} {mut("de 100")}') if x['kpis'] else na, x['vencidas']], al) for x in d['semana']]
+    up = lambda t: f'<span class="num" style="color: {GRN}; font-weight: 700;">{t}</span>'
+    dn = lambda t: f'<span class="num" style="color: {RED}; font-weight: 700;">{t}</span>'
+    sub = lambda t: f'<div style="font-size: 13px; color: {MUTED};">{t}</div>'
+    al2 = ['left', 'left', 'left', 'left', 'left', 'left']
+    c2 = lambda main, st, pct=None, pace=None: num(main) + sub(st) + (pbar(pct, pace) if pct is not None else '')
+    yrows = [tr([ir(nm(x['nombre'], x['zona']), x['ir']), c2(*x['venta']) if x['venta'] else mut(x['nota']),
+                 (up(x['crec'][0]) if x['crec'][2] == 'g' else dn(x['crec'][0])) + sub(x['crec'][1]) if x['crec'] else na,
+                 num(x['nuevas'][0]) + (sub(nw(x['nuevas'][1])) if x['nuevas'][1] else '') if x['nuevas'] else na,
+                 num(x['perdidas'][0]) + (sub(x['perdidas'][1]) if x['perdidas'][1] else '') if x['perdidas'] else na, cell(*x['contactos'])], al2) for x in d['anio']]
+    hd = (f'<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px 18px; flex-wrap: wrap; margin-bottom: 6px;">'
+          f'<h2 style="font-size: 17px; font-weight: 700;">{d["equipo"]}</h2><div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">'
+          f'{segl(["Esta semana", "El año"], "El año" if d["vista"] == "anio" else "Esta semana")}{ir(lnk("Abrir la revisión del lunes"), d["lunes"]) if d["personas"] else ""}</div></div>')
+    tb = (table(['Persona', 'Venta del año', 'Crecimiento contra 2025', 'Cuentas nuevas', 'Dejaron de comprar', 'Contactos del año'], yrows, al2)
+          + f'<p style="font-size: 13px; color: {MUTED}; margin-top: 10px;">{d["anio_nota"]}</p>'
+          if d['vista'] == 'anio' else table(['Persona', 'Contactos', 'Venta del mes', 'CRM semanal', 'KPIs', 'Tareas vencidas'], rows, al))
+    team = f'<section style="margin-top: 28px;">{hd}{tb}</section>'
+
+    def fe(t, who, acc, txt, src):
+        return (f'<li style="padding: 11px 0; border-bottom: 1px solid {RULE};"><div style="display: flex; justify-content: space-between; gap: 8px;">'
+                f'<span style="font-size: 13px; color: {MUTED};"><b style="color: {INK};">{who}</b> · {t}</span>{chip(src, "n", True)}</div>'
+                f'<p style="font-weight: 650; margin-top: 2px;">{acc}</p><p style="font-size: 14px; color: {MUTED};">{txt}</p></li>')
+
+    def sl(t, s, a, to):
+        return (f'<li style="padding: 11px 0; border-bottom: 1px solid {RULE}; display: flex; justify-content: space-between; gap: 12px; align-items: flex-start;">'
+                f'<span style="min-width: 0;"><span style="display: block; font-weight: 650;">{t}</span><span style="display: block; font-size: 14px; color: {MUTED};">{s}</span></span>'
+                f'<span style="flex: none; white-space: nowrap;">{ir(lnk(a), to)}</span></li>')
+    cnt = lambda t: f'<span class="num" style="font-size: 14px; color: #655f56;">{t}</span>'
+    ul = '<ul style="list-style: none; padding: 0; margin: -6px 0 0;">'
+    txt = lambda t: f'<p style="font-size: 14.5px; margin-top: -8px; color: {MUTED};">{t}</p>'
+    Y = d['ayer']; S = d['salud']; P = d['promos']
+    feed = card(h2(Y['titulo'], cnt(Y['resumen'])) + (f'\n{ul}\n' + '\n'.join(fe(*f) for f in Y['filas']) + '\n</ul>' + (ir(lnk(Y['enlace']), Y['ir']) if Y['enlace'] else '') if Y['filas'] else '\n' + txt(Y['vacio'])))
+    salud = card(h2('Salud de la cartera', cnt(S['cuenta'])) + '\n' + (ul + '\n' + '\n'.join(sl(*f) for f in S['filas']) + '\n</ul>' if S['filas'] else txt(S['vacio'])))
+    promo = card(h2('Promociones', ir(lnk('Abrir'), d['promos_ir'])) + '\n' + ('\n'.join(
+        f'<p style="font-size: 14.5px;{" margin-top: -8px;" if i == 0 else ""}"><b>{n}</b> {t}</p>' for i, (n, t) in enumerate(P)) if P else txt('Ninguna promoción vigente.')))
+    gap = '<div style="height: 16px;"></div>'
+    return pg(d['titulo'], 'Inicio', b, (filt(people(d['persona'], True, d['personas'])) if d['personas'] else '') + split(urg + team, feed + gap + salud + gap + promo), d['buzon'], d['quien'])
+
+
+# ---------------- What no frame holds (see ENSAYOS in marcos.py) ----------------
+def ensayo():
+    nada = {'cuenta': 'Sin avisos', 'vacio': 'Nada', 'filas': []}
+    inicio_tel({**INICIO_TEL, 'urgente': [], 'calma': 'Nada', 'hoy': {'cuenta': '0 cuentas', 'vacio': 'Nada', 'enlace': '', 'ir': '', 'filas': []},
+                'tareas': {'enlace': '', 'ir': '', 'vacio': 'Nada', 'filas': []}, 'salud': nada,
+                'banda': [['Contactos', '0 de 30', '', None, None, 'r', '#/x']], 'anio': [['Venta del año', '$0', '', None, None, 'r', '#/x']]})
+    inicio_tel({**INICIO_TEL, 'urgente': [['a', 'b', 'c', 'r', '#/x']], 'hoy': {'cuenta': '1', 'vacio': '', 'enlace': '', 'ir': '', 'filas': [['a', 'b', 'c', 'g', '#/x']]},
+                'tareas': {'enlace': 'Ver', 'ir': '#/x', 'vacio': '', 'filas': [_t('a', 'b', 'Hoy', 'a', k='7')]}, 'salud': {'cuenta': '1', 'vacio': '', 'filas': [['a', 'b', '#/x']]}})
+    for v in ('semana', 'anio'):
+        inicio_dir_tel({**INICIO_DIR_TEL, 'vista': v, 'urgente': [], 'calma': 'Nada', 'semana': [], 'anio': [], 'salud': nada, 'lunes': '#/x', 'ayer': ['El lunes', 'Nada', '#/x']})
+        inicio_dir_tel({**INICIO_DIR_TEL, 'vista': v, 'semana': [_p('a', 'b', 0, 0, 0, 0, '', 0, 0, 'Al día', 'g', 'Sin meta', '#/x')], 'anio': [['a', 'b', [['k', 'v', '', None, None, None]], '#/x']]})
+        inicio_comp({**INICIO_COMP, 'vista': v, 'urgente': [], 'calma': 'Nada', 'personas': [], 'semana': [], 'anio': [], 'salud': {'cuenta': '', 'vacio': 'Nada', 'filas': []},
+                     'ayer': {'titulo': 'Ayer', 'resumen': '', 'enlace': '', 'ir': '', 'vacio': 'Nada', 'filas': []}, 'promos': [], 'promos_ir': '#/x', 'lunes': '#/x'})
+        inicio_comp({**INICIO_COMP, 'vista': v, 'persona': 'a', 'personas': ['Equipo', 'a'], 'urgente': [['a', 'b', 'c', 'r', 'd', '#/x']],
+                     'banda': [['a', '1', 'de 2', 'b', None, None, 'g', '#/x']], 'semana': [_ps('a', 'b', ['1', 'c', None, None], None, None, None, '0', 'nota', '#/x')],
+                     'anio': [_pa('a', 'b', None, None, None, None, ['1', 'c', None], 'nota', '#/x')],
+                     'ayer': {'titulo': 'Ayer', 'resumen': '1', 'enlace': 'Ver', 'ir': '#/x', 'vacio': '', 'filas': [['a', 'b', 'c', 'd', 'e']]},
+                     'salud': {'cuenta': '1', 'vacio': '', 'filas': [['a', 'b', 'c', '#/x']]}})
+    tareas_tel({**TAREAS_TEL, 'vencidas': [], 'grupos': [], 'resto': ''})
+    tareas_comp({**TAREAS_COMP, 'filas': [], 'ficha': None})
+    tarea_tel({**TAREA_TEL, 'admin': True}); tarea_tel({**TAREA_TEL, 'hecha': True, 'nota': 'x'}); tarea_tel({**TAREA_TEL, 'error': 'x', 'cuenta': '', 'detalle': ''})
