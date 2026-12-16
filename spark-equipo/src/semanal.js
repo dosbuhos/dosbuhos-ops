@@ -29,9 +29,11 @@ export async function puntosJunta(env, contactos, tareas, pedidos) {
     tareas_cerradas: tareas.map((t) => ({ persona: t.persona, titulo: t.titulo, nota: t.nota })), pedidos: pedidos.map((o) => ({ cliente: o.cliente, vendedor: o.vendedor, antes_de_impuestos: Math.round(o.total / 1.4674) })) };
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: env.AI_MODEL || 'claude-sonnet-5-5', max_tokens: 3000, system: SISTEMA, tools: [HERRAMIENTA], tool_choice: { type: 'tool', name: 'puntos' }, messages: [{ role: 'user', content: JSON.stringify(datos) }] }) });
+      body: JSON.stringify({ model: env.AI_MODEL || 'claude-sonnet-5-5', max_tokens: 4000, system: SISTEMA, thinking: { type: 'between_tools' }, tools: [HERRAMIENTA], messages: [{ role: 'user', content: JSON.stringify(datos) }] }) });
     if (!r.ok) return { puntos: [], nota: `Claude no respondió (${r.status}).` };
     const j = await r.json(), uso = (j.content || []).find((c) => c.type === 'tool_use');
+    // this model takes no forced tool_choice (a forced tool returned 400), so the prompt asks for the tool
+    if (!uso) return { puntos: [], nota: 'Claude no devolvió puntos esta vez.' };
     const P = (uso?.input?.puntos || []).filter((p) => p && p.titulo && p.accion).slice(0, 8);
     return { puntos: P, nota: '' };
   } catch (e) { return { puntos: [], nota: 'Claude no respondió.' }; }
