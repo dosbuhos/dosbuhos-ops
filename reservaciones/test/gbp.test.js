@@ -18,15 +18,18 @@ test('Business Profile: sign in, find the location, sync reviews with exact date
     if (u.includes('/locations?')) return new Response(JSON.stringify({ locations: [{ name: 'locations/9', title: 'Bodega Dos Búhos' }] }));
     if (u.includes('/reviews?')) return new Response(JSON.stringify({ averageRating: 4.6, totalReviewCount: 514, reviews: [
       { reviewId: 'abc', reviewer: { displayName: 'Ana' }, starRating: 'FIVE', comment: 'Hermoso (Translated by Google) Beautiful', createTime: '2026-12-01T18:00:00Z' },
+      { reviewId: 'ghi', reviewer: { displayName: 'Luz' }, starRating: 'FOUR', comment: '(Translated by Google) Very good wine\n\n(Original)\nMuy buen vino', createTime: '2026-11-25T18:00:00Z' },
       { reviewId: 'def', reviewer: { displayName: 'Bob' }, starRating: 'TWO', comment: 'Slow', createTime: '2026-11-20T18:00:00Z', reviewReply: { comment: 'Sorry', updateTime: '2026-11-21T18:00:00Z' } }] }));
     if (o.method === 'PUT') { puts.push([u, JSON.parse(o.body)]); return new Response('{}'); }
     throw new Error(u);
   };
   const ok = await conectarNegocio(new Request(`https://x/auth/google-negocio?code=c&state=${liga.searchParams.get('state')}`), env, AHORA, fetcher);
   assert.equal(ok.status, 200);
-  assert.deepEqual(await sincronizarGoogle(env, AHORA, { fetcher }), { ok: true, recibidas: 2 });
+  assert.deepEqual(await sincronizarGoogle(env, AHORA, { fetcher }), { ok: true, recibidas: 3 });
   const rep = await reporte(env, '365', AHORA);
   assert.deepEqual([rep.resumen.promedioGoogle, rep.resumen.totalGoogle], [4.6, 514]);
+  // a review in Spanish arrives as Google's translation followed by the original: the original is kept
+  assert.equal(rep.resenas.find((x) => x.id === 'g:ghi').texto, 'Muy buen vino');
   const ana = rep.resenas.find((x) => x.id === 'g:abc');
   assert.deepEqual([ana.texto, ana.exacta, ana.fecha], ['Hermoso', true, Date.parse('2026-12-01T18:00:00Z')]);
   assert.equal(rep.resenas.find((x) => x.id === 'g:def').estado, 'respondida');

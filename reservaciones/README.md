@@ -142,8 +142,12 @@ reply in our voice. Until Google opens the Business Profile API, reviews come in
 30-minute signed token from `GET /api/resenas/token`; the first load was read from Google Maps in an admin's browser on
 2026-12-05: 514 reviews, dates approximate). `src/gbp.js` is ready for the API: sign-in at `GET /api/resenas/google`
 (scope business.manage, redirect `/auth/google-negocio`, same OAuth client as the bodega inbox), hourly sync with exact
-dates, and `POST /api/resena/publicar` to post a reply. Local dev seeds made-up reviews and conversations
-(`scripts/seed-resenas.mjs`).
+dates, and `POST /api/resena/publicar` to post a reply. The API is connected and syncing (all 517 reviews have exact
+dates). A review written in another language than the account's comes from Google with its translation; `textoOriginal`
+keeps what the author wrote. Until 16 Dec 2026 the shape "(Translated by Google) … (Original) …" lost the whole text, so
+no review in Spanish had text (244 had been read before from the Maps copy and kept stale themes); the next sync brings
+the texts back and Claude reads them again. A review whose text is gone loses what was read in it. Local dev seeds
+made-up reviews and conversations (`scripts/seed-resenas.mjs`).
 
 **Scheduled runs.** Every 5 minutes: the guests of new reservations. Every 15 minutes (:04, :19, :34, :49): requests,
 notes and occasions, and grading of waiting chats. By quarter hour: :04 Chatbase, the team inboxes' sent mail and the

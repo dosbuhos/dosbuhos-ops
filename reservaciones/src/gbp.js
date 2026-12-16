@@ -76,6 +76,16 @@ async function cuenta(env, fetcher) {
 }
 
 /** Every review of the location, newest first, with exact times; then the listing's average and count. */
+/** The review as its author wrote it. Google adds its translation to a review written in another language than the
+ *  account's, in one of two shapes: "(Translated by Google) <translation>\n\n(Original)\n<original>" (the original
+ *  last), or "<original>\n\n(Translated by Google)\n<translation>". Until 16 Dec 2026 only the second was handled, and
+ *  the first lost the whole text: every review in Spanish arrived empty. */
+export function textoOriginal(comment) {
+  const s = String(comment || ''), o = s.indexOf('(Original)');
+  if (o >= 0) return s.slice(o + '(Original)'.length).trim();
+  return s.replace(/\(Translated by Google\)[\s\S]*$/, '').trim();
+}
+
 export async function sincronizarGoogle(env, ahora, { fetcher = fetch } = {}) {
   try {
     const c = await cuenta(env, fetcher);
@@ -86,7 +96,7 @@ export async function sincronizarGoogle(env, ahora, { fetcher = fetch } = {}) {
       const j = await gget(`https://mybusiness.googleapis.com/v4/${c.loc}/reviews?pageSize=50&orderBy=updateTime%20desc${page ? `&pageToken=${page}` : ''}`, c.t, fetcher);
       promedio = j.averageRating ?? promedio; total = j.totalReviewCount ?? total;
       for (const r of j.reviews || []) resenas.push({ id: r.reviewId, autor: r.reviewer?.displayName || '', autorInfo: '', estrellas: ESTRELLAS[r.starRating] || 0,
-        texto: String(r.comment || '').replace(/\(Translated by Google\)[\s\S]*$/, '').replace(/^\(Original\)\s*/, '').trim(), fecha: Date.parse(r.createTime),
+        texto: textoOriginal(r.comment), fecha: Date.parse(r.createTime),
         respuesta: r.reviewReply?.comment || '', respuestaFecha: r.reviewReply?.updateTime ? Date.parse(r.reviewReply.updateTime) : undefined });
       page = j.nextPageToken || '';
     } while (page && resenas.length < 3000);

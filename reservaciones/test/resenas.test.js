@@ -59,6 +59,18 @@ test('import, read, report: themes, staff, origin, the reply queue and the draft
   assert.equal(await marcar(env, 'g:b', { estado: 'publicada' }, AHORA), false);
 });
 
+test('a review whose text is gone loses what was read in it', async () => {
+  const { d1 } = propia(), env = { DB: d1, ANTHROPIC_API_KEY: 'k' };
+  await importar(env, lote([r('x', 5, 'Venimos de Monterrey, Jess increíble', '1 week ago')]), AHORA);
+  const fetcher = async () => new Response(JSON.stringify({ content: [{ type: 'tool_use', input: { resenas: [{ i: 0, idioma: 'es', sentimiento: 'positivo', resumen: 'Bien',
+    temas: [{ tema: 'servicio', tono: 'pos', cita: 'Jess increíble' }], personal: [{ nombre: 'Jess', tono: 'pos' }], origen: 'Monterrey', pais: 'México', ocasion: '', grupo: '' }] } }] }));
+  await analizarPendientes(env, AHORA, { fetcher });
+  await importar(env, lote([r('x', 5, '', '1 week ago')]), AHORA);
+  await analizarPendientes(env, AHORA, { fetcher: async () => { throw new Error('no debe llamar'); } });
+  const x = (await reporte(env, '365', AHORA)).resenas[0];
+  assert.deepEqual([x.texto, x.temas, x.personal, x.pais, x.idioma, x.sentimiento], ['', [], [], '', '', 'positivo']);
+});
+
 test('a second import keeps the first date and sends changed text back to be read', async () => {
   const { d1 } = propia(), env = { DB: d1 };
   await importar(env, lote([r('x', 5, 'Bonito', '2 months ago')]), AHORA);

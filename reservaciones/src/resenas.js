@@ -112,8 +112,10 @@ const deEstrellas = (n) => (n >= 4 ? 'positivo' : n === 3 ? 'mixto' : 'negativo'
 
 export async function analizarPendientes(env, ahora, { fetcher = fetch, max = POR_CORRIDA } = {}) {
   const db = env.DB;
+  // What was read in a text that is no longer there goes with it (themes, staff, origin, the occasion).
   await db.prepare(`UPDATE resenas SET analizada=?, sentimiento=CASE WHEN estrellas >= 4 THEN 'positivo' WHEN estrellas = 3 THEN 'mixto' ELSE 'negativo' END,
-    prioridad=CASE WHEN respuesta = '' AND estado = '' THEN CASE WHEN estrellas <= 2 THEN 'alta' WHEN estrellas = 3 THEN 'media' ELSE 'baja' END ELSE '' END
+    prioridad=CASE WHEN respuesta = '' AND estado = '' THEN CASE WHEN estrellas <= 2 THEN 'alta' WHEN estrellas = 3 THEN 'media' ELSE 'baja' END ELSE '' END,
+    idioma='', resumen='', temas='[]', personal='[]', origen='', pais='', ocasion='', grupo=''
     WHERE analizada IS NULL AND texto = ''`).bind(ahora).run();
   const cola = (await db.prepare('SELECT id, autor, estrellas, texto, respuesta FROM resenas WHERE analizada IS NULL AND intentos < 3 ORDER BY fecha DESC LIMIT ?').bind(max).all()).results || [];
   if (!cola.length) return { ok: true, analizadas: 0 };
