@@ -12,12 +12,9 @@ const peso = (n) => '$' + Math.round(n).toLocaleString('en-US');
 const dDias = (a, b) => Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5);
 const plural = (n, uno, varios) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
 
-const C = { ink: '#1f2328', mute: '#6b7280', line: '#e5e7eb', ok: '#1a7f37', warn: '#9a6700', bad: '#cf222e', bg: '#f6f8fa' };
-const h2 = (t) => `<h2 style="font-size:15px;margin:22px 0 8px;color:${C.ink}">${esc(t)}</h2>`;
-const tag = (t, k) => `<span style="display:inline-block;padding:1px 7px;border-radius:10px;font-size:12px;font-weight:600;color:${C[k]};background:${C.bg}">${esc(t)}</span>`;
-const td = (x, extra = '') => `<td style="padding:6px 8px;border-top:1px solid ${C.line};vertical-align:top;${extra}">${x}</td>`;
-const th = (x, extra = '') => `<th style="padding:6px 8px;text-align:left;font-size:12px;color:${C.mute};font-weight:600;${extra}">${x}</th>`;
-const tabla = (cab, filas) => `<table style="border-collapse:collapse;width:100%;font-size:14px">${cab ? `<tr>${cab}</tr>` : ''}${filas.join('')}</table>`;
+import { esc as e2, sobre, seccion, tarjeta, linea, tag, barra, p } from './correo.js';
+const DIAL = (d) => { const t = new Date(d + 'T12:00:00Z'); const n = DIAS[t.getUTCDay()]; return `${n[0].toUpperCase()}${n.slice(1)} ${t.getUTCDate()} de ${MESES_L[t.getUTCMonth()]}`; };
+const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 // `m` is the full model (admin view). `hoy` is today in San Miguel. Returns { asunto, html, avisos } where avisos counts the
 // items that need attention (used in the subject line).
@@ -39,13 +36,22 @@ export function resumenDiario({ m, tareas = [], hoy, url = 'https://spark.dosbuh
     const pc = w.meta ? Math.round(w.contactos / w.meta * 100) : null;
     return { p, ay, w, pc, ok, razones };
   });
-  const tablaGente = tabla(th('') + th('Ayer', 'text-align:right') + th(semanaNueva ? 'Semana pasada' : 'Semana') + th('CRM al día'),
-    filas.map((f) => `<tr>${td(`<b>${esc(f.p)}</b>`)}${td(String(f.ay.length), 'text-align:right')}${td(f.w.meta ? `${f.w.contactos} de ${f.w.meta} ${tag(f.pc + '%', f.pc >= 100 ? 'ok' : f.pc >= 50 ? 'warn' : 'bad')}` : String(f.w.contactos))}${td(f.ok ? tag('Sí', 'ok') : tag('No', 'bad') + '<div style="font-size:12px;color:' + C.mute + ';margin-top:3px">' + f.razones.map(esc).join('<br>') + '</div>')}</tr>`));
+  // ---- The team this week: one card per person, the week against the goal, yesterday, and the weekly rule ----
+  const equipo = filas.map((f) => tarjeta(
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-size:17px;font-weight:700">${esc(f.p)}</td>`
+    + `<td align="right">${f.ok ? tag('CRM al día', 'g') : tag('CRM no al día', 'r')}</td></tr></table>`
+    + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:10px"><tr><td style="font-size:14px;color:#655f56">${semanaNueva ? 'Contactos de la semana pasada' : 'Contactos de la semana'}</td>`
+    + `<td align="right" style="font-size:15px;font-weight:700;white-space:nowrap">${f.w.meta ? `${f.w.contactos} de ${f.w.meta}${semanaNueva ? '' : ' al ritmo'}` : f.w.contactos}</td></tr></table>`
+    + (f.w.meta ? `<div style="margin-top:6px">${barra(f.pc, f.pc >= 100 ? 'g' : f.pc >= 50 ? 'a' : 'r')}</div>` : '')
+    + p(`Ayer: ${plural(f.ay.length, 'contacto', 'contactos')}.`, 'mute', 'margin-top:8px')
+    + (f.ok ? '' : `<div style="font-size:13.5px;line-height:19px;color:#a3301e;margin-top:6px">${f.razones.map(esc).join('<br>')}</div>`))).join('');
 
   // ---- Yesterday's contacts, by person: account, activity and what came out of it ----
-  const contactosAyer = filas.filter((f) => f.ay.length).map((f) => `<p style="margin:10px 0 4px"><b>${esc(f.p)}</b> · ${plural(f.ay.length, 'contacto', 'contactos')}</p>`
-    + `<ul style="margin:0;padding-left:18px;font-size:13px;color:${C.ink}">${f.ay.slice(0, 12).map((c) => `<li style="margin:2px 0"><b>${esc(c.cuenta || 'Sin cuenta')}</b>${c.actividad ? ` · ${esc(c.actividad)}` : ''}${c.resultado ? ` · <span style="color:${C.mute}">${esc(String(c.resultado).slice(0, 140))}</span>` : ''}</li>`).join('')}${f.ay.length > 12 ? `<li style="color:${C.mute}">y ${f.ay.length - 12} más</li>` : ''}</ul>`).join('');
   const sinNada = filas.filter((f) => !f.ay.length).map((f) => f.p);
+  const contactosAyer = filas.filter((f) => f.ay.length).map((f) => tarjeta(
+    `<div style="font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#655f56;margin-bottom:2px">${esc(f.p)} · ${plural(f.ay.length, 'contacto', 'contactos')}</div>`
+    + f.ay.slice(0, 12).map((c, i, L) => linea(esc(c.cuenta || 'Sin cuenta'), [c.actividad ? esc(c.actividad) : '', c.resultado ? esc(String(c.resultado).slice(0, 160)) : ''].filter(Boolean).join(' · '), '', i === L.length - 1 && f.ay.length <= 12)).join('')
+    + (f.ay.length > 12 ? p(`y ${f.ay.length - 12} más`, 'mute', 'margin-top:6px') : ''))).join('');
 
   // ---- Tasks ----
   const abiertas = tareas.filter((t) => t.estado !== 'hecha');
@@ -53,38 +59,44 @@ export function resumenDiario({ m, tareas = [], hoy, url = 'https://spark.dosbuh
   const pronto = abiertas.filter((t) => t.vence >= hoy && dDias(hoy, t.vence) <= 3);
   const cerradas = tareas.filter((t) => t.estado === 'hecha' && t.hecha_fecha === ayer);
   avisos += vencidas.length ? 1 : 0;
-  const porPersona = (L) => GENTE.map((p) => [p, L.filter((t) => t.persona === p)]).filter(([, x]) => x.length);
   const bloqueTareas = [
-    vencidas.length ? `<p style="margin:6px 0">${tag(plural(vencidas.length, 'vencida', 'vencidas'), 'bad')} ${porPersona(vencidas).map(([p, x]) => `${esc(p)} ${x.length}`).join(' · ')}</p>`
-      + `<ul style="margin:0;padding-left:18px;font-size:13px">${vencidas.slice(0, 8).map((t) => `<li style="margin:2px 0">${esc(t.persona)}: ${esc(t.titulo)} <span style="color:${C.mute}">(vencía ${dia(t.vence)})</span></li>`).join('')}${vencidas.length > 8 ? `<li style="color:${C.mute}">y ${vencidas.length - 8} más</li>` : ''}</ul>` : '',
-    pronto.length ? `<p style="margin:10px 0 6px">${tag(plural(pronto.length, 'vence en tres días', 'vencen en tres días'), 'warn')} ${porPersona(pronto).map(([p, x]) => `${esc(p)} ${x.length}`).join(' · ')}</p>` : '',
-    cerradas.length ? `<p style="margin:10px 0 4px">${tag(plural(cerradas.length, 'cerrada ayer', 'cerradas ayer'), 'ok')}</p><ul style="margin:0;padding-left:18px;font-size:13px">${cerradas.map((t) => `<li style="margin:2px 0">${esc(t.persona)}: ${esc(t.titulo)}${t.nota ? ` · <span style="color:${C.mute}">${esc(String(t.nota).slice(0, 160))}</span>` : ''}</li>`).join('')}</ul>` : '',
-  ].filter(Boolean).join('') || `<p style="margin:6px 0;color:${C.mute}">Nada vencido ni cerrado ayer.</p>`;
+    vencidas.length ? tarjeta(`<div style="margin-bottom:4px">${tag(plural(vencidas.length, 'vencida', 'vencidas'), 'r')}</div>`
+      + vencidas.slice(0, 8).map((t, i, L) => linea(esc(t.titulo), `${esc(t.persona)} · vencía el ${dia(t.vence)}`, '', i === L.length - 1)).join('') + (vencidas.length > 8 ? p(`y ${vencidas.length - 8} más`, 'mute', 'margin-top:6px') : ''), 'r') : '',
+    pronto.length ? tarjeta(`<div style="margin-bottom:4px">${tag(plural(pronto.length, 'vence en tres días', 'vencen en tres días'), 'a')}</div>`
+      + pronto.slice(0, 8).map((t, i, L) => linea(esc(t.titulo), `${esc(t.persona)} · ${dia(t.vence)}`, '', i === L.length - 1)).join('')) : '',
+    cerradas.length ? tarjeta(`<div style="margin-bottom:4px">${tag(plural(cerradas.length, 'cerrada ayer', 'cerradas ayer'), 'g')}</div>`
+      + cerradas.map((t, i, L) => linea(esc(t.titulo), `${esc(t.persona)}${t.nota ? ` · ${esc(String(t.nota).slice(0, 160))}` : ''}`, '', i === L.length - 1)).join(''), 'g') : '',
+  ].filter(Boolean).join('') || tarjeta(p('Nada vencido ni cerrado ayer.'));
 
   // ---- Yesterday's orders (before tax: totals carry IEPS and IVA, removed with the same factor as the app) ----
-  const ped = (m.ordenes || []).filter((o) => o.fecha === ayer);
-  const bloquePedidos = ped.length
-    ? tabla('', ped.map((o) => `<tr>${td(esc(o.cliente))}${td(esc(o.vendedor), 'color:' + C.mute)}${td(peso(o.total / 1.4674), 'text-align:right')}</tr>`))
-      + `<p style="margin:6px 0;font-size:13px;color:${C.mute}">Total antes de impuestos: <b style="color:${C.ink}">${peso(ped.reduce((t, o) => t + o.total, 0) / 1.4674)}</b></p>`
-    : `<p style="margin:6px 0;color:${C.mute}">Sin pedidos ayer.</p>`;
+  const ped = (m.ordenes || []).filter((o) => o.fecha === ayer), totalPed = ped.reduce((t, o) => t + o.total, 0) / 1.4674;
+  const bloquePedidos = tarjeta(ped.length
+    ? ped.map((o) => linea(esc(o.cliente), esc(o.vendedor), peso(o.total / 1.4674))).join('') + linea('Total antes de impuestos', '', peso(totalPed), true)
+    : p('Sin pedidos ayer.'));
+
+  // ---- Needs attention: who is not up to date and what is late, on top ----
+  const fuera = filas.filter((f) => !f.ok);
+  const atencion = fuera.length || vencidas.length
+    ? tarjeta(fuera.map((f, i) => linea(`${esc(f.p)}: CRM no al día`, f.razones.map(esc).join(' · '), '', i === fuera.length - 1 && !vencidas.length)).join('')
+      + (vencidas.length ? linea(plural(vencidas.length, 'tarea vencida', 'tareas vencidas'), GENTE.map((p_) => [p_, vencidas.filter((t) => t.persona === p_).length]).filter(([, n]) => n).map(([p_, n]) => `${esc(p_)} ${n}`).join(' · '), '', true) : ''), 'r')
+    : tarjeta(p('Todo al día: nadie se atrasó con el CRM y no hay tareas vencidas.', 'tinta'), 'g');
 
   const titulo = `Spark · ${dia(hoy)}`;
   const asunto = `${titulo}${avisos ? ` · ${plural(avisos, 'aviso', 'avisos')}` : ''}`;
-  const html = `<!doctype html><html><body style="margin:0;background:#fff">
-<div style="max-width:620px;margin:0 auto;padding:18px 16px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:${C.ink};line-height:1.45">
-<h1 style="font-size:19px;margin:0 0 2px">Resumen del CRM</h1>
-<p style="margin:0 0 6px;color:${C.mute};font-size:13px">${esc(dia(hoy))} · actividad de ayer (${esc(dia(ayer))})${semanaNueva ? ' · hoy a las 9 pm cierra la semana pasada' : ''}</p>
-${h2(semanaNueva ? 'El equipo: semana que cierra hoy' : 'El equipo esta semana')}
-${tablaGente}
-<p style="margin:6px 0;font-size:12px;color:${C.mute}">Meta: 6 contactos por día hábil (30 por semana). "CRM al día" es la regla semanal: cada semana que no queda al día el lunes a las 9 pm descuenta 5% de la comisión del mes.</p>
-${h2('Contactos de ayer')}
-${contactosAyer || `<p style="margin:6px 0;color:${C.mute}">Nadie registró contactos ayer.</p>`}
-${contactosAyer && sinNada.length ? `<p style="margin:8px 0;font-size:13px">${tag('Sin contactos ayer', 'warn')} ${sinNada.map(esc).join(', ')}</p>` : ''}
-${h2('Tareas')}
-${bloqueTareas}
-${h2('Pedidos de ayer')}
-${bloquePedidos}
-<p style="margin:26px 0 0;font-size:13px"><a href="${esc(url)}" style="color:#0969da">Abrir Spark</a></p>
-</div></body></html>`;
+  const nAyer = filas.reduce((t, f) => t + f.ay.length, 0);
+  const html = sobre({
+    titulo: DIAL(hoy), kicker: 'Resumen del CRM', sub: `Lo que pasó ayer, ${e2(dia(ayer))}.${semanaNueva ? ' Hoy a las 9 pm cierra la semana pasada.' : ''}`,
+    preheader: `${plural(nAyer, 'contacto', 'contactos')} ayer · ${ped.length ? `${plural(ped.length, 'pedido', 'pedidos')} por ${peso(totalPed)}` : 'sin pedidos'} · ${avisos ? plural(avisos, 'aviso', 'avisos') : 'todo al día'}`,
+    filas: [['Contactos de ayer', String(nAyer), filas.map((f) => `${f.p} ${f.ay.length}`).join(' · '), nAyer ? null : 'a'],
+      ['Pedidos de ayer', peso(totalPed), ped.length ? `${plural(ped.length, 'pedido', 'pedidos')}, antes de impuestos.` : 'Ningún pedido.', null],
+      ['Avisos', String(avisos), avisos ? 'Abajo, en "Necesita atención".' : 'Nada que atender.', avisos ? 'r' : 'g']],
+    cuerpo: seccion('Necesita atención') + atencion
+      + seccion(semanaNueva ? 'El equipo: la semana que cierra hoy' : 'El equipo esta semana', 'Meta: 30 por semana') + equipo
+      + seccion('Contactos de ayer', plural(nAyer, 'contacto', 'contactos')) + (contactosAyer || tarjeta(p('Nadie registró contactos ayer.')))
+      + (contactosAyer && sinNada.length ? tarjeta(p(`Sin contactos ayer: ${sinNada.map(esc).join(', ')}.`, 'tinta'), 'a') : '')
+      + seccion('Tareas') + bloqueTareas + seccion('Pedidos de ayer') + bloquePedidos,
+    boton: ['Abrir Spark', url],
+    pie: 'Meta: 6 contactos por día hábil (30 por semana). "CRM al día" es la regla semanal: cada semana que no queda al día el lunes a las 9 pm descuenta 5% de la comisión del mes.<br>Te llega a ti porque estás en Dirección.',
+  });
   return { asunto, html, avisos };
 }

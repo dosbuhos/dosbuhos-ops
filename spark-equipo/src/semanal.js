@@ -9,9 +9,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const dia = (d) => { const t = new Date(d + 'T12:00:00Z'); return `${t.getUTCDate()} ${MESES[t.getUTCMonth()]}`; };
 const peso = (n) => '$' + Math.round(n).toLocaleString('en-US');
-const C = { ink: '#1c1a18', mute: '#6b6459', line: '#dcd6c8', ok: '#2a6a3c', warn: '#855600', bad: '#a3301e', bg: '#f6f4ee', band: '#444340' };
-const tag = (t, k) => `<span style="display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;color:${C[k]};background:#fff;border:1px solid ${C.line}">${esc(t)}</span>`;
-const h2 = (t) => `<h2 style="font-size:16px;margin:26px 0 8px;color:${C.ink}">${esc(t)}</h2>`;
+import { esc as e2, sobre, seccion, tarjeta, linea, tag, barra, p } from './correo.js';
+const plural = (n, uno, varios) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
 
 const SISTEMA = `Eres el director comercial de Bodega Dos Búhos (vino orgánico de San Miguel de Allende; vende a restaurantes, hoteles, tiendas y distribuidores). Te paso los contactos que el equipo registró en el CRM durante una semana, las tareas que cerraron con su nota y los pedidos. Prepara los puntos para la junta semanal del lunes con Dirección.
 
@@ -51,29 +50,42 @@ export function resumenSemanal({ m, tareas = [], congeladas = [], calidad = [], 
   });
   const ped = (m.ordenes || []).filter((o) => enSem(o.fecha)), pedAnt = (m.ordenes || []).filter((o) => o.fecha >= prev && o.fecha < lunes);
   const tot = (L) => L.reduce((t, o) => t + o.total, 0) / 1.4674;
-  const fila = (f) => `<tr>
-    <td style="padding:8px;border-top:1px solid ${C.line};vertical-align:top"><b>${esc(f.p)}</b><div style="font-size:12px;color:${C.mute}">${f.cuentas} cuentas tocadas</div></td>
-    <td style="padding:8px;border-top:1px solid ${C.line};vertical-align:top;text-align:right">${f.n} <span style="color:${C.mute}">de ${f.meta}</span><div>${tag(Math.round(f.n / (f.meta || 30) * 100) + '%', f.n >= f.meta ? 'ok' : f.n >= f.meta / 2 ? 'warn' : 'bad')}</div></td>
-    <td style="padding:8px;border-top:1px solid ${C.line};vertical-align:top;text-align:right">${f.capa} <span style="color:${C.mute}">de 2 al mes</span></td>
-    <td style="padding:8px;border-top:1px solid ${C.line};vertical-align:top">${f.v ? (f.v.al_dia ? tag('Al día', 'ok') : tag('No al día: 5%', 'bad') + `<div style="font-size:12px;color:${C.mute};margin-top:3px">${f.v.razones.map(esc).join('<br>')}</div>`) : `<span style="color:${C.mute}">Sin congelar</span>`}</td>
-    <td style="padding:8px;border-top:1px solid ${C.line};vertical-align:top">${f.q ? `<b>${f.q.ajuste ?? f.q.puntos}</b> <span style="color:${C.mute}">de 100</span><div style="font-size:12px;color:${C.mute};margin-top:3px">${(f.q.razones || []).map(esc).join('<br>')}</div>` : `<span style="color:${C.mute}">Sin calificar</span>`}</td></tr>`;
-  const tareasHtml = filas.filter((f) => f.hechas.length || f.tarde.length).map((f) => `<p style="margin:12px 0 4px"><b>${esc(f.p)}</b> · ${f.hechas.length} cerradas · ${f.tarde.length} vencidas</p>
-    <ul style="margin:0;padding-left:18px;font-size:13px">${f.hechas.slice(0, 8).map((t) => `<li style="margin:2px 0">${esc(t.titulo)}${t.nota ? ` · <span style="color:${C.mute}">${esc(String(t.nota).slice(0, 180))}</span>` : ''}</li>`).join('')}
-    ${f.tarde.slice(0, 6).map((t) => `<li style="margin:2px 0;color:${C.bad}">Vencida desde el ${dia(t.vence)}: ${esc(t.titulo)}</li>`).join('')}${f.tarde.length > 6 ? `<li style="color:${C.mute}">y ${f.tarde.length - 6} vencidas más</li>` : ''}</ul>`).join('') || `<p style="color:${C.mute}">Nadie cerró ni dejó vencer tareas.</p>`;
-  const junta = puntos.puntos.length ? `<ol style="margin:0;padding-left:20px">${puntos.puntos.map((x) => `<li style="margin:0 0 10px"><b>${esc(x.titulo)}</b>${x.cuenta ? ` <span style="color:${C.mute}">· ${esc(x.cuenta)}</span>` : ''}<div>${esc(x.accion)} <span style="color:${C.mute}">· ${esc(x.quien)}</span></div></li>`).join('')}</ol><p style="font-size:12px;color:${C.mute};margin:6px 0 0">Puntos elegidos por Claude de las notas del CRM; revísalos antes de la junta.</p>` : `<p style="color:${C.mute}">${esc(puntos.nota || 'Sin puntos esta semana.')}</p>`;
+  // ---- Each person: the weekly rule (frozen Monday 9 pm), contacts against the goal, capacitaciones, quality, tasks ----
+  const persona = (f) => tarjeta(
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-size:17px;font-weight:700">${esc(f.p)}<div style="font-size:13px;font-weight:400;color:#655f56">${f.cuentas} cuentas tocadas</div></td>`
+    + `<td align="right" style="vertical-align:top">${f.v ? (f.v.al_dia ? tag('Al día', 'g') : tag('No al día: 5%', 'r')) : tag('Sin congelar', 'n')}</td></tr></table>`
+    + (f.v && !f.v.al_dia ? `<div style="font-size:13.5px;line-height:19px;color:#a3301e;margin-top:6px">${f.v.razones.map(esc).join('<br>')}</div>` : '')
+    + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px"><tr><td style="font-size:14px;color:#655f56">Contactos</td><td align="right" style="font-size:15px;font-weight:700">${f.n} de ${f.meta}</td></tr></table>`
+    + `<div style="margin-top:6px">${barra(f.n / (f.meta || 30) * 100, f.n >= f.meta ? 'g' : f.n >= f.meta / 2 ? 'a' : 'r')}</div>`
+    + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px"><tr><td style="font-size:14px;color:#655f56">Calidad de las notas</td><td align="right" style="font-size:15px;font-weight:700">${f.q ? `${f.q.ajuste ?? f.q.puntos} de 100` : 'Sin calificar'}</td></tr></table>`
+    + (f.q ? `<div style="margin-top:6px">${barra(f.q.ajuste ?? f.q.puntos, 'v')}</div>${(f.q.razones || []).length ? `<div style="font-size:13.5px;line-height:19px;color:#655f56;margin-top:6px">${f.q.razones.map(esc).join('<br>')}</div>` : ''}` : '')
+    + linea('Capacitaciones', '', `${f.capa} de 2 al mes`) + linea('Tareas', '', `${plural(f.hechas.length, 'cerrada', 'cerradas')} · ${plural(f.tarde.length, 'vencida', 'vencidas')}`, true));
+  const tareasHtml = filas.filter((f) => f.hechas.length || f.tarde.length).map((f) => tarjeta(
+    `<div style="font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#655f56;margin-bottom:2px">${esc(f.p)} · ${f.hechas.length} cerradas · ${f.tarde.length} vencidas</div>`
+    + [...f.hechas.slice(0, 8).map((t) => [esc(t.titulo), t.nota ? esc(String(t.nota).slice(0, 180)) : 'Cerrada.', '']),
+       ...f.tarde.slice(0, 6).map((t) => [esc(t.titulo), `<span style="color:#a3301e">Vencida desde el ${dia(t.vence)}</span>`, ''])].map((x, i, L) => linea(x[0], x[1], x[2], i === L.length - 1)).join('')
+    + (f.tarde.length > 6 ? p(`y ${f.tarde.length - 6} vencidas más`, 'mute', 'margin-top:6px') : ''))).join('') || tarjeta(p('Nadie cerró ni dejó vencer tareas.'));
+  const junta = puntos.puntos.length
+    ? tarjeta(puntos.puntos.map((x, i, L) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>`
+      + `<td style="width:34px;vertical-align:top;padding:10px 0"><div style="width:26px;height:26px;border-radius:13px;background:#7a1f33;color:#fff;font-size:13px;font-weight:700;line-height:26px;text-align:center">${i + 1}</div></td>`
+      + `<td style="padding:10px 0;${i === L.length - 1 ? '' : 'border-bottom:1px solid #dcd6c8;'}vertical-align:top"><div style="font-size:15px;line-height:21px;font-weight:700">${esc(x.titulo)}${x.cuenta ? ` <span style="font-weight:400;color:#655f56">· ${esc(x.cuenta)}</span>` : ''}</div>`
+      + `<div style="font-size:14px;line-height:20px;margin-top:2px">${esc(x.accion)} <span style="color:#655f56">· ${esc(x.quien)}</span></div></td></tr></table>`).join('')
+      + p('Puntos elegidos por Claude de las notas del CRM; revísalos antes de la junta.', 'mute', 'margin-top:8px'))
+    : tarjeta(p(esc(puntos.nota || 'Sin puntos esta semana.')));
+  const tw = tot(ped), ta = tot(pedAnt), cambio = ta ? Math.round((tw - ta) / ta * 100) : null;
+  const pedidos = tarjeta(ped.length ? ped.map((o) => linea(esc(o.cliente), esc(o.vendedor), peso(o.total / 1.4674))).join('') + linea('Total antes de impuestos', `La semana anterior: ${peso(ta)}`, peso(tw), true) : p('Sin pedidos en la semana.'));
+  const alDia = congeladas.filter((v) => v.semana === lunes && v.al_dia).length, conVeredicto = congeladas.filter((v) => v.semana === lunes).length;
   const asunto = `Spark · semana del ${dia(lunes)} al ${dia(dom)} · para la junta`;
-  const html = `<!doctype html><html><body style="margin:0;background:${C.bg}">
-<div style="max-width:680px;margin:0 auto;padding:0 0 24px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:${C.ink};line-height:1.45">
-<div style="background:${C.band};color:#f1ecdf;padding:18px 18px 16px"><div style="font-size:13px;color:#c9c4b7">Resumen de la semana para la junta</div>
-<h1 style="font-size:22px;margin:2px 0 8px">Semana del ${dia(lunes)} al ${dia(dom)}</h1>
-<div style="font-size:14px">${C_.length} contactos del equipo · ${ped.length} pedidos por ${peso(tot(ped))} antes de impuestos <span style="color:#c9c4b7">(semana anterior ${peso(tot(pedAnt))})</span></div></div>
-<div style="padding:0 16px">
-${h2('Para la junta')}${junta}
-${h2('Cada persona')}
-<table style="border-collapse:collapse;width:100%;font-size:14px"><tr style="font-size:12px;color:${C.mute};text-align:left"><th style="padding:6px 8px"></th><th style="padding:6px 8px;text-align:right">Contactos</th><th style="padding:6px 8px;text-align:right">Capacitaciones</th><th style="padding:6px 8px">Regla semanal</th><th style="padding:6px 8px">Calidad</th></tr>${filas.map(fila).join('')}</table>
-${h2('Tareas')}${tareasHtml}
-${h2('Pedidos de la semana')}${ped.length ? `<table style="border-collapse:collapse;width:100%;font-size:13px">${ped.map((o) => `<tr><td style="padding:5px 8px;border-top:1px solid ${C.line}">${esc(o.cliente)}</td><td style="padding:5px 8px;border-top:1px solid ${C.line};color:${C.mute}">${esc(o.vendedor)}</td><td style="padding:5px 8px;border-top:1px solid ${C.line};text-align:right">${peso(o.total / 1.4674)}</td></tr>`).join('')}</table>` : `<p style="color:${C.mute}">Sin pedidos.</p>`}
-<p style="margin:26px 0 0;font-size:13px"><a href="${esc(url)}/#lunes" style="color:#0b5cad">Abrir la Revisión del lunes en Spark</a></p>
-</div></div></body></html>`;
+  const html = sobre({
+    titulo: `Semana del ${dia(lunes)} al ${dia(dom)}`, kicker: 'Resumen de la semana para la junta', sub: 'Lo que el equipo hizo, cómo quedó cada uno y lo que hay que decidir.',
+    preheader: `${C_.length} contactos · ${ped.length} pedidos por ${peso(tw)} · ${puntos.puntos.length ? plural(puntos.puntos.length, 'punto', 'puntos') + ' para la junta' : 'sin puntos'}`,
+    filas: [['Contactos del equipo', String(C_.length), `Meta: ${30 * filas.length} en la semana.`, C_.length >= 30 * filas.length ? 'g' : null],
+      ['Pedidos de la semana', peso(tw), `${plural(ped.length, 'pedido', 'pedidos')} antes de impuestos.${cambio != null ? ` La semana anterior: ${peso(ta)} (${cambio >= 0 ? '+' : ''}${cambio}%).` : ''}`, null],
+      ['CRM al día', conVeredicto ? `${alDia} de ${conVeredicto}` : '—', 'Quién quedó al día el lunes a las 9 pm.', conVeredicto && alDia < conVeredicto ? 'r' : conVeredicto ? 'g' : null]],
+    cuerpo: seccion('Para la junta', puntos.puntos.length ? plural(puntos.puntos.length, 'punto', 'puntos') : '') + junta
+      + seccion('Cada persona') + filas.map(persona).join('') + seccion('Tareas') + tareasHtml + seccion('Pedidos de la semana') + pedidos,
+    boton: ['Abrir la Revisión del lunes', 'https://apps.dosbuhos.com/spark/n/#/plan/lunes'],
+    pie: 'Contactos: meta de 30 por semana. "No al día" descuenta 5% de la comisión del mes por cada semana. La calidad la califica Claude de las notas de la semana y Dirección la puede corregir.<br>Te llega a ti porque estás en Dirección.',
+  });
   return { asunto, html };
 }
