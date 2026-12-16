@@ -119,6 +119,8 @@ async function pintaViva(v, desdeArriba) {
   // than the window (app.css: .pegada). Drawn again on the same address, it stays where it was read to.
   if (!tel && v.ficha) { const a = app.querySelector('.marco aside'); if (a) { a.parentElement.classList.add('pegada'); a.parentElement.scrollTop = sy; } }
   if (F) despuesForma(app, F);
+  // a strip of page tabs wider than the phone (large system text) scrolls by itself so the active tab is in view
+  for (const n of app.querySelectorAll('nav.pestanas')) { const c = n.querySelector('[aria-current="page"]'); if (c && n.scrollWidth > n.clientWidth) n.scrollLeft = Math.max(0, c.offsetLeft - n.offsetLeft - 16); }
   if (desdeArriba) scrollTo(0, 0);
   const res = document.getElementById('res');
   if (res && est.foco) { res.focus(); est.foco = false; }
@@ -162,6 +164,12 @@ async function toca(e) {
   if (a) e.preventDefault();
   if (e.target.closest('.fila')) fijaRol = true;
   if (!enMarco || !actual) return;
+  // the one filter control of a phone screen (kit: fl.p_chips): it opens its sheet; the veil or the cross closes it; a choice
+  // closes it and goes on to the screen, which reads it as before
+  const abreFiltro = e.target.closest('[data-filtro-abre]'), hojaF = e.target.closest('[data-filtro-hoja]');
+  if (abreFiltro) { const h = abreFiltro.parentElement.querySelector('[data-filtro-hoja]'); if (h) h.style.display = 'flex'; return; }
+  if (hojaF && (e.target === hojaF || e.target.closest('[data-filtro-cierra]'))) { hojaF.style.display = 'none'; return; }
+  if (hojaF) hojaF.style.display = 'none';
   const yo = { ...actual, rol }, lleva = e.target.closest('[data-ir]'), enMenu = !!(viva && est.forma && est.forma.def.menu);
   if (lleva) { e.preventDefault(); return va(lleva.dataset.ir, null, enMenu); }      // from the Registrar menu the next step takes its place: back skips the menu
   // an open form takes the taps on it: a choice, its calendar, save, close. A tap outside the Registrar menu closes it.
@@ -192,7 +200,7 @@ async function toca(e) {
   // the magnifier of the top bar: the Directorio's search, which finds an account, a person, a phone or a city
   if ((etiqueta === 'Buscar cuenta' || etiqueta === 'Buscar cuenta o material') && viva) { buscar = true; if (location.hash === '#/cuentas/directorio') { pinta(); } else location.hash = '#/cuentas/directorio'; return; }
   if (etiqueta === 'Registrar' || (b.closest('header') && texto === 'Registrar')) return viva ? abreF('registrar') : ir(aHoja(MARCOS, yo, 'Registrar'));
-  if (b.closest('[role="dialog"]')) return ir(enHoja(MARCOS, yo, texto), true);
+  if (b.closest('[role="dialog"]') && !b.closest('[data-filtro-hoja]')) return ir(enHoja(MARCOS, yo, texto), true);      // a filter's sheet is the page's own choice
   if (b.closest('nav')) return ir(aPestana(MARCOS, yo, texto));
   if (b.tagName === 'BUTTON' && !b.hasAttribute('aria-pressed') && b.parentElement.querySelector(':scope > [aria-pressed="true"]')) return ir(aEleccion(MARCOS, yo, texto));
 }

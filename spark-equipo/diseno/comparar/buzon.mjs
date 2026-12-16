@@ -3,6 +3,7 @@
 //   DATOS=modelo SERVIR=1 node app.mjs  and  DATOS=modelo:rep SERVIR=1 node app.mjs,  then  node buzon.mjs <address of the first> <address of the second>
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 const [dir, rep] = process.argv.slice(2), nav = await pw.chromium.launch(), fallos = [], debe = (ok, que) => { if (!ok) fallos.push(que); };
+await (await import('./filtro.mjs')).parche(nav);
 const abre = async (base, ancho) => { const p = await nav.newPage({ viewport: { width: ancho, height: 900 } }); p.on('pageerror', (e) => fallos.push('error: ' + String(e).slice(0, 200))); await p.goto(`${base}#/buzon`); await p.waitForSelector('.marco'); await p.waitForTimeout(300); return p; };
 const hash = (p) => p.evaluate(() => location.hash), txt = (p, sel) => p.locator(sel).first().innerText(), w = (p) => p.waitForTimeout(350);
 { const p = await abre(dir, 1366);

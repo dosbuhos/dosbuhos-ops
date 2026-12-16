@@ -3,6 +3,7 @@
 //   DATOS=modelo SERVIR=1 node app.mjs   and   DATOS=modelo:rep SERVIR=1 node app.mjs      then      node directorio.mjs <Dirección's address> <the rep's address>
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 const [dir, rep] = process.argv.slice(2), nav = await pw.chromium.launch(), fallos = [], debe = (ok, que) => { if (!ok) fallos.push(que); };
+await (await import('./filtro.mjs')).parche(nav);
 // WhatsApp is not reached from here: the window a survey opens gets a stand-in page, and its address says what was sent
 const abre = async (base, ruta, ancho) => { const p = await nav.newPage({ viewport: { width: ancho, height: 900 } }); p.on('pageerror', (e) => fallos.push('error: ' + String(e).slice(0, 200))); p.setDefaultTimeout(6000);
   await p.context().route(/wa\.me/, (r) => r.fulfill({ contentType: 'text/html', body: 'wa' })); await p.goto(`${base}#/inicio`); await p.waitForSelector('.marco'); await p.goto(`${base}${ruta}`); await p.waitForTimeout(400); return p; };

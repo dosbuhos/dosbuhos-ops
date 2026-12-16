@@ -4,6 +4,7 @@
 //   DATOS=modelo SERVIR=1 node app.mjs      (prints the address)      then      node paseo.mjs <that address>
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 const base = process.argv[2], nav = await pw.chromium.launch(), fallos = [];
+await (await import('./filtro.mjs')).parche(nav);
 async function paseo(ancho, pasos) {
   const pag = await nav.newPage({ viewport: { width: ancho, height: 900 } }); pag.on('pageerror', (e) => fallos.push('error: ' + String(e).slice(0, 200)));
   await pag.goto(base); await pag.waitForFunction(() => location.hash.length > 2 && document.documentElement.dataset.listo === location.hash && document.querySelector('.marco'));

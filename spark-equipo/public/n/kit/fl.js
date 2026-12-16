@@ -73,11 +73,11 @@ export function p_title(text, kicker = '', right = '', size = 27) {
 
 export function p_tabs(items, active) {
   const out = items.map((t) => `<button type="button" ${(t === active) ? 'aria-current="page" ' : ''}`
-    + `style="min-height: 44px; min-width: 44px; padding: 0 1px; border: 0; border-bottom: 3px solid ${(t === active) ? BANDTXT : 'transparent'}`
+    + `style="flex: none; min-height: 44px; min-width: 44px; padding: 0 1px; border: 0; border-bottom: 3px solid ${(t === active) ? BANDTXT : 'transparent'}`
     + `; background: transparent; color: ${(t === active) ? BANDTXT : '#b9b2a4'}; font-weight: ${(t === active) ? 700 : 550}`
     + `; font-size: 14.5px; font-variation-settings: 'wdth' 88; white-space: nowrap;">${t}</button>`).join('');
-  return `<div><nav style="display: flex; justify-content: ${(items.length > 3) ? 'space-between' : 'flex-start'}; gap: ${(items.length > 3) ? 8 : 20}px;">`
-    + `${out}</nav><div style="border-top: 1px solid ${BR};"></div></div>`;
+  return `<div><nav class="pestanas" style="display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;">${out}`
+    + `</nav><div style="border-top: 1px solid ${BR};"></div></div>`;
 }
 
 export function p_stats(rows, flush = true) {
@@ -147,12 +147,36 @@ export function p_check(t, sub, due, k = 'n', p = 'Normal', tags = '', line = tr
 }
 
 export function p_chips(items, active, pad = '14px 16px 2px') {
-  const out = items.map(([l, n, c]) => `<button type="button" ${(l === active) ? 'aria-pressed="true" ' : ''}`
-    + `style="min-height: 44px; padding: 0 9px; flex: 1 1 auto; justify-content: center; border-radius: 10px; border: 1px solid `
-    + `${(l === active) ? INK : '#c9c2b2'}; background: ${(l === active) ? INK : 'transparent'}; color: ${(l === active) ? '#f6f4ee' : INK}`
-    + `; font-weight: 650; font-size: 14.5px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;">${l}`
-    + `<span class="num" style="font-size: 13px; font-weight: 700; color: ${(l === active) ? '#f6f4ee' : c};">${n}</span></button>`).join('');
-  return `<div style="display: flex; flex-wrap: wrap; gap: 6px; padding: ${pad};">${out}</div>`;
+  let c, cc, cn, cur, l, n, quien;
+  cur = items[0][0];
+  cn = items[0][1];
+  cc = items[0][2];
+  quien = false;
+  for ([l, n, c] of items) {
+    if (l === active) {
+      cur = l;
+      cn = n;
+      cc = c;
+    }
+    if (['Equipo', 'José Luis', 'Carlos', 'Daniel'].includes(l)) {
+      quien = true;
+    }
+  }
+  const cap = quien ? 'Persona' : 'Mostrar';
+  const opts = items.map(([l, n, c]) => `<button type="button" ${(l === active) ? 'aria-pressed="true" ' : ''}`
+    + `style="width: 100%; min-height: 52px; display: flex; align-items: center; gap: 10px; border: 0; border-bottom: 1px solid ${RULE}`
+    + `; background: transparent; color: ${INK}; font-size: 16px; font-weight: ${(l === active) ? 700 : 550}`
+    + `; text-align: left; padding: 0 2px;"><span style="flex: 1;">${l}</span><span class="num" style="font-size: 14px; font-weight: 700; color: ${c};">${n}`
+    + `</span><span style="width: 20px; display: inline-flex;">${(l === active) ? ic('check', 18) : ''}</span></button>`).join('');
+  const hoja = `<div data-filtro-hoja style="display: none; position: fixed; inset: 0; z-index: 60; background: rgba(28,26,24,.45); align-items: flex-end;"><div role="dialog" aria-label="`
+    + `${cap}" style="width: 100%; max-height: 80vh; overflow: auto; background: ${GROUND}`
+    + `; border-radius: 18px 18px 0 0; padding: 6px 16px 28px;"><div style="display: flex; align-items: center; justify-content: space-between; min-height: 52px;"><p style="font-size: 18px; font-weight: 700;">`
+    + `${cap}</p><button type="button" data-filtro-cierra aria-label="Cerrar" style="width: 44px; height: 44px; border: 0; background: transparent; color: `
+    + `${INK}; display: grid; place-items: center;">${ic('x', 20)}</button></div><div>${opts}</div></div></div>`;
+  const abre = `<button type="button" data-filtro-abre aria-haspopup="dialog" style="width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #c9c2b2; border-radius: 10px; background: transparent; color: `
+    + `${INK}; font-size: 15px; text-align: left;"><span style="color: ${MUTED};">${cap}:</span><b style="font-weight: 650;">${cur}`
+    + `</b><span class="num" style="font-size: 13px; font-weight: 700; color: ${cc};">${cn}</span><span style="flex: 1;"></span>${ic('down', 18)}</button>`;
+  return `<div data-filtro style="padding: ${pad};">${abre}${hoja}</div>`;
 }
 
 export function p_hint(t) {

@@ -116,12 +116,13 @@ def p_title(text, kicker='', right='', size=27):
 
 
 def p_tabs(items, active):
-    # Page tabs on the phone: all of them fit in 390, in the narrower cut of the same typeface. Nothing scrolls sideways.
+    # Page tabs on the phone. With large system text they do not fit 360 px: the strip scrolls sideways on its own (the
+    # page never does), each tab keeps its width and never runs into the next. The shell brings the active one into view.
     out = ''.join(
-        f'<button type="button" {"aria-current=\"page\" " if t == active else ""}style="min-height: 44px; min-width: 44px; padding: 0 1px; border: 0; '
+        f'<button type="button" {"aria-current=\"page\" " if t == active else ""}style="flex: none; min-height: 44px; min-width: 44px; padding: 0 1px; border: 0; '
         f'border-bottom: 3px solid {BANDTXT if t == active else "transparent"}; background: transparent; color: {BANDTXT if t == active else "#b9b2a4"}; '
         f'font-weight: {700 if t == active else 550}; font-size: 14.5px; font-variation-settings: \'wdth\' 88; white-space: nowrap;">{t}</button>' for t in items)
-    return (f'<div><nav style="display: flex; justify-content: {"space-between" if len(items) > 3 else "flex-start"}; gap: {8 if len(items) > 3 else 20}px;">{out}</nav>'
+    return (f'<div><nav class="pestanas" style="display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;">{out}</nav>'
             f'<div style="border-top: 1px solid {BR};"></div></div>')
 
 
@@ -196,15 +197,32 @@ def p_check(t, sub, due, k='n', p='Normal', tags='', line=True, rule=RULE, key='
 
 
 def p_chips(items, active, pad='14px 16px 2px'):
-    # items: (label, count, colour of the count)
-    out = ''.join(
-        f'<button type="button" {"aria-pressed=\"true\" " if l == active else ""}style="min-height: 44px; padding: 0 9px; flex: 1 1 auto; '
-        f'justify-content: center; border-radius: 10px; border: 1px solid {INK if l == active else "#c9c2b2"}; '
-        f'background: {INK if l == active else "transparent"}; color: {"#f6f4ee" if l == active else INK}; font-weight: 650; font-size: 14.5px; '
-        f'white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;">{l}'
-        f'<span class="num" style="font-size: 13px; font-weight: 700; color: {"#f6f4ee" if l == active else c};">{n}</span></button>'
+    # items: (label, count, colour of the count). One control, "Mostrar: <the chosen one> <its count>", that opens a sheet
+    # with every choice (UX.md §7: filters behind one control, no rows of buttons). The choices keep their text and the
+    # pressed one, so a screen reads a tap on them as it did on the old row of chips. The shell opens and closes the sheet.
+    cur = items[0][0]; cn = items[0][1]; cc = items[0][2]; quien = False
+    for l, n, c in items:
+        if l == active:
+            cur = l; cn = n; cc = c
+        if l in ('Equipo', 'José Luis', 'Carlos', 'Daniel'):
+            quien = True
+    cap = 'Persona' if quien else 'Mostrar'
+    opts = ''.join(
+        f'<button type="button" {"aria-pressed=\"true\" " if l == active else ""}style="width: 100%; min-height: 52px; display: flex; align-items: center; gap: 10px; '
+        f'border: 0; border-bottom: 1px solid {RULE}; background: transparent; color: {INK}; font-size: 16px; font-weight: {700 if l == active else 550}; text-align: left; padding: 0 2px;">'
+        f'<span style="flex: 1;">{l}</span><span class="num" style="font-size: 14px; font-weight: 700; color: {c};">{n}</span>'
+        f'<span style="width: 20px; display: inline-flex;">{ic("check", 18) if l == active else ""}</span></button>'
         for l, n, c in items)
-    return f'<div style="display: flex; flex-wrap: wrap; gap: 6px; padding: {pad};">{out}</div>'
+    hoja = (f'<div data-filtro-hoja style="display: none; position: fixed; inset: 0; z-index: 60; background: rgba(28,26,24,.45); align-items: flex-end;">'
+            f'<div role="dialog" aria-label="{cap}" style="width: 100%; max-height: 80vh; overflow: auto; background: {GROUND}; border-radius: 18px 18px 0 0; padding: 6px 16px 28px;">'
+            f'<div style="display: flex; align-items: center; justify-content: space-between; min-height: 52px;"><p style="font-size: 18px; font-weight: 700;">{cap}</p>'
+            f'<button type="button" data-filtro-cierra aria-label="Cerrar" style="width: 44px; height: 44px; border: 0; background: transparent; color: {INK}; display: grid; place-items: center;">{ic("x", 20)}</button></div>'
+            f'<div>{opts}</div></div></div>')
+    abre = (f'<button type="button" data-filtro-abre aria-haspopup="dialog" style="width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 12px; '
+            f'border: 1px solid #c9c2b2; border-radius: 10px; background: transparent; color: {INK}; font-size: 15px; text-align: left;">'
+            f'<span style="color: {MUTED};">{cap}:</span><b style="font-weight: 650;">{cur}</b><span class="num" style="font-size: 13px; font-weight: 700; color: {cc};">{cn}</span>'
+            f'<span style="flex: 1;"></span>{ic("down", 18)}</button>')
+    return f'<div data-filtro style="padding: {pad};">{abre}{hoja}</div>'
 
 
 def p_hint(t):

@@ -45,7 +45,7 @@ def lugar(html, tipo, nombre):
     tabs = next((n for n in s.select('nav') if n is not nav and n.select('button')), None)
     en = tabs.select_one('[aria-current="page"]') if tabs else None
     nombres = [sin_cuenta(b.get_text(' ', strip=True)) for b in tabs.select('button')] if tabs else []
-    h1 = s.select_one('h1'); hoja = s.select_one('[role="dialog"]')
+    h1 = s.select_one('h1'); hoja = next((x for x in s.select('[role="dialog"]') if not x.find_parent(attrs={'data-filtro-hoja': True})), None)      # a filter's own sheet is not the frame being a sheet
     seccion = act.get_text(strip=True) if act else None
     if not seccion and not hoja:      # the phone pages under "Más" light no item of the bar: their tabs or title say where they are
         seccion = ('Prospectos' if 'Leads entrantes' in nombres else 'Plan' if 'Eventos' in nombres

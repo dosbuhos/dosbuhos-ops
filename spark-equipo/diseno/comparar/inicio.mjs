@@ -2,6 +2,7 @@
 //   DATOS=modelo SERVIR=1 node app.mjs  and  DATOS=modelo:rep SERVIR=1 node app.mjs,  then  node inicio.mjs <address of the first> <address of the second>
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 const [dir, rep] = process.argv.slice(2), nav = await pw.chromium.launch(), fallos = [], debe = (ok, que) => { if (!ok) fallos.push(que); };
+await (await import('./filtro.mjs')).parche(nav);
 const abre = async (base, ancho) => { const p = await nav.newPage({ viewport: { width: ancho, height: 900 } }); p.on('pageerror', (e) => fallos.push('error: ' + String(e).slice(0, 200))); await p.goto(`${base}#/`); await p.waitForSelector('.marco'); await p.waitForTimeout(200); return p; };
 const hash = (p) => p.evaluate(() => location.hash), txt = (p, sel) => p.locator(sel).first().innerText(), espera = (p) => p.waitForTimeout(250);
 const equipo = (p) => p.locator('main table').last();      // the team table (Lo que pediste comes first)

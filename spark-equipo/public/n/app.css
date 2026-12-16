@@ -37,3 +37,6 @@ html.vista.tel #busca-dir::placeholder { color: #f1ecdf; opacity: 1; }
 .fila { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 0; border-bottom: 1px solid #dcd6c8; color: #1c1a18; text-decoration: none; font-weight: 650; font-size: 15.5px; line-height: 1.3; }
 .fila:hover { color: #7a1f33; }
 .fila span { flex: 1; min-width: 0; }
+
+/* Page tabs on the phone scroll sideways when they do not fit (kit: fl.p_tabs); no scrollbar under them. */
+nav.pestanas::-webkit-scrollbar { display: none; }

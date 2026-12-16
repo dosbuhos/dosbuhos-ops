@@ -3,6 +3,7 @@
 //   DATOS=<file.json> SERVIR=1 node app.mjs      then      node tareas.mjs <that address>
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 const base = process.argv[2], nav = await pw.chromium.launch(), fallos = [], debe = (ok, que) => { if (!ok) fallos.push(que); };
+await (await import('./filtro.mjs')).parche(nav);
 const abre = async (ancho) => { const p = await nav.newPage({ viewport: { width: ancho, height: 900 } }); p.on('pageerror', (e) => fallos.push('error: ' + String(e).slice(0, 200))); await p.goto(`${base}#/tareas`); await p.waitForSelector('.marco'); return p; };
 const txt = (p, sel) => p.locator(sel).first().innerText();
 { const p = await abre(1366);

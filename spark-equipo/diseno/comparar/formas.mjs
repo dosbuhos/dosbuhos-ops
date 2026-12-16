@@ -3,6 +3,7 @@
 //   DATOS=modelo SERVIR=1 node app.mjs      then      node formas.mjs <that address>
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 const base = process.argv[2], nav = await pw.chromium.launch(), fallos = [], debe = (ok, que) => { if (!ok) fallos.push(que); };
+await (await import('./filtro.mjs')).parche(nav);
 const abre = async (ruta, ancho) => { const p = await nav.newPage({ viewport: { width: ancho, height: 900 } }); p.on('pageerror', (e) => fallos.push('error: ' + String(e).slice(0, 200))); await p.goto(`${base}${ruta}`); await p.waitForSelector('.marco'); await p.waitForTimeout(300); return p; };
 const hash = (p) => p.evaluate(() => location.hash), txt = (p, sel) => p.locator(sel).first().innerText(), w = (p) => p.waitForTimeout(350);
 const fecha = async (p, k, d) => { await p.locator(`[data-campo="${k}"] button`).click(); await p.locator(`[data-campo="${k}"] input[type="date"]`).evaluate((i, v) => { i.value = v; i.dispatchEvent(new Event('change')); }, d); await w(p); };
