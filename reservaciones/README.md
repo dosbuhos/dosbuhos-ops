@@ -139,6 +139,7 @@ minutes while it is open on the current week between 9:00 and 20:00 (any other t
 |---|---|
 | `GET /api/semana?d=YYYY-MM-DD` | The week that day falls in (Monday to Sunday): days, reservations, guests, estimates, day sales for those who may see them. Each day also carries `normal: { total, muestras }`, a usual day of that weekday (everyone who came, averaged over the counted days of the last three months), or null |
 | `GET /api/ventas?p=dia\|semana\|mes&d=YYYY-MM-DD` | Sales of that period. 403 for the Hub role viewer |
+| `GET /api/mes?m=YYYY-MM` | One month in detail for the redesign's Meses page: its days in whole weeks (who came, booked, usual walk-ins, a usual day), twelve months of restaurant guests with the same month a year earlier, the weeks ahead, a usual day by the hour, how people come and how far ahead they book. Counts only: no names, no money, every role (`src/mes.js`) |
 | `POST /api/sincronizar` | Read guests from Klaviyo now (admins) |
 | `GET /api/conversaciones?dias=7\|30\|90` | Graded conversations of that period, follow-up list, tags (everyone) |
 | `GET /api/conversacion?id=...` | One conversation with its transcript and grade |

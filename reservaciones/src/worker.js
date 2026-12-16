@@ -3,6 +3,7 @@
 //   GET  /api/semana?d=YYYY-MM-DD            the week that day falls in (Monday to Sunday)
 //   GET  /api/meses                         this month and the next five: booked, last year, promotion ideas
 //   GET  /api/calendario?mes=YYYY-MM         guests booked per day of that month and which days open (the date picker)
+//   GET  /api/mes?m=YYYY-MM                  one month in detail for the Meses page: counts of people and bookings, no names, no money
 //   GET  /api/ventas?p=dia|semana|mes&d=...  sales of that period (owners only)
 //   POST /api/sincronizar                    read guests, and each booking's request and notes, from Klaviyo now (admins)
 //   GET  /api/conversaciones?dias=7|30|90    the bots' conversations, graded, and the follow-up list (everyone in Pulso)
@@ -48,6 +49,7 @@ import { importar as importarResenas, analizarPendientes as analizarResenas, rep
 import { esFecha, fechaLocal, lunesDe } from './fechas.js';
 import { semana, calendario } from './manifiesto.js';
 import { proximosMeses } from './meses.js';
+import { mes as unMes } from './mes.js';
 import { ventas, PERIODOS } from './ventas.js';
 import { sincronizar } from './huespedes.js';
 import { sincronizarRegistros } from './registros.js';
@@ -92,6 +94,11 @@ async function api(request, env, ctx, url, yo) {
     return json(s);
   }
   if (M === 'GET' && p === '/meses') return json(await proximosMeses(env, hoy));
+  if (M === 'GET' && p === '/mes') {
+    const m = String(url.searchParams.get('m') || hoy.slice(0, 7));
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) return mal('Mes inválido');
+    return json(await unMes(env, yo, m, hoy, ahora));
+  }
   if (M === 'GET' && p === '/calendario') {
     const mes = String(url.searchParams.get('mes') || hoy.slice(0, 7));
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return mal('Mes inválido');

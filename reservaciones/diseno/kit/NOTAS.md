@@ -464,3 +464,42 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   pages / 900 screens; semanas-reales 192 / 288; otros-dias-reales 45 / 180; prueba; npm test 97; dry run 248.38 KiB;
   local Worker: /api/semana carries normal, the week page paints at 1440 and 390 with the marks and the comparisons.
   sw.js CACHE pulso-v15. NEXT: commit, push, live check, tell Eric; then Meses.
+- (15 Dec 19:20 Chicago / 16 Dec 01:20 UTC) SEMANA LIVE. Commit 7f67236 (rebased over Cava and spark-equipo commits), build
+  "reservaciones" success 01:12:38Z. Live check in Chrome (the Hub session there is "Tito Alba", admin: the bar's initial
+  is T, which also shows the typed E was wrong): /api/semana carries normal (Wed 47, Thu 56, Fri 52, Sat 76, Sun 101; six
+  samples each); #/reservas/semana paints v-reservas-semana, "Del 16 al 27 de diciembre", 10 rows, marks and "% que un día
+  normal" on every row, no badge on Mensajes, no console errors; the 8 panel buttons open Guest Center on their dates
+  (tomorrow's two have no phone); a row opens its day; Semana from a day returns; two weeks back ("Del 2 al 13 de
+  diciembre", personas atendidas) and ahead ("Del 30 de diciembre al 10 de enero"); Esta semana; Día. At 390 px (iframe):
+  v-tel-semana, no sideways scroll, a card opens its day, the arrow works. Service worker pulso-v15 took over.
+  Plan doc rev 25: status bullets say Semana is live, log row .24967. Task #107 is now Meses.
+  SEEN, NOT MINE: every push now gets a second "Workers Builds: dosbuhos-ops" check from Cloudflare account 07778dc6
+  (cabosari's empty default account), failing since Spark's cea33a2; the real account's build of that Worker succeeds.
+  Someone connected the repo to a Worker there. Told Eric; nothing changed by me.
+  NOT CHECKED: iPhone Safari/WebKit, dark mode, a host on the live site. OWED: status to Eric Wed 16 Dec 18:00 (scheduled).
+  NEXT: Meses (needs a month answer from the Worker: see task #107), then Ventas, Reseñas, Mensajes, CRM.
+- (16 Dec 02:10 UTC) MESES, STEP 1: THE MONTH'S ANSWER. New GET /api/mes?m=YYYY-MM (src/mes.js, test/mes.test.js; /api/meses
+  already exists for the old app's "próximos meses"). Counts only, no names, no money, every role. It gives: dias (whole
+  weeks around the month: vinieron {total, conReserva, sinReserva}, reservadas, reservas, noLlegaron, canceladas, and from
+  today on sinConfirmar, sinReservar, grupos; normal), anio (12 months of RESTAURANT guests: Wansoft's daily history +
+  Parrot's DINE_IN customers on trusted days; null when under 90% of the month's days are counted; antes = the same month
+  a year earlier), aLaFecha (this month until yesterday vs the same days a year earlier), ritmo (7 weeks ahead: people
+  booked; antes = null until the feed is a year old, Sep 2027), horas (a usual day per weekday by the hour, 8 weeks),
+  comoLlegan (people in the last 90 days or since 4 Nov: sinReserva, enLinea, telefono), anticipacion (bookings by days
+  ahead). gruposSinTelefono is exported from manifiesto.js. npm test 99.
+  REAL DATA, read as aggregates on 16 Dec: Wansoft guests per month Sep 2022 to 7 Aug 2026 (2025-12: 766; 2026-01..07:
+  834, 752, 922, 996, 935, 622, 872); Parrot from Aug 2026, guests trusted since 4 Nov (Nov: 1,052; Dec so far: 421);
+  so Aug, Sep and Oct 2026 have no count. OpenTable bookings start Sep 2026: nothing "a year ago" yet.
+  PLAN FOR THE KIT (not started): one input MES in datos-sabado.mjs = { mes, semanas (rows of day facts like SEMANAS),
+  reservas {total, noLlegaron, canceladas}, anio {base: 'todos' | 'restaurante', meses [[YYYY-MM, people|null, antes|null]]},
+  antes {modo: 'cierre' | 'fecha', valor, este}, ritmo [{desde, hasta, res, antes|null, nota?}], llegadas, comoLlegan
+  {dias, filas}, anticipacion }. Words by rule, the sample's included: "22 días de servicio en el mes. Van 13.", the hero
+  and its four facts, the three DICE sentences in src/mz-mes.mjs (the weak served week and the weeks ahead under a usual
+  week; pace against a year ago only with antes, then "De mediados de enero en adelante casi no hay reservaciones…" when
+  the weeks from one on hold under 10 people; the heaviest weekday and whether it runs low), the "A qué hora llegan"
+  sentence in u/r-pc.mjs (shares of the peak hour at 11:00 and 12:00), the windows ("últimos N días"), the note under
+  anticipación, the footers (which months of last year exist; which of this year have no count). Week notes by FESTIVOS
+  unless the input gives one; the sample gives 'Fin de año' in the table and 'Año Nuevo' in "Lo que viene". pilas() must
+  take a month with no count. Other months than the current one need their own wording (served month, month ahead).
+  Live differences to say on the page: the chart is restaurant guests ("Personas en el restaurante, doce meses"), the
+  comparison with last year is to date ("Diciembre de 2025, a estas alturas"), and no "hace un año" in Lo que viene.

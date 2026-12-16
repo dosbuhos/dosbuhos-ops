@@ -82,7 +82,7 @@ const GRUPOS_DIAS = 60;
  * Groups booked after `hasta` (up to GRUPOS_DIAS ahead) that are still unconfirmed and have no phone on file: the page
  * lists them once under "Por resolver" while there is time to find the number. The week on screen flags its own.
  */
-async function gruposSinTelefono(env, hasta, hoy) {
+export async function gruposSinTelefono(env, hasta, hoy) {
   const filas = await todos(env.GROWTH, `SELECT confirmation_id, service_date, scheduled_at, party_size FROM ot_reservations
     WHERE service_date > ? AND service_date <= ? AND status = 'created' AND IFNULL(origin, '') <> 'walk-in' AND party_size >= ? ORDER BY scheduled_at, confirmation_id`, hasta, sumarDias(hoy, GRUPOS_DIAS), GRUPO);
   if (!filas.length) return [];
