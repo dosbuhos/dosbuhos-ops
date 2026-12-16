@@ -29,6 +29,8 @@ export const leidoV = V.leido == null ? 'Parrot' : `Parrot, leído hace ${dura(V
 const DIA_DE = (f) => { const p = fecha(f); return `${SEM[p.w]} ${p.d}`; };
 /** Under the figure: "Sin IVA. Con IVA, $231,287." A week in course says through when it is counted, and what the
  *  checks still open hold, which the figure does not count yet. */
+/** What a report's header says of a week that is not over: "Semana en curso: va hasta hoy, viernes 11." */
+export const enCursoNota = !EN_CURSO ? '' : `Semana en curso${V.hoy ? `: va hasta hoy, ${DIA_DE(V.hoy)}` : ''}.`;
 export const heroeNota = [SIN_CUENTAS ? '' : `Sin IVA. Con IVA, ${pesos(V.conIva)}.`, EN_CURSO && V.hoy ? `Va hasta hoy, ${DIA_DE(V.hoy)}.` : '',
   V.abiertas && V.abiertas.cuentas ? `Hay ${V.abiertas.cuentas === 1 ? 'una cuenta abierta' : `${V.abiertas.cuentas} cuentas abiertas`} por ${pesos(V.abiertas.neto || 0)} más.` : ''].filter(Boolean).join(' ');
 
@@ -100,6 +102,19 @@ export const dicePuente = (() => { if (!hay(V.antes)) return ''; const d = V.net
     ? `${sujeto(top.n)} ${verbo(top, d > 0)} ${pesos(Math.abs(top.d))}${otro && Math.abs(otro.d) * 4 >= Math.abs(d) ? `; ${sujeto(otro.n).toLowerCase()} ${d > 0 ? (plural(otro.n) ? 'restaron' : 'restó') : plural(otro.n) ? 'compensaron' : 'compensó'} ${pesos(Math.abs(otro.d))}` : ''}.`
     : Math.abs(top.d) > Math.abs(d) / 2 ? `${sujeto(top.n)} ${d > 0 ? (plural(top.n) ? 'pusieron' : 'puso') : plural(top.n) ? 'explican' : 'explica'} más de la mitad.` : `Lo que más ${d > 0 ? 'subió' : 'bajó'}: ${sujeto(top.n).toLowerCase()}.`;
   return [`${d > 0 ? 'Subió' : 'Bajó'} ${pesos(Math.abs(d))}.`, quien].filter(Boolean).join(' '); })();
+/** Productos y vino, over the lines: "El restaurante hace más de la mitad de la venta. La tienda fue la línea que más
+ *  creció: 34%." */
+export const diceLineas = (() => { const ls = V.lineas.filter((l) => l.v > 0), tot = suma(ls, (l) => l.v); if (!tot) return '';
+  const mayor = ls.reduce((a, l) => (l.v > a.v ? l : a)), parte = mayor.v / tot;
+  const primera = parte > 0.5 ? `${sujeto(mayor.n)} ${plural(mayor.n) ? 'hacen' : 'hace'} más de la mitad de la venta.` : `${sujeto(mayor.n)} ${plural(mayor.n) ? 'son' : 'es'} la línea más grande: ${Math.round(parte * 100)}% de la venta.`;
+  const con = EN_CURSO ? [] : ls.filter((l) => hay(l.antes)).map((l) => ({ l, p: pc(l.v, l.antes) })), sube = con.filter((x) => x.p > 0).sort((a, b) => b.p - a.p)[0];
+  const segunda = !con.length ? '' : sube ? `${sujeto(sube.l.n)} ${plural(sube.l.n) ? 'fueron' : 'fue'} la línea que más creció: ${sube.p}%.` : con.length > 1 && con.every((x) => x.p < 0) ? `Ninguna línea creció contra ${W.antes}.` : '';
+  return [primera, segunda].filter(Boolean).join(' '); })();
+/** Under the product table: "14 de 47 productos vendidos esta semana. Cambio contra la semana anterior." */
+export const productosNota = (mostrados, total, conCambio) => `${mostrados >= total ? (total === 1 ? 'El único producto vendido' : `Los ${total} productos vendidos`) : `${mostrados} de ${total} productos vendidos`} ${W.esta} semana.${conCambio ? ` Cambio contra ${W.antes}.` : ''}`;
+/** Under the wine by label, when wine that Parrot keeps in another category is counted on its label (V.vinoAparte:
+ *  [pesos, the categories]): "Incluye $517 de vino que Parrot tiene en Postres y fortificados." */
+export const vinoAparteNota = V.vinoAparte ? `Incluye ${pesos(V.vinoAparte[0])} de vino que Parrot tiene en ${V.vinoAparte[1]}.` : '';
 // sales by hour of the day over the period, from 10:00 to 18:00
 export const HORAS = [10, 11, 12, 13, 14, 15, 16, 17, 18];
 const porHora = HORAS.map((_, i) => suma(V.dias, (d) => (d.horas || [])[i]));

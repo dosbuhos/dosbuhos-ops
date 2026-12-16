@@ -1,4 +1,4 @@
-# Ventas, the week's summary: what each thing is made of
+# Ventas, the week's summary and Productos y vino: what each thing is made of
 
 Frames: `Hibrido-ventas` (computer) and `Hibrido-tel-ventas` (phone). Data: `GET /api/ventas?p=semana&d=<date>`
 (`src/ventas.js`), asked twice: the week on screen (`r`) and the week before it (`antes`). `app/adaptar.js`
@@ -53,11 +53,50 @@ $47,550 contra $27,588 en los mismos días de la semana anterior", from `serie[]
 curso" and is not set against a whole day. The weeks drawn are the complete ones ("once semanas completas"). Nothing
 is compared by line, product or indicator, and there is no "Por qué cambió": the answer does not split those by day.
 
+## Productos y vino (16 Dec 2026)
+
+Frame `Hibrido-ventas-productos` on the computer; on the phone `Hibrido-tel-ventas-productos`, which has no frame
+(the README says how it is put together). The same two answers as the summary: the week and the week before it.
+
+| On the page | From |
+|---|---|
+| Por línea: the sentence, the bar, each line with its share and its change | `lineas[]` of both answers. "El restaurante es la línea más grande: 46% de la venta. La tienda fue la línea que más creció: 35%." (`diceLineas`); "Ninguna línea creció contra la semana anterior." when none did; no second sentence in a week in course or when the two weeks are equal |
+| Por categoría: the eight heaviest, coloured by their line | `lineas[].categorias[]` |
+| Productos: #, name and line, pieces, mean price, sales, share, change | `productos[]`: `cantidad`, `neto / cantidad`, `neto`, `neto` over the lines' sum, and `neto` against the same product (name and category) in the week before |
+| "14 de 139 productos vendidos esta semana. Cambio contra la semana anterior." | `productosTotal`; "Los 139 productos…" when all are on screen; no second sentence, and no Cambio column, where nothing can be compared (a week in course, no week before with Parrot) |
+| "Por venta", "Por piezas" | the same list in another order (`VENTAS.orden`) |
+| "Ver los 139 productos", "Ver solo los primeros 14" | `VENTAS.todos`; "Ver los 80 que más vendieron" if an answer ever lists fewer than `productosTotal` |
+| Vino por etiqueta: label, bottles at the table, glasses, to take away, sales | `productos[]` of the categories "Vinos por Botella", "Vinos por Copa" and "Vino Para Llevar", one row per wine |
+| "$93,746 en vino: el 41% de la venta. Las cinco primeras etiquetas hacen el 47%." | the three categories in `lineas[].categorias[]` plus what is counted from outside them; the share is of the lines' sum |
+| Suben, Bajan | among the thirty products that weigh the most in either week, the four that rose the most and the three that fell the most; said in times ("×4") from four times up |
+
+What the real weeks asked of it:
+
+- **The answer had to list every product.** It stopped at the 80 that sold the most. In the week of 7 Dec 2026 the
+  fourth product by pieces (21 postcards, $272) was not among them, so "Por piezas" would have been wrong near the
+  top, and the wine by label, which is put together from the list, lacked half its labels. `src/ventas.js` now lists
+  them all (up to 500; a year has 350).
+- **One wine, several names.** Parrot has a product per way of selling a wine and they are not named alike. Rules,
+  in `adaptarVentas`: the prefix "Botella", "Copa" or "Tienda" is not part of the label; the same words in another
+  order are the same wine ("Moscato Giallo Pet-Nat 2023", "Pet-Nat Moscato Giallo 2023"); the row takes the name
+  that sold the most. Names that differ in a word stay apart, because only Parrot knows whether they are one wine:
+  that week "1524 Espumoso Moscato Giallo 2022" (shop), "1524 Espumoso Moscato 2022" (bottle, glass) and "1524
+  Moscato Giallo 2022"; "Syrah Joven 2024" and "Syrah 2024"; "1524 Tempranillo 2024" and "Tempranillo 1524";
+  "Mosaico Tinto 2022" and "Mosaico Tinto 2022 Picnic". One name per wine in Parrot would make them one row.
+- **Wine outside the wine categories.** "Copa Montepulciano 2023 OP" and "Copa Vin d'Orange Amer 2023" are under
+  "Postres y Fortificados". A "Copa …" or "Botella …" in another category counts on its label when that label is
+  one of the week's wines, and the page says so under the table: "Incluye $517 de vino que Parrot tiene en Postres y
+  fortificados." (`VENTAS.vinoAparte`). A fortified wine sold only by the glass in a week has no row.
+- **Eight labels, then the rest.** The frame's table had five labels; a real week has about thirty. The page shows
+  eight and "Ver las 31" (`/vinos` in the address, `VENTAS.todosVinos`; apart from the products' `/todos`, so that on
+  the phone the labels open where they are instead of under 125 more products).
+- **Not on the page until they work:** "Buscar producto" and "Filtrar".
+
 ## Still to connect
 
-Productos y vino, Horas, Huéspedes (`kit/src/mz-ven.mjs` still has typed sentences and is not in the app's bundle);
-the periods Día, Mes and Año; "Comparar con"; "Descargar". Until then each opens today's Ventas screen on the same
-dates.
+Horas, Huéspedes (`kit/src/mz-ven.mjs` still has typed sentences and is not in the app's bundle);
+the periods Día, Mes and Año; "Comparar con"; "Descargar"; on Productos y vino, "Buscar producto" and "Filtrar".
+Until then each report or period opens today's Ventas screen on the same dates.
 
 Pagos is a question for Eric before it is work: on 6 Dec 2026 he had "Formas de pago" (and "Personas que no
 coinciden") taken off Ventas (commit 65e96e0), and the mock-up drawn a week later has a Pagos page (how they paid,

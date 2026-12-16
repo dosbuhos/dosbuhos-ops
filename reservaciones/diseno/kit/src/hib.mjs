@@ -13,6 +13,7 @@ import { marcos as RPC, cssPc as cssR } from '../u/r-pc.mjs';
 import { marcos as VPC, cssPc as cssV } from '../u/v-pc.mjs';
 import { marcos as RTEL } from '../u/r-tel.mjs';
 import { marcos as VTEL } from '../u/v-tel.mjs';
+import { W, tituloV, enCursoNota } from '../u/v-dice.mjs';
 import { TEMA, IC as IC2, barraTel, navTel } from '../u/base.mjs';
 import { tarjeta, urgentes, enMesa, atendidas, vivas } from '../u/r-partes.mjs';
 import { semanas, mesTotales } from '../u/r-datos.mjs';
@@ -82,6 +83,16 @@ export const cuerpoTel = `<div class="pg tel"><main>
 </main></div>`;
 const secV = FV.html.slice(FV.html.indexOf('<section class="p-sec" aria-label="Indicadores">'), FV.html.indexOf('</main>'));
 
+// ---- Pages of the app that no frame was drawn for (they are not among the references) ----
+// A report of Ventas on the phone: the bar, a short header (the way back to the summary, the report's name, the week
+// and its arrows) instead of the summary's figure and chart, the report in one column, and the sections.
+const FVP = VTEL.productos(B, { w: 390 });
+const bandaInforme = (titulo) => `<section class="m-banda" aria-label="${titulo}" style="gap: 4px; padding: 6px 16px 12px">
+  <a class="m-clima" href="#Resumen" style="align-self: flex-start; min-height: 44px; padding-right: 12px; color: inherit; text-decoration: none">${IC.izq(18)}<span>Resumen de la semana</span></a>
+  <h1 class="m-titulo-t bodoni" style="text-align: left">${titulo}</h1>
+  <div class="m-per" style="margin-top: 0"><button class="m-per-b" type="button" aria-label="${W.ir[0]}">${IC.izq(22)}</button><span class="m-heroe-t" style="margin: 0; text-align: center">${tituloV}</span><button class="m-per-b" type="button" aria-label="${W.ir[1]}">${IC.der(22)}</button></div>${enCursoNota ? `
+  <p class="m-clima" style="justify-content: center; text-align: center">${enCursoNota}</p>` : ''}
+</section>`;
 export const paginas = {
   'Hibrido-reservas-mesas': { css: cssHD, html: paginaR(bandaDia('mesas'), 'mesas'), meta: { archivo: 'Hibrido-reservas-mesas', titulo: 'Reservas, híbrido: mesas', w: 1440, pagina: true } },
   'Hibrido-reservas-semana': semanas.length ? { css: cssHD, html: paginaR(bandaSemana, 'semana'), meta: { archivo: 'Hibrido-reservas-semana', titulo: 'Reservas, híbrido: semana', w: 1440, pagina: true } } : null,
@@ -108,4 +119,15 @@ ${corta(htmlVM, '<section class="m-banda"')}
 ${enLinea(`<div class="pg tel"><main>${secV}</main></div>`, FV.css)}
 ${enLinea(navTel('ventas'), FV.css)}
 </div>`, meta: { archivo: 'Hibrido-tel-ventas', titulo: 'Ventas en teléfono, híbrido', w: 390 } },
+};
+
+// Defined after the frames on purpose: the unified stylesheet numbers the kit's sets of styles in the order they are
+// first used, and the frames' numbering must not move because a page without a frame came in.
+export const sinMarco = {
+  'Hibrido-tel-ventas-productos': `<div class="pg movil">
+${barraM({ nueva: false })}
+${bandaInforme('Productos y vino')}
+${enLinea(FVP.html, FVP.css)}
+${enLinea(navTel('ventas'), FV.css)}
+</div>`,
 };

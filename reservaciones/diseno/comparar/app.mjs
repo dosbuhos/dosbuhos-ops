@@ -47,7 +47,7 @@ for (const a of cuales) { const m = marcos.find((x) => x.marco === a); if (!m) {
   console.log(`NO ${a} @${m.ancho}: textos ${r.pasa.textos ? 'ok' : 'x'} | cajas ${r.cajas.fuera}/${r.cajas.emparejadas} (ref ${r.cajas.referencia}, vivo ${r.cajas.vivo}) | pixeles ${(r.pixeles.parte * 100).toFixed(3)}% alto ${r.pixeles.altoReferencia}/${r.pixeles.altoVivo}`); }
 console.log(`la app pinta igual que su referencia: ${bien} de ${cuales.length}`);
 // The day page built from data (app/dia.js): fed the sample it must equal its frame, and fed another day it must follow.
-let dia = 0; const DIA = ['Hibrido-reservas', 'Hibrido-reservas-mesas', 'Hibrido-tel-reservas', 'Hibrido-tel-ficha', 'Hibrido-tel-resumen', 'Hibrido-reservas-semana', 'Hibrido-tel-semana', 'Hibrido-reservas-meses-2', 'Hibrido-tel-meses-2', 'Hibrido-ventas', 'Hibrido-tel-ventas'].filter((a) => cuales.includes(a));
+let dia = 0; const DIA = ['Hibrido-reservas', 'Hibrido-reservas-mesas', 'Hibrido-tel-reservas', 'Hibrido-tel-ficha', 'Hibrido-tel-resumen', 'Hibrido-reservas-semana', 'Hibrido-tel-semana', 'Hibrido-reservas-meses-2', 'Hibrido-tel-meses-2', 'Hibrido-ventas', 'Hibrido-tel-ventas', 'Hibrido-ventas-productos'].filter((a) => cuales.includes(a));
 for (const a of DIA) { const m = marcos.find((x) => x.marco === a), r = await comparar({ referencia: `${REF}${a}.html`, vivo: `${base}#/dia/${a}`, ancho: m.ancho });
   if (r.todo) dia++; else console.log(`NO ${a} desde datos: textos ${r.pasa.textos ? 'ok' : 'x'} | cajas ${r.cajas.fuera}/${r.cajas.emparejadas} | pixeles ${(r.pixeles.parte * 100).toFixed(3)}%`); }
 if (DIA.length) { const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs')), nav = await pw.chromium.launch(), pag = await nav.newPage();
@@ -65,7 +65,7 @@ if (DIA.length) { const pw = await import('playwright').catch(() => import('/opt
   writeFileSync(`${DISENO}app/muestra-semanas.json`, JSON.stringify(semanasDeMuestra()));
   const nav2 = await pw.chromium.launch(), pag2 = await nav2.newPage(); await pag2.goto(base);
   const ad = await pag2.evaluate(async (ahora) => { const [{ construir }, { adaptar, adaptarSemanas, adaptarMes, adaptarVentas }, muestra, semana, semanas, mes, ventas] = await Promise.all([import('./dia.js'), import('./adaptar.js'), fetch('muestra-datos.json').then((r) => r.json()), fetch('muestra-semana.json').then((r) => r.json()), fetch('muestra-semanas.json').then((r) => r.json()), fetch('muestra-mes.json').then((r) => r.json()), fetch('muestra-ventas.json').then((r) => r.json())]);
-    const SEMANA = ['Hibrido-reservas-semana', 'Hibrido-tel-semana'], MESES = ['Hibrido-reservas-meses-2', 'Hibrido-tel-meses-2'], VENTAS = ['Hibrido-ventas', 'Hibrido-tel-ventas'], a = construir(muestra).vistas, out = {};
+    const SEMANA = ['Hibrido-reservas-semana', 'Hibrido-tel-semana'], MESES = ['Hibrido-reservas-meses-2', 'Hibrido-tel-meses-2'], VENTAS = ['Hibrido-ventas', 'Hibrido-tel-ventas', 'Hibrido-ventas-productos', 'Hibrido-tel-ventas-productos'], a = construir(muestra).vistas, out = {};
     // the number on Mensajes is not in the answer yet: it is given here as the sample has it, so the bars can be compared
     const b = construir({ ...adaptar(semana, { ahora, seleccion: muestra.SELECCION, seleccionTel: muestra.SELECCION_TEL }), MENSAJES: muestra.MENSAJES }).vistas;
     // the Semana page: its two weeks as two answers, the day behind it being whatever today is in them
@@ -78,7 +78,8 @@ if (DIA.length) { const pw = await import('playwright').catch(() => import('/opt
     // the Ventas pages: the week as two answers of /api/ventas (it and the week before). Set back as the sample has
     // them: the wine labels and their total (typed apart from the products), how far back the best guests go, and the
     // note that a year back has no private events (an answer always says both; the sample says neither).
-    const VV = adaptarVentas(ventas[0], ventas[1], { ahora }).VENTAS; VV.vinos = muestra.VENTAS.vinos; delete VV.vinoTotal; delete VV.clientesDias; delete VV.anioSinEventos;
+    // Also not in the sample: how many products were sold in all (its two pages say 16 and 47) and that the list goes on.
+    const VV = adaptarVentas(ventas[0], ventas[1], { ahora }).VENTAS; VV.vinos = muestra.VENTAS.vinos; delete VV.vinoTotal; delete VV.clientesDias; delete VV.anioSinEventos; delete VV.productosTotal; delete VV.masProductos; delete VV.vinoAparte;
     const e = construir({ ...adaptar(semana, { ahora, seleccion: muestra.SELECCION, seleccionTel: muestra.SELECCION_TEL }), MENSAJES: muestra.MENSAJES, VENTAS: VV }).vistas;
     for (const k of Object.keys(a)) { const x = a[k], y = VENTAS.includes(k) ? e[k] : MESES.includes(k) ? d[k] : SEMANA.includes(k) ? c[k] : b[k]; if (x === y) continue; if (x == null || y == null) { out[k] = `una de las dos no existe: ${x == null} ${y == null}`; continue; }
       let i = 0; while (x[i] === y[i]) i++; out[k] = `en ${i}: «${x.slice(Math.max(0, i - 60), i + 60)}» frente a «${y.slice(Math.max(0, i - 60), i + 60)}»`; }

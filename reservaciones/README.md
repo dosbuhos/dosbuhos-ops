@@ -55,9 +55,18 @@ live app, so the new app replaced the old one that night. What a screen shows is
   `/api/ventas?p=semana` twice, for the week and for the week before it (what is compared by line, product and
   indicator is the difference of the two, taken in `diseno/app/adaptar.js`). A week in course goes through today and is
   compared through yesterday, day for day. A week before Parrot (11 Aug 2026) opens in the app before the redesign.
-- **Not connected yet: the rest of Ventas** (the reports Productos y vino, Horas and Huéspedes; the periods Día,
-  Mes and Año: each opens today's Ventas screen on the same dates, `antes#v/<periodo>/<fecha>`; "Comparar con" and
-  "Descargar" are taken off the page until they work; so is the Pagos tab: Eric had "Formas de pago" taken off
+- **Connected to live data: Ventas, Productos y vino** (16 Dec 2026), the second of the week's reports, on the same
+  two answers. `#/ventas/productos[/semana[/<date>]][/piezas][/todos][/vinos]`: the lines of business and their
+  categories, the products (the first fourteen, by sales or by pieces, or every one with `/todos`), the wine by label
+  (the first eight, or every label with `/vinos`) and what rose and fell against the week before. The computer's page is the approved frame; the phone's has no frame and is
+  that page in one column, put together from the parts of the phone's summary. A wine is one row however Parrot
+  names it per way of selling it, and a glass or bottle Parrot keeps in another category counts on its label (the
+  page says how much that was): `adaptarVentas` in `diseno/app/adaptar.js`, described in `diseno/mapa-ventas.md`.
+  For this `/api/ventas` lists every product of the period (it used to stop at 80).
+- **Not connected yet: the rest of Ventas** (the reports Horas and Huéspedes; the periods Día,
+  Mes and Año: each opens today's Ventas screen on the same dates, `antes#v/<periodo>/<fecha>`; "Comparar con",
+  "Descargar" and the product table's "Buscar producto" and "Filtrar" are taken off the page until they work; so is
+  the Pagos tab: Eric had "Formas de pago" taken off
   Ventas on 6 Dec 2026, so today's screen has nothing to open for it, and whether the redesign's Pagos page gets
   built is his to say), **Por resolver, Mensajes, Reseñas, CRM.** Their links open
   today's screens, with real data, at `antes#…`. Order to connect them: the rest of Ventas, Reseñas, Mensajes, CRM.
@@ -154,7 +163,7 @@ minutes while it is open on the current week between 9:00 and 20:00 (any other t
 | Route | What |
 |---|---|
 | `GET /api/semana?d=YYYY-MM-DD` | The week that day falls in (Monday to Sunday): days, reservations, guests, estimates, day sales for those who may see them. Each day also carries `normal: { total, muestras }`, a usual day of that weekday (everyone who came, averaged over the counted days of the last three months), or null. A day ahead carries `pronostico`: `sinReservar` (usual walk-ins of that weekday), `porReservar` (the people who usually still book for such a day from this moment on) and `suelenReservar` (the people who usually come with a booking), averaged over the last six of that weekday (`src/pronostico.js`) |
-| `GET /api/ventas?p=dia\|semana\|mes\|anio&d=YYYY-MM-DD` | Sales of that period (`src/ventas.js`). Each day of `serie` also carries `comparable` (its sales without private events, what a year back is compared with), `clima` (`{ codigo, max, servicio }`, for the last month, else null; `servicio` is the sky during service hours as a weather code, `cieloDeServicio` in `src/clima.js`) and `vinieron` (who came, with and without a booking, as the Reservas pages count them). 403 for the Hub role viewer |
+| `GET /api/ventas?p=dia\|semana\|mes\|anio&d=YYYY-MM-DD` | Sales of that period (`src/ventas.js`). Each day of `serie` also carries `comparable` (its sales without private events, what a year back is compared with), `clima` (`{ codigo, max, servicio }`, for the last month, else null; `servicio` is the sky during service hours as a weather code, `cieloDeServicio` in `src/clima.js`) and `vinieron` (who came, with and without a booking, as the Reservas pages count them). `productos` is every product of the period, heaviest in sales first (up to 500; `productosTotal` says how many there are): the Productos y vino page orders them by pieces too and puts the wine by label together from them. 403 for the Hub role viewer |
 | `GET /api/mes?m=YYYY-MM` | One month in detail for the redesign's Meses page: its days in whole weeks (who came, booked, who usually still books (`porReservar`) and who usually walks in (`sinReservar`), a usual day), twelve months of restaurant guests with the same month a year earlier, `contraAnio` (the month's served days beside the same weekdays 52 weeks before, only the pairs where both have a count), the weeks ahead with what is usually booked by now (`usual`), a usual day by the hour, how people come and how far ahead they book. `primero` is the first month with counts and `anterior` is null there. Counts only: no names, no money, every role (`src/mes.js`) |
 | `POST /api/sincronizar` | Read guests from Klaviyo now (admins) |
 | `GET /api/conversaciones?dias=7\|30\|90` | Graded conversations of that period, follow-up list, tags (everyone) |

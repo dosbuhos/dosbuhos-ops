@@ -205,7 +205,10 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
     vs: { anterior: vsAnterior, anio: vsAnio, comensales: comensalesAntes },
     serie, tendencia, ...(esAnio ? { meses, anioPrevio } : {}),
     horas: horas.map((r) => ({ fecha: r.d, hora: n(r.h), cuentas: n(r.cuentas), neto: n(r.neto) })),
-    lineas, productos: items.slice(0, 80), productosTotal: items.length,
+    // Every product of the period, heaviest in sales first. Not only the best sellers: the page also orders them by
+    // pieces, and a cheap product sold many times is far down by sales (7 to 13 Dec 2026: the fourth by pieces was not
+    // among the first 80 by sales); the wine by label is put together from this list too. 500 bounds a year (350 in 2026).
+    lineas, productos: items.slice(0, 500), productosTotal: items.length,
     pagos: pagos.map((p) => ({ tipo: String(p.tipo || 'Sin tipo'), pagos: n(p.pagos), monto: n(p.monto), propina: n(p.propina) })).sort((a, b) => b.monto - a.monto),
     reservas: reservas.filter((r) => r.estado !== 'walk_in').map((r) => ({ estado: r.estado, reservas: n(r.reservas), personas: n(r.personas) })),
     sinReserva: (() => { const w = reservas.find((r) => r.estado === 'walk_in'); return w ? { visitas: n(w.reservas), personas: n(w.personas) } : null; })(),

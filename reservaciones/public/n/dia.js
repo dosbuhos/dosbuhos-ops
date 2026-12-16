@@ -2226,6 +2226,7 @@ ${kpis()}
     const p = fecha(f);
     return `${SEM[p.w]} ${p.d}`;
   };
+  var enCursoNota = !EN_CURSO ? "" : `Semana en curso${V.hoy ? `: va hasta hoy, ${DIA_DE(V.hoy)}` : ""}.`;
   var heroeNota = [
     SIN_CUENTAS ? "" : `Sin IVA. Con IVA, ${pesos(V.conIva)}.`,
     EN_CURSO && V.hoy ? `Va hasta hoy, ${DIA_DE(V.hoy)}.` : "",
@@ -2313,6 +2314,17 @@ ${kpis()}
     const quien3 = !top3 ? "" : Math.abs(top3.d) > Math.abs(d) ? `${sujeto(top3.n)} ${verbo(top3, d > 0)} ${pesos(Math.abs(top3.d))}${otro && Math.abs(otro.d) * 4 >= Math.abs(d) ? `; ${sujeto(otro.n).toLowerCase()} ${d > 0 ? plural(otro.n) ? "restaron" : "rest\xF3" : plural(otro.n) ? "compensaron" : "compens\xF3"} ${pesos(Math.abs(otro.d))}` : ""}.` : Math.abs(top3.d) > Math.abs(d) / 2 ? `${sujeto(top3.n)} ${d > 0 ? plural(top3.n) ? "pusieron" : "puso" : plural(top3.n) ? "explican" : "explica"} m\xE1s de la mitad.` : `Lo que m\xE1s ${d > 0 ? "subi\xF3" : "baj\xF3"}: ${sujeto(top3.n).toLowerCase()}.`;
     return [`${d > 0 ? "Subi\xF3" : "Baj\xF3"} ${pesos(Math.abs(d))}.`, quien3].filter(Boolean).join(" ");
   })();
+  var diceLineas = (() => {
+    const ls = V.lineas.filter((l) => l.v > 0), tot3 = suma2(ls, (l) => l.v);
+    if (!tot3) return "";
+    const mayor2 = ls.reduce((a, l) => l.v > a.v ? l : a), parte = mayor2.v / tot3;
+    const primera2 = parte > 0.5 ? `${sujeto(mayor2.n)} ${plural(mayor2.n) ? "hacen" : "hace"} m\xE1s de la mitad de la venta.` : `${sujeto(mayor2.n)} ${plural(mayor2.n) ? "son" : "es"} la l\xEDnea m\xE1s grande: ${Math.round(parte * 100)}% de la venta.`;
+    const con3 = EN_CURSO ? [] : ls.filter((l) => hay(l.antes)).map((l) => ({ l, p: pc2(l.v, l.antes) })), sube = con3.filter((x) => x.p > 0).sort((a, b) => b.p - a.p)[0];
+    const segunda = !con3.length ? "" : sube ? `${sujeto(sube.l.n)} ${plural(sube.l.n) ? "fueron" : "fue"} la l\xEDnea que m\xE1s creci\xF3: ${sube.p}%.` : con3.length > 1 && con3.every((x) => x.p < 0) ? `Ninguna l\xEDnea creci\xF3 contra ${W.antes}.` : "";
+    return [primera2, segunda].filter(Boolean).join(" ");
+  })();
+  var productosNota = (mostrados, total2, conCambio) => `${mostrados >= total2 ? total2 === 1 ? "El \xFAnico producto vendido" : `Los ${total2} productos vendidos` : `${mostrados} de ${total2} productos vendidos`} ${W.esta} semana.${conCambio ? ` Cambio contra ${W.antes}.` : ""}`;
+  var vinoAparteNota = V.vinoAparte ? `Incluye ${pesos(V.vinoAparte[0])} de vino que Parrot tiene en ${V.vinoAparte[1]}.` : "";
   var HORAS2 = [10, 11, 12, 13, 14, 15, 16, 17, 18];
   var porHora3 = HORAS2.map((_, i) => suma2(V.dias, (d) => (d.horas || [])[i]));
   var diceHora = (() => {
@@ -2507,10 +2519,10 @@ ${kpis()}
   <div>${LINEAS.map((l, i) => `<div class="ln-g"${i ? "" : ' style="border-top: 0"'}><div class="ln-f"><span class="ln-n"><span class="sw" style="background: ${TINTA_L(T6)[l.i]}; align-self: center"></span><span>${l.n}</span></span><span class="ln-v tab">${pesos(l.v)}</span><span class="ln-p tab">${Math.round(l.v / lineasTotal * 100)}%</span><span class="ln-d">${hay(l.antes) ? delta(l.v, l.antes) : ""}</span></div>${detalle2 === "cats" ? `<p class="sm mut ln-x">${l.cats.slice(0, 3).map(([n, v], k) => `${k ? n.toLowerCase() : n} ${pesos(v)}`).join(", ")}</p>` : detalle2 === "antes" && hay(l.antes) ? `<p class="sm mut ln-x">${W.LaAntes}, ${pesos(l.antes)}</p>` : ""}</div>`).join("")}</div>`;
   var vino2 = (n = 5) => `<div>${[...V.vinos].sort((a, b) => b.v - a.v).slice(0, n).map((x, i) => {
     const p = [x.mesa ? `${x.mesa} ${x.mesa === 1 ? "botella" : "botellas"} en mesa` : "", x.copas ? `${x.copas} ${x.copas === 1 ? "copa" : "copas"}` : "", x.llevar ? `${x.llevar} para llevar` : ""].filter(Boolean);
-    return `<div class="rk"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n">${x.n}</span><span class="rk-v tab">${pesos(x.v)}</span></div><div class="rk-2"><span>${p.join(", ")}</span></div></div>`;
+    return `<div class="rk"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n">${esc(x.n)}</span><span class="rk-v tab">${pesos(x.v)}</span></div><div class="rk-2"><span>${p.join(", ")}</span></div></div>`;
   }).join("")}</div>`;
   var vinoDice = () => diceVino;
-  var top = (n = 5) => `<div>${PRODUCTOS.slice(0, n).map(([nom, l, pz, v, d], i) => `<div class="rk"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n">${esc(nom)}</span><span class="rk-v tab">${pesos(v)}</span></div><div class="rk-2"><span>${pz} ${pz === 1 ? "pieza" : "piezas"}, ${l.toLowerCase()}</span><span>${d == null ? "" : d === 0 ? "igual" : `<span class="dl ${d > 0 ? "dl-s" : "dl-b"}">${d > 0 ? IC2.sube(10) : IC2.baja(10)}${Math.abs(d)}%</span>`}</span></div></div>`).join("")}</div>`;
+  var top = (n = 5, lista2 = PRODUCTOS) => `<div>${lista2.slice(0, n).map(([nom, l, pz, v, d], i) => `<div class="rk"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n">${esc(nom)}</span><span class="rk-v tab">${pesos(v)}</span></div><div class="rk-2"><span>${pz} ${pz === 1 ? "pieza" : "piezas"}, ${l.toLowerCase()}</span><span>${d == null ? "" : d === 0 ? "igual" : `<span class="dl ${d > 0 ? "dl-s" : "dl-b"}">${d > 0 ? IC2.sube(10) : IC2.baja(10)}${d >= 300 ? `\xD7${Math.round(1 + d / 100)}` : `${Math.abs(d)}%`}</span>`}</span></div></div>`).join("")}</div>`;
   var calor2 = (T6, { tel: tel2 = false } = {}) => `<div class="desl"><div class="hm" style="grid-template-columns: ${tel2 ? "46px" : "60px"} repeat(9, minmax(0, 1fr))${tel2 ? "" : " 76px"}; min-width: ${tel2 ? 300 : 560}px" role="img" aria-label="Venta por d\xEDa y hora.${horaFuerte ? ` La hora m\xE1s fuerte: ${horaFuerte}, ${pesos(maxHora2)}` : ""}">
   <span></span>${HORAS3.map((h2) => `<span class="hm-h tab">${h2}</span>`).join("")}${tel2 ? "" : '<span class="hm-h" style="text-align: right">D\xEDa</span>'}
   ${V.dias.map((d) => `<span class="hm-d">${d.d} ${d.n}</span>${V.horas[d.n].map((v) => {
@@ -2526,23 +2538,34 @@ ${kpis()}
   <div class="ley"><span class="ley-i"><span class="sw" style="background: ${T6.dato}"></span>Con reservaci\xF3n, ${V.conReserva} (${p}%)</span><span class="ley-i"><span class="sw" style="background: ${T6.d[1]}"></span>Sin reservaci\xF3n, ${V.sinReserva} (${100 - p}%)</span></div>
   ${QUIENES === "personas" ? '<p class="sm mut">Comensales y visitantes de tours, como los cuenta Reservas.</p>\n  ' : ""}` : ""}<div class="tri"><div class="tri-c"><span class="fig tri-v">${r.atendidas[0]}</span><span class="sm mut">${r.atendidas[0] === 1 ? "reservaci\xF3n atendida" : "reservaciones atendidas"}</span></div><div class="tri-c"><span class="fig tri-v">${r.faltaron[0]}</span><span class="sm mut">${r.faltaron[0] === 1 ? "no lleg\xF3" : "no llegaron"}${llegaban ? `, ${Math.round(r.faltaron[0] / llegaban * 100)}%` : ""}</span></div><div class="tri-c"><span class="fig tri-v">${r.canceladas[0]}</span><span class="sm mut">${r.canceladas[0] === 1 ? "cancel\xF3" : "cancelaron"}${todas ? `, ${Math.round(r.canceladas[0] / todas * 100)}%` : ""}</span></div></div>`;
   };
-  var DICE = { dias: diceDias, puente: dicePuente, hora: diceHora, quien: diceQuien };
+  var DICE = { dias: diceDias, puente: dicePuente, hora: diceHora, quien: diceQuien, lineas: diceLineas };
   var DEFS2 = "Venta neta: cuentas cerradas en Parrot, sin IVA y despu\xE9s de descuentos. Comensales: personas en cuentas \u201CComer aqu\xED\u201D. Las visitas prepagadas en l\xEDnea se registran en Parrot al llegar, as\xED que no se suman aparte.";
+  var ORDENADOS = V.orden === "piezas" ? [...PRODUCTOS].sort((a, b) => b[2] - a[2] || b[3] - a[3]) : PRODUCTOS;
+  var PRODUCTOS_VISTOS = (n = 14) => V.todos ? ORDENADOS.length : Math.min(n, ORDENADOS.length);
+  var CON_CAMBIO = PRODUCTOS.some((p) => p[4] != null);
+  var PRODUCTOS_TOTAL = V.productosTotal || PRODUCTOS.length + 31;
+  var notaProductos = (n = 14) => productosNota(PRODUCTOS_VISTOS(n), PRODUCTOS_TOTAL, CON_CAMBIO);
+  var verTodos = PRODUCTOS.length >= PRODUCTOS_TOTAL ? `Ver los ${PRODUCTOS.length} productos` : `Ver los ${PRODUCTOS.length} que m\xE1s vendieron`;
   var tablaProductos2 = (T6, n = 14) => `<div class="desl"><table class="t" style="min-width: 720px">
-  <thead><tr><th scope="col" style="width: 5%">#</th><th scope="col" style="width: 35%">Producto</th><th scope="col" class="n" style="width: 9%">Piezas</th><th scope="col" class="n" style="width: 12%">Precio medio</th><th scope="col" class="n" style="width: 13%">Venta</th><th scope="col" style="width: 16%">Parte de la venta</th><th scope="col" class="n u" style="width: 10%">Cambio</th></tr></thead>
+  <thead><tr><th scope="col" style="width: 5%">#</th><th scope="col" style="width: ${CON_CAMBIO ? 35 : 45}%">Producto</th><th scope="col" class="n" style="width: 9%">Piezas</th><th scope="col" class="n" style="width: 12%">Precio medio</th><th scope="col" class="n" style="width: 13%">Venta</th><th scope="col" style="width: 16%">Parte de la venta</th>${CON_CAMBIO ? '<th scope="col" class="n u" style="width: 10%">Cambio</th>' : ""}</tr></thead>
   <tbody>
-  ${PRODUCTOS.slice(0, n).map(([nom, l, pz, v, d], i) => `<tr><td><div class="mut tab">${i + 1}</div></td><th scope="row"><div class="neg">${esc(nom)}</div><div class="sm mut">${l}</div></th><td class="n"><div class="tab">${pz}</div></td><td class="n"><div class="tab">${pz ? pesos(v / pz) : '<span class="mut">\u2013</span>'}</div></td><td class="n"><div class="neg tab">${pesos(v)}</div></td><td><div style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; height: 8px"><span style="display: block; height: 8px; border-radius: 0 3px 3px 0; background: ${T6.dato}; width: ${(v / PRODUCTOS[0][3] * 100).toFixed(1)}%"></span></span><span class="sm sec tab" style="width: 38px; text-align: right">${(v / lineasTotal * 100).toFixed(1)}%</span></div></td><td class="n u"><div>${d == null ? '<span class="mut">\u2013</span>' : d === 0 ? '<span class="mut">igual</span>' : `<span class="dl ${d > 0 ? "dl-s" : "dl-b"}">${d > 0 ? IC2.sube(10) : IC2.baja(10)}${Math.abs(d)}%</span>`}</div></td></tr>`).join("\n  ")}
+  ${ORDENADOS.slice(0, PRODUCTOS_VISTOS(n)).map(([nom, l, pz, v, d], i) => `<tr><td><div class="mut tab">${i + 1}</div></td><th scope="row"><div class="neg">${esc(nom)}</div><div class="sm mut">${l}</div></th><td class="n"><div class="tab">${pz}</div></td><td class="n"><div class="tab">${pz ? pesos(v / pz) : '<span class="mut">\u2013</span>'}</div></td><td class="n"><div class="neg tab">${pesos(v)}</div></td><td><div style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; height: 8px"><span style="display: block; height: 8px; border-radius: 0 3px 3px 0; background: ${T6.dato}; width: ${(v / PRODUCTOS[0][3] * 100).toFixed(1)}%"></span></span><span class="sm sec tab" style="width: 38px; text-align: right">${(v / lineasTotal * 100).toFixed(1)}%</span></div></td>${CON_CAMBIO ? `<td class="n u"><div>${d == null ? '<span class="mut">\u2013</span>' : d === 0 ? '<span class="mut">igual</span>' : `<span class="dl ${d > 0 ? "dl-s" : "dl-b"}">${d > 0 ? IC2.sube(10) : IC2.baja(10)}${d >= 300 ? `\xD7${Math.round(1 + d / 100)}` : `${Math.abs(d)}%`}</span>`}</div></td>` : ""}</tr>`).join("\n  ")}
   </tbody>
 </table></div>`;
+  var VINOS = [...V.vinos].sort((a, b) => b.v - a.v);
+  var VINOS_VISTOS = (n = 8) => V.masProductos && !V.todosVinos ? Math.min(n, VINOS.length) : VINOS.length;
+  var VINOS_TODOS = VINOS.length;
+  var masVinos = (n = 8) => !V.masProductos || VINOS.length <= n ? null : V.todosVinos ? ["", "#menosvinos", `Ver solo las primeras ${n}`] : [`${n} de ${VINOS.length} etiquetas.`, "#vinos", `Ver las ${VINOS.length}`];
   var tablaVino2 = () => `<div class="desl"><table class="t" style="min-width: 330px">
   <thead><tr><th scope="col" style="width: 40%">Etiqueta</th><th scope="col" class="n" style="width: 14%">Mesa</th><th scope="col" class="n" style="width: 12%">Copas</th><th scope="col" class="n" style="width: 14%">Llevar</th><th scope="col" class="n u" style="width: 20%">Venta</th></tr></thead>
   <tbody>
-  ${[...V.vinos].sort((a, b) => b.v - a.v).map((x) => `<tr><th scope="row"><div class="neg">${x.n}</div></th><td class="n"><div class="tab">${x.mesa || '<span class="mut">\u2013</span>'}</div></td><td class="n"><div class="tab">${x.copas || '<span class="mut">\u2013</span>'}</div></td><td class="n"><div class="tab">${x.llevar || '<span class="mut">\u2013</span>'}</div></td><td class="n u"><div class="neg tab">${pesos(x.v)}</div></td></tr>`).join("\n  ")}
+  ${VINOS.slice(0, VINOS_VISTOS()).map((x) => `<tr><th scope="row"><div class="neg">${esc(x.n)}</div></th><td class="n"><div class="tab">${x.mesa || '<span class="mut">\u2013</span>'}</div></td><td class="n"><div class="tab">${x.copas || '<span class="mut">\u2013</span>'}</div></td><td class="n"><div class="tab">${x.llevar || '<span class="mut">\u2013</span>'}</div></td><td class="n u"><div class="neg tab">${pesos(x.v)}</div></td></tr>`).join("\n  ")}
   </tbody>
 </table></div>`;
   var suben = (n = 4) => {
-    const xs = [...PRODUCTOS].filter((p) => p[4] != null && p[4] !== 0).sort((a, b) => b[4] - a[4]);
-    return [xs.slice(0, n), xs.slice(-3).reverse()];
+    const antes = (p) => p[4] > -100 ? p[3] / (1 + p[4] / 100) : p[3];
+    const xs = PRODUCTOS.filter((p) => p[4] != null && p[4] !== 0).map((p) => [p, Math.max(p[3], antes(p))]).sort((a, b) => b[1] - a[1]).slice(0, 30).map((x) => x[0]).sort((a, b) => b[4] - a[4]);
+    return [xs.filter((p) => p[4] > 0).slice(0, n), xs.filter((p) => p[4] < 0).slice(-3).reverse()];
   };
   var pagoTotal = V.pagos.reduce((s, x) => s + x[1], 0);
   var cien = (vs2) => {
@@ -2656,18 +2679,19 @@ ${hojaResumen(T6)}
 </div>
 </div>` }),
     productos: (T6) => {
-      const [sube, baja] = suben(4);
-      const mov = ([nom, l, pz, v, d]) => `<div class="v-mov"><span style="min-width: 0"><span class="neg">${esc(nom)}</span><span class="sm mut" style="display: block">${pz} piezas, ${pesos(v)}</span></span><span class="dl ${d > 0 ? "dl-s" : "dl-b"}" style="flex: none">${d > 0 ? IC2.sube(10) : IC2.baja(10)}${Math.abs(d)}%</span></div>`;
+      const [sube, baja] = suben(4), piezas = V.orden === "piezas";
+      const mov = ([nom, l, pz, v, d]) => `<div class="v-mov"><span style="min-width: 0"><span class="neg">${esc(nom)}</span><span class="sm mut" style="display: block">${pz} ${pz === 1 ? "pieza" : "piezas"}, ${pesos(v)}</span></span><span class="dl ${d > 0 ? "dl-s" : "dl-b"}" style="flex: none">${d > 0 ? IC2.sube(10) : IC2.baja(10)}${d >= 300 ? `\xD7${Math.round(1 + d / 100)}` : `${Math.abs(d)}%`}</span></div>`;
+      const mas = !V.masProductos ? "" : V.todos ? PRODUCTOS.length > 14 ? `<a class="enl sm" href="#menos">Ver solo los primeros 14</a>` : "" : PRODUCTOS.length > 14 ? `<a class="enl sm" href="#todos">${verTodos}</a>` : "";
       return { titulo: "Ventas, productos y vino", w: 1366, pagina: true, css: cssPc(T6), html: `<div class="pg">
 ${barraPc(T6, "ventas", { fresco: "Parrot, hace 6 min" })}
 ${subPc(VISTAS, "Productos y vino", periodo)}
 ${cab("Semana del 7 al 13 de diciembre", "De mi\xE9rcoles a domingo. Cerrado lunes y martes.")}
 <div class="v-w">
 <main class="v-hoja">
-  <div class="v-f" style="border-top: 0">
+${SIN_CUENTAS ? `  <section class="v-f" style="border-top: 0" aria-label="Productos"><div class="v-c"><p class="mod-p">${vacioDice}</p></div></section>` : `  <div class="v-f" style="border-top: 0">
     <section class="v-c" style="flex: 4 1 320px" aria-label="Por l\xEDnea">
       ${h("Por l\xEDnea")}
-      <p class="mod-p">El restaurante hace m\xE1s de la mitad de la venta. La tienda fue la l\xEDnea que m\xE1s creci\xF3: 34%.</p>
+      <p class="mod-p">${DICE.lineas}</p>
       ${lineas2(T6, { detalle: "antes" })}
     </section>
     <section class="v-c v-cl" style="flex: 8 1 640px" aria-label="Por categor\xEDa">
@@ -2677,24 +2701,26 @@ ${cab("Semana del 7 al 13 de diciembre", "De mi\xE9rcoles a domingo. Cerrado lun
   </div>
   <div class="v-f">
     <section class="v-c" style="flex: 8 1 640px" aria-label="Productos">
-      <div class="v-herr"><h2 class="tit">Productos</h2><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><div class="v-bus" role="search">${IC2.lupa(16)}<span>Buscar producto</span></div><button class="bt bt-d" type="button">${IC2.filtro(16)}Filtrar</button><div class="seg" role="group" aria-label="Orden"><button class="seg-b seg-on" type="button" aria-pressed="true">Por venta</button><button class="seg-b" type="button">Por piezas</button></div></div></div>
-      ${tablaProductos2(T6, 14)}
-      <p class="sm mut">14 de ${PRODUCTOS.length + 31} productos vendidos esta semana. Cambio contra la semana anterior.</p>
+      <div class="v-herr"><h2 class="tit">Productos</h2><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><div class="v-bus" role="search">${IC2.lupa(16)}<span>Buscar producto</span></div><button class="bt bt-d" type="button">${IC2.filtro(16)}Filtrar</button><div class="seg" role="group" aria-label="Orden"><button class="seg-b${piezas ? "" : " seg-on"}" type="button"${piezas ? "" : ' aria-pressed="true"'}>Por venta</button><button class="seg-b${piezas ? " seg-on" : ""}" type="button"${piezas ? ' aria-pressed="true"' : ""}>Por piezas</button></div></div></div>
+      ${PRODUCTOS.length ? tablaProductos2(T6, 14) : `<p class="mod-p">Las cuentas de ${W.esta} semana no traen productos.</p>`}
+      ${!PRODUCTOS.length ? "" : mas ? `<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px"><p class="sm mut">${notaProductos(14)}</p>${mas}</div>` : `<p class="sm mut">${notaProductos(14)}</p>`}
     </section>
     <div style="flex: 4 1 320px; min-width: 0; display: flex; flex-direction: column" class="v-cl">
-      <section class="v-c" aria-label="Vino por etiqueta">
+      ${vinoTotal ? `<section class="v-c" aria-label="Vino por etiqueta">
         ${h("Vino por etiqueta")}
         <p class="mod-p">${vinoDice()}</p>
-        ${tablaVino2()}
-      </section>
-      <section class="v-c" style="border-top: 1px solid ${T6.raya}" aria-label="Suben y bajan">
-        ${h("Suben")}
-        <div>${sube.map(mov).join("")}</div>
-        ${h("Bajan")}
-        <div>${baja.map(mov).join("")}</div>
-      </section>
+        ${tablaVino2()}${masVinos() ? `
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px"><p class="sm mut">${masVinos()[0]}</p><a class="enl sm" href="${masVinos()[1]}">${masVinos()[2]}</a></div>` : ""}${vinoAparteNota ? `
+        <p class="sm mut">${vinoAparteNota}</p>` : ""}
+      </section>` : ""}
+      ${sube.length || baja.length ? `<section class="v-c"${vinoTotal ? ` style="border-top: 1px solid ${T6.raya}"` : ""} aria-label="Suben y bajan">
+        ${sube.length ? `${h("Suben")}
+        <div>${sube.map(mov).join("")}</div>` : ""}
+        ${baja.length ? `${h("Bajan")}
+        <div>${baja.map(mov).join("")}</div>` : ""}
+      </section>` : ""}
     </div>
-  </div>
+  </div>`}
 </main>
 <p class="v-pie">${DEFS2}</p>
 </div>
@@ -3662,6 +3688,50 @@ ${navTel("reservas")}
 `;
   var ir = (t, dice, mini, primero) => `<a class="p-ir" href="#${esc(t)}"${primero ? ' style="border-top: 0; padding-top: 2px"' : ""}><span class="p-ir-t"><span class="neg">${t}</span>${mini}<span class="sm sec">${dice}</span></span><span class="mut" style="display: inline-flex">${IC2.der(20)}</span></a>`;
   var marcos4 = {
+    /** Productos y vino on the phone. No frame was drawn for this page: it is the computer's page in one column, put
+     *  together from the parts the summary and that page already use (the lines, the categories, the products as the
+     *  list "Lo más vendido" is, the wine by label as the summary lists it, what rose and fell). */
+    productos: (T6, { w = 390 } = {}) => {
+      const [sube, baja] = suben(4), piezas = V.orden === "piezas", vistos = PRODUCTOS_VISTOS(14);
+      const mov = ([nom, , pz, v, d], i) => `<div class="rk"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n">${esc(nom)}</span><span class="dl ${d > 0 ? "dl-s" : "dl-b"}" style="flex: none">${d > 0 ? IC2.sube(10) : IC2.baja(10)}${d >= 300 ? `\xD7${Math.round(1 + d / 100)}` : `${Math.abs(d)}%`}</span></div><div class="rk-2"><span>${pz} ${pz === 1 ? "pieza" : "piezas"}, ${pesos(v)}</span></div></div>`;
+      const orden2 = (t, on) => `<button class="seg-b${on ? " seg-on" : ""}" type="button"${on ? ' aria-pressed="true"' : ""} style="flex: 1; min-height: 44px; justify-content: center">${t}</button>`;
+      const liga2 = (href, t) => `<a class="enl" href="#${href}" style="display: flex; align-items: center; min-height: 44px">${t}</a>`;
+      return { titulo: "Ventas, productos y vino", w, css: cssTel2(T6, w), html: `<div class="pg tel">
+<main>
+  ${SIN_CUENTAS ? `<section class="p-sec" aria-label="Productos"><p class="mod-p">${vacioDice}</p></section>` : `<section class="p-sec" aria-label="Por l\xEDnea">
+    <div><h2 class="tit">Por l\xEDnea</h2><p class="mod-p" style="margin-top: 4px">${DICE.lineas}</p></div>
+    ${lineas2(T6, { detalle: "antes" })}
+  </section>
+  <section class="p-sec p-sec-g" aria-label="Por categor\xEDa">
+    <h2 class="tit">Por categor\xEDa</h2>
+    ${leyendaLineas(T6)}
+    ${categorias(T6, 8)}
+  </section>
+  ${PRODUCTOS.length ? `<section class="p-sec p-sec-g" aria-label="Productos">
+    <h2 class="tit">Productos</h2>
+    <div class="seg" role="group" aria-label="Orden" style="display: flex">${orden2("Por venta", !piezas)}${orden2("Por piezas", piezas)}</div>
+    ${top(vistos, ORDENADOS)}
+    <p class="sm mut">${notaProductos(14)}</p>
+    ${!V.masProductos || PRODUCTOS.length <= 14 ? "" : V.todos ? liga2("menos", "Ver solo los primeros 14") : liga2("todos", verTodos)}
+  </section>` : ""}
+  ${vinoTotal ? `<section class="p-sec p-sec-g" aria-label="Vino por etiqueta">
+    <div><h2 class="tit">Vino por etiqueta</h2><p class="mod-p" style="margin-top: 4px">${diceVino}</p></div>
+    ${vino2(VINOS_VISTOS())}
+    ${masVinos() ? `${masVinos()[0] ? `<p class="sm mut">${masVinos()[0]}</p>` : ""}${liga2(masVinos()[1].slice(1), masVinos()[2])}` : ""}
+    ${vinoAparteNota ? `<p class="sm mut">${vinoAparteNota}</p>` : ""}
+  </section>` : ""}
+  ${sube.length ? `<section class="p-sec p-sec-g" aria-label="Suben">
+    <h2 class="tit">Suben</h2>
+    <div>${sube.map(mov).join("")}</div>
+  </section>` : ""}
+  ${baja.length ? `<section class="p-sec p-sec-g" aria-label="Bajan">
+    <h2 class="tit">Bajan</h2>
+    <div>${baja.map(mov).join("")}</div>
+  </section>` : ""}`}
+  <p class="p-pie">${DEFS2}</p>
+</main>
+</div>` };
+    },
     resumen: (T6, { w = 390 } = {}) => ({ titulo: "Ventas, resumen", w, css: cssTel2(T6, w), html: `<div class="pg tel">
 ${barraTel(T6, ["Semana", "Mes", "A\xF1o"], "Semana", "Qu\xE9 periodo ver")}
 <main>
@@ -3773,6 +3843,13 @@ ${rs.map((r, i) => tarjeta(B, lim(r), { ultima: i === rs.length - 1 })).join("\n
   </section>
 </main></div>`;
   var secV = FV.html.slice(FV.html.indexOf('<section class="p-sec" aria-label="Indicadores">'), FV.html.indexOf("</main>"));
+  var FVP = marcos4.productos(B, { w: 390 });
+  var bandaInforme = (titulo) => `<section class="m-banda" aria-label="${titulo}" style="gap: 4px; padding: 6px 16px 12px">
+  <a class="m-clima" href="#Resumen" style="align-self: flex-start; min-height: 44px; padding-right: 12px; color: inherit; text-decoration: none">${IC.izq(18)}<span>Resumen de la semana</span></a>
+  <h1 class="m-titulo-t bodoni" style="text-align: left">${titulo}</h1>
+  <div class="m-per" style="margin-top: 0"><button class="m-per-b" type="button" aria-label="${W.ir[0]}">${IC.izq(22)}</button><span class="m-heroe-t" style="margin: 0; text-align: center">${tituloV}</span><button class="m-per-b" type="button" aria-label="${W.ir[1]}">${IC.der(22)}</button></div>${enCursoNota ? `
+  <p class="m-clima" style="justify-content: center; text-align: center">${enCursoNota}</p>` : ""}
+</section>`;
   var paginas = {
     "Hibrido-reservas-mesas": { css: css2, html: paginaR(bandaDia("mesas"), "mesas"), meta: { archivo: "Hibrido-reservas-mesas", titulo: "Reservas, h\xEDbrido: mesas", w: 1440, pagina: true } },
     "Hibrido-reservas-semana": semanas.length ? { css: css2, html: paginaR(bandaSemana, "semana"), meta: { archivo: "Hibrido-reservas-semana", titulo: "Reservas, h\xEDbrido: semana", w: 1440, pagina: true } } : null,
@@ -3799,6 +3876,14 @@ ${corta(html6, '<section class="m-banda"')}
 ${enLinea(`<div class="pg tel"><main>${secV}</main></div>`, FV.css)}
 ${enLinea(navTel("ventas"), FV.css)}
 </div>`, meta: { archivo: "Hibrido-tel-ventas", titulo: "Ventas en tel\xE9fono, h\xEDbrido", w: 390 } }
+  };
+  var sinMarco = {
+    "Hibrido-tel-ventas-productos": `<div class="pg movil">
+${barraM({ nueva: false })}
+${bandaInforme("Productos y vino")}
+${enLinea(FVP.html, FVP.css)}
+${enLinea(navTel("ventas"), FV.css)}
+</div>`
   };
 
   // kit/src/mz.mjs
@@ -4401,7 +4486,10 @@ ${enLinea(navTel("reservas"), FR.css)}
     "Hibrido-tel-meses-2": paginas3["Hibrido-tel-meses-2"] && paginas3["Hibrido-tel-meses-2"].html,
     // Ventas: the summary on the computer and the page on the phone, when the data brings a period's sales (VENTAS); null without them
     "Hibrido-ventas": hayVentas ? html4 : null,
-    "Hibrido-tel-ventas": hayVentas ? paginas["Hibrido-tel-ventas"].html : null
+    "Hibrido-tel-ventas": hayVentas ? paginas["Hibrido-tel-ventas"].html : null,
+    // the week's products and wine (computer)
+    "Hibrido-ventas-productos": hayVentas ? paginas["Hibrido-ventas-productos"].html : null,
+    "Hibrido-tel-ventas-productos": hayVentas ? sinMarco["Hibrido-tel-ventas-productos"] : null
   };
   var otroDia = estado;
   return __toCommonJS(dia_exports);

@@ -1,7 +1,8 @@
 // Ventas on the phone, final version: the answer, why it moved, the days, and one row per deeper report with its own
 // headline. Single column; every figure has its words next to it.
 import { IC, esc, pesos, cssBase, cssCromo, barraTel, navTel } from './base.mjs';
-import { hayPuente, SIN_CUENTAS, vacioDice } from './v-dice.mjs';
+import { hayPuente, SIN_CUENTAS, vacioDice, diceVino, vinoAparteNota } from './v-dice.mjs';
+import { lineas, leyendaLineas, categorias, top, vino, suben, ORDENADOS, PRODUCTOS, PRODUCTOS_VISTOS, notaProductos, VINOS_VISTOS, masVinos, vinoTotal, verTodos } from './v-partes.mjs';
 import { cssV, V, titular, kpisTel, tendencia, leyendaTendencia, diasTel, leyendaDias, puente, DICE, DEFS, miniLineas, miniHoras, miniQuien, miniPagos, LINEAS_P, PAGOS } from './v-partes.mjs';
 
 const cssTel = (T, w) => cssBase(T) + cssCromo(T) + cssV(T) + `
@@ -18,6 +19,48 @@ const cssTel = (T, w) => cssBase(T) + cssCromo(T) + cssV(T) + `
 const ir = (t, dice, mini, primero) => `<a class="p-ir" href="#${esc(t)}"${primero ? ' style="border-top: 0; padding-top: 2px"' : ''}><span class="p-ir-t"><span class="neg">${t}</span>${mini}<span class="sm sec">${dice}</span></span><span class="mut" style="display: inline-flex">${IC.der(20)}</span></a>`;
 
 export const marcos = {
+  /** Productos y vino on the phone. No frame was drawn for this page: it is the computer's page in one column, put
+   *  together from the parts the summary and that page already use (the lines, the categories, the products as the
+   *  list "Lo más vendido" is, the wine by label as the summary lists it, what rose and fell). */
+  productos: (T, { w = 390 } = {}) => { const [sube, baja] = suben(4), piezas = V.orden === 'piezas', vistos = PRODUCTOS_VISTOS(14);
+    const mov = ([nom, , pz, v, d], i) => `<div class="rk"${i ? '' : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n">${esc(nom)}</span><span class="dl ${d > 0 ? 'dl-s' : 'dl-b'}" style="flex: none">${d > 0 ? IC.sube(10) : IC.baja(10)}${d >= 300 ? `×${Math.round(1 + d / 100)}` : `${Math.abs(d)}%`}</span></div><div class="rk-2"><span>${pz} ${pz === 1 ? 'pieza' : 'piezas'}, ${pesos(v)}</span></div></div>`;
+    const orden = (t, on) => `<button class="seg-b${on ? ' seg-on' : ''}" type="button"${on ? ' aria-pressed="true"' : ''} style="flex: 1; min-height: 44px; justify-content: center">${t}</button>`;
+    const liga = (href, t) => `<a class="enl" href="#${href}" style="display: flex; align-items: center; min-height: 44px">${t}</a>`;
+    return { titulo: 'Ventas, productos y vino', w, css: cssTel(T, w), html: `<div class="pg tel">
+<main>
+  ${SIN_CUENTAS ? `<section class="p-sec" aria-label="Productos"><p class="mod-p">${vacioDice}</p></section>` : `<section class="p-sec" aria-label="Por línea">
+    <div><h2 class="tit">Por línea</h2><p class="mod-p" style="margin-top: 4px">${DICE.lineas}</p></div>
+    ${lineas(T, { detalle: 'antes' })}
+  </section>
+  <section class="p-sec p-sec-g" aria-label="Por categoría">
+    <h2 class="tit">Por categoría</h2>
+    ${leyendaLineas(T)}
+    ${categorias(T, 8)}
+  </section>
+  ${PRODUCTOS.length ? `<section class="p-sec p-sec-g" aria-label="Productos">
+    <h2 class="tit">Productos</h2>
+    <div class="seg" role="group" aria-label="Orden" style="display: flex">${orden('Por venta', !piezas)}${orden('Por piezas', piezas)}</div>
+    ${top(vistos, ORDENADOS)}
+    <p class="sm mut">${notaProductos(14)}</p>
+    ${!V.masProductos || PRODUCTOS.length <= 14 ? '' : V.todos ? liga('menos', 'Ver solo los primeros 14') : liga('todos', verTodos)}
+  </section>` : ''}
+  ${vinoTotal ? `<section class="p-sec p-sec-g" aria-label="Vino por etiqueta">
+    <div><h2 class="tit">Vino por etiqueta</h2><p class="mod-p" style="margin-top: 4px">${diceVino}</p></div>
+    ${vino(VINOS_VISTOS())}
+    ${masVinos() ? `${masVinos()[0] ? `<p class="sm mut">${masVinos()[0]}</p>` : ''}${liga(masVinos()[1].slice(1), masVinos()[2])}` : ''}
+    ${vinoAparteNota ? `<p class="sm mut">${vinoAparteNota}</p>` : ''}
+  </section>` : ''}
+  ${sube.length ? `<section class="p-sec p-sec-g" aria-label="Suben">
+    <h2 class="tit">Suben</h2>
+    <div>${sube.map(mov).join('')}</div>
+  </section>` : ''}
+  ${baja.length ? `<section class="p-sec p-sec-g" aria-label="Bajan">
+    <h2 class="tit">Bajan</h2>
+    <div>${baja.map(mov).join('')}</div>
+  </section>` : ''}`}
+  <p class="p-pie">${DEFS}</p>
+</main>
+</div>` }; },
   resumen: (T, { w = 390 } = {}) => ({ titulo: 'Ventas, resumen', w, css: cssTel(T, w), html: `<div class="pg tel">
 ${barraTel(T, ['Semana', 'Mes', 'Año'], 'Semana', 'Qué periodo ver')}
 <main>

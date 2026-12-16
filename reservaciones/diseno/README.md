@@ -101,10 +101,20 @@ What the shell does (`app/app.js`):
   and the week of reservations that has today, for the bar. `#/ventas` is the latest week with something sold: on a
   closed Monday or Tuesday, and until the week's first check closes, it moves to the week before; `#/ventas/semana` is
   the week in course whatever it has. Wired: the week arrows (forward is off on the week in course), "Esta semana",
-  Actualizar, the sections. Opens today's Ventas screen on the same dates (`antes#v/<periodo>/<fecha>`): the tabs
-  Productos y vino, Horas and Huéspedes, the summary's links into them ("Ver productos", "Ver los 139", "Ver
+  Actualizar, the sections.
+  `#/ventas/productos[/semana[/<date>]][/piezas][/todos][/vinos]` is the same week's Productos y vino (`INFORMES` in the
+  shell names the reports that are connected and the view of each on the computer and on the phone; `rutaVentas`
+  writes an address from what is on screen, so a tab, an arrow or "Esta semana" keeps the report, and a report keeps
+  the week). Wired on it: the tabs Resumen and Productos y vino, the summary's links into it ("Ver productos", "Ver
+  los 139", the phone's "Productos y vino" row) and the phone's way back ("Resumen de la semana"), the table's order
+  ("Por venta", "Por piezas": `/piezas`), "Ver los 139 productos" (`/todos`; "Ver solo los primeros 14" goes back,
+  with the page where the list begins) and, apart from it, "Ver las 31" (`/vinos`: every wine label; "Ver solo las
+  primeras 8"). Changing the order or how much shows keeps the page where it was scrolled.
+  Opens today's Ventas screen on the same dates (`antes#v/<periodo>/<fecha>`): the tabs
+  Horas and Huéspedes, the summary's links into them ("Ver
   horas", "Ver huéspedes", the phone's "Ver más" rows), Día, Mes and Año, and the back arrow into a week before Parrot.
-  Taken off the page until they work: "Comparar con" and "Descargar". Taken off the page until Eric says it is wanted:
+  Taken off the page until they work: "Comparar con", "Descargar" and, on Productos y vino, "Buscar producto" and
+  "Filtrar". Taken off the page until Eric says it is wanted:
   the Pagos tab and the phone's Pagos row (he had "Formas de pago" removed from Ventas on 6 Dec 2026, commit 65e96e0,
   so the previous screen has nothing to open for it). It reads again every five minutes while the week is in course
   and every half hour once it is over.
@@ -171,10 +181,13 @@ Tuesday, the week in course with nothing sold, "Esta semana", a date, the week w
 week before Parrot, every tab, link and period that opens the app before the redesign, a host who types the address,
 the session ended, and the phone on a Friday in service (the week in course, compared through yesterday); and a newer
 version published while the page is open (a stand-in service worker: the page loads itself again at the next tap or
-when it comes back into view, not before, and not at every tap after). 125 steps.
+when it comes back into view, not before, and not at every tap after); and Productos y vino (block K): the tab, what
+is taken off the page, the order by pieces over every product (the fourth by pieces of that real week is far down by
+sales), every product and back, every wine label and back, the arrows keeping the report, a week whose list stops
+short, the week in course with nothing sold, addresses that do not exist, a host, and the phone. 158 steps.
 
-The Ventas summary (16 Dec 2026) is the same bundle: `construir(datos)` also returns `Hibrido-ventas` and
-`Hibrido-tel-ventas` when the data brings a period's sales (`VENTAS`, described in `kit/ventas-muestra.mjs`, which is
+The Ventas pages (16 Dec 2026) are the same bundle: `construir(datos)` also returns `Hibrido-ventas`,
+`Hibrido-tel-ventas`, `Hibrido-ventas-productos` and `Hibrido-tel-ventas-productos` when the data brings a period's sales (`VENTAS`, described in `kit/ventas-muestra.mjs`, which is
 the sample week); null without it. `kit/u/v-dice.mjs` says every sentence from the period's facts (the weather line,
 the figure's note, the comparisons, the days, why it moved, the hours, who came, the wine) and what a week in course
 changes; `kit/u/v-partes.mjs`, `v-pc.mjs` and `v-tel.mjs` leave out what has nothing to show. `app/adaptar.js`
@@ -184,10 +197,18 @@ changes; `kit/u/v-partes.mjs`, `v-pc.mjs` and `v-tel.mjs` leave out what has not
 (`muestra-semana.mjs`, `ventasDeMuestra()`): they equal their frames. `node comparar/ventas-reales.mjs` runs the page
 over real weeks (`comparar/ven-real.mjs`: a whole week, a whole week with a private event, the week in course on a
 closed Tuesday; business figures only, the best guests' names made up), as read, as a week in course at other
-moments, and with pieces missing: 21 cases, none fails to build or prints nonsense; `VER=1` paints 126 screens at
-1440, 1366, 1024, 390, 360 and 430 (`ANCHOS=820,700` for others) and finds nothing the sample does not have; `DICE=1`
-prints what each case says. What the live page says that the frame does not, and what each thing is made of, is in
-`mapa-ventas.md`.
+moments, and with pieces missing: 27 cases of the four pages, none fails to build or prints nonsense; `VER=1` paints
+324 screens at 1440, 1366, 1024, 390, 360 and 430 (`ANCHOS=820,700` for others) and finds nothing the sample does not
+have; `DICE=1` prints what each case says on the computer's summary (`DICE=tel` the phone's, `DICE=productos` and
+`DICE=tel-productos` the Productos y vino pages). What the live page says that the frame does not, and what each
+thing is made of, is in `mapa-ventas.md`.
+
+**A page with no frame.** `Hibrido-tel-ventas-productos` was never drawn: Productos y vino was approved on the
+computer only. It is `sinMarco` in `kit/src/hib.mjs` (the phone's bar, a short header with the way back to the
+summary, the report's name and the week with its arrows, then `marcos.productos` of `kit/u/v-tel.mjs`, which is the
+computer's page in one column made of the parts the phone's summary already uses, and the sections). It has no
+reference to equal, so `comparar/app.mjs` only proves the adapter leaves it as the sample builds it, and
+`ventas-reales.mjs` measures what does not fit on it against the phone summary's own sample (`MUESTRA_DE`).
 
 The Meses page (16 Dec 2026) is the same bundle: `construir(datos)` also returns `Hibrido-reservas-meses-2` and
 `Hibrido-tel-meses-2` when the data brings the month (`MES`); null without it. `kit/u/r-datos.mjs` derives the weeks,
@@ -230,10 +251,11 @@ screenshots in `app/` (not in git) to look at. `comparar/servir.mjs` is the loca
 The app's own rules, beyond the drawings (a phone page as wide as the phone, a card's status wrapping on a narrow one),
 are the last block of `unido/pulso.css`, written by `kit/build-u.mjs`.
 
-## mapa-ventas.md: the Ventas summary against the app's data
+## mapa-ventas.md: the Ventas pages against the app's data
 
-What each thing on the two Ventas frames is made of, field by field, against `GET /api/ventas`; what the live page
-says that the frame does not, and why; a week in course; what is still to connect.
+What each thing on the Ventas frames (the summary, Productos y vino) is made of, field by field, against
+`GET /api/ventas`; what the live page says that the frame does not, and why; a week in course; the wine by label; what
+is still to connect.
 
 ## mapa-reservas.md: the day page against the app's data
 

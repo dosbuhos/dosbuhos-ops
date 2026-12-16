@@ -1,8 +1,9 @@
 // Ventas on the desktop, final version. One sheet read top to bottom like a report: the answer, the indicators, the
 // days and why it moved, what sold, when and to whom. Ruled sections, not a wall of cards.
 import { IC, esc, pesos, cssBase, cssCromo, barraPc, subPc, delta } from './base.mjs';
-import { W, hay, hayPuente, SIN_CUENTAS, vacioDice } from './v-dice.mjs';
+import { W, hay, hayPuente, SIN_CUENTAS, vacioDice, vinoAparteNota } from './v-dice.mjs';
 import { hayHoras, vinoTotal } from './v-partes.mjs';
+import { notaProductos, PRODUCTOS_VISTOS, masVinos, verTodos } from './v-partes.mjs';
 import { cssV, V, mejores, titular, KPIS, tendencia, leyendaTendencia, diasTabla, leyendaDias, puente, lineas, vino, vinoDice, top, calor, quien, DICE, DEFS, PRODUCTOS, tablaProductos, tablaVino, suben, pagos, PAGOS, categorias, leyendaLineas } from './v-partes.mjs';
 
 export const cssPc = (T) => cssBase(T) + cssCromo(T) + cssV(T) + `
@@ -93,17 +94,22 @@ ${hojaResumen(T)}
 </div>
 </div>` }),
 
-  productos: (T) => { const [sube, baja] = suben(4); const mov = ([nom, l, pz, v, d]) => `<div class="v-mov"><span style="min-width: 0"><span class="neg">${esc(nom)}</span><span class="sm mut" style="display: block">${pz} piezas, ${pesos(v)}</span></span><span class="dl ${d > 0 ? 'dl-s' : 'dl-b'}" style="flex: none">${d > 0 ? IC.sube(10) : IC.baja(10)}${Math.abs(d)}%</span></div>`;
+  productos: (T) => { const [sube, baja] = suben(4), piezas = V.orden === 'piezas';
+    // a product several times what it sold before is said in times, as a day is
+    const mov = ([nom, l, pz, v, d]) => `<div class="v-mov"><span style="min-width: 0"><span class="neg">${esc(nom)}</span><span class="sm mut" style="display: block">${pz} ${pz === 1 ? 'pieza' : 'piezas'}, ${pesos(v)}</span></span><span class="dl ${d > 0 ? 'dl-s' : 'dl-b'}" style="flex: none">${d > 0 ? IC.sube(10) : IC.baja(10)}${d >= 300 ? `×${Math.round(1 + d / 100)}` : `${Math.abs(d)}%`}</span></div>`;
+    // more products than the table shows, or all of them on screen: the way to the rest, or back (only where the data
+    // says the list goes on; the sample's table stands as drawn)
+    const mas = !V.masProductos ? '' : V.todos ? (PRODUCTOS.length > 14 ? `<a class="enl sm" href="#menos">Ver solo los primeros 14</a>` : '') : PRODUCTOS.length > 14 ? `<a class="enl sm" href="#todos">${verTodos}</a>` : '';
     return { titulo: 'Ventas, productos y vino', w: 1366, pagina: true, css: cssPc(T), html: `<div class="pg">
 ${barraPc(T, 'ventas', { fresco: 'Parrot, hace 6 min' })}
 ${subPc(VISTAS, 'Productos y vino', periodo)}
 ${cab('Semana del 7 al 13 de diciembre', 'De miércoles a domingo. Cerrado lunes y martes.')}
 <div class="v-w">
 <main class="v-hoja">
-  <div class="v-f" style="border-top: 0">
+${SIN_CUENTAS ? `  <section class="v-f" style="border-top: 0" aria-label="Productos"><div class="v-c"><p class="mod-p">${vacioDice}</p></div></section>` : `  <div class="v-f" style="border-top: 0">
     <section class="v-c" style="flex: 4 1 320px" aria-label="Por línea">
       ${h('Por línea')}
-      <p class="mod-p">El restaurante hace más de la mitad de la venta. La tienda fue la línea que más creció: 34%.</p>
+      <p class="mod-p">${DICE.lineas}</p>
       ${lineas(T, { detalle: 'antes' })}
     </section>
     <section class="v-c v-cl" style="flex: 8 1 640px" aria-label="Por categoría">
@@ -113,24 +119,26 @@ ${cab('Semana del 7 al 13 de diciembre', 'De miércoles a domingo. Cerrado lunes
   </div>
   <div class="v-f">
     <section class="v-c" style="flex: 8 1 640px" aria-label="Productos">
-      <div class="v-herr"><h2 class="tit">Productos</h2><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><div class="v-bus" role="search">${IC.lupa(16)}<span>Buscar producto</span></div><button class="bt bt-d" type="button">${IC.filtro(16)}Filtrar</button><div class="seg" role="group" aria-label="Orden"><button class="seg-b seg-on" type="button" aria-pressed="true">Por venta</button><button class="seg-b" type="button">Por piezas</button></div></div></div>
-      ${tablaProductos(T, 14)}
-      <p class="sm mut">14 de ${PRODUCTOS.length + 31} productos vendidos esta semana. Cambio contra la semana anterior.</p>
+      <div class="v-herr"><h2 class="tit">Productos</h2><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><div class="v-bus" role="search">${IC.lupa(16)}<span>Buscar producto</span></div><button class="bt bt-d" type="button">${IC.filtro(16)}Filtrar</button><div class="seg" role="group" aria-label="Orden"><button class="seg-b${piezas ? '' : ' seg-on'}" type="button"${piezas ? '' : ' aria-pressed="true"'}>Por venta</button><button class="seg-b${piezas ? ' seg-on' : ''}" type="button"${piezas ? ' aria-pressed="true"' : ''}>Por piezas</button></div></div></div>
+      ${PRODUCTOS.length ? tablaProductos(T, 14) : `<p class="mod-p">Las cuentas de ${W.esta} semana no traen productos.</p>`}
+      ${!PRODUCTOS.length ? '' : mas ? `<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px"><p class="sm mut">${notaProductos(14)}</p>${mas}</div>` : `<p class="sm mut">${notaProductos(14)}</p>`}
     </section>
     <div style="flex: 4 1 320px; min-width: 0; display: flex; flex-direction: column" class="v-cl">
-      <section class="v-c" aria-label="Vino por etiqueta">
+      ${vinoTotal ? `<section class="v-c" aria-label="Vino por etiqueta">
         ${h('Vino por etiqueta')}
         <p class="mod-p">${vinoDice()}</p>
-        ${tablaVino()}
-      </section>
-      <section class="v-c" style="border-top: 1px solid ${T.raya}" aria-label="Suben y bajan">
-        ${h('Suben')}
-        <div>${sube.map(mov).join('')}</div>
-        ${h('Bajan')}
-        <div>${baja.map(mov).join('')}</div>
-      </section>
+        ${tablaVino()}${masVinos() ? `
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px"><p class="sm mut">${masVinos()[0]}</p><a class="enl sm" href="${masVinos()[1]}">${masVinos()[2]}</a></div>` : ''}${vinoAparteNota ? `
+        <p class="sm mut">${vinoAparteNota}</p>` : ''}
+      </section>` : ''}
+      ${sube.length || baja.length ? `<section class="v-c"${vinoTotal ? ` style="border-top: 1px solid ${T.raya}"` : ''} aria-label="Suben y bajan">
+        ${sube.length ? `${h('Suben')}
+        <div>${sube.map(mov).join('')}</div>` : ''}
+        ${baja.length ? `${h('Bajan')}
+        <div>${baja.map(mov).join('')}</div>` : ''}
+      </section>` : ''}
     </div>
-  </div>
+  </div>`}
 </main>
 <p class="v-pie">${DEFS}</p>
 </div>

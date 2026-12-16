@@ -15,14 +15,20 @@ import { medir } from './medir.mjs';
 await import('../kit/empaca.mjs');
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 const { base, cerrar } = await servir(), nav = await pw.chromium.launch();
-const VISTAS = { 'Hibrido-ventas': process.env.ANCHOS ? process.env.ANCHOS.split(',').map(Number) : [1440, 1366, 1024], 'Hibrido-tel-ventas': [390, 360, 430] };
+const PC = process.env.ANCHOS ? process.env.ANCHOS.split(',').map(Number) : [1440, 1366, 1024], TEL = [390, 360, 430];
+const VISTAS = { 'Hibrido-ventas': PC, 'Hibrido-tel-ventas': TEL, 'Hibrido-ventas-productos': PC, 'Hibrido-tel-ventas-productos': TEL };
+// a page no frame was drawn for has no sample to be set against: what does not fit on it is measured against the
+// phone summary's own sample, whose parts it is made of
+const MUESTRA_DE = { 'Hibrido-tel-ventas-productos': 'Hibrido-tel-ventas' };
+// DICE names the page to print: 1 the summary on the computer, tel the phone's, productos the products and wine
+const DICE_DE = { 1: 'Hibrido-ventas', tel: 'Hibrido-tel-ventas', productos: 'Hibrido-ventas-productos', 'tel-productos': 'Hibrido-tel-ventas-productos' };
 const masDias = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const lunes = (f) => masDias(f, -((new Date(`${f}T12:00:00Z`).getUTCDay() + 6) % 7));
 // the week that has today, as the API answers one with nothing booked: the bar above the page is said from it
 const semanaDe = (hoy, ahora) => { const desde = lunes(hoy);
   return { hoy, desde, hasta: masDias(desde, 6), anterior: masDias(desde, -7), siguiente: masDias(desde, 7), feedDesde: '2026-09-02', fresco: { reservas: ahora - 240000, huespedes: true, errorHuespedes: '' }, sinTelefono: [], sinHuesped: 0, yo: { nombre: 'Prueba', ventas: true },
     dias: [0, 1, 2, 3, 4, 5, 6].map((k) => { const fecha = masDias(desde, k); return { fecha, hoy: fecha === hoy, pasado: fecha < hoy, abierto: k >= 2, totales: { reservas: 0, personas: 0, canceladas: 0, noLlegaron: 0, porLlegar: 0 }, reservas: [], sinReservar: null, vinieron: null, pronostico: null, clima: null, normal: null }; }) }; };
-const datosDe = ([r, antes, ahora = LEIDO_MS]) => ({ ...adaptar(semanaDe(r.hoy, ahora), { fecha: r.hoy, ahora }), ...adaptarVentas(r, antes, { ahora }) });
+const datosDe = ([r, antes, ahora = LEIDO_MS, como = {}]) => ({ ...adaptar(semanaDe(r.hoy, ahora), { fecha: r.hoy, ahora }), ...adaptarVentas(r, antes, { ahora, ...como }) });
 // a week in course on one of its days at an hour of the afternoon, read four minutes before
 const va = (par, hoy, hora, mas = {}) => { const ahora = Date.parse(`${hoy}T${String(hora).padStart(2, '0')}:00:00-06:00`), [r, antes] = enCurso(par, hoy, { hora, ...mas }); return [{ ...r, fresco: ahora - 240000 }, antes, ahora]; };
 const con = (par, f) => { const r = structuredClone(par[0]), antes = par[1] ? structuredClone(par[1]) : null, x = f(r, antes); return [r, x === null ? null : antes, par[2]]; };
@@ -45,6 +51,11 @@ const casos = [
   ['7 al 13, todos con reservación', con(D, (r) => { for (const d of r.serie) if (d.vinieron) { d.vinieron.conReserva = d.vinieron.total; d.vinieron.sinReserva = 0; } })],
   ['7 al 13, subió por una sola línea', con(D, (r, a) => { a.total.neto = 15000000; r.vs.anterior = { antes: 15000000, pct: 40.9 }; a.lineas[0].neto = 4000000; })],
   ['7 al 13, igual que la anterior', con(D, (r, a) => { a.total.neto = r.total.neto; r.vs.anterior = { antes: r.total.neto, pct: 0 }; a.lineas.forEach((l, i) => { l.neto = r.lineas[i].neto; }); a.total.descuentos = r.total.descuentos; })],
+  // the product table as it can be asked for: by pieces, and every product the answer lists
+  ['7 al 13, productos por piezas', [D[0], D[1], LEIDO_MS, { orden: 'piezas' }]], ['7 al 13, todos los productos de la lista', [D[0], D[1], LEIDO_MS, { todos: true }]],
+  ['30 nov al 6 dic, todos y por piezas', [N[0], N[1], LEIDO_MS, { orden: 'piezas', todos: true }]], ['7 al 13, todas las etiquetas de vino', [D[0], D[1], LEIDO_MS, { vinos: true }]],
+  ['7 al 13, todas las líneas bajan', con(D, (r, a) => { for (const l of a.lineas) l.neto = Math.round((r.lineas.find((x) => x.id === l.id).neto || 100000) * 1.4); })],
+  ['7 al 13, catorce productos justos', con(D, (r) => { r.productos = r.productos.slice(0, 14); r.productosTotal = 14; })],
 ];
 
 // ---- 1. build and read ----
@@ -53,7 +64,7 @@ const leer = async (datos) => { const { construir } = await import('./dia.js'); 
   const SIN_SENTIDO = /undefined|NaN|\bnull\b|\[object|Invalid|Infinity/, NEGATIVO = /(^|[\s(])-\d|\$-|−\$?0\b/, SUELTO = /\s[,.;:](\s|$)|\(\s*\)|,\s*,|\.\s*\.(?!\.)|^[.;:]|^,\s*$/, HUECO = /\bal\s+de\b|\bdel\s+al\b|\bde\s+a\b|\bel\s+y\b|:\s*\.$|\ba\s+\.|,\s*%|\bde\s+\.|\ben\s+\.|\bva\s+\.|contra\s*,|\bde\s*°|,\s*°/;
   const PLURAL = /(^|[^\d.,:$])1 (personas|cuentas|piezas|días|semanas|comensales|visitas|botellas|copas|reservaciones|etiquetas|llegaron|cancelaron)\b|(^|[^\d.,:$])(?:[02-9]|\d\d+) (persona|cuenta|pieza|comensal|visita|botella|copa|reservación) /;
   const out = {}, dice = {};
-  for (const k of ['Hibrido-ventas', 'Hibrido-tel-ventas']) { const html = vistas[k]; if (html == null) { out[k] = [['no hay página', '']]; continue; }
+  for (const k of ['Hibrido-ventas', 'Hibrido-tel-ventas', 'Hibrido-ventas-productos', 'Hibrido-tel-ventas-productos']) { const html = vistas[k]; if (html == null) { out[k] = [['no hay página', '']]; continue; }
     const e = document.createElement('div'); e.innerHTML = html; const malos = [], nodos = [], tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     for (let n; (n = tw.nextNode());) { if (['STYLE', 'SCRIPT'].includes(n.parentElement.tagName)) continue; const t = n.nodeValue.replace(/\s+/g, ' ').trim(); if (t) nodos.push(t); }
     for (const el of e.querySelectorAll('[aria-label]')) nodos.push(`aria: ${el.getAttribute('aria-label')}`);
@@ -75,9 +86,9 @@ for (const [i, [donde, par]] of casos.entries()) { if (solo && !solo.includes(i 
   const x = await pag.evaluate(leer, datos);
   if (x.error) { fallos++; anotar('NO CONSTRUYE', x.error, donde); continue; }
   for (const [k, malos] of Object.entries(x.vistas)) for (const [c, t] of malos) anotar(`${c} [${k.replace('Hibrido-', '')}]`, t, donde);
-  if (process.env.DICE) { console.log(`\n== ${i + 1}. ${donde} ==`); for (const k of (process.env.DICE === 'tel' ? ['Hibrido-tel-ventas'] : ['Hibrido-ventas'])) console.log(x.dice[k].map((t) => `  ${t}`).join('\n')); } }
+  if (process.env.DICE) { console.log(`\n== ${i + 1}. ${donde} ==`); for (const k of [DICE_DE[process.env.DICE] || DICE_DE[1]]) console.log(x.dice[k].map((t) => `  ${t}`).join('\n')); } }
 await pag.close();
-console.log(`ventas reales: ${casos.length} casos de 3 semanas, ${fallos} sin construir, ${hallazgos.size} cosas distintas que se leen mal`);
+console.log(`ventas reales: ${casos.length} casos de 3 semanas, ${Object.keys(VISTAS).length} páginas cada uno, ${fallos} sin construir, ${hallazgos.size} cosas distintas que se leen mal`);
 for (const [k, v] of [...hallazgos].sort((a, b) => b[1].n - a[1].n).slice(0, Number(process.env.MAX || 40))) console.log(`  ${String(v.n).padStart(4)}×  ${k}   (p. ej. ${v.donde}: ${v.ej.slice(0, 110)})`);
 
 // ---- 2. paint and measure ----
@@ -89,7 +100,7 @@ if (process.env.VER) {
     await p.evaluate(() => document.fonts.ready); const r = errores.length ? errores.map((e) => ['ERROR', e]) : await p.evaluate(medir);
     if (foto) await p.screenshot({ path: foto, fullPage: true }); await ctx.close(); return r; };
   const dePaso = new Map(), clave = ([c, t]) => `${c} ${t.replace(/«.*?»/g, '«»')}`;
-  for (const [v, anchos] of Object.entries(VISTAS)) for (const w of anchos) dePaso.set(`${v}@${w}`, new Set((await abrir(`/dia/${v}`, w)).map(clave)));
+  for (const [v, anchos] of Object.entries(VISTAS)) for (const w of anchos) dePaso.set(`${v}@${w}`, new Set((await abrir(`/dia/${MUESTRA_DE[v] || v}`, w)).map(clave)));
   const nuevos = new Map(); let pintadas = 0;
   for (const [i, [donde, par]] of casos.entries()) { if (solo && !solo.includes(i + 1)) continue; const nombre = `ven-${String(i + 1).padStart(2, '0')}`; writeFileSync(`${DISENO}app/${nombre}.json`, JSON.stringify(datosDe(par)));
     for (const [v, anchos] of Object.entries(VISTAS)) for (const w of anchos) { pintadas++;

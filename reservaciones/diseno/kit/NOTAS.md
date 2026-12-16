@@ -639,3 +639,39 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   built: Parrot's payment amounts carry IVA and NOT the tip (sum = conIva; tip_minor is apart), so the frame's "Lo
   cobrado lleva IVA y propina" is false on real data. V2 is therefore Productos y vino alone (computer, then phone).
   sw cache v20.
+- (16 Dec 04:40 UTC = Tue 15 Dec 22:40 at the winery; the times of the three entries above ran about half an hour
+  ahead) VENTAS V2: PRODUCTOS Y VINO ON LIVE DATA, computer and phone. Not shipped until the line below says so.
+  KIT. u/v-dice.mjs: diceLineas, productosNota ("14 de 139…", "Los 139 productos…"), vinoAparteNota, enCursoNota.
+  u/v-partes.mjs: DICE.lineas, ORDENADOS (V.orden), PRODUCTOS_VISTOS (V.todos), notaProductos, verTodos ("Ver los 139
+  productos" / "Ver los 80 que más vendieron" when a list stops short), the table has no Cambio column where nothing
+  can be compared and says "×4" from four times up, VINOS_VISTOS and masVinos (eight labels where V.masProductos, all
+  with V.todosVinos: its own flag, so on the phone the labels open in place), top(n, lista), suben() among the thirty heaviest of either week. u/v-pc.mjs marcos.productos from rules,
+  with an empty state. u/v-tel.mjs marcos.productos: THE PHONE PAGE, NO FRAME, one column of the phone summary's
+  parts. src/hib.mjs sinMarco['Hibrido-tel-ventas-productos'] = barraM + bandaInforme (back to the summary, the
+  report's name, the week and its arrows, "Semana en curso: va hasta hoy…") + the report + navTel. empaca.mjs: both
+  views. References untouched: verifica 32 of 32, 8 Dia previews, UNIDO 40 of 40, pulso.css 292,509 B.
+  ADAPTER (app/adaptar.js adaptarVentas(r, antes, { ahora, orden, todos, vinos })): VENTAS.orden, todos, todosVinos, masProductos,
+  productosTotal, vinoAparte. Wine by label: llaveVino (prefix off, same words in any order = one wine, the row named
+  as its best seller), a "Copa …"/"Botella …" kept in another category counts on its label when the label is one of
+  the week's wines (vinoAparte = [pesos, categories]; vinoTotal includes it).
+  WORKER (src/ventas.js): productos is every product of the period (was the first 80), up to 500. Why: week of 7 Dec,
+  139 products, the 4th by pieces (21 postcards) was not among the first 80 by sales; and the wine table is made from
+  the list. The previous app shows 8 or 25 of them as before ("Ver 25 de 139").
+  SHELL (app/app.js): INFORMES, rutaVentas(c), #/ventas/productos[/semana[/<date>]][/piezas][/todos][/vinos]; tabs and
+  links keep week and report; order toggle; #todos / #menos (back to fourteen puts the page at the list's start);
+  #vinos / #menosvinos; removes
+  "Buscar producto" and "Filtrar"; Horas and Huéspedes still open antes.
+  CHECKS: comparar/ven-real.mjs now has all 139 products of 7-13 Dec (read with the Worker's own query; lines and
+  categories add up to the answer's) and keeps 50 of 132 for 30 Nov (a list that stops short). ventas-reales.mjs: 27
+  cases x 4 pages, 324 screens, 0; DICE=productos / tel-productos. flujo.mjs block K, 158 steps. app.mjs: 40 of 40,
+  12 of 12 from data, adapter identical on 13 views.
+  REAL DATA SAID (tell Eric): Parrot names one wine several ways (1524 Espumoso Moscato Giallo 2022 / 1524 Espumoso
+  Moscato 2022 / 1524 Moscato Giallo 2022; Syrah Joven 2024 / Syrah 2024; 1524 Tempranillo 2024 / Tempranillo 1524;
+  Mosaico Tinto 2022 / … Picnic): each name is its own row until Parrot has one name per wine or he says which are
+  the same. Glasses of Montepulciano OP and Vin d'Orange are under "Postres y Fortificados" in Parrot: counted on
+  their labels, with a note ($517 that week).
+  LESSON (set numbering): a page without a frame must be defined AFTER `paginas` in src/hib.mjs. build-u numbers the
+  kit's sets of styles (q1…q12) in the order they are first used; sinMarco defined first moved the phone's Ventas set
+  from q5 to q3 and rewrote pulso.css with the same bytes count and other class names. Nothing broke (dia.js carries
+  the same numbering), but a phone holding the old pulso.css with the new dia.js would have painted the wrong rules.
+  Check after UNIDO: `git status -- reservaciones/diseno/unido` must show nothing when no frame's styles changed.

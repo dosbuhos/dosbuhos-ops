@@ -35,7 +35,7 @@ const DATOS = ['DIA', 'HOY', 'CERRADO', 'VINIERON', 'AHORA', 'RESERVAS', 'WALKIN
 const deFuera = { name: 'datos', setup(b) {
   b.onResolve({ filter: /datos-sabado\.mjs$/ }, () => ({ path: 'datos', namespace: 'pulso-datos' }));
   b.onLoad({ filter: /.*/, namespace: 'pulso-datos' }, () => ({ loader: 'js', contents: `${DATOS.map((k) => `export const ${k} = __DATOS.${k};`).join('\n')}\nexport const ms = (f, hhmm) => Date.parse(f + 'T' + hhmm + ':00-06:00');` })); } };
-const entradaDia = `import { html as pc } from '../src/hibrido-d.mjs'; import { paginas } from '../src/hib.mjs'; import { paginas as PT } from '../src/mz-tel.mjs'; import { paginas as PM } from '../src/mz-mes.mjs'; import { html as ventasPc } from '../src/hibrido-v.mjs'; import { hayVentas } from '../src/datos.mjs'; import { tel as otroTel, pc as otroPc, estado as otro } from '../src/mz-dias.mjs';
+const entradaDia = `import { html as pc } from '../src/hibrido-d.mjs'; import { paginas, sinMarco } from '../src/hib.mjs'; import { paginas as PT } from '../src/mz-tel.mjs'; import { paginas as PM } from '../src/mz-mes.mjs'; import { html as ventasPc } from '../src/hibrido-v.mjs'; import { hayVentas } from '../src/datos.mjs'; import { tel as otroTel, pc as otroPc, estado as otro } from '../src/mz-dias.mjs';
 import { marcos as RTEL } from '../u/r-tel.mjs'; import { TEMA } from '../u/base.mjs'; import { enLineaU } from '../src/unido.mjs';
 const hoja = (n) => { const f = RTEL[n](TEMA.beige, {}); return '<div class="pg movil">' + enLineaU(f.html, f.css) + '</div>'; };
 export const vistas = { 'Hibrido-reservas': pc, 'Hibrido-reservas-mesas': paginas['Hibrido-reservas-mesas'].html, 'Hibrido-tel-reservas': paginas['Hibrido-tel-reservas'].html, 'Hibrido-tel-ficha': hoja('ficha'), 'Hibrido-tel-resumen': hoja('resumen'),
@@ -46,7 +46,9 @@ export const vistas = { 'Hibrido-reservas': pc, 'Hibrido-reservas-mesas': pagina
   // the Meses page, when the data brings its month (MES); null without it
   'Hibrido-reservas-meses-2': PM['Hibrido-reservas-meses-2'] && PM['Hibrido-reservas-meses-2'].html, 'Hibrido-tel-meses-2': PM['Hibrido-tel-meses-2'] && PM['Hibrido-tel-meses-2'].html,
   // Ventas: the summary on the computer and the page on the phone, when the data brings a period's sales (VENTAS); null without them
-  'Hibrido-ventas': hayVentas ? ventasPc : null, 'Hibrido-tel-ventas': hayVentas ? paginas['Hibrido-tel-ventas'].html : null };
+  'Hibrido-ventas': hayVentas ? ventasPc : null, 'Hibrido-tel-ventas': hayVentas ? paginas['Hibrido-tel-ventas'].html : null,
+  // the week's products and wine (computer)
+  'Hibrido-ventas-productos': hayVentas ? paginas['Hibrido-ventas-productos'].html : null, 'Hibrido-tel-ventas-productos': hayVentas ? sinMarco['Hibrido-tel-ventas-productos'] : null };
 // which of those it is: cerrado, adelante, pasado or vacio; null when the approved page is the one to show
 export const otroDia = otro;`;
 const r = await esbuild.build({ ...comun, stdin: { contents: entradaDia, resolveDir: `${KIT}navegador`, sourcefile: 'dia.mjs', loader: 'js' }, format: 'iife', globalName: '__pulso', write: false, plugins: [unidoNav, deFuera] });

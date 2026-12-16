@@ -3,7 +3,7 @@
 // Magnitudes in one ink ramp; green and red only on a change that is plainly good or bad.
 import { IC, esc, num, pesos, delta } from './base.mjs';
 import { V } from '../src/datos.mjs';
-import { W, ANIO_ANTES, hay, diceDias, dicePuente, diceHora, diceQuien, diceVino, horaFuerte, tendenciaAria, QUIENES } from './v-dice.mjs';
+import { W, ANIO_ANTES, hay, diceDias, dicePuente, diceHora, diceQuien, diceVino, diceLineas, productosNota, horaFuerte, tendenciaAria, QUIENES } from './v-dice.mjs';
 export { V };
 
 const pc = (a, b) => Math.round(((a - b) / b) * 100);
@@ -171,9 +171,9 @@ const TINTA_L = (T) => [T.dato, T.tipo.visita, T.d[2], T.tinta2];
 export const lineas = (T, { detalle = '' } = {}) => `<div class="ln-b" role="img" aria-label="${LINEAS.map((l) => `${l.n} ${Math.round(l.v / lineasTotal * 100)}%`).join(', ')}">${LINEAS.map((l) => `<span class="ln-s" style="width: ${(l.v / lineasTotal * 100).toFixed(1)}%; background: ${TINTA_L(T)[l.i]}"></span>`).join('')}</div>
   <div>${LINEAS.map((l, i) => `<div class="ln-g"${i ? '' : ' style="border-top: 0"'}><div class="ln-f"><span class="ln-n"><span class="sw" style="background: ${TINTA_L(T)[l.i]}; align-self: center"></span><span>${l.n}</span></span><span class="ln-v tab">${pesos(l.v)}</span><span class="ln-p tab">${Math.round(l.v / lineasTotal * 100)}%</span><span class="ln-d">${hay(l.antes) ? delta(l.v, l.antes) : ''}</span></div>${detalle === 'cats' ? `<p class="sm mut ln-x">${l.cats.slice(0, 3).map(([n, v], k) => `${k ? n.toLowerCase() : n} ${pesos(v)}`).join(', ')}</p>` : detalle === 'antes' && hay(l.antes) ? `<p class="sm mut ln-x">${W.LaAntes}, ${pesos(l.antes)}</p>` : ''}</div>`).join('')}</div>`;
 export const vino = (n = 5) => `<div>${[...V.vinos].sort((a, b) => b.v - a.v).slice(0, n).map((x, i) => { const p = [x.mesa ? `${x.mesa} ${x.mesa === 1 ? 'botella' : 'botellas'} en mesa` : '', x.copas ? `${x.copas} ${x.copas === 1 ? 'copa' : 'copas'}` : '', x.llevar ? `${x.llevar} para llevar` : ''].filter(Boolean);
-    return `<div class="rk"${i ? '' : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n">${x.n}</span><span class="rk-v tab">${pesos(x.v)}</span></div><div class="rk-2"><span>${p.join(', ')}</span></div></div>`; }).join('')}</div>`;
+    return `<div class="rk"${i ? '' : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n">${esc(x.n)}</span><span class="rk-v tab">${pesos(x.v)}</span></div><div class="rk-2"><span>${p.join(', ')}</span></div></div>`; }).join('')}</div>`;
 export const vinoDice = () => diceVino;
-export const top = (n = 5) => `<div>${PRODUCTOS.slice(0, n).map(([nom, l, pz, v, d], i) => `<div class="rk"${i ? '' : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n">${esc(nom)}</span><span class="rk-v tab">${pesos(v)}</span></div><div class="rk-2"><span>${pz} ${pz === 1 ? 'pieza' : 'piezas'}, ${l.toLowerCase()}</span><span>${d == null ? '' : d === 0 ? 'igual' : `<span class="dl ${d > 0 ? 'dl-s' : 'dl-b'}">${d > 0 ? IC.sube(10) : IC.baja(10)}${Math.abs(d)}%</span>`}</span></div></div>`).join('')}</div>`;
+export const top = (n = 5, lista = PRODUCTOS) => `<div>${lista.slice(0, n).map(([nom, l, pz, v, d], i) => `<div class="rk"${i ? '' : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n">${esc(nom)}</span><span class="rk-v tab">${pesos(v)}</span></div><div class="rk-2"><span>${pz} ${pz === 1 ? 'pieza' : 'piezas'}, ${l.toLowerCase()}</span><span>${d == null ? '' : d === 0 ? 'igual' : `<span class="dl ${d > 0 ? 'dl-s' : 'dl-b'}">${d > 0 ? IC.sube(10) : IC.baja(10)}${d >= 300 ? `×${Math.round(1 + d / 100)}` : `${Math.abs(d)}%`}</span>`}</span></div></div>`).join('')}</div>`;
 
 export const calor = (T, { tel = false } = {}) => `<div class="desl"><div class="hm" style="grid-template-columns: ${tel ? '46px' : '60px'} repeat(9, minmax(0, 1fr))${tel ? '' : ' 76px'}; min-width: ${tel ? 300 : 560}px" role="img" aria-label="Venta por día y hora.${horaFuerte ? ` La hora más fuerte: ${horaFuerte}, ${pesos(maxHora)}` : ''}">
   <span></span>${HORAS.map((h) => `<span class="hm-h tab">${h}</span>`).join('')}${tel ? '' : '<span class="hm-h" style="text-align: right">Día</span>'}
@@ -188,23 +188,45 @@ export const quien = (T) => { const vinieron = (V.conReserva || 0) + (V.sinReser
   ${QUIENES === 'personas' ? '<p class="sm mut">Comensales y visitantes de tours, como los cuenta Reservas.</p>\n  ' : ''}` : ''}<div class="tri"><div class="tri-c"><span class="fig tri-v">${r.atendidas[0]}</span><span class="sm mut">${r.atendidas[0] === 1 ? 'reservación atendida' : 'reservaciones atendidas'}</span></div><div class="tri-c"><span class="fig tri-v">${r.faltaron[0]}</span><span class="sm mut">${r.faltaron[0] === 1 ? 'no llegó' : 'no llegaron'}${llegaban ? `, ${Math.round(r.faltaron[0] / llegaban * 100)}%` : ''}</span></div><div class="tri-c"><span class="fig tri-v">${r.canceladas[0]}</span><span class="sm mut">${r.canceladas[0] === 1 ? 'canceló' : 'cancelaron'}${todas ? `, ${Math.round(r.canceladas[0] / todas * 100)}%` : ''}</span></div></div>`; };
 
 // What each part of the sheet says in a sentence: rules on the period's figures (v-dice.mjs).
-export const DICE = { dias: diceDias, puente: dicePuente, hora: diceHora, quien: diceQuien };
+export const DICE = { dias: diceDias, puente: dicePuente, hora: diceHora, quien: diceQuien, lineas: diceLineas };
 export const DEFS = 'Venta neta: cuentas cerradas en Parrot, sin IVA y después de descuentos. Comensales: personas en cuentas “Comer aquí”. Las visitas prepagadas en línea se registran en Parrot al llegar, así que no se suman aparte.';
 
 /** The full product list (desktop): what sold, how much of the week it was, how it moved. */
+// The products in the order asked for (V.orden: by what they sold, or 'piezas'), and how many the table shows: its
+// first fourteen, or all the data brings (V.todos).
+export const ORDENADOS = V.orden === 'piezas' ? [...PRODUCTOS].sort((a, b) => b[2] - a[2] || b[3] - a[3]) : PRODUCTOS;
+export const PRODUCTOS_VISTOS = (n = 14) => (V.todos ? ORDENADOS.length : Math.min(n, ORDENADOS.length));
+const CON_CAMBIO = PRODUCTOS.some((p) => p[4] != null);
+/** "14 de 47 productos vendidos esta semana. Cambio contra la semana anterior." The sample lists sixteen of its 47.
+ *  Where no product can be compared (a week in course, or no week before with Parrot) the table has no Cambio column. */
+const PRODUCTOS_TOTAL = V.productosTotal || PRODUCTOS.length + 31;
+export const notaProductos = (n = 14) => productosNota(PRODUCTOS_VISTOS(n), PRODUCTOS_TOTAL, CON_CAMBIO);
+/** The way to the whole list: "Ver los 139 productos", or "Ver los 80 que más vendieron" when the data stops short. */
+export const verTodos = PRODUCTOS.length >= PRODUCTOS_TOTAL ? `Ver los ${PRODUCTOS.length} productos` : `Ver los ${PRODUCTOS.length} que más vendieron`;
 export const tablaProductos = (T, n = 14) => `<div class="desl"><table class="t" style="min-width: 720px">
-  <thead><tr><th scope="col" style="width: 5%">#</th><th scope="col" style="width: 35%">Producto</th><th scope="col" class="n" style="width: 9%">Piezas</th><th scope="col" class="n" style="width: 12%">Precio medio</th><th scope="col" class="n" style="width: 13%">Venta</th><th scope="col" style="width: 16%">Parte de la venta</th><th scope="col" class="n u" style="width: 10%">Cambio</th></tr></thead>
+  <thead><tr><th scope="col" style="width: 5%">#</th><th scope="col" style="width: ${CON_CAMBIO ? 35 : 45}%">Producto</th><th scope="col" class="n" style="width: 9%">Piezas</th><th scope="col" class="n" style="width: 12%">Precio medio</th><th scope="col" class="n" style="width: 13%">Venta</th><th scope="col" style="width: 16%">Parte de la venta</th>${CON_CAMBIO ? '<th scope="col" class="n u" style="width: 10%">Cambio</th>' : ''}</tr></thead>
   <tbody>
-  ${PRODUCTOS.slice(0, n).map(([nom, l, pz, v, d], i) => `<tr><td><div class="mut tab">${i + 1}</div></td><th scope="row"><div class="neg">${esc(nom)}</div><div class="sm mut">${l}</div></th><td class="n"><div class="tab">${pz}</div></td><td class="n"><div class="tab">${pz ? pesos(v / pz) : '<span class="mut">–</span>'}</div></td><td class="n"><div class="neg tab">${pesos(v)}</div></td><td><div style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; height: 8px"><span style="display: block; height: 8px; border-radius: 0 3px 3px 0; background: ${T.dato}; width: ${(v / PRODUCTOS[0][3] * 100).toFixed(1)}%"></span></span><span class="sm sec tab" style="width: 38px; text-align: right">${(v / lineasTotal * 100).toFixed(1)}%</span></div></td><td class="n u"><div>${d == null ? '<span class="mut">–</span>' : d === 0 ? '<span class="mut">igual</span>' : `<span class="dl ${d > 0 ? 'dl-s' : 'dl-b'}">${d > 0 ? IC.sube(10) : IC.baja(10)}${Math.abs(d)}%</span>`}</div></td></tr>`).join('\n  ')}
+  ${ORDENADOS.slice(0, PRODUCTOS_VISTOS(n)).map(([nom, l, pz, v, d], i) => `<tr><td><div class="mut tab">${i + 1}</div></td><th scope="row"><div class="neg">${esc(nom)}</div><div class="sm mut">${l}</div></th><td class="n"><div class="tab">${pz}</div></td><td class="n"><div class="tab">${pz ? pesos(v / pz) : '<span class="mut">–</span>'}</div></td><td class="n"><div class="neg tab">${pesos(v)}</div></td><td><div style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; height: 8px"><span style="display: block; height: 8px; border-radius: 0 3px 3px 0; background: ${T.dato}; width: ${(v / PRODUCTOS[0][3] * 100).toFixed(1)}%"></span></span><span class="sm sec tab" style="width: 38px; text-align: right">${(v / lineasTotal * 100).toFixed(1)}%</span></div></td>${CON_CAMBIO ? `<td class="n u"><div>${d == null ? '<span class="mut">–</span>' : d === 0 ? '<span class="mut">igual</span>' : `<span class="dl ${d > 0 ? 'dl-s' : 'dl-b'}">${d > 0 ? IC.sube(10) : IC.baja(10)}${d >= 300 ? `×${Math.round(1 + d / 100)}` : `${Math.abs(d)}%`}</span>`}</div></td>` : ''}</tr>`).join('\n  ')}
   </tbody>
 </table></div>`;
+// The wine labels the table shows: all of them, or the first eight where the data says its lists go on (V.masProductos)
+// and not every one was asked for (V.todosVinos).
+const VINOS = [...V.vinos].sort((a, b) => b.v - a.v);
+export const VINOS_VISTOS = (n = 8) => (V.masProductos && !V.todosVinos ? Math.min(n, VINOS.length) : VINOS.length), VINOS_TODOS = VINOS.length;
+/** Under the wine by label, where the data says its lists go on: [what is on screen, the way to the rest or back].
+ *  ["8 de 31 etiquetas.", "#vinos", "Ver las 31"], or with all of them shown ["", "#menosvinos", "Ver solo las primeras 8"]. */
+export const masVinos = (n = 8) => (!V.masProductos || VINOS.length <= n ? null : V.todosVinos ? ['', '#menosvinos', `Ver solo las primeras ${n}`] : [`${n} de ${VINOS.length} etiquetas.`, '#vinos', `Ver las ${VINOS.length}`]);
 export const tablaVino = () => `<div class="desl"><table class="t" style="min-width: 330px">
   <thead><tr><th scope="col" style="width: 40%">Etiqueta</th><th scope="col" class="n" style="width: 14%">Mesa</th><th scope="col" class="n" style="width: 12%">Copas</th><th scope="col" class="n" style="width: 14%">Llevar</th><th scope="col" class="n u" style="width: 20%">Venta</th></tr></thead>
   <tbody>
-  ${[...V.vinos].sort((a, b) => b.v - a.v).map((x) => `<tr><th scope="row"><div class="neg">${x.n}</div></th><td class="n"><div class="tab">${x.mesa || '<span class="mut">–</span>'}</div></td><td class="n"><div class="tab">${x.copas || '<span class="mut">–</span>'}</div></td><td class="n"><div class="tab">${x.llevar || '<span class="mut">–</span>'}</div></td><td class="n u"><div class="neg tab">${pesos(x.v)}</div></td></tr>`).join('\n  ')}
+  ${VINOS.slice(0, VINOS_VISTOS()).map((x) => `<tr><th scope="row"><div class="neg">${esc(x.n)}</div></th><td class="n"><div class="tab">${x.mesa || '<span class="mut">–</span>'}</div></td><td class="n"><div class="tab">${x.copas || '<span class="mut">–</span>'}</div></td><td class="n"><div class="tab">${x.llevar || '<span class="mut">–</span>'}</div></td><td class="n u"><div class="neg tab">${pesos(x.v)}</div></td></tr>`).join('\n  ')}
   </tbody>
 </table></div>`;
-export const suben = (n = 4) => { const xs = [...PRODUCTOS].filter((p) => p[4] != null && p[4] !== 0).sort((a, b) => b[4] - a[4]); return [xs.slice(0, n), xs.slice(-3).reverse()]; };
+/** The products that rose and fell the most, in percent, among the thirty that weigh the most (by what they sold this
+ *  period or the one before): a product that went from one piece to three does not lead the list. */
+export const suben = (n = 4) => { const antes = (p) => (p[4] > -100 ? p[3] / (1 + p[4] / 100) : p[3]);
+  const xs = PRODUCTOS.filter((p) => p[4] != null && p[4] !== 0).map((p) => [p, Math.max(p[3], antes(p))]).sort((a, b) => b[1] - a[1]).slice(0, 30).map((x) => x[0]).sort((a, b) => b[4] - a[4]);
+  return [xs.filter((p) => p[4] > 0).slice(0, n), xs.filter((p) => p[4] < 0).slice(-3).reverse()]; };
 
 // ---------- Payments and the small graphics of the drill-down rows ----------
 const pagoTotal = V.pagos.reduce((s, x) => s + x[1], 0);
