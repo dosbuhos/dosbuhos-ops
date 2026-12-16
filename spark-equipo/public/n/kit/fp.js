@@ -1,8 +1,8 @@
 // Written by diseno/kit/convierte.py from diseno/kit/fp.py: the code that drew the approved frames. Do not edit
 // by hand; change the kit and convert again.
 import * as py from './py.js';
-import { CHEV, FIELD, GRNL, REDL, p_band, p_block, p_check, p_chips, p_count, p_foot, p_link, p_row, p_sec, p_seg, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
-import { ACC, BANDTXT, CARD, GRN, GRNT, INK, MUTED, RED, RULE, chip, ic } from './lib.js';
+import { CHEV, GRNL, REDL, p_band, p_block, p_check, p_count, p_foot, p_link, p_row, p_sec, p_seg, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
+import { CARD, GRN, GRNT, INK, MUTED, RED, RULE, chip, ic } from './lib.js';
 
 export const CT = ['Seguimiento', 'Cómo va cada una', 'Directorio', 'Cobranza'];
 
@@ -60,30 +60,6 @@ export function menu(role = 'rep', e0 = false) {
   const inner = sheet_head('', 'Más', who) + `<div style="padding: 8px 16px 0;">${rows}</div>` + (`<div style="margin-top: auto; padding: 14px 16px 20px; border-top: 1px solid ${RULE};"><p style="font-size: 13.5px; color: ${MUTED}`
     + `;">Inicio, Cuentas, Ventas y Recursos están siempre abajo. El Buzón se abre con la campana.</p><a href="#" style="display: inline-flex; align-items: center; min-height: 44px; font-weight: 650;">Cerrar sesión</a></div>`);
   return [e0 ? 'Menú Más, etapa 0' : 'Menú Más, final', p_sheet('Más', inner, (role === 'rep') ? 330 : 250)];
-}
-
-export function recursos() {
-  const band = p_band([p_tabs(['Materiales de venta', 'Premios'], 'Materiales de venta'), `<label style="display: flex; align-items: center; gap: 8px; min-height: 48px; border-radius: 12px; background: #5a5852; padding: 0 12px; color: `
-    + `${BANDTXT}; margin-bottom: 12px;">${ic('search', 20)}<span>Buscar ficha, vino, precio o premio</span></label>`]);
-  function promo(t, d, when, k, mine) {
-    return `<div style="padding: 12px 14px; border-radius: 12px; border: 1px solid ${RULE}; background: ${CARD}`
-    + `; margin-top: 8px;"><div style="display: flex; justify-content: space-between; gap: 8px; align-items: flex-start;"><b>${t}</b>${chip(when, k)}`
-    + `</div><p style="font-size: 14.5px; margin-top: 4px;">${d}</p><p style="font-size: 13.5px; color: ${MUTED}; margin-top: 4px;">${mine}</p></div>`;
-  }
-  const promos = p_sec('Promociones', p_count('1 vigente · 1 por empezar'), promo('Bonificación 8%', 'El cliente que sube 20% su compra del trimestre recibe 8% en vino.', 'Hasta el 31 dic', 'g', 'Tus cuentas cerca: Fonda Ámbar y Rosa de Sal.') + promo('Cierres de inicio de año', 'Grenache 2021 y Malbec 2020 a precio especial, hasta agotar.', 'Empieza el 5 ene', 'n', 'La lista de vinos y precios llega el 19 dic.'), 16);
-  const chips = p_chips([['Fichas', 12, MUTED], ['Listas de precios', 2, MUTED], ['Presentaciones', 3, MUTED], ['Fotos', 18, MUTED], ['Dónde nos venden', 14, MUTED]], 'Fichas', '18px 16px 2px');
-  function item(t, d) {
-    return `<div style="display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid ${RULE}`
-    + `;"><span style="width: 40px; height: 50px; border-radius: 6px; background: ${CARD}; border: 1px solid ${RULE}`
-    + `; display: grid; place-items: center; color: ${ACC}; flex: none;">${ic('doc', 20)}`
-    + `</span><div style="flex: 1; min-width: 0;"><p style="font-weight: 650;">${t}</p><p style="font-size: 13px; color: ${MUTED};">${d}`
-    + `</p></div><button type="button" aria-label="Compartir ${t} por WhatsApp" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid `
-    + `${FIELD}; background: transparent; color: ${INK}; display: grid; place-items: center; flex: none;">${ic('wa', 20)}</button></div>`;
-  }
-  const lst = '<section style="padding: 2px 16px 0;">' + item('Chenin Blanc 2024', 'Ficha técnica y nota de cata · la más compartida del mes') + item('Rosado 2025', 'Ficha técnica · español e inglés') + item('Grenache Gran Reserva 2019', 'Ficha técnica · Gran Oro en Bruselas 2024') + item('Tinto Joven Syrah 2023', 'Ficha técnica · español') + p_link('Ver las 12 fichas') + '</section>';
-  const reglas = `<div style="padding: 4px 16px 0;"><div style="border-top: 1px solid ${RULE};">` + p_row('Reglas del equipo', 'CRM semanal, comisión y KPIs: cómo se mide tu trabajo', undefined, false) + '</div></div>';
-  const body = p_top() + band + promos + chips + lst + reglas + p_foot('Recursos');
-  return ['Recursos del vendedor, final', body];
 }
 
 export function dir_inicio(e0 = false, vista = 'semana') {

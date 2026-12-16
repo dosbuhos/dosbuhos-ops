@@ -5,7 +5,7 @@ import * as fd from './fd.js';
 import * as fp from './fp.js';
 import { band, lnk, split, table, tr } from './desk.js';
 import { filt, people, pg } from './fd.js';
-import { AMBL, BR, FIELD, GRNL, REDL, d_stat, p_band, p_chips, p_count, p_foot, p_hint, p_kv, p_link, p_row, p_sec, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, sheet_head } from './fl.js';
+import { AMBL, BR, FIELD, GRNL, REDL, d_stat, p_band, p_chips, p_foot, p_hint, p_kv, p_link, p_row, p_sheet, p_stat, p_stats, p_tabs, p_top, sheet_head } from './fl.js';
 import { CT, meta } from './fp.js';
 import { rows } from './fq.js';
 import { AMB, AMBT, CARD, GRN, GRNT, MUTED, RED, REDT, RULE, btn, chip, ic, status_tabs } from './lib.js';
@@ -20,23 +20,6 @@ export function dir_evento() {
     + `</div><div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">${btn('Pedir cambios', null, 'sec', true, 48)}`
     + `${btn('No autorizar', null, 'sec', true, 48)}</div></div></div>`);
   return ['Evento por autorizar en teléfono, etapa 0', p_sheet('Cata para el piso de Casa Olmo', inner, 120)];
-}
-
-export function dir_ajustes() {
-  const band_ = p_band([p_title('Ajustes'), p_stats(p_stat('Hoja del CRM', 'Hoy, 6:00', 'Diario a las 6:00. 412 renglones.', undefined, undefined, 'g') + p_stat('Zoho', 'Hoy, 12:00', 'A las 6:00, 12:00 y 18:00.', undefined, undefined, 'g') + p_stat('Siguientes pasos sugeridos', 'Hoy, 6:10', 'Para 14 cuentas con contacto reciente.', undefined, undefined, 'g'), false), `<div style="display: flex; padding-bottom: 12px;">${btn('Sincronizar ahora', null, 'band', true, 48)}</div>`]);
-  function r(t, d, right = '', line = true) {
-    return `<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 11px 0; border-bottom: `
-    + `${line ? '1px solid ' + RULE : '0'};"><div style="min-width: 0;"><p style="font-weight: 700;">${t}</p><p style="font-size: 14px; color: ${MUTED};">`
-    + `${d}</p></div>${right}</div>`;
-  }
-  const quita = `<a href="#" style="color: ${MUTED}`
-    + `; font-weight: 650; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: flex-end; flex: none;">Quitar</a>`;
-  const acc = p_sec('Quién ve qué', p_count('5 personas'), r('José Luis', 'joseluis@dosbuhos.example · vendedor: ve lo suyo', quita) + r('Daniel', 'daniel@dosbuhos.example · vendedor: ve lo suyo', quita) + r('Carlos', 'carlos@dosbuhos.example · director comercial: ve a todos', quita) + r('Eric', 'eric@dosbuhos.example · Dirección', quita) + r('Diane', 'diane@dosbuhos.example · Dirección', quita, false) + `<div style="display: flex; margin-top: 10px;">${btn('Dar acceso', 'plus', 'sec', true, 48)}</div>`, 18);
-  const reglas = p_sec('Metas y reglas', '', r('Contactos por semana', '30 por persona. Verde: 30 o más. Ámbar: de 15 a 29. Rojo: menos de 15.') + r('Cierre de la semana', 'El lunes a las 21:00. Queda fija el martes a las 6:00.') + r('Semana sin el CRM al día', 'Cuesta 5% de la comisión del mes, cada vez.') + r('Peso de los KPIs', 'Resultados 60, actividad en el CRM 25 y calidad de los contactos 15.') + r('Eventos', 'La venta esperada debe ser al menos 3 veces el costo, con el vino a $300 por botella.', undefined, false), 22);
-  const valor = p_sec('Valor al año y lo probable', '', r('Valor al año de un prospecto', 'El promedio de lo que nos compran al año las cuentas de ese tipo. Dice Estimado hasta que quien lo lleva lo ajusta.') + r('Lo probable, por etapa', 'Leads 10%, contacto inicial 15% y en proceso 35%. Se vuelve a calcular cada mes.') + r('Próximo pedido de un cliente', 'Su pedido promedio, en la fecha que marca su ritmo.', undefined, false), 22);
-  const correos = p_sec('Resúmenes por correo', '', r('Resumen diario', 'Todos los días a las 7:00, a Eric y Diane.') + r('Resumen para la junta', 'Los martes a las 7:30, con la semana ya cerrada.') + r('Aviso al vendedor', 'En el momento, cuando le llega un lead, una tarea o una pregunta.', undefined, false), 22);
-  const body = p_top(4) + band_ + acc + reglas + valor + correos + p_foot(null, undefined, false);
-  return ['Ajustes en teléfono, etapa 0', body];
 }
 
 export function sk(w, h = 14, dark = false, r = 6, mt = 0) {

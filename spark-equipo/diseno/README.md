@@ -169,6 +169,19 @@ Wired so far (the places in `VIVAS` of `public/n/app.js`; `LUGARES` lists every 
   - **Distribuidores** (`#/prospectos/distribuidores`, `#/prospectos/distribuidores/<prospect>`): the prospects that are
     distributors, the one longest without contact first, with "Solo fríos". "Nuevo distribuidor" and "Prospecto nuevo en
     esta zona" start the new-account form with the kind or the zone already chosen.
+- **Recursos** (kit source `fr.py`; adapters in `public/n/recursos.js`, views in `public/n/v-recursos.js`;
+  `comparar/recursos.mjs` walks it). Everyone sees it.
+  - **Materiales** (`#/recursos/materiales[/<id>]`): the band says how many materials there are, the promotion in force and
+    whether the year's price list is there. Materials by category with a search; the card copies the link or opens
+    WhatsApp with it (`wa.me`), and an administrator adds one (`+material`, `POST /api/admin/materiales`) or removes it.
+    The bottle photos are listed under Fotos. Spark does not count shares, so the canvas's "Compartidos" is not drawn.
+    "Reglas del equipo" opens the team's rules as a card.
+  - **Dónde nos venden** (`#/recursos/donde`): the list of the QR card (`public/marca.js`), by country and state.
+  - **Premios** (`#/recursos/premios`): the awards by wine or by competition, from the sales PDFs' list.
+- **Ajustes** (kit source `fa.py`; `public/n/ajustes.js`, `public/n/v-ajustes.js`; `comparar/ajustes.mjs` walks it), for the
+  owner or an administrator with no accounts of his own: when each sync last ran and "Sincronizar ahora"
+  (`POST /api/admin/sync`), who has access (`GET` and `POST /api/admin/people`; `+acceso` on the phone), the team's rules
+  with where each one is set, which mails Spark sends (only to Dirección) and this version.
 
 **Forms** are data (`public/n/formas.js`) drawn by one engine (`public/n/forma.js`) with the kit's own form pieces
 (`kit/ff.js`): a sheet on the phone, and on the computer the same fields in the place of the card on the right

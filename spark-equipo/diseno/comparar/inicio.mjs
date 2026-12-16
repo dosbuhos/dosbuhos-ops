@@ -18,8 +18,7 @@ const hash = (p) => p.evaluate(() => location.hash), txt = (p, sel) => p.locator
   await p.goto(`${dir}#/inicio`); await espera(p); await p.locator('main a:text-is("Cobranza")').click(); await espera(p); debe(await hash(p) === '#/cuentas/cobranza' && await p.locator('.tira').count() === 0, 'computer: the health of the book leads to Cobranza');
   await p.goto(`${dir}#/inicio`); await espera(p); await p.locator('main a:text-is("Ver los pedidos")').click(); await espera(p); debe(await hash(p) === '#/ventas/confirmar' && await p.locator('.tira').count() === 0, 'computer: the orders to confirm lead to Ventas, Por confirmar');
   await p.locator('header nav a:text-is("Prospectos"), header nav button:text-is("Prospectos")').first().click(); await espera(p); debe((await hash(p)) === '#/prospectos/leads' && await p.locator('.tira').count() === 0, 'computer: the bar leads to Prospectos, on real data');
-  await p.locator('header nav a:text-is("Recursos"), header nav button:text-is("Recursos")').first().click(); await espera(p); debe((await hash(p)).startsWith('#/ver/'), 'computer: a place without live data yet shows its sample');
-  debe(await p.locator('.tira').count() === 1, 'and says it is sample data');
+  await p.locator('header nav a:text-is("Recursos"), header nav button:text-is("Recursos")').first().click(); await espera(p); debe((await hash(p)) === '#/recursos/materiales' && await p.locator('.tira').count() === 0, 'computer: Recursos, on real data like every place now');
   await p.locator('header nav a:text-is("Inicio"), header nav button:text-is("Inicio")').first().click(); await espera(p); debe(await hash(p) === '#/inicio', 'the top bar leads back to the live Inicio');
   await p.close(); }
 { const p = await abre(dir, 390);

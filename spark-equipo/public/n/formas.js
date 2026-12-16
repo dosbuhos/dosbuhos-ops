@@ -16,6 +16,8 @@ import { peso } from './num.js';
 import { lugarDe as prospectoDe, leadDe, deQue } from './prospectos.js';
 import { compromisoDe, gentePlan, numeroDe, eventoDe, reglasEv, veces, FILTRO, TIPOS_EVENTO, promoDe } from './plan.js';
 import { utc, DIA, plural } from './vivo.js';
+import { CATEGORIAS } from './recursos.js';
+import { cuerpoAcceso } from './ajustes.js';
 
 const tareaDe = (D, ctx) => (D.tareas || []).find((t) => t.id === Number(ctx.arg)) || null, preguntaDe = (D, ctx) => (D.preguntas || []).find((q) => `p${q.id}` === ctx.arg) || null;
 const cuentasDe = (D) => [...new Set([...(D.seguimiento || []).map((r) => r.cuenta), ...(D.clientes || []).map((c) => c.cliente)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
@@ -358,6 +360,21 @@ export const FORMAS = {
       return { antes: esc(p.nombre), titulo: p.archivo_id ? 'Cambiar el documento original' : 'Adjuntar el documento original', principal: 'Guardar', bajo: 420, campos: [{ k: 'archivo', tipo: 'archivo', t: 'Documento', pista: 'PDF, PNG o JPG, hasta 1.5 MB.' }] }; },
     valida: (v, D, ctx) => (!promoCtx(D, ctx) ? { archivo: 'Esa promoción ya no está.' } : v.archivo_b ? null : { archivo: 'Elige el documento.' }),
     guarda: (v, D, ctx) => ['admin/promociones', { archivo_para: promoCtx(D, ctx).id, archivo: v.archivo_b }] },
+  // ---------------- Recursos: a material is a link (Drive, a PDF, a folder of photos) ----------------
+  material: { lugar: '#/recursos/materiales', admin: true, marco: 'e_p_f_material', muestra: {},
+    inicial: () => ({ titulo: '', url: '', categoria: 'Listas de precios', nota: '' }),
+    arma: () => ({ antes: 'Recursos', titulo: 'Agregar material', sub: 'Por ahora son ligas: Drive, un PDF o una carpeta de fotos.', principal: 'Agregar', bajo: 180,
+      campos: [{ k: 'titulo', tipo: 'texto', t: 'Título', ph: 'Por ejemplo: Lista de precios restaurantes 2027' }, { k: 'url', tipo: 'texto', t: 'Liga', ph: 'https://', clase: 'url' },
+        { k: 'categoria', tipo: 'select', t: 'Categoría', ops: CATEGORIAS }, { k: 'nota', tipo: 'texto', t: 'Nota corta', opc: true }] }),
+    valida: (v) => (/^https:\/\//.test(v.url.trim()) ? null : { url: 'La liga debe empezar con https://' }),
+    guarda: (v) => ['admin/materiales', { titulo: v.titulo.trim(), url: v.url.trim(), categoria: v.categoria, nota: v.nota.trim() }] },
+  // ---------------- Ajustes: a login for someone (on the phone; the computer gives it in the page) ----------------
+  acceso: { lugar: '#/ajustes', admin: true,
+    inicial: () => ({ correo: '', persona: GENTE[0] }),
+    arma: () => ({ antes: 'Quién ve qué', titulo: 'Dar acceso', sub: 'El correo con el que entra al Hub y de quién es.', principal: 'Dar acceso', bajo: 300,
+      campos: [{ k: 'correo', tipo: 'texto', t: 'Correo', ph: 'nombre@dosbuhos.com', clase: 'email' }, { k: 'persona', tipo: 'seg', t: 'Quién es', ops: [...GENTE, 'Administrador'] }] }),
+    valida: (v) => (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.correo.trim()) ? null : { correo: 'Escribe un correo válido.' }),
+    guarda: (v) => ['admin/people', cuerpoAcceso(v.correo, v.persona)] },
   // ---------------- Buzón ----------------
   pregunta: { lugar: '#/buzon', admin: true, marco: 'e_p_f_pregunta', muestra: { para: 'Carlos', texto: '', cuando: 'Viernes 18' },
     inicial: (D, ctx) => ({ para: GENTE.includes(ctx.persona) ? ctx.persona : GENTE[0], texto: ctx.texto || '', cuando: cuandos(D.hoy)[1][0], cuando_f: '' }),

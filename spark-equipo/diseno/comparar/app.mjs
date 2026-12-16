@@ -11,6 +11,8 @@ const AQUI = new URL('.', import.meta.url).pathname, REF = join(AQUI, '..', 'ref
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml' };
 // DATOS=modelo (Dirección) or DATOS=modelo:rep: the invented model of test/modelo.js; DATOS=<file.json>: any other one.
 const DAT = process.env.DATOS || '', GUARDADO = [];
+// the logins Ajustes shows, invented
+const GENTE_M = [{ email: 'direccion@bodega.example', persona: null, rol: 'admin' }, { email: 'jl@bodega.example', persona: 'José Luis', rol: 'rep' }, { email: 'carlos@bodega.example', persona: 'Carlos', rol: 'admin' }];
 let MODELO = null;
 if (/^modelo/.test(DAT)) { const m = await import('../../test/modelo.js'); MODELO = m.modelo(DAT.endsWith(':rep') ? m.REP : m.DIR); } else if (DAT) MODELO = JSON.parse(readFileSync(DAT, 'utf8'));
 // What a save does to the invented model, the way the worker does it to Spark's database: enough to walk a flow. It answers
@@ -94,10 +96,18 @@ function ensaya(ruta, b) {
     if (L === M.estrategia) { if (!String(b.titulo || '').trim()) return 'Pon un título'; L.push({ id: sig(L), tipo: b.tipo, titulo: b.titulo, url: b.url, nota: b.nota, anio: b.anio, visible: b.visible === 'si' ? 1 : 0 }); return ''; }
     if (!String(b.nombre || '').trim()) return 'Falta el nombre de la promoción';
     L.push({ id: sig(L), nombre: b.nombre, resumen: b.resumen, detalle: b.detalle, aplica: b.aplica, inicio: b.inicio, fin: b.fin, autorizo: b.autorizo, autorizada: b.autorizada, visible: b.visible === 'no' ? 0 : 1, avance: [], archivo_id: b.archivo ? 98 : null }); return ''; }
+  if (ruta === 'admin/materiales') { if (b.borrar) { M.materiales = M.materiales.filter((x) => x.id !== Number(b.borrar)); return ''; } if (!String(b.titulo || '').trim() || !/^https:\/\//.test(b.url || '') || !b.categoria) return 'Pon categoría, título y una liga https://';
+    M.materiales.push({ id: sig(M.materiales), categoria: b.categoria, titulo: b.titulo, url: b.url, nota: b.nota || '' }); return ''; }
+  if (ruta === 'admin/sync') { M.sync = { ...(M.sync || {}), hoja: { at: ya, ok: true, rows: 1040 } }; return ''; }
+  if (ruta === 'admin/people') { const e = String(b.email || '').toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return 'Correo inválido'; const i = GENTE_M.findIndex((x) => x.email === e);
+    if (b.borrar) { if (i >= 0) GENTE_M.splice(i, 1); return ''; } if (b.rol !== 'admin' && !b.persona) return 'Elige a quién corresponde';
+    const x = { email: e, persona: b.persona || null, rol: b.rol === 'admin' ? 'admin' : 'rep' }; if (i >= 0) GENTE_M[i] = x; else GENTE_M.push(x); return ''; }
   return 'Ruta sin ensayo: ' + ruta;
 }
 const srv = http.createServer((q, r) => { let rel = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^[/\\]+/, ''); if (!rel || rel.endsWith('/')) rel += 'index.html';
   // DATOS=<file.json>: what /api/data answers, to look at a live screen by hand with an invented model
+  // who sees what (Ajustes reads it apart from the model)
+  if (rel === 'api/admin/people' && q.method === 'GET' && MODELO) { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ people: GENTE_M, gente: ['José Luis', 'Carlos', 'Daniel', 'Tito'], correo_hoja: '' })); return; }
   if (rel === 'api/data' && MODELO) { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify(MODELO)); return; }
   // ...and the saves a live screen makes, applied to that invented model the way the worker applies them, so a flow can be walked
   if (q.method === 'POST' && rel.startsWith('api/') && MODELO) { let c = ''; q.on('data', (d) => { c += d; }); q.on('end', () => { const b = JSON.parse(c || '{}'), error = ensaya(rel.slice(4), b);

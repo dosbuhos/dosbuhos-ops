@@ -18,6 +18,8 @@ import { seguimiento, cobranza, comova, directorio } from './v-cuentas.js';
 import { mes as ventasMes, semanas as ventasSemanas, kpis as ventasKpis, efectividad as ventasEfect, confirmar as ventasConfirmar, viene as ventasViene } from './v-ventas.js';
 import { leads as prospLeads, zonas as prospZonas, distribuidores as prospDistrib } from './v-prospectos.js';
 import { lunes as planLunes, noventa as plan90, eventos as planEventos, estrategia as planEstrategia } from './v-plan.js';
+import { materiales as recMateriales, donde as recDonde, premios as recPremios } from './v-recursos.js';
+import { ajustes } from './v-ajustes.js';
 import { inicio } from './v-inicio.js';
 import { tareas } from './v-tareas.js';
 
@@ -72,7 +74,9 @@ const LUGARES = {
 const VIVAS = { '#/inicio': inicio, '#/tareas': tareas, '#/buzon': buzon, '#/cuentas/seguimiento': seguimiento, '#/cuentas/cobranza': cobranza, '#/cuentas/comova': comova, '#/cuentas/directorio': directorio,
   '#/ventas/mes': ventasMes, '#/ventas/semanas': ventasSemanas, '#/ventas/kpis': ventasKpis, '#/ventas/efectividad': ventasEfect, '#/ventas/confirmar': ventasConfirmar, '#/ventas/viene': ventasViene,
   '#/prospectos/leads': prospLeads, '#/prospectos/zonas': prospZonas, '#/prospectos/distribuidores': prospDistrib,
-  '#/plan/lunes': planLunes, '#/plan/90': plan90, '#/plan/eventos': planEventos, '#/plan/estrategia': planEstrategia };
+  '#/plan/lunes': planLunes, '#/plan/90': plan90, '#/plan/eventos': planEventos, '#/plan/estrategia': planEstrategia,
+  // the phone has one frame for the three pages of Recursos: the last of them here is where it leads (REAL), so Materiales goes last
+  '#/recursos/premios': recPremios, '#/recursos/donde': recDonde, '#/recursos/materiales': recMateriales, '#/ajustes': ajustes };
 // A route as its place and what is open on it: '#/tareas/28' is the place '#/tareas' with 28 open.
 const lugarDe = (h) => { const P = String(h || '').split('/+')[0].split('/'); for (const n of [3, 2]) { const b = P.slice(0, n).join('/'); if (LUGARES[b]) return [b, P.slice(n).join('/')]; } return ['', '']; };
 const formaDe = (h) => String(h || '').split('/+')[1] || '';
@@ -100,7 +104,9 @@ async function pintaViva(v, desdeArriba) {
   const fo = est.forma, F = fo ? (fo.F = fo.def.arma(D, fo.ctx, fo.v)) : null;
   est.panel = F && !tel && !F.flota ? panelComp(F, fo.v, fo.errores) : '';
   // on the computer a menu (Registrar) hangs under the top bar: it goes right after the page's header
-  const sale = F && tel ? hojaTel(F, fo.v, fo.errores) : F && F.flota ? v.pinta(D, est, tel).replace('</header>', `</header>${F.flota()}`) : v.pinta(D, est, tel), [, , raiz, cuerpo] = tel ? [0, 0, `${BASE} width: 100%; min-height: 100dvh; display: flex; flex-direction: column; position: relative;`, sale] : sale.match(PAG);
+  const sale = F && tel ? hojaTel(F, fo.v, fo.errores) : F && F.flota ? v.pinta(D, est, tel).replace('</header>', `</header>${F.flota()}`) : v.pinta(D, est, tel);
+  if (!sale) return;      // the place sent this person elsewhere (a page that is not his): the new address paints itself
+  const [, , raiz, cuerpo] = tel ? [0, 0, `${BASE} width: 100%; min-height: 100dvh; display: flex; flex-direction: column; position: relative;`, sale] : sale.match(PAG);
   const antes = app.querySelector('.pegada'), sy = antes && est.pintada === location.hash ? antes.scrollTop : 0; est.pintada = location.hash;
   app.innerHTML = `<div class="marco" style="${raiz}">\n${cuerpo}\n</div>`;
   // On the computer the card beside a list (v.ficha) stays in view down a long list, and scrolls by itself when it is taller
