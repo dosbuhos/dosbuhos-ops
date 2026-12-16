@@ -143,11 +143,26 @@ What the shell does (`app/app.js`):
   WhatsApp with today's texts in Spanish or English, "Llamar", "Correo". It reads again every two minutes and when the
   tab comes back. Not wired yet (they do nothing): the state tabs and type chips as filters, Filtrar, Buscar, the
   computer's "Resumen de servicio", the phone's Mesas view, the Mesas page's buttons.
+- `#/resenas[/365|/todo][/porresponder|/respondidas][/f/<filtro>][/r/<id>]` and `#/resenas/dicen[/365|/todo]` are
+  Reseñas (16 Dec 2026), for everyone: one read of `/api/resenas?r=` (90 days by default) and the week that has today,
+  for the bar. The list's selected review is the first still to answer, else the newest; on the phone a review opens
+  as a sheet only with `/r/<id>`. Wired: the sections, Todas and Qué dicen (the computer's `Vistas`, the phone's `Qué
+  ver`), the tabs (`Estado`), the filters (pressed shows dark; pressed again lets go), "Ver las N respondidas", a row
+  or card, Cerrar, the period (a native list laid over "Elegir otro periodo"), and in the card: the reply box
+  (`contentEditable`, saved 900 ms after the last key as the draft), "Publicar en Google" (owners), "Copiar y abrir
+  Google" (others: the text to the clipboard, the review in Google), "Ya la respondí", "Escribir con Claude" or "Otra
+  versión", "No requiere respuesta" and "Volver a por responder". Taken off: the search box and the phone's Buscar and
+  Filtrar row. `arreglarResenas()` does all of that after a paint, by role and label (the classes are renamed).
 - Everything not connected opens today's screen, with real data: the rest of Ventas (above), Mensajes (`antes#c`),
-  Reseñas (`antes#e`), Por resolver (`antes#r/<date>`). An old address opened here
+  Por resolver (`antes#r/<date>`). An old address opened here
   (`#r…`, `#v…`, `#c…`, `#e…`) is passed on to `antes` with its hash, so links already shared keep working.
 - Ventas is removed from the navigation for anyone the API does not give `yo.ventas` (hosts never see money).
 - A failed read or a failed paint shows a message with a link to `antes`, never a blank screen.
+- The phone's section bar (the `Secciones` nav with icons; the computer's has none) is pinned to the bottom of the
+  screen by the rules between `/* barra fija */` and `/* /barra fija */` in `app/index.html`, with room kept under the
+  page, the iPhone's home bar below it, and the bar hidden while a field or reply has the focus. The frames draw it at
+  the end of the page, so `comparar/servir.mjs` leaves those rules out of the working copy it serves to `app.mjs` and
+  the real-data runners; `flujo.mjs` checks the pinned bar on `public/`.
 - A page left open picks up a newer published version by itself: it asks the service worker for an update when it
   comes back into view and every ten minutes, and once a newer one has taken over (its `CACHE` name changed) it loads
   itself again at the next paint (a tap, coming back to the page, or its own re-read while at the top), at the same
@@ -190,7 +205,11 @@ is taken off the page, the order by pieces over every product (the fourth by pie
 sales), every product and back, every wine label and back, the arrows keeping the report, a week whose list stops
 short, the week in course with nothing sold, addresses that do not exist, a host, and the phone; and Horas and
 Huéspedes (block L): their real weeks, what they say and leave unsaid, the arrows, the week in course, a host, the
-phone. 177 steps.
+phone; and Reseñas (block M), on the real reviews (`comparar/res-real.mjs`) in a database of the test's own changed
+by the Worker's own `marcar()`: the list and its counts, the reply box and its autosave, Escribir con Claude, No
+requiere respuesta and back, Publicar en Google, the tabs, a filter on and off, a row, the period, Qué dicen and back,
+an address that does not exist, a host (Copiar y abrir Google), the phone's list, sheet and Qué dicen; and the
+phone's section bar pinned at the bottom without covering the end of the page. 209 steps.
 
 The Ventas pages (16 Dec 2026) are the same bundle: `construir(datos)` also returns `Hibrido-ventas`,
 `Hibrido-tel-ventas`, `Hibrido-ventas-productos` and `Hibrido-tel-ventas-productos` when the data brings a period's sales (`VENTAS`, described in `kit/ventas-muestra.mjs`, which is
@@ -208,6 +227,21 @@ moments, and with pieces missing: 27 cases of the eight pages, none fails to bui
 have; `DICE=1` prints what each case says on the computer's summary (`DICE=tel` the phone's, `DICE=productos` and
 `DICE=tel-productos` the Productos y vino pages). What the live page says that the frame does not, and what each
 thing is made of, is in `mapa-ventas.md`.
+
+The Reseñas pages (16 Dec 2026) are the same bundle: `construir(datos)` also returns `Hibrido-resenas`,
+`Hibrido-resenas-dicen`, `Hibrido-tel-resenas`, `Hibrido-tel-resena` and `Hibrido-tel-resenas-dicen` when the data brings
+the reviews (`RESENAS`, described in `kit/resenas-muestra.mjs`, the sample of the frames); null without it.
+`kit/src/mz-res.mjs` builds them from rules (the period's words, the band, the months' chart, the list and its tabs,
+the card in its three states, Qué dicen's sentences with their Spanish agreement). The phone's Qué dicen has no frame:
+it is `sinMarco` there, built only with the phone list's style set so the unified stylesheet already covers it.
+`app/adaptar.js` `adaptarResenas(r, { ahora, sel, pestana, filtro })` makes `RESENAS` from `/api/resenas` (staff named
+by role only, such as "mesero", are not people; the alert for a review of two stars or less still unanswered).
+`comparar/app.mjs` does not check the adapter on this sample, which has parts typed for the mock-ups that no answer
+gives back; `node comparar/resenas-reales.mjs` runs the five pages over the real reviews (`comparar/res-real.mjs`: the
+517 Google reviews with their stars, dates, states and themes, with made-up authors and filler text) for the three
+periods, the tabs, the filters, a review in each state and with pieces missing: 16 cases, none fails to build or
+prints nonsense; `VER=1` paints 240 screens at six widths and finds nothing the sample does not have; `DICE=1`
+(`dicen`, `tel`, `ficha`, `tel-dicen`) prints what a case says.
 
 **A page with no frame.** `Hibrido-tel-ventas-productos` was never drawn: Productos y vino was approved on the
 computer only. It is `sinMarco` in `kit/src/hib.mjs` (the phone's bar, a short header with the way back to the

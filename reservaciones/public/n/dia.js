@@ -70,46 +70,46 @@ var __pulso = (() => {
     r5: "#0b6a75"
   };
   var TIPO = { restaurante: ["Restaurante", C.teal], visita: ["Visita guiada", C.ciruela], cata: ["Degustaci\xF3n", C.ocre], picnic: ["Picnic", C.ladrillo] };
-  var esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  var esc = (s2) => String(s2 ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   var num = (n) => Math.round(n).toLocaleString("es-MX");
   var pesos = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
-  var ic = (d, s = 20, extra = "") => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra}>${d}</svg>`;
+  var ic = (d, s2 = 20, extra = "") => `<svg viewBox="0 0 24 24" width="${s2}" height="${s2}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra}>${d}</svg>`;
   var IC = {
-    pulso: (s = 26, color = C.papel) => `<svg viewBox="0 0 64 40" width="${Math.round(s * 1.6)}" height="${s}" fill="none" aria-hidden="true"><path d="M3 22h14l5-9 8 21 8-30 6 18h17" stroke="${color}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-    luna: (s = 14, color = C.luna) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7z" fill="${color}"/></svg>`,
-    chat: (s) => ic('<path d="M4.500 19.500l1.300-3.800A8 8 0 1 1 8.600 18.400z"/>', s),
-    tel: (s) => ic('<path d="M6.500 4h3l1.500 4-2 1.500a11 11 0 0 0 5.500 5.500l1.500-2 4 1.500v3a2 2 0 0 1-2 2A15 15 0 0 1 4.500 6a2 2 0 0 1 2-2z"/>', s),
-    correo: (s) => ic('<rect x="3.500" y="5.500" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>', s),
-    alerta: (s) => ic('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.300v.2"/>', s),
-    palomita: (s) => ic('<path d="M5 12.500l4.500 4.500L19 7.500"/>', s),
-    equis: (s) => ic('<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>', s),
-    reloj: (s) => ic('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>', s),
-    punto: (s) => ic('<circle cx="12" cy="12" r="4.500" fill="currentColor" stroke="none"/>', s),
-    prohibido: (s) => ic('<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>', s),
-    mas: (s) => ic('<path d="M12 5v14M5 12h14"/>', s),
-    giro: (s) => ic('<path d="M20 11a8 8 0 1 0-2.300 5.700M20 4v7h-7"/>', s),
-    abajo: (s) => ic('<path d="M6 9l6 6 6-6"/>', s),
-    arriba: (s) => ic('<path d="M6 15l6-6 6 6"/>', s),
-    izq: (s) => ic('<path d="M14.500 6l-6 6 6 6"/>', s),
-    der: (s) => ic('<path d="M9.500 6l6 6-6 6"/>', s),
-    lupa: (s) => ic('<circle cx="11" cy="11" r="7"/><path d="m20 20-4.200-4.200"/>', s),
-    externo: (s) => ic('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', s),
-    sol: (s) => ic('<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/>', s),
-    nube: (s) => ic('<path d="M7 18.500a4.500 4.500 0 0 1-.600-8.960 6 6 0 0 1 11.500 1.300A3.900 3.900 0 0 1 17 18.500z"/>', s),
-    solnube: (s) => ic('<path d="M8 6.500V5M3.800 8.800l-1-1M12.200 8.800l1-1M2.500 13H1"/><path d="M5.200 12.800A3.500 3.500 0 0 1 11 9.700"/><path d="M10 19.500a3.800 3.800 0 0 1-.500-7.560 5 5 0 0 1 9.600 1.100A3.300 3.300 0 0 1 18.500 19.500z"/>', s),
-    campana: (s) => ic('<path d="M5 17a7 7 0 0 1 14 0z"/><path d="M3 17h18M12 10V8.500M10 7h4"/>', s),
-    ventas: (s) => ic('<path d="M5 20V11M10 20V5M15 20v-6M20 20V8"/>', s),
-    estrella: (s) => ic('<path d="M12 3.800l2.500 5.100 5.600.8-4 3.900.9 5.600-5-2.600-5 2.600.9-5.600-4-3.900 5.600-.8z"/>', s),
-    pastel: (s) => ic('<path d="M4 20h16M5 20v-6.500a1.500 1.500 0 0 1 1.500-1.500h11a1.500 1.500 0 0 1 1.500 1.500V20M5 16c1.200 1 2.300 1 3.500 0s2.300-1 3.500 0 2.300 1 3.500 0 2.300-1 3.500 0M12 12V8.500M12 5.500v.2"/>', s),
-    alergia: (s) => ic('<path d="M12 3.500l8.500 15h-17z"/><path d="M12 10v4M12 16.800v.2"/>', s),
-    corazon: (s) => ic('<path d="M12 19.500s-7-4.300-7-9.300A3.900 3.900 0 0 1 12 8a3.900 3.900 0 0 1 7 2.200c0 5-7 9.300-7 9.300z"/>', s),
-    grupo: (s) => ic('<circle cx="9" cy="8.500" r="3"/><circle cx="16.500" cy="9.500" r="2.300"/><path d="M3.500 19a5.500 5.500 0 0 1 11 0M14.500 14.300A4.500 4.500 0 0 1 20.500 18.500"/>', s),
-    mundo: (s) => ic('<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.500 2.300 3.700 5.200 3.700 8.500s-1.200 6.200-3.700 8.500c-2.500-2.300-3.700-5.200-3.700-8.500s1.200-6.200 3.700-8.500z"/>', s),
-    boleto: (s) => ic('<path d="M4 8.500A1.500 1.500 0 0 1 5.500 7h13A1.500 1.500 0 0 1 20 8.500v2a1.500 1.500 0 0 0 0 3v2a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 15.500v-2a1.500 1.500 0 0 0 0-3z"/><path d="M14 7v10"/>', s),
-    copa: (s) => ic('<path d="M7.500 3.500h9l-.6 5.200a3.900 3.900 0 0 1-7.800 0zM12 13v7M8.500 20.500h7"/>', s),
-    botella: (s) => ic('<path d="M10 3h4v4.200c0 1 2 1.800 2 4.300V20a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-8.500c0-2.500 2-3.300 2-4.300zM8 14.500h8"/>', s),
-    sube: (s = 10) => `<svg viewBox="0 0 12 12" width="${s}" height="${s}" aria-hidden="true"><path d="M6 2l5 8H1z" fill="currentColor"/></svg>`,
-    baja: (s = 10) => `<svg viewBox="0 0 12 12" width="${s}" height="${s}" aria-hidden="true"><path d="M6 10L1 2h10z" fill="currentColor"/></svg>`
+    pulso: (s2 = 26, color = C.papel) => `<svg viewBox="0 0 64 40" width="${Math.round(s2 * 1.6)}" height="${s2}" fill="none" aria-hidden="true"><path d="M3 22h14l5-9 8 21 8-30 6 18h17" stroke="${color}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    luna: (s2 = 14, color = C.luna) => `<svg viewBox="0 0 24 24" width="${s2}" height="${s2}" aria-hidden="true"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7z" fill="${color}"/></svg>`,
+    chat: (s2) => ic('<path d="M4.500 19.500l1.300-3.800A8 8 0 1 1 8.600 18.400z"/>', s2),
+    tel: (s2) => ic('<path d="M6.500 4h3l1.500 4-2 1.500a11 11 0 0 0 5.500 5.500l1.500-2 4 1.500v3a2 2 0 0 1-2 2A15 15 0 0 1 4.500 6a2 2 0 0 1 2-2z"/>', s2),
+    correo: (s2) => ic('<rect x="3.500" y="5.500" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>', s2),
+    alerta: (s2) => ic('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.300v.2"/>', s2),
+    palomita: (s2) => ic('<path d="M5 12.500l4.500 4.500L19 7.500"/>', s2),
+    equis: (s2) => ic('<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>', s2),
+    reloj: (s2) => ic('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>', s2),
+    punto: (s2) => ic('<circle cx="12" cy="12" r="4.500" fill="currentColor" stroke="none"/>', s2),
+    prohibido: (s2) => ic('<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>', s2),
+    mas: (s2) => ic('<path d="M12 5v14M5 12h14"/>', s2),
+    giro: (s2) => ic('<path d="M20 11a8 8 0 1 0-2.300 5.700M20 4v7h-7"/>', s2),
+    abajo: (s2) => ic('<path d="M6 9l6 6 6-6"/>', s2),
+    arriba: (s2) => ic('<path d="M6 15l6-6 6 6"/>', s2),
+    izq: (s2) => ic('<path d="M14.500 6l-6 6 6 6"/>', s2),
+    der: (s2) => ic('<path d="M9.500 6l6 6-6 6"/>', s2),
+    lupa: (s2) => ic('<circle cx="11" cy="11" r="7"/><path d="m20 20-4.200-4.200"/>', s2),
+    externo: (s2) => ic('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', s2),
+    sol: (s2) => ic('<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/>', s2),
+    nube: (s2) => ic('<path d="M7 18.500a4.500 4.500 0 0 1-.600-8.960 6 6 0 0 1 11.500 1.300A3.900 3.900 0 0 1 17 18.500z"/>', s2),
+    solnube: (s2) => ic('<path d="M8 6.500V5M3.800 8.800l-1-1M12.200 8.800l1-1M2.500 13H1"/><path d="M5.200 12.800A3.500 3.500 0 0 1 11 9.700"/><path d="M10 19.500a3.800 3.800 0 0 1-.500-7.560 5 5 0 0 1 9.600 1.100A3.300 3.300 0 0 1 18.500 19.500z"/>', s2),
+    campana: (s2) => ic('<path d="M5 17a7 7 0 0 1 14 0z"/><path d="M3 17h18M12 10V8.500M10 7h4"/>', s2),
+    ventas: (s2) => ic('<path d="M5 20V11M10 20V5M15 20v-6M20 20V8"/>', s2),
+    estrella: (s2) => ic('<path d="M12 3.800l2.500 5.100 5.600.8-4 3.900.9 5.600-5-2.600-5 2.600.9-5.600-4-3.900 5.600-.8z"/>', s2),
+    pastel: (s2) => ic('<path d="M4 20h16M5 20v-6.500a1.500 1.500 0 0 1 1.500-1.500h11a1.500 1.500 0 0 1 1.500 1.500V20M5 16c1.200 1 2.300 1 3.500 0s2.300-1 3.500 0 2.300 1 3.500 0 2.300-1 3.500 0M12 12V8.500M12 5.500v.2"/>', s2),
+    alergia: (s2) => ic('<path d="M12 3.500l8.500 15h-17z"/><path d="M12 10v4M12 16.800v.2"/>', s2),
+    corazon: (s2) => ic('<path d="M12 19.500s-7-4.300-7-9.300A3.900 3.900 0 0 1 12 8a3.900 3.900 0 0 1 7 2.200c0 5-7 9.300-7 9.300z"/>', s2),
+    grupo: (s2) => ic('<circle cx="9" cy="8.500" r="3"/><circle cx="16.500" cy="9.500" r="2.300"/><path d="M3.500 19a5.500 5.500 0 0 1 11 0M14.500 14.300A4.500 4.500 0 0 1 20.500 18.500"/>', s2),
+    mundo: (s2) => ic('<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.500 2.300 3.700 5.200 3.700 8.500s-1.200 6.200-3.700 8.500c-2.500-2.300-3.700-5.200-3.700-8.500s1.200-6.200 3.700-8.500z"/>', s2),
+    boleto: (s2) => ic('<path d="M4 8.500A1.500 1.500 0 0 1 5.500 7h13A1.500 1.500 0 0 1 20 8.500v2a1.500 1.500 0 0 0 0 3v2a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 15.500v-2a1.500 1.500 0 0 0 0-3z"/><path d="M14 7v10"/>', s2),
+    copa: (s2) => ic('<path d="M7.500 3.500h9l-.6 5.200a3.900 3.900 0 0 1-7.800 0zM12 13v7M8.500 20.500h7"/>', s2),
+    botella: (s2) => ic('<path d="M10 3h4v4.200c0 1 2 1.800 2 4.300V20a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-8.500c0-2.500 2-3.300 2-4.300zM8 14.500h8"/>', s2),
+    sube: (s2 = 10) => `<svg viewBox="0 0 12 12" width="${s2}" height="${s2}" aria-hidden="true"><path d="M6 2l5 8H1z" fill="currentColor"/></svg>`,
+    baja: (s2 = 10) => `<svg viewBox="0 0 12 12" width="${s2}" height="${s2}" aria-hidden="true"><path d="M6 10L1 2h10z" fill="currentColor"/></svg>`
   };
   var r1 = (n) => Math.round(n * 10) / 10;
   var columna = (x, y2, w, h2, fill, extra = "") => {
@@ -124,49 +124,49 @@ var __pulso = (() => {
     const y2 = (v) => base2 - v / max * alto;
     const fg = oscuro ? C.papel : C.tinta, suave = oscuro ? "rgba(241,236,223,.42)" : "rgba(28,26,24,.32)", linea = oscuro ? C.etiqueta3 : C.raya2, texto = oscuro ? C.tenue : C.muted;
     const xAhora = pi + (ahoraMin - 600) / 30 * paso3;
-    let s = `<svg viewBox="0 0 ${w} ${h2}" width="100%" role="img" aria-label="Personas que llegan cada media hora, de 10:00 a 19:00" style="display:block">`;
-    s += `<line x1="${pi}" y1="${base2 + 0.5}" x2="${w - pd}" y2="${base2 + 0.5}" stroke="${linea}" stroke-width="1"/>`;
+    let s2 = `<svg viewBox="0 0 ${w} ${h2}" width="100%" role="img" aria-label="Personas que llegan cada media hora, de 10:00 a 19:00" style="display:block">`;
+    s2 += `<line x1="${pi}" y1="${base2 + 0.5}" x2="${w - pd}" y2="${base2 + 0.5}" stroke="${linea}" stroke-width="1"/>`;
     let d = `M${pi} ${base2}`;
     bins2.forEach((b, i) => {
       const x0 = pi + i * paso3, yy = r1(y2(b.tipico));
       d += `L${r1(x0)} ${yy}H${r1(x0 + paso3)}`;
     });
-    s += `<path d="${d}L${r1(pi + n * paso3)} ${base2}z" fill="${oscuro ? "rgba(241,236,223,.09)" : "rgba(28,26,24,.06)"}"/>`;
+    s2 += `<path d="${d}L${r1(pi + n * paso3)} ${base2}z" fill="${oscuro ? "rgba(241,236,223,.09)" : "rgba(28,26,24,.06)"}"/>`;
     bins2.forEach((b, i) => {
       const x = pi + i * paso3 + (paso3 - ancho) / 2;
       let yy = base2;
       if (b.res) {
         const hh = b.res / max * alto;
         yy -= hh;
-        s += columna(x, yy, ancho, hh, fg);
+        s2 += columna(x, yy, ancho, hh, fg);
       }
       if (b.walk) {
         const hh = b.walk / max * alto;
         yy -= hh + (b.res ? 2 : 0);
-        s += columna(x, yy, ancho, hh, suave);
+        s2 += columna(x, yy, ancho, hh, suave);
       }
       if (b.falta) {
         const hh = b.falta / max * alto;
         yy -= hh + (b.res || b.walk ? 2 : 0);
         const r2 = Math.min(3, ancho / 2, hh);
-        s += `<path d="M${r1(x + 0.75)} ${r1(yy + hh)}V${r1(yy + r2)}a${r2} ${r2} 0 0 1 ${r2}-${r2}h${r1(ancho - 1.5 - 2 * r2)}a${r2} ${r2} 0 0 1 ${r2} ${r2}V${r1(yy + hh)}z" fill="none" stroke="${fg}" stroke-width="1.5"/>`;
+        s2 += `<path d="M${r1(x + 0.75)} ${r1(yy + hh)}V${r1(yy + r2)}a${r2} ${r2} 0 0 1 ${r2}-${r2}h${r1(ancho - 1.5 - 2 * r2)}a${r2} ${r2} 0 0 1 ${r2} ${r2}V${r1(yy + hh)}z" fill="none" stroke="${fg}" stroke-width="1.5"/>`;
       }
       if (b.rotulo) {
         const cx = x + ancho / 2, cerca = Math.abs(cx - xAhora) < 15 && cx >= xAhora;
-        s += `<text x="${r1(cerca ? xAhora + 5 : cx)}" y="${r1(yy - 6)}" text-anchor="${cerca ? "start" : "middle"}" font-size="12" font-weight="650" fill="${fg}">${b.rotulo}</text>`;
+        s2 += `<text x="${r1(cerca ? xAhora + 5 : cx)}" y="${r1(yy - 6)}" text-anchor="${cerca ? "start" : "middle"}" font-size="12" font-weight="650" fill="${fg}">${b.rotulo}</text>`;
       }
     });
     for (let hr = 10; hr <= 19; hr++) {
       const x = pi + (hr - 10) * 2 * paso3;
       if (compacto && hr % 2) continue;
-      s += `<text x="${r1(x)}" y="${h2 - 5}" font-size="12" fill="${texto}" text-anchor="${hr === 10 ? "start" : hr === 19 ? "end" : "middle"}">${hr}:00</text>`;
+      s2 += `<text x="${r1(x)}" y="${h2 - 5}" font-size="12" fill="${texto}" text-anchor="${hr === 10 ? "start" : hr === 19 ? "end" : "middle"}">${hr}:00</text>`;
     }
     const xa = pi + (ahoraMin - 600) / 30 * paso3;
-    if (ahoraMin < 600 || ahoraMin > 1140) return s + "</svg>";
-    s += `<line x1="${r1(xa)}" y1="20" x2="${r1(xa)}" y2="${base2}" stroke="${C.luna}" stroke-width="1.5"/>`;
-    s += `<g transform="translate(${r1(xa - 7)} 2)"><path d="M12.300 8.500A5.200 5.200 0 0 1 5.900 2.100a5.200 5.200 0 1 0 6.400 6.400z" fill="${C.luna}"/></g>`;
-    s += xa > w - pd - 84 ? `<text x="${r1(xa - 11)}" y="14" text-anchor="end" font-size="12" font-weight="650" fill="${fg}">${etiqueta}</text>` : `<text x="${r1(xa + 11)}" y="14" font-size="12" font-weight="650" fill="${fg}">${etiqueta}</text>`;
-    return s + "</svg>";
+    if (ahoraMin < 600 || ahoraMin > 1140) return s2 + "</svg>";
+    s2 += `<line x1="${r1(xa)}" y1="20" x2="${r1(xa)}" y2="${base2}" stroke="${C.luna}" stroke-width="1.5"/>`;
+    s2 += `<g transform="translate(${r1(xa - 7)} 2)"><path d="M12.300 8.500A5.200 5.200 0 0 1 5.900 2.100a5.200 5.200 0 1 0 6.400 6.400z" fill="${C.luna}"/></g>`;
+    s2 += xa > w - pd - 84 ? `<text x="${r1(xa - 11)}" y="14" text-anchor="end" font-size="12" font-weight="650" fill="${fg}">${etiqueta}</text>` : `<text x="${r1(xa + 11)}" y="14" font-size="12" font-weight="650" fill="${fg}">${etiqueta}</text>`;
+    return s2 + "</svg>";
   }
   function chispa(vals, { w = 96, h: h2 = 28, color = C.tenue, punto: punto2 = C.papel } = {}) {
     const hi = Math.max(...vals), lo0 = Math.min(...vals), min4 = lo0 - (hi - lo0) * 0.35, max = hi, dx = (w - 8) / (vals.length - 1), y2 = (v) => h2 - 5 - (v - min4) / (max - min4 || 1) * (h2 - 10);
@@ -182,52 +182,52 @@ var __pulso = (() => {
     const pi = m3 ? 2 : 62, pd = m3 ? 66 : 118, top3 = m3 ? 18 : 14, base2 = h2 - 26, alto = base2 - top3;
     const max = nice(Math.max(...a, ...b)), min4 = Math.floor(Math.min(...a, ...b) * 0.85 / 5e4) * 5e4, dx = (w - pi - pd) / (a.length - 1), y2 = (v) => base2 - (v - min4) / (max - min4) * alto, x = (i) => pi + i * dx;
     const d = (xs) => xs.map((v, i) => `${i ? "L" : "M"}${r1(x(i))} ${r1(y2(v))}`).join("");
-    let s = `<svg viewBox="0 0 ${w} ${h2}" width="100%" role="img" aria-label="${aria}" style="display:block">`;
-    for (const t of [min4, (min4 + max) / 2, max]) s += `<line x1="${pi}" y1="${r1(y2(t)) + 0.5}" x2="${w - pd}" y2="${r1(y2(t)) + 0.5}" stroke="${t > min4 ? k.grid : k.base}" stroke-width="1"/>${m3 ? t === (min4 + max) / 2 ? "" : `<text x="${pi}" y="${r1(y2(t) - 5)}" font-size="12" fill="${k.t}">${fmt(t)}</text>` : `<text x="${pi - 8}" y="${r1(y2(t) + 4)}" font-size="12" fill="${k.t}" text-anchor="end">${fmt(t)}</text>`}`;
-    s += `<path d="${d(a)}L${r1(x(a.length - 1))} ${base2}L${pi} ${base2}z" fill="${k.area}"/>`;
-    s += `<path d="${d(b)}" fill="none" stroke="${k.l2}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
-    s += `<path d="${d(a)}" fill="none" stroke="${k.l}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    let s2 = `<svg viewBox="0 0 ${w} ${h2}" width="100%" role="img" aria-label="${aria}" style="display:block">`;
+    for (const t of [min4, (min4 + max) / 2, max]) s2 += `<line x1="${pi}" y1="${r1(y2(t)) + 0.5}" x2="${w - pd}" y2="${r1(y2(t)) + 0.5}" stroke="${t > min4 ? k.grid : k.base}" stroke-width="1"/>${m3 ? t === (min4 + max) / 2 ? "" : `<text x="${pi}" y="${r1(y2(t) - 5)}" font-size="12" fill="${k.t}">${fmt(t)}</text>` : `<text x="${pi - 8}" y="${r1(y2(t) + 4)}" font-size="12" fill="${k.t}" text-anchor="end">${fmt(t)}</text>`}`;
+    s2 += `<path d="${d(a)}L${r1(x(a.length - 1))} ${base2}L${pi} ${base2}z" fill="${k.area}"/>`;
+    s2 += `<path d="${d(b)}" fill="none" stroke="${k.l2}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    s2 += `<path d="${d(a)}" fill="none" stroke="${k.l}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
     const xa = x(a.length - 1), ya2 = y2(a.at(-1)), yb = y2(b.at(-1)), sep = Math.abs(ya2 - yb) < 30 ? ya2 < yb ? [-6, 14] : [14, -6] : [4, 4];
-    s += `<circle cx="${r1(xa)}" cy="${r1(yb)}" r="3.500" fill="${k.l2}" stroke="${k.fondo}" stroke-width="2"/><circle cx="${r1(xa)}" cy="${r1(ya2)}" r="5" fill="${k.l}" stroke="${k.fondo}" stroke-width="2"/>`;
-    s += `<text x="${r1(xa + 11)}" y="${r1(ya2 + sep[0])}" font-size="12.5" font-weight="650" fill="${k.tinta}">${fmt(a.at(-1))}${rot[0] ? ` ${rot[0]}` : ""}</text>`;
-    s += `<text x="${r1(xa + 11)}" y="${r1(yb + sep[1])}" font-size="12" fill="${k.t}">${fmt(b.at(-1))}${rot[1] ? ` ${rot[1]}` : ""}</text>`;
+    s2 += `<circle cx="${r1(xa)}" cy="${r1(yb)}" r="3.500" fill="${k.l2}" stroke="${k.fondo}" stroke-width="2"/><circle cx="${r1(xa)}" cy="${r1(ya2)}" r="5" fill="${k.l}" stroke="${k.fondo}" stroke-width="2"/>`;
+    s2 += `<text x="${r1(xa + 11)}" y="${r1(ya2 + sep[0])}" font-size="12.5" font-weight="650" fill="${k.tinta}">${fmt(a.at(-1))}${rot[0] ? ` ${rot[0]}` : ""}</text>`;
+    s2 += `<text x="${r1(xa + 11)}" y="${r1(yb + sep[1])}" font-size="12" fill="${k.t}">${fmt(b.at(-1))}${rot[1] ? ` ${rot[1]}` : ""}</text>`;
     ejes.forEach(([i, t]) => {
-      s += `<text x="${r1(x(i))}" y="${h2 - 7}" text-anchor="${i === 0 ? "start" : i === a.length - 1 ? "end" : "middle"}" font-size="12" fill="${k.t}">${t}</text>`;
+      s2 += `<text x="${r1(x(i))}" y="${h2 - 7}" text-anchor="${i === 0 ? "start" : i === a.length - 1 ? "end" : "middle"}" font-size="12" fill="${k.t}">${t}</text>`;
     });
-    return s + "</svg>";
+    return s2 + "</svg>";
   }
-  function mesas({ w, filas: filas5, ahoraMin, alto = 17, hueco = 4, pi = 46, cada = 1 }) {
+  function mesas({ w, filas: filas6, ahoraMin, alto = 17, hueco = 4, pi = 46, cada = 1 }) {
     const pd = 4, top3 = 18, x = (m3) => pi + (m3 - 600) / 540 * (w - pi - pd), area = (m3) => m3.replace(/\d+$/, "");
     let yy = top3;
-    const ys = filas5.map((f, i) => {
-      if (i && area(f.mesa) !== area(filas5[i - 1].mesa)) yy += 9;
+    const ys = filas6.map((f, i) => {
+      if (i && area(f.mesa) !== area(filas6[i - 1].mesa)) yy += 9;
       const v = yy;
       yy += alto + hueco;
       return v;
     });
     const h2 = yy + 2;
-    let s = `<svg viewBox="0 0 ${w} ${h2}" width="100%" role="img" aria-label="Mesas por hora, de 10:00 a 19:00" style="display:block">`;
+    let s2 = `<svg viewBox="0 0 ${w} ${h2}" width="100%" role="img" aria-label="Mesas por hora, de 10:00 a 19:00" style="display:block">`;
     for (let hr = 10; hr <= 19; hr++) {
-      s += `<line x1="${r1(x(hr * 60)) + 0.5}" y1="${top3 - 4}" x2="${r1(x(hr * 60)) + 0.5}" y2="${h2}" stroke="${C.raya}" stroke-width="1"/>`;
-      if ((hr - 10) % cada === 0 && hr < 19) s += `<text x="${r1(x(hr * 60) + 4)}" y="10" font-size="11.5" fill="${C.muted}">${hr}:00</text>`;
+      s2 += `<line x1="${r1(x(hr * 60)) + 0.5}" y1="${top3 - 4}" x2="${r1(x(hr * 60)) + 0.5}" y2="${h2}" stroke="${C.raya}" stroke-width="1"/>`;
+      if ((hr - 10) % cada === 0 && hr < 19) s2 += `<text x="${r1(x(hr * 60) + 4)}" y="10" font-size="11.5" fill="${C.muted}">${hr}:00</text>`;
     }
-    filas5.forEach((f, i) => {
+    filas6.forEach((f, i) => {
       const y2 = ys[i];
-      s += `<text x="0" y="${y2 + alto - 4.5}" font-size="11.5" font-weight="600" fill="${C.tinta2}">${f.mesa}</text>`;
+      s2 += `<text x="0" y="${y2 + alto - 4.5}" font-size="11.5" font-weight="600" fill="${C.tinta2}">${f.mesa}</text>`;
       for (const b of f.bloques) {
         const x0 = x(b.a), x1 = x(Math.min(b.b, 1140)), ww = Math.max(4, x1 - x0 - 2), cw = String(b.n).length > 1 ? 19 : 14;
-        if (b.walk) s += `<rect x="${r1(x0)}" y="${y2}" width="${r1(ww)}" height="${alto}" rx="3" fill="${C.suave}" stroke="${C.raya2}" stroke-width="1"/>`;
-        else if (b.pend) s += `<rect x="${r1(x0 + 0.75)}" y="${y2 + 0.75}" width="${r1(ww - 1.5)}" height="${alto - 1.5}" rx="3" fill="${C.hoja}" stroke="${b.color}" stroke-width="1.5"/>`;
-        else s += `<rect x="${r1(x0)}" y="${y2}" width="${r1(ww)}" height="${alto}" rx="3" fill="${b.color}"/>`;
+        if (b.walk) s2 += `<rect x="${r1(x0)}" y="${y2}" width="${r1(ww)}" height="${alto}" rx="3" fill="${C.suave}" stroke="${C.raya2}" stroke-width="1"/>`;
+        else if (b.pend) s2 += `<rect x="${r1(x0 + 0.75)}" y="${y2 + 0.75}" width="${r1(ww - 1.5)}" height="${alto - 1.5}" rx="3" fill="${C.hoja}" stroke="${b.color}" stroke-width="1.5"/>`;
+        else s2 += `<rect x="${r1(x0)}" y="${y2}" width="${r1(ww)}" height="${alto}" rx="3" fill="${b.color}"/>`;
         if (ww > 26) {
-          if (!b.walk && !b.pend) s += `<rect x="${r1(x0 + 3)}" y="${y2 + 3}" width="${cw}" height="${alto - 6}" rx="2" fill="${C.hoja}"/>`;
-          s += `<text x="${r1(x0 + 3 + cw / 2)}" y="${y2 + alto / 2 + 3.8}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${C.tinta}">${b.n}</text>`;
+          if (!b.walk && !b.pend) s2 += `<rect x="${r1(x0 + 3)}" y="${y2 + 3}" width="${cw}" height="${alto - 6}" rx="2" fill="${C.hoja}"/>`;
+          s2 += `<text x="${r1(x0 + 3 + cw / 2)}" y="${y2 + alto / 2 + 3.8}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${C.tinta}">${b.n}</text>`;
         }
       }
     });
     const xa = x(ahoraMin);
-    s += `<line x1="${r1(xa)}" y1="${top3 - 6}" x2="${r1(xa)}" y2="${h2}" stroke="${C.luna}" stroke-width="1.5"/>`;
-    return s + "</svg>";
+    s2 += `<line x1="${r1(xa)}" y1="${top3 - 6}" x2="${r1(xa)}" y2="${h2}" stroke="${C.luna}" stroke-width="1.5"/>`;
+    return s2 + "</svg>";
   }
   var CSS = `
 body { margin: 0; }
@@ -266,6 +266,7 @@ svg { flex: none; }
   var MENSAJES = __DATOS.MENSAJES;
   var MES = __DATOS.MES;
   var VENTAS = __DATOS.VENTAS;
+  var RESENAS = __DATOS.RESENAS;
 
   // kit/ventas-muestra.mjs
   var VENTAS_MUESTRA = {
@@ -343,6 +344,61 @@ svg { flex: none; }
     chispas: { com: [231, 240, 214, 236, 203, 208, 224, 210, 196, 239, 212, 248], ticket: [468, 472, 455, 470, 449, 452, 463, 458, 441, 474, 455, 477], cuentas: [150, 158, 139, 149, 131, 137, 146, 138, 127, 155, 124, 151], prop: [13800, 14200, 12500, 13600, 11800, 12100, 13e3, 12200, 11100, 13700, 10300, 12946], desc: [15800, 17900, 14100, 16400, 13200, 14800, 15500, 14900, 12300, 17100, 14125, 16712] }
   };
 
+  // kit/resenas-muestra.mjs
+  var RESENAS_MUESTRA = {
+    rango: "90",
+    leido: "Google, le\xEDdo hace 40 min",
+    conectado: false,
+    google: 4.6,
+    total: 517,
+    n: 36,
+    prom: 4.67,
+    antes: 4.58,
+    porMil: 13,
+    meses: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"].map((m3, i) => [m3, ["4.6", "4.5", "4.7", "4.6", "4.8", "4.4", "4.6", "4.5", "4.6", "4.7", "4.7", "4.6"][i], [8, 10, 13, 11, 10, 7, 12, 13, 10, 12, 13, 8][i], [1, 1, 1, 1, 0, 1, 1, 2, 1, 1, 1, 1][i]]),
+    anio: "2026",
+    resenas: [
+      ["Mi\xE9 16", "hace 3 d\xEDas", 2, "Patricia Lozano", "De Quer\xE9taro, en familia", "Fuimos seis a comer el domingo. El lugar es precioso, pero esperamos casi una hora los platos fuertes y dos llegaron fr\xEDos.", [["Tiempos de espera", 1], ["Comida", 1], ["El lugar", 0]], "Juli\xE1n", "falta", "hace 3 d\xEDas"],
+      ["Vie 18", "ayer", 5, "Andrew Miller", "De Estados Unidos, aniversario", "We celebrated our anniversary here. The tour with Rebeca was the highlight of our trip and the Tempranillo was outstanding.", [["Visita y cata", 0], ["Vino", 0]], "Rebeca", "falta", "ayer"],
+      ["Vie 18", "ayer", 5, "Solo calificaci\xF3n", "", "", [], "", "falta", "ayer"],
+      ["Jue 17", "hace 2 d\xEDas", 5, "Gabriela N\xFA\xF1ez", "De la Ciudad de M\xE9xico, con amigos", "La degustaci\xF3n de cuatro vinos vale cada peso. Tom\xE1s explica sin pretensiones y el rosado nos encant\xF3.", [["Visita y cata", 0], ["Vino", 0], ["Precio", 0]], "Tom\xE1s", "ok", "Diana, jueves 17"],
+      ["Mi\xE9 16", "hace 3 d\xEDas", 5, "Roberto Aguilar", "En pareja", "Atardecer entre los vi\xF1edos, buena comida y un servicio muy atento. Volveremos.", [["El lugar", 0], ["Servicio", 0]], "", "ok", "Diana, mi\xE9rcoles 16"],
+      ["Dom 13", "hace 6 d\xEDas", 4, "Laura Ben\xEDtez", "De Guadalajara, cumplea\xF1os", "Muy rico todo y el pastel de cumplea\xF1os fue un detalle. Le quito una estrella porque nos cambiaron de mesa al llegar.", [["Comida", 0], ["Reservas y organizaci\xF3n", 1]], "Paty", "ok", "Diana, domingo 13"],
+      ["S\xE1b 12", "hace 1 semana", 5, "James Whitfield", "De Canad\xE1", "Best organic wines we tried in Guanajuato. Staff spoke great English.", [["Vino", 0], ["Servicio", 0]], "", "ok", "Diana, s\xE1bado 12"],
+      ["Jue 10", "hace 1 semana", 5, "Solo calificaci\xF3n", "", "", [], "", "ok", "Diana, jueves 10"],
+      ["5 dic", "hace 2 semanas", 3, "Ernesto C\xE1rdenas", "En familia", "El vino excelente, pero los precios de la carta nos parecieron altos para las porciones.", [["Vino", 0], ["Precio", 1]], "", "ok", "Diana, 6 de diciembre"],
+      ["28 nov", "hace 3 semanas", 5, "M\xF3nica Ruelas", "De Quer\xE9taro, con amigos", "El picnic entre las vides es una experiencia que recomiendo a todos. Juli\xE1n estuvo al pendiente toda la tarde.", [["El lugar", 0], ["Servicio", 0]], "Juli\xE1n", "ok", "Diana, 29 de noviembre"]
+    ].map(([dia3, hace, e, nombre, quien3, texto, tags, nombra, st, d], i) => ({ id: `m${i + 1}`, dia: dia3, hace, e, nombre, quien: quien3, texto, tags, nombra, st, d, solo: nombre === "Solo calificaci\xF3n" })),
+    conteos: { todas: 36, porResp: 3, resp: 33, porRespBajas: 1, porRespPeor: "2 estrellas" },
+    filtros: [["5 estrellas", 30], ["4 estrellas", 3], ["3 o menos", 3], ["Con comentario", 15], ["Nombran a alguien", 11]],
+    soloCalif: 21,
+    sel: {
+      id: "m1",
+      dia: "Mi\xE9 16",
+      hace: "hace 3 d\xEDas",
+      fuente: "Google",
+      e: 2,
+      nombre: "Patricia Lozano",
+      st: "falta",
+      meta: ["De Quer\xE9taro", "En familia", '<span class="fig gr">6</span> personas'],
+      alerta: "Dos estrellas y 3 d\xEDas sin respuesta. <b>Cont\xE9stala hoy.</b>",
+      texto: "Fuimos seis a comer el domingo. El lugar es precioso, pero esperamos casi una hora los platos fuertes y dos llegaron fr\xEDos. Juli\xE1n, nuestro mesero, hizo lo que pudo y fue muy amable.",
+      tags: [["Tiempos de espera", 1], ["Comida", 1], ["El lugar", 0], ["Juli\xE1n, mesero", 0]],
+      borrador: "Patricia, gracias por dec\xEDrnoslo y una disculpa por la espera del domingo: tuvimos la terraza llena y la cocina no sali\xF3 a tiempo; los platos no debieron llegar fr\xEDos. Ya lo revisamos con el equipo. Nos gustar\xEDa recibirlos de nuevo y que la comida est\xE9 a la altura del lugar; escr\xEDbanos a reservas y lo vemos directamente.",
+      notas: [["Qu\xE9 pas\xF3 ese d\xEDa", "Domingo 13: 76 comensales, el d\xEDa m\xE1s lleno de la semana."], ["Otras veces que se dijo", "Tiempos de espera: 4 rese\xF1as en contra en 90 d\xEDas, las 4 en s\xE1bado o domingo."]]
+    },
+    dist: [[5, 30], [4, 3], [3, 1], [2, 1], [1, 1]],
+    temas: [["Vino", 18, 0], ["Servicio", 16, 2], ["El lugar", 15, 0], ["Comida", 13, 3], ["Visita y cata", 11, 1], ["Ambiente", 9, 0], ["Precio", 3, 2], ["Reservas y organizaci\xF3n", 1, 2], ["Tiempos de espera", 0, 4]],
+    equipo: [["Juli\xE1n", "Mesero", 6, 6, 0, "4.9"], ["Rebeca", "Gu\xEDa de visitas", 5, 5, 0, "5.0"], ["Tom\xE1s", "Sommelier", 3, 3, 0, "4.8"], ["Paty", "Anfitriona", 2, 1, 1, "3.5"]],
+    nombran: 11,
+    citas: [["Tiempos de espera", "Esperamos casi una hora los platos fuertes.", 2, 1], ["Precio", "Los precios de la carta nos parecieron altos para las porciones.", 3, 1], ["Visita y cata", "The tour was the highlight of our trip.", 5, 0], ["Vino", "Best organic wines we tried in Guanajuato.", 5, 0]],
+    origen: { n: 18, xs: [["Ciudad de M\xE9xico", 6], ["Quer\xE9taro", 5], ["Estados Unidos", 4], ["Guadalajara", 2], ["Canad\xE1", 1]] },
+    ocasiones: [["Aniversario", 4], ["Cumplea\xF1os", 3], ["Paseo", 3], ["Boda", 1]],
+    grupos: [["En pareja", 7], ["En familia", 5], ["Con amigos", 4]],
+    comensales: [["Octubre", 13, "1,060", "12.3"], ["Noviembre", 14, "1,120", "12.5"], ["Diciembre, va", 9, "565", "15.9"]],
+    notas: { dist: "Las 3 bajas hablan de espera, platos fr\xEDos y precios.", temas: "El vino, el lugar y la visita no tienen una sola menci\xF3n en contra. La espera es lo \xFAnico que solo sale mal." }
+  };
+
   // kit/src/dia.mjs
   var MODO = !HOY || HOY === DIA ? "hoy" : DIA < HOY ? "pasado" : "adelante";
   var SEM = ["domingo", "lunes", "martes", "mi\xE9rcoles", "jueves", "viernes", "s\xE1bado"];
@@ -363,8 +419,8 @@ svg { flex: none; }
   var gancho = (k, v) => v != null && v !== "" ? ` data-${k}="${String(v).replace(/[^\w.:-]/g, "")}"` : "";
   var enCuantos = (n, uno, varios) => n ? `en ${cuantos(n, uno, varios)}` : "";
   var punto = (t) => {
-    const s = String(t).trim();
-    return /[.!?…]$/.test(s) ? s : `${s}.`;
+    const s2 = String(t).trim();
+    return /[.!?…]$/.test(s2) ? s2 : `${s2}.`;
   };
   var diaLargo = `${SEM[hoy.w]} ${hoy.d} de ${MES2[hoy.m - 1]}`;
   var DiaLargo = diaLargo[0].toUpperCase() + diaLargo.slice(1);
@@ -394,22 +450,22 @@ svg { flex: none; }
     return /picnic/.test(e) || /^PIC/.test(m3) ? "picnic" : /visita|recorrido|tour/.test(e) || /^REC/.test(m3) ? "visita" : /degustaci[oó]n de 4|cata/.test(e) ? "cata" : "restaurante";
   };
   var ESTANCIA = { restaurante: 120, visita: 90, cata: 90, picnic: 180 };
-  var reservas = RESERVAS.map(([hora, personas5, nombre, apellido, mesa, origen, estado2, o]) => {
+  var reservas = RESERVAS.map(([hora, personas5, nombre, apellido, mesa, origen, estado3, o]) => {
     const tipo2 = tipoDe(mesa, o.exp), t = min(hora);
     let st;
-    if (estado2 === "cancelled") st = { c: "cancelada", t: "Cancelada" };
-    else if (estado2 === "no_show") st = { c: "nollego", t: "No lleg\xF3" };
-    else if (estado2 === "completed" || o.salio) st = { c: "atendida", t: "Atendida", ...o.salio ? { d: `sali\xF3 ${o.salio}` } : {} };
+    if (estado3 === "cancelled") st = { c: "cancelada", t: "Cancelada" };
+    else if (estado3 === "no_show") st = { c: "nollego", t: "No lleg\xF3" };
+    else if (estado3 === "completed" || o.salio) st = { c: "atendida", t: "Atendida", ...o.salio ? { d: `sali\xF3 ${o.salio}` } : {} };
     else if (MODO === "pasado") st = { c: "sincerrar", t: "Sin cerrar", ...o.llego || o.sentado ? { d: `lleg\xF3 ${o.llego || o.sentado}` } : {} };
-    else if (MODO === "adelante") st = estado2 === "created" ? { c: "sinconf", t: "Sin confirmar" } : { c: "confirmada", t: "Confirmada" };
+    else if (MODO === "adelante") st = estado3 === "created" ? { c: "sinconf", t: "Sin confirmar" } : { c: "confirmada", t: "Confirmada" };
     else if (o.sentado) st = { c: "enmesa", t: "En mesa", d: `desde las ${o.sentado}` };
     else if (o.llego) st = { c: "llego", t: "Ya lleg\xF3", d: `a las ${o.llego}` };
     else if (t <= AHORA2 - 15) st = { c: "tarde", t: "Sin marcar", d: `hace ${dura(AHORA2 - t)}` };
-    else if (t <= AHORA2) st = { c: estado2 === "created" ? "sinconf" : "confirmada", t: estado2 === "created" ? "Sin confirmar" : "Confirmada", d: "llega ahora" };
-    else if (estado2 === "created") st = { c: "sinconf", t: "Sin confirmar" };
+    else if (t <= AHORA2) st = { c: estado3 === "created" ? "sinconf" : "confirmada", t: estado3 === "created" ? "Sin confirmar" : "Confirmada", d: "llega ahora" };
+    else if (estado3 === "created") st = { c: "sinconf", t: "Sin confirmar" };
     else st = { c: "confirmada", t: "Confirmada" };
     const visitas = o.visitas || 0;
-    const aqui = !!(o.llego || o.sentado || estado2 === "completed"), enSitio = st.c === "enmesa" || st.c === "llego";
+    const aqui = !!(o.llego || o.sentado || estado3 === "completed"), enSitio = st.c === "enmesa" || st.c === "llego";
     return {
       id: o.id,
       o,
@@ -421,7 +477,7 @@ svg { flex: none; }
       nombre: apellido ? `${nombre} ${apellido}` : nombre,
       mesa,
       origen,
-      estado: estado2,
+      estado: estado3,
       tipo: tipo2,
       st,
       tel: o.tel || "",
@@ -442,17 +498,17 @@ svg { flex: none; }
   var vivas = reservas.filter((r2) => r2.estado !== "cancelled" && r2.estado !== "no_show");
   var porTipo = ["restaurante", "visita", "cata", "picnic"].map((k) => {
     const rs = vivas.filter((r2) => r2.tipo === k);
-    return { k, n: rs.length, p: rs.reduce((s, r2) => s + r2.personas, 0) };
+    return { k, n: rs.length, p: rs.reduce((s2, r2) => s2 + r2.personas, 0) };
   });
   var walkins = WALKINS.map(([hora, personas5, mesa, salio]) => ({ hora, t: min(hora), personas: personas5, mesa, salio, fin: salio ? min(salio) : min(hora) + 110 }));
   var TIPICO = Array.from({ length: 18 }, (_, i) => NORMAL && NORMAL[i] || 0);
   var bins = TIPICO.map((tipico, i) => {
     const a = 600 + i * 30, en2 = (x) => x.t >= a && x.t < a + 30;
-    const rs = vivas.filter(en2), llego = rs.filter((r2) => r2.aqui).reduce((s, r2) => s + r2.personas, 0), falta = rs.filter((r2) => !r2.aqui).reduce((s, r2) => s + r2.personas, 0);
-    const walk = walkins.filter(en2).reduce((s, w) => s + w.personas, 0), tot3 = llego + falta + walk;
+    const rs = vivas.filter(en2), llego = rs.filter((r2) => r2.aqui).reduce((s2, r2) => s2 + r2.personas, 0), falta = rs.filter((r2) => !r2.aqui).reduce((s2, r2) => s2 + r2.personas, 0);
+    const walk = walkins.filter(en2).reduce((s2, w) => s2 + w.personas, 0), tot3 = llego + falta + walk;
     return { a, tipico, res: llego, falta, walk, rotulo: tot3 >= 10 ? tot3 : "" };
   });
-  var suma = (xs, f) => xs.reduce((s, x) => s + f(x), 0);
+  var suma = (xs, f) => xs.reduce((s2, x) => s2 + f(x), 0);
   var hoy2 = {
     reservadas: suma(vivas, (r2) => r2.personas),
     mesas: vivas.length,
@@ -499,17 +555,20 @@ svg { flex: none; }
   var VACIO = { dias: [], lineas: [], productos: [], vinos: [], pagos: [], tendencia: [], canales: [], clientes: [], gente: [], reservas: { atendidas: [0, 0], faltaron: [0, 0], canceladas: [0, 0] }, chispas: { com: [], ticket: [], cuentas: [], prop: [], desc: [] } };
   var VS = { ...VACIO, ...VENTAS || VENTAS_MUESTRA };
   var hayVentas = !!VENTAS;
-  var deVentas = (S) => ({
-    ...S,
-    dias: S.dias.map((x) => {
+  var deVentas = (S2) => ({
+    ...S2,
+    dias: S2.dias.map((x) => {
       const p = fecha(x.fecha);
       return { ...x, d: SEM_C[p.w], n: p.d };
     }),
-    horas: Object.fromEntries(S.dias.map((x) => [fecha(x.fecha).d, x.horas || []])),
-    lineas: S.lineas.map((l, i) => ({ ...l, color: [C.teal, C.ciruela, C.ocre, C.ladrillo][i] }))
+    horas: Object.fromEntries(S2.dias.map((x) => [fecha(x.fecha).d, x.horas || []])),
+    lineas: S2.lineas.map((l, i) => ({ ...l, color: [C.teal, C.ciruela, C.ocre, C.ladrillo][i] }))
   });
   var V = deVentas(VS);
   var VM = VENTAS ? deVentas(VENTAS_MUESTRA) : V;
+  var VACIO_R = { meses: [], resenas: [], conteos: { todas: 0, porResp: 0, resp: 0, porRespBajas: 0, porRespPeor: 0 }, filtros: [], dist: [], temas: [], equipo: [], citas: [], origen: { n: 0, xs: [] }, ocasiones: [], grupos: [], comensales: [], notas: {} };
+  var RS = { ...VACIO_R, ...RESENAS || RESENAS_MUESTRA };
+  var hayResenas = !!RESENAS;
 
   // kit/src/comun.mjs
   var cssComun = `
@@ -630,12 +689,12 @@ svg { flex: none; }
   };
   var esCumple = (r2) => /cumplea|birthday/i.test(r2.ocasion);
   var senales = (r2) => {
-    const s = [], de2 = pideDe(r2.pide), cumple = esCumple(r2);
-    if (de2 && de2[0] === "alergia") s.push({ k: "alergia", i: "alergia", t: r2.pide, mal: true });
-    if (r2.ocasion) s.push({ k: cumple ? "cumple" : "aniv", i: cumple ? "pastel" : /aniversario|anniversary/i.test(r2.ocasion) ? "corazon" : "chispa", t: r2.ocasion + (cumple && r2.nota ? `. ${punto(r2.nota)}` : "") });
-    if (r2.pide && !(de2 && de2[0] === "alergia")) s.push({ k: de2 ? de2[0] : "pide", i: de2 ? de2[1] : "chat", t: `\u201C${r2.pide}\u201D` });
-    if (r2.nota && !cumple) s.push({ k: "nota", i: r2.personas >= 6 ? "grupo" : "info", t: punto(r2.nota) });
-    return s;
+    const s2 = [], de2 = pideDe(r2.pide), cumple = esCumple(r2);
+    if (de2 && de2[0] === "alergia") s2.push({ k: "alergia", i: "alergia", t: r2.pide, mal: true });
+    if (r2.ocasion) s2.push({ k: cumple ? "cumple" : "aniv", i: cumple ? "pastel" : /aniversario|anniversary/i.test(r2.ocasion) ? "corazon" : "chispa", t: r2.ocasion + (cumple && r2.nota ? `. ${punto(r2.nota)}` : "") });
+    if (r2.pide && !(de2 && de2[0] === "alergia")) s2.push({ k: de2 ? de2[0] : "pide", i: de2 ? de2[1] : "chat", t: `\u201C${r2.pide}\u201D` });
+    if (r2.nota && !cumple) s2.push({ k: "nota", i: r2.personas >= 6 ? "grupo" : "info", t: punto(r2.nota) });
+    return s2;
   };
   var reservas2 = reservas.map((r2) => ({
     ...r2,
@@ -655,7 +714,7 @@ svg { flex: none; }
   var elegidaTel = porId(SELECCION_TEL) || elegida;
   var enMesa = vivas2.filter((r2) => r2.enSitio);
   var atendidas = vivas2.filter((r2) => r2.st.c === "atendida");
-  var personas = (rs) => rs.reduce((s, r2) => s + r2.personas, 0);
+  var personas = (rs) => rs.reduce((s2, r2) => s2 + r2.personas, 0);
   var sinReservaEnMesa = walkins.filter((w) => !w.salio);
   var avance = { llegaron: hoy2.llegaron, porLlegar: hoy2.porLlegar, sinReserva: hoy2.sinReserva - hoy2.llegaronWalk, total: hoy2.esperadas };
   var horaDe = (r2) => Math.floor(r2.t / 60);
@@ -767,10 +826,10 @@ svg { flex: none; }
     [D(16, { res: 21, walk: 19 }), D(17, { res: 11, walk: 15 }), D(18, { res: 17, walk: 22 }), D(19, { hoy: true, res: 18, walk: 24, falta: 43, sinRes: 6, mal: "5 sin confirmar" }), D(20, { falta: 11, sinRes: 53, mal: "2 sin confirmar" })],
     [D(23, { falta: 8, sinRes: 19 }), D(24, { falta: 14, sinRes: 16, nota: "Nochebuena" }), D(25, { falta: 22, sinRes: 21, nota: "Navidad", mal: "Grupo sin tel\xE9fono" }), D(26, { falta: 34, sinRes: 30 }), D(27, { falta: 9, sinRes: 52 })],
     [D(30, { falta: 10, sinRes: 19, mal: "Grupo sin tel\xE9fono" }), D(31, { falta: 28, sinRes: 16, nota: "Fin de a\xF1o" }), D(1, { falta: 12, sinRes: 21, nota: "A\xF1o Nuevo", otro: "ene" }), D(2, { falta: 14, sinRes: 30, otro: "ene" }), D(3, { falta: 4, sinRes: 52, otro: "ene" })]
-  ].map((s) => s.map((x, i) => ({ ...x, normal: NORMAL2[i], total: (x.res || 0) + (x.walk || 0) + (x.falta || 0) + (x.sinRes || 0), pasado: !x.hoy && x.falta === void 0 })));
+  ].map((s2) => s2.map((x, i) => ({ ...x, normal: NORMAL2[i], total: (x.res || 0) + (x.walk || 0) + (x.falta || 0) + (x.sinRes || 0), pasado: !x.hoy && x.falta === void 0 })));
   var delMes = mes.flat().filter((x) => !x.otro);
-  var mesTotales = { hecho: delMes.filter((x) => x.pasado).reduce((s, x) => s + x.total, 0), cierre: delMes.reduce((s, x) => s + x.total, 0), normal: delMes.reduce((s, x) => s + x.normal, 0), dias: delMes.length };
-  var ritmo = [["23 al 27 dic", 87, 96, "Navidad"], ["30 dic al 3 ene", 68, 61, "A\xF1o Nuevo"], ["6 al 10 ene", 31, 14, "Un grupo de 19"], ["13 al 17 ene", 9, 12, ""], ["20 al 24 ene", 6, 9, ""], ["27 al 31 ene", 4, 5, ""], ["3 al 7 feb", 2, 3, ""]].map(([s, res, antes, nota]) => ({ s, res, antes, nota }));
+  var mesTotales = { hecho: delMes.filter((x) => x.pasado).reduce((s2, x) => s2 + x.total, 0), cierre: delMes.reduce((s2, x) => s2 + x.total, 0), normal: delMes.reduce((s2, x) => s2 + x.normal, 0), dias: delMes.length };
+  var ritmo = [["23 al 27 dic", 87, 96, "Navidad"], ["30 dic al 3 ene", 68, 61, "A\xF1o Nuevo"], ["6 al 10 ene", 31, 14, "Un grupo de 19"], ["13 al 17 ene", 9, 12, ""], ["20 al 24 ene", 6, 9, ""], ["27 al 31 ene", 4, 5, ""], ["3 al 7 feb", 2, 3, ""]].map(([s2, res, antes, nota]) => ({ s: s2, res, antes, nota }));
   var M0 = MES || null;
   var pct = (n, t) => t ? Math.round(n / t * 100) : 0;
   var llegadas = M0 && M0.llegadas ? { horas: M0.llegadas.horas, semanas: M0.llegadas.semanas, dias: M0.llegadas.dias.map(([w, xs]) => [Nombre(w), xs]) } : { horas: [], semanas: 0, dias: [] };
@@ -819,7 +878,7 @@ svg { flex: none; }
         ojo
       };
     });
-    const delMes2 = semanas3.flatMap((s) => s.dias).filter(enMes), ok = delMes2.filter(contado), pasados = ok.filter((x) => x.pasado), conNormal = ok.length > 0 && ok.every((x) => x.normal > 0);
+    const delMes2 = semanas3.flatMap((s2) => s2.dias).filter(enMes), ok = delMes2.filter(contado), pasados = ok.filter((x) => x.pasado), conNormal = ok.length > 0 && ok.every((x) => x.normal > 0);
     const tot3 = {
       dias: delMes2.length,
       van: delMes2.filter((x) => x.pasado).length,
@@ -864,7 +923,7 @@ svg { flex: none; }
       ritmoRef: ritmoRef2,
       reservas: M0.reservas || null,
       // how many of each weekday a usual day is averaged over, while that is fewer than the three months it is meant to cover
-      normalN: Math.max(0, ...semanas3.flatMap((s) => s.dias.map((x) => x.normalN || 0)))
+      normalN: Math.max(0, ...semanas3.flatMap((s2) => s2.dias.map((x) => x.normalN || 0)))
     };
   })() : null;
 
@@ -876,7 +935,7 @@ svg { flex: none; }
     const falta = vivas.filter((r2) => !r2.aqui && r2.t > AHORA2 - 15).sort((a, b) => a.t - b.t);
     if (!falta.length) return null;
     const t = falta[0].t;
-    return { hora: falta[0].hora, cuando: t <= AHORA2 ? "ahora" : en(t - AHORA2), personas: falta.filter((r2) => r2.t === t).reduce((s, r2) => s + r2.personas, 0) };
+    return { hora: falta[0].hora, cuando: t <= AHORA2 ? "ahora" : en(t - AHORA2), personas: falta.filter((r2) => r2.t === t).reduce((s2, r2) => s2 + r2.personas, 0) };
   })();
   var siguienteV = siguiente ? siguiente.hora : "\u2013";
   var siguienteU = siguiente ? `${siguiente.cuando}, ${cuantos(siguiente.personas, "persona", "personas")}` : vivas.length ? "ya llegaron todos" : "nadie ha reservado";
@@ -888,8 +947,8 @@ svg { flex: none; }
   var nCanceladas = fuera.length;
   var canceladas = (cuando = "") => !fuera.length ? "" : fuera.length === 1 ? `Una cancelada${cuando}: ${una(fuera[0])}, ${fuera[0].mesa ? `en la ${fuera[0].mesa}` : "sin mesa"}.` : `${fuera.length} canceladas${cuando}: ${lista(fuera.map((r2) => `${una(r2)}${r2.mesa ? ` (${r2.mesa})` : ""}`))}.`;
   var porResolverTxt = lista([[urgentes.filter((r2) => r2.st.c !== "tarde").length, "sin confirmar"], [urgentes.filter((r2) => r2.st.c === "tarde").length, "sin marcar"]].filter(([n]) => n).map(([n, t]) => `${n} ${t}`));
-  var con = (ks) => vivas2.filter((r2) => r2.senales.some((s) => ks.includes(s.k))).length;
-  var deCuidado = vivas2.filter((r2) => r2.senales.some((s) => s.k === "alergia"));
+  var con = (ks) => vivas2.filter((r2) => r2.senales.some((s2) => ks.includes(s2.k))).length;
+  var deCuidado = vivas2.filter((r2) => r2.senales.some((s2) => s2.k === "alergia"));
   var soloAlergias = deCuidado.every((r2) => /alerg|allerg|cel[ií]ac|gluten|nueces|\bnuts?\b/i.test(r2.pide));
   var resumenTxt = [[deCuidado.length, soloAlergias ? "alergia" : "alergia o dieta", soloAlergias ? "alergias" : "alergias o dietas"], [con(["cumple", "aniv"]), "celebra", "celebran"], [vivas2.filter((r2) => r2.personas >= 6).length, "mesa de 6 o m\xE1s", "mesas de 6 o m\xE1s"]].filter(([n]) => n).map(([n, u, v]) => cuantos(n, u, v)).join(", ") || "Sin alergias, celebraciones ni mesas grandes";
   var hoyS = semana.find((d) => d.hoy) || {};
@@ -1033,11 +1092,11 @@ svg { flex: none; }
     // drawn in src/mz-dias.mjs, which brings the style of e-av
   };
   var historia = (r2) => (r2.faltas ? `<span class="e-mal">No lleg\xF3 ${r2.faltas === 1 ? "una vez" : `${r2.faltas} veces`}</span>` : r2.visitas >= 1 ? `${r2.visitas + 1}\xAA visita` : "Primera visita") + (r2.origen === "phone" ? ", por tel\xE9fono" : "");
-  var notas = (r2, s = 16) => {
+  var notas = (r2, s2 = 16) => {
     const o = [];
-    if (r2.ocasion) o.push([r2.ocasion === "Cumplea\xF1os" ? IC.pastel(s) : IC.corazon(s), `${r2.ocasion}${r2.nota ? `. ${punto(r2.nota)}` : ""}`]);
-    else if (r2.nota) o.push([IC.grupo(s), punto(r2.nota)]);
-    if (r2.pide) o.push([(pideDe(r2.pide) || [])[0] === "alergia" ? IC.alergia(s) : IC.chat(s), `\u201C${r2.pide}\u201D`]);
+    if (r2.ocasion) o.push([r2.ocasion === "Cumplea\xF1os" ? IC.pastel(s2) : IC.corazon(s2), `${r2.ocasion}${r2.nota ? `. ${punto(r2.nota)}` : ""}`]);
+    else if (r2.nota) o.push([IC.grupo(s2), punto(r2.nota)]);
+    if (r2.pide) o.push([(pideDe(r2.pide) || [])[0] === "alergia" ? IC.alergia(s2) : IC.chat(s2), `\u201C${r2.pide}\u201D`]);
     return o;
   };
   function accion(r2) {
@@ -1068,7 +1127,7 @@ svg { flex: none; }
   var despues = pend.filter((r2) => r2.t > AHORA2);
   var enMesa2 = orden.filter((r2) => r2.enSitio);
   var hechas = orden.filter((r2) => r2.st.c === "atendida");
-  var personas2 = (rs) => rs.reduce((s, r2) => s + r2.personas, 0);
+  var personas2 = (rs) => rs.reduce((s2, r2) => s2 + r2.personas, 0);
   var maxSem = Math.max(...semana.map((d) => Math.max(d.res + d.walk + (d.sinRes || 0), d.normal)));
   var bloqueSemana = `<div class="ade-b">
     <h2 class="h3 bodoni bodoni-t">La semana contra una semana normal</h2>
@@ -1263,27 +1322,27 @@ ${filas(hechas)}
     }
   };
   var TIPOS = { restaurante: "Restaurante", visita: "Visita guiada", cata: "Degustaci\xF3n", picnic: "Picnic" };
-  var ic2 = (d, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  var ic2 = (d, s2 = 20) => `<svg viewBox="0 0 24 24" width="${s2}" height="${s2}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   var IC2 = {
     ...IC,
-    filtro: (s) => ic2('<path d="M4 6.500h16M7 12h10M10 17.500h4"/>', s),
-    orden: (s) => ic2('<path d="M8 5v14M8 19l-3-3M8 19l3-3M16 19V5M16 5l-3 3M16 5l3 3"/>', s),
-    compartir: (s) => ic2('<path d="M12 15V4M12 4L8 8M12 4l4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>', s),
-    imprimir: (s) => ic2('<path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/>', s),
-    hoja: (s) => ic2('<path d="M7 3.500h7l4 4V19a1.500 1.500 0 0 1-1.500 1.500h-9.500A1.500 1.500 0 0 1 5.500 19V5A1.500 1.500 0 0 1 7 3.500z"/><path d="M14 3.500V8h4M9 12.500h6M9 16h4"/>', s),
-    lista: (s) => ic2('<path d="M8.500 6.500H20M8.500 12H20M8.500 17.500H20M4.500 6.500h.01M4.500 12h.01M4.500 17.500h.01"/>', s),
-    mesas: (s) => ic2('<rect x="3.500" y="5" width="11" height="4" rx="1.200"/><rect x="9" y="10.500" width="11.500" height="4" rx="1.200"/><rect x="5.500" y="16" width="8" height="4" rx="1.200"/>', s),
-    bebe: (s) => ic2('<circle cx="12" cy="12.500" r="6.500"/><path d="M9.800 12.200h.01M14.200 12.200h.01M10 15.300c1.200.9 2.800.9 4 0M12 6c0-1.500 1-2.300 2.200-2.300"/>', s),
-    perro: (s) => ic2('<path d="M5 9l1.500-4L10 7h4l3.500-2L19 9v5a7 7 0 0 1-14 0z"/><path d="M9.500 12.500h.01M14.500 12.500h.01M12 15.200v1.300"/>', s),
-    sombra: (s) => ic2('<path d="M3.500 12a8.500 8.500 0 0 1 17 0z"/><path d="M12 12v7a2 2 0 0 0 3.800.800"/>', s),
-    rueda: (s) => ic2('<circle cx="10" cy="15.500" r="5"/><path d="M10 15.500V7.500h4.500M10 11.500h5.500l2.500 6h2M11 4.800h.01"/>', s),
-    chispa: (s) => ic2('<path d="M12 4l1.700 4.800L18.500 10.500l-4.800 1.700L12 17l-1.700-4.800L5.500 10.500l4.800-1.700z"/>', s),
-    candado: (s) => ic2('<rect x="5.500" y="10.500" width="13" height="9.500" rx="2"/><path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500"/>', s),
-    calendario: (s) => ic2('<rect x="4" y="5.500" width="16" height="14.500" rx="2"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>', s),
-    info: (s) => ic2('<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 7.800v.2"/>', s),
-    silla: (s) => ic2('<path d="M7 20v-7.500M17 20v-7.500M7 12.500h10M8 12.500V5.500a1.500 1.500 0 0 1 1.500-1.500h5A1.500 1.500 0 0 1 16 5.500v7M7 16.500h10"/>', s),
-    alerta: (s) => ic2('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.300v.2"/>', s),
-    descargar: (s) => ic2('<path d="M12 4v11M12 15l-4-4M12 15l4-4M5 19.500h14"/>', s)
+    filtro: (s2) => ic2('<path d="M4 6.500h16M7 12h10M10 17.500h4"/>', s2),
+    orden: (s2) => ic2('<path d="M8 5v14M8 19l-3-3M8 19l3-3M16 19V5M16 5l-3 3M16 5l3 3"/>', s2),
+    compartir: (s2) => ic2('<path d="M12 15V4M12 4L8 8M12 4l4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>', s2),
+    imprimir: (s2) => ic2('<path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/>', s2),
+    hoja: (s2) => ic2('<path d="M7 3.500h7l4 4V19a1.500 1.500 0 0 1-1.500 1.500h-9.500A1.500 1.500 0 0 1 5.500 19V5A1.500 1.500 0 0 1 7 3.500z"/><path d="M14 3.500V8h4M9 12.500h6M9 16h4"/>', s2),
+    lista: (s2) => ic2('<path d="M8.500 6.500H20M8.500 12H20M8.500 17.500H20M4.500 6.500h.01M4.500 12h.01M4.500 17.500h.01"/>', s2),
+    mesas: (s2) => ic2('<rect x="3.500" y="5" width="11" height="4" rx="1.200"/><rect x="9" y="10.500" width="11.500" height="4" rx="1.200"/><rect x="5.500" y="16" width="8" height="4" rx="1.200"/>', s2),
+    bebe: (s2) => ic2('<circle cx="12" cy="12.500" r="6.500"/><path d="M9.800 12.200h.01M14.200 12.200h.01M10 15.300c1.200.9 2.800.9 4 0M12 6c0-1.500 1-2.300 2.200-2.300"/>', s2),
+    perro: (s2) => ic2('<path d="M5 9l1.500-4L10 7h4l3.500-2L19 9v5a7 7 0 0 1-14 0z"/><path d="M9.500 12.500h.01M14.500 12.500h.01M12 15.200v1.300"/>', s2),
+    sombra: (s2) => ic2('<path d="M3.500 12a8.500 8.500 0 0 1 17 0z"/><path d="M12 12v7a2 2 0 0 0 3.800.800"/>', s2),
+    rueda: (s2) => ic2('<circle cx="10" cy="15.500" r="5"/><path d="M10 15.500V7.500h4.500M10 11.500h5.500l2.500 6h2M11 4.800h.01"/>', s2),
+    chispa: (s2) => ic2('<path d="M12 4l1.700 4.800L18.500 10.500l-4.800 1.700L12 17l-1.700-4.800L5.500 10.500l4.800-1.700z"/>', s2),
+    candado: (s2) => ic2('<rect x="5.500" y="10.500" width="13" height="9.500" rx="2"/><path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500"/>', s2),
+    calendario: (s2) => ic2('<rect x="4" y="5.500" width="16" height="14.500" rx="2"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>', s2),
+    info: (s2) => ic2('<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 7.800v.2"/>', s2),
+    silla: (s2) => ic2('<path d="M7 20v-7.500M17 20v-7.500M7 12.500h10M8 12.500V5.500a1.500 1.500 0 0 1 1.500-1.500h5A1.500 1.500 0 0 1 16 5.500v7M7 16.500h10"/>', s2),
+    alerta: (s2) => ic2('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.300v.2"/>', s2),
+    descargar: (s2) => ic2('<path d="M12 4v11M12 15l-4-4M12 15l4-4M5 19.500h14"/>', s2)
   };
   var ESTADOS = {
     sinconf: ["c-mal", "equis", "Sin confirmar"],
@@ -1301,9 +1360,9 @@ ${filas(hechas)}
     return `<span class="chip ${cls}">${IC2[i](14)}${texto || t}</span>`;
   };
   var tipo = (T6, k, texto) => `<span class="kd"><span class="kd-s" style="background: ${T6.tipo[k]}"></span>${texto || TIPOS[k]}</span>`;
-  var delta = (a, b, { neutro = false, s = 10 } = {}) => {
+  var delta = (a, b, { neutro = false, s: s2 = 10 } = {}) => {
     const p = Math.round((a - b) / b * 100), sube = p >= 0;
-    return `<span class="dl${neutro ? "" : sube ? " dl-s" : " dl-b"}">${sube ? IC2.sube(s) : IC2.baja(s)}${Math.abs(p)}%</span>`;
+    return `<span class="dl${neutro ? "" : sube ? " dl-s" : " dl-b"}">${sube ? IC2.sube(s2) : IC2.baja(s2)}${Math.abs(p)}%</span>`;
   };
   var cssBase = (T6) => `
 * { box-sizing: border-box; }
@@ -1410,43 +1469,43 @@ svg { flex: none; }
   function pulso2(T6, { w, h: h2, bins: bins2, ahora, cada = 1, fondo }) {
     const pi = 2, pd = 2, top3 = 34, base2 = h2 - 18, alto = base2 - top3, paso3 = (w - pi - pd) / bins2.length, ancho = Math.min(16, paso3 - 5);
     const max = Math.max(...bins2.map((b) => Math.max(b.res + b.walk + b.falta, b.tipico))) || 1, k = alto / max, xa = pi + (ahora - bins2[0].a) / 30 * paso3;
-    let s = `<svg viewBox="0 0 ${w} ${h2}" width="100%" role="img" aria-label="Personas que llegan cada media hora, de 10:00 a 19:00" style="display: block">`;
+    let s2 = `<svg viewBox="0 0 ${w} ${h2}" width="100%" role="img" aria-label="Personas que llegan cada media hora, de 10:00 a 19:00" style="display: block">`;
     let d = `M${pi} ${base2}`;
     bins2.forEach((b, i) => {
       d += `V${r12(base2 - b.tipico * k)}H${r12(pi + (i + 1) * paso3)}`;
     });
-    s += `<path d="${d}V${base2}z" fill="${T6.d[0]}"/>`;
+    s2 += `<path d="${d}V${base2}z" fill="${T6.d[0]}"/>`;
     bins2.forEach((b, i) => {
       const x = pi + i * paso3 + (paso3 - ancho) / 2;
       let y2 = base2;
       if (b.res) {
         const hh = b.res * k;
         y2 -= hh;
-        s += col(x, y2, ancho, hh, T6.dato);
+        s2 += col(x, y2, ancho, hh, T6.dato);
       }
       if (b.walk) {
         const hh = b.walk * k - (b.res ? 1.5 : 0);
         y2 -= b.walk * k;
-        s += col(x, y2, ancho, hh, T6.d[2]);
+        s2 += col(x, y2, ancho, hh, T6.d[2]);
       }
       if (b.falta) {
         const hh = b.falta * k - (b.res || b.walk ? 1.5 : 0);
         y2 -= b.falta * k;
-        s += `<rect x="${r12(x + 0.75)}" y="${r12(y2 + 0.75)}" width="${r12(ancho - 1.5)}" height="${r12(Math.max(2, hh - 1.5))}" rx="2.500" fill="${T6.datoF}" stroke="${T6.dato}" stroke-width="1.500"/>`;
+        s2 += `<rect x="${r12(x + 0.75)}" y="${r12(y2 + 0.75)}" width="${r12(ancho - 1.5)}" height="${r12(Math.max(2, hh - 1.5))}" rx="2.500" fill="${T6.datoF}" stroke="${T6.dato}" stroke-width="1.500"/>`;
       }
       const tot3 = b.res + b.walk + b.falta;
       if (tot3 >= 10) {
         const cx = x + ancho / 2, cerca = cx >= xa && cx - xa < 16;
-        s += `<text x="${r12(cerca ? xa + 5 : cx)}" y="${r12(y2 - 5)}" text-anchor="${cerca ? "start" : "middle"}" font-size="11.500" font-weight="650" fill="${T6.tinta}">${tot3}</text>`;
+        s2 += `<text x="${r12(cerca ? xa + 5 : cx)}" y="${r12(y2 - 5)}" text-anchor="${cerca ? "start" : "middle"}" font-size="11.500" font-weight="650" fill="${T6.tinta}">${tot3}</text>`;
       }
     });
-    s += `<line x1="${pi}" y1="${base2 + 0.5}" x2="${w - pd}" y2="${base2 + 0.5}" stroke="${T6.raya2}" stroke-width="1"/>`;
+    s2 += `<line x1="${pi}" y1="${base2 + 0.5}" x2="${w - pd}" y2="${base2 + 0.5}" stroke="${T6.raya2}" stroke-width="1"/>`;
     for (let i = 0; i <= bins2.length; i += 2 * cada) {
       const m3 = bins2[0].a + i * 30;
-      s += `<text x="${r12(pi + i * paso3)}" y="${h2 - 3}" text-anchor="${i === 0 ? "start" : i === bins2.length ? "end" : "middle"}" font-size="11.500" fill="${T6.tinta3}">${Math.floor(m3 / 60)}:00</text>`;
+      s2 += `<text x="${r12(pi + i * paso3)}" y="${h2 - 3}" text-anchor="${i === 0 ? "start" : i === bins2.length ? "end" : "middle"}" font-size="11.500" fill="${T6.tinta3}">${Math.floor(m3 / 60)}:00</text>`;
     }
-    s += `<line x1="${r12(xa)}" y1="16" x2="${r12(xa)}" y2="${base2}" stroke="${T6.tinta}" stroke-width="1.500"/><text x="${r12(xa)}" y="11" text-anchor="middle" font-size="11.500" font-weight="700" fill="${T6.tinta}">ahora</text>`;
-    return s + "</svg>";
+    s2 += `<line x1="${r12(xa)}" y1="16" x2="${r12(xa)}" y2="${base2}" stroke="${T6.tinta}" stroke-width="1.500"/><text x="${r12(xa)}" y="11" text-anchor="middle" font-size="11.500" font-weight="700" fill="${T6.tinta}">ahora</text>`;
+    return s2 + "</svg>";
   }
   TEMA.beige = { ...TEMA.claro, pagina: "#f6f4ee", hoja: "#f6f4ee", hoja2: "#efece3", hoja3: "#e6e1d5", raya: "#dcd6c8", raya2: "#c9c2b2", banda: "#444340", bandaT: "#f1ecdf", bandaT2: "#c9c4b7", tipo: { restaurante: "#008c99", visita: "#7d5a9c", cata: "#bd8312", picnic: "#b8583c" } };
   var lumi = (h2) => {
@@ -1544,16 +1603,16 @@ svg { flex: none; }
   var elPulso = (T6, o) => pulso2(T6, { bins, ahora: AHORA2, ...o });
   var per = (n) => `<span class="cd-per"><span class="fig${n >= 6 ? " gr" : ""}">${n}</span> ${n === 1 ? "persona" : "personas"}</span>`;
   var meta = (T6, r2) => [tipo(T6, r2.tipo, r2.prepago ? `${TIPOS[r2.tipo]}, ya pag\xF3` : ""), r2.visitas ? `<span>${r2.visitas + 1}\xAA visita</span>` : "", r2.origen === "phone" ? "<span>Por tel\xE9fono</span>" : ""].filter(Boolean).join("");
-  var senalFila = (s, n = 16) => `<div class="cd-s"><span class="cd-si${s.mal ? " t-mal" : ""}">${IC2[s.i](n)}</span><span>${esc(s.t)}</span></div>`;
+  var senalFila = (s2, n = 16) => `<div class="cd-s"><span class="cd-si${s2.mal ? " t-mal" : ""}">${IC2[s2.i](n)}</span><span>${esc(s2.t)}</span></div>`;
   function tarjeta(T6, r2, { ultima = false } = {}) {
-    const u = r2.urge, estado2 = chip(r2.st.c);
+    const u = r2.urge, estado3 = chip(r2.st.c);
     return `<div class="cd" role="listitem"${ultima ? ' style="border-bottom: 0"' : ""}>
   <a class="cd-a" href="#ficha"${gancho("id", r2.id)} aria-label="${esc(`${r2.hora}, ${r2.nombre}, ${cuantos(r2.personas, "persona", "personas")}, ${r2.mesa ? `mesa ${r2.mesa}` : "sin mesa"}, ${r2.st.t}`)}">
-    <span class="cd-1"><span class="cd-h"><span class="fig cd-hora">${r2.hora}</span>${per(r2.personas)}<span class="cd-mesa tab">${r2.mesa || "Sin mesa"}</span></span>${estado2}</span>
+    <span class="cd-1"><span class="cd-h"><span class="fig cd-hora">${r2.hora}</span>${per(r2.personas)}<span class="cd-mesa tab">${r2.mesa || "Sin mesa"}</span></span>${estado3}</span>
     <span class="tit">${esc(r2.nombre)}</span>
     <span class="cd-meta">${meta(T6, r2)}${u?.extra ? `<span class="t-mal neg">${u.extra}</span>` : ""}${!u && r2.st.d === "llega ahora" ? '<span class="neg sec">Llega ahora</span>' : ""}</span>
   </a>${r2.senales.length ? `
-  <div>${r2.senales.map((s) => senalFila(s)).join("")}</div>` : ""}${u?.hacer ? `
+  <div>${r2.senales.map((s2) => senalFila(s2)).join("")}</div>` : ""}${u?.hacer ? `
   <p class="cd-que">${u.por} ${u.hacer}</p>` : ""}${u?.acc ? `
   <div class="fila-bt">${u.acc.map(([i, t, p]) => `<button class="bt bt-x" type="button"${t === "Confirmar" ? ' aria-label="Confirmar por WhatsApp"' : ""}>${IC2[i](17)}${t}</button>`).join("")}</div>` : ""}
 </div>`;
@@ -1565,9 +1624,9 @@ svg { flex: none; }
     const pasado = MODO === "pasado", abrir = principal && principal[0] === "externo";
     const tibia = r2.st.c === "sincerrar";
     const contacto = pasado ? [] : [r2.tel && !(principal && principal[0] === "chat") ? ["chat", "WhatsApp"] : null, r2.tel && !(principal && principal[0] === "tel") ? ["tel", "Llamar"] : null, r2.correo ? ["correo", "Correo"] : null].filter(Boolean);
-    const filas5 = [];
-    for (let i = 0; i < contacto.length; i += 2) filas5.push(contacto.slice(i, i + 2));
-    const s = (e, v) => `<div class="fi-s"><span class="eti">${e}</span>${v}</div>`;
+    const filas6 = [];
+    for (let i = 0; i < contacto.length; i += 2) filas6.push(contacto.slice(i, i + 2));
+    const s2 = (e, v) => `<div class="fi-s"><span class="eti">${e}</span>${v}</div>`;
     const falto = r2.falto ? ` <span class="t-mal neg">No lleg\xF3 el ${r2.falto}.</span>` : r2.faltas ? ` <span class="t-mal neg">No lleg\xF3 ${r2.faltas === 1 ? "una vez" : `${r2.faltas} veces`}.</span>` : "";
     return `<div class="fi">
   <div class="fi-cab"><span class="fi-cu"><span class="fig fi-hora">${r2.hora}</span><span class="sm mut">${MODO === "hoy" ? "hoy, " : ""}${diaLargo}</span></span>${chip(r2.st.c)}</div>
@@ -1577,39 +1636,39 @@ svg { flex: none; }
   ${r2.senales.length ? `<div class="fi-se">${r2.senales.map((x) => senalFila(x, 17)).join("")}</div>` : ""}
   <div style="display: flex; flex-direction: column; gap: 8px">
     ${principal ? `<div class="fila-bt">${b(principal[0], principal[1], true)}</div>` : ""}
-    ${filas5.map((f) => `<div class="fila-bt">${f.map(([i, t]) => b(i, t)).join("")}</div>`).join("\n    ")}
+    ${filas6.map((f) => `<div class="fila-bt">${f.map(([i, t]) => b(i, t)).join("")}</div>`).join("\n    ")}
     ${(!r2.tel || pasado) && !abrir ? `<div class="fila-bt">${b("externo", "Abrir en OpenTable")}</div>` : ""}
   </div>
   ${principal && principal[0] === "chat" ? `<p class="sm mut" style="margin-top: -8px">El mensaje sale escrito en ${r2.ingles ? "ingl\xE9s" : "espa\xF1ol"}; lo puedes cambiar antes de mandarlo.</p>` : ""}
   <div>
-    ${s("Contacto", r2.tel || r2.correo ? `<span class="fi-v tab">${[r2.tel, r2.correo].filter(Boolean).map(esc).join("<br>")}</span>` : '<span class="fi-v">Sin tel\xE9fono ni correo en OpenTable.</span>')}
-    ${s("Reserv\xF3", `<span class="fi-v">${r2.canal}${r2.creada ? `, ${r2.creada} (${r2.ant})` : ""}.</span>`)}
-    ${r2.exp ? s("Pag\xF3 en l\xEDnea", `<span class="fi-v">${esc(r2.exp)}${r2.pais ? `, con tarjeta de ${r2.pais}` : ""}. No se cobra de nuevo.</span><span class="sm mut">Estimaci\xF3n: el pago coincide con esta reservaci\xF3n por hora${r2.seg === "unica" ? "" : " y personas"}.</span>`) : ""}
-    ${s("Nos conoce", r2.visitas || r2.faltas ? `<span class="fi-v">${r2.visitas ? `${r2.visitas + 1}\xAA visita.` : "No ha venido antes."}${r2.ultima ? ` La \xFAltima, el ${r2.ultima}.` : ""}${falto}</span>${(r2.antes || []).map(([f, p, m3, x]) => `<span class="fi-vis tab"><span class="fi-vf">${f}</span><span>${cuantos(p, "persona", "personas")}</span><span>${m3}</span>${x ? `<span class="t-mal neg">${x}</span>` : ""}</span>`).join("")}` : '<span class="fi-v">Primera visita.</span>')}
-    ${s("Recorrido", `<div class="tl"><span class="tl-l"></span>${paso3("Reserv\xF3", r2.creadaC)}${paso3("Confirm\xF3", r2.confirmo)}${paso3("Lleg\xF3", r2.llego)}${paso3("Mesa", r2.sentado)}${paso3("Sali\xF3", r2.salio)}</div>`)}
-    ${r2.conf ? s("Confirmaci\xF3n de OpenTable", `<span class="fi-v tab">${r2.conf}</span>`) : ""}
+    ${s2("Contacto", r2.tel || r2.correo ? `<span class="fi-v tab">${[r2.tel, r2.correo].filter(Boolean).map(esc).join("<br>")}</span>` : '<span class="fi-v">Sin tel\xE9fono ni correo en OpenTable.</span>')}
+    ${s2("Reserv\xF3", `<span class="fi-v">${r2.canal}${r2.creada ? `, ${r2.creada} (${r2.ant})` : ""}.</span>`)}
+    ${r2.exp ? s2("Pag\xF3 en l\xEDnea", `<span class="fi-v">${esc(r2.exp)}${r2.pais ? `, con tarjeta de ${r2.pais}` : ""}. No se cobra de nuevo.</span><span class="sm mut">Estimaci\xF3n: el pago coincide con esta reservaci\xF3n por hora${r2.seg === "unica" ? "" : " y personas"}.</span>`) : ""}
+    ${s2("Nos conoce", r2.visitas || r2.faltas ? `<span class="fi-v">${r2.visitas ? `${r2.visitas + 1}\xAA visita.` : "No ha venido antes."}${r2.ultima ? ` La \xFAltima, el ${r2.ultima}.` : ""}${falto}</span>${(r2.antes || []).map(([f, p, m3, x]) => `<span class="fi-vis tab"><span class="fi-vf">${f}</span><span>${cuantos(p, "persona", "personas")}</span><span>${m3}</span>${x ? `<span class="t-mal neg">${x}</span>` : ""}</span>`).join("")}` : '<span class="fi-v">Primera visita.</span>')}
+    ${s2("Recorrido", `<div class="tl"><span class="tl-l"></span>${paso3("Reserv\xF3", r2.creadaC)}${paso3("Confirm\xF3", r2.confirmo)}${paso3("Lleg\xF3", r2.llego)}${paso3("Mesa", r2.sentado)}${paso3("Sali\xF3", r2.salio)}</div>`)}
+    ${r2.conf ? s2("Confirmaci\xF3n de OpenTable", `<span class="fi-v tab">${r2.conf}</span>`) : ""}
   </div>
   ${r2.tel && !pasado && !abrir ? `<a class="enl" href="#opentable" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: ${pc11 ? 32 : 44}px">${IC2.externo(16)}Abrir en OpenTable</a>` : ""}
 </div>`;
   }
   var horaDicha = (h2) => h2 < 12 ? `las ${h2} de la ma\xF1ana` : h2 === 12 ? "las 12 del d\xEDa" : h2 === 13 ? "la 1 de la tarde" : h2 < 19 ? `las ${h2 - 12} de la tarde` : `las ${h2 - 12} de la noche`;
   function breve2(T6, { plegar = false } = {}) {
-    const fila5 = (r2, texto, dato) => `<div class="br-f"><div class="br-1"><span class="br-q">${esc(r2.nombre)}</span><span class="br-d tab">${dato || `${r2.hora}${r2.mesa ? `, ${r2.mesa}` : ""}`}</span></div>${texto ? `<span class="br-x">${esc(texto)}</span>` : ""}</div>`;
+    const fila6 = (r2, texto, dato) => `<div class="br-f"><div class="br-1"><span class="br-q">${esc(r2.nombre)}</span><span class="br-d tab">${dato || `${r2.hora}${r2.mesa ? `, ${r2.mesa}` : ""}`}</span></div>${texto ? `<span class="br-x">${esc(texto)}</span>` : ""}</div>`;
     const grupo = (i, t, n, cuerpo2, mal) => !n ? "" : `<section class="br-g"><h3 class="br-t${mal ? " t-mal" : ""}">${IC2[i](16)}<span>${t}</span><span class="br-n">${n}</span></h3><div>${cuerpo2}</div></section>`;
     const plegado = (i, t, n) => !n ? "" : `<section class="br-g br-gp"><button class="br-pl" type="button" aria-expanded="false">${IC2[i](16)}<span class="br-plt">${t}</span><span class="br-n">${n}</span><span class="br-plc">${IC2.abajo(16)}</span></button></section>`;
-    const con3 = (k) => vivas2.filter((r2) => r2.senales.some((s) => k.includes(s.k)));
-    const alergias = con3(["alergia"]), celebran = con3(["cumple", "aniv"]), piden = con3(["sombra", "mascota", "bebe", "movilidad", "pide"]), grandes2 = vivas2.filter((r2) => r2.personas >= 6);
+    const con3 = (k) => vivas2.filter((r2) => r2.senales.some((s2) => k.includes(s2.k)));
+    const alergias = con3(["alergia"]), celebran2 = con3(["cumple", "aniv"]), piden = con3(["sombra", "mascota", "bebe", "movilidad", "pide"]), grandes2 = vivas2.filter((r2) => r2.personas >= 6);
     const casa = [...vivas2].filter((r2) => r2.visitas >= 3).sort((a, b) => b.visitas - a.visitas), pagaron = vivas2.filter((r2) => r2.prepago), ingles = vivas2.filter((r2) => r2.ingles);
-    const max = Math.max(0, ...porHora.map((x) => x.p)), de2 = (r2, ks) => (r2.senales.find((s) => ks.includes(s.k)) || {}).t || "";
+    const max = Math.max(0, ...porHora.map((x) => x.p)), de2 = (r2, ks) => (r2.senales.find((s2) => ks.includes(s2.k)) || {}).t || "";
     return `<div class="br">
   <section class="br-g" style="border-top: 0; padding-top: 0"><h3 class="br-t">${IC2.reloj(16)}<span>Cu\xE1ndo llegan los que reservaron</span></h3>
     <div class="hh" role="img" aria-label="Personas con reservaci\xF3n por hora: ${porHora.map((x) => `${x.h}:00, ${x.p}`).join("; ")}">${porHora.map((x) => `<div class="hh-f"><span class="hh-e tab">${x.h}:00</span><span class="hh-t"><span class="hh-b${max && x.p === max ? " hh-max" : ""}" style="width: ${(max ? x.p / max * 100 : 0).toFixed(1)}%"></span></span><span class="hh-v tab">${x.p} en ${x.n} ${x.n === 1 ? "mesa" : "mesas"}</span></div>`).join("")}</div>
     <p class="br-x" style="padding-bottom: 10px">${max ? `La hora fuerte es ${horaDicha(porHora.find((x) => x.p === max).h)}.` : "Nadie ha reservado."}${!hoy2.sinReserva ? "" : hoy2.tardias ? ` Suelen llegar unas ${hoy2.sinReserva} personas m\xE1s que a\xFAn no reservan.` : ` Sin reservaci\xF3n suelen llegar unas ${hoy2.sinReserva} personas m\xE1s.`}</p></section>
-  ${grupo("alergia", "Alergias y dietas", alergias.length, alergias.map((r2) => fila5(r2, r2.pide)).join(""), true)}
-  ${grupo("pastel", "Celebran", celebran.length, celebran.map((r2) => fila5(r2, de2(r2, ["cumple", "aniv"]))).join(""))}
-  ${grupo("grupo", "Mesas de 6 o m\xE1s", grandes2.length, grandes2.map((r2) => fila5(r2, de2(r2, ["nota"]), `${r2.personas} personas, ${r2.hora}${r2.mesa ? `, ${r2.mesa}` : ""}`)).join(""))}
-  ${grupo("chat", "Piden", piden.length, piden.map((r2) => fila5(r2, r2.pide)).join(""))}
-  ${plegar ? plegado("corazon", "Clientes de casa", casa.length) + plegado("boleto", "Ya pagaron en l\xEDnea", pagaron.length) + plegado("mundo", "Con tel\xE9fono de Estados Unidos", ingles.length) : `${grupo("corazon", "Clientes de casa", casa.length, `${casa.slice(0, 3).map((r2) => fila5(r2, "", `${r2.visitas + 1}\xAA visita, ${r2.hora}`)).join("")}${casa.length > 3 ? `<p class="br-x" style="padding-bottom: 10px">${casa.length === 4 ? "Y uno m\xE1s que ya nos conoce" : `Y ${casa.length - 3} m\xE1s que ya nos conocen`}: ${casa.slice(3).map((r2) => r2.apellido).join(", ")}.</p>` : ""}`)}
+  ${grupo("alergia", "Alergias y dietas", alergias.length, alergias.map((r2) => fila6(r2, r2.pide)).join(""), true)}
+  ${grupo("pastel", "Celebran", celebran2.length, celebran2.map((r2) => fila6(r2, de2(r2, ["cumple", "aniv"]))).join(""))}
+  ${grupo("grupo", "Mesas de 6 o m\xE1s", grandes2.length, grandes2.map((r2) => fila6(r2, de2(r2, ["nota"]), `${r2.personas} personas, ${r2.hora}${r2.mesa ? `, ${r2.mesa}` : ""}`)).join(""))}
+  ${grupo("chat", "Piden", piden.length, piden.map((r2) => fila6(r2, r2.pide)).join(""))}
+  ${plegar ? plegado("corazon", "Clientes de casa", casa.length) + plegado("boleto", "Ya pagaron en l\xEDnea", pagaron.length) + plegado("mundo", "Con tel\xE9fono de Estados Unidos", ingles.length) : `${grupo("corazon", "Clientes de casa", casa.length, `${casa.slice(0, 3).map((r2) => fila6(r2, "", `${r2.visitas + 1}\xAA visita, ${r2.hora}`)).join("")}${casa.length > 3 ? `<p class="br-x" style="padding-bottom: 10px">${casa.length === 4 ? "Y uno m\xE1s que ya nos conoce" : `Y ${casa.length - 3} m\xE1s que ya nos conocen`}: ${casa.slice(3).map((r2) => r2.apellido).join(", ")}.</p>` : ""}`)}
   ${grupo("boleto", "Ya pagaron en l\xEDnea", pagaron.length, `<p class="br-x" style="padding-bottom: 10px">${pagaron.map((r2) => `${r2.apellido} (${r2.hora}, ${TIPOS[r2.tipo].toLowerCase()})`).join(", ")}. No se les cobra de nuevo.</p>`)}
   ${grupo("mundo", "Con tel\xE9fono de Estados Unidos", ingles.length, `<p class="br-x" style="padding-bottom: 10px">${ingles.map((r2) => r2.apellido).join(", ")}. Ten a la mano la carta en ingl\xE9s.</p>`)}`}
 </div>`;
@@ -1658,7 +1717,7 @@ svg { flex: none; }
     return `<a class="fl${sel ? " fl-sel" : ""}${ultima ? " fl-u" : ""}" href="#ficha" role="listitem"${gancho("id", r2.id)}${sel ? ' aria-current="true"' : ""}>
   <span class="fl-c f0"><span class="fig fl-hora">${r2.hora}</span></span>
   <span class="fl-c f1"><span class="fig fl-per${r2.personas >= 6 ? " gr" : ""}">${r2.personas}</span></span>
-  <span class="fl-c f2"><span class="tit" style="display: block">${esc(r2.nombre)}</span>${r2.visitas || r2.origen === "phone" || u?.extra || !u && r2.st.d === "llega ahora" ? `<span class="fl-meta">${r2.visitas ? `<span>${r2.visitas + 1}\xAA visita</span>` : ""}${r2.origen === "phone" ? "<span>Por tel\xE9fono</span>" : ""}${u?.extra ? `<span class="t-mal neg">${u.extra}</span>` : ""}${!u && r2.st.d === "llega ahora" ? '<span class="neg sec">Llega ahora</span>' : ""}</span>` : ""}${r2.senales.length || u?.hacer ? `<span class="fl-x">${r2.senales.map((s) => `<span class="cd-s"><span class="cd-si${s.mal ? " t-mal" : ""}">${IC2[s.i](16)}</span><span>${esc(s.t)}</span></span>`).join("")}${u?.hacer ? `<span class="cd-que">${u.por} ${u.hacer}</span>` : ""}</span>` : ""}</span>
+  <span class="fl-c f2"><span class="tit" style="display: block">${esc(r2.nombre)}</span>${r2.visitas || r2.origen === "phone" || u?.extra || !u && r2.st.d === "llega ahora" ? `<span class="fl-meta">${r2.visitas ? `<span>${r2.visitas + 1}\xAA visita</span>` : ""}${r2.origen === "phone" ? "<span>Por tel\xE9fono</span>" : ""}${u?.extra ? `<span class="t-mal neg">${u.extra}</span>` : ""}${!u && r2.st.d === "llega ahora" ? '<span class="neg sec">Llega ahora</span>' : ""}</span>` : ""}${r2.senales.length || u?.hacer ? `<span class="fl-x">${r2.senales.map((s2) => `<span class="cd-s"><span class="cd-si${s2.mal ? " t-mal" : ""}">${IC2[s2.i](16)}</span><span>${esc(s2.t)}</span></span>`).join("")}${u?.hacer ? `<span class="cd-que">${u.por} ${u.hacer}</span>` : ""}</span>` : ""}</span>
   <span class="fl-c f3"><span class="fl-mesa tab">${r2.mesa}</span></span>
   <span class="fl-c f4"><span class="fl-tipo">${tipo(T6, r2.tipo)}</span>${r2.prepago ? '<span class="sm mut" style="display: block">Ya pag\xF3 en l\xEDnea</span>' : ""}</span>
   <span class="fl-c f5">${chip(r2.st.c)}</span>
@@ -1865,25 +1924,25 @@ ${filas2(hechas)}
   var CLIMA2 = { sol: IC.sol, nube: IC.nube, solnube: IC.solnube };
   var HORAS = [10, 11, 12, 13, 14, 15, 16, 17, 18];
   var RAMPA = ["", C.r1, C.r2, C.r3, C.r4, C.r5];
-  var porHora2 = HORAS.map((_, i) => VM.dias.reduce((s, d) => s + VM.horas[d.n][i], 0));
+  var porHora2 = HORAS.map((_, i) => VM.dias.reduce((s2, d) => s2 + VM.horas[d.n][i], 0));
   var maxHora = Math.max(...VM.dias.flatMap((d) => VM.horas[d.n]));
   var maxPorHora = Math.max(...porHora2);
   var maxDia = Math.max(...VM.dias.flatMap((d) => [d.v, d.anio]));
-  var vino = VM.vinos.reduce((s, x) => s + x.v, 0);
+  var vino = VM.vinos.reduce((s2, x) => s2 + x.v, 0);
   var maxVino = Math.max(...VM.vinos.map((x) => x.v));
   var maxCat = Math.max(...VM.lineas.flatMap((l) => l.cats.map((c) => c[1])));
-  var pagos = VM.pagos.reduce((s, x) => s + x[1], 0);
+  var pagos = VM.pagos.reduce((s2, x) => s2 + x[1], 0);
   var PUENTE = (() => {
     let acum = VM.antes;
     const pasos = [["Restaurante", VM.lineas[0].v - VM.lineas[0].antes], ["Tours y degustaciones", VM.lineas[1].v - VM.lineas[1].antes], ["Tienda y vino para llevar", VM.lineas[2].v - VM.lineas[2].antes], ["M\xE1s descuentos y cortes\xEDas", -(VM.descuentos - VM.descuentosAntes)]];
-    const tope = 205e3, filas5 = [{ e: "Semana anterior", a: 0, b: VM.antes, v: pesos(VM.antes), c: C.raya2, fuerte: true }];
+    const tope = 205e3, filas6 = [{ e: "Semana anterior", a: 0, b: VM.antes, v: pesos(VM.antes), c: C.raya2, fuerte: true }];
     for (const [e, d] of pasos) {
       const a = Math.min(acum, acum + d), b = Math.max(acum, acum + d);
-      filas5.push({ e, a, b, v: `${d >= 0 ? "+" : "\u2212"}${pesos(Math.abs(d))}`, c: d >= 0 ? C.r5 : C.ladrillo });
+      filas6.push({ e, a, b, v: `${d >= 0 ? "+" : "\u2212"}${pesos(Math.abs(d))}`, c: d >= 0 ? C.r5 : C.ladrillo });
       acum += d;
     }
-    filas5.push({ e: "Esta semana", a: 0, b: VM.neto, v: pesos(VM.neto), c: C.tinta, fuerte: true });
-    return { filas: filas5, tope };
+    filas6.push({ e: "Esta semana", a: 0, b: VM.neto, v: pesos(VM.neto), c: C.tinta, fuerte: true });
+    return { filas: filas6, tope };
   })();
   var cssVentas = `
 .b1 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 18px 40px; }
@@ -2005,7 +2064,7 @@ ${filas2(hechas)}
 `;
   var css3 = cssComun + cssVentas;
   var kpis = () => {
-    const k = (e, v, s, serie) => `<div class="kpi"><div class="kpi-c"><span class="kpi-e">${e}</span>${chispa(serie, { w: 84, h: 26, color: "#a39d90", punto: C.tinta })}</div><div class="kpi-v cif tab">${v}</div><div class="kpi-s">${s}</div></div>`;
+    const k = (e, v, s2, serie) => `<div class="kpi"><div class="kpi-c"><span class="kpi-e">${e}</span>${chispa(serie, { w: 84, h: 26, color: "#a39d90", punto: C.tinta })}</div><div class="kpi-v cif tab">${v}</div><div class="kpi-s">${s2}</div></div>`;
     return `<section class="kpis" aria-label="Indicadores de la semana">
   ${k("Comensales", num(VM.comensales), `${delta2(VM.comensales, VM.comensalesAntes)} contra ${VM.comensalesAntes} la semana anterior`, VM.chispas.com)}
   ${k("Gasto por comensal", pesos(VM.ticket), `${delta2(VM.ticket, VM.ticketAntes)} contra ${pesos(VM.ticketAntes)}. En mesas, sin IVA`, VM.chispas.ticket)}
@@ -2036,7 +2095,7 @@ ${filas2(hechas)}
 <div class="hm-l"><span>Menos</span>${RAMPA.slice(1).map((c) => `<span class="hm-ls" style="background: ${c}"></span>`).join("")}<span>M\xE1s: ${mil(maxHora)} en una hora</span></div>`;
   var lineasNegocio = () => `<div class="ln">
   ${VM.lineas.filter((l) => l.v).map((l, i, xs) => {
-    const resto = l.v - l.cats.reduce((s, c) => s + c[1], 0), cats = resto > 500 ? [...l.cats, ["Otras categor\xEDas", resto]] : l.cats;
+    const resto = l.v - l.cats.reduce((s2, c) => s2 + c[1], 0), cats = resto > 500 ? [...l.cats, ["Otras categor\xEDas", resto]] : l.cats;
     return `<div class="ln-g${i === xs.length - 1 ? " ln-u" : ""}"><div class="ln-c"><span class="sw" style="background: ${l.color}"></span><span class="ln-n">${l.n}</span><span class="ln-v cif tab">${pesos(l.v)}</span><span class="ln-p tab">${Math.round(l.v / VM.bruto * 100)}%</span><span class="ln-d">${delta2(l.v, l.antes)}</span></div>
     ${cats.map(([n, v]) => `<div class="ln-f"><span class="ln-e">${n}</span><span class="ln-t"><span class="ln-b" style="width: ${Math.max(1, v / maxCat * 100).toFixed(1)}%; background: ${l.color}"></span></span><span class="ln-m tab">${pesos(v)}</span></div>`).join("\n    ")}</div>`;
   }).join("\n  ")}
@@ -2457,14 +2516,14 @@ ${kpis()}
   var mil2 = (n) => `$${Math.round(n / 1e3)} mil`;
   var CLIMA3 = { sol: "sol", nube: "nube", solnube: "solnube" };
   var HORAS3 = [10, 11, 12, 13, 14, 15, 16, 17, 18];
-  var porHora4 = HORAS3.map((_, i) => V.dias.reduce((s, d) => s + V.horas[d.n][i], 0));
+  var porHora4 = HORAS3.map((_, i) => V.dias.reduce((s2, d) => s2 + V.horas[d.n][i], 0));
   var maxHora2 = Math.max(0, ...V.dias.flatMap((d) => V.horas[d.n]));
   var maxPorHora3 = Math.max(0, ...porHora4);
   var maxDia2 = Math.max(1, ...V.dias.flatMap((d) => [d.v, d.anio || 0]));
   var hayHoras = maxHora2 > 0;
-  var vinoTotal = V.vinoTotal != null ? V.vinoTotal : V.vinos.reduce((s, x) => s + x.v, 0);
+  var vinoTotal = V.vinoTotal != null ? V.vinoTotal : V.vinos.reduce((s2, x) => s2 + x.v, 0);
   var LINEAS = V.lineas.map((l, i) => ({ ...l, i })).filter((l) => l.v);
-  var lineasTotal = LINEAS.reduce((s, l) => s + l.v, 0);
+  var lineasTotal = LINEAS.reduce((s2, l) => s2 + l.v, 0);
   var PRODUCTOS = [...V.productos].sort((a, b) => b[3] - a[3]);
   var cssV = (T6) => `
 .hero-n { font-size: 44px; line-height: 1; }
@@ -2559,21 +2618,21 @@ ${kpis()}
     ["Propinas", V.propinas == null ? "\u2013" : pesos(V.propinas), V.propinas == null ? "sin dato" : V.neto ? `${(V.propinas / V.neto * 100).toFixed(1)}% de la venta, aparte` : ""],
     ["Descuentos y cortes\xEDas", pesos(V.descuentos), V.bruto ? `${(V.descuentos / V.bruto * 100).toFixed(1)}% de la venta` : ""]
   ];
-  var kpisTel = () => `<section aria-label="${W.indicadores}">${KPIS().map(([e, v, s], i) => `<div class="kf"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div><div class="neg">${e}</div><div class="sm mut">${s}</div></div><div class="fig kf-v">${v}</div></div>`).join("")}</section>`;
+  var kpisTel = () => `<section aria-label="${W.indicadores}">${KPIS().map(([e, v, s2], i) => `<div class="kf"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div><div class="neg">${e}</div><div class="sm mut">${s2}</div></div><div class="fig kf-v">${v}</div></div>`).join("")}</section>`;
   function tendencia(T6, { w, h: h2, tel: tel2 = false }) {
     const a = V.tendencia.map((x2) => x2[0]), b = V.tendencia.map((x2) => x2[1]), r14 = (n) => Math.round(n * 10) / 10;
     const pi = tel2 ? 2 : 58, pd = tel2 ? 62 : 104, top3 = tel2 ? 18 : 12, base2 = h2 - 22, alto = base2 - top3, max = 25e4, min4 = 1e5;
     const dx = (w - pi - pd) / (a.length - 1), y2 = (v) => base2 - (v - min4) / (max - min4) * alto, x = (i) => pi + i * dx, d = (xs) => xs.map((v, i) => `${i ? "L" : "M"}${r14(x(i))} ${r14(y2(v))}`).join("");
-    let s = `<svg viewBox="0 0 ${w} ${h2}" width="100%" role="img" aria-label="Venta neta por semana, doce semanas, contra las mismas semanas de 2025" style="display: block">`;
-    for (const t of [min4, 175e3, max]) s += `<line x1="${pi}" y1="${r14(y2(t)) + 0.5}" x2="${w - pd}" y2="${r14(y2(t)) + 0.5}" stroke="${t === min4 ? T6.raya2 : T6.raya}" stroke-width="1"/>${tel2 ? t === 175e3 ? "" : `<text x="${pi}" y="${r14(y2(t) - 5)}" font-size="12" fill="${T6.tinta3}">${mil2(t)}</text>` : `<text x="${pi - 8}" y="${r14(y2(t) + 4)}" font-size="12" fill="${T6.tinta3}" text-anchor="end">${mil2(t)}</text>`}`;
-    s += `<path d="${d(b)}" fill="none" stroke="${T6.d[2]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="${d(a)}" fill="none" stroke="${T6.dato}" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/>`;
+    let s2 = `<svg viewBox="0 0 ${w} ${h2}" width="100%" role="img" aria-label="Venta neta por semana, doce semanas, contra las mismas semanas de 2025" style="display: block">`;
+    for (const t of [min4, 175e3, max]) s2 += `<line x1="${pi}" y1="${r14(y2(t)) + 0.5}" x2="${w - pd}" y2="${r14(y2(t)) + 0.5}" stroke="${t === min4 ? T6.raya2 : T6.raya}" stroke-width="1"/>${tel2 ? t === 175e3 ? "" : `<text x="${pi}" y="${r14(y2(t) - 5)}" font-size="12" fill="${T6.tinta3}">${mil2(t)}</text>` : `<text x="${pi - 8}" y="${r14(y2(t) + 4)}" font-size="12" fill="${T6.tinta3}" text-anchor="end">${mil2(t)}</text>`}`;
+    s2 += `<path d="${d(b)}" fill="none" stroke="${T6.d[2]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="${d(a)}" fill="none" stroke="${T6.dato}" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/>`;
     const xa = x(a.length - 1);
-    s += `<circle cx="${r14(xa)}" cy="${r14(y2(b.at(-1)))}" r="3.500" fill="${T6.d[2]}" stroke="${T6.pagina}" stroke-width="2"/><circle cx="${r14(xa)}" cy="${r14(y2(a.at(-1)))}" r="4.500" fill="${T6.dato}" stroke="${T6.pagina}" stroke-width="2"/>`;
-    s += `<text x="${r14(xa + 10)}" y="${r14(y2(a.at(-1)) + 4)}" font-size="12.500" font-weight="650" fill="${T6.tinta}">${mil2(a.at(-1))}</text><text x="${r14(xa + 10)}" y="${r14(y2(b.at(-1)) + 4)}" font-size="12" fill="${T6.tinta3}">${mil2(b.at(-1))}${tel2 ? "" : ", 2025"}</text>`;
+    s2 += `<circle cx="${r14(xa)}" cy="${r14(y2(b.at(-1)))}" r="3.500" fill="${T6.d[2]}" stroke="${T6.pagina}" stroke-width="2"/><circle cx="${r14(xa)}" cy="${r14(y2(a.at(-1)))}" r="4.500" fill="${T6.dato}" stroke="${T6.pagina}" stroke-width="2"/>`;
+    s2 += `<text x="${r14(xa + 10)}" y="${r14(y2(a.at(-1)) + 4)}" font-size="12.500" font-weight="650" fill="${T6.tinta}">${mil2(a.at(-1))}</text><text x="${r14(xa + 10)}" y="${r14(y2(b.at(-1)) + 4)}" font-size="12" fill="${T6.tinta3}">${mil2(b.at(-1))}${tel2 ? "" : ", 2025"}</text>`;
     (tel2 ? [[0, "21 sep"], [6, "2 nov"], [11, "7 dic"]] : [[0, "21 sep"], [3, "12 oct"], [6, "2 nov"], [9, "23 nov"], [11, "7 dic"]]).forEach(([i, t]) => {
-      s += `<text x="${r14(x(i))}" y="${h2 - 5}" text-anchor="${i === 0 ? "start" : i === 11 ? "end" : "middle"}" font-size="12" fill="${T6.tinta3}">${t}</text>`;
+      s2 += `<text x="${r14(x(i))}" y="${h2 - 5}" text-anchor="${i === 0 ? "start" : i === 11 ? "end" : "middle"}" font-size="12" fill="${T6.tinta3}">${t}</text>`;
     });
-    return s + "</svg>";
+    return s2 + "</svg>";
   }
   var leyendaTendencia = (T6) => `<div class="ley"><span class="ley-i"><span style="width: 16px; border-top: 2.5px solid ${T6.dato}; display: block"></span>Este a\xF1o</span><span class="ley-i"><span style="width: 16px; border-top: 2px solid ${T6.d[2]}; display: block"></span>Las mismas semanas de 2025</span></div>`;
   var contraAnio = (d) => {
@@ -2589,21 +2648,21 @@ ${kpis()}
   var diasTel = () => `<div>${V.dias.map((d, i) => `<div class="dm"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="dm-1"><span class="dm-d">${d.d} ${d.n}${d.clima ? `<span class="clima sm">${IC2[CLIMA3[d.clima[0]]](15)}${d.clima[1]}\xB0</span>` : ""}${d.hoy ? '<span class="sm mut" style="font-weight: 400">hoy, en curso</span>' : ""}</span><span class="fig dm-v">${pesos(d.v)}</span></div><div class="bt-t2"><span class="bt-b" style="width: ${(d.v / maxDia2 * 100).toFixed(1)}%"></span>${hay(d.anio) ? `<span class="bt-g" style="left: ${(d.anio / maxDia2 * 100).toFixed(1)}%"></span>` : ""}</div><div class="dm-2"><span>${d.com == null ? "" : `${d.com} ${d.com === 1 ? "comensal" : "comensales"}, `}${d.cuentas} ${d.cuentas === 1 ? "cuenta" : "cuentas"}</span>${hay(d.anio) ? `<span>${contraAnio(d)} contra ${ANIO_ANTES}</span>` : ""}</div></div>`).join("")}</div>`;
   var leyendaDias = (T6) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T6.dato}"></span>${W.Esta}</span>${V.dias.some((d) => hay(d.anio)) ? `<span class="ley-i"><span style="width: 0; height: 12px; border-left: 2px solid ${T6.tinta}; display: block; margin: 0 4px"></span>El mismo d\xEDa de ${ANIO_ANTES}</span>` : ""}</div>`;
   var puente2 = (T6, { tel: tel2 = false, detalle: detalle2 = false } = {}) => {
-    const filas5 = V.lineas.filter((l) => l.v || l.antes).map((l) => ({ e: l.n, d: l.v - (l.antes || 0), de: l.antes || 0, a: l.v }));
-    if (V.descuentos || V.descuentosAntes) filas5.push({ e: `${(V.descuentos || 0) >= (V.descuentosAntes || 0) ? "M\xE1s" : "Menos"} descuentos y cortes\xEDas`, d: -((V.descuentos || 0) - (V.descuentosAntes || 0)), de: V.descuentosAntes || 0, a: V.descuentos || 0 });
-    const sp = Math.round((V.bruto || 0) - V.lineas.reduce((s, l) => s + l.v, 0)), spA = V.brutoAntes == null ? null : Math.round(V.brutoAntes - V.lineas.reduce((s, l) => s + (l.antes || 0), 0));
-    if (spA != null && Math.abs(sp - spA) >= 100) filas5.push({ e: "Cobros sin producto", d: sp - spA, de: spA, a: sp });
-    const resto = Math.round(V.neto - V.antes - filas5.reduce((s, f) => s + f.d, 0));
-    if (Math.abs(resto) >= 100) filas5.push({ e: "Otros cambios en las cuentas", d: resto, suelto: true });
-    const max = Math.max(0, ...filas5.map((f) => f.d)), neg = Math.max(0, ...filas5.map((f) => -f.d)), ancho = max + neg || 1, cero = neg / ancho * 100;
+    const filas6 = V.lineas.filter((l) => l.v || l.antes).map((l) => ({ e: l.n, d: l.v - (l.antes || 0), de: l.antes || 0, a: l.v }));
+    if (V.descuentos || V.descuentosAntes) filas6.push({ e: `${(V.descuentos || 0) >= (V.descuentosAntes || 0) ? "M\xE1s" : "Menos"} descuentos y cortes\xEDas`, d: -((V.descuentos || 0) - (V.descuentosAntes || 0)), de: V.descuentosAntes || 0, a: V.descuentos || 0 });
+    const sp = Math.round((V.bruto || 0) - V.lineas.reduce((s2, l) => s2 + l.v, 0)), spA = V.brutoAntes == null ? null : Math.round(V.brutoAntes - V.lineas.reduce((s2, l) => s2 + (l.antes || 0), 0));
+    if (spA != null && Math.abs(sp - spA) >= 100) filas6.push({ e: "Cobros sin producto", d: sp - spA, de: spA, a: sp });
+    const resto = Math.round(V.neto - V.antes - filas6.reduce((s2, f) => s2 + f.d, 0));
+    if (Math.abs(resto) >= 100) filas6.push({ e: "Otros cambios en las cuentas", d: resto, suelto: true });
+    const max = Math.max(0, ...filas6.map((f) => f.d)), neg = Math.max(0, ...filas6.map((f) => -f.d)), ancho = max + neg || 1, cero = neg / ancho * 100;
     const barra2 = (f, cls) => {
       const w = Math.abs(f.d) / ancho * 100;
       return `<span class="${cls}"><span class="pu-0" style="left: ${cero.toFixed(1)}%"></span><span class="pu-b" style="left: ${(f.d >= 0 ? cero : cero - w).toFixed(1)}%; width: ${Math.max(1, w).toFixed(1)}%; ${f.d >= 0 ? `background: ${T6.dato}` : `box-shadow: inset 0 0 0 1.5px ${T6.tinta}`}"></span></span>`;
     };
     const val = (f) => `${f.d >= 0 ? "+" : "\u2212"}${pesos(Math.abs(f.d))}`, con3 = (v) => v < 0 ? `\u2212${pesos(-v)}` : pesos(v);
     const total2 = (e, v, primero) => `<div class="pu-f pu-fuerte"${primero ? ' style="border-top: 0; padding-top: 0"' : ""}><span class="pu-e" style="flex: 1; width: auto">${e}</span><span class="pu-v tab" style="width: auto">${pesos(v)}</span></div>`;
-    const fila5 = (f) => tel2 ? `<div class="pu-m"><div class="pu-m1"><span>${f.e}</span><span class="neg tab">${val(f)}</span></div>${barra2(f, "pu-tm")}</div>` : `<div class="pu-f"><span class="pu-e">${f.e}${detalle2 && !f.suelto ? `<span class="sm mut" style="display: block">de ${con3(f.de)} a ${con3(f.a)}</span>` : ""}</span>${barra2(f, "pu-t")}<span class="pu-v tab">${val(f)}</span></div>`;
-    return `<div role="img" aria-label="De ${W.antes}, ${pesos(V.antes)}, a ${W.esta}, ${pesos(V.neto)}: ${filas5.map((f) => `${f.e} ${val(f)}`).join("; ")}">${total2(W.Antes, V.antes, true)}${filas5.map(fila5).join("")}${total2(W.Esta, V.neto)}</div>`;
+    const fila6 = (f) => tel2 ? `<div class="pu-m"><div class="pu-m1"><span>${f.e}</span><span class="neg tab">${val(f)}</span></div>${barra2(f, "pu-tm")}</div>` : `<div class="pu-f"><span class="pu-e">${f.e}${detalle2 && !f.suelto ? `<span class="sm mut" style="display: block">de ${con3(f.de)} a ${con3(f.a)}</span>` : ""}</span>${barra2(f, "pu-t")}<span class="pu-v tab">${val(f)}</span></div>`;
+    return `<div role="img" aria-label="De ${W.antes}, ${pesos(V.antes)}, a ${W.esta}, ${pesos(V.neto)}: ${filas6.map((f) => `${f.e} ${val(f)}`).join("; ")}">${total2(W.Antes, V.antes, true)}${filas6.map(fila6).join("")}${total2(W.Esta, V.neto)}</div>`;
   };
   var TINTA_L = (T6) => [T6.dato, T6.tipo.visita, T6.d[2], T6.tinta2];
   var lineas2 = (T6, { detalle: detalle2 = "" } = {}) => `<div class="ln-b" role="img" aria-label="${LINEAS.map((l) => `${l.n} ${Math.round(l.v / lineasTotal * 100)}%`).join(", ")}">${LINEAS.map((l) => `<span class="ln-s" style="width: ${(l.v / lineasTotal * 100).toFixed(1)}%; background: ${TINTA_L(T6)[l.i]}"></span>`).join("")}</div>
@@ -2658,7 +2717,7 @@ ${kpis()}
     const xs = PRODUCTOS.filter((p) => p[4] != null && p[4] !== 0).map((p) => [p, Math.max(p[3], antes(p))]).sort((a, b) => b[1] - a[1]).slice(0, 30).map((x) => x[0]).sort((a, b) => b[4] - a[4]);
     return [xs.filter((p) => p[4] > 0).slice(0, n), xs.filter((p) => p[4] < 0).slice(-3).reverse()];
   };
-  var pagoTotal = V.pagos.reduce((s, x) => s + x[1], 0);
+  var pagoTotal = V.pagos.reduce((s2, x) => s2 + x[1], 0);
   var cien = (vs2) => {
     const t = vs2.reduce((x, y2) => x + y2, 0), ex = vs2.map((v) => v / t * 100), ps = ex.map(Math.floor);
     let falta = 100 - ps.reduce((x, y2) => x + y2, 0);
@@ -2715,7 +2774,7 @@ ${heroe4 ? `  <div class="v-f" style="border-top: 0">
     </section>
   </div>
 ` : ""}${SIN_CUENTAS ? `  <section class="v-f"${heroe4 ? "" : ' style="border-top: 0"'} aria-label="${W.indicadores}"><div class="v-c"><p class="mod-p">${vacioDice}</p></div></section>
-</main>` : `  <section class="v-f"${heroe4 ? "" : ' style="border-top: 0"'} aria-label="${W.indicadores}">${KPIS().map(([e, v, s], i) => `<div class="v-k${i ? " v-cl" : ""}"><span class="sm mut">${e}</span><span class="fig kp-v">${v}</span><span class="sm mut">${s}</span></div>`).join("")}</section>
+</main>` : `  <section class="v-f"${heroe4 ? "" : ' style="border-top: 0"'} aria-label="${W.indicadores}">${KPIS().map(([e, v, s2], i) => `<div class="v-k${i ? " v-cl" : ""}"><span class="sm mut">${e}</span><span class="fig kp-v">${v}</span><span class="sm mut">${s2}</span></div>`).join("")}</section>
   <div class="v-f">
     <section class="v-c" style="flex: 8 1 640px" aria-label="Los d\xEDas">
       ${h("Los d\xEDas")}
@@ -3101,7 +3160,7 @@ ${pieM("reservas")}
 .m-enl { display: flex; align-items: center; min-height: 44px; }
 .m-nota { font-size: 13.5px; color: ${C.muted}; }
 `;
-  var kpi = (e, v, s, u) => `<div class="m-k${u ? " m-k-u" : ""}"><div><div class="m-k-e">${e}</div><div class="m-k-s">${s}</div></div><div class="m-k-v cif tab">${v}</div></div>`;
+  var kpi = (e, v, s2, u) => `<div class="m-k${u ? " m-k-u" : ""}"><div><div class="m-k-e">${e}</div><div class="m-k-s">${s2}</div></div><div class="m-k-v cif tab">${v}</div></div>`;
   var dia = (d, u) => `<div class="m-d${u ? " m-d-u" : ""}"><div class="m-d-c"><span class="m-d-n">${d.d} ${d.n}<span class="m-d-cl">${CLIMA4[d.clima[0]](15)}${d.clima[1]}\xB0</span></span><span class="m-d-v cif tab">${pesos(d.v)}</span></div>
       <div class="m-d-t"><span class="m-d-b" style="width: ${(d.v / maxDia3 * 100).toFixed(1)}%"></span><span class="m-d-g" style="left: ${(d.anio / maxDia3 * 100).toFixed(1)}%"></span></div>
       <div class="m-l-s"><span>${d.com} comensales, ${d.cuentas} cuentas</span><span>hace un a\xF1o, ${mil(d.anio)}</span></div></div>`;
@@ -3286,7 +3345,7 @@ ${pieM("ventas")}
     };
     let lejos2 = "";
     if (ritmoRef === "usual") {
-      const xs = E.ritmo.slice(2), res = xs.reduce((s, x) => s + x.res, 0), ref = xs.reduce((s, x) => s + (x.ref || 0), 0);
+      const xs = E.ritmo.slice(2), res = xs.reduce((s2, x) => s2 + x.res, 0), ref = xs.reduce((s2, x) => s2 + (x.ref || 0), 0);
       if (xs.length >= 2 && ref >= 10 && res <= 0.8 * ref) lejos2 = `De ${cuando(xs[0])} en adelante hay ${Math.abs(pc3(res, ref))}% menos reservado de lo usual: buen momento para una campa\xF1a.`;
     } else {
       const i = E.ritmo.findIndex((x2, k) => k >= 1 && E.ritmo.slice(k).every((y2) => y2.res < 10)), x = i >= 0 && E.ritmo.length - i >= 2 ? E.ritmo[i] : null;
@@ -3303,7 +3362,7 @@ ${pieM("ventas")}
     return `El ${pesa.d.toLowerCase()} es el d\xEDa que m\xE1s pesa${abajo}.`;
   })();
   var diceHorasMes = (() => {
-    const H2 = llegadas.horas, por = H2.map((h2, i) => llegadas.dias.reduce((s, [, xs]) => s + (xs[i] || 0), 0)), max = Math.max(0, ...por), ip = por.indexOf(max);
+    const H2 = llegadas.horas, por = H2.map((h2, i) => llegadas.dias.reduce((s2, [, xs]) => s2 + (xs[i] || 0), 0)), max = Math.max(0, ...por), ip = por.indexOf(max);
     const parte = (r2) => r2 < 0.15 ? "casi nadie" : r2 < 0.29 ? "la cuarta parte" : r2 < 0.4 ? "la tercera parte" : r2 <= 0.6 ? "la mitad" : "";
     const i11 = H2.indexOf(11), i12 = H2.indexOf(12);
     if (!max || i11 < 0 || i12 < 0 || ip <= i12) return "";
@@ -3324,12 +3383,12 @@ ${pieM("ventas")}
   var dw = (x) => SEM[fecha(x.fecha).w];
   var May3 = (t) => t[0].toUpperCase() + t.slice(1);
   var tituloSemanas = semanas.length ? May3(rangoDe(semanas[0].dias[0].fecha, semanas[semanas.length - 1].dias.slice(-1)[0].fecha)) : "";
-  var escalaSemanas = Math.max(100, Math.ceil(Math.max(0, ...semanas.flatMap((s) => s.dias.flatMap((x) => [x.total, x.normal || 0]))) / 20) * 20);
-  var hayTardias = semanas.some((s) => s.dias.some((x) => x.tardias > 0));
-  var normalN = Math.max(0, ...semanas.flatMap((s) => s.dias.map((x) => x.normalN || 0)));
+  var escalaSemanas = Math.max(100, Math.ceil(Math.max(0, ...semanas.flatMap((s2) => s2.dias.flatMap((x) => [x.total, x.normal || 0]))) / 20) * 20);
+  var hayTardias = semanas.some((s2) => s2.dias.some((x) => x.tardias > 0));
+  var normalN = Math.max(0, ...semanas.flatMap((s2) => s2.dias.map((x) => x.normalN || 0)));
   var NUM3 = ["", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce"];
   var normalEnSemanas = normalN > 1 && normalN < 13 ? `en las \xFAltimas ${NUM3[normalN]} semanas` : "en los \xFAltimos tres meses";
-  var hayNormalSemanas = semanas.some((s) => s.dias.some((x) => x.normal > 0));
+  var hayNormalSemanas = semanas.some((s2) => s2.dias.some((x) => x.normal > 0));
   var contraNormal = (x) => x.normal > 0 ? `${x.total === x.normal ? "igual que" : `${Math.abs(pc4(x.total, x.normal))}% ${x.total > x.normal ? "m\xE1s" : "menos"} que`} un d\xEDa normal (${x.normal})` : "";
   var unas = (n) => n === 1 ? "una" : `unas ${n}`;
   var diceDia = (x) => {
@@ -3339,33 +3398,33 @@ ${pieM("ventas")}
     return x.falta ? `${x.falta} con reservaci\xF3n${sinRes2}` : `Nadie con reservaci\xF3n todav\xEDa${sinRes2}`;
   };
   var tramo = (xs) => xs.length === 1 ? `El ${dw(xs[0])}` : `De ${dw(xs[0])} a ${dw(xs[xs.length - 1])}`;
-  var lejos = (s, flojo) => {
-    const xs = s.dias.filter((x) => x.normal > 0).map((x) => ({ x, p: pc4(x.total, x.normal) })).filter((d) => flojo ? d.p <= -15 : d.p >= 15).sort((a, b) => flojo ? a.p - b.p : b.p - a.p).slice(0, 2).map((d) => d.x).sort((a, b) => a.fecha < b.fecha ? -1 : 1).map((x) => `el ${dw(x)} ${x.n}`);
+  var lejos = (s2, flojo) => {
+    const xs = s2.dias.filter((x) => x.normal > 0).map((x) => ({ x, p: pc4(x.total, x.normal) })).filter((d) => flojo ? d.p <= -15 : d.p >= 15).sort((a, b) => flojo ? a.p - b.p : b.p - a.p).slice(0, 2).map((d) => d.x).sort((a, b) => a.fecha < b.fecha ? -1 : 1).map((x) => `el ${dw(x)} ${x.n}`);
     if (!xs.length) return "";
     const q = flojo ? "flojo" : "fuerte";
     return xs.length === 1 ? ` El d\xEDa m\xE1s ${q}: ${xs[0]}.` : ` Los d\xEDas m\xE1s ${q}s: ${xs[0]} y ${xs[1]}.`;
   };
-  function heroe(s) {
-    const hecho = s.dias.filter((x) => x.pasado), queda = s.dias.filter((x) => !x.pasado), cuando = s.conRango ? s.titulo[0].toLowerCase() + s.titulo.slice(1) : s.rango;
+  function heroe(s2) {
+    const hecho = s2.dias.filter((x) => x.pasado), queda = s2.dias.filter((x) => !x.pasado), cuando = s2.conRango ? s2.titulo[0].toLowerCase() + s2.titulo.slice(1) : s2.rango;
     if (hecho.length && !queda.length) {
-      const p2 = s.conNormal ? pc4(s.total, s.normal) : null, vs2 = p2 == null ? "" : p2 === 0 ? "Igual que una semana normal." : `${Math.abs(p2)}% ${p2 > 0 ? "m\xE1s" : "menos"} que una semana normal.`;
-      const con3 = suma3(s.dias, "res") ? `${cuantos(suma3(s.dias, "res"), "lleg\xF3", "llegaron")} con reservaci\xF3n.` : "Nadie lleg\xF3 con reservaci\xF3n.";
-      return { n: s.total, t: `personas atendidas ${cuando}`, tm: `atendidas ${cuando}`, s: [vs2, con3].filter(Boolean).join(" "), sm: vs2 || con3 };
+      const p2 = s2.conNormal ? pc4(s2.total, s2.normal) : null, vs2 = p2 == null ? "" : p2 === 0 ? "Igual que una semana normal." : `${Math.abs(p2)}% ${p2 > 0 ? "m\xE1s" : "menos"} que una semana normal.`;
+      const con3 = suma3(s2.dias, "res") ? `${cuantos(suma3(s2.dias, "res"), "lleg\xF3", "llegaron")} con reservaci\xF3n.` : "Nadie lleg\xF3 con reservaci\xF3n.";
+      return { n: s2.total, t: `personas atendidas ${cuando}`, tm: `atendidas ${cuando}`, s: [vs2, con3].filter(Boolean).join(" "), sm: vs2 || con3 };
     }
-    if (!hecho.length && s.k !== "esta") {
-      const p2 = s.conNormal ? pc4(s.total, s.normal) : null, hasta2 = suma3(s.dias, "falta") ? `${cuantos(suma3(s.dias, "falta"), "persona tiene", "personas tienen")} reservaci\xF3n hasta hoy.` : "Nadie tiene reservaci\xF3n todav\xEDa.";
+    if (!hecho.length && s2.k !== "esta") {
+      const p2 = s2.conNormal ? pc4(s2.total, s2.normal) : null, hasta2 = suma3(s2.dias, "falta") ? `${cuantos(suma3(s2.dias, "falta"), "persona tiene", "personas tienen")} reservaci\xF3n hasta hoy.` : "Nadie tiene reservaci\xF3n todav\xEDa.";
       const va = p2 == null ? "" : p2 === 0 ? "igual que una semana normal." : `${Math.abs(p2)}% ${p2 < 0 ? "abajo" : "arriba"} de una semana normal.`;
-      return { n: s.total, t: `personas esperadas ${cuando}`, tm: `esperadas ${cuando}`, s: va ? `Va ${va}${p2 ? lejos(s, p2 < 0) : ""}` : hasta2, sm: va ? May3(va) : hasta2 };
+      return { n: s2.total, t: `personas esperadas ${cuando}`, tm: `esperadas ${cuando}`, s: va ? `Va ${va}${p2 ? lejos(s2, p2 < 0) : ""}` : hasta2, sm: va ? May3(va) : hasta2 };
     }
-    const hT = suma3(hecho, "total"), hN = hecho.every((x) => x.normal > 0) ? suma3(hecho, "normal") : 0, p = hN ? pc4(hT, hN) : null, falta = s.total - hT;
+    const hT = suma3(hecho, "total"), hN = hecho.every((x) => x.normal > 0) ? suma3(hecho, "normal") : 0, p = hN ? pc4(hT, hN) : null, falta = s2.total - hT;
     const antes = hecho.length ? `${tramo(hecho)} se atendi\xF3 a ${hT}${p == null ? "" : p === 0 ? ", igual que lo normal" : `, ${Math.abs(p)}% ${p > 0 ? "m\xE1s" : "menos"} de lo normal`}.` : "";
     const hoy3 = queda.length && queda[0].hoy, ult = queda[queda.length - 1];
     const despues2 = !queda.length ? "" : hoy3 && queda.length === 1 ? `Hoy se esperan ${falta}.` : hoy3 && queda.length === 2 && queda[1].fecha === masDias(queda[0].fecha, 1) ? `Entre hoy y ma\xF1ana se esperan ${falta}.` : hoy3 ? `De hoy al ${dw(ult)} se esperan ${falta}.` : queda.length === 1 ? `El ${dw(ult)} se esperan ${falta}.` : `Del ${dw(queda[0])} al ${dw(ult)} se esperan ${falta}.`;
-    return { n: s.total, t: "personas esta semana", tm: "personas esta semana", s: [antes, despues2].filter(Boolean).join(" "), sm: antes || despues2 };
+    return { n: s2.total, t: "personas esta semana", tm: "personas esta semana", s: [antes, despues2].filter(Boolean).join(" "), sm: antes || despues2 };
   }
   var heroesSemana = semanas.map(heroe);
-  var encabezado = (s) => s.conRango ? `${s.titulo}, ${s.rango}` : s.titulo;
-  var conEstimacion = (s) => s.dias.some((x) => !x.pasado);
+  var encabezado = (s2) => s2.conRango ? `${s2.titulo}, ${s2.rango}` : s2.titulo;
+  var conEstimacion = (s2) => s2.dias.some((x) => !x.pasado);
   var pendientesTxt = (() => {
     const m3 = pendientesDias.find((g2) => g2.k === "manana"), g = pendientesDias.find((x) => x.k === "grupos");
     const partes = [m3 ? `Ma\xF1ana, ${m3.n} sin confirmar` : "", g ? `M\xE1s adelante, ${cuantos(g.n, "grupo", "grupos")} sin tel\xE9fono` : ""].filter(Boolean);
@@ -3512,7 +3571,7 @@ ${pieM("ventas")}
     }).join("")}`).join("\n    ")}
   </div></div>`;
   }
-  var barras = (filas5, total2, sufijo, colores = []) => `<div>${filas5.map(([e, v], i) => `<div class="bh-f"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${sufijo ? `${v}%` : `${Math.round(v / total2 * 100)}%`}</span></div><span class="bh-b" style="width: ${(v / Math.max(1, ...filas5.map((f) => f[1])) * 100).toFixed(1)}%${colores[i] ? `; background: ${colores[i]}` : ""}"></span></div>`).join("")}</div>`;
+  var barras = (filas6, total2, sufijo, colores = []) => `<div>${filas6.map(([e, v], i) => `<div class="bh-f"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${sufijo ? `${v}%` : `${Math.round(v / total2 * 100)}%`}</span></div><span class="bh-b" style="width: ${(v / Math.max(1, ...filas6.map((f) => f[1])) * 100).toFixed(1)}%${colores[i] ? `; background: ${colores[i]}` : ""}"></span></div>`).join("")}</div>`;
   var marcos2 = {
     hoy: (T6, { quien: quien3 = elegida ? elegida.nombre : "" } = {}) => ({ titulo: "Reservas, hoy (lista y ficha)", w: 1366, pagina: true, css: cssPc2(T6), html: `<div class="pg">
 ${barraPc(T6, "reservas")}
@@ -3577,7 +3636,7 @@ ${cabecera(T6)}
 </div>
 </div>` }),
     semana: (T6) => {
-      const [a, b] = semanas, hecho = a.dias.filter((x) => x.pasado), hTot = hecho.reduce((s, x) => s + x.total, 0), hNor = hecho.reduce((s, x) => s + x.normal, 0), falta = a.total - hTot;
+      const [a, b] = semanas, hecho = a.dias.filter((x) => x.pasado), hTot = hecho.reduce((s2, x) => s2 + x.total, 0), hNor = hecho.reduce((s2, x) => s2 + x.normal, 0), falta = a.total - hTot;
       return { titulo: "Reservas, semana", w: 1366, pagina: true, css: cssPc2(T6), html: `<div class="pg">
 ${barraPc(T6, "reservas")}
 ${subPc(VISTAS3, "Semana", acciones(false))}
@@ -3593,10 +3652,10 @@ ${subPc(VISTAS3, "Semana", acciones(false))}
 </section>
 <div class="d-dos">
   <div class="d-col">
-  ${semanas.map((s, n) => `<section class="d-main" aria-label="${s.titulo}">
-    <div class="sem-c"><h2 class="tit">${encabezado(s)}</h2>${n === 0 ? leyendaSemana(T6, hayNormalSemanas) : conEstimacion(s) ? `<span class="sm mut">Lo reservado hasta hoy m\xE1s lo que suele llegar sin reservar</span>` : ""}</div>
+  ${semanas.map((s2, n) => `<section class="d-main" aria-label="${s2.titulo}">
+    <div class="sem-c"><h2 class="tit">${encabezado(s2)}</h2>${n === 0 ? leyendaSemana(T6, hayNormalSemanas) : conEstimacion(s2) ? `<span class="sm mut">Lo reservado hasta hoy m\xE1s lo que suele llegar sin reservar</span>` : ""}</div>
     <div class="desl"><div style="min-width: 800px">
-    ${s.dias.map((x, i) => dia2(T6, x, i)).join("\n    ")}
+    ${s2.dias.map((x, i) => dia2(T6, x, i)).join("\n    ")}
     </div></div>
   </section>`).join("\n  ")}
   <p class="sm mut" style="padding: 0 4px">Cerrado lunes y martes. ${hayTardias ? "Sin reservar: quienes suelen reservar todav\xEDa para ese d\xEDa y quienes suelen llegar sin reservaci\xF3n (promedio de los \xFAltimos seis de ese d\xEDa de la semana)." : "Sin reservar: lo que suele llegar sin reservaci\xF3n ese d\xEDa de la semana (promedio de los \xFAltimos seis)."}${hayNormalSemanas ? ` Un d\xEDa normal: el promedio de ese d\xEDa de la semana ${normalEnSemanas}.` : ""}</p>
@@ -3928,7 +3987,7 @@ ${navTel("ventas")}
   var cuerpoR = (k) => "1" ? enLinea(sinCambio(dos(marcos2[k](BEIGE).html)), `${cssPc2(BEIGE)}
 .d-dos { max-width: 1440px; padding: 32px 40px 48px; }`) : enLinea(sinCambio(dos(marcos2[k](BEIGE).html)), cssPc2(BEIGE)).replace("max-width: 1366px", "max-width: 1440px").replace("padding: 0 24px 40px", "padding: 32px 40px 48px");
   var paso = (a, b) => `<div class="hb-paso"><button class="titulo-b" type="button" aria-label="${a}">${IC.izq(20)}</button><button class="titulo-b" type="button" aria-label="${b}">${IC.der(20)}</button></div>`;
-  var heroe2 = (n, t, s) => `<div class="heroe hb-h2"><div class="heroe-n cif">${n}</div><div><div class="heroe-t">${t}</div><p class="heroe-s">${s}</p></div></div>`;
+  var heroe2 = (n, t, s2) => `<div class="heroe hb-h2"><div class="heroe-n cif">${n}</div><div><div class="heroe-t">${t}</div><p class="heroe-s">${s2}</p></div></div>`;
   var banda = (vista, clima, titulo, [a, b], volver, heroes) => `<section class="banda"><div class="banda-in">
 ${navR(vista)}
   <div class="b1">
@@ -3973,7 +4032,7 @@ ${cuerpoR(k)}
   var cartas = (rs) => `<div role="list">
 ${rs.map((r2, i) => tarjeta(B, lim(r2), { ultima: i === rs.length - 1 })).join("\n")}
 </div>`;
-  var personas3 = (rs) => rs.reduce((s, r2) => s + r2.personas, 0);
+  var personas3 = (rs) => rs.reduce((s2, r2) => s2 + r2.personas, 0);
   var cuerpoTel = `<div class="pg tel"><main>
   <section class="p-lista" aria-label="Reservaciones de hoy">
     <div style="padding: 14px 16px 2px; display: flex; flex-direction: column; gap: 10px">
@@ -4054,7 +4113,7 @@ ${enLinea(navTel("ventas"), FV.css)}
   var T5 = BEIGE;
   var r13 = (n) => Math.round(n * 10) / 10;
   var pesos2 = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
-  var esc2 = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  var esc2 = (s2) => String(s2 ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   var cssZ = `
 .z-bus { display: inline-flex; align-items: center; gap: 8px; width: 280px; max-width: 100%; height: 36px; padding: 0 12px; border-radius: 9px; background: ${C.etiqueta2}; color: ${C.tenue}; font-size: 14px; }
 .z-per { display: inline-flex; flex: none; padding: 3px; border-radius: 10px; background: ${C.etiqueta2}; }
@@ -4113,7 +4172,14 @@ ${enLinea(navTel("ventas"), FV.css)}
 `;
   var cssF = (X = T5) => cssPc(X) + cssR(X) + cssRpc(X) + cssZf(X);
   var lin = (html7, X = T5) => enLinea(html7, cssF(X));
-  var heroe3 = (n, t, s, { ancho = false } = {}) => `<div class="heroe${ancho ? " hb-h2" : ""}"${ancho ? ' style="flex-wrap: wrap; row-gap: 14px"' : ""}><div class="heroe-n cif">${n}</div><div><div class="heroe-t">${t}</div><p class="heroe-s">${s}</p></div></div>`;
+  var vistasNav = (vistas2, actual, derecha = "", aria = "Vistas") => `  <div class="hb-nav">
+    <nav class="hb-vistas" aria-label="${aria}">${vistas2.map((v) => {
+    const [t, n] = Array.isArray(v) ? v : [v];
+    return `<a class="hb-v${t === actual ? " hb-v-on" : ""}" href="#${esc2(t)}"${t === actual ? ' aria-current="page"' : ""}>${t}${n ? `<span class="hb-n tab" style="margin-left: 7px">${n}</span>` : ""}</a>`;
+  }).join("")}</nav>
+    <div class="hb-acc">${derecha}</div>
+  </div>`;
+  var heroe3 = (n, t, s2, { ancho = false } = {}) => `<div class="heroe${ancho ? " hb-h2" : ""}"${ancho ? ' style="flex-wrap: wrap; row-gap: 14px"' : ""}><div class="heroe-n cif">${n}</div><div><div class="heroe-t">${t}</div><p class="heroe-s">${s2}</p></div></div>`;
   var marcha = (xs) => `<div class="marcha">${xs.map(([e, v, u]) => `<div class="marcha-f"><span class="marcha-e">${e}</span><span class="marcha-v cif tab">${v} <span class="marcha-u">${u}</span></span></div>`).join("")}</div>`;
   var banda2 = ({ nav, icono, linea, titulo, tituloExtra = "", der = "", b2 }) => `<section class="banda"><div class="banda-in">
 ${nav}
@@ -4126,6 +4192,7 @@ ${nav}
   </div>
   <div class="b2">${b2}</div>
 </div></section>`;
+  var elegir = (aria) => `<button class="titulo-b" type="button" aria-label="${aria}">${IC.abajo(20)}</button>`;
   var grafica = (titulo, leyenda3, svg) => `<div class="pulso"><div class="pulso-c"><span class="pulso-t">${titulo}</span><div class="ley">${leyenda3.map(([sw, t]) => `<span class="ley-i"><span class="sw" style="${sw}"></span>${t}</span>`).join("")}</div></div>${svg}</div>`;
   var col2 = (x, y2, w, h2, fill, extra = "") => {
     if (h2 <= 0) return "";
@@ -4135,32 +4202,45 @@ ${nav}
   function pilas({ w = 760, h: h2 = 186, datos: datos2, aria, ancho0 = 26, rot = (d) => d.a + d.b, pie2 = false }) {
     const pi = 8, pd = 8, top3 = 30, base2 = h2 - (pie2 ? 36 : 22), alto = base2 - top3, n = datos2.length, paso3 = (w - pi - pd) / n, ancho = Math.min(ancho0, paso3 - 10);
     const max = Math.max(...datos2.map((d) => Math.max(d.a + d.b, d.ref || 0))) * 1.06, y2 = (v) => v / max * alto;
-    let s = `<svg viewBox="0 0 ${w} ${h2}" width="100%" role="img" aria-label="${aria}" style="display:block"><line x1="${pi}" y1="${base2 + 0.5}" x2="${w - pd}" y2="${base2 + 0.5}" stroke="${C.etiqueta3}" stroke-width="1"/>`;
+    let s2 = `<svg viewBox="0 0 ${w} ${h2}" width="100%" role="img" aria-label="${aria}" style="display:block"><line x1="${pi}" y1="${base2 + 0.5}" x2="${w - pd}" y2="${base2 + 0.5}" stroke="${C.etiqueta3}" stroke-width="1"/>`;
     datos2.forEach((d, i) => {
       const cx = pi + i * paso3 + paso3 / 2, x = cx - ancho / 2;
       let yy = base2;
       if (d.a) {
         const hh = y2(d.a);
         yy -= hh;
-        s += col2(x, yy, ancho, hh, C.papel);
+        s2 += col2(x, yy, ancho, hh, C.papel);
       }
       if (d.b) {
         const hh = y2(d.b);
         yy -= hh + (d.a ? 2 : 0);
-        s += col2(x, yy, ancho, hh, "rgba(241,236,223,.42)");
+        s2 += col2(x, yy, ancho, hh, "rgba(241,236,223,.42)");
       }
       if (d.ref) {
         const yr = r13(base2 - y2(d.ref));
-        s += `<line x1="${r13(x - 6)}" y1="${yr}" x2="${r13(x + ancho + 6)}" y2="${yr}" stroke="${C.papel}" stroke-width="5" stroke-linecap="round"/><line x1="${r13(x - 5)}" y1="${yr}" x2="${r13(x + ancho + 5)}" y2="${yr}" stroke="${C.tinta}" stroke-width="2" stroke-linecap="round"/>`;
+        s2 += `<line x1="${r13(x - 6)}" y1="${yr}" x2="${r13(x + ancho + 6)}" y2="${yr}" stroke="${C.papel}" stroke-width="5" stroke-linecap="round"/><line x1="${r13(x - 5)}" y1="${yr}" x2="${r13(x + ancho + 5)}" y2="${yr}" stroke="${C.tinta}" stroke-width="2" stroke-linecap="round"/>`;
         yy = Math.min(yy, base2 - y2(d.ref) - 2);
       }
-      s += `<text x="${r13(cx)}" y="${r13(yy - 6)}" text-anchor="middle" font-size="12" font-weight="650" fill="${C.papel}">${rot(d)}</text>`;
-      s += `<text x="${r13(cx)}" y="${base2 + 16}" text-anchor="middle" font-size="12" font-weight="${d.hoy ? 700 : 400}" fill="${d.hoy ? C.papel : C.tenue}">${d.eje}</text>`;
-      if (pie2 && d.eje2) s += `<text x="${r13(cx)}" y="${base2 + 31}" text-anchor="middle" font-size="12" font-weight="650" fill="${C.papel}">${d.eje2}</text>`;
+      s2 += `<text x="${r13(cx)}" y="${r13(yy - 6)}" text-anchor="middle" font-size="12" font-weight="650" fill="${C.papel}">${rot(d)}</text>`;
+      s2 += `<text x="${r13(cx)}" y="${base2 + 16}" text-anchor="middle" font-size="12" font-weight="${d.hoy ? 700 : 400}" fill="${d.hoy ? C.papel : C.tenue}">${d.eje}</text>`;
+      if (pie2 && d.eje2) s2 += `<text x="${r13(cx)}" y="${base2 + 31}" text-anchor="middle" font-size="12" font-weight="650" fill="${C.papel}">${d.eje2}</text>`;
     });
-    return s + "</svg>";
+    return s2 + "</svg>";
   }
-  var hoja3 = (filas5, X = T5) => lin(`<main class="v-hoja">${filas5.map((f, i) => `
+  var tabs = (xs, actual, aria = "Estado") => `<nav class="tabs" aria-label="${aria}">${xs.map(([t, n]) => `<a class="tab-a${t === actual ? " tab-on" : ""}" href="#${esc2(t)}"${t === actual ? ' aria-current="true"' : ""}>${t}${n == null ? "" : `<span class="tab-n">${n}</span>`}</a>`).join("")}</nav>`;
+  var chips = (xs, aria) => `<div class="tipos" role="group" aria-label="${aria}">${xs.map(([color, n, v]) => `<button class="tipo" type="button">${color ? `<span class="sw" style="background: ${color}"></span>` : ""}<span class="tipo-n">${n}</span><span class="tipo-v tab">${v}</span></button>`).join("\n      ")}</div>`;
+  var panel = (aria, pestanas2, cuerpo2) => `<aside class="hb-panel" aria-label="${aria}">
+    <nav class="hb-pt" aria-label="Qu\xE9 muestra el panel">${pestanas2.map(([t, n], i) => `<a class="tab-a${i ? "" : " tab-on"}" href="#${esc2(t)}"${i ? "" : ' aria-current="true"'}>${t}${n ? `<span class="hb-n tab">${n}</span>` : ""}</a>`).join("")}</nav>
+    ${cuerpo2}
+  </aside>`;
+  var pagina = (cual, opciones, bandaHtml, cuerpo2) => `<div class="pg">
+${barra(cual, opciones)}
+
+${bandaHtml}
+
+${cuerpo2}
+</div>`;
+  var hoja3 = (filas6, X = T5) => lin(`<main class="v-hoja">${filas6.map((f, i) => `
   <div class="v-f"${i ? "" : ' style="border-top: 0"'}>${f.map(([flex, t, h2, extra = ""], j) => `
     <section class="v-c${j ? " v-cl" : ""}" style="flex: ${flex}" aria-label="${esc2(t)}">${t ? `<div class="v-h"><h2 class="tit">${t}</h2>${extra}</div>` : ""}${h2}</section>`).join("")}
   </div>`).join("")}
@@ -4194,7 +4274,7 @@ ${nav}
   var leyendaDe = (conNormal) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${B2.dato}"></span>Lleg\xF3 con reservaci\xF3n</span><span class="ley-i"><span class="sw" style="background: ${B2.d[2]}"></span>Lleg\xF3 sin reservaci\xF3n</span><span class="ley-i"><span class="sw" style="background: ${B2.datoF}; box-shadow: inset 0 0 0 1.5px ${B2.dato}"></span>Reserv\xF3 y falta</span><span class="ley-i"><span class="sw" style="background: ${B2.d[1]}"></span>Sin reservar, estimaci\xF3n</span>${conNormal ? `<span class="ley-i"><span style="width: 0; height: 14px; border-left: 2px solid ${B2.tinta}; display: block; margin: 0 4px"></span>Un d\xEDa normal</span>` : ""}</div>`;
   var leyenda = leyendaDe(true);
   var perM = (t, a, b) => `<div class="m-per"><button class="m-per-b" type="button" aria-label="${a}">${IC.izq(22)}</button><h1 class="m-titulo-t bodoni" style="text-align: center">${t}</h1><button class="m-per-b" type="button" aria-label="${b}">${IC.der(22)}</button></div>`;
-  var heroM = (n, t, s) => `<div class="m-heroe"><div class="m-heroe-n cif">${n}</div><div><div class="m-heroe-t">${t}</div><p class="m-heroe-s">${s}</p></div></div>`;
+  var heroM = (n, t, s2) => `<div class="m-heroe"><div class="m-heroe-n cif">${n}</div><div><div class="m-heroe-t">${t}</div><p class="m-heroe-s">${s2}</p></div></div>`;
   var cssPag = css5 + `
 .m-per { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 2px -10px 0; }
 .m-per-b { flex: none; width: 44px; height: 44px; border: 0; background: transparent; color: ${C.papel}; display: grid; place-items: center; border-radius: 12px; }
@@ -4222,10 +4302,10 @@ ${nav}
     ${nPendientesDias ? `<div style="padding: 14px 16px 2px">
       <a class="p-brief" href="#porresolver">${IC2.alerta(22)}<span class="p-brief-t"><span class="neg t-mal">Por resolver en otros d\xEDas, ${nPendientesDias}</span><span class="sm mut">${pendientesTxt}</span></span>${IC2.der(20)}</a>
     </div>` : ""}
-    ${semanas.map((s, n) => {
-    const sub = [s.conRango ? May4(s.rango) : "", n && conEstimacion(s) ? "Lo reservado hasta hoy m\xE1s lo que suele llegar sin reservar" : ""].filter(Boolean).join(". ");
-    return `<div class="zt-sec"${n ? ` style="border-top: 1px solid ${B2.raya}"` : ""}><h2 class="dsp zt-h">${s.titulo}</h2>${sub ? `<span class="sm mut">${sub}${n && conEstimacion(s) ? "." : ""}</span>` : ""}${n ? "" : `<div style="padding-top: 6px">${leyendaDe(hayNormalSemanas)}</div>`}</div>
-    ${s.dias.map(diaT).join("\n")}`;
+    ${semanas.map((s2, n) => {
+    const sub = [s2.conRango ? May4(s2.rango) : "", n && conEstimacion(s2) ? "Lo reservado hasta hoy m\xE1s lo que suele llegar sin reservar" : ""].filter(Boolean).join(". ");
+    return `<div class="zt-sec"${n ? ` style="border-top: 1px solid ${B2.raya}"` : ""}><h2 class="dsp zt-h">${s2.titulo}</h2>${sub ? `<span class="sm mut">${sub}${n && conEstimacion(s2) ? "." : ""}</span>` : ""}${n ? "" : `<div style="padding-top: 6px">${leyendaDe(hayNormalSemanas)}</div>`}</div>
+    ${s2.dias.map(diaT).join("\n")}`;
   }).join("\n    ")}
     <div class="pie" style="border-top: 1px solid ${B2.raya}"><span>${hayTardias ? "Sin reservar: quienes suelen reservar todav\xEDa o llegar sin reservaci\xF3n, el promedio de los \xFAltimos seis de ese d\xEDa de la semana." : "Sin reservar: el promedio de los \xFAltimos seis de ese d\xEDa de la semana."}</span>${hayNormalSemanas ? `<span>Un d\xEDa normal: el promedio de ese d\xEDa ${normalEnSemanas}.</span>` : ""}</div>
   </section>
@@ -4243,7 +4323,7 @@ ${nav}
   };
   var tot = comoReservan.reduce((a, x) => a + x[1], 0);
   var maxR = 110;
-  var barras2 = (filas5, pct2) => `<div>${filas5.map(([e, v], i) => `<div class="bh-f"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${pct2(v)}%</span></div><span class="bh-b" style="width: ${pct2(v)}%"></span></div>`).join("")}</div>`;
+  var barras2 = (filas6, pct2) => `<div>${filas6.map(([e, v], i) => `<div class="bh-f"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${pct2(v)}%</span></div><span class="bh-b" style="width: ${pct2(v)}%"></span></div>`).join("")}</div>`;
   var bandaMes = `<section class="m-banda" aria-label="El mes">
   <div>
     <div class="m-clima">${IC2.calendario(17)}<span>${m2.dias} d\xEDas de servicio en el mes. Van 13.</span></div>
@@ -4324,7 +4404,7 @@ ${leyendaSem(T5)}`;
 ${hoja3([
     [["1 1 100%", tituloSemanasMes, `${parrafo(DICE2.semanas)}${tablaSemanas}`]],
     [...verVieneMes ? [["8 1 640px", "Lo que viene", `${parrafo(DICE2.viene)}${enLinea(loQueViene(), cssPc2(T5))}`]] : [], ...verDiasMes ? [["4 1 320px", "Qu\xE9 d\xEDas cargan el mes", `${parrafo(DICE2.dias)}${dias(T5)}`]] : []]
-  ].filter((fila5) => fila5.length))}
+  ].filter((fila6) => fila6.length))}
 ${llegan}
 <p class="z-pie">${[hayNormal2 ? `Un mes y una semana normales: ${normalEs}.` : "", ...anioNotas, "Toca una semana para abrirla."].filter(Boolean).join(" ")}</p>
 </div>`;
@@ -4347,7 +4427,7 @@ ${llegan}
     ${x.nota || x.ojo ? `<span class="zm-2">${x.nota ? `<span class="sec">${x.nota}</span>` : "<span></span>"}${x.ojo ? `<span class="t-mal neg">${x.ojo}</span>` : ""}</span>` : ""}
   </a>`;
   var tot2 = comoReservan.reduce((a, x) => a + x[1], 0);
-  var barrasT = (filas5, pct2) => `<div>${filas5.map(([e, v], i) => `<div class="bh-f"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${pct2(v)}%</span></div><span class="bh-b" style="width: ${pct2(v)}%"></span></div>`).join("")}</div>`;
+  var barrasT = (filas6, pct2) => `<div>${filas6.map(([e, v], i) => `<div class="bh-f"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${pct2(v)}%</span></div><span class="bh-b" style="width: ${pct2(v)}%"></span></div>`).join("")}</div>`;
   var perM2 = `<div class="m-per"><button class="m-per-b" type="button" aria-label="Mes anterior">${IC.izq(22)}</button><h1 class="m-titulo-t bodoni" style="text-align: center">${tituloMes}</h1><button class="m-per-b" type="button" aria-label="Mes siguiente">${IC.der(22)}</button></div>`;
   var filasTel = [contraNormalMes && [contraNormalMes[3], contraNormalMes[1], contraNormalMes[4]], contraAnioMes].filter(Boolean);
   var bandaTel = `<section class="m-banda" aria-label="El mes y el a\xF1o">
@@ -4445,7 +4525,7 @@ ${linT(navTel("reservas"))}
   ]);
   var cuerpoPagos = (() => {
     try {
-      const cobrado = PAGOS.reduce((s, x) => s + x.v, 0), cuentasP = PAGOS.reduce((s, x) => s + x.c, 0);
+      const cobrado = PAGOS.reduce((s2, x) => s2 + x.v, 0), cuentasP = PAGOS.reduce((s2, x) => s2 + x.c, 0);
       const tablaPagos = `<div class="desl"><table class="t" style="min-width: 520px">
   <thead><tr><th style="width: 32%">Forma de pago</th><th class="n" style="width: 16%">Cuentas</th><th class="n" style="width: 20%">Cobrado</th><th class="n" style="width: 12%">Parte</th><th class="n u" style="width: 20%">Por cuenta</th></tr></thead>
   <tbody>${PAGOS.map((x) => `<tr><th class="neg">${x.n}</th><td class="n tab">${x.c}</td><td class="n tab">${pesos2(x.v)}</td><td class="n tab">${x.p}%</td><td class="n tab u">${pesos2(x.v / x.c)}</td></tr>`).join("")}
@@ -4486,6 +4566,261 @@ ${cuerpo2}
     "Hibrido-ventas-pagos": { css: css8, html: pag("Pagos", cuerpoPagos), meta: { archivo: "Hibrido-ventas-pagos", titulo: "Ventas, h\xEDbrido: pagos", w: 1440, pagina: true } }
   };
 
+  // kit/src/mz-res.mjs
+  var est = (n, cls = "z-est") => `<span class="${cls}" role="img" aria-label="${n} de 5 estrellas">${"\u2605".repeat(n)}<span class="${cls}-v">${"\u2605".repeat(5 - n)}</span></span>`;
+  var cuantas = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  var PER = { 90: ["estos 90 d\xEDas", "\xDAltimos 90 d\xEDas", "los 90 d\xEDas anteriores", "los 90 anteriores"], 365: ["estos 12 meses", "\xDAltimos 12 meses", "los 12 meses anteriores", "los 12 anteriores"], todo: ["total", "Todas las rese\xF1as", "", ""] }[RS.rango] || [];
+  var enPeriodo = RS.rango === "todo" ? "en total" : `en ${PER[0]}`;
+  var K = RS.conteos;
+  var porResp = RS.resenas.filter((x) => x.st === "falta");
+  var resp = RS.resenas.filter((x) => x.st !== "falta");
+  var PESTANA = RS.pestana || "Todas";
+  var S = RS.sel;
+  var signo = (x) => `${x >= 0 ? "+" : "\u2212"}${Math.abs(x).toFixed(2)}`;
+  var pctResp = RS.respPct !== void 0 ? RS.respPct : RS.n ? Math.round(K.resp / RS.n * 100) : null;
+  var PR_TOTAL = RS.porRespTotal ?? K.porResp;
+  var anioAria2 = RS.anio ? `en ${RS.anio}` : "en los \xFAltimos 12 meses";
+  var VISTAS4 = ["Qu\xE9 dicen", ["Todas", PR_TOTAL]];
+  var TOP = { nota: RS.leido, nueva: false };
+  var buscar = `<div class="z-bus" role="search">${IC.lupa(17)}<span>Buscar en las rese\xF1as</span></div>`;
+  var cifras = [
+    [RS.rango === "todo" ? "En total" : `En ${PER[0]}`, RS.prom == null ? "\u2013" : RS.prom.toFixed(2), `en ${cuantas(RS.n, "rese\xF1a", "rese\xF1as")}`],
+    ...RS.antes != null && RS.prom != null ? [[`Contra ${PER[2]}`, signo(RS.prom - RS.antes), `antes ${RS.antes.toFixed(2)}`]] : [],
+    ["Con respuesta", pctResp == null ? "\u2013" : `${pctResp}%`, PR_TOTAL ? `${PR_TOTAL} por responder` : "ninguna pendiente"],
+    ...RS.porMil != null ? [["Por cada mil comensales", RS.porMil, "rese\xF1as"]] : []
+  ];
+  var cab2 = (vista) => banda2({ nav: vistasNav(VISTAS4, vista, buscar), icono: IC.estrella(18), linea: "Rese\xF1as de Google. TripAdvisor y OpenTable se suman despu\xE9s.", titulo: PER[1], tituloExtra: elegir("Elegir otro periodo: 90 d\xEDas, 12 meses o todo"), b2: `
+    <div class="izq">
+      ${heroe3(RS.google == null ? "\u2013" : RS.google.toFixed(1), "estrellas en Google", `Con ${RS.total ?? 0} calificaciones. Es el n\xFAmero que ve quien nos busca.`)}
+      ${marcha(cifras)}
+    </div>
+    ${grafica(
+    "Rese\xF1as por mes y su promedio",
+    [[`background: ${C.papel}`, "4 y 5 estrellas"], ["background: rgba(241,236,223,.42)", "1 a 3 estrellas"]],
+    pilas({ h: 200, pie2: true, datos: RS.meses.map(([eje, p, a, b], i) => ({ eje, eje2: p, a, b, hoy: i === RS.meses.length - 1 })), aria: `Rese\xF1as por mes ${anioAria2}, las de 4 y 5 estrellas y las de 1 a 3, con el promedio de cada mes` })
+  )}` });
+  var estado = (x) => x.st === "falta" ? `<div class="c-e e-mal">${IC.equis(16)}Por responder</div><div class="c-s">${x.d}</div>` : x.st === "ignorar" ? `<div class="c-e e-gris">${IC.palomita(16)}No requiere</div><div class="c-s">${x.d}</div>` : `<div class="c-e e-gris">${IC.palomita(16)}Respondida</div><div class="c-s">${x.d}</div>`;
+  var fila5 = (x, u) => {
+    const sel = S && x.id === S.id;
+    return `<div class="l-f hb-f${u ? " l-u" : ""}${x.st !== "falta" ? " hecha" : ""}${sel ? " hb-sel" : ""}" role="listitem"${gancho("id", x.id)}${sel ? ' aria-current="true"' : ""}>
+<div class="l-c e0"><div class="z-fecha cif tab"${x.st !== "falta" ? ` style="color: ${C.muted}"` : ""}>${x.dia}</div><div class="c-s">${x.hace}</div></div>
+<div class="l-c e1">${est(x.e)}</div>
+<div class="l-c e2"><div class="c-n"${x.solo ? ` style="font-weight: 500; color: ${C.muted}"` : ""}>${esc2(x.nombre)}</div>${x.quien ? `<div class="c-s">${x.quien}</div>` : ""}</div>
+<div class="l-c e3">${x.texto ? `<div class="z-q">${esc2(x.texto)}</div><div>${x.tags.map(([t, m3]) => `<span class="z-tag${m3 ? " z-tag-m" : ""}">${t}</span>`).join("")}</div>` : `<div class="z-q" style="color: ${C.muted}">Sin comentario.</div>`}</div>
+<div class="l-c e4"><div class="z-due">${x.nombra ? esc2(x.nombra) : `<span style="color: ${C.muted}; font-weight: 400">\u2013</span>`}</div></div>
+<div class="l-c e5">${estado(x)}</div>
+<div class="l-c e6"><div class="hb-ir${sel ? " hb-ir-on" : ""}">${IC.der(18)}</div></div>
+</div>`;
+  };
+  var filas5 = (xs) => xs.map((x, i) => fila5(x, i === xs.length - 1)).join("\n");
+  var s = (e, v) => `<div class="fi-s"><span class="eti">${e}</span>${v}</div>`;
+  var VISTAS_RESP = PESTANA === "Respondidas" ? resp : resp.slice(0, 20);
+  var notaPor = `${cuantas(K.porResp, "rese\xF1a", "rese\xF1as")}${K.porRespBajas ? `, ${K.porRespBajas === 1 ? "una" : K.porRespBajas} de ${K.porRespPeor}` : ""}`;
+  var chipDe = (st, t = 14) => st === "falta" ? `<span class="chip c-mal">${IC2.equis(t)}Por responder</span>` : st === "ignorar" ? `<span class="chip c-gr">${IC2.palomita(t)}No requiere respuesta</span>` : `<span class="chip c-gr">${IC2.palomita(t)}Respondida</span>`;
+  var bt = (pc11, extra = "") => `bt${pc11 ? " bt-d" : ""} bt-x${extra}`;
+  var tarjetaResena = ({ pc: pc11 = true } = {}) => !S ? "" : `<div class="fi">
+  <div class="fi-cab"><span class="fi-cu"><span class="fig fi-hora">${S.dia}</span><span class="sm mut">${S.hace}, en ${S.fuente}</span></span>${chipDe(S.st)}</div>
+  <div style="margin-top: -6px">${est(S.e, "zf-est")}</div>
+  <h2 class="dsp fi-nom">${esc2(S.nombre)}</h2>${S.meta.length ? `
+  <div class="fi-meta">${S.meta.map((m3) => `<span>${m3}</span>`).join("")}</div>` : ""}${S.alerta ? `
+  <div class="fi-ur"><span class="fi-ur-i">${IC2.alerta(18)}</span><p>${S.alerta}</p></div>` : ""}
+  ${S.texto ? `<p class="zf-q">\u201C${esc2(S.texto)}\u201D</p>` : `<p class="zf-q" style="font-style: normal; color: ${C.muted}">Solo calific\xF3, sin comentario.</p>`}${S.tags.length ? `
+  <div class="zf-tags">${S.tags.map(([t, m3]) => `<span class="zf-tag ${m3 ? "zf-tag-m" : "zf-tag-b"}">${esc2(t)}</span>`).join("")}</div>` : ""}
+  ${S.st === "falta" ? `<div style="display: flex; flex-direction: column; gap: 8px">
+    <div class="zf-fila"><span class="eti">${S.texto ? "Respuesta sugerida" : "Respuesta"}</span><span class="sm mut">Se guarda sola</span></div>
+    <div class="zf-area">${esc2(S.borrador || "")}</div>
+    <div class="fila-bt"><button class="${bt(pc11, " bt-p")}" type="button">${RS.conectado ? "Publicar en Google" : `${IC2.externo(pc11 ? 16 : 17)}Copiar y abrir Google`}</button></div>
+    <div class="fila-bt"><button class="${bt(pc11)}" type="button">Ya la respond\xED</button><button class="${bt(pc11)}" type="button">${S.borrador ? "Otra versi\xF3n" : "Escribir con Claude"}</button></div>
+  </div>
+  <p class="sm mut" style="margin-top: -8px">${!S.borrador ? S.texto ? "Claude todav\xEDa no escribe una respuesta; p\xEDdesela o escr\xEDbela aqu\xED." : "Solo calific\xF3: basta un gracias corto. Escr\xEDbelo aqu\xED o p\xEDdeselo a Claude." : RS.conectado ? "La escribi\xF3 Claude con nuestra voz; rev\xEDsala antes de publicarla." : `La escribi\xF3 Claude con nuestra voz; c\xE1mbiala antes de copiarla.${RS.exactas ? " Gerencia la puede publicar desde aqu\xED." : " Cuando Google abra el acceso se publica desde aqu\xED."}`}</p>` : S.respuesta ? `<div style="display: flex; flex-direction: column; gap: 8px">
+    <div class="zf-fila"><span class="eti">Nuestra respuesta</span><span class="sm mut">${S.respondio || ""}</span></div>
+    <p class="sec" style="white-space: pre-line">${esc2(S.respuesta)}</p>
+  </div>` : `<p class="sm mut">${S.st === "ignorar" ? `Se marc\xF3 sin respuesta${S.respondio ? `: ${S.respondio}` : ""}.` : `Marcada como respondida${S.respondio ? `: ${S.respondio}` : ""}.`}</p>`}${S.notas.length ? `
+  <div>
+    ${S.notas.map(([e, v]) => s(e, `<span class="fi-v">${v}</span>`)).join("\n    ")}
+  </div>` : ""}
+  ${S.st === "falta" ? `<a class="enl" href="#ignorar" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: ${pc11 ? 32 : 44}px">No requiere respuesta</a>` : S.st === "ignorar" || !S.respuesta ? `<a class="enl" href="#pendiente" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: ${pc11 ? 32 : 44}px">Volver a por responder</a>` : ""}
+</div>`;
+  var vacioLista = RS.n || porResp.length ? "" : `<p style="padding: 16px 0; color: ${C.muted}">No hay rese\xF1as ${enPeriodo}.</p>`;
+  var cuerpoLista = `<main class="cuerpo" style="padding-bottom: 48px">
+<div class="dos" style="gap: 32px 36px">
+  <section class="libro" aria-label="Rese\xF1as">
+    <div class="libro-c">
+      <h2 class="h2 bodoni bodoni-t libro-t hb-tit">${RS.rango === "todo" ? "Todas las rese\xF1as" : `Rese\xF1as de ${PER[0]}`}</h2>
+      ${tabs([["Todas", K.todas], ["Por responder", K.porResp], ["Respondidas", K.resp]], PESTANA)}
+    </div>
+      ${chips(RS.filtros.map(([n, v]) => ["", n, v]), "Filtrar las rese\xF1as")}
+    <div class="caja"><div class="lista" role="list" style="min-width: 860px">
+      <div class="l-cab hb-f" aria-hidden="true">${["Fecha", "Estrellas", "Qui\xE9n", "Qu\xE9 dice", "Nombra a", "Respuesta", ""].map((t, k) => `<div class="l-c e${k}">${t}</div>`).join("")}</div>${PESTANA !== "Respondidas" ? porResp.length ? `
+      <h3 class="grupo" style="padding-top: 16px">Por responder<span class="grupo-n">${notaPor}</span></h3>
+${filas5(porResp)}` : `
+      <h3 class="grupo" style="padding-top: 16px">Por responder<span class="grupo-n">Todas tienen respuesta</span></h3>` : ""}${PESTANA !== "Por responder" && VISTAS_RESP.length ? `
+      <h3 class="grupo"${PESTANA === "Respondidas" ? ' style="padding-top: 16px"' : ""}>Respondidas<span class="grupo-n">${K.resp} ${enPeriodo}</span></h3>
+${filas5(VISTAS_RESP)}` : ""}
+    </div></div>${vacioLista}${PESTANA === "Todas" && VISTAS_RESP.length < K.resp ? `
+    <div class="z-mas"><a class="enl" href="#todas">Ver las ${K.resp} respondidas</a></div>` : ""}${RS.soloCalif ? `
+    <div class="pie-l">
+      <div class="pie-f"><span class="c-oi">${IC.estrella(17)}</span><span>${RS.soloCalif} de las ${RS.n} rese\xF1as solo traen calificaci\xF3n; a esas les basta un gracias corto.</span></div>
+    </div>` : ""}
+  </section>
+
+  ${S ? panel(`Rese\xF1a de ${esc2(S.nombre)}`, [["Rese\xF1a"]], lin(tarjetaResena())) : panel("Rese\xF1a", [["Rese\xF1a"]], lin('<div class="fi"><p class="mod-p">Elige una rese\xF1a de la lista para verla aqu\xED.</p></div>'))}
+</div>
+</main>`;
+  var maxDe = (xs) => Math.max(1, ...xs);
+  var DIST_MAX = maxDe(RS.dist.map((x) => x[1]));
+  var altas = RS.dist.filter(([e]) => e >= 4).reduce((a, [, n]) => a + n, 0);
+  var enDist = RS.dist.reduce((a, [, n]) => a + n, 0);
+  var bajasN = RS.dist.filter(([e]) => e <= 3).reduce((a, [, n]) => a + n, 0);
+  var listaY = (xs) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`;
+  var bajasDice = RS.notas.dist || (bajasN && (RS.bajasTemas || []).length ? bajasN === 1 ? `La \xFAnica baja habla de ${listaY(RS.bajasTemas)}.` : `Las ${bajasN} bajas hablan de ${listaY(RS.bajasTemas)}.` : "");
+  var dist = `<div>${RS.dist.map(([e, n], i) => `<div class="zf-bar"${i ? "" : ' style="border-top: 0"'}><span class="zf-bar-e" style="width: 96px">${est(e, "zf-est")}</span><span class="zf-bar-t"><span class="zf-bar-b" style="width: ${(n / DIST_MAX * 100).toFixed(1)}%; background: ${e >= 4 ? T5.dato : T5.d[2]}"></span></span><span class="zf-bar-v tab" style="width: 34px">${n}</span></div>`).join("")}</div>
+<p class="sm mut">${enDist ? `${altas} de ${enDist} son de 4 o 5 estrellas.${bajasDice ? ` ${bajasDice}` : ""}` : `No hay rese\xF1as ${enPeriodo}.`}</p>`;
+  var ART2 = { Vino: "el vino", Servicio: "el servicio", "El lugar": "el lugar", Comida: "la comida", "Visita y cata": "la visita", Ambiente: "el ambiente", Precio: "el precio", "Reservas y organizaci\xF3n": "la organizaci\xF3n", "Tiempos de espera": "la espera", Eventos: "los eventos", Instalaciones: "las instalaciones" };
+  var May5 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  var temasDice = RS.notas.temas || (() => {
+    const bien = RS.temas.filter(([, p, n]) => n === 0 && p >= 3).slice(0, 3).map(([t]) => ART2[t] || t.toLowerCase()), mal = RS.temas.filter(([, p, n]) => p === 0 && n >= 1).map(([t]) => ART2[t] || t.toLowerCase());
+    const plural2 = (xs) => xs.length > 1 || /^(los|las) /.test(xs[0]);
+    return [bien.length ? `${May5(listaY(bien))} no ${plural2(bien) ? "tienen" : "tiene"} una sola menci\xF3n en contra.` : "", mal.length ? plural2(mal) ? `${May5(listaY(mal))} solo salen mal.` : `${May5(mal[0])} es lo \xFAnico que solo sale mal.` : ""].filter(Boolean).join(" ");
+  })();
+  var TEMA_MAX = maxDe(RS.temas.flatMap(([, p, n]) => [p, n]));
+  var temas = RS.temas.length ? `<div>${RS.temas.map(([t, p, n], i) => `<div class="zf-div"${i ? "" : ' style="border-top: 0"'}><span class="zf-div-e${n >= p ? " neg" : ""}">${t}</span><span class="zf-div-t"><span class="zf-div-n"><span class="zf-bar-b" style="width: ${(n / TEMA_MAX * 100).toFixed(1)}%; background: ${C.ladrillo}"></span></span><span class="zf-div-0"></span><span class="zf-div-p"><span class="zf-bar-b" style="width: ${(p / TEMA_MAX * 100).toFixed(1)}%; background: ${T5.dato}"></span></span></span><span class="zf-div-v tab"><span class="neg">${Math.round(p / (p + n) * 100)}%</span> <span class="sm mut">de ${p + n}</span></span></div>`).join("")}</div>
+<div class="ley"><span class="ley-i"><span class="sw" style="background: ${C.ladrillo}"></span>En contra</span><span class="ley-i"><span class="sw" style="background: ${T5.dato}"></span>A favor</span><span class="ley-i">A la derecha, cu\xE1ntas menciones fueron a favor</span></div>` : `<p class="mod-p">Ninguna rese\xF1a ${enPeriodo} habla de un tema en particular.</p>`;
+  var equipo = RS.equipo.length ? `<div class="desl"><table class="t" style="min-width: 560px">
+  <thead><tr><th style="width: 36%">Qui\xE9n</th><th class="n" style="width: 16%">Menciones</th><th class="n" style="width: 16%">A favor</th><th class="n" style="width: 16%">En contra</th><th class="n u" style="width: 16%">Estrellas</th></tr></thead>
+  <tbody>${RS.equipo.map(([n, r2, m3, f, c, e]) => `<tr><th><span class="neg">${esc2(n)}</span><span class="sm mut" style="display: block">${r2 || "No est\xE1 en la lista del equipo"}</span></th><td class="n tab neg">${m3}</td><td class="n tab">${f}</td><td class="n tab${c ? " t-mal neg" : " mut"}">${c}</td><td class="n tab u">${e}</td></tr>`).join("")}</tbody>
+</table></div>
+<p class="sm mut">${RS.nombran} de ${RS.n} rese\xF1as nombran a alguien. Si aparece un nombre que no est\xE1 en la lista del equipo, se puede agregar.</p>` : `<p class="mod-p">Ninguna rese\xF1a ${enPeriodo} nombra a alguien del equipo.</p>`;
+  var cita = (t, q, e, contra2, i) => `<div class="zf-cita"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><span class="zf-fila"><span class="neg${contra2 ? " t-mal" : ""}">${t}</span>${est(e, "zf-est")}</span><span class="sec">\u201C${esc2(q)}\u201D</span></div>`;
+  var citas = RS.citas.length ? `<div>${RS.citas.map(([t, q, e, c], i) => cita(t, q, e, c, i)).join("")}</div>` : `<p class="mod-p">A\xFAn no hay citas ${enPeriodo}.</p>`;
+  var barras3 = (xs, nada) => {
+    if (!xs.length) return `<p class="mod-p">${nada}</p>`;
+    const m3 = maxDe(xs.map((x) => x[1]));
+    return `<div>${xs.map(([n, v], i) => `<div class="zf-bar"${i ? "" : ' style="border-top: 0"'}><span class="zf-bar-e" style="width: 44%">${esc2(n)}</span><span class="zf-bar-t"><span class="zf-bar-b" style="width: ${(v / m3 * 100).toFixed(1)}%; background: ${T5.dato}"></span></span><span class="zf-bar-v tab" style="width: 28px">${v}</span></div>`).join("")}</div>`;
+  };
+  var comensales = RS.comensales.length ? `<table class="t">
+  <thead><tr><th style="width: 34%">Mes</th><th class="n" style="width: 20%">Rese\xF1as</th><th class="n" style="width: 24%">Comensales</th><th class="n u" style="width: 22%">Por cada mil</th></tr></thead>
+  <tbody>${RS.comensales.map(([m3, r2, c, p]) => `<tr><th>${m3}</th><td class="n tab">${r2}</td><td class="n tab">${c}</td><td class="n tab neg u">${p}</td></tr>`).join("")}</tbody>
+</table>
+<p class="sm mut">Si baja, hay que pedirlas m\xE1s en la mesa.</p>` : '<p class="mod-p">Todav\xEDa no hay comensales que comparar.</p>';
+  var origenDe = RS.origen.xs.length ? `<p class="mod-p">Seg\xFAn lo que cuentan ${RS.origen.n} de las ${RS.n}.</p>${barras3(RS.origen.xs)}` : barras3([], `Ninguna rese\xF1a ${enPeriodo} dice de d\xF3nde viene.`);
+  var celebran = RS.ocasiones.length || RS.grupos.length ? `${barras3(RS.ocasiones, "Ninguna dice qu\xE9 celebraba.")}<div style="border-top: 1px solid ${T5.raya}; padding-top: 12px">${barras3(RS.grupos, "Ninguna dice con qui\xE9n vino.")}</div>` : barras3([], `Ninguna rese\xF1a ${enPeriodo} dice qu\xE9 celebraba ni con qui\xE9n vino.`);
+  var PIE_DICEN = `Claude lee cada rese\xF1a: los temas con su tono, a qui\xE9n nombra y de d\xF3nde viene el hu\xE9sped, solo cuando la rese\xF1a lo dice.${RS.conectado || RS.exactas ? "" : " Las fechas de Google son aproximadas hasta que se conecte el perfil."}`;
+  var cuerpoDicen = `<div class="z-hoja">
+${hoja3([
+    [["4 1 320px", "Calificaciones", dist], ["8 1 640px", "Lo que hacemos bien y lo que no", `${temasDice ? `<p class="mod-p">${temasDice}</p>` : ""}${temas}`]],
+    [["8 1 640px", "El equipo en las rese\xF1as", equipo], ["4 1 320px", "En sus palabras", citas]],
+    [["1 1 320px", "De d\xF3nde vienen", origenDe], ["1 1 320px", "Qu\xE9 celebran y con qui\xE9n", celebran], ["1 1 320px", "Rese\xF1as y comensales", comensales]]
+  ])}
+<p class="z-pie">${PIE_DICEN}</p>
+</div>`;
+  var B4 = TEMA.beige;
+  var FR4 = marcos3.hoy(B4, { w: 390 });
+  var cssTelF = FR4.css + cssZf(B4);
+  var linT2 = (h2) => enLinea(h2, cssTelF);
+  var VT = ["Qu\xE9 dicen", "Todas"];
+  var carta = (x, ultima) => `<div class="cd" role="listitem"${ultima ? ' style="border-bottom: 0"' : ""}>
+  <a class="cd-a" href="#resena"${gancho("id", x.id)} aria-label="${esc2(`${x.nombre}, ${x.e} ${x.e === 1 ? "estrella" : "estrellas"}`)}">
+    <span class="cd-1"><span class="cd-h"><span class="fig cd-hora">${x.dia}</span><span class="sm mut">${x.hace}</span></span>${x.st === "falta" ? `<span class="chip c-mal">${IC2.equis(14)}Por responder</span>` : x.st === "ignorar" ? `<span class="chip c-gr">${IC2.palomita(14)}No requiere</span>` : `<span class="chip c-gr">${IC2.palomita(14)}Respondida</span>`}</span>
+    <span>${est(x.e, "zf-est")}</span>
+    <span class="tit"${x.solo ? ` style="font-weight: 500; color: ${B4.tinta3}"` : ""}>${esc2(x.nombre)}</span>
+    ${x.texto ? `<span class="sec">${esc2(x.texto)}</span>` : ""}
+    ${x.quien || x.nombra ? `<span class="cd-meta">${x.quien ? `<span>${x.quien}</span>` : ""}${x.nombra ? `<span>Nombra a ${esc2(x.nombra)}</span>` : ""}</span>` : ""}
+  </a>${x.tags.length ? `
+  <div class="zf-tags">${x.tags.map(([t, m3]) => `<span class="zf-tag${m3 ? " zf-tag-m" : ""}">${t}</span>`).join("")}</div>` : ""}
+</div>`;
+  var cartas2 = (xs) => `<div role="list">
+${xs.map((x, i) => carta(x, i === xs.length - 1)).join("\n")}
+</div>`;
+  var MES_C2 = RS.meses.map(([e, , a, b], i) => ({ eje: e.slice(0, 1).toUpperCase(), a, b, hoy: i === RS.meses.length - 1 }));
+  var bandaTel2 = `<section class="m-banda" aria-label="C\xF3mo van las rese\xF1as">
+  <div>
+    <div class="m-clima">${IC.estrella(17)}<span>Rese\xF1as de Google.</span></div>
+    <div class="m-titulo"><h1 class="m-titulo-t bodoni">${PER[1]}</h1><button class="m-titulo-b" type="button" aria-label="Elegir otro periodo: 90 d\xEDas, 12 meses o todo">${IC.abajo(22)}</button></div>
+  </div>
+  <div class="m-heroe">
+    <div class="m-heroe-n cif">${RS.google == null ? "\u2013" : RS.google.toFixed(1)}</div>
+    <div><div class="m-heroe-t">estrellas en Google</div><p class="m-heroe-s">Con ${RS.total ?? 0} calificaciones.</p></div>
+  </div>
+  <div>
+    <div class="m-fila"><span>${RS.rango === "todo" ? "En total" : `En ${PER[0]}`}</span><span class="m-fila-v cif tab">${RS.prom == null ? "\u2013" : RS.prom.toFixed(2)} <span class="m-fila-u">en ${cuantas(RS.n, "rese\xF1a", "rese\xF1as")}</span></span></div>${RS.antes != null && RS.prom != null ? `
+    <div class="m-fila"><span>Contra ${PER[3]}</span><span class="m-fila-v cif tab">${signo(RS.prom - RS.antes)} <span class="m-fila-u">antes ${RS.antes.toFixed(2)}</span></span></div>` : ""}
+    <div class="m-fila" style="padding-bottom: 0"><span>Con respuesta</span><span class="m-fila-v cif tab">${pctResp == null ? "\u2013" : `${pctResp}%`} <span class="m-fila-u">${PR_TOTAL ? `${PR_TOTAL} por responder` : "ninguna pendiente"}</span></span></div>
+  </div>
+  <div>
+    <div class="m-sub">Rese\xF1as por mes, ${RS.anio || "\xFAltimos 12 meses"}</div>
+    ${pilas({ w: 358, h: 140, datos: MES_C2, ancho0: 16, aria: `Rese\xF1as por mes ${anioAria2}` })}
+    <div class="ley" style="margin-top: 8px"><span class="ley-i"><span class="sw" style="background: ${C.papel}"></span>4 y 5 estrellas</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.42)"></span>1 a 3 estrellas</span></div>
+  </div>
+</section>`;
+  var PT = { Todas: "#todas", "Por responder": "#porresponder", Respondidas: "#respondidas" };
+  var pestJunta = `${K.todas}${K.porResp}${K.resp}`.length >= 7;
+  var pest = `<nav class="pest p-pest" aria-label="Respuesta"${pestJunta ? ' style="gap: 14px"' : ""}>${[["Todas", K.todas], ["Por responder", K.porResp], ["Respondidas", K.resp]].map(([t, n]) => `<a class="pest-a${t === PESTANA ? " pest-on" : ""}" href="${PT[t]}"${t === PESTANA ? ' aria-current="true"' : ""}>${t}<span class="pest-n tab">${n}</span></a>`).join("")}</nav>`;
+  var respTel = PESTANA === "Respondidas" ? resp : resp.slice(0, 3);
+  var cuerpoTel3 = `<div class="pg tel"><main>
+  <section class="p-lista" aria-label="Rese\xF1as">
+    <div style="padding: 18px 16px 0"><h2 class="dsp" style="font-size: 24px; line-height: 1.15">${RS.rango === "todo" ? "Todas las rese\xF1as" : `Rese\xF1as de ${PER[0]}`}</h2></div>
+    ${pest}
+    <div class="p-herr"><div class="fila-bt"><button class="bt" type="button" style="padding: 0; width: 44px" aria-label="Buscar en las rese\xF1as">${IC2.lupa(19)}</button><button class="bt" type="button">${IC2.filtro(18)}Filtrar</button></div></div>${PESTANA !== "Respondidas" ? porResp.length ? `
+    <div class="gh"><h2 class="gh-t">Por responder<span class="gh-n tab">${notaPor}</span></h2></div>
+    ${cartas2(porResp)}` : `
+    <div class="gh"><h2 class="gh-t">Por responder<span class="gh-n tab">Todas tienen respuesta</span></h2></div>` : ""}${PESTANA !== "Por responder" && respTel.length ? `
+    <div class="gh"${PESTANA === "Respondidas" ? "" : ` style="border-top: 1px solid ${B4.raya}"`}><h2 class="gh-t">Respondidas<span class="gh-n tab">${K.resp} ${enPeriodo}</span></h2></div>
+    ${cartas2(respTel)}` : ""}${PESTANA === "Todas" && K.resp > respTel.length ? `
+    <div style="padding: 0 16px; border-top: 1px solid ${B4.raya}"><button class="br-pl" type="button" aria-expanded="false"><span class="br-plt">Ver las otras ${K.resp - respTel.length} respondidas</span><span class="br-plc">${IC2.abajo(16)}</span></button></div>` : ""}
+    <div class="pie" style="border-top: 1px solid ${B4.raya}">${RS.soloCalif ? `<span>${RS.soloCalif} de las ${RS.n} solo traen calificaci\xF3n; les basta un gracias corto.</span>` : ""}<span>${RS.leido}.</span></div>
+  </section>
+</main></div>`;
+  var fichaTel = `<div class="pg tel">
+<div class="fondo" aria-hidden="true">${barraTel(B4, VT, "Todas", "Qu\xE9 ver")}<div class="p-cab" style="background: ${B4.banda}; color: ${B4.bandaT}"><div><div class="dsp p-tit">${PER[1]}</div><p class="sm p-clima" style="color: ${B4.bandaT2}">${IC2.estrella(16)}<span>Rese\xF1as de Google.</span></p></div></div><span class="velo"></span></div>
+<section class="hj" role="dialog" aria-label="Rese\xF1a de ${esc2(S ? S.nombre : "")}">
+  <span class="asa"></span>
+  <div class="hj-x"><button class="ib" type="button" aria-label="Cerrar">${IC2.equis(20)}</button></div>
+  ${tarjetaResena({ pc: false })}
+</section>
+</div>`;
+  var P_TXT = "font-size: 16px; line-height: 1.45";
+  var fila22 = (izq, der, sub, i) => `<div class="zf-cita"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><span class="zf-fila"><span class="neg">${izq}</span><span class="tab neg">${der}</span></span><span class="sec">${sub}</span></div>`;
+  var secT = (t, h2, primera2 = false) => `<section aria-label="${esc2(t)}" style="display: flex; flex-direction: column; gap: 12px; padding: 22px 16px${primera2 ? "" : `; border-top: 1px solid ${B4.raya}`}">
+    <h2 class="tit">${t}</h2>
+    ${h2}
+  </section>`;
+  var pTel = (h2) => h2.replace(/<p class="mod-p">/g, `<p style="${P_TXT}">`);
+  var dicenTel = `<div class="pg tel">
+<main>
+  ${secT("Calificaciones", dist, true)}
+  ${secT("Lo que hacemos bien y lo que no", pTel(`${temasDice ? `<p class="mod-p">${temasDice}</p>` : ""}${temas}`))}
+  ${secT("El equipo en las rese\xF1as", RS.equipo.length ? `<div>${RS.equipo.map(([n, r2, m3, f, c, e], i) => fila22(esc2(n), `${e} \u2605`, `${r2 || "No est\xE1 en la lista del equipo"}. ${cuantas(m3, "menci\xF3n", "menciones")}${c ? `, ${c} en contra` : ""}.`, i)).join("")}</div>
+    <p class="sm mut">${RS.nombran} de ${RS.n} rese\xF1as nombran a alguien.</p>` : `<p style="${P_TXT}">Ninguna rese\xF1a ${enPeriodo} nombra a alguien del equipo.</p>`)}
+  ${secT("En sus palabras", pTel(citas))}
+  ${secT("De d\xF3nde vienen", pTel(origenDe))}
+  ${secT("Qu\xE9 celebran y con qui\xE9n", pTel(celebran))}
+  ${secT("Rese\xF1as y comensales", RS.comensales.length ? `<div>${RS.comensales.map(([m3, r2, c, p], i) => fila22(m3, `${p} por mil`, `${cuantas(r2, "rese\xF1a", "rese\xF1as")}, ${c} comensales.`, i)).join("")}</div>
+    <p class="sm mut">Si baja, hay que pedirlas m\xE1s en la mesa.</p>` : `<p style="${P_TXT}">Todav\xEDa no hay comensales que comparar.</p>`)}
+  <p class="sm mut" style="padding: 0 16px 24px">${PIE_DICEN}</p>
+</main>
+</div>`;
+  var pag2 = (vista, cuerpo2) => pagina("resenas", TOP, cab2(vista), cuerpo2);
+  var paginas5 = {
+    "Hibrido-resenas": { css: css7, html: pag2("Todas", cuerpoLista), meta: { archivo: "Hibrido-resenas", titulo: "Rese\xF1as, h\xEDbrido: todas", w: 1440, pagina: true } },
+    "Hibrido-resenas-dicen": { css: css7, html: pag2("Qu\xE9 dicen", cuerpoDicen), meta: { archivo: "Hibrido-resenas-dicen", titulo: "Rese\xF1as, h\xEDbrido: qu\xE9 dicen", w: 1440, pagina: true } },
+    "Hibrido-tel-resenas": { css: css5, html: `<div class="pg movil">
+${linT2(barraTel(B4, VT, "Todas", "Qu\xE9 ver"))}
+${bandaTel2}
+${linT2(cuerpoTel3)}
+${linT2(navTel("resenas"))}
+</div>`, meta: { archivo: "Hibrido-tel-resenas", titulo: "Rese\xF1as en tel\xE9fono, h\xEDbrido", w: 390 } },
+    "Hibrido-tel-resena": { css: css5, html: `<div class="pg movil">${linT2(fichaTel)}</div>`, meta: { archivo: "Hibrido-tel-resena", titulo: "Rese\xF1as en tel\xE9fono, h\xEDbrido: la rese\xF1a", w: 390 } }
+  };
+  var sinMarco2 = {
+    "Hibrido-tel-resenas-dicen": `<div class="pg movil">
+${linT2(barraTel(B4, VT, "Qu\xE9 dicen", "Qu\xE9 ver"))}
+${bandaTel2}
+${linT2(dicenTel)}
+${linT2(navTel("resenas"))}
+</div>`
+  };
+
   // kit/src/mz-partes.mjs
   var cssEst = `
 .es-tira { display: flex; align-items: flex-start; gap: 10px; padding: 10px 16px 11px; background: ${C.suave}; border-bottom: 1px solid ${BEIGE.raya}; color: ${C.tinta}; font-size: 13.5px; line-height: 1.4; }
@@ -4508,7 +4843,7 @@ ${cuerpo2}
   // kit/src/mz-dias.mjs
   var PASADO = MODO === "pasado";
   var DE_HOY = MODO === "hoy";
-  var personas4 = (rs) => rs.reduce((s, r2) => s + r2.personas, 0);
+  var personas4 = (rs) => rs.reduce((s2, r2) => s2 + r2.personas, 0);
   var porHora5 = (a, b) => a.t - b.t;
   var todas1 = reservas.filter((r2) => r2.estado !== "cancelled").sort(porHora5);
   var todas2 = reservas2.filter((r2) => r2.estado !== "cancelled").sort(porHora5);
@@ -4606,10 +4941,10 @@ ${navR("D\xEDa", "lista")}  <div class="b1">
   var tab = ([t, n], i) => `<a class="tab-a${i ? "" : " tab-on"}" href="#${slug(t)}">${t}<span class="tab-n">${n}</span></a>`;
   var pieF = (icono, t) => `
       <div class="pie-f"><span class="c-oi">${icono}</span><span>${t}</span></div>`;
-  var seccion = (titulo, tabs, cuerpo2, pies) => `<section class="libro" aria-label="${titulo}">
+  var seccion = (titulo, tabs2, cuerpo2, pies) => `<section class="libro" aria-label="${titulo}">
     <div class="libro-c">
       <h2 class="h2 bodoni bodoni-t libro-t hb-tit">${titulo}</h2>
-      <nav class="tabs" aria-label="Estado">${tabs.map(tab).join("")}</nav>
+      <nav class="tabs" aria-label="Estado">${tabs2.map(tab).join("")}</nav>
     </div>${cuerpo2}${pies.length ? `
     <div class="pie-l">${pies.join("")}
     </div>` : ""}
@@ -4636,7 +4971,7 @@ ${filas2(todas1)}
     ${vacio2.replace('<div class="es-msj"', '<div class="es-msj" style="padding-left: 0"')}`,
     [sinReservaVan ? pieF(IC.grupo(17), `${sinReservaVan}${siguenEn}`) : "", canceladas() ? pieF(IC.prohibido(17), canceladas()) : ""].filter(Boolean)
   );
-  var panel = `<aside class="hb-panel" aria-label="${elegida ? `Reservaci\xF3n de ${esc(elegida.nombre)}` : "Por resolver"}">
+  var panel2 = `<aside class="hb-panel" aria-label="${elegida ? `Reservaci\xF3n de ${esc(elegida.nombre)}` : "Por resolver"}">
     <nav class="hb-pt" aria-label="Qu\xE9 muestra el panel">${elegida ? `<a class="tab-a tab-on" href="#reservacion" aria-current="true">Reservaci\xF3n</a><a class="tab-a" href="#porresolver">Por resolver${urgentes.length ? `<span class="hb-n tab">${urgentes.length}</span>` : ""}</a>` : '<a class="tab-a" href="#reservacion">Reservaci\xF3n</a><a class="tab-a tab-on" href="#porresolver" aria-current="true">Por resolver</a>'}</nav>
     ${elegida ? hoja : `<div class="dz-nada"><span class="dz-nada-i">${IC.palomita(18)}</span><span>Nada por resolver hoy ni el resto de la semana.</span></div>`}
   </aside>`;
@@ -4649,11 +4984,11 @@ ${banda3}
 <div class="dos" style="gap: 32px 36px">
   ${sec}
 
-  ${panel}
+  ${panel2}
 </div>
 </main>
 </div>`;
-  var bandaTel2 = `<section class="m-banda" aria-label="El d\xEDa">
+  var bandaTel3 = `<section class="m-banda" aria-label="El d\xEDa">
   <div>${cerrado ? `
     <div class="m-clima" style="margin-bottom: 4px">${IC2.calendario(17)}<span>${cerrado}</span></div>` : ""}
     ${climaLinea2 ? `<div class="m-clima">${IC[climaIc](17)}<span>${climaLinea2}</span></div>` : ""}
@@ -4675,12 +5010,12 @@ ${banda3}
     <div class="ley" style="margin-top: 8px">${leyenda2}</div>
   </div>
 </section>`;
-  var cartas2 = (rs) => `<div role="list">
+  var cartas3 = (rs) => `<div role="list">
 ${rs.map((r2, i) => tarjeta(B, { ...r2, urge: null }, { ultima: i === rs.length - 1 })).join("\n")}
 </div>`;
   var liga = (a, icono, titulo, mal, texto) => `<a class="p-brief" href="#${a}">${icono}<span class="p-brief-t"><span class="neg${mal ? " t-mal" : ""}">${titulo}</span><span class="sm mut">${texto}</span></span>${IC2.der(20)}</a>`;
   var ligas = [urgentes.length ? liga("porresolver", IC2.alerta(22), `Por resolver, ${urgentes.length}`, true, `${urgentes.length} ${PASADO ? "sin cerrar" : "sin confirmar"}`) : "", !PASADO && todas2.length ? liga("resumen", IC2.hoja(22), "Resumen de servicio", false, resumenTxt) : ""].filter(Boolean);
-  var pest = (tabs) => `<nav class="pest p-pest" aria-label="Estado">${tabs.map(([t, n], i) => `<a class="pest-a${i ? "" : " pest-on"}" href="#${slug(t)}"${i ? "" : ' aria-current="true"'}>${t}<span class="pest-n tab">${n}</span></a>`).join("")}</nav>`;
+  var pest2 = (tabs2) => `<nav class="pest p-pest" aria-label="Estado">${tabs2.map(([t, n], i) => `<a class="pest-a${i ? "" : " pest-on"}" href="#${slug(t)}"${i ? "" : ' aria-current="true"'}>${t}<span class="pest-n tab">${n}</span></a>`).join("")}</nav>`;
   var pieTel = (xs) => xs.length ? `
     <div class="pie" style="border-top: 1px solid ${B.raya}">${xs.map((t) => `<span>${t}</span>`).join("")}</div>` : "";
   var cuerpoOtro = `<div class="pg tel"><main>
@@ -4689,15 +5024,15 @@ ${rs.map((r2, i) => tarjeta(B, { ...r2, urge: null }, { ultima: i === rs.length 
       ${ligas.join("\n      ")}
     </div>` : ""}
     <div style="padding: 18px 16px 0"><h2 class="dsp" style="font-size: 24px; line-height: 1.15">Reservaciones ${delDia}</h2></div>
-    ${pest(PASADO ? [["Todas", todas2.length], ["No llegaron", noLlegaron.length], ["Sin cerrar", sinCerrar.length]] : [["Todas", todas2.length], ["Sin confirmar", sinConf.length], ["Confirmadas", confirmadas.length]])}
+    ${pest2(PASADO ? [["Todas", todas2.length], ["No llegaron", noLlegaron.length], ["Sin cerrar", sinCerrar.length]] : [["Todas", todas2.length], ["Sin confirmar", sinConf.length], ["Confirmadas", confirmadas.length]])}
     <div class="p-herr"><div class="fila-bt"><button class="bt" type="button" style="padding: 0; width: 44px" aria-label="Buscar hu\xE9sped">${IC2.lupa(19)}</button><button class="bt" type="button">${IC2.filtro(18)}Filtrar</button></div><div class="seg" role="group" aria-label="C\xF3mo verlas"><button class="seg-b seg-on" type="button" aria-pressed="true">${IC2.lista(17)}Lista</button><button class="seg-b" type="button">${IC2.mesas(17)}Mesas</button></div></div>
-    ${todas2.length ? cartas2(todas2) : vacio2.replace("Sin reservaciones por ahora.", PASADO ? "No hubo reservaciones." : "Sin reservaciones por ahora.")}${pieTel([llegaronSin, canceladas()].filter(Boolean))}
+    ${todas2.length ? cartas3(todas2) : vacio2.replace("Sin reservaciones por ahora.", PASADO ? "No hubo reservaciones." : "Sin reservaciones por ahora.")}${pieTel([llegaronSin, canceladas()].filter(Boolean))}
   </section>
 </main></div>`;
   var cuerpoHoy = `<div class="pg tel"><main>
   <section class="p-lista" aria-label="Reservaciones de hoy">
     <div style="padding: 18px 16px 0"><h2 class="dsp" style="font-size: 24px; line-height: 1.15">Reservaciones de hoy</h2></div>
-    ${pest([["Todas", 0], ["Por llegar", 0], ["En mesa", 0]])}
+    ${pest2([["Todas", 0], ["Por llegar", 0], ["En mesa", 0]])}
     ${vacio2}${pieTel([sinReservaVan, canceladas(" hoy")].filter(Boolean))}
   </section>
 </main></div>`;
@@ -4708,9 +5043,9 @@ ${banda3}
 ${enLinea(cuerpo2, estilos)}
 ${enLinea(navTel("reservas"), FR.css)}
 </div>`;
-  var tel = APROBADA ? null : { css: css5 + cssEst + cssDias, html: armar(DE_HOY ? corta(html5, '<section class="m-banda"') : bandaTel2, DE_HOY ? cuerpoHoy : cuerpoOtro) };
+  var tel = APROBADA ? null : { css: css5 + cssEst + cssDias, html: armar(DE_HOY ? corta(html5, '<section class="m-banda"') : bandaTel3, DE_HOY ? cuerpoHoy : cuerpoOtro) };
   var pc10 = APROBADA ? null : { css: css2 + cssEst + cssDias, html: paginaPc(DE_HOY ? bandaDia("lista") : bandaPc2, DE_HOY ? seccionHoy : seccionOtro) };
-  var estado = APROBADA ? null : DE_HOY ? "vacio" : PASADO ? "pasado" : CERRADO ? "cerrado" : "adelante";
+  var estado2 = APROBADA ? null : DE_HOY ? "vacio" : PASADO ? "pasado" : CERRADO ? "cerrado" : "adelante";
 
   // kit/navegador/dia.mjs
   var hoja4 = (n) => {
@@ -4742,9 +5077,16 @@ ${enLinea(navTel("reservas"), FR.css)}
     "Hibrido-ventas-horas": hayVentas ? paginas4["Hibrido-ventas-horas"].html : null,
     "Hibrido-tel-ventas-horas": hayVentas ? sinMarco["Hibrido-tel-ventas-horas"] : null,
     "Hibrido-ventas-huespedes": hayVentas ? paginas4["Hibrido-ventas-huespedes"].html : null,
-    "Hibrido-tel-ventas-huespedes": hayVentas ? sinMarco["Hibrido-tel-ventas-huespedes"] : null
+    "Hibrido-tel-ventas-huespedes": hayVentas ? sinMarco["Hibrido-tel-ventas-huespedes"] : null,
+    // Reseñas, when the data brings the period's reviews (RESENAS): the list with the review open, the report, and on the
+    // phone the list, the review's sheet and the report (the last without a frame)
+    "Hibrido-resenas": hayResenas ? paginas5["Hibrido-resenas"].html : null,
+    "Hibrido-resenas-dicen": hayResenas ? paginas5["Hibrido-resenas-dicen"].html : null,
+    "Hibrido-tel-resenas": hayResenas ? paginas5["Hibrido-tel-resenas"].html : null,
+    "Hibrido-tel-resena": hayResenas ? paginas5["Hibrido-tel-resena"].html : null,
+    "Hibrido-tel-resenas-dicen": hayResenas ? sinMarco2["Hibrido-tel-resenas-dicen"] : null
   };
-  var otroDia = estado;
+  var otroDia = estado2;
   return __toCommonJS(dia_exports);
 })();
 

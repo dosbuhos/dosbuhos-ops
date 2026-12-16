@@ -2,10 +2,10 @@
 // screen cannot drift from its drawing by being typed again: dia.js builds the pages from the answers of /api/semana,
 // /api/mes and /api/ventas, and adaptar.js turns one into the other. ../publica.mjs copies this file and its neighbours
 // to ../../public/n/, where the Worker serves them.
-// A screen is here once it runs on real data. Today those are the three Reservas pages (Día, Semana, Meses) and, of
-// Ventas, the week with its four reports (the summary, Productos y vino, Horas, Huéspedes); every other screen (the
-// periods of Ventas other than the week, Mensajes, Reseñas, CRM) still opens in the app before the redesign, at antes,
-// with its real data.
+// A screen is here once it runs on real data. Today those are the three Reservas pages (Día, Semana, Meses), of
+// Ventas the week with its four reports (the summary, Productos y vino, Horas, Huéspedes), and Reseñas (the list with
+// the review and its reply, and Qué dicen); every other screen (the periods of Ventas other than the week, Mensajes,
+// CRM) still opens in the app before the redesign, at antes, with its real data.
 // Routes (the hash):
 //   #/reservas[/<date>][/mesas][/r/<confirmation>][/resumen]   the day page
 //   #/reservas/semana[/<date>]                                 two weeks, from the week that holds the date (today's)
@@ -15,6 +15,10 @@
 //   #/ventas/productos[/semana[/<date>]][/piezas][/todos][/vinos]   that week's Productos y vino: the table by pieces,
 //                                                              every product the answer lists, every wine label
 //   #/ventas/horas[/semana[/<date>]], #/ventas/huespedes[/semana[/<date>]]   that week's Horas and Huéspedes
+//   #/resenas[/365|/todo][/porresponder|/respondidas][/f/<filter>][/r/<id>]   the reviews of the last 90 days (or 12
+//                                    months, or all), a tab, a filter (cinco, cuatro, bajas, comentario, nombran) and
+//                                    the review open (on the phone, its sheet)
+//   #/resenas/dicen[/365|/todo]      what they say
 //   #r/..., #v/..., #c/..., #e/...   addresses of the app before the redesign (links already sent): passed on to it
 //   #/marco/<frame>, #/dia/<view>[/<file>]   only on this machine: one reference frame as it is, and the day page built
 //                                            from <file>.json next to this file. What ../comparar opens to compare.
@@ -24,7 +28,7 @@ const AQUI = new URL('.', import.meta.url), ANTES = 'antes', RID = '1258120', EN
 // what a test waits for: the page asked for is on screen
 const listo = () => { document.documentElement.dataset.listo = location.hash; };
 // where each section that is not connected yet lives in the app before the redesign
-const SECCION_ANTES = { mensajes: 'c', resenas: 'e', crm: 'c/30/equipos' };
+const SECCION_ANTES = { mensajes: 'c', crm: 'c/30/equipos' };
 
 // ---- who is asking and the week's answer ----
 const semanas = new Map(); let yo = null;
@@ -229,6 +233,145 @@ async function ventasSemana(resto, calla) {
   }
 }
 
+// ---- Reseñas: the reviews, their replies and what they say ----
+/** The reviews of a period ('90', '365' or 'todo'), kept for a minute. Changing one (a reply, a mark) clears them. */
+const resenasLeidas = new Map();
+async function resenasDe(rango, viejaVale) {
+  const c = resenasLeidas.get(rango); if (c && Date.now() - c.t < 60_000) return c.r;
+  try { const r = await pedir(`api/resenas?r=${rango}`); resenasLeidas.set(rango, { r, t: Date.now() }); return r; }
+  catch (e) { if (viejaVale && c && !e.sesion) return c.r; throw e; }
+}
+const RANGOS_R = ['365', 'todo'], PESTANAS_R = { porresponder: 'Por responder', respondidas: 'Respondidas' }, PESTANA_DE = { 'Todas': '', 'Por responder': 'porresponder', 'Respondidas': 'respondidas' };
+const FILTRO_DE = { '5 estrellas': 'cinco', '4 estrellas': 'cuatro', '3 o menos': 'bajas', 'Con comentario': 'comentario', 'Nombran a alguien': 'nombran' };
+/** The address of a Reseñas page: what is on screen, with what `c` changes. */
+const rutaResenas = (c = {}) => { const e = { rango: estado.rango || '90', dicen: !!estado.dicen, pestana: estado.pestana || '', filtro: estado.filtro || '', sel: estado.selDicha || '', ...c };
+  if (e.dicen) return `#/resenas/dicen${e.rango === '90' ? '' : `/${e.rango}`}`;
+  return `#/resenas${e.rango === '90' ? '' : `/${e.rango}`}${e.pestana ? `/${e.pestana}` : ''}${e.filtro ? `/f/${e.filtro}` : ''}${e.sel ? `/r/${encodeURIComponent(e.sel)}` : ''}`; };
+async function resenas(resto, calla) {
+  let rango = '90', dicen = false, pestana = '', filtro = '', sel = '', mal = false;
+  for (let i = 0; i < resto.length; i++) { const x = resto[i];
+    if (RANGOS_R.includes(x) || x === '90') rango = x; else if (x === 'dicen' && i === 0) dicen = true; else if (PESTANAS_R[x]) pestana = x;
+    else if (x === 'f' && resto[i + 1]) filtro = resto[++i]; else if (x === 'r' && resto[i + 1]) sel = resto[++i]; else mal = true; }
+  const pedido = location.hash, quieto = calla && estado.tipo === 'resenas';
+  if (mal || (filtro && !(await import('./adaptar.js')).FILTROS_RESENAS.includes(filtro))) { location.replace('#/resenas'); return; }
+  if (!app.firstChild) fuera('Pulso', '<span>Cargando las reseñas…</span>');
+  let r, actual, partes;
+  try { [r, actual, ...partes] = await Promise.all([resenasDe(rango, quieto), semana(null, quieto), import('./dia.js'), import('./adaptar.js')]); }
+  catch (e) { if (location.hash !== pedido) return; noCargo(e, 'las reseñas', `${ANTES}#e`); return; }
+  if (location.hash !== pedido) return;
+  const [{ construir }, { adaptar, adaptarResenas }] = partes, t = tel.matches;
+  // the review open: the one in the address; on the computer, with none, the first that waits for a reply (else the first)
+  const ahora = Date.now(), eleg = sel || (t || dicen ? '' : ((r.porResponder || [])[0] || (r.resenas || [])[0] || {}).id || '');
+  try {
+    const datos = { ...adaptar(actual, { fecha: actual.hoy, ahora }), ...adaptarResenas(r, { ahora, sel: eleg, pestana: PESTANAS_R[pestana] || 'Todas', filtro }) };
+    if (sel && !datos.RESENAS.sel) { location.replace(rutaResenas({ rango, dicen, pestana, filtro, sel: '' })); return; }   // a review no longer listed
+    const p = construir(datos), marco = dicen ? (t ? 'Hibrido-tel-resenas-dicen' : 'Hibrido-resenas-dicen') : t ? (sel ? 'Hibrido-tel-resena' : 'Hibrido-tel-resenas') : 'Hibrido-resenas';
+    estado = { tipo: 'resenas', r, rango, dicen, pestana, filtro, sel: datos.RESENAS.sel ? datos.RESENAS.sel.id : '', selDicha: sel, ficha: datos.RESENAS.sel || null, hoy: actual.hoy, t: ahora };
+    // the list is the same page whichever review is open, so it keeps where it was scrolled; a sheet is a page of its own
+    poner('resenas', marco.replace('Hibrido-', ''), p.vistas[marco], `resenas ${rango} ${dicen} ${pestana} ${filtro}${t && sel ? ` ${sel}` : ''}`);
+    arreglarResenas();
+  } catch (e) {
+    console.error('Pulso: las reseñas no se pudieron pintar', e);
+    fuera('Esta página no se pudo mostrar', `<span>Las reseñas están en la versión anterior.</span><span><a href="${ANTES}#e" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
+  }
+}
+const quitar = (xs) => { for (const x of xs) if (x) x.remove(); };
+/** What the drawing has that the data does not run yet comes off; what it has that the data runs is wired. */
+function arreglarResenas() {
+  // search is not connected: a control that does nothing is not offered
+  quitar(app.querySelectorAll('[role="search"]'));
+  const buscar = app.querySelector('button[aria-label="Buscar en las reseñas"]'); if (buscar && buscar.parentElement) quitar([buscar.parentElement.parentElement]);
+  // the active filter is pressed
+  for (const b of app.querySelectorAll('[role="group"][aria-label="Filtrar las reseñas"] button')) { const k = FILTRO_DE[(b.firstElementChild ? b.querySelector('span:not([style])') || b.firstElementChild : b).textContent.trim()] || FILTRO_DE[b.textContent.replace(/\s*\d+$/, '').trim()];
+    b.setAttribute('aria-pressed', String(k === estado.filtro)); if (k === estado.filtro) { b.style.background = '#1c1a18'; b.style.color = '#f6f4ee'; b.style.borderColor = '#1c1a18'; } }
+  // the period: the device's own list over the arrow next to the title
+  // (a select next to the arrow and laid over it: a button cannot hold one)
+  for (const b of app.querySelectorAll('button[aria-label^="Elegir otro periodo"]')) {
+    const s = document.createElement('select'), padre = b.parentElement; s.setAttribute('aria-label', 'Periodo de las reseñas');
+    s.innerHTML = [['90', 'Últimos 90 días'], ['365', 'Últimos 12 meses'], ['todo', 'Todas las reseñas']].map(([v, t]) => `<option value="${v}"${v === estado.rango ? ' selected' : ''}>${t}</option>`).join('');
+    if (getComputedStyle(padre).position === 'static') padre.style.position = 'relative';
+    s.style.cssText = `position: absolute; left: ${b.offsetLeft}px; top: ${b.offsetTop}px; width: ${b.offsetWidth}px; height: ${b.offsetHeight}px; opacity: 0; cursor: pointer; font-size: 16px; border: 0`;
+    b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); padre.append(s); s.addEventListener('change', () => ir(rutaResenas({ rango: s.value, sel: '' })));
+  }
+  // the reply: written in place, kept by itself
+  const area = areaRespuesta();
+  if (area) { area.contentEditable = 'plaintext-only'; if (area.contentEditable !== 'plaintext-only') area.contentEditable = 'true';
+    area.setAttribute('role', 'textbox'); area.setAttribute('aria-multiline', 'true'); area.setAttribute('aria-label', 'Respuesta'); area.spellcheck = true;
+    area.dataset.ph = estado.ficha && estado.ficha.texto ? 'Escribe la respuesta' : 'Un gracias corto basta'; if (!area.textContent.trim()) { area.textContent = ''; area.dataset.vacia = '1'; } }
+  if (!document.getElementById('estilo-r')) { const st = document.createElement('style'); st.id = 'estilo-r';
+    st.textContent = '[data-vacia]:empty::before { content: attr(data-ph); color: #8a8378; } [role="textbox"][contenteditable]:focus { outline: 2px solid #0a6f7c; outline-offset: 1px; }'; document.head.append(st); }
+}
+/** The reply's box: the block right above the row with the main button of the card. */
+function areaRespuesta() {
+  const b = [...app.querySelectorAll('aside[aria-label^="Reseña"] button, section[role="dialog"] button')].find((x) => /^(Publicar en Google|Copiar y abrir Google)$/.test(x.textContent.trim()));
+  return b && b.parentElement ? b.parentElement.previousElementSibling : null;
+}
+const textoRespuesta = () => { const a = areaRespuesta(); return a ? a.innerText.replace(/ /g, ' ').trim() : ''; };
+/** A change to a review: sent, then the reviews read again and the page painted with them. */
+async function cambiarResena(ruta, cuerpo, { boton, ocupado, despues } = {}) {
+  const antes = boton ? boton.textContent : '';
+  if (boton) { boton.disabled = true; if (ocupado) boton.textContent = ocupado; }
+  try {
+    const res = await fetch(new URL(`api/${ruta}`, document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(cuerpo) });
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 401) throw Object.assign(new Error('sin sesión'), { sesion: true });
+    if (!res.ok) throw new Error(j.error || `No se pudo (${res.status})`);
+    resenasLeidas.clear(); if (despues) despues(j); else pintar(); return j;
+  } catch (e) {
+    if (boton) { boton.disabled = false; boton.textContent = antes; }
+    avisoResena(e.sesion ? 'Tu sesión terminó. Vuelve a entrar.' : String(e.message || e)); return null;
+  }
+}
+// a short line at the bottom of the screen: what happened, or what went wrong
+function avisoResena(t) {
+  let a = document.getElementById('aviso-r'); if (!a) { a = document.createElement('div'); a.id = 'aviso-r'; a.setAttribute('role', 'status');
+    a.style.cssText = 'position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: min(520px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 10px; background: #1c1a18; color: #f6f4ee; font: 600 15px/1.35 Archivo, system-ui, sans-serif; box-shadow: 0 6px 24px rgba(0,0,0,.22); z-index: 50'; document.body.append(a); }
+  a.textContent = t; a.hidden = false; clearTimeout(a._t); a._t = setTimeout(() => { a.hidden = true; }, 4200);
+}
+// the reply is kept a moment after the last key
+let guardaRespuesta = null;
+app.addEventListener('input', (e) => {
+  if (estado.tipo !== 'resenas' || !estado.ficha) return; const a = areaRespuesta(); if (!a || !a.contains(e.target)) return;
+  delete a.dataset.vacia; clearTimeout(guardaRespuesta); const id = estado.ficha.id;
+  const nota = [...app.querySelectorAll('aside[aria-label^="Reseña"] span, section[role="dialog"] span')].find((x) => /^(Se guarda sola|Guardando…|Guardada)$/.test(x.textContent.trim()));
+  if (nota) nota.textContent = 'Guardando…';
+  guardaRespuesta = setTimeout(async () => { const texto = textoRespuesta();
+    const res = await fetch(new URL('api/resena/estado', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, borrador: texto }) }).catch(() => null);
+    if (nota) nota.textContent = res && res.ok ? 'Guardada' : 'Se guarda sola'; if (res && res.ok) { estado.ficha.borrador = texto; for (const c of resenasLeidas.values()) for (const x of [...(c.r.porResponder || []), ...(c.r.resenas || [])]) if (x.id === id) x.borrador = texto; }
+    else avisoResena('No se pudo guardar la respuesta. Revisa la conexión.'); }, 900);
+});
+function tocarResenas(e) {
+  const a = e.target.closest('a[href^="#"], button'), fila = e.target.closest('[data-id]');
+  if (!a && !fila) return;
+  if (a && a.localName === 'a') e.preventDefault();
+  if (e.target.closest('select')) return;
+  const href = a && a.localName === 'a' ? a.getAttribute('href') : '', nav = a && a.closest('nav'), deNav = nav ? nav.getAttribute('aria-label') : '';
+  const texto = a ? a.textContent.replace(/\s+/g, ' ').trim() : '', sinN = texto.replace(/\s*\d+$/, ''), rotulo = (a && a.getAttribute('aria-label')) || '', S = estado.ficha;
+  if (deNav === 'Secciones') { const s = href.slice(1); if (['reservas', 'ventas', 'resenas'].includes(s)) ir(`#/${s}`); else if (SECCION_ANTES[s]) location.href = `${ANTES}#${SECCION_ANTES[s]}`; return; }
+  // Qué dicen and Todas: tabs on the computer, the control at the top on the phone
+  if (a && (deNav === 'Vistas' || a.closest('[role="group"][aria-label="Qué ver"]')) && ['Qué dicen', 'Todas'].includes(sinN)) { ir(rutaResenas({ dicen: sinN === 'Qué dicen', sel: '', pestana: '', filtro: '' })); return; }
+  // the tabs of the list and "Ver las N respondidas"
+  if (a && (deNav === 'Estado' || deNav === 'Respuesta')) { ir(rutaResenas({ pestana: PESTANA_DE[sinN] ?? '', sel: '' })); return; }
+  if (a && /^Ver las (otras )?\d+ respondidas$/.test(texto)) { ir(rutaResenas({ pestana: 'respondidas', sel: '' })); return; }
+  // a filter: pressed again, it lets go
+  if (a && a.closest('[role="group"][aria-label="Filtrar las reseñas"]')) { const k = FILTRO_DE[sinN]; ir(rutaResenas({ filtro: k && k !== estado.filtro ? k : '', sel: '' })); return; }
+  if (rotulo === 'Cerrar') { ir(rutaResenas({ sel: '' })); return; }
+  // the card's actions
+  if (S && a && a.localName === 'button') {
+    if (texto === 'Publicar en Google') { const t = textoRespuesta(); if (t.length < 2) { avisoResena('Escribe la respuesta antes de publicarla.'); return; }
+      cambiarResena('resena/publicar', { id: S.id, texto: t }, { boton: a, ocupado: 'Publicando…', despues: () => { avisoResena('Respuesta publicada en Google.'); pintar(); } }); return; }
+    if (texto === 'Copiar y abrir Google') { const t = textoRespuesta();
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => avisoResena('Respuesta copiada. Pégala en Google y luego marca "Ya la respondí".'), () => avisoResena('No se pudo copiar; selecciona el texto y cópialo.'));
+      const g = ((estado.r.fuentes || []).find((f) => f.fuente === 'google') || {}).liga; window.open(g || 'https://business.google.com/reviews', '_blank', 'noopener'); return; }
+    if (texto === 'Ya la respondí') { cambiarResena('resena/estado', { id: S.id, estado: 'respondida' }, { boton: a, ocupado: 'Guardando…' }); return; }
+    if (texto === 'Otra versión' || texto === 'Escribir con Claude') { cambiarResena('resena/borrador', { id: S.id }, { boton: a, ocupado: 'Escribiendo…', despues: () => pintar() }); return; }
+  }
+  if (S && href === '#ignorar') { cambiarResena('resena/estado', { id: S.id, estado: 'ignorar' }); return; }
+  if (S && href === '#pendiente') { cambiarResena('resena/estado', { id: S.id, estado: '' }); return; }
+  // a review of the list: on the computer it opens on the right, on the phone in its sheet
+  if (fila && fila.dataset.id && !(a && a.localName === 'button')) { if (tel.matches) guardado.set(ultima, scrollY); ir(rutaResenas({ sel: fila.dataset.id })); }
+}
+
 async function pintar(calla) {
   // a newer version of the app has been published (see the end of this file): load it, at this same address. When the
   // page is only reading again by itself, not while someone is partway down it.
@@ -238,13 +381,14 @@ async function pintar(calla) {
   if (EN_CASA) {
     const deDatos = /^#\/dia\/([^/]+)(?:\/([\w-]+))?$/.exec(h);
     if (deDatos) { const [{ construir }, datos] = await Promise.all([import('./dia.js'), fetch(new URL(`${deDatos[2] || 'muestra-datos'}.json`, AQUI)).then((r) => r.json())]), p = construir(datos), v = deDatos[1];
-      estado = { tipo: 'prueba' }; document.body.className = `s-${/ventas/.test(v) ? 'ventas' : 'reservas'} v-${v.startsWith('Dia-') ? `Dia-${v === 'Dia-tel' ? 'tel-' : ''}${p.otroDia}` : v.replace('Hibrido-', '')}`; app.innerHTML = p.vistas[v]; listo(); return; }
+      estado = { tipo: 'prueba' }; document.body.className = `s-${/ventas/.test(v) ? 'ventas' : /resena/.test(v) ? 'resenas' : 'reservas'} v-${v.startsWith('Dia-') ? `Dia-${v === 'Dia-tel' ? 'tel-' : ''}${p.otroDia}` : v.replace('Hibrido-', '')}`; app.innerHTML = p.vistas[v]; listo(); return; }
     const deMarco = /^#\/marco\/(.+)$/.exec(h);
     if (deMarco) { const { marcos } = await import('./muestra.js'), m = marcos[deMarco[1]]; if (!m) { fuera('Pulso', `<span>No existe el marco ${deMarco[1].replace(/[<&]/g, '')}.</span>`); return; }
       estado = { tipo: 'prueba' }; document.body.className = `s-${m.seccion} v-${deMarco[1].replace('Hibrido-', '')}`; app.innerHTML = m.html; listo(); return; }
   }
   const partes = h.replace(/^#\/?/, '').split('/').filter(Boolean), sec = partes[0] || 'reservas';
   if (sec === 'ventas') return ventasSemana(partes.slice(1), calla === true);
+  if (sec === 'resenas') return resenas(partes.slice(1), calla === true);
   if (sec !== 'reservas') { if (SECCION_ANTES[sec]) location.replace(`${ANTES}#${SECCION_ANTES[sec]}`); else location.replace('#/reservas'); return; }
   return partes[1] === 'semana' ? dosSemanas(partes.slice(2), calla === true) : partes[1] === 'meses' ? unMes(partes.slice(2), calla === true) : dia(partes.slice(1), calla === true);
 }
@@ -278,8 +422,9 @@ function elegirFecha() {
 
 app.addEventListener('click', (e) => {
   if (estado.tipo === 'prueba') return;                         // a frame opened to be compared is left as drawn
-  if (e.target.closest('[data-reintentar]')) { e.preventDefault(); semanas.clear(); mesesLeidos.clear(); ventasLeidas.clear(); pintar(); return; }
+  if (e.target.closest('[data-reintentar]')) { e.preventDefault(); semanas.clear(); mesesLeidos.clear(); ventasLeidas.clear(); resenasLeidas.clear(); pintar(); return; }
   if (e.target.closest('[data-entrar]')) { e.preventDefault(); location.reload(); return; }   // the Hub answers with its sign-in page
+  if (estado.tipo === 'resenas') { tocarResenas(e); return; }
   const a = e.target.closest('a[href^="#"], button'), fila = e.target.closest('[data-id]'), enDia = estado.tipo === 'dia', enMes = estado.tipo === 'mes', enVentas = estado.tipo === 'ventas';
   const semanaDelMes = enMes ? e.target.closest('[data-fecha]') : null;          // a week's row on the Meses page
   if ((!a && !fila && !semanaDelMes) || (!enDia && !enMes && !enVentas && estado.tipo !== 'semana')) return;
@@ -288,7 +433,7 @@ app.addEventListener('click', (e) => {
   const texto = a ? a.textContent.replace(/\s+/g, ' ').trim().replace(/\s*\d+$/, '') : '', rotulo = (a && a.getAttribute('aria-label')) || '';
   const hoy = enDia ? estado.r.hoy : estado.hoy, enPantalla = enDia ? estado.fecha : hoy;
   // the sections that are not connected yet open in the app before the redesign, with their real data
-  if (deNav === 'Secciones') { const s = href.slice(1); if (s === 'reservas' || s === 'ventas') ir(`#/${s}`); else if (SECCION_ANTES[s]) location.href = `${ANTES}#${SECCION_ANTES[s]}`; return; }
+  if (deNav === 'Secciones') { const s = href.slice(1); if (s === 'reservas' || s === 'ventas' || s === 'resenas') ir(`#/${s}`); else if (SECCION_ANTES[s]) location.href = `${ANTES}#${SECCION_ANTES[s]}`; return; }
   // Día, Semana, Meses: tabs on the computer, the segmented control at the top on the phone. Each opens on what is on
   // screen: the week or the month of the day shown, the first week of a month that is not this one.
   if (a && ['Día', 'Semana', 'Meses'].includes(texto) && (deNav === 'Vistas' || /(^|[\s-])seg-mb(\s|$)/.test(a.className))) {

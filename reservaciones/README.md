@@ -70,13 +70,25 @@ live app, so the new app replaced the old one that night. What a screen shows is
   booking (people, as Reservas counts them, tour visitors included), day by day, the guests who spent the most in
   the last 90 days, and the bookings that did not come. The phone's two pages have no frame; they are the computer's
   pages in one column. Owners only, as all of Ventas.
+- **Connected to live data: Reseñas** (16 Dec 2026), for everyone. `#/resenas[/365|/todo][/porresponder|/respondidas]
+  [/f/<filtro>][/r/<id>]` is the list (the reviews of the period and the ones still to answer, newest first, with
+  the tabs Todas, Por responder and Respondidas and the filters 5 estrellas, 4, 3 o menos, Con comentario, Nombran al
+  equipo), the selected review on the right on the computer or as a sheet on the phone; `#/resenas/dicen[/365|/todo]`
+  is Qué dicen (ratings, themes, the team, where guests come from, reviews against guests). The period is the phone's
+  own list. A reply is written in the card and saved by itself; "Escribir con Claude" or "Otra versión" asks for a
+  draft, "Publicar en Google" publishes it (owners; others get "Copiar y abrir Google"), "Ya la respondí" and "No
+  requiere respuesta" mark it, "Volver a por responder" undoes that. The search box and the phone's Buscar and Filtrar
+  are taken off until they work. The adapter is `adaptarResenas` in `diseno/app/adaptar.js`.
+- **The phone's section bar stays at the bottom of the screen** (16 Dec 2026, Eric: having to scroll to the end to
+  change section was slow). The frames draw it at the end of the page; the rules in `diseno/app/index.html` pin it,
+  keep room under the page for it, lift it above the iPhone's home bar and hide it while something is being typed.
 - **Not connected yet: the rest of Ventas** (the periods Día,
   Mes and Año: each opens today's Ventas screen on the same dates, `antes#v/<periodo>/<fecha>`; "Comparar con",
   "Descargar" and the product table's "Buscar producto" and "Filtrar" are taken off the page until they work; so is
   the Pagos tab: Eric had "Formas de pago" taken off
   Ventas on 6 Dec 2026, so today's screen has nothing to open for it, and whether the redesign's Pagos page gets
-  built is his to say), **Por resolver, Mensajes, Reseñas, CRM.** Their links open
-  today's screens, with real data, at `antes#…`. Order to connect them: the rest of Ventas, Reseñas, Mensajes, CRM.
+  built is his to say), **Por resolver, Mensajes, CRM.** Their links open
+  today's screens, with real data, at `antes#…`. Order to connect them: Mensajes, the rest of Ventas, CRM.
   The number on Mensajes in the bar waits for that section: nothing is shown until the app knows it.
 - **`public/antes.html` is the app as it was before the flip**, whole, at `/antes` (its own files, `app.js`, `app.css`,
   `v2.css`, `reservas.js` and the rest, stay at the root of `public/`). Two things changed in it: its logo and its

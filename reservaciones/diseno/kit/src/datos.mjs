@@ -1,7 +1,8 @@
 // The made-up Saturday (19 Dec 2026, 13:40) and the made-up week of sales (7 to 13 Dec 2026) that every mock-up shows.
 // The same rows were loaded into the local databases for the "before" captures. Nobody here is real.
-import { RESERVAS as R0, WALKINS, AHORA as RELOJ, DIA, SEMANA, NORMAL, MESAS, VENTAS } from '../datos-sabado.mjs';
+import { RESERVAS as R0, WALKINS, AHORA as RELOJ, DIA, SEMANA, NORMAL, MESAS, VENTAS, RESENAS } from '../datos-sabado.mjs';
 import { VENTAS_MUESTRA } from '../ventas-muestra.mjs';
+import { RESENAS_MUESTRA } from '../resenas-muestra.mjs';
 import { fecha, SEM_C, dura, MODO } from './dia.mjs';
 
 // What a guest's request is about, by its words: today's rules (SENALES in public/app.js). [key, icon in u/base.mjs, words]
@@ -114,3 +115,10 @@ export const V = deVentas(VS);
 /** The made-up week, always: what the first proposal's pages (ventas-d.mjs and the body of ventas-m.mjs) are drawn
  *  from. They are kept for the canvas and connected to no data, so real figures never reach their typed layouts. */
 export const VM = VENTAS ? deVentas(VENTAS_MUESTRA) : V;
+
+// ---------- Reviews ----------
+// The period's reviews come with the data (RESENAS); with none, the made-up ones stand in and hayResenas says the
+// pages must not be shown. What an answer does not bring is nothing.
+const VACIO_R = { meses: [], resenas: [], conteos: { todas: 0, porResp: 0, resp: 0, porRespBajas: 0, porRespPeor: 0 }, filtros: [], dist: [], temas: [], equipo: [], citas: [], origen: { n: 0, xs: [] }, ocasiones: [], grupos: [], comensales: [], notas: {} };
+export const RS = { ...VACIO_R, ...(RESENAS || RESENAS_MUESTRA) };
+export const hayResenas = !!RESENAS;

@@ -6,7 +6,7 @@ import { calor, quien, mejores, hayHoras } from './v-partes.mjs';
 import { lineas, leyendaLineas, categorias, top, vino, suben, ORDENADOS, PRODUCTOS, PRODUCTOS_VISTOS, notaProductos, VINOS_VISTOS, masVinos, vinoTotal, verTodos } from './v-partes.mjs';
 import { cssV, V, titular, kpisTel, tendencia, leyendaTendencia, diasTel, leyendaDias, puente, DICE, DEFS, miniLineas, miniHoras, miniQuien, miniPagos, LINEAS_P, PAGOS } from './v-partes.mjs';
 
-const cssTel = (T, w) => cssBase(T) + cssCromo(T) + cssV(T) + `
+export const cssTel = (T, w) => cssBase(T) + cssCromo(T) + cssV(T) + `
 .tel { width: ${w}px; }
 .p-cab { padding: 14px 16px 20px; display: flex; flex-direction: column; gap: 16px; }
 .p-per { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 0 -10px; }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { propia, growth, historia } from './d1.js';
+import { propia, growth, historia, cuenta } from './d1.js';
 import { fechaRelativa, importar, analizarPendientes, reporte, marcar, quienEs, leerAnalisis, tokenImportar, tokenValido } from '../src/resenas.js';
 
 const AHORA = Date.parse('2026-12-06T02:00:00Z'), DIA = 86_400_000;
@@ -47,6 +47,7 @@ test('import, read, report: themes, staff, origin, the reply queue and the draft
   assert.equal(rep.muestra, false);
   assert.deepEqual([rep.resumen.promedioGoogle, rep.resumen.totalGoogle, rep.resumen.n, rep.resumen.promedio, rep.resumen.porResponder, rep.resumen.alertas], [4.6, 513, 3, 3.67, 2, 1]);
   assert.deepEqual(rep.temas.map((t) => [t.tema, t.menciones, t.pctPos]), [['vino', 1, 100], ['servicio', 1, 100], ['espera', 1, 0]]);
+  assert.ok(rep.porMes.every((m) => m.altas + m.bajas === m.n)); assert.equal(rep.porMes.reduce((x, m) => x + m.bajas, 0), 1);   // the bar's two parts
   assert.deepEqual(rep.personal.map((p) => [p.nombre, p.menciones, p.pos, p.conocido]), [['Jessica', 1, 1, true]]);
   assert.deepEqual(rep.quienes.paises, [{ k: 'México', n: 1 }]); assert.deepEqual(rep.quienes.ocasiones, [{ k: 'cumpleanos', n: 1 }]);
   assert.deepEqual(rep.porResponder.map((x) => [x.id, x.prioridad]), [['g:b', 'alta'], ['g:c', 'baja']]);
@@ -90,6 +91,15 @@ test('reviews next to the restaurant\'s guests per month', async () => {
   const rep = await reporte({ DB: d1, GROWTH: G.d1 }, '365', AHORA);
   const oct = rep.comensales.find((x) => x.mes === '2026-10');
   assert.deepEqual([oct.resenas, oct.comensales, oct.porMil], [1, 500, 2]);
+});
+
+test('a month whose guests Parrot did not count yet has no rate', async () => {
+  const { d1 } = propia(), G = growth();
+  cuenta(G.db, { fecha: '2026-09-20', comensales: 3 }); cuenta(G.db, { fecha: '2026-11-21', comensales: 4 });
+  await importar({ DB: d1 }, lote([r('m', 5, '', '80 days ago'), r('n', 4, '', '2 weeks ago')]), AHORA);
+  const rep = await reporte({ DB: d1, GROWTH: G.d1 }, '365', AHORA), mes = (m) => rep.comensales.find((x) => x.mes === m);
+  assert.deepEqual([mes('2026-09').comensales, mes('2026-09').porMil], [null, null]);                // before COMENSALES_DESDE
+  assert.deepEqual([mes('2026-11').comensales, mes('2026-11').porMil], [4, 250]);
 });
 
 test('sample data is shown only while there are no real reviews', async () => {

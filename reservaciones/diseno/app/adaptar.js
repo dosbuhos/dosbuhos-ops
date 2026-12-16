@@ -253,3 +253,103 @@ export function adaptarVentas(r, antes = null, { ahora = Date.now(), orden = '',
     clientes: (r.vip || []).map((c) => [c.nombre, c.visitas, pesosDe(c.neto), c.ultima ? `${Number(c.ultima.slice(8))} ${MES_CORTO[Number(c.ultima.slice(5, 7)) - 1]}` : '']), clientesDias: r.vip && r.vip.length ? 90 : undefined,
   }) };
 }
+
+// ---------- Reseñas: GET /api/resenas (src/resenas.js reporte) into RESENAS (kit/resenas-muestra.mjs names each piece) ----------
+const TEMA_TXT = { comida: 'Comida', vino: 'Vino', servicio: 'Servicio', visita: 'Visita y cata', lugar: 'El lugar', ambiente: 'Ambiente', precio: 'Precio', espera: 'Tiempos de espera', organizacion: 'Reservas y organización', eventos: 'Eventos', instalaciones: 'Instalaciones' };
+// a theme as "las bajas hablan de …" names it
+const TEMA_DE = { comida: 'comida', vino: 'vino', servicio: 'servicio', visita: 'la visita', lugar: 'el lugar', ambiente: 'ambiente', precio: 'precios', espera: 'espera', organizacion: 'organización', eventos: 'eventos', instalaciones: 'instalaciones' };
+const OCASION_TXT = { cumpleanos: 'Cumpleaños', aniversario: 'Aniversario', despedida: 'Despedida', boda: 'Boda', luna_de_miel: 'Luna de miel', negocios: 'Negocios', celebracion: 'Celebración', paseo: 'Paseo' };
+const GRUPO_TXT = { pareja: 'En pareja', familia: 'En familia', amigos: 'Con amigos', grupo: 'En grupo', solo: 'Solos', ninos: 'Con niños' };
+const FUENTE_TXT = { google: 'Google', tripadvisor: 'TripAdvisor', opentable: 'OpenTable' };
+const SEM_CORTO = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], SEM_LARGO = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const DIA_MS = 86_400_000;
+// days between two moments on the winery's calendar (a review of last night is "ayer" this morning)
+const diasDe = (ms, ahora) => Math.round((Date.UTC(local(ahora).getUTCFullYear(), local(ahora).getUTCMonth(), local(ahora).getUTCDate()) - Date.UTC(local(ms).getUTCFullYear(), local(ms).getUTCMonth(), local(ms).getUTCDate())) / DIA_MS);
+/** "hoy", "ayer", "hace 3 días", "hace 1 semana", "hace 5 meses", "hace 2 años". */
+export const haceCuanto = (ms, ahora) => { const d = diasDe(ms, ahora); if (d <= 0) return 'hoy'; if (d === 1) return 'ayer'; if (d < 7) return `hace ${d} días`;
+  if (d < 30) { const s = Math.floor(d / 7); return `hace ${s} ${s === 1 ? 'semana' : 'semanas'}`; } if (d < 365) { const m = Math.max(1, Math.floor(d / 30.4)); return `hace ${m} ${m === 1 ? 'mes' : 'meses'}`; }
+  const a = Math.floor(d / 365); return `hace ${a} ${a === 1 ? 'año' : 'años'}`; };
+/** The list's date: "Mié 16" in the last ten days, "5 dic" before, "5 dic 2025" in another year. */
+const fechaLista = (ms, ahora) => { const f = local(ms), d = diasDe(ms, ahora); if (d < 10) return `${SEM_CORTO[f.getUTCDay()]} ${f.getUTCDate()}`;
+  return `${f.getUTCDate()} ${MES_CORTO[f.getUTCMonth()]}${f.getUTCFullYear() !== local(ahora).getUTCFullYear() ? ` ${f.getUTCFullYear()}` : ''}`; };
+/** When it was answered: "jueves 17" in the last week, "6 de diciembre" before, "6 de diciembre de 2025" in another year. */
+const fechaLarga = (ms, ahora) => { const f = local(ms), d = diasDe(ms, ahora); if (d < 7) return `${SEM_LARGO[f.getUTCDay()]} ${f.getUTCDate()}`;
+  return `${f.getUTCDate()} de ${MES_LARGO[f.getUTCMonth()]}${f.getUTCFullYear() !== local(ahora).getUTCFullYear() ? ` de ${f.getUTCFullYear()}` : ''}`; };
+const May1 = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
+const primerNombre = (t) => String(t || '').trim().split(/\s+/)[0];
+// Google gives star-only raters no usable name ("Visitante 3"): the list says what it is instead of a made-up name
+const soloEstrellas = (x) => !x.texto && (!x.autor || /^Visitante \d+$/.test(x.autor));
+const estadoDe = (x) => (x.respuesta || x.estado === 'respondida' ? 'ok' : x.estado === 'ignorar' ? 'ignorar' : 'falta');
+const origenDe = (x) => (x.origen || x.pais ? `De ${x.origen || x.pais}` : '');
+// who answered and when: "Diana, jueves 17"; a reply found already on Google: "En Google, 6 de diciembre"
+const quienRespondio = (x, ahora) => { const cuando = x.estadoEn || x.respuestaFecha, por = !x.estadoPor || x.estadoPor === 'Google' ? 'En Google' : primerNombre(x.estadoPor);
+  return cuando ? `${por}, ${fechaLarga(cuando, ahora)}` : por; };
+// what Claude sometimes writes where no name was given ("mesero (sin nombre)"): a role is not a person to list
+const noEsNombre = (n) => /^(mesero|mesera|meseros|guia|guía|chef|sommelier|server|waiter|waitress|guide|staff|personal|equipo)\b/i.test(String(n || '').trim());
+const personas = (x) => (x.personal || []).filter((p) => !noEsNombre(p.escrito || p.nombre) && !noEsNombre(p.nombre));
+const FILTROS = { cinco: (x) => x.estrellas === 5, cuatro: (x) => x.estrellas === 4, bajas: (x) => x.estrellas <= 3, comentario: (x) => !!x.texto, nombran: (x) => personas(x).length > 0 };
+export const FILTROS_RESENAS = Object.keys(FILTROS);
+
+/** r: the answer of GET /api/resenas. sel: the review open (its id); pestana: 'Todas', 'Por responder' or 'Respondidas';
+ *  filtro: one of FILTROS_RESENAS. Returns { RESENAS }. */
+export function adaptarResenas(r, { ahora = Date.now(), sel = null, pestana = 'Todas', filtro = '' } = {}) {
+  const rs = r.resumen || {}, periodo = r.resenas || [], cola = r.porResponder || [], f = FILTROS[filtro] || (() => true);
+  // the list: what waits for a reply first (whatever its date), then the period's others, newest first
+  const enCola = new Set(cola.map((x) => x.id)), todas = [...cola, ...periodo.filter((x) => !enCola.has(x.id) && estadoDe(x) !== 'falta')];
+  const fila = (x) => { const st = estadoDe(x), solo = soloEstrellas(x), nombra = [...new Set(personas(x).map((p) => p.nombre))].join(', ');
+    return { id: x.id, dia: fechaLista(x.fecha, ahora), hace: haceCuanto(x.fecha, ahora), e: x.estrellas, nombre: solo ? 'Solo calificación' : x.autor || 'Anónimo',
+      quien: May1([origenDe(x), (OCASION_TXT[x.ocasion] || '').toLowerCase(), (GRUPO_TXT[x.grupo] || '').toLowerCase()].filter(Boolean).join(', ')), texto: x.texto || '',
+      tags: (x.temas || []).map((t) => [TEMA_TXT[t.tema] || t.tema, t.tono === 'neg' ? 1 : 0]), nombra, st, d: st === 'falta' ? haceCuanto(x.fecha, ahora) : quienRespondio(x, ahora), solo }; };
+  const vistas = todas.filter(f), falta = vistas.filter((x) => estadoDe(x) === 'falta'), bajas = falta.filter((x) => x.estrellas <= 2);
+  const peores = [...new Set(bajas.map((x) => x.estrellas))].sort();
+  const conteos = { todas: vistas.length, porResp: falta.length, resp: vistas.length - falta.length, porRespBajas: bajas.length,
+    porRespPeor: peores.length === 1 ? `${peores[0]} ${peores[0] === 1 ? 'estrella' : 'estrellas'}` : '1 o 2 estrellas' };
+  // the review open: the one asked for if it is on the list or waiting, else (computer) the first waiting, else none
+  const elegida = todas.find((x) => x.id === sel) || null;
+  const temaNeg = new Map((r.temas || []).map((t) => [t.tema, t.neg]));
+  const enPer = r.rango === 'todo' ? 'en total' : r.rango === '365' ? 'en estos 12 meses' : 'en estos 90 días';
+  const ficha = elegida && (() => { const x = elegida, st = estadoDe(x), dias = diasDe(x.fecha, ahora);
+    const otras = (x.temas || []).filter((t) => t.tono === 'neg' && (temaNeg.get(t.tema) || 0) >= 2).map((t) => `${TEMA_TXT[t.tema]}: ${temaNeg.get(t.tema)} reseñas en contra ${enPer}`);
+    return { id: x.id, dia: fechaLista(x.fecha, ahora), hace: haceCuanto(x.fecha, ahora), fuente: FUENTE_TXT[x.fuente] || 'Google', e: x.estrellas, nombre: soloEstrellas(x) ? 'Solo calificación' : x.autor || 'Anónimo', st,
+      meta: [origenDe(x), GRUPO_TXT[x.grupo], OCASION_TXT[x.ocasion]].filter(Boolean),
+      alerta: st === 'falta' && x.estrellas <= 2 ? `${x.estrellas === 1 ? 'Una estrella' : 'Dos estrellas'} y ${dias <= 1 ? 'un día' : `${dias} días`} sin respuesta. <b>Contéstala hoy.</b>` : '',
+      texto: x.texto || '', tags: [...(x.temas || []).map((t) => [TEMA_TXT[t.tema] || t.tema, t.tono === 'neg' ? 1 : 0]), ...personas(x).map((p) => [p.rol ? `${p.nombre}, ${p.rol.toLowerCase()}` : p.nombre, p.tono === 'neg' ? 1 : 0])],
+      borrador: x.borrador || '', respuesta: x.respuesta || '', respondio: st === 'falta' ? '' : quienRespondio(x, ahora),
+      notas: otras.length ? [['Otras veces que se dijo', `${otras.join('. ')}.`]] : [] }; })();
+  // the band
+  const com = (r.comensales || []).filter((c) => c.comensales), enBanda = r.rango === '90' ? com.slice(-3) : com;
+  const sumR = enBanda.reduce((a, c) => a + c.resenas, 0), sumC = enBanda.reduce((a, c) => a + c.comensales, 0);
+  const meses = (r.porMes || []).map((m) => [MES_CORTO[Number(m.mes.slice(5, 7)) - 1], m.promedio == null ? '' : m.promedio.toFixed(1), m.altas ?? m.n - m.negativas, m.bajas ?? m.negativas]);
+  const anios = new Set((r.porMes || []).map((m) => m.mes.slice(0, 4)));
+  // the Qué dicen page, from the period's reviews
+  const cuenta = (xs) => { const m = new Map(); for (const x of xs) if (x) m.set(x, (m.get(x) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
+  const bajasP = periodo.filter((x) => x.estrellas <= 3);
+  const bajasTemas = cuenta(bajasP.flatMap((x) => (x.temas || []).filter((t) => t.tono === 'neg').map((t) => t.tema))).slice(0, 3).map(([t]) => TEMA_DE[t] || t);
+  const citas = []; for (const t of [...(r.temas || [])].sort((a, b) => b.neg - a.neg).filter((t) => t.neg && t.quejas.length).slice(0, 2)) citas.push([TEMA_TXT[t.tema], t.quejas[0].cita, t.quejas[0].estrellas, 1]);
+  // two against and two for, each theme once
+  for (const t of [...(r.temas || [])].sort((a, b) => b.pos - a.pos).filter((t) => t.pos && t.elogios.length && !citas.some((c) => c[0] === TEMA_TXT[t.tema])).slice(0, 4 - citas.length)) citas.push([TEMA_TXT[t.tema], t.elogios[0].cita, t.elogios[0].estrellas, 0]);
+  const lugar = (x) => (x.pais && x.pais !== 'México' ? x.pais : x.origen || x.pais);
+  const mesActual = fechaHora(ahora).slice(0, 7);
+  return { RESENAS: limpio({
+    rango: r.rango || '90', leido: rs.actualizadoGoogle ? `Google, leído ${haceMin(rs.actualizadoGoogle, ahora)}` : 'Google', pestana, filtro: filtro || undefined,
+    conectado: !!(r.google && r.google.conectada && r.yo && r.yo.gerencia), exactas: !!(r.google && r.google.conectada),
+    google: rs.promedioGoogle == null ? null : Math.round(rs.promedioGoogle * 10) / 10, total: rs.totalGoogle, n: rs.n || 0, prom: rs.promedio, antes: rs.antes ? rs.antes.promedio : null,
+    porMil: sumC ? Math.round((sumR / sumC) * 1000) : null, respPct: rs.respondidas ?? null, porRespTotal: rs.porResponder ?? 0,
+    meses, anio: anios.size === 1 ? [...anios][0] : undefined,
+    resenas: vistas.map(fila), conteos,
+    filtros: [['5 estrellas', periodo.filter(FILTROS.cinco).length], ['4 estrellas', periodo.filter(FILTROS.cuatro).length], ['3 o menos', periodo.filter(FILTROS.bajas).length], ['Con comentario', periodo.filter(FILTROS.comentario).length], ['Nombran a alguien', periodo.filter(FILTROS.nombran).length]],
+    soloCalif: periodo.filter((x) => !x.texto).length,
+    sel: ficha || null,
+    dist: (r.distribucion || []).map((d) => [d.estrellas, d.n]), bajasTemas,
+    temas: (r.temas || []).map((t) => [TEMA_TXT[t.tema] || t.tema, t.pos, t.neg]),
+    equipo: (r.personal || []).filter((p) => !noEsNombre(p.nombre)).slice(0, 10).map((p) => [p.nombre, p.rol || '', p.menciones, p.pos, p.neg, p.estrellas == null ? '–' : p.estrellas.toFixed(1)]),
+    nombran: periodo.filter(FILTROS.nombran).length, citas,
+    origen: { n: periodo.filter((x) => x.pais || x.origen).length, xs: cuenta(periodo.map(lugar)).slice(0, 5) },
+    ocasiones: cuenta(periodo.map((x) => OCASION_TXT[x.ocasion])).slice(0, 5), grupos: cuenta(periodo.map((x) => GRUPO_TXT[x.grupo])).slice(0, 5),
+    comensales: com.slice(-3).map((c) => [`${May1(MES_LARGO[Number(c.mes.slice(5, 7)) - 1])}${c.mes === mesActual ? ', va' : ''}`, c.resenas, c.comensales.toLocaleString('en-US'), c.porMil.toFixed(1)]),
+    notas: {},
+  }) };
+}
+// "hace 40 min", "hace 2 h", "hace 3 días": how long ago a source was read
+const haceMin = (ms, ahora) => { const m = Math.max(0, Math.round((ahora - ms) / 60_000)); if (m < 1) return 'hace un momento'; if (m < 60) return `hace ${m} min`; const h = Math.round(m / 60); if (h < 24) return `hace ${h} h`; return haceCuanto(ms, ahora); };

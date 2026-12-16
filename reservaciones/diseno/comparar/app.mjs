@@ -83,9 +83,11 @@ if (DIA.length) { const pw = await import('playwright').catch(() => import('/opt
     // And only in the sample: the two things its Horas page says that sales by the hour cannot prove (notas).
     const VV = adaptarVentas(ventas[0], ventas[1], { ahora }).VENTAS; VV.vinos = muestra.VENTAS.vinos; delete VV.vinoTotal; delete VV.clientesDias; delete VV.anioSinEventos; delete VV.productosTotal; delete VV.masProductos; delete VV.vinoAparte; delete VV.horaDe; for (const d of VV.dias) delete d.cuentasHora; VV.notas = muestra.VENTAS.notas;
     const e = construir({ ...adaptar(semana, { ahora, seleccion: muestra.SELECCION, seleccionTel: muestra.SELECCION_TEL }), MENSAJES: muestra.MENSAJES, VENTAS: VV }).vistas;
-    for (const k of Object.keys(a)) { const x = a[k], y = VENTAS.includes(k) ? e[k] : MESES.includes(k) ? d[k] : SEMANA.includes(k) ? c[k] : b[k]; if (x === y) continue; if (x == null || y == null) { out[k] = `una de las dos no existe: ${x == null} ${y == null}`; continue; }
+    // The Reseñas pages are left out: their sample carries parts typed by hand (written for the mock-ups) that no answer of
+    // /api/resenas gives back, so resenas-reales.mjs checks them on the real reviews instead.
+    for (const k of Object.keys(a)) { if (/resena/.test(k)) continue; const x = a[k], y = VENTAS.includes(k) ? e[k] : MESES.includes(k) ? d[k] : SEMANA.includes(k) ? c[k] : b[k]; if (x === y) continue; if (x == null || y == null) { out[k] = `una de las dos no existe: ${x == null} ${y == null}`; continue; }
       let i = 0; while (x[i] === y[i]) i++; out[k] = `en ${i}: «${x.slice(Math.max(0, i - 60), i + 60)}» frente a «${y.slice(Math.max(0, i - 60), i + 60)}»`; }
-    return { vistas: Object.keys(a).filter((k) => a[k] != null).length, distintas: out }; }, AHORA_MS);
+    return { vistas: Object.keys(a).filter((k) => a[k] != null && !/resena/.test(k)).length, distintas: out }; }, AHORA_MS);
   await nav2.close(); const igual = !Object.keys(ad.distintas).length;
   console.log(`el adaptador, con la muestra como la contesta /api/semana: ${igual ? `las ${ad.vistas} vistas salen idénticas` : 'DISTINTO ' + JSON.stringify(ad.distintas).slice(0, 1400)}`);
   if (!igual) bien = -1; }

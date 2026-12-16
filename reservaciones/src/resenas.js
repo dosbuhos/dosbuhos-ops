@@ -6,6 +6,7 @@
 //   marcar(env, id, {...})             the team's handling: replied, ignore, a note
 // Reviews are public text. Nothing here looks a reviewer up anywhere else.
 import { secreto } from './chatbase.js';
+import { COMENSALES_DESDE } from './ventas.js';
 
 const DIA = 86_400_000;
 export const TEMAS_R = ['comida', 'vino', 'servicio', 'visita', 'lugar', 'ambiente', 'precio', 'espera', 'organizacion', 'eventos', 'instalaciones'];
@@ -226,21 +227,26 @@ export async function reporte(env, rango, ahora) {
 
   // Rating over time: the last 12 months month by month; before that, year by year (Google's dates get coarser).
   const meses = []; for (let k = 11; k >= 0; k--) { const d = new Date(ahora - 6 * 3_600_000); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - k); meses.push(d.toISOString().slice(0, 7)); }
-  const porMes = meses.map((m) => { const xs = base.filter((r) => mesDe(r.fecha) === m); return { mes: m, n: xs.length, promedio: promedio(xs.map((r) => r.estrellas)), negativas: xs.filter((r) => r.estrellas <= 2).length }; });
+  // altas (4 and 5 stars) and bajas (1 to 3) are the two parts of each month's bar on the screen
+  const porMes = meses.map((m) => { const xs = base.filter((r) => mesDe(r.fecha) === m); return { mes: m, n: xs.length, promedio: promedio(xs.map((r) => r.estrellas)), negativas: xs.filter((r) => r.estrellas <= 2).length, altas: xs.filter((r) => r.estrellas >= 4).length, bajas: xs.filter((r) => r.estrellas <= 3).length }; });
   const anios = [...new Set(base.map((r) => mesDe(r.fecha).slice(0, 4)))].sort();
   const porAnio = anios.map((a) => { const xs = base.filter((r) => mesDe(r.fecha).startsWith(a)); return { anio: a, n: xs.length, promedio: promedio(xs.map((r) => r.estrellas)) }; });
 
   // Next to the restaurant's guests: reviews per 1,000 guests, month by month (from the point of sale in the growth database).
+  // Parrot's guest counts are trusted from COMENSALES_DESDE on (src/ventas.js): a month after Parrot began and before
+  // then has no guest count, so it shows no rate rather than a rate several times too high.
   let comensales = [];
   if (env.GROWTH) {
     const ini = `${meses[0]}-01`;
-    const [h, p] = await Promise.all([
+    const [h, p, p0] = await Promise.all([
       env.GROWTH.prepare("SELECT substr(local_date,1,7) AS m, SUM(guests) AS g, SUM(net_minor) AS v FROM pos_daily_history WHERE local_date >= ? GROUP BY m").bind(ini).all().catch(() => ({ results: [] })),
       env.GROWTH.prepare("SELECT substr(local_date,1,7) AS m, SUM(CASE WHEN order_type='DINE_IN' THEN customers ELSE 0 END) AS g, SUM(total_minor - taxes_minor) AS v FROM pos_orders WHERE status='FINISHED' AND local_date >= ? GROUP BY m").bind(ini).all().catch(() => ({ results: [] })),
+      env.GROWTH.prepare("SELECT MIN(local_date) AS d FROM pos_orders WHERE status='FINISHED'").first().catch(() => null),
     ]);
-    const g = new Map(), v = new Map();
+    const g = new Map(), v = new Map(), parrot0 = p0 && p0.d ? p0.d.slice(0, 7) : null;
+    const fiable = (m) => !parrot0 || m < parrot0 || m >= COMENSALES_DESDE.slice(0, 7);
     for (const x of [...(h.results || []), ...(p.results || [])]) { g.set(x.m, (g.get(x.m) || 0) + (Number(x.g) || 0)); v.set(x.m, (v.get(x.m) || 0) + (Number(x.v) || 0)); }
-    comensales = porMes.map((x) => ({ mes: x.mes, resenas: x.n, comensales: g.get(x.mes) || null, venta: v.get(x.mes) || null, porMil: g.get(x.mes) ? Math.round((x.n / g.get(x.mes)) * 10000) / 10 : null }));
+    comensales = porMes.map((x) => { const n = fiable(x.mes) ? g.get(x.mes) || null : null; return { mes: x.mes, resenas: x.n, comensales: n, venta: v.get(x.mes) || null, porMil: n ? Math.round((x.n / n) * 10000) / 10 : null }; });
   }
 
   // The queue: reviews without a reply, worst first; and every review for browsing.

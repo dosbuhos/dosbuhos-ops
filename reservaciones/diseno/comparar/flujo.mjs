@@ -8,6 +8,8 @@ import { servir, DISENO } from './servir.mjs';
 import { semanasReales, enElMomento, momento } from './dias-reales.mjs';
 import { mesReal, enOtroDia } from './mes-real.mjs';
 import { ventaReal, enCurso } from './ven-real.mjs';
+import { envReal, resenasDe, LEIDO } from './res-real.mjs';
+import { marcar } from '../../src/resenas.js';
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 
 const semanas = semanasReales();
@@ -38,7 +40,20 @@ const apiVentas = (u) => { if (rol !== 'duena') return { __status: 403 };
   if (d < '2026-11-30') return con({ periodo: 'semana', desde: d, hasta: masDias(d, 6), corte: masDias(d, 6), anterior: masDias(d, -7), siguiente: masDias(d, 7), atras: 7, enCurso: false, parrotDesde: '2026-11-30', conParrot: false,
     total: { neto: 15734260, conIva: 18251750, cuentas: 142, comensales: null, sinConteo: 5, ticketComensal: null, ticketCuenta: 110805, descuentos: 0, sinCobro: null, propinas: null, eventos: 0 }, vs: { anterior: null, anio: null, comensales: null }, serie: [], tendencia: [], horas: [], lineas: [], productos: [], productosTotal: 0, pagos: [], reservas: [], sinReserva: null, abiertas: null });
   return null; };
-const api = (u) => { if (!['/api/semana', '/api/mes', '/api/ventas'].includes(u.pathname)) return null;
+// /api/resenas and the changes to a review: the real reviews (res-real.mjs) in a database of the test's own, changed by
+// the Worker's own marcar(); a new draft is a set text, publishing is what the Worker does when Google says yes.
+let envR = null;
+const BORRADOR_NUEVO = 'Gracias por venir y por sus estrellas. Los esperamos pronto en Dos Búhos.';
+const apiResenas = async (u, { metodo, cuerpo }) => { if (!envR) envR = envReal();
+  if (u.pathname === '/api/resenas') return { ...(await resenasDe(envR, u.searchParams.get('r') || '365', reloj)), yo: YO[rol] };
+  if (metodo !== 'POST') return null;
+  if (u.pathname === '/api/resena/estado') return (await marcar(envR, String(cuerpo.id), { estado: typeof cuerpo.estado === 'string' ? cuerpo.estado : null, nota: null, borrador: typeof cuerpo.borrador === 'string' ? cuerpo.borrador : null, quien: 'Prueba Uno' }, reloj)) ? { ok: true } : { __status: 400 };
+  if (u.pathname === '/api/resena/borrador') { await marcar(envR, String(cuerpo.id), { borrador: BORRADOR_NUEVO }, reloj); return { ok: true, borrador: BORRADOR_NUEVO }; }
+  if (u.pathname === '/api/resena/publicar') { if (!YO[rol].gerencia) return { __status: 403 };
+    envR.db.prepare("UPDATE resenas SET respuesta=?, respuesta_fecha=?, estado='respondida', estado_por='Prueba Uno', estado_en=? WHERE id=?").run(String(cuerpo.texto), reloj, reloj, String(cuerpo.id)); return { ok: true }; }
+  return null; };
+const api = (u, pedido = {}) => { if (/^\/api\/resenas?(\/|$)/.test(u.pathname)) return falla === 'red' ? null : apiResenas(u, pedido);
+  if (!['/api/semana', '/api/mes', '/api/ventas'].includes(u.pathname)) return null;
   if (falla === 'sesion') return { __html: '<!doctype html><title>Entrar</title><p>Entrar con Google</p>' }; if (falla === 'red') return null;
   if (u.pathname === '/api/mes') return apiMes(u); if (u.pathname === '/api/ventas') return apiVentas(u);
   const hoy = diaDe(reloj), d = u.searchParams.get('d') || hoy, s = semanas.find((x) => x.dias.some((y) => y.fecha === d)); if (!s) return rellena ? { ...semanaVacia(d, hoy), yo: YO[rol] } : null;
@@ -85,7 +100,8 @@ const tocar = (p, sel, texto) => p.evaluate(([s, t]) => { const e = [...document
   await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Ventas'); await v.espera('#/ventas/semana/2026-12-07'); s = await v.lee(); ok(s.clase === 's-ventas v-ventas' && /7 al 13 de diciembre/.test(s.h1), `A7 Ventas abre la página nueva, en la última semana con ventas: ${s.clase} | ${s.h1}`);
   await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reservas'); await v.espera('#/reservas'); await v.p.evaluate(() => { location.hash = ''; }); await v.espera('');
   let x = await v.sale(() => tocar(v.p, 'nav[aria-label="Secciones"] a', 'Mensajes')); ok(x.u === '/antes#c', `A8 Mensajes: ${x.u}`);
-  x = await v.sale(() => tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reseñas')); ok(x.u === '/antes#e', `A9 Reseñas: ${x.u}`);
+  await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reseñas'); await v.espera('#/resenas'); s = await v.lee(); ok(s.clase === 's-resenas v-resenas', `A9 Reseñas abre la página nueva: ${s.clase}`);
+  await v.p.evaluate(() => { location.hash = ''; }); await v.espera('');
   x = await v.sale(() => tocar(v.p, 'a[href="#porresolver"]')); ok(x.u === '/antes#r/2026-12-16', `A11 Por resolver, igual: ${x.u}`);
   s = await v.lee(); ok(s.clase === 's-reservas v-Dia-cerrado' && s.hash === '', `A12 de vuelta, la página nueva: ${s.clase}`);
   await tocar(v.p, 'nav[aria-label="Vistas"] a', 'Día'); await v.espera('#/reservas'); s = await v.lee(); ok(s.clase === 's-reservas v-Dia-cerrado', `A13 Día: ${s.clase}`);
@@ -123,9 +139,18 @@ const tocar = (p, sel, texto) => p.evaluate(([s, t]) => { const e = [...document
   ok(/No se pudieron cargar las reservaciones/.test(s.texto) && /Reintentar/.test(s.texto) && /versión anterior/.test(s.texto), `C8 si la semana no carga, lo dice y ofrece reintentar: ${s.texto.slice(0, 60)}`);
   ok(!v.errores.filter((e) => !/Failed to load resource/.test(e)).length, `C9 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
 
+// The phone's section bar (the nav with icons): pinned to the bottom of the screen, 65 px tall, and at the end of the page
+// nothing of the page is left under it. null when the page has none (the computer's has no icons).
+const barra = (v) => v.p.evaluate(() => { const n = [...document.querySelectorAll('#app nav[aria-label="Secciones"]')].find((x) => x.querySelector('svg')); if (!n) return null;
+  const y = scrollY, r0 = n.getBoundingClientRect(), pos = getComputedStyle(n).position; scrollTo(0, document.documentElement.scrollHeight); const r = n.getBoundingClientRect();
+  let bajo = 0; for (const e of document.querySelectorAll('#app *')) { if (e.contains(n) || n.contains(e)) continue; const b = e.getBoundingClientRect(); if (b.height && b.bottom > bajo) bajo = b.bottom; }
+  scrollTo(0, y); return `${pos}, ${Math.round(innerHeight - r0.bottom)} del borde, ${Math.round(r.height)} px, tapa ${Math.max(0, Math.round(bajo - r.top))}`; });
+const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
+
 // ---- D. The same Saturday on a phone. ----
 { const v = await abrir({ cuando: momento('2026-11-28', '14:30'), ancho: 390 }); await v.espera(''); let s = await v.lee(); await v.foto('servicio-tel');
   ok(s.clase === 's-reservas v-tel-reservas' && s.ancho <= 390, `D1 el teléfono: ${s.clase}, ancho ${s.ancho}`);
+  ok((await barra(v)) === BARRA, `D1b la barra de secciones se queda abajo en la pantalla y no tapa el final: ${await barra(v)}`);
   await v.p.evaluate(() => scrollTo(0, 900)); const carta = await v.p.evaluate(() => { const a = [...document.querySelectorAll('#app a[href="#ficha"][data-id]')][3]; if (!a) return null; const o = { id: a.dataset.id, n: a.getAttribute('aria-label').split(', ')[1] }; a.click(); return o; });
   ok(!!carta, 'D2 las tarjetas llevan su número'); await v.espera(`#/reservas/2026-11-28/r/${carta.id}`); s = await v.lee(); await v.foto('ficha-tel');
   ok(s.clase === 's-reservas v-tel-ficha' && s.texto.includes(carta.n) && s.y === 0, `D3 tocar una tarjeta abre su ficha, desde arriba: ${s.clase} y=${s.y}`);
@@ -328,6 +353,7 @@ const tocar = (p, sel, texto) => p.evaluate(([s, t]) => { const e = [...document
   ok(s.clase === 's-reservas v-Dia-cerrado' && !s.ventas && !/\$\s?\d/.test(s.texto), `K19 un anfitrión que escribe la dirección de Productos y vino llega a Reservas, sin dinero: ${s.hash} | ${s.clase}`);
   ok(!v.errores.filter((e) => !/403/.test(e)).length, `K20 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
 { const v = await abrir({ cuando: momento('2026-12-11', '15:10'), ancho: 390, ruta: '#/ventas' }); rellena = true; await v.espera('#/ventas'); let s;
+  ok((await barra(v)) === BARRA, `K0 en Ventas, la barra de secciones abajo en la pantalla: ${await barra(v)}`);
   const lista = () => v.p.evaluate(() => { const t = document.querySelector('#app section[aria-label="Productos"]'); return {
     orden: (t.querySelector('[aria-label="Orden"] [aria-pressed="true"]') || {}).textContent || '', liga: [...t.querySelectorAll('a')].map((a) => a.textContent.trim()).join(' | '), chico: [...document.querySelectorAll('#app main a, #app main button, #app section[aria-label="Productos y vino"] a, #app section[aria-label="Productos y vino"] button')].filter((e) => { const r = e.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).map((e) => e.textContent.trim().slice(0, 20) || e.getAttribute('aria-label')).join(' | ') }; });
   await tocar(v.p, 'a[href="#Productos y vino"]'); await v.espera('#/ventas/productos'); s = await v.lee(); await v.foto('ventas-productos-tel'); let t = await lista();
@@ -382,6 +408,69 @@ const tocar = (p, sel, texto) => p.evaluate(([s, t]) => { const e = [...document
   ok(s.clase === 's-ventas v-tel-ventas-horas' && s.ancho <= 390 && /Horas/.test(s.h1) && /Cuándo se vende/.test(s.texto) && /Hora por hora/.test(s.texto) && /Mejor día, /.test(s.texto) && /18:00 /.test(s.texto) && !/undefined|NaN|\bnull\b|Infinity/.test(s.texto) && !(await chicos()),
     `L18 del resumen de esa semana, el renglón Horas abre su informe en el teléfono: ${s.hash} | ${s.clase} ancho ${s.ancho}`);
   ok(!v.errores.length, `L19 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
+
+// ---- M. Reseñas. Wednesday 16 Dec 2026, 08:30, on the real reviews: computer as an owner, a host, then the phone. ----
+{ envR = envReal(); const v = await abrir({ cuando: momento('2026-12-16', '08:30'), ancho: 1440, ruta: '#/resenas' }); rellena = true; await v.espera('#/resenas'); let s = await v.lee(); await v.foto('resenas-pc');
+  const SIN_SENTIDO = /undefined|NaN|\bnull\b|Infinity|\[object/;
+  const ficha = () => v.p.evaluate(() => { const a = document.querySelector('#app aside[aria-label^="Reseña"]'); return a ? a.innerText.replace(/\s+/g, ' ') : ''; });
+  const filas = () => v.p.evaluate(() => document.querySelectorAll('#app [role="list"] [data-id]').length);
+  const tabs = () => v.p.evaluate(() => [...document.querySelectorAll('#app nav[aria-label="Estado"] a')].map((a) => `${a.textContent.replace(/(\D)(\d)/, '$1 $2')}${a.getAttribute('aria-current') ? '*' : ''}`).join(', '));
+  const espera1 = async (f) => { for (let i = 0; i < 40; i++) { if (await f()) return true; await new Promise((r) => setTimeout(r, 100)); } return false; };
+  const cola = envR.db.prepare("SELECT id FROM resenas WHERE respuesta='' AND estado=''").all().map((x) => x.id);
+  ok(s.clase === 's-resenas v-resenas' && /Últimos 90 días/.test(s.h1) && /Con 517 calificaciones/.test(s.texto) && /Reseñas de estos 90 días/.test(s.texto) && !SIN_SENTIDO.test(s.texto) && s.ancho <= 1440, `M1 Reseñas abre en los últimos 90 días, con lo real: ${s.clase} | ${s.h1}`);
+  ok((await tabs()) === 'Todas 36*, Por responder 1, Respondidas 35' && !(await v.p.evaluate(() => !!document.querySelector('#app [role="search"]'))), `M2 las pestañas cuentan lo real y la búsqueda, que no funciona aún, no está: ${await tabs()}`);
+  let f = await ficha(); ok(cola.length === 1 && /Por responder/.test(f) && /Publicar en Google/.test(f) && /Escribir con Claude/.test(f) && /Solo calificó: basta un gracias corto/.test(f), `M3 a la derecha, la que espera respuesta, con Publicar en Google (dueña) y Escribir con Claude (no hay borrador): ${f.slice(0, 160)}`);
+  const caja = await v.p.evaluate(() => { const b = [...document.querySelectorAll('#app aside button')].find((x) => x.textContent.trim() === 'Publicar en Google'), a = b && b.parentElement.previousElementSibling; return a ? { ce: a.contentEditable, rol: a.getAttribute('role'), ph: a.dataset.ph, alto: Math.round(a.getBoundingClientRect().height) } : null; });
+  ok(caja && /plaintext-only|true/.test(caja.ce) && caja.rol === 'textbox' && caja.ph === 'Un gracias corto basta' && caja.alto >= 60, `M4 la respuesta se escribe ahí mismo: ${JSON.stringify(caja)}`);
+  await tocar(v.p, 'aside button', 'Escribir con Claude'); await espera1(async () => /Los esperamos pronto/.test(await ficha())); f = await ficha();
+  ok(/Gracias por venir y por sus estrellas/.test(f) && /Otra versión/.test(f) && /La escribió Claude con nuestra voz; revísala antes de publicarla\./.test(f), 'M5 Escribir con Claude pone su borrador en la caja');
+  await v.p.evaluate(() => { const b = [...document.querySelectorAll('#app aside button')].find((x) => x.textContent.trim() === 'Publicar en Google'), a = b.parentElement.previousElementSibling; a.focus(); a.textContent = 'Muchas gracias por sus cinco estrellas. ¡Los esperamos pronto!'; a.dispatchEvent(new InputEvent('input', { bubbles: true })); });
+  await espera1(async () => /Guardada/.test(await ficha())); ok(/Guardada/.test(await ficha()) && envR.db.prepare('SELECT borrador FROM resenas WHERE id=?').get(cola[0]).borrador === 'Muchas gracias por sus cinco estrellas. ¡Los esperamos pronto!', 'M6 lo que se escribe se guarda solo');
+  await tocar(v.p, 'aside a[href="#ignorar"]'); await espera1(async () => /Volver a por responder/.test(await ficha())); f = await ficha();
+  ok(/No requiere respuesta/.test(f) && /Volver a por responder/.test(f) && envR.db.prepare('SELECT estado FROM resenas WHERE id=?').get(cola[0]).estado === 'ignorar' && /Por responder 0/.test(await tabs()), `M7 No requiere respuesta la saca de la cola: ${await tabs()}`);
+  await tocar(v.p, 'aside a[href="#pendiente"]'); await espera1(async () => /Publicar en Google/.test(await ficha()));
+  ok(/Publicar en Google/.test(await ficha()) && /Muchas gracias por sus cinco estrellas/.test(await ficha()) && envR.db.prepare('SELECT estado FROM resenas WHERE id=?').get(cola[0]).estado === '', 'M8 y Volver a por responder la regresa, con su borrador');
+  await tocar(v.p, 'aside button', 'Publicar en Google'); await espera1(async () => /Nuestra respuesta/.test(await ficha())); f = await ficha();
+  const aviso = await v.p.evaluate(() => (document.getElementById('aviso-r') || {}).textContent || '');
+  ok(/Nuestra respuesta/.test(f) && /Muchas gracias por sus cinco estrellas/.test(f) && aviso === 'Respuesta publicada en Google.' && envR.db.prepare('SELECT respuesta FROM resenas WHERE id=?').get(cola[0]).respuesta.startsWith('Muchas gracias') && /Por responder 0/.test(await tabs()), `M9 Publicar en Google la publica y la marca respondida: ${aviso}`);
+  await tocar(v.p, 'nav[aria-label="Estado"] a', 'Respondidas'); await v.espera('#/resenas/respondidas'); s = await v.lee();
+  ok((await filas()) === 36 && /Respondidas 36\*/.test(await tabs()) && !/Ver las \d+ respondidas/.test(s.texto), `M10 la pestaña Respondidas las lista todas: ${await filas()} | ${await tabs()}`);
+  await tocar(v.p, '[aria-label="Filtrar las reseñas"] button', '3 o menos'); await v.espera('#/resenas/respondidas/f/bajas');
+  const bajas = await v.p.evaluate(() => [...document.querySelectorAll('#app [role="list"] [data-id] [aria-label$="de 5 estrellas"]')].map((e) => Number(e.getAttribute('aria-label')[0])));
+  const apretado = await v.p.evaluate(() => [...document.querySelectorAll('#app [aria-label="Filtrar las reseñas"] button')].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent.replace(/\d+$/, '').trim()).join());
+  ok(bajas.length === 3 && bajas.every((e) => e <= 3) && apretado === '3 o menos', `M11 el filtro 3 o menos deja las de 3 estrellas o menos y se ve apretado: ${bajas.join(' ')} | ${apretado}`);
+  await tocar(v.p, '[aria-label="Filtrar las reseñas"] button', '3 o menos'); await v.espera('#/resenas/respondidas'); ok((await filas()) === 36, 'M12 apretado otra vez, se suelta');
+  const otra = await v.p.evaluate(() => { const f = [...document.querySelectorAll('#app [role="list"] [data-id]')][4]; f.click(); return f.dataset.id; }); await v.espera(`#/resenas/respondidas/r/${encodeURIComponent(otra)}`); f = await ficha();
+  ok(/Respondida/.test(f) && !/Publicar en Google/.test(f) && await v.p.evaluate((id) => document.querySelector(`#app [data-id="${id}"]`).getAttribute('aria-current') === 'true', otra), 'M13 un renglón abre su reseña a la derecha, ya respondida y sin botones de respuesta');
+  await v.p.evaluate(() => { const s = document.querySelector('#app select[aria-label="Periodo de las reseñas"]'); s.value = '365'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await v.espera('#/resenas/365/respondidas'); s = await v.lee();
+  ok(/Últimos 12 meses/.test(s.h1) && /Reseñas de estos 12 meses/.test(s.texto) && /Contra los 12 meses anteriores/.test(s.texto) && !SIN_SENTIDO.test(s.texto), `M14 el periodo se elige en la lista del dispositivo, y la pestaña se queda: ${s.hash} | ${s.h1}`);
+  await tocar(v.p, 'nav[aria-label="Vistas"] a', 'Qué dicen'); await v.espera('#/resenas/dicen/365'); s = await v.lee(); await v.foto('resenas-dicen-pc');
+  ok(s.clase === 's-resenas v-resenas-dicen' && /Calificaciones/.test(s.texto) && /Lo que hacemos bien y lo que no/.test(s.texto) && /El equipo en las reseñas/.test(s.texto) && /Reseñas y comensales/.test(s.texto) && !/aproximadas/.test(s.texto) && !/Mesero No está en la lista/.test(s.texto) && !SIN_SENTIDO.test(s.texto) && s.ancho <= 1440, `M15 Qué dicen, en el mismo periodo: ${s.hash}`);
+  await tocar(v.p, 'nav[aria-label="Vistas"] a', 'Todas'); await v.espera('#/resenas/365'); s = await v.lee(); ok(s.clase === 's-resenas v-resenas', `M16 y Todas de vuelta: ${s.hash}`);
+  await v.p.evaluate(() => { location.hash = '#/resenas/f/otra'; }); await v.espera('#/resenas'); ok((await v.lee()).hash === '#/resenas', 'M17 una dirección que no existe lleva a la lista');
+  await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reservas'); await v.espera('#/reservas'); await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reseñas'); await v.espera('#/resenas'); s = await v.lee();
+  ok(s.clase === 's-resenas v-resenas', `M18 de Reseñas a Reservas y de vuelta: ${s.clase}`);
+  ok((await barra(v)) === null, `M18b en la computadora las secciones van arriba, sin barra abajo: ${await barra(v)}`);
+  ok(!v.errores.length, `M19 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
+{ envR = envReal(); const v = await abrir({ cuando: momento('2026-12-16', '08:30'), ancho: 1440, como: 'anfitrion', ruta: '#/resenas' }); rellena = true; await v.espera('#/resenas'); const s = await v.lee();
+  const f = await v.p.evaluate(() => (document.querySelector('#app aside[aria-label^="Reseña"]') || {}).innerText || '');
+  ok(s.clase === 's-resenas v-resenas' && /Copiar y abrir Google/.test(f) && !/Publicar en Google/.test(f) && !s.ventas, `M20 un anfitrión ve las reseñas y copia la respuesta en vez de publicarla: ${s.clase}`);
+  await tocar(v.p, 'aside button', 'Copiar y abrir Google'); const ab = await v.p.evaluate(() => window.__abiertas); ok(ab.some((u) => /business\.google\.com|google\.com/.test(u)), `M21 Copiar y abrir Google abre Google: ${ab.join(' ')}`);
+  ok(!v.errores.length, `M22 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
+{ envR = envReal(); const v = await abrir({ cuando: momento('2026-12-16', '08:30'), ancho: 390, ruta: '#/resenas' }); rellena = true; await v.espera('#/resenas'); let s = await v.lee(); await v.foto('resenas-tel');
+  const chicos = () => v.p.evaluate(() => [...document.querySelectorAll('#app main a, #app main button, #app section[role="dialog"] a, #app section[role="dialog"] button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.height < 44 || r.width < 44); }).map((e) => e.textContent.trim().slice(0, 20) || e.getAttribute('aria-label')).join(' | '));
+  ok((await barra(v)) === BARRA, `M23b la barra de secciones abajo en la pantalla: ${await barra(v)}`);
+  ok(s.clase === 's-resenas v-tel-resenas' && s.ancho <= 390 && !(await v.p.evaluate(() => !!document.querySelector('#app button[aria-label="Buscar en las reseñas"]'))) && !/Filtrar/.test(s.texto) && !(await chicos()), `M23 en el teléfono, la lista sin Buscar ni Filtrar, blancos de 44 px: ${s.clase} ancho ${s.ancho} | ${await chicos()}`);
+  const y0 = await v.p.evaluate(() => { scrollTo(0, 700); return Math.round(scrollY); }); const id = await v.p.evaluate(() => { const a = document.querySelector('#app a[data-id]'); a.click(); return a.dataset.id; });
+  await v.espera(`#/resenas/r/${encodeURIComponent(id)}`); s = await v.lee(); await v.foto('resena-tel');
+  ok(s.clase === 's-resenas v-tel-resena' && /Publicar en Google/.test(s.texto) && s.ancho <= 390 && !(await chicos()), `M24 tocar una reseña abre su hoja: ${s.clase} | ${await chicos()}`);
+  const vis = () => v.p.evaluate(() => { const n = [...document.querySelectorAll('#app nav[aria-label="Secciones"]')].find((x) => x.querySelector('svg')); return n ? getComputedStyle(n).display !== 'none' : 'sin barra'; });
+  const hb = await barra(v), antes = await vis(); await v.p.evaluate(() => document.querySelector('#app [role="textbox"]').focus()); const escribiendo = await vis(); await v.p.evaluate(() => document.activeElement.blur());
+  ok((hb === null || hb === BARRA) && (hb === null || (antes === true && escribiendo === false && await vis() === true)), `M24b en la hoja, la barra no tapa la respuesta y se quita mientras se escribe: ${hb} | ${antes} ${escribiendo}`);
+  await tocar(v.p, 'button[aria-label="Cerrar"]'); await v.espera('#/resenas'); s = await v.lee(); ok(s.clase === 's-resenas v-tel-resenas' && y0 > 0 && s.y === y0, `M25 Cerrar vuelve a la lista donde estaba: ${s.y} de ${y0}`);
+  await tocar(v.p, '[role="group"][aria-label="Qué ver"] button', 'Qué dicen'); await v.espera('#/resenas/dicen'); s = await v.lee(); await v.foto('resenas-dicen-tel');
+  ok(s.clase === 's-resenas v-tel-resenas-dicen' && s.ancho <= 390 && /Calificaciones/.test(s.texto) && /El equipo en las reseñas/.test(s.texto) && !(await chicos()), `M26 Qué dicen en el teléfono, en una columna: ${s.clase} ancho ${s.ancho} | ${await chicos()}`);
+  ok(!v.errores.length, `M27 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
 
 // ---- J. A newer version is published while the page is open: it loads itself again at the next paint, at the same address. ----
 { const v = await abrir({ cuando: momento('2026-12-15', '17:50'), ancho: 1440, sw: true }); rellena = true; await v.espera('');

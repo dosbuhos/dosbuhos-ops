@@ -700,3 +700,16 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   huespedes; INFORME_DE. Checks: verifica 32/32, Dia 8/8, UNIDO 40/40 and unido unchanged, app.mjs 17 views identical,
   ventas-reales 27 cases x 8 pages, 648 screens, 0; flujo 177. Cache v22.
   Eric (08:02): Reseñas and Mensajes next, before the Ventas periods.
+
+16 Dec 2026, Reseñas on live data (task 111) and the phone's section bar pinned.
+  Kit: resenas-muestra.mjs (the frames' sample), datos.mjs RS/hayResenas, mz-res.mjs from rules, empaca five views.
+  Shell: resenas() route, arreglarResenas (search off, filter pressed, native period select, editable reply), tocarResenas,
+  autosave 900 ms, cambiarResena POSTs. adaptar.js adaptarResenas. Worker: porMes altas/bajas, comensales null before
+  COMENSALES_DESDE; gbp.js textoOriginal (b67ff76: Google sends "(Translated by Google) ... (Original) ..." and the old
+  code dropped every Spanish text).
+  Pinned bar: app/index.html rules between /* barra fija */ markers; servir.mjs strips them for the working copy so the
+  frame comparisons still see the drawn page; flujo D1b, K0, M18b, M23b, M24b. The toast sits at 84px + safe area.
+  Checks: verifica 32/32; Dia 8/8; UNIDO 40/40, unido unchanged; app.mjs 40/40, 14/14, adapter 17 (Reseñas left out);
+  resenas-reales 16 cases, VER 240 screens 0; ventas-reales 27 cases 0; reales 625; semanas 192; meses 19; prueba ok;
+  otros-dias 45; flujo 209/209; npm test 103; dry run 263.49 KiB; CACHE pulso-v23.
+  NEXT: Mensajes (task 112), then Ventas Día/Mes/Año, CRM.
