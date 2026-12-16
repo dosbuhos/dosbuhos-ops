@@ -46,7 +46,10 @@ export async function leerBuzon(env, buzon, { ahora = Date.now(), desde, max = 2
   const token = await tokenBuzon(env, buzon, ahora, fetcher), h = { authorization: `Bearer ${token}` };
   let pagina = st.pagina, leidos = 0, viejo = false, entradas = 0, envios = 0;
   while (leidos < max && !viejo) {
-    const r = await fetcher(`${GMAIL}/messages?maxResults=100${pagina ? `&pageToken=${pagina}` : ''}`, { headers: h }), j = await r.json().catch(() => ({}));
+    // bodega@ (read-only access, which can search) skips the promotions, social and update tabs: its project's Gmail
+    // quota per minute is small. The team inboxes (metadata access, which cannot search) are read whole.
+    const q = buzon === BUZON_BODEGA ? `&q=${encodeURIComponent(`after:${Math.floor(desde / 1000)} -category:promotions -category:social -category:updates -category:forums`)}` : '';
+    const r = await fetcher(`${GMAIL}/messages?maxResults=100${q}${pagina ? `&pageToken=${pagina}` : ''}`, { headers: h }), j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(`Gmail ${r.status}: ${j.error?.message || ''}`);
     const ids = (j.messages || []).map((x) => x.id);
     for (let i = 0; i < ids.length; i += 10) {
@@ -77,7 +80,7 @@ async function uno(u, h, fetcher) {
     if (r.ok && j.internalDate) return j;
     if (r.status === 404) return null;                                   // deleted since the list
     if (i >= 4) throw new Error(`Gmail ${r.status}: ${(j.error?.message || '').slice(0, 120)}`);
-    await new Promise((ok) => setTimeout(ok, 800 * (i + 1)));
+    await new Promise((ok) => setTimeout(ok, /quota|rate/i.test(j.error?.message || '') ? 15_000 : 800 * (i + 1)));
   }
 }
 
