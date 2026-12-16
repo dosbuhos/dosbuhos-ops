@@ -58,6 +58,15 @@ time, done). Route `POST /api/admin/iniciativas` (create, change: renaming moves
 cerrar}`; `{id, borrar}`). Dirección's commitments moved to `#/plan/compromisos`, linked from the plan. Tabs: Plan de 90
 días, Promociones y estrategia, Eventos, and the Monday review last.
 
+**Prospectos → Embudo** (same round, with Eric's changes): Prospectos opens on the pipeline (`#/prospectos/embudo`;
+`public/n/embudo.js`, `v-embudo.js`, kit `fi.py`). On top, the cash expected to the end of the third month ahead: the
+clients of today (each one's reorders at its own rhythm, as Lo que viene reckons them, carried month by month) plus new
+ones (each place's value a year by the chance of its stage, from `estima.js`); the chart shows two months of what was
+sold, this month's real plus what is still expected, and three months estimated. "Cómo le atinamos" is `atino()`: what
+was expected of the clients of today in each of the last four-week windows against what came in. Two boards: Clientes de
+hoy by when each reorders, Clientes nuevos by stage (leads, to contact, in process, listed without an order, first order
+this month). Tabs: Embudo, Zonas y prospectos, Distribuidores; the leads' page opens from the Embudo and from Inicio.
+
 **Buzón = what has to be answered** (same round): a person's orders still to say what they are sit in the Buzón, with
 the four kinds as buttons (a kind opens the order's form with it chosen), and Dirección finds there what people asked on
 their tasks (accept the date or keep it; answer the question). The bell counts both. Inicio keeps the to-dos.

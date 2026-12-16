@@ -8,7 +8,8 @@ import { norm, claveDe } from './cuentas.js';
 import { estimados, valorDe } from '../estima.js';
 
 const enc = encodeURIComponent, dm = (d) => `${+d.slice(8, 10)} ${MES[+d.slice(5, 7) - 1].slice(0, 3)}`, may = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s), pct = (x) => Math.round(x * 100);
-const PRT = ['Leads entrantes', 'Zonas y prospectos', 'Distribuidores'];
+// Leads entrantes is no longer a tab: leads are the first column of the Embudo, and their page opens from there.
+const PRT = ['Embudo', 'Zonas y prospectos', 'Distribuidores'];
 const EST = new WeakMap();
 /** The company-wide figures the estimates rest on: the worker's, or this model's own when it carries none (the tests). */
 export const estimadosDe = (D) => { if (D.estimados) return D.estimados; if (!EST.has(D)) EST.set(D, estimados(D)); return EST.get(D); };

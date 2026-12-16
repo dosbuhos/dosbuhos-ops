@@ -12,6 +12,20 @@ const pestana = async (p, t) => { await p.locator('.marco nav button').filter({ 
 const vista = async (p, t) => { await p.locator('.marco [aria-label="Vista"] button').filter({ hasText: new RegExp(`^${t}`) }).click(); await w(p); };
 const fila = (p, t) => p.locator('.marco table tbody tr').filter({ hasText: t }).first();
 
+// ---------------- The Embudo: the cash by month, how close the estimate came, the two pipelines ----------------
+{ const p = await abre(dir, '#/prospectos/embudo', 1366);
+  debe(await hay(p, '.marco', 'Lo que entra por mes') && await hay(p, '.marco', 'Cómo le atinamos') && await hay(p, '.marco', 'Ya les tocaba'), 'computer: the Embudo, its chart and the clients of today');
+  debe(!(await hay(p, '.marco nav', 'Leads entrantes')), 'computer: Leads entrantes is not a tab any more');
+  await vista(p, 'Clientes nuevos'); debe(await hay(p, '.marco', 'Leads sin avance') && await hay(p, '.marco', 'En proceso'), 'computer: the new clients by stage');
+  await p.locator('.marco header nav a').filter({ hasText: /^Inicio$/ }).first().click(); await w(p); await p.locator('.marco header nav a').filter({ hasText: /^Prospectos$/ }).first().click(); await w(p);
+  debe(await hash(p) === '#/prospectos/embudo', 'computer: Prospectos opens on the Embudo');
+  await p.close(); }
+{ const p = await abre(rep, '#/prospectos/embudo', 390);
+  debe(await hay(p, '.marco', 'Ya les tocaba'), 'phone, rep: his clients due first');
+  await p.locator('.marco button[aria-label="Etapa siguiente"]').click(); await w(p); debe(await hay(p, '.marco', 'Resto de diciembre'), 'phone, rep: the arrow moves to the next stage');
+  debe((await ancho(p)) <= 390, 'phone: nothing runs off the side');
+  await p.close(); }
+
 try {
 // ---------------- Dirección, on the computer ----------------
 { const p = await abre(dir, '#/prospectos/leads', 1366);

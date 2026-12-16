@@ -1082,6 +1082,19 @@
   "rol": "rep"
  },
  {
+  "marco": "i_p_embudo",
+  "tipo": "tel",
+  "ancho": 390,
+  "alto": 1304,
+  "ronda": "etapa 0",
+  "titulo": "Prospectos: el embudo",
+  "pestana": "Embudo",
+  "prendidos": [
+   "Clientes de hoy"
+  ],
+  "rol": "rep"
+ },
+ {
   "marco": "f_d_inicio",
   "tipo": "comp",
   "ancho": 1366,
@@ -1689,6 +1702,34 @@
   "titulo": "Plan de 90 días",
   "seccion": "Plan",
   "pestana": "Plan de 90 días",
+  "rol": "dir"
+ },
+ {
+  "marco": "i_d_embudo",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1403,
+  "ronda": "etapa 0",
+  "titulo": "Prospectos",
+  "seccion": "Prospectos",
+  "pestana": "Embudo",
+  "prendidos": [
+   "Clientes de hoy · $604,"
+  ],
+  "rol": "dir"
+ },
+ {
+  "marco": "i_d_embudo_nuevos",
+  "tipo": "comp",
+  "ancho": 1366,
+  "alto": 1318,
+  "ronda": "etapa 0",
+  "titulo": "Prospectos",
+  "seccion": "Prospectos",
+  "pestana": "Embudo",
+  "prendidos": [
+   "Clientes nuevos · $251,"
+  ],
   "rol": "dir"
  }
 ]
