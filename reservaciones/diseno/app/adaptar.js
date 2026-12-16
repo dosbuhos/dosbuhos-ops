@@ -480,7 +480,9 @@ export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo
     // the reply (the app only: the frames have none): the draft, and the way it goes out, by how the person wrote
     const wa = botones.find((b) => b.tipo === 'wa'), cor = botones.find((b) => b.tipo === 'correo'), meta = botones.find((b) => b.tipo === 'canal');
     const borr = (d && d.borrador) || '';
-    const principal = f.canal === 'correo' && cor ? { tipo: 'correo', texto: hilo ? 'Copiar y abrir el correo' : 'Abrir el correo con la respuesta', liga: cor.liga }
+    // Instagram and Messenger are answered where the person wrote, even when they left an email or a phone with Tito
+    const principal = meta && /^(Instagram|Messenger)$/.test(f.fuente) ? { tipo: 'canal', texto: `Copiar y abrir ${f.fuente}`, liga: meta.liga }
+      : f.canal === 'correo' && cor ? { tipo: 'correo', texto: hilo ? 'Copiar y abrir el correo' : 'Abrir el correo con la respuesta', liga: cor.liga }
       : wa ? { tipo: 'wa', texto: 'Mandar por WhatsApp', liga: wa.liga.replace(/\?.*$/, '') }
       : cor ? { tipo: 'correo', texto: hilo ? 'Copiar y abrir el correo' : 'Abrir el correo con la respuesta', liga: cor.liga }
       : meta ? { tipo: 'canal', texto: `Copiar y abrir ${f.fuente}`, liga: meta.liga } : { tipo: 'copiar', texto: 'Copiar', liga: '' };

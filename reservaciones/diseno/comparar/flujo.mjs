@@ -550,6 +550,11 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   ok(envC.db.prepare('SELECT borrador FROM conversaciones WHERE id=?').get(correo.id).borrador === 'Hola: sí tenemos carta. Te esperamos.', 'N13c lo que se cambia se guarda solo');
   await tocar(v.p, 'aside button', 'Copiar y abrir el correo'); const abiertas = await v.p.evaluate(() => window.__abiertas);
   ok(abiertas.length === 1 && /accounts\.google\.com\/AccountChooser\?Email=bodega\.dosbuhos/.test(abiertas[0]), `N13d el correo se abre en su hilo de Gmail, con la respuesta copiada: ${abiertas.join(' ').slice(0, 80)}`);
+  // an Instagram lead is answered in Instagram, even when the person left an email with Tito
+  const ig = await v.p.evaluate(() => { const f = [...document.querySelectorAll('#app [role="list"] [data-id]')].find((x) => /Instagram/.test(x.innerText)); return f ? f.dataset.id : ''; });
+  await v.p.evaluate((id) => { location.hash = '#/mensajes/c/' + encodeURIComponent(id); }, ig); await espera1(async () => /por Instagram/.test(await ficha()));
+  const prim = await v.p.evaluate(() => { const b = [...document.querySelectorAll('#app aside button')].find((x) => /\bbt-p\b|-bt-p\b/.test(x.className)); return b ? b.textContent.trim() : ''; });
+  ok(prim === 'Copiar y abrir Instagram', `N13e una de Instagram se contesta en Instagram: ${prim} ${(await ficha()).slice(0, 60)}`);
   for (const [b, ruta] of [['Equipos', '/antes#c/30/equipos'], ['Tito', '/antes#c/30/tito']]) { const y = await v.sale(() => tocar(v.p, 'nav[aria-label="Vistas"] a', b)); ok(y.u === ruta, `N14 ${b} abre la versión anterior: ${y.u}`); await v.p.evaluate(() => { location.hash = '#/mensajes'; }); await v.espera('#/mensajes'); }
   await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reservas'); await v.espera('#/reservas'); await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Mensajes'); await v.espera('#/mensajes'); s = await v.lee();
   ok(s.clase === 's-mensajes v-mensajes', `N15 de Mensajes a Reservas y de vuelta: ${s.clase}`);

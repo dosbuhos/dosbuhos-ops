@@ -457,7 +457,7 @@ export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo
       botones.push({ tipo: 'wa', texto: 'Responder por WhatsApp', liga: `https://wa.me/${wa}?text=${encodeURIComponent(hola)}` }, { tipo: 'tel', texto: 'Llamar', liga: `tel:+${wa}` }); }
     const hilo = hiloGmail(f.id);
     if (hilo) botones.push({ tipo: 'correo', texto: botones.length ? 'Correo' : 'Responder el correo', liga: hilo });
-    else if (correo) botones.push({ tipo: 'correo', texto: botones.length ? 'Correo' : 'Responder por correo', liga: `https://accounts.google.com/AccountChooser?Email=bodega.dosbuhos%40gmail.com&continue=${encodeURIComponent(`https://mail.google.com/mail/u/?authuser=bodega.dosbuhos@gmail.com&view=cm&fs=1&to=${encodeURIComponent(correo)}&su=${encodeURIComponent('Dos Búhos')}`)}` });
+    else if (correo) botones.push({ tipo: 'correo', texto: botones.length ? 'Correo' : 'Responder por correo', liga: `mailto:${correo}?subject=${encodeURIComponent('Dos Búhos')}` });
     if (INBOX_META[f.fuente]) botones.push({ tipo: 'canal', texto: f.fuente, liga: INBOX_META[f.fuente] });
     const notas = [botones[0] && botones[0].tipo === 'wa' ? 'El mensaje sale escrito con su nombre y lo que pidió; lo puedes cambiar antes de mandarlo.' : '', INBOX_META[f.fuente] ? `${f.fuente} solo lo abre Diana.` : ''].filter(Boolean);
     const hist = (d && d.historial) || [], cuando = (e) => { const h = hist.filter((y) => y.estado === e).sort((a, b) => a.en - b.en)[0]; return h ? fechaCorta(h.en, ahora) : ''; };
@@ -480,7 +480,9 @@ export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo
     // the reply (the app only: the frames have none): the draft, and the way it goes out, by how the person wrote
     const wa = botones.find((b) => b.tipo === 'wa'), cor = botones.find((b) => b.tipo === 'correo'), meta = botones.find((b) => b.tipo === 'canal');
     const borr = (d && d.borrador) || '';
-    const principal = f.canal === 'correo' && cor ? { tipo: 'correo', texto: hilo ? 'Copiar y abrir el correo' : 'Abrir el correo con la respuesta', liga: cor.liga }
+    // Instagram and Messenger are answered where the person wrote, even when they left an email or a phone with Tito
+    const principal = meta && /^(Instagram|Messenger)$/.test(f.fuente) ? { tipo: 'canal', texto: `Copiar y abrir ${f.fuente}`, liga: meta.liga }
+      : f.canal === 'correo' && cor ? { tipo: 'correo', texto: hilo ? 'Copiar y abrir el correo' : 'Abrir el correo con la respuesta', liga: cor.liga }
       : wa ? { tipo: 'wa', texto: 'Mandar por WhatsApp', liga: wa.liga.replace(/\?.*$/, '') }
       : cor ? { tipo: 'correo', texto: hilo ? 'Copiar y abrir el correo' : 'Abrir el correo con la respuesta', liga: cor.liga }
       : meta ? { tipo: 'canal', texto: `Copiar y abrir ${f.fuente}`, liga: meta.liga } : { tipo: 'copiar', texto: 'Copiar', liga: '' };

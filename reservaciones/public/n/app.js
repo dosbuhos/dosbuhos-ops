@@ -717,7 +717,7 @@ app.addEventListener('click', (e) => {
     if (x && texto === 'Llamar' && t) { location.href = `tel:${t.tel}`; return; }
     if (x && texto.endsWith('WhatsApp') && t) { abrir(`https://wa.me/${t.wa}?text=${encodeURIComponent(mensaje(x, texto.startsWith('Confirmar')))}`); return; }
     if (x && texto === 'Correo' && x.huesped && x.huesped.correo) { const para = x.huesped.correo, asunto = 'Su reservación en Dos Búhos';
-      abrir(`https://accounts.google.com/AccountChooser?Email=bodega.dosbuhos%40gmail.com&continue=${encodeURIComponent(`https://mail.google.com/mail/u/?authuser=bodega.dosbuhos@gmail.com&view=cm&fs=1&to=${encodeURIComponent(para)}&su=${encodeURIComponent(asunto)}`)}`); return; }
+      if (enCompu()) abrir(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(para)}&su=${encodeURIComponent(asunto)}`); else location.href = `mailto:${para}?subject=${encodeURIComponent(asunto)}`; return; }
   }
   if (href === '#opentable') { abrir(ligaGuestCenter(estado.fecha)); return; }
   if (href === '#resumen' && tel.matches) { guardado.set(ultima, scrollY); ir(rutaDia({ sel: null, hoja: 'resumen' })); return; }
