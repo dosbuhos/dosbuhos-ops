@@ -2,7 +2,7 @@
 // Same bookings as v1 (src/datos.mjs). Nobody here is real.
 import { reservas as R, vivas as V0, walkins, bins, hoy, semana, filasMesas, AHORA } from '../src/datos.mjs';
 export { walkins, bins, hoy, semana, filasMesas, AHORA };
-import { SELECCION, SELECCION_TEL, MESAS, DIA, HOY as HOY0, SEMANAS, PENDIENTES } from '../datos-sabado.mjs';
+import { SELECCION, SELECCION_TEL, MESAS, DIA, HOY as HOY0, SEMANAS, PENDIENTES, MES as MES0 } from '../datos-sabado.mjs';
 import { pideDe } from '../src/datos.mjs';
 import { fecha, hoy as HOY, diasAntes, hm, dura, punto, cuantos, masDias, FESTIVOS, MODO, SEM, SEM_C, MES, MES_C } from '../src/dia.mjs';
 
@@ -103,8 +103,11 @@ export const ocupadas = (() => { const vistos = new Set(), out = [];
   return out.sort((x, y) => x.falta - y.falta); })();
 
 // The days around today (Wednesday to Sunday; closed Monday and Tuesday). Past days are what happened; from today on,
-// booked people plus the usual walk-ins of that weekday (an estimate). The facts come with the day's data (SEMANAS in
+// booked people plus the people who usually still come without having booked yet (sinRes, an estimate: the usual
+// walk-ins of that weekday and, when the data counts them, the people who usually book late; tardias says how many of
+// sinRes those are). normalN: how many of that weekday the usual day is averaged over. The facts come with the day's data (SEMANAS in
 // datos-sabado.mjs); the words are said here, so no week is typed into a template.
+const rangoF = (a, b) => { const out = []; for (let f = a; f <= b; f = masDias(f, 1)) out.push(f); return out; };
 const HOYF = HOY0 || DIA, lunesDe = (f) => masDias(f, -((fecha(f).w + 6) % 7)), Nombre = (w) => SEM[w][0].toUpperCase() + SEM[w].slice(1);
 /** "del 16 al 20 de diciembre", "del 30 de diciembre al 3 de enero". */
 export const rangoDe = (a, b) => { const x = fecha(a), y = fecha(b); return x.m === y.m ? `del ${x.d} al ${y.d} de ${MES[y.m - 1]}` : `del ${x.d} de ${MES[x.m - 1]} al ${y.d} de ${MES[y.m - 1]}`; };
@@ -147,7 +150,48 @@ const delMes = mes.flat().filter((x) => !x.otro);
 export const mesTotales = { hecho: delMes.filter((x) => x.pasado).reduce((s, x) => s + x.total, 0), cierre: delMes.reduce((s, x) => s + x.total, 0), normal: delMes.reduce((s, x) => s + x.normal, 0), dias: delMes.length };
 // People booked per week from here on, against the same weeks a year ago at this many days out.
 export const ritmo = [['23 al 27 dic', 87, 96, 'Navidad'], ['30 dic al 3 ene', 68, 61, 'Año Nuevo'], ['6 al 10 ene', 31, 14, 'Un grupo de 19'], ['13 al 17 ene', 9, 12, ''], ['20 al 24 ene', 6, 9, ''], ['27 al 31 ene', 4, 5, ''], ['3 al 7 feb', 2, 3, '']].map(([s, res, antes, nota]) => ({ s, res, antes, nota }));
-// People arriving per hour on a usual day of each weekday (average of the last eight weeks).
-export const llegadas = { horas: [10, 11, 12, 13, 14, 15, 16, 17, 18], dias: [['Miércoles', [0, 2, 4, 7, 8, 6, 4, 2, 1]], ['Jueves', [0, 1, 3, 6, 7, 6, 3, 2, 1]], ['Viernes', [0, 2, 4, 7, 9, 7, 4, 2, 1]], ['Sábado', [1, 5, 9, 16, 18, 14, 9, 4, 2]], ['Domingo', [1, 4, 8, 15, 17, 13, 7, 4, 1]]] };
-export const comoReservan = [['Sin reservación', 2010], ['En línea', 720], ['Por teléfono o en persona', 480]];
-export const anticipacion = [['El mismo día', 34], ['De 1 a 3 días antes', 31], ['De 4 a 14 días antes', 24], ['Más de 14 días antes', 11]];
+// People arriving per hour on a usual day of each weekday, how people come and how far ahead they book: from the month's
+// data (MES in datos-sabado.mjs). Empty without it.
+const M0 = MES0 || null, pct = (n, t) => (t ? Math.round((n / t) * 100) : 0);
+export const llegadas = M0 && M0.llegadas ? { horas: M0.llegadas.horas, semanas: M0.llegadas.semanas, dias: M0.llegadas.dias.map(([w, xs]) => [Nombre(w), xs]) } : { horas: [], semanas: 0, dias: [] };
+const CL = (M0 && M0.comoLlegan) || null, AN = (M0 && M0.anticipacion) || null, anTot = AN ? AN.mismo + AN.de1a3 + AN.de4a14 + AN.mas14 : 0;
+export const comoReservan = CL ? [['Sin reservación', CL.sinReserva], ['En línea', CL.enLinea], ['Por teléfono o en persona', CL.telefono]] : [];
+export const anticipacion = AN ? [['El mismo día', pct(AN.mismo, anTot)], ['De 1 a 3 días antes', pct(AN.de1a3, anTot)], ['De 4 a 14 días antes', pct(AN.de4a14, anTot)], ['Más de 14 días antes', pct(AN.mas14, anTot)]] : [];
+export const ventanas = { llegan: CL ? CL.dias : 0, anticipacion: AN ? AN.dias : 0 };
+
+// The month of the Meses page, from its facts: the weeks that touch it, its own totals, each weekday so far, the year and
+// the weeks ahead. null without the month's data.
+const sumaDe = (xs, f) => xs.reduce((a, x) => a + (f(x) || 0), 0), mesDe = (f) => f.slice(0, 7);
+/** "23 al 27 dic", "30 dic al 3 ene". */
+const cortoDe = (a, b) => { const x = fecha(a), y = fecha(b); return x.m === y.m ? `${x.d} al ${y.d} ${MES_C[y.m - 1]}` : `${x.d} ${MES_C[x.m - 1]} al ${y.d} ${MES_C[y.m - 1]}`; };
+// the date a week is known by, the bigger one first; any day from its Monday to its Sunday counts
+const NOMBRADAS = ['12-25', '01-01', '12-31', '12-24'];
+const nombreDe = (f) => { const fs = rangoF(lunesDe(f), masDias(lunesDe(f), 6)).map((x) => x.slice(5)), k = NOMBRADAS.find((n) => fs.includes(n)) || fs.find((n) => FESTIVOS[n]); return k ? FESTIVOS[k] : ''; };
+export const elMes = M0 ? (() => { const mm = M0.mes, [anio, nm] = mm.split('-').map(Number), enMes = (x) => mesDe(x.fecha) === mm, esteMes = mesDe(HOYF) === mm;
+  // a served day nobody counted adds nothing and is compared with nothing
+  const contado = (x) => !(x.pasado && x.sinConteo);
+  // a row per week with a day of service in the month
+  const semanas = M0.semanas.filter((w) => w.some(enMes)).map((w0, i) => { const w = w0.map(unDia), a = w[0], b = w[w.length - 1], yb = fecha(b.fecha), ok = w.filter(contado), sin = w.length - ok.length, conNormal = ok.length > 0 && ok.every((x) => x.normal > 0);
+    // served so far: the days already past and, today, who is here already
+    const hecho = sumaDe(ok, (x) => (x.pasado || x.hoy ? (x.res || 0) + (x.walk || 0) : 0)), total = sumaDe(ok, (x) => x.total), hoyD = w.find((x) => x.hoy), grupos = w.flatMap((x) => (x.pasado ? [] : x.grupos || []));
+    const ojo = hoyD && hoyD.sinConf ? `${hoyD.sinConf} sin confirmar hoy` : grupos.length === 1 ? 'Un grupo sin teléfono' : grupos.length ? `${grupos.length} grupos sin teléfono` : '';
+    const nota = sin ? (ok.length ? `${cuantos(sin, 'día', 'días')} sin conteo` : 'Sin conteo de personas') : M0.notas && a.fecha in M0.notas ? M0.notas[a.fecha] : nombreDe(a.fecha);
+    return { i, dias: w, desde: a.fecha, hasta: b.fecha, rot: `${a.n} al ${b.n}${mesDe(b.fecha) !== mesDe(a.fecha) ? ` de ${MES_C[yb.m - 1]}` : ''}`, hecho, falta: total - hecho, total, conNormal, normal: conNormal ? sumaDe(ok, (x) => x.normal) : 0,
+      reservadas: sumaDe(w, (x) => (x.res || 0) + (x.falta || 0)), esta: lunesDe(a.fecha) === lunesDe(HOYF), pasada: w.every((x) => x.pasado), completa: sin === 0, sinDatos: ok.length === 0, nota, ojo }; });
+  const delMes = semanas.flatMap((s) => s.dias).filter(enMes), ok = delMes.filter(contado), pasados = ok.filter((x) => x.pasado), conNormal = ok.length > 0 && ok.every((x) => x.normal > 0);
+  const tot = { dias: delMes.length, van: delMes.filter((x) => x.pasado).length, sinConteo: delMes.length - ok.length, hecho: sumaDe(pasados, (x) => x.total), conReserva: sumaDe(pasados, (x) => x.res), cierre: sumaDe(ok, (x) => x.total),
+    reservadas: sumaDe(delMes, (x) => (x.res || 0) + (x.falta || 0)), conNormal, normal: conNormal ? sumaDe(ok, (x) => x.normal) : 0, pasado: delMes.length > 0 && delMes.every((x) => x.pasado), futuro: !esteMes && !delMes.some((x) => x.pasado) };
+  // each weekday of the month so far against its usual day, in the order of the week
+  const dias = [1, 2, 3, 4, 5, 6, 0].map((w) => { const xs = pasados.filter((x) => fecha(x.fecha).w === w), n = xs.find((x) => x.normal > 0);
+    return xs.length ? { d: Nombre(w), w, v: Math.round(sumaDe(xs, (x) => x.total) / xs.length), normal: n ? n.normal : 0, n: xs.length } : null; }).filter(Boolean);
+  // twelve months. With everyone counted, the month in course is what its days add up to. With restaurant guests it is
+  // what is counted so far, and what is still expected of the month in the share the restaurant has had of it so far.
+  const A = M0.anio || { base: 'todos', meses: [] }, ult = A.meses.length - 1;
+  const anioM = A.meses.map(([f, p, antes], i) => { const [y, m] = f.split('-').map(Number), todos = A.base === 'todos' && f === mm && (esteMes || tot.futuro), enCurso = !todos && i === ult && f === mm && esteMes && p != null && tot.hecho > 0;
+    return { f, y, m, eje: MES_C[m - 1], a: todos ? tot.hecho : p == null ? 0 : p, b: todos ? tot.cierre - tot.hecho : enCurso ? Math.round((tot.cierre - tot.hecho) * Math.min(1, p / tot.hecho)) : 0, ref: antes || 0, sin: !todos && p == null, hoy: i === ult, enCurso: i !== ult && f === mesDe(HOYF) }; });
+  // the weeks ahead: each beside what was booked a year ago at this point or, while that is not known, what is usually booked by now
+  const R0 = M0.ritmo || [], ritmoRef = R0.some((x) => x.antes != null) ? 'anio' : R0.some((x) => x.usual != null) ? 'usual' : '';
+  const ritmo = R0.map((x) => { const nombre = nombreDe(x.desde), ref = ritmoRef === 'anio' ? x.antes : ritmoRef === 'usual' ? x.usual : null; return { ...x, s: cortoDe(x.desde, x.hasta), nombre, nota: x.nota || nombre, ref: ref == null ? null : ref }; });
+  return { mes: mm, anio, nm, nombre: MES[nm - 1], esteMes, semanas, tot, dias, base: A.base, anioM, antes: (A.meses[ult] || [])[2] || null, contra: M0.contraAnio || null, ritmo, ritmoRef, reservas: M0.reservas || null,
+    // how many of each weekday a usual day is averaged over, while that is fewer than the three months it is meant to cover
+    normalN: Math.max(0, ...semanas.flatMap((s) => s.dias.map((x) => x.normalN || 0))) }; })() : null;

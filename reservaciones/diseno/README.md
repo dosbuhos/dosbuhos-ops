@@ -103,6 +103,13 @@ What the shell does (`app/app.js`):
   Abrir opens that day in OpenTable, the past days' button opens the first day with bookings still open), Actualizar,
   Nueva reservación. Not wired: "Resumen de servicio" on the computer; the phone's "Por resolver en otros días" opens
   today's list at `antes`.
+- `#/reservas/meses[/<YYYY-MM>]` is the Meses page: one answer of `/api/mes` (the current month by default), plus the
+  week that has today for the bar. Wired: Día, Semana and Meses (each opens on what is on screen: the month of the day
+  or week shown, the first week of a month that is not this one), the month arrows (off before the first month with
+  counts, which the answer names, and a year ahead), "Este mes", a week's row (opens that week; on the computer it is a
+  table row, so the shell gives it a place in the keyboard's order and Enter opens it), Actualizar, Nueva reservación.
+  A month before the first one with counts opens that first one. It reads again every ten minutes. Not wired:
+  "Resumen de servicio" on the computer.
 - `#/reservas[/<date>][/mesas][/r/<confirmation>][/resumen]` is the Reservas day page on `/api/semana`: the day the
   address names, or today, or the next day with service when today has none. Wired: the day chips and the week arrows,
   "Elegir otra fecha", "Actualizar", a row or card (panel on the computer, sheet on the phone), "Resumen de servicio"
@@ -110,8 +117,8 @@ What the shell does (`app/app.js`):
   WhatsApp with today's texts in Spanish or English, "Llamar", "Correo". It reads again every two minutes and when the
   tab comes back. Not wired yet (they do nothing): the state tabs and type chips as filters, Filtrar, Buscar, the
   computer's "Resumen de servicio", the phone's Mesas view, the Mesas page's buttons.
-- Everything not connected opens today's screen, with real data: Meses (`antes#r/<date>`), Ventas
-  (`antes#v`), Mensajes (`antes#c`), Reseñas (`antes#e`), Por resolver (`antes#r/<date>`). An old address opened here
+- Everything not connected opens today's screen, with real data: Ventas (`antes#v`), Mensajes (`antes#c`), Reseñas
+  (`antes#e`), Por resolver (`antes#r/<date>`). An old address opened here
   (`#r…`, `#v…`, `#c…`, `#e…`) is passed on to `antes` with its hash, so links already shared keep working.
 - Ventas is removed from the navigation for anyone the API does not give `yo.ventas` (hosts never see money).
 - A failed read or a failed paint shows a message with a link to `antes`, never a blank screen.
@@ -139,7 +146,21 @@ the real days of `comparar/dias-reales.txt` at a set clock, and walks it as the 
 on a phone: landing on a closed day, changing day and week, opening and closing a booking, the summary, Mesas, where
 each unconnected link goes, an old address, a week that does not load, a background read that fails with a day on
 screen (the day stays and says its age), the session ended (the Hub answers its sign-in page: "Tu sesión terminó",
-"Volver a entrar"), and the Semana page (its rows, arrows and buttons, weeks with nothing counted, the phone). 70 steps.
+"Volver a entrar"), the Semana page (its rows, arrows and buttons, weeks with nothing counted, the phone) and the
+Meses page, answered by three real months (`comparar/mes-real.mjs`): the month in course, a week's row by tap and by
+keyboard, the arrows to a month ahead and a month over, the arrow that is off, an earlier month, a host on the phone,
+the session ended. 90 steps.
+
+The Meses page (16 Dec 2026) is the same bundle: `construir(datos)` also returns `Hibrido-reservas-meses-2` and
+`Hibrido-tel-meses-2` when the data brings the month (`MES`); null without it. `kit/u/r-datos.mjs` derives the weeks,
+the month's totals, the weekdays, the year and the weeks ahead (`elMes`), and `kit/u/m-dice.mjs` says every sentence
+from them; `app/adaptar.js` `adaptarMes()` makes `MES` from the answer. `comparar/app.mjs` builds both views from the
+sample and from the sample written as an answer (`muestra-semana.mjs`, `mesDeMuestra()`): they equal their frames.
+`node comparar/meses-reales.mjs` runs the page over three real months (`comparar/mes-real.mjs`: November over, with
+its first days before the counts; December in course; January ahead), as read and as other days would see them, and
+over answers with pieces missing: 19 cases, none fails to build or prints nonsense; `VER=1` paints 114 screens at
+1440, 1366, 1024, 390, 360 and 430 and finds nothing the sample does not have; `DICE=1` prints what each case says.
+What the live page says that the frame does not is in `mapa-reservas.md`.
 
 The Semana page (16 Dec 2026) is the same bundle: `construir(datos)` also returns `Hibrido-reservas-semana` and
 `Hibrido-tel-semana` when the data brings the two weeks (`SEMANAS`) and what waits on other days (`PENDIENTES`); null

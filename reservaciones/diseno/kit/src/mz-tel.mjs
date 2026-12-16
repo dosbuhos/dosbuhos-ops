@@ -6,7 +6,7 @@ import { marcos as RTEL } from '../u/r-tel.mjs';
 import { cssPc as cssRpcF } from '../u/r-pc.mjs';
 import { TEMA, barraTel, navTel } from '../u/base.mjs';
 import { semanas, mes, mesTotales, ritmo, comoReservan, anticipacion, nPendientesDias } from '../u/r-datos.mjs';
-import { tituloSemanas, heroesSemana, escalaSemanas, hayNormalSemanas, contraNormal, diceDia, conEstimacion, pendientesTxt } from '../u/s-dice.mjs';
+import { tituloSemanas, heroesSemana, escalaSemanas, hayNormalSemanas, hayTardias, normalEnSemanas, contraNormal, diceDia, conEstimacion, pendientesTxt } from '../u/s-dice.mjs';
 import { gancho } from './dia.mjs';
 
 const B = TEMA.beige, FR = RTEL.hoy(B, { w: 390 }), pc = (a, b) => Math.round(((a - b) / b) * 100);
@@ -64,7 +64,7 @@ const cuerpoSem = `<div class="pg tel"><main>
     ${semanas.map((s, n) => { const sub = [s.conRango ? May(s.rango) : '', n && conEstimacion(s) ? 'Lo reservado hasta hoy más lo que suele llegar sin reservar' : ''].filter(Boolean).join('. ');
       return `<div class="zt-sec"${n ? ` style="border-top: 1px solid ${B.raya}"` : ''}><h2 class="dsp zt-h">${s.titulo}</h2>${sub ? `<span class="sm mut">${sub}${n && conEstimacion(s) ? '.' : ''}</span>` : ''}${n ? '' : `<div style="padding-top: 6px">${leyendaDe(hayNormalSemanas)}</div>`}</div>
     ${s.dias.map(diaT).join('\n')}`; }).join('\n    ')}
-    <div class="pie" style="border-top: 1px solid ${B.raya}"><span>Sin reservar: el promedio de los últimos seis de ese día de la semana.</span>${hayNormalSemanas ? '<span>Un día normal: el promedio de ese día en los últimos tres meses.</span>' : ''}</div>
+    <div class="pie" style="border-top: 1px solid ${B.raya}"><span>${hayTardias ? 'Sin reservar: quienes suelen reservar todavía o llegar sin reservación, el promedio de los últimos seis de ese día de la semana.' : 'Sin reservar: el promedio de los últimos seis de ese día de la semana.'}</span>${hayNormalSemanas ? `<span>Un día normal: el promedio de ese día ${normalEnSemanas}.</span>` : ''}</div>
   </section>
 </main></div>`;
 

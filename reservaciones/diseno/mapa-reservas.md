@@ -383,7 +383,7 @@ are an input (`SEMANAS`, `PENDIENTES` in `kit/datos-sabado.mjs`) that `adaptarSe
 | A row per day | `dias[]` with `abierto` or anything booked |
 | A day served: "21 con reservación y 19 sin reservación", "40 atendidas" | `vinieron.conReserva`, `vinieron.sinRest + sinTours`. No Parrot count: the people booked, and "Parrot no tiene el conteo de ese día." |
 | Today: "Ya llegaron 42. Faltan 43 con reservación y unas 6 sin reservar." | bookings arrived (completed, `llego` or `sentado`), walk-ins logged in OpenTable (`sinReservar.personas`), bookings still to come, `pronostico.sinReservar` minus the walk-ins so far |
-| A day ahead: "11 con reservación y unas 53 sin reservar", "64 esperadas" | `totales.personas`, `pronostico.sinReservar` |
+| A day ahead: "11 con reservación y unas 53 sin reservar", "64 esperadas" | `totales.personas`; `pronostico.sinReservar` + `pronostico.porReservar` (see "The forecast counts the people who book late") |
 | "18% más que un día normal (34)", the mark on the bar, "un día normal" in the legend and the footnote | `normal.total` (new in the answer: the average of who came on that weekday over the counted days of the last three months). Without it the line, the mark and the footnote are left out |
 | "22° y despejado" | `clima.max`, `clima.codigo`; left out with no weather |
 | Red: "5 sin confirmar" | today and tomorrow only: bookings in `created` not yet arrived (today's rule in the old app) |
@@ -405,3 +405,77 @@ por resolver en otros días.", "Verla".
 Not built: the phone's sheet for "Por resolver en otros días" (it opens today's list at `antes`), "Resumen de servicio"
 on the computer, and the usual day per half hour (gap C) for the day page's chart.
 
+## The forecast counts the people who book late (16 Dec 2026)
+
+Until 16 Dec a day ahead was "what is booked plus the usual walk-ins". Bookings keep coming until the day itself: of
+the people who came with a booking between 4 Nov and 13 Dec, 20% booked that same day, 18% the day before, 14% two or
+three days before, 15% four to seven, 13% eight to fourteen and 20% earlier. So a week seen a week ahead had a third of
+its bookings, and every week ahead read about 30% under a usual one on the Semana page (live since the 15th) however
+it was going. `src/pronostico.js` now also gives `porReservar`: the people who usually still book for such a day from
+this moment on (for each of the last six of that weekday, the people of the bookings that came and were made later
+than the moment as far from that day as now is from the date asked). On Tuesday 15 Dec the week of the 16th read 231
+expected the old way and 307 with it, against a usual 332.
+
+The pages keep one figure for what is not booked yet, **"sin reservar"**: `adaptar.js` `porVenir()` adds the usual
+walk-ins and `porReservar`, and passes `tardias` (how many of them book late) so the words follow:
+
+| Where | Without late bookings in the data (the frames) | With them |
+|---|---|---|
+| Day page, under the big figure | "61 con reservación en 19 mesas y unas 30 sin reservación, el promedio de los últimos 6 sábados." | "…y unas 35 que aún no reservan, el promedio de los últimos 6 sábados." |
+| Day page, the hours and the bar's legend | "Sin reservación suelen llegar unas 30 personas más.", "Sin reservación, unas 6 más" | "Suelen llegar unas 35 personas más que aún no reservan.", "Aún sin reservar, unas 11 más" |
+| Day and Semana, "Faltan 43 con reservación y unas 6 sin reservar" | the same words | the same words |
+| Semana, the footnote | "Sin reservar: lo que suele llegar sin reservación ese día de la semana (promedio de los últimos seis)." | "Sin reservar: quienes suelen reservar todavía para ese día y quienes suelen llegar sin reservación (promedio de los últimos seis de ese día de la semana)." |
+
+"Un día normal" is the average of that weekday over the counted days of the last three months; while Parrot's counts
+are younger than that (they start on 4 Nov 2026) the footnotes say the weeks there are ("en las últimas seis
+semanas"), from `normal.muestras`.
+
+Not corrected: what is booked today for a day ahead counts whole, though some of it will cancel or not come (in
+November, 9% of bookings did not come and 39 were cancelled against 244 that stood).
+
+## Meses (16 Dec 2026): live
+
+Frames `Hibrido-reservas-meses-2` and `Hibrido-tel-meses-2` (the consolidated version Eric chose on 15 Dec). The month
+was typed in the kit; now it is an input (`MES` in `kit/datos-sabado.mjs`) that `adaptarMes()` fills from `/api/mes`,
+and every word is a rule (`kit/u/m-dice.mjs`). The frames are those rules on the sample.
+
+| On the page | From |
+|---|---|
+| A row per week | the answer's days in whole weeks, Monday to Sunday; a week with no day of service in the month has no row |
+| A week's figure, bar and "atendidas"/"esperadas" | served days: `vinieron.total`; today: who is here (`vinieron`) and what is still expected; days ahead: `reservadas` + `porReservar` + `sinReservar`. A served day with no count adds nothing ("2 días sin conteo"; a week with none: "–", "Sin conteo de personas") |
+| "30% más que lo normal", the mark, "Una semana normal, 332" | `normal.total` of each day, summed over the same days |
+| "Con reservación" | served days: `vinieron.conReserva`; from today on: `reservadas` |
+| Red: "2 sin confirmar hoy", "3 grupos sin teléfono" | today's `sinConfirmar`; `grupos` from today on (their sizes only) |
+| Grey under the week | a named date in its Monday to Sunday (`FESTIVOS`; Navidad and Año Nuevo before Nochebuena and Fin de año) |
+| The header: "698 personas atendidas hasta ayer", "306 llegaron con reservación, el 44%." | the month's served days. A month not begun: "1,554 personas esperadas en enero", "43 personas tienen reservación hasta hoy." A month over: "personas atendidas en noviembre" |
+| "Al cierre, contra lo normal" | served + expected of the month's days against their usual days. Over: "Un mes normal … quedó 3% abajo". Not begun: "Un mes normal … va igual" |
+| "No llegaron 13%, 9 de 71", "Cancelaron 3" | the month's served days: `noLlegaron`, `reservas`, `canceladas` |
+| The year's twelve columns | `anio[]` |
+| "Lo que viene" | `ritmo[]`: `reservadas` and the tick |
+| "Qué días cargan el mes" | the month's served days by weekday against `normal.total` |
+| "A qué hora llegan", "Cómo llegan", "Con cuánta anticipación" | `horas`, `comoLlegan`, `anticipacion`; their windows are said from the answer ("últimas seis semanas", "últimos 41 días") |
+
+What the live page says that the approved frame does not, because the data is not what the sample assumed. Live for
+Eric to correct:
+
+- **The year is restaurant guests**, not everyone who came: "Personas en el restaurante, doce meses". Wansoft (until
+  August 2026) has no tour tickets, so only restaurant guests can be set beside a year before. August to October 2026
+  have no count (Parrot's guest counts are trusted from 4 Nov): a dash, and "De agosto a octubre de 2026 no hay conteo
+  de personas." The month in course is what is counted so far plus, greyed as an estimate, what is still expected of
+  the month in the share the restaurant has had of it so far.
+- **Against a year ago is the restaurant, day by day**: "Restaurante, hace un año: 230, vamos 50% arriba" pairs each
+  served day with the same weekday 52 weeks before and counts only the pairs where both have a count (`contraAnio`).
+  The frame's "Diciembre de 2025: 990, vamos 3% arriba" compared the month's expected close with the whole month.
+- **"Lo que viene" has nothing from a year ago** until September 2027 (OpenTable's feed starts in September 2026). The
+  tick is what is usually booked for that week by this point (`usual`): "91 y 49 lo usual", "Las que suele haber a
+  estas alturas", "Navidad va 86% adelante de lo que suele haber reservado a estas alturas". The call for a campaign is
+  made only when the weeks from the third on hold a fifth less than usual: "De principios de enero en adelante hay 62%
+  menos reservado de lo usual: buen momento para una campaña."
+- A week ahead is named when it is 5% or more away from a usual one, over as well as under: "Navidad va 13% arriba de
+  una semana normal y la de Año Nuevo, 27%."
+- "El domingo es el día que más pesa; el miércoles es el que va abajo." when the day under its usual is another one.
+- On the phone the year's chart has no figures over its columns: the approved frame has none.
+- Another month: "Mes anterior" stops at November 2026; a month over drops "Lo que viene"; a month not begun drops
+  "Qué días cargan el mes"; a month ahead of the one in course notes "Diciembre va en curso: está contado hasta ayer."
+
+Not on the page: "Resumen de servicio" (computer) does nothing yet.

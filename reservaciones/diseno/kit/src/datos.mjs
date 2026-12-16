@@ -57,6 +57,8 @@ export const bins = TIPICO.map((tipico, i) => {
 const suma = (xs, f) => xs.reduce((s, x) => s + f(x), 0);
 export const hoy = {
   reservadas: suma(vivas, (r) => r.personas), mesas: vivas.length, sinReserva: SEMANA.find((x) => x.fecha === DIA)?.sinRes ?? 0,
+  // how many of sinReserva are people who usually book late, when the day's estimate counts them: the words change with it
+  tardias: SEMANA.find((x) => x.fecha === DIA)?.tardias ?? 0,
   llegaronRes: suma(vivas.filter((r) => r.aqui), (r) => r.personas), llegaronWalk: suma(walkins, (w) => w.personas),
   enMesa: suma(vivas.filter((r) => r.enSitio), (r) => r.personas) + suma(walkins.filter((w) => !w.salio), (w) => w.personas),
   mesasEnMesa: vivas.filter((r) => r.enSitio).length + walkins.filter((w) => !w.salio).length,

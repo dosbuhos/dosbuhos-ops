@@ -119,21 +119,21 @@ var __pulso = (() => {
   };
   function pulso({ w, h: h2, bins: bins2, ahoraMin, oscuro = true, etiqueta = `ahora ${Math.floor(ahoraMin / 60)}:${String(ahoraMin % 60).padStart(2, "0")}`, compacto = false }) {
     const pi = compacto ? 4 : 8, pd = compacto ? 4 : 8, top3 = 40, base = h2 - 22, alto = base - top3;
-    const n = bins2.length, paso2 = (w - pi - pd) / n, ancho = Math.min(compacto ? 11 : 18, paso2 - 6);
+    const n = bins2.length, paso3 = (w - pi - pd) / n, ancho = Math.min(compacto ? 11 : 18, paso3 - 6);
     const max = (Math.max(...bins2.map((b) => Math.max(b.res + b.walk + b.falta, b.tipico))) || 1) * 1.08;
     const y = (v) => base - v / max * alto;
     const fg = oscuro ? C.papel : C.tinta, suave = oscuro ? "rgba(241,236,223,.42)" : "rgba(28,26,24,.32)", linea = oscuro ? C.etiqueta3 : C.raya2, texto = oscuro ? C.tenue : C.muted;
-    const xAhora = pi + (ahoraMin - 600) / 30 * paso2;
+    const xAhora = pi + (ahoraMin - 600) / 30 * paso3;
     let s = `<svg viewBox="0 0 ${w} ${h2}" width="100%" role="img" aria-label="Personas que llegan cada media hora, de 10:00 a 19:00" style="display:block">`;
     s += `<line x1="${pi}" y1="${base + 0.5}" x2="${w - pd}" y2="${base + 0.5}" stroke="${linea}" stroke-width="1"/>`;
     let d = `M${pi} ${base}`;
     bins2.forEach((b, i) => {
-      const x0 = pi + i * paso2, yy = r1(y(b.tipico));
-      d += `L${r1(x0)} ${yy}H${r1(x0 + paso2)}`;
+      const x0 = pi + i * paso3, yy = r1(y(b.tipico));
+      d += `L${r1(x0)} ${yy}H${r1(x0 + paso3)}`;
     });
-    s += `<path d="${d}L${r1(pi + n * paso2)} ${base}z" fill="${oscuro ? "rgba(241,236,223,.09)" : "rgba(28,26,24,.06)"}"/>`;
+    s += `<path d="${d}L${r1(pi + n * paso3)} ${base}z" fill="${oscuro ? "rgba(241,236,223,.09)" : "rgba(28,26,24,.06)"}"/>`;
     bins2.forEach((b, i) => {
-      const x = pi + i * paso2 + (paso2 - ancho) / 2;
+      const x = pi + i * paso3 + (paso3 - ancho) / 2;
       let yy = base;
       if (b.res) {
         const hh = b.res / max * alto;
@@ -157,11 +157,11 @@ var __pulso = (() => {
       }
     });
     for (let hr = 10; hr <= 19; hr++) {
-      const x = pi + (hr - 10) * 2 * paso2;
+      const x = pi + (hr - 10) * 2 * paso3;
       if (compacto && hr % 2) continue;
       s += `<text x="${r1(x)}" y="${h2 - 5}" font-size="12" fill="${texto}" text-anchor="${hr === 10 ? "start" : hr === 19 ? "end" : "middle"}">${hr}:00</text>`;
     }
-    const xa = pi + (ahoraMin - 600) / 30 * paso2;
+    const xa = pi + (ahoraMin - 600) / 30 * paso3;
     if (ahoraMin < 600 || ahoraMin > 1140) return s + "</svg>";
     s += `<line x1="${r1(xa)}" y1="20" x2="${r1(xa)}" y2="${base}" stroke="${C.luna}" stroke-width="1.5"/>`;
     s += `<g transform="translate(${r1(xa - 7)} 2)"><path d="M12.300 8.500A5.200 5.200 0 0 1 5.900 2.100a5.200 5.200 0 1 0 6.400 6.400z" fill="${C.luna}"/></g>`;
@@ -264,11 +264,12 @@ svg { flex: none; }
   var PENDIENTES = __DATOS.PENDIENTES;
   var YO = __DATOS.YO;
   var MENSAJES = __DATOS.MENSAJES;
+  var MES = __DATOS.MES;
 
   // kit/src/dia.mjs
   var MODO = !HOY || HOY === DIA ? "hoy" : DIA < HOY ? "pasado" : "adelante";
   var SEM = ["domingo", "lunes", "martes", "mi\xE9rcoles", "jueves", "viernes", "s\xE1bado"];
-  var MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  var MES2 = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
   var SEM_C = ["dom", "lun", "mar", "mi\xE9", "jue", "vie", "s\xE1b"];
   var MES_C = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
   var FESTIVOS = { "01-01": "A\xF1o Nuevo", "01-06": "D\xEDa de Reyes", "02-14": "San Valent\xEDn", "05-10": "D\xEDa de las Madres", "09-15": "Noche del Grito", "09-16": "D\xEDa de la Independencia", "11-01": "D\xEDa de Muertos", "11-02": "D\xEDa de Muertos", "12-12": "D\xEDa de la Virgen", "12-24": "Nochebuena", "12-25": "Navidad", "12-31": "Fin de a\xF1o" };
@@ -288,7 +289,7 @@ svg { flex: none; }
     const s = String(t).trim();
     return /[.!?…]$/.test(s) ? s : `${s}.`;
   };
-  var diaLargo = `${SEM[hoy.w]} ${hoy.d} de ${MES[hoy.m - 1]}`;
+  var diaLargo = `${SEM[hoy.w]} ${hoy.d} de ${MES2[hoy.m - 1]}`;
   var DiaLargo = diaLargo[0].toUpperCase() + diaLargo.slice(1);
   var diaNombre = SEM[hoy.w];
   var diasNombre = diaNombre.endsWith("s") ? diaNombre : `${diaNombre}s`;
@@ -371,14 +372,16 @@ svg { flex: none; }
   var bins = TIPICO.map((tipico, i) => {
     const a = 600 + i * 30, en2 = (x) => x.t >= a && x.t < a + 30;
     const rs = vivas.filter(en2), llego = rs.filter((r) => r.aqui).reduce((s, r) => s + r.personas, 0), falta = rs.filter((r) => !r.aqui).reduce((s, r) => s + r.personas, 0);
-    const walk = walkins.filter(en2).reduce((s, w) => s + w.personas, 0), tot2 = llego + falta + walk;
-    return { a, tipico, res: llego, falta, walk, rotulo: tot2 >= 10 ? tot2 : "" };
+    const walk = walkins.filter(en2).reduce((s, w) => s + w.personas, 0), tot3 = llego + falta + walk;
+    return { a, tipico, res: llego, falta, walk, rotulo: tot3 >= 10 ? tot3 : "" };
   });
   var suma = (xs, f) => xs.reduce((s, x) => s + f(x), 0);
   var hoy2 = {
     reservadas: suma(vivas, (r) => r.personas),
     mesas: vivas.length,
     sinReserva: SEMANA.find((x) => x.fecha === DIA)?.sinRes ?? 0,
+    // how many of sinReserva are people who usually book late, when the day's estimate counts them: the words change with it
+    tardias: SEMANA.find((x) => x.fecha === DIA)?.tardias ?? 0,
     llegaronRes: suma(vivas.filter((r) => r.aqui), (r) => r.personas),
     llegaronWalk: suma(walkins, (w) => w.personas),
     enMesa: suma(vivas.filter((r) => r.enSitio), (r) => r.personas) + suma(walkins.filter((w) => !w.salio), (w) => w.personas),
@@ -557,13 +560,13 @@ svg { flex: none; }
   })();
   var diaMes = (f, largo) => {
     const p = fecha(f);
-    return largo ? `${p.d} de ${MES[p.m - 1]}${p.y !== hoy.y ? ` de ${p.y}` : ""}` : `${p.d} ${MES_C[p.m - 1]}`;
+    return largo ? `${p.d} de ${MES2[p.m - 1]}${p.y !== hoy.y ? ` de ${p.y}` : ""}` : `${p.d} ${MES_C[p.m - 1]}`;
   };
   var detalle = (r) => {
     const o = r.o || {}, out = { conf: o.id };
     if (o.creada) {
       const [f, t] = o.creada.split(" "), p = fecha(f), n = diasAntes(p), horas2 = n * 24 + (r.t - minutos(t)) / 60;
-      out.creada = n === 0 ? `${MODO === "hoy" ? "hoy" : "ese mismo d\xEDa"} a las ${hm(t)}` : `el ${SEM[p.w]} ${p.d}${p.m !== hoy.m || p.y !== hoy.y ? ` de ${MES[p.m - 1]}` : ""} a las ${hm(t)}`;
+      out.creada = n === 0 ? `${MODO === "hoy" ? "hoy" : "ese mismo d\xEDa"} a las ${hm(t)}` : `el ${SEM[p.w]} ${p.d}${p.m !== hoy.m || p.y !== hoy.y ? ` de ${MES2[p.m - 1]}` : ""} a las ${hm(t)}`;
       out.ant = horas2 < 24 ? `${Math.max(1, Math.round(horas2))} h antes` : `${n} ${n === 1 ? "d\xEDa" : "d\xEDas"} antes`;
       out.creadaC = n === 0 ? hm(t) : diaMes(f);
     }
@@ -668,12 +671,17 @@ svg { flex: none; }
     }
     return out.sort((x, y) => x.falta - y.falta);
   })();
+  var rangoF = (a, b) => {
+    const out = [];
+    for (let f = a; f <= b; f = masDias(f, 1)) out.push(f);
+    return out;
+  };
   var HOYF = HOY || DIA;
   var lunesDe = (f) => masDias(f, -((fecha(f).w + 6) % 7));
   var Nombre = (w) => SEM[w][0].toUpperCase() + SEM[w].slice(1);
   var rangoDe = (a, b) => {
     const x = fecha(a), y = fecha(b);
-    return x.m === y.m ? `del ${x.d} al ${y.d} de ${MES[y.m - 1]}` : `del ${x.d} de ${MES[x.m - 1]} al ${y.d} de ${MES[y.m - 1]}`;
+    return x.m === y.m ? `del ${x.d} al ${y.d} de ${MES2[y.m - 1]}` : `del ${x.d} de ${MES2[x.m - 1]} al ${y.d} de ${MES2[y.m - 1]}`;
   };
   var unDia = (x) => {
     const p = fecha(x.fecha), pasado = x.fecha < HOYF, fest = FESTIVOS[x.fecha.slice(5)] || "";
@@ -683,18 +691,18 @@ svg { flex: none; }
     const nota = pasado ? faltaron || fest : fest || grandes2;
     return { ...x, d: Nombre(p.w), n: p.d, ...x.fecha === HOYF ? { hoy: true } : {}, pasado, ...mal ? { mal } : {}, ...nota ? { nota } : {}, total: (x.res || 0) + (x.walk || 0) + (x.falta || 0) + (x.sinRes || 0) };
   };
-  var semanas = (SEMANAS || []).filter((dias2) => dias2.length).map((dias0) => {
-    const dias2 = dias0.map(unDia), lun = lunesDe(dias2[0].fecha), esta = lunesDe(HOYF);
-    const k = lun === esta ? "esta" : lun === masDias(esta, 7) ? "viene" : lun === masDias(esta, -7) ? "pasada" : "otra", rango = rangoDe(dias2[0].fecha, dias2[dias2.length - 1].fecha);
-    const conNormal = dias2.every((x) => x.normal > 0);
+  var semanas = (SEMANAS || []).filter((dias3) => dias3.length).map((dias0) => {
+    const dias3 = dias0.map(unDia), lun = lunesDe(dias3[0].fecha), esta = lunesDe(HOYF);
+    const k = lun === esta ? "esta" : lun === masDias(esta, 7) ? "viene" : lun === masDias(esta, -7) ? "pasada" : "otra", rango = rangoDe(dias3[0].fecha, dias3[dias3.length - 1].fecha);
+    const conNormal = dias3.every((x) => x.normal > 0);
     return {
       k,
       titulo: { esta: "Esta semana", viene: "La semana que viene", pasada: "La semana pasada", otra: `Semana ${rango}` }[k],
       rango,
       conRango: k !== "otra",
-      dias: dias2,
-      total: dias2.reduce((a, x) => a + x.total, 0),
-      normal: conNormal ? dias2.reduce((a, x) => a + x.normal, 0) : NaN,
+      dias: dias3,
+      total: dias3.reduce((a, x) => a + x.total, 0),
+      normal: conNormal ? dias3.reduce((a, x) => a + x.normal, 0) : NaN,
       conNormal
     };
   });
@@ -733,9 +741,102 @@ svg { flex: none; }
   var delMes = mes.flat().filter((x) => !x.otro);
   var mesTotales = { hecho: delMes.filter((x) => x.pasado).reduce((s, x) => s + x.total, 0), cierre: delMes.reduce((s, x) => s + x.total, 0), normal: delMes.reduce((s, x) => s + x.normal, 0), dias: delMes.length };
   var ritmo = [["23 al 27 dic", 87, 96, "Navidad"], ["30 dic al 3 ene", 68, 61, "A\xF1o Nuevo"], ["6 al 10 ene", 31, 14, "Un grupo de 19"], ["13 al 17 ene", 9, 12, ""], ["20 al 24 ene", 6, 9, ""], ["27 al 31 ene", 4, 5, ""], ["3 al 7 feb", 2, 3, ""]].map(([s, res, antes, nota]) => ({ s, res, antes, nota }));
-  var llegadas = { horas: [10, 11, 12, 13, 14, 15, 16, 17, 18], dias: [["Mi\xE9rcoles", [0, 2, 4, 7, 8, 6, 4, 2, 1]], ["Jueves", [0, 1, 3, 6, 7, 6, 3, 2, 1]], ["Viernes", [0, 2, 4, 7, 9, 7, 4, 2, 1]], ["S\xE1bado", [1, 5, 9, 16, 18, 14, 9, 4, 2]], ["Domingo", [1, 4, 8, 15, 17, 13, 7, 4, 1]]] };
-  var comoReservan = [["Sin reservaci\xF3n", 2010], ["En l\xEDnea", 720], ["Por tel\xE9fono o en persona", 480]];
-  var anticipacion = [["El mismo d\xEDa", 34], ["De 1 a 3 d\xEDas antes", 31], ["De 4 a 14 d\xEDas antes", 24], ["M\xE1s de 14 d\xEDas antes", 11]];
+  var M0 = MES || null;
+  var pct = (n, t) => t ? Math.round(n / t * 100) : 0;
+  var llegadas = M0 && M0.llegadas ? { horas: M0.llegadas.horas, semanas: M0.llegadas.semanas, dias: M0.llegadas.dias.map(([w, xs]) => [Nombre(w), xs]) } : { horas: [], semanas: 0, dias: [] };
+  var CL = M0 && M0.comoLlegan || null;
+  var AN = M0 && M0.anticipacion || null;
+  var anTot = AN ? AN.mismo + AN.de1a3 + AN.de4a14 + AN.mas14 : 0;
+  var comoReservan = CL ? [["Sin reservaci\xF3n", CL.sinReserva], ["En l\xEDnea", CL.enLinea], ["Por tel\xE9fono o en persona", CL.telefono]] : [];
+  var anticipacion = AN ? [["El mismo d\xEDa", pct(AN.mismo, anTot)], ["De 1 a 3 d\xEDas antes", pct(AN.de1a3, anTot)], ["De 4 a 14 d\xEDas antes", pct(AN.de4a14, anTot)], ["M\xE1s de 14 d\xEDas antes", pct(AN.mas14, anTot)]] : [];
+  var ventanas = { llegan: CL ? CL.dias : 0, anticipacion: AN ? AN.dias : 0 };
+  var sumaDe = (xs, f) => xs.reduce((a, x) => a + (f(x) || 0), 0);
+  var mesDe = (f) => f.slice(0, 7);
+  var cortoDe = (a, b) => {
+    const x = fecha(a), y = fecha(b);
+    return x.m === y.m ? `${x.d} al ${y.d} ${MES_C[y.m - 1]}` : `${x.d} ${MES_C[x.m - 1]} al ${y.d} ${MES_C[y.m - 1]}`;
+  };
+  var NOMBRADAS = ["12-25", "01-01", "12-31", "12-24"];
+  var nombreDe = (f) => {
+    const fs = rangoF(lunesDe(f), masDias(lunesDe(f), 6)).map((x) => x.slice(5)), k = NOMBRADAS.find((n) => fs.includes(n)) || fs.find((n) => FESTIVOS[n]);
+    return k ? FESTIVOS[k] : "";
+  };
+  var elMes = M0 ? (() => {
+    const mm = M0.mes, [anio, nm] = mm.split("-").map(Number), enMes = (x) => mesDe(x.fecha) === mm, esteMes = mesDe(HOYF) === mm;
+    const contado = (x) => !(x.pasado && x.sinConteo);
+    const semanas3 = M0.semanas.filter((w) => w.some(enMes)).map((w0, i) => {
+      const w = w0.map(unDia), a = w[0], b = w[w.length - 1], yb = fecha(b.fecha), ok2 = w.filter(contado), sin = w.length - ok2.length, conNormal2 = ok2.length > 0 && ok2.every((x) => x.normal > 0);
+      const hecho = sumaDe(ok2, (x) => x.pasado || x.hoy ? (x.res || 0) + (x.walk || 0) : 0), total = sumaDe(ok2, (x) => x.total), hoyD = w.find((x) => x.hoy), grupos = w.flatMap((x) => x.pasado ? [] : x.grupos || []);
+      const ojo = hoyD && hoyD.sinConf ? `${hoyD.sinConf} sin confirmar hoy` : grupos.length === 1 ? "Un grupo sin tel\xE9fono" : grupos.length ? `${grupos.length} grupos sin tel\xE9fono` : "";
+      const nota = sin ? ok2.length ? `${cuantos(sin, "d\xEDa", "d\xEDas")} sin conteo` : "Sin conteo de personas" : M0.notas && a.fecha in M0.notas ? M0.notas[a.fecha] : nombreDe(a.fecha);
+      return {
+        i,
+        dias: w,
+        desde: a.fecha,
+        hasta: b.fecha,
+        rot: `${a.n} al ${b.n}${mesDe(b.fecha) !== mesDe(a.fecha) ? ` de ${MES_C[yb.m - 1]}` : ""}`,
+        hecho,
+        falta: total - hecho,
+        total,
+        conNormal: conNormal2,
+        normal: conNormal2 ? sumaDe(ok2, (x) => x.normal) : 0,
+        reservadas: sumaDe(w, (x) => (x.res || 0) + (x.falta || 0)),
+        esta: lunesDe(a.fecha) === lunesDe(HOYF),
+        pasada: w.every((x) => x.pasado),
+        completa: sin === 0,
+        sinDatos: ok2.length === 0,
+        nota,
+        ojo
+      };
+    });
+    const delMes2 = semanas3.flatMap((s) => s.dias).filter(enMes), ok = delMes2.filter(contado), pasados = ok.filter((x) => x.pasado), conNormal = ok.length > 0 && ok.every((x) => x.normal > 0);
+    const tot3 = {
+      dias: delMes2.length,
+      van: delMes2.filter((x) => x.pasado).length,
+      sinConteo: delMes2.length - ok.length,
+      hecho: sumaDe(pasados, (x) => x.total),
+      conReserva: sumaDe(pasados, (x) => x.res),
+      cierre: sumaDe(ok, (x) => x.total),
+      reservadas: sumaDe(delMes2, (x) => (x.res || 0) + (x.falta || 0)),
+      conNormal,
+      normal: conNormal ? sumaDe(ok, (x) => x.normal) : 0,
+      pasado: delMes2.length > 0 && delMes2.every((x) => x.pasado),
+      futuro: !esteMes && !delMes2.some((x) => x.pasado)
+    };
+    const dias3 = [1, 2, 3, 4, 5, 6, 0].map((w) => {
+      const xs = pasados.filter((x) => fecha(x.fecha).w === w), n = xs.find((x) => x.normal > 0);
+      return xs.length ? { d: Nombre(w), w, v: Math.round(sumaDe(xs, (x) => x.total) / xs.length), normal: n ? n.normal : 0, n: xs.length } : null;
+    }).filter(Boolean);
+    const A = M0.anio || { base: "todos", meses: [] }, ult = A.meses.length - 1;
+    const anioM = A.meses.map(([f, p, antes], i) => {
+      const [y, m3] = f.split("-").map(Number), todos = A.base === "todos" && f === mm && (esteMes || tot3.futuro), enCurso2 = !todos && i === ult && f === mm && esteMes && p != null && tot3.hecho > 0;
+      return { f, y, m: m3, eje: MES_C[m3 - 1], a: todos ? tot3.hecho : p == null ? 0 : p, b: todos ? tot3.cierre - tot3.hecho : enCurso2 ? Math.round((tot3.cierre - tot3.hecho) * Math.min(1, p / tot3.hecho)) : 0, ref: antes || 0, sin: !todos && p == null, hoy: i === ult, enCurso: i !== ult && f === mesDe(HOYF) };
+    });
+    const R0 = M0.ritmo || [], ritmoRef2 = R0.some((x) => x.antes != null) ? "anio" : R0.some((x) => x.usual != null) ? "usual" : "";
+    const ritmo3 = R0.map((x) => {
+      const nombre = nombreDe(x.desde), ref = ritmoRef2 === "anio" ? x.antes : ritmoRef2 === "usual" ? x.usual : null;
+      return { ...x, s: cortoDe(x.desde, x.hasta), nombre, nota: x.nota || nombre, ref: ref == null ? null : ref };
+    });
+    return {
+      mes: mm,
+      anio,
+      nm,
+      nombre: MES2[nm - 1],
+      esteMes,
+      semanas: semanas3,
+      tot: tot3,
+      dias: dias3,
+      base: A.base,
+      anioM,
+      antes: (A.meses[ult] || [])[2] || null,
+      contra: M0.contraAnio || null,
+      ritmo: ritmo3,
+      ritmoRef: ritmoRef2,
+      reservas: M0.reservas || null,
+      // how many of each weekday a usual day is averaged over, while that is fewer than the three months it is meant to cover
+      normalN: Math.max(0, ...semanas3.flatMap((s) => s.dias.map((x) => x.normalN || 0)))
+    };
+  })() : null;
 
   // kit/src/dice.mjs
   var lista = (xs) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}` : xs[0] || "";
@@ -763,10 +864,11 @@ svg { flex: none; }
   var resumenTxt = [[deCuidado.length, soloAlergias ? "alergia" : "alergia o dieta", soloAlergias ? "alergias" : "alergias o dietas"], [con(["cumple", "aniv"]), "celebra", "celebran"], [vivas2.filter((r) => r.personas >= 6).length, "mesa de 6 o m\xE1s", "mesas de 6 o m\xE1s"]].filter(([n]) => n).map(([n, u, v]) => cuantos(n, u, v)).join(", ") || "Sin alergias, celebraciones ni mesas grandes";
   var hoyS = semana.find((d) => d.hoy) || {};
   var promedio = hoyS.muestras ? hoyS.muestras === 1 ? `, lo que trajo el \xFAltimo ${diaNombre}` : `, el promedio de los \xFAltimos ${hoyS.muestras} ${diasNombre}` : "";
-  var nadie = (cola) => `Nadie ha reservado.${hoy2.sinReserva ? ` Sin reservaci\xF3n suelen llegar unas ${hoy2.sinReserva}${cola}.` : ""}`;
-  var esperadasPc = !hoy2.mesas ? nadie(promedio) : `${hoy2.reservadas} con reservaci\xF3n en ${cuantos(hoy2.mesas, "mesa", "mesas")}${hoy2.sinReserva ? ` y unas ${hoy2.sinReserva} sin reservaci\xF3n${promedio}` : ""}.`;
-  var esperadasTel = !hoy2.mesas ? nadie("") : `${hoy2.reservadas} con reservaci\xF3n${hoy2.sinReserva ? ` y unas ${hoy2.sinReserva} sin reservaci\xF3n` : ""}.`;
-  var esperadasResumen = !hoy2.mesas ? nadie("") : `${hoy2.reservadas} con reservaci\xF3n en ${cuantos(hoy2.mesas, "mesa", "mesas")}${hoy2.sinReserva ? ` y unas ${hoy2.sinReserva} sin reservaci\xF3n` : ""}.`;
+  var AUN = hoy2.tardias ? "que a\xFAn no reservan" : "sin reservaci\xF3n";
+  var nadie = (cola) => `Nadie ha reservado.${!hoy2.sinReserva ? "" : hoy2.tardias ? ` Suelen llegar unas ${hoy2.sinReserva} que a\xFAn no reservan${cola}.` : ` Sin reservaci\xF3n suelen llegar unas ${hoy2.sinReserva}${cola}.`}`;
+  var esperadasPc = !hoy2.mesas ? nadie(promedio) : `${hoy2.reservadas} con reservaci\xF3n en ${cuantos(hoy2.mesas, "mesa", "mesas")}${hoy2.sinReserva ? ` y unas ${hoy2.sinReserva} ${AUN}${promedio}` : ""}.`;
+  var esperadasTel = !hoy2.mesas ? nadie("") : `${hoy2.reservadas} con reservaci\xF3n${hoy2.sinReserva ? ` y unas ${hoy2.sinReserva} ${AUN}` : ""}.`;
+  var esperadasResumen = !hoy2.mesas ? nadie("") : `${hoy2.reservadas} con reservaci\xF3n en ${cuantos(hoy2.mesas, "mesa", "mesas")}${hoy2.sinReserva ? ` y unas ${hoy2.sinReserva} ${AUN}` : ""}.`;
   var unDiaNormal = `Un ${diaNombre} normal`;
   var hayNormal = bins.some((b) => b.tipico > 0);
   var normalSon = hoyS.normal ? `${unDiaNormal} son ${hoyS.normal}.` : "";
@@ -943,8 +1045,8 @@ svg { flex: none; }
     <p class="ade-p">S\xE1bado fuerte: se esperan ${hoy2.esperadas} personas y lo normal son 78. El domingo va como siempre, con 11 reservadas; lo dem\xE1s llega sin reservar.</p>
     <div>
       <div class="sem">${semana.map((d) => {
-    const k = 112 / maxSem, tot2 = d.res + d.walk + (d.sinRes || 0);
-    return `<div class="sem-c"><span class="sem-g" style="height: ${Math.round(d.normal * k)}px"></span><span class="sem-v tab">${d.sinRes ? "\u2248" : ""}${tot2}</span>${d.sinRes ? `<span class="sem-x" style="height: ${Math.round(d.sinRes * k)}px"></span>` : ""}${d.walk ? `<span class="sem-w" style="height: ${Math.round(d.walk * k)}px"></span>` : ""}<span class="sem-r" style="height: ${Math.round(d.res * k)}px"></span></div>`;
+    const k = 112 / maxSem, tot3 = d.res + d.walk + (d.sinRes || 0);
+    return `<div class="sem-c"><span class="sem-g" style="height: ${Math.round(d.normal * k)}px"></span><span class="sem-v tab">${d.sinRes ? "\u2248" : ""}${tot3}</span>${d.sinRes ? `<span class="sem-x" style="height: ${Math.round(d.sinRes * k)}px"></span>` : ""}${d.walk ? `<span class="sem-w" style="height: ${Math.round(d.walk * k)}px"></span>` : ""}<span class="sem-r" style="height: ${Math.round(d.res * k)}px"></span></div>`;
   }).join("")}</div>
       <div class="sem-e">${semana.map((d) => `<span class="sem-d${d.hoy ? " sem-hoy" : ""}">${d.hoy ? "hoy" : d.d} ${d.n}</span>`).join("")}</div>
     </div>
@@ -1168,105 +1270,105 @@ ${filas(hechas)}
     const [cls, i, t] = ESTADOS[c];
     return `<span class="chip ${cls}">${IC2[i](14)}${texto || t}</span>`;
   };
-  var tipo = (T4, k, texto) => `<span class="kd"><span class="kd-s" style="background: ${T4.tipo[k]}"></span>${texto || TIPOS[k]}</span>`;
+  var tipo = (T6, k, texto) => `<span class="kd"><span class="kd-s" style="background: ${T6.tipo[k]}"></span>${texto || TIPOS[k]}</span>`;
   var delta = (a, b, { neutro = false, s = 10 } = {}) => {
     const p = Math.round((a - b) / b * 100), sube = p >= 0;
     return `<span class="dl${neutro ? "" : sube ? " dl-s" : " dl-b"}">${sube ? IC2.sube(s) : IC2.baja(s)}${Math.abs(p)}%</span>`;
   };
-  var cssBase = (T4) => `
+  var cssBase = (T6) => `
 * { box-sizing: border-box; }
 h1, h2, h3, p { margin: 0; }
 button { font: inherit; cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 table { border-collapse: separate; border-spacing: 0; }
 svg { flex: none; }
-.pg { font-family: Archivo, "Helvetica Neue", Arial, sans-serif; font-size: 15px; line-height: 1.45; color: ${T4.tinta}; background: ${T4.pagina}; font-variation-settings: "wdth" 100; -webkit-font-smoothing: antialiased; }
+.pg { font-family: Archivo, "Helvetica Neue", Arial, sans-serif; font-size: 15px; line-height: 1.45; color: ${T6.tinta}; background: ${T6.pagina}; font-variation-settings: "wdth" 100; -webkit-font-smoothing: antialiased; }
 .dsp { font-family: "Bodoni Moda", "Bodoni 72", Didot, serif; font-weight: 500; font-variation-settings: "opsz" 28; letter-spacing: -0.005em; }
 .fig { font-stretch: 84%; font-variation-settings: "wdth" 84; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tab { font-variant-numeric: tabular-nums; }
-.hoy-p { flex: none; padding: 1px 7px 2px; border-radius: 9px; background: ${T4.acento}; color: ${T4.sobre}; font-size: 12px; font-weight: 700; }
+.hoy-p { flex: none; padding: 1px 7px 2px; border-radius: 9px; background: ${T6.acento}; color: ${T6.sobre}; font-size: 12px; font-weight: 700; }
 .desl { overflow-x: auto; }
 .tit { font-size: 17px; font-weight: 650; line-height: 1.3; }
 .sm { font-size: 13px; line-height: 1.4; }
-.mut { color: ${T4.tinta3}; }
-.sec { color: ${T4.tinta2}; }
+.mut { color: ${T6.tinta3}; }
+.sec { color: ${T6.tinta2}; }
 .neg { font-weight: 650; }
-.ink { font-weight: 650; color: ${T4.tinta}; }
+.ink { font-weight: 650; color: ${T6.tinta}; }
 
-.bt { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid ${T4.raya2}; background: ${T4.hoja}; color: ${T4.tinta}; font-size: 15px; font-weight: 650; white-space: nowrap; }
-.bt-p { background: ${T4.primario}; border-color: ${T4.primario}; color: ${T4.sobre}; }
+.bt { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid ${T6.raya2}; background: ${T6.hoja}; color: ${T6.tinta}; font-size: 15px; font-weight: 650; white-space: nowrap; }
+.bt-p { background: ${T6.primario}; border-color: ${T6.primario}; color: ${T6.sobre}; }
 .bt-x { flex: 1 1 0; min-width: 0; }
 .bt-d { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 8px; gap: 6px; }
 .bt-t { border-color: transparent; background: transparent; padding: 0 6px; font-weight: 600; }
-.ib { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: ${T4.tinta}; border-radius: 10px; padding: 0; }
+.ib { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: ${T6.tinta}; border-radius: 10px; padding: 0; }
 .ib-d { width: 36px; height: 36px; border-radius: 8px; }
 .fila-bt { display: flex; gap: 8px; }
 
 .chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 6px; border-radius: 6px; font-size: 13px; font-weight: 650; white-space: nowrap; }
-.c-mal { color: ${T4.mal}; background: ${T4.malF}; }
-.c-ok { color: ${T4.ok}; background: ${T4.okF}; }
-.c-av { color: ${T4.aviso}; background: ${T4.avisoF}; }
-.c-gr { color: ${T4.tinta3}; background: ${T4.hoja2}; }
-.t-mal { color: ${T4.mal}; } .t-ok { color: ${T4.ok}; } .t-av { color: ${T4.aviso}; }
+.c-mal { color: ${T6.mal}; background: ${T6.malF}; }
+.c-ok { color: ${T6.ok}; background: ${T6.okF}; }
+.c-av { color: ${T6.aviso}; background: ${T6.avisoF}; }
+.c-gr { color: ${T6.tinta3}; background: ${T6.hoja2}; }
+.t-mal { color: ${T6.mal}; } .t-ok { color: ${T6.ok}; } .t-av { color: ${T6.aviso}; }
 .kd { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .kd-s { flex: none; width: 9px; height: 9px; border-radius: 3px; display: block; }
 .dl { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; white-space: nowrap; }
-.dl-s { color: ${T4.ok}; } .dl-b { color: ${T4.mal}; }
-.gr { display: inline-block; min-width: 26px; padding: 0 7px; border-radius: 7px; background: ${T4.tinta}; color: ${T4.hoja}; text-align: center; }
-.enl { font-weight: 650; color: ${T4.acento}; text-decoration: underline; text-decoration-color: ${T4.s[0]}; text-underline-offset: 3px; }
-.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: ${T4.hoja2}; border: 1px solid ${T4.raya}; }
-.seg-b { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: ${T4.tinta2}; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.seg-on { background: ${T4.hoja}; color: ${T4.tinta}; box-shadow: 0 0 0 1px ${T4.raya2}; }
-.pest { display: flex; gap: 22px; border-bottom: 1px solid ${T4.raya}; }
-.pest-a { display: inline-flex; align-items: baseline; gap: 6px; padding: 10px 0 11px; font-size: 15px; font-weight: 600; color: ${T4.tinta3}; white-space: nowrap; }
-.pest-on { color: ${T4.tinta}; box-shadow: inset 0 -3px 0 ${T4.acento}; }
+.dl-s { color: ${T6.ok}; } .dl-b { color: ${T6.mal}; }
+.gr { display: inline-block; min-width: 26px; padding: 0 7px; border-radius: 7px; background: ${T6.tinta}; color: ${T6.hoja}; text-align: center; }
+.enl { font-weight: 650; color: ${T6.acento}; text-decoration: underline; text-decoration-color: ${T6.s[0]}; text-underline-offset: 3px; }
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: ${T6.hoja2}; border: 1px solid ${T6.raya}; }
+.seg-b { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: ${T6.tinta2}; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.seg-on { background: ${T6.hoja}; color: ${T6.tinta}; box-shadow: 0 0 0 1px ${T6.raya2}; }
+.pest { display: flex; gap: 22px; border-bottom: 1px solid ${T6.raya}; }
+.pest-a { display: inline-flex; align-items: baseline; gap: 6px; padding: 10px 0 11px; font-size: 15px; font-weight: 600; color: ${T6.tinta3}; white-space: nowrap; }
+.pest-on { color: ${T6.tinta}; box-shadow: inset 0 -3px 0 ${T6.acento}; }
 .pest-n { font-size: 13px; font-weight: 650; }
-.eti { font-size: 13px; font-weight: 650; color: ${T4.tinta3}; }
-.linea { height: 0; border-top: 1px solid ${T4.raya}; }
-.ley { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: ${T4.tinta3}; }
+.eti { font-size: 13px; font-weight: 650; color: ${T6.tinta3}; }
+.linea { height: 0; border-top: 1px solid ${T6.raya}; }
+.ley { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: ${T6.tinta3}; }
 .ley-i { display: inline-flex; align-items: center; gap: 6px; }
-.sw { flex: none; width: 10px; height: 10px; border-radius: 3px; display: block; box-shadow: inset 0 0 0 1px ${T4.borde}; }
+.sw { flex: none; width: 10px; height: 10px; border-radius: 3px; display: block; box-shadow: inset 0 0 0 1px ${T6.borde}; }
 
-.bar { background: ${T4.madera}; color: ${T4.papel}; }
+.bar { background: ${T6.madera}; color: ${T6.papel}; }
 .marca { display: inline-flex; align-items: center; gap: 9px; }
-.marca-n { font-family: "Bodoni Moda", "Bodoni 72", Didot, serif; font-weight: 500; font-variation-settings: "opsz" 20; font-size: 23px; line-height: 1; color: ${T4.papel}; }
-.seg-m { display: inline-flex; padding: 3px; border-radius: 10px; border: 1px solid ${T4.madera2}; }
-.seg-mb { min-height: 44px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: ${T4.papel2}; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.seg-mon { background: ${T4.papel}; color: #1c1a18; }
+.marca-n { font-family: "Bodoni Moda", "Bodoni 72", Didot, serif; font-weight: 500; font-variation-settings: "opsz" 20; font-size: 23px; line-height: 1; color: ${T6.papel}; }
+.seg-m { display: inline-flex; padding: 3px; border-radius: 10px; border: 1px solid ${T6.madera2}; }
+.seg-mb { min-height: 44px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: ${T6.papel2}; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.seg-mon { background: ${T6.papel}; color: #1c1a18; }
 `;
   var SEC = [["reservas", "Reservas", "campana"], ["ventas", "Ventas", "ventas"], ["mensajes", "Mensajes", "chat"], ["resenas", "Rese\xF1as", "estrella"]];
-  var cssCromo = (T4) => `
+  var cssCromo = (T6) => `
 .d-bar-in { max-width: 1366px; margin: 0 auto; padding: 0 24px; min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 32px; }
 .d-nav { display: flex; flex-wrap: wrap; gap: 2px 26px; flex: 1 1 auto; }
-.d-nav-a { display: inline-flex; align-items: center; gap: 7px; min-height: 56px; font-size: 15px; font-weight: 600; color: ${T4.papel2}; }
-.d-nav-on { color: ${T4.papel}; box-shadow: inset 0 -2px 0 ${T4.papel}; }
-.d-nav-n { font-size: 12px; font-weight: 700; background: ${T4.madera2}; color: ${T4.papel}; border-radius: 9px; padding: 1px 7px; }
-.d-busca { display: flex; align-items: center; gap: 8px; width: 300px; flex: 0 1 auto; min-width: 0; max-width: 100%; height: 36px; padding: 0 12px; border-radius: 9px; background: ${T4.madera2}; color: ${T4.papel2}; font-size: 14px; }
+.d-nav-a { display: inline-flex; align-items: center; gap: 7px; min-height: 56px; font-size: 15px; font-weight: 600; color: ${T6.papel2}; }
+.d-nav-on { color: ${T6.papel}; box-shadow: inset 0 -2px 0 ${T6.papel}; }
+.d-nav-n { font-size: 12px; font-weight: 700; background: ${T6.madera2}; color: ${T6.papel}; border-radius: 9px; padding: 1px 7px; }
+.d-busca { display: flex; align-items: center; gap: 8px; width: 300px; flex: 0 1 auto; min-width: 0; max-width: 100%; height: 36px; padding: 0 12px; border-radius: 9px; background: ${T6.madera2}; color: ${T6.papel2}; font-size: 14px; }
 .d-der { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: 6px 16px; max-width: 100%; padding: 6px 0; }
-.d-sync { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: ${T4.papel2}; white-space: nowrap; }
+.d-sync { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: ${T6.papel2}; white-space: nowrap; }
 .d-punto { width: 7px; height: 7px; border-radius: 50%; background: #7fc48f; display: block; }
-.d-yo { width: 32px; height: 32px; border-radius: 50%; background: ${T4.madera2}; color: ${T4.papel}; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
-.d-sub { max-width: 1366px; margin: 0 auto; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; border-bottom: 1px solid ${T4.raya}; }
-.d-sub-a { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; font-size: 15px; font-weight: 600; color: ${T4.tinta3}; white-space: nowrap; }
-.d-sub-on { color: ${T4.tinta}; box-shadow: inset 0 -3px 0 ${T4.acento}; }
+.d-yo { width: 32px; height: 32px; border-radius: 50%; background: ${T6.madera2}; color: ${T6.papel}; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.d-sub { max-width: 1366px; margin: 0 auto; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; border-bottom: 1px solid ${T6.raya}; }
+.d-sub-a { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; font-size: 15px; font-weight: 600; color: ${T6.tinta3}; white-space: nowrap; }
+.d-sub-on { color: ${T6.tinta}; box-shadow: inset 0 -3px 0 ${T6.acento}; }
 .d-sub-n { display: flex; flex-wrap: wrap; gap: 0 26px; }
 .d-sub-d { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; }
 .p-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; padding: 0 12px 0 16px; }
-.p-nav { display: flex; background: ${T4.hoja}; border-top: 1px solid ${T4.raya}; padding: 4px 6px 10px; }
-.p-nav-a { flex: 1; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 600; color: ${T4.tinta3}; position: relative; }
-.p-nav-on { color: ${T4.acento}; font-weight: 700; }
-.p-nav-n { position: absolute; top: 2px; left: 50%; margin-left: 7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: ${T4.mal}; color: ${T4.hoja}; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+.p-nav { display: flex; background: ${T6.hoja}; border-top: 1px solid ${T6.raya}; padding: 4px 6px 10px; }
+.p-nav-a { flex: 1; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 600; color: ${T6.tinta3}; position: relative; }
+.p-nav-on { color: ${T6.acento}; font-weight: 700; }
+.p-nav-n { position: absolute; top: 2px; left: 50%; margin-left: 7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: ${T6.mal}; color: ${T6.hoja}; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
 `;
-  function barraPc(T4, actual, { fresco = "OpenTable, hace 2 min" } = {}) {
+  function barraPc(T6, actual, { fresco = "OpenTable, hace 2 min" } = {}) {
     return `<header class="bar"><div class="d-bar-in">
-  <div class="marca">${IC2.pulso(20, T4.papel)}<span class="marca-n">Pulso</span></div>
+  <div class="marca">${IC2.pulso(20, T6.papel)}<span class="marca-n">Pulso</span></div>
   <nav class="d-nav" aria-label="Secciones">${SEC.map(([k, t]) => `<a class="d-nav-a${k === actual ? " d-nav-on" : ""}" href="#${k}"${k === actual ? ' aria-current="page"' : ""}>${t}${k === "mensajes" ? mensajesN("d-nav-n") : ""}</a>`).join("")}</nav>
   <div class="d-der"><div class="d-busca" role="search">${IC2.lupa(17)}<span>Buscar hu\xE9sped, tel\xE9fono o mesa</span></div><span class="d-sync"><span class="d-punto"></span>${fresco}</span>${yoEn("d-yo")}</div>
 </div></header>`;
   }
   var subPc = (vistas2, actual, derecha = "") => `<div class="d-sub"><nav class="d-sub-n" aria-label="Vistas">${vistas2.map((v) => `<a class="d-sub-a${v === actual ? " d-sub-on" : ""}" href="#${esc(v)}"${v === actual ? ' aria-current="page"' : ""}>${v}</a>`).join("")}</nav><div class="d-sub-d">${derecha}</div></div>`;
-  function barraTel(T4, opciones, actual, aria) {
-    return `<header class="bar p-bar"><div class="marca">${IC2.pulso(17, T4.papel)}<span class="marca-n" style="font-size: 21px">Pulso</span></div><div class="seg-m" role="group" aria-label="${aria}">${opciones.map((o) => `<button class="seg-mb${o === actual ? " seg-mon" : ""}" type="button"${o === actual ? ' aria-pressed="true"' : ""}>${o}</button>`).join("")}</div></header>`;
+  function barraTel(T6, opciones, actual, aria) {
+    return `<header class="bar p-bar"><div class="marca">${IC2.pulso(17, T6.papel)}<span class="marca-n" style="font-size: 21px">Pulso</span></div><div class="seg-m" role="group" aria-label="${aria}">${opciones.map((o) => `<button class="seg-mb${o === actual ? " seg-mon" : ""}" type="button"${o === actual ? ' aria-pressed="true"' : ""}>${o}</button>`).join("")}</div></header>`;
   }
   var navTel = (actual) => `<nav class="p-nav" aria-label="Secciones">${SEC.map(([k, t, i]) => `<a class="p-nav-a${k === actual ? " p-nav-on" : ""}" href="#${k}"${k === actual ? ' aria-current="page"' : ""}>${IC2[i](22)}<span>${t}</span>${k === "mensajes" ? mensajesN("p-nav-n") : ""}</a>`).join("")}</nav>`;
   var r12 = (n) => Math.round(n * 10) / 10;
@@ -1275,45 +1377,45 @@ svg { flex: none; }
     const r = Math.min(2.5, w / 2, h2);
     return `<path d="M${r12(x)} ${r12(y + h2)}V${r12(y + r)}a${r} ${r} 0 0 1 ${r}-${r}h${r12(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}V${r12(y + h2)}z" fill="${fill}"${extra}/>`;
   };
-  function pulso2(T4, { w, h: h2, bins: bins2, ahora, cada = 1, fondo }) {
-    const pi = 2, pd = 2, top3 = 34, base = h2 - 18, alto = base - top3, paso2 = (w - pi - pd) / bins2.length, ancho = Math.min(16, paso2 - 5);
-    const max = Math.max(...bins2.map((b) => Math.max(b.res + b.walk + b.falta, b.tipico))) || 1, k = alto / max, xa = pi + (ahora - bins2[0].a) / 30 * paso2;
+  function pulso2(T6, { w, h: h2, bins: bins2, ahora, cada = 1, fondo }) {
+    const pi = 2, pd = 2, top3 = 34, base = h2 - 18, alto = base - top3, paso3 = (w - pi - pd) / bins2.length, ancho = Math.min(16, paso3 - 5);
+    const max = Math.max(...bins2.map((b) => Math.max(b.res + b.walk + b.falta, b.tipico))) || 1, k = alto / max, xa = pi + (ahora - bins2[0].a) / 30 * paso3;
     let s = `<svg viewBox="0 0 ${w} ${h2}" width="100%" role="img" aria-label="Personas que llegan cada media hora, de 10:00 a 19:00" style="display: block">`;
     let d = `M${pi} ${base}`;
     bins2.forEach((b, i) => {
-      d += `V${r12(base - b.tipico * k)}H${r12(pi + (i + 1) * paso2)}`;
+      d += `V${r12(base - b.tipico * k)}H${r12(pi + (i + 1) * paso3)}`;
     });
-    s += `<path d="${d}V${base}z" fill="${T4.d[0]}"/>`;
+    s += `<path d="${d}V${base}z" fill="${T6.d[0]}"/>`;
     bins2.forEach((b, i) => {
-      const x = pi + i * paso2 + (paso2 - ancho) / 2;
+      const x = pi + i * paso3 + (paso3 - ancho) / 2;
       let y = base;
       if (b.res) {
         const hh = b.res * k;
         y -= hh;
-        s += col(x, y, ancho, hh, T4.dato);
+        s += col(x, y, ancho, hh, T6.dato);
       }
       if (b.walk) {
         const hh = b.walk * k - (b.res ? 1.5 : 0);
         y -= b.walk * k;
-        s += col(x, y, ancho, hh, T4.d[2]);
+        s += col(x, y, ancho, hh, T6.d[2]);
       }
       if (b.falta) {
         const hh = b.falta * k - (b.res || b.walk ? 1.5 : 0);
         y -= b.falta * k;
-        s += `<rect x="${r12(x + 0.75)}" y="${r12(y + 0.75)}" width="${r12(ancho - 1.5)}" height="${r12(Math.max(2, hh - 1.5))}" rx="2.500" fill="${T4.datoF}" stroke="${T4.dato}" stroke-width="1.500"/>`;
+        s += `<rect x="${r12(x + 0.75)}" y="${r12(y + 0.75)}" width="${r12(ancho - 1.5)}" height="${r12(Math.max(2, hh - 1.5))}" rx="2.500" fill="${T6.datoF}" stroke="${T6.dato}" stroke-width="1.500"/>`;
       }
-      const tot2 = b.res + b.walk + b.falta;
-      if (tot2 >= 10) {
+      const tot3 = b.res + b.walk + b.falta;
+      if (tot3 >= 10) {
         const cx = x + ancho / 2, cerca = cx >= xa && cx - xa < 16;
-        s += `<text x="${r12(cerca ? xa + 5 : cx)}" y="${r12(y - 5)}" text-anchor="${cerca ? "start" : "middle"}" font-size="11.500" font-weight="650" fill="${T4.tinta}">${tot2}</text>`;
+        s += `<text x="${r12(cerca ? xa + 5 : cx)}" y="${r12(y - 5)}" text-anchor="${cerca ? "start" : "middle"}" font-size="11.500" font-weight="650" fill="${T6.tinta}">${tot3}</text>`;
       }
     });
-    s += `<line x1="${pi}" y1="${base + 0.5}" x2="${w - pd}" y2="${base + 0.5}" stroke="${T4.raya2}" stroke-width="1"/>`;
+    s += `<line x1="${pi}" y1="${base + 0.5}" x2="${w - pd}" y2="${base + 0.5}" stroke="${T6.raya2}" stroke-width="1"/>`;
     for (let i = 0; i <= bins2.length; i += 2 * cada) {
       const m3 = bins2[0].a + i * 30;
-      s += `<text x="${r12(pi + i * paso2)}" y="${h2 - 3}" text-anchor="${i === 0 ? "start" : i === bins2.length ? "end" : "middle"}" font-size="11.500" fill="${T4.tinta3}">${Math.floor(m3 / 60)}:00</text>`;
+      s += `<text x="${r12(pi + i * paso3)}" y="${h2 - 3}" text-anchor="${i === 0 ? "start" : i === bins2.length ? "end" : "middle"}" font-size="11.500" fill="${T6.tinta3}">${Math.floor(m3 / 60)}:00</text>`;
     }
-    s += `<line x1="${r12(xa)}" y1="16" x2="${r12(xa)}" y2="${base}" stroke="${T4.tinta}" stroke-width="1.500"/><text x="${r12(xa)}" y="11" text-anchor="middle" font-size="11.500" font-weight="700" fill="${T4.tinta}">ahora</text>`;
+    s += `<line x1="${r12(xa)}" y1="16" x2="${r12(xa)}" y2="${base}" stroke="${T6.tinta}" stroke-width="1.500"/><text x="${r12(xa)}" y="11" text-anchor="middle" font-size="11.500" font-weight="700" fill="${T6.tinta}">ahora</text>`;
     return s + "</svg>";
   }
   TEMA.beige = { ...TEMA.claro, pagina: "#f6f4ee", hoja: "#f6f4ee", hoja2: "#efece3", hoja3: "#e6e1d5", raya: "#dcd6c8", raya2: "#c9c2b2", banda: "#444340", bandaT: "#f1ecdf", bandaT2: "#c9c4b7", tipo: { restaurante: "#008c99", visita: "#7d5a9c", cata: "#bd8312", picnic: "#b8583c" } };
@@ -1325,7 +1427,7 @@ svg { flex: none; }
     const [x, y] = [lumi(a), lumi(b)].sort((p, q) => q - p);
     return (x + 0.05) / (y + 0.05);
   };
-  var sobreDe = (T4, c) => razon(T4.tinta, c) >= razon(T4.hoja, c) ? T4.tinta : T4.hoja;
+  var sobreDe = (T6, c) => razon(T6.tinta, c) >= razon(T6.hoja, c) ? T6.tinta : T6.hoja;
   var hex2 = (h2) => [1, 3, 5].map((i) => parseInt(h2.slice(i, i + 2), 16));
   var mezcla = (a, b, t) => {
     const x = hex2(a), y = hex2(b);
@@ -1333,102 +1435,102 @@ svg { flex: none; }
   };
 
   // kit/u/r-partes.mjs
-  var cssR = (T4) => `
+  var cssR = (T6) => `
 .van { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .van-n { font-size: 40px; line-height: 1; }
 .van-t { font-size: 17px; font-weight: 650; }
 .pb { display: flex; gap: 2px; height: 10px; }
-.pb-a { background: ${T4.dato}; border-radius: 3px; }
-.pb-b { border: 1.5px solid ${T4.dato}; background: ${T4.datoF}; border-radius: 3px; }
-.pb-c { background: ${T4.d[1]}; border-radius: 3px; box-shadow: inset 0 0 0 1px ${T4.borde}; }
-.dice { font-size: 15px; color: ${T4.tinta2}; }
+.pb-a { background: ${T6.dato}; border-radius: 3px; }
+.pb-b { border: 1.5px solid ${T6.dato}; background: ${T6.datoF}; border-radius: 3px; }
+.pb-c { background: ${T6.d[1]}; border-radius: 3px; box-shadow: inset 0 0 0 1px ${T6.borde}; }
+.dice { font-size: 15px; color: ${T6.tinta2}; }
 
-.cd { padding: 14px 16px 15px; border-bottom: 1px solid ${T4.raya}; display: flex; flex-direction: column; gap: 10px; }
+.cd { padding: 14px 16px 15px; border-bottom: 1px solid ${T6.raya}; display: flex; flex-direction: column; gap: 10px; }
 .cd-a { display: flex; flex-direction: column; gap: 4px; }
 .cd-1 { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; }
 .cd-h { display: flex; align-items: baseline; gap: 12px; }
 .cd-hora { font-size: 20px; line-height: 1.2; }
 .cd-per { white-space: nowrap; }
 .cd-mesa { font-weight: 650; white-space: nowrap; }
-.cd-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: ${T4.tinta3}; }
-.cd-s { display: flex; gap: 8px; color: ${T4.tinta2}; }
-.cd-si { flex: none; padding-top: 2px; color: ${T4.tinta3}; }
-.cd-que { color: ${T4.tinta}; }
+.cd-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: ${T6.tinta3}; }
+.cd-s { display: flex; gap: 8px; color: ${T6.tinta2}; }
+.cd-si { flex: none; padding-top: 2px; color: ${T6.tinta3}; }
+.cd-que { color: ${T6.tinta}; }
 .gh { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 16px 0; }
 .gh-t { display: inline-flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 700; }
-.gh-n { font-weight: 650; color: ${T4.tinta3}; }
-.otros { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid ${T4.raya}; color: ${T4.tinta2}; }
+.gh-n { font-weight: 650; color: ${T6.tinta3}; }
+.otros { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid ${T6.raya}; color: ${T6.tinta2}; }
 .otros-t { flex: 1; min-width: 0; }
-.pie { padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: ${T4.tinta3}; }
+.pie { padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: ${T6.tinta3}; }
 
 .fi { display: flex; flex-direction: column; gap: 16px; overflow-wrap: break-word; }
 .fi-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .fi-cu { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .fi-hora { font-size: 20px; line-height: 1.2; }
 .fi-nom { font-size: 30px; line-height: 1.08; margin-top: -8px; }
-.fi-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-top: -8px; color: ${T4.tinta2}; }
-.fi-ur { padding: 12px 14px; border-radius: 10px; background: ${T4.malF}; display: flex; gap: 10px; }
-.fi-ur-i { flex: none; color: ${T4.mal}; padding-top: 1px; }
+.fi-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-top: -8px; color: ${T6.tinta2}; }
+.fi-ur { padding: 12px 14px; border-radius: 10px; background: ${T6.malF}; display: flex; gap: 10px; }
+.fi-ur-i { flex: none; color: ${T6.mal}; padding-top: 1px; }
 .fi-se { display: flex; flex-direction: column; gap: 6px; }
-.fi-s { padding-top: 14px; border-top: 1px solid ${T4.raya}; display: flex; flex-direction: column; gap: 3px; }
-.fi-v { color: ${T4.tinta}; }
-.fi-vis { display: flex; gap: 14px; font-size: 13px; color: ${T4.tinta2}; padding-top: 2px; }
+.fi-s { padding-top: 14px; border-top: 1px solid ${T6.raya}; display: flex; flex-direction: column; gap: 3px; }
+.fi-v { color: ${T6.tinta}; }
+.fi-vis { display: flex; gap: 14px; font-size: 13px; color: ${T6.tinta2}; padding-top: 2px; }
 .fi-vf { width: 52px; }
 .tl { display: flex; position: relative; padding-top: 4px; }
-.tl-l { position: absolute; left: 10%; right: 10%; top: 9px; height: 0; border-top: 1.5px solid ${T4.raya2}; }
+.tl-l { position: absolute; left: 10%; right: 10%; top: 9px; height: 0; border-top: 1.5px solid ${T6.raya2}; }
 .tl-p { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; text-align: center; }
-.tl-d { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid ${T4.raya2}; background: ${T4.hoja}; display: block; }
-.tl-si { background: ${T4.tinta}; border-color: ${T4.tinta}; }
-.tl-e { font-size: 13px; color: ${T4.tinta3}; }
+.tl-d { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid ${T6.raya2}; background: ${T6.hoja}; display: block; }
+.tl-si { background: ${T6.tinta}; border-color: ${T6.tinta}; }
+.tl-e { font-size: 13px; color: ${T6.tinta3}; }
 .tl-v { font-size: 13px; font-weight: 650; }
 
 .br { display: flex; flex-direction: column; }
-.br-g { padding: 14px 0 4px; border-top: 1px solid ${T4.raya}; display: flex; flex-direction: column; gap: 8px; }
+.br-g { padding: 14px 0 4px; border-top: 1px solid ${T6.raya}; display: flex; flex-direction: column; gap: 8px; }
 .br-t { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
-.br-n { font-weight: 650; color: ${T4.tinta3}; }
+.br-n { font-weight: 650; color: ${T6.tinta3}; }
 .br-gp { padding: 0; }
-.br-pl { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: ${T4.tinta}; font-size: 13px; font-weight: 700; text-align: left; }
+.br-pl { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: ${T6.tinta}; font-size: 13px; font-weight: 700; text-align: left; }
 .br-plt { flex: none; }
-.br-plc { margin-left: auto; color: ${T4.tinta3}; display: inline-flex; }
+.br-plc { margin-left: auto; color: ${T6.tinta3}; display: inline-flex; }
 .br-f { display: flex; flex-direction: column; gap: 1px; padding-bottom: 10px; }
 .br-1 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .br-q { font-weight: 650; }
-.br-d { flex: none; font-size: 13px; color: ${T4.tinta3}; white-space: nowrap; }
-.br-x { color: ${T4.tinta2}; }
+.br-d { flex: none; font-size: 13px; color: ${T6.tinta3}; white-space: nowrap; }
+.br-x { color: ${T6.tinta2}; }
 .hh { display: flex; flex-direction: column; gap: 5px; }
 .hh-f { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-.hh-e { flex: none; width: 40px; color: ${T4.tinta3}; }
+.hh-e { flex: none; width: 40px; color: ${T6.tinta3}; }
 .hh-t { flex: 1; height: 10px; }
-.hh-b { display: block; height: 10px; border-radius: 0 3px 3px 0; background: ${T4.s[3]}; }
-.hh-max { background: ${T4.s[4]}; }
-.hh-v { flex: none; width: 118px; color: ${T4.tinta2}; }
+.hh-b { display: block; height: 10px; border-radius: 0 3px 3px 0; background: ${T6.s[3]}; }
+.hh-max { background: ${T6.s[4]}; }
+.hh-v { flex: none; width: 118px; color: ${T6.tinta2}; }
 `;
   var comoVa = () => {
     const a = avance, w = (n) => `${(n / a.total * 100).toFixed(1)}%`;
     return `<div class="van"><span class="fig van-n">${a.llegaron}</span><span class="van-t">de ${a.total} personas ya llegaron</span></div>
-    <div class="pb" role="img" aria-label="${a.llegaron} ya llegaron, ${a.porLlegar} faltan con reservaci\xF3n, unas ${a.sinReserva} m\xE1s sin reservaci\xF3n"><span class="pb-a" style="width: ${w(a.llegaron)}"></span><span class="pb-b" style="width: ${w(a.porLlegar)}"></span><span class="pb-c" style="width: ${w(a.sinReserva)}"></span></div>`;
+    <div class="pb" role="img" aria-label="${a.llegaron} ya llegaron, ${a.porLlegar} faltan con reservaci\xF3n, unas ${a.sinReserva} m\xE1s ${hoy2.tardias ? "que a\xFAn no reservan" : "sin reservaci\xF3n"}"><span class="pb-a" style="width: ${w(a.llegaron)}"></span><span class="pb-b" style="width: ${w(a.porLlegar)}"></span><span class="pb-c" style="width: ${w(a.sinReserva)}"></span></div>`;
   };
-  var leyendaPulso = (T4) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T4.dato}"></span>Lleg\xF3 con reservaci\xF3n</span><span class="ley-i"><span class="sw" style="background: ${T4.d[2]}"></span>Sin reservaci\xF3n</span><span class="ley-i"><span class="sw" style="background: ${T4.datoF}; box-shadow: inset 0 0 0 1.5px ${T4.dato}"></span>Reserv\xF3 y falta</span>${hayNormal ? `<span class="ley-i"><span class="sw" style="background: ${T4.d[0]}"></span>${unDiaNormal}</span>` : ""}</div>`;
-  var elPulso = (T4, o) => pulso2(T4, { bins, ahora: AHORA2, ...o });
+  var leyendaPulso = (T6) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T6.dato}"></span>Lleg\xF3 con reservaci\xF3n</span><span class="ley-i"><span class="sw" style="background: ${T6.d[2]}"></span>Sin reservaci\xF3n</span><span class="ley-i"><span class="sw" style="background: ${T6.datoF}; box-shadow: inset 0 0 0 1.5px ${T6.dato}"></span>Reserv\xF3 y falta</span>${hayNormal ? `<span class="ley-i"><span class="sw" style="background: ${T6.d[0]}"></span>${unDiaNormal}</span>` : ""}</div>`;
+  var elPulso = (T6, o) => pulso2(T6, { bins, ahora: AHORA2, ...o });
   var per = (n) => `<span class="cd-per"><span class="fig${n >= 6 ? " gr" : ""}">${n}</span> ${n === 1 ? "persona" : "personas"}</span>`;
-  var meta = (T4, r) => [tipo(T4, r.tipo, r.prepago ? `${TIPOS[r.tipo]}, ya pag\xF3` : ""), r.visitas ? `<span>${r.visitas + 1}\xAA visita</span>` : "", r.origen === "phone" ? "<span>Por tel\xE9fono</span>" : ""].filter(Boolean).join("");
+  var meta = (T6, r) => [tipo(T6, r.tipo, r.prepago ? `${TIPOS[r.tipo]}, ya pag\xF3` : ""), r.visitas ? `<span>${r.visitas + 1}\xAA visita</span>` : "", r.origen === "phone" ? "<span>Por tel\xE9fono</span>" : ""].filter(Boolean).join("");
   var senalFila = (s, n = 16) => `<div class="cd-s"><span class="cd-si${s.mal ? " t-mal" : ""}">${IC2[s.i](n)}</span><span>${esc(s.t)}</span></div>`;
-  function tarjeta(T4, r, { ultima = false } = {}) {
+  function tarjeta(T6, r, { ultima = false } = {}) {
     const u = r.urge, estado2 = chip(r.st.c);
     return `<div class="cd" role="listitem"${ultima ? ' style="border-bottom: 0"' : ""}>
   <a class="cd-a" href="#ficha"${gancho("id", r.id)} aria-label="${esc(`${r.hora}, ${r.nombre}, ${cuantos(r.personas, "persona", "personas")}, ${r.mesa ? `mesa ${r.mesa}` : "sin mesa"}, ${r.st.t}`)}">
     <span class="cd-1"><span class="cd-h"><span class="fig cd-hora">${r.hora}</span>${per(r.personas)}<span class="cd-mesa tab">${r.mesa || "Sin mesa"}</span></span>${estado2}</span>
     <span class="tit">${esc(r.nombre)}</span>
-    <span class="cd-meta">${meta(T4, r)}${u?.extra ? `<span class="t-mal neg">${u.extra}</span>` : ""}${!u && r.st.d === "llega ahora" ? '<span class="neg sec">Llega ahora</span>' : ""}</span>
+    <span class="cd-meta">${meta(T6, r)}${u?.extra ? `<span class="t-mal neg">${u.extra}</span>` : ""}${!u && r.st.d === "llega ahora" ? '<span class="neg sec">Llega ahora</span>' : ""}</span>
   </a>${r.senales.length ? `
   <div>${r.senales.map((s) => senalFila(s)).join("")}</div>` : ""}${u?.hacer ? `
   <p class="cd-que">${u.por} ${u.hacer}</p>` : ""}${u?.acc ? `
   <div class="fila-bt">${u.acc.map(([i, t, p]) => `<button class="bt bt-x" type="button"${t === "Confirmar" ? ' aria-label="Confirmar por WhatsApp"' : ""}>${IC2[i](17)}${t}</button>`).join("")}</div>` : ""}
 </div>`;
   }
-  function ficha(T4, r, { pc: pc9 = false } = {}) {
-    const u = r.urge, paso2 = (e, v) => `<div class="tl-p"><span class="tl-d${v ? " tl-si" : ""}"></span><span class="tl-e">${e}</span><span class="tl-v tab">${v || "\u2013"}</span></div>`;
-    const b = (i, t, p) => `<button class="bt${pc9 ? " bt-d" : ""} bt-x${p ? " bt-p" : ""}" type="button">${IC2[i](pc9 ? 16 : 17)}${t}</button>`;
+  function ficha(T6, r, { pc: pc11 = false } = {}) {
+    const u = r.urge, paso3 = (e, v) => `<div class="tl-p"><span class="tl-d${v ? " tl-si" : ""}"></span><span class="tl-e">${e}</span><span class="tl-v tab">${v || "\u2013"}</span></div>`;
+    const b = (i, t, p) => `<button class="bt${pc11 ? " bt-d" : ""} bt-x${p ? " bt-p" : ""}" type="button">${IC2[i](pc11 ? 16 : 17)}${t}</button>`;
     const p0 = u?.acc?.find((a) => a[2]), principal = p0 && [p0[0], p0[1] === "Confirmar" ? "Confirmar por WhatsApp" : p0[1]];
     const pasado = MODO === "pasado", abrir = principal && principal[0] === "externo";
     const tibia = r.st.c === "sincerrar";
@@ -1440,8 +1542,8 @@ svg { flex: none; }
     return `<div class="fi">
   <div class="fi-cab"><span class="fi-cu"><span class="fig fi-hora">${r.hora}</span><span class="sm mut">${MODO === "hoy" ? "hoy, " : ""}${diaLargo}</span></span>${chip(r.st.c)}</div>
   <h2 class="dsp fi-nom">${esc(r.nombre)}</h2>
-  <div class="fi-meta"><span><span class="fig${r.personas >= 6 ? " gr" : ""}">${r.personas}</span> ${r.personas === 1 ? "persona" : "personas"}</span><span class="neg tab">${r.mesa ? `Mesa ${r.mesa}` : "Sin mesa"}</span>${tipo(T4, r.tipo)}</div>
-  ${u?.hacer ? `<div class="fi-ur"${tibia ? ` style="background: ${T4.avisoF}"` : ""}><span class="fi-ur-i"${tibia ? ` style="color: ${T4.aviso}"` : ""}>${IC2.alerta(18)}</span><p>${u.por} <b>${u.hacer}</b></p></div>` : ""}
+  <div class="fi-meta"><span><span class="fig${r.personas >= 6 ? " gr" : ""}">${r.personas}</span> ${r.personas === 1 ? "persona" : "personas"}</span><span class="neg tab">${r.mesa ? `Mesa ${r.mesa}` : "Sin mesa"}</span>${tipo(T6, r.tipo)}</div>
+  ${u?.hacer ? `<div class="fi-ur"${tibia ? ` style="background: ${T6.avisoF}"` : ""}><span class="fi-ur-i"${tibia ? ` style="color: ${T6.aviso}"` : ""}>${IC2.alerta(18)}</span><p>${u.por} <b>${u.hacer}</b></p></div>` : ""}
   ${r.senales.length ? `<div class="fi-se">${r.senales.map((x) => senalFila(x, 17)).join("")}</div>` : ""}
   <div style="display: flex; flex-direction: column; gap: 8px">
     ${principal ? `<div class="fila-bt">${b(principal[0], principal[1], true)}</div>` : ""}
@@ -1454,14 +1556,14 @@ svg { flex: none; }
     ${s("Reserv\xF3", `<span class="fi-v">${r.canal}${r.creada ? `, ${r.creada} (${r.ant})` : ""}.</span>`)}
     ${r.exp ? s("Pag\xF3 en l\xEDnea", `<span class="fi-v">${esc(r.exp)}${r.pais ? `, con tarjeta de ${r.pais}` : ""}. No se cobra de nuevo.</span><span class="sm mut">Estimaci\xF3n: el pago coincide con esta reservaci\xF3n por hora${r.seg === "unica" ? "" : " y personas"}.</span>`) : ""}
     ${s("Nos conoce", r.visitas || r.faltas ? `<span class="fi-v">${r.visitas ? `${r.visitas + 1}\xAA visita.` : "No ha venido antes."}${r.ultima ? ` La \xFAltima, el ${r.ultima}.` : ""}${falto}</span>${(r.antes || []).map(([f, p, m3, x]) => `<span class="fi-vis tab"><span class="fi-vf">${f}</span><span>${cuantos(p, "persona", "personas")}</span><span>${m3}</span>${x ? `<span class="t-mal neg">${x}</span>` : ""}</span>`).join("")}` : '<span class="fi-v">Primera visita.</span>')}
-    ${s("Recorrido", `<div class="tl"><span class="tl-l"></span>${paso2("Reserv\xF3", r.creadaC)}${paso2("Confirm\xF3", r.confirmo)}${paso2("Lleg\xF3", r.llego)}${paso2("Mesa", r.sentado)}${paso2("Sali\xF3", r.salio)}</div>`)}
+    ${s("Recorrido", `<div class="tl"><span class="tl-l"></span>${paso3("Reserv\xF3", r.creadaC)}${paso3("Confirm\xF3", r.confirmo)}${paso3("Lleg\xF3", r.llego)}${paso3("Mesa", r.sentado)}${paso3("Sali\xF3", r.salio)}</div>`)}
     ${r.conf ? s("Confirmaci\xF3n de OpenTable", `<span class="fi-v tab">${r.conf}</span>`) : ""}
   </div>
-  ${r.tel && !pasado && !abrir ? `<a class="enl" href="#opentable" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: ${pc9 ? 32 : 44}px">${IC2.externo(16)}Abrir en OpenTable</a>` : ""}
+  ${r.tel && !pasado && !abrir ? `<a class="enl" href="#opentable" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: ${pc11 ? 32 : 44}px">${IC2.externo(16)}Abrir en OpenTable</a>` : ""}
 </div>`;
   }
   var horaDicha = (h2) => h2 < 12 ? `las ${h2} de la ma\xF1ana` : h2 === 12 ? "las 12 del d\xEDa" : h2 === 13 ? "la 1 de la tarde" : h2 < 19 ? `las ${h2 - 12} de la tarde` : `las ${h2 - 12} de la noche`;
-  function breve2(T4, { plegar = false } = {}) {
+  function breve2(T6, { plegar = false } = {}) {
     const fila5 = (r, texto, dato) => `<div class="br-f"><div class="br-1"><span class="br-q">${esc(r.nombre)}</span><span class="br-d tab">${dato || `${r.hora}${r.mesa ? `, ${r.mesa}` : ""}`}</span></div>${texto ? `<span class="br-x">${esc(texto)}</span>` : ""}</div>`;
     const grupo = (i, t, n, cuerpo2, mal) => !n ? "" : `<section class="br-g"><h3 class="br-t${mal ? " t-mal" : ""}">${IC2[i](16)}<span>${t}</span><span class="br-n">${n}</span></h3><div>${cuerpo2}</div></section>`;
     const plegado = (i, t, n) => !n ? "" : `<section class="br-g br-gp"><button class="br-pl" type="button" aria-expanded="false">${IC2[i](16)}<span class="br-plt">${t}</span><span class="br-n">${n}</span><span class="br-plc">${IC2.abajo(16)}</span></button></section>`;
@@ -1472,7 +1574,7 @@ svg { flex: none; }
     return `<div class="br">
   <section class="br-g" style="border-top: 0; padding-top: 0"><h3 class="br-t">${IC2.reloj(16)}<span>Cu\xE1ndo llegan los que reservaron</span></h3>
     <div class="hh" role="img" aria-label="Personas con reservaci\xF3n por hora: ${porHora.map((x) => `${x.h}:00, ${x.p}`).join("; ")}">${porHora.map((x) => `<div class="hh-f"><span class="hh-e tab">${x.h}:00</span><span class="hh-t"><span class="hh-b${max && x.p === max ? " hh-max" : ""}" style="width: ${(max ? x.p / max * 100 : 0).toFixed(1)}%"></span></span><span class="hh-v tab">${x.p} en ${x.n} ${x.n === 1 ? "mesa" : "mesas"}</span></div>`).join("")}</div>
-    <p class="br-x" style="padding-bottom: 10px">${max ? `La hora fuerte es ${horaDicha(porHora.find((x) => x.p === max).h)}.` : "Nadie ha reservado."}${hoy2.sinReserva ? ` Sin reservaci\xF3n suelen llegar unas ${hoy2.sinReserva} personas m\xE1s.` : ""}</p></section>
+    <p class="br-x" style="padding-bottom: 10px">${max ? `La hora fuerte es ${horaDicha(porHora.find((x) => x.p === max).h)}.` : "Nadie ha reservado."}${!hoy2.sinReserva ? "" : hoy2.tardias ? ` Suelen llegar unas ${hoy2.sinReserva} personas m\xE1s que a\xFAn no reservan.` : ` Sin reservaci\xF3n suelen llegar unas ${hoy2.sinReserva} personas m\xE1s.`}</p></section>
   ${grupo("alergia", "Alergias y dietas", alergias.length, alergias.map((r) => fila5(r, r.pide)).join(""), true)}
   ${grupo("pastel", "Celebran", celebran.length, celebran.map((r) => fila5(r, de2(r, ["cumple", "aniv"]))).join(""))}
   ${grupo("grupo", "Mesas de 6 o m\xE1s", grandes2.length, grandes2.map((r) => fila5(r, de2(r, ["nota"]), `${r.personas} personas, ${r.hora}${r.mesa ? `, ${r.mesa}` : ""}`)).join(""))}
@@ -1482,12 +1584,12 @@ svg { flex: none; }
   ${grupo("mundo", "Con tel\xE9fono de Estados Unidos", ingles.length, `<p class="br-x" style="padding-bottom: 10px">${ingles.map((r) => r.apellido).join(", ")}. Ten a la mano la carta en ingl\xE9s.</p>`)}`}
 </div>`;
   }
-  var cssRpc = (T4) => `
-.fl { display: flex; align-items: flex-start; padding: 0 20px; border-bottom: 1px solid ${T4.raya}; }
+  var cssRpc = (T6) => `
+.fl { display: flex; align-items: flex-start; padding: 0 20px; border-bottom: 1px solid ${T6.raya}; }
 .fl-u { border-bottom: 0; }
-.fl-sel { background: ${T4.hoja2}; box-shadow: inset 3px 0 0 ${T4.acento}; }
+.fl-sel { background: ${T6.hoja2}; box-shadow: inset 3px 0 0 ${T6.acento}; }
 .fl-c { min-width: 0; padding: 13px 14px 13px 0; }
-.fl-cab .fl-c { padding: 9px 14px 8px 0; font-size: 13px; font-weight: 600; color: ${T4.tinta3}; }
+.fl-cab .fl-c { padding: 9px 14px 8px 0; font-size: 13px; font-weight: 600; color: ${T6.tinta3}; }
 .f0 { flex: none; width: 70px; }
 .f1 { flex: none; width: 84px; }
 .f2 { flex: 1 1 0; }
@@ -1498,42 +1600,42 @@ svg { flex: none; }
 .fl-per { font-size: 17px; line-height: 1.5; }
 .fl-mesa { font-weight: 650; line-height: 1.75; }
 .fl-tipo { line-height: 1.75; }
-.fl-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: ${T4.tinta3}; margin-top: 1px; }
+.fl-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: ${T6.tinta3}; margin-top: 1px; }
 .fl-x { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; }
 .gh-d { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 8px 20px 0; }
 
 .ms { padding: 14px 20px 18px; }
 .ms-f { display: flex; align-items: center; }
-.ms-e { flex: none; width: 64px; font-size: 13px; font-weight: 650; color: ${T4.tinta2}; display: inline-flex; align-items: center; }
-.ms-p { flex: 1; min-width: 0; height: 30px; position: relative; border-top: 1px solid ${T4.raya}; background-image: linear-gradient(to right, ${T4.raya} 1px, transparent 1px); background-size: 11.1111% 100%; }
+.ms-e { flex: none; width: 64px; font-size: 13px; font-weight: 650; color: ${T6.tinta2}; display: inline-flex; align-items: center; }
+.ms-p { flex: 1; min-width: 0; height: 30px; position: relative; border-top: 1px solid ${T6.raya}; background-image: linear-gradient(to right, ${T6.raya} 1px, transparent 1px); background-size: 11.1111% 100%; }
 .ms-hh { flex: 1; min-width: 0; height: 26px; position: relative; }
-.ms-hl { position: absolute; top: 4px; font-size: 13px; color: ${T4.tinta3}; padding-left: 5px; }
+.ms-hl { position: absolute; top: 4px; font-size: 13px; color: ${T6.tinta3}; padding-left: 5px; }
 .ms-b { position: absolute; top: 3px; bottom: 3px; border-radius: 5px; padding: 0 6px; display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1; white-space: nowrap; overflow: hidden; }
-.ms-si { background: ${T4.d[1]}; color: ${T4.tinta}; box-shadow: inset 0 0 0 1px ${T4.borde}; }
-.ms-ya { background: ${T4.d[0]}; color: ${T4.tinta2}; box-shadow: inset 0 0 0 1px ${T4.raya2}; }
-.ms-no { background: ${T4.hoja}; color: ${T4.tinta}; box-shadow: inset 0 0 0 1.5px ${T4.tinta}; }
-.ms-w { background: repeating-linear-gradient(135deg, ${T4.d[1]} 0 5px, ${T4.d[0]} 5px 10px); color: ${T4.tinta}; box-shadow: inset 0 0 0 1px ${T4.borde}; }
-.ms-wy { background: repeating-linear-gradient(135deg, ${T4.d[0]} 0 5px, ${T4.hoja2} 5px 10px); color: ${T4.tinta2}; box-shadow: inset 0 0 0 1px ${T4.raya2}; }
-.ms-lb { margin-left: 7px; padding: 0 6px 1px; border: 1px solid ${T4.raya2}; border-radius: 9px; font-size: 12px; font-weight: 600; color: ${T4.tinta2}; }
+.ms-si { background: ${T6.d[1]}; color: ${T6.tinta}; box-shadow: inset 0 0 0 1px ${T6.borde}; }
+.ms-ya { background: ${T6.d[0]}; color: ${T6.tinta2}; box-shadow: inset 0 0 0 1px ${T6.raya2}; }
+.ms-no { background: ${T6.hoja}; color: ${T6.tinta}; box-shadow: inset 0 0 0 1.5px ${T6.tinta}; }
+.ms-w { background: repeating-linear-gradient(135deg, ${T6.d[1]} 0 5px, ${T6.d[0]} 5px 10px); color: ${T6.tinta}; box-shadow: inset 0 0 0 1px ${T6.borde}; }
+.ms-wy { background: repeating-linear-gradient(135deg, ${T6.d[0]} 0 5px, ${T6.hoja2} 5px 10px); color: ${T6.tinta2}; box-shadow: inset 0 0 0 1px ${T6.raya2}; }
+.ms-lb { margin-left: 7px; padding: 0 6px 1px; border: 1px solid ${T6.raya2}; border-radius: 9px; font-size: 12px; font-weight: 600; color: ${T6.tinta2}; }
 .ms-n { font-weight: 650; overflow: hidden; text-overflow: ellipsis; }
-.ms-lib { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding-left: 8px; font-size: 13px; color: ${T4.tinta3}; white-space: nowrap; }
-.ms-ah { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px solid ${T4.tinta}; }
-.ms-aht { position: absolute; top: 1px; transform: translateX(-50%); padding: 1px 7px 2px; border-radius: 9px; background: ${T4.tinta}; color: ${T4.hoja}; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.ms-lib { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding-left: 8px; font-size: 13px; color: ${T6.tinta3}; white-space: nowrap; }
+.ms-ah { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px solid ${T6.tinta}; }
+.ms-aht { position: absolute; top: 1px; transform: translateX(-50%); padding: 1px 7px 2px; border-radius: 9px; background: ${T6.tinta}; color: ${T6.hoja}; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .ms-gap { height: 10px; }
 `;
-  function fila2(T4, r, { sel = false, ultima = false } = {}) {
+  function fila2(T6, r, { sel = false, ultima = false } = {}) {
     const u = r.urge;
     return `<a class="fl${sel ? " fl-sel" : ""}${ultima ? " fl-u" : ""}" href="#ficha" role="listitem"${gancho("id", r.id)}${sel ? ' aria-current="true"' : ""}>
   <span class="fl-c f0"><span class="fig fl-hora">${r.hora}</span></span>
   <span class="fl-c f1"><span class="fig fl-per${r.personas >= 6 ? " gr" : ""}">${r.personas}</span></span>
   <span class="fl-c f2"><span class="tit" style="display: block">${esc(r.nombre)}</span>${r.visitas || r.origen === "phone" || u?.extra || !u && r.st.d === "llega ahora" ? `<span class="fl-meta">${r.visitas ? `<span>${r.visitas + 1}\xAA visita</span>` : ""}${r.origen === "phone" ? "<span>Por tel\xE9fono</span>" : ""}${u?.extra ? `<span class="t-mal neg">${u.extra}</span>` : ""}${!u && r.st.d === "llega ahora" ? '<span class="neg sec">Llega ahora</span>' : ""}</span>` : ""}${r.senales.length || u?.hacer ? `<span class="fl-x">${r.senales.map((s) => `<span class="cd-s"><span class="cd-si${s.mal ? " t-mal" : ""}">${IC2[s.i](16)}</span><span>${esc(s.t)}</span></span>`).join("")}${u?.hacer ? `<span class="cd-que">${u.por} ${u.hacer}</span>` : ""}</span>` : ""}</span>
   <span class="fl-c f3"><span class="fl-mesa tab">${r.mesa}</span></span>
-  <span class="fl-c f4"><span class="fl-tipo">${tipo(T4, r.tipo)}</span>${r.prepago ? '<span class="sm mut" style="display: block">Ya pag\xF3 en l\xEDnea</span>' : ""}</span>
+  <span class="fl-c f4"><span class="fl-tipo">${tipo(T6, r.tipo)}</span>${r.prepago ? '<span class="sm mut" style="display: block">Ya pag\xF3 en l\xEDnea</span>' : ""}</span>
   <span class="fl-c f5">${chip(r.st.c)}</span>
 </a>`;
   }
   var cabFilas = () => `<div class="fl fl-cab" aria-hidden="true"><span class="fl-c f0">Hora</span><span class="fl-c f1">Personas</span><span class="fl-c f2">Hu\xE9sped</span><span class="fl-c f3">Mesa</span><span class="fl-c f4">Viene a</span><span class="fl-c f5">Estado</span></div>`;
-  function mesasHora(T4, { ancho = 96 } = {}) {
+  function mesasHora(T6, { ancho = 96 } = {}) {
     const x = (m3) => (m3 - 600) / 540 * 100, area = (m3) => m3.replace(/\d+$/, ""), libres = new Set(LIBRES2.map((l) => l[0]));
     const carriles = (bs) => {
       const fin = [];
@@ -1547,8 +1649,8 @@ svg { flex: none; }
     const bloque = (b, k = 0, n = 1) => {
       const a = Math.max(b.a, 600), izq = x(a), w = x(Math.min(Math.max(b.b, a + 15), 1140)) - izq, st = `left: ${izq.toFixed(2)}%; width: calc(${w.toFixed(2)}% - 2px)${n > 1 ? `; top: ${3 + k * 27}px; bottom: auto; height: 24px` : ""}`;
       if (b.walk) return `<span class="ms-b ${b.walk.salio ? "ms-wy" : "ms-w"}" style="${st}"><span class="ms-n">${b.b - b.a < 100 ? b.walk.personas : `Sin reservaci\xF3n, ${b.walk.personas}`}</span></span>`;
-      const r = b.r, c = T4.tipo[r.tipo];
-      const tinte = r.st.c === "atendida" ? `background: ${mezcla(c, T4.hoja, 0.12)}; box-shadow: inset 0 0 0 1px ${mezcla(c, T4.hoja, 0.34)}; color: ${T4.tinta2}` : r.aqui ? `background: ${mezcla(c, T4.hoja, 0.34)}; box-shadow: inset 0 0 0 1px ${c}; color: ${T4.tinta}` : `background: ${T4.hoja}; box-shadow: inset 0 0 0 1.5px ${c}; color: ${T4.tinta}`;
+      const r = b.r, c = T6.tipo[r.tipo];
+      const tinte = r.st.c === "atendida" ? `background: ${mezcla(c, T6.hoja, 0.12)}; box-shadow: inset 0 0 0 1px ${mezcla(c, T6.hoja, 0.34)}; color: ${T6.tinta2}` : r.aqui ? `background: ${mezcla(c, T6.hoja, 0.34)}; box-shadow: inset 0 0 0 1px ${c}; color: ${T6.tinta}` : `background: ${T6.hoja}; box-shadow: inset 0 0 0 1.5px ${c}; color: ${T6.tinta}`;
       return `<span class="ms-b" style="${st}; ${tinte}"><span class="ms-n">${esc(r.apellido)}, ${r.personas}</span></span>`;
     };
     const ahora = x(AHORA2).toFixed(2), enServicio = AHORA2 >= 600 && AHORA2 <= 1140, marca = enServicio ? `<span class="ms-ah" style="left: ${ahora}%"></span>` : "", eje = `<span class="ms-e" style="width: ${ancho}px"></span>`;
@@ -1561,7 +1663,7 @@ svg { flex: none; }
     }).join("\n  ")}
 </div>`;
   }
-  var leyendaMesas = (T4) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${mezcla(T4.tinta3, T4.hoja, 0.4)}; box-shadow: inset 0 0 0 1px ${T4.tinta3}"></span>En mesa</span><span class="ley-i"><span class="sw" style="background: ${mezcla(T4.tinta3, T4.hoja, 0.12)}; box-shadow: inset 0 0 0 1px ${mezcla(T4.tinta3, T4.hoja, 0.4)}"></span>Ya sali\xF3</span><span class="ley-i"><span class="sw" style="background: ${T4.hoja}; box-shadow: inset 0 0 0 1.5px ${T4.tinta3}"></span>Reserv\xF3 y falta</span><span class="ley-i"><span class="sw" style="background: repeating-linear-gradient(135deg, ${T4.d[2]} 0 3px, ${T4.d[0]} 3px 6px)"></span>Sin reservaci\xF3n</span>${Object.keys(TIPOS).map((k) => `<span class="ley-i"><span class="sw" style="background: ${mezcla(T4.tipo[k], T4.hoja, 0.5)}; box-shadow: inset 0 0 0 1px ${T4.tipo[k]}"></span>${TIPOS[k]}</span>`).join("")}</div>`;
+  var leyendaMesas = (T6) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${mezcla(T6.tinta3, T6.hoja, 0.4)}; box-shadow: inset 0 0 0 1px ${T6.tinta3}"></span>En mesa</span><span class="ley-i"><span class="sw" style="background: ${mezcla(T6.tinta3, T6.hoja, 0.12)}; box-shadow: inset 0 0 0 1px ${mezcla(T6.tinta3, T6.hoja, 0.4)}"></span>Ya sali\xF3</span><span class="ley-i"><span class="sw" style="background: ${T6.hoja}; box-shadow: inset 0 0 0 1.5px ${T6.tinta3}"></span>Reserv\xF3 y falta</span><span class="ley-i"><span class="sw" style="background: repeating-linear-gradient(135deg, ${T6.d[2]} 0 3px, ${T6.d[0]} 3px 6px)"></span>Sin reservaci\xF3n</span>${Object.keys(TIPOS).map((k) => `<span class="ley-i"><span class="sw" style="background: ${mezcla(T6.tipo[k], T6.hoja, 0.5)}; box-shadow: inset 0 0 0 1px ${T6.tipo[k]}"></span>${TIPOS[k]}</span>`).join("")}</div>`;
 
   // unido/conjuntos.json
   var conjuntos_default = [{ id: "q1", huella: "6udj41" }, { id: "q2", huella: "14qr98f" }, { id: "q3", huella: "i12gyg" }, { id: "q4", huella: "l07u7k" }, { id: "q5", huella: "16ehxvm" }, { id: "q6", huella: "15m0xp5" }, { id: "q7", huella: "1yrpltx" }, { id: "q8", huella: "okpkqd" }, { id: "q9", huella: "1l0hsc7" }, { id: "q10", huella: "czdub8" }, { id: "q11", huella: "1bvxcs5" }, { id: "q12", huella: "12b7lv2" }];
@@ -2078,82 +2180,82 @@ ${kpis()}
     ["Pastel de chocolate", "Restaurante", 31, 3410, 11],
     ["Botella Rosado para llevar", "Tienda", 8, 3103, 0]
   ].sort((a, b) => b[3] - a[3]);
-  var cssV = (T4) => `
+  var cssV = (T6) => `
 .hero-n { font-size: 44px; line-height: 1; }
 .comp { display: flex; flex-direction: column; gap: 4px; }
-.comp-f { display: flex; align-items: baseline; gap: 8px; color: ${T4.tinta2}; }
+.comp-f { display: flex; align-items: baseline; gap: 8px; color: ${T6.tinta2}; }
 .comp-d { flex: none; min-width: 56px; }
-.mod { background: ${T4.hoja}; border: 1px solid ${T4.raya}; border-radius: 12px; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mod { background: ${T6.hoja}; border: 1px solid ${T6.raya}; border-radius: 12px; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .mod-c { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.mod-p { color: ${T4.tinta2}; }
-.kp { display: flex; flex-wrap: wrap; background: ${T4.hoja}; border: 1px solid ${T4.raya}; border-radius: 12px; }
-.kp-c { flex: 1 1 180px; min-width: 0; padding: 14px 20px 15px; display: flex; flex-direction: column; gap: 2px; box-shadow: inset 1px 0 0 ${T4.raya}; }
+.mod-p { color: ${T6.tinta2}; }
+.kp { display: flex; flex-wrap: wrap; background: ${T6.hoja}; border: 1px solid ${T6.raya}; border-radius: 12px; }
+.kp-c { flex: 1 1 180px; min-width: 0; padding: 14px 20px 15px; display: flex; flex-direction: column; gap: 2px; box-shadow: inset 1px 0 0 ${T6.raya}; }
 .kp-c0 { box-shadow: none; }
 .kp-v { font-size: 26px; line-height: 1.15; }
-.kf { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 13px 0; border-top: 1px solid ${T4.raya}; }
+.kf { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 13px 0; border-top: 1px solid ${T6.raya}; }
 .kf-v { flex: none; font-size: 26px; line-height: 1.15; }
 
 .t { width: 100%; table-layout: fixed; overflow: clip; }
-.t th, .t td { text-align: left; vertical-align: middle; padding: 10px 12px 10px 0; border-bottom: 1px solid ${T4.raya}; font-weight: 400; }
-.t thead th { vertical-align: bottom; padding: 0 12px 8px 0; font-size: 13px; font-weight: 600; color: ${T4.tinta3}; }
+.t th, .t td { text-align: left; vertical-align: middle; padding: 10px 12px 10px 0; border-bottom: 1px solid ${T6.raya}; font-weight: 400; }
+.t thead th { vertical-align: bottom; padding: 0 12px 8px 0; font-size: 13px; font-weight: 600; color: ${T6.tinta3}; }
 .t tbody tr:last-child th, .t tbody tr:last-child td { border-bottom: 0; }
 .t .n { text-align: right; }
 .t .u { padding-right: 0; }
 .bt-t2 { height: 10px; position: relative; }
-.bt-b { position: absolute; left: 0; top: 0; height: 10px; border-radius: 0 3px 3px 0; background: ${T4.dato}; }
-.bt-g { position: absolute; top: -3px; width: 0; height: 16px; border-left: 2px solid ${T4.tinta}; box-shadow: 0 0 0 1px ${T4.hoja}; }
-.clima { display: inline-flex; align-items: center; gap: 5px; color: ${T4.tinta2}; white-space: nowrap; }
+.bt-b { position: absolute; left: 0; top: 0; height: 10px; border-radius: 0 3px 3px 0; background: ${T6.dato}; }
+.bt-g { position: absolute; top: -3px; width: 0; height: 16px; border-left: 2px solid ${T6.tinta}; box-shadow: 0 0 0 1px ${T6.hoja}; }
+.clima { display: inline-flex; align-items: center; gap: 5px; color: ${T6.tinta2}; white-space: nowrap; }
 
-.dm { padding: 12px 0 13px; border-top: 1px solid ${T4.raya}; display: flex; flex-direction: column; gap: 7px; }
+.dm { padding: 12px 0 13px; border-top: 1px solid ${T6.raya}; display: flex; flex-direction: column; gap: 7px; }
 .dm-1 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .dm-d { display: inline-flex; align-items: baseline; gap: 10px; font-weight: 650; }
 .dm-v { font-size: 19px; }
-.dm-2 { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: ${T4.tinta3}; }
+.dm-2 { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: ${T6.tinta3}; }
 
-.pu-f { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid ${T4.raya}; }
-.pu-e { flex: none; width: 42%; color: ${T4.tinta2}; }
+.pu-f { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid ${T6.raya}; }
+.pu-e { flex: none; width: 42%; color: ${T6.tinta2}; }
 .pu-t { flex: 1; height: 12px; position: relative; }
 .pu-b { position: absolute; top: 0; height: 12px; border-radius: 3px; }
 .pu-v { flex: none; width: 78px; text-align: right; font-weight: 650; }
-.pu-fuerte .pu-e { color: ${T4.tinta}; font-weight: 650; }
-.pu-0 { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 1px solid ${T4.raya2}; }
-.pu-m { padding: 10px 0 12px; border-top: 1px solid ${T4.raya}; display: flex; flex-direction: column; gap: 8px; }
-.pu-m1 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: ${T4.tinta2}; }
+.pu-fuerte .pu-e { color: ${T6.tinta}; font-weight: 650; }
+.pu-0 { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 1px solid ${T6.raya2}; }
+.pu-m { padding: 10px 0 12px; border-top: 1px solid ${T6.raya}; display: flex; flex-direction: column; gap: 8px; }
+.pu-m1 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: ${T6.tinta2}; }
 .pu-tm { display: block; height: 12px; position: relative; }
 
 .ln-b { display: flex; gap: 2px; height: 12px; }
-.ln-s { border-radius: 3px; display: block; box-shadow: inset 0 0 0 1px ${T4.borde}; }
-.ln-g { padding: 9px 0; border-top: 1px solid ${T4.raya}; }
+.ln-s { border-radius: 3px; display: block; box-shadow: inset 0 0 0 1px ${T6.borde}; }
+.ln-g { padding: 9px 0; border-top: 1px solid ${T6.raya}; }
 .ln-f { display: flex; align-items: baseline; gap: 10px; }
 .ln-x { padding-left: 20px; margin-top: 2px; }
 .ln-n { flex: 1; min-width: 0; display: inline-flex; align-items: baseline; gap: 8px; }
 .ln-v { flex: none; font-weight: 650; }
-.ln-p { flex: none; width: 38px; text-align: right; color: ${T4.tinta3}; }
+.ln-p { flex: none; width: 38px; text-align: right; color: ${T6.tinta3}; }
 .ln-d { flex: none; width: 54px; text-align: right; }
-.rk { display: flex; flex-direction: column; gap: 2px; padding: 9px 0; border-top: 1px solid ${T4.raya}; }
+.rk { display: flex; flex-direction: column; gap: 2px; padding: 9px 0; border-top: 1px solid ${T6.raya}; }
 .rk-1 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .rk-n { min-width: 0; font-weight: 650; }
 .rk-v { flex: none; font-weight: 650; }
-.rk-2 { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: ${T4.tinta3}; }
+.rk-2 { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: ${T6.tinta3}; }
 
 .hm { display: grid; gap: 3px; align-items: center; }
-.hm-h { font-size: 13px; color: ${T4.tinta3}; text-align: center; }
-.hm-d { font-size: 13px; color: ${T4.tinta2}; white-space: nowrap; }
+.hm-h { font-size: 13px; color: ${T6.tinta3}; text-align: center; }
+.hm-d { font-size: 13px; color: ${T6.tinta2}; white-space: nowrap; }
 .hm-c { height: 36px; border-radius: 4px; }
-.hm-0 { box-shadow: inset 0 0 0 1px ${T4.raya}; }
+.hm-0 { box-shadow: inset 0 0 0 1px ${T6.raya}; }
 .hm-v { font-size: 13px; font-weight: 650; text-align: right; }
 .hm-p { height: 66px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; padding-top: 6px; }
-.hm-pb { width: 100%; max-width: 22px; background: ${T4.dato}; border-radius: 3px 3px 0 0; }
-.hm-pv { font-size: 12px; color: ${T4.tinta2}; white-space: nowrap; }
-.hm-l { display: flex; align-items: center; gap: 6px; font-size: 13px; color: ${T4.tinta3}; }
+.hm-pb { width: 100%; max-width: 22px; background: ${T6.dato}; border-radius: 3px 3px 0 0; }
+.hm-pv { font-size: 12px; color: ${T6.tinta2}; white-space: nowrap; }
+.hm-l { display: flex; align-items: center; gap: 6px; font-size: 13px; color: ${T6.tinta3}; }
 .hm-ls { width: 16px; height: 10px; border-radius: 2px; display: block; }
 
 .sg { display: flex; gap: 2px; height: 12px; }
-.tri { display: flex; flex-wrap: wrap; border-top: 1px solid ${T4.raya}; }
+.tri { display: flex; flex-wrap: wrap; border-top: 1px solid ${T6.raya}; }
 .tri-c { flex: 1 1 90px; padding: 10px 10px 0 0; display: flex; flex-direction: column; }
 .tri-v { font-size: 19px; line-height: 1.2; }
 `;
-  var titular = (T4, { tel: tel2 = false } = {}) => `<div>
+  var titular = (T6, { tel: tel2 = false } = {}) => `<div>
     <div class="fig hero-n">${pesos(V.neto)}</div>
     <p class="${tel2 ? "" : "tit"}" style="margin-top: 6px${tel2 ? "; font-weight: 650; font-size: 17px" : ""}">venta neta de la semana</p>
     <p class="sm mut">Sin IVA. Con IVA, ${pesos(V.conIva)}.</p>
@@ -2172,22 +2274,22 @@ ${kpis()}
     ["Descuentos y cortes\xEDas", pesos(V.descuentos), `${(V.descuentos / V.bruto * 100).toFixed(1)}% de la venta`]
   ];
   var kpisTel = () => `<section aria-label="Indicadores de la semana">${KPIS().map(([e, v, s], i) => `<div class="kf"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div><div class="neg">${e}</div><div class="sm mut">${s}</div></div><div class="fig kf-v">${v}</div></div>`).join("")}</section>`;
-  function tendencia(T4, { w, h: h2, tel: tel2 = false }) {
-    const a = V.tendencia.map((x2) => x2[0]), b = V.tendencia.map((x2) => x2[1]), r13 = (n) => Math.round(n * 10) / 10;
+  function tendencia(T6, { w, h: h2, tel: tel2 = false }) {
+    const a = V.tendencia.map((x2) => x2[0]), b = V.tendencia.map((x2) => x2[1]), r14 = (n) => Math.round(n * 10) / 10;
     const pi = tel2 ? 2 : 58, pd = tel2 ? 62 : 104, top3 = tel2 ? 18 : 12, base = h2 - 22, alto = base - top3, max = 25e4, min3 = 1e5;
-    const dx = (w - pi - pd) / (a.length - 1), y = (v) => base - (v - min3) / (max - min3) * alto, x = (i) => pi + i * dx, d = (xs) => xs.map((v, i) => `${i ? "L" : "M"}${r13(x(i))} ${r13(y(v))}`).join("");
+    const dx = (w - pi - pd) / (a.length - 1), y = (v) => base - (v - min3) / (max - min3) * alto, x = (i) => pi + i * dx, d = (xs) => xs.map((v, i) => `${i ? "L" : "M"}${r14(x(i))} ${r14(y(v))}`).join("");
     let s = `<svg viewBox="0 0 ${w} ${h2}" width="100%" role="img" aria-label="Venta neta por semana, doce semanas, contra las mismas semanas de 2025" style="display: block">`;
-    for (const t of [min3, 175e3, max]) s += `<line x1="${pi}" y1="${r13(y(t)) + 0.5}" x2="${w - pd}" y2="${r13(y(t)) + 0.5}" stroke="${t === min3 ? T4.raya2 : T4.raya}" stroke-width="1"/>${tel2 ? t === 175e3 ? "" : `<text x="${pi}" y="${r13(y(t) - 5)}" font-size="12" fill="${T4.tinta3}">${mil2(t)}</text>` : `<text x="${pi - 8}" y="${r13(y(t) + 4)}" font-size="12" fill="${T4.tinta3}" text-anchor="end">${mil2(t)}</text>`}`;
-    s += `<path d="${d(b)}" fill="none" stroke="${T4.d[2]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="${d(a)}" fill="none" stroke="${T4.dato}" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/>`;
+    for (const t of [min3, 175e3, max]) s += `<line x1="${pi}" y1="${r14(y(t)) + 0.5}" x2="${w - pd}" y2="${r14(y(t)) + 0.5}" stroke="${t === min3 ? T6.raya2 : T6.raya}" stroke-width="1"/>${tel2 ? t === 175e3 ? "" : `<text x="${pi}" y="${r14(y(t) - 5)}" font-size="12" fill="${T6.tinta3}">${mil2(t)}</text>` : `<text x="${pi - 8}" y="${r14(y(t) + 4)}" font-size="12" fill="${T6.tinta3}" text-anchor="end">${mil2(t)}</text>`}`;
+    s += `<path d="${d(b)}" fill="none" stroke="${T6.d[2]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="${d(a)}" fill="none" stroke="${T6.dato}" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/>`;
     const xa = x(a.length - 1);
-    s += `<circle cx="${r13(xa)}" cy="${r13(y(b.at(-1)))}" r="3.500" fill="${T4.d[2]}" stroke="${T4.pagina}" stroke-width="2"/><circle cx="${r13(xa)}" cy="${r13(y(a.at(-1)))}" r="4.500" fill="${T4.dato}" stroke="${T4.pagina}" stroke-width="2"/>`;
-    s += `<text x="${r13(xa + 10)}" y="${r13(y(a.at(-1)) + 4)}" font-size="12.500" font-weight="650" fill="${T4.tinta}">${mil2(a.at(-1))}</text><text x="${r13(xa + 10)}" y="${r13(y(b.at(-1)) + 4)}" font-size="12" fill="${T4.tinta3}">${mil2(b.at(-1))}${tel2 ? "" : ", 2025"}</text>`;
+    s += `<circle cx="${r14(xa)}" cy="${r14(y(b.at(-1)))}" r="3.500" fill="${T6.d[2]}" stroke="${T6.pagina}" stroke-width="2"/><circle cx="${r14(xa)}" cy="${r14(y(a.at(-1)))}" r="4.500" fill="${T6.dato}" stroke="${T6.pagina}" stroke-width="2"/>`;
+    s += `<text x="${r14(xa + 10)}" y="${r14(y(a.at(-1)) + 4)}" font-size="12.500" font-weight="650" fill="${T6.tinta}">${mil2(a.at(-1))}</text><text x="${r14(xa + 10)}" y="${r14(y(b.at(-1)) + 4)}" font-size="12" fill="${T6.tinta3}">${mil2(b.at(-1))}${tel2 ? "" : ", 2025"}</text>`;
     (tel2 ? [[0, "21 sep"], [6, "2 nov"], [11, "7 dic"]] : [[0, "21 sep"], [3, "12 oct"], [6, "2 nov"], [9, "23 nov"], [11, "7 dic"]]).forEach(([i, t]) => {
-      s += `<text x="${r13(x(i))}" y="${h2 - 5}" text-anchor="${i === 0 ? "start" : i === 11 ? "end" : "middle"}" font-size="12" fill="${T4.tinta3}">${t}</text>`;
+      s += `<text x="${r14(x(i))}" y="${h2 - 5}" text-anchor="${i === 0 ? "start" : i === 11 ? "end" : "middle"}" font-size="12" fill="${T6.tinta3}">${t}</text>`;
     });
     return s + "</svg>";
   }
-  var leyendaTendencia = (T4) => `<div class="ley"><span class="ley-i"><span style="width: 16px; border-top: 2.5px solid ${T4.dato}; display: block"></span>Este a\xF1o</span><span class="ley-i"><span style="width: 16px; border-top: 2px solid ${T4.d[2]}; display: block"></span>Las mismas semanas de 2025</span></div>`;
+  var leyendaTendencia = (T6) => `<div class="ley"><span class="ley-i"><span style="width: 16px; border-top: 2.5px solid ${T6.dato}; display: block"></span>Este a\xF1o</span><span class="ley-i"><span style="width: 16px; border-top: 2px solid ${T6.d[2]}; display: block"></span>Las mismas semanas de 2025</span></div>`;
   var diasTabla = () => `<div class="desl"><table class="t" style="min-width: 660px">
   <thead><tr><th scope="col" style="width: 12%">D\xEDa</th><th scope="col" style="width: 11%">Clima</th><th scope="col" style="width: 31%">Venta neta</th><th scope="col" class="n" style="width: 12%">Monto</th><th scope="col" class="n" style="width: 13%">Contra 2025</th><th scope="col" class="n" style="width: 12%">Comensales</th><th scope="col" class="n u" style="width: 9%">Cuentas</th></tr></thead>
   <tbody>
@@ -2195,42 +2297,42 @@ ${kpis()}
   </tbody>
 </table></div>`;
   var diasTel = () => `<div>${V.dias.map((d, i) => `<div class="dm"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="dm-1"><span class="dm-d">${d.d} ${d.n}<span class="clima sm">${IC2[CLIMA3[d.clima[0]]](15)}${d.clima[1]}\xB0</span></span><span class="fig dm-v">${pesos(d.v)}</span></div><div class="bt-t2"><span class="bt-b" style="width: ${(d.v / maxDia2 * 100).toFixed(1)}%"></span><span class="bt-g" style="left: ${(d.anio / maxDia2 * 100).toFixed(1)}%"></span></div><div class="dm-2"><span>${d.com} comensales, ${d.cuentas} cuentas</span><span>${delta(d.v, d.anio)} contra 2025</span></div></div>`).join("")}</div>`;
-  var leyendaDias = (T4) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T4.dato}"></span>Esta semana</span><span class="ley-i"><span style="width: 0; height: 12px; border-left: 2px solid ${T4.tinta}; display: block; margin: 0 4px"></span>El mismo d\xEDa de 2025</span></div>`;
-  var puente2 = (T4, { tel: tel2 = false, detalle: detalle2 = false } = {}) => {
+  var leyendaDias = (T6) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T6.dato}"></span>Esta semana</span><span class="ley-i"><span style="width: 0; height: 12px; border-left: 2px solid ${T6.tinta}; display: block; margin: 0 4px"></span>El mismo d\xEDa de 2025</span></div>`;
+  var puente2 = (T6, { tel: tel2 = false, detalle: detalle2 = false } = {}) => {
     const filas4 = LINEAS.map((l) => ({ e: l.n, d: l.v - l.antes, de: l.antes, a: l.v }));
     filas4.push({ e: "M\xE1s descuentos y cortes\xEDas", d: -(V.descuentos - V.descuentosAntes), de: V.descuentosAntes, a: V.descuentos });
     const max = Math.max(...filas4.map((f) => f.d)), neg = Math.max(0, ...filas4.map((f) => -f.d)), cero = neg / (max + neg) * 100;
     const barra2 = (f, cls) => {
       const w = Math.abs(f.d) / (max + neg) * 100;
-      return `<span class="${cls}"><span class="pu-0" style="left: ${cero.toFixed(1)}%"></span><span class="pu-b" style="left: ${(f.d >= 0 ? cero : cero - w).toFixed(1)}%; width: ${Math.max(1, w).toFixed(1)}%; ${f.d >= 0 ? `background: ${T4.dato}` : `box-shadow: inset 0 0 0 1.5px ${T4.tinta}`}"></span></span>`;
+      return `<span class="${cls}"><span class="pu-0" style="left: ${cero.toFixed(1)}%"></span><span class="pu-b" style="left: ${(f.d >= 0 ? cero : cero - w).toFixed(1)}%; width: ${Math.max(1, w).toFixed(1)}%; ${f.d >= 0 ? `background: ${T6.dato}` : `box-shadow: inset 0 0 0 1.5px ${T6.tinta}`}"></span></span>`;
     };
     const val = (f) => `${f.d >= 0 ? "+" : "\u2212"}${pesos(Math.abs(f.d))}`;
     const total = (e, v, primero) => `<div class="pu-f pu-fuerte"${primero ? ' style="border-top: 0; padding-top: 0"' : ""}><span class="pu-e" style="flex: 1; width: auto">${e}</span><span class="pu-v tab" style="width: auto">${pesos(v)}</span></div>`;
     const fila5 = (f) => tel2 ? `<div class="pu-m"><div class="pu-m1"><span>${f.e}</span><span class="neg tab">${val(f)}</span></div>${barra2(f, "pu-tm")}</div>` : `<div class="pu-f"><span class="pu-e">${f.e}${detalle2 ? `<span class="sm mut" style="display: block">de ${pesos(f.de)} a ${pesos(f.a)}</span>` : ""}</span>${barra2(f, "pu-t")}<span class="pu-v tab">${val(f)}</span></div>`;
     return `<div role="img" aria-label="De la semana anterior, ${pesos(V.antes)}, a esta, ${pesos(V.neto)}: ${filas4.map((f) => `${f.e} ${val(f)}`).join("; ")}">${total("Semana anterior", V.antes, true)}${filas4.map(fila5).join("")}${total("Esta semana", V.neto)}</div>`;
   };
-  var TINTA_L = (T4) => [T4.dato, T4.tipo.visita, T4.d[2]];
-  var lineas2 = (T4, { detalle: detalle2 = "" } = {}) => `<div class="ln-b" role="img" aria-label="${LINEAS.map((l) => `${l.n} ${Math.round(l.v / V.bruto * 100)}%`).join(", ")}">${LINEAS.map((l, i) => `<span class="ln-s" style="width: ${(l.v / V.bruto * 100).toFixed(1)}%; background: ${TINTA_L(T4)[i]}"></span>`).join("")}</div>
-  <div>${LINEAS.map((l, i) => `<div class="ln-g"${i ? "" : ' style="border-top: 0"'}><div class="ln-f"><span class="ln-n"><span class="sw" style="background: ${TINTA_L(T4)[i]}; align-self: center"></span><span>${l.n}</span></span><span class="ln-v tab">${pesos(l.v)}</span><span class="ln-p tab">${Math.round(l.v / V.bruto * 100)}%</span><span class="ln-d">${delta(l.v, l.antes)}</span></div>${detalle2 === "cats" ? `<p class="sm mut ln-x">${l.cats.slice(0, 3).map(([n, v], k) => `${k ? n.toLowerCase() : n} ${pesos(v)}`).join(", ")}</p>` : detalle2 === "antes" ? `<p class="sm mut ln-x">La semana anterior, ${pesos(l.antes)}</p>` : ""}</div>`).join("")}</div>`;
+  var TINTA_L = (T6) => [T6.dato, T6.tipo.visita, T6.d[2]];
+  var lineas2 = (T6, { detalle: detalle2 = "" } = {}) => `<div class="ln-b" role="img" aria-label="${LINEAS.map((l) => `${l.n} ${Math.round(l.v / V.bruto * 100)}%`).join(", ")}">${LINEAS.map((l, i) => `<span class="ln-s" style="width: ${(l.v / V.bruto * 100).toFixed(1)}%; background: ${TINTA_L(T6)[i]}"></span>`).join("")}</div>
+  <div>${LINEAS.map((l, i) => `<div class="ln-g"${i ? "" : ' style="border-top: 0"'}><div class="ln-f"><span class="ln-n"><span class="sw" style="background: ${TINTA_L(T6)[i]}; align-self: center"></span><span>${l.n}</span></span><span class="ln-v tab">${pesos(l.v)}</span><span class="ln-p tab">${Math.round(l.v / V.bruto * 100)}%</span><span class="ln-d">${delta(l.v, l.antes)}</span></div>${detalle2 === "cats" ? `<p class="sm mut ln-x">${l.cats.slice(0, 3).map(([n, v], k) => `${k ? n.toLowerCase() : n} ${pesos(v)}`).join(", ")}</p>` : detalle2 === "antes" ? `<p class="sm mut ln-x">La semana anterior, ${pesos(l.antes)}</p>` : ""}</div>`).join("")}</div>`;
   var vino2 = () => `<div>${[...V.vinos].sort((a, b) => b.v - a.v).map((x, i) => {
     const p = [x.mesa ? `${x.mesa} botellas en mesa` : "", x.copas ? `${x.copas} copas` : "", x.llevar ? `${x.llevar} para llevar` : ""].filter(Boolean);
     return `<div class="rk"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n">${x.n}</span><span class="rk-v tab">${pesos(x.v)}</span></div><div class="rk-2"><span>${p.join(", ")}</span></div></div>`;
   }).join("")}</div>`;
   var vinoDice = () => `${pesos(vinoTotal)} en vino: el ${Math.round(vinoTotal / V.bruto * 100)}% de la venta. Dos etiquetas hacen el 85%.`;
   var top = (n = 5) => `<div>${PRODUCTOS.slice(0, n).map(([nom, l, pz, v, d], i) => `<div class="rk"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n">${esc(nom)}</span><span class="rk-v tab">${pesos(v)}</span></div><div class="rk-2"><span>${pz} piezas, ${l.toLowerCase()}</span><span>${d === 0 ? "igual" : `<span class="dl ${d > 0 ? "dl-s" : "dl-b"}">${d > 0 ? IC2.sube(10) : IC2.baja(10)}${Math.abs(d)}%</span>`}</span></div></div>`).join("")}</div>`;
-  var calor2 = (T4, { tel: tel2 = false } = {}) => `<div class="desl"><div class="hm" style="grid-template-columns: ${tel2 ? "46px" : "60px"} repeat(9, minmax(0, 1fr))${tel2 ? "" : " 76px"}; min-width: ${tel2 ? 300 : 560}px" role="img" aria-label="Venta por d\xEDa y hora. La hora m\xE1s fuerte: domingo a las 13:00, ${pesos(maxHora2)}">
+  var calor2 = (T6, { tel: tel2 = false } = {}) => `<div class="desl"><div class="hm" style="grid-template-columns: ${tel2 ? "46px" : "60px"} repeat(9, minmax(0, 1fr))${tel2 ? "" : " 76px"}; min-width: ${tel2 ? 300 : 560}px" role="img" aria-label="Venta por d\xEDa y hora. La hora m\xE1s fuerte: domingo a las 13:00, ${pesos(maxHora2)}">
   <span></span>${HORAS2.map((h2) => `<span class="hm-h tab">${h2}</span>`).join("")}${tel2 ? "" : '<span class="hm-h" style="text-align: right">D\xEDa</span>'}
   ${V.dias.map((d) => `<span class="hm-d">${d.d} ${d.n}</span>${V.horas[d.n].map((v) => {
     const p = v <= 0 ? 0 : Math.min(5, Math.ceil(v / maxHora2 * 5));
-    return `<span class="hm-c${p ? "" : " hm-0"}"${p ? ` style="background: ${T4.s[p - 1]}"` : ""}></span>`;
+    return `<span class="hm-c${p ? "" : " hm-0"}"${p ? ` style="background: ${T6.s[p - 1]}"` : ""}></span>`;
   }).join("")}${tel2 ? "" : `<span class="hm-v tab">${pesos(d.v)}</span>`}`).join("\n  ")}
   <span class="hm-d">${tel2 ? "Miles" : "Por hora"}</span>${porHora3.map((v) => `<span class="hm-p"><span class="hm-pb" style="height: ${Math.max(v ? 2 : 0, Math.round(v / maxPorHora2 * 40))}px"></span><span class="hm-pv tab">${tel2 ? Math.round(v / 1e3) : v ? mil2(v) : "$0"}</span></span>`).join("")}${tel2 ? "" : "<span></span>"}
 </div></div>
-<div class="hm-l"><span>Menos</span>${T4.s.map((c) => `<span class="hm-ls" style="background: ${c}"></span>`).join("")}<span>M\xE1s: ${mil2(maxHora2)} en una hora</span></div>`;
-  var quien2 = (T4) => {
+<div class="hm-l"><span>Menos</span>${T6.s.map((c) => `<span class="hm-ls" style="background: ${c}"></span>`).join("")}<span>M\xE1s: ${mil2(maxHora2)} en una hora</span></div>`;
+  var quien2 = (T6) => {
     const p = Math.round(V.conReserva / V.comensales * 100), r = V.reservas, llegaban = r.atendidas[0] + r.faltaron[0], todas = llegaban + r.canceladas[0];
-    return `<div class="sg" role="img" aria-label="${p}% lleg\xF3 con reservaci\xF3n y ${100 - p}% sin reservaci\xF3n"><span class="ln-s" style="width: ${p}%; background: ${T4.dato}"></span><span class="ln-s" style="width: ${100 - p}%; background: ${T4.d[1]}"></span></div>
-  <div class="ley"><span class="ley-i"><span class="sw" style="background: ${T4.dato}"></span>Con reservaci\xF3n, ${V.conReserva} (${p}%)</span><span class="ley-i"><span class="sw" style="background: ${T4.d[1]}"></span>Sin reservaci\xF3n, ${V.sinReserva} (${100 - p}%)</span></div>
+    return `<div class="sg" role="img" aria-label="${p}% lleg\xF3 con reservaci\xF3n y ${100 - p}% sin reservaci\xF3n"><span class="ln-s" style="width: ${p}%; background: ${T6.dato}"></span><span class="ln-s" style="width: ${100 - p}%; background: ${T6.d[1]}"></span></div>
+  <div class="ley"><span class="ley-i"><span class="sw" style="background: ${T6.dato}"></span>Con reservaci\xF3n, ${V.conReserva} (${p}%)</span><span class="ley-i"><span class="sw" style="background: ${T6.d[1]}"></span>Sin reservaci\xF3n, ${V.sinReserva} (${100 - p}%)</span></div>
   <div class="tri"><div class="tri-c"><span class="fig tri-v">${r.atendidas[0]}</span><span class="sm mut">reservaciones atendidas</span></div><div class="tri-c"><span class="fig tri-v">${r.faltaron[0]}</span><span class="sm mut">no llegaron, ${Math.round(r.faltaron[0] / llegaban * 100)}%</span></div><div class="tri-c"><span class="fig tri-v">${r.canceladas[0]}</span><span class="sm mut">cancelaron, ${Math.round(r.canceladas[0] / todas * 100)}%</span></div></div>`;
   };
   var DICE = {
@@ -2240,10 +2342,10 @@ ${kpis()}
     quien: "Dos de cada tres comensales llegaron sin reservaci\xF3n."
   };
   var DEFS2 = "Venta neta: cuentas cerradas en Parrot, sin IVA y despu\xE9s de descuentos. Comensales: personas en cuentas \u201CComer aqu\xED\u201D. Las visitas prepagadas en l\xEDnea se registran en Parrot al llegar, as\xED que no se suman aparte.";
-  var tablaProductos2 = (T4, n = 14) => `<div class="desl"><table class="t" style="min-width: 720px">
+  var tablaProductos2 = (T6, n = 14) => `<div class="desl"><table class="t" style="min-width: 720px">
   <thead><tr><th scope="col" style="width: 5%">#</th><th scope="col" style="width: 35%">Producto</th><th scope="col" class="n" style="width: 9%">Piezas</th><th scope="col" class="n" style="width: 12%">Precio medio</th><th scope="col" class="n" style="width: 13%">Venta</th><th scope="col" style="width: 16%">Parte de la venta</th><th scope="col" class="n u" style="width: 10%">Cambio</th></tr></thead>
   <tbody>
-  ${PRODUCTOS.slice(0, n).map(([nom, l, pz, v, d], i) => `<tr><td><div class="mut tab">${i + 1}</div></td><th scope="row"><div class="neg">${esc(nom)}</div><div class="sm mut">${l}</div></th><td class="n"><div class="tab">${pz}</div></td><td class="n"><div class="tab">${pesos(v / pz)}</div></td><td class="n"><div class="neg tab">${pesos(v)}</div></td><td><div style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; height: 8px"><span style="display: block; height: 8px; border-radius: 0 3px 3px 0; background: ${T4.dato}; width: ${(v / PRODUCTOS[0][3] * 100).toFixed(1)}%"></span></span><span class="sm sec tab" style="width: 38px; text-align: right">${(v / V.bruto * 100).toFixed(1)}%</span></div></td><td class="n u"><div>${d === 0 ? '<span class="mut">igual</span>' : `<span class="dl ${d > 0 ? "dl-s" : "dl-b"}">${d > 0 ? IC2.sube(10) : IC2.baja(10)}${Math.abs(d)}%</span>`}</div></td></tr>`).join("\n  ")}
+  ${PRODUCTOS.slice(0, n).map(([nom, l, pz, v, d], i) => `<tr><td><div class="mut tab">${i + 1}</div></td><th scope="row"><div class="neg">${esc(nom)}</div><div class="sm mut">${l}</div></th><td class="n"><div class="tab">${pz}</div></td><td class="n"><div class="tab">${pesos(v / pz)}</div></td><td class="n"><div class="neg tab">${pesos(v)}</div></td><td><div style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; height: 8px"><span style="display: block; height: 8px; border-radius: 0 3px 3px 0; background: ${T6.dato}; width: ${(v / PRODUCTOS[0][3] * 100).toFixed(1)}%"></span></span><span class="sm sec tab" style="width: 38px; text-align: right">${(v / V.bruto * 100).toFixed(1)}%</span></div></td><td class="n u"><div>${d === 0 ? '<span class="mut">igual</span>' : `<span class="dl ${d > 0 ? "dl-s" : "dl-b"}">${d > 0 ? IC2.sube(10) : IC2.baja(10)}${Math.abs(d)}%</span>`}</div></td></tr>`).join("\n  ")}
   </tbody>
 </table></div>`;
   var tablaVino2 = () => `<div class="desl"><table class="t" style="min-width: 330px">
@@ -2257,8 +2359,8 @@ ${kpis()}
     return [xs.slice(0, n), xs.slice(-3).reverse()];
   };
   var pagoTotal = V.pagos.reduce((s, x) => s + x[1], 0);
-  var cien = (vs) => {
-    const t = vs.reduce((x, y) => x + y, 0), ex = vs.map((v) => v / t * 100), ps = ex.map(Math.floor);
+  var cien = (vs2) => {
+    const t = vs2.reduce((x, y) => x + y, 0), ex = vs2.map((v) => v / t * 100), ps = ex.map(Math.floor);
     let falta = 100 - ps.reduce((x, y) => x + y, 0);
     for (const i of ex.map((e, k) => [e - Math.floor(e), k]).sort((x, y) => y[0] - x[0]).map((x) => x[1])) {
       if (falta-- <= 0) break;
@@ -2269,65 +2371,65 @@ ${kpis()}
   var pagosOrden = [...V.pagos].sort((a, b) => b[1] - a[1]);
   var pagosPc = cien(pagosOrden.map((x) => x[1]));
   var PAGOS = pagosOrden.map(([n, v, c], i) => ({ n, v, c, p: pagosPc[i] }));
-  var miniLineas = (T4) => `<span class="ln-b">${LINEAS.map((l, i) => `<span class="ln-s" style="width: ${(l.v / V.bruto * 100).toFixed(1)}%; background: ${TINTA_L(T4)[i]}"></span>`).join("")}</span>`;
-  var miniHoras = (T4) => `<span style="display: flex; align-items: flex-end; gap: 3px; height: 30px">${porHora3.map((v) => `<span style="flex: 1; height: ${Math.max(2, Math.round(v / maxPorHora2 * 30))}px; border-radius: 2px 2px 0 0; background: ${v / maxPorHora2 > 0.7 ? T4.s[4] : T4.s[2]}; display: block"></span>`).join("")}</span>`;
-  var miniQuien = (T4) => {
+  var miniLineas = (T6) => `<span class="ln-b">${LINEAS.map((l, i) => `<span class="ln-s" style="width: ${(l.v / V.bruto * 100).toFixed(1)}%; background: ${TINTA_L(T6)[i]}"></span>`).join("")}</span>`;
+  var miniHoras = (T6) => `<span style="display: flex; align-items: flex-end; gap: 3px; height: 30px">${porHora3.map((v) => `<span style="flex: 1; height: ${Math.max(2, Math.round(v / maxPorHora2 * 30))}px; border-radius: 2px 2px 0 0; background: ${v / maxPorHora2 > 0.7 ? T6.s[4] : T6.s[2]}; display: block"></span>`).join("")}</span>`;
+  var miniQuien = (T6) => {
     const p = Math.round(V.conReserva / V.comensales * 100);
-    return `<span class="ln-b"><span class="ln-s" style="width: ${p}%; background: ${T4.dato}"></span><span class="ln-s" style="width: ${100 - p}%; background: ${T4.d[1]}"></span></span>`;
+    return `<span class="ln-b"><span class="ln-s" style="width: ${p}%; background: ${T6.dato}"></span><span class="ln-s" style="width: ${100 - p}%; background: ${T6.d[1]}"></span></span>`;
   };
-  var miniPagos = (T4) => `<span class="ln-b">${PAGOS.map((x, i) => `<span class="ln-s" style="width: ${x.p}%; background: ${[T4.s[4], T4.s[3], T4.s[2], T4.s[1]][i]}"></span>`).join("")}</span>`;
+  var miniPagos = (T6) => `<span class="ln-b">${PAGOS.map((x, i) => `<span class="ln-s" style="width: ${x.p}%; background: ${[T6.s[4], T6.s[3], T6.s[2], T6.s[1]][i]}"></span>`).join("")}</span>`;
   var LINEAS_P = LINEAS.map((l) => ({ n: l.n, p: Math.round(l.v / V.bruto * 100) }));
   var CATS = LINEAS.flatMap((l, i) => l.cats.map(([n, v]) => ({ n, v, linea: l.n, i }))).sort((a, b) => b.v - a.v);
-  var categorias = (T4, n = 9) => `<div>${CATS.slice(0, n).map((c, i) => `<div class="pu-f"${i ? "" : ' style="border-top: 0"'}><span class="pu-e" style="width: 38%; color: ${T4.tinta}">${c.n}</span><span class="pu-t"><span class="pu-b" style="left: 0; width: ${(c.v / CATS[0].v * 100).toFixed(1)}%; border-radius: 0 3px 3px 0; background: ${TINTA_L(T4)[c.i]}"></span></span><span class="pu-v tab">${pesos(c.v)}</span></div>`).join("")}</div>`;
-  var leyendaLineas = (T4) => `<div class="ley">${LINEAS.map((l, i) => `<span class="ley-i"><span class="sw" style="background: ${TINTA_L(T4)[i]}"></span>${l.n}</span>`).join("")}</div>`;
+  var categorias = (T6, n = 9) => `<div>${CATS.slice(0, n).map((c, i) => `<div class="pu-f"${i ? "" : ' style="border-top: 0"'}><span class="pu-e" style="width: 38%; color: ${T6.tinta}">${c.n}</span><span class="pu-t"><span class="pu-b" style="left: 0; width: ${(c.v / CATS[0].v * 100).toFixed(1)}%; border-radius: 0 3px 3px 0; background: ${TINTA_L(T6)[c.i]}"></span></span><span class="pu-v tab">${pesos(c.v)}</span></div>`).join("")}</div>`;
+  var leyendaLineas = (T6) => `<div class="ley">${LINEAS.map((l, i) => `<span class="ley-i"><span class="sw" style="background: ${TINTA_L(T6)[i]}"></span>${l.n}</span>`).join("")}</div>`;
   var mejores = (n = 3) => `<div>${V.clientes.slice(0, n).map(([nom, vis, v, ult], i) => `<div class="rk"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n">${esc(nom)}</span><span class="rk-v tab">${pesos(v)}</span></div><div class="rk-2"><span>${vis} ${vis === 1 ? "visita" : "visitas"}, la anterior el ${ult}</span></div></div>`).join("")}</div>`;
 
   // kit/u/v-pc.mjs
-  var cssPc = (T4) => cssBase(T4) + cssCromo(T4) + cssV(T4) + `
+  var cssPc = (T6) => cssBase(T6) + cssCromo(T6) + cssV(T6) + `
 .v-cab { max-width: 1366px; margin: 0 auto; padding: 22px 24px 18px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 32px; }
 .d-tit { font-size: 32px; line-height: 1.08; }
 .v-w { max-width: 1366px; margin: 0 auto; padding: 0 24px 40px; }
-.v-hoja { background: ${T4.hoja}; border: 1px solid ${T4.raya}; border-radius: 12px; }
-.v-f { display: flex; flex-wrap: wrap; border-top: 1px solid ${T4.raya}; }
+.v-hoja { background: ${T6.hoja}; border: 1px solid ${T6.raya}; border-radius: 12px; }
+.v-f { display: flex; flex-wrap: wrap; border-top: 1px solid ${T6.raya}; }
 .v-c { min-width: 0; padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 14px; }
-.v-cl { box-shadow: inset 1px 0 0 ${T4.raya}; }
+.v-cl { box-shadow: inset 1px 0 0 ${T6.raya}; }
 .v-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .v-k { flex: 1 1 160px; min-width: 0; padding: 16px 24px 17px; display: flex; flex-direction: column; gap: 2px; }
-.v-pie { padding: 14px 4px 0; font-size: 13px; color: ${T4.tinta3}; max-width: 980px; }
+.v-pie { padding: 14px 4px 0; font-size: 13px; color: ${T6.tinta3}; max-width: 980px; }
 .v-herr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-.v-bus { display: flex; align-items: center; gap: 8px; width: 260px; max-width: 100%; height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid ${T4.raya2}; color: ${T4.tinta3}; font-size: 14px; }
-.v-mov { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid ${T4.raya}; }
+.v-bus { display: flex; align-items: center; gap: 8px; width: 260px; max-width: 100%; height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid ${T6.raya2}; color: ${T6.tinta3}; font-size: 14px; }
+.v-mov { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid ${T6.raya}; }
 `;
   var VISTAS = ["Resumen", "Productos y vino", "Horas", "Hu\xE9spedes", "Pagos"];
   var periodo = `<div class="seg" role="group" aria-label="Periodo">${["D\xEDa", "Semana", "Mes", "A\xF1o"].map((x) => `<button class="seg-b${x === "Semana" ? " seg-on" : ""}" type="button"${x === "Semana" ? ' aria-pressed="true"' : ""}>${x}</button>`).join("")}</div><button class="bt bt-d" type="button" aria-label="Semana anterior">${IC2.izq(16)}</button><button class="bt bt-d" type="button" aria-label="Semana siguiente">${IC2.der(16)}</button><button class="bt bt-d" type="button">${IC2.descargar(16)}Descargar</button>`;
   var cab = (h1, sub) => `<section class="v-cab"><div><h1 class="dsp d-tit">${h1}</h1><p class="sm mut" style="margin-top: 4px">${sub}</p></div><div style="display: flex; align-items: center; gap: 10px"><span class="sm mut">Comparar con</span><div class="seg" role="group" aria-label="Con qu\xE9 comparar"><button class="seg-b seg-on" type="button" aria-pressed="true">La semana anterior</button><button class="seg-b" type="button">La misma de 2025</button></div></div></section>`;
   var h = (t, enlace) => `<div class="v-h"><h2 class="tit">${t}</h2>${enlace ? `<a class="enl sm" href="#${esc(enlace[1])}">${enlace[0]}</a>` : ""}</div>`;
-  var hojaResumen = (T4, { heroe: heroe3 = true } = {}) => `<main class="v-hoja">
-${heroe3 ? `  <div class="v-f" style="border-top: 0">
-    <section class="v-c" style="flex: 4 1 320px" aria-label="Venta neta">${titular(T4)}</section>
+  var hojaResumen = (T6, { heroe: heroe4 = true } = {}) => `<main class="v-hoja">
+${heroe4 ? `  <div class="v-f" style="border-top: 0">
+    <section class="v-c" style="flex: 4 1 320px" aria-label="Venta neta">${titular(T6)}</section>
     <section class="v-c v-cl" style="flex: 8 1 640px" aria-label="Doce semanas">
-      <div class="v-h"><h2 class="tit">Doce semanas</h2>${leyendaTendencia(T4)}</div>
-      <div class="desl"><div style="min-width: 760px">${tendencia(T4, { w: 830, h: 210 })}</div></div>
+      <div class="v-h"><h2 class="tit">Doce semanas</h2>${leyendaTendencia(T6)}</div>
+      <div class="desl"><div style="min-width: 760px">${tendencia(T6, { w: 830, h: 210 })}</div></div>
     </section>
   </div>
-` : ""}  <section class="v-f"${heroe3 ? "" : ' style="border-top: 0"'} aria-label="Indicadores de la semana">${KPIS().map(([e, v, s], i) => `<div class="v-k${i ? " v-cl" : ""}"><span class="sm mut">${e}</span><span class="fig kp-v">${v}</span><span class="sm mut">${s}</span></div>`).join("")}</section>
+` : ""}  <section class="v-f"${heroe4 ? "" : ' style="border-top: 0"'} aria-label="Indicadores de la semana">${KPIS().map(([e, v, s], i) => `<div class="v-k${i ? " v-cl" : ""}"><span class="sm mut">${e}</span><span class="fig kp-v">${v}</span><span class="sm mut">${s}</span></div>`).join("")}</section>
   <div class="v-f">
     <section class="v-c" style="flex: 8 1 640px" aria-label="Los d\xEDas">
       ${h("Los d\xEDas")}
       <p class="mod-p">${DICE.dias}</p>
       ${diasTabla()}
-      ${leyendaDias(T4)}
+      ${leyendaDias(T6)}
     </section>
     <section class="v-c v-cl" style="flex: 4 1 320px" aria-label="Por qu\xE9 cambi\xF3">
       ${h("Por qu\xE9 cambi\xF3")}
       <p class="mod-p">${DICE.puente}</p>
-      ${puente2(T4, { detalle: true })}
+      ${puente2(T6, { detalle: true })}
     </section>
   </div>
   <div class="v-f">
     <section class="v-c" style="flex: 1 1 320px" aria-label="Qu\xE9 se vendi\xF3">
       ${h("Qu\xE9 se vendi\xF3", ["Ver productos", "productos"])}
-      ${lineas2(T4, { detalle: "cats" })}
+      ${lineas2(T6, { detalle: "cats" })}
     </section>
     <section class="v-c v-cl" style="flex: 1 1 320px" aria-label="Vino">
       ${h("Vino")}
@@ -2343,13 +2445,13 @@ ${heroe3 ? `  <div class="v-f" style="border-top: 0">
     <section class="v-c" style="flex: 8 1 640px" aria-label="Cu\xE1ndo se vende">
       ${h("Cu\xE1ndo se vende", ["Ver horas", "horas"])}
       <p class="mod-p">${DICE.hora}</p>
-      ${calor2(T4)}
+      ${calor2(T6)}
     </section>
     <section class="v-c v-cl" style="flex: 4 1 320px" aria-label="Qui\xE9n vino">
       ${h("Qui\xE9n vino", ["Ver hu\xE9spedes", "huespedes"])}
       <p class="mod-p">${DICE.quien}</p>
-      ${quien2(T4)}
-      <div style="border-top: 1px solid ${T4.raya}; margin-top: 4px; padding-top: 16px; display: flex; flex-direction: column; gap: 12px">
+      ${quien2(T6)}
+      <div style="border-top: 1px solid ${T6.raya}; margin-top: 4px; padding-top: 16px; display: flex; flex-direction: column; gap: 12px">
         <h3 class="neg">Quienes m\xE1s consumieron</h3>
         ${mejores(3)}
       </div>
@@ -2357,20 +2459,20 @@ ${heroe3 ? `  <div class="v-f" style="border-top: 0">
   </div>
 </main>`;
   var marcos = {
-    resumen: (T4) => ({ titulo: "Ventas, resumen", w: 1366, pagina: true, css: cssPc(T4), html: `<div class="pg">
-${barraPc(T4, "ventas", { fresco: "Parrot, hace 6 min" })}
+    resumen: (T6) => ({ titulo: "Ventas, resumen", w: 1366, pagina: true, css: cssPc(T6), html: `<div class="pg">
+${barraPc(T6, "ventas", { fresco: "Parrot, hace 6 min" })}
 ${subPc(VISTAS, "Resumen", periodo)}
 ${cab("Semana del 7 al 13 de diciembre", "De mi\xE9rcoles a domingo. Cerrado lunes y martes.")}
 <div class="v-w">
-${hojaResumen(T4)}
+${hojaResumen(T6)}
 <p class="v-pie">${DEFS2}</p>
 </div>
 </div>` }),
-    productos: (T4) => {
+    productos: (T6) => {
       const [sube, baja] = suben(4);
       const mov = ([nom, l, pz, v, d]) => `<div class="v-mov"><span style="min-width: 0"><span class="neg">${esc(nom)}</span><span class="sm mut" style="display: block">${pz} piezas, ${pesos(v)}</span></span><span class="dl ${d > 0 ? "dl-s" : "dl-b"}" style="flex: none">${d > 0 ? IC2.sube(10) : IC2.baja(10)}${Math.abs(d)}%</span></div>`;
-      return { titulo: "Ventas, productos y vino", w: 1366, pagina: true, css: cssPc(T4), html: `<div class="pg">
-${barraPc(T4, "ventas", { fresco: "Parrot, hace 6 min" })}
+      return { titulo: "Ventas, productos y vino", w: 1366, pagina: true, css: cssPc(T6), html: `<div class="pg">
+${barraPc(T6, "ventas", { fresco: "Parrot, hace 6 min" })}
 ${subPc(VISTAS, "Productos y vino", periodo)}
 ${cab("Semana del 7 al 13 de diciembre", "De mi\xE9rcoles a domingo. Cerrado lunes y martes.")}
 <div class="v-w">
@@ -2379,17 +2481,17 @@ ${cab("Semana del 7 al 13 de diciembre", "De mi\xE9rcoles a domingo. Cerrado lun
     <section class="v-c" style="flex: 4 1 320px" aria-label="Por l\xEDnea">
       ${h("Por l\xEDnea")}
       <p class="mod-p">El restaurante hace m\xE1s de la mitad de la venta. La tienda fue la l\xEDnea que m\xE1s creci\xF3: 34%.</p>
-      ${lineas2(T4, { detalle: "antes" })}
+      ${lineas2(T6, { detalle: "antes" })}
     </section>
     <section class="v-c v-cl" style="flex: 8 1 640px" aria-label="Por categor\xEDa">
-      <div class="v-h"><h2 class="tit">Por categor\xEDa</h2>${leyendaLineas(T4)}</div>
-      ${categorias(T4, 8)}
+      <div class="v-h"><h2 class="tit">Por categor\xEDa</h2>${leyendaLineas(T6)}</div>
+      ${categorias(T6, 8)}
     </section>
   </div>
   <div class="v-f">
     <section class="v-c" style="flex: 8 1 640px" aria-label="Productos">
       <div class="v-herr"><h2 class="tit">Productos</h2><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><div class="v-bus" role="search">${IC2.lupa(16)}<span>Buscar producto</span></div><button class="bt bt-d" type="button">${IC2.filtro(16)}Filtrar</button><div class="seg" role="group" aria-label="Orden"><button class="seg-b seg-on" type="button" aria-pressed="true">Por venta</button><button class="seg-b" type="button">Por piezas</button></div></div></div>
-      ${tablaProductos2(T4, 14)}
+      ${tablaProductos2(T6, 14)}
       <p class="sm mut">14 de ${PRODUCTOS.length + 31} productos vendidos esta semana. Cambio contra la semana anterior.</p>
     </section>
     <div style="flex: 4 1 320px; min-width: 0; display: flex; flex-direction: column" class="v-cl">
@@ -2398,7 +2500,7 @@ ${cab("Semana del 7 al 13 de diciembre", "De mi\xE9rcoles a domingo. Cerrado lun
         <p class="mod-p">${vinoDice()}</p>
         ${tablaVino2()}
       </section>
-      <section class="v-c" style="border-top: 1px solid ${T4.raya}" aria-label="Suben y bajan">
+      <section class="v-c" style="border-top: 1px solid ${T6.raya}" aria-label="Suben y bajan">
         ${h("Suben")}
         <div>${sube.map(mov).join("")}</div>
         ${h("Bajan")}
@@ -2801,15 +2903,132 @@ ${barraM({ nueva: false })}
 ${pieM("ventas")}
 </div>`;
 
-  // kit/u/s-dice.mjs
+  // kit/u/m-dice.mjs
   var pc4 = (a, b) => Math.round((a - b) / b * 100);
+  var May = (t) => t ? t[0].toUpperCase() + t.slice(1) : t;
+  var mil3 = (n) => Number(n).toLocaleString("en-US");
+  var E = elMes;
+  var T4 = E ? E.tot : null;
+  var ORD = ["primera", "segunda", "tercera", "cuarta", "quinta", "sexta"];
+  var NUM = ["", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce"];
+  var porServir = !!E && T4.van === 0;
+  var sinCuenta = !!E && T4.van > 0 && T4.sinConteo >= T4.van;
+  var tituloMes = E ? `${May(E.nombre)} de ${E.anio}` : "";
+  var tituloSemanasMes = E ? `Las semanas de ${E.nombre}` : "";
+  var lineaMes = E ? `${cuantos(T4.dias, "d\xEDa", "d\xEDas")} de servicio en el mes.${E.esteMes && T4.van ? ` Van ${T4.van}.` : ""}` : "";
+  var conReserva = !E || !T4.hecho ? "" : T4.conReserva ? `${cuantos(T4.conReserva, "lleg\xF3", "llegaron")} con reservaci\xF3n, el ${Math.round(T4.conReserva / T4.hecho * 100)}%.` : "Nadie lleg\xF3 con reservaci\xF3n.";
+  var sinConteo = E && T4.sinConteo && !sinCuenta ? `${T4.sinConteo === 1 ? "Un d\xEDa" : `${T4.sinConteo} d\xEDas`} sin conteo de personas.` : "";
+  var heroeMes = !E ? null : porServir ? { n: mil3(T4.cierre), t: `personas esperadas en ${E.nombre}`, s: T4.reservadas ? `${cuantos(T4.reservadas, "persona tiene", "personas tienen")} reservaci\xF3n hasta hoy.` : "Nadie tiene reservaci\xF3n todav\xEDa." } : sinCuenta ? { n: "\u2013", t: `sin conteo de personas en ${E.nombre}`, s: "Parrot no tiene el conteo de esos d\xEDas." } : { n: mil3(T4.hecho), t: E.esteMes ? "personas atendidas hasta ayer" : `personas atendidas en ${E.nombre}`, s: [conReserva, sinConteo].filter(Boolean).join(" ") };
+  var vs = (a, b, mas, menos, igual) => {
+    const p = pc4(a, b);
+    return p === 0 ? igual : `${Math.abs(p)}% ${p > 0 ? mas : menos}`;
+  };
+  var R = E && E.reservas && E.reservas.total && !porServir ? E.reservas : null;
+  var contraNormalMes = !E || !T4.conNormal || sinCuenta ? null : porServir ? ["Un mes normal", mil3(T4.normal), `va ${vs(T4.cierre, T4.normal, "arriba", "abajo", "igual")}`, "Un mes normal", `va ${vs(T4.cierre, T4.normal, "arriba", "abajo", "igual")}`] : T4.pasado ? ["Un mes normal", mil3(T4.normal), `qued\xF3 ${vs(T4.hecho, T4.normal, "arriba", "abajo", "igual")}`, "Un mes normal", `qued\xF3 ${vs(T4.hecho, T4.normal, "arriba", "abajo", "igual")}`] : ["Al cierre, contra lo normal", mil3(T4.cierre), vs(T4.cierre, T4.normal, "arriba", "abajo", "igual"), "Esperadas al cierre", vs(T4.cierre, T4.normal, "arriba de lo normal", "abajo de lo normal", "igual que lo normal")];
+  var hace1 = E ? `${May(E.nombre)} de ${E.anio - 1}` : "";
+  var contraAnioMes = !E || porServir ? null : E.base === "restaurante" ? E.contra && E.contra.antes > 0 ? ["Restaurante, hace un a\xF1o", mil3(E.contra.antes), `${T4.pasado ? "qued\xF3" : "vamos"} ${vs(E.contra.este, E.contra.antes, "arriba", "abajo", "igual")}`] : null : E.antes ? [hace1, mil3(E.antes), T4.pasado ? `qued\xF3 ${vs(T4.hecho, E.antes, "arriba", "abajo", "igual")}` : `vamos ${vs(T4.cierre, E.antes, "arriba", "abajo", "igual")}`] : null;
+  var marchaMes = E ? [
+    contraNormalMes && contraNormalMes.slice(0, 3),
+    contraAnioMes,
+    R ? ["No llegaron", `${Math.round(R.noLlegaron / R.total * 100)}%`, `${R.noLlegaron} de ${R.total}`] : null,
+    R ? ["Cancelaron", R.canceladas, R.canceladas === 1 ? "reservaci\xF3n" : "reservaciones"] : null
+  ].filter(Boolean) : [];
+  var reservasMesTxt = R ? `${E.esteMes ? "Este mes" : `En ${E.nombre}`} ${R.noLlegaron === 1 ? "no lleg\xF3" : "no llegaron"} ${R.noLlegaron} de ${cuantos(R.total, "reservaci\xF3n", "reservaciones")} (${Math.round(R.noLlegaron / R.total * 100)}%) y ${R.canceladas === 1 ? "se cancel\xF3" : "se cancelaron"} ${R.canceladas}.` : "";
+  var AM = E ? E.anioM : [];
+  var unAnio = AM.length > 0 && AM.every((x) => x.y === AM[0].y);
+  var conRef = AM.filter((x) => x.ref);
+  var sinConteoM = AM.filter((x) => x.sin && !x.hoy);
+  var tramoM = (xs) => xs.length === 1 ? `en ${MES2[xs[0].m - 1]}` : `de ${MES2[xs[0].m - 1]} a ${MES2[xs[xs.length - 1].m - 1]}`;
+  var seguidos = (xs) => xs.every((x, i) => !i || x.y * 12 + x.m === xs[i - 1].y * 12 + xs[i - 1].m + 1);
+  var anioTitulo = E && E.base === "restaurante" ? "Personas en el restaurante, doce meses" : "Personas atendidas, doce meses";
+  var anioRef = conRef.length ? unAnio ? `El mismo mes de ${AM[0].y - 1}` : "El mismo mes un a\xF1o antes" : "";
+  var anioAria = !E || !AM.length ? "" : `${E.base === "restaurante" ? "Personas en el restaurante" : "Personas atendidas"} por mes${unAnio ? ` en ${AM[0].y}` : `, de ${MES2[AM[0].m - 1]} de ${AM[0].y} a ${MES2[AM[AM.length - 1].m - 1]} de ${AM[AM.length - 1].y}`}${conRef.length ? `, con ${unAnio ? `el mismo mes de ${AM[0].y - 1}` : "el mismo mes un a\xF1o antes"}${conRef.length < AM.length ? ` ${tramoM(conRef)}` : ""}` : ""}`;
+  var anioConFalta = AM.some((x) => x.b > 0);
+  var normalEs = E && E.normalN > 0 && E.normalN < 13 ? `el promedio de las \xFAltimas ${NUM[E.normalN] || E.normalN} semanas` : "el promedio de los \xFAltimos tres meses";
+  var enCurso = AM.find((x) => x.enCurso && !x.sin);
+  var anioNotas = !E ? [] : [
+    conRef.length && conRef.length < AM.length && unAnio ? `De ${AM[0].y - 1} hay personas por mes desde ${MES2[conRef[0].m - 1]}.` : "",
+    !sinConteoM.length ? "" : seguidos(sinConteoM) ? `${May(tramoM(sinConteoM))} de ${sinConteoM[sinConteoM.length - 1].y} no hay conteo de personas.` : `De ${cuantos(sinConteoM.length, "mes", "meses")} de estos doce no hay conteo de personas.`,
+    enCurso ? `${May(MES2[enCurso.m - 1])} va en curso: est\xE1 contado hasta ayer.` : "",
+    E.base === "restaurante" && contraAnioMes ? "Contra hace un a\xF1o se comparan las personas del restaurante, cada d\xEDa con el mismo d\xEDa de la semana de entonces." : ""
+  ].filter(Boolean);
+  var deNota = (n) => /^Día /.test(n) ? `del ${n}` : /^Noche /.test(n) ? `de la ${n}` : `de ${n}`;
+  var nombreS = (nota, rot, primera2) => nota ? primera2 ? /^(Día|Noche) /.test(nota) ? `La semana ${deNota(nota)}` : nota : `la ${deNota(nota)}` : primera2 ? `La semana del ${rot}` : `la del ${rot}`;
+  var diceSemanasMes = (() => {
+    if (!E) return "";
+    const hechas2 = E.semanas.filter((w) => w.pasada && w.completa && w.conNormal).map((w) => ({ w, p: pc4(w.total, w.normal) })).filter((x) => x.p <= -10).sort((a, b) => a.p - b.p)[0];
+    const floja = hechas2 ? `La ${ORD[hechas2.w.i] || "\xFAltima"} semana fue la floja.` : "";
+    const lejos2 = E.semanas.filter((w) => !w.pasada && !w.esta && w.conNormal).map((w) => ({ w, p: pc4(w.total, w.normal) })).filter((x) => Math.abs(x.p) >= 5), lado = (p) => p < 0 ? "abajo" : "arriba";
+    const vienen = lejos2.length ? `${nombreS(lejos2[0].w.nota, lejos2[0].w.rot, true)} va ${Math.abs(lejos2[0].p)}% ${lado(lejos2[0].p)} de una semana normal${lejos2.slice(1).map((x, j, r) => `${j === r.length - 1 ? " y " : ", "}${nombreS(x.w.nota, x.w.rot, false)}, ${Math.abs(x.p)}%${lado(x.p) === lado(lejos2[0].p) ? "" : ` ${lado(x.p)}`}`).join("")}.` : "";
+    return [floja, vienen].filter(Boolean).join(" ");
+  })();
+  var ritmoRef = E ? E.ritmoRef : "";
+  var ritmoLeyenda = ritmoRef === "anio" ? "Las que hab\xEDa hace un a\xF1o, a estas alturas" : ritmoRef === "usual" ? "Las que suele haber a estas alturas" : "";
+  var ritmoJunto = (x) => x.ref == null ? "" : ritmoRef === "anio" ? ` y ${x.ref} hace un a\xF1o` : ` y ${x.ref} lo usual`;
+  var diceVieneMes = (() => {
+    if (!E || !E.ritmo.length) return "";
+    const [a, b] = E.ritmo, contra2 = ritmoRef === "anio" ? "de como iba hace un a\xF1o" : "de lo que suele haber reservado a estas alturas";
+    let paso3 = "";
+    if (a && a.ref > 0) {
+      const p = pc4(a.res, a.ref);
+      paso3 = `${nombreS(a.nombre, a.s, true)} va ${p === 0 ? ritmoRef === "anio" ? "igual que hace un a\xF1o" : "como suele ir a estas alturas" : `${Math.abs(p)}% ${p < 0 ? "atr\xE1s" : "adelante"} ${contra2}`}`;
+      if (b && b.ref > 0) {
+        const q = pc4(b.res, b.ref);
+        paso3 += `; ${b.nombre || nombreS("", b.s, false)} va ${q > 0 ? "adelante" : q < 0 ? "atr\xE1s" : "igual"}`;
+      }
+      paso3 += ".";
+    }
+    const cuando = (x) => {
+      const dd = Number(x.desde.slice(8));
+      return `${dd <= 10 ? "principios" : dd <= 20 ? "mediados" : "fines"} de ${MES2[Number(x.desde.slice(5, 7)) - 1]}`;
+    };
+    let lejos2 = "";
+    if (ritmoRef === "usual") {
+      const xs = E.ritmo.slice(2), res = xs.reduce((s, x) => s + x.res, 0), ref = xs.reduce((s, x) => s + (x.ref || 0), 0);
+      if (xs.length >= 2 && ref >= 10 && res <= 0.8 * ref) lejos2 = `De ${cuando(xs[0])} en adelante hay ${Math.abs(pc4(res, ref))}% menos reservado de lo usual: buen momento para una campa\xF1a.`;
+    } else {
+      const i = E.ritmo.findIndex((x2, k) => k >= 1 && E.ritmo.slice(k).every((y) => y.res < 10)), x = i >= 0 && E.ritmo.length - i >= 2 ? E.ritmo[i] : null;
+      if (x) lejos2 = `De ${cuando(x)} en adelante casi no hay reservaciones: buen momento para una campa\xF1a.`;
+    }
+    return [paso3, lejos2].filter(Boolean).join(" ");
+  })();
+  var diceDiasMes = (() => {
+    if (!E) return "";
+    const xs = E.dias.filter((x) => x.normal > 0);
+    if (!xs.length) return "";
+    const pesa = xs.reduce((a, x) => x.normal > a.normal ? x : a), bajos = xs.filter((x) => x.v < x.normal * 0.9), masBajo = bajos.slice().sort((a, b) => a.v / a.normal - b.v / b.normal)[0], fue = T4.pasado;
+    const abajo = !masBajo ? "" : bajos.includes(pesa) ? bajos.length === 1 ? fue ? " y fue el que qued\xF3 abajo" : " y es el que va abajo" : fue ? " y qued\xF3 abajo" : " y va abajo" : `; el ${masBajo.d.toLowerCase()} ${fue ? "fue el que qued\xF3" : "es el que va"}${bajos.length === 1 ? "" : " m\xE1s"} abajo`;
+    return `El ${pesa.d.toLowerCase()} es el d\xEDa que m\xE1s pesa${abajo}.`;
+  })();
+  var diceHorasMes = (() => {
+    const H2 = llegadas.horas, por = H2.map((h2, i) => llegadas.dias.reduce((s, [, xs]) => s + (xs[i] || 0), 0)), max = Math.max(0, ...por), ip = por.indexOf(max);
+    const parte = (r) => r < 0.15 ? "casi nadie" : r < 0.29 ? "la cuarta parte" : r < 0.4 ? "la tercera parte" : r <= 0.6 ? "la mitad" : "";
+    const i11 = H2.indexOf(11), i12 = H2.indexOf(12);
+    if (!max || i11 < 0 || i12 < 0 || ip <= i12) return "";
+    const a = parte(por[i11] / max), b = parte(por[i12] / max);
+    if (!a || !b) return "";
+    const de2 = `de la gente que llega a las ${H2[ip]}:00`;
+    return a === "casi nadie" ? `A las 11:00 no llega casi nadie, y a las 12:00, ${b === "casi nadie" ? "tampoco" : `${b} ${de2}`}. Ah\xED cabe una promoci\xF3n de mediod\xEDa.` : `A las 11:00 llega ${a} ${de2}, y a las 12:00, ${b}. Ah\xED cabe una promoci\xF3n de mediod\xEDa.`;
+  })();
+  var horasPie = `Personas que llegan en esa hora en un d\xEDa usual. ${llegadas.semanas > 1 ? `Promedio de las \xFAltimas ${NUM[llegadas.semanas] || llegadas.semanas} semanas` : "Lo de la \xFAltima semana"}, con y sin reservaci\xF3n.`;
+  var ventanaLlegan = `Personas, \xFAltimos ${ventanas.llegan} d\xEDas`;
+  var ventanaAnticipacion = `Reservaciones, \xFAltimos ${ventanas.anticipacion} d\xEDas`;
+  var verVieneMes = !!E && !T4.pasado && E.ritmo.length > 0;
+  var verDiasMes = !!E && E.dias.length > 0;
+
+  // kit/u/s-dice.mjs
+  var pc5 = (a, b) => Math.round((a - b) / b * 100);
   var suma2 = (xs, k) => xs.reduce((a, x) => a + (x[k] || 0), 0);
   var dw = (x) => SEM[fecha(x.fecha).w];
-  var May = (t) => t[0].toUpperCase() + t.slice(1);
-  var tituloSemanas = semanas.length ? May(rangoDe(semanas[0].dias[0].fecha, semanas[semanas.length - 1].dias.slice(-1)[0].fecha)) : "";
+  var May2 = (t) => t[0].toUpperCase() + t.slice(1);
+  var tituloSemanas = semanas.length ? May2(rangoDe(semanas[0].dias[0].fecha, semanas[semanas.length - 1].dias.slice(-1)[0].fecha)) : "";
   var escalaSemanas = Math.max(100, Math.ceil(Math.max(0, ...semanas.flatMap((s) => s.dias.flatMap((x) => [x.total, x.normal || 0]))) / 20) * 20);
+  var hayTardias = semanas.some((s) => s.dias.some((x) => x.tardias > 0));
+  var normalN = Math.max(0, ...semanas.flatMap((s) => s.dias.map((x) => x.normalN || 0)));
+  var NUM2 = ["", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce"];
+  var normalEnSemanas = normalN > 1 && normalN < 13 ? `en las \xFAltimas ${NUM2[normalN]} semanas` : "en los \xFAltimos tres meses";
   var hayNormalSemanas = semanas.some((s) => s.dias.some((x) => x.normal > 0));
-  var contraNormal = (x) => x.normal > 0 ? `${x.total === x.normal ? "igual que" : `${Math.abs(pc4(x.total, x.normal))}% ${x.total > x.normal ? "m\xE1s" : "menos"} que`} un d\xEDa normal (${x.normal})` : "";
+  var contraNormal = (x) => x.normal > 0 ? `${x.total === x.normal ? "igual que" : `${Math.abs(pc5(x.total, x.normal))}% ${x.total > x.normal ? "m\xE1s" : "menos"} que`} un d\xEDa normal (${x.normal})` : "";
   var unas = (n) => n === 1 ? "una" : `unas ${n}`;
   var diceDia = (x) => {
     if (x.pasado) return x.sinConteo ? `${x.res} con reservaci\xF3n. Parrot no tiene el conteo de ese d\xEDa.` : `${x.res} con reservaci\xF3n y ${x.walk} sin reservaci\xF3n`;
@@ -2819,7 +3038,7 @@ ${pieM("ventas")}
   };
   var tramo = (xs) => xs.length === 1 ? `El ${dw(xs[0])}` : `De ${dw(xs[0])} a ${dw(xs[xs.length - 1])}`;
   var lejos = (s, flojo) => {
-    const xs = s.dias.filter((x) => x.normal > 0).map((x) => ({ x, p: pc4(x.total, x.normal) })).filter((d) => flojo ? d.p <= -15 : d.p >= 15).sort((a, b) => flojo ? a.p - b.p : b.p - a.p).slice(0, 2).map((d) => d.x).sort((a, b) => a.fecha < b.fecha ? -1 : 1).map((x) => `el ${dw(x)} ${x.n}`);
+    const xs = s.dias.filter((x) => x.normal > 0).map((x) => ({ x, p: pc5(x.total, x.normal) })).filter((d) => flojo ? d.p <= -15 : d.p >= 15).sort((a, b) => flojo ? a.p - b.p : b.p - a.p).slice(0, 2).map((d) => d.x).sort((a, b) => a.fecha < b.fecha ? -1 : 1).map((x) => `el ${dw(x)} ${x.n}`);
     if (!xs.length) return "";
     const q = flojo ? "flojo" : "fuerte";
     return xs.length === 1 ? ` El d\xEDa m\xE1s ${q}: ${xs[0]}.` : ` Los d\xEDas m\xE1s ${q}s: ${xs[0]} y ${xs[1]}.`;
@@ -2827,16 +3046,16 @@ ${pieM("ventas")}
   function heroe(s) {
     const hecho = s.dias.filter((x) => x.pasado), queda = s.dias.filter((x) => !x.pasado), cuando = s.conRango ? s.titulo[0].toLowerCase() + s.titulo.slice(1) : s.rango;
     if (hecho.length && !queda.length) {
-      const p2 = s.conNormal ? pc4(s.total, s.normal) : null, vs = p2 == null ? "" : p2 === 0 ? "Igual que una semana normal." : `${Math.abs(p2)}% ${p2 > 0 ? "m\xE1s" : "menos"} que una semana normal.`;
+      const p2 = s.conNormal ? pc5(s.total, s.normal) : null, vs2 = p2 == null ? "" : p2 === 0 ? "Igual que una semana normal." : `${Math.abs(p2)}% ${p2 > 0 ? "m\xE1s" : "menos"} que una semana normal.`;
       const con3 = suma2(s.dias, "res") ? `${cuantos(suma2(s.dias, "res"), "lleg\xF3", "llegaron")} con reservaci\xF3n.` : "Nadie lleg\xF3 con reservaci\xF3n.";
-      return { n: s.total, t: `personas atendidas ${cuando}`, tm: `atendidas ${cuando}`, s: [vs, con3].filter(Boolean).join(" "), sm: vs || con3 };
+      return { n: s.total, t: `personas atendidas ${cuando}`, tm: `atendidas ${cuando}`, s: [vs2, con3].filter(Boolean).join(" "), sm: vs2 || con3 };
     }
     if (!hecho.length && s.k !== "esta") {
-      const p2 = s.conNormal ? pc4(s.total, s.normal) : null, hasta2 = suma2(s.dias, "falta") ? `${cuantos(suma2(s.dias, "falta"), "persona tiene", "personas tienen")} reservaci\xF3n hasta hoy.` : "Nadie tiene reservaci\xF3n todav\xEDa.";
+      const p2 = s.conNormal ? pc5(s.total, s.normal) : null, hasta2 = suma2(s.dias, "falta") ? `${cuantos(suma2(s.dias, "falta"), "persona tiene", "personas tienen")} reservaci\xF3n hasta hoy.` : "Nadie tiene reservaci\xF3n todav\xEDa.";
       const va = p2 == null ? "" : p2 === 0 ? "igual que una semana normal." : `${Math.abs(p2)}% ${p2 < 0 ? "abajo" : "arriba"} de una semana normal.`;
-      return { n: s.total, t: `personas esperadas ${cuando}`, tm: `esperadas ${cuando}`, s: va ? `Va ${va}${p2 ? lejos(s, p2 < 0) : ""}` : hasta2, sm: va ? May(va) : hasta2 };
+      return { n: s.total, t: `personas esperadas ${cuando}`, tm: `esperadas ${cuando}`, s: va ? `Va ${va}${p2 ? lejos(s, p2 < 0) : ""}` : hasta2, sm: va ? May2(va) : hasta2 };
     }
-    const hT = suma2(hecho, "total"), hN = hecho.every((x) => x.normal > 0) ? suma2(hecho, "normal") : 0, p = hN ? pc4(hT, hN) : null, falta = s.total - hT;
+    const hT = suma2(hecho, "total"), hN = hecho.every((x) => x.normal > 0) ? suma2(hecho, "normal") : 0, p = hN ? pc5(hT, hN) : null, falta = s.total - hT;
     const antes = hecho.length ? `${tramo(hecho)} se atendi\xF3 a ${hT}${p == null ? "" : p === 0 ? ", igual que lo normal" : `, ${Math.abs(p)}% ${p > 0 ? "m\xE1s" : "menos"} de lo normal`}.` : "";
     const hoy3 = queda.length && queda[0].hoy, ult = queda[queda.length - 1];
     const despues2 = !queda.length ? "" : hoy3 && queda.length === 1 ? `Hoy se esperan ${falta}.` : hoy3 && queda.length === 2 && queda[1].fecha === masDias(queda[0].fecha, 1) ? `Entre hoy y ma\xF1ana se esperan ${falta}.` : hoy3 ? `De hoy al ${dw(ult)} se esperan ${falta}.` : queda.length === 1 ? `El ${dw(ult)} se esperan ${falta}.` : `Del ${dw(queda[0])} al ${dw(ult)} se esperan ${falta}.`;
@@ -2854,7 +3073,7 @@ ${pieM("ventas")}
   var abiertasBoton = abiertasDias ? abiertasDias.n === 1 ? "Verla" : `Ver las ${abiertasDias.n}` : "";
 
   // kit/u/r-pc.mjs
-  var cssPc2 = (T4) => cssBase(T4) + cssCromo(T4) + cssR(T4) + cssRpc(T4) + `
+  var cssPc2 = (T6) => cssBase(T6) + cssCromo(T6) + cssR(T6) + cssRpc(T6) + `
 .d-cab { max-width: 1366px; margin: 0 auto; padding: 22px 24px 22px; display: flex; flex-wrap: wrap; gap: 20px 56px; align-items: flex-end; }
 .d-cab-i { flex: 1 1 420px; max-width: 500px; display: flex; flex-direction: column; gap: 14px; }
 .d-tit { font-size: 32px; line-height: 1.08; }
@@ -2865,21 +3084,21 @@ ${pieM("ventas")}
 .d-cab-dc { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 20px; }
 .d-dos { max-width: 1366px; margin: 0 auto; padding: 0 24px 40px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 .d-col { flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
-.d-main { min-width: 0; background: ${T4.hoja}; border: 1px solid ${T4.raya}; border-radius: 12px; }
-.d-insp { flex: 1 1 360px; max-width: 400px; background: ${T4.hoja}; border: 1px solid ${T4.raya}; border-radius: 12px; padding: 12px 20px 22px; }
+.d-main { min-width: 0; background: ${T6.hoja}; border: 1px solid ${T6.raya}; border-radius: 12px; }
+.d-insp { flex: 1 1 360px; max-width: 400px; background: ${T6.hoja}; border: 1px solid ${T6.raya}; border-radius: 12px; padding: 12px 20px 22px; }
 .d-insp-c { display: flex; align-items: center; justify-content: space-between; min-height: 36px; margin: 0 -8px 6px 0; }
-.d-herr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 0 12px 0 20px; border-bottom: 1px solid ${T4.raya}; }
+.d-herr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 0 12px 0 20px; border-bottom: 1px solid ${T6.raya}; }
 .d-herr .pest { border-bottom: 0; }
 .d-herr-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 14px 0; }
 .d-herr-d { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; }
-.d-pie { padding: 12px 20px 14px; border-top: 1px solid ${T4.raya}; display: flex; flex-wrap: wrap; gap: 4px 28px; font-size: 13px; color: ${T4.tinta3}; }
+.d-pie { padding: 12px 20px 14px; border-top: 1px solid ${T6.raya}; display: flex; flex-wrap: wrap; gap: 4px 28px; font-size: 13px; color: ${T6.tinta3}; }
 .d-ley { padding: 12px 20px 0; }
 .d-tc { padding: 16px 20px 6px; display: flex; flex-direction: column; gap: 2px; }
 .d-tt { padding: 8px 20px 12px; }
 
 .t { width: 100%; table-layout: fixed; overflow: clip; }
-.t th, .t td { text-align: left; vertical-align: middle; padding: 10px 12px 10px 0; border-bottom: 1px solid ${T4.raya}; font-weight: 400; }
-.t thead th { vertical-align: bottom; padding: 0 12px 8px 0; font-size: 13px; font-weight: 600; color: ${T4.tinta3}; }
+.t th, .t td { text-align: left; vertical-align: middle; padding: 10px 12px 10px 0; border-bottom: 1px solid ${T6.raya}; font-weight: 400; }
+.t thead th { vertical-align: bottom; padding: 0 12px 8px 0; font-size: 13px; font-weight: 600; color: ${T6.tinta3}; }
 .t tbody tr:last-child th, .t tbody tr:last-child td { border-bottom: 0; }
 .t .n { text-align: right; }
 .t .u { padding-right: 0; }
@@ -2887,55 +3106,55 @@ ${pieM("ventas")}
 .sm-cab { max-width: 1366px; margin: 0 auto; padding: 22px 24px 22px; display: flex; flex-wrap: wrap; gap: 20px 40px; align-items: flex-start; }
 .sm-cab-i { flex: 1 1 380px; display: flex; flex-direction: column; gap: 12px; }
 .sm-mov { display: flex; align-items: center; gap: 8px; }
-.sm-res { flex: 1 1 300px; max-width: 380px; display: flex; flex-direction: column; gap: 6px; padding-left: 20px; border-left: 1px solid ${T4.raya2}; }
+.sm-res { flex: 1 1 300px; max-width: 380px; display: flex; flex-direction: column; gap: 6px; padding-left: 20px; border-left: 1px solid ${T6.raya2}; }
 .sm-n { font-size: 34px; line-height: 1; }
 .sem-c { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; padding: 16px 20px 12px; }
-.dia { display: flex; align-items: center; gap: 20px; padding: 14px 12px 14px 20px; border-top: 1px solid ${T4.raya}; }
-.dia-hoy { background: ${T4.hoja2}; box-shadow: inset 3px 0 0 ${T4.acento}; }
+.dia { display: flex; align-items: center; gap: 20px; padding: 14px 12px 14px 20px; border-top: 1px solid ${T6.raya}; }
+.dia-hoy { background: ${T6.hoja2}; box-shadow: inset 3px 0 0 ${T6.acento}; }
 .dia-1 { flex: none; width: 138px; display: flex; flex-direction: column; gap: 1px; }
 .dia-n { display: inline-flex; align-items: center; gap: 8px; }
-.dia-h { padding: 1px 7px 2px; border-radius: 9px; background: ${T4.acento}; color: ${T4.sobre}; font-size: 12px; font-weight: 700; }
+.dia-h { padding: 1px 7px 2px; border-radius: 9px; background: ${T6.acento}; color: ${T6.sobre}; font-size: 12px; font-weight: 700; }
 .dia-2 { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .dia-3 { flex: none; width: 168px; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
 .dia-v { display: inline-flex; align-items: baseline; gap: 6px; }
 .dia-vn { font-size: 26px; line-height: 1.1; }
 .dia-4 { flex: none; width: 196px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
-.dia-5 { flex: none; color: ${T4.tinta3}; display: inline-flex; }
+.dia-5 { flex: none; color: ${T6.tinta3}; display: inline-flex; }
 .db { position: relative; height: 14px; }
 .db-f { display: flex; gap: 2px; height: 14px; }
-.db-s { display: block; height: 14px; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px ${T4.borde}; }
-.db-n { position: absolute; top: -4px; width: 0; height: 22px; border-left: 2px solid ${T4.tinta}; }
-.pd-g { padding: 14px 0 6px; border-top: 1px solid ${T4.raya}; display: flex; flex-direction: column; gap: 4px; }
+.db-s { display: block; height: 14px; border-radius: 3px; min-width: 3px; box-shadow: inset 0 0 0 1px ${T6.borde}; }
+.db-n { position: absolute; top: -4px; width: 0; height: 22px; border-left: 2px solid ${T6.tinta}; }
+.pd-g { padding: 14px 0 6px; border-top: 1px solid ${T6.raya}; display: flex; flex-direction: column; gap: 4px; }
 .pd-f { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
 .pd-q { min-width: 0; display: flex; flex-direction: column; }
-.cal { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: ${T4.raya}; border-top: 1px solid ${T4.raya}; border-radius: 0 0 12px 12px; overflow: hidden; }
-.cal-h { background: ${T4.hoja}; padding: 8px 14px; font-size: 13px; font-weight: 600; color: ${T4.tinta3}; }
-.cal-c { background: ${T4.hoja}; padding: 10px 14px 12px; min-height: 120px; display: flex; flex-direction: column; gap: 5px; }
-.cal-hoy { background: ${T4.hoja2}; box-shadow: inset 0 0 0 2px ${T4.acento}; }
-.cal-1 { display: flex; align-items: center; gap: 8px; font-size: 13px; color: ${T4.tinta2}; min-height: 20px; }
-.cal-n { font-weight: 650; color: ${T4.tinta}; }
+.cal { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: ${T6.raya}; border-top: 1px solid ${T6.raya}; border-radius: 0 0 12px 12px; overflow: hidden; }
+.cal-h { background: ${T6.hoja}; padding: 8px 14px; font-size: 13px; font-weight: 600; color: ${T6.tinta3}; }
+.cal-c { background: ${T6.hoja}; padding: 10px 14px 12px; min-height: 120px; display: flex; flex-direction: column; gap: 5px; }
+.cal-hoy { background: ${T6.hoja2}; box-shadow: inset 0 0 0 2px ${T6.acento}; }
+.cal-1 { display: flex; align-items: center; gap: 8px; font-size: 13px; color: ${T6.tinta2}; min-height: 20px; }
+.cal-n { font-weight: 650; color: ${T6.tinta}; }
 .cal-v { font-size: 26px; line-height: 1.05; }
 .cal-p { opacity: 1; }
-.rt-f { display: flex; flex-direction: column; gap: 6px; padding: 11px 0 12px; border-top: 1px solid ${T4.raya}; }
+.rt-f { display: flex; flex-direction: column; gap: 6px; padding: 11px 0 12px; border-top: 1px solid ${T6.raya}; }
 .rt-1 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .rt-b { position: relative; height: 12px; }
-.rt-s { position: absolute; left: 0; top: 0; height: 12px; border-radius: 0 3px 3px 0; background: ${T4.datoF}; box-shadow: inset 0 0 0 1.5px ${T4.dato}; }
-.rt-t { position: absolute; top: -4px; width: 0; height: 20px; border-left: 2px solid ${T4.tinta}; }
+.rt-s { position: absolute; left: 0; top: 0; height: 12px; border-radius: 0 3px 3px 0; background: ${T6.datoF}; box-shadow: inset 0 0 0 1.5px ${T6.dato}; }
+.rt-t { position: absolute; top: -4px; width: 0; height: 20px; border-left: 2px solid ${T6.tinta}; }
 .m3 { display: flex; flex-wrap: wrap; }
 .m3-c { min-width: 0; padding: 20px 20px 22px; display: flex; flex-direction: column; gap: 12px; }
-.m3-l { box-shadow: inset 1px 0 0 ${T4.raya}; }
+.m3-l { box-shadow: inset 1px 0 0 ${T6.raya}; }
 .hm { display: grid; gap: 3px; align-items: center; }
-.hm-h { font-size: 13px; color: ${T4.tinta3}; text-align: center; }
-.hm-d { font-size: 13px; color: ${T4.tinta2}; white-space: nowrap; }
+.hm-h { font-size: 13px; color: ${T6.tinta3}; text-align: center; }
+.hm-d { font-size: 13px; color: ${T6.tinta2}; white-space: nowrap; }
 .hm-c { height: 30px; border-radius: 4px; display: grid; place-items: center; font-size: 13px; font-weight: 600; }
-.hm-0 { box-shadow: inset 0 0 0 1px ${T4.raya}; }
-.bh-f { display: flex; flex-direction: column; gap: 5px; padding: 9px 0 10px; border-top: 1px solid ${T4.raya}; }
+.hm-0 { box-shadow: inset 0 0 0 1px ${T6.raya}; }
+.bh-f { display: flex; flex-direction: column; gap: 5px; padding: 9px 0 10px; border-top: 1px solid ${T6.raya}; }
 .bh-1 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.bh-b { display: block; height: 10px; border-radius: 0 3px 3px 0; background: ${T4.dato}; }
+.bh-b { display: block; height: 10px; border-radius: 0 3px 3px 0; background: ${T6.dato}; }
 `;
   var VISTAS3 = ["D\xEDa", "Semana", "Meses"];
   var acciones = (resumen) => `<a class="bt bt-d" href="#resumen"${resumen ? ' aria-current="true"' : ""}>${IC2.hoja(16)}Resumen de servicio</a><a class="bt bt-d" href="#nueva">${IC2.mas(16)}Nueva reservaci\xF3n${IC2.externo(14)}</a>`;
-  var cabecera = (T4) => `<section class="d-cab" aria-label="C\xF3mo va el d\xEDa">
+  var cabecera = (T6) => `<section class="d-cab" aria-label="C\xF3mo va el d\xEDa">
   <div class="d-cab-i">
     <div><h1 class="dsp d-tit">S\xE1bado 19 de diciembre</h1>
       <div class="d-mov"><button class="bt bt-d" type="button" aria-label="D\xEDa anterior">${IC2.izq(16)}</button><button class="bt bt-d" type="button">Hoy</button><button class="bt bt-d" type="button" aria-label="D\xEDa siguiente">${IC2.der(16)}</button><span class="sm mut d-clima" style="margin: 0 0 0 6px">${IC2.sol(16)}<span>24\xB0 y despejado. Servicio hasta las 18:00.</span></span></div></div>
@@ -2946,57 +3165,57 @@ ${pieM("ventas")}
     </div>
   </div>
   <div class="d-cab-d">
-    <div class="d-cab-dc"><span class="eti">Llegadas cada media hora</span>${leyendaPulso(T4)}</div>
-    <div class="desl"><div style="min-width: 740px">${elPulso(T4, { w: 800, h: 150, cada: 1 })}</div></div>
+    <div class="d-cab-dc"><span class="eti">Llegadas cada media hora</span>${leyendaPulso(T6)}</div>
+    <div class="desl"><div style="min-width: 740px">${elPulso(T6, { w: 800, h: 150, cada: 1 })}</div></div>
   </div>
 </section>`;
   var cambio = (vista) => `<div class="d-herr-d"><button class="bt bt-d" type="button">${IC2.filtro(16)}Filtrar</button><div class="seg" role="group" aria-label="C\xF3mo verlas"><button class="seg-b${vista === "lista" ? " seg-on" : ""}" type="button"${vista === "lista" ? ' aria-pressed="true"' : ""}>${IC2.lista(16)}Lista</button><button class="seg-b${vista === "mesas" ? " seg-on" : ""}" type="button"${vista === "mesas" ? ' aria-pressed="true"' : ""}>${IC2.mesas(16)}Mesas</button></div></div>`;
   var pestanas = `<nav class="pest" aria-label="Estado"><a class="pest-a pest-on" href="#porllegar" aria-current="true">Por llegar<span class="pest-n tab">${urgentes.length + tranquilas.length}</span></a><a class="pest-a" href="#enmesa">En mesa<span class="pest-n tab">${enMesa.length}</span></a><a class="pest-a" href="#atendidas">Atendidas<span class="pest-n tab">${atendidas.length}</span></a></nav>`;
   var escala = escalaSemanas;
-  function dia2(T4, x, i) {
+  function dia2(T6, x, i) {
     const w = (n) => `${(n / escala * 100).toFixed(1)}%`, seg2 = (n, st) => n ? `<span class="db-s" style="flex: ${n} 1 0; ${st}"></span>` : "";
-    const barra2 = `<div class="db"><div class="db-f" style="width: ${w(x.total)}">${seg2(x.res, `background: ${T4.dato}`)}${seg2(x.walk, `background: ${T4.d[2]}`)}${seg2(x.falta, `background: ${T4.datoF}; box-shadow: inset 0 0 0 1.5px ${T4.dato}`)}${seg2(x.sinRes, `background: ${T4.d[1]}`)}</div>${x.normal > 0 ? `<span class="db-n" style="left: ${w(x.normal)}"></span>` : ""}</div>`;
-    const dice = diceDia(x), contra = contraNormal(x);
+    const barra2 = `<div class="db"><div class="db-f" style="width: ${w(x.total)}">${seg2(x.res, `background: ${T6.dato}`)}${seg2(x.walk, `background: ${T6.d[2]}`)}${seg2(x.falta, `background: ${T6.datoF}; box-shadow: inset 0 0 0 1.5px ${T6.dato}`)}${seg2(x.sinRes, `background: ${T6.d[1]}`)}</div>${x.normal > 0 ? `<span class="db-n" style="left: ${w(x.normal)}"></span>` : ""}</div>`;
+    const dice = diceDia(x), contra2 = contraNormal(x);
     return `<a class="dia${x.hoy ? " dia-hoy" : ""}" href="#dia-${x.n}"${gancho("fecha", x.fecha)}${i ? "" : ' style="border-top: 0"'}>
       <span class="dia-1"><span class="dia-n"><span class="tit">${x.d} ${x.n}</span>${x.hoy ? '<span class="dia-h">hoy</span>' : ""}</span>${x.clima ? `<span class="sm mut" style="display: inline-flex; align-items: center; gap: 6px">${IC2[x.clima[0]](15)}${x.clima[1]}\xB0 y ${x.clima[2]}</span>` : ""}</span>
       <span class="dia-2">${barra2}<span class="sm mut">${dice}</span></span>
-      <span class="dia-3"><span class="dia-v"><span class="fig dia-vn">${x.total}</span><span class="sm sec">${x.pasado ? "atendidas" : "esperadas"}</span></span>${contra ? `<span class="sm mut">${contra}</span>` : ""}</span>
+      <span class="dia-3"><span class="dia-v"><span class="fig dia-vn">${x.total}</span><span class="sm sec">${x.pasado ? "atendidas" : "esperadas"}</span></span>${contra2 ? `<span class="sm mut">${contra2}</span>` : ""}</span>
       <span class="dia-4">${x.mal ? `<span class="t-mal neg">${x.mal}</span>` : ""}${x.nota ? `<span class="sec">${x.nota}</span>` : ""}${!x.mal && !x.nota ? '<span class="mut">Nada por resolver</span>' : ""}</span>
       <span class="dia-5">${IC2.der(18)}</span>
     </a>`;
   }
-  var leyendaSemana = (T4, conNormal = true) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T4.dato}"></span>Lleg\xF3 con reservaci\xF3n</span><span class="ley-i"><span class="sw" style="background: ${T4.d[2]}"></span>Lleg\xF3 sin reservaci\xF3n</span><span class="ley-i"><span class="sw" style="background: ${T4.datoF}; box-shadow: inset 0 0 0 1.5px ${T4.dato}"></span>Reserv\xF3 y falta</span><span class="ley-i"><span class="sw" style="background: ${T4.d[1]}"></span>Sin reservar, estimaci\xF3n</span>${conNormal ? `<span class="ley-i"><span style="width: 0; height: 14px; border-left: 2px solid ${T4.tinta}; display: block; margin: 0 4px"></span>Un d\xEDa normal</span>` : ""}</div>`;
-  var pc5 = (a, b) => Math.round((a - b) / b * 100);
-  function celda(T4, x) {
+  var leyendaSemana = (T6, conNormal = true) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T6.dato}"></span>Lleg\xF3 con reservaci\xF3n</span><span class="ley-i"><span class="sw" style="background: ${T6.d[2]}"></span>Lleg\xF3 sin reservaci\xF3n</span><span class="ley-i"><span class="sw" style="background: ${T6.datoF}; box-shadow: inset 0 0 0 1.5px ${T6.dato}"></span>Reserv\xF3 y falta</span><span class="ley-i"><span class="sw" style="background: ${T6.d[1]}"></span>Sin reservar, estimaci\xF3n</span>${conNormal ? `<span class="ley-i"><span style="width: 0; height: 14px; border-left: 2px solid ${T6.tinta}; display: block; margin: 0 4px"></span>Un d\xEDa normal</span>` : ""}</div>`;
+  var pc6 = (a, b) => Math.round((a - b) / b * 100);
+  function celda(T6, x) {
     const w = (n) => `${Math.min(100, n).toFixed(1)}%`, seg2 = (n, st) => n ? `<span class="db-s" style="flex: ${n} 1 0; height: 8px; ${st}"></span>` : "";
     return `<a class="cal-c${x.hoy ? " cal-hoy" : ""}" href="#dia-${x.n}">
       <span class="cal-1"><span class="cal-n tab">${x.n}${x.otro ? ` ${x.otro}` : ""}</span>${x.hoy ? '<span class="dia-h">hoy</span>' : ""}${x.nota ? `<span>${x.nota}</span>` : ""}</span>
       <span class="fig cal-v"${x.pasado ? "" : ""}>${x.total}</span>
-      <span class="db" style="height: 8px"><span class="db-f" style="width: ${w(x.total)}; height: 8px">${seg2(x.res, `background: ${T4.dato}`)}${seg2(x.walk, `background: ${T4.d[2]}`)}${seg2(x.falta, `background: ${T4.datoF}; box-shadow: inset 0 0 0 1.5px ${T4.dato}`)}${seg2(x.sinRes, `background: ${T4.d[1]}`)}</span><span class="db-n" style="left: ${w(x.normal)}; top: -3px; height: 14px; border-left-width: 1.5px"></span></span>
+      <span class="db" style="height: 8px"><span class="db-f" style="width: ${w(x.total)}; height: 8px">${seg2(x.res, `background: ${T6.dato}`)}${seg2(x.walk, `background: ${T6.d[2]}`)}${seg2(x.falta, `background: ${T6.datoF}; box-shadow: inset 0 0 0 1.5px ${T6.dato}`)}${seg2(x.sinRes, `background: ${T6.d[1]}`)}</span><span class="db-n" style="left: ${w(x.normal)}; top: -3px; height: 14px; border-left-width: 1.5px"></span></span>
       ${x.mal ? `<span class="sm t-mal neg">${x.mal}</span>` : `<span class="sm mut">${x.pasado ? `${x.res} con reservaci\xF3n` : x.hoy ? `ya llegaron ${x.res + x.walk}` : `${x.falta} con reservaci\xF3n`}</span>`}
     </a>`;
   }
-  function calorLlegadas(T4) {
-    const max = Math.max(...llegadas.dias.flatMap((d) => d[1]));
+  function calorLlegadas(T6) {
+    const max = Math.max(0, ...llegadas.dias.flatMap((d) => d[1])), pico = llegadas.dias.find((d) => d[1].includes(max)) || ["", []];
     const tono = (v) => {
-      if (!v) return ["", T4.tinta3];
+      if (!v) return ["", T6.tinta3];
       const p = Math.min(4, Math.ceil(v / max * 5) - 1);
-      return [T4.s[p], sobreDe(T4, T4.s[p])];
+      return [T6.s[p], sobreDe(T6, T6.s[p])];
     };
-    return `<div class="desl"><div class="hm" style="grid-template-columns: 78px repeat(9, minmax(0, 1fr)); min-width: 520px" role="img" aria-label="Personas que llegan por hora en un d\xEDa usual. El pico: s\xE1bado a las 14:00, ${max} personas">
+    return `<div class="desl"><div class="hm" style="grid-template-columns: 78px repeat(${llegadas.horas.length}, minmax(0, 1fr)); min-width: 520px" role="img" aria-label="Personas que llegan por hora en un d\xEDa usual. El pico: ${pico[0].toLowerCase()} a las ${llegadas.horas[pico[1].indexOf(max)]}:00, ${max} personas">
     <span></span>${llegadas.horas.map((h2) => `<span class="hm-h tab">${h2}:00</span>`).join("")}
-    ${llegadas.dias.map(([d, vs]) => `<span class="hm-d">${d}</span>${vs.map((v) => {
+    ${llegadas.dias.map(([d, vs2]) => `<span class="hm-d">${d}</span>${vs2.map((v) => {
       const [f, c] = tono(v);
       return `<span class="hm-c tab${f ? "" : " hm-0"}" style="${f ? `background: ${f}; ` : ""}color: ${c}">${v || ""}</span>`;
     }).join("")}`).join("\n    ")}
   </div></div>`;
   }
-  var barras = (filas4, total, sufijo, colores = []) => `<div>${filas4.map(([e, v], i) => `<div class="bh-f"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${sufijo ? `${v}%` : `${Math.round(v / total * 100)}%`}</span></div><span class="bh-b" style="width: ${(v / Math.max(...filas4.map((f) => f[1])) * 100).toFixed(1)}%${colores[i] ? `; background: ${colores[i]}` : ""}"></span></div>`).join("")}</div>`;
+  var barras = (filas4, total, sufijo, colores = []) => `<div>${filas4.map(([e, v], i) => `<div class="bh-f"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${sufijo ? `${v}%` : `${Math.round(v / total * 100)}%`}</span></div><span class="bh-b" style="width: ${(v / Math.max(1, ...filas4.map((f) => f[1])) * 100).toFixed(1)}%${colores[i] ? `; background: ${colores[i]}` : ""}"></span></div>`).join("")}</div>`;
   var marcos2 = {
-    hoy: (T4, { quien: quien3 = elegida ? elegida.nombre : "" } = {}) => ({ titulo: "Reservas, hoy (lista y ficha)", w: 1366, pagina: true, css: cssPc2(T4), html: `<div class="pg">
-${barraPc(T4, "reservas")}
+    hoy: (T6, { quien: quien3 = elegida ? elegida.nombre : "" } = {}) => ({ titulo: "Reservas, hoy (lista y ficha)", w: 1366, pagina: true, css: cssPc2(T6), html: `<div class="pg">
+${barraPc(T6, "reservas")}
 ${subPc(VISTAS3, "D\xEDa", acciones(false))}
-${cabecera(T4)}
+${cabecera(T6)}
 <div class="d-dos">
   <div class="d-col">
   <main class="d-main" aria-label="Reservaciones de hoy">
@@ -3005,11 +3224,11 @@ ${cabecera(T4)}
     ${cabFilas()}
     <div class="gh-d"><h2 class="gh-t t-mal">Por resolver<span class="gh-n tab">${urgentes.length}</span></h2><button class="bt bt-d bt-t" type="button" style="font-size: 13px">${IC2.orden(15)}Ver por hora</button></div>
     <div role="list">
-${urgentes.map((r) => fila2(T4, r, { sel: r.nombre === quien3 })).join("\n")}
+${urgentes.map((r) => fila2(T6, r, { sel: r.nombre === quien3 })).join("\n")}
     </div>
     <div class="gh-d"><h2 class="gh-t">Confirmadas<span class="gh-n tab">${tranquilas.length}</span></h2></div>
     <div role="list">
-${tranquilas.map((r, i) => fila2(T4, r, { sel: r.nombre === quien3, ultima: i === tranquilas.length - 1 })).join("\n")}
+${tranquilas.map((r, i) => fila2(T6, r, { sel: r.nombre === quien3, ultima: i === tranquilas.length - 1 })).join("\n")}
     </div>
     </div></div>
     <div class="d-pie"><span>Una cancelada hoy: 12:30 para 2, en la M3.</span><span>3 por resolver en otros d\xEDas, en <a class="enl" href="#semana">Semana</a>.</span></div>
@@ -3017,20 +3236,20 @@ ${tranquilas.map((r, i) => fila2(T4, r, { sel: r.nombre === quien3, ultima: i ==
   </div>
   <aside class="d-insp" aria-label="Reservaci\xF3n de ${esc(quien3)}">
     <div class="d-insp-c"><span class="eti">Reservaci\xF3n</span><button class="ib ib-d" type="button" aria-label="Cerrar">${IC2.equis(18)}</button></div>
-    ${de(quien3) ? ficha(T4, de(quien3), { pc: true }) : ""}
+    ${de(quien3) ? ficha(T6, de(quien3), { pc: true }) : ""}
   </aside>
 </div>
 </div>` }),
-    mesas: (T4) => ({ titulo: "Reservas, hoy (mesas y resumen de servicio)", w: 1366, pagina: true, css: cssPc2(T4), html: `<div class="pg">
-${barraPc(T4, "reservas")}
+    mesas: (T6) => ({ titulo: "Reservas, hoy (mesas y resumen de servicio)", w: 1366, pagina: true, css: cssPc2(T6), html: `<div class="pg">
+${barraPc(T6, "reservas")}
 ${subPc(VISTAS3, "D\xEDa", acciones(true))}
-${cabecera(T4)}
+${cabecera(T6)}
 <div class="d-dos">
   <div class="d-col">
   <main class="d-main" aria-label="Mesas por hora">
     <div class="d-herr"><div class="d-herr-t"><h2 class="tit">Mesas por hora</h2><span class="sm mut">${MESAS.length} ${MESAS.length === 1 ? "mesa" : "mesas"}, de 10:00 a 19:00</span></div>${cambio("mesas")}</div>
-    <div class="d-ley">${leyendaMesas(T4)}</div>
-    <div class="desl">${mesasHora(T4)}</div>
+    <div class="d-ley">${leyendaMesas(T6)}</div>
+    <div class="desl">${mesasHora(T6)}</div>
   </main>
   <section class="d-main" aria-label="Mesas que se desocupan">
     <div class="d-tc"><h2 class="tit">Mesas que se desocupan</h2><p class="sm mut">Estimaci\xF3n: la hora en que se sentaron m\xE1s lo que suele durar cada tipo de visita.</p></div>
@@ -3038,7 +3257,7 @@ ${cabecera(T4)}
     <table class="t" style="min-width: 640px">
       <thead><tr><th scope="col" style="width: 12%">Mesa</th><th scope="col" style="width: 27%">En mesa</th><th scope="col" class="n" style="width: 11%">Personas</th><th scope="col" class="n" style="width: 12%">Se sent\xF3</th><th scope="col" style="width: 20%">Se desocupa hacia</th><th scope="col" class="u" style="width: 18%">Despu\xE9s</th></tr></thead>
       <tbody>
-      ${ocupadas.map((o) => `<tr><th scope="row"><div class="neg tab">${o.mesa}</div></th><td><div>${o.tipo ? `<span class="kd"><span class="kd-s" style="background: ${T4.tipo[o.tipo]}"></span>${esc(o.quien)}</span>` : `<span class="sec">${o.quien}</span>`}</div></td><td class="n"><div class="tab">${o.personas}</div></td><td class="n"><div class="tab">${o.desde}</div></td><td><div>${o.pasada ? `<span class="mut">Ya pas\xF3 su tiempo usual: lleva ${dura(o.lleva)}</span>` : `<span class="neg tab">${o.hasta}</span><span class="mut">${o.falta > 0 ? `, en ${o.falta >= 60 ? `${Math.floor(o.falta / 60)} h${o.falta % 60 ? ` ${o.falta % 60} min` : ""}` : `${o.falta} min`}` : ", ya"}</span>`}</div></td><td class="u"><div>${o.sig ? esc(o.sig) : '<span class="mut">Queda libre</span>'}</div></td></tr>`).join("\n      ") || '<tr><td colspan="6"><div class="mut">No hay nadie en mesa.</div></td></tr>'}
+      ${ocupadas.map((o) => `<tr><th scope="row"><div class="neg tab">${o.mesa}</div></th><td><div>${o.tipo ? `<span class="kd"><span class="kd-s" style="background: ${T6.tipo[o.tipo]}"></span>${esc(o.quien)}</span>` : `<span class="sec">${o.quien}</span>`}</div></td><td class="n"><div class="tab">${o.personas}</div></td><td class="n"><div class="tab">${o.desde}</div></td><td><div>${o.pasada ? `<span class="mut">Ya pas\xF3 su tiempo usual: lleva ${dura(o.lleva)}</span>` : `<span class="neg tab">${o.hasta}</span><span class="mut">${o.falta > 0 ? `, en ${o.falta >= 60 ? `${Math.floor(o.falta / 60)} h${o.falta % 60 ? ` ${o.falta % 60} min` : ""}` : `${o.falta} min`}` : ", ya"}</span>`}</div></td><td class="u"><div>${o.sig ? esc(o.sig) : '<span class="mut">Queda libre</span>'}</div></td></tr>`).join("\n      ") || '<tr><td colspan="6"><div class="mut">No hay nadie en mesa.</div></td></tr>'}
       </tbody>
     </table>
     </div>
@@ -3050,15 +3269,15 @@ ${cabecera(T4)}
       <div class="d-va"><div class="van"><span class="fig van-n">${hoy2.esperadas}</span><span class="van-t">personas esperadas</span></div>
         <p class="dice">${esperadasResumen} ${normalSon}</p></div>
       <div class="fila-bt"><button class="bt bt-d bt-p bt-x" type="button">${IC2.chat(16)}Mandar al equipo</button><button class="bt bt-d bt-x" type="button">${IC2.imprimir(16)}Imprimir</button></div>
-      ${breve2(T4, { plegar: true })}
+      ${breve2(T6, { plegar: true })}
     </div>
   </aside>
 </div>
 </div>` }),
-    semana: (T4) => {
+    semana: (T6) => {
       const [a, b] = semanas, hecho = a.dias.filter((x) => x.pasado), hTot = hecho.reduce((s, x) => s + x.total, 0), hNor = hecho.reduce((s, x) => s + x.normal, 0), falta = a.total - hTot;
-      return { titulo: "Reservas, semana", w: 1366, pagina: true, css: cssPc2(T4), html: `<div class="pg">
-${barraPc(T4, "reservas")}
+      return { titulo: "Reservas, semana", w: 1366, pagina: true, css: cssPc2(T6), html: `<div class="pg">
+${barraPc(T6, "reservas")}
 ${subPc(VISTAS3, "Semana", acciones(false))}
 <section class="sm-cab" aria-label="Las dos semanas">
   <div class="sm-cab-i">
@@ -3066,19 +3285,19 @@ ${subPc(VISTAS3, "Semana", acciones(false))}
     <div class="sm-mov"><button class="bt bt-d" type="button" aria-label="Dos semanas antes">${IC2.izq(16)}</button><button class="bt bt-d" type="button">Esta semana</button><button class="bt bt-d" type="button" aria-label="Dos semanas despu\xE9s">${IC2.der(16)}</button></div>
   </div>
   <div class="sm-res"><span class="eti">Esta semana</span><div class="van"><span class="fig sm-n">${a.total}</span><span class="van-t">personas</span></div>
-    <p class="dice">De mi\xE9rcoles a viernes se atendi\xF3 a <b class="ink">${hTot}</b>, ${pc5(hTot, hNor)}% m\xE1s de lo normal. Entre hoy y ma\xF1ana se esperan <b class="ink">${falta}</b>.</p></div>
+    <p class="dice">De mi\xE9rcoles a viernes se atendi\xF3 a <b class="ink">${hTot}</b>, ${pc6(hTot, hNor)}% m\xE1s de lo normal. Entre hoy y ma\xF1ana se esperan <b class="ink">${falta}</b>.</p></div>
   <div class="sm-res"><span class="eti">La semana que viene</span><div class="van"><span class="fig sm-n">${b.total}</span><span class="van-t">personas esperadas</span></div>
-    <p class="dice">Va <b class="ink">${Math.abs(pc5(b.total, b.normal))}% abajo</b> de una semana normal. Los d\xEDas m\xE1s flojos: el mi\xE9rcoles 23 y el s\xE1bado 26.</p></div>
+    <p class="dice">Va <b class="ink">${Math.abs(pc6(b.total, b.normal))}% abajo</b> de una semana normal. Los d\xEDas m\xE1s flojos: el mi\xE9rcoles 23 y el s\xE1bado 26.</p></div>
 </section>
 <div class="d-dos">
   <div class="d-col">
   ${semanas.map((s, n) => `<section class="d-main" aria-label="${s.titulo}">
-    <div class="sem-c"><h2 class="tit">${encabezado(s)}</h2>${n === 0 ? leyendaSemana(T4, hayNormalSemanas) : conEstimacion(s) ? `<span class="sm mut">Lo reservado hasta hoy m\xE1s lo que suele llegar sin reservar</span>` : ""}</div>
+    <div class="sem-c"><h2 class="tit">${encabezado(s)}</h2>${n === 0 ? leyendaSemana(T6, hayNormalSemanas) : conEstimacion(s) ? `<span class="sm mut">Lo reservado hasta hoy m\xE1s lo que suele llegar sin reservar</span>` : ""}</div>
     <div class="desl"><div style="min-width: 800px">
-    ${s.dias.map((x, i) => dia2(T4, x, i)).join("\n    ")}
+    ${s.dias.map((x, i) => dia2(T6, x, i)).join("\n    ")}
     </div></div>
   </section>`).join("\n  ")}
-  <p class="sm mut" style="padding: 0 4px">Cerrado lunes y martes. Sin reservar: lo que suele llegar sin reservaci\xF3n ese d\xEDa de la semana (promedio de los \xFAltimos seis).${hayNormalSemanas ? " Un d\xEDa normal: el promedio de ese d\xEDa de la semana en los \xFAltimos tres meses." : ""}</p>
+  <p class="sm mut" style="padding: 0 4px">Cerrado lunes y martes. ${hayTardias ? "Sin reservar: quienes suelen reservar todav\xEDa para ese d\xEDa y quienes suelen llegar sin reservaci\xF3n (promedio de los \xFAltimos seis de ese d\xEDa de la semana)." : "Sin reservar: lo que suele llegar sin reservaci\xF3n ese d\xEDa de la semana (promedio de los \xFAltimos seis)."}${hayNormalSemanas ? ` Un d\xEDa normal: el promedio de ese d\xEDa de la semana ${normalEnSemanas}.` : ""}</p>
   </div>
   <aside class="d-insp" aria-label="Por resolver en otros d\xEDas">
     <div class="d-insp-c"><span class="eti">Por resolver en otros d\xEDas</span><span class="sm mut tab" style="padding-right: 8px">${nPendientesDias}</span></div>
@@ -3095,10 +3314,10 @@ ${subPc(VISTAS3, "Semana", acciones(false))}
 </div>
 </div>` };
     },
-    meses: (T4) => {
-      const m3 = mesTotales, maxR2 = 110, tot2 = comoReservan.reduce((a, x) => a + x[1], 0);
-      return { titulo: "Reservas, meses", w: 1366, pagina: true, css: cssPc2(T4), html: `<div class="pg">
-${barraPc(T4, "reservas")}
+    meses: (T6) => {
+      const m3 = mesTotales, maxR3 = 110, tot3 = comoReservan.reduce((a, x) => a + x[1], 0);
+      return { titulo: "Reservas, meses", w: 1366, pagina: true, css: cssPc2(T6), html: `<div class="pg">
+${barraPc(T6, "reservas")}
 ${subPc(VISTAS3, "Meses", acciones(false))}
 <section class="sm-cab" aria-label="El mes">
   <div class="sm-cab-i">
@@ -3108,15 +3327,15 @@ ${subPc(VISTAS3, "Meses", acciones(false))}
   <div class="sm-res"><span class="eti">Hasta ayer</span><div class="van"><span class="fig sm-n">${m3.hecho}</span><span class="van-t">personas atendidas</span></div>
     <p class="dice">En 13 d\xEDas de servicio. <b class="ink">209</b> llegaron con reservaci\xF3n, el 37%.</p></div>
   <div class="sm-res"><span class="eti">Al cierre del mes</span><div class="van"><span class="fig sm-n">${m3.cierre.toLocaleString("en-US")}</span><span class="van-t">personas esperadas</span></div>
-    <p class="dice">Con lo reservado y lo que suele llegar sin reservar: <b class="ink">${Math.abs(pc5(m3.cierre, m3.normal))}% ${m3.cierre < m3.normal ? "abajo" : "arriba"}</b> de un mes normal.</p></div>
+    <p class="dice">Con lo reservado y lo que suele llegar sin reservar: <b class="ink">${Math.abs(pc6(m3.cierre, m3.normal))}% ${m3.cierre < m3.normal ? "abajo" : "arriba"}</b> de un mes normal.</p></div>
 </section>
 <div class="d-dos">
   <div class="d-col">
   <main class="d-main" aria-label="Personas por d\xEDa">
-    <div class="sem-c"><h2 class="tit">Personas por d\xEDa</h2>${leyendaSemana(T4)}</div>
+    <div class="sem-c"><h2 class="tit">Personas por d\xEDa</h2>${leyendaSemana(T6)}</div>
     <div class="desl"><div class="cal" style="min-width: 740px">
       ${["Mi\xE9rcoles", "Jueves", "Viernes", "S\xE1bado", "Domingo"].map((d) => `<span class="cal-h">${d}</span>`).join("")}
-      ${mes.flat().map((x) => celda(T4, x)).join("\n      ")}
+      ${mes.flat().map((x) => celda(T6, x)).join("\n      ")}
     </div></div>
   </main>
   </div>
@@ -3125,34 +3344,34 @@ ${subPc(VISTAS3, "Meses", acciones(false))}
     <div style="display: flex; flex-direction: column; gap: 12px">
       <p class="dice"><b class="ink">Navidad va 9% atr\xE1s</b> de como iba hace un a\xF1o a estas alturas; A\xF1o Nuevo va adelante. De mediados de enero en adelante casi no hay reservaciones: buen momento para una campa\xF1a.</p>
       <div>
-      ${ritmo.map((r, i) => `<div class="rt-f"${i ? "" : ' style="border-top: 0; padding-top: 4px"'}><div class="rt-1"><span><span class="neg">${r.s}</span>${r.nota ? `<span class="sm mut">, ${r.nota.toLowerCase() === r.nota ? r.nota : r.nota}</span>` : ""}</span><span class="tab"><span class="neg">${r.res}</span><span class="sm mut"> y ${r.antes} hace un a\xF1o</span></span></div><div class="rt-b"><span class="rt-s" style="width: ${(r.res / maxR2 * 100).toFixed(1)}%"></span><span class="rt-t" style="left: ${(r.antes / maxR2 * 100).toFixed(1)}%"></span></div></div>`).join("\n      ")}
+      ${ritmo.map((r, i) => `<div class="rt-f"${i ? "" : ' style="border-top: 0; padding-top: 4px"'}><div class="rt-1"><span><span class="neg">${r.s}</span>${r.nota ? `<span class="sm mut">, ${r.nota.toLowerCase() === r.nota ? r.nota : r.nota}</span>` : ""}</span><span class="tab"><span class="neg">${r.res}</span><span class="sm mut"> y ${r.antes} hace un a\xF1o</span></span></div><div class="rt-b"><span class="rt-s" style="width: ${(r.res / maxR3 * 100).toFixed(1)}%"></span><span class="rt-t" style="left: ${(r.antes / maxR3 * 100).toFixed(1)}%"></span></div></div>`).join("\n      ")}
       </div>
-      <div class="ley"><span class="ley-i"><span class="sw" style="background: ${T4.datoF}; box-shadow: inset 0 0 0 1.5px ${T4.dato}"></span>Personas reservadas hoy</span><span class="ley-i"><span style="width: 0; height: 14px; border-left: 2px solid ${T4.tinta}; display: block; margin: 0 4px"></span>Hace un a\xF1o, a estas alturas</span></div>
+      <div class="ley"><span class="ley-i"><span class="sw" style="background: ${T6.datoF}; box-shadow: inset 0 0 0 1.5px ${T6.dato}"></span>Personas reservadas hoy</span><span class="ley-i"><span style="width: 0; height: 14px; border-left: 2px solid ${T6.tinta}; display: block; margin: 0 4px"></span>Hace un a\xF1o, a estas alturas</span></div>
     </div>
   </aside>
-  <section class="d-main m3" style="flex: 1 1 100%" aria-label="C\xF3mo llega la gente">
-    <div class="m3-c" style="flex: 6 1 520px">
-      <div><h2 class="tit">A qu\xE9 hora llegan</h2><p class="mod-p" style="margin-top: 4px; color: ${T4.tinta2}">A las 11:00 llega la cuarta parte de la gente que llega a las 14:00, y a las 12:00, la mitad. Ah\xED cabe una promoci\xF3n de mediod\xEDa.</p></div>
-      ${calorLlegadas(T4)}
-      <p class="sm mut">Personas que llegan en esa hora en un d\xEDa usual. Promedio de las \xFAltimas ocho semanas, con y sin reservaci\xF3n.</p>
-    </div>
-    <div class="m3-c m3-l" style="flex: 3 1 280px">
-      <div><h2 class="tit">C\xF3mo llegan</h2><p class="sm mut" style="margin-top: 2px">Personas, \xFAltimos 90 d\xEDas</p></div>
-      ${barras(comoReservan, tot2, false, [T4.d[2]])}
-    </div>
-    <div class="m3-c m3-l" style="flex: 3 1 280px">
-      <div><h2 class="tit">Con cu\xE1nta anticipaci\xF3n</h2><p class="sm mut" style="margin-top: 2px">Reservaciones, \xFAltimos 90 d\xEDas</p></div>
+  ${llegadas.dias.length || comoReservan.length || anticipacion.length ? `<section class="d-main m3" style="flex: 1 1 100%" aria-label="C\xF3mo llega la gente">
+    ${llegadas.dias.length ? `<div class="m3-c" style="flex: 6 1 520px">
+      <div><h2 class="tit">A qu\xE9 hora llegan</h2>${diceHorasMes ? `<p class="mod-p" style="margin-top: 4px; color: ${T6.tinta2}">${diceHorasMes}</p>` : ""}</div>
+      ${calorLlegadas(T6)}
+      <p class="sm mut">${horasPie}</p>
+    </div>` : ""}
+    ${comoReservan.length ? `<div class="m3-c m3-l" style="flex: 3 1 280px">
+      <div><h2 class="tit">C\xF3mo llegan</h2><p class="sm mut" style="margin-top: 2px">${ventanaLlegan}</p></div>
+      ${barras(comoReservan, tot3, false, [T6.d[2]])}
+    </div>` : ""}
+    ${anticipacion.length ? `<div class="m3-c m3-l" style="flex: 3 1 280px">
+      <div><h2 class="tit">Con cu\xE1nta anticipaci\xF3n</h2><p class="sm mut" style="margin-top: 2px">${ventanaAnticipacion}</p></div>
       ${barras(anticipacion, 100, true)}
-      <p class="sm sec" style="padding-top: 8px; border-top: 1px solid ${T4.raya}">Este mes no llegaron 11 de 118 reservaciones (9%) y se cancelaron 19.</p>
-    </div>
-  </section>
+      ${reservasMesTxt ? `<p class="sm sec" style="padding-top: 8px; border-top: 1px solid ${T6.raya}">${reservasMesTxt}</p>` : ""}
+    </div>` : ""}
+  </section>` : ""}
 </div>
 </div>` };
     }
   };
 
   // kit/u/r-tel.mjs
-  var cssTel = (T4, w) => cssBase(T4) + cssCromo(T4) + cssR(T4) + `
+  var cssTel = (T6, w) => cssBase(T6) + cssCromo(T6) + cssR(T6) + `
 .tel { width: ${w}px; }
 .p-cab { padding: 18px 16px 18px; display: flex; flex-direction: column; gap: 14px; }
 .p-tit { font-size: 27px; line-height: 1.1; }
@@ -3162,25 +3381,25 @@ ${subPc(VISTAS3, "Meses", acciones(false))}
 .p-clima { display: flex; align-items: center; gap: 7px; margin-top: 4px; }
 .p-va { display: flex; flex-direction: column; gap: 9px; }
 .p-pulso { display: flex; flex-direction: column; gap: 6px; }
-.p-brief { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 12px 10px 14px; border: 1px solid ${T4.raya2}; border-radius: 12px; background: ${T4.hoja}; }
+.p-brief { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 12px 10px 14px; border: 1px solid ${T6.raya2}; border-radius: 12px; background: ${T6.hoja}; }
 .p-brief-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.p-lista { background: ${T4.hoja}; border-top: 1px solid ${T4.raya}; }
+.p-lista { background: ${T6.hoja}; border-top: 1px solid ${T6.raya}; }
 .p-pest { padding: 2px 16px 0; }
 .p-pest .pest-a { min-height: 46px; align-items: center; padding: 0; }
 .p-herr { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px 4px; }
 .p-herr .seg-b { min-height: 44px; }
 .p-sub { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 0 8px 0 4px; }
-.p-sub-t { flex: 1; font-size: 17px; font-weight: 650; color: ${T4.papel}; }
-.p-sub .ib { color: ${T4.papel}; }
-.p-doc { background: ${T4.hoja}; padding: 20px 16px 24px; display: flex; flex-direction: column; gap: 16px; }
+.p-sub-t { flex: 1; font-size: 17px; font-weight: 650; color: ${T6.papel}; }
+.p-sub .ib { color: ${T6.papel}; }
+.p-doc { background: ${T6.hoja}; padding: 20px 16px 24px; display: flex; flex-direction: column; gap: 16px; }
 .fondo { position: relative; height: 150px; overflow: hidden; }
-.velo { position: absolute; inset: 0; background: ${T4.velo}; }
-.hj { position: relative; margin-top: -22px; background: ${T4.hoja}; border-radius: 20px 20px 0 0; padding: 8px 16px 28px; box-shadow: ${T4.sombra}; }
-.asa { width: 40px; height: 4px; border-radius: 2px; background: ${T4.raya2}; margin: 0 auto 4px; display: block; }
+.velo { position: absolute; inset: 0; background: ${T6.velo}; }
+.hj { position: relative; margin-top: -22px; background: ${T6.hoja}; border-radius: 20px 20px 0 0; padding: 8px 16px 28px; box-shadow: ${T6.sombra}; }
+.asa { width: 40px; height: 4px; border-radius: 2px; background: ${T6.raya2}; margin: 0 auto 4px; display: block; }
 .hj-x { display: flex; justify-content: flex-end; margin: -4px -10px -6px 0; }
 `;
-  var alcance = (T4) => barraTel(T4, ["D\xEDa", "Semana", "Meses"], "D\xEDa", "Qu\xE9 d\xEDas ver");
-  var cabecera2 = (T4, w) => `<section class="p-cab" aria-label="C\xF3mo va el d\xEDa">
+  var alcance = (T6) => barraTel(T6, ["D\xEDa", "Semana", "Meses"], "D\xEDa", "Qu\xE9 d\xEDas ver");
+  var cabecera2 = (T6, w) => `<section class="p-cab" aria-label="C\xF3mo va el d\xEDa">
     <div>
       <div class="p-dia"><h1 class="dsp p-dia-t">S\xE1bado 19 de diciembre</h1><div class="p-dia-b"><button class="ib" type="button" aria-label="D\xEDa anterior">${IC2.izq(22)}</button><button class="ib" type="button" aria-label="D\xEDa siguiente">${IC2.der(22)}</button></div></div>
       <p class="sm mut p-clima"><span class="hoy-p">hoy</span>${IC2.sol(16)}<span>24\xB0 y despejado. Servicio hasta las 18:00.</span></p>
@@ -3192,42 +3411,42 @@ ${subPc(VISTAS3, "Meses", acciones(false))}
     </div>
     <div class="p-pulso">
       <span class="eti">Llegadas cada media hora</span>
-      ${elPulso(T4, { w: w - 32, h: 112, cada: 2 })}
-      ${leyendaPulso(T4)}
+      ${elPulso(T6, { w: w - 32, h: 112, cada: 2 })}
+      ${leyendaPulso(T6)}
     </div>
     <a class="p-brief" href="#resumen">${IC2.hoja(22)}<span class="p-brief-t"><span class="neg">Resumen de servicio</span><span class="sm mut">1 alergia, 3 celebran, 3 mesas de 6 o m\xE1s</span></span>${IC2.der(20)}</a>
   </section>`;
   var marcos3 = {
-    hoy: (T4, { w = 390 } = {}) => ({ titulo: "Reservas, hoy", w, css: cssTel(T4, w), html: `<div class="pg tel">
-${alcance(T4)}
+    hoy: (T6, { w = 390 } = {}) => ({ titulo: "Reservas, hoy", w, css: cssTel(T6, w), html: `<div class="pg tel">
+${alcance(T6)}
 <main>
-  ${cabecera2(T4, w)}
+  ${cabecera2(T6, w)}
   <section class="p-lista" aria-label="Reservaciones de hoy">
     <nav class="pest p-pest" aria-label="Estado"><a class="pest-a pest-on" href="#porllegar" aria-current="true">Por llegar<span class="pest-n tab">${urgentes.length + tranquilas.length}</span></a><a class="pest-a" href="#enmesa">En mesa<span class="pest-n tab">${enMesa.length}</span></a><a class="pest-a" href="#atendidas">Atendidas<span class="pest-n tab">${atendidas.length}</span></a></nav>
     <div class="p-herr"><div class="fila-bt"><button class="bt" type="button" style="padding: 0; width: 44px" aria-label="Buscar hu\xE9sped">${IC2.lupa(19)}</button><button class="bt" type="button">${IC2.filtro(18)}Filtrar</button></div><div class="seg" role="group" aria-label="C\xF3mo verlas"><button class="seg-b seg-on" type="button" aria-pressed="true">${IC2.lista(17)}Lista</button><button class="seg-b" type="button">${IC2.mesas(17)}Mesas</button></div></div>
     <div class="gh"><h2 class="gh-t t-mal">Por resolver<span class="gh-n tab">${urgentes.length}</span></h2><button class="bt bt-t" type="button" style="min-height: 44px; font-size: 13px">${IC2.orden(16)}Ver por hora</button></div>
     <div role="list">
-${urgentes.map((r) => tarjeta(T4, r)).join("\n")}
+${urgentes.map((r) => tarjeta(T6, r)).join("\n")}
     </div>
-    <a class="otros" href="#semana">${IC2.calendario(20)}<span class="otros-t"><span class="neg" style="color: ${T4.tinta}">3 por resolver en otros d\xEDas.</span> Ma\xF1ana, 2 sin confirmar; m\xE1s adelante, 3 grupos sin tel\xE9fono.</span>${IC2.der(20)}</a>
+    <a class="otros" href="#semana">${IC2.calendario(20)}<span class="otros-t"><span class="neg" style="color: ${T6.tinta}">3 por resolver en otros d\xEDas.</span> Ma\xF1ana, 2 sin confirmar; m\xE1s adelante, 3 grupos sin tel\xE9fono.</span>${IC2.der(20)}</a>
     <div class="gh"><h2 class="gh-t">Confirmadas<span class="gh-n tab">${tranquilas.length}</span></h2></div>
     <div role="list">
-${tranquilas.map((r, i) => tarjeta(T4, r, { ultima: i === tranquilas.length - 1 })).join("\n")}
+${tranquilas.map((r, i) => tarjeta(T6, r, { ultima: i === tranquilas.length - 1 })).join("\n")}
     </div>
-    <div class="pie" style="border-top: 1px solid ${T4.raya}"><span>Una cancelada hoy: 12:30 para 2, en la M3.</span><span>Reservaciones de OpenTable, le\xEDdas hace 2 min.</span></div>
+    <div class="pie" style="border-top: 1px solid ${T6.raya}"><span>Una cancelada hoy: 12:30 para 2, en la M3.</span><span>Reservaciones de OpenTable, le\xEDdas hace 2 min.</span></div>
   </section>
 </main>
 ${navTel("reservas")}
 </div>` }),
-    ficha: (T4, { w = 390, r = elegidaTel } = {}) => ({ titulo: "Reservas, ficha de la reservaci\xF3n", w, css: cssTel(T4, w), html: `<div class="pg tel">
-<div class="fondo" aria-hidden="true">${alcance(T4)}<div class="p-cab"${T4.banda ? ` style="background: ${T4.banda}; color: ${T4.bandaT}"` : ""}><div><div class="dsp p-tit">${DiaLargo}</div><p class="sm mut p-clima"${T4.banda ? ` style="color: ${T4.bandaT2}"` : ""}>${IC2[climaIc](16)}<span>${climaTxt}</span></p></div></div><span class="velo"></span></div>
+    ficha: (T6, { w = 390, r = elegidaTel } = {}) => ({ titulo: "Reservas, ficha de la reservaci\xF3n", w, css: cssTel(T6, w), html: `<div class="pg tel">
+<div class="fondo" aria-hidden="true">${alcance(T6)}<div class="p-cab"${T6.banda ? ` style="background: ${T6.banda}; color: ${T6.bandaT}"` : ""}><div><div class="dsp p-tit">${DiaLargo}</div><p class="sm mut p-clima"${T6.banda ? ` style="color: ${T6.bandaT2}"` : ""}>${IC2[climaIc](16)}<span>${climaTxt}</span></p></div></div><span class="velo"></span></div>
 <section class="hj" role="dialog" aria-label="Reservaci\xF3n de ${esc(r ? r.nombre : "")}">
   <span class="asa"></span>
   <div class="hj-x"><button class="ib" type="button" aria-label="Cerrar">${IC2.equis(20)}</button></div>
-  ${r ? ficha(T4, r) : ""}
+  ${r ? ficha(T6, r) : ""}
 </section>
 </div>` }),
-    resumen: (T4, { w = 390 } = {}) => ({ titulo: "Reservas, resumen de servicio", w, css: cssTel(T4, w), html: `<div class="pg tel">
+    resumen: (T6, { w = 390 } = {}) => ({ titulo: "Reservas, resumen de servicio", w, css: cssTel(T6, w), html: `<div class="pg tel">
 <header class="bar p-sub"><button class="ib" type="button" aria-label="Volver a hoy">${IC2.izq(22)}</button><span class="p-sub-t">Resumen de servicio</span><button class="ib" type="button" aria-label="Imprimir">${IC2.imprimir(20)}</button></header>
 <main class="p-doc">
   <div>
@@ -3238,7 +3457,7 @@ ${navTel("reservas")}
     <div class="van"><span class="fig van-n">${hoy2.esperadas}</span><span class="van-t">personas esperadas</span></div>
     <p class="dice">${esperadasResumen} ${normalSon}</p>
   </div>
-  ${breve2(T4)}
+  ${breve2(T6)}
   <div class="fila-bt"><button class="bt bt-p bt-x" type="button">${IC2.chat(17)}Mandar al equipo</button><button class="bt bt-x" type="button">${IC2.imprimir(17)}Imprimir</button></div>
   <p class="sm mut">Se arma solo con lo que hay en OpenTable: la ocasi\xF3n, lo que pidi\xF3 el hu\xE9sped y las notas de la visita.</p>
 </main>
@@ -3247,29 +3466,29 @@ ${navTel("reservas")}
   };
 
   // kit/u/v-tel.mjs
-  var cssTel2 = (T4, w) => cssBase(T4) + cssCromo(T4) + cssV(T4) + `
+  var cssTel2 = (T6, w) => cssBase(T6) + cssCromo(T6) + cssV(T6) + `
 .tel { width: ${w}px; }
 .p-cab { padding: 14px 16px 20px; display: flex; flex-direction: column; gap: 16px; }
 .p-per { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 0 -10px; }
 .p-tit { font-size: 25px; line-height: 1.1; text-align: center; }
-.p-sec { background: ${T4.hoja}; border-top: 1px solid ${T4.raya}; padding: 18px 16px 18px; display: flex; flex-direction: column; gap: 12px; }
-.p-sec-g { border-top: 8px solid ${T4.pagina}; }
-.p-ir { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid ${T4.raya}; }
+.p-sec { background: ${T6.hoja}; border-top: 1px solid ${T6.raya}; padding: 18px 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.p-sec-g { border-top: 8px solid ${T6.pagina}; }
+.p-ir { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid ${T6.raya}; }
 .p-ir-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.p-pie { padding: 16px 16px 20px; font-size: 13px; color: ${T4.tinta3}; }
+.p-pie { padding: 16px 16px 20px; font-size: 13px; color: ${T6.tinta3}; }
 `;
   var ir = (t, dice, mini, primero) => `<a class="p-ir" href="#${esc(t)}"${primero ? ' style="border-top: 0; padding-top: 2px"' : ""}><span class="p-ir-t"><span class="neg">${t}</span>${mini}<span class="sm sec">${dice}</span></span><span class="mut" style="display: inline-flex">${IC2.der(20)}</span></a>`;
   var marcos4 = {
-    resumen: (T4, { w = 390 } = {}) => ({ titulo: "Ventas, resumen", w, css: cssTel2(T4, w), html: `<div class="pg tel">
-${barraTel(T4, ["Semana", "Mes", "A\xF1o"], "Semana", "Qu\xE9 periodo ver")}
+    resumen: (T6, { w = 390 } = {}) => ({ titulo: "Ventas, resumen", w, css: cssTel2(T6, w), html: `<div class="pg tel">
+${barraTel(T6, ["Semana", "Mes", "A\xF1o"], "Semana", "Qu\xE9 periodo ver")}
 <main>
   <section class="p-cab" aria-label="La semana">
     <div class="p-per"><button class="ib" type="button" aria-label="Semana anterior">${IC2.izq(22)}</button><h1 class="dsp p-tit">7 al 13 de diciembre</h1><button class="ib" type="button" aria-label="Semana siguiente">${IC2.der(22)}</button></div>
-    ${titular(T4, { tel: true })}
+    ${titular(T6, { tel: true })}
     <div style="display: flex; flex-direction: column; gap: 6px">
       <span class="eti">Venta neta, doce semanas</span>
-      ${tendencia(T4, { w: w - 32, h: 150, tel: true })}
-      ${leyendaTendencia(T4)}
+      ${tendencia(T6, { w: w - 32, h: 150, tel: true })}
+      ${leyendaTendencia(T6)}
     </div>
   </section>
   <section class="p-sec" aria-label="Indicadores">
@@ -3278,19 +3497,19 @@ ${barraTel(T4, ["Semana", "Mes", "A\xF1o"], "Semana", "Qu\xE9 periodo ver")}
   <section class="p-sec p-sec-g" aria-label="Los d\xEDas">
     <div><h2 class="tit">Los d\xEDas</h2><p class="mod-p" style="margin-top: 4px">${DICE.dias}</p></div>
     ${diasTel()}
-    ${leyendaDias(T4)}
+    ${leyendaDias(T6)}
   </section>
   <section class="p-sec p-sec-g" aria-label="Por qu\xE9 cambi\xF3">
     <div><h2 class="tit">Por qu\xE9 cambi\xF3</h2><p class="mod-p" style="margin-top: 4px">${DICE.puente}</p></div>
-    ${puente2(T4, { tel: true })}
+    ${puente2(T6, { tel: true })}
   </section>
   <section class="p-sec p-sec-g" aria-label="Ver m\xE1s">
     <h2 class="tit">Ver m\xE1s</h2>
     <div>
-    ${ir("Productos y vino", `${LINEAS_P.map((l, i) => `${i ? l.n.toLowerCase() : l.n} ${l.p}%`).join(", ")}.`, miniLineas(T4), true)}
-    ${ir("Horas", DICE.hora, miniHoras(T4))}
-    ${ir("Hu\xE9spedes", DICE.quien, miniQuien(T4))}
-    ${ir("Pagos", `${PAGOS.map((x, i) => `${i ? x.n.toLowerCase() : x.n} ${x.p}%`).join(", ")}.`, miniPagos(T4))}
+    ${ir("Productos y vino", `${LINEAS_P.map((l, i) => `${i ? l.n.toLowerCase() : l.n} ${l.p}%`).join(", ")}.`, miniLineas(T6), true)}
+    ${ir("Horas", DICE.hora, miniHoras(T6))}
+    ${ir("Hu\xE9spedes", DICE.quien, miniQuien(T6))}
+    ${ir("Pagos", `${PAGOS.map((x, i) => `${i ? x.n.toLowerCase() : x.n} ${x.p}%`).join(", ")}.`, miniPagos(T6))}
     </div>
   </section>
   <p class="p-pie">${DEFS2}</p>
@@ -3300,7 +3519,7 @@ ${navTel("ventas")}
   };
 
   // kit/src/hib.mjs
-  var pc6 = (a, b) => Math.round((a - b) / b * 100);
+  var pc7 = (a, b) => Math.round((a - b) / b * 100);
   var dos = (h2) => h2.slice(h2.indexOf('<div class="d-dos">'), h2.lastIndexOf("</div>"));
   var sinCambio = (h2) => h2.replace(/<div class="seg" role="group" aria-label="Cómo verlas">.*?<\/div>/s, "");
   var cuerpoR = (k) => "1" ? enLinea(sinCambio(dos(marcos2[k](BEIGE).html)), `${cssPc2(BEIGE)}
@@ -3326,7 +3545,7 @@ ${navR(vista)}
     "Diciembre de 2026",
     ["Mes anterior", "Mes siguiente"],
     "Este mes",
-    heroe2(m.hecho, "personas atendidas hasta ayer", "En 13 d\xEDas de servicio. 209 llegaron con reservaci\xF3n, el 37%.") + heroe2(m.cierre.toLocaleString("en-US"), "personas esperadas al cierre del mes", `Con lo reservado y lo que suele llegar sin reservar: ${Math.abs(pc6(m.cierre, m.normal))}% ${m.cierre < m.normal ? "abajo" : "arriba"} de un mes normal.`)
+    heroe2(m.hecho, "personas atendidas hasta ayer", "En 13 d\xEDas de servicio. 209 llegaron con reservaci\xF3n, el 37%.") + heroe2(m.cierre.toLocaleString("en-US"), "personas esperadas al cierre del mes", `Con lo reservado y lo que suele llegar sin reservar: ${Math.abs(pc7(m.cierre, m.normal))}% ${m.cierre < m.normal ? "abajo" : "arriba"} de un mes normal.`)
   );
   var paginaR = (b, k) => `<div class="pg">
 ${barra("reservas")}
@@ -3400,6 +3619,9 @@ ${enLinea(navTel("ventas"), FV.css)}
   };
 
   // kit/src/mz.mjs
+  var T5 = BEIGE;
+  var r13 = (n) => Math.round(n * 10) / 10;
+  var esc2 = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   var cssZ = `
 .z-bus { display: inline-flex; align-items: center; gap: 8px; width: 280px; max-width: 100%; height: 36px; padding: 0 12px; border-radius: 9px; background: ${C.etiqueta2}; color: ${C.tenue}; font-size: 14px; }
 .z-per { display: inline-flex; flex: none; padding: 3px; border-radius: 10px; background: ${C.etiqueta2}; }
@@ -3456,11 +3678,65 @@ ${enLinea(navTel("ventas"), FV.css)}
 .zf-cita { padding: 10px 0; border-top: 1px solid ${X.raya}; display: flex; flex-direction: column; gap: 4px; }
 .zf-fix { padding: 8px 12px; border-radius: 9px; background: ${X.hoja2}; color: ${X.tinta2}; }
 `;
+  var cssF = (X = T5) => cssPc(X) + cssR(X) + cssRpc(X) + cssZf(X);
+  var lin = (html7, X = T5) => enLinea(html7, cssF(X));
+  var heroe3 = (n, t, s, { ancho = false } = {}) => `<div class="heroe${ancho ? " hb-h2" : ""}"${ancho ? ' style="flex-wrap: wrap; row-gap: 14px"' : ""}><div class="heroe-n cif">${n}</div><div><div class="heroe-t">${t}</div><p class="heroe-s">${s}</p></div></div>`;
+  var marcha = (xs) => `<div class="marcha">${xs.map(([e, v, u]) => `<div class="marcha-f"><span class="marcha-e">${e}</span><span class="marcha-v cif tab">${v} <span class="marcha-u">${u}</span></span></div>`).join("")}</div>`;
+  var banda2 = ({ nav, icono, linea, titulo, tituloExtra = "", der = "", b2 }) => `<section class="banda"><div class="banda-in">
+${nav}
+  <div class="b1">
+    <div>
+      <div class="clima">${icono}<span>${linea}</span></div>
+      <div class="titulo"><h1 class="titulo-t bodoni">${titulo}</h1>${tituloExtra}</div>
+    </div>
+    ${der}
+  </div>
+  <div class="b2">${b2}</div>
+</div></section>`;
+  var grafica = (titulo, leyenda3, svg) => `<div class="pulso"><div class="pulso-c"><span class="pulso-t">${titulo}</span><div class="ley">${leyenda3.map(([sw, t]) => `<span class="ley-i"><span class="sw" style="${sw}"></span>${t}</span>`).join("")}</div></div>${svg}</div>`;
+  var col2 = (x, y, w, h2, fill, extra = "") => {
+    if (h2 <= 0) return "";
+    const r = Math.min(2.5, w / 2, h2);
+    return `<path d="M${r13(x)} ${r13(y + h2)}V${r13(y + r)}a${r} ${r} 0 0 1 ${r}-${r}h${r13(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}V${r13(y + h2)}z" fill="${fill}"${extra}/>`;
+  };
+  function pilas({ w = 760, h: h2 = 186, datos: datos2, aria, ancho0 = 26, rot = (d) => d.a + d.b, pie2 = false }) {
+    const pi = 8, pd = 8, top3 = 30, base = h2 - (pie2 ? 36 : 22), alto = base - top3, n = datos2.length, paso3 = (w - pi - pd) / n, ancho = Math.min(ancho0, paso3 - 10);
+    const max = Math.max(...datos2.map((d) => Math.max(d.a + d.b, d.ref || 0))) * 1.06, y = (v) => v / max * alto;
+    let s = `<svg viewBox="0 0 ${w} ${h2}" width="100%" role="img" aria-label="${aria}" style="display:block"><line x1="${pi}" y1="${base + 0.5}" x2="${w - pd}" y2="${base + 0.5}" stroke="${C.etiqueta3}" stroke-width="1"/>`;
+    datos2.forEach((d, i) => {
+      const cx = pi + i * paso3 + paso3 / 2, x = cx - ancho / 2;
+      let yy = base;
+      if (d.a) {
+        const hh = y(d.a);
+        yy -= hh;
+        s += col2(x, yy, ancho, hh, C.papel);
+      }
+      if (d.b) {
+        const hh = y(d.b);
+        yy -= hh + (d.a ? 2 : 0);
+        s += col2(x, yy, ancho, hh, "rgba(241,236,223,.42)");
+      }
+      if (d.ref) {
+        const yr = r13(base - y(d.ref));
+        s += `<line x1="${r13(x - 6)}" y1="${yr}" x2="${r13(x + ancho + 6)}" y2="${yr}" stroke="${C.papel}" stroke-width="5" stroke-linecap="round"/><line x1="${r13(x - 5)}" y1="${yr}" x2="${r13(x + ancho + 5)}" y2="${yr}" stroke="${C.tinta}" stroke-width="2" stroke-linecap="round"/>`;
+        yy = Math.min(yy, base - y(d.ref) - 2);
+      }
+      s += `<text x="${r13(cx)}" y="${r13(yy - 6)}" text-anchor="middle" font-size="12" font-weight="650" fill="${C.papel}">${rot(d)}</text>`;
+      s += `<text x="${r13(cx)}" y="${base + 16}" text-anchor="middle" font-size="12" font-weight="${d.hoy ? 700 : 400}" fill="${d.hoy ? C.papel : C.tenue}">${d.eje}</text>`;
+      if (pie2 && d.eje2) s += `<text x="${r13(cx)}" y="${base + 31}" text-anchor="middle" font-size="12" font-weight="650" fill="${C.papel}">${d.eje2}</text>`;
+    });
+    return s + "</svg>";
+  }
+  var hoja3 = (filas4, X = T5) => lin(`<main class="v-hoja">${filas4.map((f, i) => `
+  <div class="v-f"${i ? "" : ' style="border-top: 0"'}>${f.map(([flex, t, h2, extra = ""], j) => `
+    <section class="v-c${j ? " v-cl" : ""}" style="flex: ${flex}" aria-label="${esc2(t)}">${t ? `<div class="v-h"><h2 class="tit">${t}</h2>${extra}</div>` : ""}${h2}</section>`).join("")}
+  </div>`).join("")}
+</main>`, X);
 
   // kit/src/mz-tel.mjs
   var B2 = TEMA.beige;
   var FR2 = marcos3.hoy(B2, { w: 390 });
-  var pc7 = (a, b) => Math.round((a - b) / b * 100);
+  var pc8 = (a, b) => Math.round((a - b) / b * 100);
   var cssT = `
 .zt-sec { padding: 20px 16px 6px; display: flex; flex-direction: column; gap: 4px; }
 .zt-h { font-size: 24px; line-height: 1.15; }
@@ -3478,8 +3754,8 @@ ${enLinea(navTel("ventas"), FV.css)}
 .zt-p { width: 7px; height: 7px; border-radius: 50%; display: block; }
 .zt-blk { padding: 4px 16px 18px; }
 `;
-  var cssF = FR2.css + cssPc2(B2) + cssZf(B2) + cssT;
-  var lin = (h2) => enLinea(h2, cssF);
+  var cssF2 = FR2.css + cssPc2(B2) + cssZf(B2) + cssT;
+  var lin2 = (h2) => enLinea(h2, cssF2);
   var seg = (n, st, h2 = 12) => n ? `<span class="db-s" style="flex: ${n} 1 0; height: ${h2}px; ${st}"></span>` : "";
   var barraDia = (x, escala2 = 100, h2 = 12) => `<div class="db" style="height: ${h2}px"><div class="db-f" style="width: ${Math.min(100, x.total / escala2 * 100).toFixed(1)}%; height: ${h2}px">${seg(x.res, `background: ${B2.dato}`, h2)}${seg(x.walk, `background: ${B2.d[2]}`, h2)}${seg(x.falta, `background: ${B2.datoF}; box-shadow: inset 0 0 0 1.5px ${B2.dato}`, h2)}${seg(x.sinRes, `background: ${B2.d[1]}`, h2)}</div>${x.normal > 0 ? `<span class="db-n" style="left: ${Math.min(100, x.normal / escala2 * 100).toFixed(1)}%${h2 < 12 ? "; top: -3px; height: 13px; border-left-width: 1.5px" : ""}"></span>` : ""}</div>`;
   var leyendaDe = (conNormal) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${B2.dato}"></span>Lleg\xF3 con reservaci\xF3n</span><span class="ley-i"><span class="sw" style="background: ${B2.d[2]}"></span>Lleg\xF3 sin reservaci\xF3n</span><span class="ley-i"><span class="sw" style="background: ${B2.datoF}; box-shadow: inset 0 0 0 1.5px ${B2.dato}"></span>Reserv\xF3 y falta</span><span class="ley-i"><span class="sw" style="background: ${B2.d[1]}"></span>Sin reservar, estimaci\xF3n</span>${conNormal ? `<span class="ley-i"><span style="width: 0; height: 14px; border-left: 2px solid ${B2.tinta}; display: block; margin: 0 4px"></span>Un d\xEDa normal</span>` : ""}</div>`;
@@ -3491,16 +3767,16 @@ ${enLinea(navTel("ventas"), FV.css)}
 .m-per-b { flex: none; width: 44px; height: 44px; border: 0; background: transparent; color: ${C.papel}; display: grid; place-items: center; border-radius: 12px; }
 `;
   var diaT = (x) => {
-    const dice = diceDia(x), contra = contraNormal(x), clima = x.clima ? `<span style="display: inline-flex; align-items: center; gap: 5px">${IC2[x.clima[0]](15)}${x.clima[1]}\xB0, ${x.clima[2]}</span>` : "";
+    const dice = diceDia(x), contra2 = contraNormal(x), clima = x.clima ? `<span style="display: inline-flex; align-items: center; gap: 5px">${IC2[x.clima[0]](15)}${x.clima[1]}\xB0, ${x.clima[2]}</span>` : "";
     return `<a class="zt-d${x.hoy ? " zt-hoy" : ""}" href="#dia-${x.n}"${gancho("fecha", x.fecha)}>
     <span class="zt-1"><span class="zt-n"><span class="tit">${x.d} ${x.n}</span>${x.hoy ? '<span class="hoy-p">hoy</span>' : ""}</span><span><span class="fig zt-v">${x.total}</span> <span class="sm sec">${x.pasado ? "atendidas" : "esperadas"}</span></span></span>
     ${barraDia(x, escalaSemanas)}
     <span class="sec">${dice}</span>
-    ${contra || clima ? `<span class="zt-2">${contra ? `<span>${contra[0].toUpperCase()}${contra.slice(1)}</span>` : "<span></span>"}${clima}</span>` : ""}
+    ${contra2 || clima ? `<span class="zt-2">${contra2 ? `<span>${contra2[0].toUpperCase()}${contra2.slice(1)}</span>` : "<span></span>"}${clima}</span>` : ""}
     ${x.mal ? `<span class="t-mal neg">${x.mal}</span>` : ""}
   </a>`;
   };
-  var May2 = (t) => t[0].toUpperCase() + t.slice(1);
+  var May3 = (t) => t[0].toUpperCase() + t.slice(1);
   var bandaSem = `<section class="m-banda" aria-label="Las dos semanas">
   <div>
     <div class="m-clima">${IC2.calendario(17)}<span>Mi\xE9rcoles a domingo.</span></div>
@@ -3514,11 +3790,11 @@ ${enLinea(navTel("ventas"), FV.css)}
       <a class="p-brief" href="#porresolver">${IC2.alerta(22)}<span class="p-brief-t"><span class="neg t-mal">Por resolver en otros d\xEDas, ${nPendientesDias}</span><span class="sm mut">${pendientesTxt}</span></span>${IC2.der(20)}</a>
     </div>` : ""}
     ${semanas.map((s, n) => {
-    const sub = [s.conRango ? May2(s.rango) : "", n && conEstimacion(s) ? "Lo reservado hasta hoy m\xE1s lo que suele llegar sin reservar" : ""].filter(Boolean).join(". ");
+    const sub = [s.conRango ? May3(s.rango) : "", n && conEstimacion(s) ? "Lo reservado hasta hoy m\xE1s lo que suele llegar sin reservar" : ""].filter(Boolean).join(". ");
     return `<div class="zt-sec"${n ? ` style="border-top: 1px solid ${B2.raya}"` : ""}><h2 class="dsp zt-h">${s.titulo}</h2>${sub ? `<span class="sm mut">${sub}${n && conEstimacion(s) ? "." : ""}</span>` : ""}${n ? "" : `<div style="padding-top: 6px">${leyendaDe(hayNormalSemanas)}</div>`}</div>
     ${s.dias.map(diaT).join("\n")}`;
   }).join("\n    ")}
-    <div class="pie" style="border-top: 1px solid ${B2.raya}"><span>Sin reservar: el promedio de los \xFAltimos seis de ese d\xEDa de la semana.</span>${hayNormalSemanas ? "<span>Un d\xEDa normal: el promedio de ese d\xEDa en los \xFAltimos tres meses.</span>" : ""}</div>
+    <div class="pie" style="border-top: 1px solid ${B2.raya}"><span>${hayTardias ? "Sin reservar: quienes suelen reservar todav\xEDa o llegar sin reservaci\xF3n, el promedio de los \xFAltimos seis de ese d\xEDa de la semana." : "Sin reservar: el promedio de los \xFAltimos seis de ese d\xEDa de la semana."}</span>${hayNormalSemanas ? `<span>Un d\xEDa normal: el promedio de ese d\xEDa ${normalEnSemanas}.</span>` : ""}</div>
   </section>
 </main></div>`;
   var m2 = mesTotales;
@@ -3534,14 +3810,14 @@ ${enLinea(navTel("ventas"), FV.css)}
   };
   var tot = comoReservan.reduce((a, x) => a + x[1], 0);
   var maxR = 110;
-  var barras2 = (filas4, pct) => `<div>${filas4.map(([e, v], i) => `<div class="bh-f"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${pct(v)}%</span></div><span class="bh-b" style="width: ${pct(v)}%"></span></div>`).join("")}</div>`;
+  var barras2 = (filas4, pct2) => `<div>${filas4.map(([e, v], i) => `<div class="bh-f"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${pct2(v)}%</span></div><span class="bh-b" style="width: ${pct2(v)}%"></span></div>`).join("")}</div>`;
   var bandaMes = `<section class="m-banda" aria-label="El mes">
   <div>
     <div class="m-clima">${IC2.calendario(17)}<span>${m2.dias} d\xEDas de servicio en el mes. Van 13.</span></div>
     ${perM("Diciembre de 2026", "Mes anterior", "Mes siguiente")}
   </div>
   ${heroM(m2.hecho, "personas atendidas hasta ayer", "En 13 d\xEDas de servicio. 209 llegaron con reservaci\xF3n, el 37%.")}
-  ${heroM(m2.cierre.toLocaleString("en-US"), "esperadas al cierre del mes", `${Math.abs(pc7(m2.cierre, m2.normal))}% ${m2.cierre < m2.normal ? "abajo" : "arriba"} de un mes normal.`)}
+  ${heroM(m2.cierre.toLocaleString("en-US"), "esperadas al cierre del mes", `${Math.abs(pc8(m2.cierre, m2.normal))}% ${m2.cierre < m2.normal ? "abajo" : "arriba"} de un mes normal.`)}
 </section>`;
   var cuerpoMes = `<div class="pg tel"><main>
   <section class="p-lista" aria-label="El mes, d\xEDa por d\xEDa">
@@ -3561,14 +3837,137 @@ ${enLinea(navTel("ventas"), FV.css)}
   </section>
 </main></div>`;
   var marco = (vista, bandaH, cuerpo2) => `<div class="pg movil">
-${lin(barraTel(B2, ["D\xEDa", "Semana", "Meses"], vista, "Qu\xE9 d\xEDas ver"))}
+${lin2(barraTel(B2, ["D\xEDa", "Semana", "Meses"], vista, "Qu\xE9 d\xEDas ver"))}
 ${bandaH}
-${lin(cuerpo2)}
-${lin(navTel("reservas"))}
+${lin2(cuerpo2)}
+${lin2(navTel("reservas"))}
 </div>`;
   var paginas2 = {
     "Hibrido-tel-semana": semanas.length ? { css: cssPag, html: marco("Semana", bandaSem, cuerpoSem), meta: { archivo: "Hibrido-tel-semana", titulo: "Reservas en tel\xE9fono, h\xEDbrido: semana", w: 390 } } : null,
     "Hibrido-tel-meses": { css: cssPag, html: marco("Meses", bandaMes, cuerpoMes), meta: { archivo: "Hibrido-tel-meses", titulo: "Reservas en tel\xE9fono, h\xEDbrido: meses", w: 390 } }
+  };
+
+  // kit/src/mz-mes.mjs
+  var E2 = elMes || { semanas: [], dias: [], anioM: [], ritmo: [], tot: {} };
+  var pc9 = (a, b) => Math.round((a - b) / b * 100);
+  var semanas2 = E2.semanas;
+  var techo = (xs) => Math.ceil(Math.max(1, ...xs) * 1.1 / 10) * 10;
+  var contra = (a, b) => pc9(a, b) === 0 ? "igual que lo normal" : `${Math.abs(pc9(a, b))}% ${a > b ? "m\xE1s" : "menos"} que lo normal`;
+  var ESC = techo(semanas2.flatMap((x) => [x.total, x.normal]));
+  var normalSem = (semanas2.find((x) => x.conNormal && x.completa) || {}).normal;
+  var barraSem = (x, X, h2 = 12) => `<div style="position: relative; height: ${h2}px"><div style="display: flex; gap: 2px; height: ${h2}px; width: ${(x.total / ESC * 100).toFixed(1)}%">${x.hecho ? `<span style="flex: ${x.hecho} 1 0; border-radius: 3px; background: ${X.dato}"></span>` : ""}${x.falta ? `<span style="flex: ${x.falta} 1 0; border-radius: 3px; background: ${X.datoF}; box-shadow: inset 0 0 0 1.5px ${X.dato}"></span>` : ""}</div>${x.conNormal ? `<span style="position: absolute; top: -4px; left: ${(x.normal / ESC * 100).toFixed(1)}%; width: 0; height: ${h2 + 8}px; border-left: 2px solid ${X.tinta}"></span>` : ""}</div>`;
+  var leyendaSem = (X) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${X.dato}"></span>Atendidas</span><span class="ley-i"><span class="sw" style="background: ${X.datoF}; box-shadow: inset 0 0 0 1.5px ${X.dato}"></span>Esperadas: lo reservado m\xE1s lo que suele llegar</span>${normalSem ? `<span class="ley-i"><span style="width: 0; height: 14px; border-left: 2px solid ${X.tinta}; display: block; margin: 0 4px"></span>Una semana normal, ${normalSem}</span>` : ""}</div>`;
+  var DIAS = E2.dias;
+  var ESCD = Math.ceil(Math.max(1, ...DIAS.flatMap((x) => [x.v, x.normal])) * 1.07);
+  var dias = (X) => `<div>${DIAS.map((x, i) => `<div class="zf-bar"${i ? "" : ' style="border-top: 0"'}><span class="zf-bar-e" style="width: 76px">${x.d}</span><span style="flex: 1; position: relative; height: 12px"><span class="zf-bar-b" style="width: ${(x.v / ESCD * 100).toFixed(1)}%; background: ${X.dato}"></span>${x.normal ? `<span style="position: absolute; top: -4px; left: ${(x.normal / ESCD * 100).toFixed(1)}%; width: 0; height: 20px; border-left: 2px solid ${X.tinta}"></span>` : ""}</span><span class="zf-bar-v tab" style="width: 30px">${x.v}</span><span class="sm ${x.normal && x.v < x.normal * 0.9 ? "t-mal neg" : "mut"}" style="flex: none; width: 92px; text-align: right">${!x.normal ? "" : x.v === x.normal ? "igual" : `${Math.abs(pc9(x.v, x.normal))}% ${x.v > x.normal ? "arriba" : "abajo"}`}</span></div>`).join("")}</div>
+<p class="sm mut">Promedio por d\xEDa en ${E2.esteMes ? "lo que va del mes" : "el mes"}.${DIAS.some((x) => x.normal) ? " La raya es un d\xEDa normal de ese d\xEDa de la semana." : ""}</p>`;
+  var ritmo2 = E2.ritmo;
+  var maxR2 = techo(ritmo2.flatMap((x) => [x.res, x.ref || 0]));
+  var loQueViene = (n = 7) => `<div>${ritmo2.slice(0, n).map((x, i) => `<div class="rt-f"${i ? "" : ' style="border-top: 0"'}><div class="rt-1"><span><span class="neg">${x.s}</span>${x.nota ? `<span class="sm mut">, ${x.nota}</span>` : ""}</span><span class="sm"><span class="neg tab" style="font-size: 15px">${x.res}</span>${ritmoJunto(x)}</span></div><div class="rt-b"><span class="rt-s" style="width: ${(x.res / maxR2 * 100).toFixed(1)}%"></span>${x.ref != null ? `<span class="rt-t" style="left: ${(x.ref / maxR2 * 100).toFixed(1)}%"></span>` : ""}</div></div>`).join("")}</div>
+<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T5.datoF}; box-shadow: inset 0 0 0 1.5px ${T5.dato}"></span>Personas reservadas hoy</span>${ritmoLeyenda ? `<span class="ley-i"><span style="width: 0; height: 14px; border-left: 2px solid ${T5.tinta}; display: block; margin: 0 4px"></span>${ritmoLeyenda}</span>` : ""}</div>`;
+  var DICE2 = { semanas: diceSemanasMes, viene: diceVieneMes, dias: diceDiasMes };
+  var parrafo = (t) => t ? `<p class="mod-p">${t}</p>` : "";
+  var tablaSemanas = `<div class="desl"><table class="t" style="min-width: 860px">
+  <thead><tr><th style="width: 15%">Semana</th><th class="n" style="width: 9%">Personas</th><th style="width: 30%; padding-left: 20px"></th><th style="width: 19%">Contra lo normal</th><th class="n" style="width: 11%">Con reservaci\xF3n</th><th style="width: 13%; padding-left: 16px">Para tener en cuenta</th><th class="u" style="width: 3%"></th></tr></thead>
+  <tbody>${semanas2.map((x) => `<tr${gancho("fecha", x.desde)}${x.esta ? ` style="background: ${T5.hoja2}"` : ""}><th><span class="neg">${x.rot}</span>${x.esta ? ' <span class="hoy-p" style="margin-left: 6px">esta</span>' : ""}${x.nota ? `<span class="sm mut" style="display: block">${x.nota}</span>` : ""}</th>
+    <td class="n"><span class="fig" style="font-size: 19px">${x.sinDatos ? "\u2013" : x.total}</span><span class="sm mut" style="display: block">${x.sinDatos ? "sin conteo" : x.pasada ? "atendidas" : "esperadas"}</span></td><td style="padding-left: 20px">${x.sinDatos ? "" : barraSem(x, T5)}</td>
+    <td class="${x.conNormal && x.total < x.normal * 0.9 ? "t-mal neg" : ""}">${x.conNormal ? contra(x.total, x.normal) : "\u2013"}</td><td class="n tab">${x.reservadas}</td><td style="padding-left: 16px"${x.ojo ? ' class="t-mal neg"' : ' class="mut"'}>${x.ojo || "\u2013"}</td><td class="u" style="text-align: right; color: ${T5.tinta3}">${IC2.der(18)}</td></tr>`).join("")}</tbody>
+</table></div>
+${leyendaSem(T5)}`;
+  var h0 = elMes ? marcos2.meses(T5).html : "";
+  var i0 = h0.indexOf('aria-label="C\xF3mo llega la gente"');
+  var llegan = i0 >= 0 ? enLinea(h0.slice(h0.lastIndexOf("<section", i0), h0.indexOf("</section>", i0) + 10), cssPc2(T5)) : "";
+  var paso2 = `<div class="hb-paso"><button class="titulo-b" type="button" aria-label="Mes anterior">${IC.izq(20)}</button><button class="titulo-b" type="button" aria-label="Mes siguiente">${IC.der(20)}</button></div>`;
+  var anioSvg = (o) => pilas({ datos: E2.anioM.map((x) => ({ eje: x.eje, a: x.a, b: x.b, ref: x.ref, hoy: x.hoy, rot: x.sin ? "\u2013" : x.a + x.b })), rot: (d) => typeof d.rot === "number" ? d.rot.toLocaleString("en-US") : d.rot, aria: anioAria, ...o });
+  var H = heroeMes || { n: "", t: "", s: "" };
+  var bandaPc = banda2({ nav: navR("Meses"), icono: IC2.calendario(18), linea: lineaMes, titulo: tituloMes, tituloExtra: paso2, der: '<button class="hb-hoy" type="button">Este mes</button>', b2: `
+    <div class="izq">
+      ${heroe3(H.n, H.t, H.s)}
+      ${marcha(marchaMes)}
+    </div>
+    ${grafica(anioTitulo, [[`background: ${C.papel}`, "Atendidas"], ...anioConFalta ? [["background: rgba(241,236,223,.42)", "Lo que falta del mes, estimaci\xF3n"]] : [], ...anioRef ? [[`background: ${C.tinta}; height: 3px; width: 14px; border-radius: 2px; box-shadow: 0 0 0 1.5px ${C.papel}`, anioRef]] : []], anioSvg({ ancho0: 30 }))}` });
+  var hayNormal2 = semanas2.some((x) => x.conNormal);
+  var cuerpoPc = `<div class="z-hoja">
+${hoja3([
+    [["1 1 100%", tituloSemanasMes, `${parrafo(DICE2.semanas)}${tablaSemanas}`]],
+    [...verVieneMes ? [["8 1 640px", "Lo que viene", `${parrafo(DICE2.viene)}${enLinea(loQueViene(), cssPc2(T5))}`]] : [], ...verDiasMes ? [["4 1 320px", "Qu\xE9 d\xEDas cargan el mes", `${parrafo(DICE2.dias)}${dias(T5)}`]] : []]
+  ].filter((fila5) => fila5.length))}
+${llegan}
+<p class="z-pie">${[hayNormal2 ? `Un mes y una semana normales: ${normalEs}.` : "", ...anioNotas, "Toca una semana para abrirla."].filter(Boolean).join(" ")}</p>
+</div>`;
+  var B3 = TEMA.beige;
+  var FR3 = marcos3.hoy(B3, { w: 390 });
+  var cssT2 = `
+.zm-sec { padding: 20px 16px 6px; display: flex; flex-direction: column; gap: 4px; }
+.zm-h { font-size: 24px; line-height: 1.15; }
+.zm-d { display: flex; flex-direction: column; gap: 7px; padding: 14px 16px 15px; border-top: 1px solid ${B3.raya}; }
+.zm-1 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.zm-v { font-size: 24px; line-height: 1; }
+.zm-2 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 13px; color: ${B3.tinta3}; }
+.zm-blk { padding: 4px 16px 18px; }
+`;
+  var linT = (h2) => enLinea(h2, FR3.css + cssPc2(B3) + cssZf(B3) + cssT2);
+  var semT = (x) => `<a class="zm-d" href="#semana-${x.i}"${gancho("fecha", x.desde)}${x.esta ? ` style="background: ${B3.hoja2}; box-shadow: inset 3px 0 0 ${B3.acento}"` : ""}>
+    <span class="zm-1"><span style="display: inline-flex; align-items: center; gap: 8px"><span class="tit">${x.rot}</span>${x.esta ? '<span class="hoy-p">esta</span>' : ""}</span><span><span class="fig zm-v">${x.sinDatos ? "\u2013" : x.total}</span> <span class="sm sec">${x.sinDatos ? "sin conteo" : x.pasada ? "atendidas" : "esperadas"}</span></span></span>
+    ${x.sinDatos ? "" : barraSem(x, B3)}
+    <span class="zm-2"><span class="${x.conNormal && x.total < x.normal * 0.9 ? "t-mal neg" : ""}">${x.conNormal ? contra(x.total, x.normal)[0].toUpperCase() + contra(x.total, x.normal).slice(1) : ""}</span><span>${x.reservadas} con reservaci\xF3n</span></span>
+    ${x.nota || x.ojo ? `<span class="zm-2">${x.nota ? `<span class="sec">${x.nota}</span>` : "<span></span>"}${x.ojo ? `<span class="t-mal neg">${x.ojo}</span>` : ""}</span>` : ""}
+  </a>`;
+  var tot2 = comoReservan.reduce((a, x) => a + x[1], 0);
+  var barrasT = (filas4, pct2) => `<div>${filas4.map(([e, v], i) => `<div class="bh-f"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${pct2(v)}%</span></div><span class="bh-b" style="width: ${pct2(v)}%"></span></div>`).join("")}</div>`;
+  var perM2 = `<div class="m-per"><button class="m-per-b" type="button" aria-label="Mes anterior">${IC.izq(22)}</button><h1 class="m-titulo-t bodoni" style="text-align: center">${tituloMes}</h1><button class="m-per-b" type="button" aria-label="Mes siguiente">${IC.der(22)}</button></div>`;
+  var filasTel = [contraNormalMes && [contraNormalMes[3], contraNormalMes[1], contraNormalMes[4]], contraAnioMes].filter(Boolean);
+  var bandaTel = `<section class="m-banda" aria-label="El mes y el a\xF1o">
+  <div>
+    <div class="m-clima">${IC2.calendario(17)}<span>${lineaMes}</span></div>
+    ${perM2}
+  </div>
+  <div class="m-heroe">
+    <div class="m-heroe-n cif">${H.n}</div>
+    <div><div class="m-heroe-t">${H.t}</div><p class="m-heroe-s">${H.s}</p></div>
+  </div>
+  ${filasTel.length ? `<div>
+    ${filasTel.map(([e, v, u], i) => `<div class="m-fila"${i === filasTel.length - 1 ? ' style="padding-bottom: 0"' : ""}><span>${e}</span><span class="m-fila-v cif tab">${v} <span class="m-fila-u">${u}</span></span></div>`).join("\n    ")}
+  </div>` : ""}
+  <div>
+    <div class="m-sub">${anioTitulo}</div>
+    ${anioSvg({ w: 358, h: 150, ancho0: 15, rot: () => "" }).replace(/>(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)</g, (_, e) => `>${e[0].toUpperCase()}<`)}
+    <div class="ley" style="margin-top: 8px"><span class="ley-i"><span class="sw" style="background: ${C.papel}"></span>Atendidas</span>${anioConFalta ? '<span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.42)"></span>Lo que falta, estimaci\xF3n</span>' : ""}${anioRef ? `<span class="ley-i"><span class="sw" style="background: ${C.tinta}; height: 3px; width: 14px; border-radius: 2px; box-shadow: 0 0 0 1.5px ${C.papel}"></span>${anioRef}</span>` : ""}</div>
+  </div>
+</section>`;
+  var cuerpoTel2 = `<div class="pg tel"><main>
+  <section class="p-lista" aria-label="El mes, semana por semana, y lo que viene">
+    <div class="zm-sec"><h2 class="dsp zm-h">${tituloSemanasMes}</h2>${DICE2.semanas ? `<span class="sec">${DICE2.semanas}</span>` : ""}<div style="padding: 6px 0 8px">${leyendaSem(B3)}</div></div>
+    ${semanas2.map(semT).join("\n")}
+    ${verVieneMes ? `<div class="zm-sec" style="border-top: 1px solid ${B3.raya}"><h2 class="dsp zm-h">Lo que viene</h2>${DICE2.viene ? `<span class="sec">${DICE2.viene}</span>` : ""}</div>
+    <div class="zm-blk">${loQueViene(5)}</div>` : ""}
+    ${verDiasMes ? `<div class="zm-sec" style="border-top: 1px solid ${B3.raya}"><h2 class="dsp zm-h">Qu\xE9 d\xEDas cargan el mes</h2>${DICE2.dias ? `<span class="sec">${DICE2.dias}</span>` : ""}</div>
+    <div class="zm-blk">${dias(B3)}</div>` : ""}
+    ${comoReservan.length ? `<div class="zm-sec" style="border-top: 1px solid ${B3.raya}"><h2 class="dsp zm-h">C\xF3mo llegan</h2><span class="sm mut">${ventanaLlegan}</span></div>
+    <div class="zm-blk">${barrasT(comoReservan, (v) => Math.round(v / tot2 * 100))}</div>` : ""}
+    ${anticipacion.length ? `<div class="zm-sec" style="border-top: 1px solid ${B3.raya}"><h2 class="dsp zm-h">Con cu\xE1nta anticipaci\xF3n</h2><span class="sm mut">${ventanaAnticipacion}</span></div>
+    <div class="zm-blk">${barrasT(anticipacion, (v) => v)}</div>` : ""}
+    <div class="pie" style="border-top: 1px solid ${B3.raya}">${[hayNormal2 ? `Una semana normal: ${normalEs}.` : "", ...anioNotas].filter(Boolean).map((t) => `<span>${t}</span>`).join("")}</div>
+  </section>
+</main></div>`;
+  var cssPag2 = css5 + `
+.m-per { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 2px -10px 0; }
+.m-per-b { flex: none; width: 44px; height: 44px; border: 0; background: transparent; color: ${C.papel}; display: grid; place-items: center; border-radius: 12px; }
+`;
+  var paginas3 = {
+    "Hibrido-reservas-meses-2": elMes && { css: css7, html: `<div class="pg">
+${barra("reservas")}
+
+${bandaPc}
+
+${cuerpoPc}
+</div>`, meta: { archivo: "Hibrido-reservas-meses-2", titulo: "Reservas, h\xEDbrido: meses, versi\xF3n consolidada", w: 1440, pagina: true } },
+    "Hibrido-tel-meses-2": elMes && { css: cssPag2, html: `<div class="pg movil">
+${linT(barraTel(B3, ["D\xEDa", "Semana", "Meses"], "Meses", "Qu\xE9 d\xEDas ver"))}
+${bandaTel}
+${linT(cuerpoTel2)}
+${linT(navTel("reservas"))}
+</div>`, meta: { archivo: "Hibrido-tel-meses-2", titulo: "Reservas en tel\xE9fono, h\xEDbrido: meses, versi\xF3n consolidada", w: 390 } }
   };
 
   // kit/src/mz-partes.mjs
@@ -3612,11 +4011,11 @@ ${lin(navTel("reservas"))}
     const rs = vinieron.filter((r) => r.tipo === x.k);
     return { ...x, n: rs.length, p: personas4(rs) };
   }) : porTipo;
-  var dias = SEMANA.map((d) => {
+  var dias2 = SEMANA.map((d) => {
     const p = fecha(d.fecha), sel = d.fecha === DIA;
     return { rotulo: d.fecha === HOY ? `Hoy ${p.d}` : `${SEM_C[p.w]} ${p.d}`, sel, n: sel ? PASADO ? VINIERON ? VINIERON.conReserva : vinieron.length ? personas4(vinieron) : personas4(vivas1) : hoy2.reservadas : d.res || 0 };
   });
-  var maxDia4 = Math.max(1, ...dias.map((d) => d.n));
+  var maxDia4 = Math.max(1, ...dias2.map((d) => d.n));
   var climaLinea = !CLIMA ? "" : MODO === "adelante" ? `Pron\xF3stico: ${CLIMA.grados}\xB0 y ${CLIMA.cielo}${CLIMA.lluvia >= 30 ? `, ${CLIMA.lluvia}% de probabilidad de lluvia` : ""}.` : `${CLIMA.grados}\xB0 y ${CLIMA.cielo}.`;
   var manana = Date.parse(`${DIA}T12:00:00Z`) - Date.parse(`${HOY}T12:00:00Z`) === 864e5;
   var cerrado = CERRADO ? `Hoy no hay servicio. Abrimos ${manana ? `ma\xF1ana, ${diaNombre}` : `el ${diaNombre}`}.` : "";
@@ -3644,8 +4043,8 @@ ${lin(navTel("reservas"))}
     ["Mesas de 6 o m\xE1s", grandes.length || "\u2013", grandes.length ? `${grandes.length > 1 ? "la mayor " : ""}de ${mayor.personas} personas, a las ${mayor.hora}` : "ninguna"]
   ];
   var binsDia = PASADO ? bins.map((b) => {
-    const rs = todas1.filter((r) => r.t >= b.a && r.t < b.a + 30), res = personas4(rs.filter((r) => r.aqui)), falta = personas4(rs.filter((r) => !r.aqui)), tot2 = res + falta + b.walk;
-    return { ...b, res, falta, rotulo: tot2 >= 10 ? tot2 : "" };
+    const rs = todas1.filter((r) => r.t >= b.a && r.t < b.a + 30), res = personas4(rs.filter((r) => r.aqui)), falta = personas4(rs.filter((r) => !r.aqui)), tot3 = res + falta + b.walk;
+    return { ...b, res, falta, rotulo: tot3 >= 10 ? tot3 : "" };
   }) : bins;
   var tituloPulso = PASADO ? "Llegadas cada media hora" : "Reservaciones cada media hora";
   var leyenda2 = [...PASADO ? [[`background: ${C.papel}`, "Lleg\xF3 con reservaci\xF3n"], ["background: rgba(241,236,223,.42)", "Lleg\xF3 sin reservaci\xF3n"], [`border: 1.5px solid ${C.papel}`, "Reserv\xF3, sin llegada registrada"]] : [[`border: 1.5px solid ${C.papel}`, "Reserv\xF3"]], ...hayNormal ? [["background: rgba(241,236,223,.14)", unDiaNormal]] : []].map(([estilo, t]) => `<span class="ley-i"><span class="sw" style="${estilo}"></span>${t}</span>`).join("");
@@ -3657,7 +4056,7 @@ ${lin(navTel("reservas"))}
 .dz-nada { display: flex; align-items: flex-start; gap: 9px; padding: 4px 0 2px; font-size: 15px; line-height: 1.45; color: ${C.tinta2}; }
 .dz-nada-i { flex: none; display: inline-flex; padding-top: 2px; color: ${C.ok}; }
 `;
-  var bandaPc = `<section class="banda"><div class="banda-in">
+  var bandaPc2 = `<section class="banda"><div class="banda-in">
 ${navR("D\xEDa", "lista")}  <div class="b1">
     <div>${cerrado ? `
       <div class="clima">${IC2.calendario(18)}<span>${cerrado}</span></div>` : ""}
@@ -3666,7 +4065,7 @@ ${navR("D\xEDa", "lista")}  <div class="b1">
     </div>
     <div class="dias" role="group" aria-label="D\xEDas de esta semana">
       <button class="dias-f" type="button" aria-label="Semana anterior">${IC.izq(20)}</button>
-      ${dias.map((d) => `<button class="dia${d.sel ? " dia-on" : ""}" type="button"${d.sel ? ' aria-pressed="true"' : ""}><span class="dia-d">${d.rotulo}</span><span class="dia-n cif tab">${d.n}</span><span class="dia-b"><span class="dia-bi" style="width: ${Math.round(d.n / maxDia4 * 100)}%"></span></span></button>`).join("\n      ")}
+      ${dias2.map((d) => `<button class="dia${d.sel ? " dia-on" : ""}" type="button"${d.sel ? ' aria-pressed="true"' : ""}><span class="dia-d">${d.rotulo}</span><span class="dia-n cif tab">${d.n}</span><span class="dia-b"><span class="dia-bi" style="width: ${Math.round(d.n / maxDia4 * 100)}%"></span></span></button>`).join("\n      ")}
       <button class="dias-f" type="button" aria-label="Semana siguiente">${IC.der(20)}</button>
     </div>
   </div>
@@ -3725,10 +4124,10 @@ ${filas2(todas1)}
     <nav class="hb-pt" aria-label="Qu\xE9 muestra el panel">${elegida ? `<a class="tab-a tab-on" href="#reservacion" aria-current="true">Reservaci\xF3n</a><a class="tab-a" href="#porresolver">Por resolver${urgentes.length ? `<span class="hb-n tab">${urgentes.length}</span>` : ""}</a>` : '<a class="tab-a" href="#reservacion">Reservaci\xF3n</a><a class="tab-a tab-on" href="#porresolver" aria-current="true">Por resolver</a>'}</nav>
     ${elegida ? hoja : `<div class="dz-nada"><span class="dz-nada-i">${IC.palomita(18)}</span><span>Nada por resolver hoy ni el resto de la semana.</span></div>`}
   </aside>`;
-  var paginaPc = (banda2, sec) => `<div class="pg">
+  var paginaPc = (banda3, sec) => `<div class="pg">
 ${barra("reservas")}
 
-${banda2}
+${banda3}
 
 <main class="cuerpo" style="padding-bottom: 48px">
 <div class="dos" style="gap: 32px 36px">
@@ -3738,14 +4137,14 @@ ${banda2}
 </div>
 </main>
 </div>`;
-  var bandaTel = `<section class="m-banda" aria-label="El d\xEDa">
+  var bandaTel2 = `<section class="m-banda" aria-label="El d\xEDa">
   <div>${cerrado ? `
     <div class="m-clima" style="margin-bottom: 4px">${IC2.calendario(17)}<span>${cerrado}</span></div>` : ""}
     ${climaLinea ? `<div class="m-clima">${IC[climaIc](17)}<span>${climaLinea}</span></div>` : ""}
     <div class="m-titulo"><h1 class="m-titulo-t bodoni">${DiaLargo}</h1><button class="m-titulo-b" type="button" aria-label="Elegir otra fecha">${IC.abajo(22)}</button></div>
   </div>
   <div class="m-dias" role="group" aria-label="D\xEDas de esta semana">
-    ${dias.map((d) => `<button class="m-dia${d.sel ? " m-dia-on" : ""}" type="button"${d.sel ? ' aria-pressed="true"' : ""}><span class="m-dia-d">${d.rotulo}</span><span class="m-dia-n cif tab">${d.n}</span></button>`).join("\n    ")}
+    ${dias2.map((d) => `<button class="m-dia${d.sel ? " m-dia-on" : ""}" type="button"${d.sel ? ' aria-pressed="true"' : ""}><span class="m-dia-d">${d.rotulo}</span><span class="m-dia-n cif tab">${d.n}</span></button>`).join("\n    ")}
   </div>
   <div class="m-heroe">
     <div class="m-heroe-n cif">${cifra}</div>
@@ -3787,18 +4186,18 @@ ${rs.map((r, i) => tarjeta(B, { ...r, urge: null }, { ultima: i === rs.length - 
   </section>
 </main></div>`;
   var estilos = FR.css + cssEst + cssDias;
-  var armar = (banda2, cuerpo2) => `<div class="pg movil">
+  var armar = (banda3, cuerpo2) => `<div class="pg movil">
 ${enLinea(barraTel(B, ["D\xEDa", "Semana", "Meses"], "D\xEDa", "Qu\xE9 d\xEDas ver"), FR.css)}
-${banda2}
+${banda3}
 ${enLinea(cuerpo2, estilos)}
 ${enLinea(navTel("reservas"), FR.css)}
 </div>`;
-  var tel = APROBADA ? null : { css: css5 + cssEst + cssDias, html: armar(DE_HOY ? corta(html5, '<section class="m-banda"') : bandaTel, DE_HOY ? cuerpoHoy : cuerpoOtro) };
-  var pc8 = APROBADA ? null : { css: css2 + cssEst + cssDias, html: paginaPc(DE_HOY ? bandaDia("lista") : bandaPc, DE_HOY ? seccionHoy : seccionOtro) };
+  var tel = APROBADA ? null : { css: css5 + cssEst + cssDias, html: armar(DE_HOY ? corta(html5, '<section class="m-banda"') : bandaTel2, DE_HOY ? cuerpoHoy : cuerpoOtro) };
+  var pc10 = APROBADA ? null : { css: css2 + cssEst + cssDias, html: paginaPc(DE_HOY ? bandaDia("lista") : bandaPc2, DE_HOY ? seccionHoy : seccionOtro) };
   var estado = APROBADA ? null : DE_HOY ? "vacio" : PASADO ? "pasado" : CERRADO ? "cerrado" : "adelante";
 
   // kit/navegador/dia.mjs
-  var hoja3 = (n) => {
+  var hoja4 = (n) => {
     const f = marcos3[n](TEMA.beige, {});
     return '<div class="pg movil">' + enLineaU(f.html, f.css) + "</div>";
   };
@@ -3806,14 +4205,17 @@ ${enLinea(navTel("reservas"), FR.css)}
     "Hibrido-reservas": html2,
     "Hibrido-reservas-mesas": paginas["Hibrido-reservas-mesas"].html,
     "Hibrido-tel-reservas": paginas["Hibrido-tel-reservas"].html,
-    "Hibrido-tel-ficha": hoja3("ficha"),
-    "Hibrido-tel-resumen": hoja3("resumen"),
+    "Hibrido-tel-ficha": hoja4("ficha"),
+    "Hibrido-tel-resumen": hoja4("resumen"),
     // the day page when the day is not a today with bookings (src/mz-dias.mjs); null on such a day, when the two above are the page
-    "Dia-pc": pc8 && pc8.html,
+    "Dia-pc": pc10 && pc10.html,
     "Dia-tel": tel && tel.html,
     // the Semana page, when the data brings its two weeks (SEMANAS); null without them
     "Hibrido-reservas-semana": paginas["Hibrido-reservas-semana"] && paginas["Hibrido-reservas-semana"].html,
-    "Hibrido-tel-semana": paginas2["Hibrido-tel-semana"] && paginas2["Hibrido-tel-semana"].html
+    "Hibrido-tel-semana": paginas2["Hibrido-tel-semana"] && paginas2["Hibrido-tel-semana"].html,
+    // the Meses page, when the data brings its month (MES); null without it
+    "Hibrido-reservas-meses-2": paginas3["Hibrido-reservas-meses-2"] && paginas3["Hibrido-reservas-meses-2"].html,
+    "Hibrido-tel-meses-2": paginas3["Hibrido-tel-meses-2"] && paginas3["Hibrido-tel-meses-2"].html
   };
   var otroDia = estado;
   return __toCommonJS(dia_exports);

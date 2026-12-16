@@ -80,14 +80,19 @@ const CURVA = [0.01, 0.02, 0.04, 0.06, 0.09, 0.11, 0.13, 0.14, 0.12, 0.1, 0.07, 
 /** The week's answer as it would have read at `ahora` on `fecha`: nobody has arrived after that moment, a booking made
  *  later is not there, a no-show is not marked yet, the days after it are ahead. An approximation: when each state was
  *  set is not in the answer, so a booking that ended completed or as a no-show reads "created" or "confirmed" before.
- *  campos: also the five fields the answer is still to gain (mapa-reservas.md, gaps A to E), filled plausibly. */
+ *  campos: also the five fields the answer is still to gain (mapa-reservas.md, gaps A to E), filled plausibly, and the
+ *  two the forecast gained on 15 Dec 2026 (who usually still books; how many days a usual day is averaged over). */
+const TARDIAS = { 3: 7, 4: 8, 5: 7, 6: 22, 0: 32 };
 export function enElMomento(semana, fecha, ahora, { campos = false } = {}) {
   const s = structuredClone(semana), u = campos ? usual() : {}; s.hoy = fecha; s.fresco.reservas = ahora - 6 * MIN; if (campos) s.mesas = MESAS;
   for (const d of s.dias) { d.hoy = d.fecha === fecha; d.pasado = d.fecha < fecha;
-    if (campos && d.abierto) { const total = u[diaSemana(d.fecha)] ?? null; d.normal = { total, ...(d.hoy && total != null ? { medias: CURVA.map((p) => Math.round(p * total)) } : {}) }; if (d.clima) d.clima.atardece = '18:02'; }
+    if (campos && d.abierto) { const total = u[diaSemana(d.fecha)] ?? null; d.normal = { total, muestras: 6, ...(d.hoy && total != null ? { medias: CURVA.map((p) => Math.round(p * total)) } : {}) }; if (d.clima) d.clima.atardece = '18:02'; }
     if (d.pasado) continue;
     const sinRes = d.vinieron ? d.vinieron.sinRest + d.vinieron.sinTours : d.sinReservar ? d.sinReservar.personas : null;
     if (!d.pronostico) d.pronostico = { sinReservar: d.abierto ? sinRes : null, muestras: d.abierto && sinRes != null ? 6 : 0, anio: null };
+    // the people who usually still book for such a day (read on 15 Dec 2026: Wednesday 7, Thursday 8, Friday 7, Saturday
+    // 22, Sunday 32 a few days out); on the day itself only the few who book that same morning
+    if (campos && d.pronostico.sinReservar != null && d.pronostico.porReservar == null) { const por = TARDIAS[diaSemana(d.fecha)] ?? 0; Object.assign(d.pronostico, { porReservar: d.hoy ? Math.round(por / 4) : por, suelenReservar: por + 12 }); }
     d.vinieron = null; const tope = d.hoy ? ahora : -Infinity;
     d.reservas = d.reservas.filter((r) => r.reservada == null || r.reservada <= ahora);
     d.reservas.forEach((r, i) => { for (const k of ['llego', 'sentado', 'salio']) if (r[k] != null && r[k] > tope) r[k] = null;

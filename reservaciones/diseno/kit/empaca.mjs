@@ -31,18 +31,20 @@ console.log(`app/muestra.js: ${roots.length + 2} marcos, ${statSync(`${APP}muest
 // with the sample day (datos-sabado.mjs) is replaced by whatever the caller passes. construir(datos) returns the views.
 // Until every hand-written value of the sample has moved into that file or become a rule (../mapa-reservas.md), only
 // the rows follow the data.
-const DATOS = ['DIA', 'HOY', 'CERRADO', 'VINIERON', 'AHORA', 'RESERVAS', 'WALKINS', 'MESAS', 'CLIMA', 'SEMANA', 'NORMAL', 'LEIDO', 'SELECCION', 'SELECCION_TEL', 'SEMANAS', 'PENDIENTES', 'YO', 'MENSAJES'];
+const DATOS = ['DIA', 'HOY', 'CERRADO', 'VINIERON', 'AHORA', 'RESERVAS', 'WALKINS', 'MESAS', 'CLIMA', 'SEMANA', 'NORMAL', 'LEIDO', 'SELECCION', 'SELECCION_TEL', 'SEMANAS', 'PENDIENTES', 'YO', 'MENSAJES', 'MES'];
 const deFuera = { name: 'datos', setup(b) {
   b.onResolve({ filter: /datos-sabado\.mjs$/ }, () => ({ path: 'datos', namespace: 'pulso-datos' }));
   b.onLoad({ filter: /.*/, namespace: 'pulso-datos' }, () => ({ loader: 'js', contents: `${DATOS.map((k) => `export const ${k} = __DATOS.${k};`).join('\n')}\nexport const ms = (f, hhmm) => Date.parse(f + 'T' + hhmm + ':00-06:00');` })); } };
-const entradaDia = `import { html as pc } from '../src/hibrido-d.mjs'; import { paginas } from '../src/hib.mjs'; import { paginas as PT } from '../src/mz-tel.mjs'; import { tel as otroTel, pc as otroPc, estado as otro } from '../src/mz-dias.mjs';
+const entradaDia = `import { html as pc } from '../src/hibrido-d.mjs'; import { paginas } from '../src/hib.mjs'; import { paginas as PT } from '../src/mz-tel.mjs'; import { paginas as PM } from '../src/mz-mes.mjs'; import { tel as otroTel, pc as otroPc, estado as otro } from '../src/mz-dias.mjs';
 import { marcos as RTEL } from '../u/r-tel.mjs'; import { TEMA } from '../u/base.mjs'; import { enLineaU } from '../src/unido.mjs';
 const hoja = (n) => { const f = RTEL[n](TEMA.beige, {}); return '<div class="pg movil">' + enLineaU(f.html, f.css) + '</div>'; };
 export const vistas = { 'Hibrido-reservas': pc, 'Hibrido-reservas-mesas': paginas['Hibrido-reservas-mesas'].html, 'Hibrido-tel-reservas': paginas['Hibrido-tel-reservas'].html, 'Hibrido-tel-ficha': hoja('ficha'), 'Hibrido-tel-resumen': hoja('resumen'),
   // the day page when the day is not a today with bookings (src/mz-dias.mjs); null on such a day, when the two above are the page
   'Dia-pc': otroPc && otroPc.html, 'Dia-tel': otroTel && otroTel.html,
   // the Semana page, when the data brings its two weeks (SEMANAS); null without them
-  'Hibrido-reservas-semana': paginas['Hibrido-reservas-semana'] && paginas['Hibrido-reservas-semana'].html, 'Hibrido-tel-semana': PT['Hibrido-tel-semana'] && PT['Hibrido-tel-semana'].html };
+  'Hibrido-reservas-semana': paginas['Hibrido-reservas-semana'] && paginas['Hibrido-reservas-semana'].html, 'Hibrido-tel-semana': PT['Hibrido-tel-semana'] && PT['Hibrido-tel-semana'].html,
+  // the Meses page, when the data brings its month (MES); null without it
+  'Hibrido-reservas-meses-2': PM['Hibrido-reservas-meses-2'] && PM['Hibrido-reservas-meses-2'].html, 'Hibrido-tel-meses-2': PM['Hibrido-tel-meses-2'] && PM['Hibrido-tel-meses-2'].html };
 // which of those it is: cerrado, adelante, pasado or vacio; null when the approved page is the one to show
 export const otroDia = otro;`;
 const r = await esbuild.build({ ...comun, stdin: { contents: entradaDia, resolveDir: `${KIT}navegador`, sourcefile: 'dia.mjs', loader: 'js' }, format: 'iife', globalName: '__pulso', write: false, plugins: [unidoNav, deFuera] });

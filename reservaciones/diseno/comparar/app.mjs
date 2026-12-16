@@ -47,7 +47,7 @@ for (const a of cuales) { const m = marcos.find((x) => x.marco === a); if (!m) {
   console.log(`NO ${a} @${m.ancho}: textos ${r.pasa.textos ? 'ok' : 'x'} | cajas ${r.cajas.fuera}/${r.cajas.emparejadas} (ref ${r.cajas.referencia}, vivo ${r.cajas.vivo}) | pixeles ${(r.pixeles.parte * 100).toFixed(3)}% alto ${r.pixeles.altoReferencia}/${r.pixeles.altoVivo}`); }
 console.log(`la app pinta igual que su referencia: ${bien} de ${cuales.length}`);
 // The day page built from data (app/dia.js): fed the sample it must equal its frame, and fed another day it must follow.
-let dia = 0; const DIA = ['Hibrido-reservas', 'Hibrido-reservas-mesas', 'Hibrido-tel-reservas', 'Hibrido-tel-ficha', 'Hibrido-tel-resumen', 'Hibrido-reservas-semana', 'Hibrido-tel-semana'].filter((a) => cuales.includes(a));
+let dia = 0; const DIA = ['Hibrido-reservas', 'Hibrido-reservas-mesas', 'Hibrido-tel-reservas', 'Hibrido-tel-ficha', 'Hibrido-tel-resumen', 'Hibrido-reservas-semana', 'Hibrido-tel-semana', 'Hibrido-reservas-meses-2', 'Hibrido-tel-meses-2'].filter((a) => cuales.includes(a));
 for (const a of DIA) { const m = marcos.find((x) => x.marco === a), r = await comparar({ referencia: `${REF}${a}.html`, vivo: `${base}#/dia/${a}`, ancho: m.ancho });
   if (r.todo) dia++; else console.log(`NO ${a} desde datos: textos ${r.pasa.textos ? 'ok' : 'x'} | cajas ${r.cajas.fuera}/${r.cajas.emparejadas} | pixeles ${(r.pixeles.parte * 100).toFixed(3)}%`); }
 if (DIA.length) { const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs')), nav = await pw.chromium.launch(), pag = await nav.newPage();
@@ -60,16 +60,22 @@ if (DIA.length) { const pw = await import('playwright').catch(() => import('/opt
   console.log(`el día desde datos: ${dia} de ${DIA.length} iguales a su referencia; con otro día ${sigue ? 'sigue los datos (nombre, total y el día en la tira)' : 'NO sigue: ' + JSON.stringify(otro)}`);
   if (dia !== DIA.length || !sigue) bien = -1;
   // The adapter (app/adaptar.js): the sample as /api/semana would answer it must give the very same pages as the sample itself.
-  const { semanaDeMuestra, semanasDeMuestra, AHORA_MS } = await import('./muestra-semana.mjs'); writeFileSync(`${DISENO}app/muestra-semana.json`, JSON.stringify(semanaDeMuestra()));
+  const { semanaDeMuestra, semanasDeMuestra, mesDeMuestra, AHORA_MS } = await import('./muestra-semana.mjs'); writeFileSync(`${DISENO}app/muestra-semana.json`, JSON.stringify(semanaDeMuestra()));
+  writeFileSync(`${DISENO}app/muestra-mes.json`, JSON.stringify(mesDeMuestra()));
   writeFileSync(`${DISENO}app/muestra-semanas.json`, JSON.stringify(semanasDeMuestra()));
   const nav2 = await pw.chromium.launch(), pag2 = await nav2.newPage(); await pag2.goto(base);
-  const ad = await pag2.evaluate(async (ahora) => { const [{ construir }, { adaptar, adaptarSemanas }, muestra, semana, semanas] = await Promise.all([import('./dia.js'), import('./adaptar.js'), fetch('muestra-datos.json').then((r) => r.json()), fetch('muestra-semana.json').then((r) => r.json()), fetch('muestra-semanas.json').then((r) => r.json())]);
-    const SEMANA = ['Hibrido-reservas-semana', 'Hibrido-tel-semana'], a = construir(muestra).vistas, out = {};
+  const ad = await pag2.evaluate(async (ahora) => { const [{ construir }, { adaptar, adaptarSemanas, adaptarMes }, muestra, semana, semanas, mes] = await Promise.all([import('./dia.js'), import('./adaptar.js'), fetch('muestra-datos.json').then((r) => r.json()), fetch('muestra-semana.json').then((r) => r.json()), fetch('muestra-semanas.json').then((r) => r.json()), fetch('muestra-mes.json').then((r) => r.json())]);
+    const SEMANA = ['Hibrido-reservas-semana', 'Hibrido-tel-semana'], MESES = ['Hibrido-reservas-meses-2', 'Hibrido-tel-meses-2'], a = construir(muestra).vistas, out = {};
     // the number on Mensajes is not in the answer yet: it is given here as the sample has it, so the bars can be compared
     const b = construir({ ...adaptar(semana, { ahora, seleccion: muestra.SELECCION, seleccionTel: muestra.SELECCION_TEL }), MENSAJES: muestra.MENSAJES }).vistas;
     // the Semana page: its two weeks as two answers, the day behind it being whatever today is in them
     const c = construir({ ...adaptar(semanas[0], { ahora }), ...adaptarSemanas(semanas, semanas[0]), MENSAJES: muestra.MENSAJES }).vistas;
-    for (const k of Object.keys(a)) { const x = a[k], y = SEMANA.includes(k) ? c[k] : b[k]; if (x === y) continue; if (x == null || y == null) { out[k] = `una de las dos no existe: ${x == null} ${y == null}`; continue; }
+    // the Meses page: its month as the answer of /api/mes. Three things the sample has are not in an answer and are set
+    // back as the sample has them: the year counted on everyone who came (the Worker answers restaurant guests), the
+    // weeks' own notes, and the note typed on a week ahead.
+    const M = adaptarMes(mes).MES; M.anio = muestra.MES.anio; M.notas = muestra.MES.notas; M.ritmo.forEach((x, i) => { if (muestra.MES.ritmo[i].nota) x.nota = muestra.MES.ritmo[i].nota; });
+    const d = construir({ ...adaptar(semanas[0], { ahora }), MES: M, MENSAJES: muestra.MENSAJES }).vistas;
+    for (const k of Object.keys(a)) { const x = a[k], y = MESES.includes(k) ? d[k] : SEMANA.includes(k) ? c[k] : b[k]; if (x === y) continue; if (x == null || y == null) { out[k] = `una de las dos no existe: ${x == null} ${y == null}`; continue; }
       let i = 0; while (x[i] === y[i]) i++; out[k] = `en ${i}: «${x.slice(Math.max(0, i - 60), i + 60)}» frente a «${y.slice(Math.max(0, i - 60), i + 60)}»`; }
     return { vistas: Object.keys(a).filter((k) => a[k] != null).length, distintas: out }; }, AHORA_MS);
   await nav2.close(); const igual = !Object.keys(ad.distintas).length;

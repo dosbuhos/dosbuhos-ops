@@ -1,5 +1,5 @@
-// Turns the answer of GET /api/semana (src/manifiesto.js) into the day's input the page code takes; the kit names and
-// explains each piece in kit/datos-sabado.mjs. Nothing here draws. It renames, puts times on the winery's clock and
+// Turns the answers of GET /api/semana (src/manifiesto.js) and GET /api/mes (src/mes.js) into the input the page code
+// takes; the kit names and explains each piece in kit/datos-sabado.mjs. Nothing here draws. It renames, puts times on the winery's clock and
 // leaves out what the answer does not have, so a missing piece is an absent line on the page, never a made-up one.
 // Fields the answer does not carry yet (diseno/mapa-reservas.md, gaps A to E) are read when present:
 //   reservas[].historial.antes, reservas[].confirmada, dias[].normal { total, medias }, dias[].clima.atardece, mesas.
@@ -29,6 +29,10 @@ const ordenMesa = (m) => { const [, area = m, n = '0'] = /^([A-Z]+)(\d+)$/.exec(
 const mesasDelDia = (reservas, walkins) => [...new Set([...reservas.flatMap((x) => String(x[4] || '').toUpperCase().split(/\s*[+,]\s*/)), ...walkins.map((w) => String(w[2] || '').toUpperCase())].filter(Boolean))]
   .sort((a, b) => { const x = ordenMesa(a), y = ordenMesa(b); return x[0] - y[0] || x[1].localeCompare(y[1]) || x[2] - y[2]; });
 
+/** From a day's forecast: sinRes, the people who usually still come beyond the booked (the usual walk-ins of that weekday
+ *  less the `llegaron` already in, plus the people who usually still book from now on), and tardias, how many of them
+ *  are those late bookings. Nothing when there is no forecast. */
+const porVenir = (p, llegaron = 0) => { if (!p || p.sinReservar == null) return {}; const por = p.porReservar || 0; return { sinRes: Math.max(0, p.sinReservar - llegaron) + por, tardias: por || undefined }; };
 const limpio = (o) => { for (const k of Object.keys(o)) if (o[k] === undefined || o[k] === null || o[k] === '') delete o[k]; return o; };
 
 /**
@@ -59,10 +63,11 @@ export function adaptar(r, { fecha: pedida = r.hoy, ahora = Date.now(), seleccio
   const grados = ahoraC && ahoraC.temp != null ? ahoraC.temp : c && c.max, [, palabra, icono] = cielo((ahoraC && ahoraC.codigo != null ? ahoraC.codigo : c && c.codigo) ?? 3);
   const CLIMA = grados == null ? null : limpio({ grados: Math.round(grados), cielo: palabra, icono, atardece: c.atardece, lluvia: c.lluvia });
   // The week's days. The day on screen takes its booked people from its own bookings. A day already served: who came with
-  // a booking when Parrot counted, and the people who came without one. From today on: the usual walk-ins still expected.
+  // a booking when Parrot counted, and the people who came without one. From today on: who usually still comes beyond the
+  // booked, the usual walk-ins plus the people who usually still book for such a day (tardias: how many are those).
   const SEMANA = dias.filter((d) => d.abierto || d.fecha === fecha).map((d) => limpio({ fecha: d.fecha, res: d.fecha === fecha ? undefined : d.fecha < hoy && d.vinieron ? d.vinieron.conReserva : d.totales.personas,
     walk: d.fecha < hoy ? (d.vinieron ? d.vinieron.sinRest + d.vinieron.sinTours : (d.sinReservar && d.sinReservar.personas) || 0) : 0,
-    normal: d.normal && d.normal.total, sinRes: d.fecha >= hoy && d.pronostico ? d.pronostico.sinReservar : undefined, muestras: d.fecha >= hoy && d.pronostico ? d.pronostico.muestras : undefined }));
+    normal: d.normal && d.normal.total, ...(d.fecha >= hoy ? porVenir(d.pronostico) : {}), muestras: d.fecha >= hoy && d.pronostico ? d.pronostico.muestras : undefined }));
   for (const d of SEMANA) if (d.walk === undefined) d.walk = 0;
   return { DIA: fecha, HOY: hoy, CERRADO: !!abre && abre.fecha === fecha, VINIERON: v && fecha < hoy ? { total: v.total, conReserva: v.conReserva, sinRest: v.sinRest, sinTours: v.sinTours } : null, AHORA, RESERVAS, WALKINS, MESAS: r.mesas || mesasDelDia(RESERVAS, WALKINS), CLIMA, SEMANA, NORMAL: (dia.normal && dia.normal.medias) || [],
     LEIDO: r.fresco && r.fresco.reservas ? Math.max(0, Math.round((ahora - r.fresco.reservas) / 60000)) : null, SELECCION: seleccion, ...(seleccionTel ? { SELECCION_TEL: seleccionTel } : {}),
@@ -91,16 +96,16 @@ const GRUPO = 6;                                                 // a party the 
 export function adaptarSemanas(semanas, actual = semanas[0]) {
   const hoy = actual.hoy, manana = masDias(hoy, 1), conServicio = (x) => x.abierto || (x.reservas || []).length > 0;
   const unDia = (d) => { const c = d.clima, v = vivasDe(d), [, palabra, icono] = cielo((c && c.codigo) ?? 3);
-    const base = { fecha: d.fecha, clima: c && c.max != null ? [icono, Math.round(c.max), palabra] : undefined, normal: d.normal && d.normal.total > 0 ? d.normal.total : undefined };
+    const base = { fecha: d.fecha, clima: c && c.max != null ? [icono, Math.round(c.max), palabra] : undefined, normal: d.normal && d.normal.total > 0 ? d.normal.total : undefined, normalN: (d.normal && d.normal.muestras) || undefined };
     if (d.fecha < hoy) { const p = d.vinieron;                  // a day already served: who came, by Parrot's count when there is one
       return limpio({ ...base, ...(p ? { res: p.conReserva, walk: p.sinRest + p.sinTours } : { res: d.totales.personas, walk: (d.sinReservar && d.sinReservar.personas) || 0, sinConteo: true }), noLlegaron: d.totales.noLlegaron || undefined }); }
-    const usual = d.pronostico && d.pronostico.sinReservar != null ? d.pronostico.sinReservar : 0, pend = porConfirmar(d);
+    const pend = porConfirmar(d);
     const grupos = pend.filter((x) => (x.personas || 0) >= GRUPO && x.huesped && !conTel(x.huesped)).map((x) => x.personas);
     // red on the row: today and tomorrow, the bookings still to confirm; further ahead, the groups nobody can call
     const avisa = { sinConf: d.fecha <= manana && pend.length ? pend.length : undefined, grupos: d.fecha > manana && grupos.length ? grupos : undefined, grandes: v.filter((x) => (x.personas || 0) >= GRUPO).length || undefined };
     if (d.fecha === hoy) { const walk = (d.sinReservar && d.sinReservar.personas) || 0;
-      return limpio({ ...base, res: gente(v.filter(llegoYa)), walk, falta: gente(v.filter((x) => !llegoYa(x))), sinRes: Math.max(0, usual - walk), ...avisa }); }
-    return limpio({ ...base, falta: gente(v), sinRes: usual, ...avisa }); };
+      return limpio({ ...base, res: gente(v.filter(llegoYa)), walk, falta: gente(v.filter((x) => !llegoYa(x))), sinRes: 0, ...porVenir(d.pronostico, walk), ...avisa }); }
+    return limpio({ ...base, falta: gente(v), sinRes: 0, ...porVenir(d.pronostico), ...avisa }); };
   const SEMANAS = semanas.map((r) => (r.dias || []).filter(conServicio).map(unDia));
   // what waits on other days, from the week that has today
   const dias = actual.dias || [], dm = dias.find((d) => d.fecha === manana) || semanas.flatMap((r) => r.dias || []).find((d) => d.fecha === manana);
@@ -111,3 +116,34 @@ export function adaptarSemanas(semanas, actual = semanas[0]) {
   return { SEMANAS, PENDIENTES: limpio({ manana: filas.length ? { fecha: manana, filas } : undefined, grupos: grupos.length ? grupos : undefined, abiertas: sinCerrar.length ? { n: sinCerrar.length, fecha: sinCerrar[0] } : undefined }) };
 }
 
+
+/** The answer of GET /api/mes (src/mes.js) as the month the Meses page draws (MES in kit/datos-sabado.mjs). Counts of
+ *  people and bookings only. A day ahead is what is booked and who usually still comes beyond that (who usually still
+ *  books for such a day and who usually walks in); today is who is here already and what is still expected of it. */
+export function adaptarMes(r) {
+  const hoy = r.hoy, dias = r.dias || [], dw = (f) => new Date(`${f}T12:00:00Z`).getUTCDay(), suma = (xs, k) => xs.reduce((a, x) => a + (x[k] || 0), 0);
+  const unDia = (d) => { const base = { fecha: d.fecha, normal: d.normal && d.normal.total > 0 ? d.normal.total : undefined, normalN: (d.normal && d.normal.muestras) || undefined };
+    // a day already served: who came by Parrot's count; with no count, the bookings alone, and the page says so
+    if (d.fecha < hoy) return limpio({ ...base, ...(d.vinieron ? { res: d.vinieron.conReserva, walk: d.vinieron.sinReserva } : { res: d.reservadas || 0, sinConteo: true }), noLlegaron: d.noLlegaron || undefined });
+    // today: who is here already by Parrot's count so far, then the booked still to arrive and the rest of the usual walk-ins
+    const v = d.fecha === hoy ? d.vinieron : null, res = v ? v.conReserva || 0 : 0, walk = v ? v.sinReserva || 0 : 0;
+    return limpio({ ...base, res: res || undefined, walk: walk || undefined, falta: Math.max(0, (d.reservadas || 0) - res), sinRes: 0, ...porVenir(d, walk),
+      sinConf: d.fecha === hoy && d.sinConfirmar ? d.sinConfirmar : undefined, grupos: d.grupos && d.grupos.length ? d.grupos : undefined }); };
+  // whole weeks, Monday to Sunday, each with its days of service
+  const semanas = []; for (let i = 0; i < dias.length; i += 7) semanas.push(dias.slice(i, i + 7).filter((d) => d.abierto).map(unDia));
+  const servidos = dias.filter((d) => d.fecha.slice(0, 7) === r.mes && d.fecha < hoy);
+  // the weekdays with service (most of their days in the answer are open): a week ahead is named by its first and last
+  // day of service, as the weeks of the month are, and a weekday with no service has no row among the hours
+  const abre = new Set(); for (let w = 0; w < 7; w++) { const xs = dias.filter((d) => dw(d.fecha) === w); if (xs.length && xs.filter((d) => d.abierto).length * 2 >= xs.length) abre.add(w); }
+  const deServicio = (a, b) => { const fs = []; for (let f = a; f <= b; f = masDias(f, 1)) if (abre.has(dw(f))) fs.push(f); return fs.length ? [fs[0], fs[fs.length - 1]] : [a, b]; };
+  const H = r.horas || {}, hd = (H.dias || []).filter((x) => abre.has(x.dia) && x.personas && x.personas.length), entre = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000) + 1;
+  const C = r.comoLlegan, A = r.anticipacion;
+  return { MES: limpio({ mes: r.mes, semanas: semanas.filter((w) => w.length),
+    reservas: { total: suma(servidos, 'reservas') + suma(servidos, 'noLlegaron'), noLlegaron: suma(servidos, 'noLlegaron'), canceladas: suma(servidos, 'canceladas') },
+    anio: { base: 'restaurante', meses: (r.anio || []).map((x) => [x.mes, x.personas ?? null, x.antes ?? null]) },
+    contraAnio: r.contraAnio ? { este: r.contraAnio.este, antes: r.contraAnio.antes } : undefined,
+    ritmo: (r.ritmo || []).map((x) => { const [a, b] = deServicio(x.desde, x.hasta); return limpio({ desde: a, hasta: b, res: x.reservadas || 0, antes: x.antes, usual: x.usual }); }),
+    llegadas: hd.length ? { semanas: Math.max(...hd.map((x) => x.muestras || 0)), horas: hd[0].personas.map((_, i) => (H.desde || 0) + i), dias: hd.map((x) => [x.dia, x.personas]) } : undefined,
+    comoLlegan: C ? { dias: entre(C.desde, C.hasta), sinReserva: C.sinReserva || 0, enLinea: C.enLinea || 0, telefono: C.telefono || 0 } : undefined,
+    anticipacion: A ? { dias: entre(A.desde, A.hasta), mismo: A.mismo || 0, de1a3: A.de1a3 || 0, de4a14: A.de4a14 || 0, mas14: A.mas14 || 0 } : undefined }) };
+}

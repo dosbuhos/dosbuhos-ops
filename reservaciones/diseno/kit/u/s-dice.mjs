@@ -10,6 +10,12 @@ const May = (t) => t[0].toUpperCase() + t.slice(1);
 export const tituloSemanas = semanas.length ? May(rangoDe(semanas[0].dias[0].fecha, semanas[semanas.length - 1].dias.slice(-1)[0].fecha)) : '';
 /** The people the longest bar has to hold: 100, or the busiest day rounded up to the next 20. */
 export const escalaSemanas = Math.max(100, Math.ceil(Math.max(0, ...semanas.flatMap((s) => s.dias.flatMap((x) => [x.total, x.normal || 0]))) / 20) * 20);
+/** Whether the estimate of a day ahead counts the people who usually book late (the footnote says what it is made of). */
+export const hayTardias = semanas.some((s) => s.dias.some((x) => x.tardias > 0));
+// how many of each weekday a usual day is averaged over, while that is fewer than the three months it is meant to cover
+const normalN = Math.max(0, ...semanas.flatMap((s) => s.dias.map((x) => x.normalN || 0))), NUM = ['', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce'];
+/** "en los últimos tres meses", or "en las últimas seis semanas" while there are no more. */
+export const normalEnSemanas = normalN > 1 && normalN < 13 ? `en las últimas ${NUM[normalN]} semanas` : 'en los últimos tres meses';
 /** Whether any day has a usual day to be measured against (the legend names it only then). */
 export const hayNormalSemanas = semanas.some((s) => s.dias.some((x) => x.normal > 0));
 /** "18% más que un día normal (34)", "igual que un día normal (34)"; nothing for a day with no usual day. */

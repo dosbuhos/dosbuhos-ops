@@ -4,7 +4,8 @@
 import { IC, esc, cssBase, cssCromo, barraPc, subPc, tipo, delta, sobreDe } from './base.mjs';
 import { cssR, cssRpc, comoVa, leyendaPulso, elPulso, fila, cabFilas, ficha, breve, mesasHora, leyendaMesas, urgentes, tranquilas, enMesa, atendidas, vivas, hoy, LIBRES } from './r-partes.mjs';
 import { de, elegida, avance, ocupadas, semanas, pendientesDias, abiertasDias, nPendientesDias, mes, mesTotales, ritmo, llegadas, comoReservan, anticipacion } from './r-datos.mjs';
-import { escalaSemanas, hayNormalSemanas, contraNormal, diceDia, encabezado, conEstimacion, abiertasTxt, abiertasBoton } from './s-dice.mjs';
+import { diceHorasMes, horasPie, ventanaLlegan, ventanaAnticipacion, reservasMesTxt } from './m-dice.mjs';
+import { escalaSemanas, hayNormalSemanas, hayTardias, normalEnSemanas, contraNormal, diceDia, encabezado, conEstimacion, abiertasTxt, abiertasBoton } from './s-dice.mjs';
 import { normalSon, lista, esperadasResumen } from '../src/dice.mjs';
 import { dura, gancho } from '../src/dia.mjs';
 import { MESAS } from '../datos-sabado.mjs';
@@ -137,14 +138,14 @@ function celda(T, x) {
     </a>`;
 }
 function calorLlegadas(T) {
-  const max = Math.max(...llegadas.dias.flatMap((d) => d[1]));
+  const max = Math.max(0, ...llegadas.dias.flatMap((d) => d[1])), pico = llegadas.dias.find((d) => d[1].includes(max)) || ['', []];
   const tono = (v) => { if (!v) return ['', T.tinta3]; const p = Math.min(4, Math.ceil((v / max) * 5) - 1); return [T.s[p], sobreDe(T, T.s[p])]; };
-  return `<div class="desl"><div class="hm" style="grid-template-columns: 78px repeat(9, minmax(0, 1fr)); min-width: 520px" role="img" aria-label="Personas que llegan por hora en un día usual. El pico: sábado a las 14:00, ${max} personas">
+  return `<div class="desl"><div class="hm" style="grid-template-columns: 78px repeat(${llegadas.horas.length}, minmax(0, 1fr)); min-width: 520px" role="img" aria-label="Personas que llegan por hora en un día usual. El pico: ${pico[0].toLowerCase()} a las ${llegadas.horas[pico[1].indexOf(max)]}:00, ${max} personas">
     <span></span>${llegadas.horas.map((h) => `<span class="hm-h tab">${h}:00</span>`).join('')}
     ${llegadas.dias.map(([d, vs]) => `<span class="hm-d">${d}</span>${vs.map((v) => { const [f, c] = tono(v); return `<span class="hm-c tab${f ? '' : ' hm-0'}" style="${f ? `background: ${f}; ` : ''}color: ${c}">${v || ''}</span>`; }).join('')}`).join('\n    ')}
   </div></div>`;
 }
-const barras = (filas, total, sufijo, colores = []) => `<div>${filas.map(([e, v], i) => `<div class="bh-f"${i ? '' : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${sufijo ? `${v}%` : `${Math.round((v / total) * 100)}%`}</span></div><span class="bh-b" style="width: ${((v / Math.max(...filas.map((f) => f[1]))) * 100).toFixed(1)}%${colores[i] ? `; background: ${colores[i]}` : ''}"></span></div>`).join('')}</div>`;
+const barras = (filas, total, sufijo, colores = []) => `<div>${filas.map(([e, v], i) => `<div class="bh-f"${i ? '' : ' style="border-top: 0; padding-top: 0"'}><div class="bh-1"><span>${e}</span><span class="neg tab">${sufijo ? `${v}%` : `${Math.round((v / total) * 100)}%`}</span></div><span class="bh-b" style="width: ${((v / Math.max(1, ...filas.map((f) => f[1]))) * 100).toFixed(1)}%${colores[i] ? `; background: ${colores[i]}` : ''}"></span></div>`).join('')}</div>`;
 
 export const marcos = {
   hoy: (T, { quien = elegida ? elegida.nombre : '' } = {}) => ({ titulo: 'Reservas, hoy (lista y ficha)', w: 1366, pagina: true, css: cssPc(T), html: `<div class="pg">
@@ -233,7 +234,7 @@ ${subPc(VISTAS, 'Semana', acciones(false))}
     ${s.dias.map((x, i) => dia(T, x, i)).join('\n    ')}
     </div></div>
   </section>`).join('\n  ')}
-  <p class="sm mut" style="padding: 0 4px">Cerrado lunes y martes. Sin reservar: lo que suele llegar sin reservación ese día de la semana (promedio de los últimos seis).${hayNormalSemanas ? ' Un día normal: el promedio de ese día de la semana en los últimos tres meses.' : ''}</p>
+  <p class="sm mut" style="padding: 0 4px">Cerrado lunes y martes. ${hayTardias ? 'Sin reservar: quienes suelen reservar todavía para ese día y quienes suelen llegar sin reservación (promedio de los últimos seis de ese día de la semana).' : 'Sin reservar: lo que suele llegar sin reservación ese día de la semana (promedio de los últimos seis).'}${hayNormalSemanas ? ` Un día normal: el promedio de ese día de la semana ${normalEnSemanas}.` : ''}</p>
   </div>
   <aside class="d-insp" aria-label="Por resolver en otros días">
     <div class="d-insp-c"><span class="eti">Por resolver en otros días</span><span class="sm mut tab" style="padding-right: 8px">${nPendientesDias}</span></div>
@@ -284,22 +285,22 @@ ${subPc(VISTAS, 'Meses', acciones(false))}
       <div class="ley"><span class="ley-i"><span class="sw" style="background: ${T.datoF}; box-shadow: inset 0 0 0 1.5px ${T.dato}"></span>Personas reservadas hoy</span><span class="ley-i"><span style="width: 0; height: 14px; border-left: 2px solid ${T.tinta}; display: block; margin: 0 4px"></span>Hace un año, a estas alturas</span></div>
     </div>
   </aside>
-  <section class="d-main m3" style="flex: 1 1 100%" aria-label="Cómo llega la gente">
-    <div class="m3-c" style="flex: 6 1 520px">
-      <div><h2 class="tit">A qué hora llegan</h2><p class="mod-p" style="margin-top: 4px; color: ${T.tinta2}">A las 11:00 llega la cuarta parte de la gente que llega a las 14:00, y a las 12:00, la mitad. Ahí cabe una promoción de mediodía.</p></div>
+  ${llegadas.dias.length || comoReservan.length || anticipacion.length ? `<section class="d-main m3" style="flex: 1 1 100%" aria-label="Cómo llega la gente">
+    ${llegadas.dias.length ? `<div class="m3-c" style="flex: 6 1 520px">
+      <div><h2 class="tit">A qué hora llegan</h2>${diceHorasMes ? `<p class="mod-p" style="margin-top: 4px; color: ${T.tinta2}">${diceHorasMes}</p>` : ''}</div>
       ${calorLlegadas(T)}
-      <p class="sm mut">Personas que llegan en esa hora en un día usual. Promedio de las últimas ocho semanas, con y sin reservación.</p>
-    </div>
-    <div class="m3-c m3-l" style="flex: 3 1 280px">
-      <div><h2 class="tit">Cómo llegan</h2><p class="sm mut" style="margin-top: 2px">Personas, últimos 90 días</p></div>
+      <p class="sm mut">${horasPie}</p>
+    </div>` : ''}
+    ${comoReservan.length ? `<div class="m3-c m3-l" style="flex: 3 1 280px">
+      <div><h2 class="tit">Cómo llegan</h2><p class="sm mut" style="margin-top: 2px">${ventanaLlegan}</p></div>
       ${barras(comoReservan, tot, false, [T.d[2]])}
-    </div>
-    <div class="m3-c m3-l" style="flex: 3 1 280px">
-      <div><h2 class="tit">Con cuánta anticipación</h2><p class="sm mut" style="margin-top: 2px">Reservaciones, últimos 90 días</p></div>
+    </div>` : ''}
+    ${anticipacion.length ? `<div class="m3-c m3-l" style="flex: 3 1 280px">
+      <div><h2 class="tit">Con cuánta anticipación</h2><p class="sm mut" style="margin-top: 2px">${ventanaAnticipacion}</p></div>
       ${barras(anticipacion, 100, true)}
-      <p class="sm sec" style="padding-top: 8px; border-top: 1px solid ${T.raya}">Este mes no llegaron 11 de 118 reservaciones (9%) y se cancelaron 19.</p>
-    </div>
-  </section>
+      ${reservasMesTxt ? `<p class="sm sec" style="padding-top: 8px; border-top: 1px solid ${T.raya}">${reservasMesTxt}</p>` : ''}
+    </div>` : ''}
+  </section>` : ''}
 </div>
 </div>` }; },
 };

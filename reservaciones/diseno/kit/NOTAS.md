@@ -503,3 +503,29 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   take a month with no count. Other months than the current one need their own wording (served month, month ahead).
   Live differences to say on the page: the chart is restaurant guests ("Personas en el restaurante, doce meses"), the
   comparison with last year is to date ("Diciembre de 2025, a estas alturas"), and no "hace un año" in Lo que viene.
+- (16 Dec, later) MESES, STEP 2: THE PAGE ON LIVE DATA, AND THE FORECAST. Done in the kit, the adapter and the shell;
+  see diseno/README.md ("The Meses page") and mapa-reservas.md ("Meses (16 Dec 2026): live", "The forecast counts the
+  people who book late") for what the page shows and says.
+  Kit: MES in datos-sabado.mjs (the sample month as facts; notas for the two week notes the frame has that the rule
+  would not say: '' for 9–13 Dec, whose rule is "Día de la Virgen", and 'Fin de año' where the rule says "Año Nuevo");
+  u/r-datos.mjs elMes (weeks with a day of the month, totals, weekdays, year, weeks ahead; a served day with no count
+  adds nothing and is compared with nothing); u/m-dice.mjs (every sentence, for a month in course, over, not begun,
+  with no count); src/mz-mes.mjs and the three lower panels of u/r-pc.mjs turned into rules; gancho('fecha') on a
+  week's row; MES in empaca's DATOS and two more views. The old typed mes/mesTotales/ritmo in r-datos stay for the
+  superseded frames (never served). The phone's year chart prints no figure over its columns: the mock-up's code meant
+  to (lowest, highest, this month) but its rot() was overridden by the spread, and the approved frame has none.
+  WHAT REAL DATA SHOWED (all fixed before going live): (1) the week that has today was not "esta" on a Monday or
+  Tuesday (it asked for a day of service being today); (2) the weeks ahead read 30% under a usual week because bookings
+  made later were not expected: the Worker's forecast gained porReservar (commit 05037e2) and the three adapters fold it
+  into sinRes with tardias; (3) "a year ago" by calendar days set 10 counted days against 9 (7 Dec 2025 has orders
+  and no guest count): /api/mes pairs each day with the same weekday 52 weeks before (contraAnio); (4) a week row
+  with no day of the month (30 Nov to 6 Dec in November); (5) "el promedio de los últimos tres meses" while there
+  are six weeks of counts; (6) "se cambió el punto de venta" typed as the reason of any month with no count: dropped;
+  (7) "Van 0."; (8) a month in course among the twelve of a month ahead looked like a collapse: a note says it.
+  Checks: verifica 32 of 32; the 8 Dia previews = ref; UNIDO 40 of 40 (pulso.css 292,509 bytes, unchanged); app.mjs 40
+  of 40, "el día desde datos: 9 de 9", the adapter "las 9 vistas salen idénticas" (the month as an answer of /api/mes
+  with the sample's year, notes and typed week note set back); flujo.mjs 90 of 90; reales.mjs 625 pages / VER 900
+  screens; semanas-reales 192 views / VER 288 screens; meses-reales 19 cases / VER 114 screens; otros-dias-reales 45
+  days / 180 screens; prueba OK; npm test 100; dry run 261.38 KiB. All with 0 findings.
+  NEXT TIME A SCREEN GOES ON LIVE DATA: read the live answer first and print what the page SAYS with it (DICE=1 in
+  meses-reales.mjs) before trusting the frame's sentences; the sample's sentences were written for the sample's numbers.

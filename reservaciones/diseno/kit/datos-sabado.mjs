@@ -83,6 +83,34 @@ export const PENDIENTES = {
   grupos: [{ id: '2110480021', fecha: '2026-12-25', nombre: 'Grupo Ficticio', personas: 10 }, { id: '2110480022', fecha: '2026-12-30', nombre: 'Empresa Inventada', personas: 8 }, { id: '2110480023', fecha: '2027-01-06', nombre: 'Huésped sin nombre', personas: 19 }],
   abiertas: { n: 14, fecha: '2026-12-16' },
 };
+// The Meses page: one month. semanas: the weeks that touch it, a row per day with service, the same facts as a day of
+// SEMANAS (res, walk, falta, sinRes, normal, sinConf, grupos); notas: a week's own note by its first day, where the
+// named date of the week is not the one to say ('' for none). reservas: the month's bookings on days already served (how many, did not
+// come, cancelled). anio: twelve months of people, [month, people or null when there is no count, the same month a year
+// earlier or null]; base says who they are ('todos': everyone who came, and the month in course is then taken from its
+// days; 'restaurante': guests at restaurant tables). contraAnio: with restaurant guests, the month's served days beside
+// the same weekdays a year before ({ este, antes }). ritmo: the weeks ahead, people booked today, a year ago at this
+// many days out (antes; null: unknown) and what is usually booked by this point (usual; null: unknown). llegadas: people arriving per hour on a usual day of each weekday, averaged over `semanas`
+// weeks. comoLlegan: people in the last `dias` days by how they came. anticipacion: bookings of the last `dias` days by
+// how far ahead they were made.
+export const MES = {
+  mes: '2026-12',
+  semanas: [
+    [{ fecha: '2026-12-02', res: 14, walk: 15, normal: 34 }, { fecha: '2026-12-03', res: 11, walk: 14, normal: 29 }, { fecha: '2026-12-04', res: 15, walk: 18, normal: 36 }, { fecha: '2026-12-05', res: 27, walk: 35, normal: 78 }, { fecha: '2026-12-06', res: 12, walk: 51, normal: 70 }],
+    [{ fecha: '2026-12-09', res: 19, walk: 23, normal: 34 }, { fecha: '2026-12-10', res: 12, walk: 17, normal: 29 }, { fecha: '2026-12-11', res: 18, walk: 25, normal: 36 }, { fecha: '2026-12-12', res: 21, walk: 37, normal: 78 }, { fecha: '2026-12-13', res: 11, walk: 65, normal: 70 }],
+    [{ fecha: '2026-12-16', res: 21, walk: 19, normal: 34 }, { fecha: '2026-12-17', res: 11, walk: 15, normal: 29 }, { fecha: '2026-12-18', res: 17, walk: 22, normal: 36 }, { fecha: '2026-12-19', res: 18, walk: 24, falta: 43, sinRes: 6, sinConf: 5, normal: 78 }, { fecha: '2026-12-20', falta: 11, sinRes: 53, sinConf: 2, normal: 70 }],
+    [{ fecha: '2026-12-23', falta: 8, sinRes: 19, normal: 34 }, { fecha: '2026-12-24', falta: 14, sinRes: 16, normal: 29 }, { fecha: '2026-12-25', falta: 22, sinRes: 21, normal: 36 }, { fecha: '2026-12-26', falta: 34, sinRes: 30, normal: 78 }, { fecha: '2026-12-27', falta: 9, sinRes: 52, normal: 70 }],
+    [{ fecha: '2026-12-30', falta: 10, sinRes: 19, grupos: [8], normal: 34 }, { fecha: '2026-12-31', falta: 28, sinRes: 16, normal: 29 }, { fecha: '2027-01-01', falta: 12, sinRes: 21, normal: 36 }, { fecha: '2027-01-02', falta: 14, sinRes: 30, normal: 78 }, { fecha: '2027-01-03', falta: 4, sinRes: 52, normal: 70 }],
+  ],
+  notas: { '2026-12-09': '', '2026-12-30': 'Fin de año' },
+  reservas: { total: 118, noLlegaron: 11, canceladas: 19 },
+  anio: { base: 'todos', meses: [['2026-01', 840], ['2026-02', 760], ['2026-03', 930], ['2026-04', 1000], ['2026-05', 940], ['2026-06', 630], ['2026-07', 880], ['2026-08', 910], ['2026-09', 820], ['2026-10', 960, 720], ['2026-11', 1120, 980], ['2026-12', null, 990]] },
+  ritmo: [{ desde: '2026-12-23', hasta: '2026-12-27', res: 87, antes: 96 }, { desde: '2026-12-30', hasta: '2027-01-03', res: 68, antes: 61 }, { desde: '2027-01-06', hasta: '2027-01-10', res: 31, antes: 14, nota: 'Un grupo de 19' },
+    { desde: '2027-01-13', hasta: '2027-01-17', res: 9, antes: 12 }, { desde: '2027-01-20', hasta: '2027-01-24', res: 6, antes: 9 }, { desde: '2027-01-27', hasta: '2027-01-31', res: 4, antes: 5 }, { desde: '2027-02-03', hasta: '2027-02-07', res: 2, antes: 3 }],
+  llegadas: { semanas: 8, horas: [10, 11, 12, 13, 14, 15, 16, 17, 18], dias: [[3, [0, 2, 4, 7, 8, 6, 4, 2, 1]], [4, [0, 1, 3, 6, 7, 6, 3, 2, 1]], [5, [0, 2, 4, 7, 9, 7, 4, 2, 1]], [6, [1, 5, 9, 16, 18, 14, 9, 4, 2]], [0, [1, 4, 8, 15, 17, 13, 7, 4, 1]]] },
+  comoLlegan: { dias: 90, sinReserva: 2010, enLinea: 720, telefono: 480 },
+  anticipacion: { dias: 90, mismo: 34, de1a3: 31, de4a14: 24, mas14: 11 },
+};
 // People arriving in each half hour from 10:00 to 19:00 on a usual day of this weekday (the chart's grey silhouette).
 export const NORMAL = [1, 2, 3, 4, 6, 7, 9, 10, 9, 8, 7, 5, 3, 2, 1, 1, 0, 0];
 // Who is signed in (the bar shows the initial) and how many conversations wait for an answer (the number on Mensajes;

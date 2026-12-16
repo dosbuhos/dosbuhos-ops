@@ -40,16 +40,20 @@ live app, so the new app replaced the old one that night. What a screen shows is
 - **`public/index.html` is the new app** and its files are in `public/n/` (`app.js`, `adaptar.js`, `dia.js`,
   `pulso.css`, `fonts/`). Both are **generated**: never edit them. Change `diseno/app/` or `diseno/kit/`, run
   `node diseno/publica.mjs`, raise `CACHE` in `public/sw.js`, commit what it wrote. See `diseno/README.md`.
-- **Connected to live data: Reservas, day page** (`#/reservas[/<date>][/mesas][/r/<confirmation>][/resumen]`) **and
-  Semana** (`#/reservas/semana[/<date>]`: the week that holds the date and the one after it), both on `/api/semana`.
+- **Connected to live data: the three Reservas pages.** Día (`#/reservas[/<date>][/mesas][/r/<confirmation>][/resumen]`)
+  and Semana (`#/reservas/semana[/<date>]`: the week that holds the date and the one after it) on `/api/semana`; Meses
+  (`#/reservas/meses[/<YYYY-MM>]`: one month, from November 2026, the first with guest counts) on `/api/mes`.
   What works and what is still inert is listed in `diseno/README.md` and `diseno/mapa-reservas.md`.
-- **Not connected yet: Meses, Por resolver, Ventas, Mensajes, Reseñas, CRM.** Their links open today's screens, with
-  real data, at `antes#…`. Order to connect them: Meses, Ventas, Reseñas, Mensajes, CRM. The number on Mensajes in the
-  bar waits for that section: nothing is shown until the app knows it.
+- **A day ahead is an estimate of three things**: what is booked, the people who usually still book for such a day
+  from this moment on, and the usual walk-ins of that weekday (`src/pronostico.js`). The pages show the last two as one
+  figure, "sin reservar": the people who usually still come and have not booked yet.
+- **Not connected yet: Por resolver, Ventas, Mensajes, Reseñas, CRM.** Their links open today's screens, with real
+  data, at `antes#…`. Order to connect them: Ventas, Reseñas, Mensajes, CRM. The number on Mensajes in the bar waits
+  for that section: nothing is shown until the app knows it.
 - **`public/antes.html` is the app as it was before the flip**, whole, at `/antes` (its own files, `app.js`, `app.css`,
   `v2.css`, `reservas.js` and the rest, stay at the root of `public/`). Two things changed in it: its logo and its
   Reservas tab lead to the new page (`./#/reservas`), so there is one Reservas; its week of reservations is what the
-  new page opens for Semana, Meses and Por resolver. An old address opened on the new page (`#r/…`,
+  new page opens for Por resolver. An old address opened on the new page (`#r/…`,
   `#v/…`, `#c/…`, `#e/…`) is passed on to it, so links already shared keep working. The description above this
   section is that app's.
 - `diseno/` holds the reference frames, the kit that drew them, the new app's source and the comparisons.

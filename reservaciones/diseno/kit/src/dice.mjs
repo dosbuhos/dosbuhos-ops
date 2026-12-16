@@ -42,11 +42,13 @@ export const resumenTxt = [[deCuidado.length, soloAlergias ? 'alergia' : 'alergi
 /** Under the day's big figure: who is expected, and where the walk-in estimate comes from. */
 const hoyS = semana.find((d) => d.hoy) || {};
 const promedio = hoyS.muestras ? (hoyS.muestras === 1 ? `, lo que trajo el último ${diaNombre}` : `, el promedio de los últimos ${hoyS.muestras} ${diasNombre}`) : '';
-const nadie = (cola) => `Nadie ha reservado.${hoy.sinReserva ? ` Sin reservación suelen llegar unas ${hoy.sinReserva}${cola}.` : ''}`;
-export const esperadasPc = !hoy.mesas ? nadie(promedio) : `${hoy.reservadas} con reservación en ${cuantos(hoy.mesas, 'mesa', 'mesas')}${hoy.sinReserva ? ` y unas ${hoy.sinReserva} sin reservación${promedio}` : ''}.`;
-export const esperadasTel = !hoy.mesas ? nadie('') : `${hoy.reservadas} con reservación${hoy.sinReserva ? ` y unas ${hoy.sinReserva} sin reservación` : ''}.`;
+// who is still expected beyond the booked: walk-ins and, when the estimate counts them, the people who usually book late
+const AUN = hoy.tardias ? 'que aún no reservan' : 'sin reservación';
+const nadie = (cola) => `Nadie ha reservado.${!hoy.sinReserva ? '' : hoy.tardias ? ` Suelen llegar unas ${hoy.sinReserva} que aún no reservan${cola}.` : ` Sin reservación suelen llegar unas ${hoy.sinReserva}${cola}.`}`;
+export const esperadasPc = !hoy.mesas ? nadie(promedio) : `${hoy.reservadas} con reservación en ${cuantos(hoy.mesas, 'mesa', 'mesas')}${hoy.sinReserva ? ` y unas ${hoy.sinReserva} ${AUN}${promedio}` : ''}.`;
+export const esperadasTel = !hoy.mesas ? nadie('') : `${hoy.reservadas} con reservación${hoy.sinReserva ? ` y unas ${hoy.sinReserva} ${AUN}` : ''}.`;
 /** The service summary's opening line: "18 con reservación en 15 mesas y unas 30 sin reservación." */
-export const esperadasResumen = !hoy.mesas ? nadie('') : `${hoy.reservadas} con reservación en ${cuantos(hoy.mesas, 'mesa', 'mesas')}${hoy.sinReserva ? ` y unas ${hoy.sinReserva} sin reservación` : ''}.`;
+export const esperadasResumen = !hoy.mesas ? nadie('') : `${hoy.reservadas} con reservación en ${cuantos(hoy.mesas, 'mesa', 'mesas')}${hoy.sinReserva ? ` y unas ${hoy.sinReserva} ${AUN}` : ''}.`;
 /** "Un sábado normal" for the chart's legend, and "Un sábado normal son 78." for the service summary ('' without a figure). */
 export const unDiaNormal = `Un ${diaNombre} normal`;
 // the chart only names a usual day when it has one to draw (the answer may not carry it yet)

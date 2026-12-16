@@ -53,7 +53,7 @@ export function semanasDeMuestra() {
       reservas, sinReservar: esHoy ? { visitas: 9, personas: x.walk, mesas: [] } : null,
       vinieron: pasado ? { total: x.res + x.walk, conReserva: x.res, sinRest: x.walk, sinTours: 0, mesas: x.res + x.walk, tours: 0 } : null,
       pronostico: pasado ? null : { sinReservar: esHoy ? x.sinRes + x.walk : x.sinRes, muestras: 6, anio: null },
-      clima: { codigo: WMO[x.clima[0]], max: x.clima[1], min: 9, lluvia: 0, mm: 0, viento: 8, horas: [] }, normal: { total: x.normal, muestras: 6 } }; };
+      clima: { codigo: WMO[x.clima[0]], max: x.clima[1], min: 9, lluvia: 0, mm: 0, viento: 8, horas: [] }, normal: { total: x.normal, muestras: 13 } }; };
   return S.SEMANAS.map((dias, i) => { const desde = masDias(dias[0].fecha, -((new Date(`${dias[0].fecha}T12:00:00Z`).getUTCDay() + 6) % 7));
     const cerrados = [0, 1].map((k) => ({ fecha: masDias(desde, k), hoy: false, pasado: masDias(desde, k) < hoy, abierto: false, totales: { reservas: 0, personas: 0, canceladas: 0, noLlegaron: 0, porLlegar: 0 }, reservas: [], sinReservar: null, vinieron: null, pronostico: null, clima: null, normal: null }));
     return { hoy, desde, hasta: masDias(desde, 6), anterior: masDias(desde, -7), siguiente: masDias(desde, 7), yo: { nombre: S.YO, email: '', rol: 'admin', ventas: true, gerencia: true, admin: true },
@@ -61,3 +61,25 @@ export function semanasDeMuestra() {
       sinTelefono: i === 0 ? (P.grupos || []).filter((g) => g.fecha > masDias(desde, 6)).map((g) => ({ id: g.id, fecha: g.fecha, hora: '13:00', personas: g.personas, nombre: g.nombre === 'Huésped sin nombre' ? null : g.nombre, correo: false })) : [], sinHuesped: 0 }; });
 }
 
+
+// ---- the Meses page's month (S.MES) as an answer of /api/mes ----
+// The sample states each day's figures; the answer carries them as the Worker does: who came on served days, what is
+// booked and what usually still comes on the days ahead, today with both. The month's bookings that did not come or
+// were cancelled are put on its first day. The year is the sample's own (everyone who came), which the Worker does not
+// answer (it answers restaurant guests): ../comparar/app.mjs sets it back before comparing.
+export function mesDeMuestra() {
+  const M = S.MES, hoy = S.DIA, lunes = (f) => masDias(f, -((new Date(`${f}T12:00:00Z`).getUTCDay() + 6) % 7)), de = new Map(M.semanas.flat().map((x) => [x.fecha, x]));
+  const desde = lunes(M.semanas[0][0].fecha), hasta = masDias(lunes(M.semanas[M.semanas.length - 1][0].fecha), 6), dias = [], primero = M.semanas.flat().find((x) => x.fecha.startsWith(M.mes)).fecha;
+  for (let f = desde; f <= hasta; f = masDias(f, 1)) { const x = de.get(f);
+    if (!x) { dias.push({ fecha: f, abierto: false, vinieron: null, reservadas: 0, reservas: 0, noLlegaron: 0, canceladas: 0, ...(f >= hoy ? { sinConfirmar: 0, sinReservar: null, porReservar: null } : {}), normal: null }); continue; }
+    const pasado = f < hoy, esHoy = f === hoy, llego = (x.res || 0) + (x.walk || 0), R = f === primero ? M.reservas : null;
+    dias.push({ fecha: f, abierto: true, vinieron: pasado || (esHoy && llego) ? { total: llego, conReserva: x.res || 0, sinReserva: x.walk || 0 } : null,
+      reservadas: pasado ? x.res : (x.res || 0) + (x.falta || 0), reservas: R ? R.total - R.noLlegaron : pasado ? 0 : 1, noLlegaron: R ? R.noLlegaron : 0, canceladas: R ? R.canceladas : 0,
+      ...(pasado ? {} : { sinConfirmar: x.sinConf || 0, sinReservar: (x.sinRes || 0) + (esHoy ? x.walk || 0 : 0), porReservar: x.porRes ?? 0, ...(x.grupos ? { grupos: x.grupos } : {}) }), normal: { total: x.normal, muestras: 13 } }); }
+  return { mes: M.mes, hoy, desde, hasta, primero: '2026-11', anterior: '2026-11', siguiente: '2027-01', yo: { nombre: S.YO, rol: 'admin', ventas: true, gerencia: true, admin: true }, fresco: { reservas: AHORA_MS - S.LEIDO * 60000 }, dias,
+    anio: M.anio.meses.map(([mes, personas, antes]) => ({ mes, personas: personas ?? null, antes: antes ?? null })), contraAnio: null,
+    ritmo: M.ritmo.map((x) => ({ desde: lunes(x.desde), hasta: masDias(lunes(x.desde), 6), reservadas: x.res, usual: x.usual ?? null, antes: x.antes ?? null })),
+    horas: { desde: M.llegadas.horas[0], dias: M.llegadas.dias.map(([dia, personas]) => ({ dia, muestras: M.llegadas.semanas, personas })) },
+    comoLlegan: { desde: masDias(hoy, -M.comoLlegan.dias), hasta: masDias(hoy, -1), dias: 60, sinReserva: M.comoLlegan.sinReserva, enLinea: M.comoLlegan.enLinea, telefono: M.comoLlegan.telefono },
+    anticipacion: { desde: masDias(hoy, -M.anticipacion.dias), hasta: masDias(hoy, -1), mismo: M.anticipacion.mismo, de1a3: M.anticipacion.de1a3, de4a14: M.anticipacion.de4a14, mas14: M.anticipacion.mas14 } };
+}
