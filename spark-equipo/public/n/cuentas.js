@@ -43,6 +43,8 @@ function indice(D) {
 /** The key of an account in a route: its name, with who carries it in front when two people carry one of that name. */
 export const claveDe = (D, s) => (indice(D).unica.get(norm(s.cuenta)) > 1 ? `${s.persona}~${s.cuenta}` : s.cuenta);
 /** The follow-up row a key names, among the accounts this person may see. */
+// What the oldest unpaid invoice says: overdue by n days, or not due yet (Cobranza's dias is negative until it is due).
+const venceDice = (n) => (n > 0 ? `la más vieja, vencida hace ${n} ${n === 1 ? 'día' : 'días'}` : n === 0 ? 'la más vieja vence hoy' : `nada vencido; la próxima vence en ${-n} ${n === -1 ? 'día' : 'días'}`);
 export function cuentaDe(D, clave) {
   const [a, b] = String(clave || '').includes('~') ? String(clave).split('~') : ['', clave], k = norm(b), yo = D.yo;
   const es = (s) => norm(s.cuenta) === k && (!a || s.persona === a) && (yo.admin || s.persona === yo.persona || (s.sinCRM && !s.persona));      // a prospect nobody carries yet is open to all
@@ -183,7 +185,7 @@ export function fichaTel(D, clave, est = {}) {
   const f = ficha(D, s, est), pide = !f.linea || f.linea.pais === 'México';      // what is missing is asked for in Mexico; an account in the United States is listed as it is
   const Y = +D.hoy.slice(0, 4), c = f.c, k = c ? cambio(c, Y) : ['', ''], hay = (v) => (v ? [esc(v), ''] : pide ? ['Falta', 'a'] : ['—', '']), N = encuestaDe(D, s.cliente || s.cuenta, f.linea), E = N.ultima;
   const numeros = c ? [[`Venta ${Y}`, peso(c.actual), k[0], k[1]], ...(f.ultimo ? [['Último pedido', `${dm(f.ultimo.fecha)} · ${peso(f.ultimo.total)}`, '', '']] : []),
-    ['Próximo pedido', f.p.v ? `~${peso(f.p.v)}` : '—', f.p.fecha ? `${may(f.p.cuando)} · pide cada ${f.p.cada} días` : may(f.p.cuando), f.p.tono === 'a' ? 'r' : ''], ['Por cobrar', f.saldo ? peso(f.saldo) : 'Al corriente', f.saldo ? `La más vieja, de hace ${f.viejo} días` : '', f.viejo > 30 ? 'r' : '']] : [];
+    ['Próximo pedido', f.p.v ? `~${peso(f.p.v)}` : '—', f.p.fecha ? `${may(f.p.cuando)} · pide cada ${f.p.cada} días` : may(f.p.cuando), f.p.tono === 'a' ? 'r' : ''], ['Por cobrar', f.saldo ? peso(f.saldo) : 'Al corriente', f.saldo ? may(venceDice(f.viejo)) : '', f.viejo > 30 ? 'r' : '']] : [];
   return { hilo: hiloCuenta(D, s.cuenta, est, true), titulo: esc(s.cuenta), nombre: esc(s.cuenta), sub: esc([f.ciudad, [f.contacto, f.puesto].filter(Boolean).join(', '), f.zoho].filter(Boolean).join(' · ')) || (D.yo.admin ? esc(s.persona) : ''),
     etiquetas: f.etiquetas, acciones: f.tel ? [['WhatsApp', 'wa'], ['Llamar', 'tel']] : [], registrar: puede(D, s.persona), sigue: f.sigue, promo: f.promo, numeros, historial: f.historial, historial_mas: f.historial_mas,
     compra: f.anios && f.anios.some(([, v]) => v > 0) ? { cuenta: 'facturado por año', filas: f.anios, tope: Math.max(1, ...f.anios.map(([, v]) => v)), fmt: '${:,}', w3: 84 } : null,
@@ -211,7 +213,7 @@ export function segComp(D, est = {}) {
     fichaD = { hilo: hiloCuenta(D, el.cuenta, est), antes: esc([deQuien(el.persona), f.ciudad].filter(Boolean).join(' · ')), nombre: esc(el.cuenta), sub: esc([[f.contacto, f.puesto].filter(Boolean).join(', '), f.telefono, f.zoho].filter(Boolean).join(' · ')) || 'Sin contacto en el directorio',
       etiquetas: f.etiquetas, acciones: f.tel ? [['WhatsApp', 'wa'], ['Llamar', 'tel']] : [], registrar: puede(D, el.persona), sigue: f.sigue, promo: f.promo,
       numeros: c ? [[`Venta ${Y}`, peso(c.actual), k[0], k[1]], ['Último pedido', f.ultimo ? peso(f.ultimo.total) : '—', f.ultimo ? dm(f.ultimo.fecha) : 'sin pedidos', ''],
-        ['Próximo pedido', f.p.v ? `~${peso(f.p.v)}` : '—', f.p.fecha ? `${f.p.cuando} · pide cada ${f.p.cada} días` : f.p.cuando, f.p.tono === 'a' ? 'r' : ''], ...(f.saldo ? [['Por cobrar', peso(f.saldo), `la más vieja, de hace ${f.viejo} días`, f.viejo > 30 ? 'r' : '']] : [])] : [],
+        ['Próximo pedido', f.p.v ? `~${peso(f.p.v)}` : '—', f.p.fecha ? `${f.p.cuando} · pide cada ${f.p.cada} días` : f.p.cuando, f.p.tono === 'a' ? 'r' : ''], ...(f.saldo ? [['Por cobrar', peso(f.saldo), venceDice(f.viejo), f.viejo > 30 ? 'r' : '']] : [])] : [],
       historial: f.historial, historial_mas: f.historial_mas, enlaces: [...(yo.admin && GENTE.includes(el.persona) ? [`Hacerle una tarea a ${el.persona}`] : [])], guardado: aviso(D, est, el.persona) };
     fichaD.tel = f.tel; }
   return { panel: '', titulo: 'Cuentas', buzon: buzon(D), quien: quien(yo).etiqueta, banda, personas: yo.admin ? ['Equipo', ...GENTE] : [], persona: persona && yo.admin ? persona : 'Equipo',
