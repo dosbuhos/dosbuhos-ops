@@ -56,7 +56,9 @@ test('the sign-in link is signed, and the return refuses a wrong account or a fo
   assert.equal((await conectarGmail(req(state), env, AHORA, fetcher)).status, 200);
   const fila = await d1.prepare('SELECT * FROM cuentas_correo').first();
   assert.equal(await descifrar(env, fila.token), 'r1');
-  assert.equal((await conectarGmail(req(state), env, AHORA + 21 * 60_000, fetcher)).status, 400);   // expired
+  assert.equal((await conectarGmail(req(state), env, AHORA + 100 * 60_000, fetcher)).status, 200);  // a tab left open an hour and a half still works
+  const vencida = await conectarGmail(req(state), env, AHORA + 121 * 60_000, fetcher);
+  assert.equal(vencida.status, 400); assert.match(await vencida.text(), /bodega\/conectar/);           // after two hours: expired, with a way to a new one
 });
 
 test('the inbox becomes follow-ups: sorted by Claude, replies mark them in contact, newsletters stay out', async () => {
