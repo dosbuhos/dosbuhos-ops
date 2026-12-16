@@ -106,7 +106,9 @@ async function pintaViva(v, desdeArriba) {
   // on the computer a menu (Registrar) hangs under the top bar: it goes right after the page's header
   const sale = F && tel ? hojaTel(F, fo.v, fo.errores) : F && F.flota ? v.pinta(D, est, tel).replace('</header>', `</header>${F.flota()}`) : v.pinta(D, est, tel);
   if (!sale) return;      // the place sent this person elsewhere (a page that is not his): the new address paints itself
-  const [, , raiz, cuerpo] = tel ? [0, 0, `${BASE} width: 100%; min-height: 100dvh; display: flex; flex-direction: column; position: relative;`, sale] : sale.match(PAG);
+  const [, , raiz, pagina] = tel ? [0, 0, `${BASE} width: 100%; min-height: 100dvh; display: flex; flex-direction: column; position: relative;`, sale] : sale.match(PAG);
+  // On the computer a form of a page that has no card beside its list (def.encima: Ventas del mes, KPIs) opens over the page.
+  const cuerpo = F && !tel && fo.def.encima ? `${pagina}\n<div class="encima" style="position: fixed; inset: 0; z-index: 40; background: rgba(28,26,24,.45); display: flex; justify-content: center; align-items: flex-start; padding: 88px 16px 24px; overflow: auto;"><div style="width: min(440px, 100%);">${est.panel}</div></div>` : pagina;
   const antes = app.querySelector('.pegada'), sy = antes && est.pintada === location.hash ? antes.scrollTop : 0; est.pintada = location.hash;
   app.innerHTML = `<div class="marco" style="${raiz}">\n${cuerpo}\n</div>`;
   // On the computer the card beside a list (v.ficha) stays in view down a long list, and scrolls by itself when it is taller
@@ -116,8 +118,10 @@ async function pintaViva(v, desdeArriba) {
   if (desdeArriba) scrollTo(0, 0);
   const res = document.getElementById('res');
   if (res && est.foco) { res.focus(); est.foco = false; }
+  const bd = buscar && document.getElementById('busca-dir'); if (bd) { buscar = false; bd.focus(); }
 }
 let actual = null;      // the frame in view, when one is
+let buscar = false;      // the top bar's magnifier was tapped: the Directorio's search takes the cursor when it is drawn
 // Whose app is being walked: Dirección's or a rep's. Set by the screen the walk starts from (the first one, or one picked
 // from the list); taps keep it, also across the screens drawn for one role only.
 let rol = 'dir', fijaRol = true;
@@ -139,7 +143,7 @@ async function pinta() {
   if (actual && fijaRol && actual.seccion) rol = actual.rol;
   fijaRol = false;
   doc.className = !m ? 'vista lista' : modo === 'ver' ? `vista ${m.tipo}` : '';
-  if (!m) { document.title = 'Spark · vista previa'; app.innerHTML = lista(); } else {
+  if (!m) { document.title = 'Spark · pantallas'; app.innerHTML = lista(); } else {
     document.title = `${nombre(m)} · Spark`;
     app.innerHTML = (modo === 'ver' ? '<div class="tira">Datos de ejemplo: esta pantalla todavía no lee los datos reales</div>' : '') + marco(m, modo === 'marco');
   }
@@ -158,6 +162,7 @@ async function toca(e) {
   if (lleva) { e.preventDefault(); return va(lleva.dataset.ir, null, enMenu); }      // from the Registrar menu the next step takes its place: back skips the menu
   // an open form takes the taps on it: a choice, its calendar, save, close. A tap outside the Registrar menu closes it.
   if (enMenu && !esTel() && !e.target.closest('[role="dialog"]')) return cierraForma();
+  if (viva && est.forma && est.forma.def.encima && e.target.classList && e.target.classList.contains('encima')) return cierraForma();      // a tap on the veil around a form over the page
   if (viva && est.forma && (esTel() || e.target.closest(enMenu ? '[role="dialog"]' : 'aside'))) { const fo = est.forma, r = tocaForma(e, fo, fo.F, () => pintaViva(viva));
     if (r === 'pinta') return pintaViva(viva);
     if (r === 'cierra') return cierraForma();
@@ -172,6 +177,8 @@ async function toca(e) {
   if (b.closest('nav[aria-label="Secciones"], header nav')) return ir(aSeccion(MARCOS, yo, texto));
   if (etiqueta === 'Más secciones') return ir(aHoja(MARCOS, yo, 'Más'));
   if (etiqueta === 'Buzón') return ir(aSeccion(MARCOS, yo, 'Buzón'));
+  // the magnifier of the top bar: the Directorio's search, which finds an account, a person, a phone or a city
+  if ((etiqueta === 'Buscar cuenta' || etiqueta === 'Buscar cuenta o material') && viva) { buscar = true; if (location.hash === '#/cuentas/directorio') { pinta(); } else location.hash = '#/cuentas/directorio'; return; }
   if (etiqueta === 'Registrar' || (b.closest('header') && texto === 'Registrar')) return viva ? abreF('registrar') : ir(aHoja(MARCOS, yo, 'Registrar'));
   if (b.closest('[role="dialog"]')) return ir(enHoja(MARCOS, yo, texto));
   if (b.closest('nav')) return ir(aPestana(MARCOS, yo, texto));
@@ -225,6 +232,6 @@ app.addEventListener('input', async (e) => {
   if (viva && viva.escribe) viva.escribe(e, est);
 });
 // Esc closes the Registrar menu (a form stays: what was typed in it is not lost to a key)
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && viva && est.forma && est.forma.def.menu) cierraForma(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && viva && est.forma && (est.forma.def.menu || est.forma.def.encima)) cierraForma(); });
 addEventListener('hashchange', pinta);
 pinta();

@@ -5,7 +5,7 @@ import { esc, plural, MES, DIA, utc, buzon, quien } from './vivo.js';
 import { GENTE, CASA, neto, peso, sumar, pc, ventas, tablero, semanal, porConciliar } from './num.js';
 import { nombreDe } from './inicio.js';
 import { pestanas } from './ventas.js';
-import { SEMANA_PCT, SEMANA_TOPE, mesSemanal, SEMANAL_MES } from '../regla.js';
+import { SEMANA_PCT, SEMANA_TOPE, mesSemanal, SEMANAL_MES, cierreDe, REGLA_DESDE, AJUSTE_DESDE } from '../regla.js';
 import { rutaCliente } from './cuentas.js';
 
 const may = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s), dm = (d) => `${+d.slice(8, 10)} ${MES[+d.slice(5, 7) - 1].slice(0, 3)}`, cap = (x) => Math.max(0, Math.min(1, x));
@@ -51,10 +51,34 @@ const SERVICIO = [['Catas', 'Cata / prueba de vino'], ['Capacitaciones', 'Capaci
 const servicio = (D, p) => { const ym = D.hoy.slice(0, 7), L = (D.contactos || []).filter((c) => c.persona === p && c.fecha.slice(0, 7) === ym); return SERVICIO.map(([t, a]) => [t, String(L.filter((c) => c.actividad === a).length)]); };
 const calidad = (D, p) => (D.calidad || []).filter((q) => q.persona === p).sort((a, b) => (a.semana < b.semana ? 1 : -1)).slice(0, 4).map((q) => [`${semana(q.semana)}${(q.razones || []).length ? ` · ${esc(q.razones.join('; '))}` : ''}${q.ajuste != null ? ' · corregida' : ''}`, String(q.ajuste != null ? q.ajuste : q.puntos)]);
 // The month's adjustment for the CRM, as it would close today: each person's weeks up to date.
-function cierre(D) {
+// The month that ended (today's app: cierreCard). Until it is closed, how it would close and, for whoever applies it, the
+// button; once closed, its frozen figures and, for the owner, "Reabrir este cierre" (second tap). Months before
+// AJUSTE_DESDE are dry runs: they discount nothing and can be run again.
+// Whose lines a card shows: the team for an administrator, his own for a rep (his model holds only his contacts).
+const deQuien = (D) => (D.yo.admin ? GENTE : GENTE.filter((p) => p === D.yo.persona));
+export const mesAntes = (hoy) => { const y = +hoy.slice(0, 4), m = +hoy.slice(5, 7); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`; };
+export function cierreAntes(D, est = {}) {
+  const ant = mesAntes(D.hoy), yo = D.yo, quienAplica = (D.reglas || {}).aplica_ajuste || 'Carlos', puede = !!yo.dueno || yo.persona === quienAplica;
+  if (ant < REGLA_DESDE.slice(0, 7)) return null;
+  const C = (D.cierres || []).filter((c) => c.mes === ant), ens = ant < AJUSTE_DESDE, sem = ant >= SEMANAL_MES, nom = MES[+ant.slice(5, 7) - 1];
+  const linea = (p, c) => (sem ? [`${p} · ${c.contactos ? `${c.contactos - c.tarde} de ${plural(c.contactos, 'semana', 'semanas')} al día` : 'ninguna semana'}`, c.ajuste ? `${c.ajuste}% menos` : 'Sin ajuste']
+    : [`${p} · ${c.pct == null ? 'sin registros' : `${c.contactos - c.tarde} de ${c.contactos} a tiempo`}`, c.pct == null ? '30% menos' : c.ajuste ? `${c.ajuste}% menos` : 'Sin ajuste']);
+  const vivo = (p) => { if (sem) { const x = mesSemanal(D.contactos || [], D.seguimiento || [], D.semanas_regla || [], p, ant, D.hoy); return { contactos: x.juzgadas, tarde: x.malas, ajuste: x.ajuste }; }
+    const c = cierreDe(D.contactos || [], p, ant, REGLA_DESDE); return { contactos: c.n, tarde: c.tarde, pct: c.pc, ajuste: c.ajuste }; };
+  const err = est.error ? `<b style="color: #a3301e;">${esc(est.error)}</b> ` : '';
+  const quienFue = (c) => `${esc(c.aplico || quienAplica)} el ${+c.aplicado.slice(8, 10)} de ${MES[+c.aplicado.slice(5, 7) - 1]}`;
+  if (C.length && !C[0].ensayo) return { nota: `${err}Ajuste de ${nom}: lo aplicó ${quienFue(C[0])}. Contabilidad paga las comisiones del mes con este ajuste.`, filas: C.map((c) => linea(c.persona, c)),
+    botones: yo.dueno ? [est.reabrir ? 'Toca otra vez para reabrir' : 'Reabrir este cierre'] : [], pri: false, arriba: false, mes: ant };
+  if (C.length) return { nota: `${err}Ensayo de ${nom}: no descuenta nada. Lo corrió ${quienFue(C[0])}.`, filas: C.map((c) => linea(c.persona, c)),
+    botones: puede ? [`Volver a correr el ensayo de ${nom}`] : [], pri: false, arriba: false, mes: ant };
+  return { nota: `${err}${may(nom)} terminó: falta ${ens ? 'correr el ensayo, que no descuenta nada' : 'aplicar el ajuste'}${puede ? '' : `. Lo ${ens ? 'corre' : 'aplica'} ${quienAplica}`}. Así cerraría:`,
+    filas: deQuien(D).map((p) => linea(p, vivo(p))), botones: puede ? [ens ? `Correr el ensayo de ${nom}` : `Aplicar el ajuste de ${nom}`] : [], pri: true, arriba: true, mes: ant };
+}
+
+function cierre(D, est) {
   const ym = D.hoy.slice(0, 7), quienAplica = (D.reglas || {}).aplica_ajuste || 'Carlos';
-  const filas = GENTE.map((p) => { const x = mesSemanal(D.contactos || [], D.seguimiento || [], D.semanas_regla || [], p, ym, D.hoy); return [`${p} · ${x.juzgadas ? `${x.juzgadas - x.malas} de ${plural(x.juzgadas, 'semana', 'semanas')} al día` : 'ninguna semana terminada'}`, x.ajuste ? `${x.ajuste}% menos` : 'Sin ajuste']; });
-  return { titulo: 'Cierre del mes: ajuste por CRM al día', nota: `Cada semana que no está al día cuesta ${SEMANA_PCT}% de la comisión del mes, hasta ${SEMANA_TOPE}%. Al cerrar el mes, ${quienAplica} corre el ajuste y cada quien ve el suyo. Así va ${MES[+ym.slice(5, 7) - 1]}:`, filas, botones: [], principal: false };
+  const filas = deQuien(D).map((p) => { const x = mesSemanal(D.contactos || [], D.seguimiento || [], D.semanas_regla || [], p, ym, D.hoy); return [`${p} · ${x.juzgadas ? `${x.juzgadas - x.malas} de ${plural(x.juzgadas, 'semana', 'semanas')} al día` : 'ninguna semana terminada'}`, x.ajuste ? `${x.ajuste}% menos` : 'Sin ajuste']; });
+  return { titulo: 'Cierre del mes: ajuste por CRM al día', nota: `Cada semana que no está al día cuesta ${SEMANA_PCT}% de la comisión del mes, hasta ${SEMANA_TOPE}%. Al cerrar el mes, ${quienAplica} corre el ajuste y cada quien ve el suyo. Así va ${MES[+ym.slice(5, 7) - 1]}:`, filas, botones: [], principal: false, mas: cierreAntes(D, est) };
 }
 
 // ---------------- KPIs, computer (kit: fx.kpis_comp). est: { tablero: a board's key } ----------------
@@ -76,8 +100,9 @@ export function kpisComp(D, est = {}) {
       total: [`Estimado al ${+hoy.slice(8)} de ${mes}. Ventas del año a la fecha, antes de impuestos. No sustituye el cálculo de comisiones.`, el.mide ? String(el.puntos) : '—'] },
     otros: T.filter((t) => t !== el).map((t) => ({ titulo: esc(t.largo), sub: t.sub || 'Resultados 60, actividad 25, calidad 15.', total: t.mide ? t.puntos : '—', filas: t.filas.map((f) => [f[0], f[1], r0(f[3])]) })),
     variable: F.length ? ['Filtros para cobrar el variable', F.filter((f) => f[2] !== 'Cumple').length, F] : null,
-    cierre: hoy.slice(0, 7) >= SEMANAL_MES ? cierre(D) : null,
-    calidad: Q.length ? { titulo: 'Calidad de los contactos, semana por semana', nota: '', filas: Q, botones: [], principal: false } : null,
+    cierre: hoy.slice(0, 7) >= SEMANAL_MES ? cierre(D, est) : null,
+    calidad: Q.length ? { titulo: 'Calidad de los contactos, semana por semana', nota: yo.dueno && est.calificando ? 'Calificando otra vez la última semana…' : '', filas: Q, botones: yo.dueno ? ['Corregir la calificación', 'Calificar otra vez'] : [], principal: false } : null,
+    cal_persona: el.persona, mes_antes: mesAntes(hoy),
     viajes: { titulo: 'Viajes de venta y servicio', nota: `Meta: entre 6 y 12 viajes de venta al año. Spark todavía no cuenta los viajes; esto es el servicio que ${tu ? 'registraste' : 'registró'} en ${mes}.`, filas: servicio(D, el.persona), botones: [], principal: false } };
 }
 

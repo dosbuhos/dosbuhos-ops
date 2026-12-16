@@ -8,7 +8,7 @@ import { comova_comp, comova_tel, COMOVA_COMP, COMOVA_TEL } from '../public/n/ki
 test('the team\'s clients on the computer: the band, who moved, the funnel and the year against the year', () => {
   const D = modelo(DIR), d = comovaComp(D);
   assert.deepEqual(d.banda.map((b) => [b.l, b.v, b.de, b.tono]), [['Venta 2026 de las cuentas', '$3,412,900', '', 'g'], ['Clientes activos', '7', 'de 8', null], ['Clientes nuevos en diciembre', '1', '', null],
-    ['Pedido promedio', '$78,770', '', null], ['Sirven por copa', '1', '', null]]);
+    ['Pedido promedio', '$65,642', '', null], ['Sirven por copa', '1', '', null]]);
   assert.equal(d.banda[0].t, '+28% contra 2025 a la misma fecha ($2,676,000). Todo 2025: $2,676,000.');
   assert.deepEqual([d.banda[2].t, d.banda[2].barras, d.banda[2].que], ['En el año: 4, y 3 ya volvieron a pedir (75%).', [0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0, 1], 'Clientes nuevos por mes en 2026']);
   assert.equal(d.banda[4].t, 'Confirmadas en su ficha. 1 por confirmar: lo dicen las notas.');

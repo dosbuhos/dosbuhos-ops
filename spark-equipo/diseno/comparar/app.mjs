@@ -30,6 +30,7 @@ function ensaya(ruta, b) {
   if (ruta === 'preguntas/responder') { const p = M.preguntas.find((x) => x.id === Number(b.id)); if (!p) return 'Esa pregunta ya no existe'; if (!String(b.respuesta || '').trim()) return 'Escribe la respuesta'; Object.assign(p, { respuesta: b.respuesta, respondida: M.hoy }); return ''; }
   if (ruta === 'admin/notas') { if (b.borrar) { M.notas = M.notas.filter((x) => x.id !== Number(b.borrar)); return ''; } if (!b.para || !String(b.texto || '').trim()) return 'Elige para quién es y escribe la nota';
     M.notas.unshift({ id: sig(M.notas), para: b.para, texto: b.texto, creada: ya, creada_por: yo.nombre, vista: '', vista_en: '' }); return ''; }
+  if (ruta === 'admin/preguntas' && b.reabrir_cierre) { M.cierres = (M.cierres || []).filter((c) => c.mes !== b.reabrir_cierre); return ''; }
   if (ruta === 'admin/preguntas') { const p = M.preguntas.find((x) => x.id === Number(b.id || b.reabrir));
     if (b.borrar) { M.preguntas = M.preguntas.filter((x) => x.id !== Number(b.borrar)); return ''; } if (b.reabrir) { if (p) p.respondida = ''; return ''; }
     if (!String(b.texto || '').trim()) return 'Escribe la pregunta'; if (p) { Object.assign(p, { texto: b.texto, fecha: b.fecha || '', vista: '', vista_en: '' }); return ''; }
@@ -98,6 +99,11 @@ function ensaya(ruta, b) {
     L.push({ id: sig(L), nombre: b.nombre, resumen: b.resumen, detalle: b.detalle, aplica: b.aplica, inicio: b.inicio, fin: b.fin, autorizo: b.autorizo, autorizada: b.autorizada, visible: b.visible === 'no' ? 0 : 1, avance: [], archivo_id: b.archivo ? 98 : null }); return ''; }
   if (ruta === 'admin/materiales') { if (b.borrar) { M.materiales = M.materiales.filter((x) => x.id !== Number(b.borrar)); return ''; } if (!String(b.titulo || '').trim() || !/^https:\/\//.test(b.url || '') || !b.categoria) return 'Pon categoría, título y una liga https://';
     M.materiales.push({ id: sig(M.materiales), categoria: b.categoria, titulo: b.titulo, url: b.url, nota: b.nota || '' }); return ''; }
+  // the month-end close, whose sale an order is, the quality score (what the worker does, in small)
+  if (ruta === 'cierre') { if (!yo.dueno && yo.persona !== 'Carlos') return 'El ajuste lo aplica Carlos'; const ya2 = (M.cierres || []).find((c) => c.mes === b.mes && !c.ensayo); if (ya2) return 'Ese mes ya está cerrado.';
+    M.cierres = [...['José Luis', 'Carlos', 'Daniel'].map((p) => ({ mes: b.mes, persona: p, contactos: 4, tarde: 1, pct: 75, ajuste: 5, detalle: [], ensayo: b.mes < '2026-12' ? 1 : 0, aplicado: M.hoy, aplico: yo.nombre })), ...(M.cierres || []).filter((c) => c.mes !== b.mes)]; return ''; }
+  if (ruta === 'admin/asignar') { const o = M.ordenes.find((x) => x.orden === b.clave); if (!o) return 'Falta la orden'; o.en_zoho = o.en_zoho || o.vendedor; o.vendedor = b.vendedor || o.en_zoho; if (!b.vendedor) delete o.en_zoho; return ''; }
+  if (ruta === 'admin/calidad') { if (b.persona) { const q = M.calidad.find((x) => x.persona === b.persona && x.semana === b.semana); if (q) q.ajuste = b.puntos === '' ? null : Number(b.puntos); } return ''; }
   if (ruta === 'admin/sync') { M.sync = { ...(M.sync || {}), hoja: { at: ya, ok: true, rows: 1040 } }; return ''; }
   if (ruta === 'admin/people') { const e = String(b.email || '').toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return 'Correo inválido'; const i = GENTE_M.findIndex((x) => x.email === e);
     if (b.borrar) { if (i >= 0) GENTE_M.splice(i, 1); return ''; } if (b.rol !== 'admin' && !b.persona) return 'Elige a quién corresponde';

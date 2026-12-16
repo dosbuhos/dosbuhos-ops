@@ -439,7 +439,16 @@ def _lado(c):
     bot = ''
     if B and c['principal']: bot = f'<div>{sbtn(B[0], True)}</div>'
     elif B: bot = '<div style="display: flex; gap: 8px; flex-wrap: wrap;">' + ''.join(sbtn(t) for t in B) + '</div>'
-    return card(h2(c['titulo']) + '\n'.join(x for x in [nota, filas, bot] if x))
+    # c['mas'] (live only): a second block of the same card, the month that ended: its note, its lines, its buttons (the
+    # first one leads when 'pri'), above the rest when 'arriba' (it waits for someone) and under a rule otherwise
+    M = c.get('mas')
+    mas = ''
+    if M:
+        mb = ('<div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;">' + ''.join(sbtn(t, M['pri'] and i == 0) for i, t in enumerate(M['botones'])) + '</div>') if M['botones'] else ''
+        mas = (f'<div style="{"" if M["arriba"] else f"border-top: 1px solid {RULE}; padding-top: 14px;"}">'
+               f'<p style="font-size: 14px; color: {MUTED}; margin-bottom: 4px;">{M["nota"]}</p>' + ''.join(lrow(k, v) for k, v in M['filas']) + mb + '</div>')
+    partes = [mas, nota, filas, bot] if M and M['arriba'] else [nota, filas, bot, mas]
+    return card(h2(c['titulo']) + '\n'.join(x for x in partes if x))
 
 
 def kpis_comp(d=KPIS_COMP):
@@ -964,6 +973,8 @@ def ensayo():
     kpis_comp({**K, 'otros': [], 'variable': None, 'cierre': None, 'calidad': None, 'viajes': None,
                'principal': {**K['principal'], 'bloques': [['a', 0, [['b', 5, 'c', None], ['b', 5, 'c', 1]]]]}})
     kpis_comp({**K, 'otros': [{'titulo': 'a', 'sub': 'b', 'total': 1, 'filas': [['a', 5, None], ['a', 5, 1]]}], 'cierre': {**K['cierre'], 'nota': '', 'botones': [], 'filas': []}})
+    kpis_comp({**K, 'cierre': {**K['cierre'], 'mas': {'nota': 'a', 'filas': [['a', 'b']], 'botones': ['a', 'b'], 'pri': True, 'arriba': True}}})
+    kpis_comp({**K, 'cierre': {**K['cierre'], 'mas': {'nota': 'a', 'filas': [], 'botones': [], 'pri': False, 'arriba': False}}})
     Q = KPIS_TEL
     kpis_tel({**Q, 'variable': None, 'viajes': None, 'efectividad': None, 'bloques': [['a', [['b', 5, 'c', None], ['b', 5, 'c', 1]]]]})
     kpis_tel({**Q, 'efectividad': ['a', ['b', 'c', 'd', 5], '#/x']})

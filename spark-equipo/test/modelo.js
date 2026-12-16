@@ -65,7 +65,9 @@ export function modelo(yo = DIR) {
     seg('Bar Mezquite', 'José Luis', '2026-12-17', { etapa: 'Catalogado' }), seg('Bistró Corredor', 'José Luis', '', { ultimo_contacto: LUNES, dias_sin_contacto: 2, etapa: 'Contacto inicial' }), seg('Casa Olmo', 'Carlos', '2026-12-20'), seg('Norvin', 'Carlos', '2026-12-19'),
     seg('Ópalo Polanco', 'Daniel', '2026-12-01', { etapa: '' }), seg('Ópalo Condesa', 'Daniel', '2026-12-03', { etapa: '' }), seg('Ópalo Roma', 'Daniel', '2026-12-05', { etapa: 'Catalogado' }), seg('Ópalo Coyoacán', 'Daniel', '2026-12-21', { etapa: 'Catalogado' })];
   const ordenes = [
-    ord('2026-12-15', 'José Luis', 'Rosa de Sal', 13600, 1201, 'invoiced', 'unpaid'), ord('2026-12-09', 'José Luis', 'Fonda Ámbar', 98700, 1190), ord('2026-12-10', 'Carlos', 'Casa Olmo', 121700, 1192, 'not_invoiced', 'unpaid'), ord('2026-12-15', 'Carlos', 'Norvin', 0, 1202),
+    ord('2026-12-15', 'José Luis', 'Rosa de Sal', 13600, 1200, 'invoiced', 'unpaid'), ord('2026-12-09', 'José Luis', 'Fonda Ámbar', 98700, 1190), ord('2026-12-10', 'Carlos', 'Casa Olmo', 113000, 1192, 'not_invoiced', 'unpaid'),
+    // an order Zoho has under José Luis and Spark credits to Carlos (Dirección moved it); taken off Casa Olmo, so the month's sums stay as they were
+    { ...ord('2026-12-14', 'Carlos', 'Cantina Los Arcos', 8700, 1201, 'not_invoiced', 'unpaid'), en_zoho: 'José Luis' }, ord('2026-12-15', 'Carlos', 'Norvin', 0, 1202),
     // December of last year, to compare: what was sold to the same day, and one order after it
     ord('2025-12-04', 'José Luis', 'Cantina Los Arcos', 96800, 410), ord('2025-12-20', 'José Luis', 'Cantina Los Arcos', 50000, 421), ord('2025-12-11', 'Carlos', 'Grupo Pinar Polanco', 110600, 415), ord('2025-12-02', 'Tito', 'Público en general', 32450, 409),
     ord('2026-12-08', 'Tito', 'Público en general', 34400, 1188), ord('2026-06-10', 'José Luis', 'Hotel Piedra Viva', 1172300 - 100000, 900), ord('2026-06-12', 'Carlos', 'Casa Olmo', 1594600 - 80000, 901), ord('2026-05-02', 'Tito', 'Público en general', 377600 - 20000, 880),

@@ -272,7 +272,7 @@ export function _de100(n) {
 export const KPIS_COMP = { titulo: 'KPIs, final', buzon: 4, quien: 'Eric · Dirección', mes: 'Diciembre 2026', pestanas: VT6, antes: true, despues: true, banda: [_s('José Luis · Ejecutivo comercial', _de100(86), 'Noviembre: 71. Variable: en riesgo por el CRM de esta semana.', 86), _s('Carlos · Ejecutivo comercial', _de100(93), 'Noviembre: 82. Variable: cumple.', 93), _s('Carlos · Dirección comercial', _de100(68), 'Noviembre: 61. Spark mide 75% del tablero.', 68), _s('Daniel · Embajador de marca', _de100(55), 'Noviembre: 58. Falta el reporte de Ópalo por cuenta.', 55)], tableros: [['José Luis', 86, 'n'], ['Carlos · ejecutivo', 93, 'n'], ['Carlos · dirección', 68, 'n'], ['Daniel', 55, 'n']], tablero: 'José Luis', principal: { titulo: 'Tablero de José Luis', nota: 'Toca un indicador para ver cómo se calcula y qué cuentas lo mueven', bloques: [['Resultados · 60', 53, [['Ventas contra presupuesto', 45, 'Proyecta 123% de la meta de diciembre: $197,000 de $160,000', 45], ['Cuentas nuevas calificadas', 10, '1 del mes con $3,500 o más; la meta son 2', 5], ['Copeos activos', 5, '2 de 3', 3]]], ['Actividad en el CRM · 25', 21, [['Contactos del mes', 8, '73 de 72 al ritmo (30 por semana)', 8], ['Capacitaciones del mes', 5, '1 de 2', 3], ['Seguimientos al día', 6, '23 de 26 cuentas sin fecha vencida', 5], ['Tareas a tiempo', 6, '4 de 5 cerradas a tiempo', 5]]], ['Calidad · 15', 12, [['Calidad de los contactos', 15, '78 de 100. La califica Spark cada martes; Dirección puede corregirla', 12]]]], total: ['Estimado al 16 de diciembre. No sustituye el cálculo de comisiones.', '86'] }, otros: [{ titulo: 'Carlos · Dirección comercial', sub: 'Su segundo tablero, por el equipo.', total: 68, filas: [['Venta del equipo contra presupuesto', 35, 33], ['Distribuidores activados y recomprando', 25, 10], ['Cuentas clave ganadas', 20, 12], ['Cartera del equipo al corriente', 10, 5], ['Productividad por ejecutivo', 5, 4], ['Apoyo en construcción de marca', 5, 4]] }, { titulo: 'Daniel · Embajador de marca', sub: 'Se mide por lo que Ópalo coloca y resurte.', total: 55, filas: [['Mantener catalogación y recompra', 50, 30], ['Catalogaciones nuevas con pedido', 20, 10], ['Colocaciones a copeo', 15, 6], ['Mezcla premium', 5, 3], ['Tasa de resurtido', 5, 3], ['Apoyo en construcción de marca', 5, 3]] }], variable: ['Filtros para cobrar el variable', 1, [['Semanas con el CRM al día', '2 de 2 este mes. Esta semana le faltan 2 fechas: si el lunes sigue así, 5% menos.', 'En riesgo', 'a'], ['CRM al día la semana pasada', 'Semana del 7 al 13: al día.', 'Cumple', 'g'], ['Cartera al corriente', 'Nada con más de 30 días de vencido.', 'Cumple', 'g']]], cierre: { titulo: 'Cierre del mes: ajuste por CRM al día', nota: 'Cada semana que no está al día cuesta 5% de la comisión del mes, hasta 20%. Al cerrar el mes, Dirección corre el ajuste y cada quien ve el suyo.', filas: [['José Luis · 2 de 2 semanas al día', 'Sin ajuste'], ['Carlos · 2 de 2', 'Sin ajuste'], ['Daniel · 1 de 2', '5% menos']], botones: ['Correr el ensayo de diciembre'], principal: true }, calidad: { titulo: 'Calidad de los contactos, semana por semana', nota: '', filas: [['7 al 13 dic · notas claras; faltan siguientes pasos con fecha', '78'], ['30 nov al 6 dic', '74'], ['23 al 29 nov', '69']], botones: ['Corregir', 'Calificar la semana pasada ahora'], principal: false }, viajes: { titulo: 'Viajes de venta y servicio', nota: 'Meta: entre 6 y 12 viajes de venta al año. Lleva 7.', filas: [['Catas', '10'], ['Capacitaciones', '1'], ['Visitas a la bodega', '0'], ['Detalles o Magnums', '0']], botones: [], principal: false } };
 
 export function _lado(c) {
-  let bot;
+  let bot, mas, mb;
   const nota = c['nota'] ? `<p style="font-size: 14px; color: ${MUTED}; margin-top: -8px;">${c['nota']}</p>` : '';
   const filas = c['filas'].length ? '<div' + (c['nota'] ? '' : ' style="margin-top: -8px;"') + '>' + c['filas'].map(([k, v]) => lrow(k, v)).join('') + '</div>' : '';
   const B = c['botones'];
@@ -284,7 +284,15 @@ export function _lado(c) {
       bot = '<div style="display: flex; gap: 8px; flex-wrap: wrap;">' + B.map((t) => sbtn(t)).join('') + '</div>';
     }
   }
-  return card(h2(c['titulo']) + [nota, filas, bot].filter((x) => x).map((x) => x).join('\n'));
+  const M = (c['mas'] ?? null);
+  mas = '';
+  if (py.t(M)) {
+    mb = M['botones'].length ? '<div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;">' + M['botones'].map((t, i) => sbtn(t, M['pri'] && i === 0)).join('') + '</div>' : '';
+    mas = `<div style="${M['arriba'] ? '' : `border-top: 1px solid ${RULE}; padding-top: 14px;`}"><p style="font-size: 14px; color: ${MUTED}`
+    + `; margin-bottom: 4px;">${M['nota']}</p>` + M['filas'].map(([k, v]) => lrow(k, v)).join('') + mb + '</div>';
+  }
+  const partes = py.t(M) && M['arriba'] ? [mas, nota, filas, bot] : [nota, filas, bot, mas];
+  return card(h2(c['titulo']) + partes.filter((x) => x).map((x) => x).join('\n'));
 }
 
 export function kpis_comp(d = KPIS_COMP) {

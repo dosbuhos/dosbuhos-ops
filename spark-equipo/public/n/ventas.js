@@ -111,9 +111,11 @@ export function ventasComp(D, est = {}) {
   // the cards: Dirección sees who invoices and the house (or the one chosen); a rep, his own and the team's
   const T = daniel ? [] : yo.admin ? (A.elegida ? [tarjeta(D, ym, A.elegida)] : [...VENDEN, CASA].map((p) => tarjeta(D, ym, p))) : [tarjeta(D, ym, yo.persona), tarjetaEquipo(D, ym)].filter(Boolean);
   const F = FILTROS.map(([t, k, es]) => [t, k, c.O.filter(es)]), filtro = F.some(([t]) => t === est.filtro) ? est.filtro : 'Todas', L = F.find(([t]) => t === filtro)[2], ver = est.todas ? L : L.slice(0, 12);
-  const ordenes = { nota: 'Antes de IEPS e IVA', filtros: F.map(([t, k, X]) => [t, X.length, k]), filtro, pista: 'La más reciente primero. Una fila abre la ficha de la cuenta.', resto: L.length > ver.length ? `Ver las ${L.length}` : '',
+  // the owner (or an administrator with no accounts) credits an order to someone else from its seller: only Spark changes
+  const mueve = !!yo.dueno || (yo.admin && !yo.persona);
+  const ordenes = { nota: 'Antes de IEPS e IVA', filtros: F.map(([t, k, X]) => [t, X.length, k]), filtro, pista: `La más reciente primero. Una fila abre la ficha de la cuenta${mueve ? '; el nombre del vendedor cambia de quién es la venta' : ''}.`, resto: L.length > ver.length ? `Ver las ${L.length}` : '',
     vacio: daniel ? 'Daniel no factura: sus números están en Semanas y meses y en Seguimiento.' : filtro === 'Todas' ? `Todavía no hay órdenes en ${mes}.` : 'Ninguna orden en esta lista.',
-    filas: ver.map((o) => ({ dia: dm(o.fecha), cliente: esc(o.cliente), orden: esc(o.orden), quien: esc(nombreDe(o.vendedor)), fact: FACT[o.facturacion] || 'Sin facturar', pago: facturada(o) ? PAGO[o.pago] || 'Sin pagar' : '', total: peso(neto(o.total)), ir: abre(D, o.cliente) })) };
+    filas: ver.map((o) => ({ dia: dm(o.fecha), cliente: esc(o.cliente), orden: esc(o.orden), quien: mueve ? `<a href="#" data-ir="#/ventas/mes/${encodeURIComponent(o.orden)}/+reasignar" title="De quién es la venta" style="font-weight: 650;">${esc(nombreDe(o.vendedor))}</a>` : esc(nombreDe(o.vendedor)), fact: FACT[o.facturacion] || 'Sin facturar', pago: facturada(o) ? PAGO[o.pago] || 'Sin pagar' : '', total: peso(neto(o.total)), ir: abre(D, o.cliente) })) };
   // what needs a person, this month only: the orders nobody has said what they are, and the accounts whose order is overdue
   const Tc = c.enCurso ? tocaba(D, A.quienes) : [], R = [];
   if (c.rev.length) R.push([`${plural(c.rev.length, 'pedido', 'pedidos')} por confirmar`, `${peso(c.porConfirmar)}${uno || !yo.admin ? '' : `, de ${[...new Set(c.rev.map((r) => r.vendedor))].join(' y ')}`}. No ${c.rev.length === 1 ? 'cuenta' : 'cuentan'} hasta decir qué ${c.rev.length === 1 ? 'es' : 'son'}.`, 'Ventas', 'r', 'Ver', '#/ventas/confirmar']);

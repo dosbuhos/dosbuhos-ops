@@ -19,6 +19,10 @@ import { utc, DIA, plural } from './vivo.js';
 import { CATEGORIAS } from './recursos.js';
 import { cuerpoAcceso } from './ajustes.js';
 
+const ordenDe = (D, ctx) => (D.ordenes || []).find((o) => o.orden === decodeURIComponent(ctx.arg || '')) || null;
+// The quality score a form is about: the person's latest week (ctx.persona from the KPIs board in view).
+// Opened by its address alone (a reload), it is the first board's person, as the KPIs page opens on that board.
+const calidadDe = (D, ctx) => { const p = GENTE.includes(ctx.persona) ? ctx.persona : GENTE.find((g) => (D.calidad || []).some((q) => q.persona === g)); return (D.calidad || []).filter((q) => q.persona === p).sort((a, b) => (a.semana < b.semana ? 1 : -1))[0] || null; };
 const tareaDe = (D, ctx) => (D.tareas || []).find((t) => t.id === Number(ctx.arg)) || null, preguntaDe = (D, ctx) => (D.preguntas || []).find((q) => `p${q.id}` === ctx.arg) || null;
 const cuentasDe = (D) => [...new Set([...(D.seguimiento || []).map((r) => r.cuenta), ...(D.clientes || []).map((c) => c.cliente)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
 const camposTarea = (D, v) => [{ k: 'persona', tipo: 'seg', t: 'De quién es', ops: GENTE }, ...camposFecha(D.hoy, v, 'cuando', 'Para cuándo'),
@@ -250,6 +254,27 @@ export const FORMAS = {
         principal: 'Verificar', bajo: 200, campos: [{ k: 'veredicto', tipo: 'seg', t: 'Veredicto final', ops: Object.values(TIPOS_REV) }, { k: 'nota', tipo: 'area', t: 'Nota', ph: 'Lo que quieras dejar escrito', opc: true, pista: 'Obligatoria si tu veredicto no coincide con el del equipo.' }] }; },
     valida: (v, D, ctx) => { const r = pedidoDe(D, decodeURIComponent(ctx.arg || '')); return !r ? { veredicto: 'Ese pedido ya no está en revisión.' } : v.veredicto && v.veredicto !== TIPOS_REV[r.dijo || r.tipo] && !v.nota.trim() ? { nota: 'Escribe por qué no coincide con lo que dijo el equipo.' } : {}; },
     guarda: (v, D, ctx) => ['admin/revision', { numero: decodeURIComponent(ctx.arg || ''), veredicto: Object.keys(TIPOS_REV).find((k) => TIPOS_REV[k] === v.veredicto), nota: v.nota.trim() }] },
+  // ---------------- Ventas del mes: whose sale an order is (Dirección, from the seller of an order's row) ----------------
+  // Only Spark changes: the order in Zoho stays as it is (POST /api/admin/asignar, the route today's app uses). The worker
+  // lets only the owner or an administrator with no accounts of his own do it.
+  reasignar: { lugar: '#/ventas/mes', admin: true, encima: true, marco: 'e_p_f_reasignar', muestraCtx: { arg: 'SO-1201' }, muestra: { nota: 'La cerró Carlos en la cata del 12 de diciembre.' },
+    inicial: (D, ctx) => { const o = ordenDe(D, ctx) || {}; return { vendedor: o.vendedor === CASA ? 'Tito · casa' : o.vendedor || '', nota: '' }; },
+    arma: (D, ctx) => { const o = ordenDe(D, ctx) || { orden: '', cliente: '', total: 0, fecha: D.hoy };
+      return { antes: 'De quién es la venta', titulo: `${esc(o.orden)} · ${esc(o.cliente)}`, sub: `${peso(neto(o.total))} · ${+o.fecha.slice(8)} de ${MES[+o.fecha.slice(5, 7) - 1]}. Solo cambia Spark; la orden en Zoho queda igual.`, principal: 'Guardar', bajo: 260,
+        campos: [{ k: 'vendedor', tipo: 'seg', t: 'Esta venta es de', ops: ['José Luis', 'Carlos', 'Tito · casa', ...(o.en_zoho ? [`Como está en Zoho: ${o.en_zoho === CASA ? 'Tito · casa' : esc(o.en_zoho)}`] : [])] },
+          { k: 'nota', tipo: 'texto', t: 'Por qué', ph: 'Quién la vendió en realidad' }] }; },
+    valida: (v, D, ctx) => (!ordenDe(D, ctx) ? { vendedor: 'Esa orden ya no está en Spark.' } : D.yo.persona && !D.yo.dueno ? { vendedor: 'Esto lo hace Dirección.' } : {}),
+    guarda: (v, D, ctx) => ['admin/asignar', { tipo: 'orden', clave: ordenDe(D, ctx).orden, vendedor: v.vendedor === 'Tito · casa' ? CASA : /^Como está en Zoho/.test(v.vendedor) ? '' : v.vendedor, nota: v.nota.trim() }],
+    luego: () => '#/ventas/mes' },
+  // ---------------- KPIs: Dirección corrects a person's quality score for a week (empty gives back Spark's) ----------------
+  calidad: { lugar: '#/ventas/kpis', dueno: true, encima: true,
+    inicial: (D, ctx) => { const q = calidadDe(D, ctx); return { puntos: q && q.ajuste != null ? String(q.ajuste) : '' }; },
+    arma: (D, ctx) => { const q = calidadDe(D, ctx) || { persona: '', semana: D.hoy, puntos: 0 };
+      return { antes: 'Calidad de los contactos', titulo: `${esc(q.persona)} · semana del ${+q.semana.slice(8)} de ${MES[+q.semana.slice(5, 7) - 1]}`, sub: `Spark le puso ${q.puntos} de 100. Vacío regresa a esa.`, principal: 'Guardar', bajo: 300,
+        campos: [{ k: 'puntos', tipo: 'numero', t: 'Calificación', unidad: 'de 100', opc: true }] }; },
+    valida: (v, D, ctx) => (!calidadDe(D, ctx) ? { puntos: 'Esa semana ya no está.' } : v.puntos !== '' && !(+v.puntos >= 0 && +v.puntos <= 100) ? { puntos: 'Un número de 0 a 100.' } : {}),
+    guarda: (v, D, ctx) => { const q = calidadDe(D, ctx); return ['admin/calidad', { semana: q.semana, persona: q.persona, puntos: String(v.puntos).trim() }]; },
+    luego: () => '#/ventas/kpis' },
   // ---------------- Cobranza: what was done to collect from a client ----------------
   cobro: { lugar: '#/cuentas/cobranza', marco: 'e_p_f_cobro', muestraDe: 'rep', muestraCtx: { arg: 'Bar%20Mezquite' }, muestra: {},
     inicial: () => ({ nota: '', promesa: '', monto: '' }),

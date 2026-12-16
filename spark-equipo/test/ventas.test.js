@@ -29,10 +29,10 @@ test('Ventas del mes for Dirección: the team against its goal, each person\'s c
   assert.deepEqual(d.tarjetas.map((t) => [t.nombre, t.tag[0], t.mes[1], t.mes[2], t.anio[1]]), [['José Luis', 'Arriba del ritmo', '$112,300', '70% de $160,000', '$1,284,600'], ['Carlos', 'Arriba del ritmo', '$121,700', '68% de $180,000', '$1,716,300'],
     ['Tito · casa', 'Sin meta', '$34,400', '', '$412,000']]);
   assert.deepEqual([d.pestanas, d.personas, d.persona, d.antes, d.despues], [['Ventas del mes', 'Semanas y meses', 'KPIs', 'Efectividad', 'Por confirmar · 3', 'Lo que viene'], ['Equipo', 'José Luis', 'Carlos', 'Daniel', 'Tito · casa'], 'Equipo', true, false]);
-  assert.deepEqual(d.ordenes.filas.map((f) => [f.dia, f.cliente, f.orden, f.fact, f.pago, f.total]), [['15 dic', 'Norvin', 'SO-1202', 'Facturada', 'Pagada', '$0'], ['15 dic', 'Rosa de Sal', 'SO-1201', 'Facturada', 'Sin pagar', '$13,600'],
-    ['10 dic', 'Casa Olmo', 'SO-1192', 'Sin facturar', '', '$121,700'], ['9 dic', 'Fonda Ámbar', 'SO-1190', 'Facturada', 'Pagada', '$98,700']]);
-  assert.deepEqual(d.ordenes.filtros, [['Todas', 4, 'n'], ['Sin facturar', 1, 'a'], ['Sin pagar', 1, 'a'], ['Pagadas', 2, 'g']]);
-  assert.deepEqual(ventasComp(D, { filtro: 'Sin pagar' }).ordenes.filas.map((f) => f.orden), ['SO-1201']);
+  assert.deepEqual(d.ordenes.filas.map((f) => [f.dia, f.cliente, f.orden, f.fact, f.pago, f.total]), [['15 dic', 'Norvin', 'SO-1202', 'Facturada', 'Pagada', '$0'], ['15 dic', 'Rosa de Sal', 'SO-1200', 'Facturada', 'Sin pagar', '$13,600'],
+    ['14 dic', 'Cantina Los Arcos', 'SO-1201', 'Sin facturar', '', '$8,700'], ['10 dic', 'Casa Olmo', 'SO-1192', 'Sin facturar', '', '$113,000'], ['9 dic', 'Fonda Ámbar', 'SO-1190', 'Facturada', 'Pagada', '$98,700']]);
+  assert.deepEqual(d.ordenes.filtros, [['Todas', 5, 'n'], ['Sin facturar', 2, 'a'], ['Sin pagar', 1, 'a'], ['Pagadas', 2, 'g']]);
+  assert.deepEqual(ventasComp(D, { filtro: 'Sin pagar' }).ordenes.filas.map((f) => f.orden), ['SO-1200']);
   assert.deepEqual(d.resolver[2].map((r) => [r[0], r[2], r[5]]), [['2 pedidos por confirmar', 'Ventas', '#/ventas/confirmar'], ['Casa Olmo · Carlos', '50 días', '#/cuentas/seguimiento/Casa%20Olmo'],
     ['Vinoteca Salto · José Luis', '70 días', '#/cuentas/seguimiento/Vinoteca%20Salto'], ['Café Arriero · José Luis', '95 días', '']]);
   assert.match(fx.ventas_comp(d), /Vendido en diciembre/);
@@ -49,7 +49,7 @@ test('Ventas del mes for a rep: his month in his voice, his card beside the team
   assert.deepEqual(t.banda.map((b) => [b[0], b[1], b[2]]), [['Contra el ritmo', '+$29,719', 'Si sigues así cierras en $217,581.'], ['Contra diciembre 2025', '+16%', 'A la misma fecha llevabas $96,800.'],
     ['Lo que viene en 4 semanas', '$37,325', '2 clientes a los que les toca pedir y 1 promesa de pago.'], ['El equipo en diciembre', '$234,000', '69% de la meta de $340,000. Va $58,516 arriba del ritmo.']]);
   assert.deepEqual(t.semanas, { filas: [['1 al 6 dic', 0], ['7 al 13 dic', 98700], ['14 al 16 dic', 13600]], tope: 98700 });
-  assert.deepEqual(t.ordenes.filas.map((f) => [f[0], f[1], f[2], f[3]]), [['15 dic', 'Rosa de Sal', 'SO-1201 · facturada, sin pagar', '$13,600'], ['9 dic', 'Fonda Ámbar', 'SO-1190 · pagada', '$98,700']]);
+  assert.deepEqual(t.ordenes.filas.map((f) => [f[0], f[1], f[2], f[3]]), [['15 dic', 'Rosa de Sal', 'SO-1200 · facturada, sin pagar', '$13,600'], ['9 dic', 'Fonda Ámbar', 'SO-1190 · pagada', '$98,700']]);
   assert.deepEqual(t.plan.slice(0, 5), ['Meta de ventas 2026', 'Mes por mes', '$1,284,600', 92, 94]);
   assert.equal(ventasTel(R, { meses: true }).plan[5].length, 2 + 12, 'the months open under the year\'s goal');
   assert.deepEqual([c.tarjetas.map((x) => x.nombre), c.personas, c.pestanas[4]], [['José Luis', 'El equipo'], [], 'Por confirmar · 2']);
@@ -221,4 +221,36 @@ test('Lo que viene on the phone: the bars open in place, and Dirección sees wha
   assert.deepEqual([td.dir, td.personas.length, td.persigue.map((p) => p[0])], [true, 5, ['José Luis', 'Carlos', 'Daniel', 'Tito · casa', 'Sin dueño']]);
   assert.match(td.persigue[2][2], /vende por su distribuidor$/);
   for (const x of [t, a, td, vieneTel(D, { persona: 'Daniel' })]) assert.ok(fx.viene_tel(x)[1]);
+});
+
+// The admin actions today's app had and the new one now has: the month-end close, the quality score, whose sale an order is.
+test('KPIs: the month that ended waits for whoever applies it, then shows its frozen figures', async () => {
+  const { cierreAntes, mesAntes } = await import('../public/n/kpis.js');
+  assert.deepEqual([mesAntes('2026-12-16'), mesAntes('2027-01-04')], ['2026-11', '2026-12']);
+  let D = modelo(DIR), c = cierreAntes(D);
+  assert.equal(c.mes, '2026-11'); assert.ok(c.arriba && c.pri); assert.deepEqual(c.botones, ['Correr el ensayo de noviembre']);
+  assert.match(c.nota, /^Noviembre terminó: falta correr el ensayo, que no descuenta nada\. Así cerraría:$/); assert.equal(c.filas.length, 3);
+  const carlos = modelo({ admin: true, dueno: false, persona: 'Carlos', nombre: 'Carlos' });
+  assert.deepEqual(cierreAntes(carlos).botones, ['Correr el ensayo de noviembre'], 'Carlos applies it');
+  const rep = cierreAntes(modelo(REP)); assert.deepEqual([rep.botones, rep.filas.length], [[], 1]); assert.match(rep.nota, /Lo corre Carlos/);
+  D = modelo(DIR); D.cierres = [{ mes: '2026-11', persona: 'José Luis', contactos: 10, tarde: 2, pct: 80, ajuste: 10, ensayo: 1, aplicado: '2026-12-02', aplico: 'Carlos' }];
+  c = cierreAntes(D); assert.deepEqual([c.arriba, c.botones, c.filas], [false, ['Volver a correr el ensayo de noviembre'], [['José Luis · 8 de 10 a tiempo', '10% menos']]]);
+  assert.equal(c.nota, 'Ensayo de noviembre: no descuenta nada. Lo corrió Carlos el 2 de diciembre.');
+  D = modelo(DIR); D.hoy = '2027-01-05'; D.cierres = [{ mes: '2026-12', persona: 'Carlos', contactos: 4, tarde: 1, ajuste: 5, ensayo: 0, aplicado: '2027-01-05', aplico: 'Carlos' }];
+  c = cierreAntes(D, { reabrir: true }); assert.deepEqual([c.botones, c.filas], [['Toca otra vez para reabrir'], [['Carlos · 3 de 4 semanas al día', '5% menos']]]);
+  assert.match(c.nota, /^Ajuste de diciembre: lo aplicó Carlos el 5 de enero\./);
+  assert.equal(cierreAntes(D, { error: 'Ese <mes>' }).nota.slice(0, 53), '<b style="color: #a3301e;">Ese &lt;mes&gt;</b> Ajuste');
+});
+
+test('Ventas: the owner moves an order to someone else; the quality score is corrected by the owner', () => {
+  const D = modelo(DIR), d = ventasComp(D), f = d.ordenes.filas.find((x) => x.orden === 'SO-1201');
+  assert.match(f.quien, /data-ir="#\/ventas\/mes\/SO-1201\/\+reasignar"/); assert.ok(!/data-ir/.test(ventasComp(modelo({ admin: true, dueno: false, persona: 'Carlos', nombre: 'Carlos' })).ordenes.filas[0].quien), 'Carlos carries accounts: not him');
+  const ctx = { arg: 'SO-1201' }, v = FORMAS.reasignar.inicial(D, ctx);
+  assert.deepEqual(v, { vendedor: 'Carlos', nota: '' });
+  assert.deepEqual(FORMAS.reasignar.arma(D, ctx, v).campos[0].ops, ['José Luis', 'Carlos', 'Tito · casa', 'Como está en Zoho: José Luis']);
+  assert.deepEqual(FORMAS.reasignar.guarda({ vendedor: 'Como está en Zoho: José Luis', nota: ' Error ' }, D, ctx), ['admin/asignar', { tipo: 'orden', clave: 'SO-1201', vendedor: '', nota: 'Error' }]);
+  assert.deepEqual(FORMAS.reasignar.guarda({ vendedor: 'Tito · casa', nota: 'x' }, D, ctx)[1].vendedor, 'Tito');
+  const q = { persona: 'José Luis' }, Q = FORMAS.calidad;
+  assert.ok(Q.dueno); assert.deepEqual(Q.valida({ puntos: '120' }, D, q), { puntos: 'Un número de 0 a 100.' }); assert.deepEqual(Q.valida({ puntos: '' }, D, q), {});
+  assert.equal(Q.guarda({ puntos: '85' }, D, q)[1].persona, 'José Luis');
 });

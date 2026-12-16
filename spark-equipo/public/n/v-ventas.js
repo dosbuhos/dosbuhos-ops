@@ -9,7 +9,7 @@ import { vieneComp, vieneTel, vieneEn4 } from './viene.js';
 import { ventasComp, ventasTel, vecinos, semanasComp, semanasTel, vecinosSem } from './ventas.js';
 import { personaDe } from './inicio.js';
 import { sinCuenta } from './ruta.js';
-import { tocado, manda } from './vista.js';
+import { tocado, manda, salva } from './vista.js';
 
 const enc = encodeURIComponent;
 const esGente = (g) => [...g.children].some((x) => x.textContent.trim() === 'Equipo');
@@ -54,10 +54,18 @@ export const semanas = { nombre: 'Semanas y meses',
 export const kpis = { nombre: 'KPIs',
   pinta(D, est, tel) {
     const d = tel ? kpisTel(D, est) : kpisComp(D, est); est.claves = d.claves || []; est.nombres = tel ? d.personas : (d.tableros || []).map((t) => t[0]);
+    est.calPersona = d.cal_persona || ''; est.mesAntes = d.mes_antes || '';
     return tel ? kpis_tel(d)[1] : kpis_comp(d);
   },
-  toca(e, est) {
-    const { t, grupo } = tocado(e);
+  // The month that ended: whoever applies it runs or applies the close (POST /api/cierre); the owner reopens one with a
+  // second tap. The quality score: the owner corrects it (a form) or has Spark grade the last week again.
+  toca(e, est, tel, va) {
+    const { b, t, grupo } = tocado(e);
+    if (b && b.tagName === 'BUTTON' && /^(Correr el ensayo|Volver a correr el ensayo|Aplicar el ajuste) de /.test(t)) { salva(est, 'cierre', { mes: est.mesAntes }).then(() => est.pintar()); return true; }
+    if (b && t === 'Reabrir este cierre') { est.reabrir = true; return true; }
+    if (b && t === 'Toca otra vez para reabrir') { salva(est, 'admin/preguntas', { reabrir_cierre: est.mesAntes }, () => { est.reabrir = false; }).then(() => est.pintar()); return true; }
+    if (b && t === 'Corregir la calificación') { va('#/ventas/kpis/+calidad', { persona: est.calPersona }); return false; }
+    if (b && t === 'Calificar otra vez') { est.calificando = true; salva(est, 'admin/calidad', { rehacer: true }).then(() => { est.calificando = false; est.pintar(); }); return true; }
     if (!grupo) return undefined;
     const i = (est.nombres || []).indexOf(sinCuenta(t)), j = i >= 0 ? i : (est.nombres || []).indexOf(t);
     if (j >= 0) { est.tablero = est.claves[j]; return true; }

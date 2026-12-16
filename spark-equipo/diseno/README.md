@@ -105,13 +105,20 @@ Wired so far (the places in `VIVAS` of `public/n/app.js`; `LUGARES` lists every 
   before taxes. The team is who invoices and has a goal; the house (`Tito · casa`) stays apart.
   - **Ventas del mes** (`#/ventas/mes`): the month against its goal and its pace, a card for each person, the orders with
     their filters (a row opens the account's card), what is to be resolved (orders to confirm, accounts past their usual
-    order) and the year month by month. The arrows move within this year. Adapters in `public/n/ventas.js`.
+    order) and the year month by month. The arrows move within this year. Adapters in `public/n/ventas.js`. On the
+    computer the owner (or an administrator with no accounts) taps an order's seller to say whose sale it is
+    (`+reasignar`, `POST /api/admin/asignar`: only Spark changes, Zoho stays as it is).
   - **Semanas y meses** (`#/ventas/semanas`): the week (or the month) of each person in the team's own words (Productiva,
     A medias, Floja), the week in course lit against its own pace, sixteen weeks of trend. Adapters in `public/n/ventas.js`.
   - **KPIs** (`#/ventas/kpis`): each person's board as it stands today (`num.js`: `tablero`; Carlos has a second one as
     commercial director; Daniel's waits for his distributor's report), the filters for the variable pay, the month's
     adjustment for the weekly CRM rule and the quality of the contacts. What Spark cannot measure says "Sin dato" and adds
-    nothing. Only the month in course can be reckoned: no arrows. Adapters in `public/n/kpis.js`.
+    nothing. Only the month in course can be reckoned: no arrows. Adapters in `public/n/kpis.js`. The month that ended
+    (`cierreAntes`): until it is closed, how it would close and, for Carlos or the owner, the button that runs or applies
+    it (`POST /api/cierre`; months before December 2026 are dry runs); once closed, its frozen figures and, for the owner,
+    "Reabrir este cierre" (second tap). The owner corrects a week's quality score (`+calidad`) or has Spark grade the
+    last week again (`POST /api/admin/calidad`). These two forms, on pages with no card beside a list, open over the page
+    on the computer (`encima` in `formas.js`). The phone shows neither the close nor the score's buttons.
   - **Efectividad** (`#/ventas/efectividad`): what the worker says of each person's year (`efectividad`, `src/calc.js`).
     Dirección sees the three; a rep, only his own (the worker sends him no other).
   - **Por confirmar** (`#/ventas/confirmar`, `#/ventas/confirmar/<order>`): the orders Zoho holds that may not be a sale.

@@ -17,7 +17,7 @@ const pestana = async (p, t) => { await p.locator('.marco nav button').filter({ 
   await p.locator('.marco button[aria-label="Siguiente"]').first().click(); await w(p); debe(await hay(p, '.marco', 'Vendido en diciembre'), 'computer: and back');
   await boton(p, '^José Luis$').click(); await w(p); debe(await hay(p, '.marco', '$112,300') && !(await hay(p, 'main', 'Tito · casa. ')), 'computer: one person\'s month');
   await boton(p, '^Sin pagar').click(); await w(p); debe(await p.locator('.marco table tbody tr').filter({ hasText: 'SO-' }).count() === 1, 'computer: the orders not paid');
-  await p.locator('.marco table tbody tr').filter({ hasText: 'SO-1201' }).first().click(); await w(p); debe((await hash(p)).startsWith('#/cuentas/seguimiento/Rosa de Sal'), 'computer: an order opens the card of its account');
+  await p.locator('.marco table tbody tr').filter({ hasText: 'SO-1200' }).first().click(); await w(p); debe((await hash(p)).startsWith('#/cuentas/seguimiento/Rosa de Sal'), 'computer: an order opens the card of its account');
   await p.goBack(); await w(p);
   await pestana(p, 'Semanas y meses'); debe(await hash(p) === '#/ventas/semanas' && await hay(p, '.marco', 'Semana del 14 al 20 de diciembre'), 'computer: the week in course');
   await p.locator('.marco [aria-label="Periodo"] button, .marco [aria-label="Vista"] button').filter({ hasText: /^Mes$/ }).first().click(); await w(p); debe(await hay(p, '.marco', 'Diciembre') && await hay(p, '.marco', 'Semanas: 1 productiva'), 'computer: the month, with the same layout');
