@@ -407,7 +407,9 @@ const detalleDe = (f, st, ahora) => { const q = corto(f.asignado);
  * pestana: Todas | Por atender | En contacto | Cerradas; equipo: a team chip pressed (kit key) or ''; resolver: the
  * list of what needs a person now; sel: the id of the conversation on screen.
  */
-export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo = '', resolver = false, sel = '', orden = 'nuevas' } = {}) {
+// pesos the way the headers say them ($1.19 M, $480 mil)
+const milP = (n) => (n >= 1e6 ? `$${(n / 1e6).toFixed(2)} M` : n >= 1000 ? `$${Math.round(n / 1000)} mil` : `$${n}`);
+export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo = '', resolver = false, enfria = false, sel = '', orden = 'nuevas' } = {}) {
   const yo = r.yo || {}, dinero = !!yo.ventas, R = r.resumen || {};
   const periodo = `en estos ${r.dias} días`;
   const fila = (f) => { const st = stDe(f), k = AREA_EQ[f.area] || EQUIPO_KIT[f.equipo] || 'otros';
@@ -422,7 +424,9 @@ export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo
   const deEquipo = (x) => !equipo || x.eq === equipo;
   const vAt = abiertas.filter((x) => esAtender(x) && deEquipo(x)), vCo = abiertas.filter((x) => !esAtender(x) && deEquipo(x)), vCe = cerradas.filter(deEquipo);
   // Todas shows the four closed most recently; Cerradas shows them all
-  const lista = resolver ? abiertas.filter(urge) : pestana === 'Por atender' ? vAt : pestana === 'En contacto' ? vCo : pestana === 'Cerradas' ? vCe : [...vAt, ...vCo, ...vCe.slice(0, 4)];
+  // enfria: only the ones with no movement (the header's "Se está enfriando"), shown where Por resolver shows
+  if (enfria) resolver = true;
+  const lista = enfria ? abiertas.filter((x) => x.av) : resolver ? abiertas.filter(urge) : pestana === 'Por atender' ? vAt : pestana === 'En contacto' ? vCo : pestana === 'Cerradas' ? vCe : [...vAt, ...vCo, ...vCe.slice(0, 4)];
   const tarde = abiertas.filter((x) => x.st === 'tarde').length, denuevo = abiertas.filter((x) => x.st === 'denuevo').length, quieta = abiertas.filter((x) => x.av).length;
   const nUrge = abiertas.filter(urge).length;
   // the hero: who has waited longest for a first reply
@@ -450,6 +454,7 @@ export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo
     semanas: SC,
     conteos: { todas: vAt.length + vCo.length + vCe.length, atender: vAt.length, contacto: vCo.length, cerradas: vCe.length }, pestana: resolver ? 'Todas' : pestana,
     equipos: ORDEN_EQ.filter((k) => porEq.get(k)).map((k) => [k, porEq.get(k)]), equipo, resolver,
+    grupoResolver: enfria ? ['Se está enfriando', `${quieta} sin movimiento hace más de 5 días${dinero && abiertas.some((x) => x.av && x.valor) ? `, ${milP(abiertas.filter((x) => x.av).reduce((a, x) => a + x.valor, 0))} en juego` : ''}`] : null,
     filas: lista.map(({ _f, ...x }) => x),
     cerradasN: { ganadas: vCe.filter((x) => x.st === 'ganada').length, perdidas: vCe.filter((x) => x.st === 'perdida').length, resueltas: vCe.filter((x) => x.st === 'resuelta' || x.st === 'ignorada').length },
     otrosCorreos: (R.correo && R.correo.otros) || 0,

@@ -555,6 +555,13 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   await v.p.evaluate((k) => document.querySelector(`#app [role="group"][aria-label="Abiertas por equipo"] button[data-eq="${k}"]`).click(), clave);
   await espera1(async () => (await tabs()) === 'Todas 54*, Por atender 7, En contacto 12, Cerradas 35');
   ok((await tabs()) === 'Todas 54*, Por atender 7, En contacto 12, Cerradas 35', `N1d otra vez, la suelta: ${await tabs()}`);
+  // "Se está enfriando" opens the list of the ones not moving and brings it into view
+  const conEnf = await v.p.evaluate(() => { const a = [...document.querySelectorAll('#app a')].find((x) => /^Se está enfriando/.test(x.textContent.trim())); if (!a) return false; a.click(); return true; });
+  if (conEnf) { await v.espera('#/mensajes/enfriando'); await new Promise((r) => setTimeout(r, 900));
+    const enf = await v.p.evaluate(() => ({ t: document.querySelector('#app main')?.innerText || document.body.innerText, y: scrollY }));
+    ok(/Se está enfriando\s*\n?\s*\d+ sin movimiento hace más de 5 días/.test(enf.t) && enf.y > 200, `N1e "Se está enfriando" abre su lista y baja a ella: ${enf.y}`);
+    await v.p.evaluate(() => { location.hash = '#/mensajes'; }); await v.espera('#/mensajes'); await espera1(async () => (await tabs()) === 'Todas 54*, Por atender 7, En contacto 12, Cerradas 35'); }
+  else ok(false, 'N1e no está "Se está enfriando" en la cabeza');
   let f = await ficha(); const sel = await v.p.evaluate(() => (document.querySelector('#app [role="list"] [data-id][aria-current="true"]') || {}).dataset?.id || '');
   ok(sel && /Por atender|Sin respuesta/.test(f) && /La tiene/.test(f) && /Etapa/.test(f) && /Guardar/.test(f) && !SIN_SENTIDO.test(f), `N3 a la derecha, la primera de la lista, con quién la tiene y su etapa: ${f.slice(0, 120)}`);
   // the stage needs a few words: without them it says so and changes nothing

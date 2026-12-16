@@ -83,13 +83,14 @@ const CH = { tarde: ['c-mal', 'equis', 'Sin respuesta'], nueva: ['c-gr', 'reloj'
 const ICB = { wa: 'chat', tel: 'tel', canal: 'externo', correo: 'correo', enviar: 'correo' };
 // The reply, in the app: written in place or by Claude with what Tito knows, kept by itself, and sent the way the
 // person wrote (WhatsApp with the text in it, the email's own thread, Meta's inbox). The frames have none.
+// The other actions go stacked full width: side by side they ran into each other in the narrow panel (Eric, 16 Dec).
 const respuestaConv = (x, { pc, bt, tam }) => { const R = x.respuesta, P = R.principal;
   const otros = [R.texto ? 'Otra versión' : 'Escribir con Claude', ...(P && P.tipo !== 'copiar' ? ['Copiar'] : []), ...(R.abrirCorreo ? ['Abrir el correo'] : []), ...(R.llamar ? ['Llamar'] : [])];
   return `<div style="display: flex; flex-direction: column; gap: 8px">
     <div class="zf-fila"><span class="eti">Respuesta</span><span class="sm mut">Se guarda sola</span></div>
     <div class="zf-area">${esc(R.texto || '')}</div>${P ? `
     <div class="fila-bt"><button class="${bt} bt-p" type="button">${IC2[ICB[P.tipo] || 'copiar'] ? IC2[ICB[P.tipo] || 'copiar'](tam) : ''}${esc(P.texto)}</button></div>` : ''}
-    <div class="fila-bt">${otros.map((t) => `<button class="${bt}" type="button">${t === 'Llamar' ? IC2.tel(tam) : ''}${t}</button>`).join('')}</div>
+    <div class="fila-bt" style="flex-direction: column; align-items: stretch">${otros.map((t) => `<button class="${bt}" type="button" style="width: 100%">${t === 'Llamar' ? IC2.tel(tam) : ''}${t}</button>`).join('')}</div>
   </div>
   ${R.nota ? `<p class="sm mut" style="margin-top: -8px">${esc(R.nota)}</p>` : ''}`; };
 export const tarjetaConv = (x, { pc = true } = {}) => { const [cls, ico, t] = CH[x.st] || CH.nueva, tam = pc ? 16 : 17, bt = `bt${pc ? ' bt-d' : ''} bt-x`, ir = pc ? '' : ' style="display: inline-flex; align-items: center; min-height: 44px"';
@@ -147,7 +148,7 @@ function embudoB({ ancho = false } = {}) {
   </div>`;
 }
 // Money with no movement in five days; a count only for those who do not see money.
-const enfriaB = () => (V.sinMov ? `<a href="#porresolver" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(233, 196, 126, .14); border: 1px solid rgba(233, 196, 126, .45); color: ${BB.papel}; text-decoration: none"><span style="flex: 1"><span style="display: block; font-size: 15.5px; font-weight: 650; color: ${BB.ambar}">Se está enfriando${!V.sinDinero && V.enfria ? `: ${mil(V.enfria)}` : ''}</span><span style="display: block; font-size: 13px; color: ${BB.tenue}">${cuantas(V.sinMov, 'conversación', 'conversaciones')} sin movimiento hace más de 5 días</span></span>${IC2.der(18)}</a>` : '');
+const enfriaB = () => (V.sinMov ? `<a href="#enfriando" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(233, 196, 126, .14); border: 1px solid rgba(233, 196, 126, .45); color: ${BB.papel}; text-decoration: none"><span style="flex: 1"><span style="display: block; font-size: 15.5px; font-weight: 650; color: ${BB.ambar}">Se está enfriando${!V.sinDinero && V.enfria ? `: ${mil(V.enfria)}` : ''}</span><span style="display: block; font-size: 13px; color: ${BB.tenue}">${cuantas(V.sinMov, 'conversación', 'conversaciones')} sin movimiento hace más de 5 días</span></span>${IC2.der(18)}</a>` : '');
 const heroeB = () => (V.sinDinero ? [V.abiertas, V.abiertas === 1 ? 'conversación abierta' : 'conversaciones abiertas', `${V.atender} ${V.atender === 1 ? 'espera' : 'esperan'} respuesta, ${V.contacto} en contacto.`]
   : [mil(V.juego), `en juego, ${cuantas(V.abiertas, 'conversación abierta', 'conversaciones abiertas')}`, V.conValor < V.abiertas ? `Valor estimado por Claude o puesto por el equipo. ${V.abiertas - V.conValor} sin valor todavía.` : 'Valor estimado por Claude o puesto por el equipo.']);
 
@@ -162,7 +163,7 @@ const bandaBandeja = cabV(`
 const VACIO_G = { atender: 'Nadie espera la primera respuesta', contacto: 'Ninguna conversación en contacto', cerradas: `Ninguna se cerró ${V.periodo}` };
 const grupos = (() => { const g = [];
   const at = ['Todas', 'Por atender'].includes(PEST) && !V.resolver, co = ['Todas', 'En contacto'].includes(PEST) && !V.resolver, ce = ['Todas', 'Cerradas'].includes(PEST) && !V.resolver;
-  if (V.resolver) g.push(['Por resolver', V.porResolver.sub, V.filas]);
+  if (V.resolver) g.push([V.grupoResolver ? V.grupoResolver[0] : 'Por resolver', V.grupoResolver ? V.grupoResolver[1] : V.porResolver.sub, V.filas]);
   if (at && (vAtender.length || PEST === 'Por atender')) g.push(['Por atender', vAtender.length ? `${vAtender.length === 1 ? '1 persona espera' : `${vAtender.length} personas esperan`} la primera respuesta` : VACIO_G.atender, vAtender]);
   if (co && (vContacto.length || PEST === 'En contacto')) g.push(['En contacto', vContacto.length ? `${cuantas(vContacto.length, 'conversación', 'conversaciones')}${suma(vContacto) ? `, ${mil(suma(vContacto))} en juego` : ''}` : VACIO_G.contacto, vContacto]);
   if (ce && (vCerradas.length || PEST === 'Cerradas')) g.push([`Cerradas ${V.periodo}`, vCerradas.length ? cierresTxt(V.cerradasN) : VACIO_G.cerradas, vCerradas]);
@@ -289,7 +290,7 @@ const bandaTel = (() => { const [n, t, sub] = heroeB(); return `<section class="
 </section>`; })();
 // The phone's list: what needs a person first, the tabs (closed ones fold under a button), the groups, the footnote.
 const gruposTel = (() => { const g = [];
-  if (V.resolver) return [['Por resolver', V.porResolver.sub, V.filas]];
+  if (V.resolver) return [[V.grupoResolver ? V.grupoResolver[0] : 'Por resolver', V.grupoResolver ? V.grupoResolver[1] : V.porResolver.sub, V.filas]];
   if (PEST === 'Cerradas') return [[`Cerradas ${V.periodo}`, vCerradas.length ? cierresTxt(V.cerradasN) : VACIO_G.cerradas, vCerradas]];
   if (PEST !== 'En contacto' && (vAtender.length || PEST === 'Por atender')) g.push(['Por atender', vAtender.length ? `${vAtender.length} ${vAtender.length === 1 ? 'espera' : 'esperan'} la primera respuesta` : VACIO_G.atender, vAtender]);
   if (PEST !== 'Por atender' && (vContacto.length || PEST === 'En contacto')) g.push(['En contacto', vContacto.length ? `${cuantas(vContacto.length, 'conversación', 'conversaciones')}${suma(vContacto) ? `, ${mil(suma(vContacto))} en juego` : ''}` : VACIO_G.contacto, vContacto]);

@@ -434,12 +434,13 @@ async function detalleDe(id) { if (!id) return null; if (detallesLeidos.has(id))
 const DIAS_C = ['7', '30', '90'], PESTANAS_C = { poratender: 'Por atender', encontacto: 'En contacto', cerradas: 'Cerradas' }, PESTANA_C = { 'Todas': '', 'Por atender': 'poratender', 'En contacto': 'encontacto', 'Cerradas': 'cerradas' };
 const EQUIPOS_C = { 'Eventos': 'eventos', 'Visitas y operadores': 'visitas', 'Reservas': 'reservas', 'Vino y mayoreo': 'vinos', 'Marketing y prensa': 'prensa', 'Otros': 'otros', 'Proveedores': 'proveedores' };
 /** The address of the Mensajes page: what is on screen, with what `c` changes. */
-const rutaMensajes = (c = {}) => { const e = { dias: estado.dias || '30', pestana: estado.pestana || '', resolver: !!estado.resolver, equipo: estado.equipo || '', antiguas: !!estado.antiguas, sel: estado.selDicha || '', ...c };
-  return `#/mensajes${e.dias === '30' ? '' : `/${e.dias}`}${e.resolver ? '/resolver' : e.pestana ? `/${e.pestana}` : ''}${e.equipo ? `/e/${e.equipo}` : ''}${e.antiguas ? '/antiguas' : ''}${e.sel ? `/c/${encodeURIComponent(e.sel)}` : ''}`; };
+let bajarALista = false;
+const rutaMensajes = (c = {}) => { const e = { dias: estado.dias || '30', pestana: estado.pestana || '', resolver: !!estado.resolver, enfria: !!estado.enfria, equipo: estado.equipo || '', antiguas: !!estado.antiguas, sel: estado.selDicha || '', ...c };
+  return `#/mensajes${e.dias === '30' ? '' : `/${e.dias}`}${e.enfria ? '/enfriando' : e.resolver ? '/resolver' : e.pestana ? `/${e.pestana}` : ''}${e.equipo ? `/e/${e.equipo}` : ''}${e.antiguas ? '/antiguas' : ''}${e.sel ? `/c/${encodeURIComponent(e.sel)}` : ''}`; };
 async function mensajes(resto, calla) {
-  let dias = '30', pestana = '', resolver = false, equipo = '', antiguas = false, sel = '', mal = false;
+  let dias = '30', pestana = '', resolver = false, enfria = false, equipo = '', antiguas = false, sel = '', mal = false;
   for (let i = 0; i < resto.length; i++) { const x = resto[i];
-    if (DIAS_C.includes(x)) dias = x; else if (PESTANAS_C[x]) pestana = x; else if (x === 'resolver') resolver = true; else if (x === 'antiguas') antiguas = true;
+    if (DIAS_C.includes(x)) dias = x; else if (PESTANAS_C[x]) pestana = x; else if (x === 'resolver') resolver = true; else if (x === 'enfriando') enfria = true; else if (x === 'antiguas') antiguas = true;
     else if (x === 'e' && resto[i + 1] && Object.values(EQUIPOS_C).includes(resto[i + 1])) equipo = resto[++i]; else if (x === 'c' && resto[i + 1]) sel = resto[++i]; else mal = true; }
   if (mal) { location.replace('#/mensajes'); return; }
   const pedido = location.hash, quieto = calla && estado.tipo === 'mensajes';
@@ -449,19 +450,22 @@ async function mensajes(resto, calla) {
   catch (e) { if (location.hash !== pedido) return; noCargo(e, 'los mensajes', `${ANTES}#c/${dias}`); return; }
   if (location.hash !== pedido) return;
   const [{ construir }, { adaptar, adaptarConversaciones }] = partes, t = tel.matches, ahora = Date.now();
-  const opciones = { ahora, pestana: PESTANAS_C[pestana] || 'Todas', equipo, resolver, orden: antiguas ? 'antiguas' : 'nuevas' };
+  const opciones = { ahora, pestana: PESTANAS_C[pestana] || 'Todas', equipo, resolver, enfria, orden: antiguas ? 'antiguas' : 'nuevas' };
   try {
     // the conversation open: the one in the address; on the computer, with none, the first of the list
     let eleg = sel;
     if (!eleg && !t) eleg = (adaptarConversaciones(r, null, opciones).CONVERSACIONES.filas[0] || {}).id || '';
     const det = eleg ? await detalleDe(eleg) : null; if (location.hash !== pedido) return;
     const datos = { ...adaptar(actual, { fecha: actual.hoy, ahora }), ...adaptarConversaciones(r, det, { ...opciones, sel: eleg }) };
-    if (sel && !datos.CONVERSACIONES.sel) { location.replace(rutaMensajes({ dias, pestana, resolver, equipo, antiguas, sel: '' })); return; }   // no longer listed
+    if (sel && !datos.CONVERSACIONES.sel) { location.replace(rutaMensajes({ dias, pestana, resolver, enfria, equipo, antiguas, sel: '' })); return; }   // no longer listed
     const p = construir(datos), marco = t ? (sel ? 'Hibrido-tel-conversacion' : 'Hibrido-tel-mensajes') : 'Hibrido-mensajes';
-    estado = { tipo: 'mensajes', r, dias, pestana, resolver, equipo, antiguas, sel: datos.CONVERSACIONES.sel ? datos.CONVERSACIONES.sel.id : '', selDicha: sel, ficha: datos.CONVERSACIONES.sel || null, hoy: actual.hoy, t: ahora };
+    estado = { tipo: 'mensajes', r, dias, pestana, resolver, enfria, equipo, antiguas, sel: datos.CONVERSACIONES.sel ? datos.CONVERSACIONES.sel.id : '', selDicha: sel, ficha: datos.CONVERSACIONES.sel || null, hoy: actual.hoy, t: ahora };
     // a tab, a team or the order changes the list in place: the page stays where it was scrolled (Eric, 16 Dec)
     poner('mensajes', marco.replace('Hibrido-', ''), p.vistas[marco], `mensajes ${dias}${t && sel ? ` ${sel}` : ''}`);
     arreglarMensajes(partes[1]); if (LISTA) arreglarLista();
+    // a link in the header that changes the list (Se está enfriando, Por resolver, a team): the list comes into view
+    if (bajarALista) { bajarALista = false; const l = app.querySelector('#app [role="list"]'), g = l && (l.previousElementSibling || l);
+      if (l) scrollTo({ top: Math.max(0, g.getBoundingClientRect().top + scrollY - 120), behavior: 'smooth' }); }
   } catch (e) {
     console.error('Pulso: los mensajes no se pudieron pintar', e);
     fuera('Esta página no se pudo mostrar', `<span>Los mensajes están en la versión anterior.</span><span><a href="${ANTES}#c/${dias}" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
@@ -599,11 +603,12 @@ function tocarMensajes(e) {
   if (a && (deNav === 'Vistas' || a.closest('[role="group"][aria-label="Qué ver"]'))) { if (sinN === 'Equipos') location.href = `${ANTES}#c/${estado.dias}/equipos`; else if (sinN === 'Tito') location.href = `${ANTES}#c/${estado.dias}/tito`; else ir(rutaMensajes({ resolver: false, pestana: '', sel: '' })); return; }
   if (a && /^Agregar un cliente$/.test(texto)) { location.href = `${ANTES}#c/${estado.dias}`; return; }
   // the tabs, "Ver las N cerradas", the phone's folded closed ones, and what needs a person
-  if (a && (deNav === 'Estado' || deNav === 'Etapa')) { ir(rutaMensajes({ pestana: PESTANA_C[sinN] ?? '', resolver: false, sel: '' })); return; }
-  if (a && (/^Ver las \d+ cerradas$/.test(texto) || (a.localName === 'button' && /^Cerradas/.test(texto)))) { ir(rutaMensajes({ pestana: 'cerradas', resolver: false, sel: '' })); return; }
-  if (a && (deNav === 'Qué muestra el panel' || href === '#porresolver')) { const r = /^Por resolver/.test(texto) || href === '#porresolver'; ir(rutaMensajes({ resolver: r, sel: r ? '' : estado.selDicha })); return; }
+  if (a && (deNav === 'Estado' || deNav === 'Etapa')) { ir(rutaMensajes({ pestana: PESTANA_C[sinN] ?? '', resolver: false, enfria: false, sel: '' })); return; }
+  if (a && (/^Ver las \d+ cerradas$/.test(texto) || (a.localName === 'button' && /^Cerradas/.test(texto)))) { ir(rutaMensajes({ pestana: 'cerradas', resolver: false, enfria: false, sel: '' })); return; }
+  if (a && href === '#enfriando' && estado.tipo === 'mensajes') { bajarALista = true; ir(rutaMensajes({ enfria: true, resolver: false, pestana: '', sel: '' })); return; }
+  if (a && (deNav === 'Qué muestra el panel' || href === '#porresolver')) { const r = /^Por resolver/.test(texto) || href === '#porresolver'; if (href === '#porresolver' && !a.closest('nav')) bajarALista = true; ir(rutaMensajes({ resolver: r, enfria: false, sel: r ? '' : estado.selDicha })); return; }
   // a team: pressed again, it lets go; the header's key of open ones by team filters the same way
-  if (a && a.closest('[role="group"][aria-label="Abiertas por equipo"]') && a.dataset.eq && !LISTA) { const k = a.dataset.eq; ir(rutaMensajes({ equipo: k !== estado.equipo ? k : '', resolver: false, sel: '' })); return; }
+  if (a && a.closest('[role="group"][aria-label="Abiertas por equipo"]') && a.dataset.eq && !LISTA) { const k = a.dataset.eq; bajarALista = true; ir(rutaMensajes({ equipo: k !== estado.equipo ? k : '', enfria: false, resolver: false, sel: '' })); return; }
   if (a && a.closest('[role="group"][aria-label="Filtrar por equipo"]')) { const k = EQUIPOS_C[sinN]; ir(rutaMensajes({ equipo: k && k !== estado.equipo ? k : '', sel: '' })); return; }
   if (rotulo === 'Cerrar') { ir(rutaMensajes({ sel: '' })); return; }
   if (S && a && a.localName === 'button' && S.respuesta) {

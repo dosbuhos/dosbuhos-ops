@@ -5121,7 +5121,7 @@ ${linT2(navTel("resenas"))}
     <div class="zf-fila"><span class="eti">Respuesta</span><span class="sm mut">Se guarda sola</span></div>
     <div class="zf-area">${esc2(R2.texto || "")}</div>${P ? `
     <div class="fila-bt"><button class="${bt2} bt-p" type="button">${IC2[ICB[P.tipo] || "copiar"] ? IC2[ICB[P.tipo] || "copiar"](tam) : ""}${esc2(P.texto)}</button></div>` : ""}
-    <div class="fila-bt">${otros.map((t) => `<button class="${bt2}" type="button">${t === "Llamar" ? IC2.tel(tam) : ""}${t}</button>`).join("")}</div>
+    <div class="fila-bt" style="flex-direction: column; align-items: stretch">${otros.map((t) => `<button class="${bt2}" type="button" style="width: 100%">${t === "Llamar" ? IC2.tel(tam) : ""}${t}</button>`).join("")}</div>
   </div>
   ${R2.nota ? `<p class="sm mut" style="margin-top: -8px">${esc2(R2.nota)}</p>` : ""}`;
   };
@@ -5178,7 +5178,7 @@ ${linT2(navTel("resenas"))}
     ${tira}
   </div>`;
   }
-  var enfriaB = () => CV.sinMov ? `<a href="#porresolver" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(233, 196, 126, .14); border: 1px solid rgba(233, 196, 126, .45); color: ${BB.papel}; text-decoration: none"><span style="flex: 1"><span style="display: block; font-size: 15.5px; font-weight: 650; color: ${BB.ambar}">Se est\xE1 enfriando${!CV.sinDinero && CV.enfria ? `: ${mil4(CV.enfria)}` : ""}</span><span style="display: block; font-size: 13px; color: ${BB.tenue}">${cuantas2(CV.sinMov, "conversaci\xF3n", "conversaciones")} sin movimiento hace m\xE1s de 5 d\xEDas</span></span>${IC2.der(18)}</a>` : "";
+  var enfriaB = () => CV.sinMov ? `<a href="#enfriando" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(233, 196, 126, .14); border: 1px solid rgba(233, 196, 126, .45); color: ${BB.papel}; text-decoration: none"><span style="flex: 1"><span style="display: block; font-size: 15.5px; font-weight: 650; color: ${BB.ambar}">Se est\xE1 enfriando${!CV.sinDinero && CV.enfria ? `: ${mil4(CV.enfria)}` : ""}</span><span style="display: block; font-size: 13px; color: ${BB.tenue}">${cuantas2(CV.sinMov, "conversaci\xF3n", "conversaciones")} sin movimiento hace m\xE1s de 5 d\xEDas</span></span>${IC2.der(18)}</a>` : "";
   var heroeB = () => CV.sinDinero ? [CV.abiertas, CV.abiertas === 1 ? "conversaci\xF3n abierta" : "conversaciones abiertas", `${CV.atender} ${CV.atender === 1 ? "espera" : "esperan"} respuesta, ${CV.contacto} en contacto.`] : [mil4(CV.juego), `en juego, ${cuantas2(CV.abiertas, "conversaci\xF3n abierta", "conversaciones abiertas")}`, CV.conValor < CV.abiertas ? `Valor estimado por Claude o puesto por el equipo. ${CV.abiertas - CV.conValor} sin valor todav\xEDa.` : "Valor estimado por Claude o puesto por el equipo."];
   var bandaBandeja = cabV(`
     <div class="izq" style="display: flex; flex-direction: column; gap: 22px; max-width: 470px">
@@ -5190,7 +5190,7 @@ ${linT2(navTel("resenas"))}
   var grupos = (() => {
     const g = [];
     const at = ["Todas", "Por atender"].includes(PEST) && !CV.resolver, co = ["Todas", "En contacto"].includes(PEST) && !CV.resolver, ce = ["Todas", "Cerradas"].includes(PEST) && !CV.resolver;
-    if (CV.resolver) g.push(["Por resolver", CV.porResolver.sub, CV.filas]);
+    if (CV.resolver) g.push([CV.grupoResolver ? CV.grupoResolver[0] : "Por resolver", CV.grupoResolver ? CV.grupoResolver[1] : CV.porResolver.sub, CV.filas]);
     if (at && (vAtender.length || PEST === "Por atender")) g.push(["Por atender", vAtender.length ? `${vAtender.length === 1 ? "1 persona espera" : `${vAtender.length} personas esperan`} la primera respuesta` : VACIO_G.atender, vAtender]);
     if (co && (vContacto.length || PEST === "En contacto")) g.push(["En contacto", vContacto.length ? `${cuantas2(vContacto.length, "conversaci\xF3n", "conversaciones")}${suma4(vContacto) ? `, ${mil4(suma4(vContacto))} en juego` : ""}` : VACIO_G.contacto, vContacto]);
     if (ce && (vCerradas.length || PEST === "Cerradas")) g.push([`Cerradas ${CV.periodo}`, vCerradas.length ? cierresTxt(CV.cerradasN) : VACIO_G.cerradas, vCerradas]);
@@ -5324,7 +5324,7 @@ ${xs.map((x, i) => carta2(x, i === xs.length - 1)).join("\n")}
   })();
   var gruposTel = (() => {
     const g = [];
-    if (CV.resolver) return [["Por resolver", CV.porResolver.sub, CV.filas]];
+    if (CV.resolver) return [[CV.grupoResolver ? CV.grupoResolver[0] : "Por resolver", CV.grupoResolver ? CV.grupoResolver[1] : CV.porResolver.sub, CV.filas]];
     if (PEST === "Cerradas") return [[`Cerradas ${CV.periodo}`, vCerradas.length ? cierresTxt(CV.cerradasN) : VACIO_G.cerradas, vCerradas]];
     if (PEST !== "En contacto" && (vAtender.length || PEST === "Por atender")) g.push(["Por atender", vAtender.length ? `${vAtender.length} ${vAtender.length === 1 ? "espera" : "esperan"} la primera respuesta` : VACIO_G.atender, vAtender]);
     if (PEST !== "Por atender" && (vContacto.length || PEST === "En contacto")) g.push(["En contacto", vContacto.length ? `${cuantas2(vContacto.length, "conversaci\xF3n", "conversaciones")}${suma4(vContacto) ? `, ${mil4(suma4(vContacto))} en juego` : ""}` : VACIO_G.contacto, vContacto]);
