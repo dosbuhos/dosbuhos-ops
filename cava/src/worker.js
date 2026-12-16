@@ -11,6 +11,8 @@ const int = (v) => (Number.isInteger(Number(v)) && v !== '' && v !== null ? Numb
 const TYPES = ['Red', 'White', 'Rosé', 'Orange', 'Sparkling', 'Fortified', 'Aperitif'];
 const BUYERS = ['', 'Eric', 'Diane', 'Both'];
 const DRINK = ['', 'Drink now', 'Hold', 'Past it'];
+const QUALITY = ['', 'Faulty', 'Poor', 'Acceptable', 'Good', 'Very good', 'Outstanding'];   // WSET
+const AGAIN = ['', 'Yes', 'Maybe', 'No'];
 const ROWS = 8, SLOTS = 9;   // rack 1: rows 0 (floor) … 8, slots 1 (right) … 9
 
 // Who is asking. Fails closed: without the Hub signature nothing is served (the workers.dev address is public).
@@ -177,13 +179,14 @@ async function api(request, env, who, url) {
   }
 
   if ((r = p.match(/^\/wine\/(\d+)\/tastings$/)) && m === 'POST') {
-    const lvl = (k) => { const v = int(body[k]); return v && v >= 1 && v <= 5 ? v : null; };
+    const lvl = (k, max = 5) => { const v = int(body[k]); return v && v >= 1 && v <= max ? v : null; };
     const score = int(body.score);
     if (score !== null && (score < 50 || score > 100)) return bad('Score goes from 50 to 100.');
     const list = (v, max) => (Array.isArray(v) ? v.map((x) => str(x, 40)).filter(Boolean).slice(0, max) : []);
-    await env.DB.prepare('INSERT INTO tastings (wine_id, at, by, tasters, look, aromas, acidity, tannin, body, alcohol, sweetness, finish, score, drink, impression, place) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    await env.DB.prepare('INSERT INTO tastings (wine_id, at, by, tasters, look, aromas, acidity, tannin, body, alcohol, sweetness, finish, score, drink, impression, place, colour, nose, mousse, quality, again, note) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .bind(Number(r[1]), now, who.name, JSON.stringify(list(body.tasters, 8)), str(body.look, 20), JSON.stringify(list(body.aromas, 40)),
-        lvl('acidity'), lvl('tannin'), lvl('body'), lvl('alcohol'), lvl('sweetness'), lvl('finish'), score, DRINK.includes(body.drink) ? body.drink : '', str(body.impression, 2000), str(body.place, 80)).run();
+        lvl('acidity'), lvl('tannin'), lvl('body'), lvl('alcohol'), lvl('sweetness', 6), lvl('finish'), score, DRINK.includes(body.drink) ? body.drink : '', str(body.impression, 2000), str(body.place, 80),
+        str(body.colour, 20), lvl('nose'), lvl('mousse', 3), QUALITY.includes(body.quality) ? body.quality : '', AGAIN.includes(body.again) ? body.again : '', str(body.note, 600)).run();
     return json(await wineDetail(env, Number(r[1])));
   }
   if ((r = p.match(/^\/tasting\/(\d+)$/)) && m === 'DELETE') {
@@ -195,7 +198,7 @@ async function api(request, env, who, url) {
 
   // Every tasting, newest first, with the wine: the Tasted tab and the ranking.
   if (p === '/tastings' && m === 'GET') {
-    const rows = (await env.DB.prepare('SELECT t.id, t.wine_id, t.at, t.by, t.score, t.drink, t.impression, t.aromas, t.place, w.name, w.vintage, w.producer, w.type FROM tastings t JOIN wines w ON w.id = t.wine_id ORDER BY t.at DESC LIMIT 500').all()).results;
+    const rows = (await env.DB.prepare('SELECT t.id, t.wine_id, t.at, t.by, t.score, t.drink, t.impression, t.aromas, t.place, t.quality, t.again, t.note, w.name, w.vintage, w.producer, w.type FROM tastings t JOIN wines w ON w.id = t.wine_id ORDER BY t.at DESC LIMIT 500').all()).results;
     for (const t of rows) t.aromas = JSON.parse(t.aromas || '[]');
     return json({ tastings: rows });
   }

@@ -8,15 +8,72 @@ const TYPES = ['Red', 'White', 'Rosé', 'Orange', 'Sparkling', 'Fortified', 'Ape
 const BUYERS = ['Eric', 'Diane', 'Both'];
 const PLACES = ['San Antonio cave', 'San Miguel', 'AOC'];
 const REASONS = ['Opened at home', 'Poured for guests', 'Gift', 'Event or sample', 'Broken or spoiled'];
-const AROMAS = [
-  ['Fruit', ['Blackcurrant', 'Black cherry', 'Plum', 'Blackberry', 'Red cherry', 'Raspberry', 'Strawberry', 'Fig', 'Citrus', 'Green apple', 'Pear', 'Stone fruit', 'Tropical', 'Dried fruit']],
-  ['Floral & herbal', ['Violet', 'Rose', 'Orange blossom', 'Mint', 'Bell pepper', 'Dried herbs', 'Grass']],
-  ['Earth', ['Graphite', 'Wet stone', 'Forest floor', 'Mushroom', 'Tobacco', 'Leather']],
-  ['Oak & spice', ['Cedar', 'Vanilla', 'Clove', 'Black pepper', 'Toast', 'Smoke', 'Chocolate']],
-  ['Other', ['Honey', 'Brioche', 'Nutty', 'Petrol', 'Saline']]
-];
-const LEVELS = { Acidity: ['Low', 'Med−', 'Medium', 'Med+', 'High'], Tannin: ['Low', 'Med−', 'Medium', 'Med+', 'High'], Body: ['Light', 'Light+', 'Medium', 'Full−', 'Full'],
-  Alcohol: ['Low', 'Med−', 'Medium', 'Med+', 'High'], Sweetness: ['Dry', 'Off-dry', 'Medium', 'Sweet', 'Luscious'], Finish: ['Short', 'Short+', 'Medium', 'Long', 'Very long'] };
+// ---------- Tasting: WSET's systematic approach (look, nose, palate, conclusions) with Wine Folly-style aroma families.
+// What you're offered depends on the wine: a red never gets citrus and tropical, a white never gets tannin.
+const tfam = (w) => { const t = w.type, n = w.name || '';
+  if (t === 'Red') return 'red'; if (t === 'White') return 'white'; if (t === 'Rosé') return 'rose'; if (t === 'Orange') return 'orange';
+  if (t === 'Sparkling') return /ros[eé]/i.test(n) ? 'rose' : 'white';
+  return 'fortified'; };
+const COLOURS = {   // WSET colours, with a swatch of each
+  white: [['Lemon-green', '#e8e6a2'], ['Lemon', '#f0dc84'], ['Gold', '#e0b447'], ['Amber', '#c8872c'], ['Brown', '#8a5a2b']],
+  rose: [['Pink', '#f3a9b6'], ['Salmon', '#f2a487'], ['Orange', '#e8915a']],
+  red: [['Purple', '#4a1532'], ['Ruby', '#7c1426'], ['Garnet', '#7a2b27'], ['Tawny', '#a2572f'], ['Brown', '#6e4424']],
+  orange: [['Gold', '#e0b447'], ['Amber', '#c8872c'], ['Copper', '#b8692f'], ['Brown', '#8a5a2b']],
+  fortified: [['Ruby', '#7c1426'], ['Tawny', '#a2572f'], ['Amber', '#c8872c'], ['Brown', '#6e4424']] };
+const FAM = {   // aroma family: [dot colour, aromas]
+  'Red fruit': ['#c0392b', ['Red cherry', 'Raspberry', 'Strawberry', 'Cranberry', 'Redcurrant', 'Red plum']],
+  'Black fruit': ['#3b1e3f', ['Blackberry', 'Black cherry', 'Blackcurrant', 'Blueberry', 'Black plum']],
+  'Dried & cooked fruit': ['#7b3f2a', ['Fig', 'Prune', 'Raisin', 'Jammy', 'Kirsch', 'Date']],
+  'Citrus': ['#e6c229', ['Lemon', 'Lime', 'Grapefruit', 'Orange peel']],
+  'Green fruit': ['#8db33a', ['Green apple', 'Pear', 'Gooseberry', 'Quince']],
+  'Stone fruit': ['#f0a04b', ['Peach', 'Apricot', 'Nectarine']],
+  'Tropical': ['#f4b400', ['Pineapple', 'Mango', 'Passion fruit', 'Melon', 'Lychee', 'Banana']],
+  'Rosé fruit': ['#e57c8a', ['Strawberry', 'Raspberry', 'Red cherry', 'Watermelon', 'Redcurrant', 'Peach']],
+  'Dried fruit & peel': ['#c8872c', ['Dried apricot', 'Marmalade', 'Orange peel', 'Mandarin', 'Fig']],
+  'Floral': ['#b07cc6', ['Violet', 'Rose', 'Lavender', 'Acacia', 'Honeysuckle', 'Elderflower', 'Orange blossom', 'Chamomile']],
+  'Green & herbal': ['#4f8a4b', ['Bell pepper', 'Eucalyptus', 'Mint', 'Tomato leaf', 'Grass', 'Fennel', 'Dried herbs']],
+  'Tea & herbs': ['#6d7d3a', ['Black tea', 'Hay', 'Dried herbs', 'Fennel', 'Chamomile']],
+  'Spice': ['#a0522d', ['Black pepper', 'Liquorice', 'Clove', 'Cinnamon', 'Ginger', 'Nutmeg']],
+  'Mineral': ['#8c8c8c', ['Wet stone', 'Flint', 'Chalk', 'Saline', 'Graphite']],
+  'Lees & yeast': ['#d2b48c', ['Brioche', 'Bread dough', 'Biscuit', 'Toast', 'Butter', 'Cream']],
+  'Oak': ['#8b5a2b', ['Vanilla', 'Cedar', 'Toast', 'Smoke', 'Coconut', 'Coffee', 'Chocolate']],
+  'Nuts & caramel': ['#9c6b3c', ['Almond', 'Hazelnut', 'Walnut', 'Toffee', 'Caramel', 'Honey', 'Beeswax']],
+  'Bitter & herbal': ['#5a6b2e', ['Bitter orange', 'Gentian', 'Quinine', 'Wormwood', 'Herbs']],
+  'Earth & age': ['#5b4636', ['Leather', 'Forest floor', 'Tobacco', 'Mushroom', 'Earth', 'Game', 'Wet leaves']],
+  'Age (whites)': ['#b08d3c', ['Honey', 'Petrol', 'Hazelnut', 'Dried apricot', 'Ginger', 'Mushroom']] };
+const FAMS = {
+  red: ['Red fruit', 'Black fruit', 'Dried & cooked fruit', 'Floral', 'Green & herbal', 'Spice', 'Oak', 'Earth & age'],
+  white: ['Citrus', 'Green fruit', 'Stone fruit', 'Tropical', 'Floral', 'Green & herbal', 'Mineral', 'Lees & yeast', 'Oak', 'Age (whites)'],
+  rose: ['Rosé fruit', 'Citrus', 'Floral', 'Green & herbal', 'Mineral', 'Lees & yeast'],
+  orange: ['Stone fruit', 'Dried fruit & peel', 'Citrus', 'Floral', 'Tea & herbs', 'Spice', 'Nuts & caramel', 'Mineral'],
+  fortified: ['Dried & cooked fruit', 'Black fruit', 'Nuts & caramel', 'Spice', 'Bitter & herbal', 'Dried fruit & peel', 'Oak', 'Earth & age'] };
+// WSET words. Each scale is stored 1..n.
+const SCALE = {
+  look: ['Pale', 'Medium', 'Deep'],
+  nose: ['Light', 'Medium−', 'Medium', 'Medium+', 'Pronounced'],
+  sweetness: ['Dry', 'Off-dry', 'Medium-dry', 'Medium-sweet', 'Sweet', 'Luscious'],
+  acidity: ['Low', 'Medium−', 'Medium', 'Medium+', 'High'],
+  tannin: ['Low', 'Medium−', 'Medium', 'Medium+', 'High'],
+  body: ['Light', 'Medium−', 'Medium', 'Medium+', 'Full'],
+  alcohol: ['Low', 'Medium', 'High'],
+  finish: ['Short', 'Medium−', 'Medium', 'Medium+', 'Long'],
+  mousse: ['Delicate', 'Creamy', 'Aggressive'] };
+const HINT = { sweetness: 'How much sugar you taste', acidity: 'How much your mouth waters', tannin: 'How dry and grippy your gums feel', body: 'Skim milk … whole milk … cream',
+  alcohol: 'Warmth at the back of the throat', finish: 'How long the flavour stays after you swallow', mousse: 'The bubbles on your tongue' };
+const QUALITY = [['Poor', 72], ['Acceptable', 80], ['Good', 85], ['Very good', 90], ['Outstanding', 95]];
+// Old tastings stored a 1–5 scale under these names: the wine page still draws them as bars.
+const LEVELS = { Acidity: SCALE.acidity, Tannin: SCALE.tannin, Body: SCALE.body, Alcohol: SCALE.alcohol, Sweetness: SCALE.sweetness, Finish: SCALE.finish };
+// The tasting note, written the WSET way from the taps.
+function composeNote(T, fam) {
+  const L = (k) => (T.lv[k] ? SCALE[k][T.lv[k] - 1].toLowerCase() : '');
+  const look = [T.look ? SCALE.look[T.look - 1] : '', T.colour ? T.colour.toLowerCase() : ''].filter(Boolean).join(' ');
+  const ar = T.aromas.map((a) => a.toLowerCase());
+  const list = ar.length > 1 ? ar.slice(0, -1).join(', ') + ' and ' + ar[ar.length - 1] : ar[0] || '';
+  const nose = list ? `${T.lv.nose ? SCALE.nose[T.lv.nose - 1] + ' nose' : 'Nose'} of ${list}.` : (T.lv.nose ? `${SCALE.nose[T.lv.nose - 1]} nose.` : '');
+  const pal = [L('sweetness'), L('acidity') && L('acidity') + ' acidity', T.lv.tannin && fam !== 'white' && fam !== 'rose' ? L('tannin') + ' tannin' : '', T.lv.mousse ? L('mousse') + ' mousse' : '',
+    L('body') && L('body') + ' body', L('alcohol') && L('alcohol') + ' alcohol', L('finish') && L('finish') + ' finish'].filter(Boolean).join(', ');
+  return [look && look[0].toUpperCase() + look.slice(1) + '.', nose, pal && pal[0].toUpperCase() + pal.slice(1) + '.', T.quality && T.quality + '.'].filter(Boolean).join(' ');
+}
 const TAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>';
 
 let S = { wines: [], bottles: [], me: '', rows: 8, slots: 9 }, sel = null, listIds = [], filt = { q: '', type: '', by: '', flag: false };
@@ -253,9 +310,9 @@ async function viewWine(id) {
 }
 const confirmDel = (el) => { if (el.dataset.sure) return true; el.dataset.sure = 1; el.textContent = 'Tap again to delete'; return false; };
 function tastingHtml(t) {
-  const lv = Object.keys(LEVELS).filter((k) => t[k.toLowerCase()]);
-  return `<div class="tasting"><div class="row1">${t.score ? `<span class="score">${t.score}</span>` : ''}<span style="font-weight:700">${esc(t.drink || '')}</span></div>
-    ${t.aromas.length ? `<p style="margin:6px 0 0;font-size:15px">${esc(t.aromas.join(', '))}</p>` : ''}
+  const lv = t.note ? [] : Object.keys(LEVELS).filter((k) => t[k.toLowerCase()]);   // old tastings: bars; new ones: the written note
+  return `<div class="tasting"><div class="row1">${t.score ? `<span class="score">${t.score}</span>` : ''}<span style="font-weight:700">${esc([t.quality, t.drink, t.again ? 'Open another: ' + t.again : ''].filter(Boolean).join(' · '))}</span></div>
+    ${t.note ? `<p style="margin:6px 0 0;font-size:15px">${esc(t.note)}</p>` : t.aromas.length ? `<p style="margin:6px 0 0;font-size:15px">${esc(t.aromas.join(', '))}</p>` : ''}
     ${lv.map((k) => `<div class="bar"><span>${k}</span><i><b style="width:${t[k.toLowerCase()] * 20}%"></b></i></div>`).join('')}
     ${t.impression ? `<p style="margin:8px 0 0;font-size:15px;white-space:pre-wrap">${esc(t.impression)}</p>` : ''}
     <small>${esc((t.tasters.length ? t.tasters : [t.by]).join(', '))} · ${when(t.at)}${t.place ? ' · ' + esc(t.place) : ''} · <button type="button" class="linkbtn" style="min-height:0" data-t="${t.id}">Delete</button></small></div>`;
@@ -326,38 +383,60 @@ $('#file').onchange = async (e) => {
 function viewTaste(id) {
   tab('tasted');
   const w = wine(id); if (!w) { main.innerHTML = '<p class="empty">That wine is not here. Start from Tasted → New tasting.</p>'; return; }
-  const inCave = bottlesOf(id).length > 0;
-  head(inCave ? where(bottlesOf(id)) : 'Outside the cave', label(w), 'Quick tasting · ' + when(Date.now()), '#/w/' + id);
-  const T = { tasters: [S.me].filter(Boolean), look: '', aromas: [], score: 90, drink: '', lv: {}, place: inCave ? 'San Antonio cave' : '' };
+  const inCave = bottlesOf(id).length > 0, fam = tfam(w), sparkling = w.type === 'Sparkling';
+  head(inCave ? where(bottlesOf(id)) : 'Outside the cave', label(w), 'Tasting · ' + when(Date.now()), '#/w/' + id);
+  const T = { step: 0, tasters: [S.me].filter(Boolean), look: 0, colour: '', aromas: [], lv: {}, quality: '', score: null, again: '', drink: '', imp: '', place: inCave ? 'San Antonio cave' : '' };
+  const STEPS = ['Look', 'Nose', 'Palate', 'Verdict'];
+  const famList = [...FAMS[fam], ...(sparkling && !FAMS[fam].includes('Lees & yeast') ? ['Lees & yeast'] : [])];
+  const palate = ['sweetness', 'acidity', ...(fam === 'white' || fam === 'rose' ? [] : ['tannin']), ...(sparkling ? ['mousse'] : []), 'body', 'alcohol', 'finish'];
   const chip = (on, attrs, txt) => `<button type="button" class="chip" ${attrs} aria-pressed="${on}">${esc(txt)}</button>`;
+  const scaleRow = (k, label) => `<div class="tscale"><div class="srow"><span><b>${label}</b>${HINT[k] ? `<small>${HINT[k]}</small>` : ''}</span><span class="val">${T.lv[k] ? SCALE[k][T.lv[k] - 1] : 'Tap'}</span></div>
+      <div class="scale">${SCALE[k].map((x, i) => `<button type="button" data-lv="${k}" data-v="${i + 1}" class="${T.lv[k] >= i + 1 ? 'on' : ''}" aria-label="${label}: ${x}" aria-pressed="${T.lv[k] === i + 1}"></button>`).join('')}</div>
+      <div class="ends"><span>${SCALE[k][0]}</span><span>${SCALE[k][SCALE[k].length - 1]}</span></div></div>`;
+  const keep = () => { const i = $('#imp'); if (i) T.imp = i.value; const p = $('#pl'); if (p) T.place = p.value.trim(); };
+  const redraw = (top) => { const y = scrollY; draw(); if (!top) scrollTo(0, y); else scrollTo(0, 0); };
   const draw = () => {
-    main.innerHTML = `
-      <div class="sec" style="border:0;margin-top:0;padding-top:0"><label class="cap" for="pl">Where</label><input id="pl" class="inp" value="${esc(T.place)}" placeholder="AOC, San Miguel, a dinner…" autocomplete="off">
-        <div class="chips">${PLACES.map((n) => chip(T.place === n, `data-pc="${esc(n)}"`, n)).join('')}</div></div>
-      <div class="sec"><h2 class="cap">Tasted by</h2><div class="chips">${['Eric', 'Diane', 'Melanie', 'Guest'].map((n) => chip(T.tasters.includes(n), `data-tt="${n}"`, n)).join('')}</div></div>
-      <div class="sec"><h2 class="cap">Look</h2><div class="seg">${['Pale', 'Medium', 'Deep'].map((n) => chip(T.look === n, `data-lk="${n}"`, n)).join('')}</div></div>
-      <div class="sec"><h2 class="cap">Aromas · tap all you find</h2>${AROMAS.map(([g, xs]) => `<p style="margin:6px 0 0;font-weight:700;font-size:14px">${g}</p><div class="chips" style="margin:6px 0 0">${xs.map((a) => chip(T.aromas.includes(a), `data-ar="${a}"`, a)).join('')}</div>`).join('')}</div>
-      <div class="sec"><h2 class="cap">Structure</h2>${Object.keys(LEVELS).map((k) => `<div class="srow"><span style="font-weight:700">${k}</span><span>${T.lv[k] ? LEVELS[k][T.lv[k] - 1] : '—'}</span></div>
-        <div class="scale">${[1, 2, 3, 4, 5].map((v) => `<button type="button" data-lv="${k}" data-v="${v}" class="${T.lv[k] >= v ? 'on' : ''}" aria-label="${k} ${LEVELS[k][v - 1]}"></button>`).join('')}</div>`).join('')}</div>
-      <div class="sec"><h2 class="cap">Overall</h2><div style="display:flex;align-items:flex-end;gap:14px"><span class="big">${T.score}</span><span style="padding-bottom:4px;font-weight:700">${word(T.score)}</span></div>
-        <div class="stepper"><button type="button" id="dn" aria-label="Lower score">−</button><output>${T.score} / 100</output><button type="button" id="up" aria-label="Raise score">+</button></div>
-        <p style="margin:6px 0 0;font-weight:700;font-size:14px">Drink window</p><div class="seg">${['Drink now', 'Hold', 'Past it'].map((n) => chip(T.drink === n, `data-dw="${n}"`, n)).join('')}</div></div>
-      <div class="sec"><label class="cap" for="imp">Impression</label><textarea id="imp" class="inp" rows="4" placeholder="One or two lines in your own words.">${esc(T.imp || '')}</textarea></div>
-      <div class="actions"><button type="button" class="btn primary" id="sv">Save tasting</button></div>`;
+    const st = T.step, note = composeNote(T, fam);
+    const steps = `<ol class="tsteps">${STEPS.map((n, i) => `<li><button type="button" data-st="${i}" aria-current="${i === st ? 'step' : 'false'}" class="${i < st ? 'done' : ''}"><span>${i + 1}</span>${n}</button></li>`).join('')}</ol>`;
+    let body = '';
+    if (st === 0) body = `<div class="sec" style="border:0;margin-top:0;padding-top:0"><h2 class="tq">What colour is it?</h2><p class="hint">Tilt the glass over something white and look at the middle.</p>
+        <div class="swatches">${COLOURS[fam].map(([n, c]) => `<button type="button" data-col="${n}" aria-pressed="${T.colour === n}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>
+        <h2 class="tq" style="margin-top:22px">How deep?</h2><div class="seg">${SCALE.look.map((n, i) => chip(T.look === i + 1, `data-lk="${i + 1}"`, n)).join('')}</div></div>`;
+    if (st === 1) body = `<div class="sec" style="border:0;margin-top:0;padding-top:0"><h2 class="tq">Swirl, then smell</h2>${scaleRow('nose', 'How strong is the smell?')}
+        <p class="hint" style="margin-top:18px">Tap what you find. Start with the fruit, then anything else. ${T.aromas.length ? `<b>${T.aromas.length} picked</b>` : ''}</p>
+        ${famList.map((f) => `<div class="afam"><p><i style="background:${FAM[f][0]}"></i>${f}</p><div class="chips">${FAM[f][1].map((a) => chip(T.aromas.includes(a), `data-ar="${esc(a)}"`, a)).join('')}</div></div>`).join('')}</div>`;
+    if (st === 2) body = `<div class="sec" style="border:0;margin-top:0;padding-top:0"><h2 class="tq">Take a sip and hold it</h2>${palate.map((k) => scaleRow(k, k[0].toUpperCase() + k.slice(1))).join('')}</div>`;
+    if (st === 3) body = `<div class="sec" style="border:0;margin-top:0;padding-top:0"><h2 class="tq">How good is it?</h2>
+        <div class="quality">${QUALITY.map(([q]) => `<button type="button" data-q="${q}" aria-pressed="${T.quality === q}">${q}</button>`).join('')}</div>
+        ${T.score ? `<div style="display:flex;align-items:flex-end;gap:14px;margin-top:14px"><span class="big">${T.score}</span><span style="padding-bottom:4px;font-weight:700">out of 100</span></div>
+        <div class="stepper"><button type="button" id="dn" aria-label="Lower score">−</button><output>Fine-tune the score</output><button type="button" id="up" aria-label="Raise score">+</button></div>` : ''}
+        <h2 class="tq" style="margin-top:22px">Would you open another?</h2><div class="seg">${['Yes', 'Maybe', 'No'].map((n) => chip(T.again === n, `data-ag="${n}"`, n)).join('')}</div>
+        <h2 class="tq" style="margin-top:22px">When to drink it</h2><div class="seg">${[['Drink now', 'Drink now'], ['Hold', 'Can age'], ['Past it', 'Past it']].map(([v, t]) => chip(T.drink === v, `data-dw="${v}"`, t)).join('')}</div>
+        <div class="fld" style="margin-top:22px"><label for="imp">In your own words</label><textarea id="imp" class="inp" rows="3" placeholder="Who you drank it with, what you ate, how it made you feel…">${esc(T.imp)}</textarea></div>
+        <div class="fld"><label for="pl">Where</label><input id="pl" class="inp" value="${esc(T.place)}" placeholder="AOC, San Miguel, a dinner…" autocomplete="off"></div>
+        <div class="chips">${PLACES.map((n) => chip(T.place === n, `data-pc="${esc(n)}"`, n)).join('')}</div>
+        <p class="cap" style="margin-top:16px">Tasted by</p><div class="chips">${['Eric', 'Diane', 'Melanie', 'Guest'].map((n) => chip(T.tasters.includes(n), `data-tt="${n}"`, n)).join('')}</div></div>`;
+    main.innerHTML = steps + body + (note ? `<div class="tnote"><p class="cap">Your tasting note</p><p>${esc(note)}</p></div>` : '') + `
+      <div class="actions">${st > 0 ? '<button type="button" class="btn" id="bk">Back</button>' : ''}${st < 3 ? `<button type="button" class="btn primary" id="nx">Next: ${STEPS[st + 1]}</button>` : '<button type="button" class="btn primary" id="sv">Save tasting</button>'}</div>`;
     const tog = (arr, v) => (arr.includes(v) ? arr.splice(arr.indexOf(v), 1) : arr.push(v));
-    const keepImp = () => { T.imp = $('#imp').value; T.place = $('#pl').value.trim(); };
-    main.querySelectorAll('[data-pc]').forEach((b) => b.onclick = () => { keepImp(); T.place = T.place === b.dataset.pc ? '' : b.dataset.pc; const y = scrollY; draw(); scrollTo(0, y); });
-    main.querySelectorAll('[data-tt]').forEach((b) => b.onclick = () => { keepImp(); tog(T.tasters, b.dataset.tt); draw(); });
-    main.querySelectorAll('[data-lk]').forEach((b) => b.onclick = () => { keepImp(); T.look = T.look === b.dataset.lk ? '' : b.dataset.lk; draw(); });
-    main.querySelectorAll('[data-ar]').forEach((b) => b.onclick = () => { keepImp(); tog(T.aromas, b.dataset.ar); b.setAttribute('aria-pressed', T.aromas.includes(b.dataset.ar)); });
-    main.querySelectorAll('[data-lv]').forEach((b) => b.onclick = () => { keepImp(); T.lv[b.dataset.lv] = Number(b.dataset.v); const y = scrollY; draw(); scrollTo(0, y); });
-    main.querySelectorAll('[data-dw]').forEach((b) => b.onclick = () => { keepImp(); T.drink = T.drink === b.dataset.dw ? '' : b.dataset.dw; const y = scrollY; draw(); scrollTo(0, y); });
-    $('#up').onclick = () => { keepImp(); T.score = Math.min(100, T.score + 1); const y = scrollY; draw(); scrollTo(0, y); };
-    $('#dn').onclick = () => { keepImp(); T.score = Math.max(50, T.score - 1); const y = scrollY; draw(); scrollTo(0, y); };
-    $('#sv').onclick = async () => {
-      keepImp();
-      const body = { tasters: T.tasters, look: T.look, aromas: T.aromas, score: T.score, drink: T.drink, impression: T.imp || '', place: T.place };
-      for (const k of Object.keys(LEVELS)) body[k.toLowerCase()] = T.lv[k] || null;
+    main.querySelectorAll('[data-st]').forEach((b) => b.onclick = () => { keep(); T.step = Number(b.dataset.st); redraw(true); });
+    main.querySelectorAll('[data-col]').forEach((b) => b.onclick = () => { T.colour = T.colour === b.dataset.col ? '' : b.dataset.col; redraw(); });
+    main.querySelectorAll('[data-lk]').forEach((b) => b.onclick = () => { T.look = T.look === Number(b.dataset.lk) ? 0 : Number(b.dataset.lk); redraw(); });
+    main.querySelectorAll('[data-ar]').forEach((b) => b.onclick = () => { tog(T.aromas, b.dataset.ar); redraw(); });
+    main.querySelectorAll('[data-lv]').forEach((b) => b.onclick = () => { keep(); const k = b.dataset.lv, v = Number(b.dataset.v); T.lv[k] = T.lv[k] === v ? 0 : v; redraw(); });
+    main.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => { keep(); const q = QUALITY.find((x) => x[0] === b.dataset.q); if (T.quality === q[0]) { T.quality = ''; T.score = null; } else { T.quality = q[0]; T.score = q[1]; } redraw(); });
+    main.querySelectorAll('[data-ag]').forEach((b) => b.onclick = () => { keep(); T.again = T.again === b.dataset.ag ? '' : b.dataset.ag; redraw(); });
+    main.querySelectorAll('[data-dw]').forEach((b) => b.onclick = () => { keep(); T.drink = T.drink === b.dataset.dw ? '' : b.dataset.dw; redraw(); });
+    main.querySelectorAll('[data-pc]').forEach((b) => b.onclick = () => { keep(); T.place = T.place === b.dataset.pc ? '' : b.dataset.pc; redraw(); });
+    main.querySelectorAll('[data-tt]').forEach((b) => b.onclick = () => { keep(); tog(T.tasters, b.dataset.tt); redraw(); });
+    if ($('#up')) { $('#up').onclick = () => { keep(); T.score = Math.min(100, T.score + 1); redraw(); }; $('#dn').onclick = () => { keep(); T.score = Math.max(50, T.score - 1); redraw(); }; }
+    if ($('#bk')) $('#bk').onclick = () => { keep(); T.step--; redraw(true); };
+    if ($('#nx')) $('#nx').onclick = () => { keep(); T.step++; redraw(true); };
+    if ($('#sv')) $('#sv').onclick = async () => {
+      keep();
+      const body = { tasters: T.tasters, look: T.look ? SCALE.look[T.look - 1] : '', colour: T.colour, aromas: T.aromas, score: T.score, quality: T.quality, again: T.again, drink: T.drink,
+        impression: T.imp, place: T.place, note: composeNote(T, fam), nose: T.lv.nose || null };
+      for (const k of ['sweetness', 'acidity', 'tannin', 'body', 'alcohol', 'finish', 'mousse']) body[k] = T.lv[k] || null;
       try { await api(`wine/${id}/tastings`, { method: 'POST', body }); await refresh(); toast('Tasting saved'); location.replace('#/w/' + id); } catch (e) { toast(e.message); }
     };
   };
@@ -416,7 +495,7 @@ async function viewTasted(params) {
   main.innerHTML = seg + newBtn + `<div class="sec"><h2 class="cap">Ranking · latest score</h2>
     ${ranked.map((t, i) => `<a class="card" href="#/w/${t.wine_id}"><span class="score" style="width:34px;font-size:20px;color:var(--muted)">${i + 1}</span><div class="body"><h3>${esc(t.name)} ${esc(t.vintage)}</h3><p>${esc(t.producer)}${t.drink ? ' · ' + esc(t.drink) : ''}</p></div><span class="score">${t.score}</span></a>`).join('')}</div>
     <div class="sec"><h2 class="cap">Every tasting</h2>
-    ${d.tastings.map((t) => `<a class="card" href="#/w/${t.wine_id}"><span class="dot t-${t.type}"></span><div class="body"><h3>${esc(t.name)} ${esc(t.vintage)}</h3><p>${when(t.at)} · ${esc(t.by)}${t.place ? ' · ' + esc(t.place) : ''}${t.aromas.length ? ' · ' + esc(t.aromas.slice(0, 4).join(', ')) : ''}</p>${t.impression ? `<p style="color:var(--ink)">${esc(t.impression)}</p>` : ''}</div>${t.score ? `<span class="score">${t.score}</span>` : ''}</a>`).join('')}</div>`;
+    ${d.tastings.map((t) => `<a class="card" href="#/w/${t.wine_id}"><span class="dot t-${t.type}"></span><div class="body"><h3>${esc(t.name)} ${esc(t.vintage)}</h3><p>${when(t.at)} · ${esc(t.by)}${t.place ? ' · ' + esc(t.place) : ''}${!t.note && t.aromas.length ? ' · ' + esc(t.aromas.slice(0, 4).join(', ')) : ''}</p>${t.note ? `<p style="color:var(--ink)">${esc(t.note)}</p>` : ''}${t.impression ? `<p style="color:var(--ink)">${esc(t.impression)}</p>` : ''}</div>${t.score ? `<span class="score">${t.score}</span>` : ''}</a>`).join('')}</div>`;
 }
 function drawPulled(seg, list) {
   const waiting = list.filter((b) => !b.tastings);

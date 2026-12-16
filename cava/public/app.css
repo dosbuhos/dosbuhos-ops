@@ -144,3 +144,27 @@ dialog.peek{position:fixed;inset:auto 0 0 0;z-index:30;box-shadow:0 -10px 30px r
 .pcard{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;cursor:pointer}
 .pcard .meta{margin-top:4px;font-size:14px;font-weight:700}
 .pcard .todo{color:var(--warn)} .pcard .ok{color:var(--ink)}
+/* Tasting: four steps (WSET look, nose, palate, conclusions). */
+.tsteps{list-style:none;display:flex;gap:4px;margin:0 0 16px;padding:0}
+.tsteps li{flex:1}
+.tsteps button{width:100%;min-height:44px;border:0;border-bottom:3px solid var(--line);background:none;color:var(--muted);font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0}
+.tsteps button span{font-size:11px}
+.tsteps button.done{border-bottom-color:var(--muted);color:var(--ink)}
+.tsteps button[aria-current=step]{border-bottom-color:var(--ink);color:var(--ink)}
+.tq{font-family:var(--display);font-weight:500;font-size:26px;line-height:1.1;margin:4px 0 6px}
+.hint{margin:0 0 10px;font-size:15px;color:var(--muted)} .hint b{color:var(--ink)}
+.swatches{display:flex;flex-direction:column;gap:8px}
+.swatches button{display:flex;align-items:center;gap:14px;min-height:52px;padding:0 14px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:17px;text-align:left}
+.swatches button i{width:34px;height:34px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.swatches button[aria-pressed=true]{border:2px solid var(--ink);background:var(--card);font-weight:700}
+.afam{margin-top:14px} .afam p{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-weight:700;font-size:15px}
+.afam p i{width:12px;height:12px;border-radius:50%;flex:none}
+.tscale{margin-top:18px} .tscale .srow{margin-top:0;align-items:flex-end;gap:12px}
+.tscale .srow b{display:block;font-size:16px} .tscale .srow small{display:block;color:var(--muted);font-size:13px}
+.tscale .val{font-weight:700;color:var(--ink)!important;white-space:nowrap}
+.tscale .scale{margin-top:8px} .tscale .scale button{height:40px}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+.quality{display:flex;flex-direction:column;gap:8px}
+.quality button{min-height:50px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:17px;text-align:left;padding:0 14px}
+.quality button[aria-pressed=true]{border:2px solid var(--ink);background:var(--card);font-weight:700}
+.tnote{margin-top:20px;padding:14px;border:1px solid var(--ink);background:var(--card)} .tnote p:last-child{margin:6px 0 0;font-family:var(--display);font-size:18px;line-height:1.35}
