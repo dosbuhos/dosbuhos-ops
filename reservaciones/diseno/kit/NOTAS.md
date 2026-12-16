@@ -693,3 +693,10 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   NOT CHECKED LIVE: a week in course (starts with Wednesday's first closed check), a host, an iPhone.
   NEXT: V3 Horas and Huéspedes; V4 Día, Mes, Año, Comparar con, Descargar, Buscar producto, Filtrar. Pagos waits for
   Eric. Then Reseñas, Mensajes, CRM.
+- (16 Dec, morning) VENTAS V3: HORAS AND HUÉSPEDES ON LIVE DATA. src/mz-ven.mjs Horas and Huéspedes from rules
+  (u/v-dice.mjs: FRANJAS, HORA_FILAS, HALLAZGOS_HORA, GENTE, diceGente, diceFaltaron, clientesTitulo); Pagos stays typed,
+  inside a guard. Phone pages in sinMarco (after paginas). Adapter: cuentasHora per day, horaDe 'apertura', horasFuera,
+  gente. The mock-up's "mesas libres" / "falta mesa" sentences are sample-only (V.notas). Shell: INFORMES horas,
+  huespedes; INFORME_DE. Checks: verifica 32/32, Dia 8/8, UNIDO 40/40 and unido unchanged, app.mjs 17 views identical,
+  ventas-reales 27 cases x 8 pages, 648 screens, 0; flujo 177. Cache v22.
+  Eric (08:02): Reseñas and Mensajes next, before the Ventas periods.

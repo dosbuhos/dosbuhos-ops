@@ -1,7 +1,8 @@
 // Ventas on the phone, final version: the answer, why it moved, the days, and one row per deeper report with its own
 // headline. Single column; every figure has its words next to it.
 import { IC, esc, pesos, cssBase, cssCromo, barraTel, navTel } from './base.mjs';
-import { hayPuente, SIN_CUENTAS, vacioDice, diceVino, vinoAparteNota } from './v-dice.mjs';
+import { hayPuente, SIN_CUENTAS, vacioDice, diceVino, vinoAparteNota, QUIENES, FRANJAS, HALLAZGOS_HORA, HORA_FILAS, hayCuentasHora, horaNota, parteHora, GENTE, diceGente, diceFaltaron, clientesTitulo } from './v-dice.mjs';
+import { calor, quien, mejores, hayHoras } from './v-partes.mjs';
 import { lineas, leyendaLineas, categorias, top, vino, suben, ORDENADOS, PRODUCTOS, PRODUCTOS_VISTOS, notaProductos, VINOS_VISTOS, masVinos, vinoTotal, verTodos } from './v-partes.mjs';
 import { cssV, V, titular, kpisTel, tendencia, leyendaTendencia, diasTel, leyendaDias, puente, DICE, DEFS, miniLineas, miniHoras, miniQuien, miniPagos, LINEAS_P, PAGOS } from './v-partes.mjs';
 
@@ -18,7 +19,62 @@ const cssTel = (T, w) => cssBase(T) + cssCromo(T) + cssV(T) + `
 `;
 const ir = (t, dice, mini, primero) => `<a class="p-ir" href="#${esc(t)}"${primero ? ' style="border-top: 0; padding-top: 2px"' : ''}><span class="p-ir-t"><span class="neg">${t}</span>${mini}<span class="sm sec">${dice}</span></span><span class="mut" style="display: inline-flex">${IC.der(20)}</span></a>`;
 
+// A list of rows as the phone's lists are (the first without its rule).
+const filas = (xs) => `<div>${xs.map((x, i) => `<div class="rk"${i ? '' : ' style="border-top: 0; padding-top: 0"'}>${x}</div>`).join('')}</div>`;
+
 export const marcos = {
+  /** Horas on the phone. No frame was drawn for this page: it is the computer's report in one column (when it sells,
+   *  the day in three parts, hour by hour, and the slack and the strong hours). */
+  horas: (T, { w = 390 } = {}) => { const max = Math.max(0, ...HORA_FILAS.map((f) => f.v));
+    return { titulo: 'Ventas, horas', w, css: cssTel(T, w), html: `<div class="pg tel">
+<main>
+  ${SIN_CUENTAS || !hayHoras ? `<section class="p-sec" aria-label="Horas"><p class="mod-p">${vacioDice}</p></section>` : `<section class="p-sec" aria-label="Cuándo se vende">
+    <div><h2 class="tit">Cuándo se vende</h2><p class="mod-p" style="margin-top: 4px">${DICE.hora}</p></div>
+    ${calor(T, { tel: true })}
+  </section>
+  <section class="p-sec p-sec-g" aria-label="Por franja">
+    <h2 class="tit">Por franja</h2>
+    ${filas(FRANJAS.map(([n, v, x]) => `<div class="rk-1"><span class="rk-n">${n}</span><span class="rk-v tab">${pesos(v)}</span></div><span class="ln-b"><span class="ln-s" style="width: ${parteHora(v)}%; background: ${T.dato}"></span></span><div class="rk-2"><span>${x}</span><span class="tab" style="flex: none">${parteHora(v)}%</span></div>`))}
+  </section>
+  <section class="p-sec p-sec-g" aria-label="Hora por hora">
+    <h2 class="tit">Hora por hora</h2>
+    ${filas(HORA_FILAS.map((f) => `<div class="rk-1"><span class="rk-n tab">${f.h}</span><span class="rk-v tab">${f.v ? pesos(f.v) : '<span class="mut" style="font-weight: 400">sin venta</span>'}</span></div>${f.v ? `<span class="ln-b"><span class="ln-s" style="width: ${Math.max(0.8, (f.v / max) * 100).toFixed(1)}%; background: ${f.fuerte ? T.s[4] : T.dato}"></span></span><div class="rk-2"><span>${[`${f.p}%`, hayCuentasHora && f.cuentas ? `${f.cuentas} ${f.cuentas === 1 ? 'cuenta' : 'cuentas'}` : ''].filter(Boolean).join(', ')}</span><span style="flex: none">${f.mejor ? `Mejor día, ${f.mejor}` : ''}</span></div>` : ''}`))}
+    ${horaNota ? `<p class="sm mut">${horaNota}</p>` : ''}
+  </section>
+  ${HALLAZGOS_HORA.length ? `<section class="p-sec p-sec-g" aria-label="Dónde hay lugar y dónde falta">
+    <h2 class="tit">Dónde hay lugar y dónde falta</h2>
+    ${filas(HALLAZGOS_HORA.map(([n, v, x]) => `<div class="rk-1"><span class="rk-n">${n}</span></div><div class="rk-2" style="font-size: 15px"><span class="sec">${x}</span></div><div class="rk-2"><span class="tab">${v}</span></div>`))}
+  </section>` : ''}`}
+  <p class="p-pie">${DEFS}</p>
+</main>
+</div>` }; },
+  /** Huéspedes on the phone. No frame was drawn for this page either: who came, day by day, the guests who spent the
+   *  most (owners only, as the whole of Ventas is) and the bookings that did not come. */
+  huespedes: (T, { w = 390 } = {}) => { const r = V.reservas, uno = QUIENES === 'personas' ? 'persona' : 'comensal';
+    return { titulo: 'Ventas, huéspedes', w, css: cssTel(T, w), html: `<div class="pg tel">
+<main>
+  ${SIN_CUENTAS && !GENTE.length ? `<section class="p-sec" aria-label="Huéspedes"><p class="mod-p">${vacioDice}</p></section>` : `<section class="p-sec" aria-label="Quién vino">
+    <div><h2 class="tit">Quién vino</h2>${DICE.quien ? `<p class="mod-p" style="margin-top: 4px">${DICE.quien}</p>` : ''}</div>
+    ${quien(T)}
+  </section>
+  <section class="p-sec p-sec-g" aria-label="Día por día">
+    <h2 class="tit">Día por día</h2>
+    ${GENTE.length ? `${filas(GENTE.map((g) => `<div class="rk-1"><span class="rk-n">${g.dia}</span><span class="rk-v tab">${g.total} ${g.total === 1 ? uno : QUIENES}</span></div><div class="rk-2"><span>${g.con} con reservación, ${g.sin} sin</span><span class="tab" style="flex: none">${g.p == null ? '' : `Reservó el ${g.p}%`}</span></div>`))}
+    <p class="sm mut">${diceGente}</p>` : '<p class="mod-p">No hay conteo de quién vino en estos días.</p>'}
+  </section>
+  <section class="p-sec p-sec-g" aria-label="${clientesTitulo}">
+    <h2 class="tit">${clientesTitulo}</h2>
+    ${V.clientes.length ? `${mejores(V.clientes.length)}
+    <p class="sm mut">Solo lo ven gerencia y administración.</p>` : '<p class="mod-p">Ninguna cuenta está ligada a un huésped todavía.</p>'}
+  </section>
+  <section class="p-sec p-sec-g" aria-label="Las que no llegaron">
+    <h2 class="tit">Las que no llegaron</h2>
+    ${filas([['Atendidas', r.atendidas], ['No llegaron', r.faltaron], ['Cancelaron', r.canceladas]].map(([n, [a, b]], i) => `<div class="rk-1"><span class="rk-n"${i === 1 ? ` style="color: ${T.mal}"` : ''}>${n}</span><span class="rk-v tab">${a} ${a === 1 ? 'reservación' : 'reservaciones'}</span></div><div class="rk-2"><span>${b} ${b === 1 ? 'persona' : 'personas'}</span></div>`))}
+    ${diceFaltaron ? `<p class="sm mut">${diceFaltaron}</p>` : ''}
+  </section>`}
+  <p class="p-pie">${DEFS}</p>
+</main>
+</div>` }; },
   /** Productos y vino on the phone. No frame was drawn for this page: it is the computer's page in one column, put
    *  together from the parts the summary and that page already use (the lines, the categories, the products as the
    *  list "Lo más vendido" is, the wine by label as the summary lists it, what rose and fell). */

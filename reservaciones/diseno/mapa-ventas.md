@@ -92,10 +92,28 @@ What the real weeks asked of it:
   the phone the labels open where they are instead of under 125 more products).
 - **Not on the page until they work:** "Buscar producto" and "Filtrar".
 
+## Horas and Huéspedes (16 Dec 2026)
+
+Frames `Hibrido-ventas-horas` and `Hibrido-ventas-huespedes` on the computer (`kit/src/mz-ven.mjs`, now from rules);
+on the phone `Hibrido-tel-ventas-horas` and `Hibrido-tel-ventas-huespedes`, which have no frame.
+
+| On the page | From |
+|---|---|
+| Cuándo se vende: the heat map and its sentence | `horas[]` (each day's hours, 10:00 to 18:00; a check opened earlier or later counts at the edge) |
+| Por franja: before 13:00, 13:00 to 15:59, from 16:00 | the same hours added; "Tres horas hacen ocho de cada diez pesos." from their share |
+| Hora por hora: sales, checks, share, the day that sold the most | `horas[].neto`, `horas[].cuentas`; "Cada cuenta va en la hora en que se abrió, no en la que se pagó." |
+| Dónde hay lugar y dónde falta | the slack hours before the strongest three (what weekdays and the weekend left in them, and how many checks), the strongest hour of a day (and another day whose best hour is the same one and sold at least 80% of it), what is left after the last strong hour |
+| Quién vino | `serie[].vinieron` (people as Reservas counts them: guests and tour visitors) |
+| Día por día | `serie[].vinieron` per day; "El jueves es el día en que más se reserva." is the day with the highest share booked |
+| Quienes más consumieron, últimos 90 días | `vip[]` |
+| Las que no llegaron | `reservas[]`; "No llegó el 12% de las que no cancelaron: 11 lugares que se quedaron vacíos." |
+
+What the mock-up said that the data does not: "Es la franja con más mesas libres." and "Aquí es donde falta mesa, no
+gente." Sales by the hour cannot prove either, so the live pages do not say them (only the sample, `notas`, has them).
+
 ## Still to connect
 
-Horas, Huéspedes (`kit/src/mz-ven.mjs` still has typed sentences and is not in the app's bundle);
-the periods Día, Mes and Año; "Comparar con"; "Descargar"; on Productos y vino, "Buscar producto" and "Filtrar".
+The periods Día, Mes and Año; "Comparar con"; "Descargar"; on Productos y vino, "Buscar producto" and "Filtrar".
 Until then each report or period opens today's Ventas screen on the same dates.
 
 Pagos is a question for Eric before it is work: on 6 Dec 2026 he had "Formas de pago" (and "Personas que no

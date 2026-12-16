@@ -105,7 +105,7 @@ export const filasMesas = ORDEN.map((mesa) => {
 // The period's facts come with the data (VENTAS); with none, the made-up week stands in so the sales modules have
 // something to be built on, and hayVentas says the pages must not be shown.
 // What an answer does not bring is nothing, so a module that is built and not shown never stops the page.
-const VACIO = { dias: [], lineas: [], productos: [], vinos: [], pagos: [], tendencia: [], canales: [], clientes: [], reservas: { atendidas: [0, 0], faltaron: [0, 0], canceladas: [0, 0] }, chispas: { com: [], ticket: [], cuentas: [], prop: [], desc: [] } };
+const VACIO = { dias: [], lineas: [], productos: [], vinos: [], pagos: [], tendencia: [], canales: [], clientes: [], gente: [], reservas: { atendidas: [0, 0], faltaron: [0, 0], canceladas: [0, 0] }, chispas: { com: [], ticket: [], cuentas: [], prop: [], desc: [] } };
 const VS = { ...VACIO, ...(VENTAS || VENTAS_MUESTRA) };
 export const hayVentas = !!VENTAS;
 const deVentas = (S) => ({ ...S, dias: S.dias.map((x) => { const p = fecha(x.fecha); return { ...x, d: SEM_C[p.w], n: p.d }; }),

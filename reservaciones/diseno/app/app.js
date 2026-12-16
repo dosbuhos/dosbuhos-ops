@@ -3,8 +3,9 @@
 // /api/mes and /api/ventas, and adaptar.js turns one into the other. ../publica.mjs copies this file and its neighbours
 // to ../../public/n/, where the Worker serves them.
 // A screen is here once it runs on real data. Today those are the three Reservas pages (Día, Semana, Meses) and, of
-// Ventas, the week's summary and its Productos y vino report; every other screen (the other Ventas reports and periods,
-// Mensajes, Reseñas, CRM) still opens in the app before the redesign, at antes, with its real data.
+// Ventas, the week with its four reports (the summary, Productos y vino, Horas, Huéspedes); every other screen (the
+// periods of Ventas other than the week, Mensajes, Reseñas, CRM) still opens in the app before the redesign, at antes,
+// with its real data.
 // Routes (the hash):
 //   #/reservas[/<date>][/mesas][/r/<confirmation>][/resumen]   the day page
 //   #/reservas/semana[/<date>]                                 two weeks, from the week that holds the date (today's)
@@ -13,6 +14,7 @@
 //   #/ventas/semana[/<date>]         the week that holds the date (the week in course)
 //   #/ventas/productos[/semana[/<date>]][/piezas][/todos][/vinos]   that week's Productos y vino: the table by pieces,
 //                                                              every product the answer lists, every wine label
+//   #/ventas/horas[/semana[/<date>]], #/ventas/huespedes[/semana[/<date>]]   that week's Horas and Huéspedes
 //   #r/..., #v/..., #c/..., #e/...   addresses of the app before the redesign (links already sent): passed on to it
 //   #/marco/<frame>, #/dia/<view>[/<file>]   only on this machine: one reference frame as it is, and the day page built
 //                                            from <file>.json next to this file. What ../comparar opens to compare.
@@ -172,7 +174,10 @@ async function unMes(resto, calla) {
 const VENTAS_ANTES = (periodo, fecha) => `${ANTES}#v/${periodo}/${fecha}`;
 let alInicioDeLista = false;      // the next paint of Productos y vino starts at its list (set by "Ver solo los primeros 14")
 // The week's reports that are connected, each with its page on the computer and on the phone. The summary is ''.
-const INFORMES = { '': ['Hibrido-ventas', 'Hibrido-tel-ventas'], productos: ['Hibrido-ventas-productos', 'Hibrido-tel-ventas-productos'] };
+const INFORMES = { '': ['Hibrido-ventas', 'Hibrido-tel-ventas'], productos: ['Hibrido-ventas-productos', 'Hibrido-tel-ventas-productos'],
+  horas: ['Hibrido-ventas-horas', 'Hibrido-tel-ventas-horas'], huespedes: ['Hibrido-ventas-huespedes', 'Hibrido-tel-ventas-huespedes'] };
+// what a tab, a link of the summary or a row of the phone's "Ver más" names, and the report it is
+const INFORME_DE = { Resumen: '', 'Productos y vino': 'productos', Horas: 'horas', 'Huéspedes': 'huespedes' };
 /** The address of a Ventas page: what is on screen, with what `c` changes. dicha: the address names the week ("semana",
  *  with a date or, without one, the week in course); bare, it is the latest week with something sold. piezas, todos
  *  and vinos are the product table's order, whether it shows every product listed, and whether the wine by label
@@ -298,7 +303,7 @@ app.addEventListener('click', (e) => {
   // Por resolver is not connected yet either: today's list of it is on the day page of the app before the redesign
   if (href === '#porresolver') { location.href = `${ANTES}#r/${enPantalla}`; return; }
   if (enVentas) {                                               // ---- Ventas: the week's summary and its reports ----
-    const r = estado.r, vieja = () => { location.href = VENTAS_ANTES('semana', r.desde); };
+    const r = estado.r;
     if (a && a.localName === 'button') {
       // a week before Parrot has only each day's totals: it opens in the app before the redesign
       if (rotulo === 'Semana anterior') { if (estado.antes && estado.antes.conParrot) ir(rutaVentas({ dicha: true, fecha: r.anterior })); else location.href = VENTAS_ANTES('semana', r.anterior); return; }
@@ -313,9 +318,9 @@ app.addEventListener('click', (e) => {
       return;
     }
     if (!a) return;
-    // the week's reports: the summary and Productos y vino are here; Horas and Huéspedes are not connected yet
+    // the week's reports, all four connected: a tab, a link of the summary into one, a row of the phone's "Ver más"
     const destino = deNav === 'Vistas' ? texto : { '#productos': 'Productos y vino', '#Productos y vino': 'Productos y vino', '#Resumen': 'Resumen', '#horas': 'Horas', '#Horas': 'Horas', '#huespedes': 'Huéspedes', '#Huéspedes': 'Huéspedes' }[href];
-    if (destino === 'Resumen') ir(rutaVentas({ informe: '' })); else if (destino === 'Productos y vino') ir(rutaVentas({ informe: 'productos' })); else if (destino === 'Horas' || destino === 'Huéspedes') vieja();
+    if (destino in INFORME_DE) ir(rutaVentas({ informe: INFORME_DE[destino] }));
     // the product table: every product listed, or the first fourteen again; the wine by label: every label, or the first eight
     else if (href === '#todos' || href === '#menos') { alInicioDeLista = href === '#menos'; ir(rutaVentas({ todos: href === '#todos' })); }
     else if (href === '#vinos' || href === '#menosvinos') ir(rutaVentas({ vinos: href === '#vinos' }));

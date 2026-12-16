@@ -95,8 +95,8 @@ export function ventasDeMuestra() {
   const ID = ['restaurante', 'experiencias', 'tienda', 'eventos'], LINEA = { Restaurante: 'restaurante', 'Tours y degustaciones': 'experiencias', Tienda: 'tienda', Eventos: 'eventos' };
   const CAT = { restaurante: 'Platos Fuertes', experiencias: 'Degustaciones', tienda: 'Tienda Alimentos', eventos: 'Eventos' }, CIELO = { sol: 0, solnube: 2, nube: 3 }, PAGO = { 'Tarjeta de crédito': 'Pay TDC', 'Tarjeta de débito': 'Pay TDD', Efectivo: 'Cash' };
   const masDias = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10), dia = (f) => V.dias.find((d) => d.fecha === f);
-  // who came each day: the day's guests, so many of them booked that the week adds up to the sample's
-  let faltan = V.conReserva; const conRes = V.dias.map((d, i) => { const n = i === V.dias.length - 1 ? faltan : Math.floor((d.com * V.conReserva) / V.comensales); faltan -= n; return n; });
+  // who came each day and how many of them had booked: the sample's own count (gente)
+  const conRes = V.dias.map((d) => { const g = V.gente.find((x) => x[0] === d.fecha); if (!g || g[1] !== d.com) throw new Error(`la muestra no dice quién vino el ${d.fecha}`); return g[2]; });
   const serie = Array.from({ length: 7 }, (_, i) => { const f = masDias(V.desde, i), d = dia(f), k = V.dias.indexOf(d);
     return d ? { fecha: f, futuro: false, neto: c(d.v), comparable: c(d.v), cuentas: d.cuentas, comensales: d.com, anterior: c(d.antes), anio: c(d.anio), clima: { codigo: CIELO[d.clima[0]], max: d.clima[1] }, vinieron: { total: d.com, conReserva: conRes[k], sinReserva: d.com - conRes[k] } }
       : { fecha: f, futuro: false, neto: 0, comparable: 0, cuentas: 0, comensales: 0, anterior: 0, anio: 0, clima: { codigo: 0, max: 22 }, vinieron: null }; });

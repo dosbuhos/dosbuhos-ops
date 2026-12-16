@@ -190,12 +190,17 @@ export function adaptarVentas(r, antes = null, { ahora = Date.now(), orden = '',
   const t = r.total || {}, enCurso = !!r.enCurso, hoy = r.hoy, corte = r.corte || r.hasta, serie = (r.serie || []).filter((d) => !d.futuro && d.fecha <= corte);
   const A = !enCurso && antes && antes.conParrot && antes.total && antes.total.neto != null ? antes : null, ta = A ? A.total : {};
   const suma = (xs, f) => xs.reduce((a, x) => a + (f(x) || 0), 0), cadaUno = (xs, k) => xs.length > 0 && xs.every((d) => d[k] != null), conVenta = (d) => (d.cuentas || 0) > 0 || (d.neto || 0) > 0;
-  // each day's hours, folded into the ones the page draws: a check opened earlier or later counts at the edge
-  const horasDe = (f) => { const o = Array(HORAS_N).fill(0); for (const h of r.horas || []) if (h.fecha === f) o[Math.min(HORAS_N - 1, Math.max(0, h.hora - HORA_1))] += h.neto / 100; return o.map(Math.round); };
+  // each day's hours, folded into the ones the page draws: a check opened earlier or later counts at the edge (and
+  // horasFuera says which edge holds such checks, so the Horas page can name it). An hour is the one a check was
+  // opened in (horaDe). cuentasHora: how many checks were opened in each.
+  const columna = (h) => Math.min(HORAS_N - 1, Math.max(0, h.hora - HORA_1)), deLaHora = (h) => h.neto > 0 || h.cuentas > 0;
+  const horasDe = (f) => { const o = Array(HORAS_N).fill(0); for (const h of r.horas || []) if (h.fecha === f) o[columna(h)] += h.neto / 100; return o.map(Math.round); };
+  const cuentasDe = (f) => { const o = Array(HORAS_N).fill(0); for (const h of r.horas || []) if (h.fecha === f) o[columna(h)] += h.cuentas || 0; return o; };
+  const fuera = { antes: (r.horas || []).some((h) => h.hora < HORA_1 && deLaHora(h)) || undefined, despues: (r.horas || []).some((h) => h.hora > HORA_1 + HORAS_N - 1 && deLaHora(h)) || undefined };
   const dias = serie.filter(conVenta).map((d) => { const esHoy = enCurso && d.fecha === hoy;
     const c = d.clima && d.clima.max != null ? cielo(cieloDelDia(d.clima)) : null;
     return limpio({ fecha: d.fecha, v: pesosDe(d.neto) || 0, antes: esHoy ? undefined : pesosDe(d.anterior), anio: esHoy ? undefined : pesosDe(d.anio), com: d.comensales == null ? undefined : d.comensales, cuentas: d.cuentas || 0,
-      clima: c ? [c[2], Math.round(d.clima.max), c[1]] : undefined, horas: horasDe(d.fecha), hoy: esHoy || undefined }); });
+      clima: c ? [c[2], Math.round(d.clima.max), c[1]] : undefined, horas: horasDe(d.fecha), cuentasHora: cuentasDe(d.fecha), hoy: esHoy || undefined }); });
   // a week in course: the days before today, if any sold, and the same days before
   const ayer = enCurso ? serie.filter((d) => d.fecha < hoy) : [], hayAyer = ayer.some(conVenta);
   const cerrado = hayAyer ? { neto: pesosDe(suma(ayer, (d) => d.neto)), comparable: pesosDe(suma(ayer, (d) => (d.comparable != null ? d.comparable : d.neto))), dias: ayer.filter(conVenta).length } : undefined;
@@ -242,6 +247,8 @@ export function adaptarVentas(r, antes = null, { ahora = Date.now(), orden = '',
     tendencia: T.map((w) => [w.neto == null ? null : Math.round(w.neto / 100), w.anio == null ? null : Math.round(w.anio / 100)]), tendenciaDesde: T.length ? T[0].semana : undefined,
     reservas: { atendidas: R('completed'), faltaron: R('no_show'), canceladas: R('cancelled') },
     conReserva: conGente.length ? suma(conGente, (d) => d.vinieron.conReserva) : undefined, sinReserva: conGente.length ? suma(conGente, (d) => d.vinieron.sinReserva) : undefined,
+    // the Horas and Huéspedes reports: what an hour is, which edge hours hold checks from outside them, and who came each day
+    horaDe: 'apertura', horasFuera: fuera.antes || fuera.despues ? limpio(fuera) : undefined, gente: conGente.map((d) => [d.fecha, d.vinieron.total, d.vinieron.conReserva]),
     // the guests who spent the most are the last 90 days', whatever the week on screen
     clientes: (r.vip || []).map((c) => [c.nombre, c.visitas, pesosDe(c.neto), c.ultima ? `${Number(c.ultima.slice(8))} ${MES_CORTO[Number(c.ultima.slice(5, 7)) - 1]}` : '']), clientesDias: r.vip && r.vip.length ? 90 : undefined,
   }) };

@@ -63,7 +63,14 @@ live app, so the new app replaced the old one that night. What a screen shows is
   names it per way of selling it, and a glass or bottle Parrot keeps in another category counts on its label (the
   page says how much that was): `adaptarVentas` in `diseno/app/adaptar.js`, described in `diseno/mapa-ventas.md`.
   For this `/api/ventas` lists every product of the period (it used to stop at 80).
-- **Not connected yet: the rest of Ventas** (the reports Horas and Huéspedes; the periods Día,
+- **Connected to live data: Ventas, Horas and Huéspedes** (16 Dec 2026), the last two of the week's reports.
+  `#/ventas/horas[/semana[/<date>]]`: when it sells (day by hour), the day in three parts, hour by hour with its
+  checks, and the slack and strong hours as facts (what sales cannot prove, free or missing tables, is not said).
+  An hour is the one a check was opened in. `#/ventas/huespedes[/semana[/<date>]]`: who came with and without a
+  booking (people, as Reservas counts them, tour visitors included), day by day, the guests who spent the most in
+  the last 90 days, and the bookings that did not come. The phone's two pages have no frame; they are the computer's
+  pages in one column. Owners only, as all of Ventas.
+- **Not connected yet: the rest of Ventas** (the periods Día,
   Mes and Año: each opens today's Ventas screen on the same dates, `antes#v/<periodo>/<fecha>`; "Comparar con",
   "Descargar" and the product table's "Buscar producto" and "Filtrar" are taken off the page until they work; so is
   the Pagos tab: Eric had "Formas de pago" taken off

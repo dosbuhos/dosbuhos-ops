@@ -2,7 +2,7 @@
 // template: the approved frames are these rules on the sample week. A sentence with nothing to say is left out, and a
 // comparison with nothing to compare with is not made.
 import { V } from '../src/datos.mjs';
-import { fecha, masDias, dura, SEM, MES, MES_C } from '../src/dia.mjs';
+import { fecha, masDias, dura, SEM, SEM_C, MES, MES_C } from '../src/dia.mjs';
 import { pesos } from './base.mjs';
 
 const pc = (a, b) => Math.round(((a - b) / b) * 100), May = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
@@ -21,7 +21,7 @@ export const vacioDice = EN_CURSO ? 'Todavía no hay cuentas cerradas esta seman
 /** The year the "same week a year before" falls in: 364 days back, so weekdays line up. */
 export const ANIO_ANTES = fecha(masDias(V.desde, -364)).y;
 export const W = { de: 'de la semana', heroe: EN_CURSO ? 'venta neta en lo que va de la semana' : 'venta neta de la semana', antes: 'la semana anterior', LaAntes: 'La semana anterior', Antes: 'Semana anterior', Esta: 'Esta semana', esta: 'esta', misma: `la misma semana de ${ANIO_ANTES}`, Misma: `La misma de ${ANIO_ANTES}`, ir: ['Semana anterior', 'Semana siguiente'],
-  mismas: `Las mismas semanas de ${ANIO_ANTES}${V.anioSinEventos ? ', sin eventos' : ''}`, enToda: EN_CURSO ? 'en lo que va de la semana' : 'en toda la semana', seccion: 'La semana', indicadores: 'Indicadores de la semana' };
+  mismas: `Las mismas semanas de ${ANIO_ANTES}${V.anioSinEventos ? ', sin eventos' : ''}`, enToda: EN_CURSO ? 'en lo que va de la semana' : 'en toda la semana', parte: EN_CURSO ? 'de lo que va de la semana' : 'de la semana', seccion: 'La semana', indicadores: 'Indicadores de la semana' };
 /** "7 al 13 de diciembre", "30 de noviembre al 6 de diciembre". */
 export const tituloV = (() => { const a = fecha(V.desde), b = fecha(V.hasta); return a.m === b.m ? `${a.d} al ${b.d} de ${MES[b.m - 1]}` : `${a.d} de ${MES[a.m - 1]} al ${b.d} de ${MES[b.m - 1]}`; })();
 /** "Parrot, leído hace 6 min" */
@@ -126,6 +126,55 @@ export const diceHora = (() => { const t = suma(porHora, (v) => v); if (!t) retu
   return [tres, primera].filter(Boolean).join(' '); })();
 /** The hour that sold the most, for the chart's description: "domingo a las 13:00". */
 export const horaFuerte = (() => { let m = null; for (const d of V.dias) (d.horas || []).forEach((v, i) => { if (!m || v > m.v) m = { v, d, i }; }); return m && m.v > 0 ? `${DIA(m.d)} a las ${HORAS[m.i]}:00` : ''; })();
+
+// ---------- The Horas report ----------
+// What the mock-up says that sales by the hour cannot prove (only the sample brings them).
+const NOTAS = V.notas || {};
+const horasTotal = suma(porHora, (v) => v), frH = (a, b) => suma(porHora.slice(a, b), (v) => v), maxPorHora = Math.max(0, ...porHora);
+// where the strongest three hours in a row start (the three diceHora names)
+const K3 = (() => { let k = 0; for (let i = 1; i + 2 < HORAS.length; i++) if (frH(i, i + 3) > frH(k, k + 3)) k = i; return k; })();
+/** A sale's share of everything the hours sold, in whole percent. */
+export const parteHora = (v) => (horasTotal ? Math.round((v / horasTotal) * 100) : 0);
+const DIEZ = ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
+/** How many of every ten pesos a share is: "seis de cada diez". */
+const deCadaDiez = (r) => { const n = Math.round(r * 10); return n < 1 ? 'menos de uno de cada diez' : n > 9 ? 'casi todos los' : `${DIEZ[n]} de cada diez`; };
+/** The day in three parts, each [name, sales, what it is]: before lunch, lunch, and after it. */
+export const FRANJAS = [['Antes de las 13:00', frH(0, 3), 'Las visitas guiadas y las primeras mesas.'],
+  ['De 13:00 a 15:59', frH(3, 6), `La comida. Tres horas hacen ${deCadaDiez(horasTotal ? frH(3, 6) / horasTotal : 0)} pesos.`], ['Desde las 16:00', frH(6, 9), 'Sobremesa, atardecer y tienda.']];
+// how many checks were opened each hour, when the data says (the sample does not)
+const cuentasH = HORAS.map((_, i) => suma(V.dias, (d) => (d.cuentasHora || [])[i]));
+export const hayCuentasHora = V.dias.some((d) => d.cuentasHora);
+/** A row per hour: what it sold, its share, whether it is among the strongest, the day it sold the most and its
+ *  checks. The first and the last also hold what was opened before and after them, and say so (V.horasFuera). */
+export const HORA_FILAS = HORAS.map((h, i) => { const mejor = V.dias.reduce((m, d) => ((d.horas || [])[i] > (m.horas || [])[i] ? d : m), V.dias[0]), f = V.horasFuera || {};
+  return { h: `${h}:00${i === 0 && f.antes ? ' o antes' : i === HORAS.length - 1 && f.despues ? ' o después' : ''}`, v: porHora[i], p: parteHora(porHora[i]), fuerte: maxPorHora > 0 && porHora[i] / maxPorHora > 0.9, mejor: porHora[i] && mejor ? `${mejor.d} ${mejor.n}` : '', cuentas: cuentasH[i] }; });
+/** Under the hours, when the data says what an hour is: the one the check was opened in. */
+export const horaNota = V.horaDe === 'apertura' ? 'Cada cuenta va en la hora en que se abrió, no en la que se pagó.' : '';
+const HORA_PAL = { 11: 'las once', 12: 'las doce', 13: 'la una', 14: 'las dos', 15: 'las tres', 16: 'las cuatro', 17: 'las cinco', 18: 'las seis' };
+const esFinde = (d) => { const w = fecha(d.fecha).w; return w === 0 || w === 6; }, min = (t) => (t ? t[0].toLowerCase() + t.slice(1) : t);
+// "De miércoles a viernes", "Sábado y domingo", "El jueves": the days of a list, as a sentence begins with them
+const losDias = (ds) => (ds.length === 1 ? `El ${DIA(ds[0])}` : ds.length === 2 ? `${May(DIA(ds[0]))} y ${DIA(ds[1])}` : `De ${DIA(ds[0])} a ${DIA(ds[ds.length - 1])}`);
+// the slack hours before the strongest three: what they sold, and whether the weekdays sell anything in them
+const hallazgoFlojas = (() => { const i1 = porHora.findIndex((v) => v > 0), is = HORAS.map((_, i) => i).filter((i) => i1 >= 0 && i >= i1 && i < K3); if (!is.length) return null;
+  const hs = is.map((i) => HORAS[i]), v = suma(is, (i) => porHora[i]), de = (ds) => suma(ds, (d) => suma(is, (i) => (d.horas || [])[i]));
+  const entre = V.dias.filter((d) => !esFinde(d)), fin = V.dias.filter(esFinde), a = de(entre), b = de(fin);
+  const dias = !entre.length || !fin.length ? '' : a < 0.05 * horasTotal ? `${losDias(entre)} casi no se vende antes de ${HORA_PAL[HORAS[K3]] || `las ${HORAS[K3]}:00`}.` : `${losDias(entre)} ${hs.length === 1 ? 'esa hora deja' : 'esas horas dejan'} ${pesos(a)}; ${min(losDias(fin))}, ${pesos(b)}.`;
+  const c = suma(is, (i) => cuentasH[i]), cuentas = hayCuentasHora ? `${c === 1 ? 'Es una cuenta' : `Son ${c} cuentas`} ${W.enToda}.` : '';
+  return [hs.length === 1 ? `Las ${hs[0]}:00` : hs.length === 2 ? `Las ${hs[0]}:00 y las ${hs[1]}:00` : `De ${hs[0]}:00 a ${hs[hs.length - 1]}:59`, `${pesos(v)}, el ${parteHora(v)}% ${W.parte}`, [dias, cuentas, NOTAS.horasFloja].filter(Boolean).join(' ')]; })();
+// the strongest hour of a day, with the other day whose own best hour is the same one and sold at least 80% of it
+const hallazgoFuerte = (() => { let top = null; for (const d of V.dias) (d.horas || []).forEach((v, i) => { if (!top || v > top.v) top = { v, d, i }; }); if (!top || !(top.v > 0)) return null;
+  const mejorDe = (d) => (d.horas || []).reduce((m, v, i, xs) => (v > xs[m] ? i : m), 0);
+  const otro = V.dias.filter((d) => d !== top.d && mejorDe(d) === top.i && d.horas[top.i] >= 0.8 * top.v).sort((a, b) => b.horas[top.i] - a.horas[top.i])[0];
+  const ds = [top.d, ...(otro ? [otro] : [])].sort((a, b) => (a.fecha < b.fecha ? -1 : 1)), v = suma(ds, (d) => d.horas[top.i]), c = suma(ds, (d) => (d.cuentasHora || [])[top.i]);
+  return [`${ds.length === 1 ? May(DIA(ds[0])) : `${May(DIA(ds[0]))} y ${DIA(ds[1])}`} a las ${HORAS[top.i]}:00`, `${pesos(v)} en ${ds.length === 1 ? 'una hora' : 'dos horas'}${hayCuentasHora ? `, ${c === 1 ? 'una cuenta' : `${c} cuentas`}` : ''}`, [`La hora más fuerte ${W.de}.`, NOTAS.horasFuerte].filter(Boolean).join(' ')]; })();
+// what is left after the last strong hour (one that sells at least what an hour with sales does on average)
+const hallazgoTarde = (() => { const con = porHora.filter((v) => v > 0); if (con.length < 3) return null; const media = horasTotal / con.length; let L = -1; porHora.forEach((v, i) => { if (v >= media) L = i; });
+  const v = suma(porHora.slice(L + 1), (x) => x); if (L < 0 || !(v > 0)) return null;
+  return [`Después de las ${HORAS[L + 1]}:00`, `${pesos(v)}, el ${parteHora(v)}%`, `La última hora fuerte es la de las ${HORAS[L]}:00.`]; })();
+/** "Dónde hay lugar y dónde falta": [title, figure, what it means] for the slack morning, the strongest hour and the
+ *  tail of the day. Facts only: whether tables were free or missing is not in the sales. */
+export const HALLAZGOS_HORA = [hallazgoFlojas, hallazgoFuerte, hallazgoTarde].filter(Boolean);
+
 // who came: guests when the two parts add up to them, people when the count also has tour visitors
 const vinieron = (V.conReserva || 0) + (V.sinReserva || 0);
 export const QUIENES = vinieron === V.comensales ? 'comensales' : 'personas';
@@ -134,6 +183,24 @@ const PARTES = [[0.9, 'Nueve de cada diez'], [0.8, 'Cuatro de cada cinco'], [0.7
 export const diceQuien = (() => { if (!vinieron) return ''; const r = V.sinReserva / vinieron; if (r > 0.95) return `Casi todos llegaron sin reservación.`; if (r < 0.05) return `Casi todos llegaron con reservación.`;
   const [, t] = PARTES.reduce((a, p) => (Math.abs(p[0] - r) < Math.abs(a[0] - r) ? p : a)), uno = /^(Uno|La mitad)/.test(t);
   return `${t} ${QUIENES} ${uno ? 'llegó' : 'llegaron'} sin reservación.`; })();
+
+// ---------- The Huéspedes report ----------
+/** Who came each day, from V.gente ([date, people, how many had booked]). */
+export const GENTE = (V.gente || []).map(([f, total, con]) => { const p = fecha(f); return { dia: `${SEM_C[p.w]} ${p.d}`, nombre: SEM[p.w], total, con, sin: total - con, p: total > 0 ? Math.round((con / total) * 100) : null }; });
+/** The heading of that count: "Comensales", or "Personas" when it also has the visitors of the tours. */
+export const QUIEN_COL = May(QUIENES);
+/** "Dos de cada tres comensales llegan sin reservar. El sábado es el día en que más se reserva." */
+export const diceGente = (() => { const t = suma(GENTE, (g) => g.total), sin = suma(GENTE, (g) => g.sin); if (!t) return '';
+  const r = sin / t, [, parte] = PARTES.reduce((a, p) => (Math.abs(p[0] - r) < Math.abs(a[0] - r) ? p : a)), uno = /^(Uno|La mitad)/.test(parte);
+  const primera = r > 0.95 ? 'Casi todos llegan sin reservar.' : r < 0.05 ? 'Casi todos llegan con reservación.' : `${parte} ${QUIENES} ${uno ? 'llega' : 'llegan'} sin reservar.`;
+  const con = GENTE.filter((g) => g.total > 0 && g.con > 0), mas = con.length > 1 ? con.reduce((a, g) => (g.con / g.total > a.con / a.total ? g : a)) : null;
+  return [primera, mas ? `El ${mas.nombre} es el día en que más se reserva.` : ''].filter(Boolean).join(' '); })();
+/** "No llegó el 11% de las que no cancelaron: 15 lugares que se quedaron vacíos." */
+export const diceFaltaron = (() => { const r = V.reservas, llegaban = r.atendidas[0] + r.faltaron[0]; if (!llegaban) return ''; if (!r.faltaron[0]) return 'Llegaron todas las que no cancelaron.';
+  return `No llegó el ${Math.round((r.faltaron[0] / llegaban) * 100)}% de las que no cancelaron: ${r.faltaron[1] === 1 ? 'un lugar que se quedó vacío' : `${r.faltaron[1]} lugares que se quedaron vacíos`}.`; })();
+/** The best guests are a week's in the mock-up and the last 90 days' in the data (V.clientesDias). */
+export const clientesTitulo = V.clientesDias ? `Quienes más consumieron, últimos ${V.clientesDias} días` : 'Quienes más consumieron';
+export const CLIENTES_COL = V.clientesDias ? 'Última visita' : 'La anterior';
 /** "$69,703 en vino: el 32% de la venta. Dos etiquetas hacen el 85%." */
 export const diceVino = (() => { const xs = [...(V.vinos || [])].sort((a, b) => b.v - a.v), t = V.vinoTotal != null ? V.vinoTotal : suma(xs, (x) => x.v), todo = suma(V.lineas, (l) => l.v); if (!t) return '';
   // V.vinoTotal: all the wine sold, when the labels listed are only the ones that sold the most

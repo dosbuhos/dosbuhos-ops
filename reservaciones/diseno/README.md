@@ -110,9 +110,13 @@ What the shell does (`app/app.js`):
   ("Por venta", "Por piezas": `/piezas`), "Ver los 139 productos" (`/todos`; "Ver solo los primeros 14" goes back,
   with the page where the list begins) and, apart from it, "Ver las 31" (`/vinos`: every wine label; "Ver solo las
   primeras 8"). Changing the order or how much shows keeps the page where it was scrolled.
-  Opens today's Ventas screen on the same dates (`antes#v/<periodo>/<fecha>`): the tabs
-  Horas and Huéspedes, the summary's links into them ("Ver
-  horas", "Ver huéspedes", the phone's "Ver más" rows), Día, Mes and Año, and the back arrow into a week before Parrot.
+  `#/ventas/horas[/semana[/<date>]]` and `#/ventas/huespedes[/semana[/<date>]]` are the same week's Horas and
+  Huéspedes (16 Dec 2026): the tabs, the summary's links ("Ver horas", "Ver huéspedes") and the phone's "Ver más" rows
+  open them. Their computer pages are the frames of `kit/src/mz-ven.mjs`, now built from rules in `kit/u/v-dice.mjs`
+  (FRANJAS, HORA_FILAS, HALLAZGOS_HORA, GENTE, diceGente, diceFaltaron); the phone's are `sinMarco` in
+  `kit/src/hib.mjs`, like Productos y vino's. Pagos in that module stays typed and on no page.
+  Opens today's Ventas screen on the same dates (`antes#v/<periodo>/<fecha>`): Día, Mes and Año, and the back arrow
+  into a week before Parrot.
   Taken off the page until they work: "Comparar con", "Descargar" and, on Productos y vino, "Buscar producto" and
   "Filtrar". Taken off the page until Eric says it is wanted:
   the Pagos tab and the phone's Pagos row (he had "Formas de pago" removed from Ventas on 6 Dec 2026, commit 65e96e0,
@@ -184,7 +188,9 @@ version published while the page is open (a stand-in service worker: the page lo
 when it comes back into view, not before, and not at every tap after); and Productos y vino (block K): the tab, what
 is taken off the page, the order by pieces over every product (the fourth by pieces of that real week is far down by
 sales), every product and back, every wine label and back, the arrows keeping the report, a week whose list stops
-short, the week in course with nothing sold, addresses that do not exist, a host, and the phone. 158 steps.
+short, the week in course with nothing sold, addresses that do not exist, a host, and the phone; and Horas and
+Huéspedes (block L): their real weeks, what they say and leave unsaid, the arrows, the week in course, a host, the
+phone. 177 steps.
 
 The Ventas pages (16 Dec 2026) are the same bundle: `construir(datos)` also returns `Hibrido-ventas`,
 `Hibrido-tel-ventas`, `Hibrido-ventas-productos` and `Hibrido-tel-ventas-productos` when the data brings a period's sales (`VENTAS`, described in `kit/ventas-muestra.mjs`, which is
@@ -197,8 +203,8 @@ changes; `kit/u/v-partes.mjs`, `v-pc.mjs` and `v-tel.mjs` leave out what has not
 (`muestra-semana.mjs`, `ventasDeMuestra()`): they equal their frames. `node comparar/ventas-reales.mjs` runs the page
 over real weeks (`comparar/ven-real.mjs`: a whole week, a whole week with a private event, the week in course on a
 closed Tuesday; business figures only, the best guests' names made up), as read, as a week in course at other
-moments, and with pieces missing: 27 cases of the four pages, none fails to build or prints nonsense; `VER=1` paints
-324 screens at 1440, 1366, 1024, 390, 360 and 430 (`ANCHOS=820,700` for others) and finds nothing the sample does not
+moments, and with pieces missing: 27 cases of the eight pages, none fails to build or prints nonsense; `VER=1` paints
+648 screens at 1440, 1366, 1024, 390, 360 and 430 (`ANCHOS=820,700` for others) and finds nothing the sample does not
 have; `DICE=1` prints what each case says on the computer's summary (`DICE=tel` the phone's, `DICE=productos` and
 `DICE=tel-productos` the Productos y vino pages). What the live page says that the frame does not, and what each
 thing is made of, is in `mapa-ventas.md`.

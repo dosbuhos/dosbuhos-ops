@@ -13,6 +13,9 @@
 //                           is the Monday of the first
 //   reservas                [bookings, people] that came, did not come, cancelled; conReserva and sinReserva: who came
 //   clientes                [guest, visits, spent, the visit before]: only managers see them
+//   gente                   who came each day: [date, guests, how many of them had booked]
+//   notas                   what the Horas page of the mock-up says that sales by the hour cannot prove. Only the sample
+//                           has them: a real week never says them
 export const VENTAS_MUESTRA = {
   periodo: 'semana', desde: '2026-12-07', hasta: '2026-12-13', hoy: '2026-12-19', leido: 6, tendenciaDesde: '2026-09-21',
   neto: 199385, conIva: 231287, antes: 159375, anio: 148467, comensales: 248, comensalesAntes: 212, ticket: 477, ticketAntes: 455, cuentas: 151, cuentasAntes: 124, cortesias: 12, ticketCuenta: 1320,
@@ -46,6 +49,8 @@ export const VENTAS_MUESTRA = {
   pagos: [['Tarjeta de crédito', 133083, 80], ['Efectivo', 43434, 27], ['Tarjeta de débito', 29704, 16], ['Transferencia', 25065, 16]],
   tendencia: [[210006, 160689], [217496, 147911], [193182, 156353], [209707, 149041], [181288, 178418], [186243, 148455], [200091, 170463], [187458, 153115], [171533, 163446], [211615, 135183], [159375, 134194], [199385, 148467]],
   reservas: { atendidas: [31, 81], faltaron: [4, 15], canceladas: [6, 19] }, conReserva: 81, sinReserva: 167,
+  gente: [['2026-12-09', 42, 10], ['2026-12-10', 29, 8], ['2026-12-11', 43, 14], ['2026-12-12', 58, 22], ['2026-12-13', 76, 27]],
+  notas: { horasFloja: 'Es la franja con más mesas libres.', horasFuerte: 'Aquí es donde falta mesa, no gente.' },
   canales: [['Por teléfono o en persona', 1316, 6, 3], ['Sin registro en OpenTable', 488, 214, 83], ['En línea', 429, 14, 6]],
   clientes: [['Héctor Sample', 3, 7626, '21 nov'], ['Jorge Demostración', 2, 6129, '2 oct'], ['Luis Muestra', 4, 5647, '4 nov'], ['Lucía Ficticia', 4, 5603, '6 dic'], ['María Prueba', 1, 5533, '5 dic']],
   chispas: { com: [231, 240, 214, 236, 203, 208, 224, 210, 196, 239, 212, 248], ticket: [468, 472, 455, 470, 449, 452, 463, 458, 441, 474, 455, 477], cuentas: [150, 158, 139, 149, 131, 137, 146, 138, 127, 155, 124, 151], prop: [13800, 14200, 12500, 13600, 11800, 12100, 13000, 12200, 11100, 13700, 10300, 12946], desc: [15800, 17900, 14100, 16400, 13200, 14800, 15500, 14900, 12300, 17100, 14125, 16712] },

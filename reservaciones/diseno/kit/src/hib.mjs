@@ -86,7 +86,7 @@ const secV = FV.html.slice(FV.html.indexOf('<section class="p-sec" aria-label="I
 // ---- Pages of the app that no frame was drawn for (they are not among the references) ----
 // A report of Ventas on the phone: the bar, a short header (the way back to the summary, the report's name, the week
 // and its arrows) instead of the summary's figure and chart, the report in one column, and the sections.
-const FVP = VTEL.productos(B, { w: 390 });
+const FVP = VTEL.productos(B, { w: 390 }), FVH = VTEL.horas(B, { w: 390 }), FVU = VTEL.huespedes(B, { w: 390 });
 const bandaInforme = (titulo) => `<section class="m-banda" aria-label="${titulo}" style="gap: 4px; padding: 6px 16px 12px">
   <a class="m-clima" href="#Resumen" style="align-self: flex-start; min-height: 44px; padding-right: 12px; color: inherit; text-decoration: none">${IC.izq(18)}<span>Resumen de la semana</span></a>
   <h1 class="m-titulo-t bodoni" style="text-align: left">${titulo}</h1>
@@ -128,6 +128,18 @@ export const sinMarco = {
 ${barraM({ nueva: false })}
 ${bandaInforme('Productos y vino')}
 ${enLinea(FVP.html, FVP.css)}
+${enLinea(navTel('ventas'), FV.css)}
+</div>`,
+  'Hibrido-tel-ventas-horas': `<div class="pg movil">
+${barraM({ nueva: false })}
+${bandaInforme('Horas')}
+${enLinea(FVH.html, FVH.css)}
+${enLinea(navTel('ventas'), FV.css)}
+</div>`,
+  'Hibrido-tel-ventas-huespedes': `<div class="pg movil">
+${barraM({ nueva: false })}
+${bandaInforme('Huéspedes')}
+${enLinea(FVU.html, FVU.css)}
 ${enLinea(navTel('ventas'), FV.css)}
 </div>`,
 };

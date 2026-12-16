@@ -16,12 +16,12 @@ await import('../kit/empaca.mjs');
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 const { base, cerrar } = await servir(), nav = await pw.chromium.launch();
 const PC = process.env.ANCHOS ? process.env.ANCHOS.split(',').map(Number) : [1440, 1366, 1024], TEL = [390, 360, 430];
-const VISTAS = { 'Hibrido-ventas': PC, 'Hibrido-tel-ventas': TEL, 'Hibrido-ventas-productos': PC, 'Hibrido-tel-ventas-productos': TEL };
+const VISTAS = { 'Hibrido-ventas': PC, 'Hibrido-tel-ventas': TEL, 'Hibrido-ventas-productos': PC, 'Hibrido-tel-ventas-productos': TEL, 'Hibrido-ventas-horas': PC, 'Hibrido-tel-ventas-horas': TEL, 'Hibrido-ventas-huespedes': PC, 'Hibrido-tel-ventas-huespedes': TEL };
 // a page no frame was drawn for has no sample to be set against: what does not fit on it is measured against the
 // phone summary's own sample, whose parts it is made of
-const MUESTRA_DE = { 'Hibrido-tel-ventas-productos': 'Hibrido-tel-ventas' };
+const MUESTRA_DE = { 'Hibrido-tel-ventas-productos': 'Hibrido-tel-ventas', 'Hibrido-tel-ventas-horas': 'Hibrido-tel-ventas', 'Hibrido-tel-ventas-huespedes': 'Hibrido-tel-ventas' };
 // DICE names the page to print: 1 the summary on the computer, tel the phone's, productos the products and wine
-const DICE_DE = { 1: 'Hibrido-ventas', tel: 'Hibrido-tel-ventas', productos: 'Hibrido-ventas-productos', 'tel-productos': 'Hibrido-tel-ventas-productos' };
+const DICE_DE = { 1: 'Hibrido-ventas', tel: 'Hibrido-tel-ventas', productos: 'Hibrido-ventas-productos', 'tel-productos': 'Hibrido-tel-ventas-productos', horas: 'Hibrido-ventas-horas', 'tel-horas': 'Hibrido-tel-ventas-horas', huespedes: 'Hibrido-ventas-huespedes', 'tel-huespedes': 'Hibrido-tel-ventas-huespedes' };
 const masDias = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const lunes = (f) => masDias(f, -((new Date(`${f}T12:00:00Z`).getUTCDay() + 6) % 7));
 // the week that has today, as the API answers one with nothing booked: the bar above the page is said from it
@@ -64,7 +64,7 @@ const leer = async (datos) => { const { construir } = await import('./dia.js'); 
   const SIN_SENTIDO = /undefined|NaN|\bnull\b|\[object|Invalid|Infinity/, NEGATIVO = /(^|[\s(])-\d|\$-|−\$?0\b/, SUELTO = /\s[,.;:](\s|$)|\(\s*\)|,\s*,|\.\s*\.(?!\.)|^[.;:]|^,\s*$/, HUECO = /\bal\s+de\b|\bdel\s+al\b|\bde\s+a\b|\bel\s+y\b|:\s*\.$|\ba\s+\.|,\s*%|\bde\s+\.|\ben\s+\.|\bva\s+\.|contra\s*,|\bde\s*°|,\s*°/;
   const PLURAL = /(^|[^\d.,:$])1 (personas|cuentas|piezas|días|semanas|comensales|visitas|botellas|copas|reservaciones|etiquetas|llegaron|cancelaron)\b|(^|[^\d.,:$])(?:[02-9]|\d\d+) (persona|cuenta|pieza|comensal|visita|botella|copa|reservación) /;
   const out = {}, dice = {};
-  for (const k of ['Hibrido-ventas', 'Hibrido-tel-ventas', 'Hibrido-ventas-productos', 'Hibrido-tel-ventas-productos']) { const html = vistas[k]; if (html == null) { out[k] = [['no hay página', '']]; continue; }
+  for (const k of Object.keys(vistas).filter((x) => /ventas/.test(x))) { const html = vistas[k]; if (html == null) { out[k] = [['no hay página', '']]; continue; }
     const e = document.createElement('div'); e.innerHTML = html; const malos = [], nodos = [], tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     for (let n; (n = tw.nextNode());) { if (['STYLE', 'SCRIPT'].includes(n.parentElement.tagName)) continue; const t = n.nodeValue.replace(/\s+/g, ' ').trim(); if (t) nodos.push(t); }
     for (const el of e.querySelectorAll('[aria-label]')) nodos.push(`aria: ${el.getAttribute('aria-label')}`);
