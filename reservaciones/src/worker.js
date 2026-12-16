@@ -175,6 +175,19 @@ async function api(request, env, ctx, url, yo) {
     const c = await env.DB.prepare('SELECT conectada, ultima, error FROM cuentas_correo WHERE buzon=?').bind(BUZON_BODEGA).first();
     return json({ buzon: BUZON_BODEGA, conectada: c?.conectada || null, ultima: c?.ultima || null, error: c?.error || '', liga: await ligaConexion(env, ahora) });
   }
+  // The response-time review (admins): Gmail metadata of the team inboxes, numbers only
+  if (p === '/respuesta/leer' && M === 'POST') {
+    if (!yo.admin) return mal('Solo administradores', 403);
+    const b = await request.json().catch(() => ({})), buzon = String(b.buzon || '').toLowerCase();
+    if (!/^[\w.+-]+@(dosbuhos\.com|gmail\.com)$/.test(buzon)) return mal('Buzón no válido');
+    try { return json(await leerBuzon(env, buzon, { ahora, desde: Number(b.desde) || ahora - 183 * 86_400_000, max: Math.min(Number(b.max) || 250, 400) })); }
+    catch (e) { await env.DB.prepare("INSERT INTO resp_lectura (buzon, error) VALUES (?, ?) ON CONFLICT(buzon) DO UPDATE SET error=excluded.error").bind(buzon, String(e.message || e).slice(0, 200)).run(); return mal(String(e.message || e).slice(0, 200), 502); }
+  }
+  if (p === '/respuesta' && M === 'GET') {
+    if (!yo.admin) return mal('Solo administradores', 403);
+    const desde = Number(url.searchParams.get('desde')) || ahora - 183 * 86_400_000, hasta = Number(url.searchParams.get('hasta')) || ahora;
+    return json(await medir(env, { desde, hasta, ahora }));
+  }
   if (p.startsWith('/conversacion')) {
     if (M === 'GET' && p === '/conversaciones') {
       const dias = Number(url.searchParams.get('dias') || 30);
@@ -251,18 +264,6 @@ async function api(request, env, ctx, url, yo) {
     if (M === 'POST' && p === '/conversaciones/valores') {
       if (!yo.admin) return mal('Solo administradores', 403);
       return json(await estimarValores(env, ahora, { max: 200 }));
-    }
-    if (p === '/respuesta/leer' && M === 'POST') {
-      if (!yo.admin) return mal('Solo administradores', 403);
-      const b = await request.json().catch(() => ({})), buzon = String(b.buzon || '').toLowerCase();
-      if (!/^[\w.+-]+@(dosbuhos\.com|gmail\.com)$/.test(buzon)) return mal('Buzón no válido');
-      try { return json(await leerBuzon(env, buzon, { ahora, desde: Number(b.desde) || ahora - 183 * 86_400_000, max: Math.min(Number(b.max) || 250, 400) })); }
-      catch (e) { await env.DB.prepare("INSERT INTO resp_lectura (buzon, error) VALUES (?, ?) ON CONFLICT(buzon) DO UPDATE SET error=excluded.error").bind(buzon, String(e.message || e).slice(0, 200)).run(); return mal(String(e.message || e).slice(0, 200), 502); }
-    }
-    if (p === '/respuesta' && M === 'GET') {
-      if (!yo.admin) return mal('Solo administradores', 403);
-      const desde = Number(url.searchParams.get('desde')) || ahora - 183 * 86_400_000, hasta = Number(url.searchParams.get('hasta')) || ahora;
-      return json(await medir(env, { desde, hasta, ahora }));
     }
     if (M === 'POST' && p === '/conversaciones/sincronizar') {
       if (!yo.admin) return mal('Solo administradores', 403);
