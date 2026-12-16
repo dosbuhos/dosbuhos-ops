@@ -182,6 +182,14 @@ export const calor = (T, { tel = false } = {}) => `<div class="desl"><div class=
 </div></div>
 <div class="hm-l"><span>Menos</span>${T.s.map((c) => `<span class="hm-ls" style="background: ${c}"></span>`).join('')}<span>Más: ${mil(maxHora)} en una hora</span></div>`;
 
+/** One day's sales hour by hour, as columns that grow to the height of their row (Eric, 16 Dec 2026: the day page had
+ * a hole beside "Por qué cambió"; a day's hours fill it). The strongest hour in the darkest step. */
+export const horasDia = (T) => { const xs = porHora, max = Math.max(1, ...xs), k = xs.indexOf(Math.max(...xs));
+  return `<div role="img" aria-label="Venta por hora.${horaFuerte ? ` La hora más fuerte: ${horaFuerte}, ${pesos(maxPorHora)}` : ''}" style="flex: 1 1 auto; min-height: 240px; display: flex; flex-direction: column; gap: 6px">
+  <div style="flex: 1 1 auto; display: flex; align-items: stretch; gap: 10px; border-bottom: 1px solid ${T.raya2}">${xs.map((v, i) => `<div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px"><span class="sm tab${i === k && v ? ' neg' : ' mut'}" style="white-space: nowrap">${v ? mil(v) : ''}</span><span style="width: 100%; max-width: 56px; height: ${((v / max) * 100).toFixed(1)}%; min-height: ${v ? 3 : 0}px; border-radius: 4px 4px 0 0; background: ${i === k ? T.s[4] : T.dato}"></span></div>`).join('')}</div>
+  <div style="display: flex; gap: 10px">${HORAS.map((h) => `<span class="sm mut tab" style="flex: 1 1 0; text-align: center">${h}:00</span>`).join('')}</div>
+</div>`; };
+
 export const quien = (T) => { const vinieron = (V.conReserva || 0) + (V.sinReserva || 0), p = vinieron ? Math.round(V.conReserva / vinieron * 100) : 0, r = V.reservas, llegaban = r.atendidas[0] + r.faltaron[0], todas = llegaban + r.canceladas[0];
   return `${vinieron ? `<div class="sg" role="img" aria-label="${p}% llegó con reservación y ${100 - p}% sin reservación"><span class="ln-s" style="width: ${p}%; background: ${T.dato}"></span><span class="ln-s" style="width: ${100 - p}%; background: ${T.d[1]}"></span></div>
   <div class="ley"><span class="ley-i"><span class="sw" style="background: ${T.dato}"></span>Con reservación, ${V.conReserva} (${p}%)</span><span class="ley-i"><span class="sw" style="background: ${T.d[1]}"></span>Sin reservación, ${V.sinReserva} (${100 - p}%)</span></div>

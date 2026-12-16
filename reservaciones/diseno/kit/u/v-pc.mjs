@@ -1,10 +1,10 @@
 // Ventas on the desktop, final version. One sheet read top to bottom like a report: the answer, the indicators, the
 // days and why it moved, what sold, when and to whom. Ruled sections, not a wall of cards.
 import { IC, esc, pesos, cssBase, cssCromo, barraPc, subPc, delta } from './base.mjs';
-import { W, hay, hayPuente, SIN_CUENTAS, vacioDice, vinoAparteNota } from './v-dice.mjs';
+import { W, PERIODO, hay, hayPuente, SIN_CUENTAS, vacioDice, vinoAparteNota } from './v-dice.mjs';
 import { hayHoras, vinoTotal } from './v-partes.mjs';
 import { notaProductos, PRODUCTOS_VISTOS, masVinos, verTodos } from './v-partes.mjs';
-import { cssV, V, mejores, titular, KPIS, tendencia, leyendaTendencia, diasTabla, leyendaDias, puente, lineas, vino, vinoDice, top, calor, quien, DICE, DEFS, PRODUCTOS, tablaProductos, tablaVino, suben, pagos, PAGOS, categorias, leyendaLineas } from './v-partes.mjs';
+import { cssV, V, mejores, titular, KPIS, tendencia, leyendaTendencia, diasTabla, leyendaDias, puente, lineas, vino, vinoDice, top, calor, horasDia, quien, DICE, DEFS, PRODUCTOS, tablaProductos, tablaVino, suben, pagos, PAGOS, categorias, leyendaLineas } from './v-partes.mjs';
 
 export const cssPc = (T) => cssBase(T) + cssCromo(T) + cssV(T) + `
 .v-cab { max-width: 1366px; margin: 0 auto; padding: 22px 24px 18px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 32px; }
@@ -27,6 +27,9 @@ const cab = (h1, sub) => `<section class="v-cab"><div><h1 class="dsp d-tit">${h1
 const h = (t, enlace) => `<div class="v-h"><h2 class="tit">${t}</h2>${enlace ? `<a class="enl sm" href="#${esc(enlace[1])}">${enlace[0]}</a>` : ''}</div>`;
 
 /** The summary sheet. Without `heroe` it starts at the indicators: the number and the trend live in a header above. */
+// A day has one row of days and one row of hours: its hours take the days' place beside "Por qué cambió", and who came
+// sits beside who spent the most (Eric, 16 Dec 2026: no hole on the day page).
+const DIA = PERIODO === 'dia';
 export const hojaResumen = (T, { heroe = true } = {}) => `<main class="v-hoja">
 ${heroe ? `  <div class="v-f" style="border-top: 0">
     <section class="v-c" style="flex: 4 1 320px" aria-label="Venta neta">${titular(T)}</section>
@@ -38,13 +41,17 @@ ${heroe ? `  <div class="v-f" style="border-top: 0">
 ` : ''}${SIN_CUENTAS ? `  <section class="v-f"${heroe ? '' : ' style="border-top: 0"'} aria-label="${W.indicadores}"><div class="v-c"><p class="mod-p">${vacioDice}</p></div></section>
 </main>` : `  <section class="v-f"${heroe ? '' : ' style="border-top: 0"'} aria-label="${W.indicadores}">${KPIS().map(([e, v, s], i) => `<div class="v-k${i ? ' v-cl' : ''}"><span class="sm mut">${e}</span><span class="fig kp-v">${v}</span><span class="sm mut">${s}</span></div>`).join('')}</section>
   <div class="v-f">
-    <section class="v-c" style="flex: 8 1 640px" aria-label="${W.filas}">
+    ${DIA ? (hayHoras ? `<section class="v-c" style="flex: 8 1 640px" aria-label="Cuándo se vende">
+      ${h('Cuándo se vende', ['Ver horas', 'horas'])}
+      <p class="mod-p">${DICE.hora}</p>
+      ${horasDia(T)}
+    </section>` : '') : `<section class="v-c" style="flex: 8 1 640px" aria-label="${W.filas}">
       ${h(W.filas)}
       <p class="mod-p">${DICE.dias}</p>
       ${diasTabla()}
       ${leyendaDias(T)}
-    </section>
-    ${hayPuente ? `<section class="v-c v-cl" style="flex: 4 1 320px" aria-label="Por qué cambió">
+    </section>`}
+    ${hayPuente ? `<section class="v-c${DIA && !hayHoras ? '' : ' v-cl'}" style="flex: 4 1 320px" aria-label="Por qué cambió">
       ${h('Por qué cambió')}
       <p class="mod-p">${DICE.puente}</p>
       ${puente(T, { detalle: true })}
@@ -66,7 +73,15 @@ ${heroe ? `  <div class="v-f" style="border-top: 0">
     </section>` : ''}
   </div>
   <div class="v-f">
-    ${hayHoras ? `<section class="v-c" style="flex: 8 1 640px" aria-label="Cuándo se vende">
+    ${DIA ? `<section class="v-c" style="flex: 1 1 320px" aria-label="Quién vino">
+      ${h('Quién vino', ['Ver huéspedes', 'huespedes'])}
+      <p class="mod-p">${DICE.quien}</p>
+      ${quien(T)}
+    </section>
+    ${V.clientes.length ? `<section class="v-c v-cl" style="flex: 1 1 320px" aria-label="Quienes más consumieron">
+      ${h(`Quienes más consumieron${V.clientesDias ? `, últimos ${V.clientesDias} días` : ''}`)}
+      ${mejores(3)}
+    </section>` : ''}` : `${hayHoras ? `<section class="v-c" style="flex: 8 1 640px" aria-label="Cuándo se vende">
       ${h('Cuándo se vende', ['Ver horas', 'horas'])}
       <p class="mod-p">${DICE.hora}</p>
       ${calor(T)}
@@ -79,7 +94,7 @@ ${heroe ? `  <div class="v-f" style="border-top: 0">
         <h3 class="neg">Quienes más consumieron${V.clientesDias ? `, últimos ${V.clientesDias} días` : ''}</h3>
         ${mejores(3)}
       </div>` : ''}
-    </section>
+    </section>`}
   </div>
 </main>`}`;
 

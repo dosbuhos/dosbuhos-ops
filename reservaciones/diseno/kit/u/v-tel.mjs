@@ -1,7 +1,7 @@
 // Ventas on the phone, final version: the answer, why it moved, the days, and one row per deeper report with its own
 // headline. Single column; every figure has its words next to it.
 import { IC, esc, pesos, cssBase, cssCromo, barraTel, navTel } from './base.mjs';
-import { W, hayPuente, SIN_CUENTAS, vacioDice, diceVino, vinoAparteNota, QUIENES, FRANJAS, HALLAZGOS_HORA, HORA_FILAS, hayCuentasHora, horaNota, parteHora, GENTE, diceGente, diceFaltaron, clientesTitulo } from './v-dice.mjs';
+import { W, PERIODO, hayPuente, SIN_CUENTAS, vacioDice, diceVino, vinoAparteNota, QUIENES, FRANJAS, HALLAZGOS_HORA, HORA_FILAS, hayCuentasHora, horaNota, parteHora, GENTE, diceGente, diceFaltaron, clientesTitulo } from './v-dice.mjs';
 import { calor, quien, mejores, hayHoras } from './v-partes.mjs';
 import { lineas, leyendaLineas, categorias, top, vino, suben, ORDENADOS, PRODUCTOS, PRODUCTOS_VISTOS, notaProductos, VINOS_VISTOS, masVinos, vinoTotal, verTodos } from './v-partes.mjs';
 import { cssV, V, titular, kpisTel, tendencia, leyendaTendencia, diasTel, leyendaDias, puente, DICE, DEFS, miniLineas, miniHoras, miniQuien, miniPagos, LINEAS_P, PAGOS } from './v-partes.mjs';
@@ -132,7 +132,7 @@ ${barraTel(T, ['Semana', 'Mes', 'Año'], 'Semana', 'Qué periodo ver')}
   <section class="p-sec" aria-label="Indicadores">
     ${SIN_CUENTAS ? `<p class="mod-p">${vacioDice}</p>` : kpisTel()}
   </section>
-  ${SIN_CUENTAS ? '' : `<section class="p-sec p-sec-g" aria-label="${W.filas}">
+  ${SIN_CUENTAS || PERIODO === 'dia' ? '' : `<section class="p-sec p-sec-g" aria-label="${W.filas}">
     <div><h2 class="tit">${W.filas}</h2><p class="mod-p" style="margin-top: 4px">${DICE.dias}</p></div>
     ${diasTel()}
     ${leyendaDias(T)}

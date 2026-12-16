@@ -313,7 +313,7 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
 { const v = await abrir({ cuando: momento('2026-12-15', '17:50'), ancho: 1440, ruta: '#/ventas' }); rellena = true; await v.espera('#/ventas/dia/2026-12-13'); let s = await v.lee(); await v.foto('ventas-dia-pc');
   const SIN_SENTIDO = /undefined|NaN|\bnull\b|Infinity/;
   // the day (Eric, 16 Dec 2026: Ventas opens on the day): on a closed Tuesday, the Sunday before
-  ok(s.clase === 's-ventas v-ventas' && /Domingo 13 de diciembre/.test(s.h1) && /venta neta del día/.test(s.texto) && /contra el mismo día de la semana anterior/.test(s.texto) && /El día/.test(s.texto) && !/semana anterior,|de la semana\b/.test(s.texto.replace(/mismo día de la semana anterior/g, '')) && !SIN_SENTIDO.test(s.texto) && s.ancho <= 1440,
+  ok(s.clase === 's-ventas v-ventas' && /Domingo 13 de diciembre/.test(s.h1) && /venta neta del día/.test(s.texto) && /contra el mismo día de la semana anterior/.test(s.texto) && /Cuándo se vende/.test(s.texto) && /Por qué cambió/.test(s.texto) && !/Comensales\s+Cuentas/.test(s.texto) && !/semana anterior,|de la semana\b/.test(s.texto.replace(/mismo día de la semana anterior/g, '')) && !SIN_SENTIDO.test(s.texto) && s.ancho <= 1440,
     `I0 Ventas abre en el último día con ventas, dicho como día: ${s.hash} | ${s.h1}`);
   await tocar(v.p, 'button[aria-label="Día anterior"]'); await v.espera('#/ventas/dia/2026-12-12'); s = await v.lee(); ok(/Sábado 12 de diciembre/.test(s.h1), `I0b la flecha va al día anterior: ${s.h1}`);
   await tocar(v.p, 'button[aria-label="Día siguiente"]'); await v.espera('#/ventas/dia/2026-12-13');

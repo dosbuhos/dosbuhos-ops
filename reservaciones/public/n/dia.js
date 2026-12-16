@@ -2839,6 +2839,13 @@ ${kpis()}
   <span class="hm-d">${tel2 ? "Miles" : "Por hora"}</span>${porHora4.map((v) => `<span class="hm-p"><span class="hm-pb" style="height: ${Math.max(v ? 2 : 0, Math.round(v / maxPorHora3 * 40))}px"></span><span class="hm-pv tab">${tel2 ? Math.round(v / 1e3) : v ? mil2(v) : "$0"}</span></span>`).join("")}${tel2 ? "" : "<span></span>"}
 </div></div>
 <div class="hm-l"><span>Menos</span>${T6.s.map((c) => `<span class="hm-ls" style="background: ${c}"></span>`).join("")}<span>M\xE1s: ${mil2(maxHora2)} en una hora</span></div>`;
+  var horasDia = (T6) => {
+    const xs = porHora4, max = Math.max(1, ...xs), k = xs.indexOf(Math.max(...xs));
+    return `<div role="img" aria-label="Venta por hora.${horaFuerte ? ` La hora m\xE1s fuerte: ${horaFuerte}, ${pesos(maxPorHora3)}` : ""}" style="flex: 1 1 auto; min-height: 240px; display: flex; flex-direction: column; gap: 6px">
+  <div style="flex: 1 1 auto; display: flex; align-items: stretch; gap: 10px; border-bottom: 1px solid ${T6.raya2}">${xs.map((v, i) => `<div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px"><span class="sm tab${i === k && v ? " neg" : " mut"}" style="white-space: nowrap">${v ? mil2(v) : ""}</span><span style="width: 100%; max-width: 56px; height: ${(v / max * 100).toFixed(1)}%; min-height: ${v ? 3 : 0}px; border-radius: 4px 4px 0 0; background: ${i === k ? T6.s[4] : T6.dato}"></span></div>`).join("")}</div>
+  <div style="display: flex; gap: 10px">${HORAS3.map((h2) => `<span class="sm mut tab" style="flex: 1 1 0; text-align: center">${h2}:00</span>`).join("")}</div>
+</div>`;
+  };
   var quien2 = (T6) => {
     const vinieron3 = (V.conReserva || 0) + (V.sinReserva || 0), p = vinieron3 ? Math.round(V.conReserva / vinieron3 * 100) : 0, r2 = V.reservas, llegaban = r2.atendidas[0] + r2.faltaron[0], todas = llegaban + r2.canceladas[0];
     return `${vinieron3 ? `<div class="sg" role="img" aria-label="${p}% lleg\xF3 con reservaci\xF3n y ${100 - p}% sin reservaci\xF3n"><span class="ln-s" style="width: ${p}%; background: ${T6.dato}"></span><span class="ln-s" style="width: ${100 - p}%; background: ${T6.d[1]}"></span></div>
@@ -2922,6 +2929,7 @@ ${kpis()}
   var periodo = `<div class="seg" role="group" aria-label="Periodo">${["D\xEDa", "Semana", "Mes", "A\xF1o"].map((x) => `<button class="seg-b${x === "Semana" ? " seg-on" : ""}" type="button"${x === "Semana" ? ' aria-pressed="true"' : ""}>${x}</button>`).join("")}</div><button class="bt bt-d" type="button" aria-label="Semana anterior">${IC2.izq(16)}</button><button class="bt bt-d" type="button" aria-label="Semana siguiente">${IC2.der(16)}</button><button class="bt bt-d" type="button">${IC2.descargar(16)}Descargar</button>`;
   var cab = (h1, sub) => `<section class="v-cab"><div><h1 class="dsp d-tit">${h1}</h1><p class="sm mut" style="margin-top: 4px">${sub}</p></div><div style="display: flex; align-items: center; gap: 10px"><span class="sm mut">Comparar con</span><div class="seg" role="group" aria-label="Con qu\xE9 comparar"><button class="seg-b seg-on" type="button" aria-pressed="true">La semana anterior</button><button class="seg-b" type="button">La misma de 2025</button></div></div></section>`;
   var h = (t, enlace) => `<div class="v-h"><h2 class="tit">${t}</h2>${enlace ? `<a class="enl sm" href="#${esc(enlace[1])}">${enlace[0]}</a>` : ""}</div>`;
+  var DIA3 = PERIODO === "dia";
   var hojaResumen = (T6, { heroe: heroe4 = true } = {}) => `<main class="v-hoja">
 ${heroe4 ? `  <div class="v-f" style="border-top: 0">
     <section class="v-c" style="flex: 4 1 320px" aria-label="Venta neta">${titular(T6)}</section>
@@ -2933,13 +2941,17 @@ ${heroe4 ? `  <div class="v-f" style="border-top: 0">
 ` : ""}${SIN_CUENTAS ? `  <section class="v-f"${heroe4 ? "" : ' style="border-top: 0"'} aria-label="${W.indicadores}"><div class="v-c"><p class="mod-p">${vacioDice}</p></div></section>
 </main>` : `  <section class="v-f"${heroe4 ? "" : ' style="border-top: 0"'} aria-label="${W.indicadores}">${KPIS().map(([e, v, s3], i) => `<div class="v-k${i ? " v-cl" : ""}"><span class="sm mut">${e}</span><span class="fig kp-v">${v}</span><span class="sm mut">${s3}</span></div>`).join("")}</section>
   <div class="v-f">
-    <section class="v-c" style="flex: 8 1 640px" aria-label="${W.filas}">
+    ${DIA3 ? hayHoras ? `<section class="v-c" style="flex: 8 1 640px" aria-label="Cu\xE1ndo se vende">
+      ${h("Cu\xE1ndo se vende", ["Ver horas", "horas"])}
+      <p class="mod-p">${DICE.hora}</p>
+      ${horasDia(T6)}
+    </section>` : "" : `<section class="v-c" style="flex: 8 1 640px" aria-label="${W.filas}">
       ${h(W.filas)}
       <p class="mod-p">${DICE.dias}</p>
       ${diasTabla()}
       ${leyendaDias(T6)}
-    </section>
-    ${hayPuente ? `<section class="v-c v-cl" style="flex: 4 1 320px" aria-label="Por qu\xE9 cambi\xF3">
+    </section>`}
+    ${hayPuente ? `<section class="v-c${DIA3 && !hayHoras ? "" : " v-cl"}" style="flex: 4 1 320px" aria-label="Por qu\xE9 cambi\xF3">
       ${h("Por qu\xE9 cambi\xF3")}
       <p class="mod-p">${DICE.puente}</p>
       ${puente2(T6, { detalle: true })}
@@ -2961,7 +2973,15 @@ ${heroe4 ? `  <div class="v-f" style="border-top: 0">
     </section>` : ""}
   </div>
   <div class="v-f">
-    ${hayHoras ? `<section class="v-c" style="flex: 8 1 640px" aria-label="Cu\xE1ndo se vende">
+    ${DIA3 ? `<section class="v-c" style="flex: 1 1 320px" aria-label="Qui\xE9n vino">
+      ${h("Qui\xE9n vino", ["Ver hu\xE9spedes", "huespedes"])}
+      <p class="mod-p">${DICE.quien}</p>
+      ${quien2(T6)}
+    </section>
+    ${V.clientes.length ? `<section class="v-c v-cl" style="flex: 1 1 320px" aria-label="Quienes m\xE1s consumieron">
+      ${h(`Quienes m\xE1s consumieron${V.clientesDias ? `, \xFAltimos ${V.clientesDias} d\xEDas` : ""}`)}
+      ${mejores(3)}
+    </section>` : ""}` : `${hayHoras ? `<section class="v-c" style="flex: 8 1 640px" aria-label="Cu\xE1ndo se vende">
       ${h("Cu\xE1ndo se vende", ["Ver horas", "horas"])}
       <p class="mod-p">${DICE.hora}</p>
       ${calor2(T6)}
@@ -2974,7 +2994,7 @@ ${heroe4 ? `  <div class="v-f" style="border-top: 0">
         <h3 class="neg">Quienes m\xE1s consumieron${V.clientesDias ? `, \xFAltimos ${V.clientesDias} d\xEDas` : ""}</h3>
         ${mejores(3)}
       </div>` : ""}
-    </section>
+    </section>`}
   </div>
 </main>`}`;
   var marcos = {
@@ -4113,7 +4133,7 @@ ${barraTel(T6, ["Semana", "Mes", "A\xF1o"], "Semana", "Qu\xE9 periodo ver")}
   <section class="p-sec" aria-label="Indicadores">
     ${SIN_CUENTAS ? `<p class="mod-p">${vacioDice}</p>` : kpisTel()}
   </section>
-  ${SIN_CUENTAS ? "" : `<section class="p-sec p-sec-g" aria-label="${W.filas}">
+  ${SIN_CUENTAS || PERIODO === "dia" ? "" : `<section class="p-sec p-sec-g" aria-label="${W.filas}">
     <div><h2 class="tit">${W.filas}</h2><p class="mod-p" style="margin-top: 4px">${DICE.dias}</p></div>
     ${diasTel()}
     ${leyendaDias(T6)}
