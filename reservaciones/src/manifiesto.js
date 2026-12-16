@@ -8,7 +8,7 @@ import { estadoSync } from './huespedes.js';
 import { nombrePropio, notaLimpia } from './texto.js';
 import { clima } from './clima.js';
 import { cuentasLigadas, sueltasPorDia } from './cuentas.js';
-import { pronostico, vinieron as quienesVinieron } from './pronostico.js';
+import { pronostico, vinieron as quienesVinieron, normales } from './pronostico.js';
 
 /** First day with complete reservations: the Klaviyo feed started on 22 Nov 2026, and the Guest Center imports
  *  (scripts/importar-guestcenter.mjs, 24 Nov to 14 Dec) filled in every booking, walk-in and guest from here on, future
@@ -142,7 +142,7 @@ export async function calendario(env, mes, hoy, ahora = Date.now()) {
 
 export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
   const g = env.GROWTH, hasta = sumarDias(desde, 6);
-  const [todasLasFilas, cargos, mapaPrecios, abiertos, ventas, frescura, sync, tiempo, ligadas, vinieron] = await Promise.all([
+  const [todasLasFilas, cargos, mapaPrecios, abiertos, ventas, frescura, sync, tiempo, ligadas, vinieron, usual] = await Promise.all([
     todos(g, `SELECT confirmation_id, created_at, scheduled_at, service_date, party_size, origin, status, table_name, arrived_at, seated_at, done_at, pos_total_minor
       FROM ot_reservations WHERE service_date BETWEEN ? AND ? ORDER BY scheduled_at, confirmation_id`, desde, hasta),
     todos(g, `SELECT id, service_date, service_time, amount_minor - refunded_minor AS monto, experience_id, card_country FROM stripe_payments
@@ -159,6 +159,8 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
     yo.ventas ? cuentasLigadas(g, desde, hasta) : null,
     // Who came, by Parrot: people at restaurant tables and tour tickets (counts of people, not money: everyone sees them).
     quienesVinieron(g, desde, hasta, hoy).catch((e) => { console.log('vinieron', String(e)); return new Map(); }),
+    // A usual day of each weekday (three months of those counts), for "más que un día normal" on the new pages.
+    normales(g, hoy).catch((e) => { console.log('normales', String(e)); return new Map(); }),
   ]);
   const sueltas = ligadas ? sueltasPorDia(ligadas, desde, hasta) : null;
   // Walk-ins (origin walk-in, as the hosts log them in OpenTable) are counted per day, never listed as reservations.
@@ -222,6 +224,7 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
       contacto: fecha <= hoy ? contacto.get(fecha) || null : null,
       ...(sueltas && fecha <= hoy ? { sinRegistro: sueltas.get(fecha) } : {}),
       pronostico: esperado.get(fecha) || null,
+      normal: usual.get(diaSemana(fecha)) || null,
       clima: tiempo.get(fecha) || null,
       prepagos: sueltos.map((c) => ({ hora: c.hora, experiencia: nombreExperiencia(c.experiencia), monto: c.monto, personas: c.personas, motivo: c.motivo })),
       ...(yo.ventas ? { ventas: v ?? null } : {}),

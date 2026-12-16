@@ -427,3 +427,40 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   NEXT: commit, push, live check, tell Eric; then Semana and Meses on live data. Owed: a status message Wednesday evening.
   Not looked at: WebKit/iPhone, dark mode. Still to do on the day page: filters (kit input), Por resolver's ten rules, the
   computer's summary, the phone's Mesas, Filtrar/Buscar, gaps A-E, the drawn loading/error/offline states.
+- (15 Dec 18:30) FLIPPED AND LIVE. Commit 6133ad8 (rebased over three Spark commits), Workers Builds "reservaciones" success at
+  00:19:22Z. Live check in Chrome as Eric (guest text masked in the page before any screenshot): /reservaciones/ paints
+  s-reservas v-Dia-cerrado, Wed 16 Dec, 3 rows, pulso.css, no console errors, fonts loaded; day chip -> v-Dia-adelante
+  without the closed-today note; a row opens its panel; Abrir en OpenTable and Nueva reservación open Guest Center on that
+  date; week arrows both ways (Wed 9 Dec as a served day); Semana -> /reservaciones/antes#r/<date> (the old app with data,
+  its Reservas tab = ./#/reservas, its logo = ./); #c/30 -> /reservaciones/antes#c/30; /antes/ -> /antes; /index.html ->
+  /reservaciones/; at 390 px (an iframe: resize_window does not narrow this Chrome) v-Dia-tel-cerrado, no sideways
+  scroll, card -> sheet -> close, summary -> back, Semana -> antes; WhatsApp link wa.me/<digits>?text=Hola…, Llamar and
+  Correo (Gmail compose) on the one Wednesday booking that has a phone. The service worker: v14 waits while the page
+  keeps making requests and takes over after about a minute of quiet (cache pulso-v13 gone); before that, online use is
+  unaffected (network first). Plan doc rev 22: status section at the top (.23245), log row .24090, note under "What Eric
+  does" (.24633). Tasks: #105 done; #106 gaps A-E (no preview); #107 Semana and Meses; #108 what is inert on the day
+  page; #109 Ventas, Reseñas, Mensajes, CRM. This entry is newer than kit/NOTAS.md in git: copy it with the next commit.
+  NOT CHECKED: iPhone Safari/WebKit, dark mode, a host's sign-in on the live site (covered by flujo.mjs block B only).
+  OWED: status message to Eric Wednesday 16 Dec evening. NEXT: Semana and Meses on live data.
+- (15 Dec 21:00, scheduled follow-up) SEMANA ON LIVE DATA, BUILT. Two typed sample values were live on every new page since
+  the flip and are fixed here: the "3" on Mensajes and the "E" of the signed-in user (src/comun.mjs, u/base.mjs). Both
+  are inputs now (YO, MENSAJES in datos-sabado.mjs; mensajesN() and yoEn() in src/dia.mjs); the adapter gives YO from
+  r.yo.nombre and no MENSAJES (no badge until Mensajes is connected). dias-de-muestra.mjs carries both for its frames.
+  Worker (additive): src/pronostico.js normales(db, hoy) -> dias[].normal { total, muestras } in /api/semana (the average
+  of vinieron.total per weekday over 13 weeks; Parrot counts are trusted since 4 Nov, so about six samples today).
+  Kit: SEMANAS and PENDIENTES are inputs (facts per day; what waits on other days). u/r-datos.mjs derives semanas,
+  pendientesDias, abiertasDias, nPendientesDias; u/s-dice.mjs says every sentence (tituloSemanas, heroesSemana,
+  escalaSemanas, hayNormalSemanas, contraNormal, diceDia, encabezado, conEstimacion, pendientesTxt, abiertasTxt/Boton);
+  FESTIVOS and masDias in src/dia.mjs; hib.mjs, u/r-pc.mjs and mz-tel.mjs take them; gancho('fecha') on rows and
+  gancho('id')/('fecha') on the panel's buttons. All 40 references byte-identical; pulso.css unchanged.
+  empaca.mjs: DATOS + SEMANAS, PENDIENTES, YO, MENSAJES; vistas + Hibrido-reservas-semana, Hibrido-tel-semana.
+  app/adaptar.js: adaptarSemanas(semanas, actual); code 2 is "algo nublado". app/app.js: #/reservas/semana[/<date>],
+  dosSemanas(), a week's answer kept under each of its days, semana(d, viejaVale), noCargo(), the click handler split by
+  page. comparar: muestra-semana.mjs semanasDeMuestra() (the week sample as two answers), app.mjs 7 views from data and
+  the adapter on both, flujo.mjs block G (70 steps), semanas-reales.mjs (192 views, 288 screens).
+  Set aside in semanas-reales.mjs VER: "textos encimados" of .heroe-n / .m-heroe-n (line-height .8: the boxes of the big
+  figures reach into each other when the sentence is short; the ink does not; looked at in two screenshots).
+  Checks: verifica 32 of 32; 8 Dia previews = ref; UNIDO 40 of 40; app.mjs 40 + 7 + adapter; flujo 70 of 70; reales 625
+  pages / 900 screens; semanas-reales 192 / 288; otros-dias-reales 45 / 180; prueba; npm test 97; dry run 248.38 KiB;
+  local Worker: /api/semana carries normal, the week page paints at 1440 and 390 with the marks and the comparisons.
+  sw.js CACHE pulso-v15. NEXT: commit, push, live check, tell Eric; then Meses.

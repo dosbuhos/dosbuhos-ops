@@ -57,6 +57,16 @@ export async function vinieron(db, desde, hasta, hoy) {
   return out;
 }
 
+const NORMAL_SEMANAS = 13;
+/** A usual day of each weekday: everyone who came (vinieron's total: booked or not), averaged over the days of that
+ *  weekday in the last three months that have Parrot's count. Map(weekday -> { total, muestras }); a weekday with no
+ *  counted day is absent, so the page says nothing about it instead of comparing with zero. */
+export async function normales(db, hoy) {
+  const v = await vinieron(db, sumarDias(hoy, -7 * NORMAL_SEMANAS), sumarDias(hoy, -1), hoy), porDia = new Map();
+  for (const [d, x] of v) { const w = diaSemana(d); if (!porDia.has(w)) porDia.set(w, []); porDia.get(w).push(x.total); }
+  return new Map([...porDia].map(([w, xs]) => [w, { total: Math.round(xs.reduce((a, b) => a + b, 0) / xs.length), muestras: xs.length }]));
+}
+
 /** Map(date -> { sinReservar, muestras, anio }) for the given future dates. */
 export async function pronostico(db, fechas, hoy) {
   const out = new Map();

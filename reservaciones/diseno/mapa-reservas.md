@@ -372,3 +372,36 @@ replaced the old one that night with one screen connected, this one, and every o
 Next, in the order promised to Eric: Semana and Meses, Ventas, Reseñas, Mensajes, CRM. Each needs its templates freed
 of typed sample values, an adapter from its API, its checks, and then its link stops pointing at `antes`.
 
+## Semana (16 Dec 2026): live
+
+Frames `Hibrido-reservas-semana` and `Hibrido-tel-semana`. Until 16 Dec the two weeks were typed in the kit; now they
+are an input (`SEMANAS`, `PENDIENTES` in `kit/datos-sabado.mjs`) that `adaptarSemanas()` fills from two answers of
+`/api/semana`, and every word on the page is a rule (`kit/u/s-dice.mjs`). The frames are those rules on the sample.
+
+| On the page | From |
+|---|---|
+| A row per day | `dias[]` with `abierto` or anything booked |
+| A day served: "21 con reservación y 19 sin reservación", "40 atendidas" | `vinieron.conReserva`, `vinieron.sinRest + sinTours`. No Parrot count: the people booked, and "Parrot no tiene el conteo de ese día." |
+| Today: "Ya llegaron 42. Faltan 43 con reservación y unas 6 sin reservar." | bookings arrived (completed, `llego` or `sentado`), walk-ins logged in OpenTable (`sinReservar.personas`), bookings still to come, `pronostico.sinReservar` minus the walk-ins so far |
+| A day ahead: "11 con reservación y unas 53 sin reservar", "64 esperadas" | `totales.personas`, `pronostico.sinReservar` |
+| "18% más que un día normal (34)", the mark on the bar, "un día normal" in the legend and the footnote | `normal.total` (new in the answer: the average of who came on that weekday over the counted days of the last three months). Without it the line, the mark and the footnote are left out |
+| "22° y despejado" | `clima.max`, `clima.codigo`; left out with no weather |
+| Red: "5 sin confirmar" | today and tomorrow only: bookings in `created` not yet arrived (today's rule in the old app) |
+| Red: "Un grupo de 10 sin teléfono" | later days: a booking of 6 or more in `created`, guest data arrived, no phone |
+| Grey: "Una reservación no llegó" (a day served), a named date ("Navidad"), "3 mesas de 6 o más" | `totales.noLlegaron`; `FESTIVOS`; bookings of 6 or more. One line: on a day served the no-shows first, from today on the named date first |
+| The header's two figures and sentences | the weeks' sums; "más flojos" are up to two days 15% or more under their usual day |
+| "Por resolver en otros días": Mañana | tomorrow's bookings in `created` not arrived; Confirmar when there is a phone, else Abrir |
+| Más adelante | the week's own groups with no phone after tomorrow, then `sinTelefono` |
+| Días pasados | bookings of the week's past days not completed, cancelled or no-show; the button opens the first such day |
+
+New wording nobody has seen on a frame, live for Eric to correct: a week already served ("personas atendidas la semana
+pasada", "12% más que una semana normal. 109 llegaron con reservación."), a week further away ("Semana del 30 de
+diciembre al 3 de enero", "personas esperadas del 30 de diciembre al 3 de enero"), the week's remaining days ("Hoy se
+esperan 40.", "De hoy al domingo se esperan 234.", "Del miércoles al domingo se esperan 254."), "El día más flojo: …",
+"Los días más fuertes: …", "Nadie con reservación todavía y unas 17 sin reservar", "Nadie más tiene reservación; se
+esperan unas 6 sin reservar.", "2 grupos sin teléfono", "2 reservaciones no llegaron", "Una mesa de 6 o más", "Nada
+por resolver en otros días.", "Verla".
+
+Not built: the phone's sheet for "Por resolver en otros días" (it opens today's list at `antes`), "Resumen de servicio"
+on the computer, and the usual day per half hour (gap C) for the day page's chart.
+

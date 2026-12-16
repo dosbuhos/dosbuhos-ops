@@ -16,6 +16,7 @@ import { marcos as VTEL } from '../u/v-tel.mjs';
 import { TEMA, IC as IC2, barraTel, navTel } from '../u/base.mjs';
 import { tarjeta, urgentes, enMesa, atendidas, vivas } from '../u/r-partes.mjs';
 import { semanas, mesTotales } from '../u/r-datos.mjs';
+import { tituloSemanas, heroesSemana } from '../u/s-dice.mjs';
 import { DEFS } from '../u/v-partes.mjs';
 
 const pc = (a, b) => Math.round(((a - b) / b) * 100);
@@ -39,10 +40,9 @@ ${navR(vista)}
   </div>
   <div class="b2">${heroes}</div>
 </div></section>`;
-const [sa, sb] = semanas, hecho = sa.dias.filter((x) => x.pasado), hT = hecho.reduce((s, x) => s + x.total, 0), hN = hecho.reduce((s, x) => s + x.normal, 0), m = mesTotales;
-const bandaSemana = banda('Semana', 'Miércoles a domingo. Cerrado lunes y martes.', 'Del 16 al 27 de diciembre', ['Dos semanas antes', 'Dos semanas después'], 'Esta semana',
-  heroe(sa.total, 'personas esta semana', `De miércoles a viernes se atendió a ${hT}, ${pc(hT, hN)}% más de lo normal. Entre hoy y mañana se esperan ${sa.total - hT}.`)
-  + heroe(sb.total, 'personas esperadas la semana que viene', `Va ${Math.abs(pc(sb.total, sb.normal))}% abajo de una semana normal. Los días más flojos: el miércoles 23 y el sábado 26.`));
+const m = mesTotales;
+// The week page needs its two weeks (SEMANAS in the day's data): without them there is no such page to build.
+const bandaSemana = semanas.length ? banda('Semana', 'Miércoles a domingo. Cerrado lunes y martes.', tituloSemanas, ['Dos semanas antes', 'Dos semanas después'], 'Esta semana', heroesSemana.map((h) => heroe(h.n, h.t, h.s)).join('')) : '';
 const bandaMeses = banda('Meses', '22 días de servicio en el mes. Van 13.', 'Diciembre de 2026', ['Mes anterior', 'Mes siguiente'], 'Este mes',
   heroe(m.hecho, 'personas atendidas hasta ayer', 'En 13 días de servicio. 209 llegaron con reservación, el 37%.')
   + heroe(m.cierre.toLocaleString('en-US'), 'personas esperadas al cierre del mes', `Con lo reservado y lo que suele llegar sin reservar: ${Math.abs(pc(m.cierre, m.normal))}% ${m.cierre < m.normal ? 'abajo' : 'arriba'} de un mes normal.`));
@@ -83,7 +83,7 @@ const secV = FV.html.slice(FV.html.indexOf('<section class="p-sec" aria-label="I
 
 export const paginas = {
   'Hibrido-reservas-mesas': { css: cssHD, html: paginaR(bandaDia('mesas'), 'mesas'), meta: { archivo: 'Hibrido-reservas-mesas', titulo: 'Reservas, híbrido: mesas', w: 1440, pagina: true } },
-  'Hibrido-reservas-semana': { css: cssHD, html: paginaR(bandaSemana, 'semana'), meta: { archivo: 'Hibrido-reservas-semana', titulo: 'Reservas, híbrido: semana', w: 1440, pagina: true } },
+  'Hibrido-reservas-semana': semanas.length ? { css: cssHD, html: paginaR(bandaSemana, 'semana'), meta: { archivo: 'Hibrido-reservas-semana', titulo: 'Reservas, híbrido: semana', w: 1440, pagina: true } } : null,
   'Hibrido-reservas-meses': { css: cssHD, html: paginaR(bandaMeses, 'meses'), meta: { archivo: 'Hibrido-reservas-meses', titulo: 'Reservas, híbrido: meses', w: 1440, pagina: true } },
   'Hibrido-ventas-productos': { css: cssHV, html: `<div class="pg">
 ${barra('ventas', { nota: 'Parrot, leído hace 6 min', nueva: false })}

@@ -8,20 +8,27 @@ import { semanasReales, enElMomento, momento } from './dias-reales.mjs';
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 
 const semanas = semanasReales();
-let reloj = 0, rol = 'duena', falla = '';                          // falla: 'sesion' answers the sign-in page, 'red' answers nothing
+let reloj = 0, rol = 'duena', falla = '', rellena = false;         // falla: 'sesion' answers the sign-in page, 'red' answers nothing
+// A week the real days do not cover, as the API answers one with nothing booked and nothing counted (rellena): the weeks
+// around the real ones, for the Semana page's arrows.
+const masDias = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+const semanaVacia = (d, hoy) => { const desde = masDias(d, -((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7));
+  return { hoy, desde, hasta: masDias(desde, 6), anterior: masDias(desde, -7), siguiente: masDias(desde, 7), feedDesde: '2026-09-02', fresco: { reservas: reloj - 240000, huespedes: true, errorHuespedes: '' }, sinTelefono: [], sinHuesped: 0,
+    dias: [0, 1, 2, 3, 4, 5, 6].map((k) => { const fecha = masDias(desde, k); return { fecha, hoy: fecha === hoy, pasado: fecha < hoy, abierto: k >= 2, incompleto: false, totales: { reservas: 0, personas: 0, canceladas: 0, noLlegaron: 0, porLlegar: 0 }, franjas: [], reservas: [],
+      sinReservar: null, vinieron: null, contacto: null, pronostico: fecha >= hoy && k >= 2 ? { sinReservar: 20 + k, muestras: 6, anio: null } : null, clima: null, normal: null, prepagos: [] }; }) }; };
 const YO = { duena: { nombre: 'Prueba', email: '', rol: 'Administración', ventas: true, gerencia: true, admin: true }, anfitrion: { nombre: 'Prueba', email: '', rol: 'Anfitrión', ventas: false, gerencia: false, admin: false } };
 const diaDe = (ms) => new Date(ms - 6 * 3_600_000).toISOString().slice(0, 10);
 // /api/semana as the Worker answers it today (none of the fields it is still to gain), for the clock of the test
 const api = (u) => { if (u.pathname !== '/api/semana') return null;
   if (falla === 'sesion') return { __html: '<!doctype html><title>Entrar</title><p>Entrar con Google</p>' }; if (falla === 'red') return null;
-  const hoy = diaDe(reloj), d = u.searchParams.get('d') || hoy, s = semanas.find((x) => x.dias.some((y) => y.fecha === d)); if (!s) return null;
+  const hoy = diaDe(reloj), d = u.searchParams.get('d') || hoy, s = semanas.find((x) => x.dias.some((y) => y.fecha === d)); if (!s) return rellena ? { ...semanaVacia(d, hoy), yo: YO[rol] } : null;
   return { ...enElMomento(s, hoy, reloj), yo: YO[rol] }; };
 const { base, cerrar } = await servir({ publico: true, api }), nav = await pw.chromium.launch();
 const fallas = [], visto = []; let paso = 0;
 const ok = (cond, que) => { visto.push(que); if (!cond) fallas.push(que); };
 
 async function abrir({ cuando, ancho, como = 'duena', ruta = '' }) {
-  reloj = cuando; rol = como; falla = '';
+  reloj = cuando; rol = como; falla = ''; rellena = false;
   const ctx = await nav.newContext({ viewport: { width: ancho, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' }), p = await ctx.newPage(), errores = [];
   await ctx.addInitScript((t) => { Date.now = () => t; window.__abiertas = []; window.open = (u) => { window.__abiertas.push(String(u)); return null; }; }, cuando);
   p.on('pageerror', (e) => errores.push(String(e).slice(0, 200))); p.on('console', (m) => { if (m.type() === 'error' && !/favicon|manifest|404/.test(m.text())) errores.push(m.text().slice(0, 200)); });
@@ -54,7 +61,7 @@ const tocar = (p, sel, texto) => p.evaluate(([s, t]) => { const e = [...document
   let x = await v.sale(() => tocar(v.p, 'nav[aria-label="Secciones"] a', 'Ventas')); ok(x.u === '/antes#v' && /Pulso/.test(x.t), `A7 Ventas abre la versión anterior en Ventas: ${x.u}`);
   x = await v.sale(() => tocar(v.p, 'nav[aria-label="Secciones"] a', 'Mensajes')); ok(x.u === '/antes#c', `A8 Mensajes: ${x.u}`);
   x = await v.sale(() => tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reseñas')); ok(x.u === '/antes#e', `A9 Reseñas: ${x.u}`);
-  x = await v.sale(() => tocar(v.p, 'nav[aria-label="Vistas"] a', 'Semana')); ok(x.u === '/antes#r/2026-12-16', `A10 Semana abre Reservas de la versión anterior, en el día en pantalla: ${x.u}`);
+  x = await v.sale(() => tocar(v.p, 'nav[aria-label="Vistas"] a', 'Meses')); ok(x.u === '/antes#r/2026-12-16', `A10 Meses abre Reservas de la versión anterior, en el día en pantalla: ${x.u}`);
   x = await v.sale(() => tocar(v.p, 'a[href="#porresolver"]')); ok(x.u === '/antes#r/2026-12-16', `A11 Por resolver, igual: ${x.u}`);
   s = await v.lee(); ok(s.clase === 's-reservas v-Dia-cerrado' && s.hash === '', `A12 de vuelta, la página nueva: ${s.clase}`);
   await tocar(v.p, 'nav[aria-label="Vistas"] a', 'Día'); await v.espera('#/reservas'); s = await v.lee(); ok(s.clase === 's-reservas v-Dia-cerrado', `A13 Día: ${s.clase}`);
@@ -101,7 +108,7 @@ const tocar = (p, sel, texto) => p.evaluate(([s, t]) => { const e = [...document
   await tocar(v.p, 'button[aria-label="Cerrar"]'); await v.espera('#/reservas/2026-11-28'); s = await v.lee(); ok(s.clase === 's-reservas v-tel-reservas' && Math.abs(s.y - 900) < 5, `D4 al cerrar vuelve a la lista donde estaba: y=${s.y}`);
   await v.p.evaluate(() => scrollTo(0, 0)); ok(await tocar(v.p, 'a[href="#resumen"]'), 'D5 hay liga al resumen de servicio'); await v.espera('#/reservas/2026-11-28/resumen'); s = await v.lee(); await v.foto('resumen-tel'); ok(s.clase === 's-reservas v-tel-resumen', `D6 el resumen: ${s.clase}`);
   await tocar(v.p, 'button[aria-label="Volver a hoy"]'); await v.espera('#/reservas/2026-11-28'); s = await v.lee(); ok(s.clase === 's-reservas v-tel-reservas', `D7 vuelve del resumen: ${s.clase}`);
-  let x = await v.sale(() => tocar(v.p, 'button', 'Semana')); ok(x.u === '/antes#r/2026-11-28', `D8 Semana en el teléfono abre la versión anterior: ${x.u}`);
+  let x = await v.sale(() => tocar(v.p, 'button', 'Meses')); ok(x.u === '/antes#r/2026-11-28', `D8 Meses en el teléfono abre la versión anterior: ${x.u}`);
   x = await v.sale(() => tocar(v.p, 'nav[aria-label="Secciones"] a', 'Mensajes')); ok(x.u === '/antes#c', `D9 Mensajes en el teléfono: ${x.u}`);
   await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reservas'); await v.espera('#/reservas'); s = await v.lee(); ok(s.clase === 's-reservas v-tel-reservas', `D10 Reservas: ${s.clase}`);
   ok(!v.errores.length, `D11 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
@@ -132,6 +139,38 @@ const tocar = (p, sel, texto) => p.evaluate(([s, t]) => { const e = [...document
   falla = ''; const recarga = v.p.waitForEvent('load', { timeout: 8000 }).then(() => true).catch(() => false); await tocar(v.p, 'a[data-entrar]'); ok(await recarga, 'F4 "Volver a entrar" carga la página de nuevo'); await v.espera(''); s = await v.lee();
   ok(s.clase === 's-reservas v-reservas', `F5 y con sesión vuelve el día: ${s.clase}`);
   ok(!v.errores.filter((e) => !/Failed to load resource/.test(e)).length, `F6 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
+
+// ---- G. The Semana page. Thursday 10 Dec 2026, 14:30: this week and the next are real; the weeks around them are empty. ----
+{ const v = await abrir({ cuando: momento('2026-12-10', '14:30'), ancho: 1440 }); rellena = true; await v.espera(''); let s = await v.lee();
+  ok(s.clase === 's-reservas v-reservas', `G0 un jueves en servicio: ${s.clase}`);
+  await tocar(v.p, 'nav[aria-label="Vistas"] a', 'Semana'); await v.espera('#/reservas/semana'); s = await v.lee(); await v.foto('semana-pc');
+  const filas = await v.p.evaluate(() => [...document.querySelectorAll('#app a[data-fecha]')].map((a) => a.dataset.fecha));
+  ok(s.clase === 's-reservas v-reservas-semana' && /^Del 9 al 20 de diciembre$/.test(s.h1.trim()) && /personas esta semana/.test(s.texto) && /esperadas la semana que viene/.test(s.texto) && s.ancho <= 1440, `G1 Semana abre las dos semanas: ${s.clase} | ${s.h1} | ancho ${s.ancho}`);
+  ok(filas.length === 10 && filas[0] === '2026-12-09' && filas[9] === '2026-12-20' && /Jueves 10\s*hoy/.test(s.texto), `G2 un renglón por día con servicio, y el de hoy marcado: ${filas.length} (${filas[0]} a ${filas[9]})`);
+  ok(/Esta semana, del 9 al 13 de diciembre/.test(s.texto) && /La semana que viene, del 16 al 20 de diciembre/.test(s.texto) && /Por resolver en otros días/.test(s.texto) && !/undefined|NaN|null/.test(s.texto), `G3 los dos encabezados y el panel: ${(/Por resolver en otros días\s*\d*/.exec(s.texto) || [''])[0]}`);
+  // what waits on other days: every button writes to a guest or opens that day in OpenTable
+  const bot = await v.p.evaluate(() => { const out = []; for (const b of document.querySelectorAll('#app aside button[data-fecha]')) { const n = window.__abiertas.length; b.click(); out.push([b.textContent.trim().replace(/\d+/g, '#'), b.dataset.id ? 'r' : 'd', (window.__abiertas[n] || location.hash).replace(/\d{9,}/g, 'N').slice(0, 110)]); } return out; });
+  ok(bot.every(([t, k, u]) => (k === 'd' ? /^#\/reservas\/2026-12-\d\d$/.test(u) : t === 'Confirmar' ? /^https:\/\/wa\.me\/N\?text=(Hola|Hi)/.test(u) || /guestcenter/.test(u) : /guestcenter\.opentable\.com\/restaurant\/1258120\/front-of-house\/reservations\/20\d\d-\d\d-\d\d$/.test(u))), `G4 los botones del panel (${bot.length}): ${bot.map((x) => `${x[0]}>${x[2].slice(0, 28)}`).join(' | ').slice(0, 200)}`);
+  if (bot.some(([, k]) => k === 'd')) { await v.espera(await v.p.evaluate(() => location.hash)); s = await v.lee(); ok(/v-Dia-pasado/.test(s.clase), `G4b "Ver las que siguen abiertas" lleva a ese día ya servido: ${s.clase}`); await v.p.evaluate(() => { location.hash = '#/reservas/semana'; }); await v.espera('#/reservas/semana'); }
+  // a day's row opens that day
+  await v.p.evaluate(() => document.querySelector('#app a[data-fecha="2026-12-12"]').click()); await v.espera('#/reservas/2026-12-12'); s = await v.lee(); ok(s.clase === 's-reservas v-Dia-adelante' && /Sábado 12 de diciembre/.test(s.h1), `G5 un renglón abre su día: ${s.clase} | ${s.h1}`);
+  await tocar(v.p, 'nav[aria-label="Vistas"] a', 'Semana'); await v.espera('#/reservas/semana/2026-12-12'); s = await v.lee(); ok(s.clase === 's-reservas v-reservas-semana' && /^Del 9 al 20/.test(s.h1.trim()), `G6 y Semana, desde ese día, vuelve a su semana: ${s.h1}`);
+  // the arrows move two weeks; the weeks there have nothing booked and nothing counted
+  await tocar(v.p, 'button[aria-label="Dos semanas antes"]'); await v.espera('#/reservas/semana/2026-11-23'); s = await v.lee(); await v.foto('semana-antes-pc');
+  ok(s.clase === 's-reservas v-reservas-semana' && /^Del 25 de noviembre al 6 de diciembre$/.test(s.h1.trim()) && /personas atendidas/.test(s.texto) && /Semana del 25 al 29 de noviembre/.test(s.texto) && /Parrot no tiene el conteo/.test(s.texto) && !/undefined|NaN|null|Infinity/.test(s.texto), `G7 dos semanas antes: ${s.h1} | ${(/Semana del[^.]{0,40}/.exec(s.texto) || [''])[0]}`);
+  await tocar(v.p, 'button', 'Esta semana'); await v.espera('#/reservas/semana'); s = await v.lee(); ok(/^Del 9 al 20/.test(s.h1.trim()), `G8 "Esta semana" vuelve: ${s.h1}`);
+  await tocar(v.p, 'button[aria-label="Dos semanas después"]'); await v.espera('#/reservas/semana/2026-12-21'); s = await v.lee(); await v.foto('semana-despues-pc');
+  ok(/^Del 23 de diciembre al 3 de enero$/.test(s.h1.trim()) && /personas esperadas/.test(s.texto) && /Nochebuena/.test(s.texto) && /Año Nuevo/.test(s.texto) && /Por resolver en otros días/.test(s.texto) && !/undefined|NaN|null|Infinity/.test(s.texto), `G9 dos semanas después, con sus fechas señaladas: ${s.h1}`);
+  await tocar(v.p, 'nav[aria-label="Vistas"] a', 'Día'); await v.espera('#/reservas'); s = await v.lee(); ok(s.clase === 's-reservas v-reservas', `G10 Día vuelve a hoy: ${s.clase}`);
+  ok(!v.errores.length, `G11 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
+// the same week on a phone, and as a host
+{ const v = await abrir({ cuando: momento('2026-12-10', '14:30'), ancho: 390, como: 'anfitrion', ruta: '#/reservas/semana' }); rellena = true; await v.espera('#/reservas/semana'); let s = await v.lee(); await v.foto('semana-tel');
+  ok(s.clase === 's-reservas v-tel-semana' && s.ancho <= 390 && /Del 9 al 20 de\s+diciembre/.test(s.h1) && !s.ventas && !/\$\s?\d/.test(s.texto), `G12 la semana en el teléfono, para un anfitrión: ${s.clase} ancho ${s.ancho} ventas ${s.ventas}`);
+  await v.p.evaluate(() => document.querySelector('#app a[data-fecha="2026-12-11"]').click()); await v.espera('#/reservas/2026-12-11'); s = await v.lee(); ok(s.clase === 's-reservas v-Dia-tel-adelante', `G13 una tarjeta abre su día: ${s.clase}`);
+  await tocar(v.p, 'button', 'Semana'); await v.espera('#/reservas/semana/2026-12-11'); await tocar(v.p, 'button[aria-label="Dos semanas después"]'); await v.espera('#/reservas/semana/2026-12-21'); s = await v.lee();
+  ok(s.clase === 's-reservas v-tel-semana' && s.ancho <= 390 && !/undefined|NaN|null/.test(s.texto), `G14 la flecha en el teléfono: ${s.h1.replace(/\s+/g, ' ')}`);
+  await tocar(v.p, 'button', 'Día'); await v.espera('#/reservas'); s = await v.lee(); ok(s.clase === 's-reservas v-tel-reservas', `G15 Día: ${s.clase}`);
+  ok(!v.errores.length, `G16 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
 
 await nav.close(); cerrar();
 console.log(`flujo de la app publicada: ${visto.length - fallas.length} de ${visto.length} pasos bien`);

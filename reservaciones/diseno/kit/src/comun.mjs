@@ -1,7 +1,7 @@
 // Chrome and small parts shared by the four screens: the wood top bar, the charcoal band, headings, buttons, legends,
 // and the phone's top bar and bottom tabs.
 import { C, IC } from './kit.mjs';
-import { leido } from './dia.mjs';
+import { leido, mensajesN, yoEn } from './dia.mjs';
 
 export const cssComun = `
 .top { background: ${C.madera}; color: ${C.papel}; }
@@ -61,8 +61,8 @@ const SECCIONES = [['reservas', 'Reservas', 'campana'], ['ventas', 'Ventas', 've
 export function barra(actual, { nota = leido, nueva = true } = {}) {
   return `<header class="top"><div class="top-in">
   <div class="marca">${IC.pulso(22)}<span class="marca-n bodoni">Pulso</span></div>
-  <nav class="nav" aria-label="Secciones">${SECCIONES.map(([k, t]) => `<a class="nav-a${k === actual ? ' nav-on' : ''}" href="#${k}"${k === actual ? ' aria-current="page"' : ''}>${t}${k === 'mensajes' ? '<span class="nav-n">3</span>' : ''}</a>`).join('')}</nav>
-  <div class="top-d"><span class="top-nota">${nota}</span><button class="ib" type="button" aria-label="Actualizar">${IC.giro(20)}</button>${nueva ? `<button class="btn-papel" type="button">${IC.mas(18)}Nueva reservación</button>` : ''}<span class="yo" role="img" aria-label="Eric">E</span></div>
+  <nav class="nav" aria-label="Secciones">${SECCIONES.map(([k, t]) => `<a class="nav-a${k === actual ? ' nav-on' : ''}" href="#${k}"${k === actual ? ' aria-current="page"' : ''}>${t}${k === 'mensajes' ? mensajesN('nav-n') : ''}</a>`).join('')}</nav>
+  <div class="top-d"><span class="top-nota">${nota}</span><button class="ib" type="button" aria-label="Actualizar">${IC.giro(20)}</button>${nueva ? `<button class="btn-papel" type="button">${IC.mas(18)}Nueva reservación</button>` : ''}${yoEn('yo')}</div>
 </div></header>`;
 }
 
@@ -73,7 +73,7 @@ export function barraM({ nueva = true } = {}) {
 
 /** Phone bottom tabs. */
 export function pieM(actual) {
-  return `<nav class="m-pie" aria-label="Secciones">${SECCIONES.map(([k, t, i]) => `<a class="m-tab${k === actual ? ' m-tab-on' : ''}" href="#${k}"${k === actual ? ' aria-current="page"' : ''}>${IC[i](22)}<span>${t}</span>${k === 'mensajes' ? '<span class="m-tab-n">3</span>' : ''}</a>`).join('')}</nav>`;
+  return `<nav class="m-pie" aria-label="Secciones">${SECCIONES.map(([k, t, i]) => `<a class="m-tab${k === actual ? ' m-tab-on' : ''}" href="#${k}"${k === actual ? ' aria-current="page"' : ''}>${IC[i](22)}<span>${t}</span>${k === 'mensajes' ? mensajesN('m-tab-n') : ''}</a>`).join('')}</nav>`;
 }
 
 /** One foldable block on the phone: its title and its one-line finding always show; the detail opens under it. */

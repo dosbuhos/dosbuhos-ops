@@ -3,9 +3,10 @@
 // out of the shift.
 import { IC, esc, cssBase, cssCromo, barraPc, subPc, tipo, delta, sobreDe } from './base.mjs';
 import { cssR, cssRpc, comoVa, leyendaPulso, elPulso, fila, cabFilas, ficha, breve, mesasHora, leyendaMesas, urgentes, tranquilas, enMesa, atendidas, vivas, hoy, LIBRES } from './r-partes.mjs';
-import { de, elegida, avance, ocupadas, semanas, pendientesDias, mes, mesTotales, ritmo, llegadas, comoReservan, anticipacion } from './r-datos.mjs';
+import { de, elegida, avance, ocupadas, semanas, pendientesDias, abiertasDias, nPendientesDias, mes, mesTotales, ritmo, llegadas, comoReservan, anticipacion } from './r-datos.mjs';
+import { escalaSemanas, hayNormalSemanas, contraNormal, diceDia, encabezado, conEstimacion, abiertasTxt, abiertasBoton } from './s-dice.mjs';
 import { normalSon, lista, esperadasResumen } from '../src/dice.mjs';
-import { dura } from '../src/dia.mjs';
+import { dura, gancho } from '../src/dia.mjs';
 import { MESAS } from '../datos-sabado.mjs';
 
 export const cssPc = (T) => cssBase(T) + cssCromo(T) + cssR(T) + cssRpc(T) + `
@@ -108,20 +109,21 @@ const cambio = (vista) => `<div class="d-herr-d"><button class="bt bt-d" type="b
 const pestanas = `<nav class="pest" aria-label="Estado"><a class="pest-a pest-on" href="#porllegar" aria-current="true">Por llegar<span class="pest-n tab">${urgentes.length + tranquilas.length}</span></a><a class="pest-a" href="#enmesa">En mesa<span class="pest-n tab">${enMesa.length}</span></a><a class="pest-a" href="#atendidas">Atendidas<span class="pest-n tab">${atendidas.length}</span></a></nav>`;
 
 // ---------- Semana ----------
-const escala = 100;
+const escala = escalaSemanas;                                    // 100 people, or more when a day of the two weeks is busier
 function dia(T, x, i) {
   const w = (n) => `${((n / escala) * 100).toFixed(1)}%`, seg = (n, st) => (n ? `<span class="db-s" style="flex: ${n} 1 0; ${st}"></span>` : '');
-  const barra = `<div class="db"><div class="db-f" style="width: ${w(x.total)}">${seg(x.res, `background: ${T.dato}`)}${seg(x.walk, `background: ${T.d[2]}`)}${seg(x.falta, `background: ${T.datoF}; box-shadow: inset 0 0 0 1.5px ${T.dato}`)}${seg(x.sinRes, `background: ${T.d[1]}`)}</div><span class="db-n" style="left: ${w(x.normal)}"></span></div>`;
-  const dice = x.pasado ? `${x.res} con reservación y ${x.walk} sin reservación` : x.hoy ? `Ya llegaron ${x.res + x.walk}. Faltan ${x.falta} con reservación y unas ${x.sinRes} sin reservar.` : `${x.falta} con reservación y unas ${x.sinRes} sin reservar`;
-  return `<a class="dia${x.hoy ? ' dia-hoy' : ''}" href="#dia-${x.n}"${i ? '' : ' style="border-top: 0"'}>
-      <span class="dia-1"><span class="dia-n"><span class="tit">${x.d} ${x.n}</span>${x.hoy ? '<span class="dia-h">hoy</span>' : ''}</span><span class="sm mut" style="display: inline-flex; align-items: center; gap: 6px">${IC[x.clima[0]](15)}${x.clima[1]}° y ${x.clima[2]}</span></span>
+  const barra = `<div class="db"><div class="db-f" style="width: ${w(x.total)}">${seg(x.res, `background: ${T.dato}`)}${seg(x.walk, `background: ${T.d[2]}`)}${seg(x.falta, `background: ${T.datoF}; box-shadow: inset 0 0 0 1.5px ${T.dato}`)}${seg(x.sinRes, `background: ${T.d[1]}`)}</div>${x.normal > 0 ? `<span class="db-n" style="left: ${w(x.normal)}"></span>` : ''}</div>`;
+  // a line with nothing to say is left out: no weather on record, no usual day to compare with
+  const dice = diceDia(x), contra = contraNormal(x);
+  return `<a class="dia${x.hoy ? ' dia-hoy' : ''}" href="#dia-${x.n}"${gancho('fecha', x.fecha)}${i ? '' : ' style="border-top: 0"'}>
+      <span class="dia-1"><span class="dia-n"><span class="tit">${x.d} ${x.n}</span>${x.hoy ? '<span class="dia-h">hoy</span>' : ''}</span>${x.clima ? `<span class="sm mut" style="display: inline-flex; align-items: center; gap: 6px">${IC[x.clima[0]](15)}${x.clima[1]}° y ${x.clima[2]}</span>` : ''}</span>
       <span class="dia-2">${barra}<span class="sm mut">${dice}</span></span>
-      <span class="dia-3"><span class="dia-v"><span class="fig dia-vn">${x.total}</span><span class="sm sec">${x.pasado ? 'atendidas' : 'esperadas'}</span></span><span class="sm mut">${x.total === x.normal ? 'igual que' : `${Math.abs(pc(x.total, x.normal))}% ${x.total > x.normal ? 'más' : 'menos'} que`} un día normal (${x.normal})</span></span>
+      <span class="dia-3"><span class="dia-v"><span class="fig dia-vn">${x.total}</span><span class="sm sec">${x.pasado ? 'atendidas' : 'esperadas'}</span></span>${contra ? `<span class="sm mut">${contra}</span>` : ''}</span>
       <span class="dia-4">${x.mal ? `<span class="t-mal neg">${x.mal}</span>` : ''}${x.nota ? `<span class="sec">${x.nota}</span>` : ''}${!x.mal && !x.nota ? '<span class="mut">Nada por resolver</span>' : ''}</span>
       <span class="dia-5">${IC.der(18)}</span>
     </a>`;
 }
-const leyendaSemana = (T) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T.dato}"></span>Llegó con reservación</span><span class="ley-i"><span class="sw" style="background: ${T.d[2]}"></span>Llegó sin reservación</span><span class="ley-i"><span class="sw" style="background: ${T.datoF}; box-shadow: inset 0 0 0 1.5px ${T.dato}"></span>Reservó y falta</span><span class="ley-i"><span class="sw" style="background: ${T.d[1]}"></span>Sin reservar, estimación</span><span class="ley-i"><span style="width: 0; height: 14px; border-left: 2px solid ${T.tinta}; display: block; margin: 0 4px"></span>Un día normal</span></div>`;
+const leyendaSemana = (T, conNormal = true) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T.dato}"></span>Llegó con reservación</span><span class="ley-i"><span class="sw" style="background: ${T.d[2]}"></span>Llegó sin reservación</span><span class="ley-i"><span class="sw" style="background: ${T.datoF}; box-shadow: inset 0 0 0 1.5px ${T.dato}"></span>Reservó y falta</span><span class="ley-i"><span class="sw" style="background: ${T.d[1]}"></span>Sin reservar, estimación</span>${conNormal ? `<span class="ley-i"><span style="width: 0; height: 14px; border-left: 2px solid ${T.tinta}; display: block; margin: 0 4px"></span>Un día normal</span>` : ''}</div>`;
 const pc = (a, b) => Math.round(((a - b) / b) * 100);
 
 // ---------- Meses ----------
@@ -225,25 +227,25 @@ ${subPc(VISTAS, 'Semana', acciones(false))}
 </section>
 <div class="d-dos">
   <div class="d-col">
-  ${semanas.map((s) => `<section class="d-main" aria-label="${s.titulo}">
-    <div class="sem-c"><h2 class="tit">${s.titulo}, ${s.rango}</h2>${s.k === 'esta' ? leyendaSemana(T) : `<span class="sm mut">Lo reservado hasta hoy más lo que suele llegar sin reservar</span>`}</div>
+  ${semanas.map((s, n) => `<section class="d-main" aria-label="${s.titulo}">
+    <div class="sem-c"><h2 class="tit">${encabezado(s)}</h2>${n === 0 ? leyendaSemana(T, hayNormalSemanas) : conEstimacion(s) ? `<span class="sm mut">Lo reservado hasta hoy más lo que suele llegar sin reservar</span>` : ''}</div>
     <div class="desl"><div style="min-width: 800px">
     ${s.dias.map((x, i) => dia(T, x, i)).join('\n    ')}
     </div></div>
   </section>`).join('\n  ')}
-  <p class="sm mut" style="padding: 0 4px">Cerrado lunes y martes. Sin reservar: lo que suele llegar sin reservación ese día de la semana (promedio de los últimos seis). Un día normal: el promedio de ese día de la semana en los últimos tres meses.</p>
+  <p class="sm mut" style="padding: 0 4px">Cerrado lunes y martes. Sin reservar: lo que suele llegar sin reservación ese día de la semana (promedio de los últimos seis).${hayNormalSemanas ? ' Un día normal: el promedio de ese día de la semana en los últimos tres meses.' : ''}</p>
   </div>
   <aside class="d-insp" aria-label="Por resolver en otros días">
-    <div class="d-insp-c"><span class="eti">Por resolver en otros días</span><span class="sm mut tab" style="padding-right: 8px">3</span></div>
+    <div class="d-insp-c"><span class="eti">Por resolver en otros días</span><span class="sm mut tab" style="padding-right: 8px">${nPendientesDias}</span></div>
     ${pendientesDias.map((g, i) => `<section class="pd-g"${i ? '' : ' style="border-top: 0; padding-top: 4px"'}>
       <h3 class="br-t t-mal">${IC.alerta(16)}<span>${g.cuando}</span></h3><p class="sec">${g.n} ${g.que.toLowerCase()}</p>
-      <div>${g.filas.map(([q, d, acc]) => `<div class="pd-f"><span class="pd-q"><span class="neg">${esc(q)}</span><span class="sm mut">${d}</span></span><button class="bt bt-d" type="button">${acc === 'Confirmar' ? IC.chat(15) : IC.externo(15)}${acc}</button></div>`).join('')}</div>
-    </section>`).join('\n    ')}
-    <section class="pd-g">
+      <div>${g.filas.map(([q, d, acc, id, f]) => `<div class="pd-f"><span class="pd-q"><span class="neg">${esc(q)}</span><span class="sm mut">${d}</span></span><button class="bt bt-d" type="button"${gancho('id', id)}${gancho('fecha', f)}>${acc === 'Confirmar' ? IC.chat(15) : IC.externo(15)}${acc}</button></div>`).join('')}</div>
+    </section>`).join('\n    ')}${abiertasDias ? `
+    <section class="pd-g"${pendientesDias.length ? '' : ' style="border-top: 0; padding-top: 4px"'}>
       <h3 class="br-t t-av">${IC.reloj(16)}<span>Días pasados</span></h3>
-      <p class="sec">14 reservaciones siguen abiertas en OpenTable. Márcalas como atendidas o como que no llegaron, para que las cuentas de la semana salgan bien.</p>
-      <div class="fila-bt" style="padding: 8px 0 4px"><button class="bt bt-d" type="button">Ver las 14</button></div>
-    </section>
+      <p class="sec">${abiertasTxt}</p>
+      <div class="fila-bt" style="padding: 8px 0 4px"><button class="bt bt-d" type="button"${gancho('fecha', abiertasDias.fecha)}>${abiertasBoton}</button></div>
+    </section>` : ''}${nPendientesDias ? '' : '<p class="sec" style="padding: 4px 0 10px">Nada por resolver en otros días.</p>'}
   </aside>
 </div>
 </div>` }; },

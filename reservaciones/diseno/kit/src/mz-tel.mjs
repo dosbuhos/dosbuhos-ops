@@ -5,7 +5,9 @@ import { css as cssRM } from './reservas-m.mjs';
 import { marcos as RTEL } from '../u/r-tel.mjs';
 import { cssPc as cssRpcF } from '../u/r-pc.mjs';
 import { TEMA, barraTel, navTel } from '../u/base.mjs';
-import { semanas, mes, mesTotales, ritmo, comoReservan, anticipacion } from '../u/r-datos.mjs';
+import { semanas, mes, mesTotales, ritmo, comoReservan, anticipacion, nPendientesDias } from '../u/r-datos.mjs';
+import { tituloSemanas, heroesSemana, escalaSemanas, hayNormalSemanas, contraNormal, diceDia, conEstimacion, pendientesTxt } from '../u/s-dice.mjs';
+import { gancho } from './dia.mjs';
 
 const B = TEMA.beige, FR = RTEL.hoy(B, { w: 390 }), pc = (a, b) => Math.round(((a - b) / b) * 100);
 const cssT = `
@@ -27,8 +29,8 @@ const cssT = `
 `;
 const cssF = FR.css + cssRpcF(B) + cssZf(B) + cssT, lin = (h) => enLinea(h, cssF);
 const seg = (n, st, h = 12) => (n ? `<span class="db-s" style="flex: ${n} 1 0; height: ${h}px; ${st}"></span>` : '');
-const barraDia = (x, escala = 100, h = 12) => `<div class="db" style="height: ${h}px"><div class="db-f" style="width: ${Math.min(100, (x.total / escala) * 100).toFixed(1)}%; height: ${h}px">${seg(x.res, `background: ${B.dato}`, h)}${seg(x.walk, `background: ${B.d[2]}`, h)}${seg(x.falta, `background: ${B.datoF}; box-shadow: inset 0 0 0 1.5px ${B.dato}`, h)}${seg(x.sinRes, `background: ${B.d[1]}`, h)}</div><span class="db-n" style="left: ${Math.min(100, (x.normal / escala) * 100).toFixed(1)}%${h < 12 ? '; top: -3px; height: 13px; border-left-width: 1.5px' : ''}"></span></div>`;
-const leyenda = `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${B.dato}"></span>Llegó con reservación</span><span class="ley-i"><span class="sw" style="background: ${B.d[2]}"></span>Llegó sin reservación</span><span class="ley-i"><span class="sw" style="background: ${B.datoF}; box-shadow: inset 0 0 0 1.5px ${B.dato}"></span>Reservó y falta</span><span class="ley-i"><span class="sw" style="background: ${B.d[1]}"></span>Sin reservar, estimación</span><span class="ley-i"><span style="width: 0; height: 14px; border-left: 2px solid ${B.tinta}; display: block; margin: 0 4px"></span>Un día normal</span></div>`;
+const barraDia = (x, escala = 100, h = 12) => `<div class="db" style="height: ${h}px"><div class="db-f" style="width: ${Math.min(100, (x.total / escala) * 100).toFixed(1)}%; height: ${h}px">${seg(x.res, `background: ${B.dato}`, h)}${seg(x.walk, `background: ${B.d[2]}`, h)}${seg(x.falta, `background: ${B.datoF}; box-shadow: inset 0 0 0 1.5px ${B.dato}`, h)}${seg(x.sinRes, `background: ${B.d[1]}`, h)}</div>${x.normal > 0 ? `<span class="db-n" style="left: ${Math.min(100, (x.normal / escala) * 100).toFixed(1)}%${h < 12 ? '; top: -3px; height: 13px; border-left-width: 1.5px' : ''}"></span>` : ''}</div>`;
+const leyendaDe = (conNormal) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${B.dato}"></span>Llegó con reservación</span><span class="ley-i"><span class="sw" style="background: ${B.d[2]}"></span>Llegó sin reservación</span><span class="ley-i"><span class="sw" style="background: ${B.datoF}; box-shadow: inset 0 0 0 1.5px ${B.dato}"></span>Reservó y falta</span><span class="ley-i"><span class="sw" style="background: ${B.d[1]}"></span>Sin reservar, estimación</span>${conNormal ? `<span class="ley-i"><span style="width: 0; height: 14px; border-left: 2px solid ${B.tinta}; display: block; margin: 0 4px"></span>Un día normal</span>` : ''}</div>`, leyenda = leyendaDe(true);
 const perM = (t, a, b) => `<div class="m-per"><button class="m-per-b" type="button" aria-label="${a}">${IC.izq(22)}</button><h1 class="m-titulo-t bodoni" style="text-align: center">${t}</h1><button class="m-per-b" type="button" aria-label="${b}">${IC.der(22)}</button></div>`;
 const heroM = (n, t, s) => `<div class="m-heroe"><div class="m-heroe-n cif">${n}</div><div><div class="m-heroe-t">${t}</div><p class="m-heroe-s">${s}</p></div></div>`;
 const cssPag = cssRM + `
@@ -37,33 +39,32 @@ const cssPag = cssRM + `
 `;
 
 // ---------- Semana ----------
-const [sa, sb] = semanas, hecho = sa.dias.filter((x) => x.pasado), hT = hecho.reduce((s, x) => s + x.total, 0), hN = hecho.reduce((s, x) => s + x.normal, 0);
-const diaT = (x) => { const dice = x.pasado ? `${x.res} con reservación y ${x.walk} sin reservación` : x.hoy ? `Ya llegaron ${x.res + x.walk}. Faltan ${x.falta} con reservación y unas ${x.sinRes} sin reservar.` : `${x.falta} con reservación y unas ${x.sinRes} sin reservar`;
-  return `<a class="zt-d${x.hoy ? ' zt-hoy' : ''}" href="#dia-${x.n}">
+// a line with nothing to say is left out: no usual day to compare with, no weather on record
+const diaT = (x) => { const dice = diceDia(x), contra = contraNormal(x), clima = x.clima ? `<span style="display: inline-flex; align-items: center; gap: 5px">${IC2[x.clima[0]](15)}${x.clima[1]}°, ${x.clima[2]}</span>` : '';
+  return `<a class="zt-d${x.hoy ? ' zt-hoy' : ''}" href="#dia-${x.n}"${gancho('fecha', x.fecha)}>
     <span class="zt-1"><span class="zt-n"><span class="tit">${x.d} ${x.n}</span>${x.hoy ? '<span class="hoy-p">hoy</span>' : ''}</span><span><span class="fig zt-v">${x.total}</span> <span class="sm sec">${x.pasado ? 'atendidas' : 'esperadas'}</span></span></span>
-    ${barraDia(x)}
+    ${barraDia(x, escalaSemanas)}
     <span class="sec">${dice}</span>
-    <span class="zt-2"><span>${x.total === x.normal ? 'Igual que' : `${Math.abs(pc(x.total, x.normal))}% ${x.total > x.normal ? 'más' : 'menos'} que`} un día normal (${x.normal})</span><span style="display: inline-flex; align-items: center; gap: 5px">${IC2[x.clima[0]](15)}${x.clima[1]}°, ${x.clima[2]}</span></span>
+    ${contra || clima ? `<span class="zt-2">${contra ? `<span>${contra[0].toUpperCase()}${contra.slice(1)}</span>` : '<span></span>'}${clima}</span>` : ''}
     ${x.mal ? `<span class="t-mal neg">${x.mal}</span>` : ''}
   </a>`; };
+const May = (t) => t[0].toUpperCase() + t.slice(1);
 const bandaSem = `<section class="m-banda" aria-label="Las dos semanas">
   <div>
     <div class="m-clima">${IC2.calendario(17)}<span>Miércoles a domingo.</span></div>
-    ${perM('Del 16 al 27 de diciembre', 'Dos semanas antes', 'Dos semanas después')}
+    ${perM(tituloSemanas, 'Dos semanas antes', 'Dos semanas después')}
   </div>
-  ${heroM(sa.total, 'personas esta semana', `De miércoles a viernes se atendió a ${hT}, ${pc(hT, hN)}% más de lo normal.`)}
-  ${heroM(sb.total, 'esperadas la semana que viene', `${Math.abs(pc(sb.total, sb.normal))}% abajo de una semana normal.`)}
+  ${heroesSemana.map((h) => heroM(h.n, h.tm, h.sm)).join('\n  ')}
 </section>`;
 const cuerpoSem = `<div class="pg tel"><main>
   <section class="p-lista" aria-label="Las dos semanas, día por día">
-    <div style="padding: 14px 16px 2px">
-      <a class="p-brief" href="#porresolver">${IC2.alerta(22)}<span class="p-brief-t"><span class="neg t-mal">Por resolver en otros días, 3</span><span class="sm mut">Mañana, 2 sin confirmar. Más adelante, 3 grupos sin teléfono.</span></span>${IC2.der(20)}</a>
-    </div>
-    <div class="zt-sec"><h2 class="dsp zt-h">Esta semana</h2><span class="sm mut">Del 16 al 20 de diciembre</span><div style="padding-top: 6px">${leyenda}</div></div>
-    ${sa.dias.map(diaT).join('\n')}
-    <div class="zt-sec" style="border-top: 1px solid ${B.raya}"><h2 class="dsp zt-h">La semana que viene</h2><span class="sm mut">Del 23 al 27 de diciembre. Lo reservado hasta hoy más lo que suele llegar sin reservar.</span></div>
-    ${sb.dias.map(diaT).join('\n')}
-    <div class="pie" style="border-top: 1px solid ${B.raya}"><span>Sin reservar: el promedio de los últimos seis de ese día de la semana.</span><span>Un día normal: el promedio de ese día en los últimos tres meses.</span></div>
+    ${nPendientesDias ? `<div style="padding: 14px 16px 2px">
+      <a class="p-brief" href="#porresolver">${IC2.alerta(22)}<span class="p-brief-t"><span class="neg t-mal">Por resolver en otros días, ${nPendientesDias}</span><span class="sm mut">${pendientesTxt}</span></span>${IC2.der(20)}</a>
+    </div>` : ''}
+    ${semanas.map((s, n) => { const sub = [s.conRango ? May(s.rango) : '', n && conEstimacion(s) ? 'Lo reservado hasta hoy más lo que suele llegar sin reservar' : ''].filter(Boolean).join('. ');
+      return `<div class="zt-sec"${n ? ` style="border-top: 1px solid ${B.raya}"` : ''}><h2 class="dsp zt-h">${s.titulo}</h2>${sub ? `<span class="sm mut">${sub}${n && conEstimacion(s) ? '.' : ''}</span>` : ''}${n ? '' : `<div style="padding-top: 6px">${leyendaDe(hayNormalSemanas)}</div>`}</div>
+    ${s.dias.map(diaT).join('\n')}`; }).join('\n    ')}
+    <div class="pie" style="border-top: 1px solid ${B.raya}"><span>Sin reservar: el promedio de los últimos seis de ese día de la semana.</span>${hayNormalSemanas ? '<span>Un día normal: el promedio de ese día en los últimos tres meses.</span>' : ''}</div>
   </section>
 </main></div>`;
 
@@ -110,6 +111,6 @@ ${lin(cuerpo)}
 ${lin(navTel('reservas'))}
 </div>`;
 export const paginas = {
-  'Hibrido-tel-semana': { css: cssPag, html: marco('Semana', bandaSem, cuerpoSem), meta: { archivo: 'Hibrido-tel-semana', titulo: 'Reservas en teléfono, híbrido: semana', w: 390 } },
+  'Hibrido-tel-semana': semanas.length ? { css: cssPag, html: marco('Semana', bandaSem, cuerpoSem), meta: { archivo: 'Hibrido-tel-semana', titulo: 'Reservas en teléfono, híbrido: semana', w: 390 } } : null,
   'Hibrido-tel-meses': { css: cssPag, html: marco('Meses', bandaMes, cuerpoMes), meta: { archivo: 'Hibrido-tel-meses', titulo: 'Reservas en teléfono, híbrido: meses', w: 390 } },
 };

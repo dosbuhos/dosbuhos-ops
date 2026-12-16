@@ -23,6 +23,41 @@ export function semanaDeMuestra() {
       pronostico: pasado ? null : { sinReservar: d.sinRes, muestras: d.muestras || 6, anio: null },
       clima: esHoy ? { codigo: 0, max: 26, min: 9, lluvia: 0, mm: 0, viento: 8, horas: [11, 12, 13, 14, 15, 16, 17, 18].map((h) => ({ h, codigo: 0, temp: h === 13 ? S.CLIMA.grados : 22, lluvia: 0, viento: 6 })), atardece: S.CLIMA.atardece } : null,
       normal: { total: d.normal, ...(esHoy ? { medias: S.NORMAL } : {}) } }); }
-  return { hoy: S.DIA, desde: '2026-12-14', hasta: '2026-12-20', anterior: '2026-12-07', siguiente: '2026-12-21', yo: { nombre: 'Muestra', email: '', rol: 'admin', ventas: true, gerencia: true, admin: true },
+  return { hoy: S.DIA, desde: '2026-12-14', hasta: '2026-12-20', anterior: '2026-12-07', siguiente: '2026-12-21', yo: { nombre: S.YO, email: '', rol: 'admin', ventas: true, gerencia: true, admin: true },
     dias, mesas: S.MESAS, feedDesde: '2026-09-02', fresco: { reservas: AHORA_MS - S.LEIDO * 60000, huespedes: true, errorHuespedes: '' }, sinTelefono: [], sinHuesped: 0 };
 }
+
+// ---- the Semana page's two weeks (S.SEMANAS, S.PENDIENTES) as two answers of /api/semana ----
+// The sample states each day's figures and flags; here every day gets made-up bookings that add up to them: the people
+// who came, the ones still to come, the unconfirmed ones, the tables of six or more, the group with no phone.
+const masDias = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+const WMO = { sol: 0, solnube: 2, nube: 3 };                    // the weather code the adapter reads each icon from
+export function semanasDeMuestra() {
+  const hoy = S.DIA, manana = masDias(hoy, 1), P = S.PENDIENTES;
+  const unDia = (x) => { const pasado = x.fecha < hoy, esHoy = x.fecha === hoy, reservas = []; let n = 0;
+    const r = (personas, estado, o = {}) => reservas.push({ id: o.id || `9${x.fecha.slice(2).replace(/-/g, '')}${String(++n).padStart(2, '0')}`, hora: o.hora || '13:00', personas, mesa: o.mesa || 'M1', origen: 'web', estado,
+      reservada: ms(masDias(x.fecha, -5), '10:00'), llego: o.llego ? ms(x.fecha, '12:00') : null, sentado: null, salio: null, huesped: { nombre: o.nombre || 'Invitado de Muestra', telefono: o.sinTel ? null : '+52 415 555 0100', correo: null }, experiencia: null, historial: null });
+    const repartir = (resto, estado, o) => { while (resto > 0) { const p = Math.min(5, resto); r(p, estado, o); resto -= p; } };
+    if (pasado) { if (P.abiertas && P.abiertas.fecha === x.fecha) for (let i = 0; i < P.abiertas.n; i++) r(2, 'confirmed'); }
+    else if (esHoy) { r(6, 'confirmed', { llego: true }); repartir(x.res - 6, 'confirmed', { llego: true });   // here already: one table of six among them
+      const sinConf = [10, 8, 5, 3, 2].slice(0, x.sinConf); for (const p of sinConf) r(p, 'created');           // not confirmed: two more tables of six or more
+      repartir(x.falta - sinConf.reduce((a, b) => a + b, 0), 'confirmed'); }
+    else { let resto = x.falta;
+      if (x.fecha === manana && P.manana) for (const f of P.manana.filas) { r(f.personas, 'created', { id: f.id, nombre: f.nombre, hora: f.hora, mesa: f.mesa }); resto -= f.personas; }
+      for (const g of x.grupos || []) { const de = (P.grupos || []).find((q) => q.fecha === x.fecha && q.personas === g) || {}; r(g, 'created', { id: de.id, nombre: de.nombre, sinTel: true }); resto -= g; }
+      for (const p of [8, 6].slice(0, x.grandes || 0)) { r(p, 'confirmed'); resto -= p; }
+      repartir(resto, 'confirmed'); }
+    const vivas = reservas;
+    return { fecha: x.fecha, hoy: esHoy, pasado, abierto: true,
+      totales: { reservas: pasado ? 0 : vivas.length, personas: pasado ? x.res : vivas.reduce((a, q) => a + q.personas, 0), canceladas: 0, noLlegaron: x.noLlegaron || 0, porLlegar: 0 },
+      reservas, sinReservar: esHoy ? { visitas: 9, personas: x.walk, mesas: [] } : null,
+      vinieron: pasado ? { total: x.res + x.walk, conReserva: x.res, sinRest: x.walk, sinTours: 0, mesas: x.res + x.walk, tours: 0 } : null,
+      pronostico: pasado ? null : { sinReservar: esHoy ? x.sinRes + x.walk : x.sinRes, muestras: 6, anio: null },
+      clima: { codigo: WMO[x.clima[0]], max: x.clima[1], min: 9, lluvia: 0, mm: 0, viento: 8, horas: [] }, normal: { total: x.normal, muestras: 6 } }; };
+  return S.SEMANAS.map((dias, i) => { const desde = masDias(dias[0].fecha, -((new Date(`${dias[0].fecha}T12:00:00Z`).getUTCDay() + 6) % 7));
+    const cerrados = [0, 1].map((k) => ({ fecha: masDias(desde, k), hoy: false, pasado: masDias(desde, k) < hoy, abierto: false, totales: { reservas: 0, personas: 0, canceladas: 0, noLlegaron: 0, porLlegar: 0 }, reservas: [], sinReservar: null, vinieron: null, pronostico: null, clima: null, normal: null }));
+    return { hoy, desde, hasta: masDias(desde, 6), anterior: masDias(desde, -7), siguiente: masDias(desde, 7), yo: { nombre: S.YO, email: '', rol: 'admin', ventas: true, gerencia: true, admin: true },
+      dias: [...cerrados, ...dias.map(unDia)], feedDesde: '2026-09-02', fresco: { reservas: AHORA_MS - S.LEIDO * 60000, huespedes: true, errorHuespedes: '' },
+      sinTelefono: i === 0 ? (P.grupos || []).filter((g) => g.fecha > masDias(desde, 6)).map((g) => ({ id: g.id, fecha: g.fecha, hora: '13:00', personas: g.personas, nombre: g.nombre === 'Huésped sin nombre' ? null : g.nombre, correo: false })) : [], sinHuesped: 0 }; });
+}
+

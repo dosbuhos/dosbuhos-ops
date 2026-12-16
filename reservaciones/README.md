@@ -40,10 +40,12 @@ live app, so the new app replaced the old one that night. What a screen shows is
 - **`public/index.html` is the new app** and its files are in `public/n/` (`app.js`, `adaptar.js`, `dia.js`,
   `pulso.css`, `fonts/`). Both are **generated**: never edit them. Change `diseno/app/` or `diseno/kit/`, run
   `node diseno/publica.mjs`, raise `CACHE` in `public/sw.js`, commit what it wrote. See `diseno/README.md`.
-- **Connected to live data: Reservas, day page** (`#/reservas[/<date>][/mesas][/r/<confirmation>][/resumen]`), on
-  `/api/semana`. What works and what is still inert is listed in `diseno/README.md` and `diseno/mapa-reservas.md`.
-- **Not connected yet: Semana, Meses, Por resolver, Ventas, Mensajes, Reseñas, CRM.** Their links open today's screens,
-  with real data, at `antes#…`. Order to connect them: Semana and Meses, Ventas, Reseñas, Mensajes, CRM.
+- **Connected to live data: Reservas, day page** (`#/reservas[/<date>][/mesas][/r/<confirmation>][/resumen]`) **and
+  Semana** (`#/reservas/semana[/<date>]`: the week that holds the date and the one after it), both on `/api/semana`.
+  What works and what is still inert is listed in `diseno/README.md` and `diseno/mapa-reservas.md`.
+- **Not connected yet: Meses, Por resolver, Ventas, Mensajes, Reseñas, CRM.** Their links open today's screens, with
+  real data, at `antes#…`. Order to connect them: Meses, Ventas, Reseñas, Mensajes, CRM. The number on Mensajes in the
+  bar waits for that section: nothing is shown until the app knows it.
 - **`public/antes.html` is the app as it was before the flip**, whole, at `/antes` (its own files, `app.js`, `app.css`,
   `v2.css`, `reservas.js` and the rest, stay at the root of `public/`). Two things changed in it: its logo and its
   Reservas tab lead to the new page (`./#/reservas`), so there is one Reservas; its week of reservations is what the
@@ -135,7 +137,7 @@ minutes while it is open on the current week between 9:00 and 20:00 (any other t
 
 | Route | What |
 |---|---|
-| `GET /api/semana?d=YYYY-MM-DD` | The week that day falls in (Monday to Sunday): days, reservations, guests, estimates, day sales for those who may see them |
+| `GET /api/semana?d=YYYY-MM-DD` | The week that day falls in (Monday to Sunday): days, reservations, guests, estimates, day sales for those who may see them. Each day also carries `normal: { total, muestras }`, a usual day of that weekday (everyone who came, averaged over the counted days of the last three months), or null |
 | `GET /api/ventas?p=dia\|semana\|mes&d=YYYY-MM-DD` | Sales of that period. 403 for the Hub role viewer |
 | `POST /api/sincronizar` | Read guests from Klaviyo now (admins) |
 | `GET /api/conversaciones?dias=7\|30\|90` | Graded conversations of that period, follow-up list, tags (everyone) |

@@ -96,6 +96,13 @@ listed in `unido/conjuntos.json`), and `vacio.mjs` stands in for juice and cheer
 
 What the shell does (`app/app.js`):
 
+- `#/reservas/semana[/<date>]` is the Semana page: two answers of `/api/semana` (the week that holds the date, today's
+  by default, and the one after it), plus the week that has today when the page shows other weeks, because what waits
+  on other days is always said from today. Wired: Día, Semana, the arrows (two weeks back and forward), "Esta semana",
+  a day's row (opens that day), the buttons of "Por resolver en otros días" (Confirmar writes to the guest by WhatsApp,
+  Abrir opens that day in OpenTable, the past days' button opens the first day with bookings still open), Actualizar,
+  Nueva reservación. Not wired: "Resumen de servicio" on the computer; the phone's "Por resolver en otros días" opens
+  today's list at `antes`.
 - `#/reservas[/<date>][/mesas][/r/<confirmation>][/resumen]` is the Reservas day page on `/api/semana`: the day the
   address names, or today, or the next day with service when today has none. Wired: the day chips and the week arrows,
   "Elegir otra fecha", "Actualizar", a row or card (panel on the computer, sheet on the phone), "Resumen de servicio"
@@ -103,7 +110,7 @@ What the shell does (`app/app.js`):
   WhatsApp with today's texts in Spanish or English, "Llamar", "Correo". It reads again every two minutes and when the
   tab comes back. Not wired yet (they do nothing): the state tabs and type chips as filters, Filtrar, Buscar, the
   computer's "Resumen de servicio", the phone's Mesas view, the Mesas page's buttons.
-- Everything not connected opens today's screen, with real data: Semana and Meses (`antes#r/<date>`), Ventas
+- Everything not connected opens today's screen, with real data: Meses (`antes#r/<date>`), Ventas
   (`antes#v`), Mensajes (`antes#c`), Reseñas (`antes#e`), Por resolver (`antes#r/<date>`). An old address opened here
   (`#r…`, `#v…`, `#c…`, `#e…`) is passed on to `antes` with its hash, so links already shared keep working.
 - Ventas is removed from the navigation for anyone the API does not give `yo.ventas` (hosts never see money).
@@ -131,8 +138,20 @@ different (15 Dec 2026). `flujo.mjs` opens `public/` the way the Worker's assets
 the real days of `comparar/dias-reales.txt` at a set clock, and walks it as the owner and as a host, on a computer and
 on a phone: landing on a closed day, changing day and week, opening and closing a booking, the summary, Mesas, where
 each unconnected link goes, an old address, a week that does not load, a background read that fails with a day on
-screen (the day stays and says its age), and the session ended (the Hub answers its sign-in page: "Tu sesión terminó",
-"Volver a entrar"). 53 steps.
+screen (the day stays and says its age), the session ended (the Hub answers its sign-in page: "Tu sesión terminó",
+"Volver a entrar"), and the Semana page (its rows, arrows and buttons, weeks with nothing counted, the phone). 70 steps.
+
+The Semana page (16 Dec 2026) is the same bundle: `construir(datos)` also returns `Hibrido-reservas-semana` and
+`Hibrido-tel-semana` when the data brings the two weeks (`SEMANAS`) and what waits on other days (`PENDIENTES`); null
+without them. The kit says the words from those facts (`kit/u/r-datos.mjs`, `kit/u/s-dice.mjs`): the title, the two
+figures of the header and their sentences, each day's line, what a row flags, the named dates (`FESTIVOS` in
+`kit/src/dia.mjs`). `app/adaptar.js` `adaptarSemanas()` makes the facts from the answers. `comparar/app.mjs` builds both
+views from the sample and from the sample written as two answers (`muestra-semana.mjs`, `semanasDeMuestra()`): they
+equal their frames. `node comparar/semanas-reales.mjs` runs the page over the real weeks seen from every day around
+them (192 views; `VER=1` paints 288 screens at six widths).
+
+Two pieces of every bar are inputs too, since 16 Dec: who is signed in (`YO`, from the answer) and the number on
+Mensajes (`MENSAJES`; the app does not know it yet, so none is shown). Both were typed in the kit until then.
 
 `app/dia.js` (generated; the published copy is `public/n/dia.js`) is the Reservas day page: `construir(datos)` runs
 the page's code again for the day it is given and returns `{ vistas, otroDia }` (`otroDia` is `cerrado`, `adelante`,

@@ -2,10 +2,11 @@
 // screen cannot drift from its drawing by being typed again: dia.js builds the Reservas day page from the answer of
 // /api/semana, and adaptar.js turns one into the other. ../publica.mjs copies this file and its neighbours to
 // ../../public/n/, where the Worker serves them.
-// A screen is here once it runs on real data. Today that is the Reservas day page; every other screen (Semana, Meses,
-// Ventas, Mensajes, Reseñas) still opens in the app before the redesign, at antes, with its real data.
+// A screen is here once it runs on real data. Today those are the Reservas day page and the Semana page; every other
+// screen (Meses, Ventas, Mensajes, Reseñas) still opens in the app before the redesign, at antes, with its real data.
 // Routes (the hash):
 //   #/reservas[/<date>][/mesas][/r/<confirmation>][/resumen]   the day page
+//   #/reservas/semana[/<date>]                                 two weeks, from the week that holds the date (today's)
 //   #r/..., #v/..., #c/..., #e/...   addresses of the app before the redesign (links already sent): passed on to it
 //   #/marco/<frame>, #/dia/<view>[/<file>]   only on this machine: one reference frame as it is, and the day page built
 //                                            from <file>.json next to this file. What ../comparar opens to compare.
@@ -19,14 +20,20 @@ const SECCION_ANTES = { ventas: 'v', mensajes: 'c', resenas: 'e', crm: 'c/30/equ
 
 // ---- who is asking and the week's answer ----
 const semanas = new Map(); let yo = null;
-/** The week that holds `d` (today's when none is given). Kept for a minute, so moving between its days asks once. */
-async function semana(d) {
+/** The week that holds `d` (today's when none is given). Kept for a minute under each of its days, so moving between
+ *  them asks once. `viejaVale`: the page reading again by itself takes the last answer when this read fails, so what is
+ *  on screen stays; a session that ended is never covered up that way. */
+async function semana(d, viejaVale) {
   const k = d || '', c = semanas.get(k); if (c && Date.now() - c.t < 60_000) return c.r;
-  const res = await fetch(new URL(`api/semana${d ? `?d=${d}` : ''}`, document.baseURI), { headers: { accept: 'application/json' } });
-  // signed out: the Worker says 401, and the Hub answers any address with its sign-in page (a 200 that is not JSON)
-  if (res.status === 401 || (res.ok && !(res.headers.get('content-type') || '').includes('json'))) throw Object.assign(new Error('sin sesión'), { sesion: true });
-  if (!res.ok) throw new Error(`semana ${res.status}`);
-  const r = await res.json(); if (r.yo) yo = r.yo; semanas.set(k, { r, t: Date.now() }); return r;
+  try {
+    const res = await fetch(new URL(`api/semana${d ? `?d=${d}` : ''}`, document.baseURI), { headers: { accept: 'application/json' } });
+    // signed out: the Worker says 401, and the Hub answers any address with its sign-in page (a 200 that is not JSON)
+    if (res.status === 401 || (res.ok && !(res.headers.get('content-type') || '').includes('json'))) throw Object.assign(new Error('sin sesión'), { sesion: true });
+    if (!res.ok) throw new Error(`semana ${res.status}`);
+    const r = await res.json(), g = { r, t: Date.now() }; if (r.yo) yo = r.yo;
+    semanas.set(k, g); for (const x of r.dias || []) semanas.set(x.fecha, g); if (r.desde <= r.hoy && r.hoy <= r.hasta) semanas.set('', g);
+    return r;
+  } catch (e) { if (viejaVale && c && !e.sesion) return c.r; throw e; }
 }
 // Sales are the owners' (the API says who): nobody else is offered Ventas.
 const conVentas = () => !!(yo && yo.ventas);
@@ -46,6 +53,12 @@ function poner(seccion, vista, html, clave = '') {
 const fuera = (titulo, texto) => { document.body.className = 's-reservas v-espera'; ultima = '';
   app.innerHTML = `<div style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; background: #f6f4ee; color: #1c1a18; font: 16px/1.45 Archivo, system-ui, sans-serif; text-align: center"><strong style="font-size: 18px">${titulo}</strong>${texto}</div>`; listo(); };
 
+// what a page that could not read says: the session ended (sign in again), or the read failed (try again, or the old app)
+function noCargo(e) { const liga = 'style="color: #0a6f7c; font-weight: 650"';
+  if (e.sesion) fuera('Tu sesión terminó', `<span>Vuelve a entrar para ver las reservaciones.</span><span><a href="./" data-entrar ${liga}>Volver a entrar</a></span>`);
+  else fuera('No se pudieron cargar las reservaciones', `<span>Revisa la conexión y vuelve a intentar.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar ${liga}>Reintentar</a> · <a href="${ANTES}" ${liga}>Abrir la versión anterior</a></span>`); }
+const masDias = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+
 // ---- the Reservas day page ----
 const FECHA = /^\d{4}-\d\d-\d\d$/;
 const rutaDia = (c = {}) => { const e = { ...estado, ...c };
@@ -55,18 +68,10 @@ async function dia(resto, calla) {
   for (let i = 0; i < resto.length; i++) { const x = resto[i]; if (FECHA.test(x)) fecha = x; else if (x === 'mesas') vista = 'mesas'; else if (x === 'r') sel = resto[++i] || null; else if (x === 'resumen') hoja = 'resumen'; }
   const pedido = location.hash; if (!app.firstChild) fuera('Pulso', '<span>Cargando las reservaciones…</span>');
   let r, partes;
-  try { [r, ...partes] = await Promise.all([semana(fecha), import('./dia.js'), import('./adaptar.js')]); }
-  catch (e) {
-    if (location.hash !== pedido) return;
-    // The page's own two-minute read failed with the day on screen: keep the day, from the last answer and at the time it
-    // is now, so "leído hace" says how old it is. A person who asked for a page is told it did not load.
-    const antes = calla && !e.sesion && estado.tipo === 'dia' ? semanas.get(fecha || '') : null;
-    if (antes) { try { r = antes.r; partes = await Promise.all([import('./dia.js'), import('./adaptar.js')]); } catch { return; } }
-    else { const liga = 'style="color: #0a6f7c; font-weight: 650"';
-      if (e.sesion) fuera('Tu sesión terminó', `<span>Vuelve a entrar para ver las reservaciones.</span><span><a href="./" data-entrar ${liga}>Volver a entrar</a></span>`);
-      else fuera('No se pudieron cargar las reservaciones', `<span>Revisa la conexión y vuelve a intentar.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar ${liga}>Reintentar</a> · <a href="${ANTES}" ${liga}>Abrir la versión anterior</a></span>`);
-      return; }
-  }
+  // The page's own two-minute read failing with the day on screen keeps the day: the last answer, at the time it is now,
+  // so "leído hace" says how old it is (semana(…, calla)). A person who asked for a page is told it did not load.
+  try { [r, ...partes] = await Promise.all([semana(fecha, calla && estado.tipo === 'dia'), import('./dia.js'), import('./adaptar.js')]); }
+  catch (e) { if (location.hash === pedido) noCargo(e); return; }
   if (location.hash !== pedido) return;                          // another page was asked for while this one loaded
   const [{ construir }, { adaptar }] = partes;
   try {
@@ -83,6 +88,26 @@ async function dia(resto, calla) {
 }
 
 /** Paints what the address asks for. `calla`: the page reading again by itself, not a person asking. */
+// ---- the Semana page: the week that holds the date and the one after it ----
+async function dosSemanas(resto, calla) {
+  const fecha = resto.find((x) => FECHA.test(x)) || null, pedido = location.hash, quieto = calla && estado.tipo === 'semana'; if (!app.firstChild) fuera('Pulso', '<span>Cargando la semana…</span>');
+  let a, b, actual, partes;
+  try { [a, ...partes] = await Promise.all([semana(fecha, quieto), import('./dia.js'), import('./adaptar.js')]);
+    // what waits on other days is said from today, so the week that has today is read too when the page shows others
+    [b, actual] = await Promise.all([semana(a.siguiente, quieto), a.desde <= a.hoy && a.hoy <= a.hasta ? a : semana(null, quieto)]); }
+  catch (e) { if (location.hash === pedido) noCargo(e); return; }
+  if (location.hash !== pedido) return;
+  const [{ construir }, { adaptar, adaptarSemanas }] = partes;
+  try {
+    const p = construir({ ...adaptar(actual, { fecha: actual.hoy, ahora: Date.now() }), ...adaptarSemanas([a, b], actual) }), marco = tel.matches ? 'Hibrido-tel-semana' : 'Hibrido-reservas-semana';
+    estado = { tipo: 'semana', a, b, actual, hoy: actual.hoy };
+    poner('reservas', marco.replace('Hibrido-', ''), p.vistas[marco], `semana ${a.desde} ${marco}`);
+  } catch (e) {
+    console.error('Pulso: la semana no se pudo pintar', e);
+    fuera('Esta página no se pudo mostrar', `<span>Las reservaciones de esa semana están en la versión anterior.</span><span><a href="${ANTES}#r/${a.desde}" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
+  }
+}
+
 async function pintar(calla) {
   const h = decodeURIComponent(location.hash);
   if (/^#(r|v|c|e)(\/|$)/.test(h)) { location.replace(`${ANTES}${location.hash}`); return; }
@@ -96,7 +121,7 @@ async function pintar(calla) {
   }
   const partes = h.replace(/^#\/?/, '').split('/').filter(Boolean), sec = partes[0] || 'reservas';
   if (sec !== 'reservas') { if (SECCION_ANTES[sec]) location.replace(`${ANTES}#${SECCION_ANTES[sec]}`); else location.replace('#/reservas'); return; }
-  return dia(partes.slice(1), calla === true);
+  return partes[1] === 'semana' ? dosSemanas(partes.slice(2), calla === true) : dia(partes.slice(1), calla === true);
 }
 
 // ---- what a tap does ----
@@ -110,8 +135,8 @@ const reservaEnFicha = () => { const id = estado.sel || (app.querySelector('[dat
 // The phone as today's app reads it (telDe, public/app.js): ten digits with no country code are a Mexican number.
 const telDe = (h) => { const d = String((h && h.telefono) || '').replace(/\D/g, ''); if (d.length < 8) return null; return { tel: String(h.telefono).trim().startsWith('+') ? `+${d}` : d, wa: d.length === 10 ? `52${d}` : d }; };
 // The message today's app writes (mensajeConfirmar, public/app.js): Spanish for Mexican numbers, English for the rest.
-function mensaje(x, confirmar) {
-  const t = telDe(x.huesped), es = t.wa.startsWith('52'), [y, m, d] = estado.fecha.split('-').map(Number), w = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+function mensaje(x, confirmar, fecha = estado.fecha) {
+  const t = telDe(x.huesped), es = t.wa.startsWith('52'), [y, m, d] = fecha.split('-').map(Number), w = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
   const primero = String((x.huesped && x.huesped.nombre) || '').split(' ')[0], n = x.personas || 0, hora = x.hora || '';
   if (!confirmar) return es ? `Hola${primero ? ` ${primero}` : ''}, le escribimos de Bodega Dos Búhos sobre su reservación${hora ? ` de las ${hora}` : ''}.` : `Hi${primero ? ` ${primero}` : ''}, this is Bodega Dos Búhos about your reservation${hora ? ` at ${hora}` : ''}.`;
   return es ? `Hola${primero ? ` ${primero}` : ''}, le escribimos de Bodega Dos Búhos para confirmar su reservación del ${DIAS[w]} ${d} de ${MESES[m - 1]} a las ${hora}${n ? ` para ${n} ${n === 1 ? 'persona' : 'personas'}` : ''}. ¿Nos confirma su asistencia? ¡Gracias!`
@@ -130,24 +155,41 @@ app.addEventListener('click', (e) => {
   if (estado.tipo === 'prueba') return;                         // a frame opened to be compared is left as drawn
   if (e.target.closest('[data-reintentar]')) { e.preventDefault(); semanas.clear(); pintar(); return; }
   if (e.target.closest('[data-entrar]')) { e.preventDefault(); location.reload(); return; }   // the Hub answers with its sign-in page
-  const a = e.target.closest('a[href^="#"], button'), fila = e.target.closest('[data-id]');
-  if ((!a && !fila) || estado.tipo !== 'dia') return;
+  const a = e.target.closest('a[href^="#"], button'), fila = e.target.closest('[data-id]'), enDia = estado.tipo === 'dia';
+  if ((!a && !fila) || (!enDia && estado.tipo !== 'semana')) return;
   if (a && a.localName === 'a') e.preventDefault();             // the frames' own addresses (#todas, #ficha) are not routes
   const href = a && a.localName === 'a' ? a.getAttribute('href') : '', nav = a && a.closest('nav'), deNav = nav ? nav.getAttribute('aria-label') : '';
   const texto = a ? a.textContent.replace(/\s+/g, ' ').trim().replace(/\s*\d+$/, '') : '', rotulo = (a && a.getAttribute('aria-label')) || '';
+  const hoy = enDia ? estado.r.hoy : estado.hoy, enPantalla = enDia ? estado.fecha : hoy;
   // the other sections are not connected yet: they open in the app before the redesign, with their real data
   if (deNav === 'Secciones') { const s = href.slice(1); if (s === 'reservas') ir('#/reservas'); else if (SECCION_ANTES[s]) location.href = `${ANTES}#${SECCION_ANTES[s]}`; return; }
-  // Día, Semana, Meses: tabs on the computer, the segmented control at the top on the phone. Semana and Meses are not connected yet.
-  if (a && ['Día', 'Semana', 'Meses'].includes(texto) && (deNav === 'Vistas' || /(^|[\s-])seg-mb(\s|$)/.test(a.className))) { if (texto === 'Día') ir('#/reservas'); else location.href = `${ANTES}#r/${estado.fecha}`; return; }
+  // Día, Semana, Meses: tabs on the computer, the segmented control at the top on the phone. Meses is not connected yet.
+  if (a && ['Día', 'Semana', 'Meses'].includes(texto) && (deNav === 'Vistas' || /(^|[\s-])seg-mb(\s|$)/.test(a.className))) {
+    if (texto === 'Día') ir('#/reservas'); else if (texto === 'Semana') ir(`#/reservas/semana${enPantalla === hoy ? '' : `/${enPantalla}`}`); else location.href = `${ANTES}#r/${enPantalla}`; return; }
+  if (a && a.localName === 'button' && rotulo === 'Actualizar') { semanas.clear(); pintar(); return; }
+  if (a && a.localName === 'button' && texto === 'Nueva reservación') { abrir(ligaGuestCenter(enPantalla)); return; }
+  // Por resolver is not connected yet either: today's list of it is on the day page of the app before the redesign
+  if (href === '#porresolver') { location.href = `${ANTES}#r/${enPantalla}`; return; }
+  if (!enDia) {                                                 // ---- the Semana page ----
+    if (a && a.localName === 'button') {
+      if (rotulo === 'Dos semanas antes' || rotulo === 'Dos semanas después') { ir(`#/reservas/semana/${masDias(estado.a.desde, rotulo.endsWith('antes') ? -14 : 14)}`); return; }
+      if (texto === 'Esta semana') { ir('#/reservas/semana'); return; }
+      const f = a.dataset.fecha, id = a.dataset.id;
+      if (f && id) {                                            // a booking waiting on another day: write to its guest, or open that day in OpenTable
+        const d = [...estado.actual.dias, ...estado.a.dias, ...estado.b.dias].find((x) => x.fecha === f), x = d && d.reservas.find((r) => String(r.id) === id), t = x && telDe(x.huesped);
+        abrir(texto === 'Confirmar' && t ? `https://wa.me/${t.wa}?text=${encodeURIComponent(mensaje(x, true, f))}` : ligaGuestCenter(f)); return; }
+      if (f) { ir(`#/reservas/${f}`); return; }                 // the bookings of past days still open: the first of those days
+    }
+    const d = e.target.closest('a[data-fecha]'); if (d) ir(`#/reservas/${d.dataset.fecha}`);      // a day's row opens that day
+    return;
+  }
   if (a && a.localName === 'button') {
     const dias = [...app.querySelectorAll('button.dia, button.m-dia')], i = dias.indexOf(a);
     if (i >= 0) { ir(rutaDia({ fecha: estado.datos.SEMANA[i].fecha, sel: null, hoja: null })); return; }
     if (rotulo === 'Semana anterior' || rotulo === 'Semana siguiente') { ir(`#/reservas/${rotulo === 'Semana anterior' ? estado.r.anterior : estado.r.siguiente}`); return; }
     if (rotulo === 'Elegir otra fecha') { elegirFecha(); return; }
-    if (rotulo === 'Actualizar') { semanas.clear(); pintar(); return; }
     if (rotulo === 'Cerrar' || rotulo === 'Volver a hoy') { ir(rutaDia({ sel: null, hoja: null })); return; }
     if ((texto === 'Lista' || texto === 'Mesas') && !tel.matches) { ir(rutaDia({ vista: texto === 'Mesas' ? 'mesas' : 'lista' })); return; }
-    if (texto === 'Nueva reservación') { abrir(ligaGuestCenter(estado.fecha)); return; }
     const x = ['Confirmar por WhatsApp', 'WhatsApp', 'Llamar', 'Correo'].includes(texto) ? reservaEnFicha() : null, t = x && telDe(x.huesped);
     if (x && texto === 'Llamar' && t) { location.href = `tel:${t.tel}`; return; }
     if (x && texto.endsWith('WhatsApp') && t) { abrir(`https://wa.me/${t.wa}?text=${encodeURIComponent(mensaje(x, texto.startsWith('Confirmar')))}`); return; }
@@ -155,14 +197,13 @@ app.addEventListener('click', (e) => {
       if (enCompu()) abrir(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(para)}&su=${encodeURIComponent(asunto)}`); else location.href = `mailto:${para}?subject=${encodeURIComponent(asunto)}`; return; }
   }
   if (href === '#opentable') { abrir(ligaGuestCenter(estado.fecha)); return; }
-  // Por resolver is not connected yet either: today's list of it is on the day page of the app before the redesign
-  if (href === '#porresolver') { location.href = `${ANTES}#r/${estado.fecha}`; return; }
   if (href === '#resumen' && tel.matches) { guardado.set(ultima, scrollY); ir(rutaDia({ sel: null, hoja: 'resumen' })); return; }
   if (fila && fila.dataset.id) { if (tel.matches) guardado.set(ultima, scrollY); ir(rutaDia({ sel: fila.dataset.id, hoja: null })); }
 });
 
 addEventListener('hashchange', () => pintar()); tel.addEventListener('change', () => pintar());
-// the day page reads the reservations again every two minutes while it is in view, as they change during service
-setInterval(() => { if (estado.tipo === 'dia' && document.visibilityState === 'visible') pintar(true); }, 120_000);
-document.addEventListener('visibilitychange', () => { if (estado.tipo === 'dia' && document.visibilityState === 'visible') pintar(true); });
+// a page of reservations reads them again every two minutes while it is in view, as they change during service
+const viva = () => (estado.tipo === 'dia' || estado.tipo === 'semana') && document.visibilityState === 'visible';
+setInterval(() => { if (viva()) pintar(true); }, 120_000);
+document.addEventListener('visibilitychange', () => { if (viva()) pintar(true); });
 pintar();

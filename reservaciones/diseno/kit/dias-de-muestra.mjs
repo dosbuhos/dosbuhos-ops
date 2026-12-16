@@ -17,7 +17,7 @@ const MIERCOLES = [
   ['16:00', 2, 'Iván', 'Castañeda', 'M4', 'web', ['created', 'created'], { id: '2110452640', creada: '2026-12-13 16:48', tel: '+52 415 555 0177', correo: 'ivan.castaneda@example.com' }, {}],
   ['13:00', 4, 'Beatriz', 'Luna', 'M1', 'web', ['cancelled', 'cancelled'], { id: '2110433159', creada: '2026-12-09 11:00', tel: '+52 415 555 0112', correo: 'beatriz.luna@example.com' }, {}],
 ];
-const comun = { MESAS, VINIERON: null, CERRADO: false, WALKINS: [], SELECCION: null, SELECCION_TEL: null };
+const comun = { YO: 'Eric', MENSAJES: 3, MESAS, VINIERON: null, CERRADO: false, WALKINS: [], SELECCION: null, SELECCION_TEL: null };
 
 /** Tuesday 15 December, 16:20: no service today, so the page opens on Wednesday, the next day with service. */
 export const DIA_CERRADO = { ...comun, DIA: '2026-12-16', HOY: '2026-12-15', CERRADO: true, AHORA: '16:20', LEIDO: 4, NORMAL: MIE,

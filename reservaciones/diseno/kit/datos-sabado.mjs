@@ -53,8 +53,41 @@ export const SEMANA = [
   { fecha: '2026-12-19', walk: 0, sinRes: 30, normal: 78, muestras: 6 },
   { fecha: '2026-12-20', res: 11, walk: 0, sinRes: 53, normal: 70 },
 ];
+// The Semana page: the two weeks on screen, a row per day with service. clima: [the kit's icon, the day's high, the sky
+// in a word]. A day already served: res and walk, who came with and without a booking (sinConteo when Parrot has no
+// count of that day: res is then the people booked). Today: res and walk so far, falta (booked and still to come), sinRes
+// (the walk-ins the day still brings). A day ahead: falta and sinRes. normal: a usual day of that weekday. What the row
+// flags: sinConf (bookings not confirmed; today and tomorrow only), grupos (the sizes of the groups with no phone, on
+// later days), noLlegaron (on a day served), grandes (tables of 6 or more, from today on).
+export const SEMANAS = [
+  [
+    { fecha: '2026-12-16', clima: ['sol', 22, 'despejado'], res: 21, walk: 19, normal: 34, noLlegaron: 1 },
+    { fecha: '2026-12-17', clima: ['nube', 21, 'nublado'], res: 11, walk: 15, normal: 29 },
+    { fecha: '2026-12-18', clima: ['sol', 23, 'despejado'], res: 17, walk: 22, normal: 36, noLlegaron: 1 },
+    { fecha: '2026-12-19', clima: ['sol', 24, 'despejado'], res: 18, walk: 24, falta: 43, sinRes: 6, normal: 78, sinConf: 5, grandes: 3 },
+    { fecha: '2026-12-20', clima: ['solnube', 22, 'algo nublado'], falta: 11, sinRes: 53, normal: 70, sinConf: 2 },
+  ],
+  [
+    { fecha: '2026-12-23', clima: ['sol', 23, 'despejado'], falta: 8, sinRes: 19, normal: 34 },
+    { fecha: '2026-12-24', clima: ['solnube', 22, 'algo nublado'], falta: 14, sinRes: 16, normal: 29 },
+    { fecha: '2026-12-25', clima: ['sol', 22, 'despejado'], falta: 22, sinRes: 21, normal: 36, grupos: [10] },
+    { fecha: '2026-12-26', clima: ['sol', 23, 'despejado'], falta: 34, sinRes: 30, normal: 78, grandes: 2 },
+    { fecha: '2026-12-27', clima: ['nube', 20, 'nublado'], falta: 9, sinRes: 52, normal: 70 },
+  ],
+];
+// What waits on other days than today: tomorrow's bookings still not confirmed (tel: there is a phone to write to), the
+// groups further ahead with no phone, and the bookings of days already served that are still open in OpenTable (fecha:
+// the first such day).
+export const PENDIENTES = {
+  manana: { fecha: '2026-12-20', filas: [{ id: '2110480011', nombre: 'Lucía Ferrer', hora: '13:00', personas: 3, mesa: 'M2', tel: true }, { id: '2110480012', nombre: 'Jorge Salas', hora: '14:30', personas: 2, mesa: 'ARC2', tel: true }] },
+  grupos: [{ id: '2110480021', fecha: '2026-12-25', nombre: 'Grupo Ficticio', personas: 10 }, { id: '2110480022', fecha: '2026-12-30', nombre: 'Empresa Inventada', personas: 8 }, { id: '2110480023', fecha: '2027-01-06', nombre: 'Huésped sin nombre', personas: 19 }],
+  abiertas: { n: 14, fecha: '2026-12-16' },
+};
 // People arriving in each half hour from 10:00 to 19:00 on a usual day of this weekday (the chart's grey silhouette).
 export const NORMAL = [1, 2, 3, 4, 6, 7, 9, 10, 9, 8, 7, 5, 3, 2, 1, 1, 0, 0];
+// Who is signed in (the bar shows the initial) and how many conversations wait for an answer (the number on Mensajes;
+// nothing when the app does not know).
+export const YO = 'Eric', MENSAJES = 3;
 // Minutes since the reservations were last read from OpenTable.
 export const LEIDO = 2;
 // Only for loading the sample into a local database (sql-sabado.mjs): each experience's id and price in cents.

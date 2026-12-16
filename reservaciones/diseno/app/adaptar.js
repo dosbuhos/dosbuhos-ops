@@ -20,7 +20,7 @@ export const telefono = (t) => { const s = String(t || '').trim(), d = s.replace
   return !s.startsWith('+') && d.length === 10 ? g(d) : s; };
 
 // Open-Meteo's weather codes (WMO), up to each number: the sky in a word and the page's icon for it.
-const CIELO = [[0, 'despejado', 'sol'], [1, 'casi despejado', 'sol'], [2, 'medio nublado', 'solnube'], [3, 'nublado', 'nube'], [48, 'niebla', 'nube'], [57, 'llovizna', 'nube'], [67, 'lluvia', 'nube'], [77, 'nieve', 'nube'], [82, 'lluvia', 'nube'], [86, 'nieve', 'nube'], [99, 'tormenta', 'nube']];
+const CIELO = [[0, 'despejado', 'sol'], [1, 'casi despejado', 'sol'], [2, 'algo nublado', 'solnube'], [3, 'nublado', 'nube'], [48, 'niebla', 'nube'], [57, 'llovizna', 'nube'], [67, 'lluvia', 'nube'], [77, 'nieve', 'nube'], [82, 'lluvia', 'nube'], [86, 'nieve', 'nube'], [99, 'tormenta', 'nube']];
 const cielo = (codigo) => CIELO.find(([hasta]) => codigo <= hasta) || CIELO[3];
 
 // Until the answer lists every table (gap E): the tables of the day's own parties, in the floor's usual order.
@@ -65,5 +65,49 @@ export function adaptar(r, { fecha: pedida = r.hoy, ahora = Date.now(), seleccio
     normal: d.normal && d.normal.total, sinRes: d.fecha >= hoy && d.pronostico ? d.pronostico.sinReservar : undefined, muestras: d.fecha >= hoy && d.pronostico ? d.pronostico.muestras : undefined }));
   for (const d of SEMANA) if (d.walk === undefined) d.walk = 0;
   return { DIA: fecha, HOY: hoy, CERRADO: !!abre && abre.fecha === fecha, VINIERON: v && fecha < hoy ? { total: v.total, conReserva: v.conReserva, sinRest: v.sinRest, sinTours: v.sinTours } : null, AHORA, RESERVAS, WALKINS, MESAS: r.mesas || mesasDelDia(RESERVAS, WALKINS), CLIMA, SEMANA, NORMAL: (dia.normal && dia.normal.medias) || [],
-    LEIDO: r.fresco && r.fresco.reservas ? Math.max(0, Math.round((ahora - r.fresco.reservas) / 60000)) : null, SELECCION: seleccion, ...(seleccionTel ? { SELECCION_TEL: seleccionTel } : {}) };
+    LEIDO: r.fresco && r.fresco.reservas ? Math.max(0, Math.round((ahora - r.fresco.reservas) / 60000)) : null, SELECCION: seleccion, ...(seleccionTel ? { SELECCION_TEL: seleccionTel } : {}),
+    // who is signed in, for the bar's initial. The number on Mensajes waits for that section to be connected: the answer
+    // does not carry it, so none is shown.
+    YO: (r.yo && String(r.yo.nombre || '').trim()) || undefined };
 }
+
+// ---- the Semana page ----
+const masDias = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+const vivasDe = (d) => (d.reservas || []).filter((x) => x.estado !== 'cancelled' && x.estado !== 'no_show');
+const gente = (xs) => xs.reduce((a, x) => a + (x.personas || 0), 0);
+// here already, or served: what the day page counts as arrived
+const llegoYa = (x) => x.estado === 'completed' || x.llego != null || x.sentado != null;
+// a number that can be written to (today's rule, telDe in public/app.js: eight digits or more)
+const conTel = (h) => !!h && String(h.telefono || '').replace(/\D/g, '').length >= 8;
+const porConfirmar = (d) => vivasDe(d).filter((x) => x.estado === 'created' && !llegoYa(x));
+const nombreDe = (x) => { const h = x.huesped, n = h ? String(h.nombre || '').trim() : ''; return n || (h ? 'Huésped sin nombre' : 'nombre sin dato'); };
+const GRUPO = 6;                                                 // a party the kitchen plans for, as in src/manifiesto.js
+
+/**
+ * The Semana page's input (kit/datos-sabado.mjs, SEMANAS and PENDIENTES). semanas: the answers of /api/semana for the
+ * weeks on screen, in order. actual: the answer for the week that has today in it (one of them, or another when the
+ * page shows other weeks): what waits on other days is always said from today.
+ */
+export function adaptarSemanas(semanas, actual = semanas[0]) {
+  const hoy = actual.hoy, manana = masDias(hoy, 1), conServicio = (x) => x.abierto || (x.reservas || []).length > 0;
+  const unDia = (d) => { const c = d.clima, v = vivasDe(d), [, palabra, icono] = cielo((c && c.codigo) ?? 3);
+    const base = { fecha: d.fecha, clima: c && c.max != null ? [icono, Math.round(c.max), palabra] : undefined, normal: d.normal && d.normal.total > 0 ? d.normal.total : undefined };
+    if (d.fecha < hoy) { const p = d.vinieron;                  // a day already served: who came, by Parrot's count when there is one
+      return limpio({ ...base, ...(p ? { res: p.conReserva, walk: p.sinRest + p.sinTours } : { res: d.totales.personas, walk: (d.sinReservar && d.sinReservar.personas) || 0, sinConteo: true }), noLlegaron: d.totales.noLlegaron || undefined }); }
+    const usual = d.pronostico && d.pronostico.sinReservar != null ? d.pronostico.sinReservar : 0, pend = porConfirmar(d);
+    const grupos = pend.filter((x) => (x.personas || 0) >= GRUPO && x.huesped && !conTel(x.huesped)).map((x) => x.personas);
+    // red on the row: today and tomorrow, the bookings still to confirm; further ahead, the groups nobody can call
+    const avisa = { sinConf: d.fecha <= manana && pend.length ? pend.length : undefined, grupos: d.fecha > manana && grupos.length ? grupos : undefined, grandes: v.filter((x) => (x.personas || 0) >= GRUPO).length || undefined };
+    if (d.fecha === hoy) { const walk = (d.sinReservar && d.sinReservar.personas) || 0;
+      return limpio({ ...base, res: gente(v.filter(llegoYa)), walk, falta: gente(v.filter((x) => !llegoYa(x))), sinRes: Math.max(0, usual - walk), ...avisa }); }
+    return limpio({ ...base, falta: gente(v), sinRes: usual, ...avisa }); };
+  const SEMANAS = semanas.map((r) => (r.dias || []).filter(conServicio).map(unDia));
+  // what waits on other days, from the week that has today
+  const dias = actual.dias || [], dm = dias.find((d) => d.fecha === manana) || semanas.flatMap((r) => r.dias || []).find((d) => d.fecha === manana);
+  const filas = dm ? porConfirmar(dm).map((x) => limpio({ id: x.id, nombre: nombreDe(x), hora: x.hora, personas: x.personas || 0, mesa: x.mesa, tel: conTel(x.huesped) || undefined })) : [];
+  const deLaSemana = dias.filter((d) => d.fecha > manana).flatMap((d) => porConfirmar(d).filter((x) => (x.personas || 0) >= GRUPO && x.huesped && !conTel(x.huesped)).map((x) => ({ id: x.id, fecha: d.fecha, nombre: nombreDe(x), personas: x.personas || 0 })));
+  const grupos = [...deLaSemana, ...(actual.sinTelefono || []).map((g) => ({ id: g.id, fecha: g.fecha, nombre: g.nombre || 'Huésped sin nombre', personas: g.personas || 0 }))];
+  const sinCerrar = dias.filter((d) => d.fecha < hoy).flatMap((d) => (d.reservas || []).filter((x) => !['completed', 'cancelled', 'no_show'].includes(x.estado)).map(() => d.fecha));
+  return { SEMANAS, PENDIENTES: limpio({ manana: filas.length ? { fecha: manana, filas } : undefined, grupos: grupos.length ? grupos : undefined, abiertas: sinCerrar.length ? { n: sinCerrar.length, fecha: sinCerrar[0] } : undefined }) };
+}
+

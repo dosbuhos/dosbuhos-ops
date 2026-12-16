@@ -67,3 +67,21 @@ test('days already served: everyone who came, split into booked, restaurant walk
   assert.equal(dia('2026-12-09').personas, 4);
   assert.equal(dia('2026-12-09').vinieron, undefined);
 });
+
+test('a usual day of each weekday: the average of who came on the counted days of the last three months', async () => {
+  const { normales } = await import('../src/pronostico.js');
+  const { diaSemana } = await import('../src/fechas.js');
+  const G = growth();
+  // three Saturdays with Parrot's count, one of them with booked guests seated; a Saturday too old to count; a Sunday
+  cuenta(G.db, { fecha: '2026-11-21', comensales: 60 });
+  cuenta(G.db, { fecha: '2026-11-28', comensales: 80 });
+  reserva(G.db, { fecha: '2026-11-28', personas: 10, estado: 'completed', mesa: 'M2' });   // among the 80 at tables
+  cuenta(G.db, { fecha: '2026-12-05', comensales: 71 });
+  cuenta(G.db, { fecha: '2026-08-01', comensales: 500 });
+  cuenta(G.db, { fecha: '2026-12-06', comensales: 40 });
+  const n = await normales(G.d1, '2026-12-09');
+  assert.deepEqual(n.get(diaSemana('2026-12-12')), { total: Math.round((60 + 80 + 71) / 3), muestras: 3 });
+  assert.deepEqual(n.get(diaSemana('2026-12-13')), { total: 40, muestras: 1 });
+  assert.equal(n.get(diaSemana('2026-12-09')), undefined);                               // no Wednesday was counted
+});
+

@@ -2,9 +2,9 @@
 // Same bookings as v1 (src/datos.mjs). Nobody here is real.
 import { reservas as R, vivas as V0, walkins, bins, hoy, semana, filasMesas, AHORA } from '../src/datos.mjs';
 export { walkins, bins, hoy, semana, filasMesas, AHORA };
-import { SELECCION, SELECCION_TEL, MESAS, DIA } from '../datos-sabado.mjs';
+import { SELECCION, SELECCION_TEL, MESAS, DIA, HOY as HOY0, SEMANAS, PENDIENTES } from '../datos-sabado.mjs';
 import { pideDe } from '../src/datos.mjs';
-import { fecha, hoy as HOY, diasAntes, hm, dura, punto, MODO, SEM, SEM_C, MES, MES_C } from '../src/dia.mjs';
+import { fecha, hoy as HOY, diasAntes, hm, dura, punto, cuantos, masDias, FESTIVOS, MODO, SEM, SEM_C, MES, MES_C } from '../src/dia.mjs';
 
 // What only the card shows, said from the booking's own data: when and how it was booked and how long before, the last
 // visits, the prepaid experience, when it was confirmed. (Until 15 Dec 2026 this was typed guest by guest.)
@@ -103,29 +103,35 @@ export const ocupadas = (() => { const vistos = new Set(), out = [];
   return out.sort((x, y) => x.falta - y.falta); })();
 
 // The days around today (Wednesday to Sunday; closed Monday and Tuesday). Past days are what happened; from today on,
-// booked people plus the usual walk-ins of that weekday (an estimate).
-export const semanas = [
-  { k: 'esta', titulo: 'Esta semana', rango: 'del 16 al 20 de diciembre', dias: [
-    { d: 'Miércoles', n: 16, clima: ['sol', 22, 'despejado'], res: 21, walk: 19, normal: 34, nota: 'Una reservación no llegó' },
-    { d: 'Jueves', n: 17, clima: ['nube', 21, 'nublado'], res: 11, walk: 15, normal: 29 },
-    { d: 'Viernes', n: 18, clima: ['sol', 23, 'despejado'], res: 17, walk: 22, normal: 36, nota: 'Una reservación no llegó' },
-    { d: 'Sábado', n: 19, clima: ['sol', 24, 'despejado'], hoy: true, res: 18, walk: 24, falta: 43, sinRes: 6, normal: 78, mal: '5 sin confirmar', nota: '3 mesas de 6 o más' },
-    { d: 'Domingo', n: 20, clima: ['solnube', 22, 'algo nublado'], falta: 11, sinRes: 53, normal: 70, mal: '2 sin confirmar' },
-  ] },
-  { k: 'viene', titulo: 'La semana que viene', rango: 'del 23 al 27 de diciembre', dias: [
-    { d: 'Miércoles', n: 23, clima: ['sol', 23, 'despejado'], falta: 8, sinRes: 19, normal: 34 },
-    { d: 'Jueves', n: 24, clima: ['solnube', 22, 'algo nublado'], falta: 14, sinRes: 16, normal: 29, nota: 'Nochebuena' },
-    { d: 'Viernes', n: 25, clima: ['sol', 22, 'despejado'], falta: 22, sinRes: 21, normal: 36, mal: 'Un grupo de 10 sin teléfono', nota: 'Navidad' },
-    { d: 'Sábado', n: 26, clima: ['sol', 23, 'despejado'], falta: 34, sinRes: 30, normal: 78, nota: '2 mesas de 6 o más' },
-    { d: 'Domingo', n: 27, clima: ['nube', 20, 'nublado'], falta: 9, sinRes: 52, normal: 70 },
-  ] },
-].map((s) => ({ ...s, dias: s.dias.map((x) => ({ ...x, total: (x.res || 0) + (x.walk || 0) + (x.falta || 0) + (x.sinRes || 0), pasado: !x.hoy && x.falta === undefined })) }))
-  .map((s) => ({ ...s, total: s.dias.reduce((a, x) => a + x.total, 0), normal: s.dias.reduce((a, x) => a + x.normal, 0) }));
-// What is waiting on other days: the destination of the "pendientes de otros días" row.
+// booked people plus the usual walk-ins of that weekday (an estimate). The facts come with the day's data (SEMANAS in
+// datos-sabado.mjs); the words are said here, so no week is typed into a template.
+const HOYF = HOY0 || DIA, lunesDe = (f) => masDias(f, -((fecha(f).w + 6) % 7)), Nombre = (w) => SEM[w][0].toUpperCase() + SEM[w].slice(1);
+/** "del 16 al 20 de diciembre", "del 30 de diciembre al 3 de enero". */
+export const rangoDe = (a, b) => { const x = fecha(a), y = fecha(b); return x.m === y.m ? `del ${x.d} al ${y.d} de ${MES[y.m - 1]}` : `del ${x.d} de ${MES[x.m - 1]} al ${y.d} de ${MES[y.m - 1]}`; };
+const unDia = (x) => { const p = fecha(x.fecha), pasado = x.fecha < HOYF, fest = FESTIVOS[x.fecha.slice(5)] || '';
+  const mal = x.sinConf ? `${x.sinConf} sin confirmar` : x.grupos && x.grupos.length ? (x.grupos.length === 1 ? `Un grupo de ${x.grupos[0]} sin teléfono` : `${x.grupos.length} grupos sin teléfono`) : '';
+  const faltaron = x.noLlegaron ? (x.noLlegaron === 1 ? 'Una reservación no llegó' : `${x.noLlegaron} reservaciones no llegaron`) : '';
+  const grandes = x.grandes ? (x.grandes === 1 ? 'Una mesa de 6 o más' : `${x.grandes} mesas de 6 o más`) : '';
+  const nota = pasado ? faltaron || fest : fest || grandes;
+  return { ...x, d: Nombre(p.w), n: p.d, ...(x.fecha === HOYF ? { hoy: true } : {}), pasado, ...(mal ? { mal } : {}), ...(nota ? { nota } : {}), total: (x.res || 0) + (x.walk || 0) + (x.falta || 0) + (x.sinRes || 0) }; };
+export const semanas = (SEMANAS || []).filter((dias) => dias.length).map((dias0) => { const dias = dias0.map(unDia), lun = lunesDe(dias[0].fecha), esta = lunesDe(HOYF);
+  const k = lun === esta ? 'esta' : lun === masDias(esta, 7) ? 'viene' : lun === masDias(esta, -7) ? 'pasada' : 'otra', rango = rangoDe(dias[0].fecha, dias[dias.length - 1].fecha);
+  // a usual week only when every one of its days has a usual day to add up
+  const conNormal = dias.every((x) => x.normal > 0);
+  return { k, titulo: { esta: 'Esta semana', viene: 'La semana que viene', pasada: 'La semana pasada', otra: `Semana ${rango}` }[k], rango, conRango: k !== 'otra', dias,
+    total: dias.reduce((a, x) => a + x.total, 0), normal: conNormal ? dias.reduce((a, x) => a + x.normal, 0) : NaN, conNormal }; });
+// What is waiting on other days: the destination of the "pendientes de otros días" row. A row is [who, what, the button,
+// the booking's number, its date].
+const PD = PENDIENTES || {}, filaDe = (r) => `${r.hora ? `${r.hora}, ` : ''}${cuantos(r.personas, 'persona', 'personas')}${r.mesa ? `, ${r.mesa}` : ''}`;
 export const pendientesDias = [
-  { cuando: 'Mañana, domingo 20', n: 2, que: 'Sin confirmar', filas: [['Lucía Ferrer', '13:00, 3 personas, M2', 'Confirmar'], ['Jorge Salas', '14:30, 2 personas, ARC2', 'Confirmar']] },
-  { cuando: 'Más adelante', n: 3, que: 'Grupos sin teléfono y sin confirmar', filas: [['Grupo Ficticio', 'vie 25 dic, 10 personas', 'Abrir'], ['Empresa Inventada', 'mié 30 dic, 8 personas', 'Abrir'], ['Huésped sin nombre', 'mié 6 ene, 19 personas', 'Abrir']] },
+  ...(PD.manana && PD.manana.filas.length ? [{ k: 'manana', cuando: `Mañana, ${SEM[fecha(PD.manana.fecha).w]} ${fecha(PD.manana.fecha).d}`, n: PD.manana.filas.length, que: 'Sin confirmar',
+    filas: PD.manana.filas.map((r) => [r.nombre, filaDe(r), r.tel ? 'Confirmar' : 'Abrir', r.id, PD.manana.fecha]) }] : []),
+  ...(PD.grupos && PD.grupos.length ? [{ k: 'grupos', cuando: 'Más adelante', n: PD.grupos.length, que: PD.grupos.length === 1 ? 'Grupo sin teléfono y sin confirmar' : 'Grupos sin teléfono y sin confirmar',
+    filas: PD.grupos.map((g) => { const p = fecha(g.fecha); return [g.nombre, `${SEM_C[p.w]} ${p.d} ${MES_C[p.m - 1]}, ${cuantos(g.personas, 'persona', 'personas')}`, 'Abrir', g.id, g.fecha]; }) }] : []),
 ];
+// Bookings of days already served that nobody closed in OpenTable: { n, fecha of the first such day }, or null.
+export const abiertasDias = PD.abiertas && PD.abiertas.n ? PD.abiertas : null;
+export const nPendientesDias = pendientesDias.length + (abiertasDias ? 1 : 0);
 
 // The month (Wednesday to Sunday): what happened until yesterday, what is booked plus the usual walk-ins from today on.
 const NORMAL = [34, 29, 36, 78, 70];

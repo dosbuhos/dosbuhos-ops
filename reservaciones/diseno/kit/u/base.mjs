@@ -3,6 +3,7 @@
 // muted = closed. Kind colours (restaurante, visita guiada, degustación, picnic) are the live app's and never a status.
 // Magnitudes are drawn in one warm ink ramp. Static markup only; charts are computed at build time.
 import { IC as IC0, esc, num, pesos } from '../src/kit.mjs';
+import { mensajesN, yoEn } from '../src/dia.mjs';
 export { esc, num, pesos };
 
 export const TEMA = {
@@ -153,8 +154,8 @@ export const cssCromo = (T) => `
 export function barraPc(T, actual, { fresco = 'OpenTable, hace 2 min' } = {}) {
   return `<header class="bar"><div class="d-bar-in">
   <div class="marca">${IC.pulso(20, T.papel)}<span class="marca-n">Pulso</span></div>
-  <nav class="d-nav" aria-label="Secciones">${SEC.map(([k, t]) => `<a class="d-nav-a${k === actual ? ' d-nav-on' : ''}" href="#${k}"${k === actual ? ' aria-current="page"' : ''}>${t}${k === 'mensajes' ? '<span class="d-nav-n">3</span>' : ''}</a>`).join('')}</nav>
-  <div class="d-der"><div class="d-busca" role="search">${IC.lupa(17)}<span>Buscar huésped, teléfono o mesa</span></div><span class="d-sync"><span class="d-punto"></span>${fresco}</span><span class="d-yo" role="img" aria-label="Eric">E</span></div>
+  <nav class="d-nav" aria-label="Secciones">${SEC.map(([k, t]) => `<a class="d-nav-a${k === actual ? ' d-nav-on' : ''}" href="#${k}"${k === actual ? ' aria-current="page"' : ''}>${t}${k === 'mensajes' ? mensajesN('d-nav-n') : ''}</a>`).join('')}</nav>
+  <div class="d-der"><div class="d-busca" role="search">${IC.lupa(17)}<span>Buscar huésped, teléfono o mesa</span></div><span class="d-sync"><span class="d-punto"></span>${fresco}</span>${yoEn('d-yo')}</div>
 </div></header>`;
 }
 export const subPc = (vistas, actual, derecha = '') => `<div class="d-sub"><nav class="d-sub-n" aria-label="Vistas">${vistas.map((v) => `<a class="d-sub-a${v === actual ? ' d-sub-on' : ''}" href="#${esc(v)}"${v === actual ? ' aria-current="page"' : ''}>${v}</a>`).join('')}</nav><div class="d-sub-d">${derecha}</div></div>`;
@@ -162,7 +163,7 @@ export const subPc = (vistas, actual, derecha = '') => `<div class="d-sub"><nav 
 export function barraTel(T, opciones, actual, aria) {
   return `<header class="bar p-bar"><div class="marca">${IC.pulso(17, T.papel)}<span class="marca-n" style="font-size: 21px">Pulso</span></div><div class="seg-m" role="group" aria-label="${aria}">${opciones.map((o) => `<button class="seg-mb${o === actual ? ' seg-mon' : ''}" type="button"${o === actual ? ' aria-pressed="true"' : ''}>${o}</button>`).join('')}</div></header>`;
 }
-export const navTel = (actual) => `<nav class="p-nav" aria-label="Secciones">${SEC.map(([k, t, i]) => `<a class="p-nav-a${k === actual ? ' p-nav-on' : ''}" href="#${k}"${k === actual ? ' aria-current="page"' : ''}>${IC[i](22)}<span>${t}</span>${k === 'mensajes' ? '<span class="p-nav-n">3</span>' : ''}</a>`).join('')}</nav>`;
+export const navTel = (actual) => `<nav class="p-nav" aria-label="Secciones">${SEC.map(([k, t, i]) => `<a class="p-nav-a${k === actual ? ' p-nav-on' : ''}" href="#${k}"${k === actual ? ' aria-current="page"' : ''}>${IC[i](22)}<span>${t}</span>${k === 'mensajes' ? mensajesN('p-nav-n') : ''}</a>`).join('')}</nav>`;
 
 // ---------- The pulse: people arriving per half hour ----------
 const r1 = (n) => Math.round(n * 10) / 10;

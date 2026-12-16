@@ -1,7 +1,7 @@
 // What a day page says that depends on the day itself: its date, the clock, the weather, how fresh the data is.
 // Built from the day's input (datos-sabado.mjs in the kit; in the app, what its adapter makes of /api/semana), so no
 // template types them.
-import { DIA, AHORA as RELOJ, CLIMA, LEIDO, HOY } from '../datos-sabado.mjs';
+import { DIA, AHORA as RELOJ, CLIMA, LEIDO, HOY, YO, MENSAJES } from '../datos-sabado.mjs';
 
 /** The day on screen against today: 'hoy', 'pasado' (already served) or 'adelante'. */
 export const MODO = !HOY || HOY === DIA ? 'hoy' : DIA < HOY ? 'pasado' : 'adelante';
@@ -10,6 +10,10 @@ export const SEM = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viern
 export const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 export const SEM_C = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], MES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 /** A date as its parts, with the weekday (0 = Sunday), read without a time zone. */
+// The dates people call by name (month-day): what a day's row says when nothing else is worth saying.
+export const FESTIVOS = { '01-01': 'Año Nuevo', '01-06': 'Día de Reyes', '02-14': 'San Valentín', '05-10': 'Día de las Madres', '09-15': 'Noche del Grito', '09-16': 'Día de la Independencia', '11-01': 'Día de Muertos', '11-02': 'Día de Muertos', '12-12': 'Día de la Virgen', '12-24': 'Nochebuena', '12-25': 'Navidad', '12-31': 'Fin de año' };
+/** The date n days after f, both as YYYY-MM-DD. */
+export const masDias = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 export const fecha = (f) => { const [y, m, d] = f.split('-').map(Number); return { y, m, d, w: new Date(Date.UTC(y, m - 1, d)).getUTCDay() }; };
 export const hoy = fecha(DIA);
 /** Whole days from a date to the day on screen. */
@@ -37,5 +41,10 @@ export const reloj = RELOJ;
 /** "24° y despejado. Atardece a las 18:02." and the name of its icon in both icon sets (sol, nube, solnube). */
 export const climaTxt = CLIMA ? `${CLIMA.grados}° y ${CLIMA.cielo}.${CLIMA.atardece ? ` Atardece a las ${CLIMA.atardece}.` : ''}` : '';
 export const climaIc = (CLIMA && CLIMA.icono) || 'nube';
+// The bar's two pieces that are not the page's: the number on Mensajes (conversations waiting; nothing when the app does
+// not know it) and the initial of who is signed in (nothing when the app does not know who).
+export const mensajesN = (clase) => (MENSAJES ? `<span class="${clase}">${MENSAJES}</span>` : '');
+const quien = String(YO || '').trim();
+export const yoEn = (clase) => (quien ? `<span class="${clase}" role="img" aria-label="${quien.replace(/[<>&"]/g, '')}">${quien[0].toUpperCase()}</span>` : '');
 /** "OpenTable, leído hace 2 min": how old the reservations on screen are. */
 export const leido = LEIDO == null ? 'OpenTable' : `OpenTable, leído hace ${dura(LEIDO)}`;

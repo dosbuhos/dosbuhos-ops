@@ -15,5 +15,7 @@ diseno/app/dia.js
 diseno/app/muestra-datos.json
 diseno/app/otro-*.json
 diseno/app/muestra-semana.json
+diseno/app/muestra-semanas.json
+diseno/app/sem-*
 diseno/app/real-*
 diseno/app/flujo-*
