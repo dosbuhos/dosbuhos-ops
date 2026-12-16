@@ -768,6 +768,10 @@ svg { flex: none; }
   var HOYF = HOY || DIA;
   var lunesDe = (f) => masDias(f, -((fecha(f).w + 6) % 7));
   var Nombre = (w) => SEM[w][0].toUpperCase() + SEM[w].slice(1);
+  var rangoCorto = (a, b) => {
+    const x = fecha(a), y2 = fecha(b);
+    return x.m === y2.m ? `${x.d} al ${y2.d} ${MES_C[y2.m - 1]}` : `${x.d} ${MES_C[x.m - 1]} al ${y2.d} ${MES_C[y2.m - 1]}`;
+  };
   var rangoDe = (a, b) => {
     const x = fecha(a), y2 = fecha(b);
     return x.m === y2.m ? `del ${x.d} al ${y2.d} de ${MES2[y2.m - 1]}` : `del ${x.d} de ${MES2[x.m - 1]} al ${y2.d} de ${MES2[y2.m - 1]}`;
@@ -3382,7 +3386,7 @@ ${pieM("ventas")}
   var suma3 = (xs, k) => xs.reduce((a, x) => a + (x[k] || 0), 0);
   var dw = (x) => SEM[fecha(x.fecha).w];
   var May3 = (t) => t[0].toUpperCase() + t.slice(1);
-  var tituloSemanas = semanas.length ? May3(rangoDe(semanas[0].dias[0].fecha, semanas[semanas.length - 1].dias.slice(-1)[0].fecha)) : "";
+  var tituloSemanas = semanas.length ? rangoCorto(semanas[0].dias[0].fecha, semanas[semanas.length - 1].dias.slice(-1)[0].fecha) : "";
   var escalaSemanas = Math.max(100, Math.ceil(Math.max(0, ...semanas.flatMap((s2) => s2.dias.flatMap((x) => [x.total, x.normal || 0]))) / 20) * 20);
   var hayTardias = semanas.some((s2) => s2.dias.some((x) => x.tardias > 0));
   var normalN = Math.max(0, ...semanas.flatMap((s2) => s2.dias.map((x) => x.normalN || 0)));

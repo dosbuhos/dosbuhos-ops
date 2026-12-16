@@ -1,13 +1,13 @@
 // What the Semana page says in words, from the two weeks' numbers (u/r-datos.mjs). Rules, so no week is typed into a
 // template: the approved frames are these rules on the sample; another pair of weeks, or a week with a figure missing,
 // says what it has and leaves the rest out.
-import { semanas, rangoDe, pendientesDias, abiertasDias } from './r-datos.mjs';
+import { semanas, rangoDe, rangoCorto, pendientesDias, abiertasDias } from './r-datos.mjs';
 import { fecha, masDias, cuantos, SEM } from '../src/dia.mjs';
 
 const pc = (a, b) => Math.round(((a - b) / b) * 100), suma = (xs, k) => xs.reduce((a, x) => a + (x[k] || 0), 0), dw = (x) => SEM[fecha(x.fecha).w];
 const May = (t) => t[0].toUpperCase() + t.slice(1);
-/** "Del 16 al 27 de diciembre": from the first day of the first week to the last day of the second. */
-export const tituloSemanas = semanas.length ? May(rangoDe(semanas[0].dias[0].fecha, semanas[semanas.length - 1].dias.slice(-1)[0].fecha)) : '';
+/** "16 al 27 dic", "23 dic al 3 ene": from the first day of the first week to the last day of the second. */
+export const tituloSemanas = semanas.length ? rangoCorto(semanas[0].dias[0].fecha, semanas[semanas.length - 1].dias.slice(-1)[0].fecha) : '';
 /** The people the longest bar has to hold: 100, or the busiest day rounded up to the next 20. */
 export const escalaSemanas = Math.max(100, Math.ceil(Math.max(0, ...semanas.flatMap((s) => s.dias.flatMap((x) => [x.total, x.normal || 0]))) / 20) * 20);
 /** Whether the estimate of a day ahead counts the people who usually book late (the footnote says what it is made of). */

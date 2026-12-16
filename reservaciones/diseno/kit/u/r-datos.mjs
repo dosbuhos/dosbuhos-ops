@@ -110,6 +110,8 @@ export const ocupadas = (() => { const vistos = new Set(), out = [];
 const rangoF = (a, b) => { const out = []; for (let f = a; f <= b; f = masDias(f, 1)) out.push(f); return out; };
 const HOYF = HOY0 || DIA, lunesDe = (f) => masDias(f, -((fecha(f).w + 6) % 7)), Nombre = (w) => SEM[w][0].toUpperCase() + SEM[w].slice(1);
 /** "del 16 al 20 de diciembre", "del 30 de diciembre al 3 de enero". */
+/** The same range, short, for the big title of Semana: "23 dic al 3 ene", "7 al 13 dic" (Eric, 16 Dec: it fits the phone). */
+export const rangoCorto = (a, b) => { const x = fecha(a), y = fecha(b); return x.m === y.m ? `${x.d} al ${y.d} ${MES_C[y.m - 1]}` : `${x.d} ${MES_C[x.m - 1]} al ${y.d} ${MES_C[y.m - 1]}`; };
 export const rangoDe = (a, b) => { const x = fecha(a), y = fecha(b); return x.m === y.m ? `del ${x.d} al ${y.d} de ${MES[y.m - 1]}` : `del ${x.d} de ${MES[x.m - 1]} al ${y.d} de ${MES[y.m - 1]}`; };
 const unDia = (x) => { const p = fecha(x.fecha), pasado = x.fecha < HOYF, fest = FESTIVOS[x.fecha.slice(5)] || '';
   const mal = x.sinConf ? `${x.sinConf} sin confirmar` : x.grupos && x.grupos.length ? (x.grupos.length === 1 ? `Un grupo de ${x.grupos[0]} sin teléfono` : `${x.grupos.length} grupos sin teléfono`) : '';
