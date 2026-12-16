@@ -10,16 +10,6 @@ import { CT, meta } from './fp.js';
 import { rows } from './fq.js';
 import { AMB, AMBT, CARD, GRN, GRNT, MUTED, RED, REDT, RULE, btn, chip, ic, status_tabs } from './lib.js';
 
-export function cobro_ficha() {
-  const two = `<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">${btn('WhatsApp', 'wa', 'sec', true)}${btn('Llamar', 'tel', 'sec', true)}`
-    + `</div><div style="display: flex; margin-top: 8px;">${btn('Registrar gestión', 'plus', 'pri', true, 48)}</div>`;
-  const inner = sheet_head('Cobranza · San Miguel · bar', 'Bar Mezquite', 'Tomás Rivas, dueño · 415 555 0151') + (`<div style="padding: 10px 16px 0; display: flex; gap: 6px; flex-wrap: wrap;">${chip('Más de 90 días', 'r')}${chip('Sin gestión hace 44 días', 'r')}`
-    + `</div>`) + `<div style="padding: 14px 16px 0;">${two}</div>` + (`<div style="padding: 10px 16px 0;">${p_kv('Saldo', '$21,500', '1 factura', undefined, RED)}${p_kv('Promete', 'Sin promesa')}`
-    + `${p_kv('Compró en 2026', '$58,300', 'último pedido el 10 de septiembre', false)}</div>`) + p_sec('Facturas', p_count('1'), p_kv('A-2318 · 10 sep', '$21,500', '97 días', false, RED), 14) + p_sec('Gestiones', p_count('2'), `<p style="font-size: 14.5px; padding: 8px 0; border-bottom: 1px solid ${RULE}`
-    + `;"><b>2 nov, llamada:</b> "Pagan cuando cierre el mes; cambiaron de dueño."</p><p style="font-size: 14.5px; padding: 8px 0;"><b>14 oct, WhatsApp:</b> sin respuesta.</p>`, 14) + `<div style="margin-top: auto; padding: 8px 16px 18px;">${p_link('Abrir la ficha de la cuenta')}</div>`;
-  return ['Cobranza de un cliente, etapa 0', p_sheet('Bar Mezquite', inner, 40)];
-}
-
 export function dir_evento() {
   const inner = sheet_head('José Luis · lo pidió el lunes 14', 'Cata para el piso de Casa Olmo', 'Jueves 7 de enero, 17:00 · 14 meseros y 2 capitanes') + `<div style="padding: 10px 16px 0; display: flex; gap: 6px; flex-wrap: wrap;">${chip('Por autorizar', 'a')}${chip('Cata o cena maridaje', 'n')}</div>` + (`<div style="padding: 10px 16px 0;">${p_kv('Costo del vino', '$2,400', '8 botellas')}`
     + `${p_kv('Venta esperada', '$18,000', '7.5 veces el costo; el mínimo es 3', undefined, GRN)}${p_kv('Casa Olmo en 2026', '$64,300', 'Catalogado', false)}`

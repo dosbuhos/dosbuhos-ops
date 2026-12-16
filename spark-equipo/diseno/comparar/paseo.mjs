@@ -15,7 +15,7 @@ async function paseo(ancho, pasos) {
   console.log(ancho, camino.join(' > ')); await pag.close();
 }
 const barra = (t) => `.marco nav[aria-label="Secciones"] a:has-text("${t}")`, pest = (t) => `.marco nav:not([aria-label]) button:text-is("${t}")`;
-await paseo(390, [[barra('Cuentas'), '#/cuentas/seguimiento'], [pest('Cobranza'), 'e_p_cobranza'], ['.marco button[aria-label="Más secciones"]', 'f_p_dir_menu'], ['.marco [role="dialog"] button:has-text("Plan")', 'e_p_dir_lunes'],
+await paseo(390, [[barra('Cuentas'), '#/cuentas/seguimiento'], [pest('Cobranza'), '#/cuentas/cobranza'], ['.marco button[aria-label="Más secciones"]', 'f_p_dir_menu'], ['.marco [role="dialog"] button:has-text("Plan")', 'e_p_dir_lunes'],
   [pest('90 días'), 'e_p_dir_plan'], ['.marco button[aria-label="Registrar"]', 'f_p_dir_regmenu'], ['.marco [role="dialog"] button:has-text("Tarea para")', 'e_p_f_tarea'], ['.marco button[aria-label="Cerrar"]', 'f_p_dir_regmenu'],
   ['.marco button[aria-label="Cerrar"]', 'e_p_dir_plan'], [barra('Inicio'), '#/inicio'], ['.marco button:text-is("El año")', '#/inicio'], ['.marco button[aria-label="Buzón"]', '#/buzon'], [barra('Ventas'), 'e_p_ventas'], [barra('Inicio'), '#/inicio'], [pest('Tareas'), '#/tareas'], [pest('Inicio'), '#/inicio']]);
 await paseo(1366, [['.marco header nav a:text-is("Cuentas")', '#/cuentas/seguimiento'], [`.marco nav button:text-is("Directorio")`, 'f_d_directorio'], ['.marco header nav a:text-is("Ventas")', 'f_d_ventas'], [`.marco nav button:has-text("Por confirmar")`, 'e_d_confirmar'],

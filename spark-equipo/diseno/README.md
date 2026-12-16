@@ -12,7 +12,7 @@ where a file says so.
 
 | Folder | What it is |
 |---|---|
-| `kit/` | The Python that drew every frame of the canvas (`fv.py`: the screens that already take their data; `lib.py`, `fl.py`: the parts; `fp*.py`, `fq.py`, `ff.py`: phone screens and forms; `fd*.py`, `fe.py`, `fc.py`, `fs.py`: computer screens and states; `desk.py`, `phone.py`, `r2.py`, `r3.py`: parts from earlier rounds still in use; `fb.py`: the "who sees what" board). `marcos.py` lists the 118 app screens by frame name. The sample is invented: no real customer or figure. |
+| `kit/` | The Python that drew every frame of the canvas (`fv.py`, `fw.py`: the screens that already take their data; `lib.py`, `fl.py`: the parts; `fp*.py`, `fq.py`, `ff.py`: phone screens and forms; `fd*.py`, `fe.py`, `fc.py`, `fs.py`: computer screens and states; `desk.py`, `phone.py`, `r2.py`, `r3.py`: parts from earlier rounds still in use; `fb.py`: the "who sees what" board). `marcos.py` lists the 118 app screens by frame name. The sample is invented: no real customer or figure. |
 | `ref/` | The 118 screens as pages that stand on their own, with their fonts: the references. `marcos.json` lists them (frame, phone or computer, width, height, round, title, and `sustituido_por` when a stage 0 frame replaced a Final one). |
 | `comparar/` | The checks. |
 | `../public/n/` | The new app. `kit/*.js` is the kit converted to JavaScript, `spark.css` the one stylesheet, `fonts/` the same font files as `ref/fonts/`. |
@@ -86,6 +86,12 @@ Wired so far (the places in `VIVAS` of `public/n/app.js`; `LUGARES` lists every 
   line of the directory. An account is named in a route by its name, with who carries it in front when two people carry one
   of that name (`cuentas.js`: `claveDe`, `cuentaDe`). The worker says which Zoho client stands behind each CRM account
   (`seguimiento[].cliente`, `src/calc.js`). Adapters in `public/n/cuentas.js`. `comparar/cuentas.mjs` walks it.
+- **Cuentas, Cobranza** (`#/cuentas/cobranza`, `#/cuentas/cobranza/<client>`): what each client owes by age, who has had no
+  follow-up in 30 days, the follow-ups with what was promised (`+cobro`, saved through `POST /api/cobros`), and apart what
+  the books still have to reconcile. Adapters in `public/n/cobranza.js`.
+- **Cuentas, Cómo va cada una** (`#/cuentas/comova`): each client this year against last year to the same date, the big
+  moves, the funnel with what the accounts that do not buy yet could be worth in a year, and the new clients month by month
+  (`pedidos[].nuevos_anio`, `src/calc.js`). Adapters in `public/n/comova.js`.
 
 **Forms** are data (`public/n/formas.js`) drawn by one engine (`public/n/forma.js`) with the kit's own form pieces
 (`kit/ff.js`): a sheet on the phone, and on the computer the same fields in the place of the card on the right

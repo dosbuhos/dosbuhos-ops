@@ -1,4 +1,4 @@
-// Walks Cuentas (Seguimiento, the card of an account, Registrar contacto and the Registrar menu) on the invented model:
+// Walks Cuentas (Seguimiento, the card of an account, Registrar contacto, the Registrar menu and Cobranza) on the invented model:
 // as Dirección on the computer and on the phone, and as a rep on the phone. The saves go to the stand-in of app.mjs.
 //   DATOS=modelo SERVIR=1 node app.mjs   and   DATOS=modelo:rep SERVIR=1 node app.mjs      then      node cuentas.mjs <Dirección's address> <the rep's address>
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
@@ -6,7 +6,7 @@ const [dir, rep] = process.argv.slice(2), nav = await pw.chromium.launch(), fall
 const abre = async (base, ruta, ancho) => { const p = await nav.newPage({ viewport: { width: ancho, height: 900 } }); p.on('pageerror', (e) => fallos.push('error: ' + String(e).slice(0, 200))); p.setDefaultTimeout(6000); await p.goto(`${base}#/inicio`); await p.waitForSelector('.marco'); await p.goto(`${base}${ruta}`); await p.waitForTimeout(400); return p; };
 const hash = (p) => p.evaluate(() => decodeURIComponent(location.hash)), txt = (p, sel) => p.locator(sel).first().innerText({ timeout: 3000 }).catch(() => '(no está)'), w = (p) => p.waitForTimeout(350), hay = async (p, sel, t) => (await txt(p, sel)).includes(t);
 const fecha = async (p, k, d) => { await p.locator(`[data-campo="${k}"] button`).click(); await p.locator(`[data-campo="${k}"] input[type="date"]`).evaluate((i, v) => { i.value = v; i.dispatchEvent(new Event('change')); }, d); await w(p); };
-const S = '#/cuentas/seguimiento';
+const S = '#/cuentas/seguimiento', C = '#/cuentas/cobranza';
 const chip = (p, t) => p.locator('.marco button').filter({ hasText: new RegExp(`^${t}\\s*\\d+$`) });      // a filter of the list: its name and its count
 
 { const p = await abre(dir, S, 1366), lista = '.marco table';
@@ -78,4 +78,30 @@ const chip = (p, t) => p.locator('.marco button').filter({ hasText: new RegExp(`
   await p.locator('button[aria-label="Registrar"]').click(); await w(p); await p.locator(`${hoja} button:has-text("Tarea para alguien del equipo")`).click(); await w(p);
   debe(await hash(p) === '#/tareas/+tarea', 'phone, Dirección: the plus leads to a new task');
   await p.close(); }
-console.log(fallos.length ? 'FALLA: ' + fallos.join(' | ') : 'Cuentas: la lista, la ficha, registrar un contacto y el menú de Registrar funcionan en computadora y en teléfono'); await nav.close(); process.exit(fallos.length ? 1 : 0);
+
+// Cobranza: who owes, what was done about it, and registering a follow-up
+{ const p = await abre(dir, C, 1366);
+  debe(await p.locator('tr[data-k]').count() === 4 && (await txt(p, 'aside h2')) === 'Norvin' && await hay(p, '.marco', 'Sin gestión en 30 días'), 'computer, Cobranza: the oldest debts, with the first client open');
+  await p.locator('tr[data-k="Bar Mezquite"]').click(); await w(p); debe(await hash(p) === `${C}/Bar Mezquite` && (await txt(p, 'aside h2')) === 'Bar Mezquite' && await hay(p, 'aside', 'F-21500'), 'computer, Cobranza: a row opens what that client owes');
+  await p.locator('aside button:has-text("Registrar gestión")').click(); await w(p);
+  debe(await hash(p) === `${C}/Bar Mezquite/+cobro` && await hay(p, 'aside', 'Saldo $21,500 en 1 factura. La más antigua venció hace 97 días.'), 'computer, Cobranza: the follow-up form takes the card\'s place');
+  await p.locator('aside button:has-text("Guardar")').click(); await w(p); debe((await txt(p, '[data-campo="nota"] [role="alert"]')) === 'Falta este dato.', 'computer, Cobranza: a follow-up needs what happened');
+  await p.locator('[data-campo="nota"] textarea').fill('Hablé con Tomás: paga la mitad el <22>'); await fecha(p, 'promesa', '2026-12-22'); await p.locator('[data-campo="monto"] input').fill('10,750');
+  await p.locator('aside button:has-text("Guardar")').click(); await w(p);
+  debe(await hash(p) === `${C}/Bar Mezquite` && await hay(p, 'aside', 'Hablé con Tomás: paga la mitad el <22>. Prometió pagar el 22 dic: $10,750.') && await hay(p, 'aside', '$10,750'), 'computer, Cobranza: saved, the card carries the follow-up and the promise');
+  debe(await hay(p, 'tr[data-k="Bar Mezquite"]', 'Hoy. Hablé con Tomás') && await hay(p, 'tr[data-k="Bar Mezquite"]', '$10,750') && !(await hay(p, '.marco section', 'Bar Mezquite · José Luis')), 'computer, Cobranza: the list says so and the client no longer waits for a call');
+  await p.locator('.marco a:text-is("Abrir")').first().click(); await w(p); debe(await hash(p) === `${C}/Norvin` && (await txt(p, 'aside h2')) === 'Norvin', 'computer, Cobranza: "Abrir" opens the client that needs a call');
+  await chip(p, 'Por conciliar').click(); await w(p); debe(await p.locator('tr[data-k]').count() === 1 && await hay(p, '.marco table', 'Público en general') && await hay(p, '.marco', 'toca a Contabilidad'), 'computer, Cobranza: what the books have to reconcile, apart');
+  await p.locator('.marco button:text-is("Carlos")').click(); await w(p); await chip(p, 'Todas').click(); await w(p); debe(await p.locator('tr[data-k]').count() === 1 && await hay(p, '.marco', '$135,900'), 'computer, Cobranza: one person\'s clients');
+  await p.locator('aside :is(a, button):has-text("Abrir la ficha de la cuenta")').click(); await w(p); debe(await hash(p) === `${S}/Norvin`, 'computer, Cobranza: from the debt to the account\'s card');
+  await p.close(); }
+{ const p = await abre(rep, C, 390), hoja = '[role="dialog"]';
+  debe(await hay(p, '.marco', 'Por cobrar de tus cuentas') && await hay(p, '.marco', '$59,100') && await p.locator(`[data-ir^="${C}/"]`).count() === 5, 'phone, Cobranza: what the rep\'s clients owe');
+  await p.locator(`[data-ir="${C}/${encodeURIComponent('La Barra de Ana')}"]`).click(); await w(p);
+  debe(await hash(p) === `${C}/La Barra de Ana` && (await txt(p, `${hoja} h1`)) === 'La Barra de Ana' && await hay(p, hoja, 'Prometió pagar el 19 dic'), 'phone, Cobranza: a client opens as a sheet');
+  await p.locator(`${hoja} button:has-text("Registrar gestión")`).click(); await w(p); await p.locator('[data-campo="nota"] textarea').fill('Confirmó la transferencia'); await p.locator(`${hoja} button:has-text("Guardar")`).click(); await w(p);
+  debe(await hash(p) === `${C}/La Barra de Ana` && await hay(p, hoja, 'Confirmó la transferencia.') && await hay(p, hoja, '16 dic (José Luis)'), 'phone, Cobranza: the follow-up is saved and shows on the client');
+  await p.locator(`${hoja} button[aria-label="Cerrar"]`).click(); await w(p); debe(await hash(p) === C, 'phone, Cobranza: back on the list');
+  await chip(p, 'Todas').click(); await w(p); debe(await p.locator(`.marco > div [data-ir^="${C}/"]`).count() >= 4, 'phone, Cobranza: every client that owes');
+  await p.close(); }
+console.log(fallos.length ? 'FALLA: ' + fallos.join(' | ') : 'Cuentas: Seguimiento, la ficha, registrar un contacto, el menú de Registrar y Cobranza funcionan en computadora y en teléfono'); await nav.close(); process.exit(fallos.length ? 1 : 0);

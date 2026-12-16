@@ -97,9 +97,18 @@ export function segTel(D, est = {}) {
       [`Seguimientos a tiempo en ${Mes(mes)}`, t == null ? 'Sin datos' : `${t}%`, tA == null ? '' : `${may(Mes(mesAntes(mes)))}: ${tA}%.`, t, null]],
     filtros: FILTROS.map(([f, k]) => [f, lista(D, P, f).length, k]), filtro, nota: `${NOTA[filtro]} Toca una cuenta para abrir su ficha.`,
     filas: ver.map((s) => { const p = proximoPedido(D, s), e = estadoDe(s, hoy);
-      return [esc(s.cuenta), esc(corta(s.sugerencia || s.ultima_nota, 90)), esc([D.yo.admin ? s.persona : '', sinContacto(s), p.v ? `próximo pedido ~${peso(p.v)}` : ''].filter(Boolean).join(' · ')), e[0], e[1], `#/cuentas/seguimiento/${enc(claveDe(D, s))}`]; }),
+      return [esc(s.cuenta), esc(corta(s.sugerencia || s.ultima_nota, 70)), esc([D.yo.admin ? s.persona : '', sinContacto(s), p.v ? `próximo pedido ~${peso(p.v)}` : ''].filter(Boolean).join(' · ')), e[0], e[1], `#/cuentas/seguimiento/${enc(claveDe(D, s))}`]; }),
     vacio: 'No hay cuentas en esta lista.', resto: L.length > ver.length ? `Ver las ${L.length - ver.length} restantes` : '',
     aparte: filtro === 'Vencidas' && tocan ? [`Hoy ${tocan === 1 ? 'toca 1 cuenta' : `tocan ${tocan} cuentas`} más.`, 'Están en Al día.', 'Verlas', ''] : null };
+}
+
+/** Whether an account pours by the glass, as a tag: confirmed on its record (with the wine), proposed, or only said in the notes. */
+export function copeoDe(D, s) {
+  const I = indice(D), a = I.app.get(norm(s.cuenta)) || I.app.get(norm(s.cliente)) || {};
+  if (a.copeo === 'si') return [a.copeo_vino ? `Copeo: ${esc(a.copeo_vino)}` : 'Copeo', 'acc'];
+  if (a.copeo === 'propuesto') return ['Copeo propuesto', 'n'];
+  if (a.copeo === 'no') return null;
+  return I.copa.has(`${s.persona}|${norm(s.cuenta)}`) ? ['Copeo por confirmar', 'n'] : null;
 }
 
 // ---------------- The card of an account ----------------
@@ -110,7 +119,7 @@ function ficha(D, s, est = {}) {
   const C = I.con.get(`${s.persona}|${norm(s.cuenta)}`) || [], O = I.ord.get(s.cliente) || [], E = I.enc.get(norm(s.cliente || s.cuenta)) || [], F = I.fac.get(s.cliente) || [], p = proximoPedido(D, s), b = I.bono.get(norm(s.cuenta)) || I.bono.get(norm(s.cliente));
   const etiquetas = [];
   if (etapaDe(s.etapa)) etiquetas.push([esc(etapaDe(s.etapa)), 'n']);
-  if (a.copeo_vino || a.copeo || I.copa.has(`${s.persona}|${norm(s.cuenta)}`)) etiquetas.push([a.copeo_vino ? `Copeo: ${esc(a.copeo_vino)}` : 'Copeo', 'acc']);
+  const cp = copeoDe(D, s); if (cp) etiquetas.push(cp);
   if (s.pausa || d.pausa) etiquetas.push(['Envíos pausados', 'r']);
   if (E.some((e) => !e.respondida)) etiquetas.push(['Encuesta enviada', 'a']);
   const paso = esc(corta(s.sugerencia || (C[0] && C[0].siguiente_paso) || '', 220)) || 'Sin siguiente paso anotado.';
@@ -123,7 +132,8 @@ function ficha(D, s, est = {}) {
   const H = [...C.map((x) => [x.fecha, `${medioDe(x)} · ${esc(x.persona)}`, esc(corta(x.resultado, 400))]), ...O.map((o) => [o.fecha, 'Pedido · Zoho', `${peso(o.total)}.`]),
     ...E.filter((e) => e.respondida).map((e) => [e.respondida, 'Encuesta', esc([e.respuesta, e.comentario && `"${e.comentario}"`].filter(Boolean).join('. '))])].sort((x, y) => (x[0] < y[0] ? 1 : x[0] > y[0] ? -1 : 0));
   const fecha = (f) => { const t = cuando(f, hoy); return /^(Hoy|Ayer)$/.test(t) ? t : dm(f) + (f.slice(0, 4) === String(Y) ? '' : ` ${f.slice(0, 4)}`); };
-  return { s, c, p, contacto, puesto, telefono, email, ciudad, etiquetas, sigue, promo, saldo, viejo, encuestas: E,
+  const zoho = s.cliente && norm(s.cliente) !== norm(s.cuenta) ? `En Zoho: ${s.cliente.trim()}` : '';      // whose numbers these are, when Zoho knows the account by another name
+  return { s, c, p, contacto, puesto, telefono, email, ciudad, etiquetas, sigue, promo, saldo, viejo, encuestas: E, zoho,
     historial: (est.todo ? H : H.slice(0, 3)).map(([f, como, que]) => [`${fecha(f)} · ${como}`, que]), historial_mas: !est.todo && H.length > 3 ? `Ver los ${H.length} registros` : '',
     ultimo: O[0] || null, anios: c ? [[String(Y), c.actual], [String(Y - 1), c.pasado], [String(Y - 2), c.antepasado]] : null, tel: String(telefono).replace(/\D/g, '') };
 }
@@ -136,7 +146,7 @@ export function fichaTel(D, clave, est = {}) {
   const f = ficha(D, s, est), Y = +D.hoy.slice(0, 4), c = f.c, k = c ? cambio(c, Y) : ['', ''], hay = (v) => (v ? [esc(v), ''] : ['Falta', 'a']), E = f.encuestas[0];
   const numeros = c ? [[`Venta ${Y}`, peso(c.actual), k[0], k[1]], ...(f.ultimo ? [['Último pedido', `${dm(f.ultimo.fecha)} · ${peso(f.ultimo.total)}`, '', '']] : []),
     ['Próximo pedido', f.p.v ? `~${peso(f.p.v)}` : '—', f.p.fecha ? `${may(f.p.cuando)} · pide cada ${f.p.cada} días` : may(f.p.cuando), f.p.tono === 'a' ? 'r' : ''], ['Por cobrar', f.saldo ? peso(f.saldo) : 'Al corriente', f.saldo ? `La más vieja, de hace ${f.viejo} días` : '', f.viejo > 30 ? 'r' : '']] : [];
-  return { titulo: esc(s.cuenta), nombre: esc(s.cuenta), sub: esc([f.ciudad, [f.contacto, f.puesto].filter(Boolean).join(', ')].filter(Boolean).join(' · ')) || (D.yo.admin ? esc(s.persona) : ''),
+  return { titulo: esc(s.cuenta), nombre: esc(s.cuenta), sub: esc([f.ciudad, [f.contacto, f.puesto].filter(Boolean).join(', '), f.zoho].filter(Boolean).join(' · ')) || (D.yo.admin ? esc(s.persona) : ''),
     etiquetas: f.etiquetas, acciones: f.tel ? [['WhatsApp', 'wa'], ['Llamar', 'tel']] : [], registrar: puede(D, s.persona), sigue: f.sigue, promo: f.promo, numeros, historial: f.historial, historial_mas: f.historial_mas,
     compra: f.anios && f.anios.some(([, v]) => v > 0) ? { cuenta: 'facturado por año', filas: f.anios, tope: Math.max(1, ...f.anios.map(([, v]) => v)), fmt: '${:,}', w3: 84 } : null,
     directorio: [[esc(may(f.puesto)) || 'Contacto', hay(f.contacto)[0], '', hay(f.contacto)[1]], ['Teléfono', hay(f.telefono)[0], '', hay(f.telefono)[1]], ['Correo', hay(f.email)[0], '', hay(f.email)[1]],
@@ -156,10 +166,10 @@ export function segComp(D, est = {}) {
     ['Seguimientos a tiempo', t == null ? 'Sin datos' : `${t}%`, `En ${Mes(mes)}.${tA == null ? '' : ` ${may(Mes(mesAntes(mes)))}: ${tA}%.`}`, t, null]];
   const fila = (s) => { const p = proximoPedido(D, s), e = estadoDe(s, hoy), C = I.con.get(`${s.persona}|${norm(s.cuenta)}`) || [];
     return { k: claveDe(D, s), cuenta: esc(s.cuenta), persona: esc(deQuien(s.persona)), etapa: esc(etapaDe(s.etapa)), ultimo: s.dias_sin_contacto == null ? 'sin registro' : `${s.dias_sin_contacto === 0 ? 'hoy' : `hace ${plural(s.dias_sin_contacto, 'día', 'días')}`}${C[0] ? ` · ${medioDe(C[0])}` : ''}`,
-      sigue: esc(corta(s.sugerencia || s.ultima_nota, 90)), pedido: [p.v ? `~${peso(p.v)}` : '', p.cuando, p.tono], estado: s.estado === 'vencida' ? [`Vencida ${e[0]}`, 'r'] : e, sel: !!el && el === s }; };
+      sigue: esc(corta(s.sugerencia || s.ultima_nota, 64)), pedido: [p.v ? `~${peso(p.v)}` : '', p.cuando, p.tono], estado: s.estado === 'vencida' ? [`Vencida ${e[0]}`, 'r'] : e, sel: !!el && el === s }; };
   let fichaD = null;
   if (el) { const f = ficha(D, el, est), Y = +hoy.slice(0, 4), c = f.c, k = c ? cambio(c, Y) : ['', ''];
-    fichaD = { antes: esc([deQuien(el.persona), f.ciudad].filter(Boolean).join(' · ')), nombre: esc(el.cuenta), sub: esc([[f.contacto, f.puesto].filter(Boolean).join(', '), f.telefono].filter(Boolean).join(' · ')) || 'Sin contacto en el directorio',
+    fichaD = { antes: esc([deQuien(el.persona), f.ciudad].filter(Boolean).join(' · ')), nombre: esc(el.cuenta), sub: esc([[f.contacto, f.puesto].filter(Boolean).join(', '), f.telefono, f.zoho].filter(Boolean).join(' · ')) || 'Sin contacto en el directorio',
       etiquetas: f.etiquetas, acciones: f.tel ? [['WhatsApp', 'wa'], ['Llamar', 'tel']] : [], registrar: puede(D, el.persona), sigue: f.sigue, promo: f.promo,
       numeros: c ? [[`Venta ${Y}`, peso(c.actual), k[0], k[1]], ['Último pedido', f.ultimo ? peso(f.ultimo.total) : '—', f.ultimo ? dm(f.ultimo.fecha) : 'sin pedidos', ''],
         ['Próximo pedido', f.p.v ? `~${peso(f.p.v)}` : '—', f.p.fecha ? `${f.p.cuando} · pide cada ${f.p.cada} días` : f.p.cuando, f.p.tono === 'a' ? 'r' : ''], ...(f.saldo ? [['Por cobrar', peso(f.saldo), `la más vieja, de hace ${f.viejo} días`, f.viejo > 30 ? 'r' : '']] : [])] : [],

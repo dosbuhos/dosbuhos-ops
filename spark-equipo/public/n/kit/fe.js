@@ -1,34 +1,8 @@
 // Written by diseno/kit/convierte.py from diseno/kit/fe.py: the code that drew the approved frames. Do not edit
 // by hand; change the kit and convert again.
 import * as py from './py.js';
-import { band, lnk, nm, table, tr, urg_block } from './desk.js';
-import { CT, filt, mut, num, nw, people, pg, sec_h, t_item, tint_block } from './fd.js';
-import { BR, REDL, d_stat, d_stat_chart, mes_bars, p_band, p_count, p_foot, p_link, p_row, p_sec, p_title, p_top, sbar } from './fl.js';
-import { ACC, AMB, BANDMUTED, CARD, GRN, INK, MUTED, RED, RULE, chip, ic, status_tabs } from './lib.js';
-
-export function como_va2() {
-  const b = band('Cuentas', CT, 'Cómo va cada una', [d_stat('Venta 2026 de las cuentas', '$3,000,900', '+14% contra 2025 a la misma fecha ($2,636,600). Todo 2025: $2,764,300.', undefined, undefined, undefined, undefined, 'g'), d_stat('Clientes activos', '58 <span style="font-size: 17px; color: #c9c4b7;">de 75</span>', 'Pidieron en los últimos 90 días.', 77), d_stat_chart('Clientes nuevos en diciembre', '2', mes_bars([0, 1, 0, 0, 0, 0, 0, 1, 0, 3, 0, 2]), 'En el año: 7, y 5 ya volvieron a pedir (71%).'), d_stat('Pedido promedio', '$10,200', '23 pedidos en diciembre. Noviembre: $9,400.'), d_stat('Sirven por copa', '14 <span style="font-size: 17px; color: #c9c4b7;">de 20</span>', 'Iniciativa de copeo: meta al 31 de marzo. 2 por confirmar.', 70)]);
-  const perd = urg_block('Pérdidas críticas', 3, [t_item('Mesón Tula, Condesa · Carlos', '$119,600 a $88,500. Ya le tocaba pedir: 44 días.', chip('−$31,100', 'r'), undefined, REDL), t_item('Cantina Los Arcos · José Luis', '$149,600 a $122,700. Pide menos Rosado desde septiembre.', chip('−$26,900', 'r'), undefined, REDL), t_item('Vinoteca Salto · José Luis', '$71,300 a $52,900. Sin pedido en 40 días.', chip('−$18,400', 'r'), undefined, REDL)]);
-  const gan = tint_block('Ganancias fuertes', 3, [t_item('Grupo Pinar Polanco · Carlos', '$279,200 a $402,100. +44%.', chip('+$122,900', 'g')), t_item('Rosa de Sal · José Luis', 'Cliente nuevo. Último pedido hace 1 día.', chip('+$98,400', 'g')), t_item('Hacienda Tres Cruces · José Luis', '$163,600 a $214,300. +31%.', chip('+$50,700', 'g'))]);
-  function stage(n, c, v, w, note) {
-    return `<div style="min-width: 0;"><p style="font-weight: 650;">${n} <span class="num" style="color: ${MUTED}; font-weight: 500;">${c}`
-    + `</span></p><p class="num" style="font-size: 19px; font-weight: 700; margin-top: 2px;">${v}</p><div style="margin: 7px 0 6px;">`
-    + `${sbar(w, null, ACC, RULE, 6)}</div><p style="font-size: 13px; color: ${MUTED};">${note}</p></div>`;
-  }
-  const emb = `<section style="border: 1px solid ${RULE}; background: ${CARD}`
-    + `; border-radius: 14px; padding: 14px 18px 16px; margin-bottom: 22px;"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px 18px; flex-wrap: wrap; margin-bottom: 12px;"><h2 style="font-size: 17px; font-weight: 700; display: flex; gap: 8px; align-items: center;">Embudo `
-    + `${chip('4 sin etapa', 'a')}</h2><p style="font-size: 14.5px;"><b>Por ganar: $920,000 al año</b> en 25 cuentas que todavía no compran regular. `
-    + `${lnk('Abrir Lo que viene')}</p></div><div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px;">` + stage('Contacto inicial', 11, '$380,000', 16, 'Estimado al año si llegan a comprar.') + stage('En proceso', 14, '$540,000', 23, 'Estimado al año si llegan a comprar.') + stage('Catalogado', 19, '$612,400', 26, 'Vendido en 2026.') + stage('Compra regular', 27, '$2,388,500', 100, 'Vendido en 2026.') + '</div></section>';
-  const three = `<div style="display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px;"><div style="flex: 1 1 380px; min-width: 0;">${perd}`
-    + `</div><div style="flex: 1 1 380px; min-width: 0;">${gan}</div></div>` + emb;
-  const f = filt([people(), status_tabs([['Todas', 75, 'n'], ['Ya les tocaba', 6, 'a'], ['Al corriente', 62, 'g'], ['Inactivas', 7, 'n'], ['Con copeo', 14, 'n']], 'Todas')]);
-  const R = [['Grupo Pinar Polanco', 'Carlos', '$291,800', '$279,200', '$402,100', '+$122,900 · +44%', 'g', '26', '$414,700', '14 días', 'Al corriente', 'g', '12 dic', 'Chenin Blanc, Rosado'], ['Hacienda Tres Cruces', 'José Luis', '$171,900', '$163,600', '$214,300', '+$50,700 · +31%', 'g', '20', '$222,600', '18 días', 'Al corriente', 'g', '11 dic', 'Chenin Blanc'], ['Ópalo Distribución', 'Carlos', '$236,400', '$224,800', '$197,800', '−$27,000 · −12%', 'r', '12', '$209,400', '30 días', 'Al corriente', 'g', '9 dic', ''], ['Hotel Piedra Viva', 'José Luis', '$159,300', '$152,800', '$186,400', '+$33,600 · +22%', 'g', '14', '$192,900', '25 días', 'Al corriente', 'g', '2 dic', 'Rosado'], ['Bistró Lumbre', 'Carlos', '$158,900', '$151,100', '$163,200', '+$12,100 · +8%', 'g', '17', '$171,000', '21 días', 'Al corriente', 'g', '15 dic', 'Chenin Blanc'], ['Cantina Los Arcos', 'José Luis', '$157,400', '$149,600', '$122,700', '−$26,900 · −18%', 'r', '15', '$130,500', '21 días', 'Al corriente', 'g', '14 dic', ''], ['Mesón Tula, Condesa', 'Carlos', '$126,100', '$119,600', '$88,500', '−$31,100 · −26%', 'r', '9', '$95,000', '33 días', 'Ya le tocaba', 'a', '2 nov', '']];
-  const al = ['left', 'left', 'right', 'right', 'right', 'right', 'left', 'left', 'left'];
-  const sub = (t) => `<div class="num" style="font-size: 13px; color: ${MUTED}; white-space: nowrap;">${t}</div>`;
-  const rows = R.map(([a, p, yc, y5, y6, d, k, n12, v12, cada, rt, rk, ult, cp]) => tr([nm(a, cp ? 'Copeo: ' + cp : ''), nw(p), num(y5, false) + sub(`todo el año ${yc}`), num(y6), `<span class="num" style="color: ${(k === 'g') ? GRN : RED}; font-weight: 650; white-space: nowrap;">${d}</span>`, num(v12, false) + sub(`${n12} pedidos`), mut(nw(cada)), chip(rt, rk), mut(nw(ult))], al));
-  const tbl = sec_h('Año contra año', mut('La que más compra primero')) + table(['Cliente', 'Vendedor', '2025 a la fecha', '2026', 'Diferencia', 'Últimos 12 meses', 'Pide cada', 'Ritmo', 'Último pedido'], rows, al) + lnk('Ver las 75');
-  return pg('Cómo va cada una, etapa 0', 'Cuentas', b, three + f + tbl);
-}
+import { BR, p_band, p_count, p_foot, p_link, p_row, p_sec, p_title, p_top, sbar } from './fl.js';
+import { ACC, AMB, BANDMUTED, INK, MUTED, RULE, chip, ic } from './lib.js';
 
 export function p_efect() {
   const back = `<a href="#" style="display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -8px 0 -6px -4px; color: ${BANDMUTED}`

@@ -15,7 +15,8 @@ const hash = (p) => p.evaluate(() => location.hash), txt = (p, sel) => p.locator
   await p.locator('main a:text-is("Ver las tareas")').click(); await espera(p); debe(await hash(p) === '#/tareas/1', 'computer: an overdue task opens in Tareas');
   await p.goBack(); await espera(p); await p.locator('main button:text-is("Equipo")').click(); await espera(p); debe(await hash(p) === '#/inicio', 'computer: back to the team');
   await p.locator('main a:text-is("Ver su semana")').first().click(); await espera(p); debe((await hash(p)).startsWith('#/inicio/'), 'computer: "Ver su semana" opens the person');
-  await p.goto(`${dir}#/inicio`); await espera(p); await p.locator('main a:text-is("Cobranza")').click(); await espera(p); debe(await hash(p) === '#/ver/f_d_cobranza', 'computer: a place without live data yet shows its sample');
+  await p.goto(`${dir}#/inicio`); await espera(p); await p.locator('main a:text-is("Cobranza")').click(); await espera(p); debe(await hash(p) === '#/cuentas/cobranza' && await p.locator('.tira').count() === 0, 'computer: the health of the book leads to Cobranza');
+  await p.goto(`${dir}#/inicio`); await espera(p); await p.locator('main a:text-is("Ver los pedidos")').click(); await espera(p); debe(await hash(p) === '#/ver/e_d_confirmar', 'computer: a place without live data yet shows its sample');
   debe(await p.locator('.tira').count() === 1, 'and says it is sample data');
   await p.locator('header nav a:text-is("Inicio"), header nav button:text-is("Inicio")').first().click(); await espera(p); debe(await hash(p) === '#/inicio', 'the top bar leads back to the live Inicio');
   await p.close(); }

@@ -128,7 +128,7 @@ export function p_row(title, sub = '', right = '', line = true, extra = '', rule
 
 export function p_block(title, n, rows, kind = 'r', note = '') {
   const [bg, bd] = (kind === 'r') ? [REDT, REDL] : [AMBT, AMBL];
-  const nt = note ? `<p style="font-size: 13.5px; color: ${py.str(MUTED)}; margin-top: 2px;">${py.str(note)}</p>` : '';
+  const nt = note ? `<p style="font-size: 13.5px; color: ${MUTED}; margin-top: 2px;">${note}</p>` : '';
   return `<section style="margin: 16px 16px 0; border: 1px solid ${bd}; background: ${bg}`
     + `; border-radius: 12px; padding: 10px 14px 2px;"><h2 style="font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px;">${title} `
     + `${chip(String(n), kind)}</h2>${nt}${rows}</section>`;

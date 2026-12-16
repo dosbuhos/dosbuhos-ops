@@ -32,7 +32,7 @@ test('Dirección\'s Buzón: her questions and notes by person, the team\'s notic
   const D = modelo(DIR), tel = buzonTel(D), d = buzonComp(D);
   assert.deepEqual([tel.abiertas, tel.banda[0], tel.banda[1], tel.filas[0].slice(1, 4)], [[], 'Sin responder', '1', ['Para José Luis · ayer', 'Sin responder', 'r']]);
   assert.equal(tel.filas.find((f) => f[2] === 'Respondida')[1], 'Carlos respondió el lunes: Chenin Blanc 2023 y &lt;Rosado&gt; 2024. Mando la lista el 19.');
-  assert.deepEqual(d.banda.map((b) => [b[0], b[1], b[3]]), [['Preguntas sin responder', '1', 'r'], ['Avisos de hoy', '6', 'a'], ['Respuesta a tus preguntas', '3.0 días', null], ['Notas que escribiste', '3', null]]);
+  assert.deepEqual(d.banda.map((b) => [b[0], b[1], b[3]]), [['Preguntas sin responder', '1', 'r'], ['Avisos de hoy', '6', 'a'], ['Respuesta a tus preguntas', '3 días', null], ['Notas que escribiste', '3', null]]);
   assert.equal(d.banda[1][2], 'José Luis va atrás, Daniel va atrás y 4 más.'); assert.equal(d.banda[3][2], 'Esta semana. 2 para José Luis y 1 para Carlos.');
   assert.deepEqual(d.filas.map((f) => f.k), ['p1', 'n1', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'n3', 'p2', 'n2']);
   assert.deepEqual([d.elegida, d.para, d.ficha.titulo, d.ficha.sub, d.ficha.secs, d.ficha.principal, d.ficha.datos[0]], ['p1', 'José Luis', 'Sin responder', 'Para hoy. Sin respuesta desde hace 1 día.', ['Cambiar la pregunta'], ['Recordarle por WhatsApp', 'wa'], ['La vio', 'Ayer a las 18:05, en el teléfono']]);

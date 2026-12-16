@@ -9,7 +9,12 @@ html.vista.comp #app > .marco { min-width: 1024px; }
 
 /* The card beside a list, on the computer and only on live screens (app.js: v.ficha): it stays in view down a long list, and
    scrolls by itself when it is taller than the window. Unscrolled, the page is the frame of the canvas. */
-@media (min-width: 1100px) { html.vista.comp .pegada { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow-y: auto; scrollbar-width: thin; } }
+@media (min-width: 1100px) { html.vista.comp .pegada { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow-y: auto; scrollbar-width: none; }
+  html.vista.comp .pegada::-webkit-scrollbar { display: none; } }
+
+/* What a tap opens says so under the mouse: the rows of a list, and on the computer the row the pointer is on. */
+html.vista [data-ir], html.vista tr[data-k] { cursor: pointer; }
+html.vista.comp tr[data-k]:hover, html.vista.comp tr[data-ir]:hover { background: #efeadd; }
 
 /* the strip over a sample screen */
 .tira { min-height: 28px; padding: 5px 16px; background: #261f1a; color: #c9c4b7; font: 600 12.5px/1.35 Archivo, 'Helvetica Neue', Arial, sans-serif; border-bottom: 1px solid #5c5b57; text-align: center; }

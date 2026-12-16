@@ -2,9 +2,8 @@
 // by hand; change the kit and convert again.
 import * as py from './py.js';
 import { band, card, lnk, nm, pbar, split, table, tr, urg_block, urg_item, wrap } from './desk.js';
-import { AMBL, BR, FIELD, GRNL, REDL, d_stat, d_top, ddoc, sbar } from './fl.js';
-import { ACC, ACCT, AMB, AMBT, BAND, BANDMUTED, BANDTXT, GRN, GRNT, INK, MUTED, RED, REDT, ROSE, RULE, SERIF, btn, chip, h2, ic, icon_btn, serif_h1, status_tabs, tabs } from './lib.js';
-import { head_card } from './r3.js';
+import { AMBL, FIELD, GRNL, REDL, d_stat, d_top, ddoc, sbar } from './fl.js';
+import { ACC, ACCT, AMB, AMBT, GRN, GRNT, INK, MUTED, RED, REDT, RULE, SERIF, btn, chip, h2, ic, icon_btn, status_tabs } from './lib.js';
 
 export const CT = ['Seguimiento', 'Cómo va cada una', 'Directorio', 'Cobranza'];
 
@@ -210,39 +209,6 @@ export function directorio() {
     + `${btn('Enviar por WhatsApp', 'wa')}${sbtn('Cambiar el mensaje')}</div>\n<p style="font-size: 13px; color: ${MUTED}`
     + `;">La puede mandar quien lleva la cuenta o Dirección. Queda como contacto de quien la manda; la respuesta también, y si no está contenta les avisa a los dos en Urgente.</p></div>`);
   return pg('Directorio, final', 'Cuentas', b, split(left, right));
-}
-
-export function cobranza() {
-  const seg = [['Hasta 30 días', 61400], ['31 a 60', 48700], ['61 a 90', 24820], ['Más de 90', 186000]];
-  const ag = seg.map(([n, v]) => `<div style="display: grid; grid-template-columns: 110px 1fr 84px; gap: 12px; align-items: center; font-size: 14px;"><span style="color: ${BANDMUTED}`
-    + `;">${n}</span>${sbar(py.round(v / 186000 * 100), null, ROSE, BR, 10)}<span class="num" style="text-align: right; font-weight: 700; color: `
-    + `${(n === 'Más de 90') ? '#f2a493' : BANDTXT};">$${py.comma(v)}</span></div>`).join('');
-  const aging = `<div style="flex: 2 1 420px; min-width: 0;"><p style="font-size: 13px; color: ${BANDMUTED}`
-    + `; font-weight: 600; margin-bottom: 10px;">Antigüedad del saldo</p><div style="display: flex; flex-direction: column; gap: 9px;">${ag}</div></div>`;
-  const stats = [d_stat('Por cobrar', '$320,920', '32 facturas de 18 clientes. Hace un mes: $371,800.'), d_stat('Vencido de más de 90 días', '$186,000', '58% del saldo. Hace un mes: 65%.', undefined, undefined, undefined, undefined, 'r'), d_stat('Se espera cobrar en diciembre', '$141,700', 'Según lo que prometió cada cliente. Gestiones del mes: 14.')].map((s) => `<div style="flex: 1 1 190px; min-width: 0;">${s}</div>`).join('');
-  const b = `<section style="background: ${BAND}; color: ${BANDTXT}`
-    + `;"><div style="max-width: 1366px; margin: 0 auto; padding: 18px 32px 24px; display: flex; flex-direction: column; gap: 16px;">`
-    + `${serif_h1('Cuentas', 40)}${tabs(CT, 'Cobranza', true)}<div style="display: flex; flex-wrap: wrap; gap: 20px 40px; border-top: 1px solid ${BR}`
-    + `; padding-top: 16px;">${stats}${aging}</div></div></section>`;
-  const urg = urg_block('Sin gestión en 30 días', 2, [urg_item('Distribuidora Altiplano · Carlos', '$78,300 en 3 facturas. La más vieja, de 142 días. Envíos pausados.', chip('31 días', 'r'), lnk('Abrir')), urg_item('Bar Mezquite · José Luis', '$21,500 en 1 factura de 97 días.', chip('44 días', 'r'), lnk('Abrir'))]);
-  const f = filt([people(), status_tabs([['Más de 90 días', 6, 'r'], ['61 a 90', 3, 'a'], ['31 a 60', 4, 'n'], ['Todas', 18, 'n']], 'Más de 90 días')]);
-  const R = [['Distribuidora Altiplano', 'Carlos', '3', '$78,300', '142 días', 'Hace 31 días. "Pago parcial en enero."', '$25,000', true], ['Vinos del Puerto', 'Carlos', '2', '$34,900', '118 días', 'Hace 6 días. Plan de pagos.', '$12,000', false], ['Terraza Olivo', 'Carlos', '1', '$22,700', '104 días', 'Hace 9 días. Promete el 20.', '$22,700', false], ['Bar Mezquite', 'José Luis', '1', '$21,500', '97 días', 'Hace 44 días.', 'Sin promesa', false], ['La Barra de Ana', 'José Luis', '2', '$16,200', '95 días', 'Hace 2 días. Paga el 19.', '$16,200', false], ['Hostal Cuatro Vientos', 'José Luis', '1', '$12,400', '91 días', 'Hace 8 días. Transferencia.', '$12,400', false]];
-  const al = ['left', 'left', 'right', 'right', 'left', 'left', 'right'];
-  const rows = R.map(([a, p, fa, s, d, g, pr, sel]) => tr([nm(a), nw(p), num(fa, false), num(s), chip(d, 'r'), mut(g), num(pr, false)], al, sel));
-  const left = urg + '<div style="height: 22px;"></div>' + f + hint('La factura más vieja primero.') + table(['Cliente', 'Vendedor', 'Facturas', 'Saldo', 'Más antigua', 'Última gestión', 'Pronóstico dic'], rows, al);
-  const right = card(`${head_card('Carlos · CDMX · distribuidor', 'Distribuidora Altiplano', 'Envíos pausados desde el 12 nov')}\n`
-    + `${acts([['Llamar', 'tel'], ['WhatsApp', 'wa']], ['Registrar gestión', 'plus'])}`
-    + `\n<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; border-top: 1px solid ${RULE}; border-bottom: 1px solid `
-    + `${RULE}; padding: 12px 0;">\n<div><p style="font-size: 12.5px; color: ${MUTED}`
-    + `; font-weight: 600;">Saldo</p><p class="num" style="font-size: 19px; font-weight: 700; color: ${RED}`
-    + `;">$78,300</p></div>\n<div><p style="font-size: 12.5px; color: ${MUTED}`
-    + `; font-weight: 600;">Promete</p><p class="num" style="font-size: 19px; font-weight: 700;">$25,000</p><p style="font-size: 12.5px; color: ${MUTED}`
-    + `;">en enero</p></div>\n<div><p style="font-size: 12.5px; color: ${MUTED}`
-    + `; font-weight: 600;">Compró 2026</p><p class="num" style="font-size: 19px; font-weight: 700;">$96,500</p></div></div>\n<div>${h2('Facturas')}`
-    + `<div style="margin-top: 4px;">${kvd('A-2291 · 27 jul', '$38,100 · 142 días')}${kvd('A-2354 · 23 ago', '$27,600 · 115 días')}`
-    + `${kvd('A-2402 · 12 sep', '$12,600 · 95 días')}</div></div>\n<div>${h2('Gestiones')}`
-    + `<p style="font-size: 14.5px; margin-top: 4px;"><b>15 nov, llamada (Carlos):</b> "Pago parcial en enero, piden quitar recargos."</p></div>`);
-  return pg('Cobranza, final', 'Cuentas', b, split(left, right));
 }
 
 export function leads() {

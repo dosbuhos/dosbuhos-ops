@@ -1,7 +1,12 @@
 // Cuentas on real data. Seguimiento: #/cuentas/seguimiento, and #/cuentas/seguimiento/<account> with that account's card
 // open (a sheet on the phone, the card on the right on the computer). The contact form opens on it (+contacto).
+// Cobranza: #/cuentas/cobranza, and #/cuentas/cobranza/<client> with what that client owes; +cobro registers a follow-up.
+// Cómo va cada una: #/cuentas/comova; a client with an account in the CRM leads to that account's card.
 import { ficha_tel, seguimiento_comp, seguimiento_tel } from './kit/fv.js';
+import { cobranza_comp, cobranza_tel, cobro_ficha_tel, comova_comp, comova_tel } from './kit/fw.js';
 import { fichaTel, segComp, segTel } from './cuentas.js';
+import { cobComp, cobFichaTel, cobTel } from './cobranza.js';
+import { comovaComp, comovaTel } from './comova.js';
 import { sinCuenta } from './ruta.js';
 import { tocado } from './vista.js';
 
@@ -50,5 +55,51 @@ export const seguimiento = { nombre: 'Seguimiento', ficha: true,
     if (!grupo) return undefined;
     limpia(); est.todas = false; if (est.arg) location.replace('#/cuentas/seguimiento');
     if ([...grupo.children].some((x) => x.textContent.trim() === 'Equipo')) est.persona = t === 'Equipo' ? '' : t; else est.filtro = sinCuenta(t);
+    return true;
+  } };
+
+export const cobranza = { nombre: 'Cobranza', ficha: true,
+  pinta(D, est, tel) {
+    const cliente = est.arg ? decodeURIComponent(est.arg) : '';
+    if (!tel) { est.d = cobComp(D, { ...est, elegida: est.cerrada ? null : cliente || undefined }); return cobranza_comp({ ...est.d, panel: est.panel || '' }); }
+    est.f = cliente ? cobFichaTel(D, cliente) : null;
+    return est.f ? cobro_ficha_tel(est.f)[1] : cobranza_tel(cobTel(D, est))[1];
+  },
+  toca(e, est, tel, va, abre) {
+    const { b, t, grupo } = tocado(e), base = '#/cuentas/cobranza';
+    if (tel) {
+      if (est.f && b) {      // what one client owes
+        if (b.getAttribute('aria-label') === 'Cerrar') { if (history.length > 1) history.back(); else location.hash = base; return false; }
+        if (t === 'Registrar gestión') { abre('cobro'); return false; }
+        if (t === 'WhatsApp' || t === 'Llamar') { llama(est.f.tel, t); return false; }
+        return undefined;
+      }
+      if (/^Ver los \d+ restantes$/.test(t)) { est.todas = true; return true; }
+      if (grupo) { est.filtro = sinCuenta(t); est.todas = false; return true; }
+      return undefined;
+    }
+    const fila = e.target.closest('tr[data-k]'), d = est.d || {};
+    if (fila) { est.cerrada = false; location.replace(`${base}/${enc(fila.dataset.k)}`); return false; }
+    if (b && b.closest('aside')) {
+      if (b.getAttribute('aria-label') === 'Cerrar') { est.cerrada = true; location.replace(base); return false; }
+      if (t === 'Registrar gestión') { if (!est.arg) location.replace(`${base}/${enc(d.elegida)}`); abre('cobro'); return false; }
+      if (t === 'WhatsApp' || t === 'Llamar') { llama(d.tel, t); return false; }
+      if (t === 'Abrir la ficha de la cuenta') { va(d.irCuenta); return false; }
+      return true;
+    }
+    if (!grupo) return undefined;
+    est.cerrada = false; if (est.arg) location.replace(base);
+    if ([...grupo.children].some((x) => x.textContent.trim() === 'Equipo')) est.persona = t === 'Equipo' ? '' : t; else est.filtro = sinCuenta(t);
+    return true;
+  } };
+
+export const comova = { nombre: 'Cómo va cada una',
+  pinta: (D, est, tel) => (tel ? comova_tel(comovaTel(D, est))[1] : comova_comp(comovaComp(D, est))),
+  toca(e, est, tel) {
+    const { t, grupo } = tocado(e);
+    if (/^Ver las? \d+$/.test(t)) { est.todas = true; return true; }
+    if (!grupo) return undefined;
+    est.todas = false;
+    if (!tel && [...grupo.children].some((x) => x.textContent.trim() === 'Equipo')) est.persona = t === 'Equipo' ? '' : t; else est.filtro = sinCuenta(t);
     return true;
   } };

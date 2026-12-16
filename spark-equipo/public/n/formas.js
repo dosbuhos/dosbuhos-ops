@@ -8,6 +8,8 @@ import { camposFecha, fechaDe, pickDe, cuandos, piezas, fechaLarga } from './for
 import { corta, pidio, esc, masDias } from './vivo.js';
 import { contacto_tel, contacto_comp, registrar_menu_tel, registrar_menu_comp, MEDIOS, QUEDO, ETAPAS } from './kit/fv.js';
 import { cuentaDe, norm, menuRegistrar, enHoja } from './cuentas.js';
+import { clienteDe } from './cobranza.js';
+import { peso } from './num.js';
 
 const tareaDe = (D, ctx) => (D.tareas || []).find((t) => t.id === Number(ctx.arg)) || null, preguntaDe = (D, ctx) => (D.preguntas || []).find((q) => `p${q.id}` === ctx.arg) || null;
 const cuentasDe = (D) => [...new Set([...(D.seguimiento || []).map((r) => r.cuenta), ...(D.clientes || []).map((c) => c.cliente)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
@@ -79,6 +81,16 @@ export const FORMAS = {
     arma: (D, ctx, v) => { const t = tareaDe(D, ctx) || {}; return { antes: 'Cambiar fecha', titulo: corta(t.titulo || 'Tarea', 60).replace(/[<>&"]/g, ''), sub: `De ${t.persona || ''}`, principal: 'Guardar', bajo: 260, campos: camposFecha(D.hoy, v, 'cuando', 'Para cuándo') }; },
     valida: (v, D) => falta(D, v, 'cuando'),
     guarda: (v, D, ctx) => { const t = tareaDe(D, ctx); return ['admin/tareas', { id: t.id, persona: t.persona, titulo: t.titulo, cuenta: t.cuenta || '', detalle: t.detalle || '', lote: t.lote || '', vence: fechaDe(D.hoy, v.cuando, v.cuando_f) }]; } },
+  // ---------------- Cobranza: what was done to collect from a client ----------------
+  cobro: { lugar: '#/cuentas/cobranza', marco: 'e_p_f_cobro', muestraDe: 'rep', muestraCtx: { arg: 'Bar%20Mezquite' }, muestra: {},
+    inicial: () => ({ nota: '', promesa: '', monto: '' }),
+    arma: (D, ctx) => { const g = clienteDe(D, decodeURIComponent(ctx.arg || '')) || { cliente: '', saldo: 0, facturas: [], dias: 0 }, n = g.facturas.length;
+      return { antes: 'Gestión de cobro', titulo: esc(g.cliente), sub: `Saldo ${peso(g.saldo)} en ${n === 1 ? '1 factura' : `${n} facturas`}. ${g.dias > 0 ? `La más antigua venció hace ${g.dias} días.` : 'Ninguna ha vencido.'}`, principal: 'Guardar',
+        nota: 'Queda en la cobranza del cliente, a la vista de Dirección.', bajo: 180,
+        campos: [{ k: 'nota', tipo: 'area', t: 'Qué pasó', ph: 'Con quién hablaste y qué dijo' }, { k: 'promesa', tipo: 'fecha', t: 'Fecha en que prometió pagar', opc: true, min: D.hoy },
+          { k: 'monto', tipo: 'dinero', t: 'Monto prometido', ph: Math.round(g.saldo).toLocaleString('en-US'), opc: true }] }; },
+    valida: (v, D, ctx) => (clienteDe(D, decodeURIComponent(ctx.arg || '')) ? {} : { nota: 'Ese cliente ya no debe nada.' }),
+    guarda: (v, D, ctx) => ['cobros', { cliente: clienteDe(D, decodeURIComponent(ctx.arg || '')).cliente, nota: v.nota.trim(), promesa: v.promesa, monto: Number(String(v.monto).replace(/[^\d.]/g, '')) || '' }] },
   // ---------------- Buzón ----------------
   pregunta: { lugar: '#/buzon', admin: true, marco: 'e_p_f_pregunta', muestra: { para: 'Carlos', texto: '', cuando: 'Viernes 18' },
     inicial: (D, ctx) => ({ para: GENTE.includes(ctx.persona) ? ctx.persona : GENTE[0], texto: '', cuando: cuandos(D.hoy)[1][0], cuando_f: '' }),

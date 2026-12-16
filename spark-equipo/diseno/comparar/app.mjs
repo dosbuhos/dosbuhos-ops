@@ -38,6 +38,8 @@ function ensaya(ruta, b) {
     const s = M.seguimiento.find((x) => x.persona === b.persona && x.cuenta === b.cuenta), cerrada = /^cerrado/i.test(b.siguiente_paso || '');      // the worker works the follow-up out again from the contacts
     if (s) Object.assign(s, { ultimo_contacto: b.fecha || M.hoy, dias_sin_contacto: 0, proximo: b.proximo || null, dias_vencido: 0, estado: cerrada ? 'cerrada' : b.proximo ? 'al día' : 'sin fecha', ultima_nota: b.resultado, sugerencia: b.siguiente_paso || '' });
     return ''; }
+  if (ruta === 'cobros') { if (!String(b.cliente || '').trim() || !String(b.nota || '').trim()) return 'Faltan el cliente y la nota';
+    M.cobranza.gestiones.unshift({ id: sig(M.cobranza.gestiones), cliente: b.cliente, factura: b.factura || '', nota: b.nota, promesa: /^\d{4}-\d\d-\d\d$/.test(b.promesa || '') ? b.promesa : '', monto: Number(b.monto) > 0 ? Number(b.monto) : null, por: M.yo.nombre, creado: M.hoy }); return ''; }
   return 'Ruta sin ensayo: ' + ruta;
 }
 const srv = http.createServer((q, r) => { let rel = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^[/\\]+/, ''); if (!rel || rel.endsWith('/')) rel += 'index.html';

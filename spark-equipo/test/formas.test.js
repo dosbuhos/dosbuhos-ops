@@ -7,7 +7,8 @@ import { cuandos, fechaDe, pickDe, hojaTel, panelComp, abreForma, falta } from '
 
 // A form of the live app is its frame of the canvas: fed the values drawn there, it gives the frame's own markup. What differs
 // and why: the ids the kit numbers its fields with, the mark each field carries in the app, and one sentence listed below.
-const NO_ES_CIERTO = [['Le llega a su Inicio y a su correo.', 'Le llega a su Inicio.']];      // Spark sends the team no mail
+const NO_ES_CIERTO = [['Le llega a su Inicio y a su correo.', 'Le llega a su Inicio.'],      // Spark sends the team no mail
+  ['Queda en la ficha de la cuenta y cuenta como contacto de cobranza.', 'Queda en la cobranza del cliente, a la vista de Dirección.']];      // a collection follow-up is not a CRM contact: it would count against the week when it has no next date
 const limpio = (h) => h.replace(/\b(id|for)="c\d+"/g, '$1="c"').replace(/ data-campo="[\w_]+"/g, '');
 test('each form with a frame draws that frame', () => {
   let n = 0;

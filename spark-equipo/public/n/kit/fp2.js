@@ -17,7 +17,7 @@ export function como_va(e0 = false) {
   const chips = p_chips([['Todas', 26, MUTED], ['Ya les tocaba', 2, AMB], ['Al corriente', 23, GRN], ['Inactivas', 1, MUTED], ['Con copeo', 6, ACC]], 'Todas', '18px 16px 2px');
   const Y25 = { 'Hacienda Tres Cruces': ['$171,900', '$222,600'], 'Hotel Piedra Viva': ['$159,300', '$192,900'], 'La Mezcalera del Jardín': ['$146,000', '$158,500'], 'Cantina Los Arcos': ['$157,400', '$130,500'], 'Terraza Nopal': ['$61,900', '$64,300'] };
   function a(n, v, d, k, m, tags = '', line = true) {
-    const ex = meta(m) + (e0 ? meta(`2025 completo ${Y25[n][0]} · 12 meses ${Y25[n][1]}`) : '') + (tags ? `<span style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px;">${tags}</span>` : '');
+    const ex = meta(m) + (e0 ? meta(`2025 completo ${py.str(Y25[n][0])} · 12 meses ${py.str(Y25[n][1])}`) : '') + (tags ? `<span style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px;">${tags}</span>` : '');
     return p_row(n, `<span class="num" style="color: ${INK}; font-weight: 650;">${v}</span> en 2026`, chip(d, k), line, ex);
   }
   const lst = '<div style="padding: 2px 16px 0;">' + a('Hacienda Tres Cruces', '$214,300', '+31%', 'g', 'Compra regular · cada 18 días · último 11 dic', chip('Copeo: Chenin Blanc', 'acc')) + a('Hotel Piedra Viva', '$186,400', '+22%', 'g', 'Catalogado · cada 25 días · último 2 dic', chip('Copeo: Rosado', 'acc')) + a('La Mezcalera del Jardín', '$151,900', '+9%', 'g', 'Compra regular · cada 20 días · último 5 dic', chip('Copeo: Rosado', 'acc')) + a('Cantina Los Arcos', '$122,700', '−18%', 'r', 'Compra regular · cada 21 días · último 14 dic') + a('Terraza Nopal', '$61,200', '+4%', 'g', 'Catalogado · cada 24 días · último 9 dic', undefined, false) + p_link('Ver las 26') + '</div>';

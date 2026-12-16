@@ -49,13 +49,13 @@ export function buzonComp(D, est = {}) {
     texto: m.tipo === 'a' ? m.t : esc(corta((m.q || m.n).texto, 110)), que: m.tipo === 'p' ? (yo.admin ? 'Pregunta tuya' : 'Pregunta') : m.tipo === 'n' ? (yo.admin ? 'Nota tuya' : 'Nota') : 'Aviso de Spark',
     tag: m.tipo === 'p' ? (m.abierta ? (yo.admin ? 'Sin responder' : 'Por responder') : 'Respondida') : m.tipo === 'n' ? 'Nota' : 'Aviso', tono: m.tipo === 'p' ? (m.abierta ? 'r' : 'g') : m.tipo === 'n' ? tonoNota(m.n.texto) : m.tono });
   // the average days a question waits for its answer, among those answered in a month
-  const tarda = (mes) => { const L = (D.preguntas || []).filter((q) => q.respondida && q.respondida.slice(0, 7) === mes && (!persona || q.para === persona)); return L.length ? (sumar(L, (q) => dias(q.creada, q.respondida)) / L.length).toFixed(1) : null; };
+  const tarda = (mes) => { const L = (D.preguntas || []).filter((q) => q.respondida && q.respondida.slice(0, 7) === mes && (!persona || q.para === persona)); return L.length ? String(Math.round(sumar(L, (q) => dias(q.creada, q.respondida)) / L.length * 10) / 10) : null; };      // 3, or 2.5: no ".0"
   const mes = hoy.slice(0, 7), ant = (() => { const d = new Date(Date.UTC(+hoy.slice(0, 4), +hoy.slice(5, 7) - 2, 1)); return d.toISOString().slice(0, 7); })(), tM = tarda(mes), tA = tarda(ant), lun = lunesDe(hoy);
   const sem = N.filter((m) => m.dia >= lun), porP = GENTE.map((p) => [p, sem.filter((m) => m.para === p).length]).filter(([, n]) => n);
   const banda = yo.admin ? [
     ['Preguntas sin responder', String(ab.length), ab.length ? esc(`${ab[0].para}, desde ${elDia(ab[0].q.creada, hoy)}: ${corta(ab[0].q.texto, 60)}`) : 'Todas tienen respuesta.', ab.length ? 'r' : null],
     ['Avisos de hoy', String(A.length), A.length > 2 ? `${A[0].tc}, ${A[1].tc} y ${A.length - 2} más.` : A.length ? `${lista(A.map((m) => m.tc))}.` : 'Nada que señalar.', A.length ? 'a' : null],
-    ['Respuesta a tus preguntas', tM ? `${tM} ${tM === '1.0' ? 'día' : 'días'}` : 'Sin datos', `Promedio de ${MES[+mes.slice(5, 7) - 1]}.${tA ? ` ${MES[+ant.slice(5, 7) - 1][0].toUpperCase()}${MES[+ant.slice(5, 7) - 1].slice(1)}: ${tA}.` : ''}`, null],
+    ['Respuesta a tus preguntas', tM ? `${tM} ${tM === '1' ? 'día' : 'días'}` : 'Sin datos', `Promedio de ${MES[+mes.slice(5, 7) - 1]}.${tA ? ` ${MES[+ant.slice(5, 7) - 1][0].toUpperCase()}${MES[+ant.slice(5, 7) - 1].slice(1)}: ${tA}.` : ''}`, null],
     ['Notas que escribiste', String(sem.length), `Esta semana.${porP.length ? ` ${porP.map(([p, n]) => `${n} para ${p}`).join(' y ')}.` : ''}`, null]]
     : [['Por responder', String(ab.length), ab.length ? `${ab.length === 1 ? 'Pregunta' : 'Preguntas'} de ${esc(pidio(ab[0].q.creada_por))}, de ${min(cuando(ab[ab.length - 1].q.creada, hoy))}.` : 'Nada espera tu respuesta.', ab.length ? 'r' : null],
       ['Avisos de hoy', String(A.length), A.length ? 'Lo que Spark te señala para trabajar.' : 'Nada que señalar.', A.length ? 'a' : null],

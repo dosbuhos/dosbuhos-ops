@@ -4,7 +4,7 @@ import * as py from './py.js';
 import * as mx from './mx.js';
 import { TILES, USA, WK, ZLBL, ZN, mini_mx, spark, tendencia, zmoney } from './fd2.js';
 import { AMBL, BR, CHEV, FIELD, REDL, p_band, p_bars, p_block, p_check, p_chips, p_count, p_foot, p_hero, p_hint, p_kv, p_link, p_row, p_sec, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, sbar, sheet_head } from './fl.js';
-import { CT, meta } from './fp.js';
+import { meta } from './fp.js';
 import { VT } from './fp2.js';
 import { ACC, ACCT, AMB, AMBT, BAND, BANDMUTED, BANDTXT, CARD, GRN, GRNT, GROUND, INK, MUTED, RED, REDT, RULE, SERIF, arrows, btn, chip, ic } from './lib.js';
 import { lab, seg_btns } from './phone.js';
@@ -68,19 +68,6 @@ export function note_card(text, link) {
 
 export function rows(r = []) {
   return '<div style="padding: 2px 16px 0;">' + r.join('') + '</div>';
-}
-
-export function cobranza() {
-  const band = p_band([p_tabs(CT, 'Cobranza'), p_hero('Por cobrar de tus cuentas', '$90,700', '8 facturas de 7 clientes'), p_stats(p_stat('Vencido de más de 90 días', '$50,100', '55% de tu saldo, en 3 clientes.', undefined, undefined, 'r') + p_stat('Prometido', '$46,900', '4 clientes dijeron cuándo pagan.'), false)]);
-  const urg = p_block('Sin gestión en 30 días', 1, p_row('Bar Mezquite', '$21,500 en 1 factura de 97 días. Sin promesa de pago.', chip('44 días', 'r'), false));
-  const chips = p_chips([['Más de 90 días', 3, RED], ['61 a 90', 0, AMB], ['31 a 60', 2, MUTED], ['Todas', 7, MUTED]], 'Más de 90 días');
-  function r(n, saldo, fact, dias, gest, line = true) {
-    return p_row(n, `<b style="color: ${INK};">${saldo}</b> en ${fact}`, chip(dias, 'r'), line, meta(gest));
-  }
-  const lst = rows([r('Bar Mezquite', '$21,500', '1 factura', '97 días', 'Última gestión hace 44 días · sin promesa'), r('La Barra de Ana', '$16,200', '2 facturas', '95 días', 'Gestión hace 2 días · paga el 19 de diciembre'), r('Hostal Cuatro Vientos', '$12,400', '1 factura', '91 días', 'Gestión hace 8 días · prometió transferencia', false)]);
-  const aging = p_sec('Antigüedad del saldo', p_count('$90,700'), p_bars([['Hasta 30 días', 22300], ['31 a 60', 18300], ['61 a 90', 0], ['Más de 90', 50100]], 50100), 22);
-  const body = p_top() + band + urg + chips + p_hint('La factura más vieja primero. Toca un cliente para ver sus facturas y registrar la gestión.') + lst + aging + p_foot('Cuentas');
-  return ['Cobranza del vendedor, etapa 0', body];
 }
 
 export function semanas() {

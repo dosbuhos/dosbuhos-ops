@@ -78,7 +78,8 @@ test('a rep\'s list on the phone', () => {
 test('the card of an account', () => {
   const R = modelo(REP), f = fichaTel(R, 'Hotel Piedra Viva');
   assert.deepEqual([f.nombre, f.sub, f.registrar, f.tel], ['Hotel Piedra Viva', 'San Miguel · Mariana Ruiz, compras', true, '4155550100']);
-  assert.deepEqual(f.etiquetas, [['Compra regular', 'n'], ['Copeo', 'acc']]); assert.deepEqual(f.acciones, [['WhatsApp', 'wa'], ['Llamar', 'tel']]);
+  assert.deepEqual(f.etiquetas, [['Compra regular', 'n'], ['Copeo: Rosado', 'acc']], 'confirmed on its record, with the wine');
+  assert.deepEqual(fichaTel(R, 'Rosa de Sal').etiquetas, [['Compra regular', 'n'], ['Copeo por confirmar', 'n']], 'only said in the notes'); assert.deepEqual(f.acciones, [['WhatsApp', 'wa'], ['Llamar', 'tel']]);
   assert.deepEqual(f.sigue, ['r', 'Vencido desde el 26 nov', 'Llevar muestras del Tempranillo Gran Reserva.']);
   assert.deepEqual(f.numeros[0], ['Venta 2026', '$300,000', '+22% contra 2025', 'g']); assert.deepEqual(f.numeros[3], ['Por cobrar', 'Al corriente', '', '']);
   assert.deepEqual([f.historial.length, f.historial_mas, f.historial[0][0]], [3, 'Ver los 5 registros', '30 nov · Visita · José Luis']);
@@ -91,6 +92,8 @@ test('the card of an account', () => {
   const D = modelo(DIR), o = fichaTel(D, 'Casa Olmo');
   assert.equal(o.sub, 'CDMX · Raúl &lt;Peña&gt;, sommelier'); assert.equal(o.directorio[0][1], 'Raúl &lt;Peña&gt;');
   assert.ok(ficha_tel(o)[1].includes('Raúl &lt;Peña&gt;') && !ficha_tel(o)[1].includes('<Peña>'));
+  const Z = modelo(DIR); Z.seguimiento.find((s) => s.cuenta === 'Casa Olmo').cuenta = 'casa olmo cdmx'; Z.seguimiento.find((s) => s.cuenta === 'casa olmo cdmx').cliente = 'Casa Olmo';
+  assert.ok(fichaTel(Z, 'casa olmo cdmx').sub.endsWith(' · En Zoho: Casa Olmo') && segComp(Z, { elegida: 'casa olmo cdmx' }).ficha.sub.endsWith(' · En Zoho: Casa Olmo'), 'whose numbers they are, when Zoho knows the account by another name');
   const h = fichaTel(D, 'Hostal Cuatro Vientos');
   assert.deepEqual([h.sub, h.acciones, h.numeros, h.compra, h.directorio[1]], ['José Luis', [], [], null, ['Teléfono', 'Falta', '', 'a']]);
   assert.deepEqual(h.sigue, ['r', 'Vencido desde el 12 dic', 'Sin siguiente paso anotado.']);

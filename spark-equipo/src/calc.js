@@ -153,6 +153,9 @@ export function metricasPedidos(ordenes, hoy) {
     const meses = []; for (let i = 5; i >= 0; i--) { const d = new Date(Date.UTC(Number(hoy.slice(0, 4)), Number(hoy.slice(5, 7)) - 1 - i, 1)).toISOString().slice(0, 7); meses.push({ mes: d, n: nuevos.filter((c) => c.primera.slice(0, 7) === d).length }); }
     return { vendedor: v, activos_90: L.filter((c) => c.dias_sin_pedir <= 90).length, clientes: L.length,
       nuevos_semana: nuevos.filter((c) => c.primera >= lun).map((c) => c.cliente), nuevos_mes: nuevos.filter((c) => c.primera.slice(0, 7) === mes).map((c) => c.cliente), nuevos_por_mes: meses,
+      // the new app's small chart: new clients in each month of this year, and how many of the year's new clients have ordered again
+      nuevos_anio: Array.from({ length: 12 }, (_, i) => nuevos.filter((c) => c.primera.slice(0, 7) === `${hoy.slice(0, 4)}-${String(i + 1).padStart(2, '0')}`).length),
+      nuevos_anio_volvieron: nuevos.filter((c) => c.primera.slice(0, 4) === hoy.slice(0, 4) && c.pedidos >= 2).length,
       recompra_base: base.length, recompra_n: volvieron.length, recompra_pct: base.length ? Math.round(volvieron.length / base.length * 100) : null,
       ticket: o90.length ? r0(o90.reduce((t, o) => t + o.total, 0) / o90.length) : null, pedidos_90: o90.length,
       ya_les_tocaba: L.filter((c) => c.estado === 'Ya le tocaba').sort((a, b) => b.total_12m - a.total_12m) };
