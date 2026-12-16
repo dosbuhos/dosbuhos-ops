@@ -83,6 +83,8 @@ test('the report adds up scores, fixes and follow-ups; marking one done takes it
   assert.equal(r.arreglos[0].tipo, 'no_escalo'); assert.equal(r.arreglos[0].ejemplos[0].arreglo, 'Bodas: mandar al WhatsApp de eventos');
   assert.equal(r.seguimiento.length, 1); assert.equal(r.seguimiento[0].contacto, 'ana@example.com');
   assert.equal(r.tendencia.length, 12); assert.equal(r.tendencia.at(-1).n, 2);
+  // the inbox's weeks: the chat that needed someone and the one Tito closed alone; the greeting counts for neither
+  assert.equal(r.semanas.length, 12); assert.deepEqual([r.semanas.at(-1).equipo, r.semanas.at(-1).tito], [1, 1]); assert.equal(r.resumen.titoSolo, 1);
   assert.ok(await marcarAtendida(env, r.seguimiento[0].id, AHORA));
   assert.equal((await reporte(env, 30, AHORA)).seguimiento.length, 0);
 });

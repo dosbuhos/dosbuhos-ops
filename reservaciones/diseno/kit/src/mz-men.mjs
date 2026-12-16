@@ -6,12 +6,14 @@ import { C, IC, IC2, T, esc, mil, pesos, css, cssZf, enLinea, lin, hoja, vistasN
 import { css as cssRM } from './reservas-m.mjs';
 import { marcos as RTEL } from '../u/r-tel.mjs';
 import { TEMA, barraTel, navTel } from '../u/base.mjs';
+import { CV as V } from './datos.mjs';
+import { gancho } from './dia.mjs';
 
 const GRIS = '#8a8377';
 export const EQ = { eventos: ['Eventos', C.ladrillo, 'Luis Quezada y Melanie Harris'], visitas: ['Visitas y operadores', C.ciruela, 'Diana González'], reservas: ['Reservas', C.teal, 'Diana González'],
   vinos: ['Vino y mayoreo', C.ocre, 'José Luis Zamora y Carlos Tapia'], prensa: ['Marketing y prensa', GRIS, 'Diana González'], otros: ['Otros', GRIS, 'Diana González'], proveedores: ['Proveedores', GRIS, 'Eric Maycotte'] };
 const ST = { tarde: ['e-mal', 'equis', 'Sin respuesta'], nueva: ['', 'reloj', 'Por atender'], denuevo: ['e-mal', 'chat', 'Escribió de nuevo'], contactado: ['e-mesa', 'punto', 'Contactado'], propuesta: ['e-mesa', 'punto', 'Propuesta enviada'],
-  seguimiento: ['e-mesa', 'punto', 'En seguimiento'], ganada: ['e-ok', 'palomita', 'Ganada'], perdida: ['e-gris', 'prohibido', 'Perdida'], resuelta: ['e-gris', 'palomita', 'Resuelta'] };
+  seguimiento: ['e-mesa', 'punto', 'En seguimiento'], ganada: ['e-ok', 'palomita', 'Ganada'], perdida: ['e-gris', 'prohibido', 'Perdida'], resuelta: ['e-gris', 'palomita', 'Resuelta'], ignorada: ['e-gris', 'prohibido', 'Ignorada'] };
 // [day, time, name, channel, what they want, team, topic, owner, value, state, detail, detail is a warning]
 const C0 = [
   ['Jue 17', '18:05', 'Lucía Herrera', 'Instagram', 'Boda para 120 personas en octubre de 2027. Pide fechas y precio por persona.', 'eventos', 'Eventos', 'Luis Quezada', 420000, 'tarde', 'hace 2 días'],
@@ -33,7 +35,7 @@ const C0 = [
 ];
 export const conv = C0.map(([dia, hora, nombre, canal, quiere, eq, tema, dueno, valor, st, d, av]) => ({ dia, hora, nombre, canal, quiere, eq, tema, dueno, valor, st, d, av, cerrada: ['ganada', 'perdida', 'resuelta'].includes(st) }));
 export const porAtender = conv.filter((x) => ['tarde', 'nueva'].includes(x.st)), enContacto = conv.filter((x) => !x.cerrada && !['tarde', 'nueva'].includes(x.st)), cerradas = conv.filter((x) => x.cerrada);
-const suma = (xs) => xs.reduce((s, x) => s + x.valor, 0);
+const suma = (xs) => xs.reduce((a, x) => a + (x.valor || 0), 0);
 export const N = { atender: 3, contacto: 9, cerradas: 14, juego: suma(porAtender) + suma(enContacto), conValor: 11, ganado: 179050, perdido: 425000, ganadas: 4, perdidas: 2, resueltas: 8, chats: 49, tito: 37, persona: 26, total: 87 };
 export const QUIEN = 'Lucía Herrera';
 const SEM = ['28 sep', '5 oct', '12 oct', '19 oct', '26 oct', '2 nov', '9 nov', '16 nov', '23 nov', '30 nov', '7 dic', '14 dic'];
@@ -46,86 +48,107 @@ const buscar = `<div class="z-bus" role="search">${IC.lupa(17)}<span>Buscar por 
 const cab = (vista, b2, linea) => banda({ nav: vistasNav(VISTAS, vista, buscar), icono: IC.chat(18), linea, titulo: 'Últimos 30 días', tituloExtra: elegir('Elegir otro periodo: 7, 30 o 90 días'), b2 });
 
 // ---------- Bandeja ----------
-const estado = (x) => { const [cls, ico, t] = ST[x.st]; return `<div class="c-e ${cls}">${IC[ico](16)}${t}</div>${x.d ? `<div class="c-s${x.av ? ' z-av' : ''}">${x.d}</div>` : ''}`; };
-const fila = (x, u) => { const sel = x.nombre === QUIEN;
-  return `<div class="l-f hb-f${u ? ' l-u' : ''}${x.cerrada ? ' hecha' : ''}${sel ? ' hb-sel' : ''}" role="listitem"${sel ? ' aria-current="true"' : ''}>
+// Built from the period's conversations (CV in ./datos.mjs: the app's /api/conversaciones through
+// adaptarConversaciones, or ../mensajes-muestra.mjs, which is what the approved frames show).
+const cuantas = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+// "4 ganadas, 2 perdidas y 8 resueltas", leaving out what is zero
+const yLista = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
+const cierresTxt = ({ ganadas, perdidas, resueltas }) => yLista([[ganadas, 'ganada', 'ganadas'], [perdidas, 'perdida', 'perdidas'], [resueltas, 'resuelta', 'resueltas']].filter(([n]) => n).map(([n, a, b]) => cuantas(n, a, b)));
+const TOPV = { nota: V.leido };
+const cabV = (b2) => banda({ nav: vistasNav(VISTAS, 'Bandeja', buscar), icono: IC.chat(18), linea: `${V.canales} Lo abierto se queda aquí hasta que alguien lo cierra.`, titulo: V.titulo, tituloExtra: elegir('Elegir otro periodo: 7, 30 o 90 días'), b2 });
+const filasDe = (st) => V.filas.filter((x) => (st === 'atender' ? ['tarde', 'nueva'].includes(x.st) : st === 'cerradas' ? x.cerrada : !x.cerrada && !['tarde', 'nueva'].includes(x.st)));
+const vAtender = filasDe('atender'), vContacto = filasDe('contacto'), vCerradas = filasDe('cerradas');
+const PEST = V.pestana || 'Todas', SEL = V.sel;
+const nombreCorto = (x) => x.duenoCorto || '–';
+const estado = (x) => { const [cls, ico, t] = ST[x.st]; return `<div class="c-e ${cls}">${IC[ico](16)}${t}</div>${x.d ? `<div class="c-s${x.av ? ' z-av' : ''}">${esc(x.d)}</div>` : ''}`; };
+const fila = (x, u) => { const sel = SEL && x.id === SEL.id;
+  return `<div class="l-f hb-f${u ? ' l-u' : ''}${x.cerrada ? ' hecha' : ''}${sel ? ' hb-sel' : ''}" role="listitem"${sel ? ' aria-current="true"' : ''}${gancho('id', x.id)}>
 <div class="l-c m0"><div class="z-fecha cif tab"${x.cerrada ? ` style="color: ${C.muted}"` : ''}>${x.dia}</div><div class="c-s tab">${x.hora}</div></div>
-<div class="l-c m1"><div class="c-n">${esc(x.nombre)}</div><div class="c-s">${x.canal}</div></div>
+<div class="l-c m1"><div class="c-n">${esc(x.nombre)}</div><div class="c-s">${esc(x.canal)}</div></div>
 <div class="l-c m2"><div class="z-q">${esc(x.quiere)}</div></div>
-<div class="l-c m3"><div class="c-t"><span class="sw" style="background: ${EQ[x.eq][1]}"></span>${x.tema}</div></div>
-<div class="l-c m4"><div class="z-due">${x.dueno === 'José Luis Zamora' ? 'José Luis' : x.dueno.split(' ')[0]}</div></div>
+<div class="l-c m3"><div class="c-t"><span class="sw" style="background: ${(EQ[x.eq] || EQ.otros)[1]}"></span>${esc(x.tema)}</div></div>
+<div class="l-c m4"><div class="z-due">${esc(nombreCorto(x))}</div></div>
 <div class="l-c m5"><div class="z-val tab">${x.valor ? mil(x.valor) : '–'}</div></div>
 <div class="l-c m6">${estado(x)}</div>
 <div class="l-c m7"><div class="hb-ir${sel ? ' hb-ir-on' : ''}">${IC.der(18)}</div></div>
 </div>`; };
 const filas = (xs) => xs.map((x, i) => fila(x, i === xs.length - 1)).join('\n');
-const abiertasDe = (k) => conv.filter((x) => !x.cerrada && x.eq === k).length;
 
 // The card of the selected conversation: who, what to do now, who has it and how it is going, then what we know.
 const paso = (e, v) => `<div class="tl-p"><span class="tl-d${v ? ' tl-si' : ''}"></span><span class="tl-e">${e}</span><span class="tl-v tab">${v || '–'}</span></div>`;
 const s = (e, v) => `<div class="fi-s"><span class="eti">${e}</span>${v}</div>`;
-const msg = (quien, t, nos) => `<div class="zf-m${nos ? ' zf-m-n' : ''}"><span class="sm mut">${quien}</span><span class="zf-b${nos ? ' zf-b-n' : ''}">${t}</span></div>`;
-export const tarjetaConv = ({ pc = true } = {}) => `<div class="fi">
-  <div class="fi-cab"><span class="fi-cu"><span class="fig fi-hora">Jue 17</span><span class="sm mut">18:05, por Instagram</span></span><span class="chip c-mal">${IC2.equis(14)}Sin respuesta</span></div>
-  <h2 class="dsp fi-nom">Lucía Herrera</h2>
-  <div class="fi-meta"><span class="kd"><span class="kd-s" style="background: ${C.ladrillo}"></span>Eventos</span><span><span class="fig gr">120</span> personas</span><span>Octubre de 2027</span></div>
-  <div class="fi-ur"><span class="fi-ur-i">${IC2.alerta(18)}</span><p>Lleva 2 días sin respuesta. <b>Contéstale hoy y anota en qué quedó.</b></p></div>
-  <p class="zf-q">Quiere casarse en el viñedo. Pide fechas libres en octubre de 2027, precio por persona y saber si la ceremonia puede ser entre las vides. Dejó su WhatsApp.</p>
-  <div style="display: flex; flex-direction: column; gap: 8px">
-    <div class="fila-bt"><button class="bt${pc ? ' bt-d' : ''} bt-x bt-p" type="button">${IC2.chat(pc ? 16 : 17)}Responder por WhatsApp</button></div>
-    <div class="fila-bt"><button class="bt${pc ? ' bt-d' : ''} bt-x" type="button">${IC2.tel(pc ? 16 : 17)}Llamar</button><button class="bt${pc ? ' bt-d' : ''} bt-x" type="button">${IC2.externo(pc ? 16 : 17)}Instagram</button></div>
+const msg = (quien, t, nos) => `<div class="zf-m${nos ? ' zf-m-n' : ''}"><span class="sm mut">${esc(quien)}</span><span class="zf-b${nos ? ' zf-b-n' : ''}">${esc(t)}</span></div>`;
+const CH = { tarde: ['c-mal', 'equis', 'Sin respuesta'], nueva: ['c-gr', 'reloj', 'Por atender'], denuevo: ['c-mal', 'chat', 'Escribió de nuevo'], contactado: ['c-pr', 'punto', 'Contactado'], propuesta: ['c-pr', 'punto', 'Propuesta enviada'],
+  seguimiento: ['c-pr', 'punto', 'En seguimiento'], ganada: ['c-ok', 'palomita', 'Ganada'], perdida: ['c-gr', 'prohibido', 'Perdida'], resuelta: ['c-gr', 'palomita', 'Resuelta'], ignorada: ['c-gr', 'prohibido', 'Ignorada'] };
+const ICB = { wa: 'chat', tel: 'tel', canal: 'externo', correo: 'correo' };
+export const tarjetaConv = (x, { pc = true } = {}) => { const [cls, ico, t] = CH[x.st] || CH.nueva, tam = pc ? 16 : 17, bt = `bt${pc ? ' bt-d' : ''} bt-x`, ir = pc ? '' : ' style="display: inline-flex; align-items: center; min-height: 44px"';
+  const boton = (b, p) => `<button class="${bt}${p ? ' bt-p' : ''}" type="button">${IC2[ICB[b.tipo] || 'externo'](tam)}${esc(b.texto)}</button>`;
+  const [b0, ...bs] = x.botones || [];
+  return `<div class="fi">
+  <div class="fi-cab"><span class="fi-cu"><span class="fig fi-hora">${x.dia}</span><span class="sm mut">${x.hora}, por ${esc(x.canal)}</span></span><span class="chip ${cls}">${IC2[ico](14)}${t}</span></span></div>
+  <h2 class="dsp fi-nom">${esc(x.nombre)}</h2>
+  <div class="fi-meta"><span class="kd"><span class="kd-s" style="background: ${(EQ[x.eq] || EQ.otros)[1]}"></span>${esc(x.tema)}</span>${(x.meta || []).join('')}</div>
+  ${x.alerta ? `<div class="fi-ur"><span class="fi-ur-i">${IC2.alerta(18)}</span><p>${x.alerta}</p></div>\n  ` : ''}${x.quiere ? `<p class="zf-q">${esc(x.quiere)}</p>` : ''}
+  ${b0 ? `<div style="display: flex; flex-direction: column; gap: 8px">
+    <div class="fila-bt">${boton(b0, true)}</div>${bs.length ? `
+    <div class="fila-bt">${bs.map((b) => boton(b)).join('')}</div>` : ''}
   </div>
-  <p class="sm mut" style="margin-top: -8px">El mensaje sale escrito con su nombre y lo que pidió; lo puedes cambiar antes de mandarlo. Instagram solo lo abre Diana.</p>
+  ${x.nota ? `<p class="sm mut" style="margin-top: -8px">${esc(x.nota)}</p>` : ''}` : ''}
   <div>
-    ${s('La tiene', `<div class="zf-fila" style="align-items: center"><span class="fi-v neg">Luis Quezada</span><a class="enl sm" href="#cambiar"${pc ? '' : ' style="display: inline-flex; align-items: center; min-height: 44px"'}>Pasar a otra persona</a></div><span class="sm mut">Pulso se la dio por ser de Eventos.</span>`)}
-    ${s('Recorrido', `<div class="tl"><span class="tl-l"></span>${paso('Llegó', '17 dic')}${paso('Asignada', '17 dic')}${paso('Contactada', '')}${paso('Propuesta', '')}${paso('Cerrada', '')}</div>`)}
-    ${s('Etapa', `<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 4px"><div class="zf-sel"><span>Por atender</span>${IC2.abajo(16)}</div><div class="zf-in">Unas palabras de en qué quedó</div><div class="fila-bt"><button class="bt${pc ? ' bt-d' : ''} bt-x" type="button">Guardar</button></div></div>`)}
-    ${s('Valor', `<div class="zf-fila" style="align-items: center"><span class="fi-v neg tab">${pesos(420000)}</span><a class="enl sm" href="#valor"${pc ? '' : ' style="display: inline-flex; align-items: center; min-height: 44px"'}>Cambiar</a></div><span class="sm mut">Estimado por Claude: 120 personas a $3,500.</span>`)}
-    ${s('Contacto', '<span class="fi-v tab">+52 415 555 0142<br>@lucia.herrera.mx</span>')}
-    ${s('Nos conoce', '<span class="fi-v">Primera vez que escribe.</span>')}
-    ${s('Conversación', `<div class="zf-chat">
-      ${msg('Lucía, 18:05', 'Hola, me caso en octubre de 2027 y me encantó su viñedo. ¿Tienen fechas?')}
-      ${msg('Tito', 'Felicidades, Lucía. Sí hacemos bodas. Las fechas y los precios los ve nuestro equipo de eventos. ¿Me dejas tu WhatsApp?', true)}
-      ${msg('Lucía, 18:09', 'Claro: 415 555 0142. Seríamos unas 120 personas, con ceremonia ahí mismo si se puede.')}
-      ${msg('Tito', 'Gracias. Luis, de eventos, te escribe hoy mismo.', true)}
-    </div>`)}
+    ${s('La tiene', `<div class="zf-fila" style="align-items: center"><span class="fi-v neg">${x.tiene && x.tiene.nombre ? esc(x.tiene.nombre) : 'Nadie todavía'}</span><a class="enl sm" href="#cambiar"${ir}>${x.tiene && x.tiene.nombre ? 'Pasar a otra persona' : 'Dársela a alguien'}</a></div>${x.tiene && x.tiene.por ? `<span class="sm mut">${esc(x.tiene.por)}</span>` : ''}`)}
+    ${s('Recorrido', `<div class="tl"><span class="tl-l"></span>${(x.recorrido || []).map(([e, v]) => paso(e, v)).join('')}</div>`)}
+    ${s('Etapa', `<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 4px"><div class="zf-sel"><span>${esc(x.etapa)}</span>${IC2.abajo(16)}</div><div class="zf-in">Unas palabras de en qué quedó</div><div class="fila-bt"><button class="${bt}" type="button">Guardar</button></div></div>`)}
+    ${x.conValor === false ? '' : s('Valor', x.valor ? `<div class="zf-fila" style="align-items: center"><span class="fi-v neg tab">${pesos(x.valor.n)}</span><a class="enl sm" href="#valor"${ir}>Cambiar</a></div>${x.valor.por ? `<span class="sm mut">${esc(x.valor.por)}</span>` : ''}` : `<div class="zf-fila" style="align-items: center"><span class="fi-v mut">Sin valor</span><a class="enl sm" href="#valor"${ir}>Poner un valor</a></div>`)}
+    ${x.contacto && x.contacto.length ? s('Contacto', `<span class="fi-v tab">${x.contacto.map(esc).join('<br>')}</span>`) : ''}
+    ${x.conoce ? s('Nos conoce', `<span class="fi-v">${esc(x.conoce)}</span>`) : ''}
+    ${x.mensajes && x.mensajes.length ? s('Conversación', `<div class="zf-chat">
+      ${x.mensajes.map(([q, t, n]) => msg(q, t, n)).join('\n      ')}
+    </div>`) : x.sinMensajes ? s('Conversación', `<span class="fi-v">${esc(x.sinMensajes)}</span>`) : ''}
   </div>
-</div>`;
+</div>`; };
 
-const bandaBandeja = cab('Bandeja', `
+const bandaBandeja = cabV(`
     <div class="izq">
-      ${heroe(N.atender, 'personas esperan respuesta', 'La que más lleva: Lucía Herrera, 2 días, en Eventos. Las otras dos escribieron hoy.')}
-      ${marcha([['En contacto', N.contacto, '2 sin movimiento'], [`En juego, ${N.conValor} abiertas`, mil(N.juego), ''], ['Ganadas en 30 días', N.ganadas, `de 6, ${mil(N.ganado)}`], ['Tito resolvió solo', `${Math.round((N.tito / N.chats) * 100)}%`, `de ${N.chats} chats`]])}
+      ${heroe(V.atender, V.atender === 1 ? 'persona espera respuesta' : 'personas esperan respuesta', V.heroe)}
+      ${marcha([['En contacto', V.contacto, V.sinMov ? `${V.sinMov} sin movimiento` : ''], ...(V.sinDinero ? [] : [[`En juego, ${cuantas(V.conValor, 'abierta', 'abiertas')}`, mil(V.juego), '']]), [`Ganadas ${V.periodo.replace('en estos ', 'en ')}`, V.ganadas, V.ventas ? `de ${V.ventas}${V.sinDinero ? '' : `, ${mil(V.ganado)}`}` : ''], ['Tito resolvió solo', V.tito.pct == null ? '–' : `${V.tito.pct}%`, `de ${cuantas(V.tito.chats, 'chat', 'chats')}`]])}
     </div>
     ${grafica('Lo que llegó cada semana', [[`background: ${C.papel}`, 'Necesitó a alguien del equipo'], ['background: rgba(241,236,223,.42)', 'Lo resolvió Tito']],
-    pilas({ datos: SEM.map((e, i) => ({ eje: i === 11 ? 'esta semana' : e, a: SEM_P[i], b: SEM_T[i], hoy: i === 11 })), aria: 'Conversaciones por semana, doce semanas: las que necesitaron a alguien del equipo y las que resolvió Tito' }))}`,
-  'Sitio web, Instagram, Messenger y correo. Lo abierto se queda aquí hasta que alguien lo cierra.');
+    pilas({ datos: V.semanas.map(([e, a, b], i) => ({ eje: i === V.semanas.length - 1 ? 'esta semana' : e, a, b, hoy: i === V.semanas.length - 1 })), aria: 'Conversaciones por semana, doce semanas: las que necesitaron a alguien del equipo y las que resolvió Tito' }))}`);
+
+// The list's groups for the tab on screen. Todas shows the first closed ones and links to the rest.
+const VACIO_G = { atender: 'Nadie espera la primera respuesta', contacto: 'Ninguna conversación en contacto', cerradas: `Ninguna se cerró ${V.periodo}` };
+const grupos = (() => { const g = [];
+  const at = ['Todas', 'Por atender'].includes(PEST) && !V.resolver, co = ['Todas', 'En contacto'].includes(PEST) && !V.resolver, ce = ['Todas', 'Cerradas'].includes(PEST) && !V.resolver;
+  if (V.resolver) g.push(['Por resolver', V.porResolver.sub, V.filas]);
+  if (at && (vAtender.length || PEST === 'Por atender')) g.push(['Por atender', vAtender.length ? `${vAtender.length === 1 ? '1 persona espera' : `${vAtender.length} personas esperan`} la primera respuesta` : VACIO_G.atender, vAtender]);
+  if (co && (vContacto.length || PEST === 'En contacto')) g.push(['En contacto', vContacto.length ? `${cuantas(vContacto.length, 'conversación', 'conversaciones')}${suma(vContacto) ? `, ${mil(suma(vContacto))} en juego` : ''}` : VACIO_G.contacto, vContacto]);
+  if (ce && (vCerradas.length || PEST === 'Cerradas')) g.push([`Cerradas ${V.periodo}`, vCerradas.length ? cierresTxt(V.cerradasN) : VACIO_G.cerradas, vCerradas]);
+  if (!g.length) g.push(['Por atender', VACIO_G.atender, []]);
+  return g; })();
+const masCerradas = PEST === 'Todas' && !V.resolver && V.conteos.cerradas > vCerradas.length;
+const pieBandeja = [V.tito.solo ? [IC.chat(17), `Tito resolvió solo otros ${V.tito.solo} chats ${V.periodo}. Están en la página Tito.`] : null, V.otrosCorreos ? [IC.correo(17), `Otros ${cuantas(V.otrosCorreos, 'correo no pedía', 'correos no pedían')} respuesta: avisos, facturas y publicidad.`] : null].filter(Boolean);
+const panelVacio = `<div class="fi"><p class="zf-q">Elige una conversación de la lista para ver qué pidió, quién la tiene y en qué quedó.</p></div>`;
 
 const cuerpoBandeja = `<main class="cuerpo" style="padding-bottom: 48px">
 <div class="dos" style="gap: 32px 36px">
   <section class="libro" aria-label="Conversaciones">
     <div class="libro-c">
       <h2 class="h2 bodoni bodoni-t libro-t hb-tit">Conversaciones</h2>
-      ${tabs([['Todas', N.atender + N.contacto + N.cerradas], ['Por atender', N.atender], ['En contacto', N.contacto], ['Cerradas', N.cerradas]], 'Todas')}
+      ${tabs([['Todas', V.conteos.todas], ['Por atender', V.conteos.atender], ['En contacto', V.conteos.contacto], ['Cerradas', V.conteos.cerradas]], V.resolver ? '' : PEST)}
     </div>
-      ${chips(['eventos', 'visitas', 'reservas', 'vinos', 'prensa'].map((k) => [EQ[k][1], EQ[k][0], abiertasDe(k)]), 'Filtrar por equipo')}
+      ${chips(V.equipos.map(([k, n]) => [(EQ[k] || EQ.otros)[1], (EQ[k] || EQ.otros)[0], n]), 'Filtrar por equipo')}
     <div class="caja"><div class="lista" role="list" style="min-width: 860px">
       <div class="l-cab hb-f" aria-hidden="true">${['Llegó', 'Quién', 'Qué quiere', 'Tema', 'La tiene', 'Valor', 'Etapa', ''].map((t, k) => `<div class="l-c m${k}">${t}</div>`).join('')}</div>
-      <h3 class="grupo" style="padding-top: 16px">Por atender<span class="grupo-n">${N.atender} personas esperan la primera respuesta</span></h3>
-${filas(porAtender)}
-      <h3 class="grupo">En contacto<span class="grupo-n">${N.contacto} conversaciones, ${mil(suma(enContacto))} en juego</span></h3>
-${filas(enContacto)}
-      <h3 class="grupo">Cerradas en estos 30 días<span class="grupo-n">${N.ganadas} ganadas, ${N.perdidas} perdidas y ${N.resueltas} resueltas</span></h3>
-${filas(cerradas)}
+${grupos.map(([t, n, xs], i) => `      <h3 class="grupo"${i ? '' : ' style="padding-top: 16px"'}>${t}<span class="grupo-n">${n}</span></h3>
+${filas(xs)}`).join('\n')}
     </div></div>
-    <div class="z-mas"><a class="enl" href="#cerradas">Ver las ${N.cerradas} cerradas</a></div>
-    <div class="pie-l">
-      <div class="pie-f"><span class="c-oi">${IC.chat(17)}</span><span>Tito resolvió solo otros ${N.tito} chats en estos 30 días. Están en la página Tito.</span></div>
-      <div class="pie-f"><span class="c-oi">${IC.correo(17)}</span><span>Otros 24 correos no pedían respuesta: avisos, facturas y publicidad.</span></div>
-    </div>
+    ${masCerradas ? `<div class="z-mas"><a class="enl" href="#cerradas">Ver las ${V.conteos.cerradas} cerradas</a></div>` : ''}
+    ${pieBandeja.length ? `<div class="pie-l">
+${pieBandeja.map(([i, t]) => `      <div class="pie-f"><span class="c-oi">${i}</span><span>${t}</span></div>`).join('\n')}
+    </div>` : ''}
   </section>
 
-  ${panel(`Conversación con ${QUIEN}`, [['Conversación'], ['Por resolver', 4]], lin(tarjetaConv()))}
+  ${panel(SEL ? `Conversación con ${esc(SEL.nombre)}` : 'Conversación', [['Conversación'], ['Por resolver', V.porResolver.n]], lin(SEL ? tarjetaConv(SEL) : panelVacio))}
 </div>
 </main>`;
 
@@ -199,36 +222,34 @@ ${hoja([
 
 // ---------- phone ----------
 const B = TEMA.beige, FR = RTEL.hoy(B, { w: 390 }), cssTelF = FR.css + cssZf(B), linT = (h) => enLinea(h, cssTelF);
-const CH = { tarde: ['c-mal', 'equis', 'Sin respuesta'], nueva: ['c-gr', 'reloj', 'Por atender'], denuevo: ['c-mal', 'chat', 'Escribió de nuevo'], contactado: ['c-pr', 'punto', 'Contactado'], propuesta: ['c-pr', 'punto', 'Propuesta enviada'],
-  seguimiento: ['c-pr', 'punto', 'En seguimiento'], ganada: ['c-ok', 'palomita', 'Ganada'], perdida: ['c-gr', 'prohibido', 'Perdida'], resuelta: ['c-gr', 'palomita', 'Resuelta'] };
 // A conversation on the phone: when and its stage; who; what they want; topic, channel and value; who has it. No buttons:
 // a tap opens the card as a sheet, where the reply and the update live.
 const carta = (x, ultima) => { const [cls, ico, t] = CH[x.st];
-  return `<div class="cd" role="listitem"${ultima ? ' style="border-bottom: 0"' : ''}>
+  return `<div class="cd" role="listitem"${ultima ? ' style="border-bottom: 0"' : ''}${gancho('id', x.id)}>
   <a class="cd-a" href="#ficha" aria-label="${esc(`${x.nombre}, ${t}, ${x.tema}`)}">
     <span class="cd-1"><span class="cd-h"><span class="fig cd-hora">${x.dia}</span><span class="sm mut tab">${x.hora}</span></span><span class="chip ${cls}">${IC2[ico](14)}${t}</span></span>
     <span class="tit">${esc(x.nombre)}</span>
     <span class="sec">${esc(x.quiere)}</span>
-    <span class="cd-meta"><span class="kd"><span class="kd-s" style="background: ${EQ[x.eq][1]}"></span>${x.tema}</span><span>${x.canal}</span>${x.valor ? `<span class="tab">${mil(x.valor)}</span>` : ''}</span>
+    <span class="cd-meta"><span class="kd"><span class="kd-s" style="background: ${(EQ[x.eq] || EQ.otros)[1]}"></span>${esc(x.tema)}</span><span>${esc(x.canal)}</span>${x.valor ? `<span class="tab">${mil(x.valor)}</span>` : ''}</span>
   </a>
-  <div class="zf-fila sm"><span><span class="mut">La tiene</span> <span class="neg">${x.dueno}</span></span><span class="${x.av ? 't-av neg' : ['tarde', 'denuevo'].includes(x.st) ? 't-mal neg' : 'mut'}" style="flex: none">${x.d.replace(/^(Luis|Diana|Melanie), /, '')}</span></div>
+  <div class="zf-fila sm"><span><span class="mut">La tiene</span> <span class="neg">${x.dueno ? esc(x.dueno) : 'Nadie todavía'}</span></span><span class="${x.av ? 't-av neg' : ['tarde', 'denuevo'].includes(x.st) ? 't-mal neg' : 'mut'}" style="flex: none">${esc(String(x.d || '').replace(new RegExp(`^${(x.duenoCorto || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, `), ''))}</span></div>
 </div>`; };
 const cartas = (xs) => `<div role="list">\n${xs.map((x, i) => carta(x, i === xs.length - 1)).join('\n')}\n</div>`;
-const SEM_C = SEM.map((e, i) => ({ eje: i === 11 ? e : i % 3 === 0 ? e : '', a: SEM_P[i], b: SEM_T[i], hoy: i === 11 }));
+const SEM_C = V.semanas.map(([e, a, b], i) => ({ eje: i === V.semanas.length - 1 ? e : i % 3 === 0 ? e : '', a, b, hoy: i === V.semanas.length - 1 }));
 const bandaTel = `<section class="m-banda" aria-label="Cómo va la bandeja">
   <div>
-    <div class="m-clima">${IC.chat(17)}<span>Sitio web, Instagram, Messenger y correo.</span></div>
-    <div class="m-titulo"><h1 class="m-titulo-t bodoni">Últimos 30 días</h1><button class="m-titulo-b" type="button" aria-label="Elegir otro periodo: 7, 30 o 90 días">${IC.abajo(22)}</button></div>
+    <div class="m-clima">${IC.chat(17)}<span>${V.canales}</span></div>
+    <div class="m-titulo"><h1 class="m-titulo-t bodoni">${V.titulo}</h1><button class="m-titulo-b" type="button" aria-label="Elegir otro periodo: 7, 30 o 90 días">${IC.abajo(22)}</button></div>
   </div>
   <div class="m-heroe">
-    <div class="m-heroe-n cif">${N.atender}</div>
-    <div><div class="m-heroe-t">personas esperan respuesta</div><p class="m-heroe-s">La que más lleva: 2 días, en Eventos.</p></div>
+    <div class="m-heroe-n cif">${V.atender}</div>
+    <div><div class="m-heroe-t">${V.atender === 1 ? 'persona espera respuesta' : 'personas esperan respuesta'}</div><p class="m-heroe-s">${V.heroeTel}</p></div>
   </div>
   <div>
-    <div class="m-fila"><span>En contacto</span><span class="m-fila-v cif tab">${N.contacto} <span class="m-fila-u">2 sin movimiento</span></span></div>
-    <div class="m-fila"><span>En juego</span><span class="m-fila-v cif tab">${mil(N.juego)} <span class="m-fila-u">${N.conValor} abiertas</span></span></div>
-    <div class="m-fila"><span>Ganadas en 30 días</span><span class="m-fila-v cif tab">${N.ganadas} <span class="m-fila-u">de 6, ${mil(N.ganado)}</span></span></div>
-    <div class="m-fila" style="padding-bottom: 0"><span>Tito resolvió solo</span><span class="m-fila-v cif tab">76% <span class="m-fila-u">de ${N.chats} chats</span></span></div>
+    <div class="m-fila"><span>En contacto</span><span class="m-fila-v cif tab">${V.contacto} <span class="m-fila-u">${V.sinMov ? `${V.sinMov} sin movimiento` : ''}</span></span></div>
+${V.sinDinero ? '' : `    <div class="m-fila"><span>En juego</span><span class="m-fila-v cif tab">${mil(V.juego)} <span class="m-fila-u">${cuantas(V.conValor, 'abierta', 'abiertas')}</span></span></div>
+`}    <div class="m-fila"><span>Ganadas ${V.periodo.replace('en estos ', 'en ')}</span><span class="m-fila-v cif tab">${V.ganadas} <span class="m-fila-u">${V.ventas ? `de ${V.ventas}${V.sinDinero ? '' : `, ${mil(V.ganado)}`}` : ''}</span></span></div>
+    <div class="m-fila" style="padding-bottom: 0"><span>Tito resolvió solo</span><span class="m-fila-v cif tab">${V.tito.pct == null ? '–' : `${V.tito.pct}%`} <span class="m-fila-u">de ${cuantas(V.tito.chats, 'chat', 'chats')}</span></span></div>
   </div>
   <div>
     <div class="m-sub">Lo que llegó cada semana</div>
@@ -236,33 +257,41 @@ const bandaTel = `<section class="m-banda" aria-label="Cómo va la bandeja">
     <div class="ley" style="margin-top: 8px"><span class="ley-i"><span class="sw" style="background: ${C.papel}"></span>Necesitó a alguien del equipo</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.42)"></span>Lo resolvió Tito</span></div>
   </div>
 </section>`;
+// The phone's list: what needs a person first, the tabs (closed ones fold under a button), the groups, the footnote.
+const gruposTel = (() => { const g = [];
+  if (V.resolver) return [['Por resolver', V.porResolver.sub, V.filas]];
+  if (PEST === 'Cerradas') return [[`Cerradas ${V.periodo}`, vCerradas.length ? cierresTxt(V.cerradasN) : VACIO_G.cerradas, vCerradas]];
+  if (PEST !== 'En contacto' && (vAtender.length || PEST === 'Por atender')) g.push(['Por atender', vAtender.length ? `${vAtender.length} ${vAtender.length === 1 ? 'espera' : 'esperan'} la primera respuesta` : VACIO_G.atender, vAtender]);
+  if (PEST !== 'Por atender' && (vContacto.length || PEST === 'En contacto')) g.push(['En contacto', vContacto.length ? `${cuantas(vContacto.length, 'conversación', 'conversaciones')}${suma(vContacto) ? `, ${mil(suma(vContacto))} en juego` : ''}` : VACIO_G.contacto, vContacto]);
+  if (!g.length) g.push(['Por atender', VACIO_G.atender, []]);
+  return g; })();
+const pestTel = [['Todas', V.conteos.todas, '#todas'], ['Por atender', V.conteos.atender, '#poratender'], ['En contacto', V.conteos.contacto, '#encontacto']];
+const pestOn = V.resolver ? '' : PEST;
 const cuerpoTel = `<div class="pg tel"><main>
   <section class="p-lista" aria-label="Conversaciones">
-    <div style="padding: 14px 16px 2px; display: flex; flex-direction: column; gap: 10px">
-      <a class="p-brief" href="#porresolver">${IC2.alerta(22)}<span class="p-brief-t"><span class="neg t-mal">Por resolver, 4</span><span class="sm mut">1 sin respuesta, 1 escribió de nuevo y 2 sin movimiento</span></span>${IC2.der(20)}</a>
+${V.porResolver.n && !V.resolver ? `    <div style="padding: 14px 16px 2px; display: flex; flex-direction: column; gap: 10px">
+      <a class="p-brief" href="#porresolver">${IC2.alerta(22)}<span class="p-brief-t"><span class="neg t-mal">Por resolver, ${V.porResolver.n}</span><span class="sm mut">${V.porResolver.sub}</span></span>${IC2.der(20)}</a>
     </div>
-    <div style="padding: 18px 16px 0"><h2 class="dsp" style="font-size: 24px; line-height: 1.15">Conversaciones</h2></div>
-    <nav class="pest p-pest" aria-label="Etapa"><a class="pest-a pest-on" href="#todas" aria-current="true">Todas<span class="pest-n tab">${N.atender + N.contacto + N.cerradas}</span></a><a class="pest-a" href="#poratender">Por atender<span class="pest-n tab">${N.atender}</span></a><a class="pest-a" href="#encontacto">En contacto<span class="pest-n tab">${N.contacto}</span></a></nav>
+` : ''}    <div style="padding: 18px 16px 0"><h2 class="dsp" style="font-size: 24px; line-height: 1.15">Conversaciones</h2></div>
+    <nav class="pest p-pest" aria-label="Etapa">${pestTel.map(([t, n, h]) => `<a class="pest-a${t === pestOn ? ' pest-on' : ''}" href="${h}"${t === pestOn ? ' aria-current="true"' : ''}>${t}<span class="pest-n tab">${n}</span></a>`).join('')}</nav>
     <div class="p-herr"><div class="fila-bt"><button class="bt" type="button" style="padding: 0; width: 44px" aria-label="Buscar por nombre o tema">${IC2.lupa(19)}</button><button class="bt" type="button">${IC2.filtro(18)}Filtrar</button></div><button class="bt" type="button">${IC2.mas(18)}Agregar un cliente</button></div>
-    <div class="gh"><h2 class="gh-t">Por atender<span class="gh-n tab">${N.atender} esperan la primera respuesta</span></h2></div>
-    ${cartas(porAtender)}
-    <div class="gh" style="border-top: 1px solid ${B.raya}"><h2 class="gh-t">En contacto<span class="gh-n tab">${N.contacto} conversaciones, ${mil(suma(enContacto))} en juego</span></h2></div>
-    ${cartas(enContacto)}
-    <div style="padding: 0 16px; border-top: 1px solid ${B.raya}"><button class="br-pl" type="button" aria-expanded="false"><span class="br-plt">Cerradas</span><span class="br-n">${N.cerradas} en estos 30 días</span><span class="br-plc">${IC2.abajo(16)}</span></button></div>
-    <div class="pie" style="border-top: 1px solid ${B.raya}"><span>Tito resolvió solo otros ${N.tito} chats. Están en Tito.</span><span>Chat y correo, leídos hace 12 min.</span></div>
+${gruposTel.map(([t, n, xs], i) => `    <div class="gh"${i ? ` style="border-top: 1px solid ${B.raya}"` : ''}><h2 class="gh-t">${t}<span class="gh-n tab">${n}</span></h2></div>
+    ${cartas(xs)}`).join('\n')}
+${PEST !== 'Cerradas' && !V.resolver && V.conteos.cerradas ? `    <div style="padding: 0 16px; border-top: 1px solid ${B.raya}"><button class="br-pl" type="button" aria-expanded="false"><span class="br-plt">Cerradas</span><span class="br-n">${V.conteos.cerradas} ${V.periodo}</span><span class="br-plc">${IC2.abajo(16)}</span></button></div>
+` : ''}    <div class="pie" style="border-top: 1px solid ${B.raya}">${V.tito.solo ? `<span>Tito resolvió solo otros ${V.tito.solo} chats. Están en Tito.</span>` : ''}<span>${V.leido}.</span></div>
   </section>
 </main></div>`;
 const fichaTel = `<div class="pg tel">
-<div class="fondo" aria-hidden="true">${barraTel(B, VISTAS, 'Bandeja', 'Qué ver')}<div class="p-cab" style="background: ${B.banda}; color: ${B.bandaT}"><div><div class="dsp p-tit">Últimos 30 días</div><p class="sm p-clima" style="color: ${B.bandaT2}">${IC2.chat(16)}<span>Sitio web, Instagram, Messenger y correo.</span></p></div></div><span class="velo"></span></div>
-<section class="hj" role="dialog" aria-label="Conversación con ${QUIEN}">
+<div class="fondo" aria-hidden="true">${barraTel(B, VISTAS, 'Bandeja', 'Qué ver')}<div class="p-cab" style="background: ${B.banda}; color: ${B.bandaT}"><div><div class="dsp p-tit">${V.titulo}</div><p class="sm p-clima" style="color: ${B.bandaT2}">${IC2.chat(16)}<span>${V.canales}</span></p></div></div><span class="velo"></span></div>
+<section class="hj" role="dialog" aria-label="${SEL ? `Conversación con ${esc(SEL.nombre)}` : 'Conversación'}">
   <span class="asa"></span>
   <div class="hj-x"><button class="ib" type="button" aria-label="Cerrar">${IC2.equis(20)}</button></div>
-  ${tarjetaConv({ pc: false })}
+  ${SEL ? tarjetaConv(SEL, { pc: false }) : panelVacio}
 </section>
 </div>`;
 
 export const paginas = {
-  'Hibrido-mensajes': { css, html: barraMen(pagina('mensajes', TOP, bandaBandeja, cuerpoBandeja)), meta: { archivo: 'Hibrido-mensajes', titulo: 'Mensajes, híbrido: bandeja', w: 1440, pagina: true } },
+  'Hibrido-mensajes': { css, html: barraMen(pagina('mensajes', TOPV, bandaBandeja, cuerpoBandeja)), meta: { archivo: 'Hibrido-mensajes', titulo: 'Mensajes, híbrido: bandeja', w: 1440, pagina: true } },
   'Hibrido-mensajes-equipos': { css, html: barraMen(pagina('mensajes', TOP, bandaEquipos, cuerpoEquipos)), meta: { archivo: 'Hibrido-mensajes-equipos', titulo: 'Mensajes, híbrido: equipos', w: 1440, pagina: true } },
   'Hibrido-mensajes-tito': { css, html: barraMen(pagina('mensajes', TOP, bandaTito, cuerpoTito)), meta: { archivo: 'Hibrido-mensajes-tito', titulo: 'Mensajes, híbrido: Tito', w: 1440, pagina: true } },
   'Hibrido-tel-mensajes': { css: cssRM, html: `<div class="pg movil">

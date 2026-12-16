@@ -10,6 +10,9 @@ import { mesReal, enOtroDia } from './mes-real.mjs';
 import { ventaReal, enCurso } from './ven-real.mjs';
 import { envReal, resenasDe, LEIDO } from './res-real.mjs';
 import { marcar } from '../../src/resenas.js';
+import { envConv, conversacionesReales } from './conv-real.mjs';
+import { detalle as detalleConv, marcarEstado, asignar, notaValida } from '../../src/conversaciones.js';
+import { fijarValor } from '../../src/valor.js';
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 
 const semanas = semanasReales();
@@ -52,7 +55,20 @@ const apiResenas = async (u, { metodo, cuerpo }) => { if (!envR) envR = envReal(
   if (u.pathname === '/api/resena/publicar') { if (!YO[rol].gerencia) return { __status: 403 };
     envR.db.prepare("UPDATE resenas SET respuesta=?, respuesta_fecha=?, estado='respondida', estado_por='Prueba Uno', estado_en=? WHERE id=?").run(String(cuerpo.texto), reloj, reloj, String(cuerpo.id)); return { ok: true }; }
   return null; };
+// /api/conversaciones and the changes to one: the real conversations (conv-real.mjs) in a database of the test's own,
+// changed by the Worker's own functions, as the Worker checks them (a stage needs a few words of what happened).
+let envC = null;
+const apiConv = async (u, { metodo, cuerpo }) => { if (!envC) envC = envConv(reloj);
+  if (u.pathname === '/api/conversaciones') { const d = Number(u.searchParams.get('dias') || 30); return [7, 30, 90].includes(d) ? conversacionesReales(d, reloj, YO[rol], envC) : { __status: 400 }; }
+  if (u.pathname === '/api/conversacion') return detalleConv(envC, u.searchParams.get('id') || '');
+  if (metodo !== 'POST') return null;
+  if (u.pathname === '/api/conversacion/estado') { if (cuerpo.estado && cuerpo.estado !== 'pendiente' && !notaValida(cuerpo.nota)) return { __status: 400 };
+    return (await marcarEstado(envC, String(cuerpo.id), { estado: String(cuerpo.estado ?? ''), nota: String(cuerpo.nota || ''), quien: 'Prueba Uno' }, reloj)) ? { ok: true } : { __status: 400 }; }
+  if (u.pathname === '/api/conversacion/asignado') return (await asignar(envC, String(cuerpo.id), String(cuerpo.asignado ?? ''), { por: 'Prueba Uno', ahora: reloj })) ? { ok: true } : { __status: 400 };
+  if (u.pathname === '/api/conversacion/valor') return (await fijarValor(envC, String(cuerpo.id), cuerpo.valor, 'Prueba Uno')) ? { ok: true } : { __status: 400 };
+  return null; };
 const api = (u, pedido = {}) => { if (/^\/api\/resenas?(\/|$)/.test(u.pathname)) return falla === 'red' ? null : apiResenas(u, pedido);
+  if (/^\/api\/conversacion(es)?(\/|$)/.test(u.pathname)) return falla === 'red' ? null : apiConv(u, pedido);
   if (!['/api/semana', '/api/mes', '/api/ventas'].includes(u.pathname)) return null;
   if (falla === 'sesion') return { __html: '<!doctype html><title>Entrar</title><p>Entrar con Google</p>' }; if (falla === 'red') return null;
   if (u.pathname === '/api/mes') return apiMes(u); if (u.pathname === '/api/ventas') return apiVentas(u);
@@ -99,10 +115,11 @@ const tocar = (p, sel, texto) => p.evaluate(([s, t]) => { const e = [...document
   // Ventas is connected: on a closed Tuesday with nothing sold yet this week, it opens the week before
   await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Ventas'); await v.espera('#/ventas/semana/2026-12-07'); s = await v.lee(); ok(s.clase === 's-ventas v-ventas' && /7 al 13 de diciembre/.test(s.h1), `A7 Ventas abre la página nueva, en la última semana con ventas: ${s.clase} | ${s.h1}`);
   await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reservas'); await v.espera('#/reservas'); await v.p.evaluate(() => { location.hash = ''; }); await v.espera('');
-  let x = await v.sale(() => tocar(v.p, 'nav[aria-label="Secciones"] a', 'Mensajes')); ok(x.u === '/antes#c', `A8 Mensajes: ${x.u}`);
+  await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Mensajes'); await v.espera('#/mensajes'); s = await v.lee(); ok(s.clase === 's-mensajes v-mensajes', `A8 Mensajes abre la página nueva: ${s.clase}`);
+  await v.p.evaluate(() => { location.hash = ''; }); await v.espera('');
   await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reseñas'); await v.espera('#/resenas'); s = await v.lee(); ok(s.clase === 's-resenas v-resenas', `A9 Reseñas abre la página nueva: ${s.clase}`);
   await v.p.evaluate(() => { location.hash = ''; }); await v.espera('');
-  x = await v.sale(() => tocar(v.p, 'a[href="#porresolver"]')); ok(x.u === '/antes#r/2026-12-16', `A11 Por resolver, igual: ${x.u}`);
+  let x = await v.sale(() => tocar(v.p, 'a[href="#porresolver"]')); ok(x.u === '/antes#r/2026-12-16', `A11 Por resolver, igual: ${x.u}`);
   s = await v.lee(); ok(s.clase === 's-reservas v-Dia-cerrado' && s.hash === '', `A12 de vuelta, la página nueva: ${s.clase}`);
   await tocar(v.p, 'nav[aria-label="Vistas"] a', 'Día'); await v.espera('#/reservas'); s = await v.lee(); ok(s.clase === 's-reservas v-Dia-cerrado', `A13 Día: ${s.clase}`);
   // the date button asks the device for a date and goes there
@@ -160,7 +177,7 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   await tocar(v.p, 'button', 'Meses'); await v.espera('#/reservas/meses'); s = await v.lee(); await v.foto('meses-tel');
   ok(s.clase === 's-reservas v-tel-meses-2' && s.ancho <= 390 && /Noviembre de 2026/.test(s.h1) && /personas atendidas hasta ayer/.test(s.texto) && !/undefined|NaN|null/.test(s.texto), `D8 Meses en el teléfono abre el mes en curso: ${s.clase} | ${s.h1} | ancho ${s.ancho}`);
   await tocar(v.p, 'button', 'Día'); await v.espera('#/reservas'); s = await v.lee(); ok(s.clase === 's-reservas v-tel-reservas', `D8b y Día vuelve al día: ${s.clase}`);
-  let x = await v.sale(() => tocar(v.p, 'nav[aria-label="Secciones"] a', 'Mensajes')); ok(x.u === '/antes#c', `D9 Mensajes en el teléfono: ${x.u}`);
+  await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Mensajes'); await v.espera('#/mensajes'); s = await v.lee(); ok(s.clase === 's-mensajes v-tel-mensajes' && s.ancho <= 390, `D9 Mensajes en el teléfono abre la página nueva: ${s.clase}`);
   await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reservas'); await v.espera('#/reservas'); s = await v.lee(); ok(s.clase === 's-reservas v-tel-reservas', `D10 Reservas: ${s.clase}`);
   ok(!v.errores.length, `D11 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
 
@@ -471,6 +488,70 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   await tocar(v.p, '[role="group"][aria-label="Qué ver"] button', 'Qué dicen'); await v.espera('#/resenas/dicen'); s = await v.lee(); await v.foto('resenas-dicen-tel');
   ok(s.clase === 's-resenas v-tel-resenas-dicen' && s.ancho <= 390 && /Calificaciones/.test(s.texto) && /El equipo en las reseñas/.test(s.texto) && !(await chicos()), `M26 Qué dicen en el teléfono, en una columna: ${s.clase} ancho ${s.ancho} | ${await chicos()}`);
   ok(!v.errores.length, `M27 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
+
+// ---- N. Mensajes. Wednesday 16 Dec 2026, 08:30, on the real conversations: computer as an owner, a host, then the phone. ----
+{ envC = envConv(momento('2026-12-16', '08:30')); const v = await abrir({ cuando: momento('2026-12-16', '08:30'), ancho: 1440, ruta: '#/mensajes' }); rellena = true; await v.espera('#/mensajes'); let s = await v.lee(); await v.foto('mensajes-pc');
+  const SIN_SENTIDO = /undefined|NaN|\bnull\b|Infinity|\[object/;
+  const ficha = () => v.p.evaluate(() => { const a = document.querySelector('#app aside[aria-label^="Conversación"]'); return a ? a.innerText.replace(/\s+/g, ' ') : ''; });
+  const filas = () => v.p.evaluate(() => document.querySelectorAll('#app [role="list"] [data-id]').length);
+  const tabs = () => v.p.evaluate(() => [...document.querySelectorAll('#app nav[aria-label="Estado"] a')].map((a) => `${a.textContent.replace(/(\D)(\d)/, '$1 $2')}${a.getAttribute('aria-current') ? '*' : ''}`).join(', '));
+  const espera1 = async (f) => { for (let i = 0; i < 40; i++) { if (await f()) return true; await new Promise((r) => setTimeout(r, 100)); } return false; };
+  const db = envC.db, abierta = (id) => db.prepare('SELECT estado, asignado, valor, valor_fijo FROM conversaciones WHERE id=?').get(id);
+  ok(s.clase === 's-mensajes v-mensajes' && /Últimos 30 días/.test(s.h1) && /personas esperan respuesta/.test(s.texto) && /Lo que llegó cada semana/.test(s.texto) && !SIN_SENTIDO.test(s.texto) && s.ancho <= 1440 && !(await v.p.evaluate(() => !!document.querySelector('#app [role="search"]'))), `N1 Mensajes abre en los últimos 30 días, con lo real y sin la búsqueda que no funciona: ${s.clase} | ${s.h1}`);
+  ok((await tabs()) === 'Todas 54*, Por atender 7, En contacto 12, Cerradas 35' && (await filas()) === 23, `N2 las pestañas cuentan lo real y Todas lista lo abierto y las cuatro últimas cerradas: ${await tabs()} | ${await filas()}`);
+  let f = await ficha(); const sel = await v.p.evaluate(() => (document.querySelector('#app [role="list"] [data-id][aria-current="true"]') || {}).dataset?.id || '');
+  ok(sel && /Por atender|Sin respuesta/.test(f) && /La tiene/.test(f) && /Etapa/.test(f) && /Guardar/.test(f) && !SIN_SENTIDO.test(f), `N3 a la derecha, la primera de la lista, con quién la tiene y su etapa: ${f.slice(0, 120)}`);
+  // the stage needs a few words: without them it says so and changes nothing
+  await v.p.evaluate(() => { const s = document.querySelector('#app aside select[aria-label="Etapa"]'); s.value = 'contactado'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await tocar(v.p, 'aside button', 'Guardar'); await espera1(async () => /en pocas palabras/.test(await v.p.evaluate(() => (document.getElementById('aviso-r') || {}).textContent || '')));
+  ok(/en pocas palabras/.test(await v.p.evaluate(() => (document.getElementById('aviso-r') || {}).textContent || '')) && abierta(sel).estado !== 'contactado', 'N4 sin unas palabras de en qué quedó, la etapa no cambia y lo dice');
+  await v.p.evaluate(() => { const n = document.querySelector('#app aside [role="textbox"][aria-label="En qué quedó"]'); n.focus(); n.textContent = 'Le escribí por correo con precios.'; n.dispatchEvent(new InputEvent('input', { bubbles: true })); });
+  await tocar(v.p, 'aside button', 'Guardar'); await espera1(async () => abierta(sel).estado === 'contactado'); await espera1(async () => /Contactado/.test(await ficha()));
+  ok(abierta(sel).estado === 'contactado' && /Contactado/.test(await ficha()) && /Por atender 6/.test(await tabs()) && /En contacto 13/.test(await tabs()), `N5 con la nota, pasa a Contactado y cambia de grupo: ${await tabs()}`);
+  ok((await v.p.evaluate(() => location.hash)) === `#/mensajes/c/${encodeURIComponent(sel)}` && (await v.p.evaluate(() => (document.querySelector('#app [role="list"] [data-id][aria-current="true"]') || {}).dataset?.id)) === sel, 'N5b y sigue abierta después del cambio');
+  await v.p.evaluate((id) => { location.hash = '#/mensajes/encontacto/c/' + encodeURIComponent(id); }, sel); await v.espera(`#/mensajes/encontacto/c/${encodeURIComponent(sel)}`);
+  await tocar(v.p, 'aside a[href="#cambiar"]'); await v.p.evaluate(() => { const s = document.querySelector('#app aside select[aria-label="A quién se la pasas"]'); s.value = 'luis'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await espera1(async () => abierta(sel).asignado === 'luis'); await espera1(async () => /Luis Quezada/.test(await ficha()));
+  ok(abierta(sel).asignado === 'luis' && /Luis Quezada/.test(await ficha()), 'N6 Pasar a otra persona la cambia de dueño');
+  await tocar(v.p, 'aside a[href="#valor"]'); await v.p.evaluate(() => { const i = document.querySelector('#app aside input[aria-label="Valor en pesos"]'); i.value = '12500'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
+  await espera1(async () => abierta(sel).valor === 12500); await espera1(async () => /12,500/.test(await ficha()));
+  ok(abierta(sel).valor === 12500 && abierta(sel).valor_fijo === 1 && /12,500/.test(await ficha()) && /Lo puso el equipo/.test(await ficha()), 'N7 Cambiar el valor lo guarda como del equipo');
+  await tocar(v.p, 'nav[aria-label="Estado"] a', 'Cerradas'); await v.espera('#/mensajes/cerradas'); ok((await filas()) === 35 && /Cerradas 35\*/.test(await tabs()), `N8 Cerradas las lista todas: ${await filas()}`);
+  await tocar(v.p, '[aria-label="Filtrar por equipo"] button', 'Eventos'); await v.espera('#/mensajes/cerradas/e/eventos');
+  const temas = await v.p.evaluate(() => [...new Set([...document.querySelectorAll('#app [role="list"] [data-id]')].map((f) => f.children[3].innerText.trim()))].join());
+  const apretado = await v.p.evaluate(() => [...document.querySelectorAll('#app [aria-label="Filtrar por equipo"] button')].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent.replace(/\d+$/, '').trim()).join());
+  ok(temas === 'Eventos' && apretado === 'Eventos', `N9 el equipo Eventos deja solo lo suyo y se ve apretado: ${temas} | ${apretado}`);
+  await tocar(v.p, '[aria-label="Filtrar por equipo"] button', 'Eventos'); await v.espera('#/mensajes/cerradas'); ok((await filas()) === 35, 'N10 apretado otra vez, se suelta');
+  await tocar(v.p, 'nav[aria-label="Qué muestra el panel"] a', 'Por resolver'); await v.espera('#/mensajes/resolver'); s = await v.lee();
+  ok(/Por resolver/.test(s.texto) && (await filas()) > 0 && (await tabs()).indexOf('*') < 0, `N11 Por resolver lista lo que necesita a alguien: ${await filas()}`);
+  await v.p.evaluate(() => { const s = document.querySelector('#app select[aria-label="Periodo de los mensajes"]'); s.value = '7'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await v.espera('#/mensajes/7/resolver'); s = await v.lee();
+  ok(/Últimos 7 días/.test(s.h1) && !SIN_SENTIDO.test(s.texto), `N12 el periodo se elige en la lista del dispositivo: ${s.hash}`);
+  const ab = await v.p.evaluate(() => { window.__abiertas = []; const o = window.open; window.open = (u) => { window.__abiertas.push(u); return null; }; return true; });
+  await v.p.evaluate(() => { location.hash = '#/mensajes'; }); await v.espera('#/mensajes');
+  const correo = db.prepare("SELECT id FROM conversaciones WHERE canal='correo' AND seguimiento=1 AND estado='' AND creada > ? ORDER BY creada DESC").get(momento('2026-12-16', '08:30') - 30 * 86400000);
+  await v.p.evaluate((id) => { location.hash = '#/mensajes/c/' + encodeURIComponent(id); }, correo.id); await v.espera(`#/mensajes/c/${encodeURIComponent(correo.id)}`);
+  await tocar(v.p, 'aside button', 'Responder el correo'); const abiertas = await v.p.evaluate(() => window.__abiertas);
+  ok(abiertas.length === 1 && /accounts\.google\.com\/AccountChooser\?Email=bodega\.dosbuhos/.test(abiertas[0]), `N13 un correo se contesta en su hilo de Gmail: ${abiertas.join(' ').slice(0, 80)}`);
+  for (const [b, ruta] of [['Equipos', '/antes#c/30/equipos'], ['Tito', '/antes#c/30/tito']]) { const y = await v.sale(() => tocar(v.p, 'nav[aria-label="Vistas"] a', b)); ok(y.u === ruta, `N14 ${b} abre la versión anterior: ${y.u}`); await v.p.evaluate(() => { location.hash = '#/mensajes'; }); await v.espera('#/mensajes'); }
+  await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Reservas'); await v.espera('#/reservas'); await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Mensajes'); await v.espera('#/mensajes'); s = await v.lee();
+  ok(s.clase === 's-mensajes v-mensajes', `N15 de Mensajes a Reservas y de vuelta: ${s.clase}`);
+  ok(!v.errores.length, `N16 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
+{ envC = envConv(momento('2026-12-16', '08:30')); const v = await abrir({ cuando: momento('2026-12-16', '08:30'), ancho: 1440, como: 'anfitrion', ruta: '#/mensajes' }); rellena = true; await v.espera('#/mensajes'); const s = await v.lee();
+  const f = await v.p.evaluate(() => (document.querySelector('#app aside[aria-label^="Conversación"]') || {}).innerText || '');
+  const valores = await v.p.evaluate(() => [...document.querySelectorAll('#app [role="list"] [data-id]')].map((x) => x.children[5].innerText.trim()).filter((t) => t !== '–').length);
+  ok(s.clase === 's-mensajes v-mensajes' && !/\$/.test(s.texto) && !/En juego/.test(s.texto) && valores === 0 && !/Valor/.test(f), `N17 un anfitrión ve los mensajes sin dinero: ${s.clase} | ${valores}`);
+  ok(!v.errores.length, `N18 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
+{ envC = envConv(momento('2026-12-16', '08:30')); const v = await abrir({ cuando: momento('2026-12-16', '08:30'), ancho: 390, ruta: '#/mensajes' }); rellena = true; await v.espera('#/mensajes'); let s = await v.lee(); await v.foto('mensajes-tel');
+  const chicos = () => v.p.evaluate(() => [...document.querySelectorAll('#app main a, #app main button, #app section[role="dialog"] a, #app section[role="dialog"] button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.height < 44 || r.width < 44); }).map((e) => e.textContent.trim().slice(0, 20) || e.getAttribute('aria-label')).join(' | '));
+  ok(s.clase === 's-mensajes v-tel-mensajes' && s.ancho <= 390 && !(await v.p.evaluate(() => !!document.querySelector('#app button[aria-label="Buscar por nombre o tema"]'))) && !/Filtrar/.test(s.texto) && (await barra(v)) === BARRA && !(await chicos()), `N19 en el teléfono, la lista sin Buscar ni Filtrar, blancos de 44 px, la barra abajo: ${s.clase} | ${await chicos()}`);
+  await tocar(v.p, 'a[href="#porresolver"]'); await v.espera('#/mensajes/resolver'); s = await v.lee(); ok(/Por resolver/.test(s.texto) && !/a\[href="#porresolver"\]/.test(s.texto), `N20 Por resolver abre lo que necesita a alguien: ${s.hash}`);
+  await tocar(v.p, 'nav[aria-label="Etapa"] a', 'Todas'); await v.espera('#/mensajes');
+  const y0 = await v.p.evaluate(() => { scrollTo(0, 900); return Math.round(scrollY); }); const id = await v.p.evaluate(() => { const a = document.querySelector('#app [data-id] a'); a.click(); return a.closest('[data-id]').dataset.id; });
+  await v.espera(`#/mensajes/c/${encodeURIComponent(id)}`); s = await v.lee(); await v.foto('conversacion-tel');
+  ok(s.clase === 's-mensajes v-tel-conversacion' && /La tiene/.test(s.texto) && /Guardar/.test(s.texto) && s.ancho <= 390 && !(await chicos()), `N21 tocar una conversación abre su hoja: ${s.clase} | ${await chicos()}`);
+  await tocar(v.p, 'button[aria-label="Cerrar"]'); await v.espera('#/mensajes'); s = await v.lee(); ok(s.clase === 's-mensajes v-tel-mensajes' && s.y === y0, `N22 Cerrar vuelve a la lista donde estaba: ${s.y} de ${y0}`);
+  await v.p.evaluate(() => [...document.querySelectorAll('#app button')].find((b) => /^Cerradas/.test(b.textContent.trim())).click()); await v.espera('#/mensajes/cerradas'); s = await v.lee(); ok(/Cerradas en estos 30 días/.test(s.texto), `N23 Cerradas se abre en el teléfono: ${s.hash}`);
+  ok(!v.errores.length, `N24 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
 
 // ---- J. A newer version is published while the page is open: it loads itself again at the next paint, at the same address. ----
 { const v = await abrir({ cuando: momento('2026-12-15', '17:50'), ancho: 1440, sw: true }); rellena = true; await v.espera('');

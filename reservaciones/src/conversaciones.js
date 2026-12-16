@@ -144,6 +144,15 @@ export async function reporte(env, dias, ahora) {
   const areas = new Map();
   for (const f of periodo) if (f.calificada && f.resultado !== 'fuera_de_tema') { const k = f.area || 'otro', x = areas.get(k) || { area: k, n: 0, cola: 0 }; x.n++; if (enCola(f)) x.cola++; areas.set(k, x); }
   const responsables = await todos(db, 'SELECT area, nombre, telefono FROM responsables');
+  // Twelve weeks of what came in, for the inbox's chart: what needed someone from the team (every business email, and the
+  // chats that were followed up or moved by a person) and the chats Tito closed alone. Email counts by its last message.
+  const llegadas = []; for (let i = 11; i >= 0; i--) llegadas.push({ semana: lunes(ahora - i * 7 * DIA), equipo: 0, tito: 0 });
+  const enSemana = new Map(llegadas.map((x, i) => [x.semana, i]));
+  for (const f of filas) { if (f.unida_a || f.resultado === 'fuera_de_tema') continue;
+    const i = enSemana.get(lunes(f.canal === 'correo' ? f.actualizada : f.creada)); if (i == null) continue;
+    if (f.canal !== 'chat' || f.seguimiento || f.estado) llegadas[i].equipo++; else if (f.calificada) llegadas[i].tito++; }
+  // Chats Tito resolved with nobody from the team in them, in the period.
+  const titoSolo = cal.filter((f) => f.canal === 'chat' && f.resuelta && !f.seguimiento && !f.estado).length;
   // The bodega inbox's health: of the business emails, how many already have a person on them, and how many are waiting.
   const correos = periodo.filter((f) => f.canal === 'correo' && f.calificada && f.resultado !== 'fuera_de_tema');
   const correoCola = correos.filter(enCola);
@@ -153,7 +162,7 @@ export async function reporte(env, dias, ahora) {
     estado: { ultima: est.last_ok_at || null, intento: est.last_run_at || null, error: est.last_error || '', pendientes, historia: !!est.historia },
     resumen: { total: periodo.length, calificadas: cal.length, puntaje: promedio(cal.map((f) => f.puntaje)), resueltas: pctDe(cal.filter((f) => f.resuelta).length, cal.length),
       conProblemas: pctDe(cal.filter((f) => f.problemas !== '[]').length, cal.length), malas: cal.filter((f) => f.puntaje <= 2).length,
-      bien: cal.filter((f) => f.puntaje >= 4).length, regular: cal.filter((f) => f.puntaje === 3).length,
+      titoSolo, bien: cal.filter((f) => f.puntaje >= 4).length, regular: cal.filter((f) => f.puntaje === 3).length,
       seguimiento: cola.length, porAtender: cola.filter((f) => !PIPELINE.has(f.estado)).length, contactados: cola.filter((f) => PIPELINE.has(f.estado)).length, cerradas: cerradas.length,
       // The online channel's pipeline in pesos: open (and how much of it is waiting too long for a first reply), in contact, won.
       valor: { porAtender: suma(cola.filter((f) => !PIPELINE.has(f.estado))), enRiesgo: suma(cola.filter((f) => !PIPELINE.has(f.estado) && ahora - f.actualizada > SIN_RESPUESTA_MS)),
@@ -162,11 +171,13 @@ export async function reporte(env, dias, ahora) {
       ganadas: cerradas.filter((f) => f.estado === 'ganada').length, perdidas: cerradas.filter((f) => f.estado === 'perdida').length, sinMovimiento: cola.filter((f) => PIPELINE.has(f.estado) && f.estado_en && ahora - f.estado_en > SIN_MOVIMIENTO_MS).length,
       correo: { negocio: correos.length, porAtender: correoCola.filter((f) => !PIPELINE.has(f.estado)).length, atendidos: correos.filter((f) => !enCola(f) || PIPELINE.has(f.estado)).length,
         sinRespuesta: correoCola.filter((f) => (!f.estado || f.estado === 'pendiente') && ahora - f.actualizada > SIN_RESPUESTA_MS).length,
-        conectado: !!cuentaCorreo?.conectada, ultima: cuentaCorreo?.ultima || null, error: cuentaCorreo?.error || '' } },
+        conectado: !!cuentaCorreo?.conectada, ultima: cuentaCorreo?.ultima || null, error: cuentaCorreo?.error || '',
+        // emails of the period that asked for nothing (notices, invoices, advertising)
+        otros: filas.filter((f) => f.canal === 'correo' && f.actualizada >= desde && f.resultado === 'fuera_de_tema').length } },
     fuentes: [...porFuente].map(([fuente, n]) => ({ fuente, n })).sort((a, b) => b.n - a.n),
     temas: [...temas].map(([tema, xs]) => ({ tema, n: xs.length, puntaje: promedio(xs.map((x) => x.puntaje)), resueltas: pctDe(xs.filter((x) => x.resuelta).length, xs.length) })).sort((a, b) => b.n - a.n),
     areas: [...areas.values()].sort((a, b) => b.cola - a.cola || b.n - a.n),
-    tendencia, arreglos,
+    tendencia, arreglos, semanas: llegadas,
     // Most urgent first, then the ones nobody has touched, then newest.
     seguimiento: cola.sort((a, b) => (RANGO[a.prioridad] ?? 1) - (RANGO[b.prioridad] ?? 1) || PIPELINE.has(a.estado) - PIPELINE.has(b.estado) || b.actualizada - a.actualizada).map(tarjeta),
     cerradas: cerradas.sort((a, b) => (b.estado_en || 0) - (a.estado_en || 0)).slice(0, 150).map(tarjeta),

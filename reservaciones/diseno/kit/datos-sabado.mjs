@@ -86,6 +86,7 @@ export const PENDIENTES = {
 // The Ventas pages: the sales of a period (ventas-muestra.mjs says what each piece is).
 export { VENTAS_MUESTRA as VENTAS } from './ventas-muestra.mjs';
 export { RESENAS_MUESTRA as RESENAS } from './resenas-muestra.mjs';
+export { CONVERSACIONES_MUESTRA as CONVERSACIONES } from './mensajes-muestra.mjs';
 // The Meses page: one month. semanas: the weeks that touch it, a row per day with service, the same facts as a day of
 // SEMANAS (res, walk, falta, sinRes, normal, sinConf, grupos); notas: a week's own note by its first day, where the
 // named date of the week is not the one to say ('' for none). reservas: the month's bookings on days already served (how many, did not

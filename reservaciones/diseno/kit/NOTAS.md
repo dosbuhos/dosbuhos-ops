@@ -713,3 +713,27 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   resenas-reales 16 cases, VER 240 screens 0; ventas-reales 27 cases 0; reales 625; semanas 192; meses 19; prueba ok;
   otros-dias 45; flujo 209/209; npm test 103; dry run 263.49 KiB; CACHE pulso-v23.
   NEXT: Mensajes (task 112), then Ventas Día/Mes/Año, CRM.
+
+Mensajes on live data (task 112), started 16 Dec 09:15. Plan, stage A (this push): Bandeja on the computer
+(Hibrido-mensajes), the phone list (Hibrido-tel-mensajes) and the phone conversation sheet (Hibrido-tel-conversacion)
+from /api/conversaciones (+ /api/conversacion?id= for the selected one's transcript and history). Equipos and Tito keep
+their typed sample for now; in the app their links (Vistas: Equipos, Tito) open antes#c/30/equipos and antes#c/30/tito.
+Stage B: Equipos and Tito from rules. Kit pattern as Reseñas: kit/mensajes-muestra.mjs (CONVERSACIONES_MUESTRA, the
+frames' sample, so verifica stays 32/32), datos.mjs CV + hayConversaciones, DATOS + 'CONVERSACIONES' (the bar's
+MENSAJES count is a different input), mz-men.mjs Bandeja/phone from rules on CV, Equipos/Tito/mz-crm keep C0/N/EQS.
+API facts: reporte() seguimiento[] (open: nuevo/pendiente = Por atender; contactado/propuesta = En contacto; flags
+sinRespuesta days, escribio, sinMovimiento days), cerradas[] (ganada/perdida/resuelto/descartado), conversaciones[]
+(period list, puntaje, resuelta), resumen (porAtender, contactados, cerradas, valor{...}, ganadas, perdidas,
+sinMovimiento, correo{...}), tendencia (12 weeks: n, puntaje, resueltas), areas, temas, fuentes, responsables.
+detalle(): mensajes transcript, historial, contacto, valor... Writes: POST /api/conversacion/estado {id, estado, nota}
+(nota >= 5 chars to move), /asignado {id, asignado}, /valor {id, valor}, /area, /ruta, /tipo, /prioridad.
+Contact buttons as today's app (public/app.js botonesContacto): WhatsApp with "Hola <first>, te escribimos de Dos Búhos
+por tu mensaje sobre <pregunta>. ¿Te ayudamos?" when contacto has 10+ digits; Gmail thread (ligaHilo) for email;
+Meta inbox for Instagram/Messenger (only Diana). Real data: ~270 conversations, few in contact, many old "nuevo" with
+seguimiento=1 still open (nothing falls off). Never print names, contacts, questions or transcripts from D1.
+  Stage A done 16 Dec ~11:00: Bandeja, phone list and sheet from rules (mz-men.mjs on CV; Equipos/Tito keep C0/N),
+  adaptarConversaciones (open ones by arrival; closed by when they closed; hosts no money via sinDinero; ignorada
+  stage), shell mensajes()/arreglarMensajes()/tocarMensajes()/cambiarConv() (the changed one stays open), Worker
+  reporte() semanas/titoSolo/correo.otros, conv-real.mjs (236 real rows, made-up names), mensajes-reales.mjs (14 cases,
+  VER 126 screens 0), flujo block N (235/235), CACHE pulso-v24. NEXT: Equipos and Tito from rules (stage B), the
+  Mensajes count on the bar, then Ventas Día/Mes/Año, CRM.

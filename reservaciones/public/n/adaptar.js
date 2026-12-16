@@ -353,3 +353,126 @@ export function adaptarResenas(r, { ahora = Date.now(), sel = null, pestana = 'T
 }
 // "hace 40 min", "hace 2 h", "hace 3 días": how long ago a source was read
 const haceMin = (ms, ahora) => { const m = Math.max(0, Math.round((ahora - ms) / 60_000)); if (m < 1) return 'hace un momento'; if (m < 60) return `hace ${m} min`; const h = Math.round(m / 60); if (h < 24) return `hace ${h} h`; return haceCuanto(ms, ahora); };
+
+// ---------- Mensajes ----------
+// The inbox's teams in the API (src/conversaciones.js EQUIPOS) and in the kit (its EQ, which names the colours).
+const EQUIPO_KIT = { eventos: 'eventos', visitas: 'visitas', reservas: 'reservas', vinos: 'vinos', marketing: 'prensa', general: 'otros', proveedores: 'proveedores' };
+const ORDEN_EQ = ['eventos', 'visitas', 'reservas', 'vinos', 'prensa', 'otros', 'proveedores'];
+const AREA_TXT = { enoturismo: 'Enoturismo', restaurante: 'Restaurante', eventos: 'Eventos', vino: 'Vino menudeo', mayoreo: 'Vino mayoreo', club: 'Club', operador: 'Operadores', proveedor: 'Proveedores', prensa: 'Prensa', otro: 'Otro' };
+const AREA_EQ = { enoturismo: 'visitas', operador: 'visitas', restaurante: 'reservas', eventos: 'eventos', vino: 'vinos', mayoreo: 'vinos', club: 'vinos', prensa: 'prensa', proveedor: 'proveedores', otro: 'otros' };
+const PERSONA = { luis: 'Luis Quezada', melanie: 'Melanie Harris', eric: 'Eric Maycotte', michael: 'Michael Dunlop', diana: 'Diana González', carlos: 'Carlos Tapia', joseluis: 'José Luis Zamora' };
+const PERSONA_CORTO = { joseluis: 'José Luis' };
+const FUENTE_C = { 'Widget or Iframe': 'Sitio web', API: 'Sitio web', Instagram: 'Instagram', Messenger: 'Messenger', WhatsApp: 'WhatsApp', 'Correo bodega': 'Correo' };
+const INBOX_META = { Instagram: 'https://business.facebook.com/latest/inbox/instagram_direct', Messenger: 'https://business.facebook.com/latest/inbox/messenger' };
+const ETAPA_TXT = { nuevo: 'Por atender', pendiente: 'Por atender', contactado: 'Contactado', propuesta: 'Propuesta enviada', ganada: 'Ganada', perdida: 'Perdida', resuelto: 'Resuelta', descartado: 'Ignorada' };
+const QUIEN_C = { evento: 'Evento o grupo', operador: 'Operador de tours', proveedor: 'Proveedor', prensa: 'Prensa' };
+const PIPE = new Set(['contactado', 'propuesta']);
+/** The stages a conversation can be moved to, by its type, as the API takes them: [[value, name]]. */
+export const ETAPAS_C = { venta: [['pendiente', 'Por atender'], ['contactado', 'Contactado'], ['propuesta', 'Propuesta enviada'], ['ganada', 'Ganada'], ['perdida', 'Perdida'], ['resuelto', 'Resuelta: solo era una consulta'], ['descartado', 'Ignorar: spam o no aplica']],
+  reserva: [['pendiente', 'Por atender'], ['contactado', 'Contactado'], ['ganada', 'Ganada: reservó'], ['perdida', 'Perdida: no reservó'], ['resuelto', 'Resuelta: solo era una consulta'], ['descartado', 'Ignorar: spam o no aplica']],
+  servicio: [['pendiente', 'Por atender'], ['contactado', 'En seguimiento'], ['resuelto', 'Resuelta'], ['descartado', 'Ignorar: spam o no aplica']],
+  proveedor: [['pendiente', 'Por atender'], ['resuelto', 'Resuelta: pasada a quien corresponde'], ['descartado', 'Ignorar: spam o no aplica']] };
+export const PERSONAS_C = PERSONA;
+/** The Gmail thread of an email that came into the winery's inbox (its id is gm:<thread>), signed in as that inbox. */
+export const hiloGmail = (id) => (/^gm:[0-9a-f]+$/i.test(String(id || '')) ? `https://accounts.google.com/AccountChooser?Email=bodega.dosbuhos%40gmail.com&continue=${encodeURIComponent(`https://mail.google.com/mail/u/?authuser=bodega.dosbuhos@gmail.com#all/${String(id).slice(3)}`)}` : '');
+const fechaCorta = (ms, ahora) => { const f = local(ms); return `${f.getUTCDate()} ${MES_CORTO[f.getUTCMonth()]}${f.getUTCFullYear() !== local(ahora).getUTCFullYear() ? ` ${f.getUTCFullYear()}` : ''}`; };
+const llegoDia = (ms, ahora) => (diasDe(ms, ahora) <= 0 ? 'Hoy' : fechaLista(ms, ahora));
+const dias = (n) => `${n} ${n === 1 ? 'día' : 'días'}`;
+const corto = (k) => PERSONA_CORTO[k] || primerNombre(PERSONA[k] || '');
+const cuantasC = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+const yLista = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
+// The stage as the kit draws it (its ST): late, new, wrote again, in contact, proposal, follow-up, won, lost, resolved, ignored.
+const stDe = (f) => { const e = f.estado || 'nuevo';
+  if (e === 'ganada') return 'ganada'; if (e === 'perdida') return 'perdida'; if (e === 'resuelto') return 'resuelta'; if (e === 'descartado') return 'ignorada';
+  if (PIPE.has(e)) return f.escribio ? 'denuevo' : e === 'contactado' && f.tipo === 'servicio' ? 'seguimiento' : e;
+  return f.sinRespuesta ? 'tarde' : 'nueva'; };
+// What the list says under the stage: how long it waits, when it was last moved and by whom, how it closed.
+const detalleDe = (f, st, ahora) => { const q = corto(f.asignado);
+  if (st === 'tarde') return `hace ${dias(f.sinRespuesta)}`;
+  if (st === 'nueva') return `llegó ${haceMin(f.fecha, ahora)}`;
+  if (st === 'denuevo') { const d = diasDe(f.fecha, ahora), dia = d <= 0 ? 'hoy' : d === 1 ? 'ayer' : d < 7 ? fechaLarga(f.fecha, ahora) : ''; return dia ? `${dia}, ${hhmm(f.fecha)}` : fechaCorta(f.fecha, ahora); }
+  if (f.sinMovimiento) return `sin movimiento, ${dias(f.sinMovimiento)}`;
+  if (['ganada', 'perdida', 'resuelta', 'ignorada'].includes(st)) return st === 'perdida' && f.nota && f.nota.length <= 40 ? f.nota.replace(/\.$/, '') : [q, f.estadoEn ? fechaLarga(f.estadoEn, ahora) : ''].filter(Boolean).join(', ');
+  return [q, f.estadoEn ? haceCuanto(f.estadoEn, ahora) : ''].filter(Boolean).join(', '); };
+
+/**
+ * The Mensajes pages' data (the kit's CONVERSACIONES, described in kit/mensajes-muestra.mjs) from one answer of
+ * /api/conversaciones?dias= and, for the conversation on screen, one of /api/conversacion?id=.
+ * pestana: Todas | Por atender | En contacto | Cerradas; equipo: a team chip pressed (kit key) or ''; resolver: the
+ * list of what needs a person now; sel: the id of the conversation on screen.
+ */
+export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo = '', resolver = false, sel = '' } = {}) {
+  const yo = r.yo || {}, dinero = !!yo.ventas, R = r.resumen || {};
+  const periodo = `en estos ${r.dias} días`;
+  const fila = (f) => { const st = stDe(f), k = AREA_EQ[f.area] || EQUIPO_KIT[f.equipo] || 'otros';
+    return { id: f.id, dia: llegoDia(f.creada || f.fecha, ahora), hora: hhmm(f.creada || f.fecha), nombre: f.nombre || 'Sin nombre', canal: f.canal === 'manual' ? 'Agregada a mano' : FUENTE_C[f.fuente] || (f.canal === 'correo' ? 'Correo' : f.fuente || 'Chat'),
+      quiere: f.pregunta || f.resumen || '', eq: k, tema: AREA_TXT[f.area] || 'Otro', dueno: PERSONA[f.asignado] || '', duenoCorto: corto(f.asignado), valor: dinero ? f.valor || 0 : 0,
+      st, d: detalleDe(f, st, ahora), av: !!f.sinMovimiento, cerrada: ['ganada', 'perdida', 'resuelta', 'ignorada'].includes(st), _f: f }; };
+  // open ones in the order they arrived (who has waited longest first); closed ones as they closed, the latest first
+  const abiertas = (r.seguimiento || []).map(fila).sort((a, b) => (a._f.creada || a._f.fecha) - (b._f.creada || b._f.fecha)), cerradas = (r.cerradas || []).map(fila);
+  const esAtender = (x) => ['tarde', 'nueva'].includes(x.st), urge = (x) => x.st === 'tarde' || x.st === 'denuevo' || x.av;
+  const deEquipo = (x) => !equipo || x.eq === equipo;
+  const vAt = abiertas.filter((x) => esAtender(x) && deEquipo(x)), vCo = abiertas.filter((x) => !esAtender(x) && deEquipo(x)), vCe = cerradas.filter(deEquipo);
+  // Todas shows the four closed most recently; Cerradas shows them all
+  const lista = resolver ? abiertas.filter(urge) : pestana === 'Por atender' ? vAt : pestana === 'En contacto' ? vCo : pestana === 'Cerradas' ? vCe : [...vAt, ...vCo, ...vCe.slice(0, 4)];
+  const tarde = abiertas.filter((x) => x.st === 'tarde').length, denuevo = abiertas.filter((x) => x.st === 'denuevo').length, quieta = abiertas.filter((x) => x.av).length;
+  const nUrge = abiertas.filter(urge).length;
+  // the hero: who has waited longest for a first reply
+  const espera = abiertas.filter(esAtender).sort((a, b) => a._f.fecha - b._f.fecha), vieja = espera[0];
+  const cuanto = vieja ? (vieja._f.sinRespuesta ? dias(vieja._f.sinRespuesta) : haceMin(vieja._f.fecha, ahora).replace(/^hace /, '')) : '';
+  const hoyN = espera.slice(1).filter((x) => diasDe(x._f.fecha, ahora) <= 0).length;
+  const otras = espera.length > 1 && hoyN === espera.length - 1 ? (hoyN === 1 ? ' La otra escribió hoy.' : ` Las otras ${hoyN} escribieron hoy.`) : '';
+  const heroe = vieja ? `La que más lleva: ${vieja.nombre}, ${cuanto}, en ${vieja.tema}.${otras}` : 'Nadie espera la primera respuesta.';
+  const heroeTel = vieja ? `La que más lleva: ${cuanto}, en ${vieja.tema}.` : 'Nadie espera.';
+  const porEq = new Map(); for (const x of abiertas) porEq.set(x.eq, (porEq.get(x.eq) || 0) + 1);
+  const chats = R.calificadas || 0, solo = R.titoSolo || 0;
+  const ult = [r.estado && r.estado.ultima, R.correo && R.correo.ultima].filter(Boolean);
+  const leido = ult.length ? `Chat y correo, leídos ${haceMin(Math.min(...ult), ahora)}` : 'Chat y correo sin leer todavía';
+  const SC = (r.semanas || []).map((s) => { const f = new Date(`${s.semana}T12:00:00Z`); return [`${f.getUTCDate()} ${MES_CORTO[f.getUTCMonth()]}`, s.equipo, s.tito]; });
+  const CONVERSACIONES = {
+    rango: String(r.dias), titulo: `Últimos ${r.dias} días`, periodo, leido, sinDinero: !dinero, canales: 'Sitio web, Instagram, Messenger y correo.',
+    atender: abiertas.filter(esAtender).length, heroe, heroeTel,
+    contacto: abiertas.filter((x) => !esAtender(x)).length, sinMov: quieta,
+    juego: dinero ? abiertas.reduce((a, x) => a + x.valor, 0) : 0, conValor: dinero ? abiertas.filter((x) => x.valor).length : 0,
+    ganadas: R.ganadas || 0, ventas: (R.ganadas || 0) + (R.perdidas || 0), ganado: dinero ? (R.valor && R.valor.ganado) || 0 : 0,
+    tito: { pct: chats ? Math.round((solo / chats) * 100) : null, chats, solo },
+    semanas: SC,
+    conteos: { todas: vAt.length + vCo.length + vCe.length, atender: vAt.length, contacto: vCo.length, cerradas: vCe.length }, pestana: resolver ? 'Todas' : pestana,
+    equipos: ORDEN_EQ.filter((k) => porEq.get(k)).map((k) => [k, porEq.get(k)]), equipo, resolver,
+    filas: lista.map(({ _f, ...x }) => x),
+    cerradasN: { ganadas: vCe.filter((x) => x.st === 'ganada').length, perdidas: vCe.filter((x) => x.st === 'perdida').length, resueltas: vCe.filter((x) => x.st === 'resuelta' || x.st === 'ignorada').length },
+    otrosCorreos: (R.correo && R.correo.otros) || 0,
+    porResolver: { n: nUrge, sub: yLista([[tarde, 'sin respuesta', 'sin respuesta'], [denuevo, 'escribió de nuevo', 'escribieron de nuevo'], [quieta, 'sin movimiento', 'sin movimiento']].filter(([n]) => n).map(([n, a, b]) => `${n} ${n === 1 ? a : b}`)) },
+    sel: null,
+  };
+  // the card of the conversation on screen: its row in either list, and what the detail adds
+  const x = [...abiertas, ...cerradas].find((y) => y.id === sel);
+  if (x) { const f = x._f, d = det && det.id === x.id ? det : null, c = String(f.contacto || ''), correo = /@/.test(c) ? c : '', dig = c.replace(/\D/g, '');
+    const botones = [];
+    if (!correo && dig.length >= 10) { const wa = dig.length === 10 ? `52${dig}` : dig;
+      const hola = `Hola${f.nombre ? ` ${primerNombre(f.nombre)}` : ''}, te escribimos de Dos Búhos por tu mensaje${f.pregunta ? ` sobre ${f.pregunta.charAt(0).toLowerCase()}${f.pregunta.slice(1)}` : ''}. ¿Te ayudamos?`;
+      botones.push({ tipo: 'wa', texto: 'Responder por WhatsApp', liga: `https://wa.me/${wa}?text=${encodeURIComponent(hola)}` }, { tipo: 'tel', texto: 'Llamar', liga: `tel:+${wa}` }); }
+    const hilo = hiloGmail(f.id);
+    if (hilo) botones.push({ tipo: 'correo', texto: botones.length ? 'Correo' : 'Responder el correo', liga: hilo });
+    else if (correo) botones.push({ tipo: 'correo', texto: botones.length ? 'Correo' : 'Responder por correo', liga: `mailto:${correo}?subject=${encodeURIComponent('Dos Búhos')}` });
+    if (INBOX_META[f.fuente]) botones.push({ tipo: 'canal', texto: f.fuente, liga: INBOX_META[f.fuente] });
+    const notas = [botones[0] && botones[0].tipo === 'wa' ? 'El mensaje sale escrito con su nombre y lo que pidió; lo puedes cambiar antes de mandarlo.' : '', INBOX_META[f.fuente] ? `${f.fuente} solo lo abre Diana.` : ''].filter(Boolean);
+    const hist = (d && d.historial) || [], cuando = (e) => { const h = hist.filter((y) => y.estado === e).sort((a, b) => a.en - b.en)[0]; return h ? fechaCorta(h.en, ahora) : ''; };
+    const cerrada = ['ganada', 'perdida', 'resuelto', 'descartado'].includes(f.estado);
+    const alerta = x.st === 'tarde' ? `Lleva ${dias(f.sinRespuesta)} sin respuesta. <b>Contéstale hoy y anota en qué quedó.</b>`
+      : x.st === 'denuevo' ? `Escribió de nuevo ${haceCuanto(f.fecha, ahora)}. <b>Contéstale y anota en qué quedó.</b>`
+      : f.sinMovimiento ? `Sin movimiento hace ${dias(f.sinMovimiento)}. <b>Escríbele y anota en qué quedó.</b>` : '';
+    const msgs = d && Array.isArray(d.mensajes) ? d.mensajes.filter((m) => m && m.t) : [];
+    const quienU = primerNombre(f.nombre) || (f.canal === 'correo' ? 'Escribió' : 'Visitante');
+    const mensajes = msgs.slice(-8).map((m) => [m.r === 'u' ? quienU : f.canal === 'correo' ? 'Dos Búhos' : 'Tito', String(m.t).replace(/\s+/g, ' ').trim().slice(0, 700), m.r !== 'u']);
+    CONVERSACIONES.sel = { id: x.id, dia: x.dia, hora: x.hora, canal: x.canal, st: x.st, nombre: x.nombre, eq: x.eq, tema: x.tema,
+      meta: [QUIEN_C[f.quien] ? `<span>${QUIEN_C[f.quien]}</span>` : '', f.prioridad === 'alta' ? '<span>Prioridad alta</span>' : ''].filter(Boolean),
+      alerta, quiere: f.resumen && f.resumen !== f.pregunta ? f.resumen : f.pregunta || '', botones, nota: notas.join(' '),
+      tiene: { nombre: PERSONA[f.asignado] || '', por: f.asignado ? (f.rutaPor && !/^Pulso|^Antes/.test(f.rutaPor) ? `Se la dio ${f.rutaPor.split(' ')[0]}.` : (f.area && f.area !== 'otro' ? `Pulso se la dio por ser de ${AREA_TXT[f.area] || 'Otro'}.` : 'Pulso se la dio: no es de ningún equipo.')) : '' },
+      recorrido: [['Llegó', fechaCorta(f.creada || f.fecha, ahora)], ['Asignada', f.rutaEn ? fechaCorta(f.rutaEn, ahora) : f.asignado ? fechaCorta(f.creada || f.fecha, ahora) : ''], ['Contactada', cuando('contactado')], ...(f.tipo === 'venta' ? [['Propuesta', cuando('propuesta')]] : []), ['Cerrada', cerrada && f.estadoEn ? fechaCorta(f.estadoEn, ahora) : '']],
+      etapa: ETAPA_TXT[f.estado] || 'Por atender', tipo: f.tipo || 'venta', estado: f.estado || 'nuevo', asignado: f.asignado || '',
+      valor: dinero && f.valor ? { n: f.valor, por: f.valorFijo ? 'Lo puso el equipo.' : 'Estimado por Claude.' } : null, conValor: dinero,
+      contacto: c ? c.split(/\s*[,;]\s*/).filter(Boolean) : [], conoce: f.unidas ? `Escribió ${f.unidas + 1} veces por lo mismo.` : f.duplicado ? `También escribió por ${f.duplicado.canal === 'correo' ? 'correo' : 'chat'}.` : '',
+      mensajes, sinMensajes: d && !msgs.length ? (d.borrada ? 'La conversación ya no está guardada.' : 'Sin mensajes guardados.') : '' }; }
+  return { CONVERSACIONES };
+}

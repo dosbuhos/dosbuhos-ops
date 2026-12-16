@@ -153,8 +153,19 @@ What the shell does (`app/app.js`):
   Google" (others: the text to the clipboard, the review in Google), "Ya la respondí", "Escribir con Claude" or "Otra
   versión", "No requiere respuesta" and "Volver a por responder". Taken off: the search box and the phone's Buscar and
   Filtrar row. `arreglarResenas()` does all of that after a paint, by role and label (the classes are renamed).
-- Everything not connected opens today's screen, with real data: the rest of Ventas (above), Mensajes (`antes#c`),
-  Por resolver (`antes#r/<date>`). An old address opened here
+- `#/mensajes[/7|/90][/poratender|/encontacto|/cerradas|/resolver][/e/<equipo>][/c/<id>]` is Mensajes' Bandeja
+  (16 Dec 2026), for everyone: one read of `/api/conversaciones?dias=` (30 by default), one of `/api/conversacion?id=`
+  for the conversation open (kept until it changes) and the week that has today, for the bar. On the computer the
+  first of the list opens when the address names none; after a change the one changed stays open. Wired: the
+  sections, the tabs (`Estado`, the phone's `Etapa`), "Ver las N cerradas" and the phone's folded Cerradas, the team
+  chips (pressed shows dark), Por resolver (the panel's tab, the phone's notice), the period (a native list), a row or
+  card, Cerrar, and in the card: the contact buttons (their links come with the data), the stage (a native list laid
+  over the drawn one) with its note written in place and Guardar (the API wants a few words to move it), Pasar a otra
+  persona (a list in place of the link) and the value (a number field in place of the link). Equipos, Tito and
+  "Agregar un cliente" open the previous app's screens; search and the phone's Filtrar are taken off.
+  `arreglarMensajes()` and `tocarMensajes()` do all of that by role, label and text.
+- Everything not connected opens today's screen, with real data: the rest of Ventas (above), Mensajes' Equipos and
+  Tito (`antes#c/<días>/equipos`, `antes#c/<días>/tito`), Por resolver (`antes#r/<date>`). An old address opened here
   (`#r…`, `#v…`, `#c…`, `#e…`) is passed on to `antes` with its hash, so links already shared keep working.
 - Ventas is removed from the navigation for anyone the API does not give `yo.ventas` (hosts never see money).
 - A failed read or a failed paint shows a message with a link to `antes`, never a blank screen.
@@ -209,7 +220,11 @@ phone; and Reseñas (block M), on the real reviews (`comparar/res-real.mjs`) in 
 by the Worker's own `marcar()`: the list and its counts, the reply box and its autosave, Escribir con Claude, No
 requiere respuesta and back, Publicar en Google, the tabs, a filter on and off, a row, the period, Qué dicen and back,
 an address that does not exist, a host (Copiar y abrir Google), the phone's list, sheet and Qué dicen; and the
-phone's section bar pinned at the bottom without covering the end of the page. 209 steps.
+phone's section bar pinned at the bottom without covering the end of the page; and Mensajes (block N), on the real
+conversations (`comparar/conv-real.mjs`) changed by the Worker's own functions: the list and its counts, a stage that
+needs its note and then moves the conversation to another group while it stays open, Pasar a otra persona, the value,
+Cerradas, a team on and off, Por resolver, the period, an email answered in its Gmail thread, Equipos and Tito to the
+previous app, a host without money, the phone's list, notice, sheet and folded Cerradas. 235 steps.
 
 The Ventas pages (16 Dec 2026) are the same bundle: `construir(datos)` also returns `Hibrido-ventas`,
 `Hibrido-tel-ventas`, `Hibrido-ventas-productos` and `Hibrido-tel-ventas-productos` when the data brings a period's sales (`VENTAS`, described in `kit/ventas-muestra.mjs`, which is
@@ -242,6 +257,19 @@ gives back; `node comparar/resenas-reales.mjs` runs the five pages over the real
 periods, the tabs, the filters, a review in each state and with pieces missing: 16 cases, none fails to build or
 prints nonsense; `VER=1` paints 240 screens at six widths and finds nothing the sample does not have; `DICE=1`
 (`dicen`, `tel`, `ficha`, `tel-dicen`) prints what a case says.
+
+The Mensajes pages (16 Dec 2026) are the same bundle: `construir(datos)` also returns `Hibrido-mensajes`,
+`Hibrido-tel-mensajes` and `Hibrido-tel-conversacion` when the data brings the period's conversations
+(`CONVERSACIONES`, described in `kit/mensajes-muestra.mjs`, the frames' sample); null without it. `kit/src/mz-men.mjs`
+builds the Bandeja, the phone's list and the conversation's card from rules (the groups for the tab on screen, their
+sentences, the closed ones' tally, what needs a person, the card in each stage, no money for hosts); Equipos and Tito
+there stay typed and on no page. `app/adaptar.js` `adaptarConversaciones(r, det, { ahora, pestana, equipo, resolver,
+sel })` makes it from the two answers (the team of a tag, the stage the kit draws, how long it waits, the contact
+buttons as the previous app made them). `comparar/app.mjs` does not check it on the sample (typed parts again);
+`node comparar/mensajes-reales.mjs` runs the three pages over the real conversations (`comparar/conv-real.mjs`: 236
+conversations with their channels, dates, grades, stages, owners and values, made-up names and filler texts) for the
+three periods, each tab, a team, Por resolver, a host, an email, nobody waiting and nothing at all: 14 cases, none fails
+to build or prints nonsense; `VER=1` paints 126 screens and finds nothing the sample does not have.
 
 **A page with no frame.** `Hibrido-tel-ventas-productos` was never drawn: Productos y vino was approved on the
 computer only. It is `sinMarco` in `kit/src/hib.mjs` (the phone's bar, a short header with the way back to the

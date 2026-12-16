@@ -79,6 +79,16 @@ live app, so the new app replaced the old one that night. What a screen shows is
   draft, "Publicar en Google" publishes it (owners; others get "Copiar y abrir Google"), "Ya la respondí" and "No
   requiere respuesta" mark it, "Volver a por responder" undoes that. The search box and the phone's Buscar and Filtrar
   are taken off until they work. The adapter is `adaptarResenas` in `diseno/app/adaptar.js`.
+- **Connected to live data: Mensajes, the Bandeja** (16 Dec 2026), for everyone (hosts see no money).
+  `#/mensajes[/7|/90][/poratender|/encontacto|/cerradas|/resolver][/e/<equipo>][/c/<id>]`: the chats and emails of the
+  period in one list with the tabs Todas, Por atender, En contacto and Cerradas, the team chips, Por resolver (late,
+  wrote again, not moving), and the conversation on the right (a sheet on the phone) with who has it, its path, the
+  transcript and the actions: Responder por WhatsApp with the greeting written, Llamar, the Gmail thread or an email,
+  Meta's inbox for Instagram and Messenger, the stage with a few words of what happened (the API requires them),
+  Pasar a otra persona and the value. The open ones are in the order they arrived. Equipos and Tito, "Agregar un
+  cliente" and search still open the previous screens (`antes#c/<días>/equipos`, `antes#c/<días>/tito`,
+  `antes#c/<días>`). `/api/conversaciones` now also gives `semanas` (twelve weeks: what needed the team and what Tito
+  closed alone), `resumen.titoSolo` and `resumen.correo.otros`. The adapter is `adaptarConversaciones`.
 - **The phone's section bar stays at the bottom of the screen** (16 Dec 2026, Eric: having to scroll to the end to
   change section was slow). The frames draw it at the end of the page; the rules in `diseno/app/index.html` pin it,
   keep room under the page for it, lift it above the iPhone's home bar and hide it while something is being typed.
@@ -87,8 +97,8 @@ live app, so the new app replaced the old one that night. What a screen shows is
   "Descargar" and the product table's "Buscar producto" and "Filtrar" are taken off the page until they work; so is
   the Pagos tab: Eric had "Formas de pago" taken off
   Ventas on 6 Dec 2026, so today's screen has nothing to open for it, and whether the redesign's Pagos page gets
-  built is his to say), **Por resolver, Mensajes, CRM.** Their links open
-  today's screens, with real data, at `antes#…`. Order to connect them: Mensajes, the rest of Ventas, CRM.
+  built is his to say), **Por resolver, Mensajes' Equipos and Tito, CRM.** Their links open
+  today's screens, with real data, at `antes#…`. Order to connect them: Equipos and Tito, the rest of Ventas, CRM.
   The number on Mensajes in the bar waits for that section: nothing is shown until the app knows it.
 - **`public/antes.html` is the app as it was before the flip**, whole, at `/antes` (its own files, `app.js`, `app.css`,
   `v2.css`, `reservas.js` and the rest, stay at the root of `public/`). Two things changed in it: its logo and its

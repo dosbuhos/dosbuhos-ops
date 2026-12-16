@@ -1,8 +1,9 @@
 // The made-up Saturday (19 Dec 2026, 13:40) and the made-up week of sales (7 to 13 Dec 2026) that every mock-up shows.
 // The same rows were loaded into the local databases for the "before" captures. Nobody here is real.
-import { RESERVAS as R0, WALKINS, AHORA as RELOJ, DIA, SEMANA, NORMAL, MESAS, VENTAS, RESENAS } from '../datos-sabado.mjs';
+import { RESERVAS as R0, WALKINS, AHORA as RELOJ, DIA, SEMANA, NORMAL, MESAS, VENTAS, RESENAS, CONVERSACIONES } from '../datos-sabado.mjs';
 import { VENTAS_MUESTRA } from '../ventas-muestra.mjs';
 import { RESENAS_MUESTRA } from '../resenas-muestra.mjs';
+import { CONVERSACIONES_MUESTRA } from '../mensajes-muestra.mjs';
 import { fecha, SEM_C, dura, MODO } from './dia.mjs';
 
 // What a guest's request is about, by its words: today's rules (SENALES in public/app.js). [key, icon in u/base.mjs, words]
@@ -122,3 +123,10 @@ export const VM = VENTAS ? deVentas(VENTAS_MUESTRA) : V;
 const VACIO_R = { meses: [], resenas: [], conteos: { todas: 0, porResp: 0, resp: 0, porRespBajas: 0, porRespPeor: 0 }, filtros: [], dist: [], temas: [], equipo: [], citas: [], origen: { n: 0, xs: [] }, ocasiones: [], grupos: [], comensales: [], notas: {} };
 export const RS = { ...VACIO_R, ...(RESENAS || RESENAS_MUESTRA) };
 export const hayResenas = !!RESENAS;
+
+// ---------- Conversations (Mensajes) ----------
+// The period's conversations come with the data (CONVERSACIONES); with none, the made-up ones stand in and
+// hayConversaciones says the pages must not be shown. What an answer does not bring is nothing.
+const VACIO_C = { semanas: [], conteos: { todas: 0, atender: 0, contacto: 0, cerradas: 0 }, equipos: [], filas: [], cerradasN: { ganadas: 0, perdidas: 0, resueltas: 0 }, porResolver: { n: 0, sub: '' }, tito: { pct: null, chats: 0, solo: 0 }, sel: null };
+export const CV = { ...VACIO_C, ...(CONVERSACIONES || CONVERSACIONES_MUESTRA) };
+export const hayConversaciones = !!CONVERSACIONES;
