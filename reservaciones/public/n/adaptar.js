@@ -486,7 +486,9 @@ export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo
       : wa ? { tipo: 'wa', texto: 'Mandar por WhatsApp', liga: wa.liga.replace(/\?.*$/, '') }
       : cor ? { tipo: 'correo', texto: hilo ? 'Copiar y abrir el correo' : 'Abrir el correo con la respuesta', liga: cor.liga }
       : meta ? { tipo: 'canal', texto: `Copiar y abrir ${f.fuente}`, liga: meta.liga } : { tipo: 'copiar', texto: 'Copiar', liga: '' };
-    CONVERSACIONES.sel.respuesta = { texto: borr, principal, llamar: !!wa,
+    // sent from Pulso when bodega@ may send and the person left an email (not Instagram or Messenger: answered there)
+    const envia = !!(R.correo && R.correo.envia) && !!correo && yo.rol !== 'viewer' && !(meta && /^(Instagram|Messenger)$/.test(f.fuente));
+    CONVERSACIONES.sel.respuesta = { texto: borr, principal: envia ? { tipo: 'enviar', texto: 'Enviar por correo', liga: '', para: correo } : principal, abrirCorreo: envia && cor ? cor.liga : '', llamar: !!wa,
       nota: [borr ? 'Revísala antes de mandarla: Claude la escribe con lo que sabe Tito.' : 'Pídesela a Claude o escríbela aquí.', meta ? `${f.fuente} solo lo abre Diana.` : ''].filter(Boolean).join(' ') }; }
   return { CONVERSACIONES };
 }

@@ -80,11 +80,11 @@ const s = (e, v) => `<div class="fi-s"><span class="eti">${e}</span>${v}</div>`;
 const msg = (quien, t, nos) => `<div class="zf-m${nos ? ' zf-m-n' : ''}"><span class="sm mut">${esc(quien)}</span><span class="zf-b${nos ? ' zf-b-n' : ''}">${esc(t)}</span></div>`;
 const CH = { tarde: ['c-mal', 'equis', 'Sin respuesta'], nueva: ['c-gr', 'reloj', 'Por atender'], denuevo: ['c-mal', 'chat', 'Escribió de nuevo'], contactado: ['c-pr', 'punto', 'Contactado'], propuesta: ['c-pr', 'punto', 'Propuesta enviada'],
   seguimiento: ['c-pr', 'punto', 'En seguimiento'], ganada: ['c-ok', 'palomita', 'Ganada'], perdida: ['c-gr', 'prohibido', 'Perdida'], resuelta: ['c-gr', 'palomita', 'Resuelta'], ignorada: ['c-gr', 'prohibido', 'Ignorada'] };
-const ICB = { wa: 'chat', tel: 'tel', canal: 'externo', correo: 'correo' };
+const ICB = { wa: 'chat', tel: 'tel', canal: 'externo', correo: 'correo', enviar: 'correo' };
 // The reply, in the app: written in place or by Claude with what Tito knows, kept by itself, and sent the way the
 // person wrote (WhatsApp with the text in it, the email's own thread, Meta's inbox). The frames have none.
 const respuestaConv = (x, { pc, bt, tam }) => { const R = x.respuesta, P = R.principal;
-  const otros = [R.texto ? 'Otra versión' : 'Escribir con Claude', ...(P && P.tipo !== 'copiar' ? ['Copiar'] : []), ...(R.llamar ? ['Llamar'] : [])];
+  const otros = [R.texto ? 'Otra versión' : 'Escribir con Claude', ...(P && P.tipo !== 'copiar' ? ['Copiar'] : []), ...(R.abrirCorreo ? ['Abrir el correo'] : []), ...(R.llamar ? ['Llamar'] : [])];
   return `<div style="display: flex; flex-direction: column; gap: 8px">
     <div class="zf-fila"><span class="eti">Respuesta</span><span class="sm mut">Se guarda sola</span></div>
     <div class="zf-area">${esc(R.texto || '')}</div>${P ? `

@@ -10,7 +10,9 @@ import { secreto } from './chatbase.js';
 import { nombrePropio } from './texto.js';
 import { AREAS, QUIEN, PRIORIDAD } from './calificar.js';
 
-const SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
+// Read the inbox, and send replies from Pulso (gmail.send: only sending, it cannot read or delete anything more).
+const SCOPE = 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send';
+export const PUEDE_ENVIAR = (cuenta) => /gmail\.send/.test(String(cuenta?.alcance || ''));
 const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users/me';
 export const BUZON_BODEGA = 'bodega.dosbuhos@gmail.com';
 const DIA = 86_400_000, PRIMERA_VEZ_DIAS = 30, MAX_HILOS = 60, LOTE = 5, POR_CORRIDA = 25;
@@ -66,9 +68,10 @@ export async function conectarGmail(request, env, ahora, fetcher = fetch) {
   const p = await (await fetcher(`${GMAIL}/profile`, { headers: { authorization: `Bearer ${j.access_token}` } })).json().catch(() => ({}));
   const buzon = String(p.emailAddress || '').toLowerCase();
   if (buzon !== BUZON_BODEGA) return pagina('Cuenta equivocada', `Entraste como ${buzon || 'otra cuenta'}. Vuelve a intentarlo y elige ${BUZON_BODEGA}.`, false);
-  await env.DB.prepare(`INSERT INTO cuentas_correo (buzon, token, conectada, error) VALUES (?,?,?,'') ON CONFLICT(buzon) DO UPDATE SET token=excluded.token, conectada=excluded.conectada, error=''`)
-    .bind(buzon, await cifrar(env, j.refresh_token), ahora).run();
-  return pagina('Correo conectado', `Pulso ya lee ${buzon}. En una hora verás sus correos en Conversaciones → Seguimiento.`, true);
+  await env.DB.prepare(`INSERT INTO cuentas_correo (buzon, token, conectada, error, alcance) VALUES (?,?,?,'',?) ON CONFLICT(buzon) DO UPDATE SET token=excluded.token, conectada=excluded.conectada, error='', alcance=excluded.alcance`)
+    .bind(buzon, await cifrar(env, j.refresh_token), ahora, String(j.scope || '')).run();
+  return pagina('Correo conectado', /gmail\.send/.test(j.scope || '') ? `Pulso ya lee ${buzon} y puede contestar desde ahí: el botón Enviar aparece en cada conversación con correo.`
+    : `Pulso ya lee ${buzon}. Para contestar desde Pulso, conéctalo otra vez y marca también la casilla de enviar correo.`, true);
 }
 
 export async function tokenDe(env, cuenta, fetcher) {

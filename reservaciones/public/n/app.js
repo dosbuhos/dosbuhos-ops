@@ -551,6 +551,14 @@ function tocarMensajes(e) {
     const R = S.respuesta, P = R.principal, t = textoConv();
     if (texto === 'Escribir con Claude' || texto === 'Otra versión') { cambiarConv('conversacion/borrador', { id: S.id }, { boton: a, ocupado: 'Escribiendo…' }); return; }
     if (texto === 'Copiar') { if (t) copiar(t); else avisoResena('Escribe la respuesta o pídesela a Claude.'); return; }
+    if (texto === 'Abrir el correo' && R.abrirCorreo) { window.open(R.abrirCorreo, '_blank', 'noopener'); return; }
+    // sending asks once more on the same button, naming who it goes to
+    if (P && P.tipo === 'enviar' && (texto === P.texto || a.dataset.confirma)) {
+      if (!t) { avisoResena('Escribe la respuesta o pídesela a Claude.'); return; }
+      if (!a.dataset.confirma) { a.dataset.confirma = '1'; const antes = a.innerHTML; a.lastChild.textContent = `Confirmar: enviar a ${P.para}`;
+        setTimeout(() => { if (a.isConnected && a.dataset.confirma) { delete a.dataset.confirma; a.innerHTML = antes; } }, 6000); return; }
+      delete a.dataset.confirma; clearTimeout(guardaConv);
+      cambiarConv('conversacion/enviar', { id: S.id, texto: t }, { boton: a, ocupado: 'Enviando…', listo: `Enviado a ${P.para}.` }); return; }
     if (P && texto === P.texto) {
       if (!t) { avisoResena('Escribe la respuesta o pídesela a Claude.'); return; }
       if (P.tipo === 'wa') { window.open(`${P.liga}?text=${encodeURIComponent(t)}`, '_blank', 'noopener'); return; }

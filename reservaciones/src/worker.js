@@ -14,6 +14,7 @@
 //   POST /api/conversacion/asignado          {id, asignado: luis|melanie|... or ''} whose list it is on
 //   POST /api/conversacion/ruta              {id, accion: equipo|persona|atendida|ignorar|unir, equipo?, persona?, con?, estado?}: where a new one goes
 //   POST /api/conversacion/valor             {id, valor}: a person sets the deal value (pesos); the estimator leaves it alone
+//   POST /api/conversacion/enviar            {id, texto} send the reply by email from bodega@, in the guest's thread (not hosts)
 //   POST /api/conversacion/borrador          {id} a reply written by Claude with what Tito knows; {id, texto} a person's edit (everyone in Pulso)
 //   POST /api/conversacion/nueva             {nombre, contacto, pregunta, area, estado, nota, valor?}: add a client by hand
 //   POST /api/conversacion/tipo              {id, tipo: venta|reserva|servicio|proveedor} (everyone in Pulso)
@@ -47,6 +48,7 @@ import { listaPublica, ligasListas, ligasEquipos, ligasGuardadas, ligaFiltro } f
 import { revisarCorreo } from './correo.js';
 import { ligaConexion, conectarGmail, sincronizarBodega, BUZON_BODEGA } from './bodega.js';
 import { leerBuzon, medir } from './respuesta.js';
+import { enviarCorreo } from './enviar.js';
 import { reporte as reporteClientes, RANGOS_C } from './clientes.js';
 import { ligaNegocio, conectarNegocio, sincronizarGoogle, publicarRespuesta, estadoNegocio } from './gbp.js';
 import { importar as importarResenas, analizarPendientes as analizarResenas, reporte as reporteResenas, marcar as marcarResena, nuevoBorrador, guardarPersonal, tokenImportar, tokenValido, RANGOS } from './resenas.js';
@@ -216,6 +218,12 @@ async function api(request, env, ctx, url, yo) {
       const b = await request.json().catch(() => ({}));
       const ok = await repartir(env, String(b.id || ''), { accion: String(b.accion || 'equipo'), equipo: String(b.equipo || ''), persona: String(b.persona || ''), con: String(b.con || ''), estado: String(b.estado || ''), quien: yo.nombre || '' }, ahora);
       return ok ? json({ ok: true }) : mal('No se pudo mandar. Recarga e intenta de nuevo.');
+    }
+    if (M === 'POST' && p === '/conversacion/enviar') {
+      if (yo.rol === 'viewer') return mal('Tu cuenta no manda correos desde Pulso', 403);
+      const b = await request.json().catch(() => ({}));
+      try { const r = await enviarCorreo(env, String(b.id || ''), b.texto, yo.nombre || yo.email || '', ahora); return r.ok ? json(r) : mal(r.error, 400); }
+      catch (e) { return mal(`No se pudo mandar: ${String(e.message || e).slice(0, 100)}`, 502); }
     }
     if (M === 'POST' && p === '/conversacion/borrador') {
       const b = await request.json().catch(() => ({})), id = String(b.id || '');

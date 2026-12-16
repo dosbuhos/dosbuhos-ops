@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { propia } from './d1.js';
+import { cifrar } from '../src/bodega.js';
+import { enviarCorreo, mensaje } from '../src/enviar.js';
+import { detalle } from '../src/conversaciones.js';
+
+const AHORA = Date.parse('2026-12-16T18:00:00Z'), B = 'bodega.dosbuhos@gmail.com';
+const env0 = (d1) => ({ DB: d1, HUB_SECRET: 'h', GMAIL_OAUTH_CLIENT: 'c', GMAIL_OAUTH_SECRET: 's' });
+const desarma = (raw) => { const t = Buffer.from(raw, 'base64url').toString('utf8'); const [cab, cuerpo] = t.split('\r\n\r\n'); return { cab, texto: Buffer.from(cuerpo.replace(/\r\n/g, ''), 'base64').toString('utf8') }; };
+
+test('the message has its headers, an encoded subject and the text intact', () => {
+  const { cab, texto } = desarma(mensaje({ de: B, nombreDe: 'Bodega Dos Búhos', para: 'ana@x.com', asunto: 'Re: Menú degustación', texto: 'Hola Ana:\nsí, tenemos carta. ¡Te esperamos!', enRespuestaA: '<m2@x>', referencias: '<m1@x> <m2@x>' }));
+  assert.match(cab, /^From: =\?UTF-8\?B\?.+\?= <bodega\.dosbuhos@gmail\.com>\r\nTo: ana@x\.com\r\nSubject: =\?UTF-8\?B\?/);
+  assert.match(cab, /In-Reply-To: <m2@x>\r\nReferences: <m1@x> <m2@x>/);
+  assert.equal(texto, 'Hola Ana:\r\nsí, tenemos carta. ¡Te esperamos!');
+});
+
+test('a reply goes out in the guest\'s thread, moves it to Contactado, and needs the send permission', async () => {
+  const { d1 } = propia(), env = env0(d1);
+  await d1.prepare("INSERT INTO conversaciones (id, canal, fuente, creada, actualizada, mensajes, transcripcion, contacto, firma, seguimiento, estado, borrador) VALUES ('gm:t1', 'correo', 'Correo bodega', ?, ?, 1, '[]', 'ana@x.com', 'x', 1, '', 'borrador')").bind(AHORA - 3600_000, AHORA - 3600_000).run();
+  await d1.prepare('INSERT INTO cuentas_correo (buzon, token, conectada, alcance) VALUES (?, ?, 1, ?)').bind(B, await cifrar(env, 'r'), 'https://www.googleapis.com/auth/gmail.readonly').run();
+  let enviado = null;
+  const fetcher = async (u, o = {}) => {
+    if (u.includes('oauth2')) return new Response(JSON.stringify({ access_token: 't' }));
+    if (u.includes('/threads/t1')) return new Response(JSON.stringify({ messages: [{ payload: { headers: [{ name: 'Subject', value: 'Menú degustación' }, { name: 'Message-ID', value: '<m1@x>' }] } }, { payload: { headers: [{ name: 'Message-ID', value: '<m2@x>' }] } }] }));
+    if (u.endsWith('/messages/send')) { enviado = JSON.parse(o.body); return new Response(JSON.stringify({ id: 's1' })); }
+    throw new Error(u);
+  };
+  assert.match((await enviarCorreo(env, 'gm:t1', 'Hola Ana: sí tenemos carta.', 'Eric Maycotte', AHORA, fetcher)).error, /permiso de enviar/);
+  assert.equal(enviado, null);
+  await d1.prepare('UPDATE cuentas_correo SET alcance=? WHERE buzon=?').bind('https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send', B).run();
+  assert.match((await enviarCorreo(env, 'gm:t1', '', 'Eric Maycotte', AHORA, fetcher)).error, /Escribe la respuesta/);
+  const r = await enviarCorreo(env, 'gm:t1', 'Hola Ana: sí tenemos carta.', 'Eric Maycotte', AHORA, fetcher);
+  assert.deepEqual(r, { ok: true, para: 'ana@x.com' });
+  assert.equal(enviado.threadId, 't1');
+  const { cab, texto } = desarma(enviado.raw);
+  assert.match(cab, /In-Reply-To: <m2@x>/); assert.match(cab, /To: ana@x\.com/); assert.equal(texto, 'Hola Ana: sí tenemos carta.');
+  const d = await detalle(env, 'gm:t1');
+  assert.deepEqual([d.estado, d.atiende, d.borrador], ['contactado', 'Eric Maycotte', '']);
+  // further along, a reply keeps the stage
+  await d1.prepare("UPDATE conversaciones SET estado='propuesta' WHERE id='gm:t1'").run();
+  await enviarCorreo(env, 'gm:t1', 'Te mando la propuesta otra vez.', 'Eric Maycotte', AHORA + 1, fetcher);
+  assert.equal((await detalle(env, 'gm:t1')).estado, 'propuesta');
+});

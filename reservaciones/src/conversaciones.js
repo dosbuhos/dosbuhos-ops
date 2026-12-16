@@ -157,7 +157,7 @@ export async function reporte(env, dias, ahora) {
   // The bodega inbox's health: of the business emails, how many already have a person on them, and how many are waiting.
   const correos = periodo.filter((f) => f.canal === 'correo' && f.calificada && f.resultado !== 'fuera_de_tema');
   const correoCola = correos.filter(enCola);
-  const cuentaCorreo = await uno(db, "SELECT conectada, ultima, error FROM cuentas_correo WHERE buzon='bodega.dosbuhos@gmail.com'").catch(() => null);
+  const cuentaCorreo = await uno(db, "SELECT conectada, ultima, error, alcance FROM cuentas_correo WHERE buzon='bodega.dosbuhos@gmail.com'").catch(() => null);
   return {
     dias, desde: fechaLocal(desde), hasta: fechaLocal(ahora), responsables,
     estado: { ultima: est.last_ok_at || null, intento: est.last_run_at || null, error: est.last_error || '', pendientes, historia: !!est.historia },
@@ -172,7 +172,7 @@ export async function reporte(env, dias, ahora) {
       ganadas: cerradas.filter((f) => f.estado === 'ganada').length, perdidas: cerradas.filter((f) => f.estado === 'perdida').length, sinMovimiento: cola.filter((f) => PIPELINE.has(f.estado) && f.estado_en && ahora - f.estado_en > SIN_MOVIMIENTO_MS).length,
       correo: { negocio: correos.length, porAtender: correoCola.filter((f) => !PIPELINE.has(f.estado)).length, atendidos: correos.filter((f) => !enCola(f) || PIPELINE.has(f.estado)).length,
         sinRespuesta: correoCola.filter((f) => (!f.estado || f.estado === 'pendiente') && ahora - f.actualizada > SIN_RESPUESTA_MS).length,
-        conectado: !!cuentaCorreo?.conectada, ultima: cuentaCorreo?.ultima || null, error: cuentaCorreo?.error || '',
+        conectado: !!cuentaCorreo?.conectada, envia: /gmail\.send/.test(String(cuentaCorreo?.alcance || '')), ultima: cuentaCorreo?.ultima || null, error: cuentaCorreo?.error || '',
         // emails of the period that asked for nothing (notices, invoices, advertising)
         otros: filas.filter((f) => f.canal === 'correo' && f.actualizada >= desde && f.resultado === 'fuera_de_tema').length } },
     fuentes: [...porFuente].map(([fuente, n]) => ({ fuente, n })).sort((a, b) => b.n - a.n),

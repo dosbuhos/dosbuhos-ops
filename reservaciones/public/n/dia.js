@@ -5058,10 +5058,10 @@ ${linT2(navTel("resenas"))}
     resuelta: ["c-gr", "palomita", "Resuelta"],
     ignorada: ["c-gr", "prohibido", "Ignorada"]
   };
-  var ICB = { wa: "chat", tel: "tel", canal: "externo", correo: "correo" };
+  var ICB = { wa: "chat", tel: "tel", canal: "externo", correo: "correo", enviar: "correo" };
   var respuestaConv = (x, { pc: pc11, bt: bt2, tam }) => {
     const R2 = x.respuesta, P = R2.principal;
-    const otros = [R2.texto ? "Otra versi\xF3n" : "Escribir con Claude", ...P && P.tipo !== "copiar" ? ["Copiar"] : [], ...R2.llamar ? ["Llamar"] : []];
+    const otros = [R2.texto ? "Otra versi\xF3n" : "Escribir con Claude", ...P && P.tipo !== "copiar" ? ["Copiar"] : [], ...R2.abrirCorreo ? ["Abrir el correo"] : [], ...R2.llamar ? ["Llamar"] : []];
     return `<div style="display: flex; flex-direction: column; gap: 8px">
     <div class="zf-fila"><span class="eti">Respuesta</span><span class="sm mut">Se guarda sola</span></div>
     <div class="zf-area">${esc2(R2.texto || "")}</div>${P ? `

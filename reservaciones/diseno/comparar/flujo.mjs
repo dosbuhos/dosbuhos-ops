@@ -57,7 +57,7 @@ const apiResenas = async (u, { metodo, cuerpo }) => { if (!envR) envR = envReal(
   return null; };
 // /api/conversaciones and the changes to one: the real conversations (conv-real.mjs) in a database of the test's own,
 // changed by the Worker's own functions, as the Worker checks them (a stage needs a few words of what happened).
-let envC = null;
+let envC = null; const enviados = [];
 const apiConv = async (u, { metodo, cuerpo }) => { if (!envC) envC = envConv(reloj);
   if (u.pathname === '/api/conversaciones') { const d = Number(u.searchParams.get('dias') || 30); return [7, 30, 90].includes(d) ? conversacionesReales(d, reloj, YO[rol], envC) : { __status: 400 }; }
   if (u.pathname === '/api/conversacion') return detalleConv(envC, u.searchParams.get('id') || '');
@@ -67,6 +67,9 @@ const apiConv = async (u, { metodo, cuerpo }) => { if (!envC) envC = envConv(rel
   if (u.pathname === '/api/conversacion/asignado') return (await asignar(envC, String(cuerpo.id), String(cuerpo.asignado ?? ''), { por: 'Prueba Uno', ahora: reloj })) ? { ok: true } : { __status: 400 };
   if (u.pathname === '/api/conversacion/valor') return (await fijarValor(envC, String(cuerpo.id), cuerpo.valor, 'Prueba Uno')) ? { ok: true } : { __status: 400 };
   // a draft: a person's text is kept as is; asked of Claude, a set text stands in for what Claude and Tito write
+  // sending: what Pulso's own sender does once Gmail accepts it (no mail leaves the test)
+  if (u.pathname === '/api/conversacion/enviar') { enviados.push(cuerpo);
+    await marcarEstado(envC, String(cuerpo.id), { estado: 'contactado', nota: 'Le contestamos por correo desde Pulso.', quien: 'Prueba Uno' }, reloj); return { ok: true, para: 'x' }; }
   if (u.pathname === '/api/conversacion/borrador') { if (typeof cuerpo.texto === 'string') return (await guardarBorrador(envC, String(cuerpo.id), cuerpo.texto, reloj)) ? { ok: true } : { __status: 404 };
     const t = 'Hola: sí, además del menú degustación tenemos carta. Reserva aquí: https://www.opentable.com.mx/r/bodega-dos-buhos\n\nSaludos,\nEquipo Dos Búhos'; await guardarBorrador(envC, String(cuerpo.id), t, reloj); return { ok: true, borrador: t }; }
   return null; };
@@ -550,6 +553,18 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   ok(envC.db.prepare('SELECT borrador FROM conversaciones WHERE id=?').get(correo.id).borrador === 'Hola: sí tenemos carta. Te esperamos.', 'N13c lo que se cambia se guarda solo');
   await tocar(v.p, 'aside button', 'Copiar y abrir el correo'); const abiertas = await v.p.evaluate(() => window.__abiertas);
   ok(abiertas.length === 1 && /accounts\.google\.com\/AccountChooser\?Email=bodega\.dosbuhos/.test(abiertas[0]), `N13d el correo se abre en su hilo de Gmail, con la respuesta copiada: ${abiertas.join(' ').slice(0, 80)}`);
+  // with bodega@ allowed to send, an email conversation is answered from Pulso, after a second tap naming who it goes to
+  envC.db.prepare("UPDATE cuentas_correo SET alcance='https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send'").run();
+  const cid = correo.id; envC.db.prepare("UPDATE conversaciones SET estado='' WHERE id=?").run(cid);
+  await v.p.evaluate((id) => { location.hash = '#/mensajes/c/' + encodeURIComponent(id); }, cid); await v.p.reload(); await espera1(async () => /Enviar por correo/.test(await ficha()));
+  ok(/Enviar por correo/.test(await ficha()) && /Abrir el correo/.test(await ficha()), `N13f con permiso de enviar, el correo se contesta desde Pulso: ${(await ficha()).slice(0, 300).replace(/\S+@\S+/g, '@')} ${JSON.stringify(envC.db.prepare('SELECT instr(contacto, char(64)) > 0 AS e FROM conversaciones WHERE id=?').get(cid))}`);
+  await tocar(v.p, 'aside button', 'Enviar por correo');
+  const conf = await v.p.evaluate(() => [...document.querySelectorAll('#app aside button')].map((b) => b.textContent.trim()).find((t) => /^Confirmar: enviar a /.test(t)) || '');
+  ok(/^Confirmar: enviar a \S+@\S+$/.test(conf) && enviados.length === 0, `N13g el primer toque pide confirmar y dice a quién: ${conf.replace(/\S+@\S+/, '@')}`);
+  await v.p.evaluate(() => [...document.querySelectorAll('#app aside button')].find((b) => /^Confirmar: enviar a /.test(b.textContent.trim()))?.click());
+  await espera1(async () => enviados.length === 1); await espera1(async () => /Enviado a/.test(await v.p.evaluate(() => (document.getElementById('aviso-r') || {}).textContent || '')));
+  ok(enviados.length === 1 && enviados[0].id === cid && enviados[0].texto.length > 5 && abierta(cid).estado === 'contactado', 'N13h el segundo toque lo manda con el texto de la caja y queda Contactado');
+  envC.db.prepare("UPDATE cuentas_correo SET alcance=''").run();
   // an Instagram lead is answered in Instagram, even when the person left an email with Tito
   const ig = await v.p.evaluate(() => { const f = [...document.querySelectorAll('#app [role="list"] [data-id]')].find((x) => /Instagram/.test(x.innerText)); return f ? f.dataset.id : ''; });
   await v.p.evaluate((id) => { location.hash = '#/mensajes/c/' + encodeURIComponent(id); }, ig); await espera1(async () => /por Instagram/.test(await ficha()));
