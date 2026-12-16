@@ -116,7 +116,16 @@ async function api(request, env, who, url) {
     return json({ wine_id: wineId, ...(await cave(env)) });
   }
 
-  if ((r = p.match(/^\/bottle\/(\d+)(\/pull|\/undo)?$/))) {
+  // Pulled bottles, newest first, with whether the wine has a tasting since it was pulled (a day's grace either side).
+  if (p === '/pulled' && m === 'GET') {
+    const { results } = await env.DB.prepare(`SELECT b.id, b.wine_id, b.row, b.slot, b.pulled_at, b.pulled_by, b.pull_reason, w.name, w.vintage, w.producer, w.type,
+        (SELECT COUNT(*) FROM tastings t WHERE t.wine_id = b.wine_id AND t.at >= b.pulled_at - 86400000) AS tastings,
+        (SELECT t.score FROM tastings t WHERE t.wine_id = b.wine_id AND t.at >= b.pulled_at - 86400000 ORDER BY t.at DESC LIMIT 1) AS score
+      FROM bottles b JOIN wines w ON w.id = b.wine_id WHERE b.pulled_at IS NOT NULL AND b.hidden_at IS NULL ORDER BY b.pulled_at DESC LIMIT 300`).all();
+    return json({ pulled: results });
+  }
+
+  if ((r = p.match(/^\/bottle\/(\d+)(\/pull|\/undo|\/hide|\/unhide)?$/))) {
     const id = Number(r[1]);
     const b = await env.DB.prepare('SELECT * FROM bottles WHERE id = ?').bind(id).first();
     if (!b) return bad('That bottle is not in the cave.', 404);
@@ -128,9 +137,15 @@ async function api(request, env, who, url) {
     if (r[2] === '/undo' && m === 'POST') {
       if (!b.pulled_at) return json({ ok: true });
       const busy = await env.DB.prepare('SELECT id FROM bottles WHERE pulled_at IS NULL AND row = ? AND slot = ?').bind(b.row, b.slot).first();
-      await env.DB.prepare('UPDATE bottles SET pulled_at = NULL, pulled_by = \'\', pull_reason = \'\', row = ?, slot = ? WHERE id = ?')
+      await env.DB.prepare('UPDATE bottles SET pulled_at = NULL, pulled_by = \'\', pull_reason = \'\', hidden_at = NULL, row = ?, slot = ? WHERE id = ?')
         .bind(busy ? null : b.row, busy ? null : b.slot, id).run();
       return json({ ok: true, ...(await cave(env)) });
+    }
+    // Take a pulled bottle off the Pulled list (its history stays), or bring it back.
+    if ((r[2] === '/hide' || r[2] === '/unhide') && m === 'POST') {
+      if (!b.pulled_at) return bad('Only pulled bottles can be taken off the Pulled list.');
+      await env.DB.prepare('UPDATE bottles SET hidden_at = ? WHERE id = ?').bind(r[2] === '/hide' ? now : null, id).run();
+      return json({ ok: true });
     }
     if (!r[2] && m === 'PATCH') {
       if ('bought_by' in body) {

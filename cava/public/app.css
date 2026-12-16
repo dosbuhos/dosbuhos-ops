@@ -136,3 +136,11 @@ dialog.peek{position:fixed;inset:auto 0 0 0;z-index:30;box-shadow:0 -10px 30px r
 .fchips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 .fchip{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px 0 12px;border:1px solid var(--ink);background:var(--card);color:var(--ink);font-size:14px;font-weight:700}
 .fchip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+/* Tasted: Tastings | Pulled switch, and the pulled cards. */
+.seg2{display:flex;border-bottom:1px solid var(--line);margin:0 0 12px}
+.seg2 a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;font-weight:700;font-size:15px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent}
+.seg2 a[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.seg2 b{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--orange);color:#1c1a18;font-size:13px}
+.pcard{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;cursor:pointer}
+.pcard .meta{margin-top:4px;font-size:14px;font-weight:700}
+.pcard .todo{color:var(--warn)} .pcard .ok{color:var(--ink)}

@@ -397,19 +397,57 @@ function viewTasteNew() {
 }
 
 // ---------- Tasted ----------
-async function viewTasted() {
+// Tasted has two lists: every tasting, and the bottles pulled from the cave (with or without notes) so they can be revisited.
+async function viewTasted(params) {
   tab('tasted');
+  const v = params && params.get('v') === 'pulled' ? 'pulled' : 'tastings';
   head('San Antonio · Rack 1', 'Tasted', '');
-  let d; try { d = await api('tastings'); } catch (e) { main.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  let d, pl; try { [d, pl] = await Promise.all([api('tastings'), api('pulled')]); } catch (e) { main.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  const waiting = pl.pulled.filter((b) => !b.tastings).length;
+  const seg = `<div class="seg2" role="tablist">
+      <a role="tab" href="#/tasted" aria-selected="${v === 'tastings'}">Tastings</a>
+      <a role="tab" href="#/tasted?v=pulled" aria-selected="${v === 'pulled'}">Pulled${waiting ? ` <b aria-label="${waiting} without notes">${waiting}</b>` : ''}</a></div>`;
+  if (v === 'pulled') return drawPulled(seg, pl.pulled);
   const latest = new Map(); for (const t of d.tastings) if (!latest.has(t.wine_id)) latest.set(t.wine_id, t);
   const ranked = [...latest.values()].filter((t) => t.score).sort((a, b) => b.score - a.score);
   $('#sub').textContent = `${d.tastings.length} tasting${d.tastings.length === 1 ? '' : 's'} · ${latest.size} wine${latest.size === 1 ? '' : 's'}`;
   const newBtn = '<a class="btn primary" href="#/taste/new" style="width:100%;margin:6px 0 4px">New tasting</a><p style="margin:0 0 6px;font-size:14px;color:var(--muted)">Any wine, in the cave or not: a bottle at AOC, a dinner in San Miguel…</p>';
-  if (!d.tastings.length) { main.innerHTML = newBtn + '<p class="empty">No tastings yet.</p>'; return; }
-  main.innerHTML = newBtn + `<div class="sec"><h2 class="cap">Ranking · latest score</h2>
+  if (!d.tastings.length) { main.innerHTML = seg + newBtn + '<p class="empty">No tastings yet.</p>'; return; }
+  main.innerHTML = seg + newBtn + `<div class="sec"><h2 class="cap">Ranking · latest score</h2>
     ${ranked.map((t, i) => `<a class="card" href="#/w/${t.wine_id}"><span class="score" style="width:34px;font-size:20px;color:var(--muted)">${i + 1}</span><div class="body"><h3>${esc(t.name)} ${esc(t.vintage)}</h3><p>${esc(t.producer)}${t.drink ? ' · ' + esc(t.drink) : ''}</p></div><span class="score">${t.score}</span></a>`).join('')}</div>
     <div class="sec"><h2 class="cap">Every tasting</h2>
     ${d.tastings.map((t) => `<a class="card" href="#/w/${t.wine_id}"><span class="dot t-${t.type}"></span><div class="body"><h3>${esc(t.name)} ${esc(t.vintage)}</h3><p>${when(t.at)} · ${esc(t.by)}${t.place ? ' · ' + esc(t.place) : ''}${t.aromas.length ? ' · ' + esc(t.aromas.slice(0, 4).join(', ')) : ''}</p>${t.impression ? `<p style="color:var(--ink)">${esc(t.impression)}</p>` : ''}</div>${t.score ? `<span class="score">${t.score}</span>` : ''}</a>`).join('')}</div>`;
+}
+function drawPulled(seg, list) {
+  const waiting = list.filter((b) => !b.tastings);
+  $('#sub').textContent = `${list.length} pulled · ${waiting.length} without notes`;
+  const item = (b) => `<button type="button" class="card pcard" data-p="${b.id}"><span class="dot t-${b.type}"></span><div class="body"><h3>${esc(b.name)} ${esc(b.vintage)}</h3>
+      <p>${when(b.pulled_at)} · ${esc(b.pull_reason)}${b.pulled_by ? ' · ' + esc(b.pulled_by) : ''}</p>
+      <p class="meta">${b.tastings ? `<span class="ok">Tasted${b.score ? ' · ' + b.score : ''}</span>` : '<span class="todo">No notes yet</span>'}</p></div></button>`;
+  main.innerHTML = seg + (list.length ? `
+    ${waiting.length ? `<div class="sec" style="border:0;margin-top:0;padding-top:0"><h2 class="cap">Waiting for notes · ${waiting.length}</h2>${waiting.map(item).join('')}</div>` : ''}
+    ${list.length > waiting.length ? `<div class="sec"><h2 class="cap">Tasted</h2>${list.filter((b) => b.tastings).map(item).join('')}</div>` : ''}`
+    : '<p class="empty">Nothing pulled yet. Bottles you pull from the cave show up here so you can come back and taste or note them.</p>');
+  main.querySelectorAll('[data-p]').forEach((el) => el.onclick = () => pulledSheet(list.find((b) => b.id === Number(el.dataset.p))));
+}
+function pulledSheet(b) {
+  sheet(`<p class="cap">Pulled ${when(b.pulled_at)} · ${esc(b.pull_reason)}</p><h2>${esc(b.name)} ${esc(b.vintage)}</h2><p style="color:var(--muted);margin:0">${esc(b.producer)}${b.row !== null ? ` · was in row ${b.row}, slot ${b.slot}` : ''}</p>
+    <div class="btns" style="flex-direction:column;align-items:stretch">
+      <a class="btn primary" href="#/taste/${b.wine_id}">${b.tastings ? 'Taste it again' : 'Add tasting notes'}</a>
+      <a class="btn" href="#/w/${b.wine_id}">Open the wine</a>
+      <button type="button" class="btn" id="back">Put it back in the cave</button>
+      <button type="button" class="linkbtn" id="hide" style="align-self:center;margin-top:6px">Remove from this list</button>
+    </div>`, (d) => {
+    d.querySelectorAll('a').forEach((a) => a.onclick = () => dlg.close());
+    d.querySelector('#back').onclick = async () => {
+      try { keep(await api(`bottle/${b.id}/undo`, { method: 'POST' })); dlg.close(); const nb = S.bottles.find((x) => x.id === b.id);
+        toast(nb && nb.row !== null ? `Back in row ${nb.row}, slot ${nb.slot}` : 'Back in the cave, off the rack (its slot was taken)'); route(); } catch (e) { toast(e.message); }
+    };
+    d.querySelector('#hide').onclick = async () => {
+      try { await api(`bottle/${b.id}/hide`, { method: 'POST' }); dlg.close(); route();
+        toast('Removed from the Pulled list', async () => { await api(`bottle/${b.id}/unhide`, { method: 'POST' }); route(); }); } catch (e) { toast(e.message); }
+    };
+  });
 }
 
 // ---------- Add ----------
@@ -482,7 +520,7 @@ async function route() {
   if (p[1] === 'taste' && p[2] === 'new') return viewTasteNew();
   if (p[1] === 'taste' && p[2]) return viewTaste(Number(p[2]));
   if (p[1] === 'bottles') return viewBottles(params);
-  if (p[1] === 'tasted') return viewTasted();
+  if (p[1] === 'tasted') return viewTasted(params);
   if (p[1] === 'add') return viewAdd(params);
   return viewCave();
 }
