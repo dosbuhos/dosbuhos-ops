@@ -8,7 +8,7 @@ PHONES = {
     'f_p_seg': lambda: fp2.seguimiento(), 'f_p_ficha': lambda: fp2.ficha(), 'f_p_ficha_ok': lambda: fp2.ficha(saved=True),
     'f_p_regmenu': lambda: fp2.registrar_menu(), 'f_p_reg': lambda: fp2.registrar(), 'f_p_reg_err': lambda: fp2.registrar(error=True),
     'f_p_comova': lambda: fp2.como_va(), 'f_p_directorio': lambda: fp2.directorio(), 'f_p_ventas': lambda: fp2.ventas(), 'f_p_kpis': lambda: fp2.kpis(),
-    'f_p_recursos': lambda: fp2.recursos(), 'f_p_buzon': lambda: fp2.buzon(),
+    'f_p_recursos': lambda: fp2.recursos(), 'f_p_buzon': lambda: fv.buzon_tel(),
     'f_p_dir_inicio': lambda: fp2.dir_inicio(), 'f_p_dir_menu': lambda: fp2.menu('dir'), 'f_p_lead': lambda: fp2.lead_nuevo(),
     'f_p_viene': lambda: fp2.viene(), 'f_p_dir_regmenu': lambda: fp2.registrar_menu('dir'),
     # stage 0 (e_): new versions wait on the canvas page 'Etapa 0' until Eric approves them
@@ -29,7 +29,7 @@ DESKS = {
     'f_d_ventas': fd2.ventas, 'f_d_semanas': fd2.semanas, 'f_d_kpis': fd2.kpis, 'f_d_efect': fd2.efectividad, 'f_d_confirmar': fd2.confirmar,
     'e_d_inicio': lambda: fv.inicio_comp(), 'e_d_inicio_anio': lambda: fv.inicio_comp(fv.INICIO_COMP_ANIO), 'e_d_comova': fe.como_va2,
     'e_d_lunes': lambda: fd2.lunes(e0=True), 'e_d_efect': lambda: fd2.efectividad(e0=True),
-    'e_d_confirmar': lambda: fd2.confirmar(e0=True), 'e_d_recursos': fc.recursos, 'e_d_donde': fc.donde, 'e_d_premios': fc.premios, 'e_d_buzon': fc.buzon, 'e_d_ajustes': fc.ajustes,
+    'e_d_confirmar': lambda: fd2.confirmar(e0=True), 'e_d_recursos': fc.recursos, 'e_d_donde': fc.donde, 'e_d_premios': fc.premios, 'e_d_buzon': lambda: fv.buzon_comp(), 'e_d_ajustes': fc.ajustes,
     'e_d_regmenu': fc.registrar_menu, 'e_d_regpanel': fc.registrar_panel,
     'e_d_st_cargando': fs.d_st_cargando, 'e_d_st_vacio': fs.d_st_vacio, 'e_d_st_error': fs.d_st_error,
     'f_d_viene_emb': fd2.viene_embudo, 'f_d_viene': fd2.lo_que_viene, 'f_d_lunes': fd2.lunes, 'f_d_plan': fd2.plan, 'f_d_eventos': fd2.eventos, 'f_d_estrategia': fd2.estrategia,

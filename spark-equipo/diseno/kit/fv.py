@@ -5,10 +5,12 @@ from fl import *
 from fp import camp
 from phone import seg_btns, lab
 from desk import band, split, table, tr, card, nm, pbar, urg_item, urg_block, lnk
-from fd import pg, filt, hint, mut, sbtn, people, nw, num, segl
+from fd import pg, filt, hint, mut, sbtn, people, nw, num, segl, acts, kvd
+from r3 import head_card
 from fs import card_vacia
 
 TONO = {'n': MUTED, 'acc': ACC, 'r': RED, 'g': GRN}
+_Q = '"'
 
 
 def ir(html, a=''):
@@ -448,6 +450,109 @@ def inicio_comp(d=INICIO_COMP):
     return pg(d['titulo'], 'Inicio', b, (filt(people(d['persona'], True, d['personas'])) if d['personas'] else '') + split(urg + team, feed + gap + salud + gap + promo), d['buzon'], d['quien'])
 
 
+# ---------------- Buzón, phone ----------------
+BUZON_TEL = {
+    'buzon': 1,
+    # what waits: label, how many, what it is, tone
+    'banda': ['Por responder', '1', 'Pregunta de Eric, de ayer.', 'r'],
+    # the questions waiting for this person: who asked and when, the question, what is typed so far, what went wrong
+    'abiertas': [{'k': '', 'de': 'Pregunta de Eric · ayer', 'texto': 'En Zoho hay $28,600 en pedidos a "Público en general" a tu nombre. ¿Son ventas o muestras? ¿A qué clientes van?', 'valor': '', 'error': ''}],
+    'filtros': [['Todo', 6, 'n'], ['Preguntas', 1, 'r'], ['Notas', 3, 'n'], ['Avisos', 2, 'n']], 'filtro': 'Todo',
+    # the message, from whom and when, its tag and tone, where a tap leads
+    'filas': [['Bien: Rosa de Sal pidió $13,600', 'Nota de Eric · hoy', 'Nota', 'g', ''], ['Hotel Piedra Viva lleva 9 días vencido', 'Aviso de Spark · hoy', 'Aviso', 'a', ''],
+              ['Esta semana: 14 contactos de 18 al ritmo', 'Aviso de Spark · hoy', 'Aviso', 'a', ''], ['La propuesta de Nube Baja la revisa Diane antes', 'Nota de Eric · lunes', 'Nota', 'n', ''],
+              ['Semana del 7 al 13: tu CRM quedó al día', 'Nota de Eric · lunes', 'Nota', 'g', '']],
+    'vacio': '',
+}
+
+
+def buzon_tel(d=BUZON_TEL):
+    B = d['banda']
+    band = p_band(p_title('Buzón'), p_stats(p_stat(B[0], B[1], B[2], tone=B[3]), flush=False))
+    q = ''.join(
+        f'<section{" data-k=" + _Q + str(x["k"]) + _Q if x["k"] else ""} style="margin: 16px 16px 0; border: 1px solid {REDL}; background: {REDT}; border-radius: 12px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px;">'
+        f'<div style="display: flex; justify-content: space-between; gap: 8px; align-items: center;"><span style="font-size: 13px; font-weight: 700; color: {RED};">{x["de"]}</span>{chip("Por responder", "r")}</div>'
+        f'<p style="font-weight: 600;">{x["texto"]}</p>'
+        f'<label for="r{i + 1}" style="font-size: 14px; font-weight: 700;">Tu respuesta</label>'
+        f'<textarea id="r{i + 1}" rows="3" style="width: 100%; border: 1px solid {FIELD}; border-radius: 10px; background: {GROUND}; padding: 10px 12px; font: inherit; resize: none;">{x["valor"]}</textarea>'
+        + (f'<p role="alert" style="font-size: 13px; color: {RED}; margin-top: -4px;">{x["error"]}</p>' if x['error'] else '')
+        + f'<div style="display: flex;">{btn("Responder", None, "pri", True)}</div></section>' for i, x in enumerate(d['abiertas']))
+    chips = p_chips([(l, n, TONO[k]) for l, n, k in d['filtros']], d['filtro'], '18px 16px 2px')
+    F = d['filas']
+    lst = ('<div style="padding: 2px 16px 0;">' + (''.join(ir(p_row(t, s, chip(tag, k), i < len(F) - 1), a) for i, (t, s, tag, k, a) in enumerate(F)) if F else _vacio(d['vacio'])) + '</div>')
+    body = p_top(d['buzon']) + band + q + chips + lst + p_foot(None)
+    return 'Buzón del vendedor, final', body
+
+
+# ---------------- Buzón, computer ----------------
+def _m(cuando, quien, texto, que, tag, tono, sel=False, k=''):
+    return {'k': k, 'cuando': cuando, 'quien': quien, 'texto': texto, 'que': que, 'tag': tag, 'tono': tono, 'sel': sel}
+
+
+BUZON_COMP = {
+    'titulo': 'Buzón de Dirección, etapa 0', 'buzon': 4, 'quien': 'Eric · Dirección',
+    # label, value, what it means, tone
+    'banda': [['Preguntas sin responder', '1', 'José Luis, desde ayer: los $28,600 a "Público en general".', 'r'], ['Avisos de hoy', '2', 'Daniel va atrás y hay un lead sin dueño hace 4 días.', 'a'],
+              ['Respuesta a tus preguntas', '1.3 días', 'Promedio de diciembre. Noviembre: 2.6.', None], ['Notas que escribiste', '4', 'Esta semana. 3 para José Luis y 1 para Carlos.', None]],
+    # Dirección asks questions and chooses whose messages to see; a rep sees his own
+    'nueva': True, 'personas': ['Equipo', 'José Luis', 'Carlos', 'Daniel'], 'persona': 'Equipo',
+    'filtros': [['Todo', 9, 'n'], ['Preguntas', 3, 'r'], ['Notas', 4, 'n'], ['Avisos', 2, 'a']], 'filtro': 'Todo',
+    'nota': 'Lo que falta por responder primero; después, lo más reciente.', 'cabeza': 'De quién o para quién', 'vacio': '',
+    'filas': [_m('Ayer', 'José Luis', '¿Los $28,600 a "Público en general" son ventas o muestras?', 'Pregunta tuya', 'Sin responder', 'r', True),
+              _m('Hoy', 'Daniel', 'Va atrás: 9 contactos de 18 y 3 cuentas vencidas', 'Aviso de Spark', 'Aviso', 'a'),
+              _m('Hoy', 'Sin dueño', 'Lead sin dueño hace 4 días: Grupo Montaña, Monterrey', 'Aviso de Spark', 'Aviso', 'a'),
+              _m('Hoy', 'José Luis', 'Bien: Rosa de Sal pidió $13,600', 'Nota tuya', 'Nota', 'g'),
+              _m('Ayer', 'Carlos', 'Bien: Bistró Lumbre quiere el Chenin Blanc por copa', 'Nota tuya', 'Nota', 'g'),
+              _m('Lunes', 'Carlos', '¿Qué vinos van en los cierres de inicio de año?', 'Pregunta tuya', 'Respondida', 'g'),
+              _m('Lunes', 'Daniel', '¿Por qué 3 cuentas quedaron sin próxima fecha?', 'Pregunta tuya', 'Respondida', 'g'),
+              _m('Lunes', 'José Luis', 'La propuesta de Nube Baja la revisa Diane antes', 'Nota tuya', 'Nota', 'n'),
+              _m('Lunes', 'José Luis', 'Semana del 7 al 13: tu CRM quedó al día', 'Nota tuya', 'Nota', 'g')],
+    # the message chosen: what it is, the message in a tinted block [tone, heading, text], the answer when there is one (same shape), the quiet actions and the
+    # main one [label, icon], facts as [what, value], the field to write to that person ({valor, error} or None), the field to answer ({valor, error} or None), two links
+    'ficha': {'antes': 'Pregunta para José Luis · ayer, 17:20', 'titulo': 'Público en general', 'sub': 'Para hoy. Sin respuesta desde hace 1 día.',
+              'bloque': ['r', 'Tu pregunta', 'En Zoho hay $28,600 en pedidos a "Público en general" a tu nombre. ¿Son ventas o muestras? ¿A qué clientes van?'], 'respuesta': None,
+              'secs': ['Ver los 2 pedidos', 'Cambiar la pregunta'], 'principal': ['Recordarle por WhatsApp', 'wa'],
+              'datos': [['La vio', 'Ayer a las 18:05, en el teléfono'], ['Cuenta en', 'Revisión del lunes: preguntas sin responder']],
+              'nota': {'valor': '', 'error': ''}, 'responder': None, 'enlaces': ['Ver todo lo de José Luis', 'Quitar la pregunta']},
+}
+_TINTE = {'r': (REDT, REDL, RED), 'g': (GRNT, GRNL, GRN), 'a': (AMBT, AMBL, AMB), 'n': (GROUND, RULE, MUTED)}
+
+
+def buzon_comp(d=BUZON_COMP):
+    b = band('Buzón', None, None, [d_stat(l, v, s, tone=t) for l, v, s, t in d['banda']], right=btn('Nueva pregunta', 'plus') if d['nueva'] else '')
+    f = filt(people(d['persona'], False, d['personas']) if d['personas'] else '', status_tabs([(l, n, k) for l, n, k in d['filtros']], d['filtro']))
+    al = ['left', 'left', 'left', 'left']
+    rows = [tr([mut(nw(x['cuando'])), nw(x['quien']), nm(x['texto'], x['que']), chip(x['tag'], x['tono'])], al, sel=x['sel'], key=x['k']) for x in d['filas']]
+    left = f + hint(d['nota']) + (table(['Cuándo', d['cabeza'], 'Mensaje', 'Estado'], rows, al) if rows else f'<p style="color: {MUTED}; padding: 18px 0;">{d["vacio"]}</p>')
+    F = d['ficha']
+    if F:
+        def blk(B):
+            bg, bd, col = _TINTE[B[0]]
+            return (f'<div style="padding: 12px 14px; border-radius: 12px; background: {bg}; border: 1px solid {bd};"><p style="font-size: 13px; font-weight: 700; color: {col};">{B[1]}</p>\n'
+                    f'<p style="margin-top: 4px; font-weight: 600;">{B[2]}</p></div>')
+
+        def campo(i, rot, C, ph, boton, kind):
+            return (f'<div><label for="{i}" style="display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px;">{rot}</label>\n'
+                    f'<textarea id="{i}" rows="3"{" placeholder=" + _Q + ph + _Q if ph else ""} style="width: 100%; border: 1px solid {FIELD}; border-radius: 10px; background: {GROUND}; padding: 10px 12px; font: inherit; color: {INK}; resize: none;">{C["valor"]}</textarea>'
+                    + (f'<p role="alert" style="font-size: 13px; color: {RED}; margin-top: 6px;">{C["error"]}</p>' if C['error'] else '')
+                    + f'\n<div style="display: flex; margin-top: 8px;">{btn(boton, None, kind, True)}</div></div>')
+        P = [head_card(F['antes'], F['titulo'], F['sub']), blk(F['bloque'])]
+        if F['respuesta']: P.append(blk(F['respuesta']))
+        if F['responder']: P.append(campo('r1', 'Tu respuesta', F['responder'], '', 'Responder', 'pri'))
+        if F['principal']: P.append(acts([(t, None) for t in F['secs']], (F['principal'][0], F['principal'][1])))
+        elif F['secs']: P.append('<div style="display: flex; gap: 8px;">' + ''.join(btn(t, None, 'sec', True) for t in F['secs']) + '</div>')
+        if F['datos']: P.append('<div>' + ''.join(kvd(k, v) for k, v in F['datos']) + '</div>')
+        if F['nota']: P.append(campo('nt', 'Escribirle una nota', F['nota'], 'Lo que quieres que sepa', 'Mandar nota', 'sec'))
+        E = F['enlaces']
+        if E[0] or E[1]:
+            P.append('<div style="display: flex; gap: 4px 18px; flex-wrap: wrap;">' + (lnk(E[0]) if E[0] else '')
+                     + (f'<a href="#" style="color: {MUTED}; font-weight: 650; min-height: 44px; display: inline-flex; align-items: center;">{E[1]}</a>' if E[1] else '') + '</div>')
+        right = card('\n'.join(P))
+    else:
+        right = card_vacia('Ningún mensaje elegido', 'Elige un mensaje de la lista para verlo aquí.')
+    return pg(d['titulo'], None, b, split(left, right), d['buzon'], d['quien'])
+
+
 # ---------------- What no frame holds (see ENSAYOS in marcos.py) ----------------
 def ensayo():
     nada = {'cuenta': 'Sin avisos', 'vacio': 'Nada', 'filas': []}
@@ -469,3 +574,10 @@ def ensayo():
     tareas_tel({**TAREAS_TEL, 'vencidas': [], 'grupos': [], 'resto': ''})
     tareas_comp({**TAREAS_COMP, 'filas': [], 'ficha': None})
     tarea_tel({**TAREA_TEL, 'admin': True}); tarea_tel({**TAREA_TEL, 'hecha': True, 'nota': 'x'}); tarea_tel({**TAREA_TEL, 'error': 'x', 'cuenta': '', 'detalle': ''})
+    buzon_tel({**BUZON_TEL, 'abiertas': [], 'filas': [], 'vacio': 'Nada'})
+    buzon_tel({**BUZON_TEL, 'abiertas': [{'k': '7', 'de': 'a', 'texto': 'b', 'valor': 'c', 'error': 'd'}, {'k': '8', 'de': 'a', 'texto': 'b', 'valor': '', 'error': ''}], 'filas': [['a', 'b', 'c', 'g', '#/x']]})
+    buzon_comp({**BUZON_COMP, 'nueva': False, 'personas': [], 'filas': [], 'vacio': 'Nada', 'ficha': None})
+    F = BUZON_COMP['ficha']
+    buzon_comp({**BUZON_COMP, 'filas': [_m('a', 'b', 'c', 'd', 'e', 'g', False, '7')], 'ficha': {**F, 'respuesta': ['g', 'Su respuesta', 'x'], 'secs': [], 'principal': None, 'datos': [], 'nota': None,
+                                                                                             'responder': {'valor': 'x', 'error': 'y'}, 'enlaces': ['', '']}})
+    buzon_comp({**BUZON_COMP, 'ficha': {**F, 'secs': ['Reabrir'], 'principal': None, 'nota': {'valor': 'x', 'error': 'y'}, 'enlaces': ['', 'Quitar']}})

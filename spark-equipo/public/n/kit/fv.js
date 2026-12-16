@@ -2,14 +2,17 @@
 // by hand; change the kit and convert again.
 import * as py from './py.js';
 import { band, card, lnk, nm, pbar, split, table, tr, urg_block, urg_item } from './desk.js';
-import { filt, hint, mut, num, nw, people, pg, sbtn, segl } from './fd.js';
+import { acts, filt, hint, kvd, mut, num, nw, people, pg, sbtn, segl } from './fd.js';
 import { AMBL, CHEV, FIELD, GRNL, REDL, d_stat, p_band, p_block, p_check, p_chips, p_count, p_foot, p_hint, p_kv, p_link, p_row, p_sec, p_seg, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
 import { camp } from './fp.js';
 import { card_vacia } from './fs.js';
 import { ACC, AMB, AMBT, CARD, GRN, GRNT, GROUND, INK, MUTED, RED, REDT, RULE, SERIF, btn, chip, h2, ic, icon_btn, status_tabs } from './lib.js';
 import { lab, seg_btns } from './phone.js';
+import { head_card } from './r3.js';
 
 export const TONO = { n: MUTED, acc: ACC, r: RED, g: GRN };
+
+export const _Q = '"';
 
 export function ir(html, a = '') {
   return a ? html.replace('>', () => ` data-ir="${a}">`) : html;
@@ -279,4 +282,79 @@ export function inicio_comp(d = INICIO_COMP) {
   const promo = card(h2('Promociones', ir(lnk('Abrir'), d['promos_ir'])) + '\n' + (P.length ? P.map(([n, t], i) => `<p style="font-size: 14.5px;${(i === 0) ? ' margin-top: -8px;' : ''}"><b>${n}</b> ${t}</p>`).join('\n') : txt('Ninguna promoción vigente.')));
   const gap = '<div style="height: 16px;"></div>';
   return pg(d['titulo'], 'Inicio', b, (d['personas'].length ? filt([people(d['persona'], true, d['personas'])]) : '') + split(urg + team, feed + gap + salud + gap + promo), d['buzon'], d['quien']);
+}
+
+export const BUZON_TEL = { buzon: 1, banda: ['Por responder', '1', 'Pregunta de Eric, de ayer.', 'r'], abiertas: [{ k: '', de: 'Pregunta de Eric · ayer', texto: 'En Zoho hay $28,600 en pedidos a "Público en general" a tu nombre. ¿Son ventas o muestras? ¿A qué clientes van?', valor: '', error: '' }], filtros: [['Todo', 6, 'n'], ['Preguntas', 1, 'r'], ['Notas', 3, 'n'], ['Avisos', 2, 'n']], filtro: 'Todo', filas: [['Bien: Rosa de Sal pidió $13,600', 'Nota de Eric · hoy', 'Nota', 'g', ''], ['Hotel Piedra Viva lleva 9 días vencido', 'Aviso de Spark · hoy', 'Aviso', 'a', ''], ['Esta semana: 14 contactos de 18 al ritmo', 'Aviso de Spark · hoy', 'Aviso', 'a', ''], ['La propuesta de Nube Baja la revisa Diane antes', 'Nota de Eric · lunes', 'Nota', 'n', ''], ['Semana del 7 al 13: tu CRM quedó al día', 'Nota de Eric · lunes', 'Nota', 'g', '']], vacio: '' };
+
+export function buzon_tel(d = BUZON_TEL) {
+  const B = d['banda'];
+  const band = p_band([p_title('Buzón'), p_stats(p_stat(B[0], B[1], B[2], undefined, undefined, B[3]), false)]);
+  const q = d['abiertas'].map((x, i) => `<section${x['k'] ? ' data-k=' + _Q + String(x['k']) + _Q : ''} style="margin: 16px 16px 0; border: 1px solid ${REDL}; background: ${REDT}`
+    + `; border-radius: 12px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px;"><div style="display: flex; justify-content: space-between; gap: 8px; align-items: center;"><span style="font-size: 13px; font-weight: 700; color: `
+    + `${RED};">${x['de']}</span>${chip('Por responder', 'r')}</div><p style="font-weight: 600;">${x['texto']}</p><label for="r${i + 1}`
+    + `" style="font-size: 14px; font-weight: 700;">Tu respuesta</label><textarea id="r${i + 1}" rows="3" style="width: 100%; border: 1px solid ${FIELD}`
+    + `; border-radius: 10px; background: ${GROUND}; padding: 10px 12px; font: inherit; resize: none;">${x['valor']}</textarea>` + (x['error'] ? `<p role="alert" style="font-size: 13px; color: ${RED}; margin-top: -4px;">${x['error']}</p>` : '') + `<div style="display: flex;">${btn('Responder', null, 'pri', true)}</div></section>`).join('');
+  const chips = p_chips(d['filtros'].map(([l, n, k]) => [l, n, TONO[k]]), d['filtro'], '18px 16px 2px');
+  const F = d['filas'];
+  const lst = '<div style="padding: 2px 16px 0;">' + (F.length ? F.map(([t, s, tag, k, a], i) => ir(p_row(t, s, chip(tag, k), i < F.length - 1), a)).join('') : _vacio(d['vacio'])) + '</div>';
+  const body = p_top(d['buzon']) + band + q + chips + lst + p_foot(null);
+  return ['Buzón del vendedor, final', body];
+}
+
+export function _m(cuando, quien, texto, que, tag, tono, sel = false, k = '') {
+  return { k: k, cuando: cuando, quien: quien, texto: texto, que: que, tag: tag, tono: tono, sel: sel };
+}
+
+export const BUZON_COMP = { titulo: 'Buzón de Dirección, etapa 0', buzon: 4, quien: 'Eric · Dirección', banda: [['Preguntas sin responder', '1', 'José Luis, desde ayer: los $28,600 a "Público en general".', 'r'], ['Avisos de hoy', '2', 'Daniel va atrás y hay un lead sin dueño hace 4 días.', 'a'], ['Respuesta a tus preguntas', '1.3 días', 'Promedio de diciembre. Noviembre: 2.6.', null], ['Notas que escribiste', '4', 'Esta semana. 3 para José Luis y 1 para Carlos.', null]], nueva: true, personas: ['Equipo', 'José Luis', 'Carlos', 'Daniel'], persona: 'Equipo', filtros: [['Todo', 9, 'n'], ['Preguntas', 3, 'r'], ['Notas', 4, 'n'], ['Avisos', 2, 'a']], filtro: 'Todo', nota: 'Lo que falta por responder primero; después, lo más reciente.', cabeza: 'De quién o para quién', vacio: '', filas: [_m('Ayer', 'José Luis', '¿Los $28,600 a "Público en general" son ventas o muestras?', 'Pregunta tuya', 'Sin responder', 'r', true), _m('Hoy', 'Daniel', 'Va atrás: 9 contactos de 18 y 3 cuentas vencidas', 'Aviso de Spark', 'Aviso', 'a'), _m('Hoy', 'Sin dueño', 'Lead sin dueño hace 4 días: Grupo Montaña, Monterrey', 'Aviso de Spark', 'Aviso', 'a'), _m('Hoy', 'José Luis', 'Bien: Rosa de Sal pidió $13,600', 'Nota tuya', 'Nota', 'g'), _m('Ayer', 'Carlos', 'Bien: Bistró Lumbre quiere el Chenin Blanc por copa', 'Nota tuya', 'Nota', 'g'), _m('Lunes', 'Carlos', '¿Qué vinos van en los cierres de inicio de año?', 'Pregunta tuya', 'Respondida', 'g'), _m('Lunes', 'Daniel', '¿Por qué 3 cuentas quedaron sin próxima fecha?', 'Pregunta tuya', 'Respondida', 'g'), _m('Lunes', 'José Luis', 'La propuesta de Nube Baja la revisa Diane antes', 'Nota tuya', 'Nota', 'n'), _m('Lunes', 'José Luis', 'Semana del 7 al 13: tu CRM quedó al día', 'Nota tuya', 'Nota', 'g')], ficha: { antes: 'Pregunta para José Luis · ayer, 17:20', titulo: 'Público en general', sub: 'Para hoy. Sin respuesta desde hace 1 día.', bloque: ['r', 'Tu pregunta', 'En Zoho hay $28,600 en pedidos a "Público en general" a tu nombre. ¿Son ventas o muestras? ¿A qué clientes van?'], respuesta: null, secs: ['Ver los 2 pedidos', 'Cambiar la pregunta'], principal: ['Recordarle por WhatsApp', 'wa'], datos: [['La vio', 'Ayer a las 18:05, en el teléfono'], ['Cuenta en', 'Revisión del lunes: preguntas sin responder']], nota: { valor: '', error: '' }, responder: null, enlaces: ['Ver todo lo de José Luis', 'Quitar la pregunta'] } };
+
+export const _TINTE = { r: [REDT, REDL, RED], g: [GRNT, GRNL, GRN], a: [AMBT, AMBL, AMB], n: [GROUND, RULE, MUTED] };
+
+export function buzon_comp(d = BUZON_COMP) {
+  let E, P, blk, campo, right;
+  const b = band('Buzón', null, null, d['banda'].map(([l, v, s, t]) => d_stat(l, v, s, undefined, undefined, undefined, undefined, t)), d['nueva'] ? btn('Nueva pregunta', 'plus') : '');
+  const f = filt([d['personas'].length ? people(d['persona'], false, d['personas']) : '', status_tabs(d['filtros'].map(([l, n, k]) => [l, n, k]), d['filtro'])]);
+  const al = ['left', 'left', 'left', 'left'];
+  const rows = d['filas'].map((x) => tr([mut(nw(x['cuando'])), nw(x['quien']), nm(x['texto'], x['que']), chip(x['tag'], x['tono'])], al, x['sel'], x['k']));
+  const left = f + hint(d['nota']) + (rows.length ? table(['Cuándo', d['cabeza'], 'Mensaje', 'Estado'], rows, al) : `<p style="color: ${MUTED}; padding: 18px 0;">${d['vacio']}</p>`);
+  const F = d['ficha'];
+  if (py.t(F)) {
+    function blk(B) {
+      const [bg, bd, col] = _TINTE[B[0]];
+      return `<div style="padding: 12px 14px; border-radius: 12px; background: ${bg}; border: 1px solid ${bd};"><p style="font-size: 13px; font-weight: 700; color: `
+    + `${col};">${B[1]}</p>\n<p style="margin-top: 4px; font-weight: 600;">${B[2]}</p></div>`;
+    }
+    function campo(i, rot, C, ph, boton, kind) {
+      return `<div><label for="${i}" style="display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px;">${rot}</label>\n<textarea id="${i}" rows="3"`
+    + `${ph ? ' placeholder=' + _Q + ph + _Q : ''} style="width: 100%; border: 1px solid ${FIELD}; border-radius: 10px; background: ${GROUND}`
+    + `; padding: 10px 12px; font: inherit; color: ${INK}; resize: none;">${C['valor']}</textarea>` + (C['error'] ? `<p role="alert" style="font-size: 13px; color: ${RED}; margin-top: 6px;">${C['error']}</p>` : '') + `\n<div style="display: flex; margin-top: 8px;">${btn(boton, null, kind, true)}</div></div>`;
+    }
+    P = [head_card(F['antes'], F['titulo'], F['sub']), blk(F['bloque'])];
+    if (py.t(F['respuesta'])) {
+      P.push(blk(F['respuesta']));
+    }
+    if (py.t(F['responder'])) {
+      P.push(campo('r1', 'Tu respuesta', F['responder'], '', 'Responder', 'pri'));
+    }
+    if (py.t(F['principal'])) {
+      P.push(acts(F['secs'].map((t) => [t, null]), [F['principal'][0], F['principal'][1]]));
+    } else {
+      if (F['secs'].length) {
+        P.push('<div style="display: flex; gap: 8px;">' + F['secs'].map((t) => btn(t, null, 'sec', true)).join('') + '</div>');
+      }
+    }
+    if (F['datos'].length) {
+      P.push('<div>' + F['datos'].map(([k, v]) => kvd(k, v)).join('') + '</div>');
+    }
+    if (py.t(F['nota'])) {
+      P.push(campo('nt', 'Escribirle una nota', F['nota'], 'Lo que quieres que sepa', 'Mandar nota', 'sec'));
+    }
+    E = F['enlaces'];
+    if (E[0] || E[1]) {
+      P.push('<div style="display: flex; gap: 4px 18px; flex-wrap: wrap;">' + (E[0] ? lnk(E[0]) : '') + (E[1] ? `<a href="#" style="color: ${MUTED}; font-weight: 650; min-height: 44px; display: inline-flex; align-items: center;">${E[1]}</a>` : '') + '</div>');
+    }
+    right = card(P.join('\n'));
+  } else {
+    right = card_vacia('Ningún mensaje elegido', 'Elige un mensaje de la lista para verlo aquí.');
+  }
+  return pg(d['titulo'], null, b, split(left, right), d['buzon'], d['quien']);
 }

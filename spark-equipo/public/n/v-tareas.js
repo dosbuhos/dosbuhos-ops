@@ -5,6 +5,7 @@ import { tareaTel, tareasComp, tareasTel } from './vivo.js';
 import { salva, texto } from './vista.js';
 
 export const tareas = { nombre: 'Tareas',
+  escribe(e, est) { if (e.target.id === 'res') est.nota = e.target.value; },
     pinta(D, est, tel) {
       if (!tel) return tareas_comp(tareasComp(D, { ...est, elegida: est.arg ? Number(est.arg) : est.cerrada ? null : undefined }));
       const hoja = est.arg ? tareaTel(D, Number(est.arg), est) : null;

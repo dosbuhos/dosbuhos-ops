@@ -13,13 +13,32 @@ const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const DAT = process.env.DATOS || '', GUARDADO = [];
 let MODELO = null;
 if (/^modelo/.test(DAT)) { const m = await import('../../test/modelo.js'); MODELO = m.modelo(DAT.endsWith(':rep') ? m.REP : m.DIR); } else if (DAT) MODELO = JSON.parse(readFileSync(DAT, 'utf8'));
+// What a save does to the invented model, the way the worker does it to Spark's database: enough to walk a flow. It answers
+// the refusal, or nothing when the save went through.
+function ensaya(ruta, b) {
+  const M = MODELO, yo = M.yo, t = (M.tareas || []).find((x) => x.id === Number(b.id)), ya = '2026-12-16T18:00:00Z', sig = (L) => Math.max(0, ...L.map((x) => x.id)) + 1;
+  if (ruta === 'tareas/hecha') { if (!t) return 'No existe esa tarea'; if (b.deshacer) Object.assign(t, { estado: 'pendiente', hecha_fecha: '', nota: '' }); else if (!String(b.nota || '').trim()) return 'Escribe qué resultó'; else Object.assign(t, { estado: 'hecha', hecha_fecha: M.hoy, nota: b.nota }); return ''; }
+  if (ruta === 'admin/tareas') { if (b.borrar) { M.tareas = M.tareas.filter((x) => x.id !== Number(b.borrar)); return ''; }
+    if (t && b.prioridad && b.titulo === undefined) { t.prioridad = b.prioridad; return ''; }
+    if (!b.persona || !String(b.titulo || '').trim() || !/^\d{4}-\d\d-\d\d$/.test(b.vence || '')) return 'Falta a quién, qué o para cuándo';
+    const v = { persona: b.persona, titulo: b.titulo, detalle: b.detalle || '', cuenta: b.cuenta || '', lote: b.lote || '', vence: b.vence };
+    if (t) Object.assign(t, v, b.prioridad ? { prioridad: b.prioridad } : {}); else M.tareas.push({ id: sig(M.tareas), estado: 'pendiente', nota: '', hecha_fecha: '', creada_por: yo.nombre, creada: M.hoy, lead: b.lead || '', prioridad: b.prioridad || 'Normal', ...v });
+    return ''; }
+  if (ruta === 'buzon/visto') { for (const x of [...M.preguntas, ...M.notas]) if (x.para === yo.persona && !x.vista) Object.assign(x, { vista: ya, vista_en: b.tel ? 'teléfono' : 'computadora' }); return ''; }
+  if (ruta === 'preguntas/responder') { const p = M.preguntas.find((x) => x.id === Number(b.id)); if (!p) return 'Esa pregunta ya no existe'; if (!String(b.respuesta || '').trim()) return 'Escribe la respuesta'; Object.assign(p, { respuesta: b.respuesta, respondida: M.hoy }); return ''; }
+  if (ruta === 'admin/notas') { if (b.borrar) { M.notas = M.notas.filter((x) => x.id !== Number(b.borrar)); return ''; } if (!b.para || !String(b.texto || '').trim()) return 'Elige para quién es y escribe la nota';
+    M.notas.unshift({ id: sig(M.notas), para: b.para, texto: b.texto, creada: ya, creada_por: yo.nombre, vista: '', vista_en: '' }); return ''; }
+  if (ruta === 'admin/preguntas') { const p = M.preguntas.find((x) => x.id === Number(b.id || b.reabrir));
+    if (b.borrar) { M.preguntas = M.preguntas.filter((x) => x.id !== Number(b.borrar)); return ''; } if (b.reabrir) { if (p) p.respondida = ''; return ''; }
+    if (!String(b.texto || '').trim()) return 'Escribe la pregunta'; if (p) { Object.assign(p, { texto: b.texto, fecha: b.fecha || '', vista: '', vista_en: '' }); return ''; }
+    if (!b.para) return 'Elige para quién es y escribe la pregunta'; M.preguntas.unshift({ id: sig(M.preguntas), para: b.para, texto: b.texto, creada: M.hoy, creada_por: yo.nombre, respuesta: '', respondio: '', respondida: '', fecha: b.fecha || '', vista: '', vista_en: '' }); return ''; }
+  return 'Ruta sin ensayo: ' + ruta;
+}
 const srv = http.createServer((q, r) => { let rel = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^[/\\]+/, ''); if (!rel || rel.endsWith('/')) rel += 'index.html';
   // DATOS=<file.json>: what /api/data answers, to look at a live screen by hand with an invented model
   if (rel === 'api/data' && MODELO) { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify(MODELO)); return; }
   // ...and the saves a live screen makes, applied to that invented model the way the worker applies them, so a flow can be walked
-  if (q.method === 'POST' && rel.startsWith('api/') && MODELO) { let c = ''; q.on('data', (d) => { c += d; }); q.on('end', () => { const b = JSON.parse(c || '{}'), t = (MODELO.tareas || []).find((x) => x.id === Number(b.id)); let error = '';
-    if (rel === 'api/tareas/hecha') { if (!t) error = 'No existe esa tarea'; else if (b.deshacer) Object.assign(t, { estado: 'pendiente', hecha_fecha: '', nota: '' }); else if (!String(b.nota || '').trim()) error = 'Escribe qué resultó'; else Object.assign(t, { estado: 'hecha', hecha_fecha: MODELO.hoy, nota: b.nota }); }
-    else if (rel === 'api/admin/tareas' && t && b.prioridad && b.titulo === undefined) t.prioridad = b.prioridad; else error = 'Ruta sin ensayo';
+  if (q.method === 'POST' && rel.startsWith('api/') && MODELO) { let c = ''; q.on('data', (d) => { c += d; }); q.on('end', () => { const b = JSON.parse(c || '{}'), error = ensaya(rel.slice(4), b);
     GUARDADO.push([rel, b]); r.writeHead(error ? 400 : 200, { 'content-type': 'application/json' }); r.end(JSON.stringify(error ? { error } : { ok: true })); }); return; }
   const f = join(PUB, rel); if (f.startsWith(PUB) && existsSync(f) && statSync(f).isFile()) { r.writeHead(200, { 'content-type': TIPOS[extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(readFileSync(f)); return; }
   r.writeHead(404); r.end(); });

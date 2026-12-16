@@ -36,7 +36,8 @@ result is in meta `semanal`.
 Admins (Dirección and Carlos) hand one person a concrete task with a due date, optionally tied to a client and a campaign
 ("Reconectar clientes"). The person closes it with a note of what came out of it, and can log the contact from the task.
 Late tasks show under Urgente on Inicio; the Monday review shows each person's late tasks and their share done on time.
-Table `tareas` (migration 0018). Routes: `POST /api/tareas/hecha` (owner or admin), `POST /api/admin/tareas` (create,
+Table `tareas` (migration 0018; `prioridad` Alta, Normal or Baja since migration 0022, set alone with `{id, prioridad}`).
+Routes: `POST /api/tareas/hecha` (owner or admin), `POST /api/admin/tareas` (create,
 change, remove).
 
 ## Leads entrantes (Prospectos → Leads entrantes)
@@ -86,6 +87,8 @@ Plan and events (`public/plan.js`): **Plan** is the 90-day plan, commitments wit
 | `GET /api/data` | signed in | The view model for the whole team (Efectividad only for admins) |
 | `POST /api/admin/sync[?solo=hoja\|zoho\|ia]` | admin | Run a sync now |
 | `POST /api/preguntas/responder` | the person asked, or an admin | Answer an open question |
+| `POST /api/buzon/visto` | a rep | The new app says so the first time a rep opens the Buzón: their unseen questions and notes get `vista` (the moment) and `vista_en` (teléfono or computadora), migration 0023 |
+| `POST /api/admin/notas` | admin | A note from Dirección to one person (`{para, texto}`), or `{borrar: id}`. Table `notas`, migration 0023 |
 | `POST /api/admin/preguntas` | admin | Ask, reopen or remove a question |
 | `GET/POST /api/admin/people` | admin | Link a Hub email to a person or make it an admin |
 | `GET/POST /api/admin/resumen` | owner | Preview the daily summary email / send it now |

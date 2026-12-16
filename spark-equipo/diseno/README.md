@@ -75,6 +75,9 @@ Wired so far (the places in `VIVAS` of `public/n/app.js`; `LUGARES` lists every 
 - **Inicio** (`#/inicio`, and `#/inicio/<persona>` when Dirección looks at one person): a rep's page, Dirección's team page
   on the phone and on the computer, the week and the year. Adapters in `public/n/inicio.js`, the arithmetic of today's app
   in `public/n/num.js` (it imports `public/regla.js`, the weekly rule, unchanged). `comparar/inicio.mjs` walks it.
+- **Buzón** (`#/buzon`, `#/buzon/<message>` on the computer): questions with their answers, the notes Dirección writes
+  to a person and when each was seen (migration 0023: table `notas`, columns `vista` and `vista_en`), what Spark points out.
+  Adapters in `public/n/buzon.js`. `comparar/buzon.mjs` walks it. Still to wire: asking and changing a question (forms).
 - **Tareas** (`#/tareas`, `#/tareas/<id>`): filters, closing a task with its note, reopening it, its priority (migration
   0022). `comparar/tareas.mjs` walks it. Still to wire there: adding and editing a task, its date.
 

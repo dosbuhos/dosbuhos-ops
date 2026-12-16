@@ -11,6 +11,7 @@ import { BASE, CHEV } from './kit/fl.js';
 import { ic, logo, serif_h1 } from './kit/lib.js';
 import { aEleccion, aHoja, aPestana, aSeccion, enHoja, enOrden, inicio as primera } from './ruta.js';
 import { datos, quien } from './vivo.js';
+import { buzon } from './v-buzon.js';
 import { inicio } from './v-inicio.js';
 import { tareas } from './v-tareas.js';
 
@@ -62,7 +63,7 @@ const LUGARES = {
   '#/recursos/materiales': ['f_p_recursos', '', 'e_d_recursos'], '#/recursos/donde': ['f_p_recursos', '', 'e_d_donde'], '#/recursos/premios': ['f_p_recursos', '', 'e_d_premios'],
   '#/ajustes': ['e_p_dir_ajustes', '', 'e_d_ajustes'],
 };
-const VIVAS = { '#/inicio': inicio, '#/tareas': tareas };
+const VIVAS = { '#/inicio': inicio, '#/tareas': tareas, '#/buzon': buzon };
 // A route as its place and what is open on it: '#/tareas/28' is the place '#/tareas' with 28 open.
 const lugarDe = (h) => { const P = String(h || '').split('/'); for (const n of [3, 2]) { const b = P.slice(0, n).join('/'); if (LUGARES[b]) return [b, P.slice(n).join('/')]; } return ['', '']; };
 const marcoDe = (base, tel, r) => { const L = LUGARES[base]; return tel ? (r === 'dir' && L[1]) || L[0] : L[2]; };
@@ -127,7 +128,7 @@ async function toca(e) {
   const yo = { ...actual, rol }, lleva = e.target.closest('[data-ir]');
   if (lleva) { e.preventDefault(); return va(lleva.dataset.ir); }
   // a live screen answers its own taps: true, it has to be painted again; false, it took the tap; nothing, the tap is the shell's
-  if (viva) { const r = await viva.toca(e, est, esTel()); if (r === true) return pintaViva(viva); if (r === false) return; }
+  if (viva) { const r = await viva.toca(e, est, esTel(), va); if (r === true) return pintaViva(viva); if (r === false) return; }
   const b = e.target.closest('button, a'); if (!b) return;
   const etiqueta = b.getAttribute('aria-label') || '', texto = b.textContent.replace(/\s+/g, ' ').trim(), ir = (m) => { const a = m && (REAL[m.marco] || `#/ver/${m.marco}`); if (a && a !== location.hash && (viva || m.marco !== actual.marco)) location.hash = a; };
   if (etiqueta === 'Cerrar' || etiqueta === 'Cerrar sin guardar' || (b.tagName === 'A' && b.querySelector('path[d="M15 6l-6 6 6 6"]'))) return history.back();
@@ -144,6 +145,6 @@ async function toca(e) {
 function va(ruta) { const [base] = lugarDe(ruta); if (!base) return; if (est) est.y = scrollY; location.hash = VIVAS[base] ? ruta : `#/ver/${marcoDe(base, esTel(), rol)}`; }
 app.addEventListener('click', toca);
 // what is being typed survives a repaint of the screen
-app.addEventListener('input', (e) => { if (viva && e.target.id === 'res') { est.nota = e.target.value; } });
+app.addEventListener('input', (e) => { if (viva && viva.escribe) viva.escribe(e, est); });
 addEventListener('hashchange', pinta);
 pinta();

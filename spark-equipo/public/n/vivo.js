@@ -33,10 +33,21 @@ export const corta = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').
 /** Who asked for a task, by first name. The owner's two logins carry other names in the Hub ("Tito Alba", "Eric Maycotte"). */
 export const pidio = (n) => (/^(tito alba|eric)\b/i.test(n || '') ? 'Eric' : String(n || 'Dirección').split(' ')[0]);
 
+// Where a screen of today's app lives in the new one (the notes Spark writes name a screen of today's).
+export const RUTA_DE = { hoy: '#/inicio', tareas: '#/tareas', buzon: '#/buzon', seguimiento: '#/cuentas/seguimiento', clientes: '#/cuentas/comova', directorio: '#/cuentas/directorio', cobranza: '#/cuentas/cobranza',
+  copeo: '#/cuentas/seguimiento', encuestas: '#/cuentas/directorio', leads: '#/prospectos/leads', zonas: '#/prospectos/zonas', distribuidores: '#/prospectos/distribuidores', ventas: '#/ventas/mes', semanas: '#/ventas/semanas',
+  kpis: '#/ventas/kpis', revision: '#/ventas/confirmar', efectividad: '#/ventas/efectividad', lunes: '#/plan/lunes', plan: '#/plan/90', eventos: '#/plan/eventos', estrategia: '#/plan/estrategia',
+  materiales: '#/recursos/materiales', premios: '#/recursos/premios', ajustes: '#/ajustes' };
+// A moment (ISO, UTC) as its day and hour in San Miguel de Allende (UTC-6 all year).
+export const momento = (iso) => { const t = new Date(Date.parse(iso) - 6 * 36e5).toISOString(); return { dia: t.slice(0, 10), hora: t.slice(11, 16) }; };
+// A day said the way people do, against today: Hoy, Ayer, the weekday within the week, then the date.
+export const cuando = (dia, hoy) => { const d = dias(dia, hoy); return d === 0 ? 'Hoy' : d === 1 ? 'Ayer' : d > 1 && d < 7 ? DIA[utc(dia).getUTCDay()][0].toUpperCase() + DIA[utc(dia).getUTCDay()].slice(1) : `${+dia.slice(8, 10)} ${MES[+dia.slice(5, 7) - 1].slice(0, 3)}`; };
+
 /** Who is signed in, as the top bar says it, and which of the two apps they walk. */
 export const quien = (yo) => ({ rol: yo.admin ? 'dir' : 'rep', etiqueta: yo.dueno ? 'Eric · Dirección' : yo.admin ? `${yo.persona || yo.nombre} · Dirección` : (yo.persona || yo.nombre) });
 /** The number on the bell: Eric's questions still open for this person (all of them for Dirección). */
-export const buzon = (D) => (D.preguntas || []).filter((p) => !p.respuesta && (D.yo.admin || p.para === D.yo.persona)).length;
+// The number on the bell: questions without an answer and, for a rep, the notes from Dirección not seen yet.
+export const buzon = (D) => (D.preguntas || []).filter((p) => !p.respondida && (D.yo.admin || p.para === D.yo.persona)).length + (D.yo.admin ? 0 : (D.notas || []).filter((n) => n.para === D.yo.persona && !n.vista).length);
 
 // ---------------- Tareas, phone (kit: fv.tareas_tel) ----------------
 // est: { filtro: 'Por hacer' | 'Alta' | 'Vencidas' | 'Hechas', todas: show every task of "Después" }

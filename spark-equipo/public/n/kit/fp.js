@@ -187,20 +187,6 @@ export function recursos() {
   return ['Recursos del vendedor, final', body];
 }
 
-export function buzon() {
-  const band = p_band([p_title('Buzón'), p_stats(p_stat('Por responder', '1', 'Pregunta de Eric, de ayer.', undefined, undefined, 'r'), false)]);
-  const q = `<section style="margin: 16px 16px 0; border: 1px solid ${REDL}; background: ${REDT}`
-    + `; border-radius: 12px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px;"><div style="display: flex; justify-content: space-between; gap: 8px; align-items: center;"><span style="font-size: 13px; font-weight: 700; color: `
-    + `${RED};">Pregunta de Eric · ayer</span>${chip('Por responder', 'r')}`
-    + `</div><p style="font-weight: 600;">En Zoho hay $28,600 en pedidos a "Público en general" a tu nombre. ¿Son ventas o muestras? ¿A qué clientes van?</p><label for="r1" style="font-size: 14px; font-weight: 700;">Tu respuesta</label><textarea id="r1" rows="3" style="width: 100%; border: 1px solid `
-    + `${FIELD}; border-radius: 10px; background: ${GROUND}; padding: 10px 12px; font: inherit; resize: none;"></textarea><div style="display: flex;">`
-    + `${btn('Responder', null, 'pri', true)}</div></section>`;
-  const chips = p_chips([['Todo', 6, MUTED], ['Preguntas', 1, RED], ['Notas', 3, MUTED], ['Avisos', 2, MUTED]], 'Todo', '18px 16px 2px');
-  const lst = '<div style="padding: 2px 16px 0;">' + p_row('Bien: Rosa de Sal pidió $13,600', 'Nota de Eric · hoy', chip('Nota', 'g')) + p_row('Hotel Piedra Viva lleva 9 días vencido', 'Aviso de Spark · hoy', chip('Aviso', 'a')) + p_row('Esta semana: 14 contactos de 18 al ritmo', 'Aviso de Spark · hoy', chip('Aviso', 'a')) + p_row('La propuesta de Nube Baja la revisa Diane antes', 'Nota de Eric · lunes', chip('Nota', 'n')) + p_row('Semana del 7 al 13: tu CRM quedó al día', 'Nota de Eric · lunes', chip('Nota', 'g'), false) + '</div>';
-  const body = p_top() + band + q + chips + lst + p_foot(null);
-  return ['Buzón del vendedor, final', body];
-}
-
 export function dir_inicio(e0 = false, vista = 'semana') {
   let anio, body, kv, pyear, salud, semana, team;
   const band = p_band([p_title('Miércoles 16 de diciembre', 'Hola, Eric'), p_tabs(['Inicio', 'Tareas'], 'Inicio'), p_stats(p_stat('Venta de diciembre', '$234,000', '69% de $340,000. Vamos $39,700 arriba del ritmo.', 69, 57, undefined, true) + p_stat('Contactos esta semana', '42 de 90', 'Al miércoles el ritmo pide 54. La semana pasada: 87.', 47, 60) + p_stat('CRM de la semana', '1 de 3 al día', 'José Luis: 2 sin fecha. Daniel: 3 vencidas.', undefined, undefined, 'a') + p_stat('Leads sin dueño', '3', 'El más viejo llegó hace 4 días.', undefined, undefined, 'r'))]);

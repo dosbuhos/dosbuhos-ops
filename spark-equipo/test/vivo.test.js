@@ -47,7 +47,7 @@ test('the filters, and Dirección sees the whole team with the owner on each row
 
 test('who is signed in and the number on the bell', () => {
   assert.deepEqual(quien(DIR), { rol: 'dir', etiqueta: 'Eric · Dirección' }); assert.deepEqual(quien(REP), { rol: 'rep', etiqueta: 'José Luis' });
-  const P = [{ para: 'José Luis', respuesta: '' }, { para: 'Carlos', respuesta: '' }, { para: 'José Luis', respuesta: 'Listo' }];
+  const P = [{ para: 'José Luis', respondida: '' }, { para: 'Carlos', respondida: '', respuesta: 'reabierta' }, { para: 'José Luis', respondida: '2026-12-15', respuesta: 'Listo' }];
   assert.equal(buzon(D(REP, [], P)), 1); assert.equal(buzon(D(DIR, [], P)), 2);
 });
 

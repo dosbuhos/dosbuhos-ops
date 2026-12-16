@@ -4,9 +4,9 @@ import * as py from './py.js';
 import * as datos from './datos.js';
 import * as fd from './fd.js';
 import { band, card, lnk, nm, split, table, tr } from './desk.js';
-import { acts, filt, hint, kvd, mut, num, nw, people, pg, sbtn, sec_h, segl } from './fd.js';
-import { CHEV, FIELD, REDL, d_stat } from './fl.js';
-import { ACC, ACCT, BANDTXT, CARD, GROUND, INK, MUTED, RED, REDT, RULE, SERIF, btn, chip, h2, ic, icon_btn, status_tabs } from './lib.js';
+import { acts, filt, hint, kvd, mut, num, nw, pg, sbtn, sec_h, segl } from './fd.js';
+import { CHEV, FIELD, d_stat } from './fl.js';
+import { ACC, ACCT, BANDTXT, CARD, GROUND, INK, MUTED, RULE, SERIF, btn, chip, h2, ic, icon_btn, status_tabs } from './lib.js';
 import { lab, seg_btns } from './phone.js';
 import { head_card } from './r3.js';
 
@@ -176,27 +176,6 @@ export function premios() {
     + `${li('Awards and scores (English)', 'PDF · 1 página', sbtn('Copiar liga'))}</ul></div>\n<p style="font-size: 13px; color: ${MUTED}`
     + `;">Fuente: la hoja de premios de Dos Búhos y la Guía Catadores del Vino Mexicano de Rodolfo Gerschman. Es la misma lista de la tarjeta QR y el kit de prensa.</p>`);
   return pg('Recursos, premios, etapa 0', 'Recursos', b, split(abrir + lista, right));
-}
-
-export function buzon() {
-  const b = band('Buzón', null, null, [d_stat('Preguntas sin responder', '1', 'José Luis, desde ayer: los $28,600 a "Público en general".', undefined, undefined, undefined, undefined, 'r'), d_stat('Avisos de hoy', '2', 'Daniel va atrás y hay un lead sin dueño hace 4 días.', undefined, undefined, undefined, undefined, 'a'), d_stat('Respuesta a tus preguntas', '1.3 días', 'Promedio de diciembre. Noviembre: 2.6.'), d_stat('Notas que escribiste', '4', 'Esta semana. 3 para José Luis y 1 para Carlos.')], btn('Nueva pregunta', 'plus'));
-  const f = filt([people(), status_tabs([['Todo', 9, 'n'], ['Preguntas', 3, 'r'], ['Notas', 4, 'n'], ['Avisos', 2, 'a']], 'Todo')]);
-  const al = ['left', 'left', 'left', 'left'];
-  const L = [['Ayer', 'José Luis', '¿Los $28,600 a "Público en general" son ventas o muestras?', 'Pregunta tuya', chip('Sin responder', 'r'), true], ['Hoy', 'Daniel', 'Va atrás: 9 contactos de 18 y 3 cuentas vencidas', 'Aviso de Spark', chip('Aviso', 'a'), false], ['Hoy', 'Sin dueño', 'Lead sin dueño hace 4 días: Grupo Montaña, Monterrey', 'Aviso de Spark', chip('Aviso', 'a'), false], ['Hoy', 'José Luis', 'Bien: Rosa de Sal pidió $13,600', 'Nota tuya', chip('Nota', 'g'), false], ['Ayer', 'Carlos', 'Bien: Bistró Lumbre quiere el Chenin Blanc por copa', 'Nota tuya', chip('Nota', 'g'), false], ['Lunes', 'Carlos', '¿Qué vinos van en los cierres de inicio de año?', 'Pregunta tuya', chip('Respondida', 'g'), false], ['Lunes', 'Daniel', '¿Por qué 3 cuentas quedaron sin próxima fecha?', 'Pregunta tuya', chip('Respondida', 'g'), false], ['Lunes', 'José Luis', 'La propuesta de Nube Baja la revisa Diane antes', 'Nota tuya', chip('Nota', 'n'), false], ['Lunes', 'José Luis', 'Semana del 7 al 13: tu CRM quedó al día', 'Nota tuya', chip('Nota', 'g'), false]];
-  const rows = L.map(([d, q, t, k, e, s]) => tr([mut(nw(d)), nw(q), nm(t, k), e], al, s));
-  const left = f + hint('Lo que falta por responder primero; después, lo más reciente.') + table(['Cuándo', 'De quién o para quién', 'Mensaje', 'Estado'], rows, al);
-  const right = card(`${head_card('Pregunta para José Luis · ayer, 17:20', 'Público en general', 'Para hoy. Sin respuesta desde hace 1 día.')}`
-    + `\n<div style="padding: 12px 14px; border-radius: 12px; background: ${REDT}; border: 1px solid ${REDL}`
-    + `;"><p style="font-size: 13px; font-weight: 700; color: ${RED}`
-    + `;">Tu pregunta</p>\n<p style="margin-top: 4px; font-weight: 600;">En Zoho hay $28,600 en pedidos a "Público en general" a tu nombre. ¿Son ventas o muestras? ¿A qué clientes van?</p></div>\n`
-    + `${acts([['Ver los 2 pedidos', null], ['Cambiar la pregunta', null]], ['Recordarle por WhatsApp', 'wa'])}\n<div>`
-    + `${kvd('La vio', 'Ayer a las 18:05, en el teléfono')}${kvd('Cuenta en', 'Revisión del lunes: preguntas sin responder')}`
-    + `</div>\n<div><label for="nt" style="display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px;">Escribirle una nota</label>\n<textarea id="nt" rows="3" placeholder="Lo que quieres que sepa" style="width: 100%; border: 1px solid `
-    + `${FIELD}; border-radius: 10px; background: ${GROUND}; padding: 10px 12px; font: inherit; color: ${INK}`
-    + `; resize: none;"></textarea>\n<div style="display: flex; margin-top: 8px;">${btn('Mandar nota', null, 'sec', true)}`
-    + `</div></div>\n<div style="display: flex; gap: 4px 18px; flex-wrap: wrap;">${lnk('Ver todo lo de José Luis')}<a href="#" style="color: ${MUTED}`
-    + `; font-weight: 650; min-height: 44px; display: inline-flex; align-items: center;">Quitar la pregunta</a></div>`);
-  return pg('Buzón de Dirección, etapa 0', null, b, split(left, right));
 }
 
 export function ajustes() {

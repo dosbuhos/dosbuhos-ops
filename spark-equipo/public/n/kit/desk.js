@@ -31,7 +31,7 @@ export function th(cells, aligns = null) {
 export function tr(cells, aligns = null, sel = false, key = '') {
   aligns = py.o(aligns, py.mul(['left'], cells.length));
   const bg = sel ? `background: ${ACCT};` : '';
-  const dk = key ? ` data-k="${py.str(key)}"` : '';
+  const dk = key ? ` data-k="${key}"` : '';
   return `<tr${dk} style="${bg}">` + py.zip(cells, aligns).map(([c, a]) => `<td style="text-align: ${a}; padding: 12px 12px 12px 0; border-bottom: 1px solid ${RULE}; vertical-align: top;">${c}</td>`).join('') + '</tr>';
 }
 

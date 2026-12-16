@@ -45,7 +45,7 @@ test('the board of a sales executive scores what Spark can measure', () => {
 
 test('a rep\'s Inicio: his numbers, in his voice, with everything typed escaped', () => {
   const d = inicioTel(modelo(REP));
-  assert.deepEqual([d.hola, d.fecha, d.buzon, d.anio_titulo], ['Hola, José Luis', 'Miércoles 16 de diciembre', 1, 'Tu año']);
+  assert.deepEqual([d.hola, d.fecha, d.buzon, d.anio_titulo], ['Hola, José Luis', 'Miércoles 16 de diciembre', 2, 'Tu año']);
   assert.deepEqual(d.banda.map((b) => [b[0], b[1], b[3], b[4], b[5]]), [['Contactos esta semana', '14 de 30', 47, 60, null], ['Venta de diciembre', '$112,300', 70, 52, null], ['CRM de la semana', 'Faltan 2 fechas', null, null, 'r']]);
   assert.equal(d.banda[0][2], 'Al miércoles el ritmo pide 18. Te faltan 4.'); assert.equal(d.banda[2][2], 'Y 1 vencida. Cierra el lunes 21 a las 9 pm.');
   assert.deepEqual(d.urgente.map((u) => [u[0], u[2], u[3], u[4]]), [['Pregunta de Eric sin responder', 'Buzón', 'r', '#/buzon'], ['2 contactos sin próxima fecha y 1 cuenta vencida', 'CRM', 'a', '#/cuentas/seguimiento'],

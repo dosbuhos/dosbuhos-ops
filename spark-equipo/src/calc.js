@@ -449,7 +449,7 @@ export function soloSuyo(m, persona) {
   const mio = (k, f) => { if (Array.isArray(m[k])) m[k] = m[k].filter((x) => x[f] === persona); };
   for (const k of ['embudo', 'semanas', 'semanas_regla', 'contactos', 'seguimiento', 'foco', 'meses', 'copeo', 'encuestas', 'cierres', 'eventos', 'crecimiento', 'efectividad', 'tareas', 'calidad']) mio(k, 'persona');
   for (const k of ['ordenes', 'clientes', 'cobertura', 'mes', 'pedidos', 'revision']) mio(k, 'vendedor');
-  mio('preguntas', 'para'); mio('prospectos', 'responsable');
+  mio('preguntas', 'para'); mio('notas', 'para'); mio('prospectos', 'responsable');
   // The client book: their accounts plus accounts nobody owns yet (new prospects typed in Spark).
   if (Array.isArray(m.directorio)) m.directorio = m.directorio.filter((d) => d.vendedor === persona || (!d.vendedor && d.prospecto));
   const suyas = new Set((m.directorio || []).map((d) => d.clave));

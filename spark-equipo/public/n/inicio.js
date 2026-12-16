@@ -110,7 +110,7 @@ function bandaEquipo(D) {
 }
 
 // What needs Dirección across the team.
-function urgentesEquipo(D) {
+export function urgentesEquipo(D) {
   const hoy = D.hoy, R = [], pon = (t, tc, s, sc, tag, k, ac, ir) => R.push({ t, tc, s, sc, tag, k, ac, ir });   // tc, sc: the shorter wording for the phone
   for (const p of GENTE) { const x = crm(D, p), K = contactos(D, p);
     if (!x.sf && !x.ve) continue;
@@ -145,7 +145,7 @@ function ayer(D, P) {
 }
 
 // Promotions in force or starting within thirty days: [name, what to know].
-function promos(D) {
+export function promos(D) {
   const hoy = D.hoy;
   return (D.promociones || []).filter((p) => (D.yo.admin || p.visible) && (!p.fin || p.fin >= hoy) && (!p.inicio || p.inicio <= masDias(hoy, 30))).map((p) => {
     const A = (p.avance || []).map((a) => ({ falta: Math.max(0, Math.round(a.objetivo - a.lleva)), pc: a.objetivo ? Math.round(a.lleva / a.objetivo * 100) : 0 })), gano = A.filter((a) => !a.falta).length, cerca = A.filter((a) => a.falta && a.pc >= 90).length;

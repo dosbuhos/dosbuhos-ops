@@ -192,6 +192,7 @@ export default {
           return { cuenta: x.cuenta, vendedor: K.map((k) => dueno.get(k)).find(Boolean) || '', base: x.base, objetivo: x.objetivo, lleva: Math.round(de('t')), pedidos: de('n'), vencido: Math.round(venc) }; });
       }
       m.preguntas = (await env.DB.prepare('SELECT * FROM preguntas ORDER BY respondida != \'\', id DESC').all()).results;
+      m.notas = (await env.DB.prepare('SELECT * FROM notas ORDER BY id DESC LIMIT 300').all()).results;   // what Dirección wrote to each person
       m.hechos = (await env.DB.prepare('SELECT clave FROM buzon_hechos WHERE email = ?').bind(yo.email).all()).results.map((r) => r.clave);   // inbox notes this person marked done
       const meta = (await env.DB.prepare("SELECT k, v FROM meta WHERE k LIKE 'sync_%'").all()).results;
       if (!yo.admin) soloSuyo(m, yo.persona);   // reps see only their own book
@@ -274,6 +275,13 @@ export default {
       if (!clave) return json({ error: 'Falta la nota' }, 400);
       if (b.deshacer) await env.DB.prepare('DELETE FROM buzon_hechos WHERE email = ? AND clave = ?').bind(yo.email, clave).run();
       else await env.DB.prepare('INSERT OR IGNORE INTO buzon_hechos (email, clave, fecha) VALUES (?,?,?)').bind(yo.email, clave, hoyEn(env.TZ)).run();
+      return json({ ok: true });
+    }
+    // The first time a person opens the Buzón, their questions and notes are marked as seen (when, and on what), for Dirección to know.
+    if (p === '/api/buzon/visto' && request.method === 'POST') {
+      if (yo.admin || !yo.persona) return json({ ok: true });
+      const b = await request.json().catch(() => ({})), en = b.tel ? 'teléfono' : 'computadora', ya = new Date().toISOString();
+      await env.DB.batch(['preguntas', 'notas'].map((t) => env.DB.prepare(`UPDATE ${t} SET vista = ?, vista_en = ? WHERE para = ? AND vista = ''`).bind(ya, en, yo.persona)));
       return json({ ok: true });
     }
     if (p === '/api/preguntas/responder' && request.method === 'POST') {
@@ -487,12 +495,24 @@ export default {
         return json(await env.GMAIL.list(u.get('buzon'), u.get('q') || '', u.get('pagina') || '', 40));
       } catch (e) { return json({ error: String(e && e.message || e) }, 502); }
     }
+    // A note from Dirección to one person. It shows in that person's Buzón; it asks for nothing back.
+    if (p === '/api/admin/notas' && request.method === 'POST') {
+      const b = await request.json().catch(() => ({}));
+      if (b.borrar) { await env.DB.prepare('DELETE FROM notas WHERE id = ?').bind(Number(b.borrar) || 0).run(); return json({ ok: true }); }
+      const txt = String(b.texto || '').trim().slice(0, 1000);
+      if (!GENTE.includes(b.para) || !txt) return json({ error: 'Elige para quién es y escribe la nota' }, 400);
+      await env.DB.prepare('INSERT INTO notas (para, texto, creada, creada_por) VALUES (?,?,?,?)').bind(b.para, txt, new Date().toISOString(), yo.nombre || yo.email).run();
+      return json({ ok: true });
+    }
     if (p === '/api/admin/preguntas' && request.method === 'POST') {
       const b = await request.json().catch(() => ({}));
       if (b.borrar) { await env.DB.prepare('DELETE FROM preguntas WHERE id = ?').bind(Number(b.borrar) || 0).run(); return json({ ok: true }); }
       if (b.reabrir_cierre) { if (!yo.dueno) return json({ error: 'Solo Dirección reabre un cierre' }, 403); await env.DB.prepare('DELETE FROM cierres WHERE mes = ?').bind(String(b.reabrir_cierre)).run(); return json({ ok: true }); }
       if (b.reabrir) { await env.DB.prepare("UPDATE preguntas SET respondida = '' WHERE id = ?").bind(Number(b.reabrir) || 0).run(); return json({ ok: true }); }
       const txt = String(b.texto || '').trim().slice(0, 1000);
+      // Changing a question that exists: its text and its date. Whoever it is for sees it as new.
+      if (b.id) { if (!txt) return json({ error: 'Escribe la pregunta' }, 400);
+        await env.DB.prepare("UPDATE preguntas SET texto = ?, fecha = ?, vista = '', vista_en = '' WHERE id = ?").bind(txt, /^\d{4}-\d\d-\d\d$/.test(b.fecha || '') ? b.fecha : '', Number(b.id)).run(); return json({ ok: true }); }
       if (!GENTE.includes(b.para) || !txt) return json({ error: 'Elige para quién es y escribe la pregunta' }, 400);
       await env.DB.prepare('INSERT INTO preguntas (para, texto, creada, creada_por, fecha) VALUES (?,?,?,?,?)').bind(b.para, txt, hoyEn(env.TZ), yo.nombre || yo.email, /^\d{4}-\d\d-\d\d$/.test(b.fecha || '') ? b.fecha : '').run();
       return json({ ok: true });
