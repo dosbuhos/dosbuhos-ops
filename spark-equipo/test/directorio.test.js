@@ -101,7 +101,7 @@ test('the forms of an account: a new one, what is known of it, and its survey', 
   assert.deepEqual([e.contacto, e.puesto, e.telefono, e.email, e.tipo, e.fase, e.copeo, e.copeo_vino, e.pausa], ['Mariana Ruiz', 'compras', '415 555 0100', '', 'Hotel', 'La del último registro', 'Sí, nos sirven por copa', 'Rosado', 'No']);
   assert.deepEqual(falta(E.arma(R, cx, e), e, E, R, cx), {}, 'nothing is required: what is not known stays empty');
   assert.deepEqual(E.guarda({ ...e, email: ' mariana@piedraviva.example ', fase: 'Catalogado', copeo: 'Propuesto, sin respuesta', botellas: '36', pausa: 'Sí, hasta que paguen', tipo: 'Sin definir' }, R, cx), ['cuenta', { nombre: 'Hotel Piedra Viva', contacto: 'Mariana Ruiz',
-    puesto: 'compras', email: 'mariana@piedraviva.example', telefono: '415 555 0100', ciudad: 'San Miguel', estado: 'Guanajuato', tipo: '', notas: '', copeo: 'propuesto', copeo_vino: 'Rosado', fase: 'Catalogado', botellas_mes: '36', pausa: 'si' }]);
+    puesto: 'compras', email: 'mariana@piedraviva.example', telefono: '415 555 0100', ciudad: 'San Miguel', estado: 'Guanajuato', tipo: '', notas: '', copeo: 'propuesto', copeo_vino: 'Rosado', carta: '', fase: 'Catalogado', botellas_mes: '36', pausa: 'si' }]);
   assert.equal(E.guarda(e, R, cx)[1].pausa, '', 'the pause is sent only when it changes');
   // from the follow-up list the same form finds the account's line; an account with no line keeps its own name
   const cs = { arg: 'Hotel%20Piedra%20Viva', lugar: '#/cuentas/seguimiento' }; assert.equal(E.guarda(abreForma(E, 'cuenta', R, cs).v, R, cs)[1].nombre, 'Hotel Piedra Viva');

@@ -26,10 +26,15 @@ function cuenta(D, persona) {
   // the biggest moves in pesos against the same date last year (a percentage alone hides how much a client is worth)
   const perd = filas.filter((f) => f.dif <= -UMBRAL && (f.c.cambio_pct == null || f.c.cambio_pct <= -30)).sort((a, b) => a.dif - b.dif);
   const gan = filas.filter((f) => f.dif >= UMBRAL && (f.c.cambio_pct == null || f.c.cambio_pct >= 25)).sort((a, b) => b.dif - a.dif);
+  // of the clients who ordered in the last 90 days, how many have been to the winery (a contact 'Visita del cliente a la bodega')
+  const nB = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  const fueron = (D.contactos || []).filter((k) => /bodega/i.test(k.actividad || '')).map((k) => nB(k.cuenta));
+  const act = [...porCliente].filter(([, g]) => g.ultimo && dias(g.ultimo, hoy) <= 90).map(([c]) => nB(c));
+  const bodega = { n: act.filter((c) => fueron.some((f) => f === c || (f.length > 4 && c.length > 4 && (f.includes(c) || c.includes(f))))).length, de: act.length };
   const anual = sumar(R, (r) => sumar(r.nuevos_anio || [], (x) => x)), enAnio = Array.from({ length: 12 }, (_, i) => sumar(R, (r) => (r.nuevos_anio || [])[i] || 0));
   // before the worker sends the year month by month, the six months it does send
   if (!R.some((r) => r.nuevos_anio)) for (const r of R) for (const x of r.nuevos_por_mes || []) if (x.mes.slice(0, 4) === String(Y)) enAnio[+x.mes.slice(5, 7) - 1] += x.n;
-  return { P, Y, mes, L, R, filas, perd, gan, actual: sumar(L, (c) => c.actual), mp: sumar(L, (c) => c.pasado_mp), pasado: sumar(L, (c) => c.pasado),
+  return { P, Y, mes, L, R, filas, perd, gan, bodega, actual: sumar(L, (c) => c.actual), mp: sumar(L, (c) => c.pasado_mp), pasado: sumar(L, (c) => c.pasado),
     activos: sumar(R, (r) => r.activos_90), clientes: sumar(R, (r) => r.clientes), nuevosMes: R.flatMap((r) => r.nuevos_mes || []), enAnio, nAnio: sumar(enAnio, (x) => x), volvieron: sumar(R, (r) => r.nuevos_anio_volvieron || 0), hayAnio: anual > 0 || R.some((r) => r.nuevos_anio),
     pedMes: deMes(mes).length, promMes: prom(deMes(mes)), promAntes: prom(deMes(antes)), antes, S };
 }
@@ -60,6 +65,9 @@ function embudo(D, K) {
   return { etapas, sin: sumar(E, (e) => e.sin_fase || 0), ganar: etapas[0].valor + etapas[1].valor, nGanar: etapas[0].n + etapas[1].n };
 }
 
+// The winery visits of the active clients, in words (Eric, 16 Dec: who has been to the winery and who has not).
+const vinieron = (K) => (!K.bodega.de ? '' : K.bodega.n ? `${K.bodega.n} de ${K.bodega.de} ya vinieron a la bodega.` : 'Ninguno ha venido a la bodega todavía.');
+
 // ---------------- Cómo va cada una, computer (kit: fw.comova_comp). est: { persona, filtro, todas } ----------------
 export function comovaComp(D, est = {}) {
   const yo = D.yo, persona = yo.admin ? est.persona || '' : '', K = cuenta(D, persona), V = listas(K, est.filtro), E = embudo(D, K), ver = est.todas ? V.lista : V.lista.slice(0, 12), Y = K.Y, ch = K.mp ? Math.round((K.actual - K.mp) / K.mp * 100) : null;
@@ -67,7 +75,7 @@ export function comovaComp(D, est = {}) {
   const cop = K.filas.filter((f) => f.copeo), conf = cop.filter((f) => f.copeo[1] === 'acc').length;
   return { titulo: 'Cómo va cada una', buzon: buzon(D), quien: quien(yo).etiqueta,
     banda: [{ l: `Venta ${Y} de ${yo.admin ? 'las cuentas' : 'tus cuentas'}`, v: peso(K.actual), de: '', t: `${ch == null ? 'Sin venta' : `${signo(ch)} contra ${Y - 1}`} a la misma fecha (${peso(K.mp)}). Todo ${Y - 1}: ${peso(K.pasado)}.`, pct: null, tono: ch == null ? null : ch >= 0 ? 'g' : 'r', barras: null, que: '' },
-      { l: 'Clientes activos', v: String(K.activos), de: `de ${K.clientes}`, t: 'Pidieron en los últimos 90 días.', pct: pc(K.activos, K.clientes) || 0, tono: null, barras: null, que: '' },
+      { l: 'Clientes activos', v: String(K.activos), de: `de ${K.clientes}`, t: `Pidieron en los últimos 90 días. ${vinieron(K)}`, pct: pc(K.activos, K.clientes) || 0, tono: null, barras: null, que: '' },
       // one number, the year's, with the months as its bars; this month is said in words (Eric, 16 Dec: one or the other, not both)
       { l: `Clientes nuevos en ${Y}`, v: String(K.hayAnio ? K.nAnio : K.nuevosMes.length), de: '', t: nuevosAnio(K), pct: null, tono: null, barras: K.enAnio, que: `Clientes nuevos por mes en ${Y}` },
       { l: 'Pedido promedio', v: K.promMes == null ? '—' : peso(K.promMes), de: '', t: `${plural(K.pedMes, 'pedido', 'pedidos')} en ${MES[+K.mes.slice(5, 7) - 1]}.${K.promAntes == null ? '' : ` ${may(MES[+K.antes.slice(5, 7) - 1])}: ${peso(K.promAntes)}.`}`, pct: null, tono: null, barras: null, que: '' },
@@ -89,7 +97,7 @@ export function comovaTel(D, est = {}) {
   const mov = (f) => [esc(f.c.cliente), movio(f), conSigno(f.dif), f.ir], mesN = MES[+K.mes.slice(5, 7) - 1];
   return { titulo: 'Cómo va cada una', buzon: buzon(D),
     hero: [`${K.L.length === 1 ? (yo.admin ? 'La cuenta' : 'Tu cuenta') : `${yo.admin ? 'Las' : 'Tus'} ${K.L.length} cuentas`}, venta ${Y} al ${dm(D.hoy)}`, peso(K.actual), ch == null ? `Sin venta en ${Y - 1} a la misma fecha` : `${signo(ch)} contra ${Y - 1} a la misma fecha (${peso(K.mp)})`],
-    banda: [{ l: 'Clientes activos', v: `${K.activos} de ${K.clientes}`, de: '', t: 'Pidieron en los últimos 90 días.', pct: pc(K.activos, K.clientes) || 0, tono: null, barras: null, que: '' },
+    banda: [{ l: 'Clientes activos', v: `${K.activos} de ${K.clientes}`, de: '', t: `Pidieron en los últimos 90 días. ${vinieron(K)}`, pct: pc(K.activos, K.clientes) || 0, tono: null, barras: null, que: '' },
       { l: `Clientes nuevos en ${Y}`, v: String(K.hayAnio ? K.nAnio : K.nuevosMes.length), de: '', t: nuevosAnio(K), pct: null, tono: null, barras: K.enAnio, que: `Clientes nuevos por mes en ${Y}` },
       { l: 'Pedido promedio', v: K.promMes == null ? '—' : peso(K.promMes), de: '', t: `${plural(K.pedMes, 'pedido', 'pedidos')} en ${mesN}.`, pct: null, tono: null, barras: null, que: '' }],
     perdidas: ['Pérdidas críticas', K.perd.slice(0, 3).map(mov), K.perd.length, NADIE[0]], ganancias: ['Ganancias fuertes', K.gan.slice(0, 3).map(mov), K.gan.length, NADIE[1]],

@@ -51,6 +51,24 @@ function urgentes(D, p, voz) {
   return R;
 }
 
+// Clients who buy but nobody contacts: an order in the last 90 days and no CRM contact within the rule (a new account, its
+// first order in the last 90 days, every 14 days; the others every 30). Their visits, trainings and calls, not just the order.
+const normI = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+export function sinContacto(D, P) {
+  const hoy = D.hoy, C = new Map();
+  for (const o of D.ordenes || []) { if (!P.includes(o.vendedor) || !o.fecha) continue; const x = C.get(o.cliente) || { primera: o.fecha, ultima: o.fecha, p: o.vendedor };
+    if (o.fecha < x.primera) x.primera = o.fecha; if (o.fecha > x.ultima) x.ultima = o.fecha; C.set(o.cliente, x); }
+  const K = (D.contactos || []).map((k) => [normI(k.cuenta), k.fecha]), out = [];
+  for (const [cli, x] of C) {
+    if (dias(x.ultima, hoy) > 90) continue;
+    const c = normI(cli), nueva = dias(x.primera, hoy) <= 90, tope = nueva ? 14 : 30;
+    const ult = K.filter(([n]) => n === c || (n.length > 4 && c.length > 4 && (n.includes(c) || c.includes(n)))).map(([, f]) => f).sort().pop();
+    const d = ult ? dias(ult, hoy) : null;
+    if (d == null || d > tope) out.push({ cliente: cli, d, nueva, p: x.p });
+  }
+  return out.sort((a, b) => (b.d == null ? 999 : b.d) - (a.d == null ? 999 : a.d));
+}
+
 // The health of the book: who should have ordered by now, old balances, one account that weighs too much. P: one person or several.
 function salud(D, P, voz) {
   const varios = P.length > 1, U = P.map((p) => [p, urgente(D, p).filter((u) => u.info)]), de = (tipo) => U.map(([p, L]) => [p, L.find((u) => u.tipo === tipo)]).filter(([, u]) => u), F = [];
@@ -60,6 +78,10 @@ function salud(D, P, voz) {
   const S = de('saldos'), C = [...new Set(S.flatMap(([, u]) => u.clientes))], tot = sumar(S, ([, u]) => u.total);
   if (C.length) F.push([`${plural(C.length, 'saldo', 'saldos')} de más de 90 días`,
     varios ? `${peso(tot)}. ${[...S].sort((a, b) => b[1].total - a[1].total).map(([p, u]) => `${p} ${peso(u.total)}`).join(', ')}.` : `${peso(tot)}: ${esc(lista(C.slice(0, 3)))}${C.length > 3 ? ` y ${C.length - 3} más` : ''}.`, 'Cobranza', '#/cuentas/cobranza']);
+  const Z = sinContacto(D, P);
+  if (Z.length) F.push([`${plural(Z.length, 'cliente compra', 'clientes compran')} y nadie ${Z.length === 1 ? 'lo' : 'los'} contacta`,
+    `${esc(Z.slice(0, 3).map((z) => `${z.cliente} (${z.d == null ? 'sin contacto' : `${z.d} días`})`).join(' · '))}${Z.length > 3 ? ` y ${Z.length - 3} más` : ''}. Cuenta nueva: un contacto cada 14 días; las demás, cada 30.`,
+    'Verlos', '#/cuentas/seguimiento']);
   for (const [p, u] of de('dependencia')) F.push([`${esc(u.cliente)} es el ${u.pct}% de la cartera${varios ? ` de ${p}` : ''}`,
     u.debe ? `Y debe ${peso(u.debe)} con más de 90 días. ${voz === 'tu' ? 'Abre cuentas para depender menos.' : 'Conviene abrir cuentas para depender menos.'}` : 'Una sola cuenta pesa demasiado.', 'Ver', '#/cuentas/comova']);
   return { cuenta: F.length ? plural(F.length, 'aviso', 'avisos') : 'Sin avisos', vacio: 'Nadie pasó su fecha de pedido y no hay saldos de más de 90 días.', filas: F };

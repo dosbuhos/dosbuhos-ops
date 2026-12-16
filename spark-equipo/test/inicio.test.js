@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { modelo, REP, DIR, HOY } from './modelo.js';
 import { ventas, contactos, semanal, urgente, tablero, neto, leadsSinAvance, diaDe } from '../public/n/num.js';
-import { inicioTel, inicioDirTel, inicioComp, crm } from '../public/n/inicio.js';
+import { inicioTel, inicioDirTel, inicioComp, crm, sinContacto } from '../public/n/inicio.js';
 import { inicio_tel, inicio_dir_tel, inicio_comp, INICIO_TEL, INICIO_DIR_TEL, INICIO_COMP } from '../public/n/kit/fv.js';
 // Inicio as it was measured before Plan had data of its own: the commitments and events added for Plan's screens left out
 const previo = (yo) => { const D = modelo(yo); D.plan = D.plan.filter((c) => c.id <= 2); D.eventos = D.eventos.filter((e) => e.id <= 2); return D; };
@@ -57,7 +57,7 @@ test('a rep\'s Inicio: his numbers, in his voice, with everything typed escaped'
   assert.deepEqual(d.hoy.filas.map((f) => [f[0], f[2], f[3]]), [['La Mezcalera del Jardín', '', ''], ['Vinoteca Salto', 'Ya le tocaba pedir', 'a'], ['Rosa de Sal', '', ''], ['Fonda Ámbar', 'Le faltan $4,200 para el 8%', 'g']]);
   assert.deepEqual([d.hoy.cuenta, d.tareas.enlace, d.tareas.filas.map((t) => t.k)], ['4 cuentas', 'Ver todas', [1, 3, 4]]);
   assert.deepEqual(d.anio.map((f) => [f[0], f[1]]), [['Venta del año', '$1,284,600'], ['Crecimiento', '+24%'], ['Cuentas nuevas', '2'], ['Dejaron de comprar', '1'], ['Contactos del año', '310 de 468']]);
-  assert.deepEqual(d.salud.filas.map((f) => f[0]), ['Vinoteca Salto y Café Arriero ya debían pedir', '3 saldos de más de 90 días']);
+  assert.deepEqual(d.salud.filas.map((f) => f[0]), ['Vinoteca Salto y Café Arriero ya debían pedir', '3 saldos de más de 90 días', '3 clientes compran y nadie los contacta']);
   const html = inicio_tel(d)[1];
   assert.ok(html.includes('data-ir="#/tareas"') && html.includes('data-k="3"') && html.includes('Tu año') && !html.includes('<visita>'));
   assert.equal(inicio_tel(INICIO_TEL)[1], inicio_tel()[1]);
@@ -66,6 +66,8 @@ test('a rep\'s Inicio: his numbers, in his voice, with everything typed escaped'
 test('a rep with nothing pending reads so, and a person seen by Dirección reads in the third person', () => {
   const D = previo(REP); D.preguntas = []; D.tareas = []; D.leads = []; D.revision = []; D.contactos = D.contactos.filter((c) => c.proximo); D.seguimiento = D.seguimiento.filter((s) => s.persona !== 'José Luis' || s.proximo > HOY);
   D.pedidos = []; D.cobranza.facturas = [];
+  // the clients who buy were all contacted this month
+  for (const c of ['Fonda Ámbar', 'Taberna El Sauce', 'Mercado <Jacaranda>']) D.contactos.push({ ...D.contactos[0], id: 900 + D.contactos.length, cuenta: c, fecha: '2026-12-10', proximo: '2027-02-01' });
   const d = inicioTel(D), html = inicio_tel(d)[1];
   assert.deepEqual([d.urgente, d.hoy.filas, d.tareas.filas, d.salud.filas, d.salud.cuenta, d.tareas.enlace], [[], [], [], [], 'Sin avisos', '']);
   assert.equal(d.hoy.vacio, 'Hoy no toca ninguna cuenta. Mañana toca 1.'); assert.equal(d.banda[2][1], 'Al día');
@@ -84,7 +86,7 @@ test('Dirección\'s Inicio on the phone: the team, who is behind, and what needs
   assert.equal(d.urgente[5][1], 'Plan de 90 días. Era para ayer.');
   assert.deepEqual(d.semana.map((x) => [x.nombre, x.contactos, x.ritmo, x.venta, x.crm, x.tono]), [['José Luis', 14, 18, '$112,300', '2 sin fecha, 1 vencida', 'r'], ['Carlos', 19, 18, '$121,700', 'Al día', 'g'], ['Daniel', 9, 18, '', '3 vencidas', 'r']]);
   assert.deepEqual(a.anio.map((x) => [x[0], x[2].length]), [['José Luis', 5], ['Carlos', 5], ['Daniel', 1], ['Tito · casa', 2]]);
-  assert.deepEqual([d.ayer, d.salud.cuenta, d.vista, a.vista], [['Ayer', '5 contactos y 2 pedidos.', '#/ventas/semanas'], '3 avisos', 'semana', 'anio']);
+  assert.deepEqual([d.ayer, d.salud.cuenta, d.vista, a.vista], [['Ayer', '5 contactos y 2 pedidos.', '#/ventas/semanas'], '4 avisos', 'semana', 'anio']);
   assert.ok(inicio_dir_tel(d)[1].includes('data-ir="#/plan/lunes"') && inicio_dir_tel(a)[1].includes('Crecimiento contra 2025'));
   assert.equal(inicio_dir_tel(INICIO_DIR_TEL)[1], inicio_dir_tel()[1]);
 });
@@ -105,4 +107,14 @@ test('Inicio on the computer: the team for Dirección, one person when chosen, a
   assert.ok(html.includes('data-ir="#/inicio/Jos%C3%A9%20Luis"') && html.includes('Abrir la revisión del lunes') && html.includes('&lt;visita&gt;'));
   assert.ok(!solo.includes('Abrir la revisión del lunes') && !solo.includes('>Equipo<') && solo.includes('Tu avance'));
   assert.equal(inicio_comp(INICIO_COMP), inicio_comp());
+});
+
+test('a client who buys and nobody contacts: 14 days while the account is new, 30 after', () => {
+  const D = modelo(REP), O = [{ cliente: 'Casa Nueva', vendedor: 'José Luis', fecha: '2026-11-01' }, { cliente: 'Casa Vieja', vendedor: 'José Luis', fecha: '2025-03-01' }, { cliente: 'Casa Vieja', vendedor: 'José Luis', fecha: '2026-12-01' }];
+  const con = (cuenta, fecha) => ({ ...D.contactos[0], cuenta, fecha });
+  const E = { hoy: '2026-12-16', ordenes: O, contactos: [con('Casa Nueva', '2026-11-25'), con('Casa Vieja', '2026-11-25')] };
+  assert.deepEqual(sinContacto(E, ['José Luis']).map((z) => [z.cliente, z.d, z.nueva]), [['Casa Nueva', 21, true]]);
+  E.contactos = [con('casa nueva', '2026-12-10')];
+  assert.deepEqual(sinContacto(E, ['José Luis']).map((z) => [z.cliente, z.d]), [['Casa Vieja', null]]);
+  assert.deepEqual(sinContacto(E, ['Carlos']), []);
 });

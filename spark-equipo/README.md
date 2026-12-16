@@ -315,3 +315,10 @@ verifica: una vez, `api/plan/hecho` y `api/eventos` quedaron después de esa lí
 
 - **Código:** cada push a `main` es un despliegue. Para regresar la carpeta a como estaba en un commit: `git restore --source=<commit> --staged --worktree -- spark-equipo && git commit -m "Spark: back to <commit>" && git push`. La versión anterior a la noche del 21 de noviembre de 2026 es `95e4545`. En el panel de Cloudflare también se puede: Workers & Pages, spark-equipo, Deployments, Rollback (el siguiente push a `main` lo reemplaza).
 - **Datos:** esa noche no hubo migraciones. Se agregaron dos filas a `meta` (`lunes_cfg` y `cobranza_conciliar`), que el código anterior ignora; se quitan con `DELETE FROM meta WHERE k IN ('lunes_cfg', 'cobranza_conciliar')`.
+
+## Vinos que compra, visitas a la bodega y clientes sin contacto (16 dic)
+
+- La ficha de cada cuenta muestra los vinos que compró en 12 meses (de las líneas de sus pedidos de Zoho), lo que el vendedor anotó que tiene en su carta y por copa (campo `carta` en Editar la cuenta) y si ya vino a la bodega (contactos con actividad "Visita del cliente a la bodega").
+- Las líneas se leen por la conexión `ZOHO` (`order(id)`), 25 pedidos por sync, en las tablas `lineas` y `lineas_leidas` (migración 0030). Para llenar la historia: `POST /api/admin/sync?solo=lineas&n=80`.
+- Cómo va: "Clientes activos" dice cuántos de ellos ya vinieron a la bodega.
+- Salud de la cartera (Inicio): "X clientes compran y nadie los contacta". Regla: pidió en los últimos 90 días y no tiene contacto en el CRM en 14 días si la cuenta es nueva (primer pedido hace 90 días o menos) o en 30 días si no.

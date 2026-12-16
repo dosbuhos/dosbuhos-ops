@@ -459,6 +459,7 @@ export function soloSuyo(m, persona) {
   if (Array.isArray(m.directorio)) m.directorio = m.directorio.filter((d) => d.vendedor === persona || (!d.vendedor && d.prospecto));
   const suyas = new Set((m.directorio || []).map((d) => d.clave));
   if (Array.isArray(m.cuentas)) m.cuentas = m.cuentas.filter((c) => suyas.has(c.clave));
+  if (Array.isArray(m.vinos_cuenta)) { const O = new Set((m.ordenes || []).map((o) => o.cliente)); m.vinos_cuenta = m.vinos_cuenta.filter((v) => suyas.has(norm(v.cliente)) || O.has(v.cliente)); }
   // notes: those of his accounts (or that he wrote) and of his own tasks
   if (Array.isArray(m.notas_cuenta)) m.notas_cuenta = m.notas_cuenta.filter((n) => suyas.has(n.clave) || n.persona === persona);
   if (Array.isArray(m.notas_tarea)) { const T = new Set((m.tareas || []).map((t) => t.id)); m.notas_tarea = m.notas_tarea.filter((n) => T.has(n.tarea)); }

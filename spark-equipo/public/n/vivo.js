@@ -168,6 +168,17 @@ export function hiloCuenta(D, cuenta, est = {}, tel = false) {
   const segs = (D.tareas || []).filter((t) => t.tipo === 'seguimiento' && t.estado !== 'hecha' && t.cuenta && (D.yo.admin || t.persona === D.yo.persona)
     && (normN(t.cuenta).includes(c) || c.includes(normN(t.cuenta)))).sort((a, b) => (a.vence < b.vence ? -1 : 1))
     .map((t) => ({ k: String(t.id), titulo: esc(t.titulo), sub: esc([t.persona, fechaCorta(t.vence, D.hoy), t.lote].filter(Boolean).join(' · ')) }));
-  return { segs, ruta: 'notas/cuenta', k: esc(cuenta), titulo: 'Notas de la cuenta', filas: N.map((n) => filaNota(n, D.hoy)), valor: esc(((est.borrador || {})[`notas/cuenta|${cuenta}`]) || ''),
+  // which of our wines it buys (12 months of Zoho order lines), what is on its list as the rep wrote it, and its visits to the winery
+  const mismo = (x) => { const n = normN(x); return n === c || (n.length > 4 && c.length > 4 && (n.includes(c) || c.includes(n))); };
+  const V = (D.vinos_cuenta || []).filter((v) => mismo(v.cliente)), porVino = new Map();
+  for (const v of V) { const x = porVino.get(v.vino) || { b: 0, p: 0, u: '' }; x.b += Number(v.botellas) || 0; x.p += Number(v.pedidos) || 0; if (v.ultima > x.u) x.u = v.ultima; porVino.set(v.vino, x); }
+  const vinos = [...porVino].sort((a, b) => b[1].b - a[1].b).slice(0, 8).map(([v, x]) => ({ vino: esc(v), cuanto: `${Math.round(x.b)} bot. · ${x.p === 1 ? '1 pedido' : `${x.p} pedidos`}`, cuando: fechaCorta(x.u, D.hoy) }));
+  const reg = (D.cuentas || []).find((x) => x.clave === c) || {};
+  const visitas = (D.contactos || []).filter((x) => mismo(x.cuenta) && /bodega/i.test(x.actividad || '')).map((x) => x.fecha).sort();
+  const bodega = visitas.length ? `Vino a la bodega ${visitas.length === 1 ? 'una vez' : `${visitas.length} veces`}; la última, ${fechaCorta(visitas[visitas.length - 1], D.hoy)}.`
+    : 'Todavía no viene a la bodega. Invítalos a una visita o a una capacitación.';
+  const info = { vinos, vinosVacio: 'Spark todavía no tiene sus pedidos por vino.', carta: esc(reg.carta || ''), cartaVacio: 'Falta anotar qué vinos nuestros tienen en carta y por copa (Editar la cuenta).',
+    bodega, bodegaTono: visitas.length ? 'g' : 'a' };
+  return { info, segs, ruta: 'notas/cuenta', k: esc(cuenta), titulo: 'Notas de la cuenta', filas: N.map((n) => filaNota(n, D.hoy)), valor: esc(((est.borrador || {})[`notas/cuenta|${cuenta}`]) || ''),
     placeholder: 'Una nota de la cuenta (no cuenta como contacto)', boton: 'Guardar nota', error: esc((est.errNota || {})[`notas/cuenta|${cuenta}`] || ''), vacio: '', tel };
 }

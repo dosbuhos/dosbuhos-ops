@@ -152,6 +152,7 @@ def cuenta_editar():
         seg('Etapa', ['La del último registro', 'Contacto inicial', 'En proceso', 'Catalogado', 'Compra regular'], 'Catalogado'),
         seg('Copeo: vino por copa', ['No sabemos', 'Sí, nos sirven por copa', 'Propuesto, sin respuesta', 'No'], 'Sí, nos sirven por copa'),
         text('Qué vino por copa', 'Rosado'),
+        area('Nuestros vinos en su carta', '', 'Por ejemplo: Chenin, Rosado y Tempranillo Crianza en carta; Rosado por copa', rows=2),
         num('Botellas al mes que podría comprar', '36', 'botellas'),
         seg('Envíos pausados por cobranza', ['No', 'Sí, hasta que paguen'], 'No'),
         area('Notas', 'Cierran los lunes. Mariana prefiere WhatsApp antes de las 12.', opt=True)], 'Guardar', under=40)

@@ -1,7 +1,7 @@
 // Written by diseno/kit/convierte.py from diseno/kit/fl.py: the code that drew the approved frames. Do not edit
 // by hand; change the kit and convert again.
 import * as py from './py.js';
-import { ACC, AMB, AMBT, BAND, BANDMUTED, BANDTXT, GRN, GROUND, ICONS, INK, MUTED, RED, REDT, ROSE, RULE, SERIF, TOP, btn, chip, ic, icon_btn, logo, serif_h1 } from './lib.js';
+import { ACC, AMB, AMBT, BAND, BANDMUTED, BANDTXT, GRN, GRNT, GROUND, ICONS, INK, MUTED, RED, REDT, ROSE, RULE, SERIF, TOP, btn, chip, ic, icon_btn, logo, serif_h1 } from './lib.js';
 
 Object.assign(ICONS, { menu: 'M4 7h16M4 12h16M4 17h16', plan: 'M9 11.5l2.2 2.2L15.5 9.4M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z', nowifi: 'M4 4l16 16M8.5 12.8a5.5 5.5 0 0 1 3-1.2M5 9.4a11 11 0 0 1 3.4-2.2M12 7a11 11 0 0 1 7 2.4M14.6 11.9a5.5 5.5 0 0 1 1 .9M12 17h.01' });
 
@@ -293,9 +293,19 @@ export function p_seg(items, active) {
 export const NOTAS = { ruta: 'notas/tarea', k: '3', titulo: 'Notas', filas: [{ quien: 'José Luis', cuando: 'Hoy, 11:40', texto: 'Propuesta para Nube Baja: Chenin, Rosado, Tempranillo Crianza y Aglianico.<br>Por copa a $190 los dos primeros.' }, { quien: 'Eric', cuando: 'Ayer, 18:05', texto: 'Que Diane la revise antes de mandarla.' }], valor: '', placeholder: 'Escribe una nota o pega la respuesta', boton: 'Guardar nota', error: '', vacio: '', tel: true };
 
 export function notas_bloque(N = NOTAS) {
-  let segs;
+  let filasV, info, segs;
   const F = N['filas'];
   const S = py.o((N['segs'] ?? null), []);
+  const I = (N['info'] ?? null);
+  info = '';
+  if (py.t(I)) {
+    filasV = I['vinos'].map((v) => `<div style="display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid ${RULE}`
+    + `; font-size: 14px;"><span style="flex: 1; min-width: 0; font-weight: 650;">${v['vino']}</span><span style="color: ${MUTED}; white-space: nowrap;">`
+    + `${v['cuanto']}</span><span class="num" style="color: ${MUTED}; width: 58px; text-align: right; white-space: nowrap;">${v['cuando']}</span></div>`).join('');
+    info = `<div style="margin-bottom: 14px;"><p style="font-size: 14px; font-weight: 700;">Vinos que compra <span style="font-weight: 400; color: ${MUTED}`
+    + `;">· 12 meses</span></p>` + ((I['vinos'].length > 0) ? filasV : `<p style="font-size: 14px; color: ${py.str(MUTED)}; margin-top: 4px;">${py.str(I['vinosVacio'])}</p>`) + `<p style="font-size: 14px; font-weight: 700; margin-top: 12px;">En su carta</p>` + (I['carta'] ? `<p style="font-size: 14px; margin-top: 2px;">${py.str(I['carta'])}</p>` : `<p style="font-size: 14px; color: ${AMB}; margin-top: 2px;">${I['cartaVacio']}</p>`) + (`<p style="font-size: 14px; margin-top: 12px; padding: 8px 12px; border-radius: 10px; background: ${(I['bodegaTono'] === 'g') ? GRNT : AMBT}; color: `
+    + `${(I['bodegaTono'] === 'g') ? GRN : AMB}; font-weight: 600;">${I['bodega']}</p></div>`);
+  }
   segs = '';
   if (S.length > 0) {
     segs = `<div style="border: 1px solid ${AMBL}; background: ${AMBT}`
@@ -307,6 +317,6 @@ export function notas_bloque(N = NOTAS) {
   }
   const lista = F.map((x) => `<li style="padding: 10px 0; border-top: 1px solid ${RULE};"><p style="font-size: 13px; color: ${MUTED}; font-weight: 650;">${x['quien']} · `
     + `${x['cuando']}</p><p style="font-size: 14.5px; margin-top: 2px; overflow-wrap: anywhere;">${x['texto']}</p></li>`).join('');
-  return `<section data-notas="${N['ruta']}" data-nk="${N['k']}" style="${N['tel'] ? 'padding: 14px 16px 0;' : ''}">` + segs + `<div style="display: flex; justify-content: space-between; align-items: baseline;"><p style="font-size: 14px; font-weight: 700;">${N['titulo']}</p>` + (F.length ? `<span class="num" style="font-size: 13.5px; color: ${MUTED};">${F.length}</span>` : '') + (`</div><textarea data-nota rows="3" placeholder="${N['placeholder']}" style="width: 100%; margin-top: 8px; border: 1px solid ${FIELD}`
+  return `<section data-notas="${N['ruta']}" data-nk="${N['k']}" style="${N['tel'] ? 'padding: 14px 16px 0;' : ''}">` + info + segs + `<div style="display: flex; justify-content: space-between; align-items: baseline;"><p style="font-size: 14px; font-weight: 700;">${N['titulo']}</p>` + (F.length ? `<span class="num" style="font-size: 13.5px; color: ${MUTED};">${F.length}</span>` : '') + (`</div><textarea data-nota rows="3" placeholder="${N['placeholder']}" style="width: 100%; margin-top: 8px; border: 1px solid ${FIELD}`
     + `; border-radius: 10px; background: ${GROUND}; padding: 10px 12px; font: inherit; color: ${INK}; resize: vertical;">${N['valor']}</textarea>`) + (N['error'] ? `<p role="alert" style="font-size: 13px; color: ${RED}; margin-top: 6px;">${N['error']}</p>` : '') + `<div style="display: flex; margin-top: 8px;">${btn(N['boton'], 'check', 'sec', true, 44)}</div>` + (F.length ? `<ul style="list-style: none; padding: 0; margin: 10px 0 0;">${lista}</ul>` : N['vacio'] ? `<p style="font-size: 14px; color: ${MUTED}; margin-top: 8px;">${N['vacio']}</p>` : '') + '</section>';
 }

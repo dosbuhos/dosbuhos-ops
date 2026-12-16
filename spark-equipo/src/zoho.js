@@ -67,3 +67,22 @@ export async function syncZoho(env) {
   const pending = (await getMeta(env, 'so_page')) !== '0' || (!aviso && (await getMeta(env, 'inv_page')) !== '0');
   return { orders, invoices, pending, ...(aviso ? { aviso } : {}) };
 }
+
+// The lines of the sales orders not read yet, newest first, n per run (one Zoho call each through the ZOHO binding).
+// Orders from 2025 on; a cancelled one is skipped. What each account buys comes from here (migration 0030).
+export async function syncLineas(env, n = 25) {
+  if (!env.ZOHO) return { skipped: 'Falta la conexión con Zoho' };
+  const L = (await env.DB.prepare(`SELECT o.id FROM orders o LEFT JOIN lineas_leidas r ON r.orden = o.id WHERE r.orden IS NULL AND o.fecha >= '2025-01-01' AND COALESCE(o.estado, '') NOT IN ('void', 'draft') ORDER BY o.fecha DESC LIMIT ?`).bind(n).all()).results || [];
+  let leidas = 0, errores = 0;
+  for (const { id } of L) {
+    try {
+      const o = await env.ZOHO.order(id), suma = new Map();
+      for (const l of o.lineas || []) { const v = String(l.vino || '').trim(); if (!v) continue; const x = suma.get(v) || { c: 0, p: l.precio }; x.c += Number(l.cantidad) || 0; suma.set(v, x); }
+      await env.DB.batch([...[...suma].map(([v, x]) => env.DB.prepare('INSERT OR REPLACE INTO lineas (orden, vino, cantidad, precio) VALUES (?,?,?,?)').bind(id, v, x.c, x.p == null ? null : Number(x.p))),
+        env.DB.prepare('INSERT OR REPLACE INTO lineas_leidas (orden, cuando) VALUES (?,?)').bind(id, new Date().toISOString())]);
+      leidas++;
+    } catch (e) { errores++; }
+  }
+  const faltan = (await env.DB.prepare(`SELECT COUNT(*) n FROM orders o LEFT JOIN lineas_leidas r ON r.orden = o.id WHERE r.orden IS NULL AND o.fecha >= '2025-01-01' AND COALESCE(o.estado, '') NOT IN ('void', 'draft')`).first()).n;
+  return { leidas, errores, faltan };
+}

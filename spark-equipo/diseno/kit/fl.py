@@ -366,6 +366,17 @@ def notas_bloque(N=NOTAS):
     F = N['filas']
     # live: the account's follow-ups from the CRM, each closed with what is written in the note (data-seg-hecho)
     S = N.get('segs') or []
+    # live: an account's wines (what it buys, what is on its list) and its visits to the winery
+    I = N.get('info')
+    info = ''
+    if I:
+        filasV = ''.join(f'<div style="display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid {RULE}; font-size: 14px;"><span style="flex: 1; min-width: 0; font-weight: 650;">{v["vino"]}</span>'
+                         f'<span style="color: {MUTED}; white-space: nowrap;">{v["cuanto"]}</span><span class="num" style="color: {MUTED}; width: 58px; text-align: right; white-space: nowrap;">{v["cuando"]}</span></div>' for v in I['vinos'])
+        info = (f'<div style="margin-bottom: 14px;"><p style="font-size: 14px; font-weight: 700;">Vinos que compra <span style="font-weight: 400; color: {MUTED};">· 12 meses</span></p>'
+                + (filasV if len(I['vinos']) > 0 else f'<p style="font-size: 14px; color: {MUTED}; margin-top: 4px;">{I["vinosVacio"]}</p>')
+                + f'<p style="font-size: 14px; font-weight: 700; margin-top: 12px;">En su carta</p>'
+                + (f'<p style="font-size: 14px; margin-top: 2px;">{I["carta"]}</p>' if I['carta'] else f'<p style="font-size: 14px; color: {AMB}; margin-top: 2px;">{I["cartaVacio"]}</p>')
+                + f'<p style="font-size: 14px; margin-top: 12px; padding: 8px 12px; border-radius: 10px; background: {GRNT if I["bodegaTono"] == "g" else AMBT}; color: {GRN if I["bodegaTono"] == "g" else AMB}; font-weight: 600;">{I["bodega"]}</p></div>')
     segs = ''
     if len(S) > 0:
         segs = (f'<div style="border: 1px solid {AMBL}; background: {AMBT}; border-radius: 10px; padding: 8px 12px; margin-bottom: 12px;"><p style="font-size: 13px; font-weight: 700; color: {AMB};">Seguimiento del CRM</p>'
@@ -377,7 +388,7 @@ def notas_bloque(N=NOTAS):
     lista = ''.join(f'<li style="padding: 10px 0; border-top: 1px solid {RULE};"><p style="font-size: 13px; color: {MUTED}; font-weight: 650;">{x["quien"]} · {x["cuando"]}</p>'
                     f'<p style="font-size: 14.5px; margin-top: 2px; overflow-wrap: anywhere;">{x["texto"]}</p></li>' for x in F)
     return (f'<section data-notas="{N["ruta"]}" data-nk="{N["k"]}" style="{"padding: 14px 16px 0;" if N["tel"] else ""}">'
-            + segs
+            + info + segs
             + f'<div style="display: flex; justify-content: space-between; align-items: baseline;"><p style="font-size: 14px; font-weight: 700;">{N["titulo"]}</p>'
             + (f'<span class="num" style="font-size: 13.5px; color: {MUTED};">{len(F)}</span>' if F else '') + '</div>'
             f'<textarea data-nota rows="3" placeholder="{N["placeholder"]}" style="width: 100%; margin-top: 8px; border: 1px solid {FIELD}; border-radius: 10px; background: {GROUND}; padding: 10px 12px; font: inherit; color: {INK}; resize: vertical;">{N["valor"]}</textarea>'

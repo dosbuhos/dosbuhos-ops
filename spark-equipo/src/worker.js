@@ -6,7 +6,7 @@ import { puerta } from './previa.js';
 import { leadsAbiertos, anotarEnPulso, duenoDe, nuevoLead } from './leads.js';
 import { build, paraVer, soloSuyo, hoyEn, GENTE, PERSONAS, CASA, VENDEDORES, norm, esInterno, deEric, vendedorDe, masDias, conciliador, PLAN_GENTE, EVENTO_TOPE, BOTELLA_MUESTRA } from './calc.js';
 import { sugerir } from './ai.js';
-import { syncZoho } from './zoho.js';
+import { syncZoho, syncLineas } from './zoho.js';
 import { syncSheet, sheetEmail, subeApp } from './sheets.js';
 import zonasCfg from './data/zonas.json';
 import prospectos from './data/prospectos.json';
@@ -98,7 +98,7 @@ async function sync(env, what, opts) {
   if ((await env.DB.prepare('SELECT COUNT(*) n FROM alias').first()).n === 0) {
     await env.DB.batch(aliasSeed.map((a) => env.DB.prepare('INSERT OR IGNORE INTO alias (cliente, claves, nota) VALUES (?,?,?)').bind(a.cliente, a.claves, a.nota || '')));
   }
-  for (const [name, fn] of [['hoja', syncSheet], ['zoho', syncZoho]]) {
+  for (const [name, fn] of [['hoja', syncSheet], ['zoho', syncZoho], ['lineas', (e, o) => syncLineas(e, (o && o.n) || 25)]]) {
     if (what && what !== name) continue;
     try { out[name] = await fn(env, opts); await setMeta(env, 'sync_' + name, JSON.stringify({ at: new Date().toISOString(), ok: !out[name].skipped, ...out[name] })); }
     catch (e) { out[name] = { error: String(e.message || e) }; await setMeta(env, 'sync_' + name, JSON.stringify({ at: new Date().toISOString(), ok: false, error: out[name].error })); }
@@ -175,6 +175,9 @@ export default {
       m.iniciativas = (await todo('SELECT * FROM iniciativas ORDER BY id')).filter((x) => yo.admin || x.visible);
       // Notes on tasks and on accounts (migration 0029); a rep's model keeps those of his own tasks and accounts (calc.js soloSuyo).
       m.notas_tarea = await todo('SELECT * FROM notas_tarea ORDER BY cuando, id');
+      // what each account bought in the last 12 months, by wine (lines of its Zoho orders, migration 0030)
+      m.vinos_cuenta = await todo(`SELECT o.cliente, l.vino, SUM(l.cantidad) botellas, COUNT(DISTINCT o.id) pedidos, MAX(o.fecha) ultima FROM lineas l JOIN orders o ON o.id = l.orden
+        WHERE o.fecha >= date('now', '-365 day') GROUP BY o.cliente, l.vino ORDER BY o.cliente, botellas DESC`);
       m.notas_cuenta = await todo('SELECT * FROM notas_cuenta ORDER BY cuando DESC, id DESC LIMIT 3000');
       m.calidad = (await todo('SELECT * FROM kpi_calidad ORDER BY semana DESC')).map((r) => { let z = []; try { z = JSON.parse(r.razones); } catch { /* keep empty */ } return { ...r, razones: z }; });
       // Wine leads that came in through Pulso, for whoever hands out tasks (src/leads.js).
@@ -268,11 +271,11 @@ export default {
       const b = await cuerpo(), nombre = txt(b.nombre, 160);
       if (!nombre) return json({ error: 'Falta el nombre de la cuenta' }, 400);
       const copeo = ['si', 'propuesto', 'no', ''].includes(b.copeo) ? b.copeo : '';
-      await env.DB.prepare(`INSERT INTO cuentas (clave, nombre, contacto, puesto, email, telefono, ciudad, estado, tipo, notas, copeo, copeo_vino, fase, botellas_mes, actualizado, por) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      await env.DB.prepare(`INSERT INTO cuentas (clave, nombre, contacto, puesto, email, telefono, ciudad, estado, tipo, notas, copeo, copeo_vino, fase, botellas_mes, actualizado, por, carta) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(clave) DO UPDATE SET nombre=excluded.nombre, contacto=excluded.contacto, puesto=excluded.puesto, email=excluded.email, telefono=excluded.telefono, ciudad=excluded.ciudad, estado=excluded.estado, tipo=excluded.tipo, notas=excluded.notas,
-          copeo=excluded.copeo, copeo_vino=excluded.copeo_vino, fase=excluded.fase, botellas_mes=excluded.botellas_mes, actualizado=excluded.actualizado, por=excluded.por`)
+          copeo=excluded.copeo, copeo_vino=excluded.copeo_vino, fase=excluded.fase, botellas_mes=excluded.botellas_mes, actualizado=excluded.actualizado, por=excluded.por, carta=excluded.carta`)
         .bind(norm(nombre), nombre, txt(b.contacto, 120), txt(b.puesto, 80), txt(b.email, 160), txt(b.telefono, 80), txt(b.ciudad, 80), txt(b.estado, 60), txt(b.tipo, 60), txt(b.notas, 1000), copeo, txt(b.copeo_vino, 120), txt(b.fase, 40),
-          Number(b.botellas_mes) > 0 ? Math.round(Number(b.botellas_mes)) : null, HOY, yo.nombre || yo.email).run();
+          Number(b.botellas_mes) > 0 ? Math.round(Number(b.botellas_mes)) : null, HOY, yo.nombre || yo.email, txt(b.carta, 600)).run();
       if (b.pausa === 'si' || b.pausa === 'no') await ponPausa(env, nombre, b.pausa === 'si', HOY, yo.nombre || yo.email);
       return json({ ok: true });
     }
@@ -670,7 +673,8 @@ export default {
       await env.DB.prepare('INSERT INTO materiales (categoria, titulo, url, nota, creado, por) VALUES (?,?,?,?,?,?)').bind(txt(b.categoria, 60), txt(b.titulo, 160), txt(b.url, 600), txt(b.nota, 300), HOY, yo.nombre || yo.email).run();
       return json({ ok: true });
     }
-    if (p === '/api/admin/sync' && request.method === 'POST') return json(await sync(env, url.searchParams.get('solo')));
+    // ?solo=lineas&n=80 reads up to 80 orders' lines at once (Zoho allows about 100 calls a minute), to fill the history faster
+    if (p === '/api/admin/sync' && request.method === 'POST') return json(await sync(env, url.searchParams.get('solo'), { n: Math.min(80, Number(url.searchParams.get('n')) || 25) }));
     // Final word on a questioned order. It needs the team's note first; the owner can reopen a verified one.
     if (p === '/api/admin/revision' && request.method === 'POST') {
       const b = await cuerpo(), numero = txt(b.numero, 40), r = await env.DB.prepare('SELECT * FROM revisiones WHERE numero = ?').bind(numero).first();

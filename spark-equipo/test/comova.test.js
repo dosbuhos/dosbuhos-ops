@@ -37,7 +37,7 @@ test('the team\'s clients on the computer: the band, who moved, the funnel and t
 test('a rep\'s clients on the phone', () => {
   const R = modelo(REP), d = comovaTel(R);
   assert.deepEqual(d.hero, ['Tus 5 cuentas, venta 2026 al 16 dic', '$1,284,600', '+19% contra 2025 a la misma fecha ($1,076,000)']);
-  assert.deepEqual(d.banda.map((b) => [b.l, b.v, b.t]), [['Clientes activos', '4 de 5', 'Pidieron en los últimos 90 días.'], ['Clientes nuevos en 2026', '4', '3 ya volvieron a pedir (75%). Diciembre: 1 (Fonda Ámbar).'], ['Pedido promedio', '$82,395', '2 pedidos en diciembre.']]);
+  assert.deepEqual(d.banda.map((b) => [b.l, b.v, b.t]), [['Clientes activos', '4 de 5', 'Pidieron en los últimos 90 días. Ninguno ha venido a la bodega todavía.'], ['Clientes nuevos en 2026', '4', '3 ya volvieron a pedir (75%). Diciembre: 1 (Fonda Ámbar).'], ['Pedido promedio', '$82,395', '2 pedidos en diciembre.']]);
   assert.deepEqual([d.perdidas[1].map((p) => p[0]), d.ganancias[1].map((p) => p[0])], [['Bar Mezquite'], ['Fonda Ámbar']], 'a rep is not told whose client it is');
   assert.deepEqual(d.filas[0], ['Hotel Piedra Viva', '$300,000', '+22%', 'g', 'Compra regular · cada 25 días · último 10 jun', '2025 completo $246,000 · 12 meses $1,573,493', [['Copeo: Rosado', 'acc']], '#/cuentas/seguimiento/Hotel%20Piedra%20Viva']);
   assert.deepEqual(d.filas.map((f) => [f[0], f[2], f[3]]), [['Hotel Piedra Viva', '+22%', 'g'], ['Fonda Ámbar', 'nuevo', 'acc'], ['Rosa de Sal', '−10%', 'r'], ['Vinoteca Salto', '+4%', 'g'], ['Bar Mezquite', '−35%', 'r']]);
@@ -48,4 +48,10 @@ test('a rep\'s clients on the phone', () => {
   const v = comovaTel(N); assert.deepEqual([v.hero[0], v.hero[1], v.hero[2], v.filas, v.vacio, v.banda[2].v], ['Tus 0 cuentas, venta 2026 al 16 dic', '$0', 'Sin venta en 2025 a la misma fecha', [], 'Sin clientes facturados.', '—']);
   assert.ok(comova_tel(v)[1].includes('Sin clientes facturados.') && comova_tel(d)[1].includes('Copeo por confirmar'));
   assert.equal(comova_tel(COMOVA_TEL)[1], comova_tel()[1]);
+});
+
+test('the active clients who have been to the winery', () => {
+  const R = modelo(REP), act = [...new Set((R.ordenes || []).filter((o) => o.fecha >= '2026-09-17' && o.vendedor === R.yo.persona).map((o) => o.cliente))];
+  R.contactos.push({ ...R.contactos[0], id: 990, cuenta: act[0], actividad: 'Visita del cliente a la bodega', fecha: '2026-11-20' });
+  assert.equal(comovaTel(R).banda[0].t, `Pidieron en los últimos 90 días. 1 de ${act.length} ya vinieron a la bodega.`);
 });
