@@ -38,10 +38,14 @@ test('a month in detail: its days, the year, the weeks ahead, the hours and how 
   assert.equal(r.anio.length, 12); assert.equal(r.anio[0].mes, '2026-01'); assert.equal(r.anio[11].mes, '2026-12');
   assert.equal(r.anio[2].personas, 26 * 30); assert.equal(r.anio[9].personas, null);                       // March counted; October not trusted
   assert.equal(r.anio[11].personas, 30 + 60 + 34 + 70 + 80); assert.equal(r.anio[11].antes, 26 * 20);
-  // this month until yesterday against the same days a year earlier
-  assert.deepEqual(r.aLaFecha, { hasta: '2026-12-15', este: 274, antes: 13 * 20 });
-  // the weeks ahead; nothing to compare with a year ago while the feed is younger than a year
-  assert.equal(r.ritmo.length, 7); assert.deepEqual(r.ritmo[0], { desde: '2026-12-21', hasta: '2026-12-27', reservadas: 7, antes: null });
+  // against a year ago: each served day with a count beside the same weekday 52 weeks before, only where both have one
+  assert.deepEqual(r.contraAnio, { hasta: '2026-12-15', este: 274, antes: 5 * 20, dias: 5 });
+  // a Saturday ahead: of the 14 who came booked on the 12th, the 4 who booked that morning are the kind still to come
+  assert.equal(dia('2026-12-19').porReservar, Math.round(4 / 2)); assert.equal(dia('2026-12-16').porReservar, 0); assert.equal(dia('2026-12-18').porReservar, null);
+  // the weeks ahead: what is booked, what is usually booked by now (a usual Saturday's 7 less the 2 who book late), and
+  // nothing to compare with a year ago while the feed is younger than a year
+  assert.equal(r.ritmo.length, 7); assert.deepEqual(r.ritmo[0], { desde: '2026-12-21', hasta: '2026-12-27', reservadas: 7, usual: 5, antes: null });
+  assert.equal(r.primero, '2026-11'); assert.equal(r.anterior, '2026-11');
   assert.equal(r.ritmo[2].reservadas, 2);
   // a usual Saturday by the hour: 12 Dec had 70 at 13:00 and 6 tour tickets at 11:00, 5 Dec had 60 at 13:00
   const sab = r.horas.dias.find((x) => x.dia === 6); assert.equal(sab.muestras, 2); assert.equal(sab.personas[3], 65); assert.equal(sab.personas[1], 3);
@@ -53,11 +57,12 @@ test('a month in detail: its days, the year, the weeks ahead, the hours and how 
   assert.deepEqual(r.yo, { nombre: 'Prueba', rol: 'viewer', ventas: false, gerencia: false, admin: false });
 });
 
-test('another month than the current one: no "so far", and a past month is all served', async () => {
+test('another month than the current one: a past month is all served, and the first counted month has none before it', async () => {
   const G = growth(), env = { GROWTH: G.d1, DB: propia().d1 };
   cuenta(G.db, { fecha: '2026-11-21', comensales: 50 });
   const r = await mes(env, YO, '2026-11', '2026-12-16', Date.parse('2026-12-16T18:00:00Z'));
-  assert.equal(r.aLaFecha, null); assert.equal(r.anterior, '2026-10'); assert.equal(r.siguiente, '2026-12');
+  assert.equal(r.contraAnio, null);                                    // no count a year before: nothing to set beside it
+  assert.equal(r.anterior, null); assert.equal(r.siguiente, '2026-12');   // nothing before the first month with counts
   assert.equal(r.dias.find((x) => x.fecha === '2026-11-21').vinieron.total, 50);
   assert.equal(r.dias.every((x) => x.sinConfirmar === undefined), true);
 });

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pronostico } from '../src/pronostico.js';
-import { growth, reserva, cuenta } from './d1.js';
+import { sumarDias } from '../src/fechas.js';
+import { growth, reserva, cuenta, ms } from './d1.js';
 
 test('expected walk-ins: dine-in guests minus seated reserved guests, averaged over recent same weekdays', async () => {
   const G = growth();
@@ -12,9 +13,32 @@ test('expected walk-ins: dine-in guests minus seated reserved guests, averaged o
   }
   reserva(G.db, { fecha: '2026-11-28', personas: 50, estado: 'cancelled' });          // cancelled bookings never count
   G.db.prepare("INSERT INTO pos_daily_history (local_date, source, orders, guests, net_minor, total_minor, loaded_at) VALUES ('2025-12-06', 'wansoft', 10, 41, 0, 0, 0)").run();
-  const p = await pronostico(G.d1, ['2026-12-05', '2026-12-06'], '2026-12-01');
-  assert.deepEqual(p.get('2026-12-05'), { sinReservar: 15, muestras: 2, anio: 41 });    // 364 days back is the same weekday
-  assert.deepEqual(p.get('2026-12-06'), { sinReservar: null, muestras: 0, anio: null });
+  const p = await pronostico(G.d1, ['2026-12-05', '2026-12-06'], '2026-12-01', ms('2026-12-01', '09:00'));
+  // 364 days back is the same weekday; the 10 booked of each Saturday booked the day before, so they are all still to come
+  assert.deepEqual(p.get('2026-12-05'), { sinReservar: 15, muestras: 2, anio: 41, porReservar: 10, suelenReservar: 10 });
+  assert.deepEqual(p.get('2026-12-06'), { sinReservar: null, muestras: 0, anio: null, porReservar: null, suelenReservar: null });
+});
+
+test('late bookings: the people who usually still book for a day, by how far away it is', async () => {
+  const G = growth();
+  // two Saturdays with counts; on each, 8 people booked two weeks ahead, 6 three days ahead and 4 that same morning
+  for (const f of ['2026-11-21', '2026-11-28']) {
+    cuenta(G.db, { fecha: f, comensales: 40 });
+    reserva(G.db, { fecha: f, personas: 8, creada: ms(sumarDias(f, -14)) });
+    reserva(G.db, { fecha: f, personas: 6, creada: ms(sumarDias(f, -3)) });
+    reserva(G.db, { fecha: f, personas: 4, creada: ms(f, '09:00') });
+    reserva(G.db, { fecha: f, personas: 9, estado: 'no_show', creada: ms(f, '09:00') });   // never came: not a booking to wait for
+    reserva(G.db, { fecha: f, personas: 5, origen: 'walk-in', creada: ms(f, '13:00') });    // a walk-in is not a booking
+  }
+  const p = await pronostico(G.d1, ['2026-12-05', '2026-12-12', '2026-12-26'], '2026-12-01', ms('2026-12-01', '10:00'));
+  assert.equal(p.get('2026-12-05').suelenReservar, 18);
+  assert.equal(p.get('2026-12-05').porReservar, 10);        // four days out: the three-days-ahead and the same-morning ones
+  assert.equal(p.get('2026-12-12').porReservar, 10);        // eleven days out: the same
+  assert.equal(p.get('2026-12-26').porReservar, 18);        // twenty-five days out: all of them
+  // the day itself: before the morning bookings are made they are still to come; after, nothing is
+  const temprano = await pronostico(G.d1, ['2026-12-05'], '2026-12-05', ms('2026-12-05', '08:00'));
+  const tarde = await pronostico(G.d1, ['2026-12-05'], '2026-12-05', ms('2026-12-05', '10:00'));
+  assert.equal(temprano.get('2026-12-05').porReservar, 4); assert.equal(tarde.get('2026-12-05').porReservar, 0);
 });
 
 test('who came, by Parrot: restaurant guests and tour tickets, each side minus its own reserved guests', async () => {
@@ -43,7 +67,7 @@ test('expected walk-ins count tour walk-ins too, and tour bookings are not taken
     reserva(G.db, { fecha: f, personas: 10, estado: 'completed', mesa: 'M2' });
     reserva(G.db, { fecha: f, personas: 8, estado: 'completed', mesa: 'REC1' });
   }
-  const p = await pronostico(G.d1, ['2026-12-06'], '2026-12-01');
+  const p = await pronostico(G.d1, ['2026-12-06'], '2026-12-01', ms('2026-12-01'));
   assert.equal(p.get('2026-12-06').sinReservar, 20 + 4);
 });
 

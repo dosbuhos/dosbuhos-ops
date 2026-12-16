@@ -180,9 +180,9 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
     }
   }
   const reservas = todasLasFilas.filter((r) => r.origin !== 'walk-in');
-  // The days ahead: booked plus the usual walk-ins of that weekday, and the same weekday a year ago.
+  // The days ahead: booked, plus who usually still books and who usually walks in on that weekday, and the same weekday a year ago.
   const futuros = rango(desde, hasta).filter((f) => f >= hoy);
-  const esperado = await pronostico(g, futuros, hoy).catch((e) => { console.log('pronostico', String(e)); return new Map(); });
+  const esperado = await pronostico(g, futuros, hoy, ahora).catch((e) => { console.log('pronostico', String(e)); return new Map(); });
   const antes = await historial(env, reservas, huespedes);
   // Only the week that has today in it asks about the groups further ahead.
   const grupos = desde <= hoy && hoy <= hasta ? await gruposSinTelefono(env, hasta, hoy).catch((e) => { console.log('grupos', String(e)); return []; }) : [];

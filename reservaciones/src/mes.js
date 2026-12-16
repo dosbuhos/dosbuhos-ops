@@ -1,5 +1,6 @@
-// One month in detail, for the Meses page of the redesign: its days (who came, who is booked, the usual walk-ins, a
-// usual day), the last twelve months, the weeks ahead, when people arrive, how they come and how far ahead they book.
+// One month in detail, for the Meses page of the redesign: its days (who came, who is booked, who usually still books
+// and who usually walks in, a usual day), the last twelve months, the month beside the same days a year before, the
+// weeks ahead, when people arrive, how they come and how far ahead they book.
 // Counts of people and bookings only: no guest's name or contact, and no money, so every role may read it.
 // Three sources, each with its limits, said in the answer instead of papered over:
 //   - Parrot's checks: restaurant guests and tour tickets, trusted since COMENSALES_DESDE.
@@ -12,7 +13,7 @@ import { gruposSinTelefono, FEED_DESDE } from './manifiesto.js';
 
 const todos = (db, sql, ...b) => db.prepare(sql).bind(...b).all().then((r) => r.results || []);
 const mesMas = (m, n) => { const [y, x] = m.split('-').map(Number); return new Date(Date.UTC(y, x - 1 + n, 1)).toISOString().slice(0, 7); };
-const ANIO = 364, VENTANA = 90, SEMANAS_HORA = 8, HORAS = [10, 11, 12, 13, 14, 15, 16, 17, 18];
+const ANIO = 364, VENTANA = 90, PRIMERO = COMENSALES_DESDE.slice(0, 7), SEMANAS_HORA = 8, HORAS = [10, 11, 12, 13, 14, 15, 16, 17, 18];
 const RESERVADO = "status NOT IN ('cancelled', 'no_show') AND IFNULL(origin, '') <> 'walk-in'";
 const TOURS = "i.category = 'Enoturismo' AND i.item_name LIKE 'Tour%'";
 
@@ -29,15 +30,17 @@ async function restaurantePorMes(db, desde, hasta) {
   for (const x of [...w, ...p]) { const o = out.get(x.m) || { personas: 0, dias: 0, contados: 0 }; o.personas += Number(x.p) || 0; o.dias += Number(x.dias) || 0; o.contados += Number(x.contados) || 0; out.set(x.m, o); }
   return out;
 }
-/** Restaurant guests between two dates, both points of sale; null when no day in between has a trusted count. */
-async function restaurante(db, desde, hasta) {
-  if (desde > hasta) return null;
+/** Restaurant guests day by day, both points of sale: Map(date -> guests), only the days whose count can be trusted
+ *  (Wansoft: a day with orders and 0 guests is "no data"; Parrot: every day with closed checks since COMENSALES_DESDE). */
+async function restaurantePorDia(db, desde, hasta) {
+  const out = new Map();
+  if (desde > hasta) return out;
   const [w, p] = await Promise.all([
-    db.prepare('SELECT SUM(guests) AS p, COUNT(*) AS n FROM pos_daily_history WHERE local_date BETWEEN ? AND ? AND guests > 0').bind(desde, hasta).first(),
-    db.prepare("SELECT SUM(COALESCE(customers, 0)) AS p, COUNT(DISTINCT local_date) AS n FROM pos_orders WHERE status = 'FINISHED' AND order_type = 'DINE_IN' AND local_date BETWEEN ? AND ? AND local_date >= ?").bind(desde, hasta, COMENSALES_DESDE).first(),
+    todos(db, 'SELECT local_date AS d, guests AS n FROM pos_daily_history WHERE local_date BETWEEN ? AND ? AND guests > 0', desde, hasta),
+    todos(db, "SELECT local_date AS d, SUM(CASE WHEN order_type = 'DINE_IN' THEN COALESCE(customers, 0) ELSE 0 END) AS n FROM pos_orders WHERE status = 'FINISHED' AND local_date BETWEEN ? AND ? AND local_date >= ? GROUP BY local_date", desde, hasta, COMENSALES_DESDE),
   ]);
-  const n = (Number(w?.n) || 0) + (Number(p?.n) || 0);
-  return n ? (Number(w?.p) || 0) + (Number(p?.p) || 0) : null;
+  for (const x of [...w, ...p]) out.set(x.d, (out.get(x.d) || 0) + (Number(x.n) || 0));
+  return out;
 }
 
 /** mes: YYYY-MM. hoy: YYYY-MM-DD at the winery. yo: who asks (only its name and roles go back). */
@@ -45,17 +48,19 @@ export async function mes(env, yo, m, hoy, ahora = Date.now()) {
   const g = env.GROWTH, primero = `${m}-01`, ultimo = finDeMes(primero), ayer = sumarDias(hoy, -1);
   // whole weeks: from the Monday of the week of the 1st to the Sunday of the week of the last day
   const desde = lunesDe(primero), hasta = sumarDias(lunesDe(ultimo), 6), fechas = rango(desde, hasta), futuros = fechas.filter((f) => f >= hoy);
-  const esteMes = m === hoy.slice(0, 7), doce = Array.from({ length: 12 }, (_, i) => mesMas(m, i - 11));
+  const doce = Array.from({ length: 12 }, (_, i) => mesMas(m, i - 11)), servido = ultimo < ayer ? ultimo : ayer;   // the last day of the month already served
   // the weeks ahead: seven of them, from the week after today's
   const lunesSig = sumarDias(lunesDe(hoy), 7), finRitmo = sumarDias(lunesSig, 7 * 7 - 1), hayAnioAtras = sumarDias(hoy, -ANIO) >= FEED_DESDE;
+  // every date ahead that needs a forecast: the month's own and the weeks of the pace
+  const adelante = [...new Set([...futuros, ...rango(lunesSig, finRitmo)])].sort();
   const v0 = sumarDias(hoy, -VENTANA) < COMENSALES_DESDE ? COMENSALES_DESDE : sumarDias(hoy, -VENTANA), h0 = sumarDias(hoy, -7 * SEMANAS_HORA) < COMENSALES_DESDE ? COMENSALES_DESDE : sumarDias(hoy, -7 * SEMANAS_HORA);
-  const [porDia, vino, esperado, usual, abiertos, grupos, porMes, ritmo, ritmoAntes, mesas, tours, vinoVentana, origenes, anticipo, frescura, esteALaFecha, antesALaFecha] = await Promise.all([
+  const [porDia, vino, esperado, usual, abiertos, grupos, porMes, ritmo, ritmoAntes, mesas, tours, vinoVentana, origenes, anticipo, frescura, esteDias, antesDias] = await Promise.all([
     todos(g, `SELECT service_date AS d, SUM(CASE WHEN status NOT IN ('cancelled', 'no_show') THEN COALESCE(party_size, 0) ELSE 0 END) AS personas,
         SUM(CASE WHEN status NOT IN ('cancelled', 'no_show') THEN 1 ELSE 0 END) AS reservas, SUM(CASE WHEN status = 'no_show' THEN 1 ELSE 0 END) AS noLlegaron,
         SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS canceladas, SUM(CASE WHEN status = 'created' THEN 1 ELSE 0 END) AS sinConfirmar
       FROM ot_reservations WHERE service_date BETWEEN ? AND ? AND IFNULL(origin, '') <> 'walk-in' GROUP BY service_date`, desde, hasta),
     vinieron(g, desde, hasta, hoy).catch(() => new Map()),
-    pronostico(g, futuros, hoy).catch(() => new Map()),
+    pronostico(g, adelante, hoy, ahora).catch(() => new Map()),
     normales(g, hoy).catch(() => new Map()),
     diasAbiertos(g, hoy, ahora),
     // groups with no phone from today on: only their day and size leave this answer
@@ -77,9 +82,9 @@ export async function mes(env, yo, m, hoy, ahora = Date.now()) {
         SELECT julianday(service_date) - julianday(date(created_at / 1000 - ${OFFSET_S}, 'unixepoch')) AS dd FROM ot_reservations
         WHERE service_date BETWEEN ? AND ? AND status <> 'cancelled' AND IFNULL(origin, '') <> 'walk-in' AND created_at IS NOT NULL) GROUP BY k`, sumarDias(hoy, -VENTANA), ayer),
     g.prepare("SELECT COALESCE((SELECT last_success_at FROM connections WHERE id = 'conn_klaviyo'), (SELECT MAX(updated_at) FROM ot_reservations)) AS reservas").first().catch(() => null),
-    // this month's restaurant guests until yesterday against the same days of the month a year earlier (like with like)
-    esteMes ? restaurante(g, primero, ayer) : null,
-    esteMes ? restaurante(g, `${mesMas(m, -12)}-01`, `${mesMas(m, -12)}${ayer.slice(7)}`) : null,
+    // the month's restaurant guests day by day, and the days 52 weeks before them (the same weekdays)
+    restaurantePorDia(g, primero, servido),
+    restaurantePorDia(g, sumarDias(primero, -ANIO), sumarDias(servido, -ANIO)),
   ]);
   const r = new Map(porDia.map((x) => [x.d, x])), gr = new Map();
   for (const x of grupos) { if (!gr.has(x.fecha)) gr.set(x.fecha, []); gr.get(x.fecha).push(x.personas || 0); }
@@ -87,7 +92,7 @@ export async function mes(env, yo, m, hoy, ahora = Date.now()) {
     return { fecha, abierto: abiertos.has(diaSemana(fecha)) || num('reservas') > 0 || !!v,
       vinieron: v ? { total: v.total, conReserva: v.conReserva, sinReserva: v.sinRest + v.sinTours } : null,
       reservadas: num('personas'), reservas: num('reservas'), noLlegaron: num('noLlegaron'), canceladas: num('canceladas'),
-      ...(fecha >= hoy ? { sinConfirmar: num('sinConfirmar'), sinReservar: e && e.sinReservar != null ? e.sinReservar : null, ...(gr.has(fecha) ? { grupos: gr.get(fecha) } : {}) } : {}),
+      ...(fecha >= hoy ? { sinConfirmar: num('sinConfirmar'), sinReservar: e && e.sinReservar != null ? e.sinReservar : null, porReservar: e && e.porReservar != null ? e.porReservar : null, ...(gr.has(fecha) ? { grupos: gr.get(fecha) } : {}) } : {}),
       normal: n || null }; });
   // twelve months of restaurant guests; a month counts when nine of ten of its days with sales have a trusted count
   const completo = (o) => !!o && o.dias > 0 && o.contados >= 0.9 * o.dias;
@@ -95,6 +100,12 @@ export async function mes(env, yo, m, hoy, ahora = Date.now()) {
     return { mes: x, personas: completo(o) || (x === hoy.slice(0, 7) && o && o.contados) ? o.personas : null, antes: completo(a) ? a.personas : null }; });
   const semana = (filas, ini) => { const s = new Map(); for (const x of filas || []) { const k = Math.floor((Date.parse(x.d) - Date.parse(ini)) / (7 * 86_400_000)); s.set(k, (s.get(k) || 0) + (Number(x.p) || 0)); } return s; };
   const rs = semana(ritmo, lunesSig), ra = ritmoAntes ? semana(ritmoAntes, sumarDias(lunesSig, -ANIO)) : null;
+  // what is usually booked for a week by this point: each of its days' usual bookings less the ones that usually come later
+  const usualA = (ini) => { let n = 0, hay = false; for (const f of rango(ini, sumarDias(ini, 6))) { const e = esperado.get(f); if (!e || e.suelenReservar == null) continue; hay = true; n += Math.max(0, e.suelenReservar - (e.porReservar || 0)); } return hay ? n : null; };
+  // against a year ago, like with like: each served day of the month beside the same weekday 52 weeks before, and only
+  // the pairs where both days have a count
+  let este = 0, antes = 0, pares = 0;
+  for (const [f, n] of esteDias) { const a = antesDias.get(sumarDias(f, -ANIO)); if (a == null) continue; este += n; antes += a; pares++; }
   // a usual day of each weekday, hour by hour: the sum of each hour over the counted days of that weekday, divided by them
   const contados = new Map(), porHora = new Map();
   for (const x of [...mesas, ...tours]) { const w = diaSemana(x.d); if (!contados.has(w)) contados.set(w, new Set()); contados.get(w).add(x.d);
@@ -104,12 +115,12 @@ export async function mes(env, yo, m, hoy, ahora = Date.now()) {
   const o = new Map(origenes.map((x) => [x.o, Number(x.p) || 0])), reservado = [...o.values()].reduce((a, b) => a + b, 0), enLinea = o.get('web') || 0, parte = (n) => (reservado ? Math.round((con * n) / reservado) : 0);
   const k = new Map(anticipo.map((x) => [x.k, Number(x.n) || 0]));
   return {
-    mes: m, hoy, desde, hasta, anterior: mesMas(m, -1), siguiente: mesMas(m, 1),
+    mes: m, hoy, desde, hasta, primero: PRIMERO, anterior: mesMas(m, -1) >= PRIMERO ? mesMas(m, -1) : null, siguiente: mesMas(m, 1),
     yo: { nombre: yo.nombre, rol: yo.rol || '', ventas: !!yo.ventas, gerencia: !!yo.gerencia, admin: !!yo.admin },
     fresco: { reservas: frescura?.reservas ?? null },
     dias, anio,
-    aLaFecha: esteMes && esteALaFecha != null ? { hasta: ayer, este: esteALaFecha, antes: antesALaFecha } : null,
-    ritmo: Array.from({ length: 7 }, (_, i) => ({ desde: sumarDias(lunesSig, 7 * i), hasta: sumarDias(lunesSig, 7 * i + 6), reservadas: rs.get(i) || 0, antes: ra ? ra.get(i) || 0 : null })),
+    contraAnio: pares ? { hasta: servido, este, antes, dias: pares } : null,
+    ritmo: Array.from({ length: 7 }, (_, i) => ({ desde: sumarDias(lunesSig, 7 * i), hasta: sumarDias(lunesSig, 7 * i + 6), reservadas: rs.get(i) || 0, usual: usualA(sumarDias(lunesSig, 7 * i)), antes: ra ? ra.get(i) || 0 : null })),
     horas: { desde: HORAS[0], dias: horas },
     // who came in the window, split by how: the booked ones by the share of each origin among the bookings of those days
     comoLlegan: total ? { desde: v0, hasta: ayer, dias: vinoVentana.size, sinReserva: total - con, enLinea: parte(enLinea), telefono: con - parte(enLinea) } : null,
