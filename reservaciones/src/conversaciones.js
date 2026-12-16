@@ -465,7 +465,7 @@ export const SISTEMA_RESPUESTA = `Escribes, como el equipo de Bodega Dos Búhos 
 - Incluye la liga exacta para reservar lo que le interesa (como URL sola, sin formato) y, si ayuda, la del menú o la de la experiencia.
 - Eventos, bodas y grupos grandes: no des precios; di que alguien del equipo de eventos le escribe para conocer la fecha, el número de personas y lo que busca, y ofrece una llamada.
 - Correo: empieza con "Hola <nombre>:" (o "Hi <name>," en inglés), de 2 a 4 párrafos cortos, y cierra con "Saludos,\nEquipo Dos Búhos". WhatsApp, Instagram o Messenger: de 2 a 4 líneas cortas, sin asunto, cierra con "— Dos Búhos".
-- Texto plano, sin markdown.`;
+- Texto plano, sin markdown. Entrega la respuesta con la herramienta respuesta.`;
 const HERRAMIENTA_R = { name: 'respuesta', description: 'La respuesta lista para mandar', input_schema: { type: 'object', required: ['texto'], properties: { texto: { type: 'string' } } } };
 
 export async function borradorConversacion(env, id, ahora, fetcher = fetch) {
@@ -481,9 +481,11 @@ export async function borradorConversacion(env, id, ahora, fetcher = fetch) {
     `Datos de Tito, nuestra fuente de verdad:\n${datos || '(Tito no contestó: no des precios, horarios ni platillos; di que el equipo confirma los detalles)'}`,
     `Ligas públicas que puedes usar:\n${LIGAS.map((l) => `- ${l.titulo}: ${l.url}`).join('\n')}`].join('\n\n');
   const r = await fetcher('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: env.AI_MODEL || 'claude-sonnet-5-5', max_tokens: 4000, system: SISTEMA_RESPUESTA, tools: [HERRAMIENTA_R], tool_choice: { type: 'tool', name: 'respuesta' }, messages: [{ role: 'user', content: texto }] }) });
-  if (!r.ok) throw new Error(`Claude ${r.status}`);
-  const j = await r.json(), t = String(((j.content || []).find((x) => x.type === 'tool_use') || {}).input?.texto || '').trim().slice(0, 6000);
+    // the same shape as the Reseñas call (this model takes no forced tool_choice: a forced tool returned 400)
+    body: JSON.stringify({ model: env.AI_MODEL || 'claude-sonnet-5-5', max_tokens: 8000, system: SISTEMA_RESPUESTA, thinking: { type: 'between_tools' }, tools: [HERRAMIENTA_R], messages: [{ role: 'user', content: texto }] }) });
+  if (!r.ok) throw new Error(`Claude ${r.status}: ${(await r.text()).slice(0, 120)}`);
+  const j = await r.json(), uso = (j.content || []).find((x) => x.type === 'tool_use');
+  const t = String(uso ? uso.input?.texto || '' : (j.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('')).trim().slice(0, 6000);
   if (!t) return null;
   await env.DB.prepare('UPDATE conversaciones SET borrador=?, borrador_en=? WHERE id=?').bind(t, ahora, id).run();
   return t;
