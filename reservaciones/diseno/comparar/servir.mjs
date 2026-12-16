@@ -1,13 +1,22 @@
-// Serves the shell on a free local port: its own files (../app) first, then the stylesheet (../unido) and the fonts
-// (../ref) from where they are generated and kept. Nothing is cached, so a rebuilt file is the one a page gets.
+// Serves the shell on a free local port. By default its working copy: its own files (../app) first, then the stylesheet
+// (../unido) and the fonts (../ref) from where they are generated and kept. With { publico: true } it serves what the
+// Worker serves, ../../public, the way its assets do (/antes answers antes.html). `api` stands in for the Worker:
+// a function from the request's URL to the answer of /api/*, to nothing for a 404, or to { __html } for a page answered
+// in its place with a 200 (what the Hub does when the session ended). Nothing is cached.
 import http from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
-export const DISENO = new URL('..', import.meta.url).pathname, REF = `${DISENO}ref/`;
-const RAICES = [`${DISENO}app/`, `${DISENO}unido/`, REF], TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.json': 'application/json' };
-export async function servir() {
-  const srv = http.createServer((q, r) => { const rel = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^[/\\]+/, '') || 'index.html';
-    for (const raiz of RAICES) { const f = join(raiz, rel); if (f.startsWith(raiz) && existsSync(f) && statSync(f).isFile()) { r.writeHead(200, { 'content-type': TIPOS[extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(readFileSync(f)); return; } }
+export const DISENO = new URL('..', import.meta.url).pathname, REF = `${DISENO}ref/`, PUBLICO = new URL('../../public/', import.meta.url).pathname;
+const RAICES = [`${DISENO}app/`, `${DISENO}unido/`, REF], TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+export async function servir({ publico = false, api = null } = {}) {
+  const raices = publico ? [PUBLICO] : RAICES;
+  const srv = http.createServer(async (q, r) => { const u = new URL(q.url, 'http://x');
+    if (api && u.pathname.startsWith('/api/')) { let a = null; try { a = await api(u); } catch { /* answered as a failure below */ }
+      if (a && a.__html) { r.writeHead(200, { 'content-type': TIPOS['.html'], 'cache-control': 'no-store' }); r.end(a.__html); return; }
+      r.writeHead(a ? 200 : 404, { 'content-type': TIPOS['.json'], 'cache-control': 'no-store' }); r.end(JSON.stringify(a || { error: 'nada' })); return; }
+    const rel = normalize(decodeURIComponent(u.pathname)).replace(/^[/\\]+/, '') || 'index.html';
+    for (const raiz of raices) for (const c of publico ? [rel, `${rel}.html`] : [rel]) { const f = join(raiz, c);
+      if (f.startsWith(raiz) && existsSync(f) && statSync(f).isFile()) { r.writeHead(200, { 'content-type': TIPOS[extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(readFileSync(f)); return; } }
     r.writeHead(404); r.end(); });
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
   return { base: `http://127.0.0.1:${srv.address().port}/`, cerrar: () => srv.close() };

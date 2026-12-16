@@ -42,6 +42,8 @@ export function adaptar(r, { fecha: pedida = r.hoy, ahora = Date.now(), seleccio
   if (!pedido) throw new Error(`La semana no trae el día ${pedida}`);
   const dia = conServicio(pedido) ? pedido : dias.find((x) => x.fecha > pedida && conServicio(x)) || [...dias].reverse().find((x) => x.fecha < pedida && conServicio(x)) || pedido;
   const fecha = dia.fecha, diaDeHoy = dias.find((d) => d.fecha === hoy), v = dia.vinieron;
+  // "Hoy no hay servicio. Abrimos mañana" is said on the day the page lands on when today has none: the next one with service
+  const abre = diaDeHoy && !conServicio(diaDeHoy) ? dias.find((x) => x.fecha > hoy && conServicio(x)) : null;
   const AHORA = hhmm(ahora), hora = Number(AHORA.slice(0, 2));
   const RESERVAS = (dia.reservas || []).map((x) => { const h = x.huesped, hi = x.historial, e = x.experiencia, nombre = h ? String(h.nombre || '').trim() : '';
     // today's wording for a booking whose guest has no name, or whose guest data has not arrived yet (nombreDe, public/app.js)
@@ -62,6 +64,6 @@ export function adaptar(r, { fecha: pedida = r.hoy, ahora = Date.now(), seleccio
     walk: d.fecha < hoy ? (d.vinieron ? d.vinieron.sinRest + d.vinieron.sinTours : (d.sinReservar && d.sinReservar.personas) || 0) : 0,
     normal: d.normal && d.normal.total, sinRes: d.fecha >= hoy && d.pronostico ? d.pronostico.sinReservar : undefined, muestras: d.fecha >= hoy && d.pronostico ? d.pronostico.muestras : undefined }));
   for (const d of SEMANA) if (d.walk === undefined) d.walk = 0;
-  return { DIA: fecha, HOY: hoy, CERRADO: !!diaDeHoy && !conServicio(diaDeHoy), VINIERON: v && fecha < hoy ? { total: v.total, conReserva: v.conReserva, sinRest: v.sinRest, sinTours: v.sinTours } : null, AHORA, RESERVAS, WALKINS, MESAS: r.mesas || mesasDelDia(RESERVAS, WALKINS), CLIMA, SEMANA, NORMAL: (dia.normal && dia.normal.medias) || [],
+  return { DIA: fecha, HOY: hoy, CERRADO: !!abre && abre.fecha === fecha, VINIERON: v && fecha < hoy ? { total: v.total, conReserva: v.conReserva, sinRest: v.sinRest, sinTours: v.sinTours } : null, AHORA, RESERVAS, WALKINS, MESAS: r.mesas || mesasDelDia(RESERVAS, WALKINS), CLIMA, SEMANA, NORMAL: (dia.normal && dia.normal.medias) || [],
     LEIDO: r.fresco && r.fresco.reservas ? Math.max(0, Math.round((ahora - r.fresco.reservas) / 60000)) : null, SELECCION: seleccion, ...(seleccionTel ? { SELECCION_TEL: seleccionTel } : {}) };
 }

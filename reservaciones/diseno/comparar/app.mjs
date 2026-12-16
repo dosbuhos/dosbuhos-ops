@@ -37,8 +37,11 @@ if (process.env.FIJOS) { const pw = await import('playwright').catch(() => impor
   for (const [k, v] of Object.entries(r)) { console.log(`${k}: ${v.length} textos siguen fijos`); console.log('  ' + v.map((t) => t.slice(0, 90)).join(' | ')); }
   process.exit(0); }
 const marcos = JSON.parse(readFileSync(`${REF}marcos.json`, 'utf8')), cuales = process.argv.slice(2).length ? process.argv.slice(2) : marcos.map((m) => m.marco); let bien = 0;
+// A frame of the day page on another day is not in the sample bundle: the app builds it from that made-up day's data
+// (kit/otros-marcos.mjs), the path a real day takes.
+const { OTROS } = await import('../kit/otros-marcos.mjs'), ruta = (a) => { const o = OTROS.find((x) => x.marco === a); return o ? `#/dia/${o.vista}/${o.archivo}` : `#/marco/${a}`; };
 for (const a of cuales) { const m = marcos.find((x) => x.marco === a); if (!m) { console.log(`NO ${a}: no existe en ref/marcos.json`); continue; }
-  const r = await comparar({ referencia: `${REF}${a}.html`, vivo: `${base}#/marco/${a}`, ancho: m.ancho, salida: process.env.DETALLE ? `${DISENO}app/dif-${a}.png` : undefined });
+  const r = await comparar({ referencia: `${REF}${a}.html`, vivo: `${base}${ruta(a)}`, ancho: m.ancho, salida: process.env.DETALLE ? `${DISENO}app/dif-${a}.png` : undefined });
   if (r.todo) { bien++; continue; }
   if (process.env.DETALLE) console.log(JSON.stringify({ textosSoloRef: r.textos.soloReferencia.slice(0, 6), textosSoloVivo: r.textos.soloVivo.slice(0, 6), porDesfase: r.cajas.porDesfase, primeras: r.cajas.primeras.slice(0, 5), cajasSoloRef: r.cajas.soloReferencia, cajasSoloVivo: r.cajas.soloVivo }).slice(0, 2200));
   console.log(`NO ${a} @${m.ancho}: textos ${r.pasa.textos ? 'ok' : 'x'} | cajas ${r.cajas.fuera}/${r.cajas.emparejadas} (ref ${r.cajas.referencia}, vivo ${r.cajas.vivo}) | pixeles ${(r.pixeles.parte * 100).toFixed(3)}% alto ${r.pixeles.altoReferencia}/${r.pixeles.altoVivo}`); }

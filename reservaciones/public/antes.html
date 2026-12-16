@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- Pulso before the redesign, served at /antes while the new app (index.html, n/) takes over screen by screen. The Reservas
+     day page is the new one; Semana, Meses, Ventas, Mensajes and Reseñas still open here. The brand and the Reservas tab lead back to the new page. -->
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2330" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#07161e" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex, nofollow">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pulso">
+<title>Pulso · Dos Búhos</title>
+<script>/* The app before the redesign, served at /antes: its relative paths (app.js, api/...) resolve from the folder above, where its files still are. Opened with a trailing slash they would not. */ if (location.pathname.endsWith('/antes/')) location.replace(location.pathname.slice(0, -1) + location.search + location.hash);</script>
+<link rel="icon" type="image/svg+xml" href="logo.svg?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="v2.css">
+</head>
+<body>
+<aside class="lado">
+  <a class="marca" href="./" title="Reservas en el diseño nuevo" style="color: inherit; text-decoration: none"><img class="logo" src="logo.svg" alt="" width="28" height="28"><span>Pulso</span></a>
+  <nav id="nav-lado" aria-label="Secciones"></nav>
+  <div class="yo" id="yo"></div>
+</aside>
+<div class="app">
+  <header class="arriba">
+    <a class="marca" href="./" title="Reservas en el diseño nuevo" style="color: inherit; text-decoration: none"><img class="logo" src="logo.svg" alt="" width="28" height="28"><h1 id="titulo">Pulso</h1></a>
+    <button class="ico nueva-arriba" id="nueva-arriba" type="button" aria-label="Nueva reservación" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ico" id="recargar" type="button" aria-label="Actualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.600-5.900"/><path d="M20 4.500v4.200h-4.200"/></svg></button>
+  </header>
+  <div class="cabeza-sub" id="subnav" hidden></div>
+  <div class="paso" id="paso" hidden>
+    <img class="logo logo-paso" src="logo.svg" alt="Pulso" width="28" height="28">
+    <button class="ico" id="antes" type="button" aria-label="Anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="donde" id="donde" aria-live="polite"></div>
+    <button class="ico" id="despues" type="button" aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="hoy" id="hoy" type="button" hidden>Hoy</button>
+    <button class="btn-nueva" id="nueva-paso" type="button" data-nueva="" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nueva reservación</button>
+    <button class="ico recargar-ancho" id="recargar2" type="button" aria-label="Actualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.600-5.900"/><path d="M20 4.500v4.200h-4.200"/></svg></button>
+  </div>
+  <main id="main" tabindex="-1"><p class="nota relleno">Cargando…</p></main>
+</div>
+<nav class="pestanas" id="pestanas" aria-label="Secciones" hidden></nav>
+<dialog class="hoja" id="hoja" aria-labelledby="hoja-nombre"></dialog>
+<div class="globo" id="globo" role="tooltip" hidden></div>
+<script src="offline.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

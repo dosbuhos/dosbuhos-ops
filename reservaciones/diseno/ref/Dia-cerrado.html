@@ -1,0 +1,402 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Día: hoy sin servicio, se abre el siguiente día (computadora)</title><style>
+@font-face { font-family: "Archivo"; src: url(fonts/archivo-latin-standard-normal.woff2) format("woff2-variations"); font-weight: 100 900; font-stretch: 62% 125%; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Archivo"; src: url(fonts/archivo-latin-ext-standard-normal.woff2) format("woff2-variations"); font-weight: 100 900; font-stretch: 62% 125%; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Bodoni Moda"; src: url(fonts/bodoni-moda-latin-standard-normal.woff2) format("woff2-variations"); font-weight: 400 900; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Bodoni Moda"; src: url(fonts/bodoni-moda-latin-ext-standard-normal.woff2) format("woff2-variations"); font-weight: 400 900; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+
+body { margin: 0; }
+.pg { font-family: Archivo, "Helvetica Neue", Arial, sans-serif; font-size: 15px; line-height: 1.45; color: #1c1a18; background: #f6f4ee; font-variation-settings: "wdth" 100; -webkit-font-smoothing: antialiased; }
+* { box-sizing: border-box; }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+table { border-collapse: separate; border-spacing: 0; }
+svg { flex: none; }
+.bodoni { font-family: "Bodoni Moda", "Bodoni 72", Didot, serif; font-weight: 500; letter-spacing: -0.012em; font-variation-settings: "opsz" 28; }
+.bodoni-t { font-variation-settings: "opsz" 16; font-weight: 600; letter-spacing: -0.005em; }
+.cif { font-stretch: 82%; font-variation-settings: "wdth" 82; font-weight: 700; letter-spacing: -0.01em; }
+.tab { font-variant-numeric: tabular-nums; }
+.fila { display: flex; align-items: center; }
+
+.top { background: #261f1a; color: #f1ecdf; }
+.top-in { max-width: 1440px; margin: 0 auto; padding: 0 40px; min-height: 58px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 36px; }
+.marca { display: flex; align-items: center; gap: 10px; }
+.marca-n { font-size: 25px; line-height: 1; color: #f1ecdf; }
+.nav { display: flex; flex-wrap: wrap; gap: 4px 28px; flex: 1 1 auto; }
+.nav-a { display: flex; align-items: center; gap: 7px; min-height: 58px; font-size: 15px; font-weight: 550; color: #b9b2a4; }
+.nav-on { color: #f1ecdf; box-shadow: inset 0 -2px 0 #f1ecdf; }
+.nav-n { font-size: 12px; font-weight: 700; background: #5f5d56; color: #f1ecdf; border-radius: 9px; padding: 1px 7px; }
+.top-d { display: flex; align-items: center; gap: 14px; }
+.top-nota { font-size: 13px; color: #b9b2a4; }
+.ib { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; border: 0; background: transparent; color: #f1ecdf; }
+.btn-papel { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px 0 11px; border-radius: 10px; border: 0; background: #f1ecdf; color: #1c1a18; font-size: 14.5px; font-weight: 650; }
+.yo { width: 34px; height: 34px; border-radius: 50%; background: #444340; color: #f1ecdf; display: grid; place-items: center; font-size: 14px; font-weight: 700; }
+
+.banda { background: #444340; color: #f1ecdf; }
+.banda-in { max-width: 1440px; margin: 0 auto; padding: 22px 40px 28px; display: flex; flex-direction: column; gap: 22px; }
+.titulo { display: flex; align-items: center; gap: 12px; }
+.titulo-t { font-size: 44px; line-height: 1.04; color: #f1ecdf; }
+.titulo-b { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 1px solid #5f5d56; background: transparent; color: #f1ecdf; display: grid; place-items: center; }
+.cuerpo { max-width: 1440px; margin: 0 auto; padding: 36px 40px 72px; display: flex; flex-direction: column; gap: 52px; }
+.h2 { font-size: 28px; line-height: 1.12; color: #1c1a18; }
+.h3 { font-size: 23px; line-height: 1.15; color: #1c1a18; }
+.sub { font-size: 14.5px; color: #655f56; }
+.b { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid #d2ccbe; background: #fdfcf9; font-size: 14px; font-weight: 650; color: #1c1a18; white-space: nowrap; }
+.b-i { width: 36px; padding: 0; justify-content: center; }
+.b-p { background: #1c1a18; border-color: #1c1a18; color: #fdfcf9; }
+.b-s { height: 32px; font-size: 13.5px; padding: 0 11px; }
+.b-i2 { width: 32px; padding: 0; justify-content: center; }
+.ley { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: #c9c4b7; }
+.ley-i { display: flex; align-items: center; gap: 6px; }
+.sw { flex: none; width: 10px; height: 10px; border-radius: 3px; display: block; }
+.sube { color: #2f6b3f; } .baja { color: #a8321f; }
+.delta { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; white-space: nowrap; }
+
+.m-acd { border-bottom: 1px solid #e4e0d5; }
+.m-acd-u { border-bottom: 0; }
+.m-acd-b { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 14px 0; border: 0; background: transparent; color: #1c1a18; text-align: left; }
+.m-acd-x { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.m-acd-t { font-size: 22px; line-height: 1.15; }
+.m-acd-s { font-size: 15px; color: #47433c; }
+.m-acd-i { flex: none; display: grid; place-items: center; width: 24px; height: 28px; }
+.m-acd-c { display: flex; flex-direction: column; gap: 12px; padding: 0 0 20px; }
+.m-top { background: #261f1a; color: #f1ecdf; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 16px; min-height: 52px; }
+.m-marca-n { font-size: 22px; line-height: 1; color: #f1ecdf; }
+.m-ib { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: #f1ecdf; border-radius: 12px; }
+.m-pie { display: flex; background: #fdfcf9; border-top: 1px solid #d2ccbe; padding: 4px 6px 8px; }
+.m-tab { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 600; color: #655f56; position: relative; }
+.m-tab-on { color: #1c1a18; font-weight: 700; }
+.m-tab-n { position: absolute; top: 4px; left: 50%; margin-left: 6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #1c1a18; color: #fdfcf9; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+
+.b1 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 18px 40px; }
+.clima { display: flex; align-items: center; gap: 8px; font-size: 14.5px; color: #c9c4b7; margin-bottom: 4px; }
+.dias { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; max-width: 100%; }
+.dias-f { width: 34px; border: 0; background: transparent; color: #c9c4b7; display: grid; place-items: center; border-radius: 10px; }
+.dia { width: 78px; padding: 8px 11px 9px; border-radius: 11px; border: 1px solid #5f5d56; background: transparent; color: #f1ecdf; text-align: left; display: flex; flex-direction: column; gap: 2px; }
+.dia-on { background: #f1ecdf; border-color: #f1ecdf; color: #1c1a18; }
+.dia-d { font-size: 13px; color: #c9c4b7; white-space: nowrap; }
+.dia-on .dia-d { color: #47433c; font-weight: 650; }
+.dia-n { font-size: 23px; line-height: 1.05; }
+.dia-b { height: 3px; border-radius: 2px; background: #5f5d56; margin-top: 4px; }
+.dia-on .dia-b { background: #d2ccbe; }
+.dia-bi { display: block; height: 3px; border-radius: 2px; background: #f1ecdf; }
+.dia-on .dia-bi { background: #1c1a18; }
+
+.b2 { display: flex; flex-wrap: wrap; align-items: stretch; gap: 24px 64px; }
+.izq { flex: 1 1 400px; max-width: 470px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+.heroe { display: flex; align-items: flex-end; gap: 18px; }
+.heroe-n { font-size: 98px; line-height: .8; color: #f1ecdf; font-weight: 750; letter-spacing: -0.02em; }
+.heroe-t { font-size: 18px; font-weight: 650; line-height: 1.25; }
+.heroe-s { font-size: 14.5px; color: #c9c4b7; margin-top: 3px; }
+.marcha { display: flex; flex-wrap: wrap; }
+.marcha-f { flex: 1 1 50%; min-width: 180px; display: flex; flex-direction: column; gap: 1px; padding: 8px 14px 8px 0; border-top: 1px solid #5f5d56; }
+.marcha-e { font-size: 13.5px; color: #c9c4b7; }
+.marcha-v { font-size: 24px; line-height: 1.1; color: #f1ecdf; white-space: nowrap; }
+.marcha-u { font-size: 14px; font-weight: 500; color: #c9c4b7; font-stretch: 100%; font-variation-settings: "wdth" 100; letter-spacing: 0; }
+.pulso { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pulso-c { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 20px; }
+.pulso-t { font-size: 15px; font-weight: 650; }
+
+.dos { display: flex; flex-wrap: wrap; gap: 44px 52px; align-items: flex-start; }
+.libro { flex: 999 1 640px; min-width: 0; }
+.rail { flex: 1 1 340px; max-width: 400px; display: flex; flex-direction: column; gap: 40px; }
+.libro-c { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 28px; border-bottom: 1px solid #d2ccbe; }
+.libro-t { padding-bottom: 10px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.tab-a { display: flex; align-items: baseline; gap: 6px; padding: 9px 0 11px; font-size: 14.5px; font-weight: 550; color: #655f56; }
+.tab-on { color: #1c1a18; box-shadow: inset 0 -2px 0 #1c1a18; }
+.tab-n { font-size: 13px; font-weight: 650; }
+.tipos { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 0 8px; }
+.tipo { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 10px; border-radius: 17px; border: 1px solid #d2ccbe; background: transparent; color: #1c1a18; font-size: 14px; white-space: nowrap; }
+.tipo-n { font-weight: 650; }
+.tipo-v { color: #655f56; }
+.caja { overflow-x: auto; }
+.lista { min-width: 800px; }
+.l-cab, .l-f { display: flex; align-items: flex-start; }
+.l-cab { border-bottom: 1px solid #e4e0d5; font-size: 13px; font-weight: 550; color: #655f56; }
+.l-f { border-bottom: 1px solid #e4e0d5; }
+.l-u { border-bottom: 0; }
+.l-c { flex: none; min-width: 0; padding: 12px 10px 12px 0; }
+.l-cab .l-c { padding: 9px 10px 8px 0; }
+.c0 { width: 7%; } .c1 { width: 5%; } .c2 { width: 18%; } .c3 { width: 8%; } .c4 { width: 12%; } .c5 { width: 21%; } .c6 { width: 14%; } .c7 { width: 15%; padding-right: 0; }
+.c-h { font-size: 20px; line-height: 1.15; color: #1c1a18; }
+.c-p { font-size: 20px; line-height: 1.15; }
+.c-pg { display: inline-block; padding: 0 7px 1px; margin-left: -7px; border-radius: 7px; background: #1c1a18; color: #fdfcf9; }
+.c-n { font-size: 16px; font-weight: 650; line-height: 1.3; }
+.c-s { font-size: 13.5px; color: #655f56; margin-top: 1px; }
+.c-m { font-size: 15px; font-weight: 600; line-height: 1.4; }
+.c-t { display: flex; align-items: center; gap: 7px; font-size: 14.5px; line-height: 1.45; }
+.c-o { display: flex; gap: 7px; font-size: 14.5px; color: #47433c; }
+.c-oi { flex: none; color: #655f56; padding-top: 2px; }
+.c-e { display: flex; align-items: center; gap: 5px; font-size: 14.5px; font-weight: 650; white-space: nowrap; line-height: 1.45; }
+.c-a { display: flex; justify-content: flex-end; gap: 6px; }
+.e-ok { color: #2f6b3f; } .e-mal { color: #a8321f; } .e-mesa { color: #006d78; } .e-gris { color: #655f56; }
+.hecha .c-h, .hecha .c-p, .hecha .c-n, .hecha .c-m { color: #655f56; }
+.ahora { display: flex; align-items: center; gap: 9px; padding: 7px 0 6px; font-size: 13.5px; font-weight: 650; color: #1c1a18; }
+.ahora-l { flex: 1; height: 0; border-top: 1.5px solid #d9900f; }
+.grupo { display: flex; align-items: baseline; gap: 10px; padding: 26px 0 8px; border-bottom: 1px solid #d2ccbe; font-size: 15px; font-weight: 700; color: #1c1a18; }
+.grupo-n { font-size: 14px; font-weight: 400; color: #655f56; }
+.pie-l { display: flex; flex-direction: column; gap: 8px; margin-top: 22px; padding-top: 14px; border-top: 1px solid #d2ccbe; font-size: 14.5px; color: #47433c; }
+.pie-f { display: flex; gap: 8px; }
+
+.pr-c { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid #d2ccbe; }
+.pr-i { padding: 13px 0 15px; border-bottom: 1px solid #e4e0d5; display: flex; flex-direction: column; gap: 7px; }
+.pr-u { border-bottom: 0; padding-bottom: 0; }
+.pr-a { display: flex; justify-content: space-between; align-items: center; }
+.pr-w { font-size: 13.5px; font-weight: 700; color: #8a5a00; }
+.pr-x { width: 28px; height: 28px; margin: -4px -6px -4px 0; border: 0; background: transparent; color: #655f56; display: grid; place-items: center; border-radius: 8px; }
+.pr-t { font-size: 15px; color: #1c1a18; }
+.pr-b { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.br-i { padding: 12px 0; border-bottom: 1px solid #e4e0d5; }
+.br-u { border-bottom: 0; padding-bottom: 0; }
+.br-e { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 650; color: #655f56; margin-bottom: 2px; }
+.br-t { font-size: 15px; color: #1c1a18; }
+
+.ms { border-top: 1px solid #d2ccbe; padding-top: 34px; display: flex; flex-direction: column; gap: 12px; }
+.ms-c { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; }
+.ms-p { font-size: 15px; color: #47433c; margin-top: -4px; }
+.ade { display: flex; flex-wrap: wrap; gap: 40px 56px; border-top: 1px solid #d2ccbe; padding-top: 34px; }
+.ade-b { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.ade-p { font-size: 15px; color: #47433c; }
+.sem { display: flex; align-items: flex-end; gap: 10px; height: 152px; padding-top: 22px; }
+.sem-c { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; position: relative; }
+.sem-g { position: absolute; bottom: 0; left: 50%; width: 40px; margin-left: -20px; background: #e4e0d5; border-radius: 4px 4px 0 0; }
+.sem-v { position: relative; font-size: 13px; font-weight: 650; margin-bottom: 4px; }
+.sem-w { position: relative; width: 20px; border-radius: 3px 3px 0 0; background: #7db6bc; margin-bottom: 2px; }
+.sem-x { position: relative; width: 20px; border: 1.5px solid #0b6a75; border-bottom: 0; border-radius: 3px 3px 0 0; margin-bottom: 2px; }
+.sem-r { position: relative; width: 20px; background: #0b6a75; }
+.sem-e { display: flex; gap: 10px; border-top: 1px solid #d2ccbe; padding-top: 6px; }
+.sem-d { flex: 1; text-align: center; font-size: 13px; color: #655f56; }
+.sem-hoy { color: #1c1a18; font-weight: 700; }
+.mes { display: flex; flex-direction: column; gap: 6px; }
+.mes-c { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
+.mes-n { font-weight: 650; }
+.mes-v { color: #47433c; }
+.mes-b { height: 8px; border-radius: 4px; background: #efece3; position: relative; }
+.mes-bi { display: block; height: 8px; border-radius: 4px; background: #0b6a75; }
+.mes-m { position: absolute; top: -4px; width: 0; height: 16px; border-left: 2px solid #1c1a18; }
+.mes-s { font-size: 13.5px; color: #655f56; }
+.pg .enl { font-size: 14.5px; font-weight: 650; color: #006d78; text-decoration: underline; text-underline-offset: 3px; }
+.ant { display: flex; gap: 2px; height: 28px; }
+.ant-s { display: flex; align-items: center; padding-left: 7px; border-radius: 4px; font-size: 12.5px; font-weight: 700; color: #1c1a18; }
+.ant-l { display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: #47433c; }
+.ant-f { display: flex; align-items: center; gap: 8px; }
+.ant-p { margin-left: auto; font-weight: 650; color: #1c1a18; }
+
+.hb-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; border-bottom: 1px solid #5f5d56; margin-top: -10px; }
+.hb-vistas { display: flex; flex-wrap: wrap; gap: 4px 28px; }
+.hb-v { display: inline-flex; align-items: center; min-height: 46px; font-size: 15px; font-weight: 600; color: #c9c4b7; }
+.hb-v-on { color: #f1ecdf; box-shadow: inset 0 -2px 0 #f1ecdf; }
+.hb-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 6px 0; }
+.hb-b { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px; border: 1px solid #5f5d56; border-radius: 9px; color: #f1ecdf; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.hb-fil { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.hb-seg { display: inline-flex; flex: none; padding: 3px; border-radius: 10px; background: #efece3; }
+.hb-seg-b { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #47433c; font-size: 14px; font-weight: 600; }
+.hb-seg-on { background: #fdfcf9; color: #1c1a18; box-shadow: 0 0 0 1px #d2ccbe; }
+.hb-f { padding-left: 10px; }
+.hb-sel { background: #efece3; box-shadow: inset 3px 0 0 #006d78; }
+.k0 { width: 8%; } .k1 { width: 6%; } .k2 { width: 21%; } .k3 { width: 9%; } .k4 { width: 14%; } .k5 { width: 24%; } .k6 { width: 15%; } .k7 { width: 3%; padding-right: 0; }
+.hb-tit { flex: none; white-space: nowrap; }
+.hb-segd { display: inline-flex; flex: none; padding: 3px; border-radius: 10px; background: #515049; }
+.hb-segd-b { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #c9c4b7; font-size: 14px; font-weight: 600; }
+.hb-segd-on { background: #f1ecdf; color: #1c1a18; }
+.hb-ir { display: flex; justify-content: flex-end; color: #d2ccbe; padding-top: 2px; }
+.hb-ir-on { color: #006d78; }
+.hb-panel { flex: 1 1 360px; max-width: 420px; min-width: 0; border: 1px solid #d2ccbe; border-radius: 12px; padding: 4px 20px 22px; }
+.hb-pt { display: flex; flex-wrap: wrap; gap: 4px 24px; border-bottom: 1px solid #e4e0d5; margin-bottom: 16px; }
+.hb-paso { display: inline-flex; gap: 6px; margin-left: 12px; }
+.hb-hoy { height: 36px; padding: 0 14px; border: 1px solid #5f5d56; border-radius: 9px; background: transparent; color: #f1ecdf; font-size: 14px; font-weight: 600; }
+.hb-h2 { flex: 1 1 380px; max-width: 580px; }
+.hb-n { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: #a8321f; color: #fdfcf9; font-size: 12.5px; font-weight: 700; text-align: center; }
+.hb-nota { max-width: 1440px; margin: 0 auto; padding: 0 40px 44px; font-size: 13px; color: #655f56; }
+
+.es-tira { display: flex; align-items: flex-start; gap: 10px; padding: 10px 16px 11px; background: #efece3; border-bottom: 1px solid #dcd6c8; color: #1c1a18; font-size: 13.5px; line-height: 1.4; }
+.es-tira-i { flex: none; display: inline-flex; padding-top: 1px; color: #855600; }
+.es-tira b { font-weight: 650; }
+.es-msj { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 26px 16px 32px; }
+.es-msj-i { display: inline-flex; margin-bottom: 4px; color: #655f56; }
+.es-msj-mal { color: #a3301e; }
+.es-msj-t { font-size: 18px; font-weight: 650; line-height: 1.3; color: #1c1a18; }
+.es-msj-p { font-size: 15px; line-height: 1.45; color: #47433c; max-width: 34em; }
+.es-msj-b { margin-top: 10px; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #c9c2b2; background: transparent; color: #1c1a18; font-size: 15px; font-weight: 650; }
+.es-esq { display: block; flex: none; border-radius: 5px; background: #dcd6c8; }
+.es-esq-o { background: #5f5d56; }
+.es-cd { padding: 15px 16px 16px; border-bottom: 1px solid #dcd6c8; display: flex; flex-direction: column; gap: 11px; }
+.es-cd-1 { display: flex; align-items: center; justify-content: space-between; }
+.es-h2 { padding: 20px 16px 6px; font-size: 24px; line-height: 1.15; }
+
+.e-av { color: #8a5a00; }
+.dz-nada { display: flex; align-items: flex-start; gap: 9px; padding: 4px 0 2px; font-size: 15px; line-height: 1.45; color: #47433c; }
+.dz-nada-i { flex: none; display: inline-flex; padding-top: 2px; color: #2f6b3f; }
+
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0!important}
+.t th:last-child,.t td:last-child{padding-right:0!important}</style></head><body><div class="pg">
+<header class="top"><div class="top-in">
+  <div class="marca"><svg viewBox="0 0 64 40" width="35" height="22" fill="none" aria-hidden="true"><path d="M3 22h14l5-9 8 21 8-30 6 18h17" stroke="#f1ecdf" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="marca-n bodoni">Pulso</span></div>
+  <nav class="nav" aria-label="Secciones"><a class="nav-a nav-on" href="#reservas" aria-current="page">Reservas</a><a class="nav-a" href="#ventas">Ventas</a><a class="nav-a" href="#mensajes">Mensajes<span class="nav-n">3</span></a><a class="nav-a" href="#resenas">Reseñas</a></nav>
+  <div class="top-d"><span class="top-nota">OpenTable, leído hace 4 min</span><button class="ib" type="button" aria-label="Actualizar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 5.700M20 4v7h-7"/></svg></button><button class="btn-papel" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nueva reservación</button><span class="yo" role="img" aria-label="Eric">E</span></div>
+</div></header>
+
+<section class="banda"><div class="banda-in">
+  <div class="hb-nav">
+    <nav class="hb-vistas" aria-label="Vistas"><a class="hb-v hb-v-on" href="#Día" aria-current="page">Día</a><a class="hb-v" href="#Semana">Semana</a><a class="hb-v" href="#Meses">Meses</a></nav>
+    <div class="hb-acc"><div class="hb-segd" role="group" aria-label="Cómo ver el día"><button class="hb-segd-b hb-segd-on" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.500 6.500H20M8.500 12H20M8.500 17.500H20M4.500 6.500h.01M4.500 12h.01M4.500 17.500h.01"/></svg>Lista</button><button class="hb-segd-b" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="11" height="4" rx="1.200"/><rect x="9" y="10.500" width="11.500" height="4" rx="1.200"/><rect x="5.500" y="16" width="8" height="4" rx="1.200"/></svg>Mesas</button></div><a class="hb-b" href="#resumen"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.500h7l4 4V19a1.500 1.500 0 0 1-1.500 1.500h-9.500A1.500 1.500 0 0 1 5.500 19V5A1.500 1.500 0 0 1 7 3.500z"/><path d="M14 3.500V8h4M9 12.500h6M9 16h4"/></svg>Resumen de servicio</a></div>
+  </div>
+  <div class="b1">
+    <div>
+      <div class="clima"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.500" width="16" height="14.500" rx="2"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/></svg><span>Hoy no hay servicio. Abrimos mañana, miércoles.</span></div>
+      <div class="clima"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg><span>Pronóstico: 22° y despejado.</span></div>
+      <div class="titulo"><h1 class="titulo-t bodoni">Miércoles 16 de diciembre</h1><button class="titulo-b" type="button" aria-label="Elegir otra fecha"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    </div>
+    <div class="dias" role="group" aria-label="Días de esta semana">
+      <button class="dias-f" type="button" aria-label="Semana anterior"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 6l-6 6 6 6"/></svg></button>
+      <button class="dia dia-on" type="button" aria-pressed="true"><span class="dia-d">mié 16</span><span class="dia-n cif tab">21</span><span class="dia-b"><span class="dia-bi" style="width: 55%"></span></span></button>
+      <button class="dia" type="button"><span class="dia-d">jue 17</span><span class="dia-n cif tab">6</span><span class="dia-b"><span class="dia-bi" style="width: 16%"></span></span></button>
+      <button class="dia" type="button"><span class="dia-d">vie 18</span><span class="dia-n cif tab">9</span><span class="dia-b"><span class="dia-bi" style="width: 24%"></span></span></button>
+      <button class="dia" type="button"><span class="dia-d">sáb 19</span><span class="dia-n cif tab">38</span><span class="dia-b"><span class="dia-bi" style="width: 100%"></span></span></button>
+      <button class="dia" type="button"><span class="dia-d">dom 20</span><span class="dia-n cif tab">7</span><span class="dia-b"><span class="dia-bi" style="width: 18%"></span></span></button>
+      <button class="dias-f" type="button" aria-label="Semana siguiente"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 6l6 6-6 6"/></svg></button>
+    </div>
+  </div>
+  <div class="b2">
+    <div class="izq">
+      <div class="heroe">
+        <div class="heroe-n cif">40</div>
+        <div><div class="heroe-t">personas esperadas el miércoles</div><p class="heroe-s">21 con reservación en 7 mesas y unas 19 sin reservación, el promedio de los últimos 6 miércoles.</p></div>
+      </div>
+      <div class="marcha">
+        <div class="marcha-f"><span class="marcha-e">Sin confirmar</span><span class="marcha-v cif tab">5 <span class="marcha-u">de 7 reservaciones</span></span></div>
+        <div class="marcha-f"><span class="marcha-e">Primera llegada</span><span class="marcha-v cif tab">12:00 <span class="marcha-u">2 personas</span></span></div>
+        <div class="marcha-f"><span class="marcha-e">Hora fuerte</span><span class="marcha-v cif tab">13:00 <span class="marcha-u">8 personas</span></span></div>
+        <div class="marcha-f"><span class="marcha-e">Mesas de 6 o más</span><span class="marcha-v cif tab">1 <span class="marcha-u">de 6 personas, a las 13:00</span></span></div>
+      </div>
+    </div>
+    <div class="pulso">
+      <div class="pulso-c"><span class="pulso-t">Reservaciones cada media hora</span>
+        <div class="ley"><span class="ley-i"><span class="sw" style="border: 1.5px solid #f1ecdf"></span>Reservó</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.14)"></span>Un miércoles normal</span></div>
+      </div>
+      <svg viewBox="0 0 760 186" width="100%" role="img" aria-label="Personas que llegan cada media hora, de 10:00 a 19:00" style="display:block"><line x1="8" y1="164.5" x2="752" y2="164.5" stroke="#5f5d56" stroke-width="1"/><path d="M8 164L8 164H49.3L49.3 144.9H90.7L90.7 144.9H132L132 125.7H173.3L173.3 106.6H214.7L214.7 106.6H256L256 87.5H297.3L297.3 87.5H338.7L338.7 87.5H380L380 106.6H421.3L421.3 106.6H462.7L462.7 125.7H504L504 125.7H545.3L545.3 144.9H586.7L586.7 144.9H628L628 164H669.3L669.3 164H710.7L710.7 164H752L752 164z" fill="rgba(241,236,223,.09)"/><path d="M185.8 164V128.7a3 3 0 0 1 3-3h10.5a3 3 0 0 1 3 3V164z" fill="none" stroke="#f1ecdf" stroke-width="1.5"/><path d="M227.1 164V90.5a3 3 0 0 1 3-3h10.5a3 3 0 0 1 3 3V164z" fill="none" stroke="#f1ecdf" stroke-width="1.5"/><path d="M268.4 164V52.2a3 3 0 0 1 3-3h10.5a3 3 0 0 1 3 3V164z" fill="none" stroke="#f1ecdf" stroke-width="1.5"/><path d="M309.8 164V128.7a3 3 0 0 1 3-3h10.5a3 3 0 0 1 3 3V164z" fill="none" stroke="#f1ecdf" stroke-width="1.5"/><path d="M351.1 164V109.6a3 3 0 0 1 3-3h10.5a3 3 0 0 1 3 3V164z" fill="none" stroke="#f1ecdf" stroke-width="1.5"/><path d="M433.8 164V128.7a3 3 0 0 1 3-3h10.5a3 3 0 0 1 3 3V164z" fill="none" stroke="#f1ecdf" stroke-width="1.5"/><path d="M516.4 164V128.7a3 3 0 0 1 3-3h10.5a3 3 0 0 1 3 3V164z" fill="none" stroke="#f1ecdf" stroke-width="1.5"/><text x="8" y="181" font-size="12" fill="#c9c4b7" text-anchor="start">10:00</text><text x="90.7" y="181" font-size="12" fill="#c9c4b7" text-anchor="middle">11:00</text><text x="173.3" y="181" font-size="12" fill="#c9c4b7" text-anchor="middle">12:00</text><text x="256" y="181" font-size="12" fill="#c9c4b7" text-anchor="middle">13:00</text><text x="338.7" y="181" font-size="12" fill="#c9c4b7" text-anchor="middle">14:00</text><text x="421.3" y="181" font-size="12" fill="#c9c4b7" text-anchor="middle">15:00</text><text x="504" y="181" font-size="12" fill="#c9c4b7" text-anchor="middle">16:00</text><text x="586.7" y="181" font-size="12" fill="#c9c4b7" text-anchor="middle">17:00</text><text x="669.3" y="181" font-size="12" fill="#c9c4b7" text-anchor="middle">18:00</text><text x="752" y="181" font-size="12" fill="#c9c4b7" text-anchor="end">19:00</text></svg>
+    </div>
+  </div>
+</div></section>
+
+<main class="cuerpo" style="padding-bottom: 48px">
+<div class="dos" style="gap: 32px 36px">
+  <section class="libro" aria-label="Reservaciones del miércoles">
+    <div class="libro-c">
+      <h2 class="h2 bodoni bodoni-t libro-t hb-tit">Reservaciones del miércoles</h2>
+      <nav class="tabs" aria-label="Estado"><a class="tab-a tab-on" href="#todas">Todas<span class="tab-n">7</span></a><a class="tab-a" href="#sin-confirmar">Sin confirmar<span class="tab-n">5</span></a><a class="tab-a" href="#confirmadas">Confirmadas<span class="tab-n">2</span></a><a class="tab-a" href="#canceladas">Canceladas<span class="tab-n">1</span></a></nav>
+    </div>
+      <div class="tipos" role="group" aria-label="Filtrar por a qué vienen">
+      <button class="tipo" type="button"><span class="sw" style="background: #008c99"></span><span class="tipo-n">Restaurante</span><span class="tipo-v tab">16 en 5 mesas</span></button>
+      <button class="tipo" type="button"><span class="sw" style="background: #7d5a9c"></span><span class="tipo-n">Visita guiada</span><span class="tipo-v tab">2 en 1 grupo</span></button>
+      <button class="tipo" type="button"><span class="sw" style="background: #bd8312"></span><span class="tipo-n">Degustación</span><span class="tipo-v tab">0</span></button>
+      <button class="tipo" type="button"><span class="sw" style="background: #b8583c"></span><span class="tipo-n">Picnic</span><span class="tipo-v tab">3 en 1 grupo</span></button>
+      </div>
+    <div class="caja"><div class="lista" role="list">
+      <div class="l-cab hb-f" aria-hidden="true"><div class="l-c k0">Hora</div><div class="l-c k1">Pers.</div><div class="l-c k2">Huésped</div><div class="l-c k3">Mesa</div><div class="l-c k4">Viene a</div><div class="l-c k5">Para tener en cuenta</div><div class="l-c k6">Estado</div><div class="l-c k7"></div></div>
+<div class="l-f hb-f" role="listitem">
+<div class="l-c k0"><div class="c-h cif tab">12:00</div></div>
+<div class="l-c k1"><div class="c-p cif tab"><span>2</span></div></div>
+<div class="l-c k2"><div class="c-n">Hannah Whitlock</div><div class="c-s">Primera visita</div></div>
+<div class="l-c k3"><div class="c-m tab">REC1</div></div>
+<div class="l-c k4"><div class="c-t"><span class="sw" style="background: #7d5a9c"></span>Visita guiada</div><div class="c-s">Ya pagó en línea</div></div>
+<div class="l-c k5"></div>
+<div class="l-c k6"><div class="c-e e-ok"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Confirmada</div></div>
+<div class="l-c k7"><div class="hb-ir"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 6l6 6-6 6"/></svg></div></div>
+</div>
+<div class="l-f hb-f hb-sel" role="listitem" aria-current="true">
+<div class="l-c k0"><div class="c-h cif tab">12:30</div></div>
+<div class="l-c k1"><div class="c-p cif tab"><span>4</span></div></div>
+<div class="l-c k2"><div class="c-n">Mariana Cordero</div><div class="c-s">3ª visita</div></div>
+<div class="l-c k3"><div class="c-m tab">M3</div></div>
+<div class="l-c k4"><div class="c-t"><span class="sw" style="background: #008c99"></span>Restaurante</div></div>
+<div class="l-c k5"><div class="c-o"><span class="c-oi"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M5 20v-6.500a1.500 1.500 0 0 1 1.500-1.500h11a1.500 1.500 0 0 1 1.500 1.500V20M5 16c1.200 1 2.300 1 3.500 0s2.300-1 3.500 0 2.300 1 3.500 0 2.300-1 3.500 0M12 12V8.500M12 5.500v.2"/></svg></span><span>Cumpleaños. Cumple 40, traen su pastel.</span></div></div>
+<div class="l-c k6"><div class="c-e e-mal"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg>Sin confirmar</div></div>
+<div class="l-c k7"><div class="hb-ir hb-ir-on"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 6l6 6-6 6"/></svg></div></div>
+</div>
+<div class="l-f hb-f" role="listitem">
+<div class="l-c k0"><div class="c-h cif tab">13:00</div></div>
+<div class="l-c k1"><div class="c-p cif tab"><span class="c-pg">6</span></div></div>
+<div class="l-c k2"><div class="c-n">Fernando Aguirre</div><div class="c-s">Primera visita, por teléfono</div></div>
+<div class="l-c k3"><div class="c-m tab">M5+M6</div></div>
+<div class="l-c k4"><div class="c-t"><span class="sw" style="background: #008c99"></span>Restaurante</div></div>
+<div class="l-c k5"><div class="c-o"><span class="c-oi"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.500" r="3"/><circle cx="16.500" cy="9.500" r="2.300"/><path d="M3.500 19a5.500 5.500 0 0 1 11 0M14.500 14.300A4.500 4.500 0 0 1 20.500 18.500"/></svg></span><span>Comida de trabajo, piden una sola cuenta.</span></div></div>
+<div class="l-c k6"><div class="c-e e-ok"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Confirmada</div></div>
+<div class="l-c k7"><div class="hb-ir"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 6l6 6-6 6"/></svg></div></div>
+</div>
+<div class="l-f hb-f" role="listitem">
+<div class="l-c k0"><div class="c-h cif tab">13:30</div></div>
+<div class="l-c k1"><div class="c-p cif tab"><span>2</span></div></div>
+<div class="l-c k2"><div class="c-n">Lorenzo Paz</div><div class="c-s">Primera visita</div></div>
+<div class="l-c k3"><div class="c-m tab">ARC2</div></div>
+<div class="l-c k4"><div class="c-t"><span class="sw" style="background: #008c99"></span>Restaurante</div></div>
+<div class="l-c k5"></div>
+<div class="l-c k6"><div class="c-e e-mal"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg>Sin confirmar</div></div>
+<div class="l-c k7"><div class="hb-ir"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 6l6 6-6 6"/></svg></div></div>
+</div>
+<div class="l-f hb-f" role="listitem">
+<div class="l-c k0"><div class="c-h cif tab">14:00</div></div>
+<div class="l-c k1"><div class="c-p cif tab"><span>3</span></div></div>
+<div class="l-c k2"><div class="c-n">Claire Dubois</div><div class="c-s">Primera visita</div></div>
+<div class="l-c k3"><div class="c-m tab">PIC1</div></div>
+<div class="l-c k4"><div class="c-t"><span class="sw" style="background: #b8583c"></span>Picnic</div><div class="c-s">Ya pagó en línea</div></div>
+<div class="l-c k5"><div class="c-o"><span class="c-oi"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.500l8.500 15h-17z"/><path d="M12 10v4M12 16.800v.2"/></svg></span><span>“Somos vegetarianos”</span></div></div>
+<div class="l-c k6"><div class="c-e e-mal"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg>Sin confirmar</div></div>
+<div class="l-c k7"><div class="hb-ir"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 6l6 6-6 6"/></svg></div></div>
+</div>
+<div class="l-f hb-f" role="listitem">
+<div class="l-c k0"><div class="c-h cif tab">15:00</div></div>
+<div class="l-c k1"><div class="c-p cif tab"><span>2</span></div></div>
+<div class="l-c k2"><div class="c-n">Renata Solís</div><div class="c-s">Primera visita</div></div>
+<div class="l-c k3"><div class="c-m tab">ARC3</div></div>
+<div class="l-c k4"><div class="c-t"><span class="sw" style="background: #008c99"></span>Restaurante</div></div>
+<div class="l-c k5"><div class="c-o"><span class="c-oi"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19.500s-7-4.300-7-9.300A3.900 3.900 0 0 1 12 8a3.900 3.900 0 0 1 7 2.200c0 5-7 9.300-7 9.300z"/></svg></span><span>Aniversario</span></div></div>
+<div class="l-c k6"><div class="c-e e-mal"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg>Sin confirmar</div></div>
+<div class="l-c k7"><div class="hb-ir"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 6l6 6-6 6"/></svg></div></div>
+</div>
+<div class="l-f hb-f l-u" role="listitem">
+<div class="l-c k0"><div class="c-h cif tab">16:00</div></div>
+<div class="l-c k1"><div class="c-p cif tab"><span>2</span></div></div>
+<div class="l-c k2"><div class="c-n">Iván Castañeda</div><div class="c-s">Primera visita</div></div>
+<div class="l-c k3"><div class="c-m tab">M4</div></div>
+<div class="l-c k4"><div class="c-t"><span class="sw" style="background: #008c99"></span>Restaurante</div></div>
+<div class="l-c k5"></div>
+<div class="l-c k6"><div class="c-e e-mal"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg>Sin confirmar</div></div>
+<div class="l-c k7"><div class="hb-ir"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 6l6 6-6 6"/></svg></div></div>
+</div>
+    </div></div>
+    <div class="pie-l">
+      <div class="pie-f"><span class="c-oi"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/></svg></span><span>Una cancelada: 13:00 para 4, en la M1.</span></div>
+    </div>
+  </section>
+
+  <aside class="hb-panel" aria-label="Reservación de Mariana Cordero">
+    <nav class="hb-pt" aria-label="Qué muestra el panel"><a class="tab-a tab-on" href="#reservacion" aria-current="true">Reservación</a><a class="tab-a" href="#porresolver">Por resolver<span class="hb-n tab">5</span></a></nav>
+    <div><div style="display: flex; flex-direction: column; gap: 16px; overflow-wrap: break-word;">
+  <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;"><span style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;"><span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 20px; line-height: 1.2;">12:30</span><span style="font-size: 13px; line-height: 1.4; color: #69635a;">miércoles 16 de diciembre</span></span><span style="display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 6px; border-radius: 6px; font-size: 13px; font-weight: 650; white-space: nowrap; color: #a3301e; background: #f7e4df;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"></path></svg>Sin confirmar</span></div>
+  <h2 style="font-family: 'Bodoni Moda', 'Bodoni 72', Didot, serif; font-weight: 500; font-variation-settings: 'opsz' 28; letter-spacing: -0.005em; font-size: 30px; line-height: 1.08; margin-top: -8px;">Mariana Cordero</h2>
+  <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-top: -8px; color: #4a463f;"><span><span style="font-stretch: 84%; font-variation-settings: 'wdth' 84; font-weight: 700; font-variant-numeric: tabular-nums;">4</span> personas</span><span style="font-variant-numeric: tabular-nums; font-weight: 650;">Mesa M3</span><span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;"><span style="flex: none; width: 9px; height: 9px; border-radius: 3px; display: block; background: #008c99;"></span>Restaurante</span></div>
+  
+  <div style="display: flex; flex-direction: column; gap: 6px;"><div style="display: flex; gap: 8px; color: #4a463f;"><span style="flex: none; padding-top: 2px; color: #69635a;"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M5 20v-6.500a1.500 1.500 0 0 1 1.500-1.500h11a1.500 1.500 0 0 1 1.500 1.500V20M5 16c1.200 1 2.300 1 3.500 0s2.300-1 3.500 0 2.300 1 3.500 0 2.300-1 3.500 0M12 12V8.500M12 5.500v.2"></path></svg></span><span>Cumpleaños. Cumple 40, traen su pastel.</span></div></div>
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; gap: 8px;"><button type="button" style="display: inline-flex; align-items: center; justify-content: center; border: 1px solid #c9c2b2; font-weight: 650; white-space: nowrap; background: #0a6f7c; border-color: #0a6f7c; color: #ffffff; flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 8px; gap: 6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 19.500l1.300-3.800A8 8 0 1 1 8.600 18.400z"></path></svg>Confirmar por WhatsApp</button></div>
+    <div style="display: flex; gap: 8px;"><button type="button" style="display: inline-flex; align-items: center; justify-content: center; border: 1px solid #c9c2b2; background: #f6f4ee; color: #1c1a18; font-weight: 650; white-space: nowrap; flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 8px; gap: 6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 4h3l1.500 4-2 1.500a11 11 0 0 0 5.500 5.500l1.500-2 4 1.500v3a2 2 0 0 1-2 2A15 15 0 0 1 4.500 6a2 2 0 0 1 2-2z"></path></svg>Llamar</button><button type="button" style="display: inline-flex; align-items: center; justify-content: center; border: 1px solid #c9c2b2; background: #f6f4ee; color: #1c1a18; font-weight: 650; white-space: nowrap; flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 8px; gap: 6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5.500" width="17" height="13" rx="2"></rect><path d="M4 7l8 6 8-6"></path></svg>Correo</button></div>
+    
+  </div>
+  <p style="font-size: 13px; line-height: 1.4; color: #69635a; margin-top: -8px;">El mensaje sale escrito en español; lo puedes cambiar antes de mandarlo.</p>
+  <div>
+    <div style="padding-top: 14px; border-top: 1px solid #dcd6c8; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 13px; font-weight: 650; color: #69635a;">Contacto</span><span style="font-variant-numeric: tabular-nums; color: #1c1a18;">+52 415 555 0183<br>mariana.cordero@example.com</span></div>
+    <div style="padding-top: 14px; border-top: 1px solid #dcd6c8; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 13px; font-weight: 650; color: #69635a;">Reservó</span><span style="color: #1c1a18;">En línea, el jueves 10 a las 18:40 (6 días antes).</span></div>
+    
+    <div style="padding-top: 14px; border-top: 1px solid #dcd6c8; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 13px; font-weight: 650; color: #69635a;">Nos conoce</span><span style="color: #1c1a18;">3ª visita. La última, el 11 de octubre.</span><span style="font-variant-numeric: tabular-nums; display: flex; gap: 14px; font-size: 13px; color: #4a463f; padding-top: 2px;"><span style="width: 52px;">11 oct</span><span>2 personas</span><span>ARC1</span></span><span style="font-variant-numeric: tabular-nums; display: flex; gap: 14px; font-size: 13px; color: #4a463f; padding-top: 2px;"><span style="width: 52px;">20 sep</span><span>4 personas</span><span>M2</span></span></div>
+    <div style="padding-top: 14px; border-top: 1px solid #dcd6c8; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 13px; font-weight: 650; color: #69635a;">Recorrido</span><div style="display: flex; position: relative; padding-top: 4px;"><span style="position: absolute; left: 10%; right: 10%; top: 9px; height: 0; border-top: 1.5px solid #c9c2b2;"></span><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; text-align: center;"><span style="width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #c9c2b2; display: block; background: #1c1a18; border-color: #1c1a18;"></span><span style="font-size: 13px; color: #69635a;">Reservó</span><span style="font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 650;">10 dic</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; text-align: center;"><span style="width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #c9c2b2; background: #f6f4ee; display: block;"></span><span style="font-size: 13px; color: #69635a;">Confirmó</span><span style="font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 650;">–</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; text-align: center;"><span style="width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #c9c2b2; background: #f6f4ee; display: block;"></span><span style="font-size: 13px; color: #69635a;">Llegó</span><span style="font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 650;">–</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; text-align: center;"><span style="width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #c9c2b2; background: #f6f4ee; display: block;"></span><span style="font-size: 13px; color: #69635a;">Mesa</span><span style="font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 650;">–</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; text-align: center;"><span style="width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #c9c2b2; background: #f6f4ee; display: block;"></span><span style="font-size: 13px; color: #69635a;">Salió</span><span style="font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 650;">–</span></div></div></div>
+    <div style="padding-top: 14px; border-top: 1px solid #dcd6c8; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 13px; font-weight: 650; color: #69635a;">Confirmación de OpenTable</span><span style="font-variant-numeric: tabular-nums; color: #1c1a18;">2110437781</span></div>
+  </div>
+  <a href="#opentable" style="font-weight: 650; color: #0a6f7c; text-decoration: underline; text-decoration-color: #7fb8c0; text-underline-offset: 3px; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 32px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg>Abrir en OpenTable</a>
+</div></div>
+  </aside>
+</div>
+</main>
+</div></body></html>

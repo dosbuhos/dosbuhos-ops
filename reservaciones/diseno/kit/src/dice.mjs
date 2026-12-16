@@ -1,6 +1,6 @@
 // The sentences of the day page that follow its bookings: the next arrival, who is still seated without a booking, what
 // was cancelled, what "Por resolver" and "Resumen de servicio" hold. Rules, so no day is typed into a template.
-import { reservas, vivas, walkins, hoy, semana, AHORA } from './datos.mjs';
+import { reservas, vivas, walkins, hoy, semana, bins, AHORA } from './datos.mjs';
 import { diaNombre, diasNombre, cuantos } from './dia.mjs';
 import { vivas as conSenales, urgentes } from '../u/r-datos.mjs';
 
@@ -49,4 +49,6 @@ export const esperadasTel = !hoy.mesas ? nadie('') : `${hoy.reservadas} con rese
 export const esperadasResumen = !hoy.mesas ? nadie('') : `${hoy.reservadas} con reservación en ${cuantos(hoy.mesas, 'mesa', 'mesas')}${hoy.sinReserva ? ` y unas ${hoy.sinReserva} sin reservación` : ''}.`;
 /** "Un sábado normal" for the chart's legend, and "Un sábado normal son 78." for the service summary ('' without a figure). */
 export const unDiaNormal = `Un ${diaNombre} normal`;
+// the chart only names a usual day when it has one to draw (the answer may not carry it yet)
+export const hayNormal = bins.some((b) => b.tipico > 0);
 export const normalSon = hoyS.normal ? `${unDiaNormal} son ${hoyS.normal}.` : '';

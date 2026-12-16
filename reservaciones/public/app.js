@@ -148,7 +148,9 @@ function armazon() {
   // Everyone in Pulso follows up on conversations; sales are for managers only.
   // [view, name, icon, short name for the phone's tab bar]
   const lista = [['r', 'Reservas', IC.mesa, 'Reservas'], ...(conVentas ? [['v', 'Ventas', IC.ventas, 'Ventas']] : []), ['c', 'Mensajes', IC.chat, 'Mensajes'], ['e', 'Reseñas', IC.estrella, 'Reseñas']];
-  const enlace = ([v, t, i, corto]) => `<a href="${ruta(v, hoyLocal())}" ${S.vista === v ? 'aria-current="page"' : ''} aria-label="${t}">${i}<span class="largo">${t}</span><span class="corto">${corto}</span></a>`;
+  // Since 15 Dec 2026 this is the app before the redesign, served at antes. Reservas is the redesigned day page (the
+  // app's own page, ./); this app's week of reservations is what that page opens for Semana, Meses and Por resolver.
+  const enlace = ([v, t, i, corto]) => `<a href="${v === 'r' ? './#/reservas' : ruta(v, hoyLocal())}" ${S.vista === v ? 'aria-current="page"' : ''} aria-label="${t}">${i}<span class="largo">${t}</span><span class="corto">${corto}</span></a>`;
   const enlaces = lista.map(enlace).join('');
   // Same tabs in the same places on every screen; "new reservation" lives in the top bar, not in the tab bar.
   $('#pestanas').innerHTML = enlaces;

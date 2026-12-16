@@ -30,12 +30,27 @@ Spanish UI. Worker `reservaciones`, behind the Hub at `apps.dosbuhos.com/reserva
   change a conversation's tag from its sheet. **Salud de Tito**
   (`#c/30/tito`): average, share resolved, Qué arreglar, 12 weeks of trend, by tag and by question type.
 
-## The redesign (Dec 2026, in progress)
+## The redesign (Dec 2026): live, one screen at a time
 
 The whole app is being rebuilt to the "Híbrido" mock-ups: [the canvas](https://claude.ai/artifact/P6pDRQcdcKEMKS2Z4SBCti)
-and [the rollout plan](https://claude.ai/artifact/J9wwXHd1NDUr44UMR4ZhZb), stage by stage. `diseno/` holds the reference
-frames, the kit that drew them and the script that compares a live screen with its frame (see `diseno/README.md`). No
-screen of the redesign is switched on until it passes that comparison. Today's app is unchanged.
+and [the rollout plan](https://claude.ai/artifact/J9wwXHd1NDUr44UMR4ZhZb). On 15 Dec 2026 Eric dropped the preview and
+the frame-by-frame approval ("nobody's using the app, so you can just flip it all") and ruled out sample data in the
+live app, so the new app replaced the old one that night. What a screen shows is real or it is not there:
+
+- **`public/index.html` is the new app** and its files are in `public/n/` (`app.js`, `adaptar.js`, `dia.js`,
+  `pulso.css`, `fonts/`). Both are **generated**: never edit them. Change `diseno/app/` or `diseno/kit/`, run
+  `node diseno/publica.mjs`, raise `CACHE` in `public/sw.js`, commit what it wrote. See `diseno/README.md`.
+- **Connected to live data: Reservas, day page** (`#/reservas[/<date>][/mesas][/r/<confirmation>][/resumen]`), on
+  `/api/semana`. What works and what is still inert is listed in `diseno/README.md` and `diseno/mapa-reservas.md`.
+- **Not connected yet: Semana, Meses, Por resolver, Ventas, Mensajes, Reseñas, CRM.** Their links open today's screens,
+  with real data, at `antes#…`. Order to connect them: Semana and Meses, Ventas, Reseñas, Mensajes, CRM.
+- **`public/antes.html` is the app as it was before the flip**, whole, at `/antes` (its own files, `app.js`, `app.css`,
+  `v2.css`, `reservas.js` and the rest, stay at the root of `public/`). Two things changed in it: its logo and its
+  Reservas tab lead to the new page (`./#/reservas`), so there is one Reservas; its week of reservations is what the
+  new page opens for Semana, Meses and Por resolver. An old address opened on the new page (`#r/…`,
+  `#v/…`, `#c/…`, `#e/…`) is passed on to it, so links already shared keep working. The description above this
+  section is that app's.
+- `diseno/` holds the reference frames, the kit that drew them, the new app's source and the comparisons.
 
 ## Where the data comes from
 
@@ -148,6 +163,8 @@ minutes while it is open on the current week between 9:00 and 20:00 (any other t
 | `GET/POST /api/resenas/google` | Business Profile status and sign-in link / sync now (admins) |
 | `GET /api/resenas/token` | 30-minute import token (admins) |
 | `POST /importar/resenas?t=` | Import reviews (signed token; CORS for google.com) |
+| `/` | The new app (`public/index.html`, files in `public/n/`) |
+| `/antes` | The app before the 15 Dec 2026 flip (`public/antes.html`); `/antes/` and `/antes.html` redirect to it |
 | anything else | Static files in `public/` (no data in them) |
 
 The API answers only requests signed by the Hub (`X-DB-User` + signature, `src/hub-auth.js`), with `cache-control: no-store`.

@@ -27,7 +27,8 @@ const construirYLeer = async ({ semana, fecha, ahora, seleccion }) => {
   const SIN_SENTIDO = /undefined|NaN|\bnull\b|\[object|Invalid|Infinity/, NEGATIVO = /(^|[\s(])-\d/, SUELTO = /\s[,.;:](\s|$)|\(\s*\)|,\s*,|\.\s*\.(?!\.)|^[.;:]|^,\s*$/, VACIO = /\bmesa\s+,|\ben la\s*[.,]|\bpara\s*[.,]/;
   const PLURAL = /(^|[^\d.,:])1 (personas|mesas|grupos|reservaciones|canceladas|veces|días|visitas|celebran|alergias)\b|(^|[^\d.,:])0 (min|h)\b/;
   const out = {};
-  for (const [k, html] of Object.entries(vistas)) { const e = document.createElement('div'); e.innerHTML = html; const malos = [], nodos = [];
+  for (const [k, html] of Object.entries(vistas)) { if (html == null) continue;                     // the other-day page has nothing to give on a today with bookings, and the other way round
+    const e = document.createElement('div'); e.innerHTML = html; const malos = [], nodos = [];
     const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     for (let n; (n = tw.nextNode());) { if (['STYLE', 'SCRIPT'].includes(n.parentElement.tagName)) continue; const t = n.nodeValue.replace(/\s+/g, ' ').trim(); if (t) nodos.push(t); }
     for (const el of e.querySelectorAll('[aria-label]')) nodos.push(`aria: ${el.getAttribute('aria-label')}`);

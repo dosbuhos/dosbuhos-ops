@@ -6,8 +6,8 @@ import { load } from 'cheerio';
 import { C, IC, TIPO, esc, pulso } from './kit.mjs';
 import { vivas, walkins, bins, hoy, semana, porTipo, AHORA } from './datos.mjs';
 import { barra } from './comun.mjs';
-import { DiaLargo, reloj, climaTxt, climaIc, cuantos, enCuantos, MODO } from './dia.mjs';
-import { siguienteV, siguienteU, sinReservaVan, siguenEn, canceladas, nCanceladas, esperadasPc, unDiaNormal, tipoV } from './dice.mjs';
+import { DiaLargo, reloj, climaTxt, climaIc, cuantos, enCuantos, MODO, gancho } from './dia.mjs';
+import { siguienteV, siguienteU, sinReservaVan, siguenEn, canceladas, nCanceladas, esperadasPc, unDiaNormal, hayNormal, tipoV } from './dice.mjs';
 import { css as cssV1, ESTADO, historia, notas, pend, yaDebian, despues, enMesa, hechas, personas } from './reservas-d.mjs';
 import { TEMA, IC as IC2, cssBase } from '../u/base.mjs';
 import { cssR, cssRpc, ficha, urgentes } from '../u/r-partes.mjs';
@@ -68,7 +68,7 @@ export const navR = (vista, modo = '') => `  <div class="hb-nav">
 export const bandaDia = (modo = 'lista', mas = '') => `<section class="banda"><div class="banda-in">
 ${navR('Día', modo)}  <div class="b1">
     <div>
-      <div class="clima">${IC[climaIc](18)}<span>${climaTxt}</span></div>
+      ${climaTxt ? `<div class="clima">${IC[climaIc](18)}<span>${climaTxt}</span></div>` : ''}
       <div class="titulo"><h1 class="titulo-t bodoni">${DiaLargo}</h1><button class="titulo-b" type="button" aria-label="Elegir otra fecha">${IC.abajo(20)}</button></div>
     </div>
     <div class="dias" role="group" aria-label="Días de esta semana">
@@ -92,7 +92,7 @@ ${navR('Día', modo)}  <div class="b1">
     </div>
     <div class="pulso">
       <div class="pulso-c"><span class="pulso-t">Llegadas cada media hora</span>
-        <div class="ley"><span class="ley-i"><span class="sw" style="background: ${C.papel}"></span>Llegó con reservación</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.42)"></span>Llegó sin reservación</span><span class="ley-i"><span class="sw" style="border: 1.5px solid ${C.papel}"></span>Reservó y aún no llega</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.14)"></span>${unDiaNormal}</span></div>
+        <div class="ley"><span class="ley-i"><span class="sw" style="background: ${C.papel}"></span>Llegó con reservación</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.42)"></span>Llegó sin reservación</span><span class="ley-i"><span class="sw" style="border: 1.5px solid ${C.papel}"></span>Reservó y aún no llega</span>${hayNormal ? `<span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.14)"></span>${unDiaNormal}</span>` : ''}</div>
       </div>
       ${pulso({ w: 760, h: 186, bins, ahoraMin: AHORA })}
     </div>
@@ -101,7 +101,7 @@ ${navR('Día', modo)}  <div class="b1">
 
 // A row of the list. Today an attended party steps back (hecha); on a day already served they are the page.
 export const fila = (r, u) => { const [cls, ico] = ESTADO[r.st.c], n = notas(r), sel = !!elegida && r.id === elegida.id;
-  return `<div class="l-f hb-f${u ? ' l-u' : ''}${r.st.c === 'atendida' && MODO === 'hoy' ? ' hecha' : ''}${sel ? ' hb-sel' : ''}" role="listitem"${sel ? ' aria-current="true"' : ''}>
+  return `<div class="l-f hb-f${u ? ' l-u' : ''}${r.st.c === 'atendida' && MODO === 'hoy' ? ' hecha' : ''}${sel ? ' hb-sel' : ''}" role="listitem"${gancho('id', r.id)}${sel ? ' aria-current="true"' : ''}>
 <div class="l-c k0"><div class="c-h cif tab">${r.hora}</div></div>
 <div class="l-c k1"><div class="c-p cif tab"><span${r.personas >= 6 ? ' class="c-pg"' : ''}>${r.personas}</span></div></div>
 <div class="l-c k2"><div class="c-n">${esc(r.nombre)}</div><div class="c-s">${historia(r)}</div></div>

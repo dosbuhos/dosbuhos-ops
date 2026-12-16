@@ -5,6 +5,7 @@ diseno/kit/out/
 diseno/kit/shots/
 diseno/ref/_prueba/
 diseno/unido/Hibrido-*.html
+diseno/unido/Dia-*.html
 diseno/unido/dif-*.png
 diseno/unido/fonts
 diseno/unido/fuera.txt
@@ -15,3 +16,4 @@ diseno/app/muestra-datos.json
 diseno/app/otro-*.json
 diseno/app/muestra-semana.json
 diseno/app/real-*
+diseno/app/flujo-*

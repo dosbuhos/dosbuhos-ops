@@ -1,8 +1,8 @@
 // Reservas, final version: the parts both the phone and the desktop use (the day's header, the booking card and row,
 // the booking sheet, the pre-shift brief).
 import { IC, esc, chip, tipo, pulso, TIPOS } from './base.mjs';
-import { diaLargo, reloj, cuantos, MODO } from '../src/dia.mjs';
-import { unDiaNormal } from '../src/dice.mjs';
+import { diaLargo, reloj, cuantos, MODO, gancho } from '../src/dia.mjs';
+import { unDiaNormal, hayNormal } from '../src/dice.mjs';
 import { vivas, urgentes, tranquilas, enMesa, atendidas, personas, avance, hoy, bins, LIBRES, porHora, otrosDias, sinReservaEnMesa, AHORA } from './r-datos.mjs';
 
 export const cssR = (T) => `
@@ -81,7 +81,7 @@ export const comoVa = () => { const a = avance, w = (n) => `${((n / a.total) * 1
   return `<div class="van"><span class="fig van-n">${a.llegaron}</span><span class="van-t">de ${a.total} personas ya llegaron</span></div>
     <div class="pb" role="img" aria-label="${a.llegaron} ya llegaron, ${a.porLlegar} faltan con reservación, unas ${a.sinReserva} más sin reservación"><span class="pb-a" style="width: ${w(a.llegaron)}"></span><span class="pb-b" style="width: ${w(a.porLlegar)}"></span><span class="pb-c" style="width: ${w(a.sinReserva)}"></span></div>`; };
 export const leyendaVa = (T) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T.dato}"></span>Ya llegaron</span><span class="ley-i"><span class="sw" style="background: ${T.datoF}; box-shadow: inset 0 0 0 1.5px ${T.dato}"></span>Faltan con reservación, ${avance.porLlegar}</span><span class="ley-i"><span class="sw" style="background: ${T.d[1]}"></span>Sin reservación, unas ${avance.sinReserva} más</span></div>`;
-export const leyendaPulso = (T) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T.dato}"></span>Llegó con reservación</span><span class="ley-i"><span class="sw" style="background: ${T.d[2]}"></span>Sin reservación</span><span class="ley-i"><span class="sw" style="background: ${T.datoF}; box-shadow: inset 0 0 0 1.5px ${T.dato}"></span>Reservó y falta</span><span class="ley-i"><span class="sw" style="background: ${T.d[0]}"></span>${unDiaNormal}</span></div>`;
+export const leyendaPulso = (T) => `<div class="ley"><span class="ley-i"><span class="sw" style="background: ${T.dato}"></span>Llegó con reservación</span><span class="ley-i"><span class="sw" style="background: ${T.d[2]}"></span>Sin reservación</span><span class="ley-i"><span class="sw" style="background: ${T.datoF}; box-shadow: inset 0 0 0 1.5px ${T.dato}"></span>Reservó y falta</span>${hayNormal ? `<span class="ley-i"><span class="sw" style="background: ${T.d[0]}"></span>${unDiaNormal}</span>` : ''}</div>`;
 export const elPulso = (T, o) => pulso(T, { bins, ahora: AHORA, ...o });
 
 const per = (n) => `<span class="cd-per"><span class="fig${n >= 6 ? ' gr' : ''}">${n}</span> ${n === 1 ? 'persona' : 'personas'}</span>`;
@@ -91,7 +91,7 @@ export const senalFila = (s, n = 16) => `<div class="cd-s"><span class="cd-si${s
 export function tarjeta(T, r, { ultima = false } = {}) {
   const u = r.urge, estado = chip(r.st.c);
   return `<div class="cd" role="listitem"${ultima ? ' style="border-bottom: 0"' : ''}>
-  <a class="cd-a" href="#ficha" aria-label="${esc(`${r.hora}, ${r.nombre}, ${cuantos(r.personas, 'persona', 'personas')}, ${r.mesa ? `mesa ${r.mesa}` : 'sin mesa'}, ${r.st.t}`)}">
+  <a class="cd-a" href="#ficha"${gancho('id', r.id)} aria-label="${esc(`${r.hora}, ${r.nombre}, ${cuantos(r.personas, 'persona', 'personas')}, ${r.mesa ? `mesa ${r.mesa}` : 'sin mesa'}, ${r.st.t}`)}">
     <span class="cd-1"><span class="cd-h"><span class="fig cd-hora">${r.hora}</span>${per(r.personas)}<span class="cd-mesa tab">${r.mesa || 'Sin mesa'}</span></span>${estado}</span>
     <span class="tit">${esc(r.nombre)}</span>
     <span class="cd-meta">${meta(T, r)}${u?.extra ? `<span class="t-mal neg">${u.extra}</span>` : ''}${!u && r.st.d === 'llega ahora' ? '<span class="neg sec">Llega ahora</span>' : ''}</span>
@@ -209,7 +209,7 @@ export const cssRpc = (T) => `
 /** A booking on the desktop list: one scan line (time, party, name, table, kind, status); what to know and do under the name. */
 export function fila(T, r, { sel = false, ultima = false } = {}) {
   const u = r.urge;
-  return `<a class="fl${sel ? ' fl-sel' : ''}${ultima ? ' fl-u' : ''}" href="#ficha" role="listitem"${sel ? ' aria-current="true"' : ''}>
+  return `<a class="fl${sel ? ' fl-sel' : ''}${ultima ? ' fl-u' : ''}" href="#ficha" role="listitem"${gancho('id', r.id)}${sel ? ' aria-current="true"' : ''}>
   <span class="fl-c f0"><span class="fig fl-hora">${r.hora}</span></span>
   <span class="fl-c f1"><span class="fig fl-per${r.personas >= 6 ? ' gr' : ''}">${r.personas}</span></span>
   <span class="fl-c f2"><span class="tit" style="display: block">${esc(r.nombre)}</span>${r.visitas || r.origen === 'phone' || u?.extra || (!u && r.st.d === 'llega ahora') ? `<span class="fl-meta">${r.visitas ? `<span>${r.visitas + 1}ª visita</span>` : ''}${r.origen === 'phone' ? '<span>Por teléfono</span>' : ''}${u?.extra ? `<span class="t-mal neg">${u.extra}</span>` : ''}${!u && r.st.d === 'llega ahora' ? '<span class="neg sec">Llega ahora</span>' : ''}</span>` : ''}${r.senales.length || u?.hacer ? `<span class="fl-x">${r.senales.map((s) => `<span class="cd-s"><span class="cd-si${s.mal ? ' t-mal' : ''}">${IC[s.i](16)}</span><span>${esc(s.t)}</span></span>`).join('')}${u?.hacer ? `<span class="cd-que">${u.por} ${u.hacer}</span>` : ''}</span>` : ''}</span>

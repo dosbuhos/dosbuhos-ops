@@ -20,6 +20,9 @@ export const hm = (t) => `${Number(t.slice(0, 2))}:${t.slice(3)}`;
 export const dura = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
 /** "1 mesa", "4 mesas": a count with its noun. */
 export const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+// What the app reads off the markup to know what was touched (a booking's confirmation number on its row). Only the app's
+// build writes it: the frames and their references carry no such attribute.
+export const gancho = (k, v) => (process.env.UNIDO && v != null && v !== '' ? ` data-${k}="${String(v).replace(/[^\w.:-]/g, '')}"` : '');
 // "en 3 mesas", and nothing when there are none: a count of 0 stands alone, never "0 en 0 mesas"
 export const enCuantos = (n, uno, varios) => (n ? `en ${cuantos(n, uno, varios)}` : '');
 /** A note as a sentence: as written when it already ends in a stop, with a full stop otherwise. */

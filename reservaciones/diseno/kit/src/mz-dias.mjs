@@ -12,7 +12,7 @@ import { C, IC, TIPO, esc, pulso } from './kit.mjs';
 import { barra } from './comun.mjs';
 import { reservas as R1, vivas as V1, walkins, bins, hoy, porTipo } from './datos.mjs';
 import { MODO, DiaLargo, diaNombre, SEM_C, fecha, cuantos, enCuantos, climaIc } from './dia.mjs';
-import { lista, canceladas, nCanceladas, sinReservaVan, siguenEn, resumenTxt, unDiaNormal, esperadasPc, esperadasTel, tipoV } from './dice.mjs';
+import { lista, canceladas, nCanceladas, sinReservaVan, siguenEn, resumenTxt, unDiaNormal, hayNormal, esperadasPc, esperadasTel, tipoV } from './dice.mjs';
 import { css as cssHD, bandaDia, navR, enLinea, filas, hoja } from './hibrido-d.mjs';
 import { B, FR, corta } from './hib.mjs';
 import { css as cssRM, html as htmlRM } from './reservas-m.mjs';
@@ -26,7 +26,8 @@ const PASADO = MODO === 'pasado', DE_HOY = MODO === 'hoy';
 const personas = (rs) => rs.reduce((s, r) => s + r.personas, 0), porHora = (a, b) => a.t - b.t;
 // Everyone who was expected, in time order. A cancelled booking is a line at the foot, as on today's page.
 const todas1 = R1.filter((r) => r.estado !== 'cancelled').sort(porHora), todas2 = R2.filter((r) => r.estado !== 'cancelled').sort(porHora);
-if (DE_HOY && todas1.length) throw new Error('today with bookings is the approved page: this module only draws today when nobody has booked');
+// today with bookings is the approved page: this module has nothing to draw then (tel and pc are null)
+const APROBADA = DE_HOY && todas1.length > 0;
 const con = (c) => todas1.filter((r) => r.st.c === c), vinieron = todas1.filter((r) => r.aqui), vivas1 = [...V1].sort(porHora);
 const atendidas = con('atendida'), noLlegaron = con('nollego'), sinCerrar = con('sincerrar'), sinConf = con('sinconf'), confirmadas = con('confirmada');
 const delDia = `del ${diaNombre}`, normal = (SEMANA.find((d) => d.fecha === DIA) || {}).normal;
@@ -67,7 +68,7 @@ const datos = PASADO ? [
 // the chart: on a day already served, who came against who had booked (a no-show counts among those who did not)
 const binsDia = PASADO ? bins.map((b) => { const rs = todas1.filter((r) => r.t >= b.a && r.t < b.a + 30), res = personas(rs.filter((r) => r.aqui)), falta = personas(rs.filter((r) => !r.aqui)), tot = res + falta + b.walk; return { ...b, res, falta, rotulo: tot >= 10 ? tot : '' }; }) : bins;
 const tituloPulso = PASADO ? 'Llegadas cada media hora' : 'Reservaciones cada media hora';
-const leyenda = [...(PASADO ? [[`background: ${C.papel}`, 'Llegó con reservación'], ['background: rgba(241,236,223,.42)', 'Llegó sin reservación'], [`border: 1.5px solid ${C.papel}`, 'Reservó, sin llegada registrada']] : [[`border: 1.5px solid ${C.papel}`, 'Reservó']]), ['background: rgba(241,236,223,.14)', unDiaNormal]]
+const leyenda = [...(PASADO ? [[`background: ${C.papel}`, 'Llegó con reservación'], ['background: rgba(241,236,223,.42)', 'Llegó sin reservación'], [`border: 1.5px solid ${C.papel}`, 'Reservó, sin llegada registrada']] : [[`border: 1.5px solid ${C.papel}`, 'Reservó']]), ...(hayNormal ? [['background: rgba(241,236,223,.14)', unDiaNormal]] : [])]
   .map(([estilo, t]) => `<span class="ley-i"><span class="sw" style="${estilo}"></span>${t}</span>`).join('');
 
 // ---- what is said under the list ----
@@ -87,7 +88,7 @@ const bandaPc = `<section class="banda"><div class="banda-in">
 ${navR('Día', 'lista')}  <div class="b1">
     <div>${cerrado ? `
       <div class="clima">${IC2.calendario(18)}<span>${cerrado}</span></div>` : ''}
-      <div class="clima">${IC[climaIc](18)}<span>${climaLinea}</span></div>
+      ${climaLinea ? `<div class="clima">${IC[climaIc](18)}<span>${climaLinea}</span></div>` : ''}
       <div class="titulo"><h1 class="titulo-t bodoni">${DiaLargo}</h1><button class="titulo-b" type="button" aria-label="Elegir otra fecha">${IC.abajo(20)}</button></div>
     </div>
     <div class="dias" role="group" aria-label="Días de esta semana">
@@ -164,7 +165,7 @@ ${banda}
 const bandaTel = `<section class="m-banda" aria-label="El día">
   <div>${cerrado ? `
     <div class="m-clima" style="margin-bottom: 4px">${IC2.calendario(17)}<span>${cerrado}</span></div>` : ''}
-    <div class="m-clima">${IC[climaIc](17)}<span>${climaLinea}</span></div>
+    ${climaLinea ? `<div class="m-clima">${IC[climaIc](17)}<span>${climaLinea}</span></div>` : ''}
     <div class="m-titulo"><h1 class="m-titulo-t bodoni">${DiaLargo}</h1><button class="m-titulo-b" type="button" aria-label="Elegir otra fecha">${IC.abajo(22)}</button></div>
   </div>
   <div class="m-dias" role="group" aria-label="Días de esta semana">
@@ -215,5 +216,7 @@ ${enLinea(cuerpo, estilos)}
 ${enLinea(navTel('reservas'), FR.css)}
 </div>`;
 
-export const tel = { css: cssRM + cssEst + cssDias, html: armar(DE_HOY ? corta(htmlRM, '<section class="m-banda"') : bandaTel, DE_HOY ? cuerpoHoy : cuerpoOtro) };
-export const pc = { css: cssHD + cssEst + cssDias, html: paginaPc(DE_HOY ? bandaDia('lista') : bandaPc, DE_HOY ? seccionHoy : seccionOtro) };
+export const tel = APROBADA ? null : { css: cssRM + cssEst + cssDias, html: armar(DE_HOY ? corta(htmlRM, '<section class="m-banda"') : bandaTel, DE_HOY ? cuerpoHoy : cuerpoOtro) };
+export const pc = APROBADA ? null : { css: cssHD + cssEst + cssDias, html: paginaPc(DE_HOY ? bandaDia('lista') : bandaPc, DE_HOY ? seccionHoy : seccionOtro) };
+/** Which of the four it is, as the frames are named: cerrado, adelante, pasado, vacio. Null on today with bookings. */
+export const estado = APROBADA ? null : DE_HOY ? 'vacio' : PASADO ? 'pasado' : CERRADO ? 'cerrado' : 'adelante';

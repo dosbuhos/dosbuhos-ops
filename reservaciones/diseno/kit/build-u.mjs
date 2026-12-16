@@ -15,6 +15,10 @@ const pags = []; for (const [f] of roots) { const p = await import(`./${f}`); pa
 { const { marco } = await import('./u/build.mjs'), { css: cssRM } = await import('./src/reservas-m.mjs');
   for (const [arg, archivo] of [['r-tel:ficha:beige', 'Hibrido-tel-ficha'], ['r-tel:resumen:beige', 'Hibrido-tel-resumen']]) { const f = await marco(arg);
     pags.push({ archivo, seccion: 'reservas', titulo: f.titulo, css: CSS + cssRM, html: `<div class="pg movil">${U.enLineaU(f.html, f.css)}</div>` }); } }
+// the day page on other days (otros-marcos.mjs), built on its made-up days through otro-dia.mjs. After every root, so its
+// style sets are named after the approved ones and no approved set changes its name.
+{ const { OTROS } = await import('./otros-marcos.mjs');
+  for (const o of OTROS) { const p = await import(`./${o.modulo}`); pags.push({ archivo: o.marco, seccion: 'reservas', titulo: p.meta.titulo, css: CSS + p.css, html: p.html }); } }
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 const doc = (p, hoja) => `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${p.titulo}</title><style>${hoja}</style></head><body class="s-${p.seccion} v-${p.archivo.replace('Hibrido-', '')}">${p.html}</body></html>`;
 // 1. which first-kit rules reach a page that never loaded them? (the union makes every rule global)

@@ -36,7 +36,15 @@
      "Hibrido-tel-resenas",
      "Hibrido-tel-semana",
      "Hibrido-tel-ficha",
-     "Hibrido-tel-resumen"
+     "Hibrido-tel-resumen",
+     "Dia-tel-cerrado",
+     "Dia-tel-pasado",
+     "Dia-tel-adelante",
+     "Dia-tel-vacio",
+     "Dia-cerrado",
+     "Dia-pasado",
+     "Dia-adelante",
+     "Dia-vacio"
     ]
    },
    {
@@ -92,7 +100,15 @@
      "Hibrido-tel-resenas",
      "Hibrido-tel-semana",
      "Hibrido-tel-ficha",
-     "Hibrido-tel-resumen"
+     "Hibrido-tel-resumen",
+     "Dia-tel-cerrado",
+     "Dia-tel-pasado",
+     "Dia-tel-adelante",
+     "Dia-tel-vacio",
+     "Dia-cerrado",
+     "Dia-pasado",
+     "Dia-adelante",
+     "Dia-vacio"
     ]
    },
    {
@@ -148,7 +164,15 @@
      "Hibrido-tel-resenas",
      "Hibrido-tel-semana",
      "Hibrido-tel-ficha",
-     "Hibrido-tel-resumen"
+     "Hibrido-tel-resumen",
+     "Dia-tel-cerrado",
+     "Dia-tel-pasado",
+     "Dia-tel-adelante",
+     "Dia-tel-vacio",
+     "Dia-cerrado",
+     "Dia-pasado",
+     "Dia-adelante",
+     "Dia-vacio"
     ]
    },
    {
@@ -192,7 +216,11 @@
      "Hibrido-tel-resenas",
      "Hibrido-tel-semana",
      "Hibrido-tel-ficha",
-     "Hibrido-tel-resumen"
+     "Hibrido-tel-resumen",
+     "Dia-tel-cerrado",
+     "Dia-tel-pasado",
+     "Dia-tel-adelante",
+     "Dia-tel-vacio"
     ]
    },
    {
@@ -231,7 +259,11 @@
      "Hibrido-tel-resenas",
      "Hibrido-tel-semana",
      "Hibrido-tel-ficha",
-     "Hibrido-tel-resumen"
+     "Hibrido-tel-resumen",
+     "Dia-tel-cerrado",
+     "Dia-tel-pasado",
+     "Dia-tel-adelante",
+     "Dia-tel-vacio"
     ]
    },
    {
@@ -270,7 +302,11 @@
      "Hibrido-tel-resenas",
      "Hibrido-tel-semana",
      "Hibrido-tel-ficha",
-     "Hibrido-tel-resumen"
+     "Hibrido-tel-resumen",
+     "Dia-tel-cerrado",
+     "Dia-tel-pasado",
+     "Dia-tel-adelante",
+     "Dia-tel-vacio"
     ]
    },
    {
@@ -309,7 +345,11 @@
      "Hibrido-tel-resenas",
      "Hibrido-tel-semana",
      "Hibrido-tel-ficha",
-     "Hibrido-tel-resumen"
+     "Hibrido-tel-resumen",
+     "Dia-tel-cerrado",
+     "Dia-tel-pasado",
+     "Dia-tel-adelante",
+     "Dia-tel-vacio"
     ]
    },
    {
@@ -348,7 +388,11 @@
      "Hibrido-tel-resenas",
      "Hibrido-tel-semana",
      "Hibrido-tel-ficha",
-     "Hibrido-tel-resumen"
+     "Hibrido-tel-resumen",
+     "Dia-tel-cerrado",
+     "Dia-tel-pasado",
+     "Dia-tel-adelante",
+     "Dia-tel-vacio"
     ]
    },
    {
@@ -387,7 +431,11 @@
      "Hibrido-tel-resenas",
      "Hibrido-tel-semana",
      "Hibrido-tel-ficha",
-     "Hibrido-tel-resumen"
+     "Hibrido-tel-resumen",
+     "Dia-tel-cerrado",
+     "Dia-tel-pasado",
+     "Dia-tel-adelante",
+     "Dia-tel-vacio"
     ]
    },
    {
@@ -426,7 +474,11 @@
      "Hibrido-tel-resenas",
      "Hibrido-tel-semana",
      "Hibrido-tel-ficha",
-     "Hibrido-tel-resumen"
+     "Hibrido-tel-resumen",
+     "Dia-tel-cerrado",
+     "Dia-tel-pasado",
+     "Dia-tel-adelante",
+     "Dia-tel-vacio"
     ]
    },
    {

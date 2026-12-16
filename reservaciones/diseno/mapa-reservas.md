@@ -1,7 +1,8 @@
 # Reservas, day page: what the frames show and where it comes from
 
-Stage 1 of the rollout, first step (15 Dec 2026, in progress). Frames: Hibrido-reservas (computer), Hibrido-tel-reservas,
-Hibrido-tel-ficha and Hibrido-tel-resumen (phone). The page reads one answer, `GET /api/semana?d=<date>`
+Stage 1 of the rollout. **Live since 15 Dec 2026** as the app's own page (see "The flip" at the end). Frames:
+Hibrido-reservas (computer), Hibrido-tel-reservas, Hibrido-tel-ficha and Hibrido-tel-resumen (phone), and the eight
+other-day frames. The page reads one answer, `GET /api/semana?d=<date>`
 (`src/manifiesto.js`, `semana()`), the one today's page reads. The kit draws from its own sample
 (`kit/datos-sabado.mjs` -> `kit/src/datos.mjs` -> `kit/u/r-datos.mjs`), whose rows were shaped like that answer, so most
 fields map one to one.
@@ -55,7 +56,7 @@ He wants to see when the next table frees up, from when each party sat and how l
 
 - Approved already: the computer's Mesas page lists it ("Mesas que se desocupan": table, who, people, sat at, frees up
   around, who is next). Today's live app says nothing of the kind.
-- Drawn, waiting for his OK (kit/src/mz-libre.mjs; on the canvas at the end of the Reservas row): the day page's header
+- Drawn, not built yet; no OK to wait for since the flip, he corrects it live (kit/src/mz-libre.mjs; on the canvas at the end of the Reservas row): the day page's header
   with two more facts, "Mesas libres ahora" and "Siguiente mesa libre" (Hibrido-reservas-2, Hibrido-tel-reservas-2), and
   the phone's Mesas view as two lists, free now and freeing up (Hibrido-tel-mesas). They are not references yet.
 - The estimate: the time the party sat plus the usual stay. Today's app and the kit assume a fixed stay per kind
@@ -77,7 +78,7 @@ He wants to see when the next table frees up, from when each party sat and how l
   VOIDED), with the table's name (the same names as OpenTable) but no closing time. Worth asking Parrot's API for open
   checks later: a check open on a table that OpenTable shows empty is the exact reminder.
 
-## Reminders to mark tables (Eric, 15 Dec 2026): drawn, waiting for his OK
+## Reminders to mark tables (Eric, 15 Dec 2026): drawn, not built yet
 
 Five phone frames, bottom row of the canvas (kit/src/mz-avisos.mjs). The names in them are examples from the roster.
 
@@ -91,12 +92,14 @@ Five phone frames, bottom row of the canvas (kit/src/mz-avisos.mjs). The names i
   Pulso account today (Hub users are management), so a device would be activated from a personal link, like the
   no-login lists. Decisions open: the timing, the backup, who sees the score, computer versions (not drawn).
 
-## Other days (15 Dec 2026): drawn, waiting for his OK
+## Other days (15 Dec 2026): references, built and live
 
 The approved frames show one moment: a Saturday at 13:40. Eight more frames on the canvas (page Híbrido, the last row,
 "Otros días") show the day page in the states that Saturday cannot: `Dia-tel-cerrado`, `Dia-tel-pasado`,
-`Dia-tel-adelante`, `Dia-tel-vacio` and the same four on the computer. They are mock-ups, not references: nothing of
-them is in `ref/`, `cierre.json` or `unido/pulso.css`, and `app/dia.js` does not build them yet.
+`Dia-tel-adelante`, `Dia-tel-vacio` and the same four on the computer. Eric dropped the per-frame approval the day
+they were drawn, so they are references (`ref/Dia-*.html`, listed in `kit/otros-marcos.mjs`), their styles are in
+`unido/pulso.css` (set `q12`) and `app/dia.js` builds them: `construir()` answers `otroDia` (`cerrado`, `adelante`,
+`pasado`, `vacio`) with the views `Dia-pc` and `Dia-tel`, and null with the approved views on a today with bookings.
 
 Which day the page shows is today's rule (`diaElegido`, public/reservas.js), now in the adapter: a day without service
 is never shown unless something is booked on it; asked for one, the page lands on the next day with service that week,
@@ -165,8 +168,7 @@ with nobody arrived, and "ahora" shows only from 10:00 to 19:00.
   recorrido or tour, or the table starts with REC; cata if it says "degustación de 4" or cata; otherwise restaurante.
 - State (`estadoDe`): Cancelada, No llegó, Atendida, En mesa (seated and not gone), Sin cerrar (a past day, never closed),
   Confirmada, Sin confirmar. The frames add two for today: "Sin marcar" 15 minutes after the time with no mark, and
-  "llega ahora". "No llegó" and "Sin cerrar" are on the frames of a day already served (see "Other days"), waiting
-  for his OK.
+  "llega ahora". "No llegó" and "Sin cerrar" are on the frames of a day already served (see "Other days").
 - Name (`nombreDe`): "Huésped sin nombre" when the guest has no name, "nombre sin dato" until the guest's data arrives.
 - Tables (`ocupacion`, `mesasDe`): from the seating time, or the booked time, to the leaving time or the usual stay;
   "M5+M6" is two tables; 15 minutes to reset a table (`RESET_MESA`).
@@ -223,7 +225,7 @@ the Day section any more (15 Dec 2026): `comparar/app.mjs` builds five frames fr
 the computer; day, guest sheet and service summary on the phone) and all five equal their references; fed a day where
 every row, name, time, table and date differs (`FIJOS=1`), only scales and chance matches come out the same.
 
-Rules written that no frame shows yet, so the wording is new and needs Eric's look before the preview:
+Rules written that no frame shows, so the wording is new; live as written, for Eric to correct when he sees them:
 
 - Next arrival later than now: "15:30 en 20 min, 4 personas". Nobody left to arrive: "– ya llegaron todos".
 - Several cancellations: "3 canceladas: 12:30 para 2 (M3), 13:00 para 4 (M1) y 14:00 para 2 (ARC2)." None: no line.
@@ -264,9 +266,9 @@ What the adapter decides, to review with the first real days:
 - Which day: asked for a day without service and with nothing booked, it answers for the next day with service that
   week, else the last one before it (today's `diaElegido`). The answer says the day it took (`DIA`), today (`HOY`),
   whether today has no service (`CERRADO`) and, for a day already served, Parrot's count (`VINIERON`).
-- `app/dia.js` still builds only the approved views, which are today's page. A day that is not today is drawn (see
-  "Other days") and waits for approval, so until then the shell paints another day with today's page: the states are
-  right (Sin cerrar, never "late" on a day ahead), the band is not.
+- `CERRADO` is true only on the day the page lands on when today has no service (the first day with service after
+  today). Another day ahead, opened from a closed today, is a plain day ahead and does not say "Hoy no hay servicio".
+- No weather for the day (`clima` null) and no usual-day curve (gap C) leave their line and their legend item out.
 - In the week's days, a day already served carries who came with a booking by Parrot's count, where there is one.
 - A booking with no table says "Sin mesa". A walk-in with no seating time is left out (none in the real days). A step
   of the visit marked on another day (a table closed the morning after) is read as not marked. A no-show is out of
@@ -300,7 +302,7 @@ What the answer is really like, against the sample:
 - Tables: 26 names (M1 to M9, ARC1 to ARC4, PIC1 to PIC5, PIR1 to PIR3, REC1 to REC5), joined ones (REC4+REC5), one
   booking with none, and several parties on one tour slot at once.
 - Notes up to 228 characters, requests up to 72.
-- The day it was read, a Tuesday, is closed (`abierto: false`): the first thing a live preview shows is a closed day.
+- The day it was read, a Tuesday, is closed (`abierto: false`): the first thing the live page showed was a closed day.
 
 What broke on them, now rules in the kit (the 32 references did not change by a byte):
 
@@ -338,14 +340,35 @@ Open, for Eric to decide (the default is what the code does now):
   and stop counting it as something to resolve.]
 - "Primera visita" under a name is only true since 2 Sep 2026, and a booking with no phone or email cannot be matched to
   earlier ones at all. Today's app says nothing in that case. [Left as approved.]
-- A 228-character note makes a row nine lines tall on the computer. The long-text frame (waiting for his OK) cuts it to
-  two lines with the whole text in the card. [Not built until he approves it.]
+- A 228-character note makes a row nine lines tall on the computer. The long-text frame cuts it to two lines with the
+  whole text in the card. [Not built yet.]
 
 Still not built: Por resolver follows only "sin confirmar" and "sin marcar"; today's other rules (a table double
 booked, the same guest twice, cancelled and rebooked, no table, a prepayment with no booking, the days ahead) come with
-that screen, which is waiting for approval. The page for a closed day, a day already served and a day ahead is drawn
-and waits for approval too ("Other days"). Gaps A to E in the Worker.
+that screen. Until then "Por resolver" opens today's page at `antes`, which has all ten. Gaps A to E in the Worker.
 
 One more field the answer lacks, besides gaps A to D: the list of tables (E). The Mesas page and the free tables need
 every table, also those with nothing booked today; the API knows only the tables of the day's bookings. Take the tables
 seen in the last 60 days, in a fixed order.
+
+## The flip (15 Dec 2026)
+
+Eric, the evening the other days were drawn: no preview, no waiting for his OK on frames, "nobody's using the app, so
+you can just flip it all", and no sample data ("Why can't you just make it work on the live data?"). So the new app
+replaced the old one that night with one screen connected, this one, and every other link opening today's screen:
+
+- `public/index.html` is the new shell; `public/antes.html` is the app as it was, at `/antes`. Its logo and its
+  Reservas tab lead back to the new page, so there is one Reservas.
+- Works on the day page: day chips, week arrows, another date, refresh, opening a booking (panel or sheet), the phone's
+  summary, Lista and Mesas on the computer, Nueva reservación and Abrir en OpenTable, WhatsApp, Llamar, Correo, the
+  two-minute refresh, hosts without Ventas.
+- Inert for now: the state tabs and type chips as filters (they need a kit input, not hiding rows in the page), Filtrar,
+  Buscar, the computer's "Resumen de servicio", the phone's Mesas view, the Mesas page's buttons.
+- Opens today's screen: Semana, Meses, Por resolver, Ventas, Mensajes, Reseñas.
+- Without gaps A to E the page says less, never something invented: "Primera visita" and the visit count come from
+  the guests kept since 2 Sep 2026, there is no confirmation time, no usual-day curve, no sunset, and Mesas lists only
+  the tables booked that day.
+
+Next, in the order promised to Eric: Semana and Meses, Ventas, Reseñas, Mensajes, CRM. Each needs its templates freed
+of typed sample values, an adapter from its API, its checks, and then its link stops pointing at `antes`.
+

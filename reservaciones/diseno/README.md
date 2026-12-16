@@ -1,15 +1,21 @@
-# diseno/: the redesign's reference frames and the checks against them
+# diseno/: the redesign's reference frames, the new app's source and the checks
 
 The approved look of the Pulso redesign lives on a Design canvas (https://claude.ai/artifact/P6pDRQcdcKEMKS2Z4SBCti, page
-"Híbrido"). This folder freezes it as files and holds the tools that compare the live app with it. Nothing here is served
-or bundled: the Worker ships `src/` and `public/` only. The rollout plan and its status are in
+"Híbrido"). This folder freezes it as files, holds the source of the new app and the tools that compare the app with the
+frames. The Worker ships `src/` and `public/` only: `node publica.mjs` writes the new app from here into
+`public/index.html` and `public/n/` (see "Publishing" below). The rollout plan and its status are in
 https://claude.ai/artifact/J9wwXHd1NDUr44UMR4ZhZb.
+
+**Since 15 Dec 2026 the new app is the live app.** Eric dropped the preview and the frame-by-frame approval ("nobody's
+using the app, so you can just flip it all") and ruled out sample data in anything live: a screen is either connected to
+`/api/*` or its link opens today's screen at `antes`. He corrects what he sees live.
 
 ## ref/: what the app has to look like
 
-32 frames, one standalone HTML page each, as approved on 15 Dec 2026. `marcos.json` lists them: frame, width (390 phone,
-1440 computer), section, canvas title, and `sustituido_por` where a newer frame replaced an older one (Meses, the personal
-list). When they were saved, each of the 30 frames built by `kit/build.mjs` was compared with its canvas artboard: same
+40 frames, one standalone HTML page each: the 32 approved on 15 Dec 2026 and the eight other-day frames of the day page
+(`Dia-*`, see kit/ below), saved as references the same day when Eric dropped the per-frame approval. `marcos.json` lists
+them: frame, width (390 phone, 1440 computer), section, canvas title, and `sustituido_por` where a newer frame replaced
+an older one (Meses, the personal list). When they were saved, each of the 30 frames built by `kit/build.mjs` was compared with its canvas artboard: same
 height, no pixel different.
 
 Two changes since: the hour labels of the phone day chart went from 11 to 12 px (the one frame that changed to the
@@ -19,8 +25,8 @@ colours on every screen and device (teal, plum, ochre, brick); the phone, the Me
 another set. Seven frames changed colour only and were republished.
 After any change to the kit's styles, `node comp-refs.mjs` in `kit/` says which frames still equal their reference.
 
-Do not edit a reference by hand. A reference changes only when the canvas changes and Eric approves it; then it is
-rebuilt from `kit/` and saved again.
+Do not edit a reference by hand. A reference changes only when the kit changes on purpose; then it is rebuilt from
+`kit/`, saved again and its canvas artboard republished, so the canvas, the references and the app stay the same thing.
 
 ## kit/: what drew the frames
 
@@ -31,7 +37,7 @@ and the samples inside `src/mz-*.mjs`). Every guest and client in the sample is 
     node build.mjs <module> [...]                              # writes out/<frame>.html; cierre.json maps frame -> module
     node u/build.mjs r-tel:ficha:beige r-tel:resumen:beige     # the two phone sheets
 
-A clean copy rebuilds all 32 references byte for byte. The live screens are ported from these functions and their styles,
+A clean copy rebuilds all 40 references byte for byte. The live screens are ported from these functions and their styles,
 not redrawn: that is what keeps the app faithful. `canvas.mjs`, `shoot.mjs`, `mide-h.mjs` and `audita-z.mjs` are the
 scripts used while drawing; they expect the kit at /tmp/mock and the canvas project at /home/claude/pulso-canvas/project.
 `NOTAS.md` is the working log of the mock-up rounds. `src/mz-est.mjs` draws the states the frames never showed (loading, no results, could not load, no signal, very long
@@ -42,8 +48,12 @@ mesa libre" on computer and phone, and the phone's Mesas view. Also on the canva
 page, the notice on the phone, Por resolver opened, the sheet where gerencia assigns each day, and the score. Same status.
 `src/mz-dias.mjs` draws the day page on the days the sample Saturday cannot show (15 Dec): the day the page opens on
 when today has no service, a day ahead, a day already served, and today with nobody booked; phone and computer, eight
-frames (`src/mz-Dia-*.mjs`). Same status. The page's code runs there on four made-up days (`dias-de-muestra.mjs`)
-through `otro-dia.mjs`, which bundles the kit with another day's data.
+frames (`src/mz-Dia-*.mjs`). These eight are references now (`ref/Dia-*.html`) and the live app paints them.
+The page's code runs there on four made-up days (`dias-de-muestra.mjs`) through `otro-dia.mjs`, which bundles the kit
+with another day's data (it keeps `src/unido.mjs` outside the bundle, so every bundle shares one registry of style
+sets). `otros-marcos.mjs` lists the eight (frame, module, view, sample day, width), for `build-u.mjs`, `empaca.mjs`
+and `comparar/app.mjs`. A line of the header that has nothing to say is left out, not printed empty: the weather line
+with no forecast, and the chart's "Un <día> normal" item while the answer carries no usual day (gap C of the map).
 
     DISENO=<path to diseno/> node otros-dias-reales.mjs        # those states over the real service days: build and read
     DISENO=<path to diseno/> VER=1 node otros-dias-reales.mjs  # and painted at the frames' widths (build the Dia-* previews first)
@@ -55,12 +65,12 @@ through `otro-dia.mjs`, which bundles the kit with another day's data.
 `unido/pulso.css` is the stylesheet the app will ship. It is generated, never edited by hand:
 
     cd kit && npm ci && (cd ../comparar && npm ci)
-    UNIDO=1 node build-u.mjs            # rebuilds ../unido and compares all 32 frames with ../ref
+    UNIDO=1 node build-u.mjs            # rebuilds ../unido and compares all 40 frames with ../ref
 
 The frames mix two kits. In the references the final version's styles are written onto each element; an app cannot ship
 that (no hover, no focus, no media queries), so here the same fragments keep classes (`kit/src/unido.mjs`):
 
-- Each distinct set of final-kit styles has an id, `q1` to `q11`. Its classes are `<id>-<class>`, and every element of a
+- Each distinct set of final-kit styles has an id, `q1` to `q12` (`q12` is the other-day page's). Its classes are `<id>-<class>`, and every element of a
   fragment also carries the bare id. A fragment sits in a bare `<div>`, as in the references.
 - The first kit is in `@layer k` and the final-kit sets are outside it, so they win over the first kit the way an inline
   style did.
@@ -68,40 +78,75 @@ that (no hover, no focus, no media queries), so here the same fragments keep cla
   "Hibrido-"). Ten selectors are styled differently in Ventas (`choques.json`) and four table rules belong to the Ventas
   views only (`fugas.txt`); those are fenced with `:where(body...)`, which adds no weight.
 
-Built with this one stylesheet, all 32 frames compare equal to their references: same text, same boxes, no pixel
+Built with this one stylesheet, all 40 frames compare equal to their references: same text, same boxes, no pixel
 different (15 Dec 2026). `UNIDO=1 node build-u.mjs` also writes each frame as class-based HTML in `unido/` (not
 committed): that markup is what a screen is ported from. `node mira.mjs <frame> "<text>"` prints the computed layout of
 one element and its ancestors in both versions when a frame does not match.
 
-Known debts: 274 KB (26 KB gzipped) because the eleven sets repeat each other; no hover, focus or responsive rules
+Known debts: 292 KB because the twelve sets repeat each other; no hover, focus or responsive rules
 beyond what the frames show; the set ids say nothing.
 
 ## app/: the new Pulso's shell, painted by the kit's own code
 
-`app/index.html` and `app/app.js` are the shell of the new app while it is being built. Nothing in it is served yet. It
-does not type the screens again: `kit/empaca.mjs` bundles the kit's template code for the browser (`app/muestra.js`,
-generated, not committed) and the shell paints what that code returns, styled by `unido/pulso.css`. Two pieces differ
-from the Node build, both in `kit/navegador/`: `unido-nav.mjs` gives a fragment its set's class names through the DOM
-instead of cheerio (it finds the set by a fingerprint of its styles, listed in `unido/conjuntos.json`), and `vacio.mjs`
-stands in for juice and cheerio, which never run on this path.
+`app/index.html` and `app/app.js` are the shell of the new app, live since 15 Dec 2026. It does not type the screens
+again: `kit/empaca.mjs` bundles the kit's template code for the browser and the shell paints what that code returns,
+styled by `unido/pulso.css`. Two pieces differ from the Node build, both in `kit/navegador/`: `unido-nav.mjs` gives a
+fragment its set's class names through the DOM instead of cheerio (it finds the set by a fingerprint of its styles,
+listed in `unido/conjuntos.json`), and `vacio.mjs` stands in for juice and cheerio, which never run on this path.
+
+What the shell does (`app/app.js`):
+
+- `#/reservas[/<date>][/mesas][/r/<confirmation>][/resumen]` is the Reservas day page on `/api/semana`: the day the
+  address names, or today, or the next day with service when today has none. Wired: the day chips and the week arrows,
+  "Elegir otra fecha", "Actualizar", a row or card (panel on the computer, sheet on the phone), "Resumen de servicio"
+  on the phone, Lista and Mesas on the computer, "Nueva reservación" and "Abrir en OpenTable" (Guest Center, that day),
+  WhatsApp with today's texts in Spanish or English, "Llamar", "Correo". It reads again every two minutes and when the
+  tab comes back. Not wired yet (they do nothing): the state tabs and type chips as filters, Filtrar, Buscar, the
+  computer's "Resumen de servicio", the phone's Mesas view, the Mesas page's buttons.
+- Everything not connected opens today's screen, with real data: Semana and Meses (`antes#r/<date>`), Ventas
+  (`antes#v`), Mensajes (`antes#c`), Reseñas (`antes#e`), Por resolver (`antes#r/<date>`). An old address opened here
+  (`#r…`, `#v…`, `#c…`, `#e…`) is passed on to `antes` with its hash, so links already shared keep working.
+- Ventas is removed from the navigation for anyone the API does not give `yo.ventas` (hosts never see money).
+- A failed read or a failed paint shows a message with a link to `antes`, never a blank screen.
+- `#/marco/<frame>` and `#/dia/<view>[/<file>]` answer only on 127.0.0.1 and localhost: they paint the kit's sample
+  for the comparisons. The sample bundle (`app/muestra.js`) is not published.
+
+### Publishing
+
+    node publica.mjs                     # rebuilds the bundles and writes ../public/index.html and ../public/n/
+
+`public/index.html` and `public/n/` (`app.js`, `adaptar.js`, `dia.js`, `pulso.css`, `fonts/`) are generated and
+committed: Workers Builds has no build step for this app, so what is in git is what is served. Never edit them by hand;
+change `app/` or the kit and run `publica.mjs`. `public/antes.html` is the app as it was before the flip (served at
+`/antes`, its own files still at the root of `public/`); `public/sw.js` lists both for the offline cache, so raise its
+`CACHE` number whenever a published file changes.
 
     cd comparar && node app.mjs          # rebuilds the bundle, opens every frame in the shell, compares it with ../ref
     SERVIR=1 node app.mjs                # only serves the shell: /#/marco/<frame>, or / for the day page by width
     FIJOS=1 node app.mjs                 # what the day page still prints from the sample when fed another day
+    node flujo.mjs                       # walks the published app (../public) on real anonymised days, taps and all
 
-All 32 frames, painted by a browser through the shell, equal their references: same text, same boxes, no pixel
-different (15 Dec 2026). Today every screen is the kit's sample. A screen is done when its data comes from `/api/*`
-and, fed the sample in that shape, it still equals its frame.
+All 40 frames, painted by a browser through the shell, equal their references: same text, same boxes, no pixel
+different (15 Dec 2026). `flujo.mjs` opens `public/` the way the Worker's assets serve it, answers `/api/semana` with
+the real days of `comparar/dias-reales.txt` at a set clock, and walks it as the owner and as a host, on a computer and
+on a phone: landing on a closed day, changing day and week, opening and closing a booking, the summary, Mesas, where
+each unconnected link goes, an old address, a week that does not load, a background read that fails with a day on
+screen (the day stays and says its age), and the session ended (the Hub answers its sign-in page: "Tu sesión terminó",
+"Volver a entrar"). 53 steps.
 
-`app/dia.js` (generated, not committed) is the first step of that for the Reservas day page: `construir(datos)` runs
-the page's code again for the day it is given. `app.mjs` checks it against the two day frames and against a changed day;
+`app/dia.js` (generated; the published copy is `public/n/dia.js`) is the Reservas day page: `construir(datos)` runs
+the page's code again for the day it is given and returns `{ vistas, otroDia }` (`otroDia` is `cerrado`, `adelante`,
+`pasado`, `vacio` or null; on those days the views are `Dia-pc` and `Dia-tel`). `app.mjs` checks it against the two day
+frames, the eight other-day frames and a changed day;
 `mapa-reservas.md` has the input it takes. `app/adaptar.js` makes that input from the answer of `/api/semana`; `app.mjs`
 also checks it, on the sample written as the API would answer it (`comparar/muestra-semana.mjs`).
 
 Real days: `comparar/dias-reales.txt` holds fifteen service days as the live app answered them, with no guest in them
 (sizes only), and `node comparar/reales.mjs` runs the day page over each at every half hour of service: it must build
 and read right. `VER=1` also paints them at the widths people use and reports what does not fit; `FOTO=1` keeps the
-screenshots in `app/` (not in git) to look at. `comparar/servir.mjs` is the local server both runners use, and
+screenshots in `app/` (not in git) to look at. `comparar/servir.mjs` is the local server the runners use
+(`servir({ publico, api })`: with `publico` it serves `public/` as the Worker's assets do (`/antes` answers `antes.html`; the redirects of `/antes/` and `/index.html` are the real assets', checked with `wrangler dev`), and
+`api(url)` stands in for `/api/*`), and
 `comparar/medir.mjs` is the function that measures a painted page (also used by `kit/otros-dias-reales.mjs`).
 
 The app's own rules, beyond the drawings (a phone page as wide as the phone, a card's status wrapping on a narrow one),

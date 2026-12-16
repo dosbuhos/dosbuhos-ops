@@ -227,5 +227,61 @@
   "seccion": "crm",
   "titulo": "Híbrido en teléfono: una conversación de la lista",
   "sustituido_por": "Hibrido-tel-conversacion"
+ },
+ {
+  "marco": "Dia-tel-cerrado",
+  "ancho": 390,
+  "alto": 2075,
+  "seccion": "reservas",
+  "titulo": "Otros días: hoy no hay servicio, abre en el siguiente día con servicio (teléfono)"
+ },
+ {
+  "marco": "Dia-tel-pasado",
+  "ancho": 390,
+  "alto": 2130,
+  "seccion": "reservas",
+  "titulo": "Otros días: un día ya servido (teléfono)"
+ },
+ {
+  "marco": "Dia-tel-adelante",
+  "ancho": 390,
+  "alto": 1586,
+  "seccion": "reservas",
+  "titulo": "Otros días: un día que viene (teléfono)"
+ },
+ {
+  "marco": "Dia-tel-vacio",
+  "ancho": 390,
+  "alto": 1172,
+  "seccion": "reservas",
+  "titulo": "Otros días: hoy, todavía sin reservaciones (teléfono)"
+ },
+ {
+  "marco": "Dia-cerrado",
+  "ancho": 1440,
+  "alto": 1474,
+  "seccion": "reservas",
+  "titulo": "Otros días: hoy no hay servicio, abre en el siguiente día con servicio (computadora)"
+ },
+ {
+  "marco": "Dia-pasado",
+  "ancho": 1440,
+  "alto": 1357,
+  "seccion": "reservas",
+  "titulo": "Otros días: un día ya servido (computadora)"
+ },
+ {
+  "marco": "Dia-adelante",
+  "ancho": 1440,
+  "alto": 1362,
+  "seccion": "reservas",
+  "titulo": "Otros días: un día que viene (computadora)"
+ },
+ {
+  "marco": "Dia-vacio",
+  "ancho": 1440,
+  "alto": 902,
+  "seccion": "reservas",
+  "titulo": "Otros días: hoy, todavía sin reservaciones (computadora)"
  }
 ]

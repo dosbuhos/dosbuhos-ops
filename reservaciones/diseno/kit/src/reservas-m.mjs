@@ -3,7 +3,7 @@ import { C, IC, TIPO, esc, pulso, mesas } from './kit.mjs';
 import { vivas, walkins, bins, hoy, semana, filasMesas, porTipo, avisos, breve, LIBRES, AHORA } from './datos.mjs';
 import { barraM, pieM, acordeon } from './comun.mjs';
 import { DiaLargo, reloj, climaTxt, climaIc, enCuantos } from './dia.mjs';
-import { siguienteV, siguienteU, esperadasTel, unDiaNormal } from './dice.mjs';
+import { siguienteV, siguienteU, esperadasTel, unDiaNormal, hayNormal } from './dice.mjs';
 import { css as cssD, ESTADO, historia, notas, yaDebian, despues, enMesa, hechas, personas, bloqueSemana, bloqueMeses, bloqueAnt } from './reservas-d.mjs';
 
 export const css = cssD + `
@@ -90,7 +90,7 @@ export const html = `<div class="pg movil">
 ${barraM()}
 <section class="m-banda" aria-label="El día">
   <div>
-    <div class="m-clima">${IC[climaIc](17)}<span>${climaTxt}</span></div>
+    ${climaTxt ? `<div class="m-clima">${IC[climaIc](17)}<span>${climaTxt}</span></div>` : ''}
     <div class="m-titulo"><h1 class="m-titulo-t bodoni">${DiaLargo}</h1><button class="m-titulo-b" type="button" aria-label="Elegir otra fecha">${IC.abajo(22)}</button></div>
   </div>
   <div class="m-dias" role="group" aria-label="Días de esta semana">
@@ -109,7 +109,7 @@ ${barraM()}
   <div>
     <div class="m-sub">Llegadas cada media hora</div>
     ${pulso({ w: 358, h: 164, bins, ahoraMin: AHORA, compacto: true })}
-    <div class="ley" style="margin-top: 8px"><span class="ley-i"><span class="sw" style="background: ${C.papel}"></span>Llegó con reservación</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.42)"></span>Llegó sin reservación</span><span class="ley-i"><span class="sw" style="border: 1.5px solid ${C.papel}"></span>Reservó y aún no llega</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.14)"></span>${unDiaNormal}</span></div>
+    <div class="ley" style="margin-top: 8px"><span class="ley-i"><span class="sw" style="background: ${C.papel}"></span>Llegó con reservación</span><span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.42)"></span>Llegó sin reservación</span><span class="ley-i"><span class="sw" style="border: 1.5px solid ${C.papel}"></span>Reservó y aún no llega</span>${hayNormal ? `<span class="ley-i"><span class="sw" style="background: rgba(241,236,223,.14)"></span>${unDiaNormal}</span>` : ''}</div>
   </div>
 </section>
 
