@@ -79,7 +79,8 @@ const apiResenas = async (u, { metodo, cuerpo }) => { if (!envR) envR = envReal(
 // /api/conversaciones and the changes to one: the real conversations (conv-real.mjs) in a database of the test's own,
 // changed by the Worker's own functions, as the Worker checks them (a stage needs a few words of what happened).
 let envC = null; const enviados = [];
-const apiConv = async (u, { metodo, cuerpo }) => { if (!envC) envC = envConv(reloj);
+let cuerpoVisto = null;
+const apiConv = async (u, { metodo, cuerpo }) => { if (!envC) envC = envConv(reloj); if (metodo === 'POST') cuerpoVisto = cuerpo;
   if (u.pathname === '/api/conversaciones') { const d = Number(u.searchParams.get('dias') || 30); return [7, 30, 90].includes(d) ? conversacionesReales(d, reloj, YO[rol], envC) : { __status: 400 }; }
   if (u.pathname === '/api/conversacion') return detalleConv(envC, u.searchParams.get('id') || '');
   if (metodo !== 'POST') return null;
@@ -105,9 +106,10 @@ const { base, cerrar } = await servir({ publico: true, api }), nav = await pw.ch
 const fallas = [], visto = []; let paso = 0;
 const ok = (cond, que) => { visto.push(que); if (!cond) fallas.push(que); };
 
-async function abrir({ cuando, ancho, como = 'duena', ruta = '', sw = false }) {
+async function abrir({ cuando, ancho, como = 'duena', ruta = '', sw = false, lista = null }) {
   reloj = cuando; rol = como; falla = ''; rellena = false;
   const ctx = await nav.newContext({ viewport: { width: ancho, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' }), p = await ctx.newPage(), errores = [];
+  if (lista) await ctx.addInitScript((l) => { window.PULSO_LISTA = l; }, lista);
   await ctx.addInitScript((t) => { Date.now = () => t; window.__abiertas = []; window.open = (u) => { window.__abiertas.push(String(u)); return null; }; }, cuando);
   // a stand-in for the service worker (none is registered on this machine): one already in charge, which the test can replace
   if (sw) await ctx.addInitScript(() => { const t = new EventTarget(); t.controller = {}; t.register = async () => ({}); t.getRegistration = async () => ({ update: async () => { sessionStorage.setItem('buscadas', String(Number(sessionStorage.getItem('buscadas') || 0) + 1)); } });
@@ -691,6 +693,22 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   ok(!(await esVieja()) && s.clase === 's-reservas v-Dia-cerrado', `J5 y al volver a la página con otra versión esperando, también: ${s.clase}`);
   const buscadas = await v.p.evaluate(() => Number(sessionStorage.getItem('buscadas') || 0)); ok(buscadas >= 1, `J6 al volver a la página se busca si hay versión nueva: ${buscadas}`);
   ok(!v.errores.length, `J7 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
+
+// ---------- P: a no-login list link opens this same page, set to its list (src/lista-publica.js listaApp) ----------
+{ const espera1 = async (f) => { for (let i = 0; i < 40; i++) { if (await f()) return true; await new Promise((r) => setTimeout(r, 100)); } return false; };
+for (const ancho of [1440, 390]) { const LISTA = { titulo: 'Eventos', equipo: 'eventos', persona: '', gente: ['Luis Quezada', 'Melanie Harris'], vence: '2027-02-14' };
+  const v = await abrir({ cuando: momento('2026-12-16', '13:00'), ancho, ruta: '#/reservas', lista: LISTA }); await v.espera('#/mensajes'); let s = await v.lee();
+  const caja = await v.p.evaluate(() => (document.getElementById('quien-lista') || {}).innerText || '');
+  ok(s.h1 === 'Eventos' && !(await v.p.evaluate(() => !!document.querySelector('#app nav[aria-label="Secciones"], #app [aria-label="Filtrar por equipo"]'))) && /¿Quién eres\?/.test(caja) && /Luis Quezada/.test(caja) && s.ancho <= ancho,
+    `P1 (${ancho}) la liga abre la lista en la página nueva, con su nombre, sin otras secciones ni equipos, y pregunta quién eres: ${s.hash} | ${s.h1}`);
+  await v.p.evaluate(() => [...document.querySelectorAll('#quien-lista button')].find((b) => b.textContent.trim() === 'Melanie Harris').click());
+  ok(/Eres Melanie Harris/.test(await v.p.evaluate(() => document.getElementById('quien-lista').innerText)), `P2 (${ancho}) el nombre queda en este teléfono`);
+  const fila = await v.p.evaluate(() => (document.querySelector('#app [role="list"] [data-id]') || {}).dataset?.id || '');
+  if (fila) { await v.p.evaluate((id) => { location.hash = '#/mensajes/c/' + encodeURIComponent(id); }, fila); await espera1(async () => /Guardar/.test(await v.p.evaluate(() => document.getElementById('app').innerText)));
+    await v.p.evaluate(() => { const s = document.querySelector('#app [aria-label="Etapa"]'); if (s) { s.value = 'contactado'; s.dispatchEvent(new Event('change', { bubbles: true })); } const n = document.querySelector('#app [role="textbox"][aria-label="En qué quedó"]'); if (n) { n.focus(); n.textContent = 'Le escribí con fechas.'; n.dispatchEvent(new InputEvent('input', { bubbles: true })); } });
+    cuerpoVisto = null; await tocar(v.p, 'button', 'Guardar'); await espera1(async () => !!cuerpoVisto);
+    ok(cuerpoVisto && cuerpoVisto.quien === 'Melanie Harris' && cuerpoVisto.id === fila, `P3 (${ancho}) cada cambio lleva el nombre elegido: ${JSON.stringify(cuerpoVisto || {}).slice(0, 80)}`); }
+  ok(!v.errores.length, `P4 (${ancho}) sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); } }
 
 await nav.close(); cerrar();
 console.log(`flujo de la app publicada: ${visto.length - fallas.length} de ${visto.length} pasos bien`);

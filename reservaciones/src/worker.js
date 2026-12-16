@@ -20,7 +20,9 @@
 //   POST /api/conversacion/tipo              {id, tipo: venta|reserva|servicio|proveedor} (everyone in Pulso)
 //   POST /api/conversacion/prioridad         {id, prioridad: alta|media|baja} (everyone in Pulso; the grader keeps it)
 //   GET  /api/conversaciones/liga?area=&canal=&prio=   the no-login link to exactly the filtered list on screen
-//   GET  /s/<token>                          no-login follow-up list of one tag, from a signed link (POST marks one)
+//   GET  /s/<token>                          no-login list of one team, person or tag in Pulso's new page (src/lista-publica.js listaApp)
+//   *    /s/<token>/api/...                  its data and changes, only inside the link's filter, each with the name picked
+//   GET  /s/<token>/antes                    the list's page before the redesign (POST marks one)
 //   POST /api/conversaciones/correo          check the team inboxes' sent mail now (admins)
 //   POST /api/responsable                    {area, nombre, telefono} who gets each tag's list by WhatsApp (managers)
 //   POST /api/conversaciones/valores         estimate deal values now (admins)
@@ -45,7 +47,7 @@
 //   POST /importar/resenas?t=<token>         the import itself (no Hub login; the signed token is the key; CORS for google.com)
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
-import { listaPublica, ligasListas, ligasEquipos, ligasGuardadas, ligaFiltro } from './lista-publica.js';
+import { listaPublica, listaApp, ligasListas, ligasEquipos, ligasGuardadas, ligaFiltro } from './lista-publica.js';
 import { revisarCorreo } from './correo.js';
 import { ligaConexion, conectarGmail, sincronizarBodega, BUZON_BODEGA } from './bodega.js';
 import { leerBuzon, medir } from './respuesta.js';
@@ -292,7 +294,8 @@ export default {
     env = await withHubSecret(env);
     const url = new URL(request.url);
     // The no-login follow-up list for one tag (src/lista-publica.js): the signed link is the key.
-    if (url.pathname.startsWith('/s/')) { try { return await listaPublica(request, env, url.pathname.slice(3).replace(/\/$/, ''), Date.now()); } catch (e) { console.log('lista', String(e)); return new Response('Algo falló', { status: 500 }); } }
+    // /s/<token> is the list in Pulso's new page; /s/<token>/antes the page before; /s/<token>/api/... its data.
+    if (url.pathname.startsWith('/s/')) { try { const [tk, ...rs] = url.pathname.slice(3).split('/'); return await listaApp(request, env, tk, rs.join('/').replace(/\/$/, ''), Date.now()); } catch (e) { console.log('lista', String(e)); return new Response('Algo falló', { status: 500 }); } }
     // Reviews read from Google Maps in an admin's browser (src/resenas.js): a signed, short-lived token is the key.
     if (url.pathname === '/importar/resenas') {
       const cors = { 'access-control-allow-origin': 'https://www.google.com', 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600' };

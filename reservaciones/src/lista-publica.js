@@ -5,7 +5,8 @@
 // nothing else can be read with it. Whoever opens it can change status and priority and leave a note, with their name.
 import { AREAS } from './calificar.js';
 import { fijarValor } from './valor.js';
-import { EQUIPO, EQUIPOS, ETAPAS, etapaTxt, pasarA, asignar, nuevaManual, marcarEstado, cambiarPrioridad, cambiarTipo, tipoDe, TIPOS_C, PRIORIDADES, ESTADOS, PIPELINE, CERRADO, notaValida } from './conversaciones.js';
+import { EQUIPO, EQUIPOS, ETAPAS, etapaTxt, pasarA, asignar, nuevaManual, marcarEstado, cambiarPrioridad, cambiarTipo, tipoDe, TIPOS_C, PRIORIDADES, ESTADOS, PIPELINE, CERRADO, notaValida, reporte, detalle, borradorConversacion, guardarBorrador } from './conversaciones.js';
+import { enviarCorreo } from './enviar.js';
 import { fechaLocal } from './fechas.js';
 import { nombrePropio } from './texto.js';
 
@@ -315,4 +316,77 @@ export async function listaPublica(request, env, token, ahora) {
     if(matchMedia('(min-width: 900px) and (pointer: fine)').matches)document.querySelectorAll('a[href^="mailto:"]').forEach(a=>{const u=new URL(a.href.replace(/^mailto:/,'http://x/?to=').replace('?subject','&su'));a.href='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(u.searchParams.get('to')||'')+'&su='+encodeURIComponent(u.searchParams.get('su')||'');a.target='_blank';a.rel='noopener';});
     // One owner list open at a time.
     document.addEventListener('toggle',e=>{if(e.target.matches?.('details.dueno[open]'))document.querySelectorAll('details.dueno[open]').forEach(d=>{if(d!==e.target)d.open=false;});},true);</script>`);
+}
+
+// ---------- The list in the new design (Eric, 16 Dec 2026: "the new design ... rolled out to the whole app") ----------
+// The same link opens Pulso's own page (public/index.html and its scripts), set to this link's list: the Mensajes page
+// with the list, the conversation card, Claude's reply and sending by email, limited to what the link opens. It reads
+// and writes through /s/<token>/api/..., which answer only for conversations inside the link's filter, and every change
+// carries the name the person picked on this phone. The page before stays at /s/<token>/antes.
+//   listaApp(request, env, token, resto, ahora)
+const dentroDe = (filtro, f) => !!f && (!areasDe(filtro) || areasDe(filtro).includes(f.area)) && (!filtro.canal || (filtro.canal === 'correo') === (f.canal === 'correo')) && (!filtro.persona || f.asignado === filtro.persona);
+const jsonR = (x, status = 200) => new Response(JSON.stringify(x), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+const masDiasL = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * DIA).toISOString().slice(0, 10);
+/** A week with no reservations: the page's top bar is drawn from one, and a link opens no reservations. */
+function semanaVacia(ahora) {
+  const hoy = fechaLocal(ahora), w = (new Date(`${hoy}T12:00:00Z`).getUTCDay() + 6) % 7, desde = masDiasL(hoy, -w);
+  return { hoy, desde, hasta: masDiasL(desde, 6), anterior: masDiasL(desde, -7), siguiente: masDiasL(desde, 7), feedDesde: hoy, fresco: { reservas: ahora, huespedes: true, errorHuespedes: '' }, sinTelefono: 0,
+    dias: [0, 1, 2, 3, 4, 5, 6].map((k) => { const fecha = masDiasL(desde, k); return { fecha, hoy: fecha === hoy, pasado: fecha < hoy, abierto: k >= 2, totales: { reservas: 0, personas: 0, canceladas: 0, noLlegaron: 0, porLlegar: 0, llegaron: 0 }, reservas: [] }; }) };
+}
+/** Who the link is for and what it is called, for the page. */
+export function datosDeLista(filtro, token, ahora) {
+  const gente = filtro.persona ? [filtro.persona] : filtro.equipo ? EQUIPOS[filtro.equipo].gente : [...new Set(Object.values(EQUIPOS).filter((e) => !areasDe(filtro) || e.areas.some((a) => areasDe(filtro).includes(a))).flatMap((e) => e.gente))];
+  const exp = parseInt(String(token).split('.')[1], 36) * 1000;
+  return { titulo: filtro.persona ? `Lista de ${EQUIPO[filtro.persona]}` : tituloFiltro(filtro), equipo: filtro.equipo || '', persona: filtro.persona || '', gente: gente.filter((k) => k !== 'eric').map((k) => EQUIPO[k]), vence: exp ? fechaLocal(exp) : '' };
+}
+export async function listaApp(request, env, token, resto, ahora) {
+  const filtro = await leerLista(env, token, ahora), url = new URL(request.url), M = request.method;
+  if (resto === 'antes') return listaPublica(request, env, token, ahora);
+  if (!resto.startsWith('api/')) {
+    if (resto) return env.ASSETS.fetch(new Request(new URL(`/${resto}${url.search}`, url), request));               // the page's scripts, styles and fonts
+    if (!filtro) return listaPublica(request, env, token, ahora);                                                    // "Esta liga ya no sirve"
+    const base = await env.ASSETS.fetch(new Request(new URL('/index.html', url))), html = await base.text();
+    const datos = JSON.stringify(datosDeLista(filtro, token, ahora)).replace(/</g, '\\u003c');
+    // the list's page: no service worker (it would take the page over at this address), and the list's own data
+    const pagina = html.replace(/<script>if \('serviceWorker'[^<]*<\/script>/, '').replace('<script type="module" src="n/app.js"></script>', `<script>window.PULSO_LISTA = ${datos};</script>\n<script type="module" src="n/app.js"></script>`);
+    return new Response(pagina, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' } });
+  }
+  if (!filtro) return jsonR({ error: 'Esta liga ya no sirve. Pídele una nueva a quien te la mandó.' }, 410);
+  const p = resto.slice(4), yo = { nombre: '', email: '', rol: 'Lista', ventas: true, gerencia: false, admin: false, lista: true };
+  if (M === 'GET' && p === 'semana') return jsonR({ ...semanaVacia(ahora), yo });
+  if (M === 'GET' && p === 'conversaciones') {
+    const dias = [7, 30, 90].includes(Number(url.searchParams.get('dias'))) ? Number(url.searchParams.get('dias')) : 30, r = await reporte(env, dias, ahora);
+    const seg = (r.seguimiento || []).filter((x) => dentroDe(filtro, x)), cer = (r.cerradas || []).filter((x) => dentroDe(filtro, x)), valor = (xs) => xs.reduce((a, x) => a + (x.valor || 0), 0);
+    const ganadas = cer.filter((x) => x.estado === 'ganada'), perdidas = cer.filter((x) => x.estado === 'perdida');
+    return jsonR({ ...r, seguimiento: seg, cerradas: cer, conversaciones: [], semanas: [], areas: [], temas: [], fuentes: [], tendencia: [], arreglos: [],
+      resumen: { ...r.resumen, calificadas: 0, titoSolo: 0, ganadas: ganadas.length, perdidas: perdidas.length, valor: { ...r.resumen.valor, ganado: valor(ganadas), perdido: valor(perdidas) } }, lista: datosDeLista(filtro, token, ahora), yo });
+  }
+  // a conversation, and every change to one: only inside the link's filter
+  const id = M === 'GET' ? String(url.searchParams.get('id') || '') : null, b = M === 'POST' ? await request.json().catch(() => ({})) : {};
+  const fila = await env.DB.prepare('SELECT area, canal, asignado FROM conversaciones WHERE id=?').bind(id ?? String(b.id || '')).first();
+  if (!dentroDe(filtro, fila)) return jsonR({ error: 'Esta conversación no está en esta lista.' }, 404);
+  if (M === 'GET' && p === 'conversacion') return jsonR(await detalle(env, id));
+  const quien = String(b.quien || '').trim().slice(0, 60), cId = String(b.id || '');
+  if (!quien) return jsonR({ error: 'Elige quién eres arriba: así queda tu nombre en cada cambio.' }, 400);
+  const firma = `${quien} (liga)`;
+  if (M === 'POST' && p === 'conversacion/estado') {
+    const nota = typeof b.nota === 'string' ? b.nota : null;
+    if (b.estado && b.estado !== 'pendiente' && !notaValida(nota)) return jsonR({ error: 'Escribe en pocas palabras qué pasó (por ejemplo: "Le mandé la cotización, contesta el lunes").' }, 400);
+    return (await marcarEstado(env, cId, { estado: String(b.estado ?? ''), nota, quien: firma }, ahora)) ? jsonR({ ok: true }) : jsonR({ error: 'No existe esa conversación' }, 404);
+  }
+  if (M === 'POST' && p === 'conversacion/asignado') {
+    if (b.nota) return (await pasarA(env, cId, String(b.asignado || ''), { nota: String(b.nota), quien: firma }, ahora)) ? jsonR({ ok: true }) : jsonR({ error: 'Elige a quién se la pasas y escribe por qué.' }, 400);
+    return (await asignar(env, cId, String(b.asignado ?? ''), { por: firma, ahora })) ? jsonR({ ok: true }) : jsonR({ error: 'Persona inválida' }, 400);
+  }
+  if (M === 'POST' && p === 'conversacion/valor') return (await fijarValor(env, cId, b.valor, firma)) ? jsonR({ ok: true }) : jsonR({ error: 'Valor inválido' }, 400);
+  if (M === 'POST' && p === 'conversacion/borrador') {
+    if (typeof b.texto === 'string') return (await guardarBorrador(env, cId, b.texto, ahora)) ? jsonR({ ok: true }) : jsonR({ error: 'No existe esa conversación' }, 404);
+    try { const t = await borradorConversacion(env, cId, ahora); return t ? jsonR({ ok: true, borrador: t }) : jsonR({ error: 'No se pudo escribir la respuesta. Intenta de nuevo.' }, 502); }
+    catch (e) { return jsonR({ error: `No se pudo escribir la respuesta: ${String(e.message || e).slice(0, 80)}` }, 502); }
+  }
+  if (M === 'POST' && p === 'conversacion/enviar') {
+    try { const r = await enviarCorreo(env, cId, b.texto, quien, ahora); return r.ok ? jsonR(r) : jsonR({ error: r.error }, 400); }
+    catch (e) { return jsonR({ error: `No se pudo mandar: ${String(e.message || e).slice(0, 100)}` }, 502); }
+  }
+  return jsonR({ error: 'No existe' }, 404);
 }

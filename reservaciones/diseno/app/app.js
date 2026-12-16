@@ -30,6 +30,12 @@ const AQUI = new URL('.', import.meta.url), ANTES = 'antes', RID = '1258120', EN
 const listo = () => { document.documentElement.dataset.listo = location.hash; };
 // where each section that is not connected yet lives in the app before the redesign
 const SECCION_ANTES = { crm: 'c/30/equipos' };
+// A no-login list link (/s/<token>, src/lista-publica.js listaApp): this same page, set to that link's list. Only the
+// conversations: no other section, no team chips, and every change carries the name picked on this phone.
+const LISTA = window.PULSO_LISTA || null;
+const QUIEN_K = 'pulso-quien';
+const quienSoy = () => { try { return localStorage.getItem(QUIEN_K) || ''; } catch { return ''; } };
+const conQuien = (cuerpo) => (LISTA ? { ...cuerpo, quien: quienSoy() } : cuerpo);
 
 // ---- who is asking and the week's answer ----
 const semanas = new Map(); let yo = null;
@@ -354,7 +360,8 @@ async function cambiarResena(ruta, cuerpo, { boton, ocupado, despues } = {}) {
   const antes = boton ? boton.textContent : '';
   if (boton) { boton.disabled = true; if (ocupado) boton.textContent = ocupado; }
   try {
-    const res = await fetch(new URL(`api/${ruta}`, document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(cuerpo) });
+    if (LISTA && !quienSoy()) { avisoResena('Elige arriba quién eres: así queda tu nombre en cada cambio.'); pedirQuien(); return null; }
+    const res = await fetch(new URL(`api/${ruta}`, document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(conQuien(cuerpo)) });
     const j = await res.json().catch(() => ({}));
     if (res.status === 401) throw Object.assign(new Error('sin sesión'), { sesion: true });
     if (!res.ok) throw new Error(j.error || `No se pudo (${res.status})`);
@@ -454,12 +461,39 @@ async function mensajes(resto, calla) {
     estado = { tipo: 'mensajes', r, dias, pestana, resolver, equipo, antiguas, sel: datos.CONVERSACIONES.sel ? datos.CONVERSACIONES.sel.id : '', selDicha: sel, ficha: datos.CONVERSACIONES.sel || null, hoy: actual.hoy, t: ahora };
     // a tab, a team or the order changes the list in place: the page stays where it was scrolled (Eric, 16 Dec)
     poner('mensajes', marco.replace('Hibrido-', ''), p.vistas[marco], `mensajes ${dias}${t && sel ? ` ${sel}` : ''}`);
-    arreglarMensajes(partes[1]);
+    arreglarMensajes(partes[1]); if (LISTA) arreglarLista();
   } catch (e) {
     console.error('Pulso: los mensajes no se pudieron pintar', e);
     fuera('Esta página no se pudo mostrar', `<span>Los mensajes están en la versión anterior.</span><span><a href="${ANTES}#c/${dias}" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
   }
 }
+/** The list's page (a no-login link): its name instead of Mensajes, no way to other sections or other teams' lists, and
+ *  who is using it, asked once on this phone. */
+function arreglarLista() {
+  document.title = `${LISTA.titulo} · Pulso`;
+  quitar(app.querySelectorAll('nav[aria-label="Secciones"], [role="group"][aria-label="Filtrar por equipo"]'));
+  for (const a of app.querySelectorAll('nav[aria-label="Vistas"] a, [role="group"][aria-label="Qué ver"] a')) if (/^(Equipos|Tito)/.test(a.textContent.trim())) a.remove();
+  const h1 = app.querySelector('h1'); if (h1 && !h1.dataset.lista) { h1.textContent = LISTA.titulo; h1.dataset.lista = '1'; }
+  pedirQuien(true);
+}
+/** "¿Quién eres?": the people of this list as buttons, or another name; kept on this phone. */
+function pedirQuien(suave = false) {
+  let caja = document.getElementById('quien-lista'), yo = quienSoy();
+  if (!caja) { caja = document.createElement('div'); caja.id = 'quien-lista'; caja.style.cssText = 'max-width: 1366px; margin: 12px auto 0; padding: 0 24px; box-sizing: border-box'; app.prepend(caja); }
+  const b = (t, k) => `<button type="button" data-quien="${k}" style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #dcd6c8; background: #fffdf8; color: #1c1a18; font: inherit; font-weight: 600; cursor: pointer">${t}</button>`;
+  caja.innerHTML = yo && suave ? `<p style="margin: 0; font-size: 14px; color: #5f5a52">Eres <b style="color: #1c1a18">${yo.replace(/[<&]/g, '')}</b>. <a href="#cambiar-quien" style="color: #0a6f7c; font-weight: 650">Cambiar</a></p>`
+    : `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 12px; background: #fbf3e3; border: 1px solid #e8d3a8"><b style="flex: 1 1 100%">¿Quién eres? Así queda tu nombre en cada cambio.</b>${(LISTA.gente || []).map((n) => b(n, n)).join('')}${b('Otra persona', '')}</div>`;
+}
+document.addEventListener('click', (e) => {
+  if (!LISTA) return; const q = e.target.closest('[data-quien]'), c = e.target.closest('a[href="#cambiar-quien"]');
+  if (c) { e.preventDefault(); pedirQuien(false); return; }
+  if (!q) return; e.preventDefault();
+  if (q.dataset.quien) { try { localStorage.setItem(QUIEN_K, q.dataset.quien); } catch { /* private mode */ } pedirQuien(true); return; }
+  const caja = document.getElementById('quien-lista'), i = document.createElement('input'); i.type = 'text'; i.placeholder = 'Tu nombre'; i.setAttribute('aria-label', 'Tu nombre');
+  i.style.cssText = 'min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid #dcd6c8; font: inherit; flex: 1 1 200px';
+  i.addEventListener('keydown', (k) => { if (k.key === 'Enter' && i.value.trim()) { try { localStorage.setItem(QUIEN_K, i.value.trim().slice(0, 60)); } catch { /* private mode */ } pedirQuien(true); } });
+  q.replaceWith(i); i.focus();
+}, true);
 /** The card's parts that the shell runs: the stage (a list over the drawn one), the note, the owner and the value. */
 const botonGuardar = () => [...app.querySelectorAll('aside[aria-label^="Conversación"] button, section[role="dialog"] button')].find((x) => x.textContent.trim() === 'Guardar');
 const notaEtapa = () => { const b = botonGuardar(); return b && b.parentElement ? b.parentElement.previousElementSibling : null; };
@@ -521,7 +555,7 @@ app.addEventListener('input', (e) => {
   const nota = [...app.querySelectorAll('aside[aria-label^="Conversación"] span, section[role="dialog"] span')].find((x) => /^(Se guarda sola|Guardando…|Guardada)$/.test(x.textContent.trim()));
   if (nota) nota.textContent = 'Guardando…';
   guardaConv = setTimeout(async () => { const texto = textoConv();
-    const res = await fetch(new URL('api/conversacion/borrador', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, texto }) }).catch(() => null);
+    const res = await fetch(new URL('api/conversacion/borrador', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(conQuien({ id, texto })) }).catch(() => null);
     if (nota) nota.textContent = res && res.ok ? 'Guardada' : 'Se guarda sola'; if (res && res.ok) { const d = detallesLeidos.get(id); if (d) d.borrador = texto; if (estado.ficha.respuesta) estado.ficha.respuesta.texto = texto; }
     else avisoResena('No se pudo guardar la respuesta. Revisa la conexión.'); }, 900);
 });
@@ -530,7 +564,8 @@ async function cambiarConv(ruta, cuerpo, { boton, ocupado, listo } = {}) {
   const antes = boton ? boton.textContent : '';
   if (boton) { boton.disabled = true; if (ocupado) boton.textContent = ocupado; }
   try {
-    const res = await fetch(new URL(`api/${ruta}`, document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(cuerpo) });
+    if (LISTA && !quienSoy()) { avisoResena('Elige arriba quién eres: así queda tu nombre en cada cambio.'); pedirQuien(); return null; }
+    const res = await fetch(new URL(`api/${ruta}`, document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(conQuien(cuerpo)) });
     const j = await res.json().catch(() => ({}));
     if (res.status === 401) throw Object.assign(new Error('sin sesión'), { sesion: true });
     if (!res.ok) throw new Error(j.error || `No se pudo (${res.status})`);
@@ -615,7 +650,8 @@ async function pintar(calla) {
     if (deMarco) { const { marcos } = await import('./muestra.js'), m = marcos[deMarco[1]]; if (!m) { fuera('Pulso', `<span>No existe el marco ${deMarco[1].replace(/[<&]/g, '')}.</span>`); return; }
       estado = { tipo: 'prueba' }; document.body.className = `s-${m.seccion} v-${deMarco[1].replace('Hibrido-', '')}`; app.innerHTML = m.html; listo(); return; }
   }
-  const partes = h.replace(/^#\/?/, '').split('/').filter(Boolean), sec = partes[0] || 'reservas';
+  const partes = h.replace(/^#\/?/, '').split('/').filter(Boolean), sec = partes[0] || (LISTA ? 'mensajes' : 'reservas');
+  if (LISTA && sec !== 'mensajes') { location.replace('#/mensajes'); return; }
   if (sec === 'ventas') return ventasSemana(partes.slice(1), calla === true);
   if (sec === 'resenas') return resenas(partes.slice(1), calla === true);
   if (sec === 'mensajes') return mensajes(partes.slice(1), calla === true);
