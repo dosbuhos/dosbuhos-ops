@@ -43,4 +43,18 @@ export function leer(j) {
   return out;
 }
 
+/**
+ * The sky during service as one weather code, from a day's service hours (horas, as leer() gives them): the day's own
+ * code is the worst weather of its 24 hours, so a fog at dawn or a drizzle at night names a day that was clear while
+ * the tables were full. Rain when it rained two hours or more of service (the worst of them); else the sky most of
+ * those hours had (the median of clear 0, mostly clear 1, partly cloudy 2 and overcast 3; fog counts as overcast).
+ * Null without hours.
+ */
+export function cieloDeServicio(horas) {
+  const cs = (horas || []).map((x) => x.codigo).filter((c) => c != null); if (!cs.length) return null;
+  const lluvia = cs.filter((c) => c >= 51); if (lluvia.length >= 2) return Math.max(...lluvia);
+  const cielo = cs.filter((c) => c < 51).map((c) => Math.min(c, 3)).sort((x, y) => x - y);
+  return cielo.length ? cielo[Math.floor((cielo.length - 1) / 2)] : Math.max(...lluvia);
+}
+
 export function olvidarClima() { memo = { at: 0, dias: null }; }
