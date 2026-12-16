@@ -24,6 +24,8 @@
 //   POST /api/responsable                    {area, nombre, telefono} who gets each tag's list by WhatsApp (managers)
 //   POST /api/conversaciones/valores         estimate deal values now (admins)
 //   POST /api/conversaciones/sincronizar     read and grade now (admins)
+//   POST /api/respuesta/leer {buzon, desde}  read one inbox's Gmail metadata for the response-time review, a page at a time (admins)
+//   GET  /api/respuesta?desde=&hasta=        how fast email inquiries were answered, by month and inbox; numbers only (admins)
 //   GET  /api/correo/bodega                  bodega@ inbox status and its Google sign-in link (admins)
 //   POST /api/correo/bodega                  read the bodega@ inbox now (admins)
 //   GET  /auth/gmail                         where Google returns after the one-time bodega@ sign-in
@@ -44,6 +46,7 @@ import { withHubSecret } from './hub-secret.js';
 import { listaPublica, ligasListas, ligasEquipos, ligasGuardadas, ligaFiltro } from './lista-publica.js';
 import { revisarCorreo } from './correo.js';
 import { ligaConexion, conectarGmail, sincronizarBodega, BUZON_BODEGA } from './bodega.js';
+import { leerBuzon, medir } from './respuesta.js';
 import { reporte as reporteClientes, RANGOS_C } from './clientes.js';
 import { ligaNegocio, conectarNegocio, sincronizarGoogle, publicarRespuesta, estadoNegocio } from './gbp.js';
 import { importar as importarResenas, analizarPendientes as analizarResenas, reporte as reporteResenas, marcar as marcarResena, nuevoBorrador, guardarPersonal, tokenImportar, tokenValido, RANGOS } from './resenas.js';
@@ -248,6 +251,18 @@ async function api(request, env, ctx, url, yo) {
     if (M === 'POST' && p === '/conversaciones/valores') {
       if (!yo.admin) return mal('Solo administradores', 403);
       return json(await estimarValores(env, ahora, { max: 200 }));
+    }
+    if (p === '/respuesta/leer' && M === 'POST') {
+      if (!yo.admin) return mal('Solo administradores', 403);
+      const b = await request.json().catch(() => ({})), buzon = String(b.buzon || '').toLowerCase();
+      if (!/^[\w.+-]+@(dosbuhos\.com|gmail\.com)$/.test(buzon)) return mal('Buzón no válido');
+      try { return json(await leerBuzon(env, buzon, { ahora, desde: Number(b.desde) || ahora - 183 * 86_400_000, max: Math.min(Number(b.max) || 250, 400) })); }
+      catch (e) { await env.DB.prepare("INSERT INTO resp_lectura (buzon, error) VALUES (?, ?) ON CONFLICT(buzon) DO UPDATE SET error=excluded.error").bind(buzon, String(e.message || e).slice(0, 200)).run(); return mal(String(e.message || e).slice(0, 200), 502); }
+    }
+    if (p === '/respuesta' && M === 'GET') {
+      if (!yo.admin) return mal('Solo administradores', 403);
+      const desde = Number(url.searchParams.get('desde')) || ahora - 183 * 86_400_000, hasta = Number(url.searchParams.get('hasta')) || ahora;
+      return json(await medir(env, { desde, hasta, ahora }));
     }
     if (M === 'POST' && p === '/conversaciones/sincronizar') {
       if (!yo.admin) return mal('Solo administradores', 403);

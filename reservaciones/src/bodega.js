@@ -71,7 +71,7 @@ export async function conectarGmail(request, env, ahora, fetcher = fetch) {
   return pagina('Correo conectado', `Pulso ya lee ${buzon}. En una hora verás sus correos en Conversaciones → Seguimiento.`, true);
 }
 
-async function tokenDe(env, cuenta, fetcher) {
+export async function tokenDe(env, cuenta, fetcher) {
   const r = await fetcher('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: env.GMAIL_OAUTH_CLIENT, client_secret: (await secreto(env.GMAIL_OAUTH_SECRET)).trim(), refresh_token: await descifrar(env, cuenta.token), grant_type: 'refresh_token' }) });
   const j = await r.json().catch(() => ({}));

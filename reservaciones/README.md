@@ -221,6 +221,7 @@ minutes while it is open on the current week between 9:00 and 20:00 (any other t
 | `POST /api/conversacion/estado` | Pipeline stage: pendiente → contactado, propuesta → ganada, resuelto, perdida, descartado. Moving needs a short note; every change is kept in `conv_historial` |
 | `POST /api/conversacion/prioridad`, `/api/conversacion/tipo` | Priority (alta/media/baja) and type (venta/reserva/servicio/proveedor); the grader never overwrites a person's choice |
 | `GET /api/conversaciones/liga` | The no-login link to exactly the filtered list on screen |
+| `POST /api/respuesta/leer`, `GET /api/respuesta` | Response-time review (admins): reads an inbox's Gmail metadata a page at a time (who, to whom, when; addresses hashed in `resp_*`, migration 0015), then how fast email inquiries were answered by month, inbox and who answered (`src/respuesta.js`) |
 | `POST /api/conversacion/borrador` | `{id}`: Claude writes a reply from what Tito knows (asked through Chatbase) and the public links in `src/ligas.js`; `{id, texto}`: a person's edit. Kept in `conversaciones.borrador` (migration 0014) |
 | `POST /api/conversacion/valor`, `/api/conversacion/nueva` | A person's deal value (the estimator then leaves it alone); a client added by hand |
 | `GET /api/clientes?r=` | Guests as groups: card country, booking window, party size, no-shows, spend (managers; screen in progress) |
