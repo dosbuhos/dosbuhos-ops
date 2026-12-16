@@ -15,6 +15,23 @@ export async function leadsAbiertos(env) {
   return (r.results || []).map((l) => ({ ...l, de: DE_PULSO[l.asignado] || '' }));
 }
 
+// The people a lead can belong to, as Pulso names them (reservaciones/src/conversaciones.js: EQUIPO).
+const EN_PULSO = { joseluis: 'José Luis Zamora', carlos: 'Carlos Tapia' };
+/** A lead someone on the team brings in by hand (a restaurant Eric visited, someone who asked at a tasting). It is added to
+ *  Pulso the way Pulso's own "Agregar a mano" adds one (reservaciones/src/conversaciones.js: nuevaManual and asignar), so both
+ *  apps keep one list. de: the Spark person it belongs to; '' leaves it to Pulso's own hand-out by area. It answers the
+ *  lead's id, or '' when there is no Pulso to add it to. */
+export async function nuevoLead(env, { nombre, pide, contacto = '', area = 'mayoreo', valor = 0, de = '' }, quien, ahora = Date.now()) {
+  if (!env.PULSO || !AREAS.includes(area) || !String(nombre || '').trim() || !String(pide || '').trim()) return '';
+  const id = `mn:${ahora.toString(36)}${Math.random().toString(36).slice(2, 6)}`, v = Math.round(Number(valor) || 0), k = Object.keys(EN_PULSO).find((x) => DE_PULSO[x] === de) || '', por = String(quien || '').slice(0, 80);
+  const nota = (texto, en) => env.PULSO.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)').bind(id, 'pendiente', texto, por, en);
+  await env.PULSO.batch([env.PULSO.prepare(`INSERT INTO conversaciones (id, canal, fuente, creada, actualizada, contacto, firma, calificada, resultado, tema, pregunta, resumen, seguimiento, motivo, nombre, quien, prioridad, area, area_fija, estado, nota, atiende, estado_en, valor, valor_base, valor_fijo, asignado, ruta_en, ruta_por)
+      VALUES (?, 'manual', 'Agregada a mano', ?, ?, ?, 'manual', ?, 'a_humano', 'otro', ?, '', 1, '', ?, 'otro', 'media', ?, 1, 'pendiente', '', ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(id, ahora, ahora, String(contacto || '').trim().slice(0, 120), ahora, String(pide).trim().slice(0, 240), String(nombre).trim().slice(0, 80), area, por, ahora, v > 0 ? v : null, v > 0 ? `Puesto por ${por.slice(0, 60)}` : '', v > 0 ? 1 : 0, k, k ? ahora : null, k ? por : ''),
+    nota(`Agregada en Spark: ${String(pide).trim().slice(0, 460)}`, ahora), ...(k ? [nota(`Asignada a ${EN_PULSO[k]}`, ahora + 1)] : [])]);
+  return id;
+}
+
 /** Whose lead this is in Pulso, as a Spark person (or '' if nobody's). */
 export async function duenoDe(env, id) {
   if (!env.PULSO) return '';

@@ -16,6 +16,7 @@ import { FORMAS } from './formas.js';
 import { buzon } from './v-buzon.js';
 import { seguimiento, cobranza, comova, directorio } from './v-cuentas.js';
 import { mes as ventasMes, semanas as ventasSemanas, kpis as ventasKpis, efectividad as ventasEfect, confirmar as ventasConfirmar, viene as ventasViene } from './v-ventas.js';
+import { leads as prospLeads, zonas as prospZonas, distribuidores as prospDistrib } from './v-prospectos.js';
 import { inicio } from './v-inicio.js';
 import { tareas } from './v-tareas.js';
 
@@ -68,7 +69,8 @@ const LUGARES = {
   '#/ajustes': ['e_p_dir_ajustes', '', 'e_d_ajustes'],
 };
 const VIVAS = { '#/inicio': inicio, '#/tareas': tareas, '#/buzon': buzon, '#/cuentas/seguimiento': seguimiento, '#/cuentas/cobranza': cobranza, '#/cuentas/comova': comova, '#/cuentas/directorio': directorio,
-  '#/ventas/mes': ventasMes, '#/ventas/semanas': ventasSemanas, '#/ventas/kpis': ventasKpis, '#/ventas/efectividad': ventasEfect, '#/ventas/confirmar': ventasConfirmar, '#/ventas/viene': ventasViene };
+  '#/ventas/mes': ventasMes, '#/ventas/semanas': ventasSemanas, '#/ventas/kpis': ventasKpis, '#/ventas/efectividad': ventasEfect, '#/ventas/confirmar': ventasConfirmar, '#/ventas/viene': ventasViene,
+  '#/prospectos/leads': prospLeads, '#/prospectos/zonas': prospZonas, '#/prospectos/distribuidores': prospDistrib };
 // A route as its place and what is open on it: '#/tareas/28' is the place '#/tareas' with 28 open.
 const lugarDe = (h) => { const P = String(h || '').split('/+')[0].split('/'); for (const n of [3, 2]) { const b = P.slice(0, n).join('/'); if (LUGARES[b]) return [b, P.slice(n).join('/')]; } return ['', '']; };
 const formaDe = (h) => String(h || '').split('/+')[1] || '';
@@ -152,6 +154,7 @@ async function toca(e) {
     if (r === 'pinta') return pintaViva(viva);
     if (r === 'cierra') return cierraForma();
     if (r === 'guarda') return guardaYa();
+    if (r === 'segundo') return guardaYa(true);
     return; }
   // a live screen answers its own taps: true, it has to be painted again; false, it took the tap; nothing, the tap is the shell's
   if (viva) { const r = await viva.toca(e, est, esTel(), va, abreF); if (r === true) return pintaViva(viva); if (r === false) return; }
@@ -168,11 +171,11 @@ async function toca(e) {
 }
 
 // Saving the open form: once saved it closes and the place says so (est.guardado); if not, the form says why.
-async function guardaYa() {
+async function guardaYa(segundo = false) {
   const fo = est.forma; if (!fo) return;
   // A form that ends in another window (a survey goes out by WhatsApp) opens it now, while the tap still counts as the person's.
   const w = fo.def.ventana && fo.def.ventana(fo.v) ? window.open('', '_blank') : null, D = await datos();
-  if (await guardaForma(fo, fo.F, D)) {
+  if (await guardaForma(fo, fo.F, D, segundo)) {
     if (fo.def.despues) fo.def.despues(fo.resp || {}, fo.v, D, fo.ctx, w);
     const a = fo.def.luego && fo.def.luego(fo.v, D, fo.ctx);      // where what was saved lives, when it is not the place under the form
     est.guardado = a || location.hash.split('/+')[0]; est.guardadoDe = fo.id;      // guardado: where it was saved, so the place says so there and nowhere else; guardadoDe: by which form

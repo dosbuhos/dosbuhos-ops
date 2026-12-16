@@ -35,6 +35,7 @@ function ensaya(ruta, b) {
   if (ruta === 'actividad') { if (!b.persona) return 'Elige a nombre de quién se registra'; if (!String(b.cuenta || '').trim() || !String(b.resultado || '').trim()) return 'Faltan la cuenta y lo que pasó';
     M.contactos.unshift({ id: sig(M.contactos), persona: b.persona, fecha: b.fecha || M.hoy, zona: '', cuenta: b.cuenta, tipo: '', distribuidor: '', actividad: b.actividad || 'Seguimiento', medio: b.medio || '', etapa: b.etapa || '', contacto: '', telefono: '',
       muestras: b.muestras || '', resultado: b.resultado, siguiente_paso: b.siguiente_paso || '', proximo: b.proximo || '', pedido: b.pedido || '', origen: 'app', minutos: Number(b.minutos) || 0, botellas_mes: Number(b.botellas_mes) || 0, registrado: ya, en_hoja: false, semana: '' });
+    const pr = (M.prospectos || []).find((x) => x.nombre === b.cuenta); if (pr) Object.assign(pr, { avance: pr.avance === 'Sin contactar' || pr.avance === 'Por contactar' ? 'En proceso' : pr.avance, ultimo_contacto: b.fecha || M.hoy, dias: 0, contacto_por: b.persona, responsable: pr.responsable || b.persona, siguiente: b.siguiente_paso || pr.siguiente, proximo: b.proximo || '' });
     const s = M.seguimiento.find((x) => x.persona === b.persona && x.cuenta === b.cuenta), cerrada = /^cerrado/i.test(b.siguiente_paso || '');      // the worker works the follow-up out again from the contacts
     if (s) Object.assign(s, { ultimo_contacto: b.fecha || M.hoy, dias_sin_contacto: 0, proximo: b.proximo || null, dias_vencido: 0, estado: cerrada ? 'cerrada' : b.proximo ? 'al día' : 'sin fecha', ultima_nota: b.resultado, sugerencia: b.siguiente_paso || '' });
     return ''; }
@@ -60,6 +61,14 @@ function ensaya(ruta, b) {
     if (b.reabrir) { if (!yo.dueno) return 'Solo Dirección reabre una verificación'; Object.assign(r, { estado: 'anotado', tipo: r.dijo, verifico: '', verificado: '', nota_conta: '', cuenta: false }); return ''; }
     if (r.estado === 'verificado') return 'Ya está verificado'; if (!TIPOS_REV.includes(b.veredicto)) return 'Elige el veredicto'; if (b.veredicto !== r.dijo && !String(b.nota || '').trim()) return 'Si no coincide con la nota del equipo, escribe por qué';
     Object.assign(r, { estado: 'verificado', tipo: b.veredicto, verifico: yo.nombre, verificado: M.hoy, nota_conta: b.nota || '', cuenta: b.veredicto === 'venta' }); return ''; }
+  // Prospectos: what a place could be worth a year, and the leads (they live in Pulso: here, in the model's list)
+  if (ruta === 'cuenta/valor') { const k = clave(b.nombre), v = Math.round(Number(b.valor) || 0); if (!k) return 'Falta el nombre de la cuenta'; M.valores = M.valores || {};
+    if (v > 0) M.valores[k] = { valor: v, nota: b.nota || '', por: yo.nombre, fecha: M.hoy }; else delete M.valores[k]; return ''; }
+  if (ruta === 'leads/nuevo') { if (!String(b.nombre || '').trim() || !String(b.pide || '').trim()) return 'Falta quién es y qué busca'; const t = Date.parse(ya);
+    M.leads.push({ id: `mn:n${M.leads.length + 1}`, nombre: b.nombre, canal: 'manual', fuente: 'Agregada a mano', creada: t, actualizada: t, contacto: b.contacto || '', pregunta: b.pide, motivo: '', resumen: '', estado: 'pendiente', prioridad: '', valor: Number(b.valor) || 0, area: b.area || 'mayoreo',
+      asignado: '', de: yo.admin ? b.de || '' : yo.persona }); return ''; }
+  if (ruta === 'leads' || ruta === 'admin/leads') { const l = M.leads.find((x) => x.id === b.id); if (!l) return 'Falta el lead'; if (!yo.admin && l.de !== yo.persona) return 'Este lead no es tuyo';
+    if (b.accion === 'descartar') { M.leads = M.leads.filter((x) => x !== l); return ''; } if (b.accion !== 'contacte') return 'Falta el lead'; if (!String(b.nota || '').trim()) return 'Escribe qué pasó'; l.estado = 'contactado'; return ''; }
   return 'Ruta sin ensayo: ' + ruta;
 }
 const srv = http.createServer((q, r) => { let rel = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^[/\\]+/, ''); if (!rel || rel.endsWith('/')) rel += 'index.html';

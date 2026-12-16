@@ -50,6 +50,13 @@ show under Urgente on Inicio.
 Wine leads go to José Luis first in Pulso; a rep sees the leads Pulso gave him and logs "Ya lo contacté" (with what happened) or
 "No aplica" (`POST /api/leads`, owner or admin); both go to Pulso. Admins see all leads and can also hand one out as a task.
 
+A lead can also be added by hand in the new app ("Nuevo lead" on Leads entrantes, and "Lead nuevo" under the plus):
+`POST /api/leads/nuevo {nombre, pide, contacto, area, valor, de}`. It is written to Pulso the way Pulso's own "Agregar a
+mano" writes one (`src/leads.js: nuevoLead`, after `nuevaManual` and `asignar` in reservaciones/src/conversaciones.js), so
+it shows in both apps as one more conversation. Dirección says whose it is (José Luis or Carlos, the reps Pulso knows); a
+rep who holds leads there adds his own. `test/leads.test.js` runs these writes against Pulso's own migrations: if that
+table changes, the test says so.
+
 ## Who sees what
 
 - A rep (`people.rol = 'rep'`) gets only their own accounts, contacts, sales, receivables, questions, events and goal
@@ -89,6 +96,8 @@ Plan and events (`public/plan.js`): **Plan** is the 90-day plan, commitments wit
 | `POST /api/preguntas/responder` | the person asked, or an admin | Answer an open question |
 | `POST /api/buzon/visto` | a rep | The new app says so the first time a rep opens the Buzón: their unseen questions and notes get `vista` (the moment) and `vista_en` (teléfono or computadora), migration 0023 |
 | `POST /api/admin/notas` | admin | A note from Dirección to one person (`{para, texto}`), or `{borrar: id}`. Table `notas`, migration 0023 |
+| `POST /api/cuenta/valor` | whoever carries the place, or an admin | What a place that does not buy yet could be worth a year (`{nombre, valor, nota}`); 0 goes back to Spark's estimate. Table `valores`, migration 0024; `GET /api/data` carries them as `valores`, by the place's key |
+| `POST /api/leads/nuevo` | admin, José Luis, Carlos | A lead added by hand: created in Pulso (see Leads entrantes) |
 | `POST /api/admin/preguntas` | admin | Ask, reopen or remove a question |
 | `GET/POST /api/admin/people` | admin | Link a Hub email to a person or make it an admin |
 | `GET/POST /api/admin/resumen` | owner | Preview the daily summary email / send it now |
@@ -112,6 +121,10 @@ come in from clients like it (`CUMPLE`, measured on 15 Dec 2026 over 21 windows 
 who orders every three weeks or less, 0.65 for the rest, 0.75 for who is late, 0.5 for who is very late) and times the
 season. Measured the same way, the plain sum of average orders ran 21% high and missed by 90% a window; this reckoning
 missed by 42%. The screen says how the last window did.
+
+A place that does not buy yet (a prospect, an account of the CRM with no client behind it) is worth what a client of its
+kind buys in a year, until whoever carries it says otherwise (`valores`): Prospectos and Lo que viene then show that
+figure and stop calling it an estimate. A lead is worth what Pulso reckoned for it or, without that, a typical first order.
 
 | Route | Who | What |
 |---|---|---|

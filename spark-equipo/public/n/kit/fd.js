@@ -3,15 +3,13 @@
 import * as py from './py.js';
 import { band, card, lnk, nm, pbar, split, table, tr, urg_block, urg_item, wrap } from './desk.js';
 import { AMBL, FIELD, GRNL, REDL, d_stat, d_top, ddoc, sbar } from './fl.js';
-import { ACC, ACCT, AMBT, GRN, GRNT, INK, MUTED, RED, RULE, SERIF, btn, chip, h2, ic, icon_btn, status_tabs } from './lib.js';
+import { ACC, AMBT, GRN, GRNT, INK, MUTED, RED, RULE, btn, chip, h2, ic, status_tabs } from './lib.js';
 
 export const CT = ['Seguimiento', 'Cómo va cada una', 'Directorio', 'Cobranza'];
 
 export const VT = ['Ventas del mes', 'Semanas y meses', 'KPIs', 'Efectividad', 'Por confirmar · 2'];
 
 export const PT = ['Revisión del lunes', 'Plan de 90 días', 'Eventos', 'Promociones y estrategia'];
-
-export const PRT = ['Leads entrantes', 'Zonas y prospectos', 'Distribuidores'];
 
 export function pg(title, nav, band_html, body, buzon = 4, quien = 'Eric · Dirección') {
   return ddoc(title, d_top(nav, buzon, quien) + band_html + wrap(body));
@@ -164,33 +162,6 @@ export function como_va() {
     + `</div>\n<p style="font-size: 14.5px;"><b>Por ganar: $920,000 al año</b> en 25 cuentas que todavía no compran regular.</p>\n${lnk('Ver por persona')}`);
   const cop = '';
   return pg('Cómo va cada una, final', 'Cuentas', b, split(two + f + tbl, emb));
-}
-
-export function leads() {
-  const b = band('Prospectos', PRT, 'Leads entrantes', [d_stat('Sin dueño', '3', 'La semana pasada: 1. El más viejo: 4 días.', undefined, undefined, undefined, undefined, 'r'), d_stat('En proceso', '5', 'Con alguien del equipo, ya contactados.'), d_stat('Valor estimado abierto', '$83,400', 'De los 6 sin avance.'), d_stat('Primera respuesta', '1.8 días', 'Promedio de diciembre. Noviembre: 3.2.')], btn('Nuevo lead', 'plus'));
-  const f = `<div style="margin-bottom: 14px;">`
-    + `${status_tabs([['Sin avance', 6, 'r'], ['En proceso', 5, 'a'], ['Cerrados', 12, 'g'], ['Todos', 23, 'n']], 'Sin avance')}</div>`;
-  const L = [['hace 4 días', 'Grupo Montaña', 'Lista de precios para 4 restaurantes en San Pedro, Monterrey.', 'Correo', '$38,000', chip('Sin dueño', 'r'), true], ['hace 2 días', 'Lucía Benítez', 'Vino para su boda en marzo, 120 invitados.', 'Chat', '$18,000', chip('Sin dueño', 'r'), false], ['ayer', 'Hotel Faro Azul', 'Distribución en Puerto Vallarta; preguntan por precio de mayoreo.', 'Correo', '$9,500', chip('De Carlos', 'a'), false], ['ayer', 'Pablo Reyes', 'Comprar 6 cajas para regalos de empresa.', 'Chat', '$4,200', chip('Sin dueño', 'r'), false], ['hoy', 'Restaurante Nogal', 'Lo trajo Eric: cenó ahí el sábado. El chef quiere probar el Chenin Blanc.', 'Eric', '$12,000', chip('De José Luis', 'a'), false], ['hoy', 'Andrea Solís', 'Reservar visita con cata para 6 personas el sábado.', 'Chat', '$1,700', chip('De José Luis', 'a'), false]];
-  const al = ['left', 'left', 'left', 'right', 'left'];
-  const rows = L.map(([a, n, q, c, v, o, s]) => tr([`<span style="color: ${MUTED}; white-space: nowrap;">${a}</span>`, nm(n, q), c, num(v, false), o], al, s));
-  const left = f + hint('El más viejo primero. Los que tú o el equipo dan de alta entran en la misma lista.') + table(['Llegó', 'Quién y qué pide', 'Por', 'Valor', 'Dueño'], rows, al);
-  const right = card(`<div style="display: flex; justify-content: space-between; gap: 8px;"><div><p style="font-size: 13px; color: ${MUTED}`
-    + `; font-weight: 650;">Correo · llegó el sábado 12, 18:40</p>\n<h2 style="font-family: ${SERIF}`
-    + `; font-weight: 500; font-size: 26px; line-height: 1.1;">Grupo Montaña</h2>\n<p style="font-size: 14px; color: ${MUTED}`
-    + `;">Rodrigo Treviño, director de compras · Monterrey</p></div>${icon_btn('x', 'Cerrar', undefined, INK)}</div>\n`
-    + `${acts([['Correo', 'mail'], ['Llamar', 'tel']], ['Asignar a Carlos', 'users'])}\n<div><p style="font-size: 13px; font-weight: 700; color: ${MUTED}`
-    + `;">Qué pide</p><p>Lista de precios y condiciones para 4 restaurantes en San Pedro. Les interesan blancos para copeo y un tinto de guarda para la carta.</p></div>\n<div style="padding: 12px 14px; border-radius: 12px; background: `
-    + `${ACCT};"><p style="font-size: 13px; font-weight: 700; color: ${ACC}`
-    + `;">Qué hacer</p>\n<p style="margin-top: 4px;">Asignarlo a Carlos: entra en la iniciativa de Monterrey con Norvin. Mandar la lista de precios hoy y proponer la cata del 21 de enero.</p></div>\n<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; border-top: 1px solid `
-    + `${RULE}; padding-top: 12px;">\n<div><p style="font-size: 12.5px; color: ${MUTED}`
-    + `; font-weight: 600;">Valor estimado</p><p class="num" style="font-size: 19px; font-weight: 700;">$38,000</p><p style="font-size: 12.5px; color: `
-    + `${MUTED};">primer pedido</p></div>\n<div><p style="font-size: 12.5px; color: ${MUTED}`
-    + `; font-weight: 600;">Sin respuesta</p><p class="num" style="font-size: 19px; font-weight: 700; color: ${RED}`
-    + `;">4 días</p><p style="font-size: 12.5px; color: ${MUTED}`
-    + `;">la meta es 1 día</p></div></div>\n<div style="display: flex; gap: 4px 16px; flex-wrap: wrap;">${lnk('Ver la conversación')}${lnk('Hacer tarea')}`
-    + `${lnk('Pasarlo a cuenta')}<a href="#" style="color: ${MUTED}`
-    + `; font-weight: 650; min-height: 44px; display: inline-flex; align-items: center;">No aplica</a></div>`);
-  return pg('Leads entrantes, final', 'Prospectos', b, split(left, right));
 }
 
 export function _fix(html, pairs = []) {

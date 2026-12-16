@@ -40,10 +40,10 @@ export function piezas(F, v, errores, comp) {
 const SIN_RED = 'Sin conexión. Lo que escribiste sigue aquí; se manda solo cuando vuelva la señal.';
 const aviso = (t) => (t ? ff.box(`<b>No se guardó.</b> ${t === 'red' ? SIN_RED : esc(t)}`, 'r') : '');
 /** The form as a sheet (phone). F: what the definition's `arma` answers; v: the values; errores: by field, and `_` for the save itself. */
-export const hojaTel = (F, v, errores = {}) => (F.hoja ? F.hoja(v, errores) : ff.form('', F.antes, F.titulo, F.sub || '', piezas(F, v, errores, false), F.principal, F.nota || '', F.icono || 'check', '', F.bajo == null ? 64 : F.bajo,
+export const hojaTel = (F, v, errores = {}) => (F.hoja ? F.hoja(v, errores) : ff.form('', F.antes, F.titulo, F.sub || '', piezas(F, v, errores, false), F.principal, F.nota || '', F.icono || 'check', F.segundo || '', F.bajo == null ? 64 : F.bajo,
   errores._ ? `<div style="padding: 12px 16px 0;">${aviso(errores._)}</div>` : '')[1]);
 /** The form in the place of the card (computer). */
-export const panelComp = (F, v, errores = {}) => (F.panel ? F.panel(v, errores) : forma_comp(F.antes, F.titulo, F.sub || '', [...(errores._ ? [aviso(errores._)] : []), ...piezas(F, v, errores, true)], F.principal, F.nota || '', F.icono || 'check'));
+export const panelComp = (F, v, errores = {}) => (F.panel ? F.panel(v, errores) : forma_comp(F.antes, F.titulo, F.sub || '', [...(errores._ ? [aviso(errores._)] : []), ...piezas(F, v, errores, true)], F.principal, F.nota || '', F.icono || 'check', F.segundo || ''));
 
 /** A form about to be shown: its definition, what it is about (ctx) and its starting values. */
 export const abreForma = (def, id, D, ctx) => ({ id, def, ctx, v: def.inicial(D, ctx), errores: {} });
@@ -68,16 +68,17 @@ export function tocaForma(e, fo, F, pintar) {
     try { i.showPicker(); } catch (x) { i.focus(); i.click(); }
     return 'nada'; }
   if (c && et === 'Dictar') { dicta(el.querySelector('textarea'), fo, c); return 'nada'; }
+  if (F.segundo && t === F.segundo) return 'segundo';      // the form's other way out (a value goes back to Spark's estimate)
   return t === F.principal || t === 'Reintentar' ? 'guarda' : 'nada';
 }
 /** Saves an open form. It answers true when it was saved; otherwise fo.errores says why. */
-export async function guardaForma(fo, F, D) {
-  fo.errores = falta(F, fo.v, fo.def, D, fo.ctx);
+export async function guardaForma(fo, F, D, segundo = false) {
+  fo.errores = segundo ? {} : falta(F, fo.v, fo.def, D, fo.ctx);
   if (Object.keys(fo.errores).length || fo.guardando) return false;
   fo.guardando = true;
   // TypeError: the request never left (no signal)
   // a form may have nothing to save (a survey sent again is the same survey): guarda answers nothing, and it is done
-  try { const g = fo.def.guarda(fo.v, D, fo.ctx); fo.resp = g ? await guarda(g[0], g[1]) : {}; return true; } catch (err) { fo.errores = { _: err instanceof TypeError ? 'red' : err.message }; return false; } finally { fo.guardando = false; }
+  try { const g = segundo ? fo.def.segundo(fo.v, D, fo.ctx) : fo.def.guarda(fo.v, D, fo.ctx); fo.resp = g ? await guarda(g[0], g[1]) : {}; return true; } catch (err) { fo.errores = { _: err instanceof TypeError ? 'red' : err.message }; return false; } finally { fo.guardando = false; }
 }
 // Dictation, where the browser has it: what is said is added to the field.
 const Voz = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);

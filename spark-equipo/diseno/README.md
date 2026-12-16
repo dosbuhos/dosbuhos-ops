@@ -129,13 +129,36 @@ Wired so far (the places in `VIVAS` of `public/n/app.js`; `LUGARES` lists every 
     tests) reckons its own. `atino` says how the reorders did in the windows before. Each place is counted once: an
     account of the CRM with no client behind it, a prospect being worked, or a lead nobody has moved; a prospect nobody has
     contacted does not count. Adapters in `public/n/viene.js`; `test/estima.test.js` adds the reckoning up by hand.
+- **Prospectos** (kit source `fy.py`; adapters in `public/n/prospectos.js`, views in `public/n/v-prospectos.js`;
+  `comparar/prospectos.mjs` walks all of it). Amounts are before taxes.
+  - **Leads entrantes** (`#/prospectos/leads`, `#/prospectos/leads/<lead>`): the open wine leads of Pulso, the oldest
+    first, each worth what Pulso reckoned for it or a typical first order. Dirección hands one out as a task tied to it
+    (`+lead_tarea`, `POST /api/admin/tareas` with `lead`) and opens its conversation in Pulso; whoever has it says it was
+    contacted (`+lead_contacte`) or that it is nothing for sales (`+lead_noaplica`), both through `POST /api/leads`;
+    "Pasarlo a cuenta" starts the new-account form with its name and its number. A lead is added by hand with
+    `+lead_nuevo` (`POST /api/leads/nuevo`, which creates it in Pulso), from the button of the page or from the plus. The
+    canvas's "Cerrados" tab and its "Primera respuesta" figure are not drawn: Spark only reads the leads still open.
+  - **Zonas y prospectos** (`#/prospectos/zonas`): three views under one address. The zones (`z~<zone>` opens one) with
+    what was invoiced in each and what it would buy at the reference zone's rhythm, both before taxes; the list of
+    prospects (`p~<prospect>`) with its two lists to narrow it (they are real `<select>`s: `fy._elige`); and, for
+    Dirección, the United States (`u~<state>`) from the importer's report and the directory's lines there. On a rep's
+    phone it is one screen: his zone and the prospects he carries. A prospect's card says where it stands (the worker
+    works that out from the lists and the contacts; nothing writes it), what it could be worth a year and what happened;
+    from it: a contact (`+contacto`, registered under its account of the CRM when it has one and under its own name when
+    it is the first: the worker opens its row from it) and its value (`+valor`, `POST /api/cuenta/valor`; the second
+    button of the form goes back to Spark's estimate). The parts of the canvas that take what Spark does not have (the
+    QR card's choice of accounts, the importer's report upload, "último envío") are not drawn.
+  - **Distribuidores** (`#/prospectos/distribuidores`, `#/prospectos/distribuidores/<prospect>`): the prospects that are
+    distributors, the one longest without contact first, with "Solo fríos". "Nuevo distribuidor" and "Prospecto nuevo en
+    esta zona" start the new-account form with the kind or the zone already chosen.
 
 **Forms** are data (`public/n/formas.js`) drawn by one engine (`public/n/forma.js`) with the kit's own form pieces
 (`kit/ff.js`): a sheet on the phone, and on the computer the same fields in the place of the card on the right
 (`fv.forma_comp`; a computer screen takes it as `d['panel']`). A form opens as one more step of the route
 (`#/tareas/28/+editar`), so "back" closes it. `test/formas.test.js` proves that a form fed the values of its canvas frame
 gives that frame's markup. Wired: a new task, editing one, changing its date, a new question, changing one, a new
-account, what is known of one, its survey, a collection follow-up, what an order is, Dirección's verdict on it, and
+account, what is known of one, its survey, a collection follow-up, what an order is, Dirección's verdict on it, what a
+prospect could be worth, the four forms of a lead (a new one, its task, contacted, not for sales), and
 **Registrar contacto** (`+contacto` on an account), the one form with a layout of its own: its definition hands the
 engine the kit's `fv.contacto_tel` and `fv.contacto_comp` (`hoja`, `panel`). It saves through `POST /api/actividad`, as
 today's app does; with no signal it keeps what was written and sends it when the signal is back.

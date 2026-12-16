@@ -1,12 +1,11 @@
 // Written by diseno/kit/convierte.py from diseno/kit/fd2.py: the code that drew the approved frames. Do not edit
 // by hand; change the kit and convert again.
 import * as py from './py.js';
-import * as mx from './mx.js';
 import * as r3 from './r3.js';
 import { band, card, lnk, nm, split, table, tr } from './desk.js';
-import { PRT, PT, VT, _fix, acts, filt, hint, kvd, mut, num, nw, people, pg, sbtn, sec_h } from './fd.js';
-import { AMBL, BR, FIELD, REDL, d_stat, sbar } from './fl.js';
-import { ACC, AMB, AMBT, BAND, BANDMUTED, BANDTXT, CARD, GROUND, INK, MUTED, REDT, RULE, arrows, bar, btn, chip, h2, ic, serif_h1, status_tabs, tabs } from './lib.js';
+import { PT, VT, _fix, filt, hint, mut, num, nw, people, pg, sbtn, sec_h } from './fd.js';
+import { FIELD, REDL, d_stat, sbar } from './fl.js';
+import { ACC, AMB, CARD, INK, MUTED, REDT, RULE, arrows, btn, chip, h2, ic, status_tabs } from './lib.js';
 import { head_card } from './r3.js';
 
 export function gauge(pct, w = 190) {
@@ -213,60 +212,8 @@ export function estrategia() {
   return pg('Promociones y estrategia, final', 'Plan', b, split(left, right));
 }
 
-export const ZN = { centro: ['CDMX y Centro', 'a', 1059900, 3500000, '26.1%', '26', '9 de 19', '4 dic', 'Ópalo Distribución · Selecta Puebla (sin compra en 2026)'], noroeste: ['Noroeste', 'r', 0, 795100, '14.5%', '0', '6 de 9', '20 oct', 'Vinos del Pacífico y Autoservicio Sierra, sin compra'], occidente: ['Occidente', 'r', 0, 721200, '13.1%', '0', '7 de 11', '4 dic', 'Selecta Occidente y Costa Vinos, en proceso'], bajio: ['Bajío', 'g', 1284600, 1980000, '9.7%', '22', '11 de 14', '12 dic', 'Venta directa · Bodega Querétaro Gourmet, en proceso'], caribe: ['Caribe y Península', 'a', 286000, 980000, '7.2%', '4', '3 de 6', '28 nov', 'Distribuidora Peninsular, primer pedido en noviembre · Abastos del Caribe, en proceso'], noreste: ['Noreste', 'a', 58400, 673200, '12.3%', '1', '6 de 10', '15 dic', 'Norvin (compra poco)'], golfo: ['Golfo', 'r', 0, 380900, '6.9%', '0', '2 de 8', '27 ago', 'Cava del Golfo, en proceso'], pacsur: ['Pacífico Sur', 'r', 0, 346500, '6.3%', '0', '0 de 4', 'Nunca', 'Sin distribuidor'], cabos: ['Los Cabos y Baja Sur', 'g', 312000, 420000, '3.9%', '5', '2 de 2', '2 dic', 'Cava Los Cabos'] };
-
-export const ZLBL = { g: 'Zona fuerte', a: 'Presencia débil', r: 'Sin presencia' };
-
-export const ZT = ['Zonas', 'Prospectos · 83', 'Estados Unidos'];
-
 export function zmoney(v) {
   return !v ? '$0' : (v >= 1000000.0) ? `$${py.fixed(v / 1000000.0, 2)} M` : `$${py.round(v / 1000)} mil`;
-}
-
-export function mini_mx(w, sel = null, dark = true) {
-  let base, col, edge, hi, out;
-  const k = w / ((-86.5 - mx.LON0) * mx.KX);
-  const h = py.round((mx.LAT1 - 14.3) * k);
-  if (dark) {
-    col = { g: '#9fd0a8', a: '#e8c37a', r: '#55544f' };
-    edge = BAND;
-    hi = BANDTXT;
-    base = '#55544f';
-  } else {
-    col = { g: '#a9cfa5', a: '#ecd69a', r: '#e6e0d2' };
-    edge = CARD;
-    hi = INK;
-    base = '#e6e0d2';
-  }
-  const fills = Object.fromEntries(Object.entries(ZN).map(([z, v]) => [z, col[v[1]]]));
-  out = mx.paths(k, fills, edge, 0.6, undefined, base);
-  if (dark) {
-    out += mx.paths(k, Object.fromEntries(Object.keys(ZN).map((z) => [z, 'none'])), '#aaa59a', 0.5, new Set(Object.entries(ZN).filter(([z, v]) => v[1] === 'r').map(([z, v]) => z)), 'none');
-  }
-  if (sel) {
-    if (!dark) {
-      out = mx.paths(k, { [sel]: col[ZN[sel][1]] }, edge, 0.6, undefined, base);
-    }
-    out += mx.paths(k, { [sel]: 'none' }, hi, 1.6, new Set([sel]), 'none');
-  }
-  return `<svg viewBox="-4 -4 ${w + 8} ${h + 8}" width="${w}" height="${h}`
-    + `" style="display: block; max-width: 100%; height: auto;" role="img" aria-label="México por zona: dónde hay presencia">${out}</svg>`;
-}
-
-export function zband(active, stats, sel = null, mapa = null) {
-  const toggle = '<div role="group" aria-label="Vista" style="display: inline-flex; padding: 3px; border-radius: 10px; border: 1px solid #6b6862;">' + ZT.map((t) => `<button type="button" ${(t === active) ? 'aria-pressed="true" ' : ''}`
-    + `style="min-height: 38px; padding: 0 14px; border: 0; border-radius: 7px; background: ${(t === active) ? BANDTXT : 'transparent'}; color: `
-    + `${(t === active) ? INK : BANDTXT}; font-weight: 650;">${t}</button>`).join('') + '</div>';
-  const key = [['Fuerte', '#9fd0a8', '#9fd0a8'], ['Débil', '#e8c37a', '#e8c37a'], ['Sin presencia', 'transparent', '#aaa59a']].map(([t, c, bd]) => `<span style="display: inline-flex; align-items: center; gap: 5px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: ${c}`
-    + `; border: 1px solid ${bd};"></span>${t}</span>`).join('');
-  mapa = mapa || `<a href="#" aria-label="Ver el mapa" style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-decoration: none; color: `
-    + `${BANDMUTED};">${mini_mx(232, sel)}<span style="display: flex; gap: 12px; font-size: 12.5px;">${key}</span></a>`;
-  const st = stats.map((x) => `<div style="flex: 1 1 190px; min-width: 0;">${x}</div>`).join('');
-  return `<section style="background: ${BAND}; color: ${BANDTXT}`
-    + `;"><div style="max-width: 1366px; margin: 0 auto; padding: 18px 32px 22px; display: flex; flex-direction: column; gap: 16px;"><div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px;"><div>`
-    + `${serif_h1('Prospectos', 40)}</div>${toggle}</div>${tabs(PRT, 'Zonas y prospectos', true)}`
-    + `<div style="display: flex; flex-wrap: wrap; gap: 20px 36px; border-top: 1px solid ${BR}; padding-top: 16px; align-items: flex-start;">${st}`
-    + `<div style="flex: 0 0 auto;">${mapa}</div></div></div></section>`;
 }
 
 export function rank_table(head, rows, al) {
@@ -275,144 +222,6 @@ export function rank_table(head, rows, al) {
   return t.slice(0, i).replaceAll('white-space: nowrap;">', () => 'white-space: normal; line-height: 1.25; vertical-align: bottom;">') + t.slice(i);
 }
 
-export function zonas() {
-  const b = zband('Zonas', [d_stat('Vendido 2026 por el equipo', '$3,000,900', 'En 5 de 9 zonas. La casa vende aparte $412,000.'), d_stat('Brecha más grande', 'CDMX y Centro', '$2.44 millones contra su potencial.', undefined, undefined, undefined, undefined, 'a'), d_stat('Zonas sin presencia', '4', 'Noroeste, Occidente, Golfo y Pacífico Sur: 41% del mercado.', undefined, undefined, undefined, undefined, 'r'), d_stat('Prospectos trabajados', '46 <span style="font-size: 17px; color: #c9c4b7;">de 83</span>', 'Ya compran 9. Por contactar: 37.', 55)], 'noreste');
-  const order = py.sorted(Object.entries(ZN), (kv) => kv[1][3] - kv[1][2], true);
-  const top = order[0][1][3] - order[0][1][2];
-  const al = ['left', 'left', 'right', 'right', 'left', 'right', 'right', 'left'];
-  const rows = order.map(([z, v]) => tr([nm(v[0], v[8]), chip(ZLBL[v[1]], v[1]), num(v[4], false), `${num(`$${py.comma(v[2])}`)}<div class="num" style="font-size: 13px; color: ${MUTED}; white-space: nowrap;">de $${py.comma(v[3])}</div>`, `<div style="display: flex; align-items: center; gap: 8px;"><div style="width: 56px;">${bar(py.round((v[3] - v[2]) / top * 100), null, ACC, RULE, 8)}`
-    + `</div>${num(zmoney(v[3] - v[2]), false)}</div>`, num(v[5], false), num(v[6], false), mut(nw(v[7]))], al, z === 'noreste'));
-  const head = ['Zona y distribuidores', 'Estado', '% del<br>mercado', 'Vendido 2026<br>y potencial', 'Brecha', 'Clientes<br>activos', 'Prospectos<br>trabajados', 'Último<br>contacto'];
-  const rank = hint('La zona con más venta por ganar primero. Una fila abre la zona con su territorio y sus prospectos.') + rank_table(head, rows, al) + (`<div style="border-bottom: 1px solid ${RULE}`
-    + `; padding: 12px 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 14.5px;"><span><b>Fuera de México:</b> Lone Star Vinos, importador en Texas. Cuenta de la casa.</span><span class="num" style="font-weight: 650;">$148,000 en 2026</span></div>`) + (`<p style="font-size: 13px; color: ${MUTED}`
-    + `; margin-top: 10px;">El peso de cada zona es una estimación: 65% economía (PIB estatal, INEGI) y 35% turismo (cuartos de hotel, DataTur). Vendido: lo facturado en Zoho a clientes de José Luis y Carlos.</p>`);
-  const pr = [['Grupo Montaña', 'Grupo de 4 restaurantes · lead del 12 dic, sin dueño', 'Lead nuevo', 'r'], ['Restaurante Ébano', 'Carlos · último contacto ayer', 'En proceso', 'a'], ['Hotel Valle Oriente', 'Sin primer contacto', 'Por contactar', 'n']];
-  const right = card(`${head_card('Zona · la lleva Carlos', 'Noreste', 'Nuevo León, Coahuila y Tamaulipas')}\n<div style="border: 1px solid ${RULE}`
-    + `; border-radius: 12px; background: ${GROUND}; padding: 12px; display: flex; justify-content: center;">${mini_mx(300, 'noreste', false)}`
-    + `</div>\n<div style="display: flex; gap: 6px; flex-wrap: wrap;">${chip('Presencia débil', 'a')}${chip('12.3% del mercado', 'n')}`
-    + `</div>\n<div><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px;"><span class="num" style="font-size: 28px; font-weight: 700;">$58,400</span><span style="font-size: 14px; color: `
-    + `${MUTED};">9% de $673,200 de potencial</span></div>\n<div style="margin-top: 8px;">${sbar(9, null, ACC, RULE, 8)}</div></div>\n<div>`
-    + `${kvd('Brecha', '<b>$614,800</b> al año')}${kvd('Distribuidores', 'Norvin, Monterrey. Compra poco: 2 pedidos en 2026.')}`
-    + `${kvd('En marcha', 'Cata con Norvin para 8 grupos de San Pedro, el 21 de enero.')}</div>\n<div>`
-    + `${h2('Prospectos de la zona', mut('6 de 10 trabajados'))}<ul style="list-style: none; padding: 0; margin: 4px 0 0;">\n`
-    + `${pr.map(([n, s2, s, kk]) => `<li style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid ${RULE}`
-    + `;"><span style="min-width: 0;"><b style="font-weight: 650;">${n}</b><br><span style="font-size: 13px; color: ${MUTED};">${s2}</span></span>`
-    + `${chip(s, kk)}</li>`).join('')}`
-    + `\n</ul><div style="display: flex; gap: 4px 18px; flex-wrap: wrap;">${lnk('Ver los 10')}${lnk('Prospecto nuevo en esta zona')}</div></div>`);
-  return pg('Zonas y prospectos, final', 'Prospectos', b, split(rank, right));
-}
-
 export const PAL = ['left', 'left', 'left', 'left', 'right', 'left', 'left'];
 
 export const PHEAD = ['Zona', 'Avance', 'Último contacto', 'Valor al año', 'Siguiente paso', 'Quién lo lleva'];
-
-export const VAL = { 'Restaurante Ébano': '$60,000', 'Bodega Querétaro Gourmet': '$180,000', 'Hotel Casa Alameda': '$90,000', 'Selecta Occidente': '$240,000', 'Abastos del Caribe': '$200,000', 'La Vinatería de Coyoacán': '$35,000', 'Cava del Golfo': '$150,000', 'Costa Vinos': '$160,000', 'Vinos del Pacífico': '$220,000', 'Autoservicio Sierra': '$300,000', 'Selecta Puebla': '$140,000' };
-
-export function prow(name, sub, zona, estado, k, ult, cold, paso, quien, sel = false, val = '') {
-  val = val || (VAL[name] ?? '');
-  const u = cold ? chip(ult, (cold === 'r') ? 'r' : 'a') : mut(nw(ult));
-  return tr([nm(name, sub), zona, chip(estado, k), u, num(val), paso, nw(quien)], PAL, sel);
-}
-
-export function pcard_prospecto(kicker, title, sub, estado, contacto, linea, paso, hist, extra = '', valor = ['', '']) {
-  const states = ['Por contactar', 'En proceso', 'Catalogado', 'Rechazado'];
-  const seg = states.map((s_) => sbtn(s_, s_ === estado)).join('');
-  return card(`${head_card(kicker, title, sub)}\n${acts([['WhatsApp', 'wa'], ['Llamar', 'tel']], ['Registrar contacto', 'plus'])}`
-    + `\n<div style="padding: 12px 14px; border-radius: 12px; background: ${AMBT}; border: 1px solid ${AMBL}`
-    + `;"><div style="display: flex; justify-content: space-between; gap: 8px; align-items: center;"><span style="font-size: 13px; font-weight: 700; color: `
-    + `${AMB};">Siguiente paso</span>${paso[1]}</div>\n<p style="margin-top: 6px; font-weight: 600;">${paso[0]}</p></div>\n<div style="border: 1px solid `
-    + `${RULE}`
-    + `; border-radius: 12px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">\n<div><p style="font-size: 12.5px; color: `
-    + `${MUTED}; font-weight: 600;">Valor estimado</p><p class="num" style="font-size: 19px; font-weight: 700;">${valor[0]}`
-    + ` <span style="font-size: 13.5px; font-weight: 400; color: ${MUTED};">al año</span></p>\n<p style="font-size: 13px; color: ${MUTED};">${valor[1]}`
-    + `</p></div>${sbtn('Ajustar')}</div>\n<div>${kvd('Contacto', contacto, 86)}${kvd('Línea', linea, 86)}`
-    + `</div>\n<div><p style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">Estado</p><div style="display: flex; gap: 6px; flex-wrap: wrap;">${seg}`
-    + `</div></div>\n<div><p style="font-size: 13px; color: ${MUTED}; font-weight: 650;">Qué pasó</p>${hist}</div>${extra}`);
-}
-
-export function prospectos() {
-  function sel(label, value) {
-    return `<button type="button" aria-haspopup="listbox" style="min-height: 44px; padding: 0 10px 0 12px; border-radius: 10px; border: 1px solid ${FIELD}`
-    + `; background: transparent; color: ${INK}`
-    + `; font-size: 14.5px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;"><span style="color: ${MUTED};">${label}`
-    + `</span><b style="font-weight: 650;">${value}</b>${ic('down', 16, MUTED)}</button>`;
-  }
-  const f = `<div style="display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 12px;">` + status_tabs([['Por contactar', 37, 'n'], ['En proceso', 20, 'a'], ['Ya compran', 9, 'g'], ['Rechazados', 17, 'n']], 'En proceso') + `<div style="display: flex; gap: 8px;">${sel('Tipo', 'Todos')}${sel('Zona', 'Todas')}</div></div>`;
-  const zf = '';
-  const rows = [prow('Restaurante Ébano', 'Restaurante · San Pedro, Monterrey', 'Noreste', 'En proceso', 'a', 'Ayer', '', 'Mandar carta sugerida y precios.', 'Carlos', true), prow('Bodega Querétaro Gourmet', 'Distribuidor con tienda · Querétaro', 'Bajío', 'En proceso', 'a', 'Hace 4 días', '', 'Llevar muestras para su equipo.', 'José Luis'), prow('Hotel Casa Alameda', 'Hotel boutique · Querétaro', 'Bajío', 'En proceso', 'a', 'Hace 6 días', '', 'Cata con el gerente de alimentos.', 'José Luis'), prow('Selecta Occidente', 'Cadena de vinaterías · Guadalajara', 'Occidente', 'En proceso', 'a', 'Hace 12 días', '', 'Cita en Guadalajara en enero.', 'José Luis'), prow('Abastos del Caribe', 'Distribuidor de hoteles · Cancún', 'Caribe y Península', 'En proceso', 'a', 'Hace 21 días', '', 'Volver a llamar.', 'Carlos'), prow('La Vinatería de Coyoacán', 'Tienda · CDMX', 'CDMX y Centro', 'En proceso', 'a', '44 días', 'a', 'Dejar muestras de Rosado.', 'Daniel'), prow('Cava del Golfo', 'Distribuidor · Veracruz', 'Golfo', 'En proceso', 'a', '111 días', 'r', 'Mandar la lista de precios.', 'Carlos'), prow('Costa Vinos', 'Distribuidor · Puerto Vallarta', 'Occidente', 'En proceso', 'a', '144 días', 'r', 'Reintentar por WhatsApp.', 'Carlos')];
-  const left = f + zf + hint('El contacto más reciente primero. El valor lo estima Spark por tipo de cuenta y quien lo lleva puede ajustarlo.') + table([...['Prospecto'], ...PHEAD], rows, PAL) + lnk('Ver los 20');
-  const hist = `<p style="font-size: 14.5px; margin-top: 4px;"><b>Ayer, visita (Carlos):</b> probaron Chenin Blanc y Tempranillo. Quieren el blanco por copa.</p><p style="font-size: 14.5px; margin-top: 6px;"><b>3 dic, llamada (Carlos):</b> primer contacto, por recomendación de Norvin.</p>`;
-  const extra = `<div style="display: flex; gap: 4px 16px; flex-wrap: wrap;">${lnk('Pasarlo a cuenta')}${lnk('Hacerle tarea a Carlos')}${lnk('Ver la zona')}</div>`;
-  const right = pcard_prospecto('Carlos · Noreste · restaurante', 'Restaurante Ébano', 'San Pedro Garza García, Monterrey', 'En proceso', 'Sergio Leal, sommelier<br>81 5555 0109<br>sergio@ebano.example', 'Clásicos por copa; Tempranillo Gran Reserva en carta', ['Mandar carta sugerida y lista de precios.', chip('Para el vie 18', 'n')], hist, extra, ['$60,000', 'Lo estimó Spark: restaurante en plaza nueva.']);
-  const b = zband('Prospectos · 83', [d_stat('En proceso', '$2,140,000', 'Valor al año de los 20 prospectos en proceso, si todos compraran.'), d_stat('Lo probable', '$749,000', 'De los que ya se decidieron, 35% compró: 9 de 26.', undefined, undefined, undefined, undefined, 'g'), d_stat('Ya compran', '9', '$316,200 vendidos en 2026 a prospectos de este año.'), d_stat('Prospectos trabajados', '46 <span style="font-size: 17px; color: #c9c4b7;">de 83</span>', 'Por contactar: 37.', 55)]);
-  return pg('Zonas y prospectos, la lista de prospectos, final', 'Prospectos', b, split(left, right));
-}
-
-export function distribuidores() {
-  const b = band('Prospectos', PRT, 'Distribuidores', [d_stat('En proceso', '16', '13 fríos: sin contacto en más de 30 días. Los 16 valen $1,910,000 al año.', undefined, undefined, undefined, undefined, 'a'), d_stat('Catalogados', '1 <span style="font-size: 17px; color: #c9c4b7;">de 3</span>', 'Distribuidora Peninsular. Meta: 3 con pedido al 31 de enero.', 33), d_stat('Por contactar', '9', 'Identificados, sin primer contacto.'), d_stat('Rechazados', '17', '3 por decisión nuestra.')], btn('Nuevo distribuidor', 'plus'));
-  const solo = `<button type="button" aria-pressed="false" style="min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid ${AMBL}; background: `
-    + `${AMBT}; color: ${AMB}`
-    + `; font-weight: 650; font-size: 14.5px; display: inline-flex; align-items: center; gap: 7px;">Solo fríos <span class="num" style="font-weight: 700;">13</span></button>`;
-  const f = filt([status_tabs([['Por contactar', 9, 'n'], ['En proceso', 16, 'a'], ['Catalogados', 1, 'g'], ['Rechazados', 17, 'n']], 'En proceso'), solo]);
-  const rows = [prow('Vinos del Pacífico', 'Distribuidor · Mazatlán', 'Noroeste', 'En proceso', 'a', '272 días', 'r', 'Buscar cita presencial.', 'Carlos', true), prow('Autoservicio Sierra', 'Cadena de autoservicio · Chihuahua', 'Noroeste', 'En proceso', 'a', '244 días', 'r', 'Investigar más sobre el cliente.', 'Carlos'), prow('Selecta Puebla', 'Distribuidor con tienda · Puebla', 'CDMX y Centro', 'En proceso', 'a', '232 días', 'r', 'Buscar cita presencial.', 'Carlos'), prow('Costa Vinos', 'Distribuidor · Puerto Vallarta', 'Occidente', 'En proceso', 'a', '144 días', 'r', 'Reintentar por WhatsApp.', 'Carlos'), prow('Cava del Golfo', 'Distribuidor · Veracruz', 'Golfo', 'En proceso', 'a', '111 días', 'r', 'Mandar la lista de precios.', 'Carlos'), prow('Abastos del Caribe', 'Distribuidor de hoteles · Cancún', 'Caribe y Península', 'En proceso', 'a', 'Hace 21 días', '', 'Volver a llamar.', 'Carlos'), prow('Selecta Occidente', 'Cadena de vinaterías · Guadalajara', 'Occidente', 'En proceso', 'a', 'Hace 12 días', '', 'Cita en Guadalajara en enero.', 'José Luis'), prow('Bodega Querétaro Gourmet', 'Distribuidor con tienda · Querétaro', 'Bajío', 'En proceso', 'a', 'Hace 4 días', '', 'Llevar muestras para su equipo.', 'José Luis')];
-  const left = f + hint('El que lleva más tiempo sin contacto primero. <a href="#">De dónde sale esta lista</a>') + table([...['Distribuidor'], ...PHEAD], rows, PAL) + lnk('Ver los 16');
-  const hist = `<p style="font-size: 14.5px; margin-top: 4px;"><b>19 mar, correo (Carlos):</b> en depuración de catálogo; esperan el visto bueno de compras para catalogar.</p><p style="font-size: 14.5px; margin-top: 6px;"><b>2 mar, visita (Carlos):</b> presentó la propuesta y dejó muestras de los Clásicos.</p>`;
-  const extra = `<div style="display: flex; gap: 4px 16px; flex-wrap: wrap;">${lnk('Hacerle tarea a Carlos')}${lnk('Ver la zona Noroeste')}</div>`;
-  const right = pcard_prospecto('Carlos · Noroeste · distribuidor', 'Vinos del Pacífico', 'Mazatlán, Sinaloa. Sin compra en 2026.', 'En proceso', 'Guillermo Vera, compras<br>669 555 0110<br>guillermo@vinospacifico.example', 'Clásicos: Chenin Blanc, Rosado y Tinto Joven', ['Buscar cita presencial.', chip('Frío · 272 días', 'r')], hist, extra, ['$220,000', 'Lo estimó Spark: distribuidor regional.']);
-  return pg('Distribuidores, final', 'Prospectos', b, split(left, right));
-}
-
-export const TILES = { AK: [0, 0], ME: [10, 0], WI: [5, 1], VT: [9, 1], NH: [10, 1], WA: [0, 2], ID: [1, 2], MT: [2, 2], ND: [3, 2], MN: [4, 2], IL: [5, 2], MI: [6, 2], NY: [8, 2], MA: [9, 2], OR: [0, 3], NV: [1, 3], WY: [2, 3], SD: [3, 3], IA: [4, 3], IN: [5, 3], OH: [6, 3], PA: [7, 3], NJ: [8, 3], CT: [9, 3], RI: [10, 3], CA: [0, 4], UT: [1, 4], CO: [2, 4], NE: [3, 4], MO: [4, 4], KY: [5, 4], WV: [6, 4], VA: [7, 4], MD: [8, 4], DE: [9, 4], AZ: [1, 5], NM: [2, 5], KS: [3, 5], AR: [4, 5], TN: [5, 5], NC: [6, 5], SC: [7, 5], DC: [8, 5], OK: [3, 6], LA: [4, 6], MS: [5, 6], AL: [6, 6], GA: [7, 6], HI: [0, 7], TX: [3, 7], FL: [8, 7] };
-
-export const USA = [['TX', 'Texas', 'g', 'Hill Country Wine Co. · Gulf Coast Spirits', 60, 13, 'oct', 'Sí'], ['CA', 'California', 'a', 'Pacific Cellars · Bay Wine Merchants · Sierra Imports', 30, 0, 'sep', 'Sí'], ['CO', 'Colorado', 'a', 'Front Range Beverage', 28, 0, 'nov', 'Sí'], ['IL', 'Illinois', 'a', 'Prairie Wine Partners', 12, 0, 'ago', 'Sí'], ['AZ', 'Arizona', 'a', 'Sonoran Spirits', 10, 0, 'jun', 'Sí'], ['MI', 'Michigan', 'a', 'Lakeshore Wine Co.', 9, 0, 'jul', 'No'], ['GA', 'Georgia', 'a', 'Peachtree Imports', 8, 0, 'may', 'Sí'], ['FL', 'Florida', 'a', 'Sunshine Beverage', 7, 0, 'abr', 'No'], ['NY', 'Nueva York', 'a', 'Hudson Selections', 6, 0, 'mar', 'Sí']];
-
-export function usa_tiles(sel = 'TX', t = 20, g = 3) {
-  let bg, fg, out, x, y;
-  const cov = Object.fromEntries(USA.map((u) => [u[0], u[2]]));
-  const col = { g: ['#9fd0a8', INK], a: ['#e8c37a', INK] };
-  out = '';
-  for (const [st, [cx, cy]] of Object.entries(TILES)) {
-    [bg, fg] = (col[(cov[st] ?? null)] ?? ['#55544f', '#d5d0c4']);
-    [x, y] = [cx * (t + g), cy * (t + g)];
-    out += `<rect x="${x}" y="${y}" width="${t}" height="${t}" rx="3" fill="${bg}"` + ((st === sel) ? ` stroke="${BANDTXT}" stroke-width="2"` : '') + `></rect><text x="${py.fstr(x + t / 2)}" y="${y + t / 2 + 3.2}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${fg}">${st}</text>`;
-  }
-  const [w, h] = [11 * (t + g) - g, 8 * (t + g) - g];
-  return `<svg viewBox="-2 -2 ${w + 4} ${h + 4}" width="${w + 4}" height="${h + 4}`
-    + `" style="display: block; max-width: 100%; height: auto; font-family: inherit;" role="img" aria-label="Estados Unidos por estado: dónde hay distribuidor y cuentas">`
-    + `${out}</svg>`;
-}
-
-export function usa() {
-  const key = [['Con cuentas', '#9fd0a8'], ['Solo distribuidor', '#e8c37a'], ['Sin cobertura', '#6b6862']].map(([t, c]) => `<span style="display: inline-flex; align-items: center; gap: 5px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: ${c}`
-    + `;"></span>${t}</span>`).join('');
-  const mapa = `<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px; color: ${BANDMUTED};">${usa_tiles()}`
-    + `<span style="display: flex; gap: 12px; font-size: 12.5px;">${key}</span></div>`;
-  const b = zband('Estados Unidos', [d_stat('Cajas enviadas en 2026', '170', 'Del reporte del importador. En 2025: 151.', undefined, undefined, undefined, undefined, 'g'), d_stat('Estados con distribuidor', '9', '12 distribuidores. 8 recompraron este año.'), d_stat('Cuentas conocidas', '13', 'Todas en Texas. En los otros 8 estados no sabemos dónde se vende.', undefined, undefined, undefined, undefined, 'a'), d_stat('En la tarjeta QR', '10 y 9', 'Distribuidores y cuentas que se muestran al público.')], undefined, mapa);
-  const al = ['left', 'left', 'left', 'left', 'right', 'left', 'left'];
-  const lab = { g: 'Con cuentas', a: 'Solo distribuidor' };
-  const rows = USA.map(([st, n, k, d, c, a_, u_, t_]) => tr([nm(nw(n)), chip(lab[k], k), d, `<div style="display: flex; align-items: center; gap: 8px;"><div style="width: 70px;">${bar(py.round(c / 60 * 100), null, ACC, RULE, 8)}</div>`
-    + `${num(String(c))}</div>`, a_ ? num(String(a_), false) : mut('Ninguna'), mut(u_), (t_ === 'Sí') ? chip('Sí', 'g') : mut('No')], al, st === 'TX'));
-  const left = hint('El estado con más cajas primero. Una fila abre el estado con sus distribuidores y sus cuentas.') + table(['Estado', 'Cobertura', 'Distribuidores', 'Cajas 2026', 'Cuentas conocidas', 'Último envío', 'En la tarjeta'], rows, al) + (`<div style="border-bottom: 1px solid ${RULE}`
-    + `; padding: 12px 0; display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px;"><span><b>Sin cobertura:</b> 41 estados y Washington D. C.</span>`
-    + `${lnk('Ver cuáles')}</div>`) + (`<p style="font-size: 13px; color: ${MUTED}`
-    + `; margin-top: 10px;">Todo sale del reporte del importador, Lone Star Vinos. La tarjeta QR toma de aquí su lista de dónde nos venden: lo que cambies aquí cambia allá.</p>`);
-  function li(n, s2, right) {
-    return `<li style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid ${RULE}`
-    + `;"><span style="min-width: 0;"><b style="font-weight: 650;">${n}</b><br><span style="font-size: 13px; color: ${MUTED};">${s2}</span></span>${right}`
-    + `</li>`;
-  }
-  const right = card(`${head_card('Estado · cuenta de la casa', 'Texas', 'Importador: Lone Star Vinos')}\n<div style="display: flex; gap: 6px; flex-wrap: wrap;">`
-    + `${chip('Con cuentas', 'g')}${chip('60 cajas en 2026', 'n')}${chip('+18% contra 2025', 'g')}</div>\n<div>${h2('Distribuidores', mut('2'))}`
-    + `<ul style="list-style: none; padding: 0; margin: 4px 0 0;">\n${li('Hill Country Wine Co.', 'Último envío en octubre', num('41 cajas'))}`
-    + `${li('Gulf Coast Spirits', 'Último envío en agosto', num('19 cajas'))}</ul></div>\n<div>${h2('Cuentas conocidas', mut('13'))}`
-    + `<ul style="list-style: none; padding: 0; margin: 4px 0 0;">\n${li('Casa Ribera', 'Restaurante · Houston', num('9 cajas'))}`
-    + `${li('Bodega Álamo', 'Tienda · San Antonio', num('6 cajas'))}${li('Hotel Pecos', 'Hotel · Austin', num('5 cajas'))}</ul>`
-    + `${lnk('Ver las 13 en el Directorio')}</div>\n<div style="border: 1px solid ${RULE}`
-    + `; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;">\n<p style="font-size: 13px; font-weight: 700; color: `
-    + `${MUTED}`
-    + `;">En la tarjeta QR</p>\n<div style="display: flex; justify-content: space-between; gap: 8px; align-items: center;"><span style="font-size: 14.5px;">Se muestran 2 distribuidores y 9 de las 13 cuentas.</span>`
-    + `${sbtn('Elegir')}`
-    + `</div></div>\n<div style="display: flex; justify-content: space-between; gap: 10px; align-items: center;"><p style="font-size: 13.5px; color: ${MUTED}`
-    + `;">Reporte del importador, cargado el 13 nov.</p>${sbtn('Subir reporte nuevo')}</div>`);
-  return pg('Zonas y prospectos, Estados Unidos, idea nueva', 'Prospectos', b, split(left, right));
-}

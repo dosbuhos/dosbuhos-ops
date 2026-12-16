@@ -22,6 +22,9 @@ test('Ventas del mes for Dirección: the team against its goal, each person\'s c
   const D = modelo(DIR), d = ventasComp(D);
   assert.deepEqual(d.banda.map((b) => [b.l, b.v, b.pct, b.pace, b.tono]), [['Vendido en diciembre', '$234,000', 69, 52, null], ['Contra diciembre 2025', '+13%', null, null, 'g'], ['Vendido en el año', '$3,000,900', 92, 95, null],
     ['Sin facturar', '$121,700', null, null, null], ['Por confirmar', '2 pedidos', null, null, 'a']]);
+  // the tab counts the house's orders too, so the band says there are more than the team's
+  const H = modelo(DIR); H.revision.push({ ...H.revision[0], numero: 'SO-9001', vendedor: 'Tito' });
+  assert.deepEqual([d.banda[4].t.includes('La casa'), ventasComp(H).banda[4].t.endsWith(' todavía. La casa tiene 1 más.'), ventasComp(H, { persona: 'Carlos' }).banda[4].t.includes('La casa')], [false, true, false]);
   assert.equal(d.banda[0].t, '69% de $340,000. Vamos $58,516 arriba del ritmo.');
   assert.deepEqual(d.tarjetas.map((t) => [t.nombre, t.tag[0], t.mes[1], t.mes[2], t.anio[1]]), [['José Luis', 'Arriba del ritmo', '$112,300', '70% de $160,000', '$1,284,600'], ['Carlos', 'Arriba del ritmo', '$121,700', '68% de $180,000', '$1,716,300'],
     ['Tito · casa', 'Sin meta', '$34,400', '', '$412,000']]);
@@ -187,17 +190,22 @@ test('Lo que viene, the funnel in money: who is due an order, the new places by 
   const D = modelo(DIR), d = vieneComp(D, { vista: 'Embudo' });
   assert.deepEqual(d.tocan.filas.map((f) => [f[0], f[1], f[2], f[3], f[5]]), [['Ya les tocaba', true, '3', '$12,500', true], ['17 al 23 dic', false, '1', '$3,250', false], ['24 al 30 dic', false, '0', '$0', false],
     ['31 dic al 6 ene', false, '0', '$0', false], ['7 al 13 ene', false, '0', '$0', false]]);
-  assert.deepEqual([d.tocan.total, d.embudo.filas.map((f) => [f[0], f[1]]), d.embudo.total[0]], [['4', '$15,750'], [['Leads sin avance', '2'], ['Contacto inicial', '4'], ['En proceso', '3']], '9']);
+  assert.deepEqual([d.tocan.total, d.embudo.filas.map((f) => [f[0], f[1]]), d.embudo.total[0]], [['4', '$15,750'], [['Leads sin avance', '2'], ['Contacto inicial', '4'], ['En proceso', '4']], '10']);
   assert.equal(pesos(d.embudo.total[1]), d.embudo.filas.reduce((t, f) => t + pesos(f[2]), 0));
   assert.match(d.embudo.pie, /El prospecto por contactar no suma: todavía no hay un primer contacto\. 2 cuentas no tienen etapa en el CRM: cuentan como contacto inicial\.$/);
   assert.deepEqual([d.ficha.nombre, d.ficha.sub, d.ficha.quienes.map((q) => [q[0], q[3], q[5]]), d.barra], ['Ya les tocaba', '3 clientes · $12,500', [['Mercado &lt;Jacaranda&gt;', true, 'Promedio $15,000'], ['Terraza Olivo', true, 'Promedio $20,000'], ['Enoteca del Parque', true, 'Promedio $5,000']], 'toca:Ya les tocaba']);
   const e = vieneComp(D, { vista: 'Embudo', barra: 'etapa:En proceso' });
   // the prospect that is already an account of the CRM is counted once, as that account
-  assert.deepEqual([e.ficha.nombre, e.ficha.sub, e.ficha.quienes.map((q) => [q[0], q[1], q[2], q[3], q[5]])], ['En proceso', '3 lugares: 1 cuenta y 2 prospectos', [['La Mezcalera del Jardín', 'Cuenta del CRM', 'José Luis · contacto hace 15 días', false, 'Estimado'],
-    ['Vinos del &lt;Pacífico&gt;', 'Distribuidor · Mazatlán', 'Carlos · 272 días sin contacto', true, 'Estimado'], ['Selecta Occidente', 'Cadena de vinaterías · Guadalajara', 'José Luis · contacto hace 12 días', false, 'Estimado']]]);
+  assert.deepEqual([e.ficha.nombre, e.ficha.sub, e.ficha.quienes.map((q) => [q[0], q[1], q[2], q[3], q[5]])], ['En proceso', '4 lugares: 1 cuenta y 3 prospectos', [['La Mezcalera del Jardín', 'Cuenta del CRM', 'José Luis · contacto hace 15 días', false, 'Estimado'],
+    ['Vinos del &lt;Pacífico&gt;', 'Distribuidor · Mazatlán', 'Carlos · 272 días sin contacto', true, 'Estimado'], ['Selecta Occidente', 'Cadena de vinaterías · Guadalajara', 'José Luis · contacto hace 12 días', false, 'Estimado'],
+    ['Bodega Querétaro Gourmet', 'Distribuidor con tienda · Querétaro, Qro.', 'José Luis · contacto hace 4 días', false, 'Ajustado']]]);      // the last one is worth what José Luis said, not Spark's estimate
+  // a lead is worth one purchase (what Pulso reckoned, or a typical first order), and waits since it came in
+  const l = vieneComp(D, { vista: 'Embudo', barra: 'etapa:Leads sin avance' }).ficha;
+  assert.deepEqual([l.chips[0][0], l.quienes.map((q) => [q[0], q[1], q[2], q[4], q[5], q[6]])], ['$55,500 en primeros pedidos', [['Grupo Montaña', 'Chat', '4 días sin respuesta', '$38,000', 'De Pulso', '#/prospectos/leads/cb%3A1'],
+    ['Andrea Solís', 'Correo · Mandar propuesta', 'José Luis · llegó ayer', '$17,500', 'Primer pedido', '#/prospectos/leads/gm%3A2']]]);
   assert.deepEqual(e.ficha.aviso.slice(0, 1).concat(e.ficha.aviso[3]), ['1 distribuidor lleva más de 30 días sin contacto.', '#/prospectos/distribuidores']);
   assert.ok(!JSON.stringify(vieneComp(D, { vista: 'Embudo', barra: 'etapa:Contacto inicial' }).ficha.quienes).includes('Abastos Sierra'), 'a prospect nobody has contacted is not in the funnel');
-  assert.deepEqual(d.persigue.map((p) => [p[0], p[1], p[2], p[3][0]]), [['José Luis', ['2 clientes', '$8,875'], 'Nadie por ahora', '5 lugares'], ['Carlos', ['1 cliente', '$5,000'], 'Nadie por ahora', '1 lugar'], ['Daniel', null, 'Vende por su distribuidor', '2 lugares'],
+  assert.deepEqual(d.persigue.map((p) => [p[0], p[1], p[2], p[3][0]]), [['José Luis', ['2 clientes', '$8,875'], 'Nadie por ahora', '6 lugares'], ['Carlos', ['1 cliente', '$5,000'], 'Nadie por ahora', '1 lugar'], ['Daniel', null, 'Vende por su distribuidor', '2 lugares'],
     ['Tito · casa', ['1 cliente', '$1,875'], 'Nadie por ahora', ''], ['Sin dueño', null, 'No aplica', '1 lugar']]);
   assert.deepEqual([vieneComp(D, { vista: 'Embudo', barra: null }).ficha, vieneComp(D, { vista: 'Embudo', persona: 'Carlos' }).persigue], [null, []]);
   for (const x of [d, e, vieneComp(D, { vista: 'Embudo', barra: null }), vieneComp(modelo(REP), { vista: 'Embudo' })]) assert.ok(fx.viene_comp(x));
@@ -209,7 +217,7 @@ test('Lo que viene on the phone: the bars open in place, and Dirección sees wha
   assert.deepEqual(t.banda.map((b) => [b[0], b[1]]), [['Les toca pedir', '$8,875'], ['Primeros pedidos de clientes nuevos', '$12,250'], ['Cobranza prometida', '$16,200']]);
   assert.deepEqual(t.tocan.filas.map((f) => [f.label, f.cuantos, f.monto, f.abierta, f.k]).slice(0, 2), [['Ya les tocaba', '1 cliente', '$5,625', false, 'toca:Ya les tocaba'], ['17 al 23 dic', '1 cliente', '$3,250', false, 'toca:17 al 23 dic']]);
   assert.deepEqual([a.tocan.filas[0].abierta, a.tocan.filas[0].dentro], [true, [['Mercado &lt;Jacaranda&gt;', 'Pide cada 33 días y lleva 50.', '~$5,625', true, '']]]);
-  assert.deepEqual(td.nuevos.filas.map((f) => [f.label, f.cuantos, f.abierta, f.dentro.length]), [['Leads', '2 sin avance', false, 0], ['Contacto inicial', '4 lugares', false, 0], ['En proceso', '3 lugares', true, 3]]);
+  assert.deepEqual(td.nuevos.filas.map((f) => [f.label, f.cuantos, f.abierta, f.dentro.length]), [['Leads', '2 sin avance', false, 0], ['Contacto inicial', '4 lugares', false, 0], ['En proceso', '4 lugares', true, 4]]);
   assert.deepEqual([td.dir, td.personas.length, td.persigue.map((p) => p[0])], [true, 5, ['José Luis', 'Carlos', 'Daniel', 'Tito · casa', 'Sin dueño']]);
   assert.match(td.persigue[2][2], /vende por su distribuidor$/);
   for (const x of [t, a, td, vieneTel(D, { persona: 'Daniel' })]) assert.ok(fx.viene_tel(x)[1]);

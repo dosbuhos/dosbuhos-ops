@@ -89,7 +89,7 @@ test('a line of the book is an account: its row in the CRM, or the line itself w
 
 test('the forms of an account: a new one, what is known of it, and its survey', () => {
   const R = modelo(REP), D = modelo(DIR), N = FORMAS.cuenta_nueva, v = abreForma(N, 'cuenta_nueva', R, {}).v, fn = N.arma(R, {}, v);
-  assert.deepEqual([v.tipo, v.zona, v.persona, fn.campos.map((c) => c.k), fn.campos.find((c) => c.k === 'zona').ops], ['Restaurante', 'Bajío', 'José Luis', ['nombre', 'tipo', 'zona', 'ciudad', 'contacto', 'telefono', 'email'], ['Bajío', 'CDMX y Centro', 'Norte']]);
+  assert.deepEqual([v.tipo, v.zona, v.persona, fn.campos.map((c) => c.k), fn.campos.find((c) => c.k === 'zona').ops], ['Restaurante', 'Bajío', 'José Luis', ['nombre', 'tipo', 'zona', 'ciudad', 'contacto', 'telefono', 'email'], ['Bajío', 'CDMX y Centro', 'Noroeste (Tijuana, Sonora, Sinaloa, Chihuahua)']]);
   assert.deepEqual(falta(fn, v, N, R, {}), { nombre: 'Falta este dato.', email: 'Pon un teléfono o un correo.' });
   assert.deepEqual(falta(fn, { ...v, nombre: 'hotel  piedra VIVA', telefono: '1' }, N, R, {}), { nombre: 'Ya hay una cuenta con ese nombre.' });
   const w = { ...v, nombre: ' Hacienda El Mirador ', tipo: 'Hotel', zona: 'CDMX y Centro', ciudad: 'Coyoacán', contacto: 'Luz, compras', telefono: '55 1234 5678' };

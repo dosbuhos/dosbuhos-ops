@@ -10,7 +10,8 @@ import { cuandos, fechaDe, pickDe, hojaTel, panelComp, abreForma, falta } from '
 const NO_ES_CIERTO = [['Le llega a su Inicio y a su correo.', 'Le llega a su Inicio.'],      // Spark sends the team no mail
   ['14 de septiembre: contenta.', '14 de septiembre: contento.'],      // the survey has two answers: contento, no contento
   ['Así la venta queda en la cuenta y no en "Público en general".', 'Queda escrita en la nota del pedido, para que Dirección sepa de quién es.'],      // Spark cannot move an order to another client: the account goes in the note
-  ['Queda en la ficha de la cuenta y cuenta como contacto de cobranza.', 'Queda en la cobranza del cliente, a la vista de Dirección.']];      // a collection follow-up is not a CRM contact: it would count against the week when it has no next date
+  ['Queda en la ficha de la cuenta y cuenta como contacto de cobranza.', 'Queda en la cobranza del cliente, a la vista de Dirección.'],      // a collection follow-up is not a CRM contact: it would count against the week when it has no next date
+  ['Spark estima $150,000 al año: lo que nos compra en promedio un distribuidor con tienda.', 'Spark estima $341,211 al año: lo que nos compra en promedio un distribuidor.']];      // Spark estimates by three kinds of account (distributor, restaurant or hotel, any other), from the orders it has: here the model's
 const elegida = (h) => h.replace(/<option>[^<]*<\/option>/g, '').replace(/<option selected>/g, '<option>');      // the canvas draws only the choice of a list that is chosen
 const limpio = (h) => h.replace(/\b(id|for)="c\d+"/g, '$1="c"').replace(/ data-campo="[\w_]+"/g, '');
 test('each form with a frame draws that frame', () => {
@@ -19,7 +20,7 @@ test('each form with a frame draws that frame', () => {
     let marco = limpio(PHONES[def.marco]()[1]); for (const [a, b] of NO_ES_CIERTO) marco = marco.replace(a, b);
     const D = modelo(def.muestraDe === 'rep' ? REP : DIR), ctx = def.muestraCtx || {}, v = { ...def.inicial(D, ctx), ...def.muestra };
     assert.equal(limpio(elegida(hojaTel(def.arma(D, ctx, v), v))), marco, `${id} is not ${def.marco}`); }
-  assert.ok(n >= 9);
+  assert.ok(n >= 13);
 });
 
 test('the quick picks of a date follow the week', () => {

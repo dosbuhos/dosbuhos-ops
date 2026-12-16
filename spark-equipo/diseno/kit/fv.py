@@ -919,12 +919,12 @@ SEG_COMP_REG = {**SEG_COMP, 'titulo': 'Registrar en computadora, el formulario e
 
 
 # ---------------- A form on the computer: the same fields as on the phone (ff), in the place of the card on the right ----------------
-def forma_comp(antes, titulo, sub, campos, principal, nota='', icono='check'):
+def forma_comp(antes, titulo, sub, campos, principal, nota='', icono='check', segundo=''):
     st = f'<p style="font-size: 14px; color: {MUTED}; margin-top: 2px;">{sub}</p>' if sub else ''
     return card(f'<div style="display: flex; justify-content: space-between; gap: 8px;"><div><p style="font-size: 13px; color: {MUTED}; font-weight: 650;">{antes}</p>\n'
                 f'<h2 style="font-family: {SERIF}; font-weight: 500; font-size: 26px; line-height: 1.1;">{titulo}</h2>{st}</div>{icon_btn("x", "Cerrar sin guardar", color=INK)}</div>\n'
                 + '\n'.join(campos)
-                + f'\n<div style="display: flex; gap: 8px; border-top: 1px solid {RULE}; padding-top: 14px;">{btn(principal, icono, "pri", True, 48)}{btn("Cancelar", None, "sec", False, 48)}</div>'
+                + f'\n<div style="display: flex; gap: 8px; border-top: 1px solid {RULE}; padding-top: 14px;">{btn(principal, icono, "pri", True, 48)}{btn(segundo, None, "sec", False, 48) if segundo else ""}{btn("Cancelar", None, "sec", False, 48)}</div>'
                 + (f'\n<p style="font-size: 13px; color: {MUTED}; text-align: center; margin-top: -6px;">{nota}</p>' if nota else ''))
 
 
@@ -967,7 +967,7 @@ def ensayo():
     contacto_comp({**K, 'persona': '', 'error': 'red'}); contacto_comp({**K, 'personas': ['José Luis', 'Carlos'], 'error': 'No', 'mas': {**_MAS_M, 'actividades': ['Seguimiento']}})
     tareas_tel({**TAREAS_TEL, 'vencidas': [], 'grupos': [], 'resto': ''})
     tareas_comp({**TAREAS_COMP, 'filas': [], 'ficha': None})
-    P = forma_comp('a', 'b', 'c', ['<div>d</div>', '<div>e</div>'], 'Guardar', 'f') + forma_comp('a', 'b', '', [], 'Guardar')
+    P = forma_comp('a', 'b', 'c', ['<div>d</div>', '<div>e</div>'], 'Guardar', 'f') + forma_comp('a', 'b', '', [], 'Guardar') + forma_comp('a', 'b', '', [], 'Guardar', '', 'check', 'Otro')
     tareas_comp({**TAREAS_COMP, 'panel': P}); buzon_comp({**BUZON_COMP, 'panel': P})
     tarea_tel({**TAREA_TEL, 'admin': True}); tarea_tel({**TAREA_TEL, 'hecha': True, 'nota': 'x'}); tarea_tel({**TAREA_TEL, 'error': 'x', 'cuenta': '', 'detalle': ''})
     buzon_tel({**BUZON_TEL, 'abiertas': [], 'filas': [], 'vacio': 'Nada', 'nueva': True})

@@ -232,5 +232,7 @@ export function menuRegistrar(D, busca = '', recientes = []) {
   return { titulo: 'Registrar', vivo: true, busca: esc(busca), rotulo, vacio: q ? 'Ninguna cuenta con ese nombre.' : 'Todavía no hay cuentas.',
     cuentas: L.slice(0, q ? 6 : 3).map((s) => [esc(s.cuenta), esc(yo.admin ? `${s.persona} · ${estado(s)}` : corta(s.sugerencia || s.ultima_nota, 80) || may(estado(s))), `#/cuentas/seguimiento/${enc(claveDe(D, s))}/+contacto`]),
     otras: [...(yo.admin ? [['check', 'Tarea para alguien del equipo', 'Qué, quién y para cuándo', false, '#/tareas/+tarea']] : []),
-      ['plus', 'Cliente o prospecto nuevo', yo.admin ? 'Un lugar que todavía no compra' : 'Un lugar que vas a trabajar tú', false, '#/cuentas/directorio/+cuenta_nueva']] };
+      ['plus', 'Cliente o prospecto nuevo', yo.admin ? 'Un lugar que todavía no compra' : 'Un lugar que vas a trabajar tú', false, '#/cuentas/directorio/+cuenta_nueva'],
+      // a lead by hand goes to Pulso: Dirección adds one for whoever, and the reps who hold leads there add their own (src/worker.js: /api/leads/nuevo)
+      ...(yo.admin || ['José Luis', 'Carlos'].includes(yo.persona) ? [['users', 'Lead nuevo', 'Alguien que preguntó por vino y todavía no es cuenta', false, '#/prospectos/leads/+lead_nuevo']] : [])] };
 }

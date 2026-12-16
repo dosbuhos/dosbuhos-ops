@@ -98,6 +98,7 @@ function mesesTel(D, gente) {
 export function ventasComp(D, est = {}) {
   const yo = D.yo, ym = mesEn(D, est), A = alcance(D, est), c = cifras(D, ym, A.quienes), mes = mesDe(ym), Y = ym.slice(0, 4), [antes, despues] = vecinos(D, est);
   const V = ventas(D, A.elegida || VENDEN), ritmo = Math.round(c.meta * c.paso), d = c.v - ritmo, pm = pc(c.v, c.meta), da = V.anio - V.aFecha, uno = !!A.elegida, daniel = A.elegida === 'Daniel';
+  const deCasa = yo.admin && !A.elegida ? (D.revision || []).filter((r) => r.vendedor === CASA && r.estado === 'pendiente').length : 0;
   const banda = [
     c.conMeta ? { l: `Vendido en ${mes}`, v: peso(c.v), t: c.enCurso ? `${pm}% de ${peso(c.meta)}. ${uno ? 'Va' : 'Vamos'} ${peso(Math.abs(d))} ${d >= 0 ? 'arriba' : 'abajo'} del ritmo.` : `${pm}% de ${peso(c.meta)}.`, pct: pm, pace: c.enCurso ? Math.round(c.paso * 100) : null, tono: null }
       : { l: `Vendido en ${mes}`, v: peso(c.v), t: daniel ? 'Daniel no factura: vende por su distribuidor.' : 'Sin meta para este mes.', pct: null, pace: null, tono: null },
@@ -105,7 +106,8 @@ export function ventasComp(D, est = {}) {
     V.conMeta ? { l: 'Vendido en el año', v: peso(V.anio), t: `${pc(V.anio, V.anual)}% de ${peso(V.anual)}. El ritmo pide ${pc(V.aFecha, V.anual)}%: ${da >= 0 ? `${uno ? 'va' : 'vamos'} ${peso(da)} arriba` : `faltan ${peso(-da)}`}.`, pct: pc(V.anio, V.anual), pace: pc(V.aFecha, V.anual), tono: null }
       : { l: 'Vendido en el año', v: peso(V.anio), t: `Sin metas cargadas para ${Y}.`, pct: null, pace: null, tono: null },
     { l: 'Sin facturar', v: peso(c.sinFacturar), t: `${plural(c.sinF.length, 'pedido', 'pedidos')}. Facturado sin pagar: ${peso(c.sinPagar)}.`, pct: null, pace: null, tono: null },
-    { l: 'Por confirmar', v: plural(c.rev.length, 'pedido', 'pedidos'), t: c.rev.length ? `${peso(c.porConfirmar)} que no ${c.rev.length === 1 ? 'cuenta' : 'cuentan'} todavía.` : 'Nada espera que digan qué es.', pct: null, pace: null, tono: c.rev.length ? 'a' : null }];
+    // the team's own; the house's wait apart, and the tab counts them all, so the band says how many more there are
+    { l: 'Por confirmar', v: plural(c.rev.length, 'pedido', 'pedidos'), t: `${c.rev.length ? `${peso(c.porConfirmar)} que no ${c.rev.length === 1 ? 'cuenta' : 'cuentan'} todavía.` : 'Nada espera que digan qué es.'}${deCasa ? ` La casa tiene ${deCasa} más.` : ''}`, pct: null, pace: null, tono: c.rev.length ? 'a' : null }];
   // the cards: Dirección sees who invoices and the house (or the one chosen); a rep, his own and the team's
   const T = daniel ? [] : yo.admin ? (A.elegida ? [tarjeta(D, ym, A.elegida)] : [...VENDEN, CASA].map((p) => tarjeta(D, ym, p))) : [tarjeta(D, ym, yo.persona), tarjetaEquipo(D, ym)].filter(Boolean);
   const F = FILTROS.map(([t, k, es]) => [t, k, c.O.filter(es)]), filtro = F.some(([t]) => t === est.filtro) ? est.filtro : 'Todas', L = F.find(([t]) => t === filtro)[2], ver = est.todas ? L : L.slice(0, 12);

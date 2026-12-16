@@ -655,10 +655,10 @@ export function regmenu_marco() {
 
 export const SEG_COMP_REG = { ...SEG_COMP, titulo: 'Registrar en computadora, el formulario en el lugar de la ficha, etapa 0', panel: contacto_comp() };
 
-export function forma_comp(antes, titulo, sub, campos, principal, nota = '', icono = 'check') {
+export function forma_comp(antes, titulo, sub, campos, principal, nota = '', icono = 'check', segundo = '') {
   const st = sub ? `<p style="font-size: 14px; color: ${MUTED}; margin-top: 2px;">${sub}</p>` : '';
   return card(`<div style="display: flex; justify-content: space-between; gap: 8px;"><div><p style="font-size: 13px; color: ${MUTED}; font-weight: 650;">${antes}`
     + `</p>\n<h2 style="font-family: ${SERIF}; font-weight: 500; font-size: 26px; line-height: 1.1;">${titulo}</h2>${st}</div>`
     + `${icon_btn('x', 'Cerrar sin guardar', undefined, INK)}</div>\n` + campos.join('\n') + (`\n<div style="display: flex; gap: 8px; border-top: 1px solid ${RULE}; padding-top: 14px;">${btn(principal, icono, 'pri', true, 48)}`
-    + `${btn('Cancelar', null, 'sec', false, 48)}</div>`) + (nota ? `\n<p style="font-size: 13px; color: ${MUTED}; text-align: center; margin-top: -6px;">${nota}</p>` : ''));
+    + `${segundo ? btn(segundo, null, 'sec', false, 48) : ''}${btn('Cancelar', null, 'sec', false, 48)}</div>`) + (nota ? `\n<p style="font-size: 13px; color: ${MUTED}; text-align: center; margin-top: -6px;">${nota}</p>` : ''));
 }

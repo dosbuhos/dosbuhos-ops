@@ -33,7 +33,7 @@ test('what cannot wait for a person, and the health of the book apart', () => {
   assert.deepEqual(U.map((u) => u.tipo), ['preguntas', 'crm', 'tareas', 'leads', 'confirmar', 'seguimiento', 'tocaba', 'saldos']);
   assert.deepEqual(U.filter((u) => u.info).map((u) => u.tipo), ['tocaba', 'saldos']);
   assert.equal(U.find((u) => u.tipo === 'confirmar').total, 28600); assert.equal(U.find((u) => u.tipo === 'tocaba').esperado, 19700); assert.equal(U.find((u) => u.tipo === 'saldos').total, 50100);
-  assert.deepEqual(leadsSinAvance(D).map((l) => l.nombre), ['Grupo Montaña', 'Lucía Benítez']); assert.equal(diaDe(Date.parse('2026-12-13T03:00:00Z')), '2026-12-12');
+  assert.deepEqual(leadsSinAvance(D).map((l) => l.nombre), ['Grupo Montaña', 'Andrea Solís']); assert.equal(diaDe(Date.parse('2026-12-13T03:00:00Z')), '2026-12-12');
   assert.deepEqual(urgente(D, 'Carlos').map((u) => u.tipo), ['tareas', 'tocaba', 'dependencia', 'saldos']);
 });
 

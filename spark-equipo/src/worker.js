@@ -3,7 +3,7 @@
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
 import { previa } from './previa.js';
-import { leadsAbiertos, anotarEnPulso, duenoDe } from './leads.js';
+import { leadsAbiertos, anotarEnPulso, duenoDe, nuevoLead } from './leads.js';
 import { build, paraVer, soloSuyo, hoyEn, GENTE, PERSONAS, CASA, VENDEDORES, norm, esInterno, deEric, vendedorDe, masDias, conciliador, PLAN_GENTE, EVENTO_TOPE, BOTELLA_MUESTRA } from './calc.js';
 import { sugerir } from './ai.js';
 import { syncZoho } from './zoho.js';
@@ -152,6 +152,8 @@ export default {
       // Strategy and promotions: admins see everything, the team only what was marked visible.
       const ve = yo.admin ? '' : ' WHERE visible = 1';
       m.estrategia = await todo('SELECT * FROM estrategia' + ve + ' ORDER BY tipo DESC, id DESC'); m.promociones = await todo('SELECT * FROM promociones' + ve + ' ORDER BY inicio DESC, id DESC');
+      // What whoever carries a place says it could be worth a year (the new app's Prospectos and Lo que viene): by the place's key, for everybody.
+      m.valores = Object.fromEntries((await todo('SELECT * FROM valores').catch(() => [])).map((x) => [x.clave, { valor: x.valor, nota: x.nota, por: x.por, fecha: x.fecha }]));
       m.cuentas = cuentas; m.encuestas = encuestas; m.encuesta_base = env.SURVEY_ORIGIN || 'https://spark-equipo.dos-buhos.workers.dev';
       m.materiales = materiales; m.usa_envios = usa.envios; m.prosp_carlos = prospCarlos; m.presupuesto = presupuesto;
       // Receivables: Carlos's file (a dated snapshot, since the Zoho token can't read invoices) plus the follow-up notes made here.
@@ -244,6 +246,17 @@ export default {
       if (ya) return json({ error: `Ya existe la cuenta "${ya.nombre}". Elígela de la lista.` }, 409);
       await env.DB.prepare(`INSERT INTO cuentas (clave, nombre, contacto, puesto, email, telefono, ciudad, estado, tipo, notas, zona, vendedor, origen, creado, actualizado, por) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'app',?,?,?)`)
         .bind(norm(nombre), nombre, txt(b.contacto, 120), txt(b.puesto, 80), txt(b.email, 160), txt(b.telefono, 80), txt(b.ciudad, 80), txt(b.estado, 60), txt(b.tipo, 60), txt(b.notas, 1000), b.zona, persona || '', HOY, HOY, yo.nombre || yo.email).run();
+      return json({ ok: true });
+    }
+    // What a place that does not buy yet could be worth a year: said by whoever carries it, or by Dirección. No value (or zero) goes back to Spark's estimate.
+    if (p === '/api/cuenta/valor' && request.method === 'POST') {
+      const b = await cuerpo(), nombre = txt(b.nombre, 160), valor = Math.round(Number(b.valor) || 0), clave = norm(nombre);
+      if (!clave) return json({ error: 'Falta el nombre de la cuenta' }, 400);
+      if (valor < 0 || valor > 50000000) return json({ error: 'Ese valor no parece el de una cuenta en un año' }, 400);
+      if (!yo.admin) { const c = await env.DB.prepare('SELECT vendedor FROM cuentas WHERE clave = ?').bind(clave).first(); if (c && c.vendedor && c.vendedor !== yo.persona) return json({ error: 'Esta cuenta es de ' + c.vendedor }, 403); }
+      if (!valor) await env.DB.prepare('DELETE FROM valores WHERE clave = ?').bind(clave).run();
+      else await env.DB.prepare('INSERT INTO valores (clave, nombre, valor, nota, por, fecha) VALUES (?,?,?,?,?,?) ON CONFLICT(clave) DO UPDATE SET nombre = excluded.nombre, valor = excluded.valor, nota = excluded.nota, por = excluded.por, fecha = excluded.fecha')
+        .bind(clave, nombre, valor, txt(b.nota, 400), yo.nombre || yo.email, HOY).run();
       return json({ ok: true });
     }
     if (p === '/api/cuenta' && request.method === 'POST') {
@@ -357,6 +370,17 @@ export default {
         if (t.lead) await anotarEnPulso(env, t.lead, { nota: `${t.persona} (Spark): ${txt(b.nota, 400)}`, quien: t.persona, estado: 'contactado' }).catch(() => {});
       }
       return json({ ok: true });
+    }
+    // A lead brought in by hand (a restaurant Eric visited, someone who asked at a tasting): it is added to Pulso, where the
+    // leads live. Dirección says whose it is; a rep who can hold leads in Pulso adds his own.
+    if (p === '/api/leads/nuevo' && request.method === 'POST') {
+      const b = await cuerpo(), nombre = txt(b.nombre, 80), pide = txt(b.pide, 240), suyo = ['José Luis', 'Carlos'].includes(yo.persona) ? yo.persona : '';
+      if (!yo.admin && !suyo) return json({ error: 'Pídele a Dirección que lo dé de alta' }, 403);
+      if (!nombre || !pide) return json({ error: 'Falta quién es y qué busca' }, 400);
+      const id = await nuevoLead(env, { nombre, pide, contacto: txt(b.contacto, 120) || '', area: ['mayoreo', 'vino', 'club'].includes(b.area) ? b.area : 'mayoreo', valor: Math.max(0, Math.round(Number(b.valor) || 0)),
+        de: yo.admin ? (['José Luis', 'Carlos'].includes(b.de) ? b.de : '') : suyo }, yo.nombre || yo.email);
+      if (!id) return json({ error: 'No se pudo dar de alta: Pulso no respondió' }, 502);
+      return json({ ok: true, id });
     }
     // A lead's owner (or an admin) says what happened: contacted, with a note, or not applicable. Both go to Pulso.
     if (p === '/api/leads' && request.method === 'POST') {

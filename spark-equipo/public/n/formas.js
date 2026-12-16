@@ -13,6 +13,7 @@ import { clienteDe } from './cobranza.js';
 import { TIPOS as TIPOS_REV, motivo, pedidoDe } from './confirmar.js';
 import { neto } from './num.js';
 import { peso } from './num.js';
+import { lugarDe as prospectoDe, leadDe, deQue } from './prospectos.js';
 
 const tareaDe = (D, ctx) => (D.tareas || []).find((t) => t.id === Number(ctx.arg)) || null, preguntaDe = (D, ctx) => (D.preguntas || []).find((q) => `p${q.id}` === ctx.arg) || null;
 const cuentasDe = (D) => [...new Set([...(D.seguimiento || []).map((r) => r.cuenta), ...(D.clientes || []).map((c) => c.cliente)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
@@ -33,12 +34,17 @@ const suyas = (D) => (D.seguimiento || []).filter((r) => D.yo.admin || r.persona
 const NOMBRES = [...GENTE, 'Tito · casa'], personaDe = (n) => (n === 'Tito · casa' ? CASA : n);
 // The way this person usually makes contact, to start from: the most frequent of their last thirty.
 const suMedio = (D, p) => { const n = {}; for (const c of (D.contactos || []).filter((x) => x.persona === p).slice(0, 30)) { const m = DE_MEDIO[String(c.medio || '').toLowerCase()]; if (m) n[m] = (n[m] || 0) + 1; } return Object.entries(n).sort((a, b) => b[1] - a[1]).map(([m]) => m)[0] || 'WhatsApp'; };
-const contacto = { lugar: '#/cuentas/seguimiento', marco: 'f_p_reg', muestraDe: 'rep', muestraCtx: { arg: 'Hotel%20Piedra%20Viva', hora: '11:40' },
+// The account a contact is registered with: the one open under the form. On Prospectos that is a prospect: its row of the
+// CRM when it has one, and if not the prospect itself, whose first contact this is (the worker opens its row from it).
+const suCuenta = (D, ctx) => { const k = ctx.arg ? decodeURIComponent(ctx.arg) : '';
+  if (!String(ctx.lugar || '').startsWith('#/prospectos/')) return cuentaDe(D, k);
+  const x = prospectoDe(D, k.replace(/^p~/, '')); return x ? x.fila || { cuenta: x.nombre, persona: x.quien || '', pausa: '' } : null; };
+const contacto = { lugar: ['#/cuentas/seguimiento', '#/prospectos/zonas', '#/prospectos/distribuidores'], marco: 'f_p_reg', muestraDe: 'rep', muestraCtx: { arg: 'Hotel%20Piedra%20Viva', hora: '11:40' },
   muestra: { medio: 'WhatsApp', quedo: 'Quiere muestra o cata', nota: 'Mariana confirma la cata el viernes con el chef. Llevo Tempranillo Gran Reserva y Tinto Joven Syrah.', proximo: 'Viernes 18', sigue: 'Cata con el chef: llevar 2 tintos' },
-  inicial: (D, ctx) => { const s = cuentaDe(D, ctx.arg ? decodeURIComponent(ctx.arg) : ''), p = s ? s.persona : D.yo.admin ? (GENTE.includes(ctx.persona) ? ctx.persona : GENTE[0]) : D.yo.persona;
+  inicial: (D, ctx) => { const s = suCuenta(D, ctx), p = s && s.persona ? s.persona : D.yo.admin ? (GENTE.includes(ctx.persona) ? ctx.persona : GENTE[0]) : D.yo.persona;
     return { persona: p === CASA ? 'Tito · casa' : p, cuenta: s ? s.cuenta : '', fecha: D.hoy, cambia: false, medio: suMedio(D, p), quedo: '', nota: '', proximo: '', proximo_f: '', sigue: '', mas: false, actividad: 'Seguimiento', etapa: 'Sin cambio', botellas: '', minutos: '',
       pausa: s && s.pausa ? 'Sí, hasta que paguen' : 'No', pausada: !!(s && s.pausa) }; },
-  arma: (D, ctx, v) => { const s = cuentaDe(D, ctx.arg ? decodeURIComponent(ctx.arg) : ''), yo = D.yo, P = proximos(D.hoy), su = yo.admin ? 'su' : 'tu';
+  arma: (D, ctx, v) => { const s = suCuenta(D, ctx), yo = D.yo, P = proximos(D.hoy), su = yo.admin ? 'su' : 'tu';
     const extra = [...(yo.admin ? [{ k: 'persona', tipo: 'select', t: 'A nombre de', ops: NOMBRES, movil: true }] : []), ...(s ? [] : [{ k: 'cuenta', tipo: 'buscar', t: 'Cuenta', ph: 'Buscar la cuenta', lista: [...new Set(suyas(D).map((r) => r.cuenta))].sort((a, b) => a.localeCompare(b, 'es')) }]),
       ...(v.cambia ? [{ k: 'fecha', tipo: 'fecha', t: 'Cuándo fue', max: D.hoy }] : [])], otra = v.proximo === 'Otra fecha' ? [{ k: 'proximo_f', tipo: 'fecha', t: 'Fecha del próximo contacto', min: D.hoy }] : [];
     const d = (comp, errores) => ({ titulo: 'Registrar contacto', cuenta: s ? esc(s.cuenta) : 'Registrar contacto', vivo: true, error: errores._ ? (errores._ === 'red' ? 'red' : esc(errores._)) : '',
@@ -52,12 +58,12 @@ const contacto = { lugar: '#/cuentas/seguimiento', marco: 'f_p_reg', muestraDe: 
           { k: 'minutos', tipo: 'numero', t: 'Minutos', opc: true }, { k: 'pausa', tipo: 'seg', t: 'Envíos pausados por cobranza', ops: ['No', 'Sí, hasta que paguen'] }] : [])] }; },
   // the two things only this form has: the link that lets the day of the contact be changed, and the fold of the details
   toca: (b, t, fo) => { if (t === 'cambiar') { fo.v.cambia = true; return 'pinta'; } if (/^(Más detalles|Menos detalles)/.test(t)) { fo.v.mas = !fo.v.mas; return 'pinta'; } return ''; },
-  valida: (v, D, ctx) => { const E = {}, s = cuentaDe(D, ctx.arg ? decodeURIComponent(ctx.arg) : '');
+  valida: (v, D, ctx) => { const E = {}, s = suCuenta(D, ctx);
     if (!v.quedo && !v.nota.trim()) E.nota = 'Elige cómo quedó o escribe qué pasó.';
     if (!s && v.cuenta.trim() && !suyas(D).some((r) => norm(r.cuenta) === norm(v.cuenta))) E.cuenta = 'Elige una cuenta de la lista. Si es nueva, dala de alta primero.';
     if (v.proximo === 'Otra fecha' && !v.proximo_f) E.proximo_f = 'Elige la fecha.';
     return E; },
-  guarda: (v, D, ctx) => { const s = cuentaDe(D, ctx.arg ? decodeURIComponent(ctx.arg) : ''), P = proximos(D.hoy), cierra = v.proximo === 'Cerrar la cuenta', prox = cierra ? '' : (P.find(([t]) => t === v.proximo) || [])[1] || (v.proximo === 'Otra fecha' ? v.proximo_f : '');
+  guarda: (v, D, ctx) => { const s = suCuenta(D, ctx), P = proximos(D.hoy), cierra = v.proximo === 'Cerrar la cuenta', prox = cierra ? '' : (P.find(([t]) => t === v.proximo) || [])[1] || (v.proximo === 'Otra fecha' ? v.proximo_f : '');
     return ['actividad', { persona: personaDe(v.persona), cuenta: s ? s.cuenta : (suyas(D).find((r) => norm(r.cuenta) === norm(v.cuenta)) || { cuenta: v.cuenta.trim() }).cuenta, fecha: v.fecha, medio: A_MEDIO[v.medio] || v.medio, actividad: v.actividad, resultado: [v.quedo, v.nota.trim()].filter(Boolean).join('. ').replace(/\.\.$/, '.'),
       siguiente_paso: cierra ? `Cerrado${v.sigue.trim() ? `: ${v.sigue.trim()}` : ''}` : v.sigue.trim(), proximo: prox,
       etapa: v.etapa === 'Sin cambio' ? '' : v.etapa, minutos: v.minutos, botellas_mes: v.botellas, pausa: v.pausa !== 'No' && !v.pausada ? 'si' : v.pausa === 'No' && v.pausada ? 'no' : '' }]; } };
@@ -90,6 +96,15 @@ const registrar = { menu: true, inicial: () => ({ busca: '' }),
   arma: (D, ctx, v) => { const d = menuRegistrar(D, v.busca, recientes());
     return { campos: [], principal: '', hoja: () => registrar_menu_tel({ ...d, bajo: D.yo.admin ? 60 : 120 })[1], flota: () => registrar_menu_comp({ ...d, derecha: 24 }) }; } };
 
+// The prospect a form of Prospectos is about: the one open under it ('p~<name>' on Zonas y prospectos, the name alone on
+// Distribuidores); and the lead open on Leads entrantes.
+const lugarDeCtx = (D, ctx) => prospectoDe(D, decodeURIComponent(ctx.arg || '').replace(/^p~/, '')), leadDeCtx = (D, ctx) => leadDe(D, decodeURIComponent(ctx.arg || ''));
+const numero = (t) => Math.round(Number(String(t).replace(/[^\d.]/g, '')) || 0), miles = (n) => Math.round(n).toLocaleString('en-US');
+// Pulso's lines of wine business, as the team says them.
+const AREA_LEAD = { Mayoreo: 'mayoreo', Menudeo: 'vino', Club: 'club' };
+// What the person who gets a lead's task needs to know of it: what was asked, how to reach them, and how it came in.
+const detalleLead = (x) => [x.pide ? `${x.pide}${/[.!?]$/.test(x.pide) ? '' : '.'}` : '', x.contacto ? `Contacto: ${x.contacto}.` : '', x.canal === 'A mano' ? 'Lo dio de alta el equipo.' : `Llegó por ${x.canal.toLowerCase()}.`].filter(Boolean).join(' ');
+
 export const FORMAS = {
   registrar, contacto,
   // ---------------- Tareas (only Dirección hands them out) ----------------
@@ -108,7 +123,9 @@ export const FORMAS = {
     guarda: (v, D, ctx) => { const t = tareaDe(D, ctx); return ['admin/tareas', { id: t.id, persona: t.persona, titulo: t.titulo, cuenta: t.cuenta || '', detalle: t.detalle || '', lote: t.lote || '', vence: fechaDe(D.hoy, v.cuando, v.cuando_f) }]; } },
   // ---------------- Cuentas: a new account, what is known of one, and its survey ----------------
   cuenta_nueva: { lugar: '#/cuentas/directorio', marco: 'e_p_f_cuenta_nueva', muestraDe: 'rep', muestra: { nombre: 'Hacienda El Mirador', tipo: 'Hotel', zona: 'Bajío', ciudad: 'San Miguel de Allende' },
-    inicial: (D) => ({ nombre: '', tipo: 'Restaurante', zona: suZona(D), ciudad: '', contacto: '', telefono: '', email: '', persona: D.yo.admin ? 'Tito · casa' : D.yo.persona }),
+    // from a lead, a zone or the distributors' list it starts from what is already known (ctx: nombre, tipo, zona, telefono, email, lleva)
+    inicial: (D, ctx = {}) => ({ nombre: ctx.nombre || '', tipo: TIPOS.includes(ctx.tipo) ? ctx.tipo : 'Restaurante', zona: (D.zonas || []).some((z) => z.nombre === ctx.zona) ? ctx.zona : suZona(D), ciudad: '', contacto: '', telefono: ctx.telefono || '', email: ctx.email || '',
+      persona: D.yo.admin ? (GENTE.includes(ctx.lleva) ? ctx.lleva : 'Tito · casa') : D.yo.persona }),
     arma: (D) => ({ antes: 'Nuevo', titulo: 'Cliente o prospecto nuevo', sub: 'Un lugar que todavía no compra. Queda en el Directorio y en su zona.', principal: 'Crear cuenta', nota: 'El primer contacto se registra después.', bajo: 40,
       campos: [{ k: 'nombre', tipo: 'texto', t: 'Nombre' }, { k: 'tipo', tipo: 'seg', t: 'Tipo', ops: TIPOS }, { k: 'zona', tipo: 'select', t: 'Zona', ops: (D.zonas || []).map((z) => z.nombre) }, { k: 'ciudad', tipo: 'texto', t: 'Ciudad', libre: true },
         ...(D.yo.admin ? [{ k: 'persona', tipo: 'seg', t: 'Quién la lleva', ops: NOMBRES }] : []), { k: 'contacto', tipo: 'texto', t: 'Persona de contacto', ph: 'Nombre y puesto', libre: true },
@@ -117,6 +134,44 @@ export const FORMAS = {
       ...((D.directorio || []).some((d) => norm(d.nombre) === norm(v.nombre)) || (D.seguimiento || []).some((x) => norm(x.cuenta) === norm(v.nombre)) ? { nombre: 'Ya hay una cuenta con ese nombre.' } : {}) }),
     guarda: (v, D) => ['cuenta/nueva', { nombre: v.nombre.trim(), tipo: v.tipo, zona: ((D.zonas || []).find((z) => z.nombre === v.zona) || {}).zona || '', ciudad: v.ciudad.trim(), contacto: v.contacto.trim(), telefono: v.telefono.trim(), email: v.email.trim(), persona: personaDe(v.persona) }],
     luego: (v) => `#/cuentas/directorio/${encodeURIComponent(norm(v.nombre))}` },
+  // ---------------- Prospectos: what a place could be worth a year, and the leads ----------------
+  valor: { lugar: ['#/prospectos/zonas', '#/prospectos/distribuidores'], marco: 'e_p_f_valor', muestraDe: 'rep', muestraCtx: { arg: 'p~Bodega%20Quer%C3%A9taro%20Gourmet', lugar: '#/prospectos/zonas' }, muestra: {},
+    inicial: (D, ctx) => { const x = lugarDeCtx(D, ctx), v = x ? x.valor : null; return { valor: v && v.ajustado ? miles(v.anual) : '', nota: v && v.ajustado ? v.nota : '' }; },
+    arma: (D, ctx) => { const x = lugarDeCtx(D, ctx);
+      return { antes: 'Valor estimado', titulo: esc(x ? x.nombre : 'Prospecto'), sub: x ? `Spark estima ${peso(x.valor.estimado)} al año: lo que nos compra en promedio ${deQue(x.clase)}.` : '', principal: 'Guardar', nota: 'Con tu ajuste deja de decir Estimado.',
+        segundo: x && x.valor.ajustado ? 'Volver al estimado de Spark' : '', bajo: 220, campos: [{ k: 'valor', tipo: 'dinero', t: 'Valor al año' }, { k: 'nota', tipo: 'area', t: 'Por qué', opc: true }] }; },
+    valida: (v, D, ctx) => (!lugarDeCtx(D, ctx) ? { valor: 'Ese prospecto ya no está en la lista.' } : numero(v.valor) > 0 ? null : { valor: 'Pon cuánto podría comprar en un año.' }),
+    guarda: (v, D, ctx) => ['cuenta/valor', { nombre: lugarDeCtx(D, ctx).nombre, valor: numero(v.valor), nota: v.nota.trim() }],
+    segundo: (v, D, ctx) => ['cuenta/valor', { nombre: lugarDeCtx(D, ctx).nombre, valor: 0, nota: '' }] },
+  // a lead added by hand: it is created in Pulso, where the leads live (src/leads.js: nuevoLead)
+  lead_nuevo: { lugar: '#/prospectos/leads',
+    inicial: (D) => ({ nombre: '', pide: '', contacto: '', que: 'Mayoreo', de: D.yo.admin ? GENTE[0] : D.yo.persona, valor: '' }),
+    arma: (D) => ({ antes: 'Nuevo', titulo: 'Lead nuevo', sub: 'Alguien que preguntó por vino y todavía no es cuenta. Queda en esta lista y en Pulso.', principal: 'Dar de alta', nota: D.yo.admin ? 'A quien se lo des le aparece en su Inicio.' : '', bajo: 40,
+      campos: [{ k: 'nombre', tipo: 'texto', t: 'Quién es', ph: 'El restaurante, la tienda o la persona' }, { k: 'pide', tipo: 'area', t: 'Qué busca', ph: 'Por ejemplo: el chef quiere probar el Chenin Blanc para su carta' },
+        { k: 'contacto', tipo: 'texto', t: 'Teléfono o correo', opc: true }, { k: 'que', tipo: 'seg', t: 'Tipo de venta', ops: Object.keys(AREA_LEAD) },
+        ...(D.yo.admin ? [{ k: 'de', tipo: 'seg', t: 'De quién es', ops: ['José Luis', 'Carlos'] }] : []), { k: 'valor', tipo: 'dinero', t: 'Valor estimado', opc: true, pista: 'Si lo dejas vacío, Spark pone un primer pedido típico.' }] }),
+    guarda: (v) => ['leads/nuevo', { nombre: v.nombre.trim(), pide: v.pide.trim(), contacto: v.contacto.trim(), area: AREA_LEAD[v.que] || 'mayoreo', de: v.de, valor: numero(v.valor) }], luego: () => '#/prospectos/leads' },
+  // Dirección hands a lead to someone as a task, with the lead tied to it
+  lead_tarea: { lugar: '#/prospectos/leads', admin: true, marco: 'e_p_f_lead_tarea', muestraCtx: { arg: 'cb%3A3' }, muestra: {},
+    inicial: (D, ctx) => { const x = leadDeCtx(D, ctx); return { persona: (x && x.de) || GENTE[0], cuando: cuandos(D.hoy)[1][0], cuando_f: '', titulo: x ? x.l.motivo || `Contactar a ${x.nombre}` : '', detalle: x ? detalleLead(x) : '', prioridad: 'Normal' }; },
+    arma: (D, ctx, v) => { const x = leadDeCtx(D, ctx); return { antes: 'Tarea para este lead', titulo: esc(x ? x.nombre : 'Lead'), sub: esc(x ? x.pide : ''), principal: 'Crear tarea', nota: 'Le llega a su Inicio, con el lead ligado.', bajo: 40,
+      campos: [{ k: 'persona', tipo: 'seg', t: 'De quién es', ops: GENTE }, ...camposFecha(D.hoy, v, 'cuando', 'Para cuándo'), { k: 'titulo', tipo: 'area', t: 'Tarea' }, { k: 'detalle', tipo: 'area', t: 'Cómo o por qué', opc: true, filas: 4 },
+        { k: 'prioridad', tipo: 'seg', t: 'Prioridad', ops: ['Alta', 'Normal', 'Baja'] }] }; },
+    valida: (v, D, ctx) => (leadDeCtx(D, ctx) ? falta(D, v, 'cuando') : { titulo: 'Ese lead ya no está abierto.' }),
+    guarda: (v, D, ctx) => ['admin/tareas', { persona: v.persona, vence: fechaDe(D.hoy, v.cuando, v.cuando_f), titulo: v.titulo.trim(), detalle: v.detalle.trim(), cuenta: '', lote: 'Leads', prioridad: v.prioridad, lead: leadDeCtx(D, ctx).id }] },
+  // a lead that is nothing for sales is closed in Pulso; whoever has it says what happened when it was contacted
+  lead_noaplica: { lugar: '#/prospectos/leads', marco: 'e_p_f_lead_noaplica', muestraCtx: { arg: 'mn%3A4' }, muestra: {},
+    inicial: () => ({ nota: '' }),
+    arma: (D, ctx) => { const x = leadDeCtx(D, ctx); return { antes: 'No aplica para ventas', titulo: esc(x ? x.nombre : 'Lead'), sub: esc(x ? x.pide : ''), principal: 'Cerrar lead', bajo: 330,
+      campos: [{ k: 'nota', tipo: 'area', t: 'Por qué', ph: 'Por ejemplo: ya le contestó Diana, o es un proveedor', opc: true }] }; },
+    valida: (v, D, ctx) => (leadDeCtx(D, ctx) ? null : { nota: 'Ese lead ya no está abierto.' }),
+    guarda: (v, D, ctx) => ['leads', { id: leadDeCtx(D, ctx).id, accion: 'descartar', nota: v.nota.trim() }], luego: () => '#/prospectos/leads' },
+  lead_contacte: { lugar: '#/prospectos/leads', marco: 'e_p_f_lead_contacte', muestraDe: 'rep', muestraCtx: { arg: 'gm%3A2' }, muestra: {},
+    inicial: () => ({ nota: '' }),
+    arma: (D, ctx) => { const x = leadDeCtx(D, ctx); return { antes: x && x.contactado ? 'Anotar otro contacto' : 'Ya lo contacté', titulo: esc(x ? x.nombre : 'Lead'), sub: esc(x ? x.pide : ''), principal: 'Guardar', bajo: 330,
+      campos: [{ k: 'nota', tipo: 'area', t: 'Qué pasó', ph: 'Por ejemplo: le mandé precios por WhatsApp; quiere 3 cajas para el 20' }] }; },
+    valida: (v, D, ctx) => (leadDeCtx(D, ctx) ? null : { nota: 'Ese lead ya no está abierto.' }),
+    guarda: (v, D, ctx) => ['leads', { id: leadDeCtx(D, ctx).id, accion: 'contacte', nota: v.nota.trim() }] },
   cuenta: { lugar: ['#/cuentas/directorio', '#/cuentas/seguimiento'], marco: 'e_p_f_cuenta_editar', muestraDe: 'rep', muestraCtx: { arg: 'hotel%20piedra%20viva', lugar: '#/cuentas/directorio' },
     muestra: { contacto: 'Mariana Ruiz', puesto: 'Compras', telefono: '415 555 0100', email: '', ciudad: 'San Miguel de Allende', estado: 'Guanajuato', tipo: 'Hotel', fase: 'Catalogado', copeo: 'Sí, nos sirven por copa', copeo_vino: 'Rosado', botellas: '36',
       pausa: 'No', notas: 'Cierran los lunes. Mariana prefiere WhatsApp antes de las 12.' },

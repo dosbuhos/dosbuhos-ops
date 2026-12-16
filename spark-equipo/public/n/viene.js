@@ -5,7 +5,7 @@
 // and what the new places would be worth a year. The reckoning is ../estima.js, with the company-wide figures the
 // worker sends (D.estimados). Orders are before taxes; a promise is what the client pays. Pure; names are escaped here.
 import { esc, plural, MES, DIA3, utc, masDias, dias, buzon, quien } from './vivo.js';
-import { GENTE, CASA, peso, sumar, leadsSinAvance } from './num.js';
+import { GENTE, CASA, peso, sumar, leadsSinAvance, diaDe } from './num.js';
 import { nombreDe } from './inicio.js';
 import { pestanas } from './ventas.js';
 import { libro } from './cobranza.js';
@@ -22,6 +22,9 @@ export const semanas = (hoy) => [0, 1, 2, 3].map((i) => [masDias(hoy, 1 + 7 * i)
 const rango = ([a, b]) => (a.slice(5, 7) === b.slice(5, 7) ? `${+a.slice(8)} al ${+b.slice(8)} ${m3(b)}` : `${dm(a)} al ${dm(b)}`);
 const semDe = (hoy, f) => (f <= hoy ? 0 : Math.min(3, Math.floor((dias(hoy, f) - 1) / 7)));
 const contacto = (d) => (d == null ? 'sin contacto registrado' : d <= 0 ? 'contacto hoy' : d === 1 ? 'contacto ayer' : d <= 30 ? `contacto hace ${d} días` : `${d} días sin contacto`);
+// a lead nobody has moved has no contact yet: what counts is since when it waits
+const espera = (x) => (x.lead ? (x.dias == null ? 'sin respuesta' : x.dias <= 0 ? 'llegó hoy' : x.dias === 1 ? 'llegó ayer' : `${x.dias} días sin respuesta`) : contacto(x.dias));
+const CANAL = { chat: 'Chat', correo: 'Correo', manual: 'A mano' };
 
 // Everything that comes, for everybody the signed-in person may see: built once for each model.
 const TODO = new WeakMap();
@@ -35,22 +38,24 @@ function todo(D) {
   // 2. the places that do not buy yet, each once: the CRM's accounts with no client behind them, the prospects being worked
   //    (the zone lists and the distributors' list) and the leads nobody has moved
   const tipoDe = new Map(); for (const c of D.contactos || []) { const k = `${c.persona}|${norm(c.cuenta)}`; if (c.tipo && !tipoDe.has(k)) tipoDe.set(k, c.tipo); }
-  const app = new Map((D.cuentas || []).map((c) => [c.clave, c])), clientes = new Set((D.clientes || []).map((c) => norm(c.cliente))), L = [];
+  // what whoever carries a place said it could be worth a year (the worker's valores, by the place's key): it replaces Spark's estimate
+  const dicho = (nombre) => { const a = (D.valores || {})[norm(nombre)]; return a && a.valor > 0 ? a.valor : 0; }, clientes = new Set((D.clientes || []).map((c) => norm(c.cliente))), L = [];
   const pon = (x) => { const v = valorDe({ clase: x.clase, valor: x.valor || 0 }, E), p = E.prob[x.etapa] || 0; L.push({ ...x, anual: v.anual, primer: v.primer, ajustado: v.ajustado || !!x.dePulso, prob: p, probable: Math.round(v.anual * p) }); };
   for (const s of S) { if (s.cliente || s.estado === 'cerrada' || s.pausa || s.de_archivo) continue; const e = etapaDe(s.etapa); if (!e) continue;
-    const d = lineaDe(D, s), tipo = (d && d.tipo) || tipoDe.get(`${s.persona}|${norm(s.cuenta)}`) || '', a = app.get(norm(s.cuenta));
-    pon({ nombre: s.cuenta, etapa: e, sinEtapa: !norm(s.etapa), persona: s.persona, dias: s.dias_sin_contacto, proximo: esF(s.proximo) ? s.proximo : '', clase: claseDe(tipo), que: [tipo, d && d.ciudad].filter(Boolean).join(' · ') || 'Cuenta del CRM', valor: a && a.valor_anual > 0 ? a.valor_anual : 0,
+    const d = lineaDe(D, s), tipo = (d && d.tipo) || tipoDe.get(`${s.persona}|${norm(s.cuenta)}`) || '';
+    pon({ nombre: s.cuenta, etapa: e, sinEtapa: !norm(s.etapa), persona: s.persona, dias: s.dias_sin_contacto, proximo: esF(s.proximo) ? s.proximo : '', clase: claseDe(tipo), que: [tipo, d && d.ciudad].filter(Boolean).join(' · ') || 'Cuenta del CRM', valor: dicho(s.cuenta),
       ruta: `#/cuentas/seguimiento/${enc(claveDe(D, s))}`, crm: true }); }
   let porContactar = 0;
   for (const p of D.prospectos || []) { if (p.clase === 'cliente') continue; if (['Sin contactar', 'Por contactar'].includes(p.avance)) { porContactar++; continue; } if (p.avance !== 'En proceso') continue;
     const k = norm(p.nombre), x = L.find((y) => norm(y.nombre) === k || (k.length >= 5 && norm(y.nombre).includes(k)));
     if (x) { if (!x.clase) { const v = valorDe({ clase: p.clase, valor: x.ajustado ? x.anual : 0 }, E); Object.assign(x, { clase: p.clase, anual: v.anual, primer: v.primer, probable: Math.round(v.anual * x.prob) }); } continue; }      // the same place, already counted as an account: it keeps its stage and takes the prospect's kind
     if (clientes.has(k)) continue;
-    const a = app.get(k);
     pon({ nombre: p.nombre, etapa: 'proceso', persona: GENTE.includes(p.responsable) ? p.responsable : GENTE.includes(p.contacto_por) ? p.contacto_por : p.de_carlos ? 'Carlos' : '', dias: p.dias, proximo: esF(p.proximo) ? p.proximo : '', clase: p.clase === 'dist' || p.clase === 'horeca' ? p.clase : 'tienda',
-      que: [p.tipo, p.ciudades || p.plaza].filter(Boolean).join(' · '), valor: a && a.valor_anual > 0 ? a.valor_anual : 0, ruta: p.clase === 'dist' ? '#/prospectos/distribuidores' : '#/prospectos/zonas', crm: false }); }
-  for (const l of leadsSinAvance(D)) pon({ nombre: l.nombre || l.contacto || 'Lead', etapa: 'lead', persona: GENTE.includes(l.de) ? l.de : '', dias: l.actualizada ? Math.max(0, dias(String(l.actualizada).slice(0, 10), hoy)) : null, proximo: '', clase: '', que: [l.canal, l.motivo].filter(Boolean).join(' · ') || 'Lead',
-    valor: l.valor > 0 ? l.valor : 0, dePulso: l.valor > 0, ruta: '#/prospectos/leads', crm: false, lead: true });
+      que: [p.tipo, p.ciudades || p.plaza].filter(Boolean).join(' · '), valor: dicho(p.nombre), ruta: p.clase === 'dist' ? '#/prospectos/distribuidores' : '#/prospectos/zonas', crm: false }); }
+  // a lead nobody has moved is worth what Pulso reckoned for it, or a typical first order: one purchase, not a year (the same figure as on Leads entrantes)
+  for (const l of leadsSinAvance(D)) { const v = l.valor > 0 ? l.valor : E.primer.todos, p = E.prob.lead || 0;
+    L.push({ nombre: l.nombre || l.contacto || 'Lead', etapa: 'lead', persona: GENTE.includes(l.de) ? l.de : '', dias: l.creada ? Math.max(0, dias(diaDe(l.creada), hoy)) : null, proximo: '', clase: '', que: [CANAL[l.canal] || l.canal, l.motivo].filter(Boolean).join(' · ') || 'Lead',
+      anual: v, primer: v, ajustado: false, dePulso: l.valor > 0, prob: p, probable: Math.round(v * p), ruta: `#/prospectos/leads/${enc(l.id)}`, crm: false, lead: true }); }
   // the first orders: a place with a stage whose next contact falls in these weeks, of someone who invoices
   const N = L.filter((x) => x.etapa !== 'lead' && x.proximo && x.proximo >= hoy && x.proximo <= fin && !NO_FACTURA.includes(x.persona)).map((x) => ({ ...x, fecha: x.proximo, semana: semDe(hoy, x.proximo), monto: Math.round(x.primer * x.prob) }));
   // 3. what clients promised to pay in these weeks
@@ -83,9 +88,9 @@ function barrasEmbudo(A) {
 }
 const frio = (d) => d == null || d > 30;
 const quienR = (D, r, conQuien) => [esc(r.cliente), `Pide cada ${r.cada} días · último pedido ${dm(r.ultima)}`, `${conQuien ? `${esc(nombreDe(r.persona))} · ` : ''}${contacto(r.sinContacto)}`, frio(r.sinContacto), `~${peso(r.monto)}`, `Promedio ${peso(r.prom)}`, r.ruta];
-const quienL = (x, conQuien) => [esc(x.nombre), esc(x.que), `${conQuien && x.persona ? `${esc(x.persona)} · ` : ''}${contacto(x.dias)}`, frio(x.dias), peso(x.anual), x.dePulso ? 'De Pulso' : x.ajustado ? 'Ajustado' : 'Estimado', x.ruta];
+const quienL = (x, conQuien) => [esc(x.nombre), esc(x.que), `${conQuien && x.persona ? `${esc(x.persona)} · ` : ''}${espera(x)}`, frio(x.dias), peso(x.anual), x.dePulso ? 'De Pulso' : x.ajustado ? 'Ajustado' : x.lead ? 'Primer pedido' : 'Estimado', x.ruta];
 const pieEmbudo = (A) => { const sinEtapa = A.L.filter((x) => x.sinEtapa).length, pc = A.yo.admin && !A.elegida ? A.T.porContactar : 0;
-  return ['El valor lo estima Spark por tipo de cuenta: lo que compra al año, en promedio, un cliente nuestro de ese tipo.', pc ? `${pc === 1 ? 'El prospecto por contactar no suma' : `Los ${pc} prospectos por contactar no suman`}: todavía no hay un primer contacto.` : '',
+  return ['El valor lo estima Spark por tipo de cuenta: lo que compra al año, en promedio, un cliente nuestro de ese tipo.', A.L.some((x) => x.lead) ? 'Un lead vale lo que Pulso le estimó o un primer pedido típico.' : '', pc ? `${pc === 1 ? 'El prospecto por contactar no suma' : `Los ${pc} prospectos por contactar no suman`}: todavía no hay un primer contacto.` : '',
     sinEtapa ? `${plural(sinEtapa, 'cuenta no tiene', 'cuentas no tienen')} etapa en el CRM: ${sinEtapa === 1 ? 'cuenta' : 'cuentan'} como contacto inicial.` : ''].filter(Boolean).join(' '); };
 
 // ---------------- Lo que viene, computer (kit: fx.viene_comp). est: { vista, persona, barra: the key of a bar or null, todos } ----------------
@@ -105,9 +110,9 @@ export function vieneComp(D, est = {}) {
         quienes: L.slice(0, est.todos ? 99 : 10).map((r) => quienR(D, r, yo.admin)), resto: !est.todos && L.length > 10 ? `Ver los ${L.length}` : '', pie: 'Su pedido promedio, por lo que suele cumplirse.' }; }
     if (barra.startsWith('etapa:')) { const f = F.find((x) => `etapa:${x.label}` === barra), crm = f.L.filter((x) => x.crm).length, dist = f.L.filter((x) => x.clase === 'dist' && frio(x.dias));
       ficha = { antes: 'Clientes nuevos · etapa', nombre: f.label, sub: f.k === 'lead' ? plural(f.n, 'lead sin avance', 'leads sin avance') : crm && crm < f.n ? `${plural(f.n, 'lugar', 'lugares')}: ${plural(crm, 'cuenta', 'cuentas')} y ${plural(f.n - crm, 'prospecto', 'prospectos')}` : plural(f.n, 'lugar', 'lugares'),
-        chips: [[`${peso(f.anual)} al año`, 'n'], [`Lo probable ${peso(f.probable)}`, 'g']],
+        chips: [[f.k === 'lead' ? `${peso(f.anual)} en primeros pedidos` : `${peso(f.anual)} al año`, 'n'], [`Lo probable ${peso(f.probable)}`, 'g']],
         aviso: dist.length ? [`${plural(dist.length, 'distribuidor lleva', 'distribuidores llevan')} más de 30 días sin contacto.`, `${dist.length === 1 ? 'Vale' : 'Valen'} ${peso(sumar(dist, (x) => x.anual))} al año.`, 'Verlos en Distribuidores', '#/prospectos/distribuidores'] : null,
-        quienes: f.L.slice(0, est.todos ? 99 : 10).map((x) => quienL(x, yo.admin)), resto: !est.todos && f.L.length > 10 ? `Ver los ${f.L.length}` : '', pie: 'El valor es un estimado por tipo de cuenta.' }; }
+        quienes: f.L.slice(0, est.todos ? 99 : 10).map((x) => quienL(x, yo.admin)), resto: !est.todos && f.L.length > 10 ? `Ver los ${f.L.length}` : '', pie: f.k === 'lead' ? 'Un lead vale lo que Pulso le estimó o, si no, un primer pedido típico.' : 'El valor es un estimado por tipo de cuenta, o el que ajustó quien lo lleva.' }; }
     const per = (p) => { const r = T.R.filter((x) => x.persona === p), l = T.L.filter((x) => x.persona === p); return { r, l, n: clientesDe(r), sr: sumar(r, (x) => x.monto), a: sumar(l, (x) => x.anual), pr: sumar(l, (x) => x.probable) }; };
     const filaP = (nombre, x, sin) => [nombre, x.n ? [plural(x.n, 'cliente', 'clientes'), peso(x.sr)] : null, sin, x.l.length ? [plural(x.l.length, 'lugar', 'lugares'), peso(x.a)] : ['', '—'], x.l.length ? peso(x.pr) : '—'];
     const persigue = !equipo ? [] : [...[...GENTE, CASA].map((p) => [p, per(p)]).filter(([, x]) => x.n || x.l.length).map(([p, x]) => filaP(nombreDe(p), x, NO_FACTURA.includes(p) ? 'Vende por su distribuidor' : 'Nadie por ahora')),
@@ -157,7 +162,7 @@ export function vieneTel(D, est = {}) {
     tocan: { cuenta: `${plural(nR, 'cliente', 'clientes')} · ${peso(sR)}`, filas: B.map((b) => bt(`toca:${b.label}`, b.label, plural(b.n, 'cliente', 'clientes'), peso(b.monto), b.pct, b.L.slice().sort((x, y) => y.monto - x.monto),
       (L) => L.map((r) => [esc(r.cliente), `${yo.admin ? `${esc(nombreDe(r.persona))} · ` : ''}${sabeR(r)}`, `~${peso(r.monto)}`, frio(r.sinContacto), r.ruta]))) },
     nuevos: { cuenta: `${A.L.length} · ${peso(anual)} al año`, filas: F.map((f) => bt(`etapa:${f.label}`, f.k === 'lead' ? 'Leads' : f.label, f.k === 'lead' ? `${f.n} sin avance` : plural(f.n, 'lugar', 'lugares'), peso(f.anual), f.pct, f.L,
-        (L) => L.map((x) => [esc(x.nombre), `${yo.admin && x.persona ? `${esc(x.persona)} · ` : ''}${contacto(x.dias)}`, peso(x.anual), frio(x.dias), x.ruta]))),
+        (L) => L.map((x) => [esc(x.nombre), `${yo.admin && x.persona ? `${esc(x.persona)} · ` : ''}${espera(x)}`, peso(x.anual), frio(x.dias), x.ruta]))),
       pie: A.L.length ? ['Lo que valdrían al año si compran. Lo probable: ', peso(probable), `. ${pieEmbudo(A)}`] : null },
     persigue: !equipo ? [] : [...[...GENTE, CASA].map((p) => [p, per(p)]).filter(([, x]) => x[3]).map(([p, x]) => [nombreDe(p), peso(x[0]), `lo probable ${peso(x[1])} · ${NO_FACTURA.includes(p) ? 'vende por su distribuidor' : `les toca pedir ${peso(x[2])}`}`]),
       ...(T.L.some((x) => !x.persona) ? [['Sin dueño', peso(per('')[0]), `lo probable ${peso(per('')[1])}`]] : [])] };

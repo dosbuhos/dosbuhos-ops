@@ -16,6 +16,19 @@ test('team routes are handled before the admin-only guard', () => {
   }
 });
 
+// What a place could be worth a year is said by whoever carries it (or Dirección), and an empty value goes back to Spark's
+// estimate. A lead added by hand goes to Pulso: from Dirección for whoever, from a rep who holds leads there for himself.
+test('a value is saved by who carries the place, and a lead is added by who can hold one', () => {
+  const src = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
+  const i = src.indexOf("if (p === '/api/cuenta/valor'"), valor = src.slice(i, src.indexOf("if (p === '/api/cuenta' &&", i));
+  assert.ok(i > 0 && valor.length < 1500);
+  assert.match(valor, /c\.vendedor && c\.vendedor !== yo\.persona/); assert.match(valor, /if \(!valor\) await env\.DB\.prepare\('DELETE FROM valores WHERE clave = \?'\)/); assert.match(valor, /ON CONFLICT\(clave\) DO UPDATE/);
+  const j = src.indexOf("if (p === '/api/leads/nuevo'"), alta = src.slice(j, src.indexOf("if (p === '/api/leads' &&", j));
+  assert.ok(j > 0 && alta.length < 1500);
+  assert.match(alta, /if \(!yo\.admin && !suyo\) return json\(/); assert.match(alta, /de: yo\.admin \? .* : suyo/);
+  assert.match(src, /m\.valores = Object\.fromEntries/);
+});
+
 // The plan is shown to the team one commitment at a time. A switch for the whole plan (or for one person's part) existed once
 // and was removed on purpose: nothing in the worker may flip `visible` on more than one commitment.
 test('no route shows several plan commitments to the team at once', () => {
