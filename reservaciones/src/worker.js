@@ -28,6 +28,7 @@
 //   POST /api/respuesta/leer {buzon, desde}  read one inbox's Gmail metadata for the response-time review, a page at a time (admins)
 //   GET  /api/respuesta?desde=&hasta=        how fast email inquiries were answered, by month and inbox; numbers only (admins)
 //   GET  /api/correo/bodega                  bodega@ inbox status and its Google sign-in link (admins)
+//   GET  /api/correo/bodega/conectar         straight to a fresh Google sign-in for bodega@ (admins)
 //   POST /api/correo/bodega                  read the bodega@ inbox now (admins)
 //   GET  /auth/gmail                         where Google returns after the one-time bodega@ sign-in
 //   GET  /api/clientes?r=90|365|todo          who our guests are, as groups: card country, booking window, party size, spend (editor, admin)
@@ -170,6 +171,11 @@ async function api(request, env, ctx, url, yo) {
   if (M === 'GET' && p === '/resenas/token') {
     if (!yo.admin) return mal('Solo administradores', 403);
     return json({ token: await tokenImportar(env, ahora) });
+  }
+  // a fresh Google sign-in for bodega@ in one tap (the "Liga vencida" page links here)
+  if (p === '/correo/bodega/conectar' && M === 'GET') {
+    if (!yo.admin) return mal('Solo administradores', 403);
+    const l = await ligaConexion(env, ahora); return l ? Response.redirect(l, 302) : mal('Falta configurar la conexión de Gmail', 500);
   }
   if (p === '/correo/bodega') {
     if (!yo.admin) return mal('Solo administradores', 403);

@@ -40,10 +40,10 @@ async function firma(env, texto) {
   return b64u(await crypto.subtle.sign('HMAC', k, enc.encode(texto))).slice(0, 22);
 }
 
-/** The Google sign-in link, good for 20 minutes. */
+/** The Google sign-in link, good for two hours (a tab left open for a while still works: Eric, 16 Dec 2026). */
 export async function ligaConexion(env, ahora) {
   if (!env.GMAIL_OAUTH_CLIENT || !clave(env)) return null;
-  const exp = Math.floor((ahora + 20 * 60_000) / 1000).toString(36);
+  const exp = Math.floor((ahora + 2 * 3_600_000) / 1000).toString(36);
   const state = `${exp}.${await firma(env, exp)}`;
   const q = new URLSearchParams({ client_id: env.GMAIL_OAUTH_CLIENT, redirect_uri: redirect(env), response_type: 'code', scope: SCOPE,
     access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', login_hint: BUZON_BODEGA, state });
@@ -59,7 +59,7 @@ export async function conectarGmail(request, env, ahora, fetcher = fetch) {
   const u = new URL(request.url), code = u.searchParams.get('code'), state = u.searchParams.get('state') || '';
   if (u.searchParams.get('error')) return pagina('No se conectó', 'Se canceló el permiso en Google. Puedes intentarlo de nuevo desde Pulso.', false);
   const [exp, f] = state.split('.');
-  if (!code || !exp || f !== await firma(env, exp) || parseInt(exp, 36) * 1000 < ahora) return pagina('Liga vencida', 'Vuelve a pedir la liga de conexión en Pulso.', false);
+  if (!code || !exp || f !== await firma(env, exp) || parseInt(exp, 36) * 1000 < ahora) return pagina('Liga vencida', 'La liga de conexión ya pasó de dos horas. <a href="https://apps.dosbuhos.com/reservaciones/api/correo/bodega/conectar">Pide una nueva</a> y da permiso otra vez.', false);
   const secret = (await secreto(env.GMAIL_OAUTH_SECRET)).trim();
   const r = await fetcher('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ code, client_id: env.GMAIL_OAUTH_CLIENT, client_secret: secret, redirect_uri: redirect(env), grant_type: 'authorization_code' }) });
