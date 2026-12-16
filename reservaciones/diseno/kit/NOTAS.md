@@ -559,7 +559,7 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   on comensales as the sample does.
   STAGES: V1 Resumen + the phone page, week first; V2 Productos y vino and Pagos; V3 Horas and Huéspedes; V4 the other
   periods (Día, Mes, Año), "Comparar con", Descargar. Until a tab is connected it opens the previous Ventas (antes#v).
-- (16 Dec ~03:40 UTC) VENTAS V1, KIT DONE FOR Resumen + phone (not yet adapter/shell). Worker c1e08d8: serie[].clima
+- (16 Dec ~02:50 UTC) VENTAS V1, KIT DONE FOR Resumen + phone (not yet adapter/shell). Worker c1e08d8: serie[].clima
   and serie[].vinieron. Kit: the sample moved to kit/ventas-muestra.mjs (VENTAS_MUESTRA; datos-sabado re-exports it as
   VENTAS; per day: fecha + horas[9]); src/datos.mjs builds V from VENTAS || the sample and exports hayVentas (the
   sample stays in the bundle only so the sales modules have something to be built on when another section is on
@@ -575,7 +575,7 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   NEXT: sync (cp also ventas-muestra.mjs), UNIDO 40 of 40, app.mjs with 11 views, adaptarVentas(actual, anterior)
   in app/adaptar.js (two answers of /api/ventas: p=semana&d=X and d=anterior), sample as two answers, real fixture
   (vip names must never leave the browser: lengths only), shell route #/ventas[/semana/<date>], flujo, publish.
-- (16 Dec ~06:30 UTC) VENTAS V1 (the week's summary, computer and phone) READY TO PUBLISH. What changed since the entry above:
+- (16 Dec ~03:25 UTC) VENTAS V1 (the week's summary, computer and phone) READY TO PUBLISH. What changed since the entry above:
   WORKER (pushed, additive): d6c6bcc serie[].comparable (the day without private events); 6e4c65b serie[].clima.servicio
   (the sky during service hours, cieloDeServicio in src/clima.js: the day's own code is the worst of its 24 hours and
   called clear days fog and drizzle).
@@ -604,3 +604,16 @@ states, 4 rules audit (UX.md, contrast, 360/1366 overflow, touch targets, dark),
   comparar/flujo.mjs 118 steps (block I), servir.mjs { __status }.
   NOT DONE (V2 to V4): Productos y vino, Horas, Huéspedes, Pagos pages (src/mz-ven.mjs is still typed and is not in
   dia.js), periods Día/Mes/Año, Comparar con, Descargar; hours outside 10:00-18:00 are folded into the edge columns.
+- (16 Dec ~03:45 UTC = Tue 15 Dec 21:45 at the winery) VENTAS V1 IS LIVE. Commit 9e36587, build ok, sw cache v17.
+  Live check in Chrome as an owner: #/ventas moves to #/ventas/semana/2026-12-07 (this week has nothing sold yet),
+  $211,410, the bridge, the hours; arrows to 14 Dec (empty, forward off), 30 Nov (event, "sin eventos privados"), 23
+  Nov; "Esta semana"; Mes, Día, the Horas tab and "Ver productos" land on antes#v/<periodo>/<fecha>; Reservas and back;
+  390 px iframe: v-tel-ventas, no sideways scroll, "Pagos" row to antes. No console errors. The first load after a
+  deploy is still the old shell from the service worker's cache (it sent #/ventas to antes#v once); the next load is new.
+  NOT CHECKED LIVE: a week in course (the first real one starts Wed 16 Dec with the first closed check), a host, an
+  iPhone, dark mode.
+  LESSON: in the published app the kit's class names are renamed by the unified stylesheet, so a mask by class
+  (.rk-n) finds nothing: guests' names came back in a text read. Mask by text instead: cut everything from "Quienes
+  más consumieron" on, or hide the h3's parent, before reading or photographing the Ventas page.
+  NEXT (V2): Productos y vino and Pagos; then V3 Horas and Huéspedes; V4 Día, Mes, Año, Comparar con, Descargar. Also:
+  the Reservas pages still name a day by its worst hour (clima.codigo); switch them to the sky during service.
