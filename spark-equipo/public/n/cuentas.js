@@ -2,7 +2,7 @@
 // An account is a row of the follow-up list (the CRM), joined with its Zoho client when it has one (seguimiento.cliente,
 // set by the worker), its line of the directory, its orders, its balance and its place in a promotion. Pure; what a person
 // typed is escaped here. Money of one client is what Zoho invoices (with taxes), as on today's "Cómo va cada una".
-import { esc, dias, masDias, plural, corta, MES, DIA, utc, fechaCorta, buzon, quien, cuando } from './vivo.js';
+import { esc, dias, masDias, plural, corta, MES, DIA, utc, fechaCorta, buzon, quien, cuando, primerTel } from './vivo.js';
 import { GENTE, CASA, peso, sumar, pc, porConciliar } from './num.js';
 
 export const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
@@ -29,9 +29,14 @@ function indice(D) {
   for (const e of D.encuestas || []) { const k = norm(e.cliente); if (!enc_.has(k)) enc_.set(k, []); enc_.get(k).push(e); }
   const cuenta = new Map(), unica = new Map();      // a row by its key; and how many people carry an account of that name
   for (const s of D.seguimiento || []) unica.set(norm(s.cuenta), (unica.get(norm(s.cuenta)) || 0) + 1);
-  // the main clients (cobertura) that buy and have no row in the CRM: they are accounts all the same, with nothing registered yet
-  const conFila = new Set((D.seguimiento || []).map((s) => s.cliente).filter(Boolean)), extra = (D.cobertura || []).filter((c) => !conFila.has(c.cliente)).map((c) => ({ cuenta: c.cliente, cliente: c.cliente, persona: c.vendedor,
-    ultimo_contacto: c.ultimo_contacto || null, dias_sin_contacto: c.dias == null ? null : c.dias, estado: 'sin fecha', dias_vencido: 0, proximo: null, etapa: '', ultima_nota: c.ultima_nota || '', sugerencia: '', sinCRM: true }));
+  // What has no row in the CRM is an account all the same, with nothing registered yet: the main clients (cobertura) that
+  // buy, and every line of the directory (a Zoho client nobody has written about, a prospect typed in Spark, an account in the United States).
+  const conFila = new Set((D.seguimiento || []).map((s) => s.cliente).filter(Boolean)), nombres = new Set((D.seguimiento || []).map((s) => norm(s.cuenta)));
+  const sint = (o) => ({ ultimo_contacto: null, dias_sin_contacto: null, estado: 'sin fecha', dias_vencido: 0, proximo: null, etapa: '', ultima_nota: '', sugerencia: '', pausa: '', sinCRM: true, ...o });
+  const extra = (D.cobertura || []).filter((c) => !conFila.has(c.cliente)).map((c) => sint({ cuenta: c.cliente, cliente: c.cliente, persona: c.vendedor, ultimo_contacto: c.ultimo_contacto || null, dias_sin_contacto: c.dias == null ? null : c.dias, ultima_nota: c.ultima_nota || '' }));
+  const ya = new Set(extra.map((s) => norm(s.cuenta)));
+  for (const d of D.directorio || []) { if (nombres.has(norm(d.nombre)) || conFila.has(d.nombre) || ya.has(norm(d.nombre))) continue;
+    extra.push(sint({ cuenta: d.nombre, cliente: cli.has(d.nombre) ? d.nombre : '', persona: d.vendedor || '', ultimo_contacto: d.ultimo_contacto || null, dias_sin_contacto: d.ultimo_contacto ? dias(d.ultimo_contacto, hoy) : null, pausa: d.pausa || '', fuera: d.pais !== 'México' })); }
   const I = { cli, dir, con, ord, fac, toca, bono, copa, enc: enc_, app, cuenta, unica, extra };
   INDICES.set(D, I); return I;
 }
@@ -40,12 +45,12 @@ export const claveDe = (D, s) => (indice(D).unica.get(norm(s.cuenta)) > 1 ? `${s
 /** The follow-up row a key names, among the accounts this person may see. */
 export function cuentaDe(D, clave) {
   const [a, b] = String(clave || '').includes('~') ? String(clave).split('~') : ['', clave], k = norm(b), yo = D.yo;
-  const es = (s) => norm(s.cuenta) === k && (!a || s.persona === a) && (yo.admin || s.persona === yo.persona);
+  const es = (s) => norm(s.cuenta) === k && (!a || s.persona === a) && (yo.admin || s.persona === yo.persona || (s.sinCRM && !s.persona));      // a prospect nobody carries yet is open to all
   return (D.seguimiento || []).find(es) || indice(D).extra.find(es) || null;
 }
 /** Where else a contact lands: the rep's tab of the CRM sheet in Drive. The house account has none. ya: it was just saved. */
 export const enHoja = (D, persona, ya) => (!GENTE.includes(persona) ? '' : `También ${ya ? 'quedó' : 'queda'} en ${D.yo.admin ? `la hoja de Drive de ${esc(persona)}` : 'tu hoja de Drive'}.`);
-const puede = (D, p) => !!D.yo.admin || D.yo.persona === p, deQuien = (p) => (p === CASA ? 'Tito · casa' : p);      // the house account goes by this name on the screens
+const puede = (D, p) => !!D.yo.admin || D.yo.persona === p || !p, deQuien = (p) => (p === CASA ? 'Tito · casa' : p);      // the house account goes by this name on the screens
 
 // The order an account is likely to place next: about how much (its average order of the last twelve months) and about when
 // (its last order plus its rhythm). Nothing when it has not bought or has no rhythm yet.
@@ -102,6 +107,27 @@ export function segTel(D, est = {}) {
     aparte: filtro === 'Vencidas' && tocan ? [`Hoy ${tocan === 1 ? 'toca 1 cuenta' : `tocan ${tocan} cuentas`} más.`, 'Están en Al día.', 'Verlas', ''] : null };
 }
 
+/** The account behind a line of the directory: its row in the CRM (by its own name or by the Zoho client it stands for), or the line itself with nothing registered. */
+export function deDirectorio(D, d) {
+  const k = norm(d.nombre), ve = (s) => D.yo.admin || s.persona === D.yo.persona || (s.sinCRM && !s.persona);
+  return (D.seguimiento || []).find((s) => norm(s.cuenta) === k && ve(s)) || (D.seguimiento || []).find((s) => s.cliente === d.nombre && ve(s)) || indice(D).extra.find((s) => norm(s.cuenta) === k && ve(s)) || null;
+}
+/** The line of the directory of an account, if it has one. */
+export const lineaDe = (D, s) => { const I = indice(D); return I.dir.get(norm(s.cliente || s.cuenta)) || I.dir.get(norm(s.cuenta)) || null; };
+const hace90 = (hoy) => masDias(hoy, -90);
+/** Whether a client is due a survey: it is in Mexico, it has ordered in the last 180 days and nobody has sent it one in 90 (today's rule). */
+export const tocaEncuesta = (D, d) => !!d && d.pais === 'México' && d.dias_sin_pedir != null && d.dias_sin_pedir <= 180 && !(indice(D).enc.get(norm(d.nombre)) || []).some((e) => e.creada >= hace90(D.hoy));
+/** What is known of an account's survey: its tag (text and tone, or none), the sentence for its card, and the latest one. */
+export function encuestaDe(D, nombre, d = null) {
+  const E = [...(indice(D).enc.get(norm(nombre)) || [])].sort((a, b) => (a.creada < b.creada ? 1 : -1)), u = E[0] || null, toca = tocaEncuesta(D, d), hoy = D.hoy;
+  const dijo = (e) => (e.respuesta === 'feliz' ? 'contento' : 'no contento'), resp = E.find((e) => e.respondida) || null;
+  if (toca) return { tag: ['Le toca', 'a'], frase: `Le toca.${resp ? ` La última, el ${dm(resp.respondida)}: ${dijo(resp)}.` : ''}`, ultima: u, resp };
+  if (!u) return { tag: null, frase: 'Sin enviar.', ultima: null, resp: null };
+  if (u.respondida) return { tag: [`${may(dijo(u))} · ${dm(u.respondida)}`, u.respuesta === 'feliz' ? 'g' : 'r'], frase: `${may(dijo(u))}, el ${dm(u.respondida)}.${u.comentario ? ` "${esc(corta(u.comentario, 160))}"` : ''}`, ultima: u, resp };
+  const n = Math.max(0, dias(u.creada, hoy));
+  return { tag: [`Enviada ${n === 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`}`, 'n'], frase: `Enviada el ${dm(u.creada)}, sin respuesta.${resp ? ` La anterior, el ${dm(resp.respondida)}: ${dijo(resp)}.` : ''}`, ultima: u, resp };
+}
+
 /** Whether an account pours by the glass, as a tag: confirmed on its record (with the wine), proposed, or only said in the notes. */
 export function copeoDe(D, s) {
   const I = indice(D), a = I.app.get(norm(s.cuenta)) || I.app.get(norm(s.cliente)) || {};
@@ -112,9 +138,12 @@ export function copeoDe(D, s) {
 }
 
 // ---------------- The card of an account ----------------
-// What both cards say about an account. est: { todo: the whole history, guardado: a contact was just saved }.
+// What a card says right after something was saved on it (est.guardado), by the form it came from (est.guardadoDe).
+const aviso = (D, est, persona) => (!est.guardado ? '' : est.guardadoDe === 'cuenta' ? 'Datos guardados.' : est.guardadoDe === 'cuenta_nueva' ? 'Cuenta creada.'
+  : est.guardadoDe === 'encuesta' ? 'Encuesta registrada. Falta enviar el mensaje que se abrió.' : ['Contacto guardado.', enHoja(D, persona, true)].filter(Boolean).join(' '));
+// What both cards say about an account. est: { todo: the whole history, guardado: something was just saved here, guardadoDe: by which form }.
 function ficha(D, s, est = {}) {
-  const I = indice(D), hoy = D.hoy, Y = +hoy.slice(0, 4), c = I.cli.get(s.cliente), d = I.dir.get(norm(s.cliente || s.cuenta)) || I.dir.get(norm(s.cuenta)) || {}, a = I.app.get(norm(s.cuenta)) || {};
+  const I = indice(D), hoy = D.hoy, Y = +hoy.slice(0, 4), c = I.cli.get(s.cliente), d = I.dir.get(norm(s.cliente || s.cuenta)) || I.dir.get(norm(s.cuenta)) || {}, a = I.app.get(norm(d.nombre || s.cuenta)) || I.app.get(norm(s.cuenta)) || {};
   const contacto = d.contacto || a.contacto || '', puesto = d.puesto || a.puesto || '', telefono = d.telefono || a.telefono || '', email = d.email || a.email || '', ciudad = d.ciudad || a.ciudad || d.zona_nombre || '';
   const C = I.con.get(`${s.persona}|${norm(s.cuenta)}`) || [], O = I.ord.get(s.cliente) || [], E = I.enc.get(norm(s.cliente || s.cuenta)) || [], F = I.fac.get(s.cliente) || [], p = proximoPedido(D, s), b = I.bono.get(norm(s.cuenta)) || I.bono.get(norm(s.cliente));
   const etiquetas = [];
@@ -123,7 +152,8 @@ function ficha(D, s, est = {}) {
   if (s.pausa || d.pausa) etiquetas.push(['Envíos pausados', 'r']);
   if (E.some((e) => !e.respondida)) etiquetas.push(['Encuesta enviada', 'a']);
   const paso = esc(corta(s.sugerencia || (C[0] && C[0].siguiente_paso) || '', 220)) || 'Sin siguiente paso anotado.';
-  const sigue = s.sinCRM ? ['a', 'Sin registro', 'Esta cuenta compra y no tiene contactos en el CRM.'] : s.estado === 'vencida' ? ['r', `Vencido desde el ${dm(s.proximo)}`, paso]
+  const sinReg = s.fuera ? 'Está en Estados Unidos: no lleva registro en el CRM.' : s.cliente ? 'Esta cuenta compra y no tiene contactos en el CRM.' : 'Todavía no compra y no tiene contactos en el CRM.';
+  const sigue = s.sinCRM ? [s.fuera ? 'g' : 'a', 'Sin registro', sinReg] : s.estado === 'vencida' ? ['r', `Vencido desde el ${dm(s.proximo)}`, paso]
     : s.estado === 'al día' ? [s.proximo === hoy ? 'a' : 'g', s.proximo === hoy ? 'Hoy' : `${may(DIA[utc(s.proximo).getUTCDay()])} ${+s.proximo.slice(8)}${Math.abs(dias(hoy, s.proximo)) > 6 ? ` ${MES[+s.proximo.slice(5, 7) - 1].slice(0, 3)}` : ''}`, paso] : ['a', 'Sin fecha', paso];
   const falta = b ? Math.max(0, Math.round(b.objetivo - b.lleva)) : 0;
   const promo = !b ? '' : `<b>${esc(b.promo)}:</b> ${falta ? `lleva ${peso(b.lleva)} de ${peso(b.objetivo)}; le faltan ${peso(falta)}.` : 'ya la ganó.'}${b.vencido ? ` Tiene ${peso(b.vencido)} vencido: si no lo paga antes del cierre, la pierde.` : ''}`;
@@ -133,9 +163,9 @@ function ficha(D, s, est = {}) {
     ...E.filter((e) => e.respondida).map((e) => [e.respondida, 'Encuesta', esc([e.respuesta, e.comentario && `"${e.comentario}"`].filter(Boolean).join('. '))])].sort((x, y) => (x[0] < y[0] ? 1 : x[0] > y[0] ? -1 : 0));
   const fecha = (f) => { const t = cuando(f, hoy); return /^(Hoy|Ayer)$/.test(t) ? t : dm(f) + (f.slice(0, 4) === String(Y) ? '' : ` ${f.slice(0, 4)}`); };
   const zoho = s.cliente && norm(s.cliente) !== norm(s.cuenta) ? `En Zoho: ${s.cliente.trim()}` : '';      // whose numbers these are, when Zoho knows the account by another name
-  return { s, c, p, contacto, puesto, telefono, email, ciudad, etiquetas, sigue, promo, saldo, viejo, encuestas: E, zoho,
+  return { s, c, p, contacto, puesto, telefono, email, ciudad, etiquetas, sigue, promo, saldo, viejo, encuestas: E, zoho, linea: d.clave ? d : null,
     historial: (est.todo ? H : H.slice(0, 3)).map(([f, como, que]) => [`${fecha(f)} · ${como}`, que]), historial_mas: !est.todo && H.length > 3 ? `Ver los ${H.length} registros` : '',
-    ultimo: O[0] || null, anios: c ? [[String(Y), c.actual], [String(Y - 1), c.pasado], [String(Y - 2), c.antepasado]] : null, tel: String(telefono).replace(/\D/g, '') };
+    ultimo: O[0] || null, anios: c ? [[String(Y), c.actual], [String(Y - 1), c.pasado], [String(Y - 2), c.antepasado]] : null, tel: primerTel(telefono) };
 }
 // How a client's year compares with last year to the same date: the words and their tone.
 const cambio = (c, Y) => (c.cambio_pct == null ? [c.actual > 0 ? 'cliente nuevo' : '', ''] : [`${c.cambio_pct > 0 ? '+' : c.cambio_pct < 0 ? '−' : ''}${Math.abs(c.cambio_pct)}% contra ${Y - 1}`, c.cambio_pct >= 0 ? 'g' : 'r']);
@@ -143,15 +173,17 @@ const cambio = (c, Y) => (c.cambio_pct == null ? [c.actual > 0 ? 'cliente nuevo'
 /** The card as a sheet on the phone (kit: fv.ficha_tel). null when the key names no account this person may see. */
 export function fichaTel(D, clave, est = {}) {
   const s = cuentaDe(D, clave); if (!s) return null;
-  const f = ficha(D, s, est), Y = +D.hoy.slice(0, 4), c = f.c, k = c ? cambio(c, Y) : ['', ''], hay = (v) => (v ? [esc(v), ''] : ['Falta', 'a']), E = f.encuestas[0];
+  const f = ficha(D, s, est), pide = !f.linea || f.linea.pais === 'México';      // what is missing is asked for in Mexico; an account in the United States is listed as it is
+  const Y = +D.hoy.slice(0, 4), c = f.c, k = c ? cambio(c, Y) : ['', ''], hay = (v) => (v ? [esc(v), ''] : pide ? ['Falta', 'a'] : ['—', '']), N = encuestaDe(D, s.cliente || s.cuenta, f.linea), E = N.ultima;
   const numeros = c ? [[`Venta ${Y}`, peso(c.actual), k[0], k[1]], ...(f.ultimo ? [['Último pedido', `${dm(f.ultimo.fecha)} · ${peso(f.ultimo.total)}`, '', '']] : []),
     ['Próximo pedido', f.p.v ? `~${peso(f.p.v)}` : '—', f.p.fecha ? `${may(f.p.cuando)} · pide cada ${f.p.cada} días` : may(f.p.cuando), f.p.tono === 'a' ? 'r' : ''], ['Por cobrar', f.saldo ? peso(f.saldo) : 'Al corriente', f.saldo ? `La más vieja, de hace ${f.viejo} días` : '', f.viejo > 30 ? 'r' : '']] : [];
   return { titulo: esc(s.cuenta), nombre: esc(s.cuenta), sub: esc([f.ciudad, [f.contacto, f.puesto].filter(Boolean).join(', '), f.zoho].filter(Boolean).join(' · ')) || (D.yo.admin ? esc(s.persona) : ''),
     etiquetas: f.etiquetas, acciones: f.tel ? [['WhatsApp', 'wa'], ['Llamar', 'tel']] : [], registrar: puede(D, s.persona), sigue: f.sigue, promo: f.promo, numeros, historial: f.historial, historial_mas: f.historial_mas,
     compra: f.anios && f.anios.some(([, v]) => v > 0) ? { cuenta: 'facturado por año', filas: f.anios, tope: Math.max(1, ...f.anios.map(([, v]) => v)), fmt: '${:,}', w3: 84 } : null,
     directorio: [[esc(may(f.puesto)) || 'Contacto', hay(f.contacto)[0], '', hay(f.contacto)[1]], ['Teléfono', hay(f.telefono)[0], '', hay(f.telefono)[1]], ['Correo', hay(f.email)[0], '', hay(f.email)[1]],
-      ['Encuesta', !E ? 'Sin enviar' : E.respondida ? esc(may(E.respuesta || 'respondida')) : 'Enviada', E ? (E.respondida ? `El ${dm(E.respondida)}` : `El ${dm(E.creada)}, sin respuesta`) : '', '']],
-    editar: false, pie: [], guardado: est.guardado ? { texto: ['Contacto guardado.', enHoja(D, s.persona, true)].filter(Boolean).join(' '), deshacer: false, fijo: true } : null, tel: f.tel, persona: s.persona };
+      ...(pide ? [['Encuesta', N.tag && N.tag[0] === 'Le toca' ? 'Le toca' : !E ? 'Sin enviar' : E.respondida ? (E.respuesta === 'feliz' ? 'Contento' : 'No contento') : 'Enviada',
+        N.tag && N.tag[0] === 'Le toca' ? (N.resp ? `La última, el ${dm(N.resp.respondida)}: ${N.resp.respuesta === 'feliz' ? 'contento' : 'no contento'}` : '') : E ? (E.respondida ? `El ${dm(E.respondida)}` : `El ${dm(E.creada)}, sin respuesta`) : '', N.tag && N.tag[0] === 'Le toca' ? 'a' : '']] : [])],
+    editar: puede(D, s.persona), pie: puede(D, s.persona) && pide ? [['Enviar encuesta', 'mail']] : [], guardado: est.guardado ? { texto: aviso(D, est, s.persona), deshacer: false, fijo: true } : null, tel: f.tel, persona: s.persona };
 }
 
 // ---------------- Seguimiento with the card, computer (kit: fv.seguimiento_comp). est: { persona, filtro, elegida: a key or null, todo, guardado } ----------------
@@ -173,7 +205,7 @@ export function segComp(D, est = {}) {
       etiquetas: f.etiquetas, acciones: f.tel ? [['WhatsApp', 'wa'], ['Llamar', 'tel']] : [], registrar: puede(D, el.persona), sigue: f.sigue, promo: f.promo,
       numeros: c ? [[`Venta ${Y}`, peso(c.actual), k[0], k[1]], ['Último pedido', f.ultimo ? peso(f.ultimo.total) : '—', f.ultimo ? dm(f.ultimo.fecha) : 'sin pedidos', ''],
         ['Próximo pedido', f.p.v ? `~${peso(f.p.v)}` : '—', f.p.fecha ? `${f.p.cuando} · pide cada ${f.p.cada} días` : f.p.cuando, f.p.tono === 'a' ? 'r' : ''], ...(f.saldo ? [['Por cobrar', peso(f.saldo), `la más vieja, de hace ${f.viejo} días`, f.viejo > 30 ? 'r' : '']] : [])] : [],
-      historial: f.historial, historial_mas: f.historial_mas, enlaces: [...(yo.admin && GENTE.includes(el.persona) ? [`Hacerle una tarea a ${el.persona}`] : [])], guardado: est.guardado ? ['Contacto guardado.', enHoja(D, el.persona, true)].filter(Boolean).join(' ') : '' };
+      historial: f.historial, historial_mas: f.historial_mas, enlaces: [...(yo.admin && GENTE.includes(el.persona) ? [`Hacerle una tarea a ${el.persona}`] : [])], guardado: aviso(D, est, el.persona) };
     fichaD.tel = f.tel; }
   return { panel: '', titulo: 'Cuentas', buzon: buzon(D), quien: quien(yo).etiqueta, banda, personas: yo.admin ? ['Equipo', ...GENTE] : [], persona: persona && yo.admin ? persona : 'Equipo',
     filtros: FILTROS.map(([f, k]) => [f, lista(D, P, f).length, k]), filtro, nota: `${NOTA[filtro]} El próximo pedido sale de su ritmo y de su pedido promedio.`, vacio: 'No hay cuentas en esta lista.',
@@ -192,5 +224,6 @@ export function menuRegistrar(D, busca = '', recientes = []) {
   const estado = (s) => (s.estado === 'vencida' ? `seguimiento vencido hace ${plural(s.dias_vencido, 'día', 'días')}` : s.estado === 'al día' ? (s.proximo === hoy ? 'toca hoy' : `toca el ${dm(s.proximo)}`) : 'sin próxima fecha');
   return { titulo: 'Registrar', vivo: true, busca: esc(busca), rotulo, vacio: q ? 'Ninguna cuenta con ese nombre.' : 'Todavía no hay cuentas.',
     cuentas: L.slice(0, q ? 6 : 3).map((s) => [esc(s.cuenta), esc(yo.admin ? `${s.persona} · ${estado(s)}` : corta(s.sugerencia || s.ultima_nota, 80) || may(estado(s))), `#/cuentas/seguimiento/${enc(claveDe(D, s))}/+contacto`]),
-    otras: [...(yo.admin ? [['check', 'Tarea para alguien del equipo', 'Qué, quién y para cuándo', false, '#/tareas/+tarea']] : [])] };
+    otras: [...(yo.admin ? [['check', 'Tarea para alguien del equipo', 'Qué, quién y para cuándo', false, '#/tareas/+tarea']] : []),
+      ['plus', 'Cliente o prospecto nuevo', yo.admin ? 'Un lugar que todavía no compra' : 'Un lugar que vas a trabajar tú', false, '#/cuentas/directorio/+cuenta_nueva']] };
 }

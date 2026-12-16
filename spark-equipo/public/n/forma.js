@@ -22,7 +22,7 @@ export const camposFecha = (hoy, v, k, t, mas = {}) => [{ k, tipo: 'seg', t, ops
 
 const PIEZA = {
   texto: (c, v) => ff.text(c.t, esc(v), c.ph || '', !!c.opc, c.pista || '', c.clase || 'text'),
-  area: (c, v, comp) => ff.area(c.t, esc(v), c.ph || '', !!c.opc, c.pista || '', c.filas || 3, !comp),
+  area: (c, v, comp) => ff.area(c.t, esc(v), c.ph || '', !!c.opc, c.pista || '', c.filas || 3, !comp && !c.sinMic),
   seg: (c, v) => ff.seg(c.t, c.ops, v, !!c.opc, c.pista || '', c.extra || ''),
   select: (c, v) => ff.select(c.t, v, !!c.opc, c.pista || '', c.ops),
   fecha: (c, v) => ff.date(c.t, v ? fechaLarga(v) : '', c.ph || 'Elegir fecha', !!c.opc, c.pista || ''),
@@ -76,7 +76,8 @@ export async function guardaForma(fo, F, D) {
   if (Object.keys(fo.errores).length || fo.guardando) return false;
   fo.guardando = true;
   // TypeError: the request never left (no signal)
-  try { const [ruta, cuerpo] = fo.def.guarda(fo.v, D, fo.ctx); await guarda(ruta, cuerpo); return true; } catch (err) { fo.errores = { _: err instanceof TypeError ? 'red' : err.message }; return false; } finally { fo.guardando = false; }
+  // a form may have nothing to save (a survey sent again is the same survey): guarda answers nothing, and it is done
+  try { const g = fo.def.guarda(fo.v, D, fo.ctx); fo.resp = g ? await guarda(g[0], g[1]) : {}; return true; } catch (err) { fo.errores = { _: err instanceof TypeError ? 'red' : err.message }; return false; } finally { fo.guardando = false; }
 }
 // Dictation, where the browser has it: what is said is added to the field.
 const Voz = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);

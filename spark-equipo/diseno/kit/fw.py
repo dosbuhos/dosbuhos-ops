@@ -3,7 +3,7 @@
 from fl import *
 from fp import meta, CT
 from desk import band, split, table, tr, card, nm, urg_item, urg_block, lnk
-from fd import pg, filt, hint, mut, people, nw, num, acts, kvd, tint_block, t_item, sec_h
+from fd import pg, filt, hint, mut, people, nw, num, acts, kvd, tint_block, t_item, sec_h, sbtn
 from r3 import head_card
 from fs import card_vacia
 from fv import ir, TONO, _vacio
@@ -287,6 +287,142 @@ def comova_tel(d=COMOVA_TEL):
     return d['titulo'], body
 
 
+# ---------------- Cuentas: Directorio, computer ----------------
+def _d(cuenta, lugar, contacto, tel, correo, atiende, copeo, encuesta, sel=False, k='', no='No', pide=True):
+    # copeo and encuesta are a tag (text and tone) or None; no: what is said of an account with no copeo tag ("No", or a dash when nobody knows);
+    # pide: whether what is missing is asked for ("Falta"), or the account is somebody else's to keep (a dash)
+    return {'k': k, 'cuenta': cuenta, 'lugar': lugar, 'contacto': contacto, 'tel': tel, 'correo': correo, 'atiende': atiende, 'copeo': copeo, 'no': no, 'pide': pide, 'encuesta': encuesta, 'sel': sel}
+
+
+DIRECTORIO_COMP = {
+    'titulo': 'Directorio, final', 'panel': '', 'buzon': 4, 'quien': 'Eric · Dirección', 'vivo': False, 'busca': '', 'nueva': True,
+    'banda': [_b('Cuentas en el libro', '88', '75 en México · 13 en Estados Unidos.'), _b('Con datos completos', '61', 'Meta: 88 de 88 el lunes 28.', 'de 88', 69),
+              _b('Sin correo', '19', 'Sin persona de contacto: 8.', tono='a'), _b('Encuestas del trimestre', '19 contentos', 'De 22 respuestas. 2 regulares y 1 no contento: hay que llamarle.'),
+              _b('Les toca encuesta', '9', 'Clientes activos sin encuesta en 90 días.', tono='a')],
+    # what is missing in the book: in red, the rest, and how many each person owes (None when nothing is missing)
+    'falta': ['Faltan datos en 27 cuentas.', 'Cada una necesita persona de contacto, teléfono y correo.', ['José Luis: 5', 'Carlos: 12', 'Daniel: 10']],
+    'filtros': [['Todas', 88, 'n'], ['Incompletas', 27, 'a'], ['México', 75, 'n'], ['Estados Unidos', 13, 'n'], ['Con copeo', 14, 'n'], ['Les toca encuesta', 9, 'a']], 'filtro': 'Todas',
+    'nota': 'Por zona y por nombre. Una fila abre a su gente, su copeo y su encuesta.', 'vacio': '', 'resto': 'Ver las 88',
+    # by zone: its name, how many accounts it has in all, and the ones shown
+    'grupos': [['Bajío', 26, [_d('Cantina Los Arcos', 'Cantina · San Miguel', 'Rubén Lara, dueño', '415 555 0101', True, 'José Luis', None, ['No contento · 2 nov', 'r']),
+                              _d('Hacienda Tres Cruces', 'Hotel · San Miguel', 'Paola Ibarra, eventos', '415 555 0102', True, 'José Luis', ['Chenin Blanc', 'acc'], ['Contenta · 12 oct', 'g']),
+                              _d('Hotel Piedra Viva', 'Hotel · San Miguel', 'Mariana Ruiz, compras', '415 555 0100', False, 'José Luis', ['Rosado', 'acc'], ['Le toca', 'a'], True),
+                              _d('La Mezcalera del Jardín', 'Bar · San Miguel', 'Sofía Luna, bar', '415 555 0103', True, 'José Luis', ['Rosado', 'acc'], ['Contenta · 5 nov', 'g'])]],
+               ['CDMX y Centro', 37, [_d('Bistró Lumbre', 'Restaurante · Roma Norte', 'Renata Cruz, gerente', '55 5555 0104', True, 'Carlos', ['Chenin Blanc', 'acc'], ['Enviada hace 3 días', 'n']),
+                                      _d('Comedor Arena', 'Restaurante · Condesa', 'Luis Tapia, dueño', '', True, 'Daniel', None, ['Le toca', 'a']),
+                                      _d('Grupo Pinar Polanco', 'Grupo · Polanco', 'Andrés Lozano, sommelier', '55 5555 0105', True, 'Carlos', ['Chenin Blanc, Rosado', 'acc'], ['Contento · 30 sep', 'g']),
+                                      _d('Ópalo Distribución', 'Distribuidor · CDMX', 'Jorge Medina, director', '55 5555 0106', False, 'Carlos', None, ['Le toca', 'a'])]],
+               ['Estados Unidos · Texas', 13, []]],
+    # the distributors in the United States: heading, what the number is, each one with its state and its cases, the link to the rest (None for none)
+    'usa': {'titulo': 'Distribuidores en Estados Unidos', 'nota': 'Cajas enviadas en 2026, del reporte del importador',
+            'filas': [['Hill Country Wine Co.', 'Texas', '41'], ['Front Range Beverage', 'Colorado', '28'], ['Gulf Coast Spirits', 'Texas', '19'], ['Prairie Wine Partners', 'Illinois', '12']], 'resto': 'Ver los 12'},
+    # the card of the account chosen (None for none). gente: name, what the person does there, and the parts of the line under it (text, and whether it is missing).
+    # sin: what is said when nobody is known there and nobody is asked for it (empty: the contact person is missing).
+    # datos: what and what is known of it. encuesta: the survey ready to send (None when it cannot be sent): for whom, the message, the buttons and the small print.
+    'ficha': {'sin': '', 'antes': 'Hotel · San Miguel · la atiende José Luis', 'nombre': 'Hotel Piedra Viva', 'acciones': [['WhatsApp', 'wa'], ['Llamar', 'tel']], 'editar': True,
+              'gente': [['Mariana Ruiz', 'compras', [['415 555 0100', False], ['correo', True]]], ['Darío Peña', 'chef', [['415 555 0107', False], ['sin correo', False]]],
+                        ['Lucía Ortiz', 'cuentas por pagar', [['415 555 0108', False], ['con correo', False]]]],
+              'datos': [['Entrega', 'Aldama 53, Centro. Recibe martes y jueves, de 9 a 12.'], ['Copeo', 'Rosado, 12 botellas al mes. Lo confirmó José Luis el 2 dic.'], ['Encuesta', 'Le toca. La última, el 14 sep: contenta.']],
+              'encuesta': {'para': 'Encuesta para Mariana Ruiz', 'texto': 'Hola Mariana, soy Eric, de Dos Búhos. Gracias por tenernos en el hotel este año. ¿Me regalas 20 segundos para decirnos cómo te hemos atendido? Es una carita y un comentario.',
+                           'enviar': 'Enviar por WhatsApp', 'cambiar': 'Cambiar el mensaje',
+                           'nota': 'La puede mandar quien lleva la cuenta o Dirección. Queda como contacto de quien la manda; la respuesta también, y si no está contenta les avisa a los dos en Urgente.'},
+              'enlaces': []},
+}
+_MISS = f'<span style="color: {AMB}; font-weight: 650;">Falta</span>'
+
+
+def directorio_ficha_comp(F):
+    def per(n, role, partes):
+        return (f'<div style="padding: 9px 0; border-bottom: 1px solid {RULE};"><p style="font-weight: 650;">' + (f'{n} <span style="font-weight: 400; color: {MUTED};">· {role}</span>' if role else n) + '</p>'
+                f'<p style="font-size: 14px;" class="num">{" · ".join((_MISS + " " + t) if falta else t for t, falta in partes)}</p></div>')
+    A = F['acciones']; E = F['encuesta']
+    P = [(f'<div style="display: flex; justify-content: space-between; gap: 8px;"><div><p style="font-size: 13px; color: {MUTED}; font-weight: 650;">{F["antes"]}</p>\n'
+          f'<h2 style="font-family: {SERIF}; font-weight: 500; font-size: 26px; line-height: 1.1;">{F["nombre"]}</h2></div>{icon_btn("x", "Cerrar", color=INK)}</div>')]
+    if A or F['editar']:
+        P.append(f'<div style="display: flex; gap: 8px;">{"".join(btn(t, i, "sec", True) for t, i in A)}{btn("Editar", None, "sec") if F["editar"] else ""}</div>')
+    G = F['gente']
+    nadie = f'<p style="font-size: 14.5px; margin-top: 4px; color: {MUTED};">{F["sin"]}</p>' if F['sin'] else f'<p style="font-size: 14.5px; margin-top: 4px;">{_MISS} la persona de contacto.</p>'
+    P.append(f'<div>{h2("Su gente")}' + (''.join(per(n, r, pp) for n, r, pp in G) if G else nadie) + '</div>')
+    if F['datos']: P.append('<div>' + ''.join(kvd(k, v, 90) for k, v in F['datos']) + '</div>')
+    if E:
+        P.append(f'<div style="border: 1px solid {FIELD}; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;">\n'
+                 f'<p style="font-size: 13px; font-weight: 700; color: {ACC};">{E["para"]}</p>\n'
+                 f'<p style="font-size: 14.5px;">{E["texto"]} {chip("Liga de la encuesta", "n", True)}</p>\n'
+                 f'<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">{btn(E["enviar"], "wa")}{sbtn(E["cambiar"]) if E["cambiar"] else ""}</div>\n'
+                 f'<p style="font-size: 13px; color: {MUTED};">{E["nota"]}</p></div>')
+    if F['enlaces']: P.append('<div style="display: flex; flex-wrap: wrap; gap: 4px 18px;">' + ''.join(lnk(t) for t in F['enlaces']) + '</div>')
+    return card('\n'.join(P))
+
+
+def directorio_comp(d=DIRECTORIO_COMP):
+    b = band('Cuentas', CT, 'Directorio', [_stat_comp(s) for s in d['banda']], right=btn('Nueva cuenta', 'plus') if d['nueva'] else '')
+    Fa = d['falta']
+    falta = (f'<div style="border: 1px solid {REDL}; background: {REDT}; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;">'
+             f'<p style="flex: 1 1 320px;"><b style="color: {RED};">{Fa[0]}</b> {Fa[1]}</p>'
+             f'<div style="display: flex; gap: 6px; flex-wrap: wrap;">{"".join(chip(t, "r") for t in Fa[2])}</div></div>') if Fa else ''
+    campo = (f'<input id="busca-dir" value="{d["busca"]}" placeholder="Buscar cuenta, persona, teléfono o ciudad" autocomplete="off" style="flex: 1; min-width: 0; min-height: 42px; border: 0; outline: 0; background: transparent; font: inherit; color: {INK};">'
+             if d['vivo'] else '<span>Buscar cuenta, persona, teléfono o ciudad</span>')
+    search = (f'<label style="flex: 1 1 240px; display: flex; align-items: center; gap: 8px; min-height: 44px; border: 1px solid {FIELD}; border-radius: 10px; padding: 0 12px; color: {MUTED};">'
+              f'{ic("search", 18)}{campo}</label>')
+    f = (f'<div style="display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 12px;">{search}'
+         + status_tabs([(l, n, k) for l, n, k in d['filtros']], d['filtro']) + '</div>')
+    ok = f'<span style="color: {GRN}; font-weight: 650;">Sí</span>'
+
+    def grp(t, n):
+        return f'<tr><td colspan="8" style="padding: 16px 0 6px; font-weight: 700; border-bottom: 1px solid {RULE};">{t} <span class="num" style="color: {MUTED}; font-weight: 500;">{n}</span></td></tr>'
+
+    def r(x):
+        falta = _MISS if x['pide'] else mut('—')
+        return tr([nm(x['cuenta'], x['lugar']), x['contacto'] if x['contacto'] else falta, num(x['tel'], False) if x['tel'] else falta, ok if x['correo'] else falta, nw(x['atiende']),
+                   chip(x['copeo'][0], x['copeo'][1]) if x['copeo'] else mut(x['no']), chip(x['encuesta'][0], x['encuesta'][1]) if x['encuesta'] else ''], sel=x['sel'], key=x['k'])
+    rows = []
+    for t, n, L in d['grupos']:
+        rows.append(grp(t, n))
+        for x in L: rows.append(r(x))
+    U = d['usa']
+    usd = (f'<section style="margin-top: 26px;">{sec_h(U["titulo"], mut(U["nota"]))}'
+           + table(['Distribuidor', 'Estado', 'Cajas'], [tr([nm(n), e, num(c)], ['left', 'left', 'right']) for n, e, c in U['filas']], ['left', 'left', 'right']) + (lnk(U['resto']) if U['resto'] else '') + '</section>') if U else ''
+    left = (falta + f + hint(d['nota'])
+            + (table(['Cuenta', 'Contacto', 'Teléfono', 'Correo', 'Atiende', 'Copeo', 'Encuesta'], rows) if rows else f'<p style="color: {MUTED}; padding: 18px 0;">{d["vacio"]}</p>') + (lnk(d['resto']) if d['resto'] else '') + usd)
+    right = d['panel'] if d['panel'] else directorio_ficha_comp(d['ficha']) if d['ficha'] else card_vacia('Ninguna cuenta elegida', 'Elige una cuenta de la lista para ver a su gente, su copeo y su encuesta.')
+    return pg(d['titulo'], 'Cuentas', b, split(left, right), d['buzon'], d['quien'])
+
+
+# ---------------- Cuentas: Directorio, phone ----------------
+DIRECTORIO_TEL = {
+    'titulo': 'Directorio del vendedor, final', 'buzon': 1, 'vivo': False, 'busca': '',
+    # label, value, what it means, bar or None, tone or None
+    'banda': [['Directorio completo', '21 de 26', 'Meta: 26 de 26 el lunes 28.', 81, None], ['Sirven por copa', '6', 'En noviembre: 4.', None, None]],
+    'filtros': [['Todas', 26, 'n'], ['Incompletas', 5, 'a'], ['Con copeo', 6, 'acc'], ['Les toca encuesta', 3, 'a']], 'filtro': 'Todas',
+    'nota': 'Por nombre. Toca una cuenta para ver a su gente, llamar o escribir.', 'vacio': '', 'resto': 'Ver las 26',
+    # account, who to talk to there, the phone, its tags (text and tone), where a tap leads
+    'filas': [['Bistró Corredor', 'Iván Soto, gerente', '415 555 0111', [['Encuesta: contento', 'g']], ''], ['Café Arriero', 'Falta el comprador', '415 555 0112', [['Falta comprador', 'a'], ['Falta correo', 'a']], ''],
+              ['Cantina Los Arcos', 'Rubén Lara, dueño', '415 555 0101', [['Encuesta: no contento', 'r']], ''], ['Casa Olmo', 'Elena Prado, eventos', '415 555 0113', [['Encuesta: le toca', 'a']], ''],
+              ['Fonda Ámbar', 'Tere Aguilar, dueña', '415 555 0114', [['Copeo: Chenin Blanc', 'acc']], ''], ['Hacienda Tres Cruces', 'Paola Ibarra, eventos', '415 555 0102', [['Copeo: Chenin Blanc', 'acc'], ['Encuesta: contenta', 'g']], ''],
+              ['Hotel Piedra Viva', 'Mariana Ruiz, compras', '415 555 0100', [['Copeo: Rosado', 'acc'], ['Falta correo', 'a']], '']],
+}
+
+
+def directorio_tel(d=DIRECTORIO_TEL):
+    campo = (f'<input id="busca-dir" value="{d["busca"]}" placeholder="Buscar cuenta, persona o teléfono" autocomplete="off" style="flex: 1; min-width: 0; min-height: 46px; border: 0; outline: 0; background: transparent; font: inherit; color: {BANDTXT};">'
+             if d['vivo'] else '<span>Buscar cuenta, persona o teléfono</span>')
+    band = p_band(p_tabs(CT, 'Directorio'),
+                  f'<label style="display: flex; align-items: center; gap: 8px; min-height: 48px; border-radius: 12px; background: #5a5852; padding: 0 12px; color: {BANDTXT}; margin-bottom: 2px;">{ic("search", 20)}{campo}</label>',
+                  p_stats(''.join(p_stat(l, v, t, pct, tone=k) for l, v, t, pct, k in d['banda']), flush=False))
+    chips = p_chips([(l, n, TONO[k]) for l, n, k in d['filtros']], d['filtro'])
+    F = d['filas']
+
+    def fila(n, who, tel, tags, line):
+        t = ''.join(chip(x, k) for x, k in tags)
+        ex = (meta(tel) if tel else '') + (f'<span style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px;">{t}</span>' if t else '')
+        return p_row(n, who, '', line, extra=ex)
+    lst = ('<div style="padding: 2px 16px 0;">'
+           + (''.join(ir(fila(n, who, tel, tags, i < len(F) - 1), a) for i, (n, who, tel, tags, a) in enumerate(F)) if F else _vacio(d['vacio']))
+           + (p_link(d['resto']) if d['resto'] else '') + '</div>')
+    body = p_top(d['buzon']) + band + chips + p_hint(d['nota']) + lst + p_foot('Cuentas')
+    return d['titulo'], body
+
+
 def ensayo():
     # What no frame holds (nothing owed, nobody to call, no follow-ups), drawn once when the kit is converted so those branches have been seen.
     V = {**COBRANZA_COMP, 'urgente': ['Sin gestión en 30 días', [], 0, ''], 'filas': [], 'vacio': 'Nada', 'personas': None, 'ficha': None}
@@ -302,5 +438,13 @@ def ensayo():
     comova_comp(S); comova_comp({**COMOVA_COMP, 'perdidas': ['a', [['a', 'b', 'c', '#/x']], 1, ''], 'ganancias': ['a', [['a', 'b', 'c', '#/x']], 1, ''],
                                  'filas': [_y('a', 'b', '$1', '$1', '$1', ['igual', ''], '$1', '1 pedido', '—', ['Nuevo', 'acc'], '1 dic', '', 'k', '#/x')]})
     comova_tel({**COMOVA_TEL, 'perdidas': ['a', [], 0, 'Ninguna'], 'ganancias': ['a', [], 0, 'Ninguna'], 'filas': [], 'vacio': 'Nada', 'resto': ''})
+    FD = DIRECTORIO_COMP['ficha']
+    directorio_comp({**DIRECTORIO_COMP, 'vivo': True, 'busca': 'ho', 'nueva': False, 'falta': None, 'grupos': [], 'vacio': 'Nada', 'resto': '', 'usa': None, 'ficha': None})
+    directorio_comp({**DIRECTORIO_COMP, 'panel': '<aside></aside>', 'usa': {**DIRECTORIO_COMP['usa'], 'resto': ''},
+                     'grupos': [['a', 1, [_d('a', 'b', '', '', False, 'c', None, None, False, 'k'), _d('a', 'b', '', '', False, 'c', None, None, False, 'k', '—', False)]]], 'ficha': {**FD, 'acciones': [], 'editar': False, 'gente': [], 'datos': [], 'encuesta': None, 'enlaces': ['x']}})
+    directorio_comp({**DIRECTORIO_COMP, 'ficha': {**FD, 'gente': [['a', '', [['b', True]]]], 'encuesta': {**FD['encuesta'], 'cambiar': ''}}})
+    directorio_comp({**DIRECTORIO_COMP, 'ficha': {**FD, 'sin': 'x', 'gente': []}})
+    directorio_tel({**DIRECTORIO_TEL, 'vivo': True, 'busca': 'ho', 'filas': [], 'vacio': 'Nada', 'resto': ''})
+    directorio_tel({**DIRECTORIO_TEL, 'filas': [['a', '', '', [], '#/x']], 'banda': [['a', '1', 'b', None, 'r']]})
     comova_tel({**COMOVA_TEL, 'perdidas': ['a', [['a', 'b', 'c', '#/x']], 1, ''], 'ganancias': ['a', [['a', 'b', 'c', '#/x']], 1, ''], 'filas': [['a', '$1', '', 'n', '', '', [], '#/x']],
                 'banda': [_b('a', '1', 'b', pct=None, tono='r')]})

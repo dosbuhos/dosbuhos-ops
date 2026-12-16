@@ -14,7 +14,7 @@ import { datos, quien } from './vivo.js';
 import { abreForma, despuesForma, escribeForma, guardaForma, hojaTel, panelComp, tocaForma } from './forma.js';
 import { FORMAS } from './formas.js';
 import { buzon } from './v-buzon.js';
-import { seguimiento, cobranza, comova } from './v-cuentas.js';
+import { seguimiento, cobranza, comova, directorio } from './v-cuentas.js';
 import { inicio } from './v-inicio.js';
 import { tareas } from './v-tareas.js';
 
@@ -66,7 +66,7 @@ const LUGARES = {
   '#/recursos/materiales': ['f_p_recursos', '', 'e_d_recursos'], '#/recursos/donde': ['f_p_recursos', '', 'e_d_donde'], '#/recursos/premios': ['f_p_recursos', '', 'e_d_premios'],
   '#/ajustes': ['e_p_dir_ajustes', '', 'e_d_ajustes'],
 };
-const VIVAS = { '#/inicio': inicio, '#/tareas': tareas, '#/buzon': buzon, '#/cuentas/seguimiento': seguimiento, '#/cuentas/cobranza': cobranza, '#/cuentas/comova': comova };
+const VIVAS = { '#/inicio': inicio, '#/tareas': tareas, '#/buzon': buzon, '#/cuentas/seguimiento': seguimiento, '#/cuentas/cobranza': cobranza, '#/cuentas/comova': comova, '#/cuentas/directorio': directorio };
 // A route as its place and what is open on it: '#/tareas/28' is the place '#/tareas' with 28 open.
 const lugarDe = (h) => { const P = String(h || '').split('/+')[0].split('/'); for (const n of [3, 2]) { const b = P.slice(0, n).join('/'); if (LUGARES[b]) return [b, P.slice(n).join('/')]; } return ['', '']; };
 const formaDe = (h) => String(h || '').split('/+')[1] || '';
@@ -88,8 +88,8 @@ async function pintaViva(v, desdeArriba) {
   doc.className = `vista ${tel ? 'tel' : 'comp'}`;
   document.title = `${v.nombre} · Spark`;
   // A form open on this place (formas.js): a sheet on the phone; on the computer the place draws it where its card goes (est.panel).
-  const id = formaDe(location.hash), def = FORMAS[id], ctx = { arg: est.arg, persona: est.persona || '', hora: new Date().toTimeString().slice(0, 5), ...(est.para || {}) };
-  if (!def || (def.admin && !D.yo.admin) || (def.lugar && def.lugar !== base)) { est.forma = null; if (id) { location.replace(location.hash.split('/+')[0]); return; } }      // no such form, not this person's, or not of this place
+  const id = formaDe(location.hash), def = FORMAS[id], ctx = { arg: est.arg, lugar: base, persona: est.persona || '', hora: new Date().toTimeString().slice(0, 5), ...(est.para || {}) };
+  if (!def || (def.admin && !D.yo.admin) || (def.lugar && ![].concat(def.lugar).includes(base))) { est.forma = null; if (id) { location.replace(location.hash.split('/+')[0]); return; } }      // no such form, not this person's, or not of this place
   else if (!est.forma || est.forma.id !== id || est.forma.ctx.arg !== ctx.arg) est.forma = abreForma(def, id, D, ctx);
   const fo = est.forma, F = fo ? (fo.F = fo.def.arma(D, fo.ctx, fo.v)) : null;
   est.panel = F && !tel && !F.flota ? panelComp(F, fo.v, fo.errores) : '';
@@ -168,11 +168,20 @@ async function toca(e) {
 // Saving the open form: once saved it closes and the place says so (est.guardado); if not, the form says why.
 async function guardaYa() {
   const fo = est.forma; if (!fo) return;
-  if (await guardaForma(fo, fo.F, await datos())) { est.guardado = location.hash.split('/+')[0]; return cierraForma(true); }      // guardado: where it was saved, so the place says so there and nowhere else
+  // A form that ends in another window (a survey goes out by WhatsApp) opens it now, while the tap still counts as the person's.
+  const w = fo.def.ventana && fo.def.ventana(fo.v) ? window.open('', '_blank') : null, D = await datos();
+  if (await guardaForma(fo, fo.F, D)) {
+    if (fo.def.despues) fo.def.despues(fo.resp || {}, fo.v, D, fo.ctx, w);
+    const a = fo.def.luego && fo.def.luego(fo.v, D, fo.ctx);      // where what was saved lives, when it is not the place under the form
+    est.guardado = a || location.hash.split('/+')[0]; est.guardadoDe = fo.id;      // guardado: where it was saved, so the place says so there and nowhere else; guardadoDe: by which form
+    if (a) { directo = false; return location.replace(a); }
+    return cierraForma(true);
+  }
+  if (w) w.close();
   await pintaViva(viva);
   // what is missing may be far from the button that was tapped: it is brought into view
   if (fo.errores._) { scrollTo({ top: 0, behavior: 'smooth' }); const c = app.querySelector('.pegada'); if (c) c.scrollTo({ top: 0, behavior: 'smooth' }); }
-  else { const a = app.querySelector('[data-campo] [role="alert"]'); if (a) a.closest('[data-campo]').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  else { const al = app.querySelector('[data-campo] [role="alert"]'); if (al) al.closest('[data-campo]').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 }
 // A form that could not leave for lack of signal is sent by itself when the signal is back.
 addEventListener('online', () => { if (viva && est.forma && est.forma.errores._ === 'red') guardaYa(); });

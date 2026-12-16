@@ -3,7 +3,7 @@
 # next one must start from the same day). Usage: sh paseos.sh [walk ...]   (all of them when none is named)
 cd "$(dirname "$0")" || exit 1
 falla=0
-for p in ${@:-tareas inicio buzon formas cuentas paseo}; do
+for p in ${@:-tareas inicio buzon formas cuentas directorio paseo}; do
   DATOS=modelo SERVIR=1 node app.mjs > /tmp/paseo-dir.txt 2>&1 & d=$!
   DATOS=modelo:rep SERVIR=1 node app.mjs > /tmp/paseo-rep.txt 2>&1 & r=$!
   sleep 2

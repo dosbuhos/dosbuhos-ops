@@ -40,6 +40,17 @@ function ensaya(ruta, b) {
     return ''; }
   if (ruta === 'cobros') { if (!String(b.cliente || '').trim() || !String(b.nota || '').trim()) return 'Faltan el cliente y la nota';
     M.cobranza.gestiones.unshift({ id: sig(M.cobranza.gestiones), cliente: b.cliente, factura: b.factura || '', nota: b.nota, promesa: /^\d{4}-\d\d-\d\d$/.test(b.promesa || '') ? b.promesa : '', monto: Number(b.monto) > 0 ? Number(b.monto) : null, por: M.yo.nombre, creado: M.hoy }); return ''; }
+  const clave = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  if (ruta === 'cuenta') { if (!String(b.nombre || '').trim()) return 'Falta el nombre de la cuenta'; const k = clave(b.nombre), d = M.directorio.find((x) => x.clave === k);      // the worker keeps the record and lays it over the line of the book
+    M.cuentas = [...M.cuentas.filter((c) => c.clave !== k), { clave: k, nombre: b.nombre, contacto: b.contacto || '', puesto: b.puesto || '', email: b.email || '', telefono: b.telefono || '', ciudad: b.ciudad || '', estado: b.estado || '', tipo: b.tipo || '',
+      notas: b.notas || '', copeo: b.copeo || '', copeo_vino: b.copeo_vino || '', fase: b.fase || '', botellas_mes: Number(b.botellas_mes) > 0 ? Math.round(Number(b.botellas_mes)) : null, pausa: '', actualizado: M.hoy, por: yo.nombre }];
+    if (d) { for (const c of ['contacto', 'puesto', 'email', 'telefono', 'ciudad', 'estado', 'tipo', 'notas']) if (b[c]) d[c] = b[c]; if (b.pausa === 'si') d.pausa = M.hoy; if (b.pausa === 'no') d.pausa = ''; }
+    return ''; }
+  if (ruta === 'cuenta/nueva') { const k = clave(b.nombre), z = M.zonas.find((x) => x.zona === b.zona); if (!k) return 'Falta el nombre de la cuenta'; if (!z) return 'Elige la zona'; if (!b.telefono && !b.email) return 'Pon al menos un teléfono o un correo del contacto';
+    if (M.directorio.some((x) => x.clave === k)) return 'Ya existe esa cuenta';
+    M.directorio.push({ clave: k, nombre: b.nombre, pais: 'México', zona: z.zona, zona_nombre: z.nombre, vendedor: b.persona || yo.persona || '', tipo: b.tipo || '', contacto: b.contacto || '', puesto: '', telefono: b.telefono || '', email: b.email || '', ciudad: b.ciudad || '', estado: '',
+      notas: '', vendido: 0, ritmo: '', dias_sin_pedir: null, ultimo_contacto: '', pausa: '', prospecto: true }); return ''; }
+  if (ruta === 'encuestas') { if (!String(b.cliente || '').trim()) return 'Falta el cliente'; M.encuestas.unshift({ token: `t${M.encuestas.length + 1}`, cliente: b.cliente, clave: clave(b.cliente), persona: b.persona || yo.persona || 'Eric', creada: M.hoy, respuesta: '', comentario: '', respondida: '' }); return ''; }
   return 'Ruta sin ensayo: ' + ruta;
 }
 const srv = http.createServer((q, r) => { let rel = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^[/\\]+/, ''); if (!rel || rel.endsWith('/')) rel += 'index.html';
@@ -47,7 +58,7 @@ const srv = http.createServer((q, r) => { let rel = normalize(decodeURIComponent
   if (rel === 'api/data' && MODELO) { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify(MODELO)); return; }
   // ...and the saves a live screen makes, applied to that invented model the way the worker applies them, so a flow can be walked
   if (q.method === 'POST' && rel.startsWith('api/') && MODELO) { let c = ''; q.on('data', (d) => { c += d; }); q.on('end', () => { const b = JSON.parse(c || '{}'), error = ensaya(rel.slice(4), b);
-    GUARDADO.push([rel, b]); r.writeHead(error ? 400 : 200, { 'content-type': 'application/json' }); r.end(JSON.stringify(error ? { error } : { ok: true })); }); return; }
+    GUARDADO.push([rel, b]); r.writeHead(error ? 400 : 200, { 'content-type': 'application/json' }); r.end(JSON.stringify(error ? { error } : rel === 'api/encuestas' ? { ok: true, token: MODELO.encuestas[0].token, url: `https://encuesta.example/e/${MODELO.encuestas[0].token}` } : { ok: true })); }); return; }
   const f = join(PUB, rel); if (f.startsWith(PUB) && existsSync(f) && statSync(f).isFile()) { r.writeHead(200, { 'content-type': TIPOS[extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(readFileSync(f)); return; }
   r.writeHead(404); r.end(); });
 await new Promise((ok) => srv.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${srv.address().port}/n/`;

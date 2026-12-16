@@ -16,6 +16,10 @@ html.vista.comp #app > .marco { min-width: 1024px; }
 html.vista [data-ir], html.vista tr[data-k] { cursor: pointer; }
 html.vista.comp tr[data-k]:hover, html.vista.comp tr[data-ir]:hover { background: #efeadd; }
 
+/* The search fields of the live screens: what they say when empty reads as the frame's own words do. */
+html.vista #busca::placeholder, html.vista.comp #busca-dir::placeholder { color: #655f56; opacity: 1; }
+html.vista.tel #busca-dir::placeholder { color: #f1ecdf; opacity: 1; }
+
 /* the strip over a sample screen */
 .tira { min-height: 28px; padding: 5px 16px; background: #261f1a; color: #c9c4b7; font: 600 12.5px/1.35 Archivo, 'Helvetica Neue', Arial, sans-serif; border-bottom: 1px solid #5c5b57; text-align: center; }
 

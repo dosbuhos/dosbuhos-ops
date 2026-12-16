@@ -92,16 +92,29 @@ Wired so far (the places in `VIVAS` of `public/n/app.js`; `LUGARES` lists every 
 - **Cuentas, Cómo va cada una** (`#/cuentas/comova`): each client this year against last year to the same date, the big
   moves, the funnel with what the accounts that do not buy yet could be worth in a year, and the new clients month by month
   (`pedidos[].nuevos_anio`, `src/calc.js`). Adapters in `public/n/comova.js`.
+- **Cuentas, Directorio** (`#/cuentas/directorio`, `#/cuentas/directorio/<line>`): the book of who to talk to at each
+  account, by zone, with its search, what is missing (asked only of the accounts in Mexico; the ones in the United States
+  are the importer's and are listed as they are), who pours us by the glass and each account's survey. A line opens its
+  own card on the computer and the account's card on the phone: a line with no row in the CRM is an account all the same
+  (`cuentas.js`: `deDirectorio`). Three forms open on it: a new account (`+cuenta_nueva`, `POST /api/cuenta/nueva`), what
+  is known of one (`+cuenta`, `POST /api/cuenta`, which keeps the record whole) and its survey (`+encuesta`,
+  `POST /api/encuestas`, then WhatsApp or the mail program with the message and the link; a survey still waiting for its
+  answer goes again with the same link and nothing new is saved). Adapters in `public/n/directorio.js`.
+  `comparar/directorio.mjs` walks it.
 
 **Forms** are data (`public/n/formas.js`) drawn by one engine (`public/n/forma.js`) with the kit's own form pieces
 (`kit/ff.js`): a sheet on the phone, and on the computer the same fields in the place of the card on the right
 (`fv.forma_comp`; a computer screen takes it as `d['panel']`). A form opens as one more step of the route
 (`#/tareas/28/+editar`), so "back" closes it. `test/formas.test.js` proves that a form fed the values of its canvas frame
-gives that frame's markup. Wired: a new task, editing one, changing its date, a new question, changing one, and
+gives that frame's markup. Wired: a new task, editing one, changing its date, a new question, changing one, a new
+account, what is known of one, its survey, a collection follow-up, and
 **Registrar contacto** (`+contacto` on an account), the one form with a layout of its own: its definition hands the
 engine the kit's `fv.contacto_tel` and `fv.contacto_comp` (`hoja`, `panel`). It saves through `POST /api/actividad`, as
 today's app does; with no signal it keeps what was written and sends it when the signal is back.
-`comparar/formas.mjs` and `comparar/cuentas.mjs` walk them.
+`comparar/formas.mjs`, `comparar/cuentas.mjs` and `comparar/directorio.mjs` walk them. A form may say where what it
+saved lives (`luego`: a new account lands on its line), end in another window (`ventana`, `despues`: a survey opens
+WhatsApp) or have nothing to save (`guarda` answers nothing). The card under a form says what was saved by the form it
+came from (`est.guardadoDe`).
 
 **Registrar** (the plus on the phone, the button of the top bar) opens on every live screen as `+registrar`: a sheet on
 the phone and a menu under the button on the computer (`fv.registrar_menu_tel`, `fv.registrar_menu_comp`), with a search

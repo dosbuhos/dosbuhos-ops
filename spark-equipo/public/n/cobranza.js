@@ -2,7 +2,7 @@
 // What is owed comes from Zoho (invoiced orders with a balance; due 30 days after the order) and what was done to collect it
 // from the follow-ups people register here. Invoices the books still have to reconcile (sales to "Público en general",
 // exports with no payment applied) are kept apart, as in today's app. Pure; what a person typed is escaped here.
-import { esc, dias, plural, corta, MES, buzon, quien, pidio } from './vivo.js';
+import { esc, dias, plural, corta, MES, buzon, quien, pidio, primerTel } from './vivo.js';
 import { GENTE, CASA, peso, sumar, pc, porConciliar } from './num.js';
 import { norm, claveDe } from './cuentas.js';
 
@@ -72,7 +72,7 @@ export function cobTel(D, est = {}) {
 // What both cards say about one client's debt.
 function ficha(D, g) {
   const hoy = D.hoy, Y = hoy.slice(0, 4), d = dirDe(D, g.cliente), c = (D.clientes || []).find((x) => x.cliente === g.cliente), s = (D.seguimiento || []).find((x) => x.cliente === g.cliente) || (D.seguimiento || []).find((x) => norm(x.cuenta) === norm(g.cliente));
-  return { d, c, s, tel: String(d.telefono || '').replace(/\D/g, ''), contacto: [[d.contacto, d.puesto].filter(Boolean).join(', '), d.telefono].filter(Boolean).join(' · '),
+  return { d, c, s, tel: primerTel(d.telefono), contacto: [[d.contacto, d.puesto].filter(Boolean).join(', '), d.telefono].filter(Boolean).join(' · '),
     lugar: [d.ciudad || d.zona_nombre, String(d.tipo || '').toLowerCase()].filter(Boolean), pausa: d.pausa ? `Envíos pausados${esF(d.pausa) ? ` desde el ${dm(d.pausa)}` : ''}` : '', compro: [`Compró ${Y}`, c ? peso(c.actual) : '—'],
     facturas: g.facturas.map((f) => ({ k: esc(`${f.factura || 'Sin número'} · ${dm(f.fecha)}`), saldo: peso(f.saldo), edad: (f.dias || 0) > 0 ? plural(f.dias, 'día', 'días') : esF(f.vence) ? `vence el ${dm(f.vence)}` : 'al corriente', rojo: (f.dias || 0) > 90 })),
     gestiones: g.gestiones.map((x) => [`${dm(x.creado)}${x.por ? ` (${esc(GENTE.find((p) => String(x.por).startsWith(p)) || pidio(x.por))})` : ''}:`, esc(punto(corta(x.nota, 400))) + (esF(x.promesa) ? ` Prometió pagar el ${dm(x.promesa)}${x.monto > 0 ? `: ${peso(x.monto)}` : ''}.` : '')]),

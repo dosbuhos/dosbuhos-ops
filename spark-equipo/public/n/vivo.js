@@ -23,6 +23,10 @@ export const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'juli
 // dates are 'YYYY-MM-DD' and are days, not moments: all the arithmetic is in UTC so no time zone moves one
 export const utc = (s) => new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)));
 export const masDias = (s, n) => new Date(utc(s).getTime() + n * 864e5).toISOString().slice(0, 10);
+/** The first phone number in what somebody typed ("415 152 0000 / 415 111 2222" has two): its digits, to call it. */
+export const primerTel = (tel) => { for (const t of String(tel || '').split(/[/,;|]|\s[yo]\s/i)) { const d = t.replace(/\D/g, ''); if (d.length >= 7) return d; } return String(tel || '').replace(/\D/g, ''); };
+/** That number as WhatsApp wants it: with the country in front (52 for ten digits in Mexico, 1 for an account in the United States). */
+export const paraWa = (tel, fuera = false) => { const d = primerTel(tel); return d.length === 10 ? (fuera ? '1' : '52') + d : d.length === 13 && d.startsWith('521') ? `52${d.slice(3)}` : d; };
 export const dias = (a, b) => Math.round((utc(b) - utc(a)) / 864e5);
 export const plural = (n, uno, varios) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
 /** 'Vie 18' while the date is near, '12 ene' once it is more than two weeks away. */

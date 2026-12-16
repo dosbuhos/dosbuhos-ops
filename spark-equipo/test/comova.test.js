@@ -15,8 +15,8 @@ test('the team\'s clients on the computer: the band, who moved, the funnel and t
   assert.deepEqual(d.perdidas, ['Pérdidas críticas', [['Bar Mezquite · José Luis', '$300,000 a $194,600. Inactivo: 137 días sin pedir.', '−$105,400', '#/cuentas/seguimiento/Bar%20Mezquite']], 1, 'Ningún cliente ha bajado $30,000 o más contra el año pasado.']);
   assert.deepEqual(d.ganancias[1].map((g) => [g[0], g[2]]), [['Lone Star Vinos · la casa', '+$412,000'], ['Fonda Ámbar · José Luis', '+$280,000'], ['Casa Olmo · Carlos', '+$200,000']]);
   assert.deepEqual(d.embudo.etapas.map((e) => [e[0], e[1], e[4]]), [['Contacto inicial', '2', 'Estimado al año si llegan a comprar.'], ['En proceso', '1', 'Estimado al año si llegan a comprar.'], ['Catalogado', '3', 'Vendido en 2026.'], ['Compra regular', '6', 'Vendido en 2026.']]);
-  assert.deepEqual([d.embudo.sin, d.embudo.ganar, d.embudo.etapas[3][2], d.embudo.etapas[3][3]], ['2 sin etapa', ['Por ganar: $1,800,000 al año', 'en 3 cuentas que todavía no compran regular.', 'Abrir Lo que viene', '#/ventas/viene'], '$2,806,300', 100],
-    'what does not buy yet is worth what an account buys from us in the middle of the book');
+  assert.deepEqual([d.embudo.sin, d.embudo.ganar, d.embudo.etapas[3][2], d.embudo.etapas[3][3]], ['2 sin etapa', ['Por ganar: $900,000 al año', 'en 3 cuentas que todavía no compran regular.', 'Abrir Lo que viene', '#/ventas/viene'], '$2,806,300', 100],
+    'what does not buy yet is worth what the account in the middle of the book buys from us ($300,000 of 260, 280, 300, 412 and 900 thousand)');
   assert.deepEqual(d.filtros, [['Todas', 8, 'n'], ['Ya les tocaba', 1, 'a'], ['Al corriente', 6, 'g'], ['Inactivas', 1, 'n'], ['Con copeo', 2, 'n']]);
   assert.deepEqual(d.filas.map((f) => [f.k, f.persona, f.pasado, f.actual, f.dif, f.cada, f.ritmo, f.copeo]), [['Casa Olmo', 'Carlos', '$700,000', '$900,000', ['+$200,000 · +29%', 'g'], '30 días', ['Al corriente', 'g'], ''],
     ['Norvin', 'Carlos', '$900,000', '$816,300', ['−$83,700 · −9%', 'r'], '40 días', ['Al corriente', 'g'], ''], ['Lone Star Vinos', 'Tito · casa', '$0', '$412,000', ['+$412,000 · nuevo', 'g'], '—', ['Nuevo', 'acc'], ''],

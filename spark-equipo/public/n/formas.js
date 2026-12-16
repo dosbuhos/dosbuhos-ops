@@ -5,9 +5,10 @@
 // for the test that says the form is its frame.
 import { GENTE, CASA } from './num.js';
 import { camposFecha, fechaDe, pickDe, cuandos, piezas, fechaLarga } from './forma.js';
-import { corta, pidio, esc, masDias } from './vivo.js';
+import { corta, pidio, esc, masDias, MES, paraWa } from './vivo.js';
 import { contacto_tel, contacto_comp, registrar_menu_tel, registrar_menu_comp, MEDIOS, QUEDO, ETAPAS } from './kit/fv.js';
-import { cuentaDe, norm, menuRegistrar, enHoja } from './cuentas.js';
+import { cuentaDe, norm, menuRegistrar, enHoja, lineaDe, encuestaDe } from './cuentas.js';
+import { lineaPorClave, mensajeEncuesta, pendienteDe, ligaDe } from './directorio.js';
 import { clienteDe } from './cobranza.js';
 import { peso } from './num.js';
 
@@ -59,6 +60,26 @@ const contacto = { lugar: '#/cuentas/seguimiento', marco: 'f_p_reg', muestraDe: 
       siguiente_paso: cierra ? `Cerrado${v.sigue.trim() ? `: ${v.sigue.trim()}` : ''}` : v.sigue.trim(), proximo: prox,
       etapa: v.etapa === 'Sin cambio' ? '' : v.etapa, minutos: v.minutos, botellas_mes: v.botellas, pausa: v.pausa !== 'No' && !v.pausada ? 'si' : v.pausa === 'No' && v.pausada ? 'no' : '' }]; } };
 
+// The account a form of Cuentas is about, by where it was opened: a line of the directory, or an account of the follow-up list.
+// nombre: the name its record is kept under (the directory's when it has a line there); d: its line; a: its record; s: its row in the CRM.
+function fichaDe(D, ctx) {
+  const k = decodeURIComponent(ctx.arg || ''), s = ctx.lugar === '#/cuentas/directorio' ? null : cuentaDe(D, k), d = (ctx.lugar === '#/cuentas/directorio' ? lineaPorClave(D, k) : s && lineaDe(D, s)) || {};
+  const nombre = d.nombre || (s ? s.cuenta : ''), a = (D.cuentas || []).find((c) => c.clave === norm(nombre)) || {};
+  return { nombre, d, a, s };
+}
+const TIPOS = ['Restaurante', 'Hotel', 'Tienda', 'Distribuidor', 'Bar', 'Evento / catering', 'Particular'], FASE0 = 'La del último registro';
+const COPEO = [['', 'No sabemos'], ['si', 'Sí, nos sirven por copa'], ['propuesto', 'Propuesto, sin respuesta'], ['no', 'No']];
+// The zone a new account most likely falls in: the one most of this person's accounts are in.
+const suZona = (D) => { const n = {}; for (const d of D.directorio || []) if (d.zona_nombre && (D.yo.admin || d.vendedor === D.yo.persona)) n[d.zona_nombre] = (n[d.zona_nombre] || 0) + 1;
+  const Z = (D.zonas || []).map((z) => z.nombre); return Object.entries(n).filter(([z]) => Z.includes(z)).sort((a, b) => b[1] - a[1]).map(([z]) => z)[0] || Z[0] || ''; };
+/** A survey goes out: WhatsApp (to the account's number when there is one) or the mail program, with the message and the link. w: the window opened for it. */
+export function mandaEncuesta(url, mensaje, medio, d, w) {
+  const texto = `${String(mensaje || '').trim()} ${url || ''}`.trim(), tel = paraWa(d && d.telefono, !!d && !!d.pais && d.pais !== 'México');
+  if (medio === 'Correo') { location.href = `mailto:${encodeURIComponent((d && d.email) || '')}?subject=${encodeURIComponent('¿Cómo te va con Dos Búhos?')}&body=${encodeURIComponent(texto)}`; return; }
+  const a = `https://wa.me/${tel}?text=${encodeURIComponent(texto)}`;
+  if (w) w.location.href = a; else window.open(a, '_blank', 'noopener');
+}
+
 // What the plus opens: not a form but the way into them. A sheet on the phone; on the computer a menu under the button.
 const recientes = () => { try { return JSON.parse(localStorage.getItem('spark.recientes') || '[]'); } catch (e) { return []; } };
 const registrar = { menu: true, inicial: () => ({ busca: '' }),
@@ -81,6 +102,46 @@ export const FORMAS = {
     arma: (D, ctx, v) => { const t = tareaDe(D, ctx) || {}; return { antes: 'Cambiar fecha', titulo: corta(t.titulo || 'Tarea', 60).replace(/[<>&"]/g, ''), sub: `De ${t.persona || ''}`, principal: 'Guardar', bajo: 260, campos: camposFecha(D.hoy, v, 'cuando', 'Para cuándo') }; },
     valida: (v, D) => falta(D, v, 'cuando'),
     guarda: (v, D, ctx) => { const t = tareaDe(D, ctx); return ['admin/tareas', { id: t.id, persona: t.persona, titulo: t.titulo, cuenta: t.cuenta || '', detalle: t.detalle || '', lote: t.lote || '', vence: fechaDe(D.hoy, v.cuando, v.cuando_f) }]; } },
+  // ---------------- Cuentas: a new account, what is known of one, and its survey ----------------
+  cuenta_nueva: { lugar: '#/cuentas/directorio', marco: 'e_p_f_cuenta_nueva', muestraDe: 'rep', muestra: { nombre: 'Hacienda El Mirador', tipo: 'Hotel', zona: 'Bajío', ciudad: 'San Miguel de Allende' },
+    inicial: (D) => ({ nombre: '', tipo: 'Restaurante', zona: suZona(D), ciudad: '', contacto: '', telefono: '', email: '', persona: D.yo.admin ? 'Tito · casa' : D.yo.persona }),
+    arma: (D) => ({ antes: 'Nuevo', titulo: 'Cliente o prospecto nuevo', sub: 'Un lugar que todavía no compra. Queda en el Directorio y en su zona.', principal: 'Crear cuenta', nota: 'El primer contacto se registra después.', bajo: 40,
+      campos: [{ k: 'nombre', tipo: 'texto', t: 'Nombre' }, { k: 'tipo', tipo: 'seg', t: 'Tipo', ops: TIPOS }, { k: 'zona', tipo: 'select', t: 'Zona', ops: (D.zonas || []).map((z) => z.nombre) }, { k: 'ciudad', tipo: 'texto', t: 'Ciudad', libre: true },
+        ...(D.yo.admin ? [{ k: 'persona', tipo: 'seg', t: 'Quién la lleva', ops: NOMBRES }] : []), { k: 'contacto', tipo: 'texto', t: 'Persona de contacto', ph: 'Nombre y puesto', libre: true },
+        { k: 'telefono', tipo: 'texto', t: 'Teléfono o WhatsApp', clase: 'tel', libre: true }, { k: 'email', tipo: 'texto', t: 'Correo', clase: 'email', pista: 'Teléfono o correo: al menos uno.', libre: true }] }),
+    valida: (v, D) => ({ ...(!v.telefono.trim() && !v.email.trim() ? { email: 'Pon un teléfono o un correo.' } : {}),
+      ...((D.directorio || []).some((d) => norm(d.nombre) === norm(v.nombre)) || (D.seguimiento || []).some((x) => norm(x.cuenta) === norm(v.nombre)) ? { nombre: 'Ya hay una cuenta con ese nombre.' } : {}) }),
+    guarda: (v, D) => ['cuenta/nueva', { nombre: v.nombre.trim(), tipo: v.tipo, zona: ((D.zonas || []).find((z) => z.nombre === v.zona) || {}).zona || '', ciudad: v.ciudad.trim(), contacto: v.contacto.trim(), telefono: v.telefono.trim(), email: v.email.trim(), persona: personaDe(v.persona) }],
+    luego: (v) => `#/cuentas/directorio/${encodeURIComponent(norm(v.nombre))}` },
+  cuenta: { lugar: ['#/cuentas/directorio', '#/cuentas/seguimiento'], marco: 'e_p_f_cuenta_editar', muestraDe: 'rep', muestraCtx: { arg: 'hotel%20piedra%20viva', lugar: '#/cuentas/directorio' },
+    muestra: { contacto: 'Mariana Ruiz', puesto: 'Compras', telefono: '415 555 0100', email: '', ciudad: 'San Miguel de Allende', estado: 'Guanajuato', tipo: 'Hotel', fase: 'Catalogado', copeo: 'Sí, nos sirven por copa', copeo_vino: 'Rosado', botellas: '36',
+      pausa: 'No', notas: 'Cierran los lunes. Mariana prefiere WhatsApp antes de las 12.' },
+    inicial: (D, ctx) => { const { d, a, s } = fichaDe(D, ctx), de = (k) => a[k] || d[k] || '';
+      return { contacto: de('contacto'), puesto: de('puesto'), telefono: de('telefono'), email: de('email'), ciudad: de('ciudad'), estado: de('estado'), tipo: de('tipo') || 'Sin definir', fase: a.fase || FASE0, copeo: COPEO.find(([k]) => k === (a.copeo || ''))[1],
+        copeo_vino: a.copeo_vino || '', botellas: a.botellas_mes ? String(a.botellas_mes) : '', pausa: d.pausa || (s && s.pausa) ? 'Sí, hasta que paguen' : 'No', pausada: !!(d.pausa || (s && s.pausa)), notas: a.notas || d.notas || '' }; },
+    arma: (D, ctx) => ({ antes: 'Directorio', titulo: esc(fichaDe(D, ctx).nombre), sub: 'Lo que cambies aquí cambia en su ficha.', principal: 'Guardar', bajo: 40,
+      campos: [{ k: 'contacto', tipo: 'texto', t: 'Persona de contacto', libre: true }, { k: 'puesto', tipo: 'texto', t: 'Puesto', ph: 'Compras, sommelier, gerente', libre: true }, { k: 'telefono', tipo: 'texto', t: 'Teléfono o WhatsApp', clase: 'tel', libre: true },
+        { k: 'email', tipo: 'texto', t: 'Correo', ph: 'Falta', clase: 'email', libre: true }, { k: 'ciudad', tipo: 'texto', t: 'Ciudad', libre: true }, { k: 'estado', tipo: 'texto', t: 'Estado', libre: true },
+        { k: 'tipo', tipo: 'select', t: 'Tipo de cuenta', ops: ['Sin definir', ...TIPOS] }, { k: 'fase', tipo: 'seg', t: 'Etapa', ops: [FASE0, ...ETAPAS.slice(1)] }, { k: 'copeo', tipo: 'seg', t: 'Copeo: vino por copa', ops: COPEO.map(([, t]) => t) },
+        { k: 'copeo_vino', tipo: 'texto', t: 'Qué vino por copa', libre: true }, { k: 'botellas', tipo: 'numero', t: 'Botellas al mes que podría comprar', unidad: 'botellas', libre: true },
+        { k: 'pausa', tipo: 'seg', t: 'Envíos pausados por cobranza', ops: ['No', 'Sí, hasta que paguen'] }, { k: 'notas', tipo: 'area', t: 'Notas', opc: true }] }),
+    valida: (v, D, ctx) => (fichaDe(D, ctx).nombre ? {} : { contacto: 'Esa cuenta ya no está.' }),
+    // the record is saved whole: what is not sent is erased
+    guarda: (v, D, ctx) => ['cuenta', { nombre: fichaDe(D, ctx).nombre, contacto: v.contacto.trim(), puesto: v.puesto.trim(), email: v.email.trim(), telefono: v.telefono.trim(), ciudad: v.ciudad.trim(), estado: v.estado.trim(), tipo: v.tipo === 'Sin definir' ? '' : v.tipo,
+      notas: v.notas.trim(), copeo: COPEO.find(([, t]) => t === v.copeo)[0], copeo_vino: v.copeo_vino.trim(), fase: v.fase === FASE0 ? '' : v.fase, botellas_mes: v.botellas, pausa: v.pausa !== 'No' && !v.pausada ? 'si' : v.pausa === 'No' && v.pausada ? 'no' : '' }] },
+  encuesta: { lugar: ['#/cuentas/directorio', '#/cuentas/seguimiento'], marco: 'e_p_f_encuesta', muestraDe: 'rep', muestraCtx: { arg: 'hotel%20piedra%20viva', lugar: '#/cuentas/directorio' },
+    muestra: { mensaje: 'Hola, Mariana. En Dos Búhos queremos saber cómo vamos con ustedes. Son dos preguntas y toma un minuto.' },
+    inicial: (D, ctx) => { const { d, nombre } = fichaDe(D, ctx); return { medio: 'WhatsApp', mensaje: mensajeEncuesta(D, d, !!pendienteDe(D, nombre)) }; },
+    arma: (D, ctx, v) => { const { d, nombre } = fichaDe(D, ctx), u = encuestaDe(D, nombre, d.clave ? d : null).resp, quien = [d.contacto, d.puesto].filter(Boolean).join(', '), pend = pendienteDe(D, nombre);
+      return { antes: 'Enviar encuesta', titulo: esc(nombre), sub: esc([quien ? `${quien}.` : '', u ? `La última fue el ${+u.respondida.slice(8)} de ${MES[+u.respondida.slice(5, 7) - 1]}: ${u.respuesta === 'feliz' ? 'contento' : 'no contento'}.` : 'Todavía no responde ninguna.'].filter(Boolean).join(' ')),
+        principal: `${pend ? 'Volver a mandar' : 'Mandar'} por ${v.medio === 'Correo' ? 'correo' : 'WhatsApp'}`, icono: v.medio === 'Correo' ? 'mail' : 'wa',
+        nota: pend ? `Va la misma liga que se mandó el ${+pend.creada.slice(8)} de ${MES[+pend.creada.slice(5, 7) - 1]}; no se registra otra.` : 'Queda registrada en la ficha de la cuenta, y su respuesta también.', bajo: 180,
+        campos: [{ k: 'medio', tipo: 'seg', t: 'Por dónde', ops: ['WhatsApp', 'Correo'] }, { k: 'mensaje', tipo: 'area', t: 'Mensaje', filas: 4, sinMic: true, pista: 'La liga de la encuesta va al final del mensaje.' }] }; },
+    valida: (v, D, ctx) => (fichaDe(D, ctx).nombre ? {} : { mensaje: 'Esa cuenta ya no está.' }),
+    // a survey still waiting for its answer is sent again as it is: nothing new to save
+    guarda: (v, D, ctx) => { const { d, nombre } = fichaDe(D, ctx); return pendienteDe(D, nombre) ? null : ['encuestas', { cliente: nombre, persona: d.vendedor || '' }]; },
+    ventana: (v) => v.medio !== 'Correo',
+    despues: (r, v, D, ctx, w) => { const { d, nombre } = fichaDe(D, ctx), pend = pendienteDe(D, nombre); mandaEncuesta(r.url || (pend ? ligaDe(D, pend) : ''), v.mensaje, v.medio, d, w); } },
   // ---------------- Cobranza: what was done to collect from a client ----------------
   cobro: { lugar: '#/cuentas/cobranza', marco: 'e_p_f_cobro', muestraDe: 'rep', muestraCtx: { arg: 'Bar%20Mezquite' }, muestra: {},
     inicial: () => ({ nota: '', promesa: '', monto: '' }),

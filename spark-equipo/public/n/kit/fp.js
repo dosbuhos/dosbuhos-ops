@@ -1,8 +1,8 @@
 // Written by diseno/kit/convierte.py from diseno/kit/fp.py: the code that drew the approved frames. Do not edit
 // by hand; change the kit and convert again.
 import * as py from './py.js';
-import { CHEV, FIELD, GRNL, REDL, p_band, p_block, p_check, p_chips, p_count, p_foot, p_hint, p_link, p_row, p_sec, p_seg, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
-import { ACC, AMB, BANDTXT, CARD, GRN, GRNT, INK, MUTED, RED, RULE, chip, ic } from './lib.js';
+import { CHEV, FIELD, GRNL, REDL, p_band, p_block, p_check, p_chips, p_count, p_foot, p_link, p_row, p_sec, p_seg, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
+import { ACC, BANDTXT, CARD, GRN, GRNT, INK, MUTED, RED, RULE, chip, ic } from './lib.js';
 
 export const CT = ['Seguimiento', 'Cómo va cada una', 'Directorio', 'Cobranza'];
 
@@ -60,20 +60,6 @@ export function menu(role = 'rep', e0 = false) {
   const inner = sheet_head('', 'Más', who) + `<div style="padding: 8px 16px 0;">${rows}</div>` + (`<div style="margin-top: auto; padding: 14px 16px 20px; border-top: 1px solid ${RULE};"><p style="font-size: 13.5px; color: ${MUTED}`
     + `;">Inicio, Cuentas, Ventas y Recursos están siempre abajo. El Buzón se abre con la campana.</p><a href="#" style="display: inline-flex; align-items: center; min-height: 44px; font-weight: 650;">Cerrar sesión</a></div>`);
   return [e0 ? 'Menú Más, etapa 0' : 'Menú Más, final', p_sheet('Más', inner, (role === 'rep') ? 330 : 250)];
-}
-
-export function directorio() {
-  const band = p_band([p_tabs(CT, 'Directorio'), `<label style="display: flex; align-items: center; gap: 8px; min-height: 48px; border-radius: 12px; background: #5a5852; padding: 0 12px; color: `
-    + `${BANDTXT}; margin-bottom: 2px;">${ic('search', 20)}<span>Buscar cuenta, persona o teléfono</span></label>`, p_stats(p_stat('Directorio completo', '21 de 26', 'Meta: 26 de 26 el lunes 28.', 81) + p_stat('Sirven por copa', '6', 'En noviembre: 4.'), false)]);
-  const chips = p_chips([['Todas', 26, MUTED], ['Incompletas', 5, AMB], ['Con copeo', 6, ACC], ['Les toca encuesta', 3, AMB]], 'Todas');
-  function d(n, who, tel, tags, line = true) {
-    const t = tags.join('');
-    const ex = (tel ? meta(tel) : '') + (t ? `<span style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px;">${t}</span>` : '');
-    return p_row(n, who, '', line, ex);
-  }
-  const lst = '<div style="padding: 2px 16px 0;">' + d('Bistró Corredor', 'Iván Soto, gerente', '415 555 0111', [chip('Encuesta: contento', 'g')]) + d('Café Arriero', 'Falta el comprador', '415 555 0112', [chip('Falta comprador', 'a'), chip('Falta correo', 'a')]) + d('Cantina Los Arcos', 'Rubén Lara, dueño', '415 555 0101', [chip('Encuesta: no contento', 'r')]) + d('Casa Olmo', 'Elena Prado, eventos', '415 555 0113', [chip('Encuesta: le toca', 'a')]) + d('Fonda Ámbar', 'Tere Aguilar, dueña', '415 555 0114', [chip('Copeo: Chenin Blanc', 'acc')]) + d('Hacienda Tres Cruces', 'Paola Ibarra, eventos', '415 555 0102', [chip('Copeo: Chenin Blanc', 'acc'), chip('Encuesta: contenta', 'g')]) + d('Hotel Piedra Viva', 'Mariana Ruiz, compras', '415 555 0100', [chip('Copeo: Rosado', 'acc'), chip('Falta correo', 'a')], false) + p_link('Ver las 26') + '</div>';
-  const body = p_top() + band + chips + p_hint('Por nombre. Toca una cuenta para ver a su gente, llamar o escribir.') + lst + p_foot('Cuentas', undefined, 'Nueva cuenta');
-  return ['Directorio del vendedor, final', body];
 }
 
 export function recursos() {

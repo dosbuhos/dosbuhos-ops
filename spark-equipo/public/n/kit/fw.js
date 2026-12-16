@@ -2,12 +2,12 @@
 // by hand; change the kit and convert again.
 import * as py from './py.js';
 import { band, card, lnk, nm, split, table, tr, urg_block, urg_item } from './desk.js';
-import { acts, filt, hint, kvd, mut, num, nw, people, pg, sec_h, t_item, tint_block } from './fd.js';
-import { BR, GRNL, REDL, d_stat, d_stat_chart, mes_bars, p_band, p_bars, p_block, p_chips, p_count, p_foot, p_hero, p_hint, p_kv, p_link, p_row, p_sec, p_sheet, p_stat, p_stat_x, p_stats, p_tabs, p_top, sbar, sheet_head } from './fl.js';
+import { acts, filt, hint, kvd, mut, num, nw, people, pg, sbtn, sec_h, t_item, tint_block } from './fd.js';
+import { BR, FIELD, GRNL, REDL, d_stat, d_stat_chart, mes_bars, p_band, p_bars, p_block, p_chips, p_count, p_foot, p_hero, p_hint, p_kv, p_link, p_row, p_sec, p_sheet, p_stat, p_stat_x, p_stats, p_tabs, p_top, sbar, sheet_head } from './fl.js';
 import { CT, meta } from './fp.js';
 import { card_vacia } from './fs.js';
 import { TONO, _vacio, ir } from './fv.js';
-import { ACC, BAND, BANDMUTED, BANDTXT, CARD, GRN, GRNT, INK, MUTED, RED, ROSE, RULE, btn, chip, h2, serif_h1, status_tabs, tabs } from './lib.js';
+import { ACC, AMB, BAND, BANDMUTED, BANDTXT, CARD, GRN, GRNT, INK, MUTED, RED, REDT, ROSE, RULE, SERIF, btn, chip, h2, ic, icon_btn, serif_h1, status_tabs, tabs } from './lib.js';
 import { head_card } from './r3.js';
 
 export const GENTE4 = ['Equipo', 'José Luis', 'Carlos', 'Daniel'];
@@ -159,5 +159,100 @@ export function comova_tel(d = COMOVA_TEL) {
   const E = d['embudo'];
   const emb = p_sec('Embudo: en qué etapa está cada cuenta', '', p_bars(E['filas'].map(([n, c]) => [n, c]), E['tope'], '{}', 118, 28), 16);
   const body = p_top(d['buzon']) + band + perd + gan + chips + p_hint(d['nota']) + lst + emb + p_foot('Cuentas');
+  return [d['titulo'], body];
+}
+
+export function _d(cuenta, lugar, contacto, tel, correo, atiende, copeo, encuesta, sel = false, k = '', no = 'No', pide = true) {
+  return { k: k, cuenta: cuenta, lugar: lugar, contacto: contacto, tel: tel, correo: correo, atiende: atiende, copeo: copeo, no: no, pide: pide, encuesta: encuesta, sel: sel };
+}
+
+export const DIRECTORIO_COMP = { titulo: 'Directorio, final', panel: '', buzon: 4, quien: 'Eric · Dirección', vivo: false, busca: '', nueva: true, banda: [_b('Cuentas en el libro', '88', '75 en México · 13 en Estados Unidos.'), _b('Con datos completos', '61', 'Meta: 88 de 88 el lunes 28.', 'de 88', 69), _b('Sin correo', '19', 'Sin persona de contacto: 8.', undefined, undefined, 'a'), _b('Encuestas del trimestre', '19 contentos', 'De 22 respuestas. 2 regulares y 1 no contento: hay que llamarle.'), _b('Les toca encuesta', '9', 'Clientes activos sin encuesta en 90 días.', undefined, undefined, 'a')], falta: ['Faltan datos en 27 cuentas.', 'Cada una necesita persona de contacto, teléfono y correo.', ['José Luis: 5', 'Carlos: 12', 'Daniel: 10']], filtros: [['Todas', 88, 'n'], ['Incompletas', 27, 'a'], ['México', 75, 'n'], ['Estados Unidos', 13, 'n'], ['Con copeo', 14, 'n'], ['Les toca encuesta', 9, 'a']], filtro: 'Todas', nota: 'Por zona y por nombre. Una fila abre a su gente, su copeo y su encuesta.', vacio: '', resto: 'Ver las 88', grupos: [['Bajío', 26, [_d('Cantina Los Arcos', 'Cantina · San Miguel', 'Rubén Lara, dueño', '415 555 0101', true, 'José Luis', null, ['No contento · 2 nov', 'r']), _d('Hacienda Tres Cruces', 'Hotel · San Miguel', 'Paola Ibarra, eventos', '415 555 0102', true, 'José Luis', ['Chenin Blanc', 'acc'], ['Contenta · 12 oct', 'g']), _d('Hotel Piedra Viva', 'Hotel · San Miguel', 'Mariana Ruiz, compras', '415 555 0100', false, 'José Luis', ['Rosado', 'acc'], ['Le toca', 'a'], true), _d('La Mezcalera del Jardín', 'Bar · San Miguel', 'Sofía Luna, bar', '415 555 0103', true, 'José Luis', ['Rosado', 'acc'], ['Contenta · 5 nov', 'g'])]], ['CDMX y Centro', 37, [_d('Bistró Lumbre', 'Restaurante · Roma Norte', 'Renata Cruz, gerente', '55 5555 0104', true, 'Carlos', ['Chenin Blanc', 'acc'], ['Enviada hace 3 días', 'n']), _d('Comedor Arena', 'Restaurante · Condesa', 'Luis Tapia, dueño', '', true, 'Daniel', null, ['Le toca', 'a']), _d('Grupo Pinar Polanco', 'Grupo · Polanco', 'Andrés Lozano, sommelier', '55 5555 0105', true, 'Carlos', ['Chenin Blanc, Rosado', 'acc'], ['Contento · 30 sep', 'g']), _d('Ópalo Distribución', 'Distribuidor · CDMX', 'Jorge Medina, director', '55 5555 0106', false, 'Carlos', null, ['Le toca', 'a'])]], ['Estados Unidos · Texas', 13, []]], usa: { titulo: 'Distribuidores en Estados Unidos', nota: 'Cajas enviadas en 2026, del reporte del importador', filas: [['Hill Country Wine Co.', 'Texas', '41'], ['Front Range Beverage', 'Colorado', '28'], ['Gulf Coast Spirits', 'Texas', '19'], ['Prairie Wine Partners', 'Illinois', '12']], resto: 'Ver los 12' }, ficha: { sin: '', antes: 'Hotel · San Miguel · la atiende José Luis', nombre: 'Hotel Piedra Viva', acciones: [['WhatsApp', 'wa'], ['Llamar', 'tel']], editar: true, gente: [['Mariana Ruiz', 'compras', [['415 555 0100', false], ['correo', true]]], ['Darío Peña', 'chef', [['415 555 0107', false], ['sin correo', false]]], ['Lucía Ortiz', 'cuentas por pagar', [['415 555 0108', false], ['con correo', false]]]], datos: [['Entrega', 'Aldama 53, Centro. Recibe martes y jueves, de 9 a 12.'], ['Copeo', 'Rosado, 12 botellas al mes. Lo confirmó José Luis el 2 dic.'], ['Encuesta', 'Le toca. La última, el 14 sep: contenta.']], encuesta: { para: 'Encuesta para Mariana Ruiz', texto: 'Hola Mariana, soy Eric, de Dos Búhos. Gracias por tenernos en el hotel este año. ¿Me regalas 20 segundos para decirnos cómo te hemos atendido? Es una carita y un comentario.', enviar: 'Enviar por WhatsApp', cambiar: 'Cambiar el mensaje', nota: 'La puede mandar quien lleva la cuenta o Dirección. Queda como contacto de quien la manda; la respuesta también, y si no está contenta les avisa a los dos en Urgente.' }, enlaces: [] } };
+
+export const _MISS = `<span style="color: ${AMB}; font-weight: 650;">Falta</span>`;
+
+export function directorio_ficha_comp(F) {
+  function per(n, role, partes) {
+    return `<div style="padding: 9px 0; border-bottom: 1px solid ${RULE};"><p style="font-weight: 650;">` + (role ? `${n} <span style="font-weight: 400; color: ${MUTED};">· ${role}</span>` : n) + `</p><p style="font-size: 14px;" class="num">${partes.map(([t, falta]) => falta ? _MISS + ' ' + t : t).join(' · ')}</p></div>`;
+  }
+  const A = F['acciones'];
+  const E = F['encuesta'];
+  const P = [`<div style="display: flex; justify-content: space-between; gap: 8px;"><div><p style="font-size: 13px; color: ${MUTED}; font-weight: 650;">`
+    + `${F['antes']}</p>\n<h2 style="font-family: ${SERIF}; font-weight: 500; font-size: 26px; line-height: 1.1;">${F['nombre']}</h2></div>`
+    + `${icon_btn('x', 'Cerrar', undefined, INK)}</div>`];
+  if (A.length || py.t(F['editar'])) {
+    P.push(`<div style="display: flex; gap: 8px;">${A.map(([t, i]) => btn(t, i, 'sec', true)).join('')}${F['editar'] ? btn('Editar', null, 'sec') : ''}</div>`);
+  }
+  const G = F['gente'];
+  const nadie = F['sin'] ? `<p style="font-size: 14.5px; margin-top: 4px; color: ${MUTED};">${F['sin']}</p>` : `<p style="font-size: 14.5px; margin-top: 4px;">${_MISS} la persona de contacto.</p>`;
+  P.push(`<div>${h2('Su gente')}` + (G.length ? G.map(([n, r, pp]) => per(n, r, pp)).join('') : nadie) + '</div>');
+  if (F['datos'].length) {
+    P.push('<div>' + F['datos'].map(([k, v]) => kvd(k, v, 90)).join('') + '</div>');
+  }
+  if (py.t(E)) {
+    P.push(`<div style="border: 1px solid ${FIELD}`
+    + `; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;">\n<p style="font-size: 13px; font-weight: 700; color: `
+    + `${ACC};">${E['para']}</p>\n<p style="font-size: 14.5px;">${E['texto']} ${chip('Liga de la encuesta', 'n', true)}`
+    + `</p>\n<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">${btn(E['enviar'], 'wa')}${E['cambiar'] ? sbtn(E['cambiar']) : ''}`
+    + `</div>\n<p style="font-size: 13px; color: ${MUTED};">${E['nota']}</p></div>`);
+  }
+  if (F['enlaces'].length) {
+    P.push('<div style="display: flex; flex-wrap: wrap; gap: 4px 18px;">' + py.iter(F['enlaces']).map((t) => lnk(t)).join('') + '</div>');
+  }
+  return card(P.join('\n'));
+}
+
+export function directorio_comp(d = DIRECTORIO_COMP) {
+  let L, n, t, x;
+  const b = band('Cuentas', CT, 'Directorio', d['banda'].map((s) => _stat_comp(s)), d['nueva'] ? btn('Nueva cuenta', 'plus') : '');
+  const Fa = d['falta'];
+  const falta = py.t(Fa) ? `<div style="border: 1px solid ${REDL}; background: ${REDT}`
+    + `; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;"><p style="flex: 1 1 320px;"><b style="color: `
+    + `${RED};">${Fa[0]}</b> ${Fa[1]}</p><div style="display: flex; gap: 6px; flex-wrap: wrap;">${Fa[2].map((t) => chip(t, 'r')).join('')}</div></div>` : '';
+  const campo = d['vivo'] ? `<input id="busca-dir" value="${d['busca']}`
+    + `" placeholder="Buscar cuenta, persona, teléfono o ciudad" autocomplete="off" style="flex: 1; min-width: 0; min-height: 42px; border: 0; outline: 0; background: transparent; font: inherit; color: `
+    + `${INK};">` : '<span>Buscar cuenta, persona, teléfono o ciudad</span>';
+  const search = `<label style="flex: 1 1 240px; display: flex; align-items: center; gap: 8px; min-height: 44px; border: 1px solid ${FIELD}`
+    + `; border-radius: 10px; padding: 0 12px; color: ${MUTED};">${ic('search', 18)}${campo}</label>`;
+  const f = `<div style="display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 12px;">${search}` + status_tabs(d['filtros'].map(([l, n, k]) => [l, n, k]), d['filtro']) + '</div>';
+  const ok = `<span style="color: ${GRN}; font-weight: 650;">Sí</span>`;
+  function grp(t, n) {
+    return `<tr><td colspan="8" style="padding: 16px 0 6px; font-weight: 700; border-bottom: 1px solid ${RULE};">${t} <span class="num" style="color: ${MUTED}`
+    + `; font-weight: 500;">${n}</span></td></tr>`;
+  }
+  function r(x) {
+    const falta = x['pide'] ? _MISS : mut('—');
+    return tr([nm(x['cuenta'], x['lugar']), x['contacto'] ? x['contacto'] : falta, x['tel'] ? num(x['tel'], false) : falta, x['correo'] ? ok : falta, nw(x['atiende']), py.t(x['copeo']) ? chip(x['copeo'][0], x['copeo'][1]) : mut(x['no']), py.t(x['encuesta']) ? chip(x['encuesta'][0], x['encuesta'][1]) : ''], undefined, x['sel'], x['k']);
+  }
+  const rows = [];
+  for ([t, n, L] of d['grupos']) {
+    rows.push(grp(t, n));
+    for (x of L) {
+      rows.push(r(x));
+    }
+  }
+  const U = d['usa'];
+  const usd = py.t(U) ? `<section style="margin-top: 26px;">${sec_h(U['titulo'], mut(U['nota']))}` + table(['Distribuidor', 'Estado', 'Cajas'], U['filas'].map(([n, e, c]) => tr([nm(n), e, num(c)], ['left', 'left', 'right'])), ['left', 'left', 'right']) + (U['resto'] ? lnk(U['resto']) : '') + '</section>' : '';
+  const left = falta + f + hint(d['nota']) + (rows.length ? table(['Cuenta', 'Contacto', 'Teléfono', 'Correo', 'Atiende', 'Copeo', 'Encuesta'], rows) : `<p style="color: ${MUTED}; padding: 18px 0;">${d['vacio']}</p>`) + (d['resto'] ? lnk(d['resto']) : '') + usd;
+  const right = d['panel'] ? d['panel'] : py.t(d['ficha']) ? directorio_ficha_comp(d['ficha']) : card_vacia('Ninguna cuenta elegida', 'Elige una cuenta de la lista para ver a su gente, su copeo y su encuesta.');
+  return pg(d['titulo'], 'Cuentas', b, split(left, right), d['buzon'], d['quien']);
+}
+
+export const DIRECTORIO_TEL = { titulo: 'Directorio del vendedor, final', buzon: 1, vivo: false, busca: '', banda: [['Directorio completo', '21 de 26', 'Meta: 26 de 26 el lunes 28.', 81, null], ['Sirven por copa', '6', 'En noviembre: 4.', null, null]], filtros: [['Todas', 26, 'n'], ['Incompletas', 5, 'a'], ['Con copeo', 6, 'acc'], ['Les toca encuesta', 3, 'a']], filtro: 'Todas', nota: 'Por nombre. Toca una cuenta para ver a su gente, llamar o escribir.', vacio: '', resto: 'Ver las 26', filas: [['Bistró Corredor', 'Iván Soto, gerente', '415 555 0111', [['Encuesta: contento', 'g']], ''], ['Café Arriero', 'Falta el comprador', '415 555 0112', [['Falta comprador', 'a'], ['Falta correo', 'a']], ''], ['Cantina Los Arcos', 'Rubén Lara, dueño', '415 555 0101', [['Encuesta: no contento', 'r']], ''], ['Casa Olmo', 'Elena Prado, eventos', '415 555 0113', [['Encuesta: le toca', 'a']], ''], ['Fonda Ámbar', 'Tere Aguilar, dueña', '415 555 0114', [['Copeo: Chenin Blanc', 'acc']], ''], ['Hacienda Tres Cruces', 'Paola Ibarra, eventos', '415 555 0102', [['Copeo: Chenin Blanc', 'acc'], ['Encuesta: contenta', 'g']], ''], ['Hotel Piedra Viva', 'Mariana Ruiz, compras', '415 555 0100', [['Copeo: Rosado', 'acc'], ['Falta correo', 'a']], '']] };
+
+export function directorio_tel(d = DIRECTORIO_TEL) {
+  const campo = d['vivo'] ? `<input id="busca-dir" value="${d['busca']}`
+    + `" placeholder="Buscar cuenta, persona o teléfono" autocomplete="off" style="flex: 1; min-width: 0; min-height: 46px; border: 0; outline: 0; background: transparent; font: inherit; color: `
+    + `${BANDTXT};">` : '<span>Buscar cuenta, persona o teléfono</span>';
+  const band = p_band([p_tabs(CT, 'Directorio'), `<label style="display: flex; align-items: center; gap: 8px; min-height: 48px; border-radius: 12px; background: #5a5852; padding: 0 12px; color: `
+    + `${BANDTXT}; margin-bottom: 2px;">${ic('search', 20)}${campo}</label>`, p_stats(d['banda'].map(([l, v, t, pct, k]) => p_stat(l, v, t, pct, undefined, k)).join(''), false)]);
+  const chips = p_chips(d['filtros'].map(([l, n, k]) => [l, n, TONO[k]]), d['filtro']);
+  const F = d['filas'];
+  function fila(n, who, tel, tags, line) {
+    const t = tags.map(([x, k]) => chip(x, k)).join('');
+    const ex = (tel ? meta(tel) : '') + (t ? `<span style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px;">${t}</span>` : '');
+    return p_row(n, who, '', line, ex);
+  }
+  const lst = '<div style="padding: 2px 16px 0;">' + (F.length ? F.map(([n, who, tel, tags, a], i) => ir(fila(n, who, tel, tags, i < F.length - 1), a)).join('') : _vacio(d['vacio'])) + (d['resto'] ? p_link(d['resto']) : '') + '</div>';
+  const body = p_top(d['buzon']) + band + chips + p_hint(d['nota']) + lst + p_foot('Cuentas');
   return [d['titulo'], body];
 }

@@ -3,7 +3,7 @@
 import * as py from './py.js';
 import { band, card, lnk, nm, pbar, split, table, tr, urg_block, urg_item, wrap } from './desk.js';
 import { AMBL, FIELD, GRNL, REDL, d_stat, d_top, ddoc, sbar } from './fl.js';
-import { ACC, ACCT, AMB, AMBT, GRN, GRNT, INK, MUTED, RED, REDT, RULE, SERIF, btn, chip, h2, ic, icon_btn, status_tabs } from './lib.js';
+import { ACC, ACCT, AMBT, GRN, GRNT, INK, MUTED, RED, RULE, SERIF, btn, chip, h2, ic, icon_btn, status_tabs } from './lib.js';
 
 export const CT = ['Seguimiento', 'Cómo va cada una', 'Directorio', 'Cobranza'];
 
@@ -164,51 +164,6 @@ export function como_va() {
     + `</div>\n<p style="font-size: 14.5px;"><b>Por ganar: $920,000 al año</b> en 25 cuentas que todavía no compran regular.</p>\n${lnk('Ver por persona')}`);
   const cop = '';
   return pg('Cómo va cada una, final', 'Cuentas', b, split(two + f + tbl, emb));
-}
-
-export function directorio() {
-  const b = band('Cuentas', CT, 'Directorio', [d_stat('Cuentas en el libro', '88', '75 en México · 13 en Estados Unidos.'), d_stat('Con datos completos', '61 <span style="font-size: 17px; color: #c9c4b7;">de 88</span>', 'Meta: 88 de 88 el lunes 28.', 69), d_stat('Sin correo', '19', 'Sin persona de contacto: 8.', undefined, undefined, undefined, undefined, 'a'), d_stat('Encuestas del trimestre', '19 contentos', 'De 22 respuestas. 2 regulares y 1 no contento: hay que llamarle.'), d_stat('Les toca encuesta', '9', 'Clientes activos sin encuesta en 90 días.', undefined, undefined, undefined, undefined, 'a')], btn('Nueva cuenta', 'plus'));
-  const falta = `<div style="border: 1px solid ${REDL}; background: ${REDT}`
-    + `; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;"><p style="flex: 1 1 320px;"><b style="color: `
-    + `${RED}`
-    + `;">Faltan datos en 27 cuentas.</b> Cada una necesita persona de contacto, teléfono y correo.</p><div style="display: flex; gap: 6px; flex-wrap: wrap;">`
-    + `${chip('José Luis: 5', 'r')}${chip('Carlos: 12', 'r')}${chip('Daniel: 10', 'r')}</div></div>`;
-  const search = `<label style="flex: 1 1 240px; display: flex; align-items: center; gap: 8px; min-height: 44px; border: 1px solid ${FIELD}`
-    + `; border-radius: 10px; padding: 0 12px; color: ${MUTED};">${ic('search', 18)}<span>Buscar cuenta, persona, teléfono o ciudad</span></label>`;
-  const f = `<div style="display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 12px;">${search}` + status_tabs([['Todas', 88, 'n'], ['Incompletas', 27, 'a'], ['México', 75, 'n'], ['Estados Unidos', 13, 'n'], ['Con copeo', 14, 'n'], ['Les toca encuesta', 9, 'a']], 'Todas') + '</div>';
-  const miss = `<span style="color: ${AMB}; font-weight: 650;">Falta</span>`;
-  const ok = `<span style="color: ${GRN}; font-weight: 650;">Sí</span>`;
-  function grp(t, n) {
-    return `<tr><td colspan="8" style="padding: 16px 0 6px; font-weight: 700; border-bottom: 1px solid ${RULE};">${t} <span class="num" style="color: ${MUTED}`
-    + `; font-weight: 500;">${n}</span></td></tr>`;
-  }
-  function r(a, tipo, cd, who, tel, mail, at, cp, en, ek, sel = false) {
-    return tr([nm(a, `${tipo} · ${cd}`), who, tel ? num(tel, false) : miss, mail ? ok : miss, nw(at), cp ? chip(cp, 'acc') : mut('No'), chip(en, ek)], undefined, sel);
-  }
-  const rows = [grp('Bajío', 26), r('Cantina Los Arcos', 'Cantina', 'San Miguel', 'Rubén Lara, dueño', '415 555 0101', true, 'José Luis', '', 'No contento · 2 nov', 'r'), r('Hacienda Tres Cruces', 'Hotel', 'San Miguel', 'Paola Ibarra, eventos', '415 555 0102', true, 'José Luis', 'Chenin Blanc', 'Contenta · 12 oct', 'g'), r('Hotel Piedra Viva', 'Hotel', 'San Miguel', 'Mariana Ruiz, compras', '415 555 0100', false, 'José Luis', 'Rosado', 'Le toca', 'a', true), r('La Mezcalera del Jardín', 'Bar', 'San Miguel', 'Sofía Luna, bar', '415 555 0103', true, 'José Luis', 'Rosado', 'Contenta · 5 nov', 'g'), grp('CDMX y Centro', 37), r('Bistró Lumbre', 'Restaurante', 'Roma Norte', 'Renata Cruz, gerente', '55 5555 0104', true, 'Carlos', 'Chenin Blanc', 'Enviada hace 3 días', 'n'), r('Comedor Arena', 'Restaurante', 'Condesa', 'Luis Tapia, dueño', '', true, 'Daniel', '', 'Le toca', 'a'), r('Grupo Pinar Polanco', 'Grupo', 'Polanco', 'Andrés Lozano, sommelier', '55 5555 0105', true, 'Carlos', 'Chenin Blanc, Rosado', 'Contento · 30 sep', 'g'), r('Ópalo Distribución', 'Distribuidor', 'CDMX', 'Jorge Medina, director', '55 5555 0106', false, 'Carlos', '', 'Le toca', 'a'), grp('Estados Unidos · Texas', 13)];
-  const US = [['Hill Country Wine Co.', 'Texas', '41'], ['Front Range Beverage', 'Colorado', '28'], ['Gulf Coast Spirits', 'Texas', '19'], ['Prairie Wine Partners', 'Illinois', '12']];
-  const usd = `<section style="margin-top: 26px;">${sec_h('Distribuidores en Estados Unidos', mut('Cajas enviadas en 2026, del reporte del importador'))}` + table(['Distribuidor', 'Estado', 'Cajas'], US.map(([n, e, c]) => tr([nm(n), e, num(c)], ['left', 'left', 'right'])), ['left', 'left', 'right']) + lnk('Ver los 12') + '</section>';
-  const left = falta + f + hint('Por zona y por nombre. Una fila abre a su gente, su copeo y su encuesta.') + table(['Cuenta', 'Contacto', 'Teléfono', 'Correo', 'Atiende', 'Copeo', 'Encuesta'], rows) + lnk('Ver las 88') + usd;
-  function per(n, role, tel, mail) {
-    return `<div style="padding: 9px 0; border-bottom: 1px solid ${RULE};"><p style="font-weight: 650;">${n} <span style="font-weight: 400; color: ${MUTED};">· `
-    + `${role}</span></p><p style="font-size: 14px;" class="num">${tel} · ${mail}</p></div>`;
-  }
-  const right = card(`<div style="display: flex; justify-content: space-between; gap: 8px;"><div><p style="font-size: 13px; color: ${MUTED}`
-    + `; font-weight: 650;">Hotel · San Miguel · la atiende José Luis</p>\n<h2 style="font-family: ${SERIF}`
-    + `; font-weight: 500; font-size: 26px; line-height: 1.1;">Hotel Piedra Viva</h2></div>${icon_btn('x', 'Cerrar', undefined, INK)}`
-    + `</div>\n<div style="display: flex; gap: 8px;">${btn('WhatsApp', 'wa', 'sec', true)}${btn('Llamar', 'tel', 'sec', true)}${btn('Editar', null, 'sec')}`
-    + `</div>\n<div>${h2('Su gente')}${per('Mariana Ruiz', 'compras', '415 555 0100', miss + ' correo')}`
-    + `${per('Darío Peña', 'chef', '415 555 0107', 'sin correo')}${per('Lucía Ortiz', 'cuentas por pagar', '415 555 0108', 'con correo')}</div>\n<div>`
-    + `${kvd('Entrega', 'Aldama 53, Centro. Recibe martes y jueves, de 9 a 12.', 90)}`
-    + `${kvd('Copeo', 'Rosado, 12 botellas al mes. Lo confirmó José Luis el 2 dic.', 90)}${kvd('Encuesta', 'Le toca. La última, el 14 sep: contenta.', 90)}`
-    + `</div>\n<div style="border: 1px solid ${FIELD}`
-    + `; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;">\n<p style="font-size: 13px; font-weight: 700; color: `
-    + `${ACC}`
-    + `;">Encuesta para Mariana Ruiz</p>\n<p style="font-size: 14.5px;">Hola Mariana, soy Eric, de Dos Búhos. Gracias por tenernos en el hotel este año. ¿Me regalas 20 segundos para decirnos cómo te hemos atendido? Es una carita y un comentario. `
-    + `${chip('Liga de la encuesta', 'n', true)}</p>\n<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">`
-    + `${btn('Enviar por WhatsApp', 'wa')}${sbtn('Cambiar el mensaje')}</div>\n<p style="font-size: 13px; color: ${MUTED}`
-    + `;">La puede mandar quien lleva la cuenta o Dirección. Queda como contacto de quien la manda; la respuesta también, y si no está contenta les avisa a los dos en Urgente.</p></div>`);
-  return pg('Directorio, final', 'Cuentas', b, split(left, right));
 }
 
 export function leads() {

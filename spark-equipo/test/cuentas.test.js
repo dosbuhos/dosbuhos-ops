@@ -84,7 +84,8 @@ test('the card of an account', () => {
   assert.deepEqual(f.numeros[0], ['Venta 2026', '$300,000', '+22% contra 2025', 'g']); assert.deepEqual(f.numeros[3], ['Por cobrar', 'Al corriente', '', '']);
   assert.deepEqual([f.historial.length, f.historial_mas, f.historial[0][0]], [3, 'Ver los 5 registros', '30 nov · Visita · José Luis']);
   assert.deepEqual([fichaTel(R, 'Hotel Piedra Viva', { todo: true }).historial.length, fichaTel(R, 'Hotel Piedra Viva', { todo: true }).historial_mas], [5, '']);
-  assert.deepEqual(f.directorio, [['Compras', 'Mariana Ruiz', '', ''], ['Teléfono', '415 555 0100', '', ''], ['Correo', 'Falta', '', 'a'], ['Encuesta', 'Contenta', 'El 14 sep', '']]);
+  assert.deepEqual(f.directorio, [['Compras', 'Mariana Ruiz', '', ''], ['Teléfono', '415 555 0100', '', ''], ['Correo', 'Falta', '', 'a'], ['Encuesta', 'Le toca', 'La última, el 14 sep: contento', 'a']], 'a survey older than 90 days: it is due another');
+  assert.deepEqual([f.editar, f.pie], [true, [['Enviar encuesta', 'mail']]]);
   assert.equal(f.guardado, null);
   assert.deepEqual(fichaTel(R, 'Hotel Piedra Viva', { guardado: true }).guardado, { texto: 'Contacto guardado. También quedó en tu hoja de Drive.', deshacer: false, fijo: true });
   assert.equal(fichaTel(R, 'Casa Olmo'), null, 'not his');
@@ -119,7 +120,7 @@ test('Seguimiento on the computer: the list, whose it is, and the card of the ac
   // the house account: its name on the screens, no sheet, and nobody to hand a task to
   const p = segComp(D, { filtro: 'Principales' });
   assert.deepEqual(p.filas.map((f) => [f.k, f.persona, f.estado]), [['Lone Star Vinos', 'Tito · casa', ['Sin registro', 'a']], ['Hotel Piedra Viva', 'José Luis', ['Vencida 20 días', 'r']], ['Casa Olmo', 'Carlos', ['Dom 20', 'g']]]);
-  assert.deepEqual([p.ficha.antes, p.ficha.enlaces, segComp(D, { filtro: 'Principales', guardado: true }).ficha.guardado], ['Tito · casa', [], 'Contacto guardado.']);
+  assert.deepEqual([p.ficha.antes, p.ficha.enlaces, segComp(D, { filtro: 'Principales', guardado: true }).ficha.guardado], ['Tito · casa · Austin', [], 'Contacto guardado.']);
   assert.equal(segComp(D, { guardado: true }).ficha.guardado, 'Contacto guardado. También quedó en la hoja de Drive de José Luis.');
   // a rep: his accounts only, nobody to choose
   const r = segComp(modelo(REP));
@@ -130,17 +131,17 @@ test('Seguimiento on the computer: the list, whose it is, and the card of the ac
 
 test('what the plus offers: the accounts due today to a rep, the last ones opened to Dirección, and a search', () => {
   const R = modelo(REP), D = modelo(DIR), r = menuRegistrar(R);
-  assert.deepEqual([r.rotulo, r.otras], ['Te tocan hoy', []]);
+  assert.deepEqual([r.rotulo, r.otras], ['Te tocan hoy', [['plus', 'Cliente o prospecto nuevo', 'Un lugar que vas a trabajar tú', false, '#/cuentas/directorio/+cuenta_nueva']]]);
   assert.deepEqual(r.cuentas, [['La Mezcalera del Jardín', 'Confirmar fecha de la cata con el equipo de piso.', '#/cuentas/seguimiento/La%20Mezcalera%20del%20Jard%C3%ADn/+contacto'],
     ['Vinoteca Salto', 'Ofrecer el resurtido antes de Navidad.', '#/cuentas/seguimiento/Vinoteca%20Salto/+contacto'], ['Rosa de Sal', 'Agradecer el pedido y ofrecer la capacitación de enero.', '#/cuentas/seguimiento/Rosa%20de%20Sal/+contacto']]);
   const d = menuRegistrar(D, '', ['Norvin', 'No existe', 'Hotel Piedra Viva']);
-  assert.deepEqual([d.rotulo, d.cuentas.map((c) => c.slice(0, 2)), d.otras.map((o) => [o[1], o[4]])], ['Las últimas que abriste', [['Norvin', 'Carlos · toca el 19 dic'], ['Hotel Piedra Viva', 'José Luis · seguimiento vencido hace 20 días']], [['Tarea para alguien del equipo', '#/tareas/+tarea']]]);
+  assert.deepEqual([d.rotulo, d.cuentas.map((c) => c.slice(0, 2)), d.otras.map((o) => [o[1], o[4]])], ['Las últimas que abriste', [['Norvin', 'Carlos · toca el 19 dic'], ['Hotel Piedra Viva', 'José Luis · seguimiento vencido hace 20 días']], [['Tarea para alguien del equipo', '#/tareas/+tarea'], ['Cliente o prospecto nuevo', '#/cuentas/directorio/+cuenta_nueva']]]);
   assert.deepEqual([menuRegistrar(D).rotulo, menuRegistrar(D).cuentas.length], ['Las más atrasadas', 3], 'with nothing opened yet');
   const b = menuRegistrar(D, 'ÓPA'); assert.deepEqual([b.rotulo, b.busca, b.cuentas.map((c) => c[0])], ['Cuentas', 'ÓPA', ['Ópalo Polanco', 'Ópalo Condesa', 'Ópalo Roma', 'Ópalo Coyoacán']]);
   const x = menuRegistrar(R, '<opa>'); assert.deepEqual([x.rotulo, x.cuentas, x.vacio, x.busca], ['', [], 'Ninguna cuenta con ese nombre.', '&lt;opa&gt;'], 'a rep finds only his own');
   const T = modelo(REP); for (const s of T.seguimiento) if (s.proximo === HOY) s.proximo = '2026-12-18';
   assert.deepEqual([menuRegistrar(T).rotulo, menuRegistrar(T).cuentas.map((c) => c[0])], ['Las más atrasadas', ['Hotel Piedra Viva', 'Hostal Cuatro Vientos']], 'nothing due today: the most overdue ones');
-  for (const pinta of [registrar_menu_tel, (m) => ['', registrar_menu_comp({ ...m, derecha: 24 })]]) { const h = pinta({ ...x, bajo: 120 })[1]; assert.ok(h.includes('Ninguna cuenta con ese nombre.') && h.includes('value="&lt;opa&gt;"') && !h.includes('Otra cosa')); }
+  for (const pinta of [registrar_menu_tel, (m) => ['', registrar_menu_comp({ ...m, derecha: 24 })]]) { const h = pinta({ ...x, bajo: 120 })[1]; assert.ok(h.includes('Ninguna cuenta con ese nombre.') && h.includes('value="&lt;opa&gt;"') && h.includes('Cliente o prospecto nuevo')); }
   assert.ok(registrar_menu_tel({ ...d, bajo: 60 })[1].includes('data-ir="#/tareas/+tarea"'));
 });
 

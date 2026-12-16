@@ -7,7 +7,7 @@ PHONES = {
     'f_p_tareas': lambda: fv.tareas_tel(), 'f_p_tarea': lambda: fv.tarea_tel(),
     'f_p_seg': lambda: fv.seguimiento_tel(), 'f_p_ficha': lambda: fv.ficha_tel(), 'f_p_ficha_ok': lambda: fv.ficha_tel(fv.FICHA_TEL_OK),
     'f_p_regmenu': lambda: fv.registrar_menu_tel(), 'f_p_reg': lambda: fv.contacto_tel(), 'f_p_reg_err': lambda: fv.contacto_tel(fv.CONTACTO_TEL_ERR),
-    'f_p_comova': lambda: fp2.como_va(), 'f_p_directorio': lambda: fp2.directorio(), 'f_p_ventas': lambda: fp2.ventas(), 'f_p_kpis': lambda: fp2.kpis(),
+    'f_p_comova': lambda: fp2.como_va(), 'f_p_directorio': lambda: fw.directorio_tel(), 'f_p_ventas': lambda: fp2.ventas(), 'f_p_kpis': lambda: fp2.kpis(),
     'f_p_recursos': lambda: fp2.recursos(), 'f_p_buzon': lambda: fv.buzon_tel(),
     'f_p_dir_inicio': lambda: fp2.dir_inicio(), 'f_p_dir_menu': lambda: fp2.menu('dir'), 'f_p_lead': lambda: fp2.lead_nuevo(),
     'f_p_viene': lambda: fp2.viene(), 'f_p_dir_regmenu': lambda: fv.registrar_menu_tel(fv.REGMENU_TEL_DIR),
@@ -24,7 +24,7 @@ PHONES = {
     'e_p_st_cargando': fs.st_cargando, 'e_p_st_vacio': fs.st_vacio, 'e_p_st_error': fs.st_error, 'e_p_st_sinsenal': fs.st_sinsenal, 'e_p_st_largo': fs.st_largo,
 }
 DESKS = {
-    'f_d_inicio': fd2.inicio, 'f_d_tareas': lambda: fv.tareas_comp(), 'f_d_seg': lambda: fv.seguimiento_comp(), 'f_d_comova': fd2.como_va, 'f_d_directorio': fd2.directorio,
+    'f_d_inicio': fd2.inicio, 'f_d_tareas': lambda: fv.tareas_comp(), 'f_d_seg': lambda: fv.seguimiento_comp(), 'f_d_comova': fd2.como_va, 'f_d_directorio': lambda: fw.directorio_comp(),
     'f_d_cobranza': lambda: fw.cobranza_comp(), 'f_d_leads': fd2.leads, 'f_d_zonas': fd2.zonas, 'f_d_prospectos': fd2.prospectos, 'f_d_usa': fd2.usa, 'f_d_distrib': fd2.distribuidores,
     'f_d_ventas': fd2.ventas, 'f_d_semanas': fd2.semanas, 'f_d_kpis': fd2.kpis, 'f_d_efect': fd2.efectividad, 'f_d_confirmar': fd2.confirmar,
     'e_d_inicio': lambda: fv.inicio_comp(), 'e_d_inicio_anio': lambda: fv.inicio_comp(fv.INICIO_COMP_ANIO), 'e_d_comova': lambda: fw.comova_comp(),
