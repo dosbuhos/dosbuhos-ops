@@ -1,7 +1,7 @@
 // Written by diseno/kit/convierte.py from diseno/kit/fl.py: the code that drew the approved frames. Do not edit
 // by hand; change the kit and convert again.
 import * as py from './py.js';
-import { ACC, AMBT, BAND, BANDMUTED, BANDTXT, GRN, GROUND, ICONS, INK, MUTED, RED, REDT, ROSE, RULE, SERIF, TOP, chip, ic, icon_btn, logo, serif_h1 } from './lib.js';
+import { ACC, AMB, AMBT, BAND, BANDMUTED, BANDTXT, GRN, GROUND, ICONS, INK, MUTED, RED, REDT, ROSE, RULE, SERIF, TOP, btn, chip, ic, icon_btn, logo, serif_h1 } from './lib.js';
 
 Object.assign(ICONS, { menu: 'M4 7h16M4 12h16M4 17h16', plan: 'M9 11.5l2.2 2.2L15.5 9.4M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z', nowifi: 'M4 4l16 16M8.5 12.8a5.5 5.5 0 0 1 3-1.2M5 9.4a11 11 0 0 1 3.4-2.2M12 7a11 11 0 0 1 7 2.4M14.6 11.9a5.5 5.5 0 0 1 1 .9M12 17h.01' });
 
@@ -288,4 +288,25 @@ export function d_stat_chart(label, value, chart, sub) {
 export function p_seg(items, active) {
   return '<div role="group" aria-label="Vista" style="display: flex; padding: 3px; border-radius: 12px; border: 1px solid #b9b2a4; margin-top: 4px;">' + items.map((t) => `<button type="button" ${(t === active) ? 'aria-pressed="true" ' : ''}style="flex: 1 1 0; min-height: 44px; border: 0; border-radius: 9px; background: `
     + `${(t === active) ? INK : 'transparent'}; color: ${(t === active) ? '#f6f4ee' : INK}; font-weight: 650; font-size: 15px;">${t}</button>`).join('') + '</div>';
+}
+
+export const NOTAS = { ruta: 'notas/tarea', k: '3', titulo: 'Notas', filas: [{ quien: 'José Luis', cuando: 'Hoy, 11:40', texto: 'Propuesta para Nube Baja: Chenin, Rosado, Tempranillo Crianza y Aglianico.<br>Por copa a $190 los dos primeros.' }, { quien: 'Eric', cuando: 'Ayer, 18:05', texto: 'Que Diane la revise antes de mandarla.' }], valor: '', placeholder: 'Escribe una nota o pega la respuesta', boton: 'Guardar nota', error: '', vacio: '', tel: true };
+
+export function notas_bloque(N = NOTAS) {
+  let segs;
+  const F = N['filas'];
+  const S = py.o((N['segs'] ?? null), []);
+  segs = '';
+  if (S.length > 0) {
+    segs = `<div style="border: 1px solid ${AMBL}; background: ${AMBT}`
+    + `; border-radius: 10px; padding: 8px 12px; margin-bottom: 12px;"><p style="font-size: 13px; font-weight: 700; color: ${AMB};">Seguimiento del CRM</p>` + S.map((x, i) => `<div style="display: flex; gap: 10px; align-items: center; padding: 8px 0;${(i > 0) ? ' border-top: 1px solid ' + AMBL + ';' : ''}`
+    + `"><span style="flex: 1; min-width: 0;"><span style="display: block; font-weight: 650; line-height: 1.3;">${x['titulo']}`
+    + `</span><span style="display: block; font-size: 13px; color: ${MUTED};">${x['sub']}</span></span><button type="button" data-seg-hecho="${x['k']}`
+    + `" style="min-height: 40px; padding: 0 12px; border: 1px solid ${FIELD}; border-radius: 10px; background: ${GROUND}; color: ${INK}`
+    + `; font-weight: 650;">Hecho</button></div>`).join('') + `<p style="font-size: 12.5px; color: ${MUTED}; margin-top: 2px;">Escribe abajo qué pasó y toca Hecho: queda como su respuesta.</p></div>`;
+  }
+  const lista = F.map((x) => `<li style="padding: 10px 0; border-top: 1px solid ${RULE};"><p style="font-size: 13px; color: ${MUTED}; font-weight: 650;">${x['quien']} · `
+    + `${x['cuando']}</p><p style="font-size: 14.5px; margin-top: 2px; overflow-wrap: anywhere;">${x['texto']}</p></li>`).join('');
+  return `<section data-notas="${N['ruta']}" data-nk="${N['k']}" style="${N['tel'] ? 'padding: 14px 16px 0;' : ''}">` + segs + `<div style="display: flex; justify-content: space-between; align-items: baseline;"><p style="font-size: 14px; font-weight: 700;">${N['titulo']}</p>` + (F.length ? `<span class="num" style="font-size: 13.5px; color: ${MUTED};">${F.length}</span>` : '') + (`</div><textarea data-nota rows="3" placeholder="${N['placeholder']}" style="width: 100%; margin-top: 8px; border: 1px solid ${FIELD}`
+    + `; border-radius: 10px; background: ${GROUND}; padding: 10px 12px; font: inherit; color: ${INK}; resize: vertical;">${N['valor']}</textarea>`) + (N['error'] ? `<p role="alert" style="font-size: 13px; color: ${RED}; margin-top: 6px;">${N['error']}</p>` : '') + `<div style="display: flex; margin-top: 8px;">${btn(N['boton'], 'check', 'sec', true, 44)}</div>` + (F.length ? `<ul style="list-style: none; padding: 0; margin: 10px 0 0;">${lista}</ul>` : N['vacio'] ? `<p style="font-size: 14px; color: ${MUTED}; margin-top: 8px;">${N['vacio']}</p>` : '') + '</section>';
 }

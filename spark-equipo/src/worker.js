@@ -173,6 +173,9 @@ export default {
       m.tareas = await todo('SELECT * FROM tareas ORDER BY vence, id');
       // Initiatives (Plan de 90 días): a rep sees those shown to the team.
       m.iniciativas = (await todo('SELECT * FROM iniciativas ORDER BY id')).filter((x) => yo.admin || x.visible);
+      // Notes on tasks and on accounts (migration 0029); a rep's model keeps those of his own tasks and accounts (calc.js soloSuyo).
+      m.notas_tarea = await todo('SELECT * FROM notas_tarea ORDER BY cuando, id');
+      m.notas_cuenta = await todo('SELECT * FROM notas_cuenta ORDER BY cuando DESC, id DESC LIMIT 3000');
       m.calidad = (await todo('SELECT * FROM kpi_calidad ORDER BY semana DESC')).map((r) => { let z = []; try { z = JSON.parse(r.razones); } catch { /* keep empty */ } return { ...r, razones: z }; });
       // Wine leads that came in through Pulso, for whoever hands out tasks (src/leads.js).
       // Admins see every lead; a rep, the ones Pulso gave him (José Luis first for wine, Eric 9 Dec 2026).
@@ -375,6 +378,22 @@ export default {
     }
     // Lo que pide Dirección, from the person's side: opening a task (Dirección sees when), asking for another date with why
     // (the date changes only when Dirección accepts it), and asking a question about it (Dirección answers on the task).
+    // A note on a task (its person or Dirección) or on an account (anyone on the team). Notes are not CRM contacts.
+    if ((p === '/api/notas/tarea' || p === '/api/notas/cuenta') && request.method === 'POST') {
+      const b = await cuerpo(), texto = txt(b.texto, 6000), autor = yo.persona || (yo.dueno ? 'Eric' : yo.nombre || yo.email), ya = new Date().toISOString();
+      if (!texto) return json({ error: 'Escribe la nota' }, 400);
+      if (p === '/api/notas/tarea') {
+        const t = await env.DB.prepare('SELECT id, persona FROM tareas WHERE id = ?').bind(Number(b.id) || 0).first();
+        if (!t) return json({ error: 'No existe esa tarea' }, 404);
+        if (!yo.admin && t.persona !== yo.persona) return json({ error: 'Esta tarea es de ' + t.persona }, 403);
+        await env.DB.prepare('INSERT INTO notas_tarea (tarea, texto, persona, por, cuando) VALUES (?,?,?,?,?)').bind(t.id, texto, autor, yo.email || '', ya).run();
+      } else {
+        const cuenta = txt(b.cuenta, 200);
+        if (!cuenta) return json({ error: 'Falta la cuenta' }, 400);
+        await env.DB.prepare('INSERT INTO notas_cuenta (clave, cuenta, texto, persona, por, cuando) VALUES (?,?,?,?,?,?)').bind(norm(cuenta), cuenta, texto, autor, yo.email || '', ya).run();
+      }
+      return json({ ok: true });
+    }
     if (p === '/api/tareas/pide' && request.method === 'POST') {
       const b = await cuerpo(), t = await env.DB.prepare('SELECT * FROM tareas WHERE id = ?').bind(Number(b.id) || 0).first(), ya = new Date().toISOString();
       if (!t) return json({ error: 'No existe esa tarea' }, 404);

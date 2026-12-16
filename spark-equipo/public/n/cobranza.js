@@ -2,7 +2,7 @@
 // What is owed comes from Zoho (invoiced orders with a balance; due 30 days after the order) and what was done to collect it
 // from the follow-ups people register here. Invoices the books still have to reconcile (sales to "Público en general",
 // exports with no payment applied) are kept apart, as in today's app. Pure; what a person typed is escaped here.
-import { esc, dias, plural, corta, MES, buzon, quien, pidio, primerTel } from './vivo.js';
+import { esc, dias, plural, corta, MES, buzon, quien, pidio, primerTel, hiloCuenta } from './vivo.js';
 import { GENTE, CASA, peso, sumar, pc, porConciliar } from './num.js';
 import { norm, claveDe } from './cuentas.js';
 
@@ -83,10 +83,10 @@ function ficha(D, g) {
 const prometeN = (g) => (!g.promesa ? ['Sin promesa', '', ''] : [peso(g.promesa.monto), g.promesa.vencida ? `era para el ${dm(g.promesa.fecha)}` : `el ${+g.promesa.fecha.slice(8)} de ${MES[+g.promesa.fecha.slice(5, 7) - 1]}`, g.promesa.vencida ? 'r' : '']);
 
 /** What one client owes, as a sheet on the phone (kit: fw.cobro_ficha_tel). null when the name is of no client this person may see. */
-export function cobFichaTel(D, nombre) {
+export function cobFichaTel(D, nombre, est = {}) {
   const g = clienteDe(D, nombre); if (!g) return null;
   const f = ficha(D, g), p = prometeN(g), tramo = TRAMOS.find(([, , es]) => es(g.dias));
-  return { titulo: esc(g.cliente), antes: esc(['Cobranza', ...f.lugar, D.yo.admin ? deQuien(g.vendedor) : ''].filter(Boolean).join(' · ')), nombre: esc(g.cliente), sub: esc(f.contacto), bajo: 40,
+  return { hilo: hiloCuenta(D, g.cliente, est, true), titulo: esc(g.cliente), antes: esc(['Cobranza', ...f.lugar, D.yo.admin ? deQuien(g.vendedor) : ''].filter(Boolean).join(' · ')), nombre: esc(g.cliente), sub: esc(f.contacto), bajo: 40,
     etiquetas: [...(g.dias > 30 ? [[tramo[0], tramo[1] === 'n' ? 'a' : tramo[1]]] : []), ...(g.sinGestion == null ? [['Sin gestión', g.dias > 90 ? 'r' : 'n']] : g.sinGestion > 30 ? [[`Sin gestión hace ${g.sinGestion} días`, 'r']] : []), ...(f.pausa ? [['Envíos pausados', 'r']] : [])],
     acciones: f.tel ? [['WhatsApp', 'wa'], ['Llamar', 'tel']] : [],
     numeros: [['Saldo', peso(g.saldo), plural(g.facturas.length, 'factura', 'facturas'), g.dias > 90 ? 'r' : ''], ['Promete', p[0], p[1], p[2]],
@@ -100,7 +100,7 @@ export function cobComp(D, est = {}) {
   const el = est.elegida === null ? null : (est.elegida && [...B.L, ...B.conciliar].find((g) => norm(g.cliente) === norm(est.elegida))) || V.lista[0] || null;
   let fichaD = null;
   if (el) { const f = ficha(D, el), p = prometeN(el);
-    fichaD = { antes: esc([deQuien(el.vendedor), ...f.lugar].filter(Boolean).join(' · ')), nombre: esc(el.cliente), sub: f.pausa || esc(f.contacto), acciones: f.tel ? [['Llamar', 'tel'], ['WhatsApp', 'wa']] : [],
+    fichaD = { hilo: hiloCuenta(D, el.cliente, est), antes: esc([deQuien(el.vendedor), ...f.lugar].filter(Boolean).join(' · ')), nombre: esc(el.cliente), sub: f.pausa || esc(f.contacto), acciones: f.tel ? [['Llamar', 'tel'], ['WhatsApp', 'wa']] : [],
       numeros: [['Saldo', peso(el.saldo), '', el.dias > 30 ? 'r' : ''], el.promesa ? ['Promete', p[0], p[1], ''] : ['Promete', '—', 'Sin promesa', ''], [f.compro[0], f.compro[1], '', '']], facturas: f.facturas.map((x) => [x.k, `${x.saldo} · ${x.edad}`]), gestiones: f.gestiones,
       enlaces: f.irCuenta ? ['Abrir la ficha de la cuenta'] : [], tel: f.tel, irCuenta: f.irCuenta }; }
   return { titulo: 'Cobranza', panel: '', buzon: buzon(D), quien: quien(yo).etiqueta,

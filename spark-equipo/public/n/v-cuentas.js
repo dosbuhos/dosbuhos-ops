@@ -68,7 +68,7 @@ export const cobranza = { nombre: 'Cobranza', ficha: true,
   pinta(D, est, tel) {
     const cliente = est.arg ? decodeURIComponent(est.arg) : '';
     if (!tel) { est.d = cobComp(D, { ...est, elegida: est.cerrada ? null : cliente || undefined }); return cobranza_comp({ ...est.d, panel: est.panel || '' }); }
-    est.f = cliente ? cobFichaTel(D, cliente) : null;
+    est.f = cliente ? cobFichaTel(D, cliente, est) : null;
     return est.f ? cobro_ficha_tel(est.f)[1] : cobranza_tel(cobTel(D, est))[1];
   },
   toca(e, est, tel, va, abre) {

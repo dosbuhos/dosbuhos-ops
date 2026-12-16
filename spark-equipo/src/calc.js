@@ -459,6 +459,9 @@ export function soloSuyo(m, persona) {
   if (Array.isArray(m.directorio)) m.directorio = m.directorio.filter((d) => d.vendedor === persona || (!d.vendedor && d.prospecto));
   const suyas = new Set((m.directorio || []).map((d) => d.clave));
   if (Array.isArray(m.cuentas)) m.cuentas = m.cuentas.filter((c) => suyas.has(c.clave));
+  // notes: those of his accounts (or that he wrote) and of his own tasks
+  if (Array.isArray(m.notas_cuenta)) m.notas_cuenta = m.notas_cuenta.filter((n) => suyas.has(n.clave) || n.persona === persona);
+  if (Array.isArray(m.notas_tarea)) { const T = new Set((m.tareas || []).map((t) => t.id)); m.notas_tarea = m.notas_tarea.filter((n) => T.has(n.tarea)); }
   if (m.cobranza) { m.cobranza.facturas = (m.cobranza.facturas || []).filter((f) => f.vendedor === persona);
     const cl = new Set(m.cobranza.facturas.map((f) => norm(f.cliente))); m.cobranza.gestiones = (m.cobranza.gestiones || []).filter((g) => cl.has(norm(g.cliente))); }
   for (const pr of m.promociones || []) if (Array.isArray(pr.avance)) pr.avance = pr.avance.filter((a) => a.vendedor === persona);

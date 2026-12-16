@@ -7,21 +7,26 @@ await (await import('./filtro.mjs')).parche(nav);
 const abre = async (ancho) => { const p = await nav.newPage({ viewport: { width: ancho, height: 900 } }); p.on('pageerror', (e) => fallos.push('error: ' + String(e).slice(0, 200))); await p.goto(`${base}#/tareas`); await p.waitForSelector('.marco'); return p; };
 const txt = (p, sel) => p.locator(sel).first().innerText();
 { const p = await abre(1366);
-  await p.locator('tr[data-k="2"]').click(); await p.waitForTimeout(150);
-  debe((await txt(p, 'aside h2')).includes('Casa Olmo'), 'computer: the task chosen opens on the right'); debe((await p.evaluate(() => location.hash)) === '#/tareas/2', 'computer: its address');
+  await p.locator('tr[data-k="4"]').click(); await p.waitForTimeout(150);
+  debe((await txt(p, 'aside h2')).includes('Lista de 15'), 'computer: the task chosen opens on the right'); debe((await p.evaluate(() => location.hash)) === '#/tareas/4', 'computer: its address');
   await p.locator('aside button:has-text("Marcar hecha")').click(); await p.waitForTimeout(100);
   debe(await p.locator('aside textarea#res').isVisible(), 'computer: the note is asked for'); debe(await p.evaluate(() => document.activeElement.id === 'res'), 'computer: the note has the focus');
   await p.locator('aside button:has-text("Marcar hecha")').click(); await p.waitForTimeout(100);
   debe((await txt(p, 'aside [role="alert"]')) === 'Escribe qué resultó.', 'computer: an empty note is refused');
   await p.locator('#res').fill('Cotización enviada <hoy>'); await p.screenshot({ path: '/tmp/tar_comp_nota.png' });
   await p.locator('aside button:has-text("Marcar hecha")').click(); await p.waitForTimeout(300);
-  debe(await p.locator('tr[data-k="2"]').count() === 0, 'computer: the closed task leaves Por hacer');
+  debe(await p.locator('tr[data-k="4"]').count() === 0, 'computer: the closed task leaves Por hacer');
   await p.locator('main button:has-text("Hechas")').click(); await p.waitForTimeout(150);
-  debe(await p.locator('tr[data-k="2"]').count() === 1, 'computer: and shows under Hechas'); await p.locator('tr[data-k="2"]').click(); await p.waitForTimeout(150);
+  debe(await p.locator('tr[data-k="4"]').count() === 1, 'computer: and shows under Hechas'); await p.locator('tr[data-k="4"]').click(); await p.waitForTimeout(150);
   debe((await txt(p, 'aside')).includes('Qué resultó: Cotización enviada <hoy>'), 'computer: with what came of it, escaped');
   await p.locator('aside button:has-text("Reabrir")').click(); await p.waitForTimeout(300);
-  await p.locator('main button:has-text("Por hacer")').click(); await p.waitForTimeout(150); debe(await p.locator('tr[data-k="2"]').count() === 1, 'computer: reopened');
+  await p.locator('main button:has-text("Por hacer")').click(); await p.waitForTimeout(150); debe(await p.locator('tr[data-k="4"]').count() === 1, 'computer: reopened');
   await p.locator('tr[data-k="3"]').click(); await p.waitForTimeout(150); await p.locator('aside button:text-is("Alta")').click(); await p.waitForTimeout(300);
+  // Tareas is what Dirección asks: the CRM's follow-up (task 2) is not in it
+  debe(await p.locator('tr[data-k="2"]').count() === 0, 'computer: a follow-up of the CRM is not in Tareas');
+  // a note on the task: written, saved, and shown with who wrote it
+  await p.locator('aside [data-notas] textarea').fill('Propuesta: Chenin y Rosado por copa.\nDiane la revisa.'); await p.locator('aside [data-notas] button:has-text("Guardar nota")').click(); await p.waitForTimeout(400);
+  debe((await txt(p, 'aside [data-notas]')).includes('Propuesta: Chenin y Rosado por copa.') && (await p.locator('aside [data-notas] textarea').inputValue()) === '', 'computer: a note on a task is saved and shown');
   debe((await txt(p, 'tr[data-k="3"]')).includes('Alta'), 'computer: the priority shows in the row'); debe((await txt(p, 'main button:has-text("Alta")')).includes('1'), 'computer: and in the count of its filter');
   await p.close(); }
 { const p = await abre(390);

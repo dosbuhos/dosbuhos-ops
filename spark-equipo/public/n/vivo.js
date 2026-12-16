@@ -60,7 +60,8 @@ export const buzon = (D) => (D.preguntas || []).filter((p) => !p.respondida && (
 // est: { filtro: 'Por hacer' | 'Alta' | 'Vencidas' | 'Hechas', todas: show every task of "Después" }
 export function tareasTel(D, est = {}) {
   const hoy = D.hoy, yo = D.yo, filtro = est.filtro || 'Por hacer', mes = hoy.slice(0, 7);
-  const T = (D.tareas || []).filter((t) => yo.admin || t.persona === yo.persona);
+  // Tareas is what Dirección asks; the CRM's follow-ups live with their accounts (Cuentas) and folded on Inicio
+  const T = (D.tareas || []).filter((t) => (yo.admin || t.persona === yo.persona) && t.tipo !== 'seguimiento');
   const orden = (a, b) => (a.vence < b.vence ? -1 : a.vence > b.vence ? 1 : a.id - b.id);
   const ab = T.filter((t) => t.estado !== 'hecha').sort(orden), alta = ab.filter((t) => t.prioridad === 'Alta'), venc = ab.filter((t) => t.vence < hoy);
   const hechas = T.filter((t) => t.estado === 'hecha' && (t.hecha_fecha || '').slice(0, 7) === mes).sort((a, b) => (a.hecha_fecha < b.hecha_fecha ? 1 : a.hecha_fecha > b.hecha_fecha ? -1 : b.id - a.id));
@@ -95,7 +96,8 @@ export const parrafos = (s) => esc(String(s || '').trim()).replace(/\n+/g, '<br>
 // est: { persona: '' | name, estado: 'Por hacer' | 'Alta' | 'Vencidas' | 'Hechas', campana: '' | name, elegida: id | null | undefined (the first row) }
 export function tareasComp(D, est = {}) {
   const hoy = D.hoy, yo = D.yo, mes = hoy.slice(0, 7), estado = est.estado || 'Por hacer', en7 = masDias(hoy, 7), hace7 = masDias(hoy, -7);
-  const T = (D.tareas || []).filter((t) => yo.admin || t.persona === yo.persona);
+  // what Dirección asks; a follow-up of the CRM only when it is the one opened (from Inicio's folded list)
+  const T = (D.tareas || []).filter((t) => (yo.admin || t.persona === yo.persona) && (t.tipo !== 'seguimiento' || t.id === est.elegida));
   const orden = (a, b) => (a.vence < b.vence ? -1 : a.vence > b.vence ? 1 : a.id - b.id);
   const abiertas = (L) => L.filter((t) => t.estado !== 'hecha').sort(orden);
   const hechasDe = (L, m) => L.filter((t) => t.estado === 'hecha' && (t.hecha_fecha || '').slice(0, 7) === m).sort((a, b) => (a.hecha_fecha < b.hecha_fecha ? 1 : a.hecha_fecha > b.hecha_fecha ? -1 : b.id - a.id));
@@ -123,7 +125,7 @@ export function tareasComp(D, est = {}) {
     ficha = { antes: esc([t.persona, t.lote, t.tipo === 'seguimiento' ? 'seguimiento del CRM' : `la pidió ${pidio(t.creada_por)}${t.creada ? ` el ${+t.creada.slice(8, 10)} ${MES[+t.creada.slice(5, 7) - 1].slice(0, 3)}` : ''}`].filter(Boolean).join(' · ')), titulo: esc(t.titulo), detalle: parrafos(t.detalle),
       aviso: hecha ? [t.hecha_fecha <= t.vence ? 'g' : 'a', t.hecha_fecha <= t.vence ? 'Hecha a tiempo' : 'Hecha tarde', `El ${diaLargo(t.hecha_fecha)}`, t.nota ? `Qué resultó: ${esc(t.nota)}` : '']
         : d < 0 ? ['r', 'Vencida', `Era para el ${diaLargo(t.vence)}`, ultimo] : d === 0 ? ['a', 'Vence hoy', `${diaLargo(t.vence)[0].toUpperCase()}${diaLargo(t.vence).slice(1)}`, ultimo] : ['n', 'Por hacer', `Para el ${diaLargo(t.vence)}${t.vence.slice(0, 7) !== mes ? ` de ${MES[+t.vence.slice(5, 7) - 1]}` : ''}`, ultimo],
-      prioridad: t.prioridad || 'Normal', principal: hecha ? 'Reabrir' : 'Marcar hecha', notas: [], admin: !!yo.admin, cuenta: !!t.cuenta && !hecha,
+      prioridad: t.prioridad || 'Normal', principal: hecha ? 'Reabrir' : 'Marcar hecha', notas: [], hilo: hiloTarea(D, t, est), admin: !!yo.admin, cuenta: !!t.cuenta && !hecha,
       cierre: est.cierre && !hecha ? { nota: esc(est.nota || ''), error: esc(est.error || '') } : null };
   }
   return { buzon: buzon(D), quien: quien(yo).etiqueta, banda,
@@ -143,5 +145,29 @@ export function tareaTel(D, id, est = {}) {
   return { antes: esc([yo.admin ? `Tarea de ${t.persona}` : t.tipo === 'seguimiento' ? 'Seguimiento del CRM' : `Tarea de ${pidio(t.creada_por)}`, t.lote].filter(Boolean).join(' · ')), titulo: esc(t.titulo), detalle: parrafos(t.detalle),
     cuando: [larga(t.vence), ...(hecha ? [`Hecha el ${diaLargo(t.hecha_fecha)}`, t.hecha_fecha <= t.vence ? 'g' : 'a'] : d < 0 ? [`Vencida hace ${plural(-d, 'día', 'días')}`, 'r'] : d === 0 ? ['Hoy', 'a'] : [`En ${plural(d, 'día', 'días')}`, d <= 3 ? 'a' : ''])],
     cuenta: esc(t.cuenta || ''), cuenta_corta: esc(corta(t.cuenta, 24)), pidio: t.tipo === 'seguimiento' ? 'Spark, de lo que dice el CRM' : `${pidio(t.creada_por)}${t.creada ? `, el ${+t.creada.slice(8, 10)} ${MES[+t.creada.slice(5, 7) - 1].slice(0, 3)}` : ''}`,
-    prioridad: t.prioridad || 'Normal', admin: !!yo.admin, hecha, nota: hecha ? parrafos(t.nota) : esc(est.nota || ''), error: esc(est.error || '') };
+    prioridad: t.prioridad || 'Normal', admin: !!yo.admin, hecha, nota: hecha ? parrafos(t.nota) : esc(est.nota || ''), error: esc(est.error || ''), hilo: hiloTarea(D, t, est, true) };
+}
+
+// ---------------- Notes on a task or an account (migration 0029; kit: fl.notas_bloque) ----------------
+// When a note was written, said the San Miguel way: "Hoy, 11:40", "Ayer, 18:05", "12 dic, 09:30".
+const cuandoNota = (iso, hoy) => { const m = momento(iso), d = dias(m.dia, hoy); return `${d === 0 ? 'Hoy' : d === 1 ? 'Ayer' : `${+m.dia.slice(8, 10)} ${MES[+m.dia.slice(5, 7) - 1].slice(0, 3)}`}, ${m.hora}`; };
+const filaNota = (n, hoy) => ({ quien: esc(n.persona || 'Spark'), cuando: cuandoNota(n.cuando, hoy), texto: esc(n.texto).replace(/\n/g, '<br>') });
+/** The notes of a task, newest first, with the draft being written (est.borrador, kept by the shell). */
+export function hiloTarea(D, t, est = {}, tel = false) {
+  const k = String(t.id), N = (D.notas_tarea || []).filter((n) => n.tarea === t.id).sort((a, b) => (a.cuando < b.cuando ? 1 : -1));
+  return { ruta: 'notas/tarea', k, titulo: 'Notas', filas: N.map((n) => filaNota(n, D.hoy)), valor: esc(((est.borrador || {})[`notas/tarea|${k}`]) || ''),
+    placeholder: D.yo.admin && t.persona !== D.yo.persona ? `Escribe una nota para ${t.persona}` : 'Escribe una nota o pega tu respuesta', boton: 'Guardar nota', error: esc((est.errNota || {})[`notas/tarea|${k}`] || ''),
+    vacio: '', tel };
+}
+// an account's key, as the worker writes it (calc.js norm)
+const normN = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+/** The notes of an account, newest first. A note is not a CRM contact. */
+export function hiloCuenta(D, cuenta, est = {}, tel = false) {
+  const c = normN(cuenta), N = (D.notas_cuenta || []).filter((n) => n.clave === c).sort((a, b) => (a.cuando < b.cuando ? 1 : -1)).slice(0, 12);
+  // the CRM's follow-ups of this account (tasks of type seguimiento whose account is this one, loosely: one name within the other)
+  const segs = (D.tareas || []).filter((t) => t.tipo === 'seguimiento' && t.estado !== 'hecha' && t.cuenta && (D.yo.admin || t.persona === D.yo.persona)
+    && (normN(t.cuenta).includes(c) || c.includes(normN(t.cuenta)))).sort((a, b) => (a.vence < b.vence ? -1 : 1))
+    .map((t) => ({ k: String(t.id), titulo: esc(t.titulo), sub: esc([t.persona, fechaCorta(t.vence, D.hoy), t.lote].filter(Boolean).join(' · ')) }));
+  return { segs, ruta: 'notas/cuenta', k: esc(cuenta), titulo: 'Notas de la cuenta', filas: N.map((n) => filaNota(n, D.hoy)), valor: esc(((est.borrador || {})[`notas/cuenta|${cuenta}`]) || ''),
+    placeholder: 'Una nota de la cuenta (no cuenta como contacto)', boton: 'Guardar nota', error: esc((est.errNota || {})[`notas/cuenta|${cuenta}`] || ''), vacio: '', tel };
 }

@@ -5,7 +5,7 @@ import * as fd from './fd.js';
 import * as ff from './ff.js';
 import { band, card, lnk, nm, pbar, split, table, tr, urg_block, urg_item } from './desk.js';
 import { acts, filt, hint, kvd, mut, num, nw, people, pg, sbtn, segl } from './fd.js';
-import { AMBL, CHEV, FIELD, GRNL, REDL, d_stat, p_band, p_bars, p_block, p_check, p_chips, p_count, p_foot, p_h2, p_hint, p_kv, p_link, p_row, p_sec, p_seg, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
+import { AMBL, CHEV, FIELD, GRNL, REDL, d_stat, notas_bloque, p_band, p_bars, p_block, p_check, p_chips, p_count, p_foot, p_h2, p_hint, p_kv, p_link, p_row, p_sec, p_seg, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
 import { CT, camp, meta } from './fp.js';
 import { card_vacia } from './fs.js';
 import { ACC, ACCT, AMB, AMBT, CARD, GRN, GRNT, GROUND, INK, MUTED, RED, REDT, RULE, SERIF, btn, chip, h2, ic, icon_btn, status_tabs } from './lib.js';
@@ -93,6 +93,9 @@ export function tareas_comp(d = TAREAS_COMP) {
     principal = (F['principal'] === 'Reabrir') ? btn(F['principal'], null, 'sec', true) : btn(F['principal'], 'check', 'pri', true);
     partes.push(`<div style="display: flex; flex-direction: column; gap: 8px;"><div style="display: flex;">${principal}</div>` + (otros.length ? `\n<div style="display: flex; flex-wrap: wrap; gap: 6px;">${otros.join('')}</div>` : '') + '</div>');
   }
+  if (py.t((F['hilo'] ?? null))) {
+    partes.push(notas_bloque(F['hilo']));
+  }
   if (F['notas'].length) {
     partes.push(`<div style="border-top: 1px solid ${RULE}; padding-top: 12px;"><p style="font-size: 13px; color: ${MUTED}; font-weight: 650;">Notas</p>\n` + F['notas'].map(([a, t]) => `<p style="font-size: 14.5px; margin-top: 4px;"><b>${a}</b> ${t}</p>`).join('\n') + '</div>');
   }
@@ -134,6 +137,9 @@ export function tarea_tel(d = TAREA_TEL) {
   const otros = [...((d['cuenta'] && !d['hecha']) ? [`<div style="display: flex;">${btn('Registrar contacto con ' + d['cuenta_corta'], 'plus', 'sec', true)}</div>`] : []), ...((d['admin'] && !d['hecha']) ? [`<div style="display: flex;">${btn('Cambiar fecha', 'cal', 'sec', true)}</div>`] : [])];
   if (otros.length) {
     L.push(`<div style="display: flex; flex-direction: column; gap: 8px;">${otros.join('')}</div>`);
+  }
+  if (py.t((d['hilo'] ?? null))) {
+    L.push(notas_bloque(d['hilo']));
   }
   L.push('</div>');
   const principal = d['hecha'] ? btn('Reabrir', null, 'sec', true, 52) : btn('Marcar hecha', 'check', 'pri', true, 52);
@@ -430,7 +436,7 @@ export function ficha_tel(d = FICHA_TEL) {
   if (py.t(G) && !G['fijo']) {
     return [d['titulo'], p_sheet(d['nombre'], head + tags + acts + nxt + hist + toast)];
   }
-  return [d['titulo'], p_sheet(d['nombre'], head + tags + acts + nxt + promo + nums + hist + compra + datos + share + toast)];
+  return [d['titulo'], p_sheet(d['nombre'], head + tags + acts + (py.t((d['hilo'] ?? null)) ? notas_bloque(d['hilo']) : '') + nxt + promo + nums + hist + compra + datos + share + toast)];
 }
 
 export function _s(cuenta, persona, etapa, ultimo, sigue, pedido, estado, sel = false, k = '') {
@@ -459,6 +465,9 @@ export function ficha_comp(F) {
     if (F['acciones'].length) {
       P.push('<div style="display: flex; gap: 8px;">' + F['acciones'].map(([t, i]) => btn(t, i, 'sec', true)).join('') + '</div>');
     }
+  }
+  if ((F['hilo'] ?? null)) {
+    P.push(notas_bloque(F['hilo']));
   }
   const S = F['sigue'];
   if (py.t(S)) {

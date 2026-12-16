@@ -350,3 +350,38 @@ def p_seg(items, active):
     return ('<div role="group" aria-label="Vista" style="display: flex; padding: 3px; border-radius: 12px; border: 1px solid #b9b2a4; margin-top: 4px;">'
             + ''.join(f'<button type="button" {"aria-pressed=\"true\" " if t == active else ""}style="flex: 1 1 0; min-height: 44px; border: 0; border-radius: 9px; '
                       f'background: {INK if t == active else "transparent"}; color: {"#f6f4ee" if t == active else INK}; font-weight: 650; font-size: 15px;">{t}</button>' for t in items) + '</div>')
+
+
+# ---------------- Notes on a task or an account: what was said lives in Spark, not in WhatsApp ----------------
+NOTAS = {'ruta': 'notas/tarea', 'k': '3', 'titulo': 'Notas', 'filas': [
+             {'quien': 'José Luis', 'cuando': 'Hoy, 11:40', 'texto': 'Propuesta para Nube Baja: Chenin, Rosado, Tempranillo Crianza y Aglianico.<br>Por copa a $190 los dos primeros.'},
+             {'quien': 'Eric', 'cuando': 'Ayer, 18:05', 'texto': 'Que Diane la revise antes de mandarla.'}],
+         'valor': '', 'placeholder': 'Escribe una nota o pega la respuesta', 'boton': 'Guardar nota', 'error': '', 'vacio': '', 'tel': True}
+
+
+def notas_bloque(N=NOTAS):
+    # N: ruta (where it saves: notas/tarea or notas/cuenta), k (the task's number or the account's name), titulo, filas
+    # [quien, cuando, texto (escaped, line breaks as <br>)], newest first; valor (the draft), placeholder, boton, error,
+    # vacio (said when there are none, '' for nothing), tel. The shell saves it (app.js: data-notas). Live only.
+    F = N['filas']
+    # live: the account's follow-ups from the CRM, each closed with what is written in the note (data-seg-hecho)
+    S = N.get('segs') or []
+    segs = ''
+    if len(S) > 0:
+        segs = (f'<div style="border: 1px solid {AMBL}; background: {AMBT}; border-radius: 10px; padding: 8px 12px; margin-bottom: 12px;"><p style="font-size: 13px; font-weight: 700; color: {AMB};">Seguimiento del CRM</p>'
+                + ''.join(f'<div style="display: flex; gap: 10px; align-items: center; padding: 8px 0;{" border-top: 1px solid " + AMBL + ";" if i > 0 else ""}"><span style="flex: 1; min-width: 0;">'
+                          f'<span style="display: block; font-weight: 650; line-height: 1.3;">{x["titulo"]}</span><span style="display: block; font-size: 13px; color: {MUTED};">{x["sub"]}</span></span>'
+                          f'<button type="button" data-seg-hecho="{x["k"]}" style="min-height: 40px; padding: 0 12px; border: 1px solid {FIELD}; border-radius: 10px; background: {GROUND}; color: {INK}; font-weight: 650;">Hecho</button></div>'
+                          for i, x in enumerate(S))
+                + f'<p style="font-size: 12.5px; color: {MUTED}; margin-top: 2px;">Escribe abajo qué pasó y toca Hecho: queda como su respuesta.</p></div>')
+    lista = ''.join(f'<li style="padding: 10px 0; border-top: 1px solid {RULE};"><p style="font-size: 13px; color: {MUTED}; font-weight: 650;">{x["quien"]} · {x["cuando"]}</p>'
+                    f'<p style="font-size: 14.5px; margin-top: 2px; overflow-wrap: anywhere;">{x["texto"]}</p></li>' for x in F)
+    return (f'<section data-notas="{N["ruta"]}" data-nk="{N["k"]}" style="{"padding: 14px 16px 0;" if N["tel"] else ""}">'
+            + segs
+            + f'<div style="display: flex; justify-content: space-between; align-items: baseline;"><p style="font-size: 14px; font-weight: 700;">{N["titulo"]}</p>'
+            + (f'<span class="num" style="font-size: 13.5px; color: {MUTED};">{len(F)}</span>' if F else '') + '</div>'
+            f'<textarea data-nota rows="3" placeholder="{N["placeholder"]}" style="width: 100%; margin-top: 8px; border: 1px solid {FIELD}; border-radius: 10px; background: {GROUND}; padding: 10px 12px; font: inherit; color: {INK}; resize: vertical;">{N["valor"]}</textarea>'
+            + (f'<p role="alert" style="font-size: 13px; color: {RED}; margin-top: 6px;">{N["error"]}</p>' if N['error'] else '')
+            + f'<div style="display: flex; margin-top: 8px;">{btn(N["boton"], "check", "sec", True, 44)}</div>'
+            + (f'<ul style="list-style: none; padding: 0; margin: 10px 0 0;">{lista}</ul>' if F else (f'<p style="font-size: 14px; color: {MUTED}; margin-top: 8px;">{N["vacio"]}</p>' if N['vacio'] else ''))
+            + '</section>')

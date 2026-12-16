@@ -4,7 +4,7 @@ import * as py from './py.js';
 import * as fv from './fv.js';
 import { card, lnk, table, tr } from './desk.js';
 import { hint, mut, nw, sbtn, sec_h } from './fd.js';
-import { AMBL, FIELD, GRNL, REDL, p_band, p_count, p_foot, p_kv, p_link, p_row, p_sec, p_sheet, p_stat, p_stats, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
+import { AMBL, FIELD, GRNL, REDL, notas_bloque, p_band, p_count, p_foot, p_kv, p_link, p_row, p_sec, p_sheet, p_stat, p_stats, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
 import { d_controles, d_drop, opcion, p_grupo, p_orden, quien_pidio, tipo_btns } from './fn.js';
 import { _fila, _salud_tel, _urgente_tel, _vacio, ir } from './fv.js';
 import { ACC, AMB, AMBT, CARD, GRN, GRNT, GROUND, INK, MUTED, RED, REDT, RULE, btn, chip, h2, ic } from './lib.js';
@@ -103,6 +103,9 @@ export function pedido_hoja(d) {
     + `<div style="display: flex; gap: 8px;">${btn('Pedir otra fecha', 'cal', 'sec', true)}${btn('Preguntar a ' + d['de'], 'mail', 'sec', true)}`
     + `</div><p style="font-size: 13.5px; color: ${MUTED};">"Pedir otra fecha" le llega a ${d['de']}`
     + ` con tu motivo; la fecha cambia cuando la acepta.</p></div>`);
+  }
+  if (py.t((d['hilo'] ?? null))) {
+    L.push(notas_bloque({ ...d['hilo'], tel: false }));
   }
   const inner = sheet_head(d['kicker'], d['titulo']) + `<div style="padding: 10px 16px 18px; display: flex; flex-direction: column; gap: 14px;">${L.join('')}</div>`;
   return [d['titulo'], p_sheet('Tarea de ' + d['de'], inner, 56)];

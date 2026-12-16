@@ -56,6 +56,12 @@ def cobro_ficha_comp(F):
     P.append(f'<div>{h2("Gestiones")}' + (''.join(f'<p style="font-size: 14.5px; margin-top: {4 if i == 0 else 10}px;"><b>{b}</b> {t}</p>' for i, (b, t) in enumerate(G)) if G
                                            else f'<p style="font-size: 14.5px; color: {MUTED}; margin-top: 4px;">Sin gestiones registradas.</p>') + '</div>')
     if F['enlaces']: P.append('<div style="display: flex; flex-wrap: wrap; gap: 4px 18px;">' + ''.join(lnk(t) for t in F['enlaces']) + '</div>')
+    if F.get('hilo'):      # live: notes on the account (fl.notas_bloque), under its actions
+        Q = [P[0], P[1], notas_bloque(F['hilo'])]
+        for i, x in enumerate(P):
+            if i >= 2:
+                Q.append(x)
+        P = Q
     return card('\n'.join(P))
 
 
@@ -140,6 +146,7 @@ def cobro_ficha_tel(d=COBRO_FICHA_TEL):
     inner = (sheet_head(d['antes'], d['nombre'], d['sub'])
              + (f'<div style="padding: 10px 16px 0; display: flex; gap: 6px; flex-wrap: wrap;">{"".join(chip(t, k) for t, k in d["etiquetas"])}</div>' if d['etiquetas'] else '')
              + f'<div style="padding: 14px 16px 0;">{two}</div>'
+             + (notas_bloque(d['hilo']) if d.get('hilo') else '')
              + f'<div style="padding: 10px 16px 0;">{"".join(p_kv(k, v, s, i < len(N) - 1, RED if c == "r" else MUTED) for i, (k, v, s, c) in enumerate(N))}</div>'
              + p_sec('Facturas', p_count(str(len(Fa))), ''.join(p_kv(k, v, s, i < len(Fa) - 1, RED if c == 'r' else MUTED) for i, (k, v, s, c) in enumerate(Fa)), 14)
              + p_sec('Gestiones', p_count(str(len(G))),
@@ -351,6 +358,12 @@ def directorio_ficha_comp(F):
                  f'<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">{btn(E["enviar"], "wa")}{sbtn(E["cambiar"]) if E["cambiar"] else ""}</div>\n'
                  f'<p style="font-size: 13px; color: {MUTED};">{E["nota"]}</p></div>')
     if F['enlaces']: P.append('<div style="display: flex; flex-wrap: wrap; gap: 4px 18px;">' + ''.join(lnk(t) for t in F['enlaces']) + '</div>')
+    if F.get('hilo'):      # live: notes on the account (fl.notas_bloque), under its actions
+        Q = [P[0], P[1], notas_bloque(F['hilo'])]
+        for i, x in enumerate(P):
+            if i >= 2:
+                Q.append(x)
+        P = Q
     return card('\n'.join(P))
 
 

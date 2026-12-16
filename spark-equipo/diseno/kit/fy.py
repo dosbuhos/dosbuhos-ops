@@ -195,6 +195,12 @@ def prospecto_ficha_comp(F):
             + (''.join(f'<p style="font-size: 14.5px; margin-top: {4 if i == 0 else 6}px;"><b>{b_}</b> {t}</p>' for i, (b_, t) in enumerate(H)) if H else f'<p style="font-size: 14.5px; margin-top: 4px; color: {MUTED};">{F["sinHistoria"]}</p>') + '</div>') if H or F['sinHistoria'] else ''
     enl = ('<div style="display: flex; gap: 4px 16px; flex-wrap: wrap;">' + ''.join(ir(lnk(t), a) for t, a in F['enlaces']) + '</div>') if F['enlaces'] else ''
     if hist or enl: P.append(hist + enl)
+    if F.get('hilo'):      # live: notes on the account (fl.notas_bloque), under its actions
+        Q = [P[0], P[1], notas_bloque(F['hilo'])]
+        for i, x in enumerate(P):
+            if i >= 2:
+                Q.append(x)
+        P = Q
     return card('\n'.join(P))
 
 
@@ -366,6 +372,7 @@ def prospecto_ficha_tel(d=PROSPECTO_FICHA_TEL):
                 f'<p style="font-size: 13px; color: {MUTED};">{V[1]}</p></div>{btn(V[2], None, "sec") if V[2] else ""}</div>' if V else '')
              + (f'<div style="padding: 8px 16px 0;">{"".join(p_kv(k, v, line=i < len(DT) - 1) if i == len(DT) - 1 else p_kv(k, v) for i, (k, v) in enumerate(DT))}</div>' if DT else '')
              + (f'<div style="padding: 12px 16px 0;">{lab("Estado")}{seg_btns(d["estados"], d["estado"])}</div>' if d['estados'] else '')
+             + (notas_bloque(d['hilo']) if d.get('hilo') else '')
              + ((f'<div style="padding: 16px 16px 0;"><p style="font-size: 13px; color: {MUTED}; font-weight: 650;">Qué pasó</p>'
                  + (''.join(f'<p style="font-size: 14.5px; margin-top: {4 if i == 0 else 6}px;"><b>{b_}</b> {t}</p>' for i, (b_, t) in enumerate(H)) if H else f'<p style="font-size: 14.5px; margin-top: 4px; color: {MUTED};">{d["sinHistoria"]}</p>') + '</div>') if H or d['sinHistoria'] else '')
              + (f'<div style="margin-top: auto; padding: 10px 16px 18px; display: flex; gap: 4px 18px; flex-wrap: wrap;">{"".join(ir(p_link(t), a) for t, a in d["enlaces"])}</div>' if d['enlaces'] else ''))

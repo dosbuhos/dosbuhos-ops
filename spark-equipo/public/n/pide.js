@@ -1,7 +1,7 @@
 // Lo que pide Dirección on real data: what Eric or Carlos asked of each person (tasks created by someone else), in the shape
 // the kit's screens take (kit/fg.js). Pure: the model and what is chosen in, the screen's data out. Text a person typed is
 // escaped here.
-import { esc, dias, plural, corta, DIA, MES, utc, fechaCorta, pidio, diaLargo, parrafos, momento } from './vivo.js';
+import { esc, dias, plural, corta, DIA, MES, utc, fechaCorta, pidio, diaLargo, parrafos, momento, hiloTarea } from './vivo.js';
 import { GENTE } from './num.js';
 import { lunesDe, sumaDias } from '../regla.js';
 
@@ -97,7 +97,7 @@ export function pedidoHoja(D, id, est = {}) {
   const cuando = hecha ? [`Hecha el ${diaLargo(t.hecha_fecha)}`, `Era para el ${larga}`, t.hecha_fecha <= t.vence ? 'g' : 'a']
     : d < 0 ? [`Vencida hace ${plural(-d, 'día', 'días')}`, `Era para el ${larga}`, 'r'] : d === 0 ? ['Vence hoy', `Hoy, ${larga}`, 'a'] : [`En ${plural(d, 'día', 'días')}`, `Para el ${larga}`, d <= 2 ? 'a' : 'n'];
   const mismas = (D.tareas || []).filter((x) => t.lote && x.lote === t.lote), m = t.vista ? momento(t.vista) : null;
-  return { kicker: `Te la pidió ${de}${t.creada ? ` · el ${+t.creada.slice(8, 10)} de ${MES[+t.creada.slice(5, 7) - 1]}` : ''}`, titulo: esc(t.titulo), de, cuando, detalle: parrafos(t.detalle),
+  return { hilo: hiloTarea(D, t, est), kicker: `Te la pidió ${de}${t.creada ? ` · el ${+t.creada.slice(8, 10)} de ${MES[+t.creada.slice(5, 7) - 1]}` : ''}`, titulo: esc(t.titulo), de, cuando, detalle: parrafos(t.detalle),
     ini: t.lote ? { nombre: esc(t.lote), texto: `Va en ${mismas.filter((x) => x.estado === 'hecha').length} de ${plural(mismas.length, 'tarea', 'tareas')}.` } : null,
     prio: t.prioridad || 'Normal', cuenta: esc(t.cuenta || 'Ninguna en particular'),
     ve: [`${de} la ve`, m ? `Abierta ${dias(m.dia, hoy) === 0 ? 'hoy' : dias(m.dia, hoy) === 1 ? 'ayer' : `el ${mes3(m.dia)}`}, ${m.hora}` : 'Todavía no la abres'],
@@ -123,7 +123,7 @@ export function pedidosComp(D, est = {}, persona = '') {
   const hoy = D.hoy, dir = !!D.yo.admin && !(persona && persona === D.yo.persona && !D.yo.dueno), e = eleccion(est);
   const quien = dir ? persona : D.yo.persona, T = pedidosDe(D, quien), A = T.filter((t) => t.estado !== 'hecha'), H = T.filter((t) => t.estado === 'hecha');
   const L = e.mostrar === 'Hechas' ? hechas(H) : ordena(A.filter((t) => !e.ini || t.lote === e.ini), e.orden, hoy), N = 8;
-  const filas = L.slice(0, N).map((t) => { const [due, tono] = vence(t, hoy); return { k: String(t.id), due, tono, titulo: esc(t.titulo), ini: esc(t.lote || ''), para: esc(t.persona), de: deQuien(t), vio: vio(t, hoy), prio: t.prioridad || 'Normal' }; });
+  const filas = L.slice(0, N).map((t) => { const [due, tono] = vence(t, hoy); return { k: String(t.id), due, tono, titulo: esc(t.titulo), ini: t.estado === 'hecha' && t.nota ? `Respondió: ${esc(corta(t.nota, 160))}` : esc(t.lote || ''), para: esc(t.persona), de: deQuien(t), vio: vio(t, hoy), prio: t.prioridad || 'Normal' }; });
   const por = GENTE.map((p) => [p, A.filter((t) => t.persona === p).length]).filter(([, n]) => n);
   return { titulo: dir ? 'Lo que pediste' : 'Lo que te pide Dirección', cuenta: String(e.mostrar === 'Hechas' ? H.length : A.length), dir, pedir: dir,
     controles: [['Ordenar', e.orden], ['Iniciativa', e.ini ? esc(e.ini) : 'Todas'], ['Mostrar', e.mostrar]],
@@ -183,7 +183,7 @@ export function segBloque(D, est = {}, persona = D.yo.persona, tel = false) {
   if (!A.length) return null;
   const venc = A.filter((t) => t.vence < hoy).length, N = tel ? 8 : 10, equipo = !persona;
   return { tel, abierto: !!est.segAbierto, titulo: 'Seguimientos del CRM', cuenta: String(A.length), tono: venc ? 'r' : 'n',
-    nota: `${venc ? `${plural(venc, 'vencido', 'vencidos')}. ` : ''}Cuentas que Spark sacó del CRM: reconectar, el 8%, cobranza y seguimientos atrasados. No son pedidos de Dirección.`,
+    nota: `${venc ? `${plural(venc, 'vencido', 'vencidos')}. ` : ''}Spark los sacó del CRM: reconectar, el 8%, cobranza y seguimientos atrasados. No son pedidos de Dirección; cada uno está también en la ficha de su cuenta.`,
     filas: A.slice(0, N).map((t) => { const [due, tono] = vence(t, hoy); return { k: String(t.id), titulo: esc(t.titulo), sub: esc([t.cuenta, equipo ? t.persona : '', t.lote].filter(Boolean).join(' · ')), due, tono }; }),
-    ver: A.length > N ? `Ver los ${A.length} en Tareas` : 'Ver en Tareas', ir: '#/tareas' };
+    ver: 'Verlos con sus cuentas', ir: '#/cuentas/seguimiento' };
 }

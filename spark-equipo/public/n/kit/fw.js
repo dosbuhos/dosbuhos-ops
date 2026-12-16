@@ -3,7 +3,7 @@
 import * as py from './py.js';
 import { band, card, lnk, nm, split, table, tr, urg_block, urg_item } from './desk.js';
 import { acts, filt, hint, kvd, mut, num, nw, people, pg, sbtn, sec_h, t_item, tint_block } from './fd.js';
-import { BR, FIELD, GRNL, REDL, d_stat, d_stat_chart, mes_bars, p_band, p_bars, p_block, p_chips, p_count, p_foot, p_hero, p_hint, p_kv, p_link, p_row, p_sec, p_sheet, p_stat, p_stat_x, p_stats, p_tabs, p_top, sbar, sheet_head } from './fl.js';
+import { BR, FIELD, GRNL, REDL, d_stat, d_stat_chart, mes_bars, notas_bloque, p_band, p_bars, p_block, p_chips, p_count, p_foot, p_hero, p_hint, p_kv, p_link, p_row, p_sec, p_sheet, p_stat, p_stat_x, p_stats, p_tabs, p_top, sbar, sheet_head } from './fl.js';
 import { CT, meta } from './fp.js';
 import { card_vacia } from './fs.js';
 import { TONO, _vacio, ir } from './fv.js';
@@ -19,7 +19,8 @@ export function _c(cliente, persona, facturas, saldo, vieja, gestion, pronostico
 export const COBRANZA_COMP = { titulo: 'Cobranza, final', panel: '', buzon: 4, quien: 'Eric · Dirección', banda: [['Por cobrar', '$320,920', '32 facturas de 18 clientes. Hace un mes: $371,800.', null], ['Vencido de más de 90 días', '$186,000', '58% del saldo. Hace un mes: 65%.', 'r'], ['Se espera cobrar en diciembre', '$141,700', 'Según lo que prometió cada cliente. Gestiones del mes: 14.', null]], edades: [['Hasta 30 días', 33, '$61,400', false], ['31 a 60', 26, '$48,700', false], ['61 a 90', 13, '$24,820', false], ['Más de 90', 100, '$186,000', true]], urgente: ['Sin gestión en 30 días', [['Distribuidora Altiplano · Carlos', '$78,300 en 3 facturas. La más vieja, de 142 días. Envíos pausados.', '31 días', 'Abrir', ''], ['Bar Mezquite · José Luis', '$21,500 en 1 factura de 97 días.', '44 días', 'Abrir', '']], 2, ''], personas: GENTE4, persona: 'Equipo', filtros: [['Más de 90 días', 6, 'r'], ['61 a 90', 3, 'a'], ['31 a 60', 4, 'n'], ['Todas', 18, 'n']], filtro: 'Más de 90 días', nota: 'La factura más vieja primero.', vacio: '', mes: 'dic', filas: [_c('Distribuidora Altiplano', 'Carlos', '3', '$78,300', ['142 días', 'r'], 'Hace 31 días. "Pago parcial en enero."', '$25,000', true), _c('Vinos del Puerto', 'Carlos', '2', '$34,900', ['118 días', 'r'], 'Hace 6 días. Plan de pagos.', '$12,000'), _c('Terraza Olivo', 'Carlos', '1', '$22,700', ['104 días', 'r'], 'Hace 9 días. Promete el 20.', '$22,700'), _c('Bar Mezquite', 'José Luis', '1', '$21,500', ['97 días', 'r'], 'Hace 44 días.', 'Sin promesa'), _c('La Barra de Ana', 'José Luis', '2', '$16,200', ['95 días', 'r'], 'Hace 2 días. Paga el 19.', '$16,200'), _c('Hostal Cuatro Vientos', 'José Luis', '1', '$12,400', ['91 días', 'r'], 'Hace 8 días. Transferencia.', '$12,400')], ficha: { antes: 'Carlos · CDMX · distribuidor', nombre: 'Distribuidora Altiplano', sub: 'Envíos pausados desde el 12 nov', acciones: [['Llamar', 'tel'], ['WhatsApp', 'wa']], numeros: [['Saldo', '$78,300', '', 'r'], ['Promete', '$25,000', 'en enero', ''], ['Compró 2026', '$96,500', '', '']], facturas: [['A-2291 · 27 jul', '$38,100 · 142 días'], ['A-2354 · 23 ago', '$27,600 · 115 días'], ['A-2402 · 12 sep', '$12,600 · 95 días']], gestiones: [['15 nov, llamada (Carlos):', '"Pago parcial en enero, piden quitar recargos."']], enlaces: [] } };
 
 export function cobro_ficha_comp(F) {
-  const P = [head_card(F['antes'], F['nombre'], F['sub'])];
+  let P, Q, i, x;
+  P = [head_card(F['antes'], F['nombre'], F['sub'])];
   P.push(F['acciones'].length ? acts(F['acciones'].map(([t, i]) => [t, i]), ['Registrar gestión', 'plus']) : `<div style="display: flex;">${py.str(btn('Registrar gestión', 'plus', 'pri', true))}</div>`);
   P.push(`<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; border-top: 1px solid ${RULE}; border-bottom: 1px solid `
     + `${RULE}; padding: 12px 0;">\n` + F['numeros'].map(([k, v, t, c]) => `<div><p style="font-size: 12.5px; color: ${MUTED}; font-weight: 600;">${k}</p><p class="num" style="font-size: 19px; font-weight: 700;`
@@ -30,6 +31,15 @@ export function cobro_ficha_comp(F) {
   P.push(`<div>${h2('Gestiones')}` + (G.length ? G.map(([b, t], i) => `<p style="font-size: 14.5px; margin-top: ${(i === 0) ? 4 : 10}px;"><b>${b}</b> ${t}</p>`).join('') : `<p style="font-size: 14.5px; color: ${py.str(MUTED)}; margin-top: 4px;">Sin gestiones registradas.</p>`) + '</div>');
   if (F['enlaces'].length) {
     P.push('<div style="display: flex; flex-wrap: wrap; gap: 4px 18px;">' + py.iter(F['enlaces']).map((t) => lnk(t)).join('') + '</div>');
+  }
+  if ((F['hilo'] ?? null)) {
+    Q = [P[0], P[1], notas_bloque(F['hilo'])];
+    for ([i, x] of py.enumerate(py.iter(P))) {
+      if (i >= 2) {
+        Q.push(x);
+      }
+    }
+    P = Q;
   }
   return card(P.join('\n'));
 }
@@ -80,7 +90,7 @@ export function cobro_ficha_tel(d = COBRO_FICHA_TEL) {
   const N = d['numeros'];
   const Fa = d['facturas'];
   const G = d['gestiones'];
-  const inner = sheet_head(d['antes'], d['nombre'], d['sub']) + (d['etiquetas'].length ? `<div style="padding: 10px 16px 0; display: flex; gap: 6px; flex-wrap: wrap;">${d['etiquetas'].map(([t, k]) => chip(t, k)).join('')}</div>` : '') + `<div style="padding: 14px 16px 0;">${two}</div>` + `<div style="padding: 10px 16px 0;">${N.map(([k, v, s, c], i) => p_kv(k, v, s, i < N.length - 1, (c === 'r') ? RED : MUTED)).join('')}</div>` + p_sec('Facturas', p_count(String(Fa.length)), Fa.map(([k, v, s, c], i) => p_kv(k, v, s, i < Fa.length - 1, (c === 'r') ? RED : MUTED)).join(''), 14) + p_sec('Gestiones', p_count(String(G.length)), G.length ? G.map(([b, t], i) => `<p style="font-size: 14.5px; padding: 8px 0;${(i < G.length - 1) ? ' border-bottom: 1px solid ' + RULE + ';' : ''}"><b>${b}</b> ${t}</p>`).join('') : `<p style="font-size: 14.5px; color: ${MUTED}; padding: 8px 0;">Sin gestiones registradas.</p>`, 14) + (d['enlace'] ? `<div style="margin-top: auto; padding: 8px 16px 18px;">${ir(p_link(d['enlace']), d['ir'])}</div>` : '');
+  const inner = sheet_head(d['antes'], d['nombre'], d['sub']) + (d['etiquetas'].length ? `<div style="padding: 10px 16px 0; display: flex; gap: 6px; flex-wrap: wrap;">${d['etiquetas'].map(([t, k]) => chip(t, k)).join('')}</div>` : '') + `<div style="padding: 14px 16px 0;">${two}</div>` + (py.t((d['hilo'] ?? null)) ? notas_bloque(d['hilo']) : '') + `<div style="padding: 10px 16px 0;">${N.map(([k, v, s, c], i) => p_kv(k, v, s, i < N.length - 1, (c === 'r') ? RED : MUTED)).join('')}</div>` + p_sec('Facturas', p_count(String(Fa.length)), Fa.map(([k, v, s, c], i) => p_kv(k, v, s, i < Fa.length - 1, (c === 'r') ? RED : MUTED)).join(''), 14) + p_sec('Gestiones', p_count(String(G.length)), G.length ? G.map(([b, t], i) => `<p style="font-size: 14.5px; padding: 8px 0;${(i < G.length - 1) ? ' border-bottom: 1px solid ' + RULE + ';' : ''}"><b>${b}</b> ${t}</p>`).join('') : `<p style="font-size: 14.5px; color: ${MUTED}; padding: 8px 0;">Sin gestiones registradas.</p>`, 14) + (d['enlace'] ? `<div style="margin-top: auto; padding: 8px 16px 18px;">${ir(p_link(d['enlace']), d['ir'])}</div>` : '');
   return [d['titulo'], p_sheet(d['nombre'], inner, d['bajo'])];
 }
 
@@ -171,12 +181,13 @@ export const DIRECTORIO_COMP = { titulo: 'Directorio, final', panel: '', buzon: 
 export const _MISS = `<span style="color: ${AMB}; font-weight: 650;">Falta</span>`;
 
 export function directorio_ficha_comp(F) {
+  let P, Q, i, x;
   function per(n, role, partes) {
     return `<div style="padding: 9px 0; border-bottom: 1px solid ${RULE};"><p style="font-weight: 650;">` + (role ? `${n} <span style="font-weight: 400; color: ${MUTED};">· ${role}</span>` : n) + `</p><p style="font-size: 14px;" class="num">${partes.map(([t, falta]) => falta ? _MISS + ' ' + t : t).join(' · ')}</p></div>`;
   }
   const A = F['acciones'];
   const E = F['encuesta'];
-  const P = [`<div style="display: flex; justify-content: space-between; gap: 8px;"><div><p style="font-size: 13px; color: ${MUTED}; font-weight: 650;">`
+  P = [`<div style="display: flex; justify-content: space-between; gap: 8px;"><div><p style="font-size: 13px; color: ${MUTED}; font-weight: 650;">`
     + `${F['antes']}</p>\n<h2 style="font-family: ${SERIF}; font-weight: 500; font-size: 26px; line-height: 1.1;">${F['nombre']}</h2></div>`
     + `${icon_btn('x', 'Cerrar', undefined, INK)}</div>`];
   if (A.length || py.t(F['editar'])) {
@@ -197,6 +208,15 @@ export function directorio_ficha_comp(F) {
   }
   if (F['enlaces'].length) {
     P.push('<div style="display: flex; flex-wrap: wrap; gap: 4px 18px;">' + py.iter(F['enlaces']).map((t) => lnk(t)).join('') + '</div>');
+  }
+  if ((F['hilo'] ?? null)) {
+    Q = [P[0], P[1], notas_bloque(F['hilo'])];
+    for ([i, x] of py.enumerate(py.iter(P))) {
+      if (i >= 2) {
+        Q.push(x);
+      }
+    }
+    P = Q;
   }
   return card(P.join('\n'));
 }

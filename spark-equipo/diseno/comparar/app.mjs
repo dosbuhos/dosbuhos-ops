@@ -42,6 +42,10 @@ function ensaya(ruta, b) {
     const v = { persona: b.persona, titulo: b.titulo, detalle: b.detalle || '', cuenta: b.cuenta || '', lote: b.lote || '', vence: b.vence };
     if (t) Object.assign(t, v, b.prioridad ? { prioridad: b.prioridad } : {}); else M.tareas.push({ id: sig(M.tareas), estado: 'pendiente', nota: '', hecha_fecha: '', creada_por: yo.nombre, creada: M.hoy, lead: b.lead || '', prioridad: b.prioridad || 'Normal', ...v });
     return ''; }
+  // notes on a task or an account (migration 0029)
+  if (ruta === 'notas/tarea' || ruta === 'notas/cuenta') { if (!String(b.texto || '').trim()) return 'Escribe la nota';
+    const nn = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(), K = ruta === 'notas/tarea' ? 'notas_tarea' : 'notas_cuenta';
+    M[K] = M[K] || []; M[K].push({ id: sig(M[K]), ...(K === 'notas_tarea' ? { tarea: Number(b.id) } : { clave: nn(b.cuenta), cuenta: b.cuenta }), texto: b.texto, persona: yo.persona || 'Eric', cuando: ya }); return ''; }
   if (ruta === 'buzon/visto') { for (const x of [...M.preguntas, ...M.notas]) if (x.para === yo.persona && !x.vista) Object.assign(x, { vista: ya, vista_en: b.tel ? 'teléfono' : 'computadora' }); return ''; }
   if (ruta === 'preguntas/responder') { const p = M.preguntas.find((x) => x.id === Number(b.id)); if (!p) return 'Esa pregunta ya no existe'; if (!String(b.respuesta || '').trim()) return 'Escribe la respuesta'; Object.assign(p, { respuesta: b.respuesta, respondida: M.hoy }); return ''; }
   if (ruta === 'admin/notas') { if (b.borrar) { M.notas = M.notas.filter((x) => x.id !== Number(b.borrar)); return ''; } if (!b.para || !String(b.texto || '').trim()) return 'Elige para quién es y escribe la nota';

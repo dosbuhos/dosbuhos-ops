@@ -10,7 +10,7 @@ import { PHONES, DESKS } from './kit/marcos.js';
 import { BASE, CHEV } from './kit/fl.js';
 import { ic, logo, serif_h1 } from './kit/lib.js';
 import { aEleccion, aHoja, aPestana, aSeccion, enHoja, enOrden, inicio as primera } from './ruta.js';
-import { datos, esc, quien } from './vivo.js';
+import { datos, esc, quien, guarda } from './vivo.js';
 import { abreForma, despuesForma, escribeForma, guardaForma, hojaTel, panelComp, tocaForma } from './forma.js';
 import { FORMAS } from './formas.js';
 import { buzon } from './v-buzon.js';
@@ -170,6 +170,23 @@ async function toca(e) {
   if (abreFiltro) { const h = abreFiltro.parentElement.querySelector('[data-filtro-hoja]'); if (h) h.style.display = 'flex'; return; }
   if (hojaF && (e.target === hojaF || e.target.closest('[data-filtro-cierra]'))) { hojaF.style.display = 'none'; return; }
   if (hojaF) hojaF.style.display = 'none';
+  // notes on a task or an account (kit: fl.notas_bloque): its button saves what is written, the screen is drawn again with it
+  const notas = e.target.closest('[data-notas]'), guardaNota = notas && e.target.closest('button');
+  if (guardaNota && viva) {
+    // a follow-up of the CRM closed from its account: what is written in the note is its answer
+    const segH = e.target.closest('[data-seg-hecho]');
+    if (segH) { const clave = `${notas.dataset.notas}|${notas.dataset.nk}`, texto = (notas.querySelector('textarea').value || '').trim(), E = (est.errNota = est.errNota || {});
+      if (!texto) { E[clave] = 'Escribe qué pasó en la nota y vuelve a tocar Hecho.'; return pintaViva(viva); }
+      try { await guarda('tareas/hecha', { id: Number(segH.dataset.segHecho), nota: texto }); delete E[clave]; if (est.borrador) delete est.borrador[clave]; } catch (err) { E[clave] = err.message; }
+      return pintaViva(viva); }
+    const clave = `${notas.dataset.notas}|${notas.dataset.nk}`, texto = (notas.querySelector('textarea').value || '').trim(), E = (est.errNota = est.errNota || {});
+    if (!texto) { E[clave] = 'Escribe la nota.'; return pintaViva(viva); }
+    if (est.guardandoNota) return; est.guardandoNota = true;
+    try { await guarda(notas.dataset.notas, notas.dataset.notas === 'notas/tarea' ? { id: Number(notas.dataset.nk), texto } : { cuenta: notas.dataset.nk, texto }); delete E[clave]; if (est.borrador) delete est.borrador[clave]; }
+    catch (err) { E[clave] = err.message; } finally { est.guardandoNota = false; }
+    return pintaViva(viva);
+  }
+  if (notas) return;      // a tap in the notes (the field) is theirs
   const yo = { ...actual, rol }, lleva = e.target.closest('[data-ir]'), enMenu = !!(viva && est.forma && est.forma.def.menu);
   if (lleva) { e.preventDefault(); return va(lleva.dataset.ir, null, enMenu); }      // from the Registrar menu the next step takes its place: back skips the menu
   // an open form takes the taps on it: a choice, its calendar, save, close. A tap outside the Registrar menu closes it.
@@ -245,6 +262,8 @@ function va(ruta, para, enSuLugar) {
 app.addEventListener('click', toca);
 // what is being typed survives a repaint of the screen
 app.addEventListener('input', async (e) => {
+  // a note being written survives a repaint: kept per task or account
+  if (viva && est && e.target.matches('[data-notas] textarea')) { const n = e.target.closest('[data-notas]'); (est.borrador = est.borrador || {})[`${n.dataset.notas}|${n.dataset.nk}`] = e.target.value; return; }
   if (viva && est.forma && e.target.id === 'busca') {      // the search of the Registrar menu narrows its accounts: drawn again, the field keeps the cursor
     est.forma.v.busca = e.target.value; await pintaViva(viva);
     const i = document.getElementById('busca'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }

@@ -256,6 +256,15 @@ Dirección, y su ficha dice "Seguimiento del CRM", no "Te la pidió Eric". La ta
 demás como pedido. `POST /api/admin/tareas {id, tipo}` la cambia de lista. Las de diciembre se clasificaron por campaña:
 Reconectar clientes, Bonificación 8% y Seguimientos vencidos, las que tienen cuenta.
 
+## Notas
+
+Cada tarea y cada cuenta tiene notas (migración 0029: `notas_tarea`, `notas_cuenta`; `POST /api/notas/tarea {id, texto}` y
+`POST /api/notas/cuenta {cuenta, texto}`). Se escriben en la ficha (kit `fl.notas_bloque`, datos `hiloTarea` / `hiloCuenta` en
+`public/n/vivo.js`; la app las guarda desde `app.js`, `data-notas`). Una nota de cuenta no es un contacto del CRM: no cuenta para
+la regla semanal ni para los KPIs. La ficha de una cuenta muestra también sus seguimientos del CRM, y cada uno se cierra con
+"Hecho" usando lo escrito en la nota como su respuesta. Tareas muestra solo lo que pide Dirección; al cerrar una, lo que
+resultó se ve en "Lo que pediste" como "Respondió: …".
+
 ## Revisión del lunes
 
 Pantalla `lunes` (en Plan). Es la media hora de cada lunes en una sola vista:

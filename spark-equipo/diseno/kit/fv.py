@@ -144,6 +144,8 @@ def tareas_comp(d=TAREAS_COMP):
         principal = btn(F['principal'], None, 'sec', True) if F['principal'] == 'Reabrir' else btn(F['principal'], 'check', 'pri', True)
         partes.append(f'<div style="display: flex; flex-direction: column; gap: 8px;"><div style="display: flex;">{principal}</div>'
                       + (f'\n<div style="display: flex; flex-wrap: wrap; gap: 6px;">{"".join(otros)}</div>' if otros else '') + '</div>')
+    if F.get('hilo'):      # live: notes on the task (fg.notas_bloque)
+        partes.append(notas_bloque(F['hilo']))
     if F['notas']:
         partes.append(f'<div style="border-top: 1px solid {RULE}; padding-top: 12px;"><p style="font-size: 13px; color: {MUTED}; font-weight: 650;">Notas</p>\n'
                       + '\n'.join(f'<p style="font-size: 14.5px; margin-top: 4px;"><b>{a}</b> {t}</p>' for a, t in F['notas']) + '</div>')
@@ -187,6 +189,8 @@ def tarea_tel(d=TAREA_TEL):
         [f'<div style="display: flex;">{btn("Cambiar fecha", "cal", "sec", True)}</div>'] if d['admin'] and not d['hecha'] else [])
     if otros:
         L.append(f'<div style="display: flex; flex-direction: column; gap: 8px;">{"".join(otros)}</div>')
+    if d.get('hilo'):      # live: notes on the task (fg.notas_bloque)
+        L.append(notas_bloque(d['hilo']))
     L.append('</div>')
     principal = btn('Reabrir', None, 'sec', True, 52) if d['hecha'] else btn('Marcar hecha', 'check', 'pri', True, 52)
     L.append(f'<div style="margin-top: auto; padding: 14px 16px 18px;"><div style="display: flex; border-top: 1px solid {RULE}; padding-top: 14px;">{principal}</div></div>')
@@ -668,7 +672,7 @@ def ficha_tel(d=FICHA_TEL):
     share = ('<div style="padding: 10px 16px 22px; display: flex; flex-direction: column; gap: 8px;">' + ''.join(f'<div style="display: flex;">{btn(t, i, "sec", True)}</div>' for t, i in P) + '</div>') if P else ''
     if G and not G['fijo']:
         return d['titulo'], p_sheet(d['nombre'], head + tags + acts + nxt + hist + toast)
-    return d['titulo'], p_sheet(d['nombre'], head + tags + acts + nxt + promo + nums + hist + compra + datos + share + toast)
+    return d['titulo'], p_sheet(d['nombre'], head + tags + acts + (notas_bloque(d['hilo']) if d.get('hilo') else '') + nxt + promo + nums + hist + compra + datos + share + toast)
 
 
 # ---------------- Cuentas: Seguimiento with the card of an account, computer ----------------
@@ -717,6 +721,7 @@ def ficha_comp(F):
                  f'<p style="font-size: 14.5px; font-weight: 600;">{F["guardado"]}</p></div>')
     if F['registrar']: P.append(acts([(t, i) for t, i in F['acciones']], ('Registrar contacto', 'plus')))
     elif F['acciones']: P.append('<div style="display: flex; gap: 8px;">' + ''.join(btn(t, i, 'sec', True) for t, i in F['acciones']) + '</div>')
+    if F.get('hilo'): P.append(notas_bloque(F['hilo']))      # live: notes on the account, right under its actions (fg.notas_bloque)
     S = F['sigue']
     if S:
         bg, bd, col = _TINTE[S[0]]

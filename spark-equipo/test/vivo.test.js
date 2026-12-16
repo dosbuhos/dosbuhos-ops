@@ -95,7 +95,7 @@ test('one task on the phone, and closing a task on the computer', () => {
   const hr = tarea_tel(rep)[1], hd = tarea_tel(dir)[1], hh = tarea_tel(tareaTel(D(REP, T2), 10))[1];
   assert.ok(!hr.includes('aria-pressed') && hr.includes('>Prioridad<') && !hr.includes('Cambiar fecha'), 'a rep reads the priority and the date, he does not set them');
   assert.ok(hd.includes('aria-pressed') && hd.includes('Cambiar fecha') && hd.includes('role="alert"') && hd.includes('Uno<br>Dos'));
-  assert.ok(hh.includes('Reabrir') && !hh.includes('<textarea') && hh.includes('Tarde'));
+  assert.ok(hh.includes('Reabrir') && !hh.includes('id="res"') && hh.includes('Tarde'));
   assert.equal(tarea_tel(TAREA_TEL)[1], tarea_tel()[1]);
   const m = { ...D(DIR, T2), contactos: [] }, c = tareasComp(m, { elegida: 3, cierre: true, nota: 'x', error: '' }).ficha;
   assert.deepEqual([c.cierre, c.admin, c.cuenta], [{ nota: 'x', error: '' }, true, true]);

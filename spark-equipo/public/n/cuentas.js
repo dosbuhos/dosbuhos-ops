@@ -2,7 +2,7 @@
 // An account is a row of the follow-up list (the CRM), joined with its Zoho client when it has one (seguimiento.cliente,
 // set by the worker), its line of the directory, its orders, its balance and its place in a promotion. Pure; what a person
 // typed is escaped here. Money of one client is what Zoho invoices (with taxes), as on today's "Cómo va cada una".
-import { esc, dias, masDias, plural, corta, MES, DIA, utc, fechaCorta, buzon, quien, cuando, primerTel } from './vivo.js';
+import { esc, dias, masDias, plural, corta, MES, DIA, utc, fechaCorta, buzon, quien, cuando, primerTel, hiloCuenta } from './vivo.js';
 import { GENTE, CASA, peso, sumar, pc, porConciliar } from './num.js';
 
 export const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
@@ -184,7 +184,7 @@ export function fichaTel(D, clave, est = {}) {
   const Y = +D.hoy.slice(0, 4), c = f.c, k = c ? cambio(c, Y) : ['', ''], hay = (v) => (v ? [esc(v), ''] : pide ? ['Falta', 'a'] : ['—', '']), N = encuestaDe(D, s.cliente || s.cuenta, f.linea), E = N.ultima;
   const numeros = c ? [[`Venta ${Y}`, peso(c.actual), k[0], k[1]], ...(f.ultimo ? [['Último pedido', `${dm(f.ultimo.fecha)} · ${peso(f.ultimo.total)}`, '', '']] : []),
     ['Próximo pedido', f.p.v ? `~${peso(f.p.v)}` : '—', f.p.fecha ? `${may(f.p.cuando)} · pide cada ${f.p.cada} días` : may(f.p.cuando), f.p.tono === 'a' ? 'r' : ''], ['Por cobrar', f.saldo ? peso(f.saldo) : 'Al corriente', f.saldo ? `La más vieja, de hace ${f.viejo} días` : '', f.viejo > 30 ? 'r' : '']] : [];
-  return { titulo: esc(s.cuenta), nombre: esc(s.cuenta), sub: esc([f.ciudad, [f.contacto, f.puesto].filter(Boolean).join(', '), f.zoho].filter(Boolean).join(' · ')) || (D.yo.admin ? esc(s.persona) : ''),
+  return { hilo: hiloCuenta(D, s.cuenta, est, true), titulo: esc(s.cuenta), nombre: esc(s.cuenta), sub: esc([f.ciudad, [f.contacto, f.puesto].filter(Boolean).join(', '), f.zoho].filter(Boolean).join(' · ')) || (D.yo.admin ? esc(s.persona) : ''),
     etiquetas: f.etiquetas, acciones: f.tel ? [['WhatsApp', 'wa'], ['Llamar', 'tel']] : [], registrar: puede(D, s.persona), sigue: f.sigue, promo: f.promo, numeros, historial: f.historial, historial_mas: f.historial_mas,
     compra: f.anios && f.anios.some(([, v]) => v > 0) ? { cuenta: 'facturado por año', filas: f.anios, tope: Math.max(1, ...f.anios.map(([, v]) => v)), fmt: '${:,}', w3: 84 } : null,
     directorio: [[esc(may(f.puesto)) || 'Contacto', hay(f.contacto)[0], '', hay(f.contacto)[1]], ['Teléfono', hay(f.telefono)[0], '', hay(f.telefono)[1]], ['Correo', hay(f.email)[0], '', hay(f.email)[1]],
@@ -208,7 +208,7 @@ export function segComp(D, est = {}) {
       sigue: esc(corta(s.sugerencia || s.ultima_nota, 64)), pedido: [p.v ? `~${peso(p.v)}` : '', p.cuando, p.tono], estado: s.estado === 'vencida' ? [`Vencida ${e[0]}`, 'r'] : e, sel: !!el && el === s }; };
   let fichaD = null;
   if (el) { const f = ficha(D, el, est), Y = +hoy.slice(0, 4), c = f.c, k = c ? cambio(c, Y) : ['', ''];
-    fichaD = { antes: esc([deQuien(el.persona), f.ciudad].filter(Boolean).join(' · ')), nombre: esc(el.cuenta), sub: esc([[f.contacto, f.puesto].filter(Boolean).join(', '), f.telefono, f.zoho].filter(Boolean).join(' · ')) || 'Sin contacto en el directorio',
+    fichaD = { hilo: hiloCuenta(D, el.cuenta, est), antes: esc([deQuien(el.persona), f.ciudad].filter(Boolean).join(' · ')), nombre: esc(el.cuenta), sub: esc([[f.contacto, f.puesto].filter(Boolean).join(', '), f.telefono, f.zoho].filter(Boolean).join(' · ')) || 'Sin contacto en el directorio',
       etiquetas: f.etiquetas, acciones: f.tel ? [['WhatsApp', 'wa'], ['Llamar', 'tel']] : [], registrar: puede(D, el.persona), sigue: f.sigue, promo: f.promo,
       numeros: c ? [[`Venta ${Y}`, peso(c.actual), k[0], k[1]], ['Último pedido', f.ultimo ? peso(f.ultimo.total) : '—', f.ultimo ? dm(f.ultimo.fecha) : 'sin pedidos', ''],
         ['Próximo pedido', f.p.v ? `~${peso(f.p.v)}` : '—', f.p.fecha ? `${f.p.cuando} · pide cada ${f.p.cada} días` : f.p.cuando, f.p.tono === 'a' ? 'r' : ''], ...(f.saldo ? [['Por cobrar', peso(f.saldo), `la más vieja, de hace ${f.viejo} días`, f.viejo > 30 ? 'r' : '']] : [])] : [],

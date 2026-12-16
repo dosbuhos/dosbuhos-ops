@@ -2,7 +2,7 @@
 // zones with what each could buy, the prospects being worked, the distributors and where the wine is sold in the United
 // States. What a place could be worth a year is one number everywhere (valorLugar: what whoever carries it said, or
 // Spark's estimate from ../estima.js). Pure; what a person typed is escaped here.
-import { esc, plural, MES, dias, corta, buzon, quien, primerTel, pidio } from './vivo.js';
+import { esc, plural, MES, dias, corta, buzon, quien, primerTel, pidio, hiloCuenta } from './vivo.js';
 import { GENTE, CASA, neto, peso, sumar, pc, leadsSinAvance, diaDe } from './num.js';
 import { norm, claveDe } from './cuentas.js';
 import { estimados, valorDe } from '../estima.js';
@@ -121,7 +121,7 @@ function fichaLugar(D, x, est, tel) {
   const vence = x.proximo ? dias(x.proximo, hoy) : null, paso = x.paso ? [esc(x.paso), x.proximo ? (vence > 0 ? `Era para el ${dm(x.proximo)}` : `Para el ${dm(x.proximo)}`) : x.frio && x.dias != null ? `Frío · ${x.dias} días` : '', (x.proximo && vence > 0) || x.frio ? 'r' : 'n'] : [];      // an empty list where there is none: the kit's computer card reads it as a list
   const vivo = x.estado === 'Por contactar' || x.estado === 'En proceso';
   const dijo = est.guardado ? (est.guardadoDe === 'valor' ? 'Valor guardado.' : 'Guardado.') : '';
-  return { antes: [x.quien, x.zonaNombre, corto(x.tipo).toLowerCase()].filter(Boolean).map(esc).join(' · '), nombre: esc(x.nombre), sub: esc(`${x.ciudad ? `${x.ciudad}. ` : ''}${x.estado}.`), estado: x.estado, estados: [], guardado: dijo, error: esc(est.error || ''),
+  return { hilo: hiloCuenta(D, x.nombre, est, tel), antes: [x.quien, x.zonaNombre, corto(x.tipo).toLowerCase()].filter(Boolean).map(esc).join(' · '), nombre: esc(x.nombre), sub: esc(`${x.ciudad ? `${x.ciudad}. ` : ''}${x.estado}.`), estado: x.estado, estados: [], guardado: dijo, error: esc(est.error || ''),
     etiquetas: [[x.estado, TONO[x.estado]], ...(x.frio ? [['Frío', 'r']] : [])], acciones: /\d{7}/.test(telefono) ? [['WhatsApp', 'wa'], ['Llamar', 'tel']] : [], principal: puede && x.estado !== 'Rechazado' ? ['Registrar contacto', 'plus'] : null, paso,
     valor: vivo ? [peso(v.anual), v.ajustado ? `Lo ajustó ${esc(GENTE.find((g) => String(v.por).startsWith(g)) || pidio(v.por))}${v.fecha ? ` el ${dm(v.fecha)}` : ''}. Spark estimaba ${peso(v.estimado)}.${v.nota ? ` "${esc(v.nota)}"` : ''}` : `Lo estima Spark: lo que nos compra en promedio ${deQue(x.clase)}.`, puede ? 'Ajustar' : ''] : [],
     datos: tel ? [...(p.telefono ? [['Teléfono', esc(p.telefono)]] : []), ...(p.email ? [['Correo', esc(p.email)]] : []), ...(p.contacto ? [['Contacto', esc(p.contacto)]] : []), ...(p.linea ? [['Línea', esc(p.linea)]] : [])]
@@ -130,12 +130,12 @@ function fichaLugar(D, x, est, tel) {
     enlaces: [...(x.fila ? [['Abrir su cuenta', `#/cuentas/seguimiento/${enc(claveDe(D, x.fila))}`]] : []), ...(!tel && yo.admin && GENTE.includes(x.quien) ? [[`Hacerle tarea a ${x.quien}`, '']] : []), ...(x.zonaNombre ? [[tel ? 'Ver la zona' : `Ver la zona ${x.zonaNombre}`, `#/prospectos/zonas/${enc(`z~${x.zona}`)}`]] : [])],
     tel: /\d{7}/.test(telefono) ? telefono : '', lugar: { nombre: x.nombre, quien: x.quien, cuenta: x.fila ? claveDe(D, x.fila) : '' } };
 }
-const soloFicha = (f) => ({ antes: f.antes, nombre: f.nombre, sub: f.sub, estado: f.estado, estados: f.estados, datos: f.datos, paso: f.paso, historia: f.historia, sinHistoria: f.sinHistoria, enlaces: f.enlaces, valor: f.valor, acciones: f.acciones, principal: f.principal, guardado: f.guardado, error: f.error });
+const soloFicha = (f) => ({ hilo: f.hilo, antes: f.antes, nombre: f.nombre, sub: f.sub, estado: f.estado, estados: f.estados, datos: f.datos, paso: f.paso, historia: f.historia, sinHistoria: f.sinHistoria, enlaces: f.enlaces, valor: f.valor, acciones: f.acciones, principal: f.principal, guardado: f.guardado, error: f.error });
 /** The sheet of a prospect on the phone (kit: fy.prospecto_ficha_tel). */
 export function lugarFichaTel(D, nombre, est = {}) {
   const x = lugarDe(D, nombre); if (!x) return null;
   const f = fichaLugar(D, x, est, true);
-  return { titulo: 'Prospecto', antes: esc([corto(x.tipo), x.zonaNombre].filter(Boolean).join(' · ')), nombre: f.nombre, sub: esc([x.ciudad, x.p.contacto].filter(Boolean).join(' · ')), guardado: f.guardado, error: f.error, etiquetas: f.etiquetas, acciones: f.acciones, principal: f.principal,
+  return { hilo: f.hilo, titulo: 'Prospecto', antes: esc([corto(x.tipo), x.zonaNombre].filter(Boolean).join(' · ')), nombre: f.nombre, sub: esc([x.ciudad, x.p.contacto].filter(Boolean).join(' · ')), guardado: f.guardado, error: f.error, etiquetas: f.etiquetas, acciones: f.acciones, principal: f.principal,
     paso: f.paso, valor: f.valor, datos: f.datos.filter(([k]) => k !== 'Contacto'), estado: f.estado, estados: [], historia: f.historia, sinHistoria: f.sinHistoria, enlaces: f.enlaces, tel: f.tel, lugar: f.lugar };
 }
 

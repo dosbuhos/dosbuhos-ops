@@ -20,6 +20,9 @@ const chip = (p, t) => p.locator('.marco button').filter({ hasText: new RegExp(`
   await p.locator('.marco button:text-is("Equipo")').click(); await w(p); debe(await p.locator('tr[data-k]').count() === 14, 'computer: the whole team\'s accounts');
   await chip(p, 'Vencidas').click(); await w(p); await p.locator('tr[data-k="Hotel Piedra Viva"]').click(); await w(p);
   await p.locator('aside :is(a, button):has-text("Ver los 5 registros")').click(); await w(p); debe(!(await hay(p, 'aside', 'Ver los 5 registros')) && await hay(p, 'aside', 'Pidió la lista de precios.'), 'computer: the whole history of the account');
+  // a note on the account, which is not a contact
+  await p.locator('aside [data-notas] textarea').fill('Cambian de gerente en enero'); await p.locator('aside [data-notas] button:has-text("Guardar nota")').click(); await w(p);
+  debe(await hay(p, 'aside [data-notas]', 'Cambian de gerente en enero'), 'computer: a note on the account is saved and shown');
   await p.locator('aside button:has-text("Registrar contacto")').click(); await w(p);
   debe(await hash(p) === `${S}/Hotel Piedra Viva/+contacto` && await hay(p, 'aside', 'A nombre de') && (await txt(p, 'aside h2')) === 'Hotel Piedra Viva', 'computer: the contact form takes the card\'s place');
   await p.locator('aside button:has-text("Guardar")').click(); await w(p); debe((await txt(p, '[data-campo="nota"] [role="alert"]')) === 'Elige cómo quedó o escribe qué pasó.', 'computer: a contact with nothing in it is not saved');

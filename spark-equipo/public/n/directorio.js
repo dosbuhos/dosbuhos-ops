@@ -2,7 +2,7 @@
 // The book: the Zoho clients in Mexico, the prospects typed in Spark and the accounts in the United States, each with who
 // to talk to there. What somebody corrects in Spark (the account's record) is already merged in by the worker.
 // Pure; what a person typed is escaped here.
-import { esc, plural, MES, DIA, utc, buzon, quien, masDias, primerTel } from './vivo.js';
+import { esc, plural, MES, DIA, utc, buzon, quien, masDias, primerTel, hiloCuenta } from './vivo.js';
 import { GENTE, CASA, pc } from './num.js';
 import { norm, claveDe, copeoDe, deDirectorio, encuestaDe, tocaEncuesta } from './cuentas.js';
 
@@ -75,7 +75,7 @@ export function dirComp(D, est = {}) {
     const copeo = a.copeo === 'si' ? `${esc(a.copeo_vino || 'Sí')}.`
       : a.copeo === 'propuesto' ? 'Propuesto, sin respuesta.' : a.copeo === 'no' ? 'No sirve por copa.' : el.cp ? 'Por confirmar: lo dicen las notas.' : 'No sabemos.';
     const partes = mx(d) ? [[esc(d.telefono) || 'teléfono', !d.telefono], [esc(d.email) || 'correo', !d.email]] : [d.telefono, d.email].filter(Boolean).map((t) => [esc(t), false]);
-    fichaD = { sin: mx(d) ? '' : 'Sin contacto anotado.', antes: esc([d.tipo, d.ciudad || d.zona_nombre, d.vendedor ? `la atiende ${deQuien(d.vendedor)}` : 'nadie la atiende todavía'].filter(Boolean).join(' · ')), nombre: esc(d.nombre), acciones: tel ? [['WhatsApp', 'wa'], ['Llamar', 'tel']] : [], editar: puede,
+    fichaD = { hilo: hiloCuenta(D, d.nombre, est), sin: mx(d) ? '' : 'Sin contacto anotado.', antes: esc([d.tipo, d.ciudad || d.zona_nombre, d.vendedor ? `la atiende ${deQuien(d.vendedor)}` : 'nadie la atiende todavía'].filter(Boolean).join(' · ')), nombre: esc(d.nombre), acciones: tel ? [['WhatsApp', 'wa'], ['Llamar', 'tel']] : [], editar: puede,
       gente: d.contacto || d.telefono || d.email ? [[esc(d.contacto) || 'Sin nombre', esc(d.puesto || ''), partes.length ? partes : [['Sin teléfono ni correo', false]]]] : [],
       // the bottles a month are what somebody reckons the account could buy, not what it pours by the glass; and the record says who touched it last, not who noted what
       datos: [['Copeo', copeo], ...(a.botellas_mes ? [['Podría comprar', `${a.botellas_mes} botellas al mes.`]] : []), ...(mx(d) ? [['Encuesta', el.en.frase]] : []), ...(d.notas ? [['Notas', esc(d.notas)]] : []),

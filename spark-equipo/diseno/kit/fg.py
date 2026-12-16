@@ -104,6 +104,8 @@ def pedido_hoja(d):
         L.append(f'<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">{btn("Marcar hecha", "check", "pri", True, 48)}'
                  f'<div style="display: flex; gap: 8px;">{btn("Pedir otra fecha", "cal", "sec", True)}{btn("Preguntar a " + d["de"], "mail", "sec", True)}</div>'
                  f'<p style="font-size: 13.5px; color: {MUTED};">"Pedir otra fecha" le llega a {d["de"]} con tu motivo; la fecha cambia cuando la acepta.</p></div>')
+    if d.get('hilo'):      # live: notes on the ask (fl.notas_bloque): an answer pasted in stays here
+        L.append(notas_bloque({**d['hilo'], 'tel': False}))
     inner = sheet_head(d['kicker'], d['titulo']) + f'<div style="padding: 10px 16px 18px; display: flex; flex-direction: column; gap: 14px;">{"".join(L)}</div>'
     return d['titulo'], p_sheet('Tarea de ' + d['de'], inner, 56)
 

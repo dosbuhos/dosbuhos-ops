@@ -44,6 +44,8 @@ function listas(K, pedido) {
   const C = [...FILTROS.map(([t, k, es]) => [t, k, K.filas.filter((f) => es(f.c))]), ['Con copeo', 'n', K.filas.filter((f) => f.copeo)]], filtro = C.some(([t]) => t === pedido) ? pedido : 'Todas';
   return { filtros: C.map(([t, k, X]) => [t, X.length, k]), filtro, lista: C.find(([t]) => t === filtro)[2] };
 }
+// The year's new clients in words: how many came back to order, and this month's.
+const nuevosAnio = (K) => `${K.hayAnio && K.nAnio ? `${K.volvieron === 1 ? '1 ya volvió' : `${K.volvieron} ya volvieron`} a pedir (${pc(K.volvieron, K.nAnio)}%). ` : ''}${may(MES[+K.mes.slice(5, 7) - 1])}: ${K.nuevosMes.length ? `${K.nuevosMes.length} (${esc(K.nuevosMes.slice(0, 2).join(', '))}${K.nuevosMes.length > 2 ? '…' : ''})` : 'ninguno todavía'}.`;
 const nuevosDice = (K) => (!K.hayAnio ? '' : `En el año: ${K.nAnio}${K.nAnio ? `, y ${K.volvieron === 1 ? '1 ya volvió' : `${K.volvieron} ya volvieron`} a pedir${K.nAnio ? ` (${pc(K.volvieron, K.nAnio)}%)` : ''}` : ''}.`);
 // Where each account stands, and what the ones that do not buy yet could be worth in a year: what an account of its kind
 // buys from us on average (the directory says the kind and what each one bought this year).
@@ -66,9 +68,10 @@ export function comovaComp(D, est = {}) {
   return { titulo: 'Cómo va cada una', buzon: buzon(D), quien: quien(yo).etiqueta,
     banda: [{ l: `Venta ${Y} de ${yo.admin ? 'las cuentas' : 'tus cuentas'}`, v: peso(K.actual), de: '', t: `${ch == null ? 'Sin venta' : `${signo(ch)} contra ${Y - 1}`} a la misma fecha (${peso(K.mp)}). Todo ${Y - 1}: ${peso(K.pasado)}.`, pct: null, tono: ch == null ? null : ch >= 0 ? 'g' : 'r', barras: null, que: '' },
       { l: 'Clientes activos', v: String(K.activos), de: `de ${K.clientes}`, t: 'Pidieron en los últimos 90 días.', pct: pc(K.activos, K.clientes) || 0, tono: null, barras: null, que: '' },
-      { l: `Clientes nuevos en ${MES[+K.mes.slice(5, 7) - 1]}`, v: String(K.nuevosMes.length), de: '', t: nuevosDice(K) || (K.nuevosMes.length ? `${esc(K.nuevosMes.slice(0, 3).join(', '))}.` : 'Ninguno todavía.'), pct: null, tono: null, barras: K.enAnio, que: `Clientes nuevos por mes en ${Y}` },
+      // one number, the year's, with the months as its bars; this month is said in words (Eric, 16 Dec: one or the other, not both)
+      { l: `Clientes nuevos en ${Y}`, v: String(K.hayAnio ? K.nAnio : K.nuevosMes.length), de: '', t: nuevosAnio(K), pct: null, tono: null, barras: K.enAnio, que: `Clientes nuevos por mes en ${Y}` },
       { l: 'Pedido promedio', v: K.promMes == null ? '—' : peso(K.promMes), de: '', t: `${plural(K.pedMes, 'pedido', 'pedidos')} en ${MES[+K.mes.slice(5, 7) - 1]}.${K.promAntes == null ? '' : ` ${may(MES[+K.antes.slice(5, 7) - 1])}: ${peso(K.promAntes)}.`}`, pct: null, tono: null, barras: null, que: '' },
-      { l: 'Sirven por copa', v: String(conf), de: '', t: conf || cop.length ? `Confirmadas en su ficha.${cop.length - conf ? ` ${cop.length - conf} por confirmar: lo dicen las notas.` : ''}` : 'Ninguna cuenta lo tiene anotado.', pct: null, tono: null, barras: null, que: '' }],
+      { l: 'Sirven por copa', v: String(conf), de: '', t: conf || cop.length ? `Confirmadas en su ficha.${cop.length - conf ? ` ${cop.length - conf} por confirmar: lo dicen las notas.` : ''}` : 'Ninguna cuenta lo tiene anotado: hay que empujar los copeos.', pct: null, tono: conf ? null : 'r', barras: null, que: '' }],
     perdidas: ['Pérdidas críticas', K.perd.slice(0, 3).map(mov), K.perd.length, NADIE[0]], ganancias: ['Ganancias fuertes', K.gan.slice(0, 3).map(mov), K.gan.length, NADIE[1]],
     embudo: { sin: E.sin ? `${E.sin} sin etapa` : '', ganar: E.nGanar ? [`Por ganar: ${peso(E.ganar)} al año`, `en ${plural(E.nGanar, 'cuenta que todavía no compra', 'cuentas que todavía no compran')} regular.`, 'Abrir Lo que viene', '#/ventas/viene'] : null,
       etapas: E.etapas.map((e) => [e.f, String(e.n), peso(e.valor), Math.round(e.valor / tope * 100), e.estimado ? 'Estimado al año si llegan a comprar.' : `Vendido en ${Y}.`]) },
@@ -87,7 +90,7 @@ export function comovaTel(D, est = {}) {
   return { titulo: 'Cómo va cada una', buzon: buzon(D),
     hero: [`${K.L.length === 1 ? (yo.admin ? 'La cuenta' : 'Tu cuenta') : `${yo.admin ? 'Las' : 'Tus'} ${K.L.length} cuentas`}, venta ${Y} al ${dm(D.hoy)}`, peso(K.actual), ch == null ? `Sin venta en ${Y - 1} a la misma fecha` : `${signo(ch)} contra ${Y - 1} a la misma fecha (${peso(K.mp)})`],
     banda: [{ l: 'Clientes activos', v: `${K.activos} de ${K.clientes}`, de: '', t: 'Pidieron en los últimos 90 días.', pct: pc(K.activos, K.clientes) || 0, tono: null, barras: null, que: '' },
-      { l: 'Clientes nuevos este mes', v: String(K.nuevosMes.length), de: '', t: [K.nuevosMes.length ? `${esc(K.nuevosMes.slice(0, 2).join(', '))}${K.nuevosMes.length > 2 ? ` y ${K.nuevosMes.length - 2} más` : ''}.` : '', nuevosDice(K)].filter(Boolean).join(' ') || 'Ninguno todavía.', pct: null, tono: null, barras: K.enAnio, que: `Clientes nuevos por mes en ${Y}` },
+      { l: `Clientes nuevos en ${Y}`, v: String(K.hayAnio ? K.nAnio : K.nuevosMes.length), de: '', t: nuevosAnio(K), pct: null, tono: null, barras: K.enAnio, que: `Clientes nuevos por mes en ${Y}` },
       { l: 'Pedido promedio', v: K.promMes == null ? '—' : peso(K.promMes), de: '', t: `${plural(K.pedMes, 'pedido', 'pedidos')} en ${mesN}.`, pct: null, tono: null, barras: null, que: '' }],
     perdidas: ['Pérdidas críticas', K.perd.slice(0, 3).map(mov), K.perd.length, NADIE[0]], ganancias: ['Ganancias fuertes', K.gan.slice(0, 3).map(mov), K.gan.length, NADIE[1]],
     filtros: V.filtros.map(([t, n, k]) => [t, n, t === 'Con copeo' ? 'acc' : k]), filtro: V.filtro, nota: 'La que más compra primero.', anio: String(Y), vacio: V.filtro === 'Todas' ? 'Sin clientes facturados.' : 'Ningún cliente en esta lista.',

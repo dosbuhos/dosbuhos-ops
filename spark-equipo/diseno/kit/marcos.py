@@ -1,6 +1,6 @@
 # Every app screen drawn on the canvas, by frame name: f_ is the approved Final round, e_ the stage 0 round that completes
 # it (an e_ frame replaces the f_ frame of the same screen). _p_ frames are the phone, _d_ frames the computer.
-import fp2, fd2, fd, fe, fq, fc, ff, fs, fv, fw, fx, fy, fz, fr, fa, fg, fh, fi, fj
+import fl, fp2, fd2, fd, fe, fq, fc, ff, fs, fv, fw, fx, fy, fz, fr, fa, fg, fh, fi, fj
 
 PHONES = {
     'f_p_inicio': lambda: fp2.inicio(), 'f_p_inicio_ok': lambda: fp2.inicio(clear=True), 'f_p_menu': lambda: fp2.menu(),
@@ -56,4 +56,7 @@ ENSAYOS = [lambda: fv.ensayo(), lambda: fw.ensayo(), lambda: fx.ensayo(), lambda
            lambda: fg.pediste_tel({**fg.PEDISTE_TEL, 'titulo': 'x', 'sin_pedir': True}),
            lambda: fz.lunes_comp({**fz.LUNES_COMP, 'arriba': 'x', 'acuerdos': {**fz.LUNES_COMP['acuerdos'], 'titulo': 'x'}}),
            lambda: fz.lunes_tel({**fz.LUNES_TEL, 'arriba': 'x', 'acuerdos': {**fz.LUNES_TEL['acuerdos'], 'titulo': 'x'}}),
-           lambda: fg.seg_bloque({**fg.SEG, 'tel': False, 'abierto': False}), lambda: fg.inicio_pide_tel({**fg.INICIO_PIDE_TEL, 'seg': 'x'})]
+           lambda: fg.seg_bloque({**fg.SEG, 'tel': False, 'abierto': False}), lambda: fg.inicio_pide_tel({**fg.INICIO_PIDE_TEL, 'seg': 'x'}), lambda: fl.notas_bloque({**fl.NOTAS, 'filas': [], 'error': 'x', 'vacio': 'y', 'tel': False}), lambda: fl.notas_bloque({**fl.NOTAS, 'segs': [{'k': '2', 'titulo': 'a', 'sub': 'b'}]}),
+           lambda: fv.tareas_comp({**fv.TAREAS_COMP, 'ficha': {**fv.TAREAS_COMP['ficha'], 'hilo': fl.NOTAS}}), lambda: fv.tarea_tel({**fv.TAREA_TEL, 'hilo': fl.NOTAS}), lambda: fv.ficha_tel({**fv.FICHA_TEL, 'hilo': fl.NOTAS}),
+           lambda: fw.cobro_ficha_tel({**fw.COBRO_FICHA_TEL, 'hilo': fl.NOTAS}),
+           lambda: fy.prospecto_ficha_tel({**fy.PROSPECTO_FICHA_TEL, 'hilo': fl.NOTAS}), lambda: fg.pedido_hoja({**fg.PEDIDO_HOJA, 'hilo': fl.NOTAS})]

@@ -7,10 +7,10 @@ import { comova_comp, comova_tel, COMOVA_COMP, COMOVA_TEL } from '../public/n/ki
 // Cuentas, "Cómo va cada una" on real data: each client this year against last year, who moved, and where the accounts stand.
 test('the team\'s clients on the computer: the band, who moved, the funnel and the year against the year', () => {
   const D = modelo(DIR), d = comovaComp(D);
-  assert.deepEqual(d.banda.map((b) => [b.l, b.v, b.de, b.tono]), [['Venta 2026 de las cuentas', '$3,412,900', '', 'g'], ['Clientes activos', '7', 'de 8', null], ['Clientes nuevos en diciembre', '1', '', null],
+  assert.deepEqual(d.banda.map((b) => [b.l, b.v, b.de, b.tono]), [['Venta 2026 de las cuentas', '$3,412,900', '', 'g'], ['Clientes activos', '7', 'de 8', null], ['Clientes nuevos en 2026', '4', '', null],
     ['Pedido promedio', '$65,642', '', null], ['Sirven por copa', '1', '', null]]);
   assert.equal(d.banda[0].t, '+28% contra 2025 a la misma fecha ($2,676,000). Todo 2025: $2,676,000.');
-  assert.deepEqual([d.banda[2].t, d.banda[2].barras, d.banda[2].que], ['En el año: 4, y 3 ya volvieron a pedir (75%).', [0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0, 1], 'Clientes nuevos por mes en 2026']);
+  assert.deepEqual([d.banda[2].t, d.banda[2].barras, d.banda[2].que], ['3 ya volvieron a pedir (75%). Diciembre: 1 (Fonda Ámbar).', [0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0, 1], 'Clientes nuevos por mes en 2026']);
   assert.equal(d.banda[4].t, 'Confirmadas en su ficha. 1 por confirmar: lo dicen las notas.');
   assert.deepEqual(d.perdidas, ['Pérdidas críticas', [['Bar Mezquite · José Luis', '$300,000 a $194,600. Inactivo: 137 días sin pedir.', '−$105,400', '#/cuentas/seguimiento/Bar%20Mezquite']], 1, 'Ningún cliente ha bajado $30,000 o más contra el año pasado.']);
   assert.deepEqual(d.ganancias[1].map((g) => [g[0], g[2]]), [['Lone Star Vinos · la casa', '+$412,000'], ['Fonda Ámbar · José Luis', '+$280,000'], ['Casa Olmo · Carlos', '+$200,000']]);
@@ -37,7 +37,7 @@ test('the team\'s clients on the computer: the band, who moved, the funnel and t
 test('a rep\'s clients on the phone', () => {
   const R = modelo(REP), d = comovaTel(R);
   assert.deepEqual(d.hero, ['Tus 5 cuentas, venta 2026 al 16 dic', '$1,284,600', '+19% contra 2025 a la misma fecha ($1,076,000)']);
-  assert.deepEqual(d.banda.map((b) => [b.l, b.v, b.t]), [['Clientes activos', '4 de 5', 'Pidieron en los últimos 90 días.'], ['Clientes nuevos este mes', '1', 'Fonda Ámbar. En el año: 4, y 3 ya volvieron a pedir (75%).'], ['Pedido promedio', '$82,395', '2 pedidos en diciembre.']]);
+  assert.deepEqual(d.banda.map((b) => [b.l, b.v, b.t]), [['Clientes activos', '4 de 5', 'Pidieron en los últimos 90 días.'], ['Clientes nuevos en 2026', '4', '3 ya volvieron a pedir (75%). Diciembre: 1 (Fonda Ámbar).'], ['Pedido promedio', '$82,395', '2 pedidos en diciembre.']]);
   assert.deepEqual([d.perdidas[1].map((p) => p[0]), d.ganancias[1].map((p) => p[0])], [['Bar Mezquite'], ['Fonda Ámbar']], 'a rep is not told whose client it is');
   assert.deepEqual(d.filas[0], ['Hotel Piedra Viva', '$300,000', '+22%', 'g', 'Compra regular · cada 25 días · último 10 jun', '2025 completo $246,000 · 12 meses $1,573,493', [['Copeo: Rosado', 'acc']], '#/cuentas/seguimiento/Hotel%20Piedra%20Viva']);
   assert.deepEqual(d.filas.map((f) => [f[0], f[2], f[3]]), [['Hotel Piedra Viva', '+22%', 'g'], ['Fonda Ámbar', 'nuevo', 'acc'], ['Rosa de Sal', '−10%', 'r'], ['Vinoteca Salto', '+4%', 'g'], ['Bar Mezquite', '−35%', 'r']]);

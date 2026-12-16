@@ -5,7 +5,7 @@ import * as mx from './mx.js';
 import { band, card, lnk, nm, split, table, tr } from './desk.js';
 import { acts, filt, hint, kvd, mut, num, nw, pg, sbtn } from './fd.js';
 import { PAL, PHEAD, rank_table, zmoney } from './fd2.js';
-import { AMBL, BR, CHEV, FIELD, GRNL, REDL, p_band, p_chips, p_foot, p_hint, p_kv, p_link, p_row, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, sbar, sheet_head } from './fl.js';
+import { AMBL, BR, CHEV, FIELD, GRNL, REDL, notas_bloque, p_band, p_chips, p_foot, p_hint, p_kv, p_link, p_row, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, sbar, sheet_head } from './fl.js';
 import { meta } from './fp.js';
 import { PRT, ZT, money, note_card, p_seg_dark, rows } from './fq.js';
 import { card_vacia } from './fs.js';
@@ -125,7 +125,8 @@ export function _ficha_p(antes, nombre, sub, estado, contacto, linea, paso, hist
 }
 
 export function prospecto_ficha_comp(F) {
-  const P = [head_card(F['antes'], F['nombre'], F['sub'])];
+  let P, Q, i, x;
+  P = [head_card(F['antes'], F['nombre'], F['sub'])];
   const av = _aviso(F);
   if (av) {
     P.push(av);
@@ -160,6 +161,15 @@ export function prospecto_ficha_comp(F) {
   const enl = F['enlaces'].length ? '<div style="display: flex; gap: 4px 16px; flex-wrap: wrap;">' + F['enlaces'].map(([t, a]) => ir(lnk(t), a)).join('') + '</div>' : '';
   if (hist || enl) {
     P.push(hist + enl);
+  }
+  if ((F['hilo'] ?? null)) {
+    Q = [P[0], P[1], notas_bloque(F['hilo'])];
+    for ([i, x] of py.enumerate(py.iter(P))) {
+      if (i >= 2) {
+        Q.push(x);
+      }
+    }
+    P = Q;
   }
   return card(P.join('\n'));
 }
@@ -280,7 +290,7 @@ export function prospecto_ficha_tel(d = PROSPECTO_FICHA_TEL) {
     + `${MUTED}; font-weight: 600;">Valor estimado</p><p class="num" style="font-size: 19px; font-weight: 700;">${V[0]}`
     + ` <span style="font-size: 13.5px; font-weight: 400; color: ${MUTED};">al año</span></p><p style="font-size: 13px; color: ${MUTED};">${V[1]}</p></div>`
     + `${V[2] ? btn(V[2], null, 'sec') : ''}</div>` : '') + (DT.length ? `<div style="padding: 8px 16px 0;">${DT.map(([k, v], i) => (i === DT.length - 1) ? p_kv(k, v, undefined, i < DT.length - 1) : p_kv(k, v)).join('')}`
-    + `</div>` : '') + (d['estados'].length ? `<div style="padding: 12px 16px 0;">${lab('Estado')}${seg_btns(d['estados'], d['estado'])}</div>` : '') + ((H.length || d['sinHistoria']) ? `<div style="padding: 16px 16px 0;"><p style="font-size: 13px; color: ${MUTED}; font-weight: 650;">Qué pasó</p>` + (H.length ? H.map(([b_, t], i) => `<p style="font-size: 14.5px; margin-top: ${(i === 0) ? 4 : 6}px;"><b>${b_}</b> ${t}</p>`).join('') : `<p style="font-size: 14.5px; margin-top: 4px; color: ${MUTED};">${d['sinHistoria']}</p>`) + '</div>' : '') + (d['enlaces'].length ? `<div style="margin-top: auto; padding: 10px 16px 18px; display: flex; gap: 4px 18px; flex-wrap: wrap;">`
+    + `</div>` : '') + (d['estados'].length ? `<div style="padding: 12px 16px 0;">${lab('Estado')}${seg_btns(d['estados'], d['estado'])}</div>` : '') + (py.t((d['hilo'] ?? null)) ? notas_bloque(d['hilo']) : '') + ((H.length || d['sinHistoria']) ? `<div style="padding: 16px 16px 0;"><p style="font-size: 13px; color: ${MUTED}; font-weight: 650;">Qué pasó</p>` + (H.length ? H.map(([b_, t], i) => `<p style="font-size: 14.5px; margin-top: ${(i === 0) ? 4 : 6}px;"><b>${b_}</b> ${t}</p>`).join('') : `<p style="font-size: 14.5px; margin-top: 4px; color: ${MUTED};">${d['sinHistoria']}</p>`) + '</div>' : '') + (d['enlaces'].length ? `<div style="margin-top: auto; padding: 10px 16px 18px; display: flex; gap: 4px 18px; flex-wrap: wrap;">`
     + `${d['enlaces'].map(([t, a]) => ir(p_link(t), a)).join('')}</div>` : '');
   return [d['titulo'], p_sheet(d['nombre'], inner, 40)];
 }
