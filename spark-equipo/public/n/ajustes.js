@@ -7,6 +7,9 @@ import { estimados } from '../estima.js';
 import { reglas } from './recursos.js';
 
 /** Who may open Ajustes: Dirección, or an administrator with no accounts of his own. */
+// Today's app stays reachable for two weeks after the switch (until 30 Dec 2026): src/worker.js serves it at /?hoy=1.
+export const HOY = ['Abrir la app de antes', '../?hoy=1'];
+
 export const puedeAjustes = (D) => !!D.yo.admin && (!!D.yo.dueno || !D.yo.persona);
 const TZ = 'America/Mexico_City';
 // "Hoy, 6:00", "Ayer, 18:00", "14 dic, 6:00": when a reading ran, in San Miguel's time
@@ -56,12 +59,12 @@ export function ajustesComp(D, P, est = {}) {
   return { titulo: 'Ajustes', buzon: buzon(D), quien: quien(D.yo).etiqueta, boton: boton(est), error: esc(est.error || ''), banda: X.banda, datos: X.datos,
     accesos: { enlace: '', pista: 'Un vendedor ve lo suyo, más el total del equipo contra la meta. Los administradores ven a todo el equipo; uno con cartera propia (Carlos) no da accesos, no reasigna ventas ni verifica pedidos. Quien administra el Hub entra siempre como Dirección.',
       filas: P ? P.people.map((p) => [esc(p.email), esc(p.persona || 'Dirección'), queVe(p), esc(p.email)]) : [], correo: esc(est.correo || ''), persona: ops.includes(est.persona) ? est.persona : ops[0], ops, quitar: esc(est.quitar || '') },
-    reglas: X.reglas, valor: X.valor, correos: { filas: X.correos, enlace: '' }, version: [['Versión', esc(String(D.v || '').slice(0, 8)) || '—'], ['Entraste como', quien(D.yo).etiqueta]] };
+    reglas: X.reglas, valor: X.valor, correos: { filas: X.correos, enlace: '' }, hoy: HOY, version: [['Versión', esc(String(D.v || '').slice(0, 8)) || '—'], ['Entraste como', quien(D.yo).etiqueta]] };
 }
 /** Ajustes on the phone (kit: fa.ajustes_tel). */
 export function ajustesTel(D, P, est = {}) {
   const X = partes(D, P, est);
   return { titulo: 'Ajustes', buzon: buzon(D), boton: boton(est), error: esc(est.error || ''), banda: X.banda.slice(0, 3),
     accesos: { cuenta: P ? plural(P.people.length, 'persona', 'personas') : '', quitar: esc(est.quitar || ''), filas: P ? P.people.map((p) => [esc(p.persona || 'Dirección'), `${esc(p.email)} · ${queVe(p).toLowerCase()}`, esc(p.email)]) : [] },
-    reglas: X.reglas.map(([t, x]) => [t, x]), valor: X.valor.map(([t, x]) => [t, x]), correos: X.correos };
+    reglas: X.reglas.map(([t, x]) => [t, x]), valor: X.valor.map(([t, x]) => [t, x]), correos: X.correos, hoy: HOY };
 }

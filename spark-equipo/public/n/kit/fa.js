@@ -43,7 +43,8 @@ export function ajustes_comp(d = AJUSTES_COMP) {
   const C = d['correos'];
   const correos = card(h2('Resúmenes por correo') + '<div style="margin-top: -8px;">' + C['filas'].map(([t, x]) => `<div style="padding: 10px 0; border-bottom: 1px solid ${RULE};"><p style="font-weight: 650;">${t}</p><p style="font-size: 13.5px; color: ${MUTED};">`
     + `${x}</p></div>`).join('') + '</div>' + (C['enlace'] ? `<div style="display: flex;">${lnk(C['enlace'])}</div>` : ''));
-  const version = card(h2('Esta versión') + `<div style="margin-top: -6px;">${d['version'].map(([k, v]) => kvd(k, v)).join('')}</div>`);
+  const hoy = (d['hoy'] ?? null);
+  const version = card(h2('Esta versión') + `<div style="margin-top: -6px;">${d['version'].map(([k, v]) => kvd(k, v)).join('')}</div>` + (py.t(hoy) ? `<a href="${hoy[1]}" style="font-weight: 650; min-height: 44px; display: inline-flex; align-items: center;">${hoy[0]}</a>` : ''));
   return pg(d['titulo'], null, b, split(datos + accesos + reglas + valor, correos + '<div style="height: 16px;"></div>' + version), d['buzon'], d['quien']);
 }
 
@@ -68,6 +69,8 @@ export function ajustes_tel(d = AJUSTES_TEL) {
   function lista(T, L) {
     return p_sec(T, '', L.map(([t, x], i) => r(t, x, undefined, i < L.length - 1)).join(''), 22);
   }
-  const body = p_top(d['buzon']) + band_ + err + acc + lista('Metas y reglas', d['reglas']) + lista('Valor al año y lo probable', d['valor']) + lista('Resúmenes por correo', d['correos']) + p_foot(null, undefined, false);
+  const hoy = (d['hoy'] ?? null);
+  const vuelta = py.t(hoy) ? p_sec('Esta versión', '', `<a href="${hoy[1]}" style="font-weight: 650; min-height: 44px; display: inline-flex; align-items: center;">${hoy[0]}</a>`, 22) : '';
+  const body = p_top(d['buzon']) + band_ + err + acc + lista('Metas y reglas', d['reglas']) + lista('Valor al año y lo probable', d['valor']) + lista('Resúmenes por correo', d['correos']) + vuelta + p_foot(null, undefined, false);
   return [d['titulo'], body];
 }

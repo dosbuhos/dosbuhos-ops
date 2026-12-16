@@ -2,7 +2,7 @@
 // Served behind the Hub at /spark/. Reads a daily copy of the CRM sheet and of Zoho; all figures come from src/calc.js.
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
-import { previa } from './previa.js';
+import { puerta } from './previa.js';
 import { leadsAbiertos, anotarEnPulso, duenoDe, nuevoLead } from './leads.js';
 import { build, paraVer, soloSuyo, hoyEn, GENTE, PERSONAS, CASA, VENDEDORES, norm, esInterno, deEric, vendedorDe, masDias, conciliador, PLAN_GENTE, EVENTO_TOPE, BOTELLA_MUESTRA } from './calc.js';
 import { sugerir } from './ai.js';
@@ -119,8 +119,8 @@ export default {
     const url = new URL(request.url), p = url.pathname;
     // Client survey: public, no sign-in. The link carries a random token.
     if (p.startsWith('/e/')) return encuestaPublica(request, env, p.slice(3).replace(/\/$/, ''));
-    // The redesign, under /n/: only the preview list opens it until the team is switched over (src/previa.js).
-    if (p === '/n' || p === '/n/' || p === '/n/index.html') return previa(request, env, p);
+    // The app is the redesign under /n/; / sends there and keeps today's app at /?hoy=1 for two weeks (src/previa.js).
+    if (p === '/' || p === '/index.html' || p === '/n' || p === '/n/' || p === '/n/index.html') return puerta(request, env, p);
     if (!p.startsWith('/api/')) return env.ASSETS.fetch(request);
     env = await withHubSecret(env);   // HUB_SECRET from the Secrets Store
     const yo = await quien(request, env);

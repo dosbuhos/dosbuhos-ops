@@ -73,6 +73,8 @@ table changes, the test says so.
 - Activity rows carry `origen`: `hoja` rows are replaced on every sheet sync; `app` rows (logged in Spark, next phase) are kept.
 
 ## Screens
+The app's six places (Inicio, Cuentas, Prospectos, Ventas, Plan, Recursos, plus Buzón, Tareas and Ajustes) and their routes are listed in `diseno/README.md`. What follows are the screens of the app before it, kept at `/?hoy=1` until 30 Dec 2026; the routes behind them are the same.
+
 Mi trabajo: Hoy, Semanas y meses, Seguimiento, Preguntas pendientes. Ventas: Ventas del mes (with the 2026 budget), Cobranza, Clientes. Cuentas: Directorio, Copeo y embudo, Encuestas, Zonas y prospectos. Recursos: Estrategia y promociones (strategy documents, goals, the year's budget against actual, and promotions with the offer in one line, the full terms, who authorized them and when, and the original document attached (stored in D1 table `archivos`, served at `/api/archivo/<id>` behind sign-in, up to 1.5 MB); each row is admin-only or visible to the team), Materiales de venta, Comunicaciones (coming). Dirección (admins): Efectividad, Ajustes. `public/app.js` holds the shell and the first group; `public/mas.js` the account-side screens.
 
 Plan and events (`public/plan.js`): **Plan** is the 90-day plan, commitments with an owner (a rep, Ily, Dirección or Contabilidad), a due date and how each is measured (D1 `compromisos`). A row is seen only by the Hub admin until he shows it to the team, one commitment at a time (there is no bulk switch, in the screen or in the route); each owner marks theirs done with a note (`POST /api/plan/hecho`; `POST /api/admin/plan` to add, change, show or hide one, or remove, Hub admin only). The screen opens with four numbers (overdue, due in seven days, done, next date) and lists commitments by when they are due: overdue, the next seven days, then month by month, done ones folded at the end. Overdue ones show under Urgente on Inicio. **Eventos** is the request, approval and close-out of events (D1 `eventos`): asked for with cost, bottles and expected sales in 60 days (`POST /api/eventos`), approved by an admin up to `EVENTO_TOPE` and by the Hub admin above it (`POST /api/admin/eventos`), and closed with contacts, bottles used and sales so the return can be compared. KPIs also show the month's punctuality (contacts logged within 48 hours, the number that adjusts commission) and service moments (trainings, tastings, client visits to the winery, gifts). A promotion with `metas` (JSON targets per account) shows each account's progress under Estrategia.
@@ -104,12 +106,12 @@ Plan and events (`public/plan.js`): **Plan** is the 90-day plan, commitments wit
 
 Without `HUB_SECRET` every `/api` route answers 401, so the workers.dev address shows nothing.
 
-## The redesign (preview under /n/)
+## The app (under /n/) and today's app
 
-The redesign approved on the Design canvas is being built next to today's app, in `public/n/`, and reaches the team only
-when Eric names the day. Until then `/n/` opens only for the addresses in the `PREVIEW_EMAILS` var (`src/previa.js`);
-anyone else lands on today's app. How it is kept equal to the approved frames, and the commands, are in
-`diseno/README.md`.
+Since 16 Dec 2026 the app is the redesign approved on the Design canvas, in `public/n/`. The address the team knows (`/`)
+sends there; the app before it (`public/index.html`, `app.js`, `mas.js` ...) stays at `/?hoy=1` for two weeks, until
+30 Dec 2026, and is then removed (`src/previa.js`). How the new app is kept equal to the approved frames, and the commands,
+are in `diseno/README.md`.
 
 **What Spark estimates** (`public/estima.js`, shared by the worker and the new app; `test/estima.test.js`). For Ventas,
 Lo que viene, `GET /api/data` carries `estimados`, reckoned on the whole company before a rep's model is cut to their own

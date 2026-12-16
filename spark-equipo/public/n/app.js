@@ -10,7 +10,7 @@ import { PHONES, DESKS } from './kit/marcos.js';
 import { BASE, CHEV } from './kit/fl.js';
 import { ic, logo, serif_h1 } from './kit/lib.js';
 import { aEleccion, aHoja, aPestana, aSeccion, enHoja, enOrden, inicio as primera } from './ruta.js';
-import { datos, quien } from './vivo.js';
+import { datos, esc, quien } from './vivo.js';
 import { abreForma, despuesForma, escribeForma, guardaForma, hojaTel, panelComp, tocaForma } from './forma.js';
 import { FORMAS } from './formas.js';
 import { buzon } from './v-buzon.js';
@@ -43,10 +43,10 @@ function lista() {
   const vivos = enOrden(MARCOS), grupos = [['tel', 'Teléfono'], ['comp', 'Computadora']];
   if (matchMedia('(min-width: 900px)').matches) grupos.reverse();
   const fila = (m) => `<a class="fila" href="#/ver/${m.marco}"><span>${nombre(m)}</span>${ic('right', 18, CHEV)}</a>`;
-  return `<div style="${BASE} min-height: 100dvh;"><header class="gal-top">${logo(21)}<span>Vista previa</span></header>`
-    + `<section class="gal-banda"><p class="k">Solo la ves tú</p>${serif_h1('Pantallas', 27)}`
-    + '<p class="t">Cada pantalla del lienzo, pintada por la app nueva con los datos de ejemplo. La barra, las pestañas, el más y el menú Más ya llevan de una pantalla a otra; lo demás todavía no responde ni lee los datos reales. El equipo sigue en la app de hoy.</p>'
-    + '<a href="#/">Recorrer la app desde Inicio</a><a href="../">Abrir la app de hoy</a></section>'
+  return `<div style="${BASE} min-height: 100dvh;"><header class="gal-top">${logo(21)}<span>Pantallas</span></header>`
+    + `<section class="gal-banda"><p class="k">Para quien construye la app</p>${serif_h1('Pantallas', 27)}`
+    + '<p class="t">Cada pantalla del lienzo, pintada por la app nueva con los datos de ejemplo. La barra, las pestañas, el más y el menú Más ya llevan de una pantalla a otra; lo demás todavía no responde ni lee los datos reales.</p>'
+    + '<a href="#/">Recorrer la app desde Inicio</a><a href="../?hoy=1">Abrir la app de antes</a></section>'
     + `<section class="gal-sec"><h2>Con tus datos <small>${Object.keys(VIVAS).length} de ${vivos.length}</small></h2>${Object.entries(VIVAS).map(([r, v]) => `<a class="fila" href="${r}"><span>${v.nombre}</span>${ic('right', 18, CHEV)}</a>`).join('')}</section>`
     + grupos.map(([t, n]) => { const g = vivos.filter((m) => m.tipo === t); return `<section class="gal-sec"><h2>${n} <small>${g.length} pantallas</small></h2>${g.map(fila).join('')}</section>`; }).join('')
     + '</div>';
@@ -90,7 +90,7 @@ async function pintaViva(v, desdeArriba) {
   let D;
   try { D = await datos(); } catch (e) {
     app.innerHTML = `<div style="${BASE} min-height: 100dvh; padding: 28px 16px;"><p style="font-weight: 700; font-size: 17px;">No se pudo cargar.</p>`
-      + `<p style="color: #655f56; margin-top: 4px;">${e.status === 401 || e.status === 403 ? 'Entra por el Hub: apps.dosbuhos.com.' : 'Revisa tu conexión e inténtalo otra vez.'}</p>`
+      + `<p style="color: #655f56; margin-top: 4px;">${e.status === 403 && e.texto ? esc(e.texto) : e.status === 401 || e.status === 403 ? 'Entra por el Hub: apps.dosbuhos.com.' : 'Revisa tu conexión e inténtalo otra vez.'}</p>`
       + '<p style="margin-top: 14px;"><a href="" style="font-weight: 650;">Reintentar</a></p></div>';
     return;
   }

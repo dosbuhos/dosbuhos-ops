@@ -4,7 +4,7 @@
 let pedido = null;
 /** The model of today's API (GET /api/data), asked for once. `otra` asks again. */
 export async function datos(otra) {
-  if (!pedido || otra) pedido = fetch(new URL('../api/data', import.meta.url), { cache: 'no-store' }).then(async (r) => { if (!r.ok) throw Object.assign(new Error(`api ${r.status}`), { status: r.status }); return r.json(); });
+  if (!pedido || otra) pedido = fetch(new URL('../api/data', import.meta.url), { cache: 'no-store' }).then(async (r) => { if (!r.ok) { const j = await r.json().catch(() => ({})); throw Object.assign(new Error(`api ${r.status}`), { status: r.status, texto: j.error || '' }); } return r.json(); });
   try { return await pedido; } catch (e) { pedido = null; throw e; }
 }
 

@@ -50,8 +50,8 @@ truth of an empty list) and `public/n/kit/datos.js` (the state outlines and the 
 
 ## The app and its preview
 
-`public/n/` is served only to the addresses in the `PREVIEW_EMAILS` var (`src/previa.js`): anyone else who asks for
-`/n/` lands on today's app. Its routes:
+`public/n/` is the app since 16 Dec 2026: `/` sends to it and the app before it stays at `/?hoy=1` until 30 Dec 2026
+(`src/previa.js`). Its routes:
 
 - `#/` opens Inicio of the sample, on the phone or on the computer;
 - `#/pantallas` the list of screens (not linked from the app: it is for whoever builds it);

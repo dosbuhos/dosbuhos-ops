@@ -68,7 +68,10 @@ def ajustes_comp(d=AJUSTES_COMP):
     correos = card(h2('Resúmenes por correo') + '<div style="margin-top: -8px;">'
                    + ''.join(f'<div style="padding: 10px 0; border-bottom: 1px solid {RULE};"><p style="font-weight: 650;">{t}</p><p style="font-size: 13.5px; color: {MUTED};">{x}</p></div>' for t, x in C['filas']) + '</div>'
                    + (f'<div style="display: flex;">{lnk(C["enlace"])}</div>' if C['enlace'] else ''))
-    version = card(h2('Esta versión') + f'<div style="margin-top: -6px;">{"".join(kvd(k, v) for k, v in d["version"])}</div>')
+    # d['hoy'] (live only): [text, href] of today's app, kept for two weeks after the switch. The canvas has none.
+    hoy = d.get('hoy')
+    version = card(h2('Esta versión') + f'<div style="margin-top: -6px;">{"".join(kvd(k, v) for k, v in d["version"])}</div>'
+                   + (f'<a href="{hoy[1]}" style="font-weight: 650; min-height: 44px; display: inline-flex; align-items: center;">{hoy[0]}</a>' if hoy else ''))
     return pg(d['titulo'], None, b, split(datos + accesos + reglas + valor, correos + '<div style="height: 16px;"></div>' + version), d['buzon'], d['quien'])
 
 
@@ -108,7 +111,9 @@ def ajustes_tel(d=AJUSTES_TEL):
 
     def lista(T, L):
         return p_sec(T, '', ''.join(r(t, x, line=i < len(L) - 1) for i, (t, x) in enumerate(L)), 22)
-    body = p_top(d['buzon']) + band_ + err + acc + lista('Metas y reglas', d['reglas']) + lista('Valor al año y lo probable', d['valor']) + lista('Resúmenes por correo', d['correos']) + p_foot(None, fab=False)
+    hoy = d.get('hoy')      # live only, as on the computer
+    vuelta = p_sec('Esta versión', '', f'<a href="{hoy[1]}" style="font-weight: 650; min-height: 44px; display: inline-flex; align-items: center;">{hoy[0]}</a>', 22) if hoy else ''
+    body = p_top(d['buzon']) + band_ + err + acc + lista('Metas y reglas', d['reglas']) + lista('Valor al año y lo probable', d['valor']) + lista('Resúmenes por correo', d['correos']) + vuelta + p_foot(None, fab=False)
     return d['titulo'], body
 
 
@@ -116,6 +121,6 @@ def ensayo():
     # What no frame shows, so the converter sees the types of every branch.
     A = AJUSTES_COMP
     ajustes_comp({**A, 'boton': '', 'error': 'x', 'accesos': {**A['accesos'], 'enlace': '', 'filas': [['a', 'b', 'c', 'k1']], 'correo': 'a@b.c', 'ops': ['a', 'b'], 'persona': 'b', 'quitar': 'k1'},
-                  'reglas': [['a', 'b', ['c', '#/x']]], 'correos': {'filas': [], 'enlace': ''}})
+                  'reglas': [['a', 'b', ['c', '#/x']]], 'correos': {'filas': [], 'enlace': ''}, 'hoy': ['a', 'b']})
     T = AJUSTES_TEL
-    ajustes_tel({**T, 'boton': '', 'error': 'x', 'accesos': {'cuenta': '1', 'quitar': 'k1', 'filas': [['a', 'b', 'k1'], ['a', 'b', '']]}})
+    ajustes_tel({**T, 'boton': '', 'error': 'x', 'accesos': {'cuenta': '1', 'quitar': 'k1', 'filas': [['a', 'b', 'k1'], ['a', 'b', '']]}, 'hoy': ['a', 'b']})
