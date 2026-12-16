@@ -130,7 +130,7 @@ function tick() { const n = Date.now(); if (n > lastMs) { lastMs = n; ctr = 0; }
 
 // The build number this page runs. The server refuses sync from builds older than its minimum (MIN_CLIENT in worker.js),
 // so a tab left open on an old version cannot keep writing; this page reloads when told to.
-const BUILD = 82;
+const BUILD = 83;
 // IndexedDB: 'rec' holds records (key "kind:id"), 'meta' holds the outbox and the sync cursor.
 let idb;
 function openDB() {
@@ -652,9 +652,14 @@ ${taskN ? `<span class="tn">${lateN ? `${lateN} not done` : `${taskN} task${task
   }
   return `<div class="mcal ${opts.mobile ? 'mob' : ''}"><div class="mdow">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span>${d}</span>`).join('')}</div><div class="mcells">${cells}</div></div>`;
 }
-const HPX = 56; const H0 = () => Math.max(0, Math.min(toMin(S.prefs.dayStart) / 60 - 2, 7)); const H1 = () => Math.min(24, Math.max(toMin(S.prefs.dayEnd) / 60 + 4, 20));
+// Hour grids run 5 AM to 11 PM, and stretch further for anything on the shown days that starts earlier or ends later.
+const HPX = 56;
+const gridSpan = (days = []) => { let a = 5, b = 23;
+  for (const k of days) for (const t of placedOn(k)) if (t.at) { const s = toMin(t.at) / 60; a = Math.min(a, Math.floor(s)); b = Math.max(b, Math.ceil(s + (t.dur || 30) / 60)); }
+  return [Math.max(0, a), Math.min(24, b)]; };
+const H0 = (days) => gridSpan(days)[0]; const H1 = (days) => gridSpan(days)[1];
 function renderHours() {
-  const days = [S.ui.hday, addDays(S.ui.hday, 1)], h0 = H0(), h1 = H1();
+  const days = [S.ui.hday, addDays(S.ui.hday, 1)], h0 = H0(days), h1 = H1(days);
   // "No set time" folds like the phone's unscheduled row, for every day at once, so a long list does not push the hours down.
   // The fold row still counts what is inside and takes drops; adding from it opens it.
   const ntOpen = !!S.ui.open.dnt; // folded until you open it, like the phone
@@ -672,7 +677,7 @@ ${ntFold(untimed, k)}${ntOpen || S.ui.adding === k ? untimed.map(t => cardHTML(t
 function gridHTML(k, hpx, h0, h1, opts = {}) {
     const timed = placedOn(k).filter(t => t.at && !(opts.skipOpen && isOpen(t) && t.kind !== 'meeting'));
     const lanes = layoutLanes(timed), edge = opts.edge ?? 6;
-    const cards = timed.map(t => { const top = (toMin(t.at) / 60 - h0) * hpx + 1, ht = Math.max(24, (t.dur || 30) / 60 * hpx - 2), L = lanes.get(t.id);
+    const cards = timed.map(t => { const top = (toMin(t.at) / 60 - h0) * hpx + 1, ht = Math.max(24, Math.min((t.dur || 30) / 60, h1 - toMin(t.at) / 60) * hpx - 2), L = lanes.get(t.id);
       const style = `top:${top}px;height:${ht}px;left:calc(${edge}px + (100% - ${2 * edge}px) * ${L.i / L.n});right:auto;width:calc((100% - ${2 * edge}px) / ${L.n} - ${L.n > 1 ? 4 : 0}px)`;
       return cardHTML(t, { style, ht, mobile: opts.mobile, meta: `${clock(t.at)} – ${clock(fromMin(toMin(t.at) + (t.dur || 30)))}` }).replace('class="card', `class="card${ht < 34 ? ' short' : ''}${ht >= 80 ? ' tall' : ''}`).replace('data-tid=', `title="${esc(t.title)}" data-tid=`).replace(/<\/div>$/, '<div class="resize" data-resize="1"></div></div>'); }).join('');
     let now = ''; if (k === todayK()) { const n = new Date(), m = n.getHours() * 60 + n.getMinutes(); if (m >= h0 * 60 && m <= h1 * 60) now = `<div class="nowline" data-h0="${h0}" data-hpx="${hpx}" style="top:${(m / 60 - h0) * hpx}px"><span>Now ${clock(fromMin(m))}</span></div>`; }
@@ -699,10 +704,10 @@ function layoutLanes(list) { // side-by-side lanes for overlapping timed tasks
 // Phone hours: land on the now line for today, on the start of the working day otherwise.
 function scrollPhoneHours() { const mm = $('.mm'), g = $('.m .grid'); if (!mm || !g) return;
   if (S.ui.mday !== todayK()) { mm.scrollTop = 0; return; } // other days open at the top: the fold rows first, then the hours
-  const n = new Date(), y = g.offsetTop - mm.offsetTop + (n.getHours() + n.getMinutes() / 60 - H0()) * MG; // now line, in list coordinates
+  const n = new Date(), y = g.offsetTop - mm.offsetTop + (n.getHours() + n.getMinutes() / 60 - H0([S.ui.mday])) * MG; // now line, in list coordinates
   if (y > mm.scrollTop + 120 && y < mm.scrollTop + mm.clientHeight - 140) return; // already in view
   mm.scrollTop = Math.max(0, y - mm.clientHeight * 0.35); }
-function scrollHoursToNow() { requestAnimationFrame(() => { const tl = $('.tl'); if (!tl) return; const n = new Date(); tl.scrollTop = Math.max(0, (n.getHours() - 1 - H0()) * HPX); }); }
+function scrollHoursToNow() { requestAnimationFrame(() => { const tl = $('.tl'); if (!tl) return; const n = new Date(); tl.scrollTop = Math.max(0, (n.getHours() - 1 - H0([S.ui.hday, addDays(S.ui.hday, 1)])) * HPX); }); }
 
 // ── rendering: mobile ─────────────────────────────────────────
 // Overdue bar: tap to review, × hides it until tomorrow (Overdue stays in the menu / lists).
@@ -775,7 +780,7 @@ function mHours() {
     if (open) { body += `<div class="qadd"><span class="box" aria-hidden="true"></span><input class="inline-add" id="ia-${k}" data-addto="${k}" placeholder="Add…" aria-label="Add a task to ${relDay(k) || dayShort(k)}" autocomplete="off" enterkeyhint="done"></div>`;
       body += untimed.map(x => mcard(x)).join('') + fin.map(x => mcard(x)).join(''); }
   }
-  const h0 = H0(), h1 = H1(); let gutter = ''; for (let h = h0; h < h1; h++) gutter += `<div style="height:${MG}px">${h % 12 || 12}${h < 12 ? 'am' : 'pm'}</div>`;
+  const h0 = H0([k]), h1 = H1([k]); let gutter = ''; for (let h = h0; h < h1; h++) gutter += `<div style="height:${MG}px">${h % 12 || 12}${h < 12 ? 'am' : 'pm'}</div>`;
   body += `<div class="hgrid"><div class="gutter" aria-hidden="true">${gutter}</div>${gridHTML(k, MG, h0, h1, { mobile: true, edge: 3, skipOpen: past })}</div>`;
   const title = `<button class="tdy ${k === t ? 'cur' : ''}" data-act="mtoday" ${k === t ? 'aria-current="date"' : ''}>Today</button><span class="date">${MON[d.getMonth()]} ${d.getDate()}, ${DOW[d.getDay()]}</span>`;
   const right = `<button class="plain" aria-label="In review" data-act="summary" data-k="${k}">${I.chart}</button><button class="plain" data-sync aria-label="Sync status" data-act="settings"></button>`;

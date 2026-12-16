@@ -125,3 +125,6 @@ A full-screen button (corner arrows, top right, next to Day in review) hides the
 
 ## Google Calendar first import (Dec 2026)
 The first pull after linking a calendar covers 30 days back to 18 months ahead (repeating events would otherwise expand for decades) and takes at most 150 events per 5-minute run, saving its place in `meta` (`gcal_resume`) so a big calendar finishes over a few runs. Once it reaches the end, Google's sync token takes over and later pulls only fetch changes.
+
+## Hour grid span (v83)
+Hour grids (desktop Hours, phone day) run 5 AM to 11 PM and stretch earlier or later to fit anything on the days shown; a block that runs past midnight is cut at the bottom of the grid.
