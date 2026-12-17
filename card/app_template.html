@@ -657,13 +657,14 @@ const QR = __QR__;
 const PHOTOS = __PHOTOS__;
 
 function person(){
+  if (document.documentElement.classList.contains('club')) return 'dosbuhos'; // club card: the winery, never a team member
   const seg = location.pathname.replace(/^\/+|\/+$/g,'').toLowerCase();
   if (PEOPLE[seg]) return seg;
   try { const s = localStorage.getItem('person'); if (s && PEOPLE[s]) return s; } catch(e){}
   return 'dosbuhos';
 }
 const who = person();
-try { localStorage.setItem('person', who); } catch(e){}
+if (!document.documentElement.classList.contains('club')) try { localStorage.setItem('person', who); } catch(e){}
 const P = PEOPLE[who];
 document.getElementById('f-name').textContent = P.name;
 (() => { const d = (P.whatsapp || '').replace(/\D/g, ''); let ph = d;
@@ -855,7 +856,7 @@ if (location.hash === '#page') document.documentElement.classList.add('open');
 
 // language
 function setLang(l){ document.documentElement.lang = l; document.getElementById('l-en').classList.toggle('on', l==='en'); document.getElementById('l-es').classList.toggle('on', l==='es'); try{ localStorage.setItem('lang', l); }catch(e){} }
-try { const s = localStorage.getItem('lang'); if (s) setLang(s); else if ((navigator.language||'').toLowerCase().indexOf('es') === 0) setLang('es'); } catch(e){}
+if (document.documentElement.classList.contains('club')) setLang('es'); else try { const s = localStorage.getItem('lang'); if (s) setLang(s); else if ((navigator.language||'').toLowerCase().indexOf('es') === 0) setLang('es'); } catch(e){}
 
 // offline
 // Self-update: the installed app resumes from memory, so check the version whenever it comes to the front

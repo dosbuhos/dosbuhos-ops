@@ -666,13 +666,14 @@ const QR = {"dosbuhos": {"n": 33, "d": "M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0
 const PHOTOS = [{"f": "photos/ab-garden-chapel.jpg", "pos": "50% 40%", "en": "The garden and the chapel", "es": "El jardín y la capilla", "w": 1067, "h": 1600}, {"f": "photos/seated-tasting.jpg", "pos": "60% 40%", "en": "Four wines, poured at the table", "es": "Cuatro vinos, servidos en la mesa", "w": 1600, "h": 1067}, {"f": "photos/ab-bar-bottles-chapel.jpg", "pos": "50% 62%", "en": "Gran Reserva at the bar", "es": "Gran Reserva en la barra", "w": 1067, "h": 1600}, {"f": "photos/ab-chapel-fountain.jpg", "pos": "50% 55%", "en": "The chapel courtyard", "es": "El patio de la capilla", "w": 1057, "h": 1586}, {"f": "photos/ab-barrel-chalk.jpg", "en": "Petite Syrah, 2026, in barrel", "es": "Petite Syrah 2026 en barrica", "w": 1600, "h": 1067}, {"f": "photos/ab-cellar-founders.jpg", "pos": "50% 40%", "en": "In the cellar", "es": "En la bodega", "w": 1600, "h": 1067}, {"f": "photos/ab-barrel-racks.jpg", "pos": "50% 45%", "en": "The barrel room", "es": "La sala de barricas", "w": 1067, "h": 1600}, {"f": "photos/ab-wine-shop.jpg", "pos": "50% 40%", "en": "The wine shop", "es": "La tienda de vinos", "w": 1067, "h": 1600}, {"f": "photos/ab-barrel-monogram.jpg", "en": "The house monogram", "es": "El monograma de la casa", "w": 1067, "h": 1600}, {"f": "photos/ab-barrel-dark.jpg", "en": "Barrels at rest", "es": "Barricas en reposo", "w": 1600, "h": 1067}, {"f": "photos/ab-wood-sign.jpg", "en": "Dos Búhos", "es": "Dos Búhos", "w": 1600, "h": 1067}, {"f": "photos/petanque.jpg", "en": "Pétanque in the garden", "es": "Petanca en el jardín", "w": 858, "h": 434}, {"f": "photos/winegarden-night.jpg", "en": "The Winegarden at night", "es": "El Winegarden de noche", "w": 1080, "h": 571}, {"f": "photos/bodega-arte.jpg", "en": "Bodega de Arte, set for dinner", "es": "La Bodega de Arte, lista para cenar", "w": 1275, "h": 648}, {"f": "photos/wedding-toast.jpg", "en": "A toast in the Bodega de Arte", "es": "Un brindis en la Bodega de Arte", "w": 1400, "h": 1020}, {"f": "photos/hacienda.jpg", "en": "The whole estate, yours for a day", "es": "La hacienda completa, por un día", "w": 1400, "h": 740}, {"f": "photos/lunch-table.jpg", "en": "Lunch under the trees", "es": "Comida bajo los árboles", "w": 1400, "h": 708}, {"f": "photos/glasses.jpg", "en": "Espontáneo, our orange wine", "es": "Espontáneo, nuestro vino naranja", "w": 1331, "h": 1181}, {"f": "photos/pouring.jpg", "en": "Espontáneo, poured", "es": "Espontáneo, al servir", "w": 790, "h": 399}, {"f": "photos/vineyard-talk.jpg", "en": "In the vineyard", "es": "En el viñedo", "w": 1400, "h": 912}, {"f": "photos/harvest.jpg", "en": "Harvest at dawn", "es": "Vendimia al amanecer", "w": 1083, "h": 1400}, {"f": "photos/recorrido.jpg", "en": "The vineyard walk", "es": "El recorrido", "w": 1400, "h": 740}, {"f": "photos/harvest-bin.jpg", "en": "Chenin Blanc into the bin", "es": "Chenin Blanc a la tina", "w": 952, "h": 1265}, {"f": "photos/planting.jpg", "en": "Planting the first vines, 2006", "es": "Plantando las primeras vides, 2006", "w": 1400, "h": 1050}, {"f": "photos/family-road.jpg", "en": "Four generations on this road", "es": "Cuatro generaciones en este camino", "w": 1400, "h": 641}, {"f": "photos/cellar.jpg", "en": "Amphora, native-yeast ferments, barrels, sheep", "es": "Ánforas, fermentaciones con levadura nativa, barricas, borregos", "w": 1286, "h": 1256}, {"f": "photos/grandfather.jpg", "en": "The land before the vines", "es": "La tierra antes de las vides", "w": 981, "h": 1400}];
 
 function person(){
+  if (document.documentElement.classList.contains('club')) return 'dosbuhos'; // club card: the winery, never a team member
   const seg = location.pathname.replace(/^\/+|\/+$/g,'').toLowerCase();
   if (PEOPLE[seg]) return seg;
   try { const s = localStorage.getItem('person'); if (s && PEOPLE[s]) return s; } catch(e){}
   return 'dosbuhos';
 }
 const who = person();
-try { localStorage.setItem('person', who); } catch(e){}
+if (!document.documentElement.classList.contains('club')) try { localStorage.setItem('person', who); } catch(e){}
 const P = PEOPLE[who];
 document.getElementById('f-name').textContent = P.name;
 (() => { const d = (P.whatsapp || '').replace(/\D/g, ''); let ph = d;
@@ -864,11 +865,11 @@ if (location.hash === '#page') document.documentElement.classList.add('open');
 
 // language
 function setLang(l){ document.documentElement.lang = l; document.getElementById('l-en').classList.toggle('on', l==='en'); document.getElementById('l-es').classList.toggle('on', l==='es'); try{ localStorage.setItem('lang', l); }catch(e){} }
-try { const s = localStorage.getItem('lang'); if (s) setLang(s); else if ((navigator.language||'').toLowerCase().indexOf('es') === 0) setLang('es'); } catch(e){}
+if (document.documentElement.classList.contains('club')) setLang('es'); else try { const s = localStorage.getItem('lang'); if (s) setLang(s); else if ((navigator.language||'').toLowerCase().indexOf('es') === 0) setLang('es'); } catch(e){}
 
 // offline
 // Self-update: the installed app resumes from memory, so check the version whenever it comes to the front
-const APP_VER = '202612171600'; let lastCheck = 0;
+const APP_VER = '202612171615'; let lastCheck = 0;
 async function checkVersion(){ if (Date.now() - lastCheck < 30000 || !navigator.onLine) return; lastCheck = Date.now();
   try { const r = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }); const j = await r.json();
     if (j.v && j.v !== APP_VER) { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch(e){}

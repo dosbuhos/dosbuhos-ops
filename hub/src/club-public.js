@@ -496,7 +496,7 @@ export function memberCard(person, st, link, blocked) {
       <span class="mc-feather foil" aria-hidden="true"></span>
       <div class="mc-top"><span class="mc-logo foil" role="img" aria-label="Dos Búhos"></span><div class="mc-club foil-t">Club Dos Búhos<b>${e(club)}</b></div></div>
       <div class="mc-bot"><div style="min-width:0"><div class="mc-lbl">Socio</div><div class="mc-name">${e(person.name)}</div>
-        <div class="mc-meta">Desde ${e(since)}<span>·</span>${no}</div></div>
+        <div class="mc-meta">Desde ${e(since)}<span>·</span><span style="white-space:nowrap">${no}</span></div></div>
         ${blocked ? '' : `<div class="mc-qs">${qr}</div>`}</div></div>
     <div class="mc-face mc-back">
       ${blocked ? '<div class="mc-btx"><b>Tarjeta no activa</b></div>' : `<div class="mc-qb">${qr}</div>`}
