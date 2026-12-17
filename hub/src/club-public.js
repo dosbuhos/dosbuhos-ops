@@ -68,7 +68,6 @@ details { margin: 12px 0 0; background: var(--paper); border: 1px solid var(--li
 details > summary { list-style: none; cursor: pointer; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 16px; font: 600 21px var(--display); color: var(--wine); }
 details > summary::-webkit-details-marker { display: none; }
 details > summary::after { content: "+"; font: 400 26px var(--display); color: var(--gold); }
-details[open] > summary::after { content: "–"; }
 details > div { padding: 2px 16px 16px; }
 label { display: block; margin: 12px 0 0; font-size: 16px; color: var(--muted); }
 input, select, textarea { display: block; width: 100%; margin-top: 4px; min-height: 48px; padding: 10px 12px; font: 18px var(--body); color: var(--ink); background: #fff; border: 1px solid #c9b79c; border-radius: 10px; }
@@ -203,7 +202,7 @@ details > summary .t { flex: 1; min-width: 0; }
 details > summary .t b { display: block; font-weight: 500; }
 details > summary .t span { display: block; margin-top: 2px; font: 300 13.5px/1.4 var(--body); letter-spacing: 0; color: var(--muted); }
 details > summary::after { content: ""; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border-right: 1px solid var(--warm); border-bottom: 1px solid var(--warm); transform: rotate(45deg); transition: transform .3s; }
-details[open] > summary::after { transform: translateY(4px) rotate(-135deg); }
+details[open] > summary::after { content: ""; transform: translateY(4px) rotate(-135deg); }
 details > div { padding: 0 0 22px; }
 .gnum { flex: none; min-width: 26px; height: 26px; padding: 0 7px; display: grid; place-items: center; border: 1px solid var(--warm); border-radius: 13px; font: 400 13px var(--body); color: var(--warm); }
 .btn { min-height: 54px; margin: 16px 0 0; padding: 12px 14px; border: 1px solid var(--ink); border-radius: 0; background: var(--ink); color: #0a0a0a; font: 400 12.5px var(--body); letter-spacing: .2em; text-transform: uppercase; }
