@@ -1,31 +1,47 @@
-// Programas (Eric, 17 Dec 2026): what Dos Búhos is actually running this month, and whether it is picking up.
-//   programas(env, hoy, { dinero })        active and recent programs, each with its number, plus the calendar's suggestions
-//   guardarPrograma(env, datos, quien, ahora)   create (from a suggestion or by hand) or change one
-//   escribir(env, id, que, ahora)          Claude writes the marketing brief ('brief') or the AI-image prompt ('imagen')
+// Programas (Eric, 17 Dec 2026): what Dos Búhos runs each month to bring people in, and whether it is working.
+// A program is an experience or a promotion with what it is for (objetivos), a goal in people (and in pesos, for the
+// owners), what it costs to put on, and the one number that says whether it worked. The page of a month shows what runs
+// in it, the experiences that fit it (src/catalogo.js), ideas the team or Claude wrote, and the month's context: whether
+// it is low season and which weekdays are slow, from the house's own guest counts.
+//   api(env, { metodo, ruta, url, cuerpo, yo, hoy, ahora })   every /api/programa* route (src/worker.js and the tests)
+//   programas(env, hoy, { mes, dinero, precios })               the month's page
+//   guardarPrograma, desdeExperiencia, cambiarEstado, descartar, proponer, escribir
 // A program's number comes from what the house already records: the Parrot item whose name holds `producto` (units, and
-// pesos for those who see money), the checks closed at its discount %, and, when it runs on a weekday, the people
-// booked in OpenTable that weekday. Each is
-// compared with the same dates a year before; with no record then, the card says so instead of inventing a comparison.
-import { FECHAS, IDEAS, CONCIERTO, mesMas } from './meses.js';
+// pesos for those who see money), the checks closed at its discount %, and, when it runs on a weekday, the people booked
+// in OpenTable that weekday, each against the same dates a year before; with no record then, the card says so.
+// Money (pesos, budgets, goals in pesos) goes only to those who see sales; prices per person not to hosts.
+import { OBJETIVOS, OBJETIVO, delMes, estimar, AVISO } from './catalogo.js';
+import { restaurantePorMes, restaurantePorDia } from './mes.js';
 import { secreto } from './chatbase.js';
 
 const todos = async (db, sql, ...b) => (await db.prepare(sql).bind(...b).all()).results || [];
 const DIA = 86_400_000;
-export const TIPOS = ['promocion', 'continuo'], ESTADOS = ['activo', 'pausado', 'terminado'];
+export const TIPOS = ['promocion', 'continuo'], ESTADOS = ['activo', 'pausado', 'terminado', 'idea', 'descartado'];
 const esFecha = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+const esMes = (s) => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(s || ''));
 const sumar = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * DIA).toISOString().slice(0, 10);
 const anioAntes = (f) => `${Number(f.slice(0, 4)) - 1}${f.slice(4)}`;
+export const finDe = (mes) => new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0)).toISOString().slice(0, 10);
+export const mesMas = (mes, n) => { const [y, m] = mes.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); };
+const mayor = (a, b) => (a > b ? a : b), menor = (a, b) => (a < b ? a : b);
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const entero = (v) => { if (v === '' || v == null) return null; const n = Math.round(Number(String(v).replace(/[$,\s]/g, ''))); return Number.isFinite(n) && n >= 0 ? n : null; };
+const objetivosDe = (v) => [...new Set((Array.isArray(v) ? v : String(v || '').split(',')).map((x) => String(x).trim()).filter((x) => OBJETIVO[x]))];
 
-/** The window a program is measured over: a promotion from its start to today (or its end); a standing one, the last 4 weeks. */
-export function ventana(p, hoy) {
-  if (p.tipo === 'continuo') { const d = sumar(hoy, -27); return { desde: d > p.desde ? d : p.desde, hasta: hoy, texto: 'últimas 4 semanas' }; }
+/** The window a program is measured over: a promotion from its start to today (or its end); a standing one, the month in
+ *  view up to today (its goal is per month). */
+export function ventana(p, hoy, mes = hoy.slice(0, 7)) {
+  if (p.tipo === 'continuo') {
+    const ini = `${mes}-01`, desde = mayor(p.desde, ini), hasta = [finDe(mes), hoy, p.hasta].filter(Boolean).reduce(menor);
+    return hasta < desde ? null : { desde, hasta, texto: mes === hoy.slice(0, 7) ? 'en lo que va del mes' : `en ${MESES[Number(mes.slice(5)) - 1]}` };
+  }
   const hasta = p.hasta && p.hasta < hoy ? p.hasta : hoy;
   return hasta < p.desde ? null : { desde: p.desde, hasta, texto: p.hasta && p.hasta <= hoy ? 'toda la promoción' : 'desde que empezó' };
 }
 
-async function medir(env, p, hoy) {
-  const v = ventana(p, hoy); if (!v) return { ventana: null };
+async function medir(env, p, hoy, mes) {
+  const v = ventana(p, hoy, mes); if (!v) return { ventana: null };
   const g = env.GROWTH, a = { desde: anioAntes(v.desde), hasta: anioAntes(v.hasta) }, out = { ventana: v.texto, desde: v.desde, hasta: v.hasta };
   const palabra = String(p.producto || '').trim().toLowerCase();
   if (palabra) {
@@ -53,79 +69,221 @@ async function medir(env, p, hoy) {
   return out;
 }
 
-/** The calendar's ideas for this month and the next two, minus the ones already running. */
-export function sugerencias(hoy, ya = []) {
-  const meses = [0, 1, 2].map((n) => mesMas(hoy.slice(0, 7), n)), out = [], usadas = new Set(ya.map((p) => p.origen).filter(Boolean));
-  for (const m of meses) {
-    const fechas = FECHAS.filter((x) => x.f.startsWith(m) && x.f >= hoy).sort((a, b) => a.f.localeCompare(b.f)).map((x) => ({ ...x, mes: m }));
-    const ideas = [...(Number(m.slice(5)) >= 2 && Number(m.slice(5)) <= 11 ? [CONCIERTO] : []), ...(IDEAS[Number(m.slice(5))] || [])]
-      .filter((i) => !FECHAS.some((x) => x.f.startsWith(m) && x.t.split(' ')[0] === i.t.split(' ')[0])).map((x) => ({ ...x, mes: m }));
-    for (const s of [...fechas, ...ideas]) { const clave = `sugerencia:${s.f || s.mes}:${s.t}`; if (!usadas.has(clave)) out.push({ ...s, clave }); }
-  }
-  return out;
+/** The month's context from the restaurant's guest counts (both points of sale): its usual guests against the year's
+ *  average month (low season below 92%, high above 108%), and the open weekdays well under the weekend. */
+export async function contexto(env, hoy, mes) {
+  const g = env.GROWTH, ayer = sumar(hoy, -1);
+  const [pm, pd] = await Promise.all([restaurantePorMes(g, `${mesMas(hoy.slice(0, 7), -36)}-01`, ayer), restaurantePorDia(g, sumar(hoy, -182), ayer)]);
+  const suma = Array(13).fill(0), n = Array(13).fill(0);
+  // whole months only: before this one, with most of their days counted (Wansoft's last weeks and Parrot's first ones are not)
+  for (const [m, o] of pm) if (m < hoy.slice(0, 7) && o.dias >= 15 && o.contados >= 0.9 * o.dias) { const k = Number(m.slice(5)); suma[k] += o.personas; n[k] += 1; }
+  const porMes = MESES.map((_, i) => ({ m: i + 1, p: n[i + 1] ? Math.round(suma[i + 1] / n[i + 1]) : null, anios: n[i + 1] }));
+  const con = porMes.filter((x) => x.p != null), promedio = con.length >= 6 ? Math.round(con.reduce((s, x) => s + x.p, 0) / con.length) : null;
+  const este = porMes[Number(mes.slice(5)) - 1].p;
+  const temporada = este == null || promedio == null ? null : este < 0.92 * promedio ? 'baja' : este > 1.08 * promedio ? 'alta' : 'media';
+  const sw = Array(7).fill(0), nw = Array(7).fill(0);
+  for (const [d, x] of pd) { if (!(x > 0)) continue; const w = new Date(`${d}T12:00:00Z`).getUTCDay(); sw[w] += x; nw[w] += 1; }
+  const porDia = [3, 4, 5, 6, 0].map((w) => ({ dia: w, p: nw[w] >= 4 ? Math.round(sw[w] / nw[w]) : null }));
+  const max = Math.max(0, ...porDia.map((x) => x.p || 0)), finde = porDia.filter((x) => (x.dia === 6 || x.dia === 0) && x.p != null);
+  return { porMes, promedio, este, temporada, porDia, flojos: max ? porDia.filter((x) => x.p != null && x.p < 0.6 * max).map((x) => x.dia) : [],
+    finde: finde.length ? Math.round(finde.reduce((s, x) => s + x.p, 0) / finde.length) : null };
 }
 
-export async function programas(env, hoy, { dinero = false } = {}) {
-  const filas = await todos(env.DB, "SELECT * FROM programas WHERE estado <> 'terminado' OR hasta >= ? ORDER BY CASE estado WHEN 'activo' THEN 0 WHEN 'pausado' THEN 1 ELSE 2 END, tipo DESC, desde", sumar(hoy, -45));
+/** How well an experience fits the month: low season wants what fills it, slow weekdays want what runs on them, and a
+ *  date comes once a year. */
+function puntos(x, ctx) {
+  let s = 0;
+  if (ctx?.temporada === 'baja' && x.obj.includes('temporada-baja')) s += 3;
+  if (x.dia != null && ctx?.flojos?.includes(x.dia)) s += 2;
+  if (x.obj.includes('dias-flojos') && ctx?.flojos?.length) s += 1;
+  if (ctx?.temporada === 'alta' && x.obj.includes('marca')) s += 1;
+  if (x.f) s += 2;
+  return s;
+}
+
+/** A program as the page reads it. */
+function forma(p, m, hoy, { dinero, precios }) {
+  const est = (() => { try { return p.estimado ? JSON.parse(p.estimado) : null; } catch { return null; } })();
+  if (m.vendido && !dinero) { delete m.vendido.neto; if (m.vendido.antes) delete m.vendido.antes.neto; }
+  if (m.descuento && !dinero) m.descuento = { pct: m.descuento.pct, cuentas: m.descuento.cuentas };
+  const terminada = p.estado === 'activo' && p.hasta && p.hasta < hoy;
+  return { id: p.id, titulo: p.titulo, gancho: p.gancho || '', tipo: p.tipo, estado: terminada ? 'terminado' : p.estado, empieza: p.estado === 'activo' && p.desde > hoy,
+    desde: p.desde, hasta: p.hasta, cuando: p.cuando, formato: p.formato || '', diaSemana: p.dia_semana, producto: p.producto, descuento: p.descuento,
+    idea: p.idea, medir: p.medir, responsable: p.responsable, brief: p.brief, imagen: p.prompt_imagen, objetivos: objetivosDe(p.objetivos), origen: p.origen,
+    metaPersonas: p.meta_personas ?? null, ...(dinero ? { metaPesos: p.meta_pesos ?? null, presupuesto: p.presupuesto ?? null } : {}), ...(precios ? { precio: p.precio ?? null } : {}),
+    estimado: est ? { personas: est.personas, razon: est.razon, ...(dinero ? { pesos: est.pesos } : {}) } : null,
+    logrado: m.vendido ? m.vendido.u : null, actualizada: p.actualizada, por: p.por, numeros: m };
+}
+
+/** The month `mes` (YYYY-MM; this one when none): what runs in it, the ideas saved for it, the experiences that fit it
+ *  (none for a month already past) and its context. */
+export async function programas(env, hoy, { mes, dinero = false, precios = true } = {}) {
+  mes = esMes(mes) ? mes : hoy.slice(0, 7);
+  const ini = `${mes}-01`, fin = finDe(mes), ver = { dinero, precios };
+  const filas = await todos(env.DB, 'SELECT * FROM programas ORDER BY desde, id');
+  const usadas = new Set(filas.map((p) => p.origen).filter(Boolean));
+  const enMes = filas.filter((p) => ['activo', 'pausado', 'terminado'].includes(p.estado) && p.desde <= fin && (!p.hasta || p.hasta >= ini));
+  const ideas = filas.filter((p) => p.estado === 'idea' && p.desde <= fin && (p.hasta || p.desde) >= ini);
+  const ctx = await contexto(env, hoy, mes).catch(() => null);
   const lista = [];
-  for (const p of filas) {
-    const m = await medir(env, p, hoy).catch(() => ({ ventana: null }));
-    if (m.vendido && !dinero) { delete m.vendido.neto; if (m.vendido.antes) delete m.vendido.antes.neto; }
-    if (m.descuento && !dinero) m.descuento = { pct: m.descuento.pct, cuentas: m.descuento.cuentas };
-    lista.push({ id: p.id, titulo: p.titulo, tipo: p.tipo, estado: p.estado === 'activo' && p.tipo === 'promocion' && p.hasta && p.hasta < hoy ? 'terminado' : p.estado,
-      empieza: p.desde > hoy, desde: p.desde, hasta: p.hasta, cuando: p.cuando, diaSemana: p.dia_semana, producto: p.producto, descuento: p.descuento, idea: p.idea, medir: p.medir,
-      responsable: p.responsable, brief: p.brief, imagen: p.prompt_imagen, actualizada: p.actualizada, por: p.por, numeros: m });
-  }
-  return { hoy, programas: lista, sugerencias: sugerencias(hoy, filas) };
+  for (const p of enMes) lista.push(forma(p, await medir(env, p, hoy, mes).catch(() => ({ ventana: null })), hoy, ver));
+  for (const p of ideas) lista.push(forma(p, {}, hoy, ver));
+  const sugerencias = mes < hoy.slice(0, 7) ? [] : delMes(mes, hoy).filter((x) => !usadas.has(x.clave)).map((x) => {
+    const e = estimar(x);
+    return { clave: x.clave, titulo: x.t, gancho: x.g, idea: x.e, formato: x.fmt, objetivos: x.obj, f: x.f || null, fin: x.fin || null, prepara: x.prepara, agenda: !!x.agenda,
+      diaSemana: x.dia ?? null, producto: x.prod, medir: x.med, ...(precios ? { precio: x.pp } : {}), ...(dinero ? { presupuesto: x.pres } : {}),
+      estimado: { personas: e.personas, razon: e.razon, ...(dinero ? { pesos: e.pesos } : {}) }, puntos: puntos(x, ctx) };
+  }).sort((a, b) => b.puntos - a.puntos || (a.f || '9').localeCompare(b.f || '9') || b.estimado.personas - a.estimado.personas);
+  return { hoy, mes, anterior: mesMas(mes, -1), siguiente: mesMas(mes, 1), contexto: ctx, objetivos: OBJETIVOS, programas: lista, sugerencias };
 }
 
 const limpio = (s, n) => String(s ?? '').replace(/\s+$/g, '').slice(0, n);
+const COLUMNAS = ['titulo', 'tipo', 'estado', 'desde', 'hasta', 'cuando', 'dia_semana', 'producto', 'descuento', 'idea', 'medir', 'responsable', 'brief', 'prompt_imagen', 'origen',
+  'objetivos', 'meta_personas', 'meta_pesos', 'presupuesto', 'precio', 'gancho', 'formato', 'estimado'];
+/** Create (from an experience, an idea or by hand) or change a program. Fields are the table's columns; one not sent
+ *  keeps its value. */
 export async function guardarPrograma(env, d, quien, ahora) {
   const db = env.DB, id = Number(d.id) || 0, previo = id ? await db.prepare('SELECT * FROM programas WHERE id=?').bind(id).first() : null;
   if (id && !previo) return { error: 'No existe ese programa.' };
   const p = { ...(previo || {}), ...Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)) };
   const titulo = limpio(p.titulo, 120).trim(), tipo = TIPOS.includes(p.tipo) ? p.tipo : 'promocion', estado = ESTADOS.includes(p.estado) ? p.estado : 'activo';
+  const suelto = estado === 'idea' || estado === 'descartado';
   if (titulo.length < 3) return { error: 'Ponle un nombre al programa.' };
   if (!esFecha(p.desde)) return { error: 'Falta la fecha en que empieza.' };
-  const hasta = tipo === 'continuo' ? null : esFecha(p.hasta) ? p.hasta : null;
-  if (tipo === 'promocion' && !hasta) return { error: 'Falta la fecha en que termina.' };
+  const hasta = esFecha(p.hasta) ? p.hasta : null;
+  if (tipo === 'promocion' && !hasta && !suelto) return { error: 'Falta la fecha en que termina.' };
   if (hasta && hasta < p.desde) return { error: 'Termina antes de empezar.' };
   const ds = p.dia_semana === '' || p.dia_semana == null ? null : Number(p.dia_semana), dia = Number.isInteger(ds) && ds >= 0 && ds <= 6 ? ds : null;
   const pd = p.descuento === '' || p.descuento == null ? null : Math.round(Number(p.descuento)), desc = pd > 0 && pd < 100 ? pd : null;
-  const v = [titulo, tipo, estado, p.desde, hasta, limpio(p.cuando, 80), dia, limpio(p.producto, 60).trim(), desc, limpio(p.idea, 1200), limpio(p.medir, 400), limpio(p.responsable, 80),
-    limpio(p.brief, 6000), limpio(p.prompt_imagen ?? p.imagen, 3000), limpio(p.origen, 200), ahora, limpio(quien, 80)];
+  const est = typeof p.estimado === 'object' && p.estimado ? JSON.stringify(p.estimado) : limpio(p.estimado, 400);
+  const v = { titulo, tipo, estado, desde: p.desde, hasta, cuando: limpio(p.cuando, 80), dia_semana: dia, producto: limpio(p.producto, 60).trim(), descuento: desc,
+    idea: limpio(p.idea, 1500), medir: limpio(p.medir, 400), responsable: limpio(p.responsable, 80), brief: limpio(p.brief, 6000), prompt_imagen: limpio(p.prompt_imagen ?? p.imagen, 3000),
+    origen: limpio(p.origen, 200), objetivos: objetivosDe(p.objetivos).join(','), meta_personas: entero(p.meta_personas), meta_pesos: entero(p.meta_pesos),
+    presupuesto: entero(p.presupuesto), precio: entero(p.precio), gancho: limpio(p.gancho, 240), formato: limpio(p.formato, 240), estimado: est };
+  const vals = COLUMNAS.map((k) => v[k]);
   if (previo) {
-    await db.prepare('UPDATE programas SET titulo=?, tipo=?, estado=?, desde=?, hasta=?, cuando=?, dia_semana=?, producto=?, descuento=?, idea=?, medir=?, responsable=?, brief=?, prompt_imagen=?, origen=?, actualizada=?, por=? WHERE id=?').bind(...v, id).run();
+    await db.prepare(`UPDATE programas SET ${COLUMNAS.map((k) => `${k}=?`).join(', ')}, actualizada=?, por=? WHERE id=?`).bind(...vals, ahora, limpio(quien, 80), id).run();
     return { ok: true, id };
   }
-  if (p.origen && await db.prepare('SELECT 1 AS x FROM programas WHERE origen=?').bind(limpio(p.origen, 200)).first()) return { error: 'Esa sugerencia ya está activa.' };
-  const r = await db.prepare('INSERT INTO programas (titulo, tipo, estado, desde, hasta, cuando, dia_semana, producto, descuento, idea, medir, responsable, brief, prompt_imagen, origen, actualizada, por, creada) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(...v, ahora).run();
+  if (v.origen && await db.prepare('SELECT 1 AS x FROM programas WHERE origen=?').bind(v.origen).first()) return { error: 'Esa experiencia ya está en los programas.' };
+  const r = await db.prepare(`INSERT INTO programas (${COLUMNAS.join(', ')}, actualizada, por, creada) VALUES (${COLUMNAS.map(() => '?').join(', ')}, ?, ?, ?)`).bind(...vals, ahora, limpio(quien, 80), ahora).run();
   return { ok: true, id: Number(r.meta?.last_row_id) || (await db.prepare('SELECT MAX(id) AS id FROM programas').first()).id };
 }
 
-/** An active program from a suggestion: its dates around the calendar date (or the whole month), ready to edit. */
-export function desdeSugerencia(s, hoy) {
-  if (s.f) { const desde = sumar(s.f, -14) < hoy ? hoy : sumar(s.f, -14); return { titulo: s.t, tipo: 'promocion', desde, hasta: sumar(s.f, 1), cuando: s.f, idea: s.idea, medir: s.medir, origen: s.clave }; }
-  const ult = new Date(Date.UTC(Number(s.mes.slice(0, 4)), Number(s.mes.slice(5)), 0)).toISOString().slice(0, 10), ini = `${s.mes}-01` < hoy ? hoy : `${s.mes}-01`;
-  return { titulo: s.t, tipo: 'promocion', desde: ini, hasta: ult, cuando: '', idea: s.idea, medir: s.medir, origen: s.clave };
+/** The last day of the season `meses` that holds `mes`, or null when the experience fits every month. */
+function finTemporada(meses, mes) {
+  if (meses.length >= 12) return null;
+  let m = mes; for (let i = 0; i < 12 && meses.includes(Number(mesMas(m, 1).slice(5))); i++) m = mesMas(m, 1);
+  return finDe(m);
+}
+const fechaCorta = (f, fin) => `${Number(f.slice(8))}${fin && fin !== f ? ` al ${Number(fin.slice(8))}` : ''} de ${MESES[Number((fin || f).slice(5, 7)) - 1]}`;
+/** A program from an experience of the month (src/catalogo.js, as delMes gives it): a dated one is announced from three
+ *  weeks before its date; one that runs every week runs through its season; any other, the month. Its goal starts as the
+ *  estimate. */
+export function desdeExperiencia(x, mes, hoy) {
+  const e = estimar(x), ini = mayor(`${mes}-01`, hoy), m = Number(mes.slice(5));
+  const base = { titulo: x.t, gancho: x.g, estado: 'activo', formato: x.fmt, dia_semana: x.dia ?? null, producto: x.prod, idea: x.e, medir: x.med, objetivos: x.obj,
+    meta_personas: e.personas, meta_pesos: e.pesos, presupuesto: x.pres, precio: x.pp, estimado: e, origen: x.clave || `exp:${x.c}:${x.f || mes}` };
+  if (x.f) return { ...base, tipo: 'promocion', desde: mayor(hoy, sumar(x.f, -AVISO)), hasta: x.fin || x.f, cuando: fechaCorta(x.f, x.fin) };
+  if (x.dia != null && x.ses >= 4) return { ...base, tipo: 'continuo', desde: ini, hasta: finTemporada(x.m, mes), cuando: `Cada ${DIAS[x.dia]}` };
+  return { ...base, tipo: 'promocion', desde: ini, hasta: finDe(mes), cuando: x.dia != null ? `Un ${DIAS[x.dia]} de ${MESES[m - 1]}` : `Todo ${MESES[m - 1]}` };
 }
 
-const CASA = `Bodega Dos Búhos: viñedo orgánico certificado a 2,000 m en San Miguel de Allende, Guanajuato. Restaurante de comida de temporada con productos de la huerta orgánica bajo los mezquites, visitas guiadas y catas, eventos y bodas. Clientes: turistas mexicanos y extranjeros, residentes de Estados Unidos y Canadá en San Miguel, grupos y empresas. Canales: Instagram y Facebook, correo a la lista (Klaviyo), WhatsApp de la bodega, OpenTable, hoteles y concierges, el sitio dosbuhos.com. Tono: cálido, sencillo, concreto; nada de frases de relleno ni superlativos vacíos.`;
+/** Pause, resume or end a program. Ending one sets its last day to today (or keeps an earlier one). */
+export async function cambiarEstado(env, id, estado, hoy, quien, ahora) {
+  if (!['activo', 'pausado', 'terminado'].includes(estado)) return { error: 'No sé qué hacer con ese programa.' };
+  const p = await env.DB.prepare('SELECT * FROM programas WHERE id=?').bind(Number(id) || 0).first();
+  if (!p) return { error: 'No existe ese programa.' };
+  const hasta = estado === 'terminado' ? mayor(p.desde, menor(p.hasta || hoy, hoy)) : p.hasta;
+  await env.DB.prepare('UPDATE programas SET estado=?, hasta=?, actualizada=?, por=? WHERE id=?').bind(estado, hasta, ahora, limpio(quien, 80), p.id).run();
+  return { ok: true, id: p.id };
+}
+
+/** Take a program or an idea off the page; an experience suggested for the month is remembered as discarded there. */
+export async function descartar(env, { id, sugerencia, mes }, hoy, quien, ahora) {
+  if (id) { const r = await env.DB.prepare("UPDATE programas SET estado='descartado', actualizada=?, por=? WHERE id=?").bind(ahora, limpio(quien, 80), Number(id) || 0).run();
+    return r.meta?.changes === 0 ? { error: 'No existe ese programa.' } : { ok: true }; }
+  const m = esMes(mes) ? mes : hoy.slice(0, 7), x = delMes(m, hoy).find((s) => s.clave === sugerencia);
+  if (!x) return { error: 'Esa experiencia ya no está en las ideas del mes.' };
+  return guardarPrograma(env, { titulo: x.t, tipo: 'promocion', estado: 'descartado', desde: `${m}-01`, hasta: finDe(m), origen: x.clave }, quien, ahora);
+}
+
+const CASA = `Bodega Dos Búhos: viñedo orgánico certificado a 2,000 m en San Miguel de Allende, Guanajuato. En la finca: el viñedo, la huerta orgánica, los mezquites, una capilla con proyecciones de arte inmersivo (Contemplo), la cava con barricas, el jardín del vino, una cancha de petanque y el restaurante de cocina de temporada con lo de la huerta. Vinos de la casa: Mosaico Blanco y Tinto, Tempranillo 1524, Rosé de Cabernet Franc, Vin d'Orange Amère. Abre de miércoles a domingo (cierra lunes y martes). Precios de referencia por persona con IVA: visita guiada con 4 vinos $705, maridaje $1,950, picnic $930. Clientes: turistas mexicanos y extranjeros, residentes de Estados Unidos y Canadá en San Miguel, grupos y empresas. Canales: Instagram y Facebook, correo a la lista (Klaviyo), WhatsApp de la bodega, OpenTable, hoteles y concierges, dosbuhos.com. Tono: cálido, sencillo, concreto; nada de frases de relleno ni superlativos vacíos.`;
 const PIDE = {
-  brief: (p) => `Escribe en español el brief de esta promoción para el equipo de marketing de Dos Búhos. Secciones con títulos cortos: Qué es (2 o 3 frases), Para quién, Cuándo y cupo, Cómo difundirlo (canales concretos con fechas relativas: cuántos días antes, qué publicar en cada uno), Texto para Instagram (máximo 60 palabras, sin hashtags de relleno; 3 hashtags al final), Texto para el correo (asunto y 3 o 4 frases), Qué medir. Sin inventar precios ni datos que no estén abajo: donde falte un dato, escribe [definir].`,
-  imagen: (p) => `Write one prompt in English for an AI image generator (Midjourney or similar) to create the main image for this promotion. Photographic, natural light, the real setting of an organic vineyard and restaurant in the high desert of central Mexico (mesquite trees, stone and adobe, vines, mountains), editorial magazine look (Condé Nast Traveler, Food & Wine). Name the subject, composition, light, lens and mood. No text in the image, no logos, no recognizable people's faces in close-up. Then, on a new line starting with "Formatos:", list the crops to ask for (4:5 for Instagram feed, 9:16 for stories, 16:9 for email header). Reply with the prompt and that line only.`,
+  brief: () => `Escribe en español el brief de esta experiencia para el equipo de marketing de Dos Búhos. Secciones con títulos cortos: Qué es (2 o 3 frases), Para quién, Cuándo y cupo, Cómo difundirlo (canales concretos con fechas relativas: cuántos días antes, qué publicar en cada uno), Texto para Instagram (máximo 60 palabras, sin hashtags de relleno; 3 hashtags al final), Texto para el correo (asunto y 3 o 4 frases), Qué medir. Sin inventar precios ni datos que no estén abajo: donde falte un dato, escribe [definir].`,
+  imagen: () => `Write one prompt in English for an AI image generator (Midjourney or similar) to create the main image for this experience. Photographic, natural light, the real setting of an organic vineyard and restaurant in the high desert of central Mexico (mesquite trees, stone and adobe, vines, mountains), editorial magazine look (Condé Nast Traveler, Food & Wine). Name the subject, composition, light, lens and mood. No text in the image, no logos, no recognizable people's faces in close-up. Then, on a new line starting with "Formatos:", list the crops to ask for (4:5 for Instagram feed, 9:16 for stories, 16:9 for email header). Reply with the prompt and that line only.`,
 };
+async function claude(env, prompt, { modelo, max = 1500, fetcher = fetch } = {}) {
+  const key = await secreto(env.ANTHROPIC_API_KEY); if (!key) return { error: 'Falta la clave de Claude.' };
+  const pedir = (model) => fetcher('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model, max_tokens: max, messages: [{ role: 'user', content: prompt }] }) });
+  const otro = env.AI_MODEL || 'claude-sonnet-5-5';
+  let r = await pedir(modelo || otro);
+  if (!r.ok && modelo && modelo !== otro && (r.status === 404 || r.status === 400)) r = await pedir(otro);   // that model is not open to this key
+  if (!r.ok) return { error: `Claude ${r.status}` };
+  const j = await r.json(), texto = (j.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
+  return texto ? { texto } : { error: 'Claude no escribió nada. Intenta de nuevo.' };
+}
 export async function escribir(env, id, que, ahora, fetcher = fetch) {
   if (!PIDE[que]) return { error: 'No sé qué escribir.' };
   const db = env.DB, p = await db.prepare('SELECT * FROM programas WHERE id=?').bind(Number(id) || 0).first();
   if (!p) return { error: 'No existe ese programa.' };
-  const key = await secreto(env.ANTHROPIC_API_KEY); if (!key) return { error: 'Falta la clave de Claude.' };
-  const datos = `${CASA}\n\nPrograma: ${p.titulo}\nTipo: ${p.tipo === 'continuo' ? 'continuo, cada semana' : 'promoción con fechas'}\nFechas: ${p.desde}${p.hasta ? ` a ${p.hasta}` : ' en adelante'}${p.cuando ? ` (${p.cuando})` : ''}\nQué es: ${p.idea || '[definir]'}\nCómo se mide: ${p.medir || '[definir]'}`;
-  const r = await fetcher('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: env.AI_MODEL || 'claude-sonnet-5-5', max_tokens: 1500, messages: [{ role: 'user', content: `${PIDE[que](p)}\n\n${datos}` }] }) });
-  if (!r.ok) return { error: `Claude ${r.status}` };
-  const j = await r.json(), texto = (j.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
-  if (!texto) return { error: 'Claude no escribió nada. Intenta de nuevo.' };
-  await db.prepare(`UPDATE programas SET ${que === 'brief' ? 'brief' : 'prompt_imagen'}=?, actualizada=? WHERE id=?`).bind(texto.slice(0, que === 'brief' ? 6000 : 3000), ahora, p.id).run();
-  return { ok: true, texto };
+  const datos = `${CASA}\n\nExperiencia: ${p.titulo}${p.gancho ? `\nEn una línea: ${p.gancho}` : ''}\nTipo: ${p.tipo === 'continuo' ? 'continua, cada semana' : 'con fechas'}\nFechas: ${p.desde}${p.hasta ? ` a ${p.hasta}` : ' en adelante'}${p.cuando ? ` (${p.cuando})` : ''}${p.formato ? `\nFormato: ${p.formato}` : ''}${p.precio ? `\nPrecio por persona: $${p.precio} con IVA` : ''}\nQué es: ${p.idea || '[definir]'}\nCómo se mide: ${p.medir || '[definir]'}`;
+  const r = await claude(env, `${PIDE[que]()}\n\n${datos}`, { fetcher });
+  if (r.error) return r;
+  await db.prepare(`UPDATE programas SET ${que === 'brief' ? 'brief' : 'prompt_imagen'}=?, actualizada=? WHERE id=?`).bind(r.texto.slice(0, que === 'brief' ? 6000 : 3000), ahora, p.id).run();
+  return { ok: true, texto: r.texto };
+}
+
+/** Three new experiences for the month, written by Claude to the bar of the catalog, saved as ideas of that month. */
+export async function proponer(env, { mes, objetivo }, hoy, quien, ahora, fetcher = fetch) {
+  const m = esMes(mes) ? mes : hoy.slice(0, 7);
+  if (m < hoy.slice(0, 7)) return { error: 'Ese mes ya pasó.' };
+  const [ctx, filas] = await Promise.all([contexto(env, hoy, m).catch(() => null), todos(env.DB, "SELECT titulo FROM programas WHERE estado <> 'descartado'")]);
+  const nombreMes = `${MESES[Number(m.slice(5)) - 1]} de ${m.slice(0, 4)}`, ya = [...new Set([...filas.map((x) => x.titulo), ...delMes(m, hoy).map((x) => x.t)])];
+  const temporada = ctx?.temporada ? `${nombreMes} es temporada ${ctx.temporada}: el restaurante suele recibir ${ctx.este} comensales ese mes, contra ${ctx.promedio} en un mes promedio.` : '';
+  const flojos = ctx?.flojos?.length ? `Días flojos: ${ctx.flojos.map((d) => `${DIAS[d]} (${ctx.porDia.find((x) => x.dia === d).p} personas en promedio)`).join(', ')}, contra ${ctx.finde} el fin de semana.` : '';
+  const pide = `Propón tres experiencias nuevas para ${nombreMes} en Bodega Dos Búhos${objetivo && OBJETIVO[objetivo] ? `, pensadas sobre todo para este objetivo: ${OBJETIVO[objetivo]}` : ''}.
+Cada una es un concepto con un ritual, un lugar y una hora concretos de la finca, algo que el invitado se lleva, y una razón para venir justo ese mes. Al nivel de un estudio de diseño de experiencias de primera: nada genérico ("noche de vinos", "brunch", "noche de jazz"), nada de frases de relleno ni superlativos. Escrito para que el equipo la monte con lo que ya tiene. Que no repitan ninguna de estas: ${ya.join('; ')}.
+${temporada} ${flojos}
+Responde solo con un arreglo JSON de tres objetos, sin texto antes ni después, con estas claves: "titulo" (máximo 5 palabras), "gancho" (una frase de máximo 20 palabras), "experiencia" (2 o 3 frases: qué pasa), "formato" (cuándo, cuánto dura y cuántos lugares, en una frase), "objetivos" (de estas claves: ${OBJETIVOS.map((o) => o.k).join(', ')}), "dia_semana" (0 domingo a 6 sábado, o null; nunca 1 ni 2), "cupo" (lugares por sesión), "sesiones" (cuántas en el mes), "llenado" (de 0.4 a 0.9), "precio" (pesos por persona con IVA), "presupuesto" (pesos que cuesta montarla en el mes), "producto" (dos o tres palabras para darla de alta en Parrot), "medir" (una frase: el número que dice si funcionó).
+
+${CASA}`;
+  const r = await claude(env, pide, { modelo: 'claude-opus-5-5', max: 3000, fetcher });
+  if (r.error) return r;
+  let lista; try { lista = JSON.parse(r.texto.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { return { error: 'Claude no respondió en el formato esperado. Intenta de nuevo.' }; }
+  if (!Array.isArray(lista) || !lista.length) return { error: 'Claude no propuso nada. Intenta de nuevo.' };
+  const ids = [];
+  for (const [i, x] of lista.slice(0, 3).entries()) {
+    const e = estimar({ cupo: entero(x.cupo) || 0, ses: entero(x.sesiones) || 1, ll: Math.min(0.95, Math.max(0.1, Number(x.llenado) || 0.6)), pp: entero(x.precio) || 0 });
+    const g = await guardarPrograma(env, { titulo: x.titulo, gancho: x.gancho, idea: x.experiencia, formato: x.formato, objetivos: x.objetivos, tipo: 'promocion', estado: 'idea',
+      desde: mayor(`${m}-01`, hoy), hasta: finDe(m), cuando: '', dia_semana: [0, 3, 4, 5, 6].includes(x.dia_semana) ? x.dia_semana : null, producto: x.producto, medir: x.medir,
+      precio: x.precio, presupuesto: x.presupuesto, meta_personas: e.personas, meta_pesos: e.pesos, estimado: e, origen: `claude:${m}:${ahora}:${i}`, responsable: '' }, quien, ahora);
+    if (g.ok) ids.push(g.id);
+  }
+  return ids.length ? { ok: true, ids } : { error: 'No se pudieron guardar las ideas.' };
+}
+
+/** Every /api/programa* route. Returns { status?, cuerpo } or null when the route is not one of these. */
+export async function api(env, { metodo, ruta, url, cuerpo = {}, yo = {}, hoy, ahora, fetcher = fetch }) {
+  const dinero = !!yo.ventas, precios = yo.rol !== 'Anfitrión', quien = yo.nombre || yo.email || '';
+  if (metodo === 'GET' && ruta === '/programas') return { cuerpo: await programas(env, hoy, { mes: url?.searchParams?.get('m'), dinero, precios }) };
+  if (metodo !== 'POST' || !/^\/programa(\/|$)/.test(ruta)) return null;
+  if (!precios) return { status: 403, cuerpo: { error: 'Tu cuenta no cambia programas' } };
+  const b = cuerpo || {}, res = (r, malo = 400) => (r.ok ? { cuerpo: r } : { status: malo, cuerpo: { error: r.error } });
+  if (ruta === '/programa') {
+    let d = { ...b };
+    if (b.sugerencia) { const mes = esMes(b.mes) ? b.mes : hoy.slice(0, 7), x = delMes(mes, hoy).find((s) => s.clave === b.sugerencia);
+      if (!x) return { status: 404, cuerpo: { error: 'Esa experiencia ya no está en las ideas del mes.' } }; d = desdeExperiencia(x, mes, hoy); }
+    else if (!dinero) { delete d.meta_pesos; delete d.presupuesto; }                   // money is the owners' to set
+    if (b.estado === 'descartado') return { status: 400, cuerpo: { error: 'Para quitarlo, usa Descartar.' } };
+    return res(await guardarPrograma(env, d, quien, ahora));
+  }
+  if (ruta === '/programa/estado') return res(await cambiarEstado(env, b.id, String(b.estado || ''), hoy, quien, ahora));
+  if (ruta === '/programa/descartar') return res(await descartar(env, b, hoy, quien, ahora));
+  try {
+    if (ruta === '/programa/escribir') return res(await escribir(env, b.id, String(b.que || ''), ahora, fetcher), 502);
+    if (ruta === '/programa/proponer') return res(await proponer(env, b, hoy, quien, ahora, fetcher), 502);
+  } catch (e) { return { status: 502, cuerpo: { error: `No se pudo: ${String(e.message || e).slice(0, 80)}` } }; }
+  return null;
 }

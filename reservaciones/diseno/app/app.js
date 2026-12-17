@@ -103,7 +103,7 @@ const fuera = (titulo, texto) => { document.body.className = 's-reservas v-esper
 // what a page that could not read says: the session ended (sign in again), or the read failed (try again, or the old app)
 function noCargo(e, que = 'las reservaciones', vieja = ANTES) { const liga = 'style="color: #0a6f7c; font-weight: 650"';
   if (e.sesion) fuera('Tu sesión terminó', `<span>Vuelve a entrar para ver ${que}.</span><span><a href="./" data-entrar ${liga}>Volver a entrar</a></span>`);
-  else fuera(`No se pudieron cargar ${que}`, `<span>Revisa la conexión y vuelve a intentar.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar ${liga}>Reintentar</a> · <a href="${vieja}" ${liga}>Abrir la versión anterior</a></span>`); }
+  else fuera(`No se pudieron cargar ${que}`, `<span>Revisa la conexión y vuelve a intentar.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar ${liga}>Reintentar</a></span>`); }
 const masDias = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const lunesDe = (f) => masDias(f, -((new Date(`${f}T12:00:00Z`).getUTCDay() + 6) % 7));
 
@@ -138,7 +138,7 @@ async function dia(resto, calla) {
   } catch (e) {
     // a day the page cannot draw must never leave a blank screen: say so, and the app before the redesign has the same day
     console.error('Pulso: el día no se pudo pintar', e);
-    fuera('Esta página no se pudo mostrar', `<span>Las reservaciones de ese día están en la versión anterior.</span><span><a href="${ANTES}#r/${FECHA.test(fecha || '') ? fecha : r.hoy}" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
+    fuera('Esta página no se pudo mostrar', `<span>Algo falló al dibujar este día.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar style="color: #0a6f7c; font-weight: 650">Reintentar</a></span>`);
   }
 }
 
@@ -176,7 +176,7 @@ async function dosSemanas(resto, calla) {
     poner('reservas', marco.replace('Hibrido-', ''), p.vistas[marco], `semana ${a.desde} ${marco}`);
   } catch (e) {
     console.error('Pulso: la semana no se pudo pintar', e);
-    fuera('Esta página no se pudo mostrar', `<span>Las reservaciones de esa semana están en la versión anterior.</span><span><a href="${ANTES}#r/${a.desde}" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
+    fuera('Esta página no se pudo mostrar', `<span>Algo falló al dibujar esta semana.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar style="color: #0a6f7c; font-weight: 650">Reintentar</a></span>`);
   }
 }
 
@@ -204,7 +204,7 @@ async function unMes(resto, calla) {
     apaga('Mes anterior', !r.anterior); apaga('Mes siguiente', r.siguiente > mesMas(String(r.hoy).slice(0, 7), MESES_ADELANTE));
   } catch (e) {
     console.error('Pulso: el mes no se pudo pintar', e);
-    fuera('Esta página no se pudo mostrar', `<span>Las reservaciones del mes están en la versión anterior.</span><span><a href="${ANTES}#r/${r.hoy}" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
+    fuera('Esta página no se pudo mostrar', `<span>Algo falló al dibujar el mes.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar style="color: #0a6f7c; font-weight: 650">Reintentar</a></span>`);
   }
 }
 
@@ -253,12 +253,13 @@ async function ventasSemana(resto, calla) {
     if (location.hash !== pedido) return;
     if (r.desde > r.hoy) { location.replace(rutaVentas({ periodo, fecha: '' })); return; }            // a period that has not begun
     // before Parrot there are only each day's totals: those periods are in the app before the redesign
-    if (!r.conParrot || !r.total || r.total.neto == null) { location.replace(VENTAS_ANTES(periodo, r.desde)); return; }
+    // before Parrot only each day's totals exist (Wansoft): the page draws them; hours and products stay empty.
+    if (!r.total || r.total.neto == null) { fuera('Sin ventas en este periodo', `<span>No hay ventas registradas para estas fechas.</span><span><a href="${rutaVentas({ periodo, fecha: '' })}" style="color: #0a6f7c; font-weight: 650">Ir a hoy</a></span>`); return; }
     // what each line is compared with, line by line: a week, the week before; a day, the same weekday a week before.
     // A month and a year compare only their totals (the API's own comparisons), so nothing more is read.
     const conQue = periodo === 'semana' ? r.anterior : periodo === 'dia' ? masDiasV(r.desde, -7) : null;
     antes = conQue ? await ventasDe(conQue, quieto, periodo).catch((e) => { if (e.sesion) throw e; return null; }) : null; }
-  catch (e) { if (location.hash !== pedido) return; if (e.status === 403) location.replace('#/reservas'); else noCargo(e, 'las ventas', fecha ? VENTAS_ANTES(periodo || 'dia', fecha) : `${ANTES}#v/${periodo || 'dia'}`); return; }
+  catch (e) { if (location.hash !== pedido) return; if (e.status === 403) location.replace('#/reservas'); else noCargo(e, 'las ventas'); return; }
   if (location.hash !== pedido) return;
   const [{ construir }, { adaptar, adaptarVentas }] = partes;
   try {
@@ -279,7 +280,7 @@ async function ventasSemana(resto, calla) {
     for (const b of app.querySelectorAll('button[aria-label$=" siguiente"]')) { const si = (periodo === 'dia' ? diaAbierto(r.siguiente, 1) : r.siguiente) > r.hoy; b.disabled = si; b.style.opacity = si ? '.35' : ''; }
   } catch (e) {
     console.error('Pulso: las ventas no se pudieron pintar', e);
-    fuera('Esta página no se pudo mostrar', `<span>Estas ventas están en la versión anterior.</span><span><a href="${VENTAS_ANTES(periodo, r.desde)}" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
+    fuera('Esta página no se pudo mostrar', `<span>Algo falló al dibujar estas ventas.</span><span><a href="${location.hash || '#/ventas'}" data-reintentar style="color: #0a6f7c; font-weight: 650">Reintentar</a></span>`);
   }
 }
 
@@ -307,7 +308,7 @@ async function resenas(resto, calla) {
   if (!app.firstChild) fuera('Pulso', '<span>Cargando las reseñas…</span>');
   let r, actual, partes;
   try { [r, actual, ...partes] = await Promise.all([resenasDe(rango, quieto), semana(null, quieto), import('./dia.js'), import('./adaptar.js')]); }
-  catch (e) { if (location.hash !== pedido) return; noCargo(e, 'las reseñas', `${ANTES}#e`); return; }
+  catch (e) { if (location.hash !== pedido) return; noCargo(e, 'las reseñas'); return; }
   if (location.hash !== pedido) return;
   const [{ construir }, { adaptar, adaptarResenas }] = partes, t = tel.matches;
   // the review open: the one in the address; on the computer, with none, the first that waits for a reply (else the first)
@@ -323,7 +324,7 @@ async function resenas(resto, calla) {
     arreglarResenas();
   } catch (e) {
     console.error('Pulso: las reseñas no se pudieron pintar', e);
-    fuera('Esta página no se pudo mostrar', `<span>Las reseñas están en la versión anterior.</span><span><a href="${ANTES}#e" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
+    fuera('Esta página no se pudo mostrar', `<span>Algo falló al dibujar esta página.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar style="color: #0a6f7c; font-weight: 650">Reintentar</a></span>`);
   }
 }
 const quitar = (xs) => { for (const x of xs) if (x) x.remove(); };
@@ -489,7 +490,7 @@ async function mensajes(resto, calla) {
   if (!app.firstChild) fuera('Pulso', '<span>Cargando los mensajes…</span>');
   let r, actual, partes;
   try { [r, actual, ...partes] = await Promise.all([convDe(dias, quieto), semana(null, quieto), import('./dia.js'), import('./adaptar.js')]); }
-  catch (e) { if (location.hash !== pedido) return; noCargo(e, 'los mensajes', `${ANTES}#c/${dias}`); return; }
+  catch (e) { if (location.hash !== pedido) return; noCargo(e, 'los mensajes'); return; }
   if (location.hash !== pedido) return;
   const [{ construir }, { adaptar, adaptarConversaciones }] = partes, t = tel.matches, ahora = Date.now();
   const opciones = { ahora, pestana: PESTANAS_C[pestana] || 'Todas', equipo, resolver, enfria, orden: antiguas ? 'antiguas' : 'nuevas' };
@@ -512,7 +513,7 @@ async function mensajes(resto, calla) {
       if (l) scrollTo({ top: Math.max(0, g.getBoundingClientRect().top + scrollY - 120), behavior: 'smooth' }); }
   } catch (e) {
     console.error('Pulso: los mensajes no se pudieron pintar', e);
-    fuera('Esta página no se pudo mostrar', `<span>Los mensajes están en la versión anterior.</span><span><a href="${ANTES}#c/${dias}" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
+    fuera('Esta página no se pudo mostrar', `<span>Algo falló al dibujar esta página.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar style="color: #0a6f7c; font-weight: 650">Reintentar</a></span>`);
   }
 }
 /** The list's page (a no-login link): its name instead of Mensajes, no way to other sections or other teams' lists, and
@@ -700,83 +701,175 @@ function tocarMensajes(e) {
   if (fila && fila.dataset.id && !(a && a.localName === 'button')) { if (tel.matches) guardado.set(ultima, scrollY); ir(rutaMensajes({ sel: fila.dataset.id })); }
 }
 
-// ---- Programas (Eric, 17 Dec 2026): what is running this month, the calendar's suggestions, a brief and an image prompt ----
-// The section is not in the kit's frames yet: its link joins every Secciones bar here, a copy of Reseñas' link.
+// ---- Programas (Eric, 17 Dec 2026): what runs each month, whether it works, and the experiences that would fill it ----
+// The section is not in the kit's frames: its link joins every Secciones bar here (a copy of Reseñas' link), and its page
+// is drawn by programas.js with the kit's classes, inside the day page's own root and top bar, so it reads like the rest.
+// #/programas[/YYYY-MM][/programados|ideas][/p/<id> | /s/<experience>][/editar] | …/nuevo. On a computer the item picked
+// opens in the panel on the right (the first of the list when none is); on a phone, as a sheet from the bottom.
 const MEGAFONO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M8 15l1.2 4.2"/></svg>';
 function conProgramas(seccion) {
   for (const nav of app.querySelectorAll('nav[aria-label="Secciones"]')) {
     const res = nav.querySelector('a[href="#resenas"]'); if (!res || nav.querySelector('a[href="#programas"]')) continue;
     const actual = nav.querySelector('a[aria-current="page"]'), otra = [...nav.querySelectorAll('a')].find((x) => x !== actual) || res;
-    const p = res.cloneNode(true); p.setAttribute('href', '#programas'); p.className = otra.className; p.removeAttribute('aria-current');
+    const p = res.cloneNode(true); p.setAttribute('href', '#programas'); p.className = otra.className; p.removeAttribute('aria-current'); p.setAttribute('style', otra.getAttribute('style') || '');
     const svg = p.querySelector('svg'); if (svg) svg.outerHTML = MEGAFONO;
+    for (const n of p.querySelectorAll('span')) if (!n.querySelector('svg') && /^\d+$/.test(n.textContent.trim())) n.remove();     // Reseñas' own count
     const span = p.querySelector('span:not(:has(svg))'); if (span && svg) span.textContent = 'Programas'; else p.textContent = 'Programas';
     res.after(p);
-    if (seccion === 'programas' && actual) { p.className = actual.className; p.setAttribute('aria-current', 'page'); actual.className = otra.className; actual.removeAttribute('aria-current'); }
+    if (seccion === 'programas' && actual) { p.className = actual.className; p.setAttribute('style', actual.getAttribute('style') || ''); p.setAttribute('aria-current', 'page');
+      actual.className = otra.className; actual.setAttribute('style', otra.getAttribute('style') || ''); actual.removeAttribute('aria-current'); }
   }
 }
-const programasLeidos = { r: null, t: 0 };
-async function programasDe(viejaVale) {
-  if (programasLeidos.r && Date.now() - programasLeidos.t < 60_000) return programasLeidos.r;
-  try { const r = await pedir('api/programas'); Object.assign(programasLeidos, { r, t: Date.now() }); return r; }
-  catch (e) { if (viejaVale && programasLeidos.r && !e.sesion) return programasLeidos.r; throw e; }
+/** One month of Programas (this one when none is given), kept for a minute like a week. */
+const programasLeidos = new Map();
+async function programasDe(mes, viejaVale) {
+  const k = mes || '', c = programasLeidos.get(k); if (c && Date.now() - c.t < 60_000) return c.r;
+  try {
+    const r = await pedir(`api/programas${mes ? `?m=${mes}` : ''}`), g = { r, t: Date.now() };
+    programasLeidos.set(k, g); programasLeidos.set(r.mes, g); if (r.mes === String(r.hoy).slice(0, 7)) programasLeidos.set('', g);
+    return r;
+  } catch (e) { if (viejaVale && c && !e.sesion) return c.r; throw e; }
 }
+const PESTANAS_P = ['todos', 'programados', 'ideas'];
+function leerRutaP(resto) {
+  const o = { mes: '', pestana: 'todos', sel: '', editar: false, nuevo: false }; let i = 0;
+  if (/^\d{4}-(0[1-9]|1[0-2])$/.test(resto[i] || '')) o.mes = resto[i++];
+  if (PESTANAS_P.includes(resto[i])) o.pestana = resto[i++];
+  if ((resto[i] === 'p' || resto[i] === 's') && resto[i + 1]) { o.sel = `${resto[i]}/${encodeURIComponent(resto[i + 1])}`; i += 2; }
+  if (resto[i] === 'editar' && o.sel) o.editar = true; else if (resto[i] === 'nuevo') o.nuevo = true;
+  return o;
+}
+/** The address of a view of Programas: a month (none for this one), a tab, the item picked, editing or new. */
+const rutaP = ({ mes = '', pestana = 'todos', sel = '', editar = false, nuevo = false } = {}) => { const hoyM = String((estado.r && estado.r.hoy) || '').slice(0, 7);
+  return `#/programas${mes && mes !== hoyM ? `/${mes}` : ''}${pestana && pestana !== 'todos' ? `/${pestana}` : ''}${nuevo ? '/nuevo' : sel ? `/${sel}${editar ? '/editar' : ''}` : ''}`; };
 async function programas(resto, calla) {
-  const pedido = location.hash, sel = resto[0] === 'p' ? resto[1] : resto[0] === 'nuevo' ? 'nuevo' : '';
+  const pedido = location.hash, q = leerRutaP(resto);
   if (!app.firstChild) fuera('Pulso', '<span>Cargando los programas…</span>');
   let r, actual, partes;
-  try { [r, actual, ...partes] = await Promise.all([programasDe(calla && estado.tipo === 'programas'), semana(null, true), import('./dia.js'), import('./adaptar.js'), import('./programas.js')]); }
-  catch (e) { if (location.hash !== pedido) return; noCargo(e, 'los programas', ANTES); return; }
+  try { [r, actual, ...partes] = await Promise.all([programasDe(q.mes, calla && estado.tipo === 'programas'), semana(null, true), import('./dia.js'), import('./adaptar.js'), import('./programas.js')]); }
+  catch (e) { if (location.hash !== pedido) return; noCargo(e, 'los programas'); return; }
   if (location.hash !== pedido) return;
   const [{ construir }, { adaptar }, P] = partes, t = tel.matches, puede = !!yo && yo.rol !== 'Anfitrión';
-  // the chrome of the day page: its top bar on the computer, its bar and tabs on the phone
+  const objetivo = estado.tipo === 'programas' && estado.r && estado.r.mes === r.mes ? estado.objetivo || '' : '';
+  // the day page's root (the kit's type and colours), its top bar on a computer, its bar and tabs on a phone
   const v = construir(adaptar(actual, { fecha: actual.hoy, ahora: Date.now() })).vistas, caja = document.createElement('div');
   caja.innerHTML = v[t ? 'Hibrido-tel-reservas' : 'Hibrido-reservas'];
-  const pg = caja.querySelector('.pg, div'), barra = caja.querySelector('header'), tabs = t ? [...caja.querySelectorAll('nav[aria-label="Secciones"]')].pop() : null;
-  const html = `<div style="min-height: 100vh; background: #f6f4ee;">${barra ? barra.outerHTML : ''}${P.pagina(r, { tel: t, dinero: conVentas(), puede })}${tabs ? `<div style="position: sticky; bottom: 0; z-index: 5;">${tabs.outerHTML}</div>` : ''}</div>`;
-  estado = { tipo: 'programas', r, sel, puede, t: Date.now() };
-  poner('programas', 'programas', html, 'programas');
-  if (barra) for (const b of app.querySelectorAll('header button')) if (/Nueva reservación/.test(b.textContent) || b.getAttribute('aria-label') === 'Nueva reservación') b.remove();
-  if (sel) abrirPrograma(sel === 'nuevo' ? {} : r.programas.find((x) => String(x.id) === String(sel)));
+  const raiz = caja.querySelector('.pg'), barra = caja.querySelector('header'), tabs = t ? [...caja.querySelectorAll('nav[aria-label="Secciones"]')].pop() : null;
+  if (t && barra) { const g = barra.querySelector('[role="group"]'); if (g) g.remove();
+    if (puede) barra.insertAdjacentHTML('beforeend', '<button type="button" data-nuevo style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid #3d332c; border-radius: 10px; background: transparent; color: #f1ecdf; font: 600 14px Archivo, system-ui, sans-serif;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nuevo</button>'); }
+  const base = { tel: t, dinero: conVentas(), puede, hoy: r.hoy, pestana: q.pestana, objetivo, ruta: rutaP };
+  const lista = P.elementos(r, base), sel = q.nuevo ? '' : q.sel || (!t && lista[0] ? P.llave(lista[0]) : '');
+  const o = { ...base, sel, editar: q.editar && !!q.sel, nuevo: q.nuevo };
+  const html = `<div class="${raiz ? raiz.className : 'pg'}">${barra ? (t ? `<div>${barra.outerHTML}</div>` : barra.outerHTML) : ''}${P.pagina(r, t ? { ...o, sel: '' } : o)}${tabs ? `<div style="position: sticky; bottom: 0; z-index: 5;">${tabs.outerHTML}</div>` : ''}</div>`;
+  estado = { tipo: 'programas', r, q, o, P, objetivo, puede, t: Date.now() };
+  poner('programas', 'programas', html, `programas:${r.mes}:${q.pestana}`);
+  if (!t) { for (const b of app.querySelectorAll('header button')) if (/Nueva reservación/.test(b.textContent) || b.getAttribute('aria-label') === 'Nueva reservación') b.remove();
+    prepararFicha(app.querySelector('[data-ficha]')); }
+  else if (q.sel || q.nuevo) hojaP();
+  else document.getElementById('ficha-p')?.remove();
 }
-async function abrirPrograma(p) {
+/** The item in the panel or the sheet. */
+const itemP = () => { const { r, o, P } = estado; return o.sel ? P.elementos(r, { ...o, objetivo: '', pestana: 'todos' }).find((x) => P.llave(x) === o.sel) || null : null; };
+/** The phone's sheet: the card of the item picked, or its form. */
+function hojaP() {
   document.getElementById('ficha-p')?.remove();
-  if (!p) { history.replaceState(null, '', '#/programas'); return; }
-  const P = await import('./programas.js'), fondo = document.createElement('div'); fondo.id = 'ficha-p';
-  fondo.style.cssText = 'position: fixed; inset: 0; z-index: 60; background: rgba(28,26,24,.45); display: flex; align-items: flex-end; justify-content: center';
-  fondo.innerHTML = P.ficha(p, { puede: estado.puede });
-  const f = fondo.querySelector('form'), aviso = fondo.querySelector('[data-aviso]'), cerrar = () => { fondo.remove(); if (/^#\/programas\/(p|nuevo)/.test(location.hash)) history.replaceState(null, '', '#/programas'); };
-  fondo.addEventListener('click', async (e) => {
-    if (e.target === fondo || e.target.closest('[data-cerrar]')) { cerrar(); return; }
-    const cp = e.target.closest('[data-copiar]'); if (cp) { const v = f.elements[cp.dataset.copiar].value.trim(); if (!v) { aviso.textContent = 'Todavía no hay texto que copiar.'; return; } copiar(v, 'Copiado.'); return; }
-    const es = e.target.closest('[data-escribir]'); if (!es) return;
-    const antes = es.textContent; es.disabled = true; es.textContent = 'Claude está escribiendo…'; aviso.textContent = '';
-    try { const res = await fetch(new URL('api/programa/escribir', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ id: p.id, que: es.dataset.escribir }) });
-      const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || `No se pudo (${res.status})`);
-      const ta = f.elements[es.dataset.escribir === 'brief' ? 'brief' : 'prompt_imagen']; ta.value = j.texto; ta.rows = 9; programasLeidos.t = 0; es.textContent = 'Otra versión con Claude'; }
-    catch (err) { es.textContent = antes; aviso.textContent = String(err.message || err); }
-    es.disabled = false; });
-  f.addEventListener('submit', async (e) => { e.preventDefault(); if (!estado.puede) return; const d = Object.fromEntries(new FormData(f)), b = f.querySelector('button[type="submit"]');
-    b.disabled = true; b.textContent = 'Guardando…'; aviso.textContent = '';
-    try { const res = await fetch(new URL('api/programa', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ ...d, ...(p.id ? { id: p.id } : {}) }) });
-      const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || `No se pudo (${res.status})`);
-      programasLeidos.t = 0; fondo.remove(); avisoResena(p.id ? 'Guardado.' : 'Programa creado.'); ir('#/programas'); }
-    catch (err) { b.disabled = false; b.textContent = p.id ? 'Guardar' : 'Crear'; aviso.textContent = String(err.message || err); } });
-  document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { cerrar(); document.removeEventListener('keydown', esc); } });
-  document.body.append(fondo); const primero = f.querySelector('input[name="titulo"]'); if (!p.id && primero) primero.focus();
+  const { r, o, P } = estado, x = itemP();
+  if (!x && !o.nuevo) { history.replaceState(null, '', rutaP({ mes: r.mes, pestana: o.pestana })); return; }
+  const cuerpo = o.nuevo ? P.formulario(nuevoP(), o) : o.editar ? P.formulario(x, o) : P.tarjeta(x, o);
+  const fondo = document.createElement('div'); fondo.id = 'ficha-p';
+  fondo.style.cssText = 'position: fixed; inset: 0; z-index: 60; background: rgba(28,26,24,.45); display: flex; align-items: flex-end;';
+  fondo.innerHTML = `<div role="dialog" aria-modal="true" aria-label="${P.esc(o.nuevo ? 'Programa nuevo' : x.titulo)}" class="pg" style="width: 100%; max-height: 92vh; overflow: auto; overscroll-behavior: contain; background: #f6f4ee; border-radius: 16px 16px 0 0; padding: 0 16px calc(24px + env(safe-area-inset-bottom));">
+    <div style="position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 -16px 8px; padding: 6px 4px 6px 16px; background: #f6f4ee; border-bottom: 1px solid #dcd6c8;">
+      <span style="font-size: 15px; font-weight: 650;">${o.nuevo ? 'Programa nuevo' : o.editar ? 'Editar' : x.clave || x.estado === 'idea' ? 'Idea' : 'Programa'}</span>
+      <button type="button" data-accion="cerrar" aria-label="Cerrar" style="width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: #1c1a18;"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div data-ficha>${cuerpo}</div></div>`;
+  fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrarHojaP(); else tocarProgramas(e); });
+  document.body.append(fondo); prepararFicha(fondo.querySelector('[data-ficha]'));
+  const f = fondo.querySelector('input[name="titulo"]'); if (o.nuevo && f) f.focus();
 }
-function tocarProgramas(e) {
-  const a = e.target.closest('a[href^="#"], button'); if (!a) return;
-  const href = a.getAttribute('href') || '', nav = a.closest('nav'), deNav = nav ? nav.getAttribute('aria-label') : '';
-  if (a.localName === 'a') e.preventDefault();
+function cerrarHojaP() {
+  document.getElementById('ficha-p')?.remove();
+  if (estado.tipo !== 'programas') return;
+  Object.assign(estado.o, { sel: '', editar: false, nuevo: false }); history.replaceState(null, '', rutaP({ mes: estado.r.mes, pestana: estado.o.pestana }));
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.getElementById('ficha-p') && estado.tipo === 'programas') cerrarHojaP(); });
+/** A new program starts in the month on screen (today, when that is this month), with the month as its dates. */
+function nuevoP() { const { r } = estado, ini = `${r.mes}-01` < r.hoy ? r.hoy : `${r.mes}-01`, [a, m] = r.mes.split('-').map(Number);
+  return { tipo: 'promocion', estado: 'activo', desde: ini, hasta: new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10), objetivos: [] }; }
+/** The form's date fields open the house's calendar; its submit saves. */
+function prepararFicha(ficha) {
+  const f = ficha && ficha.querySelector('form[data-programa-form]'); if (!f) return;
+  const { r, P } = estado, x = estado.o.nuevo ? null : itemP();
+  for (const b of f.querySelectorAll('[data-fecha-campo]')) b.addEventListener('click', async () => {
+    const { abrirCalendario } = await import('./calendario.js'), campo = f.elements[b.dataset.fechaCampo], pon = (v) => { campo.value = v; b.querySelector('span').textContent = P.textoFecha(v); };
+    abrirCalendario({ ancla: b, valor: campo.value, hoy: r.hoy, titulo: b.dataset.fechaCampo === 'desde' ? 'Empieza' : 'Termina', alElegir: pon, alVaciar: b.dataset.fechaCampo === 'hasta' ? () => pon('') : null });
+  });
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (!estado.puede) return;
+    const fd = new FormData(f), d = Object.fromEntries(fd), b = f.querySelector('button[type="submit"]'), aviso = f.querySelector('[data-aviso]');
+    d.objetivos = fd.getAll('objetivos'); if (x && x.id) d.id = x.id; else d.estado = 'activo';
+    if (x && x.clave) return;                                       // an experience is programmed from its card, not edited
+    b.disabled = true; const antes = b.textContent; b.textContent = 'Guardando…'; aviso.textContent = '';
+    try { const j = await enviarP('api/programa', d); avisoResena(x ? 'Guardado.' : 'Programa creado.'); ir(rutaP({ mes: r.mes, pestana: estado.o.pestana, sel: `p/${j.id}` })); }
+    catch (err) { b.disabled = false; b.textContent = antes; aviso.textContent = String(err.message || err); }
+  });
+}
+async function enviarP(ruta, cuerpo) {
+  const res = await fetch(new URL(ruta, document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(cuerpo) });
+  const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || `No se pudo (${res.status})`);
+  programasLeidos.clear(); return j;
+}
+/** A second tap within four seconds confirms what is hard to take back (ending a program, discarding an idea). */
+function segundoToque(b, texto) {
+  if (b.dataset.seguro === '1') return true;
+  const antes = b.textContent; b.dataset.seguro = '1'; b.textContent = texto; b.style.borderColor = '#a3301e'; b.style.color = '#a3301e';
+  setTimeout(() => { if (b.isConnected) { b.dataset.seguro = ''; b.textContent = antes; b.style.borderColor = ''; b.style.color = ''; } }, 4000);
+  return false;
+}
+async function tocarProgramas(e) {
+  const el = e.target.closest('[data-llave], a[href^="#"], button'); if (!el) return;
+  if (el.closest('form') && el.getAttribute('type') !== 'button') return;
+  const nav = el.closest('nav'), deNav = nav ? nav.getAttribute('aria-label') : '', href = el.getAttribute('href') || '';
+  if (el.localName === 'a') e.preventDefault();
+  const { r, o } = estado, mes = r.mes;
   if (deNav === 'Secciones') { const s = href.slice(1); if (['reservas', 'ventas', 'resenas', 'mensajes', 'programas'].includes(s)) ir(`#/${s}`); return; }
-  if (a.dataset.programa) { history.replaceState(null, '', `#/programas/p/${a.dataset.programa}`); abrirPrograma(estado.r.programas.find((x) => String(x.id) === a.dataset.programa)); return; }
-  if (a.hasAttribute('data-nuevo')) { history.replaceState(null, '', '#/programas/nuevo'); abrirPrograma({}); return; }
-  if (a.dataset.activar) { const antes = a.textContent; a.disabled = true; a.textContent = 'Activando…';
-    fetch(new URL('api/programa', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ sugerencia: a.dataset.activar }) })
-      .then(async (res) => { const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || `No se pudo (${res.status})`); programasLeidos.t = 0; avisoResena('Activado. Revisa sus fechas y cómo se mide.'); ir(`#/programas/p/${j.id}`); })
-      .catch((err) => { a.disabled = false; a.textContent = antes; avisoResena(String(err.message || err)); }); return; }
-  if (a.getAttribute('aria-label') === 'Actualizar') { programasLeidos.t = 0; pintar(); }
+  if (el.getAttribute('aria-label') === 'Actualizar') { programasLeidos.clear(); pintar(); return; }
+  if (el.dataset.mes) { ir(rutaP({ mes: el.dataset.mes, pestana: o.pestana })); return; }
+  if (el.dataset.pestana) { ir(rutaP({ mes, pestana: el.dataset.pestana })); return; }
+  if (el.dataset.objetivo !== undefined && el.localName === 'button') { estado.objetivo = estado.objetivo === el.dataset.objetivo ? '' : el.dataset.objetivo; ir(rutaP({ mes, pestana: o.pestana })); return; }
+  if (el.dataset.llave) { if (tel.matches) guardado.set(ultima, scrollY); ir(rutaP({ mes, pestana: o.pestana, sel: el.dataset.llave })); return; }
+  if (el.hasAttribute('data-nuevo')) { ir(rutaP({ mes, pestana: o.pestana, nuevo: true })); return; }
+  if (el.hasAttribute('data-proponer')) {
+    const antes = el.innerHTML; el.disabled = true; el.textContent = 'Claude está pensando…';
+    avisoResena(`Claude está pensando tres experiencias para ${r.mes === r.hoy.slice(0, 7) ? 'este mes' : 'ese mes'}. Tarda un minuto.`);
+    try { const j = await enviarP('api/programa/proponer', { mes, objetivo: estado.objetivo || '' }); estado.objetivo = '';
+      avisoResena('Tres ideas nuevas de Claude, en Ideas.'); ir(rutaP({ mes, pestana: 'ideas', sel: `p/${j.ids[0]}` })); }
+    catch (err) { if (el.isConnected) { el.disabled = false; el.innerHTML = antes; } avisoResena(String(err.message || err)); }
+    return;
+  }
+  const acc = el.dataset.accion; if (!acc) return;
+  if (acc === 'cerrar') { cerrarHojaP(); return; }
+  const x = itemP();
+  if (acc === 'cancelar') { if (tel.matches && !x) { cerrarHojaP(); return; } ir(rutaP({ mes, pestana: o.pestana, sel: o.nuevo ? '' : o.sel })); return; }
+  if (!x) return;
+  if (acc === 'editar') { ir(rutaP({ mes, pestana: o.pestana, sel: o.sel, editar: true })); return; }
+  if (acc === 'copiar') { copiar(String((el.dataset.que === 'brief' ? x.brief : x.imagen) || ''), 'Copiado.'); return; }
+  if (acc === 'terminar' && !segundoToque(el, 'Toca otra vez para terminarlo')) return;
+  if (acc === 'descartar' && !segundoToque(el, 'Toca otra vez para descartarla')) return;
+  const antes = el.textContent; el.disabled = true; el.textContent = acc === 'escribir' ? 'Claude está escribiendo…' : 'Un momento…';
+  try {
+    if (acc === 'programar') { const j = await enviarP('api/programa', x.clave ? { sugerencia: x.clave, mes } : { id: x.id, estado: 'activo' });
+      avisoResena('Programado. Revisa sus fechas y su meta.'); ir(rutaP({ mes, pestana: o.pestana === 'ideas' ? 'todos' : o.pestana, sel: `p/${j.id}` })); return; }
+    if (acc === 'descartar') { await enviarP('api/programa/descartar', x.clave ? { sugerencia: x.clave, mes } : { id: x.id }); avisoResena(x.clave ? 'Descartada para este mes.' : 'Quitado de la lista.');
+      if (tel.matches) cerrarHojaP(); ir(rutaP({ mes, pestana: o.pestana })); return; }
+    if (['pausar', 'reanudar', 'terminar'].includes(acc)) { await enviarP('api/programa/estado', { id: x.id, estado: { pausar: 'pausado', reanudar: 'activo', terminar: 'terminado' }[acc] });
+      avisoResena({ pausar: 'Pausado.', reanudar: 'Corre otra vez.', terminar: 'Terminado.' }[acc]); ir(rutaP({ mes, pestana: o.pestana, sel: o.sel })); return; }
+    if (acc === 'escribir') { await enviarP('api/programa/escribir', { id: x.id, que: el.dataset.que }); avisoResena(el.dataset.que === 'brief' ? 'Brief listo.' : 'Prompt de imagen listo.');
+      programasLeidos.clear(); pintar(true); return; }
+  } catch (err) { if (el.isConnected) { el.disabled = false; el.textContent = antes; } avisoResena(String(err.message || err)); }
 }
+app.addEventListener('change', (e) => { if (estado.tipo === 'programas' && e.target.matches('[data-objetivo-sel]')) { estado.objetivo = e.target.value; ir(rutaP({ mes: estado.r.mes, pestana: estado.o.pestana })); } });
+app.addEventListener('keydown', (e) => { if (e.key !== 'Enter' || estado.tipo !== 'programas') return; const f = e.target.closest('[data-llave]'); if (f && f.localName !== 'a') { e.preventDefault(); ir(rutaP({ mes: estado.r.mes, pestana: estado.o.pestana, sel: f.dataset.llave })); } });
 
 /** A link in the previous app's form (#c/30/conv/<id>, #r/<date>, #v/<period>/<date>, #e) to the same page in this one;
  *  only what has no page here yet goes on to the previous app (Eric, 16 Dec 2026: no vestiges of the old app). */
@@ -792,7 +885,7 @@ async function pintar(calla) {
   // page is only reading again by itself, not while someone is partway down it.
   if (nueva && (calla !== true || scrollY < 40)) { location.reload(); return; }
   const h = decodeURIComponent(location.hash);
-  if (/^#(r|v|c|e)(\/|$)/.test(h)) { const n = deLigaVieja(h); location.replace(n || `${ANTES}${location.hash}`); return; }
+  if (/^#(r|v|c|e)(\/|$)/.test(h)) { const n = deLigaVieja(h); location.replace(n || '#/reservas'); return; }
   if (EN_CASA) {
     const deDatos = /^#\/dia\/([^/]+)(?:\/([\w-]+))?$/.exec(h);
     if (deDatos) { const [{ construir }, datos] = await Promise.all([import('./dia.js'), fetch(new URL(`${deDatos[2] || 'muestra-datos'}.json`, AQUI)).then((r) => r.json())]), p = construir(datos), v = deDatos[1];
@@ -830,12 +923,14 @@ function mensaje(x, confirmar, fecha = estado.fecha) {
     : `Hi${primero ? ` ${primero}` : ''}, this is Bodega Dos Búhos confirming your reservation on ${DIAS_EN[w]}, ${MESES_EN[m - 1]} ${d} at ${hora}${n ? ` for ${n} ${n === 1 ? 'guest' : 'guests'}` : ''}. Could you confirm you're coming? Thank you!`;
 }
 const enCompu = () => matchMedia('(min-width: 900px) and (pointer: fine)').matches;
-// "Elegir otra fecha": the device's own date picker
-function elegirFecha() {
-  const i = document.createElement('input'); i.type = 'date'; i.value = estado.fecha; i.setAttribute('aria-label', 'Elegir otra fecha');
-  i.style.cssText = 'position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none'; document.body.append(i);
-  i.addEventListener('change', () => { const f = i.value; i.remove(); if (FECHA.test(f)) ir(`#/reservas/${f}`); }); i.addEventListener('blur', () => setTimeout(() => i.remove(), 300));
-  try { i.showPicker(); } catch { i.focus(); i.click(); }
+// "Elegir otra fecha": the house's own calendar (calendario.js; Eric, 17 Dec 2026: the browser's one "looks like Windows
+// 95" and opened in the top left corner). Under the button on a computer, a sheet on a phone; each day shows the people
+// booked, from the month's counts (/api/mes, no names, no money).
+async function elegirFecha(ancla) {
+  const { abrirCalendario } = await import('./calendario.js');
+  abrirCalendario({ ancla, valor: estado.fecha, hoy: estado.r.hoy, titulo: 'Elegir otra fecha', nota: 'personas con reservación',
+    contar: (m) => mesDe(m, true).then((r) => new Map((r.dias || []).filter((d) => d.reservadas > 0).map((d) => [d.fecha, d.reservadas]))),
+    alElegir: (f) => { if (FECHA.test(f)) ir(rutaDia({ fecha: f, sel: null, hoja: null })); } });
 }
 
 app.addEventListener('click', (e) => {
@@ -936,7 +1031,7 @@ app.addEventListener('click', (e) => {
     const dias = [...app.querySelectorAll('button.dia, button.m-dia')], i = dias.indexOf(a);
     if (i >= 0) { ir(rutaDia({ fecha: estado.datos.SEMANA[i].fecha, sel: null, hoja: null })); return; }
     if (rotulo === 'Semana anterior' || rotulo === 'Semana siguiente') { ir(`#/reservas/${rotulo === 'Semana anterior' ? estado.r.anterior : estado.r.siguiente}`); return; }
-    if (rotulo === 'Elegir otra fecha') { elegirFecha(); return; }
+    if (rotulo === 'Elegir otra fecha') { elegirFecha(a); return; }
     if (rotulo === 'Cerrar' || rotulo === 'Volver a hoy') { ir(rutaDia({ sel: null, hoja: null })); return; }
     if ((texto === 'Lista' || texto === 'Mesas') && !tel.matches) { ir(rutaDia({ vista: texto === 'Mesas' ? 'mesas' : 'lista' })); return; }
     const x = ['Confirmar por WhatsApp', 'WhatsApp', 'Llamar', 'Correo'].includes(texto) ? reservaEnFicha() : null, t = x && telDe(x.huesped);

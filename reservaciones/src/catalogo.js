@@ -1,0 +1,194 @@
+// The experiences Pulso suggests in Programas (Eric, 17 Dec 2026: "not just programs but experiences, culinary or wine…
+// they can't be run-of-the-mill"). Each one is a concept with a ritual, a place and an hour of the estate, and something
+// the guest takes home; written so the team can run it as it is or change it. Each also says what it is for (objetivos),
+// how it is sold (cupo, sessions in its month, the share of seats it usually fills, price per person with IVA, what it
+// costs to put on in that month) and the Parrot item that counts it, so the page can estimate it and measure it later.
+// Prices are suggestions near what the house already charges (Parrot, Aug–Dec 2026, net of IVA): tour with 4 wines $608,
+// maridaje $1,681, picnic per person $800, Pisca de Uva $431, petanque $345.
+//   c      stable key (a program activated from it keeps `exp:<c>:<month or date>` as its origen)
+//   t, g   name and the one line that sells it          e      what happens, in two or three sentences
+//   fmt    when, how long, how many                      obj    objetivos (OBJETIVOS keys)
+//   m      months it fits (1-12), or f: the date it is tied to (YYYY-MM-DD; fin: its last day)
+//   dia    weekday it runs (0 Sunday .. 6 Saturday)     cupo, ses, ll: seats per session, sessions in its month, share filled
+//   pp     price per person (MXN with IVA)            pres   what it costs to put on in its month (MXN)
+//   prod   words of its item in Parrot                  med    the number that says whether it worked
+export const OBJETIVOS = [
+  { k: 'llenar-mes', t: 'Llenar el mes' },
+  { k: 'temporada-baja', t: 'Temporada baja' },
+  { k: 'dias-flojos', t: 'Días flojos' },
+  { k: 'marca', t: 'Presencia de marca' },
+  { k: 'vender-vino', t: 'Vender vino' },
+  { k: 'comunidad', t: 'Comunidad' },
+];
+export const OBJETIVO = Object.fromEntries(OBJETIVOS.map((o) => [o.k, o.t]));
+const TODO = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+export const CATALOGO = [
+  // ---- through the year ----
+  { c: 'mesa-larga', t: 'La mesa larga', g: 'Treinta desconocidos en una sola mesa bajo los mezquites, con lo que dio la huerta esa semana.',
+    e: 'Una mesa corrida con mantel de lino entre los mezquites, puesta para el atardecer. Cinco tiempos de la huerta y cinco vinos; cada vino lo presenta quien lo hizo, en una frase. El pan se parte en la mesa y la sobremesa sigue junto al fuego.',
+    fmt: 'Un sábado al mes, de 17:30 a 21:00. 30 lugares con prepago.', obj: ['llenar-mes', 'marca', 'vender-vino'], m: [3, 4, 5, 6, 7, 8, 9, 10, 11], dia: 6,
+    cupo: 30, ses: 1, ll: 0.8, pp: 2200, pres: 6000, prod: 'mesa larga', med: 'Lugares vendidos de «Mesa larga» en Parrot; lleno cinco días antes.' },
+  { c: 'jueves-huerta', t: 'Jueves de huerta', g: 'El jueves se cosecha con el cocinero lo que se va a comer ese día.',
+    e: 'A las 12:30 el cocinero recorre la huerta orgánica con los invitados y cortan juntos hierbas, flores y hojas. Con eso sale una comida de tres tiempos con una copa de Mosaico Blanco. Cada quien se lleva un manojo de hierbas envuelto en papel.',
+    fmt: 'Cada jueves, de 12:30 a 15:00. 12 lugares.', obj: ['dias-flojos', 'temporada-baja', 'marca'], m: TODO, dia: 4,
+    cupo: 12, ses: 4, ll: 0.6, pp: 1150, pres: 1500, prod: 'jueves de huerta', med: 'Lugares vendidos de «Jueves de huerta» y personas los jueves contra el año pasado.' },
+  { c: 'barrica-abierta', t: 'Barrica abierta', g: 'Probar el vino antes de que sea vino, con la enóloga y la pipeta.',
+    e: 'En la cava se abren tres barricas y se sirve con la pipeta el mismo vino en distintas etapas, junto a la botella terminada. Se habla de lo que hacen el tiempo y la madera, sin tecnicismos. Al final cada quien puede apartar botellas de la próxima añada a precio de preventa.',
+    fmt: 'El segundo miércoles de cada mes, a las 17:00. 16 lugares.', obj: ['dias-flojos', 'vender-vino', 'comunidad'], m: TODO, dia: 3,
+    cupo: 16, ses: 1, ll: 0.75, pp: 850, pres: 800, prod: 'barrica abierta', med: 'Lugares vendidos y botellas apartadas en preventa esa tarde.' },
+  { c: 'ensamble', t: 'Ensamble', g: 'Cada pareja hace su propio vino con tres varietales de la casa y se lleva su botella.',
+    e: 'Taller en la bodega con probetas y pipetas: se prueban tres vinos base, se mide y se mezcla hasta dar con el propio. Cada pareja embotella su ensamble, le pone nombre y lo etiqueta a mano. La mezcla favorita del mes se sirve por copa en el restaurante con el nombre de quien la hizo.',
+    fmt: 'Jueves a las 16:00, dos horas. 10 lugares.', obj: ['dias-flojos', 'vender-vino', 'marca'], m: TODO, dia: 4,
+    cupo: 10, ses: 4, ll: 0.6, pp: 1600, pres: 2500, prod: 'ensamble', med: 'Lugares vendidos de «Ensamble» y botellas compradas al terminar.' },
+  { c: 'capilla-luz', t: 'Vino y luz en la capilla', g: 'Cuatro vinos en la capilla, cada uno con su luz y su paisaje proyectado.',
+    e: 'Con la proyección de Contemplo, la capilla cambia con cada copa: el viñedo al amanecer para el blanco, la tierra para el rosado, la noche para los tintos. Cada vino se presenta con una sola frase y se prueba en silencio. Al salir, fogata en el jardín y la botella de la noche a la venta.',
+    fmt: 'Viernes a las 19:00 y a las 20:15. 20 lugares por sesión.', obj: ['marca', 'temporada-baja', 'llenar-mes'], m: TODO, dia: 5,
+    cupo: 20, ses: 8, ll: 0.55, pp: 750, pres: 3000, prod: 'capilla', med: 'Lugares vendidos por sesión y botellas vendidas al salir.' },
+  { c: 'sobremesa', t: 'Sobremesa de residentes', g: 'El primer miércoles del mes, mesa para quienes viven en San Miguel y alguien que nunca ha venido.',
+    e: 'Comida de tres tiempos a precio de residente, con el vino del mes y una plática corta de alguien del pueblo: un artesano, un productor, la enóloga. La regla es una: cada quien trae a alguien que no conoce la bodega.',
+    fmt: 'Primer miércoles de cada mes, a las 13:30. 40 lugares.', obj: ['dias-flojos', 'comunidad', 'temporada-baja'], m: TODO, dia: 3,
+    cupo: 40, ses: 1, ll: 0.7, pp: 750, pres: 1000, prod: 'sobremesa', med: 'Lugares vendidos y correos nuevos en Klaviyo de quienes vinieron por primera vez.' },
+  { c: 'concierto', t: 'Concierto al atardecer', g: 'Un sábado al mes, música en vivo frente al viñedo mientras se pone el sol.',
+    e: 'Un músico o un trío acústico (bolero, son, jazz) en el jardín del vino, con el viñedo detrás. El boleto incluye una copa; las mesas se reservan con botella. Cada concierto se anuncia con el nombre del músico y el vino que lo acompaña.',
+    fmt: 'Un sábado al mes, de 17:30 a 19:30. 60 lugares.', obj: ['llenar-mes', 'marca', 'vender-vino'], m: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], dia: 6,
+    cupo: 60, ses: 1, ll: 0.7, pp: 550, pres: 7000, prod: 'concierto', med: 'Boletos vendidos y vino vendido esa tarde.' },
+  { c: 'noche-buhos', t: 'Noche de búhos', g: 'De noche en el viñedo, con un astrónomo, tres vinos y los búhos que dan nombre a la casa.',
+    e: 'Al caer la noche se camina con lámparas entre las hileras hasta un claro sin luces. Un astrónomo de San Miguel señala las constelaciones; con suerte se escucha a los búhos. Tres vinos y caldo caliente, sentados en mantas.',
+    fmt: 'El sábado más cercano a la luna nueva, de 19:30 a 21:30. 24 lugares.', obj: ['marca', 'llenar-mes', 'temporada-baja'], m: [10, 11, 12, 1, 2, 3, 4], dia: 6,
+    cupo: 24, ses: 1, ll: 0.8, pp: 1100, pres: 2500, prod: 'noche de búhos', med: 'Lugares vendidos de «Noche de búhos»; lleno una semana antes.' },
+  { c: 'liga-petanque', t: 'Liga de petanque', g: 'Seis jueves de petanque por equipos, con tabla de posiciones y espumoso en la cancha.',
+    e: 'Equipos de cuatro: residentes, hoteles, oficinas. Cada jornada termina con espumoso y botanas en la cancha. El equipo campeón escribe su nombre en una barrica y se lleva una caja.',
+    fmt: 'Jueves de 17:00 a 19:00, seis semanas. 8 equipos.', obj: ['dias-flojos', 'comunidad', 'vender-vino'], m: [3, 4, 5, 9, 10, 11], dia: 4,
+    cupo: 32, ses: 4, ll: 0.65, pp: 400, pres: 1500, prod: 'liga', med: 'Equipos inscritos y botellas vendidas por jornada.' },
+  // ---- seasons ----
+  { c: 'poda', t: 'Poda de invierno', g: 'En enero se poda: aprender a leer una cepa dormida y comer junto al fuego de sarmientos.',
+    e: 'El equipo de viñedo enseña, tijera en mano, a decidir qué sarmiento se queda y cuál se corta. Con los sarmientos podados se prende el fuego en el que se asa la comida. Vino tinto caliente de bienvenida y Tempranillo 1524 en la mesa.',
+    fmt: 'Sábados de enero y febrero, de 10:30 a 14:00. 16 lugares.', obj: ['temporada-baja', 'marca', 'comunidad'], m: [1, 2], dia: 6,
+    cupo: 16, ses: 4, ll: 0.7, pp: 1400, pres: 2000, prod: 'poda', med: 'Lugares vendidos de «Poda» y personas los sábados de enero contra el año pasado.' },
+  { c: 'enero-residentes', t: 'Enero de residentes', g: 'Degustación 2x1 de miércoles a viernes para quien vive en San Miguel.',
+    e: 'Con INE o comprobante de domicilio de San Miguel, la degustación de 4 vinos es 2x1 de miércoles a viernes. Se anuncia en los grupos de residentes y en el correo a la lista; la idea es que vuelvan con sus visitas.',
+    fmt: 'De miércoles a viernes, todo enero.', obj: ['temporada-baja', 'dias-flojos', 'comunidad'], m: [1],
+    cupo: 8, ses: 13, ll: 0.5, pp: 225, pres: 1000, prod: 'residente', med: 'Degustaciones «Residente» vendidas de miércoles a viernes contra enero del año pasado.' },
+  { c: 'menu-lluvias', t: 'Menú de lluvias', g: 'Huitlacoche, hongos y flor de calabaza: lo que trae el agua, con los tintos de la casa.',
+    e: 'De junio a septiembre la carta suma un menú de cuatro tiempos con lo que da la temporada de lluvias en el Bajío, servido frente al viñedo mojado. Cada tiempo con un vino; quien lo pide se lleva la receta del caldo de hongos.',
+    fmt: 'De miércoles a domingo, de junio a septiembre. Menú de cuatro tiempos.', obj: ['temporada-baja', 'vender-vino', 'llenar-mes'], m: [6, 7, 8, 9],
+    cupo: 120, ses: 1, ll: 0.6, pp: 1350, pres: 1500, prod: 'menú de lluvias', med: 'Menús vendidos en Parrot y vino por mesa contra la carta.' },
+  { c: 'visita-once', t: 'La visita de las once', g: 'Visita guiada en inglés todos los días a la misma hora, vendida por los concierges.',
+    e: 'Una visita fija a las 11:00 de miércoles a domingo, en inglés, con un código por hotel para saber quién manda a quién. A cada concierge se le lleva una botella y la tarjeta con su código; cada mes se le cuenta cuántos envió.',
+    fmt: 'De miércoles a domingo, a las 11:00. 16 lugares por visita.', obj: ['llenar-mes', 'temporada-baja'], m: [5, 6, 7, 8, 9, 10],
+    cupo: 16, ses: 20, ll: 0.35, pp: 700, pres: 2500, prod: 'visita 11', med: 'Visitas vendidas por código de hotel en OpenTable.' },
+  { c: 'envero', t: 'Envero', g: 'En julio la uva cambia de color: caminar el viñedo probando de hilera en hilera.',
+    e: 'Caminata al final de la tarde, cuando las uvas pasan de verde a morado. Se prueban bayas de distintas hileras y se explica cómo se decide el día de la pisca. Termina con una copa de Rosé de Cabernet Franc y la preventa de la pisca.',
+    fmt: 'Sábados de julio a las 18:00. 20 lugares.', obj: ['vender-vino', 'marca'], m: [7], dia: 6,
+    cupo: 20, ses: 4, ll: 0.6, pp: 600, pres: 800, prod: 'envero', med: 'Lugares vendidos y preventas de la pisca apartadas.' },
+  { c: 'pisca-amanecer', t: 'Pisca al amanecer', g: 'Cortar uva con la primera luz y desayunar entre las hileras.',
+    e: 'Salida a las 7:00 con tijeras y cajas: cada grupo corta una hilera con el equipo de viñedo. Desayuno de campo con pan de la casa y mosto recién prensado. La uva que cortan entra ese día a la bodega y se les avisa cuando sale su vino.',
+    fmt: 'Sábados y domingos de pisca, de 7:00 a 10:30. 30 lugares.', obj: ['marca', 'llenar-mes', 'vender-vino'], m: [8, 9],
+    cupo: 30, ses: 6, ll: 0.85, pp: 1500, pres: 4000, prod: 'pisca', med: 'Lugares vendidos de «Pisca» y cuántos dejan su correo para el aviso de su vino.' },
+  { c: 'planners', t: 'Tarde de planners', g: 'La bodega puesta como boda para los wedding planners de San Miguel y Querétaro.',
+    e: 'Se monta una mesa de boda completa en el jardín: menú de prueba, los vinos de la carta de eventos y un recorrido por los espacios. Cada planner se lleva el dossier y una botella.',
+    fmt: 'Un miércoles, de 16:00 a 19:00. 20 invitados.', obj: ['marca', 'llenar-mes'], m: [9, 10], dia: 3,
+    cupo: 20, ses: 1, ll: 0.8, pp: 0, pres: 12000, prod: '', med: 'Cotizaciones de eventos que llegan de esos planners en los 60 días siguientes.' },
+  { c: 'posadas', t: 'Posadas y regalos de empresa', g: 'La posada de la oficina en el viñedo, y las cajas de vino para regalar.',
+    e: 'Paquetes de posada para equipos de 15 a 60 personas: comida, piñata, vino y fogata. A las mismas empresas se les ofrecen cajas de regalo con su nombre en la etiqueta.',
+    fmt: 'Del 1 al 20 de diciembre; se vende desde octubre.', obj: ['vender-vino', 'llenar-mes'], m: [11, 12],
+    cupo: 30, ses: 6, ll: 0.6, pp: 1300, pres: 3000, prod: 'posada', med: 'Posadas cerradas y cajas vendidas a empresas.' },
+  // ---- dates ----
+  { c: 'comida-25', t: 'Comida del 25', f: '2026-12-25', g: 'Para quien no quiere cocinar en Navidad: comida de cuatro tiempos el 25 y cajas de regalo antes.',
+    e: 'El 25 de diciembre, comida de Navidad de cuatro tiempos con espumoso de bienvenida. Antes, cajas de regalo con dos o tres botellas y algo de la cocina, listas para recoger.',
+    fmt: 'Viernes 25 de diciembre, de 13:00 a 18:00; cajas hasta el 23.', obj: ['llenar-mes', 'vender-vino'],
+    cupo: 100, ses: 1, ll: 0.7, pp: 1500, pres: 3000, prod: 'navidad', med: 'Personas el 25 y cajas vendidas.' },
+  { c: 'brindis-31', t: 'Brindis temprano', f: '2026-12-31', g: 'El 31, espumoso al atardecer antes de la cena de cada quien.',
+    e: 'De 16:00 a 19:00 del 31 de diciembre: espumoso, botanas de la cocina y el último atardecer del año sobre el viñedo. Termina a tiempo para la cena en casa.',
+    fmt: 'Jueves 31 de diciembre, de 16:00 a 19:00.', obj: ['llenar-mes', 'vender-vino', 'comunidad'],
+    cupo: 80, ses: 1, ll: 0.6, pp: 650, pres: 2000, prod: 'brindis', med: 'Personas el 31 y botellas de espumoso vendidas.' },
+  { c: 'ano-nuevo', t: 'Comida de Año Nuevo', f: '2027-01-01', g: 'Una comida tranquila el 1 de enero, para quien se queda en San Miguel.',
+    e: 'Menú fijo con caldo, pan de la casa y espumoso, servido sin prisa a partir de la una. Para residentes y para quien pasa las fiestas en San Miguel.',
+    fmt: 'Viernes 1 de enero, de 13:00 a 18:00.', obj: ['temporada-baja', 'comunidad'],
+    cupo: 80, ses: 1, ll: 0.6, pp: 1100, pres: 1500, prod: 'año nuevo', med: 'Personas con prepago para el 1 de enero.' },
+  { c: 'reyes', t: 'Rosca, vino y el niño', f: '2027-01-06', g: 'Rosca de Reyes con vino dulce; a quien le salga el niño, lo esperamos en la Candelaria.',
+    e: 'Del 2 al 6 de enero la visita guiada termina con rosca de la casa y un vino dulce o espumoso. A quien le toque el niño se le da una tarjeta: el fin de semana de la Candelaria vuelve con su mesa y los tamales van por la casa.',
+    fmt: 'Del sábado 2 al miércoles 6 de enero, después de cada visita.', obj: ['temporada-baja', 'llenar-mes', 'comunidad'],
+    cupo: 16, ses: 8, ll: 0.6, pp: 750, pres: 2500, prod: 'reyes', med: 'Visitas con rosca vendidas y cuántas tarjetas del niño vuelven en la Candelaria.' },
+  { c: 'candelaria', t: 'Tamales y tintos', f: '2027-02-07', g: 'La Candelaria: tamales de la cocina con tintos de la casa, y quienes sacaron el niño, invitados.',
+    e: 'Comida de tamales de la cocina (mole, rajas, dulce) con un maridaje de tintos. Los que sacaron el niño en Reyes traen su tarjeta y su mesa. Para oficinas y grupos de amigos.',
+    fmt: 'Domingo 7 de febrero (el 2 cae en martes, día de cierre), de 13:00 a 17:00.', obj: ['temporada-baja', 'comunidad'],
+    cupo: 60, ses: 1, ll: 0.6, pp: 650, pres: 1500, prod: 'tamales', med: 'Personas reservadas y tarjetas del niño que regresan.' },
+  { c: 'ano-nuevo-chino', t: 'Cena de Año Nuevo Chino', f: '2027-02-06', agenda: true, g: 'Ya está en agenda: el trabajo es llenarla.',
+    e: 'La cena ya está programada. Falta anunciarla en redes, en el correo a la lista y con los concierges, con cupo limitado y prepago.',
+    fmt: 'Sábado 6 de febrero.', obj: ['llenar-mes'],
+    cupo: 60, ses: 1, ll: 0.85, pp: 1800, pres: 3000, prod: 'año nuevo chino', med: 'Lugares vendidos contra el cupo; lleno una semana antes.' },
+  { c: 'hilera-para-dos', t: 'Una hilera para dos', f: '2027-02-14', g: 'San Valentín: cada pareja tiene su propia hilera del viñedo para la tarde, con canasta y botella.',
+    e: 'A la hora dorada cada pareja llega a su hilera: manta, canasta de la cocina con quesos, pan de la casa y fresas, y una botella de rosado o espumoso. Un músico camina entre las hileras al ponerse el sol. Al irse, una foto instantánea en un sobre con el sello de la bodega.',
+    fmt: 'Sábado 13 y domingo 14 de febrero, de 16:30 a 19:00. 14 parejas por día.', obj: ['llenar-mes', 'marca', 'vender-vino'],
+    cupo: 28, ses: 2, ll: 0.85, pp: 1900, pres: 4000, prod: 'hilera', med: 'Parejas con prepago; lleno una semana antes.' },
+  { c: 'equinoccio', t: 'Comida del equinoccio', f: '2027-03-20', g: 'El día y la noche duran lo mismo: una comida que empieza con luz y termina con velas.',
+    e: 'Comida larga al aire libre que empieza a las 15:00 con blancos y termina a la luz de las velas con tintos, con música a la caída del sol. El menú abre la primavera de la huerta.',
+    fmt: 'Sábado 20 de marzo, de 15:00 a 20:00. 40 lugares.', obj: ['marca', 'llenar-mes'],
+    cupo: 40, ses: 1, ll: 0.75, pp: 1800, pres: 4000, prod: 'equinoccio', med: 'Personas con prepago.' },
+  { c: 'semana-santa', t: 'Semana Santa en el viñedo', f: '2027-03-21', fin: '2027-03-28', g: 'Visitas en inglés todos los días y un paquete de visita y comida para quien viene de fuera.',
+    e: 'Horario extendido y visitas guiadas diarias en inglés y en español; paquete de visita, degustación y comida que se vende por adelantado a hoteles y agencias.',
+    fmt: 'Del domingo 21 al domingo 28 de marzo.', obj: ['llenar-mes'],
+    cupo: 16, ses: 14, ll: 0.7, pp: 1800, pres: 2000, prod: 'paquete', med: 'Personas en visita guiada esa semana contra la Semana Santa anterior.' },
+  { c: 'hortelanos', t: 'Pequeños hortelanos', f: '2027-04-30', g: 'Día del Niño: los niños siembran su propia maceta en la huerta y se la llevan a casa.',
+    e: 'Mientras los papás prueban vinos, los niños siembran en la huerta con el hortelano: tierra, semilla y una maceta de barro con su nombre. Picnic familiar en el pasto, con limonada y agua de la casa.',
+    fmt: 'Viernes 30 de abril y el fin de semana, de 12:00 a 15:00.', obj: ['llenar-mes', 'comunidad'],
+    cupo: 40, ses: 3, ll: 0.6, pp: 900, pres: 2500, prod: 'hortelanos', med: 'Familias reservadas y macetas entregadas.' },
+  { c: 'madres', t: 'Comida de las madres', f: '2027-05-09', g: 'Comida de tres generaciones; cada mamá se lleva una planta de la huerta.',
+    e: 'Menú fijo de cuatro tiempos con copa de bienvenida y mesas largas para familias. Cada mamá se lleva una lavanda o un romero de la huerta en maceta de barro. Se reserva con prepago.',
+    fmt: 'Domingo 9 de mayo (el 10 cae en lunes).', obj: ['llenar-mes', 'vender-vino'],
+    cupo: 120, ses: 1, ll: 0.85, pp: 1500, pres: 5000, prod: 'madres', med: 'Personas con prepago; lleno diez días antes.' },
+  { c: 'cata-ciegas', t: 'Cata a ciegas', f: '2027-06-03', g: 'Día del Sommelier: por equipos se adivina uva y añada; el que gana se lleva la caja.',
+    e: 'Cata a ciegas por equipos con el sommelier de la casa: seis copas negras, una hoja para apuntar y una pista por ronda. El equipo que más acierta se lleva una caja; después, la botella de cada copa a la venta.',
+    fmt: 'Jueves 3 de junio a las 18:00. 24 lugares.', obj: ['dias-flojos', 'vender-vino', 'temporada-baja'],
+    cupo: 24, ses: 1, ll: 0.75, pp: 950, pres: 1500, prod: 'cata a ciegas', med: 'Lugares vendidos y botellas vendidas al terminar.' },
+  { c: 'asado-sarmientos', t: 'Asado de sarmientos', f: '2027-06-20', g: 'Día del Padre: carne al fuego de sarmientos y tintos de guarda.',
+    e: 'Parrilla al fuego de los sarmientos de la poda, cortes a la mesa y una cata de tintos de guarda con el Tempranillo 1524. Para familias, con mesa de niños.',
+    fmt: 'Domingo 20 de junio, de 13:00 a 18:00.', obj: ['llenar-mes', 'temporada-baja', 'vender-vino'],
+    cupo: 100, ses: 1, ll: 0.75, pp: 1400, pres: 4000, prod: 'asado', med: 'Personas reservadas contra el Día del Padre anterior.' },
+  { c: 'cuatro-julio', t: '4 de julio en el jardín', f: '2027-07-04', g: 'Para la comunidad de Estados Unidos: parrilla, rosado y petanque.',
+    e: 'Comida en el jardín del vino con parrilla, elotes de la huerta y Rosé de Cabernet Franc, y torneo de petanque por la tarde. Se anuncia en los grupos de residentes y con los hoteles.',
+    fmt: 'Domingo 4 de julio, de 13:00 a 18:00.', obj: ['comunidad', 'llenar-mes'],
+    cupo: 80, ses: 1, ll: 0.7, pp: 1100, pres: 3000, prod: '4 de julio', med: 'Personas ese día y correos nuevos en Klaviyo.' },
+  { c: 'nogada', t: 'Chiles en nogada y rosado', f: '2027-09-15', fin: '2027-09-19', g: 'La temporada de nogada con el rosado de la casa, del 15 al 19 de septiembre.',
+    e: 'Chiles en nogada de la cocina con granada y nuez de la temporada, maridados con el Rosé de Cabernet Franc. El 15, mesa mexicana y cantina de la casa para el grito.',
+    fmt: 'Del miércoles 15 al domingo 19 de septiembre.', obj: ['temporada-baja', 'vender-vino', 'llenar-mes'],
+    cupo: 30, ses: 5, ll: 0.6, pp: 950, pres: 2000, prod: 'nogada', med: 'Chiles en nogada vendidos y rosado vendido esos días.' },
+  { c: 'mesa-guanajuato', t: 'Mesa de Guanajuato', f: '2027-10-07', g: 'Día del Vino Mexicano: nuestros vinos junto a un vino invitado de Guanajuato, con su productor.',
+    e: 'Cata de cuatro vinos de la casa y uno invitado de otra bodega de Guanajuato, con quien lo hace. Se habla de lo que dan la altura y la tierra del Bajío. La copa del vino invitado queda en la carta toda la semana.',
+    fmt: 'Jueves 7 de octubre a las 18:00, y la semana entera por copa.', obj: ['marca', 'dias-flojos', 'temporada-baja'],
+    cupo: 30, ses: 1, ll: 0.7, pp: 850, pres: 2000, prod: 'guanajuato', med: 'Lugares vendidos y copas vendidas esa semana contra la anterior.' },
+  { c: 'altar-capilla', t: 'Altar en la capilla', f: '2027-10-31', g: 'Ofrenda con la cosecha del año en la capilla, recorrido con velas y tintos.',
+    e: 'La capilla se vuelve altar con la uva, el pan y las flores de la cosecha; cada invitado puede traer la foto de alguien para la ofrenda. Recorrido con velas por el viñedo al anochecer y cata de tintos con pan de muerto.',
+    fmt: 'Sábado 30 y domingo 31 de octubre, de 18:00 a 20:30. 30 lugares por noche.', obj: ['temporada-baja', 'marca', 'vender-vino'],
+    cupo: 30, ses: 2, ll: 0.85, pp: 1100, pres: 4000, prod: 'altar', med: 'Lugares vendidos de «Altar»; lleno una semana antes.' },
+  { c: 'vertical-tempranillo', t: 'Vertical de Tempranillo', f: '2027-11-11', g: 'Día del Tempranillo: varias añadas del 1524, lado a lado.',
+    e: 'Añadas del Tempranillo 1524 servidas juntas, para ver lo que hace el tiempo en la botella, con quesos curados y un plato de la cocina. Al terminar, cajas mixtas de añadas a la venta.',
+    fmt: 'Jueves 11 de noviembre a las 18:00. 24 lugares.', obj: ['vender-vino', 'dias-flojos'],
+    cupo: 24, ses: 1, ll: 0.8, pp: 1200, pres: 1000, prod: 'vertical', med: 'Lugares vendidos y cajas de añadas vendidas.' },
+  { c: 'thanksgiving', t: 'Thanksgiving en el viñedo', f: '2027-11-25', g: 'Pavo con mole, calabaza de la huerta y mesas largas para quien está lejos de casa.',
+    e: 'Cena de Thanksgiving para residentes de Estados Unidos y Canadá: pavo con mole de la casa, calabaza y elote de la huerta, pay de calabaza. Mesas largas compartidas, con reservación y prepago.',
+    fmt: 'Jueves 25 de noviembre, de 14:00 a 19:00.', obj: ['comunidad', 'dias-flojos', 'llenar-mes'],
+    cupo: 90, ses: 1, ll: 0.8, pp: 1650, pres: 3000, prod: 'thanksgiving', med: 'Personas con prepago; lleno dos semanas antes.' },
+];
+
+const DIA_MS = 86_400_000;
+const sumar = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * DIA_MS).toISOString().slice(0, 10);
+const finDe = (mes) => new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0)).toISOString().slice(0, 10);
+export const AVISO = 21;    // a dated experience is announced three weeks before
+
+/** People and pesos an experience brings in its month, and how that was reckoned. */
+export function estimar(x) {
+  const personas = Math.round((x.cupo || 0) * (x.ses || 0) * (x.ll || 0)), pesos = personas * (x.pp || 0);
+  return { personas, pesos, razon: `${x.ses} ${x.ses === 1 ? 'sesión' : 'sesiones'} de ${x.cupo} lugares, llenando el ${Math.round((x.ll || 0) * 100)}%` };
+}
+
+/** The experiences for the month `mes` (YYYY-MM): those of its season, and the dated ones of that month or the next
+ *  month's first weeks (they are announced in this one). A dated one already past is left out. */
+export function delMes(mes, hoy) {
+  const ini = `${mes}-01`, fin = finDe(mes), m = Number(mes.slice(5)), hasta = sumar(fin, AVISO);
+  return CATALOGO.filter((x) => (x.f ? (x.fin || x.f) >= hoy && x.f >= ini && x.f <= hasta : x.m.includes(m)))
+    .map((x) => ({ ...x, clave: `exp:${x.c}:${x.f || mes}`, prepara: !!x.f && x.f > fin }));
+}
+export const porClave = (c) => CATALOGO.find((x) => x.c === c) || null;

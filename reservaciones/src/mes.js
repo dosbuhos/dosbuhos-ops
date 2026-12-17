@@ -19,7 +19,7 @@ const TOURS = "i.category = 'Enoturismo' AND i.item_name LIKE 'Tour%'";
 
 /** Restaurant guests by month, from both points of sale: Map(YYYY-MM -> { personas, dias, contados }). `dias` are the
  *  days with sales; `contados` the ones whose guest count can be trusted. */
-async function restaurantePorMes(db, desde, hasta) {
+export async function restaurantePorMes(db, desde, hasta) {
   const [w, p] = await Promise.all([
     todos(db, `SELECT substr(local_date, 1, 7) AS m, COUNT(*) AS dias, SUM(CASE WHEN guests > 0 THEN 1 ELSE 0 END) AS contados, SUM(CASE WHEN guests > 0 THEN guests ELSE 0 END) AS p
       FROM pos_daily_history WHERE local_date BETWEEN ? AND ? GROUP BY m`, desde, hasta),
@@ -32,7 +32,7 @@ async function restaurantePorMes(db, desde, hasta) {
 }
 /** Restaurant guests day by day, both points of sale: Map(date -> guests), only the days whose count can be trusted
  *  (Wansoft: a day with orders and 0 guests is "no data"; Parrot: every day with closed checks since COMENSALES_DESDE). */
-async function restaurantePorDia(db, desde, hasta) {
+export async function restaurantePorDia(db, desde, hasta) {
   const out = new Map();
   if (desde > hasta) return out;
   const [w, p] = await Promise.all([

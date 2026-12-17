@@ -13,7 +13,7 @@ import { marcar } from '../../src/resenas.js';
 import { envConv, conversacionesReales } from './conv-real.mjs';
 import { detalle as detalleConv, marcarEstado, asignar, notaValida, guardarBorrador } from '../../src/conversaciones.js';
 import { fijarValor } from '../../src/valor.js';
-import { programas as programasDe, guardarPrograma, sugerencias, desdeSugerencia } from '../../src/programas.js';
+import { api as apiProgramas } from '../../src/programas.js';
 import { propia, growth } from '../../test/d1.js';
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 
@@ -98,11 +98,9 @@ const apiConv = async (u, { metodo, cuerpo }) => { if (!envC) envC = envConv(rel
     const t = 'Hola: sí, además del menú degustación tenemos carta. Reserva aquí: https://www.opentable.com.mx/r/bodega-dos-buhos\n\nSaludos,\nEquipo Dos Búhos'; await guardarBorrador(envC, String(cuerpo.id), t, reloj); return { ok: true, borrador: t }; }
   return null; };
 // /api/programas and its changes: the Worker's own functions over a database of the test's own (the three seeded programs)
-let envP = null; const apiProg = async (u, { metodo, cuerpo } = {}) => { if (!envP) envP = { DB: propia().d1, GROWTH: growth().d1 }; const hoy = diaDe(reloj);
-  if (u.pathname === '/api/programas') return { ...(await programasDe(envP, hoy, { dinero: YO[rol].ventas })), yo: YO[rol] };
-  if (YO[rol].rol === 'Anfitrión') return { __status: 403 };
-  if (u.pathname === '/api/programa') { const d = cuerpo.sugerencia ? desdeSugerencia(sugerencias(hoy).find((x) => x.clave === cuerpo.sugerencia), hoy) : cuerpo; const r = await guardarPrograma(envP, d, 'Prueba', reloj); return r.ok ? r : { __status: 400, error: r.error }; }
-  return null; };
+let envP = null; const apiProg = async (u, { metodo, cuerpo } = {}) => { if (!envP) envP = { DB: propia().d1, GROWTH: growth().d1 };
+  const r = await apiProgramas(envP, { metodo: metodo || 'GET', ruta: u.pathname.replace(/^\/api/, ''), url: u, cuerpo: cuerpo || {}, yo: YO[rol], hoy: diaDe(reloj), ahora: reloj });
+  if (!r) return null; return r.status ? { __status: r.status } : { ...r.cuerpo, ...(u.pathname === '/api/programas' ? { yo: YO[rol] } : {}) }; };
 const api = (u, pedido = {}) => { if (/^\/api\/resenas?(\/|$)/.test(u.pathname)) return falla === 'red' ? null : apiResenas(u, pedido);
   if (/^\/api\/conversacion(es)?(\/|$)/.test(u.pathname)) return falla === 'red' ? null : apiConv(u, pedido);
   if (/^\/api\/programas?(\/|$)/.test(u.pathname)) return apiProg(u, pedido);
@@ -162,7 +160,13 @@ const tocar = (p, sel, texto) => p.evaluate(([s, t]) => { const e = [...document
   s = await v.lee(); ok(s.clase === 's-reservas v-Dia-cerrado' && s.hash === '', `A12 de vuelta, la página nueva: ${s.clase}`);
   await tocar(v.p, 'nav[aria-label="Vistas"] a', 'Día'); await v.espera('#/reservas'); s = await v.lee(); ok(s.clase === 's-reservas v-Dia-cerrado', `A13 Día: ${s.clase}`);
   // the date button asks the device for a date and goes there
-  await tocar(v.p, 'button[aria-label="Elegir otra fecha"]'); ok(await v.p.evaluate(() => { const i = document.querySelector('body > input[type="date"]'); if (!i) return false; i.value = '2026-12-12'; i.dispatchEvent(new Event('change')); return true; }), 'A14 Elegir otra fecha pide una fecha');
+  // the date button opens the house's calendar under it (17 Dec 2026: no longer the browser's, in the corner), with the people booked each day
+  await tocar(v.p, 'button[aria-label="Elegir otra fecha"]'); await v.p.waitForSelector('#cal-p button[data-f]', { timeout: 4000 }).catch(() => {}); await new Promise((r) => setTimeout(r, 600));
+  const cal = await v.p.evaluate(() => { const c = document.querySelector('#cal-p > div:last-child'), b = document.querySelector('#app button[aria-label="Elegir otra fecha"]'); if (!c || !b) return null; const r = c.getBoundingClientRect(), q = b.getBoundingClientRect();
+    return { bajo: Math.round(r.top - q.bottom), izq: Math.round(r.left), dias: document.querySelectorAll('#cal-p button[data-f]').length, conGente: [...document.querySelectorAll('#cal-p button[data-f]')].filter((x) => x.children.length > 1 && /\d/.test(x.children[1].textContent)).length, nativo: !!document.querySelector('body > input[type="date"]') }; });
+  await v.foto('calendario-pc');
+  ok(cal && cal.bajo >= 0 && cal.bajo < 24 && cal.izq > 100 && cal.dias === 31 && cal.conGente > 0 && !cal.nativo, `A14 Elegir otra fecha abre el calendario de la casa bajo el botón, con la gente de cada día: ${JSON.stringify(cal)}`);
+  await v.p.evaluate(() => document.querySelector('#cal-p button[data-f="2026-12-12"]').click());
   await v.espera('#/reservas/2026-12-12'); s = await v.lee(); ok(s.clase === 's-reservas v-Dia-pasado' && /Sábado 12 de diciembre/.test(s.h1), `A14b y va a ese día: ${s.h1} | ${s.clase}`);
   await v.p.evaluate(() => { location.hash = '#/reservas'; }); await v.espera('#/reservas');
   // the arrow: the week before, on its first day with service, which is a day already served
@@ -746,26 +750,56 @@ for (const ancho of [1440, 390]) { const LISTA = { titulo: 'Eventos', equipo: 'e
     ok(cuerpoVisto && cuerpoVisto.quien === 'Melanie Harris' && cuerpoVisto.id === fila, `P3 (${ancho}) cada cambio lleva el nombre elegido: ${JSON.stringify(cuerpoVisto || {}).slice(0, 80)}`); }
   ok(!v.errores.length, `P4 (${ancho}) sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); } }
 
-// ---------- PR: Programas, the fifth section (17 Dec 2026) ----------
+// ---------- PR: Programas, the fifth section (17 Dec 2026; its second pass the same day) ----------
 for (const [ancho, como] of [[1440, 'duena'], [390, 'duena'], [1440, 'anfitrion']]) {
   const v = await abrir({ cuando: momento('2026-12-17', '11:00'), ancho, como, ruta: '#/programas' }); await v.espera('#/programas'); let s = await v.lee();
   const nav = await v.p.evaluate(() => [...document.querySelectorAll('#app nav[aria-label="Secciones"] a')].map((a) => `${a.textContent.trim()}${a.getAttribute('aria-current') ? '*' : ''}`).join('|'));
-  ok(s.clase === 's-programas v-programas' && /Programas\*/.test(nav) && /Reseñas/.test(nav) && /Catas Contrapunto/.test(s.texto) && /Tarjeta VIP San Miguel/.test(s.texto) && /Para preparar/.test(s.texto) && s.ancho <= ancho,
-    `PR1 (${ancho} ${como}) la página: los tres programas, las sugerencias y Programas marcado en las secciones: ${nav} | ancho ${s.ancho}`);
-  const activar = await v.p.evaluate(() => document.querySelectorAll('#app [data-activar]').length), nuevo = await v.p.evaluate(() => !!document.querySelector('#app [data-nuevo]'));
-  if (como === 'anfitrion') { ok(!activar && !nuevo && !/en descuentos/.test(s.texto), `PR2 (${ancho}) un anfitrión ve los programas sin activar, crear ni dinero`);
-    await v.p.evaluate(() => document.querySelector('#app [data-programa]').click()); await v.p.waitForSelector('#ficha-p form', { timeout: 4000 }).catch(() => {});
-    ok(await v.p.evaluate(() => { const f = document.querySelector('#ficha-p form'); return !!f && !f.querySelector('button[type="submit"]') && f.querySelector('input[name="titulo"]').disabled; }), `PR3 (${ancho}) y su ficha es de solo lectura`); }
-  else { ok(activar > 0 && nuevo, `PR2 (${ancho}) la dueña puede activar (${activar}) y crear`);
-    const t0 = await v.p.evaluate(() => document.querySelector('#app [data-activar]').closest('div').querySelector('span:nth-child(2) span').textContent);
-    await v.p.evaluate(() => document.querySelector('#app [data-activar]').click()); await v.p.waitForSelector('#ficha-p form', { timeout: 6000 }).catch(() => {});
-    const t1 = await v.p.evaluate(() => (document.querySelector('#ficha-p input[name="titulo"]') || {}).value || '');
-    ok(t1 === t0 && /^#\/programas\/p\/\d+$/.test(await v.p.evaluate(() => location.hash)), `PR3 (${ancho}) Activar la vuelve un programa y abre su ficha: ${t1}`);
-    await v.p.evaluate(() => { const f = document.querySelector('#ficha-p form'); f.querySelector('input[name="producto"]').value = 'rosca'; f.requestSubmit(); }); await v.espera('#/programas'); s = await v.lee();
-    ok(s.texto.includes(t0) && /Ya programados|Corriendo/.test(s.texto) && !(await v.p.evaluate(() => !!document.getElementById('ficha-p'))), `PR4 (${ancho}) guardada, queda en la lista`);
+  const letra = await v.p.evaluate(() => ({ nav: getComputedStyle(document.querySelector('#app nav[aria-label="Secciones"] a')).fontFamily, h1: getComputedStyle(document.querySelector('#app h1')).fontFamily }));
+  ok(s.clase === 's-programas v-programas' && /Programas\*/.test(nav) && /Reseñas/.test(nav) && /Catas Contrapunto/.test(s.texto) && /Tarjeta VIP San Miguel/.test(s.texto) && /Experiencias para diciembre/.test(s.texto) && /Programas de diciembre/.test(s.h1) && s.ancho <= ancho,
+    `PR1 (${ancho} ${como}) la página: los programas, las experiencias del mes y Programas marcado en las secciones: ${nav} | ${s.h1} | ancho ${s.ancho}`);
+  ok(/^Archivo/.test(letra.nav) && /Bodoni/.test(letra.h1), `PR2 (${ancho} ${como}) con la letra del resto de la app: ${letra.nav.slice(0, 20)} | ${letra.h1.slice(0, 20)}`);
+  const abre = async (sel) => { await v.p.evaluate((x) => document.querySelector(`#app [data-llave^="${x}"]`).click(), sel); await new Promise((r) => setTimeout(r, 900));
+    return v.p.evaluate(() => { const f = document.querySelector('#ficha-p [data-ficha]') || document.querySelector('#app aside [data-ficha]'); return f ? f.innerText.replace(/\s+/g, ' ') : ''; }); };
+  const boton = (t) => v.p.evaluate((x) => { const b = [...document.querySelectorAll('#ficha-p [data-accion], #app aside [data-accion]')].find((e) => e.textContent.trim() === x); if (!b) return false; b.click(); return true; }, t);
+  if (como === 'anfitrion') {
+    const ficha = await abre('s/');
+    ok(!(await v.p.evaluate(() => !!document.querySelector('#app [data-nuevo], #app [data-proponer], [data-accion="programar"]'))) && !/en descuentos|\$\d|Precio por persona/.test(s.texto + ficha) && /La experiencia/.test(ficha),
+      `PR3 (${ancho}) un anfitrión ve los programas y las ideas sin crear, programar ni dinero`);
+  } else {
+    ok(await v.p.evaluate(() => !!document.querySelector('#app [data-nuevo]') && !!document.querySelector('#app [data-proponer]')), `PR3 (${ancho}) la dueña puede crear y pedir ideas a Claude`);
+    // an experience suggested for the month: its card, then Programar makes it a program of the month, with its goal
+    const t0 = await v.p.evaluate(() => document.querySelector('#app [data-llave^="s/"] .c-n, #app a[data-llave^="s/"] > span:nth-child(2)').textContent.trim());
+    let ficha = await abre('s/');
+    ok(ficha.includes(t0) && /Programar/.test(ficha) && /Descartar/.test(ficha) && /Lo que puede traer/.test(ficha), `PR4 (${ancho}) una experiencia abre su ficha con lo que puede traer: ${t0}`);
+    await boton('Programar'); await v.p.waitForFunction(() => /^#\/programas\/p\/\d+$/.test(location.hash) && document.documentElement.dataset.listo !== undefined, null, { timeout: 8000 }).catch(() => {}); await new Promise((r) => setTimeout(r, 900));
+    ficha = await v.p.evaluate(() => { const f = document.querySelector('#ficha-p [data-ficha]') || document.querySelector('#app aside [data-ficha]'); return f ? f.innerText.replace(/\s+/g, ' ') : ''; });
+    ok(/^#\/programas\/p\/\d+$/.test(await v.p.evaluate(() => location.hash)) && ficha.includes(t0) && /Editar/.test(ficha) && /Meta/.test(ficha), `PR5 (${ancho}) Programar la vuelve un programa con su meta: ${(await v.p.evaluate(() => location.hash))}`);
+    // Editar: the goal, saved
+    await boton('Editar'); await v.p.waitForSelector('form[data-programa-form]', { timeout: 6000 }).catch(() => {});
+    await v.p.evaluate(() => { const f = document.querySelector('form[data-programa-form]'); f.elements.meta_personas.value = '12'; f.requestSubmit(); });
+    await v.p.waitForFunction(() => !document.querySelector('form[data-programa-form]'), null, { timeout: 8000 }).catch(() => {}); await new Promise((r) => setTimeout(r, 900));
+    ficha = await v.p.evaluate(() => { const f = document.querySelector('#ficha-p [data-ficha]') || document.querySelector('#app aside [data-ficha]'); return f ? f.innerText.replace(/\s+/g, ' ') : ''; });
+    ok(/\b12\b/.test(ficha) && /personas/.test(ficha), `PR6 (${ancho}) Editar guarda su meta`);
+    if (ancho < 700) { await v.p.evaluate(() => document.querySelector('#ficha-p [data-accion="cerrar"]').click()); await new Promise((r) => setTimeout(r, 500)); }
+    // Descartar, with a second tap: the experience leaves the month
+    const t1 = await v.p.evaluate(() => document.querySelector('#app [data-llave^="s/"] .c-n, #app a[data-llave^="s/"] > span:nth-child(2)').textContent.trim());
+    await abre('s/'); await boton('Descartar'); await boton('Toca otra vez para descartarla'); await new Promise((r) => setTimeout(r, 1200)); s = await v.lee();
+    ok(!s.texto.includes(t1), `PR7 (${ancho}) Descartar, con un segundo toque, la quita del mes: ${t1}`);
+    // the next month: its own experiences
+    await v.p.evaluate(() => document.querySelector('#app [aria-label="Mes siguiente"]').click()); await v.espera('#/programas/2027-01'); s = await v.lee();
+    ok(/Programas de enero/.test(s.h1) && /Poda de invierno/.test(s.texto), `PR8 (${ancho}) la flecha lleva a enero, con sus experiencias: ${s.h1}`);
     await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Mensajes'); await v.espera('#/mensajes'); s = await v.lee();
-    ok(s.clase.startsWith('s-mensajes') && (await v.p.evaluate(() => !!document.querySelector('#app nav[aria-label="Secciones"] a[href="#programas"]'))), `PR5 (${ancho}) de Programas a Mensajes, y Programas sigue en las secciones`); }
-  ok(!v.errores.length, `PR6 (${ancho} ${como}) sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
+    ok(s.clase.startsWith('s-mensajes') && (await v.p.evaluate(() => !!document.querySelector('#app nav[aria-label="Secciones"] a[href="#programas"]'))), `PR9 (${ancho}) de Programas a Mensajes, y Programas sigue en las secciones`); }
+  ok(!v.errores.length, `PR10 (${ancho} ${como}) sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
+
+// ---------- CAL: the house's calendar on a phone (17 Dec 2026) ----------
+{ const v = await abrir({ cuando: momento('2026-12-17', '11:00'), ancho: 390, ruta: '#/reservas' }); await v.espera('#/reservas');
+  await tocar(v.p, 'button[aria-label="Elegir otra fecha"]'); await v.p.waitForSelector('#cal-p button[data-f]', { timeout: 4000 }).catch(() => {}); await v.foto('calendario-tel');
+  const c = await v.p.evaluate(() => { const k = document.querySelector('#cal-p > div:last-child'); if (!k) return null; const r = k.getBoundingClientRect(), d = [...document.querySelectorAll('#cal-p button[data-f]')];
+    return { abajo: Math.round(innerHeight - r.bottom), ancho: Math.round(r.width), alto: Math.min(...d.map((x) => x.getBoundingClientRect().height)), dias: d.length }; });
+  ok(c && c.abajo === 0 && c.ancho === 390 && c.alto >= 44 && c.dias === 31, `CAL1 en el teléfono es una hoja desde abajo, con días de 44 px o más: ${JSON.stringify(c)}`);
+  await tocar(v.p, 'button', 'Cerrar'); await v.p.evaluate(() => document.querySelector('#cal-p [data-cerrar]') && document.querySelector('#cal-p [data-cerrar]').click()); await new Promise((r) => setTimeout(r, 300));
+  ok(!(await v.p.evaluate(() => !!document.getElementById('cal-p'))) && !v.errores.length, `CAL2 Cerrar la quita, sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
 
 await nav.close(); cerrar();
 console.log(`flujo de la app publicada: ${visto.length - fallas.length} de ${visto.length} pasos bien`);

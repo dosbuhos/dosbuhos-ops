@@ -45,9 +45,12 @@
 //   POST /api/resenas/google                 sync reviews from the Business Profile API now (admins)
 //   POST /api/resena/publicar                {id, texto}: publish the reply on Google (editor, admin; needs the API)
 //   GET  /auth/google-negocio                where Google returns after the Business Profile sign-in
-//   GET  /api/programas                     what is running (with its numbers) and the calendar's suggestions (everyone; money for owners)
-//   POST /api/programa                      {id?, titulo, tipo, estado, desde, hasta, ...} or {sugerencia: clave}: create, activate or change one (not hosts)
+//   GET  /api/programas?m=YYYY-MM          one month of Programas: what runs, ideas, the experiences that fit it, its context (money for owners)
+//   POST /api/programa                      {id?, ...columns} or {sugerencia, mes}: create, program an experience or change one (not hosts)
+//   POST /api/programa/estado               {id, estado: activo|pausado|terminado}: pause, resume or end one (not hosts)
+//   POST /api/programa/descartar            {id} or {sugerencia, mes}: take a program, an idea or a suggested experience off the page (not hosts)
 //   POST /api/programa/escribir             {id, que: brief|imagen}: Claude writes the marketing brief or the image prompt (not hosts)
+//   POST /api/programa/proponer             {mes, objetivo?}: Claude proposes three experiences for the month, saved as ideas (not hosts)
 //   GET|POST /meta/webhook                   Meta's check and its messages (no Hub login; the app secret's signature is the key)
 //   POST /importar/resenas?t=<token>         the import itself (no Hub login; the signed token is the key; CORS for google.com)
 import { hubUser } from './hub-auth.js';
@@ -70,7 +73,7 @@ import { sincronizar } from './huespedes.js';
 import { sincronizarRegistros } from './registros.js';
 import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar, asignarPorArea, unirContinuaciones, pasarA, repartir, EQUIPOS, borradorConversacion, guardarBorrador } from './conversaciones.js';
 import { estimarValores, fijarValor } from './valor.js';
-import { programas, guardarPrograma, desdeSugerencia, sugerencias, escribir as escribirPrograma } from './programas.js';
+import { api as apiProgramas } from './programas.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' } });
 const mal = (msg, status = 400) => json({ error: msg }, status);
@@ -110,20 +113,10 @@ async function api(request, env, ctx, url, yo) {
     return json(s);
   }
   if (M === 'GET' && p === '/meses') return json(await proximosMeses(env, hoy));
-  if (M === 'GET' && p === '/programas') return json({ ...(await programas(env, hoy, { dinero: yo.ventas })), yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: yo.ventas, gerencia: yo.gerencia, admin: yo.admin } });
-  if (M === 'POST' && p === '/programa') {
-    if (yo.rol === 'Anfitrión') return mal('Tu cuenta no cambia programas', 403);
-    const b = await request.json().catch(() => ({}));
-    let d = b;
-    if (b.sugerencia) { const s = sugerencias(hoy).find((x) => x.clave === b.sugerencia); if (!s) return mal('Esa sugerencia ya no está.', 404); d = desdeSugerencia(s, hoy); }
-    const r = await guardarPrograma(env, d, yo.nombre || yo.email, ahora);
-    return r.ok ? json(r) : mal(r.error);
-  }
-  if (M === 'POST' && p === '/programa/escribir') {
-    if (yo.rol === 'Anfitrión') return mal('Tu cuenta no cambia programas', 403);
-    const b = await request.json().catch(() => ({}));
-    try { const r = await escribirPrograma(env, b.id, String(b.que || ''), ahora); return r.ok ? json(r) : mal(r.error, 502); }
-    catch (e) { return mal(`No se pudo escribir: ${String(e.message || e).slice(0, 80)}`, 502); }
+  if (p === '/programas' || p.startsWith('/programa')) {
+    const b = M === 'POST' ? await request.json().catch(() => ({})) : {};
+    const r = await apiProgramas(env, { metodo: M, ruta: p, url, cuerpo: b, yo, hoy, ahora });
+    if (r) return r.status ? mal(r.cuerpo.error, r.status) : json(M === 'GET' ? { ...r.cuerpo, yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: yo.ventas, gerencia: yo.gerencia, admin: yo.admin } } : r.cuerpo);
   }
   if (M === 'GET' && p === '/mes') {
     const m = String(url.searchParams.get('m') || hoy.slice(0, 7));

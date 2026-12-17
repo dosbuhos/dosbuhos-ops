@@ -211,12 +211,28 @@ minutes while it is open on the current week between 9:00 and 20:00 (any other t
 
 ## Programas (17 Dec 2026)
 
-A fifth section, `#/programas`: what is running this month (table `programas`, migration 0018) with its number against
-last year, the calendar's suggestions (`src/meses.js`, `src/programas.js`) with Activar, and per program a marketing brief
-and an AI-image prompt written by Claude (editable, Copy). A program is measured by a word of its Parrot item, the
-weekday's people in OpenTable, or the checks closed at its discount % (the VIP San Miguel card). Hosts read, never edit,
-and see no money. The page is drawn in `diseno/app/programas.js` (no canvas frame yet); its link is added to every
-Secciones bar by `conProgramas` in `app.js`.
+A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bring people in, and whether it works.
+- A program (table `programas`, migrations 0018 and 0019) has what it is for (objetivos: llenar el mes, temporada baja,
+  días flojos, presencia de marca, vender vino, comunidad), a goal in people (and in pesos, owners only), a budget, a
+  price per person, the estimate it started with, and one number from what the house records: units of its Parrot item,
+  the weekday's people in OpenTable, or the checks closed at its discount % (the VIP San Miguel card). Each is against
+  the same dates a year before. A standing program's goal is per month; a promotion's covers its dates.
+- States: activo (corriendo, por empezar), pausado, terminado, idea (the team's or Claude's), descartado (hidden; a
+  discarded experience is remembered for its month).
+- The month's experiences come from `src/catalogo.js`: concepts written for the estate (a ritual, a place, an hour,
+  something to take home), each with cupo, sessions, the share it usually fills, price and budget, so the page can
+  estimate people and pesos. Dated ones are announced three weeks before. They are ranked for the month by its context
+  (`contexto` in `src/programas.js`): low season (the month's usual guests under 92% of an average month, from both
+  points of sale) and slow weekdays (under 60% of the busiest). "Proponer con Claude" asks Claude (Opus, falling back to
+  AI_MODEL) for three new concepts for the month and saves them as ideas.
+- Each program has a marketing brief and an AI-image prompt that Claude writes (editable, Copiar).
+- Hosts read, never edit, and see no money or prices. The page is drawn in `diseno/app/programas.js` with the kit's own
+  classes (no canvas frame); its link is added to every Secciones bar by `conProgramas` in `app.js`. A row opens its card
+  in the panel on a computer and as a sheet on a phone; Terminar and Descartar ask for a second tap.
+
+The date pickers (Elegir otra fecha, and the dates of a program) are the house's own calendar, `diseno/app/calendario.js`:
+under the button on a computer, a sheet on a phone, weeks from Monday, Mondays and Tuesdays quiet, and on the day page
+the people booked each day (from `/api/mes`).
 
 ## Routes
 
