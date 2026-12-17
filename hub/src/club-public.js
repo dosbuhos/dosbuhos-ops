@@ -121,6 +121,14 @@ footer .mark { color: var(--wine); font-size: 13px; }
 .foil { background: linear-gradient(135deg, var(--m1) 0%, var(--m2) 38%, var(--m3) 55%, var(--m2) 72%, var(--m4) 100%); }
 .foil-t { background: linear-gradient(135deg, var(--m1) 0%, var(--m2) 38%, var(--m3) 55%, var(--m2) 72%, var(--m4) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .mc-front { display: flex; flex-direction: column; justify-content: space-between; padding: 7% 7.5% 6.5%; }
+/* Etched gold feather behind the front, in the card's metal. Line art used as a mask over the foil gradient. */
+.mc-feather { position: absolute; right: -6%; top: -18%; height: 150%; aspect-ratio: 240 / 640; transform: rotate(28deg); opacity: .28; pointer-events: none;
+  -webkit-mask: url(/logo-feather.svg) center / contain no-repeat; mask: url(/logo-feather.svg) center / contain no-repeat; }
+/* Live seal: the time ticks under the card, so a screenshot is easy to spot. */
+.mc-live { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 8px 0 0; font: 600 13px/1 var(--body); letter-spacing: .08em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mc-live i { width: 8px; height: 8px; border-radius: 50%; background: #2f7d52; animation: mclive 1.6s ease-out infinite; }
+@keyframes mclive { 0% { box-shadow: 0 0 0 0 rgba(47, 125, 82, .55); } 80%, 100% { box-shadow: 0 0 0 9px rgba(47, 125, 82, 0); } }
+@media (prefers-reduced-motion: reduce) { .mc-live i { animation: none; } }
 .mc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; position: relative; z-index: 1; }
 .mc-logo { display: block; width: 44%; aspect-ratio: 730 / 160; -webkit-mask: url(/logo-word.png) left center / contain no-repeat; mask: url(/logo-word.png) left center / contain no-repeat; }
 .mc-club { text-align: right; font: 600 clamp(9px, 2.6vw, 11px)/1.25 var(--body); letter-spacing: .26em; text-transform: uppercase; }
@@ -185,8 +193,12 @@ export async function clubPublic(request, env, url, staffRole) {
     await env.DB.prepare('UPDATE club_announcements SET cancelled_at = ? WHERE id = ? AND person_id = ? AND cancelled_at IS NULL').bind(Date.now(), Number(cm[1]), person.id).run();
     return see(`/c/${code}?ok=cancelada`);
   }
-  if (rest === '/compra' && m === 'POST') return receipt(request, env, person);
-  if (rest === '/ticket' && m === 'POST') return ticketQR(request, env, person);
+  if ((rest === '/compra' || rest === '/ticket') && m === 'POST') {
+    // Tickets only count toward purchase levels: invitation programs (Amigos y familia, Equipo) don't add them.
+    const st = await personState(env, person, await catalog(env));
+    if (!st.level) return J({ message: 'Tu tarjeta no suma compras.' }, 403);
+    return rest === '/compra' ? receipt(request, env, person) : ticketQR(request, env, person);
+  }
   if (rest === '/datos' && m === 'POST') return guestData(request, env, person);
   const wm = rest.match(/^\/wallet\/(apple|google)$/);
   if (wm && m === 'GET') return wallet(request, env, url, person, wm[1]);
@@ -257,7 +269,7 @@ ${blocked ? '' : `<details id="reservar"><summary>Reservar mesa</summary><div>
   <p class="small" style="margin:6px 0 0">Reserva aquí con OpenTable. Al llegar, muestra tu tarjeta para tu descuento.</p>
   <div id="otw" class="otw"></div>
   <a class="btn ghost sm" href="${OT_TABLE_URL}" target="_blank" rel="noopener">Abrir en OpenTable</a></div></details>
-<details id="ticket"${ok === 'ticket' ? ' open' : ''}><summary>Sumar mi ticket</summary><div>
+${st.level ? `<details id="ticket"${ok === 'ticket' ? ' open' : ''}><summary>Sumar mi ticket</summary><div>
   <p class="small" style="margin:6px 0 0">Escanea el código QR de facturación de tu ticket de Dos Búhos. Nosotros leemos el total y la fecha; no tienes que escribir nada.</p>
   <button type="button" class="btn" id="qrgo" style="margin-top:10px">Escanear el QR del ticket</button>
   <input id="qrfile" type="file" accept="image/*" capture="environment" style="display:none">
@@ -271,7 +283,7 @@ ${blocked ? '' : `<details id="reservar"><summary>Reservar mesa</summary><div>
     <label>Dónde<select name="channel"><option value="en_linea">En línea</option><option value="punto_externo">Otro restaurante o tienda</option></select></label></div>
     <label>Foto del ticket<input type="file" name="photo" accept="image/*" capture="environment" required></label>
     <p class="err" id="buyerr" role="alert"></p>
-    <button class="btn" type="submit">Enviar compra</button></form></div></details></div></details>`}
+    <button class="btn" type="submit">Enviar compra</button></form></div></details></div></details>` : ''}`}
 ${blocked ? '' : await datosHtml(env, person, st, ok)}
 <details${ok === 'nuevo' ? ' open' : ''}><summary>Agregar a pantalla de inicio</summary><div>
   <p style="margin:6px 0 0"><b>iPhone</b> (Safari)</p><ol class="how"><li>Toca el botón Compartir <span aria-hidden="true">⬆︎</span>.</li><li>Elige <b>Agregar a inicio</b>.</li></ol>
@@ -386,6 +398,7 @@ export function memberCard(person, st, link, blocked) {
   return `<div class="mc ${metalOf(club)}${blocked ? ' off' : ''}" id="mc" role="button" tabindex="0" aria-pressed="false" aria-label="Tarjeta de socio de ${e(person.name)}. Toca para ver el código grande.">
   <div class="mc-in">
     <div class="mc-face mc-front">
+      <span class="mc-feather foil" aria-hidden="true"></span>
       <div class="mc-top"><span class="mc-logo foil" role="img" aria-label="Dos Búhos"></span><div class="mc-club foil-t">Club Dos Búhos<b>${e(club)}</b></div></div>
       <div class="mc-bot"><div style="min-width:0"><div class="mc-lbl">Socio</div><div class="mc-name">${e(person.name)}</div>
         <div class="mc-meta">Desde ${e(since)}<span>·</span>${no}</div></div>
@@ -396,7 +409,11 @@ export function memberCard(person, st, link, blocked) {
         <p>${until} Personal e intransferible.</p><p class="foil-t" style="opacity:1;letter-spacing:.18em;text-transform:uppercase;font-size:10px;margin-top:10px">San Miguel de Allende</p></div></div>
   </div></div>
 ${extra ? `<div class="mc-more">${extra}</div>` : ''}
-<p class="mc-hint noprint">Toca la tarjeta para voltearla</p>`;
+<p class="mc-hint noprint">Toca la tarjeta para voltearla</p>
+${blocked ? '' : `<p class="mc-live noprint" aria-live="off"><i aria-hidden="true"></i><span id="mclive">Tarjeta en vivo</span></p>
+<script>(() => { const el = document.getElementById('mclive'); if (!el) return;
+  const tick = () => { el.textContent = 'Tarjeta en vivo · ' + new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: '${C.TZ}' }); };
+  tick(); setInterval(tick, 1000); })();</script>`}`;
 }
 const fmtLong = d => { const [y, mo, da] = d.split('-').map(Number); return `${da} de ${MONTHS[mo - 1]} de ${y}`; };
 // "Mis datos": the guest adds or changes their email, birthday and answers. The card link is the only credential, so

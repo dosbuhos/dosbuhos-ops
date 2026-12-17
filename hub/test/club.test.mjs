@@ -576,3 +576,11 @@ test('membership types: only launched programs apply on cards and take invitatio
   assert.equal((await call('admin', 'PATCH', '/club/api/programs/empleados', { launched: true })).status, 200);
   assert.equal((await call('admin', 'POST', '/club/api/invites', { program_id: 'empleados', kind: 'personal' })).status, 200);
 });
+
+test('Sumar mi ticket: only cards that earn a purchase level; invitation-only cards neither show it nor accept tickets', async () => {
+  const { DB, call } = await setup();
+  const fam = addPerson(DB, 'Solo Amigos', { phone: '524150001111', programs: ['amigos'] });
+  const card = await call(null, 'GET', '/c/' + fam.code);
+  assert.doesNotMatch(card.text, /id="ticket"/); assert.match(card.text, /Tarjeta en vivo/); assert.match(card.text, /mc-feather/);
+  assert.equal((await call(null, 'POST', '/c/' + fam.code + '/ticket', { qr: 'https://factura.example/123456' })).status, 403);
+});

@@ -13,7 +13,7 @@ import { syncWineclub } from './club-wineclub.js';
 import { bibliotecaRoute } from './biblioteca.js';
 
 // Served without sign-in: the kit (the login page uses it), the logos, PWA bits.
-const OPEN = /^\/(kit\/|logo-[\w-]+\.png$|icon-[\w-]+\.png$|manifest\.webmanifest$|favicon\.ico$|robots\.txt$)/;
+const OPEN = /^\/(kit\/|logo-[\w-]+\.(?:png|svg)$|icon-[\w-]+\.png$|manifest\.webmanifest$|favicon\.ico$|robots\.txt$)/;
 // <name>.dosbuhos.com → the app's slug under the Hub.
 // A full URL is an app outside the Hub (Horizonte has its own Google sign-in, tied to its workers.dev address).
 const SHORT_HOSTS = { 'spark.dosbuhos.com': 'spark', 'growth.dosbuhos.com': 'growth', 'crianza.dosbuhos.com': 'https://cellar.dos-buhos.workers.dev', 'manifest.dosbuhos.com': 'reservaciones', 'pulso.dosbuhos.com': 'reservaciones', 'rumbo.dosbuhos.com': 'rumbo', 'cava.dosbuhos.com': 'cava', 'requisa.dosbuhos.com': 'requisa' };
@@ -32,7 +32,8 @@ export default {
     if (url.hostname === 'horizonte.dosbuhos.com' && env.HORIZONTE) return env.HORIZONTE.fetch(request); // Horizonte answers its own address
     // Ulula (the Club de beneficios): members' cards and sign-up live at ulula.dosbuhos.com/c/… (served right here,
     // CLUB_ORIGIN); anything else on that host opens the staff club at apps.dosbuhos.com/club/.
-    if (url.hostname === 'ulula.dosbuhos.com' && !(p === '/c' || p.startsWith('/c/'))) {
+    // Logos and icons stay on ulula too: the card page loads them from its own host.
+    if (url.hostname === 'ulula.dosbuhos.com' && !(p === '/c' || p.startsWith('/c/') || OPEN.test(p))) {
       return Response.redirect((env.PUBLIC_ORIGIN || 'https://apps.dosbuhos.com') + '/club' + (p === '/' ? '/' : p) + url.search, 302);
     }
     const short = SHORT_HOSTS[url.hostname];
