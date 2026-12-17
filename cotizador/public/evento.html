@@ -515,7 +515,7 @@ function optText(P, F) {
 }
 function renderOrden() {
   const r = (a, b) => b ? `<div class="ln"><b>${a}</b><i style="white-space:normal;text-align:right">${esc(b)}</i></div>` : "";
-  $("o_auto").innerHTML = r("Cliente", C.cliente) + r("Evento", C.evento) + r("Fecha", C.fecha) + r("Horario", C.hora) + r("Invitados", C.pax) + r("Espacio", C.space + (C.estate ? " · hacienda completa" : "")) +
+  $("o_auto").innerHTML = r("Cliente", C.cliente) + r("Evento", C.evento) + r("Fecha", C.fecha) + r("Horario", C.hora) + r("Invitados", C.pax) + r("Espacio", C.space + (C.estate ? " · hacienda completa" : "")) + ((C.aux || []).length ? r("Espacios adicionales", C.aux.join(", ") + (C.auxNota ? ` (${C.auxNota})` : "")) : "") +
     r("Menú", C.menu) + r("Bocados", C.bocados) + r("Bienvenida", C.copa && C.copa !== "Sin selección" ? C.copa : "") + r("Barra", C.bar ? `${C.bar}${C.sinAlcohol ? ` · ${C.sinAlcohol} sin alcohol` : ""}` : "Sin barra libre") +
     r("Recorrido", C.tour ? `${C.tour} pers. · ${C.tourCopas} copas` : "") + r("Recorrido sin alcohol", C.tourNA ? `${C.tourNA} pers.` : "") + r("Botellas de obsequio", C.botellas || "") +
     r("Personal", `${C.crew.lider} coordinación · ${C.crew.coc} cocina · ${C.crew.lav} lavaloza · ${C.lino.n} del proveedor${C.crew.mdb ? ` · ${C.crew.mdb} meseros Dos Búhos` : ""}`) + r("Prepara", C.por);
@@ -646,7 +646,7 @@ function docBody(t) {
   if (t === "orden") {
     const v = k => get(E, "orden." + k) ?? DEF(({ menu: "menu", barra: "barra", cronograma: "crono", proveedores: "prov", contactos: "contactos" })[k] || "");
     const box = (h, k) => v(k) ? `<h2>${h}</h2><div class="box">${esc(v(k))}</div>` : "";
-    return KV([["Cliente", C.cliente], ["Evento", C.evento], ["Fecha", C.fecha], ["Horario", C.hora], ["Invitados", get(E, "orden.paxFinal") || C.pax], ["Niños", get(E, "orden.ninos") || ""], ["Espacio", C.space + (C.estate ? " · hacienda completa" : "")], ["Contacto el día", get(E, "orden.contacto") || ""], ["Llamado cocina", get(E, "orden.llamadoCocina") || ""], ["Llamado piso", get(E, "orden.llamadoPiso") || ""],
+    return KV([["Cliente", C.cliente], ["Evento", C.evento], ["Fecha", C.fecha], ["Horario", C.hora], ["Invitados", get(E, "orden.paxFinal") || C.pax], ["Niños", get(E, "orden.ninos") || ""], ["Espacio", C.space + (C.estate ? " · hacienda completa" : "")], ["Espacios adicionales", (C.aux || []).length ? C.aux.join(", ") + (C.auxNota ? ` (${C.auxNota})` : "") : ""], ["Contacto el día", get(E, "orden.contacto") || ""], ["Llamado cocina", get(E, "orden.llamadoCocina") || ""], ["Llamado piso", get(E, "orden.llamadoPiso") || ""],
       ["Personal", `${C.crew.lider} coordinación · ${C.crew.coc} cocina · ${C.crew.lav} lavaloza · ${C.lino.n} del proveedor`], ["Prepara", C.por]]) +
       box("Montaje", "montaje") + box("Menú", "menu") + box("Alergias y restricciones", "alergias") + box("Barra", "barra") + box("Cronograma", "cronograma") + box("Peticiones especiales", "especiales") + box("Proveedores externos", "proveedores") + box("Contactos del día", "contactos");
   }

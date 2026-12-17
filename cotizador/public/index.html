@@ -254,6 +254,13 @@
   .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);background:#fff}
   .seg button{font:inherit;font-size:14px;padding:11px 6px;border:0;background:none;color:var(--muted);cursor:pointer}
   .seg button.on{background:var(--wine);color:#f6f2e7}
+  details.aux{border-top:1px solid var(--line);margin-top:4px}
+  details.aux summary{list-style:none;cursor:pointer;padding:14px 0;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  details.aux summary::-webkit-details-marker{display:none}
+  details.aux summary::after{content:"+";font-size:22px;color:var(--wine);line-height:1}
+  details.aux[open] summary::after{content:"–"}
+  details.aux summary span{display:flex;flex-direction:column}
+  details.aux summary small{color:var(--muted);font-size:13px;margin-top:2px}
   .du{display:grid;grid-template-columns:1fr 64px;border:1px solid var(--line);background:#fff}
   .f .du input{border:0;font-size:19px;padding:10px 12px}
   .du button{font:inherit;font-size:17px;border:0;border-left:1px solid var(--line);background:#f1ebdd;color:var(--wine);cursor:pointer;min-height:46px}
@@ -433,6 +440,10 @@
         <div class="f"><label>Tarifa</label><div class="seg" data-for="sp_dia"></div><select id="sp_dia" class="vh" tabindex="-1" aria-hidden="true"><option value="vd">Fin de semana</option><option value="lj">Entre semana</option></select><input type="hidden" id="sp_dia_man"><div class="hint" id="dia_hint"></div></div>
         <div class="f"><label for="sp_hrs">Horas del evento</label><div class="step"><button type="button" onclick="bump('sp_hrs',-1)" aria-label="Una hora menos">−</button><input id="sp_hrs" type="number" inputmode="numeric" min="0" placeholder="3"><button type="button" onclick="bump('sp_hrs',1)" aria-label="Una hora más">+</button></div><div class="hint" id="hrs_hint">Se llenan solas con el horario</div></div>
         <div class="sw"><span>Hacienda completa en exclusiva<small>Toda la hacienda, cargo aparte</small></span><label class="tog"><input type="checkbox" id="sp_estate"><i></i></label></div>
+        <details class="aux" id="sp_auxd"><summary><span>Espacios adicionales<small id="aux_sum">Ceremonia, cóctel o fotos en otros rincones · sin costo</small></span></summary>
+          <div id="aux_list"></div><input type="hidden" id="sp_aux">
+          <div class="f"><label for="sp_auxnota">Para qué (opcional)</label><input id="sp_auxnota" placeholder="Ej. ceremonia en el Huerto de Olivos" autocomplete="off"></div>
+        </details>
         <div class="hint" id="o_sp_basis" style="padding:10px 0 8px"></div>
         <div class="f"><label for="sp_desc">Descuento en el espacio</label><div class="du"><input id="sp_desc" type="number" inputmode="decimal" min="0" placeholder="0"><button type="button" id="desc_u" aria-label="Cambiar entre porcentaje y pesos">%</button></div><input type="hidden" id="sp_desc_t"><div class="hint" id="desc_hint"></div></div>
       </div>
@@ -599,7 +610,7 @@ const R = {
 const Q = { propina: 15, linoHora: 150, linoNombre: "", maxMesero: 225, maxBarra: 260, maxJefe: 300, jefeDesde: 6, valet: 0, banos: 0, efectivoFactor: 1.67 };
 let LAST = null;
 const step = (tbl, x) => { for (const [lim, v] of tbl) if (x <= lim) return v; return tbl[tbl.length - 1][1]; };
-const IDS = ["cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db"];
+const IDS = ["cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_aux","sp_auxnota","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db"];
 const $ = id => document.getElementById(id);
 const n = id => { const v = Number($(id).value); return (isNaN(v) || v < 0) ? 0 : v; };
 const m = x => (x < 0 ? "-" : "") + "$" + Math.round(Math.abs(x)).toLocaleString("en-US");
@@ -674,6 +685,16 @@ function aparte(F, ST) {
 }
 
 // ===================== ESPACIO =====================
+// Auxiliary spaces: not rented, but part of the event (ceremony, cocktail, photos); listed on the quote at no charge.
+const AUX = [["olivos", "Huerto de Olivos"], ["patio", "Patio Central"], ["mezquite", "Área del Mezquite"], ["pirul", "Área del Pirul"],
+  ["vinedo", "Frente de viñedo"], ["huerto", "Huerto orgánico"], ["fuente", "Fuente de las Cuatro Estaciones"]];
+const auxSel = () => String($("sp_aux").value || "").split(",").filter(k => AUX.some(a => a[0] === k));
+const auxNames = () => auxSel().map(k => AUX.find(a => a[0] === k)[1]);
+function renderAux() {
+  const sel = auxSel();
+  $("aux_list").innerHTML = AUX.map(([k, t]) => `<div class="sw"><span>${t}</span><label class="tog"><input type="checkbox" data-aux="${k}"${sel.includes(k) ? " checked" : ""}><i></i></label></div>`).join("");
+  $("aux_sum").textContent = sel.length ? auxNames().join(" · ") : "Ceremonia, cóctel o fotos en otros rincones · sin costo";
+}
 function calcSP(fbpax) {
   const pax = Math.floor(n("fb_pax")) || fbpax || 0, h = n("sp_hrs"), s = $("sp_space").value, dia = $("sp_dia").value;
   const r = P.espacios[s] || P.espacios.bodega, rate = dia === "lj" ? r.lj : r.vd, cap = dia === "lj" ? r.clj : r.cvd, xr = dia === "lj" ? r.xlj : r.xvd, xh = Math.max(0, h - r.std);
@@ -698,10 +719,12 @@ function calcSP(fbpax) {
   if (est) L.push(["Hacienda completa en exclusiva", m(est)]);
   if (ayuda) L.push(["Estacionamiento y sanitarios atendidos", m(ayuda)]);
   if (desc) L.push(["Cortesía de la casa", m(-desc)]);
+  const aux = s && s !== "rest" ? auxNames() : [], auxNota = String($("sp_auxnota").value || "").trim();
+  if (aux.length) L.push([`Espacios adicionales: ${aux.join(", ")}${auxNota ? ` (${auxNota})` : ""}`, "Sin costo"]);
   L.push(["Subtotal", m(sub), "sub"], ["IVA 16%", m(iva), "sub"]);
   // client view: rent + operation fold into one line, no itemized overtime
   const LC = [[op ? "Espacio y operación del evento privado" : "Renta del espacio", s === "rest" ? "Sin costo" : m(space + op)]].concat(L.slice(op ? 2 : 1));
-  return { L, LC, total, sub, iva, op, basis, s, h, pax, est, desc, pct };
+  return { L, LC, total, sub, iva, op, basis, s, h, pax, est, desc, pct, aux, auxNota };
 }
 
 // ===================== PERSONAL =====================
@@ -847,6 +870,7 @@ function syncDesc(S) {
     : `Descuento de ${m(S.desc)} (${S.pct} % de la renta). Sale en la cotización como "Cortesía de la casa".${over ? ` Más de ${P.cortesiaMax} %: necesita autorización de Eric.` : ""}`;
 }
 function syncUI() {
+  { const sig = $("sp_aux").value + "|" + $("aux_list").childElementCount; if (renderAux._s !== sig) { renderAux(); renderAux._s = sig; } }
   { const hh = horasDelHorario();   // the schedule is the one source of event hours
     $("sp_hrs").readOnly = !!hh; if (hh) $("sp_hrs").value = Math.ceil(hh);
     $("hrs_hint").textContent = hh ? `Del horario: ${horaTexto()}${hh % 1 ? ` (${hh} h, se cobra ${Math.ceil(hh)})` : ""}. Con − / + se mueve la hora de fin.` : "Pon inicio y fin en El evento y se llenan solas."; }
@@ -1011,7 +1035,7 @@ function spaceText(S) {
   const SN = { bodega: "La Bodega de Arte", garden: "El Winegarden" };
   if (S.s === "rest") return "Una mesa en nuestro restaurante, en horario regular, hasta 3 horas.";
   if (!S.s) return "";
-  return (S.est ? `La hacienda completa en exclusiva, con ${SN[S.s].toLowerCase()} como espacio principal` : `${SN[S.s]} en exclusiva para su grupo`) + `, abierta fuera de nuestro horario regular · ${S.h || 3} horas.\n\nCoordinación de Dos Búhos de principio a fin, con montaje y cierre. Estacionamiento y sanitarios atendidos; mobiliario, mantelería, cristalería y vajilla.` + (S.desc ? "\n\nCon cortesía de la casa en la renta del espacio." : "");
+  return (S.est ? `La hacienda completa en exclusiva, con ${SN[S.s].toLowerCase()} como espacio principal` : `${SN[S.s]} en exclusiva para su grupo`) + `, abierta fuera de nuestro horario regular · ${S.h || 3} horas.\n\nCoordinación de Dos Búhos de principio a fin, con montaje y cierre. Estacionamiento y sanitarios atendidos; mobiliario, mantelería, cristalería y vajilla.` + (S.aux && S.aux.length ? `\n\nAdemás, para su evento: ${S.aux.join(", ")}${S.auxNota ? ` (${S.auxNota})` : ""}.` : "") + (S.desc ? "\n\nCon cortesía de la casa en la renta del espacio." : "");
 }
 function showProp() {
   const { F, S, ST, grand, pax } = recalc();
@@ -1054,7 +1078,7 @@ function caratula(F, ST) {
   const SN = { bodega: "Bodega de Arte", garden: "Winegarden", rest: "Restaurante" }, pr = PRESETS.find(p => p.k === $("cz_tipo").value);
   const grand = (F.total || 0) + (S.total || 0), iva = (F.iva || 0) + (S.iva || 0), A = aparte(F, ST);
   return { nombre: g("ct_cliente") || g("cv_cliente"), evento: [g("cv_evento"), pr ? pr.t : ""].filter(Boolean).join(" · "), fecha: fechaTexto(),
-    espacios: S.s ? SN[S.s] + (S.est ? " · hacienda completa en exclusiva" : "") : "", aforo: F.pax ? `${F.pax} invitados` : "", horario: horaTexto(),
+    espacios: S.s ? SN[S.s] + (S.est ? " · hacienda completa en exclusiva" : "") + (S.aux && S.aux.length ? " · además: " + S.aux.join(", ") : "") : "", aforo: F.pax ? `${F.pax} invitados` : "", horario: horaTexto(),
     antesIva: grand ? n(grand - iva) : "", iva: grand ? n(iva) : "", total: grand ? n(grand) : "",
     calendario: "50 % para apartar la fecha; saldo 30 días antes del evento. Transferencia bancaria.",
     servicios: `Incluidos: espacio, alimentos y bebidas de Dos Búhos según la cotización adjunta.${A.total ? " Excluidos: meseros banqueteros externos y propina (pago directo)." : ""}` };
@@ -1075,7 +1099,7 @@ function proposalData() {
   const keep = L => L.filter(x => x[2] !== "red");
   return { cliente: g("cv_cliente"), evento: g("cv_evento"), fecha: fechaTexto(), hora: horaTexto(), por: g("cv_por"), pax,
     hoy: new Date().toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }),
-    space: S.s ? { key: S.s, name: SN[S.s], hrs: S.h || 3, est: !!S.est, text: spaceText(S) } : null,
+    space: S.s ? { key: S.s, name: SN[S.s], hrs: S.h || 3, est: !!S.est, aux: S.aux || [], text: spaceText(S) } : null,
     it: itinerary(F), fb: { lines: keep(F.L), total: m(F.total) }, sp: S.s ? { lines: S.LC, total: m(S.total) } : null,
     ...(() => { const A = aparte(F, ST), todo = grand + A.total; return { grand: m(todo), pp: pax ? m(todo / pax) : "", dbTotal: m(grand), directo: A.total ? m(A.total) : "", aparte: A }; })(),
     minNote: $("o_min_note").textContent, fact: F.fact, contrato: contrato(F, ST),
@@ -1110,7 +1134,7 @@ function calcSummary() {
     lino: (() => { const X = VELADA.meserosExt({ meseros: ST.meseros - ST.mdb, bar: ST.bar }, ST.H, Q, "max"); return { n: ST.lino, hora: r(X.hora), total: r(X.total), convenio: r(X.convenio) }; })(), mdbAmt: r(F.mdbAmt),
     fb: { lines: F.L.filter(x => x[2] !== "red"), total: r(F.total), iva: r(F.iva), serv: r(F.serv), cargo: r(F.cargo) },
     sp: S.s ? { lines: S.LC, total: r(S.total), sub: r(S.sub), iva: r(S.iva), op: r(S.op) } : null,
-    grand: r(grand), todo: r(grand + A.total), aparte: A, espacio: S.s, space: S.s ? SN[S.s] : "", estate: !!S.est,
+    grand: r(grand), todo: r(grand + A.total), aparte: A, espacio: S.s, space: S.s ? SN[S.s] : "", estate: !!S.est, aux: S.aux || [], auxNota: S.auxNota || "",
     menu: F.menu ? P.menus[String(F.menu)] : "", bar: F.h ? `${F.h} h · ${F.grb ? "Gran Reserva" : "estándar"}` : "", sinAlcohol: F.nal,
     copa: $("fb_copa").value, bocados: $("fb_bot").value === "Sin selección" ? "" : $("fb_bot").value,
     tour: F.tp, tourCopas: F.tw, tourNA: F.tnp, botellas: F.bq, gap: r(F.gap), MIN: F.MIN,
@@ -1176,6 +1200,8 @@ try { if (localStorage.getItem("st_acc") === "open") $("st_acc").setAttribute("o
 $("st_acc").addEventListener("toggle", () => { try { localStorage.setItem("st_acc", $("st_acc").open ? "open" : "closed"); } catch (e) {} });
 // La fecha decide la tarifa del espacio: viernes a domingo o lunes a jueves (se puede cambiar a mano después).
 // Switching % and $ keeps the same discount: the amount is converted to the other unit.
+$("aux_list").addEventListener("change", e => { const k = e.target.dataset.aux; if (!k) return;
+  const sel = new Set(auxSel()); e.target.checked ? sel.add(k) : sel.delete(k); $("sp_aux").value = AUX.map(a => a[0]).filter(x => sel.has(x)).join(","); recalc(); });
 $("desc_u").addEventListener("click", () => { const S = LAST && LAST.S, toMxn = $("sp_desc_t").value !== "mxn";
   if (S && S.desc) $("sp_desc").value = toMxn ? Math.round(S.desc) : S.pct;
   $("sp_desc_t").value = toMxn ? "mxn" : ""; recalc(); });
