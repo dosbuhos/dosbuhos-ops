@@ -570,7 +570,7 @@ def n_d_recursos():
               + ''.join(f'<div style="border: 1px solid {RULE}; border-radius: 12px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; min-width: 0;">'
                         f'<span style="color: {ACC};">{ic(i, 22)}</span><div style="flex: 1; min-width: 0;"><p style="font-weight: 700;">{t}</p><p style="font-size: 13.5px; color: {MUTED};">{s}</p></div>{wa_btn()}</div>'
                         for i, t, s in [('glass', 'Visita y degustación', 'Mié a dom · OpenTable'), ('home', 'Restaurante', 'Comida en el jardín · OpenTable'),
-                                        ('users', 'Eventos y bodas', 'WhatsApp de Melanie'), ('store', 'Tienda en línea', 'dosbuhos.com/shop')]) + '</div></section>')
+                                        ('users', 'Eventos y bodas', 'WhatsApp de Melanie'), ('store', 'Tienda en línea', 'dosbuhos.com/todos-los-vinos')]) + '</div></section>')
     favoritos = ''.join(f'<button type="button" style="border: 1px solid {RULE}; background: {CARD}; border-radius: 12px; padding: 10px; display: flex; gap: 12px; align-items: center; text-align: left; color: {INK}; min-width: 0;">'
                         f'<img src="{foto(s)}" alt="" style="width: 54px; height: 76px; object-fit: cover; border-radius: 6px; flex: none;">'
                         f'<span style="min-width: 0;"><b style="display: block; font-size: 14.5px; line-height: 1.25;">{V[s][1]}</b><span style="font-size: 13px; color: {MUTED};">{V[s][3]} · {V[s][4][0] if V[s][4] else V[s][2]}</span></span></button>'

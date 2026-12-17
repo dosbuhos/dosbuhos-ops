@@ -32,7 +32,7 @@ export const BODEGA = [
   { k: 'b-visita', icono: 'glass', titulo: 'Visita y degustación', sub: 'Mié a dom · OpenTable', url: OPENTABLE, texto: 'Te invito a la visita y degustación de 4 vinos en Bodega Dos Búhos, San Miguel de Allende. Se reserva aquí' },
   { k: 'b-restaurante', icono: 'home', titulo: 'Restaurante', sub: 'Comida en el jardín · OpenTable', url: OPENTABLE, texto: 'Te invito a comer en el restaurante de Bodega Dos Búhos. Se reserva aquí' },
   { k: 'b-eventos', icono: 'users', titulo: 'Eventos y bodas', sub: 'WhatsApp de Melanie', url: 'https://wa.me/524151390978', texto: 'Para eventos y bodas en Dos Búhos, escríbele a Melanie' },
-  { k: 'b-tienda', icono: 'store', titulo: 'Tienda en línea', sub: 'dosbuhos.com/shop', url: 'https://dosbuhos.com/shop/', texto: 'Nuestros vinos en la tienda en línea' }];
+  { k: 'b-tienda', icono: 'store', titulo: 'Tienda en línea', sub: 'dosbuhos.com/todos-los-vinos', url: 'https://dosbuhos.com/todos-los-vinos/', texto: 'Nuestros vinos en la tienda en línea' }];
 const FAV = ['aglianico', 'tempranillo-gr', 'mosaico-tinto', 'anaranjado'];
 const foto = (slug) => `vinos/${slug}.webp`;
 const tono = (a) => (/^(Gran Oro|Oro)/.test(a) ? 'a' : /pts/.test(a) ? 'a' : 'n');
