@@ -50,7 +50,7 @@
   html.open #front{transform:perspective(1600px) rotateY(-180deg);pointer-events:none;visibility:hidden}
   html.open #back{transform:perspective(1600px) rotateY(0deg);visibility:visible;z-index:3}
   /* Club mode: hide only the top contact buttons (save contact, WhatsApp, email, save page), the way back to the business-card front and the install banner; every section keeps its own buttons */
-  html.club #back header + .row, html.club #ib, html.club #save { display:none !important }
+  html.club #back header + .row, html.club #ib, html.club #save, html.club #off { display:none !important }
   /* Club mode: "‹ Mi tarjeta" in the photo's top bar, and a slim strip with the same link that slides in only when scrolling up */
   .clubback{position:fixed;top:0;left:0;right:0;z-index:40;padding:calc(var(--sat) + 12px) 20px 20px;background:linear-gradient(#0a0a0a 55%,rgba(10,10,10,0));border:0;text-align:left;display:flex;align-items:center;gap:8px;font:inherit;font-size:12.5px;letter-spacing:.22em;text-transform:uppercase;cursor:pointer;transform:translateY(-110%);transition:transform .3s ease}
   .clubback.on{transform:none}
@@ -892,7 +892,7 @@ if (document.documentElement.classList.contains('club')) setLang('es'); else try
 
 // offline
 // Self-update: the installed app resumes from memory, so check the version whenever it comes to the front
-const APP_VER = '202612171700'; let lastCheck = 0;
+const APP_VER = '202612171710'; let lastCheck = 0;
 async function checkVersion(){ if (Date.now() - lastCheck < 30000 || !navigator.onLine) return; lastCheck = Date.now();
   try { const r = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }); const j = await r.json();
     if (j.v && j.v !== APP_VER) { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch(e){}

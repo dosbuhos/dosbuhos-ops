@@ -22,7 +22,7 @@ function d1(files) {
   });
   return { db, prepare: q => stmt(q), batch: async list => { const out = []; for (const s of list) out.push(await s.run()); return out; } };
 }
-const HUB = ['0001_init.sql', '0004_club.sql', '0005_club_members.sql', '0007_club_invite_only.sql', '0021_club_member_numbers.sql', '0022_club_program_launched.sql', '0023_club_gifts.sql', '0024_club_gifts_giftable.sql'].map(f => new URL('../migrations/' + f, import.meta.url));
+const HUB = ['0001_init.sql', '0004_club.sql', '0005_club_members.sql', '0007_club_invite_only.sql', '0021_club_member_numbers.sql', '0022_club_program_launched.sql', '0023_club_gifts.sql', '0024_club_gifts_giftable.sql', '0025_club_change_requests.sql'].map(f => new URL('../migrations/' + f, import.meta.url));
 const WC_DIR = new URL('../../wineclub/migrations/', import.meta.url);
 const WC = readdirSync(WC_DIR).filter(f => f.endsWith('.sql')).sort().map(f => new URL(f, WC_DIR));
 
@@ -651,4 +651,21 @@ test('Regalos: birthday gift only in the birthday month; no birthday asks for it
   assert.match((await call(null, 'GET', '/c/' + later.code)).text, /Vendimia en familia/);
   await call('admin', 'PATCH', '/club/api/gifts/' + mk.json.id, { valid_until: C.addDays(C.today(), -1) });
   assert.doesNotMatch((await call(null, 'GET', '/c/' + later.code)).text, /Vendimia en familia/);
+});
+
+test('Mis datos: name and WhatsApp changes wait for an admin; email changes at once', async () => {
+  const { DB, call } = await setup();
+  const p = addPerson(DB, 'Ana Original', { phone: '524150004444', programs: ['amigos'] });
+  const r = await call(null, 'POST', `/c/${p.code}/datos`, form({ name: 'Ana Nueva', phone: '415 000 5555', email: 'ana@x.test' }));
+  assert.equal(r.location, `/c/${p.code}?ok=cambio`);
+  const row = DB.db.prepare('SELECT name, phone, email FROM club_people WHERE id = ?').get(p.id);
+  assert.equal(row.name, 'Ana Original'); assert.equal(row.phone, '524150004444'); assert.equal(row.email, 'ana@x.test');
+  assert.match((await call(null, 'GET', `/c/${p.code}`)).text, /Cambio en revisión/);
+  const hoy = await call('admin', 'GET', '/club/api/hoy');
+  assert.equal(hoy.json.changes.length, 1); assert.equal(hoy.json.changes[0].new_name, 'Ana Nueva');
+  assert.equal((await call('staff', 'GET', '/club/api/hoy')).json.changes.length, 0);
+  assert.equal((await call('staff', 'POST', `/club/api/change/${hoy.json.changes[0].id}/decide`, { approve: true })).status, 403);
+  assert.equal((await call('admin', 'POST', `/club/api/change/${hoy.json.changes[0].id}/decide`, { approve: true })).status, 200);
+  const after = DB.db.prepare('SELECT name, phone FROM club_people WHERE id = ?').get(p.id);
+  assert.equal(after.name, 'Ana Nueva'); assert.equal(after.phone, '524150005555');
 });

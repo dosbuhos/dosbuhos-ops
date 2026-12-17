@@ -165,6 +165,25 @@ export async function clubRoute(request, env, url, user, role) {
     await clubAudit(env, me, b.approve ? 'purchase.approve' : 'purchase.reject', 'person', pu.person_id, { purchase: pu.id, amount, was: pu.amount });
     return J({ ok: true });
   }
+  // A member's name / WhatsApp change from their card: the admin applies it or turns it down.
+  if ((mm = p.match(/^\/club\/api\/change\/(\d+)\/decide$/)) && m === 'POST') {
+    if (!admin) return NO('Solo quien administra el club aprueba cambios de datos.');
+    const b = await body();
+    const c = await env.DB.prepare('SELECT * FROM club_change_requests WHERE id = ?').bind(Number(mm[1])).first();
+    if (!c) return J({ code: 'not_found' }, 404);
+    if (c.status !== 'pending') return BAD('Este cambio ya se revisó.');
+    const person = await env.DB.prepare('SELECT * FROM club_people WHERE id = ?').bind(c.person_id).first();
+    if (b.approve && person) {
+      const next = {};
+      if (c.new_name) next.name = c.new_name;
+      if (c.new_phone) next.phone = c.new_phone;
+      const keys = Object.keys(next);
+      if (keys.length) await env.DB.prepare(`UPDATE club_people SET ${keys.map(k => k + ' = ?').join(', ')}, updated_at = ? WHERE id = ?`).bind(...keys.map(k => next[k]), Date.now(), person.id).run();
+      await clubAudit(env, me, 'person.update', 'person', person.id, { before: Object.fromEntries(keys.map(k => [k, person[k]])), after: next, via: 'solicitud del socio' });
+    }
+    await env.DB.prepare('UPDATE club_change_requests SET status = ?, decided_at = ?, decided_by = ? WHERE id = ?').bind(b.approve ? 'approved' : 'rejected', Date.now(), me, c.id).run();
+    return J({ ok: true });
+  }
   if ((mm = p.match(/^\/club\/api\/request\/(\d+)\/done$/)) && m === 'POST') {
     await env.DB.prepare('UPDATE club_card_requests SET handled_at = ?, handled_by = ? WHERE id = ? AND handled_at IS NULL').bind(Date.now(), me, Number(mm[1])).run();
     return J({ ok: true });
@@ -741,7 +760,7 @@ function fieldInput(b) {
 
 async function hoy(env, url, user, admin, origin, day) {
   const cat = await catalog(env);
-  const [anns, visits, receipts, reqs, approvals] = await Promise.all([
+  const [anns, visits, receipts, reqs, approvals, changes] = await Promise.all([
     env.DB.prepare(`SELECT a.*, p.name, p.phone, p.vip AS pvip, p.staff_note FROM club_announcements a JOIN club_people p ON p.id = a.person_id WHERE a.day = ? AND a.cancelled_at IS NULL ORDER BY a.time = '', a.time`).bind(day).all(),
     env.DB.prepare(`SELECT v.*, p.name, p.vip AS pvip, p.staff_note, b.name AS brought_by_name FROM club_visits v JOIN club_people p ON p.id = v.person_id LEFT JOIN club_people b ON b.id = v.brought_by
       WHERE v.day = ? AND v.undone_at IS NULL ORDER BY v.created_at DESC`).bind(day).all(),
@@ -749,6 +768,7 @@ async function hoy(env, url, user, admin, origin, day) {
     env.DB.prepare(`SELECT r.id, r.phone, r.reason, r.created_at, p.id AS person_id, p.name, p.card_code FROM club_card_requests r JOIN club_people p ON p.id = r.person_id WHERE r.handled_at IS NULL ORDER BY r.created_at`).all(),
     admin ? env.DB.prepare(`SELECT m.id, m.person_id, m.program_id, m.created_at, p.name, p.phone, p.pro_type, g.name AS program FROM club_memberships m JOIN club_people p ON p.id = m.person_id
       JOIN club_programs g ON g.id = m.program_id WHERE m.status = 'pending' ORDER BY m.created_at`).all() : { results: [] },
+    admin ? env.DB.prepare(`SELECT c.*, p.name, p.phone FROM club_change_requests c JOIN club_people p ON p.id = c.person_id WHERE c.status = 'pending' ORDER BY c.created_at`).all() : { results: [] },
   ]);
   const ids = [...anns.results.map(a => a.person_id), ...visits.results.map(v => v.person_id)];
   const pf = await programsFor(env, cat, ids, day);
@@ -771,6 +791,7 @@ async function hoy(env, url, user, admin, origin, day) {
       return { id: r.id, person_id: r.person_id, name: r.name, phone: C.fmtPhone(r.phone), reason: r.reason, created_at: r.created_at, wa: C.waLink(r.phone, C.cardText({ name: r.name, url: link })) };
     }),
     approvals: approvals.results.map(a => ({ ...a, phone: C.fmtPhone(a.phone), pro_type: C.PRO_TYPES[a.pro_type] || '' })),
+    changes: changes.results.map(c => ({ id: c.id, person_id: c.person_id, name: c.name, phone: C.fmtPhone(c.phone), new_name: c.new_name, new_phone: c.new_phone ? C.fmtPhone(c.new_phone) : '', created_at: c.created_at })),
   };
 }
 

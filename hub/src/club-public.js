@@ -72,7 +72,7 @@ details > div { padding: 2px 16px 16px; }
 label { display: block; margin: 12px 0 0; font-size: 16px; color: var(--muted); }
 input, select, textarea { display: block; width: 100%; margin-top: 4px; min-height: 48px; padding: 10px 12px; font: 18px var(--body); color: var(--ink); background: #fff; border: 1px solid #c9b79c; border-radius: 10px; }
 input:focus, select:focus, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.two, .stack { display: grid; grid-template-columns: 1fr; gap: 10px; } /* one column on phones: never side-by-side fields */
 .check { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 0; color: var(--ink); font-size: 16.5px; }
 .check input { width: 24px; min-height: 24px; height: 24px; margin: 1px 0 0; flex: none; accent-color: var(--wine); }
 .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin: 18px 0 0; padding: 0 18px; border: 0; border-radius: 12px; background: var(--wine); color: #fff; font: 600 20px var(--display); letter-spacing: .02em; text-decoration: none; cursor: pointer; }
@@ -359,6 +359,7 @@ async function cardPage(env, url, person, ua = '') {
     : ok === 'compra' ? `<div class="note ok"><b>Recibimos tu compra.</b> El equipo la revisa y la suma a tu cuenta.</div>`
     : ok === 'ticket' ? `<div class="note ok"><b>Recibimos tu ticket.</b> Lo confirmamos con el restaurante y se suma solo a tu tarjeta.</div>`
     : ok === 'datos' ? `<div class="note ok">Guardamos tus datos.</div>`
+    : ok === 'cambio' ? `<div class="note ok"><b>Recibimos tu cambio.</b> El equipo lo revisa y lo confirma; lo demás ya quedó guardado.</div>`
     : ok === 'regalo_no' ? `<div class="note bad">Este regalo ya no está disponible. Si crees que es un error, pregunta al equipo.</div>`
     : ok === 'wallet_error' ? `<div class="note bad">No pudimos preparar la tarjeta para tu cartera. Intenta más tarde; esta tarjeta funciona igual.</div>`
     : ok === 'wallet_off' ? `<div class="note warn">Esta opción todavía no está disponible. Usa esta tarjeta o agrégala a tu pantalla de inicio.</div>` : '';
@@ -381,7 +382,7 @@ async function cardPage(env, url, person, ua = '') {
       <span class="small">${a.party_size} ${a.party_size === 1 ? 'persona' : 'personas'}${a.reservation_name ? ' · reservación a nombre de ' + e(a.reservation_name) : ''}</span>
       <form method="post" action="/c/${e(person.card_code)}/voy/${a.id}/cancelar"><button class="btn ghost sm" type="submit">Cancelar aviso</button></form></div>`).join('')}</section>` : '';
   const pendHtml = pend.results.length ? `<section><h2>Tus compras</h2><ul class="benefits">${pend.results.map(x => `<li>${x.amount > 0 ? C.money(x.amount) : 'Ticket escaneado'} · ${e(C.CHANNELS[x.channel] || x.channel)}<span>${e(fmtShort(x.day))} · ${x.status === 'pending' ? 'en revisión' : x.status === 'approved' ? 'sumada a tu cuenta' : 'no la pudimos sumar; pregunta al equipo'}</span></li>`).join('')}</ul></section>` : '';
-  const look = { negro: 'look-negro', oro: 'look-oro' }[url.searchParams.get('look')] || '';
+  const look = { negro: 'look-negro', oro: 'look-oro', vino: '' }[url.searchParams.get('look')] ?? 'look-oro'; // gold card by default
   const body = `<div class="stage">${memberCard(person, st, link, blocked).replace('<div class="mc ', `<div class="mc ${look} `)}
 <button type="button" class="wbtn noprint" id="wopen" aria-controls="winery"><span>Vinos, visitas y nuestra historia</span><i aria-hidden="true">›</i></button></div>
 ${flash ? `<div id="flash">${flash.replace('</div>', '<button type="button" class="x" aria-label="Cerrar" onclick="this.closest(\'#flash\').remove()">×</button></div>')}</div>` : ''}
@@ -643,11 +644,14 @@ async function datosHtml(env, person, st, ok) {
   const have = '<span class="small" style="display:block">Ya lo tenemos. Escribe solo si quieres cambiarlo.</span>';
   const days = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
   const months = MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
-  return `<details id="datos"${ok === 'datos' ? ' open' : ''}><summary>Mis datos</summary><div>
+  const chg = await env.DB.prepare("SELECT new_name, new_phone FROM club_change_requests WHERE person_id = ? AND status = 'pending' ORDER BY id DESC LIMIT 1").bind(person.id).first();
+  return `<details id="datos"${ok === 'datos' || ok === 'cambio' ? ' open' : ''}><summary>Mis datos</summary><div>
   <form method="post" action="/c/${e(person.card_code)}/datos">
-    <p class="small" style="margin:6px 0 0">Para cambiar tu nombre o tu WhatsApp, escríbenos.</p>
+    ${chg ? `<div class="note warn">Cambio en revisión: ${[chg.new_name && 'nombre a ' + e(chg.new_name), chg.new_phone && 'WhatsApp a ' + e(C.fmtPhone(chg.new_phone))].filter(Boolean).join(' y ')}. El equipo lo confirma.</div>` : ''}
+    <label>Nombre<span class="small" style="display:block">Tu nombre es ${e(person.name)}. Si cambias algo, el equipo lo revisa antes de guardarlo.</span><input name="name" autocomplete="name" maxlength="80" placeholder="${e(person.name)}"></label>
+    <label>WhatsApp<span class="small" style="display:block">${person.phone ? 'Ya lo tenemos. Si lo cambias, el equipo lo revisa antes de guardarlo.' : 'El equipo lo revisa antes de guardarlo.'}</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="415 123 4567"></label>
     <label>Correo${person.email ? have : ' (opcional)'}<input name="email" type="email" autocomplete="email" maxlength="120"></label>
-    <label>Cumpleaños${person.birthday ? have : ' (opcional)'}</label><div class="two"><select name="bday" aria-label="Día"><option value="">Día</option>${days}</select><select name="bmonth" aria-label="Mes"><option value="">Mes</option>${months}</select></div>
+    <label>Cumpleaños${person.birthday ? have : ' (opcional)'}</label><div class="stack"><select name="bday" aria-label="Día"><option value="">Día</option>${days}</select><select name="bmonth" aria-label="Mes"><option value="">Mes</option>${months}</select></div>
     ${qs.map(f => fieldHtml({ ...f, required: 0, help: ans[f.id] ? 'Ya respondiste. Elige o escribe solo si quieres cambiarlo.' : f.help }, '')).join('')}
     <button class="btn" type="submit">Guardar mis datos</button></form></div></details>`;
 }
@@ -662,12 +666,22 @@ async function guestData(request, env, person) {
   const progIds = (await env.DB.prepare("SELECT program_id FROM club_memberships WHERE person_id = ? AND status IN ('active', 'pending')").bind(person.id).all()).results.map(r => r.program_id);
   const qs = cat.fields.filter(f => !f.archived && !f.staff_only && (!f.program_id || progIds.includes(f.program_id)) && String(b['f_' + f.id] || '').trim());
   const ans = readFields(qs.map(f => ({ ...f, required: 0 })), b);
+  // Name and WhatsApp never change from the card alone: they become a request staff approve in Hoy.
+  const nm = String(b.name || '').trim().slice(0, 80), ph = String(b.phone || '').trim() ? C.normPhone(b.phone) : '';
+  const newName = nm && nm !== person.name ? nm : '', newPhone = ph && C.validPhone(ph) && ph !== person.phone ? ph : '';
+  let asked = false;
+  if (newName || newPhone) {
+    await env.DB.prepare("UPDATE club_change_requests SET status = 'rejected', decided_at = ?, decided_by = 'reemplazada' WHERE person_id = ? AND status = 'pending'").bind(Date.now(), person.id).run();
+    await env.DB.prepare('INSERT INTO club_change_requests (person_id, new_name, new_phone, created_at) VALUES (?, ?, ?, ?)').bind(person.id, newName, newPhone, Date.now()).run();
+    await clubAudit(env, 'invitado', 'guest.change_request', 'person', person.id, { name: !!newName, phone: !!newPhone });
+    asked = true;
+  }
   const keys = Object.keys(next);
   if (keys.length) await env.DB.prepare(`UPDATE club_people SET ${keys.map(k => k + ' = ?').join(', ')}, updated_at = ? WHERE id = ?`).bind(...keys.map(k => next[k]), Date.now(), person.id).run();
   const vals = Object.fromEntries(Object.entries(ans.values).filter(([, v]) => v !== ''));
   await saveFieldValues(env, person.id, vals, 'invitado');
   if (keys.length || Object.keys(vals).length) await clubAudit(env, 'invitado', 'guest.update', 'person', person.id, { changed: keys, answers: Object.keys(vals).length });
-  return see(`/c/${person.card_code}?ok=datos`);
+  return see(`/c/${person.card_code}?ok=${asked ? 'cambio' : 'datos'}`);
 }
 const fmtShort = d => { const [y, mo, da] = d.split('-').map(Number); return `${da} de ${MONTHS[mo - 1]}${y !== new Date().getFullYear() ? ' de ' + y : ''}`; };
 
@@ -792,7 +806,7 @@ async function signupForm(env, url, tok, vals = null, error = '') {
   <label>Nombre y apellido<input name="name" required maxlength="80" autocomplete="name" value="${e(v.name || '')}"></label>
   <label>WhatsApp${plocked ? ' <span class="small">(el mismo al que te llegó la invitación)</span>' : ''}<input name="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="415 123 4567" value="${e(v.phone || '')}"></label>
   <label>${locked ? 'Correo <span class="small">(el mismo al que te llegó la invitación)</span>' : needEmail ? 'Correo' : 'Correo (opcional)'}<input name="email" type="email" autocomplete="email" maxlength="120"${needEmail ? ' required' : ''} value="${e(v.email || '')}"></label>
-  <label>Cumpleaños (opcional)</label><div class="two"><select name="bday" aria-label="Día"><option value="">Día</option>${days}</select><select name="bmonth" aria-label="Mes"><option value="">Mes</option>${months}</select></div>
+  <label>Cumpleaños (opcional)</label><div class="stack"><select name="bday" aria-label="Día"><option value="">Día</option>${days}</select><select name="bmonth" aria-label="Mes"><option value="">Mes</option>${months}</select></div>
   ${pro}${questions}
   <label class="check"><input type="checkbox" name="terms" value="1" required${v.terms ? ' checked' : ''}><span>Acepto los <a href="/c/terminos" target="_blank" rel="noopener">términos del club</a>, que Dos Búhos me escriba por WhatsApp sobre mi tarjeta${needEmail ? ' y recibir <b>Notas del Viñedo</b> por correo' : ''}.</span></label>
   <button class="btn" type="submit">Crear mi tarjeta</button>
