@@ -520,6 +520,7 @@
       <div class="whyb" id="why_personal" hidden></div>
       <div class="card intl">
         <div class="f"><label for="st_fmt">Formato de servicio</label><select id="st_fmt"><option value="auto">Automático según el menú</option><option value="formal">Cena emplatada · 1 mesero por 12</option><option value="casual">Cena casual · 1 por 15</option><option value="compartida">Mesa compartida · 1 por 15</option><option value="parrillada">Parrillada o buffet · 1 por 20</option><option value="coctel">Cóctel · 1 por 25</option></select></div>
+        <div class="f"><label for="st_ratio">Meseros por invitados</label><select id="st_ratio"><option value="">Según el formato</option><option value="8">1 mesero por 8 · lujo, servicio a la francesa</option><option value="9">1 mesero por 9</option><option value="10">1 mesero por 10 · lujo o grupo pequeño</option><option value="11">1 mesero por 11</option><option value="12">1 mesero por 12 · cena emplatada</option><option value="13">1 mesero por 13</option><option value="14">1 mesero por 14</option><option value="15">1 mesero por 15 · cena casual o mesa compartida</option><option value="16">1 mesero por 16</option><option value="17">1 mesero por 17</option><option value="18">1 mesero por 18 · cena sencilla</option><option value="19">1 mesero por 19</option><option value="20">1 mesero por 20 · parrillada o buffet</option><option value="25">1 mesero por 25 · cóctel</option></select><div class="hint">Para afinar: de 1 por 8 (lujo) a 1 por 25 (cóctel). Vacío = la regla del formato.</div></div>
         <div class="row2">
           <div class="f"><label for="st_setup">Montaje y cierre (h)</label><input id="st_setup" type="number" inputmode="numeric" min="0" value="2"></div>
           <div class="f"><label for="st_mdb">Meseros Dos Búhos</label><select id="st_mdb"><option value="0">Ninguno</option><option value="1">1</option><option value="2">2</option></select></div>
@@ -632,7 +633,7 @@ const R = {
 const Q = { minimo: 32500, minimoHoraExtra: 5000, propina: 15, linoHora: 150, linoNombre: "", stdMesero: 150, stdBarra: 170, maxMesero: 225, maxBarra: 260, maxJefe: 300, jefeDesde: 6, valet: 0, banos: 0, efectivoFactor: 1.67 };
 let LAST = null;
 const step = (tbl, x) => { for (const [lim, v] of tbl) if (x <= lim) return v; return tbl[tbl.length - 1][1]; };
-const IDS = ["cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","cz_modo","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_aux","sp_auxx","sp_auxnota","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","st_prem","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db"];
+const IDS = ["cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","cz_modo","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_aux","sp_auxx","sp_auxnota","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","st_prem","st_ratio","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db"];
 const $ = id => document.getElementById(id);
 const n = id => { const v = Number($(id).value); return (isNaN(v) || v < 0) ? 0 : v; };
 const m = x => (x < 0 ? "-" : "") + "$" + Math.round(Math.abs(x)).toLocaleString("en-US");
@@ -783,7 +784,8 @@ function calcST(F, S) {
   if (fmt === "auto") fmt = F.menu ? ((F.menu == 412.29 || F.menu == 637.18) ? "parrillada" : "formal") : "coctel";
   const hrsEv = Math.max(S.h || 0, priv ? P.minHrs : 0), setup = n("st_setup"), H = hrsEv + setup;
   const on = pax > 0 && priv && $("cz_modo").value !== "renta";   // pure space rental: no kitchen or waiters of ours
-  let meseros = on ? Math.max(R.meserosMin, Math.ceil(pax / R.meseros[fmt])) + ($("st_cp").checked ? 1 : 0) : 0;
+  const ratio = Number($("st_ratio").value) || R.meseros[fmt];   // manual ratio overrides the format's
+  let meseros = on ? Math.max(R.meserosMin, Math.ceil(pax / ratio)) + ($("st_cp").checked ? 1 : 0) : 0;
   const bar = on && F.h && pax >= R.barDesde ? Math.ceil(pax / R.barCada) : 0;   // bartender only with open bar
   // Always a Dos Búhos coordinator (Jess, Fer or Michael); 2 from lider2Desde. Under liderDesde the coordinator takes a waiter slot.
   const lider = on ? (pax >= R.lider2Desde ? 2 : 1) : 0;
@@ -807,7 +809,7 @@ function renderST(ST, S) {
   row("Cocina", `chef, sous y cocineros · ${ST.pax <= R.cocinaConfirmadoHasta ? "según Lalo" : "estimado"}${$("st_cc").checked ? " · +1 colchón" : ""}`, ST.coc, "Dos Búhos");
   row("Lavaloza", "", ST.lav, "Dos Búhos");
   g.insertAdjacentHTML("beforeend", `<div class="sec">Piso · ${FMTN[ST.fmt]}</div>`);
-  row("Meseros del proveedor", `1 por ${R.meseros[ST.fmt]}${$("st_cp").checked ? " · +1 colchón" : ""}`, ST.meseros - ST.mdb, "Cliente, directo");
+  row("Meseros del proveedor", `1 por ${Number($("st_ratio").value) || R.meseros[ST.fmt]}${$("st_cp").checked ? " · +1 colchón" : ""}`, ST.meseros - ST.mdb, "Cliente, directo");
   row("Barra del proveedor", ST.bar ? "barra libre" : "sin barra libre: los meseros sirven", ST.bar, "Cliente, directo");
   if (ST.mdb) row("Meseros Dos Búhos", "excepción · en nuestra factura", ST.mdb, "Cliente, factura");
   g.insertAdjacentHTML("beforeend", `<div class="sec">Apoyo</div>`);
