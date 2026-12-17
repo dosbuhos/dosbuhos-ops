@@ -93,7 +93,9 @@ Who gets which benefits, their card, and what staff apply. Scope: [CLUB-SCOPE.md
   first gets the card, then it is dead; it expires in 14 days unless staff pick another term.
 - Launch switch (migration 0022, `club_programs.launched`): a program that is not launched stays in the grid but gives
   nothing on cards and takes no invitations. Live: Fundadores, Amigos y familia. Switch it in Tipos de membresía.
-- ulula.dosbuhos.com: /c/… opens the member pages, anything else opens the staff club (redirects to apps.dosbuhos.com).
+- ulula.dosbuhos.com: serves the member pages (/c/…) itself; var `CLUB_ORIGIN` puts that host in every new card and
+  invitation link. Anything else on that host redirects to the staff club at apps.dosbuhos.com/club/. Members are not
+  signed in there, so staff who open a card on ulula see the member view; they check cards with Escanear in the club.
 - Levels by purchases (Nivel 1/2/3, thresholds editable) come from rolling-12-month spend: registered visits (check −
   discount), approved receipts and Círculo subscription charges. Per benefit the best value across a person's programs
   applies; no stacking.

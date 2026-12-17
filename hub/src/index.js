@@ -30,10 +30,10 @@ export default {
     const url = new URL(request.url), p = url.pathname;
     // Short addresses: spark.dosbuhos.com → apps.dosbuhos.com/spark/ (same sign-in, same app). Hosts are routes in wrangler.jsonc.
     if (url.hostname === 'horizonte.dosbuhos.com' && env.HORIZONTE) return env.HORIZONTE.fetch(request); // Horizonte answers its own address
-    // Ulula (the Club de beneficios): ulula.dosbuhos.com/c/… are the member pages, everything else opens the staff side.
-    if (url.hostname === 'ulula.dosbuhos.com') {
-      const home = env.PUBLIC_ORIGIN || 'https://apps.dosbuhos.com';
-      return Response.redirect(home + (p === '/c' || p.startsWith('/c/') ? p : '/club' + (p === '/' ? '/' : p)) + url.search, 302);
+    // Ulula (the Club de beneficios): members' cards and sign-up live at ulula.dosbuhos.com/c/… (served right here,
+    // CLUB_ORIGIN); anything else on that host opens the staff club at apps.dosbuhos.com/club/.
+    if (url.hostname === 'ulula.dosbuhos.com' && !(p === '/c' || p.startsWith('/c/'))) {
+      return Response.redirect((env.PUBLIC_ORIGIN || 'https://apps.dosbuhos.com') + '/club' + (p === '/' ? '/' : p) + url.search, 302);
     }
     const short = SHORT_HOSTS[url.hostname];
     if (short) return Response.redirect((short.startsWith('https://') ? short : `${env.PUBLIC_ORIGIN || 'https://apps.dosbuhos.com'}/${short}`) + p + url.search, 302);

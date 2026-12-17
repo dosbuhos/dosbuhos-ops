@@ -140,7 +140,8 @@ export async function assignMemberNo(env, personId) {
   return null;
 }
 
-export function publicOrigin(env, url) { return (env.PUBLIC_ORIGIN || url.origin).replace(/\/$/, ''); }
+// Host for member links (cards, invitations, QR): CLUB_ORIGIN (ulula.dosbuhos.com), else the Hub's public origin.
+export function publicOrigin(env, url) { return (env.CLUB_ORIGIN || env.PUBLIC_ORIGIN || url.origin).replace(/\/$/, ''); }
 export const cardUrl = (origin, code) => `${origin}/c/${code}`;
 export const inviteUrl = (origin, tok) => `${origin}/c/i/${tok}`;
 

@@ -79,8 +79,10 @@
   "vars": {
     // Same OAuth client as the cellar app ("Cellar calendar", Google Cloud project dos-buhos).
     "GOOGLE_CLIENT_ID": "700169529332-m23018v6lhm16cvll8gi9e7hj4ak4l73.apps.googleusercontent.com",
-    // Member cards and invitations always link here, wherever staff opened the Hub.
-    "PUBLIC_ORIGIN": "https://apps.dosbuhos.com"
+    // The Hub's own address (short hosts redirect here). Member links use CLUB_ORIGIN below.
+    "PUBLIC_ORIGIN": "https://apps.dosbuhos.com",
+    // Club de beneficios (Ulula): host used in member card and invitation links. Old apps.dosbuhos.com/c/ links keep working.
+    "CLUB_ORIGIN": "https://ulula.dosbuhos.com"
   }
   // Secrets (Cloudflare dashboard → hub → Settings → Variables and Secrets, or `npx wrangler secret put NAME`):
   // GOOGLE_CLIENT_SECRET  the same value the cellar Worker has
