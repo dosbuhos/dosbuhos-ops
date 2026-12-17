@@ -123,3 +123,5 @@
 .cuenta { margin: 10px 2px 0; font-size: .86rem; color: var(--muted); }
 .nota { margin: 12px 0 0; padding: 11px 13px; border-radius: 10px; background: var(--soft);
   border-left: 3px solid var(--rule); font-size: .88rem; color: var(--muted); line-height: 1.45; }
+.f-chip small { margin-left: 6px; font-size: .78em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.f-chip[aria-pressed="true"] small { color: inherit; opacity: .7; }

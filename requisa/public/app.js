@@ -244,17 +244,17 @@ async function vistaPrecios() {
   const d = await api('items' + (qs.toString() ? `?${qs}` : ''));
 
   const total = (d.areas || []).reduce((a, x) => a + (x.gasto || 0), 0);
-  const chips = [['area:', 'Todas', !areaPrecios]]
+  const chips = [['area:', 'Todas', '', !areaPrecios]]
     .concat((d.areas || []).map((a) => [`area:${a.categoria}`,
-      `${NOMBRE_AREA[a.categoria] || a.categoria} ${a.items}`, areaPrecios === a.categoria]));
+      NOMBRE_AREA[a.categoria] || a.categoria, String(a.items), areaPrecios === a.categoria]));
   const especiales = [['ver:referencia', 'Contra el mercado'], ['ver:revisar', 'Revisar tamaño'],
-    ['ver:fuera', 'Fuera del listado']];
+    ['ver:unicas', 'Compradas una vez'], ['ver:fuera', 'Fuera del listado']];
 
   return `
   <label class="busca lead"><input id="q" value="${esc(busca)}" placeholder="Buscar un artículo" autocomplete="off"></label>
 
   <div class="filtros tira" role="group" aria-label="Área">
-    ${chips.map(([k, t, on]) => `<button class="f-chip" data-corte="${k}" ${on ? 'aria-pressed="true"' : ''}>${esc(t)}</button>`).join('')}
+    ${chips.map(([k, t, n, on]) => `<button class="f-chip" data-corte="${k}" ${on ? 'aria-pressed="true"' : ''}>${esc(t)}${n ? `<small>${n}</small>` : ''}</button>`).join('')}
     <span class="tira-sep" aria-hidden="true"></span>
     ${especiales.map(([k, t]) => `<button class="f-chip tenue" data-corte="${k}" ${verPrecios === k.slice(4) ? 'aria-pressed="true"' : ''}>${t}</button>`).join('')}
   </div>
@@ -268,10 +268,11 @@ async function vistaPrecios() {
   ${verPrecios === 'fuera' ? `<p class="nota sep">Esto no es un listado de precios: son servicios, donativos,
     anticipos, obra, fletes, impuestos y la compra de uva. Aparecen aquí para que nada quede escondido,
     pero no se comparan contra el mercado.</p>` : ''}
+  ${verPrecios === 'unicas' ? `<p class="nota sep">Artículos comprados una sola vez. No tienen con qué
+    compararse, así que normalmente no aparecen en el listado. Aquí es donde se alcanza a ver el equipo
+    y los trabajos que se colaron entre los insumos.</p>` : ''}
 
-  <p class="cuenta">${d.items.length === 300 ? 'Los 300 más grandes de' : ''}
-    ${(d.areas || []).reduce((a, x) => a + x.items, 0).toLocaleString('es-MX')} artículos ·
-    ${money(total)}${areaPrecios ? ` en total · viendo ${NOMBRE_AREA[areaPrecios] || areaPrecios}` : ' en total'}</p>
+  <p class="cuenta">${d.items.length === 300 ? 'Los 300 más grandes de ' : ''}${(d.areas || []).reduce((a, x) => a + x.items, 0).toLocaleString('es-MX')} artículos · ${money(total)}${verPrecios || areaPrecios ? '' : ' comprados más de una vez'}</p>
 
   ${d.items.length ? `<div class="card lista sep">${d.items.map((i) => {
     // A unit price only means something when the pack size was read correctly and the line is a good

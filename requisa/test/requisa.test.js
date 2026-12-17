@@ -148,3 +148,20 @@ test('lo que no cae en ninguna regla queda marcado, no colado al listado', () =>
   assert.equal(r.categoria, 'sin_clasificar');
   assert.equal(r.es_insumo, 0);
 });
+
+test('la maquinaria de bodega no es insumo', () => {
+  assert.equal(clasifica('27131526', 'PRENSA NEUMATICA PARA UVA Y EXTRACCION DE JUGO PSP12').categoria, 'capex');
+  assert.equal(clasifica('24102104', 'DESPALILLADORA PARA PRODUCCION DE VINO CMA LUGANA').es_insumo, 0);
+});
+
+test('los trabajos sobre el inmueble son obra, no material', () => {
+  assert.equal(clasifica('40151513', 'PAGO # 3 REHABILITACION POZO # 2').categoria, 'obra');
+  assert.equal(clasifica('52131501', 'SUMINSTRO Y COLOCACION DE CORTINAS EN TELA SUNBRELLA').categoria, 'obra');
+});
+
+test('los productos enologicos van a bodega aunque el proveedor los codifique mal', () => {
+  // Llegó con 46151900, una clave de seguridad.
+  const r = clasifica('46151900', 'Productos Enologicos');
+  assert.equal(r.categoria, 'bodega');
+  assert.equal(r.es_insumo, 1);
+});

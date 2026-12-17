@@ -47,7 +47,7 @@ const SEGMENTO = {
   '53': ['uniformes', 1],
   '55': ['empaque', 1],     // impresos: etiquetas, corchos impresos
   '56': ['capex', 0],
-  '60': ['oficina', 0],
+  '60': ['capex', 0],     // instrumentos, arte y material educativo
   '49': ['capex', 0],
   '51': ['mantenimiento', 1], // farmacia y veterinaria
   '54': ['capex', 0],
@@ -77,11 +77,17 @@ const DESCRIPCION = [
   [/cuotas? (imss|infonavit)|impuesto|predial|derechos? de/i, ['impuestos', 0]],
   [/renta del|arrendamiento|comisiones/i, ['servicios', 0]],
   [/propina|gratificaci[oó]n/i, ['servicios', 0]],
+  // Obra y trabajos sobre el inmueble, aunque el proveedor los codifique como material.
+  // "SUMINSTRO" sin la i aparece tal cual en las facturas: las reglas aguantan el typo.
+  [/rehabilitaci[oó]n|y colocaci[oó]n|colocaci[oó]n de|instalaci[oó]n de|^pago\s*#/i, ['obra', 0]],
+  // Maquinaria de bodega: se compra una vez y no se compara contra el mercado.
+  [/\b(prensa|despalilladora|despalillad|llenadora|etiquetadora|encorchadora|bomba de trasiego|molino|chiller|tanque de acero)\b/i, ['capex', 0]],
   // Vino sin etiqueta y a granel es insumo de bodega, no bebida de restaurante.
   // "granel" por sí solo no basta: también hay pulpa de fruta a granel para cocina.
   [/sin etiqueta|s\/etiq/i, ['bodega', 1]],
   [/(vino|espumoso|tinto|blanco|rosado|mosto)[^,;]{0,30}granel/i, ['bodega', 1]],
   [/\b(mosto|barrica|levadura|corcho|c[aá]psula|tap[oó]n corona)\b/i, ['bodega', 1]],
+  [/enol[oó]gic|bentonita|anh[ií]drido sulfuroso|metabisulfito|[aá]cido t[aá]rtarico|[aá]cido tart[aá]rico/i, ['bodega', 1]],
 ];
 
 // Items whose spend is large enough that a wrong call costs real money.

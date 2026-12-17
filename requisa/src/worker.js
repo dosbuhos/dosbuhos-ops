@@ -424,6 +424,12 @@ export default {
         if (ver === 'revisar') filtros.push('i.revisar_unidad = 1');
         if (area) { filtros.push('i.categoria = ?'); args.push(area); }
 
+        // A price list needs a price history. Something bought once has nothing to
+        // compare against, and the one-offs are mostly equipment and jobs that slipped
+        // past the rules. They stay reachable under ver=unicas.
+        const repetidas = ver !== 'unicas' && ver !== 'fuera';
+        const having = repetidas ? 'HAVING COUNT(ci.id) >= 2' : ver === 'unicas' ? 'HAVING COUNT(ci.id) = 1' : '';
+
         // Sorting by price movement needs the delta in the ORDER BY, so it is computed
         // in the select rather than in the client, which only ever has one page.
         const orderBy = orden === 'cambio'
@@ -444,14 +450,14 @@ export default {
           FROM item i LEFT JOIN cfdi_item ci ON ci.item_id = i.id
           LEFT JOIN referencia r ON r.item_id = i.id
           WHERE ${filtros.join(' AND ')}
-          GROUP BY i.id ORDER BY ${orderBy} LIMIT 300`, ...args);
+          GROUP BY i.id ${having} ORDER BY ${orderBy} LIMIT 300`, ...args);
 
-        // The area tabs carry their own counts, so an empty area reads as empty instead
-        // of looking like the page failed to load.
+        // The area chips carry their own counts, and they count the same rows the list
+        // shows, so a chip saying 312 and a list of 40 can't happen.
         const areas = await all(env, `SELECT i.categoria, COUNT(*) AS items, SUM(g.gasto) AS gasto
-          FROM item i LEFT JOIN (SELECT item_id, SUM(importe) AS gasto FROM cfdi_item GROUP BY item_id) g
-            ON g.item_id = i.id
-          WHERE i.es_insumo = ${ver === 'fuera' ? 0 : 1}
+          FROM item i JOIN (SELECT item_id, SUM(importe) AS gasto, COUNT(*) AS n
+            FROM cfdi_item GROUP BY item_id) g ON g.item_id = i.id
+          WHERE i.es_insumo = ${ver === 'fuera' ? 0 : 1} ${repetidas ? 'AND g.n >= 2' : ver === 'unicas' ? 'AND g.n = 1' : ''}
           GROUP BY i.categoria ORDER BY gasto DESC NULLS LAST`);
 
         const aj = await ajustes(env);
