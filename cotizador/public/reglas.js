@@ -15,7 +15,11 @@
     costoNomina: 1.26,     // costo para la casa por peso bruto de nómina
     externoHora: 150,      // cocinero o lavaloza externo que contratamos, por hora en mano
     costoExterno: 1.57,    // costo por peso en mano de un externo en nómina
-    linoHora: 150,         // mesero o bartender del proveedor, por hora (lo paga el cliente)
+    linoHora: 150,         // tarifa de convenio (la más baja): mesero o bartender externo, por hora (lo paga el cliente)
+    // External waiters are quoted at the HIGHEST rate, as a maximum ("hasta"), because the provider is booked after the client
+    // accepts and the cheap one may not be available. Rates per hour on site (event + set-up). Today: Lino Sanabria's prices.
+    maxMesero: 225, maxBarra: 260, maxJefe: 300,
+    jefeDesde: 6,          // from this many external waiters, one of them is a jefe de piso
     linoNombre: '',       // se imprime en la cotización; vacío = "nuestro proveedor"
     valet: 0, banos: 0,    // pago en efectivo por evento (pendiente de definir)
     efectivoFactor: 1.67,  // se cotiza en efectivo × 1.67 (no es deducible)
@@ -74,6 +78,17 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     return o;
   }
   const config = (saved) => merge(DEFAULTS, saved || {});
+  // Cost of the external waiters (paid by the client). prov: "max" (quote: the highest rates, by role), "convenio"
+  // (our lowest flat rate) or "lino" (role rates, same as max today).
+  const PROV = { max: 'Por confirmar (máximo cotizado)', convenio: 'Convenio', lino: 'Lino Sanabria' };
+  function meserosExt(crew, H, cfg, prov) {
+    prov = PROV[prov] ? prov : 'max';
+    const mes = crew.meseros || 0, bar = crew.bar || 0, jefe = mes >= (cfg.jefeDesde || 99) ? 1 : 0;
+    const r = prov === 'convenio' ? { mesero: cfg.linoHora, barra: cfg.linoHora, jefe: cfg.linoHora } : { mesero: cfg.maxMesero, barra: cfg.maxBarra, jefe: cfg.maxJefe };
+    const total = ((mes - jefe) * r.mesero + jefe * r.jefe + bar * r.barra) * H, n = mes + bar;
+    return { prov, provNombre: PROV[prov], jefe, mesero: mes - jefe, bar, rates: r, H, total, hora: n && H ? total / (n * H) : 0,
+      convenio: n * H * cfg.linoHora };
+  }
   const banda = (pax, cfg) => { for (const [lim, d] of cfg.bandas) if (pax <= lim) return d; return cfg.bandas[cfg.bandas.length - 1][1]; };
   const bandaNombre = (pax, cfg) => { const i = cfg.bandas.findIndex(([lim]) => pax <= lim); return ['Chico', 'Mediano', 'Grande'][i < 0 ? 2 : Math.min(i, 2)]; };
 
@@ -125,7 +140,8 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     // payroll). All of them share the waiters' part of the tip equally.
     const nLino = (calc.crew?.meseros || 0) + (calc.crew?.bar || 0), nMdb = calc.crew?.mdb || 0, nMes = nLino + nMdb;
     const parte = nMes ? poolMes / nMes : 0;
-    const lino = { n: nLino, horas: H, hora: cfg.linoHora, porPersona: cfg.linoHora * H, total: nLino * cfg.linoHora * H, propina: parte };
+    const ext = meserosExt(calc.crew || {}, H, cfg, opts.proveedor);
+    const lino = { n: nLino, horas: H, hora: ext.hora, porPersona: nLino ? ext.total / nLino : 0, total: ext.total, propina: parte, prov: ext.prov, det: ext };
     lino.cadaUno = lino.porPersona + lino.propina;
     const mdb = { n: nMdb, horas: H, porPersona: cfg.linoHora * H, propina: parte * tipMano, total: nMdb * cfg.linoHora * H,
       costo: nMdb * cfg.linoHora * H * cfg.costoNomina };
@@ -156,6 +172,6 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     return out;
   }
 
-  const api = { DEFAULTS, ROL, ORDER, config, merge, banda, bandaNombre, plantilla, pagos, menuParse };
+  const api = { DEFAULTS, ROL, ORDER, config, merge, banda, bandaNombre, plantilla, pagos, menuParse, meserosExt, PROV };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.VELADA = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -423,7 +423,7 @@ function bindInputs() {
 function calcFor(final) {
   const c = Object.assign({}, C);
   if (final && num(get(E, "cierre.hrs"))) c.hrs = num(get(E, "cierre.hrs"));
-  return V.pagos(c, CFG, { extras: E.extras || [], recibido: final ? get(E, "propina.recibida") : null });
+  return V.pagos(c, CFG, { extras: E.extras || [], recibido: final ? get(E, "propina.recibida") : null, proveedor: get(E, "lino.prov") || "max" });
 }
 // Slot keys: role + position within the role (names stay put if counts change); extras by their order.
 function keyed(P) { const cnt = {}; let xi = 0; return P.filas.map(f => ({ ...f, key: f.extra ? "x" + (xi++) : f.rol + "#" + (cnt[f.rol] = (cnt[f.rol] || 0) + 1) })); }
@@ -435,7 +435,7 @@ function DEF(k) {
     return [C.menu, ...M.cursos.map(([c, ds]) => `${c}: ${ds.join(/^(entrada|fuerte|postre)$/i.test(c) ? " o " : ", ")}`), M.nota, C.bocados, C.copa && C.copa !== "Sin selección" ? "Bienvenida: " + C.copa : ""].filter(Boolean).join("\n") + (C.pax ? `\n${C.pax} invitados` : ""); }
   if (k === "barra") return C.bar ? `Barra libre ${C.bar}${C.sinAlcohol ? ` · ${C.sinAlcohol} sin alcohol` : ""}` : "Sin barra libre";
   if (k === "crono") return (C.it || []).map(([t, h, d]) => `${t || "—"} · ${h}: ${d}`).join("\n");
-  if (k === "prov") return C.lino?.n ? `Meseros y barra: ${CFG.linoNombre || "proveedor"} · ${C.lino.n} personas × ${C.H} h` : "";
+  if (k === "prov") return C.lino?.n ? `Meseros banqueteros externos: ${V.PROV[get(E, "lino.prov") || "max"]} · ${C.lino.n} personas × ${C.H} h` : "";
   if (k === "contactos") return `Coordinación Dos Búhos: \nChef: \nCapitán del proveedor de meseros: `;
   return "";
 }
@@ -488,7 +488,7 @@ function renderPersonal(P, F) {
   }));
   const L = P.lino, md = P.mdb, prov = CFG.linoNombre || "el proveedor";
   $("p_lino").innerHTML = (L.n || md.n) ? [
-    L.n ? `<div class="ln"><b>${L.n} del proveedor × ${L.horas} h × ${m(L.hora)}<span class="d">el cliente le paga directo a ${esc(prov)}, montaje incluido</span></b><i>${m(L.total)}</i></div>` : "",
+    L.n ? `<div class="ln"><b>${L.n} meseros externos × ${L.horas} h · ${esc(L.det.provNombre)}<span class="d">${[L.det.jefe ? `1 jefe de piso × ${m(L.det.rates.jefe)}` : "", L.det.mesero ? `${L.det.mesero} mesero${L.det.mesero > 1 ? "s" : ""} × ${m(L.det.rates.mesero)}` : "", L.det.bar ? `${L.det.bar} barra × ${m(L.det.rates.barra)}` : ""].filter(Boolean).join(" · ")} por hora · el cliente les paga directo</span></b><i>${m(L.total)}</i></div>` : "",
     `<div class="ln"><b>Parte de la propina (${CFG.meseros} %)<span class="d">${L.n + md.n} meseros · ${m(L.propina)} cada uno · se entrega al capitán contra hoja firmada</span></b><i>${m(P.poolMes)}</i></div>`,
     L.n ? `<div class="ln sub"><b>Cada mesero del proveedor gana</b><i>${m(L.cadaUno)}</i></div>` : "",
     md.n ? `<div class="ln"><b>${md.n} mesero${md.n > 1 ? "s" : ""} Dos Búhos × ${md.horas} h × ${m(CFG.linoHora)}<span class="d">en nuestra factura; se paga por nómina, comparte el ${CFG.meseros} %</span></b><i>${m(md.total)}</i></div>` : ""
@@ -529,7 +529,7 @@ function renderConta(P, F) {
     `<div class="ln sub"><b>Anticipo 50 % para apartar</b><i>${m(C.grand / 2)}</i></div><div class="ln sub"><b>Saldo 30 días antes${fe ? " · " + fe.toLocaleDateString("es-MX", { day: "numeric", month: "short" }) : ""}</b><i>${m(C.grand / 2)}</i></div>` +
     `<div class="ln sub"><b>Depósito de seguridad · efectivo, 48 h antes, se devuelve</b><i>${m(20000)}</i></div><div class="ln"><b>Pagado</b><i>${m(pagado)}</i></div><div class="ln tot"><b>${saldo > 0.5 ? "Saldo pendiente" : "Pagado completo"}</b><i>${m(Math.max(0, saldo))}</i></div>`;
   const ck = (k, t, s) => `<label class="ck"><input type="checkbox" data-c="${k}"${get(E, k) ? " checked" : ""}><span>${t}${s ? `<small>${s}</small>` : ""}</span></label>`;
-  $("c_lino").innerHTML = P.lino.n ? ck("lino.pagado", `El cliente le pagó directo al proveedor`, `estimado ${m(P.lino.total)} · ${P.lino.n} personas × ${P.lino.horas} h`) + ck("lino.hoja", "Hoja firmada del capitán por su parte de la propina", `${m(P.poolMes)} para ${P.lino.n + P.mdb.n} meseros`) : `<div class="note">Sin meseros del proveedor.</div>`;
+  $("c_lino").innerHTML = P.lino.n ? `<div class="f"><label>Proveedor reservado</label><select data-c2="lino.prov">${Object.entries(V.PROV).map(([k, t]) => `<option value="${k}"${(get(E, "lino.prov") || "max") === k ? " selected" : ""}>${t}</option>`).join("")}</select><div class="hint" style="font-size:12.5px;color:var(--muted);margin-top:4px">Cotizado al máximo ${m(C.lino?.total ?? P.lino.total)}${C.lino?.convenio ? ` · con convenio serían ${m(C.lino.convenio)}` : ""}. Lo que el cliente les paga sale del proveedor que se reserve.</div></div>` + ck("lino.pagado", `El cliente le pagó directo al proveedor`, `estimado ${m(P.lino.total)} · ${P.lino.n} personas × ${P.lino.horas} h`) + ck("lino.hoja", "Hoja firmada del capitán por su parte de la propina", `${m(P.poolMes)} para ${P.lino.n + P.mdb.n} meseros`) : `<div class="note">Sin meseros del proveedor.</div>`;
   $("c_tip").innerHTML = C.fact ? `<div class="note">Factura completa: no hay propina en efectivo. El servicio (${m(C.fb.serv)}) y el cargo administrativo (${m(C.fb.cargo)}) se pagan por nómina como servicio.</div>` :
     ck("propina.aceptada", "El cliente aceptó la propina en la cotización firmada", `${m(P.acordada)} · ${CFG.propina} % del consumo`) +
     `<div class="row2"><div class="f"><label>Recibida</label><input data-c2="propina.recibida" type="number" inputmode="decimal" min="0" value="${esc(get(E, "propina.recibida") ?? "")}" placeholder="Pendiente"></div><div class="f"><label>Fecha</label><input data-c2="propina.fecha" type="date" value="${esc(get(E, "propina.fecha") || "")}"></div></div>` +
@@ -547,7 +547,7 @@ function renderConta(P, F) {
   const K = P.comision;
   $("c_com").innerHTML = K.pendiente ? `<div class="ln sub"><b>Porcentaje y base por definir en Ajustes</b><i>—</i></div>` : `<div class="ln"><b>${K.pct} % sobre ${CFG.comisionBase === "total" ? "el total antes de IVA" : "el consumo antes de IVA"}<span class="d">base ${m(K.base)}</span></b><i>${m(K.monto)}</i></div>`;
   document.querySelectorAll("[data-c]").forEach(el => el.addEventListener("change", () => { set(E, el.dataset.c, el.checked); log(`${el.closest("label").querySelector("span").firstChild.textContent.trim()}: ${el.checked ? "sí" : "no"}`); queueSave(); }));
-  document.querySelectorAll("[data-c2]").forEach(el => el.addEventListener("change", () => { set(E, el.dataset.c2, el.value); if (el.dataset.c2 === "propina.recibida") { log(`Propina recibida: ${m(num(el.value))}`); syncInputs(); renderCierre(keyed(calcFor(false))); } queueSave(); }));
+  document.querySelectorAll("[data-c2]").forEach(el => el.addEventListener("change", () => { set(E, el.dataset.c2, el.value); if (el.dataset.c2 === "propina.recibida") { log(`Propina recibida: ${m(num(el.value))}`); syncInputs(); renderCierre(keyed(calcFor(false))); } if (el.dataset.c2 === "lino.prov") { log(`Proveedor de meseros: ${V.PROV[el.value]}`); render(); } queueSave(); }));
 }
 function syncInputs() { document.querySelectorAll("[data-b]").forEach(el => { const v = get(E, el.dataset.b); if (el !== document.activeElement && el.type !== "checkbox") el.value = v ?? (el.dataset.def ? DEF(el.dataset.def) : ""); }); }
 function renderCierre(Fest) {

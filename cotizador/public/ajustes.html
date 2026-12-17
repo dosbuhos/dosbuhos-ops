@@ -68,10 +68,14 @@
     <div class="g two"><span>Horas extra máximas al día</span><input data-k="topeExtra" type="number" inputmode="numeric"></div>
   </div>
 
-  <h2>Proveedor de meseros<small>Sale en la cotización</small></h2>
+  <h2>Meseros banqueteros externos<small>Se cotizan al máximo; el cliente les paga directo</small></h2>
   <div class="card">
-    <div class="g two"><span>Nombre<small>vacío = "nuestro proveedor"</small></span><input class="l" data-k="linoNombre" data-t="text"></div>
-    <div class="g two"><span>Tarifa por persona por hora</span><input data-k="linoHora" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Nombre del convenio<small>vacío = "una empresa de servicio"</small></span><input class="l" data-k="linoNombre" data-t="text"></div>
+    <div class="g two"><span>Tarifa de convenio por hora<small>la más baja; para "si está disponible"</small></span><input data-k="linoHora" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Máximo · mesero por hora<small>la cotización usa estas tres</small></span><input data-k="maxMesero" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Máximo · barra por hora</span><input data-k="maxBarra" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Máximo · jefe de piso por hora</span><input data-k="maxJefe" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Jefe de piso desde<small>meseros externos</small></span><input data-k="jefeDesde" type="number" inputmode="numeric"></div>
     <div class="g two"><span>Externo de cocina, por hora</span><input data-k="externoHora" type="number" inputmode="numeric"></div>
   </div>
 

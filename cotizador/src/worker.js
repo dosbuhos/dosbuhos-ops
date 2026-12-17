@@ -142,7 +142,7 @@ async function eventsApi(request, env, url, who) {
   return json({ error: 'Método' }, 405);
 }
 // Keys the quote page may read (client-facing): the tip %, the provider's rate and name, cash helpers.
-const QUOTE_KEYS = ['propina', 'linoHora', 'linoNombre', 'valet', 'banos', 'efectivoFactor', 'menus'];
+const QUOTE_KEYS = ['propina', 'linoHora', 'linoNombre', 'maxMesero', 'maxBarra', 'maxJefe', 'jefeDesde', 'valet', 'banos', 'efectivoFactor', 'menus'];
 async function readReglas(env) {
   const row = await env.DB.prepare("SELECT v, updated_by, updated_at FROM settings WHERE k = 'reglas'").first();
   let v = {}; try { v = row ? JSON.parse(row.v) : {}; } catch { v = {}; }
