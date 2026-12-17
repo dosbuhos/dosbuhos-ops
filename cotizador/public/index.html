@@ -450,6 +450,8 @@
       <div class="card">
         <div class="f"><label>Tarifa</label><div class="seg" data-for="sp_dia"></div><select id="sp_dia" class="vh" tabindex="-1" aria-hidden="true"><option value="vd">Fin de semana</option><option value="lj">Entre semana</option></select><input type="hidden" id="sp_dia_man"><div class="hint" id="dia_hint"></div></div>
         <div class="f"><label for="sp_hrs">Horas del evento</label><div class="step"><button type="button" onclick="bump('sp_hrs',-1)" aria-label="Una hora menos">−</button><input id="sp_hrs" type="number" inputmode="numeric" min="0" placeholder="3"><button type="button" onclick="bump('sp_hrs',1)" aria-label="Una hora más">+</button></div><div class="hint" id="hrs_hint">Se llenan solas con el horario</div></div>
+        <div class="f"><label>Inicio</label><div class="step"><button type="button" onclick="shiftT('cv_inicio',-1)" aria-label="Empieza media hora antes">−</button><input id="t_ini" readonly tabindex="-1" aria-label="Hora de inicio"><button type="button" onclick="shiftT('cv_inicio',1)" aria-label="Empieza media hora después">+</button></div></div>
+        <div class="f"><label>Fin</label><div class="step"><button type="button" onclick="shiftT('cv_fin',-1)" aria-label="Termina media hora antes">−</button><input id="t_fin" readonly tabindex="-1" aria-label="Hora de fin"><button type="button" onclick="shiftT('cv_fin',1)" aria-label="Termina media hora después">+</button></div><div class="hint">Mueve el inicio o el fin de media en media hora; las horas se ajustan solas.</div></div>
         <div class="sw"><span>Hacienda completa en exclusiva<small>Toda la hacienda, cargo aparte</small></span><label class="tog"><input type="checkbox" id="sp_estate"><i></i></label></div>
         <details class="aux" id="sp_auxd"><summary><span>Espacios adicionales<small id="aux_sum">Ceremonia, cóctel o fotos en otros rincones · sin costo</small></span></summary>
           <div id="aux_list"></div><input type="hidden" id="sp_aux"><input type="hidden" id="sp_auxx"><input type="hidden" id="sp_auxnota">
@@ -845,6 +847,12 @@ function bumpHoras(d) {
   if ([...$("cv_fin").options].some(o => o.value === v)) { $("cv_fin").value = v; fillHoras(); recalc(); }
   return true;
 }
+// Move the start or the end time by half an hour from the space section (the selects in El evento follow).
+function shiftT(id, d) {
+  const sel = $(id), i = sel.selectedIndex, n = sel.options.length;
+  let j = i <= 0 ? (id === "cv_inicio" ? [...sel.options].findIndex(o => o.value === "18:00") : [...sel.options].findIndex(o => o.value === "22:00")) : i + d;
+  j = Math.max(1, Math.min(n - 1, j)); sel.selectedIndex = j; fillHoras(); recalc();
+}
 function bump(id, d) {
   if (id === "sp_hrs" && bumpHoras(d)) return; const el = $(id), v = Math.max(0, (Number(el.value) || 0) + d); el.value = v || ""; recalc(); }
 // What each option includes ("Ver" panels). Texts live in reglas.js and can be edited in Ajustes → Menús.
@@ -914,6 +922,7 @@ function syncUI() {
   { const sig = $("sp_aux").value + "|" + $("sp_space").value + "|" + $("aux_list").childElementCount; if (renderAux._s !== sig) { renderAux(); renderAux._s = sig; } }
   { const hh = horasDelHorario();   // the schedule is the one source of event hours
     $("sp_hrs").readOnly = !!hh; if (hh) $("sp_hrs").value = Math.ceil(hh);
+    $("t_ini").value = $("cv_inicio").value || "—"; $("t_fin").value = $("cv_fin").value || "—";
     $("hrs_hint").textContent = hh ? `Del horario: ${horaTexto()}${hh % 1 ? ` (${hh} h, se cobra ${Math.ceil(hh)})` : ""}. Con − / + se mueve la hora de fin.` : "Pon inicio y fin en El evento y se llenan solas."; }
   const t = barTier(); if (t) setBar(t);   // open bar always covers the event's hours
   const ft = tierFromDate(), man = $("sp_dia_man").value === "1" && ft && $("sp_dia").value !== ft;
