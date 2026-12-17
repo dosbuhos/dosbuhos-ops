@@ -667,7 +667,7 @@ function aparte(F, ST) {
   if (lino) { L.push([`Meseros banqueteros externos${ST.bar ? " y barra" : ""} · ${ST.lino} × ${ST.H} h × ${m(Q.linoHora)} (contratación externa; se les paga directo, en efectivo)`, m(lino), "dir"]);
     nota.push(`Meseros banqueteros externos: Dos Búhos pone la comida, la bebida y el espacio; no contamos con meseros propios para eventos. El servicio es una contratación externa que le ayudamos a hacer con ${Q.linoNombre ? Q.linoNombre + "," : "una"} empresa de servicio con la que tenemos convenio, la que reúne a los mejores meseros banqueteros de San Miguel. Usted les paga directamente, en efectivo. El monto es un estimado, montaje incluido.`); }
   if (F.tip) { L.push([`Propina para el equipo · ${Q.propina} % del consumo (en efectivo, directo al equipo)`, m(F.tip), "dir"]);
-    nota.push("Propina: se entrega en efectivo al coordinador de Dos Búhos el día del evento o hasta 3 días antes. No se factura."); }
+    nota.push("Propina: se entrega en efectivo junto con el pago final del evento. No se factura."); }
   return { lines: L, nota: nota.join("\n\n"), check: F.tip ? "Acepto la propina para el equipo" : "", total: lino + (F.tip || 0) };
 }
 
@@ -930,7 +930,7 @@ function renderHow() {
   const R1 = (a, b) => `<div><b>${a}</b><span>${b}</span></div>`;
   $("how_b").innerHTML = [
     R1("Lo que se cobra", "Alimentos y bebidas por persona, más IVA. El espacio, más IVA. Los dos suman el total del evento."),
-    R1("Propina", `${Q.propina} % del consumo, en el total del evento como pago directo (no en el pago a Dos Búhos). Se acuerda en la cotización (el cliente marca la casilla) y se paga en efectivo al coordinador de Dos Búhos el día del evento o hasta 3 días antes. No se factura y no es condición para reservar.`),
+    R1("Propina", `${Q.propina} % del consumo, en el total del evento como pago directo (no en el pago a Dos Búhos). Se acuerda en la cotización (el cliente marca la casilla) y se paga en efectivo junto con el pago final (el saldo). No se factura y no es condición para reservar.`),
     R1("Meseros y barra", `Los pone ${Q.linoNombre || "nuestro proveedor"} y el cliente le paga directo: ${m(Q.linoHora)} por persona por hora, montaje incluido. La cotización muestra el estimado fuera de nuestro total.`),
     R1("Factura completa", `Si el cliente necesita factura de todo, o solo puede pagar la propina por transferencia o tarjeta, activa "Factura completa": la propina se vuelve servicio 15 % más cargo administrativo 4 % en la factura.`),
     R1("Consumo mínimo", `Uso privado: ${m(P.minimo)} antes de IVA hasta 3 horas, más ${m(P.minimoHoraExtra)} por hora adicional. Si falta, sale la línea roja; en "Números internos" hay opciones para llegar. No se envía con la línea roja.`),
@@ -1063,7 +1063,7 @@ function contrato(F, ST) {
   return { cliente: g("ct_cliente") || g("cv_cliente"), db: g("ct_db") || "Diane Maycotte, representante legal", razon: "Comercializadora Dos Búhos, S. de R.L. de C.V.",
     nota: "El contrato de arrendamiento de espacios para eventos sigue a esta propuesta, con la carátula llena con los datos de esta cotización. Las condiciones de esta cotización forman parte de él.",
     adjunto: true, caratula: caratula(F, ST),
-    check: A.check ? `${A.check}: ${Q.propina} % del consumo (${m(F.tip)}), en efectivo, el día del evento o hasta 3 días antes.` : "" };
+    check: A.check ? `${A.check}: ${Q.propina} % del consumo (${m(F.tip)}), en efectivo, junto con el pago final.` : "" };
 }
 // Lo que ve la propuesta en PDF (src/proposal.js lo maqueta; el Worker lo imprime con Browser Rendering)
 function proposalData() {
