@@ -136,7 +136,8 @@ footer .mark { color: var(--wine); font-size: 13px; }
 .mc-feather { position: absolute; right: 22%; top: -30%; height: 165%; aspect-ratio: 240 / 640; transform: rotate(52deg); opacity: .32; pointer-events: none;
   -webkit-mask: url(/logo-feather.svg) center / contain no-repeat; mask: url(/logo-feather.svg) center / contain no-repeat; }
 /* Live seal: the time ticks under the card, so a screenshot is easy to spot. */
-.mc-live { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 8px 0 0; font: 600 13px/1 var(--body); letter-spacing: .08em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mc-live[hidden] { display: none; }
+.mc-live { margin-top: 20px !important; display: flex; justify-content: center; align-items: center; gap: 8px; margin: 8px 0 0; font: 600 13px/1 var(--body); letter-spacing: .08em; color: var(--muted); font-variant-numeric: tabular-nums; }
 .mc-live i { width: 8px; height: 8px; border-radius: 50%; background: #2f7d52; animation: mclive 1.6s ease-out infinite; }
 @keyframes mclive { 0% { box-shadow: 0 0 0 0 rgba(47, 125, 82, .55); } 80%, 100% { box-shadow: 0 0 0 9px rgba(47, 125, 82, 0); } }
 @media (prefers-reduced-motion: reduce) { .mc-live i { animation: none; } }
@@ -164,13 +165,14 @@ footer .mark { color: var(--wine); font-size: 13px; }
 .stage { background: #0a0a0a; box-shadow: 0 0 0 100vmax #0a0a0a; clip-path: inset(0 -100vmax); margin: calc(-1 * max(16px, env(safe-area-inset-top))) 0 6px; padding: max(18px, env(safe-area-inset-top)) 0 22px; }
 .stage .mc-hint, .stage .mc-live { color: #b9ad9c; }
 .stage .mc-more .badge { background: #1d1a17; color: #efe6d6; border-color: #3a332b; }
-.wbtn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; margin: 16px 0 0; border: 1px solid #b08a4a; border-radius: 12px; background: transparent; color: #efe6d6; font: 600 18px var(--display); letter-spacing: .04em; cursor: pointer; }
-.wbtn svg { width: 20px; height: 20px; }
+.wbtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 12px 0 0; border: 0; background: none; color: var(--hi, #d9b977); font: italic 400 18px var(--display); letter-spacing: .02em; cursor: pointer; }
+.wbtn span { border-bottom: 1px solid rgba(217, 185, 119, .45); padding-bottom: 1px; }
+.wbtn i { font-style: normal; font-size: 20px; line-height: 1; }
 /* "Conoce Dos Búhos": the business card's back page (hola.dosbuhos.com, club mode) turns in like the back of the card. */
 #winery { position: fixed; inset: 0; z-index: 60; background: #0a0a0a; display: flex; flex-direction: column; visibility: hidden; transform: perspective(1600px) rotateY(-90deg); transition: transform .45s ease, visibility 0s .45s; }
 #winery.on { visibility: visible; transform: perspective(1600px) rotateY(0); transition: transform .45s ease; }
-#winery .wbar { display: flex; align-items: center; padding: max(8px, env(safe-area-inset-top)) 10px 8px; }
-#winery .wbar button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: #1d1a17; color: #efe6d6; font: 600 17px var(--display); cursor: pointer; }
+#winery .wx { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 12px); right: 14px; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid rgba(217, 185, 119, .55); border-radius: 50%; background: rgba(10, 10, 10, .5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #f3ead8; cursor: pointer; }
+#winery .wx svg { width: 18px; height: 18px; }
 #winery iframe { flex: 1; width: 100%; border: 0; background: #0a0a0a; }
 @media (prefers-reduced-motion: reduce) { #winery, #winery.on { transition: none; } }
 .mc.off .mc-face { filter: grayscale(1) brightness(.7); }
@@ -302,7 +304,7 @@ async function cardPage(env, url, person, ua = '') {
       <form method="post" action="/c/${e(person.card_code)}/voy/${a.id}/cancelar"><button class="btn ghost sm" type="submit">Cancelar aviso</button></form></div>`).join('')}</section>` : '';
   const pendHtml = pend.results.length ? `<section><h2>Tus compras</h2><ul class="benefits">${pend.results.map(x => `<li>${x.amount > 0 ? C.money(x.amount) : 'Ticket escaneado'} · ${e(C.CHANNELS[x.channel] || x.channel)}<span>${e(fmtShort(x.day))} · ${x.status === 'pending' ? 'en revisión' : x.status === 'approved' ? 'sumada a tu cuenta' : 'no la pudimos sumar; pregunta al equipo'}</span></li>`).join('')}</ul></section>` : '';
   const body = `<div class="stage">${memberCard(person, st, link, blocked)}
-<button type="button" class="wbtn noprint" id="wopen" aria-controls="winery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>Conoce Dos Búhos</button></div>
+<button type="button" class="wbtn noprint" id="wopen" aria-controls="winery"><span>Vinos, visitas y nuestra historia</span><i aria-hidden="true">›</i></button></div>
 ${flash ? `<div id="flash">${flash.replace('</div>', '<button type="button" class="x" aria-label="Cerrar" onclick="this.closest(\'#flash\').remove()">×</button></div>')}</div>` : ''}
 ${blocked ? '' : walletButtons(env, person.card_code, ua)}
 ${blocked ? '<div class="note bad">Esta tarjeta no está activa. Si crees que es un error, escríbenos.</div>'
@@ -338,8 +340,9 @@ ${blocked ? '' : await datosHtml(env, person, st, ok)}
     <div data-how="desktop"><p style="margin:12px 0 0">Abre este enlace en tu teléfono para guardarlo ahí.</p></div>
   </div>
   <p class="small" style="margin-top:10px;text-align:center">Este enlace es tu tarjeta: no lo compartas. Si lo pierdes, te lo mandamos de nuevo por WhatsApp.</p></section>
+${blocked ? '' : '<p class="mc-live noprint" aria-live="off" hidden><i aria-hidden="true"></i><span id="mclive">Tarjeta en vivo</span></p>'}
 ${foot}
-<div id="winery" role="dialog" aria-modal="true" aria-label="Dos Búhos" hidden><div class="wbar"><button type="button" id="wclose">‹ Mi tarjeta</button></div></div>
+<div id="winery" role="dialog" aria-modal="true" aria-label="Dos Búhos" hidden><button type="button" class="wx" id="wclose" aria-label="Volver a mi tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <script>
 ${STEPPER_JS}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/c/sw.js', { scope: '/c/' }).catch(() => {});
@@ -516,11 +519,10 @@ export function memberCard(person, st, link, blocked) {
         <p>${until} Personal e intransferible.</p><p class="foil-t" style="opacity:1;letter-spacing:.18em;text-transform:uppercase;font-size:10px;margin-top:10px">San Miguel de Allende</p></div></div>
   </div></div>
 ${extra ? `<div class="mc-more">${extra}</div>` : ''}
-<p class="mc-hint noprint">Toca la tarjeta para voltearla</p>
-${blocked ? '' : `<p class="mc-live noprint" aria-live="off"><i aria-hidden="true"></i><span id="mclive">Tarjeta en vivo</span></p>
-<script>(() => { const el = document.getElementById('mclive'); if (!el) return;
+${blocked ? '' : `<script>addEventListener('DOMContentLoaded', () => { const el = document.getElementById('mclive'); if (!el) return;
+  el.closest('.mc-live').hidden = false;
   const tick = () => { el.textContent = 'Tarjeta en vivo · ' + new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: '${C.TZ}' }); };
-  tick(); setInterval(tick, 1000); })();</script>`}`;
+  tick(); setInterval(tick, 1000); });</script>`}`;
 }
 const fmtLong = d => { const [y, mo, da] = d.split('-').map(Number); return `${da} de ${MONTHS[mo - 1]} de ${y}`; };
 // "Mis datos": the guest adds or changes their email, birthday and answers. The card link is the only credential, so
