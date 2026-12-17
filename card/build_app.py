@@ -13,7 +13,7 @@ LINKS = {
     "OPENTABLE": "https://www.opentable.com.mx/restref/client/?restref=1258120&lang=es-MX&ot_source=Restaurant%20website",  # restaurant-referral link (rid 1258120): bookings credit the restaurant's own channel
     "TOURS": "https://www.opentable.com.mx/restref/client/?restref=1258120&lang=es-MX&ot_source=Restaurant%20website",  # tours are booked on OpenTable too
     "EVENTS": "https://dosbuhos.com",     # TODO events page
-    "SHOP": "https://dosbuhos.com/shop/",
+    "SHOP": "https://dosbuhos.com/todos-los-vinos/",
     "CLUB": "https://dosbuhos.com/wine-club/",
     "NOTES": "https://dosbuhos.com",      # TODO tasting-notes doc/PDF
     "PRESSKIT": "/press/",
@@ -27,7 +27,7 @@ PEOPLE = {
     "eric":     {"name": "Eric Maycotte",     "role": {"en": "Owner · Winemaking team", "es": "Propietario · Equipo de vinificación"}, "first": "Eric", "last": "Maycotte", "title": "Owner", "email": "cabosari@dosbuhos.com", "whatsapp": "15127042059"},
     "diane":    {"name": "Diane Maycotte",    "role": {"en": "Winemaker", "es": "Enóloga"}, "first": "Diane", "last": "Maycotte", "title": "Winemaker", "email": "dmaycotte@gmail.com", "whatsapp": "15129159410"},
     "higinio":  {"name": "Higinio Maycotte",  "role": {"en": "Grape grower · Founder", "es": "Viticultor · Fundador"}, "first": "Higinio", "last": "Maycotte", "title": "Grape grower", "email": "higiniojmaycotte@gmail.com", "whatsapp": "524151018593"},
-    "melanie":  {"name": "Melanie Harris",    "role": {"en": "Head of Events & Community", "es": "Directora de Eventos y Comunidad"}, "first": "Melanie", "last": "Harris", "title": "Head of Events & Community", "email": "melanie@dosbuhos.com", "whatsapp": "15127678084"},
+    "melanie":  {"name": "Melanie Harris",    "role": {"en": "Curator of Unforgettable Events", "es": "Curadora de Eventos Inolvidables"}, "first": "Melanie", "last": "Harris", "title": "Curadora de Eventos Inolvidables", "email": "melanie@dosbuhos.com", "whatsapp": "15127678084"},
     "michael":  {"name": "Michael Dunlop",    "role": {"en": "Food & Beverage Director", "es": "Director de Alimentos y Bebidas"}, "first": "Michael", "last": "Dunlop", "title": "Food & Beverage Director", "email": "michael@dosbuhos.com", "whatsapp": "524461422578"},
     "carlos":   {"name": "Carlos Tapia",      "role": {"en": "Commercial Director", "es": "Director Comercial"}, "first": "Carlos", "last": "Tapia", "title": "Commercial Director", "email": "ventas@dosbuhos.com", "whatsapp": "525585768836"},
     "joseluis": {"name": "José Luis Zamora",  "role": {"en": "Sales Executive", "es": "Ejecutivo de Ventas"}, "first": "José Luis", "last": "Zamora", "title": "Sales Executive", "email": "joseluis@dosbuhos.com", "whatsapp": "525590185468"},
