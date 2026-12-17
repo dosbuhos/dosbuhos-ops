@@ -145,7 +145,7 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
   const [todasLasFilas, cargos, mapaPrecios, abiertos, ventas, frescura, sync, tiempo, ligadas, vinieron, usual] = await Promise.all([
     todos(g, `SELECT confirmation_id, created_at, scheduled_at, service_date, party_size, origin, status, table_name, arrived_at, seated_at, done_at, pos_total_minor
       FROM ot_reservations WHERE service_date BETWEEN ? AND ? ORDER BY scheduled_at, confirmation_id`, desde, hasta),
-    todos(g, `SELECT id, service_date, service_time, amount_minor - refunded_minor AS monto, experience_id, card_country FROM stripe_payments
+    todos(g, `SELECT id, created_at, service_date, service_time, amount_minor - refunded_minor AS monto, experience_id, card_country FROM stripe_payments
       WHERE source = 'opentable' AND status = 'succeeded' AND amount_minor > refunded_minor AND service_time IS NOT NULL AND service_date BETWEEN ? AND ?`, desde, hasta),
     preciosConocidos(g, hoy, ahora),
     diasAbiertos(g, hoy, ahora),
@@ -188,13 +188,37 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
   const grupos = desde <= hoy && hoy <= hasta ? await gruposSinTelefono(env, hasta, hoy).catch((e) => { console.log('grupos', String(e)); return []; }) : [];
   const avisoHasta = sumarDias(FEED_DESDE, AVISO_DIAS);
 
+  // Prepayments tied to their reservation by the moment it was booked: OpenTable charges the card in the same seconds
+  // it creates the booking, so a charge made within PAGO_JUNTO of a reservation's creation is that reservation's. This
+  // holds when the booking is later moved to another day or hour (Stripe keeps the original date and time), which the
+  // hour-by-hour estimate below cannot see. Charges booked for other weeks are read too, for bookings moved into this one.
+  const PAGO_JUNTO = 10 * 60 * 1000;
+  const creadas = reservas.filter((r) => r.status !== 'cancelled' && r.created_at);
+  const extra = creadas.length ? await todos(g, `SELECT id, created_at, service_date, service_time, amount_minor - refunded_minor AS monto, experience_id, card_country FROM stripe_payments
+      WHERE source = 'opentable' AND status = 'succeeded' AND amount_minor > refunded_minor AND created_at BETWEEN ? AND ?`,
+      Math.min(...creadas.map((r) => r.created_at)) - PAGO_JUNTO, Math.max(...creadas.map((r) => r.created_at)) + PAGO_JUNTO).catch(() => []) : [];
+  const todosCargos = new Map([...cargos, ...extra].map((c) => [c.id, c]));
+  const porCreacion = new Map(), cargoUsado = new Set();
+  const pares = [];
+  for (const r of creadas) for (const c of todosCargos.values()) {
+    const d = Math.abs(Number(c.created_at) - r.created_at);
+    if (c.created_at && d <= PAGO_JUNTO) pares.push({ r, c, d });
+  }
+  pares.sort((a, b) => a.d - b.d);
+  for (const { r, c } of pares) {
+    if (porCreacion.has(r.confirmation_id) || cargoUsado.has(c.id)) continue;
+    porCreacion.set(r.confirmation_id, { cargos: 1, monto: Number(c.monto) || 0, experiencia: String(c.experience_id), seguridad: 'reserva', ...(c.card_country ? { pais: c.card_country } : {}) });
+    cargoUsado.add(c.id);
+  }
+  const cargosRestantes = cargos.filter((c) => !cargoUsado.has(c.id));
+
   let sinHuesped = 0;
   const dias = rango(desde, hasta).map((fecha) => {
     const delDia = reservas.filter((r) => r.service_date === fecha);
     const filas = delDia.map((r) => ({ id: r.confirmation_id, hora: r.scheduled_at === null ? null : horaLocal(r.scheduled_at), personas: r.party_size, estado: r.status }));
-    const { porReserva, sueltos } = casar(filas, cargos.filter((c) => c.service_date === fecha).map((c) => ({ id: c.id, hora: c.service_time, monto: Number(c.monto) || 0, experiencia: c.experience_id, pais: c.card_country || '' })), mapaPrecios);
+    const { porReserva, sueltos } = casar(filas.filter((f) => !porCreacion.has(f.id)), cargosRestantes.filter((c) => c.service_date === fecha).map((c) => ({ id: c.id, hora: c.service_time, monto: Number(c.monto) || 0, experiencia: c.experience_id, pais: c.card_country || '' })), mapaPrecios);
     const lista = delDia.map((r, i) => {
-      const h = huespedes.get(r.confirmation_id), exp = porReserva.get(r.confirmation_id);
+      const h = huespedes.get(r.confirmation_id), exp = porCreacion.get(r.confirmation_id) || porReserva.get(r.confirmation_id);
       const nombre = h ? nombrePropio(`${h.first_name || ''} ${h.last_name || ''}`) : '';
       if (!h && r.status !== 'cancelled') sinHuesped++;
       return {
