@@ -162,7 +162,7 @@ test('Claude proposes three experiences for the month without saving them; the t
   const { d1 } = propia(), g = growth(), modelos = []; let pedido = '', vacio = false;
   const ideas = [1, 2, 3].map((n) => ({ titulo: `Idea ${n}`, gancho: 'g', experiencia: 'e', formato: 'f', objetivos: ['temporada-baja', 'nada'], dia_semana: n === 1 ? 4 : 1, cupo: 20, sesiones: 2, llenado: 0.5, precio: 900, presupuesto: 1000, producto: 'idea', medir: 'm' }));
   const fetcher = async (u, o) => { const b = JSON.parse(o.body); modelos.push(b.model); pedido = b.messages[0].content;
-    assert.equal(b.tool_choice.name, 'proponer_experiencias');
+    assert.equal(b.tools[0].name, 'proponer_experiencias'); assert.equal(b.tool_choice.type, 'auto');
     if (b.model === 'claude-opus-5-5') return vacio ? new Response(JSON.stringify({ content: [], stop_reason: 'end_turn' })) : new Response('{}', { status: 404 });
     return new Response(JSON.stringify({ content: [{ type: 'tool_use', name: 'proponer_experiencias', input: { ideas } }] })); };
   const env = { DB: d1, GROWTH: g.d1, ANTHROPIC_API_KEY: 'k' };

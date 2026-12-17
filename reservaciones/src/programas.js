@@ -269,20 +269,25 @@ const PIDE = {
 async function claude(env, prompt, { modelo, max = 1500, herramienta = null, fetcher = fetch } = {}) {
   const key = await secreto(env.ANTHROPIC_API_KEY); if (!key) return { error: 'Falta la clave de Claude.' };
   const pedir = async (model) => {
+    // tool_choice stays "auto": a forced tool is refused by models that think first (17 Dec 2026: Claude 400 on Proponer)
     const r = await fetcher('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: max, messages: [{ role: 'user', content: prompt }], ...(herramienta ? { tools: [herramienta], tool_choice: { type: 'tool', name: herramienta.name } } : {}) }) })
-      .catch((e) => ({ ok: false, status: 0, error: String(e) }));
-    if (!r.ok) return { mal: `Claude ${r.status}`, status: r.status };
-    const j = await r.json().catch(() => ({})), bloques = j.content || [];
-    if (herramienta) { const uso = bloques.find((c) => c.type === 'tool_use' && c.name === herramienta.name); if (uso && uso.input) return { datos: uso.input }; }
-    else { const texto = bloques.filter((c) => c.type === 'text').map((c) => c.text).join('').trim(); if (texto) return { texto }; }
+      body: JSON.stringify({ model, max_tokens: max, messages: [{ role: 'user', content: prompt }], ...(herramienta ? { tools: [herramienta], tool_choice: { type: 'auto' } } : {}) }) })
+      .catch((e) => ({ ok: false, status: 0, text: async () => String(e) }));
+    if (!r.ok) { const t = await r.text().catch(() => ''); let m = ''; try { m = JSON.parse(t).error.message; } catch { m = t; }
+      console.log('claude', model, r.status, String(m).slice(0, 300)); return { mal: `Claude ${r.status}`, status: r.status, detalle: String(m || '').slice(0, 140) }; }
+    const j = await r.json().catch(() => ({})), bloques = j.content || [], texto = bloques.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
+    if (herramienta) {
+      const uso = bloques.find((c) => c.type === 'tool_use' && c.name === herramienta.name); if (uso && uso.input) return { datos: uso.input };
+      // it wrote the JSON instead of calling the tool: take it from the text
+      const a = texto.indexOf('{'), b = texto.lastIndexOf('}'); if (a >= 0 && b > a) { try { return { datos: JSON.parse(texto.slice(a, b + 1)) }; } catch { /* not JSON */ } }
+    } else if (texto) return { texto };
     console.log('claude vacío', model, j.stop_reason, bloques.map((c) => c.type).join(',') || 'sin bloques');
     return { mal: 'vacío', status: 200 };
   };
   const otro = env.AI_MODEL || 'claude-sonnet-5-5';
   let r = await pedir(modelo || otro);
   if (r.mal && modelo && modelo !== otro && r.status !== 401 && r.status !== 429) r = await pedir(otro);
-  if (r.mal) return { error: r.mal === 'vacío' ? 'Claude no escribió nada. Intenta de nuevo.' : `${r.mal}. Intenta de nuevo.` };
+  if (r.mal) return { error: r.mal === 'vacío' ? 'Claude no escribió nada. Intenta de nuevo.' : `${r.mal}${r.detalle ? ` (${r.detalle})` : ''}. Intenta de nuevo.` };
   return r;
 }
 export async function escribir(env, id, que, ahora, fetcher = fetch) {
@@ -332,7 +337,7 @@ ${temporada} ${flojos} ${agenda}${deseo ? `\nEl equipo pide, en sus palabras: «
 Responde con la herramienta proponer_experiencias.
 
 ${CASA}`;
-  const r = await claude(env, texto, { modelo: 'claude-opus-5-5', max: 4000, herramienta: PROPUESTA, fetcher });
+  const r = await claude(env, texto, { modelo: 'claude-opus-5-5', max: 12000, herramienta: PROPUESTA, fetcher });
   if (r.error) return r;
   const lista = Array.isArray(r.datos && r.datos.ideas) ? r.datos.ideas : [];
   if (!lista.length) return { error: 'Claude no propuso nada. Intenta de nuevo.' };
