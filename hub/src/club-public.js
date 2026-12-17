@@ -160,6 +160,19 @@ footer .mark { color: var(--wine); font-size: 13px; }
 .mc-hint { text-align: center; font-size: 14.5px; font-style: italic; color: var(--muted); margin: 10px 0 0; }
 .mc-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 10px 0 0; }
 .mc-more .badge { background: var(--paper); color: var(--ink); border-color: var(--line); }
+/* The card sits on black, like the business cards; full-bleed on any screen width. */
+.stage { background: #0a0a0a; box-shadow: 0 0 0 100vmax #0a0a0a; clip-path: inset(0 -100vmax); margin: calc(-1 * max(16px, env(safe-area-inset-top))) 0 6px; padding: max(18px, env(safe-area-inset-top)) 0 22px; }
+.stage .mc-hint, .stage .mc-live { color: #b9ad9c; }
+.stage .mc-more .badge { background: #1d1a17; color: #efe6d6; border-color: #3a332b; }
+.wbtn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; margin: 16px 0 0; border: 1px solid #b08a4a; border-radius: 12px; background: transparent; color: #efe6d6; font: 600 18px var(--display); letter-spacing: .04em; cursor: pointer; }
+.wbtn svg { width: 20px; height: 20px; }
+/* "Conoce Dos Búhos": the business card's back page (hola.dosbuhos.com, club mode) turns in like the back of the card. */
+#winery { position: fixed; inset: 0; z-index: 60; background: #0a0a0a; display: flex; flex-direction: column; visibility: hidden; transform: perspective(1600px) rotateY(-90deg); transition: transform .45s ease, visibility 0s .45s; }
+#winery.on { visibility: visible; transform: perspective(1600px) rotateY(0); transition: transform .45s ease; }
+#winery .wbar { display: flex; align-items: center; padding: max(8px, env(safe-area-inset-top)) 10px 8px; }
+#winery .wbar button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: #1d1a17; color: #efe6d6; font: 600 17px var(--display); cursor: pointer; }
+#winery iframe { flex: 1; width: 100%; border: 0; background: #0a0a0a; }
+@media (prefers-reduced-motion: reduce) { #winery, #winery.on { transition: none; } }
 .mc.off .mc-face { filter: grayscale(1) brightness(.7); }
 @media print { body { background: #fff; } details, footer, .noprint { display: none !important; } }
 `;
@@ -171,7 +184,7 @@ const OWL = `<svg class="owl" viewBox="0 0 40 40" aria-hidden="true" fill="none"
 function page({ title, body, head = '', manifest = '' }) {
   return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><title>${e(title)}</title>
-<meta name="theme-color" content="#5a1726"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="theme-color" content="#0a0a0a"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Dos Búhos">${manifest}
 ${FONTS}<style>${CSS}</style>${head}</head><body><main>${body}</main></body></html>`;
 }
@@ -276,8 +289,9 @@ async function cardPage(env, url, person, ua = '') {
       <span class="small">${a.party_size} ${a.party_size === 1 ? 'persona' : 'personas'}${a.reservation_name ? ' · reservación a nombre de ' + e(a.reservation_name) : ''}</span>
       <form method="post" action="/c/${e(person.card_code)}/voy/${a.id}/cancelar"><button class="btn ghost sm" type="submit">Cancelar aviso</button></form></div>`).join('')}</section>` : '';
   const pendHtml = pend.results.length ? `<section><h2>Tus compras</h2><ul class="benefits">${pend.results.map(x => `<li>${x.amount > 0 ? C.money(x.amount) : 'Ticket escaneado'} · ${e(C.CHANNELS[x.channel] || x.channel)}<span>${e(fmtShort(x.day))} · ${x.status === 'pending' ? 'en revisión' : x.status === 'approved' ? 'sumada a tu cuenta' : 'no la pudimos sumar; pregunta al equipo'}</span></li>`).join('')}</ul></section>` : '';
-  const body = `${flash ? `<div id="flash">${flash.replace('</div>', '<button type="button" class="x" aria-label="Cerrar" onclick="this.closest(\'#flash\').remove()">×</button></div>')}</div>` : ''}
-${memberCard(person, st, link, blocked)}
+  const body = `<div class="stage">${memberCard(person, st, link, blocked)}
+<button type="button" class="wbtn noprint" id="wopen" aria-controls="winery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>Conoce Dos Búhos</button></div>
+${flash ? `<div id="flash">${flash.replace('</div>', '<button type="button" class="x" aria-label="Cerrar" onclick="this.closest(\'#flash\').remove()">×</button></div>')}</div>` : ''}
 ${blocked ? '' : walletButtons(env, person.card_code, ua)}
 ${blocked ? '<div class="note bad">Esta tarjeta no está activa. Si crees que es un error, escríbenos.</div>'
   : pendingOnly ? '<div class="note warn"><b>Tu solicitud está en revisión.</b> Te avisamos por WhatsApp en cuanto quede lista; tus beneficios aparecen aquí.</div>' : ''}
@@ -313,6 +327,7 @@ ${blocked ? '' : await datosHtml(env, person, st, ok)}
   </div>
   <p class="small" style="margin-top:10px;text-align:center">Este enlace es tu tarjeta: no lo compartas. Si lo pierdes, te lo mandamos de nuevo por WhatsApp.</p></section>
 ${foot}
+<div id="winery" role="dialog" aria-modal="true" aria-label="Dos Búhos" hidden><div class="wbar"><button type="button" id="wclose">‹ Mi tarjeta</button></div></div>
 <script>
 ${STEPPER_JS}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/c/sw.js', { scope: '/c/' }).catch(() => {});
@@ -335,6 +350,15 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/c/sw.js', {
     how();
   }));
   addEventListener('appinstalled', () => { btns.forEach(b => b.hidden = true); });
+})();
+// "Conoce Dos Búhos": load the winery page (same one as the team business cards) the first time, then turn it in.
+(() => { const w = document.getElementById('winery'), o = document.getElementById('wopen'); if (!w || !o) return;
+  const open = () => { if (!w.querySelector('iframe')) { const f = document.createElement('iframe'); f.src = '${WINERY_URL}'; f.title = 'Dos Búhos'; f.loading = 'eager'; w.appendChild(f); }
+    w.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('on'))); document.body.style.overflow = 'hidden'; history.pushState({ w: 1 }, ''); };
+  const shut = () => { w.classList.remove('on'); document.body.style.overflow = ''; setTimeout(() => { if (!w.classList.contains('on')) w.hidden = true; }, 460); };
+  o.addEventListener('click', open);
+  document.getElementById('wclose').addEventListener('click', () => history.state && history.state.w ? history.back() : shut());
+  addEventListener('popstate', () => { if (w.classList.contains('on')) shut(); });
 })();
 // Regalos: "Canjear" opens a warning first; only "Canjear ahora" redeems.
 document.querySelectorAll('[data-gift]').forEach(b => b.addEventListener('click', () => { const d = document.getElementById('gd' + b.dataset.gift); if (d && d.showModal) d.showModal(); else if (d && confirm(d.querySelector('p').textContent)) d.querySelector('form').submit(); }));
@@ -529,6 +553,8 @@ const fmtShort = d => { const [y, mo, da] = d.split('-').map(Number); return `${
 function stepper(name, value, min, max) {
   return `<div class="stepper" data-min="${min}" data-max="${max}"><button type="button" data-d="-1" aria-label="Menos">−</button><output aria-live="polite">${value}</output><button type="button" data-d="1" aria-label="Más">+</button><input type="hidden" name="${name}" value="${value}"></div>`;
 }
+// The winery page from the team business cards, in club mode (no contact buttons). One page serves both.
+const WINERY_URL = 'https://hola.dosbuhos.com/?club=1#page';
 const STEPPER_JS = `document.querySelectorAll('.stepper').forEach(s => s.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; const i = s.querySelector('input'), o = s.querySelector('output'); const v = Math.min(+s.dataset.max, Math.max(+s.dataset.min, +i.value + +b.dataset.d)); i.value = v; o.textContent = v; }));`;
 
 function manifestFor(person) {

@@ -5,5 +5,6 @@ Front = the black card with the person's QR; tap → the menu (About, Tours, Res
 
 - Static Worker (assets only). Deploys on push through Cloudflare Workers Builds (project `card`, root directory `card`, deploy command `npx wrangler deploy`). Live at https://card.dos-buhos.workers.dev
 - Content and links: edit `CONFIG`, `WINES_APP`, `AWARDS`, `PHOTOS` at the top of `build_app.py`, then `python3 build_app.py` (needs Pillow) and push. Or edit `public/index.html` directly.
+- Club mode: `/?club=1#page` opens straight to the back page without contact buttons, the way back to the front, the install banner or Contacto. The Ulula member card shows it under "Conoce Dos Búhos". The template and the published pages both carry it.
 - QR cards for phones: `cards/*.png` (regenerate with `make_card.py`; QRs point to this Worker).
 - vCards: `public/vcf/`. Photos: `public/photos/`.
