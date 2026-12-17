@@ -292,10 +292,19 @@ test('a reply from a team inbox to the guest\'s email marks the conversation in 
     if (u.includes('/messages/1')) return new Response(JSON.stringify({ internalDate: String(AHORA - 3600_000), payload: { headers: [{ name: 'To', value: 'Ana <ANA@example.com>' }] } }));
     return new Response(JSON.stringify({ internalDate: String(AHORA - 40 * 86_400_000), payload: { headers: [] } }));
   };
-  assert.deepEqual(await revisarCorreo(env, AHORA, { fetcher }), { ok: true, marcadas: 1 });
-  assert.deepEqual(subs, ['eventos@dosbuhos.com']);
+  // melanie@ fails (no access): eventos@ is still read, and each keeps its own place
+  const env2 = { ...env, CORREO_BUZONES: 'melanie@dosbuhos.com,eventos@dosbuhos.com' };
+  const fetcher2 = async (u, o) => { if (u.includes('oauth2') && new URLSearchParams(o.body).get('assertion') && subs.length === 0) { subs.push('x'); return new Response(JSON.stringify({ error: 'unauthorized_client' }), { status: 401 }); } return fetcher(u, o); };
+  const r = await revisarCorreo(env2, AHORA, { fetcher: fetcher2 });
+  assert.equal(r.marcadas, 1); assert.equal(r.ok, false);
+  assert.match(r.buzones['melanie@dosbuhos.com'], /unauthorized_client/); assert.equal(r.buzones['eventos@dosbuhos.com'], 'ok');
+  assert.deepEqual(subs, ['x', 'eventos@dosbuhos.com']);
+  const lugar = (b) => d1.prepare('SELECT last_ok_at FROM conv_sync WHERE canal=?').bind(`correo:${b}`).first();
+  assert.equal((await lugar('eventos@dosbuhos.com')).last_ok_at, AHORA);
+  assert.equal((await lugar('melanie@dosbuhos.com')).last_ok_at, null);
   const d = await detalle(env, 'cb:m');
   assert.deepEqual([d.estado, d.atiende], ['contactado', 'Correo de eventos@']);
+  assert.match(d.historial[0].nota, /desde eventos@dosbuhos\.com/);
   assert.deepEqual(await revisarCorreo({ DB: d1 }, AHORA), { ok: true, marcadas: 0, sinClave: true });   // no key yet: nothing happens
 });
 

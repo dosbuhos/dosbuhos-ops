@@ -8,6 +8,7 @@ import { LIGAS } from './ligas.js';
 import { nombrePropio } from './texto.js';
 import { calificarLote, TIPOS, AREAS } from './calificar.js';
 import { fechaLocal } from './fechas.js';
+import { estadoMeta } from './meta.js';
 
 const DIA = 86_400_000;
 /** A conversation is graded once it has been quiet this long (people come back to a chat a few minutes later). */
@@ -212,7 +213,7 @@ export async function detalle(env, id) {
     calificada: !!f.calificada, puntaje: f.puntaje, resuelta: f.resuelta === null ? null : !!f.resuelta, resultado: f.resultado, tema: f.tema,
     pregunta: f.pregunta, resumen: f.resumen, problemas: JSON.parse(f.problemas || '[]'), seguimiento: !!f.seguimiento, motivo: f.motivo, atendida: f.atendida, nombre: nombrePropio(f.nombre), quien: f.quien, prioridad: f.prioridad,
     area: f.area || '', estado: f.estado || '', nota: f.nota, atiende: f.atiende, estadoEn: f.estado_en, tipo: f.tipo || tipoDe(f.area), valor: f.valor, valorBase: f.valor_base, valorFijo: !!f.valor_fijo, asignado: f.asignado || '',
-    borrador: f.borrador || '', borradorEn: f.borrador_en || null,
+    borrador: f.borrador || '', borradorEn: f.borrador_en || null, meta: await estadoMeta(env, f, Date.now()).catch(() => null),
     historial: await todos(env.DB, 'SELECT estado, nota, quien, en FROM conv_historial WHERE conv=? ORDER BY en DESC, id DESC LIMIT 30', id).catch(() => []) };
 }
 

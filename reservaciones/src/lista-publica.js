@@ -7,6 +7,7 @@ import { AREAS } from './calificar.js';
 import { fijarValor } from './valor.js';
 import { EQUIPO, EQUIPOS, ETAPAS, etapaTxt, pasarA, asignar, nuevaManual, marcarEstado, cambiarPrioridad, cambiarTipo, tipoDe, TIPOS_C, PRIORIDADES, ESTADOS, PIPELINE, CERRADO, notaValida, reporte, detalle, borradorConversacion, guardarBorrador } from './conversaciones.js';
 import { enviarCorreo } from './enviar.js';
+import { enviarMeta } from './meta.js';
 import { fechaLocal } from './fechas.js';
 import { nombrePropio } from './texto.js';
 
@@ -386,6 +387,10 @@ export async function listaApp(request, env, token, resto, ahora) {
   }
   if (M === 'POST' && p === 'conversacion/enviar') {
     try { const r = await enviarCorreo(env, cId, b.texto, quien, ahora); return r.ok ? jsonR(r) : jsonR({ error: r.error }, 400); }
+    catch (e) { return jsonR({ error: `No se pudo mandar: ${String(e.message || e).slice(0, 100)}` }, 502); }
+  }
+  if (M === 'POST' && p === 'conversacion/enviar-meta') {
+    try { const r = await enviarMeta(env, cId, b.texto, quien, ahora); return r.ok ? jsonR(r) : jsonR({ error: r.error }, 400); }
     catch (e) { return jsonR({ error: `No se pudo mandar: ${String(e.message || e).slice(0, 100)}` }, 502); }
   }
   return jsonR({ error: 'No existe' }, 404);

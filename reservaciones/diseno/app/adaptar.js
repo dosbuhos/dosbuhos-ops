@@ -552,8 +552,18 @@ export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo
       : cor ? { tipo: 'correo', texto: hilo ? 'Copiar y abrir el correo' : 'Abrir el correo con la respuesta', liga: cor.liga }
       : meta ? { tipo: 'canal', texto: `Copiar y abrir ${f.fuente}`, liga: meta.liga } : { tipo: 'copiar', texto: 'Copiar', liga: '' };
     // sent from Pulso when bodega@ may send and the person left an email (not Instagram or Messenger: answered there)
-    const envia = !!(R.correo && R.correo.envia) && !!correo && yo.rol !== 'viewer' && !(meta && /^(Instagram|Messenger)$/.test(f.fuente));
-    CONVERSACIONES.sel.respuesta = { texto: borr, principal: envia ? { tipo: 'enviar', texto: 'Enviar por correo', liga: '', para: correo } : principal, abrirCorreo: envia && cor ? cor.liga : '', llamar: !!wa,
-      nota: [borr ? 'Revísala antes de mandarla: Claude la escribe con lo que sabe Tito.' : 'Pídesela a Claude o escríbela aquí.', meta ? `${f.fuente} solo lo abre Diana.` : ''].filter(Boolean).join(' ') }; }
+    // hosts (Anfitrión) never send from Pulso; the no-login lists are the team's own
+    const anfitrion = yo.rol === 'Anfitrión' || yo.rol === 'viewer';
+    const envia = !!(R.correo && R.correo.envia) && !!correo && !anfitrion && !(meta && /^(Instagram|Messenger)$/.test(f.fuente));
+    // Instagram and Messenger straight from Pulso once Meta tied the person to this conversation, inside Meta's 24 hours
+    const M = d && d.meta, porMeta = !!(M && M.puede && M.abierta) && !anfitrion && /^(Instagram|Messenger)$/.test(f.fuente);
+    const cierra = porMeta && M.hasta ? new Date(M.hasta - 6 * 3_600_000) : null;
+    const plazo = cierra ? `Se puede contestar desde aquí hasta ${cierra.getUTCDate() !== new Date(ahora - 6 * 3_600_000).getUTCDate() ? 'mañana a las ' : 'las '}${String(cierra.getUTCHours()).padStart(2, '0')}:${String(cierra.getUTCMinutes()).padStart(2, '0')}.` : '';
+    const vencida = M && M.puede && !M.abierta && !anfitrion ? `Pasaron más de 24 horas: ${f.fuente} ya no deja contestarle desde Pulso.` : '';
+    CONVERSACIONES.sel.respuesta = { texto: borr,
+      principal: porMeta ? { tipo: 'enviar', ruta: 'conversacion/enviar-meta', texto: `Enviar por ${f.fuente}`, liga: '', para: f.fuente, confirma: `Confirmar: enviar por ${f.fuente}` }
+        : envia ? { tipo: 'enviar', texto: 'Enviar por correo', liga: '', para: correo } : principal,
+      abrirCorreo: envia && cor ? cor.liga : '', llamar: !!wa,
+      nota: [borr ? 'Revísala antes de mandarla: Claude la escribe con lo que sabe Tito.' : 'Pídesela a Claude o escríbela aquí.', plazo || vencida, meta && !porMeta ? `${f.fuente} solo lo abre Diana.` : ''].filter(Boolean).join(' ') }; }
   return { CONVERSACIONES };
 }

@@ -15,6 +15,7 @@
 //   POST /api/conversacion/ruta              {id, accion: equipo|persona|atendida|ignorar|unir, equipo?, persona?, con?, estado?}: where a new one goes
 //   POST /api/conversacion/valor             {id, valor}: a person sets the deal value (pesos); the estimator leaves it alone
 //   POST /api/conversacion/enviar            {id, texto} send the reply by email from bodega@, in the guest's thread (not hosts)
+//   POST /api/conversacion/enviar-meta       {id, texto} send the reply by Instagram or Messenger, within Meta's 24 h (not hosts)
 //   POST /api/conversacion/borrador          {id} a reply written by Claude with what Tito knows; {id, texto} a person's edit (everyone in Pulso)
 //   POST /api/conversacion/nueva             {nombre, contacto, pregunta, area, estado, nota, valor?}: add a client by hand
 //   POST /api/conversacion/tipo              {id, tipo: venta|reserva|servicio|proveedor} (everyone in Pulso)
@@ -44,6 +45,7 @@
 //   POST /api/resenas/google                 sync reviews from the Business Profile API now (admins)
 //   POST /api/resena/publicar                {id, texto}: publish the reply on Google (editor, admin; needs the API)
 //   GET  /auth/google-negocio                where Google returns after the Business Profile sign-in
+//   GET|POST /meta/webhook                   Meta's check and its messages (no Hub login; the app secret's signature is the key)
 //   POST /importar/resenas?t=<token>         the import itself (no Hub login; the signed token is the key; CORS for google.com)
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
@@ -52,6 +54,7 @@ import { revisarCorreo } from './correo.js';
 import { ligaConexion, conectarGmail, sincronizarBodega, BUZON_BODEGA } from './bodega.js';
 import { leerBuzon, medir } from './respuesta.js';
 import { enviarCorreo } from './enviar.js';
+import { verificar as verificarMeta, firmaValida, recibir as recibirMeta, vincular as vincularMeta, enviarMeta, purgarMeta } from './meta.js';
 import { reporte as reporteClientes, RANGOS_C } from './clientes.js';
 import { ligaNegocio, conectarNegocio, sincronizarGoogle, publicarRespuesta, estadoNegocio } from './gbp.js';
 import { importar as importarResenas, analizarPendientes as analizarResenas, reporte as reporteResenas, marcar as marcarResena, nuevoBorrador, guardarPersonal, tokenImportar, tokenValido, RANGOS } from './resenas.js';
@@ -228,9 +231,15 @@ async function api(request, env, ctx, url, yo) {
       return ok ? json({ ok: true }) : mal('No se pudo mandar. Recarga e intenta de nuevo.');
     }
     if (M === 'POST' && p === '/conversacion/enviar') {
-      if (yo.rol === 'viewer') return mal('Tu cuenta no manda correos desde Pulso', 403);
+      if (yo.rol === 'Anfitrión') return mal('Tu cuenta no manda correos desde Pulso', 403);
       const b = await request.json().catch(() => ({}));
       try { const r = await enviarCorreo(env, String(b.id || ''), b.texto, yo.nombre || yo.email || '', ahora); return r.ok ? json(r) : mal(r.error, 400); }
+      catch (e) { return mal(`No se pudo mandar: ${String(e.message || e).slice(0, 100)}`, 502); }
+    }
+    if (M === 'POST' && p === '/conversacion/enviar-meta') {
+      if (yo.rol === 'Anfitrión') return mal('Tu cuenta no manda mensajes desde Pulso', 403);
+      const b = await request.json().catch(() => ({}));
+      try { const r = await enviarMeta(env, String(b.id || ''), b.texto, yo.nombre || yo.email || '', ahora); return r.ok ? json(r) : mal(r.error, 400); }
       catch (e) { return mal(`No se pudo mandar: ${String(e.message || e).slice(0, 100)}`, 502); }
     }
     if (M === 'POST' && p === '/conversacion/borrador') {
@@ -305,6 +314,16 @@ export default {
       const r = await importarResenas(env, await request.json().catch(() => ({})), Date.now());
       return new Response(JSON.stringify(r), { headers: { ...cors, 'content-type': 'application/json' } });
     }
+    // Instagram and Messenger (src/meta.js): Meta's one-time check, then every message, signed with the app secret.
+    if (url.pathname === '/meta/webhook') {
+      if (request.method === 'GET') return verificarMeta(url, env);
+      if (request.method !== 'POST') return new Response('No', { status: 405 });
+      const cuerpo = await request.text();
+      if (!(await firmaValida(env, cuerpo, request.headers.get('x-hub-signature-256')))) return new Response('Firma inválida', { status: 401 });
+      let carga = null; try { carga = JSON.parse(cuerpo); } catch { return new Response('JSON inválido', { status: 400 }); }
+      try { await recibirMeta(env, carga, Date.now()); } catch (e) { console.log('meta', String(e)); return new Response('Algo falló', { status: 500 }); }
+      return new Response('ok');
+    }
     if (url.pathname === '/auth/google-negocio') { try { return await conectarNegocio(request, env, Date.now()); } catch (e) { console.log('gbp', String(e)); return new Response('Algo falló', { status: 500 }); } }
     // Google's return from the one-time bodega@ sign-in (src/bodega.js): the signed state is the key.
     if (url.pathname === '/auth/gmail') { try { return await conectarGmail(request, env, Date.now()); } catch (e) { console.log('gmail', String(e)); return new Response('Algo falló', { status: 500 }); } }
@@ -333,9 +352,14 @@ export default {
     // (in parallel it waited for the next quarter hour).
     ctx.waitUntil(sincronizarConversaciones(env, ahora, { leer }).then(log('conversaciones')).catch(mal('conversaciones'))
       .then(() => unirContinuaciones(env, Date.now())).catch(mal('unir'))
-      .then(() => asignarPorArea(env, Date.now())).catch(mal('asignar')));
+      .then(() => asignarPorArea(env, Date.now())).catch(mal('asignar'))
+      // Instagram/Messenger conversations just read from Chatbase get their person, so they can be answered from Pulso
+      .then(() => vincularMeta(env, Date.now())).catch(mal('meta')));
+    if (leer) ctx.waitUntil(purgarMeta(env, ahora).catch(mal('meta-purga')));
+    // The team's sent mail, every quarter hour (Eric, 17 Dec 2026: a reply from eventos@ or Melanie should show as
+    // En contacto without anyone marking it). Metadata only: who it went to and when.
+    ctx.waitUntil(revisarCorreo(env, ahora).then(log('correo')).catch(mal('correo')));
     if (leer) {
-      ctx.waitUntil(revisarCorreo(env, ahora).then(log('correo')).catch(mal('correo')));
       ctx.waitUntil(sincronizarGoogle(env, ahora).then(log('gbp')).catch(mal('gbp')));
     }
     ctx.waitUntil(sincronizarBodega(env, ahora).then(log('bodega')).catch(mal('bodega')));

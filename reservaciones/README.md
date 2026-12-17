@@ -137,7 +137,8 @@ Nothing is synced twice. The Growth Terminal already keeps everything in its D1 
 | Stripe prepayments of OpenTable experiences | `stripe_payments` (growth) | growth, every 15 min |
 | Guest name, phone, email per reservation | `guests` (reservaciones) | this app, every 5 min |
 | The guest's request, the host's visit notes, the occasion | `guests` (reservaciones) | this app, every 15 min (`src/registros.js`) |
-| Team inboxes' sent mail (headers only) | marks `conversaciones` "En contacto" | this app, hourly (`src/correo.js`) |
+| Team inboxes' sent mail (headers only): reservaciones@, eventos@, marketing@, and Melanie, Luis, Carlos (ventas@), José Luis, Michael, Eric | marks `conversaciones` "En contacto" with a history line | this app, every quarter hour, each inbox with its own place (`src/correo.js`) |
+| Instagram and Messenger (Meta app "Pulso Dos Buhos", 1826880298526073, Bodega portfolio) | `meta_mensajes`, and `conversaciones.meta_persona` once a Tito conversation is matched by its text | Meta's webhook, live (`src/meta.js`) |
 | bodega.dosbuhos@gmail.com, full read | `conversaciones` (canal `correo`), `cuentas_correo` | this app, hourly (`src/bodega.js`) |
 
 **Guests.** Growth Terminal deliberately holds no guest identities. This app gets them from Klaviyo through the growth
@@ -210,6 +211,10 @@ minutes while it is open on the current week between 9:00 and 20:00 (any other t
 
 ## Routes
 
+`GET|POST /meta/webhook`: Meta's check and its messages; no Hub login, every POST must carry the app secret's signature.
+`POST /api/conversacion/enviar-meta {id, texto}` (also under `/s/<token>/api/`): replies by Instagram or Messenger when the
+conversation is tied to its person and the guest wrote in the last 24 hours; moves it to Contactado. Hosts can't send.
+
 | Route | What |
 |---|---|
 | `GET /api/semana?d=YYYY-MM-DD` | The week that day falls in (Monday to Sunday): days, reservations, guests, estimates, day sales for those who may see them. Each day also carries `normal: { total, muestras }`, a usual day of that weekday (everyone who came, averaged over the counted days of the last three months), or null. A day ahead carries `pronostico`: `sinReservar` (usual walk-ins of that weekday), `porReservar` (the people who usually still book for such a day from this moment on) and `suelenReservar` (the people who usually come with a booking), averaged over the last six of that weekday (`src/pronostico.js`) |
@@ -263,7 +268,7 @@ also see sales.
 - Cron: every 5 minutes (guests); the quarter-hour runs (:04, :19, :34, :49) do the rest. The :04 run also reads
   Chatbase's export endpoint (the only one that returns widget, Instagram and Messenger chats); every quarter-hour run
   grades up to 25 waiting conversations, newest first. Transcripts and contacts are cleared after 120 days.
-- Secrets on the Worker itself: none.
+- Secrets on the Worker itself (Meta, `src/meta.js`): `META_APP_SECRET` (App settings → Basic), `META_VERIFY_TOKEN` (any long random text, also typed in the app's webhook settings), `META_PAGE_TOKEN` (the Page's token from the app's Messenger/Instagram settings). Optional var `META_HUMAN_AGENT=1` once Meta grants the human-agent permission (7 days to reply instead of 24 hours). Without them the webhook refuses everything and the card keeps "Copiar y abrir".
 
 ## Local
 
