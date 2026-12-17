@@ -204,8 +204,8 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
       <div><b>Su contacto</b>${d.por ? esc(d.por) + '<br>' : 'Luis Alberto Quezada · Embajador de Experiencias<br>Melanie Harris · Curadora de eventos<br>'}<a href="mailto:eventos@dosbuhos.com">eventos@dosbuhos.com</a><br>WhatsApp +52 415 139 0978</div>
     </div>
   </div>
-  ${(() => { const ap = !!d.aparte?.nota;   // the outside-the-total block takes room: shorter band, or none
-    if (d.detail || (ap && d.minNote)) return '';
+  ${(() => { const ap = !!d.aparte?.nota;   // the direct-payments block fills the page: no band, or it covers "Cómo reservar" (17 dic 2026)
+    if (d.detail || ap || d.contrato) return '';
     return `<div class="band${ap ? '' : ' tall'}" style="background-image:url('${pick('lunch-table.jpg', 'winegarden-night.jpg', 'bodega-arte.jpg', 'recorrido.jpg')}')"><span>Los esperamos en el viñedo.</span></div>`; })()}
   ${pageFoot(3)}
 </section>
