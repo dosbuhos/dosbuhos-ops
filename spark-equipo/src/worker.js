@@ -19,6 +19,7 @@ import { encuestaPublica } from './encuesta.js';
 import { resumenDiario } from './resumen.js';
 import { calificaSemana } from './calidad.js';
 import { resumenSemanal, puntosJunta, secreto } from './semanal.js';
+import { buscaCuenta } from './correos.js';
 import { correoVendedor, lectura, hechos, temperatura, termometro, logrosCorreo } from './equipo.js';
 import { diff, NO_VENTA, APLICA_AJUSTE, enDuda, estadoRev, TIPOS_REV, REVISION_DIAS } from './calc.js';
 import { cierreDe, REGLA_DESDE, AJUSTE_DESDE, SEMANAL_MES, semanaDe, mesSemanal, lunesDe, sumaDias } from '../public/regla.js';
@@ -99,7 +100,7 @@ async function sync(env, what, opts) {
   if ((await env.DB.prepare('SELECT COUNT(*) n FROM alias').first()).n === 0) {
     await env.DB.batch(aliasSeed.map((a) => env.DB.prepare('INSERT OR IGNORE INTO alias (cliente, claves, nota) VALUES (?,?,?)').bind(a.cliente, a.claves, a.nota || '')));
   }
-  for (const [name, fn] of [['hoja', syncSheet], ['zoho', syncZoho], ['lineas', (e, o) => syncLineas(e, (o && o.n) || 25)], ['contactos', syncContactos]]) {
+  for (const [name, fn] of [['hoja', syncSheet], ['zoho', syncZoho], ['lineas', (e, o) => syncLineas(e, (o && o.n) || 25)], ['contactos', syncContactos], ['correos', (e, o) => syncCorreos(e, (o && o.n) || 12)]]) {
     if (what && what !== name) continue;
     try { out[name] = await fn(env, opts); await setMeta(env, 'sync_' + name, JSON.stringify({ at: new Date().toISOString(), ok: !out[name].skipped, ...out[name] })); }
     catch (e) { out[name] = { error: String(e.message || e) }; await setMeta(env, 'sync_' + name, JSON.stringify({ at: new Date().toISOString(), ok: false, error: out[name].error })); }
@@ -374,6 +375,20 @@ export default {
       return json({ ok: true });
     }
     // Everything below is for admins. The 404 comes after the team routes above: placed earlier, it made them unreachable.
+    // Contact data found in the mail: "Usar" puts it on the account (that field only), "No es" drops it. Anyone on the team.
+    if (p === '/api/sugerencia' && request.method === 'POST') {
+      const b = await request.json().catch(() => ({})), x = await env.DB.prepare("SELECT * FROM sugerencias_contacto WHERE id = ? AND estado = 'pendiente'").bind(Number(b.id) || 0).first();
+      if (!x) return json({ error: 'Ya no está pendiente' }, 404);
+      const ya = new Date().toISOString(), por = yo.persona || yo.nombre || yo.email || '';
+      if (b.accion === 'usar' && ['telefono', 'contacto', 'email'].includes(x.campo)) {
+        await env.DB.batch([
+          env.DB.prepare(`INSERT INTO cuentas (clave, nombre, ${x.campo}, actualizado, por) VALUES (?,?,?,?,?) ON CONFLICT(clave) DO UPDATE SET ${x.campo}=excluded.${x.campo}, actualizado=excluded.actualizado, por=excluded.por`).bind(x.clave, x.cuenta, x.valor, ya.slice(0, 10), por),
+          env.DB.prepare("UPDATE sugerencias_contacto SET estado = 'usada', resuelta = ?, por = ? WHERE id = ?").bind(ya, por, x.id),
+          // one value per field: the other suggestions for it go
+          env.DB.prepare("UPDATE sugerencias_contacto SET estado = 'descartada', resuelta = ?, por = ? WHERE clave = ? AND campo = ? AND estado = 'pendiente'").bind(ya, por, x.clave, x.campo)]);
+      } else await env.DB.prepare("UPDATE sugerencias_contacto SET estado = 'descartada', resuelta = ?, por = ? WHERE id = ?").bind(ya, por, x.id).run();
+      return json({ ok: true });
+    }
     if (!p.startsWith('/api/admin/')) return json({ error: 'No existe' }, 404);
     if (!yo.admin) return json({ error: 'Solo administradores' }, 403);
     // A manager who also carries accounts (Carlos) sees everyone, but logins, sales credits and order verdicts are for
@@ -718,6 +733,8 @@ async function datos(env, yo) {
     m.vinos_cuenta = await todo(`SELECT o.cliente, l.vino, SUM(l.cantidad) botellas, COUNT(DISTINCT o.id) pedidos, MAX(o.fecha) ultima FROM lineas l JOIN orders o ON o.id = l.orden
       WHERE o.fecha >= date('now', '-365 day') GROUP BY o.cliente, l.vino ORDER BY o.cliente, botellas DESC`);
     m.notas_cuenta = await todo('SELECT * FROM notas_cuenta ORDER BY cuando DESC, id DESC LIMIT 3000');
+    // contact data found in the reps' mail, waiting for someone to use it or drop it (src/correos.js, migration 0032)
+    m.sugerencias_contacto = await todo("SELECT id, clave, cuenta, campo, valor, fuente FROM sugerencias_contacto WHERE estado = 'pendiente' ORDER BY id").catch(() => []);
     m.calidad = (await todo('SELECT * FROM kpi_calidad ORDER BY semana DESC')).map((r) => { let z = []; try { z = JSON.parse(r.razones); } catch { /* keep empty */ } return { ...r, razones: z }; });
     // Wine leads that came in through Pulso, for whoever hands out tasks (src/leads.js).
     // Admins see every lead; a rep, the ones Pulso gave him (José Luis first for wine, Eric 9 Dec 2026).
@@ -772,6 +789,28 @@ async function armaVendedor(env, persona, todos) {
   const lect = await lectura(env, hechos(D, todos, persona), secreto);
   return { ...correoVendedor({ D, todos, persona, lect }), fuente: lect.fuente };
 }
+// ---- Contact data from the reps' mail (src/correos.js): a few accounts a run, the biggest buyers first ----
+// Accounts in Mexico with an email (theirs or Zoho's) and no phone or no contact person, not read in the last 30 days.
+async function syncCorreos(env, n = 12) {
+  if (!env.GMAIL) return { skipped: 'Falta la conexión GMAIL' };
+  const buzones = String(env.CORREOS_CLIENTES || '').split(',').map((x) => x.trim().toLowerCase()).filter((x) => /@dosbuhos\.com$/.test(x));
+  if (!buzones.length) return { skipped: 'Sin buzones' };
+  const todos = await datos(env, DIRECCION), ya = new Date().toISOString(), hace = new Date(Date.now() - 30 * 864e5).toISOString();
+  const leidas = new Map((await env.DB.prepare('SELECT clave, cuando FROM contacto_escaneo').all()).results.map((r) => [r.clave, r.cuando]));
+  const C = (todos.directorio || []).filter((d) => d.pais === 'México' && d.email && (!d.telefono || !d.contacto) && !((leidas.get(d.clave) || '') > hace))
+    .sort((a, b) => (b.vendido || 0) - (a.vendido || 0)).slice(0, n);
+  let hallados = 0;
+  for (const d of C) {
+    let S = [];
+    try { S = await buscaCuenta(env, buzones, { clave: d.clave, nombre: d.nombre, email: d.email, telefono: d.telefono || '', contacto: d.contacto || '' }); } catch (e) { S = []; }
+    const q = S.map((x) => env.DB.prepare('INSERT OR IGNORE INTO sugerencias_contacto (clave, cuenta, campo, valor, fuente, creada) VALUES (?,?,?,?,?,?)').bind(d.clave, d.nombre, x.campo, x.valor, x.fuente, ya));
+    q.push(env.DB.prepare('INSERT INTO contacto_escaneo (clave, cuando, hallados) VALUES (?,?,?) ON CONFLICT(clave) DO UPDATE SET cuando=excluded.cuando, hallados=excluded.hallados').bind(d.clave, ya, S.length));
+    await env.DB.batch(q); hallados += S.length;
+  }
+  const faltan = (todos.directorio || []).filter((d) => d.pais === 'México' && d.email && (!d.telefono || !d.contacto)).length - C.length;
+  return { leidas: C.length, hallados, faltan };
+}
+
 // Monday to Saturday. The result of each send is kept in meta 'equipo' for Ajustes.
 async function enviaEquipo(env, { prueba = false } = {}) {
   const out = { at: new Date().toISOString(), envios: [] };

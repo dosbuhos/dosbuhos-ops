@@ -44,6 +44,8 @@
     // Who gets the daily summary email (dosbuhos.com addresses only, comma separated).
     "RESUMEN_PARA": "cabosari@dosbuhos.com",
     // Who gets the reps' daily email (src/equipo.js), Monday to Saturday at 7:30: "Name=address", dosbuhos.com only, comma separated.
+    // Sales mailboxes Spark reads (read-only) for clients' phones and buyers' names (src/correos.js).
+    "CORREOS_CLIENTES": "joseluis@dosbuhos.com,carlostapia@dosbuhos.com",
     "EQUIPO_PARA": "José Luis=joseluis@dosbuhos.com,Carlos=carlostapia@dosbuhos.com",
     // Pesos per US dollar for export orders (La Competencia Imports), which Zoho holds in dollars. Update when it moves.
     "USD_MXN": "17.5"

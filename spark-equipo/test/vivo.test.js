@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buzon, corta, dias, esc, fechaCorta, haceCuanto, masDias, pidio, quien, tareaTel, tareasComp, tareasTel, primerTel, paraWa } from '../public/n/vivo.js';
+import { buzon, corta, dias, esc, fechaCorta, haceCuanto, masDias, pidio, quien, tareaTel, tareasComp, tareasTel, primerTel, paraWa, hiloCuenta } from '../public/n/vivo.js';
 import { tarea_tel, tareas_comp, tareas_tel, TAREA_TEL, TAREAS_COMP, TAREAS_TEL } from '../public/n/kit/fv.js';
 
 // What the app reads from /api/data, turned into what a screen of the kit takes. The tasks here are invented.
@@ -110,4 +110,12 @@ test('one task on the phone, and closing a task on the computer', () => {
 test('a phone as people type it: the first number, and the country WhatsApp wants in front', () => {
   assert.deepEqual(['415 555 0100', '(415) 555-0100 / 415 555 0111', '55 5555 0142 y 55 1111 2222', 'ext. 12, 415 555 0100', '', null, '555'].map(primerTel), ['4155550100', '4155550100', '5555550142', '4155550100', '', '', '555']);
   assert.deepEqual([paraWa('415 555 0100'), paraWa('+52 415 555 0100'), paraWa('+52 1 415 555 0100'), paraWa('512 555 0100', true), paraWa('+1 512 555 0100', true), paraWa('')], ['524155550100', '524155550100', '524155550100', '15125550100', '15125550100', '']);
+});
+
+test('an account card shows the contact data found in the mail, to use or drop', () => {
+  const D = { hoy: '2026-12-17', yo: { admin: true }, contactos: [], tareas: [], notas_cuenta: [], cuentas: [], vinos_cuenta: [],
+    sugerencias_contacto: [{ id: 7, clave: 'la cava', cuenta: 'La Cava', campo: 'telefono', valor: '415 123 4567', fuente: 'Gerardo <g@lacava.mx> · correo a joseluis del 2026-12-10' }] };
+  const h = hiloCuenta(D, 'La Cava', {}, true);
+  assert.deepEqual(h.hallado, [{ k: '7', campo: 'Teléfono', valor: '415 123 4567', fuente: 'Gerardo &lt;g@lacava.mx&gt; · correo a joseluis del 2026-12-10' }]);
+  assert.equal(hiloCuenta({ ...D, sugerencias_contacto: [] }, 'La Cava', {}, true).hallado.length, 0);
 });

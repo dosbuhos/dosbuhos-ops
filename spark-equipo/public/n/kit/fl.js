@@ -308,7 +308,7 @@ export function p_seg(items, active) {
 export const NOTAS = { ruta: 'notas/tarea', k: '3', titulo: 'Notas', filas: [{ quien: 'José Luis', cuando: 'Hoy, 11:40', texto: 'Propuesta para Nube Baja: Chenin, Rosado, Tempranillo Crianza y Aglianico.<br>Por copa a $190 los dos primeros.' }, { quien: 'Eric', cuando: 'Ayer, 18:05', texto: 'Que Diane la revise antes de mandarla.' }], valor: '', placeholder: 'Escribe una nota o pega la respuesta', boton: 'Guardar nota', error: '', vacio: '', tel: true };
 
 export function notas_bloque(N = NOTAS) {
-  let filasV, info, segs;
+  let filasV, hall, info, segs;
   const F = N['filas'];
   const S = py.o((N['segs'] ?? null), []);
   const I = (N['info'] ?? null);
@@ -319,6 +319,18 @@ export function notas_bloque(N = NOTAS) {
     info = `<div style="margin-bottom: 14px;"><p style="font-size: 14px; font-weight: 700;">Vinos que compra <span style="font-weight: 400; color: ${MUTED}`
     + `;">· 12 meses</span></p>` + ((I['vinos'].length > 0) ? filasV : `<p style="font-size: 14px; color: ${py.str(MUTED)}; margin-top: 4px;">${py.str(I['vinosVacio'])}</p>`) + `<p style="font-size: 14px; font-weight: 700; margin-top: 12px;">En su carta</p>` + (I['carta'] ? `<p style="font-size: 14px; margin-top: 2px;">${py.str(I['carta'])}</p>` : `<p style="font-size: 14px; color: ${AMB}; margin-top: 2px;">${I['cartaVacio']}</p>`) + (`<p style="font-size: 14px; margin-top: 12px; padding: 8px 12px; border-radius: 10px; background: ${(I['bodegaTono'] === 'g') ? GRNT : AMBT}; color: `
     + `${(I['bodegaTono'] === 'g') ? GRN : AMB}; font-weight: 600;">${I['bodega']}</p></div>`);
+  }
+  const Hh = py.o((N['hallado'] ?? null), []);
+  hall = '';
+  if (Hh.length > 0) {
+    hall = `<div style="border: 1px solid ${RULE}; background: ${GROUND}`
+    + `; border-radius: 10px; padding: 8px 12px; margin-bottom: 12px;"><p style="font-size: 13px; font-weight: 700;">Encontrado en los correos</p>` + Hh.map((x, i) => `<div style="padding: 8px 0;${(i > 0) ? ' border-top: 1px solid ' + RULE + ';' : ''}"><p style="font-size: 14.5px;"><span style="color: ${MUTED};">`
+    + `${x['campo']}:</span> <b>${x['valor']}</b></p><p style="font-size: 12.5px; color: ${MUTED}; margin-top: 2px;">${x['fuente']}`
+    + `</p><div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;"><button type="button" data-sug="${x['k']}`
+    + `" data-acc="usar" style="min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: ${INK}`
+    + `; color: #f6f4ee; font-weight: 650;">Usar</button><button type="button" data-sug="${x['k']}`
+    + `" data-acc="no" style="min-height: 40px; padding: 0 14px; border: 1px solid ${FIELD}; border-radius: 10px; background: transparent; color: ${INK}`
+    + `; font-weight: 650;">No es</button></div></div>`).join('') + `<p style="font-size: 12.5px; color: ${MUTED}; margin-top: 2px;">Spark los leyó en los correos de ventas. Revisa antes de usarlos.</p></div>`;
   }
   segs = '';
   if (S.length > 0) {
@@ -331,7 +343,7 @@ export function notas_bloque(N = NOTAS) {
   }
   const lista = F.map((x) => `<li style="padding: 10px 0; border-top: 1px solid ${RULE};"><p style="font-size: 13px; color: ${MUTED}; font-weight: 650;">${x['quien']} · `
     + `${x['cuando']}</p><p style="font-size: 14.5px; margin-top: 2px; overflow-wrap: anywhere;">${x['texto']}</p></li>`).join('');
-  return `<section data-notas="${N['ruta']}" data-nk="${N['k']}" style="${N['tel'] ? 'padding: 14px 16px 0;' : ''}">` + info + segs + `<div style="display: flex; justify-content: space-between; align-items: baseline;"><p style="font-size: 14px; font-weight: 700;">${N['titulo']}</p>` + (F.length ? `<span class="num" style="font-size: 13.5px; color: ${MUTED};">${F.length}</span>` : '') + (`</div><textarea data-nota rows="3" placeholder="${N['placeholder']}" style="width: 100%; margin-top: 8px; border: 1px solid ${FIELD}`
+  return `<section data-notas="${N['ruta']}" data-nk="${N['k']}" style="${N['tel'] ? 'padding: 14px 16px 0;' : ''}">` + info + hall + segs + `<div style="display: flex; justify-content: space-between; align-items: baseline;"><p style="font-size: 14px; font-weight: 700;">${N['titulo']}</p>` + (F.length ? `<span class="num" style="font-size: 13.5px; color: ${MUTED};">${F.length}</span>` : '') + (`</div><textarea data-nota rows="3" placeholder="${N['placeholder']}" style="width: 100%; margin-top: 8px; border: 1px solid ${FIELD}`
     + `; border-radius: 10px; background: ${GROUND}; padding: 10px 12px; font: inherit; color: ${INK}; resize: vertical;">${N['valor']}</textarea>`) + (N['error'] ? `<p role="alert" style="font-size: 13px; color: ${RED}; margin-top: 6px;">${N['error']}</p>` : '') + `<div style="display: flex; margin-top: 8px;">${btn(N['boton'], 'check', 'sec', true, 44)}</div>` + (F.length ? `<ul style="list-style: none; padding: 0; margin: 10px 0 0;">${lista}</ul>` : N['vacio'] ? `<p style="font-size: 14px; color: ${MUTED}; margin-top: 8px;">${N['vacio']}</p>` : '') + '</section>';
 }
 
@@ -414,13 +426,13 @@ export function clientes_bloque(K = CLIENTES) {
 export const LOGROS = { tel: true, titulo: 'Logros del equipo', cuenta: 3, estrellas: 3, resumen: '3 cuentas nuevas en diciembre. En noviembre: 2.', mas: '', filas: [{ titulo: 'Casa Olmo', sub: 'José Luis abrió la cuenta · primer pedido $11,700 · ayer · Mosaico Blanco, Tempranillo Reserva', tipo: 'Cuenta nueva' }, { titulo: 'Fonda Ámbar', sub: 'Carlos la recuperó tras 140 días sin pedir · $6,800 · 9 dic', tipo: 'Regresó' }] };
 
 export function logros_bloque(G = LOGROS) {
-  const est = py.range(G['estrellas']).map((i) => '<span style="margin-right: 2px;">✦</span>').join('');
-  const filas = G['filas'].map((x) => `<div style="padding: 9px 0; border-top: 1px solid #ecc9d0;"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;"><b style="font-size: 15px;">`
-    + `${x['titulo']}</b>${chip(x['tipo'], (x['tipo'] === 'Cuenta nueva') ? 'g' : 'n')}</div><p style="font-size: 13.5px; color: ${MUTED}; margin-top: 3px;">`
-    + `${x['sub']}</p></div>`).join('');
+  const chispa = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; filter: drop-shadow(0 0 3px rgba(232,184,74,.75));"><defs><linearGradient id="oro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe7a1"/><stop offset=".45" stop-color="#e8b84a"/><stop offset="1" stop-color="#b8860b"/></linearGradient></defs><path fill="url(#oro)" d="M11 3C11.7 8.6 14.4 11.3 20 12C14.4 12.7 11.7 15.4 11 21C10.3 15.4 7.6 12.7 2 12C7.6 11.3 10.3 8.6 11 3Z"/><path fill="url(#oro)" d="M19.5 1C19.8 2.9 20.6 3.7 22.5 4C20.6 4.3 19.8 5.1 19.5 7C19.2 5.1 18.4 4.3 16.5 4C18.4 3.7 19.2 2.9 19.5 1Z"/></svg>';
+  const filas = G['filas'].map((x) => `<div style="padding: 9px 0; border-top: 1px solid #ecc9d0;"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;"><span style="display: inline-flex; align-items: center; gap: 6px;">`
+    + `${(x['tipo'] === 'Cuenta nueva') ? chispa : ''}<b style="font-size: 15px;">${x['titulo']}</b></span>`
+    + `${chip(x['tipo'], (x['tipo'] === 'Cuenta nueva') ? 'g' : 'n')}</div><p style="font-size: 13.5px; color: ${MUTED}; margin-top: 3px;">${x['sub']}`
+    + `</p></div>`).join('');
   return `<section data-logros style="margin: ${G['tel'] ? '14px 16px 0' : '0 0 18px'}; border: 1px solid #ecc9d0; background: ${ACCT}`
-    + `; border-radius: 12px; padding: 12px 14px 8px;"><div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;"><h2 style="font-size: 17px; font-weight: 750;"><span style="color: `
-    + `${ACC};">✦</span> ${G['titulo']}</h2><span style="color: ${ACC}; font-size: 15px; letter-spacing: 1px;">${est}`
-    + `</span></div><p style="font-size: 14px; margin: 3px 0 6px;"><b class="num" style="color: ${ACC}; font-size: 20px;">${G['cuenta']}</b> ${G['resumen']}`
-    + `</p>${filas}` + (G['mas'] ? `<p style="font-size: 13px; color: ${MUTED}; padding: 4px 0;">${G['mas']}</p>` : '') + '</section>';
+    + `; border-radius: 12px; padding: 12px 14px 8px;"><h2 style="font-size: 17px; font-weight: 750;">${G['titulo']}`
+    + `</h2><p style="font-size: 14px; margin: 3px 0 6px;"><b class="num" style="color: ${ACC}; font-size: 20px;">${G['cuenta']}</b> ${G['resumen']}</p>`
+    + `${filas}` + (G['mas'] ? `<p style="font-size: 13px; color: ${MUTED}; padding: 4px 0;">${G['mas']}</p>` : '') + '</section>';
 }

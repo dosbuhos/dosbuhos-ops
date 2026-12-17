@@ -396,6 +396,17 @@ def notas_bloque(N=NOTAS):
                 + f'<p style="font-size: 14px; font-weight: 700; margin-top: 12px;">En su carta</p>'
                 + (f'<p style="font-size: 14px; margin-top: 2px;">{I["carta"]}</p>' if I['carta'] else f'<p style="font-size: 14px; color: {AMB}; margin-top: 2px;">{I["cartaVacio"]}</p>')
                 + f'<p style="font-size: 14px; margin-top: 12px; padding: 8px 12px; border-radius: 10px; background: {GRNT if I["bodegaTono"] == "g" else AMBT}; color: {GRN if I["bodegaTono"] == "g" else AMB}; font-weight: 600;">{I["bodega"]}</p></div>')
+    # live: contact data Spark found in the reps' mail; "Usar" or "No es" (data-sug, data-acc)
+    Hh = N.get('hallado') or []
+    hall = ''
+    if len(Hh) > 0:
+        hall = (f'<div style="border: 1px solid {RULE}; background: {GROUND}; border-radius: 10px; padding: 8px 12px; margin-bottom: 12px;"><p style="font-size: 13px; font-weight: 700;">Encontrado en los correos</p>'
+                + ''.join(f'<div style="padding: 8px 0;{" border-top: 1px solid " + RULE + ";" if i > 0 else ""}"><p style="font-size: 14.5px;"><span style="color: {MUTED};">{x["campo"]}:</span> <b>{x["valor"]}</b></p>'
+                          f'<p style="font-size: 12.5px; color: {MUTED}; margin-top: 2px;">{x["fuente"]}</p><div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;">'
+                          f'<button type="button" data-sug="{x["k"]}" data-acc="usar" style="min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: {INK}; color: #f6f4ee; font-weight: 650;">Usar</button>'
+                          f'<button type="button" data-sug="{x["k"]}" data-acc="no" style="min-height: 40px; padding: 0 14px; border: 1px solid {FIELD}; border-radius: 10px; background: transparent; color: {INK}; font-weight: 650;">No es</button></div></div>'
+                          for i, x in enumerate(Hh))
+                + f'<p style="font-size: 12.5px; color: {MUTED}; margin-top: 2px;">Spark los leyó en los correos de ventas. Revisa antes de usarlos.</p></div>')
     segs = ''
     if len(S) > 0:
         segs = (f'<div style="border: 1px solid {AMBL}; background: {AMBT}; border-radius: 10px; padding: 8px 12px; margin-bottom: 12px;"><p style="font-size: 13px; font-weight: 700; color: {AMB};">Seguimiento del CRM</p>'
@@ -410,7 +421,7 @@ def notas_bloque(N=NOTAS):
     lista = ''.join(f'<li style="padding: 10px 0; border-top: 1px solid {RULE};"><p style="font-size: 13px; color: {MUTED}; font-weight: 650;">{x["quien"]} · {x["cuando"]}</p>'
                     f'<p style="font-size: 14.5px; margin-top: 2px; overflow-wrap: anywhere;">{x["texto"]}</p></li>' for x in F)
     return (f'<section data-notas="{N["ruta"]}" data-nk="{N["k"]}" style="{"padding: 14px 16px 0;" if N["tel"] else ""}">'
-            + info + segs
+            + info + hall + segs
             + f'<div style="display: flex; justify-content: space-between; align-items: baseline;"><p style="font-size: 14px; font-weight: 700;">{N["titulo"]}</p>'
             + (f'<span class="num" style="font-size: 13.5px; color: {MUTED};">{len(F)}</span>' if F else '') + '</div>'
             f'<textarea data-nota rows="3" placeholder="{N["placeholder"]}" style="width: 100%; margin-top: 8px; border: 1px solid {FIELD}; border-radius: 10px; background: {GROUND}; padding: 10px 12px; font: inherit; color: {INK}; resize: vertical;">{N["valor"]}</textarea>'
@@ -503,13 +514,17 @@ LOGROS = {'tel': True, 'titulo': 'Logros del equipo', 'cuenta': 3, 'estrellas': 
 
 
 def logros_bloque(G=LOGROS):
-    # G: tel, titulo, cuenta (new accounts this month), estrellas (one ✦ each, at most 12), resumen, filas [{titulo, sub, tipo}], mas.
-    est = ''.join('<span style="margin-right: 2px;">✦</span>' for i in range(G['estrellas']))
+    # G: tel, titulo, cuenta (new accounts this month), estrellas (kept for the data, not drawn), resumen, filas [{titulo, sub, tipo}], mas.
+    # A new account gets a gold sparkle by its name (Eric, 17 Dec: the star by the account, not in the heading, and special).
+    chispa = ('<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; filter: drop-shadow(0 0 3px rgba(232,184,74,.75));">'
+              '<defs><linearGradient id="oro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe7a1"/><stop offset=".45" stop-color="#e8b84a"/><stop offset="1" stop-color="#b8860b"/></linearGradient></defs>'
+              '<path fill="url(#oro)" d="M11 3C11.7 8.6 14.4 11.3 20 12C14.4 12.7 11.7 15.4 11 21C10.3 15.4 7.6 12.7 2 12C7.6 11.3 10.3 8.6 11 3Z"/>'
+              '<path fill="url(#oro)" d="M19.5 1C19.8 2.9 20.6 3.7 22.5 4C20.6 4.3 19.8 5.1 19.5 7C19.2 5.1 18.4 4.3 16.5 4C18.4 3.7 19.2 2.9 19.5 1Z"/></svg>')
     filas = ''.join(f'<div style="padding: 9px 0; border-top: 1px solid #ecc9d0;"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;">'
-                    f'<b style="font-size: 15px;">{x["titulo"]}</b>{chip(x["tipo"], "g" if x["tipo"] == "Cuenta nueva" else "n")}</div>'
+                    f'<span style="display: inline-flex; align-items: center; gap: 6px;">{chispa if x["tipo"] == "Cuenta nueva" else ""}<b style="font-size: 15px;">{x["titulo"]}</b></span>'
+                    f'{chip(x["tipo"], "g" if x["tipo"] == "Cuenta nueva" else "n")}</div>'
                     f'<p style="font-size: 13.5px; color: {MUTED}; margin-top: 3px;">{x["sub"]}</p></div>' for x in G['filas'])
     return (f'<section data-logros style="margin: {"14px 16px 0" if G["tel"] else "0 0 18px"}; border: 1px solid #ecc9d0; background: {ACCT}; border-radius: 12px; padding: 12px 14px 8px;">'
-            f'<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;"><h2 style="font-size: 17px; font-weight: 750;"><span style="color: {ACC};">✦</span> {G["titulo"]}</h2>'
-            f'<span style="color: {ACC}; font-size: 15px; letter-spacing: 1px;">{est}</span></div>'
+            f'<h2 style="font-size: 17px; font-weight: 750;">{G["titulo"]}</h2>'
             f'<p style="font-size: 14px; margin: 3px 0 6px;"><b class="num" style="color: {ACC}; font-size: 20px;">{G["cuenta"]}</b> {G["resumen"]}</p>'
             f'{filas}' + (f'<p style="font-size: 13px; color: {MUTED}; padding: 4px 0;">{G["mas"]}</p>' if G['mas'] else '') + '</section>')

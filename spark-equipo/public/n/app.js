@@ -174,6 +174,9 @@ async function toca(e) {
   const notas = e.target.closest('[data-notas]'), guardaNota = notas && e.target.closest('button');
   if (guardaNota && viva) {
     // a follow-up of the CRM closed from its account: what is written in the note is its answer
+    // contact data found in the mail (src/correos.js): "Usar" puts it on the account, "No es" drops it
+    const sug = e.target.closest('[data-sug]');
+    if (sug) { try { await guarda('sugerencia', { id: Number(sug.dataset.sug), accion: sug.dataset.acc }); } catch (err) { (est.errNota = est.errNota || {})[`${notas.dataset.notas}|${notas.dataset.nk}`] = err.message; } return pintaViva(viva); }
     const segH = e.target.closest('[data-seg-hecho]');
     if (segH) { const clave = `${notas.dataset.notas}|${notas.dataset.nk}`, texto = (notas.querySelector('textarea').value || '').trim(), E = (est.errNota = est.errNota || {});
       if (!texto) { E[clave] = 'Escribe qué pasó en la nota y vuelve a tocar Hecho.'; return pintaViva(viva); }

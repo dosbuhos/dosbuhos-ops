@@ -346,3 +346,9 @@ Lo primero de Inicio (y de los dos correos diarios): "✦ Logros del equipo", co
 ## Datos de contacto desde Zoho (17 dic)
 
 Spark lee la libreta de clientes de Zoho (`ZOHO.list('contacts')`, tabla `zoho_contactos`, migración 0031) en cada sincronización. En el Directorio, lo que un vendedor no ha llenado (correo, teléfono, persona de contacto) se llena con lo que tiene Zoho, ligado por el id de cliente de los pedidos; lo que escribió el vendedor siempre gana. `de_zoho` en cada cuenta dice qué vino de Zoho.
+
+## Teléfonos y compradores desde los correos de ventas (17 dic)
+
+`src/correos.js`. En cada sincronización Spark lee unas 12 cuentas de México que tienen correo (suyo o de Zoho) y les falta teléfono o persona de contacto, las que más compran primero, y no las vuelve a leer en 30 días. Busca en los buzones de `CORREOS_CLIENTES` (solo lectura, por GMAIL del cellar) los correos que mandó esa dirección (o su dominio, si no es Gmail, Hotmail, etc.), y toma el nombre de quien escribe y los teléfonos de su firma (no los de la respuesta citada ni los nuestros). Si la cuenta solo tiene un correo de facturación, propone el de la persona. Todo queda como sugerencia (`sugerencias_contacto`, migración 0032) en la ficha de la cuenta, en "Encontrado en los correos": "Usar" lo pone en la cuenta, "No es" lo quita. `POST /api/admin/sync?solo=correos&n=20` corre una vuelta a mano.
+
+Logros: la estrella dorada va junto a cada cuenta nueva; el encabezado ya no lleva estrellas (Eric, 17 dic). En el correo, ✨.

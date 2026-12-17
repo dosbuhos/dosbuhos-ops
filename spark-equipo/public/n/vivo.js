@@ -179,6 +179,9 @@ export function hiloCuenta(D, cuenta, est = {}, tel = false) {
     : 'Todavía no viene a la bodega. Invítalos a una visita o a una capacitación.';
   const info = { vinos, vinosVacio: 'Spark todavía no tiene sus pedidos por vino.', carta: esc(reg.carta || ''), cartaVacio: 'Falta anotar qué vinos nuestros tienen en carta y por copa (Editar la cuenta).',
     bodega, bodegaTono: visitas.length ? 'g' : 'a' };
-  return { info, segs, ruta: 'notas/cuenta', k: esc(cuenta), titulo: 'Notas de la cuenta', filas: N.map((n) => filaNota(n, D.hoy)), valor: esc(((est.borrador || {})[`notas/cuenta|${cuenta}`]) || ''),
+  // contact data found in the reps' mail, for someone to use or drop
+  const CAMPO = { telefono: 'Teléfono', contacto: 'Contacto', email: 'Correo' };
+  const hallado = (D.sugerencias_contacto || []).filter((x) => x.clave === c || mismo(x.cuenta)).map((x) => ({ k: String(x.id), campo: CAMPO[x.campo] || esc(x.campo), valor: esc(x.valor), fuente: esc(x.fuente) }));
+  return { info, segs, hallado, ruta: 'notas/cuenta', k: esc(cuenta), titulo: 'Notas de la cuenta', filas: N.map((n) => filaNota(n, D.hoy)), valor: esc(((est.borrador || {})[`notas/cuenta|${cuenta}`]) || ''),
     placeholder: 'Una nota de la cuenta (no cuenta como contacto)', boton: 'Guardar nota', error: esc((est.errNota || {})[`notas/cuenta|${cuenta}`] || ''), vacio: '', tel };
 }

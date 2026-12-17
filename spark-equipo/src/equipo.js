@@ -71,10 +71,9 @@ export function termometro(T, quien = 'El equipo', otro = null) {
 export function logrosCorreo(todos) {
   const L = logrosDe(todos, [...GENTE, CASA]), hoy = todos.hoy, quien = (p) => (p === CASA ? 'La casa' : p);
   if (!L.nuevas.length && !L.regresos.length) return '';
-  const est = '✦'.repeat(Math.min(L.mes, 12));
-  const filas = [...L.nuevas.map((x) => linea(`<span style="color:${C.vino}">✦</span> ${esc(x.cliente)}`, `${esc(quien(x.quien))} abrió la cuenta · primer pedido ${peso(x.total / 1.4674)} · ${diaCorto(x.fecha)}`, tag('Cuenta nueva', 'g'))),
+  const filas = [...L.nuevas.map((x) => linea(`✨ ${esc(x.cliente)}`, `${esc(quien(x.quien))} abrió la cuenta · primer pedido ${peso(x.total / 1.4674)} · ${diaCorto(x.fecha)}`, tag('Cuenta nueva', 'g'))),
     ...L.regresos.map((x) => linea(esc(x.cliente), `${esc(quien(x.quien))} la recuperó tras ${plural(x.tras, 'día', 'días')} sin pedir · ${peso(x.total / 1.4674)} · ${diaCorto(x.fecha)}`, tag('Regresó', 'n')))];
-  return seccion('✦ Logros del equipo', 'últimos 30 días') + tarjeta(`<div style="font-size:15px;line-height:22px"><b style="font-size:24px;color:${C.vino}">${L.mes}</b> ${plural(L.mes, 'cuenta nueva', 'cuentas nuevas').replace(/^\d+ /, '')} en ${L.nombreMes} <span style="color:${C.vino};letter-spacing:1px">${est}</span>`
+  return seccion('Logros del equipo', 'últimos 30 días') + tarjeta(`<div style="font-size:15px;line-height:22px"><b style="font-size:24px;color:${C.vino}">${L.mes}</b> ${plural(L.mes, 'cuenta nueva', 'cuentas nuevas').replace(/^\d+ /, '')} en ${L.nombreMes}`
     + `<div style="font-size:13.5px;color:${C.mute}">En ${L.nombreAntes}: ${L.antes}.</div></div>` + filas.slice(0, 6).map((f, i, F) => (i === F.length - 1 ? f.replace(/border-bottom:1px solid [^;]+;/g, '') : f)).join(''), 'v');
 }
 
