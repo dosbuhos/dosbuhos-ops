@@ -260,7 +260,6 @@ async function cardPage(env, url, person, ua = '') {
   const pendHtml = pend.results.length ? `<section><h2>Tus compras</h2><ul class="benefits">${pend.results.map(x => `<li>${x.amount > 0 ? C.money(x.amount) : 'Ticket escaneado'} · ${e(C.CHANNELS[x.channel] || x.channel)}<span>${e(fmtShort(x.day))} · ${x.status === 'pending' ? 'en revisión' : x.status === 'approved' ? 'sumada a tu cuenta' : 'no la pudimos sumar; pregunta al equipo'}</span></li>`).join('')}</ul></section>` : '';
   const body = `${flash ? `<div id="flash">${flash.replace('</div>', '<button type="button" class="x" aria-label="Cerrar" onclick="this.closest(\'#flash\').remove()">×</button></div>')}</div>` : ''}
 ${memberCard(person, st, link, blocked)}
-${blocked ? '' : '<button type="button" class="btn" id="install" hidden>Guardar en mi teléfono</button>'}
 ${blocked ? '' : walletButtons(env, person.card_code, ua)}
 ${blocked ? '<div class="note bad">Esta tarjeta no está activa. Si crees que es un error, escríbenos.</div>'
   : pendingOnly ? '<div class="note warn"><b>Tu solicitud está en revisión.</b> Te avisamos por WhatsApp en cuanto quede lista; tus beneficios aparecen aquí.</div>' : ''}
@@ -287,27 +286,36 @@ ${st.level ? `<details id="ticket"${ok === 'ticket' ? ' open' : ''}><summary>Sum
     <p class="err" id="buyerr" role="alert"></p>
     <button class="btn" type="submit">Enviar compra</button></form></div></details></div></details>` : ''}`}
 ${blocked ? '' : await datosHtml(env, person, st, ok)}
-<details id="a2hs"${ok === 'nuevo' ? ' open' : ''}><summary>Agregar a pantalla de inicio</summary><div>
-  <p style="margin:6px 0 0"><b>iPhone</b> (Safari)</p><ol class="how"><li>Toca el botón Compartir <span aria-hidden="true">⬆︎</span>.</li><li>Elige <b>Agregar a inicio</b>.</li></ol>
-  <p style="margin:10px 0 0"><b>Android</b> (Chrome)</p><ol class="how"><li>Toca el menú <span aria-hidden="true">⋮</span>.</li><li>Elige <b>Agregar a la pantalla principal</b>.</li></ol>
-  <p class="small">Este enlace es tu tarjeta: no lo compartas. Si lo pierdes, te lo mandamos de nuevo por WhatsApp.</p></div></details>
+<section id="a2hs"><button type="button" class="btn" data-install>Guardar en mi teléfono</button>
+  <div id="a2hs-how" hidden>
+    <div data-how="ios"><p style="margin:12px 0 0">En iPhone se guarda en dos toques:</p><ol class="how"><li>Toca el botón Compartir <span aria-hidden="true">⬆︎</span> de Safari.</li><li>Elige <b>Agregar a inicio</b>.</li></ol></div>
+    <div data-how="android"><p style="margin:12px 0 0">Si no apareció el aviso:</p><ol class="how"><li>Toca el menú <span aria-hidden="true">⋮</span> de Chrome.</li><li>Elige <b>Agregar a la pantalla principal</b> o <b>Instalar app</b>.</li></ol></div>
+    <div data-how="desktop"><p style="margin:12px 0 0">Abre este enlace en tu teléfono para guardarlo ahí.</p></div>
+  </div>
+  <p class="small" style="margin-top:10px;text-align:center">Este enlace es tu tarjeta: no lo compartas. Si lo pierdes, te lo mandamos de nuevo por WhatsApp.</p></section>
 ${foot}
 <script>
 ${STEPPER_JS}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/c/sw.js', { scope: '/c/' }).catch(() => {});
-// "Guardar en mi teléfono": Android/Chrome shows its own install prompt; iPhone can't, so the button opens the two steps.
+// "Guardar en mi teléfono": Android/Chrome shows its own install prompt; iPhone can't, so the button shows the two steps there.
 (() => {
-  const b = document.getElementById('install'); if (!b) return;
-  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  if (standalone) return;                                   // already opened from the home screen
+  const btns = [...document.querySelectorAll('[data-install]')]; if (!btns.length) return;
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) { btns.forEach(b => b.hidden = true); return; }
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
   let ask = null;
-  addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); ask = ev; b.hidden = false; });
-  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) b.hidden = false;
-  b.addEventListener('click', async () => {
-    if (ask) { ask.prompt(); const r = await ask.userChoice.catch(() => null); if (r && r.outcome === 'accepted') b.hidden = true; ask = null; return; }
-    const d = document.getElementById('a2hs'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-  });
-  addEventListener('appinstalled', () => { b.hidden = true; });
+  btns.forEach(b => b.hidden = false);
+  addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); ask = ev; });
+  const how = () => {
+    const box = document.getElementById('a2hs-how'); if (!box) return;
+    const which = ios ? 'ios' : android ? 'android' : 'desktop';
+    box.querySelectorAll('[data-how]').forEach(d => d.hidden = d.dataset.how !== which);
+    box.hidden = false; box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  btns.forEach(b => b.addEventListener('click', async () => {
+    if (ask) { ask.prompt(); const r = await ask.userChoice.catch(() => null); ask = null; if (r && r.outcome === 'accepted') return; }
+    how();
+  }));
+  addEventListener('appinstalled', () => { btns.forEach(b => b.hidden = true); });
 })();
 // One-time messages: drop ?ok from the link (so a saved card never shows them again), swipe or tap × to close, fade after 10 s.
 if (location.search.includes('ok=')) { const u = new URL(location.href); u.searchParams.delete('ok'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); }

@@ -105,8 +105,17 @@ reminders, failed-payment notices) and communications (email/WhatsApp campaigns)
 
 ## Later
 - Member receipt photo upload for points.
-- Wallet passes (Apple/Google): built Nov 4 2026 (`src/club-wallet.js`); waiting on the Apple Developer and Google Wallet issuer accounts. Still later: pushing updates to cards already saved.
-- Own domain for clients.
+- Wallet passes (Apple/Google): built Nov 4 2026 (`src/club-wallet.js`); waiting on the Apple Developer and Google Wallet issuer accounts. Eric, 17 Dec 2026: not now, the home-screen icon is enough.
+- Own domain for clients: done 17 Dec 2026, ulula.dosbuhos.com (CLUB_ORIGIN).
+- Card lock (Eric, 17 Dec 2026; for Amigos y familia and later programs, not needed for Equipo Dos Búhos): a 4-digit PIN
+  set at sign-up; the first phone that opens the card with it keeps it, any other phone sees only "Escribe tu PIN";
+  the PIN moves the card to a new phone and locks the old one; forgotten PIN through the lost-card page or a staff reset.
+  iPhone counts Safari and the home-screen app as two phones (PIN once in each).
+- Purchase history (Eric, 17 Dec 2026): staff see each member's visits, bottles and discounts in the back end, and
+  ideally the member sees them on the card. Comes from Parrot: the waiter types the member number in the check note and
+  applies the program discount; a nightly read matches them. First test a real check to see where the number lands in
+  the API (orders have `orderName`; discount usages carry `discountName` and the order).
+- Sumar mi ticket: only for purchase-based levels; off for Amigos y familia and Equipo (Eric, 17 Dec 2026).
 - A member self-service portal: Círculo shipments, payment history.
 - Parrot and OpenTable automation.
 - B2B levels moved by business brought, with referral attribution.
