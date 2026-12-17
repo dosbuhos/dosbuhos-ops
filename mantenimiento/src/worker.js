@@ -3,7 +3,7 @@
 //
 // Access (Eric, 25 Nov 2026): people enter with a username and a password. Only an administrator creates people
 // (Cuenta → Personas → Agregar persona: name, username, WhatsApp, and a temporary password typed or generated). The
-// temporary one is good for 30 days and only lets them choose their own password. A session lasts a year and renews every
+// temporary one does not run out and only lets them choose their own password. A session lasts a year and renews every
 // time the app is opened. The very first person into an empty database becomes its administrator.
 
 import { MAX_FAILS, LOCK_MIN, passProblem, hashPass, sameHex } from './auth.js';
@@ -192,7 +192,9 @@ async function startSession(env, userId) {
   const user = await env.DB.prepare(`SELECT ${USER_COLS} FROM users u WHERE u.id = ?`).bind(userId).first();
   return json({ user }, 200, { 'set-cookie': sessionCookie(token, 60 * 60 * 24 * SESSION_DAYS) });
 }
-const TEMP_DAYS = 30;   // a week was too short: most of the team had not signed in when theirs ran out (Dec 2026)
+// A temporary password does not run out (Eric, 17 Dec 2026: a week was too short and nobody could get in; this is not
+// a high-security app). It still works only once: with it they choose their own password.
+const TEMP_FOREVER = Date.UTC(2100, 0, 1);
 // A one-time code: six digits, easy to read out or type from a WhatsApp message.
 function newCode() { const a = new Uint32Array(1); crypto.getRandomValues(a); return String(100000 + (a[0] % 900000)); }
 // A username: lowercase letters, numbers, dot, dash or underscore; accents dropped. '' when it will not do.
@@ -203,7 +205,7 @@ function userName(v) {
 async function setCode(env, id, given) {
   const code = given || newCode(), salt = randomHex(16);
   await env.DB.prepare('UPDATE users SET temp_hash = ?, temp_salt = ?, temp_until = ?, failed_count = 0, locked_until = NULL WHERE id = ?')
-    .bind(await hashPass(code, salt), salt, Date.now() + TEMP_DAYS * 864e5, id).run();
+    .bind(await hashPass(code, salt), salt, TEMP_FOREVER, id).run();
   return code;
 }
 
@@ -1123,7 +1125,7 @@ async function usersApi(request, env, user, seg, method) {
     const r = await env.DB.prepare("INSERT INTO users (name, username, pin_hash, pin_salt, role, phone, phone_key, provider_id) VALUES (?, ?, '', '', ?, ?, ?, ?)")
       .bind(name, uname, b.role === 'admin' ? 'admin' : 'staff', phone, key, await cardFor(env, name, phone, key)).run();
     const nid = r.meta.last_row_id;
-    return json({ id: nid, username: uname, code: await setCode(env, nid, temp), days: TEMP_DAYS });
+    return json({ id: nid, username: uname, code: await setCode(env, nid, temp) });
   }
   if (id && seg[2] === 'code' && method === 'POST') {   // a new one-time code: the password they had stops working
     const u = await env.DB.prepare('SELECT id, username FROM users WHERE id = ?').bind(id).first();
@@ -1134,7 +1136,7 @@ async function usersApi(request, env, user, seg, method) {
     if (temp && temp.length < 6) fail(400, 'La contraseña temporal lleva al menos 6 caracteres');
     await env.DB.prepare("UPDATE users SET pin_hash = '', pin_salt = '' WHERE id = ?").bind(id).run();
     await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run();
-    return json({ username: u.username, code: await setCode(env, id, temp), days: TEMP_DAYS });
+    return json({ username: u.username, code: await setCode(env, id, temp) });
   }
   if (id && method === 'PATCH') {
     const b = await body(request);

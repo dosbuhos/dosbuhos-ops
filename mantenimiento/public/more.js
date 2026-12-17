@@ -848,15 +848,15 @@ async function viewContactoForm(id) {
 // ---------- Cuenta ----------
 const appLink = () => APP_URL + '/';
 // The message an administrator sends someone with their username and temporary password.
-const codeText = (name, user, code, days) => `Hola ${first(name)}. Ya tienes acceso a Esmero, donde llevamos el mantenimiento de Dos Búhos: ${APP_URL}\n\nTu usuario: *${user}*\nTu contraseña temporal: *${code}*\nAl entrar te pide que elijas la tuya. La temporal sirve ${days} días.`;
+const codeText = (name, user, code) => `Hola ${first(name)}. Ya tienes acceso a Esmero, donde llevamos el mantenimiento de Dos Búhos: ${APP_URL}\n\nTu usuario: *${user}*\nTu contraseña temporal: *${code}*\nAl entrar te pide que elijas la tuya.`;
 async function codeSheet(x, r) {
   const v = await sheet({
-    title: `Entrada de ${first(x.name)}`, sub: `La temporal sirve una vez, durante ${r.days} días. Con ella elige su contraseña.`,
+    title: `Entrada de ${first(x.name)}`, sub: 'La temporal sirve una vez: con ella elige su contraseña.',
     body: `<div class="pad"><p class="small center">Usuario</p><p class="bigcode user">${esc(r.username)}</p>
       <p class="small center">Contraseña temporal</p><p class="bigcode" aria-label="Contraseña temporal ${esc(r.code.split('').join(' '))}">${esc(r.code)}</p></div>`,
     acts: [{ label: 'Cerrar', cls: 'plain', value: null }, { label: 'Mandar por WhatsApp', value: 'wa' }],
   });
-  if (v === 'wa') window.open(waHref(x.phone, codeText(x.name, r.username, r.code, r.days)), '_blank');
+  if (v === 'wa') window.open(waHref(x.phone, codeText(x.name, r.username, r.code)), '_blank');
 }
 function viewCuenta() {
   UI.view = 'cuenta';
