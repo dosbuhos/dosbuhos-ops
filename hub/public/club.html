@@ -376,6 +376,15 @@ h1.page { font: 600 30px/1.05 var(--f-display); margin: 0 0 6px; }
 .pdet h1 { font: 600 32px/1.05 var(--f-display); margin: 0; overflow-wrap: anywhere; }
 .toast { bottom: calc(18px + var(--safe-b)) !important; }
 #app > * { max-width: none !important; }
+/* Phones: the band keeps Hoy · Socios · Más (the admin pages live in Más), four numbers, and the main action full width. */
+@media (max-width: 719px) {
+  .ctabs a.wide { display: none; }
+  .ctabs a[data-alt] { color: #fff; font-weight: 700; border-bottom-color: #f1ecdf; }
+  .kpi:nth-child(n+5) { display: none; }
+  .kpis { gap: 6px 18px; }
+  .pacts .btn.primary { flex: 1 1 100%; }
+  .pacts .btn { flex: 1 1 0; }
+}
 .acts .spill, .between .spill { align-self: center; flex: 0 0 auto; }
 </style>
 </head>
@@ -456,7 +465,8 @@ const pendCount = () => S.hoy ? S.hoy.receipts.length + S.hoy.resend.length + S.
 function renderNav(active) {
   S.active = active;
   const on = TAB_OF[active] || active, pend = pendCount();
-  $('#ctabs').innerHTML = TABS.filter(t => !t[2] || isAdmin()).map(([k, t]) => `<a href="#${k}"${k === on ? ' aria-current="page"' : ''}>${t}${k === 'hoy' && pend ? `<span class="dot" aria-label="${pend} por resolver">${pend}</span>` : ''}</a>`).join('');
+  const wide = TABS.some(t => t[0] === on && t[2]);
+  $('#ctabs').innerHTML = TABS.filter(t => !t[2] || isAdmin()).map(([k, t, adm]) => `<a href="#${k}"${k === on ? ' aria-current="page"' : ''}${adm ? ' class="wide"' : ''}${k === 'mas' && wide ? ' data-alt="1"' : ''}>${t}${k === 'hoy' && pend ? `<span class="dot" aria-label="${pend} por resolver">${pend}</span>` : ''}</a>`).join('');
   $('#scanTop').hidden = !('BarcodeDetector' in window && navigator.mediaDevices?.getUserMedia);
 }
 // The band's key numbers for the open page: [value, label, tone ('red' | 'amber' | '')].
