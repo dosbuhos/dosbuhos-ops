@@ -59,7 +59,7 @@ export function inicio_pide_tel(d) {
   const hoy = p_sec('Contactar hoy', p_count(H['cuenta']), H['filas'].length ? H['filas'].map(([t, s, tag, k, a], i) => ir(p_row(t, s, undefined, i < H['filas'].length - 1, tag ? `<span style="margin-top: 4px;">${chip(tag, k)}</span>` : ''), a)).join('') : _vacio(H['vacio']) + (py.t(H['enlace']) ? ir(p_link(H['enlace']), H['ir']) : ''));
   const mias = M['filas'].length ? p_sec('Tus pendientes', M['enlace'] ? ir(p_link(M['enlace']), M['ir']) : '', M['filas'].map((t, i) => _fila(t, i < M['filas'].length - 1)).join('')) : '';
   const anio = p_sec(d['anio_titulo'], '', A.map(([l, v, s, pct, pace, tono, a], i) => ir(p_yr(l, v, s, pct, pace, tono, i < A.length - 1), a)).join(''), 22);
-  const body = p_top(d['buzon']) + band_ + ((d['logros'] ?? null) || '') + pide_tel(d['pide']) + ((d['seg'] ?? null) || '') + _urgente_tel(d['urgente'], d['calma']) + hoy + mias + anio + _salud_tel(d['salud']) + p_foot('Inicio', undefined, 'Registrar');
+  const body = p_top(d['buzon']) + band_ + pide_tel(d['pide']) + ((d['logros'] ?? null) || '') + ((d['seg'] ?? null) || '') + _urgente_tel(d['urgente'], d['calma']) + hoy + mias + anio + _salud_tel(d['salud']) + p_foot('Inicio', undefined, 'Registrar');
   return [d['titulo'], body];
 }
 

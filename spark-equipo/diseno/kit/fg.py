@@ -64,7 +64,7 @@ def inicio_pide_tel(d):
     mias = p_sec('Tus pendientes', ir(p_link(M['enlace']), M['ir']) if M['enlace'] else '',
                  ''.join(_fila(t, i < len(M['filas']) - 1) for i, t in enumerate(M['filas']))) if M['filas'] else ''
     anio = p_sec(d['anio_titulo'], '', ''.join(ir(p_yr(l, v, s, pct, pace, tono, i < len(A) - 1), a) for i, (l, v, s, pct, pace, tono, a) in enumerate(A)), 22)
-    body = (p_top(d['buzon']) + band_ + (d.get('logros') or '') + pide_tel(d['pide']) + (d.get('seg') or '') + _urgente_tel(d['urgente'], d['calma']) + hoy + mias + anio + _salud_tel(d['salud'])
+    body = (p_top(d['buzon']) + band_ + pide_tel(d['pide']) + (d.get('logros') or '') + (d.get('seg') or '') + _urgente_tel(d['urgente'], d['calma']) + hoy + mias + anio + _salud_tel(d['salud'])
             + p_foot('Inicio', fab='Registrar'))
     return d['titulo'], body
 

@@ -21,11 +21,13 @@ export const inicio = { nombre: 'Inicio',
     if (tel && est.ordenPide) return orden_hoja(ordenHoja(D, est, yo.admin && !yo.persona ? '' : yo.persona))[1];
     // the follow-ups Spark drew from the CRM, folded under what Dirección asks: a person's own, or the team's for Dirección
     const segDe = (quien, t) => { const S = segBloque(D, est, quien, t); return S ? seg_bloque(S) : ''; };
-    // the wins of the last 30 days come first (Eric, 17 Dec: celebrate, not only what is behind)
+    // the wins of the last 30 days (Eric, 17 Dec: celebrate, not only what is behind), right after what is asked
     const logDe = (quien, t) => { const G = logros(D, quien, t); return G ? logros_bloque(G) : ''; };
     if (!tel) {
       const d = inicioComp(D, { persona, vista: est.vista }), Q = yo.admin ? cumple(D) : null;
-      const pagina = inicio_comp({ ...d, arriba: logDe(yo.admin ? persona : '', false) + pedidos_comp(pedidosComp(D, est, yo.admin ? persona : '')) + segDe(yo.admin ? persona : yo.persona, false), lado: Q && !persona ? cumple_card(Q) : '' });
+      const pagina = inicio_comp({ ...d, arriba: pedidos_comp(pedidosComp(D, est, yo.admin ? persona : '')) + segDe(yo.admin ? persona : yo.persona, false),
+        // Eric, 17 Dec: the asks first; the wins take the side column where "Ayer" was, and "Ayer" goes
+        lado: logDe(yo.admin ? persona : '', false) + (Q && !persona ? cumple_card(Q) : ''), sin_ayer: true });
       const i = pagina.lastIndexOf('\n</div>\n</x-dc>');      // inside the page the shell takes out of the kit's document
       // an ask (or a follow-up) opens over Inicio: the same card as in Tareas, drawn by the Tareas view, without leaving the page
       if (est.sub) {
@@ -40,7 +42,7 @@ export const inicio = { nombre: 'Inicio',
     if (!yo.admin) return inicio_pide_tel({ ...inicioTel(D), logros: logDe('', true), pide: pideTel(D, est), seg: segDe(yo.persona, true), mias: mias(D) })[1];
     if (persona) return inicio_pide_tel({ ...inicioTel(D, persona), logros: logDe(persona, true), pide: pideTel({ ...D, yo: { ...yo, persona } }, est), seg: segDe(persona, true), mias: { enlace: '', ir: '', filas: [] } })[1];
     // Dirección: what it asked; a manager who also sells (Carlos) sees above it what is asked of him
-    return inicio_dir_tel({ ...inicioDirTel(D, est), arriba: logDe('', true) + (yo.persona ? pide_tel(pideTel(D, est)) : '') + pediste_tel(pedisteTel(D)) + segDe('', true) })[1];
+    return inicio_dir_tel({ ...inicioDirTel(D, est), arriba: (yo.persona ? pide_tel(pideTel(D, est)) : '') + pediste_tel(pedisteTel(D)) + logDe('', true) + segDe('', true) })[1];
   },
   escribe(e, est) { if (est.sub && tareas.escribe) tareas.escribe(e, est.sub); },
   async toca(e, est, tel, va, abre) {

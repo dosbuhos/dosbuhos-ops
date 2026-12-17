@@ -458,7 +458,7 @@ def inicio_comp(d=INICIO_COMP):
     promo = card(h2('Promociones', ir(lnk('Abrir'), d['promos_ir'])) + '\n' + ('\n'.join(
         f'<p style="font-size: 14.5px;{" margin-top: -8px;" if i == 0 else ""}"><b>{n}</b> {t}</p>' for i, (n, t) in enumerate(P)) if P else txt('Ninguna promoción vigente.')))
     gap = '<div style="height: 16px;"></div>'
-    return pg(d['titulo'], 'Inicio', b, (filt(people(d['persona'], True, d['personas'])) if d['personas'] else '') + split((d['arriba'] + '<div style="height: 28px;"></div>' if d.get('arriba') else '') + urg + team, (d['lado'] + gap if d.get('lado') else '') + feed + gap + salud + gap + promo), d['buzon'], d['quien'])
+    return pg(d['titulo'], 'Inicio', b, (filt(people(d['persona'], True, d['personas'])) if d['personas'] else '') + split((d['arriba'] + '<div style="height: 28px;"></div>' if d.get('arriba') else '') + urg + team, (d['lado'] + gap if d.get('lado') else '') + ('' if d.get('sin_ayer') else feed + gap) + salud + gap + promo), d['buzon'], d['quien'])
 
 
 # ---------------- Buzón, phone ----------------
@@ -952,7 +952,7 @@ def ensayo():
         inicio_dir_tel({**INICIO_DIR_TEL, 'vista': v, 'semana': [_p('a', 'b', 0, 0, 0, 0, '', 0, 0, 'Al día', 'g', 'Sin meta', '#/x')], 'anio': [['a', 'b', [['k', 'v', '', None, None, None]], '#/x']]})
         inicio_comp({**INICIO_COMP, 'vista': v, 'urgente': [], 'calma': 'Nada', 'personas': [], 'semana': [], 'anio': [], 'salud': {'cuenta': '', 'vacio': 'Nada', 'filas': []},
                      'ayer': {'titulo': 'Ayer', 'resumen': '', 'enlace': '', 'ir': '', 'vacio': 'Nada', 'filas': []}, 'promos': [], 'promos_ir': '#/x', 'lunes': '#/x'})
-        inicio_comp({**INICIO_COMP, 'vista': v, 'persona': 'a', 'personas': ['Equipo', 'a'], 'urgente': [['a', 'b', 'c', 'r', 'd', '#/x']],
+        inicio_comp({**INICIO_COMP, 'vista': v, 'sin_ayer': True, 'persona': 'a', 'personas': ['Equipo', 'a'], 'urgente': [['a', 'b', 'c', 'r', 'd', '#/x']],
                      'banda': [['a', '1', 'de 2', 'b', None, None, 'g', '#/x']], 'semana': [_ps('a', 'b', ['1', 'c', None, None], None, None, None, '0', 'nota', '#/x')],
                      'anio': [_pa('a', 'b', None, None, None, None, ['1', 'c', None], 'nota', '#/x')],
                      'ayer': {'titulo': 'Ayer', 'resumen': '1', 'enlace': 'Ver', 'ir': '#/x', 'vacio': '', 'filas': [['a', 'b', 'c', 'd', 'e']]},
