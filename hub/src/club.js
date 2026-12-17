@@ -6,6 +6,7 @@ import * as C from './club-core.js';
 import { qrSvg } from './qr.js';
 import { syncWineclub } from './club-wineclub.js';
 import { appleReady, googleReady } from './club-wallet.js';
+import { giftsApi } from './club-gifts.js';
 import { clubAudit, catalog, personState, programsFor, badge, newCardCode, findPerson, addMembership, publicOrigin, cardUrl, inviteUrl, windowStart, fieldValues, saveFieldValues, readFields } from './club-data.js';
 
 const J = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -44,6 +45,9 @@ export async function clubRoute(request, env, url, user, role) {
       channels: C.CHANNELS, pro_types: C.PRO_TYPES, pay_methods: C.PAY_METHODS, field_kinds: C.FIELD_KINDS,
       wallet: { apple: appleReady(env), google: googleReady(env) } });
   }
+
+  // ---------- Regalos ----------
+  if (p.startsWith('/club/api/gifts')) { const r = await giftsApi(request, env, p, m, me, admin); if (r) return r; }
 
   // ---------- Hoy ----------
   if (p === '/club/api/hoy' && m === 'GET') return J(await hoy(env, url, user, admin, origin, day));

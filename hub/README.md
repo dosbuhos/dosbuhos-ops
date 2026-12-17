@@ -135,6 +135,14 @@ Who gets which benefits, their card, and what staff apply. Scope: [CLUB-SCOPE.md
 - Deploy: apply `migrations/0004_club.sql` (`npm run db:remote`) before pushing. It also removes the "Club de lealtad"
   placeholder app. Optional var `PUBLIC_ORIGIN` sets the host used in card and invite links (defaults to the request's).
 
+### Regalos (club)
+One-time gifts on the member card (`src/club-gifts.js`, migration 0023). Admin: Club → Portal del socio → Regalos
+(create from a suggestion or custom, pick programs, switch on/off). Kinds: `cumple` (birthday month, once a year) and
+`unico` (once, optional end date). The member taps Canjear in front of staff (warning first); the card shows a code
+`R-XXXX` for two hours, which front desk types into the Parrot check note with the "Regalo club" discount.
+Routes: `POST /c/<code>/regalo/<id>`; `GET/POST /club/api/gifts`, `PATCH /club/api/gifts/<id>`,
+`GET /club/api/gifts/code?q=`, `POST /club/api/gifts/redemption/<id>/undo` (admin).
+
 ## Biblioteca
 
 Document library at `/biblioteca/` (registry slug `biblioteca`, section Administración, mode `internal`). Code:

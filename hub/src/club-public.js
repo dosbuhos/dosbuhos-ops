@@ -9,6 +9,7 @@
 import * as C from './club-core.js';
 import { qrSvg } from './qr.js';
 import { walletRoute, walletButtons } from './club-wallet.js';
+import { giftsFor, redeemGift } from './club-gifts.js';
 import { catalog, personState, findPerson, newCardCode, addMembership, clubAudit, publicOrigin, cardUrl, fieldValues, saveFieldValues, readFields } from './club-data.js';
 
 const H = (html, status = 200, extra = {}) => new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer', ...extra } });
@@ -79,6 +80,15 @@ input:focus, select:focus, button:focus-visible, a:focus-visible, summary:focus-
 .btn[hidden] { display: none; }
 .btn.ghost { background: transparent; color: var(--wine); border: 1px solid var(--wine); }
 .btn.sm { min-height: 44px; font-size: 18px; margin-top: 10px; }
+.gift { padding: 14px 16px 16px; margin: 0 0 12px; border-radius: 14px; background: var(--paper); border: 1px solid var(--gold); }
+.gift b { display: block; font: 600 21px var(--display); color: var(--wine); }
+.gift p { margin: 4px 0 0; font-size: 16.5px; color: var(--muted); }
+.gcode { margin: 16px 0 0; padding: 18px 16px; border-radius: 16px; background: var(--paper); border: 2px solid var(--ok); text-align: center; }
+.gcode .k { font: 700 46px/1.1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; color: var(--ink); margin: 6px 0; }
+.gcode small { display: block; font-size: 15.5px; color: var(--muted); }
+dialog.gd { width: min(420px, calc(100% - 32px)); border: 0; border-radius: 18px; padding: 22px 20px 18px; background: var(--paper); color: var(--ink); }
+dialog.gd::backdrop { background: rgba(30, 8, 14, .55); }
+dialog.gd h3 { margin: 0 0 6px; font: 600 24px var(--display); color: var(--wine); }
 .stepper { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; margin-top: 4px; border: 1px solid #c9b79c; border-radius: 10px; background: #fff; overflow: hidden; }
 .stepper button { min-height: 48px; border: 0; background: var(--gold-soft); color: var(--wine); font: 600 24px var(--display); cursor: pointer; }
 .stepper output { text-align: center; font-size: 20px; }
@@ -201,6 +211,12 @@ export async function clubPublic(request, env, url, staffRole) {
     return rest === '/compra' ? receipt(request, env, person) : ticketQR(request, env, person);
   }
   if (rest === '/datos' && m === 'POST') return guestData(request, env, person);
+  const gm = rest.match(/^\/regalo\/(\d+)$/);
+  if (gm && m === 'POST') {
+    const st = await personState(env, person, await catalog(env));
+    const r = await redeemGift(env, person, st, Number(gm[1]));
+    return see(`/c/${code}?ok=${r.error ? 'regalo_no' : 'regalo'}`);
+  }
   const wm = rest.match(/^\/wallet\/(apple|google)$/);
   if (wm && m === 'GET') return wallet(request, env, url, person, wm[1]);
   if (rest && rest !== '/') return see(`/c/${code}`);
@@ -228,6 +244,7 @@ async function cardPage(env, url, person, ua = '') {
     env.DB.prepare('SELECT id, day, time, party_size, reservation_name FROM club_announcements WHERE person_id = ? AND day >= ? AND cancelled_at IS NULL ORDER BY day, time LIMIT 3').bind(person.id, day).all(),
     env.DB.prepare("SELECT day, amount, channel, status FROM club_purchases WHERE person_id = ? AND (status = 'pending' OR (status <> 'pending' AND decided_at > ?)) ORDER BY created_at DESC LIMIT 5").bind(person.id, Date.now() - 14 * C.DAY_MS).all(),
   ]);
+  const gifts = await giftsFor(env, person, st, day);
   let ok = url.searchParams.get('ok');
   // The welcome only makes sense right after sign-up (people save the card with ?ok=nuevo still in the link).
   if (ok === 'nuevo' && Date.now() - (person.created_at || 0) > 6 * 3600 * 1000) ok = null;
@@ -237,6 +254,7 @@ async function cardPage(env, url, person, ua = '') {
     : ok === 'compra' ? `<div class="note ok"><b>Recibimos tu compra.</b> El equipo la revisa y la suma a tu cuenta.</div>`
     : ok === 'ticket' ? `<div class="note ok"><b>Recibimos tu ticket.</b> Lo confirmamos con el restaurante y se suma solo a tu tarjeta.</div>`
     : ok === 'datos' ? `<div class="note ok">Guardamos tus datos.</div>`
+    : ok === 'regalo_no' ? `<div class="note bad">Este regalo ya no está disponible. Si crees que es un error, pregunta al equipo.</div>`
     : ok === 'wallet_error' ? `<div class="note bad">No pudimos preparar la tarjeta para tu cartera. Intenta más tarde; esta tarjeta funciona igual.</div>`
     : ok === 'wallet_off' ? `<div class="note warn">Esta opción todavía no está disponible. Usa esta tarjeta o agrégala a tu pantalla de inicio.</div>` : '';
   const blocked = person.status !== 'active';
@@ -264,6 +282,7 @@ ${blocked ? '' : walletButtons(env, person.card_code, ua)}
 ${blocked ? '<div class="note bad">Esta tarjeta no está activa. Si crees que es un error, escríbenos.</div>'
   : pendingOnly ? '<div class="note warn"><b>Tu solicitud está en revisión.</b> Te avisamos por WhatsApp en cuanto quede lista; tus beneficios aparecen aquí.</div>' : ''}
 ${blocked ? '' : st.expired.map(x => `<div class="note warn"><b>Tu membresía ${e(x.program)} venció el ${e(fmtLong(x.expires_on))}.</b> Sus beneficios ya no aparecen aquí. ${x.pay_url ? `Renuévala en línea y el equipo la reactiva.<a class="btn sm" href="${e(x.pay_url)}" target="_blank" rel="noopener">Renovar ${x.fee_mxn ? '· ' + C.money(x.fee_mxn) : ''}</a>` : 'Escríbenos para renovarla.'}</div>`).join('')}
+${blocked ? '' : giftsHtml(person, gifts)}
 ${items ? `<section><h2>Tus beneficios</h2><ul class="benefits">${items}</ul>${unconfirmed ? '<p class="small"><sup>*</sup> Por confirmar: el equipo te confirma al aplicarlo.</p>' : ''}</section>` : ''}
 ${levelHtml}${annHtml}${pendHtml}
 ${blocked ? '' : `<details id="reservar"><summary>Reservar mesa</summary><div>
@@ -317,6 +336,12 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/c/sw.js', {
   }));
   addEventListener('appinstalled', () => { btns.forEach(b => b.hidden = true); });
 })();
+// Regalos: "Canjear" opens a warning first; only "Canjear ahora" redeems.
+document.querySelectorAll('[data-gift]').forEach(b => b.addEventListener('click', () => { const d = document.getElementById('gd' + b.dataset.gift); if (d && d.showModal) d.showModal(); else if (d && confirm(d.querySelector('p').textContent)) d.querySelector('form').submit(); }));
+document.querySelectorAll('dialog.gd [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+document.querySelectorAll('dialog.gd form').forEach(f => f.addEventListener('submit', () => f.querySelector('button[type=submit]').disabled = true));
+document.querySelectorAll('a[href="#datos"]').forEach(a => a.addEventListener('click', () => { const d = document.getElementById('datos'); if (d) d.open = true; }));
+const gc = document.getElementById('gcode'); if (gc && location.search.includes('ok=regalo')) gc.scrollIntoView({ block: 'center' });
 // One-time messages: drop ?ok from the link (so a saved card never shows them again), swipe or tap × to close, fade after 10 s.
 if (location.search.includes('ok=')) { const u = new URL(location.href); u.searchParams.delete('ok'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); }
 const fl = document.getElementById('flash');
@@ -411,6 +436,23 @@ async function shrink(file) {
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const metalOf = name => /diamante/i.test(name) ? 'm-diamante' : /plata/i.test(name) ? 'm-plata' : /bronce/i.test(name) ? 'm-bronce' : 'm-oro';
 // The card itself. The QR is the same link the staff scan; the person's contact details never appear on it.
+// Regalos on the card: the code just redeemed (shown for two hours so front desk can type it), then what's left to redeem.
+const hhmm = ms => new Date(ms).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' });
+function giftsHtml(person, g) {
+  const codes = g.recent.map(r => `<div class="gcode" id="gcode"><small>Regalo canjeado · muéstralo al equipo</small><b style="font:600 22px var(--display);color:var(--wine);display:block;margin-top:4px">${e(r.name)}</b>
+    <div class="k">${e(r.code)}</div><small>${e(person.name)} · Nº ${e(person.member_no || String(person.id).padStart(3, '0'))} · ${e(hhmm(r.redeemed_at))}</small>
+    ${r.staff_note ? `<p class="small" style="margin:10px 0 0;text-align:left"><b>Para el equipo:</b> ${e(r.staff_note)}</p>` : ''}</div>`).join('');
+  const list = g.available.map(x => `<div class="gift"><b>${e(x.name)}</b>${x.detail ? `<p>${e(x.detail)}</p>` : ''}${x.valid_until ? `<p>Válido hasta el ${e(fmtShort(x.valid_until))}.</p>` : x.kind === 'cumple' ? '<p>Válido durante tu mes de cumpleaños.</p>' : ''}
+    <button type="button" class="btn sm" data-gift="${x.id}">Canjear</button>
+    <dialog class="gd" id="gd${x.id}" aria-labelledby="gdt${x.id}"><h3 id="gdt${x.id}">¿Canjear ${e(x.name)}?</h3>
+      <p>Canjéalo frente al equipo. Al canjearlo, desaparece de tu tarjeta y solo se puede usar una vez.</p>
+      <form method="post" action="/c/${e(person.card_code)}/regalo/${x.id}"><button class="btn" type="submit">Canjear ahora</button>
+      <button class="btn ghost sm" type="button" data-close>Todavía no</button></form></dialog></div>`).join('');
+  const ask = g.needBirthday ? '<p class="small" style="margin:0">Tienes un regalo de cumpleaños: agrega tu fecha en <a href="#datos">Mis datos</a> para recibirlo en tu mes.</p>' : '';
+  if (!codes && !list && !ask) return '';
+  return `${codes}${list || ask ? `<section id="regalos"><h2>Tus regalos</h2>${list}${ask}</section>` : ''}`;
+}
+
 export function memberCard(person, st, link, blocked) {
   const main = st.programs[0] || st.level || null;
   const club = main ? main.name : st.pending.length ? st.pending[0].program : 'Socio';
@@ -451,7 +493,7 @@ async function datosHtml(env, person, st, ok) {
   const have = '<span class="small" style="display:block">Ya lo tenemos. Escribe solo si quieres cambiarlo.</span>';
   const days = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
   const months = MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
-  return `<details${ok === 'datos' ? ' open' : ''}><summary>Mis datos</summary><div>
+  return `<details id="datos"${ok === 'datos' ? ' open' : ''}><summary>Mis datos</summary><div>
   <form method="post" action="/c/${e(person.card_code)}/datos">
     <p class="small" style="margin:6px 0 0">Para cambiar tu nombre o tu WhatsApp, escríbenos.</p>
     <label>Correo${person.email ? have : ' (opcional)'}<input name="email" type="email" autocomplete="email" maxlength="120"></label>

@@ -22,7 +22,7 @@ function d1(files) {
   });
   return { db, prepare: q => stmt(q), batch: async list => { const out = []; for (const s of list) out.push(await s.run()); return out; } };
 }
-const HUB = ['0001_init.sql', '0004_club.sql', '0005_club_members.sql', '0007_club_invite_only.sql', '0021_club_member_numbers.sql', '0022_club_program_launched.sql'].map(f => new URL('../migrations/' + f, import.meta.url));
+const HUB = ['0001_init.sql', '0004_club.sql', '0005_club_members.sql', '0007_club_invite_only.sql', '0021_club_member_numbers.sql', '0022_club_program_launched.sql', '0023_club_gifts.sql'].map(f => new URL('../migrations/' + f, import.meta.url));
 const WC_DIR = new URL('../../wineclub/migrations/', import.meta.url);
 const WC = readdirSync(WC_DIR).filter(f => f.endsWith('.sql')).sort().map(f => new URL(f, WC_DIR));
 
@@ -583,4 +583,62 @@ test('Sumar mi ticket: only cards that earn a purchase level; invitation-only ca
   const card = await call(null, 'GET', '/c/' + fam.code);
   assert.doesNotMatch(card.text, /id="ticket"/); assert.match(card.text, /Tarjeta en vivo/); assert.match(card.text, /mc-feather/);
   assert.equal((await call(null, 'POST', '/c/' + fam.code + '/ticket', { qr: 'https://factura.example/123456' })).status, 403);
+});
+
+test('Regalos: off until an admin turns them on; only the chosen programs; one redemption with a code; undo brings it back', async () => {
+  const { DB, call } = await setup();
+  const eq = addPerson(DB, 'Ana Equipo', { phone: '524150002222', programs: ['empleados'] });
+  const fam = addPerson(DB, 'Beto Amigo', { phone: '524150003333', programs: ['amigos'] });
+  const tour = DB.db.prepare("SELECT id FROM club_gifts WHERE name = 'Tour y cata para 2'").get().id;
+  // Seeded switched off: nothing on the card.
+  assert.doesNotMatch((await call(null, 'GET', '/c/' + eq.code)).text, /Tus regalos/);
+  assert.equal((await call(null, 'POST', `/c/${eq.code}/regalo/${tour}`, form({}))).location, `/c/${eq.code}?ok=regalo_no`);
+  // Staff can't switch it on; the admin can.
+  assert.equal((await call('staff', 'PATCH', '/club/api/gifts/' + tour, { active: true })).status, 403);
+  assert.equal((await call('admin', 'PATCH', '/club/api/gifts/' + tour, { active: true })).status, 200);
+  const card = await call(null, 'GET', '/c/' + eq.code);
+  assert.match(card.text, /Tus regalos/); assert.match(card.text, /Tour y cata para 2/); assert.match(card.text, /Al canjearlo, desaparece de tu tarjeta/);
+  assert.doesNotMatch((await call(null, 'GET', '/c/' + fam.code)).text, /Tus regalos/);
+  // Redeem: a code shows on the card, the gift leaves the list, a second try is refused.
+  assert.equal((await call(null, 'POST', `/c/${eq.code}/regalo/${tour}`, form({}))).location, `/c/${eq.code}?ok=regalo`);
+  const after = await call(null, 'GET', '/c/' + eq.code + '?ok=regalo');
+  const code = after.text.match(/class="k">(R-[A-Z0-9]{4})</)[1];
+  assert.match(after.text, /Regalo canjeado/); assert.doesNotMatch(after.text, /data-gift=/);
+  assert.equal((await call(null, 'POST', `/c/${eq.code}/regalo/${tour}`, form({}))).location, `/c/${eq.code}?ok=regalo_no`);
+  assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM club_gift_redemptions').get().n, 1);
+  // Front desk looks the code up (any staff); the admin sees it in the list and can undo it.
+  const look = await call('staff', 'GET', '/club/api/gifts/code?q=' + code.slice(2).toLowerCase());
+  assert.equal(look.json.redemption.name, 'Ana Equipo');
+  const list = await call('admin', 'GET', '/club/api/gifts');
+  assert.equal(list.json.gifts.find(g => g.id === tour).redeemed, 1);
+  assert.equal((await call('staff', 'POST', `/club/api/gifts/redemption/${list.json.redemptions[0].id}/undo`)).status, 403);
+  assert.equal((await call('admin', 'POST', `/club/api/gifts/redemption/${list.json.redemptions[0].id}/undo`)).status, 200);
+  assert.match((await call(null, 'GET', '/c/' + eq.code)).text, new RegExp(`data-gift="${tour}"`));
+});
+
+test('Regalos: birthday gift only in the birthday month; no birthday asks for it; custom gifts with an end date', async () => {
+  const { DB, call } = await setup();
+  const month = C.today().slice(5, 7), other = String((Number(month) % 12) + 1).padStart(2, '0');
+  const now = addPerson(DB, 'Cumple Hoy', { programs: ['empleados'] });
+  const later = addPerson(DB, 'Cumple Luego', { programs: ['empleados'] });
+  const none = addPerson(DB, 'Sin Fecha', { programs: ['empleados'] });
+  DB.db.prepare('UPDATE club_people SET birthday = ? WHERE id = ?').run(month + '-15', now.id);
+  DB.db.prepare('UPDATE club_people SET birthday = ? WHERE id = ?').run(other + '-15', later.id);
+  const bday = DB.db.prepare("SELECT id FROM club_gifts WHERE kind = 'cumple'").get().id;
+  await call('admin', 'PATCH', '/club/api/gifts/' + bday, { active: true });
+  assert.match((await call(null, 'GET', '/c/' + now.code)).text, /Botella de cumpleaños/);
+  assert.doesNotMatch((await call(null, 'GET', '/c/' + later.code)).text, /Tus regalos/);
+  assert.match((await call(null, 'GET', '/c/' + none.code)).text, /agrega tu fecha/);
+  await call(null, 'POST', `/c/${now.code}/regalo/${bday}`, form({}));
+  assert.equal(DB.db.prepare('SELECT period FROM club_gift_redemptions').get().period, C.today().slice(0, 4));
+  // A custom gift: needs recipients before it can be switched on; an end date in the past hides it.
+  const bad = await call('admin', 'POST', '/club/api/gifts', { name: '' });
+  assert.equal(bad.status, 400);
+  const mk = await call('admin', 'POST', '/club/api/gifts', { name: 'Vendimia en familia', kind: 'unico', program_ids: [] });
+  assert.equal((await call('admin', 'PATCH', '/club/api/gifts/' + mk.json.id, { active: true })).status, 400);
+  await call('admin', 'PATCH', '/club/api/gifts/' + mk.json.id, { program_ids: ['empleados', 'nope'], active: true });
+  assert.deepEqual((await call('admin', 'GET', '/club/api/gifts')).json.gifts.find(g => g.id === mk.json.id).program_ids, ['empleados']);
+  assert.match((await call(null, 'GET', '/c/' + later.code)).text, /Vendimia en familia/);
+  await call('admin', 'PATCH', '/club/api/gifts/' + mk.json.id, { valid_until: C.addDays(C.today(), -1) });
+  assert.doesNotMatch((await call(null, 'GET', '/c/' + later.code)).text, /Vendimia en familia/);
 });

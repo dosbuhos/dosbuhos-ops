@@ -104,6 +104,7 @@ questions per program (form builder), and "Mis datos" on the card. Not included 
 reminders, failed-payment notices) and communications (email/WhatsApp campaigns).
 
 ## Later
+- Regalos: built Dec 2026 (birthday bottle, tour y cata para 2). Next: anniversary gift once each team member's start date is recorded; top buyer per quarter once Parrot data reaches the club.
 - Member receipt photo upload for points.
 - Wallet passes (Apple/Google): built Nov 4 2026 (`src/club-wallet.js`); waiting on the Apple Developer and Google Wallet issuer accounts. Eric, 17 Dec 2026: not now, the home-screen icon is enough.
 - Own domain for clients: done 17 Dec 2026, ulula.dosbuhos.com (CLUB_ORIGIN).
