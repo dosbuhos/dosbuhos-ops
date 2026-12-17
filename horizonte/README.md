@@ -128,3 +128,7 @@ The first pull after linking a calendar covers 30 days back to 18 months ahead (
 
 ## Hour grid span (v83)
 Hour grids (desktop Hours, phone day) run 5 AM to 11 PM and stretch earlier or later to fit anything on the days shown; a block that runs past midnight is cut at the bottom of the grid.
+
+## v84: banded sun logo, readable finished tasks
+- New mark: a half sun with bands cut out (amber on ink). `icon.svg` and the header use the one-band cut; the PNG app icons use three bands. Wordmark is lowercase "horizonte" in Geist 600; the Fraunces wordmark font is gone.
+- Finished tasks no longer fade out: the card keeps its border and time block, the title turns grey with a strike-through, and the check box goes grey. Finished meetings keep their colour at slightly reduced strength with a white title.

@@ -4,8 +4,7 @@
 @font-face { font-family: 'Geist'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/geist-600.woff2') format('woff2'); }
 @font-face { font-family: 'Geist'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/geist-700.woff2') format('woff2'); }
 /* wordmark only: Fraunces 600, subset to the letters of 'Horizonte' (1.6 KB) */
-@font-face { font-family: 'Fraunces WM'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/fraunces-wordmark.woff2') format('woff2'); }
-.wm { font-family: 'Fraunces WM', Georgia, serif; font-weight: 600; letter-spacing: -0.012em; }
+.wm { font-weight: 600; letter-spacing: -0.04em; }
 :root {
   --ink: #14161C; --ink-2: #646B78; --ink-3: #8B92A0; --line: #E6E8ED; --line-2: #DADDE3; --line-3: #C8CCD4;
   --bg: #FFFFFF; --panel: #F5F6F8; --seg: #EEF0F3; --past: #FAFAFB; --drop: #F1F5FE; --hover: #F3F4F6;
@@ -76,8 +75,9 @@ svg { flex: none; }
 .card::before { content: ''; position: absolute; left: -1px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: transparent; }
 .card.target::before { background: var(--sun); }
 .card.someday { color: var(--ink-2); box-shadow: none; background: transparent; border-style: dashed; }
-.card.done { opacity: 0.55; box-shadow: none; }
-.card.done .t { text-decoration: line-through; }
+.card.done { box-shadow: none; background: var(--past); }
+.card.done .t { color: var(--ink-2); text-decoration: line-through; text-decoration-color: var(--ink-3); }
+.card.done input:checked + .box { background: var(--ink-2); border-color: var(--ink-2); }
 .card.sched { opacity: 0.7; }
 .card.dragging { opacity: 0.35; }
 .card .ck, .subrow .ck { display: flex; flex: none; padding: 0; margin: 0; position: relative; width: 18px; height: 18px; margin-top: 1px; cursor: pointer; }
@@ -101,8 +101,8 @@ svg { flex: none; }
 .card.meeting .lk { display: flex; flex: none; }
 .card.meeting .t { font-weight: 600; }
 .card.meeting .meta { color: inherit; font-weight: 700; }
-.card.meeting.done { opacity: 0.55; }
-.card.meeting.done .t { text-decoration: line-through; }
+.card.meeting.done { opacity: 0.78; }
+.card.meeting.done .t { color: inherit; text-decoration: line-through; text-decoration-color: rgba(255,255,255,.7); }
 .m .card.meeting { min-height: 44px; }
 .m .card.meeting .meta { font-size: 13px; }
 .sheet .kindseg button { min-height: 36px; }
@@ -659,7 +659,7 @@ body.resizing { cursor: col-resize; user-select: none; } body.resizing .tl, body
 .m .mm .card.meeting + .card.meeting { margin-top: 2px; }
 .m .mm .arow + .arow .card.meeting { margin: 2px 0; }
 .m .mm .arow .card.meeting { margin: 2px 0; }
-.m .mm .card.done { opacity: 0.5; }
+
 .m .qadd { min-height: 40px; gap: 20px; }
 .m .mm .rowlink { margin-top: 0; }
 
@@ -744,7 +744,7 @@ body.resizing { cursor: col-resize; user-select: none; } body.resizing .tl, body
 .sheet .subadd { border: 0; border-bottom: 1px dashed var(--line-2); background: none; padding: 8px 0 8px 30px; font: inherit; font-size: 15px; color: var(--ink); outline: none; }
 .sheet .subadd:focus { border-bottom-color: var(--ink-3); }
 .card .subc { flex: none; font-size: 11px; font-weight: 600; color: var(--ink-2); background: var(--seg); border-radius: 5px; padding: 1px 5px; align-self: center; }
-.card.done .subc { opacity: .6; }
+.card.done .subc { color: var(--ink-3); }
 .grid .card .subl { display: none; }
 .grid .card.tall .subl { display: block; position: absolute; left: 34px; right: 8px; top: 26px; bottom: 4px; overflow: hidden; pointer-events: none; }
 .grid .card.tall .subl i { display: block; font-style: normal; font-size: 11px; line-height: 16px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
