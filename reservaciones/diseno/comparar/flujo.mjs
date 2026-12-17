@@ -98,11 +98,15 @@ const apiConv = async (u, { metodo, cuerpo }) => { if (!envC) envC = envConv(rel
     const t = 'Hola: sí, además del menú degustación tenemos carta. Reserva aquí: https://www.opentable.com.mx/r/bodega-dos-buhos\n\nSaludos,\nEquipo Dos Búhos'; await guardarBorrador(envC, String(cuerpo.id), t, reloj); return { ok: true, borrador: t }; }
   return null; };
 // /api/programas and its changes: the Worker's own functions over a database of the test's own (the three seeded programs)
+// Claude, as the flow needs it: three experiences through the tool Proponer asks for, and text for the rest
+const claudeFalso = async (u, o) => { const b = JSON.parse(o.body);
+  if (b.tools) return new Response(JSON.stringify({ content: [{ type: 'tool_use', name: 'proponer_experiencias', input: { ideas: ['Vendimia de invierno', 'Miércoles de mezquite', 'Huerta a la mesa'].map((titulo, i) => ({ titulo, gancho: 'Una tarde distinta en la finca.', experiencia: 'Qué pasa, en dos frases.', formato: 'Sábados a las 13:00, 16 lugares.', objetivos: ['temporada-baja'], dia_semana: [6, 3, 4][i], cupo: 16, sesiones: 4, llenado: 0.7, precio: 1200, presupuesto: 5000, producto: 'prueba', medir: 'Lugares vendidos.' })) } }] }));
+  return new Response(JSON.stringify({ content: [{ type: 'text', text: 'Texto de prueba.' }] })); };
 // what is on the books ahead: 12 people for the rest of December, 10 for January, nothing after (the agenda in the band)
 let envP = null; const apiProg = async (u, { metodo, cuerpo } = {}) => { if (!envP) { const G = growth();
     for (const [f, n, p] of [['2026-12-20', 3, 4], ['2027-01-09', 2, 5]]) for (let i = 0; i < n; i++) reserva(G.db, { fecha: f, personas: p, estado: 'confirmed' });
-    envP = { DB: propia().d1, GROWTH: G.d1 }; }
-  const r = await apiProgramas(envP, { metodo: metodo || 'GET', ruta: u.pathname.replace(/^\/api/, ''), url: u, cuerpo: cuerpo || {}, yo: YO[rol], hoy: diaDe(reloj), ahora: reloj });
+    envP = { DB: propia().d1, GROWTH: G.d1, ANTHROPIC_API_KEY: 'k' }; }
+  const r = await apiProgramas(envP, { metodo: metodo || 'GET', ruta: u.pathname.replace(/^\/api/, ''), url: u, cuerpo: cuerpo || {}, yo: YO[rol], hoy: diaDe(reloj), ahora: reloj, fetcher: claudeFalso });
   if (!r) return null; return r.status ? { __status: r.status } : { ...r.cuerpo, ...(u.pathname === '/api/programas' ? { yo: YO[rol] } : {}) }; };
 const api = (u, pedido = {}) => { if (/^\/api\/resenas?(\/|$)/.test(u.pathname)) return falla === 'red' ? null : apiResenas(u, pedido);
   if (/^\/api\/conversacion(es)?(\/|$)/.test(u.pathname)) return falla === 'red' ? null : apiConv(u, pedido);
@@ -765,10 +769,10 @@ for (const [ancho, como] of [[1440, 'duena'], [390, 'duena'], [1440, 'anfitrion'
     `PR1 (${ancho} ${como}) la página: los programas, las experiencias del mes y Programas marcado en las secciones: ${nav} | ${s.h1} | ancho ${s.ancho}`);
   ok(/^Archivo/.test(letra.nav) && /Bodoni/.test(letra.h1), `PR2 (${ancho} ${como}) con la letra del resto de la app: ${letra.nav.slice(0, 20)} | ${letra.h1.slice(0, 20)}`);
   // the agenda: four months, January late (its day to announce was 11 Dec), February's day ahead, each month a link
-  const ag = await v.p.evaluate(() => { const t = [...document.querySelectorAll('#app .banda, #app .m-banda')].map((e) => e.innerText).join(' ').replace(/\s+/g, ' ');
-    return { t: t.slice(t.indexOf('Lo que ya está reservado'), t.indexOf('Lo que ya está reservado') + 900), meses: [...document.querySelectorAll('#app a[data-mes]')].filter((a) => /reservad|todavía/.test(a.textContent)).map((a) => a.dataset.mes) }; });
-  ok(/Lo que ya está reservado/.test(ag.t) && /Va tarde: había que anunciar antes del 11 dic/.test(ag.t) && /Anunciar antes del 11 ene/.test(ag.t) && /Nadie ha reservado todavía/.test(ag.t) && ag.meses.join(',') === '2026-12,2027-01,2027-02,2027-03',
-    `PR11 (${ancho} ${como}) lo ya reservado de este mes y los tres que siguen, con el día para anunciar: ${ag.meses.join(',')} | ${ag.t.slice(0, 160)}`);
+  const ag = await v.p.evaluate(() => { const a = document.querySelector('#app [data-agenda]'), t = a ? a.innerText.replace(/\s+/g, ' ') : '';
+    return { t, meses: a ? [...a.querySelectorAll('a[data-mes]')].map((x) => x.dataset.mes) : [], ene: (a && a.querySelector('a[data-mes="2027-01"]') || {}).title || '' }; });
+  ok(/Lo que ya está reservado/.test(ag.t) && /En curso/.test(ag.t) && /Va tarde: había que anunciar antes del 11 dic/.test(ag.ene) && ag.meses.length === 12 && ag.meses[0] === '2026-12' && ag.meses[11] === '2027-11',
+    `PR11 (${ancho} ${como}) lo ya reservado mes por mes, un año, con el día para anunciar: ${ag.meses.length} meses | ${ag.ene} | ${ag.t.slice(0, 120)}`);
   const abre = async (sel) => { await v.p.evaluate((x) => document.querySelector(`#app [data-llave^="${x}"]`).click(), sel); await new Promise((r) => setTimeout(r, 900));
     return v.p.evaluate(() => { const f = document.querySelector('#ficha-p [data-ficha]') || document.querySelector('#app aside [data-ficha]'); return f ? f.innerText.replace(/\s+/g, ' ') : ''; }); };
   const boton = (t) => v.p.evaluate((x) => { const b = [...document.querySelectorAll('#ficha-p [data-accion], #app aside [data-accion]')].find((e) => e.textContent.trim() === x); if (!b) return false; b.click(); return true; }, t);
@@ -796,6 +800,23 @@ for (const [ancho, como] of [[1440, 'duena'], [390, 'duena'], [1440, 'anfitrion'
     const t1 = await v.p.evaluate(() => document.querySelector('#app [data-llave^="s/"] .c-n, #app a[data-llave^="s/"] > span:nth-child(2)').textContent.trim());
     await abre('s/'); await boton('Descartar'); await boton('Toca otra vez para descartarla'); await new Promise((r) => setTimeout(r, 1200)); s = await v.lee();
     ok(!s.texto.includes(t1), `PR7 (${ancho}) Descartar, con un segundo toque, la quita del mes: ${t1}`);
+    // Proponer con Claude: a window; nothing is kept until it is marked, and the marked one lands in Ideas (Eric, 17 Dec 2026)
+    const nIdeas = () => v.p.evaluate(() => { const a = [...document.querySelectorAll('#app [data-pestana="ideas"]')].pop(); return a ? a.textContent.replace(/\D/g, '') : ''; });
+    const ideasAntes = await nIdeas();
+    await v.p.evaluate(() => document.querySelector('#app [data-proponer]').click()); await v.p.waitForSelector('#propuestas [role="dialog"]', { timeout: 4000 }).catch(() => {});
+    await v.p.evaluate(() => document.querySelector('#propuestas [data-pp-pedir]').click());
+    await v.p.waitForFunction(() => document.querySelectorAll('#propuestas [data-pp-idea]').length === 3, null, { timeout: 8000 }).catch(() => {});
+    const sinGuardar = (await nIdeas()) === ideasAntes;
+    // the two widths share one database and one clock: each keeps a different one
+    const cual = ancho < 700 ? 2 : 1, elegida = ['Vendimia de invierno', 'Miércoles de mezquite', 'Huerta a la mesa'][cual];
+    await v.p.evaluate((i) => document.querySelector(`#propuestas [data-pp-idea="${i}"]`).click(), cual); await new Promise((r) => setTimeout(r, 300));
+    const pie = await v.p.evaluate(() => (document.querySelector('#propuestas [data-pp-guardar]') || {}).textContent?.trim() || '');
+    await v.p.evaluate(() => document.querySelector('#propuestas [data-pp-guardar]').click());
+    await v.p.waitForFunction(() => !document.getElementById('propuestas') && /\/ideas\//.test(location.hash), null, { timeout: 8000 }).catch(() => {}); await new Promise((r) => setTimeout(r, 900));
+    const tras = await v.lee(), hash = await v.p.evaluate(() => location.hash);
+    ok(sinGuardar && pie === 'Guardar 1 como idea' && tras.texto.includes(elegida) && /\/ideas\//.test(hash), `PR12 (${ancho}) Proponer con Claude abre una ventana; nada se guarda hasta marcarla, y la marcada queda en Ideas: ${pie} | ${hash}`);
+    if (ancho < 700) { await v.p.evaluate(() => { const c = document.querySelector('#ficha-p [data-accion="cerrar"]'); if (c) c.click(); }); await new Promise((r) => setTimeout(r, 500)); }
+    await v.p.evaluate(() => { location.hash = '#/programas'; }); await v.espera('#/programas'); await new Promise((r) => setTimeout(r, 600));
     // the next month: its own experiences
     await v.p.evaluate(() => document.querySelector('#app [aria-label="Mes siguiente"]').click()); await v.espera('#/programas/2027-01'); s = await v.lee();
     ok(/Programas de enero/.test(s.h1) && /Poda de invierno/.test(s.texto), `PR8 (${ancho}) la flecha lleva a enero, con sus experiencias: ${s.h1}`);

@@ -6,6 +6,7 @@
 // it); the house's sales totals stay on Ventas.
 import { cuentasDeFechas } from './cuentas.js';
 import { sumarDias } from './fechas.js';
+import { comensalesSql } from './comensales.js';
 
 const todos = (db, sql, ...b) => db.prepare(sql).bind(...b).all().then((r) => r.results || []);
 const n = (v) => Number(v) || 0;
@@ -151,8 +152,9 @@ const referencias = new WeakMap();
 export async function referencia(g, hoy) {
   const ya = referencias.get(g); if (ya && ya.dia === hoy) return ya.valor;
   const desde = [COMENSALES_DESDE, sumarDias(hoy, -REFERENCIA_DIAS)].sort()[1], hasta = sumarDias(hoy, -1);
-  const filas = await todos(g, `SELECT total_minor - taxes_minor AS neto, customers AS c FROM pos_orders
-    WHERE order_type = 'DINE_IN' AND status <> 'VOIDED' AND customers > 0 AND total_minor > 0 AND local_date BETWEEN ? AND ?`, desde, hasta);
+  // guests as src/comensales.js counts them: the later parts of a split bill have none and are left out
+  const filas = (await todos(g, `SELECT total_minor - taxes_minor AS neto, ${comensalesSql()} AS c FROM pos_orders
+    WHERE order_type = 'DINE_IN' AND status <> 'VOIDED' AND customers > 0 AND total_minor > 0 AND local_date BETWEEN ? AND ?`, desde, hasta)).filter((f) => n(f.c) > 0);
   let valor = null;
   if (filas.length >= 30) {
     const pp = filas.map((f) => n(f.neto) / n(f.c)).sort((a, b) => a - b);

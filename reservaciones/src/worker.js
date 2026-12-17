@@ -50,7 +50,8 @@
 //   POST /api/programa/estado               {id, estado: activo|pausado|terminado}: pause, resume or end one (not hosts)
 //   POST /api/programa/descartar            {id} or {sugerencia, mes}: take a program, an idea or a suggested experience off the page (not hosts)
 //   POST /api/programa/escribir             {id, que: brief|imagen}: Claude writes the marketing brief or the image prompt (not hosts)
-//   POST /api/programa/proponer             {mes, objetivo?}: Claude proposes three experiences for the month, saved as ideas (not hosts)
+//   POST /api/programa/proponer             {mes, objetivo?, pide?}: Claude proposes three experiences for the month; nothing is saved (not hosts)
+//   POST /api/programa/ideas                {mes, ideas: [...]}: keep the proposals the team picked, as ideas of the month (not hosts)
 //   GET|POST /meta/webhook                   Meta's check and its messages (no Hub login; the app secret's signature is the key)
 //   POST /importar/resenas?t=<token>         the import itself (no Hub login; the signed token is the key; CORS for google.com)
 import { hubUser } from './hub-auth.js';

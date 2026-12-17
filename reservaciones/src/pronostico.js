@@ -5,6 +5,7 @@
 // the bookings made after this same point before each of those days, averaged the same way.
 import { sumarDias, diaSemana } from './fechas.js';
 import { COMENSALES_DESDE } from './ventas.js';
+import { comensalesSql } from './comensales.js';
 
 const todos = (db, sql, ...b) => db.prepare(sql).bind(...b).all().then((r) => r.results || []);
 const SEMANAS = 6;
@@ -22,7 +23,7 @@ export async function llegadas(db, desde, hasta) {
   const d0 = desde < COMENSALES_DESDE ? COMENSALES_DESDE : desde, out = new Map();
   if (d0 > hasta) return out;
   const [mesas, tours] = await Promise.all([
-    todos(db, "SELECT local_date AS d, SUM(customers) AS n FROM pos_orders WHERE status = 'FINISHED' AND order_type = 'DINE_IN' AND local_date BETWEEN ? AND ? GROUP BY local_date", d0, hasta),
+    todos(db, `SELECT local_date AS d, SUM(${comensalesSql()}) AS n FROM pos_orders WHERE status = 'FINISHED' AND order_type = 'DINE_IN' AND local_date BETWEEN ? AND ? GROUP BY local_date`, d0, hasta),
     todos(db, `SELECT i.local_date AS d, SUM(i.quantity) AS n FROM pos_items i JOIN pos_orders o ON o.uuid = i.order_uuid
       WHERE o.status = 'FINISHED' AND i.status = 'ACTIVE' AND ${TOURS} AND i.local_date BETWEEN ? AND ? GROUP BY i.local_date`, d0, hasta),
   ]);

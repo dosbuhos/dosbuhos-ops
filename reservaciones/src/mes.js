@@ -10,6 +10,7 @@ import { sumarDias, diaSemana, lunesDe, rango, finDeMes, OFFSET_S } from './fech
 import { vinieron, pronostico, normales } from './pronostico.js';
 import { diasAbiertos, COMENSALES_DESDE } from './ventas.js';
 import { gruposSinTelefono, FEED_DESDE } from './manifiesto.js';
+import { comensalesSql } from './comensales.js';
 
 const todos = (db, sql, ...b) => db.prepare(sql).bind(...b).all().then((r) => r.results || []);
 const mesMas = (m, n) => { const [y, x] = m.split('-').map(Number); return new Date(Date.UTC(y, x - 1 + n, 1)).toISOString().slice(0, 7); };
@@ -24,7 +25,7 @@ export async function restaurantePorMes(db, desde, hasta) {
     todos(db, `SELECT substr(local_date, 1, 7) AS m, COUNT(*) AS dias, SUM(CASE WHEN guests > 0 THEN 1 ELSE 0 END) AS contados, SUM(CASE WHEN guests > 0 THEN guests ELSE 0 END) AS p
       FROM pos_daily_history WHERE local_date BETWEEN ? AND ? GROUP BY m`, desde, hasta),
     todos(db, `SELECT substr(local_date, 1, 7) AS m, COUNT(DISTINCT local_date) AS dias, COUNT(DISTINCT CASE WHEN local_date >= ? THEN local_date END) AS contados,
-      SUM(CASE WHEN local_date >= ? AND order_type = 'DINE_IN' THEN COALESCE(customers, 0) ELSE 0 END) AS p FROM pos_orders WHERE status = 'FINISHED' AND local_date BETWEEN ? AND ? GROUP BY m`, COMENSALES_DESDE, COMENSALES_DESDE, desde, hasta),
+      SUM(CASE WHEN local_date >= ? AND order_type = 'DINE_IN' THEN ${comensalesSql()} ELSE 0 END) AS p FROM pos_orders WHERE status = 'FINISHED' AND local_date BETWEEN ? AND ? GROUP BY m`, COMENSALES_DESDE, COMENSALES_DESDE, desde, hasta),
   ]);
   const out = new Map();
   for (const x of [...w, ...p]) { const o = out.get(x.m) || { personas: 0, dias: 0, contados: 0 }; o.personas += Number(x.p) || 0; o.dias += Number(x.dias) || 0; o.contados += Number(x.contados) || 0; out.set(x.m, o); }
@@ -37,7 +38,7 @@ export async function restaurantePorDia(db, desde, hasta) {
   if (desde > hasta) return out;
   const [w, p] = await Promise.all([
     todos(db, 'SELECT local_date AS d, guests AS n FROM pos_daily_history WHERE local_date BETWEEN ? AND ? AND guests > 0', desde, hasta),
-    todos(db, "SELECT local_date AS d, SUM(CASE WHEN order_type = 'DINE_IN' THEN COALESCE(customers, 0) ELSE 0 END) AS n FROM pos_orders WHERE status = 'FINISHED' AND local_date BETWEEN ? AND ? AND local_date >= ? GROUP BY local_date", desde, hasta, COMENSALES_DESDE),
+    todos(db, `SELECT local_date AS d, SUM(CASE WHEN order_type = 'DINE_IN' THEN ${comensalesSql()} ELSE 0 END) AS n FROM pos_orders WHERE status = 'FINISHED' AND local_date BETWEEN ? AND ? AND local_date >= ? GROUP BY local_date`, desde, hasta, COMENSALES_DESDE),
   ]);
   for (const x of [...w, ...p]) out.set(x.d, (out.get(x.d) || 0) + (Number(x.n) || 0));
   return out;
@@ -71,7 +72,7 @@ export async function mes(env, yo, m, hoy, ahora = Date.now()) {
     hayAnioAtras ? todos(g, `SELECT service_date AS d, SUM(COALESCE(party_size, 0)) AS p FROM ot_reservations WHERE service_date BETWEEN ? AND ? AND ${RESERVADO} AND created_at <= ? GROUP BY service_date`,
       sumarDias(lunesSig, -ANIO), sumarDias(finRitmo, -ANIO), ahora - ANIO * 86_400_000) : null,
     // people sitting down per hour (a check is opened when the table sits) and tour tickets per hour, on days with trusted counts
-    todos(g, `SELECT local_date AS d, CAST(strftime('%H', created_at / 1000 - ${OFFSET_S}, 'unixepoch') AS INTEGER) AS h, SUM(COALESCE(customers, 0)) AS p FROM pos_orders
+    todos(g, `SELECT local_date AS d, CAST(strftime('%H', created_at / 1000 - ${OFFSET_S}, 'unixepoch') AS INTEGER) AS h, SUM(${comensalesSql()}) AS p FROM pos_orders
       WHERE status = 'FINISHED' AND order_type = 'DINE_IN' AND local_date BETWEEN ? AND ? GROUP BY d, h`, h0, ayer),
     todos(g, `SELECT o.local_date AS d, CAST(strftime('%H', o.created_at / 1000 - ${OFFSET_S}, 'unixepoch') AS INTEGER) AS h, SUM(i.quantity) AS p FROM pos_items i JOIN pos_orders o ON o.uuid = i.order_uuid
       WHERE o.status = 'FINISHED' AND i.status = 'ACTIVE' AND ${TOURS} AND o.local_date BETWEEN ? AND ? GROUP BY d, h`, h0, ayer),

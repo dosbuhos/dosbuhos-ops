@@ -12,6 +12,7 @@ import { sumarDias, rango, lunesDe, primeroDelMes, finDeMes, diasEntre, diaSeman
 import { cuentasLigadas, porCanal, cobroRed, diferenciasPersonas, mejoresClientes } from './cuentas.js';
 import { clima, cieloDeServicio } from './clima.js';
 import { vinieron } from './pronostico.js';
+import { comensalesSql } from './comensales.js';
 
 export const COMENSALES_DESDE = '2026-11-04';
 export const CATEGORIA_EVENTOS = 'Eventos';
@@ -56,7 +57,7 @@ export async function ventasDiarias(db, desde, hasta, ahora = Date.now()) {
   const [parrot, eventos, historia, tramo] = await Promise.all([
     todos(db, `SELECT local_date AS d, COUNT(*) AS cuentas, SUM(total_minor - taxes_minor) AS neto, SUM(total_minor) AS con_iva, SUM(discounts_minor) AS descuentos,
         SUM(CASE WHEN total_minor = 0 THEN 1 ELSE 0 END) AS sin_cobro,
-        SUM(CASE WHEN order_type = 'DINE_IN' THEN customers END) AS comensales, SUM(CASE WHEN order_type = 'DINE_IN' THEN total_minor - taxes_minor ELSE 0 END) AS neto_mesa
+        SUM(CASE WHEN order_type = 'DINE_IN' THEN ${comensalesSql()} END) AS comensales, SUM(CASE WHEN order_type = 'DINE_IN' THEN total_minor - taxes_minor ELSE 0 END) AS neto_mesa
       FROM pos_orders WHERE status = 'FINISHED' AND local_date BETWEEN ? AND ? GROUP BY local_date`, desde, hasta),
     todos(db, `SELECT i.local_date AS d, SUM(COALESCE(i.subtotal_minor, CAST(ROUND(i.total_minor / 1.16) AS INTEGER))) AS neto FROM pos_items i JOIN pos_orders o ON o.uuid = i.order_uuid
       WHERE o.status = 'FINISHED' AND i.status = 'ACTIVE' AND i.category = ? AND i.local_date BETWEEN ? AND ? GROUP BY i.local_date`, CATEGORIA_EVENTOS, desde, hasta),

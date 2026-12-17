@@ -96,10 +96,11 @@ export async function contexto(env, hoy, mes) {
     finde: finde.length ? Math.round(finde.reduce((s, x) => s + x.p, 0) / finde.length) : null, agenda, anticipacion };
 }
 
-/** The agenda's months: this one and the next three, the page's month tabs. */
-const AGENDA = 4;
+/** The agenda's months: this one and the next eleven, the page's month tabs (Eric, 17 Dec 2026: the programming
+ *  calendar is planned a year ahead). */
+const AGENDA = 12;
 /**
- * What is already booked for this month and the next three (Eric, 17 Dec 2026: January and February look empty, and
+ * What is already booked for this month and the next eleven (Eric, 17 Dec 2026: January and February look empty, and
  * programs have to fill them well before the last two weeks, when people usually book), beside the same month a year
  * before, with the day a program has to be announced by to reach each one (AVISO days before the month starts).
  * `anticipacion`: the share of the last 90 days' bookings made within 14 and within 30 days of the visit.
@@ -260,16 +261,29 @@ const PIDE = {
   brief: () => `Escribe en español el brief de esta experiencia para el equipo de marketing de Dos Búhos. Secciones con títulos cortos: Qué es (2 o 3 frases), Para quién, Cuándo y cupo, Cómo difundirlo (canales concretos con fechas relativas: cuántos días antes, qué publicar en cada uno), Texto para Instagram (máximo 60 palabras, sin hashtags de relleno; 3 hashtags al final), Texto para el correo (asunto y 3 o 4 frases), Qué medir. Sin inventar precios ni datos que no estén abajo: donde falte un dato, escribe [definir].`,
   imagen: () => `Write one prompt in English for an AI image generator (Midjourney or similar) to create the main image for this experience. Photographic, natural light, the real setting of an organic vineyard and restaurant in the high desert of central Mexico (mesquite trees, stone and adobe, vines, mountains), editorial magazine look (Condé Nast Traveler, Food & Wine). Name the subject, composition, light, lens and mood. No text in the image, no logos, no recognizable people's faces in close-up. Then, on a new line starting with "Formatos:", list the crops to ask for (4:5 for Instagram feed, 9:16 for stories, 16:9 for email header). Reply with the prompt and that line only.`,
 };
-async function claude(env, prompt, { modelo, max = 1500, fetcher = fetch } = {}) {
+/**
+ * One message to Claude. With `herramienta` the answer is that tool's input (structured, no text to parse): { datos };
+ * otherwise { texto }. When the model asked for fails or answers nothing usable, the house model (AI_MODEL) is asked once
+ * more; why the first gave nothing goes to the log (17 Dec 2026: Proponer came back empty from the larger model).
+ */
+async function claude(env, prompt, { modelo, max = 1500, herramienta = null, fetcher = fetch } = {}) {
   const key = await secreto(env.ANTHROPIC_API_KEY); if (!key) return { error: 'Falta la clave de Claude.' };
-  const pedir = (model) => fetcher('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model, max_tokens: max, messages: [{ role: 'user', content: prompt }] }) });
+  const pedir = async (model) => {
+    const r = await fetcher('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model, max_tokens: max, messages: [{ role: 'user', content: prompt }], ...(herramienta ? { tools: [herramienta], tool_choice: { type: 'tool', name: herramienta.name } } : {}) }) })
+      .catch((e) => ({ ok: false, status: 0, error: String(e) }));
+    if (!r.ok) return { mal: `Claude ${r.status}`, status: r.status };
+    const j = await r.json().catch(() => ({})), bloques = j.content || [];
+    if (herramienta) { const uso = bloques.find((c) => c.type === 'tool_use' && c.name === herramienta.name); if (uso && uso.input) return { datos: uso.input }; }
+    else { const texto = bloques.filter((c) => c.type === 'text').map((c) => c.text).join('').trim(); if (texto) return { texto }; }
+    console.log('claude vacío', model, j.stop_reason, bloques.map((c) => c.type).join(',') || 'sin bloques');
+    return { mal: 'vacío', status: 200 };
+  };
   const otro = env.AI_MODEL || 'claude-sonnet-5-5';
   let r = await pedir(modelo || otro);
-  if (!r.ok && modelo && modelo !== otro && (r.status === 404 || r.status === 400)) r = await pedir(otro);   // that model is not open to this key
-  if (!r.ok) return { error: `Claude ${r.status}` };
-  const j = await r.json(), texto = (j.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
-  return texto ? { texto } : { error: 'Claude no escribió nada. Intenta de nuevo.' };
+  if (r.mal && modelo && modelo !== otro && r.status !== 401 && r.status !== 429) r = await pedir(otro);
+  if (r.mal) return { error: r.mal === 'vacío' ? 'Claude no escribió nada. Intenta de nuevo.' : `${r.mal}. Intenta de nuevo.` };
+  return r;
 }
 export async function escribir(env, id, que, ahora, fetcher = fetch) {
   if (!PIDE[que]) return { error: 'No sé qué escribir.' };
@@ -282,30 +296,69 @@ export async function escribir(env, id, que, ahora, fetcher = fetch) {
   return { ok: true, texto: r.texto };
 }
 
-/** Three new experiences for the month, written by Claude to the bar of the catalog, saved as ideas of that month. */
-export async function proponer(env, { mes, objetivo }, hoy, quien, ahora, fetcher = fetch) {
+/** The shape Claude answers Proponer in: three experiences, each with what the page needs to estimate and track it. */
+const PROPUESTA = { name: 'proponer_experiencias', description: 'Las tres experiencias propuestas para el mes.',
+  input_schema: { type: 'object', required: ['ideas'], properties: { ideas: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'object',
+    required: ['titulo', 'gancho', 'experiencia', 'formato', 'objetivos', 'cupo', 'sesiones', 'llenado', 'precio', 'presupuesto', 'producto', 'medir'],
+    properties: {
+      titulo: { type: 'string', description: 'Máximo 5 palabras.' }, gancho: { type: 'string', description: 'Una frase de máximo 20 palabras.' },
+      experiencia: { type: 'string', description: '2 o 3 frases: qué pasa.' }, formato: { type: 'string', description: 'Cuándo, cuánto dura y cuántos lugares, en una frase.' },
+      objetivos: { type: 'array', items: { type: 'string', enum: OBJETIVOS.map((o) => o.k) } },
+      dia_semana: { type: ['integer', 'null'], description: '0 domingo a 6 sábado, o null. Nunca 1 ni 2: lunes y martes está cerrado.' },
+      cupo: { type: 'integer', description: 'Lugares por sesión.' }, sesiones: { type: 'integer', description: 'Cuántas en el mes.' },
+      llenado: { type: 'number', description: 'De 0.4 a 0.9.' }, precio: { type: 'integer', description: 'Pesos por persona con IVA.' },
+      presupuesto: { type: 'integer', description: 'Pesos que cuesta montarla en el mes.' }, producto: { type: 'string', description: 'Dos o tres palabras para darla de alta en Parrot.' },
+      medir: { type: 'string', description: 'Una frase: el número que dice si funcionó.' } } } } } } };
+
+/**
+ * Three new experiences for the month, written by Claude to the bar of the catalog. Nothing is saved: the page shows
+ * them and the team keeps the ones it wants as ideas (guardarIdeas; Eric, 17 Dec 2026: no ideas added on their own).
+ * `pide`: what the team asks for, in its words. Claude is told what is already booked for that month against the same
+ * month a year before and the day it has to be announced by.
+ */
+export async function proponer(env, { mes, objetivo, pide }, hoy, ahora, fetcher = fetch) {
   const m = esMes(mes) ? mes : hoy.slice(0, 7);
   if (m < hoy.slice(0, 7)) return { error: 'Ese mes ya pasó.' };
   const [ctx, filas] = await Promise.all([contexto(env, hoy, m).catch(() => null), todos(env.DB, "SELECT titulo FROM programas WHERE estado <> 'descartado'")]);
   const nombreMes = `${MESES[Number(m.slice(5)) - 1]} de ${m.slice(0, 4)}`, ya = [...new Set([...filas.map((x) => x.titulo), ...delMes(m, hoy).map((x) => x.t)])];
   const temporada = ctx?.temporada ? `${nombreMes} es temporada ${ctx.temporada}: el restaurante suele recibir ${ctx.este} comensales ese mes, contra ${ctx.promedio} en un mes promedio.` : '';
   const flojos = ctx?.flojos?.length ? `Días flojos: ${ctx.flojos.map((d) => `${DIAS[d]} (${ctx.porDia.find((x) => x.dia === d).p} personas en promedio)`).join(', ')}, contra ${ctx.finde} el fin de semana.` : '';
-  const pide = `Propón tres experiencias nuevas para ${nombreMes} en Bodega Dos Búhos${objetivo && OBJETIVO[objetivo] ? `, pensadas sobre todo para este objetivo: ${OBJETIVO[objetivo]}` : ''}.
+  const a = (ctx?.agenda || []).find((x) => x.mes === m), ref = a ? a.anioAntes ?? a.promedio : null;
+  const agenda = !a ? '' : `${m === hoy.slice(0, 7) ? 'Lo que queda del mes' : 'Ese mes'} tiene ${a.reservadas} personas con reservación${ref ? `, contra ${ref} comensales del mismo mes del año pasado` : ''}; casi todos reservan con menos de dos semanas, así que lo que propongas tiene que traer gente con anticipación.${a.lanzar ? ` Para llegar a tiempo se anuncia antes del ${Number(a.lanzar.slice(8))} de ${MESES[Number(a.lanzar.slice(5, 7)) - 1]}${a.lanzar < hoy ? ' (ya pasó: que se pueda anunciar y montar de inmediato)' : ''}.` : ''}`;
+  const deseo = String(pide || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  const texto = `Propón tres experiencias nuevas para ${nombreMes} en Bodega Dos Búhos${objetivo && OBJETIVO[objetivo] ? `, pensadas sobre todo para este objetivo: ${OBJETIVO[objetivo]}` : ''}.
 Cada una es un concepto con un ritual, un lugar y una hora concretos de la finca, algo que el invitado se lleva, y una razón para venir justo ese mes. Al nivel de un estudio de diseño de experiencias de primera: nada genérico ("noche de vinos", "brunch", "noche de jazz"), nada de frases de relleno ni superlativos. Escrito para que el equipo la monte con lo que ya tiene. Que no repitan ninguna de estas: ${ya.join('; ')}.
-${temporada} ${flojos}
-Responde solo con un arreglo JSON de tres objetos, sin texto antes ni después, con estas claves: "titulo" (máximo 5 palabras), "gancho" (una frase de máximo 20 palabras), "experiencia" (2 o 3 frases: qué pasa), "formato" (cuándo, cuánto dura y cuántos lugares, en una frase), "objetivos" (de estas claves: ${OBJETIVOS.map((o) => o.k).join(', ')}), "dia_semana" (0 domingo a 6 sábado, o null; nunca 1 ni 2), "cupo" (lugares por sesión), "sesiones" (cuántas en el mes), "llenado" (de 0.4 a 0.9), "precio" (pesos por persona con IVA), "presupuesto" (pesos que cuesta montarla en el mes), "producto" (dos o tres palabras para darla de alta en Parrot), "medir" (una frase: el número que dice si funcionó).
+${temporada} ${flojos} ${agenda}${deseo ? `\nEl equipo pide, en sus palabras: «${deseo}». Tómalo en cuenta.` : ''}
+Responde con la herramienta proponer_experiencias.
 
 ${CASA}`;
-  const r = await claude(env, pide, { modelo: 'claude-opus-5-5', max: 3000, fetcher });
+  const r = await claude(env, texto, { modelo: 'claude-opus-5-5', max: 4000, herramienta: PROPUESTA, fetcher });
   if (r.error) return r;
-  let lista; try { lista = JSON.parse(r.texto.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { return { error: 'Claude no respondió en el formato esperado. Intenta de nuevo.' }; }
-  if (!Array.isArray(lista) || !lista.length) return { error: 'Claude no propuso nada. Intenta de nuevo.' };
+  const lista = Array.isArray(r.datos && r.datos.ideas) ? r.datos.ideas : [];
+  if (!lista.length) return { error: 'Claude no propuso nada. Intenta de nuevo.' };
+  return { ok: true, mes: m, ideas: lista.slice(0, 3).map((x) => ideaDe(x, m)) };
+}
+
+/** A proposal as the page shows it and as it is kept: the fields of a program plus its estimate. */
+function ideaDe(x, m) {
+  const dia = [0, 3, 4, 5, 6].includes(Number(x.dia_semana)) && x.dia_semana !== null && x.dia_semana !== '' ? Number(x.dia_semana) : null;
+  const e = estimar({ cupo: entero(x.cupo) || 0, ses: entero(x.sesiones) || 1, ll: Math.min(0.95, Math.max(0.1, Number(x.llenado) || 0.6)), pp: entero(x.precio) || 0 });
+  return { titulo: limpio(x.titulo, 120).trim(), gancho: limpio(x.gancho, 300).trim(), idea: limpio(x.experiencia ?? x.idea, 1200).trim(), formato: limpio(x.formato, 300).trim(),
+    objetivos: objetivosDe(x.objetivos), diaSemana: dia, cupo: entero(x.cupo), sesiones: entero(x.sesiones), llenado: Number(x.llenado) || null, precio: entero(x.precio),
+    presupuesto: entero(x.presupuesto), producto: limpio(x.producto, 80).trim(), medir: limpio(x.medir, 300).trim(), mes: m, estimado: e };
+}
+
+/** Keep the proposals the team picked as ideas of their month (estado idea), each once. */
+export async function guardarIdeas(env, { mes, ideas }, hoy, quien, ahora) {
+  const m = esMes(mes) ? mes : hoy.slice(0, 7);
+  if (m < hoy.slice(0, 7)) return { error: 'Ese mes ya pasó.' };
+  const lista = (Array.isArray(ideas) ? ideas : []).slice(0, 6).map((x) => ideaDe({ ...x, experiencia: x.idea ?? x.experiencia, dia_semana: x.diaSemana ?? x.dia_semana }, m)).filter((x) => x.titulo);
+  if (!lista.length) return { error: 'Elige al menos una idea.' };
   const ids = [];
-  for (const [i, x] of lista.slice(0, 3).entries()) {
-    const e = estimar({ cupo: entero(x.cupo) || 0, ses: entero(x.sesiones) || 1, ll: Math.min(0.95, Math.max(0.1, Number(x.llenado) || 0.6)), pp: entero(x.precio) || 0 });
-    const g = await guardarPrograma(env, { titulo: x.titulo, gancho: x.gancho, idea: x.experiencia, formato: x.formato, objetivos: x.objetivos, tipo: 'promocion', estado: 'idea',
-      desde: mayor(`${m}-01`, hoy), hasta: finDe(m), cuando: '', dia_semana: [0, 3, 4, 5, 6].includes(x.dia_semana) ? x.dia_semana : null, producto: x.producto, medir: x.medir,
-      precio: x.precio, presupuesto: x.presupuesto, meta_personas: e.personas, meta_pesos: e.pesos, estimado: e, origen: `claude:${m}:${ahora}:${i}`, responsable: '' }, quien, ahora);
+  for (const [i, x] of lista.entries()) {
+    const g = await guardarPrograma(env, { titulo: x.titulo, gancho: x.gancho, idea: x.idea, formato: x.formato, objetivos: x.objetivos, tipo: 'promocion', estado: 'idea',
+      desde: mayor(`${m}-01`, hoy), hasta: finDe(m), cuando: '', dia_semana: x.diaSemana, producto: x.producto, medir: x.medir, precio: x.precio, presupuesto: x.presupuesto,
+      meta_personas: x.estimado.personas, meta_pesos: x.estimado.pesos, estimado: x.estimado, origen: `claude:${m}:${ahora}:${i}:${x.titulo.slice(0, 60)}`, responsable: '' }, quien, ahora);
     if (g.ok) ids.push(g.id);
   }
   return ids.length ? { ok: true, ids } : { error: 'No se pudieron guardar las ideas.' };
@@ -330,7 +383,16 @@ export async function api(env, { metodo, ruta, url, cuerpo = {}, yo = {}, hoy, a
   if (ruta === '/programa/descartar') return res(await descartar(env, b, hoy, quien, ahora));
   try {
     if (ruta === '/programa/escribir') return res(await escribir(env, b.id, String(b.que || ''), ahora, fetcher), 502);
-    if (ruta === '/programa/proponer') return res(await proponer(env, b, hoy, quien, ahora, fetcher), 502);
+    if (ruta === '/programa/proponer') {
+      const r = await proponer(env, b, hoy, ahora, fetcher);
+      // pesos are the owners': the others see people, price and how it is measured
+      if (r.ok && !dinero) r.ideas = r.ideas.map(({ presupuesto, ...x }) => ({ ...x, estimado: { personas: x.estimado.personas, razon: x.estimado.razon } }));
+      return res(r, 502);
+    }
+    if (ruta === '/programa/ideas') {
+      const ideas = (Array.isArray(b.ideas) ? b.ideas : []).map((x) => (dinero ? x : { ...x, presupuesto: null }));
+      return res(await guardarIdeas(env, { mes: b.mes, ideas }, hoy, quien, ahora));
+    }
   } catch (e) { return { status: 502, cuerpo: { error: `No se pudo: ${String(e.message || e).slice(0, 80)}` } }; }
   return null;
 }

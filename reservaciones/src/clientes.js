@@ -5,6 +5,7 @@
 //   What they spend       Parrot checks per guest; tour and experience tickets from Stripe
 // Hospitality standard set (guest mix, booking window, party size, no-shows, spend per cover). Repeat guests need the
 // OpenTable–Parrot match and are left out until it works.
+import { comensalesSql } from './comensales.js';
 const DIA = 86_400_000;
 export const RANGOS_C = { '90': 90, '365': 365, 'todo': 0 };
 
@@ -38,7 +39,7 @@ export async function reporte(env, rango, ahora) {
        FROM stripe_payments WHERE status='succeeded' AND card_country <> '' AND local_date >= ? AND local_date <= ? GROUP BY c ORDER BY n DESC`, desde, hoy),
     q(`SELECT party_size, status, created_at, scheduled_at, service_date, origin, booking_source FROM ot_reservations
        WHERE service_date >= ? AND service_date <= ? AND status IN ('completed','no_show','cancelled')`, desde, hoy),
-    q(`SELECT COUNT(*) AS cuentas, SUM(customers) AS comensales, SUM(total_minor - taxes_minor) AS neto FROM pos_orders
+    q(`SELECT COUNT(*) AS cuentas, SUM(${comensalesSql()}) AS comensales, SUM(total_minor - taxes_minor) AS neto FROM pos_orders
        WHERE status='FINISHED' AND order_type='DINE_IN' AND customers > 0 AND local_date >= ? AND local_date <= ?`, desde, hoy),
     q(`SELECT source AS c, COUNT(*) AS n, SUM(amount_minor - refunded_minor) AS monto FROM stripe_payments
        WHERE status='succeeded' AND source IN ('rezdy','opentable') AND currency IN ('MXN','mxn') AND local_date >= ? AND local_date <= ? GROUP BY c`, desde, hoy),

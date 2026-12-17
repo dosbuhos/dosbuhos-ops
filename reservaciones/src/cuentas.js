@@ -4,6 +4,7 @@
 // log (checks with no visit), head counts that disagree, and the guests who spend the most.
 import { rango } from './fechas.js';
 import { nombrePropio } from './texto.js';
+import { comensalesSql } from './comensales.js';
 
 const MIN = 60_000;
 /** A check is opened from a little before the guests sit (the bar, an aperitif) until well into the meal. */
@@ -45,7 +46,7 @@ export function ligar(visitas, cuentas) {
 
 const VISITAS = `SELECT confirmation_id AS id, service_date AS fecha, table_name AS mesa, COALESCE(seated_at, scheduled_at) AS inicio, done_at AS fin, party_size AS personas,
     origin AS origen, booking_source AS fuente, status AS estado FROM ot_reservations WHERE status NOT IN ('cancelled', 'no_show') AND service_date`;
-const CUENTAS = `SELECT uuid AS id, local_date AS fecha, table_name AS mesa, created_at AS abierta, total_minor - taxes_minor AS neto, total_minor AS total, customers AS comensales
+const CUENTAS = `SELECT uuid AS id, local_date AS fecha, table_name AS mesa, created_at AS abierta, total_minor - taxes_minor AS neto, total_minor AS total, ${comensalesSql()} AS comensales
     FROM pos_orders WHERE order_type = 'DINE_IN' AND status <> 'VOIDED' AND local_date`;
 function ligadas(vis, ctas) {
   const visitas = vis.map((v) => ({ ...v, mesas: mesasDe(v.mesa), inicio: v.inicio == null ? null : n(v.inicio), fin: v.fin == null ? null : n(v.fin), personas: v.personas == null ? null : n(v.personas) }));

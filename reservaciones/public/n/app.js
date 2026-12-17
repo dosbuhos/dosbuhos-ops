@@ -826,6 +826,54 @@ function segundoToque(b, texto) {
   setTimeout(() => { if (b.isConnected) { b.dataset.seguro = ''; b.textContent = antes; b.style.borderColor = ''; b.style.color = ''; } }, 4000);
   return false;
 }
+// ---------- Proponer con Claude (Eric, 17 Dec 2026): a window to ask for three ideas and keep the ones you want ----------
+// Nothing is added on its own: the window asks (an aim, a line in the team's words), shows the three, and saves only the
+// ones marked, as ideas of the month (POST api/programa/ideas). The markup is ventanaPropuestas in programas.js.
+let ventanaP = null;
+function abrirPropuestas(boton) {
+  const raiz = document.createElement('div'); raiz.id = 'propuestas'; document.body.append(raiz);
+  ventanaP = { mes: estado.r.mes, objetivo: estado.objetivo || '', pide: '', cargando: false, error: '', ideas: null, elegidas: new Set(), guardando: false, raiz, volver: boton };
+  raiz.addEventListener('click', tocarPropuestas);
+  raiz.addEventListener('change', (e) => { const i = e.target.dataset.ppIdea; if (i === undefined || !ventanaP) return;
+    if (e.target.checked) ventanaP.elegidas.add(Number(i)); else ventanaP.elegidas.delete(Number(i)); pintarPropuestas(); });
+  raiz.addEventListener('input', (e) => { if (ventanaP && e.target.matches('[data-pp-pide]')) ventanaP.pide = e.target.value; });
+  document.addEventListener('keydown', escPropuestas); window.addEventListener('hashchange', cerrarPropuestas, { once: true });
+  document.documentElement.style.overflow = 'hidden';
+  pintarPropuestas(); const t = raiz.querySelector('#pp-t'); if (t) t.focus();
+}
+function pintarPropuestas() {
+  const v = ventanaP; if (!v) return;
+  const c = v.raiz.querySelector('[data-pp-cuerpo]'), y = c ? c.scrollTop : 0, foco = document.activeElement && v.raiz.contains(document.activeElement) ? document.activeElement : null;
+  const clave = foco && (foco.dataset.ppIdea !== undefined ? `[data-pp-idea="${foco.dataset.ppIdea}"]` : foco.dataset.ppObjetivo ? `[data-pp-objetivo="${foco.dataset.ppObjetivo}"]` : foco.matches('[data-pp-pide]') ? '[data-pp-pide]' : '');
+  v.raiz.innerHTML = estado.P.ventanaPropuestas(v, estado.r, { ...estado.o, tel: tel.matches });
+  const c2 = v.raiz.querySelector('[data-pp-cuerpo]'); if (c2) c2.scrollTop = y;
+  if (clave) { const f = v.raiz.querySelector(clave); if (f) f.focus(); }
+}
+function cerrarPropuestas() {
+  const v = ventanaP; if (!v) return; ventanaP = null;
+  v.raiz.remove(); document.removeEventListener('keydown', escPropuestas); document.documentElement.style.overflow = '';
+  if (v.volver && v.volver.isConnected) v.volver.focus();
+}
+function escPropuestas(e) { if (e.key === 'Escape') cerrarPropuestas(); }
+async function tocarPropuestas(e) {
+  const v = ventanaP; if (!v) return;
+  if (e.target.matches('[data-pp-velo]') || e.target.closest('[data-pp-cerrar]')) { cerrarPropuestas(); return; }
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.ppObjetivo) { v.objetivo = v.objetivo === b.dataset.ppObjetivo ? '' : b.dataset.ppObjetivo; pintarPropuestas(); return; }
+  if (b.hasAttribute('data-pp-pedir')) {
+    if (v.cargando) return; v.cargando = true; v.error = ''; pintarPropuestas();
+    try { const j = await enviarP('api/programa/proponer', { mes: v.mes, objetivo: v.objetivo, pide: v.pide }); if (ventanaP !== v) return; v.ideas = j.ideas || []; v.elegidas = new Set(); }
+    catch (err) { if (ventanaP !== v) return; v.error = String(err.message || err); }
+    v.cargando = false; pintarPropuestas(); return;
+  }
+  if (b.hasAttribute('data-pp-guardar')) {
+    if (!v.elegidas.size || v.guardando) return; v.guardando = true; v.error = ''; pintarPropuestas();
+    try { const j = await enviarP('api/programa/ideas', { mes: v.mes, ideas: [...v.elegidas].sort((a, c) => a - c).map((i) => v.ideas[i]) });
+      cerrarPropuestas(); avisoResena(j.ids.length === 1 ? '1 idea guardada en Ideas.' : `${j.ids.length} ideas guardadas en Ideas.`);
+      ir(rutaP({ mes: v.mes, pestana: 'ideas', sel: `p/${j.ids[0]}` })); }
+    catch (err) { if (ventanaP !== v) return; v.guardando = false; v.error = String(err.message || err); pintarPropuestas(); }
+  }
+}
 async function tocarProgramas(e) {
   const el = e.target.closest('[data-llave], a[href^="#"], button'); if (!el) return;
   if (el.closest('form') && el.getAttribute('type') !== 'button') return;
@@ -839,14 +887,7 @@ async function tocarProgramas(e) {
   if (el.dataset.objetivo !== undefined && el.localName === 'button') { estado.objetivo = estado.objetivo === el.dataset.objetivo ? '' : el.dataset.objetivo; ir(rutaP({ mes, pestana: o.pestana })); return; }
   if (el.dataset.llave) { if (tel.matches) guardado.set(ultima, scrollY); ir(rutaP({ mes, pestana: o.pestana, sel: el.dataset.llave })); return; }
   if (el.hasAttribute('data-nuevo')) { ir(rutaP({ mes, pestana: o.pestana, nuevo: true })); return; }
-  if (el.hasAttribute('data-proponer')) {
-    const antes = el.innerHTML; el.disabled = true; el.textContent = 'Claude está pensando…';
-    avisoResena(`Claude está pensando tres experiencias para ${r.mes === r.hoy.slice(0, 7) ? 'este mes' : 'ese mes'}. Tarda un minuto.`);
-    try { const j = await enviarP('api/programa/proponer', { mes, objetivo: estado.objetivo || '' }); estado.objetivo = '';
-      avisoResena('Tres ideas nuevas de Claude, en Ideas.'); ir(rutaP({ mes, pestana: 'ideas', sel: `p/${j.ids[0]}` })); }
-    catch (err) { if (el.isConnected) { el.disabled = false; el.innerHTML = antes; } avisoResena(String(err.message || err)); }
-    return;
-  }
+  if (el.hasAttribute('data-proponer')) { abrirPropuestas(el); return; }
   const acc = el.dataset.accion; if (!acc) return;
   if (acc === 'cerrar') { cerrarHojaP(); return; }
   const x = itemP();

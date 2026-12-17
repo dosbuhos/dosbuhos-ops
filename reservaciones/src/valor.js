@@ -3,6 +3,7 @@
 // anyone on the team can raise or lower it, and then the estimator leaves it alone. A value is an order of magnitude to
 // rank and total the pipeline, not a quote.
 import { secreto } from './chatbase.js';
+import { comensalesSql } from './comensales.js';
 
 const DIA = 86_400_000, LOTE = 20, POR_CORRIDA = 60;
 
@@ -34,7 +35,7 @@ const HERRAMIENTA = { name: 'valores', description: 'El valor estimado de cada c
 async function gastoComensal(env, ahora) {
   if (!env.GROWTH) return null;
   const desde = new Date(ahora - 90 * DIA - 6 * 3_600_000).toISOString().slice(0, 10);
-  const r = await env.GROWTH.prepare(`SELECT SUM(customers) AS c, SUM(total_minor) AS t FROM pos_orders WHERE status='FINISHED' AND order_type='DINE_IN' AND customers > 0 AND local_date >= ?`)
+  const r = await env.GROWTH.prepare(`SELECT SUM(${comensalesSql()}) AS c, SUM(total_minor) AS t FROM pos_orders WHERE status='FINISHED' AND order_type='DINE_IN' AND customers > 0 AND local_date >= ?`)
     .bind(desde).first().catch(() => null);
   return r?.c ? Math.round(r.t / r.c / 100 / 10) * 10 : null;
 }

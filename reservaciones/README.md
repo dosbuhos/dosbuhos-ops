@@ -203,6 +203,11 @@ minutes while it is open on the current week between 9:00 and 20:00 (any other t
 ## What the screen is honest about
 
 - Missing data reads "sin dato", never 0. A day with no checks that was being recorded is a real zero ("sin servicio").
+- Parrot's guest count is what the server types, and a split bill copies the table's count onto every part (16 Dec
+  2026: one group split into six checks of "7 guests" made the day read 75 people instead of about 40). Every count of
+  people in Pulso reads it through `src/comensales.js`: three or more dine-in checks opened within 10 minutes with the
+  same count (3 or more), each under $150 a head, are one table and count once. A single check with an odd count is left
+  as typed. Growth Terminal still reads Parrot's raw count.
 - Walk-ins are counted per day ("sin reservar"), never listed as reservations.
 - "Reservaciones de OpenTable, actualizadas hace…" is growth's last good read of Klaviyo (`connections.conn_klaviyo`),
   not the last time a row changed: a quiet hour still reads as fresh.
@@ -226,13 +231,20 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
 - States: activo (corriendo, por empezar), pausado, terminado, idea (the team's or Claude's), descartado (hidden; a
   discarded experience is remembered for its month).
 - **Lo que ya está reservado** (17 Dec 2026, Eric: January and February look empty; programs have to fill the months
-  ahead, not wait for the last two weeks when people book). The band ends with this month and the next three: the share
+  ahead, not wait for the last two weeks when people book; plan the calendar a year ahead). The page's month tabs run
+  twelve months. The band ends with the year in twelve columns (each month's size a year before, what is booked in it,
+  its share and its day to announce by) beside the month in view in detail: the share
   of the same month a year before already on the books (this month: who came plus who is booked; a month with no whole
   year-before count uses the average of that calendar month), the bar, the day a program has to be announced by to reach
   it (AVISO, 21 days before the month starts; red "Va tarde" once it is gone with the month under half, amber within a
   month), and what the active programs aim at in it. Above them, the share of the last 90 days' bookings made within two
   weeks of the visit (`contexto.agenda`, `contexto.anticipacion`). Each month opens its programs. Ideas for a month ahead
   say when to announce them ("Anunciar ya", "Anunciar el 11 ene"), and a program's card says "Anunciar a más tardar".
+- **Proponer con Claude opens a window** (17 Dec 2026, Eric: nothing should land on its own). The team picks an aim and
+  may write what it is after; `POST /api/programa/proponer` returns three experiences without saving them (Claude
+  answers through a tool, so there is no text to parse; Opus first, the house model when it fails or answers nothing,
+  with the reason in the log); the team marks the ones it wants and `POST /api/programa/ideas` keeps them as ideas of the
+  month. Claude is told what is booked for that month and its day to announce by.
 - The month's experiences come from `src/catalogo.js`: concepts written for the estate (a ritual, a place, an hour,
   something to take home), each with cupo, sessions, the share it usually fills, price and budget, so the page can
   estimate people and pesos. Dated ones are announced three weeks before. They are ranked for the month by its context

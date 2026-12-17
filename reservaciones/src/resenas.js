@@ -7,6 +7,7 @@
 // Reviews are public text. Nothing here looks a reviewer up anywhere else.
 import { secreto } from './chatbase.js';
 import { COMENSALES_DESDE } from './ventas.js';
+import { comensalesSql } from './comensales.js';
 
 const DIA = 86_400_000;
 export const TEMAS_R = ['comida', 'vino', 'servicio', 'visita', 'lugar', 'ambiente', 'precio', 'espera', 'organizacion', 'eventos', 'instalaciones'];
@@ -240,7 +241,7 @@ export async function reporte(env, rango, ahora) {
     const ini = `${meses[0]}-01`;
     const [h, p, p0] = await Promise.all([
       env.GROWTH.prepare("SELECT substr(local_date,1,7) AS m, SUM(guests) AS g, SUM(net_minor) AS v FROM pos_daily_history WHERE local_date >= ? GROUP BY m").bind(ini).all().catch(() => ({ results: [] })),
-      env.GROWTH.prepare("SELECT substr(local_date,1,7) AS m, SUM(CASE WHEN order_type='DINE_IN' THEN customers ELSE 0 END) AS g, SUM(total_minor - taxes_minor) AS v FROM pos_orders WHERE status='FINISHED' AND local_date >= ? GROUP BY m").bind(ini).all().catch(() => ({ results: [] })),
+      env.GROWTH.prepare(`SELECT substr(local_date,1,7) AS m, SUM(CASE WHEN order_type='DINE_IN' THEN ${comensalesSql()} ELSE 0 END) AS g, SUM(total_minor - taxes_minor) AS v FROM pos_orders WHERE status='FINISHED' AND local_date >= ? GROUP BY m`).bind(ini).all().catch(() => ({ results: [] })),
       env.GROWTH.prepare("SELECT MIN(local_date) AS d FROM pos_orders WHERE status='FINISHED'").first().catch(() => null),
     ]);
     const g = new Map(), v = new Map(), parrot0 = p0 && p0.d ? p0.d.slice(0, 7) : null;
