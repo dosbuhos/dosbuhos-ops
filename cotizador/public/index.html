@@ -260,7 +260,14 @@
   details.aux summary::after{content:"+";font-size:22px;color:var(--wine);line-height:1}
   details.aux[open] summary::after{content:"–"}
   details.aux summary span{display:flex;flex-direction:column}
-  .auxf{padding:0 0 10px 14px;border-left:2px solid var(--line);margin:0 0 6px}
+  .axr{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);min-height:52px}
+  .axr.on{border-bottom:0}
+  .axc{flex:1;display:flex;align-items:center;gap:12px;cursor:pointer;font-size:16px}
+  .axc input{width:22px;height:22px;accent-color:var(--wine);flex:none;margin:0}
+  .axr .axp{width:130px;flex:none;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);background:#fff;text-align:right}
+  .axd{padding:0 0 12px 34px;border-bottom:1px solid var(--line)}
+  .axd label{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .axd textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.4;padding:9px 10px;border:1px solid var(--line);background:#fff;resize:vertical}
   details.aux summary small{color:var(--muted);font-size:13px;margin-top:2px}
   .du{display:grid;grid-template-columns:1fr 64px;border:1px solid var(--line);background:#fff}
   .f .du input{border:0;font-size:19px;padding:10px 12px}
@@ -688,19 +695,35 @@ function aparte(F, ST) {
 
 // ===================== ESPACIO =====================
 // Auxiliary spaces: not rented, but part of the event (ceremony, cocktail, photos); listed on the quote at no charge.
-const AUX = [["olivos", "Huerto de Olivos"], ["patio", "Patio Central"], ["mezquite", "Área del Mezquite"], ["pirul", "Área del Pirul"],
-  ["vinedo", "Frente de viñedo"], ["huerto", "Huerto orgánico"], ["fuente", "Fuente de las Cuatro Estaciones"]];
-const auxSel = () => String($("sp_aux").value || "").split(",").filter(k => AUX.some(a => a[0] === k));
+const AUX = [["bodega", "Bodega de Arte"], ["garden", "Winegarden"], ["rest", "Restaurante"], ["olivos", "Huerto de Olivos"], ["patio", "Patio Central"],
+  ["mezquite", "Área del Mezquite"], ["pirul", "Área del Pirul"], ["vinedo", "Frente de viñedo"], ["huerto", "Huerto orgánico"], ["fuente", "Fuente de las Cuatro Estaciones"]];
+// Default text for the quote when a space is switched on; Melanie edits it per event.
+const AUXD = {
+  bodega: "La Bodega de Arte, nuestro salón principal bajo techo, para la cena o el cóctel.",
+  garden: "El Winegarden, nuestro jardín del vino al aire libre, para el cóctel, la cena o la fiesta.",
+  rest: "Nuestro restaurante, para recibir a sus invitados o para la sobremesa.",
+  olivos: "El Huerto de Olivos: un rincón sereno entre los olivos de la hacienda, ideal para la ceremonia o un cóctel.",
+  patio: "El Patio Central de la hacienda, para dar la bienvenida a sus invitados.",
+  mezquite: "Bajo el mezquite: un espacio al aire libre, con sombra natural, para el cóctel o la sobremesa.",
+  pirul: "Bajo el pirul: un rincón al aire libre, con sombra natural, para un momento más íntimo.",
+  vinedo: "Frente al viñedo, con las parras de fondo: el lugar para un brindis o una ceremonia al atardecer.",
+  huerto: "Nuestro huerto orgánico, de donde sale lo que llega a la mesa, para un recorrido o un cóctel entre los cultivos.",
+  fuente: "La Fuente de las Cuatro Estaciones, el corazón de los jardines, para la ceremonia o las fotos."
+};
+// Selected auxiliary spaces, never the main space of the event.
+const auxSel = () => String($("sp_aux").value || "").split(",").filter(k => k !== $("sp_space").value && AUX.some(a => a[0] === k));
 const auxNames = () => auxSel().map(k => AUX.find(a => a[0] === k)[1]);
-// Per-space note (goes on the quote) and optional price before IVA, set by hand: { olivos: { nota, precio }, ... }
+// Per-space description (goes on the quote) and optional price before IVA, set by hand: { olivos: { nota, precio }, ... }
 const auxDet = () => { try { return JSON.parse($("sp_auxx").value || "{}") || {}; } catch { return {}; } };
 const escA = t => String(t || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function renderAux() {
-  const sel = auxSel(), D = auxDet();
-  $("aux_list").innerHTML = AUX.map(([k, t]) => `<div class="sw"><span>${t}</span><label class="tog"><input type="checkbox" data-aux="${k}"${sel.includes(k) ? " checked" : ""}><i></i></label></div>` +
-    (sel.includes(k) ? `<div class="auxf"><div class="f"><label>Nota · sale en la cotización</label><input data-auxk="${k}" data-auxf="nota" value="${escA(D[k]?.nota)}" placeholder="Ej. cóctel de 15:00 a 18:00 antes de la boda" autocomplete="off"></div>
-      <div class="f"><label>Precio antes de IVA · vacío = sin costo</label><input data-auxk="${k}" data-auxf="precio" type="number" inputmode="numeric" min="0" value="${escA(D[k]?.precio)}" placeholder="0"></div></div>` : "")).join("");
-  $("aux_sum").textContent = sel.length ? auxNames().join(" · ") : "Ceremonia, cóctel o fotos en otros rincones · sin costo";
+  const sel = auxSel(), D = auxDet(), main = $("sp_space").value;
+  $("aux_list").innerHTML = AUX.filter(([k]) => k !== main).map(([k, t]) => { const on = sel.includes(k);
+    return `<div class="axr${on ? " on" : ""}"><label class="axc"><input type="checkbox" data-aux="${k}"${on ? " checked" : ""}><span>${t}</span></label>` +
+      (on ? `<input class="axp" data-auxk="${k}" data-auxf="precio" type="number" inputmode="numeric" min="0" value="${escA(D[k]?.precio)}" placeholder="Sin costo" aria-label="Precio de ${t}, antes de IVA">` : "") + `</div>` +
+      (on ? `<div class="axd"><label>Para qué y cómo sale en la cotización</label><textarea data-auxk="${k}" data-auxf="nota" rows="3">${escA(D[k]?.nota ?? AUXD[k])}</textarea></div>` : ""); }).join("") +
+    `<div class="hint" style="padding-top:8px">Marca el espacio, pon su precio antes de IVA (vacío = sin costo) y escribe para qué se usa. El descuento del espacio aplica a toda la renta, incluidos estos.</div>`;
+  $("aux_sum").textContent = sel.length ? auxNames().join(" · ") : "Ceremonia, cóctel o fotos en otros rincones";
 }
 function calcSP(fbpax) {
   const pax = Math.floor(n("fb_pax")) || fbpax || 0, h = n("sp_hrs"), s = $("sp_space").value, dia = $("sp_dia").value;
@@ -718,23 +741,24 @@ function calcSP(fbpax) {
   const nEst = (pax && s && s !== "rest") ? step(R.estacionamiento, pax) : 0;
   const ayuda = (pax && s && s !== "rest") ? (nEst * Q.valet + Q.banos) * Q.efectivoFactor : 0;   // valet y baños: efectivo × 1.67
   // Manual discount on the rent (never on the after-hours operation): a percentage, or pesos when sp_desc_t is "mxn".
-  const base = space + extra + est, mxn = $("sp_desc_t").value === "mxn";
+  const D = auxDet(), auxNota = String($("sp_auxnota").value || "").trim();
+  const auxL = s && s !== "rest" ? auxSel().map(k => ({ k, t: AUX.find(a => a[0] === k)[1], nota: String(D[k]?.nota || "").trim(), precio: Math.max(0, Number(D[k]?.precio) || 0) })) : [];
+  const aux = auxL.map(x => x.t), auxP = auxL.reduce((t, x) => t + x.precio, 0);
+  // The discount covers the whole space rental: main space, extra hours, whole estate and auxiliary spaces (not the operation).
+  const base = space + extra + est + auxP, mxn = $("sp_desc_t").value === "mxn";
   const desc = mxn ? Math.min(n("sp_desc"), base) : base * Math.min(n("sp_desc"), 100) / 100, pct = base ? Math.round(desc / base * 1000) / 10 : 0;
   const L = [["Renta del espacio", s === "rest" ? "Sin costo" : m(space)]];
   if (op) L.push([`Operación fuera de horario · ${Math.max(h, P.minHrs)} h × ${m(P.operacion)}`, m(op)]);
   if (extra) L.push(["Horas adicionales", m(extra)]);
   if (est) L.push(["Hacienda completa en exclusiva", m(est)]);
   if (ayuda) L.push(["Estacionamiento y sanitarios atendidos", m(ayuda)]);
+  auxL.forEach(x => L.push([x.nota || x.t, x.precio ? m(x.precio) : "Sin costo"]));
   if (desc) L.push(["Cortesía de la casa", m(-desc)]);
-  const D = auxDet(), auxNota = String($("sp_auxnota").value || "").trim();
-  const auxL = s && s !== "rest" ? auxSel().map(k => ({ k, t: AUX.find(a => a[0] === k)[1], nota: String(D[k]?.nota || "").trim(), precio: Math.max(0, Number(D[k]?.precio) || 0) })) : [];
-  const aux = auxL.map(x => x.t + (x.nota ? ` (${x.nota})` : "")), auxP = auxL.reduce((t, x) => t + x.precio, 0);
-  auxL.forEach(x => L.push([`${x.t}${x.nota ? " · " + x.nota : ""}`, x.precio ? m(x.precio) : "Sin costo"]));
-  const sub = space + extra + est + op + ayuda - desc + auxP, iva = sub * P.iva, total = sub + iva;   // auxiliary spaces: priced by hand, never discounted
+  const sub = space + extra + est + op + ayuda - desc + auxP, iva = sub * P.iva, total = sub + iva;
   L.push(["Subtotal", m(sub), "sub"], ["IVA 16%", m(iva), "sub"]);
   // client view: rent + operation fold into one line, no itemized overtime
   const LC = [[op ? "Espacio y operación del evento privado" : "Renta del espacio", s === "rest" ? "Sin costo" : m(space + op)]].concat(L.slice(op ? 2 : 1));
-  return { L, LC, total, sub, iva, op, basis, s, h, pax, est, desc, pct, aux, auxNota };
+  return { L, LC, total, sub, iva, op, basis, s, h, pax, est, desc, pct, aux, auxNota, auxL };
 }
 
 // ===================== PERSONAL =====================
@@ -880,7 +904,7 @@ function syncDesc(S) {
     : `Descuento de ${m(S.desc)} (${S.pct} % de la renta). Sale en la cotización como "Cortesía de la casa".${over ? ` Más de ${P.cortesiaMax} %: necesita autorización de Eric.` : ""}`;
 }
 function syncUI() {
-  { const sig = $("sp_aux").value + "|" + $("aux_list").childElementCount; if (renderAux._s !== sig) { renderAux(); renderAux._s = sig; } }
+  { const sig = $("sp_aux").value + "|" + $("sp_space").value + "|" + $("aux_list").childElementCount; if (renderAux._s !== sig) { renderAux(); renderAux._s = sig; } }
   { const hh = horasDelHorario();   // the schedule is the one source of event hours
     $("sp_hrs").readOnly = !!hh; if (hh) $("sp_hrs").value = Math.ceil(hh);
     $("hrs_hint").textContent = hh ? `Del horario: ${horaTexto()}${hh % 1 ? ` (${hh} h, se cobra ${Math.ceil(hh)})` : ""}. Con − / + se mueve la hora de fin.` : "Pon inicio y fin en El evento y se llenan solas."; }
@@ -931,7 +955,7 @@ const WHY = {
     WH("Restaurante", WP("En horario regular, sin renta hasta 3 horas. Más tiempo, se cotiza aparte.")) +
     WH("Cómo se calcula", WP(`Renta = tarifa × invitados × horas, con mínimo ${P.minPax} invitados y ${P.minHrs} horas, y nunca más que el tope del espacio completo (el tope sube con las horas adicionales).`) +
       WP(`Operación fuera de horario: ${m(P.operacion)} por hora de evento (mínimo ${P.minHrs} h) en uso privado; el cliente lo ve dentro de "Espacio y operación del evento privado". No tiene descuento. Pendiente de decidir si se mantiene.`) +
-      WP(`Descuento en el espacio: en porcentaje o en pesos, solo sobre la renta (y hacienda completa u horas adicionales). Hasta ${P.cortesiaMax} % a criterio del equipo; más, solo con autorización de Eric. El cliente lo ve como "Cortesía de la casa". No aplica a la operación fuera de horario.`) +
+      WP(`Descuento en el espacio: en porcentaje o en pesos, sobre toda la renta (espacio principal, horas adicionales, hacienda completa y espacios adicionales; no sobre la operación fuera de horario). Hasta ${P.cortesiaMax} % a criterio del equipo; más, solo con autorización de Eric. El cliente lo ve como "Cortesía de la casa". No aplica a la operación fuera de horario.`) +
       WP(Q.valet || Q.banos ? `Estacionamiento y sanitarios atendidos: ${m(Q.valet)} por persona de estacionamiento y ${m(Q.banos)} de baños, en efectivo, cotizados × ${Q.efectivoFactor}.` : "Estacionamiento y sanitarios: el monto en efectivo está por definir en Ajustes; mientras, no se cobra aparte.") +
       WP(`Todo más IVA ${Math.round(P.iva * 100)} %.`)),
   mesa: () => WH("Qué incluye cada menú", `<div class="wmenu">${menuHTML(["esencial", "seleccion", "reserva", "huerta", "fuego"], true)}</div>`) +
@@ -1045,7 +1069,7 @@ function spaceText(S) {
   const SN = { bodega: "La Bodega de Arte", garden: "El Winegarden" };
   if (S.s === "rest") return "Una mesa en nuestro restaurante, en horario regular, hasta 3 horas.";
   if (!S.s) return "";
-  return (S.est ? `La hacienda completa en exclusiva, con ${SN[S.s].toLowerCase()} como espacio principal` : `${SN[S.s]} en exclusiva para su grupo`) + `, abierta fuera de nuestro horario regular · ${S.h || 3} horas.\n\nCoordinación de Dos Búhos de principio a fin, con montaje y cierre. Estacionamiento y sanitarios atendidos; mobiliario, mantelería, cristalería y vajilla.` + (S.aux && S.aux.length ? `\n\nAdemás, para su evento: ${S.aux.join(", ")}${S.auxNota ? ` (${S.auxNota})` : ""}.` : "") + (S.desc ? "\n\nCon cortesía de la casa en la renta del espacio." : "");
+  return (S.est ? `La hacienda completa en exclusiva, con ${SN[S.s].toLowerCase()} como espacio principal` : `${SN[S.s]} en exclusiva para su grupo`) + `, abierta fuera de nuestro horario regular · ${S.h || 3} horas.\n\nCoordinación de Dos Búhos de principio a fin, con montaje y cierre. Estacionamiento y sanitarios atendidos; mobiliario, mantelería, cristalería y vajilla.` + (S.auxL && S.auxL.length ? "\n\nAdemás, para su evento:\n" + S.auxL.map(x => "· " + (x.nota || x.t)).join("\n") : "") + (S.desc ? "\n\nCon cortesía de la casa en la renta del espacio." : "");
 }
 function showProp() {
   const { F, S, ST, grand, pax } = recalc();
@@ -1213,7 +1237,8 @@ $("st_acc").addEventListener("toggle", () => { try { localStorage.setItem("st_ac
 $("aux_list").addEventListener("input", e => { const k = e.target.dataset.auxk; if (!k) return;
   const D = auxDet(); D[k] = Object.assign({}, D[k], { [e.target.dataset.auxf]: e.target.value }); $("sp_auxx").value = JSON.stringify(D); recalc(); });
 $("aux_list").addEventListener("change", e => { const k = e.target.dataset.aux; if (!k) return;
-  const sel = new Set(auxSel()); e.target.checked ? sel.add(k) : sel.delete(k); $("sp_aux").value = AUX.map(a => a[0]).filter(x => sel.has(x)).join(","); recalc(); });
+  const sel = new Set(auxSel()); e.target.checked ? sel.add(k) : sel.delete(k);
+  if (e.target.checked) { const D = auxDet(); if (!D[k] || D[k].nota == null) { D[k] = Object.assign({}, D[k], { nota: AUXD[k] }); $("sp_auxx").value = JSON.stringify(D); } } $("sp_aux").value = AUX.map(a => a[0]).filter(x => sel.has(x)).join(","); recalc(); });
 $("desc_u").addEventListener("click", () => { const S = LAST && LAST.S, toMxn = $("sp_desc_t").value !== "mxn";
   if (S && S.desc) $("sp_desc").value = toMxn ? Math.round(S.desc) : S.pct;
   $("sp_desc_t").value = toMxn ? "mxn" : ""; recalc(); });
