@@ -135,6 +135,14 @@ Who gets which benefits, their card, and what staff apply. Scope: [CLUB-SCOPE.md
 - Deploy: apply `migrations/0004_club.sql` (`npm run db:remote`) before pushing. It also removes the "Club de lealtad"
   placeholder app. Optional var `PUBLIC_ORIGIN` sets the host used in card and invite links (defaults to the request's).
 
+### Staff club layout (Dec 2026 redesign)
+Dark top bar (search, Escanear) and a band with the page's key numbers and tabs: Hoy · Socios · Invitar · Regalos ·
+Programas · Más (staff and phones see Hoy · Socios · Más). Hoy is the door: search, scan, gift-code check, one
+"Por resolver" list (approvals, card resends, name/WhatsApp changes, receipts), who's coming, who arrived, today's gifts.
+Programas is a list plus one program's benefits; Más holds Agregar socio, Novios, Preguntas, Actividad, Exportar.
+Pagos, Resumen and Tarjetas digitales are off the menu (routes still work). Design canvas:
+https://claude.ai/artifact/7mRGNFsgtmn6t9Rk6KcfuF
+
 ### Regalos (club)
 One-time gifts on the member card (`src/club-gifts.js`, migration 0023). Admin: Club → Portal del socio → Regalos
 (create from a suggestion or custom, pick programs, switch on/off). Kinds: `cumple` (birthday month, once a year) and
