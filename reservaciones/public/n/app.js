@@ -103,7 +103,7 @@ const fuera = (titulo, texto) => { document.body.className = 's-reservas v-esper
 // what a page that could not read says: the session ended (sign in again), or the read failed (try again, or the old app)
 function noCargo(e, que = 'las reservaciones', vieja = ANTES) { const liga = 'style="color: #0a6f7c; font-weight: 650"';
   if (e.sesion) fuera('Tu sesión terminó', `<span>Vuelve a entrar para ver ${que}.</span><span><a href="./" data-entrar ${liga}>Volver a entrar</a></span>`);
-  else fuera(`No se pudieron cargar ${que}`, `<span>Revisa la conexión y vuelve a intentar.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar ${liga}>Reintentar</a> · <a href="${vieja}" ${liga}>Abrir la versión anterior</a></span>`); }
+  else fuera(`No se pudieron cargar ${que}`, `<span>Revisa la conexión y vuelve a intentar.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar ${liga}>Reintentar</a></span>`); }
 const masDias = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const lunesDe = (f) => masDias(f, -((new Date(`${f}T12:00:00Z`).getUTCDay() + 6) % 7));
 
@@ -138,7 +138,7 @@ async function dia(resto, calla) {
   } catch (e) {
     // a day the page cannot draw must never leave a blank screen: say so, and the app before the redesign has the same day
     console.error('Pulso: el día no se pudo pintar', e);
-    fuera('Esta página no se pudo mostrar', `<span>Las reservaciones de ese día están en la versión anterior.</span><span><a href="${ANTES}#r/${FECHA.test(fecha || '') ? fecha : r.hoy}" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
+    fuera('Esta página no se pudo mostrar', `<span>Algo falló al dibujar este día.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar style="color: #0a6f7c; font-weight: 650">Reintentar</a></span>`);
   }
 }
 
@@ -176,7 +176,7 @@ async function dosSemanas(resto, calla) {
     poner('reservas', marco.replace('Hibrido-', ''), p.vistas[marco], `semana ${a.desde} ${marco}`);
   } catch (e) {
     console.error('Pulso: la semana no se pudo pintar', e);
-    fuera('Esta página no se pudo mostrar', `<span>Las reservaciones de esa semana están en la versión anterior.</span><span><a href="${ANTES}#r/${a.desde}" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
+    fuera('Esta página no se pudo mostrar', `<span>Algo falló al dibujar esta semana.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar style="color: #0a6f7c; font-weight: 650">Reintentar</a></span>`);
   }
 }
 
@@ -204,7 +204,7 @@ async function unMes(resto, calla) {
     apaga('Mes anterior', !r.anterior); apaga('Mes siguiente', r.siguiente > mesMas(String(r.hoy).slice(0, 7), MESES_ADELANTE));
   } catch (e) {
     console.error('Pulso: el mes no se pudo pintar', e);
-    fuera('Esta página no se pudo mostrar', `<span>Las reservaciones del mes están en la versión anterior.</span><span><a href="${ANTES}#r/${r.hoy}" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
+    fuera('Esta página no se pudo mostrar', `<span>Algo falló al dibujar el mes.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar style="color: #0a6f7c; font-weight: 650">Reintentar</a></span>`);
   }
 }
 
@@ -253,12 +253,13 @@ async function ventasSemana(resto, calla) {
     if (location.hash !== pedido) return;
     if (r.desde > r.hoy) { location.replace(rutaVentas({ periodo, fecha: '' })); return; }            // a period that has not begun
     // before Parrot there are only each day's totals: those periods are in the app before the redesign
-    if (!r.conParrot || !r.total || r.total.neto == null) { location.replace(VENTAS_ANTES(periodo, r.desde)); return; }
+    // before Parrot only each day's totals exist (Wansoft): the page draws them; hours and products stay empty.
+    if (!r.total || r.total.neto == null) { fuera('Sin ventas en este periodo', `<span>No hay ventas registradas para estas fechas.</span><span><a href="${rutaVentas({ periodo, fecha: '' })}" style="color: #0a6f7c; font-weight: 650">Ir a hoy</a></span>`); return; }
     // what each line is compared with, line by line: a week, the week before; a day, the same weekday a week before.
     // A month and a year compare only their totals (the API's own comparisons), so nothing more is read.
     const conQue = periodo === 'semana' ? r.anterior : periodo === 'dia' ? masDiasV(r.desde, -7) : null;
     antes = conQue ? await ventasDe(conQue, quieto, periodo).catch((e) => { if (e.sesion) throw e; return null; }) : null; }
-  catch (e) { if (location.hash !== pedido) return; if (e.status === 403) location.replace('#/reservas'); else noCargo(e, 'las ventas', fecha ? VENTAS_ANTES(periodo || 'dia', fecha) : `${ANTES}#v/${periodo || 'dia'}`); return; }
+  catch (e) { if (location.hash !== pedido) return; if (e.status === 403) location.replace('#/reservas'); else noCargo(e, 'las ventas'); return; }
   if (location.hash !== pedido) return;
   const [{ construir }, { adaptar, adaptarVentas }] = partes;
   try {
@@ -279,7 +280,7 @@ async function ventasSemana(resto, calla) {
     for (const b of app.querySelectorAll('button[aria-label$=" siguiente"]')) { const si = (periodo === 'dia' ? diaAbierto(r.siguiente, 1) : r.siguiente) > r.hoy; b.disabled = si; b.style.opacity = si ? '.35' : ''; }
   } catch (e) {
     console.error('Pulso: las ventas no se pudieron pintar', e);
-    fuera('Esta página no se pudo mostrar', `<span>Estas ventas están en la versión anterior.</span><span><a href="${VENTAS_ANTES(periodo, r.desde)}" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
+    fuera('Esta página no se pudo mostrar', `<span>Algo falló al dibujar estas ventas.</span><span><a href="${location.hash || '#/ventas'}" data-reintentar style="color: #0a6f7c; font-weight: 650">Reintentar</a></span>`);
   }
 }
 
@@ -307,7 +308,7 @@ async function resenas(resto, calla) {
   if (!app.firstChild) fuera('Pulso', '<span>Cargando las reseñas…</span>');
   let r, actual, partes;
   try { [r, actual, ...partes] = await Promise.all([resenasDe(rango, quieto), semana(null, quieto), import('./dia.js'), import('./adaptar.js')]); }
-  catch (e) { if (location.hash !== pedido) return; noCargo(e, 'las reseñas', `${ANTES}#e`); return; }
+  catch (e) { if (location.hash !== pedido) return; noCargo(e, 'las reseñas'); return; }
   if (location.hash !== pedido) return;
   const [{ construir }, { adaptar, adaptarResenas }] = partes, t = tel.matches;
   // the review open: the one in the address; on the computer, with none, the first that waits for a reply (else the first)
@@ -323,7 +324,7 @@ async function resenas(resto, calla) {
     arreglarResenas();
   } catch (e) {
     console.error('Pulso: las reseñas no se pudieron pintar', e);
-    fuera('Esta página no se pudo mostrar', `<span>Las reseñas están en la versión anterior.</span><span><a href="${ANTES}#e" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
+    fuera('Esta página no se pudo mostrar', `<span>Algo falló al dibujar esta página.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar style="color: #0a6f7c; font-weight: 650">Reintentar</a></span>`);
   }
 }
 const quitar = (xs) => { for (const x of xs) if (x) x.remove(); };
@@ -489,7 +490,7 @@ async function mensajes(resto, calla) {
   if (!app.firstChild) fuera('Pulso', '<span>Cargando los mensajes…</span>');
   let r, actual, partes;
   try { [r, actual, ...partes] = await Promise.all([convDe(dias, quieto), semana(null, quieto), import('./dia.js'), import('./adaptar.js')]); }
-  catch (e) { if (location.hash !== pedido) return; noCargo(e, 'los mensajes', `${ANTES}#c/${dias}`); return; }
+  catch (e) { if (location.hash !== pedido) return; noCargo(e, 'los mensajes'); return; }
   if (location.hash !== pedido) return;
   const [{ construir }, { adaptar, adaptarConversaciones }] = partes, t = tel.matches, ahora = Date.now();
   const opciones = { ahora, pestana: PESTANAS_C[pestana] || 'Todas', equipo, resolver, enfria, orden: antiguas ? 'antiguas' : 'nuevas' };
@@ -512,7 +513,7 @@ async function mensajes(resto, calla) {
       if (l) scrollTo({ top: Math.max(0, g.getBoundingClientRect().top + scrollY - 120), behavior: 'smooth' }); }
   } catch (e) {
     console.error('Pulso: los mensajes no se pudieron pintar', e);
-    fuera('Esta página no se pudo mostrar', `<span>Los mensajes están en la versión anterior.</span><span><a href="${ANTES}#c/${dias}" style="color: #0a6f7c; font-weight: 650">Abrir la versión anterior</a></span>`);
+    fuera('Esta página no se pudo mostrar', `<span>Algo falló al dibujar esta página.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar style="color: #0a6f7c; font-weight: 650">Reintentar</a></span>`);
   }
 }
 /** The list's page (a no-login link): its name instead of Mensajes, no way to other sections or other teams' lists, and
@@ -725,7 +726,7 @@ async function programas(resto, calla) {
   if (!app.firstChild) fuera('Pulso', '<span>Cargando los programas…</span>');
   let r, actual, partes;
   try { [r, actual, ...partes] = await Promise.all([programasDe(calla && estado.tipo === 'programas'), semana(null, true), import('./dia.js'), import('./adaptar.js'), import('./programas.js')]); }
-  catch (e) { if (location.hash !== pedido) return; noCargo(e, 'los programas', ANTES); return; }
+  catch (e) { if (location.hash !== pedido) return; noCargo(e, 'los programas'); return; }
   if (location.hash !== pedido) return;
   const [{ construir }, { adaptar }, P] = partes, t = tel.matches, puede = !!yo && yo.rol !== 'Anfitrión';
   // the chrome of the day page: its top bar on the computer, its bar and tabs on the phone
@@ -792,7 +793,7 @@ async function pintar(calla) {
   // page is only reading again by itself, not while someone is partway down it.
   if (nueva && (calla !== true || scrollY < 40)) { location.reload(); return; }
   const h = decodeURIComponent(location.hash);
-  if (/^#(r|v|c|e)(\/|$)/.test(h)) { const n = deLigaVieja(h); location.replace(n || `${ANTES}${location.hash}`); return; }
+  if (/^#(r|v|c|e)(\/|$)/.test(h)) { const n = deLigaVieja(h); location.replace(n || '#/reservas'); return; }
   if (EN_CASA) {
     const deDatos = /^#\/dia\/([^/]+)(?:\/([\w-]+))?$/.exec(h);
     if (deDatos) { const [{ construir }, datos] = await Promise.all([import('./dia.js'), fetch(new URL(`${deDatos[2] || 'muestra-datos'}.json`, AQUI)).then((r) => r.json())]), p = construir(datos), v = deDatos[1];

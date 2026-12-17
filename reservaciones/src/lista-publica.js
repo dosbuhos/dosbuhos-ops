@@ -342,7 +342,8 @@ export function datosDeLista(filtro, token, ahora) {
 }
 export async function listaApp(request, env, token, resto, ahora) {
   const filtro = await leerLista(env, token, ahora), url = new URL(request.url), M = request.method;
-  if (resto === 'antes') return listaPublica(request, env, token, ahora);
+  // The page before the redesign is retired: a GET goes to the new list; a POST from an old open tab still saves.
+  if (resto === 'antes') return M === 'POST' ? listaPublica(request, env, token, ahora) : new Response(null, { status: 302, headers: { location: './' } });
   if (!resto.startsWith('api/')) {
     if (resto) return env.ASSETS.fetch(new Request(new URL(`/${resto}${url.search}`, url), request));               // the page's scripts, styles and fonts
     if (!filtro) return listaPublica(request, env, token, ahora);                                                    // "Esta liga ya no sirve"
