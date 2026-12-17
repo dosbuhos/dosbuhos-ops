@@ -149,10 +149,10 @@ footer .mark { color: var(--wine); font-size: 13px; }
 .mc-name { font: 600 clamp(20px, 6.4vw, 27px)/1.05 var(--display); letter-spacing: .04em; margin: 5px 0 6px; overflow-wrap: anywhere; color: #fff8ea; }
 .mc-meta { font: 400 clamp(11px, 3.2vw, 13px)/1.3 var(--body); letter-spacing: .08em; opacity: .85; }
 .mc-meta span { opacity: .55; padding: 0 5px; }
-.mc-qs { flex: none; width: 23%; aspect-ratio: 1; background: #fffaf0; border-radius: 8px; padding: 4px; box-shadow: 0 0 0 1px rgba(255, 230, 170, .5); }
+.mc-qs { flex: none; width: 23%; aspect-ratio: 1; background: #f1e6cc; border-radius: 8px; padding: 4px; box-shadow: 0 0 0 1px rgba(255, 230, 170, .5); }
 .mc-qs svg, .mc-qb svg { display: block; width: 100%; height: 100%; }
 .mc-back { display: flex; align-items: center; gap: 6%; padding: 7% 7.5%; }
-.mc-qb { flex: none; height: 86%; aspect-ratio: 1; background: #fffaf0; border-radius: 12px; padding: 6px; position: relative; z-index: 1; }
+.mc-qb { flex: none; height: 86%; aspect-ratio: 1; background: #f1e6cc; border-radius: 12px; padding: 6px; position: relative; z-index: 1; }
 .mc-btx { position: relative; z-index: 1; min-width: 0; }
 .mc-btx .mc-logo { width: 100%; max-width: 150px; margin-bottom: 12px; }
 .mc-btx b { display: block; font: 600 clamp(16px, 4.8vw, 20px)/1.15 var(--display); color: #fff8ea; }
@@ -180,7 +180,7 @@ footer .mark { color: var(--wine); font-size: 13px; }
 .mc.look-oro { --m1: #3a2a17; --m2: #1d160f; --m3: #5a4428; --m4: #1d160f; }
 .mc.look-oro .mc-name, .mc.look-oro .mc-btx b { color: #1d160f; }
 .mc.look-oro .mc-face::before { opacity: .25; }
-.mc.look-oro .mc-feather { opacity: .18; }
+.mc.look-oro .mc-feather { display: none; } /* on gold it read as a crack */
 .mc.look-oro .mc-qs { box-shadow: 0 0 0 1px rgba(29, 22, 15, .35); }
 /* Same design system as the team business cards (hola.dosbuhos.com): black, cream text, light gold (#c8b090),
    Cormorant for titles, Lato light for text, thin rules between sections, square uppercase buttons. */
@@ -614,7 +614,7 @@ export function memberCard(person, st, link, blocked) {
   const club = main ? main.name : st.pending.length ? st.pending[0].program : 'Socio';
   const since = new Date(person.created_at).toLocaleDateString('es-MX', { month: 'long', year: 'numeric', timeZone: C.TZ });
   const no = 'Nº ' + (person.member_no || String(person.id).padStart(4, '0'));
-  const qr = qrSvg(link, { label: 'Código de tu tarjeta', color: '#1c0c10', bg: '#fffaf0' });
+  const qr = qrSvg(link, { label: 'Código de tu tarjeta', color: '#1c0c10', bg: '#f1e6cc' }); // warm cream, not stark white
   const extra = st.programs.slice(1).map(p => `<span class="badge" style="--c:${e(p.color)}"><i></i>${e(p.name)}</span>`).join('');
   const until = st.validUntil && !blocked ? `Vigente hasta el ${e(fmtLong(st.validUntil))}.` : '';
   return `<div class="mc ${metalOf(club)}${blocked ? ' off' : ''}" id="mc" role="button" tabindex="0" aria-pressed="false" aria-label="Tarjeta de socio de ${e(person.name)}. Toca para ver el código grande.">
