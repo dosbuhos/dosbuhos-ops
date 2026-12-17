@@ -260,6 +260,7 @@
   details.aux summary::after{content:"+";font-size:22px;color:var(--wine);line-height:1}
   details.aux[open] summary::after{content:"–"}
   details.aux summary span{display:flex;flex-direction:column}
+  .auxf{padding:0 0 10px 14px;border-left:2px solid var(--line);margin:0 0 6px}
   details.aux summary small{color:var(--muted);font-size:13px;margin-top:2px}
   .du{display:grid;grid-template-columns:1fr 64px;border:1px solid var(--line);background:#fff}
   .f .du input{border:0;font-size:19px;padding:10px 12px}
@@ -441,8 +442,7 @@
         <div class="f"><label for="sp_hrs">Horas del evento</label><div class="step"><button type="button" onclick="bump('sp_hrs',-1)" aria-label="Una hora menos">−</button><input id="sp_hrs" type="number" inputmode="numeric" min="0" placeholder="3"><button type="button" onclick="bump('sp_hrs',1)" aria-label="Una hora más">+</button></div><div class="hint" id="hrs_hint">Se llenan solas con el horario</div></div>
         <div class="sw"><span>Hacienda completa en exclusiva<small>Toda la hacienda, cargo aparte</small></span><label class="tog"><input type="checkbox" id="sp_estate"><i></i></label></div>
         <details class="aux" id="sp_auxd"><summary><span>Espacios adicionales<small id="aux_sum">Ceremonia, cóctel o fotos en otros rincones · sin costo</small></span></summary>
-          <div id="aux_list"></div><input type="hidden" id="sp_aux">
-          <div class="f"><label for="sp_auxnota">Para qué (opcional)</label><input id="sp_auxnota" placeholder="Ej. ceremonia en el Huerto de Olivos" autocomplete="off"></div>
+          <div id="aux_list"></div><input type="hidden" id="sp_aux"><input type="hidden" id="sp_auxx"><input type="hidden" id="sp_auxnota">
         </details>
         <div class="hint" id="o_sp_basis" style="padding:10px 0 8px"></div>
         <div class="f"><label for="sp_desc">Descuento en el espacio</label><div class="du"><input id="sp_desc" type="number" inputmode="decimal" min="0" placeholder="0"><button type="button" id="desc_u" aria-label="Cambiar entre porcentaje y pesos">%</button></div><input type="hidden" id="sp_desc_t"><div class="hint" id="desc_hint"></div></div>
@@ -612,7 +612,7 @@ const R = {
 const Q = { propina: 15, linoHora: 150, linoNombre: "", stdMesero: 150, stdBarra: 170, maxMesero: 225, maxBarra: 260, maxJefe: 300, jefeDesde: 6, valet: 0, banos: 0, efectivoFactor: 1.67 };
 let LAST = null;
 const step = (tbl, x) => { for (const [lim, v] of tbl) if (x <= lim) return v; return tbl[tbl.length - 1][1]; };
-const IDS = ["cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_aux","sp_auxnota","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","st_prem","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db"];
+const IDS = ["cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_aux","sp_auxx","sp_auxnota","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","st_prem","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db"];
 const $ = id => document.getElementById(id);
 const n = id => { const v = Number($(id).value); return (isNaN(v) || v < 0) ? 0 : v; };
 const m = x => (x < 0 ? "-" : "") + "$" + Math.round(Math.abs(x)).toLocaleString("en-US");
@@ -692,9 +692,14 @@ const AUX = [["olivos", "Huerto de Olivos"], ["patio", "Patio Central"], ["mezqu
   ["vinedo", "Frente de viñedo"], ["huerto", "Huerto orgánico"], ["fuente", "Fuente de las Cuatro Estaciones"]];
 const auxSel = () => String($("sp_aux").value || "").split(",").filter(k => AUX.some(a => a[0] === k));
 const auxNames = () => auxSel().map(k => AUX.find(a => a[0] === k)[1]);
+// Per-space note (goes on the quote) and optional price before IVA, set by hand: { olivos: { nota, precio }, ... }
+const auxDet = () => { try { return JSON.parse($("sp_auxx").value || "{}") || {}; } catch { return {}; } };
+const escA = t => String(t || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function renderAux() {
-  const sel = auxSel();
-  $("aux_list").innerHTML = AUX.map(([k, t]) => `<div class="sw"><span>${t}</span><label class="tog"><input type="checkbox" data-aux="${k}"${sel.includes(k) ? " checked" : ""}><i></i></label></div>`).join("");
+  const sel = auxSel(), D = auxDet();
+  $("aux_list").innerHTML = AUX.map(([k, t]) => `<div class="sw"><span>${t}</span><label class="tog"><input type="checkbox" data-aux="${k}"${sel.includes(k) ? " checked" : ""}><i></i></label></div>` +
+    (sel.includes(k) ? `<div class="auxf"><div class="f"><label>Nota · sale en la cotización</label><input data-auxk="${k}" data-auxf="nota" value="${escA(D[k]?.nota)}" placeholder="Ej. cóctel de 15:00 a 18:00 antes de la boda" autocomplete="off"></div>
+      <div class="f"><label>Precio antes de IVA · vacío = sin costo</label><input data-auxk="${k}" data-auxf="precio" type="number" inputmode="numeric" min="0" value="${escA(D[k]?.precio)}" placeholder="0"></div></div>` : "")).join("");
   $("aux_sum").textContent = sel.length ? auxNames().join(" · ") : "Ceremonia, cóctel o fotos en otros rincones · sin costo";
 }
 function calcSP(fbpax) {
@@ -714,15 +719,18 @@ function calcSP(fbpax) {
   const ayuda = (pax && s && s !== "rest") ? (nEst * Q.valet + Q.banos) * Q.efectivoFactor : 0;   // valet y baños: efectivo × 1.67
   // Manual discount on the rent (never on the after-hours operation): a percentage, or pesos when sp_desc_t is "mxn".
   const base = space + extra + est, mxn = $("sp_desc_t").value === "mxn";
-  const desc = mxn ? Math.min(n("sp_desc"), base) : base * Math.min(n("sp_desc"), 100) / 100, pct = base ? Math.round(desc / base * 1000) / 10 : 0, sub = space + extra + est + op + ayuda - desc, iva = sub * P.iva, total = sub + iva;
+  const desc = mxn ? Math.min(n("sp_desc"), base) : base * Math.min(n("sp_desc"), 100) / 100, pct = base ? Math.round(desc / base * 1000) / 10 : 0;
   const L = [["Renta del espacio", s === "rest" ? "Sin costo" : m(space)]];
   if (op) L.push([`Operación fuera de horario · ${Math.max(h, P.minHrs)} h × ${m(P.operacion)}`, m(op)]);
   if (extra) L.push(["Horas adicionales", m(extra)]);
   if (est) L.push(["Hacienda completa en exclusiva", m(est)]);
   if (ayuda) L.push(["Estacionamiento y sanitarios atendidos", m(ayuda)]);
   if (desc) L.push(["Cortesía de la casa", m(-desc)]);
-  const aux = s && s !== "rest" ? auxNames() : [], auxNota = String($("sp_auxnota").value || "").trim();
-  if (aux.length) L.push([`Espacios adicionales: ${aux.join(", ")}${auxNota ? ` (${auxNota})` : ""}`, "Sin costo"]);
+  const D = auxDet(), auxNota = String($("sp_auxnota").value || "").trim();
+  const auxL = s && s !== "rest" ? auxSel().map(k => ({ k, t: AUX.find(a => a[0] === k)[1], nota: String(D[k]?.nota || "").trim(), precio: Math.max(0, Number(D[k]?.precio) || 0) })) : [];
+  const aux = auxL.map(x => x.t + (x.nota ? ` (${x.nota})` : "")), auxP = auxL.reduce((t, x) => t + x.precio, 0);
+  auxL.forEach(x => L.push([`${x.t}${x.nota ? " · " + x.nota : ""}`, x.precio ? m(x.precio) : "Sin costo"]));
+  const sub = space + extra + est + op + ayuda - desc + auxP, iva = sub * P.iva, total = sub + iva;   // auxiliary spaces: priced by hand, never discounted
   L.push(["Subtotal", m(sub), "sub"], ["IVA 16%", m(iva), "sub"]);
   // client view: rent + operation fold into one line, no itemized overtime
   const LC = [[op ? "Espacio y operación del evento privado" : "Renta del espacio", s === "rest" ? "Sin costo" : m(space + op)]].concat(L.slice(op ? 2 : 1));
@@ -1202,6 +1210,8 @@ try { if (localStorage.getItem("st_acc") === "open") $("st_acc").setAttribute("o
 $("st_acc").addEventListener("toggle", () => { try { localStorage.setItem("st_acc", $("st_acc").open ? "open" : "closed"); } catch (e) {} });
 // La fecha decide la tarifa del espacio: viernes a domingo o lunes a jueves (se puede cambiar a mano después).
 // Switching % and $ keeps the same discount: the amount is converted to the other unit.
+$("aux_list").addEventListener("input", e => { const k = e.target.dataset.auxk; if (!k) return;
+  const D = auxDet(); D[k] = Object.assign({}, D[k], { [e.target.dataset.auxf]: e.target.value }); $("sp_auxx").value = JSON.stringify(D); recalc(); });
 $("aux_list").addEventListener("change", e => { const k = e.target.dataset.aux; if (!k) return;
   const sel = new Set(auxSel()); e.target.checked ? sel.add(k) : sel.delete(k); $("sp_aux").value = AUX.map(a => a[0]).filter(x => sel.has(x)).join(","); recalc(); });
 $("desc_u").addEventListener("click", () => { const S = LAST && LAST.S, toMxn = $("sp_desc_t").value !== "mxn";
