@@ -22,7 +22,7 @@ function d1(files) {
   });
   return { db, prepare: q => stmt(q), batch: async list => { const out = []; for (const s of list) out.push(await s.run()); return out; } };
 }
-const HUB = ['0001_init.sql', '0004_club.sql', '0005_club_members.sql', '0007_club_invite_only.sql', '0021_club_member_numbers.sql', '0022_club_program_launched.sql', '0023_club_gifts.sql', '0024_club_gifts_giftable.sql', '0025_club_change_requests.sql'].map(f => new URL('../migrations/' + f, import.meta.url));
+const HUB = ['0001_init.sql', '0004_club.sql', '0005_club_members.sql', '0007_club_invite_only.sql', '0021_club_member_numbers.sql', '0022_club_program_launched.sql', '0023_club_gifts.sql', '0024_club_gifts_giftable.sql', '0025_club_change_requests.sql', '0026_club_wine_shop_only.sql'].map(f => new URL('../migrations/' + f, import.meta.url));
 const WC_DIR = new URL('../../wineclub/migrations/', import.meta.url);
 const WC = readdirSync(WC_DIR).filter(f => f.endsWith('.sql')).sort().map(f => new URL(f, WC_DIR));
 
@@ -86,7 +86,7 @@ test('best value per benefit across programs, no stacking, source program kept',
   assert.equal(r.eventos.value, 20);
   assert.ok(!r.copa, 'Nivel 1 copa is not inherited by Nivel 2');
   assert.match(C.staffHead(r.restaurante) + ' · ' + C.staffRule(r.restaurante), /^10% sobre toda la cuenta · Socio presente · hasta 4 acompañantes · no se combina/);
-  assert.equal(C.guestPhrase(r.vino), '25% en vino para llevar, en tienda y en línea');
+  assert.equal(C.guestPhrase(r.vino), '25% en vino para llevar, en la tienda de la bodega');
   // Empleados 30% beats Nivel 3 15%; Nivel 3 brings VIP.
   const e2 = C.effectivePrograms({ programs: cat.programs, memberships: [{ program_id: 'empleados', status: 'active' }], spend: 25000 });
   const r2 = Object.fromEntries(C.resolve({ ...cat, programs: e2.programs }).map(x => [x.benefit_id, x]));
