@@ -418,3 +418,41 @@ def notas_bloque(N=NOTAS):
             + f'<div style="display: flex; margin-top: 8px;">{btn(N["boton"], "check", "sec", True, 44)}</div>'
             + (f'<ul style="list-style: none; padding: 0; margin: 10px 0 0;">{lista}</ul>' if F else (f'<p style="font-size: 14px; color: {MUTED}; margin-top: 8px;">{N["vacio"]}</p>' if N['vacio'] else ''))
             + '</section>')
+
+
+# ---------------- Prospección vs servicio (Eric, 17 Dec): where the CRM contacts go, new accounts or the ones we have ----------------
+# Two series, the Embudo's validated pair on the card #f1ecdf: olive = new clients (prospección), blue = today's clients (servicio).
+PROSP = '#8a8a24'; SERV = '#1a7fa8'
+MEZCLA = {'tel': True, 'titulo': 'Prospección vs servicio · diciembre', 'nota': 'Contactos del CRM según su actividad. Noviembre: 21% prospección.',
+          'filas': [{'quien': 'Equipo', 'n': '58 contactos', 'p': 22, 's': 78, 'pn': 13, 'sn': 45}, {'quien': 'José Luis', 'n': '31 contactos', 'p': 16, 's': 84, 'pn': 5, 'sn': 26}]}
+
+
+def mezcla_bloque(M=MEZCLA):
+    # M: tel, titulo, nota, filas [{quien, n (how many contacts, in words), p and s (percent), pn and sn (counts)}]. One column:
+    # the name and count on a line, the 100% bar under it, then both shares in words. Live only.
+    ley = (f'<span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: {PROSP};"></span>Prospección</span>'
+           f'<span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: {SERV};"></span>Servicio</span>')
+    filas = ''
+    for i, f in enumerate(M['filas']):
+        barra = ''
+        if f['p'] > 0:
+            barra += f'<span title="Prospección {f["p"]}%" style="width: {f["p"]}%; background: {PROSP}; border-radius: 4px 0 0 4px;{" border-radius: 4px;" if f["s"] == 0 else ""}"></span>'
+        if f['s'] > 0:
+            barra += f'<span title="Servicio {f["s"]}%" style="flex: 1; background: {SERV}; border-radius: 0 4px 4px 0;{" border-radius: 4px;" if f["p"] == 0 else ""}"></span>'
+        if f['p'] == 0 and f['s'] == 0:
+            barra = f'<span style="flex: 1; background: {RULE}; border-radius: 4px;"></span>'
+        if not M['tel']:
+            # the computer has room for one line a person: name, bar, shares
+            filas += (f'<div style="display: grid; grid-template-columns: 110px 1fr 330px; gap: 14px; align-items: center; padding: 7px 0;{" border-top: 1px solid " + RULE + ";" if i > 0 else ""}">'
+                      f'<b style="font-size: 14.5px; font-weight: {750 if i == 0 else 650};">{f["quien"]}</b>'
+                      f'<div style="display: flex; gap: 2px; height: {12 if i == 0 else 8}px;">{barra}</div>'
+                      f'<p style="font-size: 13.5px;"><b class="num">{f["p"]}%</b> prospección ({f["pn"]}) · <b class="num">{f["s"]}%</b> servicio ({f["sn"]}) <span style="color: {MUTED};">· {f["n"]}</span></p></div>')
+            continue
+        filas += (f'<div style="padding: 9px 0;{" border-top: 1px solid " + RULE + ";" if i > 0 else ""}">'
+                  f'<div style="display: flex; justify-content: space-between; gap: 10px; font-size: 14.5px;"><b style="font-weight: {750 if i == 0 else 650};">{f["quien"]}</b><span style="color: {MUTED}; font-size: 13.5px;">{f["n"]}</span></div>'
+                  f'<div style="display: flex; gap: 2px; height: {12 if i == 0 else 8}px; margin-top: 6px;">{barra}</div>'
+                  f'<p style="font-size: 13.5px; margin-top: 5px;"><b class="num">{f["p"]}%</b> prospección ({f["pn"]}) · <b class="num">{f["s"]}%</b> servicio ({f["sn"]})</p></div>')
+    return (f'<section data-mezcla style="margin: {"14px 16px 0" if M["tel"] else "0 0 14px"}; border: 1px solid {RULE}; background: {CARD}; border-radius: 12px; padding: 10px 14px 6px;">'
+            f'<h2 style="font-size: 16.5px; font-weight: 700;">{M["titulo"]}</h2>'
+            f'<p style="display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: {MUTED}; margin-top: 4px;">{ley}</p>{filas}'
+            f'<p style="font-size: 13px; color: {MUTED}; padding: 4px 0 6px;">{M["nota"]}</p></section>')

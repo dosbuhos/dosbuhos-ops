@@ -5,7 +5,7 @@ import * as fd from './fd.js';
 import * as ff from './ff.js';
 import { band, card, lnk, nm, pbar, split, table, tr, urg_block, urg_item } from './desk.js';
 import { acts, filt, hint, kvd, mut, num, nw, people, pg, sbtn, segl } from './fd.js';
-import { AMBL, CHEV, FIELD, GRNL, REDL, d_filtro, d_stat, notas_bloque, p_band, p_bars, p_block, p_check, p_chips, p_count, p_foot, p_h2, p_hint, p_kv, p_link, p_row, p_sec, p_seg, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
+import { AMBL, CHEV, FIELD, GRNL, REDL, d_filtro, d_stat, mezcla_bloque, notas_bloque, p_band, p_bars, p_block, p_check, p_chips, p_count, p_foot, p_h2, p_hint, p_kv, p_link, p_row, p_sec, p_seg, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
 import { CT, camp, meta } from './fp.js';
 import { card_vacia } from './fs.js';
 import { ACC, ACCT, AMB, AMBT, CARD, GRN, GRNT, GROUND, INK, MUTED, RED, REDT, RULE, SERIF, btn, chip, h2, ic, icon_btn, status_tabs } from './lib.js';
@@ -381,12 +381,13 @@ export function seguimiento_tel(d = SEG_TEL) {
   const band = p_band([p_tabs(CT, 'Seguimiento'), p_stats(d['banda'].map(([l, v, t, pct, k], i) => p_stat(l, v, t, pct, undefined, k, i === 0)).join(''))]);
   const chips = p_chips(d['filtros'].map(([l, n, k]) => [l, n, TONO[k]]), d['filtro']);
   const F = d['filas'];
-  const lst = '<div style="padding: 2px 16px 0;">' + (F.length ? F.map(([n, nxt, m, due, k, a], i) => ir(p_row(n, nxt, due ? chip(due, k) : '', i < F.length - 1, m ? meta(m) : ''), a)).join('') : _vacio(d['vacio'])) + (d['resto'] ? p_link(d['resto']) : '') + '</div>';
+  const lst = '<div style="padding: 2px 16px 0;">' + (F.length ? F.map(([n, nxt, m, due, k, a], i) => ir(p_row(n, nxt, '', i < F.length - 1, (due || m) ? `<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px;">${due ? chip(due, k) : ''}${m ? meta(m) : ''}</span>` : ''), a)).join('') : _vacio(d['vacio'])) + (d['resto'] ? p_link(d['resto']) : '') + '</div>';
   const A = d['aparte'];
   const nxt = py.t(A) ? `<div style="margin: 14px 16px 0; padding: 4px 14px; border-radius: 12px; background: ${CARD}; border: 1px solid ${RULE}`
     + `; display: flex; justify-content: space-between; align-items: center; gap: 10px;"><p style="font-size: 14.5px;"><b>${A[0]}</b> ${A[1]}</p>`
     + `${ir(p_link(A[2]), A[3])}</div>` : '';
-  const body = p_top(d['buzon']) + band + chips + p_hint(d['nota']) + lst + nxt + p_foot('Cuentas');
+  const mz = py.t((d['mezcla'] ?? null)) ? mezcla_bloque((d['mezcla'] ?? null)) : '';
+  const body = p_top(d['buzon']) + band + mz + chips + p_hint(d['nota']) + lst + nxt + p_foot('Cuentas');
   return ['Seguimiento del vendedor, final', body];
 }
 
@@ -495,7 +496,8 @@ export function seguimiento_comp(d = SEG_COMP) {
   const f = filt([d['personas'].length ? people(d['persona'], false, d['personas']) : '', status_tabs(d['filtros'].map(([l, n, k]) => [l, n, k]), d['filtro'])]);
   const al = ['left', 'left', 'left', 'left', 'right', 'left'];
   const rows = d['filas'].map((x) => tr([nm(x['cuenta'], x['etapa']), nw(x['persona']), mut(x['ultimo']), x['sigue'], (x['pedido'][0] ? num(x['pedido'][0]) : '') + `<div style="font-size: 13px; color: ${(x['pedido'][2] === 'a') ? AMB : MUTED}; white-space: nowrap;">${x['pedido'][1]}</div>`, chip(x['estado'][0], x['estado'][1])], al, x['sel'], x['k']));
-  const left = f + hint(d['nota']) + (rows.length ? table(['Cuenta', 'Vendedor', 'Último contacto', 'Siguiente paso', 'Próximo pedido', 'Próximo contacto'], rows, al) : `<p style="color: ${MUTED}; padding: 18px 0;">${d['vacio']}</p>`);
+  const mz = py.t((d['mezcla'] ?? null)) ? mezcla_bloque((d['mezcla'] ?? null)) : '';
+  const left = mz + f + hint(d['nota']) + (rows.length ? table(['Cuenta', 'Vendedor', 'Último contacto', 'Siguiente paso', 'Próximo pedido', 'Próximo contacto'], rows, al) : `<p style="color: ${MUTED}; padding: 18px 0;">${d['vacio']}</p>`);
   const right = d['panel'] ? d['panel'] : py.t(d['ficha']) ? ficha_comp(d['ficha']) : card_vacia('Ninguna cuenta elegida', 'Elige una cuenta de la lista para ver su ficha.');
   return pg(d['titulo'], 'Cuentas', b, split(left, right), d['buzon'], d['quien']);
 }

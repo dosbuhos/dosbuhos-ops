@@ -590,12 +590,14 @@ def seguimiento_tel(d=SEG_TEL):
     chips = p_chips([(l, n, TONO[k]) for l, n, k in d['filtros']], d['filtro'])
     F = d['filas']
     lst = ('<div style="padding: 2px 16px 0;">'
-           + (''.join(ir(p_row(n, nxt, chip(due, k) if due else '', i < len(F) - 1, extra=meta(m) if m else ''), a) for i, (n, nxt, m, due, k, a) in enumerate(F)) if F else _vacio(d['vacio']))
+           # one column: the tag goes under the text with the account's details, not in a column of its own (Eric, 17 Dec)
+        + (''.join(ir(p_row(n, nxt, '', i < len(F) - 1, extra=f'<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px;">{chip(due, k) if due else ""}{meta(m) if m else ""}</span>' if (due or m) else ''), a) for i, (n, nxt, m, due, k, a) in enumerate(F)) if F else _vacio(d['vacio']))
            + (p_link(d['resto']) if d['resto'] else '') + '</div>')
     A = d['aparte']
     nxt = (f'<div style="margin: 14px 16px 0; padding: 4px 14px; border-radius: 12px; background: {CARD}; border: 1px solid {RULE}; display: flex; '
            f'justify-content: space-between; align-items: center; gap: 10px;"><p style="font-size: 14.5px;"><b>{A[0]}</b> {A[1]}</p>{ir(p_link(A[2]), A[3])}</div>') if A else ''
-    body = p_top(d['buzon']) + band + chips + p_hint(d['nota']) + lst + nxt + p_foot('Cuentas')
+    mz = mezcla_bloque(d.get('mezcla')) if d.get('mezcla') else ''      # live: prospección vs servicio
+    body = p_top(d['buzon']) + band + mz + chips + p_hint(d['nota']) + lst + nxt + p_foot('Cuentas')
     return 'Seguimiento del vendedor, final', body
 
 
@@ -743,7 +745,8 @@ def seguimiento_comp(d=SEG_COMP):
     rows = [tr([nm(x['cuenta'], x['etapa']), nw(x['persona']), mut(x['ultimo']), x['sigue'],
                 (num(x['pedido'][0]) if x['pedido'][0] else '') + f'<div style="font-size: 13px; color: {AMB if x["pedido"][2] == "a" else MUTED}; white-space: nowrap;">{x["pedido"][1]}</div>',
                 chip(x['estado'][0], x['estado'][1])], al, sel=x['sel'], key=x['k']) for x in d['filas']]
-    left = f + hint(d['nota']) + (table(['Cuenta', 'Vendedor', 'Último contacto', 'Siguiente paso', 'Próximo pedido', 'Próximo contacto'], rows, al) if rows else f'<p style="color: {MUTED}; padding: 18px 0;">{d["vacio"]}</p>')
+    mz = mezcla_bloque(d.get('mezcla')) if d.get('mezcla') else ''      # live: prospección vs servicio
+    left = mz + f + hint(d['nota']) + (table(['Cuenta', 'Vendedor', 'Último contacto', 'Siguiente paso', 'Próximo pedido', 'Próximo contacto'], rows, al) if rows else f'<p style="color: {MUTED}; padding: 18px 0;">{d["vacio"]}</p>')
     right = d['panel'] if d['panel'] else ficha_comp(d['ficha']) if d['ficha'] else card_vacia('Ninguna cuenta elegida', 'Elige una cuenta de la lista para ver su ficha.')
     return pg(d['titulo'], 'Cuentas', b, split(left, right), d['buzon'], d['quien'])
 

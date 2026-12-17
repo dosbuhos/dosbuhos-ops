@@ -1,7 +1,7 @@
 // Written by diseno/kit/convierte.py from diseno/kit/fl.py: the code that drew the approved frames. Do not edit
 // by hand; change the kit and convert again.
 import * as py from './py.js';
-import { ACC, AMB, AMBT, BAND, BANDMUTED, BANDTXT, GRN, GRNT, GROUND, ICONS, INK, MUTED, RED, REDT, ROSE, RULE, SERIF, TOP, btn, chip, ic, icon_btn, logo, serif_h1 } from './lib.js';
+import { ACC, AMB, AMBT, BAND, BANDMUTED, BANDTXT, CARD, GRN, GRNT, GROUND, ICONS, INK, MUTED, RED, REDT, ROSE, RULE, SERIF, TOP, btn, chip, ic, icon_btn, logo, serif_h1 } from './lib.js';
 
 Object.assign(ICONS, { menu: 'M4 7h16M4 12h16M4 17h16', plan: 'M9 11.5l2.2 2.2L15.5 9.4M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z', nowifi: 'M4 4l16 16M8.5 12.8a5.5 5.5 0 0 1 3-1.2M5 9.4a11 11 0 0 1 3.4-2.2M12 7a11 11 0 0 1 7 2.4M14.6 11.9a5.5 5.5 0 0 1 1 .9M12 17h.01' });
 
@@ -333,4 +333,48 @@ export function notas_bloque(N = NOTAS) {
     + `${x['cuando']}</p><p style="font-size: 14.5px; margin-top: 2px; overflow-wrap: anywhere;">${x['texto']}</p></li>`).join('');
   return `<section data-notas="${N['ruta']}" data-nk="${N['k']}" style="${N['tel'] ? 'padding: 14px 16px 0;' : ''}">` + info + segs + `<div style="display: flex; justify-content: space-between; align-items: baseline;"><p style="font-size: 14px; font-weight: 700;">${N['titulo']}</p>` + (F.length ? `<span class="num" style="font-size: 13.5px; color: ${MUTED};">${F.length}</span>` : '') + (`</div><textarea data-nota rows="3" placeholder="${N['placeholder']}" style="width: 100%; margin-top: 8px; border: 1px solid ${FIELD}`
     + `; border-radius: 10px; background: ${GROUND}; padding: 10px 12px; font: inherit; color: ${INK}; resize: vertical;">${N['valor']}</textarea>`) + (N['error'] ? `<p role="alert" style="font-size: 13px; color: ${RED}; margin-top: 6px;">${N['error']}</p>` : '') + `<div style="display: flex; margin-top: 8px;">${btn(N['boton'], 'check', 'sec', true, 44)}</div>` + (F.length ? `<ul style="list-style: none; padding: 0; margin: 10px 0 0;">${lista}</ul>` : N['vacio'] ? `<p style="font-size: 14px; color: ${MUTED}; margin-top: 8px;">${N['vacio']}</p>` : '') + '</section>';
+}
+
+export const SERV = '#1a7fa8';
+
+export const PROSP = '#8a8a24';
+
+export const MEZCLA = { tel: true, titulo: 'Prospección vs servicio · diciembre', nota: 'Contactos del CRM según su actividad. Noviembre: 21% prospección.', filas: [{ quien: 'Equipo', n: '58 contactos', p: 22, s: 78, pn: 13, sn: 45 }, { quien: 'José Luis', n: '31 contactos', p: 16, s: 84, pn: 5, sn: 26 }] };
+
+export function mezcla_bloque(M = MEZCLA) {
+  let barra, filas;
+  const ley = `<span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: ${PROSP}`
+    + `;"></span>Prospección</span><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: `
+    + `${SERV};"></span>Servicio</span>`;
+  filas = '';
+  for (const [i, f] of py.enumerate(M['filas'])) {
+    barra = '';
+    if (f['p'] > 0) {
+      barra += `<span title="Prospección ${f['p']}%" style="width: ${f['p']}%; background: ${PROSP}; border-radius: 4px 0 0 4px;`
+    + `${(f['s'] === 0) ? ' border-radius: 4px;' : ''}"></span>`;
+    }
+    if (f['s'] > 0) {
+      barra += `<span title="Servicio ${f['s']}%" style="flex: 1; background: ${SERV}; border-radius: 0 4px 4px 0;${(f['p'] === 0) ? ' border-radius: 4px;' : ''}`
+    + `"></span>`;
+    }
+    if ((f['p'] === 0) && (f['s'] === 0)) {
+      barra = `<span style="flex: 1; background: ${RULE}; border-radius: 4px;"></span>`;
+    }
+    if (!M['tel']) {
+      filas += `<div style="display: grid; grid-template-columns: 110px 1fr 330px; gap: 14px; align-items: center; padding: 7px 0;`
+    + `${(i > 0) ? ' border-top: 1px solid ' + RULE + ';' : ''}"><b style="font-size: 14.5px; font-weight: ${(i === 0) ? 750 : 650};">${f['quien']}`
+    + `</b><div style="display: flex; gap: 2px; height: ${(i === 0) ? 12 : 8}px;">${barra}</div><p style="font-size: 13.5px;"><b class="num">${f['p']}`
+    + `%</b> prospección (${f['pn']}) · <b class="num">${f['s']}%</b> servicio (${f['sn']}) <span style="color: ${MUTED};">· ${f['n']}</span></p></div>`;
+      continue;
+    }
+    filas += `<div style="padding: 9px 0;${(i > 0) ? ' border-top: 1px solid ' + RULE + ';' : ''}`
+    + `"><div style="display: flex; justify-content: space-between; gap: 10px; font-size: 14.5px;"><b style="font-weight: ${(i === 0) ? 750 : 650};">`
+    + `${f['quien']}</b><span style="color: ${MUTED}; font-size: 13.5px;">${f['n']}</span></div><div style="display: flex; gap: 2px; height: `
+    + `${(i === 0) ? 12 : 8}px; margin-top: 6px;">${barra}</div><p style="font-size: 13.5px; margin-top: 5px;"><b class="num">${f['p']}%</b> prospección (`
+    + `${f['pn']}) · <b class="num">${f['s']}%</b> servicio (${f['sn']})</p></div>`;
+  }
+  return `<section data-mezcla style="margin: ${M['tel'] ? '14px 16px 0' : '0 0 14px'}; border: 1px solid ${RULE}; background: ${CARD}`
+    + `; border-radius: 12px; padding: 10px 14px 6px;"><h2 style="font-size: 16.5px; font-weight: 700;">${M['titulo']}`
+    + `</h2><p style="display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: ${MUTED}; margin-top: 4px;">${ley}</p>${filas}`
+    + `<p style="font-size: 13px; color: ${MUTED}; padding: 4px 0 6px;">${M['nota']}</p></section>`;
 }

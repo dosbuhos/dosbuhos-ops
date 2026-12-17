@@ -94,11 +94,31 @@ const sinContacto = (s) => (s.dias_sin_contacto == null ? 'Sin contacto registra
 const quienes = (D, persona) => (D.yo.admin ? (persona ? [persona] : [...GENTE, CASA]) : [D.yo.persona]);
 const NOTA = { Vencidas: 'La más atrasada primero.', 'Al día': 'La que toca antes, primero.', 'Sin fecha': 'La que lleva más tiempo sin contacto, primero.', Principales: 'Las que más compran; primero las que llevan más tiempo sin contacto.', Todas: 'Primero las vencidas, luego las que no tienen fecha.' };
 
+// ---------------- Prospección vs servicio (Eric, 17 Dec): of the month's CRM contacts with clients, how many went to opening new
+// accounts. By the activity the rep chose: "Prospección" is prospección; internal work (Administrativo, Junta interna, Interno,
+// Otro, none) is left out; everything else (Seguimiento, Cobranza, Entrega, Cata, Capacitación, Evento, Visita...) is servicio.
+const INTERNO = /^(administrativo|junta interna|interno|otro|)$/;
+const nA = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+export function mezclaDe(D, P, mes) {
+  const K = (D.contactos || []).filter((k) => P.includes(k.persona) && String(k.fecha || '').startsWith(mes) && !INTERNO.test(nA(k.actividad)));
+  const pn = K.filter((k) => nA(k.actividad).startsWith('prospec')).length, sn = K.length - pn;
+  return { n: K.length, pn, sn, p: K.length ? Math.round((pn / K.length) * 100) : 0 };
+}
+export function mezcla(D, persona, tel) {
+  const mes = D.hoy.slice(0, 7), antes = mesAntes(mes), P = quienes(D, persona), equipo = D.yo.admin && !persona;
+  const fila = (quien, M) => ({ quien: esc(quien), n: plural(M.n, 'contacto', 'contactos'), p: M.p, s: M.n ? 100 - M.p : 0, pn: M.pn, sn: M.sn });
+  const T = mezclaDe(D, P, mes), A = mezclaDe(D, P, antes);
+  const filas = [fila(equipo ? 'Equipo' : persona || D.yo.persona, T)];
+  if (equipo) for (const g of GENTE) { const M = mezclaDe(D, [g], mes); if (M.n) filas.push(fila(g, M)); }
+  return { tel, titulo: `Prospección vs servicio · ${Mes(mes)}`, filas,
+    nota: `Contactos del CRM según la actividad registrada.${A.n ? ` ${may(Mes(antes))}: ${A.p}% prospección.` : ''}` };
+}
+
 // ---------------- Seguimiento, phone (kit: fv.seguimiento_tel). est: { filtro, todas } ----------------
 export function segTel(D, est = {}) {
   const hoy = D.hoy, P = quienes(D, ''), filtro = est.filtro || 'Vencidas', L = lista(D, P, filtro), ver = est.todas ? L : L.slice(0, 30), S = lista(D, P, 'Todas'), venc = S.filter((s) => s.estado === 'vencida'), sinF = S.filter((s) => s.estado === 'sin fecha');
   const mes = hoy.slice(0, 7), t = aTiempo(D, P, mes), tA = aTiempo(D, P, mesAntes(mes)), tocan = S.filter((s) => s.proximo === hoy).length;
-  return { buzon: buzon(D),
+  return { buzon: buzon(D), mezcla: mezcla(D, '', true),
     banda: [['Vencidas', String(venc.length), venc.length ? `La más vieja: ${plural(venc[0].dias_vencido, 'día', 'días')}.` : 'Ninguna.', null, venc.length ? 'r' : null],
       ['Sin próxima fecha', String(sinF.length), sinF.length ? 'Cuentan para la regla del lunes.' : 'Todas tienen fecha.', null, sinF.length ? 'a' : null],
       [`Seguimientos a tiempo en ${Mes(mes)}`, t == null ? 'Sin datos' : `${t}%`, tA == null ? '' : `${may(Mes(mesAntes(mes)))}: ${tA}%.`, t, null]],
@@ -216,7 +236,7 @@ export function segComp(D, est = {}) {
         ['Próximo pedido', f.p.v ? `~${peso(f.p.v)}` : '—', f.p.fecha ? `${f.p.cuando} · pide cada ${f.p.cada} días` : f.p.cuando, f.p.tono === 'a' ? 'r' : ''], ...(f.saldo ? [['Por cobrar', peso(f.saldo), venceDice(f.viejo), f.viejo > 30 ? 'r' : '']] : [])] : [],
       historial: f.historial, historial_mas: f.historial_mas, enlaces: [...(yo.admin && GENTE.includes(el.persona) ? [`Hacerle una tarea a ${el.persona}`] : [])], guardado: aviso(D, est, el.persona) };
     fichaD.tel = f.tel; }
-  return { panel: '', titulo: 'Cuentas', buzon: buzon(D), quien: quien(yo).etiqueta, banda, personas: yo.admin ? ['Equipo', ...GENTE] : [], persona: persona && yo.admin ? persona : 'Equipo',
+  return { panel: '', titulo: 'Cuentas', buzon: buzon(D), quien: quien(yo).etiqueta, banda, mezcla: mezcla(D, persona, false), personas: yo.admin ? ['Equipo', ...GENTE] : [], persona: persona && yo.admin ? persona : 'Equipo',
     filtros: FILTROS.map(([f, k]) => [f, lista(D, P, f).length, k]), filtro, nota: `${NOTA[filtro]} El próximo pedido sale de su ritmo y de su pedido promedio.`, vacio: 'No hay cuentas en esta lista.',
     filas: ver.map(fila), ficha: fichaD, elegida: el ? claveDe(D, el) : '', tel: fichaD ? fichaD.tel : '', de: el ? el.persona : '', cuenta: el ? el.cuenta : '' };
 }

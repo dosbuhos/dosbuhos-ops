@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { modelo, REP, DIR, HOY } from './modelo.js';
-import { claveDe, cuentaDe, lista, proximoPedido, aTiempo, segTel, fichaTel, segComp, menuRegistrar, enHoja } from '../public/n/cuentas.js';
+import { claveDe, cuentaDe, lista, proximoPedido, aTiempo, segTel, fichaTel, segComp, menuRegistrar, enHoja, mezclaDe, mezcla } from '../public/n/cuentas.js';
 import { seguimiento_tel, ficha_tel, seguimiento_comp, registrar_menu_tel, registrar_menu_comp, SEG_TEL, FICHA_TEL, SEG_COMP } from '../public/n/kit/fv.js';
 import { FORMAS } from '../public/n/formas.js';
 import { hojaTel, panelComp, falta, abreForma } from '../public/n/forma.js';
@@ -184,4 +184,14 @@ test('Registrar contacto: what it starts with, what it asks for and what it save
   assert.ok(h.includes('Vi a &lt;Mariana&gt;</textarea>') && h.includes('value="&quot;Llamar&quot;"') && h.includes('Martes 15 de diciembre') && h.includes('Spark pone 10 min por una llamada.') && h.includes('Menos detalles'));
   assert.ok(hojaTel(arma(R, ctx, v), v).includes('Hoy, 11:40') && !hojaTel(arma(R, ctx, v), v).includes('A nombre de') && panelComp(arma(D, cd, vd), vd).includes('A nombre de'));
   assert.ok(hojaTel(arma(R, ctx, v), v, { _: 'red' }).includes('Sin conexión. No se guardó.') && hojaTel(arma(R, ctx, v), v, { _: 'red' }).includes('Reintentar') && hojaTel(arma(R, ctx, v), v, { _: 'Algo <raro>' }).includes('Algo &lt;raro&gt;'));
+});
+
+test('prospección vs servicio: by the activity registered, internal work left out', () => {
+  const k = (persona, actividad, fecha = '2026-12-10') => ({ persona, actividad, fecha, cuenta: 'x' });
+  const D = { hoy: '2026-12-17', yo: { admin: true }, contactos: [k('Carlos', 'Prospección'), k('Carlos', 'PROSPECCIÓN'), k('Carlos', 'Seguimiento'), k('Carlos', 'Cobranza'),
+    k('Carlos', 'Administrativo'), k('Carlos', 'Junta interna'), k('Carlos', ''), k('Carlos', 'Prospección', '2026-11-30'), k('José Luis', 'Seguimiento')] };
+  assert.deepEqual(mezclaDe(D, ['Carlos'], '2026-12'), { n: 4, pn: 2, sn: 2, p: 50 });
+  const m = mezcla(D, '', true);
+  assert.deepEqual(m.filas.map((f) => [f.quien, f.p, f.s, f.n]), [['Equipo', 40, 60, '5 contactos'], ['José Luis', 0, 100, '1 contacto'], ['Carlos', 50, 50, '4 contactos']]);
+  assert.equal(m.nota, 'Contactos del CRM según la actividad registrada. Noviembre: 100% prospección.');
 });

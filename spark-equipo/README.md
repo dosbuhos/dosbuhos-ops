@@ -322,3 +322,7 @@ verifica: una vez, `api/plan/hecho` y `api/eventos` quedaron después de esa lí
 - Las líneas se leen por la conexión `ZOHO` (`order(id)`), 25 pedidos por sync, en las tablas `lineas` y `lineas_leidas` (migración 0030). Para llenar la historia: `POST /api/admin/sync?solo=lineas&n=80`.
 - Cómo va: "Clientes activos" dice cuántos de ellos ya vinieron a la bodega.
 - Salud de la cartera (Inicio): "X clientes compran y nadie los contacta". Regla: pidió en los últimos 90 días y no tiene contacto en el CRM en 14 días si la cuenta es nueva (primer pedido hace 90 días o menos) o en 30 días si no.
+
+## Prospección vs servicio (17 dic)
+
+Seguimiento abre con una barra al 100% por persona: de los contactos del mes en el CRM, cuántos fueron prospección (actividad "Prospección") y cuántos servicio (todo lo demás con clientes). Se dejan fuera Administrativo, Junta interna, Interno, Otro y sin actividad. Abajo, el mismo dato del mes anterior. `mezclaDe` y `mezcla` en `public/n/cuentas.js`, `fl.mezcla_bloque` en el kit.
