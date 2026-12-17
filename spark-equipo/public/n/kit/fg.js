@@ -295,12 +295,11 @@ export function seg_bloque(S = SEG) {
     + `</button>`;
   filas = '';
   if (S['abierto']) {
-    filas = py.iter(F).map((x) => `<button type="button" data-k="${py.str(x['k'])}`
-    + `" style="width: 100%; display: flex; gap: 10px; align-items: flex-start; border: 0; border-top: 1px solid ${py.str(RULE)}`
+    filas = py.iter(F).map((x) => `<button type="button" data-k="${py.str(x['k'])}" style="width: 100%; display: block; border: 0; border-top: 1px solid ${py.str(RULE)}`
     + `; background: transparent; color: ${py.str(INK)}`
-    + `; text-align: left; padding: 10px 0; min-height: 52px;"><span style="flex: 1; min-width: 0;"><span style="display: block; font-weight: 650; line-height: 1.3;">`
-    + `${py.str(x['titulo'])}</span><span style="display: block; font-size: 13.5px; color: ${py.str(MUTED)}; margin-top: 2px;">${py.str(x['sub'])}`
-    + `</span></span>${py.str(chip(x['due'], x['tono']))}</button>`).join('') + `<div style="border-top: 1px solid ${py.str(RULE)}; padding-top: 8px;">${py.str(ir(lnk(S['ver']), S['ir']))}</div>`;
+    + `; text-align: left; padding: 10px 0; min-height: 52px;"><span style="display: block; font-weight: 650; line-height: 1.3;">${py.str(x['titulo'])}`
+    + `</span><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 5px;">${py.str(chip(x['due'], x['tono']))}`
+    + `<span style="font-size: 13.5px; color: ${py.str(MUTED)};">${py.str(x['sub'])}</span></span></button>`).join('') + `<div style="border-top: 1px solid ${py.str(RULE)}; padding-top: 8px;">${py.str(ir(lnk(S['ver']), S['ir']))}</div>`;
   }
   return `<section data-seg style="margin: ${S['tel'] ? '16px 16px 0' : '18px 0 0'}; border: 1px solid ${RULE}; background: ${CARD}`
     + `; border-radius: 12px; padding: 4px 14px ${S['abierto'] ? '12px' : '10px'};">${head}<p style="font-size: 13.5px; color: ${MUTED}; margin-top: -4px;">`

@@ -369,9 +369,11 @@ def seg_bloque(S=SEG):
             f'<span style="font-size: {17 if S["tel"] else 17.5}px; font-weight: 700;">{S["titulo"]}</span>{chip(S["cuenta"], S["tono"])}</span>{ic("x" if S["abierto"] else "down", 18)}</button>')
     filas = ''
     if S['abierto']:
-        filas = (''.join(f'<button type="button" data-k="{x["k"]}" style="width: 100%; display: flex; gap: 10px; align-items: flex-start; border: 0; border-top: 1px solid {RULE}; background: transparent; '
-                         f'color: {INK}; text-align: left; padding: 10px 0; min-height: 52px;"><span style="flex: 1; min-width: 0;"><span style="display: block; font-weight: 650; line-height: 1.3;">{x["titulo"]}</span>'
-                         f'<span style="display: block; font-size: 13.5px; color: {MUTED}; margin-top: 2px;">{x["sub"]}</span></span>{chip(x["due"], x["tono"])}</button>' for x in F)
+        # one column: the title, then the tag and the account on one line under it (Eric, 17 Dec: no split columns on the phone)
+        filas = (''.join(f'<button type="button" data-k="{x["k"]}" style="width: 100%; display: block; border: 0; border-top: 1px solid {RULE}; background: transparent; '
+                         f'color: {INK}; text-align: left; padding: 10px 0; min-height: 52px;"><span style="display: block; font-weight: 650; line-height: 1.3;">{x["titulo"]}</span>'
+                         f'<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 5px;">{chip(x["due"], x["tono"])}'
+                         f'<span style="font-size: 13.5px; color: {MUTED};">{x["sub"]}</span></span></button>' for x in F)
                  + f'<div style="border-top: 1px solid {RULE}; padding-top: 8px;">{ir(lnk(S["ver"]), S["ir"])}</div>')
     return (f'<section data-seg style="margin: {"16px 16px 0" if S["tel"] else "18px 0 0"}; border: 1px solid {RULE}; background: {CARD}; border-radius: 12px; padding: 4px 14px {"12px" if S["abierto"] else "10px"};">'
             f'{head}<p style="font-size: 13.5px; color: {MUTED}; margin-top: -4px;">{S["nota"]}</p>{filas}</section>')

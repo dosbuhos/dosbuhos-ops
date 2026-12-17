@@ -178,12 +178,22 @@ export function pedidosLunesTel(D) {
 
 // ---------------- Seguimientos del CRM: the follow-ups Spark drew from the CRM, in a folded list (kit: fg.seg_bloque) ----------------
 /** For a person (their own) or, for Dirección, the team's (persona ''). est.segAbierto: unfolded. */
+// The account under a follow-up's title: its name as the directory writes it ("hotel barbaro" is how the task keeps it), and
+// nothing when the title already starts with it ("Hotel Bárbaro: respuesta a la propuesta...").
+const nN = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+export function cuentaDe(D, t) {
+  const c = nN(t.cuenta); if (!c) return '';
+  if (nN(t.titulo).startsWith(c)) return '';
+  const d = (D.directorio || []).find((x) => x.clave === c || nN(x.nombre) === c);
+  return d ? d.nombre : t.cuenta;
+}
+
 export function segBloque(D, est = {}, persona = D.yo.persona, tel = false) {
   const hoy = D.hoy, A = ordena((D.tareas || []).filter((t) => esSeguimiento(t) && t.estado !== 'hecha' && (!persona || t.persona === persona)), 'Para cuándo', hoy);
   if (!A.length) return null;
   const venc = A.filter((t) => t.vence < hoy).length, N = tel ? 8 : 10, equipo = !persona;
   return { tel, abierto: !!est.segAbierto, titulo: 'Seguimientos del CRM', cuenta: String(A.length), tono: venc ? 'r' : 'n',
     nota: `${venc ? `${plural(venc, 'vencido', 'vencidos')}. ` : ''}Spark los sacó del CRM: reconectar, el 8%, cobranza y seguimientos atrasados. No son pedidos de Dirección; cada uno está también en la ficha de su cuenta.`,
-    filas: A.slice(0, N).map((t) => { const [due, tono] = vence(t, hoy); return { k: String(t.id), titulo: esc(t.titulo), sub: esc([t.cuenta, equipo ? t.persona : '', t.lote].filter(Boolean).join(' · ')), due, tono }; }),
+    filas: A.slice(0, N).map((t) => { const [due, tono] = vence(t, hoy); return { k: String(t.id), titulo: esc(t.titulo), sub: esc([cuentaDe(D, t), equipo ? t.persona : '', t.lote].filter(Boolean).join(' · ')), due, tono }; }),
     ver: 'Verlos con sus cuentas', ir: '#/cuentas/seguimiento' };
 }

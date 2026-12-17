@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { modelo, REP, DIR } from './modelo.js';
-import { pideTel, pedidosComp, cumple, pedisteTel, esPedido, vio, pedidoHoja, ordenHoja } from '../public/n/pide.js';
+import { pideTel, pedidosComp, cumple, pedisteTel, esPedido, vio, pedidoHoja, ordenHoja, cuentaDe } from '../public/n/pide.js';
 
 test('the rep\'s block: grouped by date, who asked, new until opened', () => {
   const D = modelo(REP), P = pideTel(D);
@@ -60,4 +60,11 @@ test('the follow-ups Spark drew from the CRM: their own folded list, never "Lo q
   assert.ok(seg_bloque(segBloque(R, { segAbierto: true }, R.yo.persona, true)).includes('data-k="2"'));
   const D = modelo(DIR); assert.ok(segBloque(D, {}, '', false).filas[0].sub.includes('José Luis'), 'Dirección sees whose it is');
   assert.equal(segBloque(modelo(DIR), {}, 'Daniel', true), null, 'nothing to show, no block');
+});
+
+test('a follow-up names its account once, as the directory writes it', () => {
+  const D = { directorio: [{ clave: 'hotel barbaro', nombre: 'Hotel Bárbaro' }] };
+  assert.equal(cuentaDe(D, { cuenta: 'hotel barbaro', titulo: 'Hotel Bárbaro: respuesta a la propuesta' }), '');
+  assert.equal(cuentaDe(D, { cuenta: 'hotel barbaro', titulo: 'Mandar la cotización' }), 'Hotel Bárbaro');
+  assert.equal(cuentaDe(D, { cuenta: 'Casa Olmo', titulo: 'Enviar cotización' }), 'Casa Olmo');
 });

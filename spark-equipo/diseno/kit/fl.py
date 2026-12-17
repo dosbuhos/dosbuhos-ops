@@ -389,8 +389,8 @@ def notas_bloque(N=NOTAS):
     I = N.get('info')
     info = ''
     if I:
-        filasV = ''.join(f'<div style="display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid {RULE}; font-size: 14px;"><span style="flex: 1; min-width: 0; font-weight: 650;">{v["vino"]}</span>'
-                         f'<span style="color: {MUTED}; white-space: nowrap;">{v["cuanto"]}</span><span class="num" style="color: {MUTED}; width: 58px; text-align: right; white-space: nowrap;">{v["cuando"]}</span></div>' for v in I['vinos'])
+        filasV = ''.join(f'<div style="padding: 7px 0; border-top: 1px solid {RULE}; font-size: 14px;"><span style="display: block; font-weight: 650;">{v["vino"]}</span>'
+                         f'<span style="display: block; color: {MUTED}; font-size: 13.5px;">{v["cuanto"]} · último: {v["cuando"]}</span></div>' for v in I['vinos'])
         info = (f'<div style="margin-bottom: 14px;"><p style="font-size: 14px; font-weight: 700;">Vinos que compra <span style="font-weight: 400; color: {MUTED};">· 12 meses</span></p>'
                 + (filasV if len(I['vinos']) > 0 else f'<p style="font-size: 14px; color: {MUTED}; margin-top: 4px;">{I["vinosVacio"]}</p>')
                 + f'<p style="font-size: 14px; font-weight: 700; margin-top: 12px;">En su carta</p>'
@@ -399,9 +399,12 @@ def notas_bloque(N=NOTAS):
     segs = ''
     if len(S) > 0:
         segs = (f'<div style="border: 1px solid {AMBL}; background: {AMBT}; border-radius: 10px; padding: 8px 12px; margin-bottom: 12px;"><p style="font-size: 13px; font-weight: 700; color: {AMB};">Seguimiento del CRM</p>'
-                + ''.join(f'<div style="display: flex; gap: 10px; align-items: center; padding: 8px 0;{" border-top: 1px solid " + AMBL + ";" if i > 0 else ""}"><span style="flex: 1; min-width: 0;">'
-                          f'<span style="display: block; font-weight: 650; line-height: 1.3;">{x["titulo"]}</span><span style="display: block; font-size: 13px; color: {MUTED};">{x["sub"]}</span></span>'
-                          f'<button type="button" data-seg-hecho="{x["k"]}" style="min-height: 40px; padding: 0 12px; border: 1px solid {FIELD}; border-radius: 10px; background: {GROUND}; color: {INK}; font-weight: 650;">Hecho</button></div>'
+                # one column: the title, then the button and the date under it (no split columns on the phone, 17 Dec)
+                + ''.join(f'<div style="padding: 8px 0;{" border-top: 1px solid " + AMBL + ";" if i > 0 else ""}">'
+                          f'<span style="display: block; font-weight: 650; line-height: 1.3;">{x["titulo"]}</span>'
+                          f'<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px;">'
+                          f'<button type="button" data-seg-hecho="{x["k"]}" style="min-height: 40px; padding: 0 12px; border: 1px solid {FIELD}; border-radius: 10px; background: {GROUND}; color: {INK}; font-weight: 650;">Hecho</button>'
+                          f'<span style="font-size: 13px; color: {MUTED};">{x["sub"]}</span></span></div>'
                           for i, x in enumerate(S))
                 + f'<p style="font-size: 12.5px; color: {MUTED}; margin-top: 2px;">Escribe abajo qué pasó y toca Hecho: queda como su respuesta.</p></div>')
     lista = ''.join(f'<li style="padding: 10px 0; border-top: 1px solid {RULE};"><p style="font-size: 13px; color: {MUTED}; font-weight: 650;">{x["quien"]} · {x["cuando"]}</p>'

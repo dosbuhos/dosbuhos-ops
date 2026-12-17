@@ -314,9 +314,8 @@ export function notas_bloque(N = NOTAS) {
   const I = (N['info'] ?? null);
   info = '';
   if (py.t(I)) {
-    filasV = I['vinos'].map((v) => `<div style="display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid ${RULE}`
-    + `; font-size: 14px;"><span style="flex: 1; min-width: 0; font-weight: 650;">${v['vino']}</span><span style="color: ${MUTED}; white-space: nowrap;">`
-    + `${v['cuanto']}</span><span class="num" style="color: ${MUTED}; width: 58px; text-align: right; white-space: nowrap;">${v['cuando']}</span></div>`).join('');
+    filasV = I['vinos'].map((v) => `<div style="padding: 7px 0; border-top: 1px solid ${RULE}; font-size: 14px;"><span style="display: block; font-weight: 650;">${v['vino']}`
+    + `</span><span style="display: block; color: ${MUTED}; font-size: 13.5px;">${v['cuanto']} · último: ${v['cuando']}</span></div>`).join('');
     info = `<div style="margin-bottom: 14px;"><p style="font-size: 14px; font-weight: 700;">Vinos que compra <span style="font-weight: 400; color: ${MUTED}`
     + `;">· 12 meses</span></p>` + ((I['vinos'].length > 0) ? filasV : `<p style="font-size: 14px; color: ${py.str(MUTED)}; margin-top: 4px;">${py.str(I['vinosVacio'])}</p>`) + `<p style="font-size: 14px; font-weight: 700; margin-top: 12px;">En su carta</p>` + (I['carta'] ? `<p style="font-size: 14px; margin-top: 2px;">${py.str(I['carta'])}</p>` : `<p style="font-size: 14px; color: ${AMB}; margin-top: 2px;">${I['cartaVacio']}</p>`) + (`<p style="font-size: 14px; margin-top: 12px; padding: 8px 12px; border-radius: 10px; background: ${(I['bodegaTono'] === 'g') ? GRNT : AMBT}; color: `
     + `${(I['bodegaTono'] === 'g') ? GRN : AMB}; font-weight: 600;">${I['bodega']}</p></div>`);
@@ -324,11 +323,11 @@ export function notas_bloque(N = NOTAS) {
   segs = '';
   if (S.length > 0) {
     segs = `<div style="border: 1px solid ${AMBL}; background: ${AMBT}`
-    + `; border-radius: 10px; padding: 8px 12px; margin-bottom: 12px;"><p style="font-size: 13px; font-weight: 700; color: ${AMB};">Seguimiento del CRM</p>` + S.map((x, i) => `<div style="display: flex; gap: 10px; align-items: center; padding: 8px 0;${(i > 0) ? ' border-top: 1px solid ' + AMBL + ';' : ''}`
-    + `"><span style="flex: 1; min-width: 0;"><span style="display: block; font-weight: 650; line-height: 1.3;">${x['titulo']}`
-    + `</span><span style="display: block; font-size: 13px; color: ${MUTED};">${x['sub']}</span></span><button type="button" data-seg-hecho="${x['k']}`
-    + `" style="min-height: 40px; padding: 0 12px; border: 1px solid ${FIELD}; border-radius: 10px; background: ${GROUND}; color: ${INK}`
-    + `; font-weight: 650;">Hecho</button></div>`).join('') + `<p style="font-size: 12.5px; color: ${MUTED}; margin-top: 2px;">Escribe abajo qué pasó y toca Hecho: queda como su respuesta.</p></div>`;
+    + `; border-radius: 10px; padding: 8px 12px; margin-bottom: 12px;"><p style="font-size: 13px; font-weight: 700; color: ${AMB};">Seguimiento del CRM</p>` + S.map((x, i) => `<div style="padding: 8px 0;${(i > 0) ? ' border-top: 1px solid ' + AMBL + ';' : ''}`
+    + `"><span style="display: block; font-weight: 650; line-height: 1.3;">${x['titulo']}`
+    + `</span><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px;"><button type="button" data-seg-hecho="`
+    + `${x['k']}" style="min-height: 40px; padding: 0 12px; border: 1px solid ${FIELD}; border-radius: 10px; background: ${GROUND}; color: ${INK}`
+    + `; font-weight: 650;">Hecho</button><span style="font-size: 13px; color: ${MUTED};">${x['sub']}</span></span></div>`).join('') + `<p style="font-size: 12.5px; color: ${MUTED}; margin-top: 2px;">Escribe abajo qué pasó y toca Hecho: queda como su respuesta.</p></div>`;
   }
   const lista = F.map((x) => `<li style="padding: 10px 0; border-top: 1px solid ${RULE};"><p style="font-size: 13px; color: ${MUTED}; font-weight: 650;">${x['quien']} · `
     + `${x['cuando']}</p><p style="font-size: 14.5px; margin-top: 2px; overflow-wrap: anywhere;">${x['texto']}</p></li>`).join('');
