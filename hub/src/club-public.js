@@ -171,8 +171,6 @@ footer .mark { color: var(--wine); font-size: 13px; }
 /* "Conoce Dos Búhos": the business card's back page (hola.dosbuhos.com, club mode) turns in like the back of the card. */
 #winery { position: fixed; inset: 0; z-index: 60; background: #0a0a0a; display: flex; flex-direction: column; visibility: hidden; transform: perspective(1600px) rotateY(-90deg); transition: transform .45s ease, visibility 0s .45s; }
 #winery.on { visibility: visible; transform: perspective(1600px) rotateY(0); transition: transform .45s ease; }
-#winery .wx { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 12px); right: 14px; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid rgba(217, 185, 119, .55); border-radius: 50%; background: rgba(10, 10, 10, .5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #f3ead8; cursor: pointer; }
-#winery .wx svg { width: 18px; height: 18px; }
 #winery iframe { flex: 1; width: 100%; border: 0; background: #0a0a0a; }
 @media (prefers-reduced-motion: reduce) { #winery, #winery.on { transition: none; } }
 .mc.off .mc-face { filter: grayscale(1) brightness(.7); }
@@ -246,10 +244,11 @@ dialog.gd::backdrop { background: rgba(0, 0, 0, .7); }
 #benef { margin-top: 18px; }
 .stage .badge { background: transparent; border-color: rgba(200, 176, 144, .5); color: var(--ink); font: 300 14px var(--body); }
 .stage .mc-more .badge { background: transparent; color: var(--ink); border-color: rgba(200, 176, 144, .5); }
-.bell { position: absolute; z-index: 2; top: calc(max(18px, env(safe-area-inset-top)) - 14px); right: -6px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--warm); cursor: pointer; }
+.bh { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 6px; } .bh h2 { margin: 0; }
+.bell { position: relative; flex: none; margin-right: -10px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--warm); cursor: pointer; }
 .bell svg { width: 22px; height: 22px; } .bell i { position: absolute; top: 9px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: #e0b85c; box-shadow: 0 0 0 2px #0a0a0a; }
 .bell i[hidden] { display: none; }
-.stage .mc { margin-top: 30px; }
+.stage .mc { margin-top: 4px; }
 .mc-live { color: var(--dim); font: 400 11px/1 var(--body); letter-spacing: .2em; text-transform: uppercase; }
 footer { color: var(--dim); font-size: 13px; } footer .mark { color: var(--warm); }
 .qrmsg.ok { background: #13201a; color: #bfe0c3; } .qrmsg.bad { background: #241312; color: #f0c2bc; }
@@ -376,7 +375,7 @@ async function cardPage(env, url, person, ua = '') {
       <form method="post" action="/c/${e(person.card_code)}/voy/${a.id}/cancelar"><button class="btn ghost sm" type="submit">Cancelar aviso</button></form></div>`).join('')}</section>` : '';
   const pendHtml = pend.results.length ? `<section><h2>Tus compras</h2><ul class="benefits">${pend.results.map(x => `<li>${x.amount > 0 ? C.money(x.amount) : 'Ticket escaneado'} · ${e(C.CHANNELS[x.channel] || x.channel)}<span>${e(fmtShort(x.day))} · ${x.status === 'pending' ? 'en revisión' : x.status === 'approved' ? 'sumada a tu cuenta' : 'no la pudimos sumar; pregunta al equipo'}</span></li>`).join('')}</ul></section>` : '';
   const look = { negro: 'look-negro', oro: 'look-oro' }[url.searchParams.get('look')] || '';
-  const body = `<div class="stage">${G.count ? `<button type="button" class="bell noprint" id="bell" aria-label="Tienes ${G.count} ${G.count === 1 ? 'regalo' : 'regalos'} por canjear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><i hidden></i></button>` : ''}${memberCard(person, st, link, blocked).replace('<div class="mc ', `<div class="mc ${look} `)}
+  const body = `<div class="stage">${memberCard(person, st, link, blocked).replace('<div class="mc ', `<div class="mc ${look} `)}
 <button type="button" class="wbtn noprint" id="wopen" aria-controls="winery"><span>Vinos, visitas y nuestra historia</span><i aria-hidden="true">›</i></button></div>
 ${flash ? `<div id="flash">${flash.replace('</div>', '<button type="button" class="x" aria-label="Cerrar" onclick="this.closest(\'#flash\').remove()">×</button></div>')}</div>` : ''}
 ${blocked ? '' : walletButtons(env, person.card_code, ua)}
@@ -384,7 +383,7 @@ ${blocked ? '<div class="note bad">Esta tarjeta no está activa. Si crees que es
   : pendingOnly ? '<div class="note warn"><b>Tu solicitud está en revisión.</b> Te avisamos por WhatsApp en cuanto quede lista; tus beneficios aparecen aquí.</div>' : ''}
 ${blocked ? '' : st.expired.map(x => `<div class="note warn"><b>Tu membresía ${e(x.program)} venció el ${e(fmtLong(x.expires_on))}.</b> Sus beneficios ya no aparecen aquí. ${x.pay_url ? `Renuévala en línea y el equipo la reactiva.<a class="btn sm" href="${e(x.pay_url)}" target="_blank" rel="noopener">Renovar ${x.fee_mxn ? '· ' + C.money(x.fee_mxn) : ''}</a>` : 'Escríbenos para renovarla.'}</div>`).join('')}
 ${G.top}
-${items || G.acc ? `<section id="benef"><h2>Tus beneficios</h2>${items ? `<ul class="benefits">${items}</ul>` : ''}${G.acc}${unconfirmed ? '<p class="small"><sup>*</sup> Por confirmar: el equipo te confirma al aplicarlo.</p>' : ''}</section>` : ''}
+${items || G.acc ? `<section id="benef"><div class="bh"><h2>Tus beneficios</h2>${G.count ? `<button type="button" class="bell noprint" id="bell" aria-label="Tienes ${G.count} ${G.count === 1 ? 'regalo' : 'regalos'} por canjear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><i hidden></i></button>` : ''}</div>${items ? `<ul class="benefits">${items}</ul>` : ''}${G.acc}${unconfirmed ? '<p class="small"><sup>*</sup> Por confirmar: el equipo te confirma al aplicarlo.</p>' : ''}</section>` : ''}
 ${levelHtml}${annHtml}${pendHtml}
 ${blocked ? '' : `<details id="reservar"><summary>Reservar mesa</summary><div>
   <p class="small" style="margin:6px 0 0">Reserva aquí con OpenTable. Al llegar, muestra tu tarjeta para tu descuento.</p>
@@ -415,7 +414,7 @@ ${blocked ? '' : await datosHtml(env, person, st, ok)}
   <p class="small" style="margin-top:10px;text-align:center">Este enlace es tu tarjeta: no lo compartas. Si lo pierdes, te lo mandamos de nuevo por WhatsApp.</p></section>
 ${blocked ? '' : '<p class="mc-live noprint" aria-live="off" hidden><i aria-hidden="true"></i><span id="mclive">Tarjeta en vivo</span></p>'}
 ${foot}
-<div id="winery" role="dialog" aria-modal="true" aria-label="Dos Búhos" hidden><button type="button" class="wx" id="wclose" aria-label="Volver a mi tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div id="winery" role="dialog" aria-modal="true" aria-label="Dos Búhos" hidden></div>
 <script>
 ${STEPPER_JS}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/c/sw.js', { scope: '/c/' }).catch(() => {});
@@ -445,7 +444,8 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/c/sw.js', {
     w.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('on'))); document.body.style.overflow = 'hidden'; history.pushState({ w: 1 }, ''); };
   const shut = () => { w.classList.remove('on'); document.body.style.overflow = ''; setTimeout(() => { if (!w.classList.contains('on')) w.hidden = true; }, 460); };
   o.addEventListener('click', open);
-  document.getElementById('wclose').addEventListener('click', () => history.state && history.state.w ? history.back() : shut());
+  // "‹ Mi tarjeta" lives inside the winery page; it tells us to close.
+  addEventListener('message', ev => { if (ev.origin === 'https://hola.dosbuhos.com' && ev.data === 'club:close' && w.classList.contains('on')) { if (history.state && history.state.w) history.back(); else shut(); } });
   addEventListener('popstate', () => { if (w.classList.contains('on')) shut(); });
 })();
 // Bell: a gold dot while there are gifts this phone hasn't seen; tapping it (or opening Tus regalos) marks them seen.
