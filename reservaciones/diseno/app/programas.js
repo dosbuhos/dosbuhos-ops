@@ -38,9 +38,9 @@ export const OBJ = { 'llenar-mes': 'Llenar el mes', 'temporada-baja': 'Temporada
 /** The state of an item: [label, colour, background]. A suggestion and an idea are quiet; what runs is the accent; what
  *  is short of its goal at this point of its window is amber; a program with nothing to count it by, amber too. */
 export function situacion(x, hoy) {
-  if (x.clave) { if (!x.f) return !x.lanzar ? ['Idea', C.mut, '#ebe7dd'] : hoy >= x.lanzar ? ['Anunciar ya', C.ambar, C.ambarF] : [`Anunciar el ${fc(x.lanzar)}`, C.acento, C.acentoF];
+  if (x.clave) { if (!x.f) return !x.lanzar ? ['Idea', C.mut, '#ebe7dd'] : hoy >= x.lanzar ? ['Empezar ya', C.ambar, C.ambarF] : [`Empezar el ${fc(x.lanzar)}`, C.acento, C.acentoF];
     const d = dias(hoy, x.f), aviso = x.lanzar || new Date(Date.parse(`${x.f}T12:00:00Z`) - 21 * 86_400_000).toISOString().slice(0, 10);
-    return d < 14 ? [`Faltan ${d} ${d === 1 ? 'día' : 'días'}`, C.ambar, C.ambarF] : hoy >= aviso ? ['Anunciar ya', C.ambar, C.ambarF] : [`Anunciar el ${fc(aviso)}`, C.acento, C.acentoF]; }
+    return d < 14 ? [`Faltan ${d} ${d === 1 ? 'día' : 'días'}`, C.ambar, C.ambarF] : hoy >= aviso ? ['Empezar ya', C.ambar, C.ambarF] : [`Empezar el ${fc(aviso)}`, C.acento, C.acentoF]; }
   if (x.estado === 'idea') return ['Idea', C.mut, '#ebe7dd'];
   const dsc = x.numeros && x.numeros.descuento;
   if (x.soloEfectivo && dsc && dsc.conTarjeta > 0 && x.estado === 'activo') return [`${dsc.conTarjeta} con tarjeta`, C.rojo, C.rojoF];
@@ -109,7 +109,7 @@ export function grupos(r, { pestana = 'todos', objetivo = '', hoy }) {
     if (pau.length) g.push(['Pausados', '', pau]);
   }
   if (pestana !== 'programados') {
-    if (fechasS.length) g.push([`Fechas de ${mes}${fechasS.some((x) => x.prepara) ? ' y las que se anuncian ya' : ''}`, 'Se anuncian tres semanas antes.', [...fechasS].sort((a, b) => a.f.localeCompare(b.f)), ['fecha', 'fechas']]);
+    if (fechasS.length) g.push([`Fechas de ${mes}${fechasS.some((x) => x.prepara) ? ' y las que ya hay que preparar' : ''}`, 'Cada una empieza cuando lo pide su plan.', [...fechasS].sort((a, b) => a.f.localeCompare(b.f)), ['fecha', 'fechas']]);
     if (ideasEq.length) g.push(['Ideas del equipo y de Claude', '', ideasEq, ['idea', 'ideas']]);
     if (mejor.length) g.push([`Experiencias para ${mes}`, nota(r.contexto), mejor, ['experiencia', 'experiencias']]);
     if (mas.length) g.push(['Más experiencias que caben en el mes', '', mas, ['experiencia', 'experiencias']]);
@@ -126,9 +126,12 @@ const cuenta = (r, pestana, objetivo, hoy) => elementos(r, { pestana, objetivo, 
 // ---- pieces ----
 const chip = ([t, col, fondo], extra = '') => `<span style="display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 12px; font-size: 13px; font-weight: 650; white-space: nowrap; color: ${col}; background: ${fondo}; ${extra}">${esc(t)}</span>`;
 const etiquetas = (xs, chico) => (xs || []).map((k) => `<span style="display: inline-flex; align-items: center; height: ${chico ? 22 : 24}px; padding: 0 8px; border-radius: 6px; font-size: ${chico ? 12.5 : 13}px; font-weight: 600; white-space: nowrap; color: ${C.tinta2}; background: #ebe7dd;">${esc(OBJ[k] || k)}</span>`).join('');
+/** The tag of an experience built around a partner («Con chef invitado»): teal, so it reads apart from the aims. */
+const conTag = (t, chico) => `<span style="display: inline-flex; align-items: center; gap: 5px; height: ${chico ? 22 : 24}px; padding: 0 8px; border-radius: 6px; font-size: ${chico ? 12.5 : 13}px; font-weight: 650; white-space: nowrap; color: ${C.acento}; background: ${C.acentoF};">${esc(t)}</span>`;
 const barra = (hecho, col, alto = 6) => `<span style="display: block; height: ${alto}px; border-radius: ${alto / 2}px; background: ${C.raya2}; overflow: hidden;"><span style="display: block; height: 100%; width: ${Math.max(2, Math.min(100, Math.round(hecho * 100)))}%; background: ${col}; border-radius: ${alto / 2}px;"></span></span>`;
 /** The goal column of a row: progress against the goal, the goal alone, or the estimate of an idea. */
 function metaCorta(x, hoy, dinero) {
+  if ((x.clave || x.estado === 'idea') && x.estimado && x.estimado.siembra) return `<div style="font-size: 14.5px; font-weight: 650; line-height: 1.3;">Para los meses que siguen</div><div class="c-s">no trae comensales ese día</div>`;
   if (x.clave || x.estado === 'idea') { const e = x.estimado || {}; return `<div class="cif tab" style="font-size: 19px; line-height: 1.2;">${num(e.personas || x.metaPersonas || 0)}<span style="font-size: 13.5px; font-weight: 500; color: ${C.mut}; font-stretch: 100%; font-variation-settings: 'wdth' 100;"> personas</span></div><div class="c-s">estimado${dinero && e.pesos ? `, ${miles(e.pesos)}` : ''}</div>`; }
   const r = ritmo(x, hoy);
   if (r) return `<div class="cif tab" style="font-size: 19px; line-height: 1.2;">${num(x.logrado)}<span style="font-size: 13.5px; font-weight: 500; color: ${C.mut}; font-stretch: 100%; font-variation-settings: 'wdth' 100;"> de ${num(x.metaPersonas)}</span></div><div style="margin: 5px 0 3px; max-width: 140px;">${barra(r.hecho, r.atras ? C.ambar : C.verde)}</div><div class="c-s">${x.tipo === 'continuo' ? 'meta del mes' : 'meta'}</div>`;
@@ -285,11 +288,12 @@ export function ventanaPropuestas(e, r, o) {
         ${x.gancho ? `<span style="font-family: 'Bodoni Moda', 'Bodoni 72', Didot, serif; font-size: 16.5px; line-height: 1.35; color: ${C.tinta2};">${esc(x.gancho)}</span>` : ''}
         ${x.idea ? `<span style="font-size: 14.5px; line-height: 1.5; color: ${C.tinta};">${esc(x.idea)}</span>` : ''}
         ${x.formato ? `<span style="font-size: 13.5px; color: ${C.mut};">${esc(x.formato)}</span>` : ''}
+        ${plan(x, true)}
         <span style="font-size: 14px; color: ${C.tinta2};"><b class="tab" style="color: ${C.tinta};">${num(est.personas || 0)} personas</b> estimadas${x.precio ? `, ${pesos(x.precio)} por persona` : ''}${o.dinero && est.pesos ? `, ${miles(est.pesos)} en el mes` : ''}</span>
         ${x.objetivos && x.objetivos.length ? `<span style="display: flex; flex-wrap: wrap; gap: 6px;">${etiquetas(x.objetivos, true)}</span>` : ''}
       </span>
     </label>`; };
-  const ideas = e.ideas ? `<div style="display: flex; flex-direction: column; gap: 10px;"><p style="margin: 0; font-size: 14px; color: ${C.mut};">Marca las que quieras guardar. Quedan en Ideas: no se programan ni se anuncian.</p>${e.ideas.map(tarjetaIdea).join('')}</div>` : '';
+  const ideas = e.ideas ? `<div style="display: flex; flex-direction: column; gap: 10px;"><p style="margin: 0; font-size: 14px; color: ${C.mut};">Marca las que quieras guardar. Quedan en Ideas: no se programan ni se anuncian. Cada una dice con quién hacerla y cómo darla a conocer.</p>${e.ideas.map(tarjetaIdea).join('')}</div>` : '';
   const pie = e.ideas ? `<div style="display: flex; gap: 10px; flex-wrap: wrap; padding: 14px 20px; border-top: 1px solid ${C.raya}; background: ${C.fondo};">
       <button type="button" data-pp-guardar${!n || e.guardando ? ' disabled' : ''} style="${btn(true, `flex: 1 1 200px;${!n ? ' opacity: .45; cursor: default;' : ''}`)}">${e.guardando ? 'Guardando…' : !n ? 'Marca las que quieras guardar' : n === 1 ? 'Guardar 1 como idea' : `Guardar ${n} como ideas`}</button>
       <button type="button" data-pp-cerrar style="${btn(false, 'flex: 0 1 140px;')}">Cerrar</button></div>` : '';
@@ -384,7 +388,7 @@ function filaC(x, o, on) {
   const [d1, d2] = cuandoCorto(x), st = situacion(x, o.hoy);
   return `<div class="l-f hb-f${on ? ' hb-sel' : ''}" role="listitem" tabindex="0" data-llave="${llave(x)}"${on ? ' aria-current="true"' : ''} style="cursor: pointer;">
 <div class="l-c" style="width: 112px"><div class="z-fecha cif tab">${esc(d1)}</div>${d2 ? `<div class="c-s">${esc(d2)}</div>` : ''}</div>
-<div class="l-c" style="flex: 1 1 auto; min-width: 0"><div class="c-n">${esc(x.titulo)}</div>${x.gancho ? `<div class="c-s" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 560px;">${esc(x.gancho)}</div>` : ''}${(x.objetivos || []).length ? `<div style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px;">${etiquetas(x.objetivos, true)}</div>` : ''}</div>
+<div class="l-c" style="flex: 1 1 auto; min-width: 0"><div class="c-n">${esc(x.titulo)}</div>${x.gancho ? `<div class="c-s" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 560px;">${esc(x.gancho)}</div>` : ''}${x.con || (x.objetivos || []).length ? `<div style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px;">${x.con ? conTag(x.con, true) : ''}${etiquetas(x.objetivos, true)}</div>` : ''}</div>
 <div class="l-c" style="width: 176px">${metaCorta(x, o.hoy, o.dinero)}</div>
 <div class="l-c" style="width: 150px">${chip(st)}</div>
 <div class="l-c" style="width: 28px"><div class="hb-ir${on ? ' hb-ir-on' : ''}">${IC.der(18)}</div></div>
@@ -418,11 +422,12 @@ function paginaTel(r, o, { mes, heroe, filas, clima, pest, objetivos, items }) {
 }
 function filaT(x, o) {
   const [d1, d2] = cuandoCorto(x), st = situacion(x, o.hoy), r = ritmo(x, o.hoy), e = x.estimado || {};
-  const meta = x.clave || x.estado === 'idea' ? `Estimado: ${num(e.personas || 0)} personas${o.dinero && e.pesos ? `, ${miles(e.pesos)}` : ''}` : r ? `${num(x.logrado)} de ${num(x.metaPersonas)} personas` : x.metaPersonas ? `Meta: ${num(x.metaPersonas)} personas` : (numero(x, o.dinero) || [])[0] ? `${numero(x, o.dinero)[0]} ${numero(x, o.dinero)[1]}` : 'Sin meta';
+  const meta = e.siembra ? 'Trae reservaciones en los meses que siguen' : x.clave || x.estado === 'idea' ? `Estimado: ${num(e.personas || 0)} personas${o.dinero && e.pesos ? `, ${miles(e.pesos)}` : ''}` : r ? `${num(x.logrado)} de ${num(x.metaPersonas)} personas` : x.metaPersonas ? `Meta: ${num(x.metaPersonas)} personas` : (numero(x, o.dinero) || [])[0] ? `${numero(x, o.dinero)[0]} ${numero(x, o.dinero)[1]}` : 'Sin meta';
   return `<a href="#" role="listitem" data-llave="${llave(x)}" style="display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 15px; border-bottom: 1px solid ${C.raya}; color: ${C.tinta};">
   <span style="display: flex; justify-content: space-between; align-items: center; gap: 10px;"><span style="font-size: 13.5px; color: ${C.mut};"><b class="cif tab" style="font-size: 15px; color: ${C.tinta};">${esc(d1)}</b>${d2 ? ` ${esc(d2)}` : ''}</span>${chip(st)}</span>
   <span style="font-size: 17px; font-weight: 650; line-height: 1.3;">${esc(x.titulo)}</span>
   ${x.gancho ? `<span style="font-size: 14.5px; line-height: 1.4; color: ${C.tinta2};">${esc(x.gancho)}</span>` : ''}
+  ${x.con ? `<span style="display: flex;">${conTag(x.con)}</span>` : ''}
   <span style="font-size: 14px; font-weight: 600; color: ${r && r.atras ? C.ambar : C.tinta2};">${esc(meta)}</span>
   ${r ? `<span style="display: block; max-width: 220px;">${barra(r.hecho, r.atras ? C.ambar : C.verde)}</span>` : ''}
 </a>`;
@@ -439,8 +444,9 @@ export function tarjeta(x, o) {
   let meta = '';
   if (!idea && x.metaPersonas && r) meta = `<div>${titulo(x.tipo === 'continuo' ? 'Meta del mes' : 'Meta')}<div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;"><span class="cif tab" style="font-size: 30px; font-weight: 700; line-height: 1.05;">${num(x.logrado)}</span><span style="color: ${C.tinta2};">de ${num(x.metaPersonas)} personas</span></div><div style="margin: 8px 0 6px;">${barra(r.hecho, r.atras ? C.ambar : C.verde, 8)}</div><div style="font-size: 13.5px; color: ${r.atras ? C.ambar : C.mut}; font-weight: ${r.atras ? 650 : 400};">${r.falta ? `Faltan ${num(r.falta)} ${r.quedan > 0 ? `en ${r.quedan} ${r.quedan === 1 ? 'día' : 'días'}` : ''}` : 'Meta cumplida'}${r.atras ? ': va atrás de su ritmo.' : '.'}</div></div>`;
   else if (!idea && x.metaPersonas) meta = `<div>${titulo('Meta')}<div style="display: flex; align-items: baseline; gap: 8px;"><span class="cif tab" style="font-size: 30px; font-weight: 700; line-height: 1.05;">${num(x.metaPersonas)}</span><span style="color: ${C.tinta2};">personas</span></div></div>${x.producto || x.empieza ? '' : aviso(C.ambar, C.ambarF, `Para contar cuántas vienen, denle un producto propio en Parrot y escriban aquí sus palabras (por ejemplo «${esc(x.titulo.toLowerCase().split(' ').slice(0, 2).join(' '))}»).`)}`;
-  else if (!idea && !x.descuento) meta = aviso(C.ambar, C.ambarF, `<b>Sin meta todavía.</b> ${e ? `El estimado es ${num(e.personas)} personas; ponla` : 'Ponla'} en Editar para saber si va bien.`);
-  const est = e ? `<div style="display: flex; flex-direction: column; gap: 2px;">${titulo(idea ? 'Lo que puede traer' : 'Estimado al programarlo')}<span><b class="cif tab" style="font-size: ${idea ? 24 : 17}px;">${num(e.personas)}</b> personas${dinero && e.pesos ? ` · <b class="cif tab" style="font-size: ${idea ? 24 : 17}px;">${miles(e.pesos)}</b>` : ''}</span><span style="font-size: 13.5px; color: ${C.mut};">${esc(e.razon || '')}.</span></div>` : '';
+  else if (!idea && !x.descuento && !(e && e.siembra)) meta = aviso(C.ambar, C.ambarF, `<b>Sin meta todavía.</b> ${e ? `El estimado es ${num(e.personas)} personas; ponla` : 'Ponla'} en Editar para saber si va bien.`);
+  const est = e && e.siembra ? `<div style="display: flex; flex-direction: column; gap: 2px;">${titulo('Lo que puede traer')}<span style="font-size: 15.5px; line-height: 1.45;">${esc(e.razon || '')}.</span></div>`
+    : e ? `<div style="display: flex; flex-direction: column; gap: 2px;">${titulo(idea ? 'Lo que puede traer' : 'Estimado al programarlo')}<span><b class="cif tab" style="font-size: ${idea ? 24 : 17}px;">${num(e.personas)}</b> personas${dinero && e.pesos ? ` · <b class="cif tab" style="font-size: ${idea ? 24 : 17}px;">${miles(e.pesos)}</b>` : ''}</span><span style="font-size: 13.5px; color: ${C.mut};">${esc(e.razon || '')}.</span></div>` : '';
   const dineroH = [x.precio != null && x.precio !== '' ? dato('Precio por persona', x.precio ? `${pesos(x.precio)} con IVA` : 'Sin costo') : '', dinero && x.presupuesto != null ? dato('Presupuesto del mes', pesos(x.presupuesto)) : '', dinero && x.metaPesos ? dato('Meta de venta', pesos(x.metaPesos)) : ''].join('');
   const dsc = x.numeros && x.numeros.descuento;
   const efectivoH = x.soloEfectivo && dsc && dsc.conTarjeta > 0 ? aviso(C.rojo, C.rojoF, `<b>${num(dsc.conTarjeta)} de ${num(dsc.cuentas)} ${dsc.cuentas === 1 ? 'cuenta' : 'cuentas'} con el ${dsc.pct}% se ${dsc.conTarjeta === 1 ? 'pagó' : 'pagaron'} con tarjeta.</b> Este descuento es solo en efectivo${dinero && dsc.regaladoTarjeta ? `: en esas se regalaron ${miles(dsc.regaladoTarjeta)} y además se pagó la comisión` : ''}. Recuérdenlo a los meseros.`)
@@ -458,14 +464,27 @@ export function tarjeta(x, o) {
   <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">${chip(st)}<span style="font-size: 13px; color: ${C.mut};">${tipo}</span></div>
   <h2 style="font-family: 'Bodoni Moda', 'Bodoni 72', Didot, serif; font-weight: 500; font-variation-settings: 'opsz' 28; letter-spacing: -0.005em; font-size: 30px; line-height: 1.08; margin: -4px 0 0;">${esc(x.titulo)}</h2>
   ${x.gancho ? `<p style="margin: -4px 0 0; font-family: 'Bodoni Moda', 'Bodoni 72', Didot, serif; font-weight: 500; font-variation-settings: 'opsz' 18; font-size: 19px; line-height: 1.35; color: ${C.tinta2};">${esc(x.gancho)}</p>` : ''}
-  ${(x.objetivos || []).length ? `<div style="display: flex; flex-wrap: wrap; gap: 6px;">${etiquetas(x.objetivos)}</div>` : ''}
+  ${x.con || (x.objetivos || []).length ? `<div style="display: flex; flex-wrap: wrap; gap: 6px;">${x.con ? conTag(x.con) : ''}${etiquetas(x.objetivos)}</div>` : ''}
   ${accH}
   ${efectivoH}${meta}${est}${numeroH}
   ${x.idea ? `<div>${titulo('La experiencia')}<p style="margin: 0; font-size: 15.5px; line-height: 1.5;">${esc(x.idea)}</p></div>` : ''}
-  <div>${dato('Cuándo', esc(fechas(x) || '–'))}${x.lanzar ? dato('Anunciar a más tardar', esc(`${mayus(fl(x.lanzar))}${o.hoy >= x.lanzar ? '. Ya pasó: anúncialo hoy.' : ''}`)) : ''}${!sug && x.formato ? dato('Formato', esc(x.formato)) : ''}${x.responsable ? dato('Responsable', esc(x.responsable)) : ''}${dineroH}</div>
+  ${plan(x)}
+  <div>${dato('Cuándo', esc(fechas(x) || '–'))}${x.lanzar ? dato('Empezar a más tardar', esc(`${mayus(fl(x.lanzar))}${o.hoy >= x.lanzar ? '. Ya pasó: empieza hoy.' : ''}`)) : ''}${!sug && x.formato ? dato('Formato', esc(x.formato)) : ''}${x.responsable ? dato('Responsable', esc(x.responsable)) : ''}${dineroH}</div>
   ${medir}${textos}
   ${!idea && x.por ? `<p style="margin: 0; font-size: 13px; color: ${C.mut};">Último cambio: ${esc(x.por)}.</p>` : ''}
 </div>`;
+}
+
+// ---- who with, and how it gets out (Eric, 17 Dec 2026) ----
+/** A step's timing before its first colon, in bold: «6 semanas antes: …». */
+const paso = (t) => { const m = /^([^:]{2,40}):\s*(.+)$/.exec(t); return m ? `<b style="font-weight: 650;">${esc(m[1])}:</b> ${esc(m[2])}` : esc(t); };
+/** «Con quién» and «Cómo se da a conocer». The steps are a sequence in time, so they hang on a line, first to last. */
+function plan(x, chico) {
+  const fs = chico ? 14 : 15, et = (t) => `<span style="display: block; font-size: 13px; font-weight: 650; color: ${C.mut}; margin-bottom: 4px;">${t}</span>`;
+  const con = x.aliados ? `<span style="display: block;">${et('Con quién')}<span style="display: block; font-size: ${fs}px; line-height: 1.5; color: ${C.tinta};">${esc(x.aliados)}</span></span>` : '';
+  const ps = x.difusion || [];
+  const pasos = ps.length ? `<span style="display: block;">${et('Cómo se da a conocer')}<span role="list" style="display: block;">${ps.map((p, i) => `<span role="listitem" style="display: block; position: relative; padding: 0 0 ${i < ps.length - 1 ? 9 : 0}px 20px; font-size: ${fs}px; line-height: 1.45; color: ${C.tinta};"><span aria-hidden="true" style="position: absolute; left: 2px; top: ${Math.round(fs * 0.4)}px; width: 8px; height: 8px; border-radius: 50%; background: ${C.acento};"></span>${i < ps.length - 1 ? `<span aria-hidden="true" style="position: absolute; left: 5.5px; top: ${Math.round(fs * 0.4) + 11}px; bottom: 0; width: 1px; background: ${C.raya};"></span>` : ''}${paso(p)}</span>`).join('')}</span></span>` : '';
+  return con || pasos ? `<span style="display: flex; flex-direction: column; gap: ${chico ? 10 : 14}px;">${con}${pasos}</span>` : '';
 }
 
 // ---- the form ----
@@ -494,6 +513,8 @@ export function formulario(x, o) {
   ${x.precio !== undefined || nuevo ? campo('Precio por persona, con IVA', caja('precio', x.precio, 'inputmode="numeric"')) : ''}
   ${dinero ? campo('Meta de venta, en pesos', caja('meta_pesos', x.metaPesos, 'inputmode="numeric"')) + campo('Presupuesto del mes, en pesos', caja('presupuesto', x.presupuesto, 'inputmode="numeric"'), 'Música, impresos, anuncios, lo que cueste montarlo.') : ''}
   ${campo('La experiencia', area('idea', x.idea, 4))}
+  ${campo('Con quién', area('aliados', x.aliados, 4), 'Un chef de otro restaurante, un hotel, una marca o un productor, un festival, creadores.')}
+  ${campo('Cómo se da a conocer', area('difusion', (x.difusion || []).join('\n'), 7), 'Un paso por línea, con cuándo: «6 semanas antes: …». El más anticipado fija el día para empezar.')}
   ${campo('Cómo se mide', area('medir', x.medir, 2))}
   ${campo('Producto en Parrot', caja('producto', x.producto, 'maxlength="60"'), 'Las palabras con que aparece en Parrot; con ellas Pulso cuenta lo vendido.')}
   ${campo('Descuento que da en Parrot (%)', caja('descuento', x.descuento, 'inputmode="numeric"'), 'Solo si es un descuento: Pulso cuenta las cuentas cerradas con ese %.')}

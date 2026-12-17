@@ -10,7 +10,8 @@
 // pesos for those who see money), the checks closed at its discount %, and, when it runs on a weekday, the people booked
 // in OpenTable that weekday, each against the same dates a year before; with no record then, the card says so.
 // Money (pesos, budgets, goals in pesos) goes only to those who see sales; prices per person not to hosts.
-import { OBJETIVOS, OBJETIVO, delMes, estimar, AVISO } from './catalogo.js';
+import { OBJETIVOS, OBJETIVO, delMes, estimar, AVISO, adelantoDe, porClave } from './catalogo.js';
+import { PRINCIPIOS, adelanto } from './difusion.js';
 import { restaurantePorMes, restaurantePorDia } from './mes.js';
 import { OFFSET_S } from './fechas.js';
 import { secreto } from './chatbase.js';
@@ -136,22 +137,29 @@ function puntos(x, ctx) {
   if (x.obj.includes('dias-flojos') && ctx?.flojos?.length) s += 1;
   if (ctx?.temporada === 'alta' && x.obj.includes('marca')) s += 1;
   if (x.f) s += 2;
+  if (x.con) s += 2;           // built with a partner who brings their own people (Eric, 17 Dec 2026: not alone)
   return s;
 }
 
+/** The steps of a promotion plan: one per line in the table, a list on the page. */
+const pasos = (t) => (Array.isArray(t) ? t : String(t || '').split('\n')).map((x) => String(x).trim()).filter(Boolean).slice(0, 8);
 /** A program as the page reads it. */
 function forma(p, m, hoy, { dinero, precios }) {
   const est = (() => { try { return p.estimado ? JSON.parse(p.estimado) : null; } catch { return null; } })();
   if (m.vendido && !dinero) { delete m.vendido.neto; if (m.vendido.antes) delete m.vendido.antes.neto; }
   if (m.descuento && !dinero) m.descuento = { pct: m.descuento.pct, cuentas: m.descuento.cuentas, conTarjeta: m.descuento.conTarjeta };
   const terminada = p.estado === 'activo' && p.hasta && p.hasta < hoy;
+  // a program made from a dated experience starts its plan ahead of that date; any other, ahead of its first day
+  const [, codigo, fechaExp] = /^exp:([^:]+):(\d{4}-\d{2}-\d{2})?/.exec(p.origen || '') || [], plan = pasos(p.difusion), antes = adelanto(plan) ?? AVISO;
+  const lanzar = !['activo', 'idea'].includes(p.estado) ? null : fechaExp ? (fechaExp > hoy ? sumar(fechaExp, -antes) : null) : p.desde && p.desde > hoy ? sumar(p.desde, -antes) : null;
   return { id: p.id, titulo: p.titulo, gancho: p.gancho || '', tipo: p.tipo, estado: terminada ? 'terminado' : p.estado, empieza: p.estado === 'activo' && p.desde > hoy,
-    // the day to announce it by, while it has not started: AVISO days before it does
-    lanzar: p.desde && p.desde > hoy && ['activo', 'idea'].includes(p.estado) ? sumar(p.desde, -AVISO) : null,
+    // the day to start its plan by, while it has not started
+    lanzar, con: (codigo && porClave(codigo)?.con) || '',
     desde: p.desde, hasta: p.hasta, cuando: p.cuando, formato: p.formato || '', diaSemana: p.dia_semana, producto: p.producto, descuento: p.descuento,
     idea: p.idea, medir: p.medir, responsable: p.responsable, brief: p.brief, imagen: p.prompt_imagen, objetivos: objetivosDe(p.objetivos), origen: p.origen,
+    aliados: p.aliados || '', difusion: plan,
     metaPersonas: p.meta_personas ?? null, ...(dinero ? { metaPesos: p.meta_pesos ?? null, presupuesto: p.presupuesto ?? null } : {}), ...(precios ? { precio: p.precio ?? null } : {}),
-    estimado: est ? { personas: est.personas, razon: est.razon, ...(dinero ? { pesos: est.pesos } : {}) } : null, soloEfectivo: !!p.solo_efectivo,
+    estimado: est ? { personas: est.personas, razon: est.razon, ...(est.siembra ? { siembra: true } : {}), ...(dinero ? { pesos: est.pesos } : {}) } : null, soloEfectivo: !!p.solo_efectivo,
     logrado: m.vendido ? m.vendido.u : null, actualizada: p.actualizada, por: p.por, numeros: m };
 }
 
@@ -170,11 +178,12 @@ export async function programas(env, hoy, { mes, dinero = false, precios = true 
   for (const p of ideas) lista.push(forma(p, {}, hoy, ver));
   const sugerencias = mes < hoy.slice(0, 7) ? [] : delMes(mes, hoy).filter((x) => !usadas.has(x.clave)).map((x) => {
     const e = estimar(x);
-    // the day to announce it by: AVISO days before its date, or before the month it fills when that month is ahead
-    const lanzar = x.f ? sumar(x.f, -AVISO) : mes > hoy.slice(0, 7) ? sumar(ini, -AVISO) : null;
+    // the day to start it by: as far ahead of its date as its plan starts, or of the month it fills when that month is ahead
+    const lanzar = x.f ? sumar(x.f, -adelantoDe(x)) : mes > hoy.slice(0, 7) ? sumar(ini, -adelantoDe(x)) : null;
     return { clave: x.clave, titulo: x.t, gancho: x.g, idea: x.e, formato: x.fmt, objetivos: x.obj, f: x.f || null, fin: x.fin || null, prepara: x.prepara, agenda: !!x.agenda, lanzar,
+      aliados: x.ali || '', difusion: x.dif || [], con: x.con || '',
       diaSemana: x.dia ?? null, producto: x.prod, medir: x.med, ...(precios ? { precio: x.pp } : {}), ...(dinero ? { presupuesto: x.pres } : {}),
-      estimado: { personas: e.personas, razon: e.razon, ...(dinero ? { pesos: e.pesos } : {}) }, puntos: puntos(x, ctx) };
+      estimado: { personas: e.personas, razon: e.razon, ...(e.siembra ? { siembra: true } : {}), ...(dinero ? { pesos: e.pesos } : {}) }, puntos: puntos(x, ctx) };
   }).sort((a, b) => b.puntos - a.puntos || (a.f || '9').localeCompare(b.f || '9') || b.estimado.personas - a.estimado.personas);
   // what the programs already aim at in each month of the agenda (the active ones that run in it)
   for (const a of (ctx && ctx.agenda) || []) {
@@ -186,7 +195,7 @@ export async function programas(env, hoy, { mes, dinero = false, precios = true 
 
 const limpio = (s, n) => String(s ?? '').replace(/\s+$/g, '').slice(0, n);
 const COLUMNAS = ['titulo', 'tipo', 'estado', 'desde', 'hasta', 'cuando', 'dia_semana', 'producto', 'descuento', 'idea', 'medir', 'responsable', 'brief', 'prompt_imagen', 'origen',
-  'objetivos', 'meta_personas', 'meta_pesos', 'presupuesto', 'precio', 'gancho', 'formato', 'estimado', 'solo_efectivo'];
+  'objetivos', 'meta_personas', 'meta_pesos', 'presupuesto', 'precio', 'gancho', 'formato', 'estimado', 'solo_efectivo', 'aliados', 'difusion'];
 /** Create (from an experience, an idea or by hand) or change a program. Fields are the table's columns; one not sent
  *  keeps its value. */
 export async function guardarPrograma(env, d, quien, ahora) {
@@ -207,7 +216,8 @@ export async function guardarPrograma(env, d, quien, ahora) {
     idea: limpio(p.idea, 1500), medir: limpio(p.medir, 400), responsable: limpio(p.responsable, 80), brief: limpio(p.brief, 6000), prompt_imagen: limpio(p.prompt_imagen ?? p.imagen, 3000),
     origen: limpio(p.origen, 200), objetivos: objetivosDe(p.objetivos).join(','), meta_personas: entero(p.meta_personas), meta_pesos: entero(p.meta_pesos),
     presupuesto: entero(p.presupuesto), precio: entero(p.precio), gancho: limpio(p.gancho, 240), formato: limpio(p.formato, 240), estimado: est,
-    solo_efectivo: [true, 1, '1', 'on', 'si'].includes(p.solo_efectivo) ? 1 : 0 };
+    solo_efectivo: [true, 1, '1', 'on', 'si'].includes(p.solo_efectivo) ? 1 : 0,
+    aliados: limpio(p.aliados, 800), difusion: pasos(p.difusion).map((x) => x.slice(0, 400)).join('\n') };
   const vals = COLUMNAS.map((k) => v[k]);
   if (previo) {
     await db.prepare(`UPDATE programas SET ${COLUMNAS.map((k) => `${k}=?`).join(', ')}, actualizada=?, por=? WHERE id=?`).bind(...vals, ahora, limpio(quien, 80), id).run();
@@ -231,8 +241,9 @@ const fechaCorta = (f, fin) => `${Number(f.slice(8))}${fin && fin !== f ? ` al $
 export function desdeExperiencia(x, mes, hoy) {
   const e = estimar(x), ini = mayor(`${mes}-01`, hoy), m = Number(mes.slice(5));
   const base = { titulo: x.t, gancho: x.g, estado: 'activo', formato: x.fmt, dia_semana: x.dia ?? null, producto: x.prod, idea: x.e, medir: x.med, objetivos: x.obj,
-    meta_personas: e.personas, meta_pesos: e.pesos, presupuesto: x.pres, precio: x.pp, estimado: e, origen: x.clave || `exp:${x.c}:${x.f || mes}` };
-  if (x.f) return { ...base, tipo: 'promocion', desde: mayor(hoy, sumar(x.f, -AVISO)), hasta: x.fin || x.f, cuando: fechaCorta(x.f, x.fin) };
+    meta_personas: e.personas, meta_pesos: e.pesos, presupuesto: x.pres, precio: x.pp, estimado: e, origen: x.clave || `exp:${x.c}:${x.f || mes}`,
+    aliados: x.ali || '', difusion: (x.dif || []).join('\n') };
+  if (x.f) return { ...base, tipo: 'promocion', desde: mayor(hoy, sumar(x.f, -adelantoDe(x))), hasta: x.fin || x.f, cuando: fechaCorta(x.f, x.fin) };
   if (x.dia != null && x.ses >= 4) return { ...base, tipo: 'continuo', desde: ini, hasta: finTemporada(x.m, mes), cuando: `Cada ${DIAS[x.dia]}` };
   return { ...base, tipo: 'promocion', desde: ini, hasta: finDe(mes), cuando: x.dia != null ? `Un ${DIAS[x.dia]} de ${MESES[m - 1]}` : `Todo ${MESES[m - 1]}` };
 }
@@ -258,7 +269,7 @@ export async function descartar(env, { id, sugerencia, mes }, hoy, quien, ahora)
 
 const CASA = `Bodega Dos Búhos: viñedo orgánico certificado a 2,000 m en San Miguel de Allende, Guanajuato. En la finca: el viñedo, la huerta orgánica, los mezquites, una capilla con proyecciones de arte inmersivo (Contemplo), la cava con barricas, el jardín del vino, una cancha de petanque y el restaurante de cocina de temporada con lo de la huerta. Vinos de la casa: Mosaico Blanco y Tinto, Tempranillo 1524, Rosé de Cabernet Franc, Vin d'Orange Amère. Abre de miércoles a domingo (cierra lunes y martes). Precios de referencia por persona con IVA: visita guiada con 4 vinos $705, maridaje $1,950, picnic $930. Clientes: turistas mexicanos y extranjeros, residentes de Estados Unidos y Canadá en San Miguel, grupos y empresas. Canales: Instagram y Facebook, correo a la lista (Klaviyo), WhatsApp de la bodega, OpenTable, hoteles y concierges, dosbuhos.com. Tono: cálido, sencillo, concreto; nada de frases de relleno ni superlativos vacíos.`;
 const PIDE = {
-  brief: () => `Escribe en español el brief de esta experiencia para el equipo de marketing de Dos Búhos. Secciones con títulos cortos: Qué es (2 o 3 frases), Para quién, Cuándo y cupo, Cómo difundirlo (canales concretos con fechas relativas: cuántos días antes, qué publicar en cada uno), Texto para Instagram (máximo 60 palabras, sin hashtags de relleno; 3 hashtags al final), Texto para el correo (asunto y 3 o 4 frases), Qué medir. Sin inventar precios ni datos que no estén abajo: donde falte un dato, escribe [definir].`,
+  brief: () => `Escribe en español el brief de esta experiencia para el equipo de marketing de Dos Búhos. Secciones con títulos cortos: Qué es (2 o 3 frases), Para quién, Cuándo y cupo, Con quién (los aliados: qué pone cada uno y qué le toca), Cómo difundirlo (parte del plan de abajo si lo hay; canales concretos con fechas relativas: cuántos días antes, qué publica cada quien; primero los canales de los aliados, conserjes, agencias, prensa y creadores, y solo al final anuncios y correos), Texto para Instagram (máximo 60 palabras, sin hashtags de relleno; 3 hashtags al final; para publicarlo como colaboración con el aliado cuando lo haya), Texto para el correo (asunto y 3 o 4 frases), Qué medir. Sin inventar precios ni datos que no estén abajo: donde falte un dato, escribe [definir].`,
   imagen: () => `Write one prompt in English for an AI image generator (Midjourney or similar) to create the main image for this experience. Photographic, natural light, the real setting of an organic vineyard and restaurant in the high desert of central Mexico (mesquite trees, stone and adobe, vines, mountains), editorial magazine look (Condé Nast Traveler, Food & Wine). Name the subject, composition, light, lens and mood. No text in the image, no logos, no recognizable people's faces in close-up. Then, on a new line starting with "Formatos:", list the crops to ask for (4:5 for Instagram feed, 9:16 for stories, 16:9 for email header). Reply with the prompt and that line only.`,
 };
 /**
@@ -294,17 +305,18 @@ export async function escribir(env, id, que, ahora, fetcher = fetch) {
   if (!PIDE[que]) return { error: 'No sé qué escribir.' };
   const db = env.DB, p = await db.prepare('SELECT * FROM programas WHERE id=?').bind(Number(id) || 0).first();
   if (!p) return { error: 'No existe ese programa.' };
-  const datos = `${CASA}\n\nExperiencia: ${p.titulo}${p.gancho ? `\nEn una línea: ${p.gancho}` : ''}\nTipo: ${p.tipo === 'continuo' ? 'continua, cada semana' : 'con fechas'}\nFechas: ${p.desde}${p.hasta ? ` a ${p.hasta}` : ' en adelante'}${p.cuando ? ` (${p.cuando})` : ''}${p.formato ? `\nFormato: ${p.formato}` : ''}${p.precio ? `\nPrecio por persona: $${p.precio} con IVA` : ''}\nQué es: ${p.idea || '[definir]'}\nCómo se mide: ${p.medir || '[definir]'}`;
+  const datos = `${CASA}\n\nExperiencia: ${p.titulo}${p.gancho ? `\nEn una línea: ${p.gancho}` : ''}\nTipo: ${p.tipo === 'continuo' ? 'continua, cada semana' : 'con fechas'}\nFechas: ${p.desde}${p.hasta ? ` a ${p.hasta}` : ' en adelante'}${p.cuando ? ` (${p.cuando})` : ''}${p.formato ? `\nFormato: ${p.formato}` : ''}${p.precio ? `\nPrecio por persona: $${p.precio} con IVA` : ''}\nQué es: ${p.idea || '[definir]'}\nCómo se mide: ${p.medir || '[definir]'}${p.aliados ? `\nCon quién: ${p.aliados}` : ''}${pasos(p.difusion).length ? `\nPlan de difusión ya pensado:\n- ${pasos(p.difusion).join('\n- ')}` : ''}`;
   const r = await claude(env, `${PIDE[que]()}\n\n${datos}`, { fetcher });
   if (r.error) return r;
   await db.prepare(`UPDATE programas SET ${que === 'brief' ? 'brief' : 'prompt_imagen'}=?, actualizada=? WHERE id=?`).bind(r.texto.slice(0, que === 'brief' ? 6000 : 3000), ahora, p.id).run();
   return { ok: true, texto: r.texto };
 }
 
+const HOTELES_ALIADOS = "Rosewood, Belmond Casa de Sierra Nevada, Matilda, L'Ôtel y Dos Casas";
 /** The shape Claude answers Proponer in: three experiences, each with what the page needs to estimate and track it. */
 const PROPUESTA = { name: 'proponer_experiencias', description: 'Las tres experiencias propuestas para el mes.',
   input_schema: { type: 'object', required: ['ideas'], properties: { ideas: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'object',
-    required: ['titulo', 'gancho', 'experiencia', 'formato', 'objetivos', 'cupo', 'sesiones', 'llenado', 'precio', 'presupuesto', 'producto', 'medir'],
+    required: ['titulo', 'gancho', 'experiencia', 'formato', 'objetivos', 'cupo', 'sesiones', 'llenado', 'precio', 'presupuesto', 'producto', 'medir', 'aliados', 'difusion'],
     properties: {
       titulo: { type: 'string', description: 'Máximo 5 palabras.' }, gancho: { type: 'string', description: 'Una frase de máximo 20 palabras.' },
       experiencia: { type: 'string', description: '2 o 3 frases: qué pasa.' }, formato: { type: 'string', description: 'Cuándo, cuánto dura y cuántos lugares, en una frase.' },
@@ -313,7 +325,9 @@ const PROPUESTA = { name: 'proponer_experiencias', description: 'Las tres experi
       cupo: { type: 'integer', description: 'Lugares por sesión.' }, sesiones: { type: 'integer', description: 'Cuántas en el mes.' },
       llenado: { type: 'number', description: 'De 0.4 a 0.9.' }, precio: { type: 'integer', description: 'Pesos por persona con IVA.' },
       presupuesto: { type: 'integer', description: 'Pesos que cuesta montarla en el mes.' }, producto: { type: 'string', description: 'Dos o tres palabras para darla de alta en Parrot.' },
-      medir: { type: 'string', description: 'Una frase: el número que dice si funcionó.' } } } } } } };
+      medir: { type: 'string', description: 'Una frase: el número que dice si funcionó.' },
+      aliados: { type: 'string', description: 'Con quién se hace y por qué: un chef de otro restaurante, un hotel, una marca o productor, un festival, creadores. Nombres concretos cuando se pueda.' },
+      difusion: { type: 'array', minItems: 3, maxItems: 6, items: { type: 'string' }, description: 'El plan para darla a conocer, paso por paso, cada paso con cuándo (por ejemplo «6 semanas antes: …»), el canal y quién lo hace.' } } } } } } };
 
 /**
  * Three new experiences for the month, written by Claude to the bar of the catalog. Nothing is saved: the page shows
@@ -334,6 +348,7 @@ export async function proponer(env, { mes, objetivo, pide }, hoy, ahora, fetcher
   const texto = `Propón tres experiencias nuevas para ${nombreMes} en Bodega Dos Búhos${objetivo && OBJETIVO[objetivo] ? `, pensadas sobre todo para este objetivo: ${OBJETIVO[objetivo]}` : ''}.
 Cada una es un concepto con un ritual, un lugar y una hora concretos de la finca, algo que el invitado se lleva, y una razón para venir justo ese mes. Al nivel de un estudio de diseño de experiencias de primera: nada genérico ("noche de vinos", "brunch", "noche de jazz"), nada de frases de relleno ni superlativos. Escrito para que el equipo la monte con lo que ya tiene. Que no repitan ninguna de estas: ${ya.join('; ')}.
 ${temporada} ${flojos} ${agenda}${deseo ? `\nEl equipo pide, en sus palabras: «${deseo}». Tómalo en cuenta.` : ''}
+No la hagamos solos: al menos una de las tres se hace con un aliado que pone su público y su nombre (un chef de otro restaurante que cocina con el nuestro, un hotel cuyos conserjes la venden, una marca o un productor, un festival de la ciudad, creadores invitados), y cada una dice con quién (aliados) y cómo se da a conocer (difusion). Así se difunde aquí: ${PRINCIPIOS} Aliados posibles que ya conocemos o que existen: hoteles ${HOTELES_ALIADOS}; restaurantes con los que ya hay trato (Quince, Francisca); los productores de la cocina (La Factoría, El Rebaño, Rancho Las Glorias, Champiñones San Miguel, Café Tal); Contemplo, las proyecciones de la capilla; el San Miguel Writers' Conference (febrero) y el Festival Internacional de Jazz y Blues (noviembre); agencias como Traveliz y la red Virtuoso. Ninguno está acordado: proponlos como candidatos.
 Responde con la herramienta proponer_experiencias.
 
 ${CASA}`;
@@ -350,7 +365,8 @@ function ideaDe(x, m) {
   const e = estimar({ cupo: entero(x.cupo) || 0, ses: entero(x.sesiones) || 1, ll: Math.min(0.95, Math.max(0.1, Number(x.llenado) || 0.6)), pp: entero(x.precio) || 0 });
   return { titulo: limpio(x.titulo, 120).trim(), gancho: limpio(x.gancho, 300).trim(), idea: limpio(x.experiencia ?? x.idea, 1200).trim(), formato: limpio(x.formato, 300).trim(),
     objetivos: objetivosDe(x.objetivos), diaSemana: dia, cupo: entero(x.cupo), sesiones: entero(x.sesiones), llenado: Number(x.llenado) || null, precio: entero(x.precio),
-    presupuesto: entero(x.presupuesto), producto: limpio(x.producto, 80).trim(), medir: limpio(x.medir, 300).trim(), mes: m, estimado: e };
+    presupuesto: entero(x.presupuesto), producto: limpio(x.producto, 80).trim(), medir: limpio(x.medir, 300).trim(), mes: m, estimado: e,
+    aliados: limpio(x.aliados, 800).trim(), difusion: pasos(x.difusion).map((p) => p.slice(0, 400)) };
 }
 
 /** Keep the proposals the team picked as ideas of their month (estado idea), each once. */
@@ -363,7 +379,8 @@ export async function guardarIdeas(env, { mes, ideas }, hoy, quien, ahora) {
   for (const [i, x] of lista.entries()) {
     const g = await guardarPrograma(env, { titulo: x.titulo, gancho: x.gancho, idea: x.idea, formato: x.formato, objetivos: x.objetivos, tipo: 'promocion', estado: 'idea',
       desde: mayor(`${m}-01`, hoy), hasta: finDe(m), cuando: '', dia_semana: x.diaSemana, producto: x.producto, medir: x.medir, precio: x.precio, presupuesto: x.presupuesto,
-      meta_personas: x.estimado.personas, meta_pesos: x.estimado.pesos, estimado: x.estimado, origen: `claude:${m}:${ahora}:${i}:${x.titulo.slice(0, 60)}`, responsable: '' }, quien, ahora);
+      meta_personas: x.estimado.personas, meta_pesos: x.estimado.pesos, estimado: x.estimado, origen: `claude:${m}:${ahora}:${i}:${x.titulo.slice(0, 60)}`, responsable: '',
+      aliados: x.aliados, difusion: x.difusion }, quien, ahora);
     if (g.ok) ids.push(g.id);
   }
   return ids.length ? { ok: true, ids } : { error: 'No se pudieron guardar las ideas.' };

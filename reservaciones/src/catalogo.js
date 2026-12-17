@@ -12,6 +12,12 @@
 //   dia    weekday it runs (0 Sunday .. 6 Saturday)     cupo, ses, ll: seats per session, sessions in its month, share filled
 //   pp     price per person (MXN with IVA)            pres   what it costs to put on in its month (MXN)
 //   prod   words of its item in Parrot                  med    the number that says whether it worked
+//   ali    who to do it with                           dif    how it gets out, step by step (src/difusion.js holds them
+//                                                             for the first 36; the ones with partners carry their own)
+//   con    the short tag of one built around a partner («Con chef invitado»), shown on its row
+//   siembra  for one that brings no paying guests that day (a creators' day, a morning for travel agents): what it
+//            brings instead; its estimate is 0 people and this line
+import { DIFUSION, adelanto } from './difusion.js';
 export const OBJETIVOS = [
   { k: 'llenar-mes', t: 'Llenar el mes' },
   { k: 'temporada-baja', t: 'Temporada baja' },
@@ -157,7 +163,7 @@ export const CATALOGO = [
     cupo: 30, ses: 5, ll: 0.6, pp: 950, pres: 2000, prod: 'nogada', med: 'Chiles en nogada vendidos y rosado vendido esos días.' },
   { c: 'mesa-guanajuato', t: 'Mesa de Guanajuato', f: '2027-10-07', g: 'Día del Vino Mexicano: nuestros vinos junto a un vino invitado de Guanajuato, con su productor.',
     e: 'Cata de cuatro vinos de la casa y uno invitado de otra bodega de Guanajuato, con quien lo hace. Se habla de lo que dan la altura y la tierra del Bajío. La copa del vino invitado queda en la carta toda la semana.',
-    fmt: 'Jueves 7 de octubre a las 18:00, y la semana entera por copa.', obj: ['marca', 'dias-flojos', 'temporada-baja'],
+    fmt: 'Jueves 7 de octubre a las 18:00, y la semana entera por copa.', obj: ['marca', 'dias-flojos', 'temporada-baja'], con: 'Con otra bodega',
     cupo: 30, ses: 1, ll: 0.7, pp: 850, pres: 2000, prod: 'guanajuato', med: 'Lugares vendidos y copas vendidas esa semana contra la anterior.' },
   { c: 'altar-capilla', t: 'Altar en la capilla', f: '2027-10-31', g: 'Ofrenda con la cosecha del año en la capilla, recorrido con velas y tintos.',
     e: 'La capilla se vuelve altar con la uva, el pan y las flores de la cosecha; cada invitado puede traer la foto de alguien para la ofrenda. Recorrido con velas por el viñedo al anochecer y cata de tintos con pan de muerto.',
@@ -171,7 +177,63 @@ export const CATALOGO = [
     e: 'Cena de Thanksgiving para residentes de Estados Unidos y Canadá: pavo con mole de la casa, calabaza y elote de la huerta, pay de calabaza. Mesas largas compartidas, con reservación y prepago.',
     fmt: 'Jueves 25 de noviembre, de 14:00 a 19:00.', obj: ['comunidad', 'dias-flojos', 'llenar-mes'],
     cupo: 90, ses: 1, ll: 0.8, pp: 1650, pres: 3000, prod: 'thanksgiving', med: 'Personas con prepago; lleno dos semanas antes.' },
+
+  // ---- with partners (Eric, 17 Dec 2026: guest chefs, hotels like Rosewood, co-branders, creators; not alone) ----
+  { c: 'cocina-invitada', t: 'Cocina invitada', g: 'Un chef de otro restaurante cocina una noche con el nuestro, con la huerta y nuestros vinos.',
+    e: 'Un viernes al mes, un chef invitado y Lalo cocinan cinco tiempos a cuatro manos con lo de la huerta y la cocina de la casa del invitado; cada plato con un vino de Dos Búhos que presenta la enóloga. Cada invitado se lleva la receta de un plato firmada por los dos chefs.',
+    fmt: 'Un viernes al mes, de 19:00 a 22:30. 40 lugares con prepago.', obj: ['llenar-mes', 'marca', 'dias-flojos', 'vender-vino'], m: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], dia: 5, con: 'Con chef invitado',
+    cupo: 40, ses: 1, ll: 0.85, pp: 2600, pres: 14000, prod: 'cocina invitada', med: 'Lugares vendidos, cuántos llegaron por el chef invitado (su código) y botellas vendidas esa noche.',
+    ali: 'Chefs de restaurantes con los que ya hay trato (Quince, Francisca), de cocinas de hotel de San Miguel como Moxi, en Matilda, y de Querétaro y la Ciudad de México. El chef pone la mitad del público y su nombre; nosotros la finca, la huerta y el vino.',
+    dif: ['8 semanas antes: se cierra el chef y la fecha; él y nosotros la anunciamos juntos en una colaboración de Instagram, el mismo post en las dos cuentas.', '6 semanas antes: la mitad de los lugares la vende el restaurante del chef a sus clientes; la otra mitad, OpenTable con prepago, los socios del Círculo 48 horas antes.', '4 semanas antes: nota con la foto de los dos chefs a Atención San Miguel, Insiders\' News y la prensa gastronómica de Querétaro y la Ciudad de México.', '2 semanas antes: un creador de comida invitado a la cena; anuncios pagados solo si va bajo la mitad.', 'Después: devolvemos la visita con una cena de maridaje en el restaurante del chef.'] },
+  { c: 'tarde-huespedes', t: 'La tarde del viñedo', g: 'De su hotel al viñedo y de vuelta: la finca al atardecer para huéspedes, vendida por su conserje.',
+    e: 'Una camioneta recoge a los huéspedes en su hotel a las 15:30. Recorrido corto por el viñedo, cata de cuatro vinos en la cava y bocados de la huerta al atardecer; de regreso a las 19:00. Cada pareja se lleva una botella con una etiqueta de su hotel y Dos Búhos.',
+    fmt: 'Miércoles y jueves a las 15:30, con transporte. 12 lugares.', obj: ['dias-flojos', 'llenar-mes', 'temporada-baja'], m: TODO, con: 'Con hoteles',
+    cupo: 12, ses: 8, ll: 0.5, pp: 2900, pres: 6000, prod: 'tarde huespedes', med: 'Lugares vendidos por hotel (un código por hotel) y la comisión pagada a cada conserje.',
+    ali: 'Los conserjes y jefes de huéspedes de Rosewood, Belmond Casa de Sierra Nevada, Matilda, L\'Ôtel y Dos Casas; el transporte con una empresa local. Rosewood ya tiene un vino exclusivo de otra bodega: aquí se ofrece la experiencia en la finca, no el vino de la casa.',
+    dif: ['Antes de lanzar: el equipo invita a cada conserje a vivirla (la mejor difusión es que la hayan probado).', 'Siempre: tarjeta en la habitación o el lobby, liga directa con prepago y 10% de comisión por reservación.', 'Cada mes: a cada hotel, cuántos de sus huéspedes vinieron y qué dijeron.', 'Creadores de viaje que se hospedan en esos hoteles: invitación sin costo.'] },
+  { c: 'dia-creadores', t: 'Día de creadores', g: 'Diez creadores de comida, vino y viaje pasan un día en la finca antes de que arranque la temporada.',
+    e: 'Un día para ocho a diez creadores de la Ciudad de México, Querétaro, Guadalajara y Texas: la pisca o la poda según la temporada, comida en la mesa larga y la capilla de noche. No se les paga: viven la experiencia y cada uno sale con un código propio para sus seguidores.',
+    fmt: 'Un miércoles, tres semanas antes de una temporada fuerte. 10 invitados.', obj: ['marca', 'llenar-mes'], m: [2, 5, 7, 9], dia: 3, con: 'Con creadores',
+    siembra: 'No trae comensales ese día: trae las reservaciones con el código de cada creador en las seis semanas siguientes',
+    cupo: 10, ses: 1, ll: 1, pp: 0, pres: 15000, prod: 'codigo creador', med: 'Reservaciones con el código de cada creador en las seis semanas siguientes, y seguidores nuevos de la cuenta.',
+    ali: 'Creadores con público que viaja (de 20 mil a 200 mil seguidores) que ya hayan publicado sobre vino o San Miguel, y un hotel aliado que los hospeda a cambio de su contenido.',
+    dif: ['8 semanas antes: lista de 20 creadores con su alcance y de dónde es su público; invitación personal a 10.', 'El día: cada uno sale con un código propio (un regalo al reservar) válido seis semanas.', 'Después: su contenido, con permiso, se usa en Instagram y en los pocos anuncios de la temporada.'] },
+  { c: 'comida-escritores', t: 'Comida de escritores', f: '2027-02-11', g: 'Durante el festival de escritores, una comida larga en el viñedo con un autor que lee entre tiempos.',
+    e: 'Una comida de cuatro tiempos en mesas largas con un autor invitado del festival, que lee un texto corto entre plato y plato. Cada invitado se lleva un libro firmado y una botella.',
+    fmt: 'Jueves 11 de febrero, de 13:00 a 16:00. 40 lugares.', obj: ['temporada-baja', 'marca', 'comunidad'], con: 'Con el festival de escritores',
+    cupo: 40, ses: 1, ll: 0.8, pp: 1900, pres: 5000, prod: 'escritores', med: 'Lugares vendidos y cuántos llegaron por el festival.',
+    ali: 'San Miguel Writers\' Conference & Literary Festival (10 al 14 de febrero de 2027, en el Hotel Real de Minas): proponerla como su comida fuera de sede, con un autor de su programa.',
+    dif: ['10 semanas antes: propuesta a los organizadores para entrar en su programa y su boletín semanal.', '6 semanas antes: venta en su sitio y en OpenTable; Atención San Miguel e Insiders\' News, en inglés.', 'Durante el festival: tarjetas en las mesas de registro del hotel sede.'] },
+  { c: 'jazz-bodega', t: 'Jazz en la bodega', g: 'Una tarde del festival de jazz y blues se toca entre las barricas.',
+    e: 'Durante el Festival Internacional de Jazz y Blues de noviembre, un grupo del cartel toca en la bodega al atardecer, con vino por copa y comida de la cocina de fuego.',
+    fmt: 'Un sábado del festival, de 17:00 a 20:00. 80 lugares.', obj: ['marca', 'llenar-mes', 'vender-vino'], m: [11], dia: 6, con: 'Con el festival de jazz',
+    cupo: 80, ses: 1, ll: 0.75, pp: 1500, pres: 20000, prod: 'jazz bodega', med: 'Boletos vendidos, por la boletería del festival y por la nuestra.',
+    ali: 'El Festival Internacional de Jazz y Blues de San Miguel (noviembre): ser su escenario en el viñedo una tarde, con músicos de su cartel y su boletería.',
+    dif: ['4 meses antes: propuesta a la dirección del festival para entrar al cartel.', '8 semanas antes: venta en su boletería y en OpenTable; conserjes de hotel.', 'Atención San Miguel, MND Local San Miguel e Insiders\' News; los socios del Círculo primero.'] },
+  { c: 'mesa-productores', t: 'Mesa de productores', g: 'Los que surten la cocina se sientan a la mesa y cada uno presenta lo suyo.',
+    e: 'Una comida de cuatro tiempos en la que cada productor de la cocina cuenta lo que hace: los quesos de La Factoría y El Rebaño, la carne de Rancho Las Glorias, los hongos de Champiñones San Miguel, el café de Café Tal. Ese día sus productos se venden en la tienda.',
+    fmt: 'Un domingo por trimestre, de 13:30 a 16:30. 40 lugares.', obj: ['marca', 'comunidad', 'temporada-baja'], m: [1, 4, 7, 10], dia: 0, con: 'Con productores',
+    cupo: 40, ses: 1, ll: 0.75, pp: 1700, pres: 4000, prod: 'mesa productores', med: 'Lugares vendidos y venta de los productos en la tienda ese día.',
+    ali: 'La Factoría, El Rebaño, Rancho Las Glorias, Champiñones San Miguel y Café Tal: cada uno la anuncia a su gente y lleva producto a la tienda.',
+    dif: ['5 semanas antes: una colaboración de Instagram con todos los productores, el mismo post en cinco cuentas.', 'Cada productor reparte tarjetas en su punto de venta.', 'Atención San Miguel y la prensa gastronómica de Querétaro.'] },
+  { c: 'agentes-viaje', t: 'Mañana de agentes', g: 'Los agentes de viaje conocen el trimestre que viene y se van con todo para venderlo.',
+    e: 'Una mañana para agentes de viaje y DMC: recorrido, cata, comida y las experiencias del trimestre siguiente con sus tarifas netas. Cada uno se va con las fichas para venderlas y una botella.',
+    fmt: 'Un miércoles por trimestre, de 10:30 a 14:00. 15 invitados.', obj: ['llenar-mes', 'marca'], m: [1, 4, 7, 10], dia: 3, con: 'Con agencias',
+    siembra: 'No trae comensales ese día: trae las reservaciones de las agencias en los tres meses siguientes',
+    cupo: 15, ses: 1, ll: 1, pp: 0, pres: 8000, prod: 'agentes', med: 'Reservaciones de agencias en los tres meses siguientes.',
+    ali: 'Traveliz y asesores de la red Virtuoso, DMC de San Miguel, la Ciudad de México y Querétaro, y las agencias del programa de embajadores (10% de comisión). Venden con uno a seis meses de anticipación.',
+    dif: ['8 semanas antes: invitación a 15 agentes con el calendario del trimestre siguiente.', 'El día: una ficha por experiencia con tarifa neta y fechas.', 'Cada mes después: a cada agencia, sus reservaciones y su comisión.'] },
+  { c: 'dos-buhos-visita', t: 'Dos Búhos de visita', g: 'La finca va a la ciudad: una cena de maridaje en un restaurante que sirve nuestro vino.',
+    e: 'Una cena de cinco tiempos en un restaurante aliado de la Ciudad de México, Querétaro o San Antonio, con la enóloga presentando cada vino. Cada comensal se lleva una invitación para visitar la finca y conocer el Círculo.',
+    fmt: 'Un jueves cada dos meses, en el restaurante aliado. 30 lugares.', obj: ['marca', 'vender-vino'], m: [2, 4, 6, 9, 11], dia: 4, con: 'En un restaurante aliado',
+    siembra: 'No trae comensales a la finca ese día: trae visitas y socios del Círculo en los meses siguientes',
+    cupo: 30, ses: 1, ll: 0.8, pp: 0, pres: 12000, prod: 'cena fuera', med: 'Visitas a la finca y socios del Círculo que llegan con la invitación de esa cena en los tres meses siguientes.',
+    ali: 'Restaurantes que sirven Dos Búhos o están por hacerlo, y los chefs que vinieron a Cocina invitada (es la devolución de la visita); en Texas, de la mano de Casa 1524.',
+    dif: ['6 semanas antes: el restaurante la anuncia a su lista y en una colaboración de Instagram con nosotros.', 'La venta la hace el restaurante; nosotros ponemos vino, enóloga y la invitación a la finca.', 'Después: Klaviyo a los comensales que dejaron su correo, con su invitación.'] },
 ];
+
+// how each one gets out and with whom (src/difusion.js), joined to the experiences that do not carry it themselves
+for (const x of CATALOGO) if (!x.dif && DIFUSION[x.c]) Object.assign(x, DIFUSION[x.c]);
 
 const DIA_MS = 86_400_000;
 const sumar = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * DIA_MS).toISOString().slice(0, 10);
@@ -180,15 +242,18 @@ export const AVISO = 21;    // a dated experience is announced three weeks befor
 
 /** People and pesos an experience brings in its month, and how that was reckoned. */
 export function estimar(x) {
+  if (x.siembra) return { personas: 0, pesos: 0, razon: x.siembra, siembra: true };
   const personas = Math.round((x.cupo || 0) * (x.ses || 0) * (x.ll || 0)), pesos = personas * (x.pp || 0);
   return { personas, pesos, razon: `${x.ses} ${x.ses === 1 ? 'sesión' : 'sesiones'} de ${x.cupo} lugares, llenando el ${Math.round((x.ll || 0) * 100)}%` };
 }
 
-/** The experiences for the month `mes` (YYYY-MM): those of its season, and the dated ones of that month or the next
- *  month's first weeks (they are announced in this one). A dated one already past is left out. */
+/** Days ahead of its date (or month) an experience starts: what its plan says (src/difusion.js), else AVISO. */
+export const adelantoDe = (x) => adelanto(x.dif) ?? AVISO;
+/** The experiences for the month `mes` (YYYY-MM): those of its season, and the dated ones of that month or of the
+ *  months whose plan starts in this one (they are prepared here). A dated one already past is left out. */
 export function delMes(mes, hoy) {
-  const ini = `${mes}-01`, fin = finDe(mes), m = Number(mes.slice(5)), hasta = sumar(fin, AVISO);
-  return CATALOGO.filter((x) => (x.f ? (x.fin || x.f) >= hoy && x.f >= ini && x.f <= hasta : x.m.includes(m)))
+  const ini = `${mes}-01`, fin = finDe(mes), m = Number(mes.slice(5));
+  return CATALOGO.filter((x) => (x.f ? (x.fin || x.f) >= hoy && x.f >= ini && x.f <= sumar(fin, adelantoDe(x)) : x.m.includes(m)))
     .map((x) => ({ ...x, clave: `exp:${x.c}:${x.f || mes}`, prepara: !!x.f && x.f > fin }));
 }
 export const porClave = (c) => CATALOGO.find((x) => x.c === c) || null;

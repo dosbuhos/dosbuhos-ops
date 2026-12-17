@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { propia, growth, reserva, ms } from './d1.js';
 import { programas, guardarPrograma, desdeExperiencia, cambiarEstado, descartar, proponer, guardarIdeas, escribir, ventana, contexto, api } from '../src/programas.js';
-import { CATALOGO, delMes, estimar } from '../src/catalogo.js';
+import { CATALOGO, delMes, estimar, adelantoDe } from '../src/catalogo.js';
+import { adelanto } from '../src/difusion.js';
 
 const HOY = '2026-12-17', AHORA = Date.parse('2026-12-17T16:00:00Z');
 const orden = (db, uuid, fecha, total, desc = 0) => db.prepare(`INSERT INTO pos_orders (uuid, store_uuid, created_at, local_date, status, total_minor, taxes_minor, discounts_minor, fetched_at) VALUES (?, 's', 0, ?, 'FINISHED', ?, 0, ?, 0)`).run(uuid, fecha, total, desc);
@@ -17,8 +18,23 @@ test('every experience of the catalog is complete, and no dated one falls on a c
     assert.ok(x.f || (x.m && x.m.length), x.c);
     if (x.f) assert.ok(![1, 2].includes(new Date(`${x.f}T12:00:00Z`).getUTCDay()), `${x.c} cae en lunes o martes`);
     if (x.dia != null) assert.ok(![1, 2].includes(x.dia), x.c);
-    assert.ok(estimar(x).personas > 0, x.c);
+    assert.ok(x.siembra ? estimar(x).personas === 0 && estimar(x).siembra : estimar(x).personas > 0, x.c);
+    // who with, and how it gets out: never only ads and email (Eric, 17 Dec 2026)
+    assert.ok(x.ali && x.ali.length > 20 && Array.isArray(x.dif) && x.dif.length >= 1 && x.dif.every((p) => typeof p === 'string' && p.length > 10), `${x.c} sin aliados o difusión`);
+    assert.ok(x.dif.some((p) => !/^(Klaviyo|anuncios)/i.test(p)), x.c);
   }
+  assert.ok(CATALOGO.filter((x) => x.con).length >= 8);
+});
+
+test('a plan sets how far ahead an experience starts: its earliest «N semanas antes» step', () => {
+  assert.equal(adelanto(['Una semana antes: x', '4 meses antes: y', 'Después: z']), 120);
+  assert.equal(adelanto(['6 semanas antes: a', '2 semanas antes: b', 'El día: c']), 42);
+  assert.equal(adelanto(['Siempre: x', 'Cada mes: y']), null);
+  assert.equal(adelanto([]), null);
+  assert.equal(adelantoDe(CATALOGO.find((x) => x.c === 'cocina-invitada')), 56);
+  assert.equal(adelantoDe(CATALOGO.find((x) => x.c === 'visita-once')), 21);              // no timed step: three weeks
+  // a dated experience shows up in the month its plan starts: the writers' lunch of 11 Feb, ten weeks ahead, in December
+  assert.ok(exp('2026-12', 'comida-escritores').prepara && !exp('2026-11', 'comida-escritores'));
 });
 
 test('the month: the seeded programs, the experiences that fit it (dated ones announced ahead), and none for a past month', async () => {
@@ -31,7 +47,8 @@ test('the month: the seeded programs, the experiences that fit it (dated ones an
   assert.ok(s.includes('Brindis temprano') && s.includes('Rosca, vino y el niño') && s.includes('Jueves de huerta'));
   assert.ok(r.sugerencias.find((x) => x.titulo === 'Rosca, vino y el niño').prepara);
   assert.ok(!r.sugerencias.some((x) => x.f && x.f < HOY));
-  assert.ok(r.sugerencias.every((x) => x.estimado.personas > 0 && x.estimado.pesos >= 0 && x.precio >= 0));
+  assert.ok(r.sugerencias.every((x) => (x.estimado.siembra || x.estimado.personas > 0) && x.estimado.pesos >= 0 && x.precio >= 0));
+  assert.ok(r.sugerencias.every((x) => x.aliados && x.difusion.length));
   const enero = await programas({ DB: d1, GROWTH: g.d1 }, HOY, { mes: '2027-01' });
   assert.ok(enero.sugerencias.some((x) => x.titulo === 'Poda de invierno') && !enero.sugerencias.some((x) => x.titulo === 'Brindis temprano'));
   assert.equal((await programas({ DB: d1, GROWTH: g.d1 }, HOY, { mes: '2026-11' })).sugerencias.length, 0);
@@ -47,10 +64,11 @@ test('money and prices: pesos only for the owners, prices not for hosts', async 
   assert.ok(anf.programas.every((x) => !('precio' in x)) && anf.sugerencias.every((x) => !('precio' in x)));
 });
 
-test('programming an experience: a dated one from three weeks before its date, a weekly one through its season, once', async () => {
+test('programming an experience: a dated one from when its plan starts, a weekly one through its season, once', async () => {
   const { d1 } = propia(), env = { DB: d1 };
-  const v = desdeExperiencia(exp('2027-01', 'hilera-para-dos'), '2027-01', HOY);
-  assert.deepEqual([v.tipo, v.desde, v.hasta, v.meta_personas, v.cuando], ['promocion', '2027-01-24', '2027-02-14', 48, '14 de febrero']);
+  const v = desdeExperiencia(exp('2027-01', 'hilera-para-dos'), '2027-01', HOY);                // its plan starts 6 weeks ahead
+  assert.deepEqual([v.tipo, v.desde, v.hasta, v.meta_personas, v.cuando], ['promocion', '2027-01-03', '2027-02-14', 48, '14 de febrero']);
+  assert.match(v.aliados, /florista/); assert.equal(v.difusion.split('\n').length, CATALOGO.find((x) => x.c === 'hilera-para-dos').dif.length);
   const poda = desdeExperiencia(exp('2027-01', 'poda'), '2027-01', HOY);
   assert.deepEqual([poda.tipo, poda.desde, poda.hasta, poda.dia_semana, poda.cuando], ['continuo', '2027-01-01', '2027-02-28', 6, 'Cada sábado']);
   const huerta = desdeExperiencia(exp('2026-12', 'jueves-huerta'), '2026-12', HOY);
@@ -142,8 +160,10 @@ test('the agenda: what is booked for this month and the eleven after it, beside 
   assert.equal(r.contexto.agenda[0].servidos, null);                                          // no guest count this month: unknown, not 0
   assert.deepEqual(r.contexto.anticipacion, { reservas: 30, en14: 0.9, en30: 29 / 30 });
   // a seasonal idea for January had to be announced by 11 Dec: the page says "Anunciar ya"; a dated one, three weeks before its date
-  const estacional = r.sugerencias.find((x) => !x.f), fechada = r.sugerencias.find((x) => x.f);
-  assert.equal(estacional.lanzar, '2026-12-11'); if (fechada) assert.equal(fechada.lanzar, new Date(Date.parse(`${fechada.f}T12:00:00Z`) - 21 * 86_400_000).toISOString().slice(0, 10));
+  const estacional = r.sugerencias.find((x) => !x.f), fechada = r.sugerencias.find((x) => x.f), plan = (x) => adelantoDe(CATALOGO.find((c) => c.c === x.clave.split(':')[1]));
+  const antes = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+  assert.equal(estacional.lanzar, antes('2027-01-01', plan(estacional))); if (fechada) assert.equal(fechada.lanzar, antes(fechada.f, plan(fechada)));
+  const visita = r.sugerencias.find((x) => x.clave.startsWith('exp:visita-once:')); if (visita) assert.equal(visita.lanzar, '2026-12-11');   // no timed step: three weeks
   assert.equal((await programas({ DB: d1, GROWTH: g.d1 }, HOY, { mes: '2026-12' })).sugerencias.filter((x) => !x.f).every((x) => x.lanzar === null), true);   // this month: no deadline
 });
 
@@ -160,7 +180,8 @@ test('Claude writes the brief and the image prompt, and they are kept', async ()
 
 test('Claude proposes three experiences for the month without saving them; the team keeps the ones it picks; another model when the first fails or answers nothing', async () => {
   const { d1 } = propia(), g = growth(), modelos = []; let pedido = '', vacio = false;
-  const ideas = [1, 2, 3].map((n) => ({ titulo: `Idea ${n}`, gancho: 'g', experiencia: 'e', formato: 'f', objetivos: ['temporada-baja', 'nada'], dia_semana: n === 1 ? 4 : 1, cupo: 20, sesiones: 2, llenado: 0.5, precio: 900, presupuesto: 1000, producto: 'idea', medir: 'm' }));
+  const ideas = [1, 2, 3].map((n) => ({ titulo: `Idea ${n}`, gancho: 'g', experiencia: 'e', formato: 'f', objetivos: ['temporada-baja', 'nada'], dia_semana: n === 1 ? 4 : 1, cupo: 20, sesiones: 2, llenado: 0.5, precio: 900, presupuesto: 1000, producto: 'idea',
+    aliados: n === 1 ? 'Un chef de Querétaro que cocina con Lalo.' : '', difusion: n === 1 ? ['6 semanas antes: colaboración de Instagram con el chef.', '  ', 'Conserjes de hotel.'] : [], medir: 'm' }));
   const fetcher = async (u, o) => { const b = JSON.parse(o.body); modelos.push(b.model); pedido = b.messages[0].content;
     assert.equal(b.tools[0].name, 'proponer_experiencias'); assert.equal(b.tool_choice.type, 'auto');
     if (b.model === 'claude-opus-5-5') return vacio ? new Response(JSON.stringify({ content: [], stop_reason: 'end_turn' })) : new Response('{}', { status: 404 });
@@ -170,6 +191,8 @@ test('Claude proposes three experiences for the month without saving them; the t
   assert.equal(r.ok, true); assert.equal(r.ideas.length, 3); assert.deepEqual(modelos, ['claude-opus-5-5', 'claude-sonnet-5-5']);
   assert.match(pedido, /enero de 2027/); assert.match(pedido, /Temporada baja/); assert.match(pedido, /Poda de invierno/); assert.match(pedido, /para los miércoles, con música/);
   assert.match(pedido, /personas con reservación/); assert.match(pedido, /ya pasó: que se pueda anunciar/);         // January's day to announce was 11 Dec
+  assert.match(pedido, /No la hagamos solos/); assert.match(pedido, /Rosewood/); assert.match(pedido, /conserjes de hotel y agencias/);   // partners and how it gets out
+  assert.deepEqual([r.ideas[0].aliados, r.ideas[0].difusion], ['Un chef de Querétaro que cocina con Lalo.', ['6 semanas antes: colaboración de Instagram con el chef.', 'Conserjes de hotel.']]);
   assert.deepEqual([r.ideas[0].objetivos, r.ideas[0].diaSemana, r.ideas[0].estimado.personas, r.ideas[1].diaSemana], [['temporada-baja'], 4, 20, null]);   // never a closed day
   assert.equal((await programas(env, HOY, { mes: '2027-01' })).programas.filter((x) => x.estado === 'idea').length, 0);   // nothing kept yet
   // the first model answering nothing is the same as failing
@@ -180,9 +203,37 @@ test('Claude proposes three experiences for the month without saving them; the t
   assert.equal(k.ok, true); assert.equal(k.ids.length, 2);
   const ene = await programas(env, HOY, { mes: '2027-01', dinero: true }), i1 = ene.programas.find((x) => x.titulo === 'Idea 1');
   assert.deepEqual([i1.estado, i1.objetivos, i1.diaSemana, i1.metaPersonas, i1.estimado.pesos], ['idea', ['temporada-baja'], 4, 20, 18000]);
+  assert.deepEqual([i1.aliados, i1.difusion, i1.lanzar], ['Un chef de Querétaro que cocina con Lalo.', ['6 semanas antes: colaboración de Instagram con el chef.', 'Conserjes de hotel.'], '2026-11-20']);
   assert.equal(ene.programas.some((x) => x.titulo === 'Idea 2'), false);
   assert.match((await guardarIdeas(env, { mes: '2027-01', ideas: [] }, HOY, 'Eric', AHORA)).error, /al menos una/);
   assert.match((await proponer(env, { mes: '2026-11' }, HOY, AHORA, fetcher)).error, /ya pasó/);
+});
+
+test('who with and how it gets out: kept with each program, from the catalog, the form and the seed; partner experiences rank up', async () => {
+  const { d1 } = propia(), g = growth(), env = { DB: d1, GROWTH: g.d1 };
+  // the three programs that were running got theirs
+  const dic = await programas(env, HOY, { mes: '2026-12' }), catas = dic.programas.find((x) => x.titulo === 'Catas Contrapunto');
+  assert.match(catas.aliados, /sommelier/i); assert.equal(catas.difusion.length, 4); assert.equal(catas.con, '');
+  // January: the guest chef and the hotels are offered, with their tag; the travel agents' morning brings no guests that day
+  const ene = await programas(env, HOY, { mes: '2027-01' }), s = (c) => ene.sugerencias.find((x) => x.clave.startsWith(`exp:${c}:`));
+  assert.equal(s('cocina-invitada').con, 'Con chef invitado'); assert.equal(s('tarde-huespedes').con, 'Con hoteles');
+  assert.equal(s('cocina-invitada').lanzar, '2026-11-06');                                    // 8 weeks before January
+  assert.deepEqual([s('agentes-viaje').estimado.personas, s('agentes-viaje').estimado.siembra], [0, true]);
+  assert.ok(ene.sugerencias.slice(0, 8).some((x) => x.con));                                  // a partner one is near the top
+  // programmed: it keeps who with and the plan, its tag, and the day to start by
+  const v = desdeExperiencia(exp('2027-01', 'cocina-invitada'), '2027-01', HOY), r = await guardarPrograma(env, v, 'Eric', AHORA);
+  let p = (await programas(env, HOY, { mes: '2027-01' })).programas.find((x) => x.id === r.id);
+  assert.deepEqual([p.con, p.difusion, p.lanzar], ['Con chef invitado', CATALOGO.find((x) => x.c === 'cocina-invitada').dif, '2026-11-06']);
+  assert.match(p.aliados, /Quince, Francisca/);
+  // a dated one counts from its date, not from the day it starts running
+  const e2 = desdeExperiencia(exp('2027-01', 'comida-escritores'), '2027-01', HOY), r2 = await guardarPrograma(env, e2, 'Eric', AHORA);
+  assert.equal(e2.desde, HOY);                                                                 // ten weeks before 11 Feb was 3 Dec
+  p = (await programas(env, HOY, { mes: '2027-02' })).programas.find((x) => x.id === r2.id);
+  assert.equal(p.lanzar, '2026-12-03');
+  // the team's form: one step per line, blank lines dropped; its first timed step sets the day to start
+  await guardarPrograma(env, { id: r.id, difusion: '3 semanas antes: Atención San Miguel.\n\n  Conserjes de hotel.  \n', aliados: 'Francisca' }, 'Eric', AHORA);
+  p = (await programas(env, HOY, { mes: '2027-01' })).programas.find((x) => x.id === r.id);
+  assert.deepEqual([p.aliados, p.difusion, p.lanzar], ['Francisca', ['3 semanas antes: Atención San Miguel.', 'Conserjes de hotel.'], '2026-12-11']);
 });
 
 test('the routes: hosts read but change nothing, money is the owners to set', async () => {

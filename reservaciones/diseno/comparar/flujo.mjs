@@ -785,16 +785,19 @@ for (const [ancho, como] of [[1440, 'duena'], [390, 'duena'], [1440, 'anfitrion'
     // an experience suggested for the month: its card, then Programar makes it a program of the month, with its goal
     const t0 = await v.p.evaluate(() => document.querySelector('#app [data-llave^="s/"] .c-n, #app a[data-llave^="s/"] > span:nth-child(2)').textContent.trim());
     let ficha = await abre('s/');
-    ok(ficha.includes(t0) && /Programar/.test(ficha) && /Descartar/.test(ficha) && /Lo que puede traer/.test(ficha), `PR4 (${ancho}) una experiencia abre su ficha con lo que puede traer: ${t0}`);
+    ok(ficha.includes(t0) && /Programar/.test(ficha) && /Descartar/.test(ficha) && /Lo que puede traer/.test(ficha) && /Con quién/.test(ficha) && /Cómo se da a conocer/.test(ficha),
+      `PR4 (${ancho}) una experiencia abre su ficha con lo que puede traer, con quién y cómo se da a conocer: ${t0}`);
     await boton('Programar'); await v.p.waitForFunction(() => /^#\/programas\/p\/\d+$/.test(location.hash) && document.documentElement.dataset.listo !== undefined, null, { timeout: 8000 }).catch(() => {}); await new Promise((r) => setTimeout(r, 900));
     ficha = await v.p.evaluate(() => { const f = document.querySelector('#ficha-p [data-ficha]') || document.querySelector('#app aside [data-ficha]'); return f ? f.innerText.replace(/\s+/g, ' ') : ''; });
     ok(/^#\/programas\/p\/\d+$/.test(await v.p.evaluate(() => location.hash)) && ficha.includes(t0) && /Editar/.test(ficha) && /Meta/.test(ficha), `PR5 (${ancho}) Programar la vuelve un programa con su meta: ${(await v.p.evaluate(() => location.hash))}`);
     // Editar: the goal, saved
     await boton('Editar'); await v.p.waitForSelector('form[data-programa-form]', { timeout: 6000 }).catch(() => {});
-    await v.p.evaluate(() => { const f = document.querySelector('form[data-programa-form]'); f.elements.meta_personas.value = '12'; f.requestSubmit(); });
+    await v.p.evaluate(() => { const f = document.querySelector('form[data-programa-form]'); f.elements.meta_personas.value = '12';
+      f.elements.aliados.value = 'Un chef de Querétaro'; f.elements.difusion.value = '6 semanas antes: colaboración con el chef.\n\nConserjes de hotel.'; f.requestSubmit(); });
     await v.p.waitForFunction(() => !document.querySelector('form[data-programa-form]'), null, { timeout: 8000 }).catch(() => {}); await new Promise((r) => setTimeout(r, 900));
     ficha = await v.p.evaluate(() => { const f = document.querySelector('#ficha-p [data-ficha]') || document.querySelector('#app aside [data-ficha]'); return f ? f.innerText.replace(/\s+/g, ' ') : ''; });
-    ok(/\b12\b/.test(ficha) && /personas/.test(ficha), `PR6 (${ancho}) Editar guarda su meta`);
+    ok(/\b12\b/.test(ficha) && /personas/.test(ficha) && /Un chef de Querétaro/.test(ficha) && /6 semanas antes: colaboración con el chef\. Conserjes de hotel\./.test(ficha),
+      `PR6 (${ancho}) Editar guarda su meta, con quién y su plan, un paso por línea`);
     if (ancho < 700) { await v.p.evaluate(() => document.querySelector('#ficha-p [data-accion="cerrar"]').click()); await new Promise((r) => setTimeout(r, 500)); }
     // Descartar, with a second tap: the experience leaves the month
     const t1 = await v.p.evaluate(() => document.querySelector('#app [data-llave^="s/"] .c-n, #app a[data-llave^="s/"] > span:nth-child(2)').textContent.trim());
@@ -819,7 +822,7 @@ for (const [ancho, como] of [[1440, 'duena'], [390, 'duena'], [1440, 'anfitrion'
     await v.p.evaluate(() => { location.hash = '#/programas'; }); await v.espera('#/programas'); await new Promise((r) => setTimeout(r, 600));
     // the next month: its own experiences
     await v.p.evaluate(() => document.querySelector('#app [aria-label="Mes siguiente"]').click()); await v.espera('#/programas/2027-01'); s = await v.lee();
-    ok(/Programas de enero/.test(s.h1) && /Poda de invierno/.test(s.texto), `PR8 (${ancho}) la flecha lleva a enero, con sus experiencias: ${s.h1}`);
+    ok(/Programas de enero/.test(s.h1) && /Poda de invierno/.test(s.texto) && /Con chef invitado/.test(s.texto) && /Con hoteles/.test(s.texto), `PR8 (${ancho}) la flecha lleva a enero, con sus experiencias y las que se hacen con aliados: ${s.h1}`);
     await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Mensajes'); await v.espera('#/mensajes'); s = await v.lee();
     ok(s.clase.startsWith('s-mensajes') && (await v.p.evaluate(() => !!document.querySelector('#app nav[aria-label="Secciones"] a[href="#programas"]'))), `PR9 (${ancho}) de Programas a Mensajes, y Programas sigue en las secciones`); }
   ok(!v.errores.length, `PR10 (${ancho} ${como}) sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }

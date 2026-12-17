@@ -239,18 +239,35 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   it (AVISO, 21 days before the month starts; red "Va tarde" once it is gone with the month under half, amber within a
   month), and what the active programs aim at in it. Above them, the share of the last 90 days' bookings made within two
   weeks of the visit (`contexto.agenda`, `contexto.anticipacion`). Each month opens its programs. Ideas for a month ahead
-  say when to announce them ("Anunciar ya", "Anunciar el 11 ene"), and a program's card says "Anunciar a más tardar".
+  say when to start them ("Empezar ya", "Empezar el 11 ene"), and a program's card says "Empezar a más tardar": the
+  earliest timed step of its plan (below), or three weeks before when the plan has none.
 - **Proponer con Claude opens a window** (17 Dec 2026, Eric: nothing should land on its own). The team picks an aim and
   may write what it is after; `POST /api/programa/proponer` returns three experiences without saving them (Claude
   answers through a tool, so there is no text to parse; Opus first, the house model when it fails or answers nothing,
   with the reason in the log); the team marks the ones it wants and `POST /api/programa/ideas` keeps them as ideas of the
-  month. Claude is told what is booked for that month and its day to announce by.
+  month. Claude is told what is booked for that month and its day to announce by, and that at least one of the three
+  has to be done with a partner; each comes with who with and its plan.
+- **Con quién y cómo se da a conocer** (17 Dec 2026, Eric: going it alone with Facebook ads and Klaviyo hits a wall;
+  guest chefs, hotels like Rosewood, co-branders, creators; promotion is where he is weakest). Every program has
+  `aliados` (who it is done with) and `difusion` (its plan, one timed step per line: "6 semanas antes: …"), migration
+  0021; 0022 gave them to the three programs that were running. Every experience of the catalog carries both
+  (`src/difusion.js`), all in one order: the partner's audience first (a collaboration post on both accounts, part of
+  the seats sold by the partner), then those who sell months ahead (hotel concierges and agencies, 10%), free press and
+  listings (Atención San Miguel and Que Pasa, Insiders' News, MND Local San Miguel), invited creators with a code of
+  their own, Círculo members 48 hours early, and paid ads and Klaviyo only to push what already sells. Partners named
+  are candidates, none agreed. Eight experiences are built around a partner and carry a tag on their row ("Con chef
+  invitado", "Con hoteles", "Con agencias"...) and rank up in their month: Cocina invitada (a guest chef with Lalo, once
+  a month), La tarde del viñedo (hotel guests, sold by concierges), Día de creadores, Comida de escritores (San Miguel
+  Writers' Conference, 11 Feb 2027), Jazz en la bodega (the November festival), Mesa de productores, Mañana de agentes
+  and Dos Búhos de visita (a dinner at a partner restaurant). The last three bring no paying guests that day
+  (`siembra`): their estimate is 0 and says what they bring instead. A dated experience shows up in the month its plan
+  starts, and a program made from it counts its start from its date. The card shows both under "La experiencia", the
+  form edits them, and the marketing brief Claude writes starts from them.
 - The month's experiences come from `src/catalogo.js`: concepts written for the estate (a ritual, a place, an hour,
   something to take home), each with cupo, sessions, the share it usually fills, price and budget, so the page can
-  estimate people and pesos. Dated ones are announced three weeks before. They are ranked for the month by its context
+  estimate people and pesos. Dated ones start as far ahead as their plan says. They are ranked for the month by its context
   (`contexto` in `src/programas.js`): low season (the month's usual guests under 92% of an average month, from both
-  points of sale) and slow weekdays (under 60% of the busiest). "Proponer con Claude" asks Claude (Opus, falling back to
-  AI_MODEL) for three new concepts for the month and saves them as ideas.
+  points of sale) and slow weekdays (under 60% of the busiest), and those built around a partner come first.
 - Each program has a marketing brief and an AI-image prompt that Claude writes (editable, Copiar).
 - Hosts read, never edit, and see no money or prices. The page is drawn in `diseno/app/programas.js` with the kit's own
   classes (no canvas frame); its link is added to every Secciones bar by `conProgramas` in `app.js`. A row opens its card
