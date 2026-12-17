@@ -23,8 +23,13 @@ game and ship directly.
 - [ ] **Build watch paths.** Cada push reconstruye los ~15 workers del repo y se
   encolan, así que un deploy tarda 6+ minutos. Poner el watch path de cada worker a
   su carpeta en el dashboard (Settings → Build). Esto acelera todo lo demás.
-- [ ] **Precios en móvil.** Verificar a 390 de ancho que la tira de áreas no empuja
-  la lista fuera de pantalla y que el select de orden es tocable (44 px).
+- [ ] **Solo caben 3 chips de área a 390 de ancho.** Nadie descubre que existen
+  Bodega, Jardín o Limpieza sin arrastrar la tira. Probar: tira de dos renglones que
+  envuelve, o un select de área como el de orden.
+- [ ] **Los nombres vienen en MAYÚSCULAS del CFDI** y ocupan dos renglones en el
+  teléfono. Mostrarlos en capitalización normal sin tocar el dato guardado.
+- [ ] **El subtítulo del encabezado dice siempre "10,405 facturas desde 1 ene 22"**,
+  sin importar la pantalla. En Precios debería decir algo de precios.
 - [ ] **Reasignar área desde la ficha.** El endpoint `PUT /api/items/:id/categoria`
   ya existe y aguanta que se vuelvan a correr las reglas, pero la ficha del artículo
   todavía no lo ofrece.
@@ -63,3 +68,11 @@ game and ship directly.
 - **17 dic 2026, 12:35** — El endpoint `/api/clasificar` no llevaba cursor y
   reclasificaba las mismas primeras 4,000 filas en cada llamada; el resto del
   catálogo se quedaba sin tocar. Agregado el cursor por id.
+- **17 dic 2026, 13:05** — Un listado de precios necesita historial. Precios ahora
+  pide dos compras o más; lo comprado una sola vez vive en "Compradas una vez". Eso
+  solo bajó el listado de 8,952 a 3,294 artículos y sacó la prensa neumática
+  ($513k), la despalilladora ($233k) y los pagos de obra que se habían colado.
+  Reglas nuevas: maquinaria de bodega a capex, trabajos sobre el inmueble a obra,
+  productos enológicos a bodega (llegaban con clave de seguridad, 46151900).
+  Clasificados los 11,980 artículos. Resultado: $42.3M de $61.9M nunca fue un
+  listado de precios. Quedan 3,294 artículos y $13.4M de insumos de verdad.
