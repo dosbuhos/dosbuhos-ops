@@ -137,7 +137,7 @@ Nothing is synced twice. The Growth Terminal already keeps everything in its D1 
 | Stripe prepayments of OpenTable experiences | `stripe_payments` (growth) | growth, every 15 min |
 | Guest name, phone, email per reservation | `guests` (reservaciones) | this app, every 5 min |
 | The guest's request, the host's visit notes, the occasion | `guests` (reservaciones) | this app, every 15 min (`src/registros.js`) |
-| Team inboxes' sent mail (headers only): reservaciones@, eventos@, marketing@, and Melanie, Luis, Carlos (ventas@), José Luis, Michael, Eric | marks `conversaciones` "En contacto" with a history line | this app, every quarter hour, each inbox with its own place (`src/correo.js`) |
+| Team inboxes' sent mail (headers only): reservaciones@, eventos@ (also Luis's), marketing@, and Melanie, Carlos (ventas@), José Luis, Michael, Eric | marks `conversaciones` "En contacto" with a history line | this app, every quarter hour, each inbox with its own place (`src/correo.js`) |
 | Instagram and Messenger (Meta app "Pulso Dos Buhos", 1826880298526073, Bodega portfolio) | `meta_mensajes`, and `conversaciones.meta_persona` once a Tito conversation is matched by its text | Meta's webhook, live (`src/meta.js`) |
 | bodega.dosbuhos@gmail.com, full read | `conversaciones` (canal `correo`), `cuentas_correo` | this app, hourly (`src/bodega.js`) |
 

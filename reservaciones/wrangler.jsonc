@@ -45,7 +45,7 @@
     "AI_MODEL": "claude-sonnet-5-5",
     // Team inboxes whose sent mail marks follow-ups "En contacto" (src/correo.js), every quarter hour: the shared ones and
     // each person who follows up leads.
-    "CORREO_BUZONES": "reservaciones@dosbuhos.com,eventos@dosbuhos.com,melanie@dosbuhos.com,luis@dosbuhos.com,ventas@dosbuhos.com,joseluis@dosbuhos.com,michael@dosbuhos.com,marketing@dosbuhos.com,cabosari@dosbuhos.com",
+    "CORREO_BUZONES": "reservaciones@dosbuhos.com,eventos@dosbuhos.com,melanie@dosbuhos.com,ventas@dosbuhos.com,joseluis@dosbuhos.com,michael@dosbuhos.com,marketing@dosbuhos.com,cabosari@dosbuhos.com",
     // OAuth client id of "Pulso - correo Bodega" in Google Cloud project dos-buhos (public; its secret is in the store).
     "GMAIL_OAUTH_CLIENT": "700169529332-3a7ipthlevpq2dee2sn2pgrg13opqi2k.apps.googleusercontent.com"
   }
