@@ -18,7 +18,7 @@ const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
 
 // `m` is the full model (admin view). `hoy` is today in San Miguel. Returns { asunto, html, avisos } where avisos counts the
 // items that need attention (used in the subject line).
-export function resumenDiario({ m, tareas = [], hoy, url = 'https://spark.dosbuhos.com' }) {
+export function resumenDiario({ m, tareas = [], hoy, temp = '', url = 'https://spark.dosbuhos.com' }) {
   const ayer = sumaDias(hoy, -1), lunes = lunesDe(hoy), semanaNueva = hoy === lunes;
   // On Monday the week to show is the one that just ended (its deadline is tonight); other days, the current one.
   const sem = semanaNueva ? sumaDias(lunes, -7) : lunes;
@@ -90,7 +90,7 @@ export function resumenDiario({ m, tareas = [], hoy, url = 'https://spark.dosbuh
     filas: [['Contactos de ayer', String(nAyer), filas.map((f) => `${f.p} ${f.ay.length}`).join(' · '), nAyer ? null : 'a'],
       ['Pedidos de ayer', peso(totalPed), ped.length ? `${plural(ped.length, 'pedido', 'pedidos')}, antes de impuestos.` : 'Ningún pedido.', null],
       ['Avisos', String(avisos), avisos ? 'Abajo, en "Necesita atención".' : 'Nada que atender.', avisos ? 'r' : 'g']],
-    cuerpo: seccion('Necesita atención') + atencion
+    cuerpo: seccion('Necesita atención') + atencion + (temp ? seccion('Temperatura del equipo') + temp : '')
       + seccion(semanaNueva ? 'El equipo: la semana que cierra hoy' : 'El equipo esta semana', 'Meta: 30 por semana') + equipo
       + seccion('Contactos de ayer', plural(nAyer, 'contacto', 'contactos')) + (contactosAyer || tarjeta(p('Nadie registró contactos ayer.')))
       + (contactosAyer && sinNada.length ? tarjeta(p(`Sin contactos ayer: ${sinNada.map(esc).join(', ')}.`, 'tinta'), 'a') : '')

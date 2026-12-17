@@ -19,7 +19,7 @@ Elige de 5 a 8 puntos que pidan una decisión o una acción esta semana: un clie
 Entrega el resultado llamando a la herramienta puntos, una sola vez. Español de México, frases cortas, sin adjetivos de relleno.`;
 const HERRAMIENTA = { name: 'puntos', description: 'Los puntos para la junta.', input_schema: { type: 'object', required: ['puntos'], properties: { puntos: { type: 'array', maxItems: 8, items: { type: 'object', required: ['titulo', 'accion', 'quien'], properties: { titulo: { type: 'string' }, accion: { type: 'string' }, quien: { type: 'string' }, cuenta: { type: 'string' } } } } } } };
 
-async function secreto(v) { try { return typeof v === 'string' ? v : (v && typeof v.get === 'function' ? (await v.get()) || '' : ''); } catch { return ''; } }
+export async function secreto(v) { try { return typeof v === 'string' ? v : (v && typeof v.get === 'function' ? (await v.get()) || '' : ''); } catch { return ''; } }
 
 // Claude's points for the meeting. No key or an error: an empty list and the reason, never a made-up point.
 export async function puntosJunta(env, contactos, tareas, pedidos) {

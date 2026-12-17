@@ -18,7 +18,8 @@ import usa from './data/usa.json';
 import { encuestaPublica } from './encuesta.js';
 import { resumenDiario } from './resumen.js';
 import { calificaSemana } from './calidad.js';
-import { resumenSemanal, puntosJunta } from './semanal.js';
+import { resumenSemanal, puntosJunta, secreto } from './semanal.js';
+import { correoVendedor, lectura, hechos, temperatura, termometro } from './equipo.js';
 import { diff, NO_VENTA, APLICA_AJUSTE, enDuda, estadoRev, TIPOS_REV, REVISION_DIAS } from './calc.js';
 import { cierreDe, REGLA_DESDE, AJUSTE_DESDE, SEMANAL_MES, semanaDe, mesSemanal, lunesDe, sumaDias } from '../public/regla.js';
 import { estimados } from '../public/estima.js';
@@ -421,6 +422,13 @@ export default {
       return new Response(r.html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
     }
     // The owner's daily summary: GET shows it as a page (preview), POST sends it now.
+    // The reps' daily email: GET shows a person's email; POST ?prueba=1 sends every one to RESUMEN_PARA (the owner) only.
+    if (p === '/api/admin/equipo' && yo.dueno && request.method === 'GET') {
+      const persona = url.searchParams.get('persona') || 'José Luis';
+      const r = await armaVendedor(env, persona);
+      return new Response(r.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'x-asunto': encodeURIComponent(r.asunto), 'x-lectura': r.fuente } });
+    }
+    if (p === '/api/admin/equipo' && yo.dueno && request.method === 'POST') return json(await enviaEquipo(env, { prueba: url.searchParams.get('prueba') === '1' }));
     if (p === '/api/admin/resumen' && yo.dueno) {
       if (request.method === 'POST') return json(await enviaResumen(env));
       const r = await armaResumen(env);
@@ -636,7 +644,8 @@ export default {
     const c = event.cron;
     // 6:00 on Tuesday: after the first read of the day, the week that ended on Sunday is frozen (its deadline was Monday).
     // 7:30: the owner's daily summary; on Tuesday also the week's roll-up for the meeting (the week froze Monday 21:00).
-    if (c === '30 13 * * *') return ctx.waitUntil(enviaResumen(env).then(() => (new Date(hoyEn(env.TZ) + 'T12:00:00Z').getUTCDay() === 2 ? enviaSemanal(env) : null)));
+    if (c === '30 13 * * *') { const dS = new Date(hoyEn(env.TZ) + 'T12:00:00Z').getUTCDay();
+      return ctx.waitUntil(enviaResumen(env).then(() => (dS === 2 ? enviaSemanal(env) : null)).then(() => (dS !== 0 ? enviaEquipo(env) : null))); }
     ctx.waitUntil(c === '0 12 * * *' ? sync(env, null, { primera: true }).then(() => congelaSemana(env)).then(() => calidadSemana(env)) : c === '0 18 * * *' || c === '0 0 * * *' ? sync(env, null) : sync(env, 'hoja'));
   }
 };
@@ -738,7 +747,37 @@ async function datos(env, yo) {
 // ---- The owner's daily summary (src/resumen.js) ----
 async function armaResumen(env) {
   const m = await modelo(env), tareas = (await env.DB.prepare('SELECT * FROM tareas').all()).results;
-  return resumenDiario({ m, tareas, hoy: hoyEn(env.TZ) });
+  // the team's temperature, from the same data the app reads (src/equipo.js)
+  let temp = '';
+  try { const todos = await datos(env, DIRECCION); temp = termometro(temperatura(todos, GENTE_EQ), 'El equipo'); } catch (e) { temp = ''; }
+  return resumenDiario({ m, tareas, hoy: hoyEn(env.TZ), temp });
+}
+
+// ---- The reps' daily email (src/equipo.js): EQUIPO_PARA is "Name=address,Name=address", dosbuhos.com addresses only ----
+const DIRECCION = { admin: true, dueno: true, email: '', nombre: 'Spark', persona: null };
+const GENTE_EQ = ['José Luis', 'Carlos', 'Daniel'];
+const destinatarios = (env) => String(env.EQUIPO_PARA || '').split(',').map((x) => x.split('=').map((y) => y.trim())).filter(([n, e]) => n && /@dosbuhos\.com$/i.test(e || ''));
+async function armaVendedor(env, persona, todos) {
+  todos = todos || await datos(env, DIRECCION);
+  const D = await datos(env, { admin: false, dueno: false, email: '', nombre: persona, persona });
+  const lect = await lectura(env, hechos(D, todos, persona), secreto);
+  return { ...correoVendedor({ D, todos, persona, lect }), fuente: lect.fuente };
+}
+// Monday to Saturday. The result of each send is kept in meta 'equipo' for Ajustes.
+async function enviaEquipo(env, { prueba = false } = {}) {
+  const out = { at: new Date().toISOString(), envios: [] };
+  try {
+    if (!env.MAIL) throw new Error('Falta la conexión MAIL (cellar → GmailSend)');
+    const todos = await datos(env, DIRECCION);
+    for (const [persona, email] of destinatarios(env)) {
+      try { const r = await armaVendedor(env, persona, todos), para = prueba ? env.RESUMEN_PARA : email;
+        await env.MAIL.send(para, prueba ? `[Prueba para ${persona}] ${r.asunto}` : r.asunto, r.html);
+        out.envios.push({ persona, para, ok: true, asunto: r.asunto, lectura: r.fuente }); }
+      catch (e) { out.envios.push({ persona, ok: false, error: String(e.message || e) }); }
+    }
+  } catch (e) { out.error = String(e.message || e); }
+  if (!prueba) await setMeta(env, 'equipo', JSON.stringify(out));
+  return out;
 }
 // Sends it to RESUMEN_PARA through the cellar Worker (GmailSend). The result is kept in meta 'resumen' for Ajustes.
 async function enviaResumen(env) {

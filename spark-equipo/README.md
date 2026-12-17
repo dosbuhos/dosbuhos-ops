@@ -326,3 +326,11 @@ verifica: una vez, `api/plan/hecho` y `api/eventos` quedaron después de esa lí
 ## Prospección vs servicio (17 dic)
 
 Seguimiento abre con una barra al 100% por persona: de los contactos del mes en el CRM, cuántos fueron prospección (actividad "Prospección") y cuántos servicio (todo lo demás con clientes). Se dejan fuera Administrativo, Junta interna, Interno, Otro y sin actividad. Abajo, el mismo dato del mes anterior. `mezclaDe` y `mezcla` en `public/n/cuentas.js`, `fl.mezcla_bloque` en el kit.
+
+## Correo diario a los vendedores y temperatura del equipo (17 dic)
+
+`src/equipo.js`. De lunes a sábado a las 7:30, después del resumen de Dirección, Spark manda a cada persona de `EQUIPO_PARA` ("Nombre=correo", solo dosbuhos.com) su día: pedidos de Dirección (vencidos primero), prioridades de hoy (hasta 5, en orden), una lectura del día que escribe Claude con sus propios datos (si Claude no responde, la escriben reglas), seguimientos vencidos, la temperatura del equipo y cómo va cada quien en la semana. Usa `datos()` del worker, lo mismo que lee la app.
+
+La temperatura es el promedio, sobre 100, de: ventas del mes contra presupuesto al ritmo de hoy, contactos de la semana contra la meta al ritmo de hoy, regla del CRM (desde el miércoles), seguimientos a tiempo del mes y prospección contra el mejor de los tres meses anteriores. Frío < 45, tibio 45–69, caliente 70+. También sale en el resumen de Dirección.
+
+Rutas (dueño): `GET /api/admin/equipo?persona=Carlos` muestra el correo; `POST /api/admin/equipo?prueba=1` manda todos a `RESUMEN_PARA` nada más.
