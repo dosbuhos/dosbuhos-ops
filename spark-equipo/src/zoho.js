@@ -86,3 +86,20 @@ export async function syncLineas(env, n = 25) {
   const faltan = (await env.DB.prepare(`SELECT COUNT(*) n FROM orders o LEFT JOIN lineas_leidas r ON r.orden = o.id WHERE r.orden IS NULL AND o.fecha >= '2025-01-01' AND COALESCE(o.estado, '') NOT IN ('void', 'draft')`).first()).n;
   return { leidas, errores, faltan };
 }
+
+// The client book from Zoho (migration 0031): every customer's email and phones, so an account without contact data in Spark
+// shows what Zoho has. Read-only; a few pages a day.
+export async function syncContactos(env) {
+  if (!env.ZOHO) return { skipped: 'Falta la conexión con Zoho' };
+  const ya = new Date().toISOString(); let n = 0;
+  for (let pg = 1; pg <= 10; pg++) {
+    const j = await env.ZOHO.list('contacts', { page: pg, filter_by: 'Status.Active' });
+    const C = (j.contacts || []).filter((c) => c.contact_type === 'customer');
+    if (C.length) await env.DB.batch(C.map((c) => env.DB.prepare(`INSERT INTO zoho_contactos (id, nombre, empresa, persona, email, telefono, movil, actualizado) VALUES (?,?,?,?,?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET nombre=excluded.nombre, empresa=excluded.empresa, persona=excluded.persona, email=excluded.email, telefono=excluded.telefono, movil=excluded.movil, actualizado=excluded.actualizado`)
+      .bind(String(c.contact_id), c.contact_name || '', c.company_name || '', [c.first_name, c.last_name].filter(Boolean).join(' ').trim(), (c.email || '').trim(), (c.phone || '').trim(), (c.mobile || '').trim(), ya)));
+    n += C.length;
+    if (!(j.page_context && j.page_context.has_more_page)) break;
+  }
+  return { contactos: n };
+}

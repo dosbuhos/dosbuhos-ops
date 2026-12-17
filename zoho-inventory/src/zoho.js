@@ -127,7 +127,8 @@ export async function runSync(env) {
 // Read-only Zoho lists for other Dos Búhos Workers (Spark Equipo), so the Zoho secrets live in this Worker only.
 // Reached through the ZohoRead entrypoint in index.js: service bindings only, never a public URL.
 let tok = { value: '', until: 0 };
-const LISTAS = { salesorders: '/salesorders', invoices: '/invoices', items: '/items' };
+// contacts: the client book (company, email, phone), read by Spark to fill accounts' contact data (Eric, 17 Dec 2026).
+const LISTAS = { salesorders: '/salesorders', invoices: '/invoices', items: '/items', contacts: '/contacts' };
 // Query parameters an app may pass through; anything else is dropped. Read-only either way.
 const PARAMS = ['per_page', 'warehouse_id', 'status', 'filter_by', 'sort_column', 'sort_order', 'last_modified_time', 'customer_id', 'search_text'];
 // `opciones` is a page number (the original call) or an object { page, warehouse_id, status, ... }.

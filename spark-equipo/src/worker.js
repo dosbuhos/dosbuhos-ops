@@ -6,7 +6,7 @@ import { puerta } from './previa.js';
 import { leadsAbiertos, anotarEnPulso, duenoDe, nuevoLead } from './leads.js';
 import { build, paraVer, soloSuyo, hoyEn, GENTE, PERSONAS, CASA, VENDEDORES, norm, esInterno, deEric, vendedorDe, masDias, conciliador, PLAN_GENTE, EVENTO_TOPE, BOTELLA_MUESTRA } from './calc.js';
 import { sugerir } from './ai.js';
-import { syncZoho, syncLineas } from './zoho.js';
+import { syncZoho, syncLineas, syncContactos } from './zoho.js';
 import { syncSheet, sheetEmail, subeApp } from './sheets.js';
 import zonasCfg from './data/zonas.json';
 import prospectos from './data/prospectos.json';
@@ -99,7 +99,7 @@ async function sync(env, what, opts) {
   if ((await env.DB.prepare('SELECT COUNT(*) n FROM alias').first()).n === 0) {
     await env.DB.batch(aliasSeed.map((a) => env.DB.prepare('INSERT OR IGNORE INTO alias (cliente, claves, nota) VALUES (?,?,?)').bind(a.cliente, a.claves, a.nota || '')));
   }
-  for (const [name, fn] of [['hoja', syncSheet], ['zoho', syncZoho], ['lineas', (e, o) => syncLineas(e, (o && o.n) || 25)]]) {
+  for (const [name, fn] of [['hoja', syncSheet], ['zoho', syncZoho], ['lineas', (e, o) => syncLineas(e, (o && o.n) || 25)], ['contactos', syncContactos]]) {
     if (what && what !== name) continue;
     try { out[name] = await fn(env, opts); await setMeta(env, 'sync_' + name, JSON.stringify({ at: new Date().toISOString(), ok: !out[name].skipped, ...out[name] })); }
     catch (e) { out[name] = { error: String(e.message || e) }; await setMeta(env, 'sync_' + name, JSON.stringify({ at: new Date().toISOString(), ok: false, error: out[name].error })); }
@@ -669,6 +669,14 @@ async function datos(env, yo) {
     // The client book: Zoho clients with what the notes say, then what people corrected, then the US accounts from the importer's report.
     const edit = new Map(cuentas.map((c) => [c.clave, c])), CAMPOS = ['contacto', 'puesto', 'email', 'telefono', 'ciudad', 'estado', 'tipo', 'notas'];
     for (const d of m.directorio) { const e = edit.get(d.clave); if (e) for (const k of CAMPOS) if (e[k]) d[k] = e[k]; }
+    // what Zoho has (migration 0031) fills what is still empty: the client's email, phone and contact person; a rep's data wins
+    const zc = await todo('SELECT o.cliente, z.persona, z.email, z.telefono, z.movil FROM zoho_contactos z JOIN (SELECT DISTINCT cliente, cliente_id FROM orders) o ON o.cliente_id = z.id').catch(() => []);
+    const deZ = new Map(zc.map((z) => [norm(z.cliente), z]));
+    for (const d of m.directorio) { const z = deZ.get(d.clave); if (!z) continue; const de = [];
+      if (!d.email && z.email) { d.email = z.email; de.push('email'); }
+      if (!d.telefono && (z.movil || z.telefono)) { d.telefono = z.movil || z.telefono; de.push('telefono'); }
+      if (!d.contacto && z.persona) { d.contacto = z.persona; de.push('contacto'); }
+      if (de.length) d.de_zoho = de; }
     // Shipments on hold for collections: shown wherever the account is listed as needing a contact.
     const pausa = (n) => { const e = edit.get(norm(n)); return e && e.pausa ? e.pausa_desde || 'si' : ''; };
     for (const r of m.seguimiento) r.pausa = pausa(r.cuenta);

@@ -342,3 +342,7 @@ Debajo de prospección vs servicio, en Seguimiento: la recompra (de los clientes
 ## Logros (17 dic)
 
 Lo primero de Inicio (y de los dos correos diarios): "✦ Logros del equipo", con las cuentas nuevas (primer pedido de un cliente) y los clientes que regresaron (un pedido tras más de 120 días sin pedir) de los últimos 30 días, cuántas cuentas nuevas van en el mes contra el mes anterior y una ✦ por cada una. Un vendedor ve los suyos en la app; en el correo ve los del equipo. Si no hay logros no sale nada. `public/n/logros.js`, `fl.logros_bloque`, `logrosCorreo` en `src/equipo.js`.
+
+## Datos de contacto desde Zoho (17 dic)
+
+Spark lee la libreta de clientes de Zoho (`ZOHO.list('contacts')`, tabla `zoho_contactos`, migración 0031) en cada sincronización. En el Directorio, lo que un vendedor no ha llenado (correo, teléfono, persona de contacto) se llena con lo que tiene Zoho, ligado por el id de cliente de los pedidos; lo que escribió el vendedor siempre gana. `de_zoho` en cada cuenta dice qué vino de Zoho.
