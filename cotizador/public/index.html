@@ -470,17 +470,25 @@
       <div class="ban" style="background-image:url(/img/fb-vinos.jpg)"><b>Barra libre</b><span>Nuestros vinos y cerveza <em id="bar_hint"></em></span></div>
       <div class="tiles t3" id="bar_tiles"></div>
       <select id="fb_bar" class="vh" tabindex="-1" aria-hidden="true"><option>Sin barra libre</option><option>3 horas · estándar</option><option>3 horas · Gran Reserva</option><option>4 horas · estándar</option><option>4 horas · Gran Reserva</option><option>5 horas · estándar</option><option>5 horas · Gran Reserva</option><option>6 horas · estándar</option><option>6 horas · Gran Reserva</option><option>7 horas · estándar</option><option>7 horas · Gran Reserva</option><option>8 horas · estándar</option><option>8 horas · Gran Reserva</option></select>
+      <div class="card"><div class="lbl" id="nalc_lbl" style="margin:0 0 8px"></div>
+        <div class="f"><label for="fb_nalc">Invitados sin alcohol</label><div class="step"><button type="button" onclick="bump('fb_nalc',-1)" aria-label="Menos">−</button><input id="fb_nalc" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_nalc',1)" aria-label="Más">+</button></div><div class="hint">Niños y no bebedores; barra sin alcohol, con pulsera</div></div>
+      </div>
       <div class="lbl">Bienvenida</div>
       <div class="tiles t3" data-for="fb_copa"></div>
       <select id="fb_copa" class="vh" tabindex="-1" aria-hidden="true"><option>Sin selección</option><option>Cortesía de la casa</option><option>Copa de espumoso · $120 p/p</option></select>
       <div class="lbl">Bocados</div>
       <div class="tiles" data-for="fb_bot"></div>
       <select id="fb_bot" class="vh" tabindex="-1" aria-hidden="true"><option>Sin selección</option><option>Canapés de la casa · 6 piezas · $205</option><option>Barra botanera de feria · hasta 2 h · $172</option><option>Barra botanera de feria · hasta 5 h · $202</option><option>Canapés + barra botanera 2 h · $377</option><option>Canapés + barra botanera 5 h · $407</option></select>
+      <div class="ban" style="background-image:url(/img/recorrido.jpg)"><b>Recorrido y cata</b><span>Viñedo y bodega con copas de nuestros vinos · complemento del evento</span></div>
+      <div class="card">
+        <button type="button" class="qline" style="margin:0 0 6px" onclick="tourTodos()">Todos los invitados (con y sin alcohol)</button>
+        <div class="f"><label for="fb_tour">Personas con vino</label><div class="step"><button type="button" onclick="bump('fb_tour',-1)" aria-label="Una persona menos">−</button><input id="fb_tour" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_tour',1)" aria-label="Una persona más">+</button></div></div>
+        <div class="f"><label for="fb_tourw">Copas por persona</label><select id="fb_tourw"><option value="2">2 copas · $300</option><option value="3">3 copas · $450</option><option value="4">4 copas · $600</option></select></div>
+        <div class="f"><label for="fb_tournv">Personas sin alcohol</label><div class="step"><button type="button" onclick="bump('fb_tournv',-1)" aria-label="Una persona sin alcohol menos">−</button><input id="fb_tournv" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_tournv',1)" aria-label="Una persona sin alcohol más">+</button></div><div class="hint">$150 por persona · 0 personas = sin recorrido</div></div>
+      </div>
       <div class="card"><div class="sw"><span>Servicio premium de meseros<small>Lino Sanabria · tarifa más alta, para eventos de lujo o pequeños de alto nivel. Apagado: nuestros proveedores de convenio.</small></span><label class="tog"><input type="checkbox" id="st_prem"><i></i></label></div></div>
-      <details class="card more" id="more"><summary>Extras<em id="more_sum">sin alcohol, recorrido, botellas</em></summary>
-        <div class="f"><label for="fb_nalc">Invitados sin alcohol</label><div class="step"><button type="button" onclick="bump('fb_nalc',-1)" aria-label="Menos">−</button><input id="fb_nalc" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_nalc',1)" aria-label="Más">+</button></div><div class="hint">Niños y no bebedores; barra sin alcohol, con pulsera</div></div>
-        <div class="row2"><div class="f"><label for="fb_tour">Recorrido con vino</label><input id="fb_tour" type="number" inputmode="numeric" min="0" placeholder="0 pers."></div><div class="f"><label for="fb_tourw">Copas</label><select id="fb_tourw"><option value="2">2 · $300</option><option value="3">3 · $450</option><option value="4">4 · $600</option></select></div></div>
-        <div class="row2"><div class="f"><label for="fb_tournv">Recorrido sin alcohol</label><input id="fb_tournv" type="number" inputmode="numeric" min="0" placeholder="0 pers."></div><div class="f"><label for="fb_bott">Botellas de obsequio</label><input id="fb_bott" type="number" inputmode="numeric" min="0" placeholder="0"></div></div>
+      <details class="card more" id="more"><summary>Botellas de obsequio<em id="more_sum">para llevar</em></summary>
+        <div class="f"><label for="fb_bott">Botellas de obsequio</label><div class="step"><button type="button" onclick="bump('fb_bott',-1)" aria-label="Una botella menos">−</button><input id="fb_bott" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_bott',1)" aria-label="Una botella más">+</button></div></div>
         <div class="hint" style="padding-bottom:10px">Botellas a $499 c/u, IVA incluido · etiqueta personalizada desde 24</div>
       </details>
       <div class="card" style="margin-top:8px"><div class="sw"><span>Factura completa (corporativo)<small>Servicio 15 % y cargo administrativo 4 % en la factura, en lugar de la propina en efectivo</small></span><label class="tog"><input type="checkbox" id="fb_fact"><i></i></label></div></div>
@@ -853,6 +861,8 @@ function shiftT(id, d) {
   let j = i <= 0 ? (id === "cv_inicio" ? [...sel.options].findIndex(o => o.value === "18:00") : [...sel.options].findIndex(o => o.value === "22:00")) : i + d;
   j = Math.max(1, Math.min(n - 1, j)); sel.selectedIndex = j; fillHoras(); recalc();
 }
+// Recorrido for the whole group: drinkers with wine, the rest without alcohol.
+function tourTodos() { const pax = Math.floor(n("fb_pax")) || 0, nv = Math.min(pax, Math.floor(n("fb_nalc")) || 0); $("fb_tour").value = pax - nv || ""; $("fb_tournv").value = nv || ""; recalc(); }
 function bump(id, d) {
   if (id === "sp_hrs" && bumpHoras(d)) return; const el = $(id), v = Math.max(0, (Number(el.value) || 0) + d); el.value = v || ""; recalc(); }
 // What each option includes ("Ver" panels). Texts live in reglas.js and can be edited in Ajustes → Menús.
@@ -888,7 +898,7 @@ function applyPreset(k) {
   const prev = $("cz_tipo").value;
   $("fb_menu").value = x.menu; $("fb_copa").selectedIndex = x.copa; $("fb_bot").selectedIndex = x.bot; setBar(x.bar); $("st_fmt").value = "auto";
   if (x.sp && (x.force || !$("sp_space").value || $("sp_space").value === "rest")) $("sp_space").value = x.sp;
-  if (x.tour) { $("fb_tour").value = Math.floor(n("fb_pax")) || ""; $("fb_tourw").value = "3"; $("more").open = true; }
+  if (x.tour) { tourTodos(); $("fb_tourw").value = "3"; }
   else if (prev === "recorrido") $("fb_tour").value = "";
   $("cz_tipo").value = k; recalc();
   const c = document.querySelector(`#sp_rail [data-v="${$("sp_space").value}"]`); if (c) $("sp_rail").scrollTo({ left: c.offsetLeft - 16, behavior: "smooth" });
@@ -940,7 +950,8 @@ function syncUI() {
   document.querySelectorAll('.seg[data-for="sp_dia"] button').forEach(b => b.classList.toggle("on", b.dataset.v === d));
   $("int_tog").checked = document.body.classList.contains("int");
   const ex = [n("fb_nalc") ? `${Math.floor(n("fb_nalc"))} sin alcohol` : "", n("fb_tour") ? `recorrido ${Math.floor(n("fb_tour"))}` : "", n("fb_tournv") ? `recorrido sin alcohol ${Math.floor(n("fb_tournv"))}` : "", n("fb_bott") ? `${Math.floor(n("fb_bott"))} botellas` : ""].filter(Boolean);
-  $("more_sum").textContent = ex.length ? ex.join(" · ") : "sin alcohol, recorrido, botellas";
+  $("more_sum").textContent = n("fb_bott") ? `${Math.floor(n("fb_bott"))} botellas` : "para llevar";
+  { const pax = Math.floor(n("fb_pax")) || 0, nv = Math.floor(n("fb_nalc")) || 0; $("nalc_lbl").textContent = pax ? `${pax} invitados · ${Math.max(0, pax - nv)} con alcohol${nv ? ` · ${nv} sin alcohol` : ""}` : "Captura los invitados en El evento"; }
   // hero
   const g = id => String($(id).value || "").trim(), tipo = PRESETS.find(x => x.k === g("cz_tipo"));
   const est = { borrador: "Borrador", enviada: "Enviada", confirmada: "Confirmada", cancelada: "Cancelada" }[g("cz_estado")] || "Borrador";
