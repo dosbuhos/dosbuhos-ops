@@ -121,11 +121,12 @@ export async function giftsApi(request, env, p, m, me, admin) {
     const [gifts, counts, reds] = await Promise.all([
       env.DB.prepare('SELECT * FROM club_gifts ORDER BY archived, active DESC, id').all(),
       env.DB.prepare('SELECT gift_id, COUNT(*) AS n FROM club_gift_redemptions WHERE undone_at IS NULL GROUP BY gift_id').all(),
-      env.DB.prepare(`SELECT r.id, r.gift_id, r.person_id, r.period, r.code, r.redeemed_at, r.undone_at, r.used_at, r.used_by, g.giftable, g.name AS gift, p.name, p.member_no
+      env.DB.prepare(`SELECT r.id, r.gift_id, r.person_id, r.period, r.code, r.redeemed_at, r.undone_at, r.used_at, r.used_by, g.giftable, g.kind, g.valid_until, g.name AS gift, p.name, p.member_no
         FROM club_gift_redemptions r JOIN club_gifts g ON g.id = r.gift_id JOIN club_people p ON p.id = r.person_id ORDER BY r.redeemed_at DESC LIMIT 100`).all(),
     ]);
     const c = Object.fromEntries(counts.results.map(r => [r.gift_id, r.n]));
-    return J({ gifts: gifts.results.map(g => giftOut(g, c)), redemptions: reds.results, kinds: GIFT_KINDS });
+    const today = C.today();
+    return J({ gifts: gifts.results.map(g => giftOut(g, c)), redemptions: reds.results.map(r => { const expires = codeExpires(r); return { ...r, expires, expired: !!(r.giftable && !r.used_at && today > expires) }; }), kinds: GIFT_KINDS });
   }
   if (p === '/club/api/gifts' && m === 'POST') {
     if (!admin) return NO('Solo quien administra el club crea regalos.');

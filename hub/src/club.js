@@ -40,7 +40,8 @@ export async function clubRoute(request, env, url, user, role) {
   if (p === '/club/api/boot' && m === 'GET') {
     const cat = await catalog(env);
     const pros = await prosList(env, cat);
-    return J({ role, me: { email: user.email, name: user.name }, day, origin, wineclub: !!env.WINECLUB_DB, ...cat,
+    const counts = Object.fromEntries((await env.DB.prepare("SELECT program_id, COUNT(*) AS n FROM club_memberships WHERE status = 'active' GROUP BY program_id").all()).results.map(r => [r.program_id, r.n]));
+    return J({ role, me: { email: user.email, name: user.name }, day, origin, wineclub: !!env.WINECLUB_DB, ...cat, program_counts: counts,
       config: { milestone_every: Number(cat.config.milestone_every || 200), last_sync: cat.config.last_sync ? JSON.parse(cat.config.last_sync) : null }, pros,
       channels: C.CHANNELS, pro_types: C.PRO_TYPES, pay_methods: C.PAY_METHODS, field_kinds: C.FIELD_KINDS,
       wallet: { apple: appleReady(env), google: googleReady(env) } });
@@ -791,6 +792,9 @@ async function hoy(env, url, user, admin, origin, day) {
       return { id: r.id, person_id: r.person_id, name: r.name, phone: C.fmtPhone(r.phone), reason: r.reason, created_at: r.created_at, wa: C.waLink(r.phone, C.cardText({ name: r.name, url: link })) };
     }),
     approvals: approvals.results.map(a => ({ ...a, phone: C.fmtPhone(a.phone), pro_type: C.PRO_TYPES[a.pro_type] || '' })),
+    gifts_today: (await env.DB.prepare(`SELECT r.id, r.code, r.redeemed_at, r.used_at, g.name AS gift, g.giftable, p.id AS person_id, p.name, p.member_no FROM club_gift_redemptions r
+      JOIN club_gifts g ON g.id = r.gift_id JOIN club_people p ON p.id = r.person_id WHERE r.undone_at IS NULL AND (r.redeemed_at >= ?1 OR r.used_at >= ?1) ORDER BY COALESCE(r.used_at, r.redeemed_at) DESC LIMIT 30`)
+      .bind(Date.parse(day + 'T00:00:00-06:00')).all()).results,
     changes: changes.results.map(c => ({ id: c.id, person_id: c.person_id, name: c.name, phone: C.fmtPhone(c.phone), new_name: c.new_name, new_phone: c.new_phone ? C.fmtPhone(c.new_phone) : '', created_at: c.created_at })),
   };
 }

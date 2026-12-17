@@ -6,10 +6,10 @@
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <title>Club de beneficios · Dos Búhos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/theme.css?app=club"><link rel="stylesheet" href="/kit/kit.css">
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png">
-<meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#141719" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#261f1a">
 <style>
 /* Club de beneficios — staff + admin. Phone first: one column, nothing scrolls sideways, rows ≥ 44 px, steppers instead of
    button grids, secondary things collapsed. Bottom tab bar on phones, tabs under the top bar from 720 px. The programs ×
@@ -297,19 +297,96 @@ dialog img { display: block; max-width: 100%; border-radius: var(--radius-sm); m
 .r .end .chip { white-space: nowrap; }
 .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .hide { display: none !important; }
+
+/* ===== Redesign (Dec 2026): the house look shared with Pulso. Dark top bar, a band with the page's key numbers and the
+   tabs, beige ground, rules instead of boxes, Cormorant titles and Lato text like the member card. Overrides the kit. ===== */
+:root, html:root { --bg: #f6f4ee; --paper: #f1ede3; --paper-2: #e8e2d4; --ink: #1c1a18; --muted: #5c574f; --rule: #dcd6c8; --field-rule: #c9c1b0;
+  --accent: #0a6f7c; --accent-soft: #dcecec; --on-accent: #fff; --ok: #2a6a3c; --ok-soft: #d9ebe0; --warn: #855600; --warn-soft: #f3e3c2; --bad: #a3301e; --bad-soft: #f6dcd5;
+  --now: #f6edd6; --now-rule: #e3cf9f; --radius: 12px; --radius-sm: 10px; --bw: 1px; --shadow: 0 10px 30px rgba(28, 26, 24, .18);
+  --f-display: "Cormorant Garamond", Georgia, serif; --w-display: 600; --f-body: Lato, system-ui, sans-serif; --f-mono: Lato, system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { :root, html:root { --bg: #171513; --paper: #211e1b; --paper-2: #2b2723; --ink: #f1ecdf; --muted: #b5ad9f; --rule: #3a3631; --field-rule: #4a453f;
+  --accent: #5fb7c2; --accent-soft: #1d3436; --on-accent: #0d1c1e; --ok: #8fcf9e; --ok-soft: #1f3326; --warn: #e7b866; --warn-soft: #3a2f1a; --bad: #f09a88; --bad-soft: #3d221d; --now: #2f2a1e; --now-rule: #5a4b2a; } }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); padding-bottom: 0 !important; }
+.side, .qbar, .scrim, .menu-btn, .bc { display: none !important; }
+h1.page { font: 600 30px/1.05 var(--f-display); margin: 0 0 6px; }
+#app { margin-left: 0 !important; }
+.wrap, .wrap.wide { max-width: 1240px !important; margin: 0 auto; padding: 18px 16px 48px; }
+@media (min-width: 960px) { .wrap, .wrap.wide { padding: 24px 28px 56px; } }
+.ctop { position: sticky; top: 0; z-index: 30; background: #261f1a; color: #f1ecdf; padding-top: var(--safe-t); }
+.ctop-in { display: flex; align-items: center; gap: 12px; max-width: 1240px; margin: 0 auto; padding: 8px 16px; min-height: 56px; box-sizing: border-box; }
+@media (min-width: 960px) { .ctop-in { padding: 8px 28px; } }
+.cbrand { font: 600 23px/1 var(--f-display); color: #f1ecdf; text-decoration: none; letter-spacing: .01em; white-space: nowrap; }
+.csearch { display: none; position: relative; flex: 0 1 440px; margin-left: 16px; }
+.csearch input { width: 100%; min-height: 40px; padding: 0 12px 0 36px; border-radius: 10px; border: 1px solid #4d433a; background: #3a312a; color: #f1ecdf; font: 15px var(--f-body); }
+.csearch input::placeholder { color: #c9bfae; }
+.csearch svg { position: absolute; left: 11px; top: 11px; width: 18px; height: 18px; color: #c9bfae; }
+@media (min-width: 720px) { .csearch { display: block; } }
+.ctop .sp { flex: 1; }
+.ctop .cbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #f1ecdf; background: none; color: #f1ecdf; font: 700 14.5px var(--f-body); cursor: pointer; text-decoration: none; }
+.ctop .cbtn svg { width: 18px; height: 18px; }
+.ctop .hub { color: #e3dccb; font-size: 14px; text-decoration: none; padding: 10px 4px; }
+.cband { background: #444340; color: #f1ecdf; }
+.cband-in { max-width: 1240px; margin: 0 auto; padding: 14px 16px 0; box-sizing: border-box; }
+@media (min-width: 960px) { .cband-in { padding: 16px 28px 0; } }
+.cband .date { font-size: 13px; color: #e3dccb; margin-bottom: 8px; }
+.kpis { display: flex; flex-wrap: wrap; gap: 6px 24px; min-height: 46px; }
+.kpi { min-width: 0; text-decoration: none; color: inherit; }
+.kpi b { display: block; font: 700 24px/1.1 var(--f-body); font-variant-numeric: tabular-nums; }
+.kpi span { font-size: 12.5px; color: #e3dccb; }
+.kpi.red b { color: #ffb4a6; } .kpi.amber b { color: #ffd89a; }
+.ctabs { display: flex; flex-wrap: wrap; margin-top: 8px; }
+.ctabs a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; color: #e3dccb; text-decoration: none; font-size: 15px; border-bottom: 3px solid transparent; }
+.ctabs a[aria-current="page"] { color: #fff; font-weight: 700; border-bottom-color: #f1ecdf; }
+.ctabs .dot { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #c4452f; color: #fff; font-size: 11px; line-height: 18px; text-align: center; font-weight: 700; }
+/* content primitives in the house look */
+.blk > h2, .sec h2 { font: 600 24px/1.15 var(--f-display); }
+.sech { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 8px; }
+.sech h2 { margin: 0; font: 600 24px/1.15 var(--f-display); }
+.sech.red h2 { color: var(--bad); }
+.list, .card2, details.box, .mtable, .gridwrap, .share { background: var(--paper); border-color: var(--rule); }
+.btn { border-radius: 10px; font-family: var(--f-body); font-weight: 700; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip { border-radius: 999px; }
+.spill.muted { background: var(--paper-2); }
+.mcard { background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-left: 1px solid var(--rule); position: relative; padding-left: 30px; }
+.mcard::before { content: ""; position: absolute; left: 14px; top: 20px; width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--accent)); }
+.mcard .lbl { opacity: 1; color: var(--muted); }
+.mcard .btn { background: transparent; color: var(--accent); border-color: var(--accent); }
+.mcard .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.snote { background: var(--now); border-color: var(--now-rule); }
+.av { background: var(--c, #8a8f91); }
+.stiles { display: none !important; }
+.door { display: grid; gap: 10px; margin: 0 0 22px; }
+.door .two-btn { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.door .srch { position: relative; } .door .srch input { padding-left: 40px; min-height: 48px; font-size: 16px; }
+.door .srch svg { position: absolute; left: 12px; top: 14px; width: 20px; height: 20px; color: var(--muted); }
+.todo { padding: 14px; border-bottom: 1px solid var(--rule); } .todo:last-child { border-bottom: 0; }
+.todo .t { font-weight: 700; } .todo .s { font-size: 13.5px; color: var(--muted); margin: 2px 0 10px; overflow-wrap: anywhere; }
+.todo .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 720px) { .todo .acts { display: flex; } .todo .acts .btn { flex: 0 0 auto; min-width: 160px; } }
+.cols { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+.cols > .main-col { flex: 999 1 540px; min-width: 0; } .cols > .side-col { flex: 1 1 340px; min-width: 0; }
+.cols > .main-col > .blk:last-child, .cols > .side-col > .blk:last-child { margin-bottom: 0; }
+.mas a.r { min-height: 64px; } .mas .ico { width: 40px; height: 40px; border-radius: 10px; background: var(--paper-2); display: grid; place-items: center; color: var(--muted); flex: none; }
+.mas .ico svg { width: 20px; height: 20px; }
+.ptabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.progl a.r[aria-current="true"] { background: var(--accent-soft); }
+.progl .dotc { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
+.pdet { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); padding: 18px; }
+.pdet h1 { font: 600 32px/1.05 var(--f-display); margin: 0; overflow-wrap: anywhere; }
+.toast { bottom: calc(18px + var(--safe-b)) !important; }
 </style>
 </head>
 <body>
-<header class="topbar"><div class="topbar-in">
-  <button class="menu-btn" type="button" data-act="menu" aria-controls="side" aria-expanded="false">Menú</button>
-  <a class="wordmark" href="/" aria-label="Dos Búhos, inicio del Hub"><img class="wordmark-img" src="/logo-word.png" alt="dos búhos" width="730" height="160"></a>
-  <span class="crumb"><b>Club</b></span>
-  <form class="tsearch" id="tsearch" role="search"><input name="q" type="search" placeholder="Buscar socios por nombre, teléfono o correo" aria-label="Buscar socios" autocomplete="off"><button type="submit">BUSCAR SOCIOS</button></form>
-  <span class="spacer"></span>
-  <nav><a href="/">Hub</a></nav>
+<header class="ctop"><div class="ctop-in">
+  <a class="cbrand" href="#hoy">Club Dos Búhos</a>
+  <form class="csearch" id="tsearch" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input name="q" type="search" placeholder="Buscar socio: nombre, Nº o WhatsApp" aria-label="Buscar socio" autocomplete="off"></form>
+  <span class="sp"></span>
+  <button class="cbtn" type="button" data-act="scan" id="scanTop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>Escanear</button>
+  <a class="hub" href="/">Hub</a>
 </div></header>
-<aside class="side" id="side" aria-label="Secciones del club"></aside>
-<nav class="qbar" id="qbar" aria-label="Accesos rápidos"></nav>
+<section class="cband" aria-label="Resumen y secciones"><div class="cband-in"><div class="date" id="bdate"></div><div class="kpis" id="kpis"></div><nav class="ctabs" id="ctabs" aria-label="Secciones"></nav></div></section>
+<aside class="side" id="side" hidden></aside><nav class="qbar" id="qbar" hidden></nav>
 <main class="wrap" id="app"><div class="skel"></div><div class="skel"></div><div class="skel"></div></main>
 <dialog id="dlg"><div class="dh"><b id="dlgT"></b><button class="btn sm" type="button" data-act="close">Cerrar</button></div><div class="db" id="dlgB"></div></dialog>
 
@@ -370,43 +447,22 @@ const ICON = {
   menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   owl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4l3 3h8l3-3v9a7 7 0 0 1-14 0z"/><circle cx="9.5" cy="11" r="1.6"/><circle cx="14.5" cy="11" r="1.6"/><path d="M11 14.5l1 1 1-1"/></svg>',
 };
-// The sidebar, grouped the way Join It groups its admin. Staff (non-admin) see Hoy, Ver socios and Resumen.
-// [key, label, admin only]; a group opens by itself when one of its pages is open.
-const NAV = [
-  ['hoy', 'Hoy'],
-  ['g', 'Socios', 'socios', [['socios', 'Ver socios'], ['nuevo', 'Agregar socio', 1], ['programas', 'Tipos de membresía', 1], ['ajustes', 'Ajustes de socios', 1]]],
-  ['g', 'Portal del socio', 'portal', [['tarjetas', 'Tarjetas digitales', 1], ['invitar', 'Invitaciones', 1], ['regalos', 'Regalos'], ['novios', 'Novios', 1]]],
-  ['g', 'Finanzas', 'finanzas', [['pagos', 'Pagos', 1]]],
-  ['g', 'Reportes', 'resumen', [['resumen', 'Resumen'], ['actividad', 'Actividad', 1]]],
-];
+// Tabs in the band: what each person works with. Staff: Hoy, Socios, Más. Admins also Invitar, Regalos, Programas.
+const TABS = [['hoy', 'Hoy'], ['socios', 'Socios'], ['invitar', 'Invitar', 1], ['regalos', 'Regalos', 1], ['programas', 'Programas', 1], ['mas', 'Más']];
+const TAB_OF = { nuevo: 'socios', buscar: 'socios', p: 'socios', c: 'socios', novios: 'mas', ajustes: 'mas', actividad: 'mas', tarjetas: 'mas', pagos: 'mas', resumen: 'mas' };
 const pendCount = () => S.hoy ? S.hoy.receipts.length + S.hoy.resend.length + S.hoy.approvals.length + (S.hoy.changes || []).length : 0;
 function renderNav(active) {
   S.active = active;
-  const ok = it => !it[2] || isAdmin();
-  const cur = k => k === active ? ' aria-current="page"' : '';
-  const pend = pendCount();
-  $('#side').innerHTML = `<div class="org"><span class="ico">${ICON.owl}</span><div><small>Organización</small><b>Dos Búhos · Club</b></div></div>
-    ${NAV.map(n => {
-      if (n[0] !== 'g') return `<a class="si" href="#${n[0]}"${cur(n[0])}>${ICON[n[0]]}<span>${n[1]}</span>${n[0] === 'hoy' && pend ? `<span class="dot" aria-label="${pend} pendientes">${pend}</span>` : ''}</a>`;
-      const kids = n[3].filter(ok); if (!kids.length) return '';
-      const open = kids.some(k => k[0] === active) || S.openGroups?.has(n[1]);
-      return `<details data-g="${esc(n[1])}"${open ? ' open' : ''}><summary>${ICON[n[2]]}<span>${n[1]}</span></summary><div class="sub">${kids.map(k => `<a href="#${k[0]}"${cur(k[0])}>${k[1]}</a>`).join('')}</div></details>`;
-    }).join('')}
-    <div class="portal"><a href="/c/" target="_blank" rel="noopener">Ver portal del socio ↗</a></div>`;
-  const canScan = 'BarcodeDetector' in window && navigator.mediaDevices?.getUserMedia;
-  $('#qbar').innerHTML = `<a href="#hoy"${cur('hoy')}>${ICON.hoy}<span>Hoy</span>${pend ? `<span class="dot">${pend}</span>` : ''}</a>
-    <a href="#socios"${['socios', 'nuevo'].includes(active) ? ' aria-current="page"' : ''}>${ICON.socios}<span>Socios</span></a>
-    ${canScan ? `<button type="button" data-act="scan">${ICON.scan}<span>Escanear</span></button>` : ''}
-    <button type="button" data-act="menu">${ICON.menu}<span>Menú</span></button>`;
+  const on = TAB_OF[active] || active, pend = pendCount();
+  $('#ctabs').innerHTML = TABS.filter(t => !t[2] || isAdmin()).map(([k, t]) => `<a href="#${k}"${k === on ? ' aria-current="page"' : ''}>${t}${k === 'hoy' && pend ? `<span class="dot" aria-label="${pend} por resolver">${pend}</span>` : ''}</a>`).join('');
+  $('#scanTop').hidden = !('BarcodeDetector' in window && navigator.mediaDevices?.getUserMedia);
 }
-function menu(open) {
-  const side = $('#side'); open = open ?? !side.classList.contains('open');
-  side.classList.toggle('open', open);
-  $$('[data-act="menu"]').forEach(b => b.setAttribute('aria-expanded', String(open)));
-  $('.scrim')?.remove();
-  if (open) { const sc = document.createElement('div'); sc.className = 'scrim'; sc.onclick = () => menu(false); document.body.append(sc); }
+// The band's key numbers for the open page: [value, label, tone ('red' | 'amber' | '')].
+function band(kpis, date = '') {
+  $('#bdate').textContent = date; $('#bdate').hidden = !date;
+  $('#kpis').innerHTML = kpis.map(([v, l, tone]) => `<div class="kpi${tone ? ' ' + tone : ''}"><b>${typeof v === 'number' ? nf.format(v) : esc(v)}</b><span>${esc(l)}</span></div>`).join('');
 }
-document.addEventListener('toggle', ev => { const d = ev.target.closest?.('#side details'); if (!d) return; S.openGroups ||= new Set(); S.openGroups[d.open ? 'add' : 'delete'](d.dataset.g); }, true);
+function menu() {}
 $('#tsearch').addEventListener('submit', ev => { ev.preventDefault(); const q = ev.target.q.value.trim(); S.soc = { ...(S.soc || { estado: 'todos', programa: '', orden: 'actividad' }), estado: 'todos', q }; ev.target.q.value = ''; if (location.hash === '#socios') viewSocios(); else location.hash = '#socios'; });
 
 // ---------- router ----------
@@ -416,54 +472,103 @@ async function route() {
   const [view, arg] = h.split('/');
   app.classList.toggle('wide', ['programas', 'socios', 'pagos'].includes(view));
   const A = isAdmin();
-  const views = { hoy: viewHoy, socios: viewSocios, buscar: viewSocios, resumen: viewResumen, regalos: viewRegalos,
+  const views = { hoy: viewHoy, socios: viewSocios, buscar: viewSocios, resumen: viewResumen, regalos: viewRegalos, mas: viewMas,
     ...(A ? { nuevo: viewNuevo, invitar: viewInvitar, novios: viewNovios, programas: viewProgramas, ajustes: viewAjustes, tarjetas: viewTarjetas, pagos: viewPagos, actividad: viewActividad } : {}) };
   try {
-    if (view === 'p') { renderNav(S.back.replace('#', '').split('/')[0]); await viewPerson(Number(arg)); }
+    if (view === 'p') { renderNav('p'); await viewPerson(Number(arg)); }
     else if (view === 'c') { renderNav('socios'); const r = await api('GET', 'card/' + arg); location.replace('#p/' + r.id); }
-    else if (views[view]) { renderNav(view === 'buscar' ? 'socios' : view); await views[view](); }
+    else if (views[view]) { band([]); renderNav(view === 'buscar' ? 'socios' : view); await views[view](); }
     else location.replace('#hoy');
   } catch (e) { app.innerHTML = `<div class="empty"><b>No se pudo abrir</b>${esc(e.message)}<p><a class="btn" href="#hoy">Volver a Hoy</a></p></div>`; }
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
 
+// ---------- Más: the less frequent pages, explained in one line each ----------
+const MI = {
+  mail: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>', gift: '<path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>',
+  layers: '<path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', ring: '<circle cx="9" cy="14" r="5"/><circle cx="15" cy="10" r="5"/>', users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6"/>',
+};
+const mi = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MI[n]}</svg>`;
+async function viewMas() {
+  S.boot ||= await api('GET', 'boot');
+  const A = isAdmin();
+  const items = [
+    A && ['#nuevo', 'plus', 'Agregar socio', 'Alguien que se inscribe en persona o por teléfono'],
+    A && ['#invitar', 'mail', 'Invitar', 'Crea una invitación y cópiala a WhatsApp'],
+    A && ['#regalos', 'gift', 'Regalos', 'Activa regalos y revisa los códigos'],
+    A && ['#programas', 'layers', 'Programas', 'Beneficios de cada club y cuáles están lanzados'],
+    A && ['#novios', 'ring', 'Novios', 'Parejas que se casan aquí y sus invitados'],
+    A && ['#ajustes', 'list', 'Preguntas del registro', 'Lo que pedimos al registrarse'],
+    A && ['#actividad', 'clock', 'Actividad', 'Quién cambió qué y cuándo'],
+    A && ['/club/api/members.csv', 'down', 'Exportar socios', 'Archivo para Excel (CSV)'],
+    ['/c/', 'eye', 'Ver como socio', 'Cómo se ve la tarjeta de un socio'],
+  ].filter(Boolean);
+  band([[S.boot.programs.filter(p => p.launched && !p.archived).length, 'Programas lanzados', '']]);
+  app.innerHTML = `<div class="sech"><h2>Más</h2></div><div class="list mas">${items.map(([h, i, t, d]) => `<a class="r" href="${h}"${h.startsWith('/') ? ' target="_blank" rel="noopener"' : ''}><span class="ico">${mi(i)}</span><div class="main"><span class="t">${t}</span><span class="s">${d}</span></div><span class="chev">›</span></a>`).join('')}</div>
+  <p class="hint" style="margin-top:14px">Las cuotas del Círculo se cobran en Stripe; aquí ves y ajustas los beneficios de cada socio.</p>`;
+}
+
 // ---------- Hoy ----------
 async function viewHoy() {
   S.back = '#hoy';
   S.hoy = await api('GET', 'hoy'); renderNav('hoy');
-  const h = S.hoy;
-  const pend = [];
-  if (h.approvals.length) pend.push(`<div class="blk"><h2>Solicitudes por aprobar <small>${h.approvals.length}</small></h2><div class="list">${h.approvals.map(a => `
-    <div class="r stack"><div class="main"><span class="t">${esc(a.name)}</span><span class="s">${esc(a.program)}${a.pro_type ? ' · ' + esc(a.pro_type) : ''} · ${esc(a.phone)} · ${when(a.created_at)}</span></div>
-      <div class="acts"><select aria-label="Aprobar como" data-appr-prog="${a.id}">${S.boot.programs.filter(p => !p.archived && p.kind !== 'compras').map(p => `<option value="${p.id}"${p.id === a.program_id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
-      <button class="btn primary" data-act="approve" data-id="${a.id}">Aprobar</button><button class="btn" data-act="reject" data-id="${a.id}">Rechazar</button></div></div>`).join('')}</div></div>`);
-  if ((h.changes || []).length) pend.push(`<div class="blk"><h2>Cambios de datos por aprobar <small>${h.changes.length}</small></h2><p class="hint" style="margin:0 0 8px">El socio los pidió desde su tarjeta. Confirma con la persona si algo no cuadra.</p><div class="list">${h.changes.map(c => `
-    <div class="r stack"><a class="main" href="#p/${c.person_id}" style="color:inherit;text-decoration:none"><span class="t">${esc(c.name)}</span><span class="s">${c.new_name ? `Nombre: ${esc(c.name)} → <b>${esc(c.new_name)}</b>` : ''}${c.new_name && c.new_phone ? ' · ' : ''}${c.new_phone ? `WhatsApp: ${esc(c.phone || 'sin número')} → <b>${esc(c.new_phone)}</b>` : ''} · ${when(c.created_at)}</span></a>
-      <div class="acts"><button class="btn primary" data-act="chgok" data-id="${c.id}">Aprobar</button><button class="btn" data-act="chgno" data-id="${c.id}">Rechazar</button></div></div>`).join('')}</div></div>`);
-  if (h.receipts.length) pend.push(`<div class="blk"><h2>Compras por revisar <small>${h.receipts.length}</small></h2><div class="list">${h.receipts.map(r => `
-    <button class="r" data-act="receipt" data-id="${r.id}"><div class="main"><span class="t">${esc(r.name)} · ${money(r.amount)}</span><span class="s">${esc(r.channel_name)} · ${dayShort(r.day)} · subida ${when(r.created_at)}</span></div><span class="chev">›</span></button>`).join('')}</div></div>`);
-  if (h.resend.length) pend.push(`<div class="blk"><h2>Reenviar tarjeta <small>${h.resend.length}</small></h2><div class="list">${h.resend.map(r => `
-    <div class="r stack"><div class="main"><span class="t">Reenviar tarjeta a ${esc(r.name)}</span><span class="s">${esc(r.phone)} · ${r.reason === 'ya_registrado' ? 'intentó registrarse otra vez' : 'perdió su tarjeta'} · ${when(r.created_at)}</span></div>
-      <div class="acts"><a class="btn primary" href="${esc(r.wa)}" target="_blank" rel="noopener" data-act="sent" data-pid="${r.person_id}">WhatsApp</a><button class="btn" data-act="reqdone" data-id="${r.id}">Ya está</button></div></div>`).join('')}</div></div>`);
-  const ann = h.announced, chk = h.checkins;
-  app.innerHTML = `<h1 class="page">Hoy</h1><p class="sub">${cap(dayWords(h.day))}</p>
-  ${(ann.length || h.vip_now.length) ? `<p><button class="btn block" data-act="shift">Copiar para el grupo del turno</button></p>` : ''}
-  ${h.vip_now.length ? `<div class="blk"><h2>VIP aquí ahora</h2><div class="list">${h.vip_now.map(v => `<a class="r" href="#p/${v.person_id}"><div class="main"><span class="t">${esc(v.name)}</span><span class="s">${v.time} · ${v.party_size} pax${v.staff_note ? ' · ' + esc(v.staff_note) : ''}</span>${badges(v.programs)}</div><span class="chev">›</span></a>`).join('')}</div></div>` : ''}
-  ${pend.join('')}
-  <div class="blk"><h2>Avisaron que vienen <small>${ann.length || ''}</small></h2>
-  ${ann.length ? `<div class="list">${ann.map(a => `<div class="r stack"><a class="main" href="#p/${a.person_id}" style="text-decoration:none;color:inherit">
-      <span class="t">${a.time ? esc(a.time) + ' · ' : ''}${esc(a.name)} · ${a.party_size} pax${a.vip ? ' <span class="vip">VIP</span>' : ''}${a.here ? ' <span class="chip ok">Ya llegó</span>' : ''}</span>
-      <span class="s">${a.reservation_name ? 'OpenTable a nombre de ' + esc(a.reservation_name) : 'Sin nombre de reservación'}${a.staff_note ? ' · ' + esc(a.staff_note) : ''}</span>${badges(a.programs)}</a>
-      <div class="acts"><button class="btn sm" data-act="otnote" data-text="${esc(a.opentable)}">Nota para OpenTable</button><a class="btn sm" href="#p/${a.person_id}">Abrir</a></div></div>`).join('')}</div>`
-    : `<div class="empty sm"><b>Nadie ha avisado hoy</b>Los socios avisan desde su tarjeta con “Voy a ir”, o desde aquí al abrir a la persona.</div>`}</div>
-  <div class="blk"><h2>Llegaron hoy <small>${chk.length || ''}</small></h2>
-  ${chk.length ? `<div class="list">${chk.map(v => `<div class="r stack"><a class="main" href="#p/${v.person_id}" style="text-decoration:none;color:inherit">
-      <span class="t">${esc(v.time)} · ${esc(v.name)} · ${v.party_size} pax${v.vip ? ' <span class="vip">VIP</span>' : ''}</span>
-      <span class="s">${v.parrot_check ? 'Cuenta ' + esc(v.parrot_check) + ' · ' : ''}${v.check_total ? money(v.check_total) + ' · ' : ''}${v.discount_total ? 'desc. ' + money(v.discount_total) + ' · ' : ''}${v.brought_by_name ? 'lo trajo ' + esc(v.brought_by_name) + ' · ' : ''}${esc(v.created_by.split('@')[0])}</span>${badges(v.programs)}</a>
-      ${v.can_undo ? `<div class="acts"><button class="btn sm danger" data-act="undo" data-id="${v.id}">Deshacer</button></div>` : ''}</div>`).join('')}</div>`
-    : `<div class="empty sm"><b>Todavía no llega nadie del club</b>Escanea la tarjeta con la cámara o búscala por nombre o teléfono.</div>`}
-  <p><a class="btn block big" href="#socios">Buscar o escanear una tarjeta</a></p></div>`;
+  const h = S.hoy, A = isAdmin();
+  // Por resolver: one list of things that need a person, each with its two actions.
+  const todo = [];
+  for (const a of h.approvals) todo.push(`<div class="todo"><div class="t">Aprobar a ${esc(a.name)} en ${esc(a.program)}</div><div class="s">${a.pro_type ? esc(a.pro_type) + ' · ' : ''}${esc(a.phone)} · pidió ${when(a.created_at)}</div>
+    <div class="field" style="margin:0 0 8px"><span>Aprobar como</span><select data-appr-prog="${a.id}">${S.boot.programs.filter(p => !p.archived && p.kind !== 'compras').map(p => `<option value="${p.id}"${p.id === a.program_id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+    <div class="acts"><button class="btn primary" data-act="approve" data-id="${a.id}">Aprobar</button><button class="btn" data-act="reject" data-id="${a.id}">Rechazar</button></div></div>`);
+  for (const r of h.resend) todo.push(`<div class="todo"><div class="t">Reenviar tarjeta a ${esc(r.name)}</div><div class="s">${r.reason === 'ya_registrado' ? 'Intentó registrarse otra vez' : 'Perdió su tarjeta'} · ${esc(r.phone)} · ${when(r.created_at)}</div>
+    <div class="acts"><a class="btn primary" href="${esc(r.wa)}" target="_blank" rel="noopener" data-act="sent" data-pid="${r.person_id}">WhatsApp</a><button class="btn" data-act="reqdone" data-id="${r.id}">Ya se atendió</button></div></div>`);
+  for (const c of (h.changes || [])) todo.push(`<div class="todo"><div class="t">Cambio de ${c.new_name && c.new_phone ? 'nombre y WhatsApp' : c.new_name ? 'nombre' : 'WhatsApp'} de ${esc(c.name)}</div><div class="s">${c.new_name ? `${esc(c.name)} → <b>${esc(c.new_name)}</b>` : ''}${c.new_name && c.new_phone ? ' · ' : ''}${c.new_phone ? `${esc(c.phone || 'sin número')} → <b>${esc(c.new_phone)}</b>` : ''} · desde su tarjeta, ${when(c.created_at)}</div>
+    <div class="acts"><button class="btn primary" data-act="chgok" data-id="${c.id}">Aplicar cambio</button><button class="btn" data-act="chgno" data-id="${c.id}">Rechazar</button></div></div>`);
+  for (const r of h.receipts) todo.push(`<div class="todo"><div class="t">Revisar compra de ${esc(r.name)} · ${money(r.amount)}</div><div class="s">${esc(r.channel_name)} · ${dayShort(r.day)} · subida ${when(r.created_at)}</div>
+    <div class="acts"><button class="btn primary" data-act="receipt" data-id="${r.id}">Revisar</button></div></div>`);
+  const ann = h.announced, chk = h.checkins, gifts = h.gifts_today || [];
+  const prog = ps => ps.map(p => p.name).join(' · ');
+  band([[ann.length, 'Vienen hoy', ''], [chk.length, 'Llegaron', ''], [todo.length, 'Por resolver', todo.length ? 'red' : ''], [gifts.length, 'Regalos hoy', '']], cap(dayWords(h.day)));
+  const personRow = (pid, name, sub, ps) => `<a class="r" href="#p/${pid}">${avatar({ name, programs: ps })}<div class="main"><span class="t">${esc(name)}</span><span class="s">${sub}</span></div><span class="chev">›</span></a>`;
+  app.innerHTML = `<div class="door">
+    <form class="srch" id="doorq" role="search"><label for="dq" class="hide">Buscar socio</label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="dq" name="q" type="search" placeholder="Buscar socio: nombre, Nº o WhatsApp" autocomplete="off"></form>
+    <div class="two-btn"><button class="btn primary big" data-act="scan">Escanear tarjeta</button><button class="btn big" data-act="codecheck">Revisar código</button></div>
+    <form id="codef" class="hide" style="display:flex;gap:8px"><input name="q" placeholder="R-4K7Q" autocapitalize="characters" autocomplete="off" aria-label="Código de regalo"><button class="btn primary">Revisar</button></form><div id="coder"></div>
+  </div>
+  <div class="cols"><div class="main-col">
+    ${todo.length ? `<div class="blk"><div class="sech red"><h2>Por resolver</h2><span class="hint" style="margin:0">${todo.length}</span></div><div class="list" style="border-color:var(--bad-soft)">${todo.join('')}</div></div>` : ''}
+    ${h.vip_now.length ? `<div class="blk"><div class="sech"><h2>VIP aquí ahora</h2></div><div class="list">${h.vip_now.map(v => personRow(v.person_id, v.name, `${esc(v.time)} · ${v.party_size} personas${v.staff_note ? ' · ' + esc(v.staff_note) : ''}`, v.programs)).join('')}</div></div>` : ''}
+    <div class="blk"><div class="sech"><h2>Vienen hoy</h2><span class="hint" style="margin:0">${ann.length || ''}</span></div>
+    ${ann.length ? `<div class="list">${ann.map(a => `<div class="r stack"><a class="main" href="#p/${a.person_id}" style="text-decoration:none;color:inherit"><span class="t">${esc(a.name)}${a.vip ? ' <span class="chip">VIP</span>' : ''}${a.here ? ' <span class="spill ok">Ya llegó</span>' : ''}</span>
+      <span class="s">${a.time ? esc(a.time) + ' · ' : ''}${a.party_size} personas · ${esc(prog(a.programs) || 'Club')}${a.reservation_name ? ' · OpenTable a nombre de ' + esc(a.reservation_name) : ''}${a.staff_note ? ' · ' + esc(a.staff_note) : ''}</span></a>
+      <div class="acts"><button class="btn sm" data-act="otnote" data-text="${esc(a.opentable)}">Nota para OpenTable</button></div></div>`).join('')}</div>
+      ${ann.length ? '<p style="margin:8px 0 0"><button class="btn sm" data-act="shift">Copiar para el grupo del turno</button></p>' : ''}`
+      : `<div class="empty sm"><b>Nadie ha avisado hoy</b>Los socios avisan desde su tarjeta, o desde aquí al abrir a la persona.</div>`}</div>
+  </div><div class="side-col">
+    <div class="blk"><div class="sech"><h2>Llegaron hoy</h2><span class="hint" style="margin:0">${chk.length || ''}</span></div>
+    ${chk.length ? `<div class="list">${chk.map(v => `<div class="r stack"><a class="main" href="#p/${v.person_id}" style="text-decoration:none;color:inherit"><span class="t">${esc(v.name)}${v.vip ? ' <span class="chip">VIP</span>' : ''}</span>
+      <span class="s">${esc(v.time)} · ${v.party_size} personas${v.parrot_check ? ' · cuenta ' + esc(v.parrot_check) : ''}${v.discount_total ? ' · desc. ' + money(v.discount_total) : ''}${v.brought_by_name ? ' · lo trajo ' + esc(v.brought_by_name) : ''} · ${esc(v.created_by.split('@')[0])}</span></a>
+      ${v.can_undo ? `<div class="acts"><button class="btn sm" data-act="undo" data-id="${v.id}">Deshacer</button></div>` : ''}</div>`).join('')}</div>`
+      : `<div class="empty sm"><b>Todavía no llega nadie del club</b>Escanea la tarjeta o búscala arriba.</div>`}</div>
+    ${gifts.length ? `<div class="blk"><div class="sech"><h2>Regalos de hoy</h2><span class="hint" style="margin:0">${gifts.length}</span></div><div class="list">${gifts.map(g => `<a class="r" href="#p/${g.person_id}"><span style="font:700 14px ui-monospace,Menlo,monospace;flex:none">${esc(g.code)}</span><div class="main"><span class="t">${esc(g.gift)}</span><span class="s">${esc(g.name)}${g.member_no ? ' · ' + esc(g.member_no) : ''} · ${when(g.used_at || g.redeemed_at)}</span></div>${g.giftable ? (g.used_at ? '<span class="spill ok">Usado</span>' : '<span class="spill warn">Por usar</span>') : '<span class="spill ok">Canjeado</span>'}</a>`).join('')}</div></div>` : ''}
+  </div></div>`;
+  // Door search: results under the box, one tap opens the record.
+  const dq = $('#dq'); let t, seq = 0;
+  dq.addEventListener('input', () => { clearTimeout(t); t = setTimeout(async () => {
+    const q = dq.value.trim(), my = ++seq; let box = $('#doorres');
+    if (!q) { box?.remove(); return; }
+    const r = await api('GET', 'search?q=' + encodeURIComponent(q)); if (my !== seq) return;
+    if (!box) { box = document.createElement('div'); box.id = 'doorres'; box.className = 'list'; $('#doorq').after(box); }
+    box.innerHTML = r.people.length ? r.people.slice(0, 8).map(memberRow).join('') : '<div class="empty sm"><b>Nadie con esa búsqueda</b>Prueba con el apellido o los últimos dígitos del teléfono.</div>';
+  }, 200); });
+  $('#doorq').addEventListener('submit', ev => { ev.preventDefault(); const a = $('#doorres a.r'); if (a) location.hash = a.getAttribute('href'); });
+  $('#codef').addEventListener('submit', async ev => { ev.preventDefault(); const f = ev.currentTarget, out = $('#coder');
+    try { const x = (await api('GET', 'gifts/code?q=' + encodeURIComponent(f.q.value))).redemption;
+      const bad = x.undone_at ? 'Este canje se deshizo: el código no vale.' : x.used_at ? `Ya se usó: ${when(x.used_at)}.` : x.expired ? `Venció el ${dayShort(x.expires)}.` : '';
+      out.innerHTML = `<div class="${bad ? 'warnbox' : 'rulebox'}" style="margin-top:4px"><b>${esc(x.code)} · ${esc(x.gift)}</b><br>De ${esc(x.name)}${x.member_no ? ' · ' + esc(x.member_no) : ''} · sacado ${when(x.redeemed_at)}${bad ? '<br><b>' + bad + '</b>' : x.giftable ? '<br>Vale hasta el ' + esc(dayShort(x.expires)) + '.' : ''}${x.staff_note ? `<br><span class="muted">${esc(x.staff_note)}</span>` : ''}
+        ${x.giftable && !bad ? `<button class="btn primary block" type="button" data-act="giftused" data-id="${x.id}" style="margin-top:10px">Marcar como usado</button>` : ''}</div>`;
+    } catch (e) { out.innerHTML = `<div class="warnbox" style="margin-top:4px">${esc(e.message)}</div>`; } });
 }
 function shiftText() {
   const h = S.hoy, lines = [`Club Dos Búhos · ${dayWords(h.day)}`];
@@ -498,14 +603,17 @@ async function viewSocios() {
   const F = S.soc ||= { estado: 'todos', programa: '', orden: 'actividad', q: '' };
   const canScan = 'BarcodeDetector' in window && navigator.mediaDevices?.getUserMedia;
   const progs = S.boot.programs.filter(p => !p.archived);
-  app.innerHTML = `<nav class="bc" aria-label="Ruta"><a href="#hoy">Inicio</a><i>›</i><span>Socios</span></nav>
-  <div class="phead"><h1 class="page">Socios</h1><div class="acts">${isAdmin() ? '<a class="btn" id="csv" href="#" download>Exportar CSV</a><a class="btn primary" href="#nuevo">Agregar socio</a>' : ''}</div></div>
-  <div class="stiles" role="group" aria-label="Estado" id="estados">${ESTADOS.map(([k, t]) => `<button type="button" data-estado="${k}" aria-pressed="${k === F.estado}"><span class="label">${t}</span><span class="value">·</span></button>`).join('')}</div>
+  const chips = [['', 'Todos'], ...progs.filter(p => p.launched).map(p => [p.id, p.name])];
+  const filtered = F.estado !== 'todos' || F.orden !== 'actividad';
+  app.innerHTML = `<div class="between" style="margin:0 0 12px;align-items:center">
+    <nav class="fchips" aria-label="Programas" id="pchips">${chips.map(([k, t]) => `<button type="button" data-prog="${k}" aria-pressed="${k === F.programa}">${esc(t)}</button>`).join('')}</nav>
+    <div class="acts" style="flex:0 0 auto">${isAdmin() ? '<a class="btn primary" href="#invitar">Invitar</a>' : ''}</div></div>
   <label class="search" style="margin-bottom:10px;max-width:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-    <input id="q" type="search" placeholder="Buscar por nombre, teléfono o correo" autocomplete="off" aria-label="Buscar por nombre, teléfono o correo" value="${esc(F.q)}"></label>
-  ${canScan ? '<p style="margin:0 0 12px"><button class="btn block big" data-act="scan">Escanear tarjeta</button></p>' : ''}
-  <div class="filters"><label class="field"><span>Tipo de membresía</span><select id="fprog"><option value="">Todos los tipos</option>${progs.map(p => `<option value="${p.id}"${p.id === F.programa ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+    <input id="q" type="search" placeholder="Buscar por nombre, Nº, teléfono o correo" autocomplete="off" aria-label="Buscar socio" value="${esc(F.q)}"></label>
+  <details class="box" style="margin:0 0 12px"${filtered ? ' open' : ''}><summary>Filtrar${filtered ? ' <small>con filtros</small>' : ''}</summary><div class="in"><div class="filters" style="margin:0">
+    <label class="field"><span>Estado</span><select id="festado">${ESTADOS.map(([k, t]) => `<option value="${k}"${k === F.estado ? ' selected' : ''}>${k === 'todos' ? 'Todos' : t}</option>`).join('')}</select></label>
     <label class="field"><span>Ordenar por</span><select id="forden">${ORDEN.map(([k, t]) => `<option value="${k}"${k === F.orden ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+    ${isAdmin() ? '<p style="margin:10px 0 0"><a class="btn sm" id="csv" href="#" download>Exportar estos socios (CSV)</a></p>' : ''}</div></details>
   <p class="hint" id="cnt" style="margin:0 0 6px" aria-live="polite"></p>
   <div id="res"><div class="skel"></div><div class="skel"></div></div>`;
   const q = $('#q'); let t, seq = 0, rows = [];
@@ -515,7 +623,9 @@ async function viewSocios() {
     const r = await api('GET', 'members?' + qs(more ? { desde: rows.length } : {}));
     if (my !== seq) return;
     rows = more ? rows.concat(r.people) : r.people;
-    for (const b of $$('#estados [data-estado]')) { b.setAttribute('aria-pressed', String(b.dataset.estado === F.estado)); $('.value', b).textContent = nf.format(r.counts[b.dataset.estado] ?? 0); }
+    const c = r.counts || {};
+    band([[c.todos ?? r.total, 'Socios', ''], [c.activos ?? 0, 'Activos', ''], [c.por_aprobar ?? 0, 'Por aprobar', c.por_aprobar ? 'amber' : ''], [c.sin_tarjeta ?? 0, 'Sin tarjeta enviada', c.sin_tarjeta ? 'amber' : ''], [c.por_vencer ?? 0, 'Por vencer', '']]);
+    for (const b of $$('#pchips [data-prog]')) b.setAttribute('aria-pressed', String(b.dataset.prog === F.programa));
     $('#cnt').textContent = `${r.total} ${r.total === 1 ? 'persona' : 'personas'}${F.q ? ` con “${F.q}”` : ''}`;
     const csv = $('#csv'); if (csv) { csv.href = '/club/api/members.csv?' + qs(); csv.classList.toggle('hide', !r.total); }
     $('#res').innerHTML = rows.length ? `<div class="mlist list">${rows.map(memberRow).join('')}</div>
@@ -525,8 +635,8 @@ async function viewSocios() {
     $('#more')?.addEventListener('click', () => run(true));
   };
   q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { F.q = q.value.trim(); run(); }, 200); });
-  $('#estados').addEventListener('click', ev => { const b = ev.target.closest('[data-estado]'); if (!b) return; F.estado = b.dataset.estado; run(); });
-  $('#fprog').addEventListener('change', ev => { F.programa = ev.target.value; run(); });
+  $('#pchips').addEventListener('click', ev => { const b = ev.target.closest('[data-prog]'); if (!b) return; F.programa = b.dataset.prog; run(); });
+  $('#festado').addEventListener('change', ev => { F.estado = ev.target.value; run(); });
   $('#forden').addEventListener('change', ev => { F.orden = ev.target.value; run(); });
   $('#res').addEventListener('click', ev => { const tr = ev.target.closest('tr[data-href]'); if (tr && !ev.target.closest('a')) location.hash = tr.dataset.href; });
   await run();
@@ -659,16 +769,15 @@ async function viewPerson(id) {
     ${b.rule ? `<div class="rule">${esc(b.rule)}</div>` : ''}
     <div class="src">de ${badge({ name: b.program, color: b.color })}${b.others.length ? `<span>también: ${b.others.map(o => esc(o.program) + (o.value != null ? ' ' + o.value + (b.kind === 'percent' ? '%' : '') : '')).join(', ')}</span>` : ''}${b.confirmed ? '' : '<span class="chip conf">por confirmar</span>'}</div></div>`;
   const pillSrc = { status: p.status, programs: d.programs, expired: d.expired, pending: pendingM.length > 0, valid_until: d.valid_until };
-  const sendBtn = cls => d.wa ? `<a class="btn${cls}" href="${esc(d.wa)}" target="_blank" rel="noopener" data-act="sent" data-pid="${p.id}">Mandar tarjeta por WhatsApp</a>` : `<button class="btn${cls}" data-act="copycard" data-text="${esc(d.card_text)}">Copiar mensaje con la tarjeta</button>`;
+  const sendBtn = cls => d.wa ? `<a class="btn${cls}" href="${esc(d.wa)}" target="_blank" rel="noopener" data-act="sent" data-pid="${p.id}">Mandar tarjeta</a>` : `<button class="btn${cls}" data-act="copycard" data-text="${esc(d.card_text)}">Copiar mensaje con la tarjeta</button>`;
   const back = BACKS[S.back] ? `<a href="${S.back}">${BACKS[S.back]}</a><i>›</i>` : '';
   const ms = d.memberships.filter(m => m.status !== 'pending');
+  band([[memberNo(p), 'Nº de socio', ''], [liveVisits.length, 'Visitas', ''], [liveVisits.length ? relDay(liveVisits[0].day) : '—', 'Última visita', ''], [d.programs.map(x => x.name).join(' · ') || 'Sin programa', 'Programa', '']]);
   app.innerHTML = `<nav class="bc" aria-label="Ruta">${back}<a href="#socios">Socios</a><i>›</i><span>${esc(p.name)}</span></nav>
   <div class="pacts">
-    ${blocked || !d.benefits.length ? '' : '<button class="btn primary" data-act="govisit">Registrar visita</button>'}
-    ${A ? '<button class="btn" data-act="payment">Registrar pago</button>' : ''}
+    ${blocked || !d.benefits.length ? '' : '<button class="btn primary big" data-act="govisit">Registrar visita</button>'}
     ${blocked ? '' : sendBtn('')}
-    <button class="btn" data-act="goann">Avisar visita</button>
-    <button class="btn" data-act="otnote" data-text="${esc(d.opentable)}">Nota para OpenTable</button>
+    <button class="btn" data-act="otnote" data-text="${esc(d.opentable)}">Nota OpenTable</button>
   </div>
   ${blocked ? '<div class="warnbox" style="margin-bottom:12px">Tarjeta bloqueada: no apliques beneficios.</div>' : ''}
   ${blocked ? '' : d.expired.map(x => { const m = d.memberships.find(y => y.program_id === x.program_id); return `<div class="warnbox between" style="margin-bottom:12px"><span>${esc(x.program)} venció el ${esc(dayLong(x.expires_on))}: sus beneficios ya no aplican.</span>${A && m ? `<button class="btn sm" data-act="renew" data-ms="${m.id}">Renovar</button>` : ''}</div>`; }).join('')}
@@ -685,8 +794,6 @@ async function viewPerson(id) {
           ${p.wedding_date ? `<dt>Boda</dt><dd>${esc(dayLong(p.wedding_date))}</dd>` : ''}
           <dt>Socio desde</dt><dd>${esc(dayLong(new Date(p.created_at).toISOString().slice(0, 10)))}</dd>
           ${d.level ? `<dt>Nivel</dt><dd>${esc(d.level.name)} · ${money(d.spend)} en 12 meses</dd>` : ''}</dl></section>
-      <section class="card2 snote" id="noteBox" style="margin:0"><b>Comentarios internos · solo equipo</b><span id="noteTxt">${p.staff_note ? esc(p.staff_note) : '<span class="muted">Sin nota. Alergias, mesa preferida, a quién avisar…</span>'}</span>
-        <div style="margin-top:6px"><button class="btn sm" data-act="note">Editar nota</button></div></section>
       <section class="card2"><h3>Aplica hoy</h3>
         ${usable.length ? `<div class="list">${usable.map(benLine).join('')}</div>` : `<div class="empty sm" style="padding:0"><b>Sin beneficios activos</b>${blocked ? 'La tarjeta está bloqueada.' : 'No hay beneficios encendidos para sus programas.'}</div>`}
         ${usedUp.length ? `<p class="hint">Ya usado este año: ${usedUp.map(b => esc(b.name)).join(', ')}.</p>` : ''}</section>
@@ -705,16 +812,18 @@ async function viewPerson(id) {
         <div class="field"><span>Nota (opcional)</span><input name="note" maxlength="300" autocomplete="off"></div>
         <button class="btn primary block big" type="submit">Registrar visita</button>
       </form></section>`}
+      <section class="card2 snote" id="noteBox" style="margin:0"><b>Comentarios internos · solo equipo</b><span id="noteTxt">${p.staff_note ? esc(p.staff_note) : '<span class="muted">Sin nota. Alergias, mesa preferida, a quién avisar…</span>'}</span>
+        <div style="margin-top:6px"><button class="btn sm" data-act="note">Editar nota</button></div></section>
     </div>
     <div class="pcol">
       <section>${ms.length ? ms.map(m => `<div class="mcard" style="--c:${esc(m.color || '#8a8f91')}"><div class="lbl">Tipo de membresía</div><div class="nm">${esc(m.program)}</div>
         <div class="row"><span>${m.expires_on ? (m.expired ? `Venció el ${esc(dayLong(m.expires_on))}` : `Vence el ${esc(dayLong(m.expires_on))}`) : 'Sin vencimiento'}</span><span>${m.source === 'wineclub' ? 'Club de vinos (Stripe)' : m.source === 'invite' ? 'Por invitación' : m.source === 'novios' ? 'Novios' : m.kind === 'compras' ? 'Por compras' : 'Puesto a mano'}</span></div>
-        ${A && m.source !== 'wineclub' ? `<div class="acts">${m.duration_months || m.expires_on ? `<button class="btn sm${m.expired ? ' primary' : ''}" data-act="renew" data-ms="${m.id}">Renovar</button>` : ''}<button class="btn sm" data-act="expiry" data-ms="${m.id}">${m.expires_on ? 'Cambiar fecha' : 'Poner vencimiento'}</button><button class="btn sm" data-act="ptab" data-tab="programas">Cambiar</button></div>` : ''}</div>`).join('')
+        ${A && m.source !== 'wineclub' ? `<div class="acts">${P(m.program_id)?.fee_mxn ? '<button class="btn sm" data-act="payment">Registrar pago</button>' : ''}${m.duration_months || m.expires_on ? `<button class="btn sm${m.expired ? ' primary' : ''}" data-act="renew" data-ms="${m.id}">Renovar</button>` : ''}<button class="btn sm" data-act="expiry" data-ms="${m.id}">${m.expires_on ? 'Cambiar fecha' : 'Poner vencimiento'}</button><button class="btn sm" data-act="ptab" data-tab="programas">Cambiar</button></div>` : ''}</div>`).join('')
         : `<div class="mcard"><div class="lbl">Tipo de membresía</div><div class="nm">${d.level ? esc(d.level.name) : 'Sin programa'}</div><div class="row"><span>${d.level ? 'Nivel por compras' : pendingM.length ? 'Solicitud por aprobar' : 'Su nivel sale de sus compras'}</span></div>${A ? '<div class="acts"><button class="btn sm" data-act="ptab" data-tab="programas">Agregar a un programa</button></div>' : ''}</div>`}
         ${pendingM.map(m => `<div class="mcard" style="--c:${esc(m.color || '#8a8f91')};opacity:.85"><div class="lbl">Por aprobar</div><div class="nm">${esc(m.program)}</div><div class="row"><span>Apruébala en Hoy</span></div></div>`).join('')}</section>
       <section class="card2"><h3>Visitas <small>${liveVisits.length ? `última ${esc(relDay(liveVisits[0].day))}` : ''}</small></h3>
         <p style="margin:0">${liveVisits.length ? `${liveVisits.length} ${liveVisits.length === 1 ? 'visita registrada' : 'visitas registradas'}${d.brought ? ` · ha traído ${d.brought.people} personas` : ''}.` : 'Sin visitas registradas.'}</p>
-        <div class="acts" style="margin-top:10px">${blocked || !d.benefits.length ? '' : '<button class="btn sm" data-act="govisit">Registrar visita</button>'}<button class="btn sm" data-act="ptab" data-tab="visitas">Ver historial</button></div></section>
+        <div class="acts" style="margin-top:10px">${blocked || !d.benefits.length ? '' : '<button class="btn sm" data-act="govisit">Registrar visita</button>'}<button class="btn sm" data-act="goann">Avisar visita</button><button class="btn sm" data-act="ptab" data-tab="visitas">Ver historial</button></div></section>
       <section class="card2"><h3>Tarjeta digital <small>${p.card_sent_at ? 'enviada ' + esc(when(p.card_sent_at)) : 'sin enviar'}</small></h3>
         <p style="margin:0" class="muted">${blocked ? 'Bloqueada: el enlace no da beneficios.' : `Lista: el socio la abre con su enlace${S.boot.wallet?.apple || S.boot.wallet?.google ? ' y la guarda en su Wallet' : ''}.`}</p>
         <div class="acts" style="margin-top:10px"><button class="btn sm" data-act="ptab" data-tab="tarjeta">Ver tarjeta</button>${blocked ? '' : sendBtn(' sm')}</div></section>
@@ -924,10 +1033,12 @@ async function viewInvitar() {
   const progs = S.boot.programs.filter(p => !p.archived && p.launched !== 0);
   const groups = [['invitacion', 'Por invitación'], ['fundadores', 'Fundadores'], ['compras', 'Por compras']];
   const sel = S.invProg || 'amigos';
+  const used = r.invites.filter(i => i.uses >= i.max_uses && !i.revoked).length;
+  band([[r.invites.filter(i => i.active).length, 'Pendientes', ''], [used, 'Usadas', ''], [r.invites.filter(i => !i.active && !i.revoked && i.uses < i.max_uses).length, 'Vencidas', '']]);
   const po = !!P(sel)?.personal_only;
   if (po) S.invKind = 'personal';
   app.innerHTML = `<nav class="bc" aria-label="Ruta"><span>Portal del socio</span><i>›</i><span>Invitaciones</span></nav>
-  <h1 class="page">Invitaciones</h1><p class="sub">Una invitación personal, varias a la vez, o un enlace para un grupo. Se registran en un minuto y reciben su tarjeta.</p>
+  <div class="sech"><h2>Nueva invitación</h2></div>
   <form class="f panel" id="inv">
     <div class="field"><span>Programa</span><select name="program_id">${groups.map(([k, t]) => `<optgroup label="${t}">${progs.filter(p => p.kind === k).map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select></div>
     <div class="seg" role="group" aria-label="Tipo de invitación" style="width:100%;display:grid;grid-template-columns:repeat(${po ? 2 : 3},1fr)"><button type="button" data-kind="personal" aria-pressed="${S.invKind !== 'link' && S.invKind !== 'bulk'}">Personal</button><button type="button" data-kind="bulk" aria-pressed="${S.invKind === 'bulk'}">Varias personas</button>${po ? '' : `<button type="button" data-kind="link" aria-pressed="${S.invKind === 'link'}">Enlace para un grupo</button>`}</div>
@@ -1122,24 +1233,27 @@ async function viewRegalos() {
   const row = g => `<div class="r"><div class="main"><span class="t">${esc(g.name)} ${g.active ? '<span class="chip ok">activo</span>' : '<span class="chip">apagado</span>'}</span>
       <span class="s">${g.kind === 'cumple' ? 'En su mes de cumpleaños, una vez al año' : g.kind === 'semestral' ? 'Uno cada semestre; si no se usa, se pierde' : 'Una sola vez'}${g.giftable ? ' · se puede regalar' : ''}${g.valid_until ? ' · hasta el ' + esc(dayShort(g.valid_until)) : ''} · ${g.program_ids.length ? g.program_ids.map(pname).map(esc).join(', ') : '<b>sin destinatarios</b>'} · ${g.redeemed} ${g.redeemed === 1 ? 'canje' : 'canjes'}</span></div>
       ${A ? `<label class="switch" style="margin-right:8px"><input type="checkbox" data-act="giftactive" data-id="${g.id}"${g.active ? ' checked' : ''} aria-label="Activar ${esc(g.name)}"> Activo</label><button class="btn sm" data-act="giftedit" data-id="${g.id}">Editar</button>` : ''}</div>`;
-  const reds = r.redemptions;
-  app.innerHTML = `<nav class="bc" aria-label="Ruta"><span>Portal del socio</span><i>›</i><span>Regalos</span></nav>
-  <div class="phead"><h1 class="page">Regalos</h1>${A ? '<div class="acts"><button class="btn primary" data-act="giftnew">Crear regalo</button></div>' : ''}</div>
-  <p class="sub">Regalos de una sola vez. El socio los ve en su tarjeta y toca “Canjear” frente al equipo: aparece un código que se escribe en la nota de la cuenta en Parrot, con el descuento “Regalo club”. Si el regalo se puede regalar, quien llega muestra el código: revísalo aquí y márcalo como usado. Un regalo apagado no aparece en ninguna tarjeta.</p>
-  <form class="f blk" id="gcodef" style="max-width:420px"><div class="field"><span>Revisar un código</span><input name="q" placeholder="R-4K7Q" autocapitalize="characters" autocomplete="off"></div><div id="gcoder"></div></form>
-  <div class="blk"><h2>Regalos <small>${gifts.length}</small></h2>${gifts.length ? `<div class="list">${gifts.map(row).join('')}</div>` : '<div class="empty sm"><b>Todavía no hay regalos</b>Crea uno o empieza con una sugerencia.</div>'}</div>
-  ${A ? `<details class="box blk"><summary>Sugerencias <small>${GIFT_IDEAS.length}</small></summary><div class="in"><div class="list">${GIFT_IDEAS.map((x, i) => `<button class="r" data-act="giftidea" data-i="${i}"><div class="main"><span class="t">${esc(x.name)}</span><span class="s">${x.kind === 'cumple' ? 'Cumpleaños · ' : ''}${esc(x.detail)}${x.note ? ' · ' + esc(x.note) : ''}</span></div><span class="chev">›</span></button>`).join('')}</div></div></details>` : ''}
-  <div class="blk"><h2>Canjes <small>${reds.filter(x => !x.undone_at).length}</small></h2>
-    ${reds.length ? `<div class="list">${reds.map(x => `<div class="r"><a class="main" href="#p/${x.person_id}" style="color:inherit;text-decoration:none"><span class="t"><b style="font-family:ui-monospace,Menlo,monospace">${esc(x.code)}</b> · ${esc(x.gift)}${x.undone_at ? ' <span class="chip">deshecho</span>' : x.used_at ? ' <span class="chip ok">usado</span>' : x.giftable ? ' <span class="chip">sin usar</span>' : ''}</span>
-      <span class="s">${esc(x.name)}${x.member_no ? ' · Nº ' + esc(x.member_no) : ''} · ${when(x.redeemed_at)}</span></a>${A && !x.undone_at ? `<button class="btn sm" data-act="giftundo" data-id="${x.id}">Deshacer</button>` : ''}</div>`).join('')}</div>`
-      : '<div class="empty sm"><b>Sin canjes todavía</b>Cuando un socio canjee un regalo, aparece aquí con su código.</div>'}</div>`;
-  const cf = $('#gcodef');
-  cf.onsubmit = async ev => { ev.preventDefault(); const out = $('#gcoder');
-    try { const x = (await api('GET', 'gifts/code?q=' + encodeURIComponent(cf.q.value))).redemption;
-      const bad = x.undone_at ? 'Este canje se deshizo: el código no vale.' : x.used_at ? `Ya se usó: ${when(x.used_at)}.` : x.expired ? `Venció el ${dayShort(x.expires)}.` : '';
-      out.innerHTML = `<div class="note ${bad ? 'bad' : 'ok'}" style="margin-top:8px"><b>${esc(x.code)} · ${esc(x.gift)}</b><br>De ${esc(x.name)}${x.member_no ? ' · Nº ' + esc(x.member_no) : ''} · sacado ${when(x.redeemed_at)}${bad ? '<br><b>' + bad + '</b>' : x.giftable ? '<br>Vale hasta el ' + esc(dayShort(x.expires)) + '.' : ''}${x.staff_note ? `<br><span class="muted">${esc(x.staff_note)}</span>` : ''}
-        ${x.giftable && !bad ? `<button class="btn primary block" type="button" data-act="giftused" data-id="${x.id}" style="margin-top:10px">Marcar como usado</button>` : ''}</div>`;
-    } catch (e) { out.innerHTML = `<div class="note bad" style="margin-top:8px">${esc(e.message)}</div>`; } };
+  const reds = r.redemptions.filter(x => !x.undone_at);
+  const st = x => !x.giftable ? 'usado' : x.used_at ? 'usado' : x.expired ? 'vencido' : 'por_usar';
+  const TABS_R = [['por_usar', 'Por usar'], ['usado', 'Usados'], ['vencido', 'Vencidos']];
+  const tabR = S.redTab || 'por_usar';
+  const cntR = k => reds.filter(x => st(x) === k).length;
+  band([[gifts.filter(g => g.active).length, 'Regalos activos', ''], [cntR('por_usar'), 'Códigos por usar', ''], [reds.filter(x => x.redeemed_at >= Date.now() - 30 * 864e5).length, 'Canjes en 30 días', '']]);
+  const codeRow = x => `<div class="r"><span style="font:700 15px ui-monospace,Menlo,monospace;flex:none;min-width:64px">${esc(x.code)}</span><a class="main" href="#p/${x.person_id}" style="color:inherit;text-decoration:none"><span class="t">${esc(x.gift)}</span>
+      <span class="s">De ${esc(x.name)}${x.member_no ? ' · ' + esc(x.member_no) : ''} · ${when(x.redeemed_at)}${st(x) === 'por_usar' ? ' · vale hasta ' + esc(dayShort(x.expires)) : x.used_at ? ' · usado ' + esc(when(x.used_at)) : ''}</span></a>
+      <span class="end">${st(x) === 'por_usar' ? `<button class="btn sm primary" data-act="giftused" data-id="${x.id}">Marcar como usado</button>` : ''}${A ? `<button class="btn sm" data-act="giftundo" data-id="${x.id}">Deshacer</button>` : ''}</span></div>`;
+  const shown = reds.filter(x => st(x) === tabR);
+  app.innerHTML = `<div class="cols"><section class="main-col" style="flex:1 1 480px">
+    <div class="sech"><h2>Regalos</h2>${A ? '<button class="btn primary" data-act="giftnew">Crear regalo</button>' : ''}</div>
+    ${gifts.length ? `<div class="list">${gifts.map(row).join('')}</div>` : '<div class="empty sm"><b>Todavía no hay regalos</b>Crea uno o empieza con una idea de abajo.</div>'}
+    ${A ? `<details class="box" style="margin-top:10px"><summary>Ideas para nuevos regalos <small>${GIFT_IDEAS.length}</small></summary><div class="in"><div class="list">${GIFT_IDEAS.map((x, i) => `<button class="r" data-act="giftidea" data-i="${i}"><div class="main"><span class="t">${esc(x.name)}</span><span class="s">${x.kind === 'cumple' ? 'Cumpleaños · ' : ''}${esc(x.detail)}${x.note ? ' · ' + esc(x.note) : ''}</span></div><span class="chev">›</span></button>`).join('')}</div></div></details>` : ''}
+    <p class="hint" style="margin-top:12px">El socio canjea desde su tarjeta y recibe un código. En Parrot, los descuentos “Regalo Club” piden el PIN de un gerente; el código va en la nota de la cuenta.</p></section>
+  <section class="side-col" style="flex:1 1 480px"><div class="sech"><h2>Códigos</h2></div>
+    <nav class="fchips" id="redtabs" style="margin:0 0 10px">${TABS_R.map(([k, t]) => `<button type="button" data-rt="${k}" aria-pressed="${k === tabR}">${t} <b>${cntR(k)}</b></button>`).join('')}</nav>
+    ${shown.length ? `<div class="list">${shown.map(codeRow).join('')}</div>` : `<div class="empty sm"><b>${tabR === 'por_usar' ? 'Ningún código por usar' : tabR === 'usado' ? 'Nada usado todavía' : 'Ningún código vencido'}</b>${tabR === 'por_usar' ? 'Cuando un socio saque un código para regalar, aparece aquí.' : ''}</div>`}
+  </section></div>`;
+  $('#redtabs').addEventListener('click', ev => { const b = ev.target.closest('[data-rt]'); if (!b) return; S.redTab = b.dataset.rt; viewRegalos(); });
+
 }
 function giftForm(g) {
   const progs = S.boot.programs.filter(p => !p.archived);
@@ -1202,7 +1316,7 @@ async function viewActividad() {
 
 // ---------- Programas (admin) ----------
 const desk = matchMedia('(min-width: 900px)');
-desk.addEventListener('change', () => { if (location.hash === '#programas') viewProgramas(); });
+
 const cellOf = (pid, bid) => S.boot.cells.find(c => c.program_id === pid && c.benefit_id === bid) || { program_id: pid, benefit_id: bid, enabled: 0, value: null, text_value: '', max_guests: null, note: '', confirmed: 0 };
 const kindWords = { percent: '%', count_per_year: 'al año', yes_no: 'sí / no', amount: '$', text: 'texto' };
 const whereWords = { restaurante: 'Restaurante', tienda: 'Tienda / en línea', experiencias: 'Experiencias', eventos: 'Eventos' };
@@ -1212,17 +1326,30 @@ async function viewProgramas() {
   if (!S.progSel || !P(S.progSel) || P(S.progSel).archived) S.progSel = progs[0]?.id;
   const sync = S.boot.config.last_sync;
   const unconf = S.boot.cells.filter(c => c.enabled && !c.confirmed).length;
-  const matrix = desk.matches ? `<div class="gridwrap"><table class="grid"><thead><tr><th>Beneficio</th>${progs.map(p => `<th style="--c:${esc(p.color)}"><button data-act="editprog" data-id="${p.id}"><span class="bar"></span>${esc(p.name)}<small>${p.kind === 'compras' ? 'desde ' + money(p.threshold_mxn) : p.kind === 'fundadores' ? 'Círculo' : 'invitación'}</small></button></th>`).join('')}</tr></thead>
-    <tbody>${bens.map(b => `<tr><th>${esc(b.name)}<small>${kindWords[b.kind]} · ${whereWords[b.applies_to]}</small></th>${progs.map(p => gridCell(p, b)).join('')}</tr>`).join('')}</tbody></table></div>`
-    : `<div class="picker" role="group" aria-label="Programa">${progs.map(p => `<button type="button" style="--c:${esc(p.color)}" data-act="pick" data-id="${p.id}" aria-pressed="${p.id === S.progSel}"><i></i>${esc(p.name)}</button>`).join('')}</div>
-    ${(() => { const p = P(S.progSel); return `<div class="between" style="margin:0 0 8px"><b style="font:var(--w-display) 22px var(--f-display)">${esc(p.name)}</b><button class="btn sm" data-act="editprog" data-id="${p.id}">Editar programa</button></div>
-      <p class="hint" style="margin:-4px 0 8px">${p.kind === 'compras' ? `Automático desde ${money(p.threshold_mxn)} en 12 meses` : p.kind === 'fundadores' ? 'Socios fundadores del Círculo (del club de vinos)' : 'Por invitación'}${p.requires_approval ? ' · requiere aprobación' : ''}${p.vip ? ' · VIP' : ''}</p>
-      <div class="list">${bens.map(b => listCell(p, b)).join('')}</div>`; })()}`;
-  app.innerHTML = `<nav class="bc" aria-label="Ruta"><a href="#socios">Socios</a><i>›</i><span>Tipos de membresía</span></nav>
-  <div class="phead"><h1 class="page">Tipos de membresía</h1><div class="acts"><button class="btn primary" data-act="newprog">Agregar tipo de membresía</button></div></div>
-  <p class="sub">Cada tipo (programa) en una columna, sus beneficios en renglones. Cada cambio queda registrado. ${unconf ? `<span class="chip conf">${unconf} por confirmar</span>` : ''}</p>
-  ${matrix}
-  <details class="box" id="progList" style="margin-top:20px"${S.openNewProg ? ' open' : ''}><summary>Tipos de membresía <small>${S.boot.programs.length}</small></summary><div class="in"><div class="list">${S.boot.programs.map(p => `<button class="r" data-act="editprog" data-id="${p.id}"><div class="main"><span class="t">${badge(p)}${p.archived ? ' <span class="chip">archivado</span>' : p.launched === 0 ? ' <span class="chip">sin lanzar</span>' : ' <span class="chip ok">lanzado</span>'}</span><span class="s">${p.kind === 'compras' ? 'Por compras · desde ' + money(p.threshold_mxn) : p.kind === 'fundadores' ? 'Fundadores' : 'Por invitación'}${p.is_pro ? ' · profesionales' : ''}${p.vip ? ' · VIP' : ''}${p.requires_approval ? ' · con aprobación' : ''}</span></div><span class="chev">›</span></button>`).join('')}</div>
+  // One program at a time: the list (launched first) and the open program's benefits, as the member's card shows them.
+  const cnt = id => S.boot.program_counts?.[id] || 0;
+  const live = progs.filter(p => p.launched), off = progs.filter(p => !p.launched);
+  const how = p => p.kind === 'compras' ? `desde ${money(p.threshold_mxn)} en 12 meses` : p.kind === 'fundadores' ? 'del Círculo' : p.requires_approval ? 'con aprobación' : 'por invitación';
+  const prow = p => `<button type="button" class="r" data-act="pick" data-id="${p.id}" aria-current="${p.id === S.progSel}"><span class="dotc" style="--c:${esc(p.color)}"></span><div class="main"><span class="t">${esc(p.name)}</span><span class="s">${cnt(p.id)} ${cnt(p.id) === 1 ? 'socio' : 'socios'}${p.prefix ? ' · ' + esc(p.prefix) : ''} · ${how(p)}</span></div><span class="chev">›</span></button>`;
+  let gifts = []; try { gifts = (await api('GET', 'gifts')).gifts.filter(g => !g.archived && g.program_ids.includes(String(S.progSel))); } catch {}
+  const sp = P(S.progSel);
+  const on = bens.filter(b => cellOf(sp.id, b.id).enabled), offB = bens.filter(b => !cellOf(sp.id, b.id).enabled);
+  band([[live.length, 'Programas lanzados', ''], [live.reduce((a, p) => a + cnt(p.id), 0), 'Socios en programas', ''], [unconf, 'Beneficios por confirmar', unconf ? 'amber' : '']]);
+  const matrix = `<div class="cols"><aside class="side-col progl" style="flex:1 1 300px">
+      <div class="sech"><h2>Lanzados</h2><span class="hint" style="margin:0">${live.length}</span></div><div class="list">${live.map(prow).join('') || '<div class="empty sm">Ninguno lanzado todavía.</div>'}</div>
+      ${off.length ? `<div class="sech" style="margin-top:18px"><h2 style="color:var(--muted)">Sin lanzar</h2><span class="hint" style="margin:0">${off.length}</span></div><div class="list">${off.map(prow).join('')}</div><p class="hint">Un programa sin lanzar no da nada en las tarjetas ni recibe invitaciones.</p>` : ''}
+      <p><button class="btn block" data-act="newprog">Nuevo programa</button></p></aside>
+    <section class="main-col pdet"><div class="between"><div style="min-width:0"><h1>${esc(sp.name)}</h1>
+      <p class="hint" style="margin:6px 0 0">${cnt(sp.id)} socios${sp.prefix ? ' · Nº ' + esc(sp.prefix) + '001…' : ''} · ${how(sp)} · ${durWords(sp.duration_months)}${sp.fee_mxn ? ' · cuota ' + money(sp.fee_mxn) : ''}${sp.vip ? ' · VIP' : ''}</p></div>
+      <div class="acts" style="flex:0 0 auto">${sp.launched ? '<span class="spill ok">Lanzado</span>' : '<span class="spill muted">Sin lanzar</span>'}<button class="btn" data-act="editprog" data-id="${sp.id}">Editar programa</button>${sp.launched && sp.kind !== 'compras' ? '<a class="btn primary" href="#invitar">Invitar</a>' : ''}</div></div>
+      <div class="sech" style="margin-top:18px"><h2>Beneficios</h2><span class="hint" style="margin:0">Así salen en la tarjeta</span></div>
+      <div class="list">${on.map(b => listCell(sp, b)).join('') || '<div class="empty sm"><b>Sin beneficios</b>Agrega uno abajo.</div>'}</div>
+      ${offB.length ? `<details class="box" style="margin-top:10px"><summary>Agregar beneficio <small>${offB.length} del catálogo</small></summary><div class="in"><div class="list">${offB.map(b => listCell(sp, b)).join('')}</div></div></details>` : ''}
+      <div class="sech" style="margin-top:18px"><h2>Regalos de este programa</h2><a href="#regalos">Ir a Regalos</a></div>
+      ${gifts.length ? `<div class="list">${gifts.map(g => `<a class="r" href="#regalos"><div class="main"><span class="t">${esc(g.name)}</span><span class="s">${g.kind === 'cumple' ? 'En su mes de cumpleaños' : g.kind === 'semestral' ? '1 por semestre' : 'Una sola vez'}${g.giftable ? ' · se puede regalar' : ''} · ${g.redeemed} ${g.redeemed === 1 ? 'canje' : 'canjes'}</span></div>${g.active ? '<span class="spill ok">Activo</span>' : '<span class="spill muted">Apagado</span>'}</a>`).join('')}</div>` : '<p class="hint">Sin regalos. Créalos en Regalos.</p>'}
+    </section></div>`;
+  app.innerHTML = `${matrix}
+  <details class="box" id="progList" style="margin-top:20px"${S.openNewProg ? ' open' : ''}><summary>Todos los programas y nuevo programa <small>${S.boot.programs.length}</small></summary><div class="in"><div class="list">${S.boot.programs.map(p => `<button class="r" data-act="editprog" data-id="${p.id}"><div class="main"><span class="t">${badge(p)}${p.archived ? ' <span class="chip">archivado</span>' : p.launched === 0 ? ' <span class="chip">sin lanzar</span>' : ' <span class="chip ok">lanzado</span>'}</span><span class="s">${p.kind === 'compras' ? 'Por compras · desde ' + money(p.threshold_mxn) : p.kind === 'fundadores' ? 'Fundadores' : 'Por invitación'}${p.is_pro ? ' · profesionales' : ''}${p.vip ? ' · VIP' : ''}${p.requires_approval ? ' · con aprobación' : ''}</span></div><span class="chev">›</span></button>`).join('')}</div>
     <details class="box" id="npBox" style="margin-top:10px"${S.openNewProg ? ' open' : ''}><summary>Nuevo tipo de membresía</summary><div class="in"><form class="f" id="np">
       <div class="field"><span>Nombre</span><input name="name" required maxlength="60"></div>
       <div class="two"><div class="field"><span>Tipo</span><select name="kind"><option value="invitacion">Por invitación</option><option value="compras">Por compras</option></select></div><div class="field"><span>Color</span><input type="color" name="color" value="#6b2737"></div></div>
@@ -1231,7 +1358,7 @@ async function viewProgramas() {
       <label class="switch"><input type="checkbox" name="is_pro"> Es de profesionales (pueden traer gente)</label>
       <label class="switch"><input type="checkbox" name="requires_approval"> Requiere aprobación</label>
       <button class="btn primary block" type="submit">Crear programa</button></form></div></details></div></details>
-  <details class="box"><summary>Catálogo de beneficios <small>${S.boot.benefits.length}</small></summary><div class="in"><div class="list">${S.boot.benefits.map(b => `<button class="r" data-act="editben" data-id="${b.id}"><div class="main"><span class="t">${esc(b.name)}${b.archived ? ' <span class="chip">archivado</span>' : ''}</span><span class="s">${kindWords[b.kind]} · ${whereWords[b.applies_to]}${b.rules ? ' · ' + esc(b.rules.replace('{g}', 'N')) : ''}</span></div><span class="chev">›</span></button>`).join('')}</div>
+  <details class="box" style="margin-top:10px"><summary>Catálogo de beneficios <small>${S.boot.benefits.length}</small></summary><div class="in"><div class="list">${S.boot.benefits.map(b => `<button class="r" data-act="editben" data-id="${b.id}"><div class="main"><span class="t">${esc(b.name)}${b.archived ? ' <span class="chip">archivado</span>' : ''}</span><span class="s">${kindWords[b.kind]} · ${whereWords[b.applies_to]}${b.rules ? ' · ' + esc(b.rules.replace('{g}', 'N')) : ''}</span></div><span class="chev">›</span></button>`).join('')}</div>
     <details class="box" style="margin-top:10px"><summary>Nuevo beneficio</summary><div class="in"><form class="f" id="nb">
       <div class="field"><span>Nombre</span><input name="name" required maxlength="80"></div>
       <div class="two"><div class="field"><span>Tipo</span><select name="kind">${Object.entries({ percent: 'Porcentaje', count_per_year: 'Veces al año', yes_no: 'Sí / no', amount: 'Monto $', text: 'Texto' }).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
@@ -1283,8 +1410,9 @@ async function onCellChange(ev) {
   if (f !== 'enabled' && !cellOf(holder.dataset.p, holder.dataset.b).enabled && v !== '') patch.enabled = true;
   if (await saveCell(holder.dataset.p, holder.dataset.b, patch)) {
     const p = P(holder.dataset.p), b = S.boot.benefits.find(x => x.id === holder.dataset.b);
-    const tmp = document.createElement('tbody'); tmp.innerHTML = desk.matches ? `<tr>${gridCell(p, b)}</tr>` : listCell(p, b);
-    holder.replaceWith(desk.matches ? tmp.querySelector('td') : tmp.firstElementChild);
+    if (f === 'enabled') return viewProgramas(); // the benefit moves between "Beneficios" and "Agregar beneficio"
+    const tmp = document.createElement('div'); tmp.innerHTML = listCell(p, b);
+    holder.replaceWith(tmp.firstElementChild);
   }
 }
 function cellDialog(pid, bid) {
@@ -1397,12 +1525,13 @@ document.addEventListener('click', async ev => {
     if (act === 'close') return closeDlg();
     if (act === 'menu') return menu();
     if (act === 'chgok' || act === 'chgno') { await api('POST', `change/${id}/decide`, { approve: act === 'chgok' }); toast(act === 'chgok' ? 'Cambio aplicado' : 'Cambio rechazado'); return route(); }
+    if (act === 'codecheck') { const f = $('#codef'); f.classList.toggle('hide'); if (!f.classList.contains('hide')) f.q.focus(); return; }
     if (act === 'giftnew') return giftForm({});
     if (act === 'giftidea') return giftForm({ ...GIFT_IDEAS[Number(a.dataset.i)], program_ids: [] });
     if (act === 'giftedit') return giftForm(S.gifts.gifts.find(g => g.id === id));
     if (act === 'giftactive') { const on = a.checked; try { await api('PATCH', 'gifts/' + id, { active: on }); toast(on ? 'Regalo activo: ya aparece en las tarjetas' : 'Regalo apagado'); } catch (e) { a.checked = !on; throw e; } return viewRegalos(); }
     if (act === 'giftarchive') { await api('PATCH', 'gifts/' + id, { archived: true, active: false }); closeDlg(); toast('Regalo archivado'); return viewRegalos(); }
-    if (act === 'giftused') { await api('POST', `gifts/redemption/${id}/used`); toast('Código usado'); $('#gcodef').requestSubmit(); return; }
+    if (act === 'giftused') { await api('POST', `gifts/redemption/${id}/used`); toast('Código usado'); if ($('#codef')) $('#codef').requestSubmit(); else route(); return; }
     if (act === 'giftundo') { if (!confirm('¿Deshacer este canje? El regalo vuelve a aparecer en su tarjeta.')) return; await api('POST', `gifts/redemption/${id}/undo`); toast('Canje deshecho'); return viewRegalos(); }
     if (act === 'ptab') { S.ptab = a.dataset.tab; $$('#ptabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === S.ptab))); $$('[data-panel]').forEach(x => x.classList.toggle('hide', x.dataset.panel !== S.ptab)); if (!a.closest('#ptabs')) $('#ptabs').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (act === 'govisit') { const v = $('#visitBox'); v?.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('#visit .stepper button')?.focus({ preventScroll: true }), 350); return; }
