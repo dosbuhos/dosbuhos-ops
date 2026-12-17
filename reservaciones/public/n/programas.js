@@ -40,7 +40,7 @@ export const OBJ = { 'llenar-mes': 'Llenar el mes', 'temporada-baja': 'Temporada
 export function situacion(x, hoy) {
   if (x.clave) { if (!x.f) return ['Idea', C.mut, '#ebe7dd'];
     const d = dias(hoy, x.f), aviso = new Date(Date.parse(`${x.f}T12:00:00Z`) - 21 * 86_400_000).toISOString().slice(0, 10);
-    return d < 14 ? [`Faltan ${d} ${d === 1 ? 'día' : 'días'}`, C.rojo, C.rojoF] : hoy >= aviso ? ['Anunciar ya', C.ambar, C.ambarF] : [`Anunciar el ${fc(aviso)}`, C.acento, C.acentoF]; }
+    return d < 14 ? [`Faltan ${d} ${d === 1 ? 'día' : 'días'}`, C.ambar, C.ambarF] : hoy >= aviso ? ['Anunciar ya', C.ambar, C.ambarF] : [`Anunciar el ${fc(aviso)}`, C.acento, C.acentoF]; }
   if (x.estado === 'idea') return ['Idea', C.mut, '#ebe7dd'];
   if (x.estado === 'pausado') return ['Pausado', C.ambar, C.ambarF];
   if (x.estado === 'terminado') return ['Terminó', C.mut, '#ebe7dd'];
