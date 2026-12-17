@@ -192,6 +192,7 @@ test('Claude proposes three experiences for the month without saving them; the t
   assert.match(pedido, /enero de 2027/); assert.match(pedido, /Temporada baja/); assert.match(pedido, /Poda de invierno/); assert.match(pedido, /para los miércoles, con música/);
   assert.match(pedido, /personas con reservación/); assert.match(pedido, /ya pasó: que se pueda anunciar/);         // January's day to announce was 11 Dec
   assert.match(pedido, /No la hagamos solos/); assert.match(pedido, /Rosewood/); assert.match(pedido, /conserjes de hotel y agencias/);   // partners and how it gets out
+  assert.match(pedido, /Hoy es jueves 17 de diciembre de 2026\./); assert.match(pedido, /en semanas antes de la experiencia/);      // so its steps can set the day to start
   assert.deepEqual([r.ideas[0].aliados, r.ideas[0].difusion], ['Un chef de Querétaro que cocina con Lalo.', ['6 semanas antes: colaboración de Instagram con el chef.', 'Conserjes de hotel.']]);
   assert.deepEqual([r.ideas[0].objetivos, r.ideas[0].diaSemana, r.ideas[0].estimado.personas, r.ideas[1].diaSemana], [['temporada-baja'], 4, 20, null]);   // never a closed day
   assert.equal((await programas(env, HOY, { mes: '2027-01' })).programas.filter((x) => x.estado === 'idea').length, 0);   // nothing kept yet
