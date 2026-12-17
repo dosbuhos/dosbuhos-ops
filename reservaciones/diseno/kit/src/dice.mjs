@@ -36,7 +36,7 @@ export const porResolverTxt = lista([[urgentes.filter((r) => r.st.c !== 'tarde')
 const con = (ks) => conSenales.filter((r) => r.senales.some((s) => ks.includes(s.k))).length;
 // a diet (vegetarian, vegan) is listed with the allergies and is not called one
 const deCuidado = conSenales.filter((r) => r.senales.some((s) => s.k === 'alergia')), soloAlergias = deCuidado.every((r) => /alerg|allerg|cel[ií]ac|gluten|nueces|\bnuts?\b/i.test(r.pide));
-export const resumenTxt = [[deCuidado.length, soloAlergias ? 'alergia' : 'alergia o dieta', soloAlergias ? 'alergias' : 'alergias o dietas'], [con(['cumple', 'aniv']), 'celebra', 'celebran'], [conSenales.filter((r) => r.personas >= 6).length, 'mesa de 6 o más', 'mesas de 6 o más']]
+export const resumenTxt = [[deCuidado.length, soloAlergias ? 'alergia' : 'alergia o dieta', soloAlergias ? 'alergias' : 'alergias o dietas'], [con(['cumple', 'aniv']), 'celebra', 'celebran'], [conSenales.filter((r) => r.personas >= 6).length, 'mesa de 6 o más', 'mesas de 6 o más'], [conSenales.filter((r) => r.alto).length, 'de alto consumo', 'de alto consumo']]
   .filter(([n]) => n).map(([n, u, v]) => cuantos(n, u, v)).join(', ') || 'Sin alergias, celebraciones ni mesas grandes';
 
 /** Under the day's big figure: who is expected, and where the walk-in estimate comes from. */

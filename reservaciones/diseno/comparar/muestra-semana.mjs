@@ -4,13 +4,22 @@ import * as S from '../kit/datos-sabado.mjs';
 const ms = (f, hhmm) => Date.parse(`${f}T${hhmm}:00-06:00`), cuando = (s) => (s ? ms(...s.split(' ')) : null), hoy = (t) => (t ? ms(S.DIA, t) : null);
 /** The moment the sample is drawn at: 19 Dec 2026, 13:40 at the winery. */
 export const AHORA_MS = ms(S.DIA, S.AHORA);
+/** The kit's consumo (pesos) as /api/semana's perfil (cents). */
+const perfilDe = (k) => (!k ? null : { visitas: k.visitas, neto: k.total * 100, personas: k.pp ? Math.round(k.total / k.pp) : 0, porPersona: k.pp == null ? null : k.pp * 100, alto: !!k.alto,
+  estilo: k.estilo || null, llevar: k.llevar || 0, vinos: (k.vinos || []).map(([nombre, veces]) => ({ nombre, estilo: null, veces })),
+  ultima: k.ultima ? { fecha: k.ultima.fecha, personas: k.ultima.personas || null, mesa: null, neto: k.ultima.total * 100,
+    vinos: (k.ultima.vinos || []).map(([nombre, copas, botellas, llevar]) => ({ nombre, copas, botellas, llevar })), platos: k.ultima.platos || [], experiencias: k.ultima.exp || [] } : null });
+/** The house's spend per person, from the first guest of the sample that carries it. */
+const casaDe = () => { const k = S.RESERVAS.map((x) => x[7].consumo).find((c) => c && c.casa); return k ? { porPersona: k.casa * 100, alto: 130600, desde: '2026-11-04', hasta: '2026-12-18' } : null; };
 export function semanaDeMuestra() {
   const reservas = S.RESERVAS.map(([hora, personas, nombre, apellido, mesa, origen, estado, o]) => ({ id: o.id, hora, personas, mesa, origen, estado,
     reservada: cuando(o.creada), confirmada: cuando(o.confirmada), llego: hoy(o.llego), sentado: hoy(o.sentado), salio: hoy(o.salio),
     huesped: { nombre: `${nombre} ${apellido}`, telefono: o.tel || null, correo: o.correo || null, ...(o.nota ? { nota: o.nota } : {}), ...(o.ocasion ? { ocasion: o.ocasion } : {}), ...(o.pide ? { solicitud: o.pide } : {}) },
     experiencia: o.exp ? { nombre: o.exp, monto: 0, seguridad: 'alta', pais: o.pais } : null,
     historial: o.visitas || o.faltas ? { visitas: o.visitas || 0, faltas: o.faltas || 0, ultima: o.ultima || ((o.antes || []).find((x) => x[3] !== 'no_show') || [null])[0],
-      ...(o.antes ? { antes: o.antes.map(([fecha, p, m, x]) => ({ fecha, personas: p, mesa: m, estado: x === 'no_show' ? 'no_show' : 'completed' })) } : {}) } : null }));
+      ...(o.antes ? { antes: o.antes.map(([fecha, p, m, x, g]) => ({ fecha, personas: p, mesa: m, estado: x === 'no_show' ? 'no_show' : 'completed', ...(g ? { neto: g * 100 } : {}) })) } : {}) } : null,
+    // the guest's profile as src/perfiles.js answers it (cents), and this visit's check
+    perfil: perfilDe(o.consumo), ...(o.esta ? { cuenta: { neto: o.esta.total * 100, total: Math.round(o.esta.total * 116), cuentas: 1, comensales: personas } } : {}) }));
   const vivas = reservas.filter((r) => r.estado !== 'cancelled');
   const dias = ['2026-12-14', '2026-12-15'].map((fecha) => ({ fecha, hoy: false, pasado: true, abierto: false, totales: { reservas: 0, personas: 0, canceladas: 0, noLlegaron: 0, porLlegar: 0 }, reservas: [], sinReservar: null, pronostico: null, clima: null }));
   for (const d of S.SEMANA) { const esHoy = d.fecha === S.DIA, pasado = d.fecha < S.DIA;
@@ -23,7 +32,7 @@ export function semanaDeMuestra() {
       pronostico: pasado ? null : { sinReservar: d.sinRes, muestras: d.muestras || 6, anio: null },
       clima: esHoy ? { codigo: 0, max: 26, min: 9, lluvia: 0, mm: 0, viento: 8, horas: [11, 12, 13, 14, 15, 16, 17, 18].map((h) => ({ h, codigo: 0, temp: h === 13 ? S.CLIMA.grados : 22, lluvia: 0, viento: 6 })), atardece: S.CLIMA.atardece } : null,
       normal: { total: d.normal, ...(esHoy ? { medias: S.NORMAL } : {}) } }); }
-  return { hoy: S.DIA, desde: '2026-12-14', hasta: '2026-12-20', anterior: '2026-12-07', siguiente: '2026-12-21', yo: { nombre: S.YO, email: '', rol: 'admin', ventas: true, gerencia: true, admin: true },
+  return { hoy: S.DIA, desde: '2026-12-14', hasta: '2026-12-20', anterior: '2026-12-07', siguiente: '2026-12-21', consumo: casaDe(), yo: { nombre: S.YO, email: '', rol: 'admin', ventas: true, gerencia: true, admin: true },
     dias, mesas: S.MESAS, feedDesde: '2026-09-02', fresco: { reservas: AHORA_MS - S.LEIDO * 60000, huespedes: true, errorHuespedes: '' }, sinTelefono: [], sinHuesped: 0 };
 }
 

@@ -747,3 +747,14 @@ seguimiento=1 still open (nothing falls off). Never print names, contacts, quest
   The other session's short Semana title (879860e) is now in ref/Hibrido-reservas-semana.html and -tel-semana.html
   and in flow G/H. Checks: verifica 32/32, Dia 8/8, UNIDO 40/40, app 40/40, flujo 255/255, mensajes 14/126, reseñas
   16/240, ventas 27, reales 625, semanas 192, meses 19, otros-dias 45, npm 103, CACHE v26.
+- (17 Dec 16:40) GUEST PROFILES (Eric: tie Parrot spend to tables, big-spender tags, the wines they had last time; amounts
+  visible to everyone). Server: src/perfiles.js (earlier visits since 12 Aug linked to checks with ligar over their dates,
+  pos_items lines -> wines by VINOS patterns, dishes, experiences; house yardstick = dine-in spend per person since
+  max(4 Nov, -90 d), alto = top tenth), manifiesto: perfil, historial.antes (6, with neto), cuenta for all, consumo
+  top-level. growth 0017 indexes pos_items(order_uuid). Kit: datos-sabado consumo/antes 5th item/esta (Olvera, Montiel,
+  Prieto, Ponce); r-datos consumo(); r-partes etiquetas() beside the name, "Consumo" section, amounts in Nos conoce, fl-alto,
+  brief "Clientes de casa" (regulars + alto, what they drank) open on the computer too; reservas-d historia ", alto
+  consumo" (.c-alto); dice resumenTxt counts them; footnotes say OpenTable y Parrot. Refs: 26 Hibrido + 8 Dia accepted
+  (5 change visibly: reservas, reservas-mesas, tel-ficha, tel-reservas, tel-resumen; the rest only CSS bytes, compared
+  equal). adaptar consumoDe(); muestra-semana perfilDe()/casaDe(). Checks: verifica 32/32, UNIDO 40/40, app 40/40,
+  adapter 17 views, flujo 310/310, CACHE v45.

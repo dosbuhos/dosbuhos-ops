@@ -4,6 +4,8 @@
 // leaves out what the answer does not have, so a missing piece is an absent line on the page, never a made-up one.
 // Fields the answer does not carry yet (diseno/mapa-reservas.md, gaps A to E) are read when present:
 //   reservas[].historial.antes, reservas[].confirmada, dias[].normal { total, medias }, dias[].clima.atardece, mesas.
+// Guest profiles (17 Dec 2026): reservas[].perfil, reservas[].historial.antes[].neto, reservas[].cuenta and the answer's
+// consumo (the house's spend per person) become the kit's consumo, antes' fifth item and esta (kit/datos-sabado.mjs).
 const DESFASE = 6 * 3600_000;                                  // San Miguel de Allende is UTC-6 all year
 const dos = (n) => String(n).padStart(2, '0');
 const local = (ms) => new Date(ms - DESFASE);
@@ -38,6 +40,18 @@ const mesasDelDia = (reservas, walkins) => [...new Set([...reservas.flatMap((x) 
  *  are those late bookings. Nothing when there is no forecast. */
 const porVenir = (p, llegaron = 0) => { if (!p || p.sinReservar == null) return {}; const por = p.porReservar || 0; return { sinRes: Math.max(0, p.sinReservar - llegaron) + por, tardias: por || undefined }; };
 const limpio = (o) => { for (const k of Object.keys(o)) if (o[k] === undefined || o[k] === null || o[k] === '') delete o[k]; return o; };
+/** Cents to whole pesos. */
+const pesos = (c) => Math.round(Number(c) / 100);
+/** A returning guest's profile (perfil, src/perfiles.js) as the kit takes it: pesos, wines as [name, visits] and the last
+ *  visit's wines as [name, glasses, bottles, to take home]; casa: the house's spend per person (the answer's consumo). */
+function consumoDe(p, casa) {
+  if (!p) return undefined;
+  const u = p.ultima;
+  return limpio({ pp: p.porPersona == null ? undefined : pesos(p.porPersona), total: pesos(p.neto), visitas: p.visitas, alto: p.alto || undefined, casa: casa && casa.porPersona ? pesos(casa.porPersona) : undefined,
+    estilo: p.estilo || undefined, llevar: p.llevar || undefined, vinos: (p.vinos || []).map((v) => [v.nombre, v.veces]),
+    ultima: u ? limpio({ fecha: u.fecha, personas: u.personas || undefined, total: pesos(u.neto), vinos: (u.vinos || []).map((w) => [w.nombre, w.copas || 0, w.botellas || 0, w.llevar || 0]),
+      platos: u.platos && u.platos.length ? u.platos : undefined, exp: u.experiencias && u.experiencias.length ? u.experiencias : undefined }) : undefined });
+}
 
 /**
  * r: the answer of /api/semana for the week that holds `fecha`. ahora: the moment, in ms. seleccion: the confirmation
@@ -59,7 +73,8 @@ export function adaptar(r, { fecha: pedida = r.hoy, ahora = Date.now(), seleccio
       id: x.id, sinNombre: nombre ? undefined : true, creada: fechaHora(x.reservada), confirmada: fechaHora(x.confirmada), llego: enElDia(x.llego, fecha), sentado: enElDia(x.sentado, fecha), salio: enElDia(x.salio, fecha),
       tel: h && telefono(h.telefono), correo: h && h.correo, ocasion: h && h.ocasion, pide: h && h.solicitud, nota: h && h.nota,
       exp: e && e.nombre, pais: e && e.pais, seg: e && e.seguridad === 'unica' ? 'unica' : undefined, visitas: hi && hi.visitas, faltas: hi && hi.faltas, ultima: hi && hi.ultima,
-      antes: hi && hi.antes ? hi.antes.map((v) => [v.fecha, v.personas, v.mesa || '', ...(v.estado === 'no_show' ? ['no_show'] : [])]) : undefined })]; });
+      antes: hi && hi.antes ? hi.antes.map((v) => [v.fecha, v.personas, v.mesa || '', v.estado === 'no_show' ? 'no_show' : '', ...(v.neto != null && v.estado !== 'no_show' ? [pesos(v.neto)] : [])]) : undefined,
+      consumo: consumoDe(x.perfil, r.consumo), esta: x.cuenta && x.cuenta.neto > 0 ? { total: pesos(x.cuenta.neto) } : undefined })]; });
   // tables seated without a booking, earliest first; one with no time on record cannot be placed and is left out
   const WALKINS = ((dia.sinReservar && dia.sinReservar.mesas) || []).filter((w) => w.inicio != null).sort((a, b) => a.inicio - b.inicio)
     .map((w) => [hhmm(w.inicio), w.personas || 0, w.mesa || '', enElDia(w.fin, fecha) || null]);

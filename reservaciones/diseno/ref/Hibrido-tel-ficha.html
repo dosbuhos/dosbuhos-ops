@@ -125,6 +125,13 @@ svg { flex: none; }
 .fi-v { color: #1c1a18; }
 .fi-vis { display: flex; gap: 14px; font-size: 13px; color: #4a463f; padding-top: 2px; }
 .fi-vf { width: 52px; }
+.fi-vg { margin-left: auto; font-weight: 650; color: #1c1a18; }
+.pf-ets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -6px; }
+.pf-et { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 10px; border-radius: 13px; background: #efece3; color: #4a463f; font-size: 13px; font-weight: 650; }
+.pf-alto { background: #ddeeef; color: #0a6f7c; }
+.pf-l { color: #4a463f; }
+.pf-e { font-weight: 650; color: #1c1a18; margin-right: 6px; }
+.pf-u { margin-top: 6px; }
 .tl { display: flex; position: relative; padding-top: 4px; }
 .tl-l { position: absolute; left: 10%; right: 10%; top: 9px; height: 0; border-top: 1.5px solid #c9c2b2; }
 .tl-p { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; text-align: center; }
@@ -188,6 +195,7 @@ svg { flex: none; }
   <div class="fi-cab"><span class="fi-cu"><span class="fig fi-hora">14:30</span><span class="sm mut">hoy, sábado 19 de diciembre</span></span><span class="chip c-ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Confirmada</span></div>
   <h2 class="dsp fi-nom">Ana Lucía Prieto</h2>
   <div class="fi-meta"><span><span class="fig">2</span> personas</span><span class="neg tab">Mesa ARC1</span><span class="kd"><span class="kd-s" style="background: #008c99"></span>Restaurante</span></div>
+  <div class="pf-ets"><span class="pf-et pf-alto"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.800l2.500 5.100 5.600.8-4 3.900.9 5.600-5-2.600-5 2.600.9-5.600-4-3.900 5.600-.8z"/></svg>Alto consumo</span><span class="pf-et">Prefiere espumoso</span><span class="pf-et">Se lleva vino</span></div>
   
   <div class="fi-se"><div class="cd-s"><span class="cd-si"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19.500s-7-4.300-7-9.300A3.900 3.900 0 0 1 12 8a3.900 3.900 0 0 1 7 2.200c0 5-7 9.300-7 9.300z"/></svg></span><span>Aniversario</span></div><div class="cd-s"><span class="cd-si"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 12a8.500 8.500 0 0 1 17 0z"/><path d="M12 12v7a2 2 0 0 0 3.800.800"/></svg></span><span>“Mesa en la sombra, por favor”</span></div></div>
   <div style="display: flex; flex-direction: column; gap: 8px">
@@ -201,7 +209,8 @@ svg { flex: none; }
     <div class="fi-s"><span class="eti">Contacto</span><span class="fi-v tab">+52 415 555 0154<br>analucia.prieto@example.com</span></div>
     <div class="fi-s"><span class="eti">Reservó</span><span class="fi-v">En línea, el martes 15 a las 21:10 (4 días antes).</span></div>
     
-    <div class="fi-s"><span class="eti">Nos conoce</span><span class="fi-v">9ª visita. La última, el 22 de noviembre.</span><span class="fi-vis tab"><span class="fi-vf">22 nov</span><span>2 personas</span><span>ARC1</span></span><span class="fi-vis tab"><span class="fi-vf">1 nov</span><span>4 personas</span><span>M4</span></span><span class="fi-vis tab"><span class="fi-vf">11 oct</span><span>2 personas</span><span>ARC1</span></span></div>
+    <div class="fi-s"><span class="eti">Nos conoce</span><span class="fi-v">9ª visita. La última, el 22 de noviembre.</span><span class="fi-vis tab"><span class="fi-vf">22 nov</span><span>2 personas</span><span>ARC1</span><span class="fi-vg">$3,460</span></span><span class="fi-vis tab"><span class="fi-vf">1 nov</span><span>4 personas</span><span>M4</span><span class="fi-vg">$5,210</span></span><span class="fi-vis tab"><span class="fi-vf">11 oct</span><span>2 personas</span><span>ARC1</span><span class="fi-vg">$2,980</span></span></div>
+    <div class="fi-s"><span class="eti">Consumo</span><span class="fi-v"><b class="tab">$1,610</b> por persona en promedio, $22,540 en 6 visitas.</span><span class="pf-l">2.7 veces el promedio por persona de la casa ($606).</span><span class="fi-v pf-u">La última vez, el 22 de noviembre: $3,460 para 2.</span><span class="pf-l"><span class="pf-e">Vino</span>1524 Espumoso Moscato, 1 botella; Rosé Cabernet Franc, 2 copas.</span><span class="pf-l"><span class="pf-e">Comida</span>Salmón Glaseado, Gnocchi de Mar y Creme Brulee.</span><span class="pf-u"><span class="pf-l"><span class="pf-e">Sus vinos</span>1524 Espumoso Moscato (5 visitas) y Rosé Cabernet Franc (3).</span></span><span class="sm mut pf-u">Sin IVA, de las cuentas de Parrot que coinciden con su mesa.</span></div>
     <div class="fi-s"><span class="eti">Recorrido</span><div class="tl"><span class="tl-l"></span><div class="tl-p"><span class="tl-d tl-si"></span><span class="tl-e">Reservó</span><span class="tl-v tab">15 dic</span></div><div class="tl-p"><span class="tl-d tl-si"></span><span class="tl-e">Confirmó</span><span class="tl-v tab">vie 18</span></div><div class="tl-p"><span class="tl-d"></span><span class="tl-e">Llegó</span><span class="tl-v tab">–</span></div><div class="tl-p"><span class="tl-d"></span><span class="tl-e">Mesa</span><span class="tl-v tab">–</span></div><div class="tl-p"><span class="tl-d"></span><span class="tl-e">Salió</span><span class="tl-v tab">–</span></div></div></div>
     <div class="fi-s"><span class="eti">Confirmación de OpenTable</span><span class="fi-v tab">2110444391</span></div>
   </div>

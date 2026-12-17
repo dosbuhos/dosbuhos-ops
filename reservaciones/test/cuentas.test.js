@@ -11,7 +11,7 @@ test('a check goes to the visit seated at its table shortly before; split bills 
   const L = ligar(visitas, [c({ id: 1, mesa: 'M1', hora: '12:37' }), c({ id: 2, mesa: 'M1', hora: '14:47', comensales: 3 }), c({ id: 3, mesa: 'M1', hora: '14:50', comensales: 3, neto: 50000 }),
     c({ id: 4, mesa: 'ARC2', hora: '13:10', comensales: 7 }), c({ id: 5, mesa: 'M3', hora: '13:30' }), c({ id: 6, mesa: 'M1', hora: '18:30' })]);
   assert.equal(L.porVisita.get('a').neto, 100000);                         // opened 8 minutes before they sat: still theirs
-  assert.deepEqual(L.porVisita.get('b'), { neto: 150000, total: 232000, cuentas: 2, comensales: 6 });
+  assert.deepEqual(L.porVisita.get('b'), { neto: 150000, total: 232000, cuentas: 2, comensales: 6, ids: [2, 3] });
   assert.equal(L.porVisita.get('g').cuentas, 1);                           // a joined table matches on either half
   assert.deepEqual(L.sueltas.map((x) => x.id), [5, 6]);                    // M3 had no visit; 18:30 is long after M1's last
 });

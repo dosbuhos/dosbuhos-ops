@@ -19,7 +19,7 @@ export const mesasDe = (t) => String(t || '').toUpperCase().split(/\s*[+,]\s*/).
 /**
  * visitas: [{ id, fecha, mesas: ['PIR3'], inicio, fin, personas }]   (inicio: seated, or the booked time)
  * cuentas: [{ id, fecha, mesa, abierta, neto, total, comensales }]
- * Returns { porVisita: Map(id -> { neto, total, cuentas, comensales }), sueltas: [cuenta] }. Each check goes to one visit
+ * Returns { porVisita: Map(id -> { neto, total, cuentas, comensales, ids }), sueltas: [cuenta] } (ids: the checks). Each check goes to one visit
  * (the closest in time, same head count preferred); a visit may get several checks (split bills).
  */
 export function ligar(visitas, cuentas) {
@@ -36,25 +36,39 @@ export function ligar(visitas, cuentas) {
       if (p < puntos) { puntos = p; mejor = v; }
     }
     if (!mejor) { sueltas.push(c); continue; }
-    const a = porVisita.get(mejor.id) || { neto: 0, total: 0, cuentas: 0, comensales: 0 };
-    a.neto += c.neto; a.total += c.total; a.cuentas++; a.comensales += c.comensales || 0;
+    const a = porVisita.get(mejor.id) || { neto: 0, total: 0, cuentas: 0, comensales: 0, ids: [] };
+    a.neto += c.neto; a.total += c.total; a.cuentas++; a.comensales += c.comensales || 0; a.ids.push(c.id);
     porVisita.set(mejor.id, a);
   }
   return { porVisita, sueltas };
 }
 
-/** The visits and dine-in checks of some dates, matched. Visits carry their booking source and origin. */
-export async function cuentasLigadas(db, desde, hasta) {
-  const [vis, ctas] = await Promise.all([
-    todos(db, `SELECT confirmation_id AS id, service_date AS fecha, table_name AS mesa, COALESCE(seated_at, scheduled_at) AS inicio, done_at AS fin, party_size AS personas,
-        origin AS origen, booking_source AS fuente, status AS estado FROM ot_reservations
-      WHERE service_date BETWEEN ? AND ? AND status NOT IN ('cancelled', 'no_show')`, desde, hasta),
-    todos(db, `SELECT uuid AS id, local_date AS fecha, table_name AS mesa, created_at AS abierta, total_minor - taxes_minor AS neto, total_minor AS total, customers AS comensales
-      FROM pos_orders WHERE order_type = 'DINE_IN' AND status <> 'VOIDED' AND local_date BETWEEN ? AND ?`, desde, hasta),
-  ]);
+const VISITAS = `SELECT confirmation_id AS id, service_date AS fecha, table_name AS mesa, COALESCE(seated_at, scheduled_at) AS inicio, done_at AS fin, party_size AS personas,
+    origin AS origen, booking_source AS fuente, status AS estado FROM ot_reservations WHERE status NOT IN ('cancelled', 'no_show') AND service_date`;
+const CUENTAS = `SELECT uuid AS id, local_date AS fecha, table_name AS mesa, created_at AS abierta, total_minor - taxes_minor AS neto, total_minor AS total, customers AS comensales
+    FROM pos_orders WHERE order_type = 'DINE_IN' AND status <> 'VOIDED' AND local_date`;
+function ligadas(vis, ctas) {
   const visitas = vis.map((v) => ({ ...v, mesas: mesasDe(v.mesa), inicio: v.inicio == null ? null : n(v.inicio), fin: v.fin == null ? null : n(v.fin), personas: v.personas == null ? null : n(v.personas) }));
   const cuentas = ctas.map((c) => ({ ...c, abierta: n(c.abierta), neto: n(c.neto), total: n(c.total), comensales: c.comensales == null ? null : n(c.comensales) }));
   return { visitas, cuentas, ...ligar(visitas, cuentas) };
+}
+
+/** The visits and dine-in checks of some dates, matched. Visits carry their booking source and origin. */
+export async function cuentasLigadas(db, desde, hasta) {
+  const [vis, ctas] = await Promise.all([todos(db, `${VISITAS} BETWEEN ? AND ?`, desde, hasta), todos(db, `${CUENTAS} BETWEEN ? AND ?`, desde, hasta)]);
+  return ligadas(vis, ctas);
+}
+
+/** The same for scattered dates (a guest's earlier visits). Every visit and check of each date takes part, as a check
+ *  goes to whichever visit at its table fits it best. D1 takes up to 100 bound values: dates go 80 at a time. */
+export async function cuentasDeFechas(db, fechas) {
+  const vis = [], ctas = [], lista = [...new Set(fechas)].sort();
+  for (let i = 0; i < lista.length; i += 80) {
+    const p = lista.slice(i, i + 80), q = p.map(() => '?').join(',');
+    const [v, c] = await Promise.all([todos(db, `${VISITAS} IN (${q})`, ...p), todos(db, `${CUENTAS} IN (${q})`, ...p)]);
+    vis.push(...v); ctas.push(...c);
+  }
+  return ligadas(vis, ctas);
 }
 
 // ---------- What the Ventas screen shows from it ----------

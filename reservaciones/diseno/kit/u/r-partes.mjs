@@ -46,6 +46,13 @@ export const cssR = (T) => `
 .fi-v { color: ${T.tinta}; }
 .fi-vis { display: flex; gap: 14px; font-size: 13px; color: ${T.tinta2}; padding-top: 2px; }
 .fi-vf { width: 52px; }
+.fi-vg { margin-left: auto; font-weight: 650; color: ${T.tinta}; }
+.pf-ets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -6px; }
+.pf-et { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 10px; border-radius: 13px; background: ${T.hoja2}; color: ${T.tinta2}; font-size: 13px; font-weight: 650; }
+.pf-alto { background: ${T.datoF}; color: ${T.acento}; }
+.pf-l { color: ${T.tinta2}; }
+.pf-e { font-weight: 650; color: ${T.tinta}; margin-right: 6px; }
+.pf-u { margin-top: 6px; }
 .tl { display: flex; position: relative; padding-top: 4px; }
 .tl-l { position: absolute; left: 10%; right: 10%; top: 9px; height: 0; border-top: 1.5px solid ${T.raya2}; }
 .tl-p { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; text-align: center; }
@@ -99,6 +106,23 @@ export function tarjeta(T, r, { ultima = false } = {}) {
 </div>`;
 }
 
+// What a returning guest is known for, beside their name: spend in the house's top tenth (the accent colour), the style
+// they drink, and wine bought to take home.
+const etiquetas = (r) => { const k = r.consumo; if (!k) return '';
+  const e = [k.alto ? `<span class="pf-et pf-alto">${IC.estrella(14)}Alto consumo</span>` : '', k.estilo ? `<span class="pf-et">Prefiere ${k.estilo}</span>` : '', k.llevar ? '<span class="pf-et">Se lleva vino</span>' : ''].filter(Boolean);
+  return e.length ? `<div class="pf-ets">${e.join('')}</div>` : ''; };
+/** The card's "Consumo": this visit's check, then what earlier visits say (src/perfiles.js), amounts without IVA. */
+const gasto = (r) => { const k = r.consumo, e = r.esta, o = [], l = (t, x) => `<span class="pf-l"><span class="pf-e">${t}</span>${esc(x)}.</span>`;
+  if (e) o.push(`<span class="fi-v">Esta visita: <b class="tab">${e.total}</b>${e.pp ? `, ${e.pp} por persona` : ''}.</span>`);
+  if (k && k.pp) o.push(`<span class="fi-v${e ? ' pf-u' : ''}"><b class="tab">${k.pp}</b> por persona ${k.visitas > 1 ? `en promedio, ${k.total} en ${k.visitas} visitas.` : 'en su visita anterior.'}</span>`);
+  if (k && k.casa) o.push(`<span class="pf-l">${k.casa}</span>`);
+  const u = k && k.ultima;
+  if (u) { o.push(`<span class="fi-v pf-u">${u.cuando}: ${u.total}${u.personas ? ` para ${u.personas}` : ''}.</span>`);
+    if (u.vinos) o.push(l('Vino', u.vinos)); if (u.platos) o.push(l('Comida', u.platos)); if (u.exp) o.push(l('Experiencia', u.exp)); }
+  if (k && k.suyos) o.push(`<span class="pf-u">${l('Sus vinos', k.suyos)}</span>`);
+  o.push('<span class="sm mut pf-u">Sin IVA, de las cuentas de Parrot que coinciden con su mesa.</span>');
+  return o.join(''); };
+
 /** The booking sheet (phone) or side panel (desktop): who it is, what to do, how to reach them, what we know. */
 export function ficha(T, r, { pc = false } = {}) {
   const u = r.urge, paso = (e, v) => `<div class="tl-p"><span class="tl-d${v ? ' tl-si' : ''}"></span><span class="tl-e">${e}</span><span class="tl-v tab">${v || '–'}</span></div>`;
@@ -117,6 +141,7 @@ export function ficha(T, r, { pc = false } = {}) {
   <div class="fi-cab"><span class="fi-cu"><span class="fig fi-hora">${r.hora}</span><span class="sm mut">${MODO === 'hoy' ? 'hoy, ' : ''}${diaLargo}</span></span>${chip(r.st.c)}</div>
   <h2 class="dsp fi-nom">${esc(r.nombre)}</h2>
   <div class="fi-meta"><span><span class="fig${r.personas >= 6 ? ' gr' : ''}">${r.personas}</span> ${r.personas === 1 ? 'persona' : 'personas'}</span><span class="neg tab">${r.mesa ? `Mesa ${r.mesa}` : 'Sin mesa'}</span>${tipo(T, r.tipo)}</div>
+  ${etiquetas(r)}
   ${u?.hacer ? `<div class="fi-ur"${tibia ? ` style="background: ${T.avisoF}"` : ''}><span class="fi-ur-i"${tibia ? ` style="color: ${T.aviso}"` : ''}>${IC.alerta(18)}</span><p>${u.por} <b>${u.hacer}</b></p></div>` : ''}
   ${r.senales.length ? `<div class="fi-se">${r.senales.map((x) => senalFila(x, 17)).join('')}</div>` : ''}
   <div style="display: flex; flex-direction: column; gap: 8px">
@@ -129,7 +154,8 @@ export function ficha(T, r, { pc = false } = {}) {
     ${s('Contacto', r.tel || r.correo ? `<span class="fi-v tab">${[r.tel, r.correo].filter(Boolean).map(esc).join('<br>')}</span>` : '<span class="fi-v">Sin teléfono ni correo en OpenTable.</span>')}
     ${s('Reservó', `<span class="fi-v">${r.canal}${r.creada ? `, ${r.creada} (${r.ant})` : ''}.</span>`)}
     ${r.exp ? s('Pagó en línea', `<span class="fi-v">${esc(r.exp)}${r.pais ? `, con tarjeta de ${r.pais}` : ''}. No se cobra de nuevo.</span><span class="sm mut">Estimación: el pago coincide con esta reservación por hora${r.seg === 'unica' ? '' : ' y personas'}.</span>`) : ''}
-    ${s('Nos conoce', r.visitas || r.faltas ? `<span class="fi-v">${r.visitas ? `${r.visitas + 1}ª visita.` : 'No ha venido antes.'}${r.ultima ? ` La última, el ${r.ultima}.` : ''}${falto}</span>${(r.antes || []).map(([f, p, m, x]) => `<span class="fi-vis tab"><span class="fi-vf">${f}</span><span>${cuantos(p, 'persona', 'personas')}</span><span>${m}</span>${x ? `<span class="t-mal neg">${x}</span>` : ''}</span>`).join('')}` : '<span class="fi-v">Primera visita.</span>')}
+    ${s('Nos conoce', r.visitas || r.faltas ? `<span class="fi-v">${r.visitas ? `${r.visitas + 1}ª visita.` : 'No ha venido antes.'}${r.ultima ? ` La última, el ${r.ultima}.` : ''}${falto}</span>${(r.antes || []).map(([f, p, m, x, g]) => `<span class="fi-vis tab"><span class="fi-vf">${f}</span><span>${cuantos(p, 'persona', 'personas')}</span><span>${m}</span>${x ? `<span class="t-mal neg">${x}</span>` : ''}${g ? `<span class="fi-vg">${g}</span>` : ''}</span>`).join('')}` : '<span class="fi-v">Primera visita.</span>')}
+    ${r.consumo || r.esta ? s('Consumo', gasto(r)) : ''}
     ${s('Recorrido', `<div class="tl"><span class="tl-l"></span>${paso('Reservó', r.creadaC)}${paso('Confirmó', r.confirmo)}${paso('Llegó', r.llego)}${paso('Mesa', r.sentado)}${paso('Salió', r.salio)}</div>`)}
     ${r.conf ? s('Confirmación de OpenTable', `<span class="fi-v tab">${r.conf}</span>`) : ''}
   </div>
@@ -147,7 +173,11 @@ export function breve(T, { plegar = false } = {}) {
   const plegado = (i, t, n) => (!n ? '' : `<section class="br-g br-gp"><button class="br-pl" type="button" aria-expanded="false">${IC[i](16)}<span class="br-plt">${t}</span><span class="br-n">${n}</span><span class="br-plc">${IC.abajo(16)}</span></button></section>`);
   const con = (k) => vivas.filter((r) => r.senales.some((s) => k.includes(s.k)));
   const alergias = con(['alergia']), celebran = con(['cumple', 'aniv']), piden = con(['sombra', 'mascota', 'bebe', 'movilidad', 'pide']), grandes = vivas.filter((r) => r.personas >= 6);
-  const casa = [...vivas].filter((r) => r.visitas >= 3).sort((a, b) => b.visitas - a.visitas), pagaron = vivas.filter((r) => r.prepago), ingles = vivas.filter((r) => r.ingles);
+  // the house's regulars (fourth visit or more) and the guests whose spend is in its top tenth, those first
+  const casa = [...vivas].filter((r) => r.visitas >= 3 || r.alto).sort((a, b) => (b.alto ? 1 : 0) - (a.alto ? 1 : 0) || b.visitas - a.visitas), pagaron = vivas.filter((r) => r.prepago), ingles = vivas.filter((r) => r.ingles);
+  const deCasa = (r) => { const k = r.consumo; if (!k) return ''; const u = k.ultima && k.ultima.nombres.slice(0, 2);
+    return [r.alto ? `Alto consumo, ${k.pp} por persona.` : '', u && u.length ? `La última vez: ${u.join(' y ')}.` : ''].filter(Boolean).join(' '); };
+  const deCasaG = grupo('corazon', 'Clientes de casa', casa.length, `${casa.slice(0, 3).map((r) => fila(r, deCasa(r), `${r.visitas + 1}ª visita, ${r.hora}`)).join('')}${casa.length > 3 ? `<p class="br-x" style="padding-bottom: 10px">${casa.length === 4 ? 'Y uno más que ya nos conoce' : `Y ${casa.length - 3} más que ya nos conocen`}: ${casa.slice(3).map((r) => r.apellido).join(', ')}.</p>` : ''}`);
   const max = Math.max(0, ...porHora.map((x) => x.p)), de = (r, ks) => (r.senales.find((s) => ks.includes(s.k)) || {}).t || '';
   return `<div class="br">
   <section class="br-g" style="border-top: 0; padding-top: 0"><h3 class="br-t">${IC.reloj(16)}<span>Cuándo llegan los que reservaron</span></h3>
@@ -157,7 +187,7 @@ export function breve(T, { plegar = false } = {}) {
   ${grupo('pastel', 'Celebran', celebran.length, celebran.map((r) => fila(r, de(r, ['cumple', 'aniv']))).join(''))}
   ${grupo('grupo', 'Mesas de 6 o más', grandes.length, grandes.map((r) => fila(r, de(r, ['nota']), `${r.personas} personas, ${r.hora}${r.mesa ? `, ${r.mesa}` : ''}`)).join(''))}
   ${grupo('chat', 'Piden', piden.length, piden.map((r) => fila(r, r.pide)).join(''))}
-  ${plegar ? plegado('corazon', 'Clientes de casa', casa.length) + plegado('boleto', 'Ya pagaron en línea', pagaron.length) + plegado('mundo', 'Con teléfono de Estados Unidos', ingles.length) : `${grupo('corazon', 'Clientes de casa', casa.length, `${casa.slice(0, 3).map((r) => fila(r, '', `${r.visitas + 1}ª visita, ${r.hora}`)).join('')}${casa.length > 3 ? `<p class="br-x" style="padding-bottom: 10px">${casa.length === 4 ? 'Y uno más que ya nos conoce' : `Y ${casa.length - 3} más que ya nos conocen`}: ${casa.slice(3).map((r) => r.apellido).join(', ')}.</p>` : ''}`)}
+  ${plegar ? deCasaG + plegado('boleto', 'Ya pagaron en línea', pagaron.length) + plegado('mundo', 'Con teléfono de Estados Unidos', ingles.length) : `${deCasaG}
   ${grupo('boleto', 'Ya pagaron en línea', pagaron.length, `<p class="br-x" style="padding-bottom: 10px">${pagaron.map((r) => `${r.apellido} (${r.hora}, ${TIPOS[r.tipo].toLowerCase()})`).join(', ')}. No se les cobra de nuevo.</p>`)}
   ${grupo('mundo', 'Con teléfono de Estados Unidos', ingles.length, `<p class="br-x" style="padding-bottom: 10px">${ingles.map((r) => r.apellido).join(', ')}. Ten a la mano la carta en inglés.</p>`)}`}
 </div>`;
@@ -184,6 +214,7 @@ export const cssRpc = (T) => `
 .fl-mesa { font-weight: 650; line-height: 1.75; }
 .fl-tipo { line-height: 1.75; }
 .fl-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: ${T.tinta3}; margin-top: 1px; }
+.fl-alto { color: ${T.acento}; font-weight: 650; }
 .fl-x { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; }
 .gh-d { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 8px 20px 0; }
 
@@ -212,7 +243,7 @@ export function fila(T, r, { sel = false, ultima = false } = {}) {
   return `<a class="fl${sel ? ' fl-sel' : ''}${ultima ? ' fl-u' : ''}" href="#ficha" role="listitem"${gancho('id', r.id)}${sel ? ' aria-current="true"' : ''}>
   <span class="fl-c f0"><span class="fig fl-hora">${r.hora}</span></span>
   <span class="fl-c f1"><span class="fig fl-per${r.personas >= 6 ? ' gr' : ''}">${r.personas}</span></span>
-  <span class="fl-c f2"><span class="tit" style="display: block">${esc(r.nombre)}</span>${r.visitas || r.origen === 'phone' || u?.extra || (!u && r.st.d === 'llega ahora') ? `<span class="fl-meta">${r.visitas ? `<span>${r.visitas + 1}ª visita</span>` : ''}${r.origen === 'phone' ? '<span>Por teléfono</span>' : ''}${u?.extra ? `<span class="t-mal neg">${u.extra}</span>` : ''}${!u && r.st.d === 'llega ahora' ? '<span class="neg sec">Llega ahora</span>' : ''}</span>` : ''}${r.senales.length || u?.hacer ? `<span class="fl-x">${r.senales.map((s) => `<span class="cd-s"><span class="cd-si${s.mal ? ' t-mal' : ''}">${IC[s.i](16)}</span><span>${esc(s.t)}</span></span>`).join('')}${u?.hacer ? `<span class="cd-que">${u.por} ${u.hacer}</span>` : ''}</span>` : ''}</span>
+  <span class="fl-c f2"><span class="tit" style="display: block">${esc(r.nombre)}</span>${r.visitas || r.origen === 'phone' || u?.extra || (!u && r.st.d === 'llega ahora') ? `<span class="fl-meta">${r.visitas ? `<span>${r.visitas + 1}ª visita</span>` : ''}${r.alto ? '<span class="fl-alto">Alto consumo</span>' : ''}${r.origen === 'phone' ? '<span>Por teléfono</span>' : ''}${u?.extra ? `<span class="t-mal neg">${u.extra}</span>` : ''}${!u && r.st.d === 'llega ahora' ? '<span class="neg sec">Llega ahora</span>' : ''}</span>` : ''}${r.senales.length || u?.hacer ? `<span class="fl-x">${r.senales.map((s) => `<span class="cd-s"><span class="cd-si${s.mal ? ' t-mal' : ''}">${IC[s.i](16)}</span><span>${esc(s.t)}</span></span>`).join('')}${u?.hacer ? `<span class="cd-que">${u.por} ${u.hacer}</span>` : ''}</span>` : ''}</span>
   <span class="fl-c f3"><span class="fl-mesa tab">${r.mesa}</span></span>
   <span class="fl-c f4"><span class="fl-tipo">${tipo(T, r.tipo)}</span>${r.prepago ? '<span class="sm mut" style="display: block">Ya pagó en línea</span>' : ''}</span>
   <span class="fl-c f5">${chip(r.st.c)}</span>

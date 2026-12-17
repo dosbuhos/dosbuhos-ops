@@ -96,7 +96,7 @@ ${navTel('reservas')}
   </div>
   ${breve(T)}
   <div class="fila-bt"><button class="bt bt-p bt-x" type="button">${IC.chat(17)}Mandar al equipo</button><button class="bt bt-x" type="button">${IC.imprimir(17)}Imprimir</button></div>
-  <p class="sm mut">Se arma solo con lo que hay en OpenTable: la ocasión, lo que pidió el huésped y las notas de la visita.</p>
+  <p class="sm mut">Se arma solo con lo que hay en OpenTable y en Parrot: la ocasión, lo que pidió el huésped, las notas de la visita y lo que consumió antes.</p>
 </main>
 ${navTel('reservas')}
 </div>` }),

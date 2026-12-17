@@ -30,7 +30,7 @@ test('a week is seven days with each reservation, its guest and its totals; canc
   assert.deepEqual(sab.totales, { reservas: 1, personas: 4, canceladas: 1, noLlegaron: 0, porLlegar: 1 });
   assert.deepEqual(sab.franjas, [{ media: 26, personas: 4 }]);
   const ra = sab.reservas.find((r) => r.id === a);
-  assert.deepEqual({ hora: ra.hora, personas: ra.personas, mesa: ra.mesa, origen: ra.origen, estado: ra.estado, conCuenta: 'cuenta' in ra }, { hora: '13:00', personas: 4, mesa: 'ARC2', origen: 'phone', estado: 'created', conCuenta: false });   // hosts never get the check
+  assert.deepEqual({ hora: ra.hora, personas: ra.personas, mesa: ra.mesa, origen: ra.origen, estado: ra.estado, cuenta: ra.cuenta }, { hora: '13:00', personas: 4, mesa: 'ARC2', origen: 'phone', estado: 'created', cuenta: null });   // a visit's spend is for everyone (Eric, 17 Dec 2026); this one has no check
   assert.deepEqual(ra.huesped, { nombre: 'Ana Prueba', telefono: '+52 415 555 0100', correo: 'persona@example.com' });
   assert.equal(sab.reservas.find((r) => r.id === b).huesped, null);
   const mie = s.dias.find((d) => d.fecha === '2026-11-25');
@@ -104,7 +104,13 @@ test('a returning guest is recognised by email or phone: earlier visits and no-s
   huesped(P.db, otro, { correo: 'nadie@example.com', telefono: '+52 415 555 0000', fecha: '2026-11-15' });
   const s = await semana(env, { nombre: 'A', ventas: false }, LUNES, HOY, AHORA);
   const r = s.dias.find((d) => d.fecha === '2026-11-28').reservas.find((x) => x.id === hoyR);
-  assert.deepEqual(r.historial, { visitas: 1, faltas: 1, ultima: '2026-11-14' });
+  // the earlier bookings, most recent first; the visit of the 14th has the check opened at its table that afternoon
+  assert.deepEqual(r.historial, { visitas: 1, faltas: 1, ultima: '2026-11-14', antes: [
+    { fecha: '2026-11-14', personas: 2, mesa: 'M1', estado: 'completed', neto: 100000 },
+    { fecha: '2026-11-07', personas: 4, mesa: 'M1', estado: 'no_show' }] });
+  // a host sees the profile too: 1,000 for two at that visit (too few checks in the month to rank it against the house)
+  assert.equal(r.perfil.visitas, 1); assert.equal(r.perfil.porPersona, 50000); assert.equal(r.perfil.alto, false);
+  assert.equal(r.perfil.ultima.fecha, '2026-11-14'); assert.equal(s.consumo, null);
 });
 
 test('walk-ins imported from Guest Center are counted per day, never listed as reservations', async () => {

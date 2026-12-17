@@ -108,6 +108,12 @@ live app, so the new app replaced the old one that night. What a screen shows is
 - **The phone's section bar stays at the bottom of the screen** (16 Dec 2026, Eric: having to scroll to the end to
   change section was slow). The frames draw it at the end of the page; the rules in `diseno/app/index.html` pin it,
   keep room under the page for it, lift it above the iPhone's home bar and hide it while something is being typed.
+- **What a returning guest spends, drinks and eats** (17 Dec 2026, Eric: tie the spend to the table, big-spender tags,
+  what wines the client had last time). The card says it under "Nos conoce" (each earlier visit with its amount) and in
+  "Consumo" (spend per person against the house's, the last visit's wines and dishes, the wines they came back to); tags
+  beside the name: Alto consumo (accent colour), Prefiere tinto/blanco/…, Se lleva vino. The list says "alto consumo"
+  under the name; Resumen de servicio's "Clientes de casa" (now open on the computer too) lists regulars and big
+  spenders first with what they drank last time, and its summary line counts them. Everyone sees the amounts.
 - **Not connected yet: the rest of Ventas** (the periods Día,
   Mes and Año: each opens today's Ventas screen on the same dates, `antes#v/<periodo>/<fecha>`; "Comparar con",
   "Descargar" and the product table's "Buscar producto" and "Filtrar" are taken off the page until they work; so is
@@ -344,6 +350,19 @@ first, same head count preferred). Managers get spend per person by how guests b
 `ot_reservations.booking_source`, from Guest Center's "Fuente"), network versus website seated guests (to check
 OpenTable's invoice), head counts that differ by 2+, checks with no visit (walk-ins nobody logged) and the best guests
 of the last 90 days. The importer writes `booking_source` for every booking in the export.
+
+Guest profiles (`src/perfiles.js`, 17 Dec 2026): for a returning guest (matched by email or phone, as the visit count),
+the earlier visits since Parrot's first day (12 Aug 2026) are matched to their checks the same way, and the checks'
+lines say what they drank and ate. Each booking of the week gets `perfil`: visits with a check, spend and spend per
+person (without IVA), `alto` when that is in the top tenth of the house's dine-in checks per person over the last 90 days
+(from 2026-11-04, when head counts are right; the answer's `consumo` carries the house's figure), the style they drink
+(six in ten glasses, a bottle as five), bottles taken home, the wines they came back to, and the last visit with a
+check: amount, wines (glass, bottle, to take home), dishes and experiences. `historial.antes` lists the last six
+earlier bookings with what each spent, and `cuenta` this visit's check. Everyone on the team sees these amounts (Eric,
+17 Dec 2026); the checks no visit took (`sinRegistro`) and the day's sales stay with those who see Ventas. Parrot's
+spellings of the house's wines map to one name each (`VINOS`); a wine not on that list shows under its own name, without
+a style. Growth's migration 0017 indexes `pos_items(order_uuid)` for this read. Limits: a guest who never booked, or
+paid at another table, has no profile; several checks at one table count as one visit.
 
 Forecast (`src/pronostico.js`): days ahead show booked guests plus the usual walk-ins of that weekday (Parrot dine-in
 guests minus seated reserved guests, last six of that weekday) and the same weekday a year ago. Each day can switch to

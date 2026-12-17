@@ -8,6 +8,7 @@ import { estadoSync } from './huespedes.js';
 import { nombrePropio, notaLimpia } from './texto.js';
 import { clima } from './clima.js';
 import { cuentasLigadas, sueltasPorDia } from './cuentas.js';
+import { perfiles } from './perfiles.js';
 import { pronostico, vinieron as quienesVinieron, normales } from './pronostico.js';
 
 /** First day with complete reservations: the Klaviyo feed started on 22 Nov 2026, and the Guest Center imports
@@ -45,7 +46,8 @@ const enPartes = async (lista, n, fn) => { const out = []; for (let i = 0; i < l
 
 /**
  * Earlier visits of this week's guests, matched by email or phone across the guests kept here (the feed starts on
- * FEED_DESDE, so history is short at first). Returns Map(confirmation_id -> { visitas, faltas, ultima }).
+ * FEED_DESDE, so history is short at first). Returns Map(confirmation_id -> { visitas, faltas, ultima, previas }),
+ * previas being the earlier bookings that came or did not show, most recent first: { id, fecha, estado, personas, mesa }.
  */
 async function historial(env, reservas, huespedes) {
   const correos = [...new Set([...huespedes.values()].map((h) => correoClave(h.email)).filter(Boolean))];
@@ -57,10 +59,10 @@ async function historial(env, reservas, huespedes) {
     ...(await enPartes(tels, 80, (p) => todos(env.DB, `SELECT confirmation_id, email, phone FROM guests WHERE substr(replace(replace(replace(replace(phone, ' ', ''), '-', ''), '+', ''), '.', ''), -10) IN (${p.map(() => '?').join(',')})`, ...p))),
   ];
   const ids = [...new Set(otros.map((o) => o.confirmation_id))];
-  const estados = new Map((await enPartes(ids, 80, (p) => todos(env.GROWTH, `SELECT confirmation_id, status, service_date FROM ot_reservations WHERE confirmation_id IN (${p.map(() => '?').join(',')})`, ...p))).map((r) => [r.confirmation_id, r]));
+  const estados = new Map((await enPartes(ids, 80, (p) => todos(env.GROWTH, `SELECT confirmation_id, status, service_date, party_size, table_name FROM ot_reservations WHERE confirmation_id IN (${p.map(() => '?').join(',')})`, ...p))).map((r) => [r.confirmation_id, r]));
   for (const r of reservas) {
     const h = huespedes.get(r.confirmation_id); if (!h) continue;
-    const ce = correoClave(h.email), ct = telClave(h.phone), vistos = new Set();
+    const ce = correoClave(h.email), ct = telClave(h.phone), vistos = new Set(), previas = [];
     let visitas = 0, faltas = 0, ultima = null;
     for (const o of otros) {
       if (o.confirmation_id === r.confirmation_id || vistos.has(o.confirmation_id)) continue;
@@ -69,10 +71,24 @@ async function historial(env, reservas, huespedes) {
       const e = estados.get(o.confirmation_id); if (!e || !(e.service_date < r.service_date)) continue;
       if (e.status === 'completed') { visitas++; if (!ultima || e.service_date > ultima) ultima = e.service_date; }
       else if (e.status === 'no_show') faltas++;
+      else continue;
+      previas.push({ id: o.confirmation_id, fecha: e.service_date, estado: e.status, personas: e.party_size ?? null, mesa: e.table_name || null });
     }
-    if (visitas || faltas) out.set(r.confirmation_id, { visitas, faltas, ultima });
+    previas.sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0));
+    if (visitas || faltas) out.set(r.confirmation_id, { visitas, faltas, ultima, previas });
   }
   return out;
+}
+
+/** A visit's matched checks as the page shows them (without Parrot's check ids). */
+const cuentaDe = (a) => (a ? { neto: a.neto, total: a.total, cuentas: a.cuentas, comensales: a.comensales } : null);
+/** A booking's history for the page: the counts, and the last `max` earlier bookings, each with what it spent when
+ *  Parrot has its check. */
+function historialDe(h, consumo, max) {
+  if (!h) return null;
+  const neto = consumo ? consumo.porVisita : new Map();
+  return { visitas: h.visitas, faltas: h.faltas, ultima: h.ultima,
+    antes: h.previas.slice(0, max).map((v) => ({ fecha: v.fecha, personas: v.personas, mesa: v.mesa, estado: v.estado, ...(neto.has(v.id) ? { neto: neto.get(v.id) } : {}) })) };
 }
 
 /** Groups of this size or more, booked beyond the week on screen, get one notice when nobody can call them. */
@@ -155,14 +171,15 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
     g.prepare("SELECT COALESCE((SELECT last_success_at FROM connections WHERE id = 'conn_klaviyo'), (SELECT MAX(updated_at) FROM ot_reservations)) AS reservas, (SELECT MAX(fetched_at) FROM pos_orders) AS ventas").first(),
     estadoSync(env.DB),
     clima(ahora),
-    // Checks matched to visits by table and time (managers only: it is money).
-    yo.ventas ? cuentasLigadas(g, desde, hasta) : null,
+    // Checks matched to visits by table and time: each visit's spend, which everyone sees (Eric, 17 Dec 2026). The
+    // checks nobody's visit took are house sales: only those who see Ventas get them (sinRegistro below).
+    cuentasLigadas(g, desde, hasta).catch((e) => { console.log('cuentas', String(e)); return null; }),
     // Who came, by Parrot: people at restaurant tables and tour tickets (counts of people, not money: everyone sees them).
     quienesVinieron(g, desde, hasta, hoy).catch((e) => { console.log('vinieron', String(e)); return new Map(); }),
     // A usual day of each weekday (three months of those counts), for "más que un día normal" on the new pages.
     normales(g, hoy).catch((e) => { console.log('normales', String(e)); return new Map(); }),
   ]);
-  const sueltas = ligadas ? sueltasPorDia(ligadas, desde, hasta) : null;
+  const sueltas = ligadas && yo.ventas ? sueltasPorDia(ligadas, desde, hasta) : null;
   // Walk-ins (origin walk-in, as the hosts log them in OpenTable) are counted per day, never listed as reservations.
   // One has a guest row only when the host typed a phone or a note for it; with a phone or email it counts as contact
   // captured.
@@ -184,6 +201,9 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
   const futuros = rango(desde, hasta).filter((f) => f >= hoy);
   const esperado = await pronostico(g, futuros, hoy, ahora).catch((e) => { console.log('pronostico', String(e)); return new Map(); });
   const antes = await historial(env, reservas, huespedes);
+  // What returning guests spent, drank and ate before (src/perfiles.js): for everyone on the team.
+  const consumo = await perfiles(g, antes, hoy).catch((e) => { console.log('perfiles', String(e)); return null; });
+  const VISITAS_ANTES = 6;
   // Only the week that has today in it asks about the groups further ahead.
   const grupos = desde <= hoy && hoy <= hasta ? await gruposSinTelefono(env, hasta, hoy).catch((e) => { console.log('grupos', String(e)); return []; }) : [];
   const avisoHasta = sumarDias(FEED_DESDE, AVISO_DIAS);
@@ -224,10 +244,11 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
       return {
         id: r.confirmation_id, hora: filas[i].hora, personas: r.party_size, mesa: r.table_name || null, origen: r.origin || null, estado: r.status,
         reservada: r.created_at, llego: r.arrived_at, sentado: r.seated_at, salio: r.done_at,
-        ...(ligadas ? { cuenta: ligadas.porVisita.get(r.confirmation_id) || null } : {}),
+        ...(ligadas ? { cuenta: cuentaDe(ligadas.porVisita.get(r.confirmation_id)) } : {}),
         huesped: h ? { nombre: nombre || null, telefono: h.phone || null, correo: h.email || null, ...(h.notes ? { nota: notaLimpia(h.notes) } : {}), ...(h.occasion ? { ocasion: notaLimpia(h.occasion) } : {}), ...(h.request ? { solicitud: notaLimpia(h.request) } : {}) } : null,
         experiencia: exp ? { nombre: nombreExperiencia(exp.experiencia), monto: exp.monto, seguridad: exp.seguridad, ...(exp.pais ? { pais: exp.pais } : {}) } : null,
-        historial: antes.get(r.confirmation_id) || null,
+        historial: historialDe(antes.get(r.confirmation_id), consumo, VISITAS_ANTES),
+        perfil: (consumo && consumo.porReserva.get(r.confirmation_id)) || null,
       };
     });
     const vivas = lista.filter((r) => r.estado !== 'cancelled' && r.estado !== 'no_show');
@@ -259,6 +280,8 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
   return {
     hoy, desde, hasta, anterior: sumarDias(desde, -7), siguiente: sumarDias(desde, 7),
     yo: { nombre: yo.nombre, email: yo.email || '', rol: yo.rol || '', ventas: !!yo.ventas, gerencia: !!yo.gerencia, admin: !!yo.admin },
+    // the house's spend per person, the yardstick of the guests' profiles
+    consumo: consumo && consumo.casa ? { porPersona: consumo.casa.porPersona, alto: consumo.casa.alto, desde: consumo.casa.desde, hasta: consumo.casa.hasta } : null,
     totales: { reservas: t('reservas'), personas: t('personas'), canceladas: t('canceladas'), noLlegaron: t('noLlegaron'), prepagos: dias.reduce((a, d) => a + d.prepagos.length, 0) },
     dias,
     feedDesde: FEED_DESDE,

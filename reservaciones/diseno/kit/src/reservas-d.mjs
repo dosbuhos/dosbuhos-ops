@@ -61,6 +61,7 @@ export const css = cssComun + `
 .c-pg { display: inline-block; padding: 0 7px 1px; margin-left: -7px; border-radius: 7px; background: ${C.tinta}; color: ${C.hoja}; }
 .c-n { font-size: 16px; font-weight: 650; line-height: 1.3; }
 .c-s { font-size: 13.5px; color: ${C.muted}; margin-top: 1px; }
+.c-alto { color: ${C.tealTexto}; font-weight: 650; }
 .c-m { font-size: 15px; font-weight: 600; line-height: 1.4; }
 .c-t { display: flex; align-items: center; gap: 7px; font-size: 14.5px; line-height: 1.45; }
 .c-o { display: flex; gap: 7px; font-size: 14.5px; color: ${C.tinta2}; }
@@ -125,7 +126,10 @@ export const ESTADO = {
   atendida: ['e-gris', 'palomita'], enmesa: ['e-mesa', 'punto'], tarde: ['e-mal', 'reloj'], sinconf: ['e-mal', 'equis'], confirmada: ['e-ok', 'palomita'], cancelada: ['e-gris', 'prohibido'], llego: ['e-ok', 'palomita'],
   nollego: ['e-mal', 'alerta'], sincerrar: ['e-av', 'reloj'],   // drawn in src/mz-dias.mjs, which brings the style of e-av
 };
-export const historia = (r) => (r.faltas ? `<span class="e-mal">No llegó ${r.faltas === 1 ? 'una vez' : `${r.faltas} veces`}</span>` : r.visitas >= 1 ? `${r.visitas + 1}ª visita` : 'Primera visita') + (r.origen === 'phone' ? ', por teléfono' : '');
+// what the list says of the guest under the name; a guest whose spend per person is in the house's top tenth says so in
+// the accent colour (Eric, 17 Dec 2026)
+export const historia = (r) => (r.faltas ? `<span class="e-mal">No llegó ${r.faltas === 1 ? 'una vez' : `${r.faltas} veces`}</span>` : r.visitas >= 1 ? `${r.visitas + 1}ª visita` : 'Primera visita') + (r.origen === 'phone' ? ', por teléfono' : '')
+  + (r.alto ? ', <span class="c-alto">alto consumo</span>' : '');
 export const notas = (r, s = 16) => { const o = [];
   if (r.ocasion) o.push([r.ocasion === 'Cumpleaños' ? IC.pastel(s) : IC.corazon(s), `${r.ocasion}${r.nota ? `. ${punto(r.nota)}` : ''}`]);
   else if (r.nota) o.push([IC.grupo(s), punto(r.nota)]);

@@ -30,7 +30,7 @@ const resumenPc = () => enLinea(`<div class="fi">
   <div class="fi-cab"><span class="eti">Resumen de servicio</span><button class="ib" type="button" aria-label="Cerrar">${IC2.equis(18)}</button></div>
   <div style="display: flex; flex-direction: column; gap: 6px"><div class="van"><span class="fig van-n">${hoy.esperadas}</span><span class="van-t">personas esperadas</span></div><p class="dice">${esperadasResumen} ${normalSon}</p></div>
   ${breve(T, { plegar: true })}
-  <p class="sm mut">Se arma solo con lo que hay en OpenTable: la ocasión, lo que pidió el huésped y las notas de la visita.</p>
+  <p class="sm mut">Se arma solo con lo que hay en OpenTable y en Parrot: la ocasión, lo que pidió el huésped, las notas de la visita y lo que consumió antes.</p>
 </div>`, cssBase(T) + cssR(T) + cssRpc(T));
 
 export const cssHb = `

@@ -4,6 +4,7 @@ import { reservas as R, vivas as V0, walkins, bins, hoy, semana, filasMesas, AHO
 export { walkins, bins, hoy, semana, filasMesas, AHORA };
 import { SELECCION, SELECCION_TEL, MESAS, DIA, HOY as HOY0, SEMANAS, PENDIENTES, MES as MES0 } from '../datos-sabado.mjs';
 import { pideDe } from '../src/datos.mjs';
+import { pesos } from '../src/kit.mjs';
 import { fecha, hoy as HOY, diasAntes, hm, dura, punto, cuantos, masDias, FESTIVOS, MODO, SEM, SEM_C, MES, MES_C } from '../src/dia.mjs';
 
 // What only the card shows, said from the booking's own data: when and how it was booked and how long before, the last
@@ -21,9 +22,27 @@ const detalle = (r) => { const o = r.o || {}, out = { conf: o.id };
   const vino = (o.antes || []).find((x) => x[3] !== 'no_show'), falto = (o.antes || []).find((x) => x[3] === 'no_show'), ultima = o.ultima || (vino && vino[0]);
   if (ultima) out.ultima = diaMes(ultima, true);
   if (falto) out.falto = diaMes(falto[0], true);
-  if (o.antes) out.antes = o.antes.map(([f, p, m, x]) => [diaMes(f), p, m, ...(x === 'no_show' ? ['No llegó'] : [])]);
+  if (o.antes) out.antes = o.antes.map(([f, p, m, x, g]) => [diaMes(f), p, m, x === 'no_show' ? 'No llegó' : '', g ? pesos(g) : '']);
+  if (o.consumo) { out.alto = !!o.consumo.alto; out.consumo = consumo(o.consumo, ultima); }
+  if (o.esta && o.esta.total) out.esta = { total: pesos(o.esta.total), pp: r.personas ? pesos(o.esta.total / r.personas) : '' };
   if (o.exp) { out.exp = o.exp; out.pais = (o.pais && paises && paises.of(o.pais)) || o.pais || ''; out.seg = o.seg || 'personas'; }
   return out; };
+// What the guest spent, drank and ate on earlier visits (src/perfiles.js), said for the card and the pre-shift brief.
+// Amounts are without IVA, in pesos. Next to the house's spend per person: "2.4 veces", "32% más", "cerca", "20% menos".
+const unidades = (c, b, l) => lista([b ? cuantos(b, 'botella', 'botellas') : '', c ? cuantos(c, 'copa', 'copas') : '', l ? `${l} para llevar` : ''].filter(Boolean));
+const lista = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
+const frente = (r) => (r >= 1.95 ? `${String(Math.round(r * 10) / 10)} veces el` : r >= 1.1 ? `${Math.round((r - 1) * 100)}% más que el` : r > 0.9 ? 'Cerca del' : `${Math.round((1 - r) * 100)}% menos que el`);
+const ESTILO = { tinto: 'tinto', blanco: 'blanco', rosado: 'rosado', espumoso: 'espumoso', naranja: 'vino naranja' };
+function consumo(k, ultimaVisita) {
+  const u = k.ultima, out = { pp: k.pp != null ? pesos(k.pp) : '', visitas: k.visitas || 0, total: k.total != null ? pesos(k.total) : '', alto: !!k.alto,
+    casa: k.casa && k.pp != null ? `${frente(k.pp / k.casa)} promedio por persona de la casa (${pesos(k.casa)}).` : '',
+    estilo: ESTILO[k.estilo] || '', llevar: k.llevar || 0,
+    // their wines: the ones they came back to (two visits or more)
+    suyos: lista((k.vinos || []).filter(([, v]) => v >= 2).map(([n, v], i) => `${n} (${v}${i ? '' : ' visitas'})`)) };
+  if (u) out.ultima = { cuando: u.fecha === ultimaVisita ? `La última vez, el ${diaMes(u.fecha, true)}` : `El ${diaMes(u.fecha, true)}`, total: pesos(u.total), personas: u.personas,
+    vinos: (u.vinos || []).map(([n, c, b, l]) => `${n}, ${unidades(c, b, l)}`).join('; '), nombres: (u.vinos || []).map(([n]) => n), platos: lista(u.platos || []), exp: lista(u.exp || []) };
+  return out;
+}
 // What a person has to do now about a booking that is late or unconfirmed, in the notice wording of UX.md section 6: the
 // action is named, nothing repeats the card. One rule per reason, the most pressing first.
 const urgeDe = (r) => {
