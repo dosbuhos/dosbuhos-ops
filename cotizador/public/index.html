@@ -647,25 +647,35 @@
   @media (min-width:1024px){
     #app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
     body.list #app,body.prop #app{display:none}
-    #app .top{height:52px;padding:0 12px 0 24px;flex:none}
-    .top .vw{font-size:24px}
-    .band{position:relative;flex:none;padding:14px 24px 0}
+    #app .top{display:none}
+    .band{position:relative;flex:none;padding:8px 16px 0 24px}
     .band .bi{max-width:none}
-    .brow{display:flex;justify-content:space-between;align-items:center;gap:24px}
-    .kpis{display:flex;gap:32px;align-items:center}
+    .brow{display:flex;align-items:center;gap:20px;min-height:48px}
+    .band .vw{font-family:"Cormorant Garamond",Georgia,serif;font-size:22px;font-weight:500;color:var(--bt2);background:none;border:0;border-right:1px solid rgba(241,236,223,.25);padding:0 18px 0 0;min-height:40px;cursor:pointer;flex:none}
+    .bn{flex:1 1 auto;min-width:0}
+    .band .n{font-size:24px;line-height:1.15}
+    .tmd{flex:1 1 auto;min-width:0;margin-left:12px;font-size:12.5px;color:var(--bt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .kpis{display:flex;gap:24px;align-items:center;flex:none}
     .kt{text-align:left}
-    .band .n{font-size:30px;line-height:1.05}
-    .band .m{font-size:13px;margin-top:4px}
-    .band .tt{font-size:26px}
-    .bmin{width:220px;margin:0}
-    .bmin .bl{display:block}
-    #bmin_r{display:block;text-align:left;font-size:14px;margin-top:6px}
-    .bmin .bar{margin-top:6px}
-    .band .tabs{display:flex;gap:4px;margin:8px -16px 0}
-    .band .tabs button{flex:none;padding:0 16px}
+    .kl{font-size:10px}
+    .band .tt{font-size:20px;line-height:1.2}
+    .bmin{width:250px;margin:0;display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:baseline;row-gap:5px;column-gap:10px}
+    .bmin .kl{grid-column:1;grid-row:1;white-space:nowrap}
+    .bmin .bl{grid-column:2;grid-row:1;display:block}
+    #bmin_r{display:inline;font-size:12px;margin:0;white-space:nowrap}
+    .bmin .bar{grid-column:1 / -1;grid-row:2;margin:0}
+    .band .hb{width:40px;height:40px;border:0;background:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;cursor:pointer;flex:none;padding:0}
+    .band .hb span{display:block;width:20px;height:1.5px;background:#f6f2e7}
+    .band .tabs{display:flex;align-items:center;gap:4px;margin:2px -16px 0}
+    .band .tabs button{flex:none;padding:0 16px;min-height:40px}
     .band .tabs button[data-t="cot"]{display:none}
-    body.cmp .band .m,body.cmp .bmin .bl{display:block}
-    #app .wrap{flex:1;min-height:0;max-width:none;margin:0;padding:0;display:grid;grid-template-columns:600px minmax(0,1fr)}
+    .tmeta{margin-left:auto;display:flex;align-items:center;gap:16px;padding:0 16px 0 12px;flex:none}
+    .band .tmeta button{font:inherit;font-size:12px;color:var(--bt2);min-height:40px;padding:0;box-shadow:none;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(232,214,201,.35)}
+    .band .savestat{font-size:12px;color:var(--bt2);opacity:.75;margin:0;letter-spacing:0;text-transform:none;min-height:0}
+    body.cmp .bmin .bl{display:block}
+    .qtop{flex-wrap:wrap}
+    .qtop .seg button{white-space:nowrap}
+    #app .wrap{flex:1;min-height:0;max-width:none;margin:0;padding:0;display:grid;grid-template-columns:min(600px,50%) minmax(0,1fr)}
     #p_armar,#p_enviar{grid-column:1;grid-row:1;overflow:auto;padding:10px 28px 40px 24px;border-right:1px solid var(--rl)}
     body[data-tab] #p_cot{display:block;grid-column:2;grid-row:1;overflow:auto;padding:12px 32px 40px}
     body[data-tab="cot"] #p_armar{display:block}
@@ -719,19 +729,21 @@
 <div id="app">
   <div class="top">
     <div class="tl1"><button class="vw" onclick="tab('armar')" aria-label="Volver a armar">Velada</button><span class="crumb"><button type="button" onclick="openList()">Cotizaciones</button> › <span id="crumb_n">Nueva</span></span></div>
-    <div class="tb"><span class="savestat" id="savestat">&nbsp;</span><button class="gd mob" onclick="openList()">Guardadas</button><button class="hb" onclick="menu(true)" aria-label="Menú" aria-expanded="false" id="hb"><span></span><span></span><span></span></button></div>
+    <div class="tb"><button class="gd mob" onclick="openList()">Guardadas</button><button class="hb" onclick="menu(true)" aria-label="Menú" aria-expanded="false" id="hb"><span></span><span></span><span></span></button></div>
   </div>
   <header class="band" id="band">
     <div class="bi">
       <div class="brow">
-        <div class="bn"><div class="k" id="hero_k" hidden></div><div class="n" id="hero_n">Arma el evento</div><div class="m"><span class="mob" id="hero_m">Elige el tipo de velada y el espacio</span><span class="dsk" id="hero_md"></span></div></div>
+        <button type="button" class="vw dsk" onclick="tab('armar')" aria-label="Volver a armar">Velada</button>
+        <div class="bn"><div class="k" id="hero_k" hidden></div><div class="n" id="hero_n">Arma el evento</div><div class="m mob" id="hero_m">Elige el tipo de velada y el espacio</div></div>
         <div class="kpis">
           <div class="kp kt"><div class="kl dsk">Total del evento</div><div class="tt" id="band_total">$0</div><div class="pp mob" id="band_pp">&nbsp;</div></div>
           <div class="kp dsk"><div class="kl">Pago a Dos Búhos</div><div class="tt" id="band_db">$0</div></div>
           <div class="bmin" id="bmin" hidden><div class="kl dsk" id="bmin_k"></div><div class="bl"><span class="mob" id="bmin_l"></span><span id="bmin_r"></span></div><div class="bar"><i id="bmin_f"></i></div></div>
         </div>
+        <button type="button" class="hb dsk" onclick="menu(true)" aria-label="Menú"><span></span><span></span><span></span></button>
       </div>
-      <nav class="tabs" role="tablist"><button type="button" role="tab" data-t="armar" onclick="tab('armar')"><span class="dsk">Armar y cotizar</span><span class="mob">Armar</span></button><button type="button" role="tab" data-t="cot" onclick="tab('cot')">Cotización</button><button type="button" role="tab" data-t="enviar" onclick="tab('enviar')">Enviar</button></nav>
+      <nav class="tabs" role="tablist"><button type="button" role="tab" data-t="armar" onclick="tab('armar')"><span class="dsk">Armar y cotizar</span><span class="mob">Armar</span></button><button type="button" role="tab" data-t="cot" onclick="tab('cot')">Cotización</button><button type="button" role="tab" data-t="enviar" onclick="tab('enviar')">Enviar</button><span class="tmd dsk" id="hero_md"></span><div class="tmeta dsk"><button type="button" onclick="openList()">Cotizaciones guardadas</button><span class="savestat" id="savestat">&nbsp;</span></div></nav>
     </div>
   </header>
   <div class="wrap">
@@ -1673,7 +1685,7 @@ async function saveRemote() {
     if (!r.ok) { stat("Sin guardar"); return; }
     const j = await r.json(); if (j.id) { quoteId = j.id; localStorage.setItem("cz_id", quoteId); setGo(); }
     if (M.por) localStorage.setItem("cz_por", M.por);   // the next new quote starts with the same "Prepara"
-    stat(`Guardada ${new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}${M.por ? " · " + M.por : ""}`);
+    stat(`Guardada ${new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}`);
   } catch (e) { stat("Sin guardar"); }
 }
 async function openList() { document.body.classList.add("list"); window.scrollTo(0, 0); $("list_rows").innerHTML = `<div class="note">Cargando…</div>`; try { const r = await fetch("/api/quotes"); LIST = (await r.json()).quotes || []; } catch (e) { LIST = []; } renderList(); }
@@ -1708,9 +1720,9 @@ function uiC() {
   $("q_pp").textContent = pax ? `${m(todo / pax)} por invitado` : "";
   const bm = $("bmin");
   if (F.prv) { const low = F.gap > 0; bm.hidden = false; bm.classList.toggle("low", low);
-    $("bmin_k").textContent = `Consumo mínimo ${F.shh} h`;
+    $("bmin_k").textContent = desk() ? `Mínimo ${F.shh} h · ${m(F.MIN)}` : `Consumo mínimo ${F.shh} h`;
     $("bmin_l").textContent = `Consumo mínimo ${F.shh} h · ${m(F.MIN)}`;
-    $("bmin_r").textContent = desk() ? `${m(F.spend)} de ${m(F.MIN)}${low ? ` · faltan ${m(F.gap)}` : " ✓"}` : (low ? `Lleva ${m(F.spend)} · faltan ${m(F.gap)}` : `Lleva ${m(F.spend)} ✓`);
+    $("bmin_r").textContent = desk() ? (low ? `faltan ${m(F.gap)}` : `lleva ${m(F.spend)} ✓`) : (low ? `Lleva ${m(F.spend)} · faltan ${m(F.gap)}` : `Lleva ${m(F.spend)} ✓`);
     $("bmin_f").style.width = Math.min(100, F.MIN ? F.spend / F.MIN * 100 : 0) + "%"; }
   else if (renta && S.s) { bm.hidden = false; bm.classList.remove("low"); $("bmin_k").textContent = "Solo renta"; $("bmin_l").textContent = "Solo renta del espacio"; $("bmin_r").textContent = "sin consumo mínimo"; $("bmin_f").style.width = "0"; }
   else bm.hidden = true;
