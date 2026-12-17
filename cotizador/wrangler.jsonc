@@ -13,7 +13,14 @@
     // The Hub's session secret (src/hub-secret.js): lets the Hub's signed header in without a PIN.
     { "binding": "HUB_SESSION_SECRET", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "HUB_SESSION_SECRET" }
   ],
-  "vars": { "HUB_ORIGIN": "https://apps.dosbuhos.com" },
+  "vars": {
+    "HUB_ORIGIN": "https://apps.dosbuhos.com",
+    // "Velada · Supuestos para contabilidad": salaries, payroll loads and rates the accountants validate; Ajustes pulls from it.
+    "SUPUESTOS_SHEET_ID": "1CVm0lvaRCwxxWVskZplD_fJ-43grBOs56N6cL36NbM0"
+  },
+  // Google Sheets read through the cellar Worker, which holds the service account (no key here). The sheet must be in
+  // cellar's SHEETS_READ_IDS and shared (viewer) with the service account.
+  "services": [{ "binding": "SHEETS", "service": "cellar", "entrypoint": "SheetsRead" }],
   // Cotizaciones guardadas, hojas de evento y reglas de pago (migrations/). Applied with the Cloudflare D1 tool from chat; 0001–0003 are applied.
   "d1_databases": [{ "binding": "DB", "database_name": "cotizador", "database_id": "cbd5649b-f219-4fc7-9960-083dbf0fb2e2", "migrations_dir": "migrations" }],
   // Melanie's event contract (src/contrato-eventos.pdf) is imported as bytes and appended to the proposal PDF.

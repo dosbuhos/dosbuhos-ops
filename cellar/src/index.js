@@ -278,7 +278,7 @@ async function brandAsset(env, p) {
 // Service-binding entrypoint ({ "service": "cellar", "entrypoint": "SheetsRead" }). Read-only; not reachable from the internet.
 export class SheetsRead extends WorkerEntrypoint {
   async email() { return saEmail(this.env); }
-  async values(sheetId, ranges) { return readValues(this.env, sheetId, ranges); }
+  async values(sheetId, ranges, render) { return readValues(this.env, sheetId, ranges, render); }
 }
 // Service-binding entrypoint ({ "service": "cellar", "entrypoint": "SheetsAppend" }). Appends rows to a rep's activity tab of
 // the sheets in SHEETS_WRITE_IDS (Spark's contacts logged in the app). Nothing else is writable this way.

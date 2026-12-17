@@ -9,6 +9,12 @@
     bandas: [[60, 1.5], [150, 1.5], [100000, 1.5]],    // hasta N invitados → días normales garantizados. 17 dic 2026: 1.5 is a hard floor at every size (bigger events bring more external waiters, not a higher guarantee)
     dia: { coordinador: 1087, chef: 1217, sous: 1147, cocinero: 1008, lavaloza: 923 },     // día normal: base + propinas
     extra: { coordinador: 143, chef: 142, sous: 129, cocinero: 104, lavaloza: 89 },       // tiempo extra por hora (al doble)
+    // Payroll side, validated by the accountants in the "Velada · Supuestos" Google Sheet (Ajustes → Traer de la hoja).
+    // salarioDiario / jornadaHoras × factorExtra = extra (the sheet computes it; Velada uses extra).
+    salarioDiario: { coordinador: 572, chef: 568, sous: 516, cocinero: 416, lavaloza: 356 }, jornadaHoras: 8, factorExtra: 2,
+    isn: 0.03,             // impuesto sobre nómina, Guanajuato
+    extraExentasDia: 3,    // overtime hours a day that stay out of the IMSS base (art. 27 IX LSS); from the next one, costoNomina applies
+    prestacionesEvento: 0, // accrual for aguinaldo / vacaciones / prima on event pay, if the accountants say it applies (0.05 = 5 %)
     topeExtra: 4,          // horas extra al día como máximo
     enManoExtra: 0.90,     // lo que queda en mano del tiempo extra tras retención
     enManoNomina: 0.76,    // lo que queda en mano de un bono por nómina (servicio corporativo, complemento al mínimo)
@@ -23,11 +29,14 @@
     maxMesero: 225, maxBarra: 260, maxJefe: 300,
     jefeDesde: 6,          // from this many external waiters, one of them is a jefe de piso
     linoNombre: '',       // se imprime en la cotización; vacío = "nuestro proveedor"
-    valet: 0, banos: 0,    // pago en efectivo por evento (pendiente de definir)
+    valet: 0, banos: 0,    // efectivo por persona por evento: estacionamiento y sanitarios (pendiente; la cotización puede poner otra)
+    margenOperacion: 25,   // % sobre el costo real del personal de operación que se cobra dentro de la renta (17 dic 2026)
     efectivoFactor: 1.67,  // se cotiza en efectivo × 1.67 (no es deducible)
     transporte: 150, comida: 50,
     minimo: 32500, minimoHoraExtra: 5000,   // consumo mínimo de A y B antes de IVA en uso privado: hasta 3 h, + por hora adicional
-    comision: 0, comisionBase: 'consumo',   // comisión de Melanie: % y base (pendiente)
+    comision: 0, comisionBase: 'consumo',   // comisión de Melanie en los demás eventos: % y base (pendiente, se le pregunta)
+    comisionGarden: 50,    // Melanie: % de la renta del espacio en todo evento del Winegarden (17 dic 2026)
+    comisionLuis: 5,       // Luis: % de lo que factura Dos Búhos antes de IVA, sin servicio ni propina, en los eventos que él vende
     equipoMax: { coordinador: 2, chef: 1, sous: 1, cocinero: 2, lavaloza: 1 },
     plantilla: { coordinador: ['Jess', 'Fer', 'Michael'], chef: ['Lalo'], sous: [], cocinero: ['Issa', 'Liz', 'Pepe'], lavaloza: ['Ana'] },
     // What each menu, bite and bar includes, as shown in the quoter's "Ver" panels. One line per course:
@@ -151,20 +160,35 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     const mdb = { n: nMdb, horas: H, porPersona: cfg.linoHora * H, propina: parte * tipMano, total: nMdb * cfg.linoHora * H,
       costo: nMdb * cfg.linoHora * H * cfg.costoNomina };
     mdb.cadaUno = mdb.porPersona * cfg.enManoNomina + mdb.propina;
-    const nEst = calc.crew?.est || 0;
-    const efectivo = { valet: nEst * (cfg.valet || 0), nValet: nEst, banos: cfg.banos || 0 };
+    // Support staff paid in cash: counts and rates come from the quote (calc.apoyo); older quotes fall back to Ajustes.
+    const ap = calc.apoyo || {}, nEst = ap.nVal ?? (calc.crew?.est || 0), tVal = ap.tVal ?? (cfg.valet || 0);
+    const nBan = ap.nBan ?? (calc.crew?.ban ?? (nEst ? 1 : 0)), tBan = ap.tBan ?? (cfg.banos || 0);
+    const efectivo = { valet: nEst * tVal, nValet: nEst, tValet: tVal, banos: nBan * tBan, nBanos: nBan, tBanos: tBan };
     efectivo.total = efectivo.valet + efectivo.banos; efectivo.cotizar = efectivo.total * cfg.efectivoFactor;
     const comp = filas.reduce((s, f) => s + f.comp, 0);
+    // Real cost of our overtime: gross + ISN for the first extraExentasDia hours of the day; the hours past that also carry
+    // IMSS/INFONAVIT (the full costoNomina factor). Plus any benefits accrual the accountants set (prestacionesEvento).
+    const exentas = cfg.extraExentasDia ?? 3, isn = cfg.isn ?? 0.03, prest = 1 + (cfg.prestacionesEvento || 0);
+    const extraCosto = filas.filter(f => !f.ext).reduce((s, f) => { const r = cfg.extra[f.rol] || 0, a = Math.min(f.horas, exentas), b = Math.max(0, f.horas - exentas);
+      return s + r * (a * (1 + isn) + b * cfg.costoNomina) * prest; }, 0);
     const costo = {
-      extraBruto: filas.filter(f => !f.ext).reduce((s, f) => s + f.horas * (cfg.extra[f.rol] || 0), 0),
+      extraBruto: filas.filter(f => !f.ext).reduce((s, f) => s + f.horas * (cfg.extra[f.rol] || 0), 0), extraCosto,
       externos: filas.filter(f => f.ext).reduce((s, f) => s + f.base * cfg.costoExterno, 0),
-      complementoMano: comp, complementoCosto: comp / cfg.enManoNomina * cfg.costoNomina, meserosDB: mdb.costo,
+      complementoMano: comp, complementoCosto: comp / cfg.enManoNomina * cfg.costoNomina * prest, meserosDB: mdb.costo,
       transporte: priv ? slots.length * cfg.transporte : 0, comida: slots.length * cfg.comida,
     };
-    costo.total = costo.extraBruto * 1.03 + costo.externos + costo.complementoCosto + costo.meserosDB + costo.transporte + costo.comida;
+    costo.total = costo.extraCosto + costo.externos + costo.complementoCosto + costo.meserosDB + costo.transporte + costo.comida;
+    // Commissions. Melanie: comisionGarden % of the space rent on Winegarden events (rent before IVA after the discount, without
+    // the operation and support staff, which are costs) plus her % on the rest (pending). Luis: comisionLuis % on events he sells
+    // ("Prepara" = Luis), on what Dos Búhos bills before IVA without service, administrative charge or tips.
+    const renta = calc.sp ? (calc.sp.renta ?? Math.max(0, (calc.sp.sub || 0) - (calc.sp.op || 0))) : 0;
     const baseCom = cfg.comisionBase === 'total' ? (calc.antesIva || consumo) : consumo;
-    const comision = { pct: cfg.comision || 0, base: baseCom, monto: baseCom * (cfg.comision || 0) / 100, pendiente: !cfg.comision };
-    return { corp, acordada, recibido, poolEq, poolMes, puntos, punto, dias, banda: bandaNombre(pax, cfg), filas, lino, mdb, efectivo, costo, comision };
+    const garden = calc.espacio === 'garden' ? renta * (cfg.comisionGarden || 0) / 100 : 0, otro = baseCom * (cfg.comision || 0) / 100;
+    const comision = { pct: cfg.comision || 0, base: baseCom, otro, garden, gardenPct: cfg.comisionGarden || 0, renta, enGarden: calc.espacio === 'garden',
+      monto: garden + otro, pendiente: !cfg.comision };
+    const vendioLuis = /luis/i.test(calc.por || ''), baseLuis = calc.baseComision ?? (consumo + renta);
+    const comisionLuis = { aplica: vendioLuis, pct: cfg.comisionLuis || 0, base: baseLuis, monto: vendioLuis ? baseLuis * (cfg.comisionLuis || 0) / 100 : 0 };
+    return { corp, acordada, recibido, poolEq, poolMes, puntos, punto, dias, banda: bandaNombre(pax, cfg), filas, lino, mdb, efectivo, costo, comision, comisionLuis };
   }
 
   // "Curso: a | b" lines → { cursos: [[curso, [platos]]], nota }

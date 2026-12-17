@@ -142,7 +142,10 @@ async function eventsApi(request, env, url, who) {
   return json({ error: 'Método' }, 405);
 }
 // Keys the quote page may read (client-facing): the tip %, the provider's rate and name, cash helpers.
-const QUOTE_KEYS = ['minimo', 'minimoHoraExtra', 'propina', 'linoHora', 'linoNombre', 'stdMesero', 'stdBarra', 'maxMesero', 'maxBarra', 'maxJefe', 'jefeDesde', 'valet', 'banos', 'efectivoFactor', 'menus'];
+const QUOTE_KEYS = ['margenOperacion', 'minimo', 'minimoHoraExtra', 'propina', 'linoHora', 'linoNombre', 'stdMesero', 'stdBarra', 'maxMesero', 'maxBarra', 'maxJefe', 'jefeDesde', 'valet', 'banos', 'efectivoFactor', 'menus'];
+// Keys the quote page needs to price our crew at real cost (the accountants validate them in the Supuestos sheet).
+const COST_KEYS = ['puntos', 'bandas', 'dia', 'extra', 'topeExtra', 'enManoExtra', 'enManoNomina', 'costoNomina', 'externoHora', 'costoExterno',
+  'transporte', 'comida', 'isn', 'extraExentasDia', 'prestacionesEvento', 'equipo', 'meseros', 'equipoMax'];
 async function readReglas(env) {
   const row = await env.DB.prepare("SELECT v, updated_by, updated_at FROM settings WHERE k = 'reglas'").first();
   let v = {}; try { v = row ? JSON.parse(row.v) : {}; } catch { v = {}; }
@@ -152,7 +155,10 @@ async function settingsApi(request, env, url, who, admin) {
   if (request.method === 'GET' && url.searchParams.get('scope') === 'quote') {
     const { reglas } = await readReglas(env), quote = {};
     for (const k of QUOTE_KEYS) if (reglas[k] !== undefined) quote[k] = reglas[k];
-    return json({ quote });
+    // Cost side for the "personal de operación" charge: overtime rates and payroll loads (no names, no commission).
+    const costo = {};
+    for (const k of COST_KEYS) if (reglas[k] !== undefined) costo[k] = reglas[k];
+    return json({ quote, costo });
   }
   if (!admin) return json({ error: 'Solo Eric y Melanie (Velada en el Hub).' }, 403);
   if (request.method === 'GET') return json(await readReglas(env));
@@ -164,6 +170,37 @@ async function settingsApi(request, env, url, who, admin) {
     return json({ ok: true });
   }
   return json({ error: 'Método' }, 405);
+}
+// "Velada · Supuestos para contabilidad" (Google Sheet the accountants validate), read through the cellar Worker's SheetsRead.
+// Every tab may hold one or more tables whose header row has "Clave" and "Valor"; each row below it with a Clave is
+// returned, up to the next blank row.
+// Ajustes decides what to do with them (rows marked "Lee" fill the pay rules; "Compara" rows are only compared).
+const SUP_TABS = ['Personal', 'Espacios', 'Alimentos', 'Barra'];
+async function supuestosApi(env) {
+  const id = env.SUPUESTOS_SHEET_ID;
+  if (!id || !env.SHEETS) return json({ error: 'Falta la hoja de supuestos (SUPUESTOS_SHEET_ID / SHEETS).' }, 500);
+  let tabs;
+  try { tabs = await env.SHEETS.values(id, SUP_TABS.map(t => `'${t}'!A1:Z400`), 'UNFORMATTED_VALUE'); }
+  catch (e) {
+    let sa = ''; try { sa = await env.SHEETS.email(); } catch {}
+    return json({ error: String(e.message || e) + (sa ? ` · comparte la hoja (lector) con ${sa}` : '') }, 502);
+  }
+  const rows = [];
+  tabs.forEach((vals, ti) => {
+    let H = null;
+    for (const r of vals) {
+      const cells = r.map(x => typeof x === 'string' ? x.trim() : x);
+      if (!cells.some(x => x !== '' && x != null)) { H = null; continue; }   // a blank row ends the table
+      if (cells.includes('Clave') && cells.includes('Valor')) { H = {}; cells.forEach((c, i) => { if (typeof c === 'string' && c) H[c] = i; }); continue; }
+      if (!H) continue;
+      const g = k => H[k] === undefined ? '' : (cells[H[k]] ?? '');
+      const clave = String(g('Clave') || '').trim();
+      if (!clave) continue;
+      rows.push({ hoja: SUP_TABS[ti], concepto: String(g('Concepto') || g('Puesto') || g('Nombre') || clave), valor: g('Valor'), unidad: String(g('Unidad') || ''),
+        estado: String(g('Estado') || ''), valido: String(g('Validó') || ''), velada: String(g('Velada') || 'Compara'), clave });
+    }
+  });
+  return json({ id, url: `https://docs.google.com/spreadsheets/d/${id}/edit`, rows, leido: new Date().toISOString() });
 }
 async function renderPDF(env, html, landscape) {
   const browser = await puppeteer.launch(env.BROWSER);
@@ -224,10 +261,11 @@ export default {
       catch (e) { return json({ error: String(e && e.message || e) }, 500); }
     }
 
-    if (url.pathname.startsWith('/api/events/') || url.pathname === '/api/settings') {
+    if (url.pathname.startsWith('/api/events/') || url.pathname === '/api/settings' || url.pathname === '/api/supuestos') {
       if (!env.DB) return json({ error: 'Sin base de datos (binding DB).' }, 500);
       try {
         if (url.pathname === '/api/settings') { if (!ok && !admin) return json({ error: 'PIN' }, 401); return await settingsApi(request, env, url, who, admin); }
+        if (url.pathname === '/api/supuestos') { if (!admin) return json({ error: 'Solo Eric y Melanie (Velada en el Hub).' }, 403); return await supuestosApi(env); }
         if (!admin) return json({ error: 'Solo Eric y Melanie (Velada en el Hub).' }, 403);
         return await eventsApi(request, env, url, who);
       } catch (e) { return json({ error: String(e && e.message || e) }, 500); }

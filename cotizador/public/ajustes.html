@@ -41,11 +41,21 @@
   .g > span{min-width:0;overflow-wrap:anywhere}
   .dock button{background:#f6f2e7;color:var(--wine);border:0;font:inherit;font-size:11px;letter-spacing:.18em;text-transform:uppercase;padding:12px 16px;cursor:pointer}
   .dock button.sec{background:none;color:#f6f2e7;border:1px solid rgba(246,242,231,.45)}
+  .lk,.bt{justify-self:end;font:inherit;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--wine);background:none;border:1px solid currentColor;padding:10px 14px;min-height:44px;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
+  .dv{justify-self:end;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div class="top"><a href="./" style="text-decoration:none;color:inherit"><img src="icons/logo-light.png" alt="Dos Búhos"><div class="t">Velada · Ajustes</div></a><a class="b" href="./">Eventos</a></div>
 <div class="wrap">
+  <h2>Supuestos de contabilidad<small>La hoja que valida contabilidad · Velada trae de ahí el personal</small></h2>
+  <div class="card" id="sup">
+    <div class="g two"><span>Hoja<small id="sup_meta">Revisando…</small></span><a class="lk" id="sup_link" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1CVm0lvaRCwxxWVskZplD_fJ-43grBOs56N6cL36NbM0/edit">Abrir</a></div>
+    <div id="sup_diff"></div>
+    <div class="g two" id="sup_act" hidden><span>Pasar a Velada los valores de la hoja<small>Llena el formulario; se aplica al guardar</small></span><button type="button" class="bt" onclick="aplicarHoja()">Traer de la hoja</button></div>
+  </div>
+
   <div class="note">Reglas de pago de eventos. Cambian el reparto en todas las hojas de evento al abrirlas. La propina y la tarifa del proveedor también cambian las cotizaciones nuevas; las ya guardadas conservan su monto hasta que se vuelvan a abrir.</div>
 
   <h2>Propina<small>Porcentaje del consumo antes de IVA</small></h2>
@@ -83,19 +93,33 @@
     <div class="g two"><span>Externo de cocina, por hora</span><input data-k="externoHora" type="number" inputmode="numeric"></div>
   </div>
 
-  <h2>Efectivo y apoyo<small>Estacionamiento y baños se cotizan × el factor</small></h2>
+  <h2>Personal de operación<small>Lo que cuesta nuestro equipo en el evento; se cobra dentro de la renta</small></h2>
+  <div class="card">
+    <div class="g two"><span>Margen sobre el costo real<small>% que se suma al costo del equipo</small></span><input data-k="margenOperacion" type="number" step="1" inputmode="decimal"></div>
+    <div class="g two"><span>Impuesto sobre nómina<small>%</small></span><input data-k="isn" data-t="pct" type="number" step="0.1" inputmode="decimal"></div>
+    <div class="g two"><span>Horas extra al día sin IMSS<small>desde la siguiente, costo completo de nómina</small></span><input data-k="extraExentasDia" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Costo por peso bruto de nómina<small>IMSS, INFONAVIT, SAR e ISN</small></span><input data-k="costoNomina" type="number" step="0.01" inputmode="decimal"></div>
+    <div class="g two"><span>Prestaciones sobre la paga del evento<small>% · aguinaldo y vacaciones, si aplican</small></span><input data-k="prestacionesEvento" data-t="pct" type="number" step="0.1" inputmode="decimal"></div>
+    <div class="g two"><span>Costo por peso en mano de un externo</span><input data-k="costoExterno" type="number" step="0.01" inputmode="decimal"></div>
+  </div>
+
+  <h2>Efectivo y apoyo<small>Estacionamiento y sanitarios se cotizan × el factor; la cotización puede cambiar la tarifa</small></h2>
   <div class="card">
     <div class="g two"><span>Estacionamiento, por persona y evento</span><input data-k="valet" type="number" inputmode="numeric"></div>
-    <div class="g two"><span>Baños, por evento</span><input data-k="banos" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Sanitarios, por persona y evento</span><input data-k="banos" type="number" inputmode="numeric"></div>
     <div class="g two"><span>Factor para cotizar efectivo</span><input data-k="efectivoFactor" type="number" step="0.01" inputmode="decimal"></div>
     <div class="g two"><span>Transporte por persona<small>eventos privados</small></span><input data-k="transporte" type="number" inputmode="numeric"></div>
     <div class="g two"><span>Comida del equipo, por persona</span><input data-k="comida" type="number" inputmode="numeric"></div>
   </div>
 
-  <h2>Comisión de Melanie</h2>
+  <h2>Comisiones</h2>
   <div class="card">
-    <div class="g two"><span>Porcentaje<small>0 = por definir</small></span><input data-k="comision" type="number" step="0.25" inputmode="decimal"></div>
+    <div class="rh">Melanie</div>
+    <div class="g two"><span>Winegarden<small>% de la renta del espacio, todo evento</small></span><input data-k="comisionGarden" type="number" step="1" inputmode="decimal"></div>
+    <div class="g two"><span>Otros eventos<small>% · 0 = por definir</small></span><input data-k="comision" type="number" step="0.25" inputmode="decimal"></div>
     <div class="g two"><span>Sobre</span><select data-k="comisionBase" data-t="text" style="text-align:left"><option value="consumo">Consumo antes de IVA</option><option value="total">Total antes de IVA (con espacio)</option></select></div>
+    <div class="rh">Luis</div>
+    <div class="g two"><span>Eventos que él vende<small>% de lo facturado antes de IVA, sin servicio ni propina</small></span><input data-k="comisionLuis" type="number" step="0.25" inputmode="decimal"></div>
   </div>
 
   <h2>Equipo disponible<small>Nombres por puesto, separados por coma · solo nombres</small></h2>
@@ -107,6 +131,7 @@
 <div class="dock"><div class="in"><span id="st">&nbsp;</span><div style="display:flex;gap:6px"><button class="sec" onclick="resetDef()">Restablecer</button><button onclick="save()">Guardar</button></div></div></div>
 
 <script src="reglas.js"></script>
+<script src="precios.js"></script>
 <script>
 const V = window.VELADA, $ = id => document.getElementById(id);
 const ROLES = [["coordinador", "Coordinador(a)"], ["chef", "Chef"], ["sous", "Sous chef"], ["cocinero", "Cocinero"], ["lavaloza", "Lavaloza"]];
@@ -117,11 +142,11 @@ $("menus").innerHTML = [["esencial", "Menú Esencial"], ["seleccion", "Menú Sel
 $("roster").innerHTML = ROLES.map(([k, n]) => `<div class="g two"><span>${n}</span><input class="l" data-k="plantilla.${k}" data-t="list" placeholder="Nombres, separados por coma"></div>`).join("");
 const get = (o, p) => p.split(".").reduce((a, k) => a == null ? undefined : a[k], o);
 function set(o, p, v) { const ks = p.split("."); let a = o; ks.slice(0, -1).forEach(k => a = a[k]); a[ks[ks.length - 1]] = v; }
-function fill() { document.querySelectorAll("[data-k]").forEach(el => { const v = get(CFG, el.dataset.k); el.value = el.dataset.t === "list" ? (v || []).join(", ") : (v ?? ""); }); }
+function fill() { document.querySelectorAll("[data-k]").forEach(el => { const v = get(CFG, el.dataset.k); el.value = el.dataset.t === "list" ? (v || []).join(", ") : el.dataset.t === "pct" ? (v == null ? "" : Math.round(v * 10000) / 100) : (v ?? ""); }); }
 function read() {
   const c = JSON.parse(JSON.stringify(CFG));
   document.querySelectorAll("[data-k]").forEach(el => { const t = el.dataset.t, v = el.value;
-    set(c, el.dataset.k, t === "list" ? v.split(",").map(s => s.trim()).filter(Boolean) : t === "text" ? v.trim() : (v === "" ? 0 : Number(v))); });
+    set(c, el.dataset.k, t === "list" ? v.split(",").map(s => s.trim()).filter(Boolean) : t === "text" ? v.trim() : t === "pct" ? (v === "" ? 0 : Number(v) / 100) : (v === "" ? 0 : Number(v))); });
   return c;
 }
 async function load() {
@@ -137,8 +162,50 @@ async function save() {
     $("st").textContent = r.ok ? `Guardado ${new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}` : "No se guardó"; if (r.ok) CFG = c;
   } catch (e) { $("st").textContent = "Sin conexión · no se guardó"; }
 }
+// ---- Supuestos de contabilidad (Google Sheet) ----
+// Rows marked "Lee" set a rule here (after Guardar); rows marked "Compara" (client prices in public/precios.js) are only
+// compared: a price change goes into the code once Eric approves it. Percentages come from the sheet as fractions.
+const PCT100 = ["propina", "equipo", "meseros", "comision", "comisionGarden", "comisionLuis", "margenOperacion"];
+const MENUK = { esencial: "Menú Esencial", seleccion: "Menú Selección", reserva: "Menú Reserva", huerta: "Parrillada de la huerta", fuego: "Parrillada fuego y bodega" };
+let SUP = null;
+function veladaValor(clave, cfg) {
+  if (clave === "garantiaDias") return cfg.bandas[cfg.bandas.length - 1][1];
+  if (clave.startsWith("precio.")) {
+    const k = clave.slice(7);
+    if (k.startsWith("menu.")) { const nm = MENUK[k.slice(5)], e = Object.entries(P.menus).find(([, v]) => v === nm); return e ? Number(e[0]) : undefined; }
+    if (k === "cortesiaMax") return P.cortesiaMax / 100;
+    return get(P, k);
+  }
+  const v = get(cfg, clave);
+  return PCT100.includes(clave) && v != null ? v / 100 : v;
+}
+const igual = (a, b) => a != null && b != null && Math.abs(Number(a) - Number(b)) < 0.005;
+const fmtV = (v, unidad) => v == null || v === "" ? "—" : /%/.test(unidad || "") ? `${Math.round(Number(v) * 1000) / 10} %` : Number(v).toLocaleString("es-MX", { maximumFractionDigits: 2 });
+async function cargaHoja() {
+  try { const r = await fetch("api/supuestos"); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); SUP = j; pintaHoja(); }
+  catch (e) { $("sup_meta").textContent = "No se pudo leer la hoja: " + e.message; }
+}
+function pintaHoja() {
+  const cur = read(), rows = SUP.rows.filter(x => x.clave && x.valor !== "" && x.valor != null);
+  const lee = rows.filter(x => x.velada === "Lee"), dif = rows.filter(x => !igual(x.valor, veladaValor(x.clave, cur)));
+  const pend = rows.filter(x => /por validar|pendiente/i.test(x.estado || "")).length, ok = rows.filter(x => /validado/i.test(x.estado || "")).length;
+  $("sup_meta").textContent = `${ok} validados · ${pend} por validar · ${dif.length ? dif.length + " distintos de Velada" : "todo igual a Velada"}`;
+  $("sup_diff").innerHTML = dif.length ? `<div class="rh">Diferencias</div>` + dif.map(x => `<div class="g two"><span>${esc(x.concepto)}<small>${esc(x.hoja)} · ${x.velada === "Lee" ? "se trae" : "precio: lo cambia Eric en el código"}${x.estado ? " · " + esc(x.estado) : ""}</small></span><b class="dv">${fmtV(veladaValor(x.clave, cur), x.unidad)} → ${fmtV(x.valor, x.unidad)}</b></div>`).join("") : "";
+  $("sup_act").hidden = !dif.some(x => x.velada === "Lee");
+}
+function aplicarHoja() {
+  if (!SUP) return; const c = read();
+  SUP.rows.filter(x => x.velada === "Lee" && x.clave && x.valor !== "" && x.valor != null && !isNaN(Number(x.valor))).forEach(x => {
+    const v = Number(x.valor);
+    if (x.clave === "garantiaDias") c.bandas = c.bandas.map(([lim]) => [lim, v]);
+    else if (PCT100.includes(x.clave)) set(c, x.clave, Math.round(v * 10000) / 100);
+    else if (get(c, x.clave) !== undefined || x.clave.includes(".")) { try { set(c, x.clave, v); } catch (e) {} }
+  });
+  CFG = c; fill(); pintaHoja(); $("st").textContent = "Valores de la hoja en el formulario · falta guardar";
+}
+const esc = x => String(x ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 function resetDef() { if (!confirm("¿Volver a los valores de fábrica? Se aplica al guardar.")) return; CFG = V.config({}); fill(); $("st").textContent = "Valores de fábrica · falta guardar"; }
-load();
+load().then(cargaHoja);
 </script>
 </body>
 </html>
