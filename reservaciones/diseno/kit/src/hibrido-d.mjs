@@ -7,7 +7,7 @@ import { C, IC, TIPO, esc, pulso } from './kit.mjs';
 import { vivas, walkins, bins, hoy, semana, porTipo, AHORA, reservas, LS, deTipo } from './datos.mjs';
 import { barra } from './comun.mjs';
 import { DiaLargo, reloj, climaTxt, climaIc, cuantos, enCuantos, MODO, gancho } from './dia.mjs';
-import { siguienteV, siguienteU, sinReservaVan, siguenEn, canceladas, nCanceladas, esperadasPc, unDiaNormal, hayNormal, tipoV, esperadasResumen, normalSon } from './dice.mjs';
+import { siguienteV, siguienteU, sinReservaVan, siguenEn, canceladas, nCanceladas, esperadasPc, unDiaNormal, hayNormal, tipoV, esperadasResumen, normalSon, mezcla, porResolverTxt } from './dice.mjs';
 import { css as cssV1, ESTADO, historia, notas, pend, yaDebian, despues, enMesa, hechas, personas } from './reservas-d.mjs';
 import { TEMA, IC as IC2, cssBase } from '../u/base.mjs';
 import { cssR, cssRpc, ficha, urgentes, breve } from '../u/r-partes.mjs';
@@ -124,7 +124,9 @@ export const filas = (rs) => rs.map((r, i) => fila(r, i === rs.length - 1)).join
 // neither, the whole list as the approved frame draws it.
 const fYa = deTipo(yaDebian), fDespues = deTipo(despues), fEnMesa = deTipo(enMesa), fHechas = deTipo(hechas);
 const fCanceladas = deTipo(reservas.filter((r) => r.estado === 'cancelled'));
-const PESTANAS = [['Todas', 'todas', deTipo(vivas).length], ['Por llegar', 'porllegar', fYa.length + fDespues.length], ['En mesa', 'enmesa', fEnMesa.length], ['Atendidas', 'atendidas', fHechas.length], ['Canceladas', 'canceladas', LS.tipo ? fCanceladas.length : nCanceladas]];
+// What needs a person is the first tab of the list (it was a tab of the right panel, which led nowhere).
+const idsUrge = new Set(urgentes.map((r) => r.id)), fUrge = deTipo(vivas.filter((r) => idsUrge.has(r.id)));
+const PESTANAS = [['Por resolver', 'porresolver', fUrge.length], ['Todas', 'todas', deTipo(vivas).length], ['Por llegar', 'porllegar', fYa.length + fDespues.length], ['En mesa', 'enmesa', fEnMesa.length], ['Atendidas', 'atendidas', fHechas.length], ['Canceladas', 'canceladas', LS.tipo ? fCanceladas.length : nCanceladas]];
 const grupoH = (t, n) => `      <h3 class="grupo">${t}<span class="grupo-n">${n}</span></h3>`;
 const gEnMesa = () => `${grupoH('En mesa', fEnMesa.length ? `${cuantos(fEnMesa.length, 'mesa', 'mesas')} con reservación, ${cuantos(personas(fEnMesa), 'persona', 'personas')}` : 'Nadie en mesa con reservación')}
 ${filas(fEnMesa)}`;
@@ -133,7 +135,9 @@ ${filas(fHechas)}`;
 const gPorLlegar = () => `${filas(fYa)}
       <div class="ahora">${IC.luna(15)}<span>Ahora, ${reloj}</span><span class="ahora-l"></span></div>
 ${filas(fDespues)}`;
-const cuerpoLista = LS.pestana === 'Por llegar' ? (fYa.length + fDespues.length ? gPorLlegar() : grupoH('Por llegar', 'Nadie más por llegar con reservación'))
+const cuerpoLista = LS.pestana === 'Por resolver' ? `${grupoH('Por resolver', fUrge.length ? porResolverTxt : 'Nada por resolver')}
+${filas(fUrge)}`
+  : LS.pestana === 'Por llegar' ? (fYa.length + fDespues.length ? gPorLlegar() : grupoH('Por llegar', 'Nadie más por llegar con reservación'))
   : LS.pestana === 'En mesa' ? gEnMesa() : LS.pestana === 'Atendidas' ? gHechas()
   : LS.pestana === 'Canceladas' ? `${grupoH('Canceladas', fCanceladas.length ? `${cuantos(fCanceladas.length, 'reservación', 'reservaciones')}, ${cuantos(personas(fCanceladas), 'persona', 'personas')}` : 'Ninguna')}
 ${filas(fCanceladas)}`
@@ -149,13 +153,12 @@ ${bandaDia('lista')}
 <main class="cuerpo" style="padding-bottom: 48px">
 <div class="dos" style="gap: 32px 36px">
   <section class="libro" aria-label="Reservaciones de hoy">
-    <div class="libro-c">
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap;">
       <h2 class="h2 bodoni bodoni-t libro-t hb-tit">Reservaciones de hoy</h2>
-      <nav class="tabs" aria-label="Estado">${PESTANAS.map(([t, h, n]) => `<a class="tab-a${t === LS.pestana ? ' tab-on' : ''}" href="#${h}"${t === LS.pestana && t !== 'Todas' ? ' aria-current="true"' : ''}>${t}<span class="tab-n">${n}</span></a>`).join('')}</nav>
+      <span style="font-size: 15px; color: #69635a; padding-bottom: 6px;">${cuantos(porTipo.reduce((s, x) => s + x.p, 0), 'persona', 'personas')} en ${cuantos(vivas.length, 'reservación', 'reservaciones')}</span>
     </div>
-      <div class="tipos" role="group" aria-label="Filtrar por a qué vienen">
-      ${porTipo.map((x) => `<button class="tipo" type="button"${LS.tipo === x.k ? ' aria-pressed="true"' : ''}${gancho('tipo', x.k)}><span class="sw" style="background: ${TIPO[x.k][1]}"></span><span class="tipo-n">${TIPO[x.k][0]}</span><span class="tipo-v tab">${tipoV(x)}</span></button>`).join('\n      ')}
-      </div>
+    ${mezcla(porTipo, TIPO, LS.tipo, gancho)}
+    <nav class="tabs" aria-label="Estado" style="border-bottom: 1px solid #dcd6c8;">${PESTANAS.map(([t, h, n], i) => `<a class="tab-a${t === LS.pestana ? ' tab-on' : ''}" href="#${h}"${t === LS.pestana && t !== 'Todas' ? ' aria-current="true"' : ''}>${t}${i === 0 ? (n ? `<span style="min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #a3301e; color: #fff; display: inline-grid; place-items: center; font-size: 13px; font-weight: 700; margin-left: 7px;">${n}</span>` : '<span class="tab-n">0</span>') : `<span class="tab-n">${n}</span>`}</a>`).join('')}</nav>
     <div class="caja"><div class="lista" role="list">
       <div class="l-cab hb-f" aria-hidden="true">${['Hora', 'Pers.', 'Huésped', 'Mesa', 'Viene a', 'Para tener en cuenta', 'Estado', ''].map((t, k) => `<div class="l-c k${k}">${t}</div>`).join('')}</div>
 ${cuerpoLista}
@@ -167,7 +170,7 @@ ${cuerpoLista}
   </section>
 
   <aside class="hb-panel" aria-label="${LS.resumen ? 'Resumen de servicio' : elegida ? `Reservación de ${esc(elegida.nombre)}` : 'Reservación'}">
-    <nav class="hb-pt" aria-label="Qué muestra el panel"><a class="tab-a${LS.resumen ? '' : ' tab-on'}" href="#reservacion"${LS.resumen ? '' : ' aria-current="true"'}>Reservación</a><a class="tab-a" href="#porresolver">Por resolver<span class="hb-n tab">${urgentes.length}</span></a></nav>
+    <nav class="hb-pt" aria-label="Qué muestra el panel"><a class="tab-a${LS.resumen ? '' : ' tab-on'}" href="#reservacion"${LS.resumen ? '' : ' aria-current="true"'}>Reservación</a>${LS.resumen ? '<a class="tab-a tab-on" href="#resumen" aria-current="true">Resumen de servicio</a>' : ''}</nav>
     ${LS.resumen ? resumenPc() : hoja}
   </aside>
 </div>

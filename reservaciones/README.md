@@ -209,6 +209,15 @@ minutes while it is open on the current week between 9:00 and 20:00 (any other t
   discounts; guests are customers on dine-in checks, trusted from 2026-11-04; a year earlier is 364 days back, without
   the "Eventos" category. Lines of business come from Parrot's item categories (`lineaDe` in `src/ventas.js`).
 
+## Programas (17 Dec 2026)
+
+A fifth section, `#/programas`: what is running this month (table `programas`, migration 0018) with its number against
+last year, the calendar's suggestions (`src/meses.js`, `src/programas.js`) with Activar, and per program a marketing brief
+and an AI-image prompt written by Claude (editable, Copy). A program is measured by a word of its Parrot item, the
+weekday's people in OpenTable, or the checks closed at its discount % (the VIP San Miguel card). Hosts read, never edit,
+and see no money. The page is drawn in `diseno/app/programas.js` (no canvas frame yet); its link is added to every
+Secciones bar by `conProgramas` in `app.js`.
+
 ## Routes
 
 `GET|POST /meta/webhook`: Meta's check and its messages; no Hub login, every POST must carry the app secret's signature.

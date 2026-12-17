@@ -13,6 +13,8 @@ import { marcar } from '../../src/resenas.js';
 import { envConv, conversacionesReales } from './conv-real.mjs';
 import { detalle as detalleConv, marcarEstado, asignar, notaValida, guardarBorrador } from '../../src/conversaciones.js';
 import { fijarValor } from '../../src/valor.js';
+import { programas as programasDe, guardarPrograma, sugerencias, desdeSugerencia } from '../../src/programas.js';
+import { propia, growth } from '../../test/d1.js';
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 
 const semanas = semanasReales();
@@ -95,8 +97,15 @@ const apiConv = async (u, { metodo, cuerpo }) => { if (!envC) envC = envConv(rel
   if (u.pathname === '/api/conversacion/borrador') { if (typeof cuerpo.texto === 'string') return (await guardarBorrador(envC, String(cuerpo.id), cuerpo.texto, reloj)) ? { ok: true } : { __status: 404 };
     const t = 'Hola: sí, además del menú degustación tenemos carta. Reserva aquí: https://www.opentable.com.mx/r/bodega-dos-buhos\n\nSaludos,\nEquipo Dos Búhos'; await guardarBorrador(envC, String(cuerpo.id), t, reloj); return { ok: true, borrador: t }; }
   return null; };
+// /api/programas and its changes: the Worker's own functions over a database of the test's own (the three seeded programs)
+let envP = null; const apiProg = async (u, { metodo, cuerpo } = {}) => { if (!envP) envP = { DB: propia().d1, GROWTH: growth().d1 }; const hoy = diaDe(reloj);
+  if (u.pathname === '/api/programas') return { ...(await programasDe(envP, hoy, { dinero: YO[rol].ventas })), yo: YO[rol] };
+  if (YO[rol].rol === 'Anfitrión') return { __status: 403 };
+  if (u.pathname === '/api/programa') { const d = cuerpo.sugerencia ? desdeSugerencia(sugerencias(hoy).find((x) => x.clave === cuerpo.sugerencia), hoy) : cuerpo; const r = await guardarPrograma(envP, d, 'Prueba', reloj); return r.ok ? r : { __status: 400, error: r.error }; }
+  return null; };
 const api = (u, pedido = {}) => { if (/^\/api\/resenas?(\/|$)/.test(u.pathname)) return falla === 'red' ? null : apiResenas(u, pedido);
   if (/^\/api\/conversacion(es)?(\/|$)/.test(u.pathname)) return falla === 'red' ? null : apiConv(u, pedido);
+  if (/^\/api\/programas?(\/|$)/.test(u.pathname)) return apiProg(u, pedido);
   if (!['/api/semana', '/api/mes', '/api/ventas'].includes(u.pathname)) return null;
   if (falla === 'sesion') return { __html: '<!doctype html><title>Entrar</title><p>Entrar con Google</p>' }; if (falla === 'red') return null;
   if (u.pathname === '/api/mes') return apiMes(u); if (u.pathname === '/api/ventas') return apiVentas(u);
@@ -736,6 +745,27 @@ for (const ancho of [1440, 390]) { const LISTA = { titulo: 'Eventos', equipo: 'e
     cuerpoVisto = null; await tocar(v.p, 'button', 'Guardar'); await espera1(async () => !!cuerpoVisto);
     ok(cuerpoVisto && cuerpoVisto.quien === 'Melanie Harris' && cuerpoVisto.id === fila, `P3 (${ancho}) cada cambio lleva el nombre elegido: ${JSON.stringify(cuerpoVisto || {}).slice(0, 80)}`); }
   ok(!v.errores.length, `P4 (${ancho}) sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); } }
+
+// ---------- PR: Programas, the fifth section (17 Dec 2026) ----------
+for (const [ancho, como] of [[1440, 'duena'], [390, 'duena'], [1440, 'anfitrion']]) {
+  const v = await abrir({ cuando: momento('2026-12-17', '11:00'), ancho, como, ruta: '#/programas' }); await v.espera('#/programas'); let s = await v.lee();
+  const nav = await v.p.evaluate(() => [...document.querySelectorAll('#app nav[aria-label="Secciones"] a')].map((a) => `${a.textContent.trim()}${a.getAttribute('aria-current') ? '*' : ''}`).join('|'));
+  ok(s.clase === 's-programas v-programas' && /Programas\*/.test(nav) && /Reseñas/.test(nav) && /Catas Contrapunto/.test(s.texto) && /Tarjeta VIP San Miguel/.test(s.texto) && /Para preparar/.test(s.texto) && s.ancho <= ancho,
+    `PR1 (${ancho} ${como}) la página: los tres programas, las sugerencias y Programas marcado en las secciones: ${nav} | ancho ${s.ancho}`);
+  const activar = await v.p.evaluate(() => document.querySelectorAll('#app [data-activar]').length), nuevo = await v.p.evaluate(() => !!document.querySelector('#app [data-nuevo]'));
+  if (como === 'anfitrion') { ok(!activar && !nuevo && !/en descuentos/.test(s.texto), `PR2 (${ancho}) un anfitrión ve los programas sin activar, crear ni dinero`);
+    await v.p.evaluate(() => document.querySelector('#app [data-programa]').click()); await v.p.waitForSelector('#ficha-p form', { timeout: 4000 }).catch(() => {});
+    ok(await v.p.evaluate(() => { const f = document.querySelector('#ficha-p form'); return !!f && !f.querySelector('button[type="submit"]') && f.querySelector('input[name="titulo"]').disabled; }), `PR3 (${ancho}) y su ficha es de solo lectura`); }
+  else { ok(activar > 0 && nuevo, `PR2 (${ancho}) la dueña puede activar (${activar}) y crear`);
+    const t0 = await v.p.evaluate(() => document.querySelector('#app [data-activar]').closest('div').querySelector('span:nth-child(2) span').textContent);
+    await v.p.evaluate(() => document.querySelector('#app [data-activar]').click()); await v.p.waitForSelector('#ficha-p form', { timeout: 6000 }).catch(() => {});
+    const t1 = await v.p.evaluate(() => (document.querySelector('#ficha-p input[name="titulo"]') || {}).value || '');
+    ok(t1 === t0 && /^#\/programas\/p\/\d+$/.test(await v.p.evaluate(() => location.hash)), `PR3 (${ancho}) Activar la vuelve un programa y abre su ficha: ${t1}`);
+    await v.p.evaluate(() => { const f = document.querySelector('#ficha-p form'); f.querySelector('input[name="producto"]').value = 'rosca'; f.requestSubmit(); }); await v.espera('#/programas'); s = await v.lee();
+    ok(s.texto.includes(t0) && /Ya programados|Corriendo/.test(s.texto) && !(await v.p.evaluate(() => !!document.getElementById('ficha-p'))), `PR4 (${ancho}) guardada, queda en la lista`);
+    await tocar(v.p, 'nav[aria-label="Secciones"] a', 'Mensajes'); await v.espera('#/mensajes'); s = await v.lee();
+    ok(s.clase.startsWith('s-mensajes') && (await v.p.evaluate(() => !!document.querySelector('#app nav[aria-label="Secciones"] a[href="#programas"]'))), `PR5 (${ancho}) de Programas a Mensajes, y Programas sigue en las secciones`); }
+  ok(!v.errores.length, `PR6 (${ancho} ${como}) sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
 
 await nav.close(); cerrar();
 console.log(`flujo de la app publicada: ${visto.length - fallas.length} de ${visto.length} pasos bien`);

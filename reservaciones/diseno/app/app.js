@@ -94,6 +94,7 @@ function poner(seccion, vista, html, clave = '') {
   const y = clave && clave === ultima ? scrollY : guardado.get(clave) || 0; guardado.delete(clave);
   document.body.className = `s-${seccion} v-${vista}`; app.innerHTML = html;
   if (!conVentas()) for (const a of app.querySelectorAll('nav[aria-label="Secciones"] a[href="#ventas"]')) a.remove();
+  conProgramas(seccion);
   ultima = clave; scrollTo(0, y); listo();
 }
 const fuera = (titulo, texto) => { document.body.className = 's-reservas v-espera'; ultima = '';
@@ -109,7 +110,7 @@ const lunesDe = (f) => masDias(f, -((new Date(`${f}T12:00:00Z`).getUTCDay() + 6)
 // ---- the Reservas day page ----
 const FECHA = /^\d{4}-\d\d-\d\d$/;
 // the day list's tabs and visit types, as the address writes them and as the page names them
-const PESTANA_DIA = { porllegar: 'Por llegar', enmesa: 'En mesa', atendidas: 'Atendidas', canceladas: 'Canceladas' }, TIPOS_DIA = { restaurante: 'Restaurante', visita: 'Visita guiada', cata: 'Degustación', picnic: 'Picnic' };
+const PESTANA_DIA = { porresolver: 'Por resolver', porllegar: 'Por llegar', enmesa: 'En mesa', atendidas: 'Atendidas', canceladas: 'Canceladas' }, TIPOS_DIA = { restaurante: 'Restaurante', visita: 'Visita guiada', cata: 'Degustación', picnic: 'Picnic' };
 const rutaDia = (c = {}) => { const e = { ...estado, ...c };
   return `#/reservas/${e.fecha}${e.vista === 'mesas' ? '/mesas' : ''}${e.pestana ? `/t/${e.pestana}` : ''}${e.vtipo ? `/v/${e.vtipo}` : ''}${e.sel ? `/r/${e.sel}` : ''}${e.hoja ? `/${e.hoja}` : ''}`; };
 async function dia(resto, calla) {
@@ -143,7 +144,8 @@ async function dia(resto, calla) {
 
 /** The day page's controls the drawing has and the data runs: the visit type pressed, the phone's Filtrar as a list. */
 function arreglarDia() {
-  for (const b of app.querySelectorAll('[role="group"][aria-label="Filtrar por a qué vienen"] button')) { const on = b.dataset.tipo === estado.vtipo;
+  // the key under the day's bar is drawn pressed by the kit (option B, 17 Dec 2026); only the old pills need painting
+  for (const b of app.querySelectorAll('[role="group"][aria-label="Filtrar por a qué vienen"] button.tipo')) { const on = b.dataset.tipo === estado.vtipo;
     b.setAttribute('aria-pressed', String(on)); if (on) { b.style.background = '#1c1a18'; b.style.color = '#f6f4ee'; b.style.borderColor = '#1c1a18'; } }
   // the phone: search and Lista/Mesas do nothing yet and come off; Filtrar picks the visit type from the device's own list
   const buscar = app.querySelector('button[aria-label="Buscar huésped"]'); if (buscar) buscar.remove();
@@ -397,7 +399,7 @@ function tocarResenas(e) {
   if (e.target.closest('select')) return;
   const href = a && a.localName === 'a' ? a.getAttribute('href') : '', nav = a && a.closest('nav'), deNav = nav ? nav.getAttribute('aria-label') : '';
   const texto = a ? a.textContent.replace(/\s+/g, ' ').trim() : '', sinN = texto.replace(/\s*\d+$/, ''), rotulo = (a && a.getAttribute('aria-label')) || '', S = estado.ficha;
-  if (deNav === 'Secciones') { const s = href.slice(1); if (['reservas', 'ventas', 'resenas', 'mensajes'].includes(s)) ir(`#/${s}`); else if (SECCION_NUEVA[s]) ir(SECCION_NUEVA[s]); return; }
+  if (deNav === 'Secciones') { const s = href.slice(1); if (['reservas', 'ventas', 'resenas', 'mensajes', 'programas'].includes(s)) ir(`#/${s}`); else if (SECCION_NUEVA[s]) ir(SECCION_NUEVA[s]); return; }
   // Qué dicen and Todas: tabs on the computer, the control at the top on the phone
   if (a && (deNav === 'Vistas' || a.closest('[role="group"][aria-label="Qué ver"]')) && ['Qué dicen', 'Todas'].includes(sinN)) { ir(rutaResenas({ dicen: sinN === 'Qué dicen', sel: '', pestana: '', filtro: '' })); return; }
   // the tabs of the list and "Ver las N respondidas"
@@ -644,7 +646,7 @@ function tocarMensajes(e) {
   if (e.target.closest('select, input, [contenteditable]')) return;
   const href = a && a.localName === 'a' ? a.getAttribute('href') : '', nav = a && a.closest('nav'), deNav = nav ? nav.getAttribute('aria-label') : '';
   const texto = a ? a.textContent.replace(/\s+/g, ' ').trim() : '', sinN = texto.replace(/\s*\d+$/, ''), rotulo = (a && a.getAttribute('aria-label')) || '', S = estado.ficha;
-  if (deNav === 'Secciones') { const s = href.slice(1); if (['reservas', 'ventas', 'resenas', 'mensajes'].includes(s)) ir(`#/${s}`); else if (SECCION_NUEVA[s]) ir(SECCION_NUEVA[s]); return; }
+  if (deNav === 'Secciones') { const s = href.slice(1); if (['reservas', 'ventas', 'resenas', 'mensajes', 'programas'].includes(s)) ir(`#/${s}`); else if (SECCION_NUEVA[s]) ir(SECCION_NUEVA[s]); return; }
   // Equipos and Tito are still the previous app's pages
   if (a && (deNav === 'Vistas' || a.closest('[role="group"][aria-label="Qué ver"]'))) { if (sinN === 'Equipos' || sinN === 'Tito') ir(rutaMensajes({ vista: sinN.toLowerCase(), sel: '' })); else ir(rutaMensajes({ vista: '', resolver: false, pestana: '', sel: '' })); return; }
   if (a && /^Agregar un cliente$/.test(texto)) { agregarCliente(); return; }
@@ -698,6 +700,84 @@ function tocarMensajes(e) {
   if (fila && fila.dataset.id && !(a && a.localName === 'button')) { if (tel.matches) guardado.set(ultima, scrollY); ir(rutaMensajes({ sel: fila.dataset.id })); }
 }
 
+// ---- Programas (Eric, 17 Dec 2026): what is running this month, the calendar's suggestions, a brief and an image prompt ----
+// The section is not in the kit's frames yet: its link joins every Secciones bar here, a copy of Reseñas' link.
+const MEGAFONO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M8 15l1.2 4.2"/></svg>';
+function conProgramas(seccion) {
+  for (const nav of app.querySelectorAll('nav[aria-label="Secciones"]')) {
+    const res = nav.querySelector('a[href="#resenas"]'); if (!res || nav.querySelector('a[href="#programas"]')) continue;
+    const actual = nav.querySelector('a[aria-current="page"]'), otra = [...nav.querySelectorAll('a')].find((x) => x !== actual) || res;
+    const p = res.cloneNode(true); p.setAttribute('href', '#programas'); p.className = otra.className; p.removeAttribute('aria-current');
+    const svg = p.querySelector('svg'); if (svg) svg.outerHTML = MEGAFONO;
+    const span = p.querySelector('span:not(:has(svg))'); if (span && svg) span.textContent = 'Programas'; else p.textContent = 'Programas';
+    res.after(p);
+    if (seccion === 'programas' && actual) { p.className = actual.className; p.setAttribute('aria-current', 'page'); actual.className = otra.className; actual.removeAttribute('aria-current'); }
+  }
+}
+const programasLeidos = { r: null, t: 0 };
+async function programasDe(viejaVale) {
+  if (programasLeidos.r && Date.now() - programasLeidos.t < 60_000) return programasLeidos.r;
+  try { const r = await pedir('api/programas'); Object.assign(programasLeidos, { r, t: Date.now() }); return r; }
+  catch (e) { if (viejaVale && programasLeidos.r && !e.sesion) return programasLeidos.r; throw e; }
+}
+async function programas(resto, calla) {
+  const pedido = location.hash, sel = resto[0] === 'p' ? resto[1] : resto[0] === 'nuevo' ? 'nuevo' : '';
+  if (!app.firstChild) fuera('Pulso', '<span>Cargando los programas…</span>');
+  let r, actual, partes;
+  try { [r, actual, ...partes] = await Promise.all([programasDe(calla && estado.tipo === 'programas'), semana(null, true), import('./dia.js'), import('./adaptar.js'), import('./programas.js')]); }
+  catch (e) { if (location.hash !== pedido) return; noCargo(e, 'los programas', ANTES); return; }
+  if (location.hash !== pedido) return;
+  const [{ construir }, { adaptar }, P] = partes, t = tel.matches, puede = !!yo && yo.rol !== 'Anfitrión';
+  // the chrome of the day page: its top bar on the computer, its bar and tabs on the phone
+  const v = construir(adaptar(actual, { fecha: actual.hoy, ahora: Date.now() })).vistas, caja = document.createElement('div');
+  caja.innerHTML = v[t ? 'Hibrido-tel-reservas' : 'Hibrido-reservas'];
+  const pg = caja.querySelector('.pg, div'), barra = caja.querySelector('header'), tabs = t ? [...caja.querySelectorAll('nav[aria-label="Secciones"]')].pop() : null;
+  const html = `<div style="min-height: 100vh; background: #f6f4ee;">${barra ? barra.outerHTML : ''}${P.pagina(r, { tel: t, dinero: conVentas(), puede })}${tabs ? `<div style="position: sticky; bottom: 0; z-index: 5;">${tabs.outerHTML}</div>` : ''}</div>`;
+  estado = { tipo: 'programas', r, sel, puede, t: Date.now() };
+  poner('programas', 'programas', html, 'programas');
+  if (barra) for (const b of app.querySelectorAll('header button')) if (/Nueva reservación/.test(b.textContent) || b.getAttribute('aria-label') === 'Nueva reservación') b.remove();
+  if (sel) abrirPrograma(sel === 'nuevo' ? {} : r.programas.find((x) => String(x.id) === String(sel)));
+}
+async function abrirPrograma(p) {
+  document.getElementById('ficha-p')?.remove();
+  if (!p) { history.replaceState(null, '', '#/programas'); return; }
+  const P = await import('./programas.js'), fondo = document.createElement('div'); fondo.id = 'ficha-p';
+  fondo.style.cssText = 'position: fixed; inset: 0; z-index: 60; background: rgba(28,26,24,.45); display: flex; align-items: flex-end; justify-content: center';
+  fondo.innerHTML = P.ficha(p, { puede: estado.puede });
+  const f = fondo.querySelector('form'), aviso = fondo.querySelector('[data-aviso]'), cerrar = () => { fondo.remove(); if (/^#\/programas\/(p|nuevo)/.test(location.hash)) history.replaceState(null, '', '#/programas'); };
+  fondo.addEventListener('click', async (e) => {
+    if (e.target === fondo || e.target.closest('[data-cerrar]')) { cerrar(); return; }
+    const cp = e.target.closest('[data-copiar]'); if (cp) { const v = f.elements[cp.dataset.copiar].value.trim(); if (!v) { aviso.textContent = 'Todavía no hay texto que copiar.'; return; } copiar(v, 'Copiado.'); return; }
+    const es = e.target.closest('[data-escribir]'); if (!es) return;
+    const antes = es.textContent; es.disabled = true; es.textContent = 'Claude está escribiendo…'; aviso.textContent = '';
+    try { const res = await fetch(new URL('api/programa/escribir', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ id: p.id, que: es.dataset.escribir }) });
+      const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || `No se pudo (${res.status})`);
+      const ta = f.elements[es.dataset.escribir === 'brief' ? 'brief' : 'prompt_imagen']; ta.value = j.texto; ta.rows = 9; programasLeidos.t = 0; es.textContent = 'Otra versión con Claude'; }
+    catch (err) { es.textContent = antes; aviso.textContent = String(err.message || err); }
+    es.disabled = false; });
+  f.addEventListener('submit', async (e) => { e.preventDefault(); if (!estado.puede) return; const d = Object.fromEntries(new FormData(f)), b = f.querySelector('button[type="submit"]');
+    b.disabled = true; b.textContent = 'Guardando…'; aviso.textContent = '';
+    try { const res = await fetch(new URL('api/programa', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ ...d, ...(p.id ? { id: p.id } : {}) }) });
+      const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || `No se pudo (${res.status})`);
+      programasLeidos.t = 0; fondo.remove(); avisoResena(p.id ? 'Guardado.' : 'Programa creado.'); ir('#/programas'); }
+    catch (err) { b.disabled = false; b.textContent = p.id ? 'Guardar' : 'Crear'; aviso.textContent = String(err.message || err); } });
+  document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { cerrar(); document.removeEventListener('keydown', esc); } });
+  document.body.append(fondo); const primero = f.querySelector('input[name="titulo"]'); if (!p.id && primero) primero.focus();
+}
+function tocarProgramas(e) {
+  const a = e.target.closest('a[href^="#"], button'); if (!a) return;
+  const href = a.getAttribute('href') || '', nav = a.closest('nav'), deNav = nav ? nav.getAttribute('aria-label') : '';
+  if (a.localName === 'a') e.preventDefault();
+  if (deNav === 'Secciones') { const s = href.slice(1); if (['reservas', 'ventas', 'resenas', 'mensajes', 'programas'].includes(s)) ir(`#/${s}`); return; }
+  if (a.dataset.programa) { history.replaceState(null, '', `#/programas/p/${a.dataset.programa}`); abrirPrograma(estado.r.programas.find((x) => String(x.id) === a.dataset.programa)); return; }
+  if (a.hasAttribute('data-nuevo')) { history.replaceState(null, '', '#/programas/nuevo'); abrirPrograma({}); return; }
+  if (a.dataset.activar) { const antes = a.textContent; a.disabled = true; a.textContent = 'Activando…';
+    fetch(new URL('api/programa', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ sugerencia: a.dataset.activar }) })
+      .then(async (res) => { const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || `No se pudo (${res.status})`); programasLeidos.t = 0; avisoResena('Activado. Revisa sus fechas y cómo se mide.'); ir(`#/programas/p/${j.id}`); })
+      .catch((err) => { a.disabled = false; a.textContent = antes; avisoResena(String(err.message || err)); }); return; }
+  if (a.getAttribute('aria-label') === 'Actualizar') { programasLeidos.t = 0; pintar(); }
+}
+
 /** A link in the previous app's form (#c/30/conv/<id>, #r/<date>, #v/<period>/<date>, #e) to the same page in this one;
  *  only what has no page here yet goes on to the previous app (Eric, 16 Dec 2026: no vestiges of the old app). */
 function deLigaVieja(h) { const p = h.slice(1).split('/'), F = /^\d{4}-\d{2}-\d{2}$/;
@@ -726,6 +806,7 @@ async function pintar(calla) {
   if (sec === 'ventas') return ventasSemana(partes.slice(1), calla === true);
   if (sec === 'resenas') return resenas(partes.slice(1), calla === true);
   if (sec === 'mensajes') return mensajes(partes.slice(1), calla === true);
+  if (sec === 'programas') return programas(partes.slice(1), calla === true);
   if (sec !== 'reservas') { if (SECCION_NUEVA[sec]) location.replace(SECCION_NUEVA[sec]); else location.replace('#/reservas'); return; }
   return partes[1] === 'semana' ? dosSemanas(partes.slice(2), calla === true) : partes[1] === 'meses' ? unMes(partes.slice(2), calla === true) : dia(partes.slice(1), calla === true);
 }
@@ -763,6 +844,7 @@ app.addEventListener('click', (e) => {
   if (e.target.closest('[data-entrar]')) { e.preventDefault(); location.reload(); return; }   // the Hub answers with its sign-in page
   if (estado.tipo === 'resenas') { tocarResenas(e); return; }
   if (estado.tipo === 'mensajes') { tocarMensajes(e); return; }
+  if (estado.tipo === 'programas') { tocarProgramas(e); return; }
   const a = e.target.closest('a[href^="#"], button'), fila = e.target.closest('[data-id]'), enDia = estado.tipo === 'dia', enMes = estado.tipo === 'mes', enVentas = estado.tipo === 'ventas';
   const semanaDelMes = enMes ? e.target.closest('[data-fecha]') : null;          // a week's row on the Meses page
   if ((!a && !fila && !semanaDelMes) || (!enDia && !enMes && !enVentas && estado.tipo !== 'semana')) return;
@@ -771,7 +853,7 @@ app.addEventListener('click', (e) => {
   const texto = a ? a.textContent.replace(/\s+/g, ' ').trim().replace(/\s*\d+$/, '') : '', rotulo = (a && a.getAttribute('aria-label')) || '';
   const hoy = enDia ? estado.r.hoy : estado.hoy, enPantalla = enDia ? estado.fecha : hoy;
   // the sections that are not connected yet open in the app before the redesign, with their real data
-  if (deNav === 'Secciones') { const s = href.slice(1); if (['reservas', 'ventas', 'resenas', 'mensajes'].includes(s)) ir(`#/${s}`); else if (SECCION_NUEVA[s]) ir(SECCION_NUEVA[s]); return; }
+  if (deNav === 'Secciones') { const s = href.slice(1); if (['reservas', 'ventas', 'resenas', 'mensajes', 'programas'].includes(s)) ir(`#/${s}`); else if (SECCION_NUEVA[s]) ir(SECCION_NUEVA[s]); return; }
   // Día, Semana, Meses: tabs on the computer, the segmented control at the top on the phone. Each opens on what is on
   // screen: the week or the month of the day shown, the first week of a month that is not this one.
   if (a && ['Día', 'Semana', 'Meses'].includes(texto) && (deNav === 'Vistas' || /(^|[\s-])seg-mb(\s|$)/.test(a.className))) {
@@ -785,6 +867,8 @@ app.addEventListener('click', (e) => {
   if (a && a.localName === 'button' && texto === 'Nueva reservación') { abrir(ligaGuestCenter(enPantalla)); return; }
   // Por resolver is not connected yet either: today's list of it is on the day page of the app before the redesign
   // Por resolver: the group of that name in the day's own list (it used to open the previous app)
+  // the computer's day list has Por resolver as its first tab
+  if (href === '#porresolver' && enDia && !tel.matches && a && a.closest('nav[aria-label="Estado"]')) { ir(rutaDia({ pestana: 'porresolver', sel: estado.sel, hoja: null })); return; }
   if (href === '#porresolver') { const g = [...app.querySelectorAll('h2, h3')].find((h) => /^Por resolver/.test(h.textContent.trim()));
     if (g) scrollTo({ top: Math.max(0, g.getBoundingClientRect().top + scrollY - 90), behavior: 'smooth' }); return; }
   if (enDia && a) {                                             // ---- the day's list: its tabs, visit types and summary ----

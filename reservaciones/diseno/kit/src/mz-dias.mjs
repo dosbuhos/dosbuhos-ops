@@ -12,7 +12,7 @@ import { C, IC, TIPO, esc, pulso } from './kit.mjs';
 import { barra } from './comun.mjs';
 import { reservas as R1, vivas as V1, walkins, bins, hoy, porTipo } from './datos.mjs';
 import { MODO, DiaLargo, diaNombre, SEM_C, fecha, cuantos, enCuantos, climaIc } from './dia.mjs';
-import { lista, canceladas, nCanceladas, sinReservaVan, siguenEn, resumenTxt, unDiaNormal, hayNormal, esperadasPc, esperadasTel, tipoV } from './dice.mjs';
+import { lista, canceladas, nCanceladas, sinReservaVan, siguenEn, resumenTxt, unDiaNormal, hayNormal, esperadasPc, esperadasTel, tipoV, mezcla } from './dice.mjs';
 import { css as cssHD, bandaDia, navR, enLinea, filas, hoja } from './hibrido-d.mjs';
 import { B, FR, corta } from './hib.mjs';
 import { css as cssRM, html as htmlRM } from './reservas-m.mjs';
@@ -128,9 +128,7 @@ const seccion = (titulo, tabs, cuerpo, pies) => `<section class="libro" aria-lab
     </div>` : ''}
   </section>`;
 const listaPc = `
-      <div class="tipos" role="group" aria-label="Filtrar por a qué vienen">
-      ${tipos.map((x) => `<button class="tipo" type="button"><span class="sw" style="background: ${TIPO[x.k][1]}"></span><span class="tipo-n">${TIPO[x.k][0]}</span><span class="tipo-v tab">${tipoV(x)}</span></button>`).join('\n      ')}
-      </div>
+    ${mezcla(tipos, TIPO, '', () => '')}
     <div class="caja"><div class="lista" role="list">
       <div class="l-cab hb-f" aria-hidden="true">${['Hora', 'Pers.', 'Huésped', 'Mesa', 'Viene a', 'Para tener en cuenta', 'Estado', ''].map((t, k) => `<div class="l-c k${k}">${t}</div>`).join('')}</div>
 ${filas(todas1)}
@@ -142,9 +140,7 @@ const seccionHoy = seccion('Reservaciones de hoy', [['Todas', 0], ['Por llegar',
   [sinReservaVan ? pieF(IC.grupo(17), `${sinReservaVan}${siguenEn}`) : '', canceladas() ? pieF(IC.prohibido(17), canceladas()) : ''].filter(Boolean));
 // the card of the booking to look at first; with nobody booked, the panel says there is nothing to resolve (today's words)
 const panel = `<aside class="hb-panel" aria-label="${elegida ? `Reservación de ${esc(elegida.nombre)}` : 'Por resolver'}">
-    <nav class="hb-pt" aria-label="Qué muestra el panel">${elegida
-    ? `<a class="tab-a tab-on" href="#reservacion" aria-current="true">Reservación</a><a class="tab-a" href="#porresolver">Por resolver${urgentes.length ? `<span class="hb-n tab">${urgentes.length}</span>` : ''}</a>`
-    : '<a class="tab-a" href="#reservacion">Reservación</a><a class="tab-a tab-on" href="#porresolver" aria-current="true">Por resolver</a>'}</nav>
+    <nav class="hb-pt" aria-label="Qué muestra el panel">${elegida ? '<a class="tab-a tab-on" href="#reservacion" aria-current="true">Reservación</a>' : '<a class="tab-a tab-on" href="#porresolver" aria-current="true">Por resolver</a>'}</nav>
     ${elegida ? hoja : `<div class="dz-nada"><span class="dz-nada-i">${IC.palomita(18)}</span><span>Nada por resolver hoy ni el resto de la semana.</span></div>`}
   </aside>`;
 const paginaPc = (banda, sec) => `<div class="pg">

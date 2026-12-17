@@ -54,3 +54,10 @@ export const unDiaNormal = `Un ${diaNombre} normal`;
 // the chart only names a usual day when it has one to draw (the answer may not carry it yet)
 export const hayNormal = bins.some((b) => b.tipico > 0);
 export const normalSon = hoyS.normal ? `${unDiaNormal} son ${hoyS.normal}.` : '';
+
+/** The day's mix (Eric, 17 Dec 2026, option B): one thin bar of people by what they come for, and its key, which filters
+ *  the list (the four big pills were too much). Inline styles: the unified sheet has no rules for it. `gancho` marks each key. */
+export const mezcla = (tipos, TIPO, elegido, gancho) => { const tot = tipos.reduce((s, x) => s + x.p, 0);
+  const barra = tot ? `<div role="img" aria-label="${tipos.filter((x) => x.p).map((x) => `${TIPO[x.k][0]}: ${x.p}`).join(', ')}" style="display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; background: #e6e0d3;">${tipos.filter((x) => x.p).map((x) => `<span style="flex: ${x.p} 0 0; background: ${TIPO[x.k][1]};${elegido && elegido !== x.k ? ' opacity: .3;' : ''}"></span>`).join('')}</div>` : '';
+  return `<div style="display: flex; flex-direction: column; gap: 6px;">${barra}<div role="group" aria-label="Filtrar por a qué vienen" style="display: flex; flex-wrap: wrap; gap: 0 20px;">${tipos.map((x) => { const on = elegido === x.k, apagado = elegido && !on;
+    return `<button type="button"${on ? ' aria-pressed="true"' : ' aria-pressed="false"'}${gancho('tipo', x.k)} style="display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; color: #4a4540; cursor: pointer;${apagado ? ' opacity: .45;' : ''}"><span style="width: 10px; height: 10px; border-radius: 3px; background: ${TIPO[x.k][1]};"></span><b style="color: #1c1a18; font-weight: ${on ? 750 : 650};${on ? ' text-decoration: underline; text-underline-offset: 4px;' : ''}">${TIPO[x.k][0]}</b><span style="font-variant-numeric: tabular-nums;">${tipoV(x)}</span></button>`; }).join('')}</div></div>`; };

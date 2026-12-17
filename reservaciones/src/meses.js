@@ -39,17 +39,20 @@ export const FECHAS = [
   { f: '2027-04-30', t: 'Día del Niño', idea: 'Picnic familiar con actividades en la huerta para niños.', medir: 'Reservaciones de picnic con niños.' },
   { f: '2027-05-10', t: 'Día de las Madres', idea: 'Comida con menú fijo y copa de bienvenida; reservar con prepago.', medir: 'Personas con prepago para el 10 de mayo; meta: lleno 10 días antes.' },
   { f: '2027-06-20', t: 'Día del Padre', idea: 'Asado y cata de tintos para papás, grupos familiares.', medir: 'Personas reservadas para el 20 de junio.' },
+  { f: '2027-06-03', t: 'Día del Sommelier', idea: 'Cata guiada por nuestro sommelier: cinco vinos de la casa y cómo se sirven, con cupo limitado; contarlo en redes con el equipo de sala.', medir: 'Lugares vendidos de la cata y vino vendido ese día.' },
   { f: '2027-07-04', t: '4 de julio para la comunidad americana', idea: 'Comida en el jardín del vino para residentes y turistas de Estados Unidos.', medir: 'Personas ese día; cuántas con correo nuevo en Klaviyo.' },
   { f: '2027-09-15', t: 'Fiestas patrias', idea: 'Menú mexicano y vinos nacionales del 13 al 16 de septiembre.', medir: 'Personas esos días contra el año pasado.' },
+  { f: '2027-10-07', t: 'Día del Vino Mexicano', idea: 'Copa o cata de vinos mexicanos de la casa toda la semana; mensaje a residentes y hoteles sobre el viñedo orgánico de San Miguel.', medir: 'Copas y botellas vendidas esa semana contra la anterior.' },
   { f: '2027-10-31', t: 'Día de Muertos', idea: 'Altar en la capilla, visita nocturna y cata de tintos, 31 de octubre al 2 de noviembre.', medir: 'Lugares vendidos de la experiencia «Muertos».' },
+  { f: '2027-11-11', t: 'Día del Tempranillo', idea: 'Vertical o maridaje con nuestro Tempranillo el jueves y el fin de semana.', medir: 'Botellas y copas de Tempranillo vendidas esos días contra el año pasado.' },
   { f: '2027-11-25', t: 'Thanksgiving', idea: 'Cena de Thanksgiving para residentes de Estados Unidos y Canadá, con reservación y prepago.', medir: 'Personas con prepago; meta: lleno dos semanas antes.' },
   { f: '2026-12-24', t: 'Nochebuena y Navidad', idea: 'Cajas de regalo y comida del 25 para quien no cocina.', medir: 'Cajas vendidas y personas el 25.' },
   { f: '2026-12-31', t: 'Fin de año', idea: 'Brindis de fin de año temprano (antes de la cena), con espumoso.', medir: 'Personas el 31.' },
 ];
 // Every month from February to November: music in the wine garden (Eric, 6 Dec 2026).
-const CONCIERTO = { t: 'Concierto en el jardín del vino', idea: 'Un sábado al mes, música en vivo al atardecer con boleto que incluye copa; vender también por mesa.', medir: 'Boletos vendidos por concierto y cuánto se vendió de vino esa tarde.' };
+export const CONCIERTO = { t: 'Concierto en el jardín del vino', idea: 'Un sábado al mes, música en vivo al atardecer con boleto que incluye copa; vender también por mesa.', medir: 'Boletos vendidos por concierto y cuánto se vendió de vino esa tarde.' };
 
-const mesMas = (mes, n) => { const [y, m] = mes.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+export const mesMas = (mes, n) => { const [y, m] = mes.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
 
 export async function proximosMeses(env, hoy) {
   const este = hoy.slice(0, 7), meses = [0, 1, 2, 3, 4, 5].map((n) => mesMas(este, n));
