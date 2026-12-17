@@ -42,4 +42,13 @@ test('a reply goes out in the guest\'s thread, moves it to Contactado, and needs
   await d1.prepare("UPDATE conversaciones SET estado='propuesta' WHERE id='gm:t1'").run();
   await enviarCorreo(env, 'gm:t1', 'Te mando la propuesta otra vez.', 'Eric Maycotte', AHORA + 1, fetcher);
   assert.equal((await detalle(env, 'gm:t1')).estado, 'propuesta');
+  // the reply is in the thread right away, and a guest who wrote again is answered: no "Escribió de nuevo"
+  const { reporte } = await import('../src/conversaciones.js');
+  await d1.prepare("UPDATE conversaciones SET estado='contactado', estado_en=?, actualizada=?, calificada=1 WHERE id='gm:t1'").bind(AHORA - 86_400_000, AHORA - 3600_000).run();
+  assert.equal((await reporte(env, 7, AHORA)).seguimiento.find((x) => x.id === 'gm:t1').escribio, 1);
+  await enviarCorreo(env, 'gm:t1', 'Confirmada tu mesa a las 14:00.', 'Eric Maycotte', AHORA + 2, fetcher);
+  const d2 = await detalle(env, 'gm:t1');
+  assert.deepEqual(d2.mensajes.at(-1), { r: 'b', t: 'Confirmada tu mesa a las 14:00.' });
+  assert.deepEqual([d2.estado, d2.atiende], ['contactado', 'Eric Maycotte']);
+  assert.equal((await reporte(env, 7, AHORA + 2)).seguimiento.find((x) => x.id === 'gm:t1').escribio, 0);
 });

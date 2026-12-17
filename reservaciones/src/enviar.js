@@ -44,9 +44,21 @@ export async function enviarCorreo(env, id, texto, quien, ahora, fetcher = fetch
   const raw = mensaje({ de: BUZON_BODEGA, nombreDe: 'Bodega Dos Búhos', para, asunto, texto: t, enRespuestaA, referencias });
   const r = await fetcher(`${GMAIL}/messages/send`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ raw, ...(threadId ? { threadId } : {}) }) });
   if (!r.ok) { const j = await r.json().catch(() => ({})); return { error: r.status === 403 ? 'Google no dio permiso de enviar: conecta otra vez bodega@ y marca enviar.' : `Gmail ${r.status}: ${(j.error?.message || '').slice(0, 100)}` }; }
-  // a first reply moves it to Contactado; one further along keeps its stage, and the reply goes in its history
-  if (['', 'pendiente'].includes(c.estado || '')) await marcarEstado(env, id, { estado: 'contactado', nota: 'Le contestamos por correo desde Pulso.', quien }, ahora);
-  else await db.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)').bind(id, c.estado, 'Le contestamos por correo desde Pulso.', String(quien).slice(0, 80), ahora).run().catch(() => {});
-  await db.prepare("UPDATE conversaciones SET borrador='', borrador_en=? WHERE id=?").bind(ahora, id).run();
+  await anotarEnvio(env, id, t, quien, 'Le contestamos por correo desde Pulso.', ahora);
   return { ok: true, para };
+}
+
+/** What Pulso sent, on the card right away (Eric, 17 Dec 2026: not after the next read): the reply joins the thread,
+ *  a first reply moves it to Contactado, a later one keeps its stage, and either way the touch is now, so the card
+ *  stops saying the guest wrote again. The history keeps who sent it. */
+export async function anotarEnvio(env, id, texto, quien, nota, ahora) {
+  const db = env.DB, c = await db.prepare('SELECT estado, transcripcion FROM conversaciones WHERE id=?').bind(id).first();
+  if (!c) return;
+  let msgs = []; try { msgs = JSON.parse(c.transcripcion || '[]'); } catch { msgs = []; }
+  msgs.push({ r: 'b', t: String(texto).slice(0, 2000) });
+  const nuevo = ['', 'pendiente'].includes(c.estado || '');
+  if (nuevo) await marcarEstado(env, id, { estado: 'contactado', nota, quien }, ahora);
+  else await db.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)').bind(id, c.estado, nota, String(quien).slice(0, 80), ahora).run().catch(() => {});
+  await db.prepare("UPDATE conversaciones SET transcripcion=?, actualizada=?, estado_en=?, atiende=?, borrador='', borrador_en=? WHERE id=?")
+    .bind(JSON.stringify(msgs), ahora, ahora, String(quien).slice(0, 80), ahora, id).run();
 }

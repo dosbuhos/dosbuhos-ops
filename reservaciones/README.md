@@ -214,6 +214,8 @@ minutes while it is open on the current week between 9:00 and 20:00 (any other t
 `GET|POST /meta/webhook`: Meta's check and its messages; no Hub login, every POST must carry the app secret's signature.
 `POST /api/conversacion/enviar-meta {id, texto}` (also under `/s/<token>/api/`): replies by Instagram or Messenger when the
 conversation is tied to its person and the guest wrote in the last 24 hours; moves it to Contactado. Hosts can't send.
+Anything sent from Pulso (email or Meta) joins the conversation's thread at once, counts as the latest touch (so the card
+stops saying "Escribió de nuevo") and goes in the history with who sent it (`anotarEnvio` in `src/enviar.js`).
 
 | Route | What |
 |---|---|

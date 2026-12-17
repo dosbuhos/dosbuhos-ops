@@ -7,7 +7,7 @@
 //   vincular(env, ahora)                     ties Instagram/Messenger conversations of the last week to their person
 //   estadoMeta(env, conv, ahora)             { puede, abierta, hasta } for a conversation's card
 //   enviarMeta(env, id, texto, quien, ahora) sends the reply where the person wrote; moves it to Contactado
-import { marcarEstado } from './conversaciones.js';
+import { anotarEnvio } from './enviar.js';
 
 const GRAPH = 'https://graph.facebook.com/v21.0';
 export const VENTANA_MS = 24 * 3_600_000;               // Meta lets a business answer for 24 h after the person's last message
@@ -100,10 +100,7 @@ export async function enviarMeta(env, id, texto, quien, ahora, fetcher = fetch) 
   const j = await r.json().catch(() => ({}));
   if (!r.ok) return { error: `${red} no lo aceptó: ${String(j.error?.message || r.status).slice(0, 120)}` };
   if (j.message_id) await db.prepare('INSERT OR IGNORE INTO meta_mensajes (mid, plataforma, persona, cuenta, saliente, texto, en) VALUES (?, ?, ?, ?, 1, ?, ?)').bind(String(j.message_id), PLATAFORMA[red], c.meta_persona, '', t.slice(0, 2000), ahora).run();
-  const nota = `Le contestamos por ${red} desde Pulso.`;
-  if (['', 'pendiente'].includes(c.estado || '')) await marcarEstado(env, id, { estado: 'contactado', nota, quien }, ahora);
-  else await db.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)').bind(id, c.estado, nota, String(quien).slice(0, 80), ahora).run().catch(() => {});
-  await db.prepare("UPDATE conversaciones SET borrador='', borrador_en=? WHERE id=?").bind(ahora, id).run();
+  await anotarEnvio(env, id, t, quien, `Le contestamos por ${red} desde Pulso.`, ahora);
   return { ok: true, para: red };
 }
 
