@@ -63,8 +63,8 @@ export async function revisarCorreo(env, ahora, { fetcher = fetch } = {}) {
   let sa; try { sa = JSON.parse(raw); } catch { return { ok: false, error: 'GMAIL_SA_KEY no es el JSON de la cuenta de servicio.' }; }
   const db = env.DB, general = await db.prepare("SELECT last_ok_at FROM conv_sync WHERE canal='correo'").first();
   // Open conversations whose contact is an email.
-  const abiertas = (await db.prepare(`SELECT id, contacto, creada FROM conversaciones WHERE contacto LIKE '%@%' AND estado IN ('', 'pendiente')
-    AND (seguimiento = 1 OR estado = 'pendiente')`).all()).results;                // however old: a late reply still counts
+  const abiertas = (await db.prepare(`SELECT id, contacto, creada, estado, estado_en FROM conversaciones WHERE contacto LIKE '%@%'
+    AND ((estado IN ('', 'pendiente') AND (seguimiento = 1 OR estado = 'pendiente')) OR estado IN ('contactado', 'propuesta'))`).all()).results;                // however old: a late reply still counts
   // a contact can hold more than one address ("ana@x.com, eventos@x.com")
   const porCorreo = new Map(); for (const x of abiertas) for (const a of direcciones(x.contacto)) porCorreo.set(a, x);
   let marcadas = 0; const estado = {}, errores = [];
@@ -79,6 +79,15 @@ export async function revisarCorreo(env, ahora, { fetcher = fetch } = {}) {
         const c = porCorreo.get(a);
         if (!c || m.fecha < c.creada) continue;                                 // a reply sent before the chat does not count
         const quien = `Correo de ${buzon.split('@')[0]}@`;
+        // Already in conversation (Contactado, Propuesta): a new email is movement. It keeps the stage and resets
+        // "sin movimiento" (Eric, 17 Dec 2026: Melanie wrote three times and the lead still read 9 days without movement).
+        if (c.estado === 'contactado' || c.estado === 'propuesta') {
+          if (m.fecha <= (c.estado_en || 0)) continue;
+          const u = await db.prepare('UPDATE conversaciones SET estado_en=? WHERE id=? AND (estado_en IS NULL OR estado_en < ?)').bind(m.fecha, c.id, m.fecha).run();
+          if (u.meta.changes) { c.estado_en = m.fecha;
+            await db.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)').bind(c.id, '', `Le volvieron a escribir por correo desde ${buzon}.`, quien, m.fecha).run().catch(() => {}); }
+          continue;
+        }
         const r = await db.prepare(`UPDATE conversaciones SET estado='contactado', atiende=?, estado_en=? WHERE id=? AND estado IN ('', 'pendiente')`)
           .bind(quien, m.fecha, c.id).run();
         if (r.meta.changes) {
