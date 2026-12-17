@@ -288,6 +288,7 @@
   .ln.chk b{color:var(--wine)}
   .minflag{border:1px solid #d9a08a;border-left:4px solid #a3471f;background:#fbf0ea;padding:12px 14px;margin:0 0 12px;font-size:14px;line-height:1.45;color:#5a2a17}
   body.renta .blk.fb{display:none}
+  .lbl.warnl{color:#a3471f}
   .minok{font-size:13.5px;color:var(--muted);border-left:3px solid var(--line);padding:6px 12px;margin:0 0 12px}
   .minflag b{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#a3471f;margin-bottom:4px}
   .dwarn{color:#f3b9a0}
@@ -953,7 +954,10 @@ function syncUI() {
   $("int_tog").checked = document.body.classList.contains("int");
   const ex = [n("fb_nalc") ? `${Math.floor(n("fb_nalc"))} sin alcohol` : "", n("fb_tour") ? `recorrido ${Math.floor(n("fb_tour"))}` : "", n("fb_tournv") ? `recorrido sin alcohol ${Math.floor(n("fb_tournv"))}` : "", n("fb_bott") ? `${Math.floor(n("fb_bott"))} botellas` : ""].filter(Boolean);
   $("more_sum").textContent = n("fb_bott") ? `${Math.floor(n("fb_bott"))} botellas` : "para llevar";
-  { const pax = Math.floor(n("fb_pax")) || 0, nv = Math.floor(n("fb_nalc")) || 0; $("nalc_lbl").textContent = pax ? `${pax} invitados · ${Math.max(0, pax - nv)} con alcohol${nv ? ` · ${nv} sin alcohol` : ""}` : "Captura los invitados en El evento"; }
+  { const pax = Math.floor(n("fb_pax")) || 0, nv = Math.floor(n("fb_nalc")) || 0; $("nalc_lbl").textContent = pax ? `${pax} invitados · ${Math.max(0, pax - nv)} con alcohol${nv ? ` · ${nv} sin alcohol` : ""}` : "Captura los invitados en El evento";
+    // Warn when nobody is left to drink: the tier (estándar / Gran Reserva) then changes nothing.
+    $("nalc_lbl").classList.toggle("warnl", !!(pax && nv >= pax && barTier()));
+    if (pax && nv >= pax && barTier()) $("nalc_lbl").textContent += " — nadie con alcohol: la barra estándar o Gran Reserva no se cobra"; }
   // hero
   const g = id => String($(id).value || "").trim(), tipo = PRESETS.find(x => x.k === g("cz_tipo"));
   const est = { borrador: "Borrador", enviada: "Enviada", confirmada: "Confirmada", cancelada: "Cancelada" }[g("cz_estado")] || "Borrador";
