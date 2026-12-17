@@ -2,7 +2,7 @@
 // A client's money here is what Zoho invoiced (with taxes), this year against last year to the same date, as on today's
 // "Cómo va cada una"; its rhythm and its orders come from its sales orders. Pure; what a person typed is escaped here.
 import { esc, dias, plural, MES, buzon, quien } from './vivo.js';
-import { GENTE, CASA, peso, sumar, pc } from './num.js';
+import { GENTE, CASA, peso, sumar, pc, noEsCliente } from './num.js';
 import { norm, claveDe, copeoDe } from './cuentas.js';
 
 const dm = (d) => `${+d.slice(8, 10)} ${MES[+d.slice(5, 7) - 1].slice(0, 3)}`, enc = encodeURIComponent, may = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -16,7 +16,7 @@ const FILTROS = [['Todas', 'n', () => true], ['Ya les tocaba', 'a', (c) => c.rit
 // Everything both screens say, worked out once. persona: one person, or '' for everybody the signed-in person may see.
 function cuenta(D, persona) {
   const yo = D.yo, hoy = D.hoy, Y = +hoy.slice(0, 4), mes = hoy.slice(0, 7), P = yo.admin ? (persona ? [persona] : [...GENTE, CASA]) : [yo.persona];
-  const L = (D.clientes || []).filter((c) => P.includes(c.vendedor)).sort((a, b) => b.actual - a.actual), R = (D.pedidos || []).filter((r) => P.includes(r.vendedor));
+  const L = (D.clientes || []).filter((c) => P.includes(c.vendedor) && !noEsCliente(c.cliente)).sort((a, b) => b.actual - a.actual), R = (D.pedidos || []).filter((r) => P.includes(r.vendedor));
   const O = (D.ordenes || []).filter((o) => P.includes(o.vendedor)), deMes = (m) => O.filter((o) => o.fecha.slice(0, 7) === m), prom = (X) => (X.length ? Math.round(sumar(X, (o) => o.total) / X.length) : null);
   const antes = new Date(Date.UTC(Y, +hoy.slice(5, 7) - 2, 1)).toISOString().slice(0, 7);
   const porCliente = new Map(); for (const o of O) { const g = porCliente.get(o.cliente) || { doce: 0, ultimo: '' }; if (dias(o.fecha, hoy) <= 365) g.doce += o.total; if (o.fecha > g.ultimo) g.ultimo = o.fecha; porCliente.set(o.cliente, g); }

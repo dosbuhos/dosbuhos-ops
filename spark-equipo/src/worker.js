@@ -129,89 +129,7 @@ export default {
 
     // Which deployment is answering: an open tab compares it with the one it loaded and offers to reload.
     if (p === '/api/version' && request.method === 'GET') return json({ v: version(env) });
-    if (p === '/api/data' && request.method === 'GET') {
-      const m = paraVer(await modelo(env), yo);
-      const sug = new Map((await env.DB.prepare('SELECT persona, clave, texto FROM sugerencias').all()).results.map((r) => [r.persona + '|' + r.clave, r.texto]));
-      for (const r of m.seguimiento) r.sugerencia = sug.get(r.persona + '|' + norm(r.cuenta)) || '';
-      const todo = (sql) => env.DB.prepare(sql).all().then((r) => r.results);
-      const [cuentas, encuestas, materiales, cobros] = await Promise.all([todo('SELECT * FROM cuentas'), todo('SELECT * FROM encuestas ORDER BY creada DESC'), todo('SELECT * FROM materiales ORDER BY categoria, id'), todo('SELECT * FROM cobros ORDER BY id DESC')]);
-      // The client book: Zoho clients with what the notes say, then what people corrected, then the US accounts from the importer's report.
-      const edit = new Map(cuentas.map((c) => [c.clave, c])), CAMPOS = ['contacto', 'puesto', 'email', 'telefono', 'ciudad', 'estado', 'tipo', 'notas'];
-      for (const d of m.directorio) { const e = edit.get(d.clave); if (e) for (const k of CAMPOS) if (e[k]) d[k] = e[k]; }
-      // Shipments on hold for collections: shown wherever the account is listed as needing a contact.
-      const pausa = (n) => { const e = edit.get(norm(n)); return e && e.pausa ? e.pausa_desde || 'si' : ''; };
-      for (const r of m.seguimiento) r.pausa = pausa(r.cuenta);
-      for (const c of m.cobertura) c.pausa = pausa(c.cliente);
-      for (const d of m.directorio) d.pausa = pausa(d.nombre);
-      // Accounts created in Spark that are not Zoho clients yet.
-      const yaEsta = new Set(m.directorio.map((d) => d.clave)), zn = new Map(zonasCfg.zonas.map((z) => [z.zona, z.nombre]));
-      for (const c of cuentas.filter((x) => x.origen === 'app' && !yaEsta.has(x.clave))) m.directorio.push({ clave: c.clave, nombre: c.nombre, pais: 'México', zona: c.zona, zona_nombre: zn.get(c.zona) || 'Sin zona', vendedor: c.vendedor || '',
-        tipo: c.tipo, contacto: c.contacto, puesto: c.puesto, email: c.email, telefono: c.telefono, ciudad: c.ciudad, estado: c.estado, notas: c.notas, vendido: 0, prospecto: true, ultimo_contacto: '' });
-      for (const u of usa.cuentas) { const clave = norm(u.nombre), e = edit.get(clave) || {}; m.directorio.push({ clave, nombre: u.nombre, pais: 'Estados Unidos', zona: 'usa', zona_nombre: 'Estados Unidos · ' + u.estado, vendedor: 'Eric (La Competencia)', tipo: e.tipo || u.tipo,
-        contacto: e.contacto || '', puesto: e.puesto || '', email: e.email || '', telefono: e.telefono || '', ciudad: e.ciudad || u.ciudad, estado: e.estado || u.estado, notas: e.notas || `${u.cajas} cajas en 2026 · ${u.vinos.join(', ')} · rep. ${u.rep}`, direccion: u.direccion, cajas: u.cajas, ultimo_mes: u.ultimo_mes }); }
-      // Strategy and promotions: admins see everything, the team only what was marked visible.
-      const ve = yo.admin ? '' : ' WHERE visible = 1';
-      m.estrategia = await todo('SELECT * FROM estrategia' + ve + ' ORDER BY tipo DESC, id DESC'); m.promociones = await todo('SELECT * FROM promociones' + ve + ' ORDER BY inicio DESC, id DESC');
-      // What whoever carries a place says it could be worth a year (the new app's Prospectos and Lo que viene): by the place's key, for everybody.
-      m.valores = Object.fromEntries((await todo('SELECT * FROM valores').catch(() => [])).map((x) => [x.clave, { valor: x.valor, nota: x.nota, por: x.por, fecha: x.fecha }]));
-      m.cuentas = cuentas; m.encuestas = encuestas; m.encuesta_base = env.SURVEY_ORIGIN || 'https://spark-equipo.dos-buhos.workers.dev';
-      m.materiales = materiales; m.usa_envios = usa.envios; m.prosp_carlos = prospCarlos; m.presupuesto = presupuesto;
-      // Receivables: Carlos's file (a dated snapshot, since the Zoho token can't read invoices) plus the follow-up notes made here.
-      const deZoho = m.por_cobrar; delete m.por_cobrar;
-      const nota = new Map(cobranzaArchivo.facturas.filter((f) => f.comentario).map((f) => [norm(f.cliente), f.comentario]));
-      if (deZoho) m.cobranza = { fuente: 'zoho', corte: m.hoy, facturas: deZoho.map((f) => ({ ...f, comentario: nota.get(norm(f.cliente)) || '', dias: diff(f.vence, m.hoy) })), gestiones: cobros };
-      else m.cobranza = { fuente: 'archivo', corte: cobranzaArchivo.corte, facturas: cobranzaArchivo.facturas.map((f) => ({ ...f, dias: /^\d{4}-\d\d-\d\d$/.test(f.vence) ? diff(f.vence, m.hoy) : null })), gestiones: cobros };
-      // Which invoices are a bookkeeping gap and not debt to chase: sales to "Público en general" and the export account (a
-      // pattern over the client name, kept in the database because it names accounts), and balances on orders older than a
-      // cut-off date (kept there too). Each receivable is marked here, once; the screens count the marked ones apart.
-      const cc = Object.fromEntries((await env.DB.prepare("SELECT k, v FROM meta WHERE k IN ('cobranza_conciliar', 'cobranza_conciliar_antes')").all()).results.map((r) => [r.k, r.v]));
-      const esConc = conciliador(cc.cobranza_conciliar, cc.cobranza_conciliar_antes);
-      for (const f of m.cobranza.facturas) f.conciliar = esConc(f);
-      if (cc.cobranza_conciliar) m.cobranza.conciliar = cc.cobranza_conciliar;   // older tabs still read the pattern
-      if (cc.cobranza_conciliar_antes) m.cobranza.conciliar_antes = cc.cobranza_conciliar_antes;
-      // The 90-day plan and event requests. Plan drafts are the owner's until he publishes them.
-      m.tareas = await todo('SELECT * FROM tareas ORDER BY vence, id');
-      // Initiatives (Plan de 90 días): a rep sees those shown to the team.
-      m.iniciativas = (await todo('SELECT * FROM iniciativas ORDER BY id')).filter((x) => yo.admin || x.visible);
-      // Notes on tasks and on accounts (migration 0029); a rep's model keeps those of his own tasks and accounts (calc.js soloSuyo).
-      m.notas_tarea = await todo('SELECT * FROM notas_tarea ORDER BY cuando, id');
-      // what each account bought in the last 12 months, by wine (lines of its Zoho orders, migration 0030)
-      m.vinos_cuenta = await todo(`SELECT o.cliente, l.vino, SUM(l.cantidad) botellas, COUNT(DISTINCT o.id) pedidos, MAX(o.fecha) ultima FROM lineas l JOIN orders o ON o.id = l.orden
-        WHERE o.fecha >= date('now', '-365 day') GROUP BY o.cliente, l.vino ORDER BY o.cliente, botellas DESC`);
-      m.notas_cuenta = await todo('SELECT * FROM notas_cuenta ORDER BY cuando DESC, id DESC LIMIT 3000');
-      m.calidad = (await todo('SELECT * FROM kpi_calidad ORDER BY semana DESC')).map((r) => { let z = []; try { z = JSON.parse(r.razones); } catch { /* keep empty */ } return { ...r, razones: z }; });
-      // Wine leads that came in through Pulso, for whoever hands out tasks (src/leads.js).
-      // Admins see every lead; a rep, the ones Pulso gave him (José Luis first for wine, Eric 9 Dec 2026).
-      m.leads = (await leadsAbiertos(env)).filter((l) => yo.admin || (yo.persona && l.de === yo.persona));
-      m.plan = await todo('SELECT * FROM compromisos' + (yo.dueno ? '' : ' WHERE visible = 1') + ' ORDER BY fecha, orden, id');
-      m.eventos = await todo('SELECT * FROM eventos ORDER BY fecha DESC, id DESC');
-      m.reglas = { plan_gente: PLAN_GENTE, evento_tope: EVENTO_TOPE, botella_muestra: BOTELLA_MUESTRA, aplica_ajuste: APLICA_AJUSTE };
-      // Month-end closes of the 48-hour rule: everyone sees them, with the late contacts behind each figure.
-      m.semanas_regla = await congeladas(env);
-      m.cierres = (await todo('SELECT * FROM cierres ORDER BY mes DESC, persona')).map((c) => { let d = []; try { d = JSON.parse(c.detalle); } catch { d = []; } return { ...c, detalle: d }; });
-      // The Monday review: its numbers and each person's review points are kept in the database (they name accounts).
-      // The owner sees it as a draft; the team sees it once at least one commitment of the plan is published.
-      const lcfg = await env.DB.prepare("SELECT v FROM meta WHERE k = 'lunes_cfg'").first();
-      if (lcfg) { const pub = (await env.DB.prepare('SELECT COUNT(*) AS n FROM compromisos WHERE visible = 1').first()).n > 0;
-        if (yo.dueno || pub) { try { m.lunes = { ...JSON.parse(lcfg.v), publicado: pub }; } catch { /* a broken config hides the screen */ } } }
-      // Promotions with per-account targets: what each account has ordered in the period and whether it owes past due.
-      for (const pr of m.promociones) {
-        let M = null; try { M = pr.metas ? JSON.parse(pr.metas) : null; } catch { M = null; }
-        delete pr.metas;
-        if (!Array.isArray(M) || !pr.inicio || !pr.fin) continue;
-        const ped = (await env.DB.prepare("SELECT cliente, SUM(total) t, COUNT(*) n FROM orders WHERE fecha BETWEEN ? AND ? AND estado NOT IN ('void','draft') GROUP BY cliente").bind(pr.inicio, pr.fin).all()).results;
-        const lleva = new Map(ped.map((r) => [norm(r.cliente), r])), dueno = new Map(m.clientes.map((c) => [norm(c.cliente), c.vendedor]));
-        pr.avance = M.map((x) => { const K = (x.clientes || [x.cuenta]).map(norm), de = (f) => K.reduce((t, k) => t + ((lleva.get(k) || {})[f] || 0), 0);
-          const venc = (m.cobranza.facturas || []).filter((f) => K.includes(norm(f.cliente)) && (f.dias || 0) > 0 && !f.conciliar).reduce((t, f) => t + (f.saldo || 0), 0);
-          return { cuenta: x.cuenta, vendedor: K.map((k) => dueno.get(k)).find(Boolean) || '', base: x.base, objetivo: x.objetivo, lleva: Math.round(de('t')), pedidos: de('n'), vencido: Math.round(venc) }; });
-      }
-      m.preguntas = (await env.DB.prepare('SELECT * FROM preguntas ORDER BY respondida != \'\', id DESC').all()).results;
-      m.notas = (await env.DB.prepare('SELECT * FROM notas ORDER BY id DESC LIMIT 300').all()).results;   // what Dirección wrote to each person
-      m.hechos = (await env.DB.prepare('SELECT clave FROM buzon_hechos WHERE email = ?').bind(yo.email).all()).results.map((r) => r.clave);   // inbox notes this person marked done
-      const meta = (await env.DB.prepare("SELECT k, v FROM meta WHERE k LIKE 'sync_%'").all()).results;
-      if (!yo.admin) soloSuyo(m, yo.persona);   // reps see only their own book
-      return json({ ...m, v: version(env), sync: Object.fromEntries(meta.map((r) => [r.k.slice(5), JSON.parse(r.v)])) });
-    }
+    if (p === '/api/data' && request.method === 'GET') return json(await datos(env, yo));
     // Original document of a promotion. The team only reaches files of promotions marked visible.
     if (p.startsWith('/api/archivo/') && request.method === 'GET') {
       const id = Number(p.split('/')[3]) || 0;
@@ -730,6 +648,91 @@ async function ponPausa(env, nombre, si, hoy, por) {
     ON CONFLICT(clave) DO UPDATE SET pausa_desde = CASE WHEN excluded.pausa = '' THEN '' WHEN cuentas.pausa = '' THEN excluded.pausa_desde ELSE cuentas.pausa_desde END,
       pausa = excluded.pausa, actualizado = excluded.actualizado, por = excluded.por`)
     .bind(norm(nombre), nombre, si ? 'cobranza' : '', si ? hoy : '', hoy, por).run();
+}
+
+// Everything the app reads, for one person (the same as GET /api/data; the reps' daily email uses it too).
+async function datos(env, yo) {
+    const m = paraVer(await modelo(env), yo);
+    const sug = new Map((await env.DB.prepare('SELECT persona, clave, texto FROM sugerencias').all()).results.map((r) => [r.persona + '|' + r.clave, r.texto]));
+    for (const r of m.seguimiento) r.sugerencia = sug.get(r.persona + '|' + norm(r.cuenta)) || '';
+    const todo = (sql) => env.DB.prepare(sql).all().then((r) => r.results);
+    const [cuentas, encuestas, materiales, cobros] = await Promise.all([todo('SELECT * FROM cuentas'), todo('SELECT * FROM encuestas ORDER BY creada DESC'), todo('SELECT * FROM materiales ORDER BY categoria, id'), todo('SELECT * FROM cobros ORDER BY id DESC')]);
+    // The client book: Zoho clients with what the notes say, then what people corrected, then the US accounts from the importer's report.
+    const edit = new Map(cuentas.map((c) => [c.clave, c])), CAMPOS = ['contacto', 'puesto', 'email', 'telefono', 'ciudad', 'estado', 'tipo', 'notas'];
+    for (const d of m.directorio) { const e = edit.get(d.clave); if (e) for (const k of CAMPOS) if (e[k]) d[k] = e[k]; }
+    // Shipments on hold for collections: shown wherever the account is listed as needing a contact.
+    const pausa = (n) => { const e = edit.get(norm(n)); return e && e.pausa ? e.pausa_desde || 'si' : ''; };
+    for (const r of m.seguimiento) r.pausa = pausa(r.cuenta);
+    for (const c of m.cobertura) c.pausa = pausa(c.cliente);
+    for (const d of m.directorio) d.pausa = pausa(d.nombre);
+    // Accounts created in Spark that are not Zoho clients yet.
+    const yaEsta = new Set(m.directorio.map((d) => d.clave)), zn = new Map(zonasCfg.zonas.map((z) => [z.zona, z.nombre]));
+    for (const c of cuentas.filter((x) => x.origen === 'app' && !yaEsta.has(x.clave))) m.directorio.push({ clave: c.clave, nombre: c.nombre, pais: 'México', zona: c.zona, zona_nombre: zn.get(c.zona) || 'Sin zona', vendedor: c.vendedor || '',
+      tipo: c.tipo, contacto: c.contacto, puesto: c.puesto, email: c.email, telefono: c.telefono, ciudad: c.ciudad, estado: c.estado, notas: c.notas, vendido: 0, prospecto: true, ultimo_contacto: '' });
+    for (const u of usa.cuentas) { const clave = norm(u.nombre), e = edit.get(clave) || {}; m.directorio.push({ clave, nombre: u.nombre, pais: 'Estados Unidos', zona: 'usa', zona_nombre: 'Estados Unidos · ' + u.estado, vendedor: 'Eric (La Competencia)', tipo: e.tipo || u.tipo,
+      contacto: e.contacto || '', puesto: e.puesto || '', email: e.email || '', telefono: e.telefono || '', ciudad: e.ciudad || u.ciudad, estado: e.estado || u.estado, notas: e.notas || `${u.cajas} cajas en 2026 · ${u.vinos.join(', ')} · rep. ${u.rep}`, direccion: u.direccion, cajas: u.cajas, ultimo_mes: u.ultimo_mes }); }
+    // Strategy and promotions: admins see everything, the team only what was marked visible.
+    const ve = yo.admin ? '' : ' WHERE visible = 1';
+    m.estrategia = await todo('SELECT * FROM estrategia' + ve + ' ORDER BY tipo DESC, id DESC'); m.promociones = await todo('SELECT * FROM promociones' + ve + ' ORDER BY inicio DESC, id DESC');
+    // What whoever carries a place says it could be worth a year (the new app's Prospectos and Lo que viene): by the place's key, for everybody.
+    m.valores = Object.fromEntries((await todo('SELECT * FROM valores').catch(() => [])).map((x) => [x.clave, { valor: x.valor, nota: x.nota, por: x.por, fecha: x.fecha }]));
+    m.cuentas = cuentas; m.encuestas = encuestas; m.encuesta_base = env.SURVEY_ORIGIN || 'https://spark-equipo.dos-buhos.workers.dev';
+    m.materiales = materiales; m.usa_envios = usa.envios; m.prosp_carlos = prospCarlos; m.presupuesto = presupuesto;
+    // Receivables: Carlos's file (a dated snapshot, since the Zoho token can't read invoices) plus the follow-up notes made here.
+    const deZoho = m.por_cobrar; delete m.por_cobrar;
+    const nota = new Map(cobranzaArchivo.facturas.filter((f) => f.comentario).map((f) => [norm(f.cliente), f.comentario]));
+    if (deZoho) m.cobranza = { fuente: 'zoho', corte: m.hoy, facturas: deZoho.map((f) => ({ ...f, comentario: nota.get(norm(f.cliente)) || '', dias: diff(f.vence, m.hoy) })), gestiones: cobros };
+    else m.cobranza = { fuente: 'archivo', corte: cobranzaArchivo.corte, facturas: cobranzaArchivo.facturas.map((f) => ({ ...f, dias: /^\d{4}-\d\d-\d\d$/.test(f.vence) ? diff(f.vence, m.hoy) : null })), gestiones: cobros };
+    // Which invoices are a bookkeeping gap and not debt to chase: sales to "Público en general" and the export account (a
+    // pattern over the client name, kept in the database because it names accounts), and balances on orders older than a
+    // cut-off date (kept there too). Each receivable is marked here, once; the screens count the marked ones apart.
+    const cc = Object.fromEntries((await env.DB.prepare("SELECT k, v FROM meta WHERE k IN ('cobranza_conciliar', 'cobranza_conciliar_antes')").all()).results.map((r) => [r.k, r.v]));
+    const esConc = conciliador(cc.cobranza_conciliar, cc.cobranza_conciliar_antes);
+    for (const f of m.cobranza.facturas) f.conciliar = esConc(f);
+    if (cc.cobranza_conciliar) m.cobranza.conciliar = cc.cobranza_conciliar;   // older tabs still read the pattern
+    if (cc.cobranza_conciliar_antes) m.cobranza.conciliar_antes = cc.cobranza_conciliar_antes;
+    // The 90-day plan and event requests. Plan drafts are the owner's until he publishes them.
+    m.tareas = await todo('SELECT * FROM tareas ORDER BY vence, id');
+    // Initiatives (Plan de 90 días): a rep sees those shown to the team.
+    m.iniciativas = (await todo('SELECT * FROM iniciativas ORDER BY id')).filter((x) => yo.admin || x.visible);
+    // Notes on tasks and on accounts (migration 0029); a rep's model keeps those of his own tasks and accounts (calc.js soloSuyo).
+    m.notas_tarea = await todo('SELECT * FROM notas_tarea ORDER BY cuando, id');
+    // what each account bought in the last 12 months, by wine (lines of its Zoho orders, migration 0030)
+    m.vinos_cuenta = await todo(`SELECT o.cliente, l.vino, SUM(l.cantidad) botellas, COUNT(DISTINCT o.id) pedidos, MAX(o.fecha) ultima FROM lineas l JOIN orders o ON o.id = l.orden
+      WHERE o.fecha >= date('now', '-365 day') GROUP BY o.cliente, l.vino ORDER BY o.cliente, botellas DESC`);
+    m.notas_cuenta = await todo('SELECT * FROM notas_cuenta ORDER BY cuando DESC, id DESC LIMIT 3000');
+    m.calidad = (await todo('SELECT * FROM kpi_calidad ORDER BY semana DESC')).map((r) => { let z = []; try { z = JSON.parse(r.razones); } catch { /* keep empty */ } return { ...r, razones: z }; });
+    // Wine leads that came in through Pulso, for whoever hands out tasks (src/leads.js).
+    // Admins see every lead; a rep, the ones Pulso gave him (José Luis first for wine, Eric 9 Dec 2026).
+    m.leads = (await leadsAbiertos(env)).filter((l) => yo.admin || (yo.persona && l.de === yo.persona));
+    m.plan = await todo('SELECT * FROM compromisos' + (yo.dueno ? '' : ' WHERE visible = 1') + ' ORDER BY fecha, orden, id');
+    m.eventos = await todo('SELECT * FROM eventos ORDER BY fecha DESC, id DESC');
+    m.reglas = { plan_gente: PLAN_GENTE, evento_tope: EVENTO_TOPE, botella_muestra: BOTELLA_MUESTRA, aplica_ajuste: APLICA_AJUSTE };
+    // Month-end closes of the 48-hour rule: everyone sees them, with the late contacts behind each figure.
+    m.semanas_regla = await congeladas(env);
+    m.cierres = (await todo('SELECT * FROM cierres ORDER BY mes DESC, persona')).map((c) => { let d = []; try { d = JSON.parse(c.detalle); } catch { d = []; } return { ...c, detalle: d }; });
+    // The Monday review: its numbers and each person's review points are kept in the database (they name accounts).
+    // The owner sees it as a draft; the team sees it once at least one commitment of the plan is published.
+    const lcfg = await env.DB.prepare("SELECT v FROM meta WHERE k = 'lunes_cfg'").first();
+    if (lcfg) { const pub = (await env.DB.prepare('SELECT COUNT(*) AS n FROM compromisos WHERE visible = 1').first()).n > 0;
+      if (yo.dueno || pub) { try { m.lunes = { ...JSON.parse(lcfg.v), publicado: pub }; } catch { /* a broken config hides the screen */ } } }
+    // Promotions with per-account targets: what each account has ordered in the period and whether it owes past due.
+    for (const pr of m.promociones) {
+      let M = null; try { M = pr.metas ? JSON.parse(pr.metas) : null; } catch { M = null; }
+      delete pr.metas;
+      if (!Array.isArray(M) || !pr.inicio || !pr.fin) continue;
+      const ped = (await env.DB.prepare("SELECT cliente, SUM(total) t, COUNT(*) n FROM orders WHERE fecha BETWEEN ? AND ? AND estado NOT IN ('void','draft') GROUP BY cliente").bind(pr.inicio, pr.fin).all()).results;
+      const lleva = new Map(ped.map((r) => [norm(r.cliente), r])), dueno = new Map(m.clientes.map((c) => [norm(c.cliente), c.vendedor]));
+      pr.avance = M.map((x) => { const K = (x.clientes || [x.cuenta]).map(norm), de = (f) => K.reduce((t, k) => t + ((lleva.get(k) || {})[f] || 0), 0);
+        const venc = (m.cobranza.facturas || []).filter((f) => K.includes(norm(f.cliente)) && (f.dias || 0) > 0 && !f.conciliar).reduce((t, f) => t + (f.saldo || 0), 0);
+        return { cuenta: x.cuenta, vendedor: K.map((k) => dueno.get(k)).find(Boolean) || '', base: x.base, objetivo: x.objetivo, lleva: Math.round(de('t')), pedidos: de('n'), vencido: Math.round(venc) }; });
+    }
+    m.preguntas = (await env.DB.prepare('SELECT * FROM preguntas ORDER BY respondida != \'\', id DESC').all()).results;
+    m.notas = (await env.DB.prepare('SELECT * FROM notas ORDER BY id DESC LIMIT 300').all()).results;   // what Dirección wrote to each person
+    m.hechos = (await env.DB.prepare('SELECT clave FROM buzon_hechos WHERE email = ?').bind(yo.email).all()).results.map((r) => r.clave);   // inbox notes this person marked done
+    const meta = (await env.DB.prepare("SELECT k, v FROM meta WHERE k LIKE 'sync_%'").all()).results;
+    if (!yo.admin) soloSuyo(m, yo.persona);   // reps see only their own book
+  return { ...m, v: version(env), sync: Object.fromEntries(meta.map((r) => [r.k.slice(5), JSON.parse(r.v)])) };
 }
 
 // ---- The owner's daily summary (src/resumen.js) ----

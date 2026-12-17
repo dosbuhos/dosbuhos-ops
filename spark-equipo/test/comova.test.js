@@ -55,3 +55,10 @@ test('the active clients who have been to the winery', () => {
   R.contactos.push({ ...R.contactos[0], id: 990, cuenta: act[0], actividad: 'Visita del cliente a la bodega', fecha: '2026-11-20' });
   assert.equal(comovaTel(R).banda[0].t, `Pidieron en los últimos 90 días. 1 de ${act.length} ya vinieron a la bodega.`);
 });
+
+test('Carlos Tapia ordering samples under his name is not a client to win or lose', () => {
+  const D = modelo(), c = { ...D.clientes[0], cliente: 'Carlos Tapia', anterior: 400000, actual: 0 };
+  D.clientes.push(c);
+  const d = comovaComp(D);
+  assert.ok(!JSON.stringify(d).includes('Carlos Tapia'));
+});

@@ -99,3 +99,9 @@ export function tablero(D, p) {
   const med = filas.filter((f) => f[3] != null);
   return { filas, puntos: Math.round(sumar(med, (f) => f[3])), mide: sumar(med, (f) => f[1]) };
 }
+
+// Names in Zoho that are not clients: Carlos Tapia, the head of sales, ordered samples under his own name until December 2026
+// (now they ship straight to the account). Left out of the clients' gains and losses and of the contact warnings (Eric, 17 Dec).
+const nC = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+export const NO_CLIENTES = new Set(['carlos tapia']);
+export const noEsCliente = (n) => NO_CLIENTES.has(nC(n));

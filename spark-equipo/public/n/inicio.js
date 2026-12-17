@@ -1,7 +1,7 @@
 // Inicio on real data: what /api/data says, in the shape the kit's screens take (kit/fv.js: inicio_tel, inicio_dir_tel,
 // inicio_comp). Pure: the model in, the screen's data out. Everything a person typed is escaped here.
 import { esc, dias, masDias, plural, corta, DIA, MES, diaLargo, fechaCorta, pidio, buzon, quien, utc } from './vivo.js';
-import { GENTE, CASA, neto, peso, sumar, pc, signo, ventas, contactos, semanal, urgente, tablero, leadsSinAvance, diaDe, porConciliar } from './num.js';
+import { GENTE, CASA, neto, peso, sumar, pc, signo, ventas, contactos, semanal, urgente, tablero, leadsSinAvance, diaDe, porConciliar, noEsCliente } from './num.js';
 import { SEMANA_PCT } from '../regla.js';
 import { claveDe } from './cuentas.js';
 
@@ -60,7 +60,7 @@ export function sinContacto(D, P) {
     if (o.fecha < x.primera) x.primera = o.fecha; if (o.fecha > x.ultima) x.ultima = o.fecha; C.set(o.cliente, x); }
   const K = (D.contactos || []).map((k) => [normI(k.cuenta), k.fecha]), out = [];
   for (const [cli, x] of C) {
-    if (dias(x.ultima, hoy) > 90 || /^publico en general$/.test(normI(cli))) continue;      // walk-in sales are no account to contact
+    if (dias(x.ultima, hoy) > 90 || /^publico en general$/.test(normI(cli)) || noEsCliente(cli)) continue;      // walk-in sales are no account to contact
     const c = normI(cli), nueva = dias(x.primera, hoy) <= 90, tope = nueva ? 14 : 30;
     const ult = K.filter(([n]) => n === c || (n.length > 4 && c.length > 4 && (n.includes(c) || c.includes(n)))).map(([, f]) => f).sort().pop();
     const d = ult ? dias(ult, hoy) : null;
