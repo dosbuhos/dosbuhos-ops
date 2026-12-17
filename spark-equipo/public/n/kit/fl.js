@@ -179,6 +179,21 @@ export function p_chips(items, active, pad = '14px 16px 2px') {
   return `<div data-filtro style="padding: ${pad};">${abre}${hoja}</div>`;
 }
 
+export function d_filtro(cap, labels, active) {
+  const opts = labels.map((l) => `<button type="button" style="width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; border: 0; border-bottom: 1px solid ${RULE}`
+    + `; background: transparent; color: ${INK}; font-size: 15px; font-weight: ${(l === active) ? 700 : 550}`
+    + `; text-align: left; padding: 0 2px;"><span style="flex: 1;">${l}</span><span style="width: 20px; display: inline-flex;">`
+    + `${(l === active) ? ic('check', 18) : ''}</span></button>`).join('');
+  const hoja = `<div data-filtro-hoja style="display: none; position: fixed; inset: 0; z-index: 60; background: rgba(28,26,24,.45); align-items: center; justify-content: center; padding: 24px;"><div role="dialog" aria-label="`
+    + `${cap}" style="width: min(420px, 100%); max-height: 80vh; overflow: auto; background: ${GROUND}`
+    + `; border-radius: 18px; padding: 6px 18px 18px;"><div style="display: flex; align-items: center; justify-content: space-between; min-height: 52px;"><p style="font-size: 18px; font-weight: 700;">`
+    + `${cap}</p><button type="button" data-filtro-cierra aria-label="Cerrar" style="width: 44px; height: 44px; border: 0; background: transparent; color: `
+    + `${INK}; display: grid; place-items: center;">${ic('x', 20)}</button></div><div>${opts}</div></div></div>`;
+  const abre = `<button type="button" data-filtro-abre aria-haspopup="dialog" style="min-height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #c9c2b2; border-radius: 10px; background: transparent; color: `
+    + `${INK}; font-size: 14.5px;"><span style="color: ${MUTED};">${cap}:</span><b style="font-weight: 650;">${active}</b>${ic('down', 16)}</button>`;
+  return `<div data-filtro style="margin-bottom: 10px;">${abre}${hoja}</div>`;
+}
+
 export function p_hint(t) {
   return `<p style="font-size: 13.5px; color: ${MUTED}; padding: 8px 16px 0;">${t}</p>`;
 }

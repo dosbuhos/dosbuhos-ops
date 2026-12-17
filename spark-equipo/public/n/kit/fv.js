@@ -5,7 +5,7 @@ import * as fd from './fd.js';
 import * as ff from './ff.js';
 import { band, card, lnk, nm, pbar, split, table, tr, urg_block, urg_item } from './desk.js';
 import { acts, filt, hint, kvd, mut, num, nw, people, pg, sbtn, segl } from './fd.js';
-import { AMBL, CHEV, FIELD, GRNL, REDL, d_stat, notas_bloque, p_band, p_bars, p_block, p_check, p_chips, p_count, p_foot, p_h2, p_hint, p_kv, p_link, p_row, p_sec, p_seg, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
+import { AMBL, CHEV, FIELD, GRNL, REDL, d_filtro, d_stat, notas_bloque, p_band, p_bars, p_block, p_check, p_chips, p_count, p_foot, p_h2, p_hint, p_kv, p_link, p_row, p_sec, p_seg, p_sheet, p_stat, p_stats, p_tabs, p_title, p_top, p_yr, sbar, sheet_head } from './fl.js';
 import { CT, camp, meta } from './fp.js';
 import { card_vacia } from './fs.js';
 import { ACC, ACCT, AMB, AMBT, CARD, GRN, GRNT, GROUND, INK, MUTED, RED, REDT, RULE, SERIF, btn, chip, h2, ic, icon_btn, status_tabs } from './lib.js';
@@ -56,9 +56,7 @@ export function tareas_comp(d = TAREAS_COMP) {
   let otros, principal;
   const b = band('Tareas', ['Inicio', 'Tareas'], 'Tareas', d['banda'].map(([l, v, s, pct, tono]) => d_stat(l, v, s, pct, undefined, undefined, undefined, tono)), btn('Agregar tarea', 'plus'));
   const f = filt([status_tabs(d['personas'], d['persona']), status_tabs(d['estados'], d['estado'])]);
-  const camps = '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center;">' + d['campanas'].map((t) => `<button type="button" style="min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid ${(t === d['campana']) ? INK : RULE}`
-    + `; background: ${(t === d['campana']) ? INK : 'transparent'}; color: ${(t === d['campana']) ? '#f6f4ee' : INK}; font-size: 13.5px; font-weight: 600;">`
-    + `${t}</button>`).join('') + '</div>';
+  const camps = d_filtro('Campaña', d['campanas'], d['campana']);
   const pr = { Alta: chip('Alta', 'acc'), Normal: mut('Normal'), Baja: chip('Baja', 'n') };
   const rows = d['filas'].map((x) => tr([chip(x['cuando'], x['tono']), nm(x['titulo']), x['quien'], mut(x['campana']), pr[x['prioridad']]], undefined, x['sel'], x['k']));
   const left = f + camps + hint(d['nota']) + table(['Para cuándo', 'Tarea', 'De quién es', 'Campaña', 'Prioridad'], rows);

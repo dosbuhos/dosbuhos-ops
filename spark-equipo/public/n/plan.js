@@ -243,7 +243,7 @@ export function estrategiaTel(D) {
   const vig = P.filter((p) => estadoP(p, hoy)[0] === 'Vigente'), v0 = vig[0], a0 = v0 ? avanceP(D, v0) : null, V = ventas(D, admin ? VENDEN : yo.persona), tu = !admin;
   const copa = (D.cuentas || []).filter((c) => c.copeo === 'si').length;
   return { ...base(D, true), titulo: 'Promociones y estrategia', pestana: admin ? 'Promociones' : 'Promociones y estrategia',
-    banda: [['Promoción vigente', v0 ? esc(v0.nombre) : 'Ninguna', v0 ? `${esF(v0.fin) ? `Termina el ${diaMes(v0.fin)}. ` : ''}${a0.A.length ? `${may(ganaron(a0, tu))}.` : ''}`.trim() : 'No hay promociones vigentes.', null],
+    banda: [['Promociones vigentes', String(vig.length), v0 ? `${esc(corta(v0.nombre, 70))}${vig.length > 1 ? ` y ${vig.length - 1} más` : ''}. ${esF(v0.fin) ? `Termina el ${diaMes(v0.fin)}. ` : ''}${a0.A.length ? `${may(ganaron(a0, tu))}.` : ''}`.trim() : 'No hay promociones vigentes.', null],
       [`${tu ? 'Tu meta' : 'Presupuesto'} ${Y}`, V.conMeta ? peso(V.anual) : '—', V.conMeta ? `${tu ? 'Llevas' : 'Va'} ${peso(V.anio)}: ${pc(V.anio, V.anual)}%. El ritmo pide ${pc(V.aFecha, V.anual)}%.` : `Sin meta cargada para ${Y}.`, V.conMeta ? pc(V.anio, V.anual) : null],
       ['Nos sirven por copa', String(copa), tu ? 'Cuentas tuyas confirmadas en su ficha.' : 'Cuentas confirmadas en su ficha.', null]],
     promos: { cuenta: P.length ? String(P.length) : '', vacio: 'No hay promociones vigentes.', filas: P.map((p) => [esc(p.nombre), esc(p.resumen || corta(p.detalle, 160)), fechasP(p), estadoP(p, hoy), `#/plan/estrategia/p${p.id}`]) },

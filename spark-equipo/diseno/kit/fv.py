@@ -109,11 +109,7 @@ AVISO = {'r': (REDT, REDL, RED), 'a': (AMBT, AMBL, AMB), 'g': (GRNT, GRNL, GRN),
 def tareas_comp(d=TAREAS_COMP):
     b = band('Tareas', ['Inicio', 'Tareas'], 'Tareas', [d_stat(l, v, s, pct, tone=tono) for l, v, s, pct, tono in d['banda']], right=btn('Agregar tarea', 'plus'))
     f = filt(status_tabs(d['personas'], d['persona']), status_tabs(d['estados'], d['estado']))
-    camps = ('<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center;">'
-             + ''.join(f'<button type="button" style="min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid {INK if t == d["campana"] else RULE}; '
-                       f'background: {INK if t == d["campana"] else "transparent"}; color: {"#f6f4ee" if t == d["campana"] else INK}; font-size: 13.5px; font-weight: 600;">{t}</button>'
-                       for t in d['campanas'])
-             + '</div>')
+    camps = d_filtro('Campaña', d['campanas'], d['campana'])      # one control, not a row per campaign (Eric, 16 Dec)
     pr = {'Alta': chip('Alta', 'acc'), 'Normal': mut('Normal'), 'Baja': chip('Baja', 'n')}
     rows = [tr([chip(x['cuando'], x['tono']), nm(x['titulo']), x['quien'], mut(x['campana']), pr[x['prioridad']]], sel=x['sel'], key=x['k']) for x in d['filas']]
     left = f + camps + hint(d['nota']) + table(['Para cuándo', 'Tarea', 'De quién es', 'Campaña', 'Prioridad'], rows)

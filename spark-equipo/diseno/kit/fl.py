@@ -225,6 +225,25 @@ def p_chips(items, active, pad='14px 16px 2px'):
     return f'<div data-filtro style="padding: {pad};">{abre}{hoja}</div>'
 
 
+def d_filtro(cap, labels, active):
+    # The computer's form of one filter control (UX.md §7): "<cap>: <the chosen one>" opens a small centred dialog with every
+    # choice. The choices carry no aria-pressed so a screen does not read them as a row of chips; the chosen one is bold with a check.
+    opts = ''.join(
+        f'<button type="button" style="width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; border: 0; border-bottom: 1px solid {RULE}; '
+        f'background: transparent; color: {INK}; font-size: 15px; font-weight: {700 if l == active else 550}; text-align: left; padding: 0 2px;">'
+        f'<span style="flex: 1;">{l}</span><span style="width: 20px; display: inline-flex;">{ic("check", 18) if l == active else ""}</span></button>'
+        for l in labels)
+    hoja = (f'<div data-filtro-hoja style="display: none; position: fixed; inset: 0; z-index: 60; background: rgba(28,26,24,.45); align-items: center; justify-content: center; padding: 24px;">'
+            f'<div role="dialog" aria-label="{cap}" style="width: min(420px, 100%); max-height: 80vh; overflow: auto; background: {GROUND}; border-radius: 18px; padding: 6px 18px 18px;">'
+            f'<div style="display: flex; align-items: center; justify-content: space-between; min-height: 52px;"><p style="font-size: 18px; font-weight: 700;">{cap}</p>'
+            f'<button type="button" data-filtro-cierra aria-label="Cerrar" style="width: 44px; height: 44px; border: 0; background: transparent; color: {INK}; display: grid; place-items: center;">{ic("x", 20)}</button></div>'
+            f'<div>{opts}</div></div></div>')
+    abre = (f'<button type="button" data-filtro-abre aria-haspopup="dialog" style="min-height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; '
+            f'border: 1px solid #c9c2b2; border-radius: 10px; background: transparent; color: {INK}; font-size: 14.5px;">'
+            f'<span style="color: {MUTED};">{cap}:</span><b style="font-weight: 650;">{active}</b>{ic("down", 16)}</button>')
+    return f'<div data-filtro style="margin-bottom: 10px;">{abre}{hoja}</div>'
+
+
 def p_hint(t):
     return f'<p style="font-size: 13.5px; color: {MUTED}; padding: 8px 16px 0;">{t}</p>'
 

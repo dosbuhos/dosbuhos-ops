@@ -51,6 +51,7 @@ test('promotions and strategy: what the team sees and what Dirección keeps', ()
   assert.equal(d.iniciativas, null, 'initiatives live in Plan de 90 días'); assert.equal(d.banda[0].l, 'Promociones vigentes'); assert.equal(d.docs.filas.length, 1);
   const R = modelo(REP), r = estrategiaTel(R);
   assert.deepEqual([r.promos.filas.map((f) => f[0]), r.docs], [['Bonificación 8%'], null], 'a rep sees what is shown to the team');
+  assert.deepEqual(r.banda[0].slice(0, 2), ['Promociones vigentes', '1'], 'a band value is a number; the name goes under it'); assert.match(r.banda[0][2], /^Bonificación 8%\./);
   const p = promoComp(D, '1');
   assert.ok(p.datos.some(([k]) => k === 'Fonda Ámbar · José Luis') && promoTel(R, '1').celdas.length === 2 && promoTel(R, '2') === null);
   assert.ok(estrategia_comp(d).includes('data-k="p1"') && estrategia_tel(r)[1].includes('#/plan/estrategia/p1') && plan_ficha_comp(p).includes('Ver las') === false);

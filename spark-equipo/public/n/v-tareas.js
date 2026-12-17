@@ -83,10 +83,11 @@ export const tareas = { nombre: 'Tareas', ficha: true,
       const grupo = b && b.tagName === 'BUTTON' && !b.closest('nav, header') ? b.parentElement : null;
       if (!grupo) return undefined;
       const n = sinCuenta(t), limpia = () => { Object.assign(est, { cierre: false, nota: '', error: '', cerrada: false }); if (est.arg) location.replace('#/tareas'); };
+      // a campaign, chosen in the "Campaña" dialog (its choices read "<campaign> · <count>")
+      if (t === 'Todas las campañas' || / · \d+$/.test(t)) { est.campana = t === 'Todas las campañas' ? '' : n; limpia(); return true; }
       if (grupo.querySelector(':scope > [aria-pressed="true"]')) {      // the two rows of choices: whose, and in what state
         if (['Por hacer', 'Alta', 'Vencidas', 'Hechas'].includes(n)) est.estado = n; else est.persona = n === 'Todos' ? '' : n;
         limpia(); return true;
       }
-      if (t === 'Todas las campañas' || / · \d+$/.test(t)) { est.campana = t === 'Todas las campañas' ? '' : n; limpia(); return true; }
       return undefined;
     } };
