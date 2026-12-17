@@ -58,7 +58,12 @@ async function medir(env, p, hoy, mes) {
       AND discounts_minor > 0 AND ROUND(100.0 * discounts_minor / (total_minor + discounts_minor)) = ?`;
     const [x, todas] = await Promise.all([g.prepare(q).bind(v.desde, v.hasta, pct).first(),
       g.prepare("SELECT COUNT(*) AS n, AVG(total_minor - taxes_minor) AS prom FROM pos_orders WHERE status = 'FINISHED' AND local_date BETWEEN ? AND ? AND discounts_minor = 0 AND total_minor > 0").bind(v.desde, v.hasta).first()]);
-    out.descuento = { pct, cuentas: x?.n || 0, regalado: Math.round((x?.d || 0) / 100), promedio: Math.round((x?.prom || 0) / 100), promedioResto: Math.round((todas?.prom || 0) / 100), cuentasResto: todas?.n || 0 };
+    // the checks at that % paid by card (credit or debit): a cash-only discount should have none
+    const t = await g.prepare(`SELECT COUNT(*) AS n, SUM(d) AS d FROM (SELECT o.uuid, o.discounts_minor AS d, MAX(CASE WHEN p.payment_type LIKE 'Pay TD%' THEN 1 ELSE 0 END) AS tarjeta
+      FROM pos_orders o JOIN pos_payments p ON p.order_uuid = o.uuid AND p.status <> 'CANCELLED' WHERE o.status = 'FINISHED' AND o.local_date BETWEEN ? AND ? AND o.discounts_minor > 0
+      AND ROUND(100.0 * o.discounts_minor / (o.total_minor + o.discounts_minor)) = ? GROUP BY o.uuid) WHERE tarjeta = 1`).bind(v.desde, v.hasta, pct).first();
+    out.descuento = { pct, cuentas: x?.n || 0, regalado: Math.round((x?.d || 0) / 100), promedio: Math.round((x?.prom || 0) / 100), promedioResto: Math.round((todas?.prom || 0) / 100), cuentasResto: todas?.n || 0,
+      conTarjeta: t?.n || 0, regaladoTarjeta: Math.round((t?.d || 0) / 100) };
   }
   if (p.dia_semana != null && p.dia_semana >= 0 && p.dia_semana <= 6) {
     const q = `SELECT SUM(COALESCE(party_size, 0)) AS p, COUNT(DISTINCT service_date) AS d FROM ot_reservations WHERE service_date BETWEEN ? AND ?
@@ -105,13 +110,13 @@ function puntos(x, ctx) {
 function forma(p, m, hoy, { dinero, precios }) {
   const est = (() => { try { return p.estimado ? JSON.parse(p.estimado) : null; } catch { return null; } })();
   if (m.vendido && !dinero) { delete m.vendido.neto; if (m.vendido.antes) delete m.vendido.antes.neto; }
-  if (m.descuento && !dinero) m.descuento = { pct: m.descuento.pct, cuentas: m.descuento.cuentas };
+  if (m.descuento && !dinero) m.descuento = { pct: m.descuento.pct, cuentas: m.descuento.cuentas, conTarjeta: m.descuento.conTarjeta };
   const terminada = p.estado === 'activo' && p.hasta && p.hasta < hoy;
   return { id: p.id, titulo: p.titulo, gancho: p.gancho || '', tipo: p.tipo, estado: terminada ? 'terminado' : p.estado, empieza: p.estado === 'activo' && p.desde > hoy,
     desde: p.desde, hasta: p.hasta, cuando: p.cuando, formato: p.formato || '', diaSemana: p.dia_semana, producto: p.producto, descuento: p.descuento,
     idea: p.idea, medir: p.medir, responsable: p.responsable, brief: p.brief, imagen: p.prompt_imagen, objetivos: objetivosDe(p.objetivos), origen: p.origen,
     metaPersonas: p.meta_personas ?? null, ...(dinero ? { metaPesos: p.meta_pesos ?? null, presupuesto: p.presupuesto ?? null } : {}), ...(precios ? { precio: p.precio ?? null } : {}),
-    estimado: est ? { personas: est.personas, razon: est.razon, ...(dinero ? { pesos: est.pesos } : {}) } : null,
+    estimado: est ? { personas: est.personas, razon: est.razon, ...(dinero ? { pesos: est.pesos } : {}) } : null, soloEfectivo: !!p.solo_efectivo,
     logrado: m.vendido ? m.vendido.u : null, actualizada: p.actualizada, por: p.por, numeros: m };
 }
 
@@ -139,7 +144,7 @@ export async function programas(env, hoy, { mes, dinero = false, precios = true 
 
 const limpio = (s, n) => String(s ?? '').replace(/\s+$/g, '').slice(0, n);
 const COLUMNAS = ['titulo', 'tipo', 'estado', 'desde', 'hasta', 'cuando', 'dia_semana', 'producto', 'descuento', 'idea', 'medir', 'responsable', 'brief', 'prompt_imagen', 'origen',
-  'objetivos', 'meta_personas', 'meta_pesos', 'presupuesto', 'precio', 'gancho', 'formato', 'estimado'];
+  'objetivos', 'meta_personas', 'meta_pesos', 'presupuesto', 'precio', 'gancho', 'formato', 'estimado', 'solo_efectivo'];
 /** Create (from an experience, an idea or by hand) or change a program. Fields are the table's columns; one not sent
  *  keeps its value. */
 export async function guardarPrograma(env, d, quien, ahora) {
@@ -159,7 +164,8 @@ export async function guardarPrograma(env, d, quien, ahora) {
   const v = { titulo, tipo, estado, desde: p.desde, hasta, cuando: limpio(p.cuando, 80), dia_semana: dia, producto: limpio(p.producto, 60).trim(), descuento: desc,
     idea: limpio(p.idea, 1500), medir: limpio(p.medir, 400), responsable: limpio(p.responsable, 80), brief: limpio(p.brief, 6000), prompt_imagen: limpio(p.prompt_imagen ?? p.imagen, 3000),
     origen: limpio(p.origen, 200), objetivos: objetivosDe(p.objetivos).join(','), meta_personas: entero(p.meta_personas), meta_pesos: entero(p.meta_pesos),
-    presupuesto: entero(p.presupuesto), precio: entero(p.precio), gancho: limpio(p.gancho, 240), formato: limpio(p.formato, 240), estimado: est };
+    presupuesto: entero(p.presupuesto), precio: entero(p.precio), gancho: limpio(p.gancho, 240), formato: limpio(p.formato, 240), estimado: est,
+    solo_efectivo: [true, 1, '1', 'on', 'si'].includes(p.solo_efectivo) ? 1 : 0 };
   const vals = COLUMNAS.map((k) => v[k]);
   if (previo) {
     await db.prepare(`UPDATE programas SET ${COLUMNAS.map((k) => `${k}=?`).join(', ')}, actualizada=?, por=? WHERE id=?`).bind(...vals, ahora, limpio(quien, 80), id).run();

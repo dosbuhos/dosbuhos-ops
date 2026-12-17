@@ -42,6 +42,8 @@ export function situacion(x, hoy) {
     const d = dias(hoy, x.f), aviso = new Date(Date.parse(`${x.f}T12:00:00Z`) - 21 * 86_400_000).toISOString().slice(0, 10);
     return d < 14 ? [`Faltan ${d} ${d === 1 ? 'día' : 'días'}`, C.ambar, C.ambarF] : hoy >= aviso ? ['Anunciar ya', C.ambar, C.ambarF] : [`Anunciar el ${fc(aviso)}`, C.acento, C.acentoF]; }
   if (x.estado === 'idea') return ['Idea', C.mut, '#ebe7dd'];
+  const dsc = x.numeros && x.numeros.descuento;
+  if (x.soloEfectivo && dsc && dsc.conTarjeta > 0 && x.estado === 'activo') return [`${dsc.conTarjeta} con tarjeta`, C.rojo, C.rojoF];
   if (x.estado === 'pausado') return ['Pausado', C.ambar, C.ambarF];
   if (x.estado === 'terminado') return ['Terminó', C.mut, '#ebe7dd'];
   if (x.empieza) return [`Empieza en ${dias(hoy, x.desde)} ${dias(hoy, x.desde) === 1 ? 'día' : 'días'}`, C.acento, C.acentoF];
@@ -297,6 +299,9 @@ export function tarjeta(x, o) {
   else if (!idea && !x.descuento) meta = aviso(C.ambar, C.ambarF, `<b>Sin meta todavía.</b> ${e ? `El estimado es ${num(e.personas)} personas; ponla` : 'Ponla'} en Editar para saber si va bien.`);
   const est = e ? `<div style="display: flex; flex-direction: column; gap: 2px;">${titulo(idea ? 'Lo que puede traer' : 'Estimado al programarlo')}<span><b class="cif tab" style="font-size: ${idea ? 24 : 17}px;">${num(e.personas)}</b> personas${dinero && e.pesos ? ` · <b class="cif tab" style="font-size: ${idea ? 24 : 17}px;">${miles(e.pesos)}</b>` : ''}</span><span style="font-size: 13.5px; color: ${C.mut};">${esc(e.razon || '')}.</span></div>` : '';
   const dineroH = [x.precio != null && x.precio !== '' ? dato('Precio por persona', x.precio ? `${pesos(x.precio)} con IVA` : 'Sin costo') : '', dinero && x.presupuesto != null ? dato('Presupuesto del mes', pesos(x.presupuesto)) : '', dinero && x.metaPesos ? dato('Meta de venta', pesos(x.metaPesos)) : ''].join('');
+  const dsc = x.numeros && x.numeros.descuento;
+  const efectivoH = x.soloEfectivo && dsc && dsc.conTarjeta > 0 ? aviso(C.rojo, C.rojoF, `<b>${num(dsc.conTarjeta)} de ${num(dsc.cuentas)} ${dsc.cuentas === 1 ? 'cuenta' : 'cuentas'} con el ${dsc.pct}% se ${dsc.conTarjeta === 1 ? 'pagó' : 'pagaron'} con tarjeta.</b> Este descuento es solo en efectivo${dinero && dsc.regaladoTarjeta ? `: en esas se regalaron ${miles(dsc.regaladoTarjeta)} y además se pagó la comisión` : ''}. Recuérdenlo a los meseros.`)
+    : x.soloEfectivo ? `<p style="margin: 0; font-size: 14px; color: ${C.tinta2};"><b>Solo en efectivo.</b> ${dsc && dsc.cuentas ? 'Ninguna cuenta con este descuento se pagó con tarjeta.' : ''}</p>` : '';
   const numeroH = n ? `<div style="padding: 12px 14px; border-radius: 10px; background: #efece3;"><div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;"><span class="cif tab" style="font-size: 24px; font-weight: 700;">${esc(n[0])}</span><span style="color: ${C.tinta2};">${esc(n[1])}</span></div>${n[2] ? `<div style="font-size: 13.5px; margin-top: 3px; color: ${n[3]}; font-weight: ${n[3] === C.mut ? 400 : 650};">${esc(n[2])}</div>` : ''}</div>` : '';
   const medir = x.medir || x.producto ? `<div>${titulo('Cómo se mide')}<p style="margin: 0; line-height: 1.45;">${esc(x.medir || '')}${x.producto ? ` <span style="color: ${C.mut};">En Parrot: «${esc(x.producto)}».</span>` : ''}</p></div>` : '';
   const textos = !idea && x.id ? ['brief', 'imagen'].map((k) => { const t = k === 'brief' ? x.brief : x.imagen, nom = k === 'brief' ? 'Para marketing' : 'Imagen con IA';
@@ -312,7 +317,7 @@ export function tarjeta(x, o) {
   ${x.gancho ? `<p style="margin: -4px 0 0; font-family: 'Bodoni Moda', 'Bodoni 72', Didot, serif; font-weight: 500; font-variation-settings: 'opsz' 18; font-size: 19px; line-height: 1.35; color: ${C.tinta2};">${esc(x.gancho)}</p>` : ''}
   ${(x.objetivos || []).length ? `<div style="display: flex; flex-wrap: wrap; gap: 6px;">${etiquetas(x.objetivos)}</div>` : ''}
   ${accH}
-  ${meta}${est}${numeroH}
+  ${efectivoH}${meta}${est}${numeroH}
   ${x.idea ? `<div>${titulo('La experiencia')}<p style="margin: 0; font-size: 15.5px; line-height: 1.5;">${esc(x.idea)}</p></div>` : ''}
   <div>${dato('Cuándo', esc(fechas(x) || '–'))}${!sug && x.formato ? dato('Formato', esc(x.formato)) : ''}${x.responsable ? dato('Responsable', esc(x.responsable)) : ''}${dineroH}</div>
   ${medir}${textos}
@@ -349,6 +354,7 @@ export function formulario(x, o) {
   ${campo('Cómo se mide', area('medir', x.medir, 2))}
   ${campo('Producto en Parrot', caja('producto', x.producto, 'maxlength="60"'), 'Las palabras con que aparece en Parrot; con ellas Pulso cuenta lo vendido.')}
   ${campo('Descuento que da en Parrot (%)', caja('descuento', x.descuento, 'inputmode="numeric"'), 'Solo si es un descuento: Pulso cuenta las cuentas cerradas con ese %.')}
+  <input type="hidden" name="solo_efectivo" value="0"><label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 600; color: ${C.tinta}; cursor: pointer;"><input type="checkbox" name="solo_efectivo" value="1"${x.soloEfectivo ? ' checked' : ''} style="width: 18px; height: 18px; accent-color: ${C.acento};">El descuento es solo pagando en efectivo</label>
   ${campo('Responsable', caja('responsable', x.responsable, 'maxlength="80"'))}
   <p data-aviso role="status" style="margin: 0; color: ${C.rojo}; font-weight: 600; min-height: 1em;"></p>
   <div style="display: flex; gap: 8px;"><button type="submit" style="${btn(true, 'flex: 1 1 0;')}">${nuevo ? 'Crear programa' : 'Guardar'}</button><button type="button" data-accion="cancelar" style="${btn(false, 'flex: 1 1 0;')}">Cancelar</button></div>

@@ -73,6 +73,8 @@ test('a promotion needs a name and sane dates; a standing one may end with its s
   const r = await guardarPrograma(env, { titulo: 'Brunch dominical', tipo: 'continuo', desde: HOY, hasta: '2027-01-31', dia_semana: '0', objetivos: ['comunidad', 'otra'], meta_personas: '40', precio: '$1,200' }, 'E', AHORA);
   let p = await d1.prepare('SELECT * FROM programas WHERE id=?').bind(r.id).first();
   assert.deepEqual([p.hasta, p.dia_semana, p.objetivos, p.meta_personas, p.precio], ['2027-01-31', 0, 'comunidad', 40, 1200]);
+  await guardarPrograma(env, { id: r.id, solo_efectivo: '1' }, 'E', AHORA); assert.equal((await d1.prepare('SELECT solo_efectivo FROM programas WHERE id=?').bind(r.id).first()).solo_efectivo, 1);
+  await guardarPrograma(env, { id: r.id, solo_efectivo: '0' }, 'E', AHORA); assert.equal((await d1.prepare('SELECT solo_efectivo FROM programas WHERE id=?').bind(r.id).first()).solo_efectivo, 0);
   assert.equal((await cambiarEstado(env, r.id, 'pausado', HOY, 'E', AHORA)).ok, true);
   assert.equal((await cambiarEstado(env, r.id, 'terminado', HOY, 'E', AHORA)).ok, true);
   p = await d1.prepare('SELECT estado, hasta FROM programas WHERE id=?').bind(r.id).first();
@@ -91,15 +93,17 @@ test('the numbers: units of its Parrot item against last year (a standing one, i
   orden(g.db, 'o1', '2026-12-11', 116000); item(g.db, 'i1', 'o1', '2026-12-11', 'Cata Comparativa Viernes', 4, 116000);
   orden(g.db, 'o0', '2025-12-12', 58000); item(g.db, 'i0', 'o0', '2025-12-12', 'CATA COMPARATIVA VIERNES', 2, 58000);
   orden(g.db, 'oN', '2026-11-20', 58000); item(g.db, 'iN', 'oN', '2026-11-20', 'Cata Comparativa Viernes', 3, 58000);
-  orden(g.db, 'o2', '2026-12-12', 90000, 10000); orden(g.db, 'o3', '2026-12-13', 50000, 0);
+  orden(g.db, 'o2', '2026-12-12', 90000, 10000); orden(g.db, 'o3', '2026-12-13', 50000, 0); orden(g.db, 'o4', '2026-12-14', 45000, 5000);
+  const pago = (uuid, ord, tipo) => g.db.prepare("INSERT INTO pos_payments (uuid, order_uuid, local_date, status, payment_type, amount_minor, fetched_at) VALUES (?, ?, '2026-12-12', 'PAID', ?, 1000, 0)").run(uuid, ord, tipo);
+  pago('p2', 'o2', 'Pay TDC'); pago('p4', 'o4', 'Cash');                               // the VIP card is cash only (migration 0020)
   const r = await programas({ DB: d1, GROWTH: g.d1 }, HOY, { dinero: true });
   const c = r.programas.find((p) => p.titulo === 'Catas Contrapunto'), v = r.programas.find((p) => p.titulo === 'Tarjeta VIP San Miguel');
   assert.deepEqual(c.numeros.vendido, { u: 4, neto: 1160, antes: { u: 2, neto: 580 } });
   assert.equal(c.numeros.ventana, 'en lo que va del mes'); assert.equal(c.logrado, 4);
-  assert.deepEqual([v.numeros.descuento.cuentas, v.numeros.descuento.regalado], [1, 100]);
+  assert.deepEqual([v.numeros.descuento.cuentas, v.numeros.descuento.regalado, v.numeros.descuento.conTarjeta, v.numeros.descuento.regaladoTarjeta, v.soloEfectivo], [2, 150, 1, 100, true]);
   const h = await programas({ DB: d1, GROWTH: g.d1 }, HOY, { dinero: false });
   assert.deepEqual(h.programas.find((p) => p.titulo === 'Catas Contrapunto').numeros.vendido, { u: 4, antes: { u: 2 } });
-  assert.deepEqual(h.programas.find((p) => p.titulo === 'Tarjeta VIP San Miguel').numeros.descuento, { pct: 10, cuentas: 1 });
+  assert.deepEqual(h.programas.find((p) => p.titulo === 'Tarjeta VIP San Miguel').numeros.descuento, { pct: 10, cuentas: 2, conTarjeta: 1 });
 });
 
 test('the measuring window: a promotion from its start to today, a standing one the month in view', () => {
