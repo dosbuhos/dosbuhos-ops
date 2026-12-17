@@ -174,7 +174,19 @@ footer .mark { color: var(--wine); font-size: 13px; }
 #winery iframe { flex: 1; width: 100%; border: 0; background: #0a0a0a; }
 @media (prefers-reduced-motion: reduce) { #winery, #winery.on { transition: none; } }
 .mc.off .mc-face { filter: grayscale(1) brightness(.7); }
-@media print { body { background: #fff; } details, footer, .noprint { display: none !important; } }
+/* Black, like the team business cards: same tokens, dark values. Headings and links in gold (wine is too dark on black);
+   fields stay white with dark text so forms read clearly. */
+:root { --cream: #0a0a0a; --paper: #151311; --ink: #efe6d6; --muted: #b3a796; --line: #2c2722; --gold-soft: #3a3127; --hi: #d9b977; }
+a, section > h2, details > summary, .gift b, dialog.gd h3, .hero .mark, footer .mark, .stepper button { color: var(--hi); }
+.btn.ghost { color: var(--hi); border-color: var(--hi); }
+input, select, textarea { color: #1c1412; color-scheme: light; }
+.stepper button { background: #e9dcc2; color: #5a1726; }
+.stepper output { color: #1c1412; }
+.btn.wallet.apple { border: 1px solid #3a332b; }
+.gcode { background: #10150f; }
+.note.ok, .note.warn, .note.bad { background: var(--paper); }
+.stage { margin-bottom: 2px; }
+@media print { body { background: #fff; color: #000; } details, footer, .noprint { display: none !important; } }
 `;
 const FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">`;
