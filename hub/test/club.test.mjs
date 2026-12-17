@@ -20,7 +20,7 @@ function d1(files) {
   });
   return { db, prepare: q => stmt(q), batch: async list => { const out = []; for (const s of list) out.push(await s.run()); return out; } };
 }
-const HUB = ['0001_init.sql', '0004_club.sql', '0005_club_members.sql', '0007_club_invite_only.sql'].map(f => new URL('../migrations/' + f, import.meta.url));
+const HUB = ['0001_init.sql', '0004_club.sql', '0005_club_members.sql', '0007_club_invite_only.sql', '0021_club_member_numbers.sql'].map(f => new URL('../migrations/' + f, import.meta.url));
 const WC_DIR = new URL('../../wineclub/migrations/', import.meta.url);
 const WC = readdirSync(WC_DIR).filter(f => f.endsWith('.sql')).sort().map(f => new URL(f, WC_DIR));
 
@@ -158,6 +158,8 @@ test('the public card shows only this person: no staff notes, no phones, nobody 
 test('lost card: the same neutral answer whether or not the number exists; a request only for members', async () => {
   const { DB, call } = await setup();
   addPerson(DB, 'Ana López', { phone: '524151112222', programs: ['amigos'] });
+  assert.equal((await call(null, 'GET', '/c/')).status, 200, 'the lost-card page opens');
+  assert.equal((await call(null, 'POST', '/c/perdi', form({ phone: '12' }))).status, 400, 'a bad number shows the form again');
   const a = await call(null, 'POST', '/c/perdi', form({ phone: '415 111 2222' }));
   const b = await call(null, 'POST', '/c/perdi', form({ phone: '415 999 0000' }));
   assert.equal(a.status, 200); assert.equal(a.text, b.text);
@@ -172,9 +174,17 @@ test('lost card: the same neutral answer whether or not the number exists; a req
 test('invites: personal (one use), multi-use with max uses, expiry, revoke, approval queue', async () => {
   const { DB, call } = await setup();
   const mk = async b => (await call('admin', 'POST', '/club/api/invites', b)).json.invite;
-  // Amigos y familia is personal-only: no group links, the invite needs an email, and only that email gets the card.
+  // Amigos y familia is personal-only: no group links. With an email or WhatsApp only that person gets the card.
   assert.equal((await call('admin', 'POST', '/club/api/invites', { program_id: 'amigos', kind: 'link', label: 'Para todos' })).status, 400);
-  assert.equal((await call('admin', 'POST', '/club/api/invites', { program_id: 'amigos', kind: 'personal', name: 'Sin datos' })).status, 400);
+  // Open single-use invite: no name, email or WhatsApp. First to sign up gets the card (and FF001), then it's dead; 14-day expiry.
+  const open = await mk({ program_id: 'amigos', kind: 'personal' });
+  assert.equal(open.max_uses, 1); assert.ok(open.expires_at > Date.now() + 13 * 864e5 && open.expires_at < Date.now() + 15 * 864e5);
+  const otok = open.url.split('/c/i/')[1];
+  const first = await call(null, 'POST', '/c/i/' + otok, form({ name: 'Prima Lupe', phone: '415 300 4000', email: 'lupe@correo.test', terms: '1' }));
+  assert.equal(first.status, 303);
+  assert.equal(DB.db.prepare("SELECT member_no FROM club_people WHERE name = 'Prima Lupe'").get().member_no, 'FF001');
+  assert.match((await call(null, 'GET', first.location)).text, /Nº FF001/);
+  assert.equal((await call(null, 'POST', '/c/i/' + otok, form({ name: 'Otro', phone: '415 300 4001', email: 'o@correo.test', terms: '1' }))).status, 410, 'single use');
   const fam = await mk({ program_id: 'amigos', kind: 'personal', name: 'Tía Carmen', phone: '415 222 3333', email: 'Carmen@Correo.test' });
   assert.match(fam.wa, /^https:\/\/wa\.me\/524152223333\?text=Hola%20T%C3%ADa%2C/);
   assert.equal(fam.max_uses, 1); assert.equal(fam.requires_approval, false);
@@ -189,7 +199,7 @@ test('invites: personal (one use), multi-use with max uses, expiry, revoke, appr
   const ok = await call(null, 'POST', '/c/i/' + tok, form({ name: 'Tía Carmen', phone: '415 222 3333', email: ' carmen@CORREO.test ', terms: '1', bday: '3', bmonth: '7' }));
   assert.equal(ok.status, 303); assert.match(ok.location, /^\/c\/[A-Za-z0-9_-]{24}\?ok=nuevo$/);
   const p = DB.db.prepare("SELECT * FROM club_people WHERE name = 'Tía Carmen'").get();
-  assert.equal(p.birthday, '07-03'); assert.equal(p.phone, '524152223333');
+  assert.equal(p.birthday, '07-03'); assert.equal(p.phone, '524152223333'); assert.equal(p.member_no, 'FF002', 'numbers go up within the prefix');
   // WhatsApp-only invite: only that number gets the card, and the email is still asked (for Notas del Viñedo).
   const wa = await mk({ program_id: 'amigos', kind: 'personal', name: 'Primo Juan', phone: '415 444 5555' });
   const wtok = wa.url.split('/c/i/')[1];

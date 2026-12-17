@@ -85,6 +85,12 @@ Who gets which benefits, their card, and what staff apply. Scope: [CLUB-SCOPE.md
 - `/c/<code>`: the guest card, no sign-in. The code is a 144-bit random token and the only credential (noindex,
   no-referrer, private cache + service worker for offline). Signed-in staff with a club grant are sent to the staff view
   (`?invitado=1` shows the guest view). `/c/i/<token>` sign-up, `/c/` lost card (neutral answer), `/c/terminos`.
+- Member numbers (migration 0021): one per person, prefix of the first program they hold that has one
+  (`club_programs.prefix`: FF Amigos y familia, OG Fundadores, EQ Empleados, NV Novios) plus the next number in that
+  prefix (FF001…). Given on joining (`assignMemberNo` in club-data.js), never changed. Shown on the card and the staff
+  list; staff search finds it. Programs without a prefix give no number (the card falls back to the person id).
+- Amigos y familia invites are personal and single-use. With no WhatsApp or email the link is open: whoever signs up
+  first gets the card, then it is dead; it expires in 14 days unless staff pick another term.
 - Levels by purchases (Nivel 1/2/3, thresholds editable) come from rolling-12-month spend: registered visits (check −
   discount), approved receipts and Círculo subscription charges. Per benefit the best value across a person's programs
   applies; no stacking.

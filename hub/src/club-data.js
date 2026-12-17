@@ -117,7 +117,27 @@ export async function addMembership(env, personId, programId, { status = 'active
   }
   await env.DB.prepare('INSERT INTO club_memberships (person_id, program_id, status, source, invite_id, reason, created_by, created_at, expires_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(personId, programId, status, source, inviteId, reason, by, Date.now(), exp).run();
+  await assignMemberNo(env, personId);
   return status;
+}
+
+// Give a person their member number (FF001, OG014, ...) if they don't have one yet: the prefix of the first program
+// they hold that has one, and the next free number in that prefix. The number never changes once given.
+export async function assignMemberNo(env, personId) {
+  for (let i = 0; i < 4; i++) {
+    const row = await env.DB.prepare(`SELECT p.member_no, (SELECT g.prefix FROM club_memberships m JOIN club_programs g ON g.id = m.program_id
+        WHERE m.person_id = p.id AND m.status IN ('active', 'pending') AND g.prefix <> '' ORDER BY g.sort LIMIT 1) AS pre
+      FROM club_people p WHERE p.id = ?`).bind(personId).first();
+    if (!row || row.member_no || !row.pre) return row?.member_no || null;
+    const top = await env.DB.prepare('SELECT MAX(CAST(substr(member_no, ?) AS INTEGER)) AS n FROM club_people WHERE member_no LIKE ?')
+      .bind(row.pre.length + 1, row.pre + '%').first();
+    const no = row.pre + String((top?.n || 0) + 1).padStart(3, '0');
+    try {
+      const r = await env.DB.prepare('UPDATE club_people SET member_no = ? WHERE id = ? AND member_no IS NULL').bind(no, personId).run();
+      if (r.meta?.changes) return no;
+    } catch (err) { if (!/UNIQUE/i.test(String(err))) throw err; } // someone took that number a moment ago: try the next
+  }
+  return null;
 }
 
 export function publicOrigin(env, url) { return (env.PUBLIC_ORIGIN || url.origin).replace(/\/$/, ''); }

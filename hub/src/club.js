@@ -55,7 +55,7 @@ export async function clubRoute(request, env, url, user, role) {
     let rows;
     if (!q) rows = (await env.DB.prepare(`SELECT p.*, (SELECT MAX(created_at) FROM club_visits v WHERE v.person_id = p.id AND v.undone_at IS NULL) AS last_visit
       FROM club_people p ORDER BY COALESCE(last_visit, p.created_at) DESC LIMIT 25`).all()).results;
-    else rows = (await env.DB.prepare(`SELECT * FROM club_people WHERE name LIKE ?1 COLLATE NOCASE OR email LIKE ?1 OR (?2 <> '' AND phone LIKE ?2) ORDER BY name COLLATE NOCASE LIMIT 30`)
+    else rows = (await env.DB.prepare(`SELECT * FROM club_people WHERE name LIKE ?1 COLLATE NOCASE OR email LIKE ?1 OR member_no LIKE ?1 COLLATE NOCASE OR (?2 <> '' AND phone LIKE ?2) ORDER BY name COLLATE NOCASE LIMIT 30`)
       .bind('%' + q.replace(/[%_]/g, '') + '%', digits.length >= 3 ? '%' + digits + '%' : '').all()).results;
     const cat = await catalog(env);
     const pf = await programsFor(env, cat, rows.map(r => r.id), day);
@@ -275,12 +275,12 @@ export async function clubRoute(request, env, url, user, role) {
     if (!prog) return BAD('Elige un programa.');
     const kind = b.kind === 'personal' ? 'personal' : 'link';
     const phone = C.normPhone(b.phone), email = C.normEmail(b.email);
-    if (kind === 'personal' && !str(b.name, 80)) return BAD('Escribe a quién invitas.');
     if (b.phone && !C.validPhone(phone)) return BAD('Revisa el teléfono.');
     if (b.email && !email) return BAD('Revisa el correo.');
-    if (prog.personal_only && kind !== 'personal') return BAD(`${prog.name} es solo por invitación personal: invita a cada persona con su WhatsApp o su correo.`);
-    if (prog.personal_only && !email && !phone) return BAD(`Escribe el WhatsApp o el correo de la persona: en ${prog.name} solo se registra con el número o correo al que la invitas.`);
-    const days = intOrNull(b.expires_days);
+    if (prog.personal_only && kind !== 'personal') return BAD(`${prog.name} es solo por invitación de un solo uso.`);
+    // A personal invitation with no WhatsApp or email is an open single-use link: whoever signs up first gets the card.
+    // It expires in 14 days unless staff set another term.
+    const days = intOrNull(b.expires_days) || (kind === 'personal' && !phone && !email ? 14 : null);
     const expires = days && days > 0 ? Date.now() + days * C.DAY_MS : null;
     const max = kind === 'personal' ? 1 : (intOrNull(b.max_uses) > 0 ? intOrNull(b.max_uses) : null);
     const ra = 'requires_approval' in b ? (b.requires_approval ? 1 : 0) : prog.requires_approval;
@@ -459,7 +459,7 @@ export async function clubRoute(request, env, url, user, role) {
 
 // ---------- helpers ----------
 function listPerson(r, st) {
-  return { id: r.id, name: r.name, phone: C.fmtPhone(r.phone), status: r.status, vip: !!r.vip || (st?.programs || []).some(p => p.vip),
+  return { id: r.id, member_no: r.member_no || '', name: r.name, phone: C.fmtPhone(r.phone), status: r.status, vip: !!r.vip || (st?.programs || []).some(p => p.vip),
     programs: (st?.programs || []).map(badge), pending: !!st?.pending, pro_type: r.pro_type };
 }
 
@@ -628,7 +628,7 @@ async function members(env, url, day, { all = false } = {}) {
   for (const k of Object.keys(is)) counts[k] = rows.filter(is[k]).length;
   let list = estado === 'todos' ? rows : rows.filter(is[estado]);
   if (programa) list = list.filter(r => r.programs.some(x => x.id === programa) || r.expired.some(x => x.program_id === programa));
-  if (q) list = list.filter(r => r.name.toLowerCase().includes(q) || (r.email || '').includes(q) || (digits.length >= 3 && (r.phone || '').includes(digits)));
+  if (q) list = list.filter(r => r.name.toLowerCase().includes(q) || (r.email || '').includes(q) || (r.member_no || '').toLowerCase().includes(q) || (digits.length >= 3 && (r.phone || '').includes(digits)));
   const by = {
     nombre: (a, b) => a.name.localeCompare(b.name, 'es'),
     alta: (a, b) => b.created_at - a.created_at,
@@ -644,7 +644,7 @@ async function members(env, url, day, { all = false } = {}) {
   return {
     estado, programa, orden, total: list.length, counts, next: offset + limit < list.length ? offset + limit : null,
     fields: all ? cat.fields.filter(f => !f.archived) : [],
-    people: page.map(r => ({ id: r.id, name: r.name, phone: r.phone, phone_fmt: C.fmtPhone(r.phone), email: r.email, birthday: r.birthday, vip: !!r.vip, status: r.status,
+    people: page.map(r => ({ id: r.id, member_no: r.member_no || '', name: r.name, phone: r.phone, phone_fmt: C.fmtPhone(r.phone), email: r.email, birthday: r.birthday, vip: !!r.vip, status: r.status,
       programs: r.programs.map(badge), pending: r.pending, expired: r.expired, valid_until: r.valid_until, last_visit: r.last_visit || '', visits12: r.visits12,
       created_at: r.created_at, spend: r.spend, source: r.source, card_sent: !!r.card_sent_at, ...(all ? { staff_note: r.staff_note, fields: V[r.id] || {} } : {}) })),
   };

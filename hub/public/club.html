@@ -474,7 +474,7 @@ const ESTADOS = [['todos', 'Total'], ['activos', 'Activos'], ['por_vencer', 'Por
 const ORDEN = [['actividad', 'Actividad reciente'], ['nombre', 'Nombre'], ['alta', 'Alta más reciente'], ['gasto', 'Gasto en 12 meses'], ['vence', 'Vence primero']];
 const relDay = d => { if (!d) return ''; const n = Math.round((Date.parse(d + 'T12:00:00Z') - Date.parse(S.boot.day + 'T12:00:00Z')) / 864e5); return n === 0 ? 'hoy' : n === 1 ? 'mañana' : n === -1 ? 'ayer' : n > 1 && n < 60 ? `en ${n} días` : dayShort(d); };
 const addDaysJs = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
-const memberNo = id => '#' + String(id).padStart(4, '0');
+const memberNo = p => p.member_no || '#' + String(p.id).padStart(4, '0');
 const initials = n => String(n || '?').split(/\s+/).filter(w => /^[\p{L}]/u.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
 const avatar = p => `<span class="av" style="--c:${esc(p.programs?.[0]?.color || P(p.expired?.[0]?.program_id)?.color || '#8a8f91')}" aria-hidden="true">${esc(initials(p.name))}</span>`;
 function statusPill(p) {
@@ -488,7 +488,7 @@ const progBadges = p => `<span class="pbs">${p.programs.map(x => badge(x)).join(
 const memberRow = p => `<a class="r" href="#p/${p.id}">${avatar(p)}<div class="main"><span class="t">${esc(p.name)}${p.vip ? ' <span class="vip">VIP</span>' : ''}</span>
   <span class="s">${esc(p.phone_fmt || p.email || 'Sin teléfono')}${p.visits12 ? ` · ${p.visits12} ${p.visits12 === 1 ? 'visita' : 'visitas'} en 12 meses` : ''}</span>${progBadges(p)}</div><span class="end">${statusPill(p)}</span><span class="chev">›</span></a>`;
 const memberTr = p => `<tr data-href="#p/${p.id}"><td>${avatar(p)}</td><td class="nm"><a href="#p/${p.id}">${esc(p.name)}</a>${p.vip ? ' <span class="vip">VIP</span>' : ''}<small>${esc(p.email || p.phone_fmt || 'Sin contacto')}</small></td>
-  <td>${statusPill(p)}</td><td>${progBadges(p)}</td><td class="mono">${memberNo(p.id)}</td><td class="mono">${dayShort(new Date(p.created_at).toISOString().slice(0, 10))}</td>
+  <td>${statusPill(p)}</td><td>${progBadges(p)}</td><td class="mono">${memberNo(p)}</td><td class="mono">${dayShort(new Date(p.created_at).toISOString().slice(0, 10))}</td>
   <td class="mono">${p.expired.length && !p.programs.length ? esc(dayShort(p.expired[0].expires_on)) : p.valid_until ? esc(dayShort(p.valid_until)) : '—'}</td><td class="mono">${p.last_visit ? esc(relDay(p.last_visit)) : '—'}</td></tr>`;
 async function viewSocios() {
   S.back = '#socios';
@@ -675,7 +675,7 @@ async function viewPerson(id) {
     <div class="pcol">
       <section class="card2"><div class="prof">${avatar({ name: p.name, programs: d.programs, expired: d.expired })}<div style="min-width:0">
         <h1>${esc(p.name)}</h1><div class="pbs">${statusPill(pillSrc)}${d.vip ? '<span class="spill warn">VIP</span>' : ''}</div></div></div>
-        <dl class="kv"><dt>Socio</dt><dd class="mono">${memberNo(p.id)}</dd>
+        <dl class="kv"><dt>Socio</dt><dd class="mono">${memberNo(p)}</dd>
           <dt>WhatsApp</dt><dd>${esc(p.phone_fmt || '—')}</dd><dt>Correo</dt><dd>${esc(p.email || '—')}</dd>
           ${p.birthday ? `<dt>Cumpleaños</dt><dd>${esc(bdayWords(p.birthday))}</dd>` : ''}
           ${p.pro_type_name ? `<dt>Se dedica a</dt><dd>${esc(p.pro_type_name)}</dd>` : ''}
@@ -928,19 +928,19 @@ async function viewInvitar() {
   <form class="f panel" id="inv">
     <div class="field"><span>Programa</span><select name="program_id">${groups.map(([k, t]) => `<optgroup label="${t}">${progs.filter(p => p.kind === k).map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select></div>
     <div class="seg" role="group" aria-label="Tipo de invitación" style="width:100%;display:grid;grid-template-columns:repeat(${po ? 2 : 3},1fr)"><button type="button" data-kind="personal" aria-pressed="${S.invKind !== 'link' && S.invKind !== 'bulk'}">Personal</button><button type="button" data-kind="bulk" aria-pressed="${S.invKind === 'bulk'}">Varias personas</button>${po ? '' : `<button type="button" data-kind="link" aria-pressed="${S.invKind === 'link'}">Enlace para un grupo</button>`}</div>
-    ${po ? `<p class="rulebox" style="margin:0">${esc(P(sel).name)} es solo por invitación personal: cada invitación es para un correo y sirve para una tarjeta. Si alguien la reenvía, no le sirve a otra persona.</p>` : ''}
+    ${po ? `<p class="rulebox" style="margin:0">${esc(P(sel).name)}: cada invitación sirve para una sola tarjeta. Si no pones correo ni WhatsApp, la usa quien la abra primero; después ya no sirve.</p>` : ''}
     <div id="kPersonal" class="f${S.invKind === 'link' || S.invKind === 'bulk' ? ' hide' : ''}">
-      <div class="field"><span>Nombre</span><input name="name" maxlength="80" autocomplete="off" placeholder="Ej. Tía Carmen"></div>
-      <div class="two"><div class="field"><span>Correo${po ? '' : ' (opcional)'}</span><input name="email" type="email" autocomplete="off"></div>
+      <div class="field"><span>Para quién (opcional, solo lo ves tú)</span><input name="name" maxlength="80" autocomplete="off" placeholder="Ej. Tía Carmen"></div>
+      <div class="two"><div class="field"><span>Correo (opcional)</span><input name="email" type="email" autocomplete="off"></div>
       <div class="field"><span>WhatsApp (opcional)</span><input name="phone" type="tel" inputmode="tel" autocomplete="off" placeholder="415 123 4567"></div></div>
-      <p class="hint" style="margin-top:-6px">Con correo, solo esa persona puede registrarse: tiene que escribir el mismo correo.</p></div>
+      <p class="hint" style="margin-top:-6px">Sin correo ni WhatsApp: un enlace de un solo uso, vence en 14 días. Con correo o WhatsApp: solo esa persona puede registrarse.</p></div>
     <div id="kBulk" class="f${S.invKind === 'bulk' ? '' : ' hide'}">
       <div class="field"><span>Una persona por renglón: nombre, WhatsApp y/o correo</span><textarea name="bulk" rows="7" placeholder="Ana Pérez, 415 123 4567&#10;Luis Gómez, luis@correo.com, 415 765 4321"></textarea></div>
       <p class="hint" style="margin-top:-6px">Cada persona recibe su propia invitación, ligada a su correo.</p></div>
     <div id="kLink" class="f${S.invKind === 'link' ? '' : ' hide'}">
       <div class="field"><span>Nombre del enlace (solo lo ves tú)</span><input name="label" maxlength="80" placeholder="Ej. Industria 2026"></div>
       <div class="field"><span>¿Cuántas personas pueden usarlo? (vacío = sin límite)</span><input name="max_uses" inputmode="numeric" placeholder="Sin límite"></div></div>
-    <div class="field"><span>Vence</span><select name="expires_days"><option value="">Nunca</option><option value="7">En 7 días</option><option value="30">En 30 días</option><option value="90">En 90 días</option><option value="365">En un año</option></select></div>
+    <div class="field"><span>Vence</span><select name="expires_days"><option value="">${S.invKind === 'link' ? 'Nunca' : 'En 14 días'}</option><option value="7">En 7 días</option><option value="30">En 30 días</option><option value="90">En 90 días</option><option value="365">En un año</option></select></div>
     <label class="switch"><input type="checkbox" name="requires_approval"${P(sel)?.requires_approval ? ' checked' : ''}> Requiere aprobación antes de dar beneficios</label>
     <button class="btn primary block big" type="submit">Crear invitación</button>
   </form>
@@ -948,7 +948,7 @@ async function viewInvitar() {
   <p style="margin:14px 0 0"><a class="btn block" href="#novios">Agregar novios en lote</a></p>
   <div class="blk" style="margin-top:20px"><h2>Invitaciones <small>${r.invites.length || ''}</small></h2>
   ${r.invites.length ? `<div class="list">${r.invites.map(i => `<div class="r stack"><div class="main">
-      <span class="t">${badge({ name: i.program, color: P(i.program_id)?.color })} ${esc(i.kind === 'personal' ? i.name : (i.label || 'Enlace sin nombre'))}</span>
+      <span class="t">${badge({ name: i.program, color: P(i.program_id)?.color })} ${esc(i.kind === 'personal' ? (i.name || (i.phone || i.email ? i.phone || i.email : 'Invitación abierta')) : (i.label || 'Enlace sin nombre'))}</span>
       <span class="s">${i.kind === 'personal' ? 'Personal' + (i.phone ? ' · ' + esc(i.phone) : '') + (i.uses ? ' · ya se registró' : ' · sin usar') : 'Enlace · ' + i.uses + (i.max_uses ? ' de ' + i.max_uses : '') + (i.uses === 1 ? ' uso' : ' usos')}${i.expires_at ? ' · vence ' + when(i.expires_at) : ''}${i.requires_approval ? ' · con aprobación' : ''}${i.active ? '' : ' · <b>' + esc(i.revoked ? 'cancelada' : i.max_uses && i.uses >= i.max_uses ? 'usada' : 'vencida') + '</b>'}</span></div>
       ${i.active ? `<div class="acts"><a class="btn sm" href="${esc(i.wa)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn sm" data-act="copy" data-text="${esc(i.url)}">Copiar</button><a class="btn sm" href="/club/print/${i.id}">QR</a><button class="btn sm danger" data-act="revoke" data-id="${i.id}">Cancelar</button></div>` : ''}</div>`).join('')}</div>`
     : '<div class="empty sm"><b>Aún no hay invitaciones</b>Crea la primera arriba.</div>'}</div>`;
@@ -992,7 +992,7 @@ function bulkHtml(list) {
     <button class="btn block" style="margin-top:8px" data-act="nextinv">Invitar a más personas</button></div>`;
 }
 function shareHtml(i) {
-  return `<div class="share" style="margin-top:14px"><b style="display:block;margin-bottom:8px">Listo: invitación ${i.kind === 'personal' ? 'para ' + esc(i.name) : esc(i.label || 'para varios')}</b>
+  return `<div class="share" style="margin-top:14px"><b style="display:block;margin-bottom:8px">Listo: invitación ${i.kind === 'personal' ? (i.name ? 'para ' + esc(i.name) : 'de un solo uso') : esc(i.label || 'para varios')}</b>
     <pre>${esc(i.text)}</pre>
     <a class="btn primary block big" href="${esc(i.wa)}" target="_blank" rel="noopener">Mandar por WhatsApp</a>
     <div class="acts" style="margin-top:8px"><a class="btn" href="${esc(i.mailto)}">Correo</a><button class="btn" data-act="copy" data-text="${esc(i.url)}">Copiar enlace</button><a class="btn" href="/club/print/${i.id}">QR para imprimir</a></div>

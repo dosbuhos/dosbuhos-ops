@@ -379,7 +379,7 @@ export function memberCard(person, st, link, blocked) {
   const main = st.programs[0] || st.level || null;
   const club = main ? main.name : st.pending.length ? st.pending[0].program : 'Socio';
   const since = new Date(person.created_at).toLocaleDateString('es-MX', { month: 'long', year: 'numeric', timeZone: C.TZ });
-  const no = 'Nº ' + String(person.id).padStart(4, '0');
+  const no = 'Nº ' + (person.member_no || String(person.id).padStart(4, '0'));
   const qr = qrSvg(link, { label: 'Código de tu tarjeta', color: '#1c0c10', bg: '#fffaf0' });
   const extra = st.programs.slice(1).map(p => `<span class="badge" style="--c:${e(p.color)}"><i></i>${e(p.name)}</span>`).join('');
   const until = st.validUntil && !blocked ? `Vigente hasta el ${e(fmtLong(st.validUntil))}.` : '';
@@ -622,7 +622,7 @@ function lostPage(sent = false, error = '') {
   <p>${sent ? '' : 'Escribe tu WhatsApp y te la mandamos de nuevo.'}</p></div>
   ${sent ? `<div class="note ok"><b>Gracias.</b> Si este número está en el club, te mandamos tu tarjeta por WhatsApp en horario de servicio.</div><a class="btn ghost" href="/c/">Volver</a>`
     : `<form class="panel" method="post" action="/c/perdi">${error ? `<p class="err" role="alert">${e(error)}</p>` : ''}
-    <label>WhatsApp${plocked ? ' <span class="small">(el mismo al que te llegó la invitación)</span>' : ''}<input name="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="415 123 4567"></label>
+    <label>WhatsApp<input name="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="415 123 4567"></label>
     <button class="btn" type="submit">Mandar mi tarjeta</button></form>`}${foot}`;
   return page({ title: '¿Perdiste tu tarjeta? · Dos Búhos', body });
 }
