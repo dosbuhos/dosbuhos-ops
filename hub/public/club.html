@@ -950,7 +950,7 @@ async function viewInvitar() {
   ${r.invites.length ? `<div class="list">${r.invites.map(i => `<div class="r stack"><div class="main">
       <span class="t">${badge({ name: i.program, color: P(i.program_id)?.color })} ${esc(i.kind === 'personal' ? (i.name || (i.phone || i.email ? i.phone || i.email : 'Invitación abierta')) : (i.label || 'Enlace sin nombre'))}</span>
       <span class="s">${i.kind === 'personal' ? 'Personal' + (i.phone ? ' · ' + esc(i.phone) : '') + (i.uses ? ' · ya se registró' : ' · sin usar') : 'Enlace · ' + i.uses + (i.max_uses ? ' de ' + i.max_uses : '') + (i.uses === 1 ? ' uso' : ' usos')}${i.expires_at ? ' · vence ' + when(i.expires_at) : ''}${i.requires_approval ? ' · con aprobación' : ''}${i.active ? '' : ' · <b>' + esc(i.revoked ? 'cancelada' : i.max_uses && i.uses >= i.max_uses ? 'usada' : 'vencida') + '</b>'}</span></div>
-      ${i.active ? `<div class="acts"><a class="btn sm" href="${esc(i.wa)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn sm" data-act="copy" data-text="${esc(i.url)}">Copiar</button><a class="btn sm" href="/club/print/${i.id}">QR</a><button class="btn sm danger" data-act="revoke" data-id="${i.id}">Cancelar</button></div>` : ''}</div>`).join('')}</div>`
+      ${i.active ? `<div class="acts"><a class="btn sm" href="${esc(i.wa)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn sm" data-act="copy" data-text="${esc(i.text)}">Copiar mensaje</button><a class="btn sm" href="/club/print/${i.id}">QR</a><button class="btn sm danger" data-act="revoke" data-id="${i.id}">Cancelar</button></div>` : ''}</div>`).join('')}</div>`
     : '<div class="empty sm"><b>Aún no hay invitaciones</b>Crea la primera arriba.</div>'}</div>`;
   const f = $('#inv');
   $$('[data-kind]', f).forEach(b => b.onclick = () => { S.invKind = b.dataset.kind; $$('[data-kind]', f).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#kPersonal').classList.toggle('hide', S.invKind !== 'personal'); $('#kBulk').classList.toggle('hide', S.invKind !== 'bulk'); $('#kLink').classList.toggle('hide', S.invKind !== 'link'); });
@@ -987,7 +987,7 @@ function bulkHtml(list) {
   return `<div class="share" style="margin-top:14px"><b style="display:block;margin-bottom:8px">Listo: ${ok.length} ${ok.length === 1 ? 'invitación' : 'invitaciones'}${ok.length < list.length ? ` · ${list.length - ok.length} con error` : ''}</b>
     <p class="hint" style="margin:0 0 8px">Manda cada una por WhatsApp o correo. Cada enlace solo sirve con el WhatsApp o correo de esa persona.</p>
     <div class="list">${list.map(x => x.ok ? `<div class="r stack"><div class="main"><span class="t">${esc(x.name)}</span><span class="s">${esc(x.email)}${x.phone ? ' · ' + esc(x.phone) : ''}</span></div>
-      <div class="acts">${x.phone ? `<a class="btn sm primary" href="${esc(x.wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}<a class="btn sm${x.phone ? '' : ' primary'}" href="${esc(x.mailto)}">Correo</a><button class="btn sm" data-act="copy" data-text="${esc(x.url)}">Copiar enlace</button></div></div>`
+      <div class="acts">${x.phone ? `<a class="btn sm primary" href="${esc(x.wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}<a class="btn sm${x.phone ? '' : ' primary'}" href="${esc(x.mailto)}">Correo</a><button class="btn sm" data-act="copy" data-text="${esc(x.text)}">Copiar mensaje</button></div></div>`
       : `<div class="r"><div class="main"><span class="t">${esc(x.name)}</span><span class="s" style="color:var(--bad)">${esc(x.error)}</span></div></div>`).join('')}</div>
     <button class="btn block" style="margin-top:8px" data-act="nextinv">Invitar a más personas</button></div>`;
 }
@@ -995,7 +995,7 @@ function shareHtml(i) {
   return `<div class="share" style="margin-top:14px"><b style="display:block;margin-bottom:8px">Listo: invitación ${i.kind === 'personal' ? (i.name ? 'para ' + esc(i.name) : 'de un solo uso') : esc(i.label || 'para varios')}</b>
     <pre>${esc(i.text)}</pre>
     <a class="btn primary block big" href="${esc(i.wa)}" target="_blank" rel="noopener">Mandar por WhatsApp</a>
-    <div class="acts" style="margin-top:8px"><a class="btn" href="${esc(i.mailto)}">Correo</a><button class="btn" data-act="copy" data-text="${esc(i.url)}">Copiar enlace</button><a class="btn" href="/club/print/${i.id}">QR para imprimir</a></div>
+    <div class="acts" style="margin-top:8px"><a class="btn" href="${esc(i.mailto)}">Correo</a><button class="btn" data-act="copy" data-text="${esc(i.text)}">Copiar mensaje</button><button class="btn" data-act="copy" data-text="${esc(i.url)}">Copiar solo el enlace</button><a class="btn" href="/club/print/${i.id}">QR para imprimir</a></div>
     ${i.kind === 'personal' ? '<button class="btn block" style="margin-top:8px" data-act="nextinv">Invitar a otra persona</button>' : ''}</div>`;
 }
 
@@ -1333,7 +1333,7 @@ document.addEventListener('click', async ev => {
     if (act === 'goann') { S.ptab = 'visitas'; $$('#ptabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === 'visitas'))); $$('[data-panel]').forEach(x => x.classList.toggle('hide', x.dataset.panel !== 'visitas')); const d = $('#annBox'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (act === 'shift') return copy(shiftText(), 'Copiado: pégalo en el grupo del turno');
     if (act === 'otnote') return copy(a.dataset.text, 'Nota para OpenTable copiada');
-    if (act === 'copy') return copy(a.dataset.text, 'Enlace copiado');
+    if (act === 'copy') return copy(a.dataset.text, a.textContent.includes('mensaje') ? 'Mensaje copiado: pégalo en WhatsApp o en un correo' : 'Enlace copiado');
     if (act === 'copycard') return copy(a.dataset.text, 'Mensaje copiado');
     if (act === 'scan') return scan();
     if (act === 'clearf') { S.soc = null; return viewSocios(); }

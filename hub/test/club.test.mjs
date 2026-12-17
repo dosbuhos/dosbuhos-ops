@@ -190,8 +190,12 @@ test('invites: personal (one use), multi-use with max uses, expiry, revoke, appr
   assert.match((await call(null, 'GET', first.location)).text, /Nº FF001/);
   assert.equal((await call(null, 'POST', '/c/i/' + otok, form({ name: 'Otro', phone: '415 300 4001', email: 'o@correo.test', terms: '1' }))).status, 410, 'single use');
   const fam = await mk({ program_id: 'amigos', kind: 'personal', name: 'Tía Carmen', phone: '415 222 3333', email: 'Carmen@Correo.test' });
-  assert.match(fam.wa, /^https:\/\/wa\.me\/524152223333\?text=Hola%20T%C3%ADa%2C/);
+  assert.match(fam.wa, /^https:\/\/wa\.me\/524152223333\?text=Hola%20T%C3%ADa%3A/);
   assert.equal(fam.max_uses, 1); assert.equal(fam.requires_approval, false);
+  // The message to paste: welcome, the program's benefits, how to activate, how to use it.
+  assert.match(fam.text, /bienvenida al club de Dos Búhos como parte de Amigos y familia/);
+  assert.match(fam.text, /Tus beneficios:\n• .*restaurante/); assert.match(fam.text, /1\. Abre este enlace: https:\/\/hub\.test\/c\/i\//);
+  if (process.env.SHOW_INVITE) console.log(fam.text);
   const tok = fam.url.split('/c/i/')[1];
   const formHtml = (await call(null, 'GET', '/c/i/' + tok)).text;
   assert.match(formHtml, /Hola, Tía/); assert.doesNotMatch(formHtml, /carmen@correo/i, 'the invited email is never shown');

@@ -266,7 +266,8 @@ export async function clubRoute(request, env, url, user, role) {
   if (p === '/club/api/invites' && m === 'GET') {
     if (!admin) return NO('Solo quien administra el club ve las invitaciones.');
     const rows = (await env.DB.prepare(`SELECT i.*, p.name AS program FROM club_invites i JOIN club_programs p ON p.id = i.program_id ORDER BY i.revoked_at IS NOT NULL, i.created_at DESC LIMIT 200`).all()).results;
-    return J({ invites: rows.map(i => inviteOut(i, origin)) });
+    const cat = await catalog(env);
+    return J({ invites: rows.map(i => inviteOut(i, origin, cat)) });
   }
   if (p === '/club/api/invites' && m === 'POST') {
     if (!admin) return NO('Solo quien administra el club invita.');
@@ -290,7 +291,7 @@ export async function clubRoute(request, env, url, user, role) {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tok, prog.id, kind, str(b.label, 80), str(b.name, 80), phone, email, expires, max, ra, me, Date.now()).run();
     await clubAudit(env, me, 'invite.create', 'invite', r.meta.last_row_id, { program: prog.id, kind, label: str(b.label, 80), max_uses: max, expires, requires_approval: ra });
     const inv = await env.DB.prepare('SELECT i.*, p.name AS program FROM club_invites i JOIN club_programs p ON p.id = i.program_id WHERE i.id = ?').bind(r.meta.last_row_id).first();
-    return J({ ok: true, invite: inviteOut(inv, origin) });
+    return J({ ok: true, invite: inviteOut(inv, origin, await catalog(env)) });
   }
   if ((mm = p.match(/^\/club\/api\/invites\/(\d+)\/revoke$/)) && m === 'POST') {
     if (!admin) return NO('Solo quien administra el club cancela invitaciones.');
@@ -475,9 +476,13 @@ async function prosList(env, cat) {
   return [...new Map(rows.map(r => [r.id, { id: r.id, name: r.name, pro_type: C.PRO_TYPES[r.pro_type] || '', program: P.get(r.program_id)?.name || '' }])).values()];
 }
 
-function inviteOut(i, origin) {
+function inviteOut(i, origin, cat) {
   const url = inviteUrl(origin, i.token);
-  const text = C.inviteText({ name: i.name, program: i.program, url });
+  const prog = cat?.programs.find(x => x.id === i.program_id);
+  // The benefits this program gives, worded as on the card, so the message tells them what they get.
+  const benefits = prog ? C.resolve({ programs: [prog], benefits: cat.benefits, cells: cat.cells, used: {} })
+    .map(r => { const d = C.guestDetail(r); return C.guestPhrase(r) + (d ? ` (${d})` : ''); }) : [];
+  const text = C.inviteText({ name: i.name, program: i.program, url, benefits, expiresAt: i.expires_at });
   const problem = C.inviteProblem(i);
   return { id: i.id, program_id: i.program_id, program: i.program, kind: i.kind, label: i.label, name: i.name, phone: C.fmtPhone(i.phone), email: i.email,
     expires_at: i.expires_at, max_uses: i.max_uses, uses: i.uses, requires_approval: !!i.requires_approval, revoked: !!i.revoked_at, created_at: i.created_at, created_by: i.created_by,

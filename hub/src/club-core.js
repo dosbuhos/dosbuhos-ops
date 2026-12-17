@@ -254,9 +254,21 @@ export function mapWineclub({ members, subs, fulfillments }, day = today()) {
 }
 
 // ---------- share texts, in the house voice: plain, warm, no filler ----------
-export function inviteText({ name, program, url }) {
-  const hi = name ? `Hola ${firstName(name)}, ` : 'Hola, ';
-  return `${hi}te invito al club de Dos Búhos (${program}). Te registras aquí en un minuto: ${url}\nCon la tarjeta en tu teléfono te reconocemos en la bodega y en el restaurante. Te esperamos.`;
+// The invitation message staff paste into WhatsApp or email: welcome, benefits, how to activate, how to use it.
+export function inviteText({ name, program, url, benefits = [], expiresAt = null }) {
+  const hi = name ? `Hola ${firstName(name)}:` : 'Hola:';
+  const until = expiresAt ? ` Vence el ${new Date(expiresAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', timeZone: TZ })}.` : '';
+  return [
+    `${hi} te damos la bienvenida al club de Dos Búhos como parte de ${program}.`,
+    ...(benefits.length ? ['', 'Tus beneficios:', ...benefits.map(b => `• ${b}`)] : []),
+    '', 'Para activar tu tarjeta (un minuto):',
+    `1. Abre este enlace: ${url}`,
+    '2. Escribe tu nombre, WhatsApp y correo, y acepta los términos.',
+    '3. Guarda la tarjeta en la pantalla de inicio de tu teléfono para tenerla siempre a la mano.',
+    '', 'Cuando vengas a la bodega o al restaurante, muestra tu tarjeta antes de pedir la cuenta: el equipo anota tu número de socio y aplica tu descuento.',
+    '', `El enlace es personal y sirve una sola vez.${until}`,
+    '', 'Te esperamos.',
+  ].join('\n');
 }
 export function cardText({ name, url }) {
   return `Hola ${firstName(name)}, esta es tu tarjeta del club de Dos Búhos: ${url}\nGuárdala en la pantalla de inicio y muéstrala cuando vengas.`;
