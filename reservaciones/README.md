@@ -225,6 +225,14 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   the same dates a year before. A standing program's goal is per month; a promotion's covers its dates.
 - States: activo (corriendo, por empezar), pausado, terminado, idea (the team's or Claude's), descartado (hidden; a
   discarded experience is remembered for its month).
+- **Lo que ya está reservado** (17 Dec 2026, Eric: January and February look empty; programs have to fill the months
+  ahead, not wait for the last two weeks when people book). The band ends with this month and the next three: the share
+  of the same month a year before already on the books (this month: who came plus who is booked; a month with no whole
+  year-before count uses the average of that calendar month), the bar, the day a program has to be announced by to reach
+  it (AVISO, 21 days before the month starts; red "Va tarde" once it is gone with the month under half, amber within a
+  month), and what the active programs aim at in it. Above them, the share of the last 90 days' bookings made within two
+  weeks of the visit (`contexto.agenda`, `contexto.anticipacion`). Each month opens its programs. Ideas for a month ahead
+  say when to announce them ("Anunciar ya", "Anunciar el 11 ene"), and a program's card says "Anunciar a más tardar".
 - The month's experiences come from `src/catalogo.js`: concepts written for the estate (a ritual, a place, an hour,
   something to take home), each with cupo, sessions, the share it usually fills, price and budget, so the page can
   estimate people and pesos. Dated ones are announced three weeks before. They are ranked for the month by its context

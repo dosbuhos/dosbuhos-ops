@@ -14,7 +14,7 @@ import { envConv, conversacionesReales } from './conv-real.mjs';
 import { detalle as detalleConv, marcarEstado, asignar, notaValida, guardarBorrador } from '../../src/conversaciones.js';
 import { fijarValor } from '../../src/valor.js';
 import { api as apiProgramas } from '../../src/programas.js';
-import { propia, growth } from '../../test/d1.js';
+import { propia, growth, reserva } from '../../test/d1.js';
 const pw = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 
 const semanas = semanasReales();
@@ -98,7 +98,10 @@ const apiConv = async (u, { metodo, cuerpo }) => { if (!envC) envC = envConv(rel
     const t = 'Hola: sí, además del menú degustación tenemos carta. Reserva aquí: https://www.opentable.com.mx/r/bodega-dos-buhos\n\nSaludos,\nEquipo Dos Búhos'; await guardarBorrador(envC, String(cuerpo.id), t, reloj); return { ok: true, borrador: t }; }
   return null; };
 // /api/programas and its changes: the Worker's own functions over a database of the test's own (the three seeded programs)
-let envP = null; const apiProg = async (u, { metodo, cuerpo } = {}) => { if (!envP) envP = { DB: propia().d1, GROWTH: growth().d1 };
+// what is on the books ahead: 12 people for the rest of December, 10 for January, nothing after (the agenda in the band)
+let envP = null; const apiProg = async (u, { metodo, cuerpo } = {}) => { if (!envP) { const G = growth();
+    for (const [f, n, p] of [['2026-12-20', 3, 4], ['2027-01-09', 2, 5]]) for (let i = 0; i < n; i++) reserva(G.db, { fecha: f, personas: p, estado: 'confirmed' });
+    envP = { DB: propia().d1, GROWTH: G.d1 }; }
   const r = await apiProgramas(envP, { metodo: metodo || 'GET', ruta: u.pathname.replace(/^\/api/, ''), url: u, cuerpo: cuerpo || {}, yo: YO[rol], hoy: diaDe(reloj), ahora: reloj });
   if (!r) return null; return r.status ? { __status: r.status } : { ...r.cuerpo, ...(u.pathname === '/api/programas' ? { yo: YO[rol] } : {}) }; };
 const api = (u, pedido = {}) => { if (/^\/api\/resenas?(\/|$)/.test(u.pathname)) return falla === 'red' ? null : apiResenas(u, pedido);
@@ -761,6 +764,11 @@ for (const [ancho, como] of [[1440, 'duena'], [390, 'duena'], [1440, 'anfitrion'
   ok(s.clase === 's-programas v-programas' && /Programas\*/.test(nav) && /Reseñas/.test(nav) && /Catas Contrapunto/.test(s.texto) && /Tarjeta VIP San Miguel/.test(s.texto) && /Experiencias para diciembre/.test(s.texto) && /Programas de diciembre/.test(s.h1) && s.ancho <= ancho,
     `PR1 (${ancho} ${como}) la página: los programas, las experiencias del mes y Programas marcado en las secciones: ${nav} | ${s.h1} | ancho ${s.ancho}`);
   ok(/^Archivo/.test(letra.nav) && /Bodoni/.test(letra.h1), `PR2 (${ancho} ${como}) con la letra del resto de la app: ${letra.nav.slice(0, 20)} | ${letra.h1.slice(0, 20)}`);
+  // the agenda: four months, January late (its day to announce was 11 Dec), February's day ahead, each month a link
+  const ag = await v.p.evaluate(() => { const t = [...document.querySelectorAll('#app .banda, #app .m-banda')].map((e) => e.innerText).join(' ').replace(/\s+/g, ' ');
+    return { t: t.slice(t.indexOf('Lo que ya está reservado'), t.indexOf('Lo que ya está reservado') + 900), meses: [...document.querySelectorAll('#app a[data-mes]')].filter((a) => /reservad|todavía/.test(a.textContent)).map((a) => a.dataset.mes) }; });
+  ok(/Lo que ya está reservado/.test(ag.t) && /Va tarde: había que anunciar antes del 11 dic/.test(ag.t) && /Anunciar antes del 11 ene/.test(ag.t) && /Nadie ha reservado todavía/.test(ag.t) && ag.meses.join(',') === '2026-12,2027-01,2027-02,2027-03',
+    `PR11 (${ancho} ${como}) lo ya reservado de este mes y los tres que siguen, con el día para anunciar: ${ag.meses.join(',')} | ${ag.t.slice(0, 160)}`);
   const abre = async (sel) => { await v.p.evaluate((x) => document.querySelector(`#app [data-llave^="${x}"]`).click(), sel); await new Promise((r) => setTimeout(r, 900));
     return v.p.evaluate(() => { const f = document.querySelector('#ficha-p [data-ficha]') || document.querySelector('#app aside [data-ficha]'); return f ? f.innerText.replace(/\s+/g, ' ') : ''; }); };
   const boton = (t) => v.p.evaluate((x) => { const b = [...document.querySelectorAll('#ficha-p [data-accion], #app aside [data-accion]')].find((e) => e.textContent.trim() === x); if (!b) return false; b.click(); return true; }, t);

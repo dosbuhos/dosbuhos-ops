@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { propia, growth } from './d1.js';
+import { propia, growth, reserva, ms } from './d1.js';
 import { programas, guardarPrograma, desdeExperiencia, cambiarEstado, descartar, proponer, escribir, ventana, contexto, api } from '../src/programas.js';
 import { CATALOGO, delMes, estimar } from '../src/catalogo.js';
 
@@ -120,6 +120,30 @@ test('the context: low season and slow weekdays from the guest counts', async ()
   const c = await contexto({ GROWTH: g.d1 }, '2026-12-17', '2027-01');
   assert.equal(c.temporada, 'baja'); assert.deepEqual(c.flojos, [3, 4]); assert.equal(c.finde, 60);
   assert.equal((await contexto({ GROWTH: g.d1 }, '2026-12-17', '2027-03')).temporada, 'media');
+});
+
+test('the agenda: what is booked for this month and the next three, beside the same month a year before, the day to announce by, and how far ahead people book', async () => {
+  const { d1 } = propia(), g = growth(), poner = (f, n) => g.db.prepare('INSERT INTO pos_daily_history (local_date, guests, net_minor, source, orders, total_minor, loaded_at) VALUES (?, ?, 0, ?, 1, 0, 0)').run(f, n, 'wansoft');
+  // a year before: December 2025 and January 2026 whole (20 days of 38 and of 41), February 2026 with too few days to say
+  for (let d = 1; d <= 20; d++) { const dd = String(d).padStart(2, '0'); poner(`2025-12-${dd}`, 38); poner(`2026-01-${dd}`, 41); }
+  for (let d = 1; d <= 9; d++) poner(`2026-02-0${d}`, 30);
+  // on the books: 4 people this month, 6 + 4 in January (the cancelled 8 and the walk-in do not count), none after
+  reserva(g.db, { fecha: '2026-12-20', personas: 4, estado: 'confirmed' });
+  reserva(g.db, { fecha: '2027-01-09', personas: 6, estado: 'created' });
+  reserva(g.db, { fecha: '2027-01-23', personas: 4, estado: 'confirmed' });
+  reserva(g.db, { fecha: '2027-01-16', personas: 8, estado: 'cancelled' });
+  reserva(g.db, { fecha: '2027-01-16', personas: 3, estado: 'confirmed', origen: 'walk-in' });
+  // the last 90 days: 27 bookings made 3 days ahead, 2 made 20 days ahead, 1 made 40 days ahead
+  for (let i = 0; i < 30; i++) { const f = `2026-12-${String(1 + (i % 15)).padStart(2, '0')}`, antes = i < 27 ? 3 : i < 29 ? 20 : 40; reserva(g.db, { fecha: f, estado: 'completed', creada: ms(f) - antes * 86_400_000 }); }
+  const r = await programas({ DB: d1, GROWTH: g.d1 }, HOY, { mes: '2027-01' });
+  assert.deepEqual(r.contexto.agenda.map((a) => [a.mes, a.reservadas, a.reservas, a.anioAntes, a.lanzar]),
+    [['2026-12', 4, 1, 760, null], ['2027-01', 10, 2, 820, '2026-12-11'], ['2027-02', 0, 0, null, '2027-01-11'], ['2027-03', 0, 0, null, '2027-02-08']]);
+  assert.equal(r.contexto.agenda[0].servidos, null);                                          // no guest count this month: unknown, not 0
+  assert.deepEqual(r.contexto.anticipacion, { reservas: 30, en14: 0.9, en30: 29 / 30 });
+  // a seasonal idea for January had to be announced by 11 Dec: the page says "Anunciar ya"; a dated one, three weeks before its date
+  const estacional = r.sugerencias.find((x) => !x.f), fechada = r.sugerencias.find((x) => x.f);
+  assert.equal(estacional.lanzar, '2026-12-11'); if (fechada) assert.equal(fechada.lanzar, new Date(Date.parse(`${fechada.f}T12:00:00Z`) - 21 * 86_400_000).toISOString().slice(0, 10));
+  assert.equal((await programas({ DB: d1, GROWTH: g.d1 }, HOY, { mes: '2026-12' })).sugerencias.filter((x) => !x.f).every((x) => x.lanzar === null), true);   // this month: no deadline
 });
 
 test('Claude writes the brief and the image prompt, and they are kept', async () => {

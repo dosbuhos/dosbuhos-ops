@@ -12,6 +12,7 @@
 // Money (pesos, budgets, goals in pesos) goes only to those who see sales; prices per person not to hosts.
 import { OBJETIVOS, OBJETIVO, delMes, estimar, AVISO } from './catalogo.js';
 import { restaurantePorMes, restaurantePorDia } from './mes.js';
+import { OFFSET_S } from './fechas.js';
 import { secreto } from './chatbase.js';
 
 const todos = async (db, sql, ...b) => (await db.prepare(sql).bind(...b).all()).results || [];
@@ -90,8 +91,39 @@ export async function contexto(env, hoy, mes) {
   for (const [d, x] of pd) { if (!(x > 0)) continue; const w = new Date(`${d}T12:00:00Z`).getUTCDay(); sw[w] += x; nw[w] += 1; }
   const porDia = [3, 4, 5, 6, 0].map((w) => ({ dia: w, p: nw[w] >= 4 ? Math.round(sw[w] / nw[w]) : null }));
   const max = Math.max(0, ...porDia.map((x) => x.p || 0)), finde = porDia.filter((x) => (x.dia === 6 || x.dia === 0) && x.p != null);
+  const { agenda, anticipacion } = await agendaDe(g, hoy, pm, porMes);
   return { porMes, promedio, este, temporada, porDia, flojos: max ? porDia.filter((x) => x.p != null && x.p < 0.6 * max).map((x) => x.dia) : [],
-    finde: finde.length ? Math.round(finde.reduce((s, x) => s + x.p, 0) / finde.length) : null };
+    finde: finde.length ? Math.round(finde.reduce((s, x) => s + x.p, 0) / finde.length) : null, agenda, anticipacion };
+}
+
+/** The agenda's months: this one and the next three, the page's month tabs. */
+const AGENDA = 4;
+/**
+ * What is already booked for this month and the next three (Eric, 17 Dec 2026: January and February look empty, and
+ * programs have to fill them well before the last two weeks, when people usually book), beside the same month a year
+ * before, with the day a program has to be announced by to reach each one (AVISO days before the month starts).
+ * `anticipacion`: the share of the last 90 days' bookings made within 14 and within 30 days of the visit.
+ */
+async function agendaDe(g, hoy, pm, porMes) {
+  const m0 = hoy.slice(0, 7), meses = Array.from({ length: AGENDA }, (_, i) => mesMas(m0, i));
+  const [filas, lead] = await Promise.all([
+    todos(g, `SELECT substr(service_date, 1, 7) AS m, SUM(COALESCE(party_size, 0)) AS p, COUNT(*) AS n FROM ot_reservations
+      WHERE service_date BETWEEN ? AND ? AND status NOT IN ('cancelled', 'no_show') AND IFNULL(origin, '') <> 'walk-in' GROUP BY m`, hoy, finDe(meses[AGENDA - 1])),
+    todos(g, `SELECT SUM(CASE WHEN dd <= 14 THEN 1 ELSE 0 END) AS d14, SUM(CASE WHEN dd <= 30 THEN 1 ELSE 0 END) AS d30, COUNT(*) AS n FROM (
+        SELECT julianday(service_date) - julianday(date(created_at / 1000 - ${OFFSET_S}, 'unixepoch')) AS dd FROM ot_reservations
+        WHERE service_date BETWEEN ? AND ? AND status <> 'cancelled' AND IFNULL(origin, '') <> 'walk-in' AND created_at IS NOT NULL)`, sumar(hoy, -90), sumar(hoy, -1)),
+  ]);
+  const por = new Map(filas.map((x) => [x.m, x]));
+  const agenda = meses.map((m, i) => {
+    const r = por.get(m), a = pm.get(mesMas(m, -12)), entero = a && a.dias >= 15 && a.contados >= 0.9 * a.dias;
+    return { mes: m, reservadas: Number(r?.p) || 0, reservas: Number(r?.n) || 0,
+      // this month: the restaurant guests who already came (up to yesterday) beside what is booked from today on
+      ...(i === 0 ? { servidos: pm.get(m0) ? pm.get(m0).personas : null } : {}),
+      anioAntes: entero ? a.personas : null, promedio: porMes[Number(m.slice(5)) - 1].p,
+      lanzar: i === 0 ? null : sumar(`${m}-01`, -AVISO) };
+  });
+  const l = lead[0] || {}, n = Number(l.n) || 0;
+  return { agenda, anticipacion: n >= 30 ? { reservas: n, en14: Number(l.d14) / n, en30: Number(l.d30) / n } : null };
 }
 
 /** How well an experience fits the month: low season wants what fills it, slow weekdays want what runs on them, and a
@@ -113,6 +145,8 @@ function forma(p, m, hoy, { dinero, precios }) {
   if (m.descuento && !dinero) m.descuento = { pct: m.descuento.pct, cuentas: m.descuento.cuentas, conTarjeta: m.descuento.conTarjeta };
   const terminada = p.estado === 'activo' && p.hasta && p.hasta < hoy;
   return { id: p.id, titulo: p.titulo, gancho: p.gancho || '', tipo: p.tipo, estado: terminada ? 'terminado' : p.estado, empieza: p.estado === 'activo' && p.desde > hoy,
+    // the day to announce it by, while it has not started: AVISO days before it does
+    lanzar: p.desde && p.desde > hoy && ['activo', 'idea'].includes(p.estado) ? sumar(p.desde, -AVISO) : null,
     desde: p.desde, hasta: p.hasta, cuando: p.cuando, formato: p.formato || '', diaSemana: p.dia_semana, producto: p.producto, descuento: p.descuento,
     idea: p.idea, medir: p.medir, responsable: p.responsable, brief: p.brief, imagen: p.prompt_imagen, objetivos: objetivosDe(p.objetivos), origen: p.origen,
     metaPersonas: p.meta_personas ?? null, ...(dinero ? { metaPesos: p.meta_pesos ?? null, presupuesto: p.presupuesto ?? null } : {}), ...(precios ? { precio: p.precio ?? null } : {}),
@@ -135,10 +169,17 @@ export async function programas(env, hoy, { mes, dinero = false, precios = true 
   for (const p of ideas) lista.push(forma(p, {}, hoy, ver));
   const sugerencias = mes < hoy.slice(0, 7) ? [] : delMes(mes, hoy).filter((x) => !usadas.has(x.clave)).map((x) => {
     const e = estimar(x);
-    return { clave: x.clave, titulo: x.t, gancho: x.g, idea: x.e, formato: x.fmt, objetivos: x.obj, f: x.f || null, fin: x.fin || null, prepara: x.prepara, agenda: !!x.agenda,
+    // the day to announce it by: AVISO days before its date, or before the month it fills when that month is ahead
+    const lanzar = x.f ? sumar(x.f, -AVISO) : mes > hoy.slice(0, 7) ? sumar(ini, -AVISO) : null;
+    return { clave: x.clave, titulo: x.t, gancho: x.g, idea: x.e, formato: x.fmt, objetivos: x.obj, f: x.f || null, fin: x.fin || null, prepara: x.prepara, agenda: !!x.agenda, lanzar,
       diaSemana: x.dia ?? null, producto: x.prod, medir: x.med, ...(precios ? { precio: x.pp } : {}), ...(dinero ? { presupuesto: x.pres } : {}),
       estimado: { personas: e.personas, razon: e.razon, ...(dinero ? { pesos: e.pesos } : {}) }, puntos: puntos(x, ctx) };
   }).sort((a, b) => b.puntos - a.puntos || (a.f || '9').localeCompare(b.f || '9') || b.estimado.personas - a.estimado.personas);
+  // what the programs already aim at in each month of the agenda (the active ones that run in it)
+  for (const a of (ctx && ctx.agenda) || []) {
+    const i0 = `${a.mes}-01`, f0 = finDe(a.mes), ps = filas.filter((p) => p.estado === 'activo' && p.desde <= f0 && (!p.hasta || p.hasta >= i0));
+    a.programas = ps.length; a.meta = ps.reduce((s, p) => s + (Number(p.meta_personas) || 0), 0);
+  }
   return { hoy, mes, anterior: mesMas(mes, -1), siguiente: mesMas(mes, 1), contexto: ctx, objetivos: OBJETIVOS, programas: lista, sugerencias };
 }
 
