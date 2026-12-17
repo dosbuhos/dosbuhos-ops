@@ -26,6 +26,7 @@
     valet: 0, banos: 0,    // pago en efectivo por evento (pendiente de definir)
     efectivoFactor: 1.67,  // se cotiza en efectivo × 1.67 (no es deducible)
     transporte: 150, comida: 50,
+    minimo: 32500, minimoHoraExtra: 5000,   // consumo mínimo de A y B antes de IVA en uso privado: hasta 3 h, + por hora adicional
     comision: 0, comisionBase: 'consumo',   // comisión de Melanie: % y base (pendiente)
     equipoMax: { coordinador: 2, chef: 1, sous: 1, cocinero: 2, lavaloza: 1 },
     plantilla: { coordinador: ['Jess', 'Fer', 'Michael'], chef: ['Lalo'], sous: [], cocinero: ['Issa', 'Liz', 'Pepe'], lavaloza: ['Ana'] },
