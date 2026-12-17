@@ -76,6 +76,7 @@ input:focus, select:focus, button:focus-visible, a:focus-visible, summary:focus-
 .check { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 0; color: var(--ink); font-size: 16.5px; }
 .check input { width: 24px; min-height: 24px; height: 24px; margin: 1px 0 0; flex: none; accent-color: var(--wine); }
 .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin: 18px 0 0; padding: 0 18px; border: 0; border-radius: 12px; background: var(--wine); color: #fff; font: 600 20px var(--display); letter-spacing: .02em; text-decoration: none; cursor: pointer; }
+.btn[hidden] { display: none; }
 .btn.ghost { background: transparent; color: var(--wine); border: 1px solid var(--wine); }
 .btn.sm { min-height: 44px; font-size: 18px; margin-top: 10px; }
 .stepper { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; margin-top: 4px; border: 1px solid #c9b79c; border-radius: 10px; background: #fff; overflow: hidden; }
@@ -259,6 +260,7 @@ async function cardPage(env, url, person, ua = '') {
   const pendHtml = pend.results.length ? `<section><h2>Tus compras</h2><ul class="benefits">${pend.results.map(x => `<li>${x.amount > 0 ? C.money(x.amount) : 'Ticket escaneado'} · ${e(C.CHANNELS[x.channel] || x.channel)}<span>${e(fmtShort(x.day))} · ${x.status === 'pending' ? 'en revisión' : x.status === 'approved' ? 'sumada a tu cuenta' : 'no la pudimos sumar; pregunta al equipo'}</span></li>`).join('')}</ul></section>` : '';
   const body = `${flash ? `<div id="flash">${flash.replace('</div>', '<button type="button" class="x" aria-label="Cerrar" onclick="this.closest(\'#flash\').remove()">×</button></div>')}</div>` : ''}
 ${memberCard(person, st, link, blocked)}
+${blocked ? '' : '<button type="button" class="btn" id="install" hidden>Guardar en mi teléfono</button>'}
 ${blocked ? '' : walletButtons(env, person.card_code, ua)}
 ${blocked ? '<div class="note bad">Esta tarjeta no está activa. Si crees que es un error, escríbenos.</div>'
   : pendingOnly ? '<div class="note warn"><b>Tu solicitud está en revisión.</b> Te avisamos por WhatsApp en cuanto quede lista; tus beneficios aparecen aquí.</div>' : ''}
@@ -285,7 +287,7 @@ ${st.level ? `<details id="ticket"${ok === 'ticket' ? ' open' : ''}><summary>Sum
     <p class="err" id="buyerr" role="alert"></p>
     <button class="btn" type="submit">Enviar compra</button></form></div></details></div></details>` : ''}`}
 ${blocked ? '' : await datosHtml(env, person, st, ok)}
-<details${ok === 'nuevo' ? ' open' : ''}><summary>Agregar a pantalla de inicio</summary><div>
+<details id="a2hs"${ok === 'nuevo' ? ' open' : ''}><summary>Agregar a pantalla de inicio</summary><div>
   <p style="margin:6px 0 0"><b>iPhone</b> (Safari)</p><ol class="how"><li>Toca el botón Compartir <span aria-hidden="true">⬆︎</span>.</li><li>Elige <b>Agregar a inicio</b>.</li></ol>
   <p style="margin:10px 0 0"><b>Android</b> (Chrome)</p><ol class="how"><li>Toca el menú <span aria-hidden="true">⋮</span>.</li><li>Elige <b>Agregar a la pantalla principal</b>.</li></ol>
   <p class="small">Este enlace es tu tarjeta: no lo compartas. Si lo pierdes, te lo mandamos de nuevo por WhatsApp.</p></div></details>
@@ -293,6 +295,20 @@ ${foot}
 <script>
 ${STEPPER_JS}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/c/sw.js', { scope: '/c/' }).catch(() => {});
+// "Guardar en mi teléfono": Android/Chrome shows its own install prompt; iPhone can't, so the button opens the two steps.
+(() => {
+  const b = document.getElementById('install'); if (!b) return;
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (standalone) return;                                   // already opened from the home screen
+  let ask = null;
+  addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); ask = ev; b.hidden = false; });
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) b.hidden = false;
+  b.addEventListener('click', async () => {
+    if (ask) { ask.prompt(); const r = await ask.userChoice.catch(() => null); if (r && r.outcome === 'accepted') b.hidden = true; ask = null; return; }
+    const d = document.getElementById('a2hs'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  });
+  addEventListener('appinstalled', () => { b.hidden = true; });
+})();
 // One-time messages: drop ?ok from the link (so a saved card never shows them again), swipe or tap × to close, fade after 10 s.
 if (location.search.includes('ok=')) { const u = new URL(location.href); u.searchParams.delete('ok'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); }
 const fl = document.getElementById('flash');
