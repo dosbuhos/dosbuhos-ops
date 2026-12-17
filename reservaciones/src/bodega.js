@@ -186,20 +186,34 @@ export async function sincronizarBodega(env, ahora, { fetcher = fetch } = {}) {
   try {
     const token = await tokenDe(env, cuenta, fetcher), h = { authorization: `Bearer ${token}` };
     const desde = cuenta.ultima ? cuenta.ultima - 2 * 3600_000 : ahora - PRIMERA_VEZ_DIAS * DIA;
-    const ids = []; let page = '';
-    do {
-      const q = new URLSearchParams({ q: `in:inbox -category:promotions -category:social -category:updates -category:forums after:${Math.floor(desde / 1000)}`, maxResults: '50', ...(page ? { pageToken: page } : {}) });
-      const rl = await fetcher(`${GMAIL}/threads?${q}`, { headers: h }), j = await rl.json().catch(() => ({}));
-      if (!rl.ok) throw new Error(rl.status === 403 ? 'Google no dio permiso de leer el correo: vuelve a conectar y marca la casilla de Gmail.' : `Gmail ${rl.status}: ${j.error?.message || ''}`);
-      for (const t of j.threads || []) ids.push(t.id);
-      page = j.nextPageToken || '';
-    } while (page && ids.length < MAX_HILOS);
+    const listar = async (busca, max) => {
+      const out = []; let page = '';
+      do {
+        const q = new URLSearchParams({ q: `${busca} after:${Math.floor(desde / 1000)}`, maxResults: '50', ...(page ? { pageToken: page } : {}) });
+        const rl = await fetcher(`${GMAIL}/threads?${q}`, { headers: h }), j = await rl.json().catch(() => ({}));
+        if (!rl.ok) throw new Error(rl.status === 403 ? 'Google no dio permiso de leer el correo: vuelve a conectar y marca la casilla de Gmail.' : `Gmail ${rl.status}: ${j.error?.message || ''}`);
+        for (const t of j.threads || []) out.push(t.id);
+        page = j.nextPageToken || '';
+      } while (page && out.length < max);
+      return out.slice(0, max);
+    };
+    const ids = await listar('in:inbox -category:promotions -category:social -category:updates -category:forums', MAX_HILOS);
+    // Our replies in threads that are no longer in the inbox (answered and archived, Eric 17 Dec 2026: Tracy's reply
+    // never showed). A sent-only thread Pulso doesn't know yet still marks the same person's chats as contacted, but
+    // does not become a conversation of its own.
+    const enBandeja = new Set(ids), enviados = (await listar('in:sent', MAX_HILOS)).filter((id) => !enBandeja.has(id));
     let leidos = 0;
-    for (const id of ids.slice(0, MAX_HILOS)) {
+    for (const id of [...ids, ...enviados]) {
+      const soloEnviado = !enBandeja.has(id);
+      const conocida = soloEnviado ? await db.prepare('SELECT 1 AS x FROM conversaciones WHERE id=?').bind(`gm:${id}`).first() : true;
       const rh = await fetcher(`${GMAIL}/threads/${id}?format=full`, { headers: h });
       if (!rh.ok) continue;
       const c = hiloAConversacion(await rh.json());
       if (!c) continue;
+      if (!conocida) {
+        if (c.ultimaNuestra && c.contacto) await db.prepare(`UPDATE conversaciones SET estado='contactado', atiende='Correo de bodega@', estado_en=? WHERE canal <> 'correo' AND lower(contacto)=? AND estado IN ('', 'pendiente') AND creada < ?`).bind(c.ultimaNuestra, c.contacto, c.ultimaNuestra).run();
+        continue;
+      }
       leidos++;
       // A thread the guest wrote in goes back to be sorted; one where we only replied keeps its sorting (Claude is not
       // asked again for our own reply: the status below needs no reading). The team's status follows who wrote last.

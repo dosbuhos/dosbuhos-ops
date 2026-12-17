@@ -118,6 +118,17 @@ test('the inbox becomes follow-ups: sorted by Claude, replies mark them in conta
   assert.deepEqual([a2.estado, a2.area], ['contactado', 'eventos']);
   assert.equal((await d1.prepare("SELECT calificada FROM conversaciones WHERE id='gm:a'").first()).calificada !== null, true);
   assert.equal(claude, 0);
+  // Answered and archived: the thread is no longer in the inbox, only in Sent. Our reply still shows, and a sent-only
+  // thread Pulso never knew does not become a conversation.
+  hilos.c.messages.push(msg('7', BOD, 'Gracias, no', 0.2, true, '', 'news@promo.com'));
+  hilos.d = { id: 'd', messages: [msg('8', BOD, 'Hola Ana, te escribo de Dos Búhos', 0.1, true, 'Hola', 'ana@y.com')] };
+  hilos.a.messages.push(msg('9', BOD, 'Le confirmo el sábado', 0.1, true, '', 'laura@x.com'));
+  const qs = [];
+  await sincronizarBodega(env, AHORA + 3 * 3600_000, { fetcher: async (u, o) => { if (!u.includes('/threads?')) return fetcher(u, o); const q = new URL(u).searchParams.get('q'); qs.push(q);
+    return new Response(JSON.stringify({ threads: /^in:sent/.test(q) ? [{ id: 'a' }, { id: 'd' }] : [] })); } });
+  assert.equal(qs.length, 2); assert.match(qs[1], /^in:sent after:\d+$/);
+  assert.match(JSON.stringify((await detalle(env, 'gm:a')).mensajes), /Le confirmo el sábado/);
+  assert.equal(await detalle(env, 'gm:d'), null);
 });
 
 test('a reply without the tool still reads the JSON list', () => {
