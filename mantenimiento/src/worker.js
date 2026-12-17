@@ -3,7 +3,7 @@
 //
 // Access (Eric, 25 Nov 2026): people enter with a username and a password. Only an administrator creates people
 // (Cuenta → Personas → Agregar persona: name, username, WhatsApp, and a temporary password typed or generated). The
-// temporary one is good for 7 days and only lets them choose their own password. A session lasts a year and renews every
+// temporary one is good for 30 days and only lets them choose their own password. A session lasts a year and renews every
 // time the app is opened. The very first person into an empty database becomes its administrator.
 
 import { MAX_FAILS, LOCK_MIN, passProblem, hashPass, sameHex } from './auth.js';
@@ -192,7 +192,7 @@ async function startSession(env, userId) {
   const user = await env.DB.prepare(`SELECT ${USER_COLS} FROM users u WHERE u.id = ?`).bind(userId).first();
   return json({ user }, 200, { 'set-cookie': sessionCookie(token, 60 * 60 * 24 * SESSION_DAYS) });
 }
-const TEMP_DAYS = 7;
+const TEMP_DAYS = 30;   // a week was too short: most of the team had not signed in when theirs ran out (Dec 2026)
 // A one-time code: six digits, easy to read out or type from a WhatsApp message.
 function newCode() { const a = new Uint32Array(1); crypto.getRandomValues(a); return String(100000 + (a[0] % 900000)); }
 // A username: lowercase letters, numbers, dot, dash or underscore; accents dropped. '' when it will not do.
