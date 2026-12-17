@@ -132,6 +132,14 @@ export default {
     // Which deployment is answering: an open tab compares it with the one it loaded and offers to reload.
     if (p === '/api/version' && request.method === 'GET') return json({ v: version(env) });
     if (p === '/api/data' && request.method === 'GET') return json(await datos(env, yo));
+    // The QR card's photo library (hola.dosbuhos.com/press/library), for Recursos → Materiales y fotos: [{ es, items: [[thumb, full]] }].
+    // The card serves it without CORS, so it comes through here; the edge keeps it an hour.
+    if (p === '/api/fotos' && request.method === 'GET') {
+      const r = await fetch('https://hola.dosbuhos.com/press/library/gallery.json', { cf: { cacheTtl: 3600, cacheEverything: true } });
+      if (!r.ok) return json({ error: 'No se pudo leer la galería.' }, 502);
+      const G = await r.json();
+      return json((Array.isArray(G) ? G : []).map((c) => ({ es: String(c.es || c.en || ''), items: (c.items || []).filter((x) => Array.isArray(x) && x.length > 1).map(([t, f]) => [String(t), String(f)]) })));
+    }
     // Original document of a promotion. The team only reaches files of promotions marked visible.
     if (p.startsWith('/api/archivo/') && request.method === 'GET') {
       const id = Number(p.split('/')[3]) || 0;

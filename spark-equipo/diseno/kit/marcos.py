@@ -1,6 +1,6 @@
 # Every app screen drawn on the canvas, by frame name: f_ is the approved Final round, e_ the stage 0 round that completes
 # it (an e_ frame replaces the f_ frame of the same screen). _p_ frames are the phone, _d_ frames the computer.
-import fl, fp2, fd2, fd, fe, fq, fc, ff, fs, fv, fw, fx, fy, fz, fr, fa, fg, fh, fi, fj
+import fl, fk, fp2, fd2, fd, fe, fq, fc, ff, fs, fv, fw, fx, fy, fz, fr, fa, fg, fh, fi, fj
 
 PHONES = {
     'f_p_inicio': lambda: fp2.inicio(), 'f_p_inicio_ok': lambda: fp2.inicio(clear=True), 'f_p_menu': lambda: fp2.menu(),
@@ -45,11 +45,11 @@ DESKS = {
 }
 
 # What the live app calls and no frame draws: kept, like the frames, when the kit becomes JavaScript.
-VIVOS = {'seg_bloque': fg.seg_bloque, 'logros_bloque': fl.logros_bloque, 'forma_comp': fv.forma_comp, 'ficha_tel': fz.ficha_tel, 'premios_tel': fr.premios_tel, 'premio_vino': fr.premio_vino, 'premios_familias': fr.premios_familias}
+VIVOS = {'seg_bloque': fg.seg_bloque, 'logros_bloque': fl.logros_bloque, 'forma_comp': fv.forma_comp, 'ficha_tel': fz.ficha_tel, 'premios_tel': fr.premios_tel, 'premio_vino': fr.premio_vino, 'premios_familias': fr.premios_familias, 'rec_mandar': fk.rec_mandar, 'rec_vinos': fk.rec_vinos, 'rec_materiales': fk.rec_materiales, 'rec_fotos': fk.rec_fotos, 'rec_foto': fk.rec_foto, 'rec_premios': fk.rec_premios, 'rec_donde': fk.rec_donde}
 
 # Run by convierte.py and never drawn: the data-driven screens fed what no frame of the canvas holds (lists with nothing in
 # them, a person without a goal), so every branch a live screen can take has been seen when the kit becomes JavaScript.
-ENSAYOS = [lambda: fv.ensayo(), lambda: fw.ensayo(), lambda: fx.ensayo(), lambda: fy.ensayo(), lambda: fz.ensayo(), lambda: fr.ensayo(), lambda: fa.ensayo(), lambda: ff.select('a', 'b', False, '', ['a', 'b']), lambda: ff.date('a', 'b') + ff.text('a', 'b', 'c', True, 'd', 'email') + ff.area('a', 'b', 'c', True, 'd', 4, False) + ff.money('a', '1', '0', True, 'd')
+ENSAYOS = [lambda: fk.ensayo(), lambda: fv.ensayo(), lambda: fw.ensayo(), lambda: fx.ensayo(), lambda: fy.ensayo(), lambda: fz.ensayo(), lambda: fr.ensayo(), lambda: fa.ensayo(), lambda: ff.select('a', 'b', False, '', ['a', 'b']), lambda: ff.date('a', 'b') + ff.text('a', 'b', 'c', True, 'd', 'email') + ff.area('a', 'b', 'c', True, 'd', 4, False) + ff.money('a', '1', '0', True, 'd')
            + ff.num('a', '1', 'u', 'p', True, 'd') + ff.file('a', 'n', True, 'd') + ff.search('a', 'p', 'v', True, 'd') + ff.seg('a', ['x', 'y'], 'x', True, 'h', 'e') + ff.box('a', 'r')
            + ff.form('a', 'b', 'c', 'd', ['e'], 'f', 'g', 'check', 'h', 10, 'i')[1],
            lambda: fg.orden_hoja({**fg.ORDEN_HOJA, 'titulo_ini': 'Persona'}),

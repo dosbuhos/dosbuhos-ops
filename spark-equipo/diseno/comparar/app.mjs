@@ -134,6 +134,8 @@ const srv = http.createServer((q, r) => { let rel = normalize(decodeURIComponent
   // DATOS=<file.json>: what /api/data answers, to look at a live screen by hand with an invented model
   // who sees what (Ajustes reads it apart from the model)
   if (rel === 'api/admin/people' && q.method === 'GET' && MODELO) { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ people: GENTE_M, gente: ['José Luis', 'Carlos', 'Daniel', 'Tito'], correo_hoja: '' })); return; }
+  // the QR card's photo library, from the card's own folder (the worker reads it from hola.dosbuhos.com)
+  if (rel === 'api/fotos' && MODELO) { const G = JSON.parse(readFileSync(new URL('../../../card/public/press/library/gallery.json', import.meta.url), 'utf8')); r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify(G.map((c) => ({ es: c.es, items: c.items })))); return; }
   if (rel === 'api/data' && MODELO) { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify(MODELO)); return; }
   // ...and the saves a live screen makes, applied to that invented model the way the worker applies them, so a flow can be walked
   if (q.method === 'POST' && rel.startsWith('api/') && MODELO) { let c = ''; q.on('data', (d) => { c += d; }); q.on('end', () => { const b = JSON.parse(c || '{}'), error = ensaya(rel.slice(4), b);

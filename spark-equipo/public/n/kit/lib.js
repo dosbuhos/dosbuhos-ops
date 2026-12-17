@@ -2,13 +2,13 @@
 // by hand; change the kit and convert again.
 import * as py from './py.js';
 
-export const RULE = '#dcd6c8';
-
 export const GROUND = '#f6f4ee';
+
+export const INK = '#1c1a18';
 
 export const MUTED = '#655f56';
 
-export const INK = '#1c1a18';
+export const RULE = '#dcd6c8';
 
 export const CARD = '#f1ecdf';
 
@@ -22,11 +22,11 @@ export const BANDMUTED = '#c9c4b7';
 
 export const ACC = '#7a1f33';
 
+export const AMB = '#855600';
+
 export const ACCT = '#f3e4e6';
 
 export const AMBT = '#f5e8cc';
-
-export const AMB = '#855600';
 
 export const REDT = '#f7e4df';
 

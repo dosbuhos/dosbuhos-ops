@@ -352,3 +352,12 @@ Spark lee la libreta de clientes de Zoho (`ZOHO.list('contacts')`, tabla `zoho_c
 `src/correos.js`. En cada sincronización Spark lee unas 12 cuentas de México que tienen correo (suyo o de Zoho) y les falta teléfono o persona de contacto, las que más compran primero, y no las vuelve a leer en 30 días. Busca en los buzones de `CORREOS_CLIENTES` (solo lectura, por GMAIL del cellar) los correos que mandó esa dirección (o su dominio, si no es Gmail, Hotmail, etc.), y toma el nombre de quien escribe y los teléfonos de su firma (no los de la respuesta citada ni los nuestros). Si la cuenta solo tiene un correo de facturación, propone el de la persona. Todo queda como sugerencia (`sugerencias_contacto`, migración 0032) en la ficha de la cuenta, en "Encontrado en los correos": "Usar" lo pone en la cuenta, "No es" lo quita. `POST /api/admin/sync?solo=correos&n=20` corre una vuelta a mano.
 
 Logros: la estrella dorada va junto a cada cuenta nueva; el encabezado ya no lleva estrellas (Eric, 17 dic). En el correo, ✨.
+
+## Recursos, tercera versión (17 dic)
+Una página por pestaña, con fotos reales en vez de íconos (kit `diseno/kit/fk.py`, datos `public/n/rec3.js`, vistas `public/n/v-rec3.js`):
+- **Para mandar** (`#/recursos/mandar`): visita, restaurante, eventos, tienda y club, cada una con su foto, "Mandar" (WhatsApp) y "Abrir"; abajo la tarjeta digital de cada quien.
+- **Vinos** (`#/recursos/vinos[/<slug>]`): los 19 con su botella, precio y medallas, filtro "Familia". Un vino abre su ficha como antes.
+- **Materiales y fotos** (`#/recursos/materiales[/<k>]`): los documentos con su portada, lo que agregó Dirección, logos, "Reglas del equipo" y "Agregar material" (Dirección). Abajo "Fotos": se abre y se cierra, y muestra las categorías de la biblioteca de la tarjeta QR. Una categoría abre `#/recursos/fotos/<i>`; una foto se abre en grande para mandarla o abrirla.
+- **Premios** (`#/recursos/premios[/v<i>]`): lo más reciente arriba y cada vino con sus medallas.
+- **Dónde nos venden** (`#/recursos/donde`): filtro "Mostrar" (distribuidores, restaurantes y hoteles, tiendas), ciudad por ciudad; mandar o copiar la lista.
+- `GET /api/fotos`: la galería de hola.dosbuhos.com/press/library/gallery.json (la tarjeta no la sirve con CORS), una hora en caché.

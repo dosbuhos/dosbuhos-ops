@@ -20,8 +20,7 @@ import { leads as prospLeads, zonas as prospZonas, distribuidores as prospDistri
 import { lunes as planLunes, noventa as plan90, eventos as planEventos, estrategia as planEstrategia } from './v-plan.js';
 import { iniciativas as planIni } from './v-ini.js';
 import { embudo as prospEmbudo } from './v-embudo.js';
-import { mandar as recMandar, vinos as recVinos } from './v-mandar.js';
-import { materiales as recMateriales, donde as recDonde, premios as recPremios } from './v-recursos.js';
+import { mandar as recMandar, vinos as recVinos, materiales as recMateriales, donde as recDonde, premios as recPremios, fotos as recFotos } from './v-rec3.js';
 import { ajustes } from './v-ajustes.js';
 import { inicio } from './v-inicio.js';
 import { tareas } from './v-tareas.js';
@@ -73,11 +72,11 @@ const LUGARES = {
   '#/plan/estrategia': ['e_p_estrategia', '', 'f_d_estrategia'],
   '#/recursos/materiales': ['f_p_recursos', '', 'e_d_recursos'], '#/recursos/donde': ['f_p_recursos', '', 'e_d_donde'], '#/recursos/premios': ['f_p_recursos', '', 'e_d_premios'],
   '#/ajustes': ['e_p_dir_ajustes', '', 'e_d_ajustes'],
-  '#/recursos/mandar': ['j_p_mandar', '', 'j_d_mandar'], '#/recursos/vinos': ['j_p_vinos', '', 'j_d_vinos'],
+  '#/recursos/mandar': ['j_p_mandar', '', 'j_d_mandar'], '#/recursos/vinos': ['j_p_vinos', '', 'j_d_vinos'], '#/recursos/fotos': ['f_p_recursos', '', 'e_d_recursos'],
 };
 const VIVAS = { '#/inicio': inicio, '#/tareas': tareas, '#/buzon': buzon, '#/cuentas/seguimiento': seguimiento, '#/cuentas/cobranza': cobranza, '#/cuentas/comova': comova, '#/cuentas/directorio': directorio,
   '#/ventas/mes': ventasMes, '#/ventas/semanas': ventasSemanas, '#/ventas/kpis': ventasKpis, '#/ventas/efectividad': ventasEfect, '#/ventas/confirmar': ventasConfirmar, '#/ventas/viene': ventasViene,
-  '#/prospectos/embudo': prospEmbudo, '#/recursos/mandar': recMandar, '#/recursos/vinos': recVinos, '#/prospectos/leads': prospLeads, '#/prospectos/zonas': prospZonas, '#/prospectos/distribuidores': prospDistrib,
+  '#/recursos/fotos': recFotos, '#/prospectos/embudo': prospEmbudo, '#/recursos/mandar': recMandar, '#/recursos/vinos': recVinos, '#/prospectos/leads': prospLeads, '#/prospectos/zonas': prospZonas, '#/prospectos/distribuidores': prospDistrib,
   '#/plan/lunes': planLunes, '#/plan/90': planIni, '#/plan/compromisos': plan90, '#/plan/eventos': planEventos, '#/plan/estrategia': planEstrategia,
   // the phone has one frame for the three pages of Recursos: the last of them here is where it leads (REAL), so Materiales goes last
   '#/recursos/premios': recPremios, '#/recursos/donde': recDonde, '#/recursos/materiales': recMateriales, '#/ajustes': ajustes };
