@@ -130,6 +130,7 @@ export const notas = (r, s = 16) => { const o = [];
   if (r.ocasion) o.push([r.ocasion === 'Cumpleaños' ? IC.pastel(s) : IC.corazon(s), `${r.ocasion}${r.nota ? `. ${punto(r.nota)}` : ''}`]);
   else if (r.nota) o.push([IC.grupo(s), punto(r.nota)]);
   if (r.pide) o.push([(pideDe(r.pide) || [])[0] === 'alergia' ? IC.alergia(s) : IC.chat(s), `“${r.pide}”`]);
+  if (r.porPagar) o.push([IC.pesos(s), 'Pendiente de pago']);
   return o; };
 function accion(r) {
   const wa = `<button class="b b-s b-i2" type="button" aria-label="WhatsApp a ${esc(r.nombre)}">${IC.chat(16)}</button>`, tel = `<button class="b b-s b-i2" type="button" aria-label="Llamar a ${esc(r.nombre)}">${IC.tel(16)}</button>`;

@@ -48,6 +48,7 @@ const senales = (r) => { const s = [], de = pideDe(r.pide), cumple = esCumple(r)
   if (r.ocasion) s.push({ k: cumple ? 'cumple' : 'aniv', i: cumple ? 'pastel' : /aniversario|anniversary/i.test(r.ocasion) ? 'corazon' : 'chispa', t: r.ocasion + (cumple && r.nota ? `. ${punto(r.nota)}` : '') });
   if (r.pide && !(de && de[0] === 'alergia')) s.push({ k: de ? de[0] : 'pide', i: de ? de[1] : 'chat', t: `“${r.pide}”` });
   if (r.nota && !cumple) s.push({ k: 'nota', i: r.personas >= 6 ? 'grupo' : 'info', t: punto(r.nota) });
+  if (r.porPagar) s.push({ k: 'pago', i: 'pesos', t: 'Pendiente de pago' });
   return s; };
 export const reservas = R.map((r) => ({ ...r, ...detalle(r), urge: urgeDe(r), senales: senales(r),
   canal: r.origen === 'phone' ? 'Por teléfono' : 'En línea', apellido: r.o && r.o.sinNombre ? r.nombre : r.nombre.split(' ').slice(-1)[0] }));

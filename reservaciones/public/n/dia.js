@@ -105,6 +105,7 @@ var __pulso = (() => {
     corazon: (s3) => ic('<path d="M12 19.500s-7-4.300-7-9.300A3.900 3.900 0 0 1 12 8a3.900 3.900 0 0 1 7 2.200c0 5-7 9.300-7 9.300z"/>', s3),
     grupo: (s3) => ic('<circle cx="9" cy="8.500" r="3"/><circle cx="16.500" cy="9.500" r="2.300"/><path d="M3.500 19a5.500 5.500 0 0 1 11 0M14.500 14.300A4.500 4.500 0 0 1 20.500 18.500"/>', s3),
     mundo: (s3) => ic('<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.500 2.300 3.700 5.200 3.700 8.500s-1.200 6.200-3.700 8.500c-2.500-2.300-3.700-5.200-3.700-8.500s1.200-6.200 3.700-8.500z"/>', s3),
+    pesos: (s3) => ic('<path d="M12 3.5v17M16.5 7.5c-.8-1.300-2.400-2-4.300-2-2.500 0-4.200 1.300-4.200 3.100 0 4.300 8.800 2.300 8.800 6.700 0 1.900-1.800 3.200-4.500 3.200-2.100 0-3.800-.8-4.700-2.200"/>', s3),
     boleto: (s3) => ic('<path d="M4 8.500A1.500 1.500 0 0 1 5.500 7h13A1.500 1.500 0 0 1 20 8.500v2a1.500 1.500 0 0 0 0 3v2a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 15.500v-2a1.500 1.500 0 0 0 0-3z"/><path d="M14 7v10"/>', s3),
     copa: (s3) => ic('<path d="M7.500 3.500h9l-.6 5.200a3.900 3.900 0 0 1-7.800 0zM12 13v7M8.500 20.500h7"/>', s3),
     botella: (s3) => ic('<path d="M10 3h4v4.200c0 1 2 1.800 2 4.300V20a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-8.500c0-2.500 2-3.300 2-4.300zM8 14.500h8"/>', s3),
@@ -547,6 +548,7 @@ svg { flex: none; }
     const e = String(exp || "").toLowerCase(), m3 = String(mesa || "").toUpperCase();
     return /picnic/.test(e) || /^PIC/.test(m3) ? "picnic" : /visita|recorrido|tour/.test(e) || /^REC/.test(m3) ? "visita" : /degustaci[oó]n de 4|cata/.test(e) ? "cata" : "restaurante";
   };
+  var EXPERIENCIA = /petanque|maridaje|degustaci[oó]n|\bcata\b|recorrido|visita guiada|\btour\b|picnic/i;
   var ESTANCIA = { restaurante: 120, visita: 90, cata: 90, picnic: 180 };
   var reservas = RESERVAS.map(([hora, personas5, nombre, apellido, mesa, origen, estado4, o]) => {
     const tipo2 = tipoDe(mesa, o.exp), t = min(hora);
@@ -583,7 +585,10 @@ svg { flex: none; }
       ocasion: o.ocasion || "",
       pide: o.pide || "",
       nota: o.nota || "",
+      // a prepaid experience with no prepayment found in Stripe (Eric, 17 Dec 2026): tours, tastings, picnic, petanque and
+      // pairing; never a restaurant table. Entered by hand in OpenTable, these are the ones still to be paid.
       prepago: !!o.exp,
+      porPagar: !o.exp && estado4 !== "cancelled" && (tipo2 !== "restaurante" || EXPERIENCIA.test(`${o.pide || ""} ${o.nota || ""}`)),
       visitas,
       faltas: o.faltas || 0,
       ingles: (o.tel || "").startsWith("+1"),
@@ -797,6 +802,7 @@ svg { flex: none; }
     if (r2.ocasion) s3.push({ k: cumple ? "cumple" : "aniv", i: cumple ? "pastel" : /aniversario|anniversary/i.test(r2.ocasion) ? "corazon" : "chispa", t: r2.ocasion + (cumple && r2.nota ? `. ${punto(r2.nota)}` : "") });
     if (r2.pide && !(de2 && de2[0] === "alergia")) s3.push({ k: de2 ? de2[0] : "pide", i: de2 ? de2[1] : "chat", t: `\u201C${r2.pide}\u201D` });
     if (r2.nota && !cumple) s3.push({ k: "nota", i: r2.personas >= 6 ? "grupo" : "info", t: punto(r2.nota) });
+    if (r2.porPagar) s3.push({ k: "pago", i: "pesos", t: "Pendiente de pago" });
     return s3;
   };
   var reservas2 = reservas.map((r2) => ({
@@ -1212,6 +1218,7 @@ svg { flex: none; }
     if (r2.ocasion) o.push([r2.ocasion === "Cumplea\xF1os" ? IC.pastel(s3) : IC.corazon(s3), `${r2.ocasion}${r2.nota ? `. ${punto(r2.nota)}` : ""}`]);
     else if (r2.nota) o.push([IC.grupo(s3), punto(r2.nota)]);
     if (r2.pide) o.push([(pideDe(r2.pide) || [])[0] === "alergia" ? IC.alergia(s3) : IC.chat(s3), `\u201C${r2.pide}\u201D`]);
+    if (r2.porPagar) o.push([IC.pesos(s3), "Pendiente de pago"]);
     return o;
   };
   function accion(r2) {
