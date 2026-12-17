@@ -464,6 +464,7 @@
       <div class="lbl">Bocados</div>
       <div class="tiles" data-for="fb_bot"></div>
       <select id="fb_bot" class="vh" tabindex="-1" aria-hidden="true"><option>Sin selección</option><option>Canapés de la casa · 6 piezas · $205</option><option>Barra botanera de feria · hasta 2 h · $172</option><option>Barra botanera de feria · hasta 5 h · $202</option><option>Canapés + barra botanera 2 h · $377</option><option>Canapés + barra botanera 5 h · $407</option></select>
+      <div class="card"><div class="sw"><span>Servicio premium de meseros<small>Lino Sanabria · tarifa más alta, para eventos de lujo o pequeños de alto nivel. Apagado: nuestros proveedores de convenio.</small></span><label class="tog"><input type="checkbox" id="st_prem"><i></i></label></div></div>
       <details class="card more" id="more"><summary>Extras<em id="more_sum">sin alcohol, recorrido, botellas</em></summary>
         <div class="f"><label for="fb_nalc">Invitados sin alcohol</label><div class="step"><button type="button" onclick="bump('fb_nalc',-1)" aria-label="Menos">−</button><input id="fb_nalc" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_nalc',1)" aria-label="Más">+</button></div><div class="hint">Niños y no bebedores; barra sin alcohol, con pulsera</div></div>
         <div class="row2"><div class="f"><label for="fb_tour">Recorrido con vino</label><input id="fb_tour" type="number" inputmode="numeric" min="0" placeholder="0 pers."></div><div class="f"><label for="fb_tourw">Copas</label><select id="fb_tourw"><option value="2">2 · $300</option><option value="3">3 · $450</option><option value="4">4 · $600</option></select></div></div>
@@ -607,10 +608,10 @@ const R = {
   lavaloza: [[100, 1], [200, 2], [9999, 3]], estacionamiento: [[80, 1], [9999, 2]],
 };
 // Client-facing tip and provider terms; Ajustes (event page) overrides them through /api/settings?scope=quote.
-const Q = { propina: 15, linoHora: 150, linoNombre: "", maxMesero: 225, maxBarra: 260, maxJefe: 300, jefeDesde: 6, valet: 0, banos: 0, efectivoFactor: 1.67 };
+const Q = { propina: 15, linoHora: 150, linoNombre: "", stdMesero: 150, stdBarra: 170, maxMesero: 225, maxBarra: 260, maxJefe: 300, jefeDesde: 6, valet: 0, banos: 0, efectivoFactor: 1.67 };
 let LAST = null;
 const step = (tbl, x) => { for (const [lim, v] of tbl) if (x <= lim) return v; return tbl[tbl.length - 1][1]; };
-const IDS = ["cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_aux","sp_auxnota","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db"];
+const IDS = ["cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_aux","sp_auxnota","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","st_prem","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db"];
 const $ = id => document.getElementById(id);
 const n = id => { const v = Number($(id).value); return (isNaN(v) || v < 0) ? 0 : v; };
 const m = x => (x < 0 ? "-" : "") + "$" + Math.round(Math.abs(x)).toLocaleString("en-US");
@@ -674,11 +675,11 @@ function taxFB(F, ST) {
 // What the client pays directly, in cash, never on our invoice: the banquet waiters (estimate) and the tip.
 // It sits in the quote under food and drinks and counts in the event total; "Pago a Dos Búhos" (grand) stays the invoice.
 function aparte(F, ST) {
-  // Quoted as a maximum: the highest rates by role, since the provider is booked after the client accepts.
-  const X = VELADA.meserosExt({ meseros: ST.meseros - ST.mdb, bar: ST.bar }, ST.H, Q, "max");
+  // Estándar (our regular providers) or premium (Lino), picked per quote in Personal del evento.
+  const prem = $("st_prem").checked, X = VELADA.meserosExt({ meseros: ST.meseros - ST.mdb, bar: ST.bar }, ST.H, Q, prem ? "premium" : "estandar");
   const L = [], nota = [], lino = ST.lino ? X.total : 0;
-  if (lino) { L.push([`Meseros banqueteros externos${ST.bar ? " y barra" : ""}: hasta ${m(lino)} · ${ST.lino} personas × ${ST.H} h en sitio (según disponibilidad; se les paga directo, en efectivo)`, m(lino), "dir"]);
-    nota.push(`Meseros banqueteros externos: Dos Búhos pone la comida, la bebida y el espacio; no contamos con meseros propios para eventos. El servicio es una contratación externa que le ayudamos a hacer con ${Q.linoNombre ? Q.linoNombre + "," : "una"} empresa de servicio con la que tenemos convenio, la que reúne a los mejores meseros banqueteros de San Miguel. Usted les paga directamente, en efectivo. El monto es un máximo, con la tarifa más alta por hora en sitio (montaje incluido): si el equipo de convenio está disponible, el costo es menor.`); }
+  if (lino) { L.push([`${prem ? "Servicio premium de meseros banqueteros" : "Meseros banqueteros externos"}${ST.bar ? " y barra" : ""} · ${ST.lino} personas × ${ST.H} h en sitio (estimado; se les paga directo, en efectivo)`, m(lino), "dir"]);
+    nota.push(`Meseros banqueteros externos: Dos Búhos pone la comida, la bebida y el espacio; no contamos con meseros propios para eventos. El servicio es una contratación externa que le ayudamos a hacer con ${prem ? "nuestro equipo de servicio premium, que reúne" : "las empresas de servicio con las que tenemos convenio, que reúnen"} a los mejores meseros banqueteros de San Miguel. Usted les paga directamente, en efectivo. El monto es un estimado por hora en sitio, montaje incluido.`); }
   if (F.tip) { L.push([`Propina para el equipo · ${Q.propina} % del consumo (en efectivo, directo al equipo)`, m(F.tip), "dir"]);
     nota.push("Propina: se entrega en efectivo junto con el pago final del evento. No se factura."); }
   return { lines: L, nota: nota.join("\n\n"), check: F.tip ? "Acepto la propina para el equipo" : "", total: lino + (F.tip || 0) };
@@ -932,7 +933,7 @@ const WHY = {
     WH("Consumo mínimo en uso privado", WP(`${m(P.minimo)} antes de IVA hasta 3 horas, más ${m(P.minimoHoraExtra)} por hora adicional. Cuenta el consumo (menú, barra, bocados, copa) más recorridos y botellas sin IVA. En horario regular no aplica.`)) +
     WH("Propina", WP(`${Q.propina} % del consumo antes de IVA, en efectivo, directo al equipo: sale bajo alimentos y bebidas y cuenta en el total del evento, pero no en el pago a Dos Búhos. Con Factura completa se cambia por servicio ${Math.round(P.servicio * 100)} % más cargo administrativo ${Math.round(P.cargoAdm * 100)} % en la factura (el 4 % cubre la nómina del servicio).`)),
   cotizacion: () => WH("Total del evento", WP("Alimentos y bebidas más IVA, más el espacio más IVA. Recorridos y botellas ya traen IVA.")) +
-    WH("Pago directo", WP(`Meseros banqueteros externos (contratación externa; Dos Búhos no tiene meseros propios para eventos). Se cotizan como máximo ("hasta"), con la tarifa más alta por hora en sitio, montaje incluido: mesero ${m(Q.maxMesero)}, barra ${m(Q.maxBarra)}, jefe de piso ${m(Q.maxJefe)} (uno desde ${Q.jefeDesde} meseros). El proveedor se contrata ya aceptada la cotización: si está el de convenio (${m(Q.linoHora)} por hora), el cliente paga menos. Propina: ${Q.propina} % del consumo, en efectivo, con el pago final.`) + WP(`Los dos salen bajo alimentos y bebidas, marcados "directo, en efectivo", y cuentan en el total del evento. El anticipo y la factura van solo sobre el pago a Dos Búhos.`)) +
+    WH("Pago directo", WP(`Meseros banqueteros externos (contratación externa; Dos Búhos no tiene meseros propios para eventos), por hora en sitio, montaje incluido. Estándar, con nuestros proveedores de convenio (Pedro Pita, Tauro): mesero ${m(Q.stdMesero)}, bartender ${m(Q.stdBarra)}. Premium, con Lino Sanabria, para eventos de lujo o pequeños de alto nivel: mesero ${m(Q.maxMesero)}, barra ${m(Q.maxBarra)}, jefe de piso ${m(Q.maxJefe)} (uno desde ${Q.jefeDesde} meseros). Se elige en Personal del evento. Propina: ${Q.propina} % del consumo, en efectivo, con el pago final.`) + WP(`Los dos salen bajo alimentos y bebidas, marcados "directo, en efectivo", y cuentan en el total del evento. El anticipo y la factura van solo sobre el pago a Dos Búhos.`)) +
     WH("Meseros Dos Búhos", WP(`Solo como excepción: van en nuestra factura a ${m(Q.linoHora)} por hora, en lugar de uno del proveedor.`)),
   personal: () => WH("Meseros del proveedor", WP("Uno por cada " + Object.entries(R.meseros).map(([k, v]) => `${v} en ${FMTN[k]}`).join(", ") + `; mínimo ${R.meserosMin}. "Automático" usa emplatada con menú, parrillada con parrillada y cóctel sin menú.`)) +
     WH("Coordinación de Dos Búhos", WP(`Siempre una persona (Jess, Fer o Michael); dos desde ${R.lider2Desde} invitados. Con menos de ${R.liderDesde} invitados la coordinación ocupa uno de los lugares de mesero.`)) +
@@ -957,7 +958,7 @@ function renderHow() {
   $("how_b").innerHTML = [
     R1("Lo que se cobra", "Alimentos y bebidas por persona, más IVA. El espacio, más IVA. Los dos suman el total del evento."),
     R1("Propina", `${Q.propina} % del consumo, en el total del evento como pago directo (no en el pago a Dos Búhos). Se acuerda en la cotización (el cliente marca la casilla) y se paga en efectivo junto con el pago final (el saldo). No se factura y no es condición para reservar.`),
-    R1("Meseros banqueteros externos", `Contratación externa que el cliente paga directo, en efectivo. Se cotizan al máximo (mesero ${m(Q.maxMesero)}, barra ${m(Q.maxBarra)}, jefe de piso ${m(Q.maxJefe)} por hora en sitio) porque el proveedor se contrata después, según disponibilidad. Si está el de convenio (${m(Q.linoHora)} por hora), el cliente paga menos. Sale bajo alimentos y bebidas, dentro del total del evento como pago directo.`),
+    R1("Meseros banqueteros externos", `Contratación externa que el cliente paga directo, en efectivo, por hora en sitio. Estándar (Pedro Pita, Tauro): mesero ${m(Q.stdMesero)}, bartender ${m(Q.stdBarra)}. Premium (Lino, para eventos de lujo; se activa en Personal del evento): mesero ${m(Q.maxMesero)}, barra ${m(Q.maxBarra)}, jefe de piso ${m(Q.maxJefe)}. Lino también es el respaldo si los de convenio no están disponibles. Sale bajo alimentos y bebidas, dentro del total del evento como pago directo.`),
     R1("Factura completa", `Si el cliente necesita factura de todo, o solo puede pagar la propina por transferencia o tarjeta, activa "Factura completa": la propina se vuelve servicio 15 % más cargo administrativo 4 % en la factura.`),
     R1("Consumo mínimo", `Uso privado: ${m(P.minimo)} antes de IVA hasta 3 horas, más ${m(P.minimoHoraExtra)} por hora adicional. Si falta, sale la línea roja; en "Números internos" hay opciones para llegar. No se envía con la línea roja.`),
     R1("Rápido", "Elige el tipo de velada y el espacio con las fotos: el menú, la barra y la bienvenida se llenan solos, y la barra libre siempre dura lo mismo que el evento. Luego ajusta con los botones."),
@@ -1131,7 +1132,7 @@ function calcSummary() {
   return { v: 2, pax, consumo: r(F.sub), antesIva: r(F.antesIva + S.sub), fact: F.fact, propina: r(F.tip), propinaPct: Q.propina,
     priv: ST.priv, hrs: ST.hrsEv, setup: ST.setup, H: ST.H, fmt: ST.fmt,
     crew: { lider: ST.lider, meseros: ST.meseros - ST.mdb, bar: ST.bar, coc: ST.coc, lav: ST.lav, est: ST.est, mdb: ST.mdb },
-    lino: (() => { const X = VELADA.meserosExt({ meseros: ST.meseros - ST.mdb, bar: ST.bar }, ST.H, Q, "max"); return { n: ST.lino, hora: r(X.hora), total: r(X.total), convenio: r(X.convenio) }; })(), mdbAmt: r(F.mdbAmt),
+    lino: (() => { const t = $("st_prem").checked ? "premium" : "estandar", X = VELADA.meserosExt({ meseros: ST.meseros - ST.mdb, bar: ST.bar }, ST.H, Q, t); return { n: ST.lino, tier: t, hora: r(X.hora), total: r(X.total) }; })(), mdbAmt: r(F.mdbAmt),
     fb: { lines: F.L.filter(x => x[2] !== "red"), total: r(F.total), iva: r(F.iva), serv: r(F.serv), cargo: r(F.cargo) },
     sp: S.s ? { lines: S.LC, total: r(S.total), sub: r(S.sub), iva: r(S.iva), op: r(S.op) } : null,
     grand: r(grand), todo: r(grand + A.total), aparte: A, espacio: S.s, space: S.s ? SN[S.s] : "", estate: !!S.est, aux: S.aux || [], auxNota: S.auxNota || "",

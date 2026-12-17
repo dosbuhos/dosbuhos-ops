@@ -423,7 +423,7 @@ function bindInputs() {
 function calcFor(final) {
   const c = Object.assign({}, C);
   if (final && num(get(E, "cierre.hrs"))) c.hrs = num(get(E, "cierre.hrs"));
-  return V.pagos(c, CFG, { extras: E.extras || [], recibido: final ? get(E, "propina.recibida") : null, proveedor: get(E, "lino.prov") || "max" });
+  return V.pagos(c, CFG, { extras: E.extras || [], recibido: final ? get(E, "propina.recibida") : null, proveedor: get(E, "lino.prov") || C.lino?.tier || "premium" });
 }
 // Slot keys: role + position within the role (names stay put if counts change); extras by their order.
 function keyed(P) { const cnt = {}; let xi = 0; return P.filas.map(f => ({ ...f, key: f.extra ? "x" + (xi++) : f.rol + "#" + (cnt[f.rol] = (cnt[f.rol] || 0) + 1) })); }
@@ -435,7 +435,7 @@ function DEF(k) {
     return [C.menu, ...M.cursos.map(([c, ds]) => `${c}: ${ds.join(/^(entrada|fuerte|postre)$/i.test(c) ? " o " : ", ")}`), M.nota, C.bocados, C.copa && C.copa !== "Sin selección" ? "Bienvenida: " + C.copa : ""].filter(Boolean).join("\n") + (C.pax ? `\n${C.pax} invitados` : ""); }
   if (k === "barra") return C.bar ? `Barra libre ${C.bar}${C.sinAlcohol ? ` · ${C.sinAlcohol} sin alcohol` : ""}` : "Sin barra libre";
   if (k === "crono") return (C.it || []).map(([t, h, d]) => `${t || "—"} · ${h}: ${d}`).join("\n");
-  if (k === "prov") return C.lino?.n ? `Meseros banqueteros externos: ${V.PROV[get(E, "lino.prov") || "max"]} · ${C.lino.n} personas × ${C.H} h` : "";
+  if (k === "prov") return C.lino?.n ? `Meseros banqueteros externos: ${V.PROV[get(E, "lino.prov") || C.lino?.tier || "premium"] || ""} · ${C.lino.n} personas × ${C.H} h` : "";
   if (k === "contactos") return `Coordinación Dos Búhos: \nChef: \nCapitán del proveedor de meseros: `;
   return "";
 }
@@ -529,7 +529,7 @@ function renderConta(P, F) {
     `<div class="ln sub"><b>Anticipo 50 % para apartar</b><i>${m(C.grand / 2)}</i></div><div class="ln sub"><b>Saldo 30 días antes${fe ? " · " + fe.toLocaleDateString("es-MX", { day: "numeric", month: "short" }) : ""}</b><i>${m(C.grand / 2)}</i></div>` +
     `<div class="ln sub"><b>Depósito de seguridad · efectivo, 48 h antes, se devuelve</b><i>${m(20000)}</i></div><div class="ln"><b>Pagado</b><i>${m(pagado)}</i></div><div class="ln tot"><b>${saldo > 0.5 ? "Saldo pendiente" : "Pagado completo"}</b><i>${m(Math.max(0, saldo))}</i></div>`;
   const ck = (k, t, s) => `<label class="ck"><input type="checkbox" data-c="${k}"${get(E, k) ? " checked" : ""}><span>${t}${s ? `<small>${s}</small>` : ""}</span></label>`;
-  $("c_lino").innerHTML = P.lino.n ? `<div class="f"><label>Proveedor reservado</label><select data-c2="lino.prov">${Object.entries(V.PROV).map(([k, t]) => `<option value="${k}"${(get(E, "lino.prov") || "max") === k ? " selected" : ""}>${t}</option>`).join("")}</select><div class="hint" style="font-size:12.5px;color:var(--muted);margin-top:4px">Cotizado al máximo ${m(C.lino?.total ?? P.lino.total)}${C.lino?.convenio ? ` · con convenio serían ${m(C.lino.convenio)}` : ""}. Lo que el cliente les paga sale del proveedor que se reserve.</div></div>` + ck("lino.pagado", `El cliente le pagó directo al proveedor`, `estimado ${m(P.lino.total)} · ${P.lino.n} personas × ${P.lino.horas} h`) + ck("lino.hoja", "Hoja firmada del capitán por su parte de la propina", `${m(P.poolMes)} para ${P.lino.n + P.mdb.n} meseros`) : `<div class="note">Sin meseros del proveedor.</div>`;
+  $("c_lino").innerHTML = P.lino.n ? `<div class="f"><label>Proveedor reservado</label><select data-c2="lino.prov">${Object.entries(V.PROV).map(([k, t]) => `<option value="${k}"${(get(E, "lino.prov") || C.lino?.tier || "premium") === k ? " selected" : ""}>${t}</option>`).join("")}</select><div class="hint" style="font-size:12.5px;color:var(--muted);margin-top:4px">Cotizado ${C.lino?.tier === "estandar" ? "estándar" : "premium"}: ${m(C.lino?.total ?? P.lino.total)}. Lo que el cliente les paga sale del proveedor que se reserve.</div></div>` + ck("lino.pagado", `El cliente le pagó directo al proveedor`, `estimado ${m(P.lino.total)} · ${P.lino.n} personas × ${P.lino.horas} h`) + ck("lino.hoja", "Hoja firmada del capitán por su parte de la propina", `${m(P.poolMes)} para ${P.lino.n + P.mdb.n} meseros`) : `<div class="note">Sin meseros del proveedor.</div>`;
   $("c_tip").innerHTML = C.fact ? `<div class="note">Factura completa: no hay propina en efectivo. El servicio (${m(C.fb.serv)}) y el cargo administrativo (${m(C.fb.cargo)}) se pagan por nómina como servicio.</div>` :
     ck("propina.aceptada", "El cliente aceptó la propina en la cotización firmada", `${m(P.acordada)} · ${CFG.propina} % del consumo`) +
     `<div class="row2"><div class="f"><label>Recibida</label><input data-c2="propina.recibida" type="number" inputmode="decimal" min="0" value="${esc(get(E, "propina.recibida") ?? "")}" placeholder="Pendiente"></div><div class="f"><label>Fecha</label><input data-c2="propina.fecha" type="date" value="${esc(get(E, "propina.fecha") || "")}"></div></div>` +

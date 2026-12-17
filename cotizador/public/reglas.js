@@ -16,8 +16,10 @@
     externoHora: 150,      // cocinero o lavaloza externo que contratamos, por hora en mano
     costoExterno: 1.57,    // costo por peso en mano de un externo en nómina
     linoHora: 150,         // tarifa de convenio (la más baja): mesero o bartender externo, por hora (lo paga el cliente)
-    // External waiters are quoted at the HIGHEST rate, as a maximum ("hasta"), because the provider is booked after the client
-    // accepts and the cheap one may not be available. Rates per hour on site (event + set-up). Today: Lino Sanabria's prices.
+    // External waiters, per hour on site (event + set-up). Two services, picked per quote:
+    // estándar = our regular providers (Pedro Pita $150 flat; Tauro / Ramón Hernández: mesero 150, bartender 170);
+    // premium = Lino Sanabria (mesero 225, barra 260, jefe de piso 300), for luxury events or as the emergency back-up.
+    stdMesero: 150, stdBarra: 170,
     maxMesero: 225, maxBarra: 260, maxJefe: 300,
     jefeDesde: 6,          // from this many external waiters, one of them is a jefe de piso
     linoNombre: '',       // se imprime en la cotización; vacío = "nuestro proveedor"
@@ -78,13 +80,15 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     return o;
   }
   const config = (saved) => merge(DEFAULTS, saved || {});
-  // Cost of the external waiters (paid by the client). prov: "max" (quote: the highest rates, by role), "convenio"
-  // (our lowest flat rate) or "lino" (role rates, same as max today).
-  const PROV = { max: 'Por confirmar (máximo cotizado)', convenio: 'Convenio', lino: 'Lino Sanabria' };
+  // Cost of the external waiters (paid by the client). The quote uses "estandar" or "premium"; the event page records the
+  // provider actually booked. Only the premium service brings a jefe de piso (from jefeDesde waiters).
+  const PROV = { estandar: 'Estándar · por confirmar', pedro: 'Pedro Pita', tauro: 'Tauro (Ramón Hernández)', premium: 'Premium · Lino Sanabria' };
   function meserosExt(crew, H, cfg, prov) {
-    prov = PROV[prov] ? prov : 'max';
-    const mes = crew.meseros || 0, bar = crew.bar || 0, jefe = mes >= (cfg.jefeDesde || 99) ? 1 : 0;
-    const r = prov === 'convenio' ? { mesero: cfg.linoHora, barra: cfg.linoHora, jefe: cfg.linoHora } : { mesero: cfg.maxMesero, barra: cfg.maxBarra, jefe: cfg.maxJefe };
+    prov = prov === 'max' || prov === 'lino' ? 'premium' : prov === 'convenio' ? 'pedro' : PROV[prov] ? prov : 'estandar';
+    const prem = prov === 'premium', mes = crew.meseros || 0, bar = crew.bar || 0, jefe = prem && mes >= (cfg.jefeDesde || 99) ? 1 : 0;
+    const r = prem ? { mesero: cfg.maxMesero, barra: cfg.maxBarra, jefe: cfg.maxJefe }
+      : prov === 'pedro' ? { mesero: cfg.linoHora, barra: cfg.linoHora, jefe: cfg.linoHora }
+      : { mesero: cfg.stdMesero, barra: cfg.stdBarra, jefe: cfg.stdMesero };
     const total = ((mes - jefe) * r.mesero + jefe * r.jefe + bar * r.barra) * H, n = mes + bar;
     return { prov, provNombre: PROV[prov], jefe, mesero: mes - jefe, bar, rates: r, H, total, hora: n && H ? total / (n * H) : 0,
       convenio: n * H * cfg.linoHora };
