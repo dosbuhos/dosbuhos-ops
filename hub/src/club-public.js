@@ -196,7 +196,7 @@ details > summary .t { flex: 1; min-width: 0; }
 details > summary .t b { display: block; font-weight: 500; }
 details > summary .t span { display: block; margin-top: 2px; font: 300 13.5px/1.4 var(--body); letter-spacing: 0; color: var(--muted); }
 details > summary::after { content: ""; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border-right: 1px solid var(--warm); border-bottom: 1px solid var(--warm); transform: rotate(45deg); transition: transform .3s; }
-details[open] > summary::after { transform: rotate(-135deg); margin-bottom: -4px; }
+details[open] > summary::after { transform: translateY(4px) rotate(-135deg); }
 details > div { padding: 0 0 22px; }
 .gnum { flex: none; min-width: 26px; height: 26px; padding: 0 7px; display: grid; place-items: center; border: 1px solid var(--warm); border-radius: 13px; font: 400 13px var(--body); color: var(--warm); }
 .btn { min-height: 54px; margin: 16px 0 0; padding: 12px 14px; border: 1px solid var(--ink); border-radius: 0; background: var(--ink); color: #0a0a0a; font: 400 12.5px var(--body); letter-spacing: .2em; text-transform: uppercase; }
