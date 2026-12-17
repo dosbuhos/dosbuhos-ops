@@ -176,6 +176,15 @@ footer .mark { color: var(--wine); font-size: 13px; }
 #winery iframe { flex: 1; width: 100%; border: 0; background: #0a0a0a; }
 @media (prefers-reduced-motion: reduce) { #winery, #winery.on { transition: none; } }
 .mc.off .mc-face { filter: grayscale(1) brightness(.7); }
+/* Card colour options. negro: black like the business cards, gold foil. oro: light gold card, dark ink. */
+.mc.look-negro .mc-face { background: radial-gradient(140% 120% at 0% 0%, #23201c 0%, #121110 50%, #060606 100%); }
+.mc.look-negro { --m1: #efe0bd; --m2: #c8b090; --m3: #fff6e0; --m4: #8f7652; }
+.mc.look-oro .mc-face { background: linear-gradient(135deg, #eadbb8 0%, #cdb58c 45%, #b39567 100%); color: #1d160f; }
+.mc.look-oro { --m1: #3a2a17; --m2: #1d160f; --m3: #5a4428; --m4: #1d160f; }
+.mc.look-oro .mc-name, .mc.look-oro .mc-btx b { color: #1d160f; }
+.mc.look-oro .mc-face::before { opacity: .25; }
+.mc.look-oro .mc-feather { opacity: .18; }
+.mc.look-oro .mc-qs { box-shadow: 0 0 0 1px rgba(29, 22, 15, .35); }
 /* Same design system as the team business cards (hola.dosbuhos.com): black, cream text, light gold (#c8b090),
    Cormorant for titles, Lato light for text, thin rules between sections, square uppercase buttons. */
 :root { --cream: #0a0a0a; --paper: #121110; --ink: #f5f0e8; --muted: #9a9082; --dim: #7d7466; --line: #2a2724; --warm: #c8b090; --hi: #c8b090;
@@ -202,7 +211,7 @@ details > div { padding: 0 0 22px; }
 .btn { min-height: 54px; margin: 16px 0 0; padding: 12px 14px; border: 1px solid var(--ink); border-radius: 0; background: var(--ink); color: #0a0a0a; font: 400 12.5px var(--body); letter-spacing: .2em; text-transform: uppercase; }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--ink); }
 .btn.sm { min-height: 48px; font-size: 12px; margin-top: 12px; }
-#a2hs .btn { background: #5a1726; border-color: #5a1726; color: var(--ink); }
+#a2hs .btn { background: var(--warm); border-color: var(--warm); color: #0a0a0a; }
 .btn.wallet.apple { background: #000; color: #fff; border-color: #3a352f; }
 .btn.wallet.google { background: #fff; color: #1f1f1f; border-color: #fff; }
 .note { border-radius: 0; background: var(--paper); border: 1px solid var(--line); font-size: 15px; }
@@ -233,7 +242,8 @@ dialog.gd { border-radius: 0; background: var(--paper); border: 1px solid var(--
 dialog.gd h3 { font: 500 25px var(--display); color: var(--ink); }
 dialog.gd p { color: #d9d1c4; font-size: 15px; }
 dialog.gd::backdrop { background: rgba(0, 0, 0, .7); }
-.stage { position: relative; margin-bottom: 0; }
+.stage { position: relative; margin-bottom: 0; padding-bottom: 6px; }
+#benef { margin-top: 18px; }
 .stage .badge { background: transparent; border-color: rgba(200, 176, 144, .5); color: var(--ink); font: 300 14px var(--body); }
 .stage .mc-more .badge { background: transparent; color: var(--ink); border-color: rgba(200, 176, 144, .5); }
 .bell { position: absolute; z-index: 2; top: calc(max(18px, env(safe-area-inset-top)) - 14px); right: -6px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--warm); cursor: pointer; }
@@ -365,7 +375,8 @@ async function cardPage(env, url, person, ua = '') {
       <span class="small">${a.party_size} ${a.party_size === 1 ? 'persona' : 'personas'}${a.reservation_name ? ' · reservación a nombre de ' + e(a.reservation_name) : ''}</span>
       <form method="post" action="/c/${e(person.card_code)}/voy/${a.id}/cancelar"><button class="btn ghost sm" type="submit">Cancelar aviso</button></form></div>`).join('')}</section>` : '';
   const pendHtml = pend.results.length ? `<section><h2>Tus compras</h2><ul class="benefits">${pend.results.map(x => `<li>${x.amount > 0 ? C.money(x.amount) : 'Ticket escaneado'} · ${e(C.CHANNELS[x.channel] || x.channel)}<span>${e(fmtShort(x.day))} · ${x.status === 'pending' ? 'en revisión' : x.status === 'approved' ? 'sumada a tu cuenta' : 'no la pudimos sumar; pregunta al equipo'}</span></li>`).join('')}</ul></section>` : '';
-  const body = `<div class="stage">${G.count ? `<button type="button" class="bell noprint" id="bell" aria-label="Tienes ${G.count} ${G.count === 1 ? 'regalo' : 'regalos'} por canjear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><i hidden></i></button>` : ''}${memberCard(person, st, link, blocked)}
+  const look = { negro: 'look-negro', oro: 'look-oro' }[url.searchParams.get('look')] || '';
+  const body = `<div class="stage">${G.count ? `<button type="button" class="bell noprint" id="bell" aria-label="Tienes ${G.count} ${G.count === 1 ? 'regalo' : 'regalos'} por canjear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><i hidden></i></button>` : ''}${memberCard(person, st, link, blocked).replace('<div class="mc ', `<div class="mc ${look} `)}
 <button type="button" class="wbtn noprint" id="wopen" aria-controls="winery"><span>Vinos, visitas y nuestra historia</span><i aria-hidden="true">›</i></button></div>
 ${flash ? `<div id="flash">${flash.replace('</div>', '<button type="button" class="x" aria-label="Cerrar" onclick="this.closest(\'#flash\').remove()">×</button></div>')}</div>` : ''}
 ${blocked ? '' : walletButtons(env, person.card_code, ua)}
@@ -570,7 +581,7 @@ function giftsHtml(person, g, open = false) {
   const empty = !list && !live ? '<p>Por ahora no tienes regalos por canjear. Vuelve a esta sección de vez en cuando: aquí aparecen los regalos nuevos.</p>' : '';
   const hist = g.history.length ? `<h4>Ya canjeados</h4><ul class="hist">${g.history.map(h => `<li><span>${e(h.name)}</span><small>${e(fmtShort(C.today(h.redeemed_at)))} · ${e(h.code)}${h.state === 'canjeado' ? '' : ' · ' + h.state}</small></li>`).join('')}</ul>` : '';
   const n = g.available.length;
-  const acc = `<details id="regalos"${open ? ' open' : ''} data-gifts="${g.available.map(x => x.id).join(',')}"><summary><span class="t"><b>Tus regalos</b><span>${n ? `${n} por canjear` : 'Regalos de la casa para ti'}</span></span>${n ? `<span class="gnum" aria-label="${n} por canjear">${n}</span>` : ''}</summary><div>
+  const acc = `<details id="regalos"${open ? ' open' : ''} data-gifts="${g.available.map(x => x.id).join(',')}"><summary><span class="t"><b>Tus regalos</b><span>${n ? `${n} por canjear` : 'Regalos de la casa para ti'}</span></span></summary><div>
     ${live}${list}${empty}${nxt}${ask}${hist}</div></details>`;
   return { top, acc, count: n };
 }
