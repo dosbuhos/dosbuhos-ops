@@ -123,7 +123,7 @@ footer .mark { color: var(--wine); font-size: 13px; }
 .foil-t { background: linear-gradient(135deg, var(--m1) 0%, var(--m2) 38%, var(--m3) 55%, var(--m2) 72%, var(--m4) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .mc-front { display: flex; flex-direction: column; justify-content: space-between; padding: 7% 7.5% 6.5%; }
 /* Etched gold feather behind the front, in the card's metal. Line art used as a mask over the foil gradient. */
-.mc-feather { position: absolute; right: -6%; top: -18%; height: 150%; aspect-ratio: 240 / 640; transform: rotate(28deg); opacity: .28; pointer-events: none;
+.mc-feather { position: absolute; right: 22%; top: -30%; height: 165%; aspect-ratio: 240 / 640; transform: rotate(52deg); opacity: .32; pointer-events: none;
   -webkit-mask: url(/logo-feather.svg) center / contain no-repeat; mask: url(/logo-feather.svg) center / contain no-repeat; }
 /* Live seal: the time ticks under the card, so a screenshot is easy to spot. */
 .mc-live { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 8px 0 0; font: 600 13px/1 var(--body); letter-spacing: .08em; color: var(--muted); font-variant-numeric: tabular-nums; }
