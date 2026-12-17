@@ -456,3 +456,41 @@ def mezcla_bloque(M=MEZCLA):
             f'<h2 style="font-size: 16.5px; font-weight: 700;">{M["titulo"]}</h2>'
             f'<p style="display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: {MUTED}; margin-top: 4px;">{ley}</p>{filas}'
             f'<p style="font-size: 13px; color: {MUTED}; padding: 4px 0 6px;">{M["nota"]}</p></section>')
+
+
+# ---------------- Clients in the last 90 days (Eric, 17 Dec): reorder rate and net growth, the team and each person ----------------
+CLIENTES = {'tel': True, 'titulo': 'Clientes · últimos 90 días', 'nota': 'Recompra: de los clientes que pidieron entre 90 y 180 días atrás, cuántos volvieron a pedir. Hace un mes: 64%.',
+            'filas': [{'quien': 'Equipo', 'rec': 58, 'rect': '29 de 50 volvieron a pedir', 'nuevos': 6, 'perdidos': 21, 'neto': '−15', 'tono': 'r'},
+                      {'quien': 'Carlos', 'rec': 70, 'rect': '14 de 20 volvieron a pedir', 'nuevos': 3, 'perdidos': 6, 'neto': '−3', 'tono': 'r'}]}
+
+
+def clientes_bloque(K=CLIENTES):
+    # K: tel, titulo, nota, filas [{quien, rec (0-100 or None), rect, nuevos, perdidos, neto (signed text), tono of the net}].
+    # The reorder rate is a bar in the blue of today's clients; new and lost are words with their tone, never colour alone.
+    filas = ''
+    for i, f in enumerate(K['filas']):
+        bar = (f'<div style="display: flex; height: {12 if i == 0 else 8}px; background: {RULE}; border-radius: 4px;"><span style="width: {f["rec"]}%; background: {SERV}; border-radius: 4px;"></span></div>'
+               if f['rec'] is not None else f'<p style="font-size: 13.5px; color: {MUTED};">Sin clientes que comparar.</p>')
+        rec = f'<b class="num">{f["rec"]}%</b> recompra <span style="color: {MUTED};">· {f["rect"]}</span>' if f['rec'] is not None else ''
+        nv = f'{f["nuevos"]} {"nuevo" if f["nuevos"] == 1 else "nuevos"}'
+        pd = f'{f["perdidos"]} {"perdido" if f["perdidos"] == 1 else "perdidos"}'
+        neto = ((f'<span style="color: {GRN}; font-weight: 700;">+{nv}</span>' if f['nuevos'] > 0 else f'<span style="color: {MUTED};">{nv}</span>') + ' · '
+                + (f'<span style="color: {RED}; font-weight: 700;">−{pd}</span>' if f['perdidos'] > 0 else f'<span style="color: {MUTED};">{pd}</span>') + ' · '
+                f'<b style="color: {GRN if f["tono"] == "g" else RED if f["tono"] == "r" else INK};">neto {f["neto"]}</b>')
+        linea = f'border-top: 1px solid {RULE};' if i > 0 else ''
+        if not K['tel']:
+            filas += (f'<div style="display: grid; grid-template-columns: 110px 1fr 300px; gap: 14px; align-items: center; padding: 7px 0; {linea}">'
+                      f'<b style="font-size: 14.5px; font-weight: {750 if i == 0 else 650};">{f["quien"]}</b><div><div>{bar}</div><p style="font-size: 13.5px; margin-top: 4px;">{rec}</p></div>'
+                      f'<p style="font-size: 13.5px;">{neto}</p></div>')
+            continue
+        if i > 0:
+            # a person on the phone: the bar and one line, so the four people fit in little space
+            corto = f'<b class="num">{f["rec"]}%</b> recompra · ' if f['rec'] is not None else ''
+            filas += (f'<div style="padding: 8px 0; {linea}"><b style="font-size: 14.5px; font-weight: 650;">{f["quien"]}</b>'
+                      + (f'<div style="margin-top: 5px;">{bar}</div>' if f['rec'] is not None else '') + f'<p style="font-size: 13.5px; margin-top: 4px;">{corto}{neto}</p></div>')
+            continue
+        filas += (f'<div style="padding: 9px 0; {linea}"><b style="font-size: 14.5px; font-weight: 750;">{f["quien"]}</b>'
+                  f'<div style="margin-top: 6px;">{bar}</div><p style="font-size: 13.5px; margin-top: 5px;">{rec}</p><p style="font-size: 13.5px; margin-top: 3px;">{neto}</p></div>')
+    return (f'<section data-clientes style="margin: {"14px 16px 0" if K["tel"] else "0 0 14px"}; border: 1px solid {RULE}; background: {CARD}; border-radius: 12px; padding: 10px 14px 6px;">'
+            f'<h2 style="font-size: 16.5px; font-weight: 700;">{K["titulo"]}</h2>{filas}'
+            f'<p style="font-size: 13px; color: {MUTED}; padding: 4px 0 6px;">{K["nota"]}</p></section>')

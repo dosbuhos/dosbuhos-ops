@@ -378,3 +378,35 @@ export function mezcla_bloque(M = MEZCLA) {
     + `</h2><p style="display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: ${MUTED}; margin-top: 4px;">${ley}</p>${filas}`
     + `<p style="font-size: 13px; color: ${MUTED}; padding: 4px 0 6px;">${M['nota']}</p></section>`;
 }
+
+export const CLIENTES = { tel: true, titulo: 'Clientes · últimos 90 días', nota: 'Recompra: de los clientes que pidieron entre 90 y 180 días atrás, cuántos volvieron a pedir. Hace un mes: 64%.', filas: [{ quien: 'Equipo', rec: 58, rect: '29 de 50 volvieron a pedir', nuevos: 6, perdidos: 21, neto: '−15', tono: 'r' }, { quien: 'Carlos', rec: 70, rect: '14 de 20 volvieron a pedir', nuevos: 3, perdidos: 6, neto: '−3', tono: 'r' }] };
+
+export function clientes_bloque(K = CLIENTES) {
+  let bar, corto, filas, linea, neto, nv, pd, rec;
+  filas = '';
+  for (const [i, f] of py.enumerate(K['filas'])) {
+    bar = (f['rec'] != null) ? `<div style="display: flex; height: ${(i === 0) ? 12 : 8}px; background: ${RULE}; border-radius: 4px;"><span style="width: ${f['rec']}%; background: `
+    + `${SERV}; border-radius: 4px;"></span></div>` : `<p style="font-size: 13.5px; color: ${MUTED};">Sin clientes que comparar.</p>`;
+    rec = (f['rec'] != null) ? `<b class="num">${f['rec']}%</b> recompra <span style="color: ${MUTED};">· ${f['rect']}</span>` : '';
+    nv = `${f['nuevos']} ${(f['nuevos'] === 1) ? 'nuevo' : 'nuevos'}`;
+    pd = `${f['perdidos']} ${(f['perdidos'] === 1) ? 'perdido' : 'perdidos'}`;
+    neto = ((f['nuevos'] > 0) ? `<span style="color: ${GRN}; font-weight: 700;">+${nv}</span>` : `<span style="color: ${py.str(MUTED)};">${py.str(nv)}</span>`) + ' · ' + ((f['perdidos'] > 0) ? `<span style="color: ${RED}; font-weight: 700;">−${pd}</span>` : `<span style="color: ${py.str(MUTED)};">${py.str(pd)}</span>`) + ` · <b style="color: ${(f['tono'] === 'g') ? GRN : (f['tono'] === 'r') ? RED : INK};">neto ${f['neto']}</b>`;
+    linea = (i > 0) ? `border-top: 1px solid ${RULE};` : '';
+    if (!K['tel']) {
+      filas += `<div style="display: grid; grid-template-columns: 110px 1fr 300px; gap: 14px; align-items: center; padding: 7px 0; ${linea}`
+    + `"><b style="font-size: 14.5px; font-weight: ${(i === 0) ? 750 : 650};">${f['quien']}</b><div><div>${bar}`
+    + `</div><p style="font-size: 13.5px; margin-top: 4px;">${rec}</p></div><p style="font-size: 13.5px;">${neto}</p></div>`;
+      continue;
+    }
+    if (i > 0) {
+      corto = (f['rec'] != null) ? `<b class="num">${f['rec']}%</b> recompra · ` : '';
+      filas += `<div style="padding: 8px 0; ${linea}"><b style="font-size: 14.5px; font-weight: 650;">${f['quien']}</b>` + ((f['rec'] != null) ? `<div style="margin-top: 5px;">${bar}</div>` : '') + `<p style="font-size: 13.5px; margin-top: 4px;">${corto}${neto}</p></div>`;
+      continue;
+    }
+    filas += `<div style="padding: 9px 0; ${linea}"><b style="font-size: 14.5px; font-weight: 750;">${f['quien']}</b><div style="margin-top: 6px;">${bar}`
+    + `</div><p style="font-size: 13.5px; margin-top: 5px;">${rec}</p><p style="font-size: 13.5px; margin-top: 3px;">${neto}</p></div>`;
+  }
+  return `<section data-clientes style="margin: ${K['tel'] ? '14px 16px 0' : '0 0 14px'}; border: 1px solid ${RULE}; background: ${CARD}`
+    + `; border-radius: 12px; padding: 10px 14px 6px;"><h2 style="font-size: 16.5px; font-weight: 700;">${K['titulo']}</h2>${filas}`
+    + `<p style="font-size: 13px; color: ${MUTED}; padding: 4px 0 6px;">${K['nota']}</p></section>`;
+}

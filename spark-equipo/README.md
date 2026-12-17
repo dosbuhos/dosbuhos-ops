@@ -334,3 +334,7 @@ Seguimiento abre con una barra al 100% por persona: de los contactos del mes en 
 La temperatura es el promedio, sobre 100, de: ventas del mes contra presupuesto al ritmo de hoy, contactos de la semana contra la meta al ritmo de hoy, regla del CRM (desde el miércoles), seguimientos a tiempo del mes y prospección contra el mejor de los tres meses anteriores. Frío < 45, tibio 45–69, caliente 70+. También sale en el resumen de Dirección.
 
 Rutas (dueño): `GET /api/admin/equipo?persona=Carlos` muestra el correo; `POST /api/admin/equipo?prueba=1` manda todos a `RESUMEN_PARA` nada más.
+
+## Clientes · últimos 90 días (17 dic)
+
+Debajo de prospección vs servicio, en Seguimiento: la recompra (de los clientes que pidieron entre 90 y 180 días atrás, cuántos volvieron a pedir en los últimos 90), los clientes nuevos (primer pedido en los últimos 90 días), los perdidos (pidieron entre 90 y 180 días atrás y no desde entonces) y el neto. Cada cliente es de quien tomó su último pedido; Público en general y Carlos Tapia no cuentan. El equipo y cada persona (Tito · casa incluida); en computadora, los botones de persona dejan solo a esa persona. `clientesDe` y `clientes` en `public/n/cuentas.js`, `fl.clientes_bloque` en el kit.

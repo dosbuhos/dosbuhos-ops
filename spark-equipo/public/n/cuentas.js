@@ -3,7 +3,7 @@
 // set by the worker), its line of the directory, its orders, its balance and its place in a promotion. Pure; what a person
 // typed is escaped here. Money of one client is what Zoho invoices (with taxes), as on today's "Cómo va cada una".
 import { esc, dias, masDias, plural, corta, MES, DIA, utc, fechaCorta, buzon, quien, cuando, primerTel, hiloCuenta } from './vivo.js';
-import { GENTE, CASA, peso, sumar, pc, porConciliar } from './num.js';
+import { GENTE, CASA, peso, sumar, pc, porConciliar, noEsCliente } from './num.js';
 
 export const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 const dm = (d) => `${+d.slice(8, 10)} ${MES[+d.slice(5, 7) - 1].slice(0, 3)}`, enc = encodeURIComponent, may = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -109,16 +109,44 @@ export function mezcla(D, persona, tel) {
   const fila = (quien, M) => ({ quien: esc(quien), n: plural(M.n, 'contacto', 'contactos'), p: M.p, s: M.n ? 100 - M.p : 0, pn: M.pn, sn: M.sn });
   const T = mezclaDe(D, P, mes), A = mezclaDe(D, P, antes);
   const filas = [fila(equipo ? 'Equipo' : persona || D.yo.persona, T)];
-  if (equipo) for (const g of GENTE) { const M = mezclaDe(D, [g], mes); if (M.n) filas.push(fila(g, M)); }
+  if (equipo) for (const g of [...GENTE, CASA]) { const M = mezclaDe(D, [g], mes); if (M.n) filas.push(fila(g === CASA ? 'Tito · casa' : g, M)); }
   return { tel, titulo: `Prospección vs servicio · ${Mes(mes)}`, filas,
     nota: `Contactos del CRM según la actividad registrada.${A.n ? ` ${may(Mes(antes))}: ${A.p}% prospección.` : ''}` };
+}
+
+// ---------------- Clients in the last 90 days (Eric, 17 Dec): reorder rate and net growth ----------------
+// Each client belongs to whoever took its latest order. Recompra: of the clients that ordered 91 to 180 days ago, the share that
+// ordered again in the last 90. Nuevos: clients whose first order ever is in the last 90 days. Perdidos: clients that ordered 91
+// to 180 days ago and not since. Walk-in sales and Carlos's own samples are no clients.
+const fueraDeCuenta = (c) => noEsCliente(c) || /^publico en general/.test(nA(c));
+export function clientesDe(D, P, hoy = D.hoy) {
+  const por = new Map();
+  for (const o of D.ordenes || []) { if (!o.fecha || o.fecha > hoy || fueraDeCuenta(o.cliente)) continue;
+    const x = por.get(o.cliente) || { primera: o.fecha, fechas: [], ultima: '', quien: '' };
+    if (o.fecha < x.primera) x.primera = o.fecha; x.fechas.push(o.fecha); if (o.fecha >= x.ultima) { x.ultima = o.fecha; x.quien = o.vendedor; } por.set(o.cliente, x); }
+  const d90 = masDias(hoy, -90), d180 = masDias(hoy, -180);
+  let base = 0, volvieron = 0, nuevos = 0;
+  for (const [, x] of por) { if (!P.includes(x.quien)) continue;
+    const antes = x.fechas.some((f) => f > d180 && f <= d90), ahora = x.fechas.some((f) => f > d90);
+    if (antes) { base++; if (ahora) volvieron++; }
+    if (x.primera > d90) nuevos++; }
+  return { base, volvieron, rec: base ? Math.round((volvieron / base) * 100) : null, nuevos, perdidos: base - volvieron, neto: nuevos - (base - volvieron) };
+}
+export function clientes(D, persona, tel) {
+  const P = quienes(D, persona), equipo = D.yo.admin && !persona, hoy = D.hoy, A = clientesDe(D, P, masDias(hoy, -30));
+  const fila = (quien, K) => ({ quien: esc(quien), rec: K.rec, rect: `${K.volvieron} de ${K.base} volvieron a pedir`, nuevos: K.nuevos, perdidos: K.perdidos,
+    neto: K.neto > 0 ? `+${K.neto}` : K.neto < 0 ? `−${-K.neto}` : '0', tono: K.neto > 0 ? 'g' : K.neto < 0 ? 'r' : 'n' });
+  const filas = [fila(equipo ? 'Equipo' : persona || D.yo.persona, clientesDe(D, P))];
+  if (equipo) for (const g of [...GENTE, CASA]) { const K = clientesDe(D, [g]); if (K.base || K.nuevos) filas.push(fila(g === CASA ? 'Tito · casa' : g, K)); }
+  return { tel, titulo: 'Clientes · últimos 90 días', filas,
+    nota: `Recompra: de los clientes que pidieron entre 90 y 180 días atrás, cuántos volvieron a pedir.${A.rec == null ? '' : ` Hace un mes: ${A.rec}%.`}` };
 }
 
 // ---------------- Seguimiento, phone (kit: fv.seguimiento_tel). est: { filtro, todas } ----------------
 export function segTel(D, est = {}) {
   const hoy = D.hoy, P = quienes(D, ''), filtro = est.filtro || 'Vencidas', L = lista(D, P, filtro), ver = est.todas ? L : L.slice(0, 30), S = lista(D, P, 'Todas'), venc = S.filter((s) => s.estado === 'vencida'), sinF = S.filter((s) => s.estado === 'sin fecha');
   const mes = hoy.slice(0, 7), t = aTiempo(D, P, mes), tA = aTiempo(D, P, mesAntes(mes)), tocan = S.filter((s) => s.proximo === hoy).length;
-  return { buzon: buzon(D), mezcla: mezcla(D, '', true),
+  return { buzon: buzon(D), mezcla: mezcla(D, '', true), clientes: clientes(D, '', true),
     banda: [['Vencidas', String(venc.length), venc.length ? `La más vieja: ${plural(venc[0].dias_vencido, 'día', 'días')}.` : 'Ninguna.', null, venc.length ? 'r' : null],
       ['Sin próxima fecha', String(sinF.length), sinF.length ? 'Cuentan para la regla del lunes.' : 'Todas tienen fecha.', null, sinF.length ? 'a' : null],
       [`Seguimientos a tiempo en ${Mes(mes)}`, t == null ? 'Sin datos' : `${t}%`, tA == null ? '' : `${may(Mes(mesAntes(mes)))}: ${tA}%.`, t, null]],
@@ -236,7 +264,7 @@ export function segComp(D, est = {}) {
         ['Próximo pedido', f.p.v ? `~${peso(f.p.v)}` : '—', f.p.fecha ? `${f.p.cuando} · pide cada ${f.p.cada} días` : f.p.cuando, f.p.tono === 'a' ? 'r' : ''], ...(f.saldo ? [['Por cobrar', peso(f.saldo), venceDice(f.viejo), f.viejo > 30 ? 'r' : '']] : [])] : [],
       historial: f.historial, historial_mas: f.historial_mas, enlaces: [...(yo.admin && GENTE.includes(el.persona) ? [`Hacerle una tarea a ${el.persona}`] : [])], guardado: aviso(D, est, el.persona) };
     fichaD.tel = f.tel; }
-  return { panel: '', titulo: 'Cuentas', buzon: buzon(D), quien: quien(yo).etiqueta, banda, mezcla: mezcla(D, persona, false), personas: yo.admin ? ['Equipo', ...GENTE] : [], persona: persona && yo.admin ? persona : 'Equipo',
+  return { panel: '', titulo: 'Cuentas', buzon: buzon(D), quien: quien(yo).etiqueta, banda, mezcla: mezcla(D, persona, false), clientes: clientes(D, persona, false), personas: yo.admin ? ['Equipo', ...GENTE] : [], persona: persona && yo.admin ? persona : 'Equipo',
     filtros: FILTROS.map(([f, k]) => [f, lista(D, P, f).length, k]), filtro, nota: `${NOTA[filtro]} El próximo pedido sale de su ritmo y de su pedido promedio.`, vacio: 'No hay cuentas en esta lista.',
     filas: ver.map(fila), ficha: fichaD, elegida: el ? claveDe(D, el) : '', tel: fichaD ? fichaD.tel : '', de: el ? el.persona : '', cuenta: el ? el.cuenta : '' };
 }

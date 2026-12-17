@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { modelo, REP, DIR, HOY } from './modelo.js';
-import { claveDe, cuentaDe, lista, proximoPedido, aTiempo, segTel, fichaTel, segComp, menuRegistrar, enHoja, mezclaDe, mezcla } from '../public/n/cuentas.js';
+import { claveDe, cuentaDe, lista, proximoPedido, aTiempo, segTel, fichaTel, segComp, menuRegistrar, enHoja, mezclaDe, mezcla, clientesDe } from '../public/n/cuentas.js';
 import { seguimiento_tel, ficha_tel, seguimiento_comp, registrar_menu_tel, registrar_menu_comp, SEG_TEL, FICHA_TEL, SEG_COMP } from '../public/n/kit/fv.js';
 import { FORMAS } from '../public/n/formas.js';
 import { hojaTel, panelComp, falta, abreForma } from '../public/n/forma.js';
@@ -194,4 +194,13 @@ test('prospección vs servicio: by the activity registered, internal work left o
   const m = mezcla(D, '', true);
   assert.deepEqual(m.filas.map((f) => [f.quien, f.p, f.s, f.n]), [['Equipo', 40, 60, '5 contactos'], ['José Luis', 0, 100, '1 contacto'], ['Carlos', 50, 50, '4 contactos']]);
   assert.equal(m.nota, 'Contactos del CRM según la actividad registrada. Noviembre: 100% prospección.');
+});
+
+test('clients in the last 90 days: reorder rate, new and lost, by who took the latest order', () => {
+  const o = (cliente, vendedor, fecha) => ({ cliente, vendedor, fecha, total: 1000 });
+  const D = { hoy: '2026-12-17', ordenes: [o('A', 'Carlos', '2026-08-01'), o('A', 'Carlos', '2026-11-01'), o('B', 'Carlos', '2026-08-15'), o('C', 'Carlos', '2026-12-01'),
+    o('D', 'José Luis', '2026-08-20'), o('Carlos Tapia', 'Carlos', '2026-08-01'), o('Público en general', 'Carlos', '2026-08-02'), o('Público en general', 'Carlos', '2026-12-02')] };
+  assert.deepEqual(clientesDe(D, ['Carlos']), { base: 2, volvieron: 1, rec: 50, nuevos: 1, perdidos: 1, neto: 0 });
+  assert.deepEqual(clientesDe(D, ['José Luis']), { base: 1, volvieron: 0, rec: 0, nuevos: 0, perdidos: 1, neto: -1 });
+  assert.equal(clientesDe(D, ['Daniel']).rec, null);
 });

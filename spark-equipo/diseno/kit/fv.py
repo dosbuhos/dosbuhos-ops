@@ -596,7 +596,7 @@ def seguimiento_tel(d=SEG_TEL):
     A = d['aparte']
     nxt = (f'<div style="margin: 14px 16px 0; padding: 4px 14px; border-radius: 12px; background: {CARD}; border: 1px solid {RULE}; display: flex; '
            f'justify-content: space-between; align-items: center; gap: 10px;"><p style="font-size: 14.5px;"><b>{A[0]}</b> {A[1]}</p>{ir(p_link(A[2]), A[3])}</div>') if A else ''
-    mz = mezcla_bloque(d.get('mezcla')) if d.get('mezcla') else ''      # live: prospección vs servicio
+    mz = (mezcla_bloque(d.get('mezcla')) if d.get('mezcla') else '') + (clientes_bloque(d.get('clientes')) if d.get('clientes') else '')      # live: prospección vs servicio, reorder and net growth
     body = p_top(d['buzon']) + band + mz + chips + p_hint(d['nota']) + lst + nxt + p_foot('Cuentas')
     return 'Seguimiento del vendedor, final', body
 
@@ -745,7 +745,7 @@ def seguimiento_comp(d=SEG_COMP):
     rows = [tr([nm(x['cuenta'], x['etapa']), nw(x['persona']), mut(x['ultimo']), x['sigue'],
                 (num(x['pedido'][0]) if x['pedido'][0] else '') + f'<div style="font-size: 13px; color: {AMB if x["pedido"][2] == "a" else MUTED}; white-space: nowrap;">{x["pedido"][1]}</div>',
                 chip(x['estado'][0], x['estado'][1])], al, sel=x['sel'], key=x['k']) for x in d['filas']]
-    mz = mezcla_bloque(d.get('mezcla')) if d.get('mezcla') else ''      # live: prospección vs servicio
+    mz = (mezcla_bloque(d.get('mezcla')) if d.get('mezcla') else '') + (clientes_bloque(d.get('clientes')) if d.get('clientes') else '')      # live: prospección vs servicio, reorder and net growth
     left = mz + f + hint(d['nota']) + (table(['Cuenta', 'Vendedor', 'Último contacto', 'Siguiente paso', 'Próximo pedido', 'Próximo contacto'], rows, al) if rows else f'<p style="color: {MUTED}; padding: 18px 0;">{d["vacio"]}</p>')
     right = d['panel'] if d['panel'] else ficha_comp(d['ficha']) if d['ficha'] else card_vacia('Ninguna cuenta elegida', 'Elige una cuenta de la lista para ver su ficha.')
     return pg(d['titulo'], 'Cuentas', b, split(left, right), d['buzon'], d['quien'])
