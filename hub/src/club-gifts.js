@@ -36,7 +36,7 @@ function periodFor(g, person, day) {
 // Gifts for a card: what can be redeemed now, codes redeemed in the last two hours, and whether a birthday gift
 // is waiting on a birthday the member hasn't given yet.
 export async function giftsFor(env, person, st, day = C.today()) {
-  const out = { available: [], recent: [], next: [], needBirthday: false };
+  const out = { available: [], recent: [], next: [], history: [], needBirthday: false };
   if (person.status !== 'active') return out;
   const mine = new Set(st.programs.map(p => String(p.id)));
   const gifts = (await env.DB.prepare('SELECT * FROM club_gifts WHERE active = 1 AND archived = 0 ORDER BY id').all()).results
@@ -52,6 +52,10 @@ export async function giftsFor(env, person, st, day = C.today()) {
   }
   // Codes still to show: two hours after redeeming, or, for a gift meant for a friend, until used (at most 60 days).
   out.recent = reds.filter(r => r.giftable ? !r.used_at && day <= codeExpires(r) : Date.now() - r.redeemed_at < SHOW_CODE_MS).map(r => ({ ...r, expires: codeExpires(r) }));
+  // Everything redeemed before, newest first: what it was, when, and where it stands.
+  out.history = reds.map(r => { const expires = codeExpires(r);
+    return { name: r.name, code: r.code, redeemed_at: r.redeemed_at, used_at: r.used_at, giftable: !!r.giftable, expires,
+      state: !r.giftable ? 'canjeado' : r.used_at ? 'usado' : day > expires ? 'vencido' : 'sin usar' }; });
   return out;
 }
 

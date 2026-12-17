@@ -176,22 +176,83 @@ footer .mark { color: var(--wine); font-size: 13px; }
 #winery iframe { flex: 1; width: 100%; border: 0; background: #0a0a0a; }
 @media (prefers-reduced-motion: reduce) { #winery, #winery.on { transition: none; } }
 .mc.off .mc-face { filter: grayscale(1) brightness(.7); }
-/* Black, like the team business cards: same tokens, dark values. Headings and links in gold (wine is too dark on black);
-   fields stay white with dark text so forms read clearly. */
-:root { --cream: #0a0a0a; --paper: #151311; --ink: #efe6d6; --muted: #b3a796; --line: #2c2722; --gold-soft: #3a3127; --hi: #d9b977; }
-a, section > h2, details > summary, .gift b, dialog.gd h3, .hero .mark, footer .mark, .stepper button { color: var(--hi); }
-.btn.ghost { color: var(--hi); border-color: var(--hi); }
-input, select, textarea { color: #1c1412; color-scheme: light; }
-.stepper button { background: #e9dcc2; color: #5a1726; }
-.stepper output { color: #1c1412; }
-.btn.wallet.apple { border: 1px solid #3a332b; }
-.gcode { background: #10150f; }
-.note.ok, .note.warn, .note.bad { background: var(--paper); }
-.stage { margin-bottom: 2px; }
+/* Same design system as the team business cards (hola.dosbuhos.com): black, cream text, light gold (#c8b090),
+   Cormorant for titles, Lato light for text, thin rules between sections, square uppercase buttons. */
+:root { --cream: #0a0a0a; --paper: #121110; --ink: #f5f0e8; --muted: #9a9082; --dim: #7d7466; --line: #2a2724; --warm: #c8b090; --hi: #c8b090;
+  --gold: #c8b090; --gold-soft: #2a2724; --display: "Cormorant Garamond", Georgia, serif; --body: Lato, system-ui, sans-serif; color-scheme: dark; }
+body { font: 300 16.5px/1.55 var(--body); color: var(--ink); background: var(--cream); }
+a { color: var(--warm); }
+b, strong { font-weight: 400; }
+section > h2, .hero h1 { font: 500 27px/1.15 var(--display); letter-spacing: .02em; color: var(--ink); }
+section { margin-top: 30px; }
+.small, .fine, .hero p { color: var(--muted); font-size: 14px; }
+.benefits { border-top: 1px solid var(--line); }
+.benefits li { padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+.benefits li span { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+details { margin: 0; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+section > details:first-of-type, details#reservar { border-top: 0; }
+details > summary { min-height: 64px; padding: 14px 0; color: var(--ink); font: 500 23px/1.15 var(--display); letter-spacing: .02em; }
+details > summary .t { flex: 1; min-width: 0; }
+details > summary .t b { display: block; font-weight: 500; }
+details > summary .t span { display: block; margin-top: 2px; font: 300 13.5px/1.4 var(--body); letter-spacing: 0; color: var(--muted); }
+details > summary::after { content: ""; flex: none; width: 10px; height: 10px; margin: 0 4px 4px 0; border-right: 1px solid var(--warm); border-bottom: 1px solid var(--warm); transform: rotate(45deg); transition: transform .3s; }
+details[open] > summary::after { transform: rotate(-135deg); margin-bottom: -4px; }
+details > div { padding: 0 0 22px; }
+.gnum { flex: none; min-width: 26px; height: 26px; padding: 0 7px; display: grid; place-items: center; border: 1px solid var(--warm); border-radius: 13px; font: 400 13px var(--body); color: var(--warm); }
+.btn { min-height: 54px; margin: 16px 0 0; padding: 12px 14px; border: 1px solid var(--ink); border-radius: 0; background: var(--ink); color: #0a0a0a; font: 400 12.5px var(--body); letter-spacing: .2em; text-transform: uppercase; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--ink); }
+.btn.sm { min-height: 48px; font-size: 12px; margin-top: 12px; }
+#a2hs .btn { background: #5a1726; border-color: #5a1726; color: var(--ink); }
+.btn.wallet.apple { background: #000; color: #fff; border-color: #3a352f; }
+.btn.wallet.google { background: #fff; color: #1f1f1f; border-color: #fff; }
+.note { border-radius: 0; background: var(--paper); border: 1px solid var(--line); font-size: 15px; }
+.note.ok { border-left: 2px solid #5f8f62; } .note.warn { border-left: 2px solid var(--warm); } .note.bad { border-left: 2px solid #b0483d; }
+label { color: var(--muted); font-size: 13.5px; letter-spacing: .02em; }
+input, select, textarea { border-radius: 0; background: var(--paper); color: var(--ink); border: 1px solid #3a352f; font: 300 17px var(--body); color-scheme: dark; }
+input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 1px solid var(--warm); outline-offset: 2px; }
+.check { color: var(--ink); font-size: 15px; } .check input { accent-color: var(--warm); }
+.stepper { border-radius: 0; background: var(--paper); border-color: #3a352f; }
+.stepper button { background: #1b1916; color: var(--warm); font: 400 24px var(--display); }
+.stepper output { color: var(--ink); }
+.bar { background: var(--line); border-radius: 0; height: 4px; } .bar i { background: var(--warm); border-radius: 0; }
+.progress h2 { font-size: 23px; }
+.gift { margin: 0; padding: 16px 0 18px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+.gift:last-of-type { border-bottom: 0; }
+.gift b { font: 500 21px/1.2 var(--display); color: var(--ink); }
+.gift p { font-size: 15px; color: #d9d1c4; margin: 6px 0 0; } .gift p.fine, details p.fine { font-size: 13px; color: var(--muted); }
+details#regalos > div > p { font-size: 15px; color: #d9d1c4; margin: 6px 0 0; }
+.gcode { margin: 18px 0 0; padding: 18px 16px; border-radius: 0; border: 1px solid var(--warm); background: var(--paper); }
+.gcode .gn { display: block; margin-top: 4px; font: 500 22px var(--display); color: var(--ink); }
+.gcode .k { font: 400 42px/1.15 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; color: var(--ink); }
+.gcode small { color: var(--muted); font-size: 13px; letter-spacing: .02em; }
+details#regalos h4 { margin: 22px 0 6px; font: 400 11px var(--body); letter-spacing: .24em; text-transform: uppercase; color: var(--dim); }
+.hist { list-style: none; margin: 0; padding: 0; }
+.hist li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.hist li small { display: block; color: var(--muted); font-size: 13px; }
+dialog.gd { border-radius: 0; background: var(--paper); border: 1px solid var(--line); color: var(--ink); }
+dialog.gd h3 { font: 500 25px var(--display); color: var(--ink); }
+dialog.gd p { color: #d9d1c4; font-size: 15px; }
+dialog.gd::backdrop { background: rgba(0, 0, 0, .7); }
+.stage { position: relative; margin-bottom: 0; }
+.stage .badge { background: transparent; border-color: rgba(200, 176, 144, .5); color: var(--ink); font: 300 14px var(--body); }
+.stage .mc-more .badge { background: transparent; color: var(--ink); border-color: rgba(200, 176, 144, .5); }
+.bell { position: absolute; z-index: 2; top: calc(max(18px, env(safe-area-inset-top)) - 14px); right: -6px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--warm); cursor: pointer; }
+.bell svg { width: 22px; height: 22px; } .bell i { position: absolute; top: 9px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: #e0b85c; box-shadow: 0 0 0 2px #0a0a0a; }
+.bell i[hidden] { display: none; }
+.stage .mc { margin-top: 30px; }
+.mc-live { color: var(--dim); font: 400 11px/1 var(--body); letter-spacing: .2em; text-transform: uppercase; }
+footer { color: var(--dim); font-size: 13px; } footer .mark { color: var(--warm); }
+.qrmsg.ok { background: #13201a; color: #bfe0c3; } .qrmsg.bad { background: #241312; color: #f0c2bc; }
+#flash .x { color: var(--muted); }
+.hero .mark { color: var(--warm); }
+.panel { border-radius: 0; background: var(--paper); border-color: var(--line); }
 @media print { body { background: #fff; color: #000; } details, footer, .noprint { display: none !important; } }
 `;
-const FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">`;
+const FONTS = `<style>@font-face{font-family:"Cormorant Garamond";font-weight:500;font-display:swap;src:url(/fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-weight:600;font-display:swap;src:url(/fonts/cormorant-garamond-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-weight:400;font-style:italic;font-display:swap;src:url(/fonts/cormorant-garamond-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:Lato;font-weight:300;font-display:swap;src:url(/fonts/lato-latin-300-normal.woff2) format("woff2")}
+@font-face{font-family:Lato;font-weight:400;font-display:swap;src:url(/fonts/lato-latin-400-normal.woff2) format("woff2")}</style>`;
 // A small owl, drawn, so the card needs no image file.
 const OWL = `<svg class="owl" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 9l4 4M31 9l-4 4"/><path d="M8 18c0-6 5-10 12-10s12 4 12 10v6c0 7-5 12-12 12S8 31 8 24z"/><circle cx="15" cy="19" r="4"/><circle cx="25" cy="19" r="4"/><circle cx="15" cy="19" r="1" fill="currentColor"/><circle cx="25" cy="19" r="1" fill="currentColor"/><path d="M18.5 24.5L20 27l1.5-2.5"/></svg>`;
 
@@ -272,6 +333,7 @@ async function cardPage(env, url, person, ua = '') {
     env.DB.prepare("SELECT day, amount, channel, status FROM club_purchases WHERE person_id = ? AND (status = 'pending' OR (status <> 'pending' AND decided_at > ?)) ORDER BY created_at DESC LIMIT 5").bind(person.id, Date.now() - 14 * C.DAY_MS).all(),
   ]);
   const gifts = await giftsFor(env, person, st, day);
+  const G = person.status === 'active' && (st.programs.length || gifts.history.length) ? giftsHtml(person, gifts, /^regalo/.test(url.searchParams.get('ok') || '')) : { top: '', acc: '', count: 0 };
   let ok = url.searchParams.get('ok');
   // The welcome only makes sense right after sign-up (people save the card with ?ok=nuevo still in the link).
   if (ok === 'nuevo' && Date.now() - (person.created_at || 0) > 6 * 3600 * 1000) ok = null;
@@ -303,15 +365,15 @@ async function cardPage(env, url, person, ua = '') {
       <span class="small">${a.party_size} ${a.party_size === 1 ? 'persona' : 'personas'}${a.reservation_name ? ' · reservación a nombre de ' + e(a.reservation_name) : ''}</span>
       <form method="post" action="/c/${e(person.card_code)}/voy/${a.id}/cancelar"><button class="btn ghost sm" type="submit">Cancelar aviso</button></form></div>`).join('')}</section>` : '';
   const pendHtml = pend.results.length ? `<section><h2>Tus compras</h2><ul class="benefits">${pend.results.map(x => `<li>${x.amount > 0 ? C.money(x.amount) : 'Ticket escaneado'} · ${e(C.CHANNELS[x.channel] || x.channel)}<span>${e(fmtShort(x.day))} · ${x.status === 'pending' ? 'en revisión' : x.status === 'approved' ? 'sumada a tu cuenta' : 'no la pudimos sumar; pregunta al equipo'}</span></li>`).join('')}</ul></section>` : '';
-  const body = `<div class="stage">${memberCard(person, st, link, blocked)}
+  const body = `<div class="stage">${G.count ? `<button type="button" class="bell noprint" id="bell" aria-label="Tienes ${G.count} ${G.count === 1 ? 'regalo' : 'regalos'} por canjear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><i hidden></i></button>` : ''}${memberCard(person, st, link, blocked)}
 <button type="button" class="wbtn noprint" id="wopen" aria-controls="winery"><span>Vinos, visitas y nuestra historia</span><i aria-hidden="true">›</i></button></div>
 ${flash ? `<div id="flash">${flash.replace('</div>', '<button type="button" class="x" aria-label="Cerrar" onclick="this.closest(\'#flash\').remove()">×</button></div>')}</div>` : ''}
 ${blocked ? '' : walletButtons(env, person.card_code, ua)}
 ${blocked ? '<div class="note bad">Esta tarjeta no está activa. Si crees que es un error, escríbenos.</div>'
   : pendingOnly ? '<div class="note warn"><b>Tu solicitud está en revisión.</b> Te avisamos por WhatsApp en cuanto quede lista; tus beneficios aparecen aquí.</div>' : ''}
 ${blocked ? '' : st.expired.map(x => `<div class="note warn"><b>Tu membresía ${e(x.program)} venció el ${e(fmtLong(x.expires_on))}.</b> Sus beneficios ya no aparecen aquí. ${x.pay_url ? `Renuévala en línea y el equipo la reactiva.<a class="btn sm" href="${e(x.pay_url)}" target="_blank" rel="noopener">Renovar ${x.fee_mxn ? '· ' + C.money(x.fee_mxn) : ''}</a>` : 'Escríbenos para renovarla.'}</div>`).join('')}
-${blocked ? '' : giftsHtml(person, gifts)}
-${items ? `<section><h2>Tus beneficios</h2><ul class="benefits">${items}</ul>${unconfirmed ? '<p class="small"><sup>*</sup> Por confirmar: el equipo te confirma al aplicarlo.</p>' : ''}</section>` : ''}
+${G.top}
+${items || G.acc ? `<section id="benef"><h2>Tus beneficios</h2>${items ? `<ul class="benefits">${items}</ul>` : ''}${G.acc}${unconfirmed ? '<p class="small"><sup>*</sup> Por confirmar: el equipo te confirma al aplicarlo.</p>' : ''}</section>` : ''}
 ${levelHtml}${annHtml}${pendHtml}
 ${blocked ? '' : `<details id="reservar"><summary>Reservar mesa</summary><div>
   <p class="small" style="margin:6px 0 0">Reserva aquí con OpenTable. Al llegar, muestra tu tarjeta para tu descuento.</p>
@@ -374,6 +436,16 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/c/sw.js', {
   o.addEventListener('click', open);
   document.getElementById('wclose').addEventListener('click', () => history.state && history.state.w ? history.back() : shut());
   addEventListener('popstate', () => { if (w.classList.contains('on')) shut(); });
+})();
+// Bell: a gold dot while there are gifts this phone hasn't seen; tapping it (or opening Tus regalos) marks them seen.
+(() => { const rg = document.getElementById('regalos'), bell = document.getElementById('bell'); if (!rg) return;
+  const key = 'regalosVistos:' + location.pathname, ids = (rg.dataset.gifts || '').split(',').filter(Boolean);
+  let seen = []; try { seen = JSON.parse(localStorage.getItem(key) || '[]'); } catch (_) {}
+  if (bell && ids.some(id => !seen.includes(id))) bell.querySelector('i').hidden = false;
+  const mark = () => { try { localStorage.setItem(key, JSON.stringify(ids)); } catch (_) {} if (bell) bell.querySelector('i').hidden = true; };
+  rg.addEventListener('toggle', () => { if (rg.open) mark(); });
+  if (bell) bell.addEventListener('click', () => { rg.open = true; mark(); rg.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  if (rg.open) mark();
 })();
 // Regalos: "Canjear" opens a warning first; only "Canjear ahora" redeems.
 document.querySelectorAll('[data-gift]').forEach(b => b.addEventListener('click', () => { const d = document.getElementById('gd' + b.dataset.gift); if (d && d.showModal) d.showModal(); else if (d && confirm(d.querySelector('p').textContent)) d.querySelector('form').submit(); }));
@@ -477,24 +549,30 @@ const metalOf = name => /diamante/i.test(name) ? 'm-diamante' : /plata/i.test(na
 // The card itself. The QR is the same link the staff scan; the person's contact details never appear on it.
 // Regalos on the card: the code just redeemed (shown for two hours so front desk can type it), then what's left to redeem.
 const hhmm = ms => new Date(ms).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' });
-function giftsHtml(person, g) {
+// Returns the code to show at the top (a gift redeemed in front of staff, for two hours) and the "Tus regalos" row that
+// sits in Tus beneficios: what can be redeemed, codes still to use or send, and what was redeemed before.
+function giftsHtml(person, g, open = false) {
   const share = r => 'https://wa.me/?text=' + encodeURIComponent(`Te regalo ${r.name} en Dos Búhos. Tu código es ${r.code}. Reserva por WhatsApp en wa.me/524151247583 y muestra el código al llegar. Vale hasta el ${fmtShort(r.expires)}.`);
-  const codes = g.recent.map(r => r.giftable ? `<div class="gcode" id="gcode"><small>Tu código para usar o regalar</small><b style="font:600 22px var(--display);color:var(--wine);display:block;margin-top:4px">${e(r.name)}</b>
-    <div class="k">${e(r.code)}</div><small>Vale hasta el ${e(fmtShort(r.expires))}. Si no se usa, se pierde.</small>
-    <a class="btn sm" href="${e(share(r))}" target="_blank" rel="noopener">Mandarlo por WhatsApp</a></div>`
-  : `<div class="gcode" id="gcode"><small>Regalo canjeado · muéstralo al equipo</small><b style="font:600 22px var(--display);color:var(--wine);display:block;margin-top:4px">${e(r.name)}</b>
+  const top = g.recent.filter(r => !r.giftable).map(r => `<div class="gcode" id="gcode"><small>Regalo canjeado · muéstralo al equipo</small><b class="gn">${e(r.name)}</b>
     <div class="k">${e(r.code)}</div><small>${e(person.name)} · Nº ${e(person.member_no || String(person.id).padStart(3, '0'))} · ${e(hhmm(r.redeemed_at))}</small>
-    ${r.staff_note ? `<p class="small" style="margin:10px 0 0;text-align:left"><b>Para el equipo:</b> ${e(r.staff_note)}</p>` : ''}</div>`).join('');
-  const list = g.available.map(x => `<div class="gift"><b>${e(x.name)}</b>${x.detail ? `<p>${e(x.detail)}</p>` : ''}${x.valid_until ? `<p>Válido hasta el ${e(fmtShort(x.valid_until))}${x.kind === 'semestral' ? '; si no lo usas, se pierde' : ''}.</p>` : x.kind === 'cumple' ? '<p>Válido durante tu mes de cumpleaños.</p>' : ''}
-    <button type="button" class="btn sm" data-gift="${x.id}">${x.giftable ? 'Sacar mi código' : 'Canjear'}</button>
-    <dialog class="gd" id="gd${x.id}" aria-labelledby="gdt${x.id}"><h3 id="gdt${x.id}">¿Canjear ${e(x.name)}?</h3>
-      <p>${x.giftable ? `Te damos un código de un solo uso. Úsalo tú o mándalo a quien se lo regalas: lo muestra al llegar. Vale hasta el ${e(fmtShort(x.valid_until))}.` : 'Canjéalo frente al equipo. Al canjearlo, desaparece de tu tarjeta y solo se puede usar una vez.'}</p>
-      <form method="post" action="/c/${e(person.card_code)}/regalo/${x.id}"><button class="btn" type="submit">${x.giftable ? 'Sacar mi código' : 'Canjear ahora'}</button>
-      <button class="btn ghost sm" type="button" data-close>Todavía no</button></form></dialog></div>`).join('');
-  const nxt = g.next.map(x => `<p class="small" style="margin:0 0 8px">${e(x.name)}: el siguiente, desde el ${e(fmtShort(x.from))}.</p>`).join('');
-  const ask = g.needBirthday ? '<p class="small" style="margin:0">Tienes un regalo de cumpleaños: agrega tu fecha en <a href="#datos">Mis datos</a> para recibirlo en tu mes.</p>' : '';
-  if (!codes && !list && !ask && !nxt) return '';
-  return `${codes}${list || ask || nxt ? `<section id="regalos"><h2>Tus regalos</h2>${list}${nxt}${ask}</section>` : ''}`;
+    ${r.staff_note ? `<p class="small" style="margin:10px 0 0;text-align:left">Para el equipo: ${e(r.staff_note)}</p>` : ''}</div>`).join('');
+  const live = g.recent.filter(r => r.giftable).map(r => `<div class="gcode" id="gcode"><small>Tu código · úsalo o regálalo</small><b class="gn">${e(r.name)}</b>
+    <div class="k">${e(r.code)}</div><small>Vale hasta el ${e(fmtShort(r.expires))}. Si no se usa, se pierde.</small>
+    <a class="btn" href="${e(share(r))}" target="_blank" rel="noopener">Mandarlo por WhatsApp</a></div>`).join('');
+  const list = g.available.map(x => `<div class="gift"><b>${e(x.name)}</b>${x.detail ? `<p>${e(x.detail)}</p>` : ''}${x.valid_until ? `<p class="fine">Válido hasta el ${e(fmtShort(x.valid_until))}${x.kind === 'semestral' ? '; si no lo usas, se pierde' : ''}.</p>` : x.kind === 'cumple' ? '<p class="fine">Válido durante tu mes de cumpleaños.</p>' : ''}
+    <button type="button" class="btn" data-gift="${x.id}">Canjear</button>
+    <dialog class="gd" id="gd${x.id}" aria-labelledby="gdt${x.id}"><h3 id="gdt${x.id}">${e(x.name)}</h3>
+      <p>${x.giftable ? `Al canjearlo te damos un código de un solo uso. Úsalo tú o mándalo por WhatsApp a quien se lo regalas; lo muestra al llegar. Vale hasta el ${e(fmtShort(x.valid_until))}.` : 'Canjéalo frente al equipo: te damos un código para que lo registren. Al canjearlo, desaparece de tu tarjeta.'}</p>
+      <form method="post" action="/c/${e(person.card_code)}/regalo/${x.id}"><button class="btn" type="submit">Canjear ahora</button>
+      <button class="btn ghost" type="button" data-close>Todavía no</button></form></dialog></div>`).join('');
+  const nxt = g.next.map(x => `<p class="fine">${e(x.name)}: el siguiente, desde el ${e(fmtShort(x.from))}.</p>`).join('');
+  const ask = g.needBirthday ? '<p class="fine">Tienes un regalo de cumpleaños: agrega tu fecha en <a href="#datos">Mis datos</a> para recibirlo en tu mes.</p>' : '';
+  const empty = !list && !live ? '<p>Por ahora no tienes regalos por canjear. Vuelve a esta sección de vez en cuando: aquí aparecen los regalos nuevos.</p>' : '';
+  const hist = g.history.length ? `<h4>Ya canjeados</h4><ul class="hist">${g.history.map(h => `<li><span>${e(h.name)}</span><small>${e(fmtShort(C.today(h.redeemed_at)))} · ${e(h.code)}${h.state === 'canjeado' ? '' : ' · ' + h.state}</small></li>`).join('')}</ul>` : '';
+  const n = g.available.length;
+  const acc = `<details id="regalos"${open ? ' open' : ''} data-gifts="${g.available.map(x => x.id).join(',')}"><summary><span class="t"><b>Tus regalos</b><span>${n ? `${n} por canjear` : 'Regalos de la casa para ti'}</span></span>${n ? `<span class="gnum" aria-label="${n} por canjear">${n}</span>` : ''}</summary><div>
+    ${live}${list}${empty}${nxt}${ask}${hist}</div></details>`;
+  return { top, acc, count: n };
 }
 
 export function memberCard(person, st, link, blocked) {
