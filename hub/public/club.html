@@ -1118,7 +1118,7 @@ async function viewRegalos() {
   const gifts = r.gifts.filter(g => !g.archived);
   const row = g => `<div class="r"><div class="main"><span class="t">${esc(g.name)} ${g.active ? '<span class="chip ok">activo</span>' : '<span class="chip">apagado</span>'}</span>
       <span class="s">${g.kind === 'cumple' ? 'En su mes de cumpleaños, una vez al año' : 'Una sola vez'}${g.valid_until ? ' · hasta el ' + esc(dayShort(g.valid_until)) : ''} · ${g.program_ids.length ? g.program_ids.map(pname).map(esc).join(', ') : '<b>sin destinatarios</b>'} · ${g.redeemed} ${g.redeemed === 1 ? 'canje' : 'canjes'}</span></div>
-      ${A ? `<label class="switch" title="Activo"><input type="checkbox" data-act="giftactive" data-id="${g.id}"${g.active ? ' checked' : ''} aria-label="Activar ${esc(g.name)}"></label><button class="btn sm" data-act="giftedit" data-id="${g.id}">Editar</button>` : ''}</div>`;
+      ${A ? `<label class="switch" style="margin-right:8px"><input type="checkbox" data-act="giftactive" data-id="${g.id}"${g.active ? ' checked' : ''} aria-label="Activar ${esc(g.name)}"> Activo</label><button class="btn sm" data-act="giftedit" data-id="${g.id}">Editar</button>` : ''}</div>`;
   const reds = r.redemptions;
   app.innerHTML = `<nav class="bc" aria-label="Ruta"><span>Portal del socio</span><i>›</i><span>Regalos</span></nav>
   <div class="phead"><h1 class="page">Regalos</h1>${A ? '<div class="acts"><button class="btn primary" data-act="giftnew">Crear regalo</button></div>' : ''}</div>
