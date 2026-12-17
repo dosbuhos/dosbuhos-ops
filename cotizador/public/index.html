@@ -401,157 +401,314 @@
   .hint.warnh{color:#a3471f}
   [hidden]{display:none!important}
 
-  /* ================= C · tabs Armar / Cotización / Enviar (17 dic 2026) ================= */
-  :root{--band:#43142a;--band2:#5c1e33;--bt:#f1ecdf;--bt2:#e8d6c9;--gold2:#d9b46a;--ok:#2a6a3c;--amb:#855600;--bandH:150px}
-  .top{position:relative;background:var(--band)}
-  .top .tb{display:flex;gap:8px;align-items:center}
-  .top .gd{min-height:40px;padding:0 12px;background:none;border:1px solid rgba(246,242,231,.4);color:#f6f2e7;font:inherit;font-size:13px;letter-spacing:.02em;text-transform:none;cursor:pointer}
-  .top .gd.nw{background:#f6f2e7;color:var(--wine);border-color:#f6f2e7}
+  /* ================= C (17 dic 2026) · built to match the canvas mock-ups ================= */
+  @font-face{font-family:Inter;font-weight:400;font-style:normal;font-display:swap;src:url(/fonts/inter-latin-400-normal.woff2) format("woff2")}
+  @font-face{font-family:Inter;font-weight:500;font-style:normal;font-display:swap;src:url(/fonts/inter-latin-500-normal.woff2) format("woff2")}
+  @font-face{font-family:Inter;font-weight:600;font-style:normal;font-display:swap;src:url(/fonts/inter-latin-600-normal.woff2) format("woff2")}
+  :root{--band:#43142a;--band2:#5c1e33;--bt:#f1ecdf;--bt2:#e8d6c9;--gold2:#d9b46a;--ok:#2a6a3c;--amb:#855600;--mut:#5c564d;--fld:#fffdf8;--rl:#e4dccb;--bandH:150px}
+  @media (max-width:1023px){.dsk{display:none !important}}
+  @media (min-width:1024px){.mob{display:none !important}}
+  #app,#list,.sheet{font-family:Inter,system-ui,sans-serif;font-weight:400;color:#2b2420}
+  #app h2,#app h3{font-family:"Cormorant Garamond",Georgia,serif}
+  /* top bar */
+  #app .top,#list .top{position:relative;height:48px;padding:0 4px 0 16px;background:var(--band);display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .tl1{display:flex;align-items:baseline;gap:16px;min-width:0}
+  .top .vw{font-family:"Cormorant Garamond",Georgia,serif;font-size:22px;font-weight:500;color:var(--bt);background:none;border:0;padding:0;cursor:pointer;min-height:44px;letter-spacing:0;text-transform:none}
+  .crumb{font-size:13px;color:#d9c4bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top .crumb button{font:inherit;color:#d9c4bd;background:none;border:0;padding:0;min-height:0;cursor:pointer;letter-spacing:0;text-transform:none}
+  .top .crumb button:hover{color:#fff}
+  .top .tb{display:flex;align-items:center;gap:0}
+  .top .savestat{font-size:13px;color:var(--bt2);white-space:nowrap;margin-right:12px;letter-spacing:0;text-transform:none;opacity:1}
+  .top .gd{font:inherit;font-size:13px;color:var(--bt);background:none;border:0;min-height:44px;padding:0 10px;letter-spacing:0;text-transform:none;cursor:pointer}
+  .top .gd.nw{background:var(--bt);color:var(--band);border-radius:8px;min-height:36px;padding:0 14px;font-weight:600;margin-right:8px}
+  .top .hb{width:44px;height:44px;border:0;background:none}
+  @media (max-width:1023px){.crumb,.top .savestat{display:none}}
+  /* band */
   .band{position:sticky;top:0;z-index:7;background:var(--band2);color:var(--bt);padding:12px 16px 0}
   .band .bi{max-width:640px;margin:0 auto}
-  .brow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-  .bn{min-width:0;flex:1}
-  .band .k{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .band .n{font-family:"Cormorant Garamond",Georgia,serif;font-size:26px;font-weight:500;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .band .m{font-size:12.5px;color:var(--bt2);margin-top:2px;line-height:1.35}
-  .bt{text-align:right;flex:0 0 auto}
-  .band .tt{font-family:"Cormorant Garamond",Georgia,serif;font-size:28px;font-weight:600;line-height:1.05;white-space:nowrap}
-  .band .pp{font-size:11.5px;color:var(--bt2);margin-top:2px;white-space:nowrap}
-  .bmin{margin-top:10px}
+  .brow{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:start}
+  .kpis{display:contents}
+  .bn{grid-column:1;grid-row:1;min-width:0}
+  .kt{grid-column:2;grid-row:1;text-align:right}
+  .band .n{font-family:"Cormorant Garamond",Georgia,serif;font-size:24px;font-weight:500;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .band .m{font-size:12px;color:var(--bt2);margin-top:2px;line-height:1.35}
+  .band .tt{font-family:Inter,sans-serif;font-size:22px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .band .pp{font-size:12px;color:var(--bt2);white-space:nowrap}
+  .kl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--bt2)}
+  .bmin{grid-column:1 / -1;grid-row:2;margin-top:10px}
   .bmin .bl{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--bt2)}
-  .bmin .bl span:last-child{text-align:right}
-  .bmin .bar{height:4px;background:rgba(241,236,223,.2);margin-top:5px;border-radius:2px;overflow:hidden}
-  .bmin .bar i{display:block;height:100%;width:0;background:#8fc39b;transition:width .3s}
-  .bmin.low .bar i{background:var(--gold2)}
+  #bmin_r{color:#c7ecd2;text-align:right;margin-left:auto}
   .bmin.low #bmin_r{color:#f3cf8a}
-  .band .savestat{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--bt2);opacity:.75;margin-top:6px;min-height:12px}
-  .tabs{display:flex;margin:4px -16px 0;border-top:1px solid rgba(241,236,223,.14)}
-  .tabs button{flex:1;min-height:46px;background:none;border:0;border-bottom:3px solid transparent;color:var(--bt2);font:inherit;font-size:14.5px;font-weight:400;cursor:pointer;padding:0 6px}
-  .tabs button.on{color:#fff;border-bottom-color:var(--gold2)}
-  .tabs .dsk{display:none}
-  body.cmp .band .k,body.cmp .band .m,body.cmp .band .pp,body.cmp .bmin .bl,body.cmp .band .savestat{display:none}
+  .bmin .bar{height:6px;background:var(--band);border-radius:3px;margin-top:4px;overflow:hidden}
+  .bmin .bar i{display:block;height:100%;width:0;background:#5fb07a;border-radius:3px;transition:width .3s}
+  .bmin.low .bar i{background:var(--gold2)}
+  .band .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:6px -16px 0;border:0}
+  .band .tabs button{min-height:44px;background:none;border:0;color:var(--bt2);font:inherit;font-size:14px;cursor:pointer;padding:0 6px}
+  .band .tabs button.on{color:var(--bt);font-weight:600;box-shadow:inset 0 -3px 0 var(--gold2)}
+  body.cmp .band .m,body.cmp .band .pp,body.cmp .bmin .bl{display:none}
   body.cmp .band{padding-top:8px}
   body.cmp .band .n{font-size:20px}
-  body.cmp .band .tt{font-size:21px}
+  body.cmp .band .tt{font-size:19px}
   body.cmp .bmin{margin-top:6px}
-  body.cmp .tabs{margin-top:8px}
+  /* panes */
+  #app .wrap{max-width:640px;margin:0 auto;padding:4px 16px calc(var(--sab) + 110px)}
   .pane{display:none}
   body[data-tab="armar"] #p_armar,body[data-tab="cot"] #p_cot,body[data-tab="enviar"] #p_enviar{display:block}
-  .wrap{padding-top:6px}
-  /* Armar: velada type, then one open section at a time */
-  .velb{padding-bottom:6px;border-bottom:1px solid var(--line)}
-  .vt{display:flex;align-items:baseline;gap:10px;margin:12px 0 8px}
-  .vt h2{margin:0;font-size:24px}
-  .vt span{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-left:auto;white-space:nowrap}
-  .vt .q{flex:none;align-self:center}
-  .rail.pre .ph2{width:122px;height:140px}
-  .rail.pre .ph2 b{font-size:18px}
-  .rail.pre .ph2 .tx span{font-size:11px}
-  .rail.sp .ph2{width:72%;max-width:300px;height:150px}
-  .rail.sp .ph2 b{font-size:22px}
-  .velb .f{border-bottom:0;padding-bottom:6px}
-  .ac{border-bottom:1px solid var(--line)}
-  .ach{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center;background:none;border:0;text-align:left;font:inherit;color:var(--ink);padding:14px 0;min-height:64px;cursor:pointer}
-  .ach .k{grid-column:1;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
-  .ach .s{grid-column:1;font-size:14.5px;font-weight:400;line-height:1.35;color:var(--ink)}
-  .ach .s:empty:before{content:"Toca para llenar";color:var(--muted);font-weight:300}
-  .ach .a{grid-column:2;grid-row:1 / span 2;font-weight:400;font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:8px}
-  .ach .a:after{content:"";width:8px;height:8px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:rotate(45deg);margin:-4px 2px 0 4px}
-  .ac.open .ach .a:after{transform:rotate(-135deg);margin-top:4px}
-  .ach .a .lis{color:var(--ok);font-size:13px}
-  .ac.open .ach .k{color:var(--wine);font-weight:400}
-  .acb{display:none;padding:0 0 18px}
-  .ac.open .acb{display:block}
-  body.renta .ac.fb,body.renta .fbo{display:none}
-  .f label .lx{letter-spacing:.04em;text-transform:none;color:var(--gold);margin-left:8px;font-size:12px}
-  .f .step select{border:0;text-align:center;text-align-last:center;font-size:19px;padding:10px 4px;background:#fff;background-image:none;min-width:0}
-  .seg.h{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr)) !important}
-  .seg.h button{justify-content:center;text-align:center;min-height:46px;padding:8px 6px;border-bottom:0;border-right:1px solid var(--line);line-height:1.2;font-size:14px;color:var(--ink)}
-  .seg.h button:last-child{border-right:0}
+  /* fields */
+  #app .card{background:none;border:0;padding:0}
+  #app .f{padding:8px 0;border:0;gap:6px}
+  #app .f label{font-size:12px;letter-spacing:0;text-transform:none;color:var(--mut)}
+  .f label .lx{margin-left:0;font-size:12px;color:var(--mut);letter-spacing:0}
+  .f label .lx:not(:empty):before{content:" · "}
+  #app .f input,#app .f select,#app .textarea,#app .search{border:1px solid var(--rl);border-radius:8px;background-color:var(--fld);min-height:44px;font:inherit;font-size:15px;font-weight:400;padding:10px 12px;color:#2b2420}
+  #app .f select{padding-right:34px}
+  #app .textarea{min-height:64px;line-height:1.4}
+  #app .step{border:1px solid var(--rl);border-radius:8px;background:var(--fld);grid-template-columns:48px minmax(0,1fr) 48px;overflow:hidden}
+  #app .step button{background:none;font-size:20px;color:var(--band2);min-height:44px}
+  #app .f .step input,#app .f .step select{border:0;border-radius:0;background:none;font-weight:600;font-size:16px;text-align:center;text-align-last:center;padding:8px 4px;min-height:44px}
+  #app .du{border:1px solid var(--rl);border-radius:8px;background:var(--fld);overflow:hidden}
+  #app .f .du input{border:0;border-radius:0;font-size:16px}
+  #app .du button{background:none;color:var(--band2);font-size:15px;font-weight:600;border-left:1px solid var(--rl)}
+  .hint{font-size:12px;color:var(--mut)}
+  .seg.h{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr)) !important;border:1px solid var(--band2);border-radius:8px;overflow:hidden;background:none}
+  .seg.h button{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:6px;font:inherit;font-size:13px;line-height:1.2;color:var(--band2);background:none;border:0;cursor:pointer}
   .seg.h button:before{display:none}
-  .seg.h button.on{background:var(--wine);color:#f6f2e7;font-weight:400}
-  .seg.h.g2 button:nth-child(2n){border-right:0}
-  .seg.h.g2 button:nth-child(-n+2){border-bottom:1px solid var(--line)}
-  .xtr{padding-top:0;padding-bottom:0}
-  .xtr details.aux:first-child{border-top:0;margin-top:0}
-  .xtr .f:last-child{border-top:1px solid var(--line)}
-  details.aux summary{min-height:56px}
-  details.aux .tiles{margin-bottom:0}
-  .lbl{margin:18px 2px 8px}
-  .lbl span{margin-left:6px}
-  .top .brand{min-height:44px}
-  .vt .q{width:40px;height:40px}
-  .qline{min-height:44px}
-  .tog{width:52px;height:44px}
-  .tog i{top:7px;bottom:7px}
+  .seg.h button b{font-weight:inherit;margin-left:4px}
+  .seg.h button.on{background:var(--band2);color:#fff;font-weight:600}
+  .seg.h.g2 button:nth-child(-n+2){border-bottom:1px solid var(--band2)}
+  #app .sw{min-height:52px;padding:8px 0;border-bottom:1px solid var(--rl)}
+  #app .sw span{font-size:14px}
+  #app .sw span small{font-size:12px;color:var(--mut)}
+  .tog{width:48px;height:44px}
+  .tog i{inset:auto;left:2px;top:9px;width:44px;height:26px;border-radius:13px;background:#cfc8bb}
+  .tog input:checked + i{background:var(--band2)}
+  .tog input:checked + i:before{transform:translateX(18px)}
+  .lk{display:inline-flex;align-items:center;min-height:40px;font:inherit;font-size:13px;font-weight:500;color:var(--band2);background:none;border:0;padding:0;cursor:pointer}
+  .vhide{display:none !important}
+  /* Armar */
+  .velb{padding-bottom:6px;border-bottom:1px solid var(--rl)}
+  .vt{display:flex;align-items:center;gap:10px;margin:12px 0 8px}
+  #app .vt h2{margin:0;font-size:21px;font-weight:600;color:#2b2420}
+  .vt span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-left:auto;white-space:nowrap}
+  .vt .q{width:40px;height:40px;flex:none}
+  #app .top .gd,#list .top .gd{font-size:13px;letter-spacing:0;text-transform:none;padding:0 10px;border:0}
+  #list .top .gd.nw{padding:0 14px}
+  #app .top .gd.nw{padding:0 14px}
+  #bar_seg button{flex-direction:column;gap:1px;line-height:1.15}
+  #bar_seg button b{margin:0;font-weight:inherit}
+  #p_cot{container-type:inline-size}
+  @media (max-width:1023px){.rail.pre,.rail.sp{display:flex !important;overflow-x:auto !important;margin:0 -16px 0 0 !important;padding:0 16px 4px 0 !important;gap:8px}}
+  .ph2{border-radius:10px;overflow:hidden}
+  .ph2:before{display:none}
+  .rail.pre .ph2{width:148px;height:150px}
+  .rail.sp .ph2{width:170px;height:120px;max-width:none}
+  .ph2 .tx{left:0;right:0;bottom:0;padding:7px 10px 8px;background:rgba(67,20,42,.9)}
+  .rail.pre .ph2 b,.rail.sp .ph2 b{font-size:18px;line-height:1.05}
+  .ph2 .tx span{font-size:11px;color:#f1e3d8;margin-top:2px;line-height:1.25}
+  .ph2 .ck{top:8px;right:8px;width:24px;height:24px;border:2px solid #fff;background:none}
+  .ph2.on{box-shadow:none;outline:3px solid var(--gold2);outline-offset:-3px}
+  .ph2.on .ck{background:var(--gold2);border-color:var(--gold2)}
+  .ph2.on .ck:after{color:var(--band);font-weight:700}
+  .fmodo{margin-top:6px}
+  .ac{border-bottom:1px solid var(--rl)}
+  .ach{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center;background:none;border:0;text-align:left;font:inherit;color:#2b2420;padding:10px 0;min-height:58px;cursor:pointer}
+  .ach .k{grid-column:1;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+  .ach .s{grid-column:1;font-size:14px;line-height:1.35}
+  .ach .s:empty:before{content:"Toca para llenar";color:var(--mut)}
+  .ach .a{grid-column:2;grid-row:1 / span 2;font-size:15px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:8px}
+  .ach .a:after{content:"";width:7px;height:7px;border-right:1.6px solid var(--mut);border-bottom:1.6px solid var(--mut);transform:rotate(-45deg);margin:0 4px 0 2px}
+  .ac.open .ach .a:after{transform:rotate(-135deg);margin-top:4px}
+  .ac.open .ach .k{color:var(--band2);font-weight:600}
+  .ach .lis{color:var(--ok);font-size:12px;font-weight:600}
+  .ach .avs{color:var(--amb);font-size:12px;font-weight:600}
+  .acb{display:none;padding:0 0 14px}
+  .ac.open .acb{display:block}
+  body.renta .ac.fb,body.renta .fbo{display:none !important}
+  #app .qline{min-height:40px;font-size:13px;color:var(--band2);padding:0;margin:0}
+  #app .qline .q{width:24px;height:24px;font-size:12px}
+  .whyb{border-radius:8px}
+  #app .tiles{border:0 !important;background:none !important;display:block}
+  #app .ti{border-bottom:1px solid var(--rl)}
+  #app .tr{align-items:center}
+  #app .tl{background:none !important;border:0 !important;min-height:50px;padding:6px 0;color:#2b2420 !important;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  #app .tl b{font-size:15px;font-weight:400;display:flex;align-items:center;gap:12px}
+  #app .tl b:before{content:"";flex:0 0 auto;width:20px;height:20px;border-radius:50%;border:2px solid #8a8377;background:none;box-shadow:none;box-sizing:border-box}
+  #app .tl.on b{font-weight:600}
+  #app .tl.on b:before{border:6px solid var(--band2);background:none;box-shadow:none}
+  #app .tl span{color:var(--mut) !important;font-size:13px;text-align:right}
+  #app .tl.on span{color:#2b2420 !important;font-weight:600}
+  #app .xp{width:auto;min-height:44px;padding:0 0 0 14px;background:none !important;border:0;color:var(--band2) !important;font-size:13px;letter-spacing:0;text-transform:none;font-weight:500}
+  #app .mdet{background:#fbf7ec;border:1px solid #eee3c9;border-radius:8px;margin:0 0 10px;padding:4px 14px 10px}
+  details.pick{border:1px solid var(--rl);border-radius:8px;background:var(--fld)}
+  details.pick summary{list-style:none;min-height:44px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;cursor:pointer}
+  details.pick summary::-webkit-details-marker{display:none}
+  details.pick summary::after{content:"";flex:none;width:7px;height:7px;border-right:1.6px solid var(--mut);border-bottom:1.6px solid var(--mut);transform:rotate(-45deg)}
+  details.pick[open] summary::after{transform:rotate(45deg)}
+  details.pick .pk{padding:0 12px 8px;border-top:1px solid var(--rl)}
+  #app details.aux{border-top:0;margin-top:4px;border-bottom:1px solid var(--rl)}
+  #app details.aux summary{min-height:52px;padding:8px 0}
+  #app details.aux summary > span{font-family:"Cormorant Garamond",Georgia,serif;font-size:20px;font-weight:600;color:#2b2420}
+  #app details.aux summary small{font-family:Inter,sans-serif;font-size:12px;font-weight:400;color:var(--mut);margin-top:1px}
+  .axr{min-height:48px;padding:6px 0}
+  .axr.on .axc span{font-weight:600}
+  .axc{font-size:14px}
+  .axc input{accent-color:var(--band2)}
+  .axd{padding:0 0 10px 34px;display:flex;flex-direction:column;gap:4px}
+  .axd label{font-size:12px !important;letter-spacing:0 !important;text-transform:none !important;color:var(--mut) !important;margin:4px 0 0 !important}
+  .axd textarea,.axd input{width:100%;box-sizing:border-box;font:inherit;font-size:14px;border:1px solid var(--rl);border-radius:8px;background:var(--fld);padding:9px 12px;min-height:44px}
+  .axd textarea{min-height:44px;resize:vertical}
+  #o_sp_basis{margin-top:6px}
+  .crew{font-size:13px;line-height:1.55;margin-top:8px}
+  .more2{margin-top:6px}
+  #app .stg{border-radius:8px;margin-top:6px}
+  .ach.go .a:after{transform:rotate(-45deg);margin-top:0}
   /* Cotización */
-  .intog{margin-top:8px}
-  .ch{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:22px;color:var(--wine);margin:18px 0 8px}
+  .qtop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 4px}
+  .qtop .seg{flex:1 1 auto;max-width:420px}
+  .qpp{font-size:13px;color:var(--mut);white-space:nowrap}
+  @media (max-width:1023px){.qpp{display:none}}
+  #app .ch{font-size:21px;font-weight:600;color:#2b2420;margin:14px 0 4px}
+  #app .ch.ci{color:#7a5a22}
+  #app .lines{background:none;border:0}
+  #app .ln{padding:7px 0;border-bottom:1px solid var(--rl);font-size:14px}
+  #app .ln b{font-weight:400;color:#2b2420}
+  #app .ln i{font-variant-numeric:tabular-nums;color:#2b2420}
+  #app .ln .d{font-size:12px;color:var(--mut)}
+  #app .ln.sub b,#app .ln.sub i{color:var(--mut);font-size:14px}
+  #app .ln.tot{background:none}
+  #app .ln.tot b,#app .ln.tot i{font-family:Inter,sans-serif;font-size:14px;font-weight:600;color:#2b2420}
+  #app .ln.chk b{color:var(--band2);font-weight:500}
+  #app .lines.grand{background:var(--band2);border-radius:8px;padding:12px 14px;margin-top:12px}
+  #app .lines.grand .ln{border:0;padding:0}
+  #app .lines.grand .ln.tot{align-items:baseline}
+  #app .lines.grand .ln.tot b{font-size:12px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:var(--bt2)}
+  #app .lines.grand .ln.tot b .d{display:none}
+  #app .lines.grand .ln.tot i{font-size:24px;font-weight:600;color:#fff}
+  #app .lines.grand .ln.sub{padding-top:4px}
+  #app .lines.grand .ln.sub b,#app .lines.grand .ln.sub i{font-size:13px;color:var(--bt2)}
+  .factsw{margin-top:4px}
+  .minflag,.minok{border-radius:8px;margin:8px 0 4px}
+  #app .note{font-size:12.5px;padding:6px 0}
+  #app .alert,#app .ok{border-radius:8px}
   /* Enviar */
-  .eh{font-size:22px;margin:22px 0 8px}
-  .chk{background:var(--paper);border:1px solid var(--line)}
-  .chk div{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.4}
-  .chk div:last-child{border-bottom:0}
-  .chk i{font-style:normal;flex:0 0 18px;text-align:center;font-weight:400}
+  #app .eh{font-size:21px;font-weight:600;color:#2b2420;margin:16px 0 4px}
+  .chk div{display:flex;gap:10px;align-items:center;min-height:40px;padding:6px 0;font-size:14px;line-height:1.35}
+  .chk i{font-style:normal;flex:0 0 16px;text-align:center;font-weight:700}
   .chk .y i{color:var(--ok)}
-  .chk .w{color:#7a4a12}
-  .chk .w i{color:#a3471f}
-  .docs{background:var(--paper);border:1px solid var(--line);padding:0 14px 12px}
-  .docs > button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:60px;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;text-align:left;color:var(--ink);padding:10px 0;cursor:pointer}
-  .docs > button b{display:block;font-weight:400;font-size:15.5px}
-  .docs > button small{display:block;font-size:12.5px;color:var(--muted)}
-  .docs > button em{font-style:normal;color:var(--wine);font-size:14px;font-weight:400}
-  .docs .gobtn{margin-top:14px}
-  /* bottom bar */
-  .dock .dl{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .dock .tt{font-size:24px}
-  .dock .btns button{min-height:46px;text-transform:none;letter-spacing:.02em;font-size:14px;font-weight:400;white-space:nowrap}
+  .chk .w{color:var(--amb)}
+  .docs > button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:58px;background:none;border:0;border-bottom:1px solid var(--rl);font:inherit;text-align:left;color:#2b2420;padding:8px 0;cursor:pointer}
+  .docs > button b{display:block;font-weight:400;font-size:14px}
+  .docs > button small{display:block;font-size:12px;color:var(--mut)}
+  .docs > button em{font-style:normal;color:var(--band2);font-size:14px;font-weight:600}
+  .golink{display:inline-flex;align-items:center;min-height:44px;color:var(--band2);font-size:14px;font-weight:500;text-decoration:none}
+  .golink.off{color:var(--mut);pointer-events:none}
+  #env_terms{margin-top:8px}
+  .ebtn{display:none;gap:8px;margin-top:16px}
+  .ebtn button{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 18px;border-radius:8px;cursor:pointer}
+  .ebtn .b1{background:var(--band2);color:#fff;border:0}
+  .ebtn .b2{background:none;color:var(--band2);border:1px solid var(--band2)}
+  /* bottom bar (phone) */
+  #app .dock{background:#f6f2e7;color:#2b2420;border-top:1px solid var(--rl);box-shadow:none;padding:10px 16px calc(var(--sab) + 14px)}
+  #app .dock .dl{font-size:12px;color:var(--mut);letter-spacing:0;text-transform:none;opacity:1;white-space:normal;line-height:1.3}
+  #app .dock .tt{font-family:Inter,sans-serif;font-size:15px;font-weight:600;color:#2b2420;line-height:1.3}
+  #app .dock .pp{font-size:12px;color:var(--mut);opacity:1}
+  #app .dock .tt:empty,#app .dock .pp:empty{display:none}
+  #app .dock .btns{flex:none}
+  #app .dock .btns button{background:var(--band2);color:#fff;border:0;border-radius:8px;min-height:48px;padding:0 18px;font:inherit;font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;white-space:nowrap;cursor:pointer}
+  #app .dock .btns button.sec{background:none;color:var(--band2);border:1px solid var(--band2)}
+  #app .dwarn{color:#a3471f}
   /* Guardadas */
-  #list .top{position:relative}
-  #list .top .brand span{border-left:0;padding-left:0;font-family:Lato,sans-serif;font-size:14px}
-  .lband{position:relative}
-  .lband .n{font-size:28px}
-  .lt{overflow-x:auto;scrollbar-width:none}
-  .lt::-webkit-scrollbar{display:none}
-  .lt button{flex:1 0 auto;padding:0 8px;font-size:13.5px}
-  #qs nav .seg{padding:0}
-  .qr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--paper);border:0;border-bottom:1px solid var(--line);padding:12px 14px;cursor:pointer}
-  #list_rows{margin-top:10px;border:1px solid var(--line);border-bottom:0}
-  #list_rows .note{border-bottom:1px solid var(--line);padding:14px}
-  .qr .a{font-size:15.5px;font-weight:400;min-width:0}
-  .qr .v{font-family:"Cormorant Garamond",Georgia,serif;font-size:21px;font-weight:600;color:var(--wine);text-align:right;line-height:1.1}
-  .qr .b,.qr .c{grid-column:1 / -1;font-size:12.5px;color:var(--muted);line-height:1.35}
-  .qr .b{grid-column:1}
-  .qr .e{grid-column:2;text-align:right;font-size:12px}
-  .qr .e.enviada{color:var(--amb)} .qr .e.confirmada{color:var(--ok)} .qr .e.cancelada{color:var(--red)} .qr .e.borrador{color:var(--muted)}
-  #qs nav h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:22px;color:var(--wine);padding:14px 18px 0}
-  #qs nav p{font-size:12.5px;color:var(--muted);padding:2px 18px 12px;border-bottom:1px solid var(--line)}
-  #qs nav .seg{margin:12px 18px;border:1px solid var(--line);width:auto}
-  #qs nav .seg button{border-bottom:0;padding:8px 4px;display:flex;width:auto}
-  #qs nav .qa{display:block;width:calc(100% - 36px);margin:8px 18px;min-height:48px;font:inherit;font-size:15px;font-weight:400;text-align:center;border:1px solid var(--wine);background:none;color:var(--wine);cursor:pointer}
-  #qs nav .qa.p{background:var(--wine);color:#f6f2e7}
-  #qs nav .qa.d{border-color:#d9a08a;color:var(--red)}
-  /* computer: build on the left, the quote stays on the right */
+  .lband .n{font-family:"Cormorant Garamond",Georgia,serif;font-size:24px}
+  .lband .m{font-size:12px;color:var(--bt2)}
+  .lband .tabs{grid-template-columns:repeat(4,minmax(0,1fr)) !important;margin-top:8px !important}
+  .lband .tabs button{font-size:13px !important}
+  #list .lwrap{padding:10px 16px 40px}
+  #list .search{width:100%;border:1px solid var(--rl);border-radius:8px;background:var(--fld);min-height:44px;font:inherit;font-size:15px;padding:10px 12px}
+  #list_rows{margin-top:6px}
+  #list_rows .note{padding:14px 0}
+  .qr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;width:100%;min-height:72px;text-align:left;font:inherit;color:#2b2420;background:none;border:0;border-bottom:1px solid var(--rl);padding:12px 0;cursor:pointer}
+  .qr .a{font-size:15px;font-weight:600;min-width:0}
+  .qr .v{font-size:15px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+  .qr .b{grid-column:1;font-size:12px;color:var(--mut)}
+  .qr .e{grid-column:2;text-align:right;font-size:11px;font-weight:600}
+  .qr .c{grid-column:1 / -1;font-size:12px;color:var(--mut)}
+  .qr .e.borrador,.qr .e.enviada{color:var(--amb)} .qr .e.confirmada{color:var(--ok)} .qr .e.cancelada{color:var(--red)}
+  #qs nav{border-radius:14px 14px 0 0;background:#f6f2e7;padding-top:10px}
+  #qs nav:before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:#cfc8bb;margin:0 auto 6px;padding:0;border:0}
+  #qs nav h3{font-family:Inter,sans-serif;font-weight:600;font-size:16px;color:#2b2420;padding:8px 18px 0;border:0}
+  #qs nav p{font-size:12px;color:var(--mut);padding:2px 18px 10px;border:0}
+  #qs nav .seg{margin:8px 18px 4px;width:auto;padding:0;border:1px solid var(--band2)}
+  #qs nav .seg button{width:auto;padding:6px;border-bottom:0}
+  #qs nav .qa{display:block;width:calc(100% - 36px);margin:8px 18px;min-height:48px;padding:0;font:inherit;font-size:15px;font-weight:600;text-align:center;border:1px solid var(--band2);border-radius:8px;background:none;color:var(--band2);cursor:pointer}
+  #qs nav .qa.p{background:var(--band2);color:#fff;border-color:var(--band2)}
+  #qs nav .qa.d{border-color:var(--red);color:var(--red)}
+  @container (min-width:640px){.qcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;align-items:start}}
+  /* computer: fixed header, build on the left (600 px), the quote on the right, each side scrolls on its own */
   @media (min-width:1024px){
-    .band .bi,.wrap,.dock .in{max-width:1320px}
-    .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px;align-items:start;padding-left:28px;padding-right:28px}
-    #p_armar,#p_enviar{grid-column:1;grid-row:1}
-    body[data-tab] #p_cot{display:block;grid-column:2;grid-row:1;position:sticky;top:calc(var(--bandH) + 8px);max-height:calc(100vh - var(--bandH) - 100px);overflow:auto;padding:0 4px 20px}
+    #app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+    body.list #app,body.prop #app{display:none}
+    #app .top{height:52px;padding:0 12px 0 24px;flex:none}
+    .top .vw{font-size:24px}
+    .band{position:relative;flex:none;padding:14px 24px 0}
+    .band .bi{max-width:none}
+    .brow{display:flex;justify-content:space-between;align-items:center;gap:24px}
+    .kpis{display:flex;gap:32px;align-items:center}
+    .kt{text-align:left}
+    .band .n{font-size:30px;line-height:1.05}
+    .band .m{font-size:13px;margin-top:4px}
+    .band .tt{font-size:26px}
+    .bmin{width:220px;margin:0}
+    .bmin .bl{display:block}
+    #bmin_r{display:block;text-align:left;font-size:14px;margin-top:6px}
+    .bmin .bar{margin-top:6px}
+    .band .tabs{display:flex;gap:4px;margin:8px -16px 0}
+    .band .tabs button{flex:none;padding:0 16px}
+    .band .tabs button[data-t="cot"]{display:none}
+    body.cmp .band .m,body.cmp .bmin .bl{display:block}
+    #app .wrap{flex:1;min-height:0;max-width:none;margin:0;padding:0;display:grid;grid-template-columns:600px minmax(0,1fr)}
+    #p_armar,#p_enviar{grid-column:1;grid-row:1;overflow:auto;padding:10px 28px 40px 24px;border-right:1px solid var(--rl)}
+    body[data-tab] #p_cot{display:block;grid-column:2;grid-row:1;overflow:auto;padding:12px 32px 40px}
     body[data-tab="cot"] #p_armar{display:block}
-    .tabs{margin:6px 0 0;justify-content:flex-start;border-top:0}
-    .tabs button{flex:0 0 auto;padding:0 18px}
-    .tabs button[data-t="cot"]{display:none}
-    .tabs .dsk{display:inline}.tabs .mob{display:none}
-    .band .n{font-size:30px}
-    .band .tt{font-size:32px}
-    .band .bi{display:grid;grid-template-columns:minmax(0,1fr) 440px;column-gap:32px}
-    .brow{grid-column:1 / -1}
-    .band .savestat{grid-column:1;grid-row:2}
-    .tabs{grid-column:1;grid-row:3}
-    .bmin{grid-column:2;grid-row:2 / span 2;align-self:center;margin:0}
-    body.cmp .bmin{margin:0}
-    .rail.sp{display:grid;overflow:visible;margin:0;padding:2px 0 12px;grid-template-columns:repeat(3,minmax(0,1fr))}
-    .rail.sp .ph2{width:auto;max-width:none;height:150px}
+    #app .dock{display:none}
+    .ebtn{display:flex}
+    #app .ln{font-size:13.5px}
+    #app .f input,#app .f select,#app .textarea{font-size:14px;min-height:40px;padding:8px 12px}
+    #app .step button{min-height:40px}
+    #app .f .step input,#app .f .step select{min-height:40px;font-size:15px}
+    .seg.h button{min-height:40px}
+    .ach{min-height:52px}
+    /* kind of evening as chips, with Qué se contrata beside */
+    .velb{display:grid;grid-template-columns:120px minmax(0,1fr);column-gap:8px;align-items:center;padding:0 0 10px}
+    .vt{grid-column:1;margin:0;align-self:center}
+    #app .vt h2{font-family:Inter,sans-serif;font-size:11px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+    .vt span,.vt .q{display:none}
+    #why_velada{grid-column:1 / -1}
+    .rail.pre{grid-column:2;display:flex !important;flex-wrap:wrap;gap:8px;margin:0 !important;padding:0 !important;overflow:visible !important}
+    .rail.pre .ph2{width:auto !important;height:auto !important;background-image:none !important;background:none;border:1px solid var(--rl);border-radius:16px;outline:0;padding:8px 12px;color:#2b2420;min-height:36px}
+    .rail.pre .ph2 .tx{position:static;background:none;padding:0}
+    .rail.pre .ph2 b{font-family:Inter,sans-serif;font-size:13px;font-weight:400;line-height:1.2;white-space:nowrap}
+    .rail.pre .ph2 .tx span,.rail.pre .ph2 .ck{display:none}
+    .rail.pre .ph2.on{background:var(--band2);border-color:var(--band2);color:#fff;outline:0}
+    .rail.pre .ph2.on b:after{content:" ✓"}
+    .fmodo{grid-column:1 / -1;display:grid;grid-template-columns:120px 400px minmax(0,1fr);column-gap:8px;align-items:center;margin-top:10px;padding:0 !important}
+    #app .fmodo label{font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+    .fmodo .hint{grid-column:2 / -1;padding-top:4px}
+    /* the space as small boxes, not photos */
+    .rail.sp{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 0 !important;padding:0 !important;overflow:visible !important}
+    .rail.sp .ph2{width:auto !important;height:auto !important;background-image:none !important;background:none;border:1px solid var(--rl);border-radius:8px;outline:0;padding:8px 10px;color:#2b2420;text-align:left}
+    .rail.sp .ph2 .tx{position:static;background:none;padding:0}
+    .rail.sp .ph2 b{font-family:Inter,sans-serif;font-size:13px;font-weight:600}
+    .rail.sp .ph2 .tx span{color:var(--mut);font-size:12px}
+    .rail.sp .ph2 .ck{display:none}
+    .rail.sp .ph2.on{border:2px solid var(--band2);outline:0}
+    .card.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+    .card.g2 > .full,.card.g2 > .sw{grid-column:1 / -1}
+    [data-o="1"]{order:1}[data-o="2"]{order:2}[data-o="3"]{order:3}[data-o="4"]{order:4}[data-o="5"]{order:5}[data-o="6"]{order:6}[data-o="7"]{order:7}[data-o="8"]{order:8}
+    .apg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+    .axd{display:grid;grid-template-columns:minmax(0,1fr) 140px;column-gap:10px;row-gap:4px}
+    .axd label:nth-of-type(1){grid-area:1 / 1}.axd textarea{grid-area:2 / 1}.axd label:nth-of-type(2){grid-area:1 / 2}.axd input{grid-area:2 / 2}
+    #list .lwrap{max-width:900px;margin:0 auto}
+    .lband .bi{max-width:900px}
   }
 </style>
 </head>
@@ -561,17 +718,19 @@
 
 <div id="app">
   <div class="top">
-    <button class="brand" onclick="tab('armar')" aria-label="Volver a armar"><img src="/icons/logo-light.png" alt="Dos Búhos"><span>Velada</span></button>
-    <div class="tb"><button class="gd" onclick="openList()">Guardadas</button><button class="hb" onclick="menu(true)" aria-label="Menú" aria-expanded="false" id="hb"><span></span><span></span><span></span></button></div>
+    <div class="tl1"><button class="vw" onclick="tab('armar')" aria-label="Volver a armar">Velada</button><span class="crumb"><button type="button" onclick="openList()">Cotizaciones</button> › <span id="crumb_n">Nueva</span></span></div>
+    <div class="tb"><span class="savestat" id="savestat">&nbsp;</span><button class="gd mob" onclick="openList()">Guardadas</button><button class="hb" onclick="menu(true)" aria-label="Menú" aria-expanded="false" id="hb"><span></span><span></span><span></span></button></div>
   </div>
   <header class="band" id="band">
     <div class="bi">
       <div class="brow">
-        <div class="bn"><div class="k" id="hero_k">Nueva velada</div><div class="n" id="hero_n">Arma el evento</div><div class="m" id="hero_m">Elige el tipo de velada y el espacio</div></div>
-        <div class="bt"><div class="tt" id="band_total">$0</div><div class="pp" id="band_pp">&nbsp;</div></div>
+        <div class="bn"><div class="k" id="hero_k" hidden></div><div class="n" id="hero_n">Arma el evento</div><div class="m"><span class="mob" id="hero_m">Elige el tipo de velada y el espacio</span><span class="dsk" id="hero_md"></span></div></div>
+        <div class="kpis">
+          <div class="kp kt"><div class="kl dsk">Total del evento</div><div class="tt" id="band_total">$0</div><div class="pp mob" id="band_pp">&nbsp;</div></div>
+          <div class="kp dsk"><div class="kl">Pago a Dos Búhos</div><div class="tt" id="band_db">$0</div></div>
+          <div class="bmin" id="bmin" hidden><div class="kl dsk" id="bmin_k"></div><div class="bl"><span class="mob" id="bmin_l"></span><span id="bmin_r"></span></div><div class="bar"><i id="bmin_f"></i></div></div>
+        </div>
       </div>
-      <div class="bmin" id="bmin" hidden><div class="bl"><span id="bmin_l"></span><span id="bmin_r"></span></div><div class="bar"><i id="bmin_f"></i></div></div>
-      <div class="savestat" id="savestat">&nbsp;</div>
       <nav class="tabs" role="tablist"><button type="button" role="tab" data-t="armar" onclick="tab('armar')"><span class="dsk">Armar y cotizar</span><span class="mob">Armar</span></button><button type="button" role="tab" data-t="cot" onclick="tab('cot')">Cotización</button><button type="button" role="tab" data-t="enviar" onclick="tab('enviar')">Enviar</button></nav>
     </div>
   </header>
@@ -584,7 +743,7 @@
         <div class="whyb" id="why_velada" hidden></div>
         <div class="rail pre" id="pre_rail"></div>
         <input type="hidden" id="cz_tipo">
-        <div class="f"><label>Qué se contrata</label><div class="seg h" style="--n:2" data-for="cz_modo"></div><select id="cz_modo" class="vh" tabindex="-1" aria-hidden="true"><option value="ab">Espacio con alimentos y bebidas de Dos Búhos</option><option value="renta">Solo renta del espacio</option></select><div class="hint" id="modo_hint"></div></div>
+        <div class="f fmodo"><label>Qué se contrata</label><div class="seg h" style="--n:2" data-for="cz_modo"></div><select id="cz_modo" class="vh" tabindex="-1" aria-hidden="true"><option value="ab">Espacio con alimentos y bebidas de Dos Búhos</option><option value="renta">Solo renta del espacio</option></select><div class="hint" id="modo_hint"></div></div>
       </div>
 
       <section class="ac" id="ac_evento">
@@ -592,15 +751,15 @@
         <div class="acb">
           <button type="button" class="qline" onclick="why('evento', this)" aria-expanded="false"><span class="q">?</span> Cómo se usa</button>
           <div class="whyb" id="why_evento" hidden></div>
-          <div class="card">
-            <div class="f"><label for="cv_cliente">Cliente</label><input id="cv_cliente" placeholder="Nombre del cliente" autocomplete="off"></div>
-            <div class="f"><label for="cv_evento">Evento</label><input id="cv_evento" placeholder="Boda, cena de empresa, cumpleaños…" autocomplete="off"></div>
-            <div class="f"><label for="cv_fecha">Fecha</label><input id="cv_fecha" type="date"><div class="hint" id="fecha_hint"></div></div>
-            <div class="f"><label for="cv_inicio">Inicio</label><div class="step"><button type="button" onclick="shiftT('cv_inicio',-1)" aria-label="Empieza media hora antes">−</button><select id="cv_inicio" aria-label="Hora de inicio"><option value="">—</option></select><button type="button" onclick="shiftT('cv_inicio',1)" aria-label="Empieza media hora después">+</button></div></div>
-            <div class="f"><label for="cv_fin">Fin<span class="lx" id="o_hora"></span></label><div class="step"><button type="button" onclick="shiftT('cv_fin',-1)" aria-label="Termina media hora antes">−</button><select id="cv_fin" aria-label="Hora de fin"><option value="">—</option></select><button type="button" onclick="shiftT('cv_fin',1)" aria-label="Termina media hora después">+</button></div><input type="hidden" id="t_ini"><input type="hidden" id="t_fin"></div>
-            <div class="f" id="hrs_f"><label for="sp_hrs">Horas del evento</label><div class="step"><button type="button" onclick="bump('sp_hrs',-1)" aria-label="Una hora menos">−</button><input id="sp_hrs" type="number" inputmode="numeric" min="0" placeholder="3"><button type="button" onclick="bump('sp_hrs',1)" aria-label="Una hora más">+</button></div><div class="hint" id="hrs_hint">Se llenan solas con el horario</div></div>
-            <div class="f"><label for="fb_pax">Invitados</label><div class="step"><button type="button" onclick="bump('fb_pax',-10)" aria-label="Diez menos">−10</button><input id="fb_pax" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_pax',10)" aria-label="Diez más">+10</button></div></div>
-            <div class="f"><label>Prepara la cotización</label><div class="seg h" style="--n:3" data-for="cv_por"><button type="button" data-v="Melanie">Melanie</button><button type="button" data-v="Luis">Luis</button><button type="button" data-v="Eric">Eric</button></div><input type="hidden" id="cv_por"><div class="hint">De aquí salen la comisión y el "creada por".</div></div>
+          <div class="card g2">
+            <div class="f" data-o="1"><label for="cv_cliente">Cliente</label><input id="cv_cliente" placeholder="Nombre del cliente" autocomplete="off"></div>
+            <div class="f" data-o="2"><label for="cv_evento">Evento</label><input id="cv_evento" placeholder="Boda, cena de empresa, cumpleaños…" autocomplete="off"></div>
+            <div class="f" data-o="3"><label for="cv_fecha">Fecha</label><input id="cv_fecha" type="date"><div class="hint" id="fecha_hint"></div></div>
+            <div class="f" data-o="5"><label for="cv_inicio">Inicio</label><div class="step"><button type="button" onclick="shiftT('cv_inicio',-1)" aria-label="Empieza media hora antes">−</button><select id="cv_inicio" aria-label="Hora de inicio"><option value="">—</option></select><button type="button" onclick="shiftT('cv_inicio',1)" aria-label="Empieza media hora después">+</button></div></div>
+            <div class="f" data-o="6"><label for="cv_fin">Fin<span class="lx" id="o_hora"></span></label><div class="step"><button type="button" onclick="shiftT('cv_fin',-1)" aria-label="Termina media hora antes">−</button><select id="cv_fin" aria-label="Hora de fin"><option value="">—</option></select><button type="button" onclick="shiftT('cv_fin',1)" aria-label="Termina media hora después">+</button></div><input type="hidden" id="t_ini"><input type="hidden" id="t_fin"></div>
+            <div class="f" data-o="7" id="hrs_f"><label for="sp_hrs">Horas del evento</label><div class="step"><button type="button" onclick="bump('sp_hrs',-1)" aria-label="Una hora menos">−</button><input id="sp_hrs" type="number" inputmode="numeric" min="0" placeholder="3"><button type="button" onclick="bump('sp_hrs',1)" aria-label="Una hora más">+</button></div><div class="hint" id="hrs_hint">Se llenan solas con el horario</div></div>
+            <div class="f" data-o="4"><label for="fb_pax">Invitados</label><div class="step"><button type="button" onclick="bump('fb_pax',-10)" aria-label="Diez menos">−10</button><input id="fb_pax" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_pax',10)" aria-label="Diez más">+10</button></div></div>
+            <div class="f full" data-o="8"><label>Prepara la cotización</label><div class="seg h" style="--n:3" data-for="cv_por"><button type="button" data-v="Melanie">Melanie</button><button type="button" data-v="Luis">Luis</button><button type="button" data-v="Eric">Eric</button></div><input type="hidden" id="cv_por"></div>
           </div>
         </div>
       </section>
@@ -612,21 +771,25 @@
           <div class="whyb" id="why_espacio" hidden></div>
           <div class="rail sp" id="sp_rail"></div>
           <select id="sp_space" class="vh" tabindex="-1" aria-hidden="true"><option value="">Elegir…</option><option value="bodega">Bodega de Arte · uso privado</option><option value="garden">Winegarden · uso privado</option><option value="rest">Restaurante · horario regular</option></select>
+          <div class="hint" id="o_sp_basis"></div>
           <div class="card">
             <div class="f"><label>Tarifa</label><div class="seg h" style="--n:2" data-for="sp_dia"></div><select id="sp_dia" class="vh" tabindex="-1" aria-hidden="true"><option value="vd">Fin de semana</option><option value="lj">Entre semana</option></select><input type="hidden" id="sp_dia_man"><div class="hint" id="dia_hint"></div></div>
-            <div class="hint" id="o_sp_basis" style="padding:8px 0 10px;border-bottom:1px solid var(--line)"></div>
             <div class="sw"><span>Hacienda completa en exclusiva<small>Toda la hacienda, cargo aparte</small></span><label class="tog"><input type="checkbox" id="sp_estate"><i></i></label></div>
-            <details class="aux" id="sp_auxd"><summary><span>Espacios adicionales<small id="aux_sum">Ceremonia, cóctel o fotos en otros rincones · sin costo</small></span></summary>
+            <details class="aux" id="sp_auxd"><summary><span>Espacios adicionales<small id="aux_sum">Ceremonia, cóctel o fotos en otros rincones · tú pones el precio</small></span></summary>
               <div id="aux_list"></div><input type="hidden" id="sp_aux"><input type="hidden" id="sp_auxx"><input type="hidden" id="sp_auxnota">
             </details>
-            <div class="f"><label for="sp_desc">Descuento en toda la renta</label><div class="du"><input id="sp_desc" type="number" inputmode="decimal" min="0" placeholder="0"><button type="button" id="desc_u" aria-label="Cambiar entre porcentaje y pesos">%</button></div><input type="hidden" id="sp_desc_t"><div class="hint" id="desc_hint"></div></div>
             <div class="sw" id="sup_row" hidden><span>Supervisa: coordinador(a) de Dos Búhos<small>Jess o Luis cuida el evento; su costo va dentro de la renta</small></span><label class="tog"><input type="checkbox" id="sp_sup" checked><i></i></label></div>
+            <div class="g3">
+              <div class="f"><label for="sp_desc">Descuento en toda la renta</label><div class="du"><input id="sp_desc" type="number" inputmode="decimal" min="0" placeholder="0"><button type="button" id="desc_u" aria-label="Cambiar entre porcentaje y pesos">%</button></div><input type="hidden" id="sp_desc_t"><div class="hint" id="desc_hint"></div></div>
+            </div>
             <details class="aux" id="sp_apoyod"><summary><span>Personal de apoyo<small id="apoyo_sum">Estacionamiento y sanitarios · efectivo</small></span></summary>
-              <div class="f"><label for="sp_val_n">Estacionamiento · personas</label><div class="step"><button type="button" onclick="bumpApoyo('sp_val_n',-1)" aria-label="Una persona menos">−</button><input id="sp_val_n" type="number" inputmode="numeric" min="0"><button type="button" onclick="bumpApoyo('sp_val_n',1)" aria-label="Una persona más">+</button></div></div>
-              <div class="f"><label for="sp_val_t">Pago a cada una, en efectivo</label><input id="sp_val_t" type="number" inputmode="numeric" min="0"></div>
-              <div class="f"><label for="sp_ban_n">Sanitarios · personas</label><div class="step"><button type="button" onclick="bumpApoyo('sp_ban_n',-1)" aria-label="Una persona menos">−</button><input id="sp_ban_n" type="number" inputmode="numeric" min="0"><button type="button" onclick="bumpApoyo('sp_ban_n',1)" aria-label="Una persona más">+</button></div></div>
-              <div class="f"><label for="sp_ban_t">Pago a cada una, en efectivo</label><input id="sp_ban_t" type="number" inputmode="numeric" min="0"></div>
-              <div class="hint" id="apoyo_hint" style="padding-bottom:10px"></div>
+              <div class="apg">
+                <div class="f"><label for="sp_val_n">Estacionamiento · personas</label><div class="step"><button type="button" onclick="bumpApoyo('sp_val_n',-1)" aria-label="Una persona menos">−</button><input id="sp_val_n" type="number" inputmode="numeric" min="0"><button type="button" onclick="bumpApoyo('sp_val_n',1)" aria-label="Una persona más">+</button></div></div>
+                <div class="f"><label for="sp_val_t">Pago a cada una, en efectivo</label><input id="sp_val_t" type="number" inputmode="numeric" min="0"></div>
+                <div class="f"><label for="sp_ban_n">Sanitarios · personas</label><div class="step"><button type="button" onclick="bumpApoyo('sp_ban_n',-1)" aria-label="Una persona menos">−</button><input id="sp_ban_n" type="number" inputmode="numeric" min="0"><button type="button" onclick="bumpApoyo('sp_ban_n',1)" aria-label="Una persona más">+</button></div></div>
+                <div class="f"><label for="sp_ban_t">Pago a cada una, en efectivo</label><input id="sp_ban_t" type="number" inputmode="numeric" min="0"></div>
+              </div>
+              <div class="hint" id="apoyo_hint"></div>
             </details>
           </div>
         </div>
@@ -637,32 +800,26 @@
         <div class="acb">
           <button type="button" class="qline" onclick="why('mesa', this)" aria-expanded="false"><span class="q">?</span> Precios por persona, más IVA</button>
           <div class="whyb" id="why_mesa" hidden></div>
-          <div class="lbl">Menú</div>
-          <div class="tiles" data-for="fb_menu"></div>
+          <div class="f"><label>Menú</label><div class="tiles" data-for="fb_menu"></div></div>
           <select id="fb_menu" class="vh" tabindex="-1" aria-hidden="true"><option value="">Sin menú</option><option value="342">Menú Esencial · tres tiempos · $342</option><option value="470">Menú Selección · tres tiempos · $470</option><option value="640">Menú Reserva · tres tiempos · $640</option><option value="412.29">Parrillada de la huerta · $412</option><option value="637.18">Parrillada fuego y bodega · $637</option></select>
-          <div class="lbl">Barra libre <span id="bar_hint"></span></div>
-          <div class="tiles t3" id="bar_tiles"></div>
-          <select id="fb_bar" class="vh" tabindex="-1" aria-hidden="true"><option>Sin barra libre</option><option>3 horas · estándar</option><option>3 horas · Gran Reserva</option><option>4 horas · estándar</option><option>4 horas · Gran Reserva</option><option>5 horas · estándar</option><option>5 horas · Gran Reserva</option><option>6 horas · estándar</option><option>6 horas · Gran Reserva</option><option>7 horas · estándar</option><option>7 horas · Gran Reserva</option><option>8 horas · estándar</option><option>8 horas · Gran Reserva</option></select>
-          <div class="card" style="margin-top:10px">
-            <div class="f"><label for="fb_nalc">Invitados sin alcohol</label><div class="hint" id="nalc_lbl"></div><div class="step"><button type="button" onclick="bump('fb_nalc',-1)" aria-label="Menos">−</button><input id="fb_nalc" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_nalc',1)" aria-label="Más">+</button></div><div class="hint">Niños y no bebedores; barra sin alcohol, con pulsera</div></div>
-          </div>
-          <div class="lbl">Copa de bienvenida</div>
-          <div class="tiles t3" data-for="fb_copa"></div>
-          <select id="fb_copa" class="vh" tabindex="-1" aria-hidden="true"><option>Sin selección</option><option>Cortesía de la casa</option><option>Copa de espumoso · $120 p/p</option></select>
-          <div class="lbl">Complementos</div>
-          <div class="card xtr">
-            <details class="aux" id="tourd"><summary><span>Recorrido y cata<small id="tour_sum">Viñedo y bodega con copas de nuestros vinos</small></span></summary>
-              <button type="button" class="qline" style="margin:0 0 6px" onclick="tourTodos()">Todos los invitados (con y sin alcohol)</button>
-              <div class="f"><label for="fb_tour">Personas con vino</label><div class="step"><button type="button" onclick="bump('fb_tour',-1)" aria-label="Una persona menos">−</button><input id="fb_tour" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_tour',1)" aria-label="Una persona más">+</button></div></div>
-              <div class="f"><label for="fb_tourw">Copas por persona</label><select id="fb_tourw"><option value="2">2 copas · $300</option><option value="3">3 copas · $450</option><option value="4">4 copas · $600</option></select></div>
-              <div class="f"><label for="fb_tournv">Personas sin alcohol</label><div class="step"><button type="button" onclick="bump('fb_tournv',-1)" aria-label="Una persona sin alcohol menos">−</button><input id="fb_tournv" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_tournv',1)" aria-label="Una persona sin alcohol más">+</button></div><div class="hint" style="padding-bottom:8px">$150 por persona · 0 personas = sin recorrido</div></div>
-            </details>
-            <details class="aux" id="botd"><summary><span>Bocados<small id="bot_sum">Canapés o barra botanera</small></span></summary>
-              <div class="tiles" data-for="fb_bot"></div>
-              <select id="fb_bot" class="vh" tabindex="-1" aria-hidden="true"><option>Sin selección</option><option>Canapés de la casa · 6 piezas · $205</option><option>Barra botanera de feria · hasta 2 h · $172</option><option>Barra botanera de feria · hasta 5 h · $202</option><option>Canapés + barra botanera 2 h · $377</option><option>Canapés + barra botanera 5 h · $407</option></select>
-              <div style="height:12px"></div>
-            </details>
-            <div class="f" id="more"><label for="fb_bott">Botellas de obsequio<span class="lx" id="more_sum"></span></label><div class="step"><button type="button" onclick="bump('fb_bott',-1)" aria-label="Una botella menos">−</button><input id="fb_bott" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_bott',1)" aria-label="Una botella más">+</button></div><div class="hint">$499 c/u, IVA incluido · etiqueta personalizada desde 24</div></div>
+          <div class="card g2">
+            <div class="f full"><label>Barra libre<span class="lx" id="bar_hint"></span></label><div class="seg h" style="--n:3" id="bar_seg"><button type="button" data-v="est">Estándar</button><button type="button" data-v="gr">Gran Reserva</button><button type="button" data-v="">Sin barra</button></div><button type="button" class="lk" onclick="barInfo(this)" aria-expanded="false">Qué incluye cada barra</button><div class="mdet" id="bar_info" hidden></div></div>
+            <div class="tiles t3 vhide" id="bar_tiles"></div>
+            <select id="fb_bar" class="vh" tabindex="-1" aria-hidden="true"><option>Sin barra libre</option><option>3 horas · estándar</option><option>3 horas · Gran Reserva</option><option>4 horas · estándar</option><option>4 horas · Gran Reserva</option><option>5 horas · estándar</option><option>5 horas · Gran Reserva</option><option>6 horas · estándar</option><option>6 horas · Gran Reserva</option><option>7 horas · estándar</option><option>7 horas · Gran Reserva</option><option>8 horas · estándar</option><option>8 horas · Gran Reserva</option></select>
+            <div class="f"><label for="fb_nalc">Sin alcohol<span class="lx" id="nalc_lbl"></span></label><div class="step"><button type="button" onclick="bump('fb_nalc',-1)" aria-label="Menos">−</button><input id="fb_nalc" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_nalc',1)" aria-label="Más">+</button></div></div>
+            <div class="f"><label>Copa de bienvenida</label><div class="seg h" style="--n:3" id="copa_seg"><button type="button" data-v="1">Cortesía</button><button type="button" data-v="2">$120</button><button type="button" data-v="0">Sin copa</button></div></div>
+            <select id="fb_copa" class="vh" tabindex="-1" aria-hidden="true"><option>Sin selección</option><option>Cortesía de la casa</option><option>Copa de espumoso · $120 p/p</option></select>
+            <div class="f"><label>Recorrido y cata · antes del evento</label>
+              <details class="pick" id="tourd"><summary id="tour_sum">Sin recorrido</summary><div class="pk">
+                <button type="button" class="lk" onclick="tourTodos()">Todos los invitados (con y sin alcohol)</button>
+                <div class="f"><label for="fb_tour">Personas con vino</label><div class="step"><button type="button" onclick="bump('fb_tour',-1)" aria-label="Una persona menos">−</button><input id="fb_tour" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_tour',1)" aria-label="Una persona más">+</button></div></div>
+                <div class="f"><label for="fb_tourw">Copas por persona</label><select id="fb_tourw"><option value="2">2 copas · $300</option><option value="3">3 copas · $450</option><option value="4">4 copas · $600</option></select></div>
+                <div class="f"><label for="fb_tournv">Personas sin alcohol · $150</label><div class="step"><button type="button" onclick="bump('fb_tournv',-1)" aria-label="Una persona sin alcohol menos">−</button><input id="fb_tournv" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_tournv',1)" aria-label="Una persona sin alcohol más">+</button></div></div>
+              </div></details></div>
+            <div class="f"><label>Bocados</label>
+              <details class="pick" id="botd"><summary id="bot_sum">Sin bocados</summary><div class="pk"><div class="tiles" data-for="fb_bot"></div></div></details>
+              <select id="fb_bot" class="vh" tabindex="-1" aria-hidden="true"><option>Sin selección</option><option>Canapés de la casa · 6 piezas · $205</option><option>Barra botanera de feria · hasta 2 h · $172</option><option>Barra botanera de feria · hasta 5 h · $202</option><option>Canapés + barra botanera 2 h · $377</option><option>Canapés + barra botanera 5 h · $407</option></select></div>
+            <div class="f" id="more"><label for="fb_bott">Botellas de obsequio · $499<span class="lx" id="more_sum"></span></label><div class="step"><button type="button" onclick="bump('fb_bott',-1)" aria-label="Una botella menos">−</button><input id="fb_bott" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_bott',1)" aria-label="Una botella más">+</button></div></div>
           </div>
         </div>
       </section>
@@ -672,18 +829,27 @@
         <div class="acb">
           <button type="button" class="qline" onclick="why('personal', this)" aria-expanded="false"><span class="q">?</span> Cómo se arma la plantilla</button>
           <div class="whyb" id="why_personal" hidden></div>
-          <div class="card fbo">
-            <div class="f"><label>Meseros banqueteros externos · los paga el cliente</label><div class="seg h" style="--n:2" data-for="st_prem"><button type="button" data-v="">Estándar · Pedro o Tauro</button><button type="button" data-v="1">Premium · Lino</button></div><label class="vh"><input type="checkbox" id="st_prem" tabindex="-1"></label><div class="hint" id="prem_hint"></div></div>
-            <div class="f"><label for="st_fmt">Formato de servicio</label><select id="st_fmt"><option value="auto">Automático según el menú</option><option value="formal">Cena emplatada · 1 mesero por 12</option><option value="casual">Cena casual · 1 por 15</option><option value="compartida">Mesa compartida · 1 por 15</option><option value="parrillada">Parrillada o buffet · 1 por 20</option><option value="coctel">Cóctel · 1 por 25</option></select></div>
-            <div class="f"><label for="st_ratio">Meseros por invitados</label><select id="st_ratio"><option value="">Según el formato</option><option value="8">1 mesero por 8 · lujo, servicio a la francesa</option><option value="9">1 mesero por 9</option><option value="10">1 mesero por 10 · lujo o grupo pequeño</option><option value="11">1 mesero por 11</option><option value="12">1 mesero por 12 · cena emplatada</option><option value="13">1 mesero por 13</option><option value="14">1 mesero por 14</option><option value="15">1 mesero por 15 · cena casual o mesa compartida</option><option value="16">1 mesero por 16</option><option value="17">1 mesero por 17</option><option value="18">1 mesero por 18 · cena sencilla</option><option value="19">1 mesero por 19</option><option value="20">1 mesero por 20 · parrillada o buffet</option><option value="25">1 mesero por 25 · cóctel</option></select><div class="hint">De 1 por 8 (lujo) a 1 por 25 (cóctel). Vacío = la regla del formato.</div></div>
-            <div class="f"><label for="st_setup">Montaje y cierre · horas</label><div class="step"><button type="button" onclick="bump('st_setup',-1)" aria-label="Una hora menos">−</button><input id="st_setup" type="number" inputmode="numeric" min="0" value="2"><button type="button" onclick="bump('st_setup',1)" aria-label="Una hora más">+</button></div></div>
-            <div class="f"><label for="st_mdb">Meseros de Dos Búhos</label><select id="st_mdb"><option value="0">Ninguno</option><option value="1">1</option><option value="2">2</option></select><div class="hint">Excepción: en lugar de los del proveedor y a su tarifa, en nuestra factura.</div></div>
-            <div class="sw"><span>Colchón de cocina<small>Una persona más en cocina, por si acaso</small></span><label class="tog"><input type="checkbox" id="st_cc"><i></i></label></div>
-            <div class="sw"><span>Mesero extra por si acaso<small>Un mesero más del proveedor</small></span><label class="tog"><input type="checkbox" id="st_cp"><i></i></label></div>
+          <div class="card g2">
+            <div class="f full fbo"><label>Meseros banqueteros externos · los paga el cliente</label><div class="seg h" style="--n:2" data-for="st_prem"><button type="button" data-v="">Estándar · Pedro o Tauro</button><button type="button" data-v="1">Premium · Lino</button></div><label class="vh"><input type="checkbox" id="st_prem" tabindex="-1"></label><div class="hint" id="prem_hint"></div></div>
+            <div class="f fbo"><label for="st_ratio">Meseros por invitado</label><select id="st_ratio"><option value="">Según el formato</option><option value="8">1 por 8 · lujo, a la francesa</option><option value="9">1 por 9</option><option value="10">1 por 10 · lujo o grupo pequeño</option><option value="11">1 por 11</option><option value="12">1 por 12 · cena servida</option><option value="13">1 por 13</option><option value="14">1 por 14</option><option value="15">1 por 15 · casual o mesa compartida</option><option value="16">1 por 16</option><option value="17">1 por 17</option><option value="18">1 por 18 · cena sencilla</option><option value="19">1 por 19</option><option value="20">1 por 20 · parrillada o buffet</option><option value="25">1 por 25 · cóctel</option></select></div>
+            <div class="f fbo"><label for="st_setup">Montaje y cierre · horas</label><div class="step"><button type="button" onclick="bump('st_setup',-1)" aria-label="Una hora menos">−</button><input id="st_setup" type="number" inputmode="numeric" min="0" value="2"><button type="button" onclick="bump('st_setup',1)" aria-label="Una hora más">+</button></div></div>
+            <div class="sw full fbo"><span>Un mesero de más, por si acaso</span><label class="tog"><input type="checkbox" id="st_cp"><i></i></label></div>
           </div>
-          <div class="stg crew" id="st_grid" style="margin-top:10px"></div>
+          <div class="crew" id="crew_txt"></div>
           <div id="st_warn"></div>
+          <details class="aux more2"><summary><span>Detalle por puesto y más opciones<small>Formato de servicio, meseros de Dos Búhos, colchón de cocina</small></span></summary>
+            <div class="card">
+              <div class="f fbo"><label for="st_fmt">Formato de servicio</label><select id="st_fmt"><option value="auto">Automático según el menú</option><option value="formal">Cena emplatada · 1 mesero por 12</option><option value="casual">Cena casual · 1 por 15</option><option value="compartida">Mesa compartida · 1 por 15</option><option value="parrillada">Parrillada o buffet · 1 por 20</option><option value="coctel">Cóctel · 1 por 25</option></select></div>
+              <div class="f fbo"><label for="st_mdb">Meseros de Dos Búhos</label><select id="st_mdb"><option value="0">Ninguno</option><option value="1">1</option><option value="2">2</option></select><div class="hint">Excepción: en lugar de los del proveedor y a su tarifa, en nuestra factura.</div></div>
+              <div class="sw fbo"><span>Colchón de cocina<small>Una persona más en cocina, por si acaso</small></span><label class="tog"><input type="checkbox" id="st_cc"><i></i></label></div>
+            </div>
+            <div class="stg crew" id="st_grid"></div>
+          </details>
         </div>
+      </section>
+
+      <section class="ac" id="ac_ct">
+        <button type="button" class="ach go" onclick="tab('enviar')"><span class="k">Contrato y notas</span><span class="s" id="acs_ct"></span><span class="a" id="aca_ct"></span></button>
       </section>
 
       <details class="how" id="how"><summary><span>ⓘ</span> Cómo funciona <em>reglas básicas</em></summary><div class="howb" id="how_b"></div></details>
@@ -692,27 +858,33 @@
 
     <!-- ================= COTIZACIÓN ================= -->
     <div class="pane" id="p_cot">
-      <div class="card intog"><div class="sw"><span>Números internos<small>Solo los ves tú; no salen en el PDF</small></span><label class="tog"><input type="checkbox" id="int_tog"><i></i></label></div></div>
-      <button type="button" class="qline" onclick="why('cotizacion', this)" aria-expanded="false"><span class="q">?</span> Cómo se arma la cotización</button>
-      <div class="whyb" id="why_cotizacion" hidden></div>
+      <div class="qtop"><div class="seg h" style="--n:2" id="int_seg"><button type="button" data-v="">Lo que ve el cliente</button><button type="button" data-v="1">Con números internos</button></div><span class="qpp" id="q_pp"></span></div>
+      <label class="vh"><input type="checkbox" id="int_tog" tabindex="-1"></label>
       <div id="o_minflag"></div>
-      <h3 class="ch">Alimentos y bebidas</h3>
-      <div class="lines" id="fb_lines"></div>
-      <div class="card" style="margin:8px 0"><div class="sw"><span>Propina en la factura (+4 %)<small>Si el cliente necesita factura de todo o paga con tarjeta o transferencia: servicio 15 % y cargo administrativo 4 % en la factura, en lugar de la propina en efectivo</small></span><label class="tog"><input type="checkbox" id="fb_fact"><i></i></label></div></div>
-      <div class="note" id="o_pp"></div>
-      <h3 class="ch">El espacio</h3>
-      <div class="lines" id="sp_lines"></div>
-      <div class="note" id="o_sp_pp"></div>
-      <div class="lines grand"><div class="ln tot"><b>Total del evento<span class="d" id="o_grand_lbl">Alimentos, bebidas y espacio · IVA incluido</span></b><i id="o_grand">$0</i></div><div id="o_split"></div></div>
-      <div class="note" id="o_grand_pp"></div>
-      <div id="o_aparte" class="note" style="white-space:pre-line"></div>
-      <div id="o_min_note" class="note" style="white-space:pre-line"></div>
-      <div class="internal">
-        <h3 class="ch">Solo interno</h3>
-        <div id="in_alert"></div>
-        <div class="lines intl" style="margin-top:10px"><div class="ln"><b>Renta neta para la casa (sin IVA)</b><i id="in_net"></i></div><div class="ln" id="in_op_r"><b>Personal de operación<span class="d" id="in_op_d"></span></b><i id="in_op"></i></div></div>
-        <div class="note" style="white-space:pre-line" id="in_gap"></div>
-        <div class="note">Las pagas por persona y las comisiones están en la hoja del evento (Contabilidad y Personal), solo para Eric y Melanie.</div>
+      <div class="qcols">
+        <div class="qc">
+          <h3 class="ch">Alimentos y bebidas</h3>
+          <div class="lines" id="fb_lines"></div>
+          <div class="note" id="o_pp"></div>
+          <h3 class="ch">El espacio</h3>
+          <div class="lines" id="sp_lines"></div>
+          <div class="note" id="o_sp_pp"></div>
+        </div>
+        <div class="qc">
+          <div id="dir_b"><h3 class="ch">Pago directo, en efectivo</h3><div class="lines" id="dir_lines"></div></div>
+          <div class="sw factsw"><span>Propina en la factura (+4 %)<small>Si paga con tarjeta o necesita factura de todo: servicio 15 % y cargo administrativo 4 % en la factura, en lugar de la propina en efectivo</small></span><label class="tog"><input type="checkbox" id="fb_fact"><i></i></label></div>
+          <div class="lines grand"><div class="ln tot"><b>Total del evento<span class="d" id="o_grand_lbl">Alimentos, bebidas y espacio · IVA incluido</span></b><i id="o_grand">$0</i></div><div id="o_split"></div></div>
+          <div class="note" id="o_grand_pp"></div>
+          <div id="o_aparte" class="note" style="white-space:pre-line"></div>
+          <div id="o_min_note" class="note" style="white-space:pre-line"></div>
+          <div class="internal">
+            <h3 class="ch ci">Solo interno</h3>
+            <div id="in_alert"></div>
+            <div class="lines intl"><div class="ln"><b>Renta neta para la casa<span class="d">sin IVA</span></b><i id="in_net"></i></div><div class="ln" id="in_op_r"><b>Personal de operación<span class="d" id="in_op_d"></span></b><i id="in_op"></i></div></div>
+            <div class="note" style="white-space:pre-line" id="in_gap"></div>
+            <div class="note">Las pagas por persona y las comisiones están en la hoja del evento (Contabilidad y Personal), solo para Eric y Melanie.</div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -724,8 +896,8 @@
       <button type="button" class="qline" onclick="why('contrato', this)" aria-expanded="false"><span class="q">?</span> Qué cubre el contrato</button>
       <div class="whyb" id="why_contrato" hidden></div>
       <div class="card">
-        <div class="sw"><span>Incluir contrato<small>El contrato de eventos (21 páginas) va al final del PDF, con la carátula llena con esta cotización</small></span><label class="tog"><input type="checkbox" id="ct_on" checked><i></i></label></div>
-        <div class="hint warnh" id="ct_flag" style="padding:8px 0 4px"></div>
+        <div class="sw"><span>Incluir contrato<small>21 páginas, con la carátula llena con esta cotización</small></span><label class="tog"><input type="checkbox" id="ct_on" checked><i></i></label></div>
+        <div class="hint warnh" id="ct_flag"></div>
         <div class="f"><label for="ct_cliente">Firma el cliente</label><input id="ct_cliente" placeholder="Nombre completo" autocomplete="off"></div>
         <div class="f"><label for="ct_db">Firma Dos Búhos</label><input id="ct_db" placeholder="Diane Maycotte, representante legal" autocomplete="off"></div>
       </div>
@@ -733,7 +905,7 @@
       <div class="card">
         <div class="f"><label for="fb_notas">Para el cliente · alimentos y bebidas</label><textarea class="textarea" id="fb_notas">Opción vegetariana disponible en todos los menús. Les agradeceremos compartir alergias y restricciones alimentarias de sus invitados.</textarea></div>
         <div class="f"><label for="sp_notas">Para el cliente · espacio y pagos</label><textarea class="textarea" id="sp_notas">Anticipo de 50% para apartar la fecha; saldo 30 días antes del evento. Depósito de seguridad de $20,000 en efectivo, reembolsable. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.</textarea></div>
-        <div class="f"><label for="cz_nint">Internas · no salen en la propuesta</label><textarea class="textarea" id="cz_nint" placeholder="Alergias por confirmar, acuerdos con el cliente, pendientes con Lalo…"></textarea><div class="hint">Salen en la orden de servicio.</div></div>
+        <div class="f"><label for="cz_nint">Internas · no salen; van en la orden de servicio</label><textarea class="textarea" id="cz_nint" placeholder="Alergias por confirmar, acuerdos con el cliente, pendientes con Lalo…"></textarea></div>
       </div>
       <h2 class="eh">Documentos</h2>
       <div class="docs">
@@ -741,17 +913,19 @@
         <button type="button" onclick="openDoc('orden')"><span><b>Orden de servicio</b><small>Para cocina y piso</small></span><em>Ver</em></button>
         <button type="button" onclick="openDoc('conta')"><span><b>Contabilidad</b><small>Facturación, pagos, propina y nómina</small></span><em>Ver</em></button>
         <button type="button" onclick="openDoc('personal')"><span><b>Personal</b><small>Plantilla con nombres y pagos</small></span><em>Ver</em></button>
-        <a class="gobtn" id="st_go" href="#">Abrir hoja del evento</a>
+        <a class="golink" id="st_go" href="#">Abrir la hoja del evento ↗</a>
         <div class="note" id="st_go_note">Plantilla con nombres, pagos, orden de servicio, contabilidad y cierre. Solo Eric y Melanie.</div>
       </div>
       <h2 class="eh">Estado</h2>
-      <div class="seg h g2" style="--n:2" data-for="cz_estado"><button type="button" data-v="borrador">Borrador</button><button type="button" data-v="enviada">Enviada</button><button type="button" data-v="confirmada">Confirmada</button><button type="button" data-v="cancelada">Cancelada</button></div>
+      <div class="seg h" style="--n:4" data-for="cz_estado"><button type="button" data-v="borrador">Borrador</button><button type="button" data-v="enviada">Enviada</button><button type="button" data-v="confirmada">Confirmada</button><button type="button" data-v="cancelada">Cancelada</button></div>
       <select id="cz_estado" class="vh" tabindex="-1" aria-hidden="true"><option value="borrador">Borrador</option><option value="enviada">Enviada</option><option value="confirmada">Confirmada</option><option value="cancelada">Cancelada</option></select>
+      <div class="hint" id="env_terms"></div>
+      <div class="ebtn"><button type="button" class="b2" onclick="showProp()">PDF</button><button type="button" class="b1" onclick="shareWA()">Enviar por WhatsApp</button></div>
       <div class="foot"><a href="/guia">Guía del cotizador</a></div>
     </div>
   </div>
 
-  <div class="dock"><div class="in"><div class="dt"><div class="dl" id="dock_l">Total del evento</div><div class="tt" id="dock_total">$0</div><div class="pp" id="dock_pp">&nbsp;</div></div><div class="btns" id="dock_b"></div></div></div>
+  <div class="dock"><div class="in"><div class="dt"><div class="dl" id="dock_l"></div><div class="tt" id="dock_total"></div><div class="pp" id="dock_pp"></div></div><div class="btns" id="dock_b"></div></div></div>
 </div>
 
 <!-- menu -->
@@ -769,11 +943,11 @@
 
 <!-- ================= GUARDADAS ================= -->
 <div id="list">
-  <div class="top"><button class="brand" onclick="closeList()" aria-label="Volver al cotizador"><img src="/icons/logo-light.png" alt="Dos Búhos"><span>‹ Cotizador</span></button><div class="tb"><button class="gd nw" onclick="resetAll(true)">+ Nueva</button></div></div>
+  <div class="top"><div class="tl1"><button class="vw" onclick="closeList()" aria-label="Volver al cotizador">Velada</button><span class="crumb"><button type="button" onclick="closeList()">‹ Volver a la cotización</button></span></div><div class="tb"><button class="gd nw" onclick="resetAll(true)">Nueva</button></div></div>
   <header class="band lband"><div class="bi"><div class="n">Cotizaciones</div><div class="m" id="list_m">&nbsp;</div>
-    <nav class="tabs lt" id="list_t"><button type="button" data-e="">Todas</button><button type="button" data-e="borrador">Borrador</button><button type="button" data-e="enviada">Enviada</button><button type="button" data-e="confirmada">Confirmada</button><button type="button" data-e="cancelada">Cancelada</button></nav></div></header>
+    <nav class="tabs lt" id="list_t"><button type="button" data-e="borrador">Borrador</button><button type="button" data-e="enviada">Enviada</button><button type="button" data-e="confirmada">Confirmada</button><button type="button" data-e="">Todas</button></nav></div></header>
   <div class="lwrap">
-    <input class="search" id="list_q" placeholder="Buscar cliente, evento, fecha o quien la preparó" oninput="renderList()">
+    <input class="search" id="list_q" placeholder="Buscar cliente, evento o fecha" oninput="renderList()">
     <div id="list_rows"></div>
   </div>
 </div>
@@ -923,9 +1097,8 @@ const escA = t => String(t || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": 
 function renderAux() {
   const sel = auxSel(), D = auxDet(), main = $("sp_space").value;
   $("aux_list").innerHTML = AUX.filter(([k]) => k !== main).map(([k, t]) => { const on = sel.includes(k);
-    return `<div class="axr${on ? " on" : ""}"><label class="axc"><input type="checkbox" data-aux="${k}"${on ? " checked" : ""}><span>${t}</span></label>` +
-      (on ? `<input class="axp" data-auxk="${k}" data-auxf="precio" type="number" inputmode="numeric" min="0" value="${escA(D[k]?.precio)}" placeholder="Sin costo" aria-label="Precio de ${t}, antes de IVA">` : "") + `</div>` +
-      (on ? `<div class="axd"><label>Para qué y cómo sale en la cotización</label><textarea data-auxk="${k}" data-auxf="nota" rows="3">${escA(D[k]?.nota ?? AUXD[k])}</textarea></div>` : ""); }).join("") +
+    return `<div class="axr${on ? " on" : ""}"><label class="axc"><input type="checkbox" data-aux="${k}"${on ? " checked" : ""}><span>${t}</span></label></div>` +
+      (on ? `<div class="axd"><label>Para qué · sale en la cotización</label><textarea data-auxk="${k}" data-auxf="nota" rows="1">${escA(D[k]?.nota ?? AUXD[k])}</textarea><label>Precio antes de IVA</label><input class="axp" data-auxk="${k}" data-auxf="precio" type="number" inputmode="numeric" min="0" value="${escA(D[k]?.precio)}" placeholder="Sin costo" aria-label="Precio de ${t}, antes de IVA"></div>` : ""); }).join("") +
     `<div class="hint" style="padding-top:8px">Marca el espacio, pon su precio antes de IVA (vacío = sin costo) y escribe para qué se usa. El descuento del espacio aplica a toda la renta, incluidos estos.</div>`;
   $("aux_sum").textContent = sel.length ? auxNames().join(" · ") : "Ceremonia, cóctel o fotos en otros rincones";
 }
@@ -1174,6 +1347,10 @@ function buildUI() {
   segOn("cv_por", v => { $("cv_por").value = v; });
   segOn("st_prem", v => { $("st_prem").checked = v === "1"; });
   segOn("cz_estado", v => { $("cz_estado").value = v; });
+  const segId = (id, f) => $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (b) { f(b.dataset.v); recalc(); } });
+  segId("bar_seg", v => setBar(v));
+  segId("copa_seg", v => { $("fb_copa").selectedIndex = Number(v); });
+  segId("int_seg", v => { $("int_tog").checked = v === "1"; document.body.classList.toggle("int", v === "1"); });
 }
 // Keeps the visual controls, the hero and the bar hours in step with the hidden fields.
 // The date decides the rate: Friday to Sunday is fin de semana, Monday to Thursday entre semana.
@@ -1210,14 +1387,14 @@ function syncUI() {
   document.querySelectorAll(".tiles[data-for]").forEach(tl => { const i = $(tl.dataset.for).selectedIndex; tl.querySelectorAll(".tl").forEach((b, j) => b.classList.toggle("on", j === i)); });
   const h = evHrs();
   $("bar_tiles").querySelectorAll(".tl").forEach(b => { b.classList.toggle("on", b.dataset.v === t); b.querySelector("span").textContent = b.dataset.v === "" ? "—" : `${m(b.dataset.v === "gr" ? P.barGR[h] : P.bar[h])} p/p`; });
-  $("bar_hint").textContent = `· ${h} h, las mismas del evento`;
+  $("bar_hint").textContent = `${h} h, igual que el evento`;
   document.querySelectorAll('.seg[data-for="sp_dia"] button').forEach(b => b.classList.toggle("on", b.dataset.v === d));
   $("int_tog").checked = document.body.classList.contains("int");
   const ex = [n("fb_nalc") ? `${Math.floor(n("fb_nalc"))} sin alcohol` : "", n("fb_tour") ? `recorrido ${Math.floor(n("fb_tour"))}` : "", n("fb_tournv") ? `recorrido sin alcohol ${Math.floor(n("fb_tournv"))}` : "", n("fb_bott") ? `${Math.floor(n("fb_bott"))} botellas` : ""].filter(Boolean);
   $("more_sum").textContent = n("fb_bott") ? `${Math.floor(n("fb_bott"))} · ${m(n("fb_bott") * P.botella)}` : "";
-  $("tour_sum").textContent = (n("fb_tour") || n("fb_tournv")) ? [n("fb_tour") ? `${Math.floor(n("fb_tour"))} con ${$("fb_tourw").value} copas` : "", n("fb_tournv") ? `${Math.floor(n("fb_tournv"))} sin alcohol` : ""].filter(Boolean).join(", ") : "Viñedo y bodega con copas de nuestros vinos";
-  $("bot_sum").textContent = $("fb_bot").selectedIndex > 0 ? TILES.fb_bot[$("fb_bot").selectedIndex].join(" · ") : "Canapés o barra botanera";
-  { const pax = Math.floor(n("fb_pax")) || 0, nv = Math.floor(n("fb_nalc")) || 0; $("nalc_lbl").textContent = pax ? `${pax} invitados · ${Math.max(0, pax - nv)} con alcohol${nv ? ` · ${nv} sin alcohol` : ""}` : "Captura los invitados en El evento";
+  $("tour_sum").textContent = (n("fb_tour") || n("fb_tournv")) ? [n("fb_tour") ? `${Math.floor(n("fb_tour"))} con ${$("fb_tourw").value} copas` : "", n("fb_tournv") ? `${Math.floor(n("fb_tournv"))} sin alcohol` : ""].filter(Boolean).join(", ") : "Sin recorrido";
+  $("bot_sum").textContent = $("fb_bot").selectedIndex > 0 ? TILES.fb_bot[$("fb_bot").selectedIndex].join(" · ") : "Sin bocados";
+  { const pax = Math.floor(n("fb_pax")) || 0, nv = Math.floor(n("fb_nalc")) || 0; $("nalc_lbl").textContent = pax ? `${Math.max(0, pax - nv)} con alcohol` : "";
     // Warn when nobody is left to drink: the tier (estándar / Gran Reserva) then changes nothing.
     $("nalc_lbl").classList.toggle("warnl", !!(pax && nv >= pax && barTier()));
     if (pax && nv >= pax && barTier()) $("nalc_lbl").textContent += " — nadie con alcohol: la barra estándar o Gran Reserva no se cobra"; }
@@ -1227,7 +1404,10 @@ function syncUI() {
   const any = g("cv_cliente") || g("cv_evento") || n("fb_pax") || sp;
   $("hero_k").textContent = any ? [est, tipo ? tipo.t : ""].filter(Boolean).join(" · ") : "Nueva velada";
   $("hero_n").textContent = g("cv_cliente") || g("cv_evento") || (any ? "Sin nombre todavía" : "Arma el evento");
-  $("hero_m").textContent = any ? [g("cv_cliente") ? g("cv_evento") : "", fechaCorta(), horaTexto().replace(" – ", "–"), n("fb_pax") ? `${Math.floor(n("fb_pax"))} invitados` : "", sp ? SPN[sp] : ""].filter(Boolean).join(" · ") : "Elige el tipo de velada y el espacio";
+  const pax0 = Math.floor(n("fb_pax")), estL = est.toLowerCase(), fc = fechaCorta(), hr = horaTexto().replace(" – ", "–");
+  $("hero_m").textContent = any ? [fc.replace(/ \d{4}$/, ""), hr, pax0 ? `${pax0} inv.` : "", est === "Borrador" ? "" : estL].filter(Boolean).join(" · ") : "Elige el tipo de velada y el espacio";
+  $("hero_md").textContent = any ? [g("cv_evento"), fc, hr, pax0 ? `${pax0} invitados` : "", estL].filter(Boolean).join(" · ") : "Elige el tipo de velada y el espacio";
+  $("crumb_n").textContent = g("cv_cliente") || g("cv_evento") || "Nueva";
 }
 
 // ===================== CÓMO SE CALCULA (por sección) =====================
@@ -1309,9 +1489,9 @@ function recalc() {
   { const hh = horasDelHorario(); $("o_hora").textContent = hh ? (Number.isInteger(hh) ? `${hh} h de evento` : `${hh} h → se cotizan ${Math.ceil(hh)} h`) : ""; }
   const F0 = calcFB(), ST = calcST(F0, { s: $("sp_space").value, h: n("sp_hrs") }), X = opCalc(F0, ST), S = calcSP(F0.pax, X), F = taxFB(F0, ST), A = aparte(F, ST);
   ST.est = X.nVal; ST.ban = X.nBan; ST.total = ST.lider + ST.meseros + ST.bar + ST.coc + ST.lav + X.nVal + X.nBan;
-  lines($("fb_lines"), F.L, "Total alimentos y bebidas", F.total, A.lines.concat(A.check ? [[`☐ ${A.check}`, "", "chk"]] : []));
+  lines($("fb_lines"), F.L, "Total alimentos y bebidas", F.total); lines($("dir_lines"), A.lines.concat(A.check ? [[`☐ ${A.check}`, "", "chk"]] : []));
   $("o_pp").textContent = F.pax ? `${m(F.total / F.pax)} por invitado · MXN, ${F.fact ? "servicio e IVA incluidos" : "IVA incluido"}` : "";
-  lines($("sp_lines"), S.L, "Total espacio", S.total);
+  lines($("sp_lines"), document.body.classList.contains("int") ? S.L : S.LC, "Total espacio", S.total);   // client view: what the proposal says
   $("o_sp_basis").textContent = S.basis; syncDesc(S);
   $("o_sp_pp").textContent = (S.pax && S.total) ? `${m(S.total / S.pax)} por invitado · MXN, IVA incluido` : "";
   // grand = what Dos Búhos invoices (deposit, billing, event page); todo = the event total the client sees, direct payments included.
@@ -1327,7 +1507,7 @@ function recalc() {
   // interno
   const priv = S.s === "bodega" || S.s === "garden";
   $("in_net").textContent = priv ? m(S.sub - S.op) : "—";
-  renderST(ST, S, X); renderApoyo(X, S);
+  renderST(ST, S, X); renderApoyo(X, S); $("st_sum").dataset.base = $("st_sum").textContent;
   const al = [];
   if (F.prv && F.gap > 0) al.push(`BAJO EL CONSUMO MÍNIMO · faltan ${m(F.gap)} de ${m(F.MIN)}. Ver opciones abajo antes de enviar.`);
   if (F.h && S.h && F.h != S.h) al.push(`ATENCIÓN · La barra libre (${F.h} h) debe cubrir las mismas horas del evento (${S.h} h).`);
@@ -1522,17 +1702,19 @@ function tab(t) {
 function openDoc(d) { showProp(); pdoc(d); }
 function fechaCorta() { const d = fechaParts(); if (!d) return ""; const t = `${DIAS[d.getDay()].slice(0, 3)} ${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`; return t.charAt(0).toUpperCase() + t.slice(1); }
 function uiC() {
-  const { F, S, ST, X, todo, pax } = LAST, g = id => String($(id).value || "").trim(), renta = $("cz_modo").value === "renta";
-  $("band_total").textContent = m(todo);
+  const { F, S, ST, X, todo, grand, pax, A } = LAST, g = id => String($(id).value || "").trim(), renta = $("cz_modo").value === "renta";
+  $("band_total").textContent = m(todo); $("band_db").textContent = m(grand);
   $("band_pp").textContent = pax ? `${m(todo / pax)} por invitado` : "\u00a0";
+  $("q_pp").textContent = pax ? `${m(todo / pax)} por invitado` : "";
   const bm = $("bmin");
   if (F.prv) { const low = F.gap > 0; bm.hidden = false; bm.classList.toggle("low", low);
+    $("bmin_k").textContent = `Consumo mínimo ${F.shh} h`;
     $("bmin_l").textContent = `Consumo mínimo ${F.shh} h · ${m(F.MIN)}`;
-    $("bmin_r").textContent = low ? `Lleva ${m(F.spend)} · faltan ${m(F.gap)}` : `Lleva ${m(F.spend)} ✓`;
+    $("bmin_r").textContent = desk() ? `${m(F.spend)} de ${m(F.MIN)}${low ? ` · faltan ${m(F.gap)}` : " ✓"}` : (low ? `Lleva ${m(F.spend)} · faltan ${m(F.gap)}` : `Lleva ${m(F.spend)} ✓`);
     $("bmin_f").style.width = Math.min(100, F.MIN ? F.spend / F.MIN * 100 : 0) + "%"; }
-  else if (renta && S.s) { bm.hidden = false; bm.classList.remove("low"); $("bmin_l").textContent = "Solo renta del espacio"; $("bmin_r").textContent = "sin consumo mínimo"; $("bmin_f").style.width = "0"; }
+  else if (renta && S.s) { bm.hidden = false; bm.classList.remove("low"); $("bmin_k").textContent = "Solo renta"; $("bmin_l").textContent = "Solo renta del espacio"; $("bmin_r").textContent = "sin consumo mínimo"; $("bmin_f").style.width = "0"; }
   else bm.hidden = true;
-  // section rows: what is chosen, its amount, and a check when it is complete
+  // section rows: what is chosen, its amount before IVA, and a check when complete
   const d = fechaParts(), hh = horasDelHorario();
   $("acs_evento").textContent = [fechaCorta(), horaTexto().replace(" – ", "–"), pax ? `${pax} invitados` : "", g("cv_por") ? `prepara ${g("cv_por")}` : ""].filter(Boolean).join(" · ");
   $("aca_evento").innerHTML = (g("cv_cliente") || g("cv_evento")) && d && (hh || n("sp_hrs")) && pax ? `<span class="lis">Listo ✓</span>` : "";
@@ -1540,14 +1722,21 @@ function uiC() {
   $("hrs_f").hidden = !!hh;
   $("acs_espacio").textContent = S.s ? [SPN[S.s] + (S.est ? " · hacienda completa" : ""), ...(S.auxL || []).map(x => x.t), S.desc ? `descuento ${S.pct} %` : "", renta ? "solo renta" : ""].filter(Boolean).join(" · ") : "";
   $("aca_espacio").textContent = S.s && S.sub ? m(S.sub) : "";
-  const mi = $("fb_menu").selectedIndex, ci = $("fb_copa").selectedIndex, bi = $("fb_bot").selectedIndex;
+  const mi = $("fb_menu").selectedIndex, ci = $("fb_copa").selectedIndex, bi = $("fb_bot").selectedIndex, h = evHrs(), bt = barTier();
   $("acs_mesa").textContent = [mi > 0 ? (mi <= 3 ? "Menú " : "") + TILES.fb_menu[mi][0] : "", F.h ? `barra ${F.grb ? "Gran Reserva" : "estándar"} ${F.h} h` : "", F.nal ? `${F.nal} sin alcohol` : "", ci === 1 ? "copa cortesía" : ci === 2 ? "copa $120" : "",
     F.tp || F.tnp ? "recorrido" : "", bi > 0 ? TILES.fb_bot[bi][0].toLowerCase() : "", F.bq ? `${F.bq} botellas` : ""].filter(Boolean).join(" · ");
   $("aca_mesa").textContent = F.spend ? m(F.spend) : "";
-  if (ST.on && !renta) $("st_sum").textContent += ` · ${$("st_prem").checked ? "premium" : "estándar"} · montaje ${ST.setup} h`;
-  $("prem_hint").textContent = $("st_prem").checked ? `Lino Sanabria: mesero ${m(Q.maxMesero)}, barra ${m(Q.maxBarra)}, jefe de piso ${m(Q.maxJefe)} por hora. Para eventos de lujo o si los de convenio no están.` : `Pedro Pita o Tauro: mesero ${m(Q.stdMesero)}, bartender ${m(Q.stdBarra)} por hora.`;
+  $("st_sum").textContent = ($("st_sum").dataset.base || "") + (ST.on && !renta ? ` · ${$("st_prem").checked ? "premium" : "estándar"} · montaje ${ST.setup} h` : "");
+  $("crew_txt").innerHTML = renta ? `Dos Búhos: ${X && X.sup ? "1 coordinación supervisa" : "nadie supervisa"}<br>Apoyo: ${X ? X.nVal : 0} de estacionamiento, ${X ? X.nBan : 0} de sanitarios`
+    : ST.on ? `Dos Búhos: ${ST.lider} coordinación, ${ST.coc} de cocina, ${ST.lav} lavaloza<br>Proveedor: ${ST.meseros - ST.mdb} meseros y ${ST.bar} barra · ${ST.H} h en sitio${ST.mdb ? `<br>Meseros de Dos Búhos: ${ST.mdb}` : ""}` : "";
+  $("prem_hint").textContent = $("st_prem").checked ? `Lino Sanabria: mesero ${m(Q.maxMesero)}, barra ${m(Q.maxBarra)}, jefe de piso ${m(Q.maxJefe)} por hora.` : `Pedro Pita o Tauro: mesero ${m(Q.stdMesero)}, bartender ${m(Q.stdBarra)} por hora.`;
+  document.querySelectorAll("#bar_seg button").forEach(b => { b.classList.toggle("on", b.dataset.v === bt); if (b.dataset.v) b.innerHTML = `${b.dataset.v === "gr" ? "Gran Reserva" : "Estándar"} <b>${m(b.dataset.v === "gr" ? P.barGR[h] : P.bar[h])}</b>`; });
+  document.querySelectorAll("#copa_seg button").forEach(b => b.classList.toggle("on", Number(b.dataset.v) === ci));
+  document.querySelectorAll("#int_seg button").forEach(b => b.classList.toggle("on", (b.dataset.v === "1") === document.body.classList.contains("int")));
+  $("dir_b").hidden = !A.lines.length;
   $("in_op").textContent = X && X.op ? m(X.op) : "—";
   $("in_op_d").textContent = X && X.op ? `${X.nOp} de Dos Búhos · costo ${m(X.cost)} + ${Q.margenOperacion} %, va en la renta` : "Sin personal de operación";
+  $("env_terms").textContent = grand ? `Para apartar la fecha: ${m(grand * 0.5)} (50 % del pago a Dos Búhos) · saldo 30 días antes · depósito de $20,000 en efectivo` : "";
   // Enviar: what to check before the quote goes out
   const C = [], ok = t => C.push(["y", "✓", t]), w = t => C.push(["w", "!", t]);
   (g("cv_cliente") && d) ? ok("Cliente y fecha") : w("Falta el nombre del cliente o la fecha");
@@ -1557,24 +1746,30 @@ function uiC() {
   if (X && ((X.nVal && !X.tVal) || (X.nBan && !X.tBan))) w("Falta la tarifa de estacionamiento o sanitarios");
   if ($("ct_on").checked) { if (F.menu && pax > 100) w("Más de 100 invitados con nuestro menú: revisa el contrato con Melanie"); else if (F.menu || F.h) w("Falta el contrato para eventos con banquete"); if (!g("ct_cliente")) w("Falta quién firma por el cliente"); }
   $("chk").innerHTML = C.map(([c, i, t]) => `<div class="${c}"><i>${i}</i><span>${t}</span></div>`).join("");
+  const nw = C.filter(x => x[0] === "w").length, nn = ["fb_notas", "sp_notas", "cz_nint"].filter(i => g(i)).length;
+  $("acs_ct").textContent = [$("ct_on").checked ? "Contrato adjunto" : "Sin contrato", nn ? `${nn} ${nn === 1 ? "nota" : "notas"}` : ""].filter(Boolean).join(" · ");
+  $("aca_ct").innerHTML = nw ? `<span class="avs">${nw} ${nw === 1 ? "aviso" : "avisos"}</span>` : `<span class="lis">✓</span>`;
   dockSync();
 }
+// Phone bottom bar: the open section's amount before IVA, or the price per guest; never the event total (it is in the band).
 function dockSync() {
   if (!LAST) return;
-  const { F, S, todo, pax } = LAST, t = document.body.dataset.tab || "armar", B = [];
-  let l = "Total del evento", v = m(todo), p = pax ? `${m(todo / pax)} por invitado` : "Captura invitados, espacio y menú";
+  const { F, S, A, pax, todo } = LAST, t = document.body.dataset.tab || "armar", B = [], g = id => String($(id).value || "").trim();
+  let l = "", v = "", p = "";
   if (t === "armar") {
     const K = ACK(), i = K.indexOf(ACO), nx = i >= 0 ? K[i + 1] : K[0];
     if (ACO === "espacio" && S.s) { l = "Renta, personal y espacios"; v = m(S.sub); p = "antes de IVA"; }
-    else if (ACO === "mesa") { l = "Comida, bebida y recorrido"; v = m(F.spend || 0); p = "antes de IVA"; }
-    B.push(nx ? `<button onclick="acc('${nx}')">Siguiente: ${ACN[nx]}</button>` : desk() ? `<button onclick="tab('enviar')">Enviar</button>` : `<button onclick="tab('cot')">Ver cotización</button>`);
-  } else if (t === "cot") B.push(`<button onclick="tab('enviar')">Enviar</button>`);
-  else B.push(`<button class="sec" onclick="showProp()">PDF</button>`, `<button onclick="shareWA()">WhatsApp</button>`);
-  if (t !== "armar" && F.prv && F.gap > 0) p = `<span class="dwarn">Bajo el mínimo · faltan ${m(F.gap)}</span>`;
+    else if (ACO === "mesa") { l = "Comida y bebida"; v = m(F.spend || 0); p = "antes de IVA"; }
+    else if (ACO === "personal" && A.total) { l = "Meseros y propina, directo"; v = m(A.total); p = "en efectivo"; }
+    else if (ACO === "evento") { const f = [!(g("cv_cliente") || g("cv_evento")) && "cliente", !fechaParts() && "fecha", !(horasDelHorario() || n("sp_hrs")) && "horario", !pax && "invitados"].filter(Boolean); l = f.length ? "Falta: " + f.join(", ") : "El evento está listo"; }
+    B.push(nx ? `<button onclick="acc('${nx}')">Siguiente: ${ACN[nx]}</button>` : `<button onclick="tab('cot')">Ver cotización</button>`);
+  } else if (t === "cot") { l = pax ? `${m(todo / pax)} por invitado` : ""; if (F.prv && F.gap > 0) p = `<span class="dwarn">Bajo el mínimo · faltan ${m(F.gap)}</span>`; B.push(`<button onclick="tab('enviar')">Enviar</button>`); }
+  else B.push(`<button class="sec" onclick="showProp()">PDF</button>`, `<button onclick="shareWA()">Enviar por WhatsApp</button>`);
   $("dock_l").textContent = l; $("dock_total").textContent = v; $("dock_pp").innerHTML = p; $("dock_b").innerHTML = B.join("");
 }
+function barInfo(btn) { const d = $("bar_info"), on = d.hidden; if (on) d.innerHTML = menuHTML(["barEst", "barGR"], true); d.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false"); }
 // Saved quotes: status tabs, one row per quote, actions in a sheet so nothing is deleted by a stray tap.
-let LST = "";
+let LST = "borrador";
 const EN = { borrador: "Borrador", enviada: "Enviada", confirmada: "Confirmada", cancelada: "Cancelada" };
 const escH = t => String(t || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const whenT = iso => { const d = new Date(String(iso || "").replace(" ", "T") + "Z"); return isNaN(d) ? (iso || "") : d.toLocaleDateString("es-MX", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }); };
@@ -1585,8 +1780,8 @@ function renderList() {
   document.querySelectorAll("#list_t button").forEach(b => b.classList.toggle("on", b.dataset.e === LST));
   const ab = LIST.filter(x => ["borrador", "enviada"].includes(x.estado || "borrador"));
   $("list_m").textContent = LIST.length ? `${LIST.length} cotizaciones · ${ab.length} abiertas por ${m(ab.reduce((s, x) => s + (Number(x.total) || 0), 0))}` : "\u00a0";
-  $("list_rows").innerHTML = rows.length ? rows.map(x => { const e = x.estado || "borrador"; return `<button type="button" class="qr" onclick="qsheet('${x.id}')"><span class="a">${escH(x.cliente || "Sin cliente")}${x.evento ? " · " + escH(x.evento) : ""}</span><span class="v">${m(x.total)}</span>` +
-    `<span class="b">${[x.fecha, x.pax ? x.pax + " invitados" : ""].filter(Boolean).map(escH).join(" · ") || "Sin fecha"}</span><span class="e ${e}">${EN[e] || e}</span><span class="c">${quien(x)}</span></button>`; }).join("")
+  $("list_rows").innerHTML = rows.length ? rows.map(x => { const e = x.estado || "borrador"; return `<button type="button" class="qr" onclick="qsheet('${x.id}')"><span class="a">${escH(x.cliente || "Sin cliente")}</span><span class="v">${m(x.total)}</span>` +
+    `<span class="b">${[x.evento, x.fecha, x.pax ? x.pax + " inv." : ""].filter(Boolean).map(escH).join(" · ") || "Sin fecha"}</span><span class="e ${e}">${EN[e] || e}</span><span class="c">${quien(x)}</span></button>`; }).join("")
     : `<div class="note">${q || LST ? "Nada con ese filtro." : "Todavía no hay cotizaciones guardadas. Se guardan solas en cuanto capturas cliente, evento o invitados."}</div>`;
 }
 function qsheet(id) {
@@ -1601,7 +1796,7 @@ function closeList() { document.body.classList.remove("list"); window.scrollTo(0
 $("list_t").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; LST = b.dataset.e; renderList(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") qsheet(); });
 { let c0 = false; addEventListener("scroll", () => { const c = window.scrollY > 64; if (c !== c0) { c0 = c; document.body.classList.toggle("cmp", c); setBandH(); } }, { passive: true }); }
-addEventListener("resize", () => { setBandH(); dockSync(); });
+addEventListener("resize", () => { setBandH(); if (LAST) uiC(); });
 // Payment note written before the contract terms (14 dic 2026): an untouched old default becomes the new one.
 const OLD_PAGO = "Anticipo de 50% para apartar la fecha; saldo cinco días antes del evento. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.";
 function fixPago(o) { if (o && o.sp_notas === OLD_PAGO) o.sp_notas = $("sp_notas").defaultValue; return o; }
@@ -1627,7 +1822,7 @@ IDS.forEach(i => { $(i).addEventListener("input", recalc); $(i).addEventListener
 // La fecha decide la tarifa del espacio: viernes a domingo o lunes a jueves (se puede cambiar a mano después).
 // Switching % and $ keeps the same discount: the amount is converted to the other unit.
 // Qué se contrata: pure rental hides section 4 and clears food and drink, so the quote builds up from the space alone.
-document.querySelector('.seg[data-for="cz_modo"]').innerHTML = `<button type="button" data-v="ab">Espacio con alimentos y bebidas</button><button type="button" data-v="renta">Solo renta del espacio</button>`;
+document.querySelector('.seg[data-for="cz_modo"]').innerHTML = `<button type="button" data-v="ab">Espacio con comida y bebida</button><button type="button" data-v="renta">Solo renta</button>`;
 document.querySelector('.seg[data-for="cz_modo"]').addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.v === "renta" && $("cz_modo").value !== "renta") { $("fb_menu").value = ""; $("fb_bot").selectedIndex = 0; $("fb_copa").selectedIndex = 0; setBar(""); $("fb_tour").value = ""; }
   $("cz_modo").value = b.dataset.v; recalc(); });
