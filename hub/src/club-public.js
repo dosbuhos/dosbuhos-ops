@@ -239,6 +239,14 @@ dialog.gd { border-radius: 0; background: var(--paper); border: 1px solid var(--
 dialog.gd h3 { font: 500 25px var(--display); color: var(--ink); }
 dialog.gd p { color: #d9d1c4; font-size: 15px; }
 dialog.gd::backdrop { background: rgba(0, 0, 0, .7); }
+dialog.gcd { text-align: center; padding: 26px 20px 20px; border-color: var(--warm); }
+dialog.gcd small { color: var(--muted); font-size: 13px; letter-spacing: .04em; }
+dialog.gcd h3 { margin: 8px 0 0; }
+dialog.gcd .k { font: 400 46px/1.15 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; color: var(--ink); margin: 12px 0 6px; }
+dialog.gcd .who { color: var(--ink); font-size: 15px; } dialog.gcd .fine { text-align: left; }
+details.sub { border-bottom: 0; border-top: 1px solid var(--line); margin-top: 18px; }
+details.sub > summary { min-height: 52px; font-size: 19px; }
+details.sub > div { padding-bottom: 4px; }
 .stage { position: relative; margin-bottom: 0; padding-bottom: 6px; }
 #benef { margin-top: 18px; }
 .stage .badge { background: transparent; border-color: rgba(200, 176, 144, .5); color: var(--ink); font: 300 14px var(--body); }
@@ -341,7 +349,7 @@ async function cardPage(env, url, person, ua = '') {
     env.DB.prepare("SELECT day, amount, channel, status FROM club_purchases WHERE person_id = ? AND (status = 'pending' OR (status <> 'pending' AND decided_at > ?)) ORDER BY created_at DESC LIMIT 5").bind(person.id, Date.now() - 14 * C.DAY_MS).all(),
   ]);
   const gifts = await giftsFor(env, person, st, day);
-  const G = person.status === 'active' && (st.programs.length || gifts.history.length) ? giftsHtml(person, gifts, /^regalo/.test(url.searchParams.get('ok') || '')) : { top: '', acc: '', count: 0 };
+  const G = person.status === 'active' && (st.programs.length || gifts.history.length) ? giftsHtml(person, gifts, /^regalo/.test(url.searchParams.get('ok') || ''), url.searchParams.get('ok') === 'regalo') : { top: '', acc: '', count: 0 };
   let ok = url.searchParams.get('ok');
   // The welcome only makes sense right after sign-up (people save the card with ?ok=nuevo still in the link).
   if (ok === 'nuevo' && Date.now() - (person.created_at || 0) > 6 * 3600 * 1000) ok = null;
@@ -462,7 +470,9 @@ document.querySelectorAll('[data-gift]').forEach(b => b.addEventListener('click'
 document.querySelectorAll('dialog.gd [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog.gd form').forEach(f => f.addEventListener('submit', () => f.querySelector('button[type=submit]').disabled = true));
 document.querySelectorAll('a[href="#datos"]').forEach(a => a.addEventListener('click', () => { const d = document.getElementById('datos'); if (d) d.open = true; }));
-const gc = document.getElementById('gcode'); if (gc && location.search.includes('ok=regalo')) gc.scrollIntoView({ block: 'center' });
+document.querySelectorAll('[data-code]').forEach(b => b.addEventListener('click', () => { const d = document.getElementById('gc' + b.dataset.code); if (d && d.showModal) d.showModal(); }));
+const fresh = document.querySelector('dialog.gcd[data-new]'); if (fresh && fresh.showModal) fresh.showModal();
+const gc = document.querySelector('#regalos .gcode'); if (gc && location.search.includes('ok=regalo')) gc.scrollIntoView({ block: 'center' });
 // One-time messages: drop ?ok from the link (so a saved card never shows them again), swipe or tap × to close, fade after 10 s.
 if (location.search.includes('ok=')) { const u = new URL(location.href); u.searchParams.delete('ok'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); }
 const fl = document.getElementById('flash');
@@ -561,28 +571,37 @@ const metalOf = name => /diamante/i.test(name) ? 'm-diamante' : /plata/i.test(na
 const hhmm = ms => new Date(ms).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' });
 // Returns the code to show at the top (a gift redeemed in front of staff, for two hours) and the "Tus regalos" row that
 // sits in Tus beneficios: what can be redeemed, codes still to use or send, and what was redeemed before.
-function giftsHtml(person, g, open = false) {
+function giftsHtml(person, g, open = false, fresh = false) {
   const share = r => 'https://wa.me/?text=' + encodeURIComponent(`Te regalo ${r.name} en Dos Búhos. Tu código es ${r.code}. Reserva por WhatsApp en wa.me/524151247583 y muestra el código al llegar. Vale hasta el ${fmtShort(r.expires)}.`);
-  const top = g.recent.filter(r => !r.giftable).map(r => `<div class="gcode" id="gcode"><small>Regalo canjeado · muéstralo al equipo</small><b class="gn">${e(r.name)}</b>
-    <div class="k">${e(r.code)}</div><small>${e(person.name)} · Nº ${e(person.member_no || String(person.id).padStart(3, '0'))} · ${e(hhmm(r.redeemed_at))}</small>
-    ${r.staff_note ? `<p class="small" style="margin:10px 0 0;text-align:left">Para el equipo: ${e(r.staff_note)}</p>` : ''}</div>`).join('');
-  const live = g.recent.filter(r => r.giftable).map(r => `<div class="gcode" id="gcode"><small>Tu código · úsalo o regálalo</small><b class="gn">${e(r.name)}</b>
-    <div class="k">${e(r.code)}</div><small>Vale hasta el ${e(fmtShort(r.expires))}. Si no se usa, se pierde.</small>
+  const no = 'Nº ' + (person.member_no || String(person.id).padStart(3, '0'));
+  // In front of staff: the code opens full screen right after Canjear; it can be reopened for 15 minutes, then it's gone.
+  const inPerson = g.recent.filter(r => !r.giftable);
+  const reopen = inPerson.map((r, k) => `<div class="gift"><b>${e(r.name)}</b><p class="fine">Canjeado hoy a las ${e(hhmm(r.redeemed_at))}. Si el equipo aún no anota el código, ábrelo de nuevo.</p>
+    <button type="button" class="btn ghost" data-code="${r.id}">Ver código</button>
+    <dialog class="gd gcd" id="gc${r.id}"${fresh && k === 0 ? ' data-new' : ''}><small>Regalo canjeado · muéstralo al equipo</small><h3>${e(r.name)}</h3>
+      <div class="k">${e(r.code)}</div><p class="who">${e(person.name)} · ${e(no)}<br>Canjeado hoy a las ${e(hhmm(r.redeemed_at))}</p>
+      ${r.staff_note ? `<p class="fine">Para el equipo: ${e(r.staff_note)}</p>` : ''}
+      <button class="btn" type="button" data-close>Listo</button></dialog></div>`).join('');
+  // To use or give: the code stays until it's used or the period ends.
+  const live = g.recent.filter(r => r.giftable).map(r => `<div class="gcode"><small>Por usar · úsalo o regálalo</small><b class="gn">${e(r.name)}</b>
+    <div class="k">${e(r.code)}</div><small>Vale hasta el ${e(fmtShort(r.expires))}. Un solo uso.</small>
     <a class="btn" href="${e(share(r))}" target="_blank" rel="noopener">Mandarlo por WhatsApp</a></div>`).join('');
   const list = g.available.map(x => `<div class="gift"><b>${e(x.name)}</b>${x.detail ? `<p>${e(x.detail)}</p>` : ''}${x.valid_until ? `<p class="fine">Válido hasta el ${e(fmtShort(x.valid_until))}${x.kind === 'semestral' ? '; si no lo usas, se pierde' : ''}.</p>` : x.kind === 'cumple' ? '<p class="fine">Válido durante tu mes de cumpleaños.</p>' : ''}
     <button type="button" class="btn" data-gift="${x.id}">Canjear</button>
     <dialog class="gd" id="gd${x.id}" aria-labelledby="gdt${x.id}"><h3 id="gdt${x.id}">${e(x.name)}</h3>
-      <p>${x.giftable ? `Al canjearlo te damos un código de un solo uso. Úsalo tú o mándalo por WhatsApp a quien se lo regalas; lo muestra al llegar. Vale hasta el ${e(fmtShort(x.valid_until))}.` : 'Canjéalo frente al equipo: te damos un código para que lo registren. Al canjearlo, desaparece de tu tarjeta.'}</p>
+      <p>${x.giftable ? `Al canjearlo te damos un código de un solo uso. Úsalo tú o mándalo por WhatsApp a quien se lo regalas; lo muestra al llegar. Vale hasta el ${e(fmtShort(x.valid_until))}.` : 'Canjéalo frente al equipo: te mostramos un código para que lo registren. Al canjearlo, desaparece de tu tarjeta.'}</p>
       <form method="post" action="/c/${e(person.card_code)}/regalo/${x.id}"><button class="btn" type="submit">Canjear ahora</button>
       <button class="btn ghost" type="button" data-close>Todavía no</button></form></dialog></div>`).join('');
   const nxt = g.next.map(x => `<p class="fine">${e(x.name)}: el siguiente, desde el ${e(fmtShort(x.from))}.</p>`).join('');
   const ask = g.needBirthday ? '<p class="fine">Tienes un regalo de cumpleaños: agrega tu fecha en <a href="#datos">Mis datos</a> para recibirlo en tu mes.</p>' : '';
-  const empty = !list && !live ? '<p>Por ahora no tienes regalos por canjear. Vuelve a esta sección de vez en cuando: aquí aparecen los regalos nuevos.</p>' : '';
-  const hist = g.history.length ? `<h4>Ya canjeados</h4><ul class="hist">${g.history.map(h => `<li><span>${e(h.name)}</span><small>${e(fmtShort(C.today(h.redeemed_at)))} · ${e(h.code)}${h.state === 'canjeado' ? '' : ' · ' + h.state}</small></li>`).join('')}</ul>` : '';
+  const empty = !list && !live && !reopen ? '<p>Por ahora no tienes regalos por canjear. Vuelve a esta sección de vez en cuando: aquí aparecen los regalos nuevos.</p>' : '';
+  // History: no codes for gifts redeemed in front of staff, so nothing invites a second try.
+  const done = g.history.filter(h => !(h.giftable && h.state === 'sin usar'));
+  const hist = done.length ? `<details class="sub"><summary><span class="t"><b>Ya canjeados</b><span>${done.length} ${done.length === 1 ? 'regalo' : 'regalos'}</span></span></summary><div><ul class="hist">${done.map(h => `<li><span>${e(h.name)}</span><small>${e(fmtShort(C.today(h.redeemed_at)))} · ${e(hhmm(h.redeemed_at))}${h.state === 'canjeado' ? '' : ' · ' + h.state}</small></li>`).join('')}</ul></div></details>` : '';
   const n = g.available.length;
-  const acc = `<details id="regalos"${open ? ' open' : ''} data-gifts="${g.available.map(x => x.id).join(',')}"><summary><span class="t"><b>Tus regalos</b><span>${n ? `${n} por canjear` : 'Regalos de la casa para ti'}</span></span></summary><div>
-    ${live}${list}${empty}${nxt}${ask}${hist}</div></details>`;
-  return { top, acc, count: n };
+  const acc = `<details id="regalos"${open ? ' open' : ''} data-gifts="${g.available.map(x => x.id).join(',')}"><summary><span class="t"><b>Tus regalos</b><span>${n ? `${n} por canjear` : live ? 'Un código por usar' : 'Regalos de la casa para ti'}</span></span></summary><div>
+    ${reopen}${live}${list}${empty}${nxt}${ask}${hist}</div></details>`;
+  return { top: '', acc, count: n };
 }
 
 export function memberCard(person, st, link, blocked) {

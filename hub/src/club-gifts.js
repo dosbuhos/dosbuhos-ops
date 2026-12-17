@@ -16,8 +16,8 @@ export function codeExpires(r) {
   const e = C.addDays(d, 60);
   return r.valid_until && r.valid_until < e ? r.valid_until : e;
 }
-// How long the code stays on the card after redeeming, so front desk can still read it.
-export const SHOW_CODE_MS = 2 * 3600 * 1000;
+// How long a code redeemed in front of staff can be reopened from the card.
+export const SHOW_CODE_MS = 15 * 60 * 1000; // a code redeemed in front of staff can be reopened for 15 minutes, then it's gone
 const CODE_CHARS = 'ACDEFGHJKMNPQRTUVWXY34679'; // no 0/O, 1/I/L, 2/Z, 5/S, 8/B
 
 const progIds = g => { try { const a = JSON.parse(g.program_ids || '[]'); return Array.isArray(a) ? a.map(String) : []; } catch { return []; } };
