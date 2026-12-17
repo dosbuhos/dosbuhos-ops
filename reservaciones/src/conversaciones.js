@@ -355,6 +355,12 @@ export async function asignarPorArea(env, ahora = Date.now()) {
   const cambios = [];
   for (const f of filas) {
     const e = EQUIPOS[equipoDe(f.area)];
+    // Event leads go to Luis even from Instagram/Messenger (Eric, 17 Dec 2026); Diana still relays in the Meta inbox.
+    if (SOLO_META.has(f.fuente) && equipoDe(f.area) === 'eventos' && e?.primero) {
+      cambios.push(db.prepare("UPDATE conversaciones SET asignado=? WHERE id=? AND asignado=''").bind(e.primero, f.id));
+      cambios.push(db.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)').bind(f.id, '', `Asignada a ${EQUIPO[e.primero]} (Eventos). ${f.fuente} solo se contesta desde la bandeja de Meta: Diana le pasa el mensaje o consigue su WhatsApp.`, 'Pulso', ahora));
+      continue;
+    }
     if (SOLO_META.has(f.fuente)) {
       cambios.push(db.prepare("UPDATE conversaciones SET asignado='diana' WHERE id=? AND asignado=''").bind(f.id));
       cambios.push(db.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)').bind(f.id, '', notaMeta(f.fuente, e), 'Pulso', ahora));
@@ -370,12 +376,12 @@ export async function asignarPorArea(env, ahora = Date.now()) {
   // Someone on the team already answered it (the reply went out from their address, or they updated it): it is theirs
   // and it leaves "Por repartir" on its own (Eric, 6 Dec 2026). A conversation a person sent back to "Sin asignar" is
   // left alone.
-  const contestadas = (await db.prepare(`SELECT id, atiende, fuente FROM conversaciones WHERE ruta_en IS NULL AND ruta_por = '' AND unida_a = '' AND atiende <> ''
+  const contestadas = (await db.prepare(`SELECT id, atiende, fuente, area FROM conversaciones WHERE ruta_en IS NULL AND ruta_por = '' AND unida_a = '' AND atiende <> ''
     AND (seguimiento = 1 OR estado <> '') AND ${ABIERTA}`).all()).results;
   const mov = [];
   for (const f of contestadas) {
     const q = clave[String(f.atiende).trim().toLowerCase()]; if (!q) continue;
-    if (SOLO_META.has(f.fuente) && q !== 'diana') continue;   // Instagram stays with Diana even if someone else updated it
+    if (SOLO_META.has(f.fuente) && q !== 'diana' && !(equipoDe(f.area) === 'eventos' && EQUIPOS.eventos.gente.includes(q))) continue;   // Instagram stays with Diana even if someone else updated it
     mov.push(db.prepare('UPDATE conversaciones SET asignado=?, ruta_en=?, ruta_por=? WHERE id=? AND ruta_en IS NULL').bind(q, ahora, `Pulso: ya contestó ${EQUIPO[q]}`, f.id));
     mov.push(db.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)').bind(f.id, '', `Asignada a ${EQUIPO[q]}: ya le contestó`, 'Pulso', ahora));
   }

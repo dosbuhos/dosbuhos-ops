@@ -391,7 +391,7 @@ test('a chat that continues ("<id>@1") joins its open conversation and brings it
   assert.equal(await unirContinuaciones(env, 1000), 0);                // once
 });
 
-test('Instagram and Messenger go to Diana by default, with a note saying why (Luis has no Meta inbox access)', async () => {
+test('Instagram and Messenger go to Diana by default, but event leads go to Luis with Diana relaying (Eric, 17 Dec 2026)', async () => {
   const { d1 } = propia(), env = { DB: d1 };
   const { asignarPorArea } = await import('../src/conversaciones.js');
   await guardar(d1, ['ig', 'ms', 'wd'].map((x) => normalizar(exportada(x))));
@@ -401,8 +401,8 @@ test('Instagram and Messenger go to Diana by default, with a note saying why (Lu
   await pon('cb:wd', "area='eventos', fuente='Widget or Iframe', nombre='Wes'");
   await asignarPorArea(env, AHORA);
   const ig = await detalle(env, 'cb:ig'), ms = await detalle(env, 'cb:ms'), wd = await detalle(env, 'cb:wd');
-  assert.deepEqual([ig.asignado, ms.asignado, wd.asignado], ['diana', 'diana', 'luis']);
-  assert.match(ig.historial[0].nota, /Instagram solo se contesta desde la bandeja de Meta.*que le pregunte a Luis Quezada/);
+  assert.deepEqual([ig.asignado, ms.asignado, wd.asignado], ['luis', 'diana', 'luis']);
+  assert.match(ig.historial[0].nota, /Luis Quezada \(Eventos\).*Instagram solo se contesta desde la bandeja de Meta: Diana/);
   assert.doesNotMatch(ms.historial[0].nota, /pregunte/);                    // restaurant is already Diana's team
 });
 
