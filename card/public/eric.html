@@ -1,7 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>/* Club mode: the Ulula member card shows this page's back side inside its flip (hola.dosbuhos.com/?club=1#page) */ if (/[?&]club=1/.test(location.search)) document.documentElement.classList.add('club', 'open');</script>
+<script>/* Club mode: the Ulula member card shows this page's back side inside its flip (hola.dosbuhos.com/?club=1#page) */ if (/[?&]club=1/.test(location.search)) { document.documentElement.classList.add('club', 'open');
+  // Inside the club card this page runs in a frame. WhatsApp, Maps, OpenTable and other sites refuse to load in a frame
+  // (blank "sad page"), so outside links open on their own: web links in a new tab or the app, mailto/tel at the top.
+  document.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('a[href]'); if (!a) return;
+    let u; try { u = new URL(a.getAttribute('href'), location.href); } catch (_) { return; }
+    if (/^https?:$/.test(u.protocol)) { if (u.origin !== location.origin) { a.target = '_blank'; a.rel = 'noopener'; } }
+    else if (u.protocol !== 'javascript:') { a.target = '_top'; }
+  }, true); }</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dos Búhos</title>
@@ -869,7 +876,7 @@ if (document.documentElement.classList.contains('club')) setLang('es'); else try
 
 // offline
 // Self-update: the installed app resumes from memory, so check the version whenever it comes to the front
-const APP_VER = '202612171625'; let lastCheck = 0;
+const APP_VER = '202612171640'; let lastCheck = 0;
 async function checkVersion(){ if (Date.now() - lastCheck < 30000 || !navigator.onLine) return; lastCheck = Date.now();
   try { const r = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }); const j = await r.json();
     if (j.v && j.v !== APP_VER) { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch(e){}
