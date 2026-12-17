@@ -138,7 +138,9 @@ Who gets which benefits, their card, and what staff apply. Scope: [CLUB-SCOPE.md
 ### Regalos (club)
 One-time gifts on the member card (`src/club-gifts.js`, migration 0023). Admin: Club → Portal del socio → Regalos
 (create from a suggestion or custom, pick programs, switch on/off). Kinds: `cumple` (birthday month, once a year) and
-`unico` (once, optional end date). The member taps Canjear in front of staff (warning first); the card shows a code
+`semestral` (one per half-year, Jan–Jun / Jul–Dec, lost if unused) and `unico` (once, optional end date). A `giftable`
+gift gives a code the member can send by WhatsApp; it stays on the card until used or the period ends, and front desk
+checks it and taps "Marcar como usado" (`POST /club/api/gifts/redemption/<id>/used`, any staff). The member taps Canjear in front of staff (warning first); the card shows a code
 `R-XXXX` for two hours, which front desk types into the Parrot check note with the "Regalo club" discount.
 Routes: `POST /c/<code>/regalo/<id>`; `GET/POST /club/api/gifts`, `PATCH /club/api/gifts/<id>`,
 `GET /club/api/gifts/code?q=`, `POST /club/api/gifts/redemption/<id>/undo` (admin).

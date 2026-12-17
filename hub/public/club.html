@@ -1101,8 +1101,8 @@ async function viewTarjetas() {
 // ---------- Portal del socio · Regalos ----------
 // One-time gifts members redeem from their card in front of staff; the card shows a code front desk types into Parrot.
 const GIFT_IDEAS = [
-  { name: 'Botella de cumpleaños', kind: 'cumple', detail: 'Una botella de vino Dos Búhos para llevar a casa, en tu mes de cumpleaños.', staff_note: 'Entrega la botella y regístrala en Parrot con el descuento "Regalo club" y este código en la nota.' },
-  { name: 'Tour y cata para 2', kind: 'unico', detail: 'Un tour por el viñedo y una cata para ti y un acompañante. Reserva antes por WhatsApp.', staff_note: 'Registra el tour y la cata en Parrot con el descuento "Regalo club" y este código en la nota.' },
+  { name: 'Botella de cumpleaños', kind: 'cumple', detail: 'Una botella de Mosaico Tinto o Mosaico Blanco para llevar a casa, en tu mes de cumpleaños.', staff_note: 'Entrega una botella de Mosaico Tinto o Mosaico Blanco (la que elija) y regístrala en Parrot con el descuento "Regalo club" y este código en la nota.' },
+  { name: 'Tour y cata para 2', kind: 'semestral', giftable: true, detail: 'Un tour por el viñedo y una cata para 2 personas, cada semestre. Úsalo tú o regálalo: mandas el código por WhatsApp.', staff_note: 'Revisa el código en el club (Regalos) y márcalo como usado. Regístralo en Parrot con el descuento "Regalo club" y este código en la nota.' },
   { name: 'Cena para 2', kind: 'unico', detail: 'Una cena para dos en el restaurante. Reserva antes.', staff_note: 'Aplica el descuento "Regalo club" en Parrot hasta el monto acordado y pon este código en la nota.' },
   { name: 'Vendimia en familia', kind: 'unico', detail: 'Tu familia está invitada a cortar uva con nosotros en la vendimia.', staff_note: 'Anota a la familia en la lista de vendimia con este código.' },
   { name: 'Cata del equipo', kind: 'unico', detail: 'Una cata de los vinos nuevos con la enóloga, antes que nadie.', staff_note: 'Anota a la persona en la cata del equipo con este código.' },
@@ -1117,23 +1117,25 @@ async function viewRegalos() {
   const pname = id => P(id)?.name || id;
   const gifts = r.gifts.filter(g => !g.archived);
   const row = g => `<div class="r"><div class="main"><span class="t">${esc(g.name)} ${g.active ? '<span class="chip ok">activo</span>' : '<span class="chip">apagado</span>'}</span>
-      <span class="s">${g.kind === 'cumple' ? 'En su mes de cumpleaños, una vez al año' : 'Una sola vez'}${g.valid_until ? ' · hasta el ' + esc(dayShort(g.valid_until)) : ''} · ${g.program_ids.length ? g.program_ids.map(pname).map(esc).join(', ') : '<b>sin destinatarios</b>'} · ${g.redeemed} ${g.redeemed === 1 ? 'canje' : 'canjes'}</span></div>
+      <span class="s">${g.kind === 'cumple' ? 'En su mes de cumpleaños, una vez al año' : g.kind === 'semestral' ? 'Uno cada semestre; si no se usa, se pierde' : 'Una sola vez'}${g.giftable ? ' · se puede regalar' : ''}${g.valid_until ? ' · hasta el ' + esc(dayShort(g.valid_until)) : ''} · ${g.program_ids.length ? g.program_ids.map(pname).map(esc).join(', ') : '<b>sin destinatarios</b>'} · ${g.redeemed} ${g.redeemed === 1 ? 'canje' : 'canjes'}</span></div>
       ${A ? `<label class="switch" style="margin-right:8px"><input type="checkbox" data-act="giftactive" data-id="${g.id}"${g.active ? ' checked' : ''} aria-label="Activar ${esc(g.name)}"> Activo</label><button class="btn sm" data-act="giftedit" data-id="${g.id}">Editar</button>` : ''}</div>`;
   const reds = r.redemptions;
   app.innerHTML = `<nav class="bc" aria-label="Ruta"><span>Portal del socio</span><i>›</i><span>Regalos</span></nav>
   <div class="phead"><h1 class="page">Regalos</h1>${A ? '<div class="acts"><button class="btn primary" data-act="giftnew">Crear regalo</button></div>' : ''}</div>
-  <p class="sub">Regalos de una sola vez. El socio los ve en su tarjeta y toca “Canjear” frente al equipo: aparece un código que se escribe en la nota de la cuenta en Parrot, con el descuento “Regalo club”. Un regalo apagado no aparece en ninguna tarjeta.</p>
+  <p class="sub">Regalos de una sola vez. El socio los ve en su tarjeta y toca “Canjear” frente al equipo: aparece un código que se escribe en la nota de la cuenta en Parrot, con el descuento “Regalo club”. Si el regalo se puede regalar, quien llega muestra el código: revísalo aquí y márcalo como usado. Un regalo apagado no aparece en ninguna tarjeta.</p>
   <form class="f blk" id="gcodef" style="max-width:420px"><div class="field"><span>Revisar un código</span><input name="q" placeholder="R-4K7Q" autocapitalize="characters" autocomplete="off"></div><div id="gcoder"></div></form>
   <div class="blk"><h2>Regalos <small>${gifts.length}</small></h2>${gifts.length ? `<div class="list">${gifts.map(row).join('')}</div>` : '<div class="empty sm"><b>Todavía no hay regalos</b>Crea uno o empieza con una sugerencia.</div>'}</div>
   ${A ? `<details class="box blk"><summary>Sugerencias <small>${GIFT_IDEAS.length}</small></summary><div class="in"><div class="list">${GIFT_IDEAS.map((x, i) => `<button class="r" data-act="giftidea" data-i="${i}"><div class="main"><span class="t">${esc(x.name)}</span><span class="s">${x.kind === 'cumple' ? 'Cumpleaños · ' : ''}${esc(x.detail)}${x.note ? ' · ' + esc(x.note) : ''}</span></div><span class="chev">›</span></button>`).join('')}</div></div></details>` : ''}
   <div class="blk"><h2>Canjes <small>${reds.filter(x => !x.undone_at).length}</small></h2>
-    ${reds.length ? `<div class="list">${reds.map(x => `<div class="r"><a class="main" href="#p/${x.person_id}" style="color:inherit;text-decoration:none"><span class="t"><b style="font-family:ui-monospace,Menlo,monospace">${esc(x.code)}</b> · ${esc(x.gift)}${x.undone_at ? ' <span class="chip">deshecho</span>' : ''}</span>
+    ${reds.length ? `<div class="list">${reds.map(x => `<div class="r"><a class="main" href="#p/${x.person_id}" style="color:inherit;text-decoration:none"><span class="t"><b style="font-family:ui-monospace,Menlo,monospace">${esc(x.code)}</b> · ${esc(x.gift)}${x.undone_at ? ' <span class="chip">deshecho</span>' : x.used_at ? ' <span class="chip ok">usado</span>' : x.giftable ? ' <span class="chip">sin usar</span>' : ''}</span>
       <span class="s">${esc(x.name)}${x.member_no ? ' · Nº ' + esc(x.member_no) : ''} · ${when(x.redeemed_at)}</span></a>${A && !x.undone_at ? `<button class="btn sm" data-act="giftundo" data-id="${x.id}">Deshacer</button>` : ''}</div>`).join('')}</div>`
       : '<div class="empty sm"><b>Sin canjes todavía</b>Cuando un socio canjee un regalo, aparece aquí con su código.</div>'}</div>`;
   const cf = $('#gcodef');
   cf.onsubmit = async ev => { ev.preventDefault(); const out = $('#gcoder');
     try { const x = (await api('GET', 'gifts/code?q=' + encodeURIComponent(cf.q.value))).redemption;
-      out.innerHTML = `<div class="note ${x.undone_at ? 'warn' : 'ok'}" style="margin-top:8px"><b>${esc(x.code)} · ${esc(x.gift)}</b><br>${esc(x.name)}${x.member_no ? ' · Nº ' + esc(x.member_no) : ''} · ${when(x.redeemed_at)}${x.undone_at ? '<br>Este canje se deshizo.' : ''}${x.staff_note ? `<br><span class="muted">${esc(x.staff_note)}</span>` : ''}</div>`;
+      const bad = x.undone_at ? 'Este canje se deshizo: el código no vale.' : x.used_at ? `Ya se usó: ${when(x.used_at)}.` : x.expired ? `Venció el ${dayShort(x.expires)}.` : '';
+      out.innerHTML = `<div class="note ${bad ? 'bad' : 'ok'}" style="margin-top:8px"><b>${esc(x.code)} · ${esc(x.gift)}</b><br>De ${esc(x.name)}${x.member_no ? ' · Nº ' + esc(x.member_no) : ''} · sacado ${when(x.redeemed_at)}${bad ? '<br><b>' + bad + '</b>' : x.giftable ? '<br>Vale hasta el ' + esc(dayShort(x.expires)) + '.' : ''}${x.staff_note ? `<br><span class="muted">${esc(x.staff_note)}</span>` : ''}
+        ${x.giftable && !bad ? `<button class="btn primary block" type="button" data-act="giftused" data-id="${x.id}" style="margin-top:10px">Marcar como usado</button>` : ''}</div>`;
     } catch (e) { out.innerHTML = `<div class="note bad" style="margin-top:8px">${esc(e.message)}</div>`; } };
 }
 function giftForm(g) {
@@ -1146,16 +1148,17 @@ function giftForm(g) {
     <div class="field"><span>Para el equipo (aparece junto al código)</span><textarea name="staff_note" rows="3" maxlength="300">${esc(g.staff_note || '')}</textarea></div>
     <fieldset class="field" style="border:0;padding:0;margin:0"><span>Quién lo recibe</span>${progs.map(p => `<label class="switch" style="display:flex"><input type="checkbox" name="prog" value="${esc(p.id)}"${sel.has(String(p.id)) ? ' checked' : ''}> ${esc(p.name)}${p.launched === 0 ? ' <span class="chip">sin lanzar</span>' : ''}</label>`).join('')}</fieldset>
     <div class="field" id="gfuntil"><span>Vigente hasta <span class="muted">(opcional)</span></span><input type="date" name="valid_until" value="${esc(g.valid_until || '')}" min="${S.boot.day}"></div>
+    <label class="switch"><input type="checkbox" name="giftable"${g.giftable ? ' checked' : ''}> Se puede regalar: el socio saca un código y lo manda por WhatsApp</label>
     <label class="switch"><input type="checkbox" name="active"${g.active ? ' checked' : ''}> Activo: aparece en las tarjetas</label>
     ${g.note ? `<p class="hint">${esc(g.note)}</p>` : ''}
     <button class="btn primary block" type="submit">${g.id ? 'Guardar' : 'Crear regalo'}</button>
     ${g.id ? '<button class="btn block" type="button" data-act="giftarchive" data-id="' + g.id + '" style="margin-top:8px">Archivar</button>' : ''}</form>`);
   const f = $('#gf');
-  const until = () => { $('#gfuntil').hidden = f.kind.value === 'cumple'; };
+  const until = () => { $('#gfuntil').hidden = f.kind.value !== 'unico'; };
   f.kind.addEventListener('change', until); until();
   f.onsubmit = async ev => { ev.preventDefault();
     const body = { name: f.name.value, kind: f.kind.value, detail: f.detail.value, staff_note: f.staff_note.value, program_ids: [...f.querySelectorAll('[name=prog]:checked')].map(x => x.value),
-      valid_until: f.kind.value === 'cumple' ? '' : f.valid_until.value, active: f.active.checked };
+      valid_until: f.kind.value !== 'unico' ? '' : f.valid_until.value, active: f.active.checked, giftable: f.giftable.checked };
     if (body.active && !body.program_ids.length) return toast('Elige quién recibe el regalo antes de activarlo.', true);
     try { await api(g.id ? 'PATCH' : 'POST', g.id ? 'gifts/' + g.id : 'gifts', body); closeDlg(); toast(g.id ? 'Regalo guardado' : 'Regalo creado'); viewRegalos(); } catch (e) { toast(e.message, true); } };
 }
@@ -1395,6 +1398,7 @@ document.addEventListener('click', async ev => {
     if (act === 'giftedit') return giftForm(S.gifts.gifts.find(g => g.id === id));
     if (act === 'giftactive') { const on = a.checked; try { await api('PATCH', 'gifts/' + id, { active: on }); toast(on ? 'Regalo activo: ya aparece en las tarjetas' : 'Regalo apagado'); } catch (e) { a.checked = !on; throw e; } return viewRegalos(); }
     if (act === 'giftarchive') { await api('PATCH', 'gifts/' + id, { archived: true, active: false }); closeDlg(); toast('Regalo archivado'); return viewRegalos(); }
+    if (act === 'giftused') { await api('POST', `gifts/redemption/${id}/used`); toast('Código usado'); $('#gcodef').requestSubmit(); return; }
     if (act === 'giftundo') { if (!confirm('¿Deshacer este canje? El regalo vuelve a aparecer en su tarjeta.')) return; await api('POST', `gifts/redemption/${id}/undo`); toast('Canje deshecho'); return viewRegalos(); }
     if (act === 'ptab') { S.ptab = a.dataset.tab; $$('#ptabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === S.ptab))); $$('[data-panel]').forEach(x => x.classList.toggle('hide', x.dataset.panel !== S.ptab)); if (!a.closest('#ptabs')) $('#ptabs').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (act === 'govisit') { const v = $('#visitBox'); v?.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('#visit .stepper button')?.focus({ preventScroll: true }), 350); return; }

@@ -22,7 +22,7 @@ function d1(files) {
   });
   return { db, prepare: q => stmt(q), batch: async list => { const out = []; for (const s of list) out.push(await s.run()); return out; } };
 }
-const HUB = ['0001_init.sql', '0004_club.sql', '0005_club_members.sql', '0007_club_invite_only.sql', '0021_club_member_numbers.sql', '0022_club_program_launched.sql', '0023_club_gifts.sql'].map(f => new URL('../migrations/' + f, import.meta.url));
+const HUB = ['0001_init.sql', '0004_club.sql', '0005_club_members.sql', '0007_club_invite_only.sql', '0021_club_member_numbers.sql', '0022_club_program_launched.sql', '0023_club_gifts.sql', '0024_club_gifts_giftable.sql'].map(f => new URL('../migrations/' + f, import.meta.url));
 const WC_DIR = new URL('../../wineclub/migrations/', import.meta.url);
 const WC = readdirSync(WC_DIR).filter(f => f.endsWith('.sql')).sort().map(f => new URL(f, WC_DIR));
 
@@ -597,18 +597,25 @@ test('Regalos: off until an admin turns them on; only the chosen programs; one r
   assert.equal((await call('staff', 'PATCH', '/club/api/gifts/' + tour, { active: true })).status, 403);
   assert.equal((await call('admin', 'PATCH', '/club/api/gifts/' + tour, { active: true })).status, 200);
   const card = await call(null, 'GET', '/c/' + eq.code);
-  assert.match(card.text, /Tus regalos/); assert.match(card.text, /Tour y cata para 2/); assert.match(card.text, /Al canjearlo, desaparece de tu tarjeta/);
+  assert.match(card.text, /Tus regalos/); assert.match(card.text, /Tour y cata para 2/); assert.match(card.text, /si no lo usas, se pierde/); assert.match(card.text, /Sacar mi código/);
   assert.doesNotMatch((await call(null, 'GET', '/c/' + fam.code)).text, /Tus regalos/);
   // Redeem: a code shows on the card, the gift leaves the list, a second try is refused.
   assert.equal((await call(null, 'POST', `/c/${eq.code}/regalo/${tour}`, form({}))).location, `/c/${eq.code}?ok=regalo`);
   const after = await call(null, 'GET', '/c/' + eq.code + '?ok=regalo');
   const code = after.text.match(/class="k">(R-[A-Z0-9]{4})</)[1];
-  assert.match(after.text, /Regalo canjeado/); assert.doesNotMatch(after.text, /data-gift=/);
+  // The tour can be given away: the code stays on the card with a WhatsApp link until the semester ends, and the next one waits.
+  assert.match(after.text, /Mandarlo por WhatsApp/); assert.match(after.text, /wa\.me\/\?text=/); assert.match(after.text, /el siguiente, desde el/);
+  assert.doesNotMatch(after.text, /data-gift=/);
   assert.equal((await call(null, 'POST', `/c/${eq.code}/regalo/${tour}`, form({}))).location, `/c/${eq.code}?ok=regalo_no`);
   assert.equal(DB.db.prepare('SELECT COUNT(*) AS n FROM club_gift_redemptions').get().n, 1);
   // Front desk looks the code up (any staff); the admin sees it in the list and can undo it.
   const look = await call('staff', 'GET', '/club/api/gifts/code?q=' + code.slice(2).toLowerCase());
   assert.equal(look.json.redemption.name, 'Ana Equipo');
+  assert.equal(look.json.redemption.expires.slice(5), C.today().slice(5, 7) <= '06' ? '06-30' : '12-31');
+  // Front desk marks it used once; then it leaves the card and can't be used again.
+  assert.equal((await call('staff', 'POST', `/club/api/gifts/redemption/${look.json.redemption.id}/used`)).status, 200);
+  assert.equal((await call('staff', 'POST', `/club/api/gifts/redemption/${look.json.redemption.id}/used`)).status, 400);
+  assert.doesNotMatch((await call(null, 'GET', '/c/' + eq.code)).text, /Mandarlo por WhatsApp/);
   const list = await call('admin', 'GET', '/club/api/gifts');
   assert.equal(list.json.gifts.find(g => g.id === tour).redeemed, 1);
   assert.equal((await call('staff', 'POST', `/club/api/gifts/redemption/${list.json.redemptions[0].id}/undo`)).status, 403);
@@ -629,8 +636,11 @@ test('Regalos: birthday gift only in the birthday month; no birthday asks for it
   assert.match((await call(null, 'GET', '/c/' + now.code)).text, /Botella de cumpleaños/);
   assert.doesNotMatch((await call(null, 'GET', '/c/' + later.code)).text, /Tus regalos/);
   assert.match((await call(null, 'GET', '/c/' + none.code)).text, /agrega tu fecha/);
+  assert.match((await call(null, 'GET', '/c/' + now.code)).text, /Mosaico Tinto o Mosaico Blanco/);
   await call(null, 'POST', `/c/${now.code}/regalo/${bday}`, form({}));
   assert.equal(DB.db.prepare('SELECT period FROM club_gift_redemptions').get().period, C.today().slice(0, 4));
+  const bc = await call(null, 'GET', '/c/' + now.code);
+  assert.match(bc.text, /Regalo canjeado/); assert.doesNotMatch(bc.text, /Mandarlo por WhatsApp/);
   // A custom gift: needs recipients before it can be switched on; an end date in the past hides it.
   const bad = await call('admin', 'POST', '/club/api/gifts', { name: '' });
   assert.equal(bad.status, 400);

@@ -439,18 +439,23 @@ const metalOf = name => /diamante/i.test(name) ? 'm-diamante' : /plata/i.test(na
 // Regalos on the card: the code just redeemed (shown for two hours so front desk can type it), then what's left to redeem.
 const hhmm = ms => new Date(ms).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' });
 function giftsHtml(person, g) {
-  const codes = g.recent.map(r => `<div class="gcode" id="gcode"><small>Regalo canjeado · muéstralo al equipo</small><b style="font:600 22px var(--display);color:var(--wine);display:block;margin-top:4px">${e(r.name)}</b>
+  const share = r => 'https://wa.me/?text=' + encodeURIComponent(`Te regalo ${r.name} en Dos Búhos. Tu código es ${r.code}. Reserva por WhatsApp en wa.me/524151247583 y muestra el código al llegar. Vale hasta el ${fmtShort(r.expires)}.`);
+  const codes = g.recent.map(r => r.giftable ? `<div class="gcode" id="gcode"><small>Tu código para usar o regalar</small><b style="font:600 22px var(--display);color:var(--wine);display:block;margin-top:4px">${e(r.name)}</b>
+    <div class="k">${e(r.code)}</div><small>Vale hasta el ${e(fmtShort(r.expires))}. Si no se usa, se pierde.</small>
+    <a class="btn sm" href="${e(share(r))}" target="_blank" rel="noopener">Mandarlo por WhatsApp</a></div>`
+  : `<div class="gcode" id="gcode"><small>Regalo canjeado · muéstralo al equipo</small><b style="font:600 22px var(--display);color:var(--wine);display:block;margin-top:4px">${e(r.name)}</b>
     <div class="k">${e(r.code)}</div><small>${e(person.name)} · Nº ${e(person.member_no || String(person.id).padStart(3, '0'))} · ${e(hhmm(r.redeemed_at))}</small>
     ${r.staff_note ? `<p class="small" style="margin:10px 0 0;text-align:left"><b>Para el equipo:</b> ${e(r.staff_note)}</p>` : ''}</div>`).join('');
-  const list = g.available.map(x => `<div class="gift"><b>${e(x.name)}</b>${x.detail ? `<p>${e(x.detail)}</p>` : ''}${x.valid_until ? `<p>Válido hasta el ${e(fmtShort(x.valid_until))}.</p>` : x.kind === 'cumple' ? '<p>Válido durante tu mes de cumpleaños.</p>' : ''}
-    <button type="button" class="btn sm" data-gift="${x.id}">Canjear</button>
+  const list = g.available.map(x => `<div class="gift"><b>${e(x.name)}</b>${x.detail ? `<p>${e(x.detail)}</p>` : ''}${x.valid_until ? `<p>Válido hasta el ${e(fmtShort(x.valid_until))}${x.kind === 'semestral' ? '; si no lo usas, se pierde' : ''}.</p>` : x.kind === 'cumple' ? '<p>Válido durante tu mes de cumpleaños.</p>' : ''}
+    <button type="button" class="btn sm" data-gift="${x.id}">${x.giftable ? 'Sacar mi código' : 'Canjear'}</button>
     <dialog class="gd" id="gd${x.id}" aria-labelledby="gdt${x.id}"><h3 id="gdt${x.id}">¿Canjear ${e(x.name)}?</h3>
-      <p>Canjéalo frente al equipo. Al canjearlo, desaparece de tu tarjeta y solo se puede usar una vez.</p>
-      <form method="post" action="/c/${e(person.card_code)}/regalo/${x.id}"><button class="btn" type="submit">Canjear ahora</button>
+      <p>${x.giftable ? `Te damos un código de un solo uso. Úsalo tú o mándalo a quien se lo regalas: lo muestra al llegar. Vale hasta el ${e(fmtShort(x.valid_until))}.` : 'Canjéalo frente al equipo. Al canjearlo, desaparece de tu tarjeta y solo se puede usar una vez.'}</p>
+      <form method="post" action="/c/${e(person.card_code)}/regalo/${x.id}"><button class="btn" type="submit">${x.giftable ? 'Sacar mi código' : 'Canjear ahora'}</button>
       <button class="btn ghost sm" type="button" data-close>Todavía no</button></form></dialog></div>`).join('');
+  const nxt = g.next.map(x => `<p class="small" style="margin:0 0 8px">${e(x.name)}: el siguiente, desde el ${e(fmtShort(x.from))}.</p>`).join('');
   const ask = g.needBirthday ? '<p class="small" style="margin:0">Tienes un regalo de cumpleaños: agrega tu fecha en <a href="#datos">Mis datos</a> para recibirlo en tu mes.</p>' : '';
-  if (!codes && !list && !ask) return '';
-  return `${codes}${list || ask ? `<section id="regalos"><h2>Tus regalos</h2>${list}${ask}</section>` : ''}`;
+  if (!codes && !list && !ask && !nxt) return '';
+  return `${codes}${list || ask || nxt ? `<section id="regalos"><h2>Tus regalos</h2>${list}${nxt}${ask}</section>` : ''}`;
 }
 
 export function memberCard(person, st, link, blocked) {
