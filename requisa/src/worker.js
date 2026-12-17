@@ -10,6 +10,7 @@ import { withHubSecret } from './hub-secret.js';
 import { parseCFDI } from './cfdi.js';
 import { unzip } from './zip.js';
 import { all, one, run, ahora, ajustes, guardaCFDI, levantaBandera, cargaAliases, uuidsConocidos, creaItemsFaltantes, guardaLote } from './db.js';
+import { clasifica } from './categoria.js';
 import { TIPOS, revisaCFDI, revisaIVA, revisaPrecio, revisaCadencia, revisaFraccionamiento, resumenMes } from './intel.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), {
@@ -403,26 +404,89 @@ export default {
       }
 
       // --- el catálogo y los precios ---
+      // Precios is a price list for the things we buy, so by default it shows only
+      // insumos. Services, donativos, anticipos, obra, fletes, impuestos and the grape
+      // contract all carry a price in the CFDI but none of them can be compared on
+      // price, and together they were 41% of the ledger. They live behind ver=fuera
+      // so nothing is hidden, just moved out of the way.
       if (p === '/api/items') {
         const q = txt(url.searchParams.get('q'), 60);
-        // The catalog is ~12,000 rows and the list shows the 300 biggest, so the handful with a market
-        // reference on them sits well below the cut. These views are how you reach them.
         const ver = txt(url.searchParams.get('ver'), 20);
-        const filtro = ver === 'referencia' ? 'AND r.item_id IS NOT NULL'
-          : ver === 'revisar' ? 'AND i.revisar_unidad = 1' : '';
-        const rows = await all(env, `SELECT i.id, i.nombre, i.categoria, i.unidad_base, i.factor, i.clave_prodserv,
-            i.revisar_unidad, r.precio AS ref_precio, r.fuente AS ref_fuente, r.confianza AS ref_confianza,
+        const area = txt(url.searchParams.get('area'), 20);
+        const orden = txt(url.searchParams.get('orden'), 20);
+
+        const filtros = [];
+        const args = [];
+        if (q) { filtros.push('i.nombre LIKE ?'); args.push(`%${q}%`); }
+        if (ver === 'fuera') filtros.push('i.es_insumo = 0');
+        else filtros.push('i.es_insumo = 1');
+        if (ver === 'referencia') filtros.push('r.item_id IS NOT NULL');
+        if (ver === 'revisar') filtros.push('i.revisar_unidad = 1');
+        if (area) { filtros.push('i.categoria = ?'); args.push(area); }
+
+        // Sorting by price movement needs the delta in the ORDER BY, so it is computed
+        // in the select rather than in the client, which only ever has one page.
+        const orderBy = orden === 'cambio'
+            ? 'CASE WHEN promedio_base > 0 AND ultimo_base > 0 THEN (ultimo_base - promedio_base) / promedio_base END DESC NULLS LAST'
+          : orden === 'nombre' ? 'i.nombre COLLATE NOCASE ASC'
+          : orden === 'reciente' ? 'ultima DESC NULLS LAST'
+          : orden === 'compras' ? 'compras DESC'
+          : 'gasto DESC NULLS LAST';
+
+        const rows = await all(env, `SELECT i.id, i.nombre, i.categoria, i.es_insumo, i.unidad_base, i.factor,
+            i.clave_prodserv, i.revisar_unidad, i.categoria_manual,
+            r.precio AS ref_precio, r.fuente AS ref_fuente, r.confianza AS ref_confianza,
             COUNT(ci.id) AS compras, SUM(ci.importe) AS gasto,
-            MAX(ci.fecha) AS ultima, 
+            MAX(ci.fecha) AS ultima,
             (SELECT valor_unitario FROM cfdi_item WHERE item_id = i.id ORDER BY fecha DESC LIMIT 1) AS ultimo_precio,
             (SELECT precio_base FROM cfdi_item WHERE item_id = i.id ORDER BY fecha DESC LIMIT 1) AS ultimo_base,
             (SELECT AVG(precio_base) FROM cfdi_item WHERE item_id = i.id AND precio_base > 0) AS promedio_base
           FROM item i LEFT JOIN cfdi_item ci ON ci.item_id = i.id
           LEFT JOIN referencia r ON r.item_id = i.id
-          WHERE 1=1 ${q ? 'AND i.nombre LIKE ?' : ''} ${filtro}
-          GROUP BY i.id ORDER BY gasto DESC NULLS LAST LIMIT 300`, ...(q ? [`%${q}%`] : []));
+          WHERE ${filtros.join(' AND ')}
+          GROUP BY i.id ORDER BY ${orderBy} LIMIT 300`, ...args);
+
+        // The area tabs carry their own counts, so an empty area reads as empty instead
+        // of looking like the page failed to load.
+        const areas = await all(env, `SELECT i.categoria, COUNT(*) AS items, SUM(g.gasto) AS gasto
+          FROM item i LEFT JOIN (SELECT item_id, SUM(importe) AS gasto FROM cfdi_item GROUP BY item_id) g
+            ON g.item_id = i.id
+          WHERE i.es_insumo = ${ver === 'fuera' ? 0 : 1}
+          GROUP BY i.categoria ORDER BY gasto DESC NULLS LAST`);
+
         const aj = await ajustes(env);
-        return json({ items: rows.map((r) => ({ ...r, semaforo: semaforo(r, aj.semaforo_amarillo) })), amarillo: aj.semaforo_amarillo });
+        return json({
+          items: rows.map((r) => ({ ...r, semaforo: semaforo(r, aj.semaforo_amarillo) })),
+          areas, amarillo: aj.semaforo_amarillo,
+        });
+      }
+
+      // Re-applies the classification rules over the whole catalog. Safe to run again:
+      // it skips anything a person assigned by hand (categoria_manual = 1).
+      if (p === '/api/clasificar' && request.method === 'POST') {
+        const pendientes = await all(env, `SELECT id, nombre, clave_prodserv FROM item
+          WHERE categoria_manual = 0 ORDER BY id LIMIT 4000`);
+        let n = 0;
+        for (let i = 0; i < pendientes.length; i += 80) {
+          const lote = pendientes.slice(i, i + 80).map((it) => {
+            const c = clasifica(it.clave_prodserv, it.nombre);
+            return env.DB.prepare('UPDATE item SET categoria = ?, es_insumo = ?, clasificacion_regla = ? WHERE id = ?')
+              .bind(c.categoria, c.es_insumo, c.regla, it.id);
+          });
+          await env.DB.batch(lote);
+          n += lote.length;
+        }
+        return json({ clasificados: n, restantes: pendientes.length === 4000 });
+      }
+
+      // A person overriding the rules for one item. Sticks, so re-running the rules
+      // will not undo it.
+      if (p.startsWith('/api/items/') && p.endsWith('/categoria') && request.method === 'PUT') {
+        const id = Number(p.split('/')[3]);
+        if (!Number.isInteger(id)) return json({ error: 'id' }, 400);
+        await run(env, 'UPDATE item SET categoria = ?, es_insumo = ?, categoria_manual = 1, clasificacion_regla = ? WHERE id = ?',
+          txt(body.categoria, 30), body.es_insumo ? 1 : 0, 'manual:' + yo.email, id);
+        return json({ ok: true });
       }
       if (p === '/api/referencias' && request.method === 'GET') {
         return json({ referencias: await all(env, `SELECT r.*, i.nombre, i.unidad_base FROM referencia r

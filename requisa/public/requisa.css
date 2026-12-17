@@ -104,3 +104,22 @@
 .mercado.rojo { background: var(--bad-soft); border-color: transparent; }
 .mercado b { font-size: .97rem; }
 .mercado .note { margin-top: 6px; }
+
+/* --- Precios: la tira de áreas y los controles de orden ------------------- */
+/* The area strip is the primary filter, so it scrolls on one line rather than
+   wrapping into a block that pushes the list off a phone screen. */
+.tira { align-items: center; margin-bottom: 6px; }
+.tira-sep { flex: none; width: 1px; align-self: stretch; margin: 6px 4px; background: var(--rule); }
+.f-chip.tenue { color: var(--muted); border-style: dashed; }
+.f-chip.tenue[aria-pressed="true"] { color: var(--on-ink); border-style: solid; }
+
+.campo > label { font-size: .86rem; font-weight: 600; color: var(--muted); }
+.campo select { width: 100%; min-height: 44px; padding: 0 36px 0 12px; border-radius: 10px;
+  border: 1px solid var(--rule); background: var(--soft) no-repeat right 12px center/14px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23706b63' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  color: var(--ink); font: inherit; font-size: .95rem; appearance: none; }
+.campo select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.cuenta { margin: 10px 2px 0; font-size: .86rem; color: var(--muted); }
+.nota { margin: 12px 0 0; padding: 11px 13px; border-radius: 10px; background: var(--soft);
+  border-left: 3px solid var(--rule); font-size: .88rem; color: var(--muted); line-height: 1.45; }

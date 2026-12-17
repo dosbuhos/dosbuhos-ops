@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { parseCFDI, normalizaUnidad, huella, ivaEsperado } from '../src/cfdi.js';
 import { unzip } from '../src/zip.js';
 import { revisaCFDI, revisaIVA, revisaPrecio, revisaCadencia, revisaFraccionamiento } from '../src/intel.js';
+import { clasifica } from '../src/categoria.js';
 
 const dump = new URL('./fixtures/dump.zip', import.meta.url);
 
@@ -88,4 +89,62 @@ test('compras partidas bajo el umbral se detectan', () => {
   const b = revisaFraccionamiento(reqs, 5000, 7);
   assert.equal(b.length, 1);
   assert.equal(b[0].tipo, 'fraccionamiento');
+});
+
+// --- clasificación de artículos -------------------------------------------
+
+test('los servicios salen del listado de precios por su segmento SAT', () => {
+  for (const clave of ['84111506', '80101500', '78102200', '72101500', '85121600']) {
+    assert.equal(clasifica(clave, 'lo que sea').es_insumo, 0, clave);
+  }
+});
+
+test('un donativo mal codificado como bebida igual sale', () => {
+  // El proveedor lo timbró con 50202301, una clave de alimentos y bebidas.
+  const r = clasifica('50202301', 'DONATIVO EN ESPECIE DE VINO');
+  assert.equal(r.es_insumo, 0);
+  assert.equal(r.categoria, 'donativos');
+});
+
+test('la compra de uva no es un insumo comparable', () => {
+  assert.equal(clasifica('50301500', 'Venta de uva').categoria, 'uva');
+  assert.equal(clasifica('50301500', 'Venta de uva').es_insumo, 0);
+});
+
+test('la fruta fresca si es insumo de cocina aunque comparta familia con la uva', () => {
+  const r = clasifica('50301500', 'Limon - Lima Eureka');
+  assert.equal(r.es_insumo, 1);
+  assert.equal(r.categoria, 'cocina');
+});
+
+test('el vino sin etiqueta es insumo de bodega, no bebida de restaurante', () => {
+  assert.equal(clasifica('50202301', 'BOT. ESPUMOSO SIN ETIQUETA ROSADOPET750').categoria, 'bodega');
+  assert.equal(clasifica('50202301', 'CAFE GOURMET').categoria, 'cocina');
+});
+
+test('granel a secas no manda la pulpa de fruta a bodega', () => {
+  assert.equal(clasifica('50301500', 'Pulpa de Maracuya Natural Granel').categoria, 'cocina');
+  assert.equal(clasifica('50202301', 'VINO TINTO A GRANEL').categoria, 'bodega');
+});
+
+test('cada area del listado tiene al menos un insumo que cae en ella', () => {
+  const muestras = [
+    ['50111500', 'PECHUGA DE POLLO', 'cocina'],
+    ['12352300', 'ACIDO TARTARICO', 'bodega'],
+    ['10121801', 'CROQUETAS SALMON', 'jardin'],
+    ['47131800', 'PAPEL HIGIENICO 30 ROLLOS', 'limpieza'],
+    ['55121700', 'ETIQUETA VINO TEMPRANILLO', 'empaque'],
+    ['15101500', 'DIESEL', 'mantenimiento'],
+  ];
+  for (const [clave, nombre, esperada] of muestras) {
+    const r = clasifica(clave, nombre);
+    assert.equal(r.categoria, esperada, nombre);
+    assert.equal(r.es_insumo, 1, nombre);
+  }
+});
+
+test('lo que no cae en ninguna regla queda marcado, no colado al listado', () => {
+  const r = clasifica('01010101', 'SERVICIO');
+  assert.equal(r.categoria, 'sin_clasificar');
+  assert.equal(r.es_insumo, 0);
 });

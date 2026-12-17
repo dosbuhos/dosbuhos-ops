@@ -223,17 +223,56 @@ function hojaNueva() {
 }
 
 // ---------- precios ----------
-let busca = '', verPrecios = '';
+// The page is a price list of the insumos we buy, so it is organised by the area that
+// buys them. Everything that carries a price but cannot be compared on price (services,
+// donativos, anticipos, obra, fletes, the grape contract) sits behind "Fuera del listado".
+const NOMBRE_AREA = { cocina: 'Cocina', bodega: 'Bodega', jardin: 'Jardín y viñedo',
+  mantenimiento: 'Mantenimiento', limpieza: 'Limpieza', empaque: 'Empaque', oficina: 'Oficina',
+  uniformes: 'Uniformes', servicios: 'Servicios', obra: 'Obra', uva: 'Compra de uva',
+  fletes: 'Fletes', donativos: 'Donativos', anticipos: 'Anticipos', impuestos: 'Impuestos',
+  capex: 'Equipo', sin_clasificar: 'Sin clasificar' };
+const ORDENES = [['gasto', 'Más gasto'], ['cambio', 'Mayor alza de precio'],
+  ['reciente', 'Comprado más recientemente'], ['compras', 'Más veces comprado'], ['nombre', 'Nombre']];
+
+let busca = '', verPrecios = '', areaPrecios = '', ordenPrecios = 'gasto';
 async function vistaPrecios() {
   const qs = new URLSearchParams();
   if (busca) qs.set('q', busca);
   if (verPrecios) qs.set('ver', verPrecios);
+  if (areaPrecios) qs.set('area', areaPrecios);
+  if (ordenPrecios !== 'gasto') qs.set('orden', ordenPrecios);
   const d = await api('items' + (qs.toString() ? `?${qs}` : ''));
-  const vistas = [['', 'Todos'], ['referencia', 'Contra el mercado'], ['revisar', 'Revisar tamaño']];
+
+  const total = (d.areas || []).reduce((a, x) => a + (x.gasto || 0), 0);
+  const chips = [['area:', 'Todas', !areaPrecios]]
+    .concat((d.areas || []).map((a) => [`area:${a.categoria}`,
+      `${NOMBRE_AREA[a.categoria] || a.categoria} ${a.items}`, areaPrecios === a.categoria]));
+  const especiales = [['ver:referencia', 'Contra el mercado'], ['ver:revisar', 'Revisar tamaño'],
+    ['ver:fuera', 'Fuera del listado']];
+
   return `
   <label class="busca lead"><input id="q" value="${esc(busca)}" placeholder="Buscar un artículo" autocomplete="off"></label>
-  <div class="filtros" style="margin-top:10px">${vistas.map(([v, t]) =>
-    `<button class="f-chip" data-ver="${v}" ${verPrecios === v ? 'aria-pressed="true"' : ''}>${t}</button>`).join('')}</div>
+
+  <div class="filtros tira" role="group" aria-label="Área">
+    ${chips.map(([k, t, on]) => `<button class="f-chip" data-corte="${k}" ${on ? 'aria-pressed="true"' : ''}>${esc(t)}</button>`).join('')}
+    <span class="tira-sep" aria-hidden="true"></span>
+    ${especiales.map(([k, t]) => `<button class="f-chip tenue" data-corte="${k}" ${verPrecios === k.slice(4) ? 'aria-pressed="true"' : ''}>${t}</button>`).join('')}
+  </div>
+
+  <div class="campo sep">
+    <label for="orden">Ordenar por</label>
+    <select id="orden">${ORDENES.map(([v, t]) =>
+      `<option value="${v}" ${ordenPrecios === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+  </div>
+
+  ${verPrecios === 'fuera' ? `<p class="nota sep">Esto no es un listado de precios: son servicios, donativos,
+    anticipos, obra, fletes, impuestos y la compra de uva. Aparecen aquí para que nada quede escondido,
+    pero no se comparan contra el mercado.</p>` : ''}
+
+  <p class="cuenta">${d.items.length === 300 ? 'Los 300 más grandes de' : ''}
+    ${(d.areas || []).reduce((a, x) => a + x.items, 0).toLocaleString('es-MX')} artículos ·
+    ${money(total)}${areaPrecios ? ` en total · viendo ${NOMBRE_AREA[areaPrecios] || areaPrecios}` : ' en total'}</p>
+
   ${d.items.length ? `<div class="card lista sep">${d.items.map((i) => {
     // A unit price only means something when the pack size was read correctly and the line is a good
     // rather than a service. "Venta de uva" at a different quantity every time has no unit price, and
@@ -254,10 +293,14 @@ async function vistaPrecios() {
         ${sube !== null ? `<span class="delta ${cls}">${sube > 0 ? '+' : ''}${Math.round(sube)}%</span>` : ''}</span>
     </button>`; }).join('')}</div>`
   : `<div class="card sep"><div class="vacio chico"><svg class="i" viewBox="0 0 24 24">${ICONOS.precios}</svg>
-      <b>${verPrecios === 'referencia' ? 'Sin precios de mercado todavía'
-        : verPrecios === 'revisar' ? 'Nada que revisar' : 'Todavía no hay precios'}</b>
-      <span>${verPrecios === 'referencia' ? 'Se agregan artículo por artículo, buscando el producto en el mercado.'
+      <b>${busca ? 'Nada con ese nombre'
+        : verPrecios === 'referencia' ? 'Sin precios de mercado todavía'
+        : verPrecios === 'revisar' ? 'Nada que revisar'
+        : areaPrecios ? `Nada en ${NOMBRE_AREA[areaPrecios] || areaPrecios}` : 'Todavía no hay precios'}</b>
+      <span>${busca ? 'Prueba con otra palabra, o quita el filtro de área.'
+        : verPrecios === 'referencia' ? 'Se agregan artículo por artículo, buscando el producto en el mercado.'
         : verPrecios === 'revisar' ? 'Ningún artículo tiene un precio por unidad que no cuadre.'
+        : areaPrecios ? 'Ningún artículo quedó clasificado en esta área.'
         : 'Carga las facturas y el catálogo se arma solo.'}</span></div></div>`}`;
 }
 
@@ -431,6 +474,17 @@ document.addEventListener('click', async (ev) => {
   const v = t.closest('[data-ver]');
   if (v) { verPrecios = v.dataset.ver; return pinta(); }
 
+  // Precios: the area chips and the three special views are one strip. Picking an area
+  // leaves the special views, and picking a special view clears the area, because
+  // "Fuera del listado" within one area is a slice nobody asked for.
+  const corte = t.closest('[data-corte]');
+  if (corte) {
+    const [tipo, valor] = corte.dataset.corte.split(':');
+    if (tipo === 'area') { areaPrecios = valor || ''; }
+    else { verPrecios = verPrecios === valor ? '' : valor; areaPrecios = ''; }
+    return pinta();
+  }
+
   const dec = t.closest('[data-dec]');
   if (dec) {
     dec.disabled = true;
@@ -468,6 +522,7 @@ document.addEventListener('change', (ev) => {
 });
 document.addEventListener('input', (ev) => {
   if (ev.target.id === 'q') { busca = ev.target.value; clearTimeout(pinta._t); pinta._t = setTimeout(pinta, 250); }
+  if (ev.target.id === 'orden') { ordenPrecios = ev.target.value; pinta(); }
 });
 
 S.vista = location.hash.slice(1) || 'inicio';
