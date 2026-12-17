@@ -473,7 +473,7 @@ document.querySelectorAll('dialog.gd form').forEach(f => f.addEventListener('sub
 document.querySelectorAll('a[href="#datos"]').forEach(a => a.addEventListener('click', () => { const d = document.getElementById('datos'); if (d) d.open = true; }));
 document.querySelectorAll('[data-code]').forEach(b => b.addEventListener('click', () => { const d = document.getElementById('gc' + b.dataset.code); if (d && d.showModal) d.showModal(); }));
 const fresh = document.querySelector('dialog.gcd[data-new]'); if (fresh && fresh.showModal) fresh.showModal();
-const gc = document.querySelector('#regalos .gcode'); if (gc && location.search.includes('ok=regalo')) gc.scrollIntoView({ block: 'center' });
+
 // One-time messages: drop ?ok from the link (so a saved card never shows them again), swipe or tap × to close, fade after 10 s.
 if (location.search.includes('ok=')) { const u = new URL(location.href); u.searchParams.delete('ok'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); }
 const fl = document.getElementById('flash');
@@ -583,10 +583,14 @@ function giftsHtml(person, g, open = false, fresh = false) {
       <div class="k">${e(r.code)}</div><p class="who">${e(person.name)} · ${e(no)}<br>Canjeado hoy a las ${e(hhmm(r.redeemed_at))}</p>
       ${r.staff_note ? `<p class="fine">Para el equipo: ${e(r.staff_note)}</p>` : ''}
       <button class="btn" type="button" data-close>Listo</button></dialog></div>`).join('');
-  // To use or give: the code stays until it's used or the period ends.
-  const live = g.recent.filter(r => r.giftable).map(r => `<div class="gcode"><small>Por usar · úsalo o regálalo</small><b class="gn">${e(r.name)}</b>
-    <div class="k">${e(r.code)}</div><small>Vale hasta el ${e(fmtShort(r.expires))}. Un solo uso.</small>
-    <a class="btn" href="${e(share(r))}" target="_blank" rel="noopener">Mandarlo por WhatsApp</a></div>`).join('');
+  // To use or give: same row and "Ver código" as above; the code stays until it's used or the period ends.
+  const live = g.recent.filter(r => r.giftable).map(r => `<div class="gift"><b>${e(r.name)}</b><p class="fine">Código por usar: úsalo tú o mándalo a quien se lo regalas. Un solo uso; vale hasta el ${e(fmtShort(r.expires))}.</p>
+    <button type="button" class="btn ghost" data-code="${r.id}">Ver código</button>
+    <dialog class="gd gcd" id="gc${r.id}"${fresh && !inPerson.length ? ' data-new' : ''}><small>Código de un solo uso</small><h3>${e(r.name)}</h3>
+      <div class="k">${e(r.code)}</div><p class="who">De ${e(person.name)} · ${e(no)}<br>Vale hasta el ${e(fmtShort(r.expires))}</p>
+      <p class="fine">Quien lo use lo muestra al llegar. El equipo lo revisa y lo marca como usado: después ya no vale.</p>
+      <a class="btn" href="${e(share(r))}" target="_blank" rel="noopener">Mandarlo por WhatsApp</a>
+      <button class="btn ghost" type="button" data-close>Listo</button></dialog></div>`).join('');
   const list = g.available.map(x => `<div class="gift"><b>${e(x.name)}</b>${x.detail ? `<p>${e(x.detail)}</p>` : ''}${x.valid_until ? `<p class="fine">Válido hasta el ${e(fmtShort(x.valid_until))}${x.kind === 'semestral' ? '; si no lo usas, se pierde' : ''}.</p>` : x.kind === 'cumple' ? '<p class="fine">Válido durante tu mes de cumpleaños.</p>' : ''}
     <button type="button" class="btn" data-gift="${x.id}">Canjear</button>
     <dialog class="gd" id="gd${x.id}" aria-labelledby="gdt${x.id}"><h3 id="gdt${x.id}">${e(x.name)}</h3>
