@@ -226,6 +226,8 @@ export async function sincronizarBodega(env, ahora, { fetcher = fetch } = {}) {
       // back: the card says "Escribió de nuevo" instead of sending a conversation a real person is handling back to the
       // queue (Eric, 6 Dec 2026).
       if (c.ultimaNuestra) await db.prepare(`UPDATE conversaciones SET estado='contactado', atiende=?, estado_en=? WHERE id=? AND estado IN ('', 'pendiente')`).bind(c.respondio || 'Respondido desde bodega@', c.ultimaNuestra, c.id).run();
+      // A reply further along (from Gmail or Pulso) is the latest touch: the card stops saying the guest wrote again.
+      if (c.ultimaNuestra) await db.prepare(`UPDATE conversaciones SET estado_en=? WHERE id=? AND estado IN ('contactado', 'propuesta') AND (estado_en IS NULL OR estado_en < ?)`).bind(c.ultimaNuestra, c.id, c.ultimaNuestra).run();
       // The same person's chats with Tito: answered by email counts as contacted there too.
       if (c.ultimaNuestra && c.contacto) await db.prepare(`UPDATE conversaciones SET estado='contactado', atiende='Correo de bodega@', estado_en=? WHERE canal <> 'correo' AND lower(contacto)=? AND estado IN ('', 'pendiente') AND creada < ?`).bind(c.ultimaNuestra, c.contacto, c.ultimaNuestra).run();
     }
