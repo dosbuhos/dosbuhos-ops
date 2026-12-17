@@ -12,6 +12,8 @@ import { syncWineclub } from '../src/club-wineclub.js';
 function d1(files) {
   const db = new DatabaseSync(':memory:');
   for (const f of files) db.exec(readFileSync(f, 'utf8'));
+  // Every program launched, so the rules are tested on all of them (the launch switch has its own test).
+  if (files === HUB) db.exec('UPDATE club_programs SET launched = 1');
   const stmt = (q, args = []) => ({
     bind: (...a) => stmt(q, a),
     run: async () => { const r = db.prepare(q).run(...args); return { meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } }; },
@@ -20,12 +22,14 @@ function d1(files) {
   });
   return { db, prepare: q => stmt(q), batch: async list => { const out = []; for (const s of list) out.push(await s.run()); return out; } };
 }
-const HUB = ['0001_init.sql', '0004_club.sql', '0005_club_members.sql', '0007_club_invite_only.sql', '0021_club_member_numbers.sql'].map(f => new URL('../migrations/' + f, import.meta.url));
+const HUB = ['0001_init.sql', '0004_club.sql', '0005_club_members.sql', '0007_club_invite_only.sql', '0021_club_member_numbers.sql', '0022_club_program_launched.sql'].map(f => new URL('../migrations/' + f, import.meta.url));
 const WC_DIR = new URL('../../wineclub/migrations/', import.meta.url);
 const WC = readdirSync(WC_DIR).filter(f => f.endsWith('.sql')).sort().map(f => new URL(f, WC_DIR));
 
-async function setup() {
+async function setup({ launchAll = true } = {}) {
   const DB = d1(HUB);
+  // d1(HUB) launches every program so the rules can be tested; here, put back what migration 0022 leaves live.
+  if (!launchAll) DB.db.prepare("UPDATE club_programs SET launched = CASE WHEN id IN ('fundadores', 'amigos') THEN 1 ELSE 0 END").run();
   const env = { DB, SESSION_SECRET: 'test', GOOGLE_CLIENT_ID: 'x', ASSETS: { fetch: async req => new Response('<!doctype html><title>' + new URL(req.url).pathname + '</title>', { headers: { 'content-type': 'text/html' } }) } };
   const now = Date.now();
   DB.db.prepare("INSERT INTO users (email, name, is_admin, active, created_at) VALUES ('admin@x.test', 'Admin', 0, 1, ?), ('staff@x.test', 'Host', 0, 1, ?), ('other@x.test', 'Otro', 0, 1, ?)").run(now, now, now);
@@ -558,4 +562,13 @@ test('Socios: counts, search, sort and paging', async () => {
   assert.deepEqual((await call('staff', 'GET', '/club/api/members?q=1042')).json.people.map(p => p.name), ['Persona 42']);
   assert.deepEqual((await call('staff', 'GET', '/club/api/members?estado=bloqueados')).json.people.map(p => p.name), ['Zeta Bloqueada']);
   assert.equal((await call('staff', 'GET', '/club/api/members?programa=empleados')).json.total, 0);
+});
+
+test('membership types: only launched programs apply on cards and take invitations', async () => {
+  const { DB, call } = await setup({ launchAll: false });
+  assert.deepEqual(DB.db.prepare('SELECT id FROM club_programs WHERE launched = 1 ORDER BY id').all().map(r => r.id), ['amigos', 'fundadores']);
+  const r = await call('admin', 'POST', '/club/api/invites', { program_id: 'empleados', kind: 'personal' });
+  assert.equal(r.status, 400); assert.match(r.json.message || r.text, /no está lanzado/);
+  assert.equal((await call('admin', 'PATCH', '/club/api/programs/empleados', { launched: true })).status, 200);
+  assert.equal((await call('admin', 'POST', '/club/api/invites', { program_id: 'empleados', kind: 'personal' })).status, 200);
 });

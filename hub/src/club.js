@@ -273,6 +273,7 @@ export async function clubRoute(request, env, url, user, role) {
     const b = await body();
     const prog = await env.DB.prepare('SELECT * FROM club_programs WHERE id = ? AND archived = 0').bind(b.program_id || '').first();
     if (!prog) return BAD('Elige un programa.');
+    if (prog.launched === 0) return BAD(`${prog.name} todavía no está lanzado. Lánzalo en Tipos de membresía para invitar.`);
     const kind = b.kind === 'personal' ? 'personal' : 'link';
     const phone = C.normPhone(b.phone), email = C.normEmail(b.email);
     if (b.phone && !C.validPhone(phone)) return BAD('Revisa el teléfono.');
@@ -386,6 +387,7 @@ export async function clubRoute(request, env, url, user, role) {
     if ('requires_approval' in b) next.requires_approval = b.requires_approval ? 1 : 0;
     if ('personal_only' in b) { if (prog.kind === 'compras') return BAD('Los niveles por compras no llevan invitación.'); next.personal_only = b.personal_only ? 1 : 0; }
     if ('archived' in b) next.archived = b.archived ? 1 : 0;
+    if ('launched' in b) next.launched = b.launched ? 1 : 0;
     if ('sort' in b && intOrNull(b.sort) != null) next.sort = intOrNull(b.sort);
     if ('threshold_mxn' in b) { if (prog.kind !== 'compras') return BAD('Solo los niveles por compras tienen monto.'); const t = numOrNull(b.threshold_mxn); if (t == null || t < 0) return BAD('Revisa el monto.'); next.threshold_mxn = t; }
     if (prog.kind !== 'compras') {
@@ -425,6 +427,7 @@ export async function clubRoute(request, env, url, user, role) {
     if ('rules' in b) next.rules = str(b.rules, 300);
     if ('phrase' in b) next.phrase = str(b.phrase, 160);
     if ('archived' in b) next.archived = b.archived ? 1 : 0;
+    if ('launched' in b) next.launched = b.launched ? 1 : 0;
     if ('sort' in b && intOrNull(b.sort) != null) next.sort = intOrNull(b.sort);
     const keys = Object.keys(next);
     if (!keys.length) return BAD('Nada que cambiar.');

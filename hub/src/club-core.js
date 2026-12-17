@@ -112,7 +112,9 @@ export function nextLevel(spend, programs, current) {
 // purchase link). Only one purchase level applies: the higher of spend and a manual floor.
 // commitment: the annual commitment of an active Círculo subscription (price × periods per year). The level is set by the
 // higher of spend and commitment; bySubscription says the commitment is what set it ("Nivel 2 · por tu suscripción").
-export function effectivePrograms({ programs, memberships, spend = 0, commitment = 0, day = today() }) {
+export function effectivePrograms({ programs: all, memberships, spend = 0, commitment = 0, day = today() }) {
+  // Only launched programs apply (launched = 0 means still being designed). Rows without the column count as launched.
+  const programs = all.filter(p => p.launched !== 0 && !p.archived);
   const P = new Map(programs.map(p => [p.id, p]));
   // Expired memberships stop applying (they stay in the table so renewing keeps the history).
   const act = memberships.filter(m => m.status === 'active' && !isExpired(m, day)).map(m => P.get(m.program_id)).filter(p => p && !p.archived);

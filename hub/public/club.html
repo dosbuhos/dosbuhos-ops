@@ -918,7 +918,7 @@ async function undo(id) {
 async function viewInvitar() {
   S.back = '#invitar';
   const r = await api('GET', 'invites');
-  const progs = S.boot.programs.filter(p => !p.archived);
+  const progs = S.boot.programs.filter(p => !p.archived && p.launched !== 0);
   const groups = [['invitacion', 'Por invitación'], ['fundadores', 'Fundadores'], ['compras', 'Por compras']];
   const sel = S.invProg || 'amigos';
   const po = !!P(sel)?.personal_only;
@@ -1154,7 +1154,7 @@ async function viewProgramas() {
   <div class="phead"><h1 class="page">Tipos de membresía</h1><div class="acts"><button class="btn primary" data-act="newprog">Agregar tipo de membresía</button></div></div>
   <p class="sub">Cada tipo (programa) en una columna, sus beneficios en renglones. Cada cambio queda registrado. ${unconf ? `<span class="chip conf">${unconf} por confirmar</span>` : ''}</p>
   ${matrix}
-  <details class="box" id="progList" style="margin-top:20px"${S.openNewProg ? ' open' : ''}><summary>Tipos de membresía <small>${S.boot.programs.length}</small></summary><div class="in"><div class="list">${S.boot.programs.map(p => `<button class="r" data-act="editprog" data-id="${p.id}"><div class="main"><span class="t">${badge(p)}${p.archived ? ' <span class="chip">archivado</span>' : ''}</span><span class="s">${p.kind === 'compras' ? 'Por compras · desde ' + money(p.threshold_mxn) : p.kind === 'fundadores' ? 'Fundadores' : 'Por invitación'}${p.is_pro ? ' · profesionales' : ''}${p.vip ? ' · VIP' : ''}${p.requires_approval ? ' · con aprobación' : ''}</span></div><span class="chev">›</span></button>`).join('')}</div>
+  <details class="box" id="progList" style="margin-top:20px"${S.openNewProg ? ' open' : ''}><summary>Tipos de membresía <small>${S.boot.programs.length}</small></summary><div class="in"><div class="list">${S.boot.programs.map(p => `<button class="r" data-act="editprog" data-id="${p.id}"><div class="main"><span class="t">${badge(p)}${p.archived ? ' <span class="chip">archivado</span>' : p.launched === 0 ? ' <span class="chip">sin lanzar</span>' : ' <span class="chip ok">lanzado</span>'}</span><span class="s">${p.kind === 'compras' ? 'Por compras · desde ' + money(p.threshold_mxn) : p.kind === 'fundadores' ? 'Fundadores' : 'Por invitación'}${p.is_pro ? ' · profesionales' : ''}${p.vip ? ' · VIP' : ''}${p.requires_approval ? ' · con aprobación' : ''}</span></div><span class="chev">›</span></button>`).join('')}</div>
     <details class="box" id="npBox" style="margin-top:10px"${S.openNewProg ? ' open' : ''}><summary>Nuevo tipo de membresía</summary><div class="in"><form class="f" id="np">
       <div class="field"><span>Nombre</span><input name="name" required maxlength="60"></div>
       <div class="two"><div class="field"><span>Tipo</span><select name="kind"><option value="invitacion">Por invitación</option><option value="compras">Por compras</option></select></div><div class="field"><span>Color</span><input type="color" name="color" value="#6b2737"></div></div>
@@ -1248,10 +1248,12 @@ function progDialog(id) {
       <label class="field"><span>Cuota (MXN, opcional)</span><input name="fee_mxn" inputmode="decimal" value="${p.fee_mxn || ''}" placeholder="Sin cuota"></label></div>
     <label class="field"><span>Enlace de pago <span class="muted">(opcional, p. ej. Stripe)</span></span><input name="pay_url" type="url" value="${esc(p.pay_url || '')}" placeholder="https://buy.stripe.com/…"></label>
     <p class="hint" style="margin-top:-6px">La duración aplica a quien entre de hoy en adelante; cambia la de cada socio en su ficha. Si vence, la tarjeta muestra el enlace para renovar.</p>`}
+    <label class="switch"><input type="checkbox" name="launched"${p.launched !== 0 ? ' checked' : ''}> Lanzado: aplica en las tarjetas y acepta invitaciones</label>
+    <p class="hint" style="margin-top:-6px">Sin lanzar, sigue en la tabla para diseñarlo, pero no da beneficios a nadie.</p>
     <label class="switch"><input type="checkbox" name="vip"${p.vip ? ' checked' : ''}> VIP: sale en “VIP aquí ahora”</label>
     ${p.kind !== 'compras' ? `<label class="switch"><input type="checkbox" name="requires_approval"${p.requires_approval ? ' checked' : ''}> Las invitaciones nuevas requieren aprobación</label>
     <label class="switch"><input type="checkbox" name="is_pro"${p.is_pro ? ' checked' : ''}> Profesionales (pueden traer gente)</label>
-    <label class="switch"><input type="checkbox" name="personal_only"${p.personal_only ? ' checked' : ''}> Solo invitación personal con correo (sin enlaces para grupos)</label>` : ''}
+    <label class="switch"><input type="checkbox" name="personal_only"${p.personal_only ? ' checked' : ''}> Solo invitaciones de un solo uso (sin enlaces para grupos)</label>` : ''}
     <button class="btn primary block" type="submit">Guardar</button>
     ${n ? `<button class="btn block" type="button" data-act="confirmall" data-id="${p.id}">Confirmar los ${n} valores de ${esc(p.name)}</button>` : ''}
     <button class="btn block danger" type="button" data-act="archive" data-id="${p.id}">${p.archived ? 'Volver a activar' : 'Archivar programa'}</button>
@@ -1259,7 +1261,7 @@ function progDialog(id) {
   const f = $('#pd');
   f.onsubmit = async ev => {
     ev.preventDefault();
-    const body = { name: f.name.value, short_label: f.short_label.value, color: f.color.value, vip: f.vip.checked };
+    const body = { name: f.name.value, short_label: f.short_label.value, color: f.color.value, vip: f.vip.checked, launched: f.launched.checked };
     if (f.threshold_mxn) body.threshold_mxn = num(f.threshold_mxn.value);
     if (f.duration_months) { body.duration_months = +f.duration_months.value; body.fee_mxn = num(f.fee_mxn.value); body.pay_url = f.pay_url.value.trim(); }
     if (f.requires_approval) { body.requires_approval = f.requires_approval.checked; body.is_pro = f.is_pro.checked; body.personal_only = f.personal_only.checked; }

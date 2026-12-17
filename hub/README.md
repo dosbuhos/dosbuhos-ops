@@ -91,6 +91,9 @@ Who gets which benefits, their card, and what staff apply. Scope: [CLUB-SCOPE.md
   list; staff search finds it. Programs without a prefix give no number (the card falls back to the person id).
 - Amigos y familia invites are personal and single-use. With no WhatsApp or email the link is open: whoever signs up
   first gets the card, then it is dead; it expires in 14 days unless staff pick another term.
+- Launch switch (migration 0022, `club_programs.launched`): a program that is not launched stays in the grid but gives
+  nothing on cards and takes no invitations. Live: Fundadores, Amigos y familia. Switch it in Tipos de membresía.
+- ulula.dosbuhos.com: /c/… opens the member pages, anything else opens the staff club (redirects to apps.dosbuhos.com).
 - Levels by purchases (Nivel 1/2/3, thresholds editable) come from rolling-12-month spend: registered visits (check −
   discount), approved receipts and Círculo subscription charges. Per benefit the best value across a person's programs
   applies; no stacking.
