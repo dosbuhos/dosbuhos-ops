@@ -19,7 +19,7 @@ import { encuestaPublica } from './encuesta.js';
 import { resumenDiario } from './resumen.js';
 import { calificaSemana } from './calidad.js';
 import { resumenSemanal, puntosJunta, secreto } from './semanal.js';
-import { correoVendedor, lectura, hechos, temperatura, termometro } from './equipo.js';
+import { correoVendedor, lectura, hechos, temperatura, termometro, logrosCorreo } from './equipo.js';
 import { diff, NO_VENTA, APLICA_AJUSTE, enDuda, estadoRev, TIPOS_REV, REVISION_DIAS } from './calc.js';
 import { cierreDe, REGLA_DESDE, AJUSTE_DESDE, SEMANAL_MES, semanaDe, mesSemanal, lunesDe, sumaDias } from '../public/regla.js';
 import { estimados } from '../public/estima.js';
@@ -749,8 +749,9 @@ async function armaResumen(env) {
   const m = await modelo(env), tareas = (await env.DB.prepare('SELECT * FROM tareas').all()).results;
   // the team's temperature, from the same data the app reads (src/equipo.js)
   let temp = '';
-  try { const todos = await datos(env, DIRECCION); temp = termometro(temperatura(todos, GENTE_EQ), 'El equipo'); } catch (e) { temp = ''; }
-  return resumenDiario({ m, tareas, hoy: hoyEn(env.TZ), temp });
+  let logros = '';
+  try { const todos = await datos(env, DIRECCION); temp = termometro(temperatura(todos, GENTE_EQ), 'El equipo'); logros = logrosCorreo(todos); } catch (e) { temp = ''; }
+  return resumenDiario({ m, tareas, hoy: hoyEn(env.TZ), temp, logros });
 }
 
 // ---- The reps' daily email (src/equipo.js): EQUIPO_PARA is "Name=address,Name=address", dosbuhos.com addresses only ----

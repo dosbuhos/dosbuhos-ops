@@ -494,3 +494,22 @@ def clientes_bloque(K=CLIENTES):
     return (f'<section data-clientes style="margin: {"14px 16px 0" if K["tel"] else "0 0 14px"}; border: 1px solid {RULE}; background: {CARD}; border-radius: 12px; padding: 10px 14px 6px;">'
             f'<h2 style="font-size: 16.5px; font-weight: 700;">{K["titulo"]}</h2>{filas}'
             f'<p style="font-size: 13px; color: {MUTED}; padding: 4px 0 6px;">{K["nota"]}</p></section>')
+
+
+# ---------------- Wins (Eric, 17 Dec): new accounts and clients won back, celebrated first with Spark's ✦ ----------------
+LOGROS = {'tel': True, 'titulo': 'Logros del equipo', 'cuenta': 3, 'estrellas': 3, 'resumen': '3 cuentas nuevas en diciembre. En noviembre: 2.', 'mas': '',
+          'filas': [{'titulo': 'Casa Olmo', 'sub': 'José Luis abrió la cuenta · primer pedido $11,700 · ayer · Mosaico Blanco, Tempranillo Reserva', 'tipo': 'Cuenta nueva'},
+                    {'titulo': 'Fonda Ámbar', 'sub': 'Carlos la recuperó tras 140 días sin pedir · $6,800 · 9 dic', 'tipo': 'Regresó'}]}
+
+
+def logros_bloque(G=LOGROS):
+    # G: tel, titulo, cuenta (new accounts this month), estrellas (one ✦ each, at most 12), resumen, filas [{titulo, sub, tipo}], mas.
+    est = ''.join('<span style="margin-right: 2px;">✦</span>' for i in range(G['estrellas']))
+    filas = ''.join(f'<div style="padding: 9px 0; border-top: 1px solid #ecc9d0;"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;">'
+                    f'<b style="font-size: 15px;">{x["titulo"]}</b>{chip(x["tipo"], "g" if x["tipo"] == "Cuenta nueva" else "n")}</div>'
+                    f'<p style="font-size: 13.5px; color: {MUTED}; margin-top: 3px;">{x["sub"]}</p></div>' for x in G['filas'])
+    return (f'<section data-logros style="margin: {"14px 16px 0" if G["tel"] else "0 0 18px"}; border: 1px solid #ecc9d0; background: {ACCT}; border-radius: 12px; padding: 12px 14px 8px;">'
+            f'<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;"><h2 style="font-size: 17px; font-weight: 750;"><span style="color: {ACC};">✦</span> {G["titulo"]}</h2>'
+            f'<span style="color: {ACC}; font-size: 15px; letter-spacing: 1px;">{est}</span></div>'
+            f'<p style="font-size: 14px; margin: 3px 0 6px;"><b class="num" style="color: {ACC}; font-size: 20px;">{G["cuenta"]}</b> {G["resumen"]}</p>'
+            f'{filas}' + (f'<p style="font-size: 13px; color: {MUTED}; padding: 4px 0;">{G["mas"]}</p>' if G['mas'] else '') + '</section>')

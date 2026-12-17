@@ -7,6 +7,8 @@ import { lista, proximoPedido, aTiempo, mezclaDe } from '../public/n/cuentas.js'
 import { sinContacto } from '../public/n/inicio.js';
 import { ventas, GENTE } from '../public/n/num.js';
 import { esPedido } from '../public/n/pide.js';
+import { logrosDe } from '../public/n/logros.js';
+import { CASA } from '../public/n/num.js';
 import { semanaDe, lunesDe, sumaDias } from '../public/regla.js';
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -63,6 +65,17 @@ export function termometro(T, quien = 'El equipo', otro = null) {
     + `<td align="right" style="white-space:nowrap"><span style="font-size:30px;line-height:32px;font-weight:800;color:${col}">${T.grados}°</span> <span style="font-size:14px;font-weight:700;color:${col}">${T.zona}</span></td></tr></table>`
     + escala + (otro ? `<div style="font-size:13.5px;color:${C.mute};margin-top:8px">${otro}</div>` : '')
     + T.partes.map(([l, v, s]) => fila(l, v, s)).join(''));
+}
+
+// ---------------- The team's wins of the last 30 days, first in both emails (Eric, 17 Dec: celebrate them) ----------------
+export function logrosCorreo(todos) {
+  const L = logrosDe(todos, [...GENTE, CASA]), hoy = todos.hoy, quien = (p) => (p === CASA ? 'La casa' : p);
+  if (!L.nuevas.length && !L.regresos.length) return '';
+  const est = '✦'.repeat(Math.min(L.mes, 12));
+  const filas = [...L.nuevas.map((x) => linea(`<span style="color:${C.vino}">✦</span> ${esc(x.cliente)}`, `${esc(quien(x.quien))} abrió la cuenta · primer pedido ${peso(x.total / 1.4674)} · ${diaCorto(x.fecha)}`, tag('Cuenta nueva', 'g'))),
+    ...L.regresos.map((x) => linea(esc(x.cliente), `${esc(quien(x.quien))} la recuperó tras ${plural(x.tras, 'día', 'días')} sin pedir · ${peso(x.total / 1.4674)} · ${diaCorto(x.fecha)}`, tag('Regresó', 'n')))];
+  return seccion('✦ Logros del equipo', 'últimos 30 días') + tarjeta(`<div style="font-size:15px;line-height:22px"><b style="font-size:24px;color:${C.vino}">${L.mes}</b> ${plural(L.mes, 'cuenta nueva', 'cuentas nuevas').replace(/^\d+ /, '')} en ${L.nombreMes} <span style="color:${C.vino};letter-spacing:1px">${est}</span>`
+    + `<div style="font-size:13.5px;color:${C.mute}">En ${L.nombreAntes}: ${L.antes}.</div></div>` + filas.slice(0, 6).map((f, i, F) => (i === F.length - 1 ? f.replace(/border-bottom:1px solid [^;]+;/g, '') : f)).join(''), 'v');
 }
 
 // ---------------- What the person should do today, worked out from the app's own lists ----------------
@@ -165,7 +178,7 @@ export function correoVendedor({ D, todos, persona, lect, url = 'https://apps.do
       ['Contactos de la semana', w.meta ? `${w.contactos} de ${w.meta}` : String(w.contactos), `Ayer: ${plural(ayerN, 'contacto', 'contactos')}.`, w.meta && w.contactos < w.meta * Math.min(5, dDias(lunes, hoy) + 1) / 5 ? 'a' : null],
       ['Prospección este mes', `${M.p}%`, `${plural(M.pn, 'contacto', 'contactos')} de ${M.n} fueron a cuentas nuevas.`, M.n && M.p < 20 ? 'a' : null],
       ['Seguimientos vencidos', String(vSeg.length), vSeg.length ? `El más viejo: ${plural(vSeg[0].dias_vencido || 0, 'día', 'días')}.` : 'Al día.', vSeg.length ? 'r' : 'g']],
-    cuerpo: seccion('Prioridades de hoy', 'en este orden') + prio
+    cuerpo: logrosCorreo(todos) + seccion('Prioridades de hoy', 'en este orden') + prio
       + (lec ? seccion('Lectura del día', 'de Dirección') + lec : '')
       + seccion('Lo que te pide Dirección', plural(pedidos.length, 'abierto', 'abiertos')) + pide
       + seccion('Seguimientos vencidos', plural(vSeg.length, 'cuenta', 'cuentas')) + segs

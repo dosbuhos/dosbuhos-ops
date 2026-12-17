@@ -24,7 +24,7 @@ export const seccion = (t, extra = '') => `<tr><td style="padding:28px 0 10px"><
   + `<td style="font-family:${SERIF};font-size:22px;line-height:26px;color:${C.tinta}">${esc(t)}</td>`
   + (extra ? `<td align="right" style="font-size:13px;color:${C.mute};white-space:nowrap">${extra}</td>` : '') + '</tr></table></td></tr>';
 /** A card: tone '' (beige), 'r' (needs someone now), 'g' (all good). */
-export const tarjeta = (html, k = '') => { const [bg, bd] = k === 'r' ? [C.rojoT, C.rojoL] : k === 'g' ? [C.verdeT, C.verdeL] : k === 'a' ? [C.ambarT, C.ambarL] : [C.tarjeta, C.regla];
+export const tarjeta = (html, k = '') => { const [bg, bd] = k === 'r' ? [C.rojoT, C.rojoL] : k === 'g' ? [C.verdeT, C.verdeL] : k === 'a' ? [C.ambarT, C.ambarL] : k === 'v' ? ['#f3e4e6', '#ecc9d0'] : [C.tarjeta, C.regla];
   return `<tr><td style="padding:0 0 10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${bg};border:1px solid ${bd};border-radius:12px;border-collapse:separate"><tr><td style="padding:14px 16px">${html}</td></tr></table></td></tr>`; };
 /** One line of a list inside a card: what (bold), what it means below; a tag or an amount on the right. */
 export const linea = (que, sub = '', der = '', ultima = false) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>`

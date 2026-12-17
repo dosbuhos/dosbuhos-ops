@@ -1,7 +1,7 @@
 // Written by diseno/kit/convierte.py from diseno/kit/fl.py: the code that drew the approved frames. Do not edit
 // by hand; change the kit and convert again.
 import * as py from './py.js';
-import { ACC, AMB, AMBT, BAND, BANDMUTED, BANDTXT, CARD, GRN, GRNT, GROUND, ICONS, INK, MUTED, RED, REDT, ROSE, RULE, SERIF, TOP, btn, chip, ic, icon_btn, logo, serif_h1 } from './lib.js';
+import { ACC, ACCT, AMB, AMBT, BAND, BANDMUTED, BANDTXT, CARD, GRN, GRNT, GROUND, ICONS, INK, MUTED, RED, REDT, ROSE, RULE, SERIF, TOP, btn, chip, ic, icon_btn, logo, serif_h1 } from './lib.js';
 
 Object.assign(ICONS, { menu: 'M4 7h16M4 12h16M4 17h16', plan: 'M9 11.5l2.2 2.2L15.5 9.4M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z', nowifi: 'M4 4l16 16M8.5 12.8a5.5 5.5 0 0 1 3-1.2M5 9.4a11 11 0 0 1 3.4-2.2M12 7a11 11 0 0 1 7 2.4M14.6 11.9a5.5 5.5 0 0 1 1 .9M12 17h.01' });
 
@@ -409,4 +409,18 @@ export function clientes_bloque(K = CLIENTES) {
   return `<section data-clientes style="margin: ${K['tel'] ? '14px 16px 0' : '0 0 14px'}; border: 1px solid ${RULE}; background: ${CARD}`
     + `; border-radius: 12px; padding: 10px 14px 6px;"><h2 style="font-size: 16.5px; font-weight: 700;">${K['titulo']}</h2>${filas}`
     + `<p style="font-size: 13px; color: ${MUTED}; padding: 4px 0 6px;">${K['nota']}</p></section>`;
+}
+
+export const LOGROS = { tel: true, titulo: 'Logros del equipo', cuenta: 3, estrellas: 3, resumen: '3 cuentas nuevas en diciembre. En noviembre: 2.', mas: '', filas: [{ titulo: 'Casa Olmo', sub: 'José Luis abrió la cuenta · primer pedido $11,700 · ayer · Mosaico Blanco, Tempranillo Reserva', tipo: 'Cuenta nueva' }, { titulo: 'Fonda Ámbar', sub: 'Carlos la recuperó tras 140 días sin pedir · $6,800 · 9 dic', tipo: 'Regresó' }] };
+
+export function logros_bloque(G = LOGROS) {
+  const est = py.range(G['estrellas']).map((i) => '<span style="margin-right: 2px;">✦</span>').join('');
+  const filas = G['filas'].map((x) => `<div style="padding: 9px 0; border-top: 1px solid #ecc9d0;"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;"><b style="font-size: 15px;">`
+    + `${x['titulo']}</b>${chip(x['tipo'], (x['tipo'] === 'Cuenta nueva') ? 'g' : 'n')}</div><p style="font-size: 13.5px; color: ${MUTED}; margin-top: 3px;">`
+    + `${x['sub']}</p></div>`).join('');
+  return `<section data-logros style="margin: ${G['tel'] ? '14px 16px 0' : '0 0 18px'}; border: 1px solid #ecc9d0; background: ${ACCT}`
+    + `; border-radius: 12px; padding: 12px 14px 8px;"><div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;"><h2 style="font-size: 17px; font-weight: 750;"><span style="color: `
+    + `${ACC};">✦</span> ${G['titulo']}</h2><span style="color: ${ACC}; font-size: 15px; letter-spacing: 1px;">${est}`
+    + `</span></div><p style="font-size: 14px; margin: 3px 0 6px;"><b class="num" style="color: ${ACC}; font-size: 20px;">${G['cuenta']}</b> ${G['resumen']}`
+    + `</p>${filas}` + (G['mas'] ? `<p style="font-size: 13px; color: ${MUTED}; padding: 4px 0;">${G['mas']}</p>` : '') + '</section>';
 }
