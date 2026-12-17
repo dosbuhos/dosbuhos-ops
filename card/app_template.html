@@ -12,8 +12,8 @@
   // Back to the member card: the club page (parent) closes this view when it gets the message.
   const back = () => parent.postMessage('club:close', '*');
   addEventListener('DOMContentLoaded', () => {
-    const b = document.querySelector('#back .bar > button'); if (b) { b.onclick = back; b.innerHTML = '‹ Mi tarjeta'; }
-    const s = document.createElement('button'); s.type = 'button'; s.className = 'clubback'; s.textContent = '‹ Mi tarjeta'; s.onclick = back; document.body.appendChild(s);
+    const b = document.querySelector('#back .bar > button'); if (b) { b.onclick = back; b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Mi tarjeta'; }
+    const s = document.createElement('button'); s.type = 'button'; s.className = 'clubback'; s.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Mi tarjeta'; s.onclick = back; document.body.appendChild(s);
     let y0 = scrollY; addEventListener('scroll', () => { const y = scrollY; s.classList.toggle('on', y < y0 - 4 && y > 260 ? true : y > y0 + 4 || y <= 260 ? false : s.classList.contains('on')); y0 = y; }, { passive: true });
   }); }</script>
 <meta charset="utf-8">
@@ -52,7 +52,7 @@
   /* Club mode: hide only the top contact buttons (save contact, WhatsApp, email, save page), the way back to the business-card front and the install banner; every section keeps its own buttons */
   html.club #back header + .row, html.club #ib, html.club #save { display:none !important }
   /* Club mode: "‹ Mi tarjeta" in the photo's top bar, and a slim strip with the same link that slides in only when scrolling up */
-  .clubback{position:fixed;top:0;left:0;right:0;z-index:40;padding:calc(var(--sat) + 10px) 20px 18px;background:linear-gradient(#0a0a0a 55%,rgba(10,10,10,0));border:0;text-align:left;color:rgba(245,240,232,.95);font:inherit;font-size:12px;letter-spacing:.22em;text-transform:uppercase;cursor:pointer;transform:translateY(-110%);transition:transform .3s ease}
+  .clubback{position:fixed;top:0;left:0;right:0;z-index:40;padding:calc(var(--sat) + 12px) 20px 20px;background:linear-gradient(#0a0a0a 55%,rgba(10,10,10,0));border:0;text-align:left;display:flex;align-items:center;gap:8px;font:inherit;font-size:12.5px;letter-spacing:.22em;text-transform:uppercase;cursor:pointer;transform:translateY(-110%);transition:transform .3s ease}
   .clubback.on{transform:none}
   html.club #front { display:none }
 
@@ -86,6 +86,12 @@
   .bar{position:absolute;top:calc(var(--sat) + 8px);left:20px;right:20px;z-index:2;display:flex;align-items:center;justify-content:space-between;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:rgba(245,240,232,.78);text-shadow:0 1px 6px rgba(0,0,0,.7)}
   .bar button{background:none;border:0;color:rgba(245,240,232,.78);font:inherit;letter-spacing:inherit;cursor:pointer;padding:10px 0;text-shadow:inherit}
   .bar button.on{color:var(--ink)}
+  /* Top bar over the photo: brighter, a touch heavier and larger, on a soft dark scrim so it reads on any image */
+  .bar{font-size:12.5px;font-weight:400;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 16px rgba(0,0,0,.5)}
+  .bar::before{content:"";position:absolute;z-index:-1;left:-20px;right:-20px;top:calc(-8px - var(--sat));bottom:-18px;background:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,0));pointer-events:none}
+  .bar button{color:rgba(255,255,255,.72);font-weight:400;padding:12px 4px;display:inline-flex;align-items:center;gap:8px}
+  .bar button.on{color:#fff;font-weight:700}
+  html.club .bar > button:first-child, .clubback{color:#fff;font-weight:700}
   .bar .lang{display:flex;gap:16px}
   .btn.solid, .btn.solid span{color:var(--bg) !important}
   @media (min-width:700px){
