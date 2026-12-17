@@ -464,8 +464,12 @@ export default {
       // Re-applies the classification rules over the whole catalog. Safe to run again:
       // it skips anything a person assigned by hand (categoria_manual = 1).
       if (p === '/api/clasificar' && request.method === 'POST') {
+        // Walks the catalog by id. Without the cursor every call re-did the same first
+        // page and the rest of the catalog never got classified at all.
+        const TAMANO = 4000;
+        const desde = nmero(body.desde);
         const pendientes = await all(env, `SELECT id, nombre, clave_prodserv FROM item
-          WHERE categoria_manual = 0 ORDER BY id LIMIT 4000`);
+          WHERE categoria_manual = 0 AND id > ? ORDER BY id LIMIT ${TAMANO}`, desde);
         let n = 0;
         for (let i = 0; i < pendientes.length; i += 80) {
           const lote = pendientes.slice(i, i + 80).map((it) => {
@@ -476,7 +480,8 @@ export default {
           await env.DB.batch(lote);
           n += lote.length;
         }
-        return json({ clasificados: n, restantes: pendientes.length === 4000 });
+        const ultimo = pendientes.length ? pendientes[pendientes.length - 1].id : desde;
+        return json({ clasificados: n, desde: ultimo, restantes: pendientes.length === TAMANO });
       }
 
       // A person overriding the rules for one item. Sticks, so re-running the rules
