@@ -96,7 +96,7 @@ TASK
 Make one image for a Bodega Dos Búhos poster. Vertical 4:5. If you can only make 2:3, add plain <ground> at the top and bottom for cropping. No text, letters, numbers or logos anywhere: our team sets the type later.
 
 SOURCE
-<Enfoque 1: "There is no location in this image. Everything happens on one sheet of paper | on a seamless studio sweep | as a painted natural-history plate. No sky, horizon, landscape, building or vineyard.">
+<Enfoque 1: "There is no location in this image. Everything happens on one sheet of paper | on a seamless studio sweep | as a painted natural-history plate. No sky, horizon, landscape, building or vineyard. There is no reference image and none is needed: make it from this description.">
 <Enfoque 2: "The attached photo is a real photograph of <qué hay en la foto, con las palabras de FOTOS> (photo key: <clave>). <Use it as the base | Cut the <elemento> out of it>. Keep the architecture, trees, horizon and paving exactly as photographed. Change only what is listed below. Add no buildings and no faces.">
 
 STYLE
