@@ -808,19 +808,9 @@
               <div class="hint" id="sob_hint"></div>
               <div class="sw" id="sob_row"><span>Sobremesa de cortesía<small id="sob_sm"></small></span><label class="tog"><input type="checkbox" id="sp_sobz"><i></i></label></div>
             </div>
-            <div class="sw" id="val_row" hidden><span>Valet de estacionamiento<small id="val_sm"></small></span><label class="tog"><input type="checkbox" id="sp_val_on" checked><i></i></label></div>
             <div class="g3 nrest">
               <div class="f"><label for="sp_desc">Descuento en toda la renta</label><div class="du"><input id="sp_desc" type="number" inputmode="decimal" min="0" placeholder="0"><button type="button" id="desc_u" aria-label="Cambiar entre porcentaje y pesos">%</button></div><input type="hidden" id="sp_desc_t"><div class="hint" id="desc_hint"></div></div>
             </div>
-            <details class="aux" id="sp_apoyod"><summary><span>Personal de apoyo<small id="apoyo_sum">Estacionamiento y sanitarios · efectivo</small></span></summary>
-              <div class="apg">
-                <div class="f valf"><label for="sp_val_n">Estacionamiento · personas</label><div class="step"><button type="button" onclick="bumpApoyo('sp_val_n',-1)" aria-label="Una persona menos">−</button><input id="sp_val_n" type="number" inputmode="numeric" min="0"><button type="button" onclick="bumpApoyo('sp_val_n',1)" aria-label="Una persona más">+</button></div></div>
-                <div class="f valf"><label for="sp_val_t">Pago a cada una, en efectivo</label><input id="sp_val_t" type="number" inputmode="numeric" min="0"></div>
-                <div class="f"><label for="sp_ban_n">Sanitarios · personas</label><div class="step"><button type="button" onclick="bumpApoyo('sp_ban_n',-1)" aria-label="Una persona menos">−</button><input id="sp_ban_n" type="number" inputmode="numeric" min="0"><button type="button" onclick="bumpApoyo('sp_ban_n',1)" aria-label="Una persona más">+</button></div></div>
-                <div class="f"><label for="sp_ban_t">Pago a cada una, en efectivo</label><input id="sp_ban_t" type="number" inputmode="numeric" min="0"></div>
-              </div>
-              <div class="hint" id="apoyo_hint"></div>
-            </details>
           </div>
         </div>
       </section>
@@ -867,6 +857,16 @@
           </div>
           <div class="crew" id="crew_txt"></div>
           <div id="st_warn"></div>
+          <div class="sw" id="val_row" hidden><span>Valet de estacionamiento<small id="val_sm"></small></span><label class="tog"><input type="checkbox" id="sp_val_on" checked><i></i></label></div>
+          <details class="aux" id="sp_apoyod"><summary><span>Personal de apoyo<small id="apoyo_sum">Estacionamiento y sanitarios · efectivo</small></span></summary>
+            <div class="apg">
+              <div class="f valf"><label for="sp_val_n">Estacionamiento · personas</label><div class="step"><button type="button" onclick="bumpApoyo('sp_val_n',-1)" aria-label="Una persona menos">−</button><input id="sp_val_n" type="number" inputmode="numeric" min="0"><button type="button" onclick="bumpApoyo('sp_val_n',1)" aria-label="Una persona más">+</button></div></div>
+              <div class="f valf"><label for="sp_val_t">Pago a cada una, en efectivo</label><input id="sp_val_t" type="number" inputmode="numeric" min="0"></div>
+              <div class="f"><label for="sp_ban_n">Sanitarios · personas</label><div class="step"><button type="button" onclick="bumpApoyo('sp_ban_n',-1)" aria-label="Una persona menos">−</button><input id="sp_ban_n" type="number" inputmode="numeric" min="0"><button type="button" onclick="bumpApoyo('sp_ban_n',1)" aria-label="Una persona más">+</button></div></div>
+              <div class="f"><label for="sp_ban_t">Pago a cada una, en efectivo</label><input id="sp_ban_t" type="number" inputmode="numeric" min="0"></div>
+            </div>
+            <div class="hint" id="apoyo_hint"></div>
+          </details>
           <details class="aux more2"><summary><span>Detalle por puesto y más opciones<small>Formato de servicio, meseros de Dos Búhos, colchón de cocina</small></span></summary>
             <div class="card">
               <div class="f fbo"><label for="st_fmt">Tipo de servicio</label><select id="st_fmt"><option value="auto">Automático</option><option value="formal">Emplatada</option><option value="casual">Casual</option><option value="compartida">Mesa compartida</option><option value="parrillada">Parrillada o buffet</option><option value="coctel">Cóctel</option></select></div>
@@ -1020,7 +1020,9 @@ const R = {
   barDesde: 1, barCada: 120,   // 18 dic 2026: any open bar in a private event gets a provider bartender (was from 40 guests)
   liderDesde: 50, lider2Desde: 150,
   cocineros: [[30, 3], [100, 4], [200, 5], [300, 6], [9999, 7]], cocinaConfirmadoHasta: 100,   // según Lalo hasta 100
-  lavaloza: [[100, 1], [200, 2], [9999, 3]], estacionamiento: [[80, 1], [9999, 2]],
+  lavaloza: [[100, 1], [200, 2], [9999, 3]],
+  // Support staff paid in cash, inside the rent × efectivoFactor (18 dic 2026): none under 60 guests, 1 from 60, 2 from 150.
+  estacionamiento: [[59, 0], [149, 1], [9999, 2]], sanitarios: [[59, 0], [149, 1], [9999, 2]],
 };
 // Client-facing tip and provider terms; Ajustes (event page) overrides them through /api/settings?scope=quote.
 const Q = { margenOperacion: 25, minimo: 32500, minimoPax: 900, minimoHoraExtra: 5000, propina: 15, linoHora: 150, linoNombre: "", stdMesero: 150, stdBarra: 170, maxMesero: 225, maxBarra: 260, maxJefe: 300, jefeDesde: 6, valet: 0, banos: 0, efectivoFactor: 1.67,
@@ -1200,7 +1202,7 @@ function calcSP(fbpax, X) {
 // Also the support staff paid in cash (parking, restrooms): counts and rates per quote, blank = automatic / Ajustes.
 function opCalc(F0, ST) {
   const s = $("sp_space").value, priv = s === "bodega" || s === "garden", pax = Math.floor(n("fb_pax")) || 0, renta = $("cz_modo").value === "renta";
-  const valOn = $("sp_val_on").checked, nValAuto = priv && pax && valOn ? step(R.estacionamiento, pax) : 0, nBanAuto = priv && pax ? 1 : 0;
+  const valOn = $("sp_val_on").checked, nValAuto = priv && pax && valOn ? step(R.estacionamiento, pax) : 0, nBanAuto = priv && pax ? step(R.sanitarios, pax) : 0;
   const blank = id => String($(id).value).trim() === "";
   // Valets and restroom attendants are paid like an estándar waiter (18 dic 2026): rate per hour × event hours + 1, unless
   // Ajustes or the quote sets a flat amount per person.
@@ -1256,7 +1258,7 @@ function renderApoyo(X, S) {
   $("sp_val_t").placeholder = String(Q.valet || X.tAuto || ""); $("sp_ban_t").placeholder = String(Q.banos || X.tAuto || "");
   const tot = (X.nVal * X.tVal + X.nBan * X.tBan) * Q.efectivoFactor, falta = (X.nVal && !X.tVal) || (X.nBan && !X.tBan);
   $("apoyo_sum").textContent = !priv ? "" : `${X.nVal} de estacionamiento · ${X.nBan} de sanitarios · ${falta ? "falta la tarifa" : tot ? m(tot) + " en la renta" : "sin costo"}`;
-  $("apoyo_hint").textContent = `Se les paga en efectivo y no es deducible, así que se cotiza × ${Q.efectivoFactor}. En blanco: ${X.nValAuto} de estacionamiento según invitados, 1 de sanitarios, y se les paga como a un mesero (${m(Q.stdMesero || 150)} por hora × ${X.hAp} h: las del evento y una más).${falta ? " Escribe la tarifa para que se cobre." : ""}`;
+  $("apoyo_hint").textContent = `Se les paga en efectivo y no es deducible, así que se cotiza × ${Q.efectivoFactor}. En blanco, según invitados (ninguno con menos de 60, 1 desde 60, 2 desde 150): ${X.nValAuto} de estacionamiento y ${X.nBanAuto} de sanitarios; se cambian aquí. Se les paga como a un mesero (${m(Q.stdMesero || 150)} por hora × ${X.hAp} h: las del evento y una más).${falta ? " Escribe la tarifa para que se cobre." : ""}`;
 }
 function renderST(ST, S, X) {
   const g = $("st_grid"); g.innerHTML = "";
@@ -1523,7 +1525,7 @@ const WHY = {
     WH("Coordinación de Dos Búhos", WP(`Siempre una persona (Jess, Fer o Michael); dos desde ${R.lider2Desde} invitados. Con menos de ${R.liderDesde} invitados la coordinación ocupa uno de los lugares de mesero.`)) +
     WH("Barra", WP(`Con barra libre en la Bodega o el Winegarden, siempre un bartender del proveedor, y uno más por cada ${R.barCada} invitados. Los meseros sirven la comida; la barra (y los cócteles que traiga el cliente) la atiende el bartender.`)) +
     WH("Cocina y lavaloza", WP("Cocina (chef, sous y cocineros) según Lalo: " + steps(R.cocineros) + `; una menos en mesa compartida y cóctel; mínimo 2. Confirmado por Lalo hasta ${R.cocinaConfirmadoHasta} invitados.`) + WP("Lavaloza: " + steps(R.lavaloza) + ".")) +
-    WH("Estacionamiento y baños", WP("Estacionamiento: " + steps(R.estacionamiento) + "; se paga en efectivo.")) +
+    WH("Estacionamiento y baños", WP("Estacionamiento: " + steps(R.estacionamiento) + ". Sanitarios: " + steps(R.sanitarios) + ". Se pagan en efectivo y van dentro de la renta; se ajustan en Personal.")) +
     WH("Horas", WP("Horas de trabajo = horas del evento + montaje y cierre (2 por omisión). Las pagas por persona y el reparto de la propina están en la hoja del evento.")),
   contrato: () => WH("Contrato", WP("El contrato de arrendamiento de espacios para eventos de Melanie (21 páginas) va al final del PDF. Su carátula sale llena con esta cotización: cliente, evento, fecha, espacio, invitados, horario, precio antes de IVA, IVA, total, calendario de pago y servicios; el nombre del cliente va en la hoja de firmas. Firma por Dos Búhos Diane Maycotte, representante legal. Lo demás (RFC, domicilio, planeador, planta, vigilancia, permiso) se llena a mano.")) +
     WH("Ojo", WP("El contrato está escrito para renta de espacio con planeador externo (bodas): exige planeador full service, dice que Dos Búhos no coordina eventos, limita nuestro banquete a 100 invitados y no incluye mobiliario. Para eventos con nuestra comida falta la versión adaptada.")) +
