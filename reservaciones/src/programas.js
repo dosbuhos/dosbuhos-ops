@@ -15,7 +15,7 @@ import { PRINCIPIOS, adelanto } from './difusion.js';
 import { restaurantePorMes, restaurantePorDia } from './mes.js';
 import { OFFSET_S } from './fechas.js';
 import { diaPrograma } from './programa-dia.js';
-import { leerRecursos, leerEsfuerzo, leerPasos, leerAssets, recursosDe, esfuerzoDe, planSugerido, assetsSugeridos } from './plan.js';
+import { leerRecursos, leerEsfuerzo, leerPasos, leerAssets, leerFechas, recursosDe, esfuerzoDe, planSugerido, assetsSugeridos } from './plan.js';
 import { calendarioMes } from './calendario.js';
 import { leerCapacidad, revisarCapacidad } from './capacidad.js';
 import { comensalesSql } from './comensales.js';
@@ -236,7 +236,7 @@ function forma(p, m, hoy, { dinero, precios }) {
     lanzar, con: (codigo && porClave(codigo)?.con) || '',
     desde: p.desde, hasta: p.hasta, cuando: p.cuando, formato: p.formato || '', diaSemana: p.dia_semana, producto: p.producto, descuento: p.descuento,
     idea: p.idea, medir: p.medir, responsable: p.responsable, brief: p.brief, imagen: p.prompt_imagen, objetivos: objetivosDe(p.objetivos), origen: p.origen,
-    aliados: p.aliados || '', difusion: plan, dias: diasDe(p), horaDesde: p.hora_desde || '', horaHasta: p.hora_hasta || '', codigo: p.codigo || '',
+    aliados: p.aliados || '', difusion: plan, dias: diasDe(p), fechas: leerFechas(p.fechas), proxima: leerFechas(p.fechas).find((s) => (s.fecha || `${s.mes}-31`) >= hoy) || null, horaDesde: p.hora_desde || '', horaHasta: p.hora_hasta || '', codigo: p.codigo || '',
     anticipacionMin: p.anticipacion_min ?? null, ...(precios ? { costo: p.costo ?? null, regalo: p.regalo ?? null } : {}),
     equilibrio: (() => { const e = equilibrio(p, m.horario, hoy); if (!e) return null; return dinero ? e : { falta: e.falta, base: e.base, porDia: e.porDia, perdida: e.perdida, extra: e.extra, diasMedidos: e.diasMedidos }; })(),
     metaPersonas: p.meta_personas ?? null, ...(dinero ? { metaPesos: p.meta_pesos ?? null, presupuesto: p.presupuesto ?? null } : {}), ...(precios ? { precio: p.precio ?? null } : {}),
@@ -336,7 +336,7 @@ const limpio = (s, n) => String(s ?? '').replace(/\s+$/g, '').slice(0, n);
 const guardaJson = (xs) => (xs.length ? JSON.stringify(xs) : '');
 const COLUMNAS = ['titulo', 'tipo', 'estado', 'desde', 'hasta', 'cuando', 'dia_semana', 'producto', 'descuento', 'idea', 'medir', 'responsable', 'brief', 'prompt_imagen', 'origen',
   'objetivos', 'meta_personas', 'meta_pesos', 'presupuesto', 'precio', 'gancho', 'formato', 'estimado', 'solo_efectivo', 'aliados', 'difusion',
-  'hora_desde', 'hora_hasta', 'codigo', 'costo', 'regalo', 'anticipacion_min', 'dias', 'recursos', 'esfuerzo', 'pasos', 'assets'];
+  'hora_desde', 'hora_hasta', 'codigo', 'costo', 'regalo', 'anticipacion_min', 'dias', 'recursos', 'esfuerzo', 'pasos', 'assets', 'fechas'];
 /** Create (from an experience, an idea or by hand) or change a program. Fields are the table's columns; one not sent
  *  keeps its value. */
 export async function guardarPrograma(env, d, quien, ahora) {
@@ -367,7 +367,7 @@ export async function guardarPrograma(env, d, quien, ahora) {
     aliados: limpio(p.aliados, 800), difusion: pasos(p.difusion).map((x) => x.slice(0, 400)).join('\n'),
     hora_desde: esHora(p.hora_desde) ? p.hora_desde : null, hora_hasta: esHora(p.hora_hasta) ? p.hora_hasta : null, codigo: limpio(p.codigo, 40).trim().toUpperCase(),
     costo: entero(p.costo), regalo: entero(p.regalo), anticipacion_min: entero(p.anticipacion_min) || null, dias: lista.length > 1 ? lista.join(',') : '',
-    recursos: guardaJson(leerRecursos(p.recursos)), esfuerzo: leerEsfuerzo(p.esfuerzo), pasos: guardaJson(leerPasos(p.pasos)), assets: guardaJson(leerAssets(p.assets)) };
+    recursos: guardaJson(leerRecursos(p.recursos)), esfuerzo: leerEsfuerzo(p.esfuerzo), pasos: guardaJson(leerPasos(p.pasos)), assets: guardaJson(leerAssets(p.assets)), fechas: guardaJson(leerFechas(p.fechas)) };
   const vals = COLUMNAS.map((k) => v[k]);
   if (previo) {
     await db.prepare(`UPDATE programas SET ${COLUMNAS.map((k) => `${k}=?`).join(', ')}, actualizada=?, por=? WHERE id=?`).bind(...vals, ahora, limpio(quien, 80), id).run();

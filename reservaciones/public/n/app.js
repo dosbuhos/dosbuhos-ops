@@ -889,7 +889,7 @@ function prepararFicha(ficha) {
     e.preventDefault(); if (!estado.puede) return;
     const fd = new FormData(f), d = Object.fromEntries(fd), b = f.querySelector('button[type="submit"]'), aviso = f.querySelector('[data-aviso]');
     d.objetivos = fd.getAll('objetivos'); d.dias = fd.getAll('dias'); if (x && x.id) d.id = x.id; else d.estado = 'activo';
-    d.recursos = filas('recurso'); d.pasos = filas('paso').map((p) => ({ ...p, hecho: p.hecho === '1' })); d.assets = filas('asset').map((a) => ({ ...a, hecho: a.hecho === '1' }));
+    d.recursos = filas('recurso'); d.pasos = filas('paso').map((p) => ({ ...p, hecho: p.hecho === '1' })); d.assets = filas('asset').map((a) => ({ ...a, hecho: a.hecho === '1' })); d.fechas = filas('fecha');
     if (x && x.clave) return;                                       // an experience is programmed from its card, not edited
     b.disabled = true; const antes = b.textContent; b.textContent = 'Guardando…'; aviso.textContent = '';
     try { const j = await enviarP('api/programa', d); anioLeido = null; avisoResena(x ? 'Guardado.' : 'Programa creado.'); ir(rutaP({ mes: r.mes, pestana: !x && estado.o.pestana === 'ideas' ? 'programados' : estado.o.pestana, sel: `p/${j.id}` })); }

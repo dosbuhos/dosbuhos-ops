@@ -53,6 +53,21 @@ export function leerPasos(v) {
   for (const p of out) if (!p.id) p.id = nuevoId(usados);
   return out.sort((a, b) => b.antes - a.antes).slice(0, 30);
 }
+/** A program's own dates (the Círculo's monthly gatherings): each with its day, or only its month while the day is not
+ *  set, an hour and what it is. In date order; at most 40. */
+export function leerFechas(v) {
+  const usados = new Set(), out = [];
+  for (const x of json(v, [])) {
+    const que = txt(x && x.que, 120); if (!que) continue;
+    const fecha = /^\d{4}-\d{2}-\d{2}$/.test(x.fecha || '') ? x.fecha : null, mes = fecha ? fecha.slice(0, 7) : /^\d{4}-\d{2}$/.test(x.mes || '') ? x.mes : null;
+    if (!mes) continue;
+    const hora = /^\d{2}:\d{2}$/.test(x.hora || '') ? x.hora : '';
+    const id = /^f\d{1,3}$/.test(x.id) && !usados.has(x.id) ? (usados.add(x.id), x.id) : null;
+    out.push({ id, fecha, mes, hora, que });
+  }
+  for (let i = 1, f = out.find((x) => !x.id); f; f = out.find((x) => !x.id)) { while (usados.has(`f${i}`)) i++; f.id = `f${i}`; usados.add(f.id); }
+  return out.sort((a, b) => (a.fecha || `${a.mes}-99`).localeCompare(b.fecha || `${b.mes}-99`)).slice(0, 40);
+}
 export function leerAssets(v) {
   const usados = new Set(), out = [];
   for (const x of json(v, [])) {

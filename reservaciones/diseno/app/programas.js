@@ -69,7 +69,7 @@ const cuandoCorto = (x) => {
   if (x.tipo === 'continuo') return variosDias(x) ? [variosDias(x), horario(x) || 'cada semana'] : x.diaSemana != null ? [mayus(DIAS[x.diaSemana]), horario(x) || 'cada semana'] : [x.cuando || 'Cada semana', x.desde ? `desde el ${fc(x.desde)}` : ''];
   return [fc(x.desde), x.hasta ? `al ${fc(x.hasta)}` : ''];
 };
-const fechas = (x) => (x.clave ? (x.formato || '') : x.tipo === 'continuo' ? `${x.cuando || 'Cada semana'}, desde el ${fc(x.desde)}${x.hasta ? ` hasta el ${fc(x.hasta)}` : ''}` : `Del ${fc(x.desde)} al ${fc(x.hasta)}${x.cuando && !/^\d/.test(x.cuando) ? `, ${x.cuando}` : ''}`);
+const fechas = (x) => (x.clave ? (x.formato || '') : (x.fechas || []).length ? `${x.cuando || 'En fechas propias'}${x.proxima ? `. Sigue: ${x.proxima.que}, ${cuandoSesion(x.proxima).replace(/^./, (c) => c.toLowerCase())}` : ''}` : x.tipo === 'continuo' ? `${x.cuando || 'Cada semana'}, desde el ${fc(x.desde)}${x.hasta ? ` hasta el ${fc(x.hasta)}` : ''}` : `Del ${fc(x.desde)} al ${fc(x.hasta)}${x.cuando && !/^\d/.test(x.cuando) ? `, ${x.cuando}` : ''}`);
 
 /** A change against last year as words and a colour. */
 function contra(ahora, antes) {
@@ -331,8 +331,8 @@ const masD = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 86_400_000).t
 const dow = (f) => new Date(`${f}T12:00:00Z`).getUTCDay();
 /** The programs on a date: the active ones tied to some weekdays (or to that one date) whose dates hold it. Those that
  *  run every day (a card, a club) are in the list, not on every day of the calendar. */
-const corrEn = (r, f) => r.programas.filter((x) => x.estado === 'activo' && x.desde <= f && (!x.hasta || x.hasta >= f)
-  && (x.desde === x.hasta || ((x.dias || []).length > 0 && x.dias.length < 7 && x.dias.includes(dow(f)))));
+const corrEn = (r, f) => r.programas.filter((x) => x.estado === 'activo' && ((x.fechas || []).length ? x.fechas.some((s) => s.fecha === f) : x.desde <= f && (!x.hasta || x.hasta >= f)
+  && (x.desde === x.hasta || ((x.dias || []).length > 0 && x.dias.length < 7 && x.dias.includes(dow(f))))));
 /** The line under the month's title: whether it is late or when to announce it, then its season and slow days. */
 function notaMes(r, o) {
   const a = agendaDatos(r.contexto, o.hoy).find((x) => x.mes === r.mes);
@@ -683,6 +683,14 @@ const btn = (fuerte, extra = '') => `display: inline-flex; align-items: center; 
 
 // ---- the card ----
 const titulo = (t) => `<div style="font-size: 13px; font-weight: 650; color: ${C.mut}; margin-bottom: 4px;">${t}</div>`;
+// a program's own dates (the Círculo's gatherings, from Michael's newsletters): the day, or the month while it is not set
+const hora12 = (h) => { if (!h) return ''; const [a, m] = h.split(':').map(Number); return `${a % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${a < 12 ? 'am' : 'pm'}`; };
+const cuandoSesion = (s) => (s.fecha ? `${mayus(fl(s.fecha))}${s.hora ? `, ${hora12(s.hora)}` : ''}` : `${mayus(nombreMes(s.mes))}${s.mes.slice(0, 4) !== String(new Date().getFullYear()) ? ` de ${s.mes.slice(0, 4)}` : ''}, fecha por definir`);
+function sesionesH(x, o) {
+  const ss = x.fechas || []; if (!ss.length) return '';
+  return `<div>${titulo(`Fechas (${ss.length})`)}<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column;">${ss.map((s) => { const paso = (s.fecha || `${s.mes}-31`) < o.hoy;
+    return `<li style="display: flex; flex-direction: column; gap: 1px; padding: 8px 0; border-top: 1px solid ${C.raya};${paso ? ` color: ${C.mut};` : ''}"><span style="font-size: 15px; font-weight: 650;${paso ? '' : ` color: ${C.tinta};`}">${esc(s.que)}</span><span style="font-size: 13.5px;">${esc(cuandoSesion(s))}${paso ? '. Ya pasó' : ''}</span></li>`; }).join('')}</ul></div>`;
+}
 const aviso = (col, fondo, html) => `<div style="padding: 11px 13px; border-radius: 10px; background: ${fondo}; display: flex; gap: 10px; color: ${C.tinta};"><span style="flex: none; color: ${col}; padding-top: 1px;">${IC.alerta(18)}</span><p style="margin: 0; line-height: 1.45;">${html}</p></div>`;
 const dato = (e, v) => `<div style="display: flex; flex-direction: column; gap: 1px; padding: 9px 0; border-top: 1px solid ${C.raya2};"><span style="font-size: 13px; color: ${C.mut};">${e}</span><span style="font-size: 15px; line-height: 1.4;">${v}</span></div>`;
 // ---- what it needs, its launch plan and its assets (V10; Eric: "make sure that it's collapsible so that card doesn't
@@ -767,7 +775,7 @@ export function tarjeta(x, o) {
   ${(x.avisos || []).map((a) => aviso(C.ambar, C.ambarF, esc(a.texto))).join('')}
   ${efectivoH}${meta}${est}${numeroH}${enHorario(x, o)}${equilibrioH(x, o)}
   ${x.idea ? `<div>${titulo('La experiencia')}<p style="margin: 0; font-size: 15.5px; line-height: 1.5;">${esc(x.idea)}</p></div>` : ''}
-  ${planAviso(x, o)}${planH(x, o)}${assetsH(x, o)}
+  ${sesionesH(x, o)}${planAviso(x, o)}${planH(x, o)}${assetsH(x, o)}
   ${plan(x)}
   <div>${dato('Cuándo', esc(fechas(x) || '–'))}${x.lanzar ? dato('Empezar a más tardar', esc(`${mayus(fl(x.lanzar))}${o.hoy >= x.lanzar ? '. Ya pasó: empieza hoy.' : ''}`)) : ''}${(x.dias || []).length > 1 ? dato('Días', esc(mayus(y(x.dias.map((d) => DIAS[d]))))) : ''}${x.horaDesde ? dato('Horario', esc(mayus(horario(x)))) : ''}${x.descuento ? dato('Descuento', `${x.descuento}%`) : ''}${x.regalo ? dato('Regala por persona', pesos(x.regalo)) : ''}${x.costo != null && x.costo !== '' ? dato('Costo de servir a una persona', pesos(x.costo)) : ''}${x.codigo ? dato('Código en Parrot', `<b class="tab">${esc(x.codigo)}</b>`) : ''}${x.anticipacionMin ? dato('Premio por reservar con tiempo', esc(`A quien reserva con ${x.anticipacionMin} días o más. Pulso lo marca en su reservación.`)) : ''}${!sug && x.formato ? dato('Formato', esc(x.formato)) : ''}${x.responsable ? dato('Responsable', esc(x.responsable)) : ''}${dineroH}</div>
   ${configurarH(x)}${textos}
@@ -827,7 +835,8 @@ const oculto = (k, v) => `<input type="hidden" data-k="${k}" value="${esc(v ?? '
 const recursoEd = (q = { t: 'sommelier', d: '' }) => filaEd('recurso', `<select data-k="t" aria-label="Qué necesita" style="${ent}">${Object.entries(RECURSOS).map(([k, t]) => `<option value="${k}"${q.t === k ? ' selected' : ''}>${t}</option>`).join('')}</select><input data-k="d" value="${esc(q.d)}" maxlength="80" aria-label="El detalle" placeholder="El detalle: quién, cuál, cuánto" style="${ent}">`);
 const pasoEd = (s = { antes: 14, quien: '', que: '' }) => filaEd('paso', `${oculto('id', s.id)}${oculto('hecho', s.hecho ? '1' : '')}${oculto('por', s.por)}${sub('Qué hay que hacer', `<input data-k="que" value="${esc(s.que)}" maxlength="300" style="${ent}">`)}${sub('Días antes de empezar', `<input data-k="antes" type="number" inputmode="numeric" step="1" value="${esc(s.antes)}" style="${ent}">`, '0: el día que empieza. −7: una semana después.')}${sub('Quién', `<input data-k="quien" value="${esc(s.quien)}" maxlength="60" style="${ent}">`)}`);
 const assetEd = (a = { que: '', donde: '' }) => filaEd('asset', `${oculto('id', a.id)}${oculto('hecho', a.hecho ? '1' : '')}${oculto('texto', a.texto)}${sub('Qué pieza', `<input data-k="que" value="${esc(a.que)}" maxlength="80" placeholder="Reel de 15 s" style="${ent}">`)}${sub('Dónde se publica', `<input data-k="donde" value="${esc(a.donde)}" maxlength="60" placeholder="Instagram" style="${ent}">`)}`);
-const PLANTILLAS = { recurso: recursoEd, paso: pasoEd, asset: assetEd };
+const fechaEd = (s = { fecha: '', mes: '', hora: '', que: '' }) => filaEd('fecha', `${oculto('id', s.id)}${sub('Qué', `<input data-k="que" value="${esc(s.que)}" maxlength="120" placeholder="Posada del Club" style="${ent}">`)}${sub('Día', `<input data-k="fecha" type="date" value="${esc(s.fecha || '')}" style="${ent}">`)}${sub('O solo el mes, si el día no está', `<input data-k="mes" type="month" value="${esc(s.fecha ? '' : s.mes || '')}" style="${ent}">`)}${sub('Hora', `<input data-k="hora" type="time" step="900" value="${esc(s.hora || '')}" style="${ent}">`)}`);
+const PLANTILLAS = { recurso: recursoEd, paso: pasoEd, asset: assetEd, fecha: fechaEd };
 export const filaNueva = (tipo) => (PLANTILLAS[tipo] ? PLANTILLAS[tipo]() : '');
 const listaEd = (tipo, et, filas, agregar, plegada, ayuda = '') => {
   const cuerpo = `${ayuda ? `<p style="margin: 0; font-size: 13px; color: ${C.mut}; line-height: 1.45;">${ayuda}</p>` : ''}<div data-filas="${tipo}" style="display: flex; flex-direction: column; gap: 8px;">${filas}</div><button type="button" data-agregar="${tipo}" style="${btn(false, 'align-self: flex-start;')}">${IC.mas(16)}${agregar}</button>`;
@@ -840,7 +849,8 @@ function editoresV10(x) {
   return `${listaEd('recurso', 'Qué necesita', (x.recursos || []).map(recursoEd).join(''), 'Agregar', false, 'El sommelier, la cocina, el equipo, un espacio, un descuento, aliados; o lo que sea, en «Otro».')}
   ${esf}
   ${listaEd('paso', `Plan de lanzamiento${ps.length ? ` (${ps.length} ${ps.length === 1 ? 'paso' : 'pasos'}${x.planSugerido ? ', sugerido' : ''})` : ''}`, ps.map(pasoEd).join(''), 'Agregar paso', true, 'Cada paso con cuántos días antes de empezar, y quién. Sin pasos, Pulso sugiere un plan mientras no empiece.')}
-  ${listaEd('asset', `Assets${as.length ? ` (${as.length})` : ''}`, as.map(assetEd).join(''), 'Agregar asset', true)}`;
+  ${listaEd('asset', `Assets${as.length ? ` (${as.length})` : ''}`, as.map(assetEd).join(''), 'Agregar asset', true)}
+  ${listaEd('fecha', `Fechas propias${(x.fechas || []).length ? ` (${x.fechas.length})` : ''}`, (x.fechas || []).map(fechaEd).join(''), 'Agregar fecha', !(x.fechas || []).length, 'Para lo que no es cada semana, como los encuentros del Círculo: con fechas, sale en el calendario solo esos días.')}`;
 }
 export function formulario(x, o) {
   const { dinero } = o, nuevo = !x.id, objetivos = x.objetivos || [];

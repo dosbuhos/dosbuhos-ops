@@ -52,3 +52,10 @@ test('a program keeps its plan once a step is ticked, and the year lists each ex
   assert.equal(copa.length, 1); assert.equal(copa[0].meses.length, 12); assert.equal(copa[0].mes, '2026-12');
   assert.ok(A.programas.some((p) => p.id === r.id));
 });
+
+test("a program's own dates: a day, or only a month while the day is not set; in date order", async () => {
+  const { leerFechas } = await import('../src/plan.js');
+  const f = leerFechas(JSON.stringify([{ que: 'El Arte del Ensamblaje', mes: '2027-01' }, { que: 'Una Navidad Entre Búhos', fecha: '2026-12-23', hora: '15:30' }, { que: '' , fecha: '2026-12-01' }, { que: 'Sin fecha' }]));
+  assert.deepEqual(f.map((x) => [x.que, x.fecha, x.mes, x.hora]), [['Una Navidad Entre Búhos', '2026-12-23', '2026-12', '15:30'], ['El Arte del Ensamblaje', null, '2027-01', '']]);
+  assert.deepEqual(f.map((x) => x.id).sort(), ['f1', 'f2']);
+});
