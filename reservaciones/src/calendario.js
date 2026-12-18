@@ -84,5 +84,7 @@ export async function calendarioMes(g, hoy, mes, porDiaP = [], ahora = Date.now(
       ...(suelen == null || cerrado ? {} : { suelen, metaDia: meta(suelen) }) };
   });
   const ws = new Set(fechas.map(diaSemana));
-  return { mes, capacidad: cap, crecer: CRECER, columnas: ORDEN.filter((w) => ws.has(w)).map((w) => ({ dia: w, p: prom.get(w) ?? null })), dias };
+  // a day with a tie-in that falls on a closed weekday has no card (Candelaria on a Tuesday): the band still names it
+  const fuera = rango(desde, hasta).filter((f) => !fechas.includes(f) && (senalado(f) || festivo(f))).map((f) => ({ fecha: f, nombre: senalado(f) || festivo(f) }));
+  return { mes, capacidad: cap, crecer: CRECER, columnas: ORDEN.filter((w) => ws.has(w)).map((w) => ({ dia: w, p: prom.get(w) ?? null })), dias, fuera };
 }
