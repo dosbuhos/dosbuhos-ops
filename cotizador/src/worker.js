@@ -142,7 +142,7 @@ async function eventsApi(request, env, url, who) {
   return json({ error: 'Método' }, 405);
 }
 // Keys the quote page may read (client-facing): the tip %, the provider's rate and name, cash helpers.
-const QUOTE_KEYS = ['margenOperacion', 'minimo', 'minimoHoraExtra', 'propina', 'linoHora', 'linoNombre', 'stdMesero', 'stdBarra', 'maxMesero', 'maxBarra', 'maxJefe', 'jefeDesde', 'valet', 'banos', 'efectivoFactor', 'menus', 'sobremesaHoras', 'sobremesaCopa'];
+const QUOTE_KEYS = ['mobiliarioMax', 'margenOperacion', 'minimo', 'minimoHoraExtra', 'propina', 'linoHora', 'linoNombre', 'stdMesero', 'stdBarra', 'maxMesero', 'maxBarra', 'maxJefe', 'jefeDesde', 'valet', 'banos', 'efectivoFactor', 'menus', 'sobremesaHoras', 'sobremesaCopa'];
 // Keys the quote page needs to price our crew at real cost (the accountants validate them in the Supuestos sheet).
 const COST_KEYS = ['puntos', 'bandas', 'dia', 'extra', 'topeExtra', 'enManoExtra', 'enManoNomina', 'costoNomina', 'externoHora', 'costoExterno',
   'transporte', 'comida', 'isn', 'extraExentasDia', 'prestacionesEvento', 'equipo', 'meseros', 'equipoMax'];
@@ -151,13 +151,16 @@ async function readReglas(env) {
   let v = {}; try { v = row ? JSON.parse(row.v) : {}; } catch { v = {}; }
   return { reglas: v, updated_by: row?.updated_by || '', updated_at: row?.updated_at || '' };
 }
-async function settingsApi(request, env, url, who, admin) {
+async function settingsApi(request, env, url, who, admin, ctx) {
   if (request.method === 'GET' && url.searchParams.get('scope') === 'quote') {
     const { reglas } = await readReglas(env), quote = {};
     for (const k of QUOTE_KEYS) if (reglas[k] !== undefined) quote[k] = reglas[k];
     // Cost side for the "personal de operación" charge: overtime rates and payroll loads (no names, no commission).
     const costo = {};
     for (const k of COST_KEYS) if (reglas[k] !== undefined) costo[k] = reglas[k];
+    // Lalo's sheet is the source of the menu texts when it has them (Ajustes → Menús is the fallback).
+    const lalo = await menusLalo(env, ctx);
+    if (lalo && lalo.menus && Object.keys(lalo.menus).length) quote.menus = Object.assign({}, quote.menus || {}, lalo.menus);
     return json({ quote, costo });
   }
   if (!admin) return json({ error: 'Solo Eric y Melanie (Velada en el Hub).' }, 403);
@@ -175,7 +178,7 @@ async function settingsApi(request, env, url, who, admin) {
 // Every tab may hold one or more tables whose header row has "Clave" and "Valor"; each row below it with a Clave is
 // returned, up to the next blank row.
 // Ajustes decides what to do with them (rows marked "Lee" fill the pay rules; "Compara" rows are only compared).
-const SUP_TABS = ['Personal', 'Espacios', 'Alimentos', 'Barra'];
+const SUP_TABS = ['Personal', 'Espacios', 'Barra'];   // Alimentos moved to Lalo's own sheet (18 dic 2026)
 async function supuestosApi(env) {
   const id = env.SUPUESTOS_SHEET_ID;
   if (!id || !env.SHEETS) return json({ error: 'Falta la hoja de supuestos (SUPUESTOS_SHEET_ID / SHEETS).' }, 500);
@@ -197,10 +200,46 @@ async function supuestosApi(env) {
       const clave = String(g('Clave') || '').trim();
       if (!clave) continue;
       rows.push({ hoja: SUP_TABS[ti], concepto: String(g('Concepto') || g('Puesto') || g('Nombre') || clave), valor: g('Valor'), unidad: String(g('Unidad') || ''),
-        estado: String(g('Estado') || ''), valido: String(g('Validó') || ''), velada: String(g('Velada') || 'Compara'), clave });
+        estado: String(g('Estado') || ''), valido: String(g('Validó') || ''), nota: String(g('Nota de contabilidad') || ''), velada: String(g('Velada') || 'Compara'), clave });
     }
   });
-  return json({ id, url: `https://docs.google.com/spreadsheets/d/${id}/edit`, rows, leido: new Date().toISOString() });
+  const lalo = await menusLalo(env, null, true);
+  return json({ id, url: `https://docs.google.com/spreadsheets/d/${id}/edit`, rows, leido: new Date().toISOString(), lalo });
+}
+// "Velada · Menús y costeo (Lalo)" (18 dic 2026). Tab Platos: Menú | Tiempo | Plato | Costo por persona | Nota, one row
+// per dish (two options in a course = two rows with the same Tiempo; Tiempo "Nota" is the closing note). Tab Resumen: each
+// menu's price, cost, cap and %. Built into the same "Tiempo: a | b" text the quote already parses, keyed like reglas.menus.
+// Cached in D1 (settings 'menusLalo') for 10 minutes; a stale cache is served while a refresh runs in the background.
+const LALO_KEYS = { 'menú esencial': 'esencial', 'menú selección': 'seleccion', 'menú reserva': 'reserva', 'parrillada de la huerta': 'huerta',
+  'parrillada fuego y bodega': 'fuego', 'canapés de la casa': 'canapes', 'barra botanera de feria': 'botanera' };
+async function leerLalo(env) {
+  const [platos, resumen] = await env.SHEETS.values(env.MENUS_SHEET_ID, ["'Platos'!A1:E400", "'Resumen'!A6:G40"], 'UNFORMATTED_VALUE');
+  const by = {}, nota = {};
+  let head = false;
+  for (const r of platos || []) {
+    const c = (r || []).map(x => typeof x === 'string' ? x.trim() : x);
+    if (!head) { head = c[0] === 'Menú' && /tiempo/i.test(String(c[1] || '')); continue; }
+    const k = LALO_KEYS[String(c[0] || '').toLowerCase()], t = String(c[1] || ''), d = String(c[2] || '');
+    if (!k || !t || !d) continue;
+    if (/^nota$/i.test(t)) { nota[k] = d; continue; }
+    by[k] = by[k] || []; let cur = by[k].find(x => x[0] === t); if (!cur) by[k].push(cur = [t, []]); cur[1].push(d);
+  }
+  const menus = {};
+  for (const k of Object.keys(by)) menus[k] = by[k].map(([t, ds]) => `${t}: ${ds.join(' | ')}`).join('\n') + (nota[k] ? `\nNota: ${nota[k]}` : '');
+  const costos = (resumen || []).slice(1).filter(r => r && r[0]).map(r => ({ menu: String(r[0]), precio: Number(r[1]) || 0, costo: Number(r[2]) || 0, tope: Number(r[3]) || 0 }));
+  return { menus, costos, at: Date.now(), url: `https://docs.google.com/spreadsheets/d/${env.MENUS_SHEET_ID}/edit` };
+}
+async function menusLalo(env, ctx, fresh) {
+  if (!env.MENUS_SHEET_ID || !env.SHEETS) return null;
+  let c = null;
+  try { const row = await env.DB.prepare("SELECT v FROM settings WHERE k = 'menusLalo'").first(); c = row ? JSON.parse(row.v) : null; } catch {}
+  const refresh = async () => {
+    try { const v = await leerLalo(env); await env.DB.prepare("INSERT INTO settings (k, v, updated_by, updated_at) VALUES ('menusLalo', ?, 'hoja de Lalo', datetime('now')) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated_by = excluded.updated_by, updated_at = excluded.updated_at").bind(JSON.stringify(v)).run(); return v; }
+    catch (e) { return c ? Object.assign({}, c, { error: String(e.message || e) }) : { menus: {}, costos: [], error: String(e.message || e) }; }
+  };
+  if (fresh || !c) return await refresh();
+  if (Date.now() - (c.at || 0) > 10 * 60 * 1000) { if (ctx && ctx.waitUntil) ctx.waitUntil(refresh()); else return await refresh(); }
+  return c;
 }
 async function renderPDF(env, html, landscape) {
   const browser = await puppeteer.launch(env.BROWSER);
@@ -214,7 +253,7 @@ async function renderPDF(env, html, landscape) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     env = await withHubSecret(env);   // HUB_SECRET from the Secrets Store
     const url = new URL(request.url);
     const who = await hubUser(request, env);   // set when proxied through the Hub (signed with HUB_SECRET)
@@ -264,7 +303,7 @@ export default {
     if (url.pathname.startsWith('/api/events/') || url.pathname === '/api/settings' || url.pathname === '/api/supuestos') {
       if (!env.DB) return json({ error: 'Sin base de datos (binding DB).' }, 500);
       try {
-        if (url.pathname === '/api/settings') { if (!ok && !admin) return json({ error: 'PIN' }, 401); return await settingsApi(request, env, url, who, admin); }
+        if (url.pathname === '/api/settings') { if (!ok && !admin) return json({ error: 'PIN' }, 401); return await settingsApi(request, env, url, who, admin, ctx); }
         if (url.pathname === '/api/supuestos') { if (!admin) return json({ error: 'Solo Eric y Melanie (Velada en el Hub).' }, 403); return await supuestosApi(env); }
         if (!admin) return json({ error: 'Solo Eric y Melanie (Velada en el Hub).' }, 403);
         return await eventsApi(request, env, url, who);

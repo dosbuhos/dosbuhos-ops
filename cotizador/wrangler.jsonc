@@ -16,7 +16,10 @@
   "vars": {
     "HUB_ORIGIN": "https://apps.dosbuhos.com",
     // "Velada · Supuestos para contabilidad": salaries, payroll loads and rates the accountants validate; Ajustes pulls from it.
-    "SUPUESTOS_SHEET_ID": "1CVm0lvaRCwxxWVskZplD_fJ-43grBOs56N6cL36NbM0"
+    "SUPUESTOS_SHEET_ID": "1CVm0lvaRCwxxWVskZplD_fJ-43grBOs56N6cL36NbM0",
+    // "Velada · Menús y costeo (Lalo)": the dishes of each menu (what the client reads) and their ingredient cost.
+    // The quote's menu texts come from here (cached 10 min in D1); Ajustes compares the cost with each menu's price.
+    "MENUS_SHEET_ID": "1KGSDhDvUFVMIGigOxbW50w-9r7yeH5ftvXjZuytY9Dw"
   },
   // Google Sheets read through the cellar Worker, which holds the service account (no key here). The sheet must be in
   // cellar's SHEETS_READ_IDS and shared (viewer) with the service account.

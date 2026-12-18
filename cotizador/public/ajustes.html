@@ -109,6 +109,7 @@
     <div class="g two"><span>Sanitarios, por persona y evento<small>0 = como mesero estándar por hora (horas del evento + 1)</small></span><input data-k="banos" type="number" inputmode="numeric"></div>
     <div class="g two"><span>Sobremesa: horas incluidas en el restaurante</span><input data-k="sobremesaHoras" type="number" inputmode="numeric"></div>
     <div class="g two"><span>Sobremesa: por invitado por hora extra<small>antes de IVA; una copa</small></span><input data-k="sobremesaCopa" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Mesas y sillas de Dos Búhos, hasta<small>invitados; con más, el cliente renta el resto fuera</small></span><input data-k="mobiliarioMax" type="number" inputmode="numeric"></div>
     <div class="g two"><span>Factor para cotizar efectivo</span><input data-k="efectivoFactor" type="number" step="0.01" inputmode="decimal"></div>
     <div class="g two"><span>Transporte por persona<small>eventos privados</small></span><input data-k="transporte" type="number" inputmode="numeric"></div>
     <div class="g two"><span>Comida del equipo, por persona</span><input data-k="comida" type="number" inputmode="numeric"></div>
@@ -127,7 +128,7 @@
   <h2>Equipo disponible<small>Nombres por puesto, separados por coma · solo nombres</small></h2>
   <div class="card" id="roster"></div>
 
-  <h2>Menús<small>Lo que muestra el cotizador en "Ver" · una línea por tiempo: <b>Tiempo: plato | plato</b>; la línea <b>Nota:</b> va al final</small></h2>
+  <h2>Menús<small>Los platos vienen de la hoja de Lalo (Velada · Menús y costeo): lo que él cambia ahí sale en el cotizador en unos minutos. Esto de abajo solo se usa si su hoja no tiene ese menú.</small></h2>
   <div class="card" id="menus"></div>
 </div>
 <div class="dock"><div class="in"><span id="st">&nbsp;</span><div style="display:flex;gap:6px"><button class="sec" onclick="resetDef()">Restablecer</button><button onclick="save()">Guardar</button></div></div></div>
@@ -193,6 +194,11 @@ function pintaHoja() {
   const pend = rows.filter(x => /por validar|pendiente/i.test(x.estado || "")).length, ok = rows.filter(x => /validado/i.test(x.estado || "")).length;
   $("sup_meta").textContent = `${ok} validados · ${pend} por validar · ${dif.length ? dif.length + " distintos de Velada" : "todo igual a Velada"}`;
   $("sup_diff").innerHTML = dif.length ? `<div class="rh">Diferencias</div>` + dif.map(x => `<div class="g two"><span>${esc(x.concepto)}<small>${esc(x.hoja)} · ${x.velada === "Lee" ? "se trae" : "precio: lo cambia Eric en el código"}${x.estado ? " · " + esc(x.estado) : ""}</small></span><b class="dv">${fmtV(veladaValor(x.clave, cur), x.unidad)} → ${fmtV(x.valor, x.unidad)}</b></div>`).join("") : "";
+  // What the accountants asked to change (Estado = Cambiar), with their note; and Lalo's cost per menu against its cap.
+  const cam = SUP.rows.filter(x => /cambiar/i.test(x.estado || ""));
+  if (cam.length) $("sup_diff").innerHTML += `<div class="rh">Contabilidad pide cambiar</div>` + cam.map(x => `<div class="g two"><span>${esc(x.concepto)}<small>${esc(x.hoja)}${x.valido ? " · " + esc(x.valido) : ""}</small></span><b class="dv">${esc(x.nota || "sin nota")}</b></div>`).join("");
+  const L = SUP.lalo, mm = v => "$" + Math.round(v || 0).toLocaleString("en-US");
+  if (L && L.costos && L.costos.length) $("sup_diff").innerHTML += `<div class="rh">Menús de Lalo · costo por persona contra su tope</div>` + L.costos.map(x => `<div class="g two"><span>${esc(x.menu)}<small>${x.costo ? `${Math.round(100 * x.costo / (x.precio || 1))} % del precio de ${mm(x.precio)}` : "falta el costo de Lalo"}</small></span><b class="dv"${x.costo > x.tope ? ' style="color:#a3301e"' : ""}>${x.costo ? mm(x.costo) : "—"} de ${mm(x.tope)}</b></div>`).join("") + `<div class="hint"><a href="${L.url}" target="_blank" rel="noopener">Abrir la hoja de Lalo</a>${L.error ? " · No se pudo leer: " + esc(L.error) : ""}</div>`;
   $("sup_act").hidden = !dif.some(x => x.velada === "Lee");
 }
 function aplicarHoja() {

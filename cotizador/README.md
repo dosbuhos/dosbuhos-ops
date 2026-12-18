@@ -2,6 +2,9 @@
 
 **Velada** (since 2026-12-13) is the cotizador plus an event sheet behind each quote. Same Worker (`cotizador`), now at **velada.dosbuhos.com** (custom domain in `wrangler.jsonc`; cotizador.dos-buhos.workers.dev still works).
 
+- **Two sheets (18 dic 2026).**
+  - **Accountants: "Velada · Supuestos para contabilidad"** (`SUPUESTOS_SHEET_ID`). Tabs Personal, Espacios and Barra. Every row has an Estado dropdown (Por validar / Validado / Cambiar / Pendiente / Calculado). Choosing Cambiar paints the Nota de contabilidad cell amber until it has a note. `/api/supuestos` returns each row's estado and nota, and Ajustes lists the Cambiar rows. The old Alimentos tab is hidden, no longer read.
+  - **Lalo: "Velada · Menús y costeo (Lalo)"** (`MENUS_SHEET_ID`). Platos has one row per dish (Menú, Tiempo, Plato, cost per person, note); a course with two options is two rows, and Tiempo "Nota" is the closing note. Resumen gives each menu's cost against the cap its price allows (factor 3.33). The quote's menu texts come from Platos, cached 10 min in D1 (`settings.menusLalo`); Ajustes → Menús is only the fallback. Ajustes shows Lalo's cost per menu against its cap. The sheet is in cellar's `SHEETS_READ_IDS` and shared (reader) with the service account.
 - **Audit fixes (18 dic 2026, from 175 simulated quotes).**
   - **Sobremesa:** a restaurant group gets 3 h included (`sobremesaHoras`). Each extra hour is a minimum consumption of one glass per guest (`sobremesaCopa`, $120 before IVA), charged in Alimentos y bebidas and consumable. What isn't consumed goes home as bottles. It's covered when the open bar runs the whole event, and "Sobremesa de cortesía" shows its value at no charge. The service order tells the captain to offer it at the same rate on the day.
   - **Bartender:** every open bar in the Bodega or the Winegarden has at least one provider bartender, plus one more per 120 guests (`barDesde` 1).
