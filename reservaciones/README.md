@@ -288,6 +288,37 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   button opens a sheet with the same sections and "Mostrar N". Filters stay while moving between months and tabs.
   "Todo el año" reads `GET /api/programas/anio` (`programasAnio`): programs and ideas not over, and the catalog's
   experiences of this month and the next eleven, each once with the months it fits, grouped month by month.
+- **Recorridos y catas** (18 Dec 2026, `src/recorridos.js`, `GET /api/recorridos?p=semana|mes|anio&d=`, owners only;
+  page `diseno/app/recorridos.js` at `#/ventas/recorridos[/periodo[/fecha]]`, a tab after Huéspedes on a computer and a
+  row of "Ver más" on a phone). It counts who came on a tour or to a tasting from what was paid, not from the booking
+  diary.
+  - Parrot's items from 10 Aug 2026: `Tour…` are tours; `Degustación N vinos`, `Primer Vuelo`, `Selección de la
+    Enóloga` and `Cata …` are tastings; picnic, pairing and petanque are "otras". A ticket is a person, and a picnic
+    for two is two.
+  - OpenTable's prepayments in Stripe, by experience and visit day. About half of them are rung again in Parrot as
+    "Transferencia", so each prepayment is matched to a transfer check that day for about its amount (6%) and counted
+    once. Unmatched, it is added from Stripe as amount ÷ price per person.
+  - Rezdy's charges (until October) carry no visit day: that season's transfer checks stand for them. They match the
+    Rezdy charges about one to one in September and October; August runs short.
+
+  The page shows:
+  - The period against the period before.
+  - Day by day, or month by month for a year.
+  - How they paid: at the winery, prepaid, or a transfer with no prepayment (groups).
+  - People a day by weekday, and people by hour.
+  - The days OpenTable's REC tables (since 18 Nov) are 4 or more off what was paid.
+- **A program's own dates** (18 Dec 2026, migration 0026 `fechas`, `leerFechas` in `src/plan.js`). Some programs are
+  neither weekly nor one run: the Círculo meets once a month, November to April, and it was drawn as weekly.
+  `[{ id, fecha, mes, hora, que }]`; a gathering whose day is not set yet has only its month. A program with dates is
+  on the calendar on those days only (`corrEn`); its card lists them and "Cuándo" names the next (`proxima`). The form
+  has a "Fechas propias" list. The Círculo's dates came from Michael's "Notas del Viñedo" (Kit until November, Klaviyo
+  since):
+  - Garden Party, 23 Oct, 5 pm.
+  - Vinos Entre Amigos, 27 Nov, 3:30 pm.
+  - Una Navidad Entre Búhos (the posada), 23 Dec, 3:30 pm.
+  - January to April, month only: blending workshop, chocolate, regional producers, sunset picnic.
+
+  The Buholais launch (11 Dec) was open to all, so it is not on the list.
 - **What a program needs, its launch plan and its assets, V10** (`src/plan.js`, migration 0024: `recursos`, `esfuerzo`,
   `pasos`, `assets`, JSON). Qué necesita: sommelier (Ángel), cocina y menú, equipo y capacitación, diseño de la
   experiencia, un espacio de la bodega, descuento o regalo, aliados, otro, each with a detail; esfuerzo fácil, medio o

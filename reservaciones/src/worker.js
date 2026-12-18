@@ -5,6 +5,7 @@
 //   GET  /api/calendario?mes=YYYY-MM         guests booked per day of that month and which days open (the date picker)
 //   GET  /api/mes?m=YYYY-MM                  one month in detail for the Meses page: counts of people and bookings, no names, no money
 //   GET  /api/ventas?p=dia|semana|mes&d=...  sales of that period (owners only)
+//   GET  /api/recorridos?p=semana|mes|anio&d=...  tours and tastings of that period, from what was paid (owners only)
 //   POST /api/sincronizar                    read guests, and each booking's request and notes, from Klaviyo now (admins)
 //   GET  /api/conversaciones?dias=7|30|90    the bots' conversations, graded, and the follow-up list (everyone in Pulso)
 //   GET  /api/conversacion?id=...            one conversation with its transcript (everyone in Pulso)
@@ -75,6 +76,7 @@ import { semana, calendario } from './manifiesto.js';
 import { proximosMeses } from './meses.js';
 import { mes as unMes } from './mes.js';
 import { ventas, PERIODOS } from './ventas.js';
+import { recorridos } from './recorridos.js';
 import { sincronizar } from './huespedes.js';
 import { sincronizarRegistros } from './registros.js';
 import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar, asignarPorArea, unirContinuaciones, pasarA, repartir, EQUIPOS, borradorConversacion, guardarBorrador } from './conversaciones.js';
@@ -139,6 +141,10 @@ async function api(request, env, ctx, url, yo) {
     const periodo = url.searchParams.get('p') || 'semana';
     if (!PERIODOS.includes(periodo)) return mal('Periodo inválido');
     return json({ ...(await ventas(env, periodo, d || hoy, hoy, ahora)), yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: true, gerencia: yo.gerencia, admin: yo.admin } });
+  }
+  if (M === 'GET' && p === '/recorridos') {
+    if (!yo.ventas) return mal('Recorridos y catas es solo para los dueños por ahora.', 403);
+    return json({ ...(await recorridos(env, { periodo: url.searchParams.get('p') || 'mes', fecha: d || hoy, hoy, dinero: true })), yo: { nombre: yo.nombre, email: yo.email, rol: yo.rol, ventas: true, gerencia: yo.gerencia, admin: yo.admin } });
   }
   if (M === 'POST' && p === '/sincronizar') {
     if (!yo.admin) return mal('Solo administradores', 403);

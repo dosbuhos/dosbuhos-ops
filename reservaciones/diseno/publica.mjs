@@ -11,7 +11,7 @@ process.chdir(AQUI);                                             // the bundles 
 await import('./kit/empaca.mjs');
 rmSync(N, { recursive: true, force: true }); mkdirSync(`${N}fonts`, { recursive: true });
 // muestra.js (every frame on the kit's sample) stays out: only screens that run on real data are served
-for (const f of ['app.js', 'adaptar.js', 'dia.js', 'programas.js', 'calendario.js']) copyFileSync(`${AQUI}app/${f}`, `${N}${f}`);
+for (const f of ['app.js', 'adaptar.js', 'dia.js', 'programas.js', 'calendario.js', 'recorridos.js']) copyFileSync(`${AQUI}app/${f}`, `${N}${f}`);
 copyFileSync(`${AQUI}unido/pulso.css`, `${N}pulso.css`);
 for (const f of readdirSync(`${AQUI}ref/fonts`)) copyFileSync(`${AQUI}ref/fonts/${f}`, `${N}fonts/${f}`);
 // What the served page adds to the working one. Relative paths need the trailing slash (/reservaciones/ behind the Hub).

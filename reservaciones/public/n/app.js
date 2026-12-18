@@ -276,6 +276,7 @@ async function ventasSemana(resto, calla) {
     // Pagos is not offered either, for now. Eric had "Formas de pago" taken off Ventas on 6 Dec 2026, so the screen
     // before the redesign has nothing to open for it, and whether the redesign's Pagos page is wanted is his to say.
     for (const x of app.querySelectorAll('nav[aria-label="Vistas"] a[href="#Pagos"], section[aria-label="Ver más"] a[href="#Pagos"]')) x.remove();
+    conRecorridos();
     // the arrow forward is off on the period in course: there is nothing after it
     for (const b of app.querySelectorAll('button[aria-label$=" siguiente"]')) { const si = (periodo === 'dia' ? diaAbierto(r.siguiente, 1) : r.siguiente) > r.hoy; b.disabled = si; b.style.opacity = si ? '.35' : ''; }
   } catch (e) {
@@ -783,6 +784,52 @@ async function programas(resto, calla) {
   document.getElementById('dia-p')?.remove();
   if (aLaLista) { aLaLista = false; const l = app.querySelector('main section[aria-label="Programas"]'); if (l) scrollTo({ top: Math.max(0, l.getBoundingClientRect().top + scrollY - (t ? 8 : 72)), behavior: 'smooth' }); }
 }
+// ---- Recorridos y catas (18 Dec 2026), in Ventas: who came on a tour or to a tasting, from what was paid ----
+const recorridosLeidos = new Map();
+const rutaR = (periodo = 'mes', fecha = '') => `#/ventas/recorridos${periodo !== 'mes' || fecha ? `/${periodo}` : ''}${fecha ? `/${fecha}` : ''}`;
+/** Ventas' way into it: a tab after the last of the computer's views, a row at the end of the phone's "Ver más". */
+function conRecorridos() {
+  for (const nav of app.querySelectorAll('nav[aria-label="Vistas"]')) { const ult = [...nav.querySelectorAll('a')].filter((x) => !x.hasAttribute('aria-current')).pop();
+    if (!ult || nav.querySelector('a[href="#recorridos"]')) continue;
+    const a = ult.cloneNode(false); a.setAttribute('href', '#recorridos'); a.textContent = 'Recorridos y catas'; [...nav.querySelectorAll('a')].pop().after(a); }
+  for (const sec of app.querySelectorAll('section[aria-label="Ver más"]')) { const ult = [...sec.querySelectorAll('a.p-ir')].pop(); if (!ult || sec.querySelector('a[href="#recorridos"]')) continue;
+    const a = ult.cloneNode(true); a.setAttribute('href', '#recorridos'); a.removeAttribute('style');
+    const t = a.querySelector('.p-ir-t'); if (t) t.innerHTML = '<span class="neg">Recorridos y catas</span><span class="sm sec">Quién vino a un recorrido o a una cata, de lo cobrado.</span>';
+    ult.after(a); }
+}
+async function recorridos(resto, calla) {
+  const pedido = location.hash, periodo = ['semana', 'mes', 'anio'].includes(resto[0]) ? resto[0] : 'mes', fecha = /^\d{4}-\d{2}-\d{2}$/.test(resto[1] || '') ? resto[1] : '';
+  if (yo && !conVentas()) { location.replace('#/reservas'); return; }
+  if (!app.firstChild) fuera('Pulso', '<span>Cargando los recorridos…</span>');
+  const k = `${periodo}:${fecha}`, c = recorridosLeidos.get(k);
+  let r, actual, partes;
+  try { [r, actual, ...partes] = await Promise.all([c && Date.now() - c.t < 60_000 ? c.r : pedir(`api/recorridos?p=${periodo}${fecha ? `&d=${fecha}` : ''}`), semana(null, true), import('./dia.js'), import('./adaptar.js'), import('./recorridos.js')]); }
+  catch (e) { if (location.hash !== pedido) return; if (e.status === 403) location.replace('#/reservas'); else noCargo(e, 'los recorridos'); return; }
+  if (location.hash !== pedido) return;
+  recorridosLeidos.set(k, { r, t: Date.now() });
+  const [{ construir }, { adaptar }, R] = partes, t = tel.matches;
+  // the day page's root, its top bar on a computer, its bar and tabs on a phone, as Programas borrows them
+  const v = construir(adaptar(actual, { fecha: actual.hoy, ahora: Date.now() })).vistas, caja = document.createElement('div');
+  caja.innerHTML = v[t ? 'Hibrido-tel-reservas' : 'Hibrido-reservas'];
+  const raiz = caja.querySelector('.pg'), barra = caja.querySelector('header'), tabs = t ? [...caja.querySelectorAll('nav[aria-label="Secciones"]')].pop() : null;
+  if (barra) { const g = t ? barra.querySelector('[role="group"]') : null; if (g) g.remove(); for (const b of barra.querySelectorAll('button')) if (/Nueva reservación/.test(b.textContent) || b.getAttribute('aria-label') === 'Nueva reservación') b.remove(); }
+  const html = `<div class="${raiz ? raiz.className : 'pg'}">${barra ? (t ? `<div>${barra.outerHTML}</div>` : barra.outerHTML) : ''}${R.pagina(r, { tel: t, ruta: rutaR })}${tabs ? `<div style="position: sticky; bottom: 0; z-index: 5;">${tabs.outerHTML}</div>` : ''}</div>`;
+  estado = { tipo: 'recorridos', r, t: Date.now() };
+  poner('ventas', 'recorridos', html, `recorridos:${k}`);
+  // Ventas is the section it belongs to
+  for (const nav of app.querySelectorAll('nav[aria-label="Secciones"]')) { const ac = nav.querySelector('a[aria-current="page"]'), ve = nav.querySelector('a[href="#ventas"]');
+    if (!ac || !ve || ac === ve) continue; const cls = ve.className, st = ve.getAttribute('style') || '';
+    ve.className = ac.className; ve.setAttribute('style', ac.getAttribute('style') || ''); ve.setAttribute('aria-current', 'page');
+    ac.className = cls; ac.setAttribute('style', st); ac.removeAttribute('aria-current'); }
+}
+function tocarRecorridos(e) {
+  const a = e.target.closest('a[href^="#"], button'); if (!a) return;
+  const nav = a.closest('nav'), deNav = nav ? nav.getAttribute('aria-label') : '', href = a.getAttribute('href') || '';
+  if (href.startsWith('#/')) return;                                 // the page's own addresses: periods and arrows
+  if (a.localName === 'a') e.preventDefault();
+  if (deNav === 'Secciones') { const s = href.slice(1); if (['reservas', 'ventas', 'resenas', 'mensajes', 'programas'].includes(s)) ir(`#/${s}`); return; }
+  if (a.getAttribute('aria-label') === 'Actualizar') { recorridosLeidos.clear(); pintar(); }
+}
 // ---- A day of the calendar (V10): its summary, on the right of the calendar on a computer, in a sheet on a phone ----
 const diasLeidos = new Map();
 async function detalleDia(f) {
@@ -1077,6 +1124,7 @@ async function pintar(calla) {
   }
   const partes = h.replace(/^#\/?/, '').split('/').filter(Boolean), sec = partes[0] || (LISTA ? 'mensajes' : 'reservas');
   if (LISTA && sec !== 'mensajes') { location.replace('#/mensajes'); return; }
+  if (sec === 'ventas' && partes[1] === 'recorridos') return recorridos(partes.slice(2), calla === true);
   if (sec === 'ventas') return ventasSemana(partes.slice(1), calla === true);
   if (sec === 'resenas') return resenas(partes.slice(1), calla === true);
   if (sec === 'mensajes') return mensajes(partes.slice(1), calla === true);
@@ -1121,11 +1169,13 @@ app.addEventListener('click', (e) => {
   if (estado.tipo === 'resenas') { tocarResenas(e); return; }
   if (estado.tipo === 'mensajes') { tocarMensajes(e); return; }
   if (estado.tipo === 'programas') { tocarProgramas(e); return; }
+  if (estado.tipo === 'recorridos') { tocarRecorridos(e); return; }
   const a = e.target.closest('a[href^="#"], button'), fila = e.target.closest('[data-id]'), enDia = estado.tipo === 'dia', enMes = estado.tipo === 'mes', enVentas = estado.tipo === 'ventas';
   const semanaDelMes = enMes ? e.target.closest('[data-fecha]') : null;          // a week's row on the Meses page
   if ((!a && !fila && !semanaDelMes) || (!enDia && !enMes && !enVentas && estado.tipo !== 'semana')) return;
   if (a && a.localName === 'a') e.preventDefault();             // the frames' own addresses (#todas, #ficha) are not routes
   const href = a && a.localName === 'a' ? a.getAttribute('href') : '', nav = a && a.closest('nav'), deNav = nav ? nav.getAttribute('aria-label') : '';
+  if (href === '#recorridos') { ir(rutaR()); return; }
   const texto = a ? a.textContent.replace(/\s+/g, ' ').trim().replace(/\s*\d+$/, '') : '', rotulo = (a && a.getAttribute('aria-label')) || '';
   const hoy = enDia ? estado.r.hoy : estado.hoy, enPantalla = enDia ? estado.fecha : hoy;
   // the sections that are not connected yet open in the app before the redesign, with their real data
