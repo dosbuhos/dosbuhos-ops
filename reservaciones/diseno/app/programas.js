@@ -66,6 +66,7 @@ const variosDias = (x) => ((x.dias || []).length > 1 ? mayus(y(x.dias.map((d) =>
 const horario = (x) => (x.horaDesde ? `de ${x.horaDesde}${x.horaHasta ? ` a ${x.horaHasta}` : ''}` : '');
 const cuandoCorto = (x) => {
   if (x.clave) return x.f ? [fc(x.f), x.fin ? `al ${fc(x.fin)}` : DIAS[new Date(`${x.f}T12:00:00Z`).getUTCDay()]] : variosDias(x) ? [variosDias(x), horario(x) || 'en el mes'] : x.diaSemana != null ? [mayus(DIAS[x.diaSemana]), horario(x) || 'en el mes'] : ['Todo el mes', horario(x)];
+  if ((x.fechas || []).length) { const p = x.proxima; return p ? [p.fecha ? mayus(`${DIAS_C[new Date(`${p.fecha}T12:00:00Z`).getUTCDay()]} ${fc(p.fecha)}`) : mayus(nombreMes(p.mes)), 'el próximo'] : ['Sin fechas', 'por delante']; }
   if (x.tipo === 'continuo') return variosDias(x) ? [variosDias(x), horario(x) || 'cada semana'] : x.diaSemana != null ? [mayus(DIAS[x.diaSemana]), horario(x) || 'cada semana'] : [x.cuando || 'Cada semana', x.desde ? `desde el ${fc(x.desde)}` : ''];
   return [fc(x.desde), x.hasta ? `al ${fc(x.hasta)}` : ''];
 };
@@ -392,13 +393,18 @@ const TIRA = { atras: [OSC.ambar, '#1c1a18'], adelante: [VERDE_O, '#1c1a18'], ll
 const TEAL = '#8fd0d8', TEAL_F = 'rgba(143,208,216,.16)';
 const siglaH = (c, g) => `<span style="display: inline-flex; align-items: center; justify-content: center; min-width: ${g ? 22 : 18}px; height: ${g ? 19 : 16}px; padding: 0 3px; box-sizing: border-box; border-radius: 4px; background: ${TEAL_F}; color: ${TEAL}; font-size: ${g ? 11.5 : 10.5}px; font-weight: 700; letter-spacing: .02em; line-height: 1;">${esc(c)}</span>`;
 const ESTADO_T = { atras: 'va atrás', adelante: 'va adelante', lleno: 'casi lleno' };
+// a holiday or a day with a tie-in (Candelaria, San Valentín, a long weekend…): a sparkle and its name in rose, so it
+// pops on the calendar (Eric, 18 Dec 2026) without taking a status colour
+const ROSA = '#f2a6c4';
+const chispa = (s, c = ROSA) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true" style="flex: none;"><path fill="${c}" d="M12 1.5l2.6 7.9L22.5 12l-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z"/></svg>`;
+const senal = (d) => d.festivo || d.senalado || null;
 /** What a day's card and its summary say of it, in words (the card's label, the screen reader's). */
 function diaTexto(d, r, ps) {
   const f = d.fecha, w = dow(f), crecer = Math.round(((r.calendario && r.calendario.crecer) ?? 0.15) * 100);
-  if (d.cerrado) return `${mayus(fl(f))}${d.festivo ? `, ${d.festivo}` : ''}: cerrado`;
+  if (d.cerrado) return `${mayus(fl(f))}${senal(d) ? `, ${senal(d)}` : ''}: cerrado`;
   const gente = d.n == null ? 'sin dato' : `${num(d.n)} ${d.paso ? (d.n === 1 ? 'persona vino' : 'personas vinieron') : d.n === 1 ? 'persona reservada' : 'personas reservadas'}`;
   const contra = d.ref == null || d.festivo ? '' : d.paso ? `; la meta de un ${DIAS[w]}, ${num(d.ref)} (uno normal más ${crecer}%)` : `; la meta a estas alturas es ${num(d.ref)} (un día normal más ${crecer}%)`;
-  return `${mayus(fl(f))}${d.festivo ? `, ${d.festivo}` : ''}: ${gente}${contra}${ESTADO_T[d.estado] ? `; ${ESTADO_T[d.estado]}` : ''}${ps.length ? `. ${ps.length === 1 ? 'Programa' : 'Programas'}: ${ps.map((x) => x.titulo).join(', ')}` : ''}`;
+  return `${mayus(fl(f))}${senal(d) ? `, ${senal(d)}` : ''}: ${gente}${contra}${ESTADO_T[d.estado] ? `; ${ESTADO_T[d.estado]}` : ''}${ps.length ? `. ${ps.length === 1 ? 'Programa' : 'Programas'}: ${ps.map((x) => x.titulo).join(', ')}` : ''}`;
 }
 function diaH(d, r, o, S, tel, nc = 5) {
   const f = d.fecha, esHoy = f === o.hoy, ps = d.cerrado ? [] : corrEn(r, f), sel = !tel && o.dia === f, apagado = d.festivo || d.cerrado;
@@ -415,7 +421,8 @@ function diaH(d, r, o, S, tel, nc = 5) {
       <span style="flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: ${tel ? 2 : 3}px;${op}">${d.cerrado
         ? `<span style="font-size: ${tel ? 12 : 14}px; font-weight: 650; color: ${C.tenue};">Cerrado</span>`
         : `<b class="cif tab" style="font-size: ${tel ? (d.n >= 100 ? 20 : 22) : 26}px; line-height: 1; font-weight: 650;">${grande}</b><span class="tab" style="font-size: ${tel ? 10.5 : 12.5}px; line-height: 1.1; color: ${C.tenue}; white-space: nowrap;">${esc(sub)}</span>`}</span>
-      <span style="flex: none; height: ${tel ? 36 : 44}px; box-sizing: border-box; padding: 0 3px ${tel ? 5 : 7}px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px;">${d.festivo ? `<span style="max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: ${tel ? 10 : 12}px; line-height: 1.15; color: ${C.tenue};">${esc(d.festivo)}</span>` : ''}${cods ? `<span style="display: flex; gap: 3px; justify-content: center;">${cods}</span>` : ''}</span></button>`;
+      <span style="flex: none; height: ${tel ? 36 : 44}px; box-sizing: border-box; padding: 0 3px ${tel ? 5 : 7}px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px;">${!senal(d) ? '' : tel && !cods ? `<span style="max-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 9.5px; line-height: 1.15; font-weight: 600; color: ${ROSA};">${chispa(8)}<span style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;">${esc(senal(d))}</span></span>`
+        : `<span style="max-width: 100%; display: inline-flex; align-items: center; gap: ${tel ? 2 : 4}px; font-size: ${tel ? 10 : 12}px; line-height: 1.15; font-weight: 600; color: ${ROSA};">${chispa(tel ? 8 : 10)}<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${esc(senal(d))}</span></span>`}${cods ? `<span style="display: flex; gap: 3px; justify-content: center;">${cods}</span>` : ''}</span></button>`;
 }
 /** The day picked on a computer: today when it is in the month, else its first day ahead; none for a month gone by. */
 export function diaElegido(r, o) {
@@ -465,7 +472,7 @@ export function resumenDia(f, r, o, det, tel) {
   const ideasH = ideas.length ? `<div style="padding: 12px 14px; border-radius: 10px; background: rgba(230,183,104,.14); font-size: 14px; line-height: 1.45;">Para un ${DIAS[w]} que va atrás: ${y(ideas.map((x) => `<a href="#" data-llave="${esc(llave(x))}" style="color: ${C.papel}; font-weight: 650;">${esc(x.titulo)}</a>`))}.</div>` : '';
   const boton = (fuerte, href, t, lista) => `<a href="${href}"${lista ? ' data-a-lista' : ''} style="flex: 1 1 190px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; border-radius: 10px; font-size: 14.5px; white-space: nowrap; font-weight: 650; text-decoration: none; ${fuerte ? `background: ${C.papel}; color: #1c1a18;` : `border: 1px solid rgba(241,236,223,.35); color: ${C.papel};`}">${t}</a>`;
   return `<div data-resumen-dia="${f}" style="display: flex; flex-direction: column; gap: 16px; color: ${C.papel};">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;"><div><div style="font-size: 13px; color: ${C.tenue};">${cuando}</div><h2 class="bodoni" style="margin: 2px 0 0; font-size: ${tel ? 26 : 28}px; font-weight: 400; line-height: 1.1;">${esc(mayus(fl(f)))}</h2></div>${badge}</div>
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;"><div><div style="font-size: 13px; color: ${C.tenue};">${cuando}</div><h2 class="bodoni" style="margin: 2px 0 0; font-size: ${tel ? 26 : 28}px; font-weight: 400; line-height: 1.1;">${esc(mayus(fl(f)))}</h2>${d.senalado ? `<div style="display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 14px; font-weight: 650; color: ${ROSA};">${chispa(12)}<span>${esc(d.senalado)}${ps.length ? '' : `<span style="font-weight: 400; color: ${C.tenue};">, sin programa todavía</span>`}</span></div>` : ''}</div>${badge}</div>
     ${cifra}${barraH}
     <div><div style="font-size: 14px; font-weight: 650; margin-bottom: 2px;">Reservaciones</div>${res}</div>
     ${progH}${ideasH}
@@ -485,11 +492,15 @@ function calendarioH(r, o, tel) {
     : `${at} por debajo de lo normal, ${ad} por encima`;
   const sin = ade.filter((d) => d.estado === 'atras' && !d.festivo && !corrEn(r, d.fecha).length);
   const sinH = !sin.length ? '' : `<p style="margin: 0; font-size: 14px; line-height: 1.45;"><b style="font-weight: 650; color: ${OSC.ambar};">Van atrás sin programa:</b> ${esc(y(sin.slice(0, 8).map((d) => `${DIAS_C[dow(d.fecha)]} ${Number(d.fecha.slice(8))}`)))}${sin.length > 8 ? ` y ${sin.length - 8} más` : ''}. <a href="${o.ruta({ mes: r.mes, pestana: 'ideas' })}" data-a-lista style="color: ${C.papel}; text-decoration: underline; text-underline-offset: 3px;">Ver las ideas de ${mes}</a></p>`;
+  // the days with a tie-in still ahead that no program uses (Eric: "realize that there's no special event or program
+  // planned for a day that could probably have a tie-in")
+  const libres = cal.dias.filter((d) => !d.paso && !d.cerrado && d.fecha.slice(0, 7) === r.mes && senal(d) && !corrEn(r, d.fecha).length);
+  const senH = !libres.length ? '' : `<p style="margin: 0; font-size: 14px; line-height: 1.45;"><b style="display: inline-flex; align-items: center; gap: 5px; font-weight: 650; color: ${ROSA};">${chispa(12)}Días señalados sin programa:</b> ${esc(y(libres.map((d) => `${senal(d)} (${DIAS_C[dow(d.fecha)]} ${Number(d.fecha.slice(8))})`)))}.${sinH ? '' : ` <a href="${o.ruta({ mes: r.mes, pestana: 'ideas' })}" data-a-lista style="color: ${C.papel}; text-decoration: underline; text-underline-offset: 3px;">Ver las ideas de ${mes}</a>`}</p>`;
   const sw = (f, c, t, punt) => `<span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 16px; height: 10px; box-sizing: border-box; border-radius: 3px; background: ${f};${punt ? ` border: 1px dashed ${c};` : ''}"></span>${t}</span>`;
-  const ley = `<div style="display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; line-height: 1.4; color: ${C.tenue};">${sw(OSC.ambar, '', 'va atrás')}${sw(VERDE_O, '', 'va adelante')}${sw('#6a6863', '', 'al ritmo')}${ll ? sw('#e9e3d4', '', 'casi lleno para la cocina: no lo promuevas') : ''}${sw('#55534f', 'rgba(241,236,223,.5)', 'festivo o cerrado, sin comparar', true)}<span style="flex-basis: 100%;">El número: personas ese día (las que vinieron o las reservadas). Abajo, la meta a estas alturas: un día normal más ${crecer}%${cal.capacidad ? `; la cocina puede atender unas ${num(cal.capacidad)} personas al día ${asterisco(C.tenue)}` : ''}. Las letras son las de cada programa. Toca un día para ver su resumen.</span></div>`;
+  const ley = `<div style="display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; line-height: 1.4; color: ${C.tenue};">${sw(OSC.ambar, '', 'por debajo de la meta')}${sw('#6a6863', '', 'en la meta: bien')}${sw(VERDE_O, '', 'arriba de la meta')}${ll ? sw('#e9e3d4', '', 'casi lleno para la cocina: no lo promuevas') : ''}${sw('#55534f', 'rgba(241,236,223,.5)', 'festivo o cerrado: sin meta', true)}<span style="display: inline-flex; align-items: center; gap: 6px;">${chispa(12)}día señalado</span><span style="flex-basis: 100%;">El número: personas ese día (las que vinieron o las reservadas). Abajo, la meta a estas alturas: un día normal más ${crecer}%. Por debajo es menos de tres cuartos de la meta; arriba, un cuarto o más por encima${cal.capacidad ? `; la cocina puede atender unas ${num(cal.capacidad)} personas al día ${asterisco(C.tenue)}` : ''}. Las letras son las de cada programa. Toca un día para ver su resumen.</span></div>`;
   const celdas = `<div role="group" aria-label="${mayus(mes)}, día por día" style="display: grid; grid-template-columns: repeat(${cols.length}, minmax(0, 1fr)); gap: ${tel ? 4 : 8}px;${tel ? ' margin: 0 -4px;' : ''}">`;
   const cabeza = `<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap;"><span style="font-size: 16px; font-weight: 650;">${mayus(mes)}, día por día</span>${cuentaT ? `<span style="font-size: 13.5px; color: ${C.tenue};">${cuentaT}</span>` : ''}</div>`;
-  if (tel) return `<div data-calendario style="padding-top: 16px; border-top: 1px solid ${C.raya_b}; display: flex; flex-direction: column; gap: 10px;">${cabeza}${celdas}${cab}${filas.join('')}</div>${sinH}${ley}</div>`;
+  if (tel) return `<div data-calendario style="padding-top: 16px; border-top: 1px solid ${C.raya_b}; display: flex; flex-direction: column; gap: 10px;">${cabeza}${celdas}${cab}${filas.join('')}</div>${sinH}${senH}${ley}</div>`;
   // a computer (V10, Eric: "align this card with the top of the calendar cards"): one grid, so the day's box starts on the
   // cards' first row; above it, its title with arrows to the day before and after, on the rows of the month's title and
   // of the weekdays. Under 1024 px wide it goes under the calendar.
@@ -505,7 +516,7 @@ function calendarioH(r, o, tel) {
     <div class="c1">${cabeza}</div>
     <div class="c2" aria-hidden="true" style="display: grid; grid-template-columns: repeat(${cols.length}, minmax(0, 1fr)); gap: 8px;">${cab}</div>
     <div class="c3">${celdas}${filas.join('')}</div></div>
-    <div class="c4" style="display: flex; flex-direction: column; gap: 10px; padding-top: 2px;">${sinH}${ley}</div>
+    <div class="c4" style="display: flex; flex-direction: column; gap: 10px; padding-top: 2px;">${sinH}${senH}${ley}</div>
     <div class="d1" style="display: flex; justify-content: space-between; align-items: center; gap: 10px;"><span style="font-size: 16px; font-weight: 650;">El día</span>${f ? `<span style="display: flex; gap: 6px;">${flecha(-1, 'Día anterior', IC.izq(18))}${flecha(1, 'Día siguiente', IC.der(18))}</span>` : ''}</div>
     <div class="d2" style="font-size: 12.5px; line-height: 1.35; color: ${C.tenue};">Toca otro día, o pasa de uno a otro con las flechas.</div>
     <aside class="d3" data-dia-panel aria-label="El día elegido" style="min-width: 0; box-sizing: border-box; padding: 20px 22px; border-radius: 12px; background: rgba(241,236,223,.06);">${f ? resumenDia(f, r, { ...o, S }, null, false) : `<p style="margin: 0; color: ${C.tenue};">Toca un día para ver su resumen.</p>`}</aside>
@@ -567,7 +578,7 @@ const siglaL = (x, o) => { const c = x.id && x.estado !== 'idea' && o.S ? o.S.ge
 function filaC(x, o, on) {
   const [d1, d2] = cuandoCorto(x), st = situacion(x, o.hoy);
   return `<div class="l-f hb-f${on ? ' hb-sel' : ''}" role="listitem" tabindex="0" data-llave="${llave(x)}"${on ? ' aria-current="true"' : ''} style="cursor: pointer;">
-<div class="l-c" style="width: 112px"><div class="z-fecha cif tab">${esc(d1)}</div>${d2 ? `<div class="c-s">${esc(d2)}</div>` : ''}</div>
+<div class="l-c" style="width: 112px"><div class="z-fecha cif tab" style="white-space: normal; overflow-wrap: anywhere;">${esc(d1)}</div>${d2 ? `<div class="c-s">${esc(d2)}</div>` : ''}</div>
 <div class="l-c" style="flex: 1 1 auto; min-width: 0"><div class="c-n">${siglaL(x, o)}${esc(x.titulo)}</div>${x.gancho ? `<div class="c-s" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 560px;">${esc(x.gancho)}</div>` : ''}${x.con || (x.objetivos || []).length ? `<div style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px;">${x.con ? conTag(x.con, true) : ''}${etiquetas(x.objetivos, true)}</div>` : ''}</div>
 <div class="l-c" style="width: 176px">${metaCorta(x, o.hoy, o.dinero)}</div>
 <div class="l-c" style="width: 150px">${chip(st)}</div>
@@ -683,6 +694,9 @@ const btn = (fuerte, extra = '') => `display: inline-flex; align-items: center; 
 
 // ---- the card ----
 const titulo = (t) => `<div style="font-size: 13px; font-weight: 650; color: ${C.mut}; margin-bottom: 4px;">${t}</div>`;
+const TEXTO_N = { brief: 'Para marketing', imagen: 'Imagen con IA', cocina: 'Para cocina' };
+const TEXTO_A = { brief: 'El brief para marketing: qué es, para quién, cómo difundirlo y los textos.', imagen: 'El prompt para la imagen principal, en el estilo de la casa.',
+  cocina: 'El brief creativo para Lalo: la idea del menú con sus vinos, el precio, la fecha y lo que queda para la comida.' };
 // a program's own dates (the Círculo's gatherings, from Michael's newsletters): the day, or the month while it is not set
 const hora12 = (h) => { if (!h) return ''; const [a, m] = h.split(':').map(Number); return `${a % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${a < 12 ? 'am' : 'pm'}`; };
 const cuandoSesion = (s) => (s.fecha ? `${mayus(fl(s.fecha))}${s.hora ? `, ${hora12(s.hora)}` : ''}` : `${mayus(nombreMes(s.mes))}${s.mes.slice(0, 4) !== String(new Date().getFullYear()) ? ` de ${s.mes.slice(0, 4)}` : ''}, fecha por definir`);
@@ -758,8 +772,10 @@ export function tarjeta(x, o) {
   const efectivoH = x.soloEfectivo && dsc && dsc.conTarjeta > 0 ? aviso(C.rojo, C.rojoF, `<b>${num(dsc.conTarjeta)} de ${num(dsc.cuentas)} ${dsc.cuentas === 1 ? 'cuenta' : 'cuentas'} con el ${dsc.pct}% se ${dsc.conTarjeta === 1 ? 'pagó' : 'pagaron'} con tarjeta.</b> Este descuento es solo en efectivo${dinero && dsc.regaladoTarjeta ? `: en esas se regalaron ${miles(dsc.regaladoTarjeta)} y además se pagó la comisión` : ''}. Recuérdenlo a los meseros.`)
     : x.soloEfectivo ? `<p style="margin: 0; font-size: 14px; color: ${C.tinta2};"><b>Solo en efectivo.</b> ${dsc && dsc.cuentas ? 'Ninguna cuenta con este descuento se pagó con tarjeta.' : ''}</p>` : '';
   const numeroH = n ? `<div style="padding: 12px 14px; border-radius: 10px; background: #efece3;"><div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;"><span class="cif tab" style="font-size: 24px; font-weight: 700;">${esc(n[0])}</span><span style="color: ${C.tinta2};">${esc(n[1])}</span></div>${n[2] ? `<div style="font-size: 13.5px; margin-top: 3px; color: ${n[3]}; font-weight: ${n[3] === C.mut ? 400 : 650};">${esc(n[2])}</div>` : ''}</div>` : '';
-  const textos = !idea && x.id ? ['brief', 'imagen'].map((k) => { const t = k === 'brief' ? x.brief : x.imagen, nom = k === 'brief' ? 'Para marketing' : 'Imagen con IA';
-    return `<div style="display: flex; flex-direction: column; gap: 7px;">${titulo(nom)}${t ? `<div data-texto="${k}" style="max-height: 220px; overflow: auto; padding: 10px 12px; border: 1px solid #c9c2b2; border-radius: 9px; white-space: pre-wrap; line-height: 1.5; font-size: 14.5px;">${esc(t)}</div>` : `<p style="margin: 0; color: ${C.mut}; font-size: 14px;">${k === 'brief' ? 'El brief para marketing: qué es, para quién, cómo difundirlo y los textos.' : 'El prompt para la imagen principal, en el estilo de la casa.'}</p>`}
+  // marketing's brief, the image prompt and, for a meal, the kitchen's brief: on an idea too, before it is programmed
+  // (Eric, 18 Dec 2026: "they should be there by default so you can play around with the design from the start")
+  const textos = x.id || sug ? ['brief', 'imagen', ...(x.culinario ? ['cocina'] : [])].map((k) => { const t = x[k] || '', nom = TEXTO_N[k];
+    return `<div style="display: flex; flex-direction: column; gap: 7px;">${titulo(nom)}${t ? `<div data-texto="${k}" style="max-height: 220px; overflow: auto; padding: 10px 12px; border: 1px solid #c9c2b2; border-radius: 9px; white-space: pre-wrap; line-height: 1.5; font-size: 14.5px;">${esc(t)}</div>` : `<p style="margin: 0; color: ${C.mut}; font-size: 14px;">${TEXTO_A[k]}</p>`}
     ${puede || t ? `<div style="display: flex; gap: 8px;">${puede ? `<button type="button" data-accion="escribir" data-que="${k}" style="${btn(false, 'flex: 1 1 0; min-width: 0; min-height: 38px; font-size: 14px;')}">${IC.chispa(16)}${t ? 'Otra versión' : 'Escribir con Claude'}</button>` : ''}${t ? `<button type="button" data-accion="copiar" data-que="${k}" style="${btn(false, 'flex: 1 1 0; min-width: 0; min-height: 38px; font-size: 14px;')}">${IC.copiar(16)}Copiar</button>` : ''}</div>` : ''}</div>`; }).join('') : '';
   const acc = !puede ? '' : sug || x.estado === 'idea' ? [['programar', 'Programar', true], ...(x.estado === 'idea' ? [['editar', 'Editar']] : []), ['descartar', 'Descartar']]
     : x.estado === 'activo' ? [['editar', 'Editar', true], ['pausar', 'Pausar'], ['terminar', 'Terminar']] : x.estado === 'pausado' ? [['reanudar', 'Reanudar', true], ['editar', 'Editar'], ['terminar', 'Terminar']]

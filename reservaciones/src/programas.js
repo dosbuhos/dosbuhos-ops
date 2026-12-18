@@ -235,7 +235,7 @@ function forma(p, m, hoy, { dinero, precios }) {
     // the day to start its plan by, while it has not started
     lanzar, con: (codigo && porClave(codigo)?.con) || '',
     desde: p.desde, hasta: p.hasta, cuando: p.cuando, formato: p.formato || '', diaSemana: p.dia_semana, producto: p.producto, descuento: p.descuento,
-    idea: p.idea, medir: p.medir, responsable: p.responsable, brief: p.brief, imagen: p.prompt_imagen, objetivos: objetivosDe(p.objetivos), origen: p.origen,
+    idea: p.idea, medir: p.medir, responsable: p.responsable, brief: p.brief, imagen: p.prompt_imagen, cocina: p.brief_cocina || '', culinario: culinario(p), objetivos: objetivosDe(p.objetivos), origen: p.origen,
     aliados: p.aliados || '', difusion: plan, dias: diasDe(p), fechas: leerFechas(p.fechas), proxima: leerFechas(p.fechas).find((s) => (s.fecha || `${s.mes}-31`) >= hoy) || null, horaDesde: p.hora_desde || '', horaHasta: p.hora_hasta || '', codigo: p.codigo || '',
     anticipacionMin: p.anticipacion_min ?? null, ...(precios ? { costo: p.costo ?? null, regalo: p.regalo ?? null } : {}),
     equilibrio: (() => { const e = equilibrio(p, m.horario, hoy); if (!e) return null; return dinero ? e : { falta: e.falta, base: e.base, porDia: e.porDia, perdida: e.perdida, extra: e.extra, diasMedidos: e.diasMedidos }; })(),
@@ -274,6 +274,7 @@ function sugerencia(x, mes, hoy, ctx, activos, { dinero, precios }) {
         desde: x.f || ini, hasta: x.fin || x.f || fin, titulo: x.t }, ctx, activos),
       diaSemana: x.dia ?? null, producto: x.prod, medir: x.med, ...(precios ? { precio: x.pp } : {}), ...(dinero ? { presupuesto: x.pres } : {}),
       estimado: { personas: e.personas, razon: e.razon, ...(e.siembra ? { siembra: true } : {}), ...(e.unidad ? { unidad: e.unidad } : {}), ...(dinero ? { pesos: e.pesos } : {}) }, puntos: puntos(x, ctx),
+      culinario: culinario({ clave: x.clave }),
       ...lanzamiento({ estado: 'idea', recursos: recursosDe(x), esfuerzo: esfuerzoDe(x), difusion: (x.dif || []).join('\n'), producto: x.prod, precio: x.pp, medir: x.med, aliados: x.ali, hora_desde: x.hi, descuento: x.desc, estimado: JSON.stringify({ unidad: x.unidad || '' }) },
         x.f || primeraSesion(x, mayor(ini, hoy)), hoy) };
 }
@@ -295,7 +296,8 @@ export async function programas(env, hoy, { mes, dinero = false, precios = true 
   const lista = [];
   for (const p of enMes) lista.push({ ...forma(p, await medir(env, p, hoy, mes).catch(() => ({ ventana: null })), hoy, ver), avisos: avisosDe(p, ctx, activos) });
   for (const p of ideas) lista.push({ ...forma(p, {}, hoy, ver), avisos: avisosDe(p, ctx, activos) });
-  const sugerencias = mes < hoy.slice(0, 7) ? [] : delMes(mes, hoy).filter((x) => !usadas.has(x.clave)).map((x) => sugerencia(x, mes, hoy, ctx, activos, ver)).sort((a, b) => b.puntos - a.puntos || (a.f || '9').localeCompare(b.f || '9') || b.estimado.personas - a.estimado.personas);
+  const escritos = await textosIdeas(env.DB, mes);
+  const sugerencias = mes < hoy.slice(0, 7) ? [] : delMes(mes, hoy).filter((x) => !usadas.has(x.clave)).map((x) => { const t = escritos.get(x.clave) || {}; return { ...sugerencia(x, mes, hoy, ctx, activos, ver), mes, brief: t.brief || '', imagen: t.imagen || '', cocina: t.cocina || '' }; }).sort((a, b) => b.puntos - a.puntos || (a.f || '9').localeCompare(b.f || '9') || b.estimado.personas - a.estimado.personas);
   // a suggestion that gives something: what it needs to pay for itself, from its slot in the last eight weeks
   if (precios) await Promise.all(sugerencias.filter((x) => (x.descuento || x.regalo) && x.precio).map(async (x) => {
     const p = { desde: hoy, hasta: x.fin || x.f || finTemporada(porClave(x.clave.split(':')[1])?.m || [], mes) || fin, dias: x.dias.join(','), hora_desde: x.horaDesde, hora_hasta: x.horaHasta,
@@ -336,7 +338,7 @@ const limpio = (s, n) => String(s ?? '').replace(/\s+$/g, '').slice(0, n);
 const guardaJson = (xs) => (xs.length ? JSON.stringify(xs) : '');
 const COLUMNAS = ['titulo', 'tipo', 'estado', 'desde', 'hasta', 'cuando', 'dia_semana', 'producto', 'descuento', 'idea', 'medir', 'responsable', 'brief', 'prompt_imagen', 'origen',
   'objetivos', 'meta_personas', 'meta_pesos', 'presupuesto', 'precio', 'gancho', 'formato', 'estimado', 'solo_efectivo', 'aliados', 'difusion',
-  'hora_desde', 'hora_hasta', 'codigo', 'costo', 'regalo', 'anticipacion_min', 'dias', 'recursos', 'esfuerzo', 'pasos', 'assets', 'fechas'];
+  'hora_desde', 'hora_hasta', 'codigo', 'costo', 'regalo', 'anticipacion_min', 'dias', 'recursos', 'esfuerzo', 'pasos', 'assets', 'fechas', 'brief_cocina'];
 /** Create (from an experience, an idea or by hand) or change a program. Fields are the table's columns; one not sent
  *  keeps its value. */
 export async function guardarPrograma(env, d, quien, ahora) {
@@ -367,7 +369,7 @@ export async function guardarPrograma(env, d, quien, ahora) {
     aliados: limpio(p.aliados, 800), difusion: pasos(p.difusion).map((x) => x.slice(0, 400)).join('\n'),
     hora_desde: esHora(p.hora_desde) ? p.hora_desde : null, hora_hasta: esHora(p.hora_hasta) ? p.hora_hasta : null, codigo: limpio(p.codigo, 40).trim().toUpperCase(),
     costo: entero(p.costo), regalo: entero(p.regalo), anticipacion_min: entero(p.anticipacion_min) || null, dias: lista.length > 1 ? lista.join(',') : '',
-    recursos: guardaJson(leerRecursos(p.recursos)), esfuerzo: leerEsfuerzo(p.esfuerzo), pasos: guardaJson(leerPasos(p.pasos)), assets: guardaJson(leerAssets(p.assets)), fechas: guardaJson(leerFechas(p.fechas)) };
+    recursos: guardaJson(leerRecursos(p.recursos)), esfuerzo: leerEsfuerzo(p.esfuerzo), pasos: guardaJson(leerPasos(p.pasos)), assets: guardaJson(leerAssets(p.assets)), fechas: guardaJson(leerFechas(p.fechas)), brief_cocina: limpio(p.brief_cocina ?? '', 6000) };
   const vals = COLUMNAS.map((k) => v[k]);
   if (previo) {
     await db.prepare(`UPDATE programas SET ${COLUMNAS.map((k) => `${k}=?`).join(', ')}, actualizada=?, por=? WHERE id=?`).bind(...vals, ahora, limpio(quien, 80), id).run();
@@ -422,7 +424,21 @@ export async function descartar(env, { id, sugerencia, mes }, hoy, quien, ahora)
 }
 
 const CASA = `Bodega Dos Búhos: viñedo orgánico certificado a 2,000 m en San Miguel de Allende, Guanajuato. En la finca: el viñedo, la huerta orgánica, los mezquites, una capilla con proyecciones de arte inmersivo (Contemplo), la cava con barricas, el jardín del vino, una cancha de petanque y el restaurante de cocina de temporada con lo de la huerta. Vinos de la casa: Mosaico Blanco y Tinto, Tempranillo 1524, Rosé de Cabernet Franc, Vin d'Orange Amère. Abre de miércoles a domingo (cierra lunes y martes). Precios de referencia por persona con IVA: visita guiada con 4 vinos $705, maridaje $1,950, picnic $930. Clientes: turistas mexicanos y extranjeros, residentes de Estados Unidos y Canadá en San Miguel, grupos y empresas. Canales: Instagram y Facebook, correo a la lista (Klaviyo), WhatsApp de la bodega, OpenTable, hoteles y concierges, dosbuhos.com. Tono: cálido, sencillo, concreto; nada de frases de relleno ni superlativos vacíos.`;
+// What the kitchen is building toward (Eric's kitchen guide, Dec 2026), for the kitchen's brief
+const COCINA = `La cocina de Dos Búhos (chef: Lalo): un restaurante tipo Isidore (San Antonio) pero del Bajío: cocina regional elevada, de la granja a la mesa, con fuego como técnica y no como tema. Prioridades, en orden: que sea delicioso, que marida con nuestros vinos, identidad regional, la huerta. Cada plato con base, cuerpo y acento; acidez de la casa (nuestro vinagre o verjus), grasas naturales, nuestros vinos y vermut en la cocina, y lo silvestre de la finca (tunas, nopales, aguamiel, verdolagas). Ingredientes de 100 millas a la redonda cuando se pueda, nombrando la fuente: pollo de Rancho Viejo; cerdo y rib eye wagyu de Rancho Las Glorias (Querétaro); cordero de Ex Hacienda El Zoquital; quesos y crema de La Factoría, El Rebaño y Remos; setas de Champiñones San Miguel; café Tal; nuestro aceite de oliva del rancho; pescado del día de Ensenada, con mesura. Sin abusar de la hoja santa ni del xoconostle. Las cartas se escriben al estilo de Rosetta: cada plato en una línea con 2 a 4 componentes unidos por comas e "y" ("Huachinango, puré de piña y xoconostle"), sin descripción. Los eventos: un solo menú fijo para todos (una línea en la cocina), emplatado individual, costo de comida de 30 % del precio sin IVA. Hay horno de pizza de gas y equipo de paella; no hay horno de leña. Cuando un plato usa un producto nuestro, se dice ("nuestro Vin d'Orange Amère").`;
+/** The catalog's experiences the kitchen cooks for (a meal, a menu, a basket or a breakfast of ours). */
+const COCINA_C = new Set(['mesa-larga', 'jueves-huerta', 'sobremesa', 'poda', 'menu-lluvias', 'visita-once', 'pisca-amanecer', 'posadas', 'comida-25', 'ano-nuevo', 'reyes',
+  'candelaria', 'ano-nuevo-chino', 'hilera-para-dos', 'equinoccio', 'semana-santa', 'madres', 'asado-sarmientos', 'cuatro-julio', 'nogada', 'thanksgiving', 'cocina-invitada',
+  'comida-escritores', 'mesa-productores', 'mesa-enologa', 'corre-vinedo', 'manana-propositos', 'menu-raiz', 'maridaje-angel-lalo']);
+/** A program that the kitchen cooks for: from the catalog, the ones above; any other, it needs the kitchen or its name
+ *  says a meal. */
+export const culinario = (p) => {
+  const c = (/^exp:([^:]+)/.exec(p.origen || p.clave || '') || [])[1]; if (c) return COCINA_C.has(c);
+  const rec = (() => { try { return JSON.parse(p.recursos || '[]'); } catch { return Array.isArray(p.recursos) ? p.recursos : []; } })();
+  return rec.some((r) => r && r.t === 'cocina') || /\b(cena|comida|almuerzo|brunch|desayuno|men[uú]|maridaje|picnic|tapas|antojitos|parrilla|asado|paella|tamales|mole|posada|taquiza|barbacoa|mesa larga|chef)/i.test(p.titulo || '');
+};
 const PIDE = {
+  cocina: () => `Escribe en español el brief creativo de esta experiencia para la cocina de Dos Búhos (Lalo, el chef), para que proponga y pruebe el menú. Secciones con títulos cortos: Qué es y para cuántos (cupo o meta), Fecha y hora (o los días que corre), Precio por persona con IVA y lo que queda para la comida (30 % del precio sin IVA, en pesos por persona), Formato de servicio (tiempos, emplatado o al centro, una sola línea), La idea del menú (de 3 a 5 tiempos propuestos, cada uno en una línea al estilo de la carta y con el vino de la casa que lo acompaña y por qué), Ingredientes y proveedores (de temporada para la fecha, nombrando la fuente), Qué evitar, Fechas para la cocina (prueba del menú unas 3 semanas antes, compras, mise en place) y 3 preguntas para Lalo. Que suene a nuestra cocina, no a banquete de hotel. Si no hay precio, propón uno con su razón. Sin relleno.\n\n${COCINA}`,
   brief: () => `Escribe en español el brief de esta experiencia para el equipo de marketing de Dos Búhos. Secciones con títulos cortos: Qué es (2 o 3 frases), Para quién, Cuándo y cupo, Con quién (los aliados: qué pone cada uno y qué le toca), Cómo difundirlo (parte del plan de abajo si lo hay; canales concretos con fechas relativas: cuántos días antes, qué publica cada quien; primero los canales de los aliados, conserjes, agencias, prensa y creadores, y solo al final anuncios y correos), Texto para Instagram (máximo 60 palabras, sin hashtags de relleno; 3 hashtags al final; para publicarlo como colaboración con el aliado cuando lo haya), Texto para el correo (asunto y 3 o 4 frases), Qué medir. Sin inventar precios ni datos que no estén abajo: donde falte un dato, escribe [definir].`,
   // Writes for the ChatGPT Project "Dos Búhos · Carteles" (style guide: Carteles design system, Dec 2026)
   imagen: () => `Escribe la petición para el proyecto de ChatGPT "Dos Búhos · Carteles", que ya tiene la guía de estilo, los recortes de nuestras botellas, los búhos de referencia y los ejemplos. Lengua de la casa, por defecto: COLLAGE de gabinete sobre papel de algodón con textura (color de la casa), con una pieza real recortada por su borde (la foto del plato del chef o el recorte de nuestra botella), una o dos láminas botánicas antiguas de lo que crece en la finca (vid, girasol, lavanda, salvia, capuchina, granada, nopal, mezquite), un animal de la finca en grabado antiguo (nuestras dos lechuzas de la etiqueta, colibrí, cardenal, burro, abeja), a veces una quimera (figura antigua con cabeza de búho) o una foto de archivo en blanco y negro con dos manchas de color pintadas encima, y hasta tres formas planas (círculo de color, aro de línea, papel rasgado); un color manda, se ven los bordes del recorte. Solo para fechas grandes, una variante: RETRATO, CONCEPTO, LÁMINA, BODEGÓN, LETRA HECHA, MONOGRAMA o DIBUJO. Fondos de la casa: mostaza #D9A21B, terracota #C4502A, rosa #E8A6B8, lila #C9A7E0, cielo #7FA7C9, nopal #5E7A4E, arena #E3CDB0, negro #141210. Formato de respuesta, nada más:
@@ -464,6 +480,25 @@ export async function claude(env, prompt, { modelo, max = 1500, herramienta = nu
   if (r.mal) return { error: r.mal === 'vacío' ? 'Claude no escribió nada. Intenta de nuevo.' : `${r.mal}${r.detalle ? ` (${r.detalle})` : ''}. Intenta de nuevo.` };
   return r;
 }
+const COL_TEXTO = { brief: 'brief', imagen: 'prompt_imagen', cocina: 'brief_cocina' };
+/** The texts written for the catalog's ideas of a month, by key: { brief, imagen, cocina }. */
+async function textosIdeas(db, mes) {
+  const rs = await db.prepare('SELECT clave, que, texto FROM textos_ideas WHERE mes = ?').bind(mes).all().then((r) => r.results || []).catch(() => []), out = new Map();
+  for (const x of rs) { if (!out.has(x.clave)) out.set(x.clave, {}); out.get(x.clave)[x.que] = x.texto; }
+  return out;
+}
+/** Claude writes a text for an idea of the catalog before it is programmed (Eric: "they should be there by default so you
+ *  can play around with the design from the start"); kept by its key and month, carried over when it is programmed. */
+export async function escribirIdea(env, { sugerencia: clave, mes, que }, hoy, ahora, fetcher = fetch) {
+  if (!PIDE[que]) return { error: 'No sé qué escribir.' };
+  mes = esMes(mes) ? mes : hoy.slice(0, 7);
+  const x = delMes(mes, hoy).find((s) => s.clave === clave); if (!x) return { error: 'Esa experiencia ya no está en las ideas del mes.' };
+  const r = await claude(env, `${PIDE[que]()}\n\n${datosDe(desdeExperiencia(x, mes, hoy))}`, { fetcher });
+  if (r.error) return r;
+  const texto = r.texto.slice(0, que === 'imagen' ? 3000 : 6000);
+  await env.DB.prepare('INSERT INTO textos_ideas (clave, mes, que, texto, actualizada) VALUES (?, ?, ?, ?, ?) ON CONFLICT (clave, mes, que) DO UPDATE SET texto = excluded.texto, actualizada = excluded.actualizada').bind(clave, mes, que, texto, ahora).run();
+  return { ok: true, texto };
+}
 export async function escribir(env, id, que, ahora, fetcher = fetch) {
   if (!PIDE[que]) return { error: 'No sé qué escribir.' };
   const db = env.DB, p = await db.prepare('SELECT * FROM programas WHERE id=?').bind(Number(id) || 0).first();
@@ -471,10 +506,10 @@ export async function escribir(env, id, que, ahora, fetcher = fetch) {
   const datos = datosDe(p);
   const r = await claude(env, `${PIDE[que]()}\n\n${datos}`, { fetcher });
   if (r.error) return r;
-  await db.prepare(`UPDATE programas SET ${que === 'brief' ? 'brief' : 'prompt_imagen'}=?, actualizada=? WHERE id=?`).bind(r.texto.slice(0, que === 'brief' ? 6000 : 3000), ahora, p.id).run();
+  await db.prepare(`UPDATE programas SET ${COL_TEXTO[que]}=?, actualizada=? WHERE id=?`).bind(r.texto.slice(0, que === 'imagen' ? 3000 : 6000), ahora, p.id).run();
   return { ok: true, texto: r.texto };
 }
-const datosDe = (p) => `${CASA}\n\nExperiencia: ${p.titulo}${p.gancho ? `\nEn una línea: ${p.gancho}` : ''}\nTipo: ${p.tipo === 'continuo' ? 'continua, cada semana' : 'con fechas'}\nFechas: ${p.desde}${p.hasta ? ` a ${p.hasta}` : ' en adelante'}${p.cuando ? ` (${p.cuando})` : ''}${p.formato ? `\nFormato: ${p.formato}` : ''}${p.precio ? `\nPrecio por persona: $${p.precio} con IVA` : ''}\nQué es: ${p.idea || '[definir]'}\nCómo se mide: ${p.medir || '[definir]'}${p.aliados ? `\nCon quién: ${p.aliados}` : ''}${pasos(p.difusion).length ? `\nPlan de difusión ya pensado:\n- ${pasos(p.difusion).join('\n- ')}` : ''}`;
+const datosDe = (p) => `${CASA}\n\nExperiencia: ${p.titulo}${p.meta_personas ? `\nCupo o meta: ${p.meta_personas} personas` : ''}${p.gancho ? `\nEn una línea: ${p.gancho}` : ''}\nTipo: ${p.tipo === 'continuo' ? 'continua, cada semana' : 'con fechas'}\nFechas: ${p.desde}${p.hasta ? ` a ${p.hasta}` : ' en adelante'}${p.cuando ? ` (${p.cuando})` : ''}${p.formato ? `\nFormato: ${p.formato}` : ''}${p.precio ? `\nPrecio por persona: $${p.precio} con IVA` : ''}\nQué es: ${p.idea || '[definir]'}\nCómo se mide: ${p.medir || '[definir]'}${p.aliados ? `\nCon quién: ${p.aliados}` : ''}${pasos(p.difusion).length ? `\nPlan de difusión ya pensado:\n- ${pasos(p.difusion).join('\n- ')}` : ''}`;
 
 /** The plan and the assets of a program as they stand: the saved ones, else the suggested (kept once touched). */
 async function planDe(db, id, hoy) {
@@ -605,7 +640,8 @@ export async function api(env, { metodo, ruta, url, cuerpo = {}, yo = {}, hoy, a
   if (ruta === '/programa') {
     let d = { ...b };
     if (b.sugerencia) { const mes = esMes(b.mes) ? b.mes : hoy.slice(0, 7), x = delMes(mes, hoy).find((s) => s.clave === b.sugerencia);
-      if (!x) return { status: 404, cuerpo: { error: 'Esa experiencia ya no está en las ideas del mes.' } }; d = desdeExperiencia(x, mes, hoy); }
+      if (!x) return { status: 404, cuerpo: { error: 'Esa experiencia ya no está en las ideas del mes.' } }; d = desdeExperiencia(x, mes, hoy);
+      const t = (await textosIdeas(env.DB, mes)).get(x.clave) || {}; d = { ...d, brief: t.brief || '', prompt_imagen: t.imagen || '', brief_cocina: t.cocina || '' }; }
     else if (!dinero) { delete d.meta_pesos; delete d.presupuesto; }                   // money is the owners' to set
     if (b.estado === 'descartado') return { status: 400, cuerpo: { error: 'Para quitarlo, usa Descartar.' } };
     return res(await guardarPrograma(env, d, quien, ahora));
@@ -616,7 +652,7 @@ export async function api(env, { metodo, ruta, url, cuerpo = {}, yo = {}, hoy, a
   if (ruta === '/programa/capacidad') { try { return res(await revisarCapacidad(env, hoy, quien, ahora, (e, p, o) => claude(e, p, { ...o, fetcher })), 502); } catch (e) { return { status: 502, cuerpo: { error: `No se pudo: ${String(e.message || e).slice(0, 80)}` } }; } }
   if (ruta === '/programa/asset') return res(await marcarAsset(env, b, hoy, ahora));
   try {
-    if (ruta === '/programa/escribir') return res(b.que === 'asset' ? await escribirAsset(env, b, hoy, ahora, fetcher) : await escribir(env, b.id, String(b.que || ''), ahora, fetcher), 502);
+    if (ruta === '/programa/escribir') return res(b.que === 'asset' ? await escribirAsset(env, b, hoy, ahora, fetcher) : b.sugerencia ? await escribirIdea(env, b, hoy, ahora, fetcher) : await escribir(env, b.id, String(b.que || ''), ahora, fetcher), 502);
     if (ruta === '/programa/proponer') {
       const r = await proponer(env, b, hoy, ahora, fetcher);
       // pesos are the owners': the others see people, price and how it is measured

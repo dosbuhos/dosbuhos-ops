@@ -1032,7 +1032,7 @@ async function tocarProgramas(e) {
   if (acc === 'cancelar') { if (tel.matches && !x) { cerrarHojaP(); return; } ir(rutaP({ mes, pestana: o.pestana, sel: o.nuevo ? '' : o.sel })); return; }
   if (!x) return;
   if (acc === 'editar') { ir(rutaP({ mes, pestana: o.pestana, sel: o.sel, editar: true })); return; }
-  if (acc === 'copiar') { copiar(String((el.dataset.que === 'brief' ? x.brief : x.imagen) || ''), 'Copiado.'); return; }
+  if (acc === 'copiar') { copiar(String(x[el.dataset.que] || ''), 'Copiado.'); return; }
   if (acc === 'copiar-asset') { copiar(String(((x.assets || []).find((a) => a.id === el.dataset.asset) || {}).texto || ''), 'Copiado.'); return; }
   if (acc === 'terminar' && !segundoToque(el, 'Toca otra vez para terminarlo')) return;
   if (acc === 'descartar' && !segundoToque(el, 'Toca otra vez para descartarla')) return;
@@ -1046,7 +1046,8 @@ async function tocarProgramas(e) {
       avisoResena({ pausar: 'Pausado.', reanudar: 'Corre otra vez.', terminar: 'Terminado.' }[acc]); ir(rutaP({ mes, pestana: o.pestana, sel: o.sel })); return; }
     if (acc === 'escribir-asset') { await enviarP('api/programa/escribir', { id: x.id, que: 'asset', asset: el.dataset.asset }); avisoResena('Escrito.');
       if (!abiertosP.includes('assets')) abiertosP.push('assets'); pintar(true); return; }
-    if (acc === 'escribir') { await enviarP('api/programa/escribir', { id: x.id, que: el.dataset.que }); avisoResena(el.dataset.que === 'brief' ? 'Brief listo.' : 'Prompt de imagen listo.');
+    if (acc === 'escribir') { await enviarP('api/programa/escribir', x.clave ? { sugerencia: x.clave, mes: x.mes || mes, que: el.dataset.que } : { id: x.id, que: el.dataset.que });
+      avisoResena({ brief: 'Brief listo.', imagen: 'Prompt de imagen listo.', cocina: 'Brief para cocina listo.' }[el.dataset.que] || 'Listo.');
       programasLeidos.clear(); pintar(true); return; }
   } catch (err) { if (el.isConnected) { el.disabled = false; el.textContent = antes; } avisoResena(String(err.message || err)); }
 }

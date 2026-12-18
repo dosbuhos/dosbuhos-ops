@@ -28,6 +28,32 @@ export const CRECER = 0.15, ASIENTOS = 180, VUELTAS = 1.5, CAPACIDAD = Math.roun
 const meta = (x) => (x == null ? null : Math.round(x * (1 + CRECER)));
 const FESTIVOS = { '12-24': 'Nochebuena', '12-25': 'Navidad', '12-31': 'Fin de año', '01-01': 'Año nuevo' };
 export const festivo = (f) => FESTIVOS[f.slice(5)] || null;
+// The days with a tie-in (Eric, 18 Dec 2026: February showed none, "it should show those important days on the calendar,
+// like Valentine's Day and Candelaria and Mother's Day", so a day with a hook and no program stands out). Unlike the
+// holidays above they are ordinary service days: their pace is still compared. A long weekend is marked on its Sunday
+// (the Monday is closed).
+const dd = (n) => new Date(n).toISOString().slice(0, 10);
+const enesimo = (a, mes, wd, n) => { const p = Date.UTC(a, mes - 1, 1, 12), w = new Date(p).getUTCDay(); return dd(p + (((wd - w + 7) % 7) + 7 * (n - 1)) * 86_400_000); };
+/** Easter Sunday (the anonymous Gregorian algorithm, Meeus/Jones/Butcher). */
+export function pascua(Y) {
+  const a = Y % 19, b = Math.floor(Y / 100), c = Y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  return dd(Date.UTC(Y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1, 12));
+}
+const menos = (f, n) => dd(Date.parse(`${f}T12:00:00Z`) - n * 86_400_000);
+const SENALADOS = { '01-06': 'Reyes', '02-02': 'Candelaria', '02-14': 'San Valentín', '04-30': 'Día del Niño', '05-01': 'Día del Trabajo', '05-10': 'Día de las Madres',
+  '09-15': 'Noche del Grito', '09-16': 'Independencia', '09-29': 'San Miguel Arcángel', '11-01': 'Todos Santos', '11-02': 'Día de Muertos', '12-12': 'Guadalupe' };
+export function senalado(f) {
+  if (festivo(f)) return null;
+  const a = Number(f.slice(0, 4)), p = pascua(a);
+  if (f === p) return 'Pascua';
+  if (f === menos(p, 3) || f === menos(p, 2) || f === menos(p, 1)) return 'Semana Santa';
+  if (f === enesimo(a, 6, 0, 3)) return 'Día del Padre';
+  if (f === enesimo(a, 11, 4, 4)) return 'Thanksgiving';
+  // the Sunday of a long weekend: Constitución (1st Mon Feb), Benito Juárez (3rd Mon Mar), Revolución (3rd Mon Nov)
+  if ([enesimo(a, 2, 1, 1), enesimo(a, 3, 1, 3), enesimo(a, 11, 1, 3)].some((l) => menos(l, 1) === f)) return 'Puente';
+  return SENALADOS[f.slice(5)] || null;
+}
 const CIERRA = new Set(['12-25', '01-01']);
 const finDe = (mes) => new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0)).toISOString().slice(0, 10);
 // the week from Monday: the order of the calendar's columns
@@ -50,11 +76,11 @@ export async function calendarioMes(g, hoy, mes, porDiaP = [], ahora = Date.now(
     const fest = festivo(f);
     if (f < hoy) {
       const n = vinieron.has(f) ? vinieron.get(f) : null, ref = meta(prom.get(diaSemana(f)) ?? null), cerrado = n == null && f < ayer;
-      return { fecha: f, paso: true, n, ref, estado: fest || n == null ? 'normal' : n >= LLENO * cap ? 'lleno' : estadoRitmo(n, ref), festivo: fest, cerrado };
+      return { fecha: f, paso: true, n, ref, estado: fest || n == null ? 'normal' : n >= LLENO * cap ? 'lleno' : estadoRitmo(n, ref), festivo: fest, senalado: senalado(f), cerrado };
     }
     const u = usual.get(f) || {}, suelen = u.suelenReservar ?? null, ref = suelen == null ? null : meta(Math.max(0, suelen - (u.porReservar || 0)));
     const n = reservadas.get(f) || 0, cerrado = !n && CIERRA.has(f.slice(5));
-    return { fecha: f, paso: false, n, ref, estado: fest || cerrado ? 'normal' : n >= LLENO * cap ? 'lleno' : estadoRitmo(n, ref), festivo: fest, cerrado,
+    return { fecha: f, paso: false, n, ref, estado: fest || cerrado ? 'normal' : n >= LLENO * cap ? 'lleno' : estadoRitmo(n, ref), festivo: fest, senalado: senalado(f), cerrado,
       ...(suelen == null || cerrado ? {} : { suelen, metaDia: meta(suelen) }) };
   });
   const ws = new Set(fechas.map(diaSemana));

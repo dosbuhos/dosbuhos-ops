@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { propia, growth, reserva, cuenta, ms } from './d1.js';
-import { programas, guardarPrograma, desdeExperiencia, cambiarEstado, descartar, proponer, guardarIdeas, escribir, ventana, contexto, api, equilibrio, diasDe } from '../src/programas.js';
+import { programas, guardarPrograma, desdeExperiencia, cambiarEstado, descartar, proponer, guardarIdeas, escribir, ventana, contexto, api, equilibrio, diasDe, culinario } from '../src/programas.js';
 import { CATALOGO, delMes, estimar, adelantoDe } from '../src/catalogo.js';
 import { adelanto } from '../src/difusion.js';
 
@@ -306,4 +306,19 @@ test('the routes: hosts read but change nothing, money is the owners to set', as
   assert.deepEqual([p.meta_pesos, p.presupuesto, p.precio, p.por], [63000, 2000, 1500, 'Luis']);
   assert.equal((await api(env, { ...base, metodo: 'POST', ruta: '/programa', cuerpo: { sugerencia: 'exp:nada:2027-01', mes: '2027-01' }, yo: { rol: 'Ventas' } })).status, 404);
   assert.equal(await api(env, { ...base, metodo: 'GET', ruta: '/otra', yo: {} }), null);
+});
+
+test("an idea of the catalog gets its texts before it is programmed, a meal gets the kitchen's brief, and programming it keeps them", async () => {
+  const { d1 } = propia(), g = growth(); let pedido = '';
+  const fetcher = async (u, o) => { pedido = JSON.parse(o.body).messages[0].content; return new Response(JSON.stringify({ content: [{ type: 'text', text: `texto ${pedido.length}` }] })); };
+  const env = { DB: d1, GROWTH: g.d1, ANTHROPIC_API_KEY: 'k' }, mes = '2027-02';
+  const comida = delMes(mes, HOY).find((x) => culinario({ clave: x.clave }));
+  assert.ok(comida, 'February has a meal among its ideas');
+  const r = await api(env, { metodo: 'POST', ruta: '/programa/escribir', url: new URL('http://x'), cuerpo: { sugerencia: comida.clave, mes, que: 'cocina' }, yo: { nombre: 'Eric', ventas: true, gerencia: true, admin: true }, hoy: HOY, ahora: AHORA, fetcher });
+  assert.equal(r.cuerpo.ok, true); assert.match(pedido, /brief creativo/); assert.match(pedido, /Lalo/); assert.match(pedido, new RegExp(comida.t));
+  const m = await programas(env, HOY, { mes }), s = m.sugerencias.find((x) => x.clave === comida.clave);
+  assert.equal(s.culinario, true); assert.match(s.cocina, /^texto /); assert.equal(s.brief, '');
+  const p = await api(env, { metodo: 'POST', ruta: '/programa', url: new URL('http://x'), cuerpo: { sugerencia: comida.clave, mes }, yo: { nombre: 'Eric', ventas: true, gerencia: true, admin: true }, hoy: HOY, ahora: AHORA, fetcher });
+  assert.match((await d1.prepare('SELECT brief_cocina FROM programas WHERE id=?').bind(p.cuerpo.id).first()).brief_cocina, /^texto /);
+  assert.equal(culinario({ titulo: 'Cata a ciegas con Ángel', recursos: '[]' }), false);
 });

@@ -307,6 +307,21 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   - How they paid: at the winery, prepaid, or a transfer with no prepayment (groups).
   - People a day by weekday, and people by hour.
   - The days OpenTable's REC tables (since 18 Nov) are 4 or more off what was paid.
+- **Days with a tie-in** (18 Dec 2026, `senalado` in `src/calendario.js`). Eric: February showed none, "it should
+  show those important days on the calendar". Reyes, Candelaria, San Valentín, Semana Santa and Pascua, Día del Niño,
+  1 de mayo, Día de las Madres, Día del Padre, the Grito and Independencia, San Miguel Arcángel, Todos Santos and Día
+  de Muertos, Thanksgiving, Guadalupe, and the Sunday of each long weekend ("Puente"). Unlike the four holidays they are
+  service days, so their pace is still compared. On a card they show, like the holidays, as a sparkle and the name in
+  rose (`ROSA`). The band lists "Días señalados sin programa", and the day's summary says "sin programa todavía".
+- **The legend** names each colour against the goal: below it (under three quarters), at it ("bien"), above it (a
+  quarter or more over), holiday or closed (no goal), and a day with a tie-in.
+- **Kitchen's brief and texts on ideas** (18 Dec 2026, migration 0027).
+  - A meal (`culinario`: it needs the kitchen, or its words say a dinner, a menu, a pairing…) gets "Para cocina": the
+    creative brief for Lalo. It covers the menu idea in the carta's style with its wines, the price and what is left for
+    food (30%), the date, suppliers, what to avoid, the kitchen's dates and questions. It is written from `COCINA`, the
+    house kitchen guide.
+  - Marketing's brief, the image prompt and the kitchen's brief can be written on a catalog idea before it is
+    programmed. They are kept in `textos_ideas` by key and month, and carried into the program when it is programmed.
 - **A program's own dates** (18 Dec 2026, migration 0026 `fechas`, `leerFechas` in `src/plan.js`). Some programs are
   neither weekly nor one run: the Círculo meets once a month, November to April, and it was drawn as weekly.
   `[{ id, fecha, mes, hora, que }]`; a gathering whose day is not set yet has only its month. A program with dates is
@@ -533,6 +548,19 @@ app's database (`DB`): the guest name, phone, visit notes (migration 0002), occa
 `gc-` reservation, new or already stored; a walk-in gets one only when the host typed a real name or a phone. Notes show in the row (one line) and in full on the reservation sheet; a note
 saying "no cobrar aquí" adds a "Pagado en Rezdy" / "No cobrar" tag. Apply the growth files first, then these.
 
+
+## Roadmap: Programas
+
+- **Private events on the calendar** (Eric, 18 Dec 2026). The day cards show the private events on Michael's shared
+  events calendar, on a line of their own colour: "Evento privado · 90 PAX · 15:00". The day's summary lists them, so a
+  day that isn't filling up has its reason in view. The calendar lives in an app on Michael's own workers.dev account,
+  so a service binding can't reach it.
+  - The ask to Michael: give that Worker read access in two forms. One is an MCP server, so Claude can read it in chat.
+    The other is a JSON endpoint behind a bearer token, for Pulso. Each event needs: date, start and end time, guests
+    (PAX), kind (privado, boda, empresa, Club), status (confirmado or tentativo) and space.
+  - Pulso keeps the token as `EVENTOS_TOKEN` (Worker → Settings → Variables and Secrets). It reads the endpoint when the
+    calendar is drawn, cached for 10 minutes.
+  - Velada (`cotizador/`) has an `events` table, but it was empty on 18 Dec 2026, so it can't stand in yet.
 
 ## Roadmap (Mensajes as the online channel's light CRM)
 
