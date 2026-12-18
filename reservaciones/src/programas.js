@@ -295,7 +295,9 @@ export async function guardarPrograma(env, d, quien, ahora) {
   if (tipo === 'promocion' && !hasta && !suelto) return { error: 'Falta la fecha en que termina.' };
   if (hasta && hasta < p.desde) return { error: 'Termina antes de empezar.' };
   // weekdays: the form's list when sent (d.dias), else the one weekday; one day is also kept as dia_semana
-  const lista = d.dias !== undefined ? diasDe({ dias: (Array.isArray(d.dias) ? d.dias : [d.dias]).join(',') }) : diasDe(p);
+  // (an empty list with a weekday sent beside it keeps the weekday)
+  const enviados = d.dias !== undefined ? diasDe({ dias: (Array.isArray(d.dias) ? d.dias : [d.dias]).join(',') }) : null;
+  const lista = enviados && enviados.length ? enviados : enviados && !(d.dia_semana != null && d.dia_semana !== '') ? [] : diasDe({ dia_semana: p.dia_semana, dias: enviados ? '' : p.dias });
   const dia = lista.length === 1 ? lista[0] : null;
   if (p.hora_desde && !esHora(p.hora_desde) || p.hora_hasta && !esHora(p.hora_hasta)) return { error: 'La hora va como 11:00.' };
   if (esHora(p.hora_desde) && esHora(p.hora_hasta) && p.hora_hasta <= p.hora_desde) return { error: 'La hora en que termina va después de la que empieza.' };
@@ -333,7 +335,7 @@ export function desdeExperiencia(x, mes, hoy) {
   const e = estimar(x), ini = mayor(`${mes}-01`, hoy), m = Number(mes.slice(5));
   const base = { titulo: x.t, gancho: x.g, estado: 'activo', formato: x.fmt, dia_semana: x.dia ?? null, producto: x.prod, idea: x.e, medir: x.med, objetivos: x.obj,
     meta_personas: e.personas, meta_pesos: e.pesos, presupuesto: x.pres, precio: x.pp, estimado: e, origen: x.clave || `exp:${x.c}:${x.f || mes}`,
-    aliados: x.ali || '', difusion: (x.dif || []).join('\n'), dias: (x.dias || []).join(','), hora_desde: x.hi || null, hora_hasta: x.hf || null, codigo: x.cod || '',
+    aliados: x.ali || '', difusion: (x.dif || []).join('\n'), ...(x.dias ? { dias: x.dias.join(',') } : {}), hora_desde: x.hi || null, hora_hasta: x.hf || null, codigo: x.cod || '',
     descuento: x.desc || null, costo: x.costo ?? null, regalo: x.regalo ?? null, anticipacion_min: x.ant ?? null };
   if (x.f) return { ...base, tipo: 'promocion', desde: mayor(hoy, sumar(x.f, -adelantoDe(x))), hasta: x.fin || x.f, cuando: fechaCorta(x.f, x.fin) };
   if (x.dia != null && x.ses >= 4) return { ...base, tipo: 'continuo', desde: ini, hasta: finTemporada(x.m, mes), cuando: `Cada ${DIAS[x.dia]}` };

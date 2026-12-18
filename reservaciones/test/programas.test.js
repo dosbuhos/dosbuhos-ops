@@ -269,6 +269,14 @@ test('its hours against comparable weeks, what a discount needs to pay for itsel
   // the suggestions that give: their break-even from the last weeks of their hours
   const s = (await programas(env, HOY, { mes: '2027-01', dinero: true })).sugerencias.find((y) => y.clave.startsWith('exp:aperitivo-vinedos:'));
   assert.deepEqual([s.codigo, s.regalo, s.dias, s.equilibrio.base], ['APERITIVO21', 90, [4, 5], 5.3]);   // (6 × 4 + 2 × 9) / 8
+  // an experience on one weekday keeps it when programmed (18 Dec: it was lost); one on two keeps both
+  const jh = await guardarPrograma(env, desdeExperiencia(exp('2026-12', 'jueves-huerta'), '2026-12', HOY), 'Eric', AHORA);
+  const fila = await d1.prepare('SELECT dia_semana, dias FROM programas WHERE id=?').bind(jh.id).first();
+  assert.deepEqual([fila.dia_semana, fila.dias], [4, '']);
+  assert.deepEqual(diasDe(await d1.prepare('SELECT * FROM programas WHERE id=?').bind(r.id).first()), [4, 5]);
+  // the form sends an empty list to mean every day
+  await guardarPrograma(env, { id: jh.id, dias: [] }, 'Eric', AHORA);
+  assert.equal((await d1.prepare('SELECT dia_semana FROM programas WHERE id=?').bind(jh.id).first()).dia_semana, null);
   // the form: weekdays as a list, one of them kept as the weekday too; bad hours refused
   const f = await guardarPrograma(env, { id: r.id, dias: ['5'] }, 'Eric', AHORA);
   assert.equal(diasDe(await d1.prepare('SELECT * FROM programas WHERE id=?').bind(f.id).first()).join(), '5');
