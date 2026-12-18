@@ -21,6 +21,7 @@ import { leerCapacidad, revisarCapacidad } from './capacidad.js';
 import { comensalesSql } from './comensales.js';
 import { COMENSALES_DESDE } from './ventas.js';
 import { secreto } from './chatbase.js';
+import { pedirImagen, armarImagen } from './lechuza.js';
 
 const todos = async (db, sql, ...b) => (await db.prepare(sql).bind(...b).all()).results || [];
 const DIA = 86_400_000;
@@ -362,7 +363,7 @@ export async function guardarPrograma(env, d, quien, ahora) {
   const pd = p.descuento === '' || p.descuento == null ? null : Math.round(Number(p.descuento)), desc = pd > 0 && pd < 100 ? pd : null;
   const est = typeof p.estimado === 'object' && p.estimado ? JSON.stringify(p.estimado) : limpio(p.estimado, 400);
   const v = { titulo, tipo, estado, desde: p.desde, hasta, cuando: limpio(p.cuando, 80), dia_semana: dia, producto: limpio(p.producto, 60).trim(), descuento: desc,
-    idea: limpio(p.idea, 1500), medir: limpio(p.medir, 400), responsable: limpio(p.responsable, 80), brief: limpio(p.brief, 6000), prompt_imagen: limpio(p.prompt_imagen ?? p.imagen, 3000),
+    idea: limpio(p.idea, 1500), medir: limpio(p.medir, 400), responsable: limpio(p.responsable, 80), brief: limpio(p.brief, 6000), prompt_imagen: limpio(p.prompt_imagen ?? p.imagen, LARGO_IMAGEN),
     origen: limpio(p.origen, 200), objetivos: objetivosDe(p.objetivos).join(','), meta_personas: entero(p.meta_personas), meta_pesos: entero(p.meta_pesos),
     presupuesto: entero(p.presupuesto), precio: entero(p.precio), gancho: limpio(p.gancho, 240), formato: limpio(p.formato, 240), estimado: est,
     solo_efectivo: [true, 1, '1', 'on', 'si'].includes(p.solo_efectivo) ? 1 : 0,
@@ -440,16 +441,9 @@ export const culinario = (p) => {
 const PIDE = {
   cocina: () => `Escribe en español el brief creativo de esta experiencia para la cocina de Dos Búhos (Lalo, el chef), para que proponga y pruebe el menú. Secciones con títulos cortos: Qué es y para cuántos (cupo o meta), Fecha y hora (o los días que corre), Precio por persona con IVA y lo que queda para la comida (30 % del precio sin IVA, en pesos por persona), Formato de servicio (tiempos, emplatado o al centro, una sola línea), La idea del menú (de 3 a 5 tiempos propuestos, cada uno en una línea al estilo de la carta y con el vino de la casa que lo acompaña y por qué), Ingredientes y proveedores (de temporada para la fecha, nombrando la fuente), Qué evitar, Fechas para la cocina (prueba del menú unas 3 semanas antes, compras, mise en place) y 3 preguntas para Lalo. Que suene a nuestra cocina, no a banquete de hotel. Si no hay precio, propón uno con su razón. Sin relleno.\n\n${COCINA}`,
   brief: () => `Escribe en español el brief de esta experiencia para el equipo de marketing de Dos Búhos. Secciones con títulos cortos: Qué es (2 o 3 frases), Para quién, Cuándo y cupo, Con quién (los aliados: qué pone cada uno y qué le toca), Cómo difundirlo (parte del plan de abajo si lo hay; canales concretos con fechas relativas: cuántos días antes, qué publica cada quien; primero los canales de los aliados, conserjes, agencias, prensa y creadores, y solo al final anuncios y correos), Texto para Instagram (máximo 60 palabras, sin hashtags de relleno; 3 hashtags al final; para publicarlo como colaboración con el aliado cuando lo haya), Texto para el correo (asunto y 3 o 4 frases), Qué medir. Sin inventar precios ni datos que no estén abajo: donde falte un dato, escribe [definir].`,
-  // Writes for the ChatGPT Project "Dos Búhos · Carteles" (style guide: Carteles design system, Dec 2026)
-  imagen: () => `Escribe la petición para el proyecto de ChatGPT "Dos Búhos · Carteles", que ya tiene la guía de estilo, los recortes de nuestras botellas, los búhos de referencia y los ejemplos. Lengua de la casa, por defecto: COLLAGE de gabinete sobre papel de algodón con textura (color de la casa), con una pieza real recortada por su borde (la foto del plato del chef o el recorte de nuestra botella), una o dos láminas botánicas antiguas de lo que crece en la finca (vid, girasol, lavanda, salvia, capuchina, granada, nopal, mezquite), un animal de la finca en grabado antiguo (nuestras dos lechuzas de la etiqueta, colibrí, cardenal, burro, abeja), a veces una quimera (figura antigua con cabeza de búho) o una foto de archivo en blanco y negro con dos manchas de color pintadas encima, y hasta tres formas planas (círculo de color, aro de línea, papel rasgado); un color manda, se ven los bordes del recorte. Solo para fechas grandes, una variante: RETRATO, CONCEPTO, LÁMINA, BODEGÓN, LETRA HECHA, MONOGRAMA o DIBUJO. Fondos de la casa: mostaza #D9A21B, terracota #C4502A, rosa #E8A6B8, lila #C9A7E0, cielo #7FA7C9, nopal #5E7A4E, arena #E3CDB0, negro #141210. Formato de respuesta, nada más:
-Estilo: <COLLAGE o la variante>
-Botella: <nombre exacto del recorte, o "ninguna">
-Idea: <una frase en español: el giro>
-Prompt: <en inglés, 60 a 110 palabras: sujeto, giro, fondo con su hex, luz, lente o técnica, dónde queda el 40 % vacío para el texto>
-Nunca: viñedos, paisajes, edificios, otras botellas o marcas, etiquetas inventadas, texto en la imagen (salvo LETRA HECHA), caras reconocibles, piel de plástico, brillo 3D, confeti digital, clichés mexicanos sin giro.
-Formatos: 4:5 (feed), 9:16 (historias), 3:1 (encabezado de correo).
-Canva: <titular de 7 palabras o menos para la lámina 1>
-Los búhos son siempre las dos lechuzas de nuestras etiquetas (cara de corazón, de pie, bajo una luna creciente), nunca búhos cornudos ni de caricatura. Si hay botella, es el recorte real; si no se puede reproducir exacta, se deja su espacio vacío y se pega en Canva. Si la experiencia no tiene un vino concreto, no uses botella.`,
+  // Writes in Lechuza (src/lechuza.js, 18 Dec 2026): the team's notes, then a zone-by-zone prompt for ChatGPT that names
+  // the real photo to attach; with the version already written, another direction
+  imagen: (anterior) => pedirImagen(anterior),
 };
 /**
  * One message to Claude. With `herramienta` the answer is that tool's input (structured, no text to parse): { datos };
@@ -481,6 +475,8 @@ export async function claude(env, prompt, { modelo, max = 1500, herramienta = nu
   return r;
 }
 const COL_TEXTO = { brief: 'brief', imagen: 'prompt_imagen', cocina: 'brief_cocina' };
+// a Lechuza text is the team's notes plus a prompt of 450–750 words: it needs more room than the old 3,000 characters
+const LARGO_IMAGEN = 12000;
 /** The texts written for the catalog's ideas of a month, by key: { brief, imagen, cocina }. */
 async function textosIdeas(db, mes) {
   const rs = await db.prepare('SELECT clave, que, texto FROM textos_ideas WHERE mes = ?').bind(mes).all().then((r) => r.results || []).catch(() => []), out = new Map();
@@ -493,9 +489,10 @@ export async function escribirIdea(env, { sugerencia: clave, mes, que }, hoy, ah
   if (!PIDE[que]) return { error: 'No sé qué escribir.' };
   mes = esMes(mes) ? mes : hoy.slice(0, 7);
   const x = delMes(mes, hoy).find((s) => s.clave === clave); if (!x) return { error: 'Esa experiencia ya no está en las ideas del mes.' };
-  const r = await claude(env, `${PIDE[que]()}\n\n${datosDe(desdeExperiencia(x, mes, hoy))}`, { fetcher });
+  const antes = que === 'imagen' ? await env.DB.prepare('SELECT texto FROM textos_ideas WHERE clave=? AND mes=? AND que=?').bind(clave, mes, que).first().then((f) => (f && f.texto) || '').catch(() => '') : '';
+  const r = await claude(env, `${PIDE[que](antes)}\n\n${datosDe(desdeExperiencia(x, mes, hoy))}`, { fetcher, ...(que === 'imagen' ? { max: 4000 } : {}) });
   if (r.error) return r;
-  const texto = r.texto.slice(0, que === 'imagen' ? 3000 : 6000);
+  const texto = que === 'imagen' ? armarImagen(r.texto).slice(0, LARGO_IMAGEN) : r.texto.slice(0, 6000);
   await env.DB.prepare('INSERT INTO textos_ideas (clave, mes, que, texto, actualizada) VALUES (?, ?, ?, ?, ?) ON CONFLICT (clave, mes, que) DO UPDATE SET texto = excluded.texto, actualizada = excluded.actualizada').bind(clave, mes, que, texto, ahora).run();
   return { ok: true, texto };
 }
@@ -504,10 +501,11 @@ export async function escribir(env, id, que, ahora, fetcher = fetch) {
   const db = env.DB, p = await db.prepare('SELECT * FROM programas WHERE id=?').bind(Number(id) || 0).first();
   if (!p) return { error: 'No existe ese programa.' };
   const datos = datosDe(p);
-  const r = await claude(env, `${PIDE[que]()}\n\n${datos}`, { fetcher });
+  const r = await claude(env, `${PIDE[que](que === 'imagen' ? p.prompt_imagen : '')}\n\n${datos}`, { fetcher, ...(que === 'imagen' ? { max: 4000 } : {}) });
   if (r.error) return r;
-  await db.prepare(`UPDATE programas SET ${COL_TEXTO[que]}=?, actualizada=? WHERE id=?`).bind(r.texto.slice(0, que === 'imagen' ? 3000 : 6000), ahora, p.id).run();
-  return { ok: true, texto: r.texto };
+  const texto = que === 'imagen' ? armarImagen(r.texto).slice(0, LARGO_IMAGEN) : r.texto.slice(0, 6000);
+  await db.prepare(`UPDATE programas SET ${COL_TEXTO[que]}=?, actualizada=? WHERE id=?`).bind(texto, ahora, p.id).run();
+  return { ok: true, texto };
 }
 const datosDe = (p) => `${CASA}\n\nExperiencia: ${p.titulo}${p.meta_personas ? `\nCupo o meta: ${p.meta_personas} personas` : ''}${p.gancho ? `\nEn una línea: ${p.gancho}` : ''}\nTipo: ${p.tipo === 'continuo' ? 'continua, cada semana' : 'con fechas'}\nFechas: ${p.desde}${p.hasta ? ` a ${p.hasta}` : ' en adelante'}${p.cuando ? ` (${p.cuando})` : ''}${p.formato ? `\nFormato: ${p.formato}` : ''}${p.precio ? `\nPrecio por persona: $${p.precio} con IVA` : ''}\nQué es: ${p.idea || '[definir]'}\nCómo se mide: ${p.medir || '[definir]'}${p.aliados ? `\nCon quién: ${p.aliados}` : ''}${pasos(p.difusion).length ? `\nPlan de difusión ya pensado:\n- ${pasos(p.difusion).join('\n- ')}` : ''}`;
 

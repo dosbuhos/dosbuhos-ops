@@ -414,6 +414,18 @@ The date pickers (Elegir otra fecha, and the dates of a program) are the house's
 under the button on a computer, a sheet on a phone, weeks from Monday, Mondays and Tuesdays quiet, and on the day page
 the people booked each day (from `/api/mes`).
 
+### Imagen con IA: Lechuza (18 Dec 2026)
+
+"Imagen con IA" writes in Lechuza, the image system for Dos Búhos promotions (`src/lechuza.js`; the system doc is
+https://claude.ai/artifact/Mh3su94tfjB4GGar1VLSdJ). Claude returns the team's notes (direction, the idea, the photo
+to attach, the packshot for Canva, headline ES/EN, detail line), the line `—— Pegar en ChatGPT ——`, then an English
+prompt in eleven blocks (task, source, style, layout zone by zone, pieces, light, camera, palette, finish, never,
+check). `armarImagen` swaps the photo and packshot keys for their real hola.dosbuhos.com addresses (an unknown key is
+flagged, never linked); "Copiar prompt" copies only what follows the line, so the headline never reaches ChatGPT;
+"Abrir la foto para adjuntar" opens the photo. "Otra versión" sends the version already written and asks for another
+direction. The photo index (`FOTOS`) and the packshots (`PACKSHOTS`) live in `src/lechuza.js`; add a photo there when
+the card app's library gets a better one.
+
 ## Routes
 
 `GET|POST /meta/webhook`: Meta's check and its messages; no Hub login, every POST must carry the app secret's signature.

@@ -178,7 +178,8 @@ test('Claude writes the brief and the image prompt, and they are kept', async ()
   const r = await escribir(env, 1, 'brief', AHORA, fetcher);
   assert.equal(r.ok, true); assert.match(pedido, /Catas Contrapunto/); assert.match(pedido, /La cata comparativa de los viernes/);
   assert.equal((await d1.prepare('SELECT brief FROM programas WHERE id=1').first()).brief, 'Qué es: la cata de los viernes.');
-  await escribir(env, 1, 'imagen', AHORA, fetcher); assert.match(pedido, /Dos Búhos · Carteles/);
+  await escribir(env, 1, 'imagen', AHORA, fetcher); assert.match(pedido, /LECHUZA/); assert.match(pedido, /capilla ·/); assert.doesNotMatch(pedido, /YA EXISTE/);
+  await escribir(env, 1, 'imagen', AHORA, fetcher); assert.match(pedido, /YA EXISTE ESTA VERSIÓN/);   // Otra versión: another direction
   assert.match((await escribir(env, 1, 'otra', AHORA, fetcher)).error, /No sé/);
 });
 

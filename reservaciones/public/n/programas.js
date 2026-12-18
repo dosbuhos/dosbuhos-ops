@@ -698,7 +698,12 @@ const btn = (fuerte, extra = '') => `display: inline-flex; align-items: center; 
 // ---- the card ----
 const titulo = (t) => `<div style="font-size: 13px; font-weight: 650; color: ${C.mut}; margin-bottom: 4px;">${t}</div>`;
 const TEXTO_N = { brief: 'Para marketing', imagen: 'Imagen con IA', cocina: 'Para cocina' };
-const TEXTO_A = { brief: 'El brief para marketing: qué es, para quién, cómo difundirlo y los textos.', imagen: 'El prompt para la imagen principal, en el estilo de la casa.',
+// Lechuza (src/lechuza.js): the image text is the team's notes, this line, then the prompt; Copiar takes only the prompt
+// (the headline must never reach ChatGPT, it would draw it) and the photo to attach opens from its own button
+export const PEGAR = '—— Pegar en ChatGPT ——';
+export const paraPegar = (t) => { const s = String(t || ''), i = s.indexOf(PEGAR); return i < 0 ? s : s.slice(i + PEGAR.length).trim(); };
+const fotoLechuza = (t) => (/^Adjuntar en ChatGPT:.*?(https:\/\/hola\.dosbuhos\.com\/\S+)/m.exec(String(t || '')) || [])[1] || '';
+const TEXTO_A = { brief: 'El brief para marketing: qué es, para quién, cómo difundirlo y los textos.', imagen: 'En Lechuza: la foto real que hay que adjuntar, el prompt para ChatGPT zona por zona y el titular para Canva.',
   cocina: 'El brief creativo para Lalo: la idea del menú con sus vinos, el precio, la fecha y lo que queda para la comida.' };
 // a program's own dates (the Círculo's gatherings, from Michael's newsletters): the day, or the month while it is not set
 const hora12 = (h) => { if (!h) return ''; const [a, m] = h.split(':').map(Number); return `${a % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${a < 12 ? 'am' : 'pm'}`; };
@@ -779,7 +784,7 @@ export function tarjeta(x, o) {
   // (Eric, 18 Dec 2026: "they should be there by default so you can play around with the design from the start")
   const textos = x.id || sug ? ['brief', 'imagen', ...(x.culinario ? ['cocina'] : [])].map((k) => { const t = x[k] || '', nom = TEXTO_N[k];
     return `<div style="display: flex; flex-direction: column; gap: 7px;">${titulo(nom)}${t ? `<div data-texto="${k}" style="max-height: 220px; overflow: auto; padding: 10px 12px; border: 1px solid #c9c2b2; border-radius: 9px; white-space: pre-wrap; line-height: 1.5; font-size: 14.5px;">${esc(t)}</div>` : `<p style="margin: 0; color: ${C.mut}; font-size: 14px;">${TEXTO_A[k]}</p>`}
-    ${puede || t ? `<div style="display: flex; gap: 8px;">${puede ? `<button type="button" data-accion="escribir" data-que="${k}" style="${btn(false, 'flex: 1 1 0; min-width: 0; min-height: 38px; font-size: 14px;')}">${IC.chispa(16)}${t ? 'Otra versión' : 'Escribir con Claude'}</button>` : ''}${t ? `<button type="button" data-accion="copiar" data-que="${k}" style="${btn(false, 'flex: 1 1 0; min-width: 0; min-height: 38px; font-size: 14px;')}">${IC.copiar(16)}Copiar</button>` : ''}</div>` : ''}</div>`; }).join('') : '';
+    ${puede || t ? `<div style="display: flex; gap: 8px;">${puede ? `<button type="button" data-accion="escribir" data-que="${k}" style="${btn(false, 'flex: 1 1 0; min-width: 0; min-height: 38px; font-size: 14px;')}">${IC.chispa(16)}${t ? 'Otra versión' : 'Escribir con Claude'}</button>` : ''}${t ? `<button type="button" data-accion="copiar" data-que="${k}" style="${btn(false, 'flex: 1 1 0; min-width: 0; min-height: 38px; font-size: 14px;')}">${IC.copiar(16)}${k === 'imagen' && t.includes(PEGAR) ? 'Copiar prompt' : 'Copiar'}</button>` : ''}</div>` : ''}${k === 'imagen' && fotoLechuza(t) ? `<a href="${esc(fotoLechuza(t))}" target="_blank" rel="noopener" style="${btn(false, 'width: 100%; min-height: 38px; font-size: 14px; text-decoration: none;')}">Abrir la foto para adjuntar</a>` : ''}</div>`; }).join('') : '';
   const acc = !puede ? '' : sug || x.estado === 'idea' ? [['programar', 'Programar', true], ...(x.estado === 'idea' ? [['editar', 'Editar']] : []), ['descartar', 'Descartar']]
     : x.estado === 'activo' ? [['editar', 'Editar', true], ['pausar', 'Pausar'], ['terminar', 'Terminar']] : x.estado === 'pausado' ? [['reanudar', 'Reanudar', true], ['editar', 'Editar'], ['terminar', 'Terminar']]
       : [['editar', 'Editar'], ['descartar', 'Quitar de la lista']];
