@@ -66,3 +66,8 @@ test('exact measurements, the wrapped-label bottle and the complete closing laye
   for (const s of ['MEDIDAS', '30 cm de alto × 9 cm de ancho', 'objeto ancla', 'etiqueta en blanco que envuelve', 'Nunca se pega un recorte plano', 'Cierre:', '@vinedodosbuhos', 'EVITE EL EXCESO', 'Create a brand-new image from this description; there is nothing to edit.']) assert.ok(p.includes(s), s);
   assert.doesNotMatch(p, /no reference image/);
 });
+
+test('how to ask ChatGPT: fresh chat per piece, numbered references, change-only edits, exact parts composited', () => {
+  const p = pedirImagen();
+  for (const s of ['Un chat nuevo por pieza', 'Change only X', 'Image 1 is the scene to keep', 'se compone encima', '1% del alto del cuadro']) assert.ok(p.includes(s), s);
+});

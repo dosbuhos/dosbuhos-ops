@@ -106,6 +106,14 @@ const MEDIDAS = `MEDIDAS (sé exacto: es lo que hace que la imagen salga al prim
 - Flauta: 23 cm de alto, cáliz de 6.5 cm. Copa de blanco: 21 cm, cáliz de 8 cm. Copa de tinto: 23 cm, cáliz de 10 cm. Vaso old fashioned: 9 × 8.5 cm.
 - Rosca de Reyes mediana: 40 cm de largo. Plato llano: 27 cm. Tamal: 12 cm.`;
 
+const CHATGPT = `CÓMO SE LE PIDE A CHATGPT (guía de OpenAI para sus modelos de imagen, probada en la bodega)
+- Un chat nuevo por pieza. En un chat largo ChatGPT se pierde y deja de corregir; si una corrección no sale en dos intentos, chat nuevo con la última imagen adjunta como Image 1 y el prompt completo con la corrección incluida.
+- Bloques con título (USE, SCENE, LAYOUT, SUBJECTS, LIGHT, CAMERA, NEVER, CHECK) y la escala declarada una vez: "1% del alto del cuadro = X cm". Cada objeto con su medida real y su lugar en % del cuadro.
+- Para editar: "Change only X. Keep everything else exactly the same", y la lista de lo que se conserva. Una corrección por vez.
+- Varias imágenes adjuntas: numeradas y con su papel ("Image 1 is the scene to keep; Image 2 is the bottle to place into it, on the right at…").
+- Lo que debe quedar exacto (nuestra etiqueta, el logo, el titular) no lo dibuja ChatGPT: deja el espacio o la etiqueta en blanco y se compone encima. La guía de OpenAI pide lo mismo: si una parte debe quedar idéntica, se compone.
+- CHECK con medidas que se pueden comprobar ("la botella mide 3.33 veces su ancho, el labio al 22%"), no adjetivos.`;
+
 const PLANTILLA = `LECHUZA · <programa> · Trick: <truco>
 
 TASK
@@ -158,7 +166,7 @@ export function pedirImagen(anterior = '', usados = []) {
     : '';
   const ya = [...new Set((usados || []).filter(Boolean))].slice(0, 12);
   const mes = ya.length ? `\n\nTRUCOS YA USADOS EN OTRAS PIEZAS DEL MES: ${ya.join(', ')}. Elige otro, salvo que ninguno sirva a esta idea.` : '';
-  return `${GUIA}\n\n${MEDIDAS}\n\n${lista()}\n\nEscribe UNA dirección para la imagen principal de esta experiencia, en el sistema Lechuza. Elige el truco que mejor dice la idea y, si la pieza muestra la finca, el Enfoque 2 con la foto que corresponda a la fecha. Primero las notas para el equipo, en español; luego la línea separadora exacta; luego el prompt para ChatGPT, en inglés, con los once bloques de la plantilla en ese orden y sin nada después.
+  return `${GUIA}\n\n${MEDIDAS}\n\n${CHATGPT}\n\n${lista()}\n\nEscribe UNA dirección para la imagen principal de esta experiencia, en el sistema Lechuza. Elige el truco que mejor dice la idea y, si la pieza muestra la finca, el Enfoque 2 con la foto que corresponda a la fecha. Primero las notas para el equipo, en español; luego la línea separadora exacta; luego el prompt para ChatGPT, en inglés, con los once bloques de la plantilla en ese orden y sin nada después.
 
 Formato exacto, nada más:
 Truco: <Sombra | Escala | Anatomía | Grabado | Collage de gabinete | Bodegón de estudio | Lámina naturalista | Sustitución | Foto real, un solo cambio> · <Enfoque 1: sin lugar | Enfoque 2: foto real>
