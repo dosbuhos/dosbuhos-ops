@@ -296,6 +296,10 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
     copa, Aperitivo entre viñedos (alternate weeks), Regala Dos Búhos and Que no falten las burbujas (year-end wine,
     counted in purchases). La visita de las once is now the morning experience, all year, with a path without alcohol.
     Parrot does not pass the discount's name: a % is counted by its share of the check, a gift by its $0 item.
+- **A lighter January** (18 Dec 2026, Eric: people come back spent and doing dry January): Taller de mocktails con verjus
+  (with our mixologist), Barra cero (verjus drinks and a pairing without alcohol), Corre el viñedo (5 km and breakfast,
+  with a runners' club), Mañana de propósitos (yoga, a coach, a light lunch), Menú Raíz (Wednesday to Friday) and Media
+  copa (75 ml pours and a flight of three).
 - The month's experiences come from `src/catalogo.js`: concepts written for the estate (a ritual, a place, an hour,
   something to take home), each with cupo, sessions, the share it usually fills, price and budget, so the page can
   estimate people and pesos. Dated ones start as far ahead as their plan says. They are ranked for the month by its context
