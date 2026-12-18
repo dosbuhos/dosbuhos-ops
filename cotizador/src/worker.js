@@ -161,6 +161,7 @@ async function settingsApi(request, env, url, who, admin, ctx) {
     // Lalo's sheet is the source of the menu texts when it has them (Ajustes → Menús is the fallback).
     const lalo = await menusLalo(env, ctx);
     if (lalo && lalo.menus && Object.keys(lalo.menus).length) quote.menus = Object.assign({}, quote.menus || {}, lalo.menus);
+    if (lalo && lalo.loza) quote.loza = lalo.loza;
     return json({ quote, costo });
   }
   if (!admin) return json({ error: 'Solo Eric y Melanie (Velada en el Hub).' }, 403);
@@ -213,7 +214,7 @@ async function supuestosApi(env) {
 const LALO_KEYS = { 'menú esencial': 'esencial', 'menú selección': 'seleccion', 'menú reserva': 'reserva', 'parrillada de la huerta': 'huerta',
   'parrillada fuego y bodega': 'fuego', 'canapés de la casa': 'canapes', 'barra botanera de feria': 'botanera' };
 async function leerLalo(env) {
-  const [platos, resumen] = await env.SHEETS.values(env.MENUS_SHEET_ID, ["'Platos'!A1:E400", "'Resumen'!A6:G40"], 'UNFORMATTED_VALUE');
+  const [platos, resumen, lozaRows] = await env.SHEETS.values(env.MENUS_SHEET_ID, ["'Platos'!A1:E400", "'Resumen'!A6:G40", "'Loza rentada'!A1:F60"], 'UNFORMATTED_VALUE');
   const by = {}, nota = {};
   let head = false;
   for (const r of platos || []) {
@@ -227,14 +228,23 @@ async function leerLalo(env) {
   const menus = {};
   for (const k of Object.keys(by)) menus[k] = by[k].map(([t, ds]) => `${t}: ${ds.join(' | ')}`).join('\n') + (nota[k] ? `\nNota: ${nota[k]}` : '');
   const costos = (resumen || []).slice(1).filter(r => r && r[0]).map(r => ({ menu: String(r[0]), precio: Number(r[1]) || 0, costo: Number(r[2]) || 0, tope: Number(r[3]) || 0 }));
-  return { menus, costos, at: Date.now(), url: `https://docs.google.com/spreadsheets/d/${env.MENUS_SHEET_ID}/edit` };
+  // Tab "Loza rentada": above `desde` guests everything is rented; cost per guest by kind of menu (before margin).
+  const loza = {};
+  for (const r of lozaRows || []) {
+    const a = String((r && r[0]) || '').trim();
+    if (/^se renta todo/i.test(a)) loza.desde = Number(r[1]) || 50;
+    else if (/^flete/i.test(a)) loza.flete = Number(r[1]) || 0;
+    else if (/^margen/i.test(a)) loza.margen = Number(r[1]) || 0;
+    else if (/^costo por invitado/i.test(a)) Object.assign(loza, { tiempos: Number(r[2]) || 0, parrillada: Number(r[3]) || 0, bocados: Number(r[4]) || 0, barra: Number(r[5]) || 0 });
+  }
+  return { menus, costos, loza: loza.tiempos != null ? loza : null, at: Date.now(), url: `https://docs.google.com/spreadsheets/d/${env.MENUS_SHEET_ID}/edit` };
 }
 async function menusLalo(env, ctx, fresh) {
   if (!env.MENUS_SHEET_ID || !env.SHEETS) return null;
   let c = null;
-  try { const row = await env.DB.prepare("SELECT v FROM settings WHERE k = 'menusLalo'").first(); c = row ? JSON.parse(row.v) : null; } catch {}
+  try { const row = await env.DB.prepare("SELECT v FROM settings WHERE k = 'menusLalo2'").first(); c = row ? JSON.parse(row.v) : null; } catch {}
   const refresh = async () => {
-    try { const v = await leerLalo(env); await env.DB.prepare("INSERT INTO settings (k, v, updated_by, updated_at) VALUES ('menusLalo', ?, 'hoja de Lalo', datetime('now')) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated_by = excluded.updated_by, updated_at = excluded.updated_at").bind(JSON.stringify(v)).run(); return v; }
+    try { const v = await leerLalo(env); await env.DB.prepare("INSERT INTO settings (k, v, updated_by, updated_at) VALUES ('menusLalo2', ?, 'hoja de Lalo', datetime('now')) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated_by = excluded.updated_by, updated_at = excluded.updated_at").bind(JSON.stringify(v)).run(); return v; }
     catch (e) { return c ? Object.assign({}, c, { error: String(e.message || e) }) : { menus: {}, costos: [], error: String(e.message || e) }; }
   };
   if (fresh || !c) return await refresh();

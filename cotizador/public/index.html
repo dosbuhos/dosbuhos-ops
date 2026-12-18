@@ -910,7 +910,7 @@
           <div class="internal">
             <h3 class="ch ci">Solo interno</h3>
             <div id="in_alert"></div>
-            <div class="lines intl"><div class="ln"><b>Renta neta para la casa<span class="d">sin IVA</span></b><i id="in_net"></i></div><div class="ln" id="in_op_r"><b>Personal de operación<span class="d" id="in_op_d"></span></b><i id="in_op"></i></div></div>
+            <div class="lines intl"><div class="ln"><b>Renta neta para la casa<span class="d">sin IVA</span></b><i id="in_net"></i></div><div class="ln" id="in_op_r"><b>Personal de operación<span class="d" id="in_op_d"></span></b><i id="in_op"></i></div><div class="ln" id="in_lz_r" hidden><b>Loza rentada, dentro del precio<span class="d" id="in_lz_d"></span></b><i id="in_lz"></i></div></div>
             <div class="note" style="white-space:pre-line" id="in_gap"></div>
             <div class="note">Las pagas por persona y las comisiones están en la hoja del evento (Contabilidad y Personal), solo para Eric y Melanie.</div>
           </div>
@@ -1049,7 +1049,7 @@ function calcFB() {
   const barpp = (grb ? P.barGR[h] : P.bar[h]) || 0;
   const nal = Math.min(Math.floor(n("fb_nalc")), pax), bpx = pax - nal;
   const cp = $("fb_copa").value, cpv = cp.includes("$120") ? P.copa * pax : 0, cpz = cp.includes("Cortes");
-  const cnv = canpp * pax, a = menu * pax, b = bot * pax, c = barpp * bpx, c2 = h ? (P.barNA[h] || 0) * nal : 0;
+  let cnv = canpp * pax, a = menu * pax, b = bot * pax, c = barpp * bpx; const c2 = h ? (P.barNA[h] || 0) * nal : 0;   // let: rented tableware may be added in
   let sub = a + cnv + b + c + c2 + cpv;
   const tw = n("fb_tourw") || 2, tp = Math.floor(n("fb_tour")), tour = tp * P.tourCopa * tw, tnp = Math.floor(n("fb_tournv")), tnv = tnp * P.tourCopa, bq = Math.floor(n("fb_bott")), bott = bq * P.botella;
   // The minimum spend applies to private use (Bodega, Winegarden) with our food and drink; never to a pure space rental.
@@ -1060,6 +1060,13 @@ function calcFB() {
   const sobH = sps === "rest" && !renta && pax ? Math.max(0, Math.ceil(shh - (Q.sobremesaHoras || 3))) : 0, sobCub = !!(sobH && h >= shh);
   const sobV = sobH && !sobCub ? sobH * pax * (Q.sobremesaCopa || P.copa) : 0, sobZ = !!(sobV && $("sp_sobz").checked);
   if (!sobZ) sub += sobV;
+  // Rented tableware (18 dic 2026): above Q.loza.desde guests everything is rented (scraped and returned in crates). Its cost
+  // per guest (Lalo's sheet, tab "Loza rentada") plus margin goes inside the per-person price of the menu, or of the bites or
+  // the bar when there is no menu. The client never sees it apart; "Números internos" and the service order do.
+  const LZ = Q.loza, lzOn = !!(LZ && !renta && pax > (LZ.desde || 50));
+  const lzKit = !lzOn ? 0 : menu ? ((menu == 412.29 || menu == 637.18) ? LZ.parrillada : LZ.tiempos) : (canpp || bot ? LZ.bocados : 0) + (h ? LZ.barra : 0);
+  const lzPg = lzKit ? (lzKit + (LZ.flete || 0) / pax) * (1 + (LZ.margen || 0)) : 0, lzTot = Math.round(lzPg * pax);
+  if (lzTot) { if (a) a += lzTot; else if (cnv) cnv += lzTot; else if (b) b += lzTot; else c += lzTot; sub += lzTot; }
   const MIN = P.minimo + Math.max(0, shh - 3) * P.minimoHoraExtra, spend = sub + (tour + tnv + bott) / (1 + P.iva), gap = prv ? Math.max(0, MIN - spend) : 0;
   const L = [];
   if (cpz) L.push(["Copa de espumoso de bienvenida", "Cortesía"]);
@@ -1075,7 +1082,7 @@ function calcFB() {
   if (tour) post.push([`Recorrido con vino · ${tp} pers. · ${tw} copas`, m(tour)]);
   if (tnv) post.push([`Recorrido sin alcohol · ${tnp} pers.`, m(tnv)]);
   if (bott) post.push([`Botellas de obsequio · ${bq} (IVA incl.)`, m(bott)]);
-  return { items: L, post, pax, menu, cpz, cpv, canpp, bot, h, grb, nal, bpx, tp, tw, tnp, bq, gap, MIN, shh, prv, spend, sub, tour, tnv, bott, sobH, sobV, sobZ, sobCub,
+  return { items: L, post, pax, menu, cpz, cpv, canpp, bot, h, grb, nal, bpx, tp, tw, tnp, bq, gap, MIN, shh, prv, spend, sub, tour, tnv, bott, sobH, sobV, sobZ, sobCub, loza: lzTot ? { pg: lzPg, total: lzTot, kit: lzKit, en: a ? "menú" : cnv ? "canapés" : b ? "botanera" : "barra" } : null,
     barnew: (!h && pax) ? P.bar[Math.min(Math.max(shh, 3), 8)] * pax : 0,
     barup: (h && h < 8) ? ((grb ? P.barGR[h + 1] - P.barGR[h] : P.bar[h + 1] - P.bar[h]) * bpx) : 0,
     copaup: (!cpv && pax) ? P.copa * pax : 0,
@@ -1525,6 +1532,7 @@ function renderHow() {
     R1("Propina", `${Q.propina} % de alimentos, bebidas y recorrido antes de IVA, en el total del evento como pago directo (no en el pago a Dos Búhos). Se acuerda en la cotización (el cliente marca la casilla) y se paga en efectivo junto con el pago final (el saldo). No se factura y no es condición para reservar.`),
     R1("Meseros banqueteros externos", `Contratación externa que el cliente paga directo, en efectivo, por hora en sitio. Estándar (Pedro Pita, Tauro): mesero ${m(Q.stdMesero)}, bartender ${m(Q.stdBarra)}. Premium (Lino, para eventos de lujo; se elige en Personal): mesero ${m(Q.maxMesero)}, barra ${m(Q.maxBarra)}, jefe de piso ${m(Q.maxJefe)}. Lino también es el respaldo si los de convenio no están disponibles. Sale bajo alimentos y bebidas, dentro del total del evento como pago directo.`),
     R1("Factura completa", `Si el cliente necesita factura de todo, o solo puede pagar la propina por transferencia o tarjeta, activa "Propina en la factura" en Cotización (bajo alimentos y bebidas): la propina se vuelve servicio 15 % más cargo administrativo 4 % en la factura.`),
+    R1("Loza rentada", `Con más de ${(Q.loza && Q.loza.desde) || 50} invitados se renta toda la loza, cubiertos, copas y servilletas (no se lava: se raspa y regresa en sus cajas). Su costo por invitado, con margen, va dentro del precio por persona del menú; el cliente no lo ve aparte. Las piezas y precios están en la hoja de Lalo, pestaña Loza rentada.`),
     R1("Mesas y sillas", `Nuestro mobiliario alcanza para ${Q.mobiliarioMax} invitados. Con más, la propuesta y el WhatsApp le dicen al cliente que las mesas y sillas restantes las renta con un proveedor externo, por su cuenta; la orden de servicio lo marca.`),
     R1("Sobremesa en el restaurante", `Un grupo en el restaurante tiene ${Q.sobremesaHoras} horas incluidas. Si el horario pasa de ahí, cada hora extra es consumo mínimo de una copa por invitado (${m(Q.sobremesaCopa)} antes de IVA): vino, café o postres, y lo que no se consuma se lleva en botellas. Si su barra libre dura todo el evento, ya está cubierta. Para regalarla, enciende "Sobremesa de cortesía" en El espacio: sale con su valor y sin costo. Si se quedan más sin haberlo cotizado, el capitán ofrece la sobremesa con la misma tarifa.`),
     R1("Consumo mínimo", `Uso privado (Bodega o Winegarden) con nuestros alimentos y bebidas, a cualquier hora: ${m(P.minimo)} antes de IVA hasta 3 horas, más ${m(P.minimoHoraExtra)} por hora adicional. Solo cuenta el consumo, no la renta. No aplica en "Solo renta del espacio". Si falta, sale el aviso naranja.`),
@@ -1708,7 +1716,7 @@ function calcSummary() {
   if (!LAST) return null;
   const { F, S, ST, X, grand, pax, A } = LAST, g = id => String($(id).value || "").trim(), r = x => Math.round((x || 0) * 100) / 100;
   const SN = { bodega: "Bodega de Arte", garden: "Winegarden", rest: "Restaurante" };
-  return { v: 2, pax, consumo: r(F.sub), consumoTour: r(F.tipTour || 0), mobExterno: pax > (Q.mobiliarioMax || 100) && (S.s === "bodega" || S.s === "garden") ? pax - (Q.mobiliarioMax || 100) : 0, sobremesa: F.sobH ? { h: F.sobH, incluidas: Q.sobremesaHoras, monto: r(F.sobV), cortesia: !!F.sobZ, barra: !!F.sobCub, copa: Q.sobremesaCopa } : null, antesIva: r(F.antesIva + S.sub), fact: F.fact, propina: r(F.tip), propinaPct: Q.propina,
+  return { v: 2, pax, consumo: r(F.sub), consumoTour: r(F.tipTour || 0), loza: F.loza ? { juegos: pax, porInvitado: r(F.loza.pg), total: r(F.loza.total), costo: r(F.loza.kit * pax), en: F.loza.en } : null, mobExterno: pax > (Q.mobiliarioMax || 100) && (S.s === "bodega" || S.s === "garden") ? pax - (Q.mobiliarioMax || 100) : 0, sobremesa: F.sobH ? { h: F.sobH, incluidas: Q.sobremesaHoras, monto: r(F.sobV), cortesia: !!F.sobZ, barra: !!F.sobCub, copa: Q.sobremesaCopa } : null, antesIva: r(F.antesIva + S.sub), fact: F.fact, propina: r(F.tip), propinaPct: Q.propina,
     priv: ST.priv, hrs: ST.hrsEv, setup: ST.setup, H: ST.H, fmt: ST.fmt,
     crew: { lider: ST.on ? ST.lider : (X && X.sup ? 1 : 0), meseros: ST.meseros - ST.mdb, bar: ST.bar, coc: ST.coc, lav: ST.lav, est: X ? X.nVal : ST.est, ban: X ? X.nBan : 0, mdb: ST.mdb },
     apoyo: X ? { nVal: X.nVal, tVal: X.tVal, nBan: X.nBan, tBan: X.tBan } : null, renta: $("cz_modo").value === "renta",
@@ -1809,6 +1817,7 @@ function uiC() {
     $("sob_hint").textContent = !rest ? "" : `El restaurante incluye ${inc} horas. Cada hora más es sobremesa: una copa por invitado (${m(cp)} con IVA), consumible en vino, café o postres; lo que no se consuma se lleva en botellas.` + (F.sobCub ? " Aquí la barra libre ya la cubre." : "");
     $("sob_sm").textContent = F.sobV ? `${F.sobH} h extra × ${F.pax} invitados = ${m(F.sobV * (1 + P.iva))}. Encendido, sale como cortesía de la casa, con su valor` : ""; }
   $("in_op").textContent = X && X.op ? m(X.op) : "—";
+  $("in_lz_r").hidden = !F.loza; if (F.loza) { $("in_lz").textContent = m(F.loza.total); $("in_lz_d").textContent = `${F.pax} juegos · ${m(F.loza.pg)} por invitado con ${Math.round((Q.loza.margen || 0) * 100)} % · va en ${F.loza.en}`; }
   $("in_op_d").textContent = X && X.op ? `${X.nOp} de Dos Búhos · costo ${m(X.cost)} + ${Q.margenOperacion} %, va en la renta` : "Sin personal de operación";
   $("env_terms").textContent = grand ? `Para apartar la fecha: ${m(grand * 0.5)} (50 % del pago a Dos Búhos) · saldo 30 días antes · depósito de $20,000 en efectivo` : "";
   // Enviar: what to check before the quote goes out
