@@ -142,7 +142,7 @@ async function eventsApi(request, env, url, who) {
   return json({ error: 'Método' }, 405);
 }
 // Keys the quote page may read (client-facing): the tip %, the provider's rate and name, cash helpers.
-const QUOTE_KEYS = ['mobiliarioMax', 'margenOperacion', 'minimo', 'minimoHoraExtra', 'propina', 'linoHora', 'linoNombre', 'stdMesero', 'stdBarra', 'maxMesero', 'maxBarra', 'maxJefe', 'jefeDesde', 'valet', 'banos', 'efectivoFactor', 'menus', 'sobremesaHoras', 'sobremesaCopa'];
+const QUOTE_KEYS = ['mobiliarioMax', 'margenOperacion', 'minimo', 'minimoHoraExtra', 'propina', 'linoHora', 'linoNombre', 'stdMesero', 'stdBarra', 'maxMesero', 'maxBarra', 'maxJefe', 'jefeDesde', 'valet', 'banos', 'efectivoFactor', 'menus', 'sobremesaHoras', 'sobremesaCopa', 'minimoPax', 'paxNocheMin'];
 // Keys the quote page needs to price our crew at real cost (the accountants validate them in the Supuestos sheet).
 const COST_KEYS = ['puntos', 'bandas', 'dia', 'extra', 'topeExtra', 'enManoExtra', 'enManoNomina', 'costoNomina', 'externoHora', 'costoExterno',
   'transporte', 'comida', 'isn', 'extraExentasDia', 'prestacionesEvento', 'equipo', 'meseros', 'equipoMax'];
@@ -162,6 +162,7 @@ async function settingsApi(request, env, url, who, admin, ctx) {
     const lalo = await menusLalo(env, ctx);
     if (lalo && lalo.menus && Object.keys(lalo.menus).length) quote.menus = Object.assign({}, quote.menus || {}, lalo.menus);
     if (lalo && lalo.loza) quote.loza = lalo.loza;
+    if (lalo && lalo.costos) quote.costos = lalo.costos;   // food cost per menu for the margin line (cost / price only)
     return json({ quote, costo });
   }
   if (!admin) return json({ error: 'Solo Eric y Melanie (Velada en el Hub).' }, 403);

@@ -34,9 +34,21 @@
     margenOperacion: 25,   // % sobre el costo real del personal de operación que se cobra dentro de la renta (17 dic 2026)
     efectivoFactor: 1.67,  // se cotiza en efectivo × 1.67 (no es deducible)
     transporte: 150, comida: 50,
-    minimo: 32500, minimoHoraExtra: 5000,   // consumo mínimo de A y B antes de IVA en uso privado: hasta 3 h, + por hora adicional
-    comision: 0, comisionBase: 'consumo',   // comisión de Melanie en los demás eventos: % y base (pendiente, se le pregunta)
-    comisionGarden: 50,    // Melanie: % de la renta del espacio en todo evento del Winegarden (17 dic 2026)
+    minimo: 32500, minimoPax: 900, minimoHoraExtra: 5000,   // consumo mínimo de A y B antes de IVA en uso privado: $900 por invitado, nunca menos de $32,500, hasta 3 h; + por hora adicional
+    comision: 5, comisionBase: 'consumo',   // Melanie: % on food and drink before IVA in every event (18 dic 2026), paid from margin
+    // Space rent (Bodega and Winegarden, extra hours included, after the discount, without operation or support staff),
+    // 18 dic 2026: rentaFondo % to the maintenance fund first, rentaMelanie % to Melanie as the return on her investment in
+    // the space (not a commission), the rest to Dos Búhos. Discounts are shared in the same proportion.
+    rentaFondo: 10, rentaMelanie: 45,
+    // Real cost of an event (margin line, 18 dic 2026). Food: Lalo's cost per menu when his sheet has it, otherwise his top
+    // (price / 3.33). Wine: production cost per bottle when the accountants fill it in, otherwise the distributor price
+    // before IVA (what the wine would earn sold to a distributor). Card fees come out of margin: charging them to the client
+    // is illegal in Mexico (LFPC, reform of 2024).
+    vino: { b3: 0.77, bh: 0.255, dist: 264.66, distGR: 369.40, prod: 0, prodGR: 0 },
+    tarjetaPct: 4.5,       // cost of a card payment, % of the amount (Stripe / Parrot, with IVA on the fee)
+    insumosPax: 0,         // consumables per guest (gas, light, water, cleaning, linens, breakage, ice); 0 until the accountants set it
+    margenMin: 35,         // warn below this % kept by Dos Búhos (grade B)
+    paxNocheMin: 35,       // after hours (Bodega, Winegarden) fewer guests than this: suggest the restaurant during regular hours
     // Luis (contract, job description of 7 Apr 2026): the rate depends on his month's total of events sold, so Velada can't
     // pick it per event. Each event shows the commission at all three rates; the accountants pick one at month end (18 dic 2026).
     luisTramos: { piso: 80000, t1: 3, hasta1: 150000, t2: 4, hasta2: 250000, t3: 5 },
@@ -184,18 +196,49 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
       transporte: priv ? slots.length * cfg.transporte : 0, comida: slots.length * cfg.comida,
     };
     costo.total = costo.extraCosto + costo.externos + costo.complementoCosto + costo.meserosDB + costo.transporte + costo.comida;
-    // Commissions. Melanie: comisionGarden % of the space rent on Winegarden events (rent before IVA after the discount, without
-    // the operation and support staff, which are costs) plus her % on the rest (pending). Luis: on events he sells ("Prepara" =
-    // Luis), on what Dos Búhos bills before IVA without service, administrative charge or tips, at his three contract rates.
+    // Commissions and rent. Melanie: comision % on food and drink; her rentaMelanie % of the space rent is a return on her
+    // investment, not a commission, after the rentaFondo % maintenance fund. Luis: on events he sells ("Prepara" = Luis), on
+    // what Dos Búhos bills before IVA without service, administrative charge or tips, at his three contract rates.
     const renta = calc.sp ? (calc.sp.renta ?? Math.max(0, (calc.sp.sub || 0) - (calc.sp.op || 0))) : 0;
     const baseCom = cfg.comisionBase === 'total' ? (calc.antesIva || consumo) : consumo;
-    const garden = calc.espacio === 'garden' ? renta * (cfg.comisionGarden || 0) / 100 : 0, otro = baseCom * (cfg.comision || 0) / 100;
-    const comision = { pct: cfg.comision || 0, base: baseCom, otro, garden, gardenPct: cfg.comisionGarden || 0, renta, enGarden: calc.espacio === 'garden',
-      monto: garden + otro, pendiente: !cfg.comision };
+    const enEspacio = calc.espacio === 'bodega' || calc.espacio === 'garden';
+    const melRenta = enEspacio ? renta * (cfg.rentaMelanie || 0) / 100 : 0, fondo = enEspacio ? renta * (cfg.rentaFondo || 0) / 100 : 0;
+    const otro = baseCom * (cfg.comision || 0) / 100;
+    const comision = { pct: cfg.comision || 0, base: baseCom, otro, renta, enEspacio, melRenta, fondo, rentaPct: cfg.rentaMelanie || 0,
+      fondoPct: cfg.rentaFondo || 0, monto: otro, pendiente: !cfg.comision };
     const vendioLuis = /luis/i.test(calc.por || ''), baseLuis = calc.baseComision ?? (consumo + renta), T = cfg.luisTramos || {};
     const opciones = [T.t1, T.t2, T.t3].map(pct => ({ pct: pct || 0, monto: vendioLuis ? baseLuis * (pct || 0) / 100 : 0 }));
     const comisionLuis = { aplica: vendioLuis, base: baseLuis, opciones, tramos: T, monto: 0 };   // monto: set by the accountants, not per event
-    return { corp, acordada, recibido, poolEq, poolMes, puntos, punto, dias, banda: bandaNombre(pax, cfg), filas, lino, mdb, efectivo, costo, comision, comisionLuis };
+    const margen = margenDe(calc, cfg, opts, { consumo, renta, costo, comision, comisionLuis, pax });
+    return { corp, acordada, recibido, poolEq, poolMes, puntos, punto, dias, banda: bandaNombre(pax, cfg), filas, lino, mdb, efectivo, costo, comision, comisionLuis, margen };
+  }
+
+  // What Dos Búhos keeps from an event after every cost (18 dic 2026), before fixed overhead. Needs calc.costIn (saved by the
+  // quoter from 18 dic 2026); older quotes return null. Luis's commission is counted at his top rate: in a month he misses
+  // his target, the difference stays with the house (internal clawback fund, paid as a year-end bonus if he recovers).
+  function margenDe(calc, cfg, opts, x) {
+    const CI = calc.costIn; if (!CI) return null;
+    const V = cfg.vino || {}, pb = V.prod > 0 ? V.prod : (V.dist || 0), pg = V.prodGR > 0 ? V.prodGR : (V.distGR || 0);
+    const op = (calc.operacion && calc.operacion.cobro) || 0;
+    const ingresos = x.consumo + x.renta + op;
+    const tarjetaMonto = Math.max(0, Number(opts.tarjeta) || 0);
+    const c = {
+      alimentos: CI.alimentos || 0,
+      vino: (CI.botellas || 0) * pb + (CI.botellasGR || 0) * pg,
+      otros: CI.otros || 0,
+      loza: (calc.loza && calc.loza.costo) || 0,
+      personal: x.costo.total,
+      insumos: (cfg.insumosPax || 0) * x.pax,
+      tarjeta: tarjetaMonto * (cfg.tarjetaPct || 0) / 100,
+      melanie: x.comision.otro,
+      luis: x.comisionLuis.aplica ? (x.comisionLuis.opciones[2] || {}).monto || 0 : 0,
+      melRenta: x.comision.melRenta,
+      fondo: x.comision.fondo,
+    };
+    const costos = Object.values(c).reduce((a, b) => a + b, 0), queda = ingresos - costos, pct = ingresos ? queda / ingresos * 100 : 0;
+    const nota = pct >= 45 ? 'A' : pct >= 35 ? 'B' : pct >= 25 ? 'C' : 'D';
+    return { ingresos, op, c, costos, queda, pct, nota, bajo: pct < (cfg.margenMin || 0), vinoEst: !(V.prod > 0),
+      alimentosEst: CI.fuente !== 'lalo', tarjetaMonto, luisAplica: x.comisionLuis.aplica };
   }
 
   // "Curso: a | b" lines → { cursos: [[curso, [platos]]], nota }

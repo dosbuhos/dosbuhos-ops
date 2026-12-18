@@ -60,7 +60,8 @@
 
   <h2>Propina<small>Porcentaje del consumo antes de IVA</small></h2>
   <div class="card">
-    <div class="g two"><span>Consumo mínimo, hasta 3 h<small>alimentos y bebidas, antes de IVA, uso privado</small></span><input data-k="minimo" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Consumo mínimo por invitado, hasta 3 h<small>alimentos y bebidas, antes de IVA, uso privado</small></span><input data-k="minimoPax" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Consumo mínimo, nunca menos de<small>hasta 3 h, antes de IVA</small></span><input data-k="minimo" type="number" inputmode="numeric"></div>
     <div class="g two"><span>Consumo mínimo, por hora adicional</span><input data-k="minimoHoraExtra" type="number" inputmode="numeric"></div>
     <div class="g two"><span>Propina total</span><input data-k="propina" type="number" step="0.5" inputmode="decimal"></div>
     <div class="g two"><span>Para nuestro equipo, por puntos</span><input data-k="equipo" type="number" step="0.5" inputmode="decimal"></div>
@@ -118,8 +119,7 @@
   <h2>Comisiones</h2>
   <div class="card">
     <div class="rh">Melanie</div>
-    <div class="g two"><span>Winegarden<small>% de la renta del espacio, todo evento</small></span><input data-k="comisionGarden" type="number" step="1" inputmode="decimal"></div>
-    <div class="g two"><span>Otros eventos<small>% · 0 = por definir</small></span><input data-k="comision" type="number" step="0.25" inputmode="decimal"></div>
+    <div class="g two"><span>Comisión de Melanie<small>% · todo evento</small></span><input data-k="comision" type="number" step="0.25" inputmode="decimal"></div>
     <div class="g two"><span>Sobre</span><select data-k="comisionBase" data-t="text" style="text-align:left"><option value="consumo">Consumo antes de IVA</option><option value="total">Total antes de IVA (con espacio)</option></select></div>
     <div class="rh">Luis</div>
     <div class="g two"><span>Sin comisión hasta<small>total de eventos que vende en el mes, MXN antes de IVA</small></span><input data-k="luisTramos.piso" type="number" inputmode="numeric"></div>
@@ -128,6 +128,23 @@
     <div class="g two"><span>Segunda tasa<small>%</small></span><input data-k="luisTramos.t2" type="number" step="0.25" inputmode="decimal"></div>
     <div class="g two"><span>Hasta<small>MXN en el mes</small></span><input data-k="luisTramos.hasta2" type="number" inputmode="numeric"></div>
     <div class="g two"><span>Tercera tasa<small>% arriba de eso</small></span><input data-k="luisTramos.t3" type="number" step="0.25" inputmode="decimal"></div>
+  </div>
+
+  <h2>Renta del espacio<small>Bodega de Arte y Winegarden, con horas extra</small></h2>
+  <div class="card">
+    <div class="g two"><span>Fondo de mantenimiento<small>% de la renta, se guarda aparte</small></span><input data-k="rentaFondo" type="number" step="1" inputmode="decimal"></div>
+    <div class="g two"><span>Melanie · inversión en el espacio<small>% de la renta</small></span><input data-k="rentaMelanie" type="number" step="1" inputmode="decimal"></div>
+  </div>
+
+  <h2>Costos reales y margen<small>Para el margen del evento; solo Eric y Melanie lo ven</small></h2>
+  <div class="card">
+    <div class="g two"><span>Vino de la casa · costo de producción<small>$ por botella · 0 = precio de distribuidor</small></span><input data-k="vino.prod" type="number" step="0.01" inputmode="decimal"></div>
+    <div class="g two"><span>Gran Reserva · costo de producción<small>$ por botella · 0 = precio de distribuidor</small></span><input data-k="vino.prodGR" type="number" step="0.01" inputmode="decimal"></div>
+    <div class="g two"><span>Vino de la casa · precio de distribuidor<small>$ por botella sin IVA</small></span><input data-k="vino.dist" type="number" step="0.01" inputmode="decimal"></div>
+    <div class="g two"><span>Gran Reserva · precio de distribuidor<small>$ por botella sin IVA</small></span><input data-k="vino.distGR" type="number" step="0.01" inputmode="decimal"></div>
+    <div class="g two"><span>Comisión de tarjeta<small>% de lo cobrado con tarjeta, con IVA de la comisión</small></span><input data-k="tarjetaPct" type="number" step="0.1" inputmode="decimal"></div>
+    <div class="g two"><span>Insumos por invitado<small>gas, luz, agua, limpieza, mantelería, quebranto, hielo</small></span><input data-k="insumosPax" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Margen mínimo<small>% que se queda Dos Búhos; abajo de esto sale aviso</small></span><input data-k="margenMin" type="number" step="1" inputmode="decimal"></div>
   </div>
 
   <h2>Equipo disponible<small>Nombres por puesto, separados por coma · solo nombres</small></h2>
@@ -173,7 +190,7 @@ async function save() {
 // ---- Supuestos de contabilidad (Google Sheet) ----
 // Rows marked "Lee" set a rule here (after Guardar); rows marked "Compara" (client prices in public/precios.js) are only
 // compared: a price change goes into the code once Eric approves it. Percentages come from the sheet as fractions.
-const PCT100 = ["propina", "equipo", "meseros", "comision", "comisionGarden", "comisionLuis", "margenOperacion"];
+const PCT100 = ["propina", "equipo", "meseros", "comision", "comisionLuis", "margenOperacion"];
 const MENUK = { esencial: "Menú Esencial", seleccion: "Menú Selección", reserva: "Menú Reserva", huerta: "Parrillada de la huerta", fuego: "Parrillada fuego y bodega" };
 let SUP = null;
 function veladaValor(clave, cfg) {
