@@ -58,6 +58,14 @@ The Acrobat quoter (Cotizador Para Eventos) as a phone app: capture the event, t
 
 - Space rent (2026-11-10): per person per hour for everyone, never more than the full-space price (which includes `std` hours; extra hours raise the ceiling). The earlier rule charged the full space from 100 guests regardless of hours, so 200 guests × 3 h came out at $125,000 instead of $107,400. Rates in `P.espacios` (from the Nov 9 session; Eric to confirm against what Luis and Melanie were charging).
 
+## Launch punch list (18 dic 2026, target: the next few days)
+
+1. **Melanie reviews the app in detail.** She runs a few real quotes on the phone and on the computer, and checks every deliverable: Propuesta, WhatsApp, Orden de servicio, Contabilidad and Personal. Then one or two more sessions with Eric to fix what she finds. Her commission on events outside the Winegarden is still 0 % until she sets it.
+2. **The two Google Sheets are finalized and checked.**
+   - Accountants: "Velada · Supuestos para contabilidad", every row Validado or Cambiar with a note.
+   - Lalo: "Velada · Menús y costeo", with dishes and costs filled in, and he and Melanie confirm the Loza rentada pieces per guest.
+3. **Decide the pricing model.** Either one per-guest number with the space included (the four draft price sheets of 18 dic 2026; then the quoter changes to match), or keep rent plus minimum as it is and the app is done.
+
 ## Backlog
 
 - **"The space is included with the minimum" (idea, 18 dic 2026; Eric asked to evaluate it, not build it yet).** Sell private events the way hotels do: "everything is yours if you spend this amount." Rent and minimum would merge into one food-and-drink commitment by day and hours, the space shown as "incluido", and any shortfall becoming wine to take home instead of a fee. Model what the current rent + minimum turns into under that pricing, check that operation staff and tableware are still covered, then mock it in the Design canvas before touching the quoter. Wording also to draft: "consumo para uso exclusivo" in client-facing text, plus the meeting script and FAQ (see this chat).
