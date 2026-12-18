@@ -120,7 +120,7 @@ function GeoMap({ geo }: { geo: any }) {
   useEffect(() => {
     if (!el.current) return;
     const map = L.map(el.current, { scrollWheelZoom: false, attributionControl: true, zoomControl: true }).setView([20.9, -100.7], 6);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 12, subdomains: 'abcd', attribution: '© OpenStreetMap · © CARTO' }).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, attribution: '© OpenStreetMap' }).addTo(map);
     const pts = (geo.cities as any[]).filter(c => c.lat !== null);
     const max = Math.max(1, ...pts.map(c => c.sessions));
     for (const c of pts) {
