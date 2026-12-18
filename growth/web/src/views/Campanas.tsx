@@ -22,8 +22,9 @@ export function Campanas({ selected, onSelect }: { selected: string; onSelect: (
   const st = v?.searchTerms;
   const brandShare = st && st.brand.costMinor !== null && st.other.costMinor !== null && st.brand.costMinor + st.other.costMinor > 0 ? Math.round((st.brand.costMinor / (st.brand.costMinor + st.other.costMinor)) * 100) : null;
   const seen = (v?.sources ?? []).filter((s: any) => s.group === 'Google Ads' || /Meta/.test(s.group)).reduce((a: number, s: any) => a + s.reservations, 0);
-  const list = all.filter(c => tab === 'todas' || (tab === 'pausa' ? c.verdict.key === 'pausada' : c.verdict.key !== 'pausada'));
-  const nActive = all.filter(c => c.verdict.key !== 'pausada').length;
+  const running = (c: any) => c.status === 'ENABLED' || c.status === 'ACTIVE';
+  const list = all.filter(c => tab === 'todas' || (tab === 'pausa' ? !running(c) : running(c)));
+  const nActive = all.filter(running).length;
   const sel = all.find(c => c.ref === selected) ?? null;
   const card = sel ? <CampaignCard c={sel} cur={cur} floor={t.floor} contribution={t.contributionPerReservationMinor} onClose={() => onSelect('')} /> : null;
 
@@ -47,7 +48,7 @@ export function Campanas({ selected, onSelect }: { selected: string; onSelect: (
               <div className="crow head" aria-hidden="true"><span>Veredicto</span><span>Campaña</span><span className="num">Gasto</span><span className="num">Reserv.</span><span className="num">Costo c/u</span><span className="num">Deja</span></div>
               {list.map(c => (
                 <button key={c.ref} className="crow" aria-current={c.ref === selected} onClick={() => onSelect(c.ref === selected ? '' : c.ref)}>
-                  <VerdictChip k={c.verdict.key} />
+                  <VerdictChip k={running(c) ? c.verdict.key : 'pausada'} />
                   <span className="nm"><b>{c.name}</b><span>{c.provider === 'meta_ads' ? 'Meta' : 'Google'}{c.budgetMicros ? ` · ${microsMoney(c.budgetMicros, cur)}/día` : ''}{c.endDate ? ` · termina el ${dayLabel(c.endDate)}` : ''}</span></span>
                   <span className="num">{microsMoney(c.spendMicros, cur)}</span>
                   <span className="num">{c.reservations ?? '—'}</span>
@@ -75,7 +76,7 @@ function CampaignCard({ c, cur, onClose }: { c: any; cur: string; floor: number;
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="small muted">{google ? 'Google' : 'Meta'} · {c.verdict.key === 'pausada' ? 'en pausa' : 'activa'}{c.budgetMicros ? ` · ${microsMoney(c.budgetMicros, cur)} al día` : ''}{c.endDate ? ` · hasta el ${dayLabel(c.endDate)}` : ''}</div>
+          <div className="small muted">{google ? 'Google' : 'Meta'} · {c.status === 'ENABLED' || c.status === 'ACTIVE' ? 'activa' : 'en pausa'}{c.budgetMicros ? ` · ${microsMoney(c.budgetMicros, cur)} al día` : ''}{c.endDate ? ` · hasta el ${dayLabel(c.endDate)}` : ''}</div>
           <h2 style={{ margin: '2px 0 0' }}>{c.name}</h2>
         </div>
         <button className="closebtn" aria-label="Cerrar" onClick={onClose}>✕</button>

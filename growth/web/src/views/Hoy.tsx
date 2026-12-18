@@ -39,8 +39,9 @@ export function Hoy() {
   const change = made && prev ? Math.round(((made.count - prev) / prev) * 100) : null;
   const google = (t.campaigns as any[]).filter(c => c.provider === 'google_ads' && c.status !== 'PAUSED');
   const gSpend = google.reduce((a, c) => a + (c.trackedSpendMicros ?? 0), 0), gRes = google.reduce((a, c) => a + (c.reservations ?? 0), 0);
-  const active = (t.campaigns as any[]).filter(c => c.verdict.key !== 'pausada');
-  const paused = (t.campaigns as any[]).filter(c => c.verdict.key === 'pausada');
+  const running = (c: any) => c.status === 'ENABLED' || c.status === 'ACTIVE';
+  const active = (t.campaigns as any[]).filter(running);
+  const paused = (t.campaigns as any[]).filter(c => !running(c));
   const pending = (t.pending as any[]) ?? [];
   const ending = active.filter(c => c.endDate && c.endDate >= t.today);
 
