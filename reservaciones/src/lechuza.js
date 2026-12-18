@@ -78,10 +78,10 @@ LUZ
 REGLAS
 - Botellas: nunca las dibuja ChatGPT. Si el programa tiene un vino con recorte (PACKSHOTS de abajo), el prompt deja su espacio vacío, iluminado, con sombra de contacto, y se pega en Canva. Si no hay recorte, una copa de ese vino o nada de vino.
 - Búhos, opcionales: solo nuestras dos lechuzas de las etiquetas (cara blanca en forma de corazón, ojos oscuros, lomo dorado pálido, sin penachos), en grabado. Nunca búhos cornudos ni de caricatura.
-- Comida: la generada se ve falsa de cerca (la masa del tamal en la prueba de la Candelaria). Si la comida es el héroe, recórtala de una foto real de plato (adjunta); si no, que quede chica, envuelta o cerrada.
+- Comida: la generada se ve falsa de cerca (la masa del tamal en la prueba de la Candelaria). Si la comida es el héroe, recórtala de una foto real de plato (adjunta); si no, que quede chica, envuelta o cerrada. La bebida y la comida siempre en su copa, vaso o plato: nada que se derrame, escurra o fluya fuera de él (la fuente que servía vermut se leyó como agua sucia).
 - Personas: nunca generadas. Ángel o Lalo solo con su foto real ("angel") o sin cara (sus manos, su plato).
 - "Dos Búhos" con acento y nunca traducido.
-- Nunca: texto o letras en la imagen; viñedos, colinas, montañas, muros de piedra, torres o cúpulas que no estén en la foto adjunta; botellas o etiquetas; caras generadas; aspecto de render 3D, brillo, bruma, bokeh, destellos, degradados, sombras digitales; corazones, Cupido, diamantina, confeti, papel picado, calaveras, sombreros.
+- Nunca: texto o letras en la imagen; viñedos, colinas, montañas, muros de piedra, torres o cúpulas que no estén en la foto adjunta; botellas o etiquetas; caras generadas; aspecto de render 3D, brillo, bruma, bokeh, destellos, degradados, sombras digitales; corazones, Cupido, diamantina, confeti, papel picado, calaveras, sombreros; bebida o comida fuera de su recipiente (chorros, derrames, charcos).
 - Titular: en español y en inglés, 7 palabras o menos, seco, exacto, un poco divertido; nada cursi. Prohibidas: inolvidable, mágico, pasión, único, experiencia (y unforgettable, magic, passion, unique, experience).`;
 
 const PLANTILLA = `LECHUZA · <programa> · Direction <A|B|C>: <style>
