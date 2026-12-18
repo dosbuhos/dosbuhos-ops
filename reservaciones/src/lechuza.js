@@ -89,13 +89,22 @@ LUZ
 - Acabado: grano fino como Kodak Portra 400, mate.
 
 REGLAS
-- Botellas: nunca las dibuja ChatGPT. Si el programa tiene un vino con recorte (PACKSHOTS de abajo), el prompt deja su espacio vacío, iluminado, con sombra de contacto, y se pega en Canva. Si no hay recorte, una copa de ese vino o nada de vino.
+- Botellas: ChatGPT dibuja la botella del tipo correcto a la medida exacta de MEDIDAS, con una etiqueta en blanco que envuelve el cuerpo (sin bordes visibles a los lados); nuestra etiqueta real, del PDF de imprenta, se envuelve encima después con su luz. Nunca se pega un recorte plano sobre la foto: queda fuera de escala y se nota. Si se está sirviendo, la botella va abierta (el corcho y su bozal sobre la mesa). Sin botella, una copa de ese vino o nada de vino.
 - Búhos, opcionales: solo nuestras dos lechuzas de las etiquetas (cara blanca en forma de corazón, ojos oscuros, lomo dorado pálido, sin penachos), en grabado. Nunca búhos cornudos ni de caricatura.
 - Comida: la generada se ve falsa de cerca (la masa del tamal en la prueba de la Candelaria). Si la comida es el héroe, recórtala de una foto real de plato (adjunta); si no, que quede chica, envuelta o cerrada. La bebida y la comida siempre en su copa, vaso o plato: nada que se derrame, escurra o fluya fuera de él (la fuente que servía vermut se leyó como agua sucia).
 - Personas: nunca generadas. Ángel o Lalo solo con su foto real ("angel") o sin cara (sus manos, su plato).
 - "Dos Búhos" con acento y nunca traducido.
 - Nunca: texto o letras en la imagen; viñedos, colinas, montañas, muros de piedra, torres o cúpulas que no estén en la foto adjunta; botellas o etiquetas; caras generadas; aspecto de render 3D, brillo, bruma, bokeh, destellos, degradados, sombras digitales; corazones, Cupido, diamantina, confeti, papel picado, calaveras, sombreros; bebida o comida fuera de su recipiente (chorros, derrames, charcos).
+- Pieza completa: además del titular, la línea de datos y el cierre: precio por persona (el del programa; si no hay, [definir]), cómo reservar (dosbuhos.com · WhatsApp 415 124 7583), @vinedodosbuhos y EVITE EL EXCESO. Sin esas capas parece maqueta.
 - Titular: en español y en inglés, 7 palabras o menos, seco, exacto, un poco divertido; nada cursi. Prohibidas: inolvidable, mágico, pasión, único, experiencia (y unforgettable, magic, passion, unique, experience).`;
+
+const MEDIDAS = `MEDIDAS (sé exacto: es lo que hace que la imagen salga al primer intento)
+- Cada objeto lleva su tamaño real en cm y su lugar en % del cuadro: dónde se apoya (desde arriba), dónde está su centro (desde la izquierda), cuánto mide de alto y de ancho. Los % se calculan desde un objeto ancla (la copa o la botella), así la escala entre objetos sale bien. Nunca "grande", "pequeño" ni "a escala".
+- Botella de espumoso 75 cl, forma Champenoise: 30 cm de alto × 9 cm de ancho (alto = 3.33 × ancho); cuerpo recto hasta 18 cm, hombro en una curva larga sin esquina hasta 25 cm, cuello de 3 cm, anillo del labio de 3.2 cm.
+- Botella Borgoña 75 cl: 29.5 × 8 cm, hombro caído. Botella Burdeos 75 cl: 30 × 7.5 cm, hombro marcado.
+- Etiqueta de 750 ml: 9 cm de alto, envuelve dos tercios de la botella, su borde de abajo a 2.5 cm de la base.
+- Flauta: 23 cm de alto, cáliz de 6.5 cm. Copa de blanco: 21 cm, cáliz de 8 cm. Copa de tinto: 23 cm, cáliz de 10 cm. Vaso old fashioned: 9 × 8.5 cm.
+- Rosca de Reyes mediana: 40 cm de largo. Plato llano: 27 cm. Tamal: 12 cm.`;
 
 const PLANTILLA = `LECHUZA · <programa> · Trick: <truco>
 
@@ -103,7 +112,7 @@ TASK
 Make one image for a Bodega Dos Búhos poster. Vertical 4:5. If you can only make 2:3, add plain <ground> at the top and bottom for cropping. No text, letters, numbers or logos anywhere: our team sets the type later.
 
 SOURCE
-<Enfoque 1: "There is no location in this image. Everything happens on one sheet of paper | on a seamless studio sweep | as a painted natural-history plate. No sky, horizon, landscape, building or vineyard. There is no reference image and none is needed: make it from this description.">
+<Enfoque 1: "There is no location in this image. Everything happens on one sheet of paper | on a seamless studio sweep | as a painted natural-history plate. No sky, horizon, landscape, building or vineyard. Create a brand-new image from this description; there is nothing to edit.">
 <Enfoque 2: "The attached photo is a real photograph of <qué hay en la foto, con las palabras de FOTOS> (photo key: <clave>). <Use it as the base | Cut the <elemento> out of it>. Keep the architecture, trees, horizon and paving exactly as photographed. Change only what is listed below. Add no buildings and no faces.">
 
 STYLE
@@ -149,7 +158,7 @@ export function pedirImagen(anterior = '', usados = []) {
     : '';
   const ya = [...new Set((usados || []).filter(Boolean))].slice(0, 12);
   const mes = ya.length ? `\n\nTRUCOS YA USADOS EN OTRAS PIEZAS DEL MES: ${ya.join(', ')}. Elige otro, salvo que ninguno sirva a esta idea.` : '';
-  return `${GUIA}\n\n${lista()}\n\nEscribe UNA dirección para la imagen principal de esta experiencia, en el sistema Lechuza. Elige el truco que mejor dice la idea y, si la pieza muestra la finca, el Enfoque 2 con la foto que corresponda a la fecha. Primero las notas para el equipo, en español; luego la línea separadora exacta; luego el prompt para ChatGPT, en inglés, con los once bloques de la plantilla en ese orden y sin nada después.
+  return `${GUIA}\n\n${MEDIDAS}\n\n${lista()}\n\nEscribe UNA dirección para la imagen principal de esta experiencia, en el sistema Lechuza. Elige el truco que mejor dice la idea y, si la pieza muestra la finca, el Enfoque 2 con la foto que corresponda a la fecha. Primero las notas para el equipo, en español; luego la línea separadora exacta; luego el prompt para ChatGPT, en inglés, con los once bloques de la plantilla en ese orden y sin nada después.
 
 Formato exacto, nada más:
 Truco: <Sombra | Escala | Anatomía | Grabado | Collage de gabinete | Bodegón de estudio | Lámina naturalista | Sustitución | Foto real, un solo cambio> · <Enfoque 1: sin lugar | Enfoque 2: foto real>
@@ -160,6 +169,7 @@ Tipografía en Canva: <Editorial | Cartel | Grabado> · <qué palabra va en itá
 Titular ES: <7 palabras o menos>
 Titular EN: <7 words or fewer>
 Línea de datos: <fecha · hora · lo que incluye · Reserva en dosbuhos.com; sin inventar precios>
+Cierre: <precio por persona del programa o [definir] · Reserva en dosbuhos.com · WhatsApp 415 124 7583 · @vinedodosbuhos · EVITE EL EXCESO>
 ${SEPARADOR}
 ${PLANTILLA}
 

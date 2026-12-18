@@ -60,3 +60,9 @@ test('the bag of tricks: the request offers more than collage and steers away fr
   assert.equal(trucoDe('Dirección: A · Collage de gabinete · Enfoque 2: foto real'), 'Collage de gabinete');
   assert.equal(trucoDe('Estilo: COLLAGE'), '');
 });
+
+test('exact measurements, the wrapped-label bottle and the complete closing layer are in every request', () => {
+  const p = pedirImagen();
+  for (const s of ['MEDIDAS', '30 cm de alto × 9 cm de ancho', 'objeto ancla', 'etiqueta en blanco que envuelve', 'Nunca se pega un recorte plano', 'Cierre:', '@vinedodosbuhos', 'EVITE EL EXCESO', 'Create a brand-new image from this description; there is nothing to edit.']) assert.ok(p.includes(s), s);
+  assert.doesNotMatch(p, /no reference image/);
+});
