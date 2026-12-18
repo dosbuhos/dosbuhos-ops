@@ -527,7 +527,8 @@
   .ach .avs{color:var(--amb);font-size:12px;font-weight:600}
   .acb{display:none;padding:0 0 14px}
   .ac.open .acb{display:block}
-  body.renta .ac.fb,body.renta .fbo{display:none !important}
+  body.renta .fbm,body.renta .fbo{display:none !important}
+  body.renta.rbar .fbo.fbar{display:block !important}
   #app .qline{min-height:40px;font-size:13px;color:var(--band2);padding:0;margin:0}
   #app .qline .q{width:24px;height:24px;font-size:12px}
   .whyb{border-radius:8px}
@@ -824,7 +825,7 @@
         <div class="acb">
           <button type="button" class="qline" onclick="why('mesa', this)" aria-expanded="false"><span class="q">?</span> Precios por persona, más IVA</button>
           <div class="whyb" id="why_mesa" hidden></div>
-          <div class="f"><label>Menú</label><div class="tiles" data-for="fb_menu"></div></div>
+          <div class="f fbm"><label>Menú</label><div class="tiles" data-for="fb_menu"></div></div>
           <select id="fb_menu" class="vh" tabindex="-1" aria-hidden="true"><option value="">Sin menú</option><option value="342">Menú Esencial · tres tiempos · $342</option><option value="470">Menú Selección · tres tiempos · $470</option><option value="640">Menú Reserva · tres tiempos · $640</option><option value="412.29">Parrillada de la huerta · $412</option><option value="637.18">Parrillada fuego y bodega · $637</option></select>
           <div class="card g2">
             <div class="f full"><label>Barra libre<span class="lx" id="bar_hint"></span></label><div class="seg h two" style="--n:3" id="bar_seg"><button type="button" data-v="est">Estándar</button><button type="button" data-v="gr">Gran Reserva</button><button type="button" data-v="">Sin barra</button></div><button type="button" class="lk" onclick="barInfo(this)" aria-expanded="false">Qué incluye cada barra</button><div class="mdet" id="bar_info" hidden></div></div>
@@ -840,7 +841,7 @@
                 <div class="f"><label for="fb_tourw">Copas por persona</label><select id="fb_tourw"><option value="2">2 copas · $300</option><option value="3">3 copas · $450</option><option value="4">4 copas · $600</option></select></div>
                 <div class="f"><label for="fb_tournv">Personas sin alcohol · $150</label><div class="step"><button type="button" onclick="bump('fb_tournv',-1)" aria-label="Una persona sin alcohol menos">−</button><input id="fb_tournv" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_tournv',1)" aria-label="Una persona sin alcohol más">+</button></div></div>
               </div></details></div>
-            <div class="f full"><label>Bocados</label>
+            <div class="f full fbm"><label>Bocados</label>
               <details class="pick" id="botd"><summary id="bot_sum">Sin bocados</summary><div class="pk"><div class="tiles" data-for="fb_bot"></div></div></details>
               <select id="fb_bot" class="vh" tabindex="-1" aria-hidden="true"><option>Sin selección</option><option>Canapés de la casa · 6 piezas · $205</option><option>Barra botanera de feria · hasta 2 h · $172</option><option>Barra botanera de feria · hasta 5 h · $202</option><option>Canapés + barra botanera 2 h · $377</option><option>Canapés + barra botanera 5 h · $407</option></select></div>
             <div class="f" id="more"><label for="fb_bott">Botellas de obsequio · $499<span class="lx" id="more_sum"></span></label><div class="step"><button type="button" onclick="bump('fb_bott',-1)" aria-label="Una botella menos">−</button><input id="fb_bott" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_bott',1)" aria-label="Una botella más">+</button></div></div>
@@ -854,9 +855,9 @@
           <button type="button" class="qline" onclick="why('personal', this)" aria-expanded="false"><span class="q">?</span> Cómo se arma la plantilla</button>
           <div class="whyb" id="why_personal" hidden></div>
           <div class="card g2">
-            <div class="f full fbo"><label>Meseros banqueteros externos · los paga el cliente</label><div class="seg h two" style="--n:2" data-for="st_prem"><button type="button" data-v="">Estándar<small>Pedro o Tauro</small></button><button type="button" data-v="1">Premium<small>Lino</small></button></div><label class="vh"><input type="checkbox" id="st_prem" tabindex="-1"></label><div class="hint" id="prem_hint"></div></div>
+            <div class="f full fbo fbar"><label id="prem_lbl">Meseros banqueteros externos · los paga el cliente</label><div class="seg h two" style="--n:2" data-for="st_prem"><button type="button" data-v="">Estándar<small>Pedro o Tauro</small></button><button type="button" data-v="1">Premium<small>Lino</small></button></div><label class="vh"><input type="checkbox" id="st_prem" tabindex="-1"></label><div class="hint" id="prem_hint"></div></div>
             <div class="f fbo"><label for="st_ratio">Meseros por invitado</label><select id="st_ratio"><option value="">Según el formato</option><option value="8">1 por 8 · lujo, a la francesa</option><option value="9">1 por 9</option><option value="10">1 por 10 · lujo o grupo pequeño</option><option value="11">1 por 11</option><option value="12">1 por 12 · cena servida</option><option value="13">1 por 13</option><option value="14">1 por 14</option><option value="15">1 por 15 · casual o mesa compartida</option><option value="16">1 por 16</option><option value="17">1 por 17</option><option value="18">1 por 18 · cena sencilla</option><option value="19">1 por 19</option><option value="20">1 por 20 · parrillada o buffet</option><option value="25">1 por 25 · cóctel</option></select></div>
-            <div class="f fbo"><label for="st_setup">Montaje y cierre · horas</label><div class="step"><button type="button" onclick="bump('st_setup',-1)" aria-label="Una hora menos">−</button><input id="st_setup" type="number" inputmode="numeric" min="0" value="2"><button type="button" onclick="bump('st_setup',1)" aria-label="Una hora más">+</button></div></div>
+            <div class="f fbo fbar"><label for="st_setup">Montaje y cierre · horas</label><div class="step"><button type="button" onclick="bump('st_setup',-1)" aria-label="Una hora menos">−</button><input id="st_setup" type="number" inputmode="numeric" min="0" value="2"><button type="button" onclick="bump('st_setup',1)" aria-label="Una hora más">+</button></div></div>
             <div class="sw full fbo"><span>Un mesero de más, por si acaso</span><label class="tog"><input type="checkbox" id="st_cp"><i></i></label></div>
           </div>
           <div class="crew" id="crew_txt"></div>
@@ -1088,7 +1089,9 @@ function aparte(F, ST) {
   // Estándar (our regular providers) or premium (Lino), picked per quote in Personal del evento.
   const prem = $("st_prem").checked, X = VELADA.meserosExt({ meseros: ST.meseros - ST.mdb, bar: ST.bar }, ST.H, Q, prem ? "premium" : "estandar");
   const L = [], nota = [], lino = ST.lino ? X.total : 0;
-  if (lino) { L.push([`${prem ? "Servicio premium de meseros banqueteros" : "Meseros banqueteros externos"}${ST.bar ? " y barra" : ""} · ${ST.lino} personas × ${ST.H} h en sitio (estimado; se les paga directo, en efectivo)`, m(lino), "dir"]);
+  if (lino && ST.rbar) { L.push([`Bartenders banqueteros externos${prem ? " · servicio premium" : ""} · ${ST.lino} ${ST.lino === 1 ? "persona" : "personas"} × ${ST.H} h en sitio (estimado; se les paga directo, en efectivo)`, m(lino), "dir"]);
+    nota.push(`Bartenders banqueteros externos: Dos Búhos pone la bebida y el espacio; el servicio de barra es una contratación externa que le ayudamos a hacer con ${prem ? "nuestro equipo de servicio premium" : "las empresas de servicio con las que tenemos convenio"}. Usted les paga directamente, en efectivo.`); }
+  else if (lino) { L.push([`${prem ? "Servicio premium de meseros banqueteros" : "Meseros banqueteros externos"}${ST.bar ? " y barra" : ""} · ${ST.lino} personas × ${ST.H} h en sitio (estimado; se les paga directo, en efectivo)`, m(lino), "dir"]);
     nota.push(`Meseros banqueteros externos: Dos Búhos pone la comida, la bebida y el espacio; no contamos con meseros propios para eventos. El servicio es una contratación externa que le ayudamos a hacer con ${prem ? "nuestro equipo de servicio premium, que reúne" : "las empresas de servicio con las que tenemos convenio, que reúnen"} a los mejores meseros banqueteros de San Miguel. Usted les paga directamente, en efectivo. El monto es un estimado por hora en sitio, montaje incluido.`); }
   if (F.tip) { L.push([`Propina para el equipo · ${Q.propina} % del consumo (en efectivo, directo al equipo)`, m(F.tip), "dir"]);
     nota.push("Propina: se entrega en efectivo junto con el pago final del evento. No se factura."); }
@@ -1175,8 +1178,8 @@ function opCalc(F0, ST) {
     nVal: blank("sp_val_n") ? nValAuto : Math.floor(n("sp_val_n")), nBan: blank("sp_ban_n") ? nBanAuto : Math.floor(n("sp_ban_n")),
     tVal: blank("sp_val_t") ? (Q.valet || 0) : n("sp_val_t"), tBan: blank("sp_ban_t") ? (Q.banos || 0) : n("sp_ban_t") };
   if (!priv || !pax) return Object.assign(X, { nVal: 0, nBan: 0 });
-  const crew = renta ? { lider: $("sp_sup").checked ? 1 : 0 } : { lider: ST.lider, coc: ST.coc, lav: ST.lav };
-  const calc = { pax, consumo: renta ? 0 : (F0.sub || 0), priv: true, hrs: ST.hrsEv, H: ST.H, fact: $("fb_fact").checked, crew };
+  const crew = renta ? { lider: $("sp_sup").checked ? 1 : 0, lav: ST.rbar ? ST.lav : 0 } : { lider: ST.lider, coc: ST.coc, lav: ST.lav };
+  const calc = { pax, consumo: F0.sub || 0, priv: true, hrs: ST.hrsEv, H: ST.H, fact: $("fb_fact").checked, crew };
   const PG = VELADA.pagos(calc, CV, {}), K = PG.costo;
   X.cost = K.extraCosto + K.externos + K.transporte + K.comida + (renta ? K.complementoCosto : 0);
   X.nOp = PG.filas.length; X.sup = renta && crew.lider > 0;
@@ -1206,6 +1209,10 @@ function calcST(F, S) {
   const lav = on ? step(R.lavaloza, pax) : 0, est = on ? step(R.estacionamiento, pax) : 0;
   const mdb = on ? Math.min(Math.floor(Number($("st_mdb").value) || 0), meseros) : 0;
   const lino = meseros - mdb + bar;   // the provider's people, paid by the client
+  // Rental with our open bar (18 dic 2026): the provider's bartenders, paid directly by the client, and one lavaloza of
+  // ours for the glassware (in the operation charge). The supervisor comes from the Supervisa switch.
+  if (!on && pax > 0 && priv && F.h) { const b = Math.max(1, Math.ceil(pax / R.barCada));
+    return { on, rbar: true, priv, fmt, H, hrsEv, setup, meseros: 0, bar: b, lider: 0, coc: 0, lav: 1, est: 0, mdb: 0, lino: b, pax, total: b + 1 }; }
   return { on, priv, fmt, H, hrsEv, setup, meseros, bar, lider, coc, lav, est, mdb, lino, pax, total: lider + meseros + bar + coc + lav + est };
 }
 const FMTN = { formal: "cena servida · emplatada", casual: "cena servida · casual", compartida: "mesa compartida", parrillada: "parrillada", coctel: "cóctel" };
@@ -1226,9 +1233,10 @@ function renderST(ST, S, X) {
     const row = (nm, sub, k, who) => g.insertAdjacentHTML("beforeend", `<div class="nm">${nm}<small>${[sub, who ? "Lo paga: " + who : ""].filter(Boolean).join(" · ")}</small></div><div class="num${k ? "" : " zero"}">${k}</div>`);
     g.insertAdjacentHTML("beforeend", `<div class="hd">Puesto</div><div class="hd num">Personas</div><div class="sec">Solo renta del espacio</div>`);
     row("Coordinación", "supervisa el evento · Jess o Luis", X.sup ? 1 : 0, X.sup ? "Dos Búhos, dentro de la renta" : "");
+    if (ST.rbar) { row("Lavaloza", "cristalería de la barra", ST.lav, "Dos Búhos, dentro de la renta"); row("Bartenders", `del proveedor · ${ST.H} h en sitio`, ST.bar, "el cliente, directo"); }
     row("Estacionamiento", "efectivo, cotizado × " + Q.efectivoFactor, X.nVal || 0, X.tVal ? "En la renta" : "Falta la tarifa");
     row("Sanitarios", "efectivo, cotizado × " + Q.efectivoFactor, X.nBan || 0, X.tBan ? "En la renta" : "Falta la tarifa");
-    $("st_warn").innerHTML = ""; $("st_sum").textContent = `${X.sup ? 1 : 0} nuestro · ${(X.nVal || 0) + (X.nBan || 0)} de apoyo`; return;
+    $("st_warn").innerHTML = ""; const ours = (X.sup ? 1 : 0) + (ST.rbar ? ST.lav : 0); $("st_sum").textContent = [`${ours} ${ours === 1 ? "nuestro" : "nuestros"}`, ST.rbar ? `${ST.bar} de barra del proveedor` : "", `${(X.nVal || 0) + (X.nBan || 0)} de apoyo`].filter(Boolean).join(" · "); return;
   }
   if (!ST.on) { g.innerHTML = `<div class="nm" style="grid-column:1/-1;min-height:48px"><span>${S.s === "rest" ? "Restaurante en horario regular: el equipo está en turno, sin plantilla de evento." : "Captura invitados y un espacio de uso privado."}</span></div>`; $("st_warn").innerHTML = ""; $("st_sum").textContent = ""; return; }
   const row = (nm, sub, k, who, cls = "") => g.insertAdjacentHTML("beforeend", `<div class="nm ${cls}">${nm}<small>${[sub, who ? "Lo paga: " + who : ""].filter(Boolean).join(" · ")}</small></div><div class="num ${cls}${k ? "" : " zero"}">${k}</div>`);
@@ -1343,7 +1351,7 @@ function togglePreset(k) {
     if (x.tour) { tourTodos(); $("fb_tourw").value = "3"; }
     if (!x.tour) $("st_fmt").value = "auto";
     if (x.sp && (x.force || !$("sp_space").value || $("sp_space").value === "rest")) $("sp_space").value = x.sp;
-    $("cz_modo").value = "ab";
+    if (k !== "recorrido") $("cz_modo").value = "ab";   // a food kind brings back "Con comida y bebida"; recorrido fits a rental
   }
   recalc();
 }
@@ -1390,7 +1398,7 @@ function syncDesc(S) {
 function syncUI() {
   { const r = $("cz_modo").value === "renta"; document.querySelectorAll('.seg[data-for="cz_modo"] button').forEach(b => b.classList.toggle("on", b.dataset.v === $("cz_modo").value));
     document.body.classList.toggle("renta", r);
-    $("modo_hint").textContent = r ? "Sin menú, barra ni personal de Dos Búhos; sin consumo mínimo. El cliente trae su banquete." : `Aplica el consumo mínimo en uso privado: ${m(P.minimo)} antes de IVA hasta 3 h, más ${m(P.minimoHoraExtra)} por hora adicional.`; }
+    $("modo_hint").textContent = r ? "El cliente trae su banquete; sin consumo mínimo. Puede contratar con nosotros barra libre, copa de bienvenida, recorrido y cata o botellas (en Extras de Dos Búhos)." : `Aplica el consumo mínimo en uso privado: ${m(P.minimo)} antes de IVA hasta 3 h, más ${m(P.minimoHoraExtra)} por hora adicional.`; }
   { const sig = $("sp_aux").value + "|" + $("sp_space").value + "|" + $("aux_list").childElementCount; if (renderAux._s !== sig) { renderAux(); renderAux._s = sig; } }
   { const hh = horasDelHorario();   // the schedule is the one source of event hours
     $("sp_hrs").readOnly = !!hh; if (hh) $("sp_hrs").value = Math.ceil(hh);
@@ -1455,6 +1463,7 @@ const WHY = {
     WH("Cómo se calcula", WP(`Renta = tarifa × invitados × horas, con mínimo ${P.minPax} invitados y ${P.minHrs} horas, y nunca más que el tope del espacio completo (el tope sube con las horas adicionales).`) +
       WP(`Personal de operación: el costo real de la gente de Dos Búhos que trabaja el evento (hora extra con cargas, cocina externa, transporte y comida, con las tarifas que valida contabilidad), más ${Q.margenOperacion} %, redondeado a $100. Crece con el equipo del evento, no con las horas: nadie cobra más de ${CV.topeExtra} horas extra. El cliente lo ve dentro de "Renta del espacio · incluye personal de operación". No tiene descuento.`) +
       WP(`Solo renta del espacio: no hay cocina ni meseros nuestros. Si un(a) coordinador(a) supervisa (Jess o Luis), su costo con su garantía va dentro de la renta; se quita con el interruptor "Supervisa". Estacionamiento y sanitarios se cotizan en "Personal de apoyo", en cualquier evento privado.`) +
+      WP(`Solo renta con extras de Dos Búhos: el cliente trae su banquete y nos puede contratar barra libre, copa de bienvenida, recorrido y cata o botellas. No hay consumo mínimo. Con barra libre, los bartenders son del proveedor (estándar o premium; los paga el cliente, directo) y ponemos una persona de lavaloza para la cristalería, dentro de la renta. La propina para el equipo es el ${Q.propina} % de lo que servimos.`) +
       WP(`Descuento en el espacio: en porcentaje o en pesos, sobre toda la renta (espacio principal, horas adicionales, hacienda completa y espacios adicionales; no sobre el personal de operación). Hasta ${P.cortesiaMax} % a criterio del equipo; más, solo con autorización de Eric. El cliente lo ve como "Cortesía de la casa". No aplica al personal de operación ni al de apoyo.`) +
       WP(Q.valet || Q.banos ? `Estacionamiento y sanitarios atendidos: ${m(Q.valet)} por persona de estacionamiento y ${m(Q.banos)} de baños, en efectivo, cotizados × ${Q.efectivoFactor}.` : "Estacionamiento y sanitarios: el monto en efectivo está por definir en Ajustes; mientras, no se cobra aparte.") +
       WP(`Todo más IVA ${Math.round(P.iva * 100)} %.`)),
@@ -1706,7 +1715,7 @@ async function openList() { document.body.classList.add("list"); window.scrollTo
 // Enviar holds the checklist, contract, notes, the four documents and the status. On a computer the quote stays on the right.
 const desk = () => matchMedia("(min-width:1024px)").matches;
 const ACN = { evento: "el evento", espacio: "el espacio", mesa: "la mesa", personal: "personal" };
-const ACK = () => ["evento", "espacio", "mesa", "personal"].filter(k => !(k === "mesa" && $("cz_modo").value === "renta"));
+const ACK = () => ["evento", "espacio", "mesa", "personal"];
 let ACO = (() => { try { const v = localStorage.getItem("cz_ac"); return v === null ? "evento" : v; } catch (e) { return "evento"; } })();
 const bandH = () => $("band").offsetHeight;
 function setBandH() { document.documentElement.style.setProperty("--bandH", bandH() + "px"); }
@@ -1750,8 +1759,11 @@ function uiC() {
   $("acs_mesa").textContent = [mi > 0 ? (mi <= 3 ? "Menú " : "") + TILES.fb_menu[mi][0] : "", F.h ? `barra ${F.grb ? "Gran Reserva" : "estándar"} ${F.h} h` : "", F.nal ? `${F.nal} sin alcohol` : "", ci === 1 ? "copa cortesía" : ci === 2 ? "copa $120" : "",
     F.tp || F.tnp ? "recorrido" : "", bi > 0 ? TILES.fb_bot[bi][0].toLowerCase() : "", F.bq ? `${F.bq} botellas` : ""].filter(Boolean).join(" · ");
   $("aca_mesa").textContent = F.spend ? m(F.spend) : "";
+  $("ac_mesa").querySelector(".k").textContent = renta ? "Extras de Dos Búhos" : "La mesa y la barra"; ACN.mesa = renta ? "los extras" : "la mesa";
+  document.body.classList.toggle("rbar", renta && !!ST.rbar);
+  $("prem_lbl").textContent = renta ? "Bartenders banqueteros externos · los paga el cliente" : "Meseros banqueteros externos · los paga el cliente";
   $("st_sum").textContent = ($("st_sum").dataset.base || "") + (ST.on && !renta ? ` · ${$("st_prem").checked ? "premium" : "estándar"} · montaje ${ST.setup} h` : "");
-  $("crew_txt").innerHTML = renta ? `Dos Búhos: ${X && X.sup ? "1 coordinación supervisa" : "nadie supervisa"}<br>Apoyo: ${X ? X.nVal : 0} de estacionamiento, ${X ? X.nBan : 0} de sanitarios`
+  $("crew_txt").innerHTML = renta ? `Dos Búhos: ${X && X.sup ? "1 coordinación supervisa" : "nadie supervisa"}${ST.rbar ? `, ${ST.lav} lavaloza` : ""}${ST.rbar ? `<br>Proveedor: ${ST.bar} de barra · ${ST.H} h en sitio` : ""}<br>Apoyo: ${X ? X.nVal : 0} de estacionamiento, ${X ? X.nBan : 0} de sanitarios`
     : ST.on ? `Dos Búhos: ${ST.lider} coordinación, ${ST.coc} de cocina, ${ST.lav} lavaloza<br>Proveedor: ${ST.meseros - ST.mdb} meseros y ${ST.bar} barra · ${ST.H} h en sitio${ST.mdb ? `<br>Meseros de Dos Búhos: ${ST.mdb}` : ""}` : "";
   $("prem_hint").textContent = $("st_prem").checked ? `Lino Sanabria: mesero ${m(Q.maxMesero)}, barra ${m(Q.maxBarra)}, jefe de piso ${m(Q.maxJefe)} por hora.` : `Pedro Pita o Tauro: mesero ${m(Q.stdMesero)}, bartender ${m(Q.stdBarra)} por hora.`;
   document.querySelectorAll("#bar_seg button").forEach(b => { b.classList.toggle("on", b.dataset.v === bt); if (b.dataset.v) b.innerHTML = `${b.dataset.v === "gr" ? "Gran Reserva" : "Estándar"} <b>${m(b.dataset.v === "gr" ? P.barGR[h] : P.bar[h])}</b>`; });
@@ -1783,7 +1795,7 @@ function dockSync() {
   if (t === "armar") {
     const K = ACK(), i = K.indexOf(ACO), nx = i >= 0 ? K[i + 1] : K[0];
     if (ACO === "espacio" && S.s) { l = "Renta, personal y espacios"; v = m(S.sub); p = "antes de IVA"; }
-    else if (ACO === "mesa") { l = "Comida y bebida"; v = m(F.spend || 0); p = "antes de IVA"; }
+    else if (ACO === "mesa") { l = $("cz_modo").value === "renta" ? "Extras de Dos Búhos" : "Comida y bebida"; v = m(F.spend || 0); p = "antes de IVA"; }
     else if (ACO === "personal" && A.total) { l = "Meseros y propina, directo"; v = m(A.total); p = "en efectivo"; }
     else if (ACO === "evento") { const f = [!(g("cv_cliente") || g("cv_evento")) && "cliente", !fechaParts() && "fecha", !(horasDelHorario() || n("sp_hrs")) && "horario", !pax && "invitados"].filter(Boolean); l = f.length ? "Falta: " + f.join(", ") : "El evento está listo"; }
     B.push(nx ? `<button onclick="acc('${nx}')">Siguiente: ${ACN[nx]}</button>` : `<button onclick="tab('cot')">Ver cotización</button>`);
@@ -1845,10 +1857,13 @@ const fillHoras = () => { const hh = horasDelHorario(); if (hh) $("sp_hrs").valu
 IDS.forEach(i => { $(i).addEventListener("input", recalc); $(i).addEventListener("change", recalc); });
 // La fecha decide la tarifa del espacio: viernes a domingo o lunes a jueves (se puede cambiar a mano después).
 // Switching % and $ keeps the same discount: the amount is converted to the other unit.
-// Qué se contrata: pure rental hides section 4 and clears food and drink, so the quote builds up from the space alone.
+// Qué se contrata (18 dic 2026): Solo renta = the client brings their banquet; no minimum. It clears our menus, bites, bar,
+// welcome glass and bottles and the food kinds of evening (cena, cóctel, parrillada, restaurante); a selected recorrido stays.
+// From "Extras de Dos Búhos" they can still add open bar, welcome glass, recorrido y cata and bottles.
 document.querySelector('.seg[data-for="cz_modo"]').innerHTML = `<button type="button" data-v="ab">Con comida y bebida</button><button type="button" data-v="renta">Solo renta</button>`;
 document.querySelector('.seg[data-for="cz_modo"]').addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.v === "renta" && $("cz_modo").value !== "renta") { $("fb_menu").value = ""; $("fb_bot").selectedIndex = 0; $("fb_copa").selectedIndex = 0; setBar(""); $("fb_tour").value = ""; }
+  if (b.dataset.v === "renta" && $("cz_modo").value !== "renta") { $("fb_menu").value = ""; $("fb_bot").selectedIndex = 0; $("fb_copa").selectedIndex = 0; setBar(""); $("fb_nalc").value = ""; $("fb_bott").value = "";
+    const keepTour = tiposSel().includes("recorrido"); $("cz_tipo").value = keepTour ? "recorrido" : ""; if (!keepTour) { $("fb_tour").value = ""; $("fb_tournv").value = ""; } }
   $("cz_modo").value = b.dataset.v; recalc(); });
 $("aux_list").addEventListener("input", e => { const k = e.target.dataset.auxk; if (!k) return;
   const D = auxDet(); D[k] = Object.assign({}, D[k], { [e.target.dataset.auxf]: e.target.value }); $("sp_auxx").value = JSON.stringify(D); recalc(); });
