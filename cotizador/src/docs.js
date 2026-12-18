@@ -28,6 +28,23 @@ tr.sub td{color:#7d7466}
 .kv{display:grid;grid-template-columns:${land ? '1fr 1fr 1fr' : '1fr 1fr'};gap:0 18px}
 .kv div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e4dccb;padding:4px 0}
 .kv b{font-weight:400;color:#7d7466}
+/* Phone preview (18 dic 2026): no sideways scrolling. Each table row becomes a block; the first cell is the title, the
+   rest stack below it, each with its column name. Amounts sit right-aligned under the concept. Print and PDF unchanged. */
+@media screen and (max-width:640px){
+  table,tbody,tr,td{display:block;width:auto}
+  tr:has(th){display:none}
+  tr{border-bottom:1px solid #e4dccb;padding:6px 0}
+  td{border:0;padding:1px 0;white-space:normal}
+  td:empty{display:none}
+  td+td[data-l]:before{content:attr(data-l) "  ";color:#7d7466;font-size:.85em}
+  td.n{text-align:right;white-space:nowrap}
+  td.n[data-l]:before{float:left}
+  td+td[data-l="Importe"]:before,td+td[data-l="Monto"]:before{content:none}
+  td+td[data-l="Importe"],td+td[data-l="Monto"]{margin-top:-2px}
+  tr.tot{background:#f1ebdd;padding:6px 8px}
+  tr.tot td{background:none}
+  .kv{grid-template-columns:1fr}
+}
 .kv span{text-align:right}
 .box{border:1px solid #e4dccb;background:#fffef8;padding:7px 10px;margin-top:6px;white-space:pre-line}
 .note{font-size:8.5pt;color:#7d7466;margin-top:5px}

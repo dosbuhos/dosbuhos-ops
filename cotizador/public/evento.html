@@ -660,7 +660,7 @@ function why(k, btn) {
 }
 
 // ---------- documents: PDF body + WhatsApp text per tab ----------
-const T = (head, rows, cls) => `<table><tr>${head.map((h, i) => `<th${i && cls && cls[i] ? ` class="${cls[i]}"` : ""}>${h}</th>`).join("")}</tr>${rows.map(r => `<tr class="${r._c || ""}">${r.map((c, i) => `<td${i && cls && cls[i] ? ` class="${cls[i]}"` : ""}>${c}</td>`).join("")}</tr>`).join("")}</table>`;
+const T = (head, rows, cls) => `<table><tr>${head.map((h, i) => `<th${i && cls && cls[i] ? ` class="${cls[i]}"` : ""}>${h}</th>`).join("")}</tr>${rows.map(r => `<tr class="${r._c || ""}">${r.map((c, i) => `<td${i && cls && cls[i] ? ` class="${cls[i]}"` : ""}${head[i] ? ` data-l="${head[i]}"` : ""}>${c}</td>`).join("")}</tr>`).join("")}</table>`;
 const KV = pairs => `<div class="kv">${pairs.filter(p => p[1] !== "" && p[1] != null).map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("")}</div>`;
 const lnRows = L => L.map(([a, b, k]) => { const r = [esc(a), esc(b)]; r._c = k === "tot" ? "tot" : k === "sub" ? "sub" : ""; return r; });
 function docBody(t) {
