@@ -89,7 +89,7 @@ LUZ
 - Acabado: grano fino como Kodak Portra 400, mate.
 
 REGLAS
-- Botellas: ChatGPT dibuja la botella del tipo correcto a la medida exacta de MEDIDAS, con una etiqueta en blanco que envuelve el cuerpo (sin bordes visibles a los lados); nuestra etiqueta real, del PDF de imprenta, se envuelve encima después con su luz. Nunca se pega un recorte plano sobre la foto: queda fuera de escala y se nota. Si se está sirviendo, la botella va abierta (el corcho y su bozal sobre la mesa). Sin botella, una copa de ese vino o nada de vino.
+- Botellas: ChatGPT dibuja la botella del tipo correcto a la medida exacta de MEDIDAS, con una etiqueta en blanco que envuelve el cuerpo (sin bordes visibles a los lados); nuestra etiqueta real, del PDF de imprenta, se envuelve encima después con su luz. Nunca se pega un recorte plano sobre la foto: queda fuera de escala y se nota. Si se está sirviendo, la botella va abierta y desnuda: sin cápsula ni aluminio en el cuello, el corcho y su bozal sobre la mesa. Sin botella, una copa de ese vino o nada de vino.
 - Búhos, opcionales: solo nuestras dos lechuzas de las etiquetas (cara blanca en forma de corazón, ojos oscuros, lomo dorado pálido, sin penachos), en grabado. Nunca búhos cornudos ni de caricatura.
 - Comida: la generada se ve falsa de cerca (la masa del tamal en la prueba de la Candelaria). Si la comida es el héroe, recórtala de una foto real de plato (adjunta); si no, que quede chica, envuelta o cerrada. La bebida y la comida siempre en su copa, vaso o plato: nada que se derrame, escurra o fluya fuera de él (la fuente que servía vermut se leyó como agua sucia).
 - Personas: nunca generadas. Ángel o Lalo solo con su foto real ("angel") o sin cara (sus manos, su plato).
@@ -102,7 +102,7 @@ const MEDIDAS = `MEDIDAS (sé exacto: es lo que hace que la imagen salga al prim
 - Cada objeto lleva su tamaño real en cm y su lugar en % del cuadro: dónde se apoya (desde arriba), dónde está su centro (desde la izquierda), cuánto mide de alto y de ancho. Los % se calculan desde un objeto ancla (la copa o la botella), así la escala entre objetos sale bien. Nunca "grande", "pequeño" ni "a escala".
 - Botella de espumoso 75 cl, forma Champenoise: 30 cm de alto × 9 cm de ancho (alto = 3.33 × ancho); cuerpo recto hasta 18 cm, hombro en una curva larga sin esquina hasta 25 cm, cuello de 3 cm, anillo del labio de 3.2 cm.
 - Botella Borgoña 75 cl: 29.5 × 8 cm, hombro caído. Botella Burdeos 75 cl: 30 × 7.5 cm, hombro marcado.
-- Etiqueta de 750 ml: 9 cm de alto, envuelve dos tercios de la botella, su borde de abajo a 2.5 cm de la base.
+- Etiqueta de 750 ml: 9 cm de alto (tan alta como ancha es la botella; nunca se estira), envuelve dos tercios de la botella, su borde de abajo a 2.5 cm de la base.
 - Flauta: 23 cm de alto, cáliz de 6.5 cm. Copa de blanco: 21 cm, cáliz de 8 cm. Copa de tinto: 23 cm, cáliz de 10 cm. Vaso old fashioned: 9 × 8.5 cm.
 - Rosca de Reyes mediana: 40 cm de largo. Plato llano: 27 cm. Tamal: 12 cm.`;
 
