@@ -70,7 +70,7 @@ export function adaptar(r, { fecha: pedida = r.hoy, ahora = Date.now(), seleccio
   const RESERVAS = (dia.reservas || []).map((x) => { const h = x.huesped, hi = x.historial, e = x.experiencia, nombre = h ? String(h.nombre || '').trim() : '';
     // today's wording for a booking whose guest has no name, or whose guest data has not arrived yet (nombreDe, public/app.js)
     return [x.hora, x.personas || 0, nombre || (h ? 'Huésped sin nombre' : 'nombre sin dato'), '', x.mesa || '', x.origen || 'web', x.estado, limpio({
-      id: x.id, sinNombre: nombre ? undefined : true, creada: fechaHora(x.reservada), confirmada: fechaHora(x.confirmada), llego: enElDia(x.llego, fecha), sentado: enElDia(x.sentado, fecha), salio: enElDia(x.salio, fecha),
+      id: x.id, sinNombre: nombre ? undefined : true, creada: fechaHora(x.reservada), confirmada: fechaHora(x.confirmada), llego: enElDia(x.llego, fecha), sentado: enElDia(x.sentado, fecha), salio: enElDia(x.salio, fecha), parrot: x.parrot,
       tel: h && telefono(h.telefono), correo: h && h.correo, ocasion: h && h.ocasion, pide: h && h.solicitud, nota: h && h.nota,
       exp: e && e.nombre, pais: e && e.pais, seg: e && e.seguridad === 'unica' ? 'unica' : undefined, visitas: hi && hi.visitas, faltas: hi && hi.faltas, ultima: hi && hi.ultima,
       antes: hi && hi.antes ? hi.antes.map((v) => [v.fecha, v.personas, v.mesa || '', v.estado === 'no_show' ? 'no_show' : '', ...(v.neto != null && v.estado !== 'no_show' ? [pesos(v.neto)] : [])]) : undefined,

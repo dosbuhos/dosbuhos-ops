@@ -55,7 +55,8 @@ const urgeDe = (r) => {
   // booked today and not yet late: they have just said they are coming, nobody needs to ask them again
   if (r.st.c === 'sinconf' && r.o && r.o.creada && r.o.creada.slice(0, 10) === DIA) return null;
   const confirmar = [['chat', 'Confirmar', 1], ['tel', 'Llamar']], abrir = [['externo', 'Abrir en OpenTable']];
-  if (r.st.c === 'tarde') return { por: `Su hora pasó hace ${dura(AHORA - r.t)} y nadie la marcó.`, hacer: r.tel ? 'Si ya llegó, márcala en OpenTable. Si no, llámale.' : 'Si ya llegó, márcala en OpenTable.', acc: r.tel ? [['tel', 'Llamar', 1], ['chat', 'WhatsApp']] : abrir };
+  // OpenTable does not tell Pulso when a table is seated, and Parrot is read every 15 minutes: look before calling
+  if (r.st.c === 'tarde') return { por: `Su hora pasó hace ${dura(AHORA - r.t)}. OpenTable no avisa al sentar una mesa y Parrot no muestra una cuenta suya.`, hacer: r.tel ? 'Revisa en OpenTable si ya está sentada. Si no, llámale.' : 'Revisa en OpenTable si ya está sentada.', acc: r.tel ? [['externo', 'Abrir en OpenTable', 1], ['tel', 'Llamar']] : abrir };
   if (!r.tel) return { extra: 'Sin teléfono', por: r.correo ? 'No hay teléfono para confirmarla.' : 'No hay teléfono ni correo para confirmarla.', hacer: r.correo ? 'Pídeselo por correo y captúralo en OpenTable.' : 'Consigue su número y captúralo en OpenTable.', acc: abrir };
   if (r.faltas) { const veces = r.faltas === 1 ? 'una vez' : `${r.faltas} veces`; return { extra: `No llegó ${veces}`, por: `No llegó ${veces} antes y esta no está confirmada.`, hacer: 'Confirma que sí viene.', acc: confirmar }; }
   return { acc: confirmar }; };

@@ -209,6 +209,14 @@ minutes while it is open on the current week between 9:00 and 20:00 (any other t
   same count (3 or more), each under $150 a head, are one table and count once. A single check with an odd count is left
   as typed. Growth Terminal still reads Parrot's raw count.
 - Walk-ins are counted per day ("sin reservar"), never listed as reservations.
+- Seated, by Parrot (18 Dec 2026). OpenTable's feed through Klaviyo says nothing when a host seats a table: the record
+  changes only when it is edited or closed, so a seated party read "Sin marcar" and the card said to call them. Today's
+  bookings not marked arrived or seated now take their Parrot check (`llegadasParrot` in `src/cuentas.js`): the check
+  already tied to them at their table, or else an unclaimed check of that day opened from 45 minutes before their time
+  to two hours after, for their head count give or take one, at any table, the closest in time. The row then reads
+  "En mesa, cuenta abierta a las 12:23, en Parrot" (`parrot: 'abierta'` from `/api/semana`, the table is the check's),
+  or "Atendida, pagó en Parrot" when every check of it is paid (`'pagada'`). Parrot is read every 15 minutes. With no
+  check, "Sin marcar" is amber, not red, and its card says to look in OpenTable before calling.
 - "Reservaciones de OpenTable, actualizadas hace…" is growth's last good read of Klaviyo (`connections.conn_klaviyo`),
   not the last time a row changed: a quiet hour still reads as fresh.
 - OpenTable was connected to Klaviyo on 2026-11-22 (`FEED_DESDE`). A reservation booked before that for a later date is

@@ -49,3 +49,17 @@ test('from the databases: visits with their source, dine-in checks only, and the
   const vip = await mejoresClientes({ DB: P.d1 }, L);
   assert.deepEqual(vip.map((q) => [q.nombre, q.visitas, q.neto]), [['Ana Prueba', 2, 300000]]);
 });
+
+test('a booking OpenTable has not marked seated is seated by its Parrot check: at its table, or moved, for its head count', async () => {
+  const { llegadasParrot } = await import('../src/cuentas.js');
+  const T = (h) => Date.parse(`2026-12-18T${h}:00Z`) + 6 * 3600_000;
+  const L = { visitas: [], cuentas: [{ id: 'c1', fecha: '2026-12-18', mesa: 'PIR1', abierta: T('12:23'), comensales: 4, estado: 'OPEN' }, { id: 'c2', fecha: '2026-12-18', mesa: 'M3', abierta: T('12:40'), comensales: 2 }, { id: 'c3', fecha: '2026-12-18', mesa: 'ARC1', abierta: T('11:58'), comensales: 6, estado: 'FINISHED' }],
+    porVisita: new Map([['r3', { ids: ['c3'] }]]), sueltas: [] };
+  L.sueltas = L.cuentas.filter((c) => c.id !== 'c3');
+  const r = (id, h, p, extra = {}) => ({ confirmation_id: id, service_date: '2026-12-18', scheduled_at: T(h), party_size: p, status: 'created', origin: 'web', arrived_at: null, seated_at: null, ...extra });
+  const m = llegadasParrot(L, [r('r1', '12:00', 4), r('r2', '16:00', 4), r('r3', '12:00', 6), r('r4', '12:30', 2, { status: 'cancelled' }), r('r5', '12:30', 2, { seated_at: T('12:35') })]);
+  assert.deepEqual(m.get('r1'), { abierta: T('12:23'), mesa: 'PIR1', pagada: false });   // moved from ARC3: the 4 at PIR1
+  assert.equal(m.has('r2'), false);                                          // its time is far from any check
+  assert.deepEqual(m.get('r3'), { abierta: T('11:58'), mesa: 'ARC1', pagada: true });   // its own table's check, paid
+  assert.equal(m.has('r4') || m.has('r5'), false);                          // cancelled, or already seated by OpenTable
+});

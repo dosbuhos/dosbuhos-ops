@@ -7,7 +7,7 @@ import { ventasDeLaSemana, diasAbiertos } from './ventas.js';
 import { estadoSync } from './huespedes.js';
 import { nombrePropio, notaLimpia } from './texto.js';
 import { clima } from './clima.js';
-import { cuentasLigadas, sueltasPorDia } from './cuentas.js';
+import { cuentasLigadas, sueltasPorDia, llegadasParrot } from './cuentas.js';
 import { perfiles } from './perfiles.js';
 import { pronostico, vinieron as quienesVinieron, normales } from './pronostico.js';
 import { premiosAnticipados, premioDe } from './anticipadas.js';
@@ -239,13 +239,15 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
     const delDia = reservas.filter((r) => r.service_date === fecha);
     const filas = delDia.map((r) => ({ id: r.confirmation_id, hora: r.scheduled_at === null ? null : horaLocal(r.scheduled_at), personas: r.party_size, estado: r.status }));
     const { porReserva, sueltos } = casar(filas.filter((f) => !porCreacion.has(f.id)), cargosRestantes.filter((c) => c.service_date === fecha).map((c) => ({ id: c.id, hora: c.service_time, monto: Number(c.monto) || 0, experiencia: c.experience_id, pais: c.card_country || '' })), mapaPrecios);
+    // a booking OpenTable has not marked seated whose check Parrot shows open: seated then, at that table (cuentas.js)
+    const enParrot = fecha <= hoy ? llegadasParrot(ligadas, delDia) : new Map();
     const lista = delDia.map((r, i) => {
-      const h = huespedes.get(r.confirmation_id), exp = porCreacion.get(r.confirmation_id) || porReserva.get(r.confirmation_id);
+      const h = huespedes.get(r.confirmation_id), exp = porCreacion.get(r.confirmation_id) || porReserva.get(r.confirmation_id), pa = enParrot.get(r.confirmation_id);
       const nombre = h ? nombrePropio(`${h.first_name || ''} ${h.last_name || ''}`) : '';
       if (!h && r.status !== 'cancelled') sinHuesped++;
       return {
-        id: r.confirmation_id, hora: filas[i].hora, personas: r.party_size, mesa: r.table_name || null, origen: r.origin || null, estado: r.status,
-        reservada: r.created_at, llego: r.arrived_at, sentado: r.seated_at, salio: r.done_at,
+        id: r.confirmation_id, hora: filas[i].hora, personas: r.party_size, mesa: (pa && pa.mesa) || r.table_name || null, origen: r.origin || null, estado: r.status,
+        reservada: r.created_at, llego: r.arrived_at, sentado: r.seated_at ?? (pa ? pa.abierta : null), salio: r.done_at, ...(pa ? { parrot: pa.pagada ? 'pagada' : 'abierta' } : {}),
         ...(ligadas ? { cuenta: cuentaDe(ligadas.porVisita.get(r.confirmation_id)) } : {}),
         huesped: h ? { nombre: nombre || null, telefono: h.phone || null, correo: h.email || null, ...(h.notes ? { nota: notaLimpia(h.notes) } : {}), ...(h.occasion ? { ocasion: notaLimpia(h.occasion) } : {}), ...(h.request ? { solicitud: notaLimpia(h.request) } : {}) } : null,
         experiencia: exp ? { nombre: nombreExperiencia(exp.experiencia), monto: exp.monto, seguridad: exp.seguridad, ...(exp.pais ? { pais: exp.pais } : {}) } : null,

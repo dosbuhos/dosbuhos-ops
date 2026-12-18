@@ -46,12 +46,40 @@ export function ligar(visitas, cuentas) {
 
 const VISITAS = `SELECT confirmation_id AS id, service_date AS fecha, table_name AS mesa, COALESCE(seated_at, scheduled_at) AS inicio, done_at AS fin, party_size AS personas,
     origin AS origen, booking_source AS fuente, status AS estado FROM ot_reservations WHERE status NOT IN ('cancelled', 'no_show') AND service_date`;
-const CUENTAS = `SELECT uuid AS id, local_date AS fecha, table_name AS mesa, created_at AS abierta, total_minor - taxes_minor AS neto, total_minor AS total, ${comensalesSql()} AS comensales
+const CUENTAS = `SELECT uuid AS id, local_date AS fecha, table_name AS mesa, created_at AS abierta, total_minor - taxes_minor AS neto, total_minor AS total, ${comensalesSql()} AS comensales, status AS estado
     FROM pos_orders WHERE order_type = 'DINE_IN' AND status <> 'VOIDED' AND local_date`;
 function ligadas(vis, ctas) {
   const visitas = vis.map((v) => ({ ...v, mesas: mesasDe(v.mesa), inicio: v.inicio == null ? null : n(v.inicio), fin: v.fin == null ? null : n(v.fin), personas: v.personas == null ? null : n(v.personas) }));
   const cuentas = ctas.map((c) => ({ ...c, abierta: n(c.abierta), neto: n(c.neto), total: n(c.total), comensales: c.comensales == null ? null : n(c.comensales) }));
   return { visitas, cuentas, ...ligar(visitas, cuentas) };
+}
+
+/**
+ * Who has arrived by Parrot (Eric, 18 Dec 2026: OpenTable tells Pulso a table was seated only when it is closed, so a
+ * seated party showed "Sin marcar" and the host was told to call them; "is the Parrot sync good enough so that we know
+ * when the table's check is opened? That seems like the best route"). A booking not marked arrived or seated gets the
+ * time its check was opened: the check already tied to it at its table, or else a check of that day nobody's visit
+ * took, opened from 45 minutes before its time to two hours after, for its head count (one more or less), at any table
+ * (the host may have moved it), the closest in time. Returns Map(booking id -> { abierta, mesa, pagada }): pagada when
+ * every check of it is paid (FINISHED), the guests have left then.
+ */
+export function llegadasParrot(L, reservas) {
+  const out = new Map(); if (!L) return out;
+  const porId = new Map(L.cuentas.map((c) => [c.id, c])), libres = L.sueltas.filter((c) => c.comensales != null);
+  const pendientes = reservas.filter((r) => ['created', 'confirmed'].includes(r.status) && r.arrived_at == null && r.seated_at == null && r.scheduled_at != null && r.origin !== 'walk-in');
+  for (const r of pendientes) {
+    const a = L.porVisita.get(r.confirmation_id); if (!a) continue;
+    const cs = a.ids.map((id) => porId.get(id)).filter(Boolean).sort((x, y) => x.abierta - y.abierta);
+    if (cs.length) out.set(r.confirmation_id, { abierta: cs[0].abierta, mesa: cs[0].mesa || null, pagada: cs.every((c) => c.estado === 'FINISHED') });
+  }
+  const usadas = new Set();
+  for (const r of pendientes.filter((x) => !out.has(x.confirmation_id)).sort((x, y) => x.scheduled_at - y.scheduled_at)) {
+    const t = Number(r.scheduled_at), p = Number(r.party_size) || 0;
+    const c = libres.filter((c) => !usadas.has(c.id) && c.fecha === r.service_date && c.abierta >= t - 45 * MIN && c.abierta <= t + 120 * MIN && Math.abs(c.comensales - p) <= 1)
+      .sort((x, y) => Math.abs(x.abierta - t) - Math.abs(y.abierta - t))[0];
+    if (c) { usadas.add(c.id); out.set(r.confirmation_id, { abierta: c.abierta, mesa: c.mesa || null, pagada: c.estado === 'FINISHED' }); }
+  }
+  return out;
 }
 
 /** The visits and dine-in checks of some dates, matched. Visits carry their booking source and origin. */

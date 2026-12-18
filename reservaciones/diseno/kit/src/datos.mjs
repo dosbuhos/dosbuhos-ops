@@ -31,10 +31,12 @@ export const reservas = R0.map(([hora, personas, nombre, apellido, mesa, origen,
   else if (MODO === 'pasado') st = { c: 'sincerrar', t: 'Sin cerrar', ...(o.llego || o.sentado ? { d: `llegó ${o.llego || o.sentado}` } : {}) };
   // A day ahead: nobody arrives yet, so a booking is confirmed or it is not.
   else if (MODO === 'adelante') st = estado === 'created' ? { c: 'sinconf', t: 'Sin confirmar' } : { c: 'confirmada', t: 'Confirmada' };
-  else if (o.sentado) st = { c: 'enmesa', t: 'En mesa', d: `desde las ${o.sentado}` };
+  // OpenTable tells Pulso a table was seated only when it closes it; Parrot shows the check (src/cuentas.js, llegadasParrot)
+  else if (o.parrot === 'pagada') st = { c: 'atendida', t: 'Atendida', d: 'pagó en Parrot' };
+  else if (o.sentado) st = { c: 'enmesa', t: 'En mesa', d: o.parrot ? `cuenta abierta a las ${o.sentado}, en Parrot` : `desde las ${o.sentado}` };
   // Marked as arrived and not yet at a table (on the visit, or waiting for it): here, so neither late nor to confirm.
   else if (o.llego) st = { c: 'llego', t: 'Ya llegó', d: `a las ${o.llego}` };
-  // Past its time and nobody marked it in OpenTable: the app cannot tell "late" from "seated but not marked", so it says what it knows.
+  // Past its time, not marked in OpenTable and no check of its own in Parrot: late, or seated and not yet rung up. Amber, not red.
   else if (t <= AHORA - 15) st = { c: 'tarde', t: 'Sin marcar', d: `hace ${dura(AHORA - t)}` };
   else if (t <= AHORA) st = { c: estado === 'created' ? 'sinconf' : 'confirmada', t: estado === 'created' ? 'Sin confirmar' : 'Confirmada', d: 'llega ahora' };
   else if (estado === 'created') st = { c: 'sinconf', t: 'Sin confirmar' };

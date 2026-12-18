@@ -558,7 +558,8 @@ svg { flex: none; }
     else if (estado4 === "completed" || o.salio) st = { c: "atendida", t: "Atendida", ...o.salio ? { d: `sali\xF3 ${o.salio}` } : {} };
     else if (MODO === "pasado") st = { c: "sincerrar", t: "Sin cerrar", ...o.llego || o.sentado ? { d: `lleg\xF3 ${o.llego || o.sentado}` } : {} };
     else if (MODO === "adelante") st = estado4 === "created" ? { c: "sinconf", t: "Sin confirmar" } : { c: "confirmada", t: "Confirmada" };
-    else if (o.sentado) st = { c: "enmesa", t: "En mesa", d: `desde las ${o.sentado}` };
+    else if (o.parrot === "pagada") st = { c: "atendida", t: "Atendida", d: "pag\xF3 en Parrot" };
+    else if (o.sentado) st = { c: "enmesa", t: "En mesa", d: o.parrot ? `cuenta abierta a las ${o.sentado}, en Parrot` : `desde las ${o.sentado}` };
     else if (o.llego) st = { c: "llego", t: "Ya lleg\xF3", d: `a las ${o.llego}` };
     else if (t <= AHORA2 - 15) st = { c: "tarde", t: "Sin marcar", d: `hace ${dura(AHORA2 - t)}` };
     else if (t <= AHORA2) st = { c: estado4 === "created" ? "sinconf" : "confirmada", t: estado4 === "created" ? "Sin confirmar" : "Confirmada", d: "llega ahora" };
@@ -821,7 +822,7 @@ svg { flex: none; }
     if (r2.st.c !== "tarde" && r2.st.c !== "sinconf") return null;
     if (r2.st.c === "sinconf" && r2.o && r2.o.creada && r2.o.creada.slice(0, 10) === DIA) return null;
     const confirmar = [["chat", "Confirmar", 1], ["tel", "Llamar"]], abrir = [["externo", "Abrir en OpenTable"]];
-    if (r2.st.c === "tarde") return { por: `Su hora pas\xF3 hace ${dura(AHORA2 - r2.t)} y nadie la marc\xF3.`, hacer: r2.tel ? "Si ya lleg\xF3, m\xE1rcala en OpenTable. Si no, ll\xE1male." : "Si ya lleg\xF3, m\xE1rcala en OpenTable.", acc: r2.tel ? [["tel", "Llamar", 1], ["chat", "WhatsApp"]] : abrir };
+    if (r2.st.c === "tarde") return { por: `Su hora pas\xF3 hace ${dura(AHORA2 - r2.t)}. OpenTable no avisa al sentar una mesa y Parrot no muestra una cuenta suya.`, hacer: r2.tel ? "Revisa en OpenTable si ya est\xE1 sentada. Si no, ll\xE1male." : "Revisa en OpenTable si ya est\xE1 sentada.", acc: r2.tel ? [["externo", "Abrir en OpenTable", 1], ["tel", "Llamar"]] : abrir };
     if (!r2.tel) return { extra: "Sin tel\xE9fono", por: r2.correo ? "No hay tel\xE9fono para confirmarla." : "No hay tel\xE9fono ni correo para confirmarla.", hacer: r2.correo ? "P\xEDdeselo por correo y capt\xFAralo en OpenTable." : "Consigue su n\xFAmero y capt\xFAralo en OpenTable.", acc: abrir };
     if (r2.faltas) {
       const veces2 = r2.faltas === 1 ? "una vez" : `${r2.faltas} veces`;
@@ -1503,7 +1504,7 @@ ${filas(hechas)}
   };
   var ESTADOS = {
     sinconf: ["c-mal", "equis", "Sin confirmar"],
-    tarde: ["c-mal", "reloj", "Sin marcar"],
+    tarde: ["c-av", "reloj", "Sin marcar"],
     confirmada: ["c-ok", "palomita", "Confirmada"],
     enmesa: ["c-ok", "punto", "En mesa"],
     llego: ["c-ok", "palomita", "Ya lleg\xF3"],
