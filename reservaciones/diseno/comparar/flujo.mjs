@@ -780,6 +780,15 @@ for (const [ancho, como] of [[1440, 'duena'], [390, 'duena'], [1440, 'anfitrion'
   ok(b9.dias >= 20 && b9.hoy && b9.cifras === (como === 'anfitrion' ? 3 : 4) && b9.tabs === 12 && b9.actual.trim() === 'Dic' && b9.letras === 'CC'
     && b9.vie.length && b9.vie.every((t) => (ancho < 700 ? /CC/ : /Catas Contrapunto/).test(t)) && b9.nota.trim().length > 20,
     `PR11 (${ancho} ${como}) la banda: 12 meses, ${b9.cifras} cifras, ${b9.dias} días con los programas en sus días, y sus letras en la lista: ${b9.letras} | ${b9.vie.join(' / ')} | ${b9.nota.slice(0, 60)}`);
+  // its links go where they say: a month tab (on the phone, where they are the band's own) and a day of the calendar
+  { const tab = ancho < 700 ? '#app [data-meses] a[data-mes-tab="2027-01"]' : '#app nav[aria-label="Meses"] a[data-mes="2027-01"]';
+    await v.p.evaluate((x) => document.querySelector(x).click(), tab); await v.p.waitForFunction(() => location.hash === '#/programas/2027-01', null, { timeout: 5000 }).catch(() => {});
+    const h1 = await v.p.evaluate(() => location.hash);
+    await v.p.evaluate(() => { location.hash = '#/programas'; }); await v.espera('#/programas'); await new Promise((r) => setTimeout(r, 500));
+    await v.p.evaluate(() => document.querySelector('#app a[data-cal-dia="2026-12-19"]').click()); await v.p.waitForFunction(() => location.hash === '#/reservas/2026-12-19', null, { timeout: 5000 }).catch(() => {});
+    const h2 = await v.p.evaluate(() => location.hash);
+    ok(h1 === '#/programas/2027-01' && h2 === '#/reservas/2026-12-19', `PR13 (${ancho} ${como}) un mes y un día del calendario llevan a donde dicen: ${h1} | ${h2}`);
+    await v.p.evaluate(() => { location.hash = '#/programas'; }); await v.espera('#/programas'); await new Promise((r) => setTimeout(r, 600)); }
   const aIdeas = async () => { await v.p.evaluate(() => [...document.querySelectorAll('#app [data-pestana="ideas"]')].pop().click()); await v.p.waitForFunction(() => /\/ideas$/.test(location.hash) && document.querySelector('#app [data-llave^="s/"]'), null, { timeout: 6000 }).catch(() => {}); await new Promise((r) => setTimeout(r, 500)); };
   const abre = async (sel) => { await v.p.evaluate((x) => document.querySelector(`#app [data-llave^="${x}"]`).click(), sel); await new Promise((r) => setTimeout(r, 900));
     return v.p.evaluate(() => { const f = document.querySelector('#ficha-p [data-ficha]') || document.querySelector('#app aside [data-ficha]'); return f ? f.innerText.replace(/\s+/g, ' ') : ''; }); };

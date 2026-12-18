@@ -890,6 +890,8 @@ async function tocarProgramas(e) {
   if (el.dataset.llave) { if (tel.matches) guardado.set(ultima, scrollY); ir(rutaP({ mes, pestana: o.pestana, sel: el.dataset.llave })); return; }
   if (el.hasAttribute('data-nuevo')) { ir(rutaP({ mes, pestana: o.pestana, nuevo: true })); return; }
   if (el.hasAttribute('data-proponer')) { abrirPropuestas(el); return; }
+  // the band's own links (a month on the phone, a day of the calendar, the month's ideas): any route of the app
+  if (el.localName === 'a' && /^#\/[a-z]/.test(href)) { if (tel.matches) guardado.set(ultima, scrollY); ir(href); return; }
   const acc = el.dataset.accion; if (!acc) return;
   if (acc === 'cerrar') { cerrarHojaP(); return; }
   const x = itemP();
