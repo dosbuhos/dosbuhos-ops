@@ -443,13 +443,13 @@ export function resumenDia(f, r, o, det, tel) {
   const ideas = !d.paso && !d.cerrado && !d.festivo && d.estado === 'atras' && !ps.length
     ? elementos(r, { pestana: 'ideas', objetivo: '', hoy: o.hoy }).filter((x) => !(x.dias || []).length || x.dias.includes(w)).slice(0, 3) : [];
   const ideasH = ideas.length ? `<div style="padding: 12px 14px; border-radius: 10px; background: rgba(230,183,104,.14); font-size: 14px; line-height: 1.45;">Para un ${DIAS[w]} que va atrás: ${y(ideas.map((x) => `<a href="#" data-llave="${esc(llave(x))}" style="color: ${C.papel}; font-weight: 650;">${esc(x.titulo)}</a>`))}.</div>` : '';
-  const boton = (fuerte, href, t) => `<a href="${href}" style="flex: 1; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; border-radius: 10px; font-size: 14.5px; font-weight: 650; text-decoration: none; ${fuerte ? `background: ${C.papel}; color: #1c1a18;` : `border: 1px solid rgba(241,236,223,.35); color: ${C.papel};`}">${t}</a>`;
+  const boton = (fuerte, href, t, lista) => `<a href="${href}"${lista ? ' data-a-lista' : ''} style="flex: 1 1 190px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; border-radius: 10px; font-size: 14.5px; white-space: nowrap; font-weight: 650; text-decoration: none; ${fuerte ? `background: ${C.papel}; color: #1c1a18;` : `border: 1px solid rgba(241,236,223,.35); color: ${C.papel};`}">${t}</a>`;
   return `<div data-resumen-dia="${f}" style="display: flex; flex-direction: column; gap: 16px; color: ${C.papel};">
     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;"><div><div style="font-size: 13px; color: ${C.tenue};">${cuando}</div><h2 class="bodoni" style="margin: 2px 0 0; font-size: ${tel ? 26 : 28}px; font-weight: 400; line-height: 1.1;">${esc(mayus(fl(f)))}</h2></div>${badge}</div>
     ${cifra}${barraH}
     <div><div style="font-size: 14px; font-weight: 650; margin-bottom: 2px;">Reservaciones</div>${res}</div>
     ${progH}${ideasH}
-    <div style="display: flex; gap: 8px;${tel ? ' flex-direction: column;' : ' flex-wrap: wrap;'}">${boton(true, `#/reservas/${f}`, 'Abrir el día en Reservas')}${!d.paso ? boton(false, o.ruta({ mes: r.mes, pestana: 'ideas' }), `Ver las ideas de ${nombreMes(r.mes)}`) : ''}</div>
+    <div style="display: flex; gap: 8px;${tel ? ' flex-direction: column;' : ' flex-wrap: wrap;'}">${boton(true, `#/reservas/${f}`, 'Abrir el día en Reservas')}${!d.paso ? boton(false, o.ruta({ mes: r.mes, pestana: 'ideas' }), `Ver las ideas de ${nombreMes(r.mes)}`, true) : ''}</div>
   </div>`;
 }
 function calendarioH(r, o, tel) {
@@ -464,16 +464,31 @@ function calendarioH(r, o, tel) {
   const cuentaT = !(at || ad) ? '' : ade.length ? `<b style="font-weight: 650; color: ${OSC.ambar};">${at} ${at === 1 ? 'día va' : 'días van'} atrás</b>, <b style="font-weight: 650; color: ${VERDE_O};">${ad} adelante</b>${ll ? `, <b style="font-weight: 650; color: ${C.papel};">${ll} casi ${ll === 1 ? 'lleno' : 'llenos'}</b>` : ''}`
     : `${at} por debajo de lo normal, ${ad} por encima`;
   const sin = ade.filter((d) => d.estado === 'atras' && !d.festivo && !corrEn(r, d.fecha).length);
-  const sinH = !sin.length ? '' : `<p style="margin: 0; font-size: 14px; line-height: 1.45;"><b style="font-weight: 650; color: ${OSC.ambar};">Van atrás sin programa:</b> ${esc(y(sin.slice(0, 8).map((d) => `${DIAS_C[dow(d.fecha)]} ${Number(d.fecha.slice(8))}`)))}${sin.length > 8 ? ` y ${sin.length - 8} más` : ''}. <a href="${o.ruta({ mes: r.mes, pestana: 'ideas' })}" style="color: ${C.papel}; text-decoration: underline; text-underline-offset: 3px;">Ver las ideas de ${mes}</a></p>`;
+  const sinH = !sin.length ? '' : `<p style="margin: 0; font-size: 14px; line-height: 1.45;"><b style="font-weight: 650; color: ${OSC.ambar};">Van atrás sin programa:</b> ${esc(y(sin.slice(0, 8).map((d) => `${DIAS_C[dow(d.fecha)]} ${Number(d.fecha.slice(8))}`)))}${sin.length > 8 ? ` y ${sin.length - 8} más` : ''}. <a href="${o.ruta({ mes: r.mes, pestana: 'ideas' })}" data-a-lista style="color: ${C.papel}; text-decoration: underline; text-underline-offset: 3px;">Ver las ideas de ${mes}</a></p>`;
   const sw = (f, c, t, punt) => `<span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 16px; height: 10px; box-sizing: border-box; border-radius: 3px; background: ${f};${punt ? ` border: 1px dashed ${c};` : ''}"></span>${t}</span>`;
   const ley = `<div style="display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; line-height: 1.4; color: ${C.tenue};">${sw(OSC.ambar, '', 'va atrás')}${sw(VERDE_O, '', 'va adelante')}${sw('#6a6863', '', 'al ritmo')}${ll ? sw('#e9e3d4', '', 'casi lleno: no lo promuevas') : ''}${sw('#55534f', 'rgba(241,236,223,.5)', 'festivo o cerrado, sin comparar', true)}<span style="flex-basis: 100%;">El número: personas ese día (las que vinieron o las reservadas). Abajo, la meta a estas alturas: un día normal más ${crecer}%${cal.capacidad ? `; caben unas ${num(cal.capacidad)} al día` : ''}. Las letras son las de cada programa. Toca un día para ver su resumen.</span></div>`;
-  const rejilla = `<div role="group" aria-label="${mayus(mes)}, día por día" style="display: grid; grid-template-columns: repeat(${cols.length}, minmax(0, 1fr)); gap: ${tel ? 4 : 8}px;${tel ? ' margin: 0 -4px;' : ''}">${cab}${filas.join('')}</div>`;
+  const celdas = `<div role="group" aria-label="${mayus(mes)}, día por día" style="display: grid; grid-template-columns: repeat(${cols.length}, minmax(0, 1fr)); gap: ${tel ? 4 : 8}px;${tel ? ' margin: 0 -4px;' : ''}">`;
   const cabeza = `<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap;"><span style="font-size: 16px; font-weight: 650;">${mayus(mes)}, día por día</span>${cuentaT ? `<span style="font-size: 13.5px; color: ${C.tenue};">${cuentaT}</span>` : ''}</div>`;
-  if (tel) return `<div data-calendario style="padding-top: 16px; border-top: 1px solid ${C.raya_b}; display: flex; flex-direction: column; gap: 10px;">${cabeza}${rejilla}${sinH}${ley}</div>`;
-  const f = diaElegido(r, o);
-  return `<div data-calendario style="margin-top: 24px; padding-top: 16px; border-top: 1px solid ${C.raya_b}; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px;">
-    <div style="flex: 1 1 560px; max-width: 820px; min-width: 0; display: flex; flex-direction: column; gap: 10px;">${cabeza}${rejilla}${sinH}${ley}</div>
-    <aside data-dia-panel aria-label="El día elegido" style="flex: 1 1 340px; min-width: 0; box-sizing: border-box; padding: 20px 22px; border-radius: 12px; background: rgba(241,236,223,.06);">${f ? resumenDia(f, r, { ...o, S }, null, false) : `<p style="margin: 0; color: ${C.tenue};">Toca un día para ver su resumen.</p>`}</aside>
+  if (tel) return `<div data-calendario style="padding-top: 16px; border-top: 1px solid ${C.raya_b}; display: flex; flex-direction: column; gap: 10px;">${cabeza}${celdas}${cab}${filas.join('')}</div>${sinH}${ley}</div>`;
+  // a computer (V10, Eric: "align this card with the top of the calendar cards"): one grid, so the day's box starts on the
+  // cards' first row; above it, its title with arrows to the day before and after, on the rows of the month's title and
+  // of the weekdays. Under 1024 px wide it goes under the calendar.
+  const f = diaElegido(r, o), ds = cal.dias.filter((d) => d.fecha.slice(0, 7) === r.mes), i = ds.findIndex((d) => d.fecha === f);
+  const flecha = (paso, aria, ic) => { const d = ds[i + paso]; return `<button class="titulo-b" type="button" aria-label="${aria}"${d ? ` data-cal-dia="${d.fecha}"` : ' disabled'} style="width: 36px; height: 36px;${d ? '' : ' opacity: .35;'}">${ic}</button>`; };
+  return `<div data-calendario class="cal10" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid ${C.raya_b};"><style>
+    .cal10 { width: 100%; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr); column-gap: 28px; row-gap: 10px; align-items: center; justify-items: stretch; }
+    .cal10 > * { min-width: 0; width: 100%; box-sizing: border-box; }
+    .cal10 > .c1 { grid-column: 1; grid-row: 1; } .cal10 > .c2 { grid-column: 1; grid-row: 2; } .cal10 > .c3 { grid-column: 1; grid-row: 3; } .cal10 > .c4 { grid-column: 1; grid-row: 4; }
+    .cal10 > .d1 { grid-column: 2; grid-row: 1; } .cal10 > .d2 { grid-column: 2; grid-row: 2; } .cal10 > .d3 { grid-column: 2; grid-row: 3 / span 2; align-self: start; }
+    @media (max-width: 1023px) { .cal10 { grid-template-columns: minmax(0, 1fr); } .cal10 > * { grid-column: 1 !important; grid-row: auto !important; } .cal10 > .d1 { order: 5; margin-top: 14px; } .cal10 > .d2 { display: none; } .cal10 > .d3 { order: 6; } .cal10 > .c4 { order: 4; } }
+  </style>
+    <div class="c1">${cabeza}</div>
+    <div class="c2" aria-hidden="true" style="display: grid; grid-template-columns: repeat(${cols.length}, minmax(0, 1fr)); gap: 8px;">${cab}</div>
+    <div class="c3">${celdas}${filas.join('')}</div></div>
+    <div class="c4" style="display: flex; flex-direction: column; gap: 10px; padding-top: 2px;">${sinH}${ley}</div>
+    <div class="d1" style="display: flex; justify-content: space-between; align-items: center; gap: 10px;"><span style="font-size: 16px; font-weight: 650;">El día</span>${f ? `<span style="display: flex; gap: 6px;">${flecha(-1, 'Día anterior', IC.izq(18))}${flecha(1, 'Día siguiente', IC.der(18))}</span>` : ''}</div>
+    <div class="d2" style="font-size: 12.5px; line-height: 1.35; color: ${C.tenue};">Toca otro día, o pasa de uno a otro con las flechas.</div>
+    <aside class="d3" data-dia-panel aria-label="El día elegido" style="min-width: 0; box-sizing: border-box; padding: 20px 22px; border-radius: 12px; background: rgba(241,236,223,.06);">${f ? resumenDia(f, r, { ...o, S }, null, false) : `<p style="margin: 0; color: ${C.tenue};">Toca un día para ver su resumen.</p>`}</aside>
   </div>`;
 }
 /** The computer's calendar and its day panel, drawn again when another day is picked. */

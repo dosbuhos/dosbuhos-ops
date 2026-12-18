@@ -261,7 +261,9 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   ahead: what a usual such day ends with, `suelen`, plus 15%, `metaDia`), the bookings by time with the prepaid
   experiences of each time (`GET /api/programa/dia`, `src/programa-dia.js`: counts only, no names or money), walk-ins
   and no-shows once served, its programs, and for a day behind with none, the ideas that fit its weekday. "Abrir el día
-  en Reservas" goes to the day page.
+  en Reservas" goes to the day page; "Ver las ideas" opens the Ideas tab and scrolls down to the list. On a computer the
+  calendar and the day share one grid, so the day's box starts on the cards' first row; above it, "El día" with arrows to
+  the day before and after (under 1024 px the day goes under the calendar).
 - **The list's filters, V10** (Eric: special dates, by month, "your sorting design kind of falls flat"). On a computer,
   a bar of menus over the list: Mes (this month, "Todo el año" or another month), Fecha especial (Reyes, San Valentín,
   Semana Santa, Día de las Madres, Día del Padre, Vendimia, Fiestas de San Miguel, Día de Muertos, Navidad, Año Nuevo:

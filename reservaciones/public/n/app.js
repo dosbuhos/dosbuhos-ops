@@ -739,7 +739,7 @@ async function programasAnio(viejaVale) {
   try { const r = await pedir('api/programas/anio'); anioLeido = { r, t: Date.now() }; return r; } catch (e) { if (viejaVale && anioLeido) return anioLeido.r; return null; }
 }
 /** The list's filters and order (V10), kept while moving between months and tabs; what is folded open on a card. */
-let filtroP = {}, abiertoF = '', abiertosP = [];
+let filtroP = {}, abiertoF = '', abiertosP = [], aLaLista = false;
 function leerRutaP(resto) {
   const o = { mes: '', pestana: 'programados', sel: '', editar: false, nuevo: false }; let i = 0;
   if (/^\d{4}-(0[1-9]|1[0-2])$/.test(resto[i] || '')) o.mes = resto[i++];
@@ -781,6 +781,7 @@ async function programas(resto, calla) {
   if (t) { const n = app.querySelector('[data-meses]'), a = n && n.querySelector('[aria-current]'); if (a) n.scrollLeft = Math.max(0, a.offsetLeft - 24); }
   else { document.getElementById('ficha-p')?.remove(); const f = P.diaElegido(r, o); if (f) { estado.o.dia = f; llenarDiaP(f); } }
   document.getElementById('dia-p')?.remove();
+  if (aLaLista) { aLaLista = false; const l = app.querySelector('main section[aria-label="Programas"]'); if (l) scrollTo({ top: Math.max(0, l.getBoundingClientRect().top + scrollY - (t ? 8 : 72)), behavior: 'smooth' }); }
 }
 // ---- A day of the calendar (V10): its summary, on the right of the calendar on a computer, in a sheet on a phone ----
 const diasLeidos = new Map();
@@ -948,6 +949,8 @@ async function tocarProgramas(e) {
   if (el.hasAttribute('data-nuevo')) { ir(rutaP({ mes, pestana: o.pestana, nuevo: true })); return; }
   if (el.hasAttribute('data-proponer')) { abrirPropuestas(el); return; }
   if (el.dataset.calDia) { elegirDiaP(el.dataset.calDia); return; }
+  // "Ver las ideas de diciembre": the Ideas tab, and the page goes down to the list (it changed below the fold before)
+  if (el.hasAttribute('data-a-lista')) { aLaLista = true; ir(href); return; }
   if (el.dataset.quitarF) { const [k, v] = [el.dataset.quitarF.slice(0, el.dataset.quitarF.indexOf(':')), el.dataset.quitarF.slice(el.dataset.quitarF.indexOf(':') + 1)];
     filtroP = k === 'anio' ? { ...filtroP, anio: false } : { ...filtroP, [k]: (filtroP[k] || []).filter((q) => q !== v) }; abiertoF = ''; ir(rutaP({ mes, pestana: o.pestana })); return; }
   if (el.hasAttribute('data-limpiar-f')) { filtroP = { orden: filtroP.orden || '' }; abiertoF = ''; ir(rutaP({ mes, pestana: o.pestana })); return; }
