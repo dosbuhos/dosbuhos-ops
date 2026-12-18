@@ -488,11 +488,11 @@ const d1 = (n) => (n == null ? '–' : (Math.round(n * 10) / 10).toLocaleString(
  *  by emptying the afternoon shows. */
 function enHorario(x, o) {
   const h = x.numeros && x.numeros.horario; if (!h || x.clave || x.estado === 'idea') return '';
-  const que = `${h.horas ? `de ${h.horas[0]} a ${h.horas[1]}` : 'en el día'}${(x.dias || []).length ? `, los ${y(x.dias.map((d) => DIAS[d]))}` : ''}`;
-  if (!h.dias) return `<div>${titulo('En su horario')}<p style="margin: 0; color: ${C.mut}; font-size: 14.5px;">Todavía no hay días con conteo de Parrot ${esc(que)}.${h.diasBase ? ` Antes de empezar venían ${d1(h.base)} por día.` : ''}</p></div>`;
+  const que = [h.horas ? `de ${h.horas[0]} a ${h.horas[1]}` : '', (x.dias || []).length ? `los ${y(x.dias.map((d) => DIAS[d]))}` : ''].filter(Boolean).join(', ');
+  if (!h.dias) return `<div>${titulo('En su horario')}<p style="margin: 0; color: ${C.mut}; font-size: 14.5px;">Desde que empezó no hay días con conteo de Parrot${que ? ` (${esc(que)})` : ''}.${h.diasBase ? ` Antes de empezar venían ${d1(h.base)} por día.` : ''}</p></div>`;
   const dif = h.base != null && h.diasBase >= 2 ? h.prom - h.base : null, difT = dif == null ? '' : `${dif >= 0 ? '+' : ''}${d1(dif)} por día`;
   const bajo = h.horas && h.todoBase != null && h.diasBase >= 2 && dif > 0 && h.todoDia < h.todoBase - 0.5;
-  return `<div>${titulo('En su horario')}<div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;"><span class="cif tab" style="font-size: 24px; font-weight: 700;">${d1(h.prom)}</span><span style="color: ${C.tinta2};">personas por día ${esc(que)}</span>${difT ? `<span class="tab" style="font-weight: 650; color: ${dif > 0 ? C.verde : dif < 0 ? C.rojo : C.mut};">${difT}</span>` : ''}</div>
+  return `<div>${titulo('En su horario')}<div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;"><span class="cif tab" style="font-size: 24px; font-weight: 700;">${d1(h.prom)}</span><span style="color: ${C.tinta2};">personas por día${que ? `, ${esc(que)}` : ''}</span>${difT ? `<span class="tab" style="font-weight: 650; color: ${dif > 0 ? C.verde : dif < 0 ? C.rojo : C.mut};">${difT}</span>` : ''}</div>
     <p style="margin: 3px 0 0; font-size: 13.5px; color: ${C.mut}; line-height: 1.45;">${h.diasBase >= 2 ? `Antes de empezar: ${d1(h.base)} por día (${h.diasBase} días comparables).` : 'No hay suficientes días antes de empezar para comparar.'} En ${h.dias} ${h.dias === 1 ? 'día' : 'días'} medidos.${h.horas && h.todoBase != null ? ` Todo el día: ${d1(h.todoDia)} contra ${d1(h.todoBase)}.` : ''}</p>
     ${bajo ? `<div style="margin-top: 8px;">${aviso(C.ambar, C.ambarF, '<b>Su horario subió pero el día bajó:</b> puede estar moviendo a quien ya venía. Revisen la oferta.')}</div>` : ''}</div>`;
 }
