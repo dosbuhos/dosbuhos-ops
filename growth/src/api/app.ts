@@ -15,6 +15,9 @@ import { mirrorFromHub } from '../connectors/hub-mirror.ts';
 import { loadCampaigns } from '../read/campaigns.ts';
 import { loadToday } from '../read/today.ts';
 import { loadCharts } from '../read/charts.ts';
+import { loadGeo } from '../read/geo.ts';
+import { loadCampaignDetail } from '../read/campaign-detail.ts';
+import { loadMonth } from '../read/month.ts';
 import { parseHistoryCsv, HISTORY_SOURCE } from '../read/sales.ts';
 import { loadPayments, prepaidLine } from '../read/payments.ts';
 import { loadReservations } from '../read/reservations.ts';
@@ -211,6 +214,32 @@ app.get('/api/today', async c => {
 app.get('/api/charts', async c => {
   await assertDataKind(c.env);
   return json(c, await loadCharts(c.env.DB, localDate(Date.now(), c.env.WINERY_TZ)));
+});
+
+// The monthly write-up in Reportes. ?month=YYYY-MM (default: the month in course). Read-only.
+app.get('/api/month', async c => {
+  await assertDataKind(c.env);
+  const today = localDate(Date.now(), c.env.WINERY_TZ);
+  const q = c.req.query('month') ?? '';
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(q) && q <= today.slice(0, 7) ? q : today.slice(0, 7);
+  return json(c, await loadMonth(c.env.DB, month, today));
+});
+
+// One campaign's card: its ads' text, keywords and the searches it paid for (28 days). Read-only.
+app.get('/api/campaign-detail', async c => {
+  await assertDataKind(c.env);
+  const ref = (c.req.query('ref') ?? '').slice(0, 200);
+  const to = addDays(localDate(Date.now(), c.env.WINERY_TZ), -1);
+  const d = await loadCampaignDetail(c.env.DB, ref, addDays(to, -27), to);
+  return d ? json(c, d) : fail(c, 404, 'not_found', 'No existe esa campaña');
+});
+
+// Visits and online reservations by city for the map in Reservaciones (GA4). Read-only. ?days=28 (7 to 120).
+app.get('/api/geo', async c => {
+  await assertDataKind(c.env);
+  const days = Math.min(120, Math.max(7, Number(c.req.query('days')) || 28));
+  const to = addDays(localDate(Date.now(), c.env.WINERY_TZ), -1);
+  return json(c, await loadGeo(c.env.DB, addDays(to, -(days - 1)), to));
 });
 
 app.get('/api/capacity', async c => {

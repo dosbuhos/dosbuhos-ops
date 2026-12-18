@@ -19,7 +19,9 @@ export async function buildSnapshot(db: D1Database, accountKey: string, now: num
     FROM attribution_links l JOIN revenue_allocations a ON a.booking_id = l.booking_id JOIN bookings b ON b.id = l.booking_id
     WHERE l.method != 'unknown' AND l.campaign_ref IS NOT NULL AND date(b.created_at_utc / 1000, 'unixepoch') BETWEEN ? AND ? GROUP BY l.campaign_ref`).bind(from, to).all<{ ref: string; contribution: number | null; n: number; unknown: number }>()).results;
 
-  const resources: RegisteredResource[] = reg.map(r => ({
+  // A paused or removed campaign (and its ads) is not offered to the model: nothing can be proposed for it.
+  const stopped = new Set(reg.filter(r => r.kind === 'campaign' && ['PAUSED', 'REMOVED'].includes(String(r.status))).map(r => String(r.external_id)));
+  const resources: RegisteredResource[] = reg.filter(r => !stopped.has(String(r.parent_campaign_id ?? r.external_id))).map(r => ({
     ref: String(r.ref), kind: r.kind as 'campaign' | 'ad', accountId: acct.external_id, externalId: String(r.external_id), campaignId: String(r.parent_campaign_id ?? r.external_id),
     budgetId: (r.budget_id as string | null) ?? null, budgetShared: r.budget_shared === 1, label: String(r.name), products: JSON.parse(String(r.products_json)) as Product[],
     bookingHorizonDays: Number(r.booking_horizon_days), brand: r.brand === 1, writable: r.writable === 1, managedBy: r.managed_by as RegisteredResource['managedBy'],

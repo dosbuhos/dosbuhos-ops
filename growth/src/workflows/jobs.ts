@@ -23,7 +23,7 @@ export const APP_URL = 'https://apps.dosbuhos.com/growth/';
 // Resend's shared sender works without verifying dosbuhos.com (no DNS change), but only delivers to the Resend account's own address.
 export const EMAIL_FROM = 'Growth Dos Búhos <onboarding@resend.dev>';
 import { mirrorFromHub } from '../connectors/hub-mirror.ts';
-import { syncGa4, syncAdsQueries, parseServiceAccount } from '../connectors/ga4.ts';
+import { syncGa4, syncAdsQueries, syncGeo, parseServiceAccount } from '../connectors/ga4.ts';
 
 /** GA4 online reservations, if the key and property ID are configured. First run backfills 120 days, then a 14-day
  *  overlap window each hour (GA4 revises recent days). Returns null when not configured. */
@@ -42,6 +42,12 @@ export async function syncGa4IfConfigured(env: Env, now: number): Promise<{ rows
     const q = await syncAdsQueries(env.DB, sa, conn.account_ref, now, addDays(today, anyQ ? -14 : -120), today);
     queries = `Búsquedas: ${q.rows} guardadas de ${q.seen} filas (${q.notSet} sin campaña o búsqueda de Google Ads)${q.costError ? `; costo no disponible: ${q.costError}` : ''}`;
   } catch (e) { queries = `Búsquedas fallaron: ${(e as Error).message.slice(0, 200)}`; }
+  // Cities for the map: non-fatal, same windows as the search terms.
+  try {
+    const anyG = await env.DB.prepare('SELECT 1 FROM ga4_geo_daily LIMIT 1').first();
+    const g = await syncGeo(env.DB, sa, conn.account_ref, now, addDays(today, anyG ? -14 : -120), today);
+    queries += `; ciudades: ${g.rows} filas`;
+  } catch (e) { queries += `; ciudades fallaron: ${(e as Error).message.slice(0, 160)}`; }
   return { ...r, queries };
 }
 

@@ -1,7 +1,7 @@
 // Per-campaign cost per online reservation, and where reservations come from.
 import { describe, it, expect } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { loadCampaigns, sourceGroup } from '../src/read/campaigns.ts';
 import { addDays, localDate } from '../src/domain/time.ts';
 
@@ -22,7 +22,7 @@ const today = localDate(now, TZ);
 describe('campaigns view', () => {
   it('matches Google campaigns to GA4 reservations by name, only over tracked days', async () => {
     const db = new DatabaseSync(':memory:');
-    for (const f of ['0001_init.sql', '0002_ga4_reservations.sql']) db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
+    for (const f of readdirSync(new URL('../migrations/', import.meta.url)).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
     db.exec(`INSERT INTO ad_accounts (id, provider, external_id, name, currency, account_tz, created_at) VALUES ('g', 'google_ads', '1', 'g', 'MXN', '${TZ}', 0), ('m', 'meta_ads', '2', 'm', 'MXN', '${TZ}', 0);
       INSERT INTO campaign_registry (ref, account_id, kind, external_id, name, status, products_json, updated_at) VALUES
         ('res_h1', 'g', 'campaign', 'name:1', 'MOFU_Conversiones_Search_DB+Tribalo', 'ENABLED', '[]', 0),
@@ -72,7 +72,7 @@ describe('campaigns view', () => {
 describe('Meta campaigns', () => {
   it('match by name when tagged with the campaign name; ID-tagged visits are reported apart', async () => {
     const db = new DatabaseSync(':memory:');
-    for (const f of ['0001_init.sql', '0002_ga4_reservations.sql']) db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
+    for (const f of readdirSync(new URL('../migrations/', import.meta.url)).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
     const d = addDays(today, -2);
     db.exec(`INSERT INTO ad_accounts (id, provider, external_id, name, currency, account_tz, created_at) VALUES ('m', 'meta_ads', '2', 'm', 'MXN', '${TZ}', 0);
       INSERT INTO campaign_registry (ref, account_id, kind, external_id, name, status, products_json, updated_at) VALUES ('res_m1', 'm', 'campaign', 'name:3', '20261106_BOFU_Reservas_Schedule', 'ACTIVE', '[]', 0);

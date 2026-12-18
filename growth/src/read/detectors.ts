@@ -185,7 +185,10 @@ export async function loadTerms(db: D1Database, from: LocalDate, to: LocalDate):
 
 /** Everything the rules read. Keywords are null until the account feed has carried them at least once. */
 export async function loadDetectInput(db: D1Database, today: LocalDate): Promise<DetectInput> {
-  const terms = await loadTerms(db, addDays(today, -28), addDays(today, -1));
+  // Only campaigns still running: a paused or removed campaign gets no suggestions (Dec 2026: four came in for one
+  // that had been paused for two weeks). Campaigns the registry doesn't know yet are kept.
+  const stopped = new Set((await db.prepare("SELECT name FROM campaign_registry WHERE kind = 'campaign' AND status IN ('PAUSED', 'REMOVED')").all<{ name: string }>().catch(() => ({ results: [] as { name: string }[] }))).results.map(r => r.name));
+  const terms = (await loadTerms(db, addDays(today, -28), addDays(today, -1))).filter(t => !stopped.has(t.campaign));
   const name = `(SELECT name FROM campaign_registry r WHERE r.account_id = x.account_id AND r.kind = 'campaign' AND r.external_id = x.campaign_id)`;
   const q = async <T>(sql: string): Promise<T[]> => (await db.prepare(sql).all<T>().catch(() => ({ results: [] as T[] }))).results;
   const entries = await q<{ campaign: string | null; term: string; match_type: string }>(`SELECT ${name} AS campaign, term, match_type FROM search_term_facts x WHERE date_to = (SELECT MAX(date_to) FROM search_term_facts)`);

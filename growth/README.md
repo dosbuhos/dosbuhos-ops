@@ -48,7 +48,25 @@ npm run check
 
 Start with `docs/readiness.md`: what is built, what is connected, and the owner questions.
 
-## Screens: six places (since 2026-11-22)
+## Screens: the Dec 2026 redesign (house look, like Pulso)
+Dark top bar with the five places (a bar at the bottom on phones), then a dark band with each page's key numbers and its
+period arrows, then the page on a beige ground. Rebuilt 18 Dec 2026 from the mock-ups in the "Growth Terminal: rediseño"
+canvas.
+
+- **Hoy**: month spend and pace against the cap, bookings in 28 days, the ads' share of all bookings, Google's cost per
+  reservation; "Por resolver" (pending decisions and campaigns about to end); one row per campaign that opens its card.
+- **Campañas** (`#campanas/<ref>`): tabs Activas / En pausa / Todas; a campaign's card (right side on a computer, a sheet
+  on a phone) shows the ad as Google shows it, all its headlines and descriptions, keywords and the searches it paid for
+  (`GET /api/campaign-detail?ref=`; ad text and end dates come with script 2026-12-18.1).
+- **Reservaciones → De dónde vienen**: every OpenTable booking by how it came in, the ads' share, a map and list of cities
+  (`GET /api/geo?days=28`, GA4 city report synced hourly into `ga4_geo_daily`; tiles from CARTO), the steps from
+  "Reservar" to a booking, how visits ended and a link to Pulso for the day-by-day. Pagos and Capacidad stay as tabs.
+- **Reportes → Informe del mes** (`#reportes/informe/<YYYY-MM>`, `GET /api/month`): one printable page against the same
+  days of the month before: spend, bookings, ads' bookings and cost, how bookings came in, searches with and without our
+  name, cities, and sentences for wins, risks and next steps. Tendencias, Informes escritos and Experimentos follow.
+- Suggestions are no longer made for paused or removed campaigns (rules and the AI review).
+
+## Screens before Dec 2026: six places (since 2026-11-22)
 The same on a desktop (tabs under the top strip) and on a phone (bar at the bottom). Addresses from before (`#overview`, `#activity`, `#connections`…) still resolve.
 
 | Place | What it answers | Screens |

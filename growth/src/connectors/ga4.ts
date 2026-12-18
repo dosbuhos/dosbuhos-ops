@@ -144,6 +144,31 @@ export async function syncAdsQueries(db: D1Database, sa: ServiceAccount, propert
   return { rows: by.size, withCost, seen: rows.length, notSet, costError };
 }
 
+/** Visits and online reservations by city and channel group, for the Reservaciones map. Replaces the window atomically. */
+export async function syncGeo(db: D1Database, sa: ServiceAccount, propertyId: string, now: number, from: string, to: string, fetchFn: typeof fetch = fetch): Promise<{ rows: number }> {
+  const ymd = (d: string) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
+  const rows = await runReport(sa, propertyId, now, {
+    dateRanges: [{ startDate: from, endDate: to }],
+    dimensions: [{ name: 'date' }, { name: 'city' }, { name: 'region' }, { name: 'country' }, { name: 'sessionDefaultChannelGroup' }, { name: 'eventName' }],
+    metrics: [{ name: 'eventCount' }],
+    dimensionFilter: { filter: { fieldName: 'eventName', inListFilter: { values: ['session_start', RESERVATION_EVENT] } } },
+  }, fetchFn);
+  const by = new Map<string, { date: string; city: string; region: string; country: string; channel: string; sessions: number; reservations: number }>();
+  for (const r of rows) {
+    const [d, city, region, country, channel, ev] = r.dimensionValues.map(v => v.value);
+    if (!d || !/^\d{8}$/.test(d)) continue;
+    const k = [d, city, region, country, channel].join('|');
+    let v = by.get(k);
+    if (!v) by.set(k, v = { date: ymd(d), city: (city || '(not set)').slice(0, 120), region: (region || '').slice(0, 120), country: (country || '').slice(0, 80), channel: (channel || '').slice(0, 60), sessions: 0, reservations: 0 });
+    const n = Math.round(Number(r.metricValues[0]?.value ?? 0));
+    if (ev === RESERVATION_EVENT) v.reservations += n; else v.sessions += n;
+  }
+  const stmts: D1PreparedStatement[] = [db.prepare('DELETE FROM ga4_geo_daily WHERE date BETWEEN ? AND ?').bind(from, to)];
+  for (const v of by.values()) stmts.push(db.prepare('INSERT OR REPLACE INTO ga4_geo_daily (date, city, region, country, channel, sessions, reservations, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(v.date, v.city, v.region, v.country, v.channel, v.sessions, v.reservations, now));
+  await db.batch(stmts);
+  return { rows: by.size };
+}
+
 /** Sync into D1. Re-reads a recent window each time (GA4 revises recent days); replaces those days atomically. */
 export async function syncGa4(db: D1Database, sa: ServiceAccount, propertyId: string, now: number, from: string, to: string, fetchFn: typeof fetch = fetch): Promise<{ rows: number; reservations: number }> {
   try {

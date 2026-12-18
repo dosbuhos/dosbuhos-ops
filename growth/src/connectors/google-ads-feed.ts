@@ -45,6 +45,7 @@ export const FeedPayload = z.object({
   campaigns: z.array(z.object({
     id: Id, name: Text(200), status: z.enum(['ENABLED', 'PAUSED', 'REMOVED']), channel: Text(40),
     budgetId: Id.nullable(), budgetMicros: Int.nullable(), budgetShared: z.boolean(), biddingStrategy: Text(60),
+    endDate: Day.nullable().optional(), // since 2026-12-18.1
   })).max(500),
   daily: z.array(z.object({
     date: Day, campaignId: Id, costMicros: Int, impressions: Int, clicks: Int,
@@ -53,7 +54,10 @@ export const FeedPayload = z.object({
   today: z.object({ date: Day, costMicros: Int, maxHourlyMicros: Int, dataAsOf: z.string().datetime({ offset: true }) }),
   monthToDateMicros: Int,
   searchTerms: z.array(z.object({ campaignId: Id, from: Day, to: Day, term: Text(200), matchType: Text(30), keyword: Text(200), costMicros: Int, clicks: Int, conversions: z.number().nonnegative().nullable() })).max(20_000).default([]),
-  ads: z.array(z.object({ id: Id, campaignId: Id, status: z.enum(['ENABLED', 'PAUSED', 'REMOVED']) })).max(20_000).optional(),
+  ads: z.array(z.object({ id: Id, campaignId: Id, status: z.enum(['ENABLED', 'PAUSED', 'REMOVED']),
+    // since 2026-12-18.1: the ad's text (responsive search ads), shown on the campaign's card
+    type: Text(40).optional(), headlines: z.array(Text(120)).max(20).optional(), descriptions: z.array(Text(200)).max(6).optional(),
+    finalUrl: Text(500).optional(), path1: Text(40).optional(), path2: Text(40).optional() })).max(20_000).optional(),
   negatives: rows(Negative, 20_000).optional(),
   // true when `negatives` holds every level and match type; an older script sends only the campaign's exact ones
   negativesComplete: z.boolean().optional(),
@@ -69,17 +73,17 @@ export type FeedPayload = z.infer<typeof FeedPayload>;
 export const MAX_FEED_BYTES = 8 * 1024 * 1024;
 /** The version of scripts/google-ads-feed.js in this repository (a test keeps the two equal). The app compares it with
  *  what the running script reports, to say whether the copy in Google Ads is the current one. */
-export const SCRIPT_VERSION = '2026-11-22.2';
+export const SCRIPT_VERSION = '2026-12-18.1';
 
 /** D1 statements for one payload. Idempotent: replaying the same payload yields the same rows. */
 export function feedStatements(db: D1Database, accountId: string, p: FeedPayload, now: number, managedCampaignIds: ReadonlySet<string>): D1PreparedStatement[] {
   const s: D1PreparedStatement[] = [];
   for (const c of p.campaigns) {
-    s.push(db.prepare(`INSERT INTO campaign_registry (ref, account_id, kind, external_id, name, status, channel, budget_id, budget_shared, budget_micros, updated_at)
-      VALUES (?, ?, 'campaign', ?, ?, ?, ?, ?, ?, ?, ?)
+    s.push(db.prepare(`INSERT INTO campaign_registry (ref, account_id, kind, external_id, name, status, channel, budget_id, budget_shared, budget_micros, updated_at, end_date)
+      VALUES (?, ?, 'campaign', ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(account_id, kind, external_id) DO UPDATE SET name = excluded.name, status = excluded.status, channel = excluded.channel,
-        budget_id = excluded.budget_id, budget_shared = excluded.budget_shared, budget_micros = excluded.budget_micros, updated_at = excluded.updated_at`)
-      .bind(`res_c${c.id}`, accountId, c.id, c.name, c.status, c.channel, c.budgetId, c.budgetShared ? 1 : 0, c.budgetMicros, now));
+        budget_id = excluded.budget_id, budget_shared = excluded.budget_shared, budget_micros = excluded.budget_micros, updated_at = excluded.updated_at, end_date = excluded.end_date`)
+      .bind(`res_c${c.id}`, accountId, c.id, c.name, c.status, c.channel, c.budgetId, c.budgetShared ? 1 : 0, c.budgetMicros, now, c.endDate ?? null));
   }
   for (const d of p.daily) {
     s.push(db.prepare(`INSERT INTO campaign_daily (account_id, campaign_id, date, currency, cost_micros, impressions, clicks, platform_conversions_milli, platform_conversion_value_micros, source, fetched_at)
@@ -105,7 +109,8 @@ export function feedStatements(db: D1Database, accountId: string, p: FeedPayload
   // half empty (the statements run in several batches).
   const sweep: D1PreparedStatement[] = [];
   if (p.ads) {
-    for (const a of p.ads) s.push(db.prepare('INSERT OR REPLACE INTO ads_live (account_id, ad_id, campaign_id, status, seen_at) VALUES (?, ?, ?, ?, ?)').bind(accountId, a.id, a.campaignId, a.status, now));
+    for (const a of p.ads) s.push(db.prepare('INSERT OR REPLACE INTO ads_live (account_id, ad_id, campaign_id, status, seen_at, ad_type, headlines_json, descriptions_json, final_url, path1, path2) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(accountId, a.id, a.campaignId, a.status, now, a.type ?? '', JSON.stringify(a.headlines ?? []), JSON.stringify(a.descriptions ?? []), a.finalUrl ?? '', a.path1 ?? '', a.path2 ?? ''));
     sweep.push(db.prepare('DELETE FROM ads_live WHERE account_id = ? AND seen_at < ?').bind(accountId, now));
   }
   if (p.negatives) {

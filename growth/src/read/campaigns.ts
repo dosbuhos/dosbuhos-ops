@@ -8,7 +8,7 @@ import { loadEstimates } from './estimates.ts';
 
 export interface CampaignRow {
   ref: string; provider: 'google_ads' | 'meta_ads'; name: string; status: string; channel: string; products: string[];
-  budgetMicros: number | null; managedBy: string; writable: boolean;
+  budgetMicros: number | null; managedBy: string; writable: boolean; endDate: string | null;
   spendMicros: number; clicks: number; impressions: number; convMilli: number | null; convMissingDays: number; days: number;
   trackedSpendMicros: number | null;      // spend on the days GA4 tracked reservations
   openedAvailability: number | null;      // ot-availability-pageview from this campaign's sessions
@@ -47,7 +47,7 @@ export async function loadCampaigns(db: D1Database, now: number, tz: string, cur
   const trackingSince = start?.d ?? null;
   const tFrom = trackingSince && trackingSince > from ? trackingSince : from;
   const [reg, spend, tracked, ga4] = await Promise.all([
-    db.prepare(`SELECT r.ref, r.external_id, r.name, r.status, r.channel, r.products_json, r.budget_micros, r.managed_by, r.writable, a.provider
+    db.prepare(`SELECT r.ref, r.external_id, r.name, r.status, r.channel, r.products_json, r.budget_micros, r.managed_by, r.writable, r.end_date, a.provider
       FROM campaign_registry r JOIN ad_accounts a ON a.id = r.account_id WHERE r.kind = 'campaign'`).all<Record<string, unknown>>(),
     db.prepare(`SELECT account_id, campaign_id, SUM(cost_micros) AS cost, SUM(clicks) AS clicks, SUM(impressions) AS impr, SUM(platform_conversions_milli) AS conv,
       SUM(CASE WHEN platform_conversions_milli IS NULL THEN 1 ELSE 0 END) AS conv_missing, COUNT(*) AS days FROM campaign_daily WHERE date BETWEEN ? AND ? GROUP BY account_id, campaign_id`).bind(from, to).all<Record<string, number | string>>(),
@@ -84,7 +84,7 @@ export async function loadCampaigns(db: D1Database, now: number, tz: string, cur
     if (provider === 'google_ads' && haveGa4 && reservations === 0) note = trackedSpend ? 'GA4 no le ha atribuido reservaciones en línea a esta campaña desde que empezó el seguimiento.' : 'Sin gasto y sin reservaciones desde que empezó el seguimiento.';
     return {
       ref: String(r.ref), provider, name, status: String(r.status), channel: String(r.channel), products: JSON.parse(String(r.products_json ?? '[]')),
-      budgetMicros: r.budget_micros === null ? null : Number(r.budget_micros), managedBy: String(r.managed_by), writable: r.writable === 1,
+      budgetMicros: r.budget_micros === null ? null : Number(r.budget_micros), managedBy: String(r.managed_by), writable: r.writable === 1, endDate: (r.end_date as string | null | undefined) ?? null,
       spendMicros: Number(s?.cost ?? 0), clicks: Number(s?.clicks ?? 0), impressions: Number(s?.impr ?? 0), convMilli: s?.conv == null ? null : Number(s.conv),
       convMissingDays: Number(s?.conv_missing ?? 0), days: Number(s?.days ?? 0),
       trackedSpendMicros: trackedSpend, openedAvailability: opened, reservations, costPerReservationMinor: cpr, note,

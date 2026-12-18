@@ -16,7 +16,7 @@
 var ENDPOINT = 'https://growth.dos-buhos.workers.dev/api/feed/google-ads'; // direct (not through the Hub's sign-in)
 var APPLY_CHANGES = true; // set to false to keep this script read-only
 var FEED_TOKEN = 'PASTE_TOKEN_HERE';
-var SCRIPT_VERSION = '2026-11-22.2'; // the Growth Terminal shows this, so it is clear which copy is running
+var SCRIPT_VERSION = '2026-12-18.1'; // the Growth Terminal shows this, so it is clear which copy is running
 var DAYS = 90;          // backfill window; overlap re-fetch captures Google's late conversion revisions
 var TERMS_DAYS = 28;
 
@@ -30,7 +30,7 @@ function main() {
 
   var campaigns = [];
   var rows = AdsApp.search(
-    'SELECT campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type, campaign.bidding_strategy_type, ' +
+    'SELECT campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type, campaign.bidding_strategy_type, campaign.end_date, ' +
     'campaign_budget.id, campaign_budget.amount_micros, campaign_budget.explicitly_shared FROM campaign WHERE campaign.status != "REMOVED"');
   while (rows.hasNext()) {
     var r = rows.next();
@@ -39,7 +39,8 @@ function main() {
       budgetId: r.campaignBudget ? String(r.campaignBudget.id) : null,
       budgetMicros: r.campaignBudget ? Number(r.campaignBudget.amountMicros) : null,
       budgetShared: !!(r.campaignBudget && r.campaignBudget.explicitlyShared),
-      biddingStrategy: r.campaign.biddingStrategyType || ''
+      biddingStrategy: r.campaign.biddingStrategyType || '',
+      endDate: /^\d{4}-\d{2}-\d{2}$/.test(String(r.campaign.endDate || '').slice(0, 10)) && String(r.campaign.endDate).slice(0, 4) < '2037' ? String(r.campaign.endDate).slice(0, 10) : null
     });
   }
 
@@ -87,8 +88,16 @@ function main() {
 
   // Live ads and exact campaign negatives of enabled campaigns: what the Growth Terminal checks changes against.
   var ads = [];
-  rows = AdsApp.search('SELECT ad_group_ad.ad.id, campaign.id, ad_group_ad.status FROM ad_group_ad WHERE campaign.status = "ENABLED" AND ad_group_ad.status != "REMOVED"');
-  while (rows.hasNext() && ads.length < 20000) { var a = rows.next(); ads.push({ id: String(a.adGroupAd.ad.id), campaignId: String(a.campaign.id), status: a.adGroupAd.status }); }
+  rows = AdsApp.search('SELECT ad_group_ad.ad.id, campaign.id, ad_group_ad.status, ad_group_ad.ad.type, ad_group_ad.ad.final_urls, ' +
+    'ad_group_ad.ad.responsive_search_ad.headlines, ad_group_ad.ad.responsive_search_ad.descriptions, ad_group_ad.ad.responsive_search_ad.path1, ' +
+    'ad_group_ad.ad.responsive_search_ad.path2 FROM ad_group_ad WHERE campaign.status = "ENABLED" AND ad_group_ad.status != "REMOVED"');
+  while (rows.hasNext() && ads.length < 20000) {
+    var a = rows.next(), ad = a.adGroupAd.ad, rsa = ad.responsiveSearchAd || {};
+    var texts = function (xs) { return (xs || []).map(function (x) { return String((x && x.text) || '').slice(0, 120); }).filter(function (t) { return t; }).slice(0, 15); };
+    ads.push({ id: String(ad.id), campaignId: String(a.campaign.id), status: a.adGroupAd.status, type: String(ad.type || '').slice(0, 40),
+      headlines: texts(rsa.headlines), descriptions: texts(rsa.descriptions).slice(0, 4), finalUrl: String((ad.finalUrls || [])[0] || '').slice(0, 500),
+      path1: String(rsa.path1 || '').slice(0, 40), path2: String(rsa.path2 || '').slice(0, 40) });
+  }
   // Negative keywords of the campaign itself, every match type.
   var negatives = [], negativesComplete = true, warnings = [];
   rows = AdsApp.search('SELECT campaign.id, campaign_criterion.keyword.text, campaign_criterion.keyword.match_type FROM campaign_criterion WHERE campaign.status = "ENABLED" AND campaign_criterion.negative = TRUE AND campaign_criterion.type = "KEYWORD"');

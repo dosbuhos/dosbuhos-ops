@@ -35,7 +35,7 @@ describe('reservation value estimates', () => {
 
   it('campaign estimated revenue and return use the approved value; none without one', async () => {
     const now = Date.UTC(2026, 10, 14, 18, 0), today = localDate(now, TZ), day = addDays(today, -2);
-    const db = new DatabaseSync(':memory:'); mig(db, '0001_init.sql', '0002_ga4_reservations.sql', '0006_reservation_value_estimates.sql');
+    const db = new DatabaseSync(':memory:'); mig(db, '0001_init.sql', '0002_ga4_reservations.sql', '0006_reservation_value_estimates.sql', '0009_script_ops.sql', '0019_ad_text.sql');
     db.exec(`INSERT INTO ad_accounts (id, provider, external_id, name, currency, account_tz, created_at) VALUES ('g', 'google_ads', '1', 'g', 'MXN', '${TZ}', 0);
       INSERT INTO campaign_registry (ref, account_id, kind, external_id, name, status, products_json, updated_at) VALUES ('res_h1', 'g', 'campaign', 'name:1', 'MOFU', 'ENABLED', '[]', 0);
       INSERT INTO campaign_daily (account_id, campaign_id, date, currency, cost_micros, impressions, clicks, source, fetched_at) VALUES ('g', 'name:1', '${day}', 'MXN', 1000000000, 1, 1, 'x', 0);
