@@ -60,4 +60,6 @@ The Acrobat quoter (Cotizador Para Eventos) as a phone app: capture the event, t
 
 ## Backlog
 
+- **"The space is included with the minimum" (idea, 18 dic 2026; Eric asked to evaluate it, not build it yet).** Sell private events the way hotels do: "everything is yours if you spend this amount." Rent and minimum would merge into one food-and-drink commitment by day and hours, the space shown as "incluido", and any shortfall becoming wine to take home instead of a fee. Model what the current rent + minimum turns into under that pricing, check that operation staff and tableware are still covered, then mock it in the Design canvas before touching the quoter. Wording also to draft: "consumo para uso exclusivo" in client-facing text, plus the meeting script and FAQ (see this chat).
+
 - **Secure `/personal`.** Decided 2026-11-10 to leave it open for testing. When it's time: require the Hub identity on that path (`who` from `hubUser`, secret `HUB_SECRET` = the Hub's `SESSION_SECRET`), send direct hits to `HUB_ORIGIN + '/personal/'`, and grant the app in Admin → People. The code comment in `src/worker.js` marks the spot.
