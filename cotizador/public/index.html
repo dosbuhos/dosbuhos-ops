@@ -1861,12 +1861,14 @@ function uiC() {
   $("prem_lbl").textContent = renta ? "Bartenders banqueteros externos · los paga el cliente" : "Meseros banqueteros externos · los paga el cliente";
   $("st_sum").textContent = ($("st_sum").dataset.base || "") + (ST.on && !renta ? ` · ${$("st_prem").checked ? "premium" : "estándar"} · montaje ${ST.setup} h` : "");
   $("crew_txt").innerHTML = renta ? `Dos Búhos: ${X && X.sup ? "1 coordinación supervisa" : "nadie supervisa"}${ST.rbar ? `, ${ST.lav} lavaloza` : ""}${ST.rbar ? `<br>Proveedor: ${ST.bar} de barra · ${ST.H} h en sitio` : ""}<br>Apoyo: ${X ? X.nVal : 0} de estacionamiento, ${X ? X.nBan : 0} de sanitarios`
-    : ST.on ? `Dos Búhos: ${ST.lider} coordinación, ${ST.coc} de cocina, ${ST.lav} lavaloza<br>Proveedor: ${ST.meseros - ST.mdb} meseros y ${ST.bar} barra · ${ST.H} h en sitio${ST.mdb ? `<br>Meseros de Dos Búhos: ${ST.mdb}` : ""}` : "";
+    : ST.on ? `Dos Búhos: ${ST.lider} coordinación, ${ST.coc} de cocina, ${ST.lav} lavaloza<br>Proveedor: ${ST.meseros - ST.mdb} ${ST.meseros - ST.mdb === 1 ? "mesero" : "meseros"}${ST.bar ? ` y ${ST.bar} de barra` : ""} · ${ST.H} h en sitio${ST.mdb ? `<br>Meseros de Dos Búhos: ${ST.mdb}` : ""}` : "";
   $("prem_hint").textContent = $("st_prem").checked ? `Lino Sanabria: mesero ${m(Q.maxMesero)}, barra ${m(Q.maxBarra)}, jefe de piso ${m(Q.maxJefe)} por hora.` : `Pedro Pita o Tauro: mesero ${m(Q.stdMesero)}, bartender ${m(Q.stdBarra)} por hora.`;
   document.querySelectorAll("#bar_seg button").forEach(b => { b.classList.toggle("on", b.dataset.v === bt); if (b.dataset.v) b.innerHTML = `${b.dataset.v === "gr" ? "Gran Reserva" : "Estándar"} <b>${m(b.dataset.v === "gr" ? P.barGR[h] : P.bar[h])}</b>`; });
   document.querySelectorAll("#copa_seg button").forEach(b => b.classList.toggle("on", Number(b.dataset.v) === ci));
   document.querySelectorAll("#int_seg button").forEach(b => b.classList.toggle("on", (b.dataset.v === "1") === document.body.classList.contains("int")));
   $("dir_b").hidden = !A.lines.length;
+  { const FMN = { formal: "cena emplatada · 1 por 12", casual: "cena casual · 1 por 15", compartida: "mesa compartida · 1 por 15", parrillada: "parrillada o buffet · 1 por 20", coctel: "cóctel · 1 por 25" };
+    $("st_fmt").options[0].text = ST.fmt && FMN[ST.fmt] ? `Automático: ${FMN[ST.fmt]}` : "Automático según el menú"; }
   { const rest = S.s === "rest" && !renta, inc = Q.sobremesaHoras || 3, cp = (Q.sobremesaCopa || P.copa) * (1 + P.iva);
     $("sob_box").hidden = !rest; $("sob_row").hidden = !F.sobV; document.querySelectorAll(".nrest").forEach(e => e.hidden = S.s === "rest");
     $("sob_hint").textContent = !rest ? "" : `El restaurante incluye ${inc} horas. Cada hora más es sobremesa: una copa por invitado (${m(cp)} con IVA), consumible en vino, café o postres; lo que no se consuma se lleva en botellas.` + (F.sobCub ? " Aquí la barra libre ya la cubre." : "");
