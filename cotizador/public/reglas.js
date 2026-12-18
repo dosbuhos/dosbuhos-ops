@@ -29,7 +29,8 @@
     maxMesero: 225, maxBarra: 260, maxJefe: 300,
     jefeDesde: 6,          // from this many external waiters, one of them is a jefe de piso
     linoNombre: '',       // se imprime en la cotización; vacío = "nuestro proveedor"
-    valet: 0, banos: 0,    // efectivo por persona por evento: estacionamiento y sanitarios (pendiente; la cotización puede poner otra)
+    valet: 0, banos: 0,    // efectivo por persona por evento: estacionamiento y sanitarios; 0 = como mesero estándar × (horas del evento + 1) (18 dic 2026)
+    sobremesaHoras: 3, sobremesaCopa: 120,   // restaurante: horas incluidas; consumo mínimo por invitado por hora extra, antes de IVA (18 dic 2026)
     margenOperacion: 25,   // % sobre el costo real del personal de operación que se cobra dentro de la renta (17 dic 2026)
     efectivoFactor: 1.67,  // se cotiza en efectivo × 1.67 (no es deducible)
     transporte: 150, comida: 50,

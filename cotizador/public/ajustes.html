@@ -105,8 +105,10 @@
 
   <h2>Efectivo y apoyo<small>Estacionamiento y sanitarios se cotizan × el factor; la cotización puede cambiar la tarifa</small></h2>
   <div class="card">
-    <div class="g two"><span>Estacionamiento, por persona y evento</span><input data-k="valet" type="number" inputmode="numeric"></div>
-    <div class="g two"><span>Sanitarios, por persona y evento</span><input data-k="banos" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Estacionamiento, por persona y evento<small>0 = como mesero estándar por hora (horas del evento + 1)</small></span><input data-k="valet" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Sanitarios, por persona y evento<small>0 = como mesero estándar por hora (horas del evento + 1)</small></span><input data-k="banos" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Sobremesa: horas incluidas en el restaurante</span><input data-k="sobremesaHoras" type="number" inputmode="numeric"></div>
+    <div class="g two"><span>Sobremesa: por invitado por hora extra<small>antes de IVA; una copa</small></span><input data-k="sobremesaCopa" type="number" inputmode="numeric"></div>
     <div class="g two"><span>Factor para cotizar efectivo</span><input data-k="efectivoFactor" type="number" step="0.01" inputmode="decimal"></div>
     <div class="g two"><span>Transporte por persona<small>eventos privados</small></span><input data-k="transporte" type="number" inputmode="numeric"></div>
     <div class="g two"><span>Comida del equipo, por persona</span><input data-k="comida" type="number" inputmode="numeric"></div>

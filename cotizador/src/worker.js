@@ -142,7 +142,7 @@ async function eventsApi(request, env, url, who) {
   return json({ error: 'Método' }, 405);
 }
 // Keys the quote page may read (client-facing): the tip %, the provider's rate and name, cash helpers.
-const QUOTE_KEYS = ['margenOperacion', 'minimo', 'minimoHoraExtra', 'propina', 'linoHora', 'linoNombre', 'stdMesero', 'stdBarra', 'maxMesero', 'maxBarra', 'maxJefe', 'jefeDesde', 'valet', 'banos', 'efectivoFactor', 'menus'];
+const QUOTE_KEYS = ['margenOperacion', 'minimo', 'minimoHoraExtra', 'propina', 'linoHora', 'linoNombre', 'stdMesero', 'stdBarra', 'maxMesero', 'maxBarra', 'maxJefe', 'jefeDesde', 'valet', 'banos', 'efectivoFactor', 'menus', 'sobremesaHoras', 'sobremesaCopa'];
 // Keys the quote page needs to price our crew at real cost (the accountants validate them in the Supuestos sheet).
 const COST_KEYS = ['puntos', 'bandas', 'dia', 'extra', 'topeExtra', 'enManoExtra', 'enManoNomina', 'costoNomina', 'externoHora', 'costoExterno',
   'transporte', 'comida', 'isn', 'extraExentasDia', 'prestacionesEvento', 'equipo', 'meseros', 'equipoMax'];
