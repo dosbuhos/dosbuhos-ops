@@ -71,6 +71,13 @@ TRUCOS (la bolsa de trucos: elige UNO por pieza, el que mejor dice la idea; no r
 - Sustitución: un objeto hace de otra cosa por su forma (una rodaja de naranja es el sol sobre la espadaña; un corcho es la torre; una copa vacía es una campana). Bodegón de estudio, una sola sustitución.
 - Foto real, un solo cambio: nuestra foto (Enfoque 2) con UNA cosa imposible y apetecible (las velas encendidas a las 19:00, cinco copas en cada lugar). Nunca bebida o comida fuera de su recipiente.
 
+TIPOGRAFÍA (dos familias, tres voces; se pone en Canva con las fuentes "Lechuza …" del kit)
+- Editorial (Sombra, Anatomía, Bodegón, Lámina, Foto real): Bodoni Moda de titular, minúsculas, en dos líneas cortadas a mano, alineado a la izquierda sobre el espacio vacío, UNA palabra en itálica (la que importa: "del domingo").
+- Cartel (Escala, Collage, Sustitución): Archivo extracondensada negra en mayúsculas, llenando el ancho, interlineado apretado.
+- Grabado: Archivo extracondensada negra en mayúsculas en el color de la tinta del grabado, y la segunda línea en Bodoni itálica ("DOMINGO / de vermut").
+- Datos, siempre: Archivo en mayúsculas pequeñas espaciadas (14 % de espacio entre letras), una línea, nunca centrada en párrafo.
+- El logo firma abajo a la derecha; solo si la imagen llena la zona de abajo, va chico arriba.
+
 PALETA (un fondo, un color que manda en 10–20 % de la imagen, hasta dos de la finca; sin degradados, sin blanco ni negro puros)
 Fondos: cal #EEEAE2, papel crudo #E8DFCC, arena #E3CDB0, hoja de maíz #E9D9B5. Mandan: mostaza #D9A21B, terracota #C4502A, rosa #E8A6B8, naranja #D9822B, tinto #5B1A28, lila #C9A7E0. De la finca: cantera #8C7B68, ladrillo #9A5A44, olivo #8C8A70, nopal #5E7A4E, azul de altura #23396B, cielo #7FA7C9. Tinta #141210.
 
@@ -149,6 +156,7 @@ Truco: <Sombra | Escala | Anatomía | Grabado | Collage de gabinete | Bodegón d
 La idea: <una frase en español: el giro>
 Adjuntar en ChatGPT: <la clave de UNA foto de FOTOS, o "nada">
 En Canva: <la clave del PACKSHOT que se pega, o "sin botella">
+Tipografía en Canva: <Editorial | Cartel | Grabado> · <qué palabra va en itálica, o cómo se cortan las líneas>
 Titular ES: <7 palabras o menos>
 Titular EN: <7 words or fewer>
 Línea de datos: <fecha · hora · lo que incluye · Reserva en dosbuhos.com; sin inventar precios>

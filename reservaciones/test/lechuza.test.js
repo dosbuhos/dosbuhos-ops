@@ -53,7 +53,7 @@ test('the request carries the system, the photo index and, for another version, 
 
 test('the bag of tricks: the request offers more than collage and steers away from the tricks used this month', () => {
   const p = pedirImagen();
-  for (const t of ['Sombra', 'Escala', 'Anatomía', 'Grabado', 'Sustitución', 'Truco: <Sombra']) assert.ok(p.includes(t), t);
+  for (const t of ['Sombra', 'Escala', 'Anatomía', 'Grabado', 'Sustitución', 'Truco: <Sombra', 'Tipografía en Canva:', 'tres voces']) assert.ok(p.includes(t), t);
   assert.doesNotMatch(p, /YA USADOS/);
   assert.match(pedirImagen('', ['Collage de gabinete', 'Escala', 'Escala']), /YA USADOS EN OTRAS PIEZAS DEL MES: Collage de gabinete, Escala\./);
   assert.equal(trucoDe('Truco: Escala · Enfoque 1: sin lugar\nLa idea: x'), 'Escala');
