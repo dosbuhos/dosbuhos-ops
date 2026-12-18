@@ -128,7 +128,10 @@ test('the measuring window: a promotion from its start to today, a standing one 
   assert.deepEqual(ventana({ tipo: 'promocion', desde: '2026-12-10', hasta: '2026-12-31' }, HOY), { desde: '2026-12-10', hasta: HOY, texto: 'desde que empezó' });
   assert.equal(ventana({ tipo: 'promocion', desde: '2027-01-31', hasta: '2027-02-15' }, HOY), null);
   assert.deepEqual(ventana({ tipo: 'continuo', desde: '2026-08-01' }, HOY, '2026-11'), { desde: '2026-11-01', hasta: '2026-11-30', texto: 'en noviembre' });
-  assert.equal(ventana({ tipo: 'continuo', desde: '2026-08-01' }, HOY, '2027-01'), null);
+  // a month still ahead shows the last 30 days, not an empty window (Eric, 18 Dec)
+  assert.equal(ventana({ tipo: 'continuo', desde: '2026-08-01' }, HOY, '2027-01').texto, 'en los últimos 30 días');
+  assert.equal(ventana({ tipo: 'continuo', desde: '2026-08-01' }, HOY, '2027-01').hasta, HOY);
+  assert.equal(ventana({ tipo: 'continuo', desde: '2027-01-15' }, HOY, '2027-01'), null);   // not begun: nothing to show
 });
 
 test('the context: low season and slow weekdays from the guest counts', async () => {

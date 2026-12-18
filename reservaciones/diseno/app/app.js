@@ -762,7 +762,8 @@ async function programas(resto, calla) {
   const o = { ...base, sel, editar: q.editar && !!q.sel, nuevo: q.nuevo };
   const html = `<div class="${raiz ? raiz.className : 'pg'}">${barra ? (t ? `<div>${barra.outerHTML}</div>` : barra.outerHTML) : ''}${P.pagina(r, t ? { ...o, sel: '' } : o)}${tabs ? `<div style="position: sticky; bottom: 0; z-index: 5;">${tabs.outerHTML}</div>` : ''}</div>`;
   estado = { tipo: 'programas', r, q, o, P, objetivo, puede, t: Date.now() };
-  poner('programas', 'programas', html, `programas:${r.mes}:${q.pestana}`);
+  // a tab or an aim changes the list in place: the page stays where it was scrolled (Eric, 18 Dec: it jumped to the top)
+  poner('programas', 'programas', html, `programas:${r.mes}`);
   if (!t) { for (const b of app.querySelectorAll('header button')) if (/Nueva reservación/.test(b.textContent) || b.getAttribute('aria-label') === 'Nueva reservación') b.remove();
     prepararFicha(app.querySelector('[data-ficha]')); }
   else if (q.sel || q.nuevo) hojaP();

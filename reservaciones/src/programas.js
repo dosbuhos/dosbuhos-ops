@@ -43,6 +43,10 @@ const objetivosDe = (v) => [...new Set((Array.isArray(v) ? v : String(v || '').s
  *  view up to today (its goal is per month). */
 export function ventana(p, hoy, mes = hoy.slice(0, 7)) {
   if (p.tipo === 'continuo') {
+    // a month still ahead has nothing sold yet: show how the program did in the last 30 days (Eric, 18 Dec: VIP and
+    // Contrapunto read "Sin meta" in January though Parrot counts both)
+    if (mes > hoy.slice(0, 7)) { const desde = mayor(p.desde, sumar(hoy, -29)), hasta = p.hasta ? menor(p.hasta, hoy) : hoy;
+      return hasta < desde ? null : { desde, hasta, texto: 'en los últimos 30 días' }; }
     const ini = `${mes}-01`, desde = mayor(p.desde, ini), hasta = [finDe(mes), hoy, p.hasta].filter(Boolean).reduce(menor);
     return hasta < desde ? null : { desde, hasta, texto: mes === hoy.slice(0, 7) ? 'en lo que va del mes' : `en ${MESES[Number(mes.slice(5)) - 1]}` };
   }
@@ -53,11 +57,12 @@ export function ventana(p, hoy, mes = hoy.slice(0, 7)) {
 async function medir(env, p, hoy, mes) {
   const v = ventana(p, hoy, mes); if (!v) return { ventana: null };
   const g = env.GROWTH, a = { desde: anioAntes(v.desde), hasta: anioAntes(v.hasta) }, out = { ventana: v.texto, desde: v.desde, hasta: v.hasta };
-  const palabra = String(p.producto || '').trim().toLowerCase();
-  if (palabra) {
+  // the Parrot name it sells under; several names go separated by commas ("cata comparativa, cata viernes")
+  const palabras = String(p.producto || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
+  if (palabras.length) {
     const q = `SELECT SUM(i.quantity) AS u, SUM(COALESCE(i.subtotal_minor, CAST(ROUND(i.total_minor / 1.16) AS INTEGER))) AS neto FROM pos_items i JOIN pos_orders o ON o.uuid = i.order_uuid
-      WHERE o.status = 'FINISHED' AND i.status = 'ACTIVE' AND i.local_date BETWEEN ? AND ? AND lower(i.item_name) LIKE ?`;
-    const [x, y, hubo] = await Promise.all([g.prepare(q).bind(v.desde, v.hasta, `%${palabra}%`).first(), g.prepare(q).bind(a.desde, a.hasta, `%${palabra}%`).first(),
+      WHERE o.status = 'FINISHED' AND i.status = 'ACTIVE' AND i.local_date BETWEEN ? AND ? AND (${palabras.map(() => 'lower(i.item_name) LIKE ?').join(' OR ')})`;
+    const [x, y, hubo] = await Promise.all([g.prepare(q).bind(v.desde, v.hasta, ...palabras.map((w) => `%${w}%`)).first(), g.prepare(q).bind(a.desde, a.hasta, ...palabras.map((w) => `%${w}%`)).first(),
       g.prepare("SELECT 1 AS x FROM pos_orders WHERE status = 'FINISHED' AND local_date BETWEEN ? AND ? LIMIT 1").bind(a.desde, a.hasta).first()]);
     out.vendido = { u: Math.round(x?.u || 0), neto: Math.round((x?.neto || 0) / 100), antes: hubo ? { u: Math.round(y?.u || 0), neto: Math.round((y?.neto || 0) / 100) } : null };
   }
