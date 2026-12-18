@@ -425,6 +425,9 @@ flagged, never linked); "Copiar prompt" copies only what follows the line, so th
 "Abrir la foto para adjuntar" opens the photo. "Otra versión" sends the version already written and asks for another
 direction. The photo index (`FOTOS`) and the packshots (`PACKSHOTS`) live in `src/lechuza.js`; add a photo there when
 the card app's library gets a better one.
+The image is built with one trick from a bag of nine (Sombra, Escala, Anatomía, Grabado, Collage de gabinete, Bodegón,
+Lámina, Sustitución, Foto real con un solo cambio). `trucosDelMes` reads the trick of every other image text of the
+month (programs and ideas) and asks Claude for a different one, so the month doesn't become one trick.
 
 ## Routes
 

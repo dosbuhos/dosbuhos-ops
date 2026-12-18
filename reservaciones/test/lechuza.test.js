@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FOTOS, PACKSHOTS, SEPARADOR, pedirImagen, armarImagen, paraPegar, fotoDe } from '../src/lechuza.js';
+import { FOTOS, PACKSHOTS, SEPARADOR, pedirImagen, armarImagen, paraPegar, fotoDe, trucoDe } from '../src/lechuza.js';
 import { PEGAR, paraPegar as paraPegarApp } from '../public/n/programas.js';
 
 const respuesta = (adjuntar, canva) => `Dirección: A · Collage de gabinete · Enfoque 2: foto real
@@ -49,4 +49,14 @@ test('the request carries the system, the photo index and, for another version, 
   assert.doesNotMatch(p, /YA EXISTE/);
   const otra = pedirImagen(armarImagen(respuesta('capilla', 'sin botella')));
   assert.match(otra, /YA EXISTE ESTA VERSIÓN/); assert.match(otra, /Dirección: A · Collage/); assert.doesNotMatch(otra.split('YA EXISTE')[1], /Make one image/);
+});
+
+test('the bag of tricks: the request offers more than collage and steers away from the tricks used this month', () => {
+  const p = pedirImagen();
+  for (const t of ['Sombra', 'Escala', 'Anatomía', 'Grabado', 'Sustitución', 'Truco: <Sombra']) assert.ok(p.includes(t), t);
+  assert.doesNotMatch(p, /YA USADOS/);
+  assert.match(pedirImagen('', ['Collage de gabinete', 'Escala', 'Escala']), /YA USADOS EN OTRAS PIEZAS DEL MES: Collage de gabinete, Escala\./);
+  assert.equal(trucoDe('Truco: Escala · Enfoque 1: sin lugar\nLa idea: x'), 'Escala');
+  assert.equal(trucoDe('Dirección: A · Collage de gabinete · Enfoque 2: foto real'), 'Collage de gabinete');
+  assert.equal(trucoDe('Estilo: COLLAGE'), '');
 });

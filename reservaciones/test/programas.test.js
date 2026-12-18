@@ -180,6 +180,10 @@ test('Claude writes the brief and the image prompt, and they are kept', async ()
   assert.equal((await d1.prepare('SELECT brief FROM programas WHERE id=1').first()).brief, 'Qué es: la cata de los viernes.');
   await escribir(env, 1, 'imagen', AHORA, fetcher); assert.match(pedido, /LECHUZA/); assert.match(pedido, /capilla ·/); assert.doesNotMatch(pedido, /YA EXISTE/);
   await escribir(env, 1, 'imagen', AHORA, fetcher); assert.match(pedido, /YA EXISTE ESTA VERSIÓN/);   // Otra versión: another direction
+  // another program of the same month already used a trick: the next image text is steered away from it
+  const p1 = await d1.prepare('SELECT desde FROM programas WHERE id=1').first();
+  await d1.prepare("INSERT INTO programas (titulo, tipo, estado, desde, hasta, prompt_imagen, creada, actualizada) VALUES ('Otro', 'promocion', 'activo', ?, ?, 'Truco: Escala · Enfoque 1: sin lugar', 1, 1)").bind(p1.desde, p1.desde).run();
+  await escribir(env, 1, 'imagen', AHORA, fetcher); assert.match(pedido, /YA USADOS EN OTRAS PIEZAS DEL MES: Escala\./);
   assert.match((await escribir(env, 1, 'otra', AHORA, fetcher)).error, /No sé/);
 });
 

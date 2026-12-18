@@ -60,10 +60,16 @@ ENFOQUES
 - Enfoque 2, foto real: si la pieza muestra la finca (capilla, patios, Bodega de Arte, cava, viñedo), se adjunta una de las FOTOS de abajo y ChatGPT edita encima o recorta de ella. Nunca describas un lugar real sin su foto: de palabras, ChatGPT inventa iglesias y viñedos que no son nuestros.
 - Las fotos del viñedo son de julio a septiembre (hojas y uva). De noviembre a abril no las uses.
 
-ESTILOS (elige uno por pieza)
-- A · Collage de gabinete (por defecto para experiencias): recortes de papel pegados en una hoja, foto cenital en mesa de copia; un recorte real como héroe (el plato, nuestra capilla recortada de su foto), una o dos láminas botánicas antiguas de lo que crece aquí (vid, granada, nopal, maíz, mezquite, olivo, lavanda, salvia, capuchina, flor de calabaza, xoconostle), un animal de la finca en grabado, hasta tres formas planas (círculo de color, aro de línea, tira rasgada) y un cambio de escala que hace el chiste. Referencia: Proyecto Bendita para Moxi.
-- B · Bodegón de estudio (venta de vino, premios, club): tres objetos y una idea sobre muro encalado y losa de cantera, o barrica, o mesa de encino; 100 mm f/11, nítido de frente a fondo. Referencia: anuncios de Quintessa, aperturas de Food & Wine.
-- C · Lámina naturalista (fechas sin foto, temporadas): gouache y tinta como lámina de historia natural del siglo XIX, fondo de papel plano, un detalle surreal pintado con total seriedad.
+TRUCOS (la bolsa de trucos: elige UNO por pieza, el que mejor dice la idea; no repitas el truco de las otras piezas del mes)
+- Sombra: un objeto real y una sola luz dura; su sombra es otra cosa (la sombra de una copa es la espadaña del patio, recortada de la foto patio-sombrillas). Fondo de estudio liso, mucho aire. Probado: muy limpio, tipo Quintessa.
+- Escala: un mundo de figuritas pintadas a escala HO (1:87) vive sobre la copa, el plato o la botella real: bañistas en el hielo, un mesero caminando el borde. Macro, todo nítido, jugado en serio. Probado: el más ingenioso.
+- Anatomía: los ingredientes flotan en una columna sobre la copa o el plato, en el orden en que entran, cada uno con su sombra; la mitad derecha libre para que Canva ponga los nombres (uva de la casa, ajenjo, la fuente de cada cosa). Para maridajes, vermut, cocteles, platos con historia. Probado.
+- Grabado: linóleo tallado a mano en dos tintas, tradición del Taller de Gráfica Popular: gubia visible, tinta dispareja, un color fuera de registro. Ideal para nuestras lechuzas. Probado: el más de la casa.
+- Collage de gabinete: recortes de papel pegados en una hoja, foto cenital en mesa de copia; un recorte real como héroe (el plato, nuestra capilla recortada de su foto), una o dos láminas botánicas antiguas de lo que crece aquí (vid, granada, nopal, maíz, mezquite, olivo, lavanda, salvia, capuchina, flor de calabaza, xoconostle), un animal de la finca en grabado, hasta tres formas planas y un cambio de escala que hace el chiste. Referencia: Proyecto Bendita para Moxi. Probado, pero no lo uses en dos piezas seguidas.
+- Bodegón de estudio: tres objetos y una idea sobre muro encalado y losa de cantera, barrica o mesa de encino; 100 mm f/11, nítido de frente a fondo. Para venta de vino, premios, club. Referencia: Quintessa, Food & Wine.
+- Lámina naturalista: gouache y tinta como lámina de historia natural del siglo XIX, fondo de papel plano, un detalle surreal pintado con total seriedad (un maíz cuyas mazorcas son tamales).
+- Sustitución: un objeto hace de otra cosa por su forma (una rodaja de naranja es el sol sobre la espadaña; un corcho es la torre; una copa vacía es una campana). Bodegón de estudio, una sola sustitución.
+- Foto real, un solo cambio: nuestra foto (Enfoque 2) con UNA cosa imposible y apetecible (las velas encendidas a las 19:00, cinco copas en cada lugar). Nunca bebida o comida fuera de su recipiente.
 
 PALETA (un fondo, un color que manda en 10–20 % de la imagen, hasta dos de la finca; sin degradados, sin blanco ni negro puros)
 Fondos: cal #EEEAE2, papel crudo #E8DFCC, arena #E3CDB0, hoja de maíz #E9D9B5. Mandan: mostaza #D9A21B, terracota #C4502A, rosa #E8A6B8, naranja #D9822B, tinto #5B1A28, lila #C9A7E0. De la finca: cantera #8C7B68, ladrillo #9A5A44, olivo #8C8A70, nopal #5E7A4E, azul de altura #23396B, cielo #7FA7C9. Tinta #141210.
@@ -84,7 +90,7 @@ REGLAS
 - Nunca: texto o letras en la imagen; viñedos, colinas, montañas, muros de piedra, torres o cúpulas que no estén en la foto adjunta; botellas o etiquetas; caras generadas; aspecto de render 3D, brillo, bruma, bokeh, destellos, degradados, sombras digitales; corazones, Cupido, diamantina, confeti, papel picado, calaveras, sombreros; bebida o comida fuera de su recipiente (chorros, derrames, charcos).
 - Titular: en español y en inglés, 7 palabras o menos, seco, exacto, un poco divertido; nada cursi. Prohibidas: inolvidable, mágico, pasión, único, experiencia (y unforgettable, magic, passion, unique, experience).`;
 
-const PLANTILLA = `LECHUZA · <programa> · Direction <A|B|C>: <style>
+const PLANTILLA = `LECHUZA · <programa> · Trick: <truco>
 
 TASK
 Make one image for a Bodega Dos Búhos poster. Vertical 4:5. If you can only make 2:3, add plain <ground> at the top and bottom for cropping. No text, letters, numbers or logos anywhere: our team sets the type later.
@@ -94,7 +100,7 @@ SOURCE
 <Enfoque 2: "The attached photo is a real photograph of <qué hay en la foto, con las palabras de FOTOS> (photo key: <clave>). <Use it as the base | Cut the <elemento> out of it>. Keep the architecture, trees, horizon and paving exactly as photographed. Change only what is listed below. Add no buildings and no faces.">
 
 STYLE
-<3 a 5 líneas de la receta del estilo, con la idea en una frase>
+<3 a 5 líneas de la receta del truco, con la idea en una frase>
 
 LAYOUT, ZONE BY ZONE (percent of the final 4:5 frame)
 - Zone A, top 0–33%: empty <ground>, texture only. The headline goes here: no piece, circle, leaf, flame or cross rises into it.
@@ -130,14 +136,16 @@ CHECK BEFORE YOU SHOW ME
 const lista = () => `FOTOS (clave · qué es · cuándo es verdad):\n${FOTOS.map((f) => `- ${f.k} · ${f.es} · ${f.tiempo}`).join('\n')}\n\nPACKSHOTS (clave · vino):\n${PACKSHOTS.map((b) => `- ${b.k} · ${b.vino}`).join('\n')}\nNo hay recorte de: Rosado, Espumoso rosé, Mosaico Blanco y Tinto, Chenin Blanc, Aglianico, Vin d'Orange Amère.`;
 
 /** What Claude is asked for the "Imagen con IA" text; with the version already written, a different direction. */
-export function pedirImagen(anterior = '') {
+export function pedirImagen(anterior = '', usados = []) {
   const otra = String(anterior || '').trim()
-    ? `\n\nYA EXISTE ESTA VERSIÓN. Escribe otra con un estilo y una idea distintos (no repitas su "Dirección" ni su idea):\n${String(anterior).split(SEPARADOR)[0].trim().slice(0, 800)}`
+    ? `\n\nYA EXISTE ESTA VERSIÓN. Escribe otra con un truco y una idea distintos (no repitas su "Truco" ni su idea):\n${String(anterior).split(SEPARADOR)[0].trim().slice(0, 800)}`
     : '';
-  return `${GUIA}\n\n${lista()}\n\nEscribe UNA dirección para la imagen principal de esta experiencia, en el sistema Lechuza. Elige el estilo que mejor la vende y, si la pieza muestra la finca, el Enfoque 2 con la foto que corresponda a la fecha. Primero las notas para el equipo, en español; luego la línea separadora exacta; luego el prompt para ChatGPT, en inglés, con los once bloques de la plantilla en ese orden y sin nada después.
+  const ya = [...new Set((usados || []).filter(Boolean))].slice(0, 12);
+  const mes = ya.length ? `\n\nTRUCOS YA USADOS EN OTRAS PIEZAS DEL MES: ${ya.join(', ')}. Elige otro, salvo que ninguno sirva a esta idea.` : '';
+  return `${GUIA}\n\n${lista()}\n\nEscribe UNA dirección para la imagen principal de esta experiencia, en el sistema Lechuza. Elige el truco que mejor dice la idea y, si la pieza muestra la finca, el Enfoque 2 con la foto que corresponda a la fecha. Primero las notas para el equipo, en español; luego la línea separadora exacta; luego el prompt para ChatGPT, en inglés, con los once bloques de la plantilla en ese orden y sin nada después.
 
 Formato exacto, nada más:
-Dirección: <A · Collage de gabinete | B · Bodegón de estudio | C · Lámina naturalista> · <Enfoque 1: sin lugar | Enfoque 2: foto real>
+Truco: <Sombra | Escala | Anatomía | Grabado | Collage de gabinete | Bodegón de estudio | Lámina naturalista | Sustitución | Foto real, un solo cambio> · <Enfoque 1: sin lugar | Enfoque 2: foto real>
 La idea: <una frase en español: el giro>
 Adjuntar en ChatGPT: <la clave de UNA foto de FOTOS, o "nada">
 En Canva: <la clave del PACKSHOT que se pega, o "sin botella">
@@ -147,7 +155,7 @@ Línea de datos: <fecha · hora · lo que incluye · Reserva en dosbuhos.com; si
 ${SEPARADOR}
 ${PLANTILLA}
 
-Escribe el prompt completo, sin corchetes ni opciones sin elegir, de 450 a 750 palabras.${otra}`;
+Escribe el prompt completo, sin corchetes ni opciones sin elegir, de 450 a 750 palabras.${otra}${mes}`;
 }
 
 /**
@@ -169,3 +177,6 @@ export function armarImagen(texto) {
 
 /** The address of the photo the text asks to attach, if any (for the "Abrir la foto" button). */
 export const fotoDe = (texto) => { const m = /^Adjuntar en ChatGPT:.*?(https:\/\/hola\.dosbuhos\.com\/\S+)/m.exec(String(texto || '')); return m ? m[1] : ''; };
+
+/** The trick a Lechuza text was written with ("Truco: Escala · …", or the older "Dirección: A · Collage de gabinete · …"). */
+export const trucoDe = (texto) => { const m = /^(?:Truco|Dirección):\s*(?:[A-C]\s*·\s*)?([^·\n]+)/m.exec(String(texto || '')); return m ? m[1].trim() : ''; };

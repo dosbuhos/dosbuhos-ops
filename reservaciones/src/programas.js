@@ -21,7 +21,7 @@ import { leerCapacidad, revisarCapacidad } from './capacidad.js';
 import { comensalesSql } from './comensales.js';
 import { COMENSALES_DESDE } from './ventas.js';
 import { secreto } from './chatbase.js';
-import { pedirImagen, armarImagen } from './lechuza.js';
+import { pedirImagen, armarImagen, trucoDe } from './lechuza.js';
 
 const todos = async (db, sql, ...b) => (await db.prepare(sql).bind(...b).all()).results || [];
 const DIA = 86_400_000;
@@ -443,7 +443,7 @@ const PIDE = {
   brief: () => `Escribe en español el brief de esta experiencia para el equipo de marketing de Dos Búhos. Secciones con títulos cortos: Qué es (2 o 3 frases), Para quién, Cuándo y cupo, Con quién (los aliados: qué pone cada uno y qué le toca), Cómo difundirlo (parte del plan de abajo si lo hay; canales concretos con fechas relativas: cuántos días antes, qué publica cada quien; primero los canales de los aliados, conserjes, agencias, prensa y creadores, y solo al final anuncios y correos), Texto para Instagram (máximo 60 palabras, sin hashtags de relleno; 3 hashtags al final; para publicarlo como colaboración con el aliado cuando lo haya), Texto para el correo (asunto y 3 o 4 frases), Qué medir. Sin inventar precios ni datos que no estén abajo: donde falte un dato, escribe [definir].`,
   // Writes in Lechuza (src/lechuza.js, 18 Dec 2026): the team's notes, then a zone-by-zone prompt for ChatGPT that names
   // the real photo to attach; with the version already written, another direction
-  imagen: (anterior) => pedirImagen(anterior),
+  imagen: (anterior, usados) => pedirImagen(anterior, usados),
 };
 /**
  * One message to Claude. With `herramienta` the answer is that tool's input (structured, no text to parse): { datos };
@@ -474,6 +474,13 @@ export async function claude(env, prompt, { modelo, max = 1500, herramienta = nu
   if (r.mal) return { error: r.mal === 'vacío' ? 'Claude no escribió nada. Intenta de nuevo.' : `${r.mal}${r.detalle ? ` (${r.detalle})` : ''}. Intenta de nuevo.` };
   return r;
 }
+/** The tricks the other image texts of a month were written with, so Lechuza rotates instead of repeating one. */
+async function trucosDelMes(db, mes, { id = 0, clave = '' } = {}) {
+  const a = await db.prepare("SELECT prompt_imagen AS t FROM programas WHERE id != ? AND prompt_imagen != '' AND estado != 'descartado' AND substr(desde, 1, 7) <= ? AND substr(COALESCE(NULLIF(hasta, ''), desde), 1, 7) >= ?")
+    .bind(Number(id) || 0, mes, mes).all().then((r) => r.results || []).catch(() => []);
+  const b = await db.prepare("SELECT texto AS t FROM textos_ideas WHERE mes = ? AND que = 'imagen' AND clave != ?").bind(mes, clave).all().then((r) => r.results || []).catch(() => []);
+  return [...a, ...b].map((x) => trucoDe(x.t)).filter(Boolean);
+}
 const COL_TEXTO = { brief: 'brief', imagen: 'prompt_imagen', cocina: 'brief_cocina' };
 // a Lechuza text is the team's notes plus a prompt of 450–750 words: it needs more room than the old 3,000 characters
 const LARGO_IMAGEN = 12000;
@@ -492,7 +499,8 @@ export async function escribirIdea(env, { sugerencia: clave, mes, que }, hoy, ah
   mes = esMes(mes) ? mes : hoy.slice(0, 7);
   const x = delMes(mes, hoy).find((s) => s.clave === clave); if (!x) return { error: 'Esa experiencia ya no está en las ideas del mes.' };
   const antes = que === 'imagen' ? await env.DB.prepare('SELECT texto FROM textos_ideas WHERE clave=? AND mes=? AND que=?').bind(clave, mes, que).first().then((f) => (f && f.texto) || '').catch(() => '') : '';
-  const r = await claude(env, `${PIDE[que](antes)}\n\n${datosDe(desdeExperiencia(x, mes, hoy))}`, { fetcher, ...(que === 'imagen' ? { max: MAX_IMAGEN } : {}) });
+  const usados = que === 'imagen' ? await trucosDelMes(env.DB, mes, { clave }) : [];
+  const r = await claude(env, `${PIDE[que](antes, usados)}\n\n${datosDe(desdeExperiencia(x, mes, hoy))}`, { fetcher, ...(que === 'imagen' ? { max: MAX_IMAGEN } : {}) });
   if (r.error) return r;
   const texto = que === 'imagen' ? armarImagen(r.texto).slice(0, LARGO_IMAGEN) : r.texto.slice(0, 6000);
   await env.DB.prepare('INSERT INTO textos_ideas (clave, mes, que, texto, actualizada) VALUES (?, ?, ?, ?, ?) ON CONFLICT (clave, mes, que) DO UPDATE SET texto = excluded.texto, actualizada = excluded.actualizada').bind(clave, mes, que, texto, ahora).run();
@@ -503,7 +511,8 @@ export async function escribir(env, id, que, ahora, fetcher = fetch) {
   const db = env.DB, p = await db.prepare('SELECT * FROM programas WHERE id=?').bind(Number(id) || 0).first();
   if (!p) return { error: 'No existe ese programa.' };
   const datos = datosDe(p);
-  const r = await claude(env, `${PIDE[que](que === 'imagen' ? p.prompt_imagen : '')}\n\n${datos}`, { fetcher, ...(que === 'imagen' ? { max: MAX_IMAGEN } : {}) });
+  const usados = que === 'imagen' ? await trucosDelMes(db, String(p.desde || '').slice(0, 7), { id: p.id }) : [];
+  const r = await claude(env, `${PIDE[que](que === 'imagen' ? p.prompt_imagen : '', usados)}\n\n${datos}`, { fetcher, ...(que === 'imagen' ? { max: MAX_IMAGEN } : {}) });
   if (r.error) return r;
   const texto = que === 'imagen' ? armarImagen(r.texto).slice(0, LARGO_IMAGEN) : r.texto.slice(0, 6000);
   await db.prepare(`UPDATE programas SET ${COL_TEXTO[que]}=?, actualizada=? WHERE id=?`).bind(texto, ahora, p.id).run();
