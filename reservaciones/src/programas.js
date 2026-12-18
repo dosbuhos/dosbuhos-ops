@@ -371,13 +371,15 @@ const CASA = `Bodega Dos Búhos: viñedo orgánico certificado a 2,000 m en San 
 const PIDE = {
   brief: () => `Escribe en español el brief de esta experiencia para el equipo de marketing de Dos Búhos. Secciones con títulos cortos: Qué es (2 o 3 frases), Para quién, Cuándo y cupo, Con quién (los aliados: qué pone cada uno y qué le toca), Cómo difundirlo (parte del plan de abajo si lo hay; canales concretos con fechas relativas: cuántos días antes, qué publica cada quien; primero los canales de los aliados, conserjes, agencias, prensa y creadores, y solo al final anuncios y correos), Texto para Instagram (máximo 60 palabras, sin hashtags de relleno; 3 hashtags al final; para publicarlo como colaboración con el aliado cuando lo haya), Texto para el correo (asunto y 3 o 4 frases), Qué medir. Sin inventar precios ni datos que no estén abajo: donde falte un dato, escribe [definir].`,
   // Writes for the ChatGPT Project "Dos Búhos · Carteles" (style guide: Carteles design system, Dec 2026)
-  imagen: () => `Escribe la petición para el proyecto de ChatGPT "Dos Búhos · Carteles", que ya tiene cargados la guía de estilo, los recortes de nuestras botellas y los ejemplos aprobados. Elige UNO de los tres estilos de la casa según la experiencia: BODEGÓN (nuestra botella real, del recorte cargado, sobre un material: pétalos de rosa, lino crudo, cantera, mezquite, barrica, papel de algodón; luz lateral de ventana, fondo liso del mismo material, el tercio de arriba vacío para el texto), ILUSTRADO (la escena con los dos búhos de la casa en el estilo ilustrado fijo de la guía: grabado a tinta con tinta plana, paleta papel, carbón y ámbar) o TIPOGRÁFICO (solo fondo y textura para un cartel de puro texto, sin objetos). Formato de respuesta, nada más:
-Estilo: <BODEGÓN, ILUSTRADO o TIPOGRÁFICO>
-Botella: <nombre exacto del archivo de recorte a usar, o "ninguna">
-Prompt: <en inglés, 60 a 110 palabras: sujeto, material, composición, luz, lente, ánimo; dónde queda el espacio vacío para el texto>
-Nunca: viñedos, paisajes, montañas, edificios, otras botellas, etiquetas inventadas o redibujadas, copas con logos, texto, letras o números en la imagen, personas.
+  imagen: () => `Escribe la petición para el proyecto de ChatGPT "Dos Búhos · Carteles", que ya tiene la guía de estilo, los recortes de nuestras botellas, los búhos de referencia y los ejemplos. Nivel de agencia creativa: UNA idea visual sorprendente, con color y humor, sin lugar. Elige UNO de los seis estilos: RETRATO (los dos búhos como retrato al óleo del siglo XVII, fondo negro, gola de encaje, un accesorio del tema), CONCEPTO (un objeto cotidiano usado para otra cosa, estudio, fondo continuo de color liso, luz dura), LÁMINA (los búhos en pintura naturalista de lámina antigua sobre un objeto nuestro usado de forma surreal), BODEGÓN (nuestra botella real, del recorte, sobre color o material), PLATO (retoque de la foto del chef sin cambiar la comida) o LETRA HECHA (una frase de máximo 6 palabras como objeto físico). Fondos de la casa: mostaza #D9A21B, terracota #C4502A, rosa #E8A6B8, lila #C9A7E0, cielo #7FA7C9, nopal #5E7A4E, arena #E3CDB0, negro #141210. Formato de respuesta, nada más:
+Estilo: <uno de los seis>
+Botella: <nombre exacto del recorte, o "ninguna">
+Idea: <una frase en español: el giro>
+Prompt: <en inglés, 60 a 110 palabras: sujeto, giro, fondo con su hex, luz, lente o técnica, dónde queda el 40 % vacío para el texto>
+Nunca: viñedos, paisajes, edificios, otras botellas o marcas, etiquetas inventadas, texto en la imagen (salvo LETRA HECHA), caras reconocibles, piel de plástico, brillo 3D, confeti digital, clichés mexicanos sin giro.
 Formatos: 4:5 (feed), 9:16 (historias), 3:1 (encabezado de correo).
-Si la experiencia no tiene un vino concreto, usa ILUSTRADO o TIPOGRÁFICO; nunca dibujes una botella sin recorte.`,
+Canva: <titular de 7 palabras o menos para la lámina 1>
+Si la experiencia no tiene un vino concreto, no uses BODEGÓN; nunca pidas una botella sin recorte.`,
 };
 /**
  * One message to Claude. With `herramienta` the answer is that tool's input (structured, no text to parse): { datos };
