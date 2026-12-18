@@ -37,7 +37,9 @@
     minimo: 32500, minimoHoraExtra: 5000,   // consumo mínimo de A y B antes de IVA en uso privado: hasta 3 h, + por hora adicional
     comision: 0, comisionBase: 'consumo',   // comisión de Melanie en los demás eventos: % y base (pendiente, se le pregunta)
     comisionGarden: 50,    // Melanie: % de la renta del espacio en todo evento del Winegarden (17 dic 2026)
-    comisionLuis: 5,       // Luis: % de lo que factura Dos Búhos antes de IVA, sin servicio ni propina, en los eventos que él vende
+    // Luis (contract, job description of 7 Apr 2026): the rate depends on his month's total of events sold, so Velada can't
+    // pick it per event. Each event shows the commission at all three rates; the accountants pick one at month end (18 dic 2026).
+    luisTramos: { piso: 80000, t1: 3, hasta1: 150000, t2: 4, hasta2: 250000, t3: 5 },
     equipoMax: { coordinador: 2, chef: 1, sous: 1, cocinero: 2, lavaloza: 1 },
     plantilla: { coordinador: ['Jess', 'Fer', 'Michael'], chef: ['Lalo'], sous: [], cocinero: ['Issa', 'Liz', 'Pepe'], lavaloza: ['Ana'] },
     // What each menu, bite and bar includes, as shown in the quoter's "Ver" panels. One line per course:
@@ -183,15 +185,16 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     };
     costo.total = costo.extraCosto + costo.externos + costo.complementoCosto + costo.meserosDB + costo.transporte + costo.comida;
     // Commissions. Melanie: comisionGarden % of the space rent on Winegarden events (rent before IVA after the discount, without
-    // the operation and support staff, which are costs) plus her % on the rest (pending). Luis: comisionLuis % on events he sells
-    // ("Prepara" = Luis), on what Dos Búhos bills before IVA without service, administrative charge or tips.
+    // the operation and support staff, which are costs) plus her % on the rest (pending). Luis: on events he sells ("Prepara" =
+    // Luis), on what Dos Búhos bills before IVA without service, administrative charge or tips, at his three contract rates.
     const renta = calc.sp ? (calc.sp.renta ?? Math.max(0, (calc.sp.sub || 0) - (calc.sp.op || 0))) : 0;
     const baseCom = cfg.comisionBase === 'total' ? (calc.antesIva || consumo) : consumo;
     const garden = calc.espacio === 'garden' ? renta * (cfg.comisionGarden || 0) / 100 : 0, otro = baseCom * (cfg.comision || 0) / 100;
     const comision = { pct: cfg.comision || 0, base: baseCom, otro, garden, gardenPct: cfg.comisionGarden || 0, renta, enGarden: calc.espacio === 'garden',
       monto: garden + otro, pendiente: !cfg.comision };
-    const vendioLuis = /luis/i.test(calc.por || ''), baseLuis = calc.baseComision ?? (consumo + renta);
-    const comisionLuis = { aplica: vendioLuis, pct: cfg.comisionLuis || 0, base: baseLuis, monto: vendioLuis ? baseLuis * (cfg.comisionLuis || 0) / 100 : 0 };
+    const vendioLuis = /luis/i.test(calc.por || ''), baseLuis = calc.baseComision ?? (consumo + renta), T = cfg.luisTramos || {};
+    const opciones = [T.t1, T.t2, T.t3].map(pct => ({ pct: pct || 0, monto: vendioLuis ? baseLuis * (pct || 0) / 100 : 0 }));
+    const comisionLuis = { aplica: vendioLuis, base: baseLuis, opciones, tramos: T, monto: 0 };   // monto: set by the accountants, not per event
     return { corp, acordada, recibido, poolEq, poolMes, puntos, punto, dias, banda: bandaNombre(pax, cfg), filas, lino, mdb, efectivo, costo, comision, comisionLuis };
   }
 

@@ -348,7 +348,16 @@ function comLines(P) {
   const K = P.comision, L = P.comisionLuis || {}, row = (a, d, v) => `<div class="ln"><b>${a}${d ? `<span class="d">${d}</span>` : ""}</b><i>${v}</i></div>`;
   return (K.enGarden ? row("Melanie · Winegarden", `${K.gardenPct} % de la renta del espacio (${m(K.renta)})`, m(K.garden)) : "") +
     row("Melanie · otros eventos", K.pendiente ? "porcentaje por definir" : `${K.pct} % sobre ${m(K.base)}`, K.pendiente ? "—" : m(K.otro)) +
-    row("Luis", L.aplica ? `${L.pct} % sobre ${m(L.base)}` : "no la vendió Luis", L.aplica ? m(L.monto) : "—");
+    (L.aplica ? luisFilas(L).map(([a, d, v]) => row(a, d, v)).join("") : row("Luis", "no la vendió Luis", "—"));
+}
+// Luis's commission per event at his three contract rates; the accountants pick the rate from his month's total.
+function luisFilas(L) {
+  const T = L.tramos || {}, o = L.opciones || [];
+  return [
+    [`Luis · ${o[0]?.pct} %`, `si su mes cierra entre ${m(T.piso + 1)} y ${m(T.hasta1)}`, m(o[0]?.monto || 0)],
+    [`Luis · ${o[1]?.pct} %`, `si su mes cierra entre ${m(T.hasta1 + 1)} y ${m(T.hasta2)}`, m(o[1]?.monto || 0)],
+    [`Luis · ${o[2]?.pct} %`, `si su mes cierra arriba de ${m(T.hasta2)}`, m(o[2]?.monto || 0)],
+    ["Luis · tasa", `sobre ${m(L.base)}. Hasta ${m(T.piso)} en el mes no hay comisión. Contabilidad elige la tasa al cierre del mes y la paga con el 100 % cobrado`, "a validar"]];
 }
 let QT = null, C = null, E = {}, CFG = V.config({}), ME = "", TAB = "resumen", LIST = [], FILTER = "prox", saveTimer = null;
 
@@ -619,7 +628,7 @@ const WHY = {
     WH("Qué no", WP("La propina en efectivo no pasa por nómina ni por caja: se entrega en sobre, contra firma. Estacionamiento y baños se pagan en efectivo con recibo.")) +
     WH("Costo para la casa", WP(`Cada peso bruto de nómina cuesta ${CFG.costoNomina} con cargas; el tiempo extra suma 3 % de ISN; un externo cuesta ${CFG.costoExterno} por peso en mano.`)) +
     WH("Comisiones", WP(`Melanie: ${CFG.comisionGarden} % de la renta del espacio en todo evento del Winegarden (renta antes de IVA, con el descuento; sin personal de operación ni de apoyo). En los demás eventos: ${CFG.comision ? `${CFG.comision} % sobre ${CFG.comisionBase === "total" ? "el total antes de IVA" : "el consumo antes de IVA"}` : "por definir"}.`) +
-      WP(`Luis: ${CFG.comisionLuis} % en los eventos que él vende ("Prepara" dice Luis), sobre lo que factura Dos Búhos antes de IVA, sin servicio, cargo administrativo ni propina.`)),
+      WP(`Luis: en los eventos que él vende ("Prepara" dice Luis), sobre lo que factura Dos Búhos antes de IVA, sin servicio, cargo administrativo ni propina. Su tasa depende del total de eventos que cierra en el mes: hasta ${m(CFG.luisTramos.piso)} sin comisión, ${CFG.luisTramos.t1} % hasta ${m(CFG.luisTramos.hasta1)}, ${CFG.luisTramos.t2} % hasta ${m(CFG.luisTramos.hasta2)} y ${CFG.luisTramos.t3} % arriba, sobre todo el mes. Cada evento muestra las tres; contabilidad elige al cierre del mes y paga con el 100 % cobrado.`)),
   cierre: () => WH("Propina recibida", WP(`Con lo que llegó de verdad: ${CFG.equipo} partes para nuestro equipo y ${CFG.meseros} para los meseros. Si llegó menos que lo acordado, cada quien recibe menos en la misma proporción y la garantía se cubre con bono por evento.`)) +
     WH("Horas reales", WP("Si el evento duró más o menos, captura las horas reales: cambia el tiempo extra de los nuestros (con el tope diario).")) +
     WH("Cerrar", WP("Cerrar el evento deja la fecha y quién lo cerró en la bitácora; se puede reabrir.")),
@@ -689,7 +698,7 @@ function docText(t) {
     return [...hd, `Total a facturar: ${m(C.grand)}`, `Pagado: ${m(pagado)} · saldo ${m(Math.max(0, C.grand - pagado))}`, C.fact ? `Servicio por nómina: ${m(C.fb.serv)}` : `Propina: acordada ${m(P.acordada)} · recibida ${get(E, "propina.recibida") ? m(num(get(E, "propina.recibida"))) : "pendiente"} (no se factura)`,
       P.lino.n ? `Proveedor de meseros: ${get(E, "lino.pagado") ? "pagado por el cliente" : "pendiente de confirmar"}` : "", "", "*Nómina*",
       ...F.map(f => `• ${nombre(f) || "Sin asignar"} · ${f.nombre}: ${f.ext ? `${f.horas} h ${m(f.base)}` : `${f.horas} h extra ${m(f.horas * (CFG.extra[f.rol] || 0))}${f.comp > 0.5 ? ` + bono por evento ${m(f.comp / CFG.enManoNomina)}` : ""}`}`),
-      P.comision.monto > 0.5 ? `\nComisión de Melanie: ${m(P.comision.monto)}` : "", P.comisionLuis?.monto > 0.5 ? `Comisión de Luis: ${m(P.comisionLuis.monto)}` : ""].filter(x => x !== "").join("\n"); }
+      P.comision.monto > 0.5 ? `\nComisión de Melanie: ${m(P.comision.monto)}` : "", P.comisionLuis?.aplica ? `Comisión de Luis (contabilidad elige la tasa al cierre del mes; hasta ${m(P.comisionLuis.tramos.piso)} en el mes, sin comisión): ${P.comisionLuis.opciones.map(o => `${o.pct} % ${m(o.monto)}`).join(" · ")} sobre ${m(P.comisionLuis.base)}` : ""].filter(x => x !== "").join("\n"); }
   if (t === "cierre") return [...hd, `Propina recibida: ${m(P.recibido)}`, "", ...F.map(f => `• ${nombre(f) || "Sin asignar"} · ${f.nombre}: ${m(f.paga)}`), (P.lino.n + P.mdb.n) ? `• Meseros (al capitán): ${m(P.poolMes)}` : "", "", `Costo final para la casa: ${m(P.costo.total)}`].filter(x => x !== "").join("\n");
   return [...hd, `Total del evento: ${m(C.grand)}`, C.fact ? "Factura completa" : `Propina en efectivo: ${m(C.propina)}`, `Equipo: ${F.filter(f => !f.ext).length} nuestros, ${P.lino.n} del proveedor`].join("\n");
 }
