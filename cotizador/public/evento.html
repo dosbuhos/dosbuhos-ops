@@ -478,7 +478,7 @@ function renderResumen(P, F) {
   $("r_log").innerHTML = lg.length ? lg.map(x => `<div class="log"><b>${esc(x.txt)}</b><br>${esc(x.por)} · ${cuando(x.at)}</div>`).join("") : `<div class="note">Sin movimientos todavía.</div>`;
 }
 function renderPersonal(P, F) {
-  $("p_stats").innerHTML = stat("Propina acordada", m(P.acordada), C.fact ? "servicio por nómina" : `${CFG.propina} % del consumo`) + stat("Nuestro equipo", m(P.poolEq), `${CFG.equipo} % · ${P.puntos} puntos`) +
+  $("p_stats").innerHTML = stat("Propina acordada", m(P.acordada), C.fact ? "servicio por nómina" : `${CFG.propina} %${C.consumoTour ? " con recorrido" : " del consumo"}`) + stat("Nuestro equipo", m(P.poolEq), `${CFG.equipo} % · ${P.puntos} puntos`) +
     stat("Valor del punto", m(P.punto), C.fact ? "bruto; en mano ×0.76" : "en efectivo") + stat("Garantía", `${P.dias} días`, `evento ${P.banda.toLowerCase()}`);
   $("p_ours").innerHTML = F.map(f => {
     const ext = f.ext, top = f.comp > 0.5;
@@ -517,7 +517,7 @@ function optText(P, F) {
   return [`EVENTO · ${(C.evento || C.cliente || "").toUpperCase()}`, [C.fecha, C.hora, C.pax ? C.pax + " invitados" : "", C.space].filter(Boolean).join(" · "), ll ? `Llamado: ${ll}` : "", "",
     "LUGARES Y PAGO ESTIMADO (con la propina completa)",
     ...Object.entries(by).map(([rol, fs]) => { const f = fs[0]; return `• ${rol} (${fs.length}): ${f.ext ? `${f.horas} h × ${m(CFG.externoHora)} + propina` : `${f.horas} h extra`} · ${m(f.paga)}${f.ext ? "" : ` · mínimo garantizado ${m(f.minimo)}`}`; }),
-    "", `La propina es el ${CFG.propina} % del consumo: ${CFG.equipo} % para nuestro equipo, por puntos, y ${CFG.meseros} % para los meseros. Si llega menos, se reparte lo que llegue en la misma proporción.`,
+    "", `La propina es el ${CFG.propina} % de alimentos, bebidas y recorrido: ${CFG.equipo} % para nuestro equipo, por puntos, y ${CFG.meseros} % para los meseros; la parte del recorrido es toda para nuestro equipo. Si llega menos, se reparte lo que llegue en la misma proporción.`,
     "Anótate con Melanie. Los lugares los asigna Melanie o Michael; si hay más interesados que lugares, rotamos."].filter(x => x !== "").join("\n").replace(/\n\n\n+/g, "\n\n");
 }
 function renderOrden() {
@@ -538,7 +538,7 @@ function renderConta(P, F) {
   const ck = (k, t, s) => `<label class="ck"><input type="checkbox" data-c="${k}"${get(E, k) ? " checked" : ""}><span>${t}${s ? `<small>${s}</small>` : ""}</span></label>`;
   $("c_lino").innerHTML = P.lino.n ? `<div class="f"><label>Proveedor reservado</label><select data-c2="lino.prov">${Object.entries(V.PROV).map(([k, t]) => `<option value="${k}"${(get(E, "lino.prov") || C.lino?.tier || "premium") === k ? " selected" : ""}>${t}</option>`).join("")}</select><div class="hint" style="font-size:12.5px;color:var(--muted);margin-top:4px">Cotizado ${C.lino?.tier === "estandar" ? "estándar" : "premium"}: ${m(C.lino?.total ?? P.lino.total)}. Lo que el cliente les paga sale del proveedor que se reserve.</div></div>` + ck("lino.pagado", `El cliente le pagó directo al proveedor`, `estimado ${m(P.lino.total)} · ${P.lino.n} personas × ${P.lino.horas} h`) + ck("lino.hoja", "Hoja firmada del capitán por su parte de la propina", `${m(P.poolMes)} para ${P.lino.n + P.mdb.n} meseros`) : `<div class="note">Sin meseros del proveedor.</div>`;
   $("c_tip").innerHTML = C.fact ? `<div class="note">Factura completa: no hay propina en efectivo. El servicio (${m(C.fb.serv)}) y el cargo administrativo (${m(C.fb.cargo)}) se pagan por nómina como servicio.</div>` :
-    ck("propina.aceptada", "El cliente aceptó la propina en la cotización firmada", `${m(P.acordada)} · ${CFG.propina} % del consumo`) +
+    ck("propina.aceptada", "El cliente aceptó la propina en la cotización firmada", `${m(P.acordada)} · ${CFG.propina} %${C.consumoTour ? " de alimentos, bebidas y recorrido" : " del consumo"}`) +
     `<div class="row2"><div class="f"><label>Recibida</label><input data-c2="propina.recibida" type="number" inputmode="decimal" min="0" value="${esc(get(E, "propina.recibida") ?? "")}" placeholder="Pendiente"></div><div class="f"><label>Fecha</label><input data-c2="propina.fecha" type="date" value="${esc(get(E, "propina.fecha") || "")}"></div></div>` +
     `<div class="f"><label>La recibió (coordinador)</label><input data-c2="propina.quien" list="dl_coordinador" value="${esc(get(E, "propina.quien") || "")}"></div>` +
     ck("propina.recibo", "Recibo firmado entregado al cliente") + ck("propina.sobre", "Guardada en sobre cerrado", "nunca en caja ni en banco") + ck("propina.repartida", "Reparto entregado al equipo", "contra firma de cada quien");
@@ -608,7 +608,7 @@ const WR = rows => `<div class="wr">${rows.map(([a, b]) => `<div><span>${a}</spa
 const WP = t => `<p>${t}</p>`;
 const RN = { coordinador: "Coordinador(a)", chef: "Chef", sous: "Sous chef", cocinero: "Cocinero", lavaloza: "Lavaloza" };
 const WHY = {
-  pagos: () => WH("Propina", WP(`${CFG.propina} % del consumo antes de IVA, en efectivo: ${CFG.equipo} % para nuestro equipo por puntos y ${CFG.meseros} % para los meseros (los del proveedor y los de Dos Búhos, parejo). Si llega menos, se reparte lo que llegó en la misma proporción. Con factura completa es servicio por nómina: en mano queda ${Math.round(CFG.enManoNomina * 100)} %.`)) +
+  pagos: () => WH("Propina", WP(`${CFG.propina} % de alimentos, bebidas y recorrido antes de IVA (las botellas no), en efectivo: ${CFG.equipo} % para nuestro equipo por puntos y ${CFG.meseros} % para los meseros; la parte del recorrido es toda para nuestro equipo (los del proveedor y los de Dos Búhos, parejo). Si llega menos, se reparte lo que llegó en la misma proporción. Con factura completa es servicio por nómina: en mano queda ${Math.round(CFG.enManoNomina * 100)} %.`)) +
     WH("Puntos por puesto", WR([...Object.entries(RN).map(([k, n]) => [n, CFG.puntos[k]]), ["Cocinero o lavaloza externo", CFG.puntos.externo]])) +
     WH("Día normal y hora extra", WR(Object.entries(RN).map(([k, n]) => [n, `${m(CFG.dia[k])} · ${m(CFG.extra[k])}/h`]))) +
     WH("Horas extra", WP(`Solo en eventos privados fuera de horario, al doble, máximo ${CFG.topeExtra} al día: coordinación horas del evento + 1, cocina las horas del evento, lavaloza + 2. En mano queda ${Math.round(CFG.enManoExtra * 100)} %.`)) +

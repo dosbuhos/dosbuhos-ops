@@ -4,7 +4,7 @@
 // Shared by index.html (summary under the quote) and evento.html (the event page). Defaults below; Ajustes overrides them.
 (function (root) {
   const DEFAULTS = {
-    propina: 15, equipo: 10, meseros: 5,          // % del consumo antes de IVA
+    propina: 15, equipo: 10, meseros: 5,          // % de alimentos, bebidas y recorrido antes de IVA (la parte del recorrido, toda al equipo)
     puntos: { coordinador: 1.5, chef: 1.5, sous: 1.25, cocinero: 1, lavaloza: 1, externo: 0.5 },
     bandas: [[60, 1.5], [150, 1.5], [100000, 1.5]],    // hasta N invitados → días normales garantizados. 17 dic 2026: 1.5 is a hard floor at every size (bigger events bring more external waiters, not a higher guarantee)
     dia: { coordinador: 1087, chef: 1217, sous: 1147, cocinero: 1008, lavaloza: 923 },     // día normal: base + propinas
@@ -128,9 +128,12 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     opts = opts || {};
     const pax = calc.pax || 0, consumo = calc.consumo || 0, priv = !!calc.priv, hrs = calc.hrs || 0, H = calc.H || hrs;
     const corp = !!calc.fact;
-    const acordada = consumo * cfg.propina / 100;
+    // The tip also covers the recorrido (before IVA, 18 dic 2026); the provider's waiters don't work it, so its part goes all to our team.
+    const tourB = calc.consumoTour || 0, baseTip = consumo + tourB;
+    const acordada = baseTip * cfg.propina / 100;
     const recibido = opts.recibido == null || opts.recibido === '' ? acordada : Math.max(0, Number(opts.recibido) || 0);
-    const poolEq = cfg.propina ? recibido * cfg.equipo / cfg.propina : 0, poolMes = cfg.propina ? recibido * cfg.meseros / cfg.propina : 0;
+    const rTour = baseTip ? recibido * tourB / baseTip : 0, rResto = recibido - rTour;
+    const poolEq = cfg.propina ? rResto * cfg.equipo / cfg.propina + rTour : 0, poolMes = cfg.propina ? rResto * cfg.meseros / cfg.propina : 0;
     const tipMano = corp ? cfg.enManoNomina : 1;     // corporate: the servicio goes through payroll
     const slots = plantilla(calc, cfg, opts.extras);
     const ptsDe = rol => (rol === 'cocExt' || rol === 'lavExt') ? cfg.puntos.externo : (cfg.puntos[rol] || 0);
