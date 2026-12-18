@@ -239,8 +239,12 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   places against their goal, their sales and budget (owners only), and the programs running with the ideas to review.
   Then the month day by day (`src/calendario.js`, `calendario` in `/api/programas`): one card per open day with one
   number, the people that day (who came, from the points of sale, on the days gone; who is booked in OpenTable, walk-ins
-  aside, from today), against a usual day (a day gone: that weekday's average guests of the last six months; a day ahead:
-  what is usually already booked at this distance, `pronostico`). A quarter under is amber, "va atrás"; a quarter over
+  aside, from today), against a usual day plus the year's growth goal (`CRECER`, 15%; Eric, 18 Dec 2026: grow a little
+  every year; a day gone: that weekday's average guests of the last six months; a day ahead: what is usually already
+  booked at this distance, `pronostico`). Capacity (`CAPACIDAD`): the restaurant's 180 seats in OpenTable (Salón 56,
+  Mezquite 48, Pirul 26, Arcos 20, Patio 16, Bar 14; Picnic, Degustación, Recorrido and Petanque are for experiences)
+  over about 1.5 seatings, 270 a day; from 85% of it a day is "casi lleno" (a light card: do not promote it), and the
+  guests figure says what share of the month's room it holds. A quarter under is amber, "va atrás"; a quarter over
   and 3 more, green, "va adelante" (`estadoRitmo`; never "atrás" when a usual day holds under 4 by then). Nochebuena, Navidad, Fin de año and Año
   nuevo are named and not judged. Each card shows the programs that run that day (the active ones tied to weekdays or
   to that one date; the every-day ones stay in the list): their names on a computer, two letters on the phone, the same
