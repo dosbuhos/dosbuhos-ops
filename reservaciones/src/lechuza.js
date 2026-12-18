@@ -78,6 +78,7 @@ LUZ
 REGLAS
 - Botellas: nunca las dibuja ChatGPT. Si el programa tiene un vino con recorte (PACKSHOTS de abajo), el prompt deja su espacio vacío, iluminado, con sombra de contacto, y se pega en Canva. Si no hay recorte, una copa de ese vino o nada de vino.
 - Búhos, opcionales: solo nuestras dos lechuzas de las etiquetas (cara blanca en forma de corazón, ojos oscuros, lomo dorado pálido, sin penachos), en grabado. Nunca búhos cornudos ni de caricatura.
+- Comida: la generada se ve falsa de cerca (la masa del tamal en la prueba de la Candelaria). Si la comida es el héroe, recórtala de una foto real de plato (adjunta); si no, que quede chica, envuelta o cerrada.
 - Personas: nunca generadas. Ángel o Lalo solo con su foto real ("angel") o sin cara (sus manos, su plato).
 - "Dos Búhos" con acento y nunca traducido.
 - Nunca: texto o letras en la imagen; viñedos, colinas, montañas, muros de piedra, torres o cúpulas que no estén en la foto adjunta; botellas o etiquetas; caras generadas; aspecto de render 3D, brillo, bruma, bokeh, destellos, degradados, sombras digitales; corazones, Cupido, diamantina, confeti, papel picado, calaveras, sombreros.
