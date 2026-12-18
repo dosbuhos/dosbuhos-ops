@@ -47,10 +47,13 @@
 //   GET  /auth/google-negocio                where Google returns after the Business Profile sign-in
 //   GET  /api/programas?m=YYYY-MM          one month of Programas: what runs, ideas, the experiences that fit it, its context (money for owners)
 //   GET  /api/programa/dia?f=YYYY-MM-DD    one day of the Programas calendar: bookings by time, prepaid experiences, walk-ins; counts only
+//   GET  /api/programas/anio                the year's list: programs and ideas not over, the catalog's experiences of the next twelve months
+//   POST /api/programa/paso                 {id, paso, hecho}: tick a step of the launch plan (not hosts)
+//   POST /api/programa/asset                {id, asset, hecho}: mark an asset made (not hosts)
 //   POST /api/programa                      {id?, ...columns} or {sugerencia, mes}: create, program an experience or change one (not hosts)
 //   POST /api/programa/estado               {id, estado: activo|pausado|terminado}: pause, resume or end one (not hosts)
 //   POST /api/programa/descartar            {id} or {sugerencia, mes}: take a program, an idea or a suggested experience off the page (not hosts)
-//   POST /api/programa/escribir             {id, que: brief|imagen}: Claude writes the marketing brief or the image prompt (not hosts)
+//   POST /api/programa/escribir             {id, que: brief|imagen|asset, asset?}: Claude writes the brief, the image prompt or one asset's copy (not hosts)
 //   POST /api/programa/proponer             {mes, objetivo?, pide?}: Claude proposes three experiences for the month; nothing is saved (not hosts)
 //   POST /api/programa/ideas                {mes, ideas: [...]}: keep the proposals the team picked, as ideas of the month (not hosts)
 //   GET|POST /meta/webhook                   Meta's check and its messages (no Hub login; the app secret's signature is the key)

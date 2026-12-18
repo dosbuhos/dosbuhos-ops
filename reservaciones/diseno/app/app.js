@@ -730,7 +730,16 @@ async function programasDe(mes, viejaVale) {
     return r;
   } catch (e) { if (viejaVale && c && !e.sesion) return c.r; throw e; }
 }
-const PESTANAS_P = ['programados', 'ideas', 'todos'];
+const PESTANAS_P = ['programados', 'ideas', 'todos', 'semana'];
+/** The year's list (programs and ideas not over, the catalog's next twelve months): the filter "Todo el año" and the
+ *  tab "Esta semana" read it. Kept for a minute. */
+let anioLeido = null;
+async function programasAnio(viejaVale) {
+  if (anioLeido && Date.now() - anioLeido.t < 60_000) return anioLeido.r;
+  try { const r = await pedir('api/programas/anio'); anioLeido = { r, t: Date.now() }; return r; } catch (e) { if (viejaVale && anioLeido) return anioLeido.r; return null; }
+}
+/** The list's filters and order (V10), kept while moving between months and tabs; what is folded open on a card. */
+let filtroP = {}, abiertoF = '', abiertosP = [];
 function leerRutaP(resto) {
   const o = { mes: '', pestana: 'programados', sel: '', editar: false, nuevo: false }; let i = 0;
   if (/^\d{4}-(0[1-9]|1[0-2])$/.test(resto[i] || '')) o.mes = resto[i++];
@@ -746,7 +755,8 @@ async function programas(resto, calla) {
   const pedido = location.hash, q = leerRutaP(resto);
   if (!app.firstChild) fuera('Pulso', '<span>Cargando los programas…</span>');
   let r, actual, partes;
-  try { [r, actual, ...partes] = await Promise.all([programasDe(q.mes, calla && estado.tipo === 'programas'), semana(null, true), import('./dia.js'), import('./adaptar.js'), import('./programas.js')]); }
+  let anio;
+  try { [r, actual, anio, ...partes] = await Promise.all([programasDe(q.mes, calla && estado.tipo === 'programas'), semana(null, true), programasAnio(true), import('./dia.js'), import('./adaptar.js'), import('./programas.js')]); }
   catch (e) { if (location.hash !== pedido) return; noCargo(e, 'los programas'); return; }
   if (location.hash !== pedido) return;
   const [{ construir }, { adaptar }, P] = partes, t = tel.matches, puede = !!yo && yo.rol !== 'Anfitrión';
@@ -758,8 +768,8 @@ async function programas(resto, calla) {
   if (t && barra) { const g = barra.querySelector('[role="group"]'); if (g) g.remove();
     if (puede) barra.insertAdjacentHTML('beforeend', '<button type="button" data-nuevo style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid #3d332c; border-radius: 10px; background: transparent; color: #f1ecdf; font: 600 14px Archivo, system-ui, sans-serif;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nuevo</button>'); }
   const dia = estado.tipo === 'programas' && estado.o && estado.o.dia && estado.o.dia.slice(0, 7) === r.mes ? estado.o.dia : '';
-  const base = { tel: t, dinero: conVentas(), puede, hoy: r.hoy, pestana: q.pestana, objetivo, ruta: rutaP, dia };
-  const lista = P.elementos(r, base), sel = q.nuevo ? '' : q.sel || (!t && lista[0] ? P.llave(lista[0]) : '');
+  const base = { tel: t, dinero: conVentas(), puede, hoy: r.hoy, pestana: q.pestana, objetivo, ruta: rutaP, dia, filtro: filtroP, anio, abiertoF, abiertos: abiertosP };
+  const lista = q.pestana === 'semana' ? [] : P.elementos(r, base), sel = q.nuevo ? '' : q.sel || (!t && lista[0] ? P.llave(lista[0]) : '');
   const o = { ...base, sel, editar: q.editar && !!q.sel, nuevo: q.nuevo };
   const html = `<div class="${raiz ? raiz.className : 'pg'}">${barra ? (t ? `<div>${barra.outerHTML}</div>` : barra.outerHTML) : ''}${P.pagina(r, t ? { ...o, sel: '' } : o)}${tabs ? `<div style="position: sticky; bottom: 0; z-index: 5;">${tabs.outerHTML}</div>` : ''}</div>`;
   estado = { tipo: 'programas', r, q, o, P, objetivo, puede, t: Date.now() };
@@ -809,7 +819,9 @@ function hojaDiaP(f) {
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('dia-p')) { e.preventDefault(); document.getElementById('dia-p').remove(); } });
 /** The item in the panel or the sheet. */
-const itemP = () => { const { r, o, P } = estado; return o.sel ? P.elementos(r, { ...o, objetivo: '', pestana: 'todos' }).find((x) => P.llave(x) === o.sel) || null : null; };
+const itemP = () => { const { r, o, P } = estado; if (!o.sel) return null;
+  const A = o.anio, deAnio = A ? [...A.programas, ...A.sugerencias] : [];
+  return P.elementos(r, { ...o, objetivo: '', pestana: 'todos', filtro: null }).find((x) => P.llave(x) === o.sel) || deAnio.find((x) => P.llave(x) === o.sel) || null; };
 /** The phone's sheet: the card of the item picked, or its form. */
 function hojaP() {
   document.getElementById('ficha-p')?.remove();
@@ -824,6 +836,7 @@ function hojaP() {
       <button type="button" data-accion="cerrar" aria-label="Cerrar" style="width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: #1c1a18;"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div data-ficha>${cuerpo}</div></div>`;
   fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrarHojaP(); else tocarProgramas(e); });
+  fondo.addEventListener('change', marcarPlanP);
   document.body.append(fondo); prepararFicha(fondo.querySelector('[data-ficha]'));
   const f = fondo.querySelector('input[name="titulo"]'); if (o.nuevo && f) f.focus();
 }
@@ -844,20 +857,26 @@ function prepararFicha(ficha) {
     const { abrirCalendario } = await import('./calendario.js'), campo = f.elements[b.dataset.fechaCampo], pon = (v) => { campo.value = v; b.querySelector('span').textContent = P.textoFecha(v); };
     abrirCalendario({ ancla: b, valor: campo.value, hoy: r.hoy, titulo: b.dataset.fechaCampo === 'desde' ? 'Empieza' : 'Termina', alElegir: pon, alVaciar: b.dataset.fechaCampo === 'hasta' ? () => pon('') : null });
   });
+  f.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-agregar]'); if (a) { const c = f.querySelector(`[data-filas="${a.dataset.agregar}"]`); c.insertAdjacentHTML('beforeend', P.filaNueva(a.dataset.agregar)); c.lastElementChild.querySelector('input:not([type="hidden"]), select').focus(); return; }
+    const q = e.target.closest('[data-quitar-fila]'); if (q) q.closest('[data-fila]').remove();
+  });
+  const filas = (t) => [...f.querySelectorAll(`[data-fila="${t}"]`)].map((b) => Object.fromEntries([...b.querySelectorAll('[data-k]')].map((i) => [i.dataset.k, i.value])));
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); if (!estado.puede) return;
     const fd = new FormData(f), d = Object.fromEntries(fd), b = f.querySelector('button[type="submit"]'), aviso = f.querySelector('[data-aviso]');
     d.objetivos = fd.getAll('objetivos'); d.dias = fd.getAll('dias'); if (x && x.id) d.id = x.id; else d.estado = 'activo';
+    d.recursos = filas('recurso'); d.pasos = filas('paso').map((p) => ({ ...p, hecho: p.hecho === '1' })); d.assets = filas('asset').map((a) => ({ ...a, hecho: a.hecho === '1' }));
     if (x && x.clave) return;                                       // an experience is programmed from its card, not edited
     b.disabled = true; const antes = b.textContent; b.textContent = 'Guardando…'; aviso.textContent = '';
-    try { const j = await enviarP('api/programa', d); avisoResena(x ? 'Guardado.' : 'Programa creado.'); ir(rutaP({ mes: r.mes, pestana: !x && estado.o.pestana === 'ideas' ? 'programados' : estado.o.pestana, sel: `p/${j.id}` })); }
+    try { const j = await enviarP('api/programa', d); anioLeido = null; avisoResena(x ? 'Guardado.' : 'Programa creado.'); ir(rutaP({ mes: r.mes, pestana: !x && estado.o.pestana === 'ideas' ? 'programados' : estado.o.pestana, sel: `p/${j.id}` })); }
     catch (err) { b.disabled = false; b.textContent = antes; aviso.textContent = String(err.message || err); }
   });
 }
 async function enviarP(ruta, cuerpo) {
   const res = await fetch(new URL(ruta, document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(cuerpo) });
   const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || `No se pudo (${res.status})`);
-  programasLeidos.clear(); return j;
+  programasLeidos.clear(); anioLeido = null; return j;
 }
 /** A second tap within four seconds confirms what is hard to take back (ending a program, discarding an idea). */
 function segundoToque(b, texto) {
@@ -929,6 +948,10 @@ async function tocarProgramas(e) {
   if (el.hasAttribute('data-nuevo')) { ir(rutaP({ mes, pestana: o.pestana, nuevo: true })); return; }
   if (el.hasAttribute('data-proponer')) { abrirPropuestas(el); return; }
   if (el.dataset.calDia) { elegirDiaP(el.dataset.calDia); return; }
+  if (el.dataset.quitarF) { const [k, v] = [el.dataset.quitarF.slice(0, el.dataset.quitarF.indexOf(':')), el.dataset.quitarF.slice(el.dataset.quitarF.indexOf(':') + 1)];
+    filtroP = k === 'anio' ? { ...filtroP, anio: false } : { ...filtroP, [k]: (filtroP[k] || []).filter((q) => q !== v) }; abiertoF = ''; ir(rutaP({ mes, pestana: o.pestana })); return; }
+  if (el.hasAttribute('data-limpiar-f')) { filtroP = { orden: filtroP.orden || '' }; abiertoF = ''; ir(rutaP({ mes, pestana: o.pestana })); return; }
+  if (el.hasAttribute('data-abrir-filtros')) { hojaFiltrosP(); return; }
   // the band's own links (a month on the phone, a day of the calendar, the month's ideas): any route of the app
   if (el.localName === 'a' && /^#\/[a-z]/.test(href)) { if (tel.matches) guardado.set(ultima, scrollY); ir(href); return; }
   const acc = el.dataset.accion; if (!acc) return;
@@ -938,21 +961,70 @@ async function tocarProgramas(e) {
   if (!x) return;
   if (acc === 'editar') { ir(rutaP({ mes, pestana: o.pestana, sel: o.sel, editar: true })); return; }
   if (acc === 'copiar') { copiar(String((el.dataset.que === 'brief' ? x.brief : x.imagen) || ''), 'Copiado.'); return; }
+  if (acc === 'copiar-asset') { copiar(String(((x.assets || []).find((a) => a.id === el.dataset.asset) || {}).texto || ''), 'Copiado.'); return; }
   if (acc === 'terminar' && !segundoToque(el, 'Toca otra vez para terminarlo')) return;
   if (acc === 'descartar' && !segundoToque(el, 'Toca otra vez para descartarla')) return;
-  const antes = el.textContent; el.disabled = true; el.textContent = acc === 'escribir' ? 'Claude está escribiendo…' : 'Un momento…';
+  const antes = el.textContent; el.disabled = true; el.textContent = /^escribir/.test(acc) ? 'Claude está escribiendo…' : 'Un momento…';
   try {
-    if (acc === 'programar') { const j = await enviarP('api/programa', x.clave ? { sugerencia: x.clave, mes } : { id: x.id, estado: 'activo' });
+    if (acc === 'programar') { const j = await enviarP('api/programa', x.clave ? { sugerencia: x.clave, mes: x.mes || mes } : { id: x.id, estado: 'activo' });
       avisoResena('Programado. Revisa sus fechas y su meta.'); ir(rutaP({ mes, pestana: o.pestana === 'ideas' ? 'programados' : o.pestana, sel: `p/${j.id}` })); return; }
     if (acc === 'descartar') { await enviarP('api/programa/descartar', x.clave ? { sugerencia: x.clave, mes } : { id: x.id }); avisoResena(x.clave ? 'Descartada para este mes.' : 'Quitado de la lista.');
       if (tel.matches) cerrarHojaP(); ir(rutaP({ mes, pestana: o.pestana })); return; }
     if (['pausar', 'reanudar', 'terminar'].includes(acc)) { await enviarP('api/programa/estado', { id: x.id, estado: { pausar: 'pausado', reanudar: 'activo', terminar: 'terminado' }[acc] });
       avisoResena({ pausar: 'Pausado.', reanudar: 'Corre otra vez.', terminar: 'Terminado.' }[acc]); ir(rutaP({ mes, pestana: o.pestana, sel: o.sel })); return; }
+    if (acc === 'escribir-asset') { await enviarP('api/programa/escribir', { id: x.id, que: 'asset', asset: el.dataset.asset }); avisoResena('Escrito.');
+      if (!abiertosP.includes('assets')) abiertosP.push('assets'); pintar(true); return; }
     if (acc === 'escribir') { await enviarP('api/programa/escribir', { id: x.id, que: el.dataset.que }); avisoResena(el.dataset.que === 'brief' ? 'Brief listo.' : 'Prompt de imagen listo.');
       programasLeidos.clear(); pintar(true); return; }
   } catch (err) { if (el.isConnected) { el.disabled = false; el.textContent = antes; } avisoResena(String(err.message || err)); }
 }
-app.addEventListener('change', (e) => { if (estado.tipo === 'programas' && e.target.matches('[data-objetivo-sel]')) { estado.objetivo = e.target.value; ir(rutaP({ mes: estado.r.mes, pestana: estado.o.pestana })); } });
+app.addEventListener('change', (e) => { if (estado.tipo !== 'programas') return; const i = e.target, { r, o } = estado;
+  if (i.matches('[data-objetivo-sel]')) { estado.objetivo = i.value; ir(rutaP({ mes: r.mes, pestana: o.pestana })); return; }
+  if (i.dataset.f) { const k = i.dataset.f, xs = new Set(filtroP[k] || []); if (i.checked) xs.add(i.value); else xs.delete(i.value); filtroP = { ...filtroP, [k]: [...xs] }; abiertoF = k; ir(rutaP({ mes: r.mes, pestana: o.pestana })); return; }
+  if (i.dataset.fmes) { filtroP = { ...filtroP, anio: i.dataset.fmes === 'anio' }; abiertoF = ''; ir(rutaP({ mes: r.mes, pestana: o.pestana })); return; }
+  if (i.dataset.orden !== undefined && i.type === 'radio') { filtroP = { ...filtroP, orden: i.dataset.orden }; abiertoF = ''; ir(rutaP({ mes: r.mes, pestana: o.pestana })); return; }
+  marcarPlanP(e); });
+/** A step of a launch plan or an asset ticked: saved at once, then the page reads again. */
+async function marcarPlanP(e) {
+  const i = e.target, paso = i.dataset.paso, asset = i.dataset.assetHecho; if (!paso && !asset) return;
+  i.disabled = true;
+  try { await enviarP(paso ? 'api/programa/paso' : 'api/programa/asset', paso ? { id: Number(i.dataset.programa), paso, hecho: i.checked } : { id: Number(i.dataset.programa), asset, hecho: i.checked });
+    anioLeido = null; avisoResena(i.checked ? 'Hecho.' : 'Pendiente otra vez.'); pintar(true); }
+  catch (err) { i.disabled = false; i.checked = !i.checked; avisoResena(String(err.message || err)); }
+}
+// a menu of the filter bar: one open at a time, closed by a tap outside; a card's folds remember being open
+document.addEventListener('toggle', (e) => { const d = e.target; if (estado.tipo !== 'programas' || !(d instanceof HTMLDetailsElement)) return;
+  if (d.dataset.filtro) { if (d.open) { abiertoF = d.dataset.filtro; for (const o of document.querySelectorAll('details[data-filtro][open]')) if (o !== d) o.open = false; } else if (abiertoF === d.dataset.filtro) abiertoF = ''; }
+  if (d.dataset.plegable) { const k = d.dataset.plegable; abiertosP = d.open ? [...new Set([...abiertosP, k])] : abiertosP.filter((x) => x !== k);
+    const sm = d.querySelector('summary > span:last-child'); if (sm && sm.firstChild) sm.firstChild.textContent = d.open ? 'Plegar' : k === 'plan' ? 'Ver los pasos' : 'Ver las piezas'; } }, true);
+document.addEventListener('click', (e) => { if (estado.tipo === 'programas' && !e.target.closest('details[data-filtro]')) for (const d of document.querySelectorAll('details[data-filtro][open]')) { d.open = false; abiertoF = ''; } });
+/** The phone's sheet of filters: chosen there, applied with its button. */
+async function hojaFiltrosP() {
+  document.getElementById('filtros-p')?.remove();
+  let d = JSON.parse(JSON.stringify(filtroP));
+  const fondo = document.createElement('div'); fondo.id = 'filtros-p';
+  fondo.style.cssText = 'position: fixed; inset: 0; z-index: 60; background: rgba(28,26,24,.45); display: flex; align-items: flex-end;';
+  fondo.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Filtrar y ordenar" class="pg" style="width: 100%; max-height: 92vh; overflow: auto; overscroll-behavior: contain; background: #f6f4ee; border-radius: 16px 16px 0 0; padding: 0 16px;">
+    <div style="position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 -16px; padding: 6px 4px 6px 16px; background: #f6f4ee; border-bottom: 1px solid #dcd6c8;">
+      <span style="font-size: 17px; font-weight: 700;">Filtrar y ordenar</span><span style="display: flex; align-items: center;"><button type="button" data-limpiar-hoja style="min-height: 44px; padding: 0 10px; border: 0; background: transparent; color: #0a6f7c; font: 650 15px Archivo, system-ui, sans-serif;">Limpiar</button>
+      <button type="button" data-cerrar-hoja aria-label="Cerrar" style="width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: #1c1a18;"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></div>
+    <div data-hoja-cuerpo></div></div>`;
+  const { r, o, P } = estado, caja = fondo.querySelector('[data-hoja-cuerpo]');
+  const pinta = () => { const y = fondo.firstElementChild.scrollTop, n = estado.o.pestana === 'semana' ? 0 : P.elementos(r, { ...o, filtro: d, anio: estado.o.anio }).length;
+    caja.innerHTML = P.hojaFiltros(r, o, d, n); fondo.firstElementChild.scrollTop = y; };
+  const cerrar = () => fondo.remove();
+  fondo.addEventListener('click', async (e) => {
+    if (e.target === fondo || e.target.closest('[data-cerrar-hoja]')) { cerrar(); return; }
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-limpiar-hoja')) { d = {}; pinta(); return; }
+    if (b.dataset.fo !== undefined) { d.orden = b.dataset.fo; pinta(); return; }
+    if (b.dataset.fm) { d.anio = b.dataset.fm === 'anio'; if (d.anio && !estado.o.anio) { estado.o.anio = await programasAnio(true); } pinta(); return; }
+    if (b.dataset.fc) { const k = b.dataset.fc.slice(0, b.dataset.fc.indexOf(':')), v = b.dataset.fc.slice(b.dataset.fc.indexOf(':') + 1), xs = new Set(d[k] || []); if (xs.has(v)) xs.delete(v); else xs.add(v); d[k] = [...xs]; pinta(); return; }
+    if (b.dataset.mes) { filtroP = { ...d, anio: false }; cerrar(); ir(rutaP({ mes: b.dataset.mes, pestana: o.pestana })); return; }
+    if (b.hasAttribute('data-aplicar-f')) { filtroP = d; cerrar(); ir(rutaP({ mes: r.mes, pestana: o.pestana })); }
+  });
+  document.body.append(fondo); pinta();
+}
 app.addEventListener('keydown', (e) => { if (e.key !== 'Enter' || estado.tipo !== 'programas') return; const f = e.target.closest('[data-llave]'); if (f && f.localName !== 'a') { e.preventDefault(); ir(rutaP({ mes: estado.r.mes, pestana: estado.o.pestana, sel: f.dataset.llave })); } });
 
 /** A link in the previous app's form (#c/30/conv/<id>, #r/<date>, #v/<period>/<date>, #e) to the same page in this one;

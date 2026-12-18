@@ -825,12 +825,63 @@ for (const [ancho, como] of [[1440, 'duena'], [390, 'duena'], [1440, 'anfitrion'
     ficha = await v.p.evaluate(() => { const f = document.querySelector('#ficha-p [data-ficha]') || document.querySelector('#app aside [data-ficha]'); return f ? f.innerText.replace(/\s+/g, ' ') : ''; });
     ok(/\b12\b/.test(ficha) && /personas/.test(ficha) && /Un chef de Querétaro/.test(ficha) && /6 semanas antes: colaboración con el chef\. Conserjes de hotel\./.test(ficha),
       `PR6 (${ancho}) Editar guarda su meta, con quién y su plan, un paso por línea`);
+    // V10: what it needs and its launch plan, folded; a step ticked stays ticked; the form takes a step of its own
+    const fichaSel = () => v.p.evaluate(() => { const f = document.querySelector('#ficha-p [data-ficha]') || document.querySelector('#app aside [data-ficha]'); return f ? f.innerText.replace(/\s+/g, ' ') : ''; });
+    const plegado = await v.p.evaluate(() => { const d = document.querySelector('#ficha-p details[data-plegable="plan"], #app aside details[data-plegable="plan"]'); return d ? !d.open : null; });
+    await v.p.evaluate(() => document.querySelector('#ficha-p details[data-plegable="plan"] summary, #app aside details[data-plegable="plan"] summary').click()); await new Promise((r) => setTimeout(r, 300));
+    const nPasos = await v.p.evaluate(() => document.querySelectorAll('#ficha-p [data-paso], #app aside [data-paso]').length);
+    await v.p.evaluate(() => document.querySelector('#ficha-p [data-paso], #app aside [data-paso]').click());
+    await v.p.waitForFunction(() => { const c = document.querySelector('#ficha-p [data-paso], #app aside [data-paso]'); return c && c.checked && !c.disabled; }, null, { timeout: 8000 }).catch(() => {}); await new Promise((r) => setTimeout(r, 500));
+    ficha = await fichaSel();
+    const abierto = await v.p.evaluate(() => { const d = document.querySelector('#ficha-p details[data-plegable="plan"], #app aside details[data-plegable="plan"]'); return !!d && d.open; });
+    ok(plegado === true && nPasos >= 4 && /Qué necesita/.test(ficha) && /Plan de lanzamiento/.test(ficha) && new RegExp(`1 de ${nPasos} hechos`).test(ficha) && abierto && /Assets y dónde se publican/.test(ficha) && /Configurar para poder medirlo/.test(ficha),
+      `PR14 (${ancho}) la ficha dice qué necesita; su plan de lanzamiento viene plegado, se abre y un paso marcado se queda marcado: ${nPasos} pasos | ${(/\d+ de \d+ hechos/.exec(ficha) || [''])[0]}`);
+    await boton('Editar'); await v.p.waitForSelector('form[data-programa-form]', { timeout: 6000 }).catch(() => {});
+    await v.p.evaluate(() => { const f = document.querySelector('form[data-programa-form]'); f.querySelector('[data-agregar="paso"]').click(); const b = [...f.querySelectorAll('[data-fila="paso"]')].pop();
+      b.querySelector('[data-k="que"]').value = 'Llamar a Ángel para la cata'; b.querySelector('[data-k="antes"]').value = '30'; b.querySelector('[data-k="quien"]').value = 'Eric';
+      f.querySelector('[data-agregar="recurso"]').click(); const q = [...f.querySelectorAll('[data-fila="recurso"]')].pop(); q.querySelector('[data-k="t"]').value = 'otro'; q.querySelector('[data-k="d"]').value = 'Un DJ';
+      f.querySelector('input[name="esfuerzo"][value="trabajo"]').checked = true; f.requestSubmit(); });
+    await v.p.waitForFunction(() => !document.querySelector('form[data-programa-form]'), null, { timeout: 8000 }).catch(() => {}); await new Promise((r) => setTimeout(r, 900));
+    ficha = await fichaSel();
+    ok(/Llamar a Ángel para la cata/.test(ficha) && /Un DJ/.test(ficha) && /Pide trabajo/.test(ficha) && new RegExp(`1 de ${nPasos + 1} hechos`).test(ficha),
+      `PR15 (${ancho}) el formulario agrega un paso, algo que necesita y su esfuerzo, y el paso ya hecho sigue hecho: ${(/\d+ de \d+ hechos/.exec(ficha) || [''])[0]}`);
     if (ancho < 700) { await v.p.evaluate(() => document.querySelector('#ficha-p [data-accion="cerrar"]').click()); await new Promise((r) => setTimeout(r, 500)); }
     // Descartar, with a second tap: the experience leaves the month
     await aIdeas();
     const t1 = await v.p.evaluate(() => document.querySelector('#app [data-llave^="s/"] .c-n, #app a[data-llave^="s/"] > span:nth-child(2)').textContent.trim());
     await abre('s/'); await boton('Descartar'); await boton('Toca otra vez para descartarla'); await new Promise((r) => setTimeout(r, 1200)); s = await v.lee();
     ok(!s.texto.includes(t1), `PR7 (${ancho}) Descartar, con un segundo toque, la quita del mes: ${t1}`);
+    // V10: the list's filters (what it needs, here the sommelier), their chips, the whole year month by month, and this week
+    await aIdeas();
+    const filas = () => v.p.evaluate(() => document.querySelectorAll('#app [data-llave]').length);
+    const antesF = await filas();
+    let nHoja = null;
+    if (ancho < 700) {
+      await v.p.evaluate(() => document.querySelector('#app [data-abrir-filtros]').click()); await v.p.waitForSelector('#filtros-p [data-fc="rec:sommelier"]', { timeout: 4000 }).catch(() => {});
+      await v.p.evaluate(() => document.querySelector('#filtros-p [data-fc="rec:sommelier"]').click()); await new Promise((r) => setTimeout(r, 200));
+      nHoja = Number((await v.p.evaluate(() => document.querySelector('#filtros-p [data-aplicar-f]').textContent)).replace(/\D/g, ''));
+      await v.p.evaluate(() => document.querySelector('#filtros-p [data-aplicar-f]').click());
+    } else {
+      await v.p.evaluate(() => document.querySelector('#app details[data-filtro="rec"] summary').click()); await new Promise((r) => setTimeout(r, 200));
+      await v.p.evaluate(() => document.querySelector('#app input[data-f="rec"][value="sommelier"]').click());
+    }
+    await v.p.waitForFunction(() => !!document.querySelector('#app [data-quitar-f="rec:sommelier"]'), null, { timeout: 6000 }).catch(() => {}); await new Promise((r) => setTimeout(r, 400));
+    const conF = await filas(), titulos = await v.p.evaluate(() => [...document.querySelectorAll('#app [data-llave]')].map((e) => e.textContent.replace(/\s+/g, ' ').trim().slice(0, 40)));
+    ok(conF > 0 && conF < antesF && (nHoja == null || nHoja === conF) && titulos.some((t) => /Ángel|cata|Cata/.test(t)),
+      `PR16 (${ancho}) filtrar por «Sommelier (Ángel)» deja ${conF} de ${antesF}${nHoja != null ? `, los que anunciaba la hoja (${nHoja})` : ''}, con su chip: ${titulos.slice(0, 3).join(' / ')}`);
+    await v.p.evaluate(() => document.querySelector('#app [data-quitar-f="rec:sommelier"]').click()); await v.p.waitForFunction(() => !document.querySelector('#app [data-quitar-f]'), null, { timeout: 6000 }).catch(() => {}); await new Promise((r) => setTimeout(r, 300));
+    const sinF = await filas();
+    if (ancho < 700) { await v.p.evaluate(() => document.querySelector('#app [data-abrir-filtros]').click()); await v.p.waitForSelector('#filtros-p [data-fm="anio"]', { timeout: 4000 }).catch(() => {});
+      await v.p.evaluate(() => document.querySelector('#filtros-p [data-fm="anio"]').click()); await new Promise((r) => setTimeout(r, 400)); await v.p.evaluate(() => document.querySelector('#filtros-p [data-aplicar-f]').click()); }
+    else { await v.p.evaluate(() => document.querySelector('#app details[data-filtro="mes"] summary').click()); await new Promise((r) => setTimeout(r, 200)); await v.p.evaluate(() => document.querySelector('#app input[data-fmes="anio"]').click()); }
+    await v.p.waitForFunction(() => !!document.querySelector('#app [data-quitar-f="anio:"]'), null, { timeout: 6000 }).catch(() => {}); await new Promise((r) => setTimeout(r, 400));
+    const anioT = await v.p.evaluate(() => document.querySelector('#app main').innerText.replace(/\s+/g, ' '));
+    ok(sinF === antesF && /Todo el año/.test(anioT) && /Enero 2027/.test(anioT) && /Febrero 2027/.test(anioT) && (await filas()) > antesF,
+      `PR17 (${ancho}) quitar el chip devuelve la lista; «Todo el año» la ordena por mes: ${await filas()} en el año contra ${antesF} del mes`);
+    await v.p.evaluate(() => document.querySelector('#app [data-quitar-f="anio:"]').click()); await new Promise((r) => setTimeout(r, 800));
+    await v.p.evaluate(() => [...document.querySelectorAll('#app [data-pestana="semana"]')].pop().click()); await v.p.waitForFunction(() => /\/semana$/.test(location.hash), null, { timeout: 5000 }).catch(() => {}); await new Promise((r) => setTimeout(r, 700));
+    const semT = await v.p.evaluate(() => document.querySelector('#app main').innerText.replace(/\s+/g, ' '));
+    ok(/Lo que piden los planes de lanzamiento|Nada que toque esta semana/.test(semT), `PR18 (${ancho}) «Esta semana» junta los pasos que tocan: ${semT.slice(semT.indexOf('Esta semana'), semT.indexOf('Esta semana') + 120)}`);
     // Proponer con Claude: a window; nothing is kept until it is marked, and the marked one lands in Ideas (Eric, 17 Dec 2026)
     const nIdeas = () => v.p.evaluate(() => { const a = [...document.querySelectorAll('#app [data-pestana="ideas"]')].pop(); return a ? a.textContent.replace(/\D/g, '') : ''; });
     const ideasAntes = await nIdeas();

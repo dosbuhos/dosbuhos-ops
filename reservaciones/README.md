@@ -262,6 +262,31 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   experiences of each time (`GET /api/programa/dia`, `src/programa-dia.js`: counts only, no names or money), walk-ins
   and no-shows once served, its programs, and for a day behind with none, the ideas that fit its weekday. "Abrir el día
   en Reservas" goes to the day page.
+- **The list's filters, V10** (Eric: special dates, by month, "your sorting design kind of falls flat"). On a computer,
+  a bar of menus over the list: Mes (this month, "Todo el año" or another month), Fecha especial (Reyes, San Valentín,
+  Semana Santa, Día de las Madres, Día del Padre, Vendimia, Fiestas de San Miguel, Día de Muertos, Navidad, Año Nuevo:
+  by the name or by its own dates), Tipo (experiencia, promoción, fecha especial, siembra), Qué necesita, Esfuerzo,
+  Para qué, and Ordenar (recomendado, lo que puede traer, lo que empieza primero, menos esfuerzo, nombre); each option
+  says how many it leaves. What is on shows as chips with their ×. On a phone, one full-width "Filtrar y ordenar"
+  button opens a sheet with the same sections and "Mostrar N". Filters stay while moving between months and tabs.
+  "Todo el año" reads `GET /api/programas/anio` (`programasAnio`): programs and ideas not over, and the catalog's
+  experiences of this month and the next eleven, each once with the months it fits, grouped month by month.
+- **What a program needs, its launch plan and its assets, V10** (`src/plan.js`, migration 0024: `recursos`, `esfuerzo`,
+  `pasos`, `assets`, JSON). Qué necesita: sommelier (Ángel), cocina y menú, equipo y capacitación, diseño de la
+  experiencia, un espacio de la bodega, descuento o regalo, aliados, otro, each with a detail; esfuerzo fácil, medio o
+  pide trabajo. Catalog experiences get both from their own words (`recursosDe`, `esfuerzoDe`) unless they say it
+  (`rec`, `esf`); Claude's proposals answer them too. The launch plan is worked back from the start (a dated
+  experience's day, else the program's first): decide and tell the partners, assets ready, set up Parrot, OpenTable and
+  Klaviyo, its own "N semanas antes" steps, the start, and a week later the measure (`planSugerido`). Each step has
+  days before the start, who, and what, so moving the start moves the plan. Suggested until a step is ticked or the
+  program is saved, then kept. The card folds the plan and the assets ("Plan de lanzamiento, 1 de 9 hechos"; Eric:
+  collapsible so the card stays short) with a line on what comes next or what is late; steps and assets are ticked
+  there (`POST /api/programa/paso`, `/api/programa/asset`), and Claude writes each asset's copy for its channel
+  (`POST /api/programa/escribir {que: 'asset'}`). "Configurar para poder medirlo" lists the Parrot product, the
+  OpenTable experience, Klaviyo and what Pulso counts. The form edits all of it: rows for what it needs, the steps
+  and the assets, added and taken out in place. "Esta semana" (a tab) gathers every program's steps due in the next
+  seven days and those overdue (a program already started drops its undone preparation). Four sommelier-led ideas for
+  Ángel are in the catalog: Cata a ciegas con Ángel, Cena maridaje: Ángel y Lalo, La copa del sommelier, Vino 101.
   The year-in-twelve-columns strip, guests by month, the average by weekday and the eight-week pace it replaced are gone
   (`contexto.agenda` still gives the day to announce by; `src/ritmo.js` keeps `estadoRitmo`). Ideas for a month ahead
   say when to start them ("Empezar ya", "Empezar el 11 ene"), and a program's card says "Empezar a más tardar": the
