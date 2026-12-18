@@ -861,7 +861,7 @@
           <div class="whyb" id="why_personal" hidden></div>
           <div class="card g2">
             <div class="f full fbo fbar"><label id="prem_lbl">Meseros banqueteros externos · los paga el cliente</label><div class="seg h two" style="--n:2" data-for="st_prem"><button type="button" data-v="">Estándar<small>Pedro o Tauro</small></button><button type="button" data-v="1">Premium<small>Lino</small></button></div><label class="vh"><input type="checkbox" id="st_prem" tabindex="-1"></label><div class="hint" id="prem_hint"></div></div>
-            <div class="f fbo"><label for="st_ratio">Meseros por invitado</label><select id="st_ratio"><option value="">Según el formato</option><option value="8">1 por 8 · lujo, a la francesa</option><option value="9">1 por 9</option><option value="10">1 por 10 · lujo o grupo pequeño</option><option value="11">1 por 11</option><option value="12">1 por 12 · cena servida</option><option value="13">1 por 13</option><option value="14">1 por 14</option><option value="15">1 por 15 · casual o mesa compartida</option><option value="16">1 por 16</option><option value="17">1 por 17</option><option value="18">1 por 18 · cena sencilla</option><option value="19">1 por 19</option><option value="20">1 por 20 · parrillada o buffet</option><option value="25">1 por 25 · cóctel</option></select></div>
+            <div class="f fbo"><label for="st_ratio">Meseros por invitado</label><select id="st_ratio"><option value="">Automático</option><option value="8">1 por 8 · lujo</option><option value="9">1 por 9</option><option value="10">1 por 10 · lujo</option><option value="11">1 por 11</option><option value="12">1 por 12 · emplatada</option><option value="13">1 por 13</option><option value="14">1 por 14</option><option value="15">1 por 15 · casual</option><option value="16">1 por 16</option><option value="17">1 por 17</option><option value="18">1 por 18 · sencilla</option><option value="19">1 por 19</option><option value="20">1 por 20 · parrillada</option><option value="22">1 por 22</option><option value="25">1 por 25 · cóctel</option></select></div>
             <div class="f fbo fbar"><label for="st_setup">Montaje y cierre · horas</label><div class="step"><button type="button" onclick="bump('st_setup',-1)" aria-label="Una hora menos">−</button><input id="st_setup" type="number" inputmode="numeric" min="0" value="2"><button type="button" onclick="bump('st_setup',1)" aria-label="Una hora más">+</button></div></div>
             <div class="sw full fbo"><span>Un mesero de más, por si acaso</span><label class="tog"><input type="checkbox" id="st_cp"><i></i></label></div>
           </div>
@@ -869,7 +869,7 @@
           <div id="st_warn"></div>
           <details class="aux more2"><summary><span>Detalle por puesto y más opciones<small>Formato de servicio, meseros de Dos Búhos, colchón de cocina</small></span></summary>
             <div class="card">
-              <div class="f fbo"><label for="st_fmt">Formato de servicio</label><select id="st_fmt"><option value="auto">Automático según el menú</option><option value="formal">Cena emplatada · 1 mesero por 12</option><option value="casual">Cena casual · 1 por 15</option><option value="compartida">Mesa compartida · 1 por 15</option><option value="parrillada">Parrillada o buffet · 1 por 20</option><option value="coctel">Cóctel · 1 por 25</option></select></div>
+              <div class="f fbo"><label for="st_fmt">Tipo de servicio</label><select id="st_fmt"><option value="auto">Automático</option><option value="formal">Emplatada</option><option value="casual">Casual</option><option value="compartida">Mesa compartida</option><option value="parrillada">Parrillada o buffet</option><option value="coctel">Cóctel</option></select></div>
               <div class="f fbo"><label for="st_mdb">Meseros de Dos Búhos</label><select id="st_mdb"><option value="0">Ninguno</option><option value="1">1</option><option value="2">2</option></select><div class="hint">Excepción: en lugar de los del proveedor y a su tarifa, en nuestra factura.</div></div>
               <div class="sw fbo"><span>Colchón de cocina<small>Una persona más en cocina, por si acaso</small></span><label class="tog"><input type="checkbox" id="st_cc"><i></i></label></div>
             </div>
@@ -1868,7 +1868,8 @@ function uiC() {
   document.querySelectorAll("#int_seg button").forEach(b => b.classList.toggle("on", (b.dataset.v === "1") === document.body.classList.contains("int")));
   $("dir_b").hidden = !A.lines.length;
   { const FMN = { formal: "cena emplatada · 1 por 12", casual: "cena casual · 1 por 15", compartida: "mesa compartida · 1 por 15", parrillada: "parrillada o buffet · 1 por 20", coctel: "cóctel · 1 por 25" };
-    $("st_fmt").options[0].text = ST.fmt && FMN[ST.fmt] ? `Automático: ${FMN[ST.fmt]}` : "Automático según el menú"; }
+    $("st_fmt").options[0].text = ST.fmt && FMN[ST.fmt] ? `Automático · ${FMN[ST.fmt].split(" · ")[0]}` : "Automático";
+    $("st_ratio").options[0].text = ST.fmt && R.meseros[ST.fmt] ? `Automático · 1 por ${R.meseros[ST.fmt]}` : "Automático"; }
   { const rest = S.s === "rest" && !renta, inc = Q.sobremesaHoras || 3, cp = (Q.sobremesaCopa || P.copa) * (1 + P.iva);
     $("sob_box").hidden = !rest; $("sob_row").hidden = !F.sobV; document.querySelectorAll(".nrest").forEach(e => e.hidden = S.s === "rest");
     $("sob_hint").textContent = !rest ? "" : `El restaurante incluye ${inc} horas. Cada hora más es sobremesa: una copa por invitado (${m(cp)} con IVA), consumible en vino, café o postres; lo que no se consuma se lleva en botellas.` + (F.sobCub ? " Aquí la barra libre ya la cubre." : "");
@@ -1939,7 +1940,10 @@ function qsheet(id) {
 function closeList() { document.body.classList.remove("list"); window.scrollTo(0, 0); dockSync(); }
 $("list_t").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; LST = b.dataset.e; renderList(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") qsheet(); });
-{ let c0 = false; addEventListener("scroll", () => { const c = window.scrollY > 64; if (c !== c0) { c0 = c; document.body.classList.toggle("cmp", c); setBandH(); } }, { passive: true }); }
+// Compact band on scroll (18 dic 2026): wide hysteresis (shrink past 120 px, grow back under 10 px) and one change per frame,
+// so the band's own height change can't push scrollY back over the line and make it flicker. Short pages never compact.
+{ let c0 = false, tk = false; addEventListener("scroll", () => { if (tk) return; tk = true; requestAnimationFrame(() => { tk = false;
+    const y = window.scrollY, room = document.documentElement.scrollHeight - innerHeight, c = c0 ? y > 10 : (y > 120 && room > 260); if (c !== c0) { c0 = c; document.body.classList.toggle("cmp", c); setBandH(); } }); }, { passive: true }); }
 addEventListener("resize", () => { setBandH(); if (LAST) uiC(); });
 // Payment note written before the contract terms (14 dic 2026): an untouched old default becomes the new one.
 const OLD_PAGO = "Anticipo de 50% para apartar la fecha; saldo cinco días antes del evento. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.";
