@@ -1023,7 +1023,7 @@ const R = {
 };
 // Client-facing tip and provider terms; Ajustes (event page) overrides them through /api/settings?scope=quote.
 const Q = { margenOperacion: 25, minimo: 32500, minimoHoraExtra: 5000, propina: 15, linoHora: 150, linoNombre: "", stdMesero: 150, stdBarra: 170, maxMesero: 225, maxBarra: 260, maxJefe: 300, jefeDesde: 6, valet: 0, banos: 0, efectivoFactor: 1.67,
-  sobremesaHoras: 3, sobremesaCopa: 120 };   // restaurant groups: hours included, then one glass per guest per extra hour (18 dic 2026)
+  sobremesaHoras: 3, sobremesaCopa: 120, mobiliarioMax: 100 };   // our tables and chairs reach this many guests; beyond, the client rents them outside (18 dic 2026)   // restaurant groups: hours included, then one glass per guest per extra hour (18 dic 2026)
 let LAST = null;
 // Cost side of the pay engine (overtime, loads, externals), from Ajustes / the accountants' sheet via /api/settings?scope=quote.
 let CV = VELADA.config({});
@@ -1525,6 +1525,7 @@ function renderHow() {
     R1("Propina", `${Q.propina} % de alimentos, bebidas y recorrido antes de IVA, en el total del evento como pago directo (no en el pago a Dos Búhos). Se acuerda en la cotización (el cliente marca la casilla) y se paga en efectivo junto con el pago final (el saldo). No se factura y no es condición para reservar.`),
     R1("Meseros banqueteros externos", `Contratación externa que el cliente paga directo, en efectivo, por hora en sitio. Estándar (Pedro Pita, Tauro): mesero ${m(Q.stdMesero)}, bartender ${m(Q.stdBarra)}. Premium (Lino, para eventos de lujo; se elige en Personal): mesero ${m(Q.maxMesero)}, barra ${m(Q.maxBarra)}, jefe de piso ${m(Q.maxJefe)}. Lino también es el respaldo si los de convenio no están disponibles. Sale bajo alimentos y bebidas, dentro del total del evento como pago directo.`),
     R1("Factura completa", `Si el cliente necesita factura de todo, o solo puede pagar la propina por transferencia o tarjeta, activa "Propina en la factura" en Cotización (bajo alimentos y bebidas): la propina se vuelve servicio 15 % más cargo administrativo 4 % en la factura.`),
+    R1("Mesas y sillas", `Nuestro mobiliario alcanza para ${Q.mobiliarioMax} invitados. Con más, la propuesta y el WhatsApp le dicen al cliente que las mesas y sillas restantes las renta con un proveedor externo, por su cuenta; la orden de servicio lo marca.`),
     R1("Sobremesa en el restaurante", `Un grupo en el restaurante tiene ${Q.sobremesaHoras} horas incluidas. Si el horario pasa de ahí, cada hora extra es consumo mínimo de una copa por invitado (${m(Q.sobremesaCopa)} antes de IVA): vino, café o postres, y lo que no se consuma se lleva en botellas. Si su barra libre dura todo el evento, ya está cubierta. Para regalarla, enciende "Sobremesa de cortesía" en El espacio: sale con su valor y sin costo. Si se quedan más sin haberlo cotizado, el capitán ofrece la sobremesa con la misma tarifa.`),
     R1("Consumo mínimo", `Uso privado (Bodega o Winegarden) con nuestros alimentos y bebidas, a cualquier hora: ${m(P.minimo)} antes de IVA hasta 3 horas, más ${m(P.minimoHoraExtra)} por hora adicional. Solo cuenta el consumo, no la renta. No aplica en "Solo renta del espacio". Si falta, sale el aviso naranja.`),
     R1("Rápido", "Elige el tipo de velada y el espacio con las fotos: el menú, la barra y la bienvenida se llenan solos, y la barra libre siempre dura lo mismo que el evento. Luego ajusta con los botones."),
@@ -1606,7 +1607,10 @@ function spaceText(S) {
   const SN = { bodega: "La Bodega de Arte", garden: "El Winegarden" };
   if (S.s === "rest") return `Una mesa en nuestro restaurante, en horario regular, con ${Q.sobremesaHoras || 3} horas incluidas. Si desean extender la sobremesa, cada hora adicional equivale a una copa de vino por invitado; lo que no se consuma, se lleva en botellas.`;
   if (!S.s) return "";
-  return (S.est ? `La hacienda completa en exclusiva, con ${SN[S.s].toLowerCase()} como espacio principal` : `${SN[S.s]} en exclusiva para su grupo`) + `, abierta fuera de nuestro horario regular · ${S.h || 3} horas.\n\nCoordinación de Dos Búhos de principio a fin, con montaje y cierre. Estacionamiento y sanitarios atendidos; mobiliario, mantelería, cristalería y vajilla.` + (S.auxL && S.auxL.length ? "\n\nAdemás, para su evento:\n" + S.auxL.map(x => "· " + (x.nota || x.t)).join("\n") : "") + (S.desc ? "\n\nCon cortesía de la casa en la renta del espacio." : "");
+  const X = LAST && LAST.X, pax = LAST ? LAST.pax : 0, mx = Q.mobiliarioMax || 100;
+  const apoyo = X && X.valOn === false ? "Sanitarios atendidos" : "Estacionamiento con valet y sanitarios atendidos";
+  const mob = pax > mx ? `mesas y sillas de Dos Búhos para ${mx} invitados (las de los ${pax - mx} restantes se rentan con un proveedor externo, por cuenta del cliente; con gusto les recomendamos uno); mantelería, cristalería y vajilla.` : "mobiliario, mantelería, cristalería y vajilla.";
+  return (S.est ? `La hacienda completa en exclusiva, con ${SN[S.s].toLowerCase()} como espacio principal` : `${SN[S.s]} en exclusiva para su grupo`) + `, abierta fuera de nuestro horario regular · ${S.h || 3} horas.\n\nCoordinación de Dos Búhos de principio a fin, con montaje y cierre. ${apoyo}; ${mob}` + (S.auxL && S.auxL.length ? "\n\nAdemás, para su evento:\n" + S.auxL.map(x => "· " + (x.nota || x.t)).join("\n") : "") + (S.desc ? "\n\nCon cortesía de la casa en la renta del espacio." : "");
 }
 function showProp() {
   const { F, S, ST, grand, pax } = recalc();
@@ -1692,6 +1696,7 @@ function shareWA() {
     ...F.L.filter(x => x[2] !== "sub" && x[2] !== "red").map(([a, b]) => `• ${a}: ${b}`), ...WA_A.lines.map(([a, b]) => `• ${a}: ${b}`), S.s ? `• ${S.LC[0][0]}: ${S.LC[0][1]}` : "", "",
     `*Total del evento: ${m(grand + WA_A.total)}*` + (pax ? ` · ${m((grand + WA_A.total) / pax)} por invitado` : ""), `${F.fact ? "Servicio e IVA incluidos" : "IVA incluido"}. Propuesta vigente 15 días.`,
     ...(WA_A.total ? [`Pago a Dos Búhos: ${m(grand)} · directo en efectivo (meseros y propina): ${m(WA_A.total)}`, "", WA_A.nota] : []),
+    ...(pax > (Q.mobiliarioMax || 100) && (S.s === "bodega" || S.s === "garden") ? ["", `Mesas y sillas de Dos Búhos para ${Q.mobiliarioMax || 100} invitados; las de los ${pax - (Q.mobiliarioMax || 100)} restantes se rentan con un proveedor externo, por cuenta del cliente.`] : []),
     "", "eventos@dosbuhos.com · +52 415 139 0978"].filter(x => x !== null).join("\n");
   window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank");
 }
@@ -1703,7 +1708,7 @@ function calcSummary() {
   if (!LAST) return null;
   const { F, S, ST, X, grand, pax, A } = LAST, g = id => String($(id).value || "").trim(), r = x => Math.round((x || 0) * 100) / 100;
   const SN = { bodega: "Bodega de Arte", garden: "Winegarden", rest: "Restaurante" };
-  return { v: 2, pax, consumo: r(F.sub), consumoTour: r(F.tipTour || 0), sobremesa: F.sobH ? { h: F.sobH, incluidas: Q.sobremesaHoras, monto: r(F.sobV), cortesia: !!F.sobZ, barra: !!F.sobCub, copa: Q.sobremesaCopa } : null, antesIva: r(F.antesIva + S.sub), fact: F.fact, propina: r(F.tip), propinaPct: Q.propina,
+  return { v: 2, pax, consumo: r(F.sub), consumoTour: r(F.tipTour || 0), mobExterno: pax > (Q.mobiliarioMax || 100) && (S.s === "bodega" || S.s === "garden") ? pax - (Q.mobiliarioMax || 100) : 0, sobremesa: F.sobH ? { h: F.sobH, incluidas: Q.sobremesaHoras, monto: r(F.sobV), cortesia: !!F.sobZ, barra: !!F.sobCub, copa: Q.sobremesaCopa } : null, antesIva: r(F.antesIva + S.sub), fact: F.fact, propina: r(F.tip), propinaPct: Q.propina,
     priv: ST.priv, hrs: ST.hrsEv, setup: ST.setup, H: ST.H, fmt: ST.fmt,
     crew: { lider: ST.on ? ST.lider : (X && X.sup ? 1 : 0), meseros: ST.meseros - ST.mdb, bar: ST.bar, coc: ST.coc, lav: ST.lav, est: X ? X.nVal : ST.est, ban: X ? X.nBan : 0, mdb: ST.mdb },
     apoyo: X ? { nVal: X.nVal, tVal: X.tVal, nBan: X.nBan, tBan: X.tBan } : null, renta: $("cz_modo").value === "renta",
@@ -1809,6 +1814,7 @@ function uiC() {
   // Enviar: what to check before the quote goes out
   const C = [], ok = t => C.push(["y", "✓", t]), w = t => C.push(["w", "!", t]);
   (g("cv_cliente") && d) ? ok("Cliente y fecha") : w("Falta el nombre del cliente o la fecha");
+  if (pax > (Q.mobiliarioMax || 100) && (S.s === "bodega" || S.s === "garden")) ok(`Mesas y sillas de ${pax - (Q.mobiliarioMax || 100)} invitados: las renta el cliente fuera (ya lo dice la propuesta)`);
   if (horasDelHorario() > 10) w(`El evento dura ${horasDelHorario()} h: revisa la hora de inicio y de fin`);
   if (F.prv) F.gap > 0 ? w(`Bajo el consumo mínimo: faltan ${m(F.gap)}. Si se manda así, que lo autorice Eric.`) : ok("Consumo mínimo cubierto");
   if (S.desc) S.pct > P.cortesiaMax ? w(`Descuento de ${S.pct} %: más de ${P.cortesiaMax} % necesita autorización de Eric`) : ok(`Descuento dentro del ${P.cortesiaMax} %`);
