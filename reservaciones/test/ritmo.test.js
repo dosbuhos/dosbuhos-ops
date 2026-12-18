@@ -12,6 +12,8 @@ test('the pace: behind or ahead only against what a usual day holds by now, and 
   assert.equal(estadoRitmo(0, 3), 'normal');            // a usual day holds 3 by now: too few to say
   assert.equal(estadoRitmo(5, null), 'normal');         // no usual day to compare with
   assert.equal(estadoRitmo(5, 4), 'normal');            // ahead by one person is not ahead
+  assert.equal(estadoRitmo(28, 1), 'adelante');         // a usual day holds 1 by now: 28 is ahead
+  assert.equal(estadoRitmo(0, 2), 'normal');             // but 0 against 2 is not behind
 });
 
 test('the next eight weeks, date by date: booked against a usual day at the same distance, from the recent weeks', async () => {

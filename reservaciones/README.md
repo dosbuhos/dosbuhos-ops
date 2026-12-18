@@ -241,7 +241,7 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   number, the people that day (who came, from the points of sale, on the days gone; who is booked in OpenTable, walk-ins
   aside, from today), against a usual day (a day gone: that weekday's average guests of the last six months; a day ahead:
   what is usually already booked at this distance, `pronostico`). A quarter under is amber, "va atrás"; a quarter over
-  and 3 more, green, "va adelante" (`estadoRitmo`, never under 4 people usual). Nochebuena, Navidad, Fin de año and Año
+  and 3 more, green, "va adelante" (`estadoRitmo`; never "atrás" when a usual day holds under 4 by then). Nochebuena, Navidad, Fin de año and Año
   nuevo are named and not judged. Each card shows the programs that run that day (the active ones tied to weekdays or
   to that one date; the every-day ones stay in the list): their names on a computer, two letters on the phone, the same
   letters the list puts before each program (from its name: Catas Contrapunto, CC). Under it, the days ahead that are

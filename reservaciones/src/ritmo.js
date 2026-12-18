@@ -11,9 +11,11 @@ import { diasAbiertos } from './ventas.js';
 const todos = (db, sql, ...b) => db.prepare(sql).bind(...b).all().then((r) => r.results || []);
 export const SEMANAS_RITMO = 8;
 const MINIMO = 4;                          // a date usually holding fewer people by now says nothing either way
-// "Behind" and "ahead": a quarter under or over what is usually booked by now (and three people at least)
-export const estadoRitmo = (reservadas, esperadas) => (esperadas == null || esperadas < MINIMO ? 'normal'
-  : reservadas < 0.75 * esperadas ? 'atras' : reservadas >= 1.25 * esperadas && reservadas - esperadas >= 3 ? 'adelante' : 'normal');
+// "Behind": a quarter under what is usually booked by now, only when that is MINIMO people or more (0 against 2 says
+// nothing). "Ahead": a quarter over and three people more, whatever the usual (Eric, 18 Dec 2026: 28 booked where a
+// usual day holds 1 is ahead).
+export const estadoRitmo = (reservadas, esperadas) => (esperadas == null ? 'normal'
+  : esperadas >= MINIMO && reservadas < 0.75 * esperadas ? 'atras' : reservadas >= 1.25 * esperadas && reservadas - esperadas >= 3 ? 'adelante' : 'normal');
 
 export async function ritmoReservas(g, hoy, ahora = Date.now()) {
   const hasta = sumarDias(hoy, 7 * SEMANAS_RITMO - 1);
