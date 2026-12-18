@@ -477,6 +477,8 @@ export async function claude(env, prompt, { modelo, max = 1500, herramienta = nu
 const COL_TEXTO = { brief: 'brief', imagen: 'prompt_imagen', cocina: 'brief_cocina' };
 // a Lechuza text is the team's notes plus a prompt of 450–750 words: it needs more room than the old 3,000 characters
 const LARGO_IMAGEN = 12000;
+// the model thinks before it writes; 4,000 tokens came back empty on the live app (18 Dec 2026), as Proponer did at its size
+const MAX_IMAGEN = 12000;
 /** The texts written for the catalog's ideas of a month, by key: { brief, imagen, cocina }. */
 async function textosIdeas(db, mes) {
   const rs = await db.prepare('SELECT clave, que, texto FROM textos_ideas WHERE mes = ?').bind(mes).all().then((r) => r.results || []).catch(() => []), out = new Map();
@@ -490,7 +492,7 @@ export async function escribirIdea(env, { sugerencia: clave, mes, que }, hoy, ah
   mes = esMes(mes) ? mes : hoy.slice(0, 7);
   const x = delMes(mes, hoy).find((s) => s.clave === clave); if (!x) return { error: 'Esa experiencia ya no está en las ideas del mes.' };
   const antes = que === 'imagen' ? await env.DB.prepare('SELECT texto FROM textos_ideas WHERE clave=? AND mes=? AND que=?').bind(clave, mes, que).first().then((f) => (f && f.texto) || '').catch(() => '') : '';
-  const r = await claude(env, `${PIDE[que](antes)}\n\n${datosDe(desdeExperiencia(x, mes, hoy))}`, { fetcher, ...(que === 'imagen' ? { max: 4000 } : {}) });
+  const r = await claude(env, `${PIDE[que](antes)}\n\n${datosDe(desdeExperiencia(x, mes, hoy))}`, { fetcher, ...(que === 'imagen' ? { max: MAX_IMAGEN } : {}) });
   if (r.error) return r;
   const texto = que === 'imagen' ? armarImagen(r.texto).slice(0, LARGO_IMAGEN) : r.texto.slice(0, 6000);
   await env.DB.prepare('INSERT INTO textos_ideas (clave, mes, que, texto, actualizada) VALUES (?, ?, ?, ?, ?) ON CONFLICT (clave, mes, que) DO UPDATE SET texto = excluded.texto, actualizada = excluded.actualizada').bind(clave, mes, que, texto, ahora).run();
@@ -501,7 +503,7 @@ export async function escribir(env, id, que, ahora, fetcher = fetch) {
   const db = env.DB, p = await db.prepare('SELECT * FROM programas WHERE id=?').bind(Number(id) || 0).first();
   if (!p) return { error: 'No existe ese programa.' };
   const datos = datosDe(p);
-  const r = await claude(env, `${PIDE[que](que === 'imagen' ? p.prompt_imagen : '')}\n\n${datos}`, { fetcher, ...(que === 'imagen' ? { max: 4000 } : {}) });
+  const r = await claude(env, `${PIDE[que](que === 'imagen' ? p.prompt_imagen : '')}\n\n${datos}`, { fetcher, ...(que === 'imagen' ? { max: MAX_IMAGEN } : {}) });
   if (r.error) return r;
   const texto = que === 'imagen' ? armarImagen(r.texto).slice(0, LARGO_IMAGEN) : r.texto.slice(0, 6000);
   await db.prepare(`UPDATE programas SET ${COL_TEXTO[que]}=?, actualizada=? WHERE id=?`).bind(texto, ahora, p.id).run();
