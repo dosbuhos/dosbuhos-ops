@@ -804,6 +804,28 @@ function elegirDiaP(f) {
   if (cal) { cal.outerHTML = P.calendarioBanda(r, { ...o, S: P.siglas(r) }); app.querySelector(`[data-cal-dia="${f}"]`)?.focus({ preventScroll: true }); }
   llenarDiaP(f);
 }
+// ---- the kitchen's capacity (V10): the asterisk opens how it was estimated; Claude can look at the latest data ----
+function abrirCapacidadP() {
+  document.getElementById('capacidad-p')?.remove();
+  const t = tel.matches, fondo = document.createElement('div'); fondo.id = 'capacidad-p';
+  fondo.style.cssText = `position: fixed; inset: 0; z-index: 70; background: rgba(28,26,24,.5); display: flex; align-items: ${t ? 'flex-end' : 'center'}; justify-content: center;`;
+  fondo.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Lo que puede atender la cocina" class="pg" style="width: 100%; max-width: ${t ? 'none' : '600px'}; max-height: ${t ? '92vh' : '86vh'}; overflow: auto; overscroll-behavior: contain; background: #f6f4ee; border-radius: ${t ? '16px 16px 0 0' : '16px'}; padding: 0 20px calc(22px + env(safe-area-inset-bottom)); box-shadow: 0 20px 50px rgba(0,0,0,.3);">
+    <div style="position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; margin: 0 -20px; padding: 4px 4px 0; background: #f6f4ee;"><button type="button" data-cerrar-cap aria-label="Cerrar" style="width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: #1c1a18;"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div data-cap-cuerpo></div></div>`;
+  let est = '';
+  const pinta = () => { const { r, o, P } = estado; fondo.querySelector('[data-cap-cuerpo]').innerHTML = P.capacidadH(r.capacidad, o, est); };
+  fondo.addEventListener('click', async (e) => {
+    if (e.target === fondo || e.target.closest('[data-cerrar-cap]')) { fondo.remove(); return; }
+    if (!e.target.closest('[data-revisar-capacidad]') || est === 'revisando') return;
+    est = 'revisando'; pinta();
+    try { const j = await enviarP('api/programa/capacidad', {}); estado.r.capacidad = j.capacidad; est = ''; pinta(); avisoResena('Capacidad revisada.'); pintar(true); }
+    catch (err) { est = String(err.message || err); pinta(); }
+  });
+  document.body.append(fondo); pinta(); fondo.querySelector('[data-cerrar-cap]').focus();
+}
+// in the band, the day's panel or its sheet: caught before the sheet's own handler
+document.addEventListener('click', (e) => { if (estado.tipo === 'programas' && e.target.closest('[data-capacidad]')) { e.preventDefault(); e.stopPropagation(); abrirCapacidadP(); } }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('capacidad-p')) { e.preventDefault(); document.getElementById('capacidad-p').remove(); } });
 /** The phone's sheet of a day, in the band's colours. */
 function hojaDiaP(f) {
   document.getElementById('dia-p')?.remove();

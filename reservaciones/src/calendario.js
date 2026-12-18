@@ -22,6 +22,8 @@ const todos = async (db, sql, ...b) => (await db.prepare(sql).bind(...b).all()).
 // and against the room there is: the restaurant's seats in OpenTable (Salón 56, Mezquite 48, Pirul 26, Arcos 20, Patio
 // 16, Bar 14; Picnic, Degustación, Recorrido and Petanque are for the experiences) over about one and a half seatings
 // from 11:00 to 16:30. From LLENO of it a day is "casi lleno": no discounts there.
+// The room in OpenTable is not the limit (Eric, 18 Dec 2026: "our capacity is more based on our kitchen capacity"): the
+// month is drawn against the kitchen's estimate (src/capacidad.js, passed in as cap); CAPACIDAD is the room, the fallback.
 export const CRECER = 0.15, ASIENTOS = 180, VUELTAS = 1.5, CAPACIDAD = Math.round(ASIENTOS * VUELTAS), LLENO = 0.85;
 const meta = (x) => (x == null ? null : Math.round(x * (1 + CRECER)));
 const FESTIVOS = { '12-24': 'Nochebuena', '12-25': 'Navidad', '12-31': 'Fin de año', '01-01': 'Año nuevo' };
@@ -31,7 +33,7 @@ const finDe = (mes) => new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.sli
 // the week from Monday: the order of the calendar's columns
 const ORDEN = [1, 2, 3, 4, 5, 6, 0];
 
-export async function calendarioMes(g, hoy, mes, porDiaP = [], ahora = Date.now()) {
+export async function calendarioMes(g, hoy, mes, porDiaP = [], ahora = Date.now(), cap = CAPACIDAD) {
   const desde = `${mes}-01`, hasta = finDe(mes), ayer = sumarDias(hoy, -1);
   const [abiertos, vinieron, filas, porDia] = await Promise.all([
     diasAbiertos(g, hoy, ahora).catch(() => new Set([0, 3, 4, 5, 6])),
@@ -48,13 +50,13 @@ export async function calendarioMes(g, hoy, mes, porDiaP = [], ahora = Date.now(
     const fest = festivo(f);
     if (f < hoy) {
       const n = vinieron.has(f) ? vinieron.get(f) : null, ref = meta(prom.get(diaSemana(f)) ?? null), cerrado = n == null && f < ayer;
-      return { fecha: f, paso: true, n, ref, estado: fest || n == null ? 'normal' : n >= LLENO * CAPACIDAD ? 'lleno' : estadoRitmo(n, ref), festivo: fest, cerrado };
+      return { fecha: f, paso: true, n, ref, estado: fest || n == null ? 'normal' : n >= LLENO * cap ? 'lleno' : estadoRitmo(n, ref), festivo: fest, cerrado };
     }
     const u = usual.get(f) || {}, suelen = u.suelenReservar ?? null, ref = suelen == null ? null : meta(Math.max(0, suelen - (u.porReservar || 0)));
     const n = reservadas.get(f) || 0, cerrado = !n && CIERRA.has(f.slice(5));
-    return { fecha: f, paso: false, n, ref, estado: fest || cerrado ? 'normal' : n >= LLENO * CAPACIDAD ? 'lleno' : estadoRitmo(n, ref), festivo: fest, cerrado,
+    return { fecha: f, paso: false, n, ref, estado: fest || cerrado ? 'normal' : n >= LLENO * cap ? 'lleno' : estadoRitmo(n, ref), festivo: fest, cerrado,
       ...(suelen == null || cerrado ? {} : { suelen, metaDia: meta(suelen) }) };
   });
   const ws = new Set(fechas.map(diaSemana));
-  return { mes, capacidad: CAPACIDAD, crecer: CRECER, columnas: ORDEN.filter((w) => ws.has(w)).map((w) => ({ dia: w, p: prom.get(w) ?? null })), dias };
+  return { mes, capacidad: cap, crecer: CRECER, columnas: ORDEN.filter((w) => ws.has(w)).map((w) => ({ dia: w, p: prom.get(w) ?? null })), dias };
 }

@@ -794,7 +794,7 @@ for (const [ancho, como] of [[1440, 'duena'], [390, 'duena'], [1440, 'anfitrion'
     await v.p.evaluate(() => [...document.querySelectorAll('#dia-p a, #app [data-dia-panel] a')].find((a) => /Abrir el día en Reservas/.test(a.textContent)).click());
     await v.p.waitForFunction(() => location.hash === '#/reservas/2026-12-19', null, { timeout: 5000 }).catch(() => {});
     const h2 = await v.p.evaluate(() => location.hash);
-    ok(h1 === '#/programas/2027-01' && rd.hash === '#/programas' && /Sábado 19 de diciembre/.test(rd.t) && /que caben/.test(rd.t) && /Reservaciones/.test(rd.t) && /\d{1,2}:\d{2}|Nada reservado todavía/.test(rd.t) && !/Cargando|No se pudieron/.test(rd.t)
+    ok(h1 === '#/programas/2027-01' && rd.hash === '#/programas' && /Sábado 19 de diciembre/.test(rd.t) && /que puede atender la cocina/.test(rd.t) && /Reservaciones/.test(rd.t) && /\d{1,2}:\d{2}|Nada reservado todavía/.test(rd.t) && !/Cargando|No se pudieron/.test(rd.t)
       && rd.hoja === (ancho < 700) && (ancho < 700 || rd.pulsado === 'true') && h2 === '#/reservas/2026-12-19' && !(await v.p.evaluate(() => !!document.getElementById('dia-p'))),
       `PR13 (${ancho} ${como}) un mes lleva a su mes; un día abre su resumen (${ancho < 700 ? 'hoja' : 'panel'}) y de ahí a Reservas: ${h1} | ${rd.t.slice(0, 110)} | ${h2}`);
     // «Ver las ideas de diciembre» (Eric: "it doesn't take me anywhere"): the Ideas tab, and the page goes down to the list
@@ -805,6 +805,16 @@ for (const [ancho, como] of [[1440, 'duena'], [390, 'duena'], [1440, 'anfitrion'
     await v.p.waitForFunction(() => location.hash === '#/programas/ideas', null, { timeout: 5000 }).catch(() => {}); await new Promise((r) => setTimeout(r, 1500));
     const vista = await v.p.evaluate(() => { const l = document.querySelector('#app main section[aria-label="Programas"]'), t = l ? l.getBoundingClientRect().top : 9999; return { hash: location.hash, t: Math.round(t), y: Math.round(scrollY), pest: (document.querySelector('#app [data-pestana][aria-current]') || {}).dataset?.pestana }; });
     ok(vista.hash === '#/programas/ideas' && vista.pest === 'ideas' && vista.y > 300 && vista.t > -40 && vista.t < 200, `PR19 (${ancho} ${como}) «Ver las ideas» abre Ideas y baja a la lista: ${JSON.stringify(vista)}`);
+    // the kitchen's capacity (Eric: "a little asterisk there that we can click on and shows how you got the estimate")
+    await v.p.evaluate(() => { location.hash = '#/programas'; }); await v.espera('#/programas'); await new Promise((r) => setTimeout(r, 600));
+    if (ancho < 700) { await v.p.evaluate(() => document.querySelector('#app [data-cal-dia="2026-12-19"]').click()); await v.p.waitForSelector('#dia-p [data-capacidad]', { timeout: 6000 }).catch(() => {}); }
+    await v.p.evaluate(() => document.querySelector('#dia-p [data-capacidad], #app [data-dia-panel] [data-capacidad]').click());
+    await v.p.waitForSelector('#capacidad-p [role="dialog"]', { timeout: 4000 }).catch(() => {});
+    const capT = await v.p.evaluate(() => { const c = document.querySelector('#capacidad-p'); return c ? c.innerText.replace(/\s+/g, ' ') : ''; });
+    const leyenda = await v.p.evaluate(() => (document.querySelector('#app [data-calendario]') || {}).innerText || '');
+    ok(/Lo que puede atender la cocina/.test(capT) && /150 personas al día/.test(capT) && /Cómo se calculó/.test(capT) && /lavaloza/.test(capT) && (como === 'anfitrion' ? !/Revisar con Claude/.test(capT) : /Revisar con Claude/.test(capT)) && /la cocina puede atender unas 150 personas al día/.test(leyenda.replace(/\s+/g, ' ')),
+      `PR20 (${ancho} ${como}) el asterisco abre cómo se estimó lo que puede atender la cocina (150 al día), con Claude para revisarlo: ${capT.slice(0, 90)}`);
+    await v.p.evaluate(() => document.querySelector('#capacidad-p [data-cerrar-cap]').click()); await v.p.evaluate(() => document.getElementById('dia-p')?.remove());
     await v.p.evaluate(() => { location.hash = '#/programas'; }); await v.espera('#/programas'); await new Promise((r) => setTimeout(r, 600)); }
   const aIdeas = async () => { await v.p.evaluate(() => [...document.querySelectorAll('#app [data-pestana="ideas"]')].pop().click()); await v.p.waitForFunction(() => /\/ideas$/.test(location.hash) && document.querySelector('#app [data-llave^="s/"]'), null, { timeout: 6000 }).catch(() => {}); await new Promise((r) => setTimeout(r, 500)); };
   const abre = async (sel) => { await v.p.evaluate((x) => document.querySelector(`#app [data-llave^="${x}"]`).click(), sel); await new Promise((r) => setTimeout(r, 900));

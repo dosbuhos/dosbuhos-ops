@@ -17,6 +17,7 @@ import { OFFSET_S } from './fechas.js';
 import { diaPrograma } from './programa-dia.js';
 import { leerRecursos, leerEsfuerzo, leerPasos, leerAssets, recursosDe, esfuerzoDe, planSugerido, assetsSugeridos } from './plan.js';
 import { calendarioMes } from './calendario.js';
+import { leerCapacidad, revisarCapacidad } from './capacidad.js';
 import { comensalesSql } from './comensales.js';
 import { COMENSALES_DESDE } from './ventas.js';
 import { secreto } from './chatbase.js';
@@ -288,7 +289,8 @@ export async function programas(env, hoy, { mes, dinero = false, precios = true 
   const ideas = filas.filter((p) => p.estado === 'idea' && p.desde <= fin && (p.hasta || p.desde) >= ini);
   // the month day by day (V9) reads the weekday averages of the context, so it starts with it and waits for it at its end
   const ctxP = contexto(env, hoy, mes).catch(() => null);
-  const [ctx, calendario] = await Promise.all([ctxP, calendarioMes(env.GROWTH, hoy, mes, ctxP.then((c) => (c && c.porDia) || [])).catch((e) => { console.log('calendario', String(e)); return null; })]);
+  const capP = leerCapacidad(env.DB);
+  const [ctx, calendario, capacidad] = await Promise.all([ctxP, capP.then((c) => calendarioMes(env.GROWTH, hoy, mes, ctxP.then((x) => (x && x.porDia) || []), Date.now(), c.personasDia)).catch((e) => { console.log('calendario', String(e)); return null; }), capP]);
   const activos = filas.filter((p) => p.estado === 'activo');
   const lista = [];
   for (const p of enMes) lista.push({ ...forma(p, await medir(env, p, hoy, mes).catch(() => ({ ventana: null })), hoy, ver), avisos: avisosDe(p, ctx, activos) });
@@ -306,7 +308,7 @@ export async function programas(env, hoy, { mes, dinero = false, precios = true 
     const i0 = `${a.mes}-01`, f0 = finDe(a.mes), ps = filas.filter((p) => p.estado === 'activo' && p.desde <= f0 && (!p.hasta || p.hasta >= i0));
     a.programas = ps.length; a.meta = ps.reduce((s, p) => s + (Number(p.meta_personas) || 0), 0);
   }
-  return { hoy, mes, anterior: mesMas(mes, -1), siguiente: mesMas(mes, 1), contexto: ctx, calendario, objetivos: OBJETIVOS, programas: lista, sugerencias };
+  return { hoy, mes, anterior: mesMas(mes, -1), siguiente: mesMas(mes, 1), contexto: ctx, calendario, capacidad, objetivos: OBJETIVOS, programas: lista, sugerencias };
 }
 
 /** The whole year's list (V10, Eric: "sort the programs by month, because we're gonna create some programs just for
@@ -438,7 +440,7 @@ Los búhos son siempre las dos lechuzas de nuestras etiquetas (cara de corazón,
  * otherwise { texto }. When the model asked for fails or answers nothing usable, the house model (AI_MODEL) is asked once
  * more; why the first gave nothing goes to the log (17 Dec 2026: Proponer came back empty from the larger model).
  */
-async function claude(env, prompt, { modelo, max = 1500, herramienta = null, fetcher = fetch } = {}) {
+export async function claude(env, prompt, { modelo, max = 1500, herramienta = null, fetcher = fetch } = {}) {
   const key = await secreto(env.ANTHROPIC_API_KEY); if (!key) return { error: 'Falta la clave de Claude.' };
   const pedir = async (model) => {
     // tool_choice stays "auto": a forced tool is refused by models that think first (17 Dec 2026: Claude 400 on Proponer)
@@ -611,6 +613,7 @@ export async function api(env, { metodo, ruta, url, cuerpo = {}, yo = {}, hoy, a
   if (ruta === '/programa/estado') return res(await cambiarEstado(env, b.id, String(b.estado || ''), hoy, quien, ahora));
   if (ruta === '/programa/descartar') return res(await descartar(env, b, hoy, quien, ahora));
   if (ruta === '/programa/paso') return res(await marcarPaso(env, b, hoy, quien, ahora));
+  if (ruta === '/programa/capacidad') { try { return res(await revisarCapacidad(env, hoy, quien, ahora, (e, p, o) => claude(e, p, { ...o, fetcher })), 502); } catch (e) { return { status: 502, cuerpo: { error: `No se pudo: ${String(e.message || e).slice(0, 80)}` } }; } }
   if (ruta === '/programa/asset') return res(await marcarAsset(env, b, hoy, ahora));
   try {
     if (ruta === '/programa/escribir') return res(b.que === 'asset' ? await escribirAsset(env, b, hoy, ahora, fetcher) : await escribir(env, b.id, String(b.que || ''), ahora, fetcher), 502);

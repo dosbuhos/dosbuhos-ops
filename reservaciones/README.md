@@ -264,6 +264,13 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   en Reservas" goes to the day page; "Ver las ideas" opens the Ideas tab and scrolls down to the list. On a computer the
   calendar and the day share one grid, so the day's box starts on the cards' first row; above it, "El día" with arrows to
   the day before and after (under 1024 px the day goes under the calendar).
+- **What the kitchen can take care of, V10** (`src/capacidad.js`, migration 0025 `capacidad`; Eric: capacity is the
+  kitchen's, not the barn's tables). The month is drawn against the kitchen's estimate, not the 270 the seats would give:
+  150 people a day (about 52 dishes an hour with four experienced cooks and a dishwasher of its own, 0.9 dishes a guest,
+  39% of a busy day arriving in its busiest hour), "casi lleno" from 85%. An asterisk by the number (the day's summary,
+  the legend) opens how it was estimated, step by step, with the figures; "Revisar con Claude" (not hosts) reads the
+  latest ten weeks of Parrot and OpenTable (`datosCocina`: dishes per guest, busiest hours and days, the busiest hour's
+  share) and keeps a new version only with a usable number (`POST /api/programa/capacidad`).
 - **The list's filters, V10** (Eric: special dates, by month, "your sorting design kind of falls flat"). On a computer,
   a bar of menus over the list: Mes (this month, "Todo el año" or another month), Fecha especial (Reyes, San Valentín,
   Semana Santa, Día de las Madres, Día del Padre, Vendimia, Fiestas de San Miguel, Día de Muertos, Navidad, Año Nuevo:
