@@ -353,6 +353,16 @@ export const CATALOGO = [
     ali: 'Ángel, que la elige y la presenta en las mesas.',
     dif: ['Cada viernes: historia de Instagram con Ángel abriendo la botella.', 'En la casa: el mesero la ofrece al sentar la mesa; la tarjeta en la barra.'],
     rec: [{ t: 'sommelier', d: 'Ángel la elige cada semana' }], esf: 'facil' },
+  // Eric, 18 Dec 2026: "Michael shows people how to make a Negroni… easy to teach, it sells our product, and they'd want
+  // to take the vermouth home"
+  { c: 'tarde-vermut', t: 'Tarde de vermut', g: 'Michael enseña a hacer un Negroni con nuestro vermut; cada quien prepara el suyo y se lleva la botella.',
+    e: 'Una clase corta en la barra del patio: Michael cuenta de qué está hecho nuestro vermut (vino de la casa y ajenjo) y enseña tres tragos que cualquiera repite en casa: el Negroni clásico, el Sbagliato con nuestro espumoso en lugar de ginebra y el Dos Rojos de la casa. Cada quien prepara los suyos, con botanas de la cocina. Al final, la botella de nuestro vermut con un descuento de ese día y una tarjeta con las tres recetas.',
+    fmt: 'Domingos a las 16:00, dos al mes, una hora y cuarto. 12 lugares en la barra.', obj: ['vender-vino', 'comunidad', 'dias-flojos'], m: TODO, dia: 0, hi: '16:00', hf: '17:15',
+    cupo: 12, ses: 2, ll: 0.7, pp: 750, pres: 1500, prod: 'tarde de vermut',
+    med: 'Lugares vendidos de «Tarde de vermut» en Parrot y botellas de vermut vendidas esos domingos.',
+    ali: 'Michael da la clase; una ginebra mexicana como aliada (pone la ginebra del Negroni clásico y lo comparte en sus redes); bares y conserjes de San Miguel que recomiendan planes de domingo.',
+    dif: ['3 semanas antes: reel de Michael armando un Negroni en 30 segundos, con la fecha y la liga.', '2 semanas antes: colaboración de Instagram con la ginebra aliada; Atención San Miguel y los grupos de residentes.', '10 días antes: correo a quien compró vermut o vino a una cata en el año.', 'El día: foto de la barra con las doce copas; quien se lleva la botella recibe la tarjeta de recetas.'],
+    rec: [{ t: 'equipo', d: 'Michael da la clase' }, { t: 'diseno', d: 'la tarjeta de recetas' }, { t: 'espacio', d: 'la barra del patio' }, { t: 'descuento', d: 'la botella de vermut ese día' }], esf: 'facil' },
   { c: 'vino-101', t: 'Vino 101 con Ángel', g: 'Cuarenta y cinco minutos para aprender a probar vino, con cuatro copas de la casa.',
     e: 'Una clase corta para quien quiere entender lo que toma: cómo se ve, se huele y se prueba un vino, qué cambia la barrica y cómo leer una etiqueta. Ángel lo hace con cuatro vinos nuestros, en la barra, y cada quien se lleva una guía de bolsillo. Para residentes y para quien llega temprano a comer.',
     fmt: 'Domingos a las 12:00, dos al mes, 45 minutos. 14 lugares.', obj: ['comunidad', 'vender-vino', 'dias-flojos'], m: TODO, dia: 0, hi: '12:00', hf: '12:45',
