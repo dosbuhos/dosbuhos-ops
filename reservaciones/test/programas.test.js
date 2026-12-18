@@ -42,6 +42,7 @@ test('the month: the seeded programs, the experiences that fit it (dated ones an
   const r = await programas({ DB: d1, GROWTH: g.d1 }, HOY, { dinero: true });
   assert.equal(r.mes, '2026-12'); assert.deepEqual([r.anterior, r.siguiente], ['2026-11', '2027-01']);
   assert.deepEqual(r.programas.map((p) => p.titulo).sort(), ['Catas Contrapunto', 'Eventos del Círculo', 'Tarjeta VIP San Miguel']);
+  assert.ok(r.calendario && r.calendario.mes === '2026-12' && Array.isArray(r.calendario.dias) && !('ritmo' in r));   // the band's month day by day (V9)
   assert.deepEqual(r.programas.find((p) => p.titulo === 'Catas Contrapunto').objetivos, ['dias-flojos', 'vender-vino']);
   const s = r.sugerencias.map((x) => x.titulo);
   assert.ok(s.includes('Brindis temprano') && s.includes('Rosca, vino y el niño') && s.includes('Jueves de huerta'));

@@ -730,9 +730,9 @@ async function programasDe(mes, viejaVale) {
     return r;
   } catch (e) { if (viejaVale && c && !e.sesion) return c.r; throw e; }
 }
-const PESTANAS_P = ['todos', 'programados', 'ideas'];
+const PESTANAS_P = ['programados', 'ideas', 'todos'];
 function leerRutaP(resto) {
-  const o = { mes: '', pestana: 'todos', sel: '', editar: false, nuevo: false }; let i = 0;
+  const o = { mes: '', pestana: 'programados', sel: '', editar: false, nuevo: false }; let i = 0;
   if (/^\d{4}-(0[1-9]|1[0-2])$/.test(resto[i] || '')) o.mes = resto[i++];
   if (PESTANAS_P.includes(resto[i])) o.pestana = resto[i++];
   if ((resto[i] === 'p' || resto[i] === 's') && resto[i + 1]) { o.sel = `${resto[i]}/${encodeURIComponent(resto[i + 1])}`; i += 2; }
@@ -740,8 +740,8 @@ function leerRutaP(resto) {
   return o;
 }
 /** The address of a view of Programas: a month (none for this one), a tab, the item picked, editing or new. */
-const rutaP = ({ mes = '', pestana = 'todos', sel = '', editar = false, nuevo = false } = {}) => { const hoyM = String((estado.r && estado.r.hoy) || '').slice(0, 7);
-  return `#/programas${mes && mes !== hoyM ? `/${mes}` : ''}${pestana && pestana !== 'todos' ? `/${pestana}` : ''}${nuevo ? '/nuevo' : sel ? `/${sel}${editar ? '/editar' : ''}` : ''}`; };
+const rutaP = ({ mes = '', pestana = 'programados', sel = '', editar = false, nuevo = false } = {}) => { const hoyM = String((estado.r && estado.r.hoy) || '').slice(0, 7);
+  return `#/programas${mes && mes !== hoyM ? `/${mes}` : ''}${pestana && pestana !== 'programados' ? `/${pestana}` : ''}${nuevo ? '/nuevo' : sel ? `/${sel}${editar ? '/editar' : ''}` : ''}`; };
 async function programas(resto, calla) {
   const pedido = location.hash, q = leerRutaP(resto);
   if (!app.firstChild) fuera('Pulso', '<span>Cargando los programas…</span>');
@@ -767,6 +767,7 @@ async function programas(resto, calla) {
   if (!t) { for (const b of app.querySelectorAll('header button')) if (/Nueva reservación/.test(b.textContent) || b.getAttribute('aria-label') === 'Nueva reservación') b.remove();
     prepararFicha(app.querySelector('[data-ficha]')); }
   else if (q.sel || q.nuevo) hojaP();
+  if (t) { const n = app.querySelector('[data-meses]'), a = n && n.querySelector('[aria-current]'); if (a) n.scrollLeft = Math.max(0, a.offsetLeft - 24); }
   else document.getElementById('ficha-p')?.remove();
 }
 /** The item in the panel or the sheet. */
@@ -811,7 +812,7 @@ function prepararFicha(ficha) {
     d.objetivos = fd.getAll('objetivos'); d.dias = fd.getAll('dias'); if (x && x.id) d.id = x.id; else d.estado = 'activo';
     if (x && x.clave) return;                                       // an experience is programmed from its card, not edited
     b.disabled = true; const antes = b.textContent; b.textContent = 'Guardando…'; aviso.textContent = '';
-    try { const j = await enviarP('api/programa', d); avisoResena(x ? 'Guardado.' : 'Programa creado.'); ir(rutaP({ mes: r.mes, pestana: estado.o.pestana, sel: `p/${j.id}` })); }
+    try { const j = await enviarP('api/programa', d); avisoResena(x ? 'Guardado.' : 'Programa creado.'); ir(rutaP({ mes: r.mes, pestana: !x && estado.o.pestana === 'ideas' ? 'programados' : estado.o.pestana, sel: `p/${j.id}` })); }
     catch (err) { b.disabled = false; b.textContent = antes; aviso.textContent = String(err.message || err); }
   });
 }
@@ -901,7 +902,7 @@ async function tocarProgramas(e) {
   const antes = el.textContent; el.disabled = true; el.textContent = acc === 'escribir' ? 'Claude está escribiendo…' : 'Un momento…';
   try {
     if (acc === 'programar') { const j = await enviarP('api/programa', x.clave ? { sugerencia: x.clave, mes } : { id: x.id, estado: 'activo' });
-      avisoResena('Programado. Revisa sus fechas y su meta.'); ir(rutaP({ mes, pestana: o.pestana === 'ideas' ? 'todos' : o.pestana, sel: `p/${j.id}` })); return; }
+      avisoResena('Programado. Revisa sus fechas y su meta.'); ir(rutaP({ mes, pestana: o.pestana === 'ideas' ? 'programados' : o.pestana, sel: `p/${j.id}` })); return; }
     if (acc === 'descartar') { await enviarP('api/programa/descartar', x.clave ? { sugerencia: x.clave, mes } : { id: x.id }); avisoResena(x.clave ? 'Descartada para este mes.' : 'Quitado de la lista.');
       if (tel.matches) cerrarHojaP(); ir(rutaP({ mes, pestana: o.pestana })); return; }
     if (['pausar', 'reanudar', 'terminar'].includes(acc)) { await enviarP('api/programa/estado', { id: x.id, estado: { pausar: 'pausado', reanudar: 'activo', terminar: 'terminado' }[acc] });

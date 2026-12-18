@@ -14,7 +14,7 @@ import { OBJETIVOS, OBJETIVO, delMes, estimar, AVISO, adelantoDe, porClave } fro
 import { PRINCIPIOS, adelanto } from './difusion.js';
 import { restaurantePorMes, restaurantePorDia } from './mes.js';
 import { OFFSET_S } from './fechas.js';
-import { ritmoReservas } from './ritmo.js';
+import { calendarioMes } from './calendario.js';
 import { comensalesSql } from './comensales.js';
 import { COMENSALES_DESDE } from './ventas.js';
 import { secreto } from './chatbase.js';
@@ -250,7 +250,9 @@ export async function programas(env, hoy, { mes, dinero = false, precios = true 
   const usadas = new Set(filas.map((p) => p.origen).filter(Boolean));
   const enMes = filas.filter((p) => ['activo', 'pausado', 'terminado'].includes(p.estado) && p.desde <= fin && (!p.hasta || p.hasta >= ini));
   const ideas = filas.filter((p) => p.estado === 'idea' && p.desde <= fin && (p.hasta || p.desde) >= ini);
-  const [ctx, ritmo] = await Promise.all([contexto(env, hoy, mes).catch(() => null), ritmoReservas(env.GROWTH, hoy).catch((e) => { console.log('ritmo', String(e)); return null; })]);
+  // the month day by day (V9) reads the weekday averages of the context, so it starts with it and waits for it at its end
+  const ctxP = contexto(env, hoy, mes).catch(() => null);
+  const [ctx, calendario] = await Promise.all([ctxP, calendarioMes(env.GROWTH, hoy, mes, ctxP.then((c) => (c && c.porDia) || [])).catch((e) => { console.log('calendario', String(e)); return null; })]);
   const activos = filas.filter((p) => p.estado === 'activo');
   const lista = [];
   for (const p of enMes) lista.push({ ...forma(p, await medir(env, p, hoy, mes).catch(() => ({ ventana: null })), hoy, ver), avisos: avisosDe(p, ctx, activos) });
@@ -279,7 +281,7 @@ export async function programas(env, hoy, { mes, dinero = false, precios = true 
     const i0 = `${a.mes}-01`, f0 = finDe(a.mes), ps = filas.filter((p) => p.estado === 'activo' && p.desde <= f0 && (!p.hasta || p.hasta >= i0));
     a.programas = ps.length; a.meta = ps.reduce((s, p) => s + (Number(p.meta_personas) || 0), 0);
   }
-  return { hoy, mes, anterior: mesMas(mes, -1), siguiente: mesMas(mes, 1), contexto: ctx, ritmo, objetivos: OBJETIVOS, programas: lista, sugerencias };
+  return { hoy, mes, anterior: mesMas(mes, -1), siguiente: mesMas(mes, 1), contexto: ctx, calendario, objetivos: OBJETIVOS, programas: lista, sugerencias };
 }
 
 const limpio = (s, n) => String(s ?? '').replace(/\s+$/g, '').slice(0, n);

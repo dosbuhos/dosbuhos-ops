@@ -96,9 +96,10 @@ export function numero(x, dinero) {
 }
 
 // ---- which items the page lists ----
-export const PESTANAS = [['todos', 'Todos'], ['programados', 'Programados'], ['ideas', 'Ideas']];
+// Programados first, and the page opens on it (Eric, 18 Dec 2026: the list is the key to the letters on the calendar)
+export const PESTANAS = [['programados', 'Programados'], ['ideas', 'Ideas'], ['todos', 'Todos']];
 /** The rows of the month for a tab and an objective, in groups: [group, note, items]. */
-export function grupos(r, { pestana = 'todos', objetivo = '', hoy }) {
+export function grupos(r, { pestana = 'programados', objetivo = '', hoy }) {
   const ok = (x) => !objetivo || (x.objetivos || []).includes(objetivo);
   const ps = r.programas.filter(ok), sug = r.sugerencias.filter(ok);
   const corr = ps.filter((x) => x.estado === 'activo' && !x.empieza), emp = ps.filter((x) => x.estado === 'activo' && x.empieza), pau = ps.filter((x) => x.estado === 'pausado');
@@ -147,29 +148,6 @@ function metaCorta(x, hoy, dinero) {
 
 // ---- the band ----
 /** Guests per month in an average year, the month in view full and the others faint, with the average month dashed. */
-function estacion(c, mes, tel) {
-  if (!c || !c.porMes || c.porMes.filter((x) => x.p != null).length < 6) return '';
-  const W = tel ? 358 : 520, H = tel ? 112 : 128, top = 14, base = H - 22, eti = 66, area = W - eti, max = Math.max(...c.porMes.map((x) => x.p || 0)) * 1.06, paso = area / 12, ancho = Math.min(24, paso - 8);
-  const yv = (v) => base - (v / max) * (base - top), m = Number(mes.slice(5));
-  const barras = c.porMes.map((x, i) => { const cx = i * paso + paso / 2, on = i + 1 === m;
-    const barra = x.p == null ? '' : `<rect x="${(cx - ancho / 2).toFixed(1)}" y="${yv(x.p).toFixed(1)}" width="${ancho}" height="${Math.max(2, base - yv(x.p)).toFixed(1)}" rx="4" fill="${on ? C.papel : 'rgba(241,236,223,.36)'}"/>`;
-    return `<g><title>${mayus(MESES[i])}: ${x.p == null ? 'sin dato' : `${num(x.p)} comensales en un mes promedio`}</title><rect x="${(cx - paso / 2).toFixed(1)}" y="0" width="${paso.toFixed(1)}" height="${H}" fill="transparent"/>${barra}
-      <text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="12" font-weight="${on ? 700 : 500}" fill="${on ? C.papel : C.tenue}">${MESES[i][0].toUpperCase()}</text></g>`; }).join('');
-  const yp = c.promedio ? yv(c.promedio) : null;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width: ${W}px; display: block; overflow: visible;" role="img" aria-label="Comensales por mes en promedio. ${mayus(nombreMes(mes))}: ${num(c.este || 0)}; un mes promedio: ${num(c.promedio || 0)}">${barras}
-    ${yp ? `<line x1="0" x2="${area}" y1="${yp.toFixed(1)}" y2="${yp.toFixed(1)}" stroke="${C.papel}" stroke-opacity=".75" stroke-width="1" stroke-dasharray="3 4"/><text x="${area + 6}" y="${(yp + 4).toFixed(1)}" font-size="12" fill="${C.tenue}">prom. ${num(c.promedio)}</text>` : ''}</svg>`;
-}
-/** Guests on each open weekday over the last months, the slow ones full. */
-function semanal(c) {
-  if (!c || !c.porDia || c.porDia.filter((x) => x.p != null).length < 4) return '';
-  const W = 236, H = 128, top = 18, base = H - 22, max = Math.max(...c.porDia.map((x) => x.p || 0)) * 1.08, paso = W / 5, ancho = Math.min(26, paso - 14);
-  const yv = (v) => base - (v / max) * (base - top);
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width: ${W}px; display: block; overflow: visible;" role="img" aria-label="Comensales por día de la semana: ${c.porDia.filter((x) => x.p != null).map((x) => `${DIAS[x.dia]} ${x.p}`).join(', ')}">${c.porDia.map((x, i) => {
-    if (x.p == null) return ''; const cx = i * paso + paso / 2, flojo = c.flojos.includes(x.dia);
-    return `<g><title>${mayus(DIAS[x.dia])}: ${num(x.p)} comensales en promedio</title><rect x="${(cx - ancho / 2).toFixed(1)}" y="${yv(x.p).toFixed(1)}" width="${ancho}" height="${Math.max(2, base - yv(x.p)).toFixed(1)}" rx="4" fill="${flojo ? C.papel : 'rgba(241,236,223,.36)'}"/>
-      <text x="${cx.toFixed(1)}" y="${(yv(x.p) - 5).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="650" fill="${flojo ? C.papel : C.tenue}">${num(x.p)}</text>
-      <text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="12" font-weight="${flojo ? 700 : 500}" fill="${flojo ? C.papel : C.tenue}">${DIAS_C[x.dia]}</text></g>`; }).join('')}</svg>`;
-}
 function climaTexto(c, mes) {
   if (!c) return 'Sin el conteo de comensales para saber cómo suele ser este mes.';
   let t = '';
@@ -180,6 +158,7 @@ function climaTexto(c, mes) {
 }
 // On the dark band: the house's red and amber made light enough to read on it (4.5:1 and more).
 const OSC = { rojo: '#f4ab9c', ambar: '#e6b768', pista: 'rgba(241,236,223,.16)', servido: 'rgba(241,236,223,.5)' };
+const VERDE_O = '#a7d5ae';
 /**
  * What is already booked for this month and the next three, against the same month a year before (Eric, 17 Dec 2026:
  * January and February look empty, and programs have to fill them well before the last two weeks, when people book).
@@ -199,72 +178,6 @@ function agendaDatos(c, hoy) {
     return { ...a, i, ref, refT, vino, hecho, pct, estado, col, progs, sinProgramas: !a.programas };
   });
 }
-function agendaTexto(c, hoy) {
-  const an = c && c.anticipacion, A = agendaDatos(c, hoy), sig = A.find((a) => a.lanzar && a.lanzar >= hoy);
-  const quien = !an ? '' : an.en14 >= 0.5 ? `${Math.round(an.en14 * 10)} de cada 10 reservaciones se hacen con menos de 2 semanas.` : `${Math.round(an.en14 * 100)}% de las reservaciones se hacen con menos de 2 semanas.`;
-  return `${quien} Lo que llene los meses que vienen antes de eso tiene que salir de los programas${sig ? `: para ${nombreMes(sig.mes)}, anúncialos antes del ${fc(sig.lanzar)}` : ''}.`.trim();
-}
-const barraAgenda = (a, alto = 10) => { const w = (x) => (a.ref ? Math.min(100, (x / a.ref) * 100) : 0).toFixed(1), fill = a.col === OSC.rojo ? OSC.rojo : a.col === OSC.ambar ? OSC.ambar : C.papel;
-  return `<span style="display: flex; height: ${alto}px; border-radius: ${alto / 2}px; background: ${OSC.pista}; overflow: hidden;">${a.vino ? `<span style="width: ${w(a.vino)}%; background: ${OSC.servido};"></span>` : ''}<span style="width: ${w(a.reservadas)}%; background: ${fill};"></span></span>`; };
-// the month's fill as the big figure (the share of that month a year before), and what it is made of under the bar
-const grande = (a) => (a.ref ? `${a.pct}%` : num(a.hecho));
-const deQue = (a) => (a.ref ? `de ${a.refT}` : a.i === 0 ? 'personas' : a.reservadas === 1 ? 'persona reservada' : 'personas reservadas');
-const cuantos = (a) => (a.i === 0 ? `${a.vino ? `Vinieron ${num(a.vino)} y hay ` : 'Hay '}${num(a.reservadas)} ${a.reservadas === 1 ? 'reservada' : 'reservadas'} para lo que queda.`
-  : !a.reservadas ? 'Nadie ha reservado todavía.' : !a.ref ? '' : `${num(a.reservadas)} ${a.reservadas === 1 ? 'persona reservada' : 'personas reservadas'} de ${num(a.ref)} comensales.`);
-const colorGrande = (a) => (a.i > 0 && (a.col === OSC.rojo || a.col === OSC.ambar) ? a.col : C.papel);
-/** The month in view, in detail: its share, the bar, what it is made of, its day to announce by, its programs. */
-function agendaMes(a, o, tel) {
-  return `<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; ${tel ? 'padding-top: 4px;' : `padding: 14px 16px 16px; border: 1px solid ${C.papel}; border-radius: 12px; background: rgba(241,236,223,.06);`}">
-      <span style="font-size: 15px; font-weight: 700;">${mayus(nombreMes(a.mes))}${a.mes.slice(0, 4) !== o.hoy.slice(0, 4) ? ` ${a.mes.slice(0, 4)}` : ''}</span>
-      <span style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;"><span class="cif tab" style="font-size: ${tel ? 30 : 38}px; line-height: 1; font-weight: 650; color: ${colorGrande(a)};">${grande(a)}</span><span style="font-size: 14px; color: ${C.tenue};">${esc(deQue(a))}</span></span>
-      ${barraAgenda(a, tel ? 10 : 12)}
-      ${cuantos(a) ? `<span style="font-size: 13.5px; color: ${C.tenue};">${esc(cuantos(a))}</span>` : ''}
-      <span style="font-size: 13.5px; font-weight: 650; color: ${a.col};">${esc(a.estado)}</span>
-      <span style="font-size: 13.5px; color: ${a.sinProgramas && a.i > 0 ? OSC.ambar : C.tenue};">${esc(a.progs)}</span>
-    </div>`;
-}
-/** The year ahead in twelve columns: each the size of that month a year before (the light bar) and what is already
- *  booked in it (the solid one), its share on top, and under it the day to announce by. Each column opens its month. */
-function agendaAnio(A, r, o, tel) {
-  const max = Math.max(1, ...A.map((a) => Math.max(a.ref || 0, a.hecho))), H = tel ? 64 : 96, alto = (x) => Math.max(0, Math.round((x / max) * H));
-  const col = (a) => { const on = a.mes === r.mes, lleno = a.col === OSC.rojo ? OSC.rojo : a.col === OSC.ambar ? OSC.ambar : C.papel;
-    const cuando = a.i === 0 ? 'en curso' : a.lanzar < o.hoy ? 'tarde' : fc(a.lanzar);
-    const t = `${mayus(nombreMes(a.mes))} ${a.mes.slice(0, 4)}: ${a.ref ? `${a.pct}% de ${a.refT}` : `${a.hecho} personas`}. ${a.estado}.`;
-    return `<a href="${o.ruta({ mes: a.mes, pestana: o.pestana })}" data-mes="${a.mes}" title="${esc(t)}" aria-label="${esc(t)}"${on ? ' aria-current="page"' : ''} style="display: flex; flex-direction: column; align-items: center; gap: ${tel ? 4 : 6}px; min-width: 0; padding: ${tel ? '4px 0' : '6px 0 8px'}; border-radius: 8px; color: ${C.papel}; text-decoration: none; background: ${on ? 'rgba(241,236,223,.1)' : 'transparent'};">
-      ${tel ? '' : `<span class="tab" style="font-size: 12.5px; font-weight: 650; color: ${a.i > 0 && a.col !== C.tenue ? a.col : on ? C.papel : C.tenue};">${a.ref ? `${a.pct}%` : num(a.hecho)}</span>`}
-      <span style="position: relative; display: block; width: ${tel ? 16 : 26}px; height: ${H}px;">
-        <span style="position: absolute; left: 0; right: 0; bottom: 0; height: ${Math.max(alto(a.ref || a.hecho), alto(a.hecho), 2)}px; border-radius: 5px; background: ${OSC.pista}; overflow: hidden;">
-          ${a.vino ? `<span style="position: absolute; left: 0; right: 0; bottom: 0; height: ${alto(a.vino)}px; background: ${OSC.servido};"></span>` : ''}
-          ${a.reservadas ? `<span style="position: absolute; left: 0; right: 0; bottom: ${alto(a.vino)}px; height: ${Math.max(2, alto(a.reservadas))}px; background: ${lleno};"></span>` : ''}
-        </span>
-      </span>
-      <span style="font-size: ${tel ? 12 : 13}px; font-weight: ${on ? 700 : 500}; color: ${on ? C.papel : C.tenue};">${tel ? MESES[Number(a.mes.slice(5)) - 1][0].toUpperCase() : mayus(MES_C[Number(a.mes.slice(5)) - 1])}</span>
-      ${tel ? '' : `<span style="font-size: 11.5px; white-space: nowrap; color: ${a.i > 0 && a.col !== C.tenue ? a.col : C.tenue};">${cuando}</span>`}
-    </a>`; };
-  return `<div role="list" aria-label="Lo reservado mes por mes" style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: ${tel ? 2 : 4}px; align-items: end;">${A.map((a) => `<div role="listitem" style="min-width: 0;">${col(a)}</div>`).join('')}</div>`;
-}
-function agenda(r, o) {
-  const A = agendaDatos(r.contexto, o.hoy); if (!A.length) return '';
-  const visto = A.find((a) => a.mes === r.mes) || A[0];
-  return `<div data-agenda style="margin-top: 26px; padding-top: 20px; border-top: 1px solid ${C.raya_b}; display: flex; flex-direction: column; gap: 12px;">
-    <div class="pulso-c"><span class="pulso-t">Lo que ya está reservado, mes por mes</span><span class="ley"><span class="ley-i"><span class="sw" style="background: ${OSC.pista}"></span>El mismo mes, un año antes</span><span class="ley-i"><span class="sw" style="background: ${C.papel}"></span>Ya reservado</span></span></div>
-    <p style="margin: -4px 0 2px; font-size: 14.5px; color: ${C.tenue}; max-width: 980px;">${esc(agendaTexto(r.contexto, o.hoy))}</p>
-    <div style="display: flex; flex-wrap: wrap; gap: 20px 28px; align-items: stretch;">
-      <div style="flex: 0 1 300px; min-width: 240px;">${agendaMes(visto, o)}</div>
-      <div style="flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end;">${agendaAnio(A, r, o)}</div>
-    </div>
-  </div>`;
-}
-/** The same on the phone: the year in twelve narrow columns, then the month in view, full width. */
-function agendaTel(r, o) {
-  const A = agendaDatos(r.contexto, o.hoy); if (!A.length) return '';
-  const visto = A.find((a) => a.mes === r.mes) || A[0];
-  return `<div data-agenda style="border-top: 1px solid ${C.raya_b}; padding-top: 16px; display: flex; flex-direction: column; gap: 10px;"><div class="m-sub">Lo que ya está reservado, mes por mes</div><p style="margin: 0; font-size: 14px; color: ${C.tenue};">${esc(agendaTexto(r.contexto, o.hoy))}</p>
-    ${agendaAnio(A, r, o, true)}
-    ${agendaMes(visto, o, true)}
-  </div>`;
-}
-
 /**
  * Proponer con Claude (Eric, 17 Dec 2026: the ideas must not land on their own; a window where you pick which to keep).
  * The team says what it is after (an aim, a line in its own words), asks for three, reads them and keeps the ones it
@@ -318,24 +231,123 @@ export function ventanaPropuestas(e, r, o) {
 }
 
 /** The band's numbers: [big, its line, the line under it] and the rows under it. */
-function resumen(r, { dinero, hoy }) {
+// ---- the band of a month (Eric, 18 Dec 2026, V9): a line on the month, four figures and the month day by day ----
+// The month tabs say nothing but the month; what a month needs (late, the day to announce it by, its season) goes in
+// the line under its title. The calendar shows one number a day, the people that day, against a usual day, and the
+// programs that run on it: their names on a computer, two letters on the phone (the same letters the list puts before
+// each program, so the list is the key). The days behind with no program on them are named under it.
+const VACIAS = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'y', 'con', 'en', 'por', 'a', 'al', 'para', 'un', 'una', 'que']);
+const sinAcento = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+/** Two letters for each program of the month, from its name (Catas Contrapunto: CC, Cata madrugadora: CM), unique. */
+export function siglas(r) {
+  const out = new Map(), usadas = new Set();
+  for (const x of [...r.programas].filter((p) => p.id && p.estado !== 'idea').sort((a, b) => a.id - b.id)) {
+    const w = sinAcento(String(x.titulo || '')).split(/[^A-Za-z0-9ñÑ]+/).filter((p) => p && !VACIAS.has(p.toLowerCase())), a = w[0] || 'X';
+    const cand = [w[1] ? a[0] + w[1][0] : a.slice(0, 2), a.slice(0, 2), w[2] ? a[0] + w[2][0] : '', w[1] && w[1][1] ? a[0] + w[1][1] : '', ...'23456789'.split('').map((d) => a[0] + d)];
+    const c = cand.filter((s) => s.length === 2).map((s) => s.toUpperCase()).find((s) => !usadas.has(s)) || '··';
+    usadas.add(c); out.set(x.id, c);
+  }
+  return out;
+}
+const masD = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const dow = (f) => new Date(`${f}T12:00:00Z`).getUTCDay();
+/** The programs on a date: the active ones tied to some weekdays (or to that one date) whose dates hold it. Those that
+ *  run every day (a card, a club) are in the list, not on every day of the calendar. */
+const corrEn = (r, f) => r.programas.filter((x) => x.estado === 'activo' && x.desde <= f && (!x.hasta || x.hasta >= f)
+  && (x.desde === x.hasta || ((x.dias || []).length > 0 && x.dias.length < 7 && x.dias.includes(dow(f)))));
+/** The line under the month's title: whether it is late or when to announce it, then its season and slow days. */
+function notaMes(r, o) {
+  const a = agendaDatos(r.contexto, o.hoy).find((x) => x.mes === r.mes);
+  const aviso = a && a.i > 0 ? `<b style="font-weight: 650; color: ${a.col === C.tenue ? C.papel : a.col};">${esc(a.estado)}.</b> ` : '';
+  return `${aviso}${esc(climaTexto(r.contexto, r.mes))}`;
+}
+/** The four figures of the month: guests, the programs' places, their sales (for those who see money), the programs. */
+export function cifras(r, o) {
+  const { hoy, dinero } = o, m0 = hoy.slice(0, 7), mes = nombreMes(r.mes), ds = (r.calendario && r.calendario.dias) || [];
+  const suma = (xs, k) => xs.reduce((s, d) => s + (Number(d[k]) || 0), 0), ade = ds.filter((d) => !d.paso && !d.festivo);
+  const a = agendaDatos(r.contexto, hoy).find((x) => x.mes === r.mes), pm = r.contexto && r.contexto.porMes ? r.contexto.porMes[Number(r.mes.slice(5)) - 1].p : null;
+  const ref = a ? a.ref : pm, refT = a ? a.refT : `un ${mes} promedio`, cerro = a && a.anioAntes != null;
+  let com;
+  if (r.mes === m0) {
+    const v = a ? a.vino : suma(ds.filter((d) => d.paso), 'n'), res = a ? a.reservadas : suma(ade, 'n'), t = v + res, p = ref ? Math.round((t / ref - 1) * 100) : null;
+    com = ['Comensales', num(t), `van para: ${num(v)} vinieron y ${num(res)} ${res === 1 ? 'reservado' : 'reservados'}`, p == null ? '' : `${p >= 0 ? '+' : ''}${p}% contra ${refT} (${num(ref)})`, p == null ? C.tenue : p >= 0 ? VERDE_O : OSC.ambar];
+  } else if (r.mes > m0) {
+    const res = a ? a.reservadas : suma(ade, 'n'), e = suma(ade.filter((d) => d.ref != null), 'ref'), juzga = e >= 4, atras = juzga && res < 0.75 * e, adel = juzga && res >= 1.25 * e && res - e >= 3;
+    const t = `${atras ? 'Va atrás.' : adel ? 'Va adelante.' : juzga ? 'Va al ritmo.' : ''}${ref ? ` ${mayus(refT)} ${cerro ? 'cerró con' : 'tiene'} ${num(ref)}.` : ''}`.trim();
+    com = ['Comensales', num(res), juzga ? `reservados; a estas alturas suele haber ${num(e)}` : res === 1 ? 'reservado' : 'reservados', t, atras ? OSC.ambar : adel ? VERDE_O : C.tenue];
+  } else {
+    const v = suma(ds.filter((d) => d.paso), 'n'), p = pm ? Math.round((v / pm - 1) * 100) : null;
+    com = ['Comensales', num(v), 'vinieron', p == null ? '' : `${p >= 0 ? '+' : ''}${p}% contra un ${mes} promedio (${num(pm)})`, p == null ? C.tenue : p >= 0 ? VERDE_O : OSC.ambar];
+  }
   const ps = r.programas.filter((x) => x.estado !== 'idea'), activos = ps.filter((x) => x.estado === 'activo'), corriendo = activos.filter((x) => !x.empieza);
-  const futuro = r.mes > hoy.slice(0, 7), mes = nombreMes(r.mes), ideas = r.sugerencias.length + r.programas.filter((x) => x.estado === 'idea').length;
-  const medidos = ps.filter((x) => x.logrado != null), conMeta = activos.filter((x) => x.metaPersonas);
-  const meta = conMeta.reduce((s, x) => s + x.metaPersonas, 0), logrado = medidos.reduce((s, x) => s + x.logrado, 0);
-  let heroe;
-  if (futuro) heroe = conMeta.length ? [num(meta), `personas es la meta de ${mes}`, `Entre ${conMeta.length} ${conMeta.length === 1 ? 'programa' : 'programas'}. Las ideas del mes estiman ${num(r.sugerencias.slice(0, 6).reduce((s, x) => s + x.estimado.personas, 0))} más.`]
-    : [num(activos.length), `${activos.length === 1 ? 'programa' : 'programas'} en ${mes}`, ideas ? `Hay ${ideas} ideas para ${mes}: programa las que más llenen.` : ''];
-  else heroe = medidos.length ? [num(logrado), `lugares vendidos en los programas de ${mes}`, meta ? `De una meta de ${num(meta)}.` : 'Ningún programa tiene meta todavía: ponla en su ficha.']
-    : [num(corriendo.length), `${corriendo.length === 1 ? 'programa corre' : 'programas corren'} en ${mes}`, 'Ninguno tiene todavía un producto de Parrot que lo cuente.'];
-  const venta = ps.reduce((s, x) => s + ((x.numeros && x.numeros.vendido && x.numeros.vendido.neto) || 0), 0), presupuesto = activos.reduce((s, x) => s + (x.presupuesto || 0), 0);
-  const regalado = ps.reduce((s, x) => s + ((x.numeros && x.numeros.descuento && x.numeros.descuento.regalado) || 0), 0), metaPesos = activos.reduce((s, x) => s + (x.metaPesos || 0), 0);
-  const porEmpezar = activos.length - corriendo.length;
-  const filas = [[futuro ? 'Programados' : 'Corriendo', num(futuro ? activos.length : corriendo.length), futuro || !porEmpezar ? (activos.length === 1 ? 'programa' : 'programas') : `y ${porEmpezar} por empezar`],
-    ['Ideas para el mes', num(ideas), 'por revisar']];
-  if (dinero) filas.push(['Venta de los programas', miles(venta), metaPesos ? `meta ${miles(metaPesos)}` : 'neto'], ['Presupuesto', miles(presupuesto), regalado ? `y ${miles(regalado)} en descuentos` : 'del mes']);
-  else filas.push(['Meta de personas', num(meta), 'en el mes'], ['Días flojos', r.contexto && r.contexto.flojos.length ? y(r.contexto.flojos.map((d) => DIAS_C[d])) : '–', '']);
-  return { heroe, filas };
+  const medidos = ps.filter((x) => x.logrado != null), meta = activos.reduce((s, x) => s + (x.metaPersonas || 0), 0), logrado = medidos.reduce((s, x) => s + x.logrado, 0);
+  const empieza = activos.filter((x) => x.empieza).map((x) => x.desde).sort()[0];
+  const lug = ['Lugares de los programas', num(logrado), meta ? `de una meta de ${num(meta)}${!medidos.length && empieza ? `; empiezan el ${fc(empieza)}` : ''}` : 'ningún programa tiene meta todavía', '', C.tenue, meta ? Math.min(1, logrado / meta) : null];
+  const out = [com, lug];
+  if (dinero) {
+    const venta = ps.reduce((s, x) => s + ((x.numeros && x.numeros.vendido && x.numeros.vendido.neto) || 0), 0), pres = activos.reduce((s, x) => s + (x.presupuesto || 0), 0);
+    const regalado = ps.reduce((s, x) => s + ((x.numeros && x.numeros.descuento && x.numeros.descuento.regalado) || 0), 0), metaP = activos.reduce((s, x) => s + (x.metaPesos || 0), 0);
+    out.push(['Venta de los programas', miles(venta), metaP ? `de una meta de ${miles(metaP)}` : 'neto', `Presupuesto ${miles(pres)}${regalado ? `, ${miles(regalado)} en descuentos` : ''}`, C.tenue]);
+  }
+  const ideas = r.sugerencias.length + r.programas.filter((x) => x.estado === 'idea').length, futuro = r.mes > m0, n = futuro ? activos.length : corriendo.length;
+  out.push(['Programas', num(n), futuro ? (n === 1 ? 'programado' : 'programados') : 'corriendo', `${num(ideas)} ${ideas === 1 ? 'idea' : 'ideas'} por revisar`, C.tenue]);
+  return out;
+}
+function cifrasH(K, tel) {
+  return `<div data-cifras style="display: flex; ${tel ? 'flex-direction: column;' : 'flex-wrap: wrap; row-gap: 16px; margin-left: -24px;'}">${K.map(([e, v, s, n, col, bar], i) => `<div style="${tel ? 'flex: none;' : 'flex: 1 1 210px;'} min-width: 0; ${tel ? `padding: 12px 0; border-top: 1px solid ${C.raya_b};` : `padding: 0 24px;${i ? ` border-left: 1px solid ${C.raya_b};` : ''}`}">
+      <div style="font-size: 13px; color: ${C.tenue};">${esc(e)}</div>
+      <div style="margin-top: 3px; line-height: 1.3;"><span class="cif tab" style="font-size: ${tel ? 26 : 30}px; font-weight: 650; line-height: 1.1;">${esc(v)}</span> <span style="font-size: 14px; color: ${C.tenue};">${esc(s)}</span></div>
+      ${bar != null ? `<span style="display: block; height: 6px; margin-top: 8px; border-radius: 3px; background: ${OSC.pista}; overflow: hidden;"><span style="display: block; height: 100%; width: ${Math.max(1, Math.round(bar * 100))}%; border-radius: 3px; background: ${C.papel};"></span></span>` : ''}
+      ${n ? `<div style="margin-top: 6px; font-size: 13.5px; color: ${col};">${esc(n)}</div>` : ''}
+    </div>`).join('')}</div>`;
+}
+const TINTA = { atras: ['rgba(230,183,104,.2)', OSC.ambar], adelante: ['rgba(167,213,174,.18)', VERDE_O], normal: ['rgba(241,236,223,.07)', null] };
+const TEAL = '#8fd0d8', TEAL_F = 'rgba(143,208,216,.16)';
+const siglaH = (c) => `<span style="display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 16px; padding: 0 3px; box-sizing: border-box; border-radius: 4px; background: ${TEAL_F}; color: ${TEAL}; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; line-height: 1;">${esc(c)}</span>`;
+const nombreH = (t) => `<span style="display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 6px; border-radius: 5px; background: ${TEAL_F}; color: ${TEAL}; font-size: 12px; line-height: 1;">${esc(t)}</span>`;
+function diaH(d, r, o, S, tel, nc = 5) {
+  const f = d.fecha, esHoy = f === o.hoy, ps = corrEn(r, f), [fondo, borde] = TINTA[d.estado] || TINTA.normal, w = dow(f);
+  const gente = d.n == null ? 'sin dato' : `${num(d.n)} ${d.paso ? (d.n === 1 ? 'persona vino' : 'personas vinieron') : d.n === 1 ? 'persona reservada' : 'personas reservadas'}`;
+  const contra = d.ref == null ? '' : d.paso ? `; un ${DIAS[w]} normal, ${num(d.ref)}` : `; un día normal tiene ${num(d.ref)} a estas alturas`;
+  const label = `${mayus(fl(f))}${d.festivo ? `, ${d.festivo}` : ''}: ${gente}${d.festivo ? '' : contra}${d.estado === 'atras' ? '; va atrás' : d.estado === 'adelante' ? '; va adelante' : ''}${ps.length ? `. ${ps.length === 1 ? 'Programa' : 'Programas'}: ${ps.map((x) => x.titulo).join(', ')}` : ''}`;
+  const pie = d.festivo || (d.paso ? (d.n == null ? 'sin dato' : 'vinieron') : d.ref >= 1 ? `de ${num(d.ref)}` : tel ? 'reserv.' : 'reservados');
+  const grande = d.n == null || (d.festivo && !d.n) ? '' : num(d.n);
+  const marco = d.festivo ? 'background: transparent; border: 1.5px dashed rgba(241,236,223,.32);' : `background: ${fondo}; border: 1.5px solid ${borde && !d.paso ? borde : 'transparent'};`;
+  const base = `href="#/reservas/${f}" data-cal-dia="${f}" aria-label="${esc(label)}" title="${esc(label)}" style="position: relative; box-sizing: border-box; min-width: 0; ${marco} ${esHoy ? `box-shadow: 0 0 0 2px ${C.papel};` : ''} display: flex; flex-direction: column; overflow: hidden; color: ${C.papel}; text-decoration: none;`;
+  if (tel) return `<a ${base} height: 72px; border-radius: 8px; padding: 5px 5px 6px;">
+      <span style="display: flex; justify-content: space-between; align-items: flex-start; gap: 2px; height: 16px;"><span class="tab" style="padding-top: 2px; font-size: 11px; line-height: 1; font-weight: ${esHoy ? 700 : 500}; color: ${esHoy ? C.papel : C.tenue};">${Number(f.slice(8))}</span><span style="display: flex; gap: 2px;">${ps.slice(0, nc > 5 ? 1 : 2).map((x) => siglaH(S.get(x.id) || '')).join('')}</span></span>
+      <b class="cif tab" style="flex: 1; display: flex; align-items: center; font-size: ${d.n >= 100 ? 20 : 22}px; line-height: 1; font-weight: 650;${d.paso ? ' opacity: .72;' : ''}">${grande}</b>
+      <span class="tab" style="font-size: ${d.festivo ? 10 : 10.5}px; line-height: 1.1; color: ${C.tenue}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(pie)}</span></a>`;
+  return `<a ${base} min-height: 84px; gap: 5px; border-radius: 9px; padding: 8px 9px;">
+      <span class="tab" style="font-size: 12.5px; line-height: 1; font-weight: ${esHoy ? 700 : 500}; color: ${esHoy ? C.papel : C.tenue};">${esHoy ? 'hoy' : Number(f.slice(8))}</span>
+      <span style="display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap;${d.paso ? ' opacity: .78;' : ''}"><b class="cif tab" style="font-size: 19px; line-height: 1; font-weight: 650;">${grande}</b><span class="tab" style="font-size: 12.5px; color: ${C.tenue};">${esc(pie)}</span></span>
+      ${ps.length ? `<span style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 4px; max-height: 46px; overflow: hidden;">${ps.map((x) => nombreH(x.titulo)).join('')}</span>` : ''}</a>`;
+}
+function calendarioH(r, o, tel) {
+  const cal = r.calendario; if (!cal || !cal.dias.length) return '';
+  const S = siglas(r), mes = nombreMes(r.mes), por = new Map(cal.dias.map((d) => [d.fecha, d])), cols = cal.columnas, flojos = (r.contexto && r.contexto.flojos) || [];
+  const ini = `${r.mes}-01`, fin = finDeMes(r.mes), filas = [];
+  for (let l = masD(ini, -((dow(ini) + 6) % 7)); l <= fin; l = masD(l, 7))
+    for (const c of cols) { const f = masD(l, (c.dia + 6) % 7), d = f.slice(0, 7) === r.mes ? por.get(f) : null; filas.push(d ? diaH(d, r, o, S, tel, cols.length) : '<span aria-hidden="true"></span>'); }
+  const cab = cols.map(({ dia, p }) => `<span style="text-align: center; font-size: ${tel ? 12.5 : 13}px; font-weight: 650; line-height: 1.25;">${DIAS_C[dia]}<span style="display: block; font-size: ${tel ? 11 : 11.5}px; font-weight: 400; color: ${C.tenue};">${p != null ? `prom. ${num(p)}` : '&nbsp;'}${!tel && flojos.includes(dia) ? ' · flojo' : ''}</span></span>`).join('');
+  const ade = cal.dias.filter((d) => !d.paso), xs = ade.length ? ade : cal.dias, at = xs.filter((d) => d.estado === 'atras').length, ad = xs.filter((d) => d.estado === 'adelante').length;
+  const cuentaT = !(at || ad) ? '' : ade.length ? `<b style="font-weight: 650; color: ${OSC.ambar};">${at} ${at === 1 ? 'día va' : 'días van'} atrás</b>, <b style="font-weight: 650; color: ${VERDE_O};">${ad} adelante</b>`
+    : `${at} por debajo de lo normal, ${ad} por encima`;
+  const sin = ade.filter((d) => d.estado === 'atras' && !d.festivo && !corrEn(r, d.fecha).length);
+  const sinH = !sin.length ? '' : `<p style="margin: 0; font-size: 14px; line-height: 1.45;"><b style="font-weight: 650; color: ${OSC.ambar};">Van atrás sin programa:</b> ${esc(y(sin.slice(0, 8).map((d) => `${DIAS_C[dow(d.fecha)]} ${Number(d.fecha.slice(8))}`)))}${sin.length > 8 ? ` y ${sin.length - 8} más` : ''}. <a href="${o.ruta({ mes: r.mes, pestana: 'ideas' })}" style="color: ${C.papel}; text-decoration: underline; text-underline-offset: 3px;">Ver las ideas de ${mes}</a></p>`;
+  const sw = (f, c, t) => `<span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 4px; background: ${f}; border: 1.5px solid ${c};"></span>${t}</span>`;
+  const ley = `<div style="display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; line-height: 1.4; color: ${C.tenue};">${sw(TINTA.atras[0], OSC.ambar, 'va atrás')}${sw(TINTA.adelante[0], VERDE_O, 'va adelante')}<span>El número grande: personas ese día, las que vinieron o las reservadas; abajo, las que suele haber a estas alturas.${tel ? ' Las letras son las de cada programa en la lista.' : ''} Toca un día para ver sus reservaciones.</span></div>`;
+  return `<div data-calendario style="${tel ? '' : 'margin-top: 24px; '}padding-top: 16px; border-top: 1px solid ${C.raya_b}; display: flex; flex-direction: column; gap: 10px;">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap;"><span style="font-size: 16px; font-weight: 650;">${mayus(mes)}, día por día</span>${cuentaT ? `<span style="font-size: 13.5px; color: ${C.tenue};">${cuentaT}</span>` : ''}</div>
+    <div role="group" aria-label="${mayus(mes)}, día por día" style="display: grid; grid-template-columns: repeat(${cols.length}, minmax(0, 1fr)); gap: ${tel ? 4 : 8}px;${tel ? ' margin: 0 -4px;' : ''}">${cab}${filas.join('')}</div>
+    ${sinH}${ley}
+  </div>`;
+}
+/** The phone's month tabs: the months by name, scrolled sideways (app.js brings the one in view to the front). */
+function mesesTel(r, o) {
+  return `<nav data-meses aria-label="Meses" style="display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 6px; border-bottom: 1px solid ${C.raya_b};">${meses12(o.hoy).map((m) => {
+    const on = m === r.mes;
+    return `<a href="${o.ruta({ mes: m, pestana: o.pestana })}" data-mes-tab="${m}"${on ? ' aria-current="page"' : ''} aria-label="${mayus(nombreMes(m))} de ${m.slice(0, 4)}" style="flex: none; display: inline-flex; align-items: center; min-height: 46px; padding: 0 11px; font-size: 15px; font-weight: ${on ? 700 : 550}; color: ${on ? C.papel : '#ddd7ca'}; white-space: nowrap;${on ? ` box-shadow: inset 0 -3px 0 ${C.papel};` : ''}">${pestanaMes(m, o.hoy)}</a>`; }).join('')}</nav>`;
 }
 
 /** The four months from this one: the page's views. */
@@ -344,32 +356,23 @@ const meses12 = (hoy) => Array.from({ length: 12 }, (_, n) => { const [a, m] = h
 /** A month's tab: its short name, with the year on the first month of the next one ("Ene 2027"). */
 const pestanaMes = (m, hoy) => `${mayus(MES_C[Number(m.slice(5)) - 1])}${m.slice(5) === '01' && m.slice(0, 4) !== hoy.slice(0, 4) ? ` ${m.slice(0, 4)}` : ''}`;
 export function pagina(r, o) {
-  const { tel, dinero, puede, hoy } = o, ruta = o.ruta, mes = nombreMes(r.mes), { heroe, filas } = resumen(r, o), clima = climaTexto(r.contexto, r.mes);
+  o = { ...o, S: siglas(r) };
+  const { tel, puede, hoy } = o, ruta = o.ruta, mes = nombreMes(r.mes);
   const pest = PESTANAS.map(([k, t]) => [k, t, cuenta(r, k, o.objetivo, hoy)]);
   const objetivos = Object.keys(OBJ).map((k) => [k, OBJ[k], elementos(r, { pestana: o.pestana, objetivo: k, hoy }).length]).filter(([, , n]) => n);
   const items = grupos(r, o), selK = o.sel || '';
-  if (tel) return paginaTel(r, o, { mes, heroe, filas, clima, pest, objetivos, items });
+  if (tel) return paginaTel(r, o, { mes, pest, objetivos, items });
   const flecha = (aria, ic, m) => `<button class="titulo-b" type="button" aria-label="${aria}" data-mes="${m}">${ic}</button>`;
   const vistas = meses12(hoy).map((m) => `<a class="hb-v${m === r.mes ? ' hb-v-on' : ''}" href="${ruta({ mes: m, pestana: o.pestana })}" data-mes="${m}"${m === r.mes ? ' aria-current="page"' : ''} aria-label="${mayus(nombreMes(m))} de ${m.slice(0, 4)}">${pestanaMes(m, hoy)}</a>`).join('');
   const acciones = puede ? `<div class="hb-acc"><button class="hb-b" type="button" data-proponer${r.mes < hoy.slice(0, 7) ? ' disabled' : ''} style="background: transparent; cursor: pointer;">${IC.chispa(17)}Proponer con Claude</button><button class="hb-b" type="button" data-nuevo style="background: #f1ecdf; border-color: #f1ecdf; color: #1c1a18; cursor: pointer;">${IC.mas(17)}Nuevo programa</button></div>` : '<div class="hb-acc"></div>';
   const banda = `<section class="banda" aria-label="Cómo van los programas"><div class="banda-in">
   <div class="hb-nav"><nav class="hb-vistas" aria-label="Meses">${vistas}</nav>${acciones}</div>
   <div class="b1"><div>
-    <div class="clima">${IC.hoja(18)}<span>${esc(clima)}</span></div>
     <div class="titulo"><h1 class="titulo-t bodoni">Programas de ${mes}</h1><div class="nav-p">${flecha('Mes anterior', IC.izq(20), r.anterior)}${flecha('Mes siguiente', IC.der(20), r.siguiente)}</div></div>
+    <p data-nota-mes style="margin: 2px 0 0; max-width: 980px; font-size: 14.5px; line-height: 1.45; color: ${C.tenue};">${notaMes(r, o)}</p>
   </div></div>
-  <div class="b2">
-    <div class="izq">
-      <div class="heroe"><div class="heroe-n cif">${esc(heroe[0])}</div><div><div class="heroe-t">${esc(heroe[1])}</div>${heroe[2] ? `<p class="heroe-s">${esc(heroe[2])}</p>` : ''}</div></div>
-      <div class="marcha">${filas.map(([e, v, u]) => `<div class="marcha-f"><span class="marcha-e">${esc(e)}</span><span class="marcha-v cif tab">${esc(v)}${u ? ` <span class="marcha-u">${esc(u)}</span>` : ''}</span></div>`).join('')}</div>
-    </div>
-    ${r.contexto && (estacion(r.contexto, r.mes) || semanal(r.contexto)) ? `<div class="pulso" style="flex-direction: row; flex-wrap: wrap; gap: 20px 48px; align-items: flex-start;">
-      ${estacion(r.contexto, r.mes) ? `<div style="flex: 1 1 420px; max-width: 540px; display: flex; flex-direction: column; gap: 6px;"><div class="pulso-c"><span class="pulso-t">Comensales por mes</span><span class="ley"><span class="ley-i"><span class="sw" style="background: ${C.papel}"></span>${mayus(mes)}</span></span></div>${estacion(r.contexto, r.mes)}</div>` : ''}
-      ${semanal(r.contexto) ? `<div style="flex: 0 1 236px; display: flex; flex-direction: column; gap: 6px;"><div class="pulso-c"><span class="pulso-t">Por día, en promedio</span><span class="ley"><span class="ley-i"><span class="sw" style="background: ${C.papel}"></span>Flojos</span></span></div>${semanal(r.contexto)}</div>` : ''}
-    </div>` : ''}
-  </div>
-  ${agenda(r, o)}
-  ${ritmoSeccion(r, o)}
+  <div style="margin-top: 22px;">${cifrasH(cifras(r, o), false)}</div>
+  ${calendarioH(r, o, false)}
 </div></section>`;
   const tabs = pest.map(([k, t, n]) => `<a class="tab-a${k === o.pestana ? ' tab-on' : ''}" href="${ruta({ mes: r.mes, pestana: k })}" data-pestana="${k}"${k === o.pestana ? ' aria-current="true"' : ''}>${t}<span class="tab-n">${n}</span></a>`).join('');
   const chips = objetivos.length > 1 ? `<div class="tipos" role="group" aria-label="Para qué">${objetivos.map(([k, t, n]) => `<button class="tipo" type="button" data-objetivo="${k}" aria-pressed="${k === o.objetivo}"${k === o.objetivo ? ` style="background: ${C.tinta}; border-color: ${C.tinta}; color: ${C.hoja};"` : ''}><span class="tipo-n">${t}</span><span class="tipo-v tab"${k === o.objetivo ? ` style="color: ${C.tenue};"` : ''}>${n}</span></button>`).join('')}</div>` : '';
@@ -389,11 +392,12 @@ export function pagina(r, o) {
   ${panel}
 </div></main>`;
 }
+const siglaL = (x, o) => { const c = x.id && x.estado !== 'idea' && o.S ? o.S.get(x.id) : ''; return c ? `<span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 20px; padding: 0 4px; margin-right: 8px; box-sizing: border-box; border-radius: 4px; background: #d8eef1; color: #0a5a64; font-size: 12px; font-weight: 700; letter-spacing: .02em; line-height: 1; vertical-align: 2px;">${c}</span>` : ''; };
 function filaC(x, o, on) {
   const [d1, d2] = cuandoCorto(x), st = situacion(x, o.hoy);
   return `<div class="l-f hb-f${on ? ' hb-sel' : ''}" role="listitem" tabindex="0" data-llave="${llave(x)}"${on ? ' aria-current="true"' : ''} style="cursor: pointer;">
 <div class="l-c" style="width: 112px"><div class="z-fecha cif tab">${esc(d1)}</div>${d2 ? `<div class="c-s">${esc(d2)}</div>` : ''}</div>
-<div class="l-c" style="flex: 1 1 auto; min-width: 0"><div class="c-n">${esc(x.titulo)}</div>${x.gancho ? `<div class="c-s" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 560px;">${esc(x.gancho)}</div>` : ''}${x.con || (x.objetivos || []).length ? `<div style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px;">${x.con ? conTag(x.con, true) : ''}${etiquetas(x.objetivos, true)}</div>` : ''}</div>
+<div class="l-c" style="flex: 1 1 auto; min-width: 0"><div class="c-n">${siglaL(x, o)}${esc(x.titulo)}</div>${x.gancho ? `<div class="c-s" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 560px;">${esc(x.gancho)}</div>` : ''}${x.con || (x.objetivos || []).length ? `<div style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px;">${x.con ? conTag(x.con, true) : ''}${etiquetas(x.objetivos, true)}</div>` : ''}</div>
 <div class="l-c" style="width: 176px">${metaCorta(x, o.hoy, o.dinero)}</div>
 <div class="l-c" style="width: 150px">${chip(st)}</div>
 <div class="l-c" style="width: 28px"><div class="hb-ir${on ? ' hb-ir-on' : ''}">${IC.der(18)}</div></div>
@@ -401,18 +405,16 @@ function filaC(x, o, on) {
 }
 
 // ---- the phone ----
-function paginaTel(r, o, { mes, heroe, filas, clima, pest, objetivos, items }) {
+function paginaTel(r, o, { mes, pest, objetivos, items }) {
   const { hoy, puede, ruta } = o;
   const banda = `<section class="m-banda" aria-label="Cómo van los programas">
+  ${mesesTel(r, o)}
   <div>
-    <div class="m-clima">${IC.hoja(18)}<span>${esc(clima)}</span></div>
     <div class="m-titulo"><h1 class="m-titulo-t bodoni">Programas de ${mes}</h1><div style="display: flex; margin-right: -11px;"><button class="m-titulo-b" style="margin: 0;" type="button" aria-label="Mes anterior" data-mes="${r.anterior}">${IC.izq(22)}</button><button class="m-titulo-b" style="margin: 0;" type="button" aria-label="Mes siguiente" data-mes="${r.siguiente}">${IC.der(22)}</button></div></div>
+    <p data-nota-mes style="margin: 2px 0 0; font-size: 14px; line-height: 1.45; color: ${C.tenue};">${notaMes(r, o)}</p>
   </div>
-  <div class="m-heroe"><div class="m-heroe-n cif">${esc(heroe[0])}</div><div><div class="m-heroe-t">${esc(heroe[1])}</div>${heroe[2] ? `<p class="m-heroe-s">${esc(heroe[2])}</p>` : ''}</div></div>
-  <div>${filas.map(([e, v, u], i) => `<div class="m-fila"${i === filas.length - 1 ? ' style="padding-bottom: 0"' : ''}><span>${esc(e)}</span><span class="m-fila-v cif tab">${esc(v)}${u ? ` <span class="m-fila-u">${esc(u)}</span>` : ''}</span></div>`).join('')}</div>
-  ${agendaTel(r, o)}
-  ${ritmoSeccion(r, o)}
-  ${r.contexto && estacion(r.contexto, r.mes, true) ? `<div><div class="m-sub">Comensales por mes</div>${estacion(r.contexto, r.mes, true)}</div>` : ''}
+  ${cifrasH(cifras(r, o), true)}
+  ${calendarioH(r, o, true)}
 </section>`;
   const tabs = `<nav aria-label="Estado" style="display: flex; gap: 22px; border-bottom: 1px solid ${C.raya}; padding: 2px 16px 0;">${pest.map(([k, t, n]) => `<a href="${ruta({ mes: r.mes, pestana: k })}" data-pestana="${k}"${k === o.pestana ? ' aria-current="true"' : ''} style="display: inline-flex; gap: 6px; min-height: 46px; align-items: center; font-size: 15px; font-weight: 600; white-space: nowrap; color: ${k === o.pestana ? C.tinta : C.mut}; ${k === o.pestana ? `box-shadow: inset 0 -3px 0 ${C.acento};` : ''}">${t}<span style="font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 650;">${n}</span></a>`).join('')}</nav>`;
   const filtro = objetivos.length > 1 ? `<label style="display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 4px; font-size: 13px; font-weight: 650; color: ${C.mut};">Para qué<select data-objetivo-sel style="width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid #c9c2b2; border-radius: 9px; background: ${C.fondo}; color: ${C.tinta}; font: 500 15px Archivo, system-ui, sans-serif;"><option value="">Todos los objetivos</option>${objetivos.map(([k, t, n]) => `<option value="${k}"${k === o.objetivo ? ' selected' : ''}>${t} (${n})</option>`).join('')}</select></label>` : '';
@@ -431,7 +433,7 @@ function filaT(x, o) {
   const meta = e.siembra ? 'Trae reservaciones en los meses que siguen' : x.clave || x.estado === 'idea' ? `Estimado: ${num(e.personas || 0)} ${e.unidad || 'personas'}${o.dinero && e.pesos ? `, ${miles(e.pesos)}` : ''}` : r ? `${num(x.logrado)} de ${num(x.metaPersonas)} personas` : x.metaPersonas ? `Meta: ${num(x.metaPersonas)} personas` : (numero(x, o.dinero) || [])[0] ? `${numero(x, o.dinero)[0]} ${numero(x, o.dinero)[1]}` : 'Sin meta';
   return `<a href="#" role="listitem" data-llave="${llave(x)}" style="display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 15px; border-bottom: 1px solid ${C.raya}; color: ${C.tinta};">
   <span style="display: flex; justify-content: space-between; align-items: center; gap: 10px;"><span style="font-size: 13.5px; color: ${C.mut};"><b class="cif tab" style="font-size: 15px; color: ${C.tinta};">${esc(d1)}</b>${d2 ? ` ${esc(d2)}` : ''}</span>${chip(st)}</span>
-  <span style="font-size: 17px; font-weight: 650; line-height: 1.3;">${esc(x.titulo)}</span>
+  <span style="font-size: 17px; font-weight: 650; line-height: 1.3;">${siglaL(x, o)}${esc(x.titulo)}</span>
   ${x.gancho ? `<span style="font-size: 14.5px; line-height: 1.4; color: ${C.tinta2};">${esc(x.gancho)}</span>` : ''}
   ${x.con ? `<span style="display: flex;">${conTag(x.con)}</span>` : ''}
   <span style="font-size: 14px; font-weight: 600; color: ${r && r.atras ? C.ambar : C.tinta2};">${esc(meta)}</span>
@@ -507,45 +509,7 @@ function equilibrioH(x, o) {
 }
 
 // ---- the booking pace of the next eight weeks (Eric, 18 Dec 2026: every Monday, push what is behind) ----
-const VERDE_O = '#a7d5ae';
-const COLS = [3, 4, 5, 6, 0];
 /** The pace's words: how many dates are behind and ahead, and how much of a usual day is booked at each distance. */
-function ritmoTexto(R) {
-  const c = (n) => (R.curva || []).find((x) => x.dias === n), pc = (k) => `${Math.round(k.parte * 100)}%`;
-  const curva = [c(30), c(14), c(7)].filter(Boolean).map((k, i) => (i ? `a ${k.dias}, el ${pc(k)}` : `A ${k.dias} días de la fecha, un día normal ya tiene el ${pc(k)}`));
-  const atras = R.dias.filter((d) => d.estado === 'atras').slice(0, 4).map((d) => `${DIAS_C[new Date(`${d.fecha}T12:00:00Z`).getUTCDay()]} ${fc(d.fecha)} (${d.reservadas} de ${d.esperadas})`);
-  return `${R.atras ? `Van atrás ${R.atras} ${R.atras === 1 ? 'día' : 'días'}: ${atras.join(', ')}${R.atras > 4 ? ` y ${R.atras - 4} más` : ''}. Empújenlos.` : 'Ningún día va atrás.'}${R.adelante ? ` ${R.adelante} ${R.adelante === 1 ? 'va adelante y se llena solo' : 'van adelante y se llenan solos'}: ahí no hace falta promoción.` : ''}${curva.length ? ` ${y(curva)} de sus reservaciones.` : ''}`;
-}
-/** Eight weeks of open days, a column per weekday: booked people, and what a usual day holds by now. */
-function ritmoRejilla(R, tel) {
-  const por = new Map(R.dias.map((d) => [d.fecha, d])), lunes = (f) => { const d = new Date(`${f}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
-  const mas = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-  const l0 = lunes(R.desde), semanas = Array.from({ length: 8 }, (_, i) => mas(l0, 7 * i)).filter((l) => l <= R.hasta);
-  const celda = (f) => { const d = por.get(f); if (!d) return `<span aria-hidden="true"></span>`;
-    const col = d.estado === 'atras' ? OSC.ambar : d.estado === 'adelante' ? VERDE_O : 'rgba(241,236,223,.22)', fondo = d.estado === 'atras' ? 'rgba(230,183,104,.16)' : d.estado === 'adelante' ? 'rgba(167,213,174,.13)' : 'rgba(241,236,223,.05)';
-    const est = d.estado === 'atras' ? ', va atrás' : d.estado === 'adelante' ? ', va adelante' : '';
-    return `<a href="#/reservas/${f}" data-ritmo-dia="${f}" aria-label="${esc(mayus(fl(f)))}: ${d.reservadas} ${d.reservadas === 1 ? 'persona reservada' : 'personas reservadas'}${d.esperadas != null ? `, un día normal tiene ${d.esperadas} a esta altura` : ''}${est}" style="display: flex; flex-direction: column; justify-content: space-between; gap: 2px; min-height: ${tel ? 50 : 46}px; padding: 5px ${tel ? 6 : 8}px; border-radius: 7px; border: 1px solid ${col}; background: ${fondo}; color: ${C.papel}; text-decoration: none;">
-      <span style="display: flex; justify-content: space-between; align-items: baseline; gap: 4px;"><span style="font-size: 12px; color: ${C.tenue};">${Number(f.slice(8))}</span>${d.estado !== 'normal' ? `<span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: ${col};"></span>` : ''}</span>
-      <span style="display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap;"><b class="cif tab" style="font-size: ${tel ? 16 : 17}px; line-height: 1;">${d.reservadas}</b>${d.esperadas ? `<span class="tab" style="font-size: 12px; color: ${C.tenue};">de ${d.esperadas}</span>` : ''}</span></a>`; };
-  const cab = `<span></span>${COLS.map((w) => `<span style="font-size: 12.5px; font-weight: 650; color: ${C.tenue}; padding-left: 2px;">${mayus(DIAS_C[w])}</span>`).join('')}`;
-  const filas = semanas.map((l) => `<span class="tab" style="font-size: 12px; color: ${C.tenue}; align-self: center;">${fc(l)}</span>${COLS.map((w) => celda(mas(l, (w + 6) % 7))).join('')}`).join('');
-  return `<div role="group" aria-label="Reservaciones de las próximas ocho semanas" style="display: grid; grid-template-columns: ${tel ? '40px' : '52px'} repeat(5, minmax(0, 1fr)); gap: ${tel ? 5 : 6}px;">${cab}${filas}</div>`;
-}
-const leyRitmo = `<span class="ley"><span class="ley-i"><span class="sw" style="background: ${OSC.ambar}"></span>Va atrás</span><span class="ley-i"><span class="sw" style="background: ${VERDE_O}"></span>Va adelante</span><span class="ley-i">Reservadas de las que suele haber a esta altura</span></span>`;
-function ritmoSeccion(r, o) {
-  const R = r.ritmo; if (!R || !R.dias.length) return '';
-  if (o.tel) return `<div data-ritmo style="border-top: 1px solid ${C.raya_b}; padding-top: 16px; display: flex; flex-direction: column; gap: 10px;"><div class="m-sub">Ritmo de reservas, próximas 8 semanas</div><p style="margin: 0; font-size: 14px; color: ${C.tenue}; line-height: 1.45;">${esc(ritmoTexto(R))}</p>${ritmoRejilla(R, true)}<div style="font-size: 12.5px; color: ${C.tenue};">«12 de 9»: 12 personas reservadas; un día normal tiene 9 a esta altura. Toca un día para ver sus reservaciones.</div></div>`;
-  return `<div data-ritmo style="margin-top: 26px; padding-top: 20px; border-top: 1px solid ${C.raya_b}; display: flex; flex-direction: column; gap: 12px;">
-    <div class="pulso-c"><span class="pulso-t">Ritmo de reservas, próximas 8 semanas</span>${leyRitmo}</div>
-    <div style="display: flex; flex-wrap: wrap; gap: 18px 32px; align-items: flex-start;">
-      <p style="flex: 1 1 280px; max-width: 360px; margin: 0; font-size: 14.5px; line-height: 1.5; color: ${C.tenue};">${esc(ritmoTexto(R))} Toca un día para ver sus reservaciones.</p>
-      <div style="flex: 3 1 560px; min-width: 0; max-width: 820px;">${ritmoRejilla(R, false)}</div>
-    </div>
-  </div>`;
-}
-
-// ---- who with, and how it gets out (Eric, 17 Dec 2026) ----
-/** A step's timing before its first colon, in bold: «6 semanas antes: …». */
 const paso = (t) => { const m = /^([^:]{2,40}):\s*(.+)$/.exec(t); return m ? `<b style="font-weight: 650;">${esc(m[1])}:</b> ${esc(m[2])}` : esc(t); };
 /** «Con quién» and «Cómo se da a conocer». The steps are a sequence in time, so they hang on a line, first to last. */
 function plan(x, chico) {

@@ -1,0 +1,39 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { calendarioMes, festivo } from '../src/calendario.js';
+import { sumarDias } from '../src/fechas.js';
+import { growth, reserva, cuenta, ms } from './d1.js';
+
+test('a month day by day: who came on the days gone, what is booked from today, each against a usual day; holidays named, not judged', async () => {
+  const G = growth(), hoy = '2026-12-17';
+  // open on Wednesdays and Saturdays: eight weeks of checks; each Saturday before, 10 booked three weeks ahead and 10 the day before
+  for (let i = 1; i <= 8; i++) {
+    const mie = sumarDias('2026-12-16', -7 * i), sab = sumarDias('2026-12-12', -7 * (i - 1));
+    cuenta(G.db, { fecha: mie, comensales: 30 });
+    if (sab < hoy) { cuenta(G.db, { fecha: sab, comensales: 40 }); reserva(G.db, { fecha: sab, personas: 10, creada: ms(sumarDias(sab, -21)) }); reserva(G.db, { fecha: sab, personas: 10, creada: ms(sumarDias(sab, -1)) }); }
+  }
+  cuenta(G.db, { fecha: '2026-12-16', comensales: 12 });                                     // a slow Wednesday: 12 against 30
+  reserva(G.db, { fecha: '2026-12-19', personas: 2, creada: ms('2026-12-10') });            // Saturday ahead, 2 booked
+  reserva(G.db, { fecha: '2026-12-25', personas: 6, creada: ms('2026-12-01') });            // Christmas: booked, on a closed Friday
+  const porDia = Promise.resolve([{ dia: 3, p: 30 }, { dia: 6, p: 40 }]);
+  const C = await calendarioMes(G.d1, hoy, '2026-12', porDia, ms(hoy, '10:00'));
+  const d = (f) => C.dias.find((x) => x.fecha === f);
+  assert.deepEqual(C.columnas.map((c) => c.dia), [3, 5, 6]);                                // Wednesday, Friday (Christmas has bookings), Saturday
+  assert.deepEqual(C.columnas.find((c) => c.dia === 3), { dia: 3, p: 30 });
+  assert.deepEqual([d('2026-12-16').paso, d('2026-12-16').n, d('2026-12-16').ref, d('2026-12-16').estado], [true, 12, 30, 'atras']);
+  assert.deepEqual([d('2026-12-12').n, d('2026-12-12').estado], [40, 'normal']);
+  assert.deepEqual([d('2026-12-19').paso, d('2026-12-19').n, d('2026-12-19').ref, d('2026-12-19').estado], [false, 2, 10, 'atras']);
+  assert.deepEqual([d('2026-12-25').festivo, d('2026-12-25').n, d('2026-12-25').estado], ['Navidad', 6, 'normal']);
+  assert.ok(!d('2026-12-14') && !d('2026-12-18'));                                           // a closed Monday, a Friday with nothing
+  assert.equal(festivo('2027-01-01'), 'Año nuevo'); assert.equal(festivo('2027-01-02'), null);
+});
+
+test('a month ahead holds only bookings; one gone holds only who came', async () => {
+  const G = growth(), hoy = '2026-12-17';
+  for (let i = 1; i <= 8; i++) cuenta(G.db, { fecha: sumarDias('2026-12-12', -7 * i), comensales: 40 });
+  reserva(G.db, { fecha: '2027-01-09', personas: 4, creada: ms('2026-12-15') });
+  const E = await calendarioMes(G.d1, hoy, '2027-01', [], ms(hoy, '10:00'));
+  assert.ok(E.dias.every((x) => !x.paso)); assert.equal(E.dias.find((x) => x.fecha === '2027-01-09').n, 4);
+  const N = await calendarioMes(G.d1, hoy, '2026-11', [{ dia: 6, p: 40 }], ms(hoy, '10:00'));
+  assert.ok(N.dias.every((x) => x.paso)); assert.equal(N.dias.find((x) => x.fecha === '2026-11-21').n, 40);
+});

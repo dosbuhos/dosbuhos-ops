@@ -230,15 +230,24 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   the same dates a year before. A standing program's goal is per month; a promotion's covers its dates.
 - States: activo (corriendo, por empezar), pausado, terminado, idea (the team's or Claude's), descartado (hidden; a
   discarded experience is remembered for its month).
-- **Lo que ya está reservado** (17 Dec 2026, Eric: January and February look empty; programs have to fill the months
-  ahead, not wait for the last two weeks when people book; plan the calendar a year ahead). The page's month tabs run
-  twelve months. The band ends with the year in twelve columns (each month's size a year before, what is booked in it,
-  its share and its day to announce by) beside the month in view in detail: the share
-  of the same month a year before already on the books (this month: who came plus who is booked; a month with no whole
-  year-before count uses the average of that calendar month), the bar, the day a program has to be announced by to reach
-  it (AVISO, 21 days before the month starts; red "Va tarde" once it is gone with the month under half, amber within a
-  month), and what the active programs aim at in it. Above them, the share of the last 90 days' bookings made within two
-  weeks of the visit (`contexto.agenda`, `contexto.anticipacion`). Each month opens its programs. Ideas for a month ahead
+- **The band, V9** (18 Dec 2026, Eric: see the slow spots and make sure a program is in place on the dates that need
+  it). The month tabs (twelve, from this month) say only the month, on the phone too. Under the title, one line on the
+  month: late ("Va tarde: había que anunciar antes del 11 dic", red once the day to announce by is gone with the month
+  under half), the day to announce it by (AVISO, 21 days before the month starts; amber within a month), its season and
+  slow days. Then four figures: guests (this month: who came plus who is booked, against the same month a year before
+  or its average; a month ahead: booked against what is usually booked by now; a month gone: who came), the programs'
+  places against their goal, their sales and budget (owners only), and the programs running with the ideas to review.
+  Then the month day by day (`src/calendario.js`, `calendario` in `/api/programas`): one card per open day with one
+  number, the people that day (who came, from the points of sale, on the days gone; who is booked in OpenTable, walk-ins
+  aside, from today), against a usual day (a day gone: that weekday's average guests of the last six months; a day ahead:
+  what is usually already booked at this distance, `pronostico`). A quarter under is amber, "va atrás"; a quarter over
+  and 3 more, green, "va adelante" (`estadoRitmo`, never under 4 people usual). Nochebuena, Navidad, Fin de año and Año
+  nuevo are named and not judged. Each card shows the programs that run that day (the active ones tied to weekdays or
+  to that one date; the every-day ones stay in the list): their names on a computer, two letters on the phone, the same
+  letters the list puts before each program (from its name: Catas Contrapunto, CC). Under it, the days ahead that are
+  behind with no program, and a link to the month's ideas. Each day opens the day page. The list opens on Programados.
+  The year-in-twelve-columns strip, guests by month, the average by weekday and the eight-week pace it replaced are gone
+  (`contexto.agenda` still gives the day to announce by; `src/ritmo.js` keeps `estadoRitmo`). Ideas for a month ahead
   say when to start them ("Empezar ya", "Empezar el 11 ene"), and a program's card says "Empezar a más tardar": the
   earliest timed step of its plan (below), or three weeks before when the plan has none.
 - **Proponer con Claude opens a window** (17 Dec 2026, Eric: nothing should land on its own). The team picks an aim and
@@ -265,11 +274,7 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   form edits them, and the marketing brief Claude writes starts from them.
 - **Promotions strategy** (18 Dec 2026, from Eric's write-up: manage the calendar like a hotel, measure promotions by
   what they add, never discount what fills on its own):
-  - **Ritmo de reservas** (`src/ritmo.js`): the next eight weeks, open day by open day, booked people against what a
-    usual day of that weekday holds at this distance (`pronostico`: usual bookings less those that usually still come).
-    A quarter under is "va atrás", a quarter over "va adelante" (and 4 people usual at least). The text names the dates
-    behind and the share of a usual day booked 30, 14 and 7 days out. Each day opens the day page. In the band, after
-    the months.
+  - The booking pace of each day is now in the band's month day by day (above).
   - A program has weekdays (`dias`, several; `dia_semana` keeps one), hours (`hora_desde`, `hora_hasta`), its code at
     the register (`codigo`), the cost of serving a guest (`costo`), what it gives per guest when it is not a %
     (`regalo`) and a reward for booking ahead (`anticipacion_min`); migration 0023, which also gave Contrapunto a
