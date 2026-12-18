@@ -247,9 +247,21 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   guests figure says what share of the month's room it holds. A quarter under is amber, "va atrás"; a quarter over
   and 3 more, green, "va adelante" (`estadoRitmo`; never "atrás" when a usual day holds under 4 by then). Nochebuena, Navidad, Fin de año and Año
   nuevo are named and not judged. Each card shows the programs that run that day (the active ones tied to weekdays or
-  to that one date; the every-day ones stay in the list): their names on a computer, two letters on the phone, the same
-  letters the list puts before each program (from its name: Catas Contrapunto, CC). Under it, the days ahead that are
-  behind with no program, and a link to the month's ideas. Each day opens the day page. The list opens on Programados.
+  to that one date; the every-day ones stay in the list) by the letters the list puts before each program (from its
+  name: Catas Contrapunto, CC). Under it, the days ahead that are behind with no program, and a link to the month's
+  ideas. The list opens on Programados.
+- **The day cards and the day, V10** (18 Dec 2026, Eric: the phone's card everywhere, "abbreviations on desktop too").
+  One card on the phone and the computer: a strip with the date, coloured by how the day goes (amber behind, green
+  ahead, grey on pace, light when nearly full, a darker grey for a holiday or a closed day, which also get a dashed
+  edge); the number in the same spot on every card, or "Cerrado"; at the bottom, a holiday's name and the programs'
+  letters. Closed (`cerrado`): an open weekday gone by, before yesterday, with nothing in the points of sale, or
+  Navidad and Año nuevo with nothing booked (no sales on either in 2024 or 2025). Tapping a day opens its summary, on
+  the right of the calendar on a computer (today's, or the month's first day ahead, until another is picked) and in a
+  sheet on a phone: booked or came against its goal, a bar against the 270 that fit with the day's goal marked (a day
+  ahead: what a usual such day ends with, `suelen`, plus 15%, `metaDia`), the bookings by time with the prepaid
+  experiences of each time (`GET /api/programa/dia`, `src/programa-dia.js`: counts only, no names or money), walk-ins
+  and no-shows once served, its programs, and for a day behind with none, the ideas that fit its weekday. "Abrir el día
+  en Reservas" goes to the day page.
   The year-in-twelve-columns strip, guests by month, the average by weekday and the eight-week pace it replaced are gone
   (`contexto.agenda` still gives the day to announce by; `src/ritmo.js` keeps `estadoRitmo`). Ideas for a month ahead
   say when to start them ("Empezar ya", "Empezar el 11 ene"), and a program's card says "Empezar a más tardar": the

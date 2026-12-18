@@ -46,6 +46,7 @@
 //   POST /api/resena/publicar                {id, texto}: publish the reply on Google (editor, admin; needs the API)
 //   GET  /auth/google-negocio                where Google returns after the Business Profile sign-in
 //   GET  /api/programas?m=YYYY-MM          one month of Programas: what runs, ideas, the experiences that fit it, its context (money for owners)
+//   GET  /api/programa/dia?f=YYYY-MM-DD    one day of the Programas calendar: bookings by time, prepaid experiences, walk-ins; counts only
 //   POST /api/programa                      {id?, ...columns} or {sugerencia, mes}: create, program an experience or change one (not hosts)
 //   POST /api/programa/estado               {id, estado: activo|pausado|terminado}: pause, resume or end one (not hosts)
 //   POST /api/programa/descartar            {id} or {sugerencia, mes}: take a program, an idea or a suggested experience off the page (not hosts)

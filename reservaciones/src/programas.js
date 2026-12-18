@@ -14,6 +14,7 @@ import { OBJETIVOS, OBJETIVO, delMes, estimar, AVISO, adelantoDe, porClave } fro
 import { PRINCIPIOS, adelanto } from './difusion.js';
 import { restaurantePorMes, restaurantePorDia } from './mes.js';
 import { OFFSET_S } from './fechas.js';
+import { diaPrograma } from './programa-dia.js';
 import { calendarioMes } from './calendario.js';
 import { comensalesSql } from './comensales.js';
 import { COMENSALES_DESDE } from './ventas.js';
@@ -502,6 +503,11 @@ export async function guardarIdeas(env, { mes, ideas }, hoy, quien, ahora) {
 export async function api(env, { metodo, ruta, url, cuerpo = {}, yo = {}, hoy, ahora, fetcher = fetch }) {
   const dinero = !!yo.ventas, precios = yo.rol !== 'Anfitrión', quien = yo.nombre || yo.email || '';
   if (metodo === 'GET' && ruta === '/programas') return { cuerpo: await programas(env, hoy, { mes: url?.searchParams?.get('m'), dinero, precios }) };
+  if (metodo === 'GET' && ruta === '/programa/dia') {
+    const f = String(url?.searchParams?.get('f') || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return { status: 400, cuerpo: { error: 'Falta la fecha.' } };
+    return { cuerpo: await diaPrograma(env.GROWTH, f) };
+  }
   if (metodo !== 'POST' || !/^\/programa(\/|$)/.test(ruta)) return null;
   if (!precios) return { status: 403, cuerpo: { error: 'Tu cuenta no cambia programas' } };
   const b = cuerpo || {}, res = (r, malo = 400) => (r.ok ? { cuerpo: r } : { status: malo, cuerpo: { error: r.error } });

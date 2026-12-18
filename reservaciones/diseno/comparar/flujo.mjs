@@ -771,23 +771,32 @@ for (const [ancho, como] of [[1440, 'duena'], [390, 'duena'], [1440, 'anfitrion'
   ok(/^Archivo/.test(letra.nav) && /Bodoni/.test(letra.h1), `PR2 (${ancho} ${como}) con la letra del resto de la app: ${letra.nav.slice(0, 20)} | ${letra.h1.slice(0, 20)}`);
   // the band (V9, Eric 18 Dec 2026): twelve month tabs, four figures (three without money), the month day by day with the
   // programs on their days (names on a computer, the list's letters on a phone), and the list's letters before each program
-  const b9 = await v.p.evaluate(() => { const cal = document.querySelector('#app [data-calendario]'), dias = cal ? [...cal.querySelectorAll('a[data-cal-dia]')] : [];
-    const tabs = [...document.querySelectorAll('#app nav[aria-label="Meses"] a')], vie = dias.filter((a) => new Date(`${a.dataset.calDia}T12:00:00Z`).getUTCDay() === 5 && a.dataset.calDia > '2026-12-17');
+  const b9 = await v.p.evaluate(() => { const cal = document.querySelector('#app [data-calendario]'), dias = cal ? [...cal.querySelectorAll('[data-cal-dia]')] : [];
+    const tabs = [...document.querySelectorAll('#app nav[aria-label="Meses"] a')], vie = dias.filter((a) => new Date(`${a.dataset.calDia}T12:00:00Z`).getUTCDay() === 5 && a.dataset.calDia > '2026-12-17' && !/Cerrado/.test(a.textContent));
     const fila = [...document.querySelectorAll('#app [data-llave^="p/"]')].find((x) => /Catas Contrapunto/.test(x.textContent));
-    return { dias: dias.length, hoy: !!cal && !!cal.querySelector('a[data-cal-dia="2026-12-17"]'), cifras: document.querySelector('#app [data-cifras]') ? document.querySelector('#app [data-cifras]').children.length : 0,
+    return { dias: dias.length, hoy: !!cal && !!cal.querySelector('[data-cal-dia="2026-12-17"]'), navidad: ((cal && cal.querySelector('[data-cal-dia="2026-12-25"]')) || {}).textContent || '', cifras: document.querySelector('#app [data-cifras]') ? document.querySelector('#app [data-cifras]').children.length : 0,
       tabs: tabs.length, actual: (tabs.find((a) => a.getAttribute('aria-current')) || {}).textContent || '', vie: vie.map((a) => a.textContent.replace(/\s+/g, ' ').trim()).slice(0, 2),
       letras: fila ? (fila.querySelector('[aria-hidden="true"]') || {}).textContent || '' : '', nota: (document.querySelector('#app [data-nota-mes]') || {}).textContent || '' }; });
   ok(b9.dias >= 20 && b9.hoy && b9.cifras === (como === 'anfitrion' ? 3 : 4) && b9.tabs === 12 && b9.actual.trim() === 'Dic' && b9.letras === 'CC'
-    && b9.vie.length && b9.vie.every((t) => (ancho < 700 ? /CC/ : /Catas Contrapunto/).test(t)) && b9.nota.trim().length > 20,
-    `PR11 (${ancho} ${como}) la banda: 12 meses, ${b9.cifras} cifras, ${b9.dias} días con los programas en sus días, y sus letras en la lista: ${b9.letras} | ${b9.vie.join(' / ')} | ${b9.nota.slice(0, 60)}`);
+    && b9.vie.length && b9.vie.every((t) => /CC/.test(t)) && b9.nota.trim().length > 20 && /Cerrado/.test(b9.navidad) && /Navidad/.test(b9.navidad) && !/CC/.test(b9.navidad),
+    `PR11 (${ancho} ${como}) la banda: 12 meses, ${b9.cifras} cifras, ${b9.dias} días con los programas en sus días, y sus letras en la lista; Navidad cerrado: ${b9.letras} | ${b9.vie.join(' / ')} | ${b9.navidad.replace(/\s+/g, ' ').trim()} | ${b9.nota.slice(0, 60)}`);
   // its links go where they say: a month tab (on the phone, where they are the band's own) and a day of the calendar
   { const tab = ancho < 700 ? '#app [data-meses] a[data-mes-tab="2027-01"]' : '#app nav[aria-label="Meses"] a[data-mes="2027-01"]';
     await v.p.evaluate((x) => document.querySelector(x).click(), tab); await v.p.waitForFunction(() => location.hash === '#/programas/2027-01', null, { timeout: 5000 }).catch(() => {});
     const h1 = await v.p.evaluate(() => location.hash);
     await v.p.evaluate(() => { location.hash = '#/programas'; }); await v.espera('#/programas'); await new Promise((r) => setTimeout(r, 500));
-    await v.p.evaluate(() => document.querySelector('#app a[data-cal-dia="2026-12-19"]').click()); await v.p.waitForFunction(() => location.hash === '#/reservas/2026-12-19', null, { timeout: 5000 }).catch(() => {});
+    // a day opens its summary (V10): on the right of the calendar on a computer, in a sheet on a phone; it reads the day's
+    // bookings by time, and its button opens the day in Reservas
+    await v.p.evaluate(() => document.querySelector('#app [data-cal-dia="2026-12-19"]').click());
+    await v.p.waitForFunction(() => { const c = document.querySelector('#dia-p [data-resumen-dia], #app [data-dia-panel] [data-resumen-dia]'); return c && c.dataset.resumenDia === '2026-12-19' && !/Cargando/.test(c.textContent); }, null, { timeout: 6000 }).catch(() => {});
+    const rd = await v.p.evaluate(() => { const c = document.querySelector('#dia-p [data-resumen-dia], #app [data-dia-panel] [data-resumen-dia]'); return { hoja: !!document.getElementById('dia-p'), t: c ? c.innerText.replace(/\s+/g, ' ') : '', hash: location.hash,
+      pulsado: (() => { const b = document.querySelector('#app [data-cal-dia="2026-12-19"]'); return b ? b.getAttribute('aria-pressed') : ''; })() }; });
+    await v.p.evaluate(() => [...document.querySelectorAll('#dia-p a, #app [data-dia-panel] a')].find((a) => /Abrir el día en Reservas/.test(a.textContent)).click());
+    await v.p.waitForFunction(() => location.hash === '#/reservas/2026-12-19', null, { timeout: 5000 }).catch(() => {});
     const h2 = await v.p.evaluate(() => location.hash);
-    ok(h1 === '#/programas/2027-01' && h2 === '#/reservas/2026-12-19', `PR13 (${ancho} ${como}) un mes y un día del calendario llevan a donde dicen: ${h1} | ${h2}`);
+    ok(h1 === '#/programas/2027-01' && rd.hash === '#/programas' && /Sábado 19 de diciembre/.test(rd.t) && /que caben/.test(rd.t) && /Reservaciones/.test(rd.t) && /\d{1,2}:\d{2}|Nada reservado todavía/.test(rd.t) && !/Cargando|No se pudieron/.test(rd.t)
+      && rd.hoja === (ancho < 700) && (ancho < 700 || rd.pulsado === 'true') && h2 === '#/reservas/2026-12-19' && !(await v.p.evaluate(() => !!document.getElementById('dia-p'))),
+      `PR13 (${ancho} ${como}) un mes lleva a su mes; un día abre su resumen (${ancho < 700 ? 'hoja' : 'panel'}) y de ahí a Reservas: ${h1} | ${rd.t.slice(0, 110)} | ${h2}`);
     await v.p.evaluate(() => { location.hash = '#/programas'; }); await v.espera('#/programas'); await new Promise((r) => setTimeout(r, 600)); }
   const aIdeas = async () => { await v.p.evaluate(() => [...document.querySelectorAll('#app [data-pestana="ideas"]')].pop().click()); await v.p.waitForFunction(() => /\/ideas$/.test(location.hash) && document.querySelector('#app [data-llave^="s/"]'), null, { timeout: 6000 }).catch(() => {}); await new Promise((r) => setTimeout(r, 500)); };
   const abre = async (sel) => { await v.p.evaluate((x) => document.querySelector(`#app [data-llave^="${x}"]`).click(), sel); await new Promise((r) => setTimeout(r, 900));

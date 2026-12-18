@@ -46,3 +46,19 @@ test('near the restaurant\'s capacity a day is "casi lleno", whatever its usual'
   assert.equal(C.capacidad, 270); assert.equal(C.crecer, 0.15);
   assert.equal(C.dias.find((x) => x.fecha === '2026-12-19').estado, 'lleno');
 });
+
+test('a closed day says so: an open weekday gone by with no sales, a holiday the winery closes with nothing booked; days ahead carry their goal', async () => {
+  const G = growth(), hoy = '2026-12-17';
+  for (let i = 1; i <= 8; i++) { const sab = sumarDias('2026-12-12', -7 * (i - 1)); if (i !== 2) cuenta(G.db, { fecha: sumarDias('2026-12-16', -7 * i), comensales: 30 });   // nothing sold on Wednesday 2 Dec
+    if (sab < hoy) { cuenta(G.db, { fecha: sab, comensales: 40 }); reserva(G.db, { fecha: sab, personas: 10, creada: ms(sumarDias(sab, -21)) }); reserva(G.db, { fecha: sab, personas: 10, creada: ms(sumarDias(sab, -1)) }); } }
+  reserva(G.db, { fecha: '2026-12-19', personas: 2, creada: ms('2026-12-10') });
+  const C = await calendarioMes(G.d1, hoy, '2026-12', [{ dia: 3, p: 30 }, { dia: 6, p: 40 }], ms(hoy, '10:00'));
+  const d = (f) => C.dias.find((x) => x.fecha === f);
+  assert.deepEqual([d('2026-12-09').cerrado, d('2026-12-09').n], [false, 30]);
+  assert.deepEqual([d('2026-12-02').cerrado, d('2026-12-02').n], [true, null]);              // a Wednesday gone with nothing sold
+  assert.equal(d('2026-12-16').cerrado, false);                                               // yesterday with nothing yet: not judged closed (the sync may be behind)
+  assert.deepEqual([d('2026-12-19').cerrado, d('2026-12-19').suelen, d('2026-12-19').metaDia], [false, 20, 23]);   // a usual Saturday ends with 20 booked; plus 15%
+  const E = await calendarioMes(G.d1, hoy, '2027-01', [], ms(hoy, '10:00'));
+  const ene1 = E.dias.find((x) => x.fecha === '2027-01-01');
+  assert.ok(!ene1 || ene1.cerrado);                                                           // Año nuevo with nothing booked is closed
+});

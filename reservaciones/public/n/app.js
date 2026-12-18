@@ -757,7 +757,8 @@ async function programas(resto, calla) {
   const raiz = caja.querySelector('.pg'), barra = caja.querySelector('header'), tabs = t ? [...caja.querySelectorAll('nav[aria-label="Secciones"]')].pop() : null;
   if (t && barra) { const g = barra.querySelector('[role="group"]'); if (g) g.remove();
     if (puede) barra.insertAdjacentHTML('beforeend', '<button type="button" data-nuevo style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid #3d332c; border-radius: 10px; background: transparent; color: #f1ecdf; font: 600 14px Archivo, system-ui, sans-serif;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nuevo</button>'); }
-  const base = { tel: t, dinero: conVentas(), puede, hoy: r.hoy, pestana: q.pestana, objetivo, ruta: rutaP };
+  const dia = estado.tipo === 'programas' && estado.o && estado.o.dia && estado.o.dia.slice(0, 7) === r.mes ? estado.o.dia : '';
+  const base = { tel: t, dinero: conVentas(), puede, hoy: r.hoy, pestana: q.pestana, objetivo, ruta: rutaP, dia };
   const lista = P.elementos(r, base), sel = q.nuevo ? '' : q.sel || (!t && lista[0] ? P.llave(lista[0]) : '');
   const o = { ...base, sel, editar: q.editar && !!q.sel, nuevo: q.nuevo };
   const html = `<div class="${raiz ? raiz.className : 'pg'}">${barra ? (t ? `<div>${barra.outerHTML}</div>` : barra.outerHTML) : ''}${P.pagina(r, t ? { ...o, sel: '' } : o)}${tabs ? `<div style="position: sticky; bottom: 0; z-index: 5;">${tabs.outerHTML}</div>` : ''}</div>`;
@@ -768,8 +769,45 @@ async function programas(resto, calla) {
     prepararFicha(app.querySelector('[data-ficha]')); }
   else if (q.sel || q.nuevo) hojaP();
   if (t) { const n = app.querySelector('[data-meses]'), a = n && n.querySelector('[aria-current]'); if (a) n.scrollLeft = Math.max(0, a.offsetLeft - 24); }
-  else document.getElementById('ficha-p')?.remove();
+  else { document.getElementById('ficha-p')?.remove(); const f = P.diaElegido(r, o); if (f) { estado.o.dia = f; llenarDiaP(f); } }
+  document.getElementById('dia-p')?.remove();
 }
+// ---- A day of the calendar (V10): its summary, on the right of the calendar on a computer, in a sheet on a phone ----
+const diasLeidos = new Map();
+async function detalleDia(f) {
+  const c = diasLeidos.get(f); if (c && Date.now() - c.t < 60_000) return c.d;
+  const d = await pedir(`api/programa/dia?f=${f}`); diasLeidos.set(f, { d, t: Date.now() }); return d;
+}
+/** Puts the day's summary where it shows (the panel or the sheet), then its bookings once they are read. */
+async function llenarDiaP(f) {
+  const pintarEn = (det) => { const { r, o, P } = estado, caja = tel.matches ? document.querySelector('#dia-p [data-dia-caja]') : app.querySelector('[data-dia-panel]');
+    if (caja && estado.tipo === 'programas' && (tel.matches || o.dia === f)) caja.innerHTML = P.resumenDia(f, r, { ...o, S: P.siglas(r) }, det, tel.matches); };
+  const c = diasLeidos.get(f); pintarEn(c && Date.now() - c.t < 60_000 ? c.d : null);
+  if (c && Date.now() - c.t < 60_000) return;
+  try { pintarEn(await detalleDia(f)); } catch (e) { pintarEn({ error: String(e.message || e).slice(0, 80) }); }
+}
+function elegirDiaP(f) {
+  if (tel.matches) { hojaDiaP(f); return; }
+  estado.o.dia = f;
+  const { r, o, P } = estado, cal = app.querySelector('[data-calendario]');
+  if (cal) { cal.outerHTML = P.calendarioBanda(r, { ...o, S: P.siglas(r) }); app.querySelector(`[data-cal-dia="${f}"]`)?.focus({ preventScroll: true }); }
+  llenarDiaP(f);
+}
+/** The phone's sheet of a day, in the band's colours. */
+function hojaDiaP(f) {
+  document.getElementById('dia-p')?.remove();
+  const fondo = document.createElement('div'); fondo.id = 'dia-p';
+  fondo.style.cssText = 'position: fixed; inset: 0; z-index: 60; background: rgba(28,26,24,.5); display: flex; align-items: flex-end;';
+  fondo.innerHTML = `<div role="dialog" aria-modal="true" aria-label="El día" class="pg" style="width: 100%; max-height: 92vh; overflow: auto; overscroll-behavior: contain; background: #444340; color: #f1ecdf; border-radius: 16px 16px 0 0; border-top: 1px solid rgba(241,236,223,.18); box-shadow: 0 -10px 30px rgba(0,0,0,.35); padding: 0 16px calc(24px + env(safe-area-inset-bottom));">
+    <div style="position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 -16px 6px; padding: 4px 4px 4px 16px; background: #444340;"><span aria-hidden="true" style="width: 40px; height: 4px; border-radius: 2px; background: rgba(241,236,223,.3);"></span>
+      <button type="button" data-cerrar-dia aria-label="Cerrar" style="width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: #f1ecdf;"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div data-dia-caja></div></div>`;
+  const cerrar = () => fondo.remove();
+  fondo.addEventListener('click', (e) => { if (e.target === fondo || e.target.closest('[data-cerrar-dia]')) { cerrar(); return; }
+    const a = e.target.closest('a'); if (a) { cerrar(); tocarProgramas(e); } });
+  document.body.append(fondo); llenarDiaP(f); fondo.querySelector('[data-cerrar-dia]').focus();
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('dia-p')) { e.preventDefault(); document.getElementById('dia-p').remove(); } });
 /** The item in the panel or the sheet. */
 const itemP = () => { const { r, o, P } = estado; return o.sel ? P.elementos(r, { ...o, objetivo: '', pestana: 'todos' }).find((x) => P.llave(x) === o.sel) || null : null; };
 /** The phone's sheet: the card of the item picked, or its form. */
@@ -890,6 +928,7 @@ async function tocarProgramas(e) {
   if (el.dataset.llave) { if (tel.matches) guardado.set(ultima, scrollY); ir(rutaP({ mes, pestana: o.pestana, sel: el.dataset.llave })); return; }
   if (el.hasAttribute('data-nuevo')) { ir(rutaP({ mes, pestana: o.pestana, nuevo: true })); return; }
   if (el.hasAttribute('data-proponer')) { abrirPropuestas(el); return; }
+  if (el.dataset.calDia) { elegirDiaP(el.dataset.calDia); return; }
   // the band's own links (a month on the phone, a day of the calendar, the month's ideas): any route of the app
   if (el.localName === 'a' && /^#\/[a-z]/.test(href)) { if (tel.matches) guardado.set(ultima, scrollY); ir(href); return; }
   const acc = el.dataset.accion; if (!acc) return;
