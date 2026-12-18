@@ -24,6 +24,7 @@ const detalle = (r) => { const o = r.o || {}, out = { conf: o.id };
   if (falto) out.falto = diaMes(falto[0], true);
   if (o.antes) out.antes = o.antes.map(([f, p, m, x, g]) => [diaMes(f), p, m, x === 'no_show' ? 'No llegó' : '', g ? pesos(g) : '']);
   if (o.consumo) { out.alto = !!o.consumo.alto; out.consumo = consumo(o.consumo, ultima); }
+  if (o.anticipada) out.anticipada = o.anticipada;              // a reward for booking ahead it earned (src/anticipadas.js)
   if (o.esta && o.esta.total) out.esta = { total: pesos(o.esta.total), pp: r.personas ? pesos(o.esta.total / r.personas) : '' };
   if (o.exp) { out.exp = o.exp; out.pais = (o.pais && paises && paises.of(o.pais)) || o.pais || ''; out.seg = o.seg || 'personas'; }
   return out; };

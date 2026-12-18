@@ -10,6 +10,7 @@ import { clima } from './clima.js';
 import { cuentasLigadas, sueltasPorDia } from './cuentas.js';
 import { perfiles } from './perfiles.js';
 import { pronostico, vinieron as quienesVinieron, normales } from './pronostico.js';
+import { premiosAnticipados, premioDe } from './anticipadas.js';
 
 /** First day with complete reservations: the Klaviyo feed started on 22 Nov 2026, and the Guest Center imports
  *  (scripts/importar-guestcenter.mjs, 24 Nov to 14 Dec) filled in every booking, walk-in and guest from here on, future
@@ -233,6 +234,7 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
   const cargosRestantes = cargos.filter((c) => !cargoUsado.has(c.id));
 
   let sinHuesped = 0;
+  const premios = await premiosAnticipados(env.DB, desde, hasta);
   const dias = rango(desde, hasta).map((fecha) => {
     const delDia = reservas.filter((r) => r.service_date === fecha);
     const filas = delDia.map((r) => ({ id: r.confirmation_id, hora: r.scheduled_at === null ? null : horaLocal(r.scheduled_at), personas: r.party_size, estado: r.status }));
@@ -249,6 +251,7 @@ export async function semana(env, yo, desde, hoy, ahora = Date.now()) {
         experiencia: exp ? { nombre: nombreExperiencia(exp.experiencia), monto: exp.monto, seguridad: exp.seguridad, ...(exp.pais ? { pais: exp.pais } : {}) } : null,
         historial: historialDe(antes.get(r.confirmation_id), consumo, VISITAS_ANTES),
         perfil: (consumo && consumo.porReserva.get(r.confirmation_id)) || null,
+        ...(premioDe(r, premios) ? { anticipada: premioDe(r, premios) } : {}),
       };
     });
     const vivas = lista.filter((r) => r.estado !== 'cancelled' && r.estado !== 'no_show');

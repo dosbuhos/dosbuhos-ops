@@ -14,6 +14,9 @@ import { OBJETIVOS, OBJETIVO, delMes, estimar, AVISO, adelantoDe, porClave } fro
 import { PRINCIPIOS, adelanto } from './difusion.js';
 import { restaurantePorMes, restaurantePorDia } from './mes.js';
 import { OFFSET_S } from './fechas.js';
+import { ritmoReservas } from './ritmo.js';
+import { comensalesSql } from './comensales.js';
+import { COMENSALES_DESDE } from './ventas.js';
 import { secreto } from './chatbase.js';
 
 const todos = async (db, sql, ...b) => (await db.prepare(sql).bind(...b).all()).results || [];
@@ -29,6 +32,11 @@ const mayor = (a, b) => (a > b ? a : b), menor = (a, b) => (a < b ? a : b);
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const entero = (v) => { if (v === '' || v == null) return null; const n = Math.round(Number(String(v).replace(/[$,\s]/g, ''))); return Number.isFinite(n) && n >= 0 ? n : null; };
+const esHora = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || ''));
+/** The weekdays a program runs: its list, else its one weekday, else none (every open day). */
+export const diasDe = (p) => { const l = String(p.dias ?? '').split(',').map((x) => x.trim()).filter((x) => /^[0-6]$/.test(x)).map(Number);
+  return l.length ? [...new Set(l)].sort() : p.dia_semana != null && p.dia_semana !== '' && Number(p.dia_semana) >= 0 && Number(p.dia_semana) <= 6 ? [Number(p.dia_semana)] : []; };
+const listaDias = (ds) => (ds.length < 2 ? ds.map((d) => DIAS[d]).join('') : `${ds.slice(0, -1).map((d) => DIAS[d]).join(', ')} y ${DIAS[ds[ds.length - 1]]}`);
 const objetivosDe = (v) => [...new Set((Array.isArray(v) ? v : String(v || '').split(',')).map((x) => String(x).trim()).filter((x) => OBJETIVO[x]))];
 
 /** The window a program is measured over: a promotion from its start to today (or its end); a standing one, the month in
@@ -67,12 +75,75 @@ async function medir(env, p, hoy, mes) {
     out.descuento = { pct, cuentas: x?.n || 0, regalado: Math.round((x?.d || 0) / 100), promedio: Math.round((x?.prom || 0) / 100), promedioResto: Math.round((todas?.prom || 0) / 100), cuentasResto: todas?.n || 0,
       conTarjeta: t?.n || 0, regaladoTarjeta: Math.round((t?.d || 0) / 100) };
   }
-  if (p.dia_semana != null && p.dia_semana >= 0 && p.dia_semana <= 6) {
+  const ds = diasDe(p);
+  if (ds.length) {
     const q = `SELECT SUM(COALESCE(party_size, 0)) AS p, COUNT(DISTINCT service_date) AS d FROM ot_reservations WHERE service_date BETWEEN ? AND ?
-      AND strftime('%w', service_date) = ? AND status NOT IN ('cancelled', 'no_show')`;
-    const [x, y] = await Promise.all([g.prepare(q).bind(v.desde, v.hasta, String(p.dia_semana)).first(), g.prepare(q).bind(a.desde, a.hasta, String(p.dia_semana)).first()]);
-    out.personas = { n: x?.p || 0, dias: x?.d || 0, antes: y?.d ? { n: y.p || 0, dias: y.d } : null, dia: DIAS[p.dia_semana] };
+      AND strftime('%w', service_date) IN (${ds.map(() => '?').join(',')}) AND status NOT IN ('cancelled', 'no_show')`;
+    const [x, y] = await Promise.all([g.prepare(q).bind(v.desde, v.hasta, ...ds.map(String)).first(), g.prepare(q).bind(a.desde, a.hasta, ...ds.map(String)).first()]);
+    out.personas = { n: x?.p || 0, dias: x?.d || 0, antes: y?.d ? { n: y.p || 0, dias: y.d } : null, dia: listaDias(ds) };
   }
+  if (ds.length || esHora(p.hora_desde)) out.horario = await enSuHorario(g, p, v).catch(() => null);
+  return out;
+}
+
+const SEMANAS_ANTES = 8;
+/**
+ * Its slot against comparable weeks (Eric, 18 Dec 2026, from the promotions strategy: measure a morning pilot by its
+ * hours, against the same weekdays before it, and check the rest of the day did not drop). Restaurant guests from
+ * Parrot (a check opens when the table sits), on days with trusted counts: the average per day in its hours and in the
+ * whole day while it runs, and the same in the eight weeks before it started.
+ */
+async function enSuHorario(g, p, v) {
+  const ds = diasDe(p), d0 = esHora(p.hora_desde) ? p.hora_desde : '00:00', d1 = esHora(p.hora_hasta) ? p.hora_hasta : '23:59';
+  const base0 = mayor(sumar(p.desde, -7 * SEMANAS_ANTES), COMENSALES_DESDE), base1 = sumar(p.desde, -1);
+  const q = `SELECT local_date AS f, SUM(CASE WHEN h >= ? AND h < ? THEN c ELSE 0 END) AS en, SUM(c) AS todo FROM (
+      SELECT local_date, ${comensalesSql()} AS c, strftime('%H:%M', created_at / 1000 - ${OFFSET_S}, 'unixepoch') AS h FROM pos_orders
+      WHERE status = 'FINISHED' AND order_type = 'DINE_IN' AND local_date BETWEEN ? AND ?${ds.length ? ` AND CAST(strftime('%w', local_date) AS INTEGER) IN (${ds.join(',')})` : ''})
+    GROUP BY local_date HAVING SUM(c) > 0`;
+  const desde = mayor(v.desde, COMENSALES_DESDE);
+  const [ahora, antes] = await Promise.all([desde <= v.hasta ? todos(g, q, d0, d1 === '23:59' ? '24:00' : d1, desde, v.hasta) : [], base0 <= base1 ? todos(g, q, d0, d1 === '23:59' ? '24:00' : d1, base0, base1) : []]);
+  const prom = (xs, k) => (xs.length ? Math.round((xs.reduce((s, x) => s + (Number(x[k]) || 0), 0) / xs.length) * 10) / 10 : null);
+  return { horas: esHora(p.hora_desde) ? [d0, d1] : null, dias: ahora.length, prom: prom(ahora, 'en'), todoDia: prom(ahora, 'todo'),
+    diasBase: antes.length, base: prom(antes, 'en'), todoBase: prom(antes, 'todo') };
+}
+
+/** The days a program runs in [desde, hasta] (its weekdays, or the open ones). */
+const diasEnVentana = (ds, desde, hasta, abiertos = [0, 3, 4, 5, 6]) => { let n = 0; for (let f = desde; f <= hasta; f = sumar(f, 1)) { const w = new Date(`${f}T12:00:00Z`).getUTCDay(); if ((ds.length ? ds : abiertos).includes(w)) n++; } return n; };
+/**
+ * How many more guests a day a discount or a gift needs to pay for itself (the strategy's break-even): what it gives to
+ * the guests who already came in its slot, plus its budget spread over its days, over what one more guest leaves after
+ * the discount and the cost of serving them. Needs the price, what it gives (% or pesos), the cost per guest and a base.
+ */
+export function equilibrio(p, horario, hoy) {
+  const precio = Number(p.precio) || 0, pct = Number(p.descuento) || 0, dar = pct > 0 ? Math.round((precio * pct) / 100) : Number(p.regalo) || 0;
+  if (!precio || !dar) return null;
+  if (p.costo == null || p.costo === '') return { falta: 'costo' };
+  const aporta = precio - dar - Number(p.costo);
+  const base = horario && horario.diasBase >= 2 ? horario.base : null;
+  const fin = p.hasta || finDe((p.desde > hoy ? p.desde : hoy).slice(0, 7));
+  const n = Math.max(1, diasEnVentana(diasDe(p), p.desde, fin));
+  const porDia = aporta <= 0 || base == null ? null : Math.ceil((base * dar + (Number(p.presupuesto) || 0) / n) / aporta);
+  return { dar, aporta, base, porDia, perdida: aporta <= 0, extra: base != null && horario.dias ? Math.round((horario.prom - base) * 10) / 10 : null, diasMedidos: horario ? horario.dias : 0 };
+}
+
+/**
+ * What to watch before giving something away (the strategy: no discount where the date fills on its own, and discounts
+ * never stack). For a program or a suggestion that gives (a % or a gift): weekdays that usually fill, and the running
+ * programs that also give in the same days and hours.
+ */
+export function avisosDe(x, ctx, activos) {
+  const dar = (Number(x.descuento) || 0) > 0 || (Number(x.regalo) || 0) > 0; if (!dar) return [];
+  const out = [], ds = diasDe(x), max = Math.max(0, ...((ctx && ctx.porDia) || []).map((d) => d.p || 0));
+  const manana = esHora(x.hora_hasta) && x.hora_hasta <= '13:00';
+  if (max && !manana && !x.anticipacion_min) {
+    const llenos = ((ctx && ctx.porDia) || []).filter((d) => d.p != null && d.p >= 0.85 * max && (!ds.length || ds.includes(d.dia))).map((d) => d.dia);
+    if (llenos.length) out.push({ tipo: 'lleno', texto: `${ds.length ? `Los ${listaDias(llenos)}` : `Corre todos los días, también los ${listaDias(llenos)}, que`} suelen llenarse solos: ahí el descuento se lo lleva quien ya venía.` });
+  }
+  const cruza = activos.filter((p) => p.id !== x.id && ((Number(p.descuento) || 0) > 0 || (Number(p.regalo) || 0) > 0)
+    && p.desde <= (x.hasta || x.fin || '9999') && (!p.hasta || p.hasta >= (x.desde || x.f || '0000'))
+    && (() => { const a = diasDe(p); return !a.length || !ds.length || a.some((d) => ds.includes(d)); })()
+    && (!esHora(p.hora_desde) || !esHora(x.hora_desde) || (p.hora_desde < (x.hora_hasta || '24:00') && x.hora_desde < (p.hora_hasta || '24:00'))));
+  if (cruza.length) out.push({ tipo: 'cruce', texto: `Se cruza con ${cruza.map((p) => `«${p.titulo}»`).join(' y ')}: no se suman, en caja se aplica uno.` });
   return out;
 }
 
@@ -133,7 +204,7 @@ async function agendaDe(g, hoy, pm, porMes) {
 function puntos(x, ctx) {
   let s = 0;
   if (ctx?.temporada === 'baja' && x.obj.includes('temporada-baja')) s += 3;
-  if (x.dia != null && ctx?.flojos?.includes(x.dia)) s += 2;
+  if ((x.dias || (x.dia != null ? [x.dia] : [])).some((d) => ctx?.flojos?.includes(d))) s += 2;
   if (x.obj.includes('dias-flojos') && ctx?.flojos?.length) s += 1;
   if (ctx?.temporada === 'alta' && x.obj.includes('marca')) s += 1;
   if (x.f) s += 2;
@@ -157,9 +228,11 @@ function forma(p, m, hoy, { dinero, precios }) {
     lanzar, con: (codigo && porClave(codigo)?.con) || '',
     desde: p.desde, hasta: p.hasta, cuando: p.cuando, formato: p.formato || '', diaSemana: p.dia_semana, producto: p.producto, descuento: p.descuento,
     idea: p.idea, medir: p.medir, responsable: p.responsable, brief: p.brief, imagen: p.prompt_imagen, objetivos: objetivosDe(p.objetivos), origen: p.origen,
-    aliados: p.aliados || '', difusion: plan,
+    aliados: p.aliados || '', difusion: plan, dias: diasDe(p), horaDesde: p.hora_desde || '', horaHasta: p.hora_hasta || '', codigo: p.codigo || '',
+    anticipacionMin: p.anticipacion_min ?? null, ...(precios ? { costo: p.costo ?? null, regalo: p.regalo ?? null } : {}),
+    equilibrio: (() => { const e = equilibrio(p, m.horario, hoy); if (!e) return null; return dinero ? e : { falta: e.falta, base: e.base, porDia: e.porDia, perdida: e.perdida, extra: e.extra, diasMedidos: e.diasMedidos }; })(),
     metaPersonas: p.meta_personas ?? null, ...(dinero ? { metaPesos: p.meta_pesos ?? null, presupuesto: p.presupuesto ?? null } : {}), ...(precios ? { precio: p.precio ?? null } : {}),
-    estimado: est ? { personas: est.personas, razon: est.razon, ...(est.siembra ? { siembra: true } : {}), ...(dinero ? { pesos: est.pesos } : {}) } : null, soloEfectivo: !!p.solo_efectivo,
+    estimado: est ? { personas: est.personas, razon: est.razon, ...(est.siembra ? { siembra: true } : {}), ...(est.unidad ? { unidad: est.unidad } : {}), ...(dinero ? { pesos: est.pesos } : {}) } : null, soloEfectivo: !!p.solo_efectivo,
     logrado: m.vendido ? m.vendido.u : null, actualizada: p.actualizada, por: p.por, numeros: m };
 }
 
@@ -172,30 +245,42 @@ export async function programas(env, hoy, { mes, dinero = false, precios = true 
   const usadas = new Set(filas.map((p) => p.origen).filter(Boolean));
   const enMes = filas.filter((p) => ['activo', 'pausado', 'terminado'].includes(p.estado) && p.desde <= fin && (!p.hasta || p.hasta >= ini));
   const ideas = filas.filter((p) => p.estado === 'idea' && p.desde <= fin && (p.hasta || p.desde) >= ini);
-  const ctx = await contexto(env, hoy, mes).catch(() => null);
+  const [ctx, ritmo] = await Promise.all([contexto(env, hoy, mes).catch(() => null), ritmoReservas(env.GROWTH, hoy).catch((e) => { console.log('ritmo', String(e)); return null; })]);
+  const activos = filas.filter((p) => p.estado === 'activo');
   const lista = [];
-  for (const p of enMes) lista.push(forma(p, await medir(env, p, hoy, mes).catch(() => ({ ventana: null })), hoy, ver));
-  for (const p of ideas) lista.push(forma(p, {}, hoy, ver));
+  for (const p of enMes) lista.push({ ...forma(p, await medir(env, p, hoy, mes).catch(() => ({ ventana: null })), hoy, ver), avisos: avisosDe(p, ctx, activos) });
+  for (const p of ideas) lista.push({ ...forma(p, {}, hoy, ver), avisos: avisosDe(p, ctx, activos) });
   const sugerencias = mes < hoy.slice(0, 7) ? [] : delMes(mes, hoy).filter((x) => !usadas.has(x.clave)).map((x) => {
     const e = estimar(x);
     // the day to start it by: as far ahead of its date as its plan starts, or of the month it fills when that month is ahead
     const lanzar = x.f ? sumar(x.f, -adelantoDe(x)) : mes > hoy.slice(0, 7) ? sumar(ini, -adelantoDe(x)) : null;
     return { clave: x.clave, titulo: x.t, gancho: x.g, idea: x.e, formato: x.fmt, objetivos: x.obj, f: x.f || null, fin: x.fin || null, prepara: x.prepara, agenda: !!x.agenda, lanzar,
-      aliados: x.ali || '', difusion: x.dif || [], con: x.con || '',
+      aliados: x.ali || '', difusion: x.dif || [], con: x.con || '', dias: x.dias || (x.dia != null ? [x.dia] : []), horaDesde: x.hi || '', horaHasta: x.hf || '',
+      codigo: x.cod || '', descuento: x.desc || null, anticipacionMin: x.ant ?? null, ...(precios ? { costo: x.costo ?? null, regalo: x.regalo ?? null } : {}),
+      avisos: avisosDe({ descuento: x.desc, regalo: x.regalo, dias: (x.dias || (x.dia != null ? [x.dia] : [])).join(','), hora_desde: x.hi, hora_hasta: x.hf, anticipacion_min: x.ant,
+        desde: x.f || ini, hasta: x.fin || x.f || fin, titulo: x.t }, ctx, activos),
       diaSemana: x.dia ?? null, producto: x.prod, medir: x.med, ...(precios ? { precio: x.pp } : {}), ...(dinero ? { presupuesto: x.pres } : {}),
-      estimado: { personas: e.personas, razon: e.razon, ...(e.siembra ? { siembra: true } : {}), ...(dinero ? { pesos: e.pesos } : {}) }, puntos: puntos(x, ctx) };
+      estimado: { personas: e.personas, razon: e.razon, ...(e.siembra ? { siembra: true } : {}), ...(e.unidad ? { unidad: e.unidad } : {}), ...(dinero ? { pesos: e.pesos } : {}) }, puntos: puntos(x, ctx) };
   }).sort((a, b) => b.puntos - a.puntos || (a.f || '9').localeCompare(b.f || '9') || b.estimado.personas - a.estimado.personas);
+  // a suggestion that gives something: what it needs to pay for itself, from its slot in the last eight weeks
+  if (precios) await Promise.all(sugerencias.filter((x) => (x.descuento || x.regalo) && x.precio).map(async (x) => {
+    const p = { desde: hoy, hasta: x.fin || x.f || finTemporada(porClave(x.clave.split(':')[1])?.m || [], mes) || fin, dias: x.dias.join(','), hora_desde: x.horaDesde, hora_hasta: x.horaHasta,
+      precio: x.precio, descuento: x.descuento, regalo: x.regalo, costo: x.costo, presupuesto: porClave(x.clave.split(':')[1])?.pres };
+    const h = await enSuHorario(env.GROWTH, p, { desde: hoy, hasta: sumar(hoy, -1) }).catch(() => null), e = equilibrio(p, h, hoy);
+    x.equilibrio = !e ? null : dinero ? e : { falta: e.falta, base: e.base, porDia: e.porDia, perdida: e.perdida, extra: null, diasMedidos: 0 };
+  }));
   // what the programs already aim at in each month of the agenda (the active ones that run in it)
   for (const a of (ctx && ctx.agenda) || []) {
     const i0 = `${a.mes}-01`, f0 = finDe(a.mes), ps = filas.filter((p) => p.estado === 'activo' && p.desde <= f0 && (!p.hasta || p.hasta >= i0));
     a.programas = ps.length; a.meta = ps.reduce((s, p) => s + (Number(p.meta_personas) || 0), 0);
   }
-  return { hoy, mes, anterior: mesMas(mes, -1), siguiente: mesMas(mes, 1), contexto: ctx, objetivos: OBJETIVOS, programas: lista, sugerencias };
+  return { hoy, mes, anterior: mesMas(mes, -1), siguiente: mesMas(mes, 1), contexto: ctx, ritmo, objetivos: OBJETIVOS, programas: lista, sugerencias };
 }
 
 const limpio = (s, n) => String(s ?? '').replace(/\s+$/g, '').slice(0, n);
 const COLUMNAS = ['titulo', 'tipo', 'estado', 'desde', 'hasta', 'cuando', 'dia_semana', 'producto', 'descuento', 'idea', 'medir', 'responsable', 'brief', 'prompt_imagen', 'origen',
-  'objetivos', 'meta_personas', 'meta_pesos', 'presupuesto', 'precio', 'gancho', 'formato', 'estimado', 'solo_efectivo', 'aliados', 'difusion'];
+  'objetivos', 'meta_personas', 'meta_pesos', 'presupuesto', 'precio', 'gancho', 'formato', 'estimado', 'solo_efectivo', 'aliados', 'difusion',
+  'hora_desde', 'hora_hasta', 'codigo', 'costo', 'regalo', 'anticipacion_min', 'dias'];
 /** Create (from an experience, an idea or by hand) or change a program. Fields are the table's columns; one not sent
  *  keeps its value. */
 export async function guardarPrograma(env, d, quien, ahora) {
@@ -209,7 +294,11 @@ export async function guardarPrograma(env, d, quien, ahora) {
   const hasta = esFecha(p.hasta) ? p.hasta : null;
   if (tipo === 'promocion' && !hasta && !suelto) return { error: 'Falta la fecha en que termina.' };
   if (hasta && hasta < p.desde) return { error: 'Termina antes de empezar.' };
-  const ds = p.dia_semana === '' || p.dia_semana == null ? null : Number(p.dia_semana), dia = Number.isInteger(ds) && ds >= 0 && ds <= 6 ? ds : null;
+  // weekdays: the form's list when sent (d.dias), else the one weekday; one day is also kept as dia_semana
+  const lista = d.dias !== undefined ? diasDe({ dias: (Array.isArray(d.dias) ? d.dias : [d.dias]).join(',') }) : diasDe(p);
+  const dia = lista.length === 1 ? lista[0] : null;
+  if (p.hora_desde && !esHora(p.hora_desde) || p.hora_hasta && !esHora(p.hora_hasta)) return { error: 'La hora va como 11:00.' };
+  if (esHora(p.hora_desde) && esHora(p.hora_hasta) && p.hora_hasta <= p.hora_desde) return { error: 'La hora en que termina va después de la que empieza.' };
   const pd = p.descuento === '' || p.descuento == null ? null : Math.round(Number(p.descuento)), desc = pd > 0 && pd < 100 ? pd : null;
   const est = typeof p.estimado === 'object' && p.estimado ? JSON.stringify(p.estimado) : limpio(p.estimado, 400);
   const v = { titulo, tipo, estado, desde: p.desde, hasta, cuando: limpio(p.cuando, 80), dia_semana: dia, producto: limpio(p.producto, 60).trim(), descuento: desc,
@@ -217,7 +306,9 @@ export async function guardarPrograma(env, d, quien, ahora) {
     origen: limpio(p.origen, 200), objetivos: objetivosDe(p.objetivos).join(','), meta_personas: entero(p.meta_personas), meta_pesos: entero(p.meta_pesos),
     presupuesto: entero(p.presupuesto), precio: entero(p.precio), gancho: limpio(p.gancho, 240), formato: limpio(p.formato, 240), estimado: est,
     solo_efectivo: [true, 1, '1', 'on', 'si'].includes(p.solo_efectivo) ? 1 : 0,
-    aliados: limpio(p.aliados, 800), difusion: pasos(p.difusion).map((x) => x.slice(0, 400)).join('\n') };
+    aliados: limpio(p.aliados, 800), difusion: pasos(p.difusion).map((x) => x.slice(0, 400)).join('\n'),
+    hora_desde: esHora(p.hora_desde) ? p.hora_desde : null, hora_hasta: esHora(p.hora_hasta) ? p.hora_hasta : null, codigo: limpio(p.codigo, 40).trim().toUpperCase(),
+    costo: entero(p.costo), regalo: entero(p.regalo), anticipacion_min: entero(p.anticipacion_min) || null, dias: lista.length > 1 ? lista.join(',') : '' };
   const vals = COLUMNAS.map((k) => v[k]);
   if (previo) {
     await db.prepare(`UPDATE programas SET ${COLUMNAS.map((k) => `${k}=?`).join(', ')}, actualizada=?, por=? WHERE id=?`).bind(...vals, ahora, limpio(quien, 80), id).run();
@@ -242,9 +333,11 @@ export function desdeExperiencia(x, mes, hoy) {
   const e = estimar(x), ini = mayor(`${mes}-01`, hoy), m = Number(mes.slice(5));
   const base = { titulo: x.t, gancho: x.g, estado: 'activo', formato: x.fmt, dia_semana: x.dia ?? null, producto: x.prod, idea: x.e, medir: x.med, objetivos: x.obj,
     meta_personas: e.personas, meta_pesos: e.pesos, presupuesto: x.pres, precio: x.pp, estimado: e, origen: x.clave || `exp:${x.c}:${x.f || mes}`,
-    aliados: x.ali || '', difusion: (x.dif || []).join('\n') };
+    aliados: x.ali || '', difusion: (x.dif || []).join('\n'), dias: (x.dias || []).join(','), hora_desde: x.hi || null, hora_hasta: x.hf || null, codigo: x.cod || '',
+    descuento: x.desc || null, costo: x.costo ?? null, regalo: x.regalo ?? null, anticipacion_min: x.ant ?? null };
   if (x.f) return { ...base, tipo: 'promocion', desde: mayor(hoy, sumar(x.f, -adelantoDe(x))), hasta: x.fin || x.f, cuando: fechaCorta(x.f, x.fin) };
   if (x.dia != null && x.ses >= 4) return { ...base, tipo: 'continuo', desde: ini, hasta: finTemporada(x.m, mes), cuando: `Cada ${DIAS[x.dia]}` };
+  if (x.dias && x.dias.length && x.ses >= 4) return { ...base, tipo: 'continuo', desde: ini, hasta: finTemporada(x.m, mes), cuando: `Cada ${listaDias(x.dias)}` };
   return { ...base, tipo: 'promocion', desde: ini, hasta: finDe(mes), cuando: x.dia != null ? `Un ${DIAS[x.dia]} de ${MESES[m - 1]}` : `Todo ${MESES[m - 1]}` };
 }
 

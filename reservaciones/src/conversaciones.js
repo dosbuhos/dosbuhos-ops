@@ -205,7 +205,7 @@ export async function reporte(env, dias, ahora, { dentro = null } = {}) {
   };
 }
 
-export async function detalle(env, id) {
+export async function detalle(env, id, ahora = Date.now()) {
   const f = await uno(env.DB, 'SELECT * FROM conversaciones WHERE id=?', id);
   if (!f) return null;
   return { id: f.id, canal: f.canal, fuente: f.fuente, fecha: f.creada, actualizada: f.actualizada, pais: f.pais, contacto: f.contacto,
@@ -213,7 +213,7 @@ export async function detalle(env, id) {
     calificada: !!f.calificada, puntaje: f.puntaje, resuelta: f.resuelta === null ? null : !!f.resuelta, resultado: f.resultado, tema: f.tema,
     pregunta: f.pregunta, resumen: f.resumen, problemas: JSON.parse(f.problemas || '[]'), seguimiento: !!f.seguimiento, motivo: f.motivo, atendida: f.atendida, nombre: nombrePropio(f.nombre), quien: f.quien, prioridad: f.prioridad,
     area: f.area || '', estado: f.estado || '', nota: f.nota, atiende: f.atiende, estadoEn: f.estado_en, tipo: f.tipo || tipoDe(f.area), valor: f.valor, valorBase: f.valor_base, valorFijo: !!f.valor_fijo, asignado: f.asignado || '',
-    borrador: f.borrador || '', borradorEn: f.borrador_en || null, meta: await estadoMeta(env, f, Date.now()).catch(() => null),
+    borrador: f.borrador || '', borradorEn: f.borrador_en || null, meta: await estadoMeta(env, f, ahora).catch(() => null),
     historial: await todos(env.DB, 'SELECT estado, nota, quien, en FROM conv_historial WHERE conv=? ORDER BY en DESC, id DESC LIMIT 30', id).catch(() => []) };
 }
 

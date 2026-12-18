@@ -263,6 +263,30 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   (`siembra`): their estimate is 0 and says what they bring instead. A dated experience shows up in the month its plan
   starts, and a program made from it counts its start from its date. The card shows both under "La experiencia", the
   form edits them, and the marketing brief Claude writes starts from them.
+- **Promotions strategy** (18 Dec 2026, from Eric's write-up: manage the calendar like a hotel, measure promotions by
+  what they add, never discount what fills on its own):
+  - **Ritmo de reservas** (`src/ritmo.js`): the next eight weeks, open day by open day, booked people against what a
+    usual day of that weekday holds at this distance (`pronostico`: usual bookings less those that usually still come).
+    A quarter under is "va atrás", a quarter over "va adelante" (and 4 people usual at least). The text names the dates
+    behind and the share of a usual day booked 30, 14 and 7 days out. Each day opens the day page. In the band, after
+    the months.
+  - A program has weekdays (`dias`, several; `dia_semana` keeps one), hours (`hora_desde`, `hora_hasta`), its code at
+    the register (`codigo`), the cost of serving a guest (`costo`), what it gives per guest when it is not a %
+    (`regalo`) and a reward for booking ahead (`anticipacion_min`); migration 0023, which also gave Contrapunto a
+    calendar of themes published ahead.
+  - **En su horario**: guests a day in its hours and weekdays while it runs, against the eight weeks before it started,
+    and the whole day too (a slot that grows while the day drops is flagged). Parrot's dine-in checks, opening hour.
+  - **Para que se pague** (`equilibrio`): the extra guests a day a discount or gift needs, (guests already coming ×
+    what it gives + budget per day) ÷ (price − what it gives − cost), and what it brings so far. Suggestions that give
+    get it from the last eight weeks of their hours. Pesos only for owners.
+  - **Avisos** (`avisosDe`): a gift on weekdays that usually fill (85% of the busiest; not for morning slots or booking
+    rewards), and gifts that overlap in dates, weekdays and hours ("no se suman").
+  - **Reserva con tiempo**: a running program with `anticipacion_min` marks each booking made that far ahead in its
+    days and hours (`src/anticipadas.js`), shown as a chip on the reservation's card.
+  - Catalog: La mesa de la enóloga (prepaid, dates 60 days ahead), Reserva con tiempo, Cata madrugadora, La primera
+    copa, Aperitivo entre viñedos (alternate weeks), Regala Dos Búhos and Que no falten las burbujas (year-end wine,
+    counted in purchases). La visita de las once is now the morning experience, all year, with a path without alcohol.
+    Parrot does not pass the discount's name: a % is counted by its share of the check, a gift by its $0 item.
 - The month's experiences come from `src/catalogo.js`: concepts written for the estate (a ritual, a place, an hour,
   something to take home), each with cupo, sessions, the share it usually fills, price and budget, so the page can
   estimate people and pesos. Dated ones start as far ahead as their plan says. They are ranked for the month by its context

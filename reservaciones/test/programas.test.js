@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { propia, growth, reserva, ms } from './d1.js';
-import { programas, guardarPrograma, desdeExperiencia, cambiarEstado, descartar, proponer, guardarIdeas, escribir, ventana, contexto, api } from '../src/programas.js';
+import { propia, growth, reserva, cuenta, ms } from './d1.js';
+import { programas, guardarPrograma, desdeExperiencia, cambiarEstado, descartar, proponer, guardarIdeas, escribir, ventana, contexto, api, equilibrio, diasDe } from '../src/programas.js';
 import { CATALOGO, delMes, estimar, adelantoDe } from '../src/catalogo.js';
 import { adelanto } from '../src/difusion.js';
 
@@ -214,7 +214,8 @@ test('who with and how it gets out: kept with each program, from the catalog, th
   const { d1 } = propia(), g = growth(), env = { DB: d1, GROWTH: g.d1 };
   // the three programs that were running got theirs
   const dic = await programas(env, HOY, { mes: '2026-12' }), catas = dic.programas.find((x) => x.titulo === 'Catas Contrapunto');
-  assert.match(catas.aliados, /sommelier/i); assert.equal(catas.difusion.length, 4); assert.equal(catas.con, '');
+  assert.match(catas.aliados, /sommelier/i); assert.equal(catas.difusion.length, 5); assert.equal(catas.con, '');   // 0023 added its calendar of themes
+  assert.match(catas.difusion[4], /temas de los viernes de los dos meses siguientes/);
   // January: the guest chef and the hotels are offered, with their tag; the travel agents' morning brings no guests that day
   const ene = await programas(env, HOY, { mes: '2027-01' }), s = (c) => ene.sugerencias.find((x) => x.clave.startsWith(`exp:${c}:`));
   assert.equal(s('cocina-invitada').con, 'Con chef invitado'); assert.equal(s('tarde-huespedes').con, 'Con hoteles');
@@ -235,6 +236,50 @@ test('who with and how it gets out: kept with each program, from the catalog, th
   await guardarPrograma(env, { id: r.id, difusion: '3 semanas antes: Atención San Miguel.\n\n  Conserjes de hotel.  \n', aliados: 'Francisca' }, 'Eric', AHORA);
   p = (await programas(env, HOY, { mes: '2027-01' })).programas.find((x) => x.id === r.id);
   assert.deepEqual([p.aliados, p.difusion, p.lanzar], ['Francisca', ['3 semanas antes: Atención San Miguel.', 'Conserjes de hotel.'], '2026-12-11']);
+});
+
+test('its hours against comparable weeks, what a discount needs to pay for itself, and what to watch before giving', async () => {
+  const { d1 } = propia(), g = growth(), env = { DB: d1, GROWTH: g.d1 };
+  // Thursdays and Fridays: before it started, 4 people at 11:30 and 30 at 14:00; since 10 Dec, 9 at 11:30 and 30 at 14:00
+  for (const f of ['2026-11-19', '2026-11-20', '2026-11-26', '2026-11-27', '2026-12-03', '2026-12-04', '2026-12-10', '2026-12-11']) {
+    cuenta(g.db, { fecha: f, hora: '11:30', comensales: f >= '2026-12-10' ? 9 : 4 }); cuenta(g.db, { fecha: f, hora: '14:00', comensales: 30 }); }
+  const x = desdeExperiencia(exp('2026-12', 'cata-madrugadora'), '2026-12', HOY);
+  assert.deepEqual([x.dias, x.hora_desde, x.hora_hasta, x.descuento, x.codigo, x.costo, x.tipo], ['4,5', '11:00', '13:00', 25, 'EARLY25', 120, 'continuo']);
+  const r = await guardarPrograma(env, { ...x, desde: '2026-12-10' }, 'Eric', AHORA);
+  const ver = await programas(env, HOY, { mes: '2026-12', dinero: true }), p = ver.programas.find((y) => y.id === r.id);
+  assert.deepEqual([p.dias, p.horaDesde, p.codigo], [[4, 5], '11:00', 'EARLY25']);
+  const h = p.numeros.horario;
+  assert.deepEqual([h.dias, h.prom, h.todoDia, h.diasBase, h.base, h.todoBase], [2, 9, 39, 6, 4, 34]);
+  // 4 already came at 25% of $705 ($176 each) and one more leaves $705 - $176 - $120 = $409; with $1,500 over its 7 days, 3 more a day
+  assert.deepEqual([p.equilibrio.dar, p.equilibrio.aporta, p.equilibrio.porDia, p.equilibrio.extra], [176, 409, 3, 5]);
+  const sinDinero = (await programas(env, HOY, { mes: '2026-12' })).programas.find((y) => y.id === r.id).equilibrio;
+  assert.equal(sinDinero.dar, undefined); assert.equal(sinDinero.porDia, 3);
+  assert.deepEqual(equilibrio({ precio: 500, descuento: 25, costo: 100 }, { diasBase: 4, base: 8, dias: 0 }, HOY).porDia, 4);   // the strategy's example: 8 × 125 / 275, four more
+  assert.deepEqual(equilibrio({ precio: 500, descuento: 25 }, null, HOY), { falta: 'costo' });
+  assert.equal(equilibrio({ precio: 300, descuento: 50, costo: 200 }, { diasBase: 4, base: 8 }, HOY).perdida, true);
+  // a gift on a weekday that fills on its own, and two gifts on the same days and hours
+  const lleno = await guardarPrograma(env, { titulo: 'Copa del sábado', tipo: 'promocion', desde: '2026-12-01', hasta: '2026-12-31', dias: ['6'], regalo: 90 }, 'Eric', AHORA);
+  const copa = await guardarPrograma(env, desdeExperiencia(exp('2026-12', 'primera-copa'), '2026-12', HOY), 'Eric', AHORA);
+  const otra = (await programas(env, HOY, { mes: '2026-12' })).programas.find((y) => y.id === copa.id);
+  assert.match(otra.avisos.map((a) => a.texto).join(' '), /Se cruza con «Tarjeta VIP San Miguel» y «Cata madrugadora»: no se suman/);   // the VIP card gives every day
+  const ctx = { porDia: [{ dia: 3, p: 10 }, { dia: 4, p: 12 }, { dia: 5, p: 14 }, { dia: 6, p: 40 }, { dia: 0, p: 38 }] };
+  const { avisosDe } = await import('../src/programas.js');
+  assert.match(avisosDe({ id: lleno.id, descuento: null, regalo: 90, dias: '6', desde: '2026-12-01', hasta: '2026-12-31' }, ctx, [])[0].texto, /Los sábado suelen llenarse solos/);
+  assert.deepEqual(avisosDe({ regalo: 90, dias: '4,5', hora_desde: '11:00', hora_hasta: '12:00' }, ctx, []), []);      // the morning: what is empty
+  // the suggestions that give: their break-even from the last weeks of their hours
+  const s = (await programas(env, HOY, { mes: '2027-01', dinero: true })).sugerencias.find((y) => y.clave.startsWith('exp:aperitivo-vinedos:'));
+  assert.deepEqual([s.codigo, s.regalo, s.dias, s.equilibrio.base], ['APERITIVO21', 90, [4, 5], 5.3]);   // (6 × 4 + 2 × 9) / 8
+  // the form: weekdays as a list, one of them kept as the weekday too; bad hours refused
+  const f = await guardarPrograma(env, { id: r.id, dias: ['5'] }, 'Eric', AHORA);
+  assert.equal(diasDe(await d1.prepare('SELECT * FROM programas WHERE id=?').bind(f.id).first()).join(), '5');
+  assert.match((await guardarPrograma(env, { id: r.id, hora_desde: '11', hora_hasta: '' }, 'Eric', AHORA)).error, /11:00/);
+  assert.match((await guardarPrograma(env, { id: r.id, hora_desde: '13:00', hora_hasta: '11:00' }, 'Eric', AHORA)).error, /después/);
+});
+
+test('the year-end wine counts purchases, not people', async () => {
+  const x = exp('2026-12', 'regala-dos-buhos');
+  assert.deepEqual(estimar(x), { personas: 60, pesos: 86400, razon: 'Unas 60 compras de $1,800 en promedio', unidad: 'compras' });
+  assert.ok(!exp('2026-12', 'burbujas').prepara);
 });
 
 test('the routes: hosts read but change nothing, money is the owners to set', async () => {

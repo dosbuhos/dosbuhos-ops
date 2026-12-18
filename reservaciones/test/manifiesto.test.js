@@ -166,3 +166,15 @@ test('reservations are as fresh as growth\'s last good read of them; Guest Cente
   assert.equal(s.fresco.reservas, AHORA - 120_000);
   assert.equal('guestcenter' in s.fresco, false);
 });
+
+test('a booking made far enough ahead for a running reward says so on the day page (Reserva con tiempo)', async () => {
+  const { G, P, env } = datos();
+  await P.d1.prepare(`INSERT INTO programas (titulo, tipo, estado, desde, dias, hora_desde, hora_hasta, anticipacion_min, creada, actualizada) VALUES ('Reserva con tiempo', 'continuo', 'activo', '2026-11-01', '4,5', '13:00', '16:00', 14, 0, 0)`).run();
+  const si = reserva(G.db, { fecha: '2026-11-27', hora: '13:30', personas: 2, creada: ms('2026-11-06') });
+  const tarde = reserva(G.db, { fecha: '2026-11-27', hora: '13:30', personas: 2, creada: ms('2026-11-20') });
+  const cena = reserva(G.db, { fecha: '2026-11-27', hora: '19:00', personas: 2, creada: ms('2026-11-06') });
+  const s = await semana(env, { ventas: false }, LUNES, HOY, AHORA), dia = s.dias.find((d) => d.fecha === '2026-11-27');
+  const de = (id) => dia.reservas.find((r) => r.id === id).anticipada;
+  assert.deepEqual(de(si), { programa: 'Reserva con tiempo', dias: 21 });
+  assert.equal(de(tarde), undefined); assert.equal(de(cena), undefined);
+});

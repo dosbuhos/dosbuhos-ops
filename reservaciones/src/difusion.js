@@ -15,7 +15,7 @@
 // (Quince, Francisca, the kitchen's producers); none is agreed yet.
 //   ali   who to do it with, and why               dif   the plan, step by step, each step with its timing
 
-export const PRINCIPIOS = 'Primero el público de otros (el aliado lo anuncia con nosotros en una colaboración de Instagram y vende parte de los lugares), luego quienes venden con meses de anticipación (conserjes de hotel y agencias, con 10% de comisión), la prensa y agendas gratuitas (Atención San Miguel y su guía Que Pasa, Insiders\' News, MND Local San Miguel; prensa de Querétaro y CDMX para lo grande), creadores invitados sin pago y con un código propio, los socios del Círculo 48 horas antes por WhatsApp, y solo al final anuncios pagados y Klaviyo para empujar lo que ya vende.';
+export const PRINCIPIOS = 'Primero el público de otros (el aliado lo anuncia con nosotros en una colaboración de Instagram y vende parte de los lugares), luego quienes venden con meses de anticipación (conserjes de hotel y agencias, con 10% de comisión), la prensa y agendas gratuitas (Atención San Miguel y su guía Que Pasa, Insiders\' News, MND Local San Miguel; prensa de Querétaro y CDMX para lo grande), creadores invitados sin pago y con un código propio, los socios del Círculo 48 horas antes por WhatsApp, y solo al final anuncios pagados y Klaviyo para empujar lo que ya vende. La excepción es la búsqueda de Google en inglés para quien ya planea su viaje a San Miguel: sirve para lo que se reserva con semanas de anticipación.';
 
 const HOTELES = 'Rosewood, Belmond Casa de Sierra Nevada, Matilda, L\'Ôtel y Dos Casas';
 const PRENSA = 'Atención San Miguel (Que Pasa), Insiders\' News y MND Local San Miguel';
@@ -45,8 +45,8 @@ export const DIFUSION = {
     dif: ['Desde diciembre: anuncio en Atención San Miguel e Insiders\' News con el beneficio para residentes.', 'Grupos de Facebook y WhatsApp de residentes; tarjetas en galerías y cafés vecinos.', 'Klaviyo a los clientes que viven en San Miguel.'] },
   'menu-lluvias': { ali: 'Los productores de la temporada de lluvias nombrados en la carta y en sus redes (Champiñones San Miguel, maíz y quelites de la región).',
     dif: ['Al abrir la temporada: colaboración de Instagram con los productores del menú.', 'Fotos del menú a la prensa gastronómica de Querétaro y de la Ciudad de México.', 'Conserjes de hotel: tarjeta de la temporada.'] },
-  'visita-once': { ali: `Los conserjes de ${HOTELES} y los guías de San Miguel, que buscan una actividad de mañana.`,
-    dif: ['Siempre: conserjes y agencias, con tarifa neta y 10% de comisión.', 'Google y OpenTable con el horario de las 11:00 claro.', 'Un creador de viaje al mes, sin costo y con un código para sus seguidores.'] },
+  'visita-once': { ali: `Los conserjes de ${HOTELES} y los guías de San Miguel, que buscan una actividad de mañana; asesores de viaje para grupos.`,
+    dif: ['Siempre: conserjes y agencias, con tarifa neta y 10% de comisión.', 'Siempre: búsqueda de Google en inglés para quien planea su viaje a San Miguel, y Google en español para quien ya está aquí, con liga directa a la hora de las 11.', 'Google y OpenTable con el horario de las 11:00 claro.', 'Un creador de viaje al mes, sin costo y con un código para sus seguidores.'] },
   'envero': { ali: 'La enóloga y un chef invitado para el bocado del envero; creadores de vino.',
     dif: ['5 semanas antes: video del envero, la uva cambiando de color, con la enóloga.', 'Colaboración de Instagram con el chef invitado.', 'Socios del Círculo y quienes compran vino.'] },
   'pisca-amanecer': { ali: 'Hoteles (salida al amanecer con transporte), agencias de la Ciudad de México y Querétaro, creadores de viaje y la prensa de la vendimia.',

@@ -807,7 +807,7 @@ function prepararFicha(ficha) {
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); if (!estado.puede) return;
     const fd = new FormData(f), d = Object.fromEntries(fd), b = f.querySelector('button[type="submit"]'), aviso = f.querySelector('[data-aviso]');
-    d.objetivos = fd.getAll('objetivos'); if (x && x.id) d.id = x.id; else d.estado = 'activo';
+    d.objetivos = fd.getAll('objetivos'); d.dias = fd.getAll('dias'); if (x && x.id) d.id = x.id; else d.estado = 'activo';
     if (x && x.clave) return;                                       // an experience is programmed from its card, not edited
     b.disabled = true; const antes = b.textContent; b.textContent = 'Guardando…'; aviso.textContent = '';
     try { const j = await enviarP('api/programa', d); avisoResena(x ? 'Guardado.' : 'Programa creado.'); ir(rutaP({ mes: r.mes, pestana: estado.o.pestana, sel: `p/${j.id}` })); }

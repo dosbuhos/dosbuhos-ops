@@ -780,6 +780,7 @@ svg { flex: none; }
       out.alto = !!o.consumo.alto;
       out.consumo = consumo(o.consumo, ultima);
     }
+    if (o.anticipada) out.anticipada = o.anticipada;
     if (o.esta && o.esta.total) out.esta = { total: pesos(o.esta.total), pp: r2.personas ? pesos(o.esta.total / r2.personas) : "" };
     if (o.exp) {
       out.exp = o.exp;
@@ -1781,9 +1782,9 @@ svg { flex: none; }
 </div>`;
   }
   var etiquetas = (r2) => {
-    const k = r2.consumo;
-    if (!k) return "";
-    const e = [k.alto ? `<span class="pf-et pf-alto">${IC2.estrella(14)}Alto consumo</span>` : "", k.estilo ? `<span class="pf-et">Prefiere ${k.estilo}</span>` : "", k.llevar ? '<span class="pf-et">Se lleva vino</span>' : ""].filter(Boolean);
+    const k = r2.consumo || {};
+    if (!r2.consumo && !r2.anticipada) return "";
+    const e = [r2.anticipada ? `<span class="pf-et pf-alto">${esc(r2.anticipada)}</span>` : "", k.alto ? `<span class="pf-et pf-alto">${IC2.estrella(14)}Alto consumo</span>` : "", k.estilo ? `<span class="pf-et">Prefiere ${k.estilo}</span>` : "", k.llevar ? '<span class="pf-et">Se lleva vino</span>' : ""].filter(Boolean);
     return e.length ? `<div class="pf-ets">${e.join("")}</div>` : "";
   };
   var gasto = (r2) => {

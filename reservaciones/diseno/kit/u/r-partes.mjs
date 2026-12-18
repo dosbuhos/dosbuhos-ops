@@ -108,8 +108,9 @@ export function tarjeta(T, r, { ultima = false } = {}) {
 
 // What a returning guest is known for, beside their name: spend in the house's top tenth (the accent colour), the style
 // they drink, and wine bought to take home.
-const etiquetas = (r) => { const k = r.consumo; if (!k) return '';
-  const e = [k.alto ? `<span class="pf-et pf-alto">${IC.estrella(14)}Alto consumo</span>` : '', k.estilo ? `<span class="pf-et">Prefiere ${k.estilo}</span>` : '', k.llevar ? '<span class="pf-et">Se lleva vino</span>' : ''].filter(Boolean);
+const etiquetas = (r) => { const k = r.consumo || {}; if (!r.consumo && !r.anticipada) return '';
+  // r.anticipada: a reward for booking ahead this booking earned (Reserva con tiempo), first, so the server sees it
+  const e = [r.anticipada ? `<span class="pf-et pf-alto">${esc(r.anticipada)}</span>` : '', k.alto ? `<span class="pf-et pf-alto">${IC.estrella(14)}Alto consumo</span>` : '', k.estilo ? `<span class="pf-et">Prefiere ${k.estilo}</span>` : '', k.llevar ? '<span class="pf-et">Se lleva vino</span>' : ''].filter(Boolean);
   return e.length ? `<div class="pf-ets">${e.join('')}</div>` : ''; };
 /** The card's "Consumo": this visit's check, then what earlier visits say (src/perfiles.js), amounts without IVA. */
 const gasto = (r) => { const k = r.consumo, e = r.esta, o = [], l = (t, x) => `<span class="pf-l"><span class="pf-e">${t}</span>${esc(x)}.</span>`;

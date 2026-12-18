@@ -15,6 +15,10 @@
 //   ali    who to do it with                           dif    how it gets out, step by step (src/difusion.js holds them
 //                                                             for the first 36; the ones with partners carry their own)
 //   con    the short tag of one built around a partner («Con chef invitado»), shown on its row
+//   dias   weekdays it runs when more than one          hi, hf  its hours ('HH:MM'): measured in that slot
+//   desc   % off it gives    regalo  pesos it gives per guest otherwise (a glass)    costo  pesos to serve one guest
+//   cod    its code at the register                     ant    days ahead a booking must be made to get the reward
+//   unidad what it counts when it is not people ('compras' for the wine at year end)
 //   siembra  for one that brings no paying guests that day (a creators' day, a morning for travel agents): what it
 //            brings instead; its estimate is 0 people and this line
 import { DIFUSION, adelanto } from './difusion.js';
@@ -80,10 +84,10 @@ export const CATALOGO = [
     e: 'De junio a septiembre la carta suma un menú de cuatro tiempos con lo que da la temporada de lluvias en el Bajío, servido frente al viñedo mojado. Cada tiempo con un vino; quien lo pide se lleva la receta del caldo de hongos.',
     fmt: 'De miércoles a domingo, de junio a septiembre. Menú de cuatro tiempos.', obj: ['temporada-baja', 'vender-vino', 'llenar-mes'], m: [6, 7, 8, 9],
     cupo: 120, ses: 1, ll: 0.6, pp: 1350, pres: 1500, prod: 'menú de lluvias', med: 'Menús vendidos en Parrot y vino por mesa contra la carta.' },
-  { c: 'visita-once', t: 'La visita de las once', g: 'Visita guiada en inglés todos los días a la misma hora, vendida por los concierges.',
-    e: 'Una visita fija a las 11:00 de miércoles a domingo, en inglés, con un código por hotel para saber quién manda a quién. A cada concierge se le lleva una botella y la tarjeta con su código; cada mes se le cuenta cuántos envió.',
-    fmt: 'De miércoles a domingo, a las 11:00. 16 lugares por visita.', obj: ['llenar-mes', 'temporada-baja'], m: [5, 6, 7, 8, 9, 10],
-    cupo: 16, ses: 20, ll: 0.35, pp: 700, pres: 2500, prod: 'visita 11', med: 'Visitas vendidas por código de hotel en OpenTable.' },
+  { c: 'visita-once', t: 'La visita de las once', g: 'La mañana en la finca antes de la primera copa: café, viñedo, arte y cava, y la comida al mediodía.',
+    e: 'A las 11:00, café o agua fresca de la huerta, sin vino. A las 11:15, el viñedo, la capilla y la cava con un guía, en inglés o en español. A las 12:00, la cata o la comida en el restaurante, para quien quiera; a las 13:30, la tienda. Hay camino sin alcohol de principio a fin. Un código por hotel dice quién manda a quién; a cada conserje se le lleva una botella y cada mes se le cuenta cuántos envió.',
+    fmt: 'De miércoles a domingo, a las 11:00. 16 lugares por visita.', obj: ['llenar-mes', 'temporada-baja', 'dias-flojos'], m: TODO, hi: '11:00', hf: '13:30',
+    cupo: 16, ses: 20, ll: 0.35, pp: 700, pres: 2500, prod: 'visita 11', med: 'Visitas vendidas por código de hotel en OpenTable, y cuántas se quedan a comer.' },
   { c: 'envero', t: 'Envero', g: 'En julio la uva cambia de color: caminar el viñedo probando de hilera en hilera.',
     e: 'Caminata al final de la tarde, cuando las uvas pasan de verde a morado. Se prueban bayas de distintas hileras y se explica cómo se decide el día de la pisca. Termina con una copa de Rosé de Cabernet Franc y la preventa de la pisca.',
     fmt: 'Sábados de julio a las 18:00. 20 lugares.', obj: ['vender-vino', 'marca'], m: [7], dia: 6,
@@ -230,6 +234,53 @@ export const CATALOGO = [
     cupo: 30, ses: 1, ll: 0.8, pp: 0, pres: 12000, prod: 'cena fuera', med: 'Visitas a la finca y socios del Círculo que llegan con la invitación de esa cena en los tres meses siguientes.',
     ali: 'Restaurantes que sirven Dos Búhos o están por hacerlo, y los chefs que vinieron a Cocina invitada (es la devolución de la visita); en Texas, de la mano de Casa 1524.',
     dif: ['6 semanas antes: el restaurante la anuncia a su lista y en una colaboración de Instagram con nosotros.', 'La venta la hace el restaurante; nosotros ponemos vino, enóloga y la invitación a la finca.', 'Después: Klaviyo a los comensales que dejaron su correo, con su invitación.'] },
+  // ---- from the promotions strategy (18 Dec 2026): advance bookings, the morning hours, the year-end wine ----
+  { c: 'mesa-enologa', t: 'La mesa de la enóloga', g: 'Doce lugares, una vez al mes, con la enóloga en la cabecera: las fechas se abren 60 días antes.',
+    e: 'Una comida larga de cinco tiempos para doce en la cava, con la enóloga sirviendo y contando cada vino, incluidos los que aún están en barrica. Se paga al reservar y no se repite el menú. Cada invitado se lleva una botella de la mesa.',
+    fmt: 'Un jueves al mes, de 14:00 a 17:00. 12 lugares con prepago.', obj: ['llenar-mes', 'vender-vino', 'dias-flojos'], m: TODO, dia: 4, hi: '14:00', hf: '17:00',
+    cupo: 12, ses: 1, ll: 0.9, pp: 3200, pres: 3000, costo: 1100, prod: 'mesa enologa', med: 'Lugares prepagados y con cuántos días de anticipación se reservaron.',
+    ali: 'Los conserjes de hotel y los asesores de viaje (Traveliz, la red Virtuoso), que la venden como lo especial del viaje; los socios del Círculo, primero.',
+    dif: ['9 semanas antes: se abren las fechas en OpenTable como Experiencia con prepago; los socios del Círculo las tienen 48 horas antes por WhatsApp.', '8 semanas antes: ficha a conserjes y asesores de viaje, con 10% de comisión.', '8 semanas antes: búsqueda de Google en inglés para quien planea su viaje a San Miguel, con liga directa a la fecha.', '6 semanas antes: Atención San Miguel e Insiders\' News.', 'Klaviyo solo a quien ya vino a una cena, si a 3 semanas quedan lugares.'] },
+  { c: 'reserva-con-tiempo', t: 'Reserva con tiempo', g: 'Quien reserva la comida de jueves o viernes con 14 días o más recibe la primera copa.',
+    e: 'Sin descuento en la comida: la copa es el premio por reservar con tiempo. Pulso marca en la reservación a quien califica, para que el mesero la ofrezca al sentarlos; en Parrot va como «Copa reserva anticipada» en $0.',
+    fmt: 'Jueves y viernes, comidas de 13:00 a 16:00, todo el mes.', obj: ['dias-flojos', 'llenar-mes'], m: TODO, dias: [4, 5], hi: '13:00', hf: '16:00', ant: 14,
+    cupo: 10, ses: 8, ll: 0.5, pp: 650, pres: 0, costo: 260, regalo: 90, cod: 'ADVANCE14', prod: 'copa reserva anticipada',
+    med: 'Personas de jueves y viernes que reservaron con 14 días o más, contra las semanas de antes.',
+    ali: 'Los conserjes de hotel, que pueden decirlo al reservar por sus huéspedes.',
+    dif: ['3 semanas antes: la regla en dosbuhos.com, en la confirmación de OpenTable y en Instagram: «reserva con dos semanas y la primera copa va por nuestra cuenta».', '2 semanas antes: conserjes de hotel, para los huéspedes que llegan después.', 'Siempre: el mesero ve en Pulso quién califica y la ofrece al sentarlos.'] },
+  { c: 'cata-madrugadora', t: 'Cata madrugadora', g: '25% en la cata de las 11 y de las 12, jueves y viernes: el viñedo con la luz de la mañana y sin gente.',
+    e: 'Piloto de cuatro semanas. La visita guiada con cuatro vinos a las 11:00 y a las 12:00 de jueves y viernes, con 25% si se reserva para esa hora. Empieza con café o agua fresca y el vino llega a la mitad del recorrido. En Parrot se cobra con el descuento EARLY25. Si una fecha va adelante en el ritmo de reservas, se le quita el descuento.',
+    fmt: 'Jueves y viernes, 11:00 y 12:00. 12 lugares por visita.', obj: ['dias-flojos', 'temporada-baja'], m: TODO, dias: [4, 5], hi: '11:00', hf: '13:00',
+    cupo: 12, ses: 16, ll: 0.35, pp: 705, desc: 25, costo: 120, pres: 1500, cod: 'EARLY25', prod: 'tour',
+    med: 'Personas de 11:00 a 13:00 los jueves y viernes contra las semanas de antes, y que la tarde no baje.',
+    ali: 'Los conserjes de hotel y los guías de San Miguel, para huéspedes que salen temprano.',
+    dif: ['3 semanas antes: conserjes de hotel y guías: la hora de la mañana con su precio.', '2 semanas antes: historias de Instagram con el viñedo a las 11, y Google en español para quien ya está en San Miguel.', 'Cada lunes: las fechas que van adelante en el ritmo de reservas se quedan sin descuento.'] },
+  { c: 'primera-copa', t: 'La primera copa va por nuestra cuenta', g: 'Quien se sienta a comer entre las 11 y las 12, jueves o viernes, recibe una copa con su plato fuerte.',
+    e: 'Piloto: una copa de la casa con el plato fuerte para quien se sienta entre las 11:00 y las 12:00. Se alterna por semana con el Aperitivo entre viñedos, nunca las dos juntas, y no se suma a otro descuento. En Parrot: «Copa cortesía» en $0 y el código EARLYCOPA.',
+    fmt: 'Jueves y viernes, mesas sentadas de 11:00 a 12:00.', obj: ['dias-flojos'], m: TODO, dias: [4, 5], hi: '11:00', hf: '12:00',
+    cupo: 10, ses: 4, ll: 0.5, pp: 650, costo: 260, regalo: 90, pres: 0, cod: 'EARLYCOPA', prod: 'copa cortesia',
+    med: 'Mesas sentadas de 11:00 a 12:00 contra las semanas de antes, y que las de la tarde no bajen.',
+    ali: 'Los conserjes de hotel, para huéspedes que quieren comer temprano.',
+    dif: ['2 semanas antes: conserjes de hotel.', '2 semanas antes: historia de Instagram y Google en español para quien ya está en San Miguel.', 'El día: el mesero la ofrece al tomar la orden.'] },
+  { c: 'aperitivo-vinedos', t: 'Aperitivo entre viñedos', g: 'Dos copas por una de 11:00 a 13:00, jueves y viernes, en el jardín del vino.',
+    e: 'Piloto: copas seleccionadas al dos por uno de 11:00 a 13:00, con algo de la huerta para picar. Se alterna por semana con La primera copa, nunca las dos juntas, y no se suma a otro descuento. En Parrot: el código APERITIVO21.',
+    fmt: 'Jueves y viernes, de 11:00 a 13:00.', obj: ['dias-flojos', 'vender-vino'], m: TODO, dias: [4, 5], hi: '11:00', hf: '13:00',
+    cupo: 12, ses: 4, ll: 0.5, pp: 450, costo: 140, regalo: 90, pres: 0, cod: 'APERITIVO21', prod: 'aperitivo',
+    med: 'Personas de 11:00 a 13:00 contra las semanas de antes, copas vendidas y que la tarde no baje.',
+    ali: 'Los conserjes de hotel y las galerías del Centro, que mandan gente que sale temprano.',
+    dif: ['2 semanas antes: conserjes de hotel.', '2 semanas antes: Instagram y Google en español para quien ya está en San Miguel.', 'El día: pizarrón en la entrada del jardín.'] },
+  { c: 'regala-dos-buhos', t: 'Regala Dos Búhos', f: '2026-12-18', fin: '2026-12-24', g: 'Canastas armadas y el paquete Tres vinos, tres celebraciones, para recoger en la bodega.',
+    e: 'Canastas de regalo listas y un paquete de tres tintos con 20%, armados junto a la caja y en la tienda. El mesero los menciona antes de llevar la cuenta y los guías al final de la cata. Una sola oferta a la vez: si se prefiere el escalonado (20% en tres, 30% en seis), no se suma a los paquetes. Los vinos se eligen por inventario y margen.',
+    fmt: 'Hasta el 24 de diciembre, en la tienda y el restaurante.', obj: ['vender-vino'], unidad: 'compras',
+    cupo: 60, ses: 1, ll: 1, pp: 1800, desc: 20, pres: 1500, prod: 'tres vinos', med: 'Paquetes y canastas vendidos en Parrot, y botellas por cuenta contra diciembre del año pasado.',
+    ali: 'Los meseros y los guías, que los mencionan antes de la cuenta; empresas que regalan a sus clientes.',
+    dif: ['Ya: paquetes armados junto a la caja y en la tienda.', 'Ya: Instagram y el WhatsApp de la bodega con paquetes y precios; los socios del Círculo primero.', 'Cada servicio: el mesero los menciona antes de llevar la cuenta.'] },
+  { c: 'burbujas', t: 'Que no falten las burbujas', f: '2026-12-26', fin: '2026-12-31', g: 'Tres espumosos con 25% para brindar en Año Nuevo, Pet-Nat incluido si alcanza.',
+    e: 'Del 26 al 31 de diciembre, tres espumosos seleccionados con 25%, para recoger en la bodega. No se suma a otro descuento ni a los paquetes de Navidad.',
+    fmt: 'Del 26 al 31 de diciembre, en la tienda y el restaurante.', obj: ['vender-vino'], unidad: 'compras',
+    cupo: 50, ses: 1, ll: 1, pp: 1200, desc: 25, pres: 1000, prod: 'pet-nat', med: 'Espumosos vendidos del 26 al 31 contra el año pasado.',
+    ali: 'Los meseros y los guías, y restaurantes clientes que quieran surtirse para su fin de año.',
+    dif: ['Ya: Instagram y el WhatsApp de la bodega; los socios del Círculo primero.', 'Del 26 al 31: los espumosos fríos y a la vista junto a la caja.', 'Cada servicio: el mesero lo menciona antes de llevar la cuenta.'] },
 ];
 
 // how each one gets out and with whom (src/difusion.js), joined to the experiences that do not carry it themselves
@@ -243,7 +294,8 @@ export const AVISO = 21;    // a dated experience is announced three weeks befor
 /** People and pesos an experience brings in its month, and how that was reckoned. */
 export function estimar(x) {
   if (x.siembra) return { personas: 0, pesos: 0, razon: x.siembra, siembra: true };
-  const personas = Math.round((x.cupo || 0) * (x.ses || 0) * (x.ll || 0)), pesos = personas * (x.pp || 0);
+  const personas = Math.round((x.cupo || 0) * (x.ses || 0) * (x.ll || 0)), pesos = Math.round(personas * (x.pp || 0) * (1 - (x.desc || 0) / 100));
+  if (x.unidad === 'compras') return { personas, pesos, razon: `Unas ${personas} compras de $${(x.pp || 0).toLocaleString('es-MX')} en promedio`, unidad: 'compras' };
   return { personas, pesos, razon: `${x.ses} ${x.ses === 1 ? 'sesión' : 'sesiones'} de ${x.cupo} lugares, llenando el ${Math.round((x.ll || 0) * 100)}%` };
 }
 

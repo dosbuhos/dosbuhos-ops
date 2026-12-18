@@ -63,7 +63,7 @@ test('a reply goes out by Instagram inside the 24 hours, moves it to Contactado 
   assert.match(enviado.u, /\/me\/messages$/);
   assert.equal(enviado.h.authorization, 'Bearer pt');
   assert.deepEqual(enviado.b, { recipient: { id: '111' }, message: { text: 'Hola, los lunes cerramos.' }, messaging_type: 'RESPONSE' });
-  const d = await detalle(env, 'cb:a');
+  const d = await detalle(env, 'cb:a', AHORA);                 // the 24-hour window is read at the test's own clock
   assert.deepEqual([d.estado, d.atiende], ['contactado', 'Diana']);
   assert.equal(d.meta.abierta, true);
   assert.equal((await d1.prepare("SELECT saliente FROM meta_mensajes WHERE mid='out1'").first()).saliente, 1);

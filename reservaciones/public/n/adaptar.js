@@ -74,7 +74,9 @@ export function adaptar(r, { fecha: pedida = r.hoy, ahora = Date.now(), seleccio
       tel: h && telefono(h.telefono), correo: h && h.correo, ocasion: h && h.ocasion, pide: h && h.solicitud, nota: h && h.nota,
       exp: e && e.nombre, pais: e && e.pais, seg: e && e.seguridad === 'unica' ? 'unica' : undefined, visitas: hi && hi.visitas, faltas: hi && hi.faltas, ultima: hi && hi.ultima,
       antes: hi && hi.antes ? hi.antes.map((v) => [v.fecha, v.personas, v.mesa || '', v.estado === 'no_show' ? 'no_show' : '', ...(v.neto != null && v.estado !== 'no_show' ? [pesos(v.neto)] : [])]) : undefined,
-      consumo: consumoDe(x.perfil, r.consumo), esta: x.cuenta && x.cuenta.neto > 0 ? { total: pesos(x.cuenta.neto) } : undefined })]; });
+      consumo: consumoDe(x.perfil, r.consumo), esta: x.cuenta && x.cuenta.neto > 0 ? { total: pesos(x.cuenta.neto) } : undefined,
+      // a reward for booking ahead that this booking earned (src/anticipadas.js): the server offers it on seating them
+      anticipada: x.anticipada ? `${x.anticipada.programa}: reservó con ${x.anticipada.dias} días` : undefined })]; });
   // tables seated without a booking, earliest first; one with no time on record cannot be placed and is left out
   const WALKINS = ((dia.sinReservar && dia.sinReservar.mesas) || []).filter((w) => w.inicio != null).sort((a, b) => a.inicio - b.inicio)
     .map((w) => [hhmm(w.inicio), w.personas || 0, w.mesa || '', enElDia(w.fin, fecha) || null]);
