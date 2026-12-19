@@ -49,7 +49,7 @@
     // (price / 3.33). Wine: production cost per bottle when the accountants fill it in, otherwise the distributor price
     // before IVA (what the wine would earn sold to a distributor). Card fees come out of margin: charging them to the client
     // is illegal in Mexico (LFPC, reform of 2024).
-    vino: { b3: 0.77, bh: 0.255, dist: 264.66, distGR: 369.40, prod: 0, prodGR: 0 },
+    vino: { b3: 0.77, bh: 0.255, dist: 264.66, distGR: 369.40, prod: 100, prodGR: 0 },   // prod: house wine production cost per bottle (Eric, 19 dic 2026)
     tarjetaPct: 4.5,       // cost of a card payment, % of the amount (Stripe / Parrot, with IVA on the fee)
     insumosPax: 0,         // consumables per guest (gas, light, water, cleaning, linens, breakage, ice); 0 until the accountants set it
     margenMin: 35,         // warn below this % kept by Dos Búhos (grade B)
