@@ -29,6 +29,38 @@ function semaforo(r, amarillo) {
     sobre: Math.round(sobre), referencia: r.ref_precio, fuente: r.ref_fuente, confianza: r.ref_confianza };
 }
 
+// What each article has actually cost us, and how often. Everything in the app that counts
+// money starts here, because counting it per-query is how the two kinds of CFDI got mixed up.
+//
+// A purchase is tipo I. A credit note is tipo E, and it gives money back, so it SUBTRACTS.
+// Before this, every aggregate just summed cfdi_item with no idea which was which, so a
+// cancelled purchase (invoice, then a credit note for the whole amount) showed as twice the
+// spend instead of zero. $1.6M of credit notes across 70 articles was being counted as money
+// spent, and a few articles whose purchase was entirely reversed sat in the price list with a
+// price history that never happened.
+//
+// Price history is tipo I only. A credit note carries the price it is reversing, so letting it
+// into the average would count the same price twice.
+const ESTADISTICA_ITEM = `
+  WITH h AS (
+    SELECT ci.item_id, ci.importe, ci.precio_base, ci.valor_unitario, ci.fecha, c.tipo,
+           ROW_NUMBER() OVER (PARTITION BY ci.item_id
+             ORDER BY CASE WHEN c.tipo = 'I' THEN 0 ELSE 1 END, ci.fecha DESC) AS rk
+    FROM cfdi_item ci JOIN cfdi c ON c.uuid = ci.uuid
+    WHERE ci.item_id IS NOT NULL AND c.tipo IN ('I','E')
+  ),
+  est AS (
+    SELECT item_id,
+      SUM(CASE WHEN tipo = 'I' THEN importe ELSE -importe END) AS gasto,
+      SUM(CASE WHEN tipo = 'I' THEN 1 ELSE 0 END) AS compras,
+      SUM(CASE WHEN tipo = 'E' THEN 1 ELSE 0 END) AS devoluciones,
+      MAX(CASE WHEN tipo = 'I' THEN fecha END) AS ultima,
+      AVG(CASE WHEN tipo = 'I' AND precio_base > 0 THEN precio_base END) AS promedio_base,
+      MAX(CASE WHEN rk = 1 AND tipo = 'I' THEN precio_base END) AS ultimo_base,
+      MAX(CASE WHEN rk = 1 AND tipo = 'I' THEN valor_unitario END) AS ultimo_precio
+    FROM h GROUP BY item_id
+  )`;
+
 const AREAS = ['campo', 'restaurante', 'tienda', 'mantenimiento', 'bodega', 'admin', 'otro'];
 const ESTADOS = ['pendiente', 'aprobada', 'rechazada', 'comprada', 'recibida', 'cerrada', 'cancelada'];
 
@@ -428,7 +460,9 @@ export default {
         // compare against, and the one-offs are mostly equipment and jobs that slipped
         // past the rules. They stay reachable under ver=unicas.
         const repetidas = ver !== 'unicas' && ver !== 'fuera';
-        const having = repetidas ? 'HAVING COUNT(ci.id) >= 2' : ver === 'unicas' ? 'HAVING COUNT(ci.id) = 1' : '';
+        if (repetidas) filtros.push('e.compras >= 2');
+        else if (ver === 'unicas') filtros.push('e.compras = 1');
+        const having = '';
 
         // Sorting by price movement needs the delta in the ORDER BY, so it is computed
         // in the select rather than in the client, which only ever has one page.
@@ -439,25 +473,22 @@ export default {
           : orden === 'compras' ? 'compras DESC'
           : 'gasto DESC NULLS LAST';
 
-        const rows = await all(env, `SELECT i.id, i.nombre, i.categoria, i.es_insumo, i.unidad_base, i.factor,
+        const rows = await all(env, `${ESTADISTICA_ITEM}
+          SELECT i.id, i.nombre, i.categoria, i.es_insumo, i.unidad_base, i.factor,
             i.clave_prodserv, i.revisar_unidad, i.categoria_manual,
             r.precio AS ref_precio, r.fuente AS ref_fuente, r.confianza AS ref_confianza,
-            COUNT(ci.id) AS compras, SUM(ci.importe) AS gasto,
-            MAX(ci.fecha) AS ultima,
-            (SELECT valor_unitario FROM cfdi_item WHERE item_id = i.id ORDER BY fecha DESC LIMIT 1) AS ultimo_precio,
-            (SELECT precio_base FROM cfdi_item WHERE item_id = i.id ORDER BY fecha DESC LIMIT 1) AS ultimo_base,
-            (SELECT AVG(precio_base) FROM cfdi_item WHERE item_id = i.id AND precio_base > 0) AS promedio_base
-          FROM item i LEFT JOIN cfdi_item ci ON ci.item_id = i.id
+            e.compras, e.devoluciones, e.gasto, e.ultima, e.ultimo_precio, e.ultimo_base, e.promedio_base
+          FROM item i JOIN est e ON e.item_id = i.id
           LEFT JOIN referencia r ON r.item_id = i.id
-          WHERE ${filtros.join(' AND ')}
-          GROUP BY i.id ${having} ORDER BY ${orderBy} LIMIT 300`, ...args);
+          WHERE ${filtros.join(' AND ')} ${having}
+          ORDER BY ${orderBy} LIMIT 300`, ...args);
 
         // The area chips carry their own counts, and they count the same rows the list
         // shows, so a chip saying 312 and a list of 40 can't happen.
-        const areas = await all(env, `SELECT i.categoria, COUNT(*) AS items, SUM(g.gasto) AS gasto
-          FROM item i JOIN (SELECT item_id, SUM(importe) AS gasto, COUNT(*) AS n
-            FROM cfdi_item GROUP BY item_id) g ON g.item_id = i.id
-          WHERE i.es_insumo = ${ver === 'fuera' ? 0 : 1} ${repetidas ? 'AND g.n >= 2' : ver === 'unicas' ? 'AND g.n = 1' : ''}
+        const areas = await all(env, `${ESTADISTICA_ITEM}
+          SELECT i.categoria, COUNT(*) AS items, SUM(e.gasto) AS gasto
+          FROM item i JOIN est e ON e.item_id = i.id
+          WHERE i.es_insumo = ${ver === 'fuera' ? 0 : 1} ${repetidas ? 'AND e.compras >= 2' : ver === 'unicas' ? 'AND e.compras = 1' : ''}
           GROUP BY i.categoria ORDER BY gasto DESC NULLS LAST`);
 
         const aj = await ajustes(env);
@@ -561,15 +592,61 @@ export default {
         return json({ ok: true });
       }
 
-      // --- el resumen del gasto ---
-      if (p === '/api/gasto') {
+      // --- el reporte del gasto ---
+      // Everything here is counted net of credit notes, and aggregated by SQLite rather
+      // than in the Worker. The old version pulled every ledger line since 2022 into
+      // memory to add them up: 40,000 rows over the wire to produce nine numbers.
+      if (p === '/api/gasto' || p === '/api/reporte') {
         const desde = txt(url.searchParams.get('desde'), 10) || '2000-01-01';
-        const lineas = await all(env, `SELECT ci.importe, i.categoria, c.requisicion_id
-          FROM cfdi_item ci JOIN cfdi c ON c.uuid = ci.uuid LEFT JOIN item i ON i.id = ci.item_id
-          WHERE c.tipo = 'I' AND c.fecha >= ?`, desde);
-        const porMes = await all(env, `SELECT substr(fecha,1,7) AS mes, COUNT(*) AS facturas, SUM(total) AS total
-          FROM cfdi WHERE tipo = 'I' AND fecha >= ? GROUP BY mes ORDER BY mes`, desde);
-        return json({ resumen: resumenMes(lineas), meses: porMes });
+        const neto = `SUM(CASE WHEN c.tipo = 'I' THEN ci.importe ELSE -ci.importe END)`;
+        const netoCfdi = `SUM(CASE WHEN tipo = 'I' THEN total ELSE -total END)`;
+
+        const [meses, areas, proveedores, cobertura, semaforos, movimientos] = await Promise.all([
+          all(env, `SELECT substr(fecha,1,7) AS mes,
+              SUM(CASE WHEN tipo = 'I' THEN 1 ELSE 0 END) AS facturas, ${netoCfdi} AS total
+            FROM cfdi WHERE tipo IN ('I','E') AND fecha >= ? GROUP BY mes ORDER BY mes`, desde),
+
+          all(env, `SELECT COALESCE(i.categoria,'sin_clasificar') AS categoria,
+              MAX(COALESCE(i.es_insumo,0)) AS es_insumo, ${neto} AS gasto, COUNT(*) AS renglones
+            FROM cfdi_item ci JOIN cfdi c ON c.uuid = ci.uuid LEFT JOIN item i ON i.id = ci.item_id
+            WHERE c.tipo IN ('I','E') AND c.fecha >= ?
+            GROUP BY categoria ORDER BY gasto DESC`, desde),
+
+          all(env, `SELECT c.emisor_rfc AS rfc, MAX(c.emisor_nombre) AS nombre,
+              SUM(CASE WHEN c.tipo = 'I' THEN 1 ELSE 0 END) AS facturas,
+              ${netoCfdi.replace(/\btipo\b/g, 'c.tipo').replace(/\btotal\b/g, 'c.total')} AS gasto,
+              MAX(c.fecha) AS ultima
+            FROM cfdi c WHERE c.tipo IN ('I','E') AND c.fecha >= ?
+            GROUP BY c.emisor_rfc ORDER BY gasto DESC LIMIT 15`, desde),
+
+          // How much of what we spent had somebody authorise it first. With no requisiciones
+          // raised yet this reads 0%, which is the honest answer and the point of the app.
+          one(env, `SELECT ${netoCfdi} AS total,
+              SUM(CASE WHEN tipo = 'I' AND requisicion_id IS NOT NULL THEN total ELSE 0 END) AS con_requisicion,
+              SUM(CASE WHEN tipo = 'I' AND metodo_pago = 'PPD' AND pagado = 0 THEN total ELSE 0 END) AS ppd_sin_pago
+            FROM cfdi WHERE tipo IN ('I','E') AND fecha >= ?`, desde),
+
+          one(env, `${ESTADISTICA_ITEM}
+            SELECT COUNT(*) AS con_referencia,
+              SUM(CASE WHEN e.ultimo_base <= r.precio THEN 1 ELSE 0 END) AS verde,
+              SUM(CASE WHEN e.ultimo_base > r.precio THEN 1 ELSE 0 END) AS sobre
+            FROM referencia r JOIN item i ON i.id = r.item_id
+            JOIN est e ON e.item_id = i.id
+            WHERE i.revisar_unidad = 0 AND e.ultimo_base > 0`),
+
+          // The biggest price moves among things we actually buy repeatedly: what a buyer
+          // would want to look at first on a Monday.
+          all(env, `${ESTADISTICA_ITEM}
+            SELECT i.id, i.nombre, i.categoria, i.unidad_base, e.gasto, e.compras,
+              e.ultimo_base, e.promedio_base, e.ultima,
+              (e.ultimo_base - e.promedio_base) / e.promedio_base * 100 AS cambio
+            FROM item i JOIN est e ON e.item_id = i.id
+            WHERE i.es_insumo = 1 AND i.revisar_unidad = 0 AND e.compras >= 3
+              AND e.promedio_base > 0 AND e.ultimo_base > 0 AND e.ultima >= ?
+            ORDER BY ABS((e.ultimo_base - e.promedio_base) / e.promedio_base) DESC LIMIT 12`, desde),
+        ]);
+
+        return json({ desde, meses, areas, proveedores, cobertura, semaforos, movimientos });
       }
 
       if (p === '/api/ajustes' && request.method === 'PUT') {

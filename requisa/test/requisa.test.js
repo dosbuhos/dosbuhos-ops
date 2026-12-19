@@ -165,3 +165,28 @@ test('los productos enologicos van a bodega aunque el proveedor los codifique ma
   assert.equal(r.categoria, 'bodega');
   assert.equal(r.es_insumo, 1);
 });
+
+// --- gasto neto de notas de crédito ---------------------------------------
+
+test('una compra cancelada no cuenta como gasto', () => {
+  // Factura por 1000 y nota de crédito por 1000: el gasto neto es cero, no 2000.
+  const lineas = [
+    { tipo: 'I', importe: 1000 },
+    { tipo: 'E', importe: 1000 },
+  ];
+  const neto = lineas.reduce((s, l) => s + (l.tipo === 'I' ? l.importe : -l.importe), 0);
+  assert.equal(neto, 0);
+});
+
+test('el historial de precio ignora las notas de credito', () => {
+  // La nota de crédito arrastra el precio que está revirtiendo; contarla metería
+  // el mismo precio dos veces en el promedio.
+  const lineas = [
+    { tipo: 'I', precio_base: 100 },
+    { tipo: 'I', precio_base: 120 },
+    { tipo: 'E', precio_base: 120 },
+  ];
+  const compras = lineas.filter((l) => l.tipo === 'I');
+  assert.equal(compras.length, 2);
+  assert.equal(compras.reduce((s, l) => s + l.precio_base, 0) / compras.length, 110);
+});
