@@ -243,7 +243,7 @@ ${(() => {
   const grp = (L, tot) => { const rows = (L || []).filter(x => !(x[2] === 'sub' && /^subtotal/i.test(x[0])));
     return rows.map(([a, b, k]) => { const iva = /^IVA/i.test(a), [x, y] = lineParts(a);
       return `<div class="l${iva ? ' iva' : ''}"><span>${esc(x)}${y ? ` <span class="d">· ${esc(y)}</span>` : ''}</span><span>${esc(b)}</span></div>`; }).join('') + (tot ? `<div class="stt"><span>Subtotal</span><span>${esc(tot)}</span></div>` : ''); };
-  const nl = (d.fb?.lines || []).length + (d.sp?.lines || []).length + (d.aparte?.lines || []).length;
+  const nl = (d.fb?.lines || []).length + (d.sp?.lines || []).length + (d.otros?.lines || []).length + (d.aparte?.lines || []).length;
   const db = num(d.dbTotal || d.grand), half = db * 0.5;
   const notas = String(d.notas || '').split(/\n\s*\n/).filter(p => p.trim() && !/^anticipo/i.test(p.trim())).join('\n\n');
   return `<section class="pg iv${nl > 8 || d.minNote || (nl > 6 && d.directo) ? ' dense' : ''}">
@@ -253,7 +253,8 @@ ${(() => {
     <div class="ivs">${esc([d.pax ? d.pax + ' invitados' : '', lc1(d.fecha || ''), 'precios en pesos mexicanos'].filter(Boolean).join(' · '))}</div>
     ${(d.fb?.lines || []).length ? `<div class="g">Alimentos y bebidas</div>${grp(d.fb.lines, d.fb.total)}` : ''}
     ${d.sp ? `<div class="g">El espacio</div>${grp(d.sp.lines, d.sp.total)}` : ''}
-    ${(d.aparte?.lines || []).length ? `<div class="g">Pago directo, en efectivo</div>${grp(d.aparte.lines, d.directo)}` : ''}
+    ${d.otros ? `<div class="g">Otros servicios</div>${grp(d.otros.lines, d.otros.total)}` : ''}
+    ${(d.aparte?.lines || []).length ? `<div class="g">${(d.aparte.lines || []).some(x => /proveedor/.test(x[0])) ? 'Pagos directos' : 'Pago directo, en efectivo'}</div>${grp(d.aparte.lines, d.directo)}` : ''}
     <div class="gt"><div><div class="k">Total del evento</div><div class="n">${d.directo ? `Pago a Dos Búhos ${esc(d.dbTotal)} · directo ${esc(d.directo)}` : `${d.fact ? 'Servicio e ' : ''}IVA incluido`}</div></div><div><div class="v">${esc(d.grand || '$0')}</div><div class="pp">${esc(d.pp ? d.pp + ' por invitado' : '')}</div></div></div>
     ${d.minNote ? `<div class="min2">${esc(d.minNote)}</div>` : ''}
     ${d.directo ? `<div class="ap">Los meseros banqueteros son una contratación externa que les ayudamos a hacer con las empresas de servicio con las que tenemos convenio; se les paga directamente, en efectivo. La propina se entrega en efectivo con el pago final y no se factura.${d.aparte?.check && (!d.contrato || d.contrato.adjunto) ? ` &#9744; ${esc(d.aparte.check)}.` : ''}</div>` : ''}

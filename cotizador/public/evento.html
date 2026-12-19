@@ -492,7 +492,7 @@ function render() {
 // Quote rows as the client sees them: direct payments (waiters, tip) under food and drinks; the invoice is "Pago a Dos Búhos".
 function quoteRows() {
   const A = C.aparte || { lines: [] }, dir = (A.lines || []).map(([a, b]) => [a, b]), todo = C.todo ?? (C.grand + (A.total || 0));
-  return [...(C.fb.lines || []), ["Total alimentos y bebidas", m(C.fb.total), "tot"], ...dir, ...(C.sp ? [...C.sp.lines, ["Total espacio", m(C.sp.total), "tot"]] : []),
+  return [...(C.fb.lines || []), ["Total alimentos y bebidas", m(C.fb.total), "tot"], ...dir, ...(C.sp ? [...C.sp.lines, ["Total espacio", m(C.sp.total), "tot"]] : []), ...(C.otros ? [...C.otros.lines, ["Total otros servicios", m(C.otros.total), "tot"]] : []),
     ...(dir.length ? [["Total del evento, con pagos directos", m(todo), "tot"], ["Pago a Dos Búhos (se factura)", m(C.grand), "sub"]] : [["Total del evento", m(C.grand), "tot"]])];
 }
 function stat(k, v, s) { return `<div class="stat"><div><div class="k">${k}</div>${s ? `<div class="s">${s}</div>` : ""}</div><div class="v">${v}</div></div>`; }
@@ -583,7 +583,7 @@ function renderOrden() {
     r("Personal", `${C.crew.lider} coordinación · ${C.crew.coc} cocina · ${C.crew.lav} lavaloza · ${C.lino.n} del proveedor${C.crew.mdb ? ` · ${C.crew.mdb} meseros Dos Búhos` : ""}`) + r("Prepara", C.por);
 }
 function renderConta(P, F) {
-  const inv = [...(C.fb.lines || []).filter(x => x[2] !== "red"), ["Total alimentos y bebidas", m(C.fb.total), "tot"], ...(C.sp ? [...C.sp.lines, ["Total espacio", m(C.sp.total), "tot"]] : [])];
+  const inv = [...(C.fb.lines || []).filter(x => x[2] !== "red"), ["Total alimentos y bebidas", m(C.fb.total), "tot"], ...(C.sp ? [...C.sp.lines, ["Total espacio", m(C.sp.total), "tot"]] : []), ...(C.otros ? [...C.otros.lines, ["Total otros servicios", m(C.otros.total), "tot"]] : [])];
   $("c_inv").innerHTML = inv.map(([a, b, k]) => `<div class="ln ${k || ""}"><b>${esc(a)}</b><i>${esc(b)}</i></div>`).join("") + `<div class="ln tot"><b>Total a facturar</b><i>${m(C.grand)}</i></div>`;
   const pg = E.pagos || [], pagado = pg.reduce((s, x) => s + num(x.monto), 0), saldo = C.grand - pagado;
   const fe = C.fechaIso ? new Date(C.fechaIso + "T12:00:00") : null; if (fe) fe.setDate(fe.getDate() - 30);   // contract: balance 30 days before
@@ -723,7 +723,7 @@ function docBody(t) {
     const nom = [...own.map(f => { const ot = f.horas * (CFG.extra[f.rol] || 0), bono = f.comp / CFG.enManoNomina, sv = C.fact ? f.tip / CFG.enManoNomina : 0; return [esc(nombre(f) || "—"), esc(f.nombre), `${f.horas} h`, m(ot), bono > 0.5 ? m(bono) : "—", sv ? m(sv) : "—", m(ot + bono + sv)]; }),
       ...ext.map(f => [esc(nombre(f) || "—"), esc(f.nombre), `${f.horas} h`, m(f.base), "—", "—", m(f.base)]),
       ...(P.mdb.n ? [["Meseros Dos Búhos", `${P.mdb.n} personas`, `${P.mdb.horas} h`, m(P.mdb.total), "—", "—", m(P.mdb.total)]] : [])];
-    return head + `<h2>Facturación</h2>` + T(["Concepto", "Importe"], lnRows([...(C.fb.lines || []), ["Total alimentos y bebidas", m(C.fb.total), "tot"], ...(C.sp ? [...C.sp.lines, ["Total espacio", m(C.sp.total), "tot"]] : []), ["Total a facturar", m(C.grand), "tot"]]), ["", "n"]) +
+    return head + `<h2>Facturación</h2>` + T(["Concepto", "Importe"], lnRows([...(C.fb.lines || []), ["Total alimentos y bebidas", m(C.fb.total), "tot"], ...(C.sp ? [...C.sp.lines, ["Total espacio", m(C.sp.total), "tot"]] : []), ...(C.otros ? [...C.otros.lines, ["Total otros servicios", m(C.otros.total), "tot"]] : []), ["Total a facturar", m(C.grand), "tot"]]), ["", "n"]) +
       `<h2>Pagos del cliente</h2>` + T(["Fecha", "Método", "Nota", "Monto"], [...pg.map(x => [esc(fmtF(x.fecha)), esc(x.metodo), esc(x.nota), m(x.monto)]), Object.assign(["", "", "Pagado", m(pagado)], { _c: "sub" }), Object.assign(["", "", "Saldo", m(Math.max(0, C.grand - pagado))], { _c: "tot" })], ["", "", "", "n"]) +
       (P.lino.n ? `<h2>Proveedor de meseros</h2><div>${ck("lino.pagado")}El cliente le pagó directo · estimado ${m(P.lino.total)} &nbsp; ${ck("lino.hoja")}Hoja firmada del capitán por ${m(P.poolMes)}</div>` : "") +
       (C.fact ? `<h2>Servicio (factura completa)</h2><div>Servicio ${m(C.fb.serv)} y cargo administrativo ${m(C.fb.cargo)} facturados; el servicio se paga por nómina.</div>` :

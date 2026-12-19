@@ -66,6 +66,8 @@ The Acrobat quoter (Cotizador Para Eventos) as a phone app: capture the event, t
 
 - **Prices end in 5 (19 dic 2026).** Menus and bites per guest round to the nearest $…5 (`r5` in `calcFB`), with the tableware add-on inside in private events: restaurant Esencial $345, Selección $475, Reserva $645, huerta $415, fuego $635; private events $395, $525, $695, $455, $685; canapés $205 ($215 private), botanera $175 / $205. The bar keeps its own round prices. The select values (342, 470…) stay as menu identifiers, so saved quotes reopen unchanged and reprice on the new rule.
 
+- **Otros servicios (19 dic 2026).** A section for anything the client asks us to arrange (mojigangas, the tequila donkey, music, flowers): description, amount, "Más IVA" or "IVA incluido", and who pays. "Lo contratamos nosotros" goes on our invoice with IVA (its own group in the quote, proposal, event page, accounting and contract cover); "Directo al proveedor" joins the direct payments. Pass-through: no tip, no minimum, no commission, no margin. Stored as JSON in the hidden `ox_json` field.
+
 ## Launch punch list (18 dic 2026, target: the next few days)
 
 1. **Melanie reviews the app in detail.** She runs a few real quotes on the phone and on the computer, and checks every deliverable: Propuesta, WhatsApp, Orden de servicio, Contabilidad and Personal. Then one or two more sessions with Eric to fix what she finds. Her commission on events outside the Winegarden is still 0 % until she sets it.
