@@ -279,7 +279,7 @@
     </div>
     <h2>Meseros y barra<small>Del proveedor · el cliente le paga directo</small></h2>
     <div class="lines" id="p_lino"></div>
-    <div id="p_transw" hidden><h2>Transporte<small>Quita a quien no lo necesite</small></h2>
+    <div id="p_transw" hidden><h2>Apoyo para transporte<small>Presupuesto: se paga solo a quien lo necesite</small></h2>
     <div class="card" id="p_trans"></div></div>
     <h2>Efectivo el día del evento<small>Estacionamiento y baños</small></h2>
     <div class="lines" id="p_cash"></div>
@@ -592,7 +592,7 @@ function renderPersonal(P, F) {
   $("p_cost").innerHTML = [
     ["Tiempo extra por nómina", K.extraCosto, `bruto + ${Math.round((CFG.isn ?? 0.03) * 100)} % ISN; desde la hora ${(CFG.extraExentasDia ?? 3) + 1} del día, con IMSS${CFG.prestacionesEvento ? ` · + ${Math.round(CFG.prestacionesEvento * 100)} % prestaciones` : ""}`], ["Cocina y lavaloza externos", K.externos, "por hora, con cargas"],
     ["Bonos por evento (garantía)", K.complementoCosto, `${m(K.complementoMano)} en mano`], ["Meseros Dos Búhos", K.meserosDB, "nómina, con cargas"],
-    ...(K.transporte ? [["Transporte", K.transporte, `${P.filas.filter(f => f.transp).length} personas × ${m(Math.max(...P.filas.map(f => f.transp || 0)))}`]] : []), ["Comida del equipo", K.comida, `${K.comidaN || 0} personas × ${m(CFG.comida)}, externos incluidos · tope`],
+    ...(K.transporte ? [["Apoyo para transporte", K.transporte, `presupuesto: ${P.filas.filter(f => f.transp).length} personas × ${m(Math.max(...P.filas.map(f => f.transp || 0)))}; se paga solo a quien lo necesite`]] : []), ["Comida del equipo", K.comida, `${K.comidaN || 0} personas × ${m(CFG.comida)}, externos incluidos · tope`],
   ].filter(r => r[1] > 0.5).map(([a, v, d]) => `<div class="ln"><b>${a}<span class="d">${d}</span></b><i>${m(v)}</i></div>`).join("") +
     `<div class="ln tot"><b>Total para la casa</b><i>${m(K.total)}</i></div><div class="ln sub"><b>La propina no es costo de la casa: la paga el cliente${C.fact ? " (servicio facturado)" : " en efectivo"}.</b><i></i></div>`;
   $("p_opt").textContent = optText(P, F);
@@ -617,7 +617,7 @@ function renderStmt(F0) {
     else if (f.base > 0.5) L.push(`• Tiempo extra: ${Math.round(f.horas * 10) / 10} h al doble → ${m(f.base)}${f.regulares > 0.05 ? ` (las otras ${Math.round(f.regulares * 10) / 10} h son de tu horario normal)` : ""}`);
     L.push(`• Propina: ${f.pts} ${f.pts === 1 ? "punto" : "puntos"} × ${f.horasPunto} h → ${m(f.tip)}`);
     if (!f.ext && f.comp > 0.5) L.push(`• Mínimo garantizado: la casa completa ${m(f.comp)}`);
-    if (f.transp) L.push(`• Transporte: ${m(f.transp)}`);
+    if (f.transp) L.push(`• Apoyo para transporte de regreso: ${m(f.transp)} si lo necesitas (es una aportación, no el taxi completo)`);
     L.push("", `Total: ${m(f.paga)} en mano${fin ? "." : " (estimado con la propina acordada; el final te lo confirmamos al cerrar el evento)."}`);
     if (f.porHora) L.push(`Son ${m(f.porHora)} por cada una de tus ${f.sitio} horas en el evento${!f.ext && f.veces ? `: ${f.veces.toFixed(1)} veces lo que ganas en una hora normal (${m(f.horaNormal)} con sueldo y propinas)` : ""}. Todo aparte de tu sueldo normal.`);
     L.push("", "Este mensaje es solo para ti. ¡Gracias por tu trabajo!");
@@ -753,7 +753,7 @@ const WHY = {
     WH("Horas extra", WP(`Eventos privados. Todos están ${CFG.montajeAntes} h antes y ${CFG.montajeDespues} h después del evento. Es tiempo extra doble cada hora después de la línea del día (${V.lineasTexto(CFG)}); lo de antes es su horario normal. ${CFG.topeExtra ? `Máximo ${CFG.topeExtra} h al día.` : "Sin tope."} En mano queda ${Math.round(CFG.enManoExtra * 100)} %.`)) +
     WH("Mínimo garantizado", WP(`Nadie de los nuestros gana menos que esto: ${V.minimoTexto(CFG)}. Hora normal = día normal (sueldo y propinas) ÷ ${CFG.jornadaHoras || 8}. La diferencia se paga por nómina como bono por evento; en una renta sin alimentos va dentro de la renta.`)) +
     WH("Externos y meseros", WP(`Cocina o lavaloza externo: ${m(CFG.externoHora)} por hora en mano, sin garantía, con ${CFG.puntos.externo} punto de propina. Meseros del proveedor: ${m(CFG.linoHora)} por hora que les paga el cliente, más ${CFG.puntos.mesero ?? 0.75} puntos × sus horas del reparto. Sin garantía.`)) +
-    WH("Además", WP(`Comida del equipo: ${m(CFG.comida)} por persona, tope, para todos los que trabajan (externos y meseros incluidos). Lalo hace una sola comida grande: arroz, guisado o sopa. Transporte: lo decide cada cotización.`)),
+    WH("Además", WP(`Comida del equipo: ${m(CFG.comida)} por persona, tope, para todos los que trabajan (externos y meseros incluidos). Lalo hace una sola comida grande: arroz, guisado o sopa. Apoyo para transporte: lo decide cada cotización; se presupuesta para todos los nuestros y se paga solo a quien necesita que lo lleven. Es una aportación, no el taxi completo.`)),
   nomina: () => WH("Qué va por nómina", WP(`Tiempo extra al doble (bruto), bonos por evento para llegar a la garantía (en mano ÷ ${CFG.enManoNomina} para el bruto), cocineros y lavaloza externos por hora, meseros Dos Búhos a ${m(CFG.linoHora)} por hora y, con factura completa, el servicio.`)) +
     WH("Qué no", WP("La propina en efectivo no pasa por nómina ni por caja: se entrega en sobre, contra firma. Estacionamiento y baños se pagan en efectivo con recibo.")) +
     WH("Costo para la casa", WP(`Cada peso bruto de nómina cuesta ${CFG.costoNomina} con cargas; el tiempo extra suma 3 % de ISN; un externo cuesta ${CFG.costoExterno} por peso en mano.`)) +
@@ -797,7 +797,7 @@ function docBody(t) {
     const box = (h, k) => v(k) ? `<h2>${h}</h2><div class="box">${esc(v(k))}</div>` : "";
     return KV([["Cliente", C.cliente], ["Evento", C.evento], ["Fecha", C.fecha], ["Horario", C.hora], ["Invitados", get(E, "orden.paxFinal") || C.pax], ["Niños", get(E, "orden.ninos") || ""], ["Espacio", C.space + (C.estate ? " · hacienda completa" : "")], ["Espacios adicionales", (C.aux || []).length ? C.aux.join(", ") + (C.auxNota ? ` (${C.auxNota})` : "") : ""], ["Contacto el día", get(E, "orden.contacto") || ""], ["Llamado cocina", get(E, "orden.llamadoCocina") || ""], ["Llamado piso", get(E, "orden.llamadoPiso") || ""],
       ["Personal", `${C.crew.lider} coordinación · ${C.crew.coc} cocina · ${C.crew.lav} lavaloza · ${C.lino.n} del proveedor`], ["Prepara", C.por]]) +
-      box("Montaje", "montaje") + box("Menú", "menu") + box("Alergias y restricciones", "alergias") + box("Barra", "barra") + box("Cronograma", "cronograma") + (comidaTxt(P) ? `<h2>Comida del equipo</h2><div class="box">${esc(comidaTxt(P))}</div>` : "") + box("Peticiones especiales", "especiales") + box("Proveedores externos", "proveedores") + box("Contactos del día", "contactos") +
+      box("Montaje", "montaje") + box("Menú", "menu") + box("Alergias y restricciones", "alergias") + box("Barra", "barra") + box("Cronograma", "cronograma") + (comidaTxt(P) ? `<h2>Comida del equipo</h2><div class="box">${esc(comidaTxt(P))}</div>` : "") + (transpTxt(P) ? `<h2>Apoyo para transporte</h2><div class="box">${esc(transpTxt(P))}</div>` : "") + box("Peticiones especiales", "especiales") + box("Proveedores externos", "proveedores") + box("Contactos del día", "contactos") +
       (C.loza ? `<h2>Loza rentada</h2><div class="box">Pedir ${C.loza.juegos} juegos al proveedor (piezas por invitado en la hoja de Lalo, pestaña Loza rentada). Costo estimado ${m(C.loza.costo)}; va cobrado dentro del precio por persona del ${C.loza.en}. Se raspa y regresa en sus cajas; el lavaloza se queda con ollas y cocina.</div>` : "") +
       (C.mobExterno ? `<h2>Mesas y sillas</h2><div class="box">Las nuestras alcanzan para ${C.pax - C.mobExterno} invitados. Las de ${C.mobExterno} invitados las renta el cliente con un proveedor externo: confirmar quién las trae y a qué hora llegan.</div>` : "") +
       (C.sobremesa ? `<h2>Sobremesa</h2><div class="box">Incluye ${C.sobremesa.incluidas} h. Cotizadas ${C.sobremesa.h} h más: ${C.sobremesa.barra ? "las cubre la barra libre" : C.sobremesa.cortesia ? "cortesía de la casa" : `${m(C.sobremesa.monto)} antes de IVA de consumo mínimo (una copa por invitado por hora); lo que no consuman se entrega en botellas para llevar`}. Si se quedan más de lo cotizado, el capitán ofrece la sobremesa a la misma tarifa.</div>` : "") +
@@ -831,12 +831,21 @@ function comidaTxt(P) {
     `Presupuesto: ${m(CFG.comida)} por persona, ${m(K.comida)} en total. Es tope: no se pasa.\n` +
     `Nada del menú del evento: es comida aparte. Se come antes del servicio; quien llega más tarde come al llegar.`;
 }
+// Transport (19 dic 2026): budgeted for all of ours, paid only to whoever needs a ride home, and it's a contribution, not the
+// whole taxi. The service order says so, so the coordinator pays it right on the night.
+function transpTxt(P) {
+  const q = P.filas.filter(f => f.transp); if (!q.length) return "";
+  const amt = Math.max(...q.map(f => f.transp));
+  return `${m(amt)} por persona para quien necesite que lo lleven a casa. Es una aportación al taxi, no el taxi completo.\n` +
+    `Presupuesto: hasta ${m(P.costo.transporte)} (${q.length} de los nuestros). No se le paga a todos: solo a quien lo necesite; quien se va en su carro o con alguien no lo cobra.\n` +
+    `Lo entrega la coordinación al final del evento, contra firma.`;
+}
 function docText(t) {
   const P = calcFor(t === "cierre"), F = keyed(P), hd = [`*${DOCN[t]}*`, [C.cliente, C.evento].filter(Boolean).join(" · "), [C.fecha, C.hora, C.pax ? C.pax + " invitados" : "", C.space].filter(Boolean).join(" · "), ""];
   if (t === "personal") return optText(P, F);
   if (t === "orden") { const v = k => get(E, "orden." + k) ?? DEF(({ menu: "menu", barra: "barra", cronograma: "crono", proveedores: "prov", contactos: "contactos" })[k] || "");
     return [...hd, get(E, "orden.ninos") ? `Niños: ${get(E, "orden.ninos")}` : "", get(E, "orden.llamadoCocina") ? `Llamado cocina: ${get(E, "orden.llamadoCocina")}` : "", get(E, "orden.llamadoPiso") ? `Llamado piso: ${get(E, "orden.llamadoPiso")}` : "",
-      ...[["Montaje", "montaje"], ["Menú", "menu"], ["Alergias", "alergias"], ["Barra", "barra"], ["Cronograma", "cronograma"], ["Especiales", "especiales"], ["Proveedores", "proveedores"], ["Contactos", "contactos"]].filter(([, k]) => v(k)).map(([h, k]) => `\n*${h}*\n${v(k)}`), comidaTxt(P) ? `\n*Comida del equipo*\n${comidaTxt(P)}` : ""].filter(x => x !== "").join("\n"); }
+      ...[["Montaje", "montaje"], ["Menú", "menu"], ["Alergias", "alergias"], ["Barra", "barra"], ["Cronograma", "cronograma"], ["Especiales", "especiales"], ["Proveedores", "proveedores"], ["Contactos", "contactos"]].filter(([, k]) => v(k)).map(([h, k]) => `\n*${h}*\n${v(k)}`), comidaTxt(P) ? `\n*Comida del equipo*\n${comidaTxt(P)}` : "", transpTxt(P) ? `\n*Apoyo para transporte*\n${transpTxt(P)}` : ""].filter(x => x !== "").join("\n"); }
   if (t === "conta") { const pg = E.pagos || [], pagado = pg.reduce((s, x) => s + num(x.monto), 0);
     return [...hd, `Total a facturar: ${m(C.grand)}`, `Pagado: ${m(pagado)} · saldo ${m(Math.max(0, C.grand - pagado))}`, C.fact ? `Servicio por nómina: ${m(C.fb.serv)}` : `Propina: acordada ${m(P.acordada)} · recibida ${get(E, "propina.recibida") ? m(num(get(E, "propina.recibida"))) : "pendiente"} (no se factura)`,
       P.lino.n ? `Proveedor de meseros: ${get(E, "lino.pagado") ? "pagado por el cliente" : "pendiente de confirmar"}` : "", "", "*Nómina*",

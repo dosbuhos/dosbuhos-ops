@@ -73,6 +73,8 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
   rule, not a rent-only rate.
 - Transport: the quote decides per event ("Pagamos transporte a nuestro equipo", $150 per person by default) and the event
   page switches off whoever doesn't need it (rides with Lalo, lives on site). First paid on BNI as a welcome to the new system.
+  It is a budget, not a payout to everyone: paid only to whoever needs a ride home, and it's a contribution toward the
+  taxi, not the whole fare. The service order says this; the coordinator hands it out at the end against a signature.
 - **Staff meal** (19 dic 2026): everyone who works the event eats, externos and provider waiters included. Hard budget of
   $50 per person (base.json "Comida del equipo"), a cap, not an estimate. Lalo makes ONE big dish (rice, a guisado or a soup,
   with tortillas and water), nothing from the event menu, eaten together before service. The service order spells this out
