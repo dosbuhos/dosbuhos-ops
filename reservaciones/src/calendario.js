@@ -7,7 +7,9 @@
 // Eric: "if we're closed one day... put cerrado"): an open weekday gone by with nothing in the points of sale, or a
 // holiday the winery closes (Navidad and Año nuevo: no sales on 25 Dec and 1 Jan in 2024 and 2025) with nothing booked.
 //   calendarioMes(g, hoy, mes, porDiaP, ahora) -> { mes, capacidad, crecer, columnas: [{ dia, p }],
-//     dias: [{ fecha, paso, n, ref, estado, festivo, cerrado, metaDia?, suelen? }] }
+//     dias: [{ fecha, paso, n, ref, estado, festivo, cerrado, metaDia?, suelen?, sinConteo?, cuentas?, conReserva? }] }
+// sinConteo (days gone): open, with sales, but no trustworthy guest count (Parrot before 4 Nov 2026 kept 1 per check);
+// cuentas, Parrot's paid checks that day (null on Wansoft days); conReserva, the people booked in OpenTable that day.
 // metaDia (days ahead): what the day should end with, the bookings a usual such day ends with (suelen) plus CRECER.
 // porDiaP: the month context's per-weekday guests ([{ dia, p }]), or a promise of it (it is read in parallel).
 import { sumarDias, diaSemana, rango } from './fechas.js';
@@ -61,22 +63,32 @@ const ORDEN = [1, 2, 3, 4, 5, 6, 0];
 
 export async function calendarioMes(g, hoy, mes, porDiaP = [], ahora = Date.now(), cap = CAPACIDAD) {
   const desde = `${mes}-01`, hasta = finDe(mes), ayer = sumarDias(hoy, -1);
-  const [abiertos, vinieron, filas, porDia] = await Promise.all([
+  const fin = hasta < ayer ? hasta : ayer, pasado = desde <= ayer;
+  const [abiertos, vinieron, filas, porDia, cuentas, wansoft, conRes] = await Promise.all([
     diasAbiertos(g, hoy, ahora).catch(() => new Set([0, 3, 4, 5, 6])),
-    desde <= ayer ? restaurantePorDia(g, desde, hasta < ayer ? hasta : ayer) : new Map(),
+    pasado ? restaurantePorDia(g, desde, fin) : new Map(),
     hasta >= hoy ? todos(g, `SELECT service_date AS f, SUM(COALESCE(party_size, 0)) AS p FROM ot_reservations
       WHERE service_date BETWEEN ? AND ? AND status NOT IN ('cancelled', 'no_show') AND IFNULL(origin, '') <> 'walk-in' GROUP BY service_date`, desde > hoy ? desde : hoy, hasta) : [],
     Promise.resolve(porDiaP).catch(() => []),
+    // the days gone that were open: Parrot's paid checks and Wansoft's days (a day open but uncounted is not "cerrado")
+    pasado ? todos(g, `SELECT local_date AS f, COUNT(*) AS c FROM pos_orders WHERE status = 'FINISHED' AND local_date BETWEEN ? AND ? GROUP BY local_date`, desde, fin) : [],
+    pasado ? todos(g, 'SELECT local_date AS f FROM pos_daily_history WHERE local_date BETWEEN ? AND ?', desde, fin) : [],
+    pasado ? todos(g, `SELECT service_date AS f, SUM(COALESCE(party_size, 0)) AS p FROM ot_reservations
+      WHERE service_date BETWEEN ? AND ? AND status NOT IN ('cancelled', 'no_show') AND IFNULL(origin, '') <> 'walk-in' GROUP BY service_date`, desde, fin) : [],
   ]);
   const reservadas = new Map(filas.map((x) => [x.f, Number(x.p) || 0])), prom = new Map((porDia || []).map((x) => [x.dia, x.p]));
+  const checks = new Map(cuentas.map((x) => [x.f, Number(x.c) || 0])), abrio = new Set([...checks.keys(), ...wansoft.map((x) => x.f)]);
+  const llegaron = new Map(conRes.map((x) => [x.f, Number(x.p) || 0]));
   // the open weekdays, and any other date that had guests or bookings (an event on a closed day)
-  const fechas = rango(desde, hasta).filter((f) => abiertos.has(diaSemana(f)) || reservadas.get(f) > 0 || vinieron.get(f) > 0);
+  const fechas = rango(desde, hasta).filter((f) => abiertos.has(diaSemana(f)) || reservadas.get(f) > 0 || vinieron.get(f) > 0 || abrio.has(f));
   const adelante = fechas.filter((f) => f >= hoy), usual = adelante.length ? await pronostico(g, adelante, hoy, ahora) : new Map();
   const dias = fechas.map((f) => {
     const fest = festivo(f);
     if (f < hoy) {
-      const n = vinieron.has(f) ? vinieron.get(f) : null, ref = meta(prom.get(diaSemana(f)) ?? null), cerrado = n == null && f < ayer;
-      return { fecha: f, paso: true, n, ref, estado: fest || n == null ? 'normal' : n >= LLENO * cap ? 'lleno' : estadoRitmo(n, ref), festivo: fest, senalado: senalado(f), cerrado };
+      const n = vinieron.has(f) ? vinieron.get(f) : null, ref = meta(prom.get(diaSemana(f)) ?? null), cerrado = n == null && f < ayer && !abrio.has(f);
+      // open, but the points of sale kept no guest count (Parrot before COMENSALES_DESDE): what is known instead
+      const sin = n == null && abrio.has(f) ? { sinConteo: true, cuentas: checks.get(f) ?? null, conReserva: llegaron.get(f) || 0 } : {};
+      return { fecha: f, paso: true, n, ref, estado: fest || n == null ? 'normal' : n >= LLENO * cap ? 'lleno' : estadoRitmo(n, ref), festivo: fest, senalado: senalado(f), cerrado, ...sin };
     }
     const u = usual.get(f) || {}, suelen = u.suelenReservar ?? null, ref = suelen == null ? null : meta(Math.max(0, suelen - (u.porReservar || 0)));
     const n = reservadas.get(f) || 0, cerrado = !n && CIERRA.has(f.slice(5));

@@ -263,7 +263,12 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   ahead, grey on pace, light when nearly full, a darker grey for a holiday or a closed day, which also get a dashed
   edge); the number in the same spot on every card, or "Cerrado"; at the bottom, a holiday's name and the programs'
   letters. Closed (`cerrado`): an open weekday gone by, before yesterday, with nothing in the points of sale, or
-  Navidad and Año nuevo with nothing booked (no sales on either in 2024 or 2025). Tapping a day opens its summary, on
+  Navidad and Año nuevo with nothing booked (no sales on either in 2024 or 2025). A day gone with paid checks but no
+  trustworthy guest count is not closed: it is "sin conteo" (`sinConteo`). Parrot kept 1 person per check from 10 Aug
+  to 3 Nov 2026 (COMENSALES_DESDE), so those days show "–", and their summary gives the checks paid and the people
+  who came with an OpenTable booking instead. A month with no counted days says "Sin conteo" in its figures, with the
+  month's checks and booked guests; a month partly counted compares its counted days with the same share of a usual
+  month (Eric, 18 Dec 2026: "October is broken"; before, every day said "Cerrado" and the month "0, -100%"). Tapping a day opens its summary, on
   the right of the calendar on a computer (today's, or the month's first day ahead, until another is picked) and in a
   sheet on a phone: booked or came against its goal, a bar against the 270 that fit with the day's goal marked (a day
   ahead: what a usual such day ends with, `suelen`, plus 15%, `metaDia`), the bookings by time with the prepaid

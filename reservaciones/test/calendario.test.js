@@ -62,3 +62,13 @@ test('a closed day says so: an open weekday gone by with no sales, a holiday the
   const ene1 = E.dias.find((x) => x.fecha === '2027-01-01');
   assert.ok(!ene1 || ene1.cerrado);                                                           // Año nuevo with nothing booked is closed
 });
+
+test('a day gone that was open but uncounted (Parrot before 4 Nov 2026) is "sin conteo", not "cerrado": its checks and the people booked instead', async () => {
+  const G = growth(), hoy = '2026-12-17';
+  cuenta(G.db, { fecha: '2026-10-10', comensales: 1 }); cuenta(G.db, { fecha: '2026-10-10', comensales: 1 });   // a Saturday in October: 2 paid checks, 1 "person" each
+  reserva(G.db, { fecha: '2026-10-10', personas: 6, creada: ms('2026-10-01') });
+  const C = await calendarioMes(G.d1, hoy, '2026-10', [{ dia: 6, p: 40 }], ms(hoy, '10:00'));
+  const d = (f) => C.dias.find((x) => x.fecha === f);
+  assert.deepEqual([d('2026-10-10').cerrado, d('2026-10-10').n, d('2026-10-10').sinConteo, d('2026-10-10').cuentas, d('2026-10-10').conReserva], [false, null, true, 2, 6]);
+  assert.deepEqual([d('2026-10-17').cerrado, d('2026-10-17').sinConteo], [true, undefined]);   // a Saturday with nothing sold is still closed
+});

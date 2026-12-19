@@ -1032,7 +1032,8 @@ async function tocarProgramas(e) {
   if (acc === 'cancelar') { if (tel.matches && !x) { cerrarHojaP(); return; } ir(rutaP({ mes, pestana: o.pestana, sel: o.nuevo ? '' : o.sel })); return; }
   if (!x) return;
   if (acc === 'editar') { ir(rutaP({ mes, pestana: o.pestana, sel: o.sel, editar: true })); return; }
-  if (acc === 'copiar') { copiar(String(x[el.dataset.que] || ''), 'Copiado.'); return; }
+  if (acc === 'copiar') { const t = String(x[el.dataset.que] || ''), P = estado.P, lz = el.dataset.que === 'imagen' && P && t.includes(P.PEGAR);
+    copiar(lz ? P.paraPegar(t) : t, lz ? 'Prompt copiado. Adjunta la foto en ChatGPT antes de pegarlo.' : 'Copiado.'); return; }
   if (acc === 'copiar-asset') { copiar(String(((x.assets || []).find((a) => a.id === el.dataset.asset) || {}).texto || ''), 'Copiado.'); return; }
   if (acc === 'terminar' && !segundoToque(el, 'Toca otra vez para terminarlo')) return;
   if (acc === 'descartar' && !segundoToque(el, 'Toca otra vez para descartarla')) return;
