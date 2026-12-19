@@ -1,0 +1,32 @@
+# Lechuza · herramientas
+
+Lechuza is the design system for Dos Búhos promotions (the guide lives in Pulso: `reservaciones/src/lechuza.js`,
+and in the Claude doc "Lechuza · Dos Búhos design system"). This folder holds the tools that run outside Pulso.
+Nothing here is deployed; there is no Worker.
+
+## Our real label on a generated bottle: `etiqueta.py`
+
+ChatGPT draws the bottle to exact size with a **blank** label that wraps around it (see MEDIDAS in the guide).
+This script puts the real label on it, from the printer's PDF: true label height for that bottle, wrapped as a
+cylinder, turned so both ends sit behind the bottle (only label shows across the band), lit by the photo's own
+light, on heavy textured stock with edge thickness and the PDF's rounded corners. OpenAI's image guide says the
+same thing: whatever must stay exact is composited, never drawn.
+
+```
+python3 lechuza/etiqueta.py escena.png salida.png lechuza/etiquetas/espontaneo-2023.json --caja 0.67 0.89 0.40 0.666
+```
+
+- `--caja x0 x1 y0 y1`: a box around the bottle body and its blank label, as fractions of the image.
+- `--borde`: where the label's left end sits, in degrees from the front (default -96, just behind the bottle).
+- Needs `pdftoppm` (poppler), `numpy`, `opencv-python`, `pillow`.
+
+## Labels: `etiquetas/`
+
+One PDF per wine and vintage, straight from the printer, plus a small JSON:
+
+| File | Wine | Bottle |
+|---|---|---|
+| `espontaneo-2023.pdf` | Espontáneo Pet-Nat Moscato Giallo 2023 | espumoso (90 mm) |
+
+The JSON says which bottle it goes on (`espumoso` 90 mm, `borgona` 80 mm, `burdeos` 75 mm) and where the front of the
+label is (`frente`, as a fraction of its width). Missing: every other wine. Add the printer's PDF and a JSON.
