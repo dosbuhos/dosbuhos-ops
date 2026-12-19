@@ -327,6 +327,8 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   letters and a private event; a holiday or a day with a tie-in is a pink strip across the bottom. Every box is the same
   height (`ALTO_DIA`, sized for three programs, an event and a holiday: "I don't think they should grow"). «≈» before a
   number marks it estimated. The column heads carry each weekday's goals the same way (restaurant, then glass and tours).
+  Dressed as a desk calendar's page (option 3 of «C2 pulido» on the same canvas): square boxes, the date in Bodoni on a
+  darker band across the top, today's band filled in paper.
   - Restaurante is what the kitchen cooks for: its tables (a table with only tours or tastings left out), the maridaje
     menu and the picnics (Eric: "picnics and maridaje count as restaurant for sure"). `restaurantePorDia` in
     `src/mes.js` is this side everywhere (goals, Meses). Only this side is held against the kitchen's capacity

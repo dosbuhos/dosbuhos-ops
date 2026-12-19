@@ -439,7 +439,9 @@ function diaTexto(d, r, ps) {
 // information density"; he picked C2 on the canvas «Pulso: el mes, tres maneras»): the restaurant is the day's big number,
 // in the colour of how far it is from its goal; tours and tastings go under it in a pill with a glass, filled with theirs.
 // Every box has the same height, sized for the busiest day ("I don't think they should grow"): the programs' letters and
-// a private event under the numbers, a holiday or a day with a tie-in as a strip across the bottom.
+// a private event under the numbers, a holiday or a day with a tie-in as a strip across the bottom. Dressed as a desk
+// calendar's page (Eric, 19 Dec 2026, «C2 pulido · 3 · Hoja de calendario»): square boxes, the date in Bodoni on a darker
+// band across the top, today's band filled in paper.
 const VERDE_T = '#5cc77b';   // "muy arriba" as text: deeper than VERDE_O, and still 4.1:1 on the band's boxes
 const NUM_C = { lejos: CORAL, cerca: OSC.ambar, meta: VERDE_O, arriba: VERDE_T, lleno: '#e9e3d4' };
 const COPA = (s, c) => `<svg aria-hidden="true" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none;"><path d="M7 3h10l-.6 5.2A4.4 4.4 0 0 1 12 12.2 4.4 4.4 0 0 1 7.6 8.2z"/><path d="M12 12.2V20M8.5 20.5h7"/></svg>`;
@@ -450,23 +452,23 @@ function fichaT(t, apagado, tel) {
   return `<span style="display: inline-flex; align-items: center; gap: 2px; height: ${tel ? 18 : 22}px; padding: 0 ${tel ? 5 : 8}px 0 ${tel ? 3 : 5}px; border-radius: 11px; background: ${bg}; color: ${tx};">${COPA(tel ? 11 : 14, tx)}<b class="cif tab" style="font-size: ${tel ? 13 : 15}px; line-height: 1;">${aprox(t)}${t.n == null ? '–' : num(t.n)}</b></span>`;
 }
 // the boxes' fixed height: the busiest day (three programs, a private event and a holiday) fits
-const ALTO_DIA = { tel: 138, pc: 162 };
+const ALTO_DIA = { tel: 148, pc: 178 };
 function diaH(d, r, o, S, tel, nc = 5) {
   const f = d.fecha, esHoy = f === o.hoy, ps = d.cerrado ? [] : corrEn(r, f), sel = !tel && o.dia === f, apagado = d.festivo || d.cerrado, t = d.t || {};
   const cabenC = tel ? 2 : 4, cods = ps.slice(0, ps.length > cabenC ? cabenC - 1 : cabenC).map((x) => siglaH(S.get(x.id) || '··', !tel)).join('')
     + (ps.length > cabenC ? `<span style="font-size: ${tel ? 10.5 : 11.5}px; font-weight: 650; color: ${C.tenue}; line-height: 17px;">+${ps.length - cabenC + 1}</span>` : '');
   const marco = apagado ? 'border: 1.5px dashed rgba(241,236,223,.32);' : `border: 1.5px solid ${sel ? C.papel : 'transparent'};`;
-  const anillo = esHoy || sel ? `box-shadow: 0 0 0 ${sel ? 1 : 2}px ${C.papel};` : '';
+  const anillo = sel ? `box-shadow: 0 0 0 1px ${C.papel};` : '';
   const evN = evPersonas(d), evC = (d.eventos || []).length ? `<span style="max-width: 100%; box-sizing: border-box; padding: 1px ${tel ? 5 : 7}px; border-radius: 4px; background: ${LILA}; color: ${C.tinta}; font-size: ${tel ? 9.5 : 11}px; font-weight: 700; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${tel ? `Evento ${num(evN)}` : `Evento privado · ${num(evN)}`}</span>` : '';
-  const lleno = d.nivel === 'lleno' && !apagado ? `<span style="font-size: ${tel ? 9.5 : 11}px; font-weight: 650; color: ${C.papel};">${tel ? 'lleno' : 'casi lleno'}</span>` : '';
+  const lleno = d.nivel === 'lleno' && !apagado ? `<span style="font-size: ${tel ? 9.5 : 11}px; font-weight: 650; color: ${esHoy ? C.tinta : C.papel};">${tel ? 'lleno' : 'casi lleno'}</span>` : '';
   const nR = d.n == null ? '–' : num(d.n), colR = d.n == null ? C.tenue : !apagado && d.nivel ? NUM_C[d.nivel] : C.papel;
   const grande = `<b class="cif tab" style="font-size: ${tel ? (nR.length >= 3 ? 23 : 26) : (nR.length >= 3 ? 30 : 34)}px; line-height: 1; color: ${colR};">${aprox(d)}${nR}</b>`;
   const etiq = cods || evC ? `<span style="flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: ${tel ? 6 : 8}px 3px 0;">${cods ? `<span style="display: flex; gap: 3px; justify-content: center;">${cods}</span>` : ''}${evC}</span>` : '';
   const tira = senal(d) ? `<span style="flex: none; height: ${tel ? 20 : 24}px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 ${tel ? 3 : 6}px; background: rgba(242,166,196,.22); color: ${C.papel}; font-size: ${tel ? 9.5 : 12}px; font-weight: 650; white-space: nowrap; overflow: hidden;">${tel ? '' : chispa(10)}<span style="overflow: hidden; text-overflow: ellipsis;">${esc(senal(d))}</span></span>` : '';
-  return `<button type="button" data-cal-dia="${f}"${tel ? '' : ` aria-pressed="${sel}"`} aria-label="${esc(diaTexto(d, r, ps))}" title="${esc(diaTexto(d, r, ps))}" style="position: relative; box-sizing: border-box; min-width: 0; height: ${tel ? ALTO_DIA.tel : ALTO_DIA.pc}px; padding: 0; ${marco} ${anillo} border-radius: ${tel ? 8 : 9}px; overflow: hidden; display: flex; flex-direction: column; background: ${d.cerrado ? 'transparent' : 'rgba(241,236,223,.06)'}; color: ${C.papel}; font: inherit; text-align: center; cursor: pointer;">
-      <span style="flex: none; height: ${tel ? 20 : 24}px; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 ${tel ? 6 : 9}px;"><span class="tab" style="font-size: ${tel ? 11 : 12.5}px; font-weight: 700; color: ${d.cerrado ? C.tenue : C.papel}; white-space: nowrap;">${Number(f.slice(8))}${esHoy && !tel ? ' · hoy' : ''}</span>${lleno}</span>
-      ${d.cerrado ? `<span style="flex: none; padding-top: ${tel ? 18 : 24}px; font-size: ${tel ? 12 : 14}px; font-weight: 650; color: ${C.tenue};">Cerrado</span>`
-        : `<span style="flex: none; display: flex; flex-direction: column; align-items: center; gap: ${tel ? 5 : 7}px; padding-top: 2px;">${grande}${fichaT(t, apagado, tel)}</span>`}
+  return `<button type="button" data-cal-dia="${f}"${tel ? '' : ` aria-pressed="${sel}"`} aria-label="${esc(diaTexto(d, r, ps))}" title="${esc(diaTexto(d, r, ps))}" style="position: relative; box-sizing: border-box; min-width: 0; height: ${tel ? ALTO_DIA.tel : ALTO_DIA.pc}px; padding: 0; ${marco} ${anillo} border-radius: 0; overflow: hidden; display: flex; flex-direction: column; background: ${d.cerrado ? 'transparent' : 'rgba(241,236,223,.06)'}; color: ${C.papel}; font: inherit; text-align: center; cursor: pointer;">
+      <span style="flex: none; height: ${tel ? 24 : 28}px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 ${tel ? 7 : 10}px; background: ${esHoy ? C.papel : 'rgba(0,0,0,.2)'}; color: ${esHoy ? C.tinta : d.cerrado ? C.tenue : C.papel};"><span style="display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap;"><span class="tab" style="font-family: 'Bodoni Moda', 'Bodoni 72', Didot, serif; font-weight: 500; font-variation-settings: 'opsz' 16; font-variant-numeric: lining-nums tabular-nums; font-size: ${tel ? 15 : 17}px; line-height: 1;">${Number(f.slice(8))}</span>${esHoy && !tel ? '<span style="font-size: 11.5px; font-weight: 650;">hoy</span>' : ''}</span>${lleno}</span>
+      ${d.cerrado ? `<span style="flex: none; padding-top: ${tel ? 22 : 28}px; font-size: ${tel ? 12 : 14}px; font-weight: 650; color: ${C.tenue};">Cerrado</span>`
+        : `<span style="flex: none; display: flex; flex-direction: column; align-items: center; gap: ${tel ? 5 : 7}px; padding-top: ${tel ? 9 : 10}px;">${grande}${fichaT(t, apagado, tel)}</span>`}
       ${etiq}<span style="flex: 1 1 0; min-height: 0;"></span>${tira}</button>`;
 }
 /** The day picked on a computer: today when it is in the month, else its first day ahead; none for a month gone by. */
