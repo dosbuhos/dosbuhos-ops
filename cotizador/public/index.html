@@ -1100,7 +1100,8 @@ function calcFB() {
 function taxFB(F, ST) {
   const fact = $("fb_fact").checked, mdbAmt = (ST.mdb || 0) * ST.H * Q.linoHora;
   // The 15 % (tip, or servicio + cargo on the invoice) covers what we serve: food, drink and the recorrido before IVA; not the bottles.
-  const tb = (F.tour + F.tnv) / (1 + P.iva), sb = F.sub + tb;
+  // Tip base (19 dic 2026): what we serve, not the rented tableware folded into the price (like renting tables and chairs).
+  const tb = (F.tour + F.tnv) / (1 + P.iva), sb = F.sub - (F.loza ? F.loza.total : 0) + tb;
   const serv = fact ? sb * P.servicio : 0, cargo = fact ? sb * P.cargoAdm : 0;
   const base = F.sub + mdbAmt, iva = (base + serv + cargo) * P.iva, total = base + serv + cargo + iva + F.tour + F.tnv + F.bott;
   const L = F.items.filter(x => x[2] !== "red");
@@ -1212,7 +1213,7 @@ function opCalc(F0, ST) {
     tVal: blank("sp_val_t") ? (Q.valet || tAuto) : n("sp_val_t"), tBan: blank("sp_ban_t") ? (Q.banos || tAuto) : n("sp_ban_t") };
   if (!priv || !pax) return Object.assign(X, { nVal: 0, nBan: 0 });
   const crew = renta ? { lider: $("sp_sup").checked ? 1 : 0, lav: ST.rbar ? ST.lav : 0 } : { lider: ST.lider, coc: ST.coc, lav: ST.lav };
-  const calc = { pax, consumo: F0.sub || 0, consumoTour: ((F0.tour || 0) + (F0.tnv || 0)) / (1 + P.iva), priv: true, hrs: ST.hrsEv, H: ST.H, fact: $("fb_fact").checked, crew };
+  const calc = { pax, consumo: (F0.sub || 0) - (F0.loza ? F0.loza.total : 0), consumoTour: ((F0.tour || 0) + (F0.tnv || 0)) / (1 + P.iva), priv: true, hrs: ST.hrsEv, H: ST.H, fact: $("fb_fact").checked, crew };
   const PG = VELADA.pagos(calc, CV, {}), K = PG.costo;
   X.cost = K.extraCosto + K.externos + K.transporte + K.comida + (renta ? K.complementoCosto : 0);
   X.nOp = PG.filas.length; X.sup = renta && crew.lider > 0;
@@ -1517,7 +1518,7 @@ const WHY = {
     WH("Barra libre por persona", WP("Estándar: " + [3, 4, 5, 6, 7, 8].map(h => `${h} h ${m(P.bar[h])}`).join(" · ")) + WP("Gran Reserva: " + [3, 4, 5, 6, 7, 8].map(h => `${h} h ${m(P.barGR[h])}`).join(" · ")) + WP("Sin alcohol: " + [3, 4, 5, 6, 7, 8].map(h => `${h} h ${m(P.barNA[h])}`).join(" · ")) + WP("Siempre las mismas horas que el evento. Incluye cerveza; destilados no.")) +
     WH("Bienvenida, bocados y extras", WR([["Copa de espumoso cobrada", m(P.copa) + " p/p"], ["Canapés, 6 piezas", m(P.canapes) + " p/p"], ["Barra botanera hasta 2 h", m(P.botanera2h) + " p/p"], ["Barra botanera hasta 5 h", m(P.botanera5h) + " p/p"], ["Recorrido, por copa", m(P.tourCopa)], ["Recorrido sin alcohol", m(P.tourCopa) + " p/p"], ["Botella de obsequio, IVA incluido", m(P.botella)]])) +
     WH("Consumo mínimo en uso privado", WP(`Aplica a todo evento privado en la Bodega de Arte o el Winegarden con alimentos y bebidas de Dos Búhos, a cualquier hora (no por ser fuera de horario): ${m(P.minimoPax)} por invitado (nunca menos de ${m(P.minimo)}) antes de IVA hasta 3 h, más ${m(P.minimoHoraExtra)} por cada hora adicional. Cuenta solo el consumo: menú, barra, bocados, copa, recorridos y botellas, sin IVA. La renta del espacio y la operación no cuentan. No aplica en el restaurante en horario regular ni en "Solo renta del espacio". Se ajusta en Ajustes.`)) +
-    WH("Propina", WP(`${Q.propina} % de lo que servimos antes de IVA (alimentos, bebidas y recorrido; las botellas no), en efectivo, directo al equipo: sale bajo alimentos y bebidas y cuenta en el total del evento, pero no en el pago a Dos Búhos. Con Factura completa se cambia por servicio ${Math.round(P.servicio * 100)} % más cargo administrativo ${Math.round(P.cargoAdm * 100)} % en la factura (el 4 % cubre la nómina del servicio).`)),
+    WH("Propina", WP(`${Q.propina} % de lo que servimos antes de IVA (alimentos, bebidas y recorrido; las botellas y la loza rentada no), en efectivo, directo al equipo: sale bajo alimentos y bebidas y cuenta en el total del evento, pero no en el pago a Dos Búhos. Con Factura completa se cambia por servicio ${Math.round(P.servicio * 100)} % más cargo administrativo ${Math.round(P.cargoAdm * 100)} % en la factura (el 4 % cubre la nómina del servicio).`)),
   cotizacion: () => WH("Total del evento", WP("Alimentos y bebidas más IVA, más el espacio más IVA. Recorridos y botellas ya traen IVA.")) +
     WH("Pago directo", WP(`Meseros banqueteros externos (contratación externa; Dos Búhos no tiene meseros propios para eventos), por hora en sitio, montaje incluido. Estándar, con nuestros proveedores de convenio (Pedro Pita, Tauro): mesero ${m(Q.stdMesero)}, bartender ${m(Q.stdBarra)}. Premium, con Lino Sanabria, para eventos de lujo o pequeños de alto nivel: mesero ${m(Q.maxMesero)}, barra ${m(Q.maxBarra)}, jefe de piso ${m(Q.maxJefe)} (uno desde ${Q.jefeDesde} meseros). Se elige en Personal del evento. Propina: ${Q.propina} % del consumo, en efectivo, con el pago final.`) + WP(`Los dos salen bajo alimentos y bebidas, marcados "directo, en efectivo", y cuentan en el total del evento. El anticipo y la factura van solo sobre el pago a Dos Búhos.`)) +
     WH("Meseros Dos Búhos", WP(`Solo como excepción: van en nuestra factura a ${m(Q.linoHora)} por hora, en lugar de uno del proveedor.`)),
@@ -1773,7 +1774,7 @@ function calcSummary() {
   if (!LAST) return null;
   const { F, S, ST, X, grand, pax, A } = LAST, g = id => String($(id).value || "").trim(), r = x => Math.round((x || 0) * 100) / 100;
   const SN = { bodega: "Bodega de Arte", garden: "Winegarden", rest: "Restaurante" };
-  return { v: 2, pax, consumo: r(F.sub), consumoTour: r(F.tipTour || 0), loza: F.loza && F.loza.renta ? { juegos: pax, porInvitado: r(F.loza.pg), total: r(F.loza.total), costo: r(F.loza.kit * pax), en: F.loza.en } : null, mobExterno: pax > (Q.mobiliarioMax || 100) && (S.s === "bodega" || S.s === "garden") ? pax - (Q.mobiliarioMax || 100) : 0, sobremesa: F.sobH ? { h: F.sobH, incluidas: Q.sobremesaHoras, monto: r(F.sobV), cortesia: !!F.sobZ, barra: !!F.sobCub, copa: Q.sobremesaCopa } : null, antesIva: r(F.antesIva + S.sub), fact: F.fact, propina: r(F.tip), propinaPct: Q.propina,
+  return { v: 2, pax, consumo: r(F.sub - (F.loza ? F.loza.total : 0)), consumoTour: r(F.tipTour || 0), loza: F.loza && F.loza.renta ? { juegos: pax, porInvitado: r(F.loza.pg), total: r(F.loza.total), costo: r(F.loza.kit * pax), en: F.loza.en } : null, mobExterno: pax > (Q.mobiliarioMax || 100) && (S.s === "bodega" || S.s === "garden") ? pax - (Q.mobiliarioMax || 100) : 0, sobremesa: F.sobH ? { h: F.sobH, incluidas: Q.sobremesaHoras, monto: r(F.sobV), cortesia: !!F.sobZ, barra: !!F.sobCub, copa: Q.sobremesaCopa } : null, antesIva: r(F.antesIva + S.sub), fact: F.fact, propina: r(F.tip), propinaPct: Q.propina,
     priv: ST.priv, hrs: ST.hrsEv, setup: ST.setup, H: ST.H, fmt: ST.fmt,
     crew: { lider: ST.on ? ST.lider : (X && X.sup ? 1 : 0), meseros: ST.meseros - ST.mdb, bar: ST.bar, coc: ST.coc, lav: ST.lav, est: X ? X.nVal : ST.est, ban: X ? X.nBan : 0, mdb: ST.mdb },
     apoyo: X ? { nVal: X.nVal, tVal: X.tVal, nBan: X.nBan, tBan: X.tBan } : null, renta: $("cz_modo").value === "renta",
