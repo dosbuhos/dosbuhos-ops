@@ -38,7 +38,7 @@
     sobremesaHoras: 3, sobremesaCopa: 120, mobiliarioMax: 100,   // mobiliarioMax: our tables and chairs reach this many guests   // restaurante: horas incluidas; consumo mínimo por invitado por hora extra, antes de IVA (18 dic 2026)
     margenOperacion: 25,   // % sobre el costo real del personal de operación que se cobra dentro de la renta (17 dic 2026)
     efectivoFactor: 1.67,  // se cotiza en efectivo × 1.67 (no es deducible)
-    transporte: 150, comida: 50,
+    transporte: 0, comida: 50,   // no transport allowance: never offered, staff come on their own (Eric, 19 dic 2026)
     minimo: 32500, minimoPax: 900, minimoHoraExtra: 5000,   // consumo mínimo de A y B antes de IVA en uso privado: $900 por invitado, nunca menos de $32,500, hasta 3 h; + por hora adicional
     comision: 5, comisionBase: 'consumo',   // Melanie: % on food and drink before IVA in every event (18 dic 2026), paid from margin
     // Space rent (Bodega and Winegarden, extra hours included, after the discount, without operation or support staff),

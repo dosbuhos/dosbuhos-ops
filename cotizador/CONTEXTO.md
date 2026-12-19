@@ -63,6 +63,7 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
 - **Mínimo garantizado**: never less than 2× their normal hour (normal day of salary + average tips, ÷ 8) for every hour on
   site; the house tops it up through payroll. On rent-only events that cost goes into the rent. Explained to the team as one
   rule, not a rent-only rate.
+- No transport allowance for event staff (never offered; they come on their own). Staff meal stays.
 - Pay is shown per hour against their normal hour (Plantilla y pagos, private message per person, /equipo page). Staff
   never see quotes, client billing or what others make.
 - Open with Antonio (sheet "Dos Búhos · Nómina de eventos"): payroll per person, whether the rules are payable and legal

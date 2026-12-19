@@ -397,7 +397,7 @@ function margenLines(P) {
     row("Alimentos", G.alimentosEst ? "costo tope de Lalo (precio ÷ 3.33)" : "costo de la hoja de Lalo", "−" + m(C.alimentos)) +
     row("Vino y barra", G.vinoEst ? "a precio de distribuidor; falta el costo de producción" : "a costo de producción", "−" + m(C.vino + C.otros)) +
     (C.loza ? row("Loza rentada", "", "−" + m(C.loza)) : "") +
-    row("Personal del evento", "tiempo extra, garantías, externos, transporte y comida", "−" + m(C.personal)) +
+    row("Personal del evento", "tiempo extra, garantías, externos y comida", "−" + m(C.personal)) +
     (C.insumos ? row("Insumos", `${m(CFG.insumosPax)} por invitado`, "−" + m(C.insumos)) : "") +
     (C.tarjeta ? row("Comisión de tarjeta", `${CFG.tarjetaPct} % de ${m(G.tarjetaMonto)} cobrados con tarjeta`, "−" + m(C.tarjeta)) : "") +
     row("Comisiones", G.luisAplica ? "Melanie, y Luis a su tope del 5 %" : "Melanie", "−" + m(C.melanie + C.luis)) +
@@ -589,7 +589,7 @@ function renderPersonal(P, F) {
   $("p_cost").innerHTML = [
     ["Tiempo extra por nómina", K.extraCosto, `bruto + ${Math.round((CFG.isn ?? 0.03) * 100)} % ISN; desde la hora ${(CFG.extraExentasDia ?? 3) + 1} del día, con IMSS${CFG.prestacionesEvento ? ` · + ${Math.round(CFG.prestacionesEvento * 100)} % prestaciones` : ""}`], ["Cocina y lavaloza externos", K.externos, "por hora, con cargas"],
     ["Bonos por evento (garantía)", K.complementoCosto, `${m(K.complementoMano)} en mano`], ["Meseros Dos Búhos", K.meserosDB, "nómina, con cargas"],
-    ["Transporte", K.transporte, `${m(CFG.transporte)} por persona`], ["Comida del equipo", K.comida, `${m(CFG.comida)} por persona`],
+    ...(K.transporte ? [["Transporte", K.transporte, `${m(CFG.transporte)} por persona`]] : []), ["Comida del equipo", K.comida, `${m(CFG.comida)} por persona`],
   ].filter(r => r[1] > 0.5).map(([a, v, d]) => `<div class="ln"><b>${a}<span class="d">${d}</span></b><i>${m(v)}</i></div>`).join("") +
     `<div class="ln tot"><b>Total para la casa</b><i>${m(K.total)}</i></div><div class="ln sub"><b>La propina no es costo de la casa: la paga el cliente${C.fact ? " (servicio facturado)" : " en efectivo"}.</b><i></i></div>`;
   $("p_opt").textContent = optText(P, F);
@@ -743,7 +743,7 @@ const WHY = {
     WH("Horas extra", WP(`Eventos privados. Todos están ${CFG.montajeAntes} h antes y ${CFG.montajeDespues} h después del evento. Es tiempo extra doble cada hora después de la línea del día (${V.lineasTexto(CFG)}); lo de antes es su horario normal. ${CFG.topeExtra ? `Máximo ${CFG.topeExtra} h al día.` : "Sin tope."} En mano queda ${Math.round(CFG.enManoExtra * 100)} %.`)) +
     WH("Mínimo garantizado", WP(`Nadie de los nuestros gana menos que esto: ${V.minimoTexto(CFG)}. Hora normal = día normal (sueldo y propinas) ÷ ${CFG.jornadaHoras || 8}. La diferencia se paga por nómina como bono por evento; en una renta sin alimentos va dentro de la renta.`)) +
     WH("Externos y meseros", WP(`Cocina o lavaloza externo: ${m(CFG.externoHora)} por hora en mano, sin garantía, con ${CFG.puntos.externo} punto de propina. Meseros del proveedor: ${m(CFG.linoHora)} por hora que les paga el cliente, más su parte de la propina.`)) +
-    WH("Además", WP(`Transporte ${m(CFG.transporte)} por persona en eventos privados y comida ${m(CFG.comida)} por persona.`)),
+    WH("Además", WP(`${CFG.transporte ? `Transporte ${m(CFG.transporte)} por persona en eventos privados y c` : "C"}omida ${m(CFG.comida)} por persona.`)),
   nomina: () => WH("Qué va por nómina", WP(`Tiempo extra al doble (bruto), bonos por evento para llegar a la garantía (en mano ÷ ${CFG.enManoNomina} para el bruto), cocineros y lavaloza externos por hora, meseros Dos Búhos a ${m(CFG.linoHora)} por hora y, con factura completa, el servicio.`)) +
     WH("Qué no", WP("La propina en efectivo no pasa por nómina ni por caja: se entrega en sobre, contra firma. Estacionamiento y baños se pagan en efectivo con recibo.")) +
     WH("Costo para la casa", WP(`Cada peso bruto de nómina cuesta ${CFG.costoNomina} con cargas; el tiempo extra suma 3 % de ISN; un externo cuesta ${CFG.costoExterno} por peso en mano.`)) +
@@ -777,7 +777,7 @@ function docBody(t) {
     const lino = (P.lino.n || P.mdb.n) ? `<h2>Meseros</h2>` + T(["", "Personas", "Horas", "Por hora", "Propina c/u", "Cada uno"], [
       ...(P.lino.n ? [["Proveedor (lo paga el cliente)", P.lino.n, P.lino.horas, m(P.lino.hora), m(P.lino.propina), m(P.lino.cadaUno)]] : []),
       ...(P.mdb.n ? [["Dos Búhos (nómina)", P.mdb.n, P.mdb.horas, m(CFG.linoHora), m(P.mdb.propina), m(P.mdb.porPersona + P.mdb.propina)]] : [])], ["", "n", "n", "n", "n", "n"]) : "";
-    const K = P.costo, cost = `<h2>Costo para la casa</h2>` + T(["Concepto", "Importe"], [...[["Tiempo extra por nómina (costo real)", K.extraCosto], ["Externos de cocina y lavaloza", K.externos], ["Bonos por evento (garantía)", K.complementoCosto], ["Meseros Dos Búhos", K.meserosDB], ["Transporte y comida", K.transporte + K.comida]].filter(r => r[1] > 0.5).map(([a, v]) => [a, m(v)]), Object.assign(["Total", m(K.total)], { _c: "tot" })], ["", "n"]);
+    const K = P.costo, cost = `<h2>Costo para la casa</h2>` + T(["Concepto", "Importe"], [...[["Tiempo extra por nómina (costo real)", K.extraCosto], ["Externos de cocina y lavaloza", K.externos], ["Bonos por evento (garantía)", K.complementoCosto], ["Meseros Dos Búhos", K.meserosDB], [K.transporte ? "Transporte y comida" : "Comida del equipo", K.transporte + K.comida]].filter(r => r[1] > 0.5).map(([a, v]) => [a, m(v)]), Object.assign(["Total", m(K.total)], { _c: "tot" })], ["", "n"]);
     return sum + `<h2>${t === "cierre" ? "Pago final" : "Nuestro equipo"}</h2>` + `<div class="note" style="margin:0 0 8px">Cómo se lee: <b>Paga</b> = tiempo extra al doble + propina por puntos + bono si hace falta para llegar al mínimo. <b>Por hora</b> = paga ÷ horas en el evento (con montaje y cierre). <b>Tu hora normal</b> = un día normal (sueldo + propinas promedio) ÷ ${CFG.jornadaHoras || 8}. <b>Veces</b> = cuánto rinde cada hora del evento contra una hora normal. Todo es aparte del sueldo normal.</div>` + T(["Nombre", "Puesto", "Horas en el evento", "Tiempo extra", "Propina", "Bono al mínimo", "Paga", "Por hora", "Tu hora normal", "Veces"], rows, ["", "", "n", "n", "n", "n", "n", "n", "n", "n"]) + `<div class="cols"><div>${lino}</div><div>${cost}</div></div>` +
       (t === "cierre" && get(E, "cierre.notas") ? `<h2>Notas</h2><div class="box">${esc(get(E, "cierre.notas"))}</div>` : "") +
       (t === "cierre" ? `<div class="sig"><div>Coordinador(a) · entrega del reparto</div><div>Melanie Harris · revisión</div></div>` : `<div class="note">Uso interno. Las pagas por persona no se comparten con el equipo; para anotarse se publica el texto por puesto.</div>`);

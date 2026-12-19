@@ -1727,7 +1727,7 @@ const WHY = {
       ["Hacienda completa en exclusiva (además)", m(r.est)]])); }).join("") +
     WH("Restaurante", WP("En horario regular, sin renta hasta 3 horas. Más tiempo, se cotiza aparte.")) +
     WH("Cómo se calcula", WP(`Renta = tarifa × invitados × horas, con mínimo ${P.minPax} invitados y ${P.minHrs} horas, y nunca más que el tope del espacio completo (el tope sube con las horas adicionales).`) +
-      WP(`Personal de operación: el costo real de la gente de Dos Búhos que trabaja el evento (hora extra con cargas, cocina externa, transporte y comida, con las tarifas que valida contabilidad), más ${Q.margenOperacion} %, redondeado a $100. Crece con el equipo del evento, no con las horas: nadie cobra más de ${CV.topeExtra} horas extra. El cliente lo ve dentro de "Renta del espacio · incluye personal de operación". No tiene descuento.`) +
+      WP(`Personal de operación: el costo real de la gente de Dos Búhos que trabaja el evento (hora extra con cargas, cocina externa y comida, con las tarifas que valida contabilidad), más ${Q.margenOperacion} %, redondeado a $100. Crece con el equipo del evento, no con las horas: nadie cobra más de ${CV.topeExtra} horas extra. El cliente lo ve dentro de "Renta del espacio · incluye personal de operación". No tiene descuento.`) +
       WP(`Solo renta del espacio: no hay cocina ni meseros nuestros. Si un(a) coordinador(a) supervisa (Jess o Luis), su costo con su garantía va dentro de la renta; se quita con el interruptor "Supervisa". Estacionamiento y sanitarios se cotizan en "Personal de apoyo", en cualquier evento privado.`) +
       WP(`Solo renta con extras de Dos Búhos: el cliente trae su banquete y nos puede contratar barra libre, copa de bienvenida, recorrido y cata o botellas. No hay consumo mínimo. Con barra libre, los bartenders son del proveedor (estándar o premium; los paga el cliente, directo) y ponemos una persona de lavaloza para la cristalería, dentro de la renta. La propina para el equipo es el ${Q.propina} % de lo que servimos.`) +
       WP(`Descuento en el espacio: en porcentaje o en pesos, sobre toda la renta (espacio principal, horas adicionales, hacienda completa y espacios adicionales; no sobre el personal de operación). Hasta ${P.cortesiaMax} % a criterio del equipo; más, solo con autorización de Eric. El cliente lo ve como "Cortesía de la casa". No aplica al personal de operación ni al de apoyo.`) +
@@ -2030,7 +2030,7 @@ function renderMargen(MG) {
     row("Alimentos", MG.alimentosEst ? "costo tope de Lalo (precio ÷ 3.33)" : "costo de la hoja de Lalo", "−" + m(C.alimentos)) +
     row("Vino y barra", MG.vinoEst ? "a precio de distribuidor; falta el costo de producción" : "a costo de producción", "−" + m(C.vino + C.otros)) +
     (C.loza ? row("Loza rentada", "", "−" + m(C.loza)) : "") +
-    row("Personal del evento", "tiempo extra, garantías, externos, transporte y comida", "−" + m(C.personal)) +
+    row("Personal del evento", "tiempo extra, garantías, externos y comida", "−" + m(C.personal)) +
     (C.insumos ? row("Insumos", "", "−" + m(C.insumos)) : "") +
     row("Comisiones", MG.luisAplica ? "Melanie y Luis (al 5 %, su tope)" : "Melanie", "−" + m(C.melanie + C.luis)) +
     (C.melRenta ? row("Renta · Melanie y fondo", `${CV.rentaMelanie} % inversión, ${CV.rentaFondo} % mantenimiento`, "−" + m(C.melRenta + C.fondo)) : "") +
