@@ -233,6 +233,8 @@ const NOMBRE_AREA = { cocina: 'Cocina', bodega: 'Bodega', jardin: 'Jardín y vi�
   uniformes: 'Uniformes', servicios: 'Servicios', obra: 'Obra', uva: 'Compra de uva',
   fletes: 'Fletes', donativos: 'Donativos', anticipos: 'Anticipos', impuestos: 'Impuestos',
   capex: 'Equipo', sin_clasificar: 'Sin clasificar' };
+// The areas of the price list, in the order people pick from.
+const AREAS_LISTADO = ['cocina', 'bodega', 'jardin', 'mantenimiento', 'limpieza', 'empaque', 'oficina', 'uniformes'];
 const ORDENES = [['gasto', 'Más gasto'], ['cambio', 'Mayor alza de precio'],
   ['reciente', 'Comprado más recientemente'], ['compras', 'Más veces comprado'], ['nombre', 'Nombre']];
 
@@ -246,38 +248,45 @@ async function vistaPrecios() {
   const d = await api('items' + (qs.toString() ? `?${qs}` : ''));
 
   const total = (d.areas || []).reduce((a, x) => a + (x.gasto || 0), 0);
-  // Areas are a select, not a chip strip: on a 390px phone only three chips fit and
-  // nobody found Bodega, Jardín or Limpieza without dragging. The count rides along in
-  // the option text so the list still says how big each area is.
+  // One "Mostrar" select holds every slice of the page: the areas of the price list,
+  // the four special views, and the areas inside a special view. A chip strip showed
+  // three areas on a 390px phone and hid the rest off the edge; a select shows them all
+  // and costs one row. Values: a:<area> listado, v:<view>, s:<area> inside the view.
   const nItems = (d.areas || []).reduce((a, x) => a + x.items, 0);
-  const opcionesArea = [['', `Todas las áreas · ${nItems.toLocaleString('es-MX')}`]]
-    .concat((d.areas || []).map((a) => [a.categoria,
-      `${NOMBRE_AREA[a.categoria] || titulo(a.categoria)} · ${a.items.toLocaleString('es-MX')}`]));
-  // An area picked earlier may not exist in the current view; keep it selectable so the
-  // select never silently shows a different area than the list is filtered by.
-  if (areaPrecios && !opcionesArea.some(([v]) => v === areaPrecios)) {
-    opcionesArea.push([areaPrecios, `${NOMBRE_AREA[areaPrecios] || titulo(areaPrecios)} · 0`]);
-  }
-  const especiales = [['ver:referencia', 'Contra el mercado'], ['ver:revisar', 'Revisar tamaño'],
-    ['ver:unicas', 'Compradas una vez'], ['ver:fuera', 'Fuera del listado']];
+  const n = (x) => Number(x || 0).toLocaleString('es-MX');
+  const cuenta = Object.fromEntries((d.areas || []).map((a) => [a.categoria, a.items]));
+  const VISTAS = [['referencia', 'Contra el mercado'], ['revisar', 'Revisar tamaño'],
+    ['unicas', 'Compradas una vez'], ['fuera', 'Fuera del listado']];
+  const nombreVista = Object.fromEntries(VISTAS);
+  const opt = (v, t) => `<option value="${esc(v)}" ${valorMostrar === v ? 'selected' : ''}>${esc(t)}</option>`;
+  const valorMostrar = verPrecios ? (areaPrecios ? `s:${areaPrecios}` : `v:${verPrecios}`) : `a:${areaPrecios}`;
+  const listado = !verPrecios;
+  const gruposMostrar = `
+    <optgroup label="Listado de precios">
+      ${opt('a:', listado ? `Todas las áreas · ${n(nItems)}` : 'Todas las áreas')}
+      ${AREAS_LISTADO.map((a) => opt(`a:${a}`, listado
+        ? `${NOMBRE_AREA[a]} · ${n(cuenta[a])}` : NOMBRE_AREA[a])).join('')}
+    </optgroup>
+    <optgroup label="Otras vistas">
+      ${VISTAS.map(([v, t]) => opt(`v:${v}`, t)).join('')}
+    </optgroup>
+    ${verPrecios && (d.areas || []).length > 1 ? `<optgroup label="Dentro de ${esc(nombreVista[verPrecios] || '')}">
+      ${(d.areas || []).map((a) => opt(`s:${a.categoria}`,
+        `${NOMBRE_AREA[a.categoria] || titulo(a.categoria)} · ${n(a.items)}`)).join('')}
+    </optgroup>` : ''}`;
 
   return `
   <label class="busca lead"><input id="q" value="${esc(busca)}" placeholder="Buscar un artículo" autocomplete="off"></label>
 
   <div class="campo">
-    <label for="area-precios">Área</label>
-    <select id="area-precios">${opcionesArea.map(([v, t]) =>
-      `<option value="${esc(v)}" ${areaPrecios === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+    <label for="mostrar">Mostrar</label>
+    <select id="mostrar">${gruposMostrar}</select>
   </div>
 
   <div class="campo sep">
     <label for="orden">Ordenar por</label>
     <select id="orden">${ORDENES.map(([v, t]) =>
       `<option value="${v}" ${ordenPrecios === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
-  </div>
-
-  <div class="filtros envuelve sep" role="group" aria-label="Otras vistas">
-    ${especiales.map(([k, t]) => `<button class="f-chip tenue" data-corte="${k}" ${verPrecios === k.slice(4) ? 'aria-pressed="true"' : ''}>${t}</button>`).join('')}
   </div>
 
   ${verPrecios === 'fuera' ? `<p class="nota sep">Esto no es un listado de precios: son servicios, donativos,
@@ -490,15 +499,6 @@ document.addEventListener('click', async (ev) => {
   const v = t.closest('[data-ver]');
   if (v) { verPrecios = v.dataset.ver; return pinta(); }
 
-  // Precios: picking a special view clears the area, because "Fuera del listado" within
-  // one area is a slice nobody asked for. Areas themselves come from the select.
-  const corte = t.closest('[data-corte]');
-  if (corte) {
-    const [tipo, valor] = corte.dataset.corte.split(':');
-    if (tipo === 'area') { areaPrecios = valor || ''; }
-    else { verPrecios = verPrecios === valor ? '' : valor; areaPrecios = ''; }
-    return pinta();
-  }
 
   const dec = t.closest('[data-dec]');
   if (dec) {
@@ -538,7 +538,13 @@ document.addEventListener('change', (ev) => {
 document.addEventListener('input', (ev) => {
   if (ev.target.id === 'q') { busca = ev.target.value; clearTimeout(pinta._t); pinta._t = setTimeout(pinta, 250); }
   if (ev.target.id === 'orden') { ordenPrecios = ev.target.value; pinta(); }
-  if (ev.target.id === 'area-precios') { areaPrecios = ev.target.value; pinta(); }
+  if (ev.target.id === 'mostrar') {
+    const [tipo, valor] = [ev.target.value.slice(0, 1), ev.target.value.slice(2)];
+    if (tipo === 'a') { verPrecios = ''; areaPrecios = valor; }
+    else if (tipo === 'v') { verPrecios = valor; areaPrecios = ''; }
+    else { areaPrecios = valor; }
+    pinta();
+  }
 });
 
 S.vista = location.hash.slice(1) || 'inicio';
