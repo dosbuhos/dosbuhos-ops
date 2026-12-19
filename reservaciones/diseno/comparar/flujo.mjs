@@ -811,7 +811,8 @@ for (const [ancho, como] of [[1440, 'duena'], [390, 'duena'], [1440, 'anfitrion'
     await v.p.evaluate(() => document.querySelector('#dia-p [data-capacidad], #app [data-dia-panel] [data-capacidad]').click());
     await v.p.waitForSelector('#capacidad-p [role="dialog"]', { timeout: 4000 }).catch(() => {});
     const capT = await v.p.evaluate(() => { const c = document.querySelector('#capacidad-p'); return c ? c.innerText.replace(/\s+/g, ' ') : ''; });
-    const leyenda = await v.p.evaluate(() => (document.querySelector('#app [data-calendario]') || {}).innerText || '');
+    // the legend is folded (Eric, 19 Dec 2026): it is there, closed until opened
+    const leyenda = await v.p.evaluate(() => { const c = document.querySelector('#app [data-calendario]'), l = c && c.querySelector('details[data-leyenda]'); return l && !l.open ? c.textContent : ''; });
     ok(/Lo que puede atender la cocina/.test(capT) && /150 personas al día/.test(capT) && /Cómo se calculó/.test(capT) && /lavaloza/.test(capT) && (como === 'anfitrion' ? !/Revisar con Claude/.test(capT) : /Revisar con Claude/.test(capT)) && /la cocina, que puede atender unas 150 personas al día/.test(leyenda.replace(/\s+/g, ' ')),
       `PR20 (${ancho} ${como}) el asterisco abre cómo se estimó lo que puede atender la cocina (150 al día), con Claude para revisarlo: ${capT.slice(0, 90)}`);
     await v.p.evaluate(() => document.querySelector('#capacidad-p [data-cerrar-cap]').click()); await v.p.evaluate(() => document.getElementById('dia-p')?.remove());
