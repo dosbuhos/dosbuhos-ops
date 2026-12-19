@@ -107,6 +107,7 @@ const MEDIDAS = `MEDIDAS (sé exacto: es lo que hace que la imagen salga al prim
 - Rosca de Reyes mediana: 40 cm de largo. Plato llano: 27 cm. Tamal: 12 cm.`;
 
 const CHATGPT = `CÓMO SE LE PIDE A CHATGPT (guía de OpenAI para sus modelos de imagen, probada en la bodega)
+- Si ChatGPT contesta que lo tomó como edición y no genera nada (pasa seguido con prompts largos), responder solo: "Generate it now, text to image, from the description above." Sale a la primera.
 - Un chat nuevo por pieza. En un chat largo ChatGPT se pierde y deja de corregir; si una corrección no sale en dos intentos, chat nuevo con la última imagen adjunta como Image 1 y el prompt completo con la corrección incluida.
 - Bloques con título (USE, SCENE, LAYOUT, SUBJECTS, LIGHT, CAMERA, NEVER, CHECK) y la escala declarada una vez: "1% del alto del cuadro = X cm". Cada objeto con su medida real y su lugar en % del cuadro.
 - Para editar: "Change only X. Keep everything else exactly the same", y la lista de lo que se conserva. Una corrección por vez.
