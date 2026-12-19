@@ -229,3 +229,22 @@ test('las reglas sin clave no tocan lo que ya trae clave', () => {
   assert.equal(clasifica('31162800', 'PIJA PARA LAMINA RES 1/2').categoria, 'mantenimiento');
   assert.equal(clasifica('80141600', 'SERVICIO DE PAN Y CAFE EVENTO').categoria, 'servicios');
 });
+
+// --- nombres legibles ------------------------------------------------------
+
+import { legible } from '../public/texto.js';
+
+test('los nombres en mayúsculas se muestran en tipo oración', () => {
+  assert.equal(legible('BOTELLA VACIA BORDALESA BLANCA 750'), 'Botella vacia bordalesa blanca 750');
+  assert.equal(legible('MILANESA POLLO ORGANICO       '), 'Milanesa pollo organico');
+  assert.equal(legible('TAPON SCOTT MICRO PLAIN 44X24 (DIAM USA)'), 'Tapon scott micro plain 44X24 (DIAM USA)');
+  assert.equal(legible('VIAJE TEPETATE ARNEADO 7M3'), 'Viaje tepetate arneado 7M3');
+  assert.equal(legible('PIÑA MIEL'), 'Piña miel');
+});
+
+test('lo escrito con cuidado no se toca', () => {
+  assert.equal(legible('Mezcla De Quesos Lyncott 5k'), 'Mezcla De Quesos Lyncott 5k');
+  assert.equal(legible('Queso Crema Philadelphia 180g'), 'Queso Crema Philadelphia 180g');
+  assert.equal(legible('IVA'), 'IVA');
+  assert.equal(legible(null), '');
+});

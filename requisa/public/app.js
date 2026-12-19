@@ -1,6 +1,8 @@
 // Requisa — phone app. Four tabs: what needs me, the requisiciones, what things cost, what looks wrong.
 // Everything renders from one state object; no framework, no build step (house rule).
 
+import { legible } from './texto.js';
+
 const $ = (s, r = document) => r.querySelector(s);
 const api = async (ruta, opc) => {
   const r = await fetch(`api/${ruta}`, { headers: { 'content-type': 'application/json' }, ...opc });
@@ -297,7 +299,7 @@ async function vistaPrecios() {
     const cls = sube === null ? '' : Math.abs(sube) < 3 ? 'igual' : sube > 0 ? 'sube' : 'baja';
     const sem = i.semaforo;
     return `<button class="fila" data-item="${i.id}">
-      <span class="fila-t"><b>${esc(i.nombre)}</b>
+      <span class="fila-t"><b>${esc(legible(i.nombre))}</b>
         <span class="meta">${i.compras} compra${i.compras === 1 ? '' : 's'} · ${money(i.gasto || 0)} en total · ${hace(i.ultima)}</span>
         ${sem ? `<span class="luz ${sem.color}">${sem.color === 'verde' ? 'Al precio de mercado o mejor'
           : sem.color === 'amarillo' ? `${sem.sobre}% arriba del mercado` : `${sem.sobre}% arriba del mercado`}</span>` : ''}
@@ -324,7 +326,7 @@ async function abreItem(id) {
   const prov = new Map();
   for (const c of d.compras) prov.set(c.emisor_nombre, (prov.get(c.emisor_nombre) || 0) + c.importe);
   const sem = d.semaforo;
-  hoja(esc(d.item.nombre), `
+  hoja(esc(legible(d.item.nombre)), `
     <div class="precio"><b>${money2(d.compras.at(-1)?.valor_unitario || 0)}</b>
       ${d.item.factor > 1 && !d.item.revisar_unidad ? `<span class="base">${money2(d.compras.at(-1)?.precio_base || 0)} por ${esc(d.item.unidad_base)}</span>` : ''}</div>
     <p class="note">${d.compras.length} compras · clave SAT ${esc(d.item.clave_prodserv || '—')}</p>
