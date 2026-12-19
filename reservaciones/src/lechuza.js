@@ -104,7 +104,8 @@ const MEDIDAS = `MEDIDAS (sé exacto: es lo que hace que la imagen salga al prim
 - Botella Borgoña 75 cl: 29.5 × 8 cm, hombro caído. Botella Burdeos 75 cl: 30 × 7.5 cm, hombro marcado.
 - Etiqueta de 750 ml: 9 cm de alto (tan alta como ancha es la botella; nunca se estira), envuelve dos tercios de la botella, su borde de abajo a 2.5 cm de la base.
 - Flauta: 23 cm de alto, cáliz de 6.5 cm. Copa de blanco: 21 cm, cáliz de 8 cm. Copa de tinto: 23 cm, cáliz de 10 cm. Vaso old fashioned: 9 × 8.5 cm.
-- Rosca de Reyes mediana: 40 cm de largo. Plato llano: 27 cm. Tamal: 12 cm.`;
+- Rosca de Reyes mediana: 40 cm de largo. Plato llano: 27 cm. Tamal: 12 cm.
+- Pipeta de barrica (la de vidrio para sacar vino): tubo recto de 45 × 2.5 cm, del mismo diámetro de punta a punta y sin bulbo; arriba la boca abierta, cortada recta y sin estrechar, para taparla con el pulgar; abajo la punta roma y redondeada como un tubo de ensayo, con un orificio de 7 mm. Nunca afilada ni en aguja.`;
 
 const CHATGPT = `CÓMO SE LE PIDE A CHATGPT (guía de OpenAI para sus modelos de imagen, probada en la bodega)
 - Si ChatGPT contesta que lo tomó como edición y no genera nada (pasa seguido con prompts largos), responder solo: "Generate it now, text to image, from the description above." Sale a la primera.
