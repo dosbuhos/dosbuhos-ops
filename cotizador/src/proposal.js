@@ -32,7 +32,9 @@ const vigencia = () => { const d = new Date(Date.now() + 15 * 864e5); return d.t
 export function proposalHTML(d, base, note) {
   const sp = SPACE[d.space?.key] || null;
   const isBoda = /boda|wedding|matrimonio/i.test(d.evento || '');
-  const coverF = sp ? sp.photo : (isBoda ? 'wedding-toast.jpg' : 'hacienda.jpg');   // the cover shows the space they are booking (19 dic 2026)
+  // The cover sets the mood; the booked space's own photo goes under "El espacio" on page 2, with its name (19 dic 2026:
+  // page 2 was picking a photo of another space, so a Bodega de Arte quote showed the Winegarden).
+  const coverF = isBoda ? 'wedding-toast.jpg' : 'hacienda.jpg';
   const cover = photo(coverF);
   const used = new Set([coverF]);
   const pick = (...cands) => { const c = cands.find(x => !used.has(x)); used.add(c); return photo(c); };
@@ -229,7 +231,7 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
     <div class="it">${(d.it || []).length ? d.it.map(([t, h, x]) => `<div class="t">${esc(t)}&nbsp;</div><div class="d"><b>${esc(h)}</b><span>${esc(x)}</span></div>`).join('') : `<div class="t">&nbsp;</div><div class="d"><span>Afinamos juntos el menú, la barra y los tiempos.</span></div>`}</div>
     <h2 style="margin-top:0">El espacio<small>${esc(sp ? sp.name : 'Por definir')}</small></h2>
     <div class="spc">
-      <div><div class="im" style="background-image:url('${pick(...(sp ? ['bodega-arte.jpg', 'winegarden-night.jpg', 'lunch-table.jpg'].filter(x => x !== sp.photo) : []), hasTour ? 'recorrido.jpg' : 'hacienda.jpg', 'lunch-table.jpg')}')"></div><div class="cap">Bodega Dos Búhos</div></div>
+      <div><div class="im" style="background-image:url('${sp ? (used.add(sp.photo), photo(sp.photo)) : pick(hasTour ? 'recorrido.jpg' : 'hacienda.jpg', 'lunch-table.jpg')}')"></div><div class="cap">${esc(sp ? sp.cap : 'Bodega Dos Búhos')}</div></div>
       <div>${para(d.space?.text || 'Elegimos juntos el espacio que mejor le vaya a su grupo: la Bodega de Arte, el Winegarden o una mesa en nuestro restaurante.')}
         ${incl.length ? `<div class="inc">${incl.map(x => `<div>${esc(x)}</div>`).join('')}</div>` : ''}</div>
     </div>
