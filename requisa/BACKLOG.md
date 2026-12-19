@@ -177,8 +177,8 @@ la vista de computadora y la de reportes. NADA de esto está construido.
   importe > 0. Comprobado antes contra D1: cambia exactamente una norma, 84111506
   de 0% a 16% (80 de 80 renglones); ninguna otra clave se mueve. Las 5 banderas
   quedaron como `ignorada` con nota de por qué (reabrir = estado abierta).
-  **Las otras 9 son para que alguien las vea:** alimento para mascota al 0% (3,
+  **Las otras 9 son para que alguien las vea:** alimento para mascota al 0% (2,
   la ley dice 16%), agua tónica al 0% (4, la clave va al 16% el 97% de las
-  veces) y servilletas/toallas al 0% (2). Pueden ser facturas mal timbradas y
+  veces) y servilletas/toallas al 0% (3). Pueden ser facturas mal timbradas y
   no deducibles.
 
