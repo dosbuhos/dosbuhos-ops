@@ -1,0 +1,38 @@
+Create a brand-new photorealistic image from this description; there is nothing to edit and no reference image.
+
+USE
+A print advertisement for Bodega Dos Búhos, a Mexican winery. Vertical 4:5. Our team adds the headline, the logo and our real label afterwards, so the image contains no text, letters, numbers or logos anywhere.
+
+SCENE
+A quiet studio still life in the manner of a Food & Wine or Quintessa print ad, with the calm of a Spanish bodegón painting. A lime-washed wall (#EEEAE2, faint trowel marks) above a thick ledge of warm grey-pink cantera stone (#8C7B68, fine pores). The ledge's front edge is a straight horizontal line at 78% from the top; below it, its shadowed front face fills the frame to the bottom.
+
+LAYOUT (percent of the final frame: vertical from the top edge, horizontal from the left edge)
+- Top 0–36%: empty wall, texture only. The headline goes here; nothing rises into it except the neck of the bottle on the right.
+- Scale: 1% of the frame height = 0.625 cm. Every object below is drawn to its real size on that scale.
+
+SUBJECTS
+1. The rosca de Reyes (left). An oval ring of golden-brown sweet bread, 40 cm long, glossy egg-washed crust, stripes of crackly cream sugar paste, strips of deep red ate, slices of candied green fig and candied orange peel. It sits on plain brown baking paper on the ledge, running off the left edge of the frame to 56% from the left, seen at a low three-quarter angle so the hole in the middle shows. Real bakery bread: uneven crumb, cracks in the sugar paste, crumbs on the paper. One slice is cut out and pulled forward toward the camera; in its cut face, half buried in the soft crumb, lies a tiny smooth white porcelain baby figurine (3 cm long), the sharpest thing in the picture.
+2. The flute (centre right). A tall, slender crystal Champagne flute, 23 cm tall, its foot on the ledge at 70% from the top, its rim at 33% from the top, centred at 61% from the left. Pale straw-gold pét-nat, slightly cloudy, a fine stream of bubbles, a thin ring of foam, cold condensation on the glass. The wine stays in the flute.
+3. The bottle (right). One standard 75 cl Champagne bottle, the classic Champenoise shape, deep green glass #1F3A24 (glowing #2F5130 where light passes through). Real size 30 cm tall and 9 cm wide: its height is exactly 3.33 times its width; slender, never squat.
+   - Base on the ledge at 70% from the top, on the same line as the flute's foot. Rounded heel.
+   - Body: a straight cylinder 18% of the frame wide, from 71% to 89% from the left, rising straight to 41% from the top.
+   - Shoulder: one long gentle S-curve with no corner, from 41% up to 30%.
+   - Neck: straight, 6% of the frame wide, from 30% up to 23.6%.
+   - Lip: a rounded glass ring, 6.4% of the frame wide, from 23.6% up to 22%.
+   - Open and bare: no cork, no foil, no capsule. Plain green glass all the way to the open lip.
+   - One blank label of thick matte paper, pale warm grey #DCD8CF, wrapping round the body: its left and right ends are out of sight behind the bottle, its top and bottom edges follow the curve of the glass. Bottom edge at 66% from the top, top edge at 51.6% (the label is exactly as tall as the bottle is wide). Completely blank.
+   - Cold droplets on the glass, not on the label.
+4. The cork (front right). One mushroom-shaped Champagne cork with its twisted wire cage, lying on its side on the ledge in front of the bottle's right half, from 78% to 90% from the left, between 70% and 74% from the top.
+Nothing else: no plate, no knife, no napkin, no candles, no crown, no second glass.
+
+LIGHT
+One large soft window light from the left at 30°, late morning in an old house: gentle shadows falling to the right, a long soft vertical highlight down the left side of the bottle and flute, the right side of the bottle falling to deep green-black, light through the wine making a small gold glow on the ledge.
+
+CAMERA
+100 mm, f/11, camera at the height of the ledge tilted down 8°, sharp front to back. Medium-format photograph, fine grain like Kodak Portra 400, matte.
+
+NEVER
+Text, letters, numbers or logos anywhere, including on the label; foil or a capsule on the bottle; a squat, wide or short bottle; a bottle smaller than described; landscapes, windows, skies; candles, ribbons, confetti, glitter, bokeh, lens flare, glow, haze; plastic-looking or AI-smooth bread; a doll-like or painted figurine; wine outside the flute; people or hands.
+
+CHECK BEFORE YOU SHOW ME
+1. The bottle is 3.33 times as tall as it is wide, its lip at 22% and its base at 70% from the top. 2. The bottle is open and bare, with no foil. 3. The label is blank, as tall as the bottle is wide, and wraps round out of sight. 4. The flute's rim is near the bottle's shoulder. 5. No letters anywhere. If a check fails, regenerate before showing me. Show one image and no commentary.

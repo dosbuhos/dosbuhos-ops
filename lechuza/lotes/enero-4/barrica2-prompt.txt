@@ -1,0 +1,48 @@
+Make a photograph.
+
+USE
+A poster for Bodega Dos Búhos, a Mexican winery: an evening in our barrel cellar where the winemaker opens the barrels and serves the young wine with a long glass pipette, before it is bottled. Vertical 4:5. Our team stamps the headline and the details onto the oak afterwards, so the image has no text, letters, numbers, chalk marks, brands, stamps or logos anywhere.
+
+SCENE
+A graphic, almost abstract top-down photograph in the manner of a Quintessa or Aesop print ad: one surface, one opening, one tool. The idea: a peephole into the wine. We look straight down onto the belly of one French oak barrel lying on its side. Its bung has just been taken out, and through the round bung hole we see the dark surface of the young wine resting inside.
+
+LAYOUT (percent of the final frame: vertical from the top edge, horizontal from the left edge)
+- Scale: 1% of the frame height = 0.5 cm; the frame shows 50 cm × 40 cm of the barrel. Every object is drawn to its real size on that scale.
+- The barrel's oak fills the whole frame edge to edge: pale golden French oak staves, each 8.5 cm wide (21% of the frame width), running straight from the top edge to the bottom edge, with fine tight grain, slight steps and thin dark joints between staves. The centre stave runs from 39% to 60% from the left. Because the belly curves away, the staves darken gently toward the left and right edges.
+- One black iron hoop, 4 cm wide, crosses the full width horizontally from 3% to 11% from the top, with two round rivets.
+- From 12% to 36% from the top: plain staves only. The headline goes here.
+- From 86% to 100%: plain staves only, evenly lit. The details go here.
+
+SUBJECTS
+1. The bung hole: a clean round hole 5 cm across (10% of the frame height) in the centre stave, its centre at 50% from the left and 56% from the top. Around it on the wood, a soft irregular ring of deep purple wine stain about 9 cm across, as on every cellar barrel. Through the hole, a few centimetres down, the still, mirror-dark surface of the young red wine, deep purple-ruby, with one tiny bright reflection of the light above.
+2. The bung: a smooth rounded oak bung, 5.5 cm across, lying on its side on the wood just to the right of the hole, its lower half stained purple.
+3. The pipette: one clear glass wine pipette, 32 cm long and 2.5 cm thick, lying diagonally across the staves from the lower left (its top end at 14% from the left, 82% from the top) to the upper right (its tip near the hole, at 44% from the left, 60% from the top). Inside the glass, a column of the same young wine filling its lower half, glowing ruby where light passes through.
+Nothing else.
+
+LIGHT
+One soft directional light from the upper left, raking across the staves at about 25°: the grain and the small steps between staves show, the pipette throws a soft shadow down and to the right with a faint red tint in it.
+
+CAMERA
+Shot straight down from directly above, 100 mm lens, f/11, sharp edge to edge. Medium-format photograph, fine grain like Kodak Portra 400, matte.
+
+PALETTE
+Oak pale gold #D9B98A to honey #C49A62, darker #8A6A44 at the edges and in the joints. Hoop black #1E1B18. Stain #5B1A28 fading to violet-grey. Wine #3A0F1E glowing #8E2A3A.
+
+NEVER
+Text, letters, numbers, chalk, branding, stamps or logos anywhere; a whole barrel, a barrel head or racks; people or hands; wine on the wood other than the old stain; glasses, bottles, candles; fog, haze, glow, bokeh, lens flare, vignettes; 3D render look, plastic gloss.
+
+CHECK BEFORE YOU SHOW ME
+1. Shot straight down; the oak fills the frame edge to edge. 2. The hoop crosses the top from 3% to 11%; 12–36% and 86–100% are plain staves. 3. Through the hole we see the dark wine. 4. No letters or marks anywhere. Show one image and no commentary.
+
+----- EDIT SENT IN THE SAME CHAT (fixed the wine thief; Eric: "biggest problem is the pointy end") -----
+
+Edit the last image. Change only the glass wine thief. Keep everything else exactly the same: the oak staves, the iron hoop and rivets, the bung hole and the wine inside it, the purple stain, the bung, the light, the camera and the framing.
+
+Replace the wine thief with a real barrel wine thief of the classic hand-blown kind:
+- One straight, clear borosilicate glass tube, 45 cm long and 2.5 cm across (5% of the frame height wide), the SAME diameter along its whole length: no bulb, no swelling, no narrowing in the middle.
+- Top end: open, cut straight across with a smooth, rounded, fire-polished rim, exactly as wide as the rest of the tube, so a thumb can cover it. No taper at the top.
+- Bottom end: blunt and rounded like the bottom of a test tube, with only a short soft rounding in the last 2 cm to a small round opening 7 mm across in its very end. NO point, NO needle, NO spike, NO long taper.
+- It lies in the same place and direction as now: diagonally across the staves from the lower left, where its open top end runs out of the frame, to its rounded bottom end, which rests on the purple stain about 3 cm short of the bung hole (its end at 43% from the left and 62% from the top), not touching the hole.
+- Inside it, the same young red wine fills the half nearest the bottom end, glowing ruby where the light passes through; the upper half is empty clear glass with soft reflections. Its soft shadow falls down and to the right with a faint red tint.
+
+No text or letters anywhere. Show one image and no commentary.

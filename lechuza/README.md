@@ -4,6 +4,20 @@ Lechuza is the design system for Dos Búhos promotions (the guide lives in Pulso
 and in the Claude doc "Lechuza · Dos Búhos design system"). This folder holds the tools that run outside Pulso.
 Nothing here is deployed; there is no Worker.
 
+**Start with `PLAYBOOK.md`:** how the winning ads are made, step by step, with what failed and why. Any Claude making a
+Dos Búhos ad (in a chat or in Pulso) reads it first.
+
+| Folder | What's in it |
+|---|---|
+| `PLAYBOOK.md` | The method: the idea, the prompt recipe, setting the type, the checks, the failures |
+| `lotes/` | Every January 2027 ad: prompt, ChatGPT image, layout script, finished ad, and Eric's grade (`lotes/README.md`) |
+| `tipo/kit.py` | The type kit the layout scripts use (Bodoni Moda, Archivo, Caveat, the logo), with the Bodoni optical-size fix |
+| `tipo/fuentes/` | The variable fonts the kit uses (OFL) |
+| `tipo/canva/` | The team's static "Lechuza …" fonts for Canva, rebuilt 19 Dec 2026 so no letter loses its bar |
+| `etiqueta.py`, `etiquetas/` | Our real label wrapped onto a generated bottle (below) |
+
+Needs Python 3 with `pillow`, `numpy` and `opencv-python`.
+
 ## Our real label on a generated bottle: `etiqueta.py`
 
 ChatGPT draws the bottle to exact size with a **blank** label that wraps around it (see MEDIDAS in the guide).
