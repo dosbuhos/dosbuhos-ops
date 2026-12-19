@@ -10,7 +10,7 @@
 // holiday the winery closes (Navidad and Año nuevo: no sales on 25 Dec and 1 Jan in 2024 and 2025) with nothing booked.
 //   calendarioMes(g, hoy, mes, porDiaP, ahora, cap, extrasP, historia) -> { mes, capacidad, crecer, columnas: [{ dia, p, t }],
 //     dias: [{ fecha, paso, n, ref, estado, nivel, festivo, cerrado, metaDia?, suelen?, sinConteo?, cuentas?, conReserva?,
-//       enMesas?, maridaje?, picnic? (ahead: the people booked at tables, for the maridaje, for picnics), t: { n, ref, estado, nivel, estimado, rec, cat, prepago?, metaDia?, suelen? } }] }
+//       enMesas?, maridaje?, picnic? (ahead: the people booked at tables, for the maridaje, for picnics), t: { n, ref, estado, nivel, estimado, rec, cat, prepago?, wansoft?, metaDia?, suelen? } }] }
 //   historia: { rezdy, antes } in place of src/historia-datos.js (tests).
 // estado (atras, normal, adelante, lleno) drives the band's counts; nivel (lejos, cerca, meta, arriba, lleno, null) the
 // colours. Only the restaurant can be "lleno": the kitchen's capacity is for it alone.
@@ -122,7 +122,7 @@ export async function calendarioMes(g, hoy, mes, porDiaP = [], ahora = Date.now(
       const sin = (n == null || (r && r.estimado)) && abrio.has(f) ? { sinConteo: true, cuentas: checks.get(f) ?? null, conReserva: llegaron.get(f) || 0 } : {};
       const est = r && r.estimado ? { estimado: true, mesas: r.mesas, porCuenta: r.porCuenta, fuera: r.fuera || 0 } : {};
       const R = lado(n, ref, r && r.estimado, {}, true, fest);
-      const t = cerrado ? null : lado(tn, meta(promT.get(w) ?? null), p.t && p.t.estimado, p.t ? { rec: p.t.rec ?? null, cat: p.t.cat ?? null, prepago: p.t.prepago ?? null } : {}, false, fest);
+      const t = cerrado ? null : lado(tn, meta(promT.get(w) ?? null), p.t && p.t.estimado, p.t ? { rec: p.t.rec ?? null, cat: p.t.cat ?? null, prepago: p.t.prepago ?? null, wansoft: p.t.wansoft ?? null } : {}, false, fest);
       return { fecha: f, paso: true, n, ref, estado: R.estado, nivel: R.nivel, festivo: fest, senalado: senalado(f), cerrado, ...sin, ...est, t };
     }
     const b = reservados.dias.get(f) || { r: 0, t: 0, rec: 0, cat: 0, mesas: 0, maridaje: 0, picnic: 0 }, u = usual.get(f) || {}, L = u.lados || {};

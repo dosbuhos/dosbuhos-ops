@@ -9,8 +9,9 @@
 //        before COMENSALES_DESDE (it kept 1 person per check) estimated: its restaurant checks times the people per
 //        check of that weekday since it counts (personasPorCuenta), plus the picnics and maridaje rung to go.
 //     t: Parrot's tour and tasting tickets with the prepaid ones never rung (src/recorridos.js); before Parrot (10 Aug
-//        2026) Rezdy's prepaid visits that day plus the walk-ins Wansoft's reports put in that period (estimated,
-//        src/historia-datos.js).
+//        2026), src/historia-datos.js: from 1 Jan 2024 to 2 May 2026 Wansoft's tour and tasting units that day plus
+//        Rezdy's prepaid visits it did not ring (estimated only when there are such); otherwise Rezdy's prepaid visits
+//        plus the walk-ins Wansoft's reports put in that period (estimated).
 //   reservadosPartido(g, desde, hasta) -> { dias: Map(date -> { r, t, rec, cat, mesas, maridaje, picnic }),
 //     clase: Map(confirmation_id -> 'r' | 't') }: each OpenTable booking by its table (REC… a tour, PIC… a picnic) or
 //     the prepayment it carries (src/experiencias.js), a prepayment with no booking on its own, and Rezdy's last visits.
@@ -70,8 +71,12 @@ export async function vinieronPartido(g, desde, hasta, ayer, { rezdy = REZDY, an
     dia(x.d).r = { n: Math.max(ll.get(x.d) || 0, Math.round(m * pc)) + fuera + ((R.get(x.d) || {}).cocinaFaltan || 0), estimado: true, mesas: m, porCuenta: pc, fuera };
   }
   for (const d of rec.dias) dia(d.fecha).t = { n: d.rec.personas + d.cat.personas, estimado: false, rec: d.rec.personas, cat: d.cat.personas };
-  // the days before Parrot: Rezdy's prepaid visits plus Wansoft's walk-ins for the period, estimated
-  for (const f of Object.keys(antes)) if (f >= desde && f <= fin && f < DESDE_DATOS) { const [n, prepago] = antes[f]; dia(f).t = { n, estimado: true, prepago }; }
+  // the days before Parrot: what Wansoft rang that day plus the prepaid it did not ring (1 Jan 2024 to 2 May 2026),
+  // or Rezdy's prepaid visits plus the period's walk-ins, estimated
+  for (const f of Object.keys(antes)) if (f >= desde && f <= fin && f < DESDE_DATOS) {
+    const [n, prepago, , rec, cat] = antes[f];
+    dia(f).t = rec == null ? { n, estimado: true, prepago } : { n, estimado: n > rec + cat, prepago, rec, cat, wansoft: rec + cat };
+  }
   // a day of Parrot's with the restaurant open and no tour nor tasting: none came
   for (const [f, x] of out) if (!x.t && x.r && f >= DESDE_DATOS) x.t = { n: 0, estimado: false, rec: 0, cat: 0 };
   return out;

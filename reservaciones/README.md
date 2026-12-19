@@ -334,13 +334,14 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
     that side by now (`pronostico` with `clase`, the last six weeks' bookings classed the same way), plus 15%.
   - Goals gone: the restaurant's is the weekday average of the last six months' counted days (as before); the tours'
     the weekday average of Parrot's days in the last six months (the average, Eric: "the average for tours is fine").
-  - Before Parrot (to 9 Aug 2026) the tours are estimated (≈): Rezdy's prepaid visits that day, exact, plus the
-    walk-ins Wansoft's product report puts in the period (its tour and tasting units minus the prepaid it rang, judged
-    by the share of each day's prepaid money its transfers, PayPal and cortesías cover), spread over the period's days
-    by Wansoft's to-go checks (they track walk-in tours, r = 0.73 on Parrot's days). Wansoft's reports Eric gave are
-    yearly; Wansoft is gone, so monthly ones depend on reaching its old server. `scripts/historia_partida.py` builds
-    `src/historia-datos.js` from them (with a monthly file it uses months instead). The restaurant before Parrot is
-    Wansoft's seated guests (its picnics cannot be told apart).
+  - Before Parrot (to 9 Aug 2026), `src/historia-datos.js`, built by `scripts/historia_partida.py` from what Eric gave
+    (Wansoft is gone and so is access to it): from 1 Jan 2024 to 2 May 2026 Wansoft's "Ventas Por Hora" reports give
+    each day's items, so a day's tours and tastings are the units Wansoft rang plus Rezdy's prepaid visits that day it
+    did not ring (judged by the share of the day's prepaid money its transfers, PayPal and cortesías cover, never more
+    than the units); "≈" only when there are such. They add up to the yearly reports (3,818 in 2024, 3,185 in 2025).
+    For Sep 2022 to 2023 and 3 May to 9 Aug 2026 there are only yearly totals: Rezdy's prepaid visits that day plus the
+    period's walk-ins spread over its days by Wansoft's to-go checks (they track walk-in tours, r = 0.73 on Parrot's
+    days), "≈". The restaurant before Parrot is Wansoft's seated guests (its picnics cannot be told apart).
   - The header's first two figures are the two sides: this month, who came plus who is booked and the days gone
     against their goals; a month ahead, booked against the goal by now; a month gone, against the month's goals.
   - The day's summary shows both sides with their goal, how far each is, and what each is made of (recorrido · cata;

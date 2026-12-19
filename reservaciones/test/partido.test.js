@@ -31,11 +31,17 @@ test('the day in two, gone: the restaurant without the tour-only tables, plus pi
   assert.deepEqual(P.get(f).t, { n: 2 + 5 + 2, estimado: false, rec: 9, cat: 0 });
 });
 
-test('the day in two, before Parrot: Wansoft\'s seated guests, and the tours estimated from Rezdy and Wansoft', async () => {
+test('the day in two, before Parrot: Wansoft\'s seated guests; the tours from Wansoft\'s daily items, or estimated', async () => {
   const G = growth();
   historia(G.db, '2025-12-13', 5_000_000, 60);
-  const P = await vinieronPartido(G.d1, '2025-12-01', '2025-12-31', '2026-12-16', { rezdy: [], antes: { '2025-12-13': [31, 18, 0] } });
-  assert.deepEqual(P.get('2025-12-13'), { r: { n: 60, estimado: false }, t: { n: 31, estimado: true, prepago: 18 } });
+  historia(G.db, '2025-12-14', 5_000_000, 80);
+  historia(G.db, '2025-12-17', 2_000_000, 20);
+  const antes = { '2025-12-13': [31, 18, 0, null, null], '2025-12-14': [44, 18, 0, 40, 2], '2025-12-17': [9, 4, 0, 8, 1] };
+  const P = await vinieronPartido(G.d1, '2025-12-01', '2025-12-31', '2026-12-16', { rezdy: [], antes });
+  assert.deepEqual(P.get('2025-12-13').t, { n: 31, estimado: true, prepago: 18 });                                      // a period's estimate
+  assert.deepEqual(P.get('2025-12-14').t, { n: 44, estimado: true, prepago: 18, rec: 40, cat: 2, wansoft: 42 });         // the day's units + 2 prepaid never rung
+  assert.deepEqual(P.get('2025-12-17').t, { n: 9, estimado: false, prepago: 4, rec: 8, cat: 1, wansoft: 9 });            // all rung: a count
+  assert.deepEqual(P.get('2025-12-13').r, { n: 60, estimado: false });
 });
 
 test('the day in two, ahead: each booking by its table or its prepayment, a prepayment without a booking, Rezdy\'s last visits', async () => {
