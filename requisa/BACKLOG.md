@@ -48,16 +48,37 @@ game and ship directly.
 
 ## Rediseño (mock-ups primero, no se construye hasta que Eric apruebe)
 
-- [ ] Capturar el estado actual a 390 y 1366 de ancho, pantalla por pantalla.
-- [ ] Auditar contra las diez preguntas, ordenado por lo que le cuesta a quien usa
-  el app.
-- [ ] Investigar 3 a 5 apps de compras profesionales, teléfono y computadora.
-- [ ] Cinco pasadas de diseño, entregadas en un Design canvas: antes a la izquierda,
-  propuesta al lado.
+El canvas vive aquí: https://claude.ai/artifact/Qd3sBACqXENRVsd6buHfb5
+Ocho artboards: la auditoría, tres pantallas de teléfono con su "hoy" al lado,
+la vista de computadora y la de reportes. NADA de esto está construido.
+
+- [x] Capturar el estado actual, pantalla por pantalla.
+- [x] Auditar, ordenado por lo que le cuesta a quien usa el app.
+- [x] Investigar cómo resuelven estas pantallas las apps de compras del mercado.
+- [x] Primera pasada de diseño en el canvas.
+- [ ] Que Eric apruebe pantalla por pantalla antes de construir nada.
+- [ ] Faltan en el canvas: la pantalla de pedir (requisición), el detalle de un
+  artículo, los estados vacíos y los de error.
 
 ---
 
 ## Log
+
+- **19 dic 2026, madrugada** — Las notas de crédito contaban como gasto. Todo lo
+  que sumaba dinero ignoraba el tipo de CFDI, así que una nota de crédito (tipo E)
+  sumaba en vez de restar: una compra cancelada aparecía al doble. $1.6M en 70
+  artículos. Ahora hay un solo CTE, ESTADISTICA_ITEM, del que sale todo lo que
+  cuenta dinero; el historial de precio es sólo tipo I. Si tocas algo que cuenta
+  dinero, usa ese CTE, no escribas otro SUM sobre cfdi_item.
+- **19 dic 2026, madrugada** — /api/gasto bajaba 40,000 renglones a memoria para
+  sacar nueve números. Ahora agrega en SQL y además devuelve gasto por mes neto,
+  por área, los 15 proveedores más grandes, qué porcentaje del gasto tuvo
+  requisición detrás, cuánto está en PPD sin complemento, y los 12 artículos que
+  más se movieron de precio. La pantalla que lo muestre todavía no existe: está
+  maquetada en el canvas.
+- **19 dic 2026, madrugada** — Hallazgo para el reporte: $2.44M del gasto 2026
+  (19%) es de partes relacionadas, Bodega Dos Búhos e Higinio Maycotte. Es
+  legítimo, pero el reporte debe poder separarlo del gasto con terceros.
 
 - **17 dic 2026, 12:20** — Clasificación de artículos. Precios mostraba servicios,
   donativos, anticipos, estimaciones de obra, fletes, cuotas del IMSS y la compra de
