@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { parseCFDI, normalizaUnidad, huella, ivaEsperado } from '../src/cfdi.js';
 import { unzip } from '../src/zip.js';
 import { revisaCFDI, revisaIVA, revisaPrecio, revisaCadencia, revisaFraccionamiento } from '../src/intel.js';
-import { clasifica } from '../src/categoria.js';
+import { clasifica, asignacion } from '../src/categoria.js';
 
 const dump = new URL('./fixtures/dump.zip', import.meta.url);
 
@@ -247,4 +247,18 @@ test('lo escrito con cuidado no se toca', () => {
   assert.equal(legible('Queso Crema Philadelphia 180g'), 'Queso Crema Philadelphia 180g');
   assert.equal(legible('IVA'), 'IVA');
   assert.equal(legible(null), '');
+});
+
+// --- reasignar área desde la ficha ----------------------------------------
+
+test('el área que se asigna a mano decide sola si es insumo', () => {
+  assert.deepEqual(asignacion('cocina'), { categoria: 'cocina', es_insumo: 1 });
+  assert.deepEqual(asignacion('obra'), { categoria: 'obra', es_insumo: 0 });
+  assert.deepEqual(asignacion('capex'), { categoria: 'capex', es_insumo: 0 });
+});
+
+test('no se asigna un área que no existe ni se regresa a sin clasificar a mano', () => {
+  assert.equal(asignacion('restaurante'), null);
+  assert.equal(asignacion(''), null);
+  assert.equal(asignacion('sin_clasificar'), null);
 });

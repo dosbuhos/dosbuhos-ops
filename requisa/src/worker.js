@@ -10,7 +10,7 @@ import { withHubSecret } from './hub-secret.js';
 import { parseCFDI } from './cfdi.js';
 import { unzip } from './zip.js';
 import { all, one, run, ahora, ajustes, guardaCFDI, levantaBandera, cargaAliases, uuidsConocidos, creaItemsFaltantes, guardaLote } from './db.js';
-import { clasifica } from './categoria.js';
+import { clasifica, asignacion } from './categoria.js';
 import { TIPOS, revisaCFDI, revisaIVA, revisaPrecio, revisaCadencia, revisaFraccionamiento, resumenMes } from './intel.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), {
@@ -529,11 +529,25 @@ export default {
       // A person overriding the rules for one item. Sticks, so re-running the rules
       // will not undo it.
       if (p.startsWith('/api/items/') && p.endsWith('/categoria') && request.method === 'PUT') {
+        if (!yo.jefe) return mal('Solo jefes cambian el área de un artículo', 403);
         const id = Number(p.split('/')[3]);
         if (!Number.isInteger(id)) return json({ error: 'id' }, 400);
+        const it = await one(env, 'SELECT id, nombre, clave_prodserv FROM item WHERE id = ?', id);
+        if (!it) return mal('No existe ese artículo', 404);
+        // "Volver a la regla" undoes a hand assignment: the rules decide again, and the next
+        // /api/clasificar run is free to move it.
+        if (body.regla === true) {
+          const c = clasifica(it.clave_prodserv, it.nombre);
+          await run(env, 'UPDATE item SET categoria = ?, es_insumo = ?, categoria_manual = 0, clasificacion_regla = ? WHERE id = ?',
+            c.categoria, c.es_insumo, c.regla, id);
+          return json({ ok: true, ...c, manual: 0 });
+        }
+        const a = asignacion(txt(body.categoria, 30));
+        if (!a) return mal('Esa área no existe', 400);
+        const regla = 'manual:' + yo.email;
         await run(env, 'UPDATE item SET categoria = ?, es_insumo = ?, categoria_manual = 1, clasificacion_regla = ? WHERE id = ?',
-          txt(body.categoria, 30), body.es_insumo ? 1 : 0, 'manual:' + yo.email, id);
-        return json({ ok: true });
+          a.categoria, a.es_insumo, regla, id);
+        return json({ ok: true, ...a, regla, manual: 1 });
       }
       if (p === '/api/referencias' && request.method === 'GET') {
         return json({ referencias: await all(env, `SELECT r.*, i.nombre, i.unidad_base FROM referencia r

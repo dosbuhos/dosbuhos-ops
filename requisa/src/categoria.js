@@ -189,3 +189,12 @@ export const NO_INSUMO = [
   ['capex', 'Equipo y activo fijo'],
   ['sin_clasificar', 'Sin clasificar'],
 ];
+
+// A hand assignment from the item sheet. The client says which bucket; whether that
+// bucket is an insumo is decided here, so a sheet can't put a service in the price list
+// by sending es_insumo: 1. sin_clasificar is where the rules leave things, not a choice.
+export function asignacion(categoria) {
+  if (AREAS.some(([k]) => k === categoria)) return { categoria, es_insumo: 1 };
+  if (NO_INSUMO.some(([k]) => k === categoria) && categoria !== 'sin_clasificar') return { categoria, es_insumo: 0 };
+  return null;
+}

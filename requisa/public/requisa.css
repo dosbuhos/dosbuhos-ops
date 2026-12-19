@@ -127,3 +127,7 @@
   border-left: 3px solid var(--rule); font-size: .88rem; color: var(--muted); line-height: 1.45; }
 .f-chip small { margin-left: 6px; font-size: .78em; color: var(--muted); font-variant-numeric: tabular-nums; }
 .f-chip[aria-pressed="true"] small { color: inherit; opacity: .7; }
+
+/* A text button inside a note: still a 44px target, read as a link. */
+button.link { background: none; border: 0; padding: 0 4px; min-height: 44px; font: inherit;
+  color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }

@@ -335,6 +335,35 @@ async function vistaPrecios() {
         : 'Carga las facturas y el catálogo se arma solo.'}</span></div></div>`}`;
 }
 
+// Where an item lives, changeable from its sheet. The rules get most items right; the ones
+// they get wrong are usually obvious to whoever buys them, so the fix sits where they look.
+const FUERA_LISTADO = ['servicios', 'obra', 'capex', 'fletes', 'impuestos', 'donativos', 'anticipos', 'uva'];
+function campoAreaItem(it) {
+  const opt = (k) => `<option value="${k}" ${it.categoria === k ? 'selected' : ''}>${esc(NOMBRE_AREA[k] || k)}</option>`;
+  const origen = it.categoria_manual
+    ? `Asignada a mano${String(it.clasificacion_regla || '').startsWith('manual:') ? ` por ${esc(it.clasificacion_regla.slice(7))}` : ''}.`
+    : it.categoria === 'sin_clasificar' ? 'Ninguna regla la reconoció. Escoge dónde va.'
+    : 'La puso una regla, por la clave SAT o la descripción.';
+  return `<div class="campo sep">
+      <label for="cat-item">Área</label>
+      <select id="cat-item" data-id="${it.id}">
+        ${it.categoria === 'sin_clasificar' ? '<option value="" selected disabled>Sin clasificar</option>' : ''}
+        <optgroup label="Listado de precios">${AREAS_LISTADO.map(opt).join('')}</optgroup>
+        <optgroup label="Fuera del listado">${FUERA_LISTADO.map(opt).join('')}</optgroup>
+      </select>
+      <p class="note">${origen}${it.categoria_manual ? ` <button class="link" id="cat-regla" data-id="${it.id}">Volver a la regla</button>` : ''}</p>
+    </div>`;
+}
+
+async function cambiaAreaItem(id, cuerpo) {
+  try {
+    const r = await api(`items/${id}/categoria`, { method: 'PUT', body: JSON.stringify(cuerpo) });
+    toast(r.es_insumo ? `Ahora en ${NOMBRE_AREA[r.categoria] || r.categoria}` : `Fuera del listado: ${NOMBRE_AREA[r.categoria] || r.categoria}`, 'ok');
+    await abreItem(id);
+    if (S.vista === 'precios') $('#main').innerHTML = await vistaPrecios();
+  } catch (e) { toast(e.message, 'mal'); }
+}
+
 async function abreItem(id) {
   const d = await api(`items/${id}`);
   const max = Math.max(...d.compras.map((c) => c.precio_base || 0), 1);
@@ -345,6 +374,7 @@ async function abreItem(id) {
     <div class="precio"><b>${money2(d.compras.at(-1)?.valor_unitario || 0)}</b>
       ${d.item.factor > 1 && !d.item.revisar_unidad ? `<span class="base">${money2(d.compras.at(-1)?.precio_base || 0)} por ${esc(d.item.unidad_base)}</span>` : ''}</div>
     <p class="note">${d.compras.length} compras · clave SAT ${esc(d.item.clave_prodserv || '—')}</p>
+    ${S.yo.jefe ? campoAreaItem(d.item) : ''}
     ${sem ? `<div class="mercado ${sem.color}">
       <div class="sec"><b>${sem.color === 'verde' ? 'Al precio de mercado o mejor' : `${sem.sobre}% arriba del mercado`}</b>
         <span class="v tnum">${money2(sem.referencia)}/${esc(d.item.unidad_base)}</span></div>
@@ -454,7 +484,8 @@ function hoja(titulo, html) {
   d.innerHTML = `<div class="hoja-cab"><h2 id="dlg-t">${titulo}</h2>
     <button class="ico" data-cerrar aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="hoja-cuerpo">${html}</div>`;
-  d.showModal();
+  // Reopening an open sheet (after saving inside it) must not throw InvalidStateError.
+  if (!d.open) d.showModal();
 }
 
 async function carga() {
@@ -507,6 +538,9 @@ document.addEventListener('click', async (ev) => {
   if (v) { verPrecios = v.dataset.ver; return pinta(); }
 
 
+  const regla = t.closest('#cat-regla');
+  if (regla) return cambiaAreaItem(regla.dataset.id, { regla: true });
+
   const dec = t.closest('[data-dec]');
   if (dec) {
     dec.disabled = true;
@@ -545,6 +579,7 @@ document.addEventListener('change', (ev) => {
 document.addEventListener('input', (ev) => {
   if (ev.target.id === 'q') { busca = ev.target.value; clearTimeout(pinta._t); pinta._t = setTimeout(pinta, 250); }
   if (ev.target.id === 'orden') { ordenPrecios = ev.target.value; pinta(); }
+  if (ev.target.id === 'cat-item' && ev.target.value) cambiaAreaItem(ev.target.dataset.id, { categoria: ev.target.value });
   if (ev.target.id === 'mostrar') {
     const [tipo, valor] = [ev.target.value.slice(0, 1), ev.target.value.slice(2)];
     if (tipo === 'a') { verPrecios = ''; areaPrecios = valor; }
