@@ -2249,7 +2249,15 @@ async function revisar() {
   const ST = [["precios", "Los precios no se movieron"], ["menus", "Costo de los menús"], ["cuentas", "Las cuentas cuadran"], ["evento", "El evento tiene sentido"], ["ia", "Segunda opinión"]];
   $("rv_l").innerHTML = ST.map(([k, t]) => `<div class="rvr" id="rv_${k}"><div class="h"><span class="ic"></span>${t}</div><div class="d"></div></div>`).join(""); $("rv_end").className = ""; $("rv_end").textContent = "";
   const facts = { cliente: g("cv_cliente"), evento: g("cv_evento"), fecha: fechaTexto(), hora: horaTexto(), invitados: pax, espacio: S.s ? SPN[S.s] : "", modo: $("cz_modo").value === "renta" ? "solo renta" : "con alimentos y bebidas",
-    alimentos: F.L.map(l => l[0] + ": " + l[1]), espacioLineas: (S.LC || []).map(l => l[0] + ": " + l[1]), otros: O ? O.L.map(l => l[0] + ": " + l[1]) : [], directos: A.lines.map(l => l[0] + ": " + l[1]),
+    // 19 dic 2026: the second opinion sees the internal quote (every line, how the space is built, the group totals), not
+    // the client view, so it checks our way of quoting instead of guessing at folded lines.
+    alimentos: F.L.map(l => l[0] + ": " + l[1]), totalAlimentos: Math.round(F.total || 0),
+    espacioDesglose: (S.L || []).map(l => l[0] + ": " + l[1]), totalEspacio: Math.round(S.total || 0),
+    espacioPartes: S.s ? { personalOperacion: Math.round(S.op || 0), estacionamientoYSanitarios: Math.round(S.ayuda || 0), descuento: Math.round(S.desc || 0), descuentoPct: S.pct || 0,
+      baseDelDescuento: S.pct ? Math.round(S.desc / (S.pct / 100)) : null, lineaQueVeElCliente: (S.LC || [])[0] ? S.LC[0].join(": ") : "" } : null,
+    otros: O ? O.L.map(l => l[0] + ": " + l[1]) : [], totalOtros: O ? Math.round(O.total || 0) : 0,
+    directos: A.lines.map(l => l[0] + ": " + l[1]), totalDirectos: Math.round(A.total || 0),
+    mesasYSillasCubrimos: mobMax(),
     pagoDosBuhos: Math.round(grand), totalEvento: Math.round(todo), porInvitado: pax ? Math.round(todo / pax) : 0, minimo: F.prv ? { minimo: Math.round(F.MIN), lleva: Math.round(F.spend) } : null, notas: [g("fb_notas"), g("sp_notas")].filter(Boolean).join(" / ").slice(0, 600) };
   const srv = fetch("/api/revisar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ facts }) }).then(r => r.ok ? r.json() : null).catch(() => null);
   const show = (k, state, lines, extra) => { const el = $("rv_" + k); el.className = "rvr " + state; el.querySelector(".ic").textContent = state === "ok" ? "✓" : state === "w" ? "!" : state === "na" ? "–" : "";
