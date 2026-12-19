@@ -32,6 +32,7 @@
     // premium = Lino Sanabria (mesero 225, barra 260, jefe de piso 300), for luxury events or as the emergency back-up.
     stdMesero: 150, stdBarra: 170,
     maxMesero: 225, maxBarra: 260, maxJefe: 300,
+    turnoMinimo: 4,        // shortest paid shift for an external waiter, hours (Eric, 19 dic 2026)
     jefeDesde: 6,          // from this many external waiters, one of them is a jefe de piso
     linoNombre: '',       // se imprime en la cotización; vacío = "nuestro proveedor"
     valet: 0, banos: 0,    // efectivo por persona por evento: estacionamiento y sanitarios; 0 = como mesero estándar × (horas del evento + 1) (18 dic 2026)

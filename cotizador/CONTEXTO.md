@@ -53,8 +53,9 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
   coordination fee (10/15/20 %, default 15 %, minimum $2,500); "Directo" = the client pays the provider. Vendor invoices
   for "Nosotros" items must be collected; the event page flags missing ones before closing.
 - **Our own services under Otros** (19 dic 2026): when Dos Búhos itself gives the service (a coffee service, a glass of wine with
-  dinner the menus don't cover), mark it "Lo da: Dos Búhos". It carries the 15 % tip, counts toward the minimum spend and has no
-  coordination fee. The tip covers every service we give: food, drink, recorridos and these.
+  dinner the menus don't cover), switch "Propina: Sí" by hand (it then also counts toward the minimum spend) and usually "Coordinación: No". Defaults
+  are no tip, with coordination, so a mojiganga or a band doesn't inflate the tip. The recorrido has its own switch ("El
+  recorrido lleva propina", on by default) because on big groups the cash tip gets large.
 - **Payments**: 50 % of the Dos Búhos payment to book the date with the signed contract, balance 30 days before, final
   guest count 14 days before, $20,000 cash security deposit 48 h before (returned 5 business days after).
 - **Wine cost** in event margins is the distributor price, not production cost ($100 a bottle): private events are their own
@@ -72,7 +73,7 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
   rule, not a rent-only rate.
 - No transport allowance for event staff (never offered; they come on their own). Staff meal stays.
 - **Waiter shifts**: part of the provider's waiters can arrive later for dinner (quote: "Meseros que llegan para la cena" and
-  their time); at least one comes in with the coordinator. Their hours, cost and tip share follow their shift.
+  their time); at least one comes in with the coordinator. Externos are paid at least a 4-hour shift. Their hours, cost and tip share follow their shift.
 - Pay is shown per hour against their normal hour (Plantilla y pagos, private message per person, /equipo page). Staff
   never see quotes, client billing or what others make.
 - Open with Antonio (sheet "Dos Búhos · Nómina de eventos"): payroll per person, whether the rules are payable and legal

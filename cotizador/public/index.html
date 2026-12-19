@@ -963,6 +963,8 @@
                 <div class="f"><label for="fb_tour">Personas con vino</label><div class="step"><button type="button" onclick="bump('fb_tour',-1)" aria-label="Una persona menos">−</button><input id="fb_tour" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_tour',1)" aria-label="Una persona más">+</button></div></div>
                 <div class="f"><label for="fb_tourw">Copas por persona</label><select id="fb_tourw"><option value="2">2 copas · $300</option><option value="3">3 copas · $450</option><option value="4">4 copas · $600</option></select></div>
                 <div class="f"><label for="fb_tournv">Personas sin alcohol · $150</label><div class="step"><button type="button" onclick="bump('fb_tournv',-1)" aria-label="Una persona sin alcohol menos">−</button><input id="fb_tournv" type="number" inputmode="numeric" min="0" placeholder="0"><button type="button" onclick="bump('fb_tournv',1)" aria-label="Una persona sin alcohol más">+</button></div></div>
+              
+                <div class="sw full"><span>El recorrido lleva propina<small>El 15 % entra al reparto de nuestro equipo y el cliente lo paga en efectivo</small></span><label class="tog"><input type="checkbox" id="fb_tourtip" checked><i></i></label></div>
               </div></details></div>
             <div class="f full fbm"><label>Bocados</label>
               <details class="pick" id="botd"><summary id="bot_sum">Sin bocados</summary><div class="pk"><div class="tiles" data-for="fb_bot"></div></div></details>
@@ -1194,7 +1196,7 @@ let LAST = null, ADMIN = false;   // ADMIN: Hub admin (Eric, Melanie): sees the 
 // Cost side of the pay engine (overtime, loads, externals), from Ajustes / the accountants' sheet via /api/settings?scope=quote.
 let CV = VELADA.config({});
 const step = (tbl, x) => { for (const [lim, v] of tbl) if (x <= lim) return v; return tbl[tbl.length - 1][1]; };
-const IDS = ["sp_mob", "cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","cz_modo","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_aux","sp_auxx","sp_auxnota","sp_sup","sp_val_on","sp_sobz","sp_val_n","sp_val_t","sp_ban_n","sp_ban_t","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","st_prem","st_ratio","st_cena_n","st_cena_h","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db","cz_nint","ox_json","ox_coord","ox_pct"];
+const IDS = ["sp_mob", "cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","cz_modo","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_aux","sp_auxx","sp_auxnota","sp_sup","sp_val_on","sp_sobz","sp_val_n","sp_val_t","sp_ban_n","sp_ban_t","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_tourtip","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","st_prem","st_ratio","st_cena_n","st_cena_h","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db","cz_nint","ox_json","ox_coord","ox_pct"];
 const $ = id => document.getElementById(id);
 const n = id => { const v = Number($(id).value); return (isNaN(v) || v < 0) ? 0 : v; };
 const m = x => (x < 0 ? "-" : "") + "$" + Math.round(Math.abs(x)).toLocaleString("en-US");
@@ -1211,10 +1213,12 @@ function horaTexto() { const a = $("cv_inicio").value, b = $("cv_fin").value; re
 // Otros servicios (19 dic 2026): items the client asks us to arrange. Each: description, amount, whether the amount includes IVA,
 // and who pays: "db" = we subcontract and bill it (our invoice, with IVA), "dir" = the client pays the provider directly.
 // Not food and drink: no tip, no minimum, no commission, no margin (pass-through). Stored as JSON in the hidden ox_json field.
-// Exception (19 dic 2026): a service Dos Búhos itself gives (da: "db", e.g. a coffee service or a glass of wine with dinner
-// the menus don't cover) is ours: it carries the tip, counts toward the minimum spend and has no coordination fee.
+// Two switches per line (19 dic 2026), set by hand: "Propina" puts the line in the 15 % tip (only lines we bill; it then counts
+// toward the minimum spend too: a coffee service or a glass of wine the menus don't cover) and "Coordinación" puts it in the
+// coordination fee. Defaults: no tip, with coordination. Older lines marked da: "db" read as tip yes, coordination no.
 const oxGet = () => { try { const v = JSON.parse($("ox_json").value || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
-const oxPropio = x => x.paga === "db" && x.da === "db";
+const oxPropio = x => x.paga === "db" && (x.tip ? x.tip === "si" : x.da === "db");
+const oxCoord = x => x.co ? x.co === "si" : !(x.paga === "db" && x.da === "db");
 const oxPropioSub = () => oxGet().filter(oxPropio).reduce((t, x) => { const a = Number(x.v) || 0; return t + (x.iva === "inc" ? a / (1 + P.iva) : a); }, 0);
 const oxSet = L => { $("ox_json").value = L.length ? JSON.stringify(L) : ""; recalc(); };
 function oxAdd() { const L = oxGet(); L.push({ d: "", v: "", iva: "mas", paga: "db" }); oxSet(L); oxRender(); const r = $("ox_list").lastElementChild; if (r) r.querySelector("input").focus(); }
@@ -1222,10 +1226,10 @@ function oxRm(i) { const L = oxGet(); L.splice(i, 1); oxSet(L); oxRender(); }
 function oxField(i, k, v) { const L = oxGet(); if (!L[i]) return; L[i][k] = v; oxSet(L);
   const row = document.querySelector(`#ox_list .oxr[data-i="${i}"]`);
   if (k === "paga") { oxRender(); return; }
-  if (row && (k === "iva" || k === "da")) row.querySelectorAll(`.oxs[data-k="${k}"] button`).forEach(b => b.classList.toggle("on", b.dataset.v === v));   // in place: no re-render, no jump
+  if (row && (k === "iva" || k === "tip" || k === "co")) row.querySelectorAll(`.oxs[data-k="${k}"] button`).forEach(b => b.classList.toggle("on", b.dataset.v === v));   // in place: no re-render, no jump
   oxNote(i, L[i]); }
 function oxNote(i, x) { const el = document.querySelector(`#ox_list .oxr[data-i="${i}"] .oxn`); if (!el) return; const a = Number(x.v) || 0, sub = x.iva === "inc" ? a / (1 + P.iva) : a, tot = sub * (1 + P.iva);
-  el.innerHTML = !a ? "" : oxPropio(x) ? `En nuestra factura: ${m(sub)} + IVA = ${m(tot)} · servicio nuestro: lleva propina, cuenta para el consumo mínimo y no lleva coordinación` : x.paga === "db" ? `En nuestra factura: ${m(sub)} + IVA = ${m(tot)}<br><b style="color:var(--amb,#855600);font-weight:600">Interno: pide la factura del proveedor a nombre de Dos Búhos antes de pagarle.</b>` : escH(`El cliente le paga al proveedor ${m(x.iva === "inc" ? a : tot)}; no pasa por nosotros`); }
+  el.innerHTML = !a ? "" : oxPropio(x) ? `En nuestra factura: ${m(sub)} + IVA = ${m(tot)} · lleva propina y cuenta para el consumo mínimo${oxCoord(x) ? "; lleva coordinación" : ""}` : x.paga === "db" ? `En nuestra factura: ${m(sub)} + IVA = ${m(tot)}<br><b style="color:var(--amb,#855600);font-weight:600">Interno: pide la factura del proveedor a nombre de Dos Búhos antes de pagarle.</b>` : escH(`El cliente le paga al proveedor ${m(x.iva === "inc" ? a : tot)}; no pasa por nosotros`); }
 function oxRender() {
   const L = oxGet(), pills = (i, k, opts, cur) => `<div class="oxs" data-k="${k}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" class="${cur === v ? "on" : ""}" onclick="oxField(${i},'${k}','${v}')">${t}</button>`).join("")}</div>`;
   $("ox_list").innerHTML = L.map((x, i) => `<div class="oxr" data-i="${i}">
@@ -1233,7 +1237,8 @@ function oxRender() {
     <div class="oxm"><span>$</span><input type="number" inputmode="decimal" placeholder="Monto" value="${escH(x.v)}" oninput="oxField(${i},'v',this.value)"></div>
     <div class="oxo"><span class="oxl">IVA</span>${pills(i, "iva", [["mas", "Más IVA"], ["inc", "Incluido"]], x.iva)}</div>
     <div class="oxo"><span class="oxl">Lo cobra</span>${pills(i, "paga", [["db", "Nosotros"], ["dir", "Directo"]], x.paga)}</div>
-    ${x.paga === "db" ? `<div class="oxo"><span class="oxl">Lo da</span>${pills(i, "da", [["prov", "Un proveedor"], ["db", "Dos Búhos"]], x.da === "db" ? "db" : "prov")}</div>` : ""}
+    ${x.paga === "db" ? `<div class="oxo"><span class="oxl">Propina</span>${pills(i, "tip", [["no", "No"], ["si", "Sí, 15 %"]], oxPropio(x) ? "si" : "no")}</div>` : ""}
+    <div class="oxo"><span class="oxl">Coordinación</span>${pills(i, "co", [["si", "Sí"], ["no", "No"]], oxCoord(x) ? "si" : "no")}</div>
     <div class="oxf"><span class="oxn"></span><button type="button" class="rmx" onclick="oxRm(${i})" aria-label="Quitar este servicio">Quitar</button></div></div>`).join("");
   L.forEach((x, i) => oxNote(i, x));
 }
@@ -1245,7 +1250,7 @@ function otros() {
     else { const t = x.iva === "inc" ? a : a * (1 + P.iva); O.dir.push([`${d} · pago directo al proveedor${x.iva === "inc" ? " (IVA incluido)" : " (con IVA)"}`, m(t), "dir"]); O.dirTotal += t; } });
   // Coordination fee (19 dic 2026): arranging other people's services is a planner's job, not ours. Whatever we coordinate,
   // billed by us or paid directly, carries a fee on its amount before IVA (10, 15 or 20 %), never less than OX_MIN. Our revenue, with IVA.
-  const base = L.filter(x => !oxPropio(x)).reduce((t, x) => { const a = Number(x.v) || 0; return t + (x.iva === "inc" ? a / (1 + P.iva) : a); }, 0), pct = Number($("ox_pct").value) || 15;
+  const base = L.filter(oxCoord).reduce((t, x) => { const a = Number(x.v) || 0; return t + (x.iva === "inc" ? a / (1 + P.iva) : a); }, 0), pct = Number($("ox_pct").value) || 15;
   O.coord = $("ox_coord").checked && base > 0 ? Math.max(OX_MIN, base * pct / 100) : 0; O.pct = pct; O.base = base;
   if (O.coord) { O.L.push([`Coordinación de proveedores · ${O.coord > base * pct / 100 + 0.5 ? "mínimo" : `${pct} % de los servicios que coordinamos`}`, m(O.coord)]); O.sub += O.coord; }
   O.iva = O.sub * P.iva; O.total = O.sub + O.iva;
@@ -1314,7 +1319,7 @@ function taxFB(F, ST) {
   // The 15 % (tip, or servicio + cargo on the invoice) covers what we serve: food, drink and the recorrido before IVA; not the bottles.
   // Tip base (19 dic 2026): what we serve, not the rented tableware folded into the price (like renting tables and chairs).
   // Tip base: what we serve (food, drink, the recorrido and our own services under Otros), not rented tableware or bottles.
-  const tb = (F.tour + F.tnv) / (1 + P.iva), tpo = oxPropioSub(), sb = F.sub - (F.loza ? F.loza.total : 0) + tb + tpo;
+  const tb = $("fb_tourtip").checked ? (F.tour + F.tnv) / (1 + P.iva) : 0, tpo = oxPropioSub(), sb = F.sub - (F.loza ? F.loza.total : 0) + tb + tpo;
   const serv = fact ? sb * P.servicio : 0, cargo = fact ? sb * P.cargoAdm : 0;
   const base = F.sub + mdbAmt, iva = (base + serv + cargo) * P.iva, total = base + serv + cargo + iva + F.tour + F.tnv + F.bott;
   const L = F.items.filter(x => x[2] !== "red");
@@ -1475,7 +1480,7 @@ function calcST(F, S) {
   let cenaH = H;
   { const ini = tmin($("cv_inicio").value), arr = tmin($("st_cena_h").value); let fin = tmin($("cv_fin").value);
     if (cena && ini != null && fin != null && arr != null) { if (fin <= ini) fin += 1440; let a = arr; if (a < ini - 60) a += 1440;
-      cenaH = Math.max(1, Math.min(H, (fin + (CV.montajeDespues ?? 1) * 60 - a) / 60)); } }
+      cenaH = Math.max(CV.turnoMinimo ?? 4, Math.min(H, (fin + (CV.montajeDespues ?? 1) * 60 - a) / 60)); cenaH = Math.min(H, cenaH); } }
   // Rental with our open bar (18 dic 2026): the provider's bartenders, paid directly by the client, and one lavaloza of
   // ours for the glassware (in the operation charge). The supervisor comes from the Supervisa switch.
   if (!on && pax > 0 && priv && F.h) { const b = Math.max(1, Math.ceil(pax / R.barCada));
@@ -2425,7 +2430,7 @@ addEventListener("resize", () => { setBandH(); if (LAST) uiC(); });
 // Payment note written before the contract terms (14 dic 2026): an untouched old default becomes the new one.
 const OLD_PAGO = "Anticipo de 50% para apartar la fecha; saldo cinco días antes del evento. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.";
 function fixPago(o) { if (o && o.sp_notas === OLD_PAGO) o.sp_notas = $("sp_notas").defaultValue; return o; }
-function applyData(o) { setTimeout(oxRender); if (o.ox_coord === undefined) o.ox_coord = true; fixPago(o); o.ct_on = false; if (o.sp_sup === undefined) o.sp_sup = true; if (o.sp_val_on === undefined) o.sp_val_on = true; IDS.forEach(i => { if (o[i] !== undefined) { if ($(i).type === "checkbox") $(i).checked = !!o[i]; else $(i).value = o[i]; } }); if (o._int) document.body.classList.add("int"); else document.body.classList.remove("int"); }
+function applyData(o) { setTimeout(oxRender); if (o.ox_coord === undefined) o.ox_coord = true; if (o.fb_tourtip === undefined) o.fb_tourtip = true; fixPago(o); o.ct_on = false; if (o.sp_sup === undefined) o.sp_sup = true; if (o.sp_val_on === undefined) o.sp_val_on = true; IDS.forEach(i => { if (o[i] !== undefined) { if ($(i).type === "checkbox") $(i).checked = !!o[i]; else $(i).value = o[i]; } }); if (o._int) document.body.classList.add("int"); else document.body.classList.remove("int"); }
 async function loadQuote(id) {
   try { const r = await fetch(`/api/quotes/${id}`); if (!r.ok) throw 0; const x = await r.json();
     quoteId = x.id; QREV = x.rev ?? null; CONFL = false; banner(""); localStorage.setItem("cz_id", quoteId); applyData(x.data || {}); setGo(); if (x.estado) $("cz_estado").value = x.estado;
