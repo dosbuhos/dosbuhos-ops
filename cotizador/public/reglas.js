@@ -15,7 +15,12 @@
     isn: 0.03,             // impuesto sobre nómina, Guanajuato
     extraExentasDia: 3,    // overtime hours a day that stay out of the IMSS base (art. 27 IX LSS); from the next one, costoNomina applies
     prestacionesEvento: 0, // accrual for aguinaldo / vacaciones / prima on event pay, if the accountants say it applies (0.05 = 5 %)
-    topeExtra: 4,          // horas extra al día como máximo
+    topeExtra: 0,          // horas extra al día como máximo; 0 = sin tope (19 dic 2026: every hour past the line is double)
+    // 19 dic 2026: overtime starts at a line that depends on the day (getDay: 0 Sunday … 6 Saturday). Fri–Sun 19:00, Wed–Thu 18:00;
+    // Mon–Tue the restaurant is closed, so every hour on site is overtime (0). Hours before the line are the normal day.
+    extraDesde: [19, 0, 0, 18, 18, 19, 19],
+    montajeAntes: 1, montajeDespues: 1,   // everyone: one hour before the event (set-up) and one after (breakdown)
+    garantiaHora: 2,       // Mínimo garantizado: never less than this × the person's normal hour, for every hour on site; 0 = use bandas (days)
     enManoExtra: 0.90,     // lo que queda en mano del tiempo extra tras retención
     enManoNomina: 0.76,    // lo que queda en mano de un bono por nómina (servicio corporativo, complemento al mínimo)
     costoNomina: 1.26,     // costo para la casa por peso bruto de nómina
@@ -138,6 +143,15 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     return S;
   }
 
+  // "19:30" → minutes after midnight; -1 when missing.
+  const minDe = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? +m[1] * 60 + +m[2] : -1; };
+  // The overtime line for the event's day (hour of day; 0 = every hour). Unknown date: the Fri–Sun line.
+  function linea_(calc, cfg) {
+    const L = cfg.extraDesde || [19, 0, 0, 18, 18, 19, 19], d = String(calc.fechaIso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!d) return L[6];
+    return L[new Date(Date.UTC(+d[1], +d[2] - 1, +d[3])).getUTCDay()] ?? 19;
+  }
+
   // Everything the event pays. opts.recibido: tip actually received (cierre); default = the full agreed tip.
   function pagos(calc, cfg, opts) {
     opts = opts || {};
@@ -154,23 +168,29 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     const ptsDe = rol => (rol === 'cocExt' || rol === 'lavExt') ? cfg.puntos.externo : (cfg.puntos[rol] || 0);
     const puntos = slots.reduce((s, x) => s + ptsDe(x.rol), 0), punto = puntos ? poolEq / puntos : 0;
     const dias = banda(pax, cfg);
-    const horasDe = rol => {
-      if (rol === 'cocExt' || rol === 'lavExt') return H;   // externos: event + set-up, paid by the hour
-      if (!priv) return 0;
-      const h = rol === 'coordinador' ? hrs + 1 : rol === 'lavaloza' ? hrs + 2 : hrs;
-      return Math.min(cfg.topeExtra, h);
-    };
+    // Hours on site, the same for everyone: event + set-up + breakdown. Overtime = the part of that window past the day's line.
+    const antes = cfg.montajeAntes ?? 1, despues = cfg.montajeDespues ?? 1, sitioH = hrs ? hrs + antes + despues : H;
+    const linea = linea_(calc, cfg), ini = minDe(calc.inicio);
+    const otH = (() => {
+      if (!priv || !hrs) return 0;
+      // No start time on the quote: assume the event starts at the line (set-up before it is the normal day).
+      const a = ini >= 0 ? ini - antes * 60 : linea * 60 - antes * 60, b = a + sitioH * 60, l = linea * 60;
+      const h = Math.max(0, b - Math.max(a, l)) / 60;
+      return cfg.topeExtra ? Math.min(cfg.topeExtra, h) : h;
+    })();
+    const horasDe = rol => (rol === 'cocExt' || rol === 'lavExt') ? H : otH;   // externos: event + set-up, paid by the hour
     const filas = slots.map((s, i) => {
       const ext = s.rol === 'cocExt' || s.rol === 'lavExt', h = horasDe(s.rol);
       const base = ext ? h * cfg.externoHora : h * (cfg.extra[s.rol] || 0) * cfg.enManoExtra;   // en mano
       const pts = ptsDe(s.rol), tip = pts * punto * tipMano, total = base + tip;
-      const minimo = ext ? 0 : dias * (cfg.dia[s.rol] || 0), paga = Math.max(total, minimo), comp = paga - total;
+      const hn = (cfg.dia[s.rol] || 0) / (cfg.jornadaHoras || 8);
+      const minimo = ext || !priv ? 0 : cfg.garantiaHora ? cfg.garantiaHora * hn * sitioH : dias * (cfg.dia[s.rol] || 0), paga = Math.max(total, minimo), comp = paga - total;
       return { i, rol: s.rol, nombre: ROL[s.rol], ext, extra: s.extra, horas: h, base, pts, tip, total, minimo, paga, comp,
         diasNormales: ext ? null : (cfg.dia[s.rol] ? paga / cfg.dia[s.rol] : null),
         // Per hour (19 dic 2026): what the event pays for each hour on site (event + set-up and close), against a normal hour
         // (normal day, salary plus average tips, over jornadaHoras). This is the comparison the team reads.
-        sitio: H, porHora: H ? paga / H : 0, horaNormal: ext ? 0 : (cfg.dia[s.rol] || 0) / (cfg.jornadaHoras || 8),
-        veces: !ext && H && cfg.dia[s.rol] ? (paga / H) / ((cfg.dia[s.rol] || 0) / (cfg.jornadaHoras || 8)) : null };
+        sitio: ext ? H : sitioH, regulares: ext ? 0 : Math.max(0, sitioH - h), porHora: (ext ? H : sitioH) ? paga / (ext ? H : sitioH) : 0, horaNormal: ext ? 0 : hn,
+        veces: !ext && sitioH && hn ? (paga / sitioH) / hn : null };
     });
     // Waiters: the provider's (paid by the client) plus any mesero Dos Búhos (billed by us at the provider's rate, paid through
     // payroll). All of them share the waiters' part of the tip equally.
@@ -255,6 +275,14 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     return out;
   }
 
-  const api = { DEFAULTS, ROL, ORDER, config, merge, banda, bandaNombre, plantilla, pagos, menuParse, meserosExt, PROV };
+  // Plain-language rules for the team (Spanish), shared by the event page and /equipo.
+  function lineasTexto(cfg) {
+    const L = cfg.extraDesde || DEFAULTS.extraDesde, D = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], by = {};
+    [1, 2, 3, 4, 5, 6, 0].forEach(i => { (by[L[i]] = by[L[i]] || []).push(D[i]); });
+    const y = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0];
+    return Object.entries(by).sort((a, b) => (+a[0] || 99) - (+b[0] || 99)).map(([h, ds]) => +h ? `${y(ds)}, desde las ${h}:00` : `${y(ds)} (cerrado), todas las horas`).join('; ');
+  }
+  const minimoTexto = cfg => cfg.garantiaHora ? `nunca menos de ${String(cfg.garantiaHora).replace('.', ',')} veces tu hora normal por cada hora que estás en el evento` : `nunca menos de ${cfg.bandas[0][1]} días normales por evento`;
+  const api = { lineasTexto, minimoTexto, linea: linea_, DEFAULTS, ROL, ORDER, config, merge, banda, bandaNombre, plantilla, pagos, menuParse, meserosExt, PROV };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.VELADA = api;
 })(typeof window !== 'undefined' ? window : globalThis);

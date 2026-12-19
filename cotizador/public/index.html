@@ -808,7 +808,8 @@
     .drail .dck div{display:flex;gap:8px;font-size:12.5px;line-height:1.35;padding:3px 0}
     .drail .dck i{font-style:normal;font-weight:700;width:12px;flex:none}
     .drail .dck .y i{color:var(--ok)}.drail .dck .w{color:var(--amb)}
-    .drail .dbtn{display:block;width:100%;min-height:44px;margin-top:10px;border-radius:10px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;border:1px solid var(--band2);background:none;color:var(--band2)}
+    .drail .dpdf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.drail .dpdf .dbtn{margin:0}
+  .drail .dbtn{display:block;width:100%;min-height:44px;margin-top:10px;border-radius:10px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;border:1px solid var(--band2);background:none;color:var(--band2)}
     .drail .dbtn.p{background:var(--band2);color:#fff}
     .drail .dtxt{display:block;width:100%;margin-top:6px;background:none;border:0;color:var(--mut);font:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:32px}
   }
@@ -1033,7 +1034,7 @@
 
     <!-- ================= COTIZACIÓN ================= -->
     <div class="pane" id="p_cot">
-      <div class="drail dsk" id="drail"><div class="dk">Total del evento</div><div class="dt" id="dr_t">$0</div><div class="dpp" id="dr_pp"></div><div class="dln"><span>Pago a Dos Búhos</span><b id="dr_db"></b></div><div class="dln" id="dr_dir_r"><span>Directo al proveedor, en efectivo</span><b id="dr_dir"></b></div><div class="dmin" id="dr_min" hidden></div><div class="dck" id="dr_ck"></div><button type="button" class="dbtn rv1" onclick="revisar()">Revisar antes de enviar</button><button type="button" class="dbtn p" onclick="showProp()">Ver la propuesta</button><button type="button" class="dbtn wapdf" onclick="sendPDF()">WhatsApp con PDF</button><button type="button" class="dtxt" onclick="shareWA()">o solo el resumen en texto</button></div>
+      <div class="drail dsk" id="drail"><div class="dk">Total del evento</div><div class="dt" id="dr_t">$0</div><div class="dpp" id="dr_pp"></div><div class="dln"><span>Pago a Dos Búhos</span><b id="dr_db"></b></div><div class="dln" id="dr_dir_r"><span>Directo al proveedor, en efectivo</span><b id="dr_dir"></b></div><div class="dmin" id="dr_min" hidden></div><div class="dck" id="dr_ck"></div><button type="button" class="dbtn rv1" onclick="revisar()">Revisar antes de enviar</button><button type="button" class="dbtn p" onclick="showProp()">Ver la propuesta</button><div class="dpdf"><button type="button" class="dbtn" onclick="makePDF(this,'es')">PDF en español</button><button type="button" class="dbtn" onclick="makePDF(this,'en')">PDF in English</button></div></div>
       <div class="qtop"><div class="seg h" style="--n:2" id="int_seg"><button type="button" data-v="">Vista del cliente</button><button type="button" data-v="1">Números internos</button></div><span class="qpp" id="q_pp"></span></div>
       <label class="vh"><input type="checkbox" id="int_tog" tabindex="-1"></label>
       <div id="o_minflag"></div>
@@ -1096,7 +1097,7 @@
       <div class="seg h g2m" style="--n:4" data-for="cz_estado"><button type="button" data-v="borrador">Borrador</button><button type="button" data-v="enviada">Enviada</button><button type="button" data-v="confirmada">Confirmada</button><button type="button" data-v="cancelada">Cancelada</button></div>
       <select id="cz_estado" class="vh" tabindex="-1" aria-hidden="true"><option value="borrador">Borrador</option><option value="enviada">Enviada</option><option value="confirmada">Confirmada</option><option value="cancelada">Cancelada</option></select>
       <div class="hint" id="env_terms"></div>
-      <div class="ebtn"><button type="button" class="b2" onclick="showProp()">PDF</button><button type="button" class="b1 wapdf" onclick="sendPDF()">WhatsApp con PDF</button></div>
+      <div class="ebtn"><button type="button" class="b2" onclick="makePDF(this,'es')">PDF en español</button><button type="button" class="b1" onclick="makePDF(this,'en')">PDF in English</button></div>
       <div class="foot"><a href="/guia">Guía del cotizador</a></div>
     </div>
   </div>
@@ -1138,7 +1139,7 @@
 
 <!-- ================= PROPUESTA ================= -->
 <div id="prop">
-  <div class="pp-bar"><button onclick="document.body.classList.remove('prop')">‹ Editar</button><button onclick="makePDF(this)" id="pp_pdf">PDF</button><button class="wapdf" onclick="sendPDF()">WhatsApp con PDF</button></div>
+  <div class="pp-bar"><button onclick="document.body.classList.remove('prop')">‹ Editar</button><button onclick="makePDF(this,'es')" id="pp_pdf">PDF español</button><button onclick="makePDF(this,'en')">PDF English</button></div>
   <div class="ptabs" id="ptabs"><button data-d="prop" class="on">Propuesta</button><button data-d="orden">Orden<span class="wd"> de servicio</span></button><button data-d="conta">Contabilidad</button><button data-d="personal">Personal</button></div>
   <div id="pdoc"><p class="note" id="pdoc_msg"></p><iframe id="pdoc_f" title="Documento del evento"></iframe><p class="note pdn">Orden, contabilidad y personal son internos: se abren con tu cuenta de Google (Eric y Melanie). ¿No carga? <a id="pdoc_open" target="_blank" rel="noopener">Ábrelo en una pestaña ↗</a></p></div>
   <form id="pdfform" method="post" action="/pdf" target="_blank" hidden><input type="hidden" name="q" id="pdfq"></form>
@@ -1411,7 +1412,7 @@ function opCalc(F0, ST) {
     tVal: blank("sp_val_t") ? (Q.valet || tAuto) : n("sp_val_t"), tBan: blank("sp_ban_t") ? (Q.banos || tAuto) : n("sp_ban_t") };
   if (!priv || !pax) return Object.assign(X, { nVal: 0, nBan: 0 });
   const crew = renta ? { lider: $("sp_sup").checked ? 1 : 0, lav: ST.rbar ? ST.lav : 0 } : { lider: ST.lider, coc: ST.coc, lav: ST.lav };
-  const calc = { pax, consumo: (F0.sub || 0) - (F0.loza ? F0.loza.total : 0), consumoTour: ((F0.tour || 0) + (F0.tnv || 0)) / (1 + P.iva), priv: true, hrs: ST.hrsEv, H: ST.H, fact: $("fb_fact").checked, crew };
+  const calc = { pax, consumo: (F0.sub || 0) - (F0.loza ? F0.loza.total : 0), consumoTour: ((F0.tour || 0) + (F0.tnv || 0)) / (1 + P.iva), priv: true, hrs: ST.hrsEv, H: ST.H, fact: $("fb_fact").checked, crew, fechaIso: $("cv_fecha").value, inicio: $("cv_inicio").value };
   const PG = VELADA.pagos(calc, CV, {}), K = PG.costo;
   X.cost = K.extraCosto + K.externos + K.transporte + K.comida + (renta ? K.complementoCosto : 0);
   X.nOp = PG.filas.length; X.sup = renta && crew.lider > 0;
@@ -1942,12 +1943,14 @@ async function sendPDF() {
     waBtns("PDF listo · enviar por WhatsApp", false);
   } catch (e) { SHARE = null; waBtns("WhatsApp con PDF", false); alert("No se pudo preparar el PDF. Inténtalo de nuevo en un momento."); }
 }
-function makePDF(btn) {
+// lang "en": the Worker translates the finished proposal (19 dic 2026); it takes a few seconds more.
+function makePDF(btn, lang) {
   if (!navigator.onLine) { alert("El PDF se genera en línea. Conéctate e inténtalo de nuevo."); return; }
-  { const g = id => String($(id).value || "").trim(), nm = [`Propuesta${$("ct_on").checked ? " y contrato" : ""}`, g("cv_fecha"), g("cv_cliente"), g("cv_evento")].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|.]+/g, "");
+  const en = lang === "en";
+  { const g = id => String($(id).value || "").trim(), nm = [en ? "Proposal" : "Propuesta", g("cv_fecha"), g("cv_cliente"), g("cv_evento")].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|.]+/g, "");
     $("pdfform").action = `/pdf/${encodeURIComponent(nm)}.pdf`; }
-  $("pdfq").value = JSON.stringify(proposalData()); $("pdfform").submit(); markSent();
-  if (btn) { const t = btn.textContent; btn.textContent = "Generando…"; btn.disabled = true; setTimeout(() => { btn.textContent = t; btn.disabled = false; }, 6000); }
+  $("pdfq").value = JSON.stringify(Object.assign(proposalData(), { lang: en ? "en" : "es" })); $("pdfform").submit(); markSent();
+  if (btn) { const t = btn.textContent; btn.textContent = en ? "Translating…" : "Generando…"; btn.disabled = true; setTimeout(() => { btn.textContent = t; btn.disabled = false; }, en ? 15000 : 6000); }
 }
 // Sending marks the quote as Enviada (18 dic 2026), so Guardadas stays true without a second tap.
 function markSent() { if (($("cz_estado").value || "borrador") !== "borrador") return; $("cz_estado").value = "enviada";
@@ -2289,7 +2292,7 @@ function dockSync() {
     else if (ACO === "evento") { const f = [!(g("cv_cliente") || g("cv_evento")) && "cliente", !fechaParts() && "fecha", !(horasDelHorario() || n("sp_hrs")) && "horario", !pax && "invitados"].filter(Boolean); l = f.length ? "Falta: " + f.join(", ") : "El evento está listo"; }
     B.push(nx ? `<button onclick="acc('${nx}')">Siguiente: ${ACN[nx]}</button>` : `<button onclick="tab('cot')">Ver cotización</button>`);
   } else if (t === "cot") { l = pax ? `${m(todo / pax)} por invitado` : ""; if (F.prv && F.gap > 0) p = `<span class="dwarn">Bajo el mínimo · faltan ${m(F.gap)}</span>`; B.push(`<button onclick="tab('enviar')">Enviar</button>`); }
-  else B.push(`<button class="sec" onclick="showProp()">PDF</button>`, `<button class="wapdf" onclick="sendPDF()">${SHARE && SHARE.sig === formSig() ? "PDF listo · enviar" : "WhatsApp con PDF"}</button>`);
+  else B.push(`<button class="sec" onclick="makePDF(this,'es')">PDF español</button>`, `<button onclick="makePDF(this,'en')">PDF English</button>`);
   $("dock_l").textContent = l; $("dock_total").textContent = v; $("dock_pp").innerHTML = p; $("dock_b").innerHTML = B.join("");
 }
 function barInfo(btn) { const d = $("bar_info"), on = d.hidden; if (on) d.innerHTML = menuHTML(["barEst", "barGR"], true); d.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false"); }

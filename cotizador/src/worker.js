@@ -166,7 +166,7 @@ async function eventsApi(request, env, url, who) {
 // Keys the quote page may read (client-facing): the tip %, the provider's rate and name, cash helpers.
 const QUOTE_KEYS = ['mobiliarioMax', 'margenOperacion', 'minimo', 'minimoHoraExtra', 'propina', 'linoHora', 'linoNombre', 'stdMesero', 'stdBarra', 'maxMesero', 'maxBarra', 'maxJefe', 'jefeDesde', 'valet', 'banos', 'efectivoFactor', 'menus', 'sobremesaHoras', 'sobremesaCopa', 'minimoPax', 'paxNocheMin'];
 // Keys the quote page needs to price our crew at real cost (the accountants validate them in the Supuestos sheet).
-const COST_KEYS = ['puntos', 'bandas', 'dia', 'extra', 'topeExtra', 'enManoExtra', 'enManoNomina', 'costoNomina', 'externoHora', 'costoExterno',
+const COST_KEYS = ['puntos', 'bandas', 'dia', 'extra', 'topeExtra', 'extraDesde', 'montajeAntes', 'montajeDespues', 'garantiaHora', 'jornadaHoras', 'enManoExtra', 'enManoNomina', 'costoNomina', 'externoHora', 'costoExterno',
   'transporte', 'comida', 'isn', 'extraExentasDia', 'prestacionesEvento', 'equipo', 'meseros', 'equipoMax'];
 async function readReglas(env) {
   const row = await env.DB.prepare("SELECT v, updated_by, updated_at FROM settings WHERE k = 'reglas'").first();
@@ -307,6 +307,39 @@ async function aiAudit(env, facts) {
     return { ok: true, puntos: (Array.isArray(o.puntos) ? o.puntos : []).map(String).slice(0, 3) };
   } catch (e) { return { ok: false, puntos: [], nota: 'La IA no respondió a tiempo' }; } finally { clearTimeout(t); }
 }
+// English proposal (19 dic 2026). The proposal is laid out in Spanish (src/proposal.js); for an English PDF every visible
+// text node of the finished HTML is translated in one AI call and swapped in place. Numbers, prices and names stay as they are.
+const LETRAS = /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{2}/;
+function textosDe(html) {
+  const out = new Set(), body = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, '');
+  for (const m of body.matchAll(/>([^<>]+)</g)) { const t = m[1].trim(); if (t && LETRAS.test(t) && t.length < 2000) out.add(t); }
+  return [...out];
+}
+async function traducir(env, textos) {
+  if (!textos.length) return {};
+  const apiKey = await secret(env.ANTHROPIC_API_KEY).catch(() => '');
+  if (!apiKey) throw new Error('Sin llave de IA para traducir');
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 45000);
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: ctrl.signal,
+      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: env.AI_MODEL || 'claude-haiku-5-5', max_tokens: 16000, thinking: { type: 'disabled' },
+        system: 'You translate a Spanish event proposal from Bodega Dos Búhos (an organic winery, restaurant and event venue in San Miguel de Allende, Mexico) into warm, polished American English for the client. You get a JSON array of strings; answer with only a JSON array of the same length and order, each item the English of the matching item. Keep every number, price, percentage, time, date digit, email, phone and URL exactly. Keep proper names in Spanish: Dos Búhos, Bodega de Arte (you may write "the Bodega de Arte"), Winegarden, Hacienda, wine names, menu names (translate only the description), people\'s names. "IVA" becomes "VAT (IVA)" the first time and "VAT" after. "Propina" is "gratuity". "Nuestro vino X" is "our X wine". Prices are in Mexican pesos (MXN). If an item is already English or is only a name, return it unchanged.',
+        messages: [{ role: 'user', content: JSON.stringify(textos) }] }) });
+    if (!r.ok) throw new Error('La IA no respondió (' + r.status + ')');
+    const j = await r.json(), txt = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+    const a = JSON.parse(txt.slice(txt.indexOf('['), txt.lastIndexOf(']') + 1));
+    if (!Array.isArray(a) || a.length !== textos.length) throw new Error('La traducción llegó incompleta');
+    const map = {}; textos.forEach((x, i) => { if (typeof a[i] === 'string' && a[i].trim()) map[x] = a[i]; }); return map;
+  } finally { clearTimeout(t); }
+}
+function aplicarTraduccion(html, map) {
+  if (!map) return html;
+  const parts = html.split(/(<(?:script|style)[\s\S]*?<\/(?:script|style)>)/i);
+  return parts.map((p, i) => i % 2 ? p : p.replace(/>([^<>]+)</g, (all, t) => { const k = t.trim(); return map[k] ? '>' + t.replace(k, map[k]) + '<' : all; }))
+    .join('').replace(/<html lang="es"/i, '<html lang="en"');
+}
+
 async function revisarApi(request, env, ctx, who, admin) {
   const cur = await preciosActuales(env, ctx);
   const row = await env.DB.prepare("SELECT v, updated_by, updated_at FROM settings WHERE k = 'precios_base'").first();
@@ -395,7 +428,7 @@ export default {
     if (url.pathname === '/equipo') return env.ASSETS.fetch(new Request(new URL('/equipo', request.url), request));
     if (url.pathname === '/api/equipo') {
       const { reglas } = await readReglas(env), out = {};
-      for (const k of ['propina', 'equipo', 'meseros', 'puntos', 'bandas', 'topeExtra']) if (reglas[k] !== undefined) out[k] = reglas[k];
+      for (const k of ['propina', 'equipo', 'meseros', 'puntos', 'bandas', 'topeExtra', 'extraDesde', 'montajeAntes', 'montajeDespues', 'garantiaHora']) if (reglas[k] !== undefined) out[k] = reglas[k];
       return json(out);
     }
 
@@ -465,7 +498,7 @@ export default {
         if (kind === 'doc') pdf = await renderPDF(env, docHTML(J.d), J.d.landscape);
         else if (kind === 'ctr') pdf = await contractOnly(CONTRATO, J.car);
         else {
-          const d = J.d, html = proposalHTML(d, url.origin, J.note || '');
+          const d = J.d, html = aplicarTraduccion(proposalHTML(d, url.origin, J.note || ''), J.tr);
           stage = 'navegador';
           const browser = await puppeteer.launch(env.BROWSER);
           try {
@@ -520,8 +553,10 @@ export default {
       } catch (e) { return new Response('Cotización inválida', { status: 400 }); }
       try {
         const note = url.searchParams.get('noai') ? '' : await aiNote(d, env);
-        if (url.searchParams.get('html')) return new Response(proposalHTML(d, url.origin, note), { headers: { 'content-type': 'text/html;charset=utf-8', 'x-note': note ? 'ai' : 'template', 'x-ai-diag': encodeURIComponent(JSON.stringify(DIAG)) } });   // template preview
-        return await pdfJob('prop', { d, note }, pdfName(url, '/pdf', `Dos Buhos - Propuesta${d.contrato && d.contrato.adjunto ? ' y contrato' : ''}${d.cliente ? ' - ' + safeName(d.cliente) : ''}`));
+        if (url.searchParams.get('html') && d.lang !== 'en') return new Response(proposalHTML(d, url.origin, note), { headers: { 'content-type': 'text/html;charset=utf-8', 'x-note': note ? 'ai' : 'template', 'x-ai-diag': encodeURIComponent(JSON.stringify(DIAG)) } });   // template preview
+        let tr = null;
+        if (d.lang === 'en') { tr = await traducir(env, textosDe(proposalHTML(d, url.origin, note))); if (url.searchParams.get('html')) return new Response(aplicarTraduccion(proposalHTML(d, url.origin, note), tr), { headers: { 'content-type': 'text/html;charset=utf-8' } }); }
+        return await pdfJob('prop', { d, note, tr }, pdfName(url, '/pdf', `Dos Buhos - Propuesta${d.contrato && d.contrato.adjunto ? ' y contrato' : ''}${d.cliente ? ' - ' + safeName(d.cliente) : ''}`));
       } catch (e) {
         return new Response(`No se pudo preparar el PDF: ${e && e.message ? e.message : e}\n\nInténtalo de nuevo en un momento; si persiste, avísale a Eric.`, { status: 500, headers: { 'content-type': 'text/plain;charset=utf-8' } });
       }

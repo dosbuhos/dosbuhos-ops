@@ -597,9 +597,9 @@ function renderStmt(F0) {
     if (!n) return null;
     const L = [`Hola ${first}, este es tu pago del evento ${ev}${C.fecha ? `, ${C.fecha.toLowerCase()}` : ""}:`, ""];
     if (f.ext) L.push(`• ${f.horas} h × ${m(CFG.externoHora)} → ${m(f.base)}`);
-    else if (f.base > 0.5) L.push(`• Tiempo extra: ${f.horas} h al doble → ${m(f.base)}`);
+    else if (f.base > 0.5) L.push(`• Tiempo extra: ${Math.round(f.horas * 10) / 10} h al doble → ${m(f.base)}${f.regulares > 0.05 ? ` (las otras ${Math.round(f.regulares * 10) / 10} h son de tu horario normal)` : ""}`);
     L.push(`• Propina: ${f.pts} ${f.pts === 1 ? "punto" : "puntos"} → ${m(f.tip)}`);
-    if (!f.ext && f.comp > 0.5) L.push(`• Bono para llegar a tu mínimo de ${CFG.bandas[0][1]} días: ${m(f.comp)}`);
+    if (!f.ext && f.comp > 0.5) L.push(`• Mínimo garantizado: la casa completa ${m(f.comp)}`);
     L.push("", `Total: ${m(f.paga)} en mano${fin ? "." : " (estimado con la propina acordada; el final te lo confirmamos al cerrar el evento)."}`);
     if (f.porHora) L.push(`Son ${m(f.porHora)} por cada una de tus ${f.sitio} horas en el evento${!f.ext && f.veces ? `: ${f.veces.toFixed(1)} veces lo que ganas en una hora normal (${m(f.horaNormal)} con sueldo y propinas)` : ""}. Todo aparte de tu sueldo normal.`);
     L.push("", "Este mensaje es solo para ti. ¡Gracias por tu trabajo!");
@@ -616,7 +616,7 @@ function optText(P, F) {
   return [`EVENTO · ${(C.evento || C.cliente || "").toUpperCase()}`, [C.fecha, C.hora, C.pax ? C.pax + " invitados" : "", C.space].filter(Boolean).join(" · "), ll ? `Llamado: ${ll}` : "", "",
     "LUGARES",
     ...Object.entries(by).map(([rol, fs]) => `• ${rol}: ${fs.length}${fs[0].ext ? " (externo, por hora)" : ""}`),
-    "", `Cómo se paga: tiempo extra al doble más tu parte de la propina, por puntos según el puesto. Nunca menos de ${CFG.bandas[0][1]} días normales por evento, aparte de tu sueldo. Cada quien recibe su pago por mensaje, en privado.`,
+    "", `Cómo se paga: tiempo extra al doble más tu parte de la propina, por puntos según el puesto. Tiempo extra: ${V.lineasTexto(CFG)}. Mínimo garantizado: ${V.minimoTexto(CFG)}. Aparte de tu sueldo. Cada quien recibe su pago por mensaje, en privado.`,
     `Las reglas completas: ${location.origin.includes("apps.") ? "https://velada.dosbuhos.com" : location.origin}/equipo`,
     "Anótate con Melanie. Los lugares los asigna Melanie o Michael; si hay más interesados que lugares, rotamos."].filter(x => x !== "").join("\n").replace(/\n\n\n+/g, "\n\n");
 }
@@ -732,8 +732,8 @@ const WHY = {
   pagos: () => WH("Propina", WP(`${CFG.propina} % de alimentos, bebidas y recorrido antes de IVA (las botellas no), en efectivo: ${CFG.equipo} % para nuestro equipo por puntos y ${CFG.meseros} % para los meseros; la parte del recorrido es toda para nuestro equipo (los del proveedor y los de Dos Búhos, parejo). Si llega menos, se reparte lo que llegó en la misma proporción. Con factura completa es servicio por nómina: en mano queda ${Math.round(CFG.enManoNomina * 100)} %.`)) +
     WH("Puntos por puesto", WR([...Object.entries(RN).map(([k, n]) => [n, CFG.puntos[k]]), ["Cocinero o lavaloza externo", CFG.puntos.externo]])) +
     WH("Día normal y hora extra", WR(Object.entries(RN).map(([k, n]) => [n, `${m(CFG.dia[k])} · ${m(CFG.extra[k])}/h`]))) +
-    WH("Horas extra", WP(`Solo en eventos privados fuera de horario, al doble, máximo ${CFG.topeExtra} al día: coordinación horas del evento + 1, cocina las horas del evento, lavaloza + 2. En mano queda ${Math.round(CFG.enManoExtra * 100)} %.`)) +
-    WH("Garantía", WP(`Nadie de los nuestros gana menos de ${CFG.bandas[0][1]} días normales hasta ${CFG.bandas[0][0]} invitados, ${CFG.bandas[1][1]} hasta ${CFG.bandas[1][0]} y ${CFG.bandas[2][1]} arriba. La diferencia se paga por nómina como bono por evento.`)) +
+    WH("Horas extra", WP(`Eventos privados. Todos están ${CFG.montajeAntes} h antes y ${CFG.montajeDespues} h después del evento. Es tiempo extra doble cada hora después de la línea del día (${V.lineasTexto(CFG)}); lo de antes es su horario normal. ${CFG.topeExtra ? `Máximo ${CFG.topeExtra} h al día.` : "Sin tope."} En mano queda ${Math.round(CFG.enManoExtra * 100)} %.`)) +
+    WH("Mínimo garantizado", WP(`Nadie de los nuestros gana menos que esto: ${V.minimoTexto(CFG)}. Hora normal = día normal (sueldo y propinas) ÷ ${CFG.jornadaHoras || 8}. La diferencia se paga por nómina como bono por evento; en una renta sin alimentos va dentro de la renta.`)) +
     WH("Externos y meseros", WP(`Cocina o lavaloza externo: ${m(CFG.externoHora)} por hora en mano, sin garantía, con ${CFG.puntos.externo} punto de propina. Meseros del proveedor: ${m(CFG.linoHora)} por hora que les paga el cliente, más su parte de la propina.`)) +
     WH("Además", WP(`Transporte ${m(CFG.transporte)} por persona en eventos privados y comida ${m(CFG.comida)} por persona.`)),
   nomina: () => WH("Qué va por nómina", WP(`Tiempo extra al doble (bruto), bonos por evento para llegar a la garantía (en mano ÷ ${CFG.enManoNomina} para el bruto), cocineros y lavaloza externos por hora, meseros Dos Búhos a ${m(CFG.linoHora)} por hora y, con factura completa, el servicio.`)) +

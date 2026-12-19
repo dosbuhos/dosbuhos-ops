@@ -48,22 +48,22 @@
 
   <h2>Tu pago del evento<small>Es aparte de tu sueldo normal</small></h2>
   <div class="card">
-    <div class="row"><b>1 · Tiempo extra</b><span>Las horas del evento se pagan al doble, hasta <span id="tope">4</span> horas por evento.</span></div>
+    <div class="row"><b>1 · Tiempo extra</b><span>Todos llegan 1 hora antes del evento y se quedan 1 hora después. Cada hora después de la hora de cierre del día se paga al doble: <span id="lin">miércoles y jueves, desde las 18:00; viernes, sábado y domingo, desde las 19:00; lunes y martes (cerrado), todas las horas</span>. Lo de antes es tu horario normal.</span></div>
     <div class="row"><b>2 · Tu parte de la propina</b><span>La propina es el <span id="pr">15</span> % de alimentos y bebidas antes de IVA. El <span id="eq">10</span> % es para nuestro equipo y se reparte por puntos según el puesto; el <span id="me">5</span> % es para los meseros. La propina del recorrido es toda para nuestro equipo.</span></div>
-    <div class="row rule"><b>3 · Tu mínimo garantizado</b><span>Nunca ganas menos de <b style="display:inline" id="ga">1.5</b> días normales por evento. Si el tiempo extra y la propina no llegan, la casa completa la diferencia con un bono por evento.</span></div>
+    <div class="row rule"><b>3 · Tu mínimo garantizado</b><span>Nunca ganas menos de <b style="display:inline" id="ga">2 veces</b> tu hora normal por cada hora que estás en el evento. Si el tiempo extra y la propina no llegan, la casa completa la diferencia con un bono por evento.</span></div>
   </div>
 
   <h2>Puntos por puesto<small>Cuántas partes de la propina del equipo le tocan a cada lugar</small></h2>
   <div class="card"><div class="pts" id="pts"></div></div>
 
   <h2>Cuánto se gana por hora<small>Ejemplos con las reglas de diciembre de 2026 · cada hora del evento contra una hora normal</small></h2>
-  <p class="lead" style="font-size:13.5px;color:var(--muted)">Tu hora normal es lo que ganas en un día normal (sueldo y propinas) dividido entre 8. Las horas del evento cuentan montaje y cierre.</p>
+  <p class="lead" style="font-size:13.5px;color:var(--muted)">Tu hora normal es lo que ganas en un día normal (sueldo y propinas) dividido entre 8. Las horas en el evento cuentan 1 hora antes y 1 después.</p>
   <div class="card">
-    <div class="ex"><b>Cena para 30 invitados, 4 horas<br><span style="color:var(--muted);font-size:13px">6 horas en el evento · aquí entra el mínimo garantizado</span></b><i>2× tu hora</i><div class="bar"><span style="width:55%"></span></div></div>
-    <div class="ex"><b>Cena para 90 invitados, 5 horas<br><span style="color:var(--muted);font-size:13px">7 horas en el evento</span></b><i>2.2 a 3× tu hora</i><div class="bar"><span style="width:83%"></span></div></div>
-    <div class="ex"><b>Cena para 150 invitados, 5 horas<br><span style="color:var(--muted);font-size:13px">7 horas en el evento</span></b><i>2.6 a 3.6× tu hora</i><div class="bar"><span style="width:100%"></span></div></div>
+    <div class="ex"><b>Cena para 30 invitados, sábado de 19:00 a 23:00<br><span style="color:var(--muted);font-size:13px">6 horas en el evento · aquí entra el mínimo garantizado</span></b><i>2× tu hora</i><div class="bar"><span style="width:55%"></span></div></div>
+    <div class="ex"><b>Boda de 90 invitados, sábado de 17:00 a 22:00<br><span style="color:var(--muted);font-size:13px">7 horas en el evento, 4 de tiempo extra</span></b><i>2.1 a 2.9× tu hora</i><div class="bar"><span style="width:80%"></span></div></div>
+    <div class="ex"><b>Boda de 150 invitados, sábado de 16:00 a 22:00<br><span style="color:var(--muted);font-size:13px">8 horas en el evento, 4 de tiempo extra</span></b><i>2.6 a 3.6× tu hora</i><div class="bar"><span style="width:100%"></span></div></div>
   </div>
-  <p class="lead" style="font-size:13.5px;color:var(--muted)">Ejemplo: un cocinero en la cena de 90 invitados gana $1,945 por el evento (tiempo extra $374 + propina $1,570), $278 por hora, contra $126 de su hora normal. El rango va del puesto con menos puntos al de más. Todo es aparte de tu sueldo normal.</p>
+  <p class="lead" style="font-size:13.5px;color:var(--muted)">Ejemplo: un cocinero en la boda de 90 invitados gana $1,843 por el evento (tiempo extra $374 + propina $1,469), $263 por hora, contra $126 de su hora normal. El rango va del puesto con menos puntos al de más. Todo es aparte de tu sueldo normal.</p>
 
   <h2>Si la propina llega incompleta<small>Lo que de verdad dejó el cliente</small></h2>
   <div class="card"><div class="row"><span>Se reparte lo que llegó, en la misma proporción para todos. Tu mínimo garantizado se respeta: la casa completa la diferencia.</span></div></div>
@@ -80,9 +80,9 @@
   const ROL = [["coordinador", "Coordinación"], ["chef", "Chef"], ["sous", "Sous chef"], ["cocinero", "Cocinero(a)"], ["lavaloza", "Lavaloza"], ["externo", "Cocina o lavaloza externo (además, su pago por hora)"]];
   let o = {}; try { o = await (await fetch("/api/equipo")).json(); } catch (e) {}
   const c = window.VELADA ? VELADA.config(o) : o, $ = id => document.getElementById(id);
-  if (c.topeExtra) $("tope").textContent = c.topeExtra;
+  if (VELADA.lineasTexto) $("lin").textContent = VELADA.lineasTexto(c);
   if (c.propina != null) { $("pr").textContent = c.propina; $("eq").textContent = c.equipo; $("me").textContent = c.meseros; }
-  if (c.bandas) $("ga").textContent = c.bandas[0][1];
+  if (c.garantiaHora) $("ga").textContent = String(c.garantiaHora).replace(".", ",") + " veces";
   const P = c.puntos || {};
   $("pts").innerHTML = ROL.filter(([k]) => P[k] != null).map(([k, t]) => `<div>${t}</div><div>${P[k]} ${P[k] === 1 ? "punto" : "puntos"}</div>`).join("");
 })();

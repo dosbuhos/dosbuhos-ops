@@ -84,6 +84,9 @@ The Acrobat quoter (Cotizador Para Eventos) as a phone app: capture the event, t
 
 - **Notas as section 6 (19 dic 2026).** The last section of Armar holds the notes: two for the client (they print in the proposal's Notas; the default payments paragraph is left out there because the three payment boxes say it) and one internal (service order only). "Cómo funciona" (the rules) moved out of the page into the menu, next to the Guía.
 
+- **Event pay by the clock (19 dic 2026).** Everyone is on site 1 h before and 1 h after the event. Every hour past the day's line is double overtime, no cap: Fri–Sun from 19:00, Wed–Thu from 18:00, Mon–Tue (closed, the team's days off) every hour. Hours before the line are the normal day. Mínimo garantizado: never less than 2× the person's normal hour (normal day ÷ 8) per hour on site; on rent-only its cost goes into the rent. All in Ajustes (`extraDesde`, `montajeAntes`, `montajeDespues`, `topeExtra` 0 = no cap, `garantiaHora`). Antonio validates it in the Supuestos sheet, tab "Horas de evento".
+- **PDF in Spanish or English (19 dic 2026).** "PDF en español" and "PDF in English" replace "WhatsApp con PDF". English: the Worker translates every text of the finished proposal in one AI call (`traducir`), keeping prices, numbers and names; the map rides in the PDF job. The text summary for WhatsApp stays in the menu. Space discount reads "Descuento en la renta del espacio (N %)".
+
 ## Launch punch list (18 dic 2026, target: the next few days)
 
 1. **Melanie reviews the app in detail.** She runs a few real quotes on the phone and on the computer, and checks every deliverable: Propuesta, WhatsApp, Orden de servicio, Contabilidad and Personal. Then one or two more sessions with Eric to fix what she finds. Her commission on events outside the Winegarden is still 0 % until she sets it.
