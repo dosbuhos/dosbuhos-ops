@@ -325,18 +325,57 @@ export default {
       } catch (e) { return json({ error: String(e && e.message || e) }, 500); }
     }
 
-    // Event documents (orden de servicio, plantilla y pagos, contabilidad, cierre) as PDF. Body: form field q = {title, sub, body, landscape}.
+    // PDFs (19 dic 2026): POST stores the request as a short-lived job and answers 303 to a GET URL that ends in the file
+    // name; the GET renders it. Chrome re-requests the URL with GET when the user saves a PDF, so a POST-only URL failed
+    // with "network error". Event documents need the Hub admin; the proposal needs the PIN (or the Hub).
+    const PDFJ = /^\/pdf\/(doc\/)?([0-9a-f-]{36})\/[^/]+$/i.exec(url.pathname);
+    if (PDFJ && request.method === 'GET') {
+      const kind = PDFJ[1] ? 'doc' : 'prop';
+      if (kind === 'doc' ? !admin : !ok) return new Response(kind === 'doc' ? 'Solo Eric y Melanie (Velada en el Hub).' : 'PIN requerido. Abre el cotizador e ingresa el PIN.', { status: kind === 'doc' ? 403 : 401, headers: { 'content-type': 'text/plain;charset=utf-8' } });
+      const row = await env.DB.prepare('SELECT data FROM pdf_jobs WHERE token = ? AND kind = ?').bind(PDFJ[2], kind).first();
+      if (!row) return new Response('Este PDF ya expiró. Vuelve a generarlo desde Velada.', { status: 404, headers: { 'content-type': 'text/plain;charset=utf-8' } });
+      if (!env.BROWSER) return new Response('Browser Rendering no está configurado (binding BROWSER).', { status: 500 });
+      const J = JSON.parse(row.data), name = decodeURIComponent(url.pathname.split('/').pop());
+      let stage = 'pdf';
+      try {
+        let pdf;
+        if (kind === 'doc') pdf = await renderPDF(env, docHTML(J.d), J.d.landscape);
+        else {
+          const d = J.d, html = proposalHTML(d, url.origin, J.note || '');
+          stage = 'navegador';
+          const browser = await puppeteer.launch(env.BROWSER);
+          try {
+            const page = await browser.newPage();
+            page.setDefaultNavigationTimeout(20000);
+            await page.setContent(html, { waitUntil: 'load' });   // everything is inline (fonts, logos, photos): no network needed
+            await page.evaluateHandle('document.fonts.ready');
+            stage = 'pdf';
+            pdf = await page.pdf({ format: 'letter', printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
+            if (d.contrato && d.contrato.adjunto) { stage = 'contrato'; pdf = await withContract(pdf, CONTRATO, d.contrato.caratula); }
+          } finally { try { await browser.close(); } catch (e) {} }
+        }
+        return new Response(pdf, { headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${name.replace(/"/g, '')}"`, 'cache-control': 'private, max-age=3600' } });
+      } catch (e) {
+        return new Response(`No se pudo generar el PDF (${stage}): ${e && e.message ? e.message : e}\n\nInténtalo de nuevo en un momento; si persiste, avísale a Eric.`, { status: 500, headers: { 'content-type': 'text/plain;charset=utf-8' } });
+      }
+    }
+    const pdfJob = async (kind, data, name) => {
+      const token = crypto.randomUUID(), now = Date.now();
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM pdf_jobs WHERE created < ?').bind(now - 2 * 864e5),
+        env.DB.prepare('INSERT INTO pdf_jobs (token, kind, data, created) VALUES (?, ?, ?, ?)').bind(token, kind, JSON.stringify(data), now),
+      ]);
+      // Absolute path: the Hub re-roots it under /velada for the event pages.
+      return new Response(null, { status: 303, headers: { location: `/pdf/${kind === 'doc' ? 'doc/' : ''}${token}/${encodeURIComponent(name)}`, 'cache-control': 'no-store' } });
+    };
+
+    // Event documents (orden de servicio, plantilla y pagos, contabilidad, cierre). Body: form field q = {title, sub, body, landscape}.
     if ((url.pathname === '/pdf/doc' || url.pathname.startsWith('/pdf/doc/')) && request.method === 'POST') {
       if (!admin) return new Response('Solo Eric y Melanie (Velada en el Hub).', { status: 403, headers: { 'content-type': 'text/plain;charset=utf-8' } });
       let d = {};
       try { const fd = await request.formData(); d = JSON.parse(String(fd.get('q') || '{}')); } catch (e) { return new Response('Documento inválido', { status: 400 }); }
-      const html = docHTML(d);
-      if (url.searchParams.get('html')) return new Response(html, { headers: { 'content-type': 'text/html;charset=utf-8' } });
-      if (!env.BROWSER) return new Response('Browser Rendering no está configurado (binding BROWSER).', { status: 500 });
-      try {
-        const pdf = await renderPDF(env, html, d.landscape);
-        return new Response(pdf, { headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${pdfName(url, '/pdf/doc', `Dos Buhos - ${safeName(d.title)}${d.sub ? ' - ' + safeName(d.sub) : ''}`)}"`, 'cache-control': 'no-store' } });
-      } catch (e) { return new Response(`No se pudo generar el PDF: ${e && e.message ? e.message : e}`, { status: 500, headers: { 'content-type': 'text/plain;charset=utf-8' } }); }
+      if (url.searchParams.get('html')) return new Response(docHTML(d), { headers: { 'content-type': 'text/html;charset=utf-8' } });
+      return await pdfJob('doc', { d }, pdfName(url, '/pdf/doc', `Dos Buhos - ${safeName(d.title)}${d.sub ? ' - ' + safeName(d.sub) : ''}`));
     }
 
     if ((url.pathname === '/pdf' || url.pathname.startsWith('/pdf/')) && request.method === 'POST') {
@@ -347,28 +386,12 @@ export default {
         if (ct.includes('application/json')) d = await request.json();
         else { const fd = await request.formData(); d = JSON.parse(String(fd.get('q') || '{}')); }
       } catch (e) { return new Response('Cotización inválida', { status: 400 }); }
-      let stage = 'nota';
       try {
         const note = url.searchParams.get('noai') ? '' : await aiNote(d, env);
-        stage = 'plantilla';
-        const html = proposalHTML(d, url.origin, note);
-        if (url.searchParams.get('html')) return new Response(html, { headers: { 'content-type': 'text/html;charset=utf-8', 'x-note': note ? 'ai' : 'template', 'x-ai-diag': encodeURIComponent(JSON.stringify(DIAG)) } });   // template preview
-        if (!env.BROWSER) return new Response('Browser Rendering no está configurado (binding BROWSER).', { status: 500 });
-        stage = 'navegador';
-        const browser = await puppeteer.launch(env.BROWSER);
-        try {
-          const page = await browser.newPage();
-          page.setDefaultNavigationTimeout(20000);
-          await page.setContent(html, { waitUntil: 'load' });   // everything is inline (fonts, logos, photos): no network needed
-          await page.evaluateHandle('document.fonts.ready');
-          stage = 'pdf';
-          let pdf = await page.pdf({ format: 'letter', printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
-          if (d.contrato && d.contrato.adjunto) { stage = 'contrato'; pdf = await withContract(pdf, CONTRATO, d.contrato.caratula); }
-          const name = pdfName(url, '/pdf', `Dos Buhos - Propuesta${d.contrato && d.contrato.adjunto ? ' y contrato' : ''}${d.cliente ? ' - ' + safeName(d.cliente) : ''}`);
-          return new Response(pdf, { headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${name}"`, 'cache-control': 'no-store', 'x-note': note ? 'ai' : 'template' } });
-        } finally { try { await browser.close(); } catch (e) {} }
+        if (url.searchParams.get('html')) return new Response(proposalHTML(d, url.origin, note), { headers: { 'content-type': 'text/html;charset=utf-8', 'x-note': note ? 'ai' : 'template', 'x-ai-diag': encodeURIComponent(JSON.stringify(DIAG)) } });   // template preview
+        return await pdfJob('prop', { d, note }, pdfName(url, '/pdf', `Dos Buhos - Propuesta${d.contrato && d.contrato.adjunto ? ' y contrato' : ''}${d.cliente ? ' - ' + safeName(d.cliente) : ''}`));
       } catch (e) {
-        return new Response(`No se pudo generar el PDF (${stage}): ${e && e.message ? e.message : e}\n\nInténtalo de nuevo en un momento; si persiste, avísale a Eric.`, { status: 500, headers: { 'content-type': 'text/plain;charset=utf-8' } });
+        return new Response(`No se pudo preparar el PDF: ${e && e.message ? e.message : e}\n\nInténtalo de nuevo en un momento; si persiste, avísale a Eric.`, { status: 500, headers: { 'content-type': 'text/plain;charset=utf-8' } });
       }
     }
 
