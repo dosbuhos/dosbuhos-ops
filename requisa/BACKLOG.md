@@ -40,6 +40,16 @@ game and ship directly.
 
 ## Después
 
+- [ ] **Subir el corte de autorización automática de $500 a $2,000.** Hoy $500 sólo
+  libera el 21% de las facturas. Con $2,000 se libera el 55% de las facturas y
+  siguen pasando por firma el 93% del dinero: unas 3 al día. Está en `ajustes`.
+- [ ] **Armar el pedido desde la cadencia, no desde el catálogo.** Una requisición que
+  hay que levantar ANTES de comprar compite con nada más comprar y siempre pierde:
+  por eso lleva cinco años en cero. Los datos muestran una canasta semanal clara
+  (limón cada 7 días, leche cada 9, champiñón cada 8). El endpoint tendría que
+  proponer "lo que pides los jueves" y que la persona sólo quite lo que no haga
+  falta. Maquetado en el canvas.
+
 - [ ] **Referencias de mercado para los 25 insumos más grandes.** Hoy hay 4. Sin
   referencia el semáforo no enciende, que es la razón por la que existe la página.
 - [x] **Regla de IVA en claves genéricas.** Las 14 banderas que quedan son falsos
@@ -53,6 +63,8 @@ game and ship directly.
 ## Rediseño (mock-ups primero, no se construye hasta que Eric apruebe)
 
 El canvas vive aquí: https://claude.ai/artifact/Qd3sBACqXENRVsd6buHfb5
+El sistema de diseño de apps: https://claude.ai/artifact/D7cbrJyvbUHSC37hwoVfsy
+Quien construya pantallas lee el README del sistema antes de elegir un color.
 Ocho artboards: la auditoría, tres pantallas de teléfono con su "hoy" al lado,
 la vista de computadora y la de reportes. NADA de esto está construido.
 
@@ -61,8 +73,9 @@ la vista de computadora y la de reportes. NADA de esto está construido.
 - [x] Investigar cómo resuelven estas pantallas las apps de compras del mercado.
 - [x] Primera pasada de diseño en el canvas.
 - [ ] Que Eric apruebe pantalla por pantalla antes de construir nada.
-- [ ] Faltan en el canvas: la pantalla de pedir (requisición), el detalle de un
-  artículo, los estados vacíos y los de error.
+- [x] Pantalla de pedir y pantalla de autorizar, en el canvas.
+- [ ] Faltan en el canvas: el detalle de un artículo, los estados vacíos, los de
+  error y el de carga.
 
 ---
 
