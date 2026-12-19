@@ -380,12 +380,12 @@ async function menusLalo(env, ctx, fresh) {
   return c;
 }
 // The client proposal as PDF bytes (contract attached when the quote says so). Used by the saved-quotes list.
-async function renderProposal(env, d, note, origin) {
+async function renderProposal(env, d, note, origin, tr) {
   const browser = await puppeteer.launch(env.BROWSER);
   try {
     const page = await browser.newPage();
     page.setDefaultNavigationTimeout(20000);
-    await page.setContent(proposalHTML(d, origin, note || ''), { waitUntil: 'load' });
+    await page.setContent(aplicarTraduccion(proposalHTML(d, origin, note || ''), tr), { waitUntil: 'load' });
     await page.evaluateHandle('document.fonts.ready');
     let pdf = await page.pdf({ format: 'letter', printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
     if (d.contrato && d.contrato.adjunto) pdf = await withContract(pdf, CONTRATO, d.contrato.caratula);
@@ -499,8 +499,21 @@ export default {
       if (!d) return new Response(row ? 'Esta cotización se guardó antes de que existiera esta liga: ábrela una vez en Velada y se genera sola.' : 'No existe esa cotización.', { status: 404, headers: { 'content-type': 'text/plain;charset=utf-8' } });
       if (!env.BROWSER) return new Response('Browser Rendering no está configurado (binding BROWSER).', { status: 500 });
       try {
-        const note = await aiNote(d, env), pdf = await renderProposal(env, d, note, url.origin), name = decodeURIComponent(url.pathname.split('/').pop());
-        return new Response(pdf, { headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${name.replace(/"/g, '')}"`, 'cache-control': 'private, max-age=600' } });
+        // One proposal, one version (19 dic 2026): every "Propuesta · PDF" button (quoter, saved list, event page) comes here and
+        // renders the last saved state. The AI cover note and the English translation are cached per saved version, so the
+        // same version always reads the same, in either language.
+        const qid = decodeURIComponent(PDFQ[1]), lang = url.searchParams.get('lang') === 'en' ? 'en' : 'es';
+        const hb = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(JSON.stringify(d)));
+        const h = [...new Uint8Array(hb)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+        const ck = 'prop:' + qid, crow = await env.DB.prepare('SELECT v FROM settings WHERE k = ?').bind(ck).first();
+        let cache = null; try { cache = crow ? JSON.parse(crow.v) : null; } catch (e) {}
+        if (!cache || cache.h !== h) cache = { h };
+        if (cache.note == null) cache.note = await aiNote(d, env);
+        if (lang === 'en' && !cache.tr) cache.tr = await traducir(env, textosDe(proposalHTML(d, url.origin, cache.note)));
+        await env.DB.prepare("INSERT INTO settings (k, v, updated_by, updated_at) VALUES (?, ?, 'pdf', datetime('now')) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated_at = excluded.updated_at").bind(ck, JSON.stringify(cache)).run();
+        if (lang === 'en') d = Object.assign({}, d, { lang: 'en' });
+        const note = cache.note, pdf = await renderProposal(env, d, note, url.origin, lang === 'en' ? cache.tr : null), name = decodeURIComponent(url.pathname.split('/').pop());
+        return new Response(pdf, { headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${name.replace(/"/g, '')}"`, 'cache-control': 'no-store' } });
       } catch (e) { return new Response(`No se pudo generar el PDF: ${e && e.message ? e.message : e}`, { status: 500, headers: { 'content-type': 'text/plain;charset=utf-8' } }); }
     }
     const PDFJ = /^\/pdf\/(doc\/|contrato\/)?([0-9a-f-]{36})\/[^/]+$/i.exec(url.pathname);

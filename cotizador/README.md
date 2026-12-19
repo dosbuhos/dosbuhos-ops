@@ -94,6 +94,8 @@ The Acrobat quoter (Cotizador Para Eventos) as a phone app: capture the event, t
 
 - **Cambios (19 dic 2026).** Menu → Cambios lists the commits that touched cotizador/ (GitHub API, cached 10 min in settings `cambios`): date, what changed, who asked ("Pidió …" at the end of the commit's first line) and a link to the commit. GitHub is the change log; any version can be rolled back.
 
+- **One proposal, one version (19 dic 2026).** Every proposal button (quoter rail and Enviar, saved list → Documentos, event page → Resumen → Propuesta) opens `GET /pdf/q/<id>/<name>.pdf`, in Spanish or with `?lang=en`. The quoter saves first, so it is always the last saved version. The AI cover note and the English translation are cached per saved version (settings `prop:<id>`, keyed by a hash of the proposal), so the same version always reads the same. Internal documents (orden, contabilidad, plantilla, cierre, contract) are always in Spanish.
+
 ## Launch punch list (18 dic 2026, target: the next few days)
 
 1. **Melanie reviews the app in detail.** She runs a few real quotes on the phone and on the computer, and checks every deliverable: Propuesta, WhatsApp, Orden de servicio, Contabilidad and Personal. Then one or two more sessions with Eric to fix what she finds. Her commission on events outside the Winegarden is still 0 % until she sets it.

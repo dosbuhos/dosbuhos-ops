@@ -1957,14 +1957,21 @@ async function sendPDF() {
     waBtns("PDF listo · enviar por WhatsApp", false);
   } catch (e) { SHARE = null; waBtns("WhatsApp con PDF", false); alert("No se pudo preparar el PDF. Inténtalo de nuevo en un momento."); }
 }
-// lang "en": the Worker translates the finished proposal (19 dic 2026); it takes a few seconds more.
-function makePDF(btn, lang) {
+// Proposal PDF (19 dic 2026): saves first, then opens the saved version (/pdf/q/<id>), the same address the saved list and
+// the event page use, so the PDF is always the last saved version wherever it is opened. lang "en" is translated by the
+// Worker once per saved version and cached.
+async function makePDF(btn, lang) {
   if (!navigator.onLine) { alert("El PDF se genera en línea. Conéctate e inténtalo de nuevo."); return; }
-  const en = lang === "en";
-  { const g = id => String($(id).value || "").trim(), nm = VELADA.nombreArchivo(en ? "Proposal" : "Propuesta", g("cv_fecha"), g("cv_cliente"));
-    $("pdfform").action = `/pdf/${encodeURIComponent(nm)}.pdf`; }
-  $("pdfq").value = JSON.stringify(Object.assign(proposalData(), { lang: en ? "en" : "es" })); $("pdfform").submit(); markSent();
-  if (btn) { const t = btn.textContent; btn.textContent = en ? "Translating…" : "Generando…"; btn.disabled = true; setTimeout(() => { btn.textContent = t; btn.disabled = false; }, en ? 15000 : 6000); }
+  const en = lang === "en", g = id => String($(id).value || "").trim();
+  const nm = VELADA.nombreArchivo(en ? "Proposal" : "Propuesta", g("cv_fecha"), g("cv_cliente"));
+  const w = window.open("about:blank", "_blank");   // opened on the tap so the browser doesn't block it
+  if (btn) { btn.dataset.t = btn.textContent; btn.textContent = en ? "Preparing…" : "Preparando…"; btn.disabled = true; }
+  clearTimeout(saveTimer); await saveRemote();
+  if (btn) { btn.textContent = btn.dataset.t; btn.disabled = false; }
+  if (!quoteId || CONFL) { if (w) w.close(); alert(CONFL ? "Primero decide arriba qué versión se queda; luego genera el PDF." : "Escribe al menos el cliente o el evento para guardar la cotización y generar el PDF."); return; }
+  const url = `/pdf/q/${encodeURIComponent(quoteId)}/${encodeURIComponent(nm)}.pdf${en ? "?lang=en" : ""}`;
+  if (w) w.location = url; else location.href = url;
+  markSent();
 }
 // Sending marks the quote as Enviada (18 dic 2026), so Guardadas stays true without a second tap.
 function markSent() { if (($("cz_estado").value || "borrador") !== "borrador") return; $("cz_estado").value = "enviada";
@@ -2350,7 +2357,7 @@ function renderList() {
 // open on the event page (Hub, Google sign-in), where each has its PDF button.
 function docLinks(x) {
   const nm = VELADA.nombreArchivo("Propuesta", x.fecha_iso, x.cliente), ev = d => `${HUBV}evento?id=${encodeURIComponent(x.id)}#${d}`;
-  return `<div class="dl"><a href="/pdf/q/${encodeURIComponent(x.id)}/${encodeURIComponent(nm)}.pdf" target="_blank" rel="noopener">Propuesta · PDF</a>` +
+  return `<div class="dl"><a href="/pdf/q/${encodeURIComponent(x.id)}/${encodeURIComponent(nm)}.pdf" target="_blank" rel="noopener">Propuesta · PDF</a><a href="/pdf/q/${encodeURIComponent(x.id)}/${encodeURIComponent(VELADA.nombreArchivo("Proposal", x.fecha_iso, x.cliente))}.pdf?lang=en" target="_blank" rel="noopener">Proposal · PDF (English)</a>` +
     `<a href="${ev("orden")}" target="_blank" rel="noopener">Orden de servicio</a><a href="${ev("conta")}" target="_blank" rel="noopener">Contabilidad</a><a href="${ev("personal")}" target="_blank" rel="noopener">Plantilla y pagos</a></div>` +
     `<div class="dn">La propuesta sale de lo último guardado. Los demás se abren en la página del evento (piden entrar con Google).</div>`;
 }

@@ -249,6 +249,11 @@
     <h2>Lo que paga el cliente<small>Tal como va en la cotización</small></h2>
     <div class="lines" id="r_quote"></div>
     <div id="r_aparte"></div>
+    <h2>Propuesta<small>La misma versión que se guardó en el cotizador, en español o en inglés</small></h2>
+    <div class="card"><div style="display:grid;grid-template-columns:1fr;gap:8px">
+      <a class="btn full" id="prop_es" target="_blank" rel="noopener">Propuesta · PDF en español</a>
+      <a class="btn sec full" id="prop_en" target="_blank" rel="noopener">Proposal · PDF in English</a>
+    </div></div>
     <h2>Contrato<small>Se manda cuando el cliente confirma · carátula llena con esta cotización</small></h2>
     <div class="card">
       <div class="f"><label for="k_firma">Firma el cliente</label><input id="k_firma" placeholder="Nombre completo de quien firma"></div>
@@ -542,6 +547,9 @@ function contratoPDF(btn) {
 }
 function renderResumen(P, F) {
   renderContrato();
+  { const iso = (QT && (QT.fecha_iso || (QT.data && QT.data.cv_fecha))) || "", q = encodeURIComponent((QT && QT.id) || id);
+    $("prop_es").href = `pdf/q/${q}/${encodeURIComponent(V.nombreArchivo("Propuesta", iso, C && C.cliente))}.pdf`;
+    $("prop_en").href = `pdf/q/${q}/${encodeURIComponent(V.nombreArchivo("Proposal", iso, C && C.cliente))}.pdf?lang=en`; }
   const ours = F.filter(f => !f.ext).length;
   $("r_stats").innerHTML = stat("Total cliente", m(C.grand), C.fact ? "factura completa" : "IVA incluido") + stat("Consumo", m(C.consumo), "antes de IVA") +
     stat(C.fact ? "Servicio" : "Propina", m(C.fact ? C.fb.serv : C.propina), C.fact ? "por nómina" : `${C.propinaPct} % en efectivo`) + stat("Equipo", `${ours} + ${P.lino.n}`, `nuestros + proveedor`);
