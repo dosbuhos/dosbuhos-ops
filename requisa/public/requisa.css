@@ -86,6 +86,9 @@
 /* The sheet body: was set inline on a node rebuilt every time a sheet opens.
    Scrolls down only — a sheet that scrolls sideways means something inside it is too wide, and hiding
    the overflow keeps one stray element from breaking the whole layout on a narrow phone. */
+/* The sheet header sits outside .hoja-cuerpo, so it needs its own side padding or the
+   title runs into the edge of the phone. */
+#dlg > .hoja-cab { padding: 16px 16px 8px; }
 .hoja-cuerpo { padding: 0 16px 24px; overflow-y: auto; overflow-x: hidden; }
 .hoja-cuerpo > * { max-width: 100%; }
 

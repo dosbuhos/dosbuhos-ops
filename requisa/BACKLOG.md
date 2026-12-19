@@ -23,14 +23,14 @@ game and ship directly.
 - [x] **Build watch paths.** Cada push reconstruye los ~15 workers del repo y se
   encolan, así que un deploy tarda 6+ minutos. Poner el watch path de cada worker a
   su carpeta en el dashboard (Settings → Build). Esto acelera todo lo demás.
-- [ ] **Solo caben 3 chips de área a 390 de ancho.** Nadie descubre que existen
+- [x] **Solo caben 3 chips de área a 390 de ancho.** Nadie descubre que existen
   Bodega, Jardín o Limpieza sin arrastrar la tira. Probar: tira de dos renglones que
   envuelve, o un select de área como el de orden.
-- [ ] **Los nombres vienen en MAYÚSCULAS del CFDI** y ocupan dos renglones en el
+- [x] **Los nombres vienen en MAYÚSCULAS del CFDI** y ocupan dos renglones en el
   teléfono. Mostrarlos en capitalización normal sin tocar el dato guardado.
-- [ ] **El subtítulo del encabezado dice siempre "10,405 facturas desde 1 ene 22"**,
+- [x] **El subtítulo del encabezado dice siempre "10,405 facturas desde 1 ene 22"**,
   sin importar la pantalla. En Precios debería decir algo de precios.
-- [ ] **Reasignar área desde la ficha.** El endpoint `PUT /api/items/:id/categoria`
+- [x] **Reasignar área desde la ficha.** El endpoint `PUT /api/items/:id/categoria`
   ya existe y aguanta que se vuelvan a correr las reglas, pero la ficha del artículo
   todavía no lo ofrece.
 
@@ -119,4 +119,38 @@ la vista de computadora y la de reportes. NADA de esto está construido.
   archivos de otra carpeta. Sin tocar: `arcade`, cuyo root `/arcade` no existe en
   este repo (sigue en `*`). Ojo para apps nuevas: al crear el worker hay que
   poner también su watch path, o vuelve a construir con cada push.
+- **19 dic 2026, 00:50** — Áreas en Precios. La tira de chips se cambió por un
+  solo select "Mostrar", a lo ancho, con su encabezado arriba: las 8 áreas con su
+  cuenta, las cuatro vistas especiales ("Contra el mercado", "Revisar tamaño",
+  "Compradas una vez", "Fuera del listado") y, dentro de una vista, sus propias
+  áreas. Probé primero la tira que envuelve en dos renglones; cabía todo pero los
+  filtros se comían media pantalla antes del primer artículo, así que quedó el
+  select. Chips a 44px donde quedan. Verificado a 390 en vivo: sin scroll
+  horizontal. Arreglado de paso: la línea de cuenta decía el total de la vista
+  aunque hubiera un área escogida (Bodega decía 3,401; ahora 68).
+- **19 dic 2026, 01:00** — Nombres en tipo oración. `public/texto.js`, `legible()`:
+  sólo para mostrar, el dato guardado no cambia (la búsqueda y el datalist siguen
+  con el original). No toca lo que ya viene en minúsculas, ni palabras con
+  números (750ML, 7M3, T-MD) ni siglas (DIAM, USA, PVC). Aplicado a la lista de
+  Precios, al título de la ficha y a los proveedores dentro de la ficha. Queda:
+  "ROSADOPET750" sigue en mayúsculas porque trae números pegados.
+- **19 dic 2026, 01:05** — Subtítulo de Precios: "3,401 insumos · 4 con precio de
+  mercado". `/api/items` devuelve `referencias`. Las otras pantallas ya tenían
+  su propio subtítulo; Inicio sigue sumando `cfdi.total` tipo I (bruto, sin
+  notas de crédito): no lo toqué porque es de la otra sesión del CTE.
+- **19 dic 2026, 01:15** — Reasignar área desde la ficha. Select "Área" en la
+  ficha (sólo jefes), con "Volver a la regla" cuando fue a mano. El endpoint
+  ahora valida el área contra `categoria.js`, decide `es_insumo` él mismo (antes
+  lo mandaba el cliente) y pide ser jefe (antes cualquiera). Probado en vivo con
+  el artículo 6433: a Empaque y de regreso a la regla; quedó como estaba.
+  Arreglado de paso: el encabezado de las fichas no tenía margen y el título
+  tocaba el borde del teléfono.
+
+### Para Eric (decisiones y pendientes de esta pasada)
+- Hay un worker `dosbuhos-ops` en la OTRA cuenta de Cloudflare (la de
+  cabosari@, 07778dc6…) conectado a este repo. Falla en cada push y deja una
+  palomita roja en GitHub. No afecta los deploys reales. Desconectarlo o
+  borrarlo es decisión tuya; no lo toqué.
+- `arcade` en la cuenta Dos Búhos apunta a `/arcade`, que no existe en este repo.
+  Sigue construyendo con cada push y fallando en silencio o no; no lo toqué.
 

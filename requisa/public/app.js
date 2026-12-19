@@ -393,14 +393,14 @@ async function abreItem(id) {
 
     <h3 class="sep">Quién nos lo vende</h3>
     <div class="card lista">${[...prov.entries()].sort((a, b) => b[1] - a[1]).map(([n, m]) => `
-      <div class="fila plano"><span class="fila-t"><b>${esc(n || '—')}</b></span>
+      <div class="fila plano"><span class="fila-t"><b>${esc(legible(n) || '—')}</b></span>
         <span class="fila-v"><span class="v tnum">${money(m)}</span></span></div>`).join('')}</div>
 
     <h3 class="sep">Cada compra</h3>
     <div class="card lista">${d.compras.slice().reverse().map((c) => `
       <div class="fila plano"><span class="fila-t"><b>${fecha(c.fecha)}</b>
         <span class="meta">${c.cantidad} × ${money2(c.valor_unitario)}${d.item.factor > 1 ? ` · ${money2(c.precio_base)}/${esc(d.item.unidad_base)}` : ''}</span>
-        <span class="meta">${esc(c.emisor_nombre || '')}</span></span>
+        <span class="meta">${esc(legible(c.emisor_nombre))}</span></span>
         <span class="fila-v"><span class="v tnum">${money(c.importe)}</span></span></div>`).join('')}</div>
     ${d.item.factor_fuente === 'auto' && d.item.factor > 1 ? `
       <p class="note sep">El tamaño (${d.item.factor} ${esc(d.item.unidad_base)}) se leyó de la descripción de la factura. Si está mal, corrígelo para que el precio por ${esc(d.item.unidad_base)} sirva.</p>` : ''}`);
