@@ -165,16 +165,22 @@ async function repasaLedger(env) {
   // What each SAT family is actually stamped at here, recomputed from the whole ledger. This is what
   // makes the IVA flag worth reading: it compares a line against its own family's five-year habit
   // rather than against a rate somebody guessed when writing the app.
+  // Only real money teaches the habit: facturas tipo I, lines above zero. 84111506 is the code
+  // SAT requires on payment complements, whose "Pago" lines are $0 at 0% IVA; 1,505 of them
+  // taught the ledger that 84111506 is 0%, and every real 16% line on it (Google Ads,
+  // anticipos, the e-invoicing fee) was flagged. Learned from tipo I > 0 it is 16% in 80 of 80.
   await run(env, 'DELETE FROM clave_iva');
   await run(env,
     `INSERT INTO clave_iva (clave, tasa, n, pct, actualizado_at)
      SELECT clave_prodserv, tasa, n, CAST(n AS REAL) / total, ?
      FROM (
-       SELECT clave_prodserv, iva_tasa AS tasa, COUNT(*) AS n,
-              SUM(COUNT(*)) OVER (PARTITION BY clave_prodserv) AS total,
-              ROW_NUMBER() OVER (PARTITION BY clave_prodserv ORDER BY COUNT(*) DESC) AS rk
-       FROM cfdi_item WHERE clave_prodserv IS NOT NULL AND iva_tasa IS NOT NULL
-       GROUP BY clave_prodserv, iva_tasa
+       SELECT ci.clave_prodserv, ci.iva_tasa AS tasa, COUNT(*) AS n,
+              SUM(COUNT(*)) OVER (PARTITION BY ci.clave_prodserv) AS total,
+              ROW_NUMBER() OVER (PARTITION BY ci.clave_prodserv ORDER BY COUNT(*) DESC) AS rk
+       FROM cfdi_item ci JOIN cfdi c ON c.uuid = ci.uuid
+       WHERE ci.clave_prodserv IS NOT NULL AND ci.iva_tasa IS NOT NULL
+         AND c.tipo = 'I' AND ci.importe > 0
+       GROUP BY ci.clave_prodserv, ci.iva_tasa
      ) WHERE rk = 1`, ahora());
 
   // Lines that break their family's pattern. Only recent ones: refacturing a 2022 bill is not on.

@@ -42,7 +42,7 @@ game and ship directly.
 
 - [ ] **Referencias de mercado para los 25 insumos más grandes.** Hoy hay 4. Sin
   referencia el semáforo no enciende, que es la razón por la que existe la página.
-- [ ] **Regla de IVA en claves genéricas.** Las 14 banderas que quedan son falsos
+- [x] **Regla de IVA en claves genéricas.** Las 14 banderas que quedan son falsos
   positivos, todas en 84111506, un cajón de sastre de servicios.
 - [ ] **Passkey para aprobar.** La tabla `credencial` y las columnas de auditoría
   existen; falta el handshake.
@@ -168,4 +168,17 @@ la vista de computadora y la de reportes. NADA de esto está construido.
   R-0010 sin choque; recibir una cancelada, cancelar dos veces y recibir una
   pendiente devuelven error. (La columna `folio` ya era UNIQUE, así que antes
   no había datos malos: el segundo pedido simplemente tronaba con un 500.)
+- **19 dic 2026, 02:00** — IVA en 84111506. El backlog decía que las 14 banderas
+  de IVA eran falsos positivos en 84111506; los datos dicen otra cosa: 5 sí lo
+  eran (Google Ads, anticipos, la mensualidad de facturación), 9 no. La causa:
+  84111506 es la clave que el SAT exige en los complementos de pago, y sus 1,505
+  renglones "Pago" de $0 al 0% le enseñaron al ledger que la clave va al 0%.
+  Arreglo de raíz: la norma de cada clave se aprende sólo de facturas tipo I con
+  importe > 0. Comprobado antes contra D1: cambia exactamente una norma, 84111506
+  de 0% a 16% (80 de 80 renglones); ninguna otra clave se mueve. Las 5 banderas
+  quedaron como `ignorada` con nota de por qué (reabrir = estado abierta).
+  **Las otras 9 son para que alguien las vea:** alimento para mascota al 0% (3,
+  la ley dice 16%), agua tónica al 0% (4, la clave va al 16% el 97% de las
+  veces) y servilletas/toallas al 0% (2). Pueden ser facturas mal timbradas y
+  no deducibles.
 

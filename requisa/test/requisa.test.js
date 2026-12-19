@@ -288,3 +288,15 @@ test('ningún estado final tiene salida', () => {
     for (const accion of Object.keys(TRANSICIONES)) assert.notEqual(puedeMover(fin, accion), null, `${fin} → ${accion}`);
   }
 });
+
+// --- IVA: la norma se aprende de dinero real -------------------------------
+
+test('84111506 al 16% no es bandera cuando la norma sale de facturas reales', () => {
+  // Con los renglones "Pago" de $0 fuera, la norma de 84111506 es 16% en 80 de 80.
+  const norma = { tasa: 0.16, n: 80, pct: 1 };
+  const linea = { clave_prodserv: '84111506', descripcion: 'Publicidad "Google Ads"', iva_tasa: 0.16, importe: 5000 };
+  assert.equal(revisaIVA(linea, norma, { uuid: 'u', emisor_rfc: 'r' }), null);
+  // La regla de ley sigue mandando: alimento para mascota al 0% sí es bandera.
+  assert.ok(revisaIVA({ clave_prodserv: '10121801', descripcion: 'Whiskas', iva_tasa: 0, importe: 900 },
+    null, { uuid: 'u', emisor_rfc: 'r' }));
+});
