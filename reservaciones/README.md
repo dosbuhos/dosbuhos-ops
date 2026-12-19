@@ -320,9 +320,13 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   - The days OpenTable's REC tables (since 18 Nov) are 4 or more off what was paid.
 - **The day in two** (19 Dec 2026, `src/partido.js`; Eric: "two numbers next to each other... tourism on one side and
   restaurant on the other", "back and forwards the same way... apples to apples"; the canvas
-  https://claude.ai/artifact/6kBaXTUMngxyFTzzwcL7oZ, approved). Every day of the calendar has two numbers: recorridos y
-  catas on the left in sky blue (`CIELO`), the restaurant on the right; under each, a bar in the colour of how far it is
-  from its own goal (version A's colours). Days gone: who came on each side; days ahead: who is booked on each side.
+  https://claude.ai/artifact/6kBaXTUMngxyFTzzwcL7oZ, approved). Days gone: who came on each side; days ahead: who is
+  booked on each side. Each day's box (version C2, 19 Dec 2026, canvas https://claude.ai/artifact/3QZZsG5LFTeTw4tKn5NGNj;
+  Eric: the arrows got lost and the bars were too dense): the restaurant is the big number, in the colour of how far it is
+  from its goal; recorridos y catas go under it in a pill with a glass, filled with theirs (`fichaT`); then the programs'
+  letters and a private event; a holiday or a day with a tie-in is a pink strip across the bottom. Every box is the same
+  height (`ALTO_DIA`, sized for three programs, an event and a holiday: "I don't think they should grow"). «≈» before a
+  number marks it estimated. The column heads carry each weekday's goals the same way (restaurant, then glass and tours).
   - Restaurante is what the kitchen cooks for: its tables (a table with only tours or tastings left out), the maridaje
     menu and the picnics (Eric: "picnics and maridaje count as restaurant for sure"). `restaurantePorDia` in
     `src/mes.js` is this side everywhere (goals, Meses). Only this side is held against the kitchen's capacity
