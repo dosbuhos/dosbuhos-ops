@@ -68,6 +68,8 @@ The Acrobat quoter (Cotizador Para Eventos) as a phone app: capture the event, t
 
 - **Otros servicios (19 dic 2026).** A section for anything the client asks us to arrange (mojigangas, the tequila donkey, music, flowers): description, amount, "Más IVA" or "IVA incluido", and who pays. "Lo contratamos nosotros" goes on our invoice with IVA (its own group in the quote, proposal, event page, accounting and contract cover); "Directo al proveedor" joins the direct payments. Pass-through: no tip, no minimum, no commission, no margin. Stored as JSON in the hidden `ox_json` field. **Coordinación de proveedores**: on by default (`ox_coord`), 10, 15 (default) or 20 % (`ox_pct`) of everything in the section before IVA, billed or direct, never less than `OX_MIN` $2,500; billed by us with IVA as a line in the group, and the proposal explains it in one sentence.
 
+- **Documents from the saved list (19 dic 2026).** Each saved quote has a "Documentos" accordion: Propuesta · PDF opens `GET /pdf/q/<id>/<name>.pdf`, rendered from `data._prop` (the quoter stores `proposalData()` on every save, so quotes saved before this need one reopen); Orden de servicio, Contabilidad and Plantilla y pagos open the event page on that tab (Hub sign-in), where each has its PDF.
+
 ## Launch punch list (18 dic 2026, target: the next few days)
 
 1. **Melanie reviews the app in detail.** She runs a few real quotes on the phone and on the computer, and checks every deliverable: Propuesta, WhatsApp, Orden de servicio, Contabilidad and Personal. Then one or two more sessions with Eric to fix what she finds. Her commission on events outside the Winegarden is still 0 % until she sets it.

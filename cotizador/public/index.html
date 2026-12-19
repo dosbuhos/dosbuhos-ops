@@ -631,6 +631,17 @@
   #list .search{width:100%;border:1px solid var(--rl);border-radius:8px;background:var(--fld);min-height:44px;font:inherit;font-size:15px;padding:10px 12px}
   #list_rows{margin-top:6px}
   #list_rows .note{padding:14px 0}
+  .qrw{border-bottom:1px solid var(--rl,#e4dccb)}
+  .qrw .qr{border-bottom:0}
+  .qdocs{margin:-12px 0 10px}
+  .qdocs summary{cursor:pointer;font-size:12.5px;color:var(--band2,#5c1e33);min-height:32px;display:inline-flex;align-items:center;list-style:none}
+  .qdocs summary::-webkit-details-marker{display:none}
+  .qdocs summary:after{content:" ▾";font-size:11px}
+  .qdocs[open] summary:after{content:" ▴"}
+  .qdocs .dl{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+  .qdocs .dl a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--rl,#e4dccb);border-radius:20px;background:#fffdf8;color:#2b2420;text-decoration:none;font-size:13px}
+  .qdocs .dl a:first-child{border-color:var(--band2,#5c1e33);color:var(--band2,#5c1e33);font-weight:600}
+  .qdocs .dn{font-size:11.5px;color:var(--mut,#7d7466)}
   .qr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;width:100%;min-height:72px;text-align:left;font:inherit;color:#2b2420;background:none;border:0;border-bottom:1px solid var(--rl);padding:12px 0;cursor:pointer}
   .qr .a{font-size:15px;font-weight:600;min-width:0}
   .qr .v{font-size:15px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
@@ -1823,8 +1834,8 @@ function contrato(F, ST) {
     check: A.check ? `${A.check}: ${Q.propina} % ${tipDe(F)} (${m(F.tip)}), en efectivo, junto con el pago final.` : "" };
 }
 // Lo que ve la propuesta en PDF (src/proposal.js lo maqueta; el Worker lo imprime con Browser Rendering)
-function proposalData() {
-  const { F, S, ST, grand, pax } = recalc();
+function proposalData(L) {
+  const { F, S, ST, grand, pax } = L || recalc();
   const g = id => String($(id).value || "").trim();
   const SN = { bodega: "La Bodega de Arte", garden: "El Winegarden", rest: "El restaurante" };
   const keep = L => L.filter(x => x[2] !== "red");
@@ -1884,7 +1895,7 @@ function renderMargen(MG) {
     row(`Queda para Dos Búhos · ${MG.nota}`, `${Math.round(MG.pct)} % · antes de gastos fijos; con tarjeta, ${CV.tarjetaPct} % menos de lo cobrado así`, m(MG.queda), "tot");
 }
 // ===================== ESTADO =====================
-function snapshot() { const o = {}; IDS.forEach(i => o[i] = $(i).type === "checkbox" ? $(i).checked : $(i).value); o._int = document.body.classList.contains("int"); o._calc = calcSummary(); return o; }
+function snapshot() { const o = {}; IDS.forEach(i => o[i] = $(i).type === "checkbox" ? $(i).checked : $(i).value); o._int = document.body.classList.contains("int"); o._calc = calcSummary(); try { o._prop = LAST ? proposalData(LAST) : null; } catch (e) { o._prop = null; } return o; }
 // The numbers the event page works from (Velada): saved with every quote so the page never recomputes prices.
 // Cost inputs for the margin line (18 dic 2026): food at Lalo's cost when his sheet has it (else his top, price / 3.33),
 // wine as bottles (priced in reglas.js at production cost, else distributor price), the alcohol-free bar at 30 % of price.
@@ -2090,16 +2101,25 @@ function renderList() {
   document.querySelectorAll("#list_t button").forEach(b => b.classList.toggle("on", b.dataset.e === LST));
   const ab = LIST.filter(x => ["borrador", "enviada"].includes(x.estado || "borrador"));
   $("list_m").textContent = LIST.length ? `${LIST.length} cotizaciones · ${ab.length} abiertas por ${m(ab.reduce((s, x) => s + (Number(x.total) || 0), 0))}` : "\u00a0";
-  $("list_rows").innerHTML = rows.length ? rows.map(x => { const e = x.estado || "borrador"; return `<button type="button" class="qr" onclick="qsheet('${x.id}')"><span class="a">${escH(x.cliente || "Sin cliente")}</span><span class="v">${m(x.total)}</span>` +
-    `<span class="b">${[x.evento, x.fecha, x.pax ? x.pax + " inv." : ""].filter(Boolean).map(escH).join(" · ") || "Sin fecha"}</span><span class="e ${e}">${EN[e] || e}</span><span class="c">${quien(x)}</span></button>`; }).join("")
+  $("list_rows").innerHTML = rows.length ? rows.map(x => { const e = x.estado || "borrador"; return `<div class="qrw"><button type="button" class="qr" onclick="qsheet('${x.id}')"><span class="a">${escH(x.cliente || "Sin cliente")}</span><span class="v">${m(x.total)}</span>` +
+    `<span class="b">${[x.evento, x.fecha, x.pax ? x.pax + " inv." : ""].filter(Boolean).map(escH).join(" · ") || "Sin fecha"}</span><span class="e ${e}">${EN[e] || e}</span><span class="c">${quien(x)}</span></button>` +
+    `<details class="qdocs"><summary>Documentos</summary>${docLinks(x)}</details></div>`; }).join("")
     : `<div class="note">${q || LST ? "Nada con ese filtro." : "Todavía no hay cotizaciones guardadas. Se guardan solas en cuanto capturas cliente, evento o invitados."}</div>`;
+}
+// Documents of a saved quote (19 dic 2026): the proposal opens straight from its last saved state; the event documents
+// open on the event page (Hub, Google sign-in), where each has its PDF button.
+function docLinks(x) {
+  const nm = ["Propuesta", x.fecha_iso, x.cliente, x.evento].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|.]+/g, ""), ev = d => `${HUBV}evento?id=${encodeURIComponent(x.id)}#${d}`;
+  return `<div class="dl"><a href="/pdf/q/${encodeURIComponent(x.id)}/${encodeURIComponent(nm)}.pdf" target="_blank" rel="noopener">Propuesta · PDF</a>` +
+    `<a href="${ev("orden")}" target="_blank" rel="noopener">Orden de servicio</a><a href="${ev("conta")}" target="_blank" rel="noopener">Contabilidad</a><a href="${ev("personal")}" target="_blank" rel="noopener">Plantilla y pagos</a></div>` +
+    `<div class="dn">La propuesta sale de lo último guardado. Los demás se abren en la página del evento (piden entrar con Google).</div>`;
 }
 function qsheet(id) {
   const s = $("qs"); if (!id) { s.classList.remove("on"); return; }
   const x = LIST.find(y => y.id === id); if (!x) return; const e = x.estado || "borrador";
   $("qs_n").innerHTML = `<h3>${escH(x.cliente || "Sin cliente")}${x.evento ? " · " + escH(x.evento) : ""}</h3><p>${[x.fecha, x.pax ? x.pax + " invitados" : "", m(x.total)].filter(Boolean).map(escH).join(" · ")}<br>${quien(x)}</p>` +
     `<div class="seg h g2" style="--n:2">${Object.keys(EN).map(k => `<button type="button" class="${k === e ? "on" : ""}" onclick="setEstado('${id}','${k}').then(() => qsheet('${id}'))">${EN[k]}</button>`).join("")}</div>` +
-    `<button type="button" class="qa p" onclick="qsheet();loadQuote('${id}')">Abrir</button><button type="button" class="qa" onclick="qsheet();dupQuote('${id}')">Duplicar</button><button type="button" class="qa d" onclick="qsheet();delQuote('${id}')">Eliminar</button><button type="button" class="x" onclick="qsheet()">Cerrar</button>`;
+    `<div style="margin:6px 18px 0" class="qdocs open">${docLinks(x)}</div><button type="button" class="qa p" onclick="qsheet();loadQuote('${id}')">Abrir</button><button type="button" class="qa" onclick="qsheet();dupQuote('${id}')">Duplicar</button><button type="button" class="qa d" onclick="qsheet();delQuote('${id}')">Eliminar</button><button type="button" class="x" onclick="qsheet()">Cerrar</button>`;
   s.classList.add("on");
 }
 function closeList() { document.body.classList.remove("list"); window.scrollTo(0, 0); dockSync(); }

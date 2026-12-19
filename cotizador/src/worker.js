@@ -256,6 +256,19 @@ async function menusLalo(env, ctx, fresh) {
   if (Date.now() - (c.at || 0) > 10 * 60 * 1000) { if (ctx && ctx.waitUntil) ctx.waitUntil(refresh()); else return await refresh(); }
   return c;
 }
+// The client proposal as PDF bytes (contract attached when the quote says so). Used by the saved-quotes list.
+async function renderProposal(env, d, note, origin) {
+  const browser = await puppeteer.launch(env.BROWSER);
+  try {
+    const page = await browser.newPage();
+    page.setDefaultNavigationTimeout(20000);
+    await page.setContent(proposalHTML(d, origin, note || ''), { waitUntil: 'load' });
+    await page.evaluateHandle('document.fonts.ready');
+    let pdf = await page.pdf({ format: 'letter', printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
+    if (d.contrato && d.contrato.adjunto) pdf = await withContract(pdf, CONTRATO, d.contrato.caratula);
+    return pdf;
+  } finally { try { await browser.close(); } catch (e) {} }
+}
 async function renderPDF(env, html, landscape) {
   const browser = await puppeteer.launch(env.BROWSER);
   try {
@@ -335,6 +348,20 @@ export default {
     // PDFs (19 dic 2026): POST stores the request as a short-lived job and answers 303 to a GET URL that ends in the file
     // name; the GET renders it. Chrome re-requests the URL with GET when the user saves a PDF, so a POST-only URL failed
     // with "network error". Event documents need the Hub admin; the proposal needs the PIN (or the Hub).
+    // Saved quotes list (19 dic 2026): the proposal of a saved quote straight from its last saved state (the quoter stores
+    // proposalData() as data._prop on every save), so it opens without loading the quote into the screen.
+    const PDFQ = /^\/pdf\/q\/([^/]+)\/[^/]+$/.exec(url.pathname);
+    if (PDFQ && request.method === 'GET') {
+      if (!ok) return new Response('PIN requerido. Abre el cotizador e ingresa el PIN.', { status: 401, headers: { 'content-type': 'text/plain;charset=utf-8' } });
+      const row = await env.DB.prepare('SELECT data FROM quotes WHERE id = ?').bind(decodeURIComponent(PDFQ[1])).first();
+      let d = null; try { d = row ? JSON.parse(row.data)._prop : null; } catch (e) {}
+      if (!d) return new Response(row ? 'Esta cotización se guardó antes de que existiera esta liga: ábrela una vez en Velada y se genera sola.' : 'No existe esa cotización.', { status: 404, headers: { 'content-type': 'text/plain;charset=utf-8' } });
+      if (!env.BROWSER) return new Response('Browser Rendering no está configurado (binding BROWSER).', { status: 500 });
+      try {
+        const note = await aiNote(d, env), pdf = await renderProposal(env, d, note, url.origin), name = decodeURIComponent(url.pathname.split('/').pop());
+        return new Response(pdf, { headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${name.replace(/"/g, '')}"`, 'cache-control': 'private, max-age=600' } });
+      } catch (e) { return new Response(`No se pudo generar el PDF: ${e && e.message ? e.message : e}`, { status: 500, headers: { 'content-type': 'text/plain;charset=utf-8' } }); }
+    }
     const PDFJ = /^\/pdf\/(doc\/)?([0-9a-f-]{36})\/[^/]+$/i.exec(url.pathname);
     if (PDFJ && request.method === 'GET') {
       const kind = PDFJ[1] ? 'doc' : 'prop';
