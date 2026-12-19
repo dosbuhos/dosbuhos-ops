@@ -23,11 +23,18 @@ export function introText(d) {
     'Todo lo que ve aquí lo hace nuestro equipo en casa: la cocina, los vinos de nuestro viñedo orgánico y la coordinación del día.';
 }
 
+const num = s => Number(String(s ?? '').replace(/[^0-9.-]/g, '')) || 0;
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+// "Barra libre con alcohol · 5 h · 90 pers." → main text plus a quieter detail; parentheses trimmed to a short "estimado"
+const lineParts = a => { let t = String(a || '').replace(/\s*\(([^)]*)\)/g, (x, y) => /estimad/i.test(y) ? ', estimado' : ''); const i = t.indexOf(' · '); return i > 0 ? [t.slice(0, i), t.slice(i + 3)] : [t, '']; };
+const vigencia = () => { const d = new Date(Date.now() + 15 * 864e5); return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Mexico_City' }); };
+
 export function proposalHTML(d, base, note) {
   const sp = SPACE[d.space?.key] || null;
   const isBoda = /boda|wedding|matrimonio/i.test(d.evento || '');
-  const cover = photo(isBoda ? 'wedding-toast.jpg' : 'hacienda.jpg');
-  const used = new Set([isBoda ? 'wedding-toast.jpg' : 'hacienda.jpg', sp ? sp.photo : '']);
+  const coverF = sp ? sp.photo : (isBoda ? 'wedding-toast.jpg' : 'hacienda.jpg');   // the cover shows the space they are booking (19 dic 2026)
+  const cover = photo(coverF);
+  const used = new Set([coverF]);
   const pick = (...cands) => { const c = cands.find(x => !used.has(x)); used.add(c); return photo(c); };
   const title = d.cliente || d.evento || 'Su evento';
   const sub = [d.evento && d.cliente ? d.evento : '', d.fecha, d.hora, d.pax ? `${d.pax} invitados` : ''].filter(Boolean).join('  ·  ');
@@ -145,22 +152,73 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
 .nx b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:13pt;color:#5c1e33;margin-bottom:.05in}
 .nx div{font-size:9.5pt}
 .nx a{color:inherit;text-decoration:none}
+/* cover, 19 dic 2026: photo of the space, wine band with the name, three numbers, three lines on what is included */
+.c2 .hero2{position:relative;height:5in;background:#5c1e33 center/cover no-repeat}
+.c2 .hero2 img{position:absolute;top:.5in;left:.67in;height:.42in}
+.c2 .wb{position:absolute;left:0;right:0;bottom:0;min-height:1.33in;padding-top:.28in;background:rgba(90,31,43,.93);padding:0 .67in;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:.25in;color:#f6f2e7}
+.c2 .wb .k{color:#e9d9b6;font-size:8pt;letter-spacing:.22em}
+.c2 .wb h1{font-size:38pt;line-height:1.05;color:#fffef8;margin-top:.05in}
+.c2 .wb h1.lg{font-size:30pt}
+.c2 .cb{padding:.36in .67in 0}
+.c2 .sb{font-size:11pt;color:#5c4a4d}
+.c2 .intro{font-family:"Cormorant Garamond",Georgia,serif;font-size:16pt;line-height:1.42;margin-top:.18in}
+.c2 .st3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #d8c9a9;border-bottom:1px solid #d8c9a9;margin-top:.22in}
+.c2 .st3 > div{padding:.19in .19in .19in 0}
+.c2 .st3 > div + div{padding-left:.19in;border-left:1px solid #d8c9a9}
+.c2 .st3 .k{font-size:8pt;letter-spacing:.2em;color:#8a6a2f}
+.c2 .st3 .v{font-family:"Cormorant Garamond",Georgia,serif;font-size:26pt;color:#5a1f2b;margin-top:.05in;line-height:1.05}
+.c2 .st3 .s{font-size:9pt;color:#6b5a5d}
+.c2 .in3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.22in;font-size:10.5pt;line-height:1.42;color:#3d2d30;margin-top:.22in}
+.c2 .in3 .k{font-size:8pt;letter-spacing:.2em;color:#8a6a2f;margin-bottom:.05in}
+.c2 .cf{position:absolute;left:.67in;right:.67in;bottom:.3in;border-top:1px solid #d8c9a9;padding-top:.19in;font-size:9.5pt;color:#6b5a5d;line-height:1.5}
+/* investment, 19 dic 2026: every line with its detail, IVA and subtotal per group, then the three payments */
+.iv .ivs{font-size:10pt;color:#6b5a5d;margin:-.12in 0 .1in}
+.iv .g{font-family:"Cormorant Garamond",Georgia,serif;font-size:15pt;font-weight:600;color:#5a1f2b;padding:.14in 0 .04in}
+.iv .l{display:flex;justify-content:space-between;gap:.22in;padding:.055in 0;border-bottom:1px solid #e3d8c0;font-size:10.5pt;font-weight:400}
+.iv .l > span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.iv .l .d{color:#6b5a5d;font-weight:300}
+.iv .l.iva span{color:#6b5a5d;font-weight:300}
+.iv .stt{display:flex;justify-content:space-between;padding:.07in 0 0;font-size:10.5pt;font-weight:700}
+.iv .gt{margin:.22in 0 .12in;background:#5a1f2b;color:#f6f2e7;padding:.2in .26in;display:flex;justify-content:space-between;align-items:center}
+.iv .gt .k{color:#e9d9b6;font-size:8pt;letter-spacing:.22em}
+.iv .gt .n{font-size:9.5pt;opacity:.9;margin-top:.04in}
+.iv .gt .v{font-family:"Cormorant Garamond",Georgia,serif;font-size:30pt;line-height:1;text-align:right}
+.iv .gt .pp{font-size:9pt;opacity:.85;text-align:right;margin-top:.04in}
+.iv .ap{font-size:9pt;color:#5c4a4d;line-height:1.45}
+.iv .min2{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:11pt;color:#5a1f2b;border-left:2px solid #a0783a;padding-left:.15in;margin:.08in 0}
+.iv .pay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25in;margin-top:.18in;padding-top:.16in;border-top:1px solid #d8c9a9}
+.iv .pay .k,.iv .nc .k{font-size:8pt;letter-spacing:.2em;color:#8a6a2f}
+.iv .pay .v{font-family:"Cormorant Garamond",Georgia,serif;font-size:17pt;color:#5a1f2b;margin:.03in 0 .02in}
+.iv .pay .s{font-size:9pt;color:#5c4a4d;line-height:1.4}
+.iv .nc{display:grid;grid-template-columns:1.4fr 1fr;gap:.35in;margin-top:.18in;font-size:9.5pt;line-height:1.45}
+.iv .nc p{margin-bottom:.05in}
+.iv.dense .l{padding:.032in 0;font-size:9.5pt}
+.iv.dense .stt{padding-top:.04in;font-size:9.5pt}
+.iv.dense h2{margin-bottom:.12in}
+.iv.dense .g{font-size:13.5pt;padding:.09in 0 .02in}
+.iv.dense .gt{margin:.14in 0 .08in;padding:.14in .26in}
+.iv.dense .pay,.iv.dense .nc{margin-top:.12in}
+.iv.xd .l{padding:.02in 0;font-size:9pt}.iv.xd .g{font-size:12pt;padding:.06in 0 0}.iv.xd .stt{font-size:9pt;padding-top:.02in}
+.iv.xd .gt{margin:.1in 0 .06in;padding:.1in .22in}.iv.xd .gt .v{font-size:24pt}.iv.xd .ap,.iv.xd .pay .s{font-size:8pt}
+.iv.xd .pay{margin-top:.08in;padding-top:.08in}.iv.xd .pay .v{font-size:14pt}.iv.xd .nc{margin-top:.08in;font-size:8.5pt}.iv.xd h2{font-size:21pt;margin-bottom:.1in}
 </style></head><body>
 
-<!-- 1 · Portada -->
-<section class="pg">
-  <div class="hero"><img src="${LOGO_LIGHT}" alt="Dos Búhos">
-    <div class="tx"><div class="k">Propuesta de evento</div><h1>${esc(title)}</h1><div class="sub">${esc(sub)}</div></div>
+<!-- 1 · Portada (19 dic 2026, the approved "Nueva · portada") -->
+<section class="pg c2">
+  <div class="hero2" style="background-image:url('${cover}')"><img src="${LOGO_LIGHT}" alt="Dos Búhos">
+    <div class="wb"><div class="k">Propuesta de evento${sp ? ' · ' + esc(d.space?.est ? 'Hacienda completa' : sp.name.replace(/^(La|El) /, '')) : ''}</div><h1${title.length > 26 ? ' class="lg"' : ''}>${esc(title)}</h1></div>
   </div>
-  <div class="cv">
+  <div class="cb">
+    <div class="sb">${esc([d.evento, d.fecha, d.hora ? d.hora.replace(' – ', ' a ') : '', d.pax ? d.pax + ' invitados' : ''].filter(Boolean).join(' · '))}</div>
     <div class="intro">${esc(note || '').trim() ? esc(note) : introText(d)}</div>
-    <div class="stats">
+    <div class="st3">
       <div><div class="k">Total del evento</div><div class="v">${esc(d.grand || '$0')}</div><div class="s">${d.directo ? 'IVA incluido · con meseros y propina' : d.fact ? 'Servicio e IVA incluidos' : 'IVA incluido'}</div></div>
       <div><div class="k">Por invitado</div><div class="v">${esc(d.pp || '—')}</div><div class="s">${d.pax ? esc(d.pax) + ' invitados' : '&nbsp;'}</div></div>
-      <div><div class="k">El espacio</div><div class="v" style="font-size:19pt;margin-top:.1in">${esc(d.space?.est ? 'Hacienda completa' : (sp?.name || 'Por definir'))}</div><div class="s">${d.space?.key && d.space.key !== 'rest' ? esc(`${d.space.hrs || 3} horas en exclusiva`) : (d.space?.key === 'rest' ? 'Horario regular' : '&nbsp;')}</div></div>
+      <div><div class="k">Para apartar la fecha</div><div class="v">${money(num(d.dbTotal || d.grand) * 0.5)}</div><div class="s">50 % del pago a Dos Búhos</div></div>
     </div>
+    <div class="in3">${[...(d.it || []).slice(0, 2).map(([t, h, x]) => [h, x]), ['El espacio', d.space?.key === 'rest' ? 'Una mesa en nuestro restaurante, en horario regular' : sp ? `${d.space?.est ? 'La hacienda completa' : sp.name} en exclusiva, con nuestro personal de operación` : 'Por definir juntos']].map(([h, x]) => `<div><div class="k">${esc(h)}</div>${esc(String(x || '').replace(/,? ingredientes de la huerta y del Bajío/, '').replace(/: /, ', ').replace(/\.$/, ''))}</div>`).join('')}</div>
   </div>
-  <div class="cvf"><span>${esc(d.hoy || '')}${d.hoy ? ' · ' : ''}Propuesta vigente por 15 días naturales · Precios en pesos mexicanos</span><span>${d.por ? esc(d.por) : 'eventos@dosbuhos.com'}</span></div>
+  <div class="cf">Vigente hasta el ${esc(vigencia())} · precios en pesos mexicanos<br>${esc(d.por || 'Eventos Dos Búhos')} · eventos@dosbuhos.com · +52 415 139 0978</div>
 </section>
 
 <!-- 2 · La velada -->
@@ -171,7 +229,7 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
     <div class="it">${(d.it || []).length ? d.it.map(([t, h, x]) => `<div class="t">${esc(t)}&nbsp;</div><div class="d"><b>${esc(h)}</b><span>${esc(x)}</span></div>`).join('') : `<div class="t">&nbsp;</div><div class="d"><span>Afinamos juntos el menú, la barra y los tiempos.</span></div>`}</div>
     <h2 style="margin-top:0">El espacio<small>${esc(sp ? sp.name : 'Por definir')}</small></h2>
     <div class="spc">
-      <div><div class="im" style="background-image:url('${photo(sp ? sp.photo : (hasTour ? 'recorrido.jpg' : 'hacienda.jpg'))}')"></div><div class="cap">${esc(sp ? sp.cap : 'Bodega Dos Búhos')}</div></div>
+      <div><div class="im" style="background-image:url('${pick(...(sp ? ['bodega-arte.jpg', 'winegarden-night.jpg', 'lunch-table.jpg'].filter(x => x !== sp.photo) : []), hasTour ? 'recorrido.jpg' : 'hacienda.jpg', 'lunch-table.jpg')}')"></div><div class="cap">Bodega Dos Búhos</div></div>
       <div>${para(d.space?.text || 'Elegimos juntos el espacio que mejor le vaya a su grupo: la Bodega de Arte, el Winegarden o una mesa en nuestro restaurante.')}
         ${incl.length ? `<div class="inc">${incl.map(x => `<div>${esc(x)}</div>`).join('')}</div>` : ''}</div>
     </div>
@@ -180,35 +238,37 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
   ${pageFoot(2)}
 </section>
 
-<!-- 3 · La inversión -->
-<section class="pg${d.detail ? ' dense' : ''}">
+<!-- 3 · La inversión (19 dic 2026, the approved "Nueva · la inversión") -->
+${(() => {
+  const grp = (L, tot) => { const rows = (L || []).filter(x => !(x[2] === 'sub' && /^subtotal/i.test(x[0])));
+    return rows.map(([a, b, k]) => { const iva = /^IVA/i.test(a), [x, y] = lineParts(a);
+      return `<div class="l${iva ? ' iva' : ''}"><span>${esc(x)}${y ? ` <span class="d">· ${esc(y)}</span>` : ''}</span><span>${esc(b)}</span></div>`; }).join('') + (tot ? `<div class="stt"><span>Subtotal</span><span>${esc(tot)}</span></div>` : ''); };
+  const nl = (d.fb?.lines || []).length + (d.sp?.lines || []).length + (d.aparte?.lines || []).length;
+  const db = num(d.dbTotal || d.grand), half = db * 0.5;
+  const notas = String(d.notas || '').split(/\n\s*\n/).filter(p => p.trim() && !/^anticipo/i.test(p.trim())).join('\n\n');
+  return `<section class="pg iv${nl > 8 || d.minNote || (nl > 6 && d.directo) ? ' dense' : ''}">
   ${pageHead('Propuesta · ' + title)}
   <div class="bd">
-    <h2>La inversión<small>Precios por persona en pesos mexicanos; ${d.fact ? 'servicio e IVA desglosados' : 'IVA desglosado'}</small></h2>
-    ${d.detail ? `<div class="cols">
-      <div><h3 style="margin-top:0">Alimentos y bebidas</h3>${lines(d.fb?.lines)}<div class="ln tot"><span>Total alimentos y bebidas</span><span>${esc(d.fb?.total || '$0')}</span></div>${lines(d.aparte?.lines)}</div>
-      <div><h3 style="margin-top:0">El espacio</h3>${d.sp ? lines(d.sp.lines) + `<div class="ln tot"><span>Total espacio</span><span>${esc(d.sp.total)}</span></div>` : '<div class="ln sub"><span>Sin espacio elegido</span><span></span></div>'}</div>
-    </div>` : `<div style="max-width:4.6in">
-      <div class="ln"><span>Alimentos y bebidas · ${d.fact ? 'servicio e IVA incluidos' : 'IVA incluido'}</span><span>${esc(d.fb?.total || '$0')}</span></div>
-      ${lines(d.aparte?.lines)}
-      ${d.sp ? `<div class="ln"><span>${esc(d.space?.est ? 'Hacienda completa en exclusiva · IVA incluido' : (sp?.name || 'Espacio') + ' · IVA incluido')}</span><span>${esc(d.sp.total)}</span></div>` : ''}
-    </div>`}
-    <div class="grand"><div><div class="l">Total del evento</div><div class="n">Alimentos, bebidas, espacio${d.directo ? ', meseros y propina' : ''}${d.fact ? ', servicio' : ''} e IVA incluidos</div></div><div><div class="v">${esc(d.grand || '$0')}</div><div class="pp">${esc(d.pp ? d.pp + ' por invitado' : '')}</div></div></div>
-    ${d.directo ? `<div class="split"><span>Pago a Dos Búhos <b>${esc(d.dbTotal)}</b></span><span>Directo, en efectivo (meseros y propina) <b>${esc(d.directo)}</b></span></div>` : ''}
-    ${d.minNote ? `<div class="min">${esc(d.minNote)}</div>` : ''}
-    ${d.aparte?.nota ? `<div class="apn" style="white-space:pre-line">${esc(d.aparte.nota)}</div>` : ''}
-    ${K && K.adjunto ? `<div class="apn"><b style="color:#5c1e33;font-weight:500">Contrato adjunto.</b> El contrato de arrendamiento de espacios para eventos sigue a esta propuesta, con la carátula llena con los datos de esta cotización.</div>` : ''}${d.aparte?.check && (!d.contrato || d.contrato.adjunto) ? `<div class="apc">&#9744;&nbsp; ${esc(d.aparte.check)}</div>` : ''}
-    <div class="nx3">
-    ${d.notas ? `<div><b>Notas</b><div class="notes">${para(d.notas)}</div></div>` : ''}
-      <div><b>Cómo reservar</b>La fecha se aparta con 50 % de anticipo del pago a Dos Búhos y la firma del contrato; el saldo, 30 días antes del evento. Depósito de seguridad de $20,000 en efectivo, 48 horas antes; se devuelve en efectivo 5 días hábiles después. Menú y número final de invitados, 14 días antes. Pagos por transferencia bancaria.</div>
-      <div><b>Su contacto</b>${d.por ? esc(d.por) + '<br>' : 'Luis Alberto Quezada · Embajador de Experiencias<br>Melanie Harris · Curadora de eventos<br>'}<a href="mailto:eventos@dosbuhos.com">eventos@dosbuhos.com</a><br>WhatsApp +52 415 139 0978</div>
+    <h2>La inversión</h2>
+    <div class="ivs">${esc([d.pax ? d.pax + ' invitados' : '', lc1(d.fecha || ''), 'precios en pesos mexicanos'].filter(Boolean).join(' · '))}</div>
+    ${(d.fb?.lines || []).length ? `<div class="g">Alimentos y bebidas</div>${grp(d.fb.lines, d.fb.total)}` : ''}
+    ${d.sp ? `<div class="g">El espacio</div>${grp(d.sp.lines, d.sp.total)}` : ''}
+    ${(d.aparte?.lines || []).length ? `<div class="g">Pago directo, en efectivo</div>${grp(d.aparte.lines, d.directo)}` : ''}
+    <div class="gt"><div><div class="k">Total del evento</div><div class="n">${d.directo ? `Pago a Dos Búhos ${esc(d.dbTotal)} · directo ${esc(d.directo)}` : `${d.fact ? 'Servicio e ' : ''}IVA incluido`}</div></div><div><div class="v">${esc(d.grand || '$0')}</div><div class="pp">${esc(d.pp ? d.pp + ' por invitado' : '')}</div></div></div>
+    ${d.minNote ? `<div class="min2">${esc(d.minNote)}</div>` : ''}
+    ${d.directo ? `<div class="ap">Los meseros banqueteros son una contratación externa que les ayudamos a hacer con las empresas de servicio con las que tenemos convenio; se les paga directamente, en efectivo. La propina se entrega en efectivo con el pago final y no se factura.${d.aparte?.check && (!d.contrato || d.contrato.adjunto) ? ` &#9744; ${esc(d.aparte.check)}.` : ''}</div>` : ''}
+    <div class="pay">
+      <div><div class="k">1 · Apartar la fecha</div><div class="v">${money(half)}</div><div class="s">50 % del pago a Dos Búhos y la firma del contrato</div></div>
+      <div><div class="k">2 · Saldo</div><div class="v">${money(db - half)}</div><div class="s">30 días antes; número final de invitados 14 días antes</div></div>
+      <div><div class="k">3 · Depósito de seguridad</div><div class="v">$20,000</div><div class="s">En efectivo, 48 h antes; se devuelve 5 días hábiles después del evento</div></div>
+    </div>
+    <div class="nc">
+      <div><div class="k">Notas</div>${notas ? para(notas) : '<p>Opción vegetariana en todos los menús. Compártannos alergias 14 días antes.</p>'}</div>
+      <div><div class="k">Su contacto</div>${esc(d.por || 'Eventos Dos Búhos')} · <a href="mailto:eventos@dosbuhos.com" style="color:inherit;text-decoration:none">eventos@dosbuhos.com</a> · WhatsApp +52 415 139 0978</div>
     </div>
   </div>
-  ${(() => { const ap = !!d.aparte?.nota;   // the direct-payments block fills the page: no band, or it covers "Cómo reservar" (17 dic 2026)
-    if (d.detail || ap || d.contrato) return '';
-    return `<div class="band${ap ? '' : ' tall'}" style="background-image:url('${pick('lunch-table.jpg', 'winegarden-night.jpg', 'bodega-arte.jpg', 'recorrido.jpg')}')"><span>Los esperamos en el viñedo.</span></div>`; })()}
-  ${pageFoot(3)}
-</section>
+  <div class="pf"><span>Bodega Dos Búhos · Viñedo orgánico certificado · San Miguel de Allende, Guanajuato</span><span>3 / ${pages}${K && K.adjunto ? ' · sigue el contrato' : ''}</span></div>
+</section>`; })()}
 ${K && !K.adjunto ? `<!-- 4 · Contrato (placeholder, only when the real contract is not attached) -->
 <section class="pg">
   ${pageHead('Contrato · ' + title)}
@@ -228,5 +288,12 @@ ${K && !K.adjunto ? `<!-- 4 · Contrato (placeholder, only when the real contrac
   </div>
   ${pageFoot(4)}
 </section>` : ''}
+<script>
+// The investment page tightens itself until it clears the footer (long quotes: many extras, notes, contract).
+(() => { const pg = document.querySelector('.pg.iv'); if (!pg) return; const f = pg.querySelector('.pf');
+  const over = () => { let mx = 0; pg.querySelectorAll('.bd > *').forEach(e => mx = Math.max(mx, e.getBoundingClientRect().bottom)); return mx > f.getBoundingClientRect().top - 6; };
+  const fit = () => { if (over()) pg.classList.add('dense'); if (over()) pg.classList.add('xd'); };
+  fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); })();
+</script>
 </body></html>`;
 }

@@ -716,14 +716,14 @@
     .fmodo{margin-top:10px;padding:0 !important}
     #app .fmodo label{font-size:11px;letter-spacing:.08em;text-transform:uppercase}
     .fmodo .seg{max-width:420px}
-    /* the space as small boxes, not photos */
-    .rail.sp{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 0 !important;padding:0 !important;overflow:visible !important}
-    .rail.sp .ph2{width:auto !important;height:auto !important;background-image:none !important;background:none;border:1px solid var(--rl);border-radius:8px;outline:0;padding:8px 10px;color:#2b2420;text-align:left}
-    .rail.sp .ph2 .tx{position:static;background:none;padding:0}
-    .rail.sp .ph2 b{font-family:Inter,sans-serif;font-size:13px;font-weight:600}
+    /* the space as photo cards: picture on top, name and price below */
+    .rail.sp{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:4px 0 0 !important;padding:0 !important;overflow:visible !important}
+    .rail.sp .ph2{width:auto !important;height:auto !important;max-width:none;background-color:#fffdf8;background-size:100% 112px;background-position:top;background-repeat:no-repeat;border:1px solid var(--rl);border-radius:10px;outline:0;padding:112px 0 0;color:#2b2420;text-align:left}
+    #app .rail.sp .ph2 .tx{display:block;position:static;background:none;padding:10px 14px 12px !important;left:auto;right:auto;bottom:auto}
+    .rail.sp .ph2 b{font-family:"Cormorant Garamond",Georgia,serif;font-size:20px;font-weight:600;color:#2b2420}
     .rail.sp .ph2 .tx span{color:var(--mut);font-size:12px}
-    .rail.sp .ph2 .ck{display:none}
-    .rail.sp .ph2.on{border:2px solid var(--band2);outline:0}
+    .rail.sp .ph2 .ck{top:10px;right:10px}
+    .rail.sp .ph2.on{outline:2px solid var(--band2);outline-offset:-1px;box-shadow:0 6px 18px rgba(92,30,51,.12)}
     .card.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
     .card.g2 > .full,.card.g2 > .sw{grid-column:1 / -1}
     [data-o="1"]{order:1}[data-o="2"]{order:2}[data-o="3"]{order:3}[data-o="4"]{order:4}[data-o="5"]{order:5}[data-o="6"]{order:6}[data-o="7"]{order:7}[data-o="8"]{order:8}
@@ -732,6 +732,71 @@
     .axd label:nth-of-type(1){grid-area:1 / 1}.axd textarea{grid-area:2 / 1}.axd label:nth-of-type(2){grid-area:1 / 2}.axd input{grid-area:2 / 2}
     #list .lwrap{max-width:900px;margin:0 auto}
     .lband .bi{max-width:900px}
+    /* ---- D · one document that scrolls (19 dic 2026) ---- */
+    #app{display:block;height:auto;overflow:visible}
+    .band{position:sticky;top:0;z-index:30;background:#fffdf8;color:#2b2420;border-bottom:1px solid var(--rl);padding:0 40px}
+    .band .bi{display:flex;align-items:center;gap:18px;max-width:1320px;margin:0 auto}
+    .brow{display:contents}
+    .band .bn,.band .kpis,.band .tmd{display:none !important}
+    .band .vw{color:var(--band2);border-right-color:var(--rl);order:0}
+    .band .tabs{order:1;flex:1;margin:0}
+    .band .tabs button{color:#5c564d}
+    .band .tabs button.on{color:#2b2420}
+    .band .tmeta button,.band .savestat{color:#5c564d}
+    .band .hb{order:2}
+    .band .hb span{background:#2b2420}
+    body.cmp .band{padding-top:0}
+    #app .wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:48px;max-width:1320px;margin:0 auto;padding:28px 40px 80px;height:auto}
+    #p_armar,#p_enviar{overflow:visible;padding:0;border:0}
+    body[data-tab] #p_cot{position:sticky;top:calc(var(--bandH,57px) + 16px);align-self:start;max-height:calc(100vh - var(--bandH,57px) - 32px);overflow:auto;padding:0 4px 24px 0}
+    /* the summary at the top */
+    .dhero{margin:0 0 14px}
+    .dhero .kick{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amb)}
+    .dhero h1{font:600 42px/1.05 "Cormorant Garamond",Georgia,serif;margin:6px 0 12px;color:#2b2420}
+    .dhero .sent{font:500 22px/1.55 "Cormorant Garamond",Georgia,serif;color:#3d342e;max-width:780px;margin:0}
+    .dhero .sent button{font:inherit;color:var(--band2);background:none;border:0;border-bottom:2px solid #d9b46a;padding:0 2px;cursor:pointer;white-space:nowrap}
+    .dhero .sent button.e{color:var(--mut);font-style:italic}
+    /* every section open, numbered, one after the other */
+    #p_armar{counter-reset:dsec}
+    #p_armar .ac{counter-increment:dsec;margin-top:36px;border:0}
+    #p_armar .ac[hidden]{display:none}
+    #p_armar .acb{display:block;padding:4px 0 0}
+    #p_armar .ach{display:flex;align-items:baseline;gap:14px;min-height:0;padding:0 0 8px;margin-bottom:16px;border-bottom:1px solid #2b2420;cursor:default;pointer-events:none}
+    #p_armar .ach .k{order:0;font:600 26px "Cormorant Garamond",Georgia,serif;letter-spacing:0;text-transform:none;color:#2b2420;flex:1}
+    #p_armar .ach .k:before{content:counter(dsec);display:inline-block;min-width:22px;font:600 13px Inter,sans-serif;color:var(--amb);margin-right:10px;vertical-align:4px}
+    #p_armar .ach .s{display:none}
+    #p_armar .ach .a{order:1;font-size:15px}
+    #p_armar .ach .a:after{display:none}
+    /* menus as cards, three across; what a menu includes opens under its row */
+    #app .tiles[data-for]{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;grid-auto-flow:row dense;gap:12px}
+    #app .tiles[data-for] .ti{display:contents}
+    #app .tiles[data-for] .tr{display:flex;flex-direction:column;align-items:stretch;border:1px solid var(--rl);border-radius:10px;background:#fffdf8;padding:12px 14px 10px;min-height:96px}
+    #app .tiles[data-for] .tr:has(.tl.on){outline:2px solid var(--band2);outline-offset:-1px;box-shadow:0 6px 18px rgba(92,30,51,.12)}
+    #app .tiles[data-for] .tl{flex:1;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;min-height:0;padding:0;text-align:left}
+    #app .tiles[data-for] .tl b{font:600 19px/1.15 "Cormorant Garamond",Georgia,serif}
+    #app .tiles[data-for] .tl b:before{display:none}
+    #app .tiles[data-for] .tl span{text-align:left;font-size:12.5px;color:var(--mut)}
+    #app .tiles[data-for] .tl.on span{color:#2b2420;font-weight:600}
+    #app .tiles[data-for] .xp{align-self:flex-start;min-height:28px;padding:0;margin-top:4px}
+    #app .tiles[data-for] .mdet{grid-column:1 / -1;border:1px solid var(--rl);border-radius:10px;background:#fffdf8;padding:14px 18px}
+    /* the summary rail on the right */
+    .drail{background:#fffdf8;border:1px solid var(--rl);border-radius:14px;padding:20px 22px;margin:0 0 20px}
+    .drail .dk{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+    .drail .dt{font:600 40px/1 "Cormorant Garamond",Georgia,serif;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+    .drail .dpp{font-size:12.5px;color:var(--mut);margin-bottom:10px}
+    .drail .dln{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #eee5d4;font-size:13.5px}
+    .drail .dln b{font-variant-numeric:tabular-nums;white-space:nowrap}
+    .drail .dmin{margin-top:12px;font-size:12.5px;color:#5c564d}
+    .drail .dmin .bar{height:6px;border-radius:3px;background:#eee5d4;margin:6px 0 4px;overflow:hidden}
+    .drail .dmin .bar i{display:block;height:6px;border-radius:3px;background:var(--ok)}
+    .drail .dmin.low .bar i{background:var(--amb)}
+    .drail .dmin.low b{color:var(--amb)}
+    .drail .dck{margin-top:12px}
+    .drail .dck div{display:flex;gap:8px;font-size:12.5px;line-height:1.35;padding:3px 0}
+    .drail .dck i{font-style:normal;font-weight:700;width:12px;flex:none}
+    .drail .dck .y i{color:var(--ok)}.drail .dck .w{color:var(--amb)}
+    .drail .dbtn{display:block;width:100%;min-height:44px;margin-top:10px;border-radius:10px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;border:1px solid var(--band2);background:none;color:var(--band2)}
+    .drail .dbtn.p{background:var(--band2);color:#fff}
   }
 </style>
 </head>
@@ -763,6 +828,7 @@
 
     <!-- ================= ARMAR ================= -->
     <div class="pane" id="p_armar">
+      <div class="dhero dsk"><div class="kick" id="dh_k"></div><h1 id="dh_n"></h1><p class="sent" id="dh_s"></p></div>
       <div class="velb">
         <div class="vt"><h2>¿Qué velada es?</h2><span>Puedes juntar varias</span><button type="button" class="q" onclick="why('velada', this)" aria-label="Qué llena cada una" aria-expanded="false">?</button></div>
         <div class="whyb" id="why_velada" hidden></div>
@@ -888,6 +954,7 @@
 
     <!-- ================= COTIZACIÓN ================= -->
     <div class="pane" id="p_cot">
+      <div class="drail dsk" id="drail"><div class="dk">Total del evento</div><div class="dt" id="dr_t">$0</div><div class="dpp" id="dr_pp"></div><div class="dln"><span>Pago a Dos Búhos</span><b id="dr_db"></b></div><div class="dln" id="dr_dir_r"><span>Directo al proveedor, en efectivo</span><b id="dr_dir"></b></div><div class="dmin" id="dr_min" hidden></div><div class="dck" id="dr_ck"></div><button type="button" class="dbtn p" onclick="showProp()">Ver la propuesta</button><button type="button" class="dbtn" onclick="shareWA()">Enviar por WhatsApp</button></div>
       <div class="qtop"><div class="seg h" style="--n:2" id="int_seg"><button type="button" data-v="">Vista del cliente</button><button type="button" data-v="1">Números internos</button></div><span class="qpp" id="q_pp"></span></div>
       <label class="vh"><input type="checkbox" id="int_tog" tabindex="-1"></label>
       <div id="o_minflag"></div>
@@ -1710,6 +1777,8 @@ function proposalData() {
 }
 function makePDF(btn) {
   if (!navigator.onLine) { alert("El PDF se genera en línea. Conéctate e inténtalo de nuevo."); return; }
+  { const g = id => String($(id).value || "").trim(), nm = [`Propuesta${$("ct_on").checked ? " y contrato" : ""}`, g("cv_fecha"), g("cv_cliente"), g("cv_evento")].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|.]+/g, "");
+    $("pdfform").action = `/pdf/${encodeURIComponent(nm)}.pdf`; }
   $("pdfq").value = JSON.stringify(proposalData()); $("pdfform").submit(); markSent();
   if (btn) { const t = btn.textContent; btn.textContent = "Generando…"; btn.disabled = true; setTimeout(() => { btn.textContent = t; btn.disabled = false; }, 6000); }
 }
@@ -1820,6 +1889,7 @@ let ACO = (() => { try { const v = localStorage.getItem("cz_ac"); return v === n
 const bandH = () => $("band").offsetHeight;
 function setBandH() { document.documentElement.style.setProperty("--bandH", bandH() + "px"); }
 function acc(k, force) {
+  if (desk()) { if (!force) { const el = $("ac_" + k); if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - bandH() - 12), behavior: "smooth" }); } return; }
   ACO = (ACO === k && !force) ? "" : k;
   document.querySelectorAll("#p_armar .ac").forEach(s => { const on = s.id === "ac_" + ACO; s.classList.toggle("open", on); s.querySelector(".ach").setAttribute("aria-expanded", on ? "true" : "false"); });
   try { localStorage.setItem("cz_ac", ACO); } catch (e) {}
@@ -1893,10 +1963,38 @@ function uiC() {
   if (X && ((X.nVal && !X.tVal) || (X.nBan && !X.tBan))) w("Falta la tarifa de estacionamiento o sanitarios");
   if ($("ct_on").checked) { if (F.menu && pax > 100) w("Más de 100 invitados con nuestro menú: revisa el contrato con Melanie"); else if ((F.menu || F.h) && (S.s === "bodega" || S.s === "garden")) w("Falta el contrato para eventos con banquete"); if (!g("ct_cliente")) w("Falta quién firma por el cliente"); }
   $("chk").innerHTML = C.map(([c, i, t]) => `<div class="${c}"><i>${i}</i><span>${t}</span></div>`).join("");
+  deskSum(C);
   const nw = C.filter(x => x[0] === "w").length, nn = ["fb_notas", "sp_notas", "cz_nint"].filter(i => g(i)).length;
   $("acs_ct").textContent = [$("ct_on").checked ? "Contrato adjunto" : "Sin contrato", nn ? `${nn} ${nn === 1 ? "nota" : "notas"}` : ""].filter(Boolean).join(" · ");
   $("aca_ct").innerHTML = nw ? `<span class="avs">${nw} ${nw === 1 ? "aviso" : "avisos"}</span>` : `<span class="lis">✓</span>`;
   dockSync();
+}
+// Computer: the sentence that sums up the event, and the rail with the money (D · 19 dic 2026)
+function deskSum(C) {
+  const { F, S, todo, grand, pax } = LAST, g = id => String($(id).value || "").trim(), renta = $("cz_modo").value === "renta";
+  const est = $("cz_estado") ? $("cz_estado").value : "", por = g("cv_por");
+  $("dh_k").textContent = [est ? est.charAt(0).toUpperCase() + est.slice(1) : "Borrador", por ? `prepara ${por.split(" ")[0]}` : ""].filter(Boolean).join(" · ");
+  $("dh_n").textContent = g("cv_cliente") || "Nueva cotización";
+  const ph = (t, k, e) => `<button type="button" class="${e ? "e" : ""}" onclick="acc('${k}')">${t}</button>`;
+  const tipos = tiposSel().map(k => (PRESETS.find(x => x.k === k) || {}).t).filter(Boolean).join(" y ").toLowerCase();
+  const que = g("cv_evento") || tipos || "Un evento";
+  const mi = $("fb_menu").selectedIndex, mesa = [mi > 0 ? (mi <= 3 ? "cena " : "") + TILES.fb_menu[mi][0] : "", F.h ? `barra libre ${F.grb ? "Gran Reserva" : "estándar"}` : ""].filter(Boolean).join(" y ");
+  const sp = S.s ? SPN[S.s] : "";
+  let t = `${ph(que.charAt(0).toUpperCase() + que.slice(1), "evento")} para ${ph(pax ? `${pax} invitados` : "¿cuántos invitados?", "evento", !pax)}`;
+  t += ` ${fechaParts() ? "el " + ph(fechaTexto().replace(/ de \d{4}$/, ""), "evento") : ph("¿qué día?", "evento", 1)}`;
+  if (horaTexto()) t += `, ${ph("de " + horaTexto().replace(" – ", " a "), "evento")}`;
+  t += `, ${sp ? (S.s === "rest" ? "en el " : "en ") + ph(sp === "Restaurante" ? "restaurante" : (sp === "Winegarden" ? "el Winegarden" : "la " + sp), "espacio") : ph("¿en qué espacio?", "espacio", 1)}`;
+  if (renta) t += `, ${ph("solo renta", "espacio")}`;
+  else t += mesa ? `, con ${ph(mesa, "mesa")}` : `, ${ph("¿con qué menú?", "mesa", 1)}`;
+  $("dh_s").innerHTML = t + ".";
+  $("dr_t").textContent = m(todo); $("dr_pp").textContent = pax ? `${m(todo / pax)} por invitado · MXN, IVA incluido` : "MXN, IVA incluido";
+  $("dr_db").textContent = m(grand); $("dr_dir").textContent = m(Math.max(0, todo - grand)); $("dr_dir_r").hidden = !(todo - grand > 0.5);
+  const dm = $("dr_min");
+  if (F.prv) { const low = F.gap > 0; dm.hidden = false; dm.classList.toggle("low", low);
+    dm.innerHTML = `Consumo mínimo ${F.shh} h · ${m(F.MIN)}<div class="bar"><i style="width:${Math.min(100, F.MIN ? F.spend / F.MIN * 100 : 0)}%"></i></div><b>${low ? `Faltan ${m(F.gap)}` : `Lleva ${m(F.spend)} ✓`}</b>`; }
+  else if (renta && S.s) { dm.hidden = false; dm.classList.remove("low"); dm.textContent = "Solo renta del espacio: sin consumo mínimo"; }
+  else dm.hidden = true;
+  $("dr_ck").innerHTML = (C || []).map(([c, i, x]) => `<div class="${c}"><i>${i}</i><span>${x}</span></div>`).join("");
 }
 // Phone bottom bar: the open section's amount before IVA, or the price per guest; never the event total (it is in the band).
 function dockSync() {
@@ -1946,7 +2044,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") qsheet(); })
 // Compact band on scroll (18 dic 2026): wide hysteresis (shrink past 120 px, grow back under 10 px) and one change per frame,
 // so the band's own height change can't push scrollY back over the line and make it flicker. Short pages never compact.
 { let c0 = false, tk = false; addEventListener("scroll", () => { if (tk) return; tk = true; requestAnimationFrame(() => { tk = false;
-    const y = window.scrollY, room = document.documentElement.scrollHeight - innerHeight, c = c0 ? y > 10 : (y > 120 && room > 260); if (c !== c0) { c0 = c; document.body.classList.toggle("cmp", c); setBandH(); } }); }, { passive: true }); }
+    if (desk()) return; const y = window.scrollY, room = document.documentElement.scrollHeight - innerHeight, c = c0 ? y > 10 : (y > 120 && room > 260); if (c !== c0) { c0 = c; document.body.classList.toggle("cmp", c); setBandH(); } }); }, { passive: true }); }
 addEventListener("resize", () => { setBandH(); if (LAST) uiC(); });
 // Payment note written before the contract terms (14 dic 2026): an untouched old default becomes the new one.
 const OLD_PAGO = "Anticipo de 50% para apartar la fecha; saldo cinco días antes del evento. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.";

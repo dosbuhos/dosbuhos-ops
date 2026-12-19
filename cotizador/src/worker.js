@@ -60,6 +60,10 @@ async function aiNote(d, env) {
   } catch (e) { DIAG.api = 'error: ' + (e && e.message); return ''; } finally { clearTimeout(t); }
 }
 
+// A PDF's file name travels in the URL (POST /pdf/<name>.pdf): Chrome's PDF viewer saves under the URL's last segment,
+// so without it the file is saved as "doc" or "pdf" with no extension.
+const pdfName = (url, base, fallback) => { const t = decodeURIComponent(url.pathname.slice(base.length).replace(/^\//, '')).replace(/\.pdf$/i, ''); const n = t ? safeLong(t) : ''; return (n || fallback) + '.pdf'; };
+const safeLong = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\- ,]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 140);
 const safeName = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\- ]+/g, '').trim().slice(0, 60);
 
 const ESTADOS = new Set(['borrador', 'enviada', 'confirmada', 'cancelada']);
@@ -322,7 +326,7 @@ export default {
     }
 
     // Event documents (orden de servicio, plantilla y pagos, contabilidad, cierre) as PDF. Body: form field q = {title, sub, body, landscape}.
-    if (url.pathname === '/pdf/doc' && request.method === 'POST') {
+    if ((url.pathname === '/pdf/doc' || url.pathname.startsWith('/pdf/doc/')) && request.method === 'POST') {
       if (!admin) return new Response('Solo Eric y Melanie (Velada en el Hub).', { status: 403, headers: { 'content-type': 'text/plain;charset=utf-8' } });
       let d = {};
       try { const fd = await request.formData(); d = JSON.parse(String(fd.get('q') || '{}')); } catch (e) { return new Response('Documento inválido', { status: 400 }); }
@@ -331,11 +335,11 @@ export default {
       if (!env.BROWSER) return new Response('Browser Rendering no está configurado (binding BROWSER).', { status: 500 });
       try {
         const pdf = await renderPDF(env, html, d.landscape);
-        return new Response(pdf, { headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="Dos Buhos - ${safeName(d.title)}${d.sub ? ' - ' + safeName(d.sub) : ''}.pdf"`, 'cache-control': 'no-store' } });
+        return new Response(pdf, { headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${pdfName(url, '/pdf/doc', `Dos Buhos - ${safeName(d.title)}${d.sub ? ' - ' + safeName(d.sub) : ''}`)}"`, 'cache-control': 'no-store' } });
       } catch (e) { return new Response(`No se pudo generar el PDF: ${e && e.message ? e.message : e}`, { status: 500, headers: { 'content-type': 'text/plain;charset=utf-8' } }); }
     }
 
-    if (url.pathname === '/pdf' && request.method === 'POST') {
+    if ((url.pathname === '/pdf' || url.pathname.startsWith('/pdf/')) && request.method === 'POST') {
       if (!ok) return new Response('PIN requerido. Abre el cotizador e ingresa el PIN.', { status: 401, headers: { 'content-type': 'text/plain;charset=utf-8' } });
       let d = {};
       try {
@@ -360,7 +364,7 @@ export default {
           stage = 'pdf';
           let pdf = await page.pdf({ format: 'letter', printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
           if (d.contrato && d.contrato.adjunto) { stage = 'contrato'; pdf = await withContract(pdf, CONTRATO, d.contrato.caratula); }
-          const name = `Dos Buhos - Propuesta${d.contrato && d.contrato.adjunto ? ' y contrato' : ''}${d.cliente ? ' - ' + safeName(d.cliente) : ''}.pdf`;
+          const name = pdfName(url, '/pdf', `Dos Buhos - Propuesta${d.contrato && d.contrato.adjunto ? ' y contrato' : ''}${d.cliente ? ' - ' + safeName(d.cliente) : ''}`);
           return new Response(pdf, { headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${name}"`, 'cache-control': 'no-store', 'x-note': note ? 'ai' : 'template' } });
         } finally { try { await browser.close(); } catch (e) {} }
       } catch (e) {

@@ -725,6 +725,8 @@ function docText(t) {
 function shareTab() { waTxt(docText(TAB)); }
 function pdfTab(btn) {
   $("pdfq").value = JSON.stringify({ kind: DOCN[TAB], title: DOCN[TAB], sub: [[C.cliente, C.evento].filter(Boolean).join(" · "), C.fecha].filter(Boolean).join(" · "), body: docBody(TAB), landscape: TAB === "personal" || TAB === "cierre" });
+  { const iso = (QT && (QT.fecha_iso || (QT.data && QT.data.cv_fecha))) || "", nm = [DOCN[TAB], iso, C && C.cliente, C && C.evento].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|.]+/g, "");
+    $("pdfform").action = `pdf/doc/${encodeURIComponent(nm)}.pdf`; }
   $("pdfform").submit(); const t = btn.textContent; btn.textContent = "…"; btn.disabled = true; setTimeout(() => { btn.textContent = t; btn.disabled = false; }, 5000);
 }
 
