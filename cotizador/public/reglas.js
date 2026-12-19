@@ -5,7 +5,8 @@
 (function (root) {
   const DEFAULTS = {
     propina: 15, equipo: 10, meseros: 5,          // % de alimentos, bebidas y recorrido antes de IVA (la parte del recorrido, toda al equipo)
-    puntos: { coordinador: 1.5, chef: 1.5, sous: 1.25, cocinero: 1, lavaloza: 1, externo: 0.5, mesero: 0.75 },   // mesero: external waiter or bartender (19 dic 2026)
+    puntos: { coordinador: 1.5, chef: 1.75, sous: 1.4, cocinero: 1, lavaloza: 1, externo: 0.5, mesero: 0.75 },   // mesero: external waiter or bartender. Chef 1.75 over the
+    // coordinator (head of floor) for the prep done outside event hours; sous 1.4, just under the head of floor (Eric, 19 dic 2026)
     bandas: [[60, 1.5], [150, 1.5], [100000, 1.5]],    // hasta N invitados → días normales garantizados. 17 dic 2026: 1.5 is a hard floor at every size (bigger events bring more external waiters, not a higher guarantee)
     dia: { coordinador: 1087, chef: 1217, sous: 1147, cocinero: 1008, lavaloza: 923 },     // día normal: base + propinas
     extra: { coordinador: 143, chef: 142, sous: 129, cocinero: 104, lavaloza: 89 },       // tiempo extra por hora (al doble)
