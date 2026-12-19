@@ -73,7 +73,10 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
   rule, not a rent-only rate.
 - Transport: the quote decides per event ("Pagamos transporte a nuestro equipo", $150 per person by default) and the event
   page switches off whoever doesn't need it (rides with Lalo, lives on site). First paid on BNI as a welcome to the new system.
-  Staff meal stays.
+- **Staff meal** (19 dic 2026): everyone who works the event eats, externos and provider waiters included. Hard budget of
+  $50 per person (base.json "Comida del equipo"), a cap, not an estimate. Lalo makes ONE big dish (rice, a guisado or a soup,
+  with tortillas and water), nothing from the event menu, eaten together before service. The service order spells this out
+  with the headcount and the total.
 - **Waiter shifts**: part of the provider's waiters can arrive later for dinner (quote: "Meseros que llegan para la cena" and
   their time); at least one comes in with the coordinator. Externos are paid at least a 4-hour shift. Their hours, cost and tip share follow their shift.
 - Pay is shown per hour against their normal hour (Plantilla y pagos, private message per person, /equipo page). Staff

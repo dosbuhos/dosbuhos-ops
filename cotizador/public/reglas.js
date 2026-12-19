@@ -39,7 +39,8 @@
     sobremesaHoras: 3, sobremesaCopa: 120, mobiliarioMax: 100,   // mobiliarioMax: our tables and chairs reach this many guests   // restaurante: horas incluidas; consumo mínimo por invitado por hora extra, antes de IVA (18 dic 2026)
     margenOperacion: 25,   // % sobre el costo real del personal de operación que se cobra dentro de la renta (17 dic 2026)
     efectivoFactor: 1.67,  // se cotiza en efectivo × 1.67 (no es deducible)
-    transporte: 0, comida: 50,   // no transport allowance: never offered, staff come on their own (Eric, 19 dic 2026)
+    transporte: 0, comida: 50,   // transport: the quote decides per event. comida: staff meal, a hard budget per person for
+    // everyone who works the event, externos and waiters included; Lalo makes one big dish (Eric, 19 dic 2026)
     minimo: 32500, minimoPax: 900, minimoHoraExtra: 5000,   // consumo mínimo de A y B antes de IVA en uso privado: $900 por invitado, nunca menos de $32,500, hasta 3 h; + por hora adicional
     comision: 5, comisionBase: 'consumo',   // Melanie: % on food and drink before IVA in every event (18 dic 2026), paid from margin
     // Space rent (Bodega and Winegarden, extra hours included, after the discount, without operation or support staff),
@@ -242,7 +243,7 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
       extraBruto: filas.filter(f => !f.ext).reduce((s, f) => s + f.horas * (cfg.extra[f.rol] || 0), 0), extraCosto,
       externos: filas.filter(f => f.ext).reduce((s, f) => s + f.base * cfg.costoExterno, 0),
       complementoMano: comp, complementoCosto: comp / cfg.enManoNomina * cfg.costoNomina * prest, meserosDB: mdb.costo,
-      transporte: filas.reduce((s, f) => s + (f.transp || 0), 0), comida: slots.length * cfg.comida,
+      transporte: filas.reduce((s, f) => s + (f.transp || 0), 0), comida: (slots.length + nMes) * cfg.comida, comidaN: slots.length + nMes,
     };
     costo.total = costo.extraCosto + costo.externos + costo.complementoCosto + costo.meserosDB + costo.transporte + costo.comida;
     // Commissions and rent. Melanie: comision % on food and drink; her rentaMelanie % of the space rent is a return on her

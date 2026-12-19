@@ -203,7 +203,7 @@
   ["Externos de cocina", "Cocinero(a) o lavaloza externo", 150, "$ por hora, en mano", "Apoyo de cocina que contratamos por evento", "Por validar", "", "", "", "Lee", "externoHora"],
   ["Externos de cocina", "Costo por peso en mano de un externo", 1.57, "veces lo que recibe", "Cargas de un externo pagado por nómina", "Por validar", "", "", "", "Lee", "costoExterno"],
   ["Externos de cocina", "Transporte del equipo, evento privado", 150, "$ por persona", "Traslado de regreso en eventos privados", "Por validar", "", "", "", "Lee", "transporte"],
-  ["Externos de cocina", "Comida del equipo", 50, "$ por persona", "Comida de cada persona que trabaja el evento", "Por validar", "", "", "", "Lee", "comida"],
+  ["Externos de cocina", "Comida del equipo", 50, "$ por persona", "Tope por persona. Comen todos los que trabajan el evento, externos y meseros incluidos: una sola comida grande (arroz, guisado o sopa)", "Decidido por Eric", "", "", "", "Lee", "comida"],
   ["Meseros banqueteros externos", "Estándar · mesero (Pedro Pita, Tauro)", 150, "$ por hora en sitio", "Los paga el cliente directo; Velada los estima en la cotización", "Por validar", "", "", "", "Lee", "stdMesero"],
   ["Meseros banqueteros externos", "Estándar · bartender (Tauro)", 170, "$ por hora en sitio", "Los paga el cliente directo; Velada los estima en la cotización", "Por validar", "", "", "", "Lee", "stdBarra"],
   ["Meseros banqueteros externos", "Premium · mesero (Lino Sanabria)", 225, "$ por hora en sitio", "Servicio premium para eventos de lujo o como respaldo", "Por validar", "", "", "", "Lee", "maxMesero"],
