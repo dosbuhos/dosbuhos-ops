@@ -1920,6 +1920,26 @@ function contrato(F, ST) {
 // Lo que ve la propuesta en PDF (src/proposal.js lo maqueta; el Worker lo imprime con Browser Rendering)
 // The PDF always takes the Spanish the code wrote, never the screen text (which may be shown in English).
 let MINNOTE = "";
+// Menu sheet for the proposal (19 dic 2026, Melanie): the chosen menu course by course, like the old PDF quoter's menu
+// page, with no prices. Dishes come from the same texts as the "Ver" panels (Lalo's sheet, else Ajustes → Menús). Each
+// dish splits at its first comma (or colon) into a name and a quieter description. Bites and the bar go underneath.
+function menuSheet(F) {
+  const cap = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+  const dish = x => { const m = String(x).match(/^(.*?)(?::\s|,\s)(.*)$/); return m ? { n: m[1].trim(), d: cap(m[2].trim()) } : { n: String(x).trim(), d: "" }; };
+  const course = k => { const M = VELADA.menuParse(mtxt(k));
+    return { cursos: M.cursos.map(([c, ds]) => ({ c: c || "", alt: /^(entrada|fuerte|postre)$/i.test(c) && ds.length > 1, ds: ds.map(dish) })),
+      nota: String(M.nota || "").split(/(?<=\.)\s+/).filter(x => !/cotiz|hasta \d+ o hasta/i.test(x)).join(" ") }; };   // the client never sees our quoting hints
+  const names = k => VELADA.menuParse(mtxt(k)).cursos.flatMap(([c, ds]) => ds.map(x => dish(x).n));
+  const mk = EXP.fb_menu[$("fb_menu").selectedIndex] || null, bk = [].concat(EXP.fb_bot[$("fb_bot").selectedIndex] || []);
+  const tier = barTier(), barK = tier === "gr" ? "barGR" : tier === "est" ? "barEst" : null;
+  const main = mk || bk[0]; if (!main) return null;
+  const pr = mk === "huerta" || mk === "fuego";
+  const kick = mk ? (pr ? "Parrillada · al centro de la mesa" : "Tres tiempos · servidos a la mesa") : main === "canapes" ? "Bocados · servidos al paso" : "Para picar";
+  const lead = mk ? (pr ? "Carne y verdura al carbón al centro de la mesa, con salsas y tortillas de la casa, para compartir." : "Tres tiempos emplatados de nuestra cocina, con ingredientes de la huerta y del Bajío.") : "";
+  const extras = (mk ? bk : bk.slice(1)).map(k => ({ t: MNAME[k], items: names(k) }));
+  if (barK) extras.push({ t: MNAME[barK], items: names(barK) });
+  return Object.assign({ titulo: MNAME[main], kicker: kick, lead }, course(main), { extras, pax: F && F.pax ? F.pax : 0 });
+}
 function proposalData(L) {
   const { F, S, ST, grand, pax } = L || recalc();
   const g = id => String($(id).value || "").trim();
@@ -1931,6 +1951,7 @@ function proposalData(L) {
     it: itinerary(F), fb: { lines: keep(F.L), total: m(F.total) }, sp: S.s ? { lines: S.LC, total: m(S.total) } : null,
     otros: (() => { const O = otros(); return O.L.length ? { lines: O.L, total: m(O.total), nota: O.coord ? `Dos Búhos pone el espacio, la cocina y la barra. Con gusto coordinamos además a otros proveedores para su evento; por esa coordinación cobramos el ${O.pct} % de los servicios que coordinamos (mínimo ${m(OX_MIN)}), más IVA.` : "" } : null; })(),
     ...(() => { const A = aparte(F, ST), todo = grand + A.total; return { grand: m(todo), pp: pax ? m(todo / pax) : "", dbTotal: m(grand), directo: A.total ? m(A.total) : "", aparte: A }; })(),
+    menu: menuSheet(F),
     minNote: MINNOTE, fact: F.fact, contrato: contrato(F, ST),
     notas: [g("fb_notas"), g("sp_notas")].filter(Boolean).join("\n\n"), detail: document.body.classList.contains("det") };
 }

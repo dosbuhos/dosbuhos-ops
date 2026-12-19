@@ -1,4 +1,4 @@
-// Proposal PDF template — five Letter pages (cover, the evening, the setting, the numbers, next steps) rendered by Browser Rendering (see worker.js /pdf).
+// Proposal PDF template — five Letter pages (cover, the evening, the setting, the numbers, next steps), six with the menu card rendered by Browser Rendering (see worker.js /pdf).
 // Takes the quote the app computed (public/index.html → proposalData()) and returns a self-contained HTML document.
 import { FONT_CSS, LOGO_DARK, LOGO_LIGHT, PHOTOS } from './assets.js';
 const photo = f => PHOTOS[f] || '';
@@ -49,7 +49,9 @@ export function proposalHTML(d, base, note) {
     ? ['Coordinación de Dos Búhos de principio a fin', 'Nuestra cocina, con montaje y cierre', 'Mobiliario, mantelería y vajilla', 'Cristalería de la casa', 'Estacionamiento atendido', 'Sanitarios atendidos', `${d.space.hrs || 3} horas de evento`]
     : d.space?.key === 'rest' ? ['Mesa reservada en horario regular', 'Hasta 3 horas', 'Servicio de nuestro equipo'] : [];
   const pageHead = (k) => `<div class="ph"><img src="${LOGO_DARK}" alt="Dos Búhos"><span>${esc(k)}</span></div>`;
-  const pages = d.contrato && !d.contrato.adjunto ? 6 : 5;   // with the real contract attached, the placeholder page goes away
+  // 19 dic 2026: a menu sheet after "El lugar" when the quote has a menu or bites; the pages after it shift by one.
+  const MS = d.menu && (d.menu.cursos || []).length ? d.menu : null, mo = MS ? 1 : 0;
+  const pages = (d.contrato && !d.contrato.adjunto ? 6 : 5) + mo;   // with the real contract attached, the placeholder page goes away
   const pageFoot = (n) => `<div class="pf"><span>Bodega Dos Búhos · Viñedo orgánico certificado · San Miguel de Allende, Guanajuato</span><span>${n} / ${pages}</span></div>`;
   const K = d.contrato;
 
@@ -225,6 +227,26 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
 .iv.xd .l{padding:.02in 0;font-size:9pt}.iv.xd .g{font-size:12pt;padding:.06in 0 0}.iv.xd .stt{font-size:9pt;padding-top:.02in}
 .iv.xd .gt{margin:.1in 0 .06in;padding:.1in .22in}.iv.xd .gt .v{font-size:24pt}.iv.xd .ap,.iv.xd .pay .s{font-size:8pt}
 .iv.xd .pay{margin-top:.08in;padding-top:.08in}.iv.xd .pay .v{font-size:14pt}.iv.xd .nc{margin-top:.08in;font-size:8.5pt}.iv.xd h2{font-size:21pt;margin-bottom:.1in}
+/* menu sheet, 19 dic 2026 (Melanie): the menu as a printed card, no prices; tightens itself (m1, m2) if a long menu would reach the footer */
+.mnu .card{position:absolute;left:.55in;right:.55in;top:.5in;bottom:.95in;border:1px solid #d8c9a9;padding:.42in .6in .3in;text-align:center;display:flex;flex-direction:column;justify-content:safe center}
+.mnu .card:before{content:"";position:absolute;inset:.06in;border:1px solid #ece3cf;pointer-events:none}
+.mnu .lg{height:.4in;margin:0 auto .2in;display:block}
+.mnu .kk{font-size:7.5pt;letter-spacing:.28em;text-transform:uppercase;color:#a0783a}
+.mnu h2{font-size:30pt;margin:.08in 0 .06in;color:#5a1f2b}
+.mnu .ld{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:12.5pt;color:#6b5a5d;max-width:5.2in;margin:0 auto}
+.mnu .cu{margin-top:.24in}
+.mnu .ct{display:flex;align-items:center;gap:.14in;justify-content:center;font-size:7.5pt;letter-spacing:.28em;text-transform:uppercase;color:#a0783a;margin-bottom:.08in}
+.mnu .ct:before,.mnu .ct:after{content:"";width:.45in;height:1px;background:#d8c9a9}
+.mnu .ds{margin:.05in 0}
+.mnu .ds b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:15pt;color:#2b2420;line-height:1.15}
+.mnu .ds span{display:block;font-size:9pt;color:#7d7466;line-height:1.35;max-width:5in;margin:.02in auto 0}
+.mnu .or{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:11pt;color:#a0783a;margin:.02in 0}
+.mnu .nt{margin:.24in auto 0;max-width:5.4in;font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:11pt;color:#6b5a5d}
+.mnu .ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:.3in;margin-top:.24in;padding-top:.18in;border-top:1px solid #e4dccb}
+.mnu .ex .ct{display:block;letter-spacing:.22em}.mnu .ex .ct:before,.mnu .ex .ct:after{display:none}
+.mnu .ex p{font-size:9pt;color:#4a3f38;line-height:1.45}
+.mnu.m1 .card{padding-top:.3in}.mnu.m1 .lg{margin-bottom:.12in}.mnu.m1 h2{font-size:26pt}.mnu.m1 .cu{margin-top:.16in}.mnu.m1 .ds b{font-size:13.5pt}.mnu.m1 .nt,.mnu.m1 .ex{margin-top:.16in}
+.mnu.m2 .ds{margin:.025in 0}.mnu.m2 .ds b{font-size:12.5pt}.mnu.m2 .ds span{font-size:8.5pt}.mnu.m2 .cu{margin-top:.11in}.mnu.m2 h2{font-size:23pt}.mnu.m2 .ld,.mnu.m2 .nt{font-size:10.5pt}
 </style></head><body>
 
 <!-- 1 · Portada (19 dic 2026, the approved "Nueva · portada") -->
@@ -275,6 +297,20 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
   ${pageFoot(3)}
 </section>
 
+${MS ? `<!-- 4 · Su menú (19 dic 2026): the menu card, no prices -->
+<section class="pg mnu">
+  <div class="card">
+    <img class="lg" src="${LOGO_DARK}" alt="Dos Búhos">
+    <div class="kk">${esc(MS.kicker || 'Su menú')}</div>
+    <h2>${esc(MS.titulo || 'Su menú')}</h2>
+    ${MS.lead ? `<div class="ld">${esc(MS.lead)}</div>` : ''}
+    ${MS.cursos.map(c => `<div class="cu">${c.c ? `<div class="ct">${esc(c.c)}</div>` : ''}${c.ds.map(x => `<div class="ds"><b>${esc(x.n)}</b>${x.d ? `<span>${esc(x.d)}</span>` : ''}</div>`).join(c.alt ? '<div class="or">o</div>' : '')}</div>`).join('')}
+    ${MS.nota ? `<div class="nt">${esc(MS.nota)}</div>` : ''}
+    ${(MS.extras || []).length ? `<div class="ex">${MS.extras.map(x => `<div><div class="ct">${esc(x.t)}</div><p>${esc((x.items || []).join(' · '))}</p></div>`).join('')}</div>` : ''}
+  </div>
+  ${pageFoot(4)}
+</section>` : ''}
+
 <!-- 4 · Su celebración, en detalle (the numbers; was "La inversión") -->
 ${(() => {
   const grp = (L, tot) => { const rows = (L || []).filter(x => !(x[2] === 'sub' && /^subtotal/i.test(x[0])));
@@ -298,7 +334,7 @@ ${(() => {
     ${d.minNote ? `<div class="min2">${esc(d.minNote)}</div>` : ''}
     ${d.directo ? `<div class="ap">Los meseros banqueteros son una contratación externa que les ayudamos a hacer con las empresas de servicio con las que tenemos convenio; se les paga directamente, en efectivo. La propina se entrega en efectivo con el pago final y no se factura.${d.aparte?.check && (!d.contrato || d.contrato.adjunto) ? ` &#9744; ${esc(d.aparte.check)}.` : ''}</div>` : ''}
   </div>
-  <div class="pf"><span>Bodega Dos Búhos · Viñedo orgánico certificado · San Miguel de Allende, Guanajuato</span><span>4 / ${pages}</span></div>
+  <div class="pf"><span>Bodega Dos Búhos · Viñedo orgánico certificado · San Miguel de Allende, Guanajuato</span><span>${4 + mo} / ${pages}</span></div>
 </section>
 
 <!-- 5 · Cómo seguimos -->
@@ -318,7 +354,7 @@ ${(() => {
     <div class="cierre">Aquí la tierra pone el vino y la cocina pone la mesa. Ustedes traen lo único que no podemos sembrar: a su gente. Será un gusto recibirlos.</div>
   </div>
   <div class="band" style="background-image:url('${pick('hacienda.jpg', 'recorrido.jpg', 'lunch-table.jpg')}')"><span>Viñedo orgánico certificado a 2,000 metros · San Miguel de Allende</span></div>
-  ${pageFoot(5)}
+  ${pageFoot(5 + mo)}
 </section>`; })()}
 ${K && !K.adjunto ? `<!-- 6 · Contrato (placeholder, only when the real contract is not attached) -->
 <section class="pg">
@@ -337,9 +373,14 @@ ${K && !K.adjunto ? `<!-- 6 · Contrato (placeholder, only when the real contrac
     </div>
     <div class="fecha">Lugar y fecha: San Miguel de Allende, Guanajuato, ____ de ______________ de 20___</div>
   </div>
-  ${pageFoot(6)}
+  ${pageFoot(6 + mo)}
 </section>` : ''}
 <script>
+// The menu card tightens itself (m1, then m2) if a long menu would run past its frame.
+(() => { const pg = document.querySelector('.pg.mnu'); if (!pg) return; const c = pg.querySelector('.card');
+  const over = () => { let mx = 0; c.querySelectorAll(':scope > *').forEach(e => mx = Math.max(mx, e.getBoundingClientRect().bottom)); return mx > c.getBoundingClientRect().bottom - 18; };
+  const fit = () => { pg.classList.remove('m1', 'm2'); if (over()) pg.classList.add('m1'); if (over()) pg.classList.add('m2'); };
+  fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); })();
 // The cover tightens itself if the summary under the totals would reach the validity line (long English text, long menus).
 (() => { const pg = document.querySelector('.pg.c2'); if (!pg) return; const f = pg.querySelector('.cf');
   const over = () => { let mx = 0; pg.querySelectorAll('.cb > *').forEach(e => mx = Math.max(mx, e.getBoundingClientRect().bottom)); return mx > f.getBoundingClientRect().top - 14; };
