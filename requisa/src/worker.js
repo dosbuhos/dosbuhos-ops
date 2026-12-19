@@ -491,10 +491,15 @@ export default {
           WHERE i.es_insumo = ${ver === 'fuera' ? 0 : 1} ${repetidas ? 'AND e.compras >= 2' : ver === 'unicas' ? 'AND e.compras = 1' : ''}
           GROUP BY i.categoria ORDER BY gasto DESC NULLS LAST`);
 
+        // How many insumos have a market price to be compared against. The header shows it,
+        // because a price list with four references is mostly a list of prices.
+        const refs = await one(env, `SELECT COUNT(*) n FROM referencia r JOIN item i ON i.id = r.item_id
+          WHERE i.es_insumo = 1`);
+
         const aj = await ajustes(env);
         return json({
           items: rows.map((r) => ({ ...r, semaforo: semaforo(r, aj.semaforo_amarillo) })),
-          areas, amarillo: aj.semaforo_amarillo,
+          areas, amarillo: aj.semaforo_amarillo, referencias: refs?.n || 0,
         });
       }
 

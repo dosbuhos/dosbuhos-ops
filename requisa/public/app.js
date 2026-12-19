@@ -254,6 +254,12 @@ async function vistaPrecios() {
   // and costs one row. Values: a:<area> listado, v:<view>, s:<area> inside the view.
   const nItems = (d.areas || []).reduce((a, x) => a + x.items, 0);
   const n = (x) => Number(x || 0).toLocaleString('es-MX');
+  // The header says what this page is about: how many insumos have a price history, and how
+  // many of them can be checked against the market. Only the unfiltered list knows the total.
+  if (!verPrecios && !areaPrecios && !busca) {
+    S.resumenPrecios = `${n(nItems)} insumos · ${n(d.referencias)} con precio de mercado`;
+  }
+  if (S.resumenPrecios) $('#sub').textContent = S.resumenPrecios;
   const cuenta = Object.fromEntries((d.areas || []).map((a) => [a.categoria, a.items]));
   const VISTAS = [['referencia', 'Contra el mercado'], ['revisar', 'Revisar tamaño'],
     ['unicas', 'Compradas una vez'], ['fuera', 'Fuera del listado']];
@@ -469,7 +475,8 @@ async function pinta() {
   $('#sub').textContent = {
     inicio: e.facturas.n ? `${money(e.facturas.t)} en ${e.facturas.n.toLocaleString('es-MX')} facturas` : 'Compras de Dos Búhos',
     requisiciones: e.pendientes ? `${e.pendientes} esperando aprobación` : 'Ninguna pendiente',
-    precios: e.facturas.n ? `${e.facturas.n.toLocaleString('es-MX')} facturas desde ${fecha(e.facturas.desde)}` : 'Sin facturas cargadas',
+    // Precios fills in its own line once the list loads (see vistaPrecios).
+    precios: S.resumenPrecios || (e.facturas.n ? 'Lo que pagamos por lo que compramos' : 'Sin facturas cargadas'),
     banderas: e.banderas ? `${e.banderas} sin revisar` : 'Nada que revisar',
   }[v];
   $('#fab').hidden = v !== 'requisiciones' && v !== 'inicio';
