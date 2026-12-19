@@ -1386,7 +1386,7 @@ function calcSP(fbpax, X) {
   if (est) L.push(["Hacienda completa en exclusiva", m(est)]);
   if (ayuda) L.push(["Estacionamiento y sanitarios atendidos", m(ayuda)]);
   auxL.forEach(x => L.push([x.nota || x.t, x.precio ? m(x.precio) : "Sin costo"]));
-  if (desc) L.push(["Cortesía de la casa", m(-desc)]);
+  if (desc) L.push([`Descuento en la renta del espacio${pct ? ` (${String(pct).replace(".0", "")} %)` : ""}`, m(-desc)]);
   const sub = space + extra + est + op + ayuda - desc + auxP, iva = sub * P.iva, total = sub + iva;
   L.push(["Subtotal", m(sub), "sub"], ["IVA 16%", m(iva), "sub"]);
   // client view: rent + operation fold into one line, no itemized overtime
@@ -1643,7 +1643,7 @@ function syncDesc(S) {
   const h = $("desc_hint"), over = S && S.pct > P.cortesiaMax;
   h.className = over ? "hint warnh" : "hint";
   h.textContent = !S || !S.desc ? `En ${mxn ? "pesos" : "porcentaje"} sobre la renta (toca ${mxn ? "$" : "%"} para cambiar). Hasta ${P.cortesiaMax} % a tu criterio; más, con autorización de Eric. El personal de operación no se descuenta.`
-    : `Descuento de ${m(S.desc)} (${S.pct} % de la renta). Sale en la cotización como "Cortesía de la casa".${over ? ` Más de ${P.cortesiaMax} %: necesita autorización de Eric.` : ""}`;
+    : `Descuento de ${m(S.desc)} (${S.pct} % de la renta). Sale en la cotización como "Descuento en la renta del espacio".${over ? ` Más de ${P.cortesiaMax} %: necesita autorización de Eric.` : ""}`;
 }
 function syncUI() {
   { const r = $("cz_modo").value === "renta"; document.querySelectorAll('.seg[data-for="cz_modo"] button').forEach(b => b.classList.toggle("on", b.dataset.v === $("cz_modo").value));
