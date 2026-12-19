@@ -767,8 +767,8 @@
     #p_armar .ach .s{display:none}
     #p_armar .ach .a{order:1;font-size:15px}
     #p_armar .ach .a:after{display:none}
-    /* menus as cards, three across; what a menu includes opens under its row */
-    #app .tiles[data-for]{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;grid-auto-flow:row dense;gap:12px}
+    /* menus as cards, three across; what a menu includes always opens below all the cards */
+    #app .tiles[data-for]{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:12px}
     #app .tiles[data-for] .ti{display:contents}
     #app .tiles[data-for] .tr{display:flex;flex-direction:column;align-items:stretch;border:1px solid var(--rl);border-radius:10px;background:#fffdf8;padding:12px 14px 10px;min-height:96px}
     #app .tiles[data-for] .tr:has(.tl.on){outline:2px solid var(--band2);outline-offset:-1px;box-shadow:0 6px 18px rgba(92,30,51,.12)}
@@ -778,7 +778,7 @@
     #app .tiles[data-for] .tl span{text-align:left;font-size:12.5px;color:var(--mut)}
     #app .tiles[data-for] .tl.on span{color:#2b2420;font-weight:600}
     #app .tiles[data-for] .xp{align-self:flex-start;min-height:28px;padding:0;margin-top:4px}
-    #app .tiles[data-for] .mdet{grid-column:1 / -1;border:1px solid var(--rl);border-radius:10px;background:#fffdf8;padding:14px 18px}
+    #app .tiles[data-for] .mdet{grid-column:1 / -1;order:99;border:1px solid var(--rl);border-radius:10px;background:#fffdf8;padding:14px 18px}
     /* the summary rail on the right */
     .drail{background:#fffdf8;border:1px solid var(--rl);border-radius:14px;padding:20px 22px;margin:0 0 20px}
     .drail .dk{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
