@@ -172,6 +172,8 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
 .c2 .st3 .s{font-size:9pt;color:#6b5a5d}
 .c2 .in3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.22in;font-size:10.5pt;line-height:1.42;color:#3d2d30;margin-top:.22in}
 .c2 .in3 .k{font-size:8pt;letter-spacing:.2em;color:#8a6a2f;margin-bottom:.05in}
+.c2.t1 .intro{font-size:14pt;margin-top:.12in}.c2.t1 .st3{margin-top:.16in}.c2.t1 .st3 > div{padding-top:.13in;padding-bottom:.13in}.c2.t1 .in3{font-size:9.5pt;margin-top:.16in}
+.c2.t2 .hero2{height:4.4in}.c2.t2 .intro{font-size:13pt}.c2.t2 .in3{font-size:9pt}.c2.t2 .cb{padding-top:.26in}
 .c2 .cf{position:absolute;left:.67in;right:.67in;bottom:.3in;border-top:1px solid #d8c9a9;padding-top:.19in;font-size:9.5pt;color:#6b5a5d;line-height:1.5}
 /* investment, 19 dic 2026: every line with its detail, IVA and subtotal per group, then the three payments */
 .iv .ivs{font-size:10pt;color:#6b5a5d;margin:-.12in 0 .1in}
@@ -294,10 +296,33 @@ ${K && !K.adjunto ? `<!-- 4 · Contrato (placeholder, only when the real contrac
   ${pageFoot(4)}
 </section>` : ''}
 <script>
+// The cover tightens itself if the summary under the totals would reach the validity line (long English text, long menus).
+(() => { const pg = document.querySelector('.pg.c2'); if (!pg) return; const f = pg.querySelector('.cf');
+  const over = () => { let mx = 0; pg.querySelectorAll('.cb > *').forEach(e => mx = Math.max(mx, e.getBoundingClientRect().bottom)); return mx > f.getBoundingClientRect().top - 14; };
+  const fit = () => { pg.classList.remove('t1', 't2'); if (over()) pg.classList.add('t1'); if (over()) pg.classList.add('t2'); };
+  fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); })();
 // The investment page tightens itself until it clears the footer (long quotes: many extras, notes, contract).
+// If it still does not fit, the notes and the contact move to a page of their own, so nothing is cut at the bottom.
 (() => { const pg = document.querySelector('.pg.iv'); if (!pg) return; const f = pg.querySelector('.pf');
-  const over = () => { let mx = 0; pg.querySelectorAll('.bd > *').forEach(e => mx = Math.max(mx, e.getBoundingClientRect().bottom)); return mx > f.getBoundingClientRect().top - 6; };
-  const fit = () => { if (over()) pg.classList.add('dense'); if (over()) pg.classList.add('xd'); };
+  const over = () => { let mx = 0; pg.querySelectorAll('.bd > *').forEach(e => mx = Math.max(mx, e.getBoundingClientRect().bottom)); return mx > f.getBoundingClientRect().top - 16; };
+  const split = () => {
+    if (!over() || document.querySelector('.pg.iv2')) return;
+    const nc = pg.querySelector('.nc'), pay = pg.querySelector('.pay'); if (!nc) return;
+    const np = document.createElement('section'); np.className = 'pg iv iv2';
+    const head = pg.querySelector('.ph'); if (head) np.appendChild(head.cloneNode(true));
+    const bd = document.createElement('div'); bd.className = 'bd'; np.appendChild(bd);
+    const h = document.createElement('h2'); h.textContent = pg.querySelector('.bd > h2') ? pg.querySelector('.bd > h2').textContent : ''; h.style.marginBottom = '.1in'; bd.appendChild(h);
+    pg.classList.remove('xd'); pg.classList.add('dense');
+    if (over() && pay) bd.appendChild(pay);   // the three payments go too only if the page still overflows
+    nc.style.gridTemplateColumns = '1fr'; nc.style.fontSize = '10.5pt'; bd.appendChild(nc);
+    const f2 = f.cloneNode(true); np.appendChild(f2); pg.after(np);
+    // Page numbers: one more page everywhere.
+    document.querySelectorAll('.pf span:last-child').forEach(x => { x.textContent = x.textContent.replace(/(\\d+) \\/ (\\d+)/, (m, a, b) => a + ' / ' + (+b + 1)); });
+    const last = f2.querySelector('span:last-child'); if (last) last.textContent = last.textContent.replace(/^\\d+/, (+last.textContent.match(/\\/ (\\d+)/)[1]) + '');
+  };
+  const fit = () => {
+    if (document.querySelector('.pg.iv2')) pg.classList.remove('dense', 'xd');   // after the split, use the room it freed
+    if (over()) pg.classList.add('dense'); if (over()) pg.classList.add('xd'); split(); };
   fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); })();
 </script>
 </body></html>`;

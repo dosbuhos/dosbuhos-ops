@@ -535,7 +535,7 @@ function renderContrato() {
   $("k_warn").textContent = C.menu && C.pax > 100 ? `Ojo: ${C.pax} invitados con nuestro menú. El contrato dice que nuestro banquete es solo hasta 100 invitados; revísalo antes de mandarlo.` : (QT && QT.estado !== "confirmada" ? "La cotización todavía no está confirmada." : "");
 }
 function contratoPDF(btn) {
-  const car = caratulaEv(), nm = ["Contrato", (QT && (QT.fecha_iso || (QT.data && QT.data.cv_fecha))) || "", car.nombre, C.evento].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|.]+/g, "");
+  const car = caratulaEv(), nm = V.nombreArchivo("Contrato", (QT && (QT.fecha_iso || (QT.data && QT.data.cv_fecha))) || "", car.nombre);
   if (get(E, "contrato.db")) car.db = get(E, "contrato.db");
   $("pdfq").value = JSON.stringify({ car }); $("pdfform").action = `pdf/contrato/${encodeURIComponent(nm)}.pdf`; $("pdfform").submit();
   log("Generó el contrato"); queueSave(); const t = btn.textContent; btn.textContent = "…"; btn.disabled = true; setTimeout(() => { btn.textContent = t; btn.disabled = false; }, 5000);
@@ -820,7 +820,7 @@ function docText(t) {
 function shareTab() { waTxt(docText(TAB)); }
 function pdfTab(btn) {
   $("pdfq").value = JSON.stringify({ kind: DOCN[TAB], title: DOCN[TAB], sub: [[C.cliente, C.evento].filter(Boolean).join(" · "), C.fecha].filter(Boolean).join(" · "), body: docBody(TAB), landscape: TAB === "personal" || TAB === "cierre" });
-  { const iso = (QT && (QT.fecha_iso || (QT.data && QT.data.cv_fecha))) || "", nm = [DOCN[TAB], iso, C && C.cliente, C && C.evento].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|.]+/g, "");
+  { const iso = (QT && (QT.fecha_iso || (QT.data && QT.data.cv_fecha))) || "", nm = V.nombreArchivo(DOCN[TAB], iso, C && C.cliente);
     $("pdfform").action = `pdf/doc/${encodeURIComponent(nm)}.pdf`; }
   $("pdfform").submit(); const t = btn.textContent; btn.textContent = "…"; btn.disabled = true; setTimeout(() => { btn.textContent = t; btn.disabled = false; }, 5000);
 }

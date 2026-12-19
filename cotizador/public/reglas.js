@@ -283,6 +283,13 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     return Object.entries(by).sort((a, b) => (+a[0] || 99) - (+b[0] || 99)).map(([h, ds]) => +h ? `${y(ds)}, desde las ${h}:00` : `${y(ds)} (cerrado), todas las horas`).join('; ');
   }
   const minimoTexto = cfg => cfg.garantiaHora ? `nunca menos de ${String(cfg.garantiaHora).replace('.', ',')} veces tu hora normal por cada hora que estás en el evento` : `nunca menos de ${cfg.bandas[0][1]} días normales por evento`;
-  const api = { lineasTexto, minimoTexto, linea: linea_, DEFAULTS, ROL, ORDER, config, merge, banda, bandaNombre, plantilla, pagos, menuParse, meserosExt, PROV };
+  // PDF file names (19 dic 2026): "Propuesta - 2027-03-05 - Heather Jordan". Only the document, the date and the client's
+  // name (first part, before any " - " or "·", at most 28 characters); the event name made them run on.
+  function nombreArchivo(tipo, iso, cliente) {
+    let c = String(cliente || '').split(/\s+[-–·|]\s+|,/)[0].trim();
+    if (c.length > 28) c = c.slice(0, 28).replace(/\s+\S*$/, '').replace(/\s+(de|del|la|las|los|el|y)$/i, '');
+    return [tipo, iso, c].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|.]+/g, '');
+  }
+  const api = { nombreArchivo, lineasTexto, minimoTexto, linea: linea_, DEFAULTS, ROL, ORDER, config, merge, banda, bandaNombre, plantilla, pagos, menuParse, meserosExt, PROV };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.VELADA = api;
 })(typeof window !== 'undefined' ? window : globalThis);
