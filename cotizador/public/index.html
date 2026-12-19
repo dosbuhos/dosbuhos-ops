@@ -1211,16 +1211,21 @@ function horaTexto() { const a = $("cv_inicio").value, b = $("cv_fin").value; re
 // Otros servicios (19 dic 2026): items the client asks us to arrange. Each: description, amount, whether the amount includes IVA,
 // and who pays: "db" = we subcontract and bill it (our invoice, with IVA), "dir" = the client pays the provider directly.
 // Not food and drink: no tip, no minimum, no commission, no margin (pass-through). Stored as JSON in the hidden ox_json field.
+// Exception (19 dic 2026): a service Dos Búhos itself gives (da: "db", e.g. a coffee service or a glass of wine with dinner
+// the menus don't cover) is ours: it carries the tip, counts toward the minimum spend and has no coordination fee.
 const oxGet = () => { try { const v = JSON.parse($("ox_json").value || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+const oxPropio = x => x.paga === "db" && x.da === "db";
+const oxPropioSub = () => oxGet().filter(oxPropio).reduce((t, x) => { const a = Number(x.v) || 0; return t + (x.iva === "inc" ? a / (1 + P.iva) : a); }, 0);
 const oxSet = L => { $("ox_json").value = L.length ? JSON.stringify(L) : ""; recalc(); };
 function oxAdd() { const L = oxGet(); L.push({ d: "", v: "", iva: "mas", paga: "db" }); oxSet(L); oxRender(); const r = $("ox_list").lastElementChild; if (r) r.querySelector("input").focus(); }
 function oxRm(i) { const L = oxGet(); L.splice(i, 1); oxSet(L); oxRender(); }
 function oxField(i, k, v) { const L = oxGet(); if (!L[i]) return; L[i][k] = v; oxSet(L);
   const row = document.querySelector(`#ox_list .oxr[data-i="${i}"]`);
-  if (row && (k === "iva" || k === "paga")) row.querySelectorAll(`.oxs[data-k="${k}"] button`).forEach(b => b.classList.toggle("on", b.dataset.v === v));   // in place: no re-render, no jump
+  if (k === "paga") { oxRender(); return; }
+  if (row && (k === "iva" || k === "da")) row.querySelectorAll(`.oxs[data-k="${k}"] button`).forEach(b => b.classList.toggle("on", b.dataset.v === v));   // in place: no re-render, no jump
   oxNote(i, L[i]); }
 function oxNote(i, x) { const el = document.querySelector(`#ox_list .oxr[data-i="${i}"] .oxn`); if (!el) return; const a = Number(x.v) || 0, sub = x.iva === "inc" ? a / (1 + P.iva) : a, tot = sub * (1 + P.iva);
-  el.innerHTML = !a ? "" : x.paga === "db" ? `En nuestra factura: ${m(sub)} + IVA = ${m(tot)}<br><b style="color:var(--amb,#855600);font-weight:600">Interno: pide la factura del proveedor a nombre de Dos Búhos antes de pagarle.</b>` : escH(`El cliente le paga al proveedor ${m(x.iva === "inc" ? a : tot)}; no pasa por nosotros`); }
+  el.innerHTML = !a ? "" : oxPropio(x) ? `En nuestra factura: ${m(sub)} + IVA = ${m(tot)} · servicio nuestro: lleva propina, cuenta para el consumo mínimo y no lleva coordinación` : x.paga === "db" ? `En nuestra factura: ${m(sub)} + IVA = ${m(tot)}<br><b style="color:var(--amb,#855600);font-weight:600">Interno: pide la factura del proveedor a nombre de Dos Búhos antes de pagarle.</b>` : escH(`El cliente le paga al proveedor ${m(x.iva === "inc" ? a : tot)}; no pasa por nosotros`); }
 function oxRender() {
   const L = oxGet(), pills = (i, k, opts, cur) => `<div class="oxs" data-k="${k}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" class="${cur === v ? "on" : ""}" onclick="oxField(${i},'${k}','${v}')">${t}</button>`).join("")}</div>`;
   $("ox_list").innerHTML = L.map((x, i) => `<div class="oxr" data-i="${i}">
@@ -1228,6 +1233,7 @@ function oxRender() {
     <div class="oxm"><span>$</span><input type="number" inputmode="decimal" placeholder="Monto" value="${escH(x.v)}" oninput="oxField(${i},'v',this.value)"></div>
     <div class="oxo"><span class="oxl">IVA</span>${pills(i, "iva", [["mas", "Más IVA"], ["inc", "Incluido"]], x.iva)}</div>
     <div class="oxo"><span class="oxl">Lo cobra</span>${pills(i, "paga", [["db", "Nosotros"], ["dir", "Directo"]], x.paga)}</div>
+    ${x.paga === "db" ? `<div class="oxo"><span class="oxl">Lo da</span>${pills(i, "da", [["prov", "Un proveedor"], ["db", "Dos Búhos"]], x.da === "db" ? "db" : "prov")}</div>` : ""}
     <div class="oxf"><span class="oxn"></span><button type="button" class="rmx" onclick="oxRm(${i})" aria-label="Quitar este servicio">Quitar</button></div></div>`).join("");
   L.forEach((x, i) => oxNote(i, x));
 }
@@ -1239,7 +1245,7 @@ function otros() {
     else { const t = x.iva === "inc" ? a : a * (1 + P.iva); O.dir.push([`${d} · pago directo al proveedor${x.iva === "inc" ? " (IVA incluido)" : " (con IVA)"}`, m(t), "dir"]); O.dirTotal += t; } });
   // Coordination fee (19 dic 2026): arranging other people's services is a planner's job, not ours. Whatever we coordinate,
   // billed by us or paid directly, carries a fee on its amount before IVA (10, 15 or 20 %), never less than OX_MIN. Our revenue, with IVA.
-  const base = L.reduce((t, x) => { const a = Number(x.v) || 0; return t + (x.iva === "inc" ? a / (1 + P.iva) : a); }, 0), pct = Number($("ox_pct").value) || 15;
+  const base = L.filter(x => !oxPropio(x)).reduce((t, x) => { const a = Number(x.v) || 0; return t + (x.iva === "inc" ? a / (1 + P.iva) : a); }, 0), pct = Number($("ox_pct").value) || 15;
   O.coord = $("ox_coord").checked && base > 0 ? Math.max(OX_MIN, base * pct / 100) : 0; O.pct = pct; O.base = base;
   if (O.coord) { O.L.push([`Coordinación de proveedores · ${O.coord > base * pct / 100 + 0.5 ? "mínimo" : `${pct} % de los servicios que coordinamos`}`, m(O.coord)]); O.sub += O.coord; }
   O.iva = O.sub * P.iva; O.total = O.sub + O.iva;
@@ -1278,7 +1284,7 @@ function calcFB() {
   const cnv = canU * pax, a = menuU * pax, b = botU * pax, c = barpp * bpx + (lzTo === "c" ? lzTot : 0), c2 = h ? (P.barNA[h] || 0) * nal : 0;
   let sub = a + cnv + b + c + c2 + cpv;
   if (!sobZ) sub += sobV;
-  const MIN = Math.max(P.minimo, (P.minimoPax || 0) * pax) + Math.max(0, shh - 3) * P.minimoHoraExtra, spend = sub + (tour + tnv + bott) / (1 + P.iva), gap = prv ? Math.max(0, MIN - spend) : 0;
+  const MIN = Math.max(P.minimo, (P.minimoPax || 0) * pax) + Math.max(0, shh - 3) * P.minimoHoraExtra, spend = sub + (tour + tnv + bott) / (1 + P.iva) + oxPropioSub(), gap = prv ? Math.max(0, MIN - spend) : 0;
   const L = [];
   if (cpz) L.push(["Copa de espumoso de bienvenida", "Cortesía"]);
   if (cpv) L.push([`Copa de espumoso · ${pax} pers.`, m(cpv)]);
@@ -1307,7 +1313,8 @@ function taxFB(F, ST) {
   const fact = $("fb_fact").checked, mdbAmt = (ST.mdb || 0) * ST.H * Q.linoHora;
   // The 15 % (tip, or servicio + cargo on the invoice) covers what we serve: food, drink and the recorrido before IVA; not the bottles.
   // Tip base (19 dic 2026): what we serve, not the rented tableware folded into the price (like renting tables and chairs).
-  const tb = (F.tour + F.tnv) / (1 + P.iva), sb = F.sub - (F.loza ? F.loza.total : 0) + tb;
+  // Tip base: what we serve (food, drink, the recorrido and our own services under Otros), not rented tableware or bottles.
+  const tb = (F.tour + F.tnv) / (1 + P.iva), tpo = oxPropioSub(), sb = F.sub - (F.loza ? F.loza.total : 0) + tb + tpo;
   const serv = fact ? sb * P.servicio : 0, cargo = fact ? sb * P.cargoAdm : 0;
   const base = F.sub + mdbAmt, iva = (base + serv + cargo) * P.iva, total = base + serv + cargo + iva + F.tour + F.tnv + F.bott;
   const L = F.items.filter(x => x[2] !== "red");
@@ -1317,9 +1324,9 @@ function taxFB(F, ST) {
   if (fact) L.push(["Servicio 15%", m(serv), "sub"], ["Cargo administrativo 4%", m(cargo), "sub"]);
   L.push(["IVA 16%", m(iva), "sub"], ...F.post);
   const tip = fact ? 0 : sb * Q.propina / 100;
-  return Object.assign(F, { L, fact, mdbAmt, serv, cargo, iva, total, tip, tipTour: tb, antesIva: base + serv + cargo });
+  return Object.assign(F, { L, fact, mdbAmt, serv, cargo, iva, total, tip, tipTour: tb, tipPropio: tpo, antesIva: base + serv + cargo });
 }
-const tipDe = F => F.sub && F.tipTour ? "de alimentos, bebidas y recorrido" : F.tipTour ? "del recorrido" : "de alimentos y bebidas";
+const tipDe = F => (F.sub && F.tipTour ? "de alimentos, bebidas y recorrido" : F.tipTour ? "del recorrido" : "de alimentos y bebidas") + (F.tipPropio ? " y servicios nuestros" : "");
 // What the client pays directly, in cash, never on our invoice: the banquet waiters (estimate) and the tip.
 // It sits in the quote under food and drinks and counts in the event total; "Pago a Dos Búhos" (grand) stays the invoice.
 // "2 × 7 h y 3 × 4 h" when part of the waiters come for dinner; "5 personas × 7 h" otherwise.
@@ -2071,7 +2078,7 @@ function calcSummary() {
   if (!LAST) return null;
   const { F, S, ST, X, grand, pax, A } = LAST, g = id => String($(id).value || "").trim(), r = x => Math.round((x || 0) * 100) / 100;
   const SN = { bodega: "Bodega de Arte", garden: "Winegarden", rest: "Restaurante" };
-  return { v: 2, pax, consumo: r(F.sub - (F.loza ? F.loza.total : 0)), consumoTour: r(F.tipTour || 0), loza: F.loza && F.loza.renta ? { juegos: pax, porInvitado: r(F.loza.pg), total: r(F.loza.total), costo: r(F.loza.kit * pax), en: F.loza.en } : null, mobExterno: pax > mobMax() && (S.s === "bodega" || S.s === "garden") ? pax - mobMax() : 0, sobremesa: F.sobH ? { h: F.sobH, incluidas: Q.sobremesaHoras, monto: r(F.sobV), cortesia: !!F.sobZ, barra: !!F.sobCub, copa: Q.sobremesaCopa } : null, antesIva: r(F.antesIva + S.sub), fact: F.fact, propina: r(F.tip), propinaPct: Q.propina,
+  return { v: 2, pax, consumo: r(F.sub - (F.loza ? F.loza.total : 0) + (F.tipPropio || 0)), consumoTour: r(F.tipTour || 0), loza: F.loza && F.loza.renta ? { juegos: pax, porInvitado: r(F.loza.pg), total: r(F.loza.total), costo: r(F.loza.kit * pax), en: F.loza.en } : null, mobExterno: pax > mobMax() && (S.s === "bodega" || S.s === "garden") ? pax - mobMax() : 0, sobremesa: F.sobH ? { h: F.sobH, incluidas: Q.sobremesaHoras, monto: r(F.sobV), cortesia: !!F.sobZ, barra: !!F.sobCub, copa: Q.sobremesaCopa } : null, antesIva: r(F.antesIva + S.sub), fact: F.fact, propina: r(F.tip), propinaPct: Q.propina,
     priv: ST.priv, hrs: ST.hrsEv, setup: ST.setup, H: ST.H, fmt: ST.fmt,
     crew: { lider: ST.on ? ST.lider : (X && X.sup ? 1 : 0), meseros: ST.meseros - ST.mdb, bar: ST.bar, coc: ST.coc, lav: ST.lav, est: X ? X.nVal : ST.est, ban: X ? X.nBan : 0, mdb: ST.mdb, cena: ST.cena || 0, cenaH: ST.cena ? Math.round(ST.cenaH * 100) / 100 : 0 },
     apoyo: X ? { nVal: X.nVal, tVal: X.tVal, nBan: X.nBan, tBan: X.tBan } : null, renta: $("cz_modo").value === "renta",
@@ -2082,7 +2089,7 @@ function calcSummary() {
     otros: (() => { const O = otros(); return O.L.length ? { lines: O.L, total: r(O.total), sub: r(O.sub), iva: r(O.iva) } : null; })(),
     // Subcontracted services billed by us: their provider's invoice (CFDI) must come back to Dos Búhos (event page, Contabilidad and Cierre).
     subcontratos: oxGet().filter(x => x.paga === "db" && (Number(x.v) || 0) > 0).map(x => { const a = Number(x.v) || 0, sub = x.iva === "inc" ? a / (1 + P.iva) : a; return { d: String(x.d || "Servicio").trim(), sub: r(sub), total: r(sub * (1 + P.iva)) }; }),
-    baseComision: r(F.sub + (S.s ? S.sub - S.op - (S.ayuda || 0) : 0)), costIn: costInputs(F),
+    baseComision: r(F.sub + (F.tipPropio || 0) + (S.s ? S.sub - S.op - (S.ayuda || 0) : 0)), costIn: costInputs(F),
     grand: r(grand), todo: r(grand + A.total), aparte: A, espacio: S.s, space: S.s ? SN[S.s] : "", estate: !!S.est, aux: S.aux || [], auxNota: S.auxNota || "",
     menu: F.menu ? P.menus[String(F.menu)] : "", bar: F.h ? `${F.h} h · ${F.grb ? "Gran Reserva" : "estándar"}` : "", sinAlcohol: F.nal,
     copa: $("fb_copa").value, bocados: $("fb_bot").value === "Sin selección" ? "" : $("fb_bot").value,

@@ -52,6 +52,9 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
 - **Other services** (mojigangas, the tequila donkey, music, flowers): "Nosotros" = on our invoice with IVA plus a
   coordination fee (10/15/20 %, default 15 %, minimum $2,500); "Directo" = the client pays the provider. Vendor invoices
   for "Nosotros" items must be collected; the event page flags missing ones before closing.
+- **Our own services under Otros** (19 dic 2026): when Dos Búhos itself gives the service (a coffee service, a glass of wine with
+  dinner the menus don't cover), mark it "Lo da: Dos Búhos". It carries the 15 % tip, counts toward the minimum spend and has no
+  coordination fee. The tip covers every service we give: food, drink, recorridos and these.
 - **Payments**: 50 % of the Dos Búhos payment to book the date with the signed contract, balance 30 days before, final
   guest count 14 days before, $20,000 cash security deposit 48 h before (returned 5 business days after).
 - **Wine cost** in event margins is the distributor price, not production cost ($100 a bottle): private events are their own
