@@ -72,6 +72,8 @@ The Acrobat quoter (Cotizador Para Eventos) as a phone app: capture the event, t
 
 - **Contract at confirmation, not with the proposal (19 dic 2026).** The proposal never carries the contract (the `ct_*` fields stay hidden for old quotes and `ct_on` is forced off). The event page's Resumen has a "Contrato" card: who signs for the client and for Dos Búhos, the 100-guest banquet warning, and "Contrato con la carátula · PDF" (`POST /pdf/contrato/<name>.pdf` → `GET /pdf/contrato/<token>/<name>.pdf`, `contractOnly()` in `src/contrato.js`, no Browser Rendering needed). The quoter's top bar on the computer has "Hoja del evento ↗" once the quote is saved (it opens the event page in the Hub, Google sign-in).
 
+- **Revisar antes de enviar (19 dic 2026).** A button in Enviar and in the computer's right rail opens a check that runs five steps in view and ends in "Listo para enviar" or the points to fix: (1) prices against the last approved base (`POST /api/revisar`: Ajustes overrides, Lalo's menu costs and tableware, flattened and compared with settings key `precios_base`; more than 10 % flags; the first run saves the base; admins approve a new base with `POST /api/revisar/aprobar`); (2) menu cost against Lalo's cap, or missing; (3) the arithmetic re-added in the browser (lines vs subtotal, IVA, tip base, totals, price per guest range, NaN); (4) the event's sense (client, date not past, hours 3–10, guests, space, minimum, bar hours, 100-guest banquet, discount, coordination fee); (5) a second opinion from Claude (`aiAudit`, up to 3 points, JSON).
+
 ## Launch punch list (18 dic 2026, target: the next few days)
 
 1. **Melanie reviews the app in detail.** She runs a few real quotes on the phone and on the computer, and checks every deliverable: Propuesta, WhatsApp, Orden de servicio, Contabilidad and Personal. Then one or two more sessions with Eric to fix what she finds. Her commission on events outside the Winegarden is still 0 % until she sets it.
@@ -82,7 +84,7 @@ The Acrobat quoter (Cotizador Para Eventos) as a phone app: capture the event, t
 
 ## Backlog
 
-- **Revisar antes de enviar (asked 19 dic 2026, next to build).** A TurboTax-style check before a quote goes out, each step shown as it runs: (1) prices from Lalo's and the accountants' sheets against the last approved values, flag moves over 10 %; (2) menu cost against price and Lalo's cap; (3) the math re-added (totals, IVA, 15 % tip, minimum) and price per guest in range; (4) the event makes sense (date, hours, guests for the space, contract); (5) an AI read in plain words. Ends in "Listo para enviar" or what to fix.
+- **Revisar antes de enviar (built 19 dic 2026).** See the changelog entry.
 
 - **"The space is included with the minimum" (idea, 18 dic 2026; Eric asked to evaluate it, not build it yet).** Sell private events the way hotels do: "everything is yours if you spend this amount." Rent and minimum would merge into one food-and-drink commitment by day and hours, the space shown as "incluido", and any shortfall becoming wine to take home instead of a fee. Model what the current rent + minimum turns into under that pricing, check that operation staff and tableware are still covered, then mock it in the Design canvas before touching the quoter. Wording also to draft: "consumo para uso exclusivo" in client-facing text, plus the meeting script and FAQ (see this chat).
 

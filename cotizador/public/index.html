@@ -818,6 +818,27 @@
   .oxr .rmx{justify-self:start;background:none;border:0;color:var(--red,#a3301e);font:inherit;font-size:13px;min-height:36px;padding:0;cursor:pointer}
   .oxr .oxn{font-size:12px;color:var(--mut,#7d7466)}
   @media (min-width:1024px){.oxr{grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:12px}.oxr .seg{grid-column:auto}.oxr .oxn,.oxr .rmx{grid-column:1 / -1}}
+  /* Revisar antes de enviar (19 dic 2026) */
+  .revbtn{display:block;width:100%;min-height:48px;margin:6px 0 14px;border:1.5px solid var(--band2,#5c1e33);border-radius:10px;background:#fffdf8;color:var(--band2,#5c1e33);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+  .drail .dbtn.rv1{background:#fffdf8}
+  .rv{position:fixed;inset:0;z-index:90;background:rgba(43,36,32,.45);display:none;align-items:flex-end;justify-content:center}
+  .rv.on{display:flex}
+  .rvb{background:#f6f2e7;width:100%;max-width:620px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+  @media (min-width:700px){.rv{align-items:center}.rvb{border-radius:16px}}
+  .rvb h3{font:600 24px "Cormorant Garamond",Georgia,serif;margin:0;color:#2b2420}
+  .rvs{font-size:12.5px;color:var(--mut,#7d7466);margin:2px 0 12px}
+  .rvr{border-top:1px solid var(--rl,#e4dccb);padding:11px 0}
+  .rvr .h{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600}
+  .rvr .ic{width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;background:#cfc8bb}
+  .rvr.run .ic{background:none;border:2px solid #cfc8bb;border-top-color:var(--band2,#5c1e33);animation:rvspin .8s linear infinite}
+  .rvr.ok .ic{background:var(--ok,#2a6a3c)}.rvr.w .ic{background:var(--amb,#855600)}.rvr.na .ic{background:#9a9184}
+  .rvr .d{font-size:13px;color:#4b433b;margin:5px 0 0 34px;line-height:1.45}
+  .rvr .d div{padding:2px 0}.rvr .d .x{color:var(--amb,#855600)}
+  .rvr .d button{margin-top:6px;min-height:36px;padding:0 12px;border:1px solid var(--band2,#5c1e33);border-radius:8px;background:#fffdf8;color:var(--band2,#5c1e33);font:inherit;font-size:13px;cursor:pointer}
+  @keyframes rvspin{to{transform:rotate(360deg)}}
+  #rv_end{margin:12px 0 4px;padding:12px 14px;border-radius:10px;font-weight:600;font-size:15px}
+  #rv_end.ok{background:#e4efe6;color:var(--ok,#2a6a3c)}#rv_end.w{background:#f6ead2;color:var(--amb,#855600)}
+  .rvc{display:block;width:100%;min-height:46px;border:0;border-radius:10px;background:var(--band2,#5c1e33);color:#fff;font:inherit;font-weight:600;cursor:pointer;margin-top:6px}
 </style>
 </head>
 <body>
@@ -986,7 +1007,7 @@
 
     <!-- ================= COTIZACIÓN ================= -->
     <div class="pane" id="p_cot">
-      <div class="drail dsk" id="drail"><div class="dk">Total del evento</div><div class="dt" id="dr_t">$0</div><div class="dpp" id="dr_pp"></div><div class="dln"><span>Pago a Dos Búhos</span><b id="dr_db"></b></div><div class="dln" id="dr_dir_r"><span>Directo al proveedor, en efectivo</span><b id="dr_dir"></b></div><div class="dmin" id="dr_min" hidden></div><div class="dck" id="dr_ck"></div><button type="button" class="dbtn p" onclick="showProp()">Ver la propuesta</button><button type="button" class="dbtn" onclick="shareWA()">Enviar por WhatsApp</button></div>
+      <div class="drail dsk" id="drail"><div class="dk">Total del evento</div><div class="dt" id="dr_t">$0</div><div class="dpp" id="dr_pp"></div><div class="dln"><span>Pago a Dos Búhos</span><b id="dr_db"></b></div><div class="dln" id="dr_dir_r"><span>Directo al proveedor, en efectivo</span><b id="dr_dir"></b></div><div class="dmin" id="dr_min" hidden></div><div class="dck" id="dr_ck"></div><button type="button" class="dbtn rv1" onclick="revisar()">Revisar antes de enviar</button><button type="button" class="dbtn p" onclick="showProp()">Ver la propuesta</button><button type="button" class="dbtn" onclick="shareWA()">Enviar por WhatsApp</button></div>
       <div class="qtop"><div class="seg h" style="--n:2" id="int_seg"><button type="button" data-v="">Vista del cliente</button><button type="button" data-v="1">Números internos</button></div><span class="qpp" id="q_pp"></span></div>
       <label class="vh"><input type="checkbox" id="int_tog" tabindex="-1"></label>
       <div id="o_minflag"></div>
@@ -1021,6 +1042,7 @@
 
     <!-- ================= ENVIAR ================= -->
     <div class="pane" id="p_enviar">
+      <button type="button" class="revbtn" onclick="revisar()">Revisar antes de enviar</button>
       <h2 class="eh">Antes de enviar</h2>
       <div class="chk" id="chk"></div>
       <!-- 19 dic 2026: the contract goes out from the event page once the client confirms; these fields stay for old quotes -->
@@ -2078,6 +2100,86 @@ function deskSum(C) {
   else dm.hidden = true;
   $("dr_ck").innerHTML = (C || []).map(([c, i, x]) => `<div class="${c}"><i>${i}</i><span>${x}</span></div>`).join("");
 }
+// ---- Revisar antes de enviar (19 dic 2026) ----
+// Five checks, shown one after another: prices that feed the quoter against the last approved values (server), menu costs,
+// the arithmetic re-added here, the event's own sense, and a second opinion from the AI. Ends in "Listo para enviar" or the points.
+function rvClose() { $("rv").classList.remove("on"); }
+const rvNum = t => Number(String(t || "").replace(/[^0-9.-]/g, "")) || 0;
+function rvMath() {
+  const { F, S, A, O, grand, todo, pax } = LAST, x = [], near = (a, b, tol) => Math.abs(a - b) <= (tol || 1.5);
+  let nan = false; (function walk(o, d) { if (d > 4 || !o) return; for (const v of Object.values(o)) { if (typeof v === "number" && !isFinite(v)) nan = true; else if (v && typeof v === "object" && !Array.isArray(v)) walk(v, d + 1); } })({ F, S, A, O }, 0);
+  if (nan) x.push("Hay un número inválido en el cálculo (NaN). No la mandes así.");
+  const items = F.L.slice(0, F.L.findIndex(l => l[2] === "sub" && /^Subtotal/.test(l[0]))).filter(l => !l[2]).reduce((t, l) => t + rvNum(l[1]), 0), base = F.sub + (F.mdbAmt || 0);
+  if (F.L.length && !near(items, base, 2 + F.L.length)) x.push(`Los renglones de alimentos y bebidas suman ${m(items)} y el subtotal dice ${m(base)}.`);
+  if (!near(F.total, base + F.serv + F.cargo + (base + F.serv + F.cargo) * P.iva + F.tour + F.tnv + F.bott, 2)) x.push("El total de alimentos y bebidas no cuadra con su subtotal e IVA.");
+  if (S.s && S.sub && !near(S.total, S.sub * (1 + P.iva), 2)) x.push("El total del espacio no cuadra con su subtotal e IVA.");
+  if (!near(grand, F.total + S.total + (O ? O.total : 0), 2)) x.push("El pago a Dos Búhos no es la suma de alimentos, espacio y otros servicios.");
+  if (!near(todo, grand + A.total, 2)) x.push("El total del evento no es el pago a Dos Búhos más los pagos directos.");
+  if (!F.fact && F.sub) { const exp = (F.sub - (F.loza ? F.loza.total : 0) + (F.tipTour || 0)) * Q.propina / 100; if (!near(F.tip, exp, 2)) x.push(`La propina (${m(F.tip)}) no es el ${Q.propina} % de lo que servimos (${m(exp)}).`); }
+  const pp = pax ? todo / pax : 0, priv = S.s === "bodega" || S.s === "garden";
+  if (pax && grand) { if (pp < (priv ? 800 : 300)) x.push(`${m(pp)} por invitado es muy bajo para ${priv ? "un evento privado" : "este tipo de evento"}. Revisa invitados y menú.`); if (pp > 8000) x.push(`${m(pp)} por invitado es muy alto. Revisa cantidades.`); }
+  return x;
+}
+function rvEvento() {
+  const { F, S, ST, O, pax } = LAST, x = [], g = id => String($(id).value || "").trim(), d = fechaParts(), hh = horasDelHorario();
+  if (!g("cv_cliente")) x.push("Falta el nombre del cliente.");
+  if (!d) x.push("Falta la fecha."); else { const hoy = new Date(); hoy.setHours(0, 0, 0, 0); if (d < hoy) x.push("La fecha ya pasó."); else if ((d - hoy) / 864e5 < 7) x.push("El evento es en menos de una semana: confirma que cocina y proveedores llegan."); }
+  if (!hh) x.push("Falta el horario."); else if (hh > 10) x.push(`El evento dura ${hh} h: revisa la hora de fin.`); else if (hh < 3 && S.s !== "rest") x.push(`El evento dura ${hh} h; el mínimo es de 3.`);
+  if (!pax) x.push("Faltan los invitados.");
+  if (!S.s && $("cz_modo").value !== "renta") x.push("No hay espacio elegido.");
+  if (F.prv && F.gap > 0) x.push(`Bajo el consumo mínimo por ${m(F.gap)}: necesita autorización de Eric.`);
+  if (F.h && S.h && F.h != S.h) x.push(`La barra libre (${F.h} h) no cubre las horas del evento (${S.h} h).`);
+  if (F.menu && pax > 100) x.push(`${pax} invitados con nuestro menú: el contrato limita el banquete a 100. Habla con Melanie.`);
+  if (S.pct > P.cortesiaMax) x.push(`Descuento de ${S.pct} %: más de ${P.cortesiaMax} % necesita autorización de Eric.`);
+  if (O && O.n && !O.coord) x.push("Hay otros servicios sin cargo por coordinación. ¿A propósito?");
+  return x;
+}
+async function revisar() {
+  if (!LAST) return; recalc();
+  const { F, S, A, O, grand, todo, pax } = LAST, g = id => String($(id).value || "").trim();
+  $("rv").classList.add("on"); $("rv_s").textContent = [g("cv_cliente") || "Sin cliente", g("cv_evento"), fechaCorta(), pax ? pax + " invitados" : "", m(todo)].filter(Boolean).join(" · ");
+  const ST = [["precios", "Los precios no se movieron"], ["menus", "Costo de los menús"], ["cuentas", "Las cuentas cuadran"], ["evento", "El evento tiene sentido"], ["ia", "Segunda opinión"]];
+  $("rv_l").innerHTML = ST.map(([k, t]) => `<div class="rvr" id="rv_${k}"><div class="h"><span class="ic"></span>${t}</div><div class="d"></div></div>`).join(""); $("rv_end").className = ""; $("rv_end").textContent = "";
+  const facts = { cliente: g("cv_cliente"), evento: g("cv_evento"), fecha: fechaTexto(), hora: horaTexto(), invitados: pax, espacio: S.s ? SPN[S.s] : "", modo: $("cz_modo").value === "renta" ? "solo renta" : "con alimentos y bebidas",
+    alimentos: F.L.map(l => l[0] + ": " + l[1]), espacioLineas: (S.LC || []).map(l => l[0] + ": " + l[1]), otros: O ? O.L.map(l => l[0] + ": " + l[1]) : [], directos: A.lines.map(l => l[0] + ": " + l[1]),
+    pagoDosBuhos: Math.round(grand), totalEvento: Math.round(todo), porInvitado: pax ? Math.round(todo / pax) : 0, minimo: F.prv ? { minimo: Math.round(F.MIN), lleva: Math.round(F.spend) } : null, notas: [g("fb_notas"), g("sp_notas")].filter(Boolean).join(" / ").slice(0, 600) };
+  const srv = fetch("/api/revisar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ facts }) }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const show = (k, state, lines, extra) => { const el = $("rv_" + k); el.className = "rvr " + state; el.querySelector(".ic").textContent = state === "ok" ? "✓" : state === "w" ? "!" : state === "na" ? "–" : "";
+    el.querySelector(".d").innerHTML = (lines || []).map(t => `<div class="${state === "w" ? "x" : ""}">${escH(t)}</div>`).join("") + (extra || ""); };
+  const wait = ms => new Promise(r => setTimeout(r, ms)); let pend = 0;
+  for (const [k] of ST) $("rv_" + k).classList.add("run");
+  const res = await srv;
+  // 1 · prices
+  await wait(350);
+  if (!res) show("precios", "na", ["No se pudo consultar el servidor. Revisa tu conexión."]);
+  else if (res.base.nueva) show("precios", "ok", ["Primera revisión: los precios de hoy quedaron guardados como base. Desde ahora se avisa si algo se mueve más de 10 %."]);
+  else { const C = res.cambios.filter(c => c.pct !== null || c.ahora === null);
+    const nm = k => k.replace(/^reglas\./, "").replace(/^costo · /, "Costo de ").replace(/^precio · /, "Precio de ").replace(/^loza\./, "Loza · ").replace(/\./g, " · ");
+    const L = C.slice(0, 8).map(c => c.ahora === null ? `${nm(c.k)}: desapareció de la hoja (antes ${m(c.antes)})` : `${nm(c.k)}: ${c.antes} → ${c.ahora} (${c.pct > 0 ? "+" : ""}${c.pct} %)`);
+    if (C.length > 8) L.push(`y ${C.length - 8} más`);
+    if (res.laloError) L.push("No se pudo leer la hoja de Lalo; se usa la última copia.");
+    if (C.length || res.laloError) { pend++; show("precios", "w", L, ADMIN ? `<button type="button" onclick="rvAprobar(this)">Aprobar estos valores como base</button>` : `<div style="color:var(--mut,#7d7466)">Desde la última aprobación (${escH(res.base.at || "")}). Si el cambio es correcto, Eric o Melanie lo aprueban desde Velada en el Hub.</div>`); }
+    else show("precios", "ok", [`Nada se movió más de 10 % desde la última aprobación${res.base.at ? " (" + res.base.at.slice(0, 10) + ")" : ""}.`]); }
+  // 2 · menu costs
+  await wait(350);
+  { const C = res ? res.costos || [] : [], x = [], mi = $("fb_menu").selectedIndex, name = mi > 0 ? TILES.fb_menu[mi][0] : "";
+    const row = name ? C.find(c => c.menu.toLowerCase().includes(name.toLowerCase())) : null;
+    if (name && !row && C.length) x.push(`No encontré ${name} en la hoja de Lalo.`);
+    if (row) { if (!row.costo) x.push(`${row.menu} no tiene costo en la hoja de Lalo.`); else if (row.tope && row.costo > row.tope) x.push(`${row.menu}: el costo (${m(row.costo)}) pasa su tope (${m(row.tope)}).`); }
+    C.filter(c => c !== row && !c.costo).slice(0, 3).forEach(c => x.push(`${c.menu} no tiene costo en la hoja de Lalo.`));
+    if (!res) show("menus", "na", ["Sin datos del servidor."]); else if (!C.length) show("menus", "na", ["La hoja de Lalo no tiene costos todavía."]);
+    else if (x.length) { pend++; show("menus", "w", x); } else show("menus", "ok", [row ? `${row.menu}: costo ${m(row.costo)} por persona${row.tope ? `, dentro de su tope de ${m(row.tope)}` : ""}.` : "Todos los menús tienen costo y están dentro de su tope."]); }
+  // 3 · arithmetic
+  await wait(350); { const x = rvMath(); if (x.length) { pend++; show("cuentas", "w", x); } else show("cuentas", "ok", [`Renglones, IVA, propina y totales se volvieron a sumar: ${m(todo)}${pax ? `, ${m(todo / pax)} por invitado` : ""}.`]); }
+  // 4 · the event
+  await wait(350); { const x = rvEvento(); if (x.length) { pend++; show("evento", "w", x); } else show("evento", "ok", ["Cliente, fecha, horario, invitados, espacio y mínimo en orden."]); }
+  // 5 · AI
+  await wait(350);
+  if (!res || !res.ia.ok) show("ia", "na", [res && res.ia.nota ? res.ia.nota + "." : "No disponible."]);
+  else if (res.ia.puntos.length) { pend++; show("ia", "w", res.ia.puntos); } else show("ia", "ok", ["No vio nada raro."]);
+  const end = $("rv_end"); end.className = pend ? "w" : "ok"; end.textContent = pend ? `Revisa ${pend} ${pend === 1 ? "punto" : "puntos"} antes de enviar.` : "✓ Listo para enviar.";
+}
+async function rvAprobar(b) { b.disabled = true; b.textContent = "…"; try { const r = await fetch("/api/revisar/aprobar", { method: "POST" }); b.textContent = r.ok ? "Aprobado: es la nueva base" : "No se pudo aprobar"; } catch (e) { b.textContent = "No se pudo aprobar"; } }
 // Phone bottom bar: the open section's amount before IVA, or the price per guest; never the event total (it is in the band).
 function dockSync() {
   if (!LAST) return;
@@ -2193,5 +2295,10 @@ fetch("/me").then(r => r.json()).then(j => { if (j.locked) $("gate").classList.a
 }).catch(() => {});
 if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("/sw.js"); } catch (e) {} }
 </script>
+<div class="rv" id="rv" onclick="if(event.target===this)rvClose()"><div class="rvb" role="dialog" aria-modal="true" aria-labelledby="rv_h">
+  <h3 id="rv_h">Revisión antes de enviar</h3><p class="rvs" id="rv_s"></p>
+  <div id="rv_l"></div><div id="rv_end"></div>
+  <button type="button" class="rvc" onclick="rvClose()">Cerrar</button>
+</div></div>
 </body>
 </html>

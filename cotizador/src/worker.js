@@ -244,6 +244,67 @@ async function leerLalo(env) {
   }
   return { menus, costos, loza: loza.tiempos != null ? loza : null, at: Date.now(), url: `https://docs.google.com/spreadsheets/d/${env.MENUS_SHEET_ID}/edit` };
 }
+// ---- Revisar antes de enviar (19 dic 2026) ----
+// Prices that feed the quoter come from Ajustes (accountants' sheet) and Lalo's sheet. Their current values are compared with
+// the last approved snapshot (settings key 'precios_base'); anything that moved more than 10 % is flagged so a bad edit in a
+// Google Sheet can't slip into a quote unseen. The first check ever saves the snapshot as the base.
+function flatNums(o, pre, out) {
+  out = out || {};
+  for (const [k, v] of Object.entries(o || {})) {
+    const key = pre ? pre + '.' + k : k;
+    if (typeof v === 'number' && isFinite(v)) out[key] = v;
+    else if (v && typeof v === 'object' && !Array.isArray(v)) flatNums(v, key, out);
+  }
+  return out;
+}
+async function preciosActuales(env, ctx) {
+  const { reglas } = await readReglas(env), lalo = await menusLalo(env, ctx), out = flatNums(reglas, 'reglas');
+  for (const c of (lalo && lalo.costos) || []) { out[`costo · ${c.menu}`] = c.costo; if (c.precio) out[`precio · ${c.menu}`] = c.precio; }
+  Object.assign(out, flatNums((lalo && lalo.loza) || {}, 'loza'));
+  delete out['loza.at'];
+  return { vals: out, costos: (lalo && lalo.costos) || [], laloError: lalo && lalo.error ? String(lalo.error) : '' };
+}
+async function aiAudit(env, facts) {
+  let apiKey = ''; try { apiKey = await secret(env.ANTHROPIC_API_KEY); } catch (e) {}
+  if (!apiKey) return { ok: false, puntos: [], nota: 'Sin llave de IA' };
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: ctrl.signal,
+      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: env.AI_MODEL || 'claude-haiku-5-5', max_tokens: 400, thinking: { type: 'disabled' },
+        system: 'Eres el gerente de eventos de Bodega Dos Búhos (viñedo y restaurante en San Miguel de Allende) y revisas una cotización antes de que salga al cliente. Busca solo lo que de verdad parezca un error o un riesgo: precios o cantidades que no cuadran entre sí, un precio por invitado fuera de lo normal para un evento privado (normalmente entre $1,200 y $4,500 MXN con IVA), datos que faltan, horarios raros, algo incoherente entre el tipo de evento, el menú y la barra. No repitas lo que ya está bien ni des consejos de venta. Responde solo con JSON: {"puntos": ["..."]}, máximo 3 puntos, cada uno de una frase corta en español. Si todo se ve bien, {"puntos": []}.',
+        messages: [{ role: 'user', content: 'Cotización (JSON):\n' + JSON.stringify(facts).slice(0, 12000) }] }) });
+    if (!r.ok) return { ok: false, puntos: [], nota: 'La IA no respondió (' + r.status + ')' };
+    const j = await r.json(), txt = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join(' ');
+    const m = txt.match(/\{[\s\S]*\}/); const o = m ? JSON.parse(m[0]) : { puntos: [] };
+    return { ok: true, puntos: (Array.isArray(o.puntos) ? o.puntos : []).map(String).slice(0, 3) };
+  } catch (e) { return { ok: false, puntos: [], nota: 'La IA no respondió a tiempo' }; } finally { clearTimeout(t); }
+}
+async function revisarApi(request, env, ctx, who, admin) {
+  const cur = await preciosActuales(env, ctx);
+  const row = await env.DB.prepare("SELECT v, updated_by, updated_at FROM settings WHERE k = 'precios_base'").first();
+  if (request.method === 'POST' && new URL(request.url).pathname.endsWith('/aprobar')) {
+    if (!admin) return json({ error: 'Solo Eric y Melanie (Velada en el Hub).' }, 403);
+    await env.DB.prepare("INSERT INTO settings (k, v, updated_by, updated_at) VALUES ('precios_base', ?, ?, datetime('now')) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated_by = excluded.updated_by, updated_at = excluded.updated_at").bind(JSON.stringify(cur.vals), who || '').run();
+    return json({ ok: true });
+  }
+  let body = {}; try { body = await request.json(); } catch (e) {}
+  let base = null; try { base = row ? JSON.parse(row.v) : null; } catch (e) {}
+  const cambios = [];
+  if (!base) {
+    await env.DB.prepare("INSERT INTO settings (k, v, updated_by, updated_at) VALUES ('precios_base', ?, ?, datetime('now')) ON CONFLICT(k) DO NOTHING").bind(JSON.stringify(cur.vals), who || 'primera revisión').run();
+  } else {
+    for (const [k, v] of Object.entries(cur.vals)) {
+      const b = base[k];
+      if (b === undefined) { cambios.push({ k, antes: null, ahora: v, pct: null }); continue; }
+      const pct = b ? (v - b) / Math.abs(b) * 100 : (v ? 100 : 0);
+      if (Math.abs(pct) > 10) cambios.push({ k, antes: b, ahora: v, pct: Math.round(pct) });
+    }
+    for (const k of Object.keys(base)) if (cur.vals[k] === undefined && /^costo|^precio/.test(k)) cambios.push({ k, antes: base[k], ahora: null, pct: null });
+  }
+  const ia = body.facts ? await aiAudit(env, body.facts) : { ok: false, puntos: [] };
+  return json({ base: { nueva: !base, at: row ? row.updated_at : '', por: row ? row.updated_by : '' }, cambios, costos: cur.costos, laloError: cur.laloError, ia });
+}
 async function menusLalo(env, ctx, fresh) {
   if (!env.MENUS_SHEET_ID || !env.SHEETS) return null;
   let c = null;
@@ -335,9 +396,10 @@ export default {
       catch (e) { return json({ error: String(e && e.message || e) }, 500); }
     }
 
-    if (url.pathname.startsWith('/api/events/') || url.pathname === '/api/settings' || url.pathname === '/api/supuestos') {
+    if (url.pathname.startsWith('/api/events/') || url.pathname === '/api/settings' || url.pathname === '/api/supuestos' || url.pathname.startsWith('/api/revisar')) {
       if (!env.DB) return json({ error: 'Sin base de datos (binding DB).' }, 500);
       try {
+        if (url.pathname.startsWith('/api/revisar')) { if (!ok && !admin) return json({ error: 'PIN' }, 401); return await revisarApi(request, env, ctx, who, admin); }
         if (url.pathname === '/api/settings') { if (!ok && !admin) return json({ error: 'PIN' }, 401); return await settingsApi(request, env, url, who, admin, ctx); }
         if (url.pathname === '/api/supuestos') { if (!admin) return json({ error: 'Solo Eric y Melanie (Velada en el Hub).' }, 403); return await supuestosApi(env); }
         if (!admin) return json({ error: 'Solo Eric y Melanie (Velada en el Hub).' }, 403);
