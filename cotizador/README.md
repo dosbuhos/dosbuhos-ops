@@ -70,6 +70,8 @@ The Acrobat quoter (Cotizador Para Eventos) as a phone app: capture the event, t
 
 - **Documents from the saved list (19 dic 2026).** Each saved quote has a "Documentos" accordion: Propuesta · PDF opens `GET /pdf/q/<id>/<name>.pdf`, rendered from `data._prop` (the quoter stores `proposalData()` on every save, so quotes saved before this need one reopen); Orden de servicio, Contabilidad and Plantilla y pagos open the event page on that tab (Hub sign-in), where each has its PDF.
 
+- **Contract at confirmation, not with the proposal (19 dic 2026).** The proposal never carries the contract (the `ct_*` fields stay hidden for old quotes and `ct_on` is forced off). The event page's Resumen has a "Contrato" card: who signs for the client and for Dos Búhos, the 100-guest banquet warning, and "Contrato con la carátula · PDF" (`POST /pdf/contrato/<name>.pdf` → `GET /pdf/contrato/<token>/<name>.pdf`, `contractOnly()` in `src/contrato.js`, no Browser Rendering needed). The quoter's top bar on the computer has "Hoja del evento ↗" once the quote is saved (it opens the event page in the Hub, Google sign-in).
+
 ## Launch punch list (18 dic 2026, target: the next few days)
 
 1. **Melanie reviews the app in detail.** She runs a few real quotes on the phone and on the computer, and checks every deliverable: Propuesta, WhatsApp, Orden de servicio, Contabilidad and Personal. Then one or two more sessions with Eric to fix what she finds. Her commission on events outside the Winegarden is still 0 % until she sets it.

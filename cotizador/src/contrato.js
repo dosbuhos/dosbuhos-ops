@@ -27,6 +27,23 @@ function fit(font, text, maxW) {
   return { lines, size };
 }
 
+// The contract alone, with its cover page (carátula) and the client's signature name filled in (19 dic 2026: sent once
+// the client confirms, from the event page, instead of with the proposal).
+export async function contractOnly(contractBytes, c) {
+  c = c || {};
+  const out = await PDFDocument.load(contractBytes), font = await out.embedFont(StandardFonts.Helvetica), pages = out.getPages();
+  const car = pages[12], firmas = pages[13];
+  if (car) for (const [k, top] of Object.entries(ROWS)) {
+    const v = clean(c[k]); if (!v) continue;
+    const x = MONEY.has(k) ? 262 : 251, { lines, size } = fit(font, v, 547 - 6 - x);
+    if (lines.length === 1) car.drawText(lines[0], { x, y: H - top - 8, size, font, color: INK });
+    else lines.forEach((l, i) => car.drawText(l, { x, y: H - top - 0.5 - i * 9, size, font, color: INK }));
+  }
+  const nombre = clean(c.nombre);
+  if (firmas && nombre) { const s = 10, w = font.widthOfTextAtSize(nombre, s); firmas.drawText(nombre, { x: 433 - w / 2, y: H - 250, size: s, font, color: INK }); }
+  out.setTitle(`Dos Búhos · Contrato${nombre ? ' · ' + nombre : ''}`);
+  return out.save();
+}
 export async function withContract(proposalPdf, contractBytes, c) {
   c = c || {};
   const out = await PDFDocument.load(proposalPdf);

@@ -239,6 +239,13 @@
     <h2>Lo que paga el cliente<small>Tal como va en la cotización</small></h2>
     <div class="lines" id="r_quote"></div>
     <div id="r_aparte"></div>
+    <h2>Contrato<small>Se manda cuando el cliente confirma · carátula llena con esta cotización</small></h2>
+    <div class="card">
+      <div class="f"><label for="k_firma">Firma el cliente</label><input id="k_firma" placeholder="Nombre completo de quien firma"></div>
+      <div class="f"><label for="k_db">Firma Dos Búhos</label><input id="k_db" placeholder="Diane Maycotte, representante legal"></div>
+      <div class="note" id="k_warn"></div>
+      <button class="btn full" onclick="contratoPDF(this)">Contrato con la carátula · PDF</button>
+    </div>
     <h2>Bitácora<small>Asignaciones, excepciones y cierres</small></h2>
     <div class="card" id="r_log"></div>
   </section>
@@ -441,6 +448,7 @@ async function loadEvent() {
   bindInputs(); render();
   const t = (location.hash || "").slice(1); if (t && document.querySelector(`section[data-tab="${t}"]`)) tab(t);
 }
+document.addEventListener("change", e => { if (e.target && (e.target.id === "k_firma" || e.target.id === "k_db")) { E.contrato = E.contrato || {}; E.contrato[e.target.id === "k_firma" ? "firma" : "db"] = e.target.value.trim(); queueSave(); } });
 function queueSave() { clearTimeout(saveTimer); $("d_s").textContent = "Guardando…"; saveTimer = setTimeout(saveNow, 900); }
 async function saveNow() {
   try { const r = await fetch(`api/events/${id}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ data: E }) });
@@ -496,7 +504,31 @@ function quoteRows() {
     ...(dir.length ? [["Total del evento, con pagos directos", m(todo), "tot"], ["Pago a Dos Búhos (se factura)", m(C.grand), "sub"]] : [["Total del evento", m(C.grand), "tot"]])];
 }
 function stat(k, v, s) { return `<div class="stat"><div><div class="k">${k}</div>${s ? `<div class="s">${s}</div>` : ""}</div><div class="v">${v}</div></div>`; }
+// Contract (19 dic 2026): no longer sent with the proposal; made here once the client confirms, with page 13 (carátula)
+// filled from the final numbers and the signer's name on the signature page.
+function caratulaEv() {
+  const n2 = x => (x || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), A = C.aparte || {};
+  const grand = C.grand || 0, iva = (C.fb?.iva || 0) + (C.sp?.iva || 0) + (C.otros?.iva || 0);
+  return { nombre: get(E, "contrato.firma") || C.cliente || "", evento: C.evento || "", fecha: C.fecha || "",
+    espacios: C.space ? C.space + (C.estate ? " · hacienda completa en exclusiva" : "") + ((C.aux || []).length ? " · además: " + C.aux.join(", ") : "") : "",
+    aforo: C.pax ? `${C.pax} invitados` : "", horario: C.hora || "", antesIva: grand ? n2(grand - iva) : "", iva: grand ? n2(iva) : "", total: grand ? n2(grand) : "",
+    calendario: "50 % para apartar la fecha; saldo 30 días antes del evento. Transferencia bancaria.",
+    servicios: `Incluidos: espacio, alimentos y bebidas de Dos Búhos según la cotización.${A.total ? " Excluidos: meseros banqueteros externos, propina y servicios de pago directo." : ""}` };
+}
+function renderContrato() {
+  const f = $("k_firma"), d = $("k_db");
+  if (document.activeElement !== f) f.value = get(E, "contrato.firma") || ""; if (document.activeElement !== d) d.value = get(E, "contrato.db") || "";
+  f.placeholder = C.cliente ? `${C.cliente} (o el nombre completo de quien firma)` : "Nombre completo de quien firma";
+  $("k_warn").textContent = C.menu && C.pax > 100 ? `Ojo: ${C.pax} invitados con nuestro menú. El contrato dice que nuestro banquete es solo hasta 100 invitados; revísalo antes de mandarlo.` : (QT && QT.estado !== "confirmada" ? "La cotización todavía no está confirmada." : "");
+}
+function contratoPDF(btn) {
+  const car = caratulaEv(), nm = ["Contrato", (QT && (QT.fecha_iso || (QT.data && QT.data.cv_fecha))) || "", car.nombre, C.evento].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|.]+/g, "");
+  if (get(E, "contrato.db")) car.db = get(E, "contrato.db");
+  $("pdfq").value = JSON.stringify({ car }); $("pdfform").action = `pdf/contrato/${encodeURIComponent(nm)}.pdf`; $("pdfform").submit();
+  log("Generó el contrato"); queueSave(); const t = btn.textContent; btn.textContent = "…"; btn.disabled = true; setTimeout(() => { btn.textContent = t; btn.disabled = false; }, 5000);
+}
 function renderResumen(P, F) {
+  renderContrato();
   const ours = F.filter(f => !f.ext).length;
   $("r_stats").innerHTML = stat("Total cliente", m(C.grand), C.fact ? "factura completa" : "IVA incluido") + stat("Consumo", m(C.consumo), "antes de IVA") +
     stat(C.fact ? "Servicio" : "Propina", m(C.fact ? C.fb.serv : C.propina), C.fact ? "por nómina" : `${C.propinaPct} % en efectivo`) + stat("Equipo", `${ours} + ${P.lino.n}`, `nuestros + proveedor`);

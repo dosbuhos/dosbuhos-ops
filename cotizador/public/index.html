@@ -693,6 +693,8 @@
     .band .tabs{display:flex;align-items:center;gap:4px;margin:2px -16px 0}
     .band .tabs button{flex:none;padding:0 16px;min-height:40px}
     .band .tabs button[data-t="cot"]{display:none}
+    .band .tabs .tabx{flex:none;padding:0 16px;min-height:40px;display:inline-flex;align-items:center;color:#5c564d;text-decoration:none;font-size:14px}
+    .band .tabs .tabx.off{opacity:.4;pointer-events:none}
     .tmeta{margin-left:auto;display:flex;align-items:center;gap:16px;padding:0 16px 0 12px;flex:none}
     .band .tmeta button{font:inherit;font-size:12px;color:var(--bt2);min-height:40px;padding:0;box-shadow:none;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(232,214,201,.35)}
     .band .savestat{font-size:12px;color:var(--bt2);opacity:.75;margin:0;letter-spacing:0;text-transform:none;min-height:0}
@@ -839,7 +841,7 @@
         </div>
         <button type="button" class="hb dsk" onclick="menu(true)" aria-label="Menú"><span></span><span></span><span></span></button>
       </div>
-      <nav class="tabs" role="tablist"><button type="button" role="tab" data-t="armar" onclick="tab('armar')"><span class="dsk">Armar y cotizar</span><span class="mob">Armar</span></button><button type="button" role="tab" data-t="cot" onclick="tab('cot')">Cotización</button><button type="button" role="tab" data-t="enviar" onclick="tab('enviar')">Enviar</button><span class="tmd dsk" id="hero_md"></span><div class="tmeta dsk"><button type="button" onclick="openList()">Cotizaciones guardadas</button><span class="savestat" id="savestat">&nbsp;</span></div></nav>
+      <nav class="tabs" role="tablist"><button type="button" role="tab" data-t="armar" onclick="tab('armar')"><span class="dsk">Armar y cotizar</span><span class="mob">Armar</span></button><button type="button" role="tab" data-t="cot" onclick="tab('cot')">Cotización</button><a class="dsk tabx" id="tab_hoja" target="_blank" rel="noopener">Hoja del evento ↗</a><button type="button" role="tab" data-t="enviar" onclick="tab('enviar')">Enviar</button><span class="tmd dsk" id="hero_md"></span><div class="tmeta dsk"><button type="button" onclick="openList()">Cotizaciones guardadas</button><span class="savestat" id="savestat">&nbsp;</span></div></nav>
     </div>
   </header>
   <div class="wrap">
@@ -975,7 +977,7 @@
       </section>
 
       <section class="ac" id="ac_ct">
-        <button type="button" class="ach go" onclick="tab('enviar')"><span class="k">Contrato y notas</span><span class="s" id="acs_ct"></span><span class="a" id="aca_ct"></span></button>
+        <button type="button" class="ach go" onclick="tab('enviar')"><span class="k">Notas</span><span class="s" id="acs_ct"></span><span class="a" id="aca_ct"></span></button>
       </section>
 
       <details class="how" id="how"><summary><span>ⓘ</span> Cómo funciona <em>reglas básicas</em></summary><div class="howb" id="how_b"></div></details>
@@ -1021,14 +1023,17 @@
     <div class="pane" id="p_enviar">
       <h2 class="eh">Antes de enviar</h2>
       <div class="chk" id="chk"></div>
+      <!-- 19 dic 2026: the contract goes out from the event page once the client confirms; these fields stay for old quotes -->
+      <div hidden>
       <h2 class="eh">Contrato</h2>
       <button type="button" class="qline" onclick="why('contrato', this)" aria-expanded="false"><span class="q">?</span> Qué cubre el contrato</button>
       <div class="whyb" id="why_contrato" hidden></div>
       <div class="card">
-        <div class="sw"><span>Incluir contrato<small>21 páginas, con la carátula llena con esta cotización</small></span><label class="tog"><input type="checkbox" id="ct_on" checked><i></i></label></div>
+        <div class="sw"><span>Incluir contrato<small>21 páginas, con la carátula llena con esta cotización</small></span><label class="tog"><input type="checkbox" id="ct_on"><i></i></label></div>
         <div class="hint warnh" id="ct_flag"></div>
         <div class="f"><label for="ct_cliente">Firma el cliente</label><input id="ct_cliente" placeholder="Nombre completo" autocomplete="off"></div>
         <div class="f"><label for="ct_db">Firma Dos Búhos</label><input id="ct_db" placeholder="Diane Maycotte, representante legal" autocomplete="off"></div>
+      </div>
       </div>
       <h2 class="eh">Notas</h2>
       <div class="card">
@@ -1429,6 +1434,7 @@ function renderST(ST, S, X) {
 // The event page lives behind the Hub (Google sign-in, Eric and Melanie). It needs a saved quote.
 function setGo() {
   const a = $("st_go"), hub = "https://apps.dosbuhos.com/velada/";
+  { const h = $("tab_hoja"); if (quoteId) { h.href = `${hub}evento?id=${encodeURIComponent(quoteId)}`; h.classList.remove("off"); } else { h.removeAttribute("href"); h.classList.add("off"); } }
   if (quoteId) { a.href = `${hub}evento?id=${encodeURIComponent(quoteId)}`; a.target = "_blank"; a.classList.remove("off"); $("st_go_note").textContent = "Plantilla con nombres, pagos, orden de servicio, contabilidad y cierre. Solo Eric y Melanie, con su cuenta de Google."; }
   else { a.removeAttribute("href"); a.classList.add("off"); $("st_go_note").textContent = "Se activa en cuanto la cotización se guarda (cliente, evento o invitados)."; }
 }
@@ -1704,6 +1710,7 @@ function lines(el, L, totalLabel, total, after) {
   el.innerHTML = L.map(row).join("") + (totalLabel ? `<div class="ln tot"><b>${totalLabel}</b><i>${m(total)}</i></div>` : "") + (after || []).map(row).join("");
 }
 function recalc() {
+  $("ct_on").checked = false;   // contract: event page only (19 dic 2026)
   if ($("sp_space").value === "rest" && $("cz_modo").value === "renta") $("cz_modo").value = "ab";   // the restaurant is never rented on its own
   syncUI();
   { const hh = horasDelHorario(); $("o_hora").textContent = hh ? (Number.isInteger(hh) ? `${hh} h de evento` : `${hh} h → se cotizan ${Math.ceil(hh)} h`) : ""; }
@@ -1826,7 +1833,7 @@ function caratula(F, ST) {
     servicios: `Incluidos: espacio, alimentos y bebidas de Dos Búhos según la cotización adjunta.${A.total ? " Excluidos: meseros banqueteros externos y propina (pago directo)." : ""}` };
 }
 function contrato(F, ST) {
-  if (!$("ct_on").checked) return null;
+  return null;   // 19 dic 2026: no contract with the proposal; it is made on the event page at confirmation
   const g = id => String($(id).value || "").trim(), A = aparte(F, ST);
   return { cliente: g("ct_cliente") || g("cv_cliente"), db: g("ct_db") || "Diane Maycotte, representante legal", razon: "Comercializadora Dos Búhos, S. de R.L. de C.V.",
     nota: "El contrato de arrendamiento de espacios para eventos sigue a esta propuesta, con la carátula llena con los datos de esta cotización. Las condiciones de esta cotización forman parte de él.",
@@ -2040,7 +2047,7 @@ function uiC() {
   $("chk").innerHTML = C.map(([c, i, t]) => `<div class="${c}"><i>${i}</i><span>${t}</span></div>`).join("");
   deskSum(C);
   const nw = C.filter(x => x[0] === "w").length, nn = ["fb_notas", "sp_notas", "cz_nint"].filter(i => g(i)).length;
-  $("acs_ct").textContent = [$("ct_on").checked ? "Contrato adjunto" : "Sin contrato", nn ? `${nn} ${nn === 1 ? "nota" : "notas"}` : ""].filter(Boolean).join(" · ");
+  $("acs_ct").textContent = nn ? `${nn} ${nn === 1 ? "nota" : "notas"}` : "";
   $("aca_ct").innerHTML = nw ? `<span class="avs">${nw} ${nw === 1 ? "aviso" : "avisos"}</span>` : `<span class="lis">✓</span>`;
   dockSync();
 }
@@ -2133,7 +2140,7 @@ addEventListener("resize", () => { setBandH(); if (LAST) uiC(); });
 // Payment note written before the contract terms (14 dic 2026): an untouched old default becomes the new one.
 const OLD_PAGO = "Anticipo de 50% para apartar la fecha; saldo cinco días antes del evento. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.";
 function fixPago(o) { if (o && o.sp_notas === OLD_PAGO) o.sp_notas = $("sp_notas").defaultValue; return o; }
-function applyData(o) { setTimeout(oxRender); if (o.ox_coord === undefined) o.ox_coord = true; fixPago(o); if (o.ct_on === undefined) o.ct_on = true; if (o.sp_sup === undefined) o.sp_sup = true; if (o.sp_val_on === undefined) o.sp_val_on = true; IDS.forEach(i => { if (o[i] !== undefined) { if ($(i).type === "checkbox") $(i).checked = !!o[i]; else $(i).value = o[i]; } }); if (o._int) document.body.classList.add("int"); else document.body.classList.remove("int"); }
+function applyData(o) { setTimeout(oxRender); if (o.ox_coord === undefined) o.ox_coord = true; fixPago(o); o.ct_on = false; if (o.sp_sup === undefined) o.sp_sup = true; if (o.sp_val_on === undefined) o.sp_val_on = true; IDS.forEach(i => { if (o[i] !== undefined) { if ($(i).type === "checkbox") $(i).checked = !!o[i]; else $(i).value = o[i]; } }); if (o._int) document.body.classList.add("int"); else document.body.classList.remove("int"); }
 async function loadQuote(id) {
   try { const r = await fetch(`/api/quotes/${id}`); if (!r.ok) throw 0; const x = await r.json();
     quoteId = x.id; localStorage.setItem("cz_id", quoteId); applyData(x.data || {}); setGo(); if (x.estado) $("cz_estado").value = x.estado;

@@ -8,7 +8,7 @@ import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
 import { proposalHTML, introText } from './proposal.js';
 import { docHTML } from './docs.js';
-import { withContract } from './contrato.js';
+import { withContract, contractOnly } from './contrato.js';
 import CONTRATO from './contrato-eventos.pdf';   // Melanie's event contract, bundled as data (wrangler rules), not served publicly
 
 const enc = new TextEncoder();
@@ -362,18 +362,19 @@ export default {
         return new Response(pdf, { headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${name.replace(/"/g, '')}"`, 'cache-control': 'private, max-age=600' } });
       } catch (e) { return new Response(`No se pudo generar el PDF: ${e && e.message ? e.message : e}`, { status: 500, headers: { 'content-type': 'text/plain;charset=utf-8' } }); }
     }
-    const PDFJ = /^\/pdf\/(doc\/)?([0-9a-f-]{36})\/[^/]+$/i.exec(url.pathname);
+    const PDFJ = /^\/pdf\/(doc\/|contrato\/)?([0-9a-f-]{36})\/[^/]+$/i.exec(url.pathname);
     if (PDFJ && request.method === 'GET') {
-      const kind = PDFJ[1] ? 'doc' : 'prop';
-      if (kind === 'doc' ? !admin : !ok) return new Response(kind === 'doc' ? 'Solo Eric y Melanie (Velada en el Hub).' : 'PIN requerido. Abre el cotizador e ingresa el PIN.', { status: kind === 'doc' ? 403 : 401, headers: { 'content-type': 'text/plain;charset=utf-8' } });
+      const kind = PDFJ[1] === 'doc/' ? 'doc' : PDFJ[1] === 'contrato/' ? 'ctr' : 'prop';
+      if (kind !== 'prop' ? !admin : !ok) return new Response(kind !== 'prop' ? 'Solo Eric y Melanie (Velada en el Hub).' : 'PIN requerido. Abre el cotizador e ingresa el PIN.', { status: kind !== 'prop' ? 403 : 401, headers: { 'content-type': 'text/plain;charset=utf-8' } });
       const row = await env.DB.prepare('SELECT data FROM pdf_jobs WHERE token = ? AND kind = ?').bind(PDFJ[2], kind).first();
       if (!row) return new Response('Este PDF ya expiró. Vuelve a generarlo desde Velada.', { status: 404, headers: { 'content-type': 'text/plain;charset=utf-8' } });
-      if (!env.BROWSER) return new Response('Browser Rendering no está configurado (binding BROWSER).', { status: 500 });
+      if (kind !== 'ctr' && !env.BROWSER) return new Response('Browser Rendering no está configurado (binding BROWSER).', { status: 500 });
       const J = JSON.parse(row.data), name = decodeURIComponent(url.pathname.split('/').pop());
       let stage = 'pdf';
       try {
         let pdf;
         if (kind === 'doc') pdf = await renderPDF(env, docHTML(J.d), J.d.landscape);
+        else if (kind === 'ctr') pdf = await contractOnly(CONTRATO, J.car);
         else {
           const d = J.d, html = proposalHTML(d, url.origin, J.note || '');
           stage = 'navegador';
@@ -400,8 +401,16 @@ export default {
         env.DB.prepare('INSERT INTO pdf_jobs (token, kind, data, created) VALUES (?, ?, ?, ?)').bind(token, kind, JSON.stringify(data), now),
       ]);
       // Absolute path: the Hub re-roots it under /velada for the event pages.
-      return new Response(null, { status: 303, headers: { location: `/pdf/${kind === 'doc' ? 'doc/' : ''}${token}/${encodeURIComponent(name)}`, 'cache-control': 'no-store' } });
+      return new Response(null, { status: 303, headers: { location: `/pdf/${kind === 'doc' ? 'doc/' : kind === 'ctr' ? 'contrato/' : ''}${token}/${encodeURIComponent(name)}`, 'cache-control': 'no-store' } });
     };
+
+    // The contract with its cover page filled in, from the event page (admin). Body: form field q = {car, name}.
+    if ((url.pathname === '/pdf/contrato' || url.pathname.startsWith('/pdf/contrato/')) && request.method === 'POST') {
+      if (!admin) return new Response('Solo Eric y Melanie (Velada en el Hub).', { status: 403, headers: { 'content-type': 'text/plain;charset=utf-8' } });
+      let d = {};
+      try { const fd = await request.formData(); d = JSON.parse(String(fd.get('q') || '{}')); } catch (e) { return new Response('Datos inválidos', { status: 400 }); }
+      return await pdfJob('ctr', { car: d.car || {} }, pdfName(url, '/pdf/contrato', `Contrato${d.car && d.car.nombre ? ' - ' + safeName(d.car.nombre) : ''}`));
+    }
 
     // Event documents (orden de servicio, plantilla y pagos, contabilidad, cierre). Body: form field q = {title, sub, body, landscape}.
     if ((url.pathname === '/pdf/doc' || url.pathname.startsWith('/pdf/doc/')) && request.method === 'POST') {
