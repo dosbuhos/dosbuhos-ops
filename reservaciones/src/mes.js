@@ -11,6 +11,7 @@ import { vinieron, pronostico, normales } from './pronostico.js';
 import { diasAbiertos, COMENSALES_DESDE } from './ventas.js';
 import { gruposSinTelefono, FEED_DESDE } from './manifiesto.js';
 import { comensalesSql } from './comensales.js';
+import { soloRecorridosSql, esCocinaSql, personasCocinaSql } from './recorridos.js';
 
 const todos = (db, sql, ...b) => db.prepare(sql).bind(...b).all().then((r) => r.results || []);
 const mesMas = (m, n) => { const [y, x] = m.split('-').map(Number); return new Date(Date.UTC(y, x - 1 + n, 1)).toISOString().slice(0, 7); };
@@ -31,16 +32,25 @@ export async function restaurantePorMes(db, desde, hasta) {
   for (const x of [...w, ...p]) { const o = out.get(x.m) || { personas: 0, dias: 0, contados: 0 }; o.personas += Number(x.p) || 0; o.dias += Number(x.dias) || 0; o.contados += Number(x.contados) || 0; out.set(x.m, o); }
   return out;
 }
-/** Restaurant guests day by day, both points of sale: Map(date -> guests), only the days whose count can be trusted
- *  (Wansoft: a day with orders and 0 guests is "no data"; Parrot: every day with closed checks since COMENSALES_DESDE). */
+/** The restaurant's guests day by day, both points of sale: Map(date -> guests), only the days whose count can be
+ *  trusted. The restaurant side of the day in two (Eric, 19 Dec 2026): what the kitchen cooks for ("picnics and
+ *  maridaje count as restaurant for sure"), not the tours and tastings.
+ *  Wansoft: its seated guests (a day with orders and 0 guests is "no data"; its picnics cannot be told apart).
+ *  Parrot (every day with closed checks since COMENSALES_DESDE): the guests at its tables, leaving out a table with only
+ *  tours or tastings on it, plus the picnics and maridaje menus rung to go. */
 export async function restaurantePorDia(db, desde, hasta) {
   const out = new Map();
   if (desde > hasta) return out;
-  const [w, p] = await Promise.all([
+  const [w, p, f] = await Promise.all([
     todos(db, 'SELECT local_date AS d, guests AS n FROM pos_daily_history WHERE local_date BETWEEN ? AND ? AND guests > 0', desde, hasta),
-    todos(db, `SELECT local_date AS d, SUM(CASE WHEN order_type = 'DINE_IN' THEN ${comensalesSql()} ELSE 0 END) AS n FROM pos_orders WHERE status = 'FINISHED' AND local_date BETWEEN ? AND ? AND local_date >= ? GROUP BY local_date`, desde, hasta, COMENSALES_DESDE),
+    todos(db, `SELECT o.local_date AS d, SUM(${comensalesSql('o')}) AS n FROM pos_orders o WHERE o.status = 'FINISHED' AND o.order_type = 'DINE_IN'
+      AND o.local_date BETWEEN ? AND ? AND o.local_date >= ? AND NOT ${soloRecorridosSql('o')} GROUP BY o.local_date`, desde, hasta, COMENSALES_DESDE),
+    todos(db, `SELECT i.local_date AS d, SUM(i.quantity * ${personasCocinaSql('i')}) AS n FROM pos_items i JOIN pos_orders o ON o.uuid = i.order_uuid
+      WHERE o.status = 'FINISHED' AND i.status = 'ACTIVE' AND o.order_type <> 'DINE_IN' AND ${esCocinaSql('i')} AND i.local_date BETWEEN ? AND ? AND i.local_date >= ? GROUP BY i.local_date`, desde, hasta, COMENSALES_DESDE),
   ]);
-  for (const x of [...w, ...p]) out.set(x.d, (out.get(x.d) || 0) + (Number(x.n) || 0));
+  for (const x of w) out.set(x.d, Number(x.n) || 0);
+  for (const x of p) out.set(x.d, (out.get(x.d) || 0) + (Number(x.n) || 0));
+  for (const x of f) if (out.has(x.d)) out.set(x.d, out.get(x.d) + (Number(x.n) || 0));
   return out;
 }
 

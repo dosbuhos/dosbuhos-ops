@@ -305,11 +305,12 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   - Parrot's items from 10 Aug 2026: `Tour…` are tours; `Degustación N vinos`, `Primer Vuelo`, `Selección de la
     Enóloga` and `Cata …` are tastings; picnic, pairing and petanque are "otras". A ticket is a person, and a picnic
     for two is two.
-  - OpenTable's prepayments in Stripe, by experience and visit day. About half of them are rung again in Parrot as
-    "Transferencia", so each prepayment is matched to a transfer check that day for about its amount (6%) and counted
-    once. Unmatched, it is added from Stripe as amount ÷ price per person.
-  - Rezdy's charges (until October) carry no visit day: that season's transfer checks stand for them. They match the
-    Rezdy charges about one to one in September and October; August runs short.
+  - The prepayments: OpenTable's in Stripe, by experience and visit day, and Rezdy's (19 Dec 2026: its order export
+    gives each booking's visit day and people; `src/historia-datos.js`). Many are rung again in Parrot as
+    "Transferencia" or at $0, so each prepayment is matched on its day and kind (`casarPrepagos`): to a check paid ahead
+    for about its amount (6%), then to a group's transfer for about the sum of several, then to one with its number of
+    people. Matched, it is counted once; unmatched, it is added (Stripe's as amount ÷ price per person, Rezdy's by its
+    people). A prepaid picnic or maridaje never rung goes to the restaurant side of the day in two (`cocinaFaltan`).
 
   The page shows:
   - The period against the period before.
@@ -317,6 +318,33 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   - How they paid: at the winery, prepaid, or a transfer with no prepayment (groups).
   - People a day by weekday, and people by hour.
   - The days OpenTable's REC tables (since 18 Nov) are 4 or more off what was paid.
+- **The day in two** (19 Dec 2026, `src/partido.js`; Eric: "two numbers next to each other... tourism on one side and
+  restaurant on the other", "back and forwards the same way... apples to apples"; the canvas
+  https://claude.ai/artifact/6kBaXTUMngxyFTzzwcL7oZ, approved). Every day of the calendar has two numbers: recorridos y
+  catas on the left in sky blue (`CIELO`), the restaurant on the right; under each, a bar in the colour of how far it is
+  from its own goal (version A's colours). Days gone: who came on each side; days ahead: who is booked on each side.
+  - Restaurante is what the kitchen cooks for: its tables (a table with only tours or tastings left out), the maridaje
+    menu and the picnics (Eric: "picnics and maridaje count as restaurant for sure"). `restaurantePorDia` in
+    `src/mes.js` is this side everywhere (goals, Meses). Only this side is held against the kitchen's capacity
+    ("casi lleno"); before, every booking was, tour groups included.
+  - Recorridos y catas: tours and tastings (`src/recorridos.js`). Petanque is on neither side.
+  - Ahead, each OpenTable booking is classed by its table (REC… a tour, PIC… a picnic) or the prepayment it carries
+    (tied by the moment it was booked, then by the hour, as in `src/manifiesto.js`); a prepayment with no booking counts
+    on its own, and Rezdy's last visits (to 27 Dec) are added. The goal ahead on each side is what is usually booked on
+    that side by now (`pronostico` with `clase`, the last six weeks' bookings classed the same way), plus 15%.
+  - Goals gone: the restaurant's is the weekday average of the last six months' counted days (as before); the tours'
+    the weekday average of Parrot's days in the last six months (the average, Eric: "the average for tours is fine").
+  - Before Parrot (to 9 Aug 2026) the tours are estimated (≈): Rezdy's prepaid visits that day, exact, plus the
+    walk-ins Wansoft's product report puts in the period (its tour and tasting units minus the prepaid it rang, judged
+    by the share of each day's prepaid money its transfers, PayPal and cortesías cover), spread over the period's days
+    by Wansoft's to-go checks (they track walk-in tours, r = 0.73 on Parrot's days). Wansoft's reports Eric gave are
+    yearly; Wansoft is gone, so monthly ones depend on reaching its old server. `scripts/historia_partida.py` builds
+    `src/historia-datos.js` from them (with a monthly file it uses months instead). The restaurant before Parrot is
+    Wansoft's seated guests (its picnics cannot be told apart).
+  - The header's first two figures are the two sides: this month, who came plus who is booked and the days gone
+    against their goals; a month ahead, booked against the goal by now; a month gone, against the month's goals.
+  - The day's summary shows both sides with their goal, how far each is, and what each is made of (recorrido · cata;
+    mesas · menú maridaje · picnic), and the kitchen's bar for the restaurant only.
 - **Days with a tie-in** (18 Dec 2026, `senalado` in `src/calendario.js`). Eric: February showed none, "it should
   show those important days on the calendar". Reyes, Candelaria, San Valentín, Semana Santa and Pascua, Día del Niño,
   1 de mayo, Día de las Madres, Día del Padre, the Grito and Independencia, San Miguel Arcángel, Todos Santos and Día

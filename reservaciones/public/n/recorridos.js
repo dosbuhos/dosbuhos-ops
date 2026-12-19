@@ -96,8 +96,8 @@ function columnas(r, o) {
   `El ${r.periodo === 'anio' ? 'mes' : 'día'} con más gente fue ${esc(r.periodo === 'anio' ? mejor.titulo.toLowerCase() : mejor.titulo.toLowerCase())}, con ${personas(mejor.rec + mejor.cat + mejor.otr)}. Toca una columna para ver el detalle.`);
 }
 
-/** How the people on tours and at tastings paid: at the winery, prepaid and rung again as a transfer, a transfer with
- *  no prepayment (groups, and Rezdy's prepayments before November), prepaid online and never rung in Parrot. */
+/** How the people on tours and at tastings paid: at the winery, prepaid (OpenTable or Rezdy) and rung again as a
+ *  transfer or at $0, a transfer with no prepayment (groups, schools), prepaid online and never rung in Parrot. */
 function pagos(r) {
   const fila = (et, n, tot, color, ayuda) => `<div style="display: flex; flex-direction: column; gap: 5px; padding: 9px 0; border-top: 1px solid ${C.raya};">
     <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px;"><span style="font-weight: 600;">${et}</span><span style="font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;">${num(n)} <span style="font-weight: 500; color: ${C.mut};">${tot ? `${Math.round((n / tot) * 100)}%` : ''}</span></span></div>
@@ -106,8 +106,8 @@ function pagos(r) {
   const bloque = (k, t, color) => { const x = r.total[k], tot = x.personas; if (!tot) return '';
     return `<div style="flex: 1 1 320px; min-width: 0;"><h3 style="margin: 0 0 4px; font-size: 15.5px; font-weight: 700;">${t}: ${personas(tot)}</h3>
       ${fila('Pagaron en la bodega', x.sitio, tot, color, 'Con tarjeta o efectivo, en Parrot.')}
-      ${x.prepago + x.faltan ? fila('Prepagaron en OpenTable', x.prepago + x.faltan, tot, color, x.faltan ? `${num(x.faltan)} de ellos nunca se cobraron en Parrot: se cuentan por lo que pagaron en línea.` : 'Y se cobraron en Parrot como transferencia: se cuentan una vez.') : ''}
-      ${x.transf ? fila('Transferencia sin prepago en línea', x.transf, tot, color, 'Grupos y escuelas que pagaron por banco, y antes de noviembre los prepagos de Rezdy.') : ''}</div>`; };
+      ${x.prepago + x.faltan ? fila('Prepagaron en línea', x.prepago + x.faltan, tot, color, `En OpenTable o en Rezdy. ${x.faltan ? `${num(x.faltan)} de ellos nunca se cobraron en Parrot: se cuentan por lo que pagaron en línea.` : 'Y se cobraron en Parrot como transferencia o en $0: se cuentan una vez.'}`) : ''}
+      ${x.transf ? fila('Transferencia sin prepago en línea', x.transf, tot, color, 'Grupos y escuelas que pagaron por banco.') : ''}</div>`; };
   const b = bloque('rec', 'Recorridos', C.rec) + bloque('cat', 'Catas', C.cat);
   return b ? seccion('Cómo pagaron', `<div style="display: flex; flex-wrap: wrap; gap: 12px 32px;">${b}</div>`) : '';
 }
@@ -143,8 +143,7 @@ const nota = (r) => `<section aria-label="Qué no dicen estos números" style="p
   <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px;">
     <li>Se cuentan desde el ${fc(r.desdeDatos)} de ${r.desdeDatos.slice(0, 4)}: antes, el punto de venta solo guardaba el total del día.</li>
     <li>Una persona es un boleto cobrado: un tour de niño cuenta como una persona y un picnic para dos como dos.</li>
-    <li>Un prepago de OpenTable se empareja con una transferencia de Parrot de ese día por un monto parecido (6% de diferencia). Si no hay, se cuenta por lo que pagó en línea entre el precio por persona.</li>
-    <li>Antes de noviembre, los prepagos de Rezdy no traen el día de la visita: cuentan las transferencias de Parrot. En septiembre y octubre coinciden casi uno a uno con los cobros de Rezdy; agosto puede quedar corto.</li>
+    <li>Un prepago de OpenTable o de Rezdy se empareja con una cuenta de Parrot de ese día pagada por transferencia o en $0: por un monto parecido (6% de diferencia), por la transferencia de un grupo que suma varios, o por el mismo número de personas. Si no hay, se cuenta: los de OpenTable por lo que pagaron entre el precio por persona; los de Rezdy, por sus personas.</li>
     <li>Las catas de los viernes y del Club se registran como eventos en Parrot y aquí cuentan como catas.</li>
   </ul></section>`;
 

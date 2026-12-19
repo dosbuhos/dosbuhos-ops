@@ -769,7 +769,7 @@ for (const [ancho, como] of [[1440, 'duena'], [390, 'duena'], [1440, 'anfitrion'
   ok(s.clase === 's-programas v-programas' && /Programas\*/.test(nav) && /Reseñas/.test(nav) && /Catas Contrapunto/.test(s.texto) && /Tarjeta VIP San Miguel/.test(s.texto) && pest0 === 'programados' && !/Experiencias para diciembre/.test(s.texto) && /Programas de diciembre/.test(s.h1) && s.ancho <= ancho,
     `PR1 (${ancho} ${como}) la página abre en Programados, con Programas marcado en las secciones: ${nav} | ${s.h1} | ${pest0} | ancho ${s.ancho}`);
   ok(/^Archivo/.test(letra.nav) && /Bodoni/.test(letra.h1), `PR2 (${ancho} ${como}) con la letra del resto de la app: ${letra.nav.slice(0, 20)} | ${letra.h1.slice(0, 20)}`);
-  // the band (V9, Eric 18 Dec 2026): twelve month tabs, four figures (three without money), the month day by day with the
+  // the band (V9, Eric 18 Dec 2026): twelve month tabs, five figures (four without money; tours and the restaurant apart since 19 Dec), the month day by day with the
   // programs on their days (names on a computer, the list's letters on a phone), and the list's letters before each program
   const b9 = await v.p.evaluate(() => { const cal = document.querySelector('#app [data-calendario]'), dias = cal ? [...cal.querySelectorAll('[data-cal-dia]:not(.titulo-b)')] : [];
     const tabs = [...document.querySelectorAll('#app nav[aria-label="Meses"] a')], vie = dias.filter((a) => new Date(`${a.dataset.calDia}T12:00:00Z`).getUTCDay() === 5 && a.dataset.calDia > '2026-12-17' && !/Cerrado/.test(a.textContent));
@@ -777,7 +777,7 @@ for (const [ancho, como] of [[1440, 'duena'], [390, 'duena'], [1440, 'anfitrion'
     return { dias: dias.length, hoy: !!cal && !!cal.querySelector('[data-cal-dia="2026-12-17"]'), navidad: ((cal && cal.querySelector('[data-cal-dia="2026-12-25"]')) || {}).textContent || '', cifras: document.querySelector('#app [data-cifras]') ? document.querySelector('#app [data-cifras]').children.length : 0,
       tabs: tabs.length, actual: (tabs.find((a) => a.getAttribute('aria-current')) || {}).textContent || '', vie: vie.map((a) => a.textContent.replace(/\s+/g, ' ').trim()).slice(0, 2),
       letras: fila ? (fila.querySelector('[aria-hidden="true"]') || {}).textContent || '' : '', nota: (document.querySelector('#app [data-nota-mes]') || {}).textContent || '' }; });
-  ok(b9.dias >= 20 && b9.hoy && b9.cifras === (como === 'anfitrion' ? 3 : 4) && b9.tabs === 12 && b9.actual.trim() === 'Dic' && b9.letras === 'CC'
+  ok(b9.dias >= 20 && b9.hoy && b9.cifras === (como === 'anfitrion' ? 4 : 5) && b9.tabs === 12 && b9.actual.trim() === 'Dic' && b9.letras === 'CC'
     && b9.vie.length && b9.vie.every((t) => /CC/.test(t)) && b9.nota.trim().length > 20 && /Cerrado/.test(b9.navidad) && /Navidad/.test(b9.navidad) && !/CC/.test(b9.navidad),
     `PR11 (${ancho} ${como}) la banda: 12 meses, ${b9.cifras} cifras, ${b9.dias} días con los programas en sus días, y sus letras en la lista; Navidad cerrado: ${b9.letras} | ${b9.vie.join(' / ')} | ${b9.navidad.replace(/\s+/g, ' ').trim()} | ${b9.nota.slice(0, 60)}`);
   // its links go where they say: a month tab (on the phone, where they are the band's own) and a day of the calendar
@@ -794,7 +794,7 @@ for (const [ancho, como] of [[1440, 'duena'], [390, 'duena'], [1440, 'anfitrion'
     await v.p.evaluate(() => [...document.querySelectorAll('#dia-p a, #app [data-dia-panel] a')].find((a) => /Abrir el día en Reservas/.test(a.textContent)).click());
     await v.p.waitForFunction(() => location.hash === '#/reservas/2026-12-19', null, { timeout: 5000 }).catch(() => {});
     const h2 = await v.p.evaluate(() => location.hash);
-    ok(h1 === '#/programas/2027-01' && rd.hash === '#/programas' && /Sábado 19 de diciembre/.test(rd.t) && /que puede atender la cocina/.test(rd.t) && /Reservaciones/.test(rd.t) && /\d{1,2}:\d{2}|Nada reservado todavía/.test(rd.t) && !/Cargando|No se pudieron/.test(rd.t)
+    ok(h1 === '#/programas/2027-01' && rd.hash === '#/programas' && /Sábado 19 de diciembre/.test(rd.t) && /Recorridos y catas/.test(rd.t) && /Restaurante/.test(rd.t) && /La cocina: \d+ de \d+ que puede atender/.test(rd.t) && /Reservaciones/.test(rd.t) && /\d{1,2}:\d{2}|Nada reservado todavía/.test(rd.t) && !/Cargando|No se pudieron/.test(rd.t)
       && rd.hoja === (ancho < 700) && (ancho < 700 || rd.pulsado === 'true') && h2 === '#/reservas/2026-12-19' && !(await v.p.evaluate(() => !!document.getElementById('dia-p'))),
       `PR13 (${ancho} ${como}) un mes lleva a su mes; un día abre su resumen (${ancho < 700 ? 'hoja' : 'panel'}) y de ahí a Reservas: ${h1} | ${rd.t.slice(0, 110)} | ${h2}`);
     // «Ver las ideas de diciembre» (Eric: "it doesn't take me anywhere"): the Ideas tab, and the page goes down to the list
@@ -812,7 +812,7 @@ for (const [ancho, como] of [[1440, 'duena'], [390, 'duena'], [1440, 'anfitrion'
     await v.p.waitForSelector('#capacidad-p [role="dialog"]', { timeout: 4000 }).catch(() => {});
     const capT = await v.p.evaluate(() => { const c = document.querySelector('#capacidad-p'); return c ? c.innerText.replace(/\s+/g, ' ') : ''; });
     const leyenda = await v.p.evaluate(() => (document.querySelector('#app [data-calendario]') || {}).innerText || '');
-    ok(/Lo que puede atender la cocina/.test(capT) && /150 personas al día/.test(capT) && /Cómo se calculó/.test(capT) && /lavaloza/.test(capT) && (como === 'anfitrion' ? !/Revisar con Claude/.test(capT) : /Revisar con Claude/.test(capT)) && /la cocina puede atender unas 150 personas al día/.test(leyenda.replace(/\s+/g, ' ')),
+    ok(/Lo que puede atender la cocina/.test(capT) && /150 personas al día/.test(capT) && /Cómo se calculó/.test(capT) && /lavaloza/.test(capT) && (como === 'anfitrion' ? !/Revisar con Claude/.test(capT) : /Revisar con Claude/.test(capT)) && /la cocina, que puede atender unas 150 personas al día/.test(leyenda.replace(/\s+/g, ' ')),
       `PR20 (${ancho} ${como}) el asterisco abre cómo se estimó lo que puede atender la cocina (150 al día), con Claude para revisarlo: ${capT.slice(0, 90)}`);
     await v.p.evaluate(() => document.querySelector('#capacidad-p [data-cerrar-cap]').click()); await v.p.evaluate(() => document.getElementById('dia-p')?.remove());
     await v.p.evaluate(() => { location.hash = '#/programas'; }); await v.espera('#/programas'); await new Promise((r) => setTimeout(r, 600)); }

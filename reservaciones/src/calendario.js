@@ -1,14 +1,19 @@
 // One month of Programas, day by day (Eric, 18 Dec 2026, V9: "see the slow spots" and make sure a program is in
-// place on the dates that need it). Each open day carries one number, the people that day: on the days gone, the
-// restaurant guests the points of sale counted; from today on, the people booked in OpenTable (walk-ins aside). Each
+// place on the dates that need it). Each open day carries two numbers (the day in two, 19 Dec 2026, src/partido.js):
+// n, the restaurant (what the kitchen cooks for), and t.n, the tours and tastings. On the days gone, who came; from
+// today on, who is booked (walk-ins aside). The restaurant's fields stay at the top level (n, ref, estado, nivel…);
+// t carries the same for the tours and tastings. Each
 // is set against a usual day plus the year's growth goal (CRECER): a day gone against that weekday's average guests over
 // the last six months, a day ahead against what is usually already booked for it at this distance (pronostico).
 // Holidays are named and not judged; a day near the restaurant's capacity is "casi lleno". A closed day says so (V10,
 // Eric: "if we're closed one day... put cerrado"): an open weekday gone by with nothing in the points of sale, or a
 // holiday the winery closes (Navidad and Año nuevo: no sales on 25 Dec and 1 Jan in 2024 and 2025) with nothing booked.
-//   calendarioMes(g, hoy, mes, porDiaP, ahora) -> { mes, capacidad, crecer, columnas: [{ dia, p }],
-//     dias: [{ fecha, paso, n, ref, estado, nivel, festivo, cerrado, metaDia?, suelen?, sinConteo?, cuentas?, conReserva? }] }
-// estado (atras, normal, adelante, lleno) drives the band's counts; nivel (lejos, cerca, meta, arriba, lleno, null) the colours.
+//   calendarioMes(g, hoy, mes, porDiaP, ahora, cap, extrasP, historia) -> { mes, capacidad, crecer, columnas: [{ dia, p, t }],
+//     dias: [{ fecha, paso, n, ref, estado, nivel, festivo, cerrado, metaDia?, suelen?, sinConteo?, cuentas?, conReserva?,
+//       enMesas?, maridaje?, picnic? (ahead: the people booked at tables, for the maridaje, for picnics), t: { n, ref, estado, nivel, estimado, rec, cat, prepago?, metaDia?, suelen? } }] }
+//   historia: { rezdy, antes } in place of src/historia-datos.js (tests).
+// estado (atras, normal, adelante, lleno) drives the band's counts; nivel (lejos, cerca, meta, arriba, lleno, null) the
+// colours. Only the restaurant can be "lleno": the kitchen's capacity is for it alone.
 // sinConteo (days gone): open, with sales, but no trustworthy guest count (Parrot before 4 Nov 2026 kept 1 per check);
 // cuentas, Parrot's paid checks that day (null on Wansoft days); conReserva, the people booked in OpenTable that day.
 // estimado (Eric, 18 Dec 2026: "October and old months are still broken"): such a day with restaurant checks gets n
@@ -19,8 +24,8 @@
 // extrasP: dates to show whatever the weekday (a private event's), or a promise of them.
 import { sumarDias, diaSemana, rango } from './fechas.js';
 import { pronostico } from './pronostico.js';
-import { diasAbiertos, COMENSALES_DESDE } from './ventas.js';
-import { restaurantePorDia } from './mes.js';
+import { diasAbiertos } from './ventas.js';
+import { vinieronPartido, reservadosPartido } from './partido.js';
 import { estadoRitmo } from './ritmo.js';
 
 const todos = async (db, sql, ...b) => (await db.prepare(sql).bind(...b).all()).results || [];
@@ -73,66 +78,63 @@ const finDe = (mes) => new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.sli
 // the week from Monday: the order of the calendar's columns
 const ORDEN = [1, 2, 3, 4, 5, 6, 0];
 
-/** People per restaurant check by weekday, from the days Parrot counts (COMENSALES_DESDE on, the last 16 weeks): the
- *  guests it counted (split checks once, restaurantePorDia) over its dine-in checks. Map(weekday -> people per check);
- *  a weekday with under 3 such days takes the overall figure. For estimating the days Parrot kept 1 person per check. */
-export async function personasPorCuenta(g, ayer) {
-  const d0 = sumarDias(ayer, -112) > COMENSALES_DESDE ? sumarDias(ayer, -112) : COMENSALES_DESDE;
-  if (d0 > ayer) return null;
-  const [gente, cuentas] = await Promise.all([restaurantePorDia(g, d0, ayer), todos(g, `SELECT local_date AS f, COUNT(*) AS m FROM pos_orders
-    WHERE status = 'FINISHED' AND order_type = 'DINE_IN' AND local_date BETWEEN ? AND ? GROUP BY local_date`, d0, ayer)]);
-  const s = Array(7).fill(0), m = Array(7).fill(0), n = Array(7).fill(0);
-  for (const x of cuentas) { const p = gente.get(x.f), w = diaSemana(x.f); if (!(p > 0) || !(x.m > 0)) continue; s[w] += p; m[w] += Number(x.m); n[w] += 1; }
-  const todo = m.reduce((a, b) => a + b, 0), total = todo ? s.reduce((a, b) => a + b, 0) / todo : null;
-  if (!total) return null;
-  // a table's check holds 1 to 6 people in practice: a figure outside that is bad data, not a busy day
-  return new Map([0, 1, 2, 3, 4, 5, 6].map((w) => [w, Math.round(Math.min(6, Math.max(1, n[w] >= 3 ? s[w] / m[w] : total)) * 100) / 100]));
-}
+// how many people a restaurant check holds by weekday, for the days Parrot kept 1 per check (src/partido.js)
+export { personasPorCuenta } from './partido.js';
 
-export async function calendarioMes(g, hoy, mes, porDiaP = [], ahora = Date.now(), cap = CAPACIDAD, extrasP = []) {
+export async function calendarioMes(g, hoy, mes, porDiaP = [], ahora = Date.now(), cap = CAPACIDAD, extrasP = [], historia = {}) {
   const desde = `${mes}-01`, hasta = finDe(mes), ayer = sumarDias(hoy, -1);
-  const fin = hasta < ayer ? hasta : ayer, pasado = desde <= ayer;
-  const [abiertos, vinieron, filas, porDia, cuentas, wansoft, conRes] = await Promise.all([
+  const fin = hasta < ayer ? hasta : ayer, pasado = desde <= ayer, ade0 = desde > hoy ? desde : hoy;
+  const [abiertos, partes, reservados, porDia, cuentas, wansoft, conRes, antes, muestra] = await Promise.all([
     diasAbiertos(g, hoy, ahora).catch(() => new Set([0, 3, 4, 5, 6])),
-    pasado ? restaurantePorDia(g, desde, fin) : new Map(),
-    hasta >= hoy ? todos(g, `SELECT service_date AS f, SUM(COALESCE(party_size, 0)) AS p FROM ot_reservations
-      WHERE service_date BETWEEN ? AND ? AND status NOT IN ('cancelled', 'no_show') AND IFNULL(origin, '') <> 'walk-in' GROUP BY service_date`, desde > hoy ? desde : hoy, hasta) : [],
+    pasado ? vinieronPartido(g, desde, fin, ayer, historia) : new Map(),
+    hasta >= hoy ? reservadosPartido(g, ade0, hasta, historia) : { dias: new Map() },
     Promise.resolve(porDiaP).catch(() => []),
     // the days gone that were open: Parrot's paid checks and Wansoft's days (a day open but uncounted is not "cerrado")
-    pasado ? todos(g, `SELECT local_date AS f, COUNT(*) AS c, SUM(CASE WHEN order_type = 'DINE_IN' THEN 1 ELSE 0 END) AS m FROM pos_orders WHERE status = 'FINISHED' AND local_date BETWEEN ? AND ? GROUP BY local_date`, desde, fin) : [],
+    pasado ? todos(g, 'SELECT local_date AS f, COUNT(*) AS c FROM pos_orders WHERE status = \'FINISHED\' AND local_date BETWEEN ? AND ? GROUP BY local_date', desde, fin) : [],
     pasado ? todos(g, 'SELECT local_date AS f FROM pos_daily_history WHERE local_date BETWEEN ? AND ?', desde, fin) : [],
     pasado ? todos(g, `SELECT service_date AS f, SUM(COALESCE(party_size, 0)) AS p FROM ot_reservations
       WHERE service_date BETWEEN ? AND ? AND status NOT IN ('cancelled', 'no_show') AND IFNULL(origin, '') <> 'walk-in' GROUP BY service_date`, desde, fin) : [],
+    // the tours and tastings of the last six months, for each weekday's usual (the days counted, not the estimated)
+    vinieronPartido(g, sumarDias(hoy, -182), ayer, ayer, historia).catch(() => new Map()),
+    // the bookings of the last six weeks by side, for what is usually still to come on each side of a day ahead
+    hasta >= hoy ? reservadosPartido(g, sumarDias(hoy, -42), ayer, historia).then((x) => x.clase).catch(() => null) : null,
   ]);
-  const reservadas = new Map(filas.map((x) => [x.f, Number(x.p) || 0])), prom = new Map((porDia || []).map((x) => [x.dia, x.p]));
+  const prom = new Map((porDia || []).map((x) => [x.dia, x.p]));
+  const st = Array(7).fill(0), nt = Array(7).fill(0);
+  for (const [f, x] of antes) if (x.t && !x.t.estimado) { const w = diaSemana(f); st[w] += x.t.n; nt[w] += 1; }
+  const promT = new Map([0, 1, 2, 3, 4, 5, 6].map((w) => [w, nt[w] >= 4 ? Math.round(st[w] / nt[w]) : null]));
   const checks = new Map(cuentas.map((x) => [x.f, Number(x.c) || 0])), abrio = new Set([...checks.keys(), ...wansoft.map((x) => x.f)]);
   const llegaron = new Map(conRes.map((x) => [x.f, Number(x.p) || 0]));
-  const mesas = new Map(cuentas.map((x) => [x.f, Number(x.m) || 0]));
-  // an uncounted day is estimated: its restaurant checks times the people per check of that weekday since Parrot counts
-  const porCuenta = pasado && desde < COMENSALES_DESDE && cuentas.length ? await personasPorCuenta(g, ayer).catch(() => null) : null;
   // dates that must show whatever the weekday: a private event's (src/eventos.js)
   const extras = new Set(await Promise.resolve(extrasP).catch(() => []));
+  const booked = (f) => { const b = reservados.dias.get(f); return b ? b.r + b.t : 0; };
   // the open weekdays, and any other date that had guests or bookings (an event on a closed day)
-  const fechas = rango(desde, hasta).filter((f) => abiertos.has(diaSemana(f)) || reservadas.get(f) > 0 || vinieron.get(f) > 0 || abrio.has(f) || extras.has(f));
-  const adelante = fechas.filter((f) => f >= hoy), usual = adelante.length ? await pronostico(g, adelante, hoy, ahora) : new Map();
+  const fechas = rango(desde, hasta).filter((f) => abiertos.has(diaSemana(f)) || booked(f) > 0 || partes.has(f) || abrio.has(f) || extras.has(f));
+  const adelante = fechas.filter((f) => f >= hoy), usual = adelante.length ? await pronostico(g, adelante, hoy, ahora, { clase: muestra }) : new Map();
+  const lado = (n, ref, estimado, extra = {}, conCap = false, fest = false) => ({ n, ref, estimado: !!estimado, nivel: fest || n == null ? null : nivelDe(n, ref, conCap ? cap : Infinity),
+    estado: fest || n == null ? 'normal' : conCap && n >= LLENO * cap ? 'lleno' : estadoRitmo(n, ref), ...extra });
   const dias = fechas.map((f) => {
-    const fest = festivo(f);
+    const fest = festivo(f), w = diaSemana(f);
     if (f < hoy) {
-      const n = vinieron.has(f) ? vinieron.get(f) : null, ref = meta(prom.get(diaSemana(f)) ?? null), cerrado = n == null && f < ayer && !abrio.has(f);
-      // open, but the points of sale kept no guest count (Parrot before COMENSALES_DESDE): what is known instead
-      const sin = n == null && abrio.has(f) ? { sinConteo: true, cuentas: checks.get(f) ?? null, conReserva: llegaron.get(f) || 0 } : {};
-      const pc = porCuenta && sin.sinConteo && mesas.get(f) > 0 ? porCuenta.get(diaSemana(f)) : null;
-      if (pc) { const e = Math.max(llegaron.get(f) || 0, Math.round(mesas.get(f) * pc)); Object.assign(sin, { estimado: true, mesas: mesas.get(f), porCuenta: pc });
-        return { fecha: f, paso: true, n: e, ref, estado: fest ? 'normal' : e >= LLENO * cap ? 'lleno' : estadoRitmo(e, ref), nivel: fest ? null : nivelDe(e, ref, cap), festivo: fest, senalado: senalado(f), cerrado: false, ...sin }; }
-      return { fecha: f, paso: true, n, ref, estado: fest || n == null ? 'normal' : n >= LLENO * cap ? 'lleno' : estadoRitmo(n, ref), nivel: fest ? null : nivelDe(n, ref, cap), festivo: fest, senalado: senalado(f), cerrado, ...sin };
+      const p = partes.get(f) || {}, r = p.r, n = r ? r.n : null, ref = meta(prom.get(w) ?? null);
+      const tn = p.t ? p.t.n : null, cerrado = n == null && tn == null && f < ayer && !abrio.has(f);
+      // open, but the points of sale kept no guest count: what is known instead
+      const sin = (n == null || (r && r.estimado)) && abrio.has(f) ? { sinConteo: true, cuentas: checks.get(f) ?? null, conReserva: llegaron.get(f) || 0 } : {};
+      const est = r && r.estimado ? { estimado: true, mesas: r.mesas, porCuenta: r.porCuenta, fuera: r.fuera || 0 } : {};
+      const R = lado(n, ref, r && r.estimado, {}, true, fest);
+      const t = cerrado ? null : lado(tn, meta(promT.get(w) ?? null), p.t && p.t.estimado, p.t ? { rec: p.t.rec ?? null, cat: p.t.cat ?? null, prepago: p.t.prepago ?? null } : {}, false, fest);
+      return { fecha: f, paso: true, n, ref, estado: R.estado, nivel: R.nivel, festivo: fest, senalado: senalado(f), cerrado, ...sin, ...est, t };
     }
-    const u = usual.get(f) || {}, suelen = u.suelenReservar ?? null, ref = suelen == null ? null : meta(Math.max(0, suelen - (u.porReservar || 0)));
-    const n = reservadas.get(f) || 0, cerrado = !n && CIERRA.has(f.slice(5));
-    return { fecha: f, paso: false, n, ref, estado: fest || cerrado ? 'normal' : n >= LLENO * cap ? 'lleno' : estadoRitmo(n, ref), nivel: fest || cerrado ? null : nivelDe(n, ref, cap), festivo: fest, senalado: senalado(f), cerrado,
-      ...(suelen == null || cerrado ? {} : { suelen, metaDia: meta(suelen) }) };
+    const b = reservados.dias.get(f) || { r: 0, t: 0, rec: 0, cat: 0, mesas: 0, maridaje: 0, picnic: 0 }, u = usual.get(f) || {}, L = u.lados || {};
+    const cerrado = !(b.r + b.t) && CIERRA.has(f.slice(5));
+    const suelen = (x) => (x && x.suelenReservar != null ? x.suelenReservar : null), ritmo = (x) => (suelen(x) == null ? null : meta(Math.max(0, x.suelenReservar - (x.porReservar || 0))));
+    const R = lado(b.r, ritmo(L.r), false, {}, true, fest || cerrado);
+    const t = cerrado ? null : lado(b.t, ritmo(L.t), false, { rec: b.rec, cat: b.cat, ...(suelen(L.t) == null ? {} : { suelen: suelen(L.t), metaDia: meta(suelen(L.t)) }) }, false, fest);
+    return { fecha: f, paso: false, n: b.r, ref: R.ref, estado: R.estado, nivel: R.nivel, festivo: fest, senalado: senalado(f), cerrado,
+      enMesas: b.mesas, maridaje: b.maridaje, picnic: b.picnic, ...(suelen(L.r) == null || cerrado ? {} : { suelen: suelen(L.r), metaDia: meta(suelen(L.r)) }), t };
   });
   const ws = new Set(fechas.map(diaSemana));
   // a day with a tie-in that falls on a closed weekday has no card (Candelaria on a Tuesday): the band still names it
   const fuera = rango(desde, hasta).filter((f) => !fechas.includes(f) && (senalado(f) || festivo(f))).map((f) => ({ fecha: f, nombre: senalado(f) || festivo(f) }));
-  return { mes, capacidad: cap, crecer: CRECER, columnas: ORDEN.filter((w) => ws.has(w)).map((w) => ({ dia: w, p: prom.get(w) ?? null })), dias, fuera };
+  return { mes, capacidad: cap, crecer: CRECER, columnas: ORDEN.filter((w) => ws.has(w)).map((w) => ({ dia: w, p: prom.get(w) ?? null, t: promT.get(w) ?? null })), dias, fuera };
 }
