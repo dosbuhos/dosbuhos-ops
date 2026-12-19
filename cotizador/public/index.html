@@ -1017,10 +1017,17 @@
       </section>
 
       <section class="ac" id="ac_ct">
-        <button type="button" class="ach go" onclick="tab('enviar')"><span class="k">Notas</span><span class="s" id="acs_ct"></span><span class="a" id="aca_ct"></span></button>
+        <button type="button" class="ach" onclick="acc('ct')" aria-expanded="false"><span class="k">Notas</span><span class="s" id="acs_ct"></span><span class="a" id="aca_ct"></span></button>
+        <div class="acb">
+          <p class="hint" style="margin:0 0 10px">Lo que haya que explicarle al cliente y no quepa en las secciones de arriba: acuerdos, condiciones, detalles del día. Las dos primeras salen en la propuesta; las internas, solo en la orden de servicio.</p>
+      <div class="card">
+            <div class="f"><label for="fb_notas">Para el cliente · salen en la propuesta</label><textarea class="textarea" id="fb_notas">Opción vegetariana disponible en todos los menús. Les agradeceremos compartir alergias y restricciones alimentarias de sus invitados.</textarea></div>
+            <div class="f"><label for="sp_notas">Para el cliente · condiciones y pagos</label><textarea class="textarea" id="sp_notas">Anticipo de 50% para apartar la fecha; saldo 30 días antes del evento. Depósito de seguridad de $20,000 en efectivo, reembolsable. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.</textarea></div>
+            <div class="f"><label for="cz_nint">Internas · no las ve el cliente; van en la orden de servicio</label><textarea class="textarea" id="cz_nint" placeholder="Alergias por confirmar, acuerdos con el cliente, pendientes con Lalo…"></textarea></div>
+          </div>
+        </div>
       </section>
 
-      <details class="how" id="how"><summary><span>ⓘ</span> Cómo funciona <em>reglas básicas</em></summary><div class="howb" id="how_b"></div></details>
       <div class="foot"><a href="/guia">Guía del cotizador</a></div>
     </div>
 
@@ -1076,12 +1083,6 @@
         <div class="f"><label for="ct_db">Firma Dos Búhos</label><input id="ct_db" placeholder="Diane Maycotte, representante legal" autocomplete="off"></div>
       </div>
       </div>
-      <h2 class="eh">Notas</h2>
-      <div class="card">
-        <div class="f"><label for="fb_notas">Para el cliente · alimentos y bebidas</label><textarea class="textarea" id="fb_notas">Opción vegetariana disponible en todos los menús. Les agradeceremos compartir alergias y restricciones alimentarias de sus invitados.</textarea></div>
-        <div class="f"><label for="sp_notas">Para el cliente · espacio y pagos</label><textarea class="textarea" id="sp_notas">Anticipo de 50% para apartar la fecha; saldo 30 días antes del evento. Depósito de seguridad de $20,000 en efectivo, reembolsable. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.</textarea></div>
-        <div class="f"><label for="cz_nint">Internas · no salen; van en la orden de servicio</label><textarea class="textarea" id="cz_nint" placeholder="Alergias por confirmar, acuerdos con el cliente, pendientes con Lalo…"></textarea></div>
-      </div>
       <h2 class="eh">Documentos</h2>
       <div class="docs">
         <button type="button" onclick="showProp()"><span><b>Propuesta</b><small>Para el cliente · el PDF, con el contrato si está incluido</small></span><em>Ver</em></button>
@@ -1111,10 +1112,17 @@
     <button onclick="menu(false);shareWA()"><b>Resumen por WhatsApp (texto)</b><span>Las líneas principales y el total, sin PDF</span></button>
     <button onclick="menu(false);showProp()"><b>Propuesta y PDF</b><span>Lo que recibe el cliente, con el contrato</span></button>
     <a href="https://apps.dosbuhos.com/velada/"><b>Hojas de evento</b><span>Plantilla, pagos y cierre · Eric y Melanie</span></a>
-    <a href="/guia"><b>Guía del cotizador</b><span>Cómo llenarlo y las reglas</span></a>
+    <button onclick="menu(false);$('howm').classList.add('on')"><b>Cómo funciona</b><span>Las reglas: precios, mínimo, espacio, personal y pagos</span></button>
+    <a href="/guia"><b>Guía del cotizador</b><span>Cómo llenarlo, paso a paso</span></a>
     <button class="x" onclick="menu(false)">Cerrar</button>
   </nav>
 </div>
+
+<div class="rv" id="howm" onclick="if(event.target===this)this.classList.remove('on')"><div class="rvb" role="dialog" aria-modal="true" aria-label="Cómo funciona el cotizador">
+  <h3>Cómo funciona</h3><p class="rvs">Las reglas del cotizador: precios, mínimo, espacio, personal y pagos. La guía completa está en el menú.</p>
+  <div class="howb" id="how_b"></div>
+  <button type="button" class="rvc" onclick="$('howm').classList.remove('on')">Cerrar</button>
+</div></div>
 
 <!-- ================= GUARDADAS ================= -->
 <div id="list">
@@ -2073,8 +2081,8 @@ async function openList() { document.body.classList.add("list"); window.scrollTo
 // Armar is one page of sections with one open at a time; Cotización is what the client sees (plus the internal layer);
 // Enviar holds the checklist, contract, notes, the four documents and the status. On a computer the quote stays on the right.
 const desk = () => matchMedia("(min-width:1024px)").matches;
-const ACN = { evento: "el evento", espacio: "el espacio", mesa: "la mesa", personal: "personal", otros: "otros servicios" };
-const ACK = () => ["evento", "espacio", "mesa", "personal", "otros"];
+const ACN = { evento: "el evento", espacio: "el espacio", mesa: "la mesa", personal: "personal", otros: "otros servicios", ct: "notas" };
+const ACK = () => ["evento", "espacio", "mesa", "personal", "otros", "ct"];
 let ACO = (() => { try { const v = localStorage.getItem("cz_ac"); return v === null ? "evento" : v; } catch (e) { return "evento"; } })();
 const bandH = () => $("band").offsetHeight;
 function setBandH() { document.documentElement.style.setProperty("--bandH", bandH() + "px"); }
@@ -2369,8 +2377,6 @@ $("desc_u").addEventListener("click", () => { const S = LAST && LAST.S, toMxn = 
 $("cv_fecha").addEventListener("change", () => { $("sp_dia_man").value = ""; recalc(); });   // a new date resets any manual rate
 load(); if (!$("cv_por").value) $("cv_por").value = localStorage.getItem("cz_por") || ""; buildUI(); renderHow(); recalc();
 setTimeout(() => { tab("armar"); acc(ACO, true); setBandH(); try { new ResizeObserver(setBandH).observe($("band")); } catch (e) {} }, 0);
-try { if (localStorage.getItem("how_acc") === "open") $("how").setAttribute("open", ""); } catch (e) {}
-$("how").addEventListener("toggle", () => { try { localStorage.setItem("how_acc", $("how").open ? "open" : "closed"); } catch (e) {} });
 { const qq = new URLSearchParams(location.search).get("q"); if (qq) { history.replaceState(null, "", "/"); loadQuote(qq); } }   // deep link from Velada: ?q=<quote id>
 fetch("/api/settings?scope=quote").then(r => r.ok ? r.json() : null).then(j => { if (j && j.quote) { Object.assign(Q, j.quote); CV = VELADA.config(Object.assign({}, j.costo || {}, j.quote)); P.minimo = Q.minimo; P.minimoPax = Q.minimoPax ?? P.minimoPax; P.minimoHoraExtra = Q.minimoHoraExtra; renderHow(); recalc(); } }).catch(() => {});
 
@@ -2383,6 +2389,7 @@ fetch("/me").then(r => r.json()).then(j => { if (j.locked) $("gate").classList.a
 if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("/sw.js"); } catch (e) {} }
 </script>
 <div class="cfl" id="cfl" hidden></div>
+
 <div class="rv" id="rv" onclick="if(event.target===this)rvClose()"><div class="rvb" role="dialog" aria-modal="true" aria-labelledby="rv_h">
   <h3 id="rv_h">Revisión antes de enviar</h3><p class="rvs" id="rv_s"></p>
   <div id="rv_l"></div><div id="rv_end"></div>

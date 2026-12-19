@@ -245,7 +245,9 @@ ${(() => {
       return `<div class="l${iva ? ' iva' : ''}"><span>${esc(x)}${y ? ` <span class="d">· ${esc(y)}</span>` : ''}</span><span>${esc(b)}</span></div>`; }).join('') + (tot ? `<div class="stt"><span>Subtotal</span><span>${esc(tot)}</span></div>` : ''); };
   const nl = (d.fb?.lines || []).length + (d.sp?.lines || []).length + (d.otros?.lines || []).length + (d.aparte?.lines || []).length;
   const db = num(d.dbTotal || d.grand), half = db * 0.5;
-  const notas = String(d.notas || '').split(/\n\s*\n/).filter(p => p.trim() && !/^anticipo/i.test(p.trim())).join('\n\n');
+  // The quoter's default payments paragraph is already the three payment boxes; anything Melanie writes or changes stays.
+  const DEFPAG = 'Anticipo de 50% para apartar la fecha; saldo 30 días antes del evento. Depósito de seguridad de $20,000 en efectivo, reembolsable. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.';
+  const notas = String(d.notas || '').split(/\n\s*\n/).filter(p => p.trim() && p.trim().replace(/\s+/g, ' ') !== DEFPAG).join('\n\n');
   return `<section class="pg iv${nl > 8 || d.minNote || (nl > 6 && d.directo) ? ' dense' : ''}">
   ${pageHead('Propuesta · ' + title)}
   <div class="bd">

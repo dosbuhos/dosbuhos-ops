@@ -82,6 +82,8 @@ The Acrobat quoter (Cotizador Para Eventos) as a phone app: capture the event, t
 
 - **Staff pay per hour (19 dic 2026).** `VELADA.pagos` rows carry `sitio` (hours on site: event + set-up and close), `porHora` (pay ÷ sitio), `horaNormal` (normal day ÷ jornadaHoras) and `veces`. The Plantilla y pagos page and PDF show hours on site, overtime, tip, top-up, total, per hour, the normal hour and the multiple, with a "Cómo se lee" line; each person's private message says what they make per hour and how many times their normal hour. `/equipo` examples are per hour. The guarantee itself is still 1.5 normal days per event (a pending decision: 2× the normal hour for every hour on site).
 
+- **Notas as section 6 (19 dic 2026).** The last section of Armar holds the notes: two for the client (they print in the proposal's Notas; the default payments paragraph is left out there because the three payment boxes say it) and one internal (service order only). "Cómo funciona" (the rules) moved out of the page into the menu, next to the Guía.
+
 ## Launch punch list (18 dic 2026, target: the next few days)
 
 1. **Melanie reviews the app in detail.** She runs a few real quotes on the phone and on the computer, and checks every deliverable: Propuesta, WhatsApp, Orden de servicio, Contabilidad and Personal. Then one or two more sessions with Eric to fix what she finds. Her commission on events outside the Winegarden is still 0 % until she sets it.
