@@ -425,8 +425,8 @@ const senal = (d) => d.festivo || d.senalado || null;
 function diaTexto(d, r, ps) {
   const f = d.fecha, w = dow(f), crecer = Math.round(((r.calendario && r.calendario.crecer) ?? 0.15) * 100);
   if (d.cerrado) return `${mayus(fl(f))}${senal(d) ? `, ${senal(d)}` : ''}: cerrado`;
-  const gente = d.n == null ? 'sin dato' : `${num(d.n)} ${d.paso ? (d.n === 1 ? 'persona vino' : 'personas vinieron') : d.n === 1 ? 'persona reservada' : 'personas reservadas'}`;
-  const contra = d.ref == null || d.festivo ? '' : d.paso ? `; la meta de un ${DIAS[w]}, ${num(d.ref)} (uno normal más ${crecer}%)` : `; la meta a estas alturas es ${num(d.ref)} (un día normal más ${crecer}%)`;
+  const gente = d.n == null ? (d.sinConteo ? 'abrimos, sin conteo de personas' : 'sin dato') : `${num(d.n)} ${d.paso ? (d.n === 1 ? 'persona vino' : 'personas vinieron') : d.n === 1 ? 'persona reservada' : 'personas reservadas'}`;
+  const contra = d.ref == null || d.festivo || d.n == null ? '' : d.paso ? `; la meta de un ${DIAS[w]}, ${num(d.ref)} (uno normal más ${crecer}%)` : `; la meta a estas alturas es ${num(d.ref)} (un día normal más ${crecer}%)`;
   const ev = (d.eventos || []).length ? `. Evento privado: ${num(evPersonas(d))} personas` : '';
   return `${mayus(fl(f))}${senal(d) ? `, ${senal(d)}` : ''}: ${gente}${contra}${nivelT(d) ? `; ${nivelT(d)}` : ''}${ev}${ps.length ? `. ${ps.length === 1 ? 'Programa' : 'Programas'}: ${ps.map((x) => x.titulo).join(', ')}` : ''}`;
 }
