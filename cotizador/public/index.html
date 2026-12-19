@@ -1117,6 +1117,7 @@
     <button onclick="menu(false);$('howm').classList.add('on')"><b>Cómo funciona</b><span>Las reglas: precios, mínimo, espacio, personal y pagos</span></button>
     <button onclick="menu(false);cambios()"><b>Cambios</b><span>Qué se cambió en Velada, cuándo y quién lo pidió</span></button>
     <a href="/guia"><b>Guía del cotizador</b><span>Cómo llenarlo, paso a paso</span></a>
+    <button id="lang_b" data-noi18n onclick="menu(false);VELADA_LANG.toggle()"><b>Idioma · Language</b><span>Español · switch to English</span></button>
     <button class="x" onclick="menu(false)">Cerrar</button>
   </nav>
 </div>
@@ -1150,7 +1151,7 @@
   <div class="ptabs" id="ptabs"><button data-d="prop" class="on">Propuesta</button><button data-d="orden">Orden<span class="wd"> de servicio</span></button><button data-d="conta">Contabilidad</button><button data-d="personal">Personal</button></div>
   <div id="pdoc"><p class="note" id="pdoc_msg"></p><iframe id="pdoc_f" title="Documento del evento"></iframe><p class="note pdn">Orden, contabilidad y personal son internos: se abren con tu cuenta de Google (Eric y Melanie). ¿No carga? <a id="pdoc_open" target="_blank" rel="noopener">Ábrelo en una pestaña ↗</a></p></div>
   <form id="pdfform" method="post" action="/pdf" target="_blank" hidden><input type="hidden" name="q" id="pdfq"></form>
-  <div class="page">
+  <div class="page" data-noi18n>
     <div class="hd"><img src="/icons/logo-dark.png" alt="Dos Búhos"><div class="k">Su cotización</div></div>
     <h1>Su cotización</h1>
     <div class="lead">Todo lo que incluye su evento, en una sola página. Precios en pesos mexicanos.</div>
@@ -1595,7 +1596,7 @@ function pick(id, idx) {
 const evHrs = () => Math.min(8, Math.max(3, Math.ceil(Number($("sp_hrs").value) || horasDelHorario() || 3)));
 const barTier = () => { const v = $("fb_bar").value; return !parseInt(v, 10) ? "" : v.includes("Gran") ? "gr" : "est"; };
 function barOpen(v) { $("bar_tiles").querySelectorAll(".ti").forEach(t => { const x = t.querySelector(".xp"), b = t.querySelector(".tl"); if (x) xpand(x, b.dataset.v === v); }); }
-function setBar(tier) { const h = evHrs(), want = tier ? `${h} horas · ${tier === "gr" ? "Gran Reserva" : "estándar"}` : "Sin barra libre"; const o = [...$("fb_bar").options].findIndex(x => x.text === want); if (o >= 0) $("fb_bar").selectedIndex = o; }
+function setBar(tier) { const h = evHrs(), want = tier ? `${h} horas · ${tier === "gr" ? "Gran Reserva" : "estándar"}` : "Sin barra libre"; const o = [...$("fb_bar").options].findIndex(x => (x.dataset.es || x.text) === want); if (o >= 0) $("fb_bar").selectedIndex = o; }
 function pickSpace(v) { $("sp_space").value = $("sp_space").value === v ? "" : v; recalc(); }
 const tiposSel = () => String($("cz_tipo").value || "").split(",").filter(Boolean);
 function tipoP() { const s = PRESETS.filter(p => tiposSel().includes(p.k)); if (!s.length) return undefined; return Object.assign({}, s.find(p => p.k !== "recorrido") || s[0], { t: s.map(p => p.t).join(" y ") }); }
@@ -2431,6 +2432,8 @@ fetch("/me").then(r => r.json()).then(j => { if (j.locked) $("gate").classList.a
 }).catch(() => {});
 if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("/sw.js"); } catch (e) {} }
 </script>
+<script src="/i18n-en.js"></script>
+<script src="/i18n.js"></script>
 <div class="cfl" id="cfl" hidden></div>
 
 <div class="rv" id="rv" onclick="if(event.target===this)rvClose()"><div class="rvb" role="dialog" aria-modal="true" aria-labelledby="rv_h">
