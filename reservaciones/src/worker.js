@@ -81,6 +81,7 @@ import { ventas, PERIODOS } from './ventas.js';
 import { recorridos } from './recorridos.js';
 import { sincronizar } from './huespedes.js';
 import { sincronizarRegistros } from './registros.js';
+import { avisoMensajes, marcarVisto } from './avisos.js';
 import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar, asignarPorArea, unirContinuaciones, pasarA, repartir, EQUIPOS, borradorConversacion, guardarBorrador } from './conversaciones.js';
 import { estimarValores, fijarValor } from './valor.js';
 import { api as apiProgramas } from './programas.js';
@@ -115,6 +116,12 @@ async function api(request, env, ctx, url, yo) {
   const d = url.searchParams.get('d');
   if (d !== null && !esFecha(d)) return mal('Fecha inválida');
 
+  // the red dot on Mensajes: managers only (hosts don't answer leads); opening Mensajes puts it away
+  if (M === 'GET' && p === '/avisos') return json({ mensajes: yo.gerencia ? await avisoMensajes(env.DB, yo.email) : null });
+  if (M === 'POST' && p === '/avisos/visto') {
+    const b = await request.json().catch(() => ({}));
+    return (await marcarVisto(env.DB, yo.email, b.que, ahora)) ? json({ ok: true }) : mal('Aviso inválido');
+  }
   if (M === 'GET' && p === '/semana') {
     const s = await semana(env, yo, lunesDe(d || hoy), hoy, ahora);
     // A reservation without its guest usually means it was booked since the last run: read again, quietly.

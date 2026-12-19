@@ -94,7 +94,7 @@ function poner(seccion, vista, html, clave = '') {
   const y = clave && clave === ultima ? scrollY : guardado.get(clave) || 0; guardado.delete(clave);
   document.body.className = `s-${seccion} v-${vista}`; app.innerHTML = html;
   if (!conVentas()) for (const a of app.querySelectorAll('nav[aria-label="Secciones"] a[href="#ventas"]')) a.remove();
-  conProgramas(seccion);
+  conProgramas(seccion); conAviso(seccion);
   ultima = clave; scrollTo(0, y); listo();
 }
 const fuera = (titulo, texto) => { document.body.className = 's-reservas v-espera'; ultima = '';
@@ -702,6 +702,36 @@ function tocarMensajes(e) {
   if (fila && fila.dataset.id && !(a && a.localName === 'button')) { if (tel.matches) guardado.set(ultima, scrollY); ir(rutaMensajes({ sel: fila.dataset.id })); }
 }
 
+// ---- the red dot on Mensajes (Eric, 19 Dec 2026: "leads that nobody's answered that seem important... a little
+// flashing red dot... once you see the screen once, it won't show again until there's another thing in the inbox") ----
+// /api/avisos says, for managers, whether an important lead arrived since they last opened Mensajes (src/avisos.js). The
+// dot sits on Mensajes in the section bar (the phone's at the bottom, the computer's at the top) and on the app's icon
+// where the phone allows it; opening Mensajes tells the server and puts it away. Read on start, every two minutes in
+// view and on coming back to the app.
+let aviso = null, seccionAhora = '';
+const ESTILO_AVISO = `.aviso-punto{position:absolute;top:5px;left:50%;margin-left:7px;width:10px;height:10px;border-radius:50%;background:#d6452f;box-shadow:0 0 0 2px #fdfcf9;pointer-events:none}
+.aviso-punto::after{content:"";position:absolute;inset:0;border-radius:50%;background:#d6452f;animation:aviso-latido 1.8s ease-out infinite}
+@keyframes aviso-latido{0%{transform:scale(1);opacity:.65}70%,100%{transform:scale(2.6);opacity:0}}
+.nav-a .aviso-punto{position:relative;top:auto;left:auto;margin:0 0 0 2px;box-shadow:none}
+@media (prefers-reduced-motion: reduce){.aviso-punto::after{animation:none;opacity:0}}`;
+function conAviso(seccion = seccionAhora) {
+  seccionAhora = seccion;
+  if (seccion === 'mensajes' && aviso && aviso.punto) {
+    aviso.punto = false;
+    fetch(new URL('api/avisos/visto', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ que: 'mensajes' }) }).catch(() => {});
+  }
+  if (!document.getElementById('aviso-estilo')) { const st = document.createElement('style'); st.id = 'aviso-estilo'; st.textContent = ESTILO_AVISO; document.head.append(st); }
+  for (const a of app.querySelectorAll('nav[aria-label="Secciones"] a[href="#mensajes"]')) {
+    for (const v of a.querySelectorAll('.aviso-punto')) v.remove();
+    if (aviso && aviso.punto) a.insertAdjacentHTML('beforeend', `<span class="aviso-punto" role="img" aria-label="${aviso.n === 1 ? 'Un mensaje importante' : `${aviso.n} mensajes importantes`} sin contestar"></span>`);
+  }
+  try { if (navigator.setAppBadge) (aviso && aviso.punto ? navigator.setAppBadge() : navigator.clearAppBadge()).catch(() => {}); } catch { /* no badge here */ }
+}
+async function leerAviso() {
+  if (LISTA || document.visibilityState !== 'visible') return;
+  try { const r = await pedir('api/avisos'); aviso = r.mensajes || null; conAviso(); } catch { /* the dot waits for the next read */ }
+}
+
 // ---- Programas (Eric, 17 Dec 2026): what runs each month, whether it works, and the experiences that would fill it ----
 // The section is not in the kit's frames: its link joins every Secciones bar here (a copy of Reseñas' link), and its page
 // is drawn by programas.js with the kit's classes, inside the day page's own root and top bar, so it reads like the rest.
@@ -1304,8 +1334,8 @@ addEventListener('hashchange', () => pintar()); tel.addEventListener('change', (
 // half hour once it is over (a check closed late, and how long ago Parrot was read)
 const viva = () => (estado.tipo === 'dia' || estado.tipo === 'semana' || (estado.tipo === 'mes' && Date.now() - estado.t >= 600_000)
   || (estado.tipo === 'ventas' && Date.now() - estado.t >= (estado.r.enCurso ? 300_000 : 1_800_000))) && document.visibilityState === 'visible';
-setInterval(() => { if (viva()) pintar(true); }, 120_000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && nueva) location.reload(); else if (viva()) pintar(true); });
+setInterval(() => { if (viva()) pintar(true); leerAviso(); }, 120_000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && nueva) location.reload(); else { if (viva()) pintar(true); leerAviso(); } });
 
 // ---- a newer version of the app ----
 // A page left open (the host stand's screen, the app on a phone's home screen) keeps the code it loaded, so a change
@@ -1319,4 +1349,4 @@ if ('serviceWorker' in navigator) { const sw = navigator.serviceWorker, tenia = 
   sw.addEventListener('controllerchange', () => { if (tenia) nueva = true; });           // the first one ever is not a newer one
   const busca = () => { try { Promise.resolve(sw.getRegistration()).then((r) => r && r.update()).catch(() => {}); } catch { /* no service worker here */ } };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') busca(); }); setInterval(busca, 600_000); }
-pintar();
+pintar(); leerAviso();

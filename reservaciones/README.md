@@ -672,5 +672,10 @@ Four pages under one header (`public/mensajes.js`, plus the team list and Tito's
   (unanswered first, oldest first), then the rest by day; "Por fecha" shows everything by day.
 - **Tito** (`#c/30/tito`): how the chatbot answers and why it didn't resolve.
 Every card shows who has it on its own row, its label above the field; a tap on a name assigns it (logged, with undo).
+**The red dot** (19 Dec 2026, Eric: important leads nobody answered): Mensajes in the section bar (and the app's icon
+where the phone allows it) shows a pulsing red dot when an important lead arrived since that person last opened Mensajes:
+Claude graded it high priority or it is worth $10,000 or more, and nobody has written back yet or the person wrote again
+after our last step (`src/avisos.js`). Opening Mensajes puts it away until the next one (`avisos_visto`, migration 0029).
+Managers only. `GET /api/avisos`, `POST /api/avisos/visto`.
 Open conversations stay on every list however old they are. A day without a first reply
 is late. Team links: `/s/todo~~~~<team>.<exp>.<sig>`.
