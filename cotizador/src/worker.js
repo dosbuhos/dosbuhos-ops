@@ -71,12 +71,23 @@ const newId = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', b = crypto.ge
 const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
 // Who is saving: the Hub sign-in name when proxied through the Hub; otherwise the quote's "Prepara" field (the quoter on
 // velada.dosbuhos.com has a shared PIN, no personal sign-in).
-const quien = (who, b) => str(who ? (who.name || String(who.email || '').split('@')[0]) : (b && b.por), 80);
+const quien = (who, b) => str(who ? (who.name || String(who.email || '').split('@')[0]) : (b && (b.yo || b.por)), 80);   // b.yo: who is on this device (19 dic 2026)
 async function quotesApi(request, env, url, who) {
+  // Presence (19 dic 2026): POST /api/quotes/:id/aqui {dev, yo} every 30 s from the open screen; answers who else has it open.
+  const pa = url.pathname.match(/^\/api\/quotes\/([a-z0-9]+)\/aqui$/);
+  if (pa && request.method === 'POST') {
+    let b = {}; try { b = await request.json(); } catch {}
+    const dev = str(b.dev, 40), yo = str(who ? (who.name || String(who.email || '').split('@')[0]) : b.yo, 60) || 'Alguien';
+    const row = await env.DB.prepare("SELECT editor, editor_at, rev, updated_by, updated_at, (julianday('now') - julianday(nullif(editor_at, ''))) * 86400 AS hace FROM quotes WHERE id = ?").bind(pa[1]).first();
+    if (!row) return json({ error: 'No existe' }, 404);
+    const [odev, oyo] = String(row.editor || '').split('|'), otro = odev && odev !== dev && row.hace != null && row.hace < 75 ? { yo: oyo || 'Alguien', hace: Math.round(row.hace) } : null;
+    if (!otro || b.tomar) await env.DB.prepare("UPDATE quotes SET editor = ?, editor_at = datetime('now') WHERE id = ?").bind(`${dev}|${yo}`, pa[1]).run();
+    return json({ otro, rev: row.rev, updated_by: row.updated_by, updated_at: row.updated_at });
+  }
   const m = url.pathname.match(/^\/api\/quotes(?:\/([a-z0-9]+))?\/?$/);
   if (!m) return json({ error: 'Ruta' }, 404);
   const id = m[1] || '';
-  const COLS = 'id, created_at, updated_at, por, cliente, evento, fecha, fecha_iso, pax, total, estado';
+  const COLS = 'id, created_at, updated_at, por, cliente, evento, fecha, fecha_iso, pax, total, estado, rev';
   if (request.method === 'GET' && !id) {
     // Last edit = the later of the quote and its event sheet, with whoever made it.
     const q = str(url.searchParams.get('q') || '', 80).toLowerCase();
@@ -108,11 +119,18 @@ async function quotesApi(request, env, url, who) {
       const nid = newId();
       const by = quien(who, b);
       await env.DB.prepare('INSERT INTO quotes (id, por, cliente, evento, fecha, fecha_iso, pax, total, estado, data, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(nid, ...vals, by, by).run();
-      return json({ id: nid });
+      return json({ id: nid, rev: 0 });
     }
-    const r = await env.DB.prepare("UPDATE quotes SET por = ?, cliente = ?, evento = ?, fecha = ?, fecha_iso = ?, pax = ?, total = ?, estado = ?, data = ?, updated_by = coalesce(nullif(?, ''), updated_by), created_by = CASE WHEN created_by = '' THEN ? ELSE created_by END, updated_at = datetime('now') WHERE id = ?").bind(...vals, quien(who, b), quien(who, b), id).run();
-    if (!r.meta || !r.meta.changes) return json({ error: 'No existe' }, 404);
-    return json({ id });
+    // A save based on an older revision is refused: someone else saved in between (19 dic 2026). Old clients (no rev) still save.
+    const base = Number.isInteger(b.rev) ? b.rev : null;
+    const r = await env.DB.prepare(`UPDATE quotes SET por = ?, cliente = ?, evento = ?, fecha = ?, fecha_iso = ?, pax = ?, total = ?, estado = ?, data = ?, updated_by = coalesce(nullif(?, ''), updated_by), created_by = CASE WHEN created_by = '' THEN ? ELSE created_by END, updated_at = datetime('now'), rev = rev + 1 WHERE id = ?${base === null ? '' : ' AND rev = ?'}`).bind(...vals, quien(who, b), quien(who, b), id, ...(base === null ? [] : [base])).run();
+    if (!r.meta || !r.meta.changes) {
+      const cur = await env.DB.prepare('SELECT rev, updated_by, updated_at FROM quotes WHERE id = ?').bind(id).first();
+      if (!cur) return json({ error: 'No existe' }, 404);
+      return json({ error: 'conflict', rev: cur.rev, updated_by: cur.updated_by, updated_at: cur.updated_at }, 409);
+    }
+    const nr = await env.DB.prepare('SELECT rev FROM quotes WHERE id = ?').bind(id).first();
+    return json({ id, rev: nr ? nr.rev : null });
   }
   if (request.method === 'PATCH' && id) {   // only the estado
     let b; try { b = await request.json(); } catch { return json({ error: 'JSON' }, 400); }

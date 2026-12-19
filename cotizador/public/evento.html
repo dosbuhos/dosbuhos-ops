@@ -202,6 +202,16 @@
   #emb_f{flex:1;border:0;width:100%;background:#fff}
   #emb .eb button{font:inherit;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;background:var(--wine);color:#f6f2e7;border:0;min-height:40px;padding:0 16px;cursor:pointer}
   #emb .eb button.ic{background:none;color:var(--wine);border:1px solid var(--line);width:42px;padding:0;display:flex;align-items:center;justify-content:center}
+  .hfac[hidden]{display:none}
+  .hfac{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;background:#f6ead2;color:#855600;font-size:12px;font-weight:600}
+  .facr{display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .facr:last-of-type{border-bottom:0}
+  .facc{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+  .facc input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:#2a6a3c}
+  .facc b{display:block;font-weight:600}.facc small{display:block;color:var(--muted,#7d7466);font-size:12.5px}
+  .facr.ok b{color:#2a6a3c}
+  .facp{width:100%;font:inherit;font-size:15px;min-height:42px;padding:8px 12px;border:1px solid var(--line);background:#fff;box-sizing:border-box}
+  @media (min-width:900px){.facr{grid-template-columns:minmax(0,1.3fr) 1fr 1fr;align-items:center}}
 </style>
 </head>
 <body class="mode-list">
@@ -227,7 +237,7 @@
 
 <!-- ============ EVENTO ============ -->
 <main id="ev">
-<header class="hero" id="ev_hero"><div class="hx"><div class="k" id="h_k">Evento</div><div class="n" id="h_n"></div><div class="m" id="h_m"></div><a class="lk" id="h_lk" target="_blank" rel="noopener">Editar la cotización ›</a></div></header>
+<header class="hero" id="ev_hero"><div class="hx"><div class="k" id="h_k">Evento</div><div class="n" id="h_n"></div><div class="hfac" id="h_fac" hidden></div><div class="m" id="h_m"></div><a class="lk" id="h_lk" target="_blank" rel="noopener">Editar la cotización ›</a></div></header>
 <div class="wrap">
   <div id="h_warn"></div>
   <nav class="tabs" id="tabs">
@@ -305,6 +315,8 @@
       <div class="row2"><div class="f"><label>Método</label><select id="pg_t"><option>Transferencia</option><option>Tarjeta</option><option>Efectivo</option></select></div><div class="f"><label>Nota</label><input id="pg_n" placeholder="Anticipo, saldo, folio…"></div></div>
       <button class="btn full" onclick="addPago()">Registrar pago</button>
     </div>
+    <div id="c_fac_b"><h2>Facturas de proveedores<small>Servicios que contratamos nosotros · sin su factura no deducimos el costo ni acreditamos el IVA</small></h2>
+    <div class="card" id="c_fac"></div></div>
     <h2>Proveedor de meseros<small>El cliente le paga directo · no pasa por Dos Búhos</small></h2>
     <div class="card" id="c_lino"></div>
     <h2>Propina<small>Bitácora del efectivo</small></h2>
@@ -328,6 +340,7 @@
       <div class="f"><label>Notas del cierre</label><textarea data-b="cierre.notas" placeholder="Qué salió bien, qué cambiar, incidencias"></textarea></div>
     </div>
     <div id="z_warn"></div>
+    <div id="z_fac"></div>
     <h2>Pago final por persona<small>Estimado contra final</small></h2>
     <div class="lines" id="z_rows"></div>
     <div class="lines" id="z_tot" style="margin-top:8px"></div>
@@ -614,7 +627,27 @@ function renderOrden() {
     r("Recorrido", C.tour ? `${C.tour} pers. · ${C.tourCopas} copas` : "") + r("Recorrido sin alcohol", C.tourNA ? `${C.tourNA} pers.` : "") + r("Botellas de obsequio", C.botellas || "") +
     r("Personal", `${C.crew.lider} coordinación · ${C.crew.coc} cocina · ${C.crew.lav} lavaloza · ${C.lino.n} del proveedor${C.crew.mdb ? ` · ${C.crew.mdb} meseros Dos Búhos` : ""}`) + r("Prepara", C.por);
 }
+// Provider invoices (19 dic 2026): every service we subcontract and bill (Otros servicios · Nosotros) needs its provider's
+// CFDI to Comercializadora Dos Búhos, or we pay IVA and income tax on money that only passed through. Tracked here, flagged in
+// the header, in Contabilidad and in Cierre until each one is marked received.
+const facK = (x, i) => i + "|" + x.d;
+function facPend() { return (C.subcontratos || []).filter((x, i) => !get(E, `facturas.${facK(x, i).replace(/\./g, "_")}.ok`)); }
+function renderFac() {
+  const L = C.subcontratos || [], b = $("c_fac_b"); b.hidden = !L.length; if (!L.length) { $("z_fac").innerHTML = ""; return; }
+  $("c_fac").innerHTML = L.map((x, i) => { const k = facK(x, i).replace(/\./g, "_"), F0 = get(E, `facturas.${k}`) || {};
+    return `<div class="facr${F0.ok ? " ok" : ""}"><label class="facc"><input type="checkbox" data-fk="${esc(k)}" data-ff="ok"${F0.ok ? " checked" : ""}><span><b>${esc(x.d)}</b><small>${m(x.sub)} + IVA = ${m(x.total)}</small></span></label>
+      <input class="facp" data-fk="${esc(k)}" data-ff="prov" value="${esc(F0.prov || "")}" placeholder="Proveedor (razón social)"><input class="facp" data-fk="${esc(k)}" data-ff="folio" value="${esc(F0.folio || "")}" placeholder="Folio o UUID de la factura"></div>`; }).join("") +
+    `<div class="note">Marca la casilla cuando la factura esté en contabilidad. Pídela a nombre de Comercializadora Dos Búhos antes de pagarle al proveedor.</div>`;
+  const n = facPend().length;
+  $("z_fac").innerHTML = n ? `<div class="warn">${n === 1 ? "Falta 1 factura de proveedor" : `Faltan ${n} facturas de proveedores`} (${facPend().map(x => esc(x.d)).join(", ")}). Ver Contabilidad.</div>` : `<div class="ok">Facturas de proveedores completas.</div>`;
+}
+document.addEventListener("change", e => { const t = e.target; if (!t || !t.dataset || !t.dataset.fk) return;
+  set(E, `facturas.${t.dataset.fk}.${t.dataset.ff}`, t.type === "checkbox" ? t.checked : t.value.trim());
+  if (t.type === "checkbox") log(`${t.checked ? "Recibió" : "Desmarcó"} la factura de ${t.closest(".facr").querySelector("b").textContent}`);
+  queueSave(); renderFac(); renderHdrFac(); });
+function renderHdrFac() { const n = C && C.subcontratos ? facPend().length : 0, el = $("h_fac"); if (el) { el.hidden = !n; el.textContent = n ? `${n} ${n === 1 ? "factura" : "facturas"} de proveedor pendiente${n === 1 ? "" : "s"}` : ""; } }
 function renderConta(P, F) {
+  renderFac(); renderHdrFac();
   const inv = [...(C.fb.lines || []).filter(x => x[2] !== "red"), ["Total alimentos y bebidas", m(C.fb.total), "tot"], ...(C.sp ? [...C.sp.lines, ["Total espacio", m(C.sp.total), "tot"]] : []), ...(C.otros ? [...C.otros.lines, ["Total otros servicios", m(C.otros.total), "tot"]] : [])];
   $("c_inv").innerHTML = inv.map(([a, b, k]) => `<div class="ln ${k || ""}"><b>${esc(a)}</b><i>${esc(b)}</i></div>`).join("") + `<div class="ln tot"><b>Total a facturar</b><i>${m(C.grand)}</i></div>`;
   const pg = E.pagos || [], pagado = pg.reduce((s, x) => s + num(x.monto), 0), saldo = C.grand - pagado;
@@ -677,7 +710,8 @@ function rmPago(i) { const x = (E.pagos || [])[i]; if (!x || !confirm(`¿Quitar 
 function cerrar() {
   E.cierre = E.cierre || {};
   if (E.cierre.cerrado) { if (!confirm("¿Reabrir el evento?")) return; E.cierre.cerrado = ""; log("Reabrió el evento"); }
-  else { E.cierre.cerrado = ahora(); log(`Cerró el evento · propina ${m(calcFor(true).recibido)}`); }
+  else { const fp = facPend(); if (fp.length && !confirm(`Faltan ${fp.length === 1 ? "la factura" : fp.length + " facturas"} de proveedores (${fp.map(x => x.d).join(", ")}). Sin ellas pagamos impuestos sobre dinero que solo pasó por nosotros. ¿Cerrar de todos modos?`)) return;
+    E.cierre.cerrado = ahora(); log(`Cerró el evento · propina ${m(calcFor(true).recibido)}${fp.length ? ` · faltan ${fp.length} facturas de proveedores` : ""}`); }
   queueSave(); render();
 }
 function tab(t) {

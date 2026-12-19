@@ -177,7 +177,7 @@
   .page p{font-size:14px;color:#4a423b;margin-top:8px;white-space:pre-line}
   .page .sp{white-space:pre-line}
   .page .detwrap{display:none}
-  body.det .page .detwrap{display:block}
+  .page .detwrap{display:block}   /* 19 dic 2026: the proposal always shows the itemized prices, like the PDF */
   .page .det{margin-top:10px;border-top:1px solid var(--line)}
   .page .det .ln{padding:7px 0;font-size:13.5px}
   .page .fine{font-size:12px;color:var(--muted);margin-top:26px;border-top:1px solid var(--line);padding-top:12px}
@@ -810,14 +810,33 @@
     .drail .dck .y i{color:var(--ok)}.drail .dck .w{color:var(--amb)}
     .drail .dbtn{display:block;width:100%;min-height:44px;margin-top:10px;border-radius:10px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;border:1px solid var(--band2);background:none;color:var(--band2)}
     .drail .dbtn.p{background:var(--band2);color:#fff}
+    .drail .dtxt{display:block;width:100%;margin-top:6px;background:none;border:0;color:var(--mut);font:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:32px}
   }
-  /* Otros servicios (19 dic 2026): one card per item, single column on the phone */
-  .oxr{border:1px solid var(--rl,#e4dccb);border-radius:10px;background:#fffdf8;padding:12px;margin:0 0 10px;display:grid;gap:8px}
-  .oxr input{width:100%;font:inherit;font-size:15px;min-height:44px;padding:8px 12px;border:1px solid var(--rl,#e4dccb);border-radius:8px;background:#fff;box-sizing:border-box}
-  .oxr .seg{margin:0}
-  .oxr .rmx{justify-self:start;background:none;border:0;color:var(--red,#a3301e);font:inherit;font-size:13px;min-height:36px;padding:0;cursor:pointer}
+  /* Otros servicios (19 dic 2026): one card per item, single column on the phone; pills switch in place */
+  .oxr{border:1px solid var(--rl,#e4dccb);border-radius:12px;background:#fffdf8;padding:12px;margin:0 0 10px;display:grid;gap:10px}
+  .oxr input{width:100%;font:inherit;font-size:15px;min-height:44px;padding:8px 12px;border:1px solid var(--rl,#e4dccb);border-radius:8px;background:#fff;box-sizing:border-box;color:#2b2420}
+  .oxr input:focus{outline:2px solid var(--band2,#5c1e33);outline-offset:-1px;border-color:transparent}
+  .oxm{position:relative}.oxm span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mut,#7d7466);font-size:15px}.oxm input{padding-left:24px}
+  .oxo{display:flex;align-items:center;gap:10px}
+  .oxo[hidden]{display:none}
+  .oxl{font-size:12px;color:var(--mut,#7d7466);min-width:58px}
+  .oxs{display:inline-flex;border:1px solid var(--rl,#d9cfb8);border-radius:999px;padding:2px;background:#f6f2e7}
+  .oxs button{border:0;background:none;border-radius:999px;min-height:34px;padding:0 14px;font:inherit;font-size:13.5px;color:#5c564d;cursor:pointer;transition:background .15s,color .15s}
+  .oxs button.on{background:var(--band2,#5c1e33);color:#fff;font-weight:600}
+  .oxf{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .oxr .oxn{font-size:12px;color:var(--mut,#7d7466)}
-  @media (min-width:1024px){.oxr{grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:12px}.oxr .seg{grid-column:auto}.oxr .oxn,.oxr .rmx{grid-column:1 / -1}}
+  .oxr .rmx{background:none;border:0;color:var(--mut,#7d7466);font:inherit;font-size:12.5px;min-height:36px;padding:0 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;flex:none}
+  .oxr .rmx:hover{color:var(--red,#a3301e)}
+  .oxadd{display:block;width:100%;min-height:46px;border:1.5px dashed var(--rl,#cfc4ad);border-radius:12px;background:none;color:var(--band2,#5c1e33);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+  .oxadd:hover{border-color:var(--band2,#5c1e33);background:#fffdf8}
+  @media (min-width:1024px){.oxr{grid-template-columns:auto auto minmax(0,1fr) 180px;grid-template-areas:"d d d m" "i c n n";column-gap:22px;align-items:center}.oxr .oxd{grid-area:d}.oxr .oxm{grid-area:m}.oxr > :nth-child(3){grid-area:i}.oxr > :nth-child(4){grid-area:c}.oxr .oxf{grid-area:n}.oxr .oxl{min-width:0}}
+  /* one quote, two people (19 dic 2026) */
+  .cfl{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:80;max-width:620px;margin:0 auto;background:#fff6e2;border:1.5px solid var(--amb,#855600);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.4;color:#3d2d10;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+  @media (min-width:1024px){.cfl{bottom:auto;top:72px}}
+  .cfl b{display:block;margin-bottom:3px}
+  .cfl .cb{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+  .cfl .cb button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--amb,#855600);background:#fff;color:#3d2d10;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+  .cfl .cb button:first-child{background:var(--amb,#855600);color:#fff}
   /* Revisar antes de enviar (19 dic 2026) */
   .revbtn{display:block;width:100%;min-height:48px;margin:6px 0 14px;border:1.5px solid var(--band2,#5c1e33);border-radius:10px;background:#fffdf8;color:var(--band2,#5c1e33);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
   .drail .dbtn.rv1{background:#fffdf8}
@@ -988,12 +1007,12 @@
       <section class="ac" id="ac_otros">
         <button type="button" class="ach" onclick="acc('otros')" aria-expanded="false"><span class="k">Otros servicios</span><span class="s" id="acs_otros"></span><span class="a" id="aca_otros"></span></button>
         <div class="acb">
-          <p class="hint" style="margin:0 0 10px">Lo que el cliente pide aparte: mojigangas, burro tequilero, música, flores. Escribe qué es y cuánto cuesta. Si lo contratamos nosotros va en nuestra factura; si el cliente le paga directo al proveedor, va en pagos directos.</p>
+          <p class="hint" style="margin:0 0 10px">Lo que el cliente pide aparte: mojigangas, burro tequilero, música, flores. "Nosotros": va en nuestra factura. "Directo": el cliente le paga al proveedor.</p>
           <div id="ox_list"></div>
           <input type="hidden" id="ox_json">
-          <button type="button" class="btn sec full" onclick="oxAdd()">+ Agregar servicio</button>
+          <button type="button" class="oxadd" onclick="oxAdd()">+ Agregar servicio</button>
           <div class="sw" style="margin-top:12px"><span>Coordinación de proveedores<small id="ox_ch">Cobramos por coordinar lo que no es nuestro: un porcentaje de los servicios de esta sección, con un mínimo de $2,500</small></span><label class="tog"><input type="checkbox" id="ox_coord" checked><i></i></label></div>
-          <div class="f" id="ox_pf"><div class="seg h" style="--n:3" id="ox_pseg"><button type="button" data-v="10" onclick="$('ox_pct').value='10';recalc()">10 %</button><button type="button" data-v="15" onclick="$('ox_pct').value='15';recalc()">15 %</button><button type="button" data-v="20" onclick="$('ox_pct').value='20';recalc()">20 %</button></div><select id="ox_pct" class="vh" tabindex="-1" aria-hidden="true"><option value="15">15 %</option><option value="10">10 %</option><option value="20">20 %</option></select></div>
+          <div class="oxo" id="ox_pf" style="margin:6px 0 0"><span class="oxl">Porcentaje</span><div class="oxs" id="ox_pseg"><button type="button" data-v="10" onclick="$('ox_pct').value='10';recalc()">10 %</button><button type="button" data-v="15" onclick="$('ox_pct').value='15';recalc()">15 %</button><button type="button" data-v="20" onclick="$('ox_pct').value='20';recalc()">20 %</button></div><select id="ox_pct" class="vh" tabindex="-1" aria-hidden="true"><option value="15">15 %</option><option value="10">10 %</option><option value="20">20 %</option></select></div>
         </div>
       </section>
 
@@ -1007,7 +1026,7 @@
 
     <!-- ================= COTIZACIÓN ================= -->
     <div class="pane" id="p_cot">
-      <div class="drail dsk" id="drail"><div class="dk">Total del evento</div><div class="dt" id="dr_t">$0</div><div class="dpp" id="dr_pp"></div><div class="dln"><span>Pago a Dos Búhos</span><b id="dr_db"></b></div><div class="dln" id="dr_dir_r"><span>Directo al proveedor, en efectivo</span><b id="dr_dir"></b></div><div class="dmin" id="dr_min" hidden></div><div class="dck" id="dr_ck"></div><button type="button" class="dbtn rv1" onclick="revisar()">Revisar antes de enviar</button><button type="button" class="dbtn p" onclick="showProp()">Ver la propuesta</button><button type="button" class="dbtn" onclick="shareWA()">Enviar por WhatsApp</button></div>
+      <div class="drail dsk" id="drail"><div class="dk">Total del evento</div><div class="dt" id="dr_t">$0</div><div class="dpp" id="dr_pp"></div><div class="dln"><span>Pago a Dos Búhos</span><b id="dr_db"></b></div><div class="dln" id="dr_dir_r"><span>Directo al proveedor, en efectivo</span><b id="dr_dir"></b></div><div class="dmin" id="dr_min" hidden></div><div class="dck" id="dr_ck"></div><button type="button" class="dbtn rv1" onclick="revisar()">Revisar antes de enviar</button><button type="button" class="dbtn p" onclick="showProp()">Ver la propuesta</button><button type="button" class="dbtn wapdf" onclick="sendPDF()">WhatsApp con PDF</button><button type="button" class="dtxt" onclick="shareWA()">o solo el resumen en texto</button></div>
       <div class="qtop"><div class="seg h" style="--n:2" id="int_seg"><button type="button" data-v="">Vista del cliente</button><button type="button" data-v="1">Números internos</button></div><span class="qpp" id="q_pp"></span></div>
       <label class="vh"><input type="checkbox" id="int_tog" tabindex="-1"></label>
       <div id="o_minflag"></div>
@@ -1076,7 +1095,7 @@
       <div class="seg h g2m" style="--n:4" data-for="cz_estado"><button type="button" data-v="borrador">Borrador</button><button type="button" data-v="enviada">Enviada</button><button type="button" data-v="confirmada">Confirmada</button><button type="button" data-v="cancelada">Cancelada</button></div>
       <select id="cz_estado" class="vh" tabindex="-1" aria-hidden="true"><option value="borrador">Borrador</option><option value="enviada">Enviada</option><option value="confirmada">Confirmada</option><option value="cancelada">Cancelada</option></select>
       <div class="hint" id="env_terms"></div>
-      <div class="ebtn"><button type="button" class="b2" onclick="showProp()">PDF</button><button type="button" class="b1" onclick="shareWA()">Enviar por WhatsApp</button></div>
+      <div class="ebtn"><button type="button" class="b2" onclick="showProp()">PDF</button><button type="button" class="b1 wapdf" onclick="sendPDF()">WhatsApp con PDF</button></div>
       <div class="foot"><a href="/guia">Guía del cotizador</a></div>
     </div>
   </div>
@@ -1089,7 +1108,7 @@
   <nav>
     <button onclick="menu(false);resetAll()"><b>+ Nueva cotización</b><span>Empieza en blanco; lo de ahora ya quedó guardado</span></button>
     <button onclick="menu(false);openList()"><b>Guardadas</b><span>Busca, abre, duplica o cambia el estado</span></button>
-    <button onclick="menu(false);shareWA()"><b>Resumen por WhatsApp</b><span>Las líneas principales y el total</span></button>
+    <button onclick="menu(false);shareWA()"><b>Resumen por WhatsApp (texto)</b><span>Las líneas principales y el total, sin PDF</span></button>
     <button onclick="menu(false);showProp()"><b>Propuesta y PDF</b><span>Lo que recibe el cliente, con el contrato</span></button>
     <a href="https://apps.dosbuhos.com/velada/"><b>Hojas de evento</b><span>Plantilla, pagos y cierre · Eric y Melanie</span></a>
     <a href="/guia"><b>Guía del cotizador</b><span>Cómo llenarlo y las reglas</span></a>
@@ -1111,7 +1130,7 @@
 
 <!-- ================= PROPUESTA ================= -->
 <div id="prop">
-  <div class="pp-bar"><button onclick="document.body.classList.remove('prop')">‹ Editar</button><button onclick="document.body.classList.toggle('det')" id="detbtn">Detalle</button><button onclick="makePDF(this)" id="pp_pdf">PDF</button></div>
+  <div class="pp-bar"><button onclick="document.body.classList.remove('prop')">‹ Editar</button><button onclick="makePDF(this)" id="pp_pdf">PDF</button><button class="wapdf" onclick="sendPDF()">WhatsApp con PDF</button></div>
   <div class="ptabs" id="ptabs"><button data-d="prop" class="on">Propuesta</button><button data-d="orden">Orden<span class="wd"> de servicio</span></button><button data-d="conta">Contabilidad</button><button data-d="personal">Personal</button></div>
   <div id="pdoc"><p class="note" id="pdoc_msg"></p><iframe id="pdoc_f" title="Documento del evento"></iframe><p class="note pdn">Orden, contabilidad y personal son internos: se abren con tu cuenta de Google (Eric y Melanie). ¿No carga? <a id="pdoc_open" target="_blank" rel="noopener">Ábrelo en una pestaña ↗</a></p></div>
   <form id="pdfform" method="post" action="/pdf" target="_blank" hidden><input type="hidden" name="q" id="pdfq"></form>
@@ -1177,13 +1196,20 @@ const oxGet = () => { try { const v = JSON.parse($("ox_json").value || "[]"); re
 const oxSet = L => { $("ox_json").value = L.length ? JSON.stringify(L) : ""; recalc(); };
 function oxAdd() { const L = oxGet(); L.push({ d: "", v: "", iva: "mas", paga: "db" }); oxSet(L); oxRender(); const r = $("ox_list").lastElementChild; if (r) r.querySelector("input").focus(); }
 function oxRm(i) { const L = oxGet(); L.splice(i, 1); oxSet(L); oxRender(); }
-function oxField(i, k, v) { const L = oxGet(); if (!L[i]) return; L[i][k] = v; oxSet(L); if (k !== "d" && k !== "v") oxRender(); else oxNote(i, L[i]); }
+function oxField(i, k, v) { const L = oxGet(); if (!L[i]) return; L[i][k] = v; oxSet(L);
+  const row = document.querySelector(`#ox_list .oxr[data-i="${i}"]`);
+  if (row && (k === "iva" || k === "paga")) row.querySelectorAll(`.oxs[data-k="${k}"] button`).forEach(b => b.classList.toggle("on", b.dataset.v === v));   // in place: no re-render, no jump
+  oxNote(i, L[i]); }
 function oxNote(i, x) { const el = document.querySelector(`#ox_list .oxr[data-i="${i}"] .oxn`); if (!el) return; const a = Number(x.v) || 0, sub = x.iva === "inc" ? a / (1 + P.iva) : a, tot = sub * (1 + P.iva);
-  el.textContent = !a ? "" : x.paga === "db" ? `En nuestra factura: ${m(sub)} + IVA = ${m(tot)}` : `El cliente le paga al proveedor ${m(x.iva === "inc" ? a : tot)}${x.iva === "inc" ? " (IVA incluido)" : " (con IVA)"}; no pasa por nosotros`; }
+  el.innerHTML = !a ? "" : x.paga === "db" ? `En nuestra factura: ${m(sub)} + IVA = ${m(tot)}<br><b style="color:var(--amb,#855600);font-weight:600">Interno: pide la factura del proveedor a nombre de Dos Búhos antes de pagarle.</b>` : escH(`El cliente le paga al proveedor ${m(x.iva === "inc" ? a : tot)}; no pasa por nosotros`); }
 function oxRender() {
-  const L = oxGet(), seg = (i, k, opts, cur) => `<div class="seg h" style="--n:2">${opts.map(([v, t]) => `<button type="button" class="${cur === v ? "on" : ""}" onclick="oxField(${i},'${k}','${v}')">${t}</button>`).join("")}</div>`;
-  $("ox_list").innerHTML = L.map((x, i) => `<div class="oxr" data-i="${i}"><input placeholder="Qué es · ej. Mojigangas, 2 personajes, 1 hora" value="${escH(x.d)}" oninput="oxField(${i},'d',this.value)"><input type="number" inputmode="decimal" placeholder="Monto" value="${escH(x.v)}" oninput="oxField(${i},'v',this.value)">
-    ${seg(i, "iva", [["mas", "Más IVA"], ["inc", "IVA incluido"]], x.iva)}${seg(i, "paga", [["db", "Lo contratamos nosotros"], ["dir", "Directo al proveedor"]], x.paga)}<div class="oxn"></div><button type="button" class="rmx" onclick="oxRm(${i})">Quitar</button></div>`).join("");
+  const L = oxGet(), pills = (i, k, opts, cur) => `<div class="oxs" data-k="${k}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" class="${cur === v ? "on" : ""}" onclick="oxField(${i},'${k}','${v}')">${t}</button>`).join("")}</div>`;
+  $("ox_list").innerHTML = L.map((x, i) => `<div class="oxr" data-i="${i}">
+    <input class="oxd" placeholder="Qué es · ej. Mojigangas, 2 personajes" value="${escH(x.d)}" oninput="oxField(${i},'d',this.value)">
+    <div class="oxm"><span>$</span><input type="number" inputmode="decimal" placeholder="Monto" value="${escH(x.v)}" oninput="oxField(${i},'v',this.value)"></div>
+    <div class="oxo"><span class="oxl">IVA</span>${pills(i, "iva", [["mas", "Más IVA"], ["inc", "Incluido"]], x.iva)}</div>
+    <div class="oxo"><span class="oxl">Lo cobra</span>${pills(i, "paga", [["db", "Nosotros"], ["dir", "Directo"]], x.paga)}</div>
+    <div class="oxf"><span class="oxn"></span><button type="button" class="rmx" onclick="oxRm(${i})" aria-label="Quitar este servicio">Quitar</button></div></div>`).join("");
   L.forEach((x, i) => oxNote(i, x));
 }
 const OX_MIN = 2500;
@@ -1882,6 +1908,32 @@ function proposalData(L) {
     minNote: $("o_min_note").textContent, fact: F.fact, contrato: contrato(F, ST),
     notas: [g("fb_notas"), g("sp_notas")].filter(Boolean).join("\n\n"), detail: document.body.classList.contains("det") };
 }
+// WhatsApp with the PDF (19 dic 2026). First tap makes the proposal PDF; second tap hands the file itself to the phone's (or
+// computer's) share sheet, where WhatsApp takes it with a short message. Two taps because the browser only lets a page share
+// right after a tap, and the PDF takes a few seconds. Where files can't be shared, it downloads the PDF and opens WhatsApp.
+let SHARE = null;
+const waBtns = (txt, dis) => document.querySelectorAll(".wapdf").forEach(b => { b.textContent = txt; b.disabled = !!dis; });
+async function sendPDF() {
+  if (SHARE && SHARE.sig === formSig()) {
+    const { file, txt } = SHARE;
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: txt }); markSent(); return; } }
+    catch (e) { if (e && e.name === "AbortError") return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    window.open("https://wa.me/?text=" + encodeURIComponent(txt + "\n\n(Te adjunto la propuesta en PDF.)"), "_blank"); markSent(); return;
+  }
+  if (!navigator.onLine) { alert("El PDF se genera en línea. Conéctate e inténtalo de nuevo."); return; }
+  const g = id => String($(id).value || "").trim(), nm = ["Propuesta", g("cv_fecha"), g("cv_cliente"), g("cv_evento")].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|.]+/g, "");
+  waBtns("Preparando el PDF…", true);
+  try {
+    const fd = new FormData(); fd.set("q", JSON.stringify(proposalData()));
+    const r = await fetch(`/pdf/${encodeURIComponent(nm)}.pdf`, { method: "POST", body: fd });
+    if (!r.ok || !/pdf/.test(r.headers.get("content-type") || "")) throw new Error(await r.text().catch(() => ""));
+    const blob = await r.blob(), first = g("cv_cliente"), ev = g("cv_evento");
+    SHARE = { sig: formSig(), file: new File([blob], nm + ".pdf", { type: "application/pdf" }),
+      txt: `Hola${first ? " " + first : ""}, te comparto la propuesta de Dos Búhos${ev ? " para " + ev.toLowerCase() : ""}${fechaParts() ? " el " + fechaTexto().toLowerCase() : ""}. Cualquier duda, aquí estoy.` };
+    waBtns("PDF listo · enviar por WhatsApp", false);
+  } catch (e) { SHARE = null; waBtns("WhatsApp con PDF", false); alert("No se pudo preparar el PDF. Inténtalo de nuevo en un momento."); }
+}
 function makePDF(btn) {
   if (!navigator.onLine) { alert("El PDF se genera en línea. Conéctate e inténtalo de nuevo."); return; }
   { const g = id => String($(id).value || "").trim(), nm = [`Propuesta${$("ct_on").checked ? " y contrato" : ""}`, g("cv_fecha"), g("cv_cliente"), g("cv_evento")].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|.]+/g, "");
@@ -1959,6 +2011,8 @@ function calcSummary() {
     fb: { lines: F.L.filter(x => x[2] !== "red"), total: r(F.total), iva: r(F.iva), serv: r(F.serv), cargo: r(F.cargo) },
     sp: S.s ? { lines: S.LC, total: r(S.total), sub: r(S.sub), iva: r(S.iva), op: r(S.op), ayuda: r(S.ayuda), renta: r(S.sub - S.op - (S.ayuda || 0)) } : null,
     otros: (() => { const O = otros(); return O.L.length ? { lines: O.L, total: r(O.total), sub: r(O.sub), iva: r(O.iva) } : null; })(),
+    // Subcontracted services billed by us: their provider's invoice (CFDI) must come back to Dos Búhos (event page, Contabilidad and Cierre).
+    subcontratos: oxGet().filter(x => x.paga === "db" && (Number(x.v) || 0) > 0).map(x => { const a = Number(x.v) || 0, sub = x.iva === "inc" ? a / (1 + P.iva) : a; return { d: String(x.d || "Servicio").trim(), sub: r(sub), total: r(sub * (1 + P.iva)) }; }),
     baseComision: r(F.sub + (S.s ? S.sub - S.op - (S.ayuda || 0) : 0)), costIn: costInputs(F),
     grand: r(grand), todo: r(grand + A.total), aparte: A, espacio: S.s, space: S.s ? SN[S.s] : "", estate: !!S.est, aux: S.aux || [], auxNota: S.auxNota || "",
     menu: F.menu ? P.menus[String(F.menu)] : "", bar: F.h ? `${F.h} h · ${F.grb ? "Gran Reserva" : "estándar"}` : "", sinAlcohol: F.nal,
@@ -1971,6 +2025,30 @@ function save() { try { localStorage.setItem("cotizador", JSON.stringify(snapsho
 
 // ===================== GUARDADAS (D1 vía /api/quotes) =====================
 let quoteId = localStorage.getItem("cz_id") || "", saveTimer = null, LIST = [];
+// Two people, one quote (19 dic 2026): QREV is the revision this screen is based on; a save from an older one is refused by
+// the server (409) and this screen stops saving until its person decides. DEV tells this device apart for the presence check.
+let QREV = null, CONFL = false, SAVEDSIG = "";
+// Only real changes save: opening a quote must not bump its revision and trip up whoever else has it open.
+const formSig = () => JSON.stringify(IDS.map(i => $(i).type === "checkbox" ? $(i).checked : $(i).value));
+const DEV = (() => { let d = localStorage.getItem("cz_dev"); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem("cz_dev", d); } return d; })();
+const yo = () => String(localStorage.getItem("cz_por") || $("cv_por").value || "").trim().split(" ")[0] || "";
+function banner(html) { const b = $("cfl"); b.innerHTML = html; b.hidden = !html; }
+function conflicto(by, at) { CONFL = true; clearTimeout(saveTimer);
+  banner(`<b>${escH(by || "Alguien")} guardó cambios en esta cotización${at ? " a las " + new Date(String(at).replace(" ", "T") + "Z").toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }).replace(/\.$/, "") : ""}.</b> Tus últimos cambios no se guardaron para no borrar los suyos.<div class="cb"><button type="button" onclick="CONFL=false;banner('');loadQuote(quoteId)">Ver la versión guardada</button><button type="button" onclick="mineAsCopy()">Guardar la mía como copia</button></div>`); }
+function mineAsCopy() { CONFL = false; banner(""); quoteId = ""; QREV = null; localStorage.removeItem("cz_id"); if ($("cv_evento").value && !/\(copia\)$/.test($("cv_evento").value)) $("cv_evento").value += " (copia)"; saveRemote(); }
+async function aqui(tomar) {
+  if (!quoteId || document.hidden) return;
+  try { const r = await fetch(`/api/quotes/${quoteId}/aqui`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ dev: DEV, yo: yo(), tomar: !!tomar }) }); if (!r.ok) return; const j = await r.json();
+    if (QREV === null) QREV = j.rev;
+    else if (j.rev > QREV && !CONFL) conflicto(j.updated_by, j.updated_at);
+    if (CONFL) return;
+    if (j.otro && !tomar) banner(`<b>${escH(j.otro.yo)} tiene abierta esta cotización en otro dispositivo.</b> Si los dos la cambian a la vez, se guarda la primera y la otra persona tendrá que decidir.<div class="cb"><button type="button" onclick="banner('');aqui(true)">Seguir editando aquí</button><button type="button" onclick="banner('');dupQuote(quoteId)">Abrir una copia</button></div>`);
+    else if (!j.otro && $("cfl").textContent.includes("tiene abierta")) banner("");
+  } catch (e) {}
+}
+setInterval(() => aqui(false), 30000);
+setTimeout(() => aqui(false), 1500);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) aqui(false); });
 const stat = t => { $("savestat").textContent = t || "\u00a0"; };
 function meta() { const g = id => String($(id).value || "").trim(); return { por: g("cv_por"), cliente: g("cv_cliente"), evento: g("cv_evento"), fecha: fechaTexto(), fecha_iso: String($("cv_fecha").value || ""), pax: Math.floor(n("fb_pax")), total: Math.round(Number(($("o_grand").textContent || "").replace(/[^0-9.-]/g, "")) || 0), estado: $("cz_estado").value || "borrador" }; }
 function queueSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveRemote, 1500); }
@@ -1978,10 +2056,14 @@ async function saveRemote() {
   const M = meta(); if (!M.cliente && !M.evento && !M.pax) return;   // nothing worth keeping yet
   if (!navigator.onLine) { stat("Sin conexión · sin guardar"); return; }
   try {
-    const r = await fetch(quoteId ? `/api/quotes/${quoteId}` : "/api/quotes", { method: quoteId ? "PUT" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...M, data: snapshot() }) });
-    if (r.status === 404 && quoteId) { quoteId = ""; localStorage.removeItem("cz_id"); return saveRemote(); }   // deleted elsewhere: start a new row
+    if (CONFL) { stat("Sin guardar · decide arriba"); return; }
+    const sig = formSig(); if (quoteId && sig === SAVEDSIG) return;
+    const r = await fetch(quoteId ? `/api/quotes/${quoteId}` : "/api/quotes", { method: quoteId ? "PUT" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...M, yo: yo(), data: snapshot(), ...(quoteId && QREV !== null ? { rev: QREV } : {}) }) });
+    if (r.status === 404 && quoteId) { quoteId = ""; QREV = null; localStorage.removeItem("cz_id"); return saveRemote(); }   // deleted elsewhere: start a new row
+    if (r.status === 409) { const c = await r.json().catch(() => ({})); conflicto(c.updated_by, c.updated_at); stat("Sin guardar · decide arriba"); return; }
     if (!r.ok) { stat("Sin guardar"); return; }
-    const j = await r.json(); if (j.id) { quoteId = j.id; localStorage.setItem("cz_id", quoteId); setGo(); }
+    const j = await r.json(); if (j.id) { const nuevo = j.id !== quoteId; quoteId = j.id; localStorage.setItem("cz_id", quoteId); setGo(); if (nuevo) aqui(true); }
+    if (j.rev != null) QREV = j.rev; SAVEDSIG = sig;
     if (M.por) localStorage.setItem("cz_por", M.por);   // the next new quote starts with the same "Prepara"
     stat(`Guardada ${new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}`);
   } catch (e) { stat("Sin guardar"); }
@@ -2199,7 +2281,7 @@ function dockSync() {
     else if (ACO === "evento") { const f = [!(g("cv_cliente") || g("cv_evento")) && "cliente", !fechaParts() && "fecha", !(horasDelHorario() || n("sp_hrs")) && "horario", !pax && "invitados"].filter(Boolean); l = f.length ? "Falta: " + f.join(", ") : "El evento está listo"; }
     B.push(nx ? `<button onclick="acc('${nx}')">Siguiente: ${ACN[nx]}</button>` : `<button onclick="tab('cot')">Ver cotización</button>`);
   } else if (t === "cot") { l = pax ? `${m(todo / pax)} por invitado` : ""; if (F.prv && F.gap > 0) p = `<span class="dwarn">Bajo el mínimo · faltan ${m(F.gap)}</span>`; B.push(`<button onclick="tab('enviar')">Enviar</button>`); }
-  else B.push(`<button class="sec" onclick="showProp()">PDF</button>`, `<button onclick="shareWA()">Enviar por WhatsApp</button>`);
+  else B.push(`<button class="sec" onclick="showProp()">PDF</button>`, `<button class="wapdf" onclick="sendPDF()">${SHARE && SHARE.sig === formSig() ? "PDF listo · enviar" : "WhatsApp con PDF"}</button>`);
   $("dock_l").textContent = l; $("dock_total").textContent = v; $("dock_pp").innerHTML = p; $("dock_b").innerHTML = B.join("");
 }
 function barInfo(btn) { const d = $("bar_info"), on = d.hidden; if (on) d.innerHTML = menuHTML(["barEst", "barGR"], true); d.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false"); }
@@ -2250,8 +2332,8 @@ function fixPago(o) { if (o && o.sp_notas === OLD_PAGO) o.sp_notas = $("sp_notas
 function applyData(o) { setTimeout(oxRender); if (o.ox_coord === undefined) o.ox_coord = true; fixPago(o); o.ct_on = false; if (o.sp_sup === undefined) o.sp_sup = true; if (o.sp_val_on === undefined) o.sp_val_on = true; IDS.forEach(i => { if (o[i] !== undefined) { if ($(i).type === "checkbox") $(i).checked = !!o[i]; else $(i).value = o[i]; } }); if (o._int) document.body.classList.add("int"); else document.body.classList.remove("int"); }
 async function loadQuote(id) {
   try { const r = await fetch(`/api/quotes/${id}`); if (!r.ok) throw 0; const x = await r.json();
-    quoteId = x.id; localStorage.setItem("cz_id", quoteId); applyData(x.data || {}); setGo(); if (x.estado) $("cz_estado").value = x.estado;
-    document.body.classList.remove("list"); recalc(); tab("armar"); stat(`Abierta · ${x.por || "—"}`); } catch (e) { alert("No se pudo abrir."); }
+    quoteId = x.id; QREV = x.rev ?? null; CONFL = false; banner(""); localStorage.setItem("cz_id", quoteId); applyData(x.data || {}); setGo(); if (x.estado) $("cz_estado").value = x.estado;
+    document.body.classList.remove("list"); recalc(); SAVEDSIG = formSig(); tab("armar"); stat(`Abierta · ${x.por || "—"}`); aqui(false); } catch (e) { alert("No se pudo abrir."); }
 }
 async function setEstado(id, estado) { try { await fetch(`/api/quotes/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ estado }) }); const x = LIST.find(y => y.id === id); if (x) x.estado = estado; if (id === quoteId) $("cz_estado").value = estado; renderList(); } catch (e) { alert("No se pudo cambiar el estado."); } }
 async function delQuote(id) { const x = LIST.find(y => y.id === id); if (!confirm(`¿Eliminar la cotización de ${x && (x.cliente || x.evento) || "este cliente"}? No se puede deshacer.`)) return; try { await fetch(`/api/quotes/${id}`, { method: "DELETE" }); LIST = LIST.filter(y => y.id !== id); if (id === quoteId) { quoteId = ""; localStorage.removeItem("cz_id"); stat(""); } renderList(); } catch (e) { alert("No se pudo eliminar."); } }
@@ -2260,7 +2342,7 @@ async function dupQuote(id) { try { const r = await fetch(`/api/quotes/${id}`); 
     const j = await r2.json(); if (j.id) loadQuote(j.id); } catch (e) { alert("No se pudo duplicar."); }
 }
 function load() { setTimeout(oxRender); try { const o = fixPago(JSON.parse(localStorage.getItem("cotizador") || "{}")); IDS.forEach(i => { if (o[i] !== undefined) { if ($(i).type === "checkbox") $(i).checked = !!o[i]; else $(i).value = o[i]; } }); if (o._int) document.body.classList.add("int"); } catch (e) {} }
-function resetAll(fromList) { setTimeout(oxRender); if (!fromList && !confirm("¿Empezar una cotización nueva? Lo capturado ya quedó guardado en Guardadas.")) return; clearTimeout(saveTimer); quoteId = ""; localStorage.removeItem("cz_id"); stat(""); document.body.classList.remove("list"); IDS.forEach(i => { if ($(i).type === "checkbox") $(i).checked = $(i).defaultChecked; else if ($(i).tagName === "SELECT") $(i).selectedIndex = 0; else if (!i.endsWith("_notas") && !i.startsWith("st_")) $(i).value = ""; }); $("st_setup").value = 2; $("st_mdb").value = "0"; $("ct_on").checked = true; $("cv_por").value = localStorage.getItem("cz_por") || ""; document.body.classList.remove("int"); setGo(); recalc(); tab("armar"); acc("evento", true); }
+function resetAll(fromList) { setTimeout(oxRender); QREV = null; CONFL = false; banner(""); if (!fromList && !confirm("¿Empezar una cotización nueva? Lo capturado ya quedó guardado en Guardadas.")) return; clearTimeout(saveTimer); quoteId = ""; localStorage.removeItem("cz_id"); stat(""); document.body.classList.remove("list"); IDS.forEach(i => { if ($(i).type === "checkbox") $(i).checked = $(i).defaultChecked; else if ($(i).tagName === "SELECT") $(i).selectedIndex = 0; else if (!i.endsWith("_notas") && !i.startsWith("st_")) $(i).value = ""; }); $("st_setup").value = 2; $("st_mdb").value = "0"; $("ct_on").checked = true; $("cv_por").value = localStorage.getItem("cz_por") || ""; document.body.classList.remove("int"); setGo(); recalc(); tab("armar"); acc("evento", true); }
 // Horario en pasos de media hora, de 8:00 a 2:00 de la mañana; las horas del evento se llenan solas (redondeadas hacia arriba).
 (() => { const opts = ['<option value="">—</option>']; for (let t = 8 * 60; t <= 26 * 60; t += 30) { const h = Math.floor(t / 60) % 24, mm = t % 60, v = `${h}:${mm ? "30" : "00"}`; opts.push(`<option value="${v}">${v}${t >= 24 * 60 ? " (día sig.)" : ""}</option>`); } $("cv_inicio").innerHTML = opts.join(""); $("cv_fin").innerHTML = opts.join(""); })();
 const fillHoras = () => { const hh = horasDelHorario(); if (hh) $("sp_hrs").value = Math.ceil(hh); };
@@ -2300,6 +2382,7 @@ fetch("/me").then(r => r.json()).then(j => { if (j.locked) $("gate").classList.a
 }).catch(() => {});
 if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("/sw.js"); } catch (e) {} }
 </script>
+<div class="cfl" id="cfl" hidden></div>
 <div class="rv" id="rv" onclick="if(event.target===this)rvClose()"><div class="rvb" role="dialog" aria-modal="true" aria-labelledby="rv_h">
   <h3 id="rv_h">Revisión antes de enviar</h3><p class="rvs" id="rv_s"></p>
   <div id="rv_l"></div><div id="rv_end"></div>
