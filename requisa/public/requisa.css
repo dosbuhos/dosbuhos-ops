@@ -78,7 +78,7 @@
    One class, 44 px tall, scrolls sideways only as a row of chips — the page itself never does. */
 .filtros { display: flex; gap: 8px; overflow-x: auto; padding: 0 4px 2px; margin-bottom: 10px; scrollbar-width: none; }
 .filtros::-webkit-scrollbar { display: none; }
-.f-chip { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--rule);
+.f-chip { flex: none; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--rule);
   background: var(--card); color: var(--muted); font-size: .88rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .f-chip[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: transparent; }
 .f-chip:active { background: var(--press); }
@@ -109,6 +109,8 @@
 /* The area strip is the primary filter, so it scrolls on one line rather than
    wrapping into a block that pushes the list off a phone screen. */
 .tira { align-items: center; margin-bottom: 6px; }
+/* Chips that wrap onto a second row instead of scrolling off the edge of a phone. */
+.filtros.envuelve { flex-wrap: wrap; overflow: visible; padding: 0; }
 .tira-sep { flex: none; width: 1px; align-self: stretch; margin: 6px 4px; background: var(--rule); }
 .f-chip.tenue { color: var(--muted); border-style: dashed; }
 .f-chip.tenue[aria-pressed="true"] { color: var(--on-ink); border-style: solid; }

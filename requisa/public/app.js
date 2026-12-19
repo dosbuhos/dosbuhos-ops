@@ -244,25 +244,38 @@ async function vistaPrecios() {
   const d = await api('items' + (qs.toString() ? `?${qs}` : ''));
 
   const total = (d.areas || []).reduce((a, x) => a + (x.gasto || 0), 0);
-  const chips = [['area:', 'Todas', '', !areaPrecios]]
-    .concat((d.areas || []).map((a) => [`area:${a.categoria}`,
-      NOMBRE_AREA[a.categoria] || a.categoria, String(a.items), areaPrecios === a.categoria]));
+  // Areas are a select, not a chip strip: on a 390px phone only three chips fit and
+  // nobody found Bodega, Jardín or Limpieza without dragging. The count rides along in
+  // the option text so the list still says how big each area is.
+  const nItems = (d.areas || []).reduce((a, x) => a + x.items, 0);
+  const opcionesArea = [['', `Todas las áreas · ${nItems.toLocaleString('es-MX')}`]]
+    .concat((d.areas || []).map((a) => [a.categoria,
+      `${NOMBRE_AREA[a.categoria] || titulo(a.categoria)} · ${a.items.toLocaleString('es-MX')}`]));
+  // An area picked earlier may not exist in the current view; keep it selectable so the
+  // select never silently shows a different area than the list is filtered by.
+  if (areaPrecios && !opcionesArea.some(([v]) => v === areaPrecios)) {
+    opcionesArea.push([areaPrecios, `${NOMBRE_AREA[areaPrecios] || titulo(areaPrecios)} · 0`]);
+  }
   const especiales = [['ver:referencia', 'Contra el mercado'], ['ver:revisar', 'Revisar tamaño'],
     ['ver:unicas', 'Compradas una vez'], ['ver:fuera', 'Fuera del listado']];
 
   return `
   <label class="busca lead"><input id="q" value="${esc(busca)}" placeholder="Buscar un artículo" autocomplete="off"></label>
 
-  <div class="filtros tira" role="group" aria-label="Área">
-    ${chips.map(([k, t, n, on]) => `<button class="f-chip" data-corte="${k}" ${on ? 'aria-pressed="true"' : ''}>${esc(t)}${n ? `<small>${n}</small>` : ''}</button>`).join('')}
-    <span class="tira-sep" aria-hidden="true"></span>
-    ${especiales.map(([k, t]) => `<button class="f-chip tenue" data-corte="${k}" ${verPrecios === k.slice(4) ? 'aria-pressed="true"' : ''}>${t}</button>`).join('')}
+  <div class="campo">
+    <label for="area-precios">Área</label>
+    <select id="area-precios">${opcionesArea.map(([v, t]) =>
+      `<option value="${esc(v)}" ${areaPrecios === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
   </div>
 
   <div class="campo sep">
     <label for="orden">Ordenar por</label>
     <select id="orden">${ORDENES.map(([v, t]) =>
       `<option value="${v}" ${ordenPrecios === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+  </div>
+
+  <div class="filtros envuelve sep" role="group" aria-label="Otras vistas">
+    ${especiales.map(([k, t]) => `<button class="f-chip tenue" data-corte="${k}" ${verPrecios === k.slice(4) ? 'aria-pressed="true"' : ''}>${t}</button>`).join('')}
   </div>
 
   ${verPrecios === 'fuera' ? `<p class="nota sep">Esto no es un listado de precios: son servicios, donativos,
@@ -272,7 +285,7 @@ async function vistaPrecios() {
     compararse, así que normalmente no aparecen en el listado. Aquí es donde se alcanza a ver el equipo
     y los trabajos que se colaron entre los insumos.</p>` : ''}
 
-  <p class="cuenta">${d.items.length === 300 ? 'Los 300 más grandes de ' : ''}${(d.areas || []).reduce((a, x) => a + x.items, 0).toLocaleString('es-MX')} artículos · ${money(total)}${verPrecios || areaPrecios ? '' : ' comprados más de una vez'}</p>
+  <p class="cuenta">${d.items.length === 300 ? 'Los 300 más grandes de ' : ''}${nItems.toLocaleString('es-MX')} artículos · ${money(total)}${verPrecios || areaPrecios ? '' : ' comprados más de una vez'}</p>
 
   ${d.items.length ? `<div class="card lista sep">${d.items.map((i) => {
     // A unit price only means something when the pack size was read correctly and the line is a good
@@ -475,9 +488,8 @@ document.addEventListener('click', async (ev) => {
   const v = t.closest('[data-ver]');
   if (v) { verPrecios = v.dataset.ver; return pinta(); }
 
-  // Precios: the area chips and the three special views are one strip. Picking an area
-  // leaves the special views, and picking a special view clears the area, because
-  // "Fuera del listado" within one area is a slice nobody asked for.
+  // Precios: picking a special view clears the area, because "Fuera del listado" within
+  // one area is a slice nobody asked for. Areas themselves come from the select.
   const corte = t.closest('[data-corte]');
   if (corte) {
     const [tipo, valor] = corte.dataset.corte.split(':');
@@ -524,6 +536,7 @@ document.addEventListener('change', (ev) => {
 document.addEventListener('input', (ev) => {
   if (ev.target.id === 'q') { busca = ev.target.value; clearTimeout(pinta._t); pinta._t = setTimeout(pinta, 250); }
   if (ev.target.id === 'orden') { ordenPrecios = ev.target.value; pinta(); }
+  if (ev.target.id === 'area-precios') { areaPrecios = ev.target.value; pinta(); }
 });
 
 S.vista = location.hash.slice(1) || 'inicio';

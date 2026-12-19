@@ -20,7 +20,7 @@ game and ship directly.
   existe en el catálogo"). Caen todos en `sin_clasificar` y por tanto fuera del
   listado. Revisar los 30 más grandes por gasto y escribir reglas de descripción,
   o asignarlos a mano.
-- [ ] **Build watch paths.** Cada push reconstruye los ~15 workers del repo y se
+- [x] **Build watch paths.** Cada push reconstruye los ~15 workers del repo y se
   encolan, así que un deploy tarda 6+ minutos. Poner el watch path de cada worker a
   su carpeta en el dashboard (Settings → Build). Esto acelera todo lo demás.
 - [ ] **Solo caben 3 chips de área a 390 de ancho.** Nadie descubre que existen
@@ -109,5 +109,14 @@ la vista de computadora y la de reportes. NADA de esto está construido.
   `/api/clasificar` (solo filas que estaban en sin_clasificar, nada manual).
   Quedan 75 artículos, ~$30k, que no dicen nada ("No existe en el catálogo",
   "OTROS", folios de Mercado Libre, medicamentos): esos necesitan a alguien que
-  conozca la compra. Verificación en vivo pendiente (sin Chrome en esta pasada).
+  conozca la compra. Verificado en vivo: Fuera del listado → Sin clasificar muestra 75
+  artículos y $29.6k; PATO MEDIANO ya aparece en Cocina.
+- **19 dic 2026, 00:20** — Build watch paths. Los 24 workers conectados a este
+  repo ahora tienen include path `<carpeta>/*` (requisa, hub, cellar, etc.;
+  horizonte y horizonte-melanie comparten `horizonte/*`; dosbuhos-ops es
+  `zoho-inventory/*`; dosbuhos-mantenimiento es `mantenimiento/*`). Un push a
+  requisa/ ya solo construye requisa. Revisado antes que ninguna app importe
+  archivos de otra carpeta. Sin tocar: `arcade`, cuyo root `/arcade` no existe en
+  este repo (sigue en `*`). Ojo para apps nuevas: al crear el worker hay que
+  poner también su watch path, o vuelve a construir con cada push.
 
