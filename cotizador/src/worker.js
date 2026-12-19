@@ -428,6 +428,23 @@ export default {
     if (url.pathname === '/guia') return env.ASSETS.fetch(new Request(new URL('/guia', request.url), request));
     // Cómo se pagan los eventos, for the whole team (public/equipo.html): the rules only, no amounts per person, no PIN.
     if (url.pathname === '/equipo') return env.ASSETS.fetch(new Request(new URL('/equipo', request.url), request));
+    // Cambios (19 dic 2026): the change log is GitHub. Velada lists the commits that touched cotizador/ (cached 10 min in
+    // settings) so Eric and Melanie can see what changed, when, and who asked, without opening GitHub.
+    if (url.pathname === '/api/cambios') {
+      const row = await env.DB.prepare("SELECT v FROM settings WHERE k = 'cambios'").first();
+      let c = null; try { c = row ? JSON.parse(row.v) : null; } catch (e) {}
+      if (!c || Date.now() - (c.at || 0) > 10 * 60 * 1000) {
+        try {
+          const r = await fetch('https://api.github.com/repos/dosbuhos/dosbuhos-ops/commits?path=cotizador&per_page=60', { headers: { 'user-agent': 'velada-dosbuhos', accept: 'application/vnd.github+json' } });
+          if (r.ok) {
+            const j = await r.json();
+            c = { at: Date.now(), items: j.map(x => ({ sha: x.sha.slice(0, 7), fecha: x.commit.author.date, msg: String(x.commit.message || '').split('\n')[0].replace(/^Velada( proposal)?:\s*/i, ''), url: x.html_url })) };
+            await env.DB.prepare("INSERT INTO settings (k, v, updated_by, updated_at) VALUES ('cambios', ?, 'github', datetime('now')) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated_at = excluded.updated_at").bind(JSON.stringify(c)).run();
+          }
+        } catch (e) {}
+      }
+      return json({ items: c ? c.items : [] });
+    }
     if (url.pathname === '/api/equipo') {
       const { reglas } = await readReglas(env), out = {};
       for (const k of ['propina', 'equipo', 'meseros', 'puntos', 'bandas', 'topeExtra', 'extraDesde', 'montajeAntes', 'montajeDespues', 'garantiaHora']) if (reglas[k] !== undefined) out[k] = reglas[k];

@@ -61,8 +61,8 @@
 ## Change log (19 dic 2026)
 - Eric and Melanie both change the apps directly, no review step. GitHub history is the change log: every version is a commit
   and every push a Cloudflare deploy, so any version can be found and rolled back.
-- So every commit message says in plain words what changed and why (not just "fix"), and says who asked for it.
-- For any change to an app, also add a short dated line to the changelog in that app's README.md.
+- So every commit message starts with a plain-words line of what changed and why (not just "fix") and ends that line with
+  who asked for it, as "Pidió Eric." or "Pidió Melanie." Velada's menu → Cambios lists these lines from GitHub.
 
 ## House rules
 - Every screen follows UX.md (mobile first, lists show and sheets edit, real data, the review checklist) before it ships.

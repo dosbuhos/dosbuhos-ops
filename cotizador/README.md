@@ -92,6 +92,8 @@ The Acrobat quoter (Cotizador Para Eventos) as a phone app: capture the event, t
 
 - **Proposal, five pages and warmer copy (19 dic 2026).** 1 cover; 2 "Así imaginamos su velada" (timeline, a short story of the kitchen and the wines, a photo band); 3 "El lugar" (the booked space's photo large, what it includes); 4 "Su celebración, en detalle" (was "La inversión": La mesa y la copa, El lugar, Para completar la fiesta, Directo…; "Su celebración completa"); 5 "Cómo seguimos" (the three payments, notes, the signer and a closing line). Melanie signs with melanie@dosbuhos.com; the only phone is the events WhatsApp. The English translation has a fixed glossary (Fire & Cellar Grill, the Four Seasons Fountain, the Bodega de Arte…) and headings.
 
+- **Cambios (19 dic 2026).** Menu → Cambios lists the commits that touched cotizador/ (GitHub API, cached 10 min in settings `cambios`): date, what changed, who asked ("Pidió …" at the end of the commit's first line) and a link to the commit. GitHub is the change log; any version can be rolled back.
+
 ## Launch punch list (18 dic 2026, target: the next few days)
 
 1. **Melanie reviews the app in detail.** She runs a few real quotes on the phone and on the computer, and checks every deliverable: Propuesta, WhatsApp, Orden de servicio, Contabilidad and Personal. Then one or two more sessions with Eric to fix what she finds. Her commission on events outside the Winegarden is still 0 % until she sets it.

@@ -1115,11 +1115,17 @@
     <button onclick="menu(false);showProp()"><b>Propuesta y PDF</b><span>Lo que recibe el cliente, con el contrato</span></button>
     <a href="https://apps.dosbuhos.com/velada/"><b>Hojas de evento</b><span>Plantilla, pagos y cierre · Eric y Melanie</span></a>
     <button onclick="menu(false);$('howm').classList.add('on')"><b>Cómo funciona</b><span>Las reglas: precios, mínimo, espacio, personal y pagos</span></button>
+    <button onclick="menu(false);cambios()"><b>Cambios</b><span>Qué se cambió en Velada, cuándo y quién lo pidió</span></button>
     <a href="/guia"><b>Guía del cotizador</b><span>Cómo llenarlo, paso a paso</span></a>
     <button class="x" onclick="menu(false)">Cerrar</button>
   </nav>
 </div>
 
+<div class="rv" id="cambm" onclick="if(event.target===this)this.classList.remove('on')"><div class="rvb" role="dialog" aria-modal="true" aria-label="Cambios en Velada">
+  <h3>Cambios</h3><p class="rvs">Cada cambio queda en GitHub; se puede ver completo y regresar a cualquier versión.</p>
+  <div id="camb_l"></div>
+  <button type="button" class="rvc" onclick="$('cambm').classList.remove('on')">Cerrar</button>
+</div></div>
 <div class="rv" id="howm" onclick="if(event.target===this)this.classList.remove('on')"><div class="rvb" role="dialog" aria-modal="true" aria-label="Cómo funciona el cotizador">
   <h3>Cómo funciona</h3><p class="rvs">Las reglas del cotizador: precios, mínimo, espacio, personal y pagos. La guía completa está en el menú.</p>
   <div class="howb" id="how_b"></div>
@@ -2241,6 +2247,15 @@ function rvEvento() {
   if (S.pct > P.cortesiaMax) x.push(`Descuento de ${S.pct} %: más de ${P.cortesiaMax} % necesita autorización de Eric.`);
   if (O && O.n && !O.coord) x.push("Hay otros servicios sin cargo por coordinación. ¿A propósito?");
   return x;
+}
+// Cambios (19 dic 2026): the change log from GitHub, newest first.
+async function cambios() {
+  $("cambm").classList.add("on"); $("camb_l").innerHTML = `<div class="rvr"><div class="d" style="margin-left:0">Cargando…</div></div>`;
+  let it = []; try { it = (await (await fetch("/api/cambios")).json()).items || []; } catch (e) {}
+  const esc2 = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  $("camb_l").innerHTML = it.length ? it.map(x => { const d = new Date(x.fecha), who = (/(pidi[oó]|asked by)\s+([A-ZÁÉÍÓÚ][a-záéíóú]+)/i.exec(x.msg) || [])[2] || "";
+    return `<div class="rvr"><div class="h" style="font-size:16px;font-weight:500">${esc2(x.msg.replace(/\s*(\(|)?(pidi[oó]|asked by)\s+\w+\.?\)?\s*$/i, ""))}</div><div class="d" style="margin-left:0">${d.toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · ${d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}${who ? " · lo pidió " + esc2(who) : ""} · <a href="${x.url}" target="_blank" rel="noopener" style="color:inherit">${x.sha}</a></div></div>`; }).join("")
+    : `<div class="rvr"><div class="d" style="margin-left:0">No se pudo leer el historial ahora. Inténtalo en un momento.</div></div>`;
 }
 async function revisar() {
   if (!LAST) return; recalc();
