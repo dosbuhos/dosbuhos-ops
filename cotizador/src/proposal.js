@@ -1,4 +1,4 @@
-// Proposal PDF template — three Letter pages rendered by Browser Rendering (see worker.js /pdf).
+// Proposal PDF template — five Letter pages (cover, the evening, the setting, the numbers, next steps) rendered by Browser Rendering (see worker.js /pdf).
 // Takes the quote the app computed (public/index.html → proposalData()) and returns a self-contained HTML document.
 import { FONT_CSS, LOGO_DARK, LOGO_LIGHT, PHOTOS } from './assets.js';
 const photo = f => PHOTOS[f] || '';
@@ -12,6 +12,9 @@ const SPACE = {
   rest: { name: 'El restaurante', photo: 'lunch-table.jpg', cap: 'Nuestra mesa bajo los mezquites' },
 };
 
+// Who signs the proposal (19 dic 2026): Melanie's own email; the events WhatsApp line (Luis checks it) is the only phone.
+const contacto = por => { const n = String(por || '').trim(); return { n: n || 'Eventos Dos Búhos', mail: /^melanie/i.test(n) ? 'melanie@dosbuhos.com' : 'eventos@dosbuhos.com' }; };
+const WA = '+52 415 139 0978';
 const lc1 = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
 export function introText(d) {
   const who = d.cliente ? esc(d.cliente) + ', gracias' : 'Gracias';
@@ -46,7 +49,7 @@ export function proposalHTML(d, base, note) {
     ? ['Coordinación de Dos Búhos de principio a fin', 'Nuestra cocina, con montaje y cierre', 'Mobiliario, mantelería y vajilla', 'Cristalería de la casa', 'Estacionamiento atendido', 'Sanitarios atendidos', `${d.space.hrs || 3} horas de evento`]
     : d.space?.key === 'rest' ? ['Mesa reservada en horario regular', 'Hasta 3 horas', 'Servicio de nuestro equipo'] : [];
   const pageHead = (k) => `<div class="ph"><img src="${LOGO_DARK}" alt="Dos Búhos"><span>${esc(k)}</span></div>`;
-  const pages = d.contrato && !d.contrato.adjunto ? 4 : 3;   // with the real contract attached, the placeholder page goes away
+  const pages = d.contrato && !d.contrato.adjunto ? 6 : 5;   // with the real contract attached, the placeholder page goes away
   const pageFoot = (n) => `<div class="pf"><span>Bodega Dos Búhos · Viñedo orgánico certificado · San Miguel de Allende, Guanajuato</span><span>${n} / ${pages}</span></div>`;
   const K = d.contrato;
 
@@ -101,6 +104,23 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
 .inc{display:grid;grid-template-columns:1fr 1fr;column-gap:.25in;row-gap:.04in;margin-top:.1in}
 .inc div{font-size:9pt;color:#2b2420;padding-left:.16in;position:relative}
 .inc div:before{content:"";position:absolute;left:0;top:.09in;width:5px;height:5px;background:#a0783a;border-radius:50%}
+/* 19 dic 2026: story, place and next-steps pages */
+.story{margin-top:.1in;font-family:"Cormorant Garamond",Georgia,serif;font-size:14pt;line-height:1.45;color:#2b2420;max-width:6.4in}
+.story p{margin-bottom:.12in}
+.hero3{height:3.1in;background:#ccc center/cover no-repeat}
+.cap3{font-size:7.5pt;color:#9a9184;margin-top:.06in;letter-spacing:.04em}
+.spc2{display:grid;grid-template-columns:1.35fr 1fr;column-gap:.4in;margin-top:.22in}
+.spc2 p{font-size:10pt;margin-bottom:.09in}
+.inc1 div{font-size:9.5pt;padding:.035in 0 .035in .17in;position:relative;border-bottom:1px solid #e9e2d2}
+.inc1 div:before{content:"";position:absolute;left:0;top:.12in;width:5px;height:5px;background:#a0783a;border-radius:50%}
+.pnx .pay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3in;margin-top:.1in;padding-top:.18in;border-top:1px solid #d8c9a9}
+.pnx .pay .k,.pnx .nc .k{font-size:8pt;letter-spacing:.2em;color:#8a6a2f}
+.pnx .pay .v{font-family:"Cormorant Garamond",Georgia,serif;font-size:22pt;color:#5a1f2b;margin:.05in 0 .03in}
+.pnx .pay .s{font-size:9.5pt;color:#5c4a4d;line-height:1.45}
+.pnx .nc{display:grid;grid-template-columns:1.5fr 1fr;gap:.4in;margin-top:.32in;padding-top:.2in;border-top:1px solid #d8c9a9;font-size:10pt;line-height:1.5}
+.pnx .nc p{margin-bottom:.07in}
+.pnx .firma{font-family:"Cormorant Garamond",Georgia,serif;font-size:17pt;color:#5a1f2b;margin:.12in 0 0}
+.pnx .cierre{margin-top:.34in;font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:15pt;line-height:1.4;color:#5a1f2b;border-left:2px solid #a0783a;padding-left:.2in;max-width:6.2in}
 /* investment */
 .ln{display:flex;justify-content:space-between;gap:.3in;padding:.075in 0;border-bottom:1px solid #e9e2d2;font-size:10pt;font-weight:400}
 .ln.sub{font-weight:300;color:#7d7466;font-size:9.5pt;padding:.045in 0;border-bottom:0}
@@ -222,27 +242,40 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
     </div>
     <div class="in3">${[...(d.it || []).slice(0, 2).map(([t, h, x]) => [h, x]), ['El espacio', d.space?.key === 'rest' ? 'Una mesa en nuestro restaurante, en horario regular' : sp ? `${d.space?.est ? 'La hacienda completa' : sp.name} en exclusiva, con nuestro personal de operación` : 'Por definir juntos']].map(([h, x]) => `<div><div class="k">${esc(h)}</div>${esc(String(x || '').replace(/,? ingredientes de la huerta y del Bajío/, '').replace(/: /, ', ').replace(/\.$/, ''))}</div>`).join('')}</div>
   </div>
-  <div class="cf">Vigente hasta el ${esc(vigencia())} · precios en pesos mexicanos<br>${esc(d.por || 'Eventos Dos Búhos')} · eventos@dosbuhos.com · +52 415 139 0978</div>
+  <div class="cf">Vigente hasta el ${esc(vigencia())} · precios en pesos mexicanos<br>${esc(contacto(d.por).n)} · ${contacto(d.por).mail} · WhatsApp de eventos ${WA}</div>
 </section>
 
-<!-- 2 · La velada -->
+<!-- 2 · La velada (19 dic 2026: the evening gets its own page, the place its own; five pages in all) -->
 <section class="pg">
   ${pageHead('Propuesta · ' + title)}
   <div class="bd">
-    <h2>El ritmo de su velada<small>Cómo transcurre el día, de la llegada a la despedida</small></h2>
+    <h2>Así imaginamos su velada<small>De la llegada a la última copa</small></h2>
     <div class="it">${(d.it || []).length ? d.it.map(([t, h, x]) => `<div class="t">${esc(t)}&nbsp;</div><div class="d"><b>${esc(h)}</b><span>${esc(x)}</span></div>`).join('') : `<div class="t">&nbsp;</div><div class="d"><span>Afinamos juntos el menú, la barra y los tiempos.</span></div>`}</div>
-    <h2 style="margin-top:0">El espacio<small>${esc(sp ? sp.name : 'Por definir')}</small></h2>
-    <div class="spc">
-      <div><div class="im" style="background-image:url('${sp ? (used.add(sp.photo), photo(sp.photo)) : pick(hasTour ? 'recorrido.jpg' : 'hacienda.jpg', 'lunch-table.jpg')}')"></div><div class="cap">${esc(sp ? sp.cap : 'Bodega Dos Búhos')}</div></div>
-      <div>${para(d.space?.text || 'Elegimos juntos el espacio que mejor le vaya a su grupo: la Bodega de Arte, el Winegarden o una mesa en nuestro restaurante.')}
-        ${incl.length ? `<div class="inc">${incl.map(x => `<div>${esc(x)}</div>`).join('')}</div>` : ''}</div>
+    <div class="story">
+      <p>Todo lo que llega a su mesa sale de nuestra cocina y de nuestra tierra: verduras de la huerta, productores del Bajío que conocemos por su nombre y el fuego como manera de cocinar. Los vinos son nuestros, de un viñedo orgánico certificado a 2,000 metros de altura, y los sirve el mismo equipo que los cuida todo el año.</p>
+      <p>Nuestro trabajo es que ustedes no tengan que pensar en nada más que en su gente.</p>
     </div>
   </div>
-  <div class="band" style="background-image:url('${pick('hacienda.jpg', 'recorrido.jpg', 'lunch-table.jpg')}')"><span>Viñedo orgánico certificado a 2,000 metros · San Miguel de Allende</span></div>
+  <div class="band tall" style="background-image:url('${pick(isBoda ? 'lunch-table.jpg' : 'wedding-toast.jpg', 'lunch-table.jpg', 'recorrido.jpg')}')"><span>La mesa larga, el vino de la casa y la tarde que se alarga</span></div>
   ${pageFoot(2)}
 </section>
 
-<!-- 3 · La inversión (19 dic 2026, the approved "Nueva · la inversión") -->
+<!-- 3 · El lugar -->
+<section class="pg">
+  ${pageHead('Propuesta · ' + title)}
+  <div class="bd">
+    <h2>El lugar<small>${esc(sp ? (d.space?.est ? 'La hacienda completa, con ' + lc1(sp.name) + ' como espacio principal' : sp.name) : 'Por definir juntos')}</small></h2>
+    <div class="hero3" style="background-image:url('${sp ? (used.add(sp.photo), photo(sp.photo)) : pick(hasTour ? 'recorrido.jpg' : 'hacienda.jpg', 'lunch-table.jpg')}')"></div>
+    <div class="cap3">${esc(sp ? sp.cap : 'Bodega Dos Búhos')}</div>
+    <div class="spc2">
+      <div>${para(d.space?.text || 'Elegimos juntos el espacio que mejor le vaya a su grupo: la Bodega de Arte, el Winegarden o una mesa en nuestro restaurante.')}</div>
+      ${incl.length ? `<div><div class="k" style="margin-bottom:.08in">Ya está contemplado</div><div class="inc1">${incl.map(x => `<div>${esc(x)}</div>`).join('')}</div></div>` : ''}
+    </div>
+  </div>
+  ${pageFoot(3)}
+</section>
+
+<!-- 4 · Su celebración, en detalle (the numbers; was "La inversión") -->
 ${(() => {
   const grp = (L, tot) => { const rows = (L || []).filter(x => !(x[2] === 'sub' && /^subtotal/i.test(x[0])));
     return rows.map(([a, b, k]) => { const iva = /^IVA/i.test(a), [x, y] = lineParts(a);
@@ -255,15 +288,24 @@ ${(() => {
   return `<section class="pg iv${nl > 8 || d.minNote || (nl > 6 && d.directo) ? ' dense' : ''}">
   ${pageHead('Propuesta · ' + title)}
   <div class="bd">
-    <h2>La inversión</h2>
+    <h2>Su celebración, en detalle</h2>
     <div class="ivs">${esc([d.pax ? d.pax + ' invitados' : '', lc1(d.fecha || ''), 'precios en pesos mexicanos'].filter(Boolean).join(' · '))}</div>
-    ${(d.fb?.lines || []).length ? `<div class="g">Alimentos y bebidas</div>${grp(d.fb.lines, d.fb.total)}` : ''}
-    ${d.sp ? `<div class="g">El espacio</div>${grp(d.sp.lines, d.sp.total)}` : ''}
-    ${d.otros ? `<div class="g">Otros servicios</div>${grp(d.otros.lines, d.otros.total)}${d.otros.nota ? `<div class="ap" style="margin-top:.05in">${esc(d.otros.nota)}</div>` : ''}` : ''}
-    ${(d.aparte?.lines || []).length ? `<div class="g">${(d.aparte.lines || []).some(x => /proveedor/.test(x[0])) ? 'Pagos directos' : 'Pago directo, en efectivo'}</div>${grp(d.aparte.lines, d.directo)}` : ''}
-    <div class="gt"><div><div class="k">Total del evento</div><div class="n">${d.directo ? `Pago a Dos Búhos ${esc(d.dbTotal)} · directo ${esc(d.directo)}` : `${d.fact ? 'Servicio e ' : ''}IVA incluido`}</div></div><div><div class="v">${esc(d.grand || '$0')}</div><div class="pp">${esc(d.pp ? d.pp + ' por invitado' : '')}</div></div></div>
+    ${(d.fb?.lines || []).length ? `<div class="g">La mesa y la copa</div>${grp(d.fb.lines, d.fb.total)}` : ''}
+    ${d.sp ? `<div class="g">El lugar</div>${grp(d.sp.lines, d.sp.total)}` : ''}
+    ${d.otros ? `<div class="g">Para completar la fiesta</div>${grp(d.otros.lines, d.otros.total)}${d.otros.nota ? `<div class="ap" style="margin-top:.05in">${esc(d.otros.nota)}</div>` : ''}` : ''}
+    ${(d.aparte?.lines || []).length ? `<div class="g">${(d.aparte.lines || []).some(x => /proveedor/.test(x[0])) ? 'Directo a los proveedores' : 'Directo al equipo de servicio, en efectivo'}</div>${grp(d.aparte.lines, d.directo)}` : ''}
+    <div class="gt"><div><div class="k">Su celebración completa</div><div class="n">${d.directo ? `Pago a Dos Búhos ${esc(d.dbTotal)} · directo ${esc(d.directo)}` : `${d.fact ? 'Servicio e ' : ''}IVA incluido`}</div></div><div><div class="v">${esc(d.grand || '$0')}</div><div class="pp">${esc(d.pp ? d.pp + ' por invitado' : '')}</div></div></div>
     ${d.minNote ? `<div class="min2">${esc(d.minNote)}</div>` : ''}
     ${d.directo ? `<div class="ap">Los meseros banqueteros son una contratación externa que les ayudamos a hacer con las empresas de servicio con las que tenemos convenio; se les paga directamente, en efectivo. La propina se entrega en efectivo con el pago final y no se factura.${d.aparte?.check && (!d.contrato || d.contrato.adjunto) ? ` &#9744; ${esc(d.aparte.check)}.` : ''}</div>` : ''}
+  </div>
+  <div class="pf"><span>Bodega Dos Búhos · Viñedo orgánico certificado · San Miguel de Allende, Guanajuato</span><span>4 / ${pages}</span></div>
+</section>
+
+<!-- 5 · Cómo seguimos -->
+<section class="pg pnx">
+  ${pageHead('Propuesta · ' + title)}
+  <div class="bd">
+    <h2>Cómo seguimos<small>Tres pasos para que la fecha sea suya</small></h2>
     <div class="pay">
       <div><div class="k">1 · Apartar la fecha</div><div class="v">${money(half)}</div><div class="s">50 % del pago a Dos Búhos y la firma del contrato</div></div>
       <div><div class="k">2 · Saldo</div><div class="v">${money(db - half)}</div><div class="s">30 días antes; número final de invitados 14 días antes</div></div>
@@ -271,12 +313,14 @@ ${(() => {
     </div>
     <div class="nc">
       <div><div class="k">Notas</div>${notas ? para(notas) : '<p>Opción vegetariana en todos los menús. Compártannos alergias 14 días antes.</p>'}</div>
-      <div><div class="k">Su contacto</div>${esc(d.por || 'Eventos Dos Búhos')} · <a href="mailto:eventos@dosbuhos.com" style="color:inherit;text-decoration:none">eventos@dosbuhos.com</a> · WhatsApp +52 415 139 0978</div>
+      <div><div class="k">Su contacto</div><p>Cualquier duda, ajuste o idea nueva, aquí estamos.</p><p class="firma">${esc(contacto(d.por).n)}</p><p>Eventos · Bodega Dos Búhos<br><a href="mailto:${contacto(d.por).mail}" style="color:inherit;text-decoration:none">${contacto(d.por).mail}</a><br>WhatsApp de eventos ${WA}</p></div>
     </div>
+    <div class="cierre">Aquí la tierra pone el vino y la cocina pone la mesa. Ustedes traen lo único que no podemos sembrar: a su gente. Será un gusto recibirlos.</div>
   </div>
-  <div class="pf"><span>Bodega Dos Búhos · Viñedo orgánico certificado · San Miguel de Allende, Guanajuato</span><span>3 / ${pages}${K && K.adjunto ? ' · sigue el contrato' : ''}</span></div>
+  <div class="band" style="background-image:url('${pick('hacienda.jpg', 'recorrido.jpg', 'lunch-table.jpg')}')"><span>Viñedo orgánico certificado a 2,000 metros · San Miguel de Allende</span></div>
+  ${pageFoot(5)}
 </section>`; })()}
-${K && !K.adjunto ? `<!-- 4 · Contrato (placeholder, only when the real contract is not attached) -->
+${K && !K.adjunto ? `<!-- 6 · Contrato (placeholder, only when the real contract is not attached) -->
 <section class="pg">
   ${pageHead('Contrato · ' + title)}
   <div class="bd">
@@ -293,7 +337,7 @@ ${K && !K.adjunto ? `<!-- 4 · Contrato (placeholder, only when the real contrac
     </div>
     <div class="fecha">Lugar y fecha: San Miguel de Allende, Guanajuato, ____ de ______________ de 20___</div>
   </div>
-  ${pageFoot(4)}
+  ${pageFoot(6)}
 </section>` : ''}
 <script>
 // The cover tightens itself if the summary under the totals would reach the validity line (long English text, long menus).
