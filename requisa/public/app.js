@@ -248,6 +248,10 @@ async function vistaPrecios() {
   const d = await api('items' + (qs.toString() ? `?${qs}` : ''));
 
   const total = (d.areas || []).reduce((a, x) => a + (x.gasto || 0), 0);
+  // The count line describes the list on screen: one area when one is picked, else the view.
+  const areaSel = areaPrecios && (d.areas || []).find((a) => a.categoria === areaPrecios);
+  const enVista = areaPrecios ? { items: areaSel?.items || 0, gasto: areaSel?.gasto || 0 }
+    : { items: (d.areas || []).reduce((a, x) => a + x.items, 0), gasto: total };
   // One "Mostrar" select holds every slice of the page: the areas of the price list,
   // the four special views, and the areas inside a special view. A chip strip showed
   // three areas on a 390px phone and hid the rest off the edge; a select shows them all
@@ -302,7 +306,7 @@ async function vistaPrecios() {
     compararse, así que normalmente no aparecen en el listado. Aquí es donde se alcanza a ver el equipo
     y los trabajos que se colaron entre los insumos.</p>` : ''}
 
-  <p class="cuenta">${d.items.length === 300 ? 'Los 300 más grandes de ' : ''}${nItems.toLocaleString('es-MX')} artículos · ${money(total)}${verPrecios || areaPrecios ? '' : ' comprados más de una vez'}</p>
+  <p class="cuenta">${d.items.length === 300 ? 'Los 300 más grandes de ' : ''}${n(enVista.items)} artículos · ${money(enVista.gasto)}${verPrecios || areaPrecios ? '' : ' comprados más de una vez'}</p>
 
   ${d.items.length ? `<div class="card lista sep">${d.items.map((i) => {
     // A unit price only means something when the pack size was read correctly and the line is a good
