@@ -227,9 +227,10 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     const baseCom = cfg.comisionBase === 'total' ? (calc.antesIva || consumo) : consumo;
     const enEspacio = calc.espacio === 'bodega' || calc.espacio === 'garden';
     const melRenta = enEspacio ? renta * (cfg.rentaMelanie || 0) / 100 : 0, fondo = enEspacio ? renta * (cfg.rentaFondo || 0) / 100 : 0;
-    const otro = baseCom * (cfg.comision || 0) / 100;
+    // Per event, Eric or Melanie can waive her food-and-drink commission (opts.sinComision, from the event sheet).
+    const sinCom = !!(opts && opts.sinComision), otro = sinCom ? 0 : baseCom * (cfg.comision || 0) / 100;
     const comision = { pct: cfg.comision || 0, base: baseCom, otro, renta, enEspacio, melRenta, fondo, rentaPct: cfg.rentaMelanie || 0,
-      fondoPct: cfg.rentaFondo || 0, monto: otro, pendiente: !cfg.comision };
+      fondoPct: cfg.rentaFondo || 0, monto: otro, pendiente: !cfg.comision, sin: sinCom };
     const vendioLuis = /luis/i.test(calc.por || ''), baseLuis = calc.baseComision ?? (consumo + renta), T = cfg.luisTramos || {};
     const opciones = [T.t1, T.t2, T.t3].map(pct => ({ pct: pct || 0, monto: vendioLuis ? baseLuis * (pct || 0) / 100 : 0 }));
     const comisionLuis = { aplica: vendioLuis, base: baseLuis, opciones, tramos: T, monto: 0 };   // monto: set by the accountants, not per event

@@ -333,6 +333,7 @@
     <div class="card" id="c_cash"></div>
     <h2>Comisiones y renta</h2>
     <div class="lines" id="c_com"></div>
+    <label class="ck"><input type="checkbox" data-b="comision.sinMelanie"><span>Sin comisión de Melanie en este evento<small>Se decide evento por evento; la renta del espacio no cambia</small></span></label>
     <h2>Margen del evento<small>Lo que queda para Dos Búhos</small></h2>
     <div class="lines" id="c_margen"></div>
   </section>
@@ -377,7 +378,7 @@ function comLines(P) {
   const K = P.comision, L = P.comisionLuis || {}, row = (a, d, v) => `<div class="ln"><b>${a}${d ? `<span class="d">${d}</span>` : ""}</b><i>${v}</i></div>`;
   return (K.enEspacio ? row("Melanie · renta del espacio", `${K.rentaPct} % de ${m(K.renta)} · rendimiento de su inversión, no es comisión`, m(K.melRenta)) +
       row("Fondo de mantenimiento", `${K.fondoPct} % de la renta · se guarda aparte`, m(K.fondo)) : "") +
-    row("Melanie · comisión", K.pendiente ? "porcentaje por definir" : `${K.pct} % sobre ${m(K.base)} de alimentos y bebidas`, K.pendiente ? "—" : m(K.otro)) +
+    row("Melanie · comisión", K.sin ? "sin comisión en este evento" : K.pendiente ? "porcentaje por definir" : `${K.pct} % sobre ${m(K.base)} de alimentos y bebidas`, K.sin ? m(0) : K.pendiente ? "—" : m(K.otro)) +
     (L.aplica ? luisFilas(L).map(([a, d, v]) => row(a, d, v)).join("") : row("Luis", "no la vendió Luis", "—"));
 }
 // Luis's commission per event at his three contract rates; the accountants pick the rate from his month's total.
@@ -486,7 +487,7 @@ function calcFor(final) {
   const c = Object.assign({}, C);
   if (final && num(get(E, "cierre.hrs"))) c.hrs = num(get(E, "cierre.hrs"));
   const tarjeta = (E.pagos || []).filter(x => /tarjeta/i.test(x.metodo || "")).reduce((s, x) => s + num(x.monto), 0);
-  return V.pagos(c, CFG, { tarjeta, extras: E.extras || [], recibido: final ? get(E, "propina.recibida") : null, proveedor: get(E, "lino.prov") || C.lino?.tier || "premium" });
+  return V.pagos(c, CFG, { tarjeta, extras: E.extras || [], recibido: final ? get(E, "propina.recibida") : null, proveedor: get(E, "lino.prov") || C.lino?.tier || "premium", sinComision: !!get(E, "comision.sinMelanie") });
 }
 // Slot keys: role + position within the role (names stay put if counts change); extras by their order.
 function keyed(P) { const cnt = {}; let xi = 0; return P.filas.map(f => ({ ...f, key: f.extra ? "x" + (xi++) : f.rol + "#" + (cnt[f.rol] = (cnt[f.rol] || 0) + 1) })); }
