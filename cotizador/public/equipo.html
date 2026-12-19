@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cómo se pagan los eventos · Dos Búhos</title>
+<meta name="theme-color" content="#5c1e33">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  @font-face{font-family:"Cormorant Garamond";font-weight:500;font-style:normal;font-display:swap;src:url(fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2")}
+  @font-face{font-family:Lato;font-weight:300;font-style:normal;font-display:swap;src:url(fonts/lato-latin-300-normal.woff2) format("woff2")}
+  @font-face{font-family:Lato;font-weight:400;font-style:normal;font-display:swap;src:url(fonts/lato-latin-400-normal.woff2) format("woff2")}
+  :root{--bg:#f6f2e7;--paper:#fffef8;--ink:#2b2420;--wine:#5c1e33;--gold:#a0783a;--muted:#7d7466;--line:#e4dccb;--red:#b8302a;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--ink);font-family:Lato,system-ui,sans-serif;font-weight:300;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .top{background:var(--wine);color:#f6f2e7;padding:calc(var(--sat) + 14px) 18px 14px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+  .top img{height:26px;display:block}
+  .top .t{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;opacity:.85}
+  .top a{white-space:nowrap;border:1px solid rgba(246,242,231,.4);color:#f6f2e7;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;padding:7px 10px;text-decoration:none}
+  .wrap{max-width:640px;margin:0 auto;padding:18px 16px calc(var(--sab) + 40px)}
+  h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:26px;color:var(--wine);margin:26px 0 8px;line-height:1.1}
+  h2 small{display:block;font-family:Lato,sans-serif;font-weight:300;font-size:13px;color:var(--muted);margin-top:2px}
+  .card{background:var(--paper);border:1px solid var(--line);padding:4px 14px}
+  .row{padding:11px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+  .row:last-child{border-bottom:0}
+  .row b{display:block;font-weight:400;color:var(--ink)}
+  .row span{color:var(--muted)}
+  .rule{border-left:3px solid var(--gold);padding-left:12px}
+  .rule.red{border-left-color:var(--red)}
+  .lead{font-size:15px;color:var(--ink);padding:4px 2px 0}
+  .k{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);padding:12px 0 2px}
+  a.btn{display:block;text-align:center;background:var(--wine);color:#f6f2e7;text-decoration:none;font-size:11px;letter-spacing:.2em;text-transform:uppercase;padding:14px;margin-top:22px}
+  .pts{display:grid;grid-template-columns:1fr auto;gap:0}
+  .pts div{padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+  .pts div:nth-child(2n){text-align:right;font-weight:400;color:var(--wine)}
+  .ex{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+  .ex:last-child{border-bottom:0}
+  .ex b{font-weight:400}
+  .ex i{font-style:normal;font-family:"Cormorant Garamond",Georgia,serif;font-size:22px;color:var(--wine);white-space:nowrap}
+  .bar{grid-column:1 / -1;height:6px;background:#ece4d2;border-radius:3px;overflow:hidden}
+  .bar span{display:block;height:6px;background:var(--gold);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="top"><div><img src="icons/logo-light.png" alt="Dos Búhos"><div class="t">Cómo se pagan los eventos</div></div></div>
+<div class="wrap">
+  <p class="lead">Las reglas son las mismas para todos y se fijan antes de cada evento. Tu pago es tuyo: no publicamos lo que gana cada quien. Después de cada evento recibes un mensaje con tu pago.</p>
+
+  <h2>Tu pago del evento<small>Es aparte de tu sueldo normal</small></h2>
+  <div class="card">
+    <div class="row"><b>1 · Tiempo extra</b><span>Las horas del evento se pagan al doble, hasta <span id="tope">4</span> horas por evento.</span></div>
+    <div class="row"><b>2 · Tu parte de la propina</b><span>La propina es el <span id="pr">15</span> % de alimentos y bebidas antes de IVA. El <span id="eq">10</span> % es para nuestro equipo y se reparte por puntos según el puesto; el <span id="me">5</span> % es para los meseros. La propina del recorrido es toda para nuestro equipo.</span></div>
+    <div class="row rule"><b>3 · Tu mínimo garantizado</b><span>Nunca ganas menos de <b style="display:inline" id="ga">1.5</b> días normales por evento. Si el tiempo extra y la propina no llegan, la casa completa la diferencia con un bono por evento.</span></div>
+  </div>
+
+  <h2>Puntos por puesto<small>Cuántas partes de la propina del equipo le tocan a cada lugar</small></h2>
+  <div class="card"><div class="pts" id="pts"></div></div>
+
+  <h2>Cuánto se gana<small>Ejemplos con las reglas de diciembre de 2026, en días normales, aparte de tu sueldo</small></h2>
+  <div class="card">
+    <div class="ex"><b>Cena para 30 invitados, 4 horas<br><span style="color:var(--muted);font-size:13px">Aquí entra el mínimo garantizado</span></b><i>1.5 días</i><div class="bar"><span style="width:47%"></span></div></div>
+    <div class="ex"><b>Cena para 90 invitados, 5 horas</b><i>1.9 a 2.6 días</i><div class="bar"><span style="width:81%"></span></div></div>
+    <div class="ex"><b>Cena para 150 invitados, 5 horas</b><i>2.3 a 3.2 días</i><div class="bar"><span style="width:100%"></span></div></div>
+  </div>
+  <p class="lead" style="font-size:13.5px;color:var(--muted)">El rango va del puesto con menos puntos al de más. Si trabajaste tu turno normal ese día, el evento se suma a tu día.</p>
+
+  <h2>Si la propina llega incompleta<small>Lo que de verdad dejó el cliente</small></h2>
+  <div class="card"><div class="row"><span>Se reparte lo que llegó, en la misma proporción para todos. Tu mínimo garantizado se respeta: la casa completa la diferencia.</span></div></div>
+
+  <h2>Cómo se apartan los lugares</h2>
+  <div class="card">
+    <div class="row"><span>La cotización fija cuántos lugares hay por puesto. Te anotas con Melanie; los lugares los asignan Melanie o Michael. Si hay más interesados que lugares, rotamos.</span></div>
+    <div class="row"><span>Después del evento recibes tu pago por mensaje, en privado: horas, puntos, bono si aplica y el total.</span></div>
+  </div>
+</div>
+<script src="reglas.js"></script>
+<script>
+(async () => {
+  const ROL = [["coordinador", "Coordinación"], ["chef", "Chef"], ["sous", "Sous chef"], ["cocinero", "Cocinero(a)"], ["lavaloza", "Lavaloza"], ["externo", "Cocina o lavaloza externo (además, su pago por hora)"]];
+  let o = {}; try { o = await (await fetch("/api/equipo")).json(); } catch (e) {}
+  const c = window.VELADA ? VELADA.config(o) : o, $ = id => document.getElementById(id);
+  if (c.topeExtra) $("tope").textContent = c.topeExtra;
+  if (c.propina != null) { $("pr").textContent = c.propina; $("eq").textContent = c.equipo; $("me").textContent = c.meseros; }
+  if (c.bandas) $("ga").textContent = c.bandas[0][1];
+  const P = c.puntos || {};
+  $("pts").innerHTML = ROL.filter(([k]) => P[k] != null).map(([k, t]) => `<div>${t}</div><div>${P[k]} ${P[k] === 1 ? "punto" : "puntos"}</div>`).join("");
+})();
+</script>
+</body>
+</html>

@@ -264,6 +264,8 @@
     <h2>Para anotarse<small>Por puesto, sin nombres · para el grupo del equipo</small></h2>
     <pre class="txt" id="p_opt"></pre>
     <div style="display:flex;gap:8px;margin-top:8px"><button class="btn sec" onclick="copyTxt('p_opt', this)">Copiar</button><button class="btn" onclick="waTxt($('p_opt').textContent)">WhatsApp</button></div>
+    <h2>Pago de cada quien<small>Un mensaje por persona · nadie ve lo de los demás</small></h2>
+    <div class="lines" id="p_stmt"></div>
   </section>
 
   <section data-tab="orden">
@@ -519,7 +521,7 @@ function renderPersonal(P, F) {
   document.querySelectorAll("input[data-slot]").forEach(el => el.addEventListener("change", () => {
     const k = el.dataset.slot, prev = (E.asign || {})[k] || "", v = el.value.trim(); E.asign = E.asign || {};
     if (v === prev) return; E.asign[k] = v; const f = F.find(x => x.key === k);
-    log(v ? `${f ? f.nombre : k}: ${v}${prev ? ` (antes ${prev})` : ""}` : `${f ? f.nombre : k}: sin asignar (antes ${prev})`); queueSave(); renderResumen(P, F);
+    log(v ? `${f ? f.nombre : k}: ${v}${prev ? ` (antes ${prev})` : ""}` : `${f ? f.nombre : k}: sin asignar (antes ${prev})`); queueSave(); renderResumen(P, F); renderStmt(F);
   }));
   const L = P.lino, md = P.mdb, prov = CFG.linoNombre || "el proveedor";
   $("p_lino").innerHTML = (L.n || md.n) ? [
@@ -538,14 +540,39 @@ function renderPersonal(P, F) {
   ].filter(r => r[1] > 0.5).map(([a, v, d]) => `<div class="ln"><b>${a}<span class="d">${d}</span></b><i>${m(v)}</i></div>`).join("") +
     `<div class="ln tot"><b>Total para la casa</b><i>${m(K.total)}</i></div><div class="ln sub"><b>La propina no es costo de la casa: la paga el cliente${C.fact ? " (servicio facturado)" : " en efectivo"}.</b><i></i></div>`;
   $("p_opt").textContent = optText(P, F);
+  renderStmt(F);
+}
+// One private message per person (19 dic 2026): their hours, tip points, any top-up to the guarantee, the total and what it
+// equals in normal days. Before the event is closed it is an estimate with the agreed tip; after, the tip actually received.
+let STMT = [];
+function renderStmt(F0) {
+  const fin = !!(E.cierre && E.cierre.cerrado), F = fin ? keyed(calcFor(true)) : F0, ev = C.evento || C.cliente || "el evento";
+  STMT = F.map(f => {
+    const n = nombre(f), first = n.split(" ")[0];
+    if (!n) return null;
+    const L = [`Hola ${first}, este es tu pago del evento ${ev}${C.fecha ? `, ${C.fecha.toLowerCase()}` : ""}:`, ""];
+    if (f.ext) L.push(`• ${f.horas} h × ${m(CFG.externoHora)} → ${m(f.base)}`);
+    else if (f.base > 0.5) L.push(`• Tiempo extra: ${f.horas} h al doble → ${m(f.base)}`);
+    L.push(`• Propina: ${f.pts} ${f.pts === 1 ? "punto" : "puntos"} → ${m(f.tip)}`);
+    if (!f.ext && f.comp > 0.5) L.push(`• Bono para llegar a tu mínimo de ${CFG.bandas[0][1]} días: ${m(f.comp)}`);
+    L.push("", `Total: ${m(f.paga)} en mano${fin ? "." : " (estimado con la propina acordada; el final te lo confirmamos al cerrar el evento)."}`);
+    if (!f.ext && f.diasNormales) L.push(`Equivale a ${f.diasNormales.toFixed(1)} días normales de trabajo, aparte de tu sueldo normal.`);
+    L.push("", "Este mensaje es solo para ti. ¡Gracias por tu trabajo!");
+    return { k: f.key, n, rol: f.nombre, paga: f.paga, t: L.join("\n") };
+  });
+  const rows = F.map((f, i) => { const x = STMT[i];
+    return x ? `<div class="ln"><b>${esc(x.n)}<span class="d">${esc(x.rol)} · ${fin ? "final" : "estimado"}</span></b><i style="display:flex;gap:6px;align-items:center">${m(x.paga)} <button class="btn sec" style="padding:4px 10px;min-height:32px" onclick="navigator.clipboard?.writeText(STMT[${i}].t);this.textContent='Copiado'">Copiar</button><button class="btn" style="padding:4px 10px;min-height:32px" onclick="waTxt(STMT[${i}].t)">WhatsApp</button></i></div>`
+      : `<div class="ln sub"><b>${esc(f.nombre)}<span class="d">Escribe arriba quién va para mandarle su pago</span></b><i></i></div>`; });
+  $("p_stmt").innerHTML = rows.join("") || `<div class="ln sub"><b>Sin plantilla</b><i></i></div>`;
 }
 function optText(P, F) {
   const by = {}; F.forEach(f => { (by[f.nombre] = by[f.nombre] || []).push(f); });
   const ll = [get(E, "orden.llamadoCocina") ? `cocina ${get(E, "orden.llamadoCocina")}` : "", get(E, "orden.llamadoPiso") ? `piso ${get(E, "orden.llamadoPiso")}` : ""].filter(Boolean).join(" · ");
   return [`EVENTO · ${(C.evento || C.cliente || "").toUpperCase()}`, [C.fecha, C.hora, C.pax ? C.pax + " invitados" : "", C.space].filter(Boolean).join(" · "), ll ? `Llamado: ${ll}` : "", "",
-    "LUGARES Y PAGO ESTIMADO (con la propina completa)",
-    ...Object.entries(by).map(([rol, fs]) => { const f = fs[0]; return `• ${rol} (${fs.length}): ${f.ext ? `${f.horas} h × ${m(CFG.externoHora)} + propina` : `${f.horas} h extra`} · ${m(f.paga)}${f.ext ? "" : ` · mínimo garantizado ${m(f.minimo)}`}`; }),
-    "", `La propina es el ${CFG.propina} % de alimentos, bebidas y recorrido: ${CFG.equipo} % para nuestro equipo, por puntos, y ${CFG.meseros} % para los meseros; la parte del recorrido es toda para nuestro equipo. Si llega menos, se reparte lo que llegue en la misma proporción.`,
+    "LUGARES",
+    ...Object.entries(by).map(([rol, fs]) => `• ${rol}: ${fs.length}${fs[0].ext ? " (externo, por hora)" : ""}`),
+    "", `Cómo se paga: tiempo extra al doble más tu parte de la propina, por puntos según el puesto. Nunca menos de ${CFG.bandas[0][1]} días normales por evento, aparte de tu sueldo. Cada quien recibe su pago por mensaje, en privado.`,
+    `Las reglas completas: ${location.origin.includes("apps.") ? "https://velada.dosbuhos.com" : location.origin}/equipo`,
     "Anótate con Melanie. Los lugares los asigna Melanie o Michael; si hay más interesados que lugares, rotamos."].filter(x => x !== "").join("\n").replace(/\n\n\n+/g, "\n\n");
 }
 function renderOrden() {

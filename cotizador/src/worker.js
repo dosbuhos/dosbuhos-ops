@@ -290,6 +290,13 @@ export default {
     if (viaHub || url.pathname === '/personal') return env.ASSETS.fetch(new Request(new URL('/personal', request.url), request));
     // Guía del cotizador for the events team (public/guia.html): instructions, no PIN.
     if (url.pathname === '/guia') return env.ASSETS.fetch(new Request(new URL('/guia', request.url), request));
+    // Cómo se pagan los eventos, for the whole team (public/equipo.html): the rules only, no amounts per person, no PIN.
+    if (url.pathname === '/equipo') return env.ASSETS.fetch(new Request(new URL('/equipo', request.url), request));
+    if (url.pathname === '/api/equipo') {
+      const { reglas } = await readReglas(env), out = {};
+      for (const k of ['propina', 'equipo', 'meseros', 'puntos', 'bandas', 'topeExtra']) if (reglas[k] !== undefined) out[k] = reglas[k];
+      return json(out);
+    }
 
     const locked = !!env.PIN;
     let ok = !locked;
