@@ -79,6 +79,9 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
   $50 per person (base.json "Comida del equipo"), a cap, not an estimate. Lalo makes ONE big dish (rice, a guisado or a soup,
   with tortillas and water), nothing from the event menu, eaten together before service. The service order spells this out
   with the headcount and the total.
+  When: only if the event runs past the day's line (the same line that starts overtime: Fri–Sun 19:00, Wed–Thu 18:00,
+  Mon–Tue always since the restaurant is closed). Never during restaurant hours. Automatic in Velada; the quote and the
+  event sheet can force it on or off for odd cases (e.g. a long daytime event with an 8:00 call).
 - **Waiter shifts**: part of the provider's waiters can arrive later for dinner (quote: "Meseros que llegan para la cena" and
   their time); at least one comes in with the coordinator. Externos are paid at least a 4-hour shift. Their hours, cost and tip share follow their shift.
 - Pay is shown per hour against their normal hour (Plantilla y pagos, private message per person, /equipo page). Staff

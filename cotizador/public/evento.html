@@ -279,6 +279,8 @@
     </div>
     <h2>Meseros y barra<small>Del proveedor · el cliente le paga directo</small></h2>
     <div class="lines" id="p_lino"></div>
+    <h2>Comida del equipo<small>Si el evento pasa la línea del día, comemos todos</small></h2>
+    <div class="f"><select data-b="comida.modo"><option value="auto">Como dice la cotización</option><option value="si">Sí, comemos</option><option value="no">No, sin comida</option></select><div class="hint" id="p_comida"></div></div>
     <div id="p_transw" hidden><h2>Apoyo para transporte<small>Presupuesto: se paga solo a quien lo necesite</small></h2>
     <div class="card" id="p_trans"></div></div>
     <h2>Efectivo el día del evento<small>Estacionamiento y baños</small></h2>
@@ -489,7 +491,7 @@ function calcFor(final) {
   const c = Object.assign({}, C);
   if (final && num(get(E, "cierre.hrs"))) c.hrs = num(get(E, "cierre.hrs"));
   const tarjeta = (E.pagos || []).filter(x => /tarjeta/i.test(x.metodo || "")).reduce((s, x) => s + num(x.monto), 0);
-  return V.pagos(c, CFG, { tarjeta, extras: E.extras || [], recibido: final ? get(E, "propina.recibida") : null, proveedor: get(E, "lino.prov") || C.lino?.tier || "premium", sinComision: !!get(E, "comision.sinMelanie"), sinTransporte: get(E, "transporte.no") || [] });
+  return V.pagos(c, CFG, { tarjeta, extras: E.extras || [], recibido: final ? get(E, "propina.recibida") : null, proveedor: get(E, "lino.prov") || C.lino?.tier || "premium", sinComision: !!get(E, "comision.sinMelanie"), sinTransporte: get(E, "transporte.no") || [], comida: get(E, "comida.modo") || "auto" });
 }
 // Slot keys: role + position within the role (names stay put if counts change); extras by their order.
 function keyed(P) { const cnt = {}; let xi = 0; return P.filas.map(f => ({ ...f, key: f.extra ? "x" + (xi++) : f.rol + "#" + (cnt[f.rol] = (cnt[f.rol] || 0) + 1) })); }
@@ -596,6 +598,7 @@ function renderPersonal(P, F) {
   ].filter(r => r[1] > 0.5).map(([a, v, d]) => `<div class="ln"><b>${a}<span class="d">${d}</span></b><i>${m(v)}</i></div>`).join("") +
     `<div class="ln tot"><b>Total para la casa</b><i>${m(K.total)}</i></div><div class="ln sub"><b>La propina no es costo de la casa: la paga el cliente${C.fact ? " (servicio facturado)" : " en efectivo"}.</b><i></i></div>`;
   $("p_opt").textContent = optText(P, F);
+  $("p_comida").textContent = K.comidaN ? `${K.comidaN} personas × ${m(CFG.comida)} = ${m(K.comida)}, tope. Va en la orden de servicio para Lalo.` : (K.comidaAuto ? "Sin comida en este evento (quitada a mano)." : "Sin comida: el evento termina dentro del horario del restaurante.");
   { const amt = Number(C.transporte) || 0, no = get(E, "transporte.no") || [];
     $("p_transw").hidden = !amt;
     $("p_trans").innerHTML = amt ? F.filter(f => !f.ext).map(f => `<label class="ck"><input type="checkbox" data-tk="${esc(f.key)}"${no.includes(f.key) ? "" : " checked"}><span>${esc(nombre(f) || f.nombre)}<small>${esc(f.nombre)} · ${m(amt)}</small></span></label>`).join("") : "";
@@ -753,7 +756,7 @@ const WHY = {
     WH("Horas extra", WP(`Eventos privados. Todos están ${CFG.montajeAntes} h antes y ${CFG.montajeDespues} h después del evento. Es tiempo extra doble cada hora después de la línea del día (${V.lineasTexto(CFG)}); lo de antes es su horario normal. ${CFG.topeExtra ? `Máximo ${CFG.topeExtra} h al día.` : "Sin tope."} En mano queda ${Math.round(CFG.enManoExtra * 100)} %.`)) +
     WH("Mínimo garantizado", WP(`Nadie de los nuestros gana menos que esto: ${V.minimoTexto(CFG)}. Hora normal = día normal (sueldo y propinas) ÷ ${CFG.jornadaHoras || 8}. La diferencia se paga por nómina como bono por evento; en una renta sin alimentos va dentro de la renta.`)) +
     WH("Externos y meseros", WP(`Cocina o lavaloza externo: ${m(CFG.externoHora)} por hora en mano, sin garantía, con ${CFG.puntos.externo} punto de propina. Meseros del proveedor: ${m(CFG.linoHora)} por hora que les paga el cliente, más ${CFG.puntos.mesero ?? 0.75} puntos × sus horas del reparto. Sin garantía.`)) +
-    WH("Además", WP(`Comida del equipo: ${m(CFG.comida)} por persona, tope, para todos los que trabajan (externos y meseros incluidos). Lalo hace una sola comida grande: arroz, guisado o sopa. Apoyo para transporte: lo decide cada cotización; se presupuesta para todos los nuestros y se paga solo a quien necesita que lo lleven. Es una aportación, no el taxi completo.`)),
+    WH("Además", WP(`Comida del equipo: ${m(CFG.comida)} por persona, tope, para todos los que trabajan (externos y meseros incluidos). Solo cuando el evento pasa la línea del día (lunes y martes, siempre); en horario del restaurante no hay. Lalo hace una sola comida grande: arroz, guisado o sopa. Apoyo para transporte: lo decide cada cotización; se presupuesta para todos los nuestros y se paga solo a quien necesita que lo lleven. Es una aportación, no el taxi completo.`)),
   nomina: () => WH("Qué va por nómina", WP(`Tiempo extra al doble (bruto), bonos por evento para llegar a la garantía (en mano ÷ ${CFG.enManoNomina} para el bruto), cocineros y lavaloza externos por hora, meseros Dos Búhos a ${m(CFG.linoHora)} por hora y, con factura completa, el servicio.`)) +
     WH("Qué no", WP("La propina en efectivo no pasa por nómina ni por caja: se entrega en sobre, contra firma. Estacionamiento y baños se pagan en efectivo con recibo.")) +
     WH("Costo para la casa", WP(`Cada peso bruto de nómina cuesta ${CFG.costoNomina} con cargas; el tiempo extra suma 3 % de ISN; un externo cuesta ${CFG.costoExterno} por peso en mano.`)) +

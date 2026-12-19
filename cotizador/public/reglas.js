@@ -232,6 +232,11 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     // page anyone who doesn't need it (rides with Lalo, lives on site) is switched off (opts.sinTransporte, slot keys).
     { const tAmt = calc.transporte != null ? Number(calc.transporte) || 0 : (priv ? cfg.transporte || 0 : 0), sinT = new Set(opts.sinTransporte || []), cnt = {}; let xi = 0;
       filas.forEach(f => { f.key = f.extra ? 'x' + (xi++) : f.rol + '#' + (cnt[f.rol] = (cnt[f.rol] || 0) + 1); f.transp = !f.ext && tAmt && !sinT.has(f.key) ? tAmt : 0; }); }
+    // Staff meal (19 dic 2026): we eat together when the event runs past the day's line (the same line that starts overtime;
+    // Monday and Tuesday the restaurant is closed, so always). Never during restaurant hours. The quote (calc.comida) or the
+    // event sheet (opts.comida) can force it on or off: 'auto' | 'si' | 'no'.
+    const comidaAuto = otH > 0, comidaModo = (opts.comida && opts.comida !== 'auto') ? opts.comida : (calc.comida || 'auto');
+    const comidaOn = comidaModo === 'si' || (comidaModo !== 'no' && comidaAuto);
     const comp = filas.reduce((s, f) => s + f.comp, 0);
     const poolEq = filas.reduce((s, f) => s + f.tip / tipMano, 0), poolMes = recibido - poolEq;
     // Real cost of our overtime: gross + ISN for the first extraExentasDia hours of the day; the hours past that also carry
@@ -243,7 +248,8 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
       extraBruto: filas.filter(f => !f.ext).reduce((s, f) => s + f.horas * (cfg.extra[f.rol] || 0), 0), extraCosto,
       externos: filas.filter(f => f.ext).reduce((s, f) => s + f.base * cfg.costoExterno, 0),
       complementoMano: comp, complementoCosto: comp / cfg.enManoNomina * cfg.costoNomina * prest, meserosDB: mdb.costo,
-      transporte: filas.reduce((s, f) => s + (f.transp || 0), 0), comida: (slots.length + nMes) * cfg.comida, comidaN: slots.length + nMes,
+      transporte: filas.reduce((s, f) => s + (f.transp || 0), 0), comida: comidaOn ? (slots.length + nMes) * cfg.comida : 0, comidaN: comidaOn ? slots.length + nMes : 0,
+      comidaAuto, comidaModo,
     };
     costo.total = costo.extraCosto + costo.externos + costo.complementoCosto + costo.meserosDB + costo.transporte + costo.comida;
     // Commissions and rent. Melanie: comision % on food and drink; her rentaMelanie % of the space rent is a return on her

@@ -1005,6 +1005,7 @@
               <div class="f fbo"><label for="st_mdb">Meseros de Dos Búhos</label><select id="st_mdb"><option value="0">Ninguno</option><option value="1">1</option><option value="2">2</option></select><div class="hint">Excepción: en lugar de los del proveedor y a su tarifa, en nuestra factura.</div></div>
               <div class="sw fbo"><span>Colchón de cocina<small>Una persona más en cocina, por si acaso</small></span><label class="tog"><input type="checkbox" id="st_cc"><i></i></label></div>
               <div class="sw fbo"><span>Apoyo para transporte de nuestro equipo<small>Presupuesto por persona; se paga solo a quien necesite que lo lleven. Es una aportación, no el taxi completo</small></span><label class="tog"><input type="checkbox" id="st_trans"><i></i></label></div>
+              <div class="f fbo"><label for="st_comida">Comida del equipo</label><select id="st_comida"><option value="auto">Automática: si el evento pasa la línea del día</option><option value="si">Sí, aunque no pase la línea</option><option value="no">No</option></select><div class="hint" id="comida_hint"></div></div>
               <div class="f fbo"><label for="st_trans_m">Apoyo por persona</label><input id="st_trans_m" type="number" inputmode="numeric" min="0" placeholder="150"></div>
             </div>
             <div class="stg crew" id="st_grid"></div>
@@ -1198,7 +1199,7 @@ let LAST = null, ADMIN = false;   // ADMIN: Hub admin (Eric, Melanie): sees the 
 // Cost side of the pay engine (overtime, loads, externals), from Ajustes / the accountants' sheet via /api/settings?scope=quote.
 let CV = VELADA.config({});
 const step = (tbl, x) => { for (const [lim, v] of tbl) if (x <= lim) return v; return tbl[tbl.length - 1][1]; };
-const IDS = ["sp_mob", "cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","cz_modo","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_aux","sp_auxx","sp_auxnota","sp_sup","sp_val_on","sp_sobz","sp_val_n","sp_val_t","sp_ban_n","sp_ban_t","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_tourtip","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","st_prem","st_ratio","st_cena_n","st_cena_h","st_trans","st_trans_m","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db","cz_nint","ox_json","ox_coord","ox_pct"];
+const IDS = ["st_comida", "sp_mob", "cv_cliente","cv_evento","cv_fecha","cv_inicio","cv_fin","cv_por","fb_pax","cz_modo","sp_space","sp_dia","sp_dia_man","sp_hrs","sp_estate","sp_aux","sp_auxx","sp_auxnota","sp_sup","sp_val_on","sp_sobz","sp_val_n","sp_val_t","sp_ban_n","sp_ban_t","sp_desc","sp_desc_t","fb_copa","fb_bot","fb_menu","fb_bar","fb_nalc","fb_tour","fb_tourw","fb_tournv","fb_tourtip","fb_bott","fb_fact","fb_notas","sp_notas","st_fmt","st_setup","st_mdb","st_cc","st_cp","st_prem","st_ratio","st_cena_n","st_cena_h","st_trans","st_trans_m","cz_estado","cz_tipo","ct_on","ct_cliente","ct_db","cz_nint","ox_json","ox_coord","ox_pct"];
 const $ = id => document.getElementById(id);
 const n = id => { const v = Number($(id).value); return (isNaN(v) || v < 0) ? 0 : v; };
 const m = x => (x < 0 ? "-" : "") + "$" + Math.round(Math.abs(x)).toLocaleString("en-US");
@@ -1442,7 +1443,7 @@ function opCalc(F0, ST) {
     tVal: blank("sp_val_t") ? (Q.valet || tAuto) : n("sp_val_t"), tBan: blank("sp_ban_t") ? (Q.banos || tAuto) : n("sp_ban_t") };
   if (!priv || !pax) return Object.assign(X, { nVal: 0, nBan: 0 });
   const crew = renta ? { lider: $("sp_sup").checked ? 1 : 0, lav: ST.rbar ? ST.lav : 0 } : { lider: ST.lider, coc: ST.coc, lav: ST.lav };
-  const calc = { pax, consumo: (F0.sub || 0) - (F0.loza ? F0.loza.total : 0), consumoTour: ((F0.tour || 0) + (F0.tnv || 0)) / (1 + P.iva), priv: true, hrs: ST.hrsEv, H: ST.H, fact: $("fb_fact").checked, crew, transporte: transp(), fechaIso: $("cv_fecha").value, inicio: $("cv_inicio").value };
+  const calc = { pax, consumo: (F0.sub || 0) - (F0.loza ? F0.loza.total : 0), consumoTour: ((F0.tour || 0) + (F0.tnv || 0)) / (1 + P.iva), priv: true, hrs: ST.hrsEv, H: ST.H, fact: $("fb_fact").checked, crew, transporte: transp(), comida: $("st_comida").value || "auto", fechaIso: $("cv_fecha").value, inicio: $("cv_inicio").value };
   const PG = VELADA.pagos(calc, CV, {}), K = PG.costo;
   X.cost = K.extraCosto + K.externos + K.transporte + K.comida + (renta ? K.complementoCosto : 0);
   X.nOp = PG.filas.length; X.sup = renta && crew.lider > 0;
@@ -2047,9 +2048,11 @@ function margenQuote(F, S, X, ST) {
   const calc = { pax: F.pax, consumo: F.sub || 0, priv: (S.s === "bodega" || S.s === "garden") && $("cz_modo").value !== "renta", hrs: 0, H: 0, crew: {},
     espacio: S.s, sp: S.s ? { renta: S.sub - S.op - (S.ayuda || 0) } : null, por: String($("cv_por").value || ""),
     operacion: X ? { cobro: X.op } : null, loza: F.loza && F.loza.renta ? { costo: F.loza.kit * F.pax } : null, costIn: costInputs(F) };
-  calc.transporte = transp();
-  if (ST) { calc.hrs = ST.hrsEv; calc.H = ST.H; calc.crew = { lider: ST.on ? ST.lider : 0, coc: ST.coc, lav: ST.lav, mdb: ST.mdb }; calc.priv = !!ST.priv; }
-  try { return VELADA.pagos(calc, CV, {}).margen; } catch (e) { return null; }
+  calc.transporte = transp(); calc.comida = $("st_comida").value || "auto"; calc.fechaIso = $("cv_fecha").value; calc.inicio = $("cv_inicio").value;   // so overtime and the meal follow the real start
+  if (ST) { calc.hrs = ST.hrsEv; calc.H = ST.H; calc.crew = { lider: ST.on ? ST.lider : 0, coc: ST.coc, lav: ST.lav, mdb: ST.mdb, meseros: ST.meseros - ST.mdb, bar: ST.bar, cena: ST.cena || 0, cenaH: ST.cenaH || 0 }; calc.priv = !!ST.priv; }
+  try { const PG = VELADA.pagos(calc, CV, {}), K = PG.costo, ch = $("comida_hint");
+    if (ch) ch.textContent = !ST || !ST.priv ? "" : K.comidaN ? `${K.comidaN} personas × ${m(CV.comida || 50)} = ${m(K.comida)}, tope. ${K.comidaModo === "si" ? "Forzada" : "El evento pasa la línea del día"}: Lalo hace arroz, guisado o sopa.` : (K.comidaAuto ? "Sin comida: la quitaste a mano." : "Sin comida: el evento termina dentro del horario del restaurante.");
+    return PG.margen; } catch (e) { return null; }
 }
 function renderMargen(MG) {
   const el = $("in_margen"); if (!el) return;
@@ -2088,7 +2091,7 @@ function calcSummary() {
   const { F, S, ST, X, grand, pax, A } = LAST, g = id => String($(id).value || "").trim(), r = x => Math.round((x || 0) * 100) / 100;
   const SN = { bodega: "Bodega de Arte", garden: "Winegarden", rest: "Restaurante" };
   return { v: 2, pax, consumo: r(F.sub - (F.loza ? F.loza.total : 0) + (F.tipPropio || 0)), consumoTour: r(F.tipTour || 0), loza: F.loza && F.loza.renta ? { juegos: pax, porInvitado: r(F.loza.pg), total: r(F.loza.total), costo: r(F.loza.kit * pax), en: F.loza.en } : null, mobExterno: pax > mobMax() && (S.s === "bodega" || S.s === "garden") ? pax - mobMax() : 0, sobremesa: F.sobH ? { h: F.sobH, incluidas: Q.sobremesaHoras, monto: r(F.sobV), cortesia: !!F.sobZ, barra: !!F.sobCub, copa: Q.sobremesaCopa } : null, antesIva: r(F.antesIva + S.sub), fact: F.fact, propina: r(F.tip), propinaPct: Q.propina,
-    priv: ST.priv, hrs: ST.hrsEv, setup: ST.setup, H: ST.H, fmt: ST.fmt, transporte: transp(),
+    priv: ST.priv, hrs: ST.hrsEv, setup: ST.setup, H: ST.H, fmt: ST.fmt, transporte: transp(), comida: $("st_comida").value || "auto",
     crew: { lider: ST.on ? ST.lider : (X && X.sup ? 1 : 0), meseros: ST.meseros - ST.mdb, bar: ST.bar, coc: ST.coc, lav: ST.lav, est: X ? X.nVal : ST.est, ban: X ? X.nBan : 0, mdb: ST.mdb, cena: ST.cena || 0, cenaH: ST.cena ? Math.round(ST.cenaH * 100) / 100 : 0 },
     apoyo: X ? { nVal: X.nVal, tVal: X.tVal, nBan: X.nBan, tBan: X.tBan } : null, renta: $("cz_modo").value === "renta",
     operacion: X ? { cobro: r(X.op), costo: r(X.cost), margen: Q.margenOperacion, personas: X.nOp } : null,
