@@ -5,7 +5,7 @@
 (function (root) {
   const DEFAULTS = {
     propina: 15, equipo: 10, meseros: 5,          // % de alimentos, bebidas y recorrido antes de IVA (la parte del recorrido, toda al equipo)
-    puntos: { coordinador: 1.5, chef: 1.5, sous: 1.25, cocinero: 1, lavaloza: 1, externo: 0.5 },
+    puntos: { coordinador: 1.5, chef: 1.5, sous: 1.25, cocinero: 1, lavaloza: 1, externo: 0.5, mesero: 0.75 },   // mesero: external waiter or bartender (19 dic 2026)
     bandas: [[60, 1.5], [150, 1.5], [100000, 1.5]],    // hasta N invitados → días normales garantizados. 17 dic 2026: 1.5 is a hard floor at every size (bigger events bring more external waiters, not a higher guarantee)
     dia: { coordinador: 1087, chef: 1217, sous: 1147, cocinero: 1008, lavaloza: 923 },     // día normal: base + propinas
     extra: { coordinador: 143, chef: 142, sous: 129, cocinero: 104, lavaloza: 89 },       // tiempo extra por hora (al doble)
@@ -119,9 +119,12 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     const r = prem ? { mesero: cfg.maxMesero, barra: cfg.maxBarra, jefe: cfg.maxJefe }
       : prov === 'pedro' ? { mesero: cfg.linoHora, barra: cfg.linoHora, jefe: cfg.linoHora }
       : { mesero: cfg.stdMesero, barra: cfg.stdBarra, jefe: cfg.stdMesero };
-    const total = ((mes - jefe) * r.mesero + jefe * r.jefe + bar * r.barra) * H, n = mes + bar;
-    return { prov, provNombre: PROV[prov], jefe, mesero: mes - jefe, bar, rates: r, H, total, hora: n && H ? total / (n * H) : 0,
-      convenio: n * H * cfg.linoHora };
+    // Waiter shifts (19 dic 2026): crew.cena of the waiters arrive later for dinner and are on site crew.cenaH hours.
+    const cena = Math.min(Math.max(0, crew.cena || 0), mes - jefe), cenaH = cena ? Math.min(H, Math.max(0, crew.cenaH || 0)) : 0;
+    const horasTot = (mes + bar) * H - cena * (H - cenaH);
+    const total = ((mes - jefe) * r.mesero + jefe * r.jefe + bar * r.barra) * H - cena * r.mesero * (H - cenaH), n = mes + bar;
+    return { prov, provNombre: PROV[prov], jefe, mesero: mes - jefe, bar, rates: r, H, cena, cenaH, horasTot, total, hora: horasTot ? total / horasTot : 0,
+      convenio: horasTot * cfg.linoHora };
   }
   const banda = (pax, cfg) => { for (const [lim, d] of cfg.bandas) if (pax <= lim) return d; return cfg.bandas[cfg.bandas.length - 1][1]; };
   const bandaNombre = (pax, cfg) => { const i = cfg.bandas.findIndex(([lim]) => pax <= lim); return ['Chico', 'Mediano', 'Grande'][i < 0 ? 2 : Math.min(i, 2)]; };
@@ -162,14 +165,25 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     const acordada = baseTip * cfg.propina / 100;
     const recibido = opts.recibido == null || opts.recibido === '' ? acordada : Math.max(0, Number(opts.recibido) || 0);
     const rTour = baseTip ? recibido * tourB / baseTip : 0, rResto = recibido - rTour;
-    const poolEq = cfg.propina ? rResto * cfg.equipo / cfg.propina + rTour : 0, poolMes = cfg.propina ? rResto * cfg.meseros / cfg.propina : 0;
     const tipMano = corp ? cfg.enManoNomina : 1;     // corporate: the servicio goes through payroll
     const slots = plantilla(calc, cfg, opts.extras);
     const ptsDe = rol => (rol === 'cocExt' || rol === 'lavExt') ? cfg.puntos.externo : (cfg.puntos[rol] || 0);
-    const puntos = slots.reduce((s, x) => s + ptsDe(x.rol), 0), punto = puntos ? poolEq / puntos : 0;
     const dias = banda(pax, cfg);
     // Hours on site, the same for everyone: event + set-up + breakdown. Overtime = the part of that window past the day's line.
     const antes = cfg.montajeAntes ?? 1, despues = cfg.montajeDespues ?? 1, sitioH = hrs ? hrs + antes + despues : H;
+    // One tip pool by points × hours (19 dic 2026): everyone who works the event, ours and the provider's waiters, earns
+    // shares = role points × hours on site, and every share is worth the same. A dinner-only waiter has a waiter's points
+    // for fewer hours. The recorrido's part of the tip goes only to our team (the provider's waiters don't work it).
+    const ptMes = cfg.puntos.mesero ?? 0.75;
+    const nLino = (calc.crew?.meseros || 0) + (calc.crew?.bar || 0), nMdb = calc.crew?.mdb || 0, nMes = nLino + nMdb;
+    const nCena = Math.min(Math.max(0, calc.crew?.cena || 0), calc.crew?.meseros || 0), hCena = nCena ? Math.min(H, Math.max(0, calc.crew?.cenaH || 0)) : 0;
+    const hSlot = rol => (rol === 'cocExt' || rol === 'lavExt') ? H : sitioH;
+    const accOurs = slots.reduce((s, x) => s + ptsDe(x.rol) * hSlot(x.rol), 0);
+    const accMes = ptMes * ((nLino - nCena + nMdb) * H + nCena * hCena), acc = accOurs + accMes;
+    const punto = acc ? rResto / acc : 0;                    // value of one point for one hour
+    const tourAcc = slots.filter(x => x.rol !== 'cocExt' && x.rol !== 'lavExt').reduce((s, x) => s + ptsDe(x.rol) * sitioH, 0);
+    const puntoTour = tourAcc ? rTour / tourAcc : 0;
+    const puntos = slots.reduce((s, x) => s + ptsDe(x.rol), 0) + ptMes * nMes;
     const linea = linea_(calc, cfg), ini = minDe(calc.inicio);
     const otH = (() => {
       if (!priv || !hrs) return 0;
@@ -182,22 +196,27 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     const filas = slots.map((s, i) => {
       const ext = s.rol === 'cocExt' || s.rol === 'lavExt', h = horasDe(s.rol);
       const base = ext ? h * cfg.externoHora : h * (cfg.extra[s.rol] || 0) * cfg.enManoExtra;   // en mano
-      const pts = ptsDe(s.rol), tip = pts * punto * tipMano, total = base + tip;
+      const pts = ptsDe(s.rol), hp = hSlot(s.rol), acciones = pts * hp;
+      const tip = (acciones * punto + (ext ? 0 : pts * sitioH * puntoTour)) * tipMano, total = base + tip;
       const hn = (cfg.dia[s.rol] || 0) / (cfg.jornadaHoras || 8);
-      const minimo = ext || !priv ? 0 : cfg.garantiaHora ? cfg.garantiaHora * hn * sitioH : dias * (cfg.dia[s.rol] || 0), paga = Math.max(total, minimo), comp = paga - total;
-      return { i, rol: s.rol, nombre: ROL[s.rol], ext, extra: s.extra, horas: h, base, pts, tip, total, minimo, paga, comp,
+      // Guaranteed minimum (19 dic 2026): garantiaHora × the normal hour for each hour past the day's line (the event clock);
+      // the hours before the line are the person's normal shift, already paid by salary. Externos have no guarantee.
+      const minimo = ext || !priv ? 0 : cfg.garantiaHora ? cfg.garantiaHora * hn * h : dias * (cfg.dia[s.rol] || 0), paga = Math.max(total, minimo), comp = paga - total;
+      const hEv = ext ? H : (h > 0 ? h : sitioH);   // per-hour measure: event hours (overtime) for ours, every hour for externos
+      return { i, rol: s.rol, nombre: ROL[s.rol], ext, extra: s.extra, horas: h, base, pts, horasPunto: hp, acciones, tip, total, minimo, paga, comp,
         diasNormales: ext ? null : (cfg.dia[s.rol] ? paga / cfg.dia[s.rol] : null),
-        // Per hour (19 dic 2026): what the event pays for each hour on site (event + set-up and close), against a normal hour
-        // (normal day, salary plus average tips, over jornadaHoras). This is the comparison the team reads.
-        sitio: ext ? H : sitioH, regulares: ext ? 0 : Math.max(0, sitioH - h), porHora: (ext ? H : sitioH) ? paga / (ext ? H : sitioH) : 0, horaNormal: ext ? 0 : hn,
-        veces: !ext && sitioH && hn ? (paga / sitioH) / hn : null };
+        // Per hour: what the event pays for each event hour (from the day's line), against a normal hour (normal day,
+        // salary plus average tips, over jornadaHoras). This is the comparison the team reads.
+        sitio: ext ? H : sitioH, regulares: ext ? 0 : Math.max(0, sitioH - h), horasEvento: hEv, porHora: hEv ? paga / hEv : 0, horaNormal: ext ? 0 : hn,
+        veces: !ext && hEv && hn ? (paga / hEv) / hn : null };
     });
     // Waiters: the provider's (paid by the client) plus any mesero Dos Búhos (billed by us at the provider's rate, paid through
     // payroll). All of them share the waiters' part of the tip equally.
-    const nLino = (calc.crew?.meseros || 0) + (calc.crew?.bar || 0), nMdb = calc.crew?.mdb || 0, nMes = nLino + nMdb;
-    const parte = nMes ? poolMes / nMes : 0;
     const ext = meserosExt(calc.crew || {}, H, cfg, opts.proveedor);
-    const lino = { n: nLino, horas: H, hora: ext.hora, porPersona: nLino ? ext.total / nLino : 0, total: ext.total, propina: parte, prov: ext.prov, det: ext };
+    const parte = ptMes * H * punto, parteCena = ptMes * hCena * punto;
+    const grupos = [{ n: nLino - nCena, horas: H, propina: parte }, ...(nCena ? [{ n: nCena, horas: hCena, propina: parteCena }] : [])]
+      .filter(g => g.n > 0).map(g => Object.assign(g, { pago: g.horas * ext.hora, cadaUno: g.horas * ext.hora + g.propina, porHora: g.horas ? (g.horas * ext.hora + g.propina) / g.horas : 0 }));
+    const lino = { n: nLino, horas: H, hora: ext.hora, porPersona: nLino ? ext.total / nLino : 0, total: ext.total, propina: parte, prov: ext.prov, det: ext, grupos, cena: nCena, cenaH: hCena };
     lino.cadaUno = lino.porPersona + lino.propina;
     const mdb = { n: nMdb, horas: H, porPersona: cfg.linoHora * H, propina: parte * tipMano, total: nMdb * cfg.linoHora * H,
       costo: nMdb * cfg.linoHora * H * cfg.costoNomina };
@@ -208,6 +227,7 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     const efectivo = { valet: nEst * tVal, nValet: nEst, tValet: tVal, banos: nBan * tBan, nBanos: nBan, tBanos: tBan };
     efectivo.total = efectivo.valet + efectivo.banos; efectivo.cotizar = efectivo.total * cfg.efectivoFactor;
     const comp = filas.reduce((s, f) => s + f.comp, 0);
+    const poolEq = filas.reduce((s, f) => s + f.tip / tipMano, 0), poolMes = recibido - poolEq;
     // Real cost of our overtime: gross + ISN for the first extraExentasDia hours of the day; the hours past that also carry
     // IMSS/INFONAVIT (the full costoNomina factor). Plus any benefits accrual the accountants set (prestacionesEvento).
     const exentas = cfg.extraExentasDia ?? 3, isn = cfg.isn ?? 0.03, prest = 1 + (cfg.prestacionesEvento || 0);
@@ -283,7 +303,7 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     const y = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0];
     return Object.entries(by).sort((a, b) => (+a[0] || 99) - (+b[0] || 99)).map(([h, ds]) => +h ? `${y(ds)}, desde las ${h}:00` : `${y(ds)} (cerrado), todas las horas`).join('; ');
   }
-  const minimoTexto = cfg => cfg.garantiaHora ? `nunca menos de ${String(cfg.garantiaHora).replace('.', ',')} veces tu hora normal por cada hora que estás en el evento` : `nunca menos de ${cfg.bandas[0][1]} días normales por evento`;
+  const minimoTexto = cfg => cfg.garantiaHora ? `nunca menos de ${String(cfg.garantiaHora).replace('.', ',')} veces tu hora normal por cada hora de tiempo extra` : `nunca menos de ${cfg.bandas[0][1]} días normales por evento`;
   // PDF file names (19 dic 2026): "Propuesta - 2027-03-05 - Heather Jordan". Only the document, the date and the client's
   // name (first part, before any " - " or "·", at most 28 characters); the event name made them run on.
   function nombreArchivo(tipo, iso, cliente) {

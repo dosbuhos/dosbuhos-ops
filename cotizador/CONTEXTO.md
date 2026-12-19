@@ -40,9 +40,13 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
   needs Eric's authorization.
 - **Tables and chairs**: we cover 100 guests by default; adjustable per quote (a casual event can mix pieces from other
   spaces). Beyond that, the client rents the rest outside; the proposal says so.
-- **Tip**: 15 % of food and drink before IVA, in cash with the final payment, not invoiced: 10 % to our team by points,
-  5 % to the waiters. "Factura completa" replaces it with a 15 % service charge plus a 4 % administrative charge
-  (Eric's note: check that 4 % actually covers paying the service through payroll).
+- **Tip**: 15 % of food and drink before IVA, in cash with the final payment, not invoiced. Since 19 dic 2026 it is one pool
+  shared by **points × hours** among everyone who works the event, ours and the provider's waiters: coordinator and chef 1.5,
+  sous 1.25, cook and dishwasher 1, external kitchen help 0.5, external waiter or bartender 0.75; shares = role points × hours on
+  site, and every share is worth the same. Replaces the 10 % ours / 5 % waiters split (it lands near 10/5 at ~100 guests and
+  shifts toward the waiters on big events, which keeps our people's shares from ballooning). Tips legally belong to the
+  workers who served, so the externos are in the pool. "Factura completa" replaces the tip with a 15 % service charge plus a
+  4 % administrative charge (Eric's note: check that 4 % actually covers paying the service through payroll).
 - **External waiters**: the client pays the provider directly, in cash. Dos Búhos never invoices external waiters
   (decision 8 dic 2026). The proposal explains this tactfully under direct payments.
 - **Other services** (mojigangas, the tequila donkey, music, flowers): "Nosotros" = on our invoice with IVA plus a
@@ -60,10 +64,12 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
 - Everyone is on site 1 h before and 1 h after the event.
 - **Overtime by the clock**, double, no cap: Friday–Sunday from 19:00, Wednesday–Thursday from 18:00, Monday–Tuesday
   (closed, their days off) every hour. Hours before the line are their normal day; kitchen prep before it is normal time.
-- **Mínimo garantizado**: never less than 2× their normal hour (normal day of salary + average tips, ÷ 8) for every hour on
-  site; the house tops it up through payroll. On rent-only events that cost goes into the rent. Explained to the team as one
+- **Mínimo garantizado**: never less than 2× their normal hour (normal day of salary + average tips, ÷ 8) for every hour past
+  the day's line (the event clock; hours before it are their normal shift, already paid); the house tops it up through payroll. On rent-only events that cost goes into the rent. Explained to the team as one
   rule, not a rent-only rate.
 - No transport allowance for event staff (never offered; they come on their own). Staff meal stays.
+- **Waiter shifts**: part of the provider's waiters can arrive later for dinner (quote: "Meseros que llegan para la cena" and
+  their time); at least one comes in with the coordinator. Their hours, cost and tip share follow their shift.
 - Pay is shown per hour against their normal hour (Plantilla y pagos, private message per person, /equipo page). Staff
   never see quotes, client billing or what others make.
 - Open with Antonio (sheet "Dos Búhos · Nómina de eventos"): payroll per person, whether the rules are payable and legal
