@@ -15,9 +15,8 @@
   ],
   "vars": {
     "HUB_ORIGIN": "https://apps.dosbuhos.com",
-    // "Velada · Base maestra" (19 dic 2026): the only sheet the quoter reads. Eric and Melanie edit it. Rules tabs (Espacios y
-    // renta, Barra y vinos, Personal y nómina) feed Ajustes; the menu tabs (Menús · precios / platos y costo, Cocina por
-    // evento, Loza rentada) feed the quote, cached 10 min.
+    // 19 dic 2026: the quoter's numbers live in data/base.json (bundled). These ids are no longer read for numbers;
+    // "Velada · Base maestra" is only a copy to look at. Review copies below are still read for Ajustes → Pendientes.
     "SUPUESTOS_SHEET_ID": "12Z2cDQMoyt46SnRlOTsS0dzOalTCjgyFuUKm7KGpg60",
     "MENUS_SHEET_ID": "12Z2cDQMoyt46SnRlOTsS0dzOalTCjgyFuUKm7KGpg60",
     // Review copies (read only, never feed a quote): Lalo's "Velada · Menús y costeo" and Antonio's "Nómina de eventos".

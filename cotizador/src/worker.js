@@ -3,6 +3,7 @@
 // The event page (/evento, /ajustes, /api/events, /api/settings, /pdf/doc) is only reachable through the Hub as app `velada`
 // (apps.dosbuhos.com/velada/, Google sign-in, granted per person in Admin → People): v1 is Eric and Melanie.
 // Optional secret ANTHROPIC_API_KEY: Claude writes the proposal's opening note for the client; without it a template note is used.
+import BASE from '../data/base.json';
 import puppeteer from '@cloudflare/puppeteer';
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
@@ -203,34 +204,38 @@ async function settingsApi(request, env, url, who, admin, ctx) {
 // Every tab may hold one or more tables whose header row has "Clave" and "Valor"; each row below it with a Clave is
 // returned, up to the next blank row.
 // Ajustes decides what to do with them (rows marked "Lee" fill the pay rules; "Compara" rows are only compared).
+// Base de datos (19 dic 2026): every number the quoter uses lives in data/base.json in the repo, one key per tab of the
+// old "Velada · Base maestra" sheet, rows as they were in the sheet. Edits are commits (who, what, rollback). Google Sheets
+// are only copies people review. baseValues() answers the same "'Tab'!A1:Z9" ranges the sheet reader used to.
+function baseValues(ranges) {
+  return ranges.map(r => {
+    const m = /^'?(.+?)'?!([A-Z]+)(\d+)/.exec(r); if (!m) return [];
+    const t = BASE[m[1]]; if (!t) return [];
+    return t.filas.slice(Math.max(0, Number(m[3]) - t.desde_fila)).map(row => row.slice());
+  });
+}
+const BASE_URL = 'https://github.com/dosbuhos/dosbuhos-ops/blob/main/cotizador/data/base.json';
 const SUP_TABS = ['Personal y nómina', 'Espacios y renta', 'Barra y vinos'];   // Base maestra tab names (19 dic 2026)
 async function supuestosApi(env) {
-  const id = env.SUPUESTOS_SHEET_ID;
-  if (!id || !env.SHEETS) return json({ error: 'Falta la hoja de supuestos (SUPUESTOS_SHEET_ID / SHEETS).' }, 500);
-  let tabs;
-  try { tabs = await env.SHEETS.values(id, SUP_TABS.map(t => `'${t}'!A1:Z400`), 'UNFORMATTED_VALUE'); }
-  catch (e) {
-    let sa = ''; try { sa = await env.SHEETS.email(); } catch {}
-    return json({ error: String(e.message || e) + (sa ? ` · comparte la hoja (lector) con ${sa}` : '') }, 502);
-  }
+  const tabs = baseValues(SUP_TABS.map(t => `'${t}'!A1:Z400`));
   const rows = parseTablas(tabs, SUP_TABS);
   // Pending from the review copies (19 dic 2026): what Antonio marked Cambiar, and every row of Lalo's copy that differs
   // from the Base maestra. Never applied automatically; Eric or Melanie copy what is right into the Base maestra.
   const pendientes = [];
   try {
-    if (env.REVISION_NOMINA_ID) {
+    if (env.REVISION_NOMINA_ID && env.SHEETS) {
       const [vn] = await env.SHEETS.values(env.REVISION_NOMINA_ID, ["'Valores de nómina'!A1:Z400"], 'UNFORMATTED_VALUE');
       parseTablas([vn], ['Antonio']).filter(x => /cambiar/i.test(x.estado)).forEach(x => pendientes.push({ quien: 'Antonio', que: x.concepto, ahora: x.valor, nota: x.nota }));
     }
-    if (env.REVISION_LALO_ID) {
+    if (env.REVISION_LALO_ID && env.SHEETS) {
       const R = ["'Platos'!A1:E400", "'Resumen'!A6:G40", "'Cocina por evento'!A5:J60"], RM = ["'Menús · platos y costo'!A1:E400", "'Menús · precios'!A6:G40", "'Cocina por evento'!A5:J60"];
-      const [lr, mr] = await Promise.all([env.SHEETS.values(env.REVISION_LALO_ID, R, 'UNFORMATTED_VALUE'), env.SHEETS.values(id, RM, 'UNFORMATTED_VALUE')]);
+      const lr = await env.SHEETS.values(env.REVISION_LALO_ID, R, 'UNFORMATTED_VALUE'), mr = baseValues(RM);
       const T = ['Platos', 'Precios de menús', 'Cocina por evento'], key = r => (r || []).map(x => String(x ?? '').trim()).join(' | ');
       lr.forEach((tab, i) => { const m = new Set((mr[i] || []).map(key)); (tab || []).forEach(r => { const k = key(r); if (k.replace(/[ |]/g, '') && !m.has(k)) pendientes.push({ quien: 'Lalo', que: T[i], ahora: k.replace(/( \| )+$/, ''), nota: '' }); }); });
     }
   } catch (e) { pendientes.push({ quien: 'Velada', que: 'No se pudieron leer las copias de revisión', ahora: String(e.message || e).slice(0, 160), nota: '' }); }
   const lalo = await menusLalo(env, null, true);
-  return json({ id, url: `https://docs.google.com/spreadsheets/d/${id}/edit`, rows, pendientes: pendientes.slice(0, 80), leido: new Date().toISOString(), lalo });
+  return json({ id: 'base.json', url: BASE_URL, rows, pendientes: pendientes.slice(0, 80), leido: new Date().toISOString(), lalo });
 }
 // Every tab may hold tables whose header row has "Clave" and "Valor"; each row below it with a Clave is one value.
 function parseTablas(tabs, names) {
@@ -258,7 +263,7 @@ function parseTablas(tabs, names) {
 const LALO_KEYS = { 'menú esencial': 'esencial', 'menú selección': 'seleccion', 'menú reserva': 'reserva', 'parrillada de la huerta': 'huerta',
   'parrillada fuego y bodega': 'fuego', 'canapés de la casa': 'canapes', 'barra botanera de feria': 'botanera' };
 async function leerLalo(env) {
-  const [platos, resumen, lozaRows, cocRows] = await env.SHEETS.values(env.MENUS_SHEET_ID, ["'Menús · platos y costo'!A1:E400", "'Menús · precios'!A6:G40", "'Loza rentada'!A1:F60", "'Cocina por evento'!A5:J60"], 'UNFORMATTED_VALUE');
+  const [platos, resumen, lozaRows, cocRows] = baseValues(["'Menús · platos y costo'!A1:E400", "'Menús · precios'!A6:G40", "'Loza rentada'!A1:F60", "'Cocina por evento'!A5:J60"]);
   // Tab "Cocina por evento" (19 dic 2026): Lalo's kitchen and dishwasher counts by size and service. A row only changes the
   // quoter when its CAMBIAR box is ticked and it has a new number; hidden columns I:J carry the size limit and service key.
   const cocina = [];
@@ -279,7 +284,14 @@ async function leerLalo(env) {
   }
   const menus = {};
   for (const k of Object.keys(by)) menus[k] = by[k].map(([t, ds]) => `${t}: ${ds.join(' | ')}`).join('\n') + (nota[k] ? `\nNota: ${nota[k]}` : '');
-  const costos = (resumen || []).slice(1).filter(r => r && r[0]).map(r => ({ menu: String(r[0]), precio: Number(r[1]) || 0, costo: Number(r[2]) || 0, tope: Number(r[3]) || 0 }));
+  // Cost per person from the dishes (the sheet's formulas, now in code): menus in courses take the dearest option of each
+  // course; grills, bites and bars add everything on the table. A cost typed in the row itself (column C) wins.
+  const FACTOR = 3.33, platosDe = k => (platos || []).filter(r => LALO_KEYS[String((r && r[0]) || '').trim().toLowerCase()] === k && Number(r[3]) > 0);
+  const costoDe = (menu, como) => { const k = LALO_KEYS[String(menu).replace(/\s*·.*$/, '').trim().toLowerCase()]; if (!k) return 0; const P = platosDe(k);
+    if (/más cara/i.test(como || '')) { const by = {}; P.forEach(r => { const t = String(r[1]); by[t] = Math.max(by[t] || 0, Number(r[3]) || 0); }); return Object.values(by).reduce((a, b) => a + b, 0); }
+    return P.reduce((a, r) => a + (Number(r[3]) || 0), 0); };
+  const costos = (resumen || []).slice(1).filter(r => r && r[0]).map(r => { const precio = Number(r[1]) || 0, manual = Number(r[2]) || 0;
+    return { menu: String(r[0]), precio, costo: manual || costoDe(r[0], r[6]), tope: precio ? Math.round(precio / FACTOR * 100) / 100 : 0 }; });
   // Tab "Loza rentada": above `desde` guests everything is rented; cost per guest by kind of menu (before margin).
   const loza = {};
   for (const r of lozaRows || []) {
@@ -289,7 +301,7 @@ async function leerLalo(env) {
     else if (/^margen/i.test(a)) loza.margen = Number(r[1]) || 0;
     else if (/^costo por invitado/i.test(a)) Object.assign(loza, { tiempos: Number(r[2]) || 0, parrillada: Number(r[3]) || 0, bocados: Number(r[4]) || 0, barra: Number(r[5]) || 0 });
   }
-  return { menus, costos, cocina, loza: loza.tiempos != null ? loza : null, at: Date.now(), url: `https://docs.google.com/spreadsheets/d/${env.MENUS_SHEET_ID}/edit` };
+  return { menus, costos, cocina, loza: loza.tiempos != null ? loza : null, at: Date.now(), url: BASE_URL };
 }
 // ---- Revisar antes de enviar (19 dic 2026) ----
 // Prices that feed the quoter come from Ajustes (accountants' sheet) and Lalo's sheet. Their current values are compared with
@@ -388,16 +400,8 @@ async function revisarApi(request, env, ctx, who, admin) {
   return json({ base: { nueva: !base, at: row ? row.updated_at : '', por: row ? row.updated_by : '' }, cambios, costos: cur.costos, laloError: cur.laloError, ia });
 }
 async function menusLalo(env, ctx, fresh) {
-  if (!env.MENUS_SHEET_ID || !env.SHEETS) return null;
-  let c = null;
-  try { const row = await env.DB.prepare("SELECT v FROM settings WHERE k = 'menusLalo2'").first(); c = row ? JSON.parse(row.v) : null; } catch {}
-  const refresh = async () => {
-    try { const v = await leerLalo(env); await env.DB.prepare("INSERT INTO settings (k, v, updated_by, updated_at) VALUES ('menusLalo2', ?, 'hoja de Lalo', datetime('now')) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated_by = excluded.updated_by, updated_at = excluded.updated_at").bind(JSON.stringify(v)).run(); return v; }
-    catch (e) { return c ? Object.assign({}, c, { error: String(e.message || e) }) : { menus: {}, costos: [], error: String(e.message || e) }; }
-  };
-  if (fresh || !c) return await refresh();
-  if (Date.now() - (c.at || 0) > 10 * 60 * 1000) { if (ctx && ctx.waitUntil) ctx.waitUntil(refresh()); else return await refresh(); }
-  return c;
+  // From data/base.json (19 dic 2026): no sheet, no cache; a change arrives with the deploy that carries it.
+  try { return await leerLalo(env); } catch (e) { return { menus: {}, costos: [], error: String(e.message || e) }; }
 }
 // The client proposal as PDF bytes (contract attached when the quote says so). Used by the saved-quotes list.
 async function renderProposal(env, d, note, origin, tr) {

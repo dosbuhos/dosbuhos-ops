@@ -64,6 +64,10 @@
 - So every commit message starts with a plain-words line of what changed and why (not just "fix") and ends that line with
   who asked for it, as "Pidió Eric." or "Pidió Melanie." Velada's menu → Cambios lists these lines from GitHub.
 
+## Velada's numbers (19 dic 2026)
+- Every price, cost and pay rule the quoter uses is in cotizador/data/base.json. That file is the database; Google Sheets are
+  only copies for people to read or review. To change a number, edit base.json (commit says what and who asked).
+
 ## House rules
 - Every screen follows UX.md (mobile first, lists show and sheets edit, real data, the review checklist) before it ships.
 - Staff-facing text is in Spanish. Code comments are in English.
