@@ -144,9 +144,11 @@ test('cada area del listado tiene al menos un insumo que cae en ella', () => {
 });
 
 test('lo que no cae en ninguna regla queda marcado, no colado al listado', () => {
-  const r = clasifica('01010101', 'SERVICIO');
+  const r = clasifica('01010101', 'VENTA DE PRODUCTOS VARIOS');
   assert.equal(r.categoria, 'sin_clasificar');
   assert.equal(r.es_insumo, 0);
+  // Un servicio sin clave ya tiene regla, y sigue fuera del listado.
+  assert.equal(clasifica('01010101', 'SERVICIO').es_insumo, 0);
 });
 
 test('la maquinaria de bodega no es insumo', () => {
@@ -189,4 +191,41 @@ test('el historial de precio ignora las notas de credito', () => {
   const compras = lineas.filter((l) => l.tipo === 'I');
   assert.equal(compras.length, 2);
   assert.equal(compras.reduce((s, l) => s + l.precio_base, 0) / compras.length, 110);
+});
+
+// --- 01010101: el proveedor no usó el catálogo del SAT ------------------------
+
+test('lo facturado sin clave se clasifica por descripción', () => {
+  const casos = [
+    ['PATO MEDIANO No Paq: 4', 'cocina', 1],
+    ['Mezcla De Quesos Lyncott 5k', 'cocina', 1],
+    ['[18 - 00003] Test de SO2 dióxido de sulfuro libre - Caja de 25 tiras', 'bodega', 1],
+    ['TAPON SCOTT MICRO PLAIN 44X24 (DIAM USA)', 'bodega', 1],
+    ['IMPERMEABILIZACION DE AZOTEA', 'obra', 0],
+    ['PINTURA PARA EXTERIOR Y MANO DE OBRA', 'obra', 0],
+    ['EQUIPO DE PURIFICACION', 'capex', 0],
+    ['SERVICIO DE MANTENIMIENTO DE BOMBA Y EQUIPO HIDRONEUMATICO', 'servicios', 0],
+    ['Aportacion s/Credito', 'impuestos', 0],
+    ['ESTUCO SIKA ESTUKA PLUS', 'mantenimiento', 1],
+    ['CAMISA GAB CABALLER ML 50/50 MARINO T-MD', 'uniformes', 1],
+    ['Alimento Para Perro Kirkland', 'jardin', 1],
+    ['ENTREGA', 'fletes', 0],
+  ];
+  for (const [nombre, categoria, es_insumo] of casos) {
+    const r = clasifica('01010101', nombre);
+    assert.equal(r.categoria, categoria, nombre);
+    assert.equal(r.es_insumo, es_insumo, nombre);
+    assert.match(r.regla, /^sin_catalogo:/, nombre);
+  }
+});
+
+test('lo que no dice nada se queda sin clasificar', () => {
+  assert.equal(clasifica('01010101', 'DJ3NSE - No existe en el catálogo').categoria, 'sin_clasificar');
+  assert.equal(clasifica('01010101', 'OTROS').categoria, 'sin_clasificar');
+});
+
+test('las reglas sin clave no tocan lo que ya trae clave', () => {
+  // "res" y "pan" son palabras de comida, pero un artículo con clave la sigue.
+  assert.equal(clasifica('31162800', 'PIJA PARA LAMINA RES 1/2').categoria, 'mantenimiento');
+  assert.equal(clasifica('80141600', 'SERVICIO DE PAN Y CAFE EVENTO').categoria, 'servicios');
 });

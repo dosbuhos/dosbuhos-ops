@@ -16,7 +16,7 @@ game and ship directly.
 
 ## Ahora
 
-- [ ] **Segmento 01 sin clasificar.** 436 artículos, $631k, clave `01010101` ("no
+- [x] **Segmento 01 sin clasificar.** 436 artículos, $631k, clave `01010101` ("no
   existe en el catálogo"). Caen todos en `sin_clasificar` y por tanto fuera del
   listado. Revisar los 30 más grandes por gasto y escribir reglas de descripción,
   o asignarlos a mano.
@@ -76,3 +76,17 @@ game and ship directly.
   productos enológicos a bodega (llegaban con clave de seguridad, 46151900).
   Clasificados los 11,980 artículos. Resultado: $42.3M de $61.9M nunca fue un
   listado de precios. Quedan 3,294 artículos y $13.4M de insumos de verdad.
+- **18 dic 2026, 23:40** — Clave 01010101. Nueva capa 4 en `categoria.js`,
+  `SIN_CATALOGO`: reglas de descripción que solo corren cuando ninguna clave
+  clasificó, así que palabras amplias ("pan", "res", "pasta") no pueden mover un
+  artículo que sí trae clave. De 397 artículos con compras, 322 reclasificados
+  ($601k de $631k): 198 cocina (pato, quesos, milanesa, fruta), 14 obra
+  (impermeabilización $30k, pintura con mano de obra), 12 bodega (tiras de SO2 y
+  acético, tapón DIAM, botella bordalesa), 26 mantenimiento, 12 uniformes, 13
+  servicios, 5 capex (equipo de purificación $46k, minirefri). "Aportación
+  s/Crédito" a impuestos. Aplicado directo en D1 con la misma salida que
+  `/api/clasificar` (solo filas que estaban en sin_clasificar, nada manual).
+  Quedan 75 artículos, ~$30k, que no dicen nada ("No existe en el catálogo",
+  "OTROS", folios de Mercado Libre, medicamentos): esos necesitan a alguien que
+  conozca la compra. Verificación en vivo pendiente (sin Chrome en esta pasada).
+
