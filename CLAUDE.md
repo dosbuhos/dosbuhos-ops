@@ -65,6 +65,8 @@
   who asked for it, as "Pidió Eric." or "Pidió Melanie." Velada's menu → Cambios lists these lines from GitHub.
 
 ## Velada's numbers (19 dic 2026)
+- Before changing Velada (cotizador/), read cotizador/CONTEXTO.md: who's who, how pricing and staff pay work, and the decisions
+  already made and why. Update it when a decision changes.
 - Every price, cost and pay rule the quoter uses is in cotizador/data/base.json. That file is the database; Google Sheets are
   only copies for people to read or review. To change a number, edit base.json (commit says what and who asked).
 

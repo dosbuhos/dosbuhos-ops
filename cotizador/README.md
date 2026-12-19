@@ -1,5 +1,7 @@
 # Velada · cotizador de eventos
 
+Context and decisions behind the quoter (read before changing it): [CONTEXTO.md](CONTEXTO.md).
+
 **Velada** (since 2026-12-13) is the cotizador plus an event sheet behind each quote. Same Worker (`cotizador`), now at **velada.dosbuhos.com** (custom domain in `wrangler.jsonc`; cotizador.dos-buhos.workers.dev still works).
 
 - **Two sheets (18 dic 2026).**

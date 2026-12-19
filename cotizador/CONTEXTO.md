@@ -1,0 +1,106 @@
+# Velada · context and decisions
+
+Read this before changing Velada. It holds the *why* behind how the quoter works, so a decision that was already settled
+isn't undone. The README has the technical detail and the changelog; GitHub history (Velada → menu → Cambios) has every
+change. Written 19 dic 2026 from the conversations between Eric and Claude that built the app; update it when a decision
+changes.
+
+## What Velada is
+
+The event quoter for Bodega Dos Búhos (winery, restaurant and event venue in San Miguel de Allende). It builds a quote for
+a private event or a restaurant group, produces the client proposal (PDF, Spanish or English), and on confirmation the
+event page (Hoja del evento) produces the contract, service order, staff plan and pay, accounting summary and closing.
+
+- Quoter: https://velada.dosbuhos.com (PIN). Event pages: https://apps.dosbuhos.com/velada/ (Hub, Google sign-in, admins).
+- Numbers: `cotizador/data/base.json` is the database. Google Sheets are only copies (see "Where the numbers live").
+
+## People
+
+- **Eric** (owner) and **Melanie Harris** (head of events and community, Eric's wife) own the app. Both change it
+  directly, no review step. Melanie quotes most events and signs proposals.
+- **Luis Alberto Quezada**: events salesperson. Commission on events he sells (3/4/5 % by monthly volume; the accountants
+  pick the rate at month end).
+- **Lalo**: chef. Owns the menus, dish costs and kitchen staffing per event. Reviews his own copy of those numbers.
+- **Antonio** (and Rodrigo): accountants; Antonio runs payroll. Reviews the payroll copy.
+- **Jess** and **Fernando**: floor coordinators. **Michael Dunlop**: F&B director.
+- Kitchen crew for events: Lalo, Issa, Liz, Pepe (cooks), Ana (lavaloza).
+- External waiters: standard providers (Pedro Pita, Tauro / Ramón Hernández) and premium (Lino Sanabria).
+
+## How a quote is priced
+
+- **Food and drink**: menus (Esencial, Selección, Reserva, two grills), bites, open bar by hours. Prices end in 5.
+  Menu text comes from Lalo's dishes; dishes that use a Dos Búhos product name it as ours ("nuestro Vin d'Orange Amère").
+- **Minimum spend** for private events outside regular hours: food and drink before IVA, $900 per guest, never less than
+  $32,500, up to 3 h, plus $5,000 per extra hour. The rent does not count toward it.
+- **The space**: rent by space, day and hours, extra hours, whole hacienda, additional spaces. Operation staff (our
+  people's real cost + 25 %) and parking/restroom attendants are folded into the client's rent line; the client never sees
+  them as separate fees. Internally every part is shown.
+- **Discount** applies only to the space itself (rent, extra hours, hacienda, additional spaces), never to staff or
+  attendants, because we pay for those. Shown to the client as "Descuento en la renta del espacio (N %)". More than 20 %
+  needs Eric's authorization.
+- **Tables and chairs**: we cover 100 guests by default; adjustable per quote (a casual event can mix pieces from other
+  spaces). Beyond that, the client rents the rest outside; the proposal says so.
+- **Tip**: 15 % of food and drink before IVA, in cash with the final payment, not invoiced: 10 % to our team by points,
+  5 % to the waiters. "Factura completa" replaces it with a 15 % service charge plus a 4 % administrative charge
+  (Eric's note: check that 4 % actually covers paying the service through payroll).
+- **External waiters**: the client pays the provider directly, in cash. Dos Búhos never invoices external waiters
+  (decision 8 dic 2026). The proposal explains this tactfully under direct payments.
+- **Other services** (mojigangas, the tequila donkey, music, flowers): "Nosotros" = on our invoice with IVA plus a
+  coordination fee (10/15/20 %, default 15 %, minimum $2,500); "Directo" = the client pays the provider. Vendor invoices
+  for "Nosotros" items must be collected; the event page flags missing ones before closing.
+- **Payments**: 50 % of the Dos Búhos payment to book the date with the signed contract, balance 30 days before, final
+  guest count 14 days before, $20,000 cash security deposit 48 h before (returned 5 business days after).
+- **Rent split** (internal): 10 % to the maintenance fund, 45 % to Melanie as return on her investment, rest Dos Búhos.
+  Melanie also gets 5 % of food and drink.
+
+## Staff pay (decided 19 dic 2026; Antonio still to confirm)
+
+- Everyone is on site 1 h before and 1 h after the event.
+- **Overtime by the clock**, double, no cap: Friday–Sunday from 19:00, Wednesday–Thursday from 18:00, Monday–Tuesday
+  (closed, their days off) every hour. Hours before the line are their normal day; kitchen prep before it is normal time.
+- **Mínimo garantizado**: never less than 2× their normal hour (normal day of salary + average tips, ÷ 8) for every hour on
+  site; the house tops it up through payroll. On rent-only events that cost goes into the rent. Explained to the team as one
+  rule, not a rent-only rate.
+- Pay is shown per hour against their normal hour (Plantilla y pagos, private message per person, /equipo page). Staff
+  never see quotes, client billing or what others make.
+- Open with Antonio (sheet "Dos Búhos · Nómina de eventos"): payroll per person, whether the rules are payable and legal
+  (worked rest days, weekly triple-pay limit, past midnight, Sundays), average tips per role, and three real test cases.
+
+## The proposal
+
+- Five pages: cover; "Así imaginamos su velada" (the evening); "El lugar" (the booked space's own photo); "Su celebración,
+  en detalle" (the numbers: La mesa y la copa, El lugar, Para completar la fiesta, direct payments); "Cómo seguimos"
+  (payments, notes, Melanie's signature, a closing line).
+- Tone: warm, romantic, never nickel-and-diming; sell the experience, keep every condition and number exact.
+- Contact: Melanie · melanie@dosbuhos.com, plus the events WhatsApp +52 415 139 0978 (Luis watches it). No personal
+  WhatsApp for Melanie.
+- One version everywhere: every proposal button (quoter, saved list, event page) opens the last saved quote, in Spanish or
+  English. The English is a translation of the finished proposal with a fixed glossary (Fire & Cellar Grill, the Four
+  Seasons Fountain, the Bodega de Arte…), cached per version so it always reads the same.
+- Only the proposal is bilingual. Service order, accounting, staff pay, closing and contract are always Spanish, even when
+  the quoter screen is shown in English (Melanie's menu → Idioma · Language).
+- The contract is not sent with the proposal; it is made on the event page when the client confirms.
+- File names: "Propuesta - 2027-03-05 - Heather Jordan" (document, date, client's first part).
+
+## Where the numbers live
+
+- `cotizador/data/base.json` is the database: one key per tab (Espacios y renta, Menús · precios, Menús · platos y costo,
+  Barra y vinos, Personal y nómina, Cocina por evento, Loza rentada). Change a number by editing it in a commit that says
+  what changed and who asked. It goes live with the deploy.
+- Google Sheets are copies only. Lalo ("Velada · Menús y costeo") and Antonio ("Dos Búhos · Nómina de eventos") review
+  theirs; what they change shows in Ajustes → Pendientes. Eric or Melanie decide what goes into base.json. "Velada · Base
+  maestra" is a snapshot to look at. Nobody else can break the quoter by editing a sheet.
+- Lalo's dish costs are still empty, so menu costs read $0 until he sends them.
+
+## Safety nets
+
+- **Revisar antes de enviar**: prices vs the approved base (flags moves > 10 %), menu costs, the math re-added, event
+  sense, and an AI second opinion that sees the internal quote and only reports real problems.
+- Two people on one quote: revisions and presence banners; a save from an older version is refused, never overwritten.
+
+## Open items
+
+- Antonio's answers (payroll and the pay rules); Lalo's dish costs.
+- Idea under evaluation, not built: "the space is included with the minimum" (hotel style), which would make big space
+  discounts unnecessary.
+- Coordinator pay on rent-only nights was discussed against Lino's $300/h floor; the 2× guaranteed minimum covers it.
