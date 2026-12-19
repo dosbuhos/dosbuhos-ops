@@ -58,6 +58,12 @@
 - KV, D1, Browser Rendering (`"browser": { "binding": "BROWSER" }` with @cloudflare/puppeteer), cron triggers.
 - Cron times are UTC. San Miguel de Allende is UTC-6 all year.
 
+## Change log (19 dic 2026)
+- Eric and Melanie both change the apps directly, no review step. GitHub history is the change log: every version is a commit
+  and every push a Cloudflare deploy, so any version can be found and rolled back.
+- So every commit message says in plain words what changed and why (not just "fix"), and says who asked for it.
+- For any change to an app, also add a short dated line to the changelog in that app's README.md.
+
 ## House rules
 - Every screen follows UX.md (mobile first, lists show and sheets edit, real data, the review checklist) before it ships.
 - Staff-facing text is in Spanish. Code comments are in English.
