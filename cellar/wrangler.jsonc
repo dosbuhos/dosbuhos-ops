@@ -16,7 +16,7 @@
   "vars": {
     // Sheets other Workers may read through the SheetsRead entrypoint (comma-separated ids): the reps' CRM sheet (Spark Equipo)
     // and "Velada · Supuestos para contabilidad" (cotizador: salaries, payroll loads and rates the accountants validate).
-    "SHEETS_READ_IDS": "1dDoE0tRzGAEjnFv4ng2E4oLOk6a2h_ySepwUNrb7yd8,1CVm0lvaRCwxxWVskZplD_fJ-43grBOs56N6cL36NbM0,1KGSDhDvUFVMIGigOxbW50w-9r7yeH5ftvXjZuytY9Dw",
+    "SHEETS_READ_IDS": "1dDoE0tRzGAEjnFv4ng2E4oLOk6a2h_ySepwUNrb7yd8,1CVm0lvaRCwxxWVskZplD_fJ-43grBOs56N6cL36NbM0,1KGSDhDvUFVMIGigOxbW50w-9r7yeH5ftvXjZuytY9Dw,12Z2cDQMoyt46SnRlOTsS0dzOalTCjgyFuUKm7KGpg60,1KCvP-5YVHo2jI4RwClsyXnrchDmeaPHiXcKYyWF5MYw",
     // Sheets other Workers may append rows to through SheetsAppend (Spark: the reps' CRM sheet; the service account needs Editor).
     "SHEETS_WRITE_IDS": "1dDoE0tRzGAEjnFv4ng2E4oLOk6a2h_ySepwUNrb7yd8",
     "PUBLIC": "0",

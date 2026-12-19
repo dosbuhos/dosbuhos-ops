@@ -15,11 +15,15 @@
   ],
   "vars": {
     "HUB_ORIGIN": "https://apps.dosbuhos.com",
-    // "Velada · Supuestos para contabilidad": salaries, payroll loads and rates the accountants validate; Ajustes pulls from it.
-    "SUPUESTOS_SHEET_ID": "1CVm0lvaRCwxxWVskZplD_fJ-43grBOs56N6cL36NbM0",
-    // "Velada · Menús y costeo (Lalo)": the dishes of each menu (what the client reads) and their ingredient cost.
-    // The quote's menu texts come from here (cached 10 min in D1); Ajustes compares the cost with each menu's price.
-    "MENUS_SHEET_ID": "1KGSDhDvUFVMIGigOxbW50w-9r7yeH5ftvXjZuytY9Dw"
+    // "Velada · Base maestra" (19 dic 2026): the only sheet the quoter reads. Eric and Melanie edit it. Rules tabs (Espacios y
+    // renta, Barra y vinos, Personal y nómina) feed Ajustes; the menu tabs (Menús · precios / platos y costo, Cocina por
+    // evento, Loza rentada) feed the quote, cached 10 min.
+    "SUPUESTOS_SHEET_ID": "12Z2cDQMoyt46SnRlOTsS0dzOalTCjgyFuUKm7KGpg60",
+    "MENUS_SHEET_ID": "12Z2cDQMoyt46SnRlOTsS0dzOalTCjgyFuUKm7KGpg60",
+    // Review copies (read only, never feed a quote): Lalo's "Velada · Menús y costeo" and Antonio's "Nómina de eventos".
+    // Ajustes lists what they changed or marked Cambiar, for Eric or Melanie to copy into the Base maestra.
+    "REVISION_LALO_ID": "1KGSDhDvUFVMIGigOxbW50w-9r7yeH5ftvXjZuytY9Dw",
+    "REVISION_NOMINA_ID": "1KCvP-5YVHo2jI4RwClsyXnrchDmeaPHiXcKYyWF5MYw"
   },
   // Google Sheets read through the cellar Worker, which holds the service account (no key here). The sheet must be in
   // cellar's SHEETS_READ_IDS and shared (viewer) with the service account.

@@ -203,7 +203,7 @@ async function settingsApi(request, env, url, who, admin, ctx) {
 // Every tab may hold one or more tables whose header row has "Clave" and "Valor"; each row below it with a Clave is
 // returned, up to the next blank row.
 // Ajustes decides what to do with them (rows marked "Lee" fill the pay rules; "Compara" rows are only compared).
-const SUP_TABS = ['Personal', 'Espacios', 'Barra'];   // Alimentos moved to Lalo's own sheet (18 dic 2026)
+const SUP_TABS = ['Personal y nómina', 'Espacios y renta', 'Barra y vinos'];   // Base maestra tab names (19 dic 2026)
 async function supuestosApi(env) {
   const id = env.SUPUESTOS_SHEET_ID;
   if (!id || !env.SHEETS) return json({ error: 'Falta la hoja de supuestos (SUPUESTOS_SHEET_ID / SHEETS).' }, 500);
@@ -213,6 +213,27 @@ async function supuestosApi(env) {
     let sa = ''; try { sa = await env.SHEETS.email(); } catch {}
     return json({ error: String(e.message || e) + (sa ? ` · comparte la hoja (lector) con ${sa}` : '') }, 502);
   }
+  const rows = parseTablas(tabs, SUP_TABS);
+  // Pending from the review copies (19 dic 2026): what Antonio marked Cambiar, and every row of Lalo's copy that differs
+  // from the Base maestra. Never applied automatically; Eric or Melanie copy what is right into the Base maestra.
+  const pendientes = [];
+  try {
+    if (env.REVISION_NOMINA_ID) {
+      const [vn] = await env.SHEETS.values(env.REVISION_NOMINA_ID, ["'Valores de nómina'!A1:Z400"], 'UNFORMATTED_VALUE');
+      parseTablas([vn], ['Antonio']).filter(x => /cambiar/i.test(x.estado)).forEach(x => pendientes.push({ quien: 'Antonio', que: x.concepto, ahora: x.valor, nota: x.nota }));
+    }
+    if (env.REVISION_LALO_ID) {
+      const R = ["'Platos'!A1:E400", "'Resumen'!A6:G40", "'Cocina por evento'!A5:J60"], RM = ["'Menús · platos y costo'!A1:E400", "'Menús · precios'!A6:G40", "'Cocina por evento'!A5:J60"];
+      const [lr, mr] = await Promise.all([env.SHEETS.values(env.REVISION_LALO_ID, R, 'UNFORMATTED_VALUE'), env.SHEETS.values(id, RM, 'UNFORMATTED_VALUE')]);
+      const T = ['Platos', 'Precios de menús', 'Cocina por evento'], key = r => (r || []).map(x => String(x ?? '').trim()).join(' | ');
+      lr.forEach((tab, i) => { const m = new Set((mr[i] || []).map(key)); (tab || []).forEach(r => { const k = key(r); if (k.replace(/[ |]/g, '') && !m.has(k)) pendientes.push({ quien: 'Lalo', que: T[i], ahora: k.replace(/( \| )+$/, ''), nota: '' }); }); });
+    }
+  } catch (e) { pendientes.push({ quien: 'Velada', que: 'No se pudieron leer las copias de revisión', ahora: String(e.message || e).slice(0, 160), nota: '' }); }
+  const lalo = await menusLalo(env, null, true);
+  return json({ id, url: `https://docs.google.com/spreadsheets/d/${id}/edit`, rows, pendientes: pendientes.slice(0, 80), leido: new Date().toISOString(), lalo });
+}
+// Every tab may hold tables whose header row has "Clave" and "Valor"; each row below it with a Clave is one value.
+function parseTablas(tabs, names) {
   const rows = [];
   tabs.forEach((vals, ti) => {
     let H = null;
@@ -224,12 +245,11 @@ async function supuestosApi(env) {
       const g = k => H[k] === undefined ? '' : (cells[H[k]] ?? '');
       const clave = String(g('Clave') || '').trim();
       if (!clave) continue;
-      rows.push({ hoja: SUP_TABS[ti], concepto: String(g('Concepto') || g('Puesto') || g('Nombre') || clave), valor: g('Valor'), unidad: String(g('Unidad') || ''),
+      rows.push({ hoja: names[ti], concepto: String(g('Concepto') || g('Puesto') || g('Nombre') || clave), valor: g('Valor'), unidad: String(g('Unidad') || ''),
         estado: String(g('Estado') || ''), valido: String(g('Validó') || ''), nota: String(g('Nota de contabilidad') || ''), velada: String(g('Velada') || 'Compara'), clave });
     }
   });
-  const lalo = await menusLalo(env, null, true);
-  return json({ id, url: `https://docs.google.com/spreadsheets/d/${id}/edit`, rows, leido: new Date().toISOString(), lalo });
+  return rows;
 }
 // "Velada · Menús y costeo (Lalo)" (18 dic 2026). Tab Platos: Menú | Tiempo | Plato | Costo por persona | Nota, one row
 // per dish (two options in a course = two rows with the same Tiempo; Tiempo "Nota" is the closing note). Tab Resumen: each
@@ -238,7 +258,7 @@ async function supuestosApi(env) {
 const LALO_KEYS = { 'menú esencial': 'esencial', 'menú selección': 'seleccion', 'menú reserva': 'reserva', 'parrillada de la huerta': 'huerta',
   'parrillada fuego y bodega': 'fuego', 'canapés de la casa': 'canapes', 'barra botanera de feria': 'botanera' };
 async function leerLalo(env) {
-  const [platos, resumen, lozaRows, cocRows] = await env.SHEETS.values(env.MENUS_SHEET_ID, ["'Platos'!A1:E400", "'Resumen'!A6:G40", "'Loza rentada'!A1:F60", "'Cocina por evento'!A5:J60"], 'UNFORMATTED_VALUE');
+  const [platos, resumen, lozaRows, cocRows] = await env.SHEETS.values(env.MENUS_SHEET_ID, ["'Menús · platos y costo'!A1:E400", "'Menús · precios'!A6:G40", "'Loza rentada'!A1:F60", "'Cocina por evento'!A5:J60"], 'UNFORMATTED_VALUE');
   // Tab "Cocina por evento" (19 dic 2026): Lalo's kitchen and dishwasher counts by size and service. A row only changes the
   // quoter when its CAMBIAR box is ticked and it has a new number; hidden columns I:J carry the size limit and service key.
   const cocina = [];
