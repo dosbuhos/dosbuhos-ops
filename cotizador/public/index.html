@@ -1808,7 +1808,7 @@ function recalc() {
   $("o_grand_pp").textContent = pax ? `${m(todo / pax)} por invitado · MXN` : "";
   const bajo = F.prv && F.gap > 0;
   $("dock_pp").innerHTML = bajo ? `<span class="dwarn">Bajo el mínimo · faltan ${m(F.gap)}</span>` : (pax ? `${m(todo / pax)} por invitado · ${pax} invitados` : "Captura invitados, espacio y menú");
-  $("o_min_note").textContent = (F.prv && F.gap > 0) ? `Para eventos privados fuera de nuestro horario regular manejamos un consumo mínimo de ${m(F.MIN)} en alimentos y bebidas para un evento de ${F.shh} horas, antes de IVA: así abrimos la bodega solo para ustedes, con todo nuestro equipo. Para grupos pequeños, lo que falte lo convertimos en algo que disfruten: un mejor menú, canapés o vino de nuestra bodega para llevar a casa.` : "";
+  MINNOTE = $("o_min_note").textContent = (F.prv && F.gap > 0) ? `Para eventos privados fuera de nuestro horario regular manejamos un consumo mínimo de ${m(F.MIN)} en alimentos y bebidas para un evento de ${F.shh} horas, antes de IVA: así abrimos la bodega solo para ustedes, con todo nuestro equipo. Para grupos pequeños, lo que falte lo convertimos en algo que disfruten: un mejor menú, canapés o vino de nuestra bodega para llevar a casa.` : "";
   // interno
   const priv = S.s === "bodega" || S.s === "garden";
   $("in_net").textContent = priv ? m(S.sub - S.op) : "—";
@@ -1918,6 +1918,8 @@ function contrato(F, ST) {
     check: A.check ? `${A.check}: ${Q.propina} % ${tipDe(F)} (${m(F.tip)}), en efectivo, junto con el pago final.` : "" };
 }
 // Lo que ve la propuesta en PDF (src/proposal.js lo maqueta; el Worker lo imprime con Browser Rendering)
+// The PDF always takes the Spanish the code wrote, never the screen text (which may be shown in English).
+let MINNOTE = "";
 function proposalData(L) {
   const { F, S, ST, grand, pax } = L || recalc();
   const g = id => String($(id).value || "").trim();
@@ -1929,7 +1931,7 @@ function proposalData(L) {
     it: itinerary(F), fb: { lines: keep(F.L), total: m(F.total) }, sp: S.s ? { lines: S.LC, total: m(S.total) } : null,
     otros: (() => { const O = otros(); return O.L.length ? { lines: O.L, total: m(O.total), nota: O.coord ? `Dos Búhos pone el espacio, la cocina y la barra. Con gusto coordinamos además a otros proveedores para su evento; por esa coordinación cobramos el ${O.pct} % de los servicios que coordinamos (mínimo ${m(OX_MIN)}), más IVA.` : "" } : null; })(),
     ...(() => { const A = aparte(F, ST), todo = grand + A.total; return { grand: m(todo), pp: pax ? m(todo / pax) : "", dbTotal: m(grand), directo: A.total ? m(A.total) : "", aparte: A }; })(),
-    minNote: $("o_min_note").textContent, fact: F.fact, contrato: contrato(F, ST),
+    minNote: MINNOTE, fact: F.fact, contrato: contrato(F, ST),
     notas: [g("fb_notas"), g("sp_notas")].filter(Boolean).join("\n\n"), detail: document.body.classList.contains("det") };
 }
 // WhatsApp with the PDF (19 dic 2026). First tap makes the proposal PDF; second tap hands the file itself to the phone's (or
