@@ -34,6 +34,10 @@ game and ship directly.
   ya existe y aguanta que se vuelvan a correr las reglas, pero la ficha del artículo
   todavía no lo ofrece.
 
+- [x] **Máquina de estados y folio** (venían en el brief, no estaban aquí).
+  recibe/cierra/cancela no revisaban el estado: se podía recibir una requisición
+  rechazada. Y dos requisiciones al mismo tiempo leían el mismo folio.
+
 ## Después
 
 - [ ] **Referencias de mercado para los 25 insumos más grandes.** Hoy hay 4. Sin
@@ -153,4 +157,15 @@ la vista de computadora y la de reportes. NADA de esto está construido.
   borrarlo es decisión tuya; no lo toqué.
 - `arcade` en la cuenta Dos Búhos apunta a `/arcade`, que no existe en este repo.
   Sigue construyendo con cada push y fallando en silencio o no; no lo toqué.
+- **19 dic 2026, 01:40** — Máquina de estados. `src/estados.js` tiene la tabla de
+  qué acción procede desde qué estado (aprobar/rechazar desde pendiente, recibir
+  desde comprada, cerrar desde recibida, cancelar desde pendiente o aprobada);
+  el servidor rechaza todo lo demás con 409 y un mensaje en español. El UPDATE
+  repite los estados de origen en el WHERE: si dos personas actúan a la vez, sólo
+  la primera entra y la segunda recibe "Alguien más la movió". El folio se
+  calcula dentro del INSERT (`MAX(id)+1`), así que no se repite. Probado con
+  `wrangler dev` y una D1 local: 10 requisiciones simultáneas dieron R-0001 a
+  R-0010 sin choque; recibir una cancelada, cancelar dos veces y recibir una
+  pendiente devuelven error. (La columna `folio` ya era UNIQUE, así que antes
+  no había datos malos: el segundo pedido simplemente tronaba con un 500.)
 

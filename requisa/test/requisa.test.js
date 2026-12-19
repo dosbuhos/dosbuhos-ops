@@ -5,6 +5,7 @@ import { parseCFDI, normalizaUnidad, huella, ivaEsperado } from '../src/cfdi.js'
 import { unzip } from '../src/zip.js';
 import { revisaCFDI, revisaIVA, revisaPrecio, revisaCadencia, revisaFraccionamiento } from '../src/intel.js';
 import { clasifica, asignacion } from '../src/categoria.js';
+import { TRANSICIONES, puedeMover } from '../src/estados.js';
 
 const dump = new URL('./fixtures/dump.zip', import.meta.url);
 
@@ -261,4 +262,29 @@ test('no se asigna un área que no existe ni se regresa a sin clasificar a mano'
   assert.equal(asignacion('restaurante'), null);
   assert.equal(asignacion(''), null);
   assert.equal(asignacion('sin_clasificar'), null);
+});
+
+// --- máquina de estados de la requisición ---------------------------------
+
+test('no se recibe lo rechazado ni se cancela lo ya comprado', () => {
+  assert.match(puedeMover('rechazada', 'recibe'), /No se puede recibir/);
+  assert.match(puedeMover('comprada', 'cancela'), /No se puede cancelar/);
+  assert.match(puedeMover('cerrada', 'cancela'), /No se puede cancelar/);
+  assert.match(puedeMover('aprobada', 'cierra'), /No se puede cerrar/);
+  assert.match(puedeMover('aprobada', 'aprueba'), /No se puede aprobar/);
+  assert.equal(puedeMover('pendiente', 'borra'), 'Esa acción no existe');
+});
+
+test('el camino normal sí está permitido', () => {
+  assert.equal(puedeMover('pendiente', 'aprueba'), null);
+  assert.equal(puedeMover('pendiente', 'rechaza'), null);
+  assert.equal(puedeMover('comprada', 'recibe'), null);
+  assert.equal(puedeMover('recibida', 'cierra'), null);
+  assert.equal(puedeMover('aprobada', 'cancela'), null);
+});
+
+test('ningún estado final tiene salida', () => {
+  for (const fin of ['rechazada', 'cerrada', 'cancelada']) {
+    for (const accion of Object.keys(TRANSICIONES)) assert.notEqual(puedeMover(fin, accion), null, `${fin} → ${accion}`);
+  }
 });

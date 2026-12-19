@@ -11,6 +11,7 @@ import { parseCFDI } from './cfdi.js';
 import { unzip } from './zip.js';
 import { all, one, run, ahora, ajustes, guardaCFDI, levantaBandera, cargaAliases, uuidsConocidos, creaItemsFaltantes, guardaLote } from './db.js';
 import { clasifica, asignacion } from './categoria.js';
+import { TRANSICIONES, puedeMover } from './estados.js';
 import { TIPOS, revisaCFDI, revisaIVA, revisaPrecio, revisaCadencia, revisaFraccionamiento, resumenMes } from './intel.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), {
@@ -85,11 +86,11 @@ function quienAprueba(monto, aj) {
 }
 const puedeAprobar = (yo, rol) => rol === 'auto' || (rol === 'jefe_area' ? yo.jefe : yo.dueno);
 
-async function folioNuevo(env) {
-  const r = await one(env, "SELECT folio FROM requisicion ORDER BY id DESC LIMIT 1");
-  const n = r ? Number(String(r.folio).replace(/\D/g, '')) + 1 : 1;
-  return `R-${String(n).padStart(4, '0')}`;
-}
+// The folio is computed inside the INSERT itself. Reading the last folio and adding one
+// in a separate query let two requisiciones raised at the same moment read the same
+// number; the UNIQUE constraint then failed the second one. D1 runs one write at a time,
+// so a subquery inside the INSERT always sees the row before it.
+const FOLIO_SQL = "'R-' || printf('%04d', (SELECT COALESCE(MAX(id), 0) + 1 FROM requisicion))";
 
 async function bitacora(env, requisicionId, accion, yo, extra = {}) {
   await run(env,
@@ -374,16 +375,16 @@ export default {
         const monto = lineas.reduce((s, l) => s + nmero(l.cantidad) * nmero(l.precio_estimado), 0);
         const aj = await ajustes(env);
         const rol = quienAprueba(monto, aj);
-        const folio = await folioNuevo(env);
         const at = ahora();
         const r = await run(env,
           `INSERT INTO requisicion (folio, solicitante, solicitante_nombre, puesto, area, motivo, urgente,
             monto_estimado, estado, creado_at, decidido_at, decidido_por)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-          folio, yo.email, yo.nombre, txt(body.puesto, 80), area, txt(body.motivo, 500), body.urgente ? 1 : 0,
+           VALUES (${FOLIO_SQL},?,?,?,?,?,?,?,?,?,?,?)`,
+          yo.email, yo.nombre, txt(body.puesto, 80), area, txt(body.motivo, 500), body.urgente ? 1 : 0,
           monto, rol === 'auto' ? 'aprobada' : 'pendiente', at,
           rol === 'auto' ? at : null, rol === 'auto' ? 'sistema (bajo el umbral)' : null);
         const id = r.meta.last_row_id;
+        const { folio } = await one(env, 'SELECT folio FROM requisicion WHERE id = ?', id);
         for (const l of lineas) {
           await run(env, `INSERT INTO requisicion_linea (requisicion_id, item_id, descripcion, cantidad, unidad, precio_estimado, importe_estimado)
             VALUES (?,?,?,?,?,?,?)`, id, l.item_id || null, txt(l.descripcion, 200), nmero(l.cantidad) || 1,
@@ -412,23 +413,30 @@ export default {
         if (!r) return mal('No existe', 404);
         const aj = await ajustes(env);
 
+        const no = puedeMover(r.estado, accion);
+        if (no) return mal(no, 409);
+        // Who may do it, per action.
         if (accion === 'aprueba' || accion === 'rechaza') {
-          if (r.estado !== 'pendiente') return mal(`Ya está ${r.estado}`);
           const rol = quienAprueba(r.monto_estimado, aj);
           if (!puedeAprobar(yo, rol)) return mal(`Esta requisición necesita ${rol === 'dueno' ? 'dirección' : 'jefe de área'}`, 403);
           if (r.solicitante === yo.email && !(rol === 'auto')) return mal('Nadie aprueba su propia requisición', 403);
-          await run(env, 'UPDATE requisicion SET estado = ?, decidido_at = ?, decidido_por = ? WHERE id = ?',
-            accion === 'aprueba' ? 'aprobada' : 'rechazada', ahora(), yo.email, id);
         } else if (accion === 'recibe') {
           if (r.comprado_por === yo.email) return mal('Quien compra no confirma la recepción', 403);
-          await run(env, 'UPDATE requisicion SET estado = ?, recibido_at = ?, recibido_por = ? WHERE id = ?', 'recibida', ahora(), yo.email, id);
         } else if (accion === 'cierra') {
           if (!yo.jefe) return mal('Solo jefes cierran', 403);
-          await run(env, "UPDATE requisicion SET estado = 'cerrada', cerrado_at = ? WHERE id = ?", ahora(), id);
-        } else {
-          if (r.solicitante !== yo.email && !yo.jefe) return mal('No es tuya', 403);
-          await run(env, "UPDATE requisicion SET estado = 'cancelada' WHERE id = ?", id);
-        }
+        } else if (r.solicitante !== yo.email && !yo.jefe) return mal('No es tuya', 403);
+
+        // The WHERE repeats the allowed starting states, so if two people act at once only
+        // the first write lands; the second sees zero rows changed and is told so.
+        const { desde, a } = TRANSICIONES[accion];
+        const sello = { aprueba: ', decidido_at = ?, decidido_por = ?', rechaza: ', decidido_at = ?, decidido_por = ?',
+          recibe: ', recibido_at = ?, recibido_por = ?', cierra: ', cerrado_at = ?', cancela: '' }[accion];
+        const valores = { aprueba: [ahora(), yo.email], rechaza: [ahora(), yo.email],
+          recibe: [ahora(), yo.email], cierra: [ahora()], cancela: [] }[accion];
+        const upd = await run(env,
+          `UPDATE requisicion SET estado = ?${sello} WHERE id = ? AND estado IN (${desde.map(() => '?').join(',')})`,
+          a, ...valores, id, ...desde);
+        if (!upd.meta?.changes) return mal('Alguien más la movió hace un momento. Vuelve a abrirla.', 409);
         await bitacora(env, id, accion, yo, { monto: r.monto_estimado, nota: txt(body.nota, 500),
           metodo: body.credencial_id ? 'passkey' : 'hub', credencial_id: txt(body.credencial_id, 200),
           firma_png: txt(body.firma_png, 60000), ua: txt(request.headers.get('user-agent'), 200) });
