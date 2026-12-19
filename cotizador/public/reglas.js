@@ -166,7 +166,11 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
       const pts = ptsDe(s.rol), tip = pts * punto * tipMano, total = base + tip;
       const minimo = ext ? 0 : dias * (cfg.dia[s.rol] || 0), paga = Math.max(total, minimo), comp = paga - total;
       return { i, rol: s.rol, nombre: ROL[s.rol], ext, extra: s.extra, horas: h, base, pts, tip, total, minimo, paga, comp,
-        diasNormales: ext ? null : (cfg.dia[s.rol] ? paga / cfg.dia[s.rol] : null) };
+        diasNormales: ext ? null : (cfg.dia[s.rol] ? paga / cfg.dia[s.rol] : null),
+        // Per hour (19 dic 2026): what the event pays for each hour on site (event + set-up and close), against a normal hour
+        // (normal day, salary plus average tips, over jornadaHoras). This is the comparison the team reads.
+        sitio: H, porHora: H ? paga / H : 0, horaNormal: ext ? 0 : (cfg.dia[s.rol] || 0) / (cfg.jornadaHoras || 8),
+        veces: !ext && H && cfg.dia[s.rol] ? (paga / H) / ((cfg.dia[s.rol] || 0) / (cfg.jornadaHoras || 8)) : null };
     });
     // Waiters: the provider's (paid by the client) plus any mesero Dos Búhos (billed by us at the provider's rate, paid through
     // payroll). All of them share the waiters' part of the tip equally.
