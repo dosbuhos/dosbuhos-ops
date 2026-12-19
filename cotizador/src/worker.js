@@ -167,6 +167,7 @@ async function settingsApi(request, env, url, who, admin, ctx) {
     if (lalo && lalo.menus && Object.keys(lalo.menus).length) quote.menus = Object.assign({}, quote.menus || {}, lalo.menus);
     if (lalo && lalo.loza) quote.loza = lalo.loza;
     if (lalo && lalo.costos) quote.costos = lalo.costos;   // food cost per menu for the margin line (cost / price only)
+    if (lalo && lalo.cocina && lalo.cocina.length) quote.cocina = lalo.cocina;   // Lalo's kitchen overrides (tab Cocina por evento)
     return json({ quote, costo });
   }
   if (!admin) return json({ error: 'Solo Eric y Melanie (Velada en el Hub).' }, 403);
@@ -219,7 +220,15 @@ async function supuestosApi(env) {
 const LALO_KEYS = { 'menú esencial': 'esencial', 'menú selección': 'seleccion', 'menú reserva': 'reserva', 'parrillada de la huerta': 'huerta',
   'parrillada fuego y bodega': 'fuego', 'canapés de la casa': 'canapes', 'barra botanera de feria': 'botanera' };
 async function leerLalo(env) {
-  const [platos, resumen, lozaRows] = await env.SHEETS.values(env.MENUS_SHEET_ID, ["'Platos'!A1:E400", "'Resumen'!A6:G40", "'Loza rentada'!A1:F60"], 'UNFORMATTED_VALUE');
+  const [platos, resumen, lozaRows, cocRows] = await env.SHEETS.values(env.MENUS_SHEET_ID, ["'Platos'!A1:E400", "'Resumen'!A6:G40", "'Loza rentada'!A1:F60", "'Cocina por evento'!A5:J60"], 'UNFORMATTED_VALUE');
+  // Tab "Cocina por evento" (19 dic 2026): Lalo's kitchen and dishwasher counts by size and service. A row only changes the
+  // quoter when its CAMBIAR box is ticked and it has a new number; hidden columns I:J carry the size limit and service key.
+  const cocina = [];
+  for (const r of cocRows || []) {
+    if (!r || r[4] !== true) continue;
+    const hasta = Number(r[8]) || 0, fmt = String(r[9] || ''), coc = r[5] === '' || r[5] == null ? null : Number(r[5]), lav = r[6] === '' || r[6] == null ? null : Number(r[6]);
+    if (hasta && fmt && (coc != null || lav != null)) cocina.push({ hasta, fmt, coc, lav });
+  }
   const by = {}, nota = {};
   let head = false;
   for (const r of platos || []) {
@@ -242,7 +251,7 @@ async function leerLalo(env) {
     else if (/^margen/i.test(a)) loza.margen = Number(r[1]) || 0;
     else if (/^costo por invitado/i.test(a)) Object.assign(loza, { tiempos: Number(r[2]) || 0, parrillada: Number(r[3]) || 0, bocados: Number(r[4]) || 0, barra: Number(r[5]) || 0 });
   }
-  return { menus, costos, loza: loza.tiempos != null ? loza : null, at: Date.now(), url: `https://docs.google.com/spreadsheets/d/${env.MENUS_SHEET_ID}/edit` };
+  return { menus, costos, cocina, loza: loza.tiempos != null ? loza : null, at: Date.now(), url: `https://docs.google.com/spreadsheets/d/${env.MENUS_SHEET_ID}/edit` };
 }
 // ---- Revisar antes de enviar (19 dic 2026) ----
 // Prices that feed the quoter come from Ajustes (accountants' sheet) and Lalo's sheet. Their current values are compared with

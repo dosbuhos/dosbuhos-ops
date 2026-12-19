@@ -1294,7 +1294,7 @@ function aparte(F, ST) {
 // ===================== ESPACIO =====================
 // Auxiliary spaces: not rented, but part of the event (ceremony, cocktail, photos); listed on the quote at no charge.
 const AUX = [["bodega", "Bodega de Arte"], ["garden", "Winegarden"], ["rest", "Restaurante"], ["olivos", "Huerto de Olivos"], ["patio", "Patio Central"],
-  ["mezquite", "Área del Mezquite"], ["pirul", "Área del Pirul"], ["vinedo", "Frente de viñedo"], ["huerto", "Huerto orgánico"], ["fuente", "Fuente de las Cuatro Estaciones"]];
+  ["mezquite", "Área del Mezquite"], ["pirul", "Área del Pirul"], ["vinedo", "Frente de viñedo"], ["huerto", "Huerto orgánico"], ["fuente", "Fuente de las Cuatro Estaciones"], ["otro", "Otro espacio"]];
 // Default text for the quote when a space is switched on; Melanie edits it per event.
 const AUXD = {
   bodega: "La Bodega de Arte, nuestro salón principal bajo techo, para la cena o el cóctel.",
@@ -1306,11 +1306,13 @@ const AUXD = {
   pirul: "Bajo el pirul: un rincón al aire libre, con sombra natural, para un momento más íntimo.",
   vinedo: "Frente al viñedo, con las parras de fondo: el lugar para un brindis o una ceremonia al atardecer.",
   huerto: "Nuestro huerto orgánico, de donde sale lo que llega a la mesa, para un recorrido o un cóctel entre los cultivos.",
-  fuente: "La Fuente de las Cuatro Estaciones, el corazón de los jardines, para la ceremonia o las fotos."
+  fuente: "La Fuente de las Cuatro Estaciones, el corazón de los jardines, para la ceremonia o las fotos.",
+  otro: ""   // 19 dic 2026: any other spot (the field, the old vines…), named and described by hand
 };
 // Selected auxiliary spaces, never the main space of the event.
 const auxSel = () => String($("sp_aux").value || "").split(",").filter(k => k !== $("sp_space").value && AUX.some(a => a[0] === k));
-const auxNames = () => auxSel().map(k => AUX.find(a => a[0] === k)[1]);
+const auxT = k => k === "otro" ? (String(auxDet().otro?.nombre || "").trim() || "Otro espacio") : AUX.find(a => a[0] === k)[1];
+const auxNames = () => auxSel().map(auxT);
 // Per-space description (goes on the quote) and optional price before IVA, set by hand: { olivos: { nota, precio }, ... }
 const auxDet = () => { try { return JSON.parse($("sp_auxx").value || "{}") || {}; } catch { return {}; } };
 const escA = t => String(t || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1318,7 +1320,7 @@ function renderAux() {
   const sel = auxSel(), D = auxDet(), main = $("sp_space").value;
   $("aux_list").innerHTML = AUX.filter(([k]) => k !== main).map(([k, t]) => { const on = sel.includes(k);
     return `<div class="axr${on ? " on" : ""}"><label class="axc"><input type="checkbox" data-aux="${k}"${on ? " checked" : ""}><span>${t}</span></label></div>` +
-      (on ? `<div class="axd"><label>Para qué · sale en la cotización</label><textarea data-auxk="${k}" data-auxf="nota" rows="1">${escA(D[k]?.nota ?? AUXD[k])}</textarea><label>Precio antes de IVA</label><input class="axp" data-auxk="${k}" data-auxf="precio" type="number" inputmode="numeric" min="0" value="${escA(D[k]?.precio)}" placeholder="Sin costo" aria-label="Precio de ${t}, antes de IVA"></div>` : ""); }).join("") +
+      (on ? `<div class="axd">${k === "otro" ? `<label>Nombre del espacio</label><input data-auxk="otro" data-auxf="nombre" value="${escA(D.otro?.nombre)}" placeholder="Ej. El campo junto al viñedo viejo" style="grid-column:1 / -1">` : ""}<label>Para qué · sale en la cotización</label><textarea data-auxk="${k}" data-auxf="nota" rows="1"${k === "otro" ? ' placeholder="Ej. La ceremonia en el campo, con el viñedo de fondo"' : ""}>${escA(D[k]?.nota ?? AUXD[k])}</textarea><label>Precio antes de IVA</label><input class="axp" data-auxk="${k}" data-auxf="precio" type="number" inputmode="numeric" min="0" value="${escA(D[k]?.precio)}" placeholder="Sin costo" aria-label="Precio de ${t}, antes de IVA"></div>` : ""); }).join("") +
     `<div class="hint" style="padding-top:8px">Marca el espacio, pon su precio antes de IVA (vacío = sin costo) y escribe para qué se usa. El descuento del espacio aplica a toda la renta, incluidos estos.</div>`;
   $("aux_sum").textContent = sel.length ? auxNames().join(" · ") : "Ceremonia, cóctel o fotos en otros rincones";
 }
@@ -1339,7 +1341,7 @@ function calcSP(fbpax, X) {
   const ayuda = (pax && s && s !== "rest") ? (X.nVal * X.tVal + X.nBan * X.tBan) * Q.efectivoFactor : 0;   // estacionamiento y sanitarios: efectivo × 1.67
   // Manual discount on the rent (never on the after-hours operation): a percentage, or pesos when sp_desc_t is "mxn".
   const D = auxDet(), auxNota = String($("sp_auxnota").value || "").trim();
-  const auxL = s && s !== "rest" ? auxSel().map(k => ({ k, t: AUX.find(a => a[0] === k)[1], nota: String(D[k]?.nota || "").trim(), precio: Math.max(0, Number(D[k]?.precio) || 0) })) : [];
+  const auxL = s && s !== "rest" ? auxSel().map(k => ({ k, t: auxT(k), nota: String(D[k]?.nota || "").trim(), precio: Math.max(0, Number(D[k]?.precio) || 0) })) : [];
   const aux = auxL.map(x => x.t), auxP = auxL.reduce((t, x) => t + x.precio, 0);
   // The discount covers the whole space rental: main space, extra hours, whole estate and auxiliary spaces (not the operation).
   const base = space + extra + est + auxP, mxn = $("sp_desc_t").value === "mxn";
@@ -1401,8 +1403,11 @@ function calcST(F, S) {
   if (on && pax < R.liderDesde) meseros = Math.max(1, meseros - 1);
   let coc = on ? step(R.cocineros, pax) : 0;
   if (on && (fmt === "compartida" || fmt === "coctel")) coc -= 1;
+  // Lalo's overrides from his sheet ("Cocina por evento", CAMBIAR ticked) replace the rule for that size and service.
+  const band = [30, 100, 200, 300, 9999].find(h => pax <= h) || 9999, ov = on && Array.isArray(Q.cocina) ? Q.cocina.find(o => o.hasta === band && o.fmt === fmt) : null;
+  if (on && ov && ov.coc != null) coc = ov.coc;
   if (on) coc = Math.max(2, coc) + ($("st_cc").checked ? 1 : 0);
-  const lav = on ? step(R.lavaloza, pax) : 0, est = on ? step(R.estacionamiento, pax) : 0;
+  const lav = on ? (ov && ov.lav != null ? ov.lav : step(R.lavaloza, pax)) : 0, est = on ? step(R.estacionamiento, pax) : 0;
   const mdb = on ? Math.min(Math.floor(Number($("st_mdb").value) || 0), meseros) : 0;
   const lino = meseros - mdb + bar;   // the provider's people, paid by the client
   // Rental with our open bar (18 dic 2026): the provider's bartenders, paid directly by the client, and one lavaloza of
