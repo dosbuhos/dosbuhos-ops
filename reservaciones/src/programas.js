@@ -299,7 +299,7 @@ export async function programas(env, hoy, { mes, dinero = false, precios = true 
   const eventos = await evP;
   // a day ahead with a private event is not pushed (no "va atrás" there): the event makes the day; nearly full still says so
   if (calendario) for (const d of calendario.dias) { const e = eventos.filter((x) => x.fecha === d.fecha); if (!e.length) continue;
-    d.eventos = e; if (!d.paso) d.estado = (d.n || 0) + e.reduce((t, x) => t + x.personas, 0) >= LLENO * calendario.capacidad ? 'lleno' : 'normal'; }
+    d.eventos = e; if (!d.paso) { d.estado = (d.n || 0) + e.reduce((t, x) => t + x.personas, 0) >= LLENO * calendario.capacidad ? 'lleno' : 'normal'; d.nivel = d.estado === 'lleno' ? 'lleno' : null; } }
   const activos = filas.filter((p) => p.estado === 'activo');
   const lista = [];
   for (const p of enMes) lista.push({ ...forma(p, await medir(env, p, hoy, mes).catch(() => ({ ventana: null })), hoy, ver), avisos: avisosDe(p, ctx, activos) });

@@ -72,3 +72,12 @@ test('a day gone that was open but uncounted (Parrot before 4 Nov 2026) is "sin 
   assert.deepEqual([d('2026-10-10').cerrado, d('2026-10-10').n, d('2026-10-10').sinConteo, d('2026-10-10').cuentas, d('2026-10-10').conReserva], [false, null, true, 2, 6]);
   assert.deepEqual([d('2026-10-17').cerrado, d('2026-10-17').sinConteo], [true, undefined]);   // a Saturday with nothing sold is still closed
 });
+
+test('version A of the colours: a day is far, close, at or well over its goal; nearly full whatever the goal', async () => {
+  const { nivelDe } = await import('../src/calendario.js');
+  // Wednesdays of November 2026 against a goal of 37, and the kitchen's 150
+  assert.deepEqual([29, 37, 40, 47, 65, 24].map((n) => nivelDe(n, 37, 150)), ['cerca', 'meta', 'meta', 'arriba', 'arriba', 'lejos']);
+  assert.equal(nivelDe(156, 87, 150), 'lleno');                  // the long weekend's Sunday
+  assert.deepEqual([nivelDe(0, 1, 150), nivelDe(1, 1, 150), nivelDe(3, 1, 150), nivelDe(4, 1, 150)], ['cerca', 'meta', 'meta', 'arriba']);   // a tiny goal is never "lejos"; "arriba" needs 3 people more
+  assert.deepEqual([nivelDe(null, 37, 150), nivelDe(10, null, 150), nivelDe(0, 0, 150)], [null, null, null]);
+});

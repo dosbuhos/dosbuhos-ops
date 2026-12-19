@@ -318,8 +318,15 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   de Muertos, Thanksgiving, Guadalupe, and the Sunday of each long weekend ("Puente"). Unlike the four holidays they are
   service days, so their pace is still compared. On a card they show, like the holidays, as a sparkle and the name in
   rose (`ROSA`). The band lists "Días señalados sin programa", and the day's summary says "sin programa todavía".
-- **The legend** names each colour against the goal: below it (under three quarters), at it ("bien"), above it (a
-  quarter or more over), holiday or closed (no goal), and a day with a tie-in.
+- **The colours, version A** (Eric, 18 Dec 2026: "Gray seems worse than yellow"; three versions on a canvas, he
+  picked A). A day's strip says how far it is from its goal (`nivel`, from `nivelDe` in `src/calendario.js`):
+  red-coral "lejos de la meta: empújalo" (under three quarters, when the goal is 4 people or more), amber "cerca"
+  (under the goal), green "llegó a la meta" (from the goal), deeper green with an arrow "muy arriba" (a quarter over
+  and 3 people more), light "casi lleno" for the kitchen. Grey is now only a day with no goal to judge (a tiny or
+  missing forecast). On days ahead the strip says "va atrás", "va cerca", "en la meta" or "va adelante"; a day gone,
+  "lejos de", "cerca de", "llegó a" or "muy arriba de la meta". `estado` (atras/adelante) still counts the band's "N
+  días van atrás". The legend names each colour.
+
 - **Kitchen's brief and texts on ideas** (18 Dec 2026, migration 0027).
   - A meal (`culinario`: it needs the kitchen, or its words say a dinner, a menu, a pairing…) gets "Para cocina": the
     creative brief for Lalo. It covers the menu idea in the carta's style with its wines, the price and what is left for

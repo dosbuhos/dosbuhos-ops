@@ -7,7 +7,8 @@
 // Eric: "if we're closed one day... put cerrado"): an open weekday gone by with nothing in the points of sale, or a
 // holiday the winery closes (Navidad and Año nuevo: no sales on 25 Dec and 1 Jan in 2024 and 2025) with nothing booked.
 //   calendarioMes(g, hoy, mes, porDiaP, ahora) -> { mes, capacidad, crecer, columnas: [{ dia, p }],
-//     dias: [{ fecha, paso, n, ref, estado, festivo, cerrado, metaDia?, suelen?, sinConteo?, cuentas?, conReserva? }] }
+//     dias: [{ fecha, paso, n, ref, estado, nivel, festivo, cerrado, metaDia?, suelen?, sinConteo?, cuentas?, conReserva? }] }
+// estado (atras, normal, adelante, lleno) drives the band's counts; nivel (lejos, cerca, meta, arriba, lleno, null) the colours.
 // sinConteo (days gone): open, with sales, but no trustworthy guest count (Parrot before 4 Nov 2026 kept 1 per check);
 // cuentas, Parrot's paid checks that day (null on Wansoft days); conReserva, the people booked in OpenTable that day.
 // metaDia (days ahead): what the day should end with, the bookings a usual such day ends with (suelen) plus CRECER.
@@ -29,6 +30,13 @@ const todos = async (db, sql, ...b) => (await db.prepare(sql).bind(...b).all()).
 // month is drawn against the kitchen's estimate (src/capacidad.js, passed in as cap); CAPACIDAD is the room, the fallback.
 export const CRECER = 0.15, ASIENTOS = 180, VUELTAS = 1.5, CAPACIDAD = Math.round(ASIENTOS * VUELTAS), LLENO = 0.85;
 const meta = (x) => (x == null ? null : Math.round(x * (1 + CRECER)));
+// How far from its goal a day is (Eric, 18 Dec 2026, version A of the colours: "Gray seems worse than yellow"): green
+// as soon as it reaches the goal, deeper green with an arrow a quarter over it (and 3 people more), amber when close,
+// red-coral when under three quarters of it and the goal is MINIMO people or more (0 against 2 says nothing). Nearly
+// full for the kitchen says so whatever the goal; no goal, a holiday, a closed or uncounted day: no level.
+const MINIMO = 4;
+export const nivelDe = (n, ref, cap) => (n == null ? null : n >= LLENO * cap ? 'lleno' : ref == null || ref < 1 ? null
+  : n >= ref ? (n >= 1.25 * ref && n - ref >= 3 ? 'arriba' : 'meta') : ref >= MINIMO && n < 0.75 * ref ? 'lejos' : 'cerca');
 const FESTIVOS = { '12-24': 'Nochebuena', '12-25': 'Navidad', '12-31': 'Fin de año', '01-01': 'Año nuevo' };
 export const festivo = (f) => FESTIVOS[f.slice(5)] || null;
 // The days with a tie-in (Eric, 18 Dec 2026: February showed none, "it should show those important days on the calendar,
@@ -91,11 +99,11 @@ export async function calendarioMes(g, hoy, mes, porDiaP = [], ahora = Date.now(
       const n = vinieron.has(f) ? vinieron.get(f) : null, ref = meta(prom.get(diaSemana(f)) ?? null), cerrado = n == null && f < ayer && !abrio.has(f);
       // open, but the points of sale kept no guest count (Parrot before COMENSALES_DESDE): what is known instead
       const sin = n == null && abrio.has(f) ? { sinConteo: true, cuentas: checks.get(f) ?? null, conReserva: llegaron.get(f) || 0 } : {};
-      return { fecha: f, paso: true, n, ref, estado: fest || n == null ? 'normal' : n >= LLENO * cap ? 'lleno' : estadoRitmo(n, ref), festivo: fest, senalado: senalado(f), cerrado, ...sin };
+      return { fecha: f, paso: true, n, ref, estado: fest || n == null ? 'normal' : n >= LLENO * cap ? 'lleno' : estadoRitmo(n, ref), nivel: fest ? null : nivelDe(n, ref, cap), festivo: fest, senalado: senalado(f), cerrado, ...sin };
     }
     const u = usual.get(f) || {}, suelen = u.suelenReservar ?? null, ref = suelen == null ? null : meta(Math.max(0, suelen - (u.porReservar || 0)));
     const n = reservadas.get(f) || 0, cerrado = !n && CIERRA.has(f.slice(5));
-    return { fecha: f, paso: false, n, ref, estado: fest || cerrado ? 'normal' : n >= LLENO * cap ? 'lleno' : estadoRitmo(n, ref), festivo: fest, senalado: senalado(f), cerrado,
+    return { fecha: f, paso: false, n, ref, estado: fest || cerrado ? 'normal' : n >= LLENO * cap ? 'lleno' : estadoRitmo(n, ref), nivel: fest || cerrado ? null : nivelDe(n, ref, cap), festivo: fest, senalado: senalado(f), cerrado,
       ...(suelen == null || cerrado ? {} : { suelen, metaDia: meta(suelen) }) };
   });
   const ws = new Set(fechas.map(diaSemana));
