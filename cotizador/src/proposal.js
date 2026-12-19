@@ -253,7 +253,7 @@ ${(() => {
     <div class="ivs">${esc([d.pax ? d.pax + ' invitados' : '', lc1(d.fecha || ''), 'precios en pesos mexicanos'].filter(Boolean).join(' · '))}</div>
     ${(d.fb?.lines || []).length ? `<div class="g">Alimentos y bebidas</div>${grp(d.fb.lines, d.fb.total)}` : ''}
     ${d.sp ? `<div class="g">El espacio</div>${grp(d.sp.lines, d.sp.total)}` : ''}
-    ${d.otros ? `<div class="g">Otros servicios</div>${grp(d.otros.lines, d.otros.total)}` : ''}
+    ${d.otros ? `<div class="g">Otros servicios</div>${grp(d.otros.lines, d.otros.total)}${d.otros.nota ? `<div class="ap" style="margin-top:.05in">${esc(d.otros.nota)}</div>` : ''}` : ''}
     ${(d.aparte?.lines || []).length ? `<div class="g">${(d.aparte.lines || []).some(x => /proveedor/.test(x[0])) ? 'Pagos directos' : 'Pago directo, en efectivo'}</div>${grp(d.aparte.lines, d.directo)}` : ''}
     <div class="gt"><div><div class="k">Total del evento</div><div class="n">${d.directo ? `Pago a Dos Búhos ${esc(d.dbTotal)} · directo ${esc(d.directo)}` : `${d.fact ? 'Servicio e ' : ''}IVA incluido`}</div></div><div><div class="v">${esc(d.grand || '$0')}</div><div class="pp">${esc(d.pp ? d.pp + ' por invitado' : '')}</div></div></div>
     ${d.minNote ? `<div class="min2">${esc(d.minNote)}</div>` : ''}
