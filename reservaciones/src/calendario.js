@@ -12,6 +12,7 @@
 // cuentas, Parrot's paid checks that day (null on Wansoft days); conReserva, the people booked in OpenTable that day.
 // metaDia (days ahead): what the day should end with, the bookings a usual such day ends with (suelen) plus CRECER.
 // porDiaP: the month context's per-weekday guests ([{ dia, p }]), or a promise of it (it is read in parallel).
+// extrasP: dates to show whatever the weekday (a private event's), or a promise of them.
 import { sumarDias, diaSemana, rango } from './fechas.js';
 import { pronostico } from './pronostico.js';
 import { diasAbiertos } from './ventas.js';
@@ -61,7 +62,7 @@ const finDe = (mes) => new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.sli
 // the week from Monday: the order of the calendar's columns
 const ORDEN = [1, 2, 3, 4, 5, 6, 0];
 
-export async function calendarioMes(g, hoy, mes, porDiaP = [], ahora = Date.now(), cap = CAPACIDAD) {
+export async function calendarioMes(g, hoy, mes, porDiaP = [], ahora = Date.now(), cap = CAPACIDAD, extrasP = []) {
   const desde = `${mes}-01`, hasta = finDe(mes), ayer = sumarDias(hoy, -1);
   const fin = hasta < ayer ? hasta : ayer, pasado = desde <= ayer;
   const [abiertos, vinieron, filas, porDia, cuentas, wansoft, conRes] = await Promise.all([
@@ -79,8 +80,10 @@ export async function calendarioMes(g, hoy, mes, porDiaP = [], ahora = Date.now(
   const reservadas = new Map(filas.map((x) => [x.f, Number(x.p) || 0])), prom = new Map((porDia || []).map((x) => [x.dia, x.p]));
   const checks = new Map(cuentas.map((x) => [x.f, Number(x.c) || 0])), abrio = new Set([...checks.keys(), ...wansoft.map((x) => x.f)]);
   const llegaron = new Map(conRes.map((x) => [x.f, Number(x.p) || 0]));
+  // dates that must show whatever the weekday: a private event's (src/eventos.js)
+  const extras = new Set(await Promise.resolve(extrasP).catch(() => []));
   // the open weekdays, and any other date that had guests or bookings (an event on a closed day)
-  const fechas = rango(desde, hasta).filter((f) => abiertos.has(diaSemana(f)) || reservadas.get(f) > 0 || vinieron.get(f) > 0 || abrio.has(f));
+  const fechas = rango(desde, hasta).filter((f) => abiertos.has(diaSemana(f)) || reservadas.get(f) > 0 || vinieron.get(f) > 0 || abrio.has(f) || extras.has(f));
   const adelante = fechas.filter((f) => f >= hoy), usual = adelante.length ? await pronostico(g, adelante, hoy, ahora) : new Map();
   const dias = fechas.map((f) => {
     const fest = festivo(f);

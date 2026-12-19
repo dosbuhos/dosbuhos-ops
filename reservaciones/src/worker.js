@@ -50,6 +50,8 @@
 //   GET  /api/programa/dia?f=YYYY-MM-DD    one day of the Programas calendar: bookings by time, prepaid experiences, walk-ins; counts only
 //   GET  /api/programas/anio                the year's list: programs and ideas not over, the catalog's experiences of the next twelve months
 //   POST /api/programa/paso                 {id, paso, hecho}: tick a step of the launch plan (not hosts)
+//   POST /api/programa/evento               {id?, fecha, personas, hora?, que?}: add or change a private event on the calendar (not hosts)
+//   POST /api/programa/evento/quitar        {id}: take a private event off the calendar (not hosts)
 //   POST /api/programa/asset                {id, asset, hecho}: mark an asset made (not hosts)
 //   POST /api/programa/capacidad            Claude re-reads the kitchen's latest numbers and keeps a new capacity estimate (not hosts)
 //   POST /api/programa                      {id?, ...columns} or {sugerencia, mes}: create, program an experience or change one (not hosts)

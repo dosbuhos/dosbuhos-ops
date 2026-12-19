@@ -569,9 +569,25 @@ app's database (`DB`): the guest name, phone, visit notes (migration 0002), occa
 saying "no cobrar aquí" adds a "Pagado en Rezdy" / "No cobrar" tag. Apply the growth files first, then these.
 
 
+## Private events on the calendar (18 Dec 2026)
+
+Eric: "Jan 3rd we have a confirmed event for 62 people. Add it. It's a birthday party." Until Michael's events calendar
+syncs (roadmap below), a private event is typed in from a day's summary: "Agregar evento privado" (what it is,
+people, time if known; not hosts). Table `eventos_privados` (migration 0028), `src/eventos.js`, routes
+`POST /api/programa/evento` and `/api/programa/evento/quitar` (Quitar asks twice). Counts and a few words only: no
+client name or contact.
+
+- The day card carries a lavender chip, "Evento privado · 62" ("Evento 62" on the phone), apart from every status
+  colour; the legend adds "evento privado" when the month has one.
+- The summary lists each event ("Cumpleaños · 62 personas · hora por confirmar") and, for a day ahead, how many the
+  kitchen takes care of with the bookings.
+- A day with an event shows even on a closed weekday. A day ahead with one is not pushed ("va atrás" is off there:
+  the event makes the day); with the event it can still read "casi lleno".
+- The first one, typed in by Claude at Eric's request: 3 Jan 2027, Cumpleaños, 62 personas.
+
 ## Roadmap: Programas
 
-- **Private events on the calendar** (Eric, 18 Dec 2026). The day cards show the private events on Michael's shared
+- **Private events from Michael's calendar** (Eric, 18 Dec 2026). The day cards show the private events on Michael's shared
   events calendar, on a line of their own colour: "Evento privado · 90 PAX · 15:00". The day's summary lists them, so a
   day that isn't filling up has its reason in view. The calendar lives in an app on Michael's own workers.dev account,
   so a service binding can't reach it.

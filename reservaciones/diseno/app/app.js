@@ -887,6 +887,23 @@ function hojaDiaP(f) {
     const a = e.target.closest('a'); if (a) { cerrar(); tocarProgramas(e); } });
   document.body.append(fondo); llenarDiaP(f); fondo.querySelector('[data-cerrar-dia]').focus();
 }
+// private events (src/eventos.js): added from a day's summary, in the panel or the phone's sheet; Quitar asks twice
+document.addEventListener('submit', async (e) => {
+  const form = e.target.closest && e.target.closest('[data-evento-form]'); if (!form || estado.tipo !== 'programas') return;
+  e.preventDefault(); if (!estado.puede) return;
+  const f = form.dataset.eventoForm, v = Object.fromEntries(new FormData(form)), b = form.querySelector('button[type=submit]');
+  b.disabled = true; b.textContent = 'Guardando…';
+  try { await enviarP('api/programa/evento', { fecha: f, personas: Number(v.personas), hora: v.hora || '', que: v.que || '' }); diasLeidos.delete(f); avisoResena('Evento agregado.');
+    document.getElementById('dia-p')?.remove(); estado.o.dia = f; pintar(true); }
+  catch (err) { b.disabled = false; b.textContent = 'Guardar evento'; avisoResena(String(err.message || err)); }
+});
+document.addEventListener('click', async (e) => {
+  const el = e.target.closest && e.target.closest('[data-evento-quitar]'); if (!el || estado.tipo !== 'programas') return;
+  e.preventDefault(); e.stopPropagation(); if (!estado.puede || !segundoToque(el, 'Toca otra vez para quitarlo')) return;
+  el.disabled = true;
+  try { await enviarP('api/programa/evento/quitar', { id: Number(el.dataset.eventoQuitar) }); avisoResena('Evento quitado.'); document.getElementById('dia-p')?.remove(); pintar(true); }
+  catch (err) { el.disabled = false; avisoResena(String(err.message || err)); }
+}, true);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('dia-p')) { e.preventDefault(); document.getElementById('dia-p').remove(); } });
 /** The item in the panel or the sheet. */
 const itemP = () => { const { r, o, P } = estado; if (!o.sel) return null;

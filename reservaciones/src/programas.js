@@ -16,12 +16,13 @@ import { restaurantePorMes, restaurantePorDia } from './mes.js';
 import { OFFSET_S } from './fechas.js';
 import { diaPrograma } from './programa-dia.js';
 import { leerRecursos, leerEsfuerzo, leerPasos, leerAssets, leerFechas, recursosDe, esfuerzoDe, planSugerido, assetsSugeridos } from './plan.js';
-import { calendarioMes } from './calendario.js';
+import { calendarioMes, LLENO } from './calendario.js';
 import { leerCapacidad, revisarCapacidad } from './capacidad.js';
 import { comensalesSql } from './comensales.js';
 import { COMENSALES_DESDE } from './ventas.js';
 import { secreto } from './chatbase.js';
 import { pedirImagen, armarImagen, trucoDe } from './lechuza.js';
+import { eventosEntre, guardarEvento, quitarEvento } from './eventos.js';
 
 const todos = async (db, sql, ...b) => (await db.prepare(sql).bind(...b).all()).results || [];
 const DIA = 86_400_000;
@@ -292,7 +293,13 @@ export async function programas(env, hoy, { mes, dinero = false, precios = true 
   // the month day by day (V9) reads the weekday averages of the context, so it starts with it and waits for it at its end
   const ctxP = contexto(env, hoy, mes).catch(() => null);
   const capP = leerCapacidad(env.DB);
-  const [ctx, calendario, capacidad] = await Promise.all([ctxP, capP.then((c) => calendarioMes(env.GROWTH, hoy, mes, ctxP.then((x) => (x && x.porDia) || []), Date.now(), c.personasDia)).catch((e) => { console.log('calendario', String(e)); return null; }), capP]);
+  // private events typed in (src/eventos.js): their days show even on a closed weekday
+  const evP = eventosEntre(env.DB, ini, fin).catch(() => []);
+  const [ctx, calendario, capacidad] = await Promise.all([ctxP, capP.then((c) => calendarioMes(env.GROWTH, hoy, mes, ctxP.then((x) => (x && x.porDia) || []), Date.now(), c.personasDia, evP.then((xs) => xs.map((x) => x.fecha)))).catch((e) => { console.log('calendario', String(e)); return null; }), capP]);
+  const eventos = await evP;
+  // a day ahead with a private event is not pushed (no "va atrás" there): the event makes the day; nearly full still says so
+  if (calendario) for (const d of calendario.dias) { const e = eventos.filter((x) => x.fecha === d.fecha); if (!e.length) continue;
+    d.eventos = e; if (!d.paso) d.estado = (d.n || 0) + e.reduce((t, x) => t + x.personas, 0) >= LLENO * calendario.capacidad ? 'lleno' : 'normal'; }
   const activos = filas.filter((p) => p.estado === 'activo');
   const lista = [];
   for (const p of enMes) lista.push({ ...forma(p, await medir(env, p, hoy, mes).catch(() => ({ ventana: null })), hoy, ver), avisos: avisosDe(p, ctx, activos) });
@@ -655,6 +662,8 @@ export async function api(env, { metodo, ruta, url, cuerpo = {}, yo = {}, hoy, a
     if (b.estado === 'descartado') return { status: 400, cuerpo: { error: 'Para quitarlo, usa Descartar.' } };
     return res(await guardarPrograma(env, d, quien, ahora));
   }
+  if (ruta === '/programa/evento') return res(await guardarEvento(env.DB, b, quien, ahora));
+  if (ruta === '/programa/evento/quitar') return res(await quitarEvento(env.DB, b.id));
   if (ruta === '/programa/estado') return res(await cambiarEstado(env, b.id, String(b.estado || ''), hoy, quien, ahora));
   if (ruta === '/programa/descartar') return res(await descartar(env, b, hoy, quien, ahora));
   if (ruta === '/programa/paso') return res(await marcarPaso(env, b, hoy, quien, ahora));
