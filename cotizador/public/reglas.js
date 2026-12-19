@@ -227,6 +227,10 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     const nBan = ap.nBan ?? (calc.crew?.ban ?? (nEst ? 1 : 0)), tBan = ap.tBan ?? (cfg.banos || 0);
     const efectivo = { valet: nEst * tVal, nValet: nEst, tValet: tVal, banos: nBan * tBan, nBanos: nBan, tBanos: tBan };
     efectivo.total = efectivo.valet + efectivo.banos; efectivo.cotizar = efectivo.total * cfg.efectivoFactor;
+    // Transport (19 dic 2026): the quote decides whether we pay it and how much per person (calc.transporte); on the event
+    // page anyone who doesn't need it (rides with Lalo, lives on site) is switched off (opts.sinTransporte, slot keys).
+    { const tAmt = calc.transporte != null ? Number(calc.transporte) || 0 : (priv ? cfg.transporte || 0 : 0), sinT = new Set(opts.sinTransporte || []), cnt = {}; let xi = 0;
+      filas.forEach(f => { f.key = f.extra ? 'x' + (xi++) : f.rol + '#' + (cnt[f.rol] = (cnt[f.rol] || 0) + 1); f.transp = !f.ext && tAmt && !sinT.has(f.key) ? tAmt : 0; }); }
     const comp = filas.reduce((s, f) => s + f.comp, 0);
     const poolEq = filas.reduce((s, f) => s + f.tip / tipMano, 0), poolMes = recibido - poolEq;
     // Real cost of our overtime: gross + ISN for the first extraExentasDia hours of the day; the hours past that also carry
@@ -238,7 +242,7 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
       extraBruto: filas.filter(f => !f.ext).reduce((s, f) => s + f.horas * (cfg.extra[f.rol] || 0), 0), extraCosto,
       externos: filas.filter(f => f.ext).reduce((s, f) => s + f.base * cfg.costoExterno, 0),
       complementoMano: comp, complementoCosto: comp / cfg.enManoNomina * cfg.costoNomina * prest, meserosDB: mdb.costo,
-      transporte: priv ? slots.length * cfg.transporte : 0, comida: slots.length * cfg.comida,
+      transporte: filas.reduce((s, f) => s + (f.transp || 0), 0), comida: slots.length * cfg.comida,
     };
     costo.total = costo.extraCosto + costo.externos + costo.complementoCosto + costo.meserosDB + costo.transporte + costo.comida;
     // Commissions and rent. Melanie: comision % on food and drink; her rentaMelanie % of the space rent is a return on her

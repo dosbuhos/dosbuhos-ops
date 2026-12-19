@@ -274,11 +274,13 @@
     <div class="card addx" id="addx">
       <div class="f"><label>Puesto</label><select id="x_rol"><option value="coordinador">Coordinador(a)</option><option value="chef">Chef</option><option value="sous">Sous chef</option><option value="cocinero">Cocinero</option><option value="cocExt">Cocinero externo</option><option value="lavaloza">Lavaloza</option><option value="lavExt">Lavaloza externo</option></select></div>
       <div class="f"><label>Motivo (obligatorio)</label><input id="x_why" placeholder="Ej. montaje especial, 2 servicios, menú degustación"></div>
-      <div class="note">Queda en la bitácora con tu nombre. La persona extra toma puntos del mismo 10 %: baja la parte de los demás.</div>
+      <div class="note">Queda en la bitácora con tu nombre. La persona extra entra al reparto por puntos × horas: baja un poco la parte de los demás.</div>
       <button class="btn full" onclick="addExtra()">Agregar</button>
     </div>
     <h2>Meseros y barra<small>Del proveedor · el cliente le paga directo</small></h2>
     <div class="lines" id="p_lino"></div>
+    <div id="p_transw" hidden><h2>Transporte<small>Quita a quien no lo necesite</small></h2>
+    <div class="card" id="p_trans"></div></div>
     <h2>Efectivo el día del evento<small>Estacionamiento y baños</small></h2>
     <div class="lines" id="p_cash"></div>
     <h2>Costo para la casa<small>Lo que sale de nuestro margen</small></h2>
@@ -487,7 +489,7 @@ function calcFor(final) {
   const c = Object.assign({}, C);
   if (final && num(get(E, "cierre.hrs"))) c.hrs = num(get(E, "cierre.hrs"));
   const tarjeta = (E.pagos || []).filter(x => /tarjeta/i.test(x.metodo || "")).reduce((s, x) => s + num(x.monto), 0);
-  return V.pagos(c, CFG, { tarjeta, extras: E.extras || [], recibido: final ? get(E, "propina.recibida") : null, proveedor: get(E, "lino.prov") || C.lino?.tier || "premium", sinComision: !!get(E, "comision.sinMelanie") });
+  return V.pagos(c, CFG, { tarjeta, extras: E.extras || [], recibido: final ? get(E, "propina.recibida") : null, proveedor: get(E, "lino.prov") || C.lino?.tier || "premium", sinComision: !!get(E, "comision.sinMelanie"), sinTransporte: get(E, "transporte.no") || [] });
 }
 // Slot keys: role + position within the role (names stay put if counts change); extras by their order.
 function keyed(P) { const cnt = {}; let xi = 0; return P.filas.map(f => ({ ...f, key: f.extra ? "x" + (xi++) : f.rol + "#" + (cnt[f.rol] = (cnt[f.rol] || 0) + 1) })); }
@@ -594,6 +596,12 @@ function renderPersonal(P, F) {
   ].filter(r => r[1] > 0.5).map(([a, v, d]) => `<div class="ln"><b>${a}<span class="d">${d}</span></b><i>${m(v)}</i></div>`).join("") +
     `<div class="ln tot"><b>Total para la casa</b><i>${m(K.total)}</i></div><div class="ln sub"><b>La propina no es costo de la casa: la paga el cliente${C.fact ? " (servicio facturado)" : " en efectivo"}.</b><i></i></div>`;
   $("p_opt").textContent = optText(P, F);
+  { const amt = Number(C.transporte) || 0, no = get(E, "transporte.no") || [];
+    $("p_transw").hidden = !amt;
+    $("p_trans").innerHTML = amt ? F.filter(f => !f.ext).map(f => `<label class="ck"><input type="checkbox" data-tk="${esc(f.key)}"${no.includes(f.key) ? "" : " checked"}><span>${esc(nombre(f) || f.nombre)}<small>${esc(f.nombre)} · ${m(amt)}</small></span></label>`).join("") : "";
+    $("p_trans").querySelectorAll("[data-tk]").forEach(el => el.addEventListener("change", () => {
+      const k = el.dataset.tk, cur = new Set(get(E, "transporte.no") || []); el.checked ? cur.delete(k) : cur.add(k);
+      set(E, "transporte.no", [...cur]); log(`Transporte · ${k}: ${el.checked ? "sí" : "no"}`); queueSave(); render(); })); }
   renderStmt(F);
 }
 // One private message per person (19 dic 2026): their hours, tip points, any top-up to the guarantee, the total and what it
@@ -609,6 +617,7 @@ function renderStmt(F0) {
     else if (f.base > 0.5) L.push(`• Tiempo extra: ${Math.round(f.horas * 10) / 10} h al doble → ${m(f.base)}${f.regulares > 0.05 ? ` (las otras ${Math.round(f.regulares * 10) / 10} h son de tu horario normal)` : ""}`);
     L.push(`• Propina: ${f.pts} ${f.pts === 1 ? "punto" : "puntos"} × ${f.horasPunto} h → ${m(f.tip)}`);
     if (!f.ext && f.comp > 0.5) L.push(`• Mínimo garantizado: la casa completa ${m(f.comp)}`);
+    if (f.transp) L.push(`• Transporte: ${m(f.transp)}`);
     L.push("", `Total: ${m(f.paga)} en mano${fin ? "." : " (estimado con la propina acordada; el final te lo confirmamos al cerrar el evento)."}`);
     if (f.porHora) L.push(`Son ${m(f.porHora)} por cada una de tus ${f.sitio} horas en el evento${!f.ext && f.veces ? `: ${f.veces.toFixed(1)} veces lo que ganas en una hora normal (${m(f.horaNormal)} con sueldo y propinas)` : ""}. Todo aparte de tu sueldo normal.`);
     L.push("", "Este mensaje es solo para ti. ¡Gracias por tu trabajo!");

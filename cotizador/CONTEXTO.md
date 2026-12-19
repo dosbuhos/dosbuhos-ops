@@ -71,7 +71,9 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
 - **Mínimo garantizado**: never less than 2× their normal hour (normal day of salary + average tips, ÷ 8) for every hour past
   the day's line (the event clock; hours before it are their normal shift, already paid); the house tops it up through payroll. On rent-only events that cost goes into the rent. Explained to the team as one
   rule, not a rent-only rate.
-- No transport allowance for event staff (never offered; they come on their own). Staff meal stays.
+- Transport: the quote decides per event ("Pagamos transporte a nuestro equipo", $150 per person by default) and the event
+  page switches off whoever doesn't need it (rides with Lalo, lives on site). First paid on BNI as a welcome to the new system.
+  Staff meal stays.
 - **Waiter shifts**: part of the provider's waiters can arrive later for dinner (quote: "Meseros que llegan para la cena" and
   their time); at least one comes in with the coordinator. Externos are paid at least a 4-hour shift. Their hours, cost and tip share follow their shift.
 - Pay is shown per hour against their normal hour (Plantilla y pagos, private message per person, /equipo page). Staff
