@@ -41,10 +41,11 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
 - **Tables and chairs**: we cover 100 guests by default; adjustable per quote (a casual event can mix pieces from other
   spaces). Beyond that, the client rents the rest outside; the proposal says so.
 - **Tip**: 15 % of food and drink before IVA, in cash with the final payment, not invoiced. Since 19 dic 2026 it is one pool
-  shared by **points × hours** among everyone who works the event, ours and the provider's waiters: chef 1.75, coordinator 1.5
-  (head of the floor), sous 1.4, cook and dishwasher 1, external kitchen help 0.5, external waiter or bartender 0.75; shares = role points × hours on
+  shared by **points × hours** among everyone who works the event, ours and the provider's waiters: chef 1.4, coordinator 1.2
+  (head of the floor), sous 1.1, cook and dishwasher 1 (the base), external kitchen help 0.5, external waiter or bartender 0.6; shares = role points × hours on
   site, and every share is worth the same. Chef sits above the coordinator because most of the chef's
-  event work (menu, ordering, prep) happens outside event hours; sous is just under the coordinator, no gulf (Eric, 19 dic).
+  event work (menu, ordering, prep) happens outside event hours; sous is just under the coordinator, no gulf. The scale is set so that, at BNI, no cook or
+  dishwasher earns less than under the old system, where the kitchen kept a clean 50 % and the floor half paid the waiters (Eric, 19 dic).
   Points are by role, not by person. Replaces the 10 % ours / 5 % waiters split (it lands near 10/5 at ~100 guests and
   shifts toward the waiters on big events, which keeps our people's shares from ballooning). Tips legally belong to the
   workers who served, so the externos are in the pool. "Factura completa" replaces the tip with a 15 % service charge plus a

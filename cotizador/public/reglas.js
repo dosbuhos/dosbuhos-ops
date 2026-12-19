@@ -5,8 +5,9 @@
 (function (root) {
   const DEFAULTS = {
     propina: 15, equipo: 10, meseros: 5,          // % de alimentos, bebidas y recorrido antes de IVA (la parte del recorrido, toda al equipo)
-    puntos: { coordinador: 1.5, chef: 1.75, sous: 1.4, cocinero: 1, lavaloza: 1, externo: 0.5, mesero: 0.75 },   // mesero: external waiter or bartender. Chef 1.75 over the
-    // coordinator (head of floor) for the prep done outside event hours; sous 1.4, just under the head of floor (Eric, 19 dic 2026)
+    puntos: { coordinador: 1.2, chef: 1.4, sous: 1.1, cocinero: 1, lavaloza: 1, externo: 0.5, mesero: 0.6 },   // mesero: external waiter or bartender. Cook = 1 is the base;
+    // the rest are set so no cook or dishwasher earns less than under the old 50/50 split (kitchen kept its half). Chef over
+    // the coordinator (head of floor) for the prep done outside event hours; sous just under the coordinator (Eric, 19 dic 2026)
     bandas: [[60, 1.5], [150, 1.5], [100000, 1.5]],    // hasta N invitados → días normales garantizados. 17 dic 2026: 1.5 is a hard floor at every size (bigger events bring more external waiters, not a higher guarantee)
     dia: { coordinador: 1087, chef: 1217, sous: 1147, cocinero: 1008, lavaloza: 923 },     // día normal: base + propinas
     extra: { coordinador: 143, chef: 142, sous: 129, cocinero: 104, lavaloza: 89 },       // tiempo extra por hora (al doble)
@@ -177,7 +178,7 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     // One tip pool by points × hours (19 dic 2026): everyone who works the event, ours and the provider's waiters, earns
     // shares = role points × hours on site, and every share is worth the same. A dinner-only waiter has a waiter's points
     // for fewer hours. The recorrido's part of the tip goes only to our team (the provider's waiters don't work it).
-    const ptMes = cfg.puntos.mesero ?? 0.75;
+    const ptMes = cfg.puntos.mesero ?? 0.6;
     const nLino = (calc.crew?.meseros || 0) + (calc.crew?.bar || 0), nMdb = calc.crew?.mdb || 0, nMes = nLino + nMdb;
     const nCena = Math.min(Math.max(0, calc.crew?.cena || 0), calc.crew?.meseros || 0), hCena = nCena ? Math.min(H, Math.max(0, calc.crew?.cenaH || 0)) : 0;
     const hSlot = rol => (rol === 'cocExt' || rol === 'lavExt') ? H : sitioH;
