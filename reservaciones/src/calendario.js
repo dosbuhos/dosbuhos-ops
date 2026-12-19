@@ -11,12 +11,15 @@
 // estado (atras, normal, adelante, lleno) drives the band's counts; nivel (lejos, cerca, meta, arriba, lleno, null) the colours.
 // sinConteo (days gone): open, with sales, but no trustworthy guest count (Parrot before 4 Nov 2026 kept 1 per check);
 // cuentas, Parrot's paid checks that day (null on Wansoft days); conReserva, the people booked in OpenTable that day.
+// estimado (Eric, 18 Dec 2026: "October and old months are still broken"): such a day with restaurant checks gets n
+// estimated, its dine-in checks (mesas) times the people per check of that weekday since Parrot counts (porCuenta),
+// never under the people booked; it is judged like any day, and the app marks it "≈".
 // metaDia (days ahead): what the day should end with, the bookings a usual such day ends with (suelen) plus CRECER.
 // porDiaP: the month context's per-weekday guests ([{ dia, p }]), or a promise of it (it is read in parallel).
 // extrasP: dates to show whatever the weekday (a private event's), or a promise of them.
 import { sumarDias, diaSemana, rango } from './fechas.js';
 import { pronostico } from './pronostico.js';
-import { diasAbiertos } from './ventas.js';
+import { diasAbiertos, COMENSALES_DESDE } from './ventas.js';
 import { restaurantePorDia } from './mes.js';
 import { estadoRitmo } from './ritmo.js';
 
@@ -70,6 +73,22 @@ const finDe = (mes) => new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.sli
 // the week from Monday: the order of the calendar's columns
 const ORDEN = [1, 2, 3, 4, 5, 6, 0];
 
+/** People per restaurant check by weekday, from the days Parrot counts (COMENSALES_DESDE on, the last 16 weeks): the
+ *  guests it counted (split checks once, restaurantePorDia) over its dine-in checks. Map(weekday -> people per check);
+ *  a weekday with under 3 such days takes the overall figure. For estimating the days Parrot kept 1 person per check. */
+export async function personasPorCuenta(g, ayer) {
+  const d0 = sumarDias(ayer, -112) > COMENSALES_DESDE ? sumarDias(ayer, -112) : COMENSALES_DESDE;
+  if (d0 > ayer) return null;
+  const [gente, cuentas] = await Promise.all([restaurantePorDia(g, d0, ayer), todos(g, `SELECT local_date AS f, COUNT(*) AS m FROM pos_orders
+    WHERE status = 'FINISHED' AND order_type = 'DINE_IN' AND local_date BETWEEN ? AND ? GROUP BY local_date`, d0, ayer)]);
+  const s = Array(7).fill(0), m = Array(7).fill(0), n = Array(7).fill(0);
+  for (const x of cuentas) { const p = gente.get(x.f), w = diaSemana(x.f); if (!(p > 0) || !(x.m > 0)) continue; s[w] += p; m[w] += Number(x.m); n[w] += 1; }
+  const todo = m.reduce((a, b) => a + b, 0), total = todo ? s.reduce((a, b) => a + b, 0) / todo : null;
+  if (!total) return null;
+  // a table's check holds 1 to 6 people in practice: a figure outside that is bad data, not a busy day
+  return new Map([0, 1, 2, 3, 4, 5, 6].map((w) => [w, Math.round(Math.min(6, Math.max(1, n[w] >= 3 ? s[w] / m[w] : total)) * 100) / 100]));
+}
+
 export async function calendarioMes(g, hoy, mes, porDiaP = [], ahora = Date.now(), cap = CAPACIDAD, extrasP = []) {
   const desde = `${mes}-01`, hasta = finDe(mes), ayer = sumarDias(hoy, -1);
   const fin = hasta < ayer ? hasta : ayer, pasado = desde <= ayer;
@@ -80,7 +99,7 @@ export async function calendarioMes(g, hoy, mes, porDiaP = [], ahora = Date.now(
       WHERE service_date BETWEEN ? AND ? AND status NOT IN ('cancelled', 'no_show') AND IFNULL(origin, '') <> 'walk-in' GROUP BY service_date`, desde > hoy ? desde : hoy, hasta) : [],
     Promise.resolve(porDiaP).catch(() => []),
     // the days gone that were open: Parrot's paid checks and Wansoft's days (a day open but uncounted is not "cerrado")
-    pasado ? todos(g, `SELECT local_date AS f, COUNT(*) AS c FROM pos_orders WHERE status = 'FINISHED' AND local_date BETWEEN ? AND ? GROUP BY local_date`, desde, fin) : [],
+    pasado ? todos(g, `SELECT local_date AS f, COUNT(*) AS c, SUM(CASE WHEN order_type = 'DINE_IN' THEN 1 ELSE 0 END) AS m FROM pos_orders WHERE status = 'FINISHED' AND local_date BETWEEN ? AND ? GROUP BY local_date`, desde, fin) : [],
     pasado ? todos(g, 'SELECT local_date AS f FROM pos_daily_history WHERE local_date BETWEEN ? AND ?', desde, fin) : [],
     pasado ? todos(g, `SELECT service_date AS f, SUM(COALESCE(party_size, 0)) AS p FROM ot_reservations
       WHERE service_date BETWEEN ? AND ? AND status NOT IN ('cancelled', 'no_show') AND IFNULL(origin, '') <> 'walk-in' GROUP BY service_date`, desde, fin) : [],
@@ -88,6 +107,9 @@ export async function calendarioMes(g, hoy, mes, porDiaP = [], ahora = Date.now(
   const reservadas = new Map(filas.map((x) => [x.f, Number(x.p) || 0])), prom = new Map((porDia || []).map((x) => [x.dia, x.p]));
   const checks = new Map(cuentas.map((x) => [x.f, Number(x.c) || 0])), abrio = new Set([...checks.keys(), ...wansoft.map((x) => x.f)]);
   const llegaron = new Map(conRes.map((x) => [x.f, Number(x.p) || 0]));
+  const mesas = new Map(cuentas.map((x) => [x.f, Number(x.m) || 0]));
+  // an uncounted day is estimated: its restaurant checks times the people per check of that weekday since Parrot counts
+  const porCuenta = pasado && desde < COMENSALES_DESDE && cuentas.length ? await personasPorCuenta(g, ayer).catch(() => null) : null;
   // dates that must show whatever the weekday: a private event's (src/eventos.js)
   const extras = new Set(await Promise.resolve(extrasP).catch(() => []));
   // the open weekdays, and any other date that had guests or bookings (an event on a closed day)
@@ -99,6 +121,9 @@ export async function calendarioMes(g, hoy, mes, porDiaP = [], ahora = Date.now(
       const n = vinieron.has(f) ? vinieron.get(f) : null, ref = meta(prom.get(diaSemana(f)) ?? null), cerrado = n == null && f < ayer && !abrio.has(f);
       // open, but the points of sale kept no guest count (Parrot before COMENSALES_DESDE): what is known instead
       const sin = n == null && abrio.has(f) ? { sinConteo: true, cuentas: checks.get(f) ?? null, conReserva: llegaron.get(f) || 0 } : {};
+      const pc = porCuenta && sin.sinConteo && mesas.get(f) > 0 ? porCuenta.get(diaSemana(f)) : null;
+      if (pc) { const e = Math.max(llegaron.get(f) || 0, Math.round(mesas.get(f) * pc)); Object.assign(sin, { estimado: true, mesas: mesas.get(f), porCuenta: pc });
+        return { fecha: f, paso: true, n: e, ref, estado: fest ? 'normal' : e >= LLENO * cap ? 'lleno' : estadoRitmo(e, ref), nivel: fest ? null : nivelDe(e, ref, cap), festivo: fest, senalado: senalado(f), cerrado: false, ...sin }; }
       return { fecha: f, paso: true, n, ref, estado: fest || n == null ? 'normal' : n >= LLENO * cap ? 'lleno' : estadoRitmo(n, ref), nivel: fest ? null : nivelDe(n, ref, cap), festivo: fest, senalado: senalado(f), cerrado, ...sin };
     }
     const u = usual.get(f) || {}, suelen = u.suelenReservar ?? null, ref = suelen == null ? null : meta(Math.max(0, suelen - (u.porReservar || 0)));

@@ -12,7 +12,7 @@ const C = { banda: '#444340', papel: '#f1ecdf', tenue: '#c9c4b7', raya_b: '#5f5d
 export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const MES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], DIAS_C = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], DIAS_C = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], DIAS_P = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
 const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const nombreMes = (m) => MESES[Number(m.slice(5)) - 1];
 const fc = (f) => (f ? `${Number(f.slice(8))} ${MES_C[Number(f.slice(5, 7)) - 1]}` : '');
@@ -340,6 +340,8 @@ function notaMes(r, o) {
   const aviso = a && a.i > 0 ? `<b style="font-weight: 650; color: ${a.col === C.tenue ? C.papel : a.col};">${esc(a.estado)}.</b> ` : '';
   return `${aviso}${esc(climaTexto(r.contexto, r.mes))}`;
 }
+/** How a day gone without Parrot's guest count is estimated (the days before 4 Nov 2026). */
+const ESTIMADO_T = 'Estimado: las cuentas de restaurante de cada día por las personas por cuenta que Parrot cuenta ese día de la semana desde el 4 de noviembre; antes guardaba 1 persona por cuenta.';
 /** Why days gone have no guest count: Parrot's checks before 4 Nov 2026 carry 1 person each; Wansoft's empty days none. */
 const sinConteoT = (ds) => (ds.some((d) => d.cuentas != null) ? 'Parrot no guardó cuántas personas había en cada cuenta antes del 4 de noviembre.' : 'Wansoft no registró cuántas personas vinieron.');
 /** The four figures of the month: guests, the programs' places, their sales (for those who see money), the programs. */
@@ -359,19 +361,21 @@ export function cifras(r, o) {
     const t = `${atras ? 'Va atrás de la meta.' : adel ? 'Va adelante de la meta.' : juzga ? 'Va al ritmo de la meta.' : ''}${ref ? ` ${mayus(refT)} ${cerro ? 'cerró con' : 'tiene'} ${num(ref)}.` : ''}`.trim();
     com = ['Comensales', num(res), juzga ? `reservados; la meta a estas alturas es ${num(e)}` : res === 1 ? 'reservado' : 'reservados', t, atras ? OSC.ambar : adel ? VERDE_O : C.tenue, null, cabe(res)];
   } else {
-    // a month gone: only the days the points of sale counted (Parrot kept 1 person per check until 4 Nov 2026)
-    const abiertos = ds.filter((d) => d.paso && !d.cerrado), sc = abiertos.filter((d) => d.sinConteo), cont = abiertos.filter((d) => d.n != null), v = suma(cont, 'n');
+    // a month gone: the days counted, and the ones estimated from Parrot's checks (it kept 1 person per check until 4 Nov 2026)
+    const abiertos = ds.filter((d) => d.paso && !d.cerrado), sc = abiertos.filter((d) => d.sinConteo && d.n == null), cont = abiertos.filter((d) => d.n != null), v = suma(cont, 'n');
+    const est = abiertos.filter((d) => d.estimado), aprox = est.length ? '≈' : '';
     if (sc.length && !cont.length) {
       const ch = suma(sc, 'cuentas'), cr = suma(sc, 'conReserva');
       com = ['Comensales', 'Sin conteo', '', `${sinConteoT(sc)}${pm ? ` Un ${mes} promedio tiene ${num(pm)}.` : ''}`, C.tenue, null,
         [ch ? `${num(ch)} cuentas cobradas` : '', cr ? `${num(cr)} ${cr === 1 ? 'persona llegó' : 'personas llegaron'} con reserva de OpenTable` : ''].filter(Boolean).join('; ')];
     } else if (sc.length) {
       const ref = pm ? Math.round((pm * cont.length) / abiertos.length) : null, p = ref ? Math.round((v / ref - 1) * 100) : null;
-      com = ['Comensales', num(v), `vinieron en ${cont.length} de ${abiertos.length} días`, p == null ? '' : `${p >= 0 ? '+' : ''}${p}% contra los mismos días de un ${mes} promedio (${num(ref)})`, p == null ? C.tenue : p >= crecer ? VERDE_O : OSC.ambar, null,
+      com = ['Comensales', `${aprox}${num(v)}`, `vinieron en ${cont.length} de ${abiertos.length} días`, p == null ? '' : `${p >= 0 ? '+' : ''}${p}% contra los mismos días de un ${mes} promedio (${num(ref)})`, p == null ? C.tenue : p >= crecer ? VERDE_O : OSC.ambar, null,
         `${sc.length} ${sc.length === 1 ? 'día sin conteo' : 'días sin conteo'}: ${sinConteoT(sc)}`];
     } else {
       const p = pm ? Math.round((v / pm - 1) * 100) : null;
-      com = ['Comensales', num(v), 'vinieron', p == null ? '' : `${p >= 0 ? '+' : ''}${p}% contra un ${mes} promedio (${num(pm)})`, p == null ? C.tenue : p >= crecer ? VERDE_O : OSC.ambar, null, cabe(v)];
+      com = ['Comensales', `${aprox}${num(v)}`, est.length === abiertos.length ? 'vinieron, estimado' : est.length ? `vinieron; ${est.length} ${est.length === 1 ? 'día estimado' : 'días estimados'}` : 'vinieron',
+        p == null ? '' : `${p >= 0 ? '+' : ''}${p}% contra un ${mes} promedio (${num(pm)})`, p == null ? C.tenue : p >= crecer ? VERDE_O : OSC.ambar, null, est.length ? ESTIMADO_T : cabe(v)];
     }
   }
   const ps = r.programas.filter((x) => x.estado !== 'idea'), activos = ps.filter((x) => x.estado === 'activo'), corriendo = activos.filter((x) => !x.empieza);
@@ -425,7 +429,7 @@ const senal = (d) => d.festivo || d.senalado || null;
 function diaTexto(d, r, ps) {
   const f = d.fecha, w = dow(f), crecer = Math.round(((r.calendario && r.calendario.crecer) ?? 0.15) * 100);
   if (d.cerrado) return `${mayus(fl(f))}${senal(d) ? `, ${senal(d)}` : ''}: cerrado`;
-  const gente = d.n == null ? (d.sinConteo ? 'abrimos, sin conteo de personas' : 'sin dato') : `${num(d.n)} ${d.paso ? (d.n === 1 ? 'persona vino' : 'personas vinieron') : d.n === 1 ? 'persona reservada' : 'personas reservadas'}`;
+  const gente = d.n == null ? (d.sinConteo ? 'abrimos, sin conteo de personas' : 'sin dato') : `${d.estimado ? 'unas ' : ''}${num(d.n)} ${d.paso ? (d.n === 1 ? 'persona vino' : 'personas vinieron') : d.n === 1 ? 'persona reservada' : 'personas reservadas'}`;
   const contra = d.ref == null || d.festivo || d.n == null ? '' : d.paso ? `; la meta de un ${DIAS[w]}, ${num(d.ref)} (uno normal más ${crecer}%)` : `; la meta a estas alturas es ${num(d.ref)} (un día normal más ${crecer}%)`;
   const ev = (d.eventos || []).length ? `. Evento privado: ${num(evPersonas(d))} personas` : '';
   return `${mayus(fl(f))}${senal(d) ? `, ${senal(d)}` : ''}: ${gente}${contra}${nivelT(d) ? `; ${nivelT(d)}` : ''}${ev}${ps.length ? `. ${ps.length === 1 ? 'Programa' : 'Programas'}: ${ps.map((x) => x.titulo).join(', ')}` : ''}`;
@@ -433,8 +437,8 @@ function diaTexto(d, r, ps) {
 function diaH(d, r, o, S, tel, nc = 5) {
   const f = d.fecha, esHoy = f === o.hoy, ps = d.cerrado ? [] : corrEn(r, f), sel = !tel && o.dia === f, apagado = d.festivo || d.cerrado;
   const [tira, tiraTx] = apagado ? ['#55534f', C.tenue] : TIRA[d.nivel] || TIRA.normal, op = d.paso ? ' opacity: .62;' : '';
-  const grande = d.cerrado ? '' : d.n == null ? '–' : num(d.n);
-  const sub = d.cerrado ? '' : d.paso ? (d.n == null ? (d.sinConteo ? 'sin conteo' : 'sin dato') : 'vinieron') : d.ref >= 1 && !d.festivo ? `de ${num(d.ref)}` : tel ? 'reserv.' : 'reservados';
+  const grande = d.cerrado ? '' : d.n == null ? '–' : `${d.estimado ? '≈' : ''}${num(d.n)}`;
+  const sub = d.cerrado ? '' : d.paso ? (d.n == null ? (d.sinConteo ? 'sin conteo' : 'sin dato') : d.estimado ? 'estimado' : 'vinieron') : d.ref >= 1 && !d.festivo ? `de ${num(d.ref)}` : tel ? 'reserv.' : 'reservados';
   const cabenC = tel ? (nc > 5 ? 2 : 2) : 4, cods = ps.slice(0, ps.length > cabenC ? cabenC - 1 : cabenC).map((x) => siglaH(S.get(x.id) || '··', !tel)).join('')
     + (ps.length > cabenC ? `<span style="font-size: ${tel ? 10 : 11.5}px; color: ${C.tenue}; line-height: 16px;">+${ps.length - cabenC + 1}</span>` : '');
   const marco = apagado ? 'border: 1.5px dashed rgba(241,236,223,.32);' : `border: 1.5px solid ${sel ? C.papel : 'transparent'};`;
@@ -471,13 +475,14 @@ export function resumenDia(f, r, o, det, tel) {
   let cifra = '', barraH = '';
   if (d.cerrado) cifra = `<p style="margin: 0; font-size: 15px; color: ${C.tenue};">Cerrado ese día.${d.paso ? ' No hubo ventas en los puntos de venta.' : ''}</p>`;
   else {
-    const n = d.n ?? 0, txt = d.paso ? (d.n == null ? (d.sinConteo ? 'personas: sin conteo' : 'sin dato de los puntos de venta') : `${d.n === 1 ? 'vino' : 'vinieron'}${d.ref != null && !d.festivo ? `; la meta de un ${DIAS[w]} era ${num(d.ref)}` : ''}`)
+    const n = d.n ?? 0, txt = d.paso ? (d.n == null ? (d.sinConteo ? 'personas: sin conteo' : 'sin dato de los puntos de venta') : `${d.estimado ? 'vinieron, estimado' : d.n === 1 ? 'vino' : 'vinieron'}${d.ref != null && !d.festivo ? `; la meta de un ${DIAS[w]} era ${num(d.ref)}` : ''}`)
       : `${n === 1 ? 'reservado' : 'reservados'}${d.ref >= 1 && !d.festivo ? `; la meta a estas alturas es ${num(d.ref)}` : ''}`;
-    cifra = `<div style="line-height: 1.3;"><span class="cif tab" style="font-size: 34px; font-weight: 650;">${d.n == null ? '–' : num(n)}</span> <span style="font-size: 15px; color: ${C.tenue};">${esc(txt)}</span></div>`;
+    cifra = `<div style="line-height: 1.3;"><span class="cif tab" style="font-size: 34px; font-weight: 650;">${d.n == null ? '–' : `${d.estimado ? '≈' : ''}${num(n)}`}</span> <span style="font-size: 15px; color: ${C.tenue};">${esc(txt)}</span></div>`;
     // open, uncounted: what is known instead, and why
-    if (d.sinConteo) cifra += `<p style="margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: ${C.tenue};">${esc([d.cuentas ? `Abrimos: ${num(d.cuentas)} ${d.cuentas === 1 ? 'cuenta cobrada' : 'cuentas cobradas'} en Parrot` : 'Abrimos', d.conReserva ? `${num(d.conReserva)} ${d.conReserva === 1 ? 'persona llegó' : 'personas llegaron'} con reserva de OpenTable` : ''].filter(Boolean).join(' y '))}. ${esc(sinConteoT([d]))}</p>`;
+    if (d.estimado) cifra += `<p style="margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: ${C.tenue};">${esc(`Estimado: ${num(d.mesas)} ${d.mesas === 1 ? 'cuenta' : 'cuentas'} de restaurante × ${String(d.porCuenta).replace(/(\.\d)0$/, '$1')} personas por cuenta, lo que cuenta Parrot los ${DIAS_P[w]} desde el 4 de noviembre (antes guardaba 1 persona por cuenta).${d.conReserva ? ` ${num(d.conReserva)} ${d.conReserva === 1 ? 'persona llegó' : 'personas llegaron'} con reserva de OpenTable.` : ''}`)}</p>`;
+    else if (d.sinConteo) cifra += `<p style="margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: ${C.tenue};">${esc([d.cuentas ? `Abrimos: ${num(d.cuentas)} ${d.cuentas === 1 ? 'cuenta cobrada' : 'cuentas cobradas'} en Parrot` : 'Abrimos', d.conReserva ? `${num(d.conReserva)} ${d.conReserva === 1 ? 'persona llegó' : 'personas llegaron'} con reserva de OpenTable` : ''].filter(Boolean).join(' y '))}. ${esc(sinConteoT([d]))}</p>`;
     const marca = d.festivo ? null : d.paso ? d.ref : d.metaDia ?? null;
-    if (cap && !d.sinConteo) {
+    if (cap && d.n != null) {
       const pc = (x) => Math.max(0, Math.min(100, (x / cap) * 100)), col = (TIRA[d.nivel] && d.nivel !== 'lleno' ? TIRA[d.nivel][0] : C.papel);
       const metaT = marca == null ? '' : d.paso ? `meta: ${num(marca)}${promT ? ` (un ${DIAS[w]} promedio, ${promT}, más ${crecer}%)` : ''}` : `meta del día: ${num(marca)}${d.suelen != null ? ` (un ${DIAS[w]} normal termina con ${num(d.suelen)} reservados, más ${crecer}%)` : ''}`;
       barraH = `<div style="display: flex; flex-direction: column; gap: 6px;">

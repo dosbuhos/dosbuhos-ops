@@ -81,3 +81,14 @@ test('version A of the colours: a day is far, close, at or well over its goal; n
   assert.deepEqual([nivelDe(0, 1, 150), nivelDe(1, 1, 150), nivelDe(3, 1, 150), nivelDe(4, 1, 150)], ['cerca', 'meta', 'meta', 'arriba']);   // a tiny goal is never "lejos"; "arriba" needs 3 people more
   assert.deepEqual([nivelDe(null, 37, 150), nivelDe(10, null, 150), nivelDe(0, 0, 150)], [null, null, null]);
 });
+
+test('an uncounted day is estimated: its restaurant checks times the people per check Parrot counts that weekday since 4 Nov', async () => {
+  const G = growth(), hoy = '2026-12-17';
+  for (const f of ['2026-11-07', '2026-11-14', '2026-11-21', '2026-11-28']) for (let i = 0; i < 10; i++) cuenta(G.db, { fecha: f, comensales: 3, hora: `1${i % 6}:0${i % 9}` });   // Saturdays: 3 per check
+  for (let i = 0; i < 8; i++) cuenta(G.db, { fecha: '2026-10-10', comensales: 1, hora: `1${i % 6}:1${i % 9}` });   // a Saturday in October: 8 checks of "1"
+  cuenta(G.db, { fecha: '2026-10-10', comensales: 1, tipo: 'TAKE_OUT' });                                       // a sale to take away: not a table
+  reserva(G.db, { fecha: '2026-10-10', personas: 6, creada: ms('2026-10-01') });
+  const C = await calendarioMes(G.d1, hoy, '2026-10', [{ dia: 6, p: 20 }], ms(hoy, '10:00'));
+  const d = C.dias.find((x) => x.fecha === '2026-10-10');
+  assert.deepEqual([d.n, d.estimado, d.mesas, d.porCuenta, d.sinConteo, d.cuentas, d.conReserva, d.nivel], [24, true, 8, 3, true, 9, 6, 'meta']);
+});

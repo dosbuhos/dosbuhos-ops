@@ -268,7 +268,12 @@ A fifth section, `#/programas[/YYYY-MM]`: what Dos Búhos runs each month to bri
   to 3 Nov 2026 (COMENSALES_DESDE), so those days show "–", and their summary gives the checks paid and the people
   who came with an OpenTable booking instead. A month with no counted days says "Sin conteo" in its figures, with the
   month's checks and booked guests; a month partly counted compares its counted days with the same share of a usual
-  month (Eric, 18 Dec 2026: "October is broken"; before, every day said "Cerrado" and the month "0, -100%"). Tapping a day opens its summary, on
+  month (Eric, 18 Dec 2026: "October is broken"; before, every day said "Cerrado" and the month "0, -100%").
+  Then (Eric: "October and old months are still broken") such a day with restaurant checks is estimated (`estimado`,
+  shown "≈"): its dine-in checks times the people per check Parrot counts that weekday since 4 Nov (`personasPorCuenta`,
+  split checks once, the last 16 weeks, held between 1 and 6), never under the people booked. It is judged and
+  coloured like any day; the month reads "≈ N vinieron, estimado" against its usual month, and the day's summary shows
+  the sum (checks × people per check). Tapping a day opens its summary, on
   the right of the calendar on a computer (today's, or the month's first day ahead, until another is picked) and in a
   sheet on a phone: booked or came against its goal, a bar against the 270 that fit with the day's goal marked (a day
   ahead: what a usual such day ends with, `suelen`, plus 15%, `metaDia`), the bookings by time with the prepaid
