@@ -64,6 +64,8 @@ The Acrobat quoter (Cotizador Para Eventos) as a phone app: capture the event, t
 
 - **Event pay, private by person (19 dic 2026).** The event page's "Para anotarse" message lists places by role and the rule, no amounts. "Pago de cada quien" writes one private WhatsApp per named person: overtime, tip points, any top-up to the guarantee, the total and what it equals in normal days (estimate with the agreed tip until the event is closed, then the tip received). `/equipo` (public/equipo.html, open, no PIN) is the team's rules page: pay is on top of the normal salary, overtime at double, tip by points (live from Ajustes via `/api/equipo`, which returns only propina, equipo, meseros, puntos, bandas and topeExtra), the 1.5-day guarantee and examples in normal days. No amounts per person anywhere the team can see.
 
+- **Prices end in 5 (19 dic 2026).** Menus and bites per guest round to the nearest $…5 (`r5` in `calcFB`), with the tableware add-on inside in private events: restaurant Esencial $345, Selección $475, Reserva $645, huerta $415, fuego $635; private events $395, $525, $695, $455, $685; canapés $205 ($215 private), botanera $175 / $205. The bar keeps its own round prices. The select values (342, 470…) stay as menu identifiers, so saved quotes reopen unchanged and reprice on the new rule.
+
 ## Launch punch list (18 dic 2026, target: the next few days)
 
 1. **Melanie reviews the app in detail.** She runs a few real quotes on the phone and on the computer, and checks every deliverable: Propuesta, WhatsApp, Orden de servicio, Contabilidad and Personal. Then one or two more sessions with Eric to fix what she finds. Her commission on events outside the Winegarden is still 0 % until she sets it.

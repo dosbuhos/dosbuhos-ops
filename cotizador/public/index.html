@@ -1112,6 +1112,8 @@ function horasDelHorario() { const a = toMin($("cv_inicio").value), b = toMin($(
 function horaTexto() { const a = $("cv_inicio").value, b = $("cv_fin").value; return a && b ? `${a} – ${b}` : (a ? `desde ${a}` : ""); }
 
 // ===================== ALIMENTOS Y BEBIDAS =====================
+// Nearest price ending in 5 (342 → 345, 398 → 395, 680.18 → 685).
+const r5 = v => v > 0 ? Math.round((v - 5) / 10) * 10 + 5 : 0;
 function calcFB() {
   const pax = Math.floor(n("fb_pax")), menu = Number($("fb_menu").value) || 0;
   const bx = $("fb_bot").value, bot = bx.includes("2 h") ? P.botanera2h : (bx.includes("5 h") ? P.botanera5h : 0), canpp = bx.includes("Canap") ? P.canapes : 0;
@@ -1119,8 +1121,6 @@ function calcFB() {
   const barpp = (grb ? P.barGR[h] : P.bar[h]) || 0;
   const nal = Math.min(Math.floor(n("fb_nalc")), pax), bpx = pax - nal;
   const cp = $("fb_copa").value, cpv = cp.includes("$120") ? P.copa * pax : 0, cpz = cp.includes("Cortes");
-  let cnv = canpp * pax, a = menu * pax, b = bot * pax, c = barpp * bpx; const c2 = h ? (P.barNA[h] || 0) * nal : 0;   // let: rented tableware may be added in
-  let sub = a + cnv + b + c + c2 + cpv;
   const tw = n("fb_tourw") || 2, tp = Math.floor(n("fb_tour")), tour = tp * P.tourCopa * tw, tnp = Math.floor(n("fb_tournv")), tnv = tnp * P.tourCopa, bq = Math.floor(n("fb_bott")), bott = bq * P.botella;
   // The minimum spend applies to private use (Bodega, Winegarden) with our food and drink; never to a pure space rental.
   const sps = $("sp_space").value, renta = $("cz_modo").value === "renta", prv = (sps === "bodega" || sps === "garden") && !renta, shh = Number($("sp_hrs").value) || 3;
@@ -1129,7 +1129,6 @@ function calcFB() {
   // already runs the whole event. "Cortesía" shows its value but charges nothing.
   const sobH = sps === "rest" && !renta && pax ? Math.max(0, Math.ceil(shh - (Q.sobremesaHoras || 3))) : 0, sobCub = !!(sobH && h >= shh);
   const sobV = sobH && !sobCub ? sobH * pax * (Q.sobremesaCopa || P.copa) : 0, sobZ = !!(sobV && $("sp_sobz").checked);
-  if (!sobZ) sub += sobV;
   // Tableware (18 dic 2026): private events (Bodega, Winegarden) are their own business line, and their package prices include
   // rented tableware at every size: the full rental cost per guest by kind of menu (Lalo's sheet, tab "Loza rentada") plus
   // margin, rounded up to the peso, inside the per-person price of the menu (or bites, or bar with no menu). One price sheet
@@ -1138,7 +1137,13 @@ function calcFB() {
   const LZ = Q.loza, lzOn = !!(LZ && !renta && (sps === "bodega" || sps === "garden"));
   const lzKit = !lzOn ? 0 : menu ? ((menu == 412.29 || menu == 637.18) ? LZ.parrillada : LZ.tiempos) : (canpp || bot ? LZ.bocados : 0) + (h ? LZ.barra : 0);
   const lzPg = lzKit ? Math.ceil(lzKit * (1 + (LZ.margen || 0))) : 0, lzTot = lzPg * pax, lzRenta = !!(lzKit && pax > (LZ.desde || 50));
-  if (lzTot) { if (a) a += lzTot; else if (cnv) cnv += lzTot; else if (b) b += lzTot; else c += lzTot; sub += lzTot; }
+  // Prices end in 5 (19 dic 2026): menus and bites per guest round to the nearest $…5, tableware included in private events
+  // ($398 → $395, $526 → $525; restaurant $342 → $345). The bar keeps its own round prices; tableware on a bar-only event rides on the bar.
+  const lzTo = !lzPg ? "" : menu ? "a" : canpp ? "cnv" : bot ? "b" : "c";
+  const menuU = r5(menu + (lzTo === "a" ? lzPg : 0)), canU = canpp ? r5(canpp + (lzTo === "cnv" ? lzPg : 0)) : 0, botU = bot ? r5(bot + (lzTo === "b" ? lzPg : 0)) : 0;
+  const cnv = canU * pax, a = menuU * pax, b = botU * pax, c = barpp * bpx + (lzTo === "c" ? lzTot : 0), c2 = h ? (P.barNA[h] || 0) * nal : 0;
+  let sub = a + cnv + b + c + c2 + cpv;
+  if (!sobZ) sub += sobV;
   const MIN = Math.max(P.minimo, (P.minimoPax || 0) * pax) + Math.max(0, shh - 3) * P.minimoHoraExtra, spend = sub + (tour + tnv + bott) / (1 + P.iva), gap = prv ? Math.max(0, MIN - spend) : 0;
   const L = [];
   if (cpz) L.push(["Copa de espumoso de bienvenida", "Cortesía"]);
@@ -1393,7 +1398,10 @@ function relabelTiles(priv) {
   const LZ = Q.loza; priv = !!(priv && LZ && $("cz_modo").value !== "renta"); if (priv === TPRIV) return; TPRIV = priv;
   const add = (id, i) => !priv || !i ? 0 : id === "fb_menu" ? Math.ceil((i >= 4 ? LZ.parrillada : LZ.tiempos) * (1 + (LZ.margen || 0))) : Math.ceil(LZ.bocados * (1 + (LZ.margen || 0)));
   ["fb_menu", "fb_bot"].forEach(id => { const tl = document.querySelector(`.tiles[data-for="${id}"]`); if (!tl) return;
-    tl.querySelectorAll(".tl span").forEach((sp, i) => { if (!i) return; const p = Math.round(TBASE[id][i] + add(id, i)); sp.textContent = sp.textContent.replace(/\$[\d,]+/, "$" + p.toLocaleString("en-US")); }); });
+    tl.querySelectorAll(".tl span").forEach((sp, i) => { if (!i) return;
+      // same rounding as calcFB: bites combos are canapés (with tableware) plus botanera, each rounded
+      const p = id === "fb_menu" ? r5(TBASE[id][i] + add(id, i)) : i >= 4 ? r5(205 + add(id, i)) + r5(TBASE[id][i] - 205) : r5(TBASE[id][i] + add(id, i));
+      sp.textContent = sp.textContent.replace(/\$[\d,]+/, "$" + p.toLocaleString("en-US")); }); });
 }
 const SPN = { bodega: "Bodega de Arte", garden: "Winegarden", rest: "Restaurante" };
 function menu(on) { $("menu").classList.toggle("on", on); $("hb").setAttribute("aria-expanded", on ? "true" : "false"); }
@@ -1671,7 +1679,7 @@ function recalc() {
   if (!F.prv) t = "Consumo mínimo: no aplica (restaurante en horario regular o sin espacio elegido).";
   else if (F.gap <= 0) t = `Cumple el mínimo · consumo de ${m(F.spend)} antes de IVA.`;
   else { t = `Faltan ${m(F.gap)} para el mínimo de ${m(F.MIN)} (${F.shh} h). Agrega servicios hasta llegar; la línea "Mínimo · faltan" desaparece sola.`;
-    const up = F.menu == 342 ? 128 : F.menu == 470 ? 170 : 0, o = [];
+    const up = F.menu == 342 ? 130 : F.menu == 470 ? 170 : 0, o = [];
     if (up && F.pax) o.push(`${F.menu == 342 ? "Selección" : "Reserva"} suma ${m(up * F.pax)}${up * F.pax >= F.gap ? " (cubre el mínimo)" : ""}`);
     if (F.barnew) o.push(`barra libre de ${Math.min(Math.max(F.shh, 3), 8)} h suma ${m(F.barnew)}${F.barnew >= F.gap ? " (cubre el mínimo)" : ""}`);
     if (F.copaup) o.push(`cobrar la copa de bienvenida suma ${m(F.copaup)}`);
@@ -1991,7 +1999,7 @@ function deskSum(C) {
   $("dr_db").textContent = m(grand); $("dr_dir").textContent = m(Math.max(0, todo - grand)); $("dr_dir_r").hidden = !(todo - grand > 0.5);
   const dm = $("dr_min");
   if (F.prv) { const low = F.gap > 0; dm.hidden = false; dm.classList.toggle("low", low);
-    dm.innerHTML = `Consumo mínimo ${F.shh} h · ${m(F.MIN)}<div class="bar"><i style="width:${Math.min(100, F.MIN ? F.spend / F.MIN * 100 : 0)}%"></i></div><b>${low ? `Faltan ${m(F.gap)}` : `Lleva ${m(F.spend)} ✓`}</b>`; }
+    dm.innerHTML = `Consumo mínimo ${F.shh} h · ${m(F.MIN)}<br><span style="font-size:11.5px">Solo alimentos y bebidas, antes de IVA; la renta no cuenta</span><div class="bar"><i style="width:${Math.min(100, F.MIN ? F.spend / F.MIN * 100 : 0)}%"></i></div><b>${low ? `Lleva ${m(F.spend)} · faltan ${m(F.gap)}` : `Lleva ${m(F.spend)} ✓`}</b>`; }
   else if (renta && S.s) { dm.hidden = false; dm.classList.remove("low"); dm.textContent = "Solo renta del espacio: sin consumo mínimo"; }
   else dm.hidden = true;
   $("dr_ck").innerHTML = (C || []).map(([c, i, x]) => `<div class="${c}"><i>${i}</i><span>${x}</span></div>`).join("");
