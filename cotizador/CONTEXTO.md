@@ -50,6 +50,8 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
   for "Nosotros" items must be collected; the event page flags missing ones before closing.
 - **Payments**: 50 % of the Dos Búhos payment to book the date with the signed contract, balance 30 days before, final
   guest count 14 days before, $20,000 cash security deposit 48 h before (returned 5 business days after).
+- **Wine cost** in event margins is the distributor price, not production cost ($100 a bottle): private events are their own
+  business unit and buy the wine from the winery (Eric, 19 dic 2026).
 - **Rent split** (internal): 10 % to the maintenance fund, 45 % to Melanie as return on her investment, rest Dos Búhos.
   Melanie also gets 5 % of food and drink.
 
