@@ -1392,7 +1392,10 @@ function calcSP(fbpax, X) {
   const sub = space + extra + est + op + ayuda - desc + auxP, iva = sub * P.iva, total = sub + iva;
   L.push(["Subtotal", m(sub), "sub"], ["IVA 16%", m(iva), "sub"]);
   // client view: rent + operation fold into one line, no itemized overtime
-  const LC = [[op ? "Renta del espacio · incluye personal de operación" : "Renta del espacio", s === "rest" ? "Sin costo" : m(space + op)]].concat(L.slice(op ? 2 : 1));
+  // 19 dic 2026: parking and restroom attendants fold into the rent too (no separate fee for the client to see); the
+  // discount never touches them or the operation staff, because we pay for those.
+  const LC = [[op || ayuda ? "Renta del espacio · incluye personal de operación" : "Renta del espacio", s === "rest" ? "Sin costo" : m(space + op + ayuda)]]
+    .concat(L.slice(op ? 2 : 1).filter(x => x[0] !== "Estacionamiento y sanitarios atendidos"));
   return { L, LC, total, sub, iva, op, ayuda, basis, s, h, pax, est, desc, pct, aux, auxNota, auxL };
 }
 
