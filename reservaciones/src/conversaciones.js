@@ -496,7 +496,9 @@ export const SISTEMA_RESPUESTA = `Escribes, como el equipo de Bodega Dos Búhos 
 - Texto plano, sin markdown. Entrega la respuesta con la herramienta respuesta.`;
 const HERRAMIENTA_R = { name: 'respuesta', description: 'La respuesta lista para mandar', input_schema: { type: 'object', required: ['texto'], properties: { texto: { type: 'string' } } } };
 
-export async function borradorConversacion(env, id, ahora, fetcher = fetch) {
+// "Otra versión" can carry the team's note (Eric, 20 Dec 2026: "for this client I might suggest to comp their visit"):
+// it is followed over the general rules, with the last draft to correct; Claude still invents no fact Tito did not give.
+export async function borradorConversacion(env, id, ahora, fetcher = fetch, nota = '') {
   const c = await detalle(env, id); if (!c) return null;
   const key = await secreto(env.ANTHROPIC_API_KEY); if (!key) throw new Error('Falta ANTHROPIC_API_KEY.');
   const msgs = (c.mensajes || []).filter((m) => m && m.t), suyos = msgs.filter((m) => m.r === 'u').slice(-4).map((m) => String(m.t).slice(0, 1500));
@@ -507,7 +509,9 @@ export async function borradorConversacion(env, id, ahora, fetcher = fetch) {
     `Nombre: ${c.nombre || '(no lo sabemos)'}`, `Tipo de persona: ${c.quien || 'huésped'} · Tema: ${c.area || 'otro'}`, `Lo que pidió (resumen): ${pidio || '(sin resumen)'}`,
     `Conversación (u = la persona, b = ${c.canal === 'correo' ? 'nosotros' : 'Tito, nuestro asistente'}):\n${msgs.slice(-12).map((m) => `${m.r}: ${String(m.t).slice(0, 1500)}`).join('\n')}`,
     `Datos de Tito, nuestra fuente de verdad:\n${datos || '(Tito no contestó: no des precios, horarios ni platillos; di que el equipo confirma los detalles)'}`,
-    `Ligas públicas que puedes usar:\n${LIGAS.map((l) => `- ${l.titulo}: ${l.url}`).join('\n')}`].join('\n\n');
+    `Ligas públicas que puedes usar:\n${LIGAS.map((l) => `- ${l.titulo}: ${l.url}`).join('\n')}`,
+    ...(String(nota || '').trim() ? [`Indicaciones del equipo para esta versión (síguelas; pesan más que las reglas generales, pero no inventes datos que no tenemos): ${String(nota).trim().slice(0, 600)}`,
+      ...(c.borrador ? [`La versión anterior, para rehacerla con esas indicaciones:\n${String(c.borrador).slice(0, 3000)}`] : [])] : [])].join('\n\n');
   const r = await fetcher('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     // the same shape as the Reseñas call (this model takes no forced tool_choice: a forced tool returned 400)
     body: JSON.stringify({ model: env.AI_MODEL || 'claude-sonnet-5-5', max_tokens: 8000, system: SISTEMA_RESPUESTA, thinking: { type: 'between_tools' }, tools: [HERRAMIENTA_R], messages: [{ role: 'user', content: texto }] }) });

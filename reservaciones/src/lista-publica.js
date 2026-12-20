@@ -383,7 +383,7 @@ export async function listaApp(request, env, token, resto, ahora) {
   if (M === 'POST' && p === 'conversacion/valor') return (await fijarValor(env, cId, b.valor, firma)) ? jsonR({ ok: true }) : jsonR({ error: 'Valor inválido' }, 400);
   if (M === 'POST' && p === 'conversacion/borrador') {
     if (typeof b.texto === 'string') return (await guardarBorrador(env, cId, b.texto, ahora)) ? jsonR({ ok: true }) : jsonR({ error: 'No existe esa conversación' }, 404);
-    try { const t = await borradorConversacion(env, cId, ahora); return t ? jsonR({ ok: true, borrador: t }) : jsonR({ error: 'No se pudo escribir la respuesta. Intenta de nuevo.' }, 502); }
+    try { const t = await borradorConversacion(env, cId, ahora, fetch, String(b.nota || '')); return t ? jsonR({ ok: true, borrador: t }) : jsonR({ error: 'No se pudo escribir la respuesta. Intenta de nuevo.' }, 502); }
     catch (e) { return jsonR({ error: `No se pudo escribir la respuesta: ${String(e.message || e).slice(0, 80)}` }, 502); }
   }
   if (M === 'POST' && p === 'conversacion/enviar') {

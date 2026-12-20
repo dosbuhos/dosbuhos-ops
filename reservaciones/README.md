@@ -619,7 +619,7 @@ saying "no cobrar aquí" adds a "Pagado en Rezdy" / "No cobrar" tag. Apply the g
 ## Flyers (19 Dec 2026)
 
 Eric: make the flyers "just like if we're using this chat", so nobody generates garbage. From a program's card,
-"Hacer el flyer" opens the studio (`public/n/flyer.js`); `src/flyer.js` runs the same method that made the January ads
+"Hacer el flyer" opens the studio (`diseno/app/flyer.js` with its files in `diseno/app/flyer/`, published to `public/n/` by `diseno/publica.mjs`); `src/flyer.js` runs the same method that made the January ads
 (`lechuza/PLAYBOOK.md`, with the graded examples in `lechuza/lotes`):
 
 1. **Idea** (`POST /api/flyer/nuevo`): Claude Opus 5.5 at `xhigh` (not `max`: on the first live run max thought for 10.5

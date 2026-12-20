@@ -556,7 +556,18 @@ const selEtapa = () => { const n = notaEtapa(); return n ? n.previousElementSibl
 function editable(el, ph, etiqueta) { el.contentEditable = 'plaintext-only'; if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
   el.setAttribute('role', 'textbox'); el.setAttribute('aria-label', etiqueta); el.dataset.ph = ph; el.textContent = ''; el.dataset.vacia = '1';
   el.addEventListener('input', () => { if (el.textContent.trim()) delete el.dataset.vacia; else el.dataset.vacia = '1'; }); }
+/** "Otra versión" with a note for Claude (Eric, 20 Dec 2026: "for this client I might suggest to comp their visit"): a
+ *  full-width box above the button, read when it is tapped. */
+function notaParaClaude() {
+  const b = [...app.querySelectorAll('aside[aria-label^="Conversación"] button, section[role="dialog"] button')].find((x) => x.textContent.trim() === 'Otra versión');
+  if (!b || b.previousElementSibling?.dataset?.notaClaude) return;
+  const caja = document.createElement('div'); caja.dataset.notaClaude = '1'; caja.style.cssText = 'display: flex; flex-direction: column; gap: 5px; width: 100%;';
+  caja.innerHTML = `<label for="nota-claude" style="font-size: 13px; font-weight: 650; color: #69635a;">Qué cambiarle (opcional)</label>
+    <textarea id="nota-claude" rows="2" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #c9c2b2; border-radius: 9px; background: #fff; font: 400 16px/1.45 Archivo, system-ui, sans-serif; color: #1c1a18; resize: vertical;" placeholder="Por ejemplo: ofrécele la visita de cortesía, o más corta y en inglés"></textarea>`;
+  b.before(caja);
+}
 function arreglarMensajes({ ETAPAS_C, PERSONAS_C }) {
+  notaParaClaude();
   // search and the phone's filter are not connected: a control that does nothing is not offered
   quitar(app.querySelectorAll('[role="search"]'));
   const buscar = app.querySelector('button[aria-label="Buscar por nombre o tema"]'); if (buscar && buscar.parentElement) quitar([buscar.parentElement]);
@@ -667,7 +678,8 @@ function tocarMensajes(e) {
   if (S && a && a.localName === 'button' && S.respuesta) {
     // the reply: Claude writes it; it goes out the way the person wrote, with the text in it or copied
     const R = S.respuesta, P = R.principal, t = textoConv();
-    if (texto === 'Escribir con Claude' || texto === 'Otra versión') { cambiarConv('conversacion/borrador', { id: S.id }, { boton: a, ocupado: 'Escribiendo…' }); return; }
+    if (texto === 'Escribir con Claude' || texto === 'Otra versión') { const nota = (app.querySelector('#nota-claude') || {}).value || '';
+      cambiarConv('conversacion/borrador', { id: S.id, ...(nota.trim() ? { nota: nota.trim() } : {}) }, { boton: a, ocupado: 'Escribiendo…' }); return; }
     if (texto === 'Copiar') { if (t) copiar(t); else avisoResena('Escribe la respuesta o pídesela a Claude.'); return; }
     if (texto === 'Abrir el correo' && R.abrirCorreo) { window.open(R.abrirCorreo, '_blank', 'noopener'); return; }
     // sending asks once more on the same button, naming who it goes to
@@ -714,23 +726,33 @@ const ESTILO_AVISO = `.aviso-punto{position:absolute;top:5px;left:50%;margin-lef
 @keyframes aviso-latido{0%{transform:scale(1);opacity:.65}70%,100%{transform:scale(2.6);opacity:0}}
 .nav-a .aviso-punto{position:relative;top:auto;left:auto;margin:0 0 0 2px;box-shadow:none}
 @media (prefers-reduced-motion: reduce){.aviso-punto::after{animation:none;opacity:0}}`;
+// The same dot on Programas (Eric, 20 Dec 2026): a flyer made in the background is ready, or stopped with a reason.
+const AVISOS = { mensajes: (x) => `${x.n === 1 ? 'Un mensaje importante' : `${x.n} mensajes importantes`} sin contestar`,
+  programas: (x) => (x.n === 1 ? 'Un flyer listo' : `${x.n} flyers listos`) };
 function conAviso(seccion = seccionAhora) {
   seccionAhora = seccion;
-  if (seccion === 'mensajes' && aviso && aviso.punto) {
-    aviso.punto = false;
-    fetch(new URL('api/avisos/visto', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ que: 'mensajes' }) }).catch(() => {});
+  const a0 = aviso && aviso[seccion];
+  if (a0 && a0.punto) {
+    a0.punto = false;
+    fetch(new URL('api/avisos/visto', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ que: seccion }) }).catch(() => {});
   }
   if (!document.getElementById('aviso-estilo')) { const st = document.createElement('style'); st.id = 'aviso-estilo'; st.textContent = ESTILO_AVISO; document.head.append(st); }
-  for (const a of app.querySelectorAll('nav[aria-label="Secciones"] a[href="#mensajes"]')) {
-    for (const v of a.querySelectorAll('.aviso-punto')) v.remove();
-    if (aviso && aviso.punto) a.insertAdjacentHTML('beforeend', `<span class="aviso-punto" role="img" aria-label="${aviso.n === 1 ? 'Un mensaje importante' : `${aviso.n} mensajes importantes`} sin contestar"></span>`);
+  for (const [que, texto] of Object.entries(AVISOS)) {
+    const x = aviso && aviso[que];
+    for (const a of app.querySelectorAll(`nav[aria-label="Secciones"] a[href="#${que}"]`)) {
+      for (const v of a.querySelectorAll('.aviso-punto')) v.remove();
+      if (x && x.punto) a.insertAdjacentHTML('beforeend', `<span class="aviso-punto" role="img" aria-label="${texto(x)}"></span>`);
+    }
   }
-  try { if (navigator.setAppBadge) (aviso && aviso.punto ? navigator.setAppBadge() : navigator.clearAppBadge()).catch(() => {}); } catch { /* no badge here */ }
+  const alguno = aviso && Object.keys(AVISOS).some((k) => aviso[k] && aviso[k].punto);
+  try { if (navigator.setAppBadge) (alguno ? navigator.setAppBadge() : navigator.clearAppBadge()).catch(() => {}); } catch { /* no badge here */ }
 }
 async function leerAviso() {
   if (LISTA || document.visibilityState !== 'visible') return;
-  try { const r = await pedir('api/avisos'); aviso = r.mensajes || null; conAviso(); } catch { /* the dot waits for the next read */ }
+  try { const r = await pedir('api/avisos'); aviso = { mensajes: r.mensajes || null, programas: r.programas || null }; conAviso(); } catch { /* the dot waits for the next read */ }
 }
+// the flyer studio, on seeing a job finish while open, asks for the dots now instead of at the next two-minute read
+addEventListener('pulso:avisos', () => leerAviso());
 
 // ---- Programas (Eric, 17 Dec 2026): what runs each month, whether it works, and the experiences that would fill it ----
 // The section is not in the kit's frames: its link joins every Secciones bar here (a copy of Reseñas' link), and its page
@@ -780,7 +802,9 @@ function leerRutaP(resto) {
   return o;
 }
 /** The address of a view of Programas: a month (none for this one), a tab, the item picked, editing or new. */
+// an idea (s/<clave>) lives in Ideas, not in Programados: a link to one from the calendar's day opens it there
 const rutaP = ({ mes = '', pestana = 'programados', sel = '', editar = false, nuevo = false } = {}) => { const hoyM = String((estado.r && estado.r.hoy) || '').slice(0, 7);
+  if (sel.startsWith('s/') && pestana === 'programados') pestana = 'ideas';
   return `#/programas${mes && mes !== hoyM ? `/${mes}` : ''}${pestana && pestana !== 'programados' ? `/${pestana}` : ''}${nuevo ? '/nuevo' : sel ? `/${sel}${editar ? '/editar' : ''}` : ''}`; };
 async function programas(resto, calla) {
   const pedido = location.hash, q = leerRutaP(resto);
@@ -1081,6 +1105,8 @@ async function tocarProgramas(e) {
   if (acc === 'editar') { ir(rutaP({ mes, pestana: o.pestana, sel: o.sel, editar: true })); return; }
   if (acc === 'copiar') { const t = String(x[el.dataset.que] || ''), P = estado.P, lz = el.dataset.que === 'imagen' && P && t.includes(P.PEGAR);
     copiar(lz ? P.paraPegar(t) : t, lz ? 'Prompt copiado. Adjunta la foto en ChatGPT antes de pegarlo.' : 'Copiado.'); return; }
+  // the flyer studio (flyer.js): a program by its id, a suggested experience by its catalog key and month
+  if (acc === 'flyer') { const { abrirFlyer } = await import('./flyer.js'); abrirFlyer({ llave: x.clave ? `s:${x.clave}:${x.mes || mes}` : `p:${x.id}`, titulo: x.titulo, volver: el }); return; }
   if (acc === 'copiar-asset') { copiar(String(((x.assets || []).find((a) => a.id === el.dataset.asset) || {}).texto || ''), 'Copiado.'); return; }
   if (acc === 'terminar' && !segundoToque(el, 'Toca otra vez para terminarlo')) return;
   if (acc === 'descartar' && !segundoToque(el, 'Toca otra vez para descartarla')) return;
@@ -1157,10 +1183,12 @@ function deLigaVieja(h) { const p = h.slice(1).split('/'), F = /^\d{4}-\d{2}-\d{
   if (p[0] === 'v') { const per = ['dia', 'semana', 'mes', 'anio'].includes(p[1]) ? p[1] : 'dia'; return F.test(p[2] || '') ? `#/ventas/${per}/${p[2]}` : `#/ventas/${per}`; }
   if (p[0] === 'e') return '#/resenas';
   return ''; }
+// Never reload under someone partway through a flyer: its steps take minutes, and a reload would cut the one running.
+const ocupada = () => !!document.getElementById('flyer');
 async function pintar(calla) {
   // a newer version of the app has been published (see the end of this file): load it, at this same address. When the
   // page is only reading again by itself, not while someone is partway down it.
-  if (nueva && (calla !== true || scrollY < 40)) { location.reload(); return; }
+  if (nueva && (calla !== true || scrollY < 40) && !ocupada()) { location.reload(); return; }
   const h = decodeURIComponent(location.hash);
   if (/^#(r|v|c|e)(\/|$)/.test(h)) { const n = deLigaVieja(h); location.replace(n || '#/reservas'); return; }
   if (EN_CASA) {
@@ -1335,7 +1363,7 @@ addEventListener('hashchange', () => pintar()); tel.addEventListener('change', (
 const viva = () => (estado.tipo === 'dia' || estado.tipo === 'semana' || (estado.tipo === 'mes' && Date.now() - estado.t >= 600_000)
   || (estado.tipo === 'ventas' && Date.now() - estado.t >= (estado.r.enCurso ? 300_000 : 1_800_000))) && document.visibilityState === 'visible';
 setInterval(() => { if (viva()) pintar(true); leerAviso(); }, 120_000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && nueva) location.reload(); else { if (viva()) pintar(true); leerAviso(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && nueva && !ocupada()) location.reload(); else { if (viva()) pintar(true); leerAviso(); } });
 
 // ---- a newer version of the app ----
 // A page left open (the host stand's screen, the app on a phone's home screen) keeps the code it loaded, so a change

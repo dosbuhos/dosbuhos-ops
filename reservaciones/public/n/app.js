@@ -556,7 +556,18 @@ const selEtapa = () => { const n = notaEtapa(); return n ? n.previousElementSibl
 function editable(el, ph, etiqueta) { el.contentEditable = 'plaintext-only'; if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
   el.setAttribute('role', 'textbox'); el.setAttribute('aria-label', etiqueta); el.dataset.ph = ph; el.textContent = ''; el.dataset.vacia = '1';
   el.addEventListener('input', () => { if (el.textContent.trim()) delete el.dataset.vacia; else el.dataset.vacia = '1'; }); }
+/** "Otra versión" with a note for Claude (Eric, 20 Dec 2026: "for this client I might suggest to comp their visit"): a
+ *  full-width box above the button, read when it is tapped. */
+function notaParaClaude() {
+  const b = [...app.querySelectorAll('aside[aria-label^="Conversación"] button, section[role="dialog"] button')].find((x) => x.textContent.trim() === 'Otra versión');
+  if (!b || b.previousElementSibling?.dataset?.notaClaude) return;
+  const caja = document.createElement('div'); caja.dataset.notaClaude = '1'; caja.style.cssText = 'display: flex; flex-direction: column; gap: 5px; width: 100%;';
+  caja.innerHTML = `<label for="nota-claude" style="font-size: 13px; font-weight: 650; color: #69635a;">Qué cambiarle (opcional)</label>
+    <textarea id="nota-claude" rows="2" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #c9c2b2; border-radius: 9px; background: #fff; font: 400 16px/1.45 Archivo, system-ui, sans-serif; color: #1c1a18; resize: vertical;" placeholder="Por ejemplo: ofrécele la visita de cortesía, o más corta y en inglés"></textarea>`;
+  b.before(caja);
+}
 function arreglarMensajes({ ETAPAS_C, PERSONAS_C }) {
+  notaParaClaude();
   // search and the phone's filter are not connected: a control that does nothing is not offered
   quitar(app.querySelectorAll('[role="search"]'));
   const buscar = app.querySelector('button[aria-label="Buscar por nombre o tema"]'); if (buscar && buscar.parentElement) quitar([buscar.parentElement]);
@@ -667,7 +678,8 @@ function tocarMensajes(e) {
   if (S && a && a.localName === 'button' && S.respuesta) {
     // the reply: Claude writes it; it goes out the way the person wrote, with the text in it or copied
     const R = S.respuesta, P = R.principal, t = textoConv();
-    if (texto === 'Escribir con Claude' || texto === 'Otra versión') { cambiarConv('conversacion/borrador', { id: S.id }, { boton: a, ocupado: 'Escribiendo…' }); return; }
+    if (texto === 'Escribir con Claude' || texto === 'Otra versión') { const nota = (app.querySelector('#nota-claude') || {}).value || '';
+      cambiarConv('conversacion/borrador', { id: S.id, ...(nota.trim() ? { nota: nota.trim() } : {}) }, { boton: a, ocupado: 'Escribiendo…' }); return; }
     if (texto === 'Copiar') { if (t) copiar(t); else avisoResena('Escribe la respuesta o pídesela a Claude.'); return; }
     if (texto === 'Abrir el correo' && R.abrirCorreo) { window.open(R.abrirCorreo, '_blank', 'noopener'); return; }
     // sending asks once more on the same button, naming who it goes to
@@ -790,7 +802,9 @@ function leerRutaP(resto) {
   return o;
 }
 /** The address of a view of Programas: a month (none for this one), a tab, the item picked, editing or new. */
+// an idea (s/<clave>) lives in Ideas, not in Programados: a link to one from the calendar's day opens it there
 const rutaP = ({ mes = '', pestana = 'programados', sel = '', editar = false, nuevo = false } = {}) => { const hoyM = String((estado.r && estado.r.hoy) || '').slice(0, 7);
+  if (sel.startsWith('s/') && pestana === 'programados') pestana = 'ideas';
   return `#/programas${mes && mes !== hoyM ? `/${mes}` : ''}${pestana && pestana !== 'programados' ? `/${pestana}` : ''}${nuevo ? '/nuevo' : sel ? `/${sel}${editar ? '/editar' : ''}` : ''}`; };
 async function programas(resto, calla) {
   const pedido = location.hash, q = leerRutaP(resto);

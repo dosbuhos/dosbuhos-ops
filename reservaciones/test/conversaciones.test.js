@@ -435,4 +435,10 @@ test('a reply is written with what Tito knows, kept, and a person can change it'
   assert.match(bC.messages[0].content, /carta a la carta/); assert.match(bC.messages[0].content, /opentable\.com\.mx/); assert.match(bC.system, /Nunca inventes precios/);
   assert.ok(await guardarBorrador(env, id, 'Hola Ana, escrito a mano.', AHORA + 1)); assert.equal((await detalle(env, id)).borrador, 'Hola Ana, escrito a mano.');
   assert.equal(await guardarBorrador(env, 'no-existe', 'x', AHORA), false);
+  // "Otra versión" with a note: the note and the last draft reach Claude; without a note neither is added
+  pedidos.length = 0; await borradorConversacion(env, id, AHORA + 2, fetcher, 'Ofrécele la visita de cortesía');
+  const conNota = pedidos.find(([u]) => u.includes('anthropic'))[1].messages[0].content;
+  assert.match(conNota, /Indicaciones del equipo para esta versión[^\n]*Ofrécele la visita de cortesía/); assert.match(conNota, /La versión anterior[\s\S]*escrito a mano/);
+  pedidos.length = 0; await borradorConversacion(env, id, AHORA + 3, fetcher);
+  assert.doesNotMatch(pedidos.find(([u]) => u.includes('anthropic'))[1].messages[0].content, /Indicaciones del equipo/);
 });

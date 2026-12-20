@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- The flyer drawn by the studio's own renderer (../flyer.js), opened in Cloudflare's headless browser by the background
+     job (src/flyer-pintar.js) so Claude can check the finished flyer with nobody's window open. Not a page for people. -->
+<html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Flyer</title></head>
+<body style="margin: 0; background: #e9e4d8;">
+<script type="module">
+import { dibujar } from '../flyer.js';
+// pintarFlyer(src, maqueta, alto) → { jpeg: data URL, cajas: the measured box of every element }
+window.pintarFlyer = async (src, maqueta, alto = 1350) => {
+  const img = new Image(); img.src = src; await img.decode();
+  const c = document.createElement('canvas'), cajas = await dibujar(c, img, maqueta, { alto });
+  return { jpeg: c.toDataURL('image/jpeg', 0.9), cajas };
+};
+window.listo = true;
+</script>
+</body></html>
