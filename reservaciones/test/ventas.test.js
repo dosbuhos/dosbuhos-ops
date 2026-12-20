@@ -15,7 +15,7 @@ test('a day and a week look back one week, a month four; steps move by whole per
 });
 
 test('a year: twelve months against the same calendar months a year earlier, gaps as gaps', async () => {
-  const v = await ventas({ GROWTH: semanaDePrueba().d1 }, 'anio', '2026-11-19', HOY, AHORA);
+  const v = await ventas({ GROWTH: semanaDePrueba().d1, REZDY: [] }, 'anio', '2026-11-19', HOY, AHORA);
   assert.equal(v.enCurso, true); assert.equal(v.serie.length, 0); assert.equal(v.meses.length, 12); assert.equal(v.vs.anterior, null);
   const [ene, , , , , , , ago, , oct, nov, dic] = v.meses;
   assert.deepEqual([ene.neto, ene.anio], [0, null]);                                // recorded and empty; January 2025 nobody was recording yet
@@ -53,7 +53,7 @@ function semanaDePrueba() {
 }
 
 test('the week so far: net of IVA, guests from dine-in checks only, tickets, and the money that is not sales', async () => {
-  const v = await ventas({ GROWTH: semanaDePrueba().d1 }, 'semana', '2026-11-19', HOY, AHORA);
+  const v = await ventas({ GROWTH: semanaDePrueba().d1, REZDY: [] }, 'semana', '2026-11-19', HOY, AHORA);
   assert.deepEqual({ desde: v.desde, hasta: v.hasta, corte: v.corte, enCurso: v.enCurso, anterior: v.anterior, siguiente: v.siguiente }, { desde: '2026-11-16', hasta: '2026-11-22', corte: '2026-11-22', enCurso: false, anterior: '2026-11-09', siguiente: '2026-11-23' });
   assert.deepEqual(v.total, { neto: 1000000, conIva: 1160000, cuentas: 4, comensales: 6, sinConteo: 0, ticketComensal: 66667, ticketCuenta: 250000, descuentos: 110000, sinCobro: 1, propinas: 46400, eventos: 500000 });
   assert.equal(v.serie.length, 7);
@@ -67,7 +67,7 @@ test('the week so far: net of IVA, guests from dine-in checks only, tickets, and
 });
 
 test('compared with the week before and, without private events, with the same weekdays a year earlier', async () => {
-  const v = await ventas({ GROWTH: semanaDePrueba().d1 }, 'semana', '2026-11-19', HOY, AHORA);
+  const v = await ventas({ GROWTH: semanaDePrueba().d1, REZDY: [] }, 'semana', '2026-11-19', HOY, AHORA);
   assert.deepEqual(v.vs.anterior, { antes: 200000, pct: 400 });
   assert.deepEqual(v.vs.anio, { antes: 400000, pct: 25 });                                                   // (1,000,000 − 500,000 of events) against 400,000
   assert.deepEqual(v.vs.comensales, { antes: 2, pct: 200 });
@@ -75,7 +75,7 @@ test('compared with the week before and, without private events, with the same w
 });
 
 test('hours, lines, products and payments come from finished checks; voided items and payments are left out', async () => {
-  const v = await ventas({ GROWTH: semanaDePrueba().d1 }, 'dia', '2026-11-21', HOY, AHORA);
+  const v = await ventas({ GROWTH: semanaDePrueba().d1, REZDY: [] }, 'dia', '2026-11-21', HOY, AHORA);
   assert.deepEqual(v.horas, [{ fecha: '2026-11-21', hora: 13, cuentas: 1, neto: 400000 }, { fecha: '2026-11-21', hora: 15, cuentas: 1, neto: 0 }, { fecha: '2026-11-21', hora: 16, cuentas: 1, neto: 100000 }, { fecha: '2026-11-21', hora: 17, cuentas: 1, neto: 500000 }]);
   assert.deepEqual(v.lineas.map((l) => [l.id, l.neto, l.categorias.map((c) => c.nombre)]), [['restaurante', 400000, ['Platos Fuertes', 'Vinos por Copa']], ['experiencias', 0, []], ['tienda', 100000, ['Vino Para Llevar']], ['eventos', 500000, ['Eventos']]]);
   assert.deepEqual(v.productos.map((p) => [p.nombre, p.linea, p.cantidad, p.neto]), [['Evento privado', 'eventos', 1, 500000], ['Copa Mosaico', 'restaurante', 4, 200000], ['Tacos de Pato', 'restaurante', 2, 200000], ['Tienda Tempranillo', 'tienda', 2, 100000]]);
@@ -88,31 +88,51 @@ test('hours, lines, products and payments come from finished checks; voided item
 test('missing is missing: guests before the trusted date, days nobody recorded, and a period still to come', async () => {
   const G = semanaDePrueba();
   cuenta(G.db, { fecha: '2026-10-31', comensales: 7, total: 116000, iva: 16000 });
-  const oct = await ventas({ GROWTH: G.d1 }, 'dia', '2026-10-31', HOY, AHORA);
+  const oct = await ventas({ GROWTH: G.d1, REZDY: [] }, 'dia', '2026-10-31', HOY, AHORA);
   assert.equal(oct.total.comensales, null); assert.equal(oct.total.ticketComensal, null); assert.equal(oct.total.sinConteo, 1); assert.equal(oct.comensalesDesde, COMENSALES_DESDE);
   assert.equal(oct.vs.comensales, null);
-  const viejo = await ventas({ GROWTH: G.d1 }, 'semana', '2025-09-10', HOY, AHORA);                           // only the old point of sale: daily totals, nothing else
+  const viejo = await ventas({ GROWTH: G.d1, REZDY: [] }, 'semana', '2025-09-10', HOY, AHORA);                           // only the old point of sale: daily totals, nothing else
   assert.equal(viejo.conParrot, false); assert.deepEqual(viejo.horas, []); assert.equal(viejo.total.propinas, null); assert.equal(viejo.vs.anio, null);
-  const antes = await ventas({ GROWTH: G.d1 }, 'semana', '2025-09-24', HOY, AHORA);                           // before any record at all
+  const antes = await ventas({ GROWTH: G.d1, REZDY: [] }, 'semana', '2025-09-24', HOY, AHORA);                           // before any record at all
   assert.equal(antes.serie.every((d) => d.neto === null), true); assert.equal(antes.vs.anterior, null);
-  const futuro = await ventas({ GROWTH: G.d1 }, 'semana', '2026-12-10', HOY, AHORA);
+  const futuro = await ventas({ GROWTH: G.d1, REZDY: [] }, 'semana', '2026-12-10', HOY, AHORA);
   assert.equal(futuro.corte, null); assert.equal(futuro.total.neto, null); assert.equal(futuro.serie.every((d) => d.futuro && d.neto === null), true);
-  const mes = await ventas({ GROWTH: G.d1 }, 'mes', '2026-11-10', HOY, AHORA);
+  const mes = await ventas({ GROWTH: G.d1, REZDY: [] }, 'mes', '2026-11-10', HOY, AHORA);
   assert.equal(mes.enCurso, true); assert.equal(mes.corte, HOY); assert.equal(mes.serie.length, 30); assert.equal(mes.total.neto, 1200000); assert.equal(mes.atras, 28);
 });
 
 // Sunday 20 Dec 2026: Parrot had no morning checks though tables were seated from 10:52 — the screen says so, and names
 // today's OpenTable prepayments, instead of reading as a day without sales (Eric: "This is definitely wrong").
-test('today: OpenTable prepayments and a Parrot gap are said beside the figure', async () => {
-  const { db, d1 } = growth(), env = { GROWTH: d1 };
+test('today: OpenTable prepayments count as the day\'s income, and a Parrot gap is said beside the figure', async () => {
+  const { db, d1 } = growth(), env = { GROWTH: d1, REZDY: [] };
   cuenta(db, { fecha: '2026-12-19', hora: '14:00' });
   reserva(db, { fecha: '2026-12-20', hora: '10:45', sentado: ms('2026-12-20', '10:52') });
   cuenta(db, { fecha: '2026-12-20', hora: '13:28', estado: 'OPEN' });
   cargo(db, { fecha: '2026-12-20', monto: 247500 }); cargo(db, { fecha: '2026-12-20', monto: 247500 });
   const r = await ventas(env, 'dia', '2026-12-20', '2026-12-20', ms('2026-12-20', '14:20'));
-  assert.deepEqual(r.prepagos, { n: 2, monto: 495000 });
+  // the prepaid visits are income of the day (without IVA), in the figure and in the tours line (Eric, 20 Dec 2026)
+  assert.deepEqual(r.prepagos, { monto: 426724 });
+  assert.equal(r.total.neto, 426724);
+  assert.equal(r.lineas.find((l) => l.id === 'experiencias').neto, 426724);
   assert.deepEqual(r.hueco, { sentadas: '10:52', primera: '13:28' });
   // a check within the hour of the first table: no gap
   cuenta(db, { fecha: '2026-12-20', hora: '11:20' });
   assert.equal((await ventas(env, 'dia', '2026-12-20', '2026-12-20', ms('2026-12-20', '14:20'))).hueco, null);
+});
+
+// A prepayment re-rung in Parrot as a transfer for about its amount is counted once, by Parrot; one rung at $0 still
+// brings its money in.
+test('a prepayment Parrot already holds is not counted twice', async () => {
+  const { db, d1 } = growth(), env = { GROWTH: d1, REZDY: [] };
+  cuenta(db, { fecha: '2026-12-19', hora: '14:00' });
+  cargo(db, { fecha: '2026-12-20', monto: 140000 });
+  cuenta(db, { fecha: '2026-12-20', hora: '12:00', total: 140000, iva: 19310, items: [{ nombre: 'Tour y degustación', categoria: 'Enoturismo', cantidad: 2, total: 140000 }], pagos: [{ tipo: 'Transferencia', monto: 140000 }] });
+  const r = await ventas(env, 'dia', '2026-12-20', '2026-12-20', ms('2026-12-20', '18:00'));
+  assert.equal(r.prepagos, null); assert.equal(r.total.neto, 140000 - 19310);
+  const { db: db2, d1: g2 } = growth();
+  cuenta(db2, { fecha: '2026-12-19', hora: '14:00' });
+  cargo(db2, { fecha: '2026-12-20', monto: 140000 });
+  cuenta(db2, { fecha: '2026-12-20', hora: '12:00', total: 0, iva: 0, items: [{ nombre: 'Tour y degustación', categoria: 'Enoturismo', cantidad: 2, total: 0 }], pagos: [] });
+  const r2 = await ventas({ GROWTH: g2, REZDY: [] }, 'dia', '2026-12-20', '2026-12-20', ms('2026-12-20', '18:00'));
+  assert.deepEqual(r2.prepagos, { monto: Math.round(140000 / 1.16) });
 });

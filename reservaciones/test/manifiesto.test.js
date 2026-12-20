@@ -80,7 +80,8 @@ test('sales sit beside each day only for those who may see them; an old visit wi
   const host = await semana(env, { ventas: false }, LUNES, HOY, AHORA);
   assert.equal('ventas' in host.dias[2], false); assert.equal(host.fresco.ventas, undefined); assert.equal(host.yo.ventas, false);
   const jefe = await semana(env, { ventas: true, admin: true, nombre: 'Jefa' }, LUNES, HOY, AHORA);
-  assert.deepEqual(jefe.dias[2].ventas, { neto: 250000, conIva: 290000, cuentas: 2, comensales: 3, ticket: 66667 });
+  // the day's OpenTable prepayment ($6,450, no Parrot check holds it) is income of the day too (Eric, 20 Dec 2026)
+  assert.deepEqual(jefe.dias[2].ventas, { neto: 250000 + Math.round(645000 / 1.16), conIva: 290000 + 645000, cuentas: 2, comensales: 3, ticket: 66667 });
   assert.deepEqual(jefe.dias[0].ventas, { neto: 0, conIva: 0, cuentas: 0, comensales: 0, ticket: null });   // a recorded day with no checks: closed, not unknown
   assert.equal(jefe.dias[5].ventas, null);                                                                    // Saturday has not happened: no number, not a zero
   assert.equal(jefe.dias[2].abierto, true);                                                                   // it sold, so it shows

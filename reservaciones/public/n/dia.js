@@ -2351,7 +2351,7 @@ ${cuerpoLista}
     const max = VM.pagos[0][1];
     return `<div class="gp">${VM.pagos.map(([n, v, c], i) => `<div class="gp-f${i === VM.pagos.length - 1 ? " gp-u" : ""}"><div class="gp-c"><span class="gp-n">${n}</span><span><span class="t-n tab">${pesos(v)}</span> <span class="nota tab">${Math.round(v / pagos * 100)}%, ${c} cuentas</span></span></div><div class="gp-t"><span class="gp-b" style="width: ${(v / max * 100).toFixed(1)}%; background: ${C.tinta2}"></span></div></div>`).join("")}</div>`;
   };
-  var DEFS = ["Venta neta: cuentas cerradas en Parrot, sin IVA y despu\xE9s de descuentos; los mismos n\xFAmeros que Growth Terminal.", "Comensales: personas en cuentas \u201CComer aqu\xED\u201D, desde el 4 de noviembre. Las visitas prepagadas en l\xEDnea se registran en Parrot al llegar, as\xED que no se suman aparte.", "Parrot desde el 12 de agosto de 2026; antes, totales diarios del sistema anterior."];
+  var DEFS = ["Venta neta: cuentas cerradas en Parrot, sin IVA y despu\xE9s de descuentos.", "Comensales: personas en cuentas \u201CComer aqu\xED\u201D, desde el 4 de noviembre. Las visitas prepagadas en l\xEDnea cuentan el d\xEDa de la visita, una sola vez: lo que se volvi\xF3 a cobrar en Parrot no se suma otra vez.", "Parrot desde el 12 de agosto de 2026; antes, totales diarios del sistema anterior."];
   var T2 = {
     dia: "S\xE1bado y domingo hicieron el 61% de la semana. El domingo fue el mejor d\xEDa: $62,276, un 26% m\xE1s que hace un a\xF1o.",
     puente: `Subi\xF3 ${pesos(VM.neto - VM.antes)} contra la semana anterior. El restaurante puso m\xE1s de la mitad.`,
@@ -2541,8 +2541,8 @@ ${kpis()}
     SIN_CUENTAS ? "" : `Sin IVA. Con IVA, ${pesos(V.conIva)}.`,
     EN_CURSO && V.hoy && !ES_DIA ? `Va hasta hoy, ${DIA_DE(V.hoy)}.` : "",
     V.abiertas && V.abiertas.cuentas ? `Hay ${V.abiertas.cuentas === 1 ? "una cuenta abierta" : `${V.abiertas.cuentas} cuentas abiertas`} por ${pesos(V.abiertas.neto || 0)} m\xE1s.` : "",
-    // today's OpenTable prepayments, which the figure leaves to Recorridos (Eric, 20 Dec 2026)
-    V.prepagos && V.prepagos.n ? `${V.prepagos.n === 1 ? "Un prepago" : `${V.prepagos.n} prepagos`} de OpenTable para hoy, ${pesos(V.prepagos.monto || 0)}.` : ""
+    // the prepaid visits the figure includes (Eric, 20 Dec 2026: "prepayments for stuff that happens that day should appear as income")
+    V.prepagos && V.prepagos.monto ? `Incluye ${pesos(V.prepagos.monto)} de visitas prepagadas en l\xEDnea.` : ""
   ].filter(Boolean).join(" ");
   var lunesN = (y2, m3, n) => {
     const w = new Date(Date.UTC(y2, m3 - 1, 1)).getUTCDay(), d2 = 1 + (8 - w) % 7 + 7 * (n - 1);
@@ -2949,7 +2949,7 @@ ${kpis()}
   ${QUIENES === "personas" ? '<p class="sm mut">Comensales y visitantes de tours, como los cuenta Reservas.</p>\n  ' : ""}` : ""}<div class="tri"><div class="tri-c"><span class="fig tri-v">${r2.atendidas[0]}</span><span class="sm mut">${r2.atendidas[0] === 1 ? "reservaci\xF3n atendida" : "reservaciones atendidas"}</span></div><div class="tri-c"><span class="fig tri-v">${r2.faltaron[0]}</span><span class="sm mut">${r2.faltaron[0] === 1 ? "no lleg\xF3" : "no llegaron"}${llegaban ? `, ${Math.round(r2.faltaron[0] / llegaban * 100)}%` : ""}</span></div><div class="tri-c"><span class="fig tri-v">${r2.canceladas[0]}</span><span class="sm mut">${r2.canceladas[0] === 1 ? "cancel\xF3" : "cancelaron"}${todas ? `, ${Math.round(r2.canceladas[0] / todas * 100)}%` : ""}</span></div></div>`;
   };
   var DICE = { dias: diceDias, puente: dicePuente, hora: diceHora, quien: diceQuien, lineas: diceLineas };
-  var DEFS2 = "Venta neta: cuentas cerradas en Parrot, sin IVA y despu\xE9s de descuentos. Comensales: personas en cuentas \u201CComer aqu\xED\u201D. Las visitas prepagadas en l\xEDnea se registran en Parrot al llegar, as\xED que no se suman aparte.";
+  var DEFS2 = "Venta neta: cuentas cerradas en Parrot, sin IVA y despu\xE9s de descuentos. Comensales: personas en cuentas \u201CComer aqu\xED\u201D. Las visitas prepagadas en l\xEDnea cuentan el d\xEDa de la visita, una sola vez: lo que se volvi\xF3 a cobrar en Parrot no se suma otra vez.";
   var ORDENADOS = V.orden === "piezas" ? [...PRODUCTOS].sort((a, b) => b[2] - a[2] || b[3] - a[3]) : PRODUCTOS;
   var PRODUCTOS_VISTOS = (n = 14) => V.todos ? ORDENADOS.length : Math.min(n, ORDENADOS.length);
   var CON_CAMBIO = PRODUCTOS.some((p) => p[4] != null);

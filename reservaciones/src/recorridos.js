@@ -72,17 +72,21 @@ export function casarPrepagos(cuentas, pagos, k, PCT_ = PCT) {
     }
     if (mejor) { c.usada[k] = true; const fuera = new Set(xs.filter((_, i) => mejor.mask & (1 << i))); resto = resto.filter((s) => !fuera.has(s)); }
   }
-  // 3. a check with its number of people (a negotiated rate, a courtesy)
+  // 3. a check with its number of people (a negotiated rate, a courtesy). One rung at $0 holds none of the money:
+  //    those prepayments are kept apart (ceros) so Ventas still counts what was paid (Eric, 20 Dec 2026).
+  const ceros = [];
   resto = resto.filter((s) => {
     const c = libres().find((c) => c[k][0] === s.p);
-    if (c) { c.usada[k] = true; return false; }
+    if (c) { c.usada[k] = true; if (!c[k][1]) ceros.push(s); return false; }
     return true;
   });
+  Object.defineProperty(resto, 'ceros', { value: ceros });
   return resto;
 }
 
 /** Day by day, from `desde` to `hasta`: each kind's people and money, and how they paid. cocinaFaltan: the people of
- *  the prepaid picnics and maridaje menus never rung (the restaurant side counts them). */
+ *  the prepaid picnics and maridaje menus never rung (the restaurant side counts them). sinParrot: the prepaid money
+ *  (with IVA, minor units) that no Parrot check holds, unmatched or matched to a $0 check; Ventas adds it. */
 export async function diasRecorridos(g, desde, hasta, rezdy = REZDY) {
   const [items, pagos, stripe, ot] = await Promise.all([
     todos(g, `SELECT i.order_uuid AS o, i.local_date AS d, i.item_name AS n, SUM(i.quantity) AS q, SUM(i.total_minor) AS m, strftime('%H', MIN(o.created_at) / 1000 - 6 * 3600, 'unixepoch') AS h
@@ -94,7 +98,7 @@ export async function diasRecorridos(g, desde, hasta, rezdy = REZDY) {
     todos(g, `SELECT service_date AS d, SUM(party_size) AS p FROM ot_reservations WHERE status NOT IN ('cancelled', 'no_show') AND UPPER(table_name) LIKE 'REC%' AND service_date BETWEEN ? AND ? GROUP BY service_date`, desde, hasta),
   ]);
   const transf = new Set(pagos.map((x) => x.o)), porDia = new Map(), horas = new Map();
-  const dia = (d) => { if (!porDia.has(d)) porDia.set(d, { fecha: d, rec: vacio(), cat: vacio(), otr: vacio(), ot: 0, cocinaFaltan: 0, cuentas: new Map() }); return porDia.get(d); };
+  const dia = (d) => { if (!porDia.has(d)) porDia.set(d, { fecha: d, rec: vacio(), cat: vacio(), otr: vacio(), ot: 0, cocinaFaltan: 0, sinParrot: { exp: 0, cocina: 0 }, cuentas: new Map() }); return porDia.get(d); };
   const hora = (h, k, p) => { if (/^\d{2}$/.test(h || '')) { const H = horas.get(h) || { rec: 0, cat: 0, otr: 0 }; H[k] += p; horas.set(h, H); } };
   // the checks: each kind's people and money, and whether it was paid by transfer
   for (const x of items) {
@@ -104,11 +108,15 @@ export async function diasRecorridos(g, desde, hasta, rezdy = REZDY) {
   }
   // the prepayments of each day and kind: OpenTable's (Stripe) and Rezdy's
   const pend = new Map(), pon = (d, s) => { const D = dia(d), k = `${s.k}`; if (!pend.has(D)) pend.set(D, { rec: [], cat: [], otr: [] }); pend.get(D)[k].push(s); };
-  for (const s of stripe) { const e = EXP[s.e]; if (!e) continue; const m = Number(s.m) || 0; pon(s.d, { k: e[0], m, p: Math.max(1, Math.round(m / 100 / e[1])), h: String(s.t || '').slice(0, 2), cocina: !!e[2] }); }
+  // an experience this table does not know cannot be matched: its money is Parrot-less as it is
+  for (const s of stripe) { const e = EXP[s.e]; if (!e) { dia(s.d).sinParrot.exp += Number(s.m) || 0; continue; } const m = Number(s.m) || 0; pon(s.d, { k: e[0], m, p: Math.max(1, Math.round(m / 100 / e[1])), h: String(s.t || '').slice(0, 2), cocina: !!e[2] }); }
   for (const [d, t, tipo, p, m] of rezdy) { const e = REZ[tipo]; if (!e || d < desde || d > hasta) continue; pon(d, { k: e[0], m: Number(m) || 0, p: Number(p) || 0, h: String(t || '').slice(0, 2), cocina: !!e[1] }); }
   for (const [D, xs] of pend) for (const k of TIPOS) {
     if (!xs[k].length) continue;
-    for (const s of casarPrepagos([...D.cuentas.values()], xs[k], k)) {
+    const resto = casarPrepagos([...D.cuentas.values()], xs[k], k);
+    for (const s of resto.ceros) D.sinParrot[s.cocina ? 'cocina' : 'exp'] += s.m;
+    for (const s of resto) {
+      D.sinParrot[s.cocina ? 'cocina' : 'exp'] += s.m;
       const A = D[k]; A.faltan += s.p; A.personas += s.p; A.monto += s.m;
       if (s.cocina) D.cocinaFaltan += s.p;
       hora(s.h, k, s.p);

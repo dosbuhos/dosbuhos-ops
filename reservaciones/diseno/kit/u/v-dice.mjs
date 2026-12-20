@@ -55,8 +55,8 @@ export const huecoParrot = !V.hueco ? '' : V.hueco.primera ? `Parrot no tiene cu
   : `Parrot no tiene cuentas de hoy, y hay mesas sentadas desde las ${V.hueco.sentadas}. Revisa la terminal: lo que falte llega solo cuando suba a Parrot.`;
 export const heroeNota = [huecoParrot, SIN_CUENTAS ? '' : `Sin IVA. Con IVA, ${pesos(V.conIva)}.`, EN_CURSO && V.hoy && !ES_DIA ? `Va hasta hoy, ${DIA_DE(V.hoy)}.` : '',
   V.abiertas && V.abiertas.cuentas ? `Hay ${V.abiertas.cuentas === 1 ? 'una cuenta abierta' : `${V.abiertas.cuentas} cuentas abiertas`} por ${pesos(V.abiertas.neto || 0)} más.` : '',
-  // today's OpenTable prepayments, which the figure leaves to Recorridos (Eric, 20 Dec 2026)
-  V.prepagos && V.prepagos.n ? `${V.prepagos.n === 1 ? 'Un prepago' : `${V.prepagos.n} prepagos`} de OpenTable para hoy, ${pesos(V.prepagos.monto || 0)}.` : ''].filter(Boolean).join(' ');
+  // the prepaid visits the figure includes (Eric, 20 Dec 2026: "prepayments for stuff that happens that day should appear as income")
+  V.prepagos && V.prepagos.monto ? `Incluye ${pesos(V.prepagos.monto)} de visitas prepagadas en línea.` : ''].filter(Boolean).join(' ');
 
 // ---- the line over the title: the weather the period had, its days of service, its holidays ----
 // Official holidays that fall in the period: the fixed ones and the three that are moved to a Monday.

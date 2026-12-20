@@ -197,7 +197,7 @@ export const quien = (T) => { const vinieron = (V.conReserva || 0) + (V.sinReser
 
 // What each part of the sheet says in a sentence: rules on the period's figures (v-dice.mjs).
 export const DICE = { dias: diceDias, puente: dicePuente, hora: diceHora, quien: diceQuien, lineas: diceLineas };
-export const DEFS = 'Venta neta: cuentas cerradas en Parrot, sin IVA y después de descuentos. Comensales: personas en cuentas “Comer aquí”. Las visitas prepagadas en línea se registran en Parrot al llegar, así que no se suman aparte.';
+export const DEFS = 'Venta neta: cuentas cerradas en Parrot, sin IVA y después de descuentos. Comensales: personas en cuentas “Comer aquí”. Las visitas prepagadas en línea cuentan el día de la visita, una sola vez: lo que se volvió a cobrar en Parrot no se suma otra vez.';
 
 /** The full product list (desktop): what sold, how much of the week it was, how it moved. */
 // The products in the order asked for (V.orden: by what they sold, or 'piezas'), and how many the table shows: its

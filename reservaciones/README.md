@@ -736,13 +736,20 @@ in `ligas_personas`; whoever has the link can work it, and Eric is fine with the
 button at the top lists every person and every team; each person's row in "Quién tiene qué" has "Abrir su CRM"
 (`conCRM` in `diseno/app/app.js`; the links come in `/api/conversaciones` as `ligasP` for managers and `ligasEq`).
 
-## Ventas: today's prepayments and Parrot gaps (20 Dec 2026)
+## Ventas: prepayments are income of the visit day, and Parrot gaps (20 Dec 2026)
 
-Under the day's figure (closed Parrot checks only), the open checks are joined by today's OpenTable prepayments from
-Stripe ("2 prepagos de OpenTable para hoy, $4,950"); the figure still leaves them to Recorridos, which matches them so
-nothing is counted twice. When OpenTable has tables seated for over an hour and Parrot has no check from that time
-(`hueco` in `/api/ventas`), the header says so and asks to check the terminal, instead of "Día sin ventas": on 20 Dec
-2026 Parrot's cloud had nothing before 13:28 though tables were seated from 10:52.
+What was paid ahead online (OpenTable in Stripe; Rezdy's export before it) counts as income of the day of the visit, in
+every period, comparison and chart of Ventas and beside each day of Reservas (Eric: "Prepayments for stuff that happens
+that day should appear as income"). Recorridos' matching (`diasRecorridos` → `sinParrot`) decides how much: a prepayment
+re-rung in Parrot as a transfer for about its amount is already in a check and counts once; one rung at $0, or never
+rung, adds its money without IVA. Tours and tastings go to their line, picnics and the tasting menu to the restaurant's,
+as "Prepagado en línea". It stays out of "comparable" (the year-back comparison), as private events do, because the old
+point of sale's year cannot be told apart the same way; the ticket per check stays Parrot's alone. Under the figure:
+"Incluye $X de visitas prepagadas en línea." Ventas no longer equals Growth Terminal, which counts Parrot only.
+
+When OpenTable has tables seated for over an hour and Parrot has no check from that time (`hueco` in `/api/ventas`),
+the header says so and asks to check the terminal, instead of "Día sin ventas": on 20 Dec 2026 Parrot's cloud had
+nothing before 13:28 though tables were seated from 10:52.
 
 ## Messages as people read them (20 Dec 2026)
 

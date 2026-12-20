@@ -213,7 +213,7 @@ export const tablaClientes = () => `<table class="t">
 export const formasDePago = () => { const max = V.pagos[0][1];
   return `<div class="gp">${V.pagos.map(([n, v, c], i) => `<div class="gp-f${i === V.pagos.length - 1 ? ' gp-u' : ''}"><div class="gp-c"><span class="gp-n">${n}</span><span><span class="t-n tab">${pesos(v)}</span> <span class="nota tab">${Math.round(v / pagos * 100)}%, ${c} cuentas</span></span></div><div class="gp-t"><span class="gp-b" style="width: ${(v / max * 100).toFixed(1)}%; background: ${C.tinta2}"></span></div></div>`).join('')}</div>`; };
 
-export const DEFS = ['Venta neta: cuentas cerradas en Parrot, sin IVA y después de descuentos; los mismos números que Growth Terminal.', 'Comensales: personas en cuentas “Comer aquí”, desde el 4 de noviembre. Las visitas prepagadas en línea se registran en Parrot al llegar, así que no se suman aparte.', 'Parrot desde el 12 de agosto de 2026; antes, totales diarios del sistema anterior.'];
+export const DEFS = ['Venta neta: cuentas cerradas en Parrot, sin IVA y después de descuentos.', 'Comensales: personas en cuentas “Comer aquí”, desde el 4 de noviembre. Las visitas prepagadas en línea cuentan el día de la visita, una sola vez: lo que se volvió a cobrar en Parrot no se suma otra vez.', 'Parrot desde el 12 de agosto de 2026; antes, totales diarios del sistema anterior.'];
 export const T = {
   dia: 'Sábado y domingo hicieron el 61% de la semana. El domingo fue el mejor día: $62,276, un 26% más que hace un año.',
   puente: `Subió ${pesos(V.neto - V.antes)} contra la semana anterior. El restaurante puso más de la mitad.`,

@@ -8,11 +8,16 @@
 //   comparable      net without the "Eventos" category: private events were never rung up in Wansoft, so counting them
 //                   would overstate growth against last year
 //   un año antes    52 weeks back (364 days), so every day is compared with the same weekday
+//   prepagos        what was paid ahead online (OpenTable in Stripe, Rezdy before it) is income of the day of the visit
+//                   (Eric, 20 Dec 2026). Recorridos matches each prepayment to the Parrot check that re-rang it, so only
+//                   the money no check holds is added (without IVA); it stays out of "comparable", as events do, since
+//                   the old point of sale's year cannot be told apart the same way
 import { sumarDias, rango, lunesDe, primeroDelMes, finDeMes, diasEntre, diaSemana, menor, OFFSET_S } from './fechas.js';
 import { cuentasLigadas, porCanal, cobroRed, diferenciasPersonas, mejoresClientes } from './cuentas.js';
 import { clima, cieloDeServicio } from './clima.js';
 import { vinieron } from './pronostico.js';
 import { comensalesSql } from './comensales.js';
+import { diasRecorridos } from './recorridos.js';
 
 export const COMENSALES_DESDE = '2026-11-04';
 export const CATEGORIA_EVENTOS = 'Eventos';
@@ -52,7 +57,7 @@ async function inicioParrot(db, ahora) {
 }
 
 /** One entry per day with sales, between two dates, and what is needed to tell "closed" from "nobody was recording". */
-export async function ventasDiarias(db, desde, hasta, ahora = Date.now()) {
+export async function ventasDiarias(db, desde, hasta, ahora = Date.now(), rezdy) {
   const parrotDesde = await inicioParrot(db, ahora);
   const [parrot, eventos, historia, tramo] = await Promise.all([
     todos(db, `SELECT local_date AS d, COUNT(*) AS cuentas, SUM(total_minor - taxes_minor) AS neto, SUM(total_minor) AS con_iva, SUM(discounts_minor) AS descuentos,
@@ -71,6 +76,18 @@ export async function ventasDiarias(db, desde, hasta, ahora = Date.now()) {
     const neto = n(r.neto), fiable = r.d >= COMENSALES_DESDE;
     dias.set(r.d, { neto, comparable: Math.max(0, neto - (ev.get(r.d) || 0)), conIva: n(r.con_iva), cuentas: n(r.cuentas), comensales: fiable && r.comensales !== null ? n(r.comensales) : null,
       netoMesa: fiable ? n(r.neto_mesa) : null, descuentos: n(r.descuentos), sinCobro: n(r.sin_cobro), fuente: 'parrot' });
+  }
+  // Prepayments of the days Parrot covers, up to today: the money no check holds goes into the day (see the top).
+  const hoyL = new Date(ahora - OFFSET_S * 1000).toISOString().slice(0, 10), pa = parrotDesde && desde < parrotDesde ? parrotDesde : desde, pb = hasta < hoyL ? hasta : hoyL;
+  if (parrotDesde && pa <= pb) {
+    const R = await diasRecorridos(db, pa, pb, ...(rezdy ? [rezdy] : [])).catch(() => ({ dias: [] }));
+    for (const x of R.dias) {
+      const exp = Math.round(n(x.sinParrot && x.sinParrot.exp) / 1.16), coc = Math.round(n(x.sinParrot && x.sinParrot.cocina) / 1.16);
+      if (!exp && !coc) continue;
+      const D = dias.get(x.fecha) || { neto: 0, comparable: 0, conIva: 0, cuentas: 0, comensales: x.fecha >= COMENSALES_DESDE ? 0 : null, netoMesa: x.fecha >= COMENSALES_DESDE ? 0 : null, descuentos: 0, sinCobro: 0, fuente: 'parrot' };
+      D.neto += exp + coc; D.conIva += n(x.sinParrot.exp) + n(x.sinParrot.cocina); D.prepagoExp = exp; D.prepagoCocina = coc;
+      dias.set(x.fecha, D);
+    }
   }
   const historiaDesde = tramo?.a ?? null, historiaHasta = tramo?.b ?? null;
   /** True when a day with no row means "closed", not "nobody was recording". */
@@ -104,11 +121,11 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
   const tendDesde = sumarDias(lunesDe(corte < P.desde ? P.desde : corte), -77);                 // 12 weeks, Monday to Sunday, ending with the current one
   const esAnio = periodo === 'anio', y0 = Number(P.desde.slice(0, 4)) - 1;
   const [actual, antes, tend, tendAnio, previo] = await Promise.all([
-    ventasDiarias(db, sumarDias(P.desde, -P.atras), P.hasta, ahora),
-    ventasDiarias(db, sumarDias(P.desde, -ANIO), sumarDias(P.hasta, -ANIO), ahora),
-    ventasDiarias(db, tendDesde, corte, ahora),
-    ventasDiarias(db, sumarDias(tendDesde, -ANIO), sumarDias(corte, -ANIO), ahora),
-    esAnio ? ventasDiarias(db, `${y0}-01-01`, `${y0}-12-31`, ahora) : null,
+    ventasDiarias(db, sumarDias(P.desde, -P.atras), P.hasta, ahora, env.REZDY),
+    ventasDiarias(db, sumarDias(P.desde, -ANIO), sumarDias(P.hasta, -ANIO), ahora, env.REZDY),
+    ventasDiarias(db, tendDesde, corte, ahora, env.REZDY),
+    ventasDiarias(db, sumarDias(tendDesde, -ANIO), sumarDias(corte, -ANIO), ahora, env.REZDY),
+    esAnio ? ventasDiarias(db, `${y0}-01-01`, `${y0}-12-31`, ahora, env.REZDY) : null,
   ]);
   const de = (S, d) => S.dias.get(d);
   const suma = (S, fechas, campo) => fechas.reduce((a, d) => a + (de(S, d)?.[campo] ?? 0), 0);
@@ -195,11 +212,10 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
   // nothing is counted twice), and a gap check: tables seated with no Parrot check for over an hour means the terminal
   // did not reach Parrot's cloud, not a day without sales (Eric, 20 Dec 2026: "Sunday is showing no money closed").
   const esHoy = hoy >= P.desde && hoy <= P.hasta;
-  const [prep, otS, posP] = esHoy ? await Promise.all([
-    db.prepare("SELECT COUNT(*) AS n, SUM(amount_minor - refunded_minor) AS m FROM stripe_payments WHERE source = 'opentable' AND status = 'succeeded' AND service_date = ?").bind(hoy).first(),
+  const [otS, posP] = esHoy ? await Promise.all([
     db.prepare('SELECT MIN(seated_at) AS s FROM ot_reservations WHERE service_date = ? AND seated_at IS NOT NULL').bind(hoy).first(),
     db.prepare("SELECT MIN(created_at) AS c FROM pos_orders WHERE local_date = ? AND status <> 'VOIDED'").bind(hoy).first(),
-  ]).catch(() => [null, null, null]) : [null, null, null];
+  ]).catch(() => [null, null]) : [null, null];
   const hora = (ms) => new Date(ms - OFFSET_S * 1000).toISOString().slice(11, 16);
   const sentada = n(otS && otS.s), primera = n(posP && posP.c);
   const hueco = sentada && ahora - sentada > 60 * 60_000 && (!primera || primera - sentada > 60 * 60_000) ? { sentadas: hora(sentada), primera: primera ? hora(primera) : null } : null;
@@ -207,6 +223,9 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
   const porLinea = new Map(LINEAS.map((l) => [l.id, { ...l, neto: 0, categorias: new Map() }]));
   const items = productos.map((p) => ({ nombre: String(p.nombre), categoria: String(p.categoria || 'Sin categoría'), linea: lineaDe(p.categoria), cantidad: n(p.cantidad), neto: n(p.neto) })).filter((p) => p.neto > 0 || p.cantidad > 0);
   for (const p of items) { const l = porLinea.get(p.linea); l.neto += p.neto; l.categorias.set(p.categoria, (l.categorias.get(p.categoria) || 0) + p.neto); }
+  // the prepaid visits no Parrot check holds: tours and tastings in their line, picnics and the tasting menu in the restaurant's
+  const prepExp = suma(actual, dias, 'prepagoExp'), prepCoc = suma(actual, dias, 'prepagoCocina');
+  for (const [id, m] of [['experiencias', prepExp], ['restaurante', prepCoc]]) if (m) { const l = porLinea.get(id); l.neto += m; l.categorias.set('Prepagado en línea', (l.categorias.get('Prepagado en línea') || 0) + m); }
   const lineas = [...porLinea.values()].map((l) => ({ id: l.id, nombre: l.nombre, neto: l.neto, categorias: [...l.categorias].map(([nombre, neto]) => ({ nombre, neto })).sort((a, b) => b.neto - a.neto || a.nombre.localeCompare(b.nombre, 'es')) }));
   items.sort((a, b) => b.neto - a.neto || a.nombre.localeCompare(b.nombre, 'es'));
 
@@ -214,8 +233,8 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
     hoy, periodo, desde: P.desde, hasta: P.hasta, corte: dias.length ? corte : null, anterior: P.anterior, siguiente: P.siguiente, atras: P.atras, enCurso: P.hasta > hoy && P.desde <= hoy,
     parrotDesde: actual.parrotDesde, conParrot, comensalesDesde: COMENSALES_DESDE,
     total: { neto: dias.length ? neto : null, conIva: suma(actual, dias, 'conIva'), cuentas, comensales, sinConteo, ticketComensal: comensales ? Math.round(netoMesa / comensales) : null,
-      ticketCuenta: cuentas ? Math.round(neto / cuentas) : null, descuentos: suma(actual, dias, 'descuentos'), sinCobro: conParrot ? suma(actual, dias, 'sinCobro') : null,
-      propinas: conParrot ? pagos.reduce((a, p) => a + n(p.propina), 0) : null, eventos: neto - comparable },
+      ticketCuenta: cuentas ? Math.round((neto - prepExp - prepCoc) / cuentas) : null, descuentos: suma(actual, dias, 'descuentos'), sinCobro: conParrot ? suma(actual, dias, 'sinCobro') : null,
+      propinas: conParrot ? pagos.reduce((a, p) => a + n(p.propina), 0) : null, eventos: neto - comparable - prepExp - prepCoc },
     vs: { anterior: vsAnterior, anio: vsAnio, comensales: comensalesAntes },
     serie, tendencia, ...(esAnio ? { meses, anioPrevio } : {}),
     horas: horas.map((r) => ({ fecha: r.d, hora: n(r.h), cuentas: n(r.cuentas), neto: n(r.neto) })),
@@ -227,7 +246,7 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
     reservas: reservas.filter((r) => r.estado !== 'walk_in').map((r) => ({ estado: r.estado, reservas: n(r.reservas), personas: n(r.personas) })),
     sinReserva: (() => { const w = reservas.find((r) => r.estado === 'walk_in'); return w ? { visitas: n(w.reservas), personas: n(w.personas) } : null; })(),
     fresco: fresco?.t ?? null,
-    prepagos: prep && n(prep.n) ? { n: n(prep.n), monto: n(prep.m) } : null, hueco,
+    prepagos: prepExp + prepCoc ? { monto: prepExp + prepCoc } : null, hueco,
     abiertas: abiertas?.cuentas ? { cuentas: n(abiertas.cuentas), neto: n(abiertas.neto), comensales: n(abiertas.comensales), mesas: String(abiertas.mesas || '') } : null,
     ...(ligadas ? { canales: porCanal(ligadas), cobroRed: cobroRed(ligadas), diferencias: { total: difs.length, ejemplos: difs.slice(0, 5) }, vip } : {}),
   };
