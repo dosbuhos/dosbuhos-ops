@@ -238,8 +238,12 @@ export async function publico(db, f) {
   return { id: f.id, llave: f.llave, titulo: f.titulo, mes: f.mes, estado: f.estado, pedido: f.pedido, direccion: leerJson(f.direccion, null), maqueta: leerJson(f.maqueta, null),
     version: f.version, versiones: vs.map((v) => ({ n: v.n, pedido: v.pedido, creado: v.creado })), calificacion: f.calificacion, nota: f.nota, aprobadoPor: f.aprobado_por,
     aprobado: f.aprobado, por: f.por, creado: f.creado, actualizado: f.actualizado, final: !!fin,
-    trabajo: f.trabajo || '', trabajoDesde: f.trabajo_desde || null, trabajoError: f.trabajo_error || '', revision: leerJson(f.revision, null), listo: f.listo || null };
+    delChat: delChat(f), trabajo: f.trabajo || '', trabajoDesde: f.trabajo_desde || null, trabajoError: f.trabajo_error || '', revision: leerJson(f.revision, null), listo: f.listo || null };
 }
+// An ad imported from the chat (POST /flyer/archivo) has its type drawn into the picture and no layout of its own, so
+// a change here would stack a second set of text on it or redraw the lettering: it can be seen, downloaded and approved.
+const delChat = (f) => String(f.instancia || '').startsWith('archivo:');
+export const NO_CAMBIA_CHAT = 'Este anuncio se hizo en el chat con Eric y el texto ya viene dentro de la imagen, así que aquí no se puede cambiar. Para uno que sí, toca "+ Otra idea".';
 const uno = (db, id) => db.prepare('SELECT * FROM flyers WHERE id=?').bind(Number(id) || 0).first();
 
 // ---- what Claude is told at each step ----
@@ -521,6 +525,7 @@ export async function api(request, env, { ruta, url, yo, hoy, ahora, fetcher = f
   if (M !== 'POST') return null;
   if (!puede) return json({ error: 'Tu cuenta no hace flyers.' }, 403);
   const b = await request.json().catch(() => ({})), quien = yo.nombre || yo.email || '';
+  if (b.id && (ruta === '/flyer/cambiar' || ruta === '/flyer/hacer')) { const g = await uno(db, b.id); if (g && delChat(g)) return json({ error: NO_CAMBIA_CHAT }, 400); }
   // the background job: start a flyer (or finish one that stopped), or ask for a change; answers at once
   if (ruta === '/flyer/hacer' || (ruta === '/flyer/cambiar' && env.FLYER_FLUJO)) {
     if (!env.FLYER_FLUJO) return json({ error: 'Falta el trabajo de fondo (binding FLYER_FLUJO).' }, 500);

@@ -283,4 +283,10 @@ test('the chat ads go into the app under their programs, once, with every pictur
   const f = (await (await api(pedir('/flyer?llave=p:1', null, 'GET'), env, { yo: YO, hoy: HOY, ahora: AHORA, fetcher, ruta: '/flyer', url: new URL('https://pulso.local/api/flyer?llave=p:1') })).json()).flyers[0];
   assert.equal(f.version, 2); assert.equal(f.versiones.length, 2); assert.equal(f.versiones[1].pedido, 'Anuncio terminado'); assert.equal(f.direccion.titular, 'Sin *etiqueta*.');
   assert.deepEqual(f.maqueta.elementos, []); assert.equal(f.estado, 'borrador'); assert.equal(f.trabajo, '');
+  assert.equal(f.delChat, true);
+  // its type is in the picture, so a change or a "Seguir" is refused instead of stacking text on it
+  for (const ruta of ['/flyer/cambiar', '/flyer/hacer']) {
+    const x = await api(pedir(ruta, { id: f.id, llave: 'p:1', pedido: 'el precio más grande' }), { ...env, FLYER_FLUJO: { create: async () => { throw new Error('no debe empezar'); } } }, { yo: YO, hoy: HOY, ahora: AHORA, fetcher, ruta, url: new URL('https://pulso.local/api' + ruta) });
+    assert.equal(x.status, 400); assert.match((await x.json()).error, /chat con Eric/);
+  }
 });
