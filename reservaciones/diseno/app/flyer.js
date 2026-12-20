@@ -10,7 +10,10 @@ const C = { fondo: '#f6f4ee', hoja: '#fdfcf9', tinta: '#1c1a18', tinta2: '#4a463
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // ---- fonts and pictures ----
-const FAM = { bodoni: 'LZ Bodoni', 'bodoni-italica': 'LZ Bodoni Italica', 'bodoni-grabado': 'LZ Bodoni Grabado', 'archivo-cartel': 'LZ Archivo Cartel', 'archivo-datos': 'LZ Archivo Datos', 'archivo-texto': 'LZ Archivo Texto', caveat: 'LZ Caveat' };
+// Bodoni's hairlines (the e and t bars, the hyphen) are cut for headlines: under TEXTO px the opsz-11 'Texto' cut is used
+// instead, or they vanish (the first background flyer's Claude check caught 'Pet-Nat' printing as 'Pet Nat', 20 Dec 2026).
+const TEXTO = 72;
+const FAM = { bodoni: 'LZ Bodoni', 'bodoni-italica': 'LZ Bodoni Italica', 'bodoni-texto': 'LZ Bodoni Texto', 'bodoni-texto-italica': 'LZ Bodoni Texto Italica', 'bodoni-grabado': 'LZ Bodoni Grabado', 'archivo-cartel': 'LZ Archivo Cartel', 'archivo-datos': 'LZ Archivo Datos', 'archivo-texto': 'LZ Archivo Texto', caveat: 'LZ Caveat' };
 let fuentes = null;
 export function cargarFuentes() {
   if (!fuentes) fuentes = Promise.all(Object.entries(FAM).map(([k, fam]) => new FontFace(fam, `url(${new URL(`flyer/fuentes/${k}.woff2`, AQUI)})`).load().then((f) => document.fonts.add(f)).catch(() => {})));
@@ -24,7 +27,9 @@ const logo = (color) => cargarImg(new URL(`flyer/logo-${color === 'blanco' ? 'bl
 // ---- drawing ----
 /** Text with *italic* words split in runs; italics are always Bodoni italic (the Grabado and Cartel second lines too). */
 const runs = (t) => String(t).split(/(\*[^*]+\*)/).filter(Boolean).map((s) => (/^\*.+\*$/.test(s) ? { t: s.slice(1, -1), it: true } : { t: s, it: false }));
-function fuenteDe(e, it) { const k = it ? (e.fuente === 'bodoni-grabado' ? 'bodoni-grabado' : 'bodoni-italica') : e.tipo === 'mano' ? 'caveat' : (e.fuente || 'archivo-datos'); return `${e.tam}px "${FAM[k]}"`; }
+function fuenteDe(e, it) { let k = it ? (e.fuente === 'bodoni-grabado' ? 'bodoni-grabado' : 'bodoni-italica') : e.tipo === 'mano' ? 'caveat' : (e.fuente || 'archivo-datos');
+  if ((k === 'bodoni' || k === 'bodoni-italica') && e.tam < TEXTO) k = k === 'bodoni' ? 'bodoni-texto' : 'bodoni-texto-italica';
+  return `${e.tam}px "${FAM[k]}"`; }
 // tracked capitals need wider word spaces, as in print: a space is at least 0.28 em, plus the tracking
 const avance = (ctx, ch, tam, sp) => (ch === ' ' ? Math.max(ctx.measureText(' ').width, 0.28 * tam) : ctx.measureText(ch).width) + sp;
 function anchoRun(ctx, r, e, tam) { ctx.font = fuenteDe({ ...e, tam }, r.it); const t = !r.it && e.mayusculas ? r.t.toUpperCase() : r.t, sp = (e.espaciado || 0) * tam;

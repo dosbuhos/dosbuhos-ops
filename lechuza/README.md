@@ -13,7 +13,7 @@ Dos Búhos ad (in a chat or in Pulso) reads it first.
 | `lotes/` | Every January 2027 ad: prompt, ChatGPT image, layout script, finished ad, and Eric's grade (`lotes/README.md`) |
 | `tipo/kit.py` | The type kit the layout scripts use (Bodoni Moda, Archivo, Caveat, the logo), with the Bodoni optical-size fix |
 | `tipo/fuentes/` | The variable fonts the kit uses (OFL) |
-| `tipo/canva/` | The team's static "Lechuza …" fonts for Canva, rebuilt 19 Dec 2026 so no letter loses its bar |
+| `tipo/canva/` | The team's static "Lechuza …" fonts for Canva, rebuilt 19 Dec 2026 so no letter loses its bar. "Bodoni Titular" is for headlines; "Bodoni Texto" (added 20 Dec, optical size 11) is for anything under about 70 px, where Titular's hairlines (hyphen, e and t bars) disappear |
 | `etiqueta.py`, `etiquetas/` | Our real label wrapped onto a generated bottle (below) |
 
 Needs Python 3 with `pillow`, `numpy` and `opencv-python`.
