@@ -196,7 +196,7 @@ test("Meta's conversation list fills what the webhook missed, once, with the per
   assert.equal(await fila(d1, hiloId('instagram', '444')), null);         // older than a week: left alone
   // the next read asks only for conversations that moved since this one
   assert.deepEqual((await traerMeta(env, AHORA, fetcher)).instagram, { traidos: 0 });    // read again: nothing twice
-  await d1.prepare('UPDATE meta_sync SET leida_en=?').bind(AHORA + 3_600_000).run();
+  await d1.prepare("UPDATE meta_sync SET leida_en=? WHERE plataforma='instagram'").bind(AHORA + 3_600_000).run();
   const antes = pedidas.length;
   assert.deepEqual((await traerMeta(env, AHORA + 3_700_000, fetcher)).instagram, { traidos: 0 });
   assert.ok(!pedidas.slice(antes).some((u) => u.includes('/c1?')));
