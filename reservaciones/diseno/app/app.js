@@ -94,7 +94,7 @@ function poner(seccion, vista, html, clave = '') {
   const y = clave && clave === ultima ? scrollY : guardado.get(clave) || 0; guardado.delete(clave);
   document.body.className = `s-${seccion} v-${vista}`; app.innerHTML = html;
   if (!conVentas()) for (const a of app.querySelectorAll('nav[aria-label="Secciones"] a[href="#ventas"]')) a.remove();
-  conProgramas(seccion); conAviso(seccion);
+  conProgramas(seccion); conAviso(seccion); conToques();
   ultima = clave; scrollTo(0, y); listo();
 }
 const fuera = (titulo, texto) => { document.body.className = 's-reservas v-espera'; ultima = '';
@@ -583,6 +583,8 @@ async function mensajes(resto, calla) {
     estado = { tipo: 'mensajes', r, dias, vista, pestana, resolver, enfria, equipo, antiguas, sel: datos.CONVERSACIONES.sel ? datos.CONVERSACIONES.sel.id : '', selDicha: sel, ficha: datos.CONVERSACIONES.sel || null, hoy: actual.hoy, t: ahora };
     // a tab, a team or the order changes the list in place: the page stays where it was scrolled (Eric, 16 Dec)
     poner('mensajes', marco.replace('Hibrido-', ''), p.vistas[marco], `mensajes ${dias}${vista ? ` ${vista}` : ''}${t && sel ? ` ${sel}` : ''}`);
+    // Equipos and Tito have no phone drawing: on the phone they wear the phone's bar and tabs, in one column
+    if (t && vista) vistaTel(vista, p.vistas['Hibrido-tel-mensajes'] || '');
     arreglarMensajes(partes[1]); if (LISTA) arreglarLista();
     // a link in the header that changes the list (Se está enfriando, Por resolver, a team): the list comes into view
     if (bajarALista) { bajarALista = false; const l = app.querySelector('#app [role="list"]'), g = l && (l.previousElementSibling || l);
@@ -591,6 +593,70 @@ async function mensajes(resto, calla) {
     console.error('Pulso: los mensajes no se pudieron pintar', e);
     fuera('Esta página no se pudo mostrar', `<span>Algo falló al dibujar esta página.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar style="color: #0a6f7c; font-weight: 650">Reintentar</a></span>`);
   }
+}
+/** Mensajes → Equipos and Tito on the phone (Eric, 20 Dec 2026: "this screen is broken"; they were the computer's page
+ *  squeezed). The computer's header and its view tabs give way to the phone's bar (Bandeja, Equipos, Tito) and bottom
+ *  tabs, taken from the phone's Bandeja; the cards go to one column; each table becomes one block per row, its first
+ *  cell the heading and the other columns as "label  value" lines. */
+const ESTILO_TEL_VISTA = `body.tel-vista #app, body.tel-vista .pg { overflow-x: hidden; }
+body.tel-vista .pg { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+body.tel-vista .banda-in { padding: 16px 16px 20px !important; gap: 14px !important; }
+body.tel-vista .b1, body.tel-vista .b2 { flex-direction: column !important; align-items: stretch !important; gap: 14px !important; width: 100% !important; }
+body.tel-vista .titulo-t { font-size: 28px !important; line-height: 1.1 !important; }
+body.tel-vista .heroe { flex: 0 0 auto !important; flex-direction: column !important; align-items: flex-start !important; gap: 14px !important; }
+body.tel-vista .heroe-n { font-size: 52px !important; line-height: 1 !important; }
+body.tel-vista .z-hoja { padding: 16px 12px 24px !important; }
+body.tel-vista [class$="-v-f"], body.tel-vista [class*="-v-f "] { flex-direction: column !important; }
+body.tel-vista [class$="-v-c"], body.tel-vista [class*="-v-c "] { flex: 0 0 auto !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; border-left: 0 !important; }
+body.tel-vista .tm-lista { display: flex; flex-direction: column; }
+body.tel-vista .tm-f { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-top: 1px solid #dcd6c8; }
+body.tel-vista .tm-f:first-child { border-top: 0; padding-top: 4px; }
+body.tel-vista .tm-t { font-weight: 650; font-size: 15px; line-height: 1.3; }
+body.tel-vista .tm-l { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 1.35; }
+body.tel-vista .tm-e { color: #69635a; }
+body.tel-vista .tm-v { text-align: right; font-variant-numeric: tabular-nums; }
+body.tel-vista .b2 > *, body.tel-vista .b1 > * { flex: 0 0 auto !important; min-width: 0 !important; max-width: 100% !important; }
+/* a chart drawn for the computer keeps readable labels and lines when it shrinks to the phone */
+body.tel-vista section.banda svg text { font-size: 18px !important; }
+body.tel-vista section.banda svg path, body.tel-vista section.banda svg line, body.tel-vista section.banda svg circle { vector-effect: non-scaling-stroke; }
+body.tel-vista .tm-v [class*="-fig"] { font-size: inherit !important; font-weight: 650; }
+body.tel-vista .tm-l a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }`;
+function vistaTel(vista, telHtml) {
+  const pg = app.firstElementChild; if (!pg) return;
+  if (!document.getElementById('estilo-tel-vista')) { const st = document.createElement('style'); st.id = 'estilo-tel-vista'; st.textContent = ESTILO_TEL_VISTA; document.head.append(st); }
+  const cab = pg.querySelector(':scope > header'); if (cab) cab.remove();
+  const nv = pg.querySelector('.hb-nav'); if (nv) nv.remove();
+  const t = document.createElement('template'); t.innerHTML = telHtml;
+  const raiz = t.content.querySelector('.pg') || t.content;
+  const bar = raiz.querySelector('header'), barW = bar && bar.parentElement !== raiz ? bar.parentElement : bar;
+  const nav = [...raiz.querySelectorAll('nav[aria-label="Secciones"]')].pop(), navW = nav && nav.parentElement !== raiz ? nav.parentElement : nav;
+  if (bar) { const on = [...bar.querySelectorAll('button')].find((b) => esDeClase(b, 'seg-mon')), clase = on && [...on.classList].find((c) => c.endsWith('-seg-mon'));
+    for (const b of bar.querySelectorAll('[role="group"] button')) { const es = b.textContent.trim().toLowerCase() === vista; b.setAttribute('aria-pressed', String(es)); if (clase) b.classList.toggle(clase, es); } }
+  if (barW) pg.prepend(barW); if (navW) pg.append(navW);
+  for (const tabla of pg.querySelectorAll('table')) {
+    const cabs = [...tabla.querySelectorAll('thead th')].map((th) => th.textContent.replace(/\s+/g, ' ').trim()), filas = [...tabla.querySelectorAll('tbody tr')];
+    if (!filas.length) continue;
+    const lista = document.createElement('div'); lista.className = 'tm-lista'; lista.setAttribute('role', 'list');
+    for (const tr of filas) {
+      const celdas = [...tr.children]; if (!celdas.length) continue;
+      const b = document.createElement('div'); b.className = 'tm-f'; b.setAttribute('role', 'listitem');
+      const t0 = document.createElement('div'); t0.className = 'tm-t'; t0.append(...[...celdas[0].childNodes].map((n) => n.cloneNode(true))); b.append(t0);
+      celdas.slice(1).forEach((c, i) => { const v = c.textContent.replace(/\s+/g, ' ').trim(), e = cabs[i + 1] || ''; if (!v) return;
+        const l = document.createElement('div'); l.className = 'tm-l';
+        if (e) { const k = document.createElement('span'); k.className = 'tm-e'; k.textContent = e; l.append(k); }
+        const d = document.createElement('span'); d.className = 'tm-v'; d.append(...[...c.childNodes].map((n) => n.cloneNode(true))); l.append(d); b.append(l); });
+      lista.append(b);
+    }
+    // the table's sideways-scrolling box goes with it
+    (tabla.parentElement && esDeClase(tabla.parentElement, 'desl') ? tabla.parentElement : tabla).replaceWith(lista);
+  }
+  document.body.classList.add('tel-vista');
+  conProgramas('mensajes'); conAviso('mensajes');
+  // a chart drawn for the computer, shrunk: of two labels that now overlap, the later one stays
+  requestAnimationFrame(() => { for (const svg of pg.querySelectorAll('section svg')) {
+    const ts = [...svg.querySelectorAll('text')].map((x) => [x, x.getBoundingClientRect()]).filter(([, r]) => r.width);
+    for (let i = 0; i < ts.length; i++) for (let j = i + 1; j < ts.length; j++) { const [a, ra] = ts[i], [, rb] = ts[j];
+      if (a.style.display !== 'none' && ra.left < rb.right && rb.left < ra.right && ra.top < rb.bottom && rb.top < ra.bottom) a.style.display = 'none'; } } });
 }
 /** The list's page (a no-login link): its name instead of Mensajes, no way to other sections or other teams' lists, and
  *  who is using it, asked once on this phone. */
@@ -669,7 +735,9 @@ function arreglarMensajes({ ETAPAS_C, PERSONAS_C }) {
     const s = document.createElement('select'), padre = b.parentElement; s.setAttribute('aria-label', 'Periodo de los mensajes');
     s.innerHTML = DIAS_C.map((v) => `<option value="${v}"${v === estado.dias ? ' selected' : ''}>Últimos ${v} días</option>`).join('');
     if (getComputedStyle(padre).position === 'static') padre.style.position = 'relative';
-    s.style.cssText = `position: absolute; left: ${b.offsetLeft}px; top: ${b.offsetTop}px; width: ${b.offsetWidth}px; height: ${b.offsetHeight}px; opacity: 0; cursor: pointer; font-size: 16px; border: 0`;
+    // at least 44 px to tap, centred on the arrow
+    const w = Math.max(44, b.offsetWidth), h = Math.max(44, b.offsetHeight);
+    s.style.cssText = `position: absolute; left: ${b.offsetLeft - (w - b.offsetWidth) / 2}px; top: ${b.offsetTop - (h - b.offsetHeight) / 2}px; width: ${w}px; height: ${h}px; opacity: 0; cursor: pointer; font-size: 16px; border: 0`;
     b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); padre.append(s); s.addEventListener('change', () => ir(rutaMensajes({ dias: s.value, sel: '' })));
   }
   const S = estado.ficha; if (!S) return;
@@ -681,7 +749,7 @@ function arreglarMensajes({ ETAPAS_C, PERSONAS_C }) {
   // the stage: the device's own list laid over the drawn one; the note is written in place
   const caja = selEtapa(), nota = notaEtapa();
   if (caja && nota) { const s = document.createElement('select'), etapas = ETAPAS_C[S.tipo] || ETAPAS_C.venta, actual = S.estado === 'nuevo' ? 'pendiente' : S.estado;
-    s.setAttribute('aria-label', 'Etapa'); s.innerHTML = etapas.map(([v, t]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${t}</option>`).join('');
+    s.setAttribute('aria-label', 'Etapa'); caja.style.minHeight = '44px'; s.innerHTML = etapas.map(([v, t]) => `<option value="${v}"${v === actual ? ' selected' : ''}>${t}</option>`).join('');
     if (getComputedStyle(caja).position === 'static') caja.style.position = 'relative';
     s.style.cssText = 'position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; border: 0';
     s.addEventListener('change', () => { const sp = caja.querySelector('span'); if (sp) sp.textContent = s.options[s.selectedIndex].text.split(':')[0]; });
@@ -807,6 +875,9 @@ const ESTILO_AVISO = `.aviso-punto{position:absolute;top:5px;left:50%;margin-lef
 // The same dot on Programas (Eric, 20 Dec 2026): a flyer made in the background is ready, or stopped with a reason.
 const AVISOS = { mensajes: (x) => `${x.n === 1 ? 'Un mensaje importante' : `${x.n} mensajes importantes`} sin contestar`,
   programas: (x) => (x.n === 1 ? 'Un flyer listo' : `${x.n} flyers listos`) };
+/** Phone taps the drawing leaves under 40 px (the 20 Dec 2026 audit): Mensajes' team chips. */
+const ESTILO_TOQUES = '@media (max-width: 899px) { [role="group"][aria-label="Abiertas por equipo"] button { min-height: 40px !important; } }';
+function conToques() { if (document.getElementById('estilo-toques')) return; const st = document.createElement('style'); st.id = 'estilo-toques'; st.textContent = ESTILO_TOQUES; document.head.append(st); }
 function conAviso(seccion = seccionAhora) {
   seccionAhora = seccion;
   const a0 = aviso && aviso[seccion];

@@ -707,6 +707,18 @@ client name or contact.
     calendar is drawn, cached for 10 minutes.
   - Velada (`cotizador/`) has an `events` table, but it was empty on 18 Dec 2026, so it can't stand in yet.
 
+## Phone audit (20 Dec 2026)
+
+Eric asked for every phone screen to be checked. `SOLO=MOV VER=1 node diseno/comparar/flujo.mjs` opens 22 phone screens
+and sheets (Reservas day, booking, service summary, closed day, week, months; Ventas day, week, month, products, hours,
+guests, tours; Reseñas list, review, Qué dicen; Mensajes inbox, conversation, Equipos, Tito; Programas month and a day)
+at 360 and 390 wide and measures: nothing wider than the screen outside a box meant to scroll sideways, no button text
+spilling out, taps of at least 40 px, no text under 10.5 px. It also runs as section MOV of the whole flow test, so a
+screen that breaks on a phone fails the tests. Fixed in that pass: Mensajes → Equipos and Tito had no phone drawing (they
+now wear the phone's bar and tabs, one column, tables as one block per row: `vistaTel` in `diseno/app/app.js`);
+Programas' "Cerrado" spilled out of its box under 390 wide; its smallest labels went from 9.5 to 10.5 px; taps under
+40 px (Mensajes' team chips, the period arrow, the stage list, "¿De dónde sale el 150?") were made bigger.
+
 ## Roadmap (Mensajes as the online channel's light CRM)
 
 - **Events WhatsApp Business into the pipeline.** Connect the events number to the WhatsApp Cloud API with coexistence (the

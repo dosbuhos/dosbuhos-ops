@@ -5,6 +5,7 @@
 //   node flujo.mjs            VER=1 keeps a screenshot of each stop in ../app/flujo-*.png (not in git)
 // Run ../publica.mjs first: this reads what is published, not the working copy.
 import { servir, DISENO } from './servir.mjs';
+import { readFileSync } from 'node:fs';
 import { semanasReales, enElMomento, momento } from './dias-reales.mjs';
 import { mesReal, enOtroDia } from './mes-real.mjs';
 import { ventaReal, enCurso } from './ven-real.mjs';
@@ -111,6 +112,8 @@ let envP = null; const apiProg = async (u, { metodo, cuerpo } = {}) => { if (!en
 const api = (u, pedido = {}) => { if (/^\/api\/resenas?(\/|$)/.test(u.pathname)) return falla === 'red' ? null : apiResenas(u, pedido);
   if (/^\/api\/conversacion(es)?(\/|$)/.test(u.pathname)) return falla === 'red' ? null : apiConv(u, pedido);
   if (/^\/api\/programas?(\/|$)/.test(u.pathname)) return apiProg(u, pedido);
+  // /api/recorridos: December 2026 as the Worker answered it on the 20th (tours, tastings and other experiences by day)
+  if (u.pathname === '/api/recorridos') return { ...JSON.parse(readFileSync(new URL('./rec-real.json', import.meta.url), 'utf8')), yo: YO[rol] };
   if (!['/api/semana', '/api/mes', '/api/ventas'].includes(u.pathname)) return null;
   if (falla === 'sesion') return { __html: '<!doctype html><title>Entrar</title><p>Entrar con Google</p>' }; if (falla === 'red') return null;
   if (u.pathname === '/api/mes') return apiMes(u); if (u.pathname === '/api/ventas') return apiVentas(u);
@@ -139,6 +142,72 @@ async function abrir({ cuando, ancho, como = 'duena', ruta = '', sw = false, lis
   return { p, ctx, errores, espera, foto, lee, sale, cerrar: () => ctx.close() };
 }
 const tocar = (p, sel, texto) => p.evaluate(([s, t]) => { const e = [...document.querySelectorAll(`#app ${s}`)].find((x) => !t || x.textContent.replace(/\s+/g, ' ').trim().replace(/\s*\d+$/, '') === t); if (!e) return false; e.click(); return true; }, [sel, texto || '']);
+
+// ---- MOV. Every phone screen fits a phone (Eric, 20 Dec 2026: "audit the mobile screens"). At 360 and 390 wide, each
+// screen and each sheet: nothing wider than the screen outside a box that scrolls sideways on purpose, no button or
+// label whose text spills out of it, taps of at least 40 px, no text under 10.5 px. SOLO=MOV runs only this; VER=1 keeps
+// each screen in ../app/movil-*.png (not in git), as the team sees it (Eric, 20 Dec 2026: real names in them).
+const PANTALLAS_TEL = [
+  ['reservas, en servicio', momento('2026-11-28', '14:30'), '#/reservas'],
+  ['reservas, una reservación', momento('2026-11-28', '14:30'), '#/reservas', '[role="list"] [data-id]'],
+  ['reservas, resumen de servicio', momento('2026-11-28', '14:30'), '#/reservas/2026-11-28/resumen'],
+  ['reservas, día cerrado', momento('2026-12-15', '17:50'), '#/reservas'],
+  ['reservas, semana', momento('2026-12-10', '14:30'), '#/reservas/semana'],
+  ['reservas, meses', momento('2026-12-19', '13:40'), '#/reservas/meses'],
+  ['ventas, día', momento('2026-12-11', '15:10'), '#/ventas'],
+  ['ventas, semana', momento('2026-12-11', '15:10'), '#/ventas/semana'],
+  ['ventas, productos', momento('2026-12-11', '15:10'), '#/ventas/productos/semana/2026-12-07'],
+  ['ventas, horas', momento('2026-12-11', '15:10'), '#/ventas/horas/semana/2026-12-07'],
+  ['ventas, huéspedes', momento('2026-12-11', '15:10'), '#/ventas/huespedes/semana/2026-12-07'],
+  ['reseñas', momento('2026-12-16', '08:30'), '#/resenas'],
+  ['reseñas, una reseña', momento('2026-12-16', '08:30'), '#/resenas', '[data-id]'],
+  ['reseñas, qué dicen', momento('2026-12-16', '08:30'), '#/resenas/dicen'],
+  ['mensajes, bandeja', momento('2026-12-16', '08:30'), '#/mensajes'],
+  ['mensajes, una conversación', momento('2026-12-16', '08:30'), '#/mensajes', '[role="list"] [data-id]'],
+  ['mensajes, equipos', momento('2026-12-16', '08:30'), '#/mensajes/equipos'],
+  ['mensajes, tito', momento('2026-12-16', '08:30'), '#/mensajes/tito'],
+  ['programas, el mes', momento('2026-12-17', '11:00'), '#/programas'],
+  ['programas, un día', momento('2026-12-17', '11:00'), '#/programas', '[data-cal-dia="2026-12-23"]'],
+  ['ventas, recorridos', momento('2026-12-20', '12:00'), '#/ventas/recorridos'],
+  ['ventas, el mes', momento('2026-12-11', '15:10'), '#/ventas/mes'],
+];
+/** What does not fit, measured in the page: each finding once per kind and element. */
+const medirTel = (p) => p.evaluate(() => {
+  const W = document.documentElement.clientWidth, out = new Set(), nombre = (e) => `${e.localName}${[...e.classList].filter((c) => /-/.test(c)).slice(-1).map((c) => `.${c.replace(/^q\d+-/, '')}`).join('')}${e.getAttribute('aria-label') ? `[${e.getAttribute('aria-label').slice(0, 24)}]` : ''}`;
+  const visible = (e) => { const r = e.getBoundingClientRect(), st = getComputedStyle(e); return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && !e.closest('[aria-hidden="true"], [hidden]'); };
+  const enDesliz = (e) => { for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const o = getComputedStyle(x).overflowX; if (o === 'auto' || o === 'scroll') return true; if (o === 'hidden' || o === 'clip') return 'oculto'; } return false; };
+  if (document.documentElement.scrollWidth > W + 1) out.add(`la página mide ${document.documentElement.scrollWidth} de ancho`);
+  for (const e of document.querySelectorAll('#app *')) {
+    if (!visible(e) || e.closest('svg') && e.localName !== 'svg') continue;
+    const r = e.getBoundingClientRect(), d = enDesliz(e);
+    if (r.right > W + 1 && !d) out.add(`se sale por la derecha: ${nombre(e)} (${Math.round(r.right)})`);
+    if (r.left < -1 && !d) out.add(`se sale por la izquierda: ${nombre(e)}`);
+    const st = getComputedStyle(e), conTexto = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (conTexto && parseFloat(st.fontSize) < 10.5) out.add(`letra de ${st.fontSize}: ${nombre(e)}`);
+    if (['button', 'a', 'select', 'input'].includes(e.localName) || e.getAttribute('role') === 'button') {
+      // a link inside a sentence is as tall as its line; anything else is something to tap
+      if (!(e.localName === 'a' && e.parentElement && /^(p|li|span|small|label)$/.test(e.parentElement.localName) && st.display === 'inline') && (r.height < 39.5 || r.width < 39.5)) out.add(`se toca con poco: ${nombre(e)} ${Math.round(r.width)}×${Math.round(r.height)}`);
+      if (e.scrollWidth > e.clientWidth + 2 && st.overflowX !== 'auto') out.add(`el texto no cabe en: ${nombre(e)} (${e.scrollWidth} en ${e.clientWidth})`);
+      if (e.localName === 'button' && e.scrollHeight > e.clientHeight + 2) out.add(`el texto se sale hacia abajo de: ${nombre(e)}`);
+    }
+  }
+  return [...out];
+});
+const hallazgosTel = [];
+for (const ancho of [360, 390]) for (const [que, cuando, ruta, fila] of PANTALLAS_TEL) {
+  if (/reseñas/.test(que)) envR = envReal(); if (/mensajes/.test(que)) envC = envConv(cuando);
+  const v = await abrir({ cuando, ancho, ruta }); rellena = true;
+  await v.p.waitForFunction(() => document.documentElement.dataset.listo !== undefined && !document.body.classList.contains('v-espera'), null, { timeout: 15000 }).catch(() => v.errores.push(`no se pintó ${ruta}`));
+  if (fila) { const h0 = await v.p.evaluate(() => location.hash); await v.p.evaluate((f) => { const e = document.querySelector(`#app ${f}`); if (e) (e.querySelector('a') || e).click(); }, fila);
+    await v.p.waitForFunction((h) => location.hash !== h && document.documentElement.dataset.listo === location.hash.replace(/^#\/reservas$/, ''), h0, { timeout: 8000 }).catch(() => {}); await v.p.waitForTimeout(300); }
+  await v.p.waitForTimeout(250);
+  const m = await medirTel(v.p);
+  for (const x of m) hallazgosTel.push(`${ancho} ${que}: ${x}`);
+  ok(!m.length && !v.errores.length, `MOV ${ancho} ${que}: ${m.length ? m.slice(0, 6).join(' | ') : 'cabe'}${v.errores.length ? ` errores: ${v.errores.join(' | ')}` : ''}`);
+  if (process.env.VER) { await v.p.screenshot({ path: `${DISENO}app/movil-${ancho}-${que.replace(/[^a-z0-9ñáéíóú]+/gi, '-')}.png`, fullPage: true }); }
+  await v.cerrar();
+}
+if (process.env.SOLO === 'MOV') { await nav.close(); cerrar(); console.log(`pantallas del teléfono: ${visto.length - fallas.length} de ${visto.length} bien`); for (const f of fallas) console.log(`  NO ${f}`); process.exit(fallas.length ? 1 : 0); }
 
 // ---- A. Tuesday 15 Dec 2026, 17:50: no service today. Computer, as an owner. ----
 { const v = await abrir({ cuando: momento('2026-12-15', '17:50'), ancho: 1440 }); await v.espera('');
