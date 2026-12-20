@@ -485,8 +485,8 @@ month (programs and ideas) and asks Claude for a different one, so the month doe
 
 `GET|POST /meta/webhook`: Meta's check and its messages; no Hub login, every POST must carry the app secret's signature.
 `GET /api/meta/salud` (managers): whether the three Meta secrets are set, whether the Page token is valid and which
-permissions it carries (asked of Meta with the app token; no token is ever returned), the Page and Instagram account it
-reaches, and counts of what the webhook has kept.
+permissions it carries, for which Page and Instagram account (asked of Meta with the app token; no token is ever
+returned), and counts of what the webhook has kept.
 `POST /api/conversacion/enviar-meta {id, texto}` (also under `/s/<token>/api/`): replies by Instagram or Messenger when the
 conversation is tied to its person and the guest wrote in the last 24 hours; moves it to Contactado. Hosts can't send.
 Anything sent from Pulso (email or Meta) joins the conversation's thread at once, counts as the latest touch (so the card
