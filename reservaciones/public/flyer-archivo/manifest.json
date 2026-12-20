@@ -38,7 +38,7 @@
  },
  {
   "clave": "madrugadora",
-  "llave": "s:exp:cata-madrugadora:2027-01",
+  "llave": "s:exp:cata-madrugadora:2027-01:2027-01",
   "titulo": "Cata madrugadora",
   "titular": "LA CATA DE LAS 11",
   "truco": "Sustitución",
@@ -59,7 +59,7 @@
  },
  {
   "clave": "huerta",
-  "llave": "s:exp:jueves-huerta:2027-01",
+  "llave": "s:exp:jueves-huerta:2027-01:2027-01",
   "titulo": "Jueves de huerta",
   "titular": "Jueves de *huerta*.",
   "truco": "Lámina naturalista",
@@ -80,7 +80,7 @@
  },
  {
   "clave": "poda",
-  "llave": "s:exp:poda:2027-01",
+  "llave": "s:exp:poda:2027-01:2027-01",
   "titulo": "Poda de invierno",
   "titular": "PODA *de invierno*",
   "truco": "Grabado",
@@ -101,7 +101,7 @@
  },
  {
   "clave": "vermut-pruebas",
-  "llave": "s:exp:tarde-vermut:2027-01",
+  "llave": "s:exp:tarde-vermut:2027-01:2027-01",
   "titulo": "Tarde de vermut",
   "titular": "Pruebas de vermut",
   "truco": "Collage, foto real y cuatro trucos",
@@ -150,7 +150,7 @@
  },
  {
   "clave": "vermut",
-  "llave": "s:exp:tarde-vermut:2027-01",
+  "llave": "s:exp:tarde-vermut:2027-01:2027-01",
   "titulo": "Tarde de vermut",
   "titular": "Partes *iguales*.",
   "truco": "Anatomía",
@@ -171,7 +171,7 @@
  },
  {
   "clave": "capilla",
-  "llave": "s:exp:capilla-luz:2027-01",
+  "llave": "s:exp:capilla-luz:2027-01:2027-01",
   "titulo": "Vino y luz en la capilla",
   "titular": "Cuatro vinos, cuatro *luces*.",
   "truco": "Foto real, un solo cambio",
@@ -196,7 +196,7 @@
  },
  {
   "clave": "corre",
-  "llave": "s:exp:corre-vinedo:2027-01",
+  "llave": "s:exp:corre-vinedo:2027-01:2027-01",
   "titulo": "Corre el viñedo",
   "titular": "CINCO KILÓMETROS *y chilaquiles.*",
   "truco": "Escala",
@@ -217,7 +217,7 @@
  },
  {
   "clave": "buhos",
-  "llave": "s:exp:noche-buhos:2027-01",
+  "llave": "s:exp:noche-buhos:2027-01:2027-01",
   "titulo": "Noche de búhos",
   "titular": "Noche de *búhos*.",
   "truco": "Lámina",
@@ -238,7 +238,7 @@
  },
  {
   "clave": "ciegas",
-  "llave": "s:exp:ciegas-angel:2027-01",
+  "llave": "s:exp:ciegas-angel:2027-01:2027-01",
   "titulo": "Cata a ciegas con Ángel",
   "titular": "Sin *etiqueta*.",
   "truco": "Bodegón",
@@ -259,7 +259,7 @@
  },
  {
   "clave": "ensamble",
-  "llave": "s:exp:ensamble:2027-01",
+  "llave": "s:exp:ensamble:2027-01:2027-01",
   "titulo": "Ensamble",
   "titular": "Póngale *nombre*.",
   "truco": "Bodegón",
@@ -288,7 +288,7 @@
  },
  {
   "clave": "barrica-v1",
-  "llave": "s:exp:barrica-abierta:2027-01",
+  "llave": "s:exp:barrica-abierta:2027-01:2027-01",
   "titulo": "Barrica abierta",
   "titular": "Antes de ser *vino*.",
   "truco": "Corte de museo",
@@ -309,7 +309,7 @@
  },
  {
   "clave": "barrica",
-  "llave": "s:exp:barrica-abierta:2027-01",
+  "llave": "s:exp:barrica-abierta:2027-01:2027-01",
   "titulo": "Barrica abierta",
   "titular": "ANTES DE SER VINO.",
   "truco": "Bodegón cenital",
@@ -330,7 +330,7 @@
  },
  {
   "clave": "verjus",
-  "llave": "s:exp:taller-verjus:2027-01",
+  "llave": "s:exp:taller-verjus:2027-01:2027-01",
   "titulo": "Taller de mocktails con verjus",
   "titular": "TODO UVA. *Nada de alcohol.*",
   "truco": "Sombra",
@@ -351,7 +351,7 @@
  },
  {
   "clave": "mesa",
-  "llave": "s:exp:mesa-enologa:2027-01",
+  "llave": "s:exp:mesa-enologa:2027-01:2027-01",
   "titulo": "La mesa de la enóloga",
   "titular": "Doce *lugares*.",
   "truco": "Lámina (plano)",
@@ -372,7 +372,7 @@
  },
  {
   "clave": "mandiles",
-  "llave": "s:exp:cocina-invitada:2027-01",
+  "llave": "s:exp:cocina-invitada:2027-01:2027-01",
   "titulo": "Cocina invitada",
   "titular": "A cuatro *manos*.",
   "truco": "Bodegón",
@@ -393,7 +393,7 @@
  },
  {
   "clave": "cuaderno",
-  "llave": "s:exp:manana-propositos:2027-01",
+  "llave": "s:exp:manana-propositos:2027-01:2027-01",
   "titulo": "Mañana de propósitos",
   "titular": "Escriba *el año*.",
   "truco": "Sombra",
@@ -414,7 +414,7 @@
  },
  {
   "clave": "quesos",
-  "llave": "s:exp:mesa-productores:2027-01",
+  "llave": "s:exp:mesa-productores:2027-01:2027-01",
   "titulo": "Mesa de productores",
   "titular": "Dos *cavas*.",
   "truco": "Sustitución",
