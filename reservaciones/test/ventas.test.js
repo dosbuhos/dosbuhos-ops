@@ -114,6 +114,10 @@ test('today: OpenTable prepayments count as the day\'s income, and a Parrot gap 
   assert.deepEqual(r.prepagos, { monto: 426724 });
   assert.equal(r.total.neto, 426724);
   assert.equal(r.lineas.find((l) => l.id === 'experiencias').neto, 426724);
+  // filed where Parrot files the same visit, people included, never as a category of its own (Eric, 20 Dec 2026)
+  assert.deepEqual(r.lineas.find((l) => l.id === 'experiencias').categorias, [{ nombre: 'Enoturismo', neto: 426724 }]);
+  assert.ok(!r.lineas.some((l) => l.categorias.some((c) => /prepagad/i.test(c.nombre))));
+  assert.deepEqual(r.productos.map((x) => [x.nombre, x.categoria, x.cantidad, x.neto]), [['Tour con Degustación de 4 Vinos', 'Enoturismo', 8, 426724]]);
   assert.deepEqual(r.hueco, { sentadas: '10:52', primera: '13:28' });
   // a check within the hour of the first table: no gap
   cuenta(db, { fecha: '2026-12-20', hora: '11:20' });
@@ -146,4 +150,21 @@ test('a year back: prepaid money Wansoft never held counts, in comparable too', 
   const S = await ventasDiarias(d1, '2025-12-13', '2025-12-13', ms('2026-12-20', '18:00'), [], { '2025-12-13': [116000, 23200], '2027-01-01': [1, 1] });
   const d = S.dias.get('2025-12-13');
   assert.equal(d.neto, 3000000 + 100000 + 20000); assert.equal(d.comparable, d.neto); assert.equal(d.prepagoExp, 100000); assert.equal(d.prepagoCocina, 20000);
+});
+
+// A prepaid picnic and a tasting menu nobody rang land in Parrot's own Picnics and Degustaciones, next to the ones rung,
+// and the lines still add up to the figure.
+test('prepaid visits join the item Parrot rings them as, and the lines add up', async () => {
+  const { db, d1 } = growth();
+  cuenta(db, { fecha: '2026-12-19', hora: '14:00' });
+  cuenta(db, { fecha: '2026-12-20', hora: '13:00', total: 98600, iva: 13600, items: [{ nombre: 'Picnic por Persona', categoria: 'Picnics', cantidad: 1, total: 98600 }], pagos: [{ tipo: 'Tarjeta', monto: 98600 }] });
+  cargo(db, { fecha: '2026-12-20', hora: '14:00', monto: 170000, experiencia: '793530' });
+  cargo(db, { fecha: '2026-12-20', hora: '15:00', monto: 390001, experiencia: '793495' });
+  const r = await ventas({ GROWTH: d1, REZDY: [] }, 'dia', '2026-12-20', '2026-12-20', ms('2026-12-20', '18:00'));
+  const exp = r.lineas.find((l) => l.id === 'experiencias');
+  assert.deepEqual(exp.categorias.map((c) => c.nombre).sort(), ['Degustaciones', 'Picnics']);
+  const pic = r.productos.find((x) => x.nombre === 'Picnic por Persona');
+  assert.equal(pic.cantidad, 3); assert.equal(pic.neto, 85000 + Math.round(170000 / 1.16));
+  assert.equal(r.productos.find((x) => x.nombre === 'Maridaje').cantidad, 2);
+  assert.equal(r.lineas.reduce((a, l) => a + l.neto, 0), r.total.neto);
 });

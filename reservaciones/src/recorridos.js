@@ -44,6 +44,12 @@ export const personasCocinaSql = (i = 'i') => `(CASE WHEN ${i}.item_name LIKE 'P
 const EXP = { 796500: ['rec', 700], 842882: ['cat', 440], 793495: ['otr', 1950, true], 793530: ['otr', 850, true], 796410: ['otr', 400] };
 // Rezdy's kinds (src/historia-datos.js) here; its restaurant tables and events are not experiences
 const REZ = { rec: ['rec'], cat: ['cat'], mar: ['otr', true], pic: ['otr', true], pet: ['otr'] };
+// Where a prepaid visit no Parrot check holds goes in Ventas: the item and category Parrot files the same visit under,
+// never a category of its own (Eric, 20 Dec 2026: "don't make it a category. Put it into tourism or put it into
+// restaurant"). By Rezdy's kinds; OpenTable's experiences point at them through PROD_OT.
+export const PROD = { rec: ['Tour con Degustación de 4 Vinos', 'Enoturismo'], cat: ['Degustación 4 vinos', 'Degustaciones'], mar: ['Maridaje', 'Degustaciones'],
+  pic: ['Picnic por Persona', 'Picnics'], pet: ['Servicio de Petanque', 'Enoturismo'] };
+const PROD_OT = { 796500: 'rec', 842882: 'cat', 793495: 'mar', 793530: 'pic', 796410: 'pet' };
 const TIPOS = ['rec', 'cat', 'otr'];
 const vacio = () => ({ personas: 0, monto: 0, sitio: 0, prepago: 0, transf: 0, faltan: 0 });
 const PCT = 0.06;
@@ -98,7 +104,7 @@ export async function diasRecorridos(g, desde, hasta, rezdy = REZDY) {
     todos(g, `SELECT service_date AS d, SUM(party_size) AS p FROM ot_reservations WHERE status NOT IN ('cancelled', 'no_show') AND UPPER(table_name) LIKE 'REC%' AND service_date BETWEEN ? AND ? GROUP BY service_date`, desde, hasta),
   ]);
   const transf = new Set(pagos.map((x) => x.o)), porDia = new Map(), horas = new Map();
-  const dia = (d) => { if (!porDia.has(d)) porDia.set(d, { fecha: d, rec: vacio(), cat: vacio(), otr: vacio(), ot: 0, cocinaFaltan: 0, sinParrot: { exp: 0, cocina: 0 }, cuentas: new Map() }); return porDia.get(d); };
+  const dia = (d) => { if (!porDia.has(d)) porDia.set(d, { fecha: d, rec: vacio(), cat: vacio(), otr: vacio(), ot: 0, cocinaFaltan: 0, sinParrot: { exp: 0, cocina: 0, items: {} }, cuentas: new Map() }); return porDia.get(d); };
   const hora = (h, k, p) => { if (/^\d{2}$/.test(h || '')) { const H = horas.get(h) || { rec: 0, cat: 0, otr: 0 }; H[k] += p; horas.set(h, H); } };
   // the checks: each kind's people and money, and whether it was paid by transfer
   for (const x of items) {
@@ -109,14 +115,20 @@ export async function diasRecorridos(g, desde, hasta, rezdy = REZDY) {
   // the prepayments of each day and kind: OpenTable's (Stripe) and Rezdy's
   const pend = new Map(), pon = (d, s) => { const D = dia(d), k = `${s.k}`; if (!pend.has(D)) pend.set(D, { rec: [], cat: [], otr: [] }); pend.get(D)[k].push(s); };
   // an experience this table does not know cannot be matched: its money is Parrot-less as it is
-  for (const s of stripe) { const e = EXP[s.e]; if (!e) { dia(s.d).sinParrot.exp += Number(s.m) || 0; continue; } const m = Number(s.m) || 0; pon(s.d, { k: e[0], m, p: Math.max(1, Math.round(m / 100 / e[1])), h: String(s.t || '').slice(0, 2), cocina: !!e[2] }); }
-  for (const [d, t, tipo, p, m] of rezdy) { const e = REZ[tipo]; if (!e || d < desde || d > hasta) continue; pon(d, { k: e[0], m: Number(m) || 0, p: Number(p) || 0, h: String(t || '').slice(0, 2), cocina: !!e[1] }); }
+  // sinP: money no check holds, with the item it would have been (q: people never rung; 0 when a $0 check rang them)
+  const sinP = (D, s, q) => {
+    D.sinParrot[s.cocina ? 'cocina' : 'exp'] += s.m;
+    const [nombre, c] = PROD[s.pr] || [s.nombre || 'Experiencia de OpenTable', 'Enoturismo'], it = D.sinParrot.items[nombre] || (D.sinParrot.items[nombre] = { c, q: 0, m: 0 });
+    it.q += q; it.m += s.m;
+  };
+  for (const s of stripe) { const e = EXP[s.e], m = Number(s.m) || 0; if (!e) { sinP(dia(s.d), { m, nombre: `Experiencia de OpenTable ${s.e}` }, 0); continue; } pon(s.d, { k: e[0], m, p: Math.max(1, Math.round(m / 100 / e[1])), h: String(s.t || '').slice(0, 2), cocina: !!e[2], pr: PROD_OT[s.e] }); }
+  for (const [d, t, tipo, p, m] of rezdy) { const e = REZ[tipo]; if (!e || d < desde || d > hasta) continue; pon(d, { k: e[0], m: Number(m) || 0, p: Number(p) || 0, h: String(t || '').slice(0, 2), cocina: !!e[1], pr: tipo }); }
   for (const [D, xs] of pend) for (const k of TIPOS) {
     if (!xs[k].length) continue;
     const resto = casarPrepagos([...D.cuentas.values()], xs[k], k);
-    for (const s of resto.ceros) D.sinParrot[s.cocina ? 'cocina' : 'exp'] += s.m;
+    for (const s of resto.ceros) sinP(D, s, 0);
     for (const s of resto) {
-      D.sinParrot[s.cocina ? 'cocina' : 'exp'] += s.m;
+      sinP(D, s, s.p);
       const A = D[k]; A.faltan += s.p; A.personas += s.p; A.monto += s.m;
       if (s.cocina) D.cocinaFaltan += s.p;
       hora(s.h, k, s.p);
@@ -135,17 +147,18 @@ export async function diasRecorridos(g, desde, hasta, rezdy = REZDY) {
   return { dias: [...porDia.values()].sort((a, b) => a.fecha.localeCompare(b.fecha)), horas };
 }
 
-/** The day's prepaid income no point of sale holds, with IVA, minor units: { exp, cocina } per visit day. The one
+/** The day's prepaid income no point of sale holds, with IVA, minor units: { exp, cocina, items } per visit day
+ *  (items: from Parrot's first day, by the item Parrot files the visit under, { nombre: { c: category, q, m } }). The one
  *  source for Ventas, Reservas and Growth Terminal (Eric, 20 Dec 2026: "Prepayments should apply everywhere"):
  *  - from Parrot's first day (DESDE_DATOS): matched against its checks (diasRecorridos → sinParrot);
  *  - before it: Rezdy's prepaid money of the day that Wansoft's transfers and PayPal do not cover (PREPAGO_ANTES,
  *    built by scripts/historia_partida.py), so a year back is counted the same way. */
 export async function prepagosPorDia(g, desde, hasta, rezdy = REZDY, antes = PREPAGO_ANTES) {
-  const out = new Map(), pon = (d, k, m) => { if (!m) return; const x = out.get(d) || { exp: 0, cocina: 0 }; x[k] += m; out.set(d, x); };
+  const out = new Map(), pon = (d, k, m) => { if (!m) return; const x = out.get(d) || { exp: 0, cocina: 0, items: {} }; x[k] += m; out.set(d, x); };
   for (const [d, [e, c]] of Object.entries(antes)) if (d >= desde && d <= hasta && d < DESDE_DATOS) { pon(d, 'exp', e); pon(d, 'cocina', c); }
   if (hasta >= DESDE_DATOS) {
     const R = await diasRecorridos(g, desde > DESDE_DATOS ? desde : DESDE_DATOS, hasta, rezdy);
-    for (const x of R.dias) { pon(x.fecha, 'exp', x.sinParrot.exp); pon(x.fecha, 'cocina', x.sinParrot.cocina); }
+    for (const x of R.dias) { pon(x.fecha, 'exp', x.sinParrot.exp); pon(x.fecha, 'cocina', x.sinParrot.cocina); if (out.has(x.fecha)) out.get(x.fecha).items = x.sinParrot.items; }
   }
   return out;
 }

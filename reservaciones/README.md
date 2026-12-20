@@ -745,8 +745,12 @@ everywhere. All systems including growth terminal should be the same"). One func
 `prepagosPorDia` in `src/recorridos.js`:
 - From Parrot's first day (10 Aug 2026), Recorridos' matching (`diasRecorridos` → `sinParrot`): a prepayment re-rung in
   Parrot as a transfer for about its amount is already in a check and counts once; one rung at $0, or never rung, adds
-  its money. Tours and tastings go to their line, picnics and the tasting menu to the restaurant's, as "Prepagado en
-  línea".
+  its money. In Ventas each one joins the item and category Parrot rings the same visit as, people included, never a
+  category of its own (Eric: "don't make it a category"): the tour as "Tour con Degustación de 4 Vinos" (Enoturismo),
+  the tasting as "Degustación 4 vinos" and the five-course menu as "Maridaje" (Degustaciones), the picnic as "Picnic
+  por Persona" (Picnics), petanque as "Servicio de Petanque" (Enoturismo); `PROD` in `src/recorridos.js`. Each day's
+  rounding goes to its biggest item, so the lines add up to the figure. Before Parrot there are no items or lines:
+  those prepayments sit in the figure with Wansoft's sales.
 - Before it, `PREPAGO_ANTES` in `src/historia-datos.js` (built by `scripts/historia_partida.py`): each day's Rezdy money
   beyond what Wansoft's transfers and PayPal that day cover, which is what Wansoft never held. Transfers for other
   things (a group paying ahead) also count as cover, so last year's figure is, if anything, a little low.

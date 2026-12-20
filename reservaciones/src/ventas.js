@@ -86,7 +86,7 @@ export async function ventasDiarias(db, desde, hasta, ahora = Date.now(), rezdy,
       const exp = Math.round(n(x.exp) / 1.16), coc = Math.round(n(x.cocina) / 1.16);
       if (!exp && !coc) continue;
       const D = dias.get(d) || { neto: 0, comparable: 0, conIva: 0, cuentas: 0, comensales: d >= COMENSALES_DESDE ? 0 : null, netoMesa: d >= COMENSALES_DESDE ? 0 : null, descuentos: 0, sinCobro: 0, fuente: parrotDesde && d >= parrotDesde ? 'parrot' : 'wansoft' };
-      D.neto += exp + coc; D.comparable += exp + coc; D.conIva += n(x.exp) + n(x.cocina); D.prepagoExp = exp; D.prepagoCocina = coc;
+      D.neto += exp + coc; D.comparable += exp + coc; D.conIva += n(x.exp) + n(x.cocina); D.prepagoExp = exp; D.prepagoCocina = coc; D.prepagoItems = x.items || {};
       dias.set(d, D);
     }
   }
@@ -223,10 +223,28 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
 
   const porLinea = new Map(LINEAS.map((l) => [l.id, { ...l, neto: 0, categorias: new Map() }]));
   const items = productos.map((p) => ({ nombre: String(p.nombre), categoria: String(p.categoria || 'Sin categoría'), linea: lineaDe(p.categoria), cantidad: n(p.cantidad), neto: n(p.neto) })).filter((p) => p.neto > 0 || p.cantidad > 0);
-  for (const p of items) { const l = porLinea.get(p.linea); l.neto += p.neto; l.categorias.set(p.categoria, (l.categorias.get(p.categoria) || 0) + p.neto); }
-  // the prepaid visits no Parrot check holds: tours and tastings in their line, picnics and the tasting menu in the restaurant's
+  // The prepaid visits no Parrot check holds go into the item and category Parrot files the same visit under, people
+  // included (a tour into "Tour con Degustación de 4 Vinos", Enoturismo), never a category of their own (Eric, 20 Dec
+  // 2026: "don't make it a category"). Each day's rounding is settled on its biggest item, so the lines add up. Days
+  // before Parrot have no items: their prepayments are in the figure with Wansoft's sales, which have no lines either.
   const prepExp = suma(actual, dias, 'prepagoExp'), prepCoc = suma(actual, dias, 'prepagoCocina');
-  for (const [id, m] of [['experiencias', prepExp], ['restaurante', prepCoc]]) if (m) { const l = porLinea.get(id); l.neto += m; l.categorias.set('Prepagado en línea', (l.categorias.get('Prepagado en línea') || 0) + m); }
+  const pre = new Map();
+  for (const d of dias) {
+    const D = de(actual, d), xs = Object.entries(D?.prepagoItems || {});
+    if (!xs.length) continue;
+    let dia = 0, mayor = null;
+    for (const [nombre, x] of xs) {
+      const k = `${x.c}\u0000${nombre}`, it = pre.get(k) || { nombre, categoria: x.c, cantidad: 0, neto: 0 }, v = Math.round(n(x.m) / 1.16);
+      it.cantidad += n(x.q); it.neto += v; dia += v; pre.set(k, it);
+      if (!mayor || n(x.m) > mayor.m) mayor = { it, m: n(x.m) };
+    }
+    mayor.it.neto += n(D.prepagoExp) + n(D.prepagoCocina) - dia;
+  }
+  for (const x of pre.values()) {
+    const p = items.find((i) => i.nombre === x.nombre && i.categoria === x.categoria);
+    if (p) { p.cantidad += x.cantidad; p.neto += x.neto; } else items.push({ ...x, linea: lineaDe(x.categoria) });
+  }
+  for (const p of items) { const l = porLinea.get(p.linea); l.neto += p.neto; l.categorias.set(p.categoria, (l.categorias.get(p.categoria) || 0) + p.neto); }
   const lineas = [...porLinea.values()].map((l) => ({ id: l.id, nombre: l.nombre, neto: l.neto, categorias: [...l.categorias].map(([nombre, neto]) => ({ nombre, neto })).sort((a, b) => b.neto - a.neto || a.nombre.localeCompare(b.nombre, 'es')) }));
   items.sort((a, b) => b.neto - a.neto || a.nombre.localeCompare(b.nombre, 'es'));
 
