@@ -622,7 +622,8 @@ Eric: make the flyers "just like if we're using this chat", so nobody generates 
 "Hacer el flyer" opens the studio (`public/n/flyer.js`); `src/flyer.js` runs the same method that made the January ads
 (`lechuza/PLAYBOOK.md`, with the graded examples in `lechuza/lotes`):
 
-1. **Idea** (`POST /api/flyer/nuevo`): Claude Opus 5.5 at its highest effort (`max`) reads the program (its dates with
+1. **Idea** (`POST /api/flyer/nuevo`): Claude Opus 5.5 at `xhigh` (not `max`: on the first live run max thought for 10.5
+   minutes, used all 64k tokens and wrote nothing) reads the program (its dates with
    their real weekday, price, hours: `fichaFlyer` in `src/programas.js`), the tricks already used that month, the grades
    Eric and Diana gave earlier flyers, and the sheet of the fifteen January ads, and writes the idea, the headline, the
    copy and the image prompt. A prompt missing part of the recipe (`faltaReceta`) goes back once to be rewritten.

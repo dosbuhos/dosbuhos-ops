@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { propia } from './d1.js';
-import { faltaReceta, limpiarMaqueta, api, MODELO, ESFUERZO, ESFUERZO_IDEA, IMAGEN } from '../src/flyer.js';
+import { faltaReceta, limpiarMaqueta, api, claude, MODELO, ESFUERZO, ESFUERZO_IDEA, IMAGEN } from '../src/flyer.js';
 import { fichaFlyer, fechasFlyer, fechaLarga } from '../src/programas.js';
 import { PROMPTS_MUESTRA } from '../src/lechuza-saber.js';
 
@@ -12,7 +12,7 @@ const HOY = '2026-12-19', AHORA = Date.parse('2026-12-19T22:00:00Z');
 const lotes = ['enero-1', 'enero-2', 'enero-3', 'enero-4', 'enero-5'].map((l) => JSON.parse(readFileSync(new URL(`../../lechuza/lotes/${l}/prompts.json`, import.meta.url), 'utf8')));
 
 test('Opus 5.5 does the work: its highest setting for the idea and the prompt, xhigh for the rest; the image model is 2.6 Sunburst', () => {
-  assert.equal(MODELO, 'claude-opus-5-5'); assert.equal(ESFUERZO_IDEA, 'max'); assert.equal(ESFUERZO, 'xhigh'); assert.equal(IMAGEN, 'gpt-image-2.6-sunburst');
+  assert.equal(MODELO, 'claude-opus-5-5'); assert.equal(ESFUERZO_IDEA, 'xhigh'); assert.equal(ESFUERZO, 'xhigh'); assert.equal(IMAGEN, 'gpt-image-2.6-sunburst');
 });
 
 test('the recipe check passes every prompt that made a January ad and stops a thin one', () => {
@@ -86,7 +86,8 @@ test('a flyer runs end to end: idea (a thin prompt goes back once), picture, lay
   assert.ok(n.some((x) => x.a === 'reescribiendo'), 'the thin prompt went back');
   const dirs = vistos.filter((x) => x.t === 'direccion');
   assert.equal(dirs.length, 2);
-  assert.equal(dirs[0].b.model, 'claude-opus-5-5'); assert.equal(dirs[0].b.output_config.effort, 'max'); assert.ok(dirs[0].b.stream);
+  assert.equal(dirs[0].b.model, 'claude-opus-5-5'); assert.equal(dirs[0].b.output_config.effort, 'xhigh'); assert.ok(dirs[0].b.stream);
+  assert.equal(dirs[0].b.max_tokens, 128000); assert.deepEqual(dirs[0].b.thinking, { type: 'adaptive', display: 'summarized' });
   const texto = dirs[0].b.messages[0].content.map((c) => c.text || '').join('');
   assert.ok(texto.includes('jueves 7 de enero de 2027') && texto.includes('algo con la cava') && texto.includes('3200'));
   assert.ok(dirs[0].b.system[0].text.includes('## 3. The image prompt recipe') && dirs[0].b.system[0].text.includes('Change only the glass wine thief'));
@@ -153,4 +154,13 @@ test('a suggested experience of the month can have its flyer before it is progra
   const f = await fichaFlyer({ DB: d1 }, `s:${x.clave}:2027-01`, HOY);
   assert.ok(f && f.titulo && f.datos.includes('Fechas que vienen'));
   assert.equal(await fichaFlyer({ DB: d1 }, 's:nada:2027-01', HOY), null);
+});
+
+test('out of tokens: one request, a plain message, no paid retries', async () => {
+  let llamadas = 0;
+  const fetcher = async () => { llamadas++; return sse([{ type: 'message_start', message: {} }, { type: 'content_block_start', index: 0, content_block: { type: 'thinking' } },
+    { type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: 'mucho' } }, { type: 'message_delta', delta: { stop_reason: 'max_tokens' } }, { type: 'message_stop' }]); };
+  const avisos = [];
+  await assert.rejects(claude({ ANTHROPIC_API_KEY: 'k' }, { herramienta: { name: 'direccion' }, contenido: 'x', aviso: (a) => avisos.push(a), fetcher }), /se acabó el espacio/);
+  assert.equal(llamadas, 1); assert.deepEqual(avisos, ['pensando']);
 });

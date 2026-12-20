@@ -18,9 +18,10 @@ import { PLAYBOOK, EJEMPLOS, PROMPTS_MUESTRA, EDICION_MUESTRA } from './lechuza-
 import { fichaFlyer } from './programas.js';
 import { secreto } from './chatbase.js';
 
-// The idea and the image prompt get Opus's highest setting (Eric: "Opus 5.5 on the highest setting"); placing the type,
-// checking and changes one step below, so a flyer doesn't take ten minutes.
-export const MODELO = 'claude-opus-5-5', ESFUERZO = 'xhigh', ESFUERZO_IDEA = 'max', IMAGEN = 'gpt-image-2.6-sunburst', TAM = '1088x1360';
+// Every step runs Opus 5.5 at xhigh ("Opus 5.5 extra", Eric). The first live run tried max for the idea: it has no spending
+// cap, thought for 10.5 minutes, used all 64k tokens and wrote nothing (19 Dec 2026). The detail comes from the playbook
+// and the recipe check (faltaReceta), not from unbounded thinking. FLYER_EFFORT_IDEA=max can still be set to try it.
+export const MODELO = 'claude-opus-5-5', ESFUERZO = 'xhigh', ESFUERZO_IDEA = 'xhigh', IMAGEN = 'gpt-image-2.6-sunburst', TAM = '1088x1360';
 export const W = 1080, H = 1350;
 const PARTE = 900_000;                                 // base64 characters per row (D1 rows stay under 2 MB)
 const BASE_FOTOS = 'https://hola.dosbuhos.com';
@@ -156,9 +157,11 @@ async function leerEventos(cuerpo, nombre, aviso) {
   const uso = [...bloques.values()].find((b) => b.tipo === 'tool_use' && b.nombre === nombre);
   return { input: uso ? leerJson(uso.json, null) : null, texto, stop, error };
 }
-export async function claude(env, { herramienta, contenido, max = 64000, esfuerzo, aviso, fetcher = fetch }) {
+// max_tokens caps thinking plus answer together, and at max effort the thinking alone can run long: use the model's ceiling.
+// Thinking is streamed as a summary (Opus 5.5 omits it by default), so the screen can show it is still thinking.
+export async function claude(env, { herramienta, contenido, max = 128000, esfuerzo, aviso, fetcher = fetch }) {
   const key = await secreto(env.ANTHROPIC_API_KEY); if (!key) throw new Error('Falta la clave de Claude.');
-  const cuerpo = JSON.stringify({ model: env.FLYER_MODEL || MODELO, max_tokens: max, stream: true, output_config: { effort: esfuerzo || env.FLYER_EFFORT || ESFUERZO },
+  const cuerpo = JSON.stringify({ model: env.FLYER_MODEL || MODELO, max_tokens: max, stream: true, output_config: { effort: esfuerzo || env.FLYER_EFFORT || ESFUERZO }, thinking: { type: 'adaptive', display: 'summarized' },
     system: [{ type: 'text', text: SISTEMA, cache_control: { type: 'ephemeral' } }], tools: [herramienta], tool_choice: { type: 'auto' },
     messages: [{ role: 'user', content: contenido }] });
   let ultimo = '';
@@ -172,7 +175,10 @@ export async function claude(env, { herramienta, contenido, max = 64000, esfuerz
     if (res.error) { ultimo = `Claude: ${corto(res.error, 160)}`; console.log('flyer claude evento', res.error); continue; }
     if (res.input) return res.input;
     const a = res.texto.indexOf('{'), b = res.texto.lastIndexOf('}'), j = a >= 0 && b > a ? leerJson(res.texto.slice(a, b + 1), null) : null; if (j) return j;
-    ultimo = `Claude no entregó la respuesta (${res.stop || 'sin motivo'}).`; console.log('flyer claude vacío', res.stop);
+    console.log('flyer claude vacío', res.stop);
+    // Out of tokens: the same request would run out again, so say so instead of paying for it twice more.
+    if (res.stop === 'max_tokens') throw new Error('Claude pensó tanto que se acabó el espacio antes de escribir la respuesta. Intenta de nuevo, o pide algo más concreto.');
+    ultimo = `Claude no entregó la respuesta (${res.stop || 'sin motivo'}).`;
   }
   throw new Error(`${ultimo} Intenta de nuevo.`);
 }

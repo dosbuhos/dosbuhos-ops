@@ -137,7 +137,7 @@ async function enviar(ruta, cuerpo) {
 
 // ---- the window ----
 const ETAPAS = { idea: 'Claude piensa la idea y escribe el prompt', imagen: 'Se hace la imagen', maqueta: 'Claude acomoda el texto', edicion: 'Se corrige la imagen', revision: 'Claude revisa el flyer terminado', cambio: 'Claude prepara el cambio' };
-const TIEMPO = { idea: 'Con el ajuste más alto de Opus: de 2 a 5 minutos.', imagen: 'De 1 a 2 minutos.', maqueta: 'Alrededor de un minuto.', edicion: 'De 1 a 2 minutos.', revision: 'Alrededor de un minuto.', cambio: 'Alrededor de un minuto.' };
+const TIEMPO = { idea: 'Opus piensa con calma: de 2 a 5 minutos.', imagen: 'De 1 a 2 minutos.', maqueta: 'Alrededor de un minuto.', edicion: 'De 1 a 2 minutos.', revision: 'Alrededor de un minuto.', cambio: 'Alrededor de un minuto.' };
 const ETIQUETA = { titular: 'Titular', subtitulo: 'Subtítulo', datos: 'Datos', precio: 'Precio', precio_nota: 'Nota del precio', cierre: 'Cierre' };
 const NOTAS = ['A', 'A-', 'B+', 'B', 'B-', 'C'];
 let v = null;                                              // the open studio
