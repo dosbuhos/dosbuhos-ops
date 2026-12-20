@@ -1,0 +1,36 @@
+Make a photograph.
+
+USE
+A poster for Bodega Dos Búhos, a Mexican winery: an afternoon of wine and cheese, with Cava Bocanegra, a cheesemaker from Querétaro that ages its cheeses in an underground cellar, pairing its cheeses with our wines. Vertical 4:5. Our team sets the headline and the details afterwards, so the image has no text, letters, numbers, stamps or logos anywhere, including on the barrel heads and on the cheese.
+
+SCENE
+A quiet still life in the manner of an Aesop or Quintessa print ad: one row of wine barrels seen from the front, and one wheel of cheese among them. The idea: two cellars, one for wine and one for cheese, meet at the same table. In a lime-washed stone wine cellar, three barrels lie side by side on a low oak rack with their round heads facing the camera. The middle barrel is not a barrel: in its place, in the same cradle and the same size, stands a whole aged wheel of cheese on its edge, its round face toward the camera, so at first glance it reads as one more barrel head.
+
+LAYOUT (percent of the final frame: vertical from the top edge, horizontal from the left edge)
+- Scale: 1% of the frame height = 2.75 cm; the frame shows 275 cm tall × 220 cm wide. Every object is drawn to its real size on that scale.
+- Top 0–36%: empty lime-washed cellar wall, texture only. The headline goes here; nothing rises into it.
+- The three round faces (barrel, cheese, barrel) all have the same diameter, 56 cm (25% of the frame width, 20% of the frame height). Their centres are on one level line at 58% from the top, at 23%, 50% and 77% from the left. Their tops are at 48% from the top, their bottoms at 68%.
+- The oak rack runs across the frame under them, its top edge at 70% from the top, its bottom at 75%.
+- Below 75%: a pale stone floor that runs to the bottom edge. Bottom 84–100%: empty floor. The details go here.
+- Keep 7% clear at the left and right edges: the outer barrels' faces end at 10% and 90% from the left.
+
+SUBJECTS
+1. The two barrels: standard 225-litre French oak wine barrels lying on their sides, seen exactly head-on, so we see only each round head, 56 cm across, and a thin ring of the barrel's staves and its first galvanized steel hoop around it. Each head is made of five straight oak boards, the joins vertical, the wood a weathered honey-brown #9A6B43 with a faint dark wine stain near the bottom #5A2430. Plain heads: no stamps, no chalk marks, no tap, no bung.
+2. The cheese: one whole aged wheel, 56 cm across and 20 cm thick, standing on its edge in the middle cradle of the rack, its flat round face toward the camera, exactly the size and height of the barrel heads beside it. Natural cellar-aged rind, dry and slightly rough, ochre-grey #A08B68 with a fine white-grey bloom #D8D2C4 and a few darker patches, the edge slightly bulged like a real wheel. One narrow wedge, about 30°, has been cut from the upper right of the face, from the centre to the rim, through the whole thickness, so the cut faces show the pale ivory-yellow paste #E6D3A0 with a few tiny white crystals. The wedge itself is not in the picture. Nothing else is cut.
+3. The rack: two heavy oak beams, 12 cm high, running the width of the frame, with shallow curved cradles under each of the three round objects. Weathered oak #7A5A3E.
+Nothing else: no glasses, no bottles, no knives, no boards, no other cheeses.
+
+LIGHT
+One soft, warm light from the upper left, like a single cellar lamp out of frame, about 40° above the floor: the faces are lit evenly with a gentle fall-off to the right, each object throws a soft shadow down and to the right onto the rack and the floor, and the wall above stays bright and even, slightly brighter at the top left.
+
+CAMERA
+50 mm lens, f/11, the camera at the height of the barrels' centres, square to the row so the three faces are true circles and the rack is level; everything sharp. Medium-format photograph, fine grain like Kodak Portra 400, matte.
+
+PALETTE
+Lime-washed wall #E9E2D4 with faint trowel marks. Barrel heads #9A6B43, hoops dull galvanized steel #8E8E88. Cheese rind #A08B68 with bloom #D8D2C4, paste #E6D3A0. Rack #7A5A3E. Floor pale cantera stone #D8C6A8. Shadows warm grey-brown #8F7F6C. No other colour.
+
+NEVER
+Text, letters, numbers, stamps, chalk marks or logos anywhere, including on the barrel heads, the hoops and the cheese rind; people or hands; glasses, bottles, grapes, bread, knives, boards, crackers or other foods; more than one cheese; more or fewer than two barrels; a cheese that looks like a cake or a plain cylinder; wine outside a barrel; bokeh, glow, haze, lens flare, gradients, vignettes; 3D render look, plastic shine.
+
+CHECK BEFORE YOU SHOW ME
+1. Top 36% is empty wall and bottom 84–100% is empty floor. 2. Exactly three round faces of the same size on one level line: barrel, cheese, barrel, the cheese in the middle. 3. The cheese reads at once as a real aged wheel: natural rind, the narrow cut showing pale paste. 4. No letters or marks anywhere. Show one image and no commentary.

@@ -29,6 +29,7 @@ How these were made, and why they work: `../PLAYBOOK.md`.
 | `enero-5/mesa` | Doce *lugares*. | Pencil floor plan of the cellar, twelve chairs, a wine ring at the head; details in an architect's title block | Lámina (plano) · Editorial | Not graded yet |
 | `enero-5/mandiles` | A cuatro *manos*. | Our linen apron and a guest chef's denim apron on one hook, ties knotted | Bodegón · Editorial | Not graded yet |
 | `enero-5/cuaderno` | Escriba *el año*. | Open notebook, pruned-vine shadows, three resolutions in pencil with "3." left open | Sombra · Editorial | Not graded yet |
+| `quesos` | Dos *cavas*. | Two barrel heads and, between them in the same cradle, an aged wheel of cheese with one wedge cut: Cava Bocanegra's cellar meets ours (mock-up; details are placeholders) | Sustitución · Editorial | Not graded yet |
 
 Earlier tests that failed are listed in the playbook (section 7): the tamal close-up, the vermouth fountain, the
 flat bottle packshot.
