@@ -695,7 +695,10 @@ imported 19 of them under their January ideas (plus the Candelaria tests under C
 and his verdict in the notes; `instancia` is `archivo:<clave>`, so a second run skips them. Their type is drawn into
 the picture and the layout is empty, so the studio shows "Hecho en el chat": no "Pedir un cambio", no "Seguir", only the
 4:5 download (`delChat` in `publico`). The source files (`public/flyer-archivo/`, manifest and 55 JPEGs) were removed
-after the import; to run it again, restore that folder from commit 1d68e98.
+after the import; to run it again, restore that folder from commit 1d68e98. A second batch (commit 8c83470) added the
+four vermouth ads from their typeset originals (`/home/claude/lechuza/tipo/*-tipo.jpg` at the time), Rosca's
+yellow-capsule version (cut from Eric's own screenshot, the only copy left), and moved the fountain and collage tests
+to December's vermouth idea; `{ clave, reemplazar: true }` redoes an imported ad only while nobody has touched it.
 
 ## Private events on the calendar (18 Dec 2026)
 
