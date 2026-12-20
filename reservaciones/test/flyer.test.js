@@ -176,3 +176,22 @@ test('"Seguir" on a draft cut off before its idea fills that same draft instead 
   const otro = (await lineas(await api(pedir('/flyer/nuevo', { llave: 'p:1', id }), env, { ...o, ruta: '/flyer/nuevo', url: new URL('https://pulso.local/api/flyer/nuevo') }))).at(-1);
   assert.notEqual(otro.flyer.id, id);
 });
+
+test('a flyer never lists the days the winery closes whatever the weekday (1 January, 25 December)', () => {
+  const v = fechasFlyer({ dias: '5', desde: '2026-12-20', hasta: '2027-01-16' }, '2026-12-20');
+  assert.ok(!v.some((x) => /25 de diciembre|1 de enero/.test(x)), v.join(' | '));
+  assert.ok(v.some((x) => /8 de enero/.test(x)));
+});
+
+test('no credit at OpenAI says so in plain words; a flyer that still says [DEFINIR] cannot be approved', async () => {
+  const { d1 } = propia(), env = { DB: d1, ANTHROPIC_API_KEY: 'k', OPENAI_API_KEY: 'o' }, yo = { rol: 'Administración', admin: true, email: 'cabosari@dosbuhos.com' };
+  const base = falsos();
+  const fetcher = async (url, init) => String(url).startsWith('https://api.openai.com/') ? new Response(JSON.stringify({ error: { message: 'You have no credits remaining. Add credits to continue using the API.' } }), { status: 429 }) : base.fetcher(url, init);
+  const o = { yo, hoy: HOY, ahora: AHORA, fetcher }, llamar = (ruta, cuerpo) => api(pedir(ruta, cuerpo), env, { ...o, ruta, url: new URL(`https://pulso.local/api${ruta}`) });
+  const n = (await lineas(await llamar('/flyer/nuevo', { llave: 'p:1' }))).at(-1);
+  const im = (await lineas(await llamar('/flyer/imagen', { id: n.flyer.id }))).at(-1);
+  assert.match(im.error, /sin saldo/); assert.match(im.error, /Billing/);
+  await d1.prepare("UPDATE flyers SET maqueta=?, version=1 WHERE id=?").bind(JSON.stringify({ subir: 0, elementos: [{ id: 'datos', tipo: 'texto', texto: 'VIERNES · HORA [DEFINIR]' }] }), n.flyer.id).run();
+  const r = await llamar('/flyer/aprobar', { id: n.flyer.id, calificacion: 'A' });
+  assert.equal(r.status, 400); assert.match((await r.json()).error, /DEFINIR/);
+});

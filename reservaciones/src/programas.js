@@ -16,7 +16,7 @@ import { restaurantePorMes, restaurantePorDia } from './mes.js';
 import { OFFSET_S } from './fechas.js';
 import { diaPrograma } from './programa-dia.js';
 import { leerRecursos, leerEsfuerzo, leerPasos, leerAssets, leerFechas, recursosDe, esfuerzoDe, planSugerido, assetsSugeridos } from './plan.js';
-import { calendarioMes, LLENO } from './calendario.js';
+import { calendarioMes, LLENO, CIERRA } from './calendario.js';
 import { leerCapacidad, revisarCapacidad } from './capacidad.js';
 import { comensalesSql } from './comensales.js';
 import { COMENSALES_DESDE } from './ventas.js';
@@ -542,7 +542,7 @@ export function fechasFlyer(p, hoy) {
     .map((x) => `${x.fecha ? fechaLarga(x.fecha) : `${MESES[Number(x.mes.slice(5)) - 1]} de ${x.mes.slice(0, 4)}, día por definir`}${x.hora ? `, ${x.hora}` : ''}${x.que ? ` (${x.que})` : ''}`);
   const ds = diasDe(p), ini = mayor(p.desde || hoy, hoy), fin = p.hasta || sumar(ini, 56), out = [];
   if (!ds.length) return p.hasta && p.hasta === p.desde ? [fechaLarga(p.desde)] : [];
-  for (let f = ini; f <= fin && out.length < 8; f = sumar(f, 1)) { const w = new Date(`${f}T12:00:00Z`).getUTCDay(); if (w !== 1 && w !== 2 && ds.includes(w)) out.push(fechaLarga(f)); }
+  for (let f = ini; f <= fin && out.length < 8; f = sumar(f, 1)) { const w = new Date(`${f}T12:00:00Z`).getUTCDay(); if (w !== 1 && w !== 2 && ds.includes(w) && !CIERRA.has(f.slice(5))) out.push(fechaLarga(f)); }
   return out;
 }
 /** Everything a flyer needs to know about one program (llave 'p:<id>') or one of the month's suggested experiences

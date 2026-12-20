@@ -73,7 +73,7 @@ export function senalado(f) {
   if ([enesimo(a, 2, 1, 1), enesimo(a, 3, 1, 3), enesimo(a, 11, 1, 3)].some((l) => menos(l, 1) === f)) return 'Puente';
   return SENALADOS[f.slice(5)] || null;
 }
-const CIERRA = new Set(['12-25', '01-01']);
+export const CIERRA = new Set(['12-25', '01-01']);       // closed whatever the weekday (flyers skip them too)
 const finDe = (mes) => new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0)).toISOString().slice(0, 10);
 // the week from Monday: the order of the calendar's columns
 const ORDEN = [1, 2, 3, 4, 5, 6, 0];

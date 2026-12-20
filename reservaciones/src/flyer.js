@@ -189,7 +189,10 @@ async function openai(env, ruta, init, fetcher) {
   const r = await fetcher(`https://api.openai.com/v1/images/${ruta}`, { method: 'POST', body: init.body, headers: { authorization: `Bearer ${key}`, ...(init.headers || {}) } })
     .catch((e) => ({ ok: false, status: 0, text: async () => String(e) }));
   const t = await r.text().catch(() => ''), j = leerJson(t, {});
-  if (!r.ok) { const m = (j.error && j.error.message) || t; console.log('flyer openai', r.status, corto(m, 300)); const e = new Error(`La imagen no salió (OpenAI ${r.status}: ${corto(m, 180)}).`); e.status = r.status; e.detalle = m; throw e; }
+  if (!r.ok) { const m = (j.error && j.error.message) || t; console.log('flyer openai', r.status, corto(m, 300));
+    // no credit left is not a passing error: name it and who fixes it (the account's billing page, not this app)
+    if (r.status === 429 && /credit|quota|billing/i.test(m)) throw new Error('La cuenta de OpenAI se quedó sin saldo, así que no puede hacer la imagen. Eric carga crédito en platform.openai.com → Settings → Billing y luego tocas "Seguir".');
+    const e = new Error(`La imagen no salió (OpenAI ${r.status}: ${corto(m, 180)}).`); e.status = r.status; e.detalle = m; throw e; }
   const b64 = j.data && j.data[0] && j.data[0].b64_json; if (!b64) throw new Error('OpenAI no devolvió la imagen.');
   return b64;
 }
@@ -255,7 +258,7 @@ async function memoria(db, f) {
     antes.length ? `Ideas que ya se hicieron para este programa (no las repitas):\n${antes.map((x) => `- "${d(x).titular || ''}": ${d(x).idea || ''}`).join('\n')}` : ''].filter(Boolean).join('\n\n');
 }
 const PIDE_DIRECCION = (ficha, memo, pedido) => `Haz el flyer de este programa como se hicieron los anuncios de enero. Sigue el loop del playbook, pasos 1 a 4:
-1. Los datos primero: usa solo los de abajo. Las fechas ya traen su día de la semana revisado; no inventes otras. Si no hay precio, deja "precio" vacío.
+1. Los datos primero: usa solo los de abajo. Las fechas ya traen su día de la semana revisado; no inventes otras. Si no hay precio, deja "precio" vacío. Si falta un dato que el flyer necesita (la hora, los lugares), escribe [DEFINIR] justo donde va y nunca lo inventes: el equipo lo completa y la app no deja descargar mientras diga [DEFINIR].
 2. La idea: piensa tres candidatas y quédate con la que imagen y titular se necesitan.
 3. El truco y la voz.
 4. El prompt con la receta exacta y el nivel de detalle de los prompts de muestra.
@@ -450,6 +453,7 @@ export async function api(request, env, { ruta, url, yo, hoy, ahora, fetcher = f
   if (ruta === '/flyer/aprobar') {
     if (!puedeAprobar(env, yo)) return json({ error: 'Solo Eric o Diana aprueban flyers.' }, 403);
     const cal = corto(String(b.calificacion || '').trim(), 4); if (!/^[A-D][+-]?$/.test(cal)) return json({ error: 'Pon una calificación (A, B+, C…).' }, 400);
+    if (/DEFINIR/i.test(f.maqueta || '')) return json({ error: 'Todavía dice [DEFINIR] en el texto: complétalo antes de aprobar.' }, 400);
     const r64 = String(b.render || '').replace(/^data:image\/jpeg;base64,/, '');
     if (r64.length > 1000) await guardarPartes(db, 'flyer_finales', { id: f.id }, r64, {}, ahora);
     await db.prepare("UPDATE flyers SET estado='aprobado', calificacion=?, nota=?, aprobado_por=?, aprobado=?, actualizado=? WHERE id=?").bind(cal, corto(b.nota || '', 1000), quien, ahora, ahora, f.id).run();

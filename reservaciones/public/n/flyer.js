@@ -180,7 +180,7 @@ function pintar() {
       <div>${rotulo('¿Algo en especial? (opcional)', 'fl-pedido')}<textarea id="fl-pedido" data-pedido rows="2" style="${campo}" placeholder="Por ejemplo: que se vea la capilla, o un tono más divertido">${esc(v.pedido)}</textarea></div>
       ${v.puede ? `<button type="button" data-hacer style="${btn(true, 'width: 100%;')}">Hacer el flyer</button>` : `<p style="margin: 0; color: ${C.mut};">Tu cuenta puede ver los flyers pero no hacerlos.</p>`}</div>` : '';
   const vista = f && f.version ? `<div style="position: relative; width: 100%; aspect-ratio: 4 / 5; border-radius: 10px; overflow: hidden; background: #e9e4d8; box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 6px 24px rgba(28,26,24,.12);"><canvas data-lienzo width="1080" height="1350" style="width: 100%; height: 100%; display: block;" aria-label="El flyer"></canvas></div>`
-    : f && !v.trabajando ? caja(C.ambar, C.ambarF, 'Este flyer todavía no tiene imagen.') : '';
+    : f && !v.trabajando && !incompleto(f) ? caja(C.ambar, C.ambarF, 'Este flyer todavía no tiene imagen.') : '';
   const estado = f ? (f.estado === 'aprobado' ? `<span style="display: inline-flex; align-items: center; min-height: 26px; padding: 2px 9px; border-radius: 6px; font-size: 13px; font-weight: 650; color: ${C.verde}; background: ${C.verdeF};">Aprobado · ${esc(f.calificacion)}${f.aprobadoPor ? ` · ${esc(f.aprobadoPor)}` : ''}</span>`
     : `<span style="display: inline-flex; align-items: center; min-height: 26px; padding: 2px 9px; border-radius: 6px; font-size: 13px; font-weight: 650; color: ${C.tinta2}; background: #ebe7dd;">Borrador</span>`) : '';
   const idea = dir ? `<div style="display: flex; flex-direction: column; gap: 6px;"><div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">${rotulo('La idea')}${estado}</div>
@@ -204,7 +204,8 @@ function pintar() {
     v.problemas.length ? caja(C.ambar, C.ambarF, `<b>Claude revisó y corrigió:</b><ul style="margin: 4px 0 0; padding-left: 18px;">${v.problemas.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`) : ''].join('');
   const dos = ancho && f && f.version;
   const col1 = `<div style="display: flex; flex-direction: column; gap: 12px;${dos ? ' position: sticky; top: 0;' : ''}">${vista}${progreso}</div>`;
-  const col2 = `<div style="display: flex; flex-direction: column; gap: 16px;">${avisos}${vacio}${idea}${textos}${ayudaT}${cambiar}${versiones}${bajar}${aprobar}${mas}${otros}</div>`;
+  const faltaT = textos ? '<div data-faltan></div>' : '';
+  const col2 = `<div style="display: flex; flex-direction: column; gap: 16px;">${avisos}${vacio}${idea}${faltaT}${textos}${ayudaT}${cambiar}${versiones}${bajar}${aprobar}${mas}${otros}</div>`;
   v.raiz.innerHTML = `<style>#flyer .fl-gira { animation: fl-g 0.9s linear infinite; } @keyframes fl-g { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { #flyer .fl-gira { animation: none; } } #flyer button:focus-visible, #flyer textarea:focus-visible, #flyer select:focus-visible { outline: 2px solid ${C.acento}; outline-offset: 2px; }</style>
   <div data-velo style="position: fixed; inset: 0; z-index: 80; background: rgba(28,26,24,.5); display: flex; align-items: ${ancho ? 'center' : 'flex-end'}; justify-content: center;">
    <div role="dialog" aria-modal="true" aria-label="Flyer de ${esc(v.titulo)}" style="width: ${ancho ? 'min(1080px, 94vw)' : '100%'}; max-height: ${ancho ? '92vh' : '96vh'}; display: flex; flex-direction: column; background: ${C.fondo}; border-radius: ${ancho ? '16px' : '16px 16px 0 0'}; overflow: hidden; color: ${C.tinta}; font: 400 15px Archivo, system-ui, sans-serif;">
@@ -218,7 +219,16 @@ function pintar() {
   const c = v.raiz.querySelector('[data-cuerpo]'); if (c) c.scrollTop = y;
   if (foco) { const el = v.raiz.querySelector(`#${CSS.escape(foco)}`); if (el) el.focus(); }
   for (const t of v.raiz.querySelectorAll('textarea')) crecer(t);
+  marcarFaltas();
   redibujar();
+}
+/** A fact Claude did not have is written [DEFINIR]: say which fields still have it, and keep the flyer from leaving
+ *  (download, approve) until someone writes it in. Runs after every paint and every keystroke. */
+const faltan = (f) => (f && f.maqueta && f.maqueta.elementos || []).filter((e) => /DEFINIR/i.test(String(e.texto || ''))).map((e) => e.nombre || ETIQUETA[e.id] || e.id);
+function marcarFaltas() {
+  if (!v) return; const l = faltan(v.f), caja1 = v.raiz.querySelector('[data-faltan]');
+  if (caja1) caja1.innerHTML = l.length ? caja(C.ambar, C.ambarF, `<b>Falta un dato.</b> ${esc(l.join(', '))} dice${l.length > 1 ? 'n' : ''} [DEFINIR]: escribe la hora, el precio o lo que falte en su lugar. Mientras diga [DEFINIR] no se puede descargar ni aprobar.`) : '';
+  for (const b of v.raiz.querySelectorAll('[data-bajar], [data-aprobar]')) { b.disabled = l.length > 0; b.style.opacity = l.length ? '.45' : ''; b.style.cursor = l.length ? 'not-allowed' : 'pointer'; }
 }
 /** A text box as tall as its text, so nothing hides behind a scroll. */
 const crecer = (t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
@@ -306,7 +316,7 @@ function escribir(e) {
   if (t.matches('[data-cal]')) { v.cal = t.value; return; }
   if (t.matches('[data-nota]')) { v.nota = t.value; return; }
   const id = t.dataset.el; if (!id || !v.f || !v.f.maqueta || !v.puede) return;
-  const el = v.f.maqueta.elementos.find((x) => x.id === id); if (!el) return; el.texto = t.value;
+  const el = v.f.maqueta.elementos.find((x) => x.id === id); if (!el) return; el.texto = t.value; marcarFaltas();
   clearTimeout(v.pintarT); v.pintarT = setTimeout(redibujar, 120);
   clearTimeout(v.guardarT); const f = v.f; v.guardarT = setTimeout(() => enviar('guardar', { id: f.id, maqueta: f.maqueta }).catch((err) => { if (v) { v.error = `No se guardó: ${err.message}`; pintar(); } }), 1200);
 }
