@@ -6,8 +6,8 @@ import { addDays, type LocalDate } from '../domain/time.ts';
 
 export interface PrepaidReader { porDia(desde: LocalDate, hasta: LocalDate): Promise<{ d: LocalDate; exp: number; cocina: number }[]> }
 
-/** Rezdy charges in Stripe start here; nothing before it can be a prepayment. */
-export const PREPAID_FROM: LocalDate = '2024-01-01';
+/** Before the Wansoft history starts (Sep 2022), so every day it covers gets its prepayments. */
+export const PREPAID_FROM: LocalDate = '2022-01-01';
 /** Recent days are redone every sync (Parrot re-reads 48 h; a check can arrive late and absorb a prepayment). */
 const RECENT_DAYS = 10;
 const FULL_EVERY_MS = 24 * 3600e3;

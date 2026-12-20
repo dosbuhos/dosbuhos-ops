@@ -99,7 +99,7 @@ describe('copying prepayments from Pulso', () => {
     let rows = [{ d: '2025-12-14', exp: 116000, cocina: 0 }, { d: '2026-12-18', exp: 58000, cocina: 0 }];
     const pulso = { porDia: async (a: string, b: string) => { asked.push([a, b]); return rows; } };
     expect(await syncPrepaid(d1, pulso, '2026-12-20', 1_000)).toEqual({ days: 2, full: true });
-    expect(asked[0]).toEqual(['2024-01-01', '2026-12-20']);
+    expect(asked[0]).toEqual(['2022-01-01', '2026-12-20']);
     rows = [];   // the 18th's prepayment turned up in a Parrot check
     expect(await syncPrepaid(d1, pulso, '2026-12-20', 2_000)).toEqual({ days: 0, full: false });
     expect(asked[1]).toEqual(['2026-12-10', '2026-12-20']);
