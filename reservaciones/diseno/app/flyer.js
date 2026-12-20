@@ -134,14 +134,15 @@ const ETIQUETA = { titular: 'Titular', subtitulo: 'Subtítulo', datos: 'Datos', 
 const NOTAS = ['A', 'A-', 'B+', 'B', 'B-', 'C'];
 let v = null;                                              // the open studio
 
-export async function abrirFlyer({ llave, titulo, volver }) {
+export async function abrirFlyer({ llave, titulo, volver, id = 0, nuevo = false }) {
   cerrar();
   const raiz = document.createElement('div'); raiz.id = 'flyer'; document.body.append(raiz);
   v = { llave, titulo, volver, raiz, flyers: [], f: null, puede: false, aprueba: false, trabajando: false, error: '', aviso: '', pedido: '', nota: '', cal: '', reloj: null, sondeo: null, guardarT: null, pintarT: null };
   raiz.addEventListener('click', tocar); raiz.addEventListener('input', escribir); raiz.addEventListener('change', escribir);
   document.addEventListener('keydown', teclaEsc); document.documentElement.style.overflow = 'hidden';
   pintar(); cargarFuentes();
-  try { const j = await leerFlyers(); if (!v) return; Object.assign(v, { flyers: j.flyers || [], puede: !!j.puede, aprueba: !!j.aprueba, f: (j.flyers || [])[0] || null }); }
+  try { const j = await leerFlyers(), fs = j.flyers || []; if (!v) return;
+    Object.assign(v, { flyers: fs, puede: !!j.puede, aprueba: !!j.aprueba, f: nuevo ? null : fs.find((x) => x.id === id) || fs[0] || null }); }
   catch { if (v) v.error = 'No se pudieron leer los flyers. Revisa la conexión.'; }
   if (!v) return; vigilar(); pintar();
 }
@@ -171,6 +172,7 @@ function vigilar() {
 }
 function cerrar() {
   if (!v) return; const { raiz, volver, reloj, sondeo } = v; clearInterval(reloj); clearInterval(sondeo); v = null; raiz.remove();
+  for (const c of document.querySelectorAll('[data-flyers]')) miniaturas(c);          // the card's thumbnails, up to date
   document.removeEventListener('keydown', teclaEsc); document.documentElement.style.overflow = '';
   if (volver && volver.isConnected) volver.focus();
 }
@@ -251,24 +253,42 @@ function marcarFaltas() {
 // ---- the program's flyers as slots (Eric, 20 Dec 2026: "several slots so that you can see the different ones you've
 // generated, maybe with a maximum of like 5 or 10"): a small picture of each, its state, and "+ Otra idea" up to MAX.
 // The server holds the same limit (src/flyer.js MAX_FLYERS).
-const MAX = 6;
+const MAX = 5;                                             // Eric: "maybe 6 slots is too much"
 const estadoSlot = (x) => (x.trabajo ? 'Haciéndose' : x.trabajoError ? 'Se detuvo' : x.estado === 'aprobado' ? `Aprobado · ${x.calificacion}` : incompleto(x) ? 'A medias' : 'Borrador');
+/** One flyer as a tile: its small picture (drawn by pintarMinis) and its state; `attrs` says what a tap does. */
+function tile(x, on, attrs) {
+  const t = (x.direccion && x.direccion.titular || '').replace(/\*/g, '');
+  return `<button type="button" ${attrs} aria-pressed="${on}" aria-label="${esc(`${t || 'Flyer sin idea todavía'}: ${estadoSlot(x)}`)}" style="flex: none; width: 84px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; color: ${C.tinta};">
+      <span style="position: relative; display: block; width: 84px; height: 105px; border-radius: 7px; overflow: hidden; background: #e9e4d8; outline: 2px solid ${on ? C.acento : 'transparent'}; outline-offset: 2px;">${x.version ? `<img data-mini="${x.id}" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block;">` : ''}${x.trabajo ? `<span class="fl-gira" aria-hidden="true" style="position: absolute; left: 32px; top: 42px; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid ${C.acento}; border-right-color: transparent;"></span>` : ''}</span>
+      <span style="font-size: 12px; line-height: 1.25; color: ${x.trabajoError ? C.rojo : x.estado === 'aprobado' ? C.verde : C.tinta2}; font-weight: ${on ? 650 : 500};">${esc(estadoSlot(x))}</span></button>`;
+}
+const tileNuevo = (lleno, attrs) => (lleno ? `<span style="flex: none; width: 84px; height: 105px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; box-sizing: border-box; border: 1px dashed #c9c2b2; border-radius: 7px; font-size: 12px; line-height: 1.3; color: ${C.mut};">Quita uno para hacer otro</span>`
+  : `<button type="button" ${attrs} style="flex: none; width: 84px; height: 105px; border: 1px dashed ${C.acento}; border-radius: 7px; background: transparent; color: ${C.acento}; font: 650 13px Archivo, system-ui, sans-serif; cursor: pointer;">+ Otra idea</button>`);
+// the new one first: on a phone the row scrolls
+const filaTiles = (titulo, html) => `<div>${rotulo(titulo)}<div style="display: flex; gap: 10px; overflow-x: auto; padding: 3px 3px 4px; scrollbar-width: thin;">${html}</div></div>`;
 function ranuras() {
   if (!v || (!v.flyers.length && !v.f)) return '';
   const lista = v.flyers.slice(0, MAX), lleno = v.flyers.length >= MAX;
-  const una = (x) => { const on = v.f && x.id === v.f.id, t = (x.direccion && x.direccion.titular || '').replace(/\*/g, '');
-    return `<button type="button" data-abrir="${x.id}" aria-pressed="${on}" aria-label="${esc(`${t || 'Flyer sin idea todavía'}: ${estadoSlot(x)}`)}" style="flex: none; width: 84px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; color: ${C.tinta};">
-      <span style="position: relative; display: block; width: 84px; height: 105px; border-radius: 7px; overflow: hidden; background: #e9e4d8; outline: 2px solid ${on ? C.acento : 'transparent'}; outline-offset: 2px;">${x.version ? `<img data-mini="${x.id}" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block;">` : ''}${x.trabajo ? `<span class="fl-gira" aria-hidden="true" style="position: absolute; left: 32px; top: 42px; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid ${C.acento}; border-right-color: transparent;"></span>` : ''}</span>
-      <span style="font-size: 12px; line-height: 1.25; color: ${x.trabajoError ? C.rojo : x.estado === 'aprobado' ? C.verde : C.tinta2}; font-weight: ${on ? 650 : 500};">${esc(estadoSlot(x))}</span></button>`; };
-  const nueva = v.puede ? (lleno ? `<span style="flex: none; width: 84px; height: 105px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; box-sizing: border-box; border: 1px dashed #c9c2b2; border-radius: 7px; font-size: 12px; line-height: 1.3; color: ${C.mut};">Quita uno para hacer otro</span>`
-    : `<button type="button" data-otro style="flex: none; width: 84px; height: 105px; border: 1px dashed ${C.acento}; border-radius: 7px; background: transparent; color: ${C.acento}; font: 650 13px Archivo, system-ui, sans-serif; cursor: pointer;">+ Otra idea</button>`) : '';
-  return `<div>${rotulo(`Flyers de este programa (${v.flyers.length} de ${MAX})`)}<div style="display: flex; gap: 10px; overflow-x: auto; padding: 3px 3px 4px; scrollbar-width: thin;">${nueva}${lista.map(una).join('')}</div></div>`;              // the new one first: on a phone the row scrolls
+  return filaTiles(`Flyers de este programa (${v.flyers.length} de ${MAX})`, `${v.puede ? tileNuevo(lleno, 'data-otro') : ''}${lista.map((x) => tile(x, !!(v.f && x.id === v.f.id), `data-abrir="${x.id}"`)).join('')}`);
+}
+/** The same row on the program's card (Eric, 20 Dec 2026: "on this screen you could see the 5 flyers as thumbnails once
+ *  there's at least one made"): each tile opens the studio on that flyer; "+ Otra idea" opens it on a new one. Programas
+ *  calls it on any [data-flyers] container after painting a card, and again when the studio closes. */
+export async function miniaturas(caja) {
+  const llave = caja && caja.dataset.flyers; if (!llave) return;
+  let j; try { j = await fetch(new URL(`api/flyer?llave=${encodeURIComponent(llave)}`, document.baseURI), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)); } catch { return; }
+  const fs = (j && j.flyers) || []; if (!fs.length || !caja.isConnected) return;
+  const lleno = fs.length >= MAX;
+  caja.innerHTML = `<style>.fl-gira { animation: fl-g 0.9s linear infinite; } @keyframes fl-g { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .fl-gira { animation: none; } }</style>`
+    + filaTiles(`Flyers (${fs.length} de ${MAX})`, `${j.puede ? tileNuevo(lleno, 'data-accion="flyer" data-nuevo="1"') : ''}${fs.slice(0, MAX).map((x) => tile(x, false, `data-accion="flyer" data-flyer-id="${x.id}"`)).join('')}`);
+  await pintarMinis(caja, fs);
+  if (fs.some((x) => x.trabajo)) setTimeout(() => { if (caja.isConnected) miniaturas(caja); }, 15000);   // one being made: look again
 }
 const minis = new Map();                                   // id:version:layout → a small JPEG of the drawn flyer
-async function pintarMinis() {
-  if (!v) return;
-  for (const im of v.raiz.querySelectorAll('img[data-mini]')) {
-    const x = v.flyers.find((y) => y.id === Number(im.dataset.mini)); if (!x || !x.version) continue;
+async function pintarMinis(raiz = v && v.raiz, lista = v && v.flyers) {
+  if (!raiz || !lista) return;
+  for (const im of raiz.querySelectorAll('img[data-mini]')) {
+    const x = lista.find((y) => y.id === Number(im.dataset.mini)); if (!x || !x.version) continue;
     const k = `${x.id}:${x.version}:${x.maqueta ? JSON.stringify(x.maqueta).length : 0}:${x.actualizado}`;
     if (!minis.has(k)) minis.set(k, (async () => { const img = await cargarImg(urlImg(x.id, x.version)), c = document.createElement('canvas'); await dibujar(c, img, x.maqueta);
       const p = document.createElement('canvas'); p.width = 168; p.height = 210; p.getContext('2d').drawImage(c, 0, 0, 168, 210); return p.toDataURL('image/jpeg', 0.85); })().catch(() => ''));

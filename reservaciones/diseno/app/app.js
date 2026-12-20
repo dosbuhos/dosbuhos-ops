@@ -991,7 +991,11 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defau
 function nuevoP() { const { r } = estado, ini = `${r.mes}-01` < r.hoy ? r.hoy : `${r.mes}-01`, [a, m] = r.mes.split('-').map(Number);
   return { tipo: 'promocion', estado: 'activo', desde: ini, hasta: new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10), objetivos: [] }; }
 /** The form's date fields open the house's calendar; its submit saves. */
+const llaveFlyer = (x, mes) => (x.clave ? `s:${x.clave}:${x.mes || mes}` : `p:${x.id}`);
 function prepararFicha(ficha) {
+  // the program's flyers as thumbnails, once there is at least one (flyer.js miniaturas)
+  const fl = ficha && ficha.querySelector('[data-flyers]'), xf = fl && itemP();
+  if (fl && xf) { fl.dataset.flyers = llaveFlyer(xf, estado.r.mes); import('./flyer.js').then(({ miniaturas }) => miniaturas(fl)).catch(() => {}); }
   const f = ficha && ficha.querySelector('form[data-programa-form]'); if (!f) return;
   const { r, P } = estado, x = estado.o.nuevo ? null : itemP();
   for (const b of f.querySelectorAll('[data-fecha-campo]')) b.addEventListener('click', async () => {
@@ -1106,7 +1110,8 @@ async function tocarProgramas(e) {
   if (acc === 'copiar') { const t = String(x[el.dataset.que] || ''), P = estado.P, lz = el.dataset.que === 'imagen' && P && t.includes(P.PEGAR);
     copiar(lz ? P.paraPegar(t) : t, lz ? 'Prompt copiado. Adjunta la foto en ChatGPT antes de pegarlo.' : 'Copiado.'); return; }
   // the flyer studio (flyer.js): a program by its id, a suggested experience by its catalog key and month
-  if (acc === 'flyer') { const { abrirFlyer } = await import('./flyer.js'); abrirFlyer({ llave: x.clave ? `s:${x.clave}:${x.mes || mes}` : `p:${x.id}`, titulo: x.titulo, volver: el }); return; }
+  // a thumbnail opens that flyer; "+ Otra idea" opens the studio on a new one
+  if (acc === 'flyer') { const { abrirFlyer } = await import('./flyer.js'); abrirFlyer({ llave: llaveFlyer(x, mes), titulo: x.titulo, volver: el, id: Number(el.dataset.flyerId) || 0, nuevo: el.dataset.nuevo === '1' }); return; }
   if (acc === 'copiar-asset') { copiar(String(((x.assets || []).find((a) => a.id === el.dataset.asset) || {}).texto || ''), 'Copiado.'); return; }
   if (acc === 'terminar' && !segundoToque(el, 'Toca otra vez para terminarlo')) return;
   if (acc === 'descartar' && !segundoToque(el, 'Toca otra vez para descartarla')) return;

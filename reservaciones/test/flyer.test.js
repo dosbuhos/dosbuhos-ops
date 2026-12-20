@@ -256,15 +256,15 @@ test('background: a job that stops keeps the flyer with the reason and "Seguir" 
   assert.equal(leido.trabajo, ''); assert.ok(leido.trabajoError);
 });
 
-test('a program holds at most 6 flyers: the seventh asks to remove one first', async () => {
+test('a program holds at most 5 flyers: the sixth asks to remove one first', async () => {
   const { d1 } = propia(), { fetcher } = falsos(), F = fondo(d1, fetcher);
-  for (let i = 0; i < 6; i++) assert.equal((await llamar(F.env, '/flyer/hacer', { llave: 'p:1' }, fetcher)).status, 200);
+  for (let i = 0; i < 5; i++) assert.equal((await llamar(F.env, '/flyer/hacer', { llave: 'p:1' }, fetcher)).status, 200);
   const r = await llamar(F.env, '/flyer/hacer', { llave: 'p:1' }, fetcher);
   assert.equal(r.status, 409); assert.match((await r.json()).error, /Quita uno/);
   const uno = (await d1.prepare('SELECT id FROM flyers LIMIT 1').first()).id;
   await llamar(F.env, '/flyer/descartar', { id: uno }, fetcher);
   assert.equal((await llamar(F.env, '/flyer/hacer', { llave: 'p:1' }, fetcher)).status, 200);
-  // "Seguir" on one of the six is not a new one
+  // "Seguir" on one of the five is not a new one
   const otro = (await d1.prepare("SELECT id FROM flyers WHERE estado != 'descartado' LIMIT 1").first()).id;
   await d1.prepare("UPDATE flyers SET trabajo='' WHERE id=?").bind(otro).run();
   assert.equal((await llamar(F.env, '/flyer/hacer', { llave: 'p:1', id: otro }, fetcher)).status, 200);

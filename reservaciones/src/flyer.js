@@ -465,8 +465,8 @@ export async function falloTrabajo(env, id, e) {
   await env.DB.prepare("UPDATE flyers SET trabajo='', trabajo_error=?, listo=?, actualizado=? WHERE id=?").bind(m, Date.now(), Date.now(), id).run();
 }
 const PRIMERO = { hacer: 'idea', cambio: 'cambio' };
-// at most this many flyers per program (Eric, 20 Dec 2026: "a maximum of like 5 or 10 slots"); the studio shows them as slots
-export const MAX_FLYERS = 6;
+// at most this many flyers per program (Eric, 20 Dec 2026: "a maximum of like 5 or 10 slots", then "maybe 6 is too much")
+export const MAX_FLYERS = 5;
 const atorado = (f, ahora) => f.trabajo && f.trabajo_desde && ahora - f.trabajo_desde > 60 * 60000;   // an hour with no end
 /** Starts the job on a flyer (its first step written right away, so the screen and the card show it at once). */
 async function empezar(env, f, { tipo, pedido = '', quien, email, hoy, ahora }) {
