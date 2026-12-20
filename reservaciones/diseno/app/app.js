@@ -952,6 +952,28 @@ const ESTILO_TOQUES = '@media (max-width: 899px) { [role="group"][aria-label="Ab
   // message bubbles keep their line breaks; links read as short bold labels (Eric, 20 Dec 2026)
   + ' .zf-b, [class$="-zf-b"], [class*="-zf-b "] { white-space: pre-line; overflow-wrap: anywhere; }'
   + ' .zf-b a, [class$="-zf-b"] a, [class*="-zf-b "] a { font-weight: 600; } [data-oculto-b] { display: none !important; }';
+// Big figures never run off the screen (Eric, 20 Dec 2026: "Need to make sure it's all on screen"): a header number
+// wider than its box, like a year's sales on a phone, shrinks until it fits. Kit classes come prefixed (q6-m-heroe-n).
+const CIFRAS = ['heroe-n', 'hero-n', 'van-n'].map((c) => `[class$="-${c}"], [class*="-${c} "], [class="${c}"], [class^="${c} "]`).join(', ');
+function ajustarCifras() {
+  for (const el of app.querySelectorAll(CIFRAS)) {
+    el.style.fontSize = ''; el.style.whiteSpace = 'nowrap';
+    const padre = el.parentElement; if (!padre) continue;
+    const cs = getComputedStyle(padre), caja = Math.min(padre.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), innerWidth - 24);
+    const r = document.createRange(); r.selectNodeContents(el);
+    for (let i = 0; i < 4; i++) {
+      const ancho = r.getBoundingClientRect().width;
+      if (!caja || ancho <= caja) break;
+      el.style.fontSize = `${Math.max(22, Math.floor(parseFloat(getComputedStyle(el).fontSize) * (caja / ancho) * 0.98))}px`;
+    }
+  }
+}
+let cifrasPendiente = 0;
+const cifrasLuego = () => { if (!cifrasPendiente) cifrasPendiente = requestAnimationFrame(() => { cifrasPendiente = 0; ajustarCifras(); }); };
+new MutationObserver(cifrasLuego).observe(app, { childList: true, subtree: true });
+addEventListener('resize', cifrasLuego);
+if (document.fonts) document.fonts.ready.then(cifrasLuego);
+
 function conToques() { if (document.getElementById('estilo-toques')) return; const st = document.createElement('style'); st.id = 'estilo-toques'; st.textContent = ESTILO_TOQUES; document.head.append(st); }
 function conAviso(seccion = seccionAhora) {
   seccionAhora = seccion;

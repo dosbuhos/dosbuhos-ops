@@ -50,7 +50,8 @@ const deDia = (w, f) => { const s = w.serie.find((x) => x.fecha === f); if (!s) 
     lineas: w.lineas.map((l) => ({ ...l, neto: Math.round(l.neto * parte), categorias: l.categorias.map(parteDe(parte, 'neto')) })), productos: w.productos.map(parteDe(parte, 'neto')).filter((p) => p.neto > 0),
     pagos: w.pagos.map(parteDe(parte, 'monto')), abiertas: f === w.hoy ? w.abiertas : null, reservas: [], gente: undefined }; };
 const deVarias = (ws, periodo, desde, hasta, hoy) => { const dias = ws.flatMap((w) => w.serie).filter((x) => x.fecha >= desde && x.fecha <= hasta), con = dias.filter((x) => !x.futuro && x.neto != null), base = ws[ws.length - 1];
-  const suma = (k) => con.reduce((a, x) => a + (x[k] || 0), 0), neto = suma('neto'), cuentas = suma('cuentas'), com = suma('comensales');
+  // a year to date at Pulso's real scale (the three real weeks × 24, about $10 million), so the phone audit sees a year's figure
+  const suma = (k) => con.reduce((a, x) => a + (x[k] || 0), 0) * (periodo === 'anio' ? 24 : 1), neto = suma('neto'), cuentas = suma('cuentas'), com = suma('comensales');
   const meses = periodo === 'anio' ? Array.from({ length: 12 }, (_, i) => { const mm = String(i + 1).padStart(2, '0'), xs = con.filter((x) => x.fecha.slice(5, 7) === mm);
     return { mes: `2026-${mm}`, futuro: `2026-${mm}-01` > hoy, parcial: mm === hoy.slice(5, 7), neto: xs.length ? xs.reduce((a, x) => a + x.neto, 0) : null, cuentas: xs.length ? xs.reduce((a, x) => a + x.cuentas, 0) : null, comensales: null, anio: null }; }) : null;
   return { ...base, periodo, desde, hasta, corte: hoy < hasta ? hoy : hasta, anterior: periodo === 'mes' ? '2026-11-01' : '2025-01-01', siguiente: periodo === 'mes' ? '2027-01-01' : '2027-01-01', atras: periodo === 'mes' ? 28 : 364,
@@ -170,6 +171,7 @@ const PANTALLAS_TEL = [
   ['programas, un día', momento('2026-12-17', '11:00'), '#/programas', '[data-cal-dia="2026-12-23"]'],
   ['ventas, recorridos', momento('2026-12-20', '12:00'), '#/ventas/recorridos'],
   ['ventas, el mes', momento('2026-12-11', '15:10'), '#/ventas/mes'],
+  ['ventas, el año', momento('2026-12-20', '16:30'), '#/ventas/anio'],
 ];
 /** What does not fit, measured in the page: each finding once per kind and element. */
 const medirTel = (p) => p.evaluate(() => {

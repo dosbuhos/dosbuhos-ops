@@ -823,3 +823,10 @@ after our last step (`src/avisos.js`). Opening Mensajes puts it away until the n
 Managers only. `GET /api/avisos`, `POST /api/avisos/visto`.
 Open conversations stay on every list however old they are. A day without a first reply
 is late. Team links: `/s/todo~~~~<team>.<exp>.<sig>`.
+
+## Big figures fit the screen (20 Dec 2026)
+
+A header number wider than its box (a year's sales on a phone: "$10,296,353") shrinks until it fits, instead of running
+off the screen (`ajustarCifras` in `diseno/app/app.js`, for the kit's `heroe-n`, `hero-n` and `van-n`; it runs after
+every render, on resize and once the fonts load). The phone audit (`SOLO=MOV` in `diseno/comparar/flujo.mjs`) now
+includes Ventas → Año with a year-sized total. The Parrot-gap warning shows on the day only, not on week, month or year.

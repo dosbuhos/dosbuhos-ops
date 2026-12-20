@@ -2535,7 +2535,7 @@ ${kpis()}
     return `${SEM[p.w]} ${p.d}`;
   };
   var enCursoNota = !EN_CURSO ? "" : ES_DIA ? "Hoy, en curso." : `${May(NOM)} en curso${V.hoy ? `: va hasta hoy, ${DIA_DE(V.hoy)}` : ""}.`;
-  var huecoParrot = !V.hueco ? "" : V.hueco.primera ? `Parrot no tiene cuentas antes de las ${V.hueco.primera}, y hay mesas sentadas desde las ${V.hueco.sentadas}. Revisa la terminal: lo que falte llega solo cuando suba a Parrot.` : `Parrot no tiene cuentas de hoy, y hay mesas sentadas desde las ${V.hueco.sentadas}. Revisa la terminal: lo que falte llega solo cuando suba a Parrot.`;
+  var huecoParrot = !V.hueco || !ES_DIA ? "" : V.hueco.primera ? `Parrot no tiene cuentas antes de las ${V.hueco.primera}, y hay mesas sentadas desde las ${V.hueco.sentadas}. Revisa la terminal: lo que falte llega solo cuando suba a Parrot.` : `Parrot no tiene cuentas de hoy, y hay mesas sentadas desde las ${V.hueco.sentadas}. Revisa la terminal: lo que falte llega solo cuando suba a Parrot.`;
   var heroeNota = [
     huecoParrot,
     SIN_CUENTAS ? "" : `Sin IVA. Con IVA, ${pesos(V.conIva)}.`,
