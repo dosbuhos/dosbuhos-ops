@@ -5208,12 +5208,12 @@ ${linT2(navTel("resenas"))}
   var ICB = { wa: "chat", tel: "tel", canal: "externo", correo: "correo", enviar: "correo" };
   var respuestaConv = (x, { pc: pc11, bt: bt2, tam }) => {
     const R2 = x.respuesta, P = R2.principal;
-    const otros = [R2.texto ? "Otra versi\xF3n" : "Escribir con Claude", ...P && P.tipo !== "copiar" ? ["Copiar"] : [], ...R2.abrirCorreo ? ["Abrir el correo"] : [], ...R2.llamar ? ["Llamar"] : []];
+    const otros = [R2.texto ? "Otra versi\xF3n" : "Escribir con Claude", ...R2.otro ? [R2.otro.texto] : P && P.tipo !== "copiar" ? ["Copiar"] : [], ...R2.abrirCorreo ? ["Abrir el correo"] : [], ...R2.llamar ? ["Llamar"] : []];
     return `<div style="display: flex; flex-direction: column; gap: 8px">
     <div class="zf-fila"><span class="eti">Respuesta</span><span class="sm mut">Se guarda sola</span></div>
     <div class="zf-area">${esc2(R2.texto || "")}</div>${P ? `
-    <div class="fila-bt"><button class="${bt2} bt-p" type="button">${IC2[ICB[P.tipo] || "copiar"] ? IC2[ICB[P.tipo] || "copiar"](tam) : ""}${esc2(P.texto)}</button></div>` : ""}
-    <div class="fila-bt" style="flex-direction: column; align-items: stretch">${otros.map((t) => `<button class="${bt2}" type="button" style="width: 100%">${t === "Llamar" ? IC2.tel(tam) : ""}${t}</button>`).join("")}</div>
+    <div class="fila-bt"><button class="${bt2} bt-p" type="button"${P.bloqueado ? ' disabled aria-disabled="true" style="opacity: .45; cursor: not-allowed"' : ""}>${IC2[ICB[P.tipo] || "copiar"] ? IC2[ICB[P.tipo] || "copiar"](tam) : ""}${esc2(P.texto)}</button></div>` : ""}
+    <div class="fila-bt" style="flex-direction: column; align-items: stretch">${otros.map((t) => `<button class="${bt2}" type="button" style="width: 100%">${t === "Llamar" ? IC2.tel(tam) : R2.otro && t === R2.otro.texto ? IC2.externo(tam) : ""}${t}</button>`).join("")}</div>
   </div>
   ${R2.nota ? `<p class="sm mut" style="margin-top: -8px">${esc2(R2.nota)}</p>` : ""}`;
   };

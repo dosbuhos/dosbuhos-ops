@@ -132,7 +132,8 @@ async function dia(resto, calla) {
     const p = construir(datos);
     // a day that is not a today with bookings has its own page (closed today, ahead, already served, nobody booked)
     const marco = t ? (sel ? 'Hibrido-tel-ficha' : hoja ? 'Hibrido-tel-resumen' : p.otroDia ? 'Dia-tel' : 'Hibrido-tel-reservas') : p.otroDia ? 'Dia-pc' : vista === 'mesas' ? 'Hibrido-reservas-mesas' : 'Hibrido-reservas';
-    estado = { tipo: 'dia', r, datos, fecha: datos.DIA, vista, sel, hoja, pestana, vtipo: tipo };
+    // the phone's summary page has every group open: what "Mandar al equipo" and "Imprimir" use on both screens
+    estado = { tipo: 'dia', r, datos, fecha: datos.DIA, vista, sel, hoja, pestana, vtipo: tipo, resumen: p.vistas['Hibrido-tel-resumen'] || '' };
     poner('reservas', marco.startsWith('Dia-') ? `Dia-${t ? 'tel-' : ''}${p.otroDia}` : marco.replace('Hibrido-', ''), p.vistas[marco], `dia ${datos.DIA} ${marco}`);
     arreglarDia();
   } catch (e) {
@@ -140,6 +141,80 @@ async function dia(resto, calla) {
     console.error('Pulso: el día no se pudo pintar', e);
     fuera('Esta página no se pudo mostrar', `<span>Algo falló al dibujar este día.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar style="color: #0a6f7c; font-weight: 650">Reintentar</a></span>`);
   }
+}
+
+// ---- The service summary to the team (Eric, 20 Dec 2026: "Mandar al equipo" and "Imprimir" did nothing) ----
+/** What the summary says, read from the phone's summary page of the day on screen. The drawing prefixes every class
+ *  with its stylesheet's id ("u3-br-g"), so elements are found by the end of their class. */
+const deClase = (n) => `[class*="-${n} "],[class$="-${n}"]`;
+const esDeClase = (el, n) => !!el && [...el.classList].some((c) => c.endsWith(`-${n}`));
+function resumenDelDia() {
+  const t = document.createElement('template'); t.innerHTML = estado.resumen || '';
+  const d = t.content.querySelector(deClase('p-doc')); if (!d) return null;
+  const txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+  const uno = (r, n) => r.querySelector(deClase(n)), todos = (r, n) => [...r.querySelectorAll(deClase(n))];
+  const grupos = todos(d, 'br-g').map((g) => {
+    // the arrivals by hour are drawn as bars; their label has the numbers ("13:00, 4; 14:00, 6")
+    const hh = todos(g, 'hh').find((x) => x.hasAttribute('aria-label'));
+    const horas = hh ? hh.getAttribute('aria-label').replace(/^[^:]*:\s*/, '').split(/;\s*/).map((x) => x.split(/,\s*/)).filter(([, n]) => Number(n) > 0).map(([h, n]) => `${h}: ${n}`) : [];
+    const cab = uno(g, 'br-t'), titulo = cab ? [...cab.children].find((x) => x.localName === 'span' && !esDeClase(x, 'br-n')) : null;
+    return { titulo: txt(titulo), n: txt(uno(g, 'br-n')), horas,
+      filas: todos(g, 'br-f').map((f) => ({ quien: txt(uno(f, 'br-q')), dato: txt(uno(f, 'br-d')), nota: txt(uno(f, 'br-x')) })),
+      notas: todos(g, 'br-x').filter((x) => x.localName === 'p').map(txt).filter(Boolean) };
+  }).filter((g) => g.titulo);
+  return { dia: txt(uno(d, 'p-tit')), clima: txt(uno(d, 'p-clima')), esperadas: txt(uno(d, 'van-n')), dice: txt(uno(d, 'dice')), grupos };
+}
+const filaResumen = (f) => `${f.quien}${f.dato ? `, ${f.dato}` : ''}${f.nota ? `. ${f.nota}` : ''}`;
+/** As a WhatsApp message: bold headings, one line per guest. */
+function textoResumen(r) {
+  const l = [`*Resumen de servicio, ${r.dia}*`, r.clima, '', `*${r.esperadas} personas esperadas.* ${r.dice}`];
+  for (const g of r.grupos) l.push('', `*${g.titulo}${g.n ? ` (${g.n})` : ''}*`, ...(g.horas.length ? [g.horas.join(' · ')] : []), ...g.filas.map((f) => `• ${filaResumen(f)}`), ...g.notas);
+  return l.filter((x, i) => x !== '' || l[i - 1] !== '').join('\n').trim();
+}
+/** The phone layout opens the device's share sheet (the team's WhatsApp group is one tap away); the computer opens
+ *  WhatsApp with the text. */
+async function mandarResumen(r) {
+  const texto = textoResumen(r);
+  if (tel.matches && navigator.share) { try { await navigator.share({ text: texto }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  abrir(`https://wa.me/?text=${encodeURIComponent(texto)}`);
+}
+const escR = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+/** A clean page with only the summary, printed by the device (on the phone, "Guardar como PDF" or a printer). */
+function imprimirResumen(r) {
+  let caja = document.getElementById('impresion');
+  if (!caja) {
+    caja = document.createElement('div'); caja.id = 'impresion'; document.body.append(caja);
+    const st = document.createElement('style');
+    st.textContent = `#impresion { display: none; font: 11pt/1.45 Archivo, system-ui, sans-serif; color: #000 }
+@media print { body.imprimiendo > :not(#impresion) { display: none !important } body.imprimiendo #impresion { display: block } @page { margin: 14mm } }
+#impresion h1 { font: 600 18pt/1.2 'Bodoni Moda', Georgia, serif; margin: 0 0 4pt } #impresion h2 { font-size: 12pt; margin: 14pt 0 4pt; padding-bottom: 2pt; border-bottom: 1px solid #999; break-after: avoid }
+#impresion ul { margin: 0; padding-left: 14pt } #impresion li { margin: 3pt 0; break-inside: avoid } #impresion p { margin: 3pt 0 }`;
+    document.head.append(st);
+  }
+  caja.innerHTML = `<h1>Resumen de servicio, ${escR(r.dia)}</h1>${r.clima ? `<p>${escR(r.clima)}</p>` : ''}<p><b>${escR(r.esperadas)} personas esperadas.</b> ${escR(r.dice)}</p>`
+    + r.grupos.map((g) => `<h2>${escR(g.titulo)}${g.n ? ` (${escR(g.n)})` : ''}</h2>${g.horas.length ? `<p>${escR(g.horas.join(' · '))}</p>` : ''}`
+      + `${g.filas.length ? `<ul>${g.filas.map((f) => `<li><b>${escR(f.quien)}</b>${escR(filaResumen(f).slice(f.quien.length))}</li>`).join('')}</ul>` : ''}${g.notas.map((n) => `<p>${escR(n)}</p>`).join('')}`).join('');
+  const fin = () => { document.body.classList.remove('imprimiendo'); removeEventListener('afterprint', fin); };
+  document.body.classList.add('imprimiendo'); addEventListener('afterprint', fin);
+  window.print();
+}
+/** The computer's summary folds "Ya pagaron en línea" and the US phones: pressed, the group opens with its people. */
+function plegarResumen(b) {
+  let g = b.parentElement; while (g && !esDeClase(g, 'br-g')) g = g.parentElement;
+  if (!g) return;
+  const id = b.classList[0], abierto = b.getAttribute('aria-expanded') === 'true', viejo = g.querySelector('[data-abierto]');
+  if (viejo) viejo.remove();
+  b.setAttribute('aria-expanded', String(!abierto));
+  const flecha = b.querySelector(deClase('br-plc')); if (flecha) flecha.style.transform = abierto ? '' : 'rotate(180deg)';
+  if (abierto) return;
+  const r = resumenDelDia(), titulo = (b.querySelector(deClase('br-plt')) || b).textContent.trim(), x = r && r.grupos.find((y) => y.titulo === titulo);
+  if (!x) return;
+  // drawn with the panel's own classes, so the opened group looks like the others
+  const c = (n) => `${id} ${id}-${n}`;
+  const div = document.createElement('div'); div.dataset.abierto = '1';
+  div.innerHTML = x.filas.map((f) => `<div class="${c('br-f')}"><div class="${c('br-1')}"><span class="${c('br-q')}">${escR(f.quien)}</span><span class="${c('br-d')} ${id}-tab">${escR(f.dato)}</span></div>${f.nota ? `<span class="${c('br-x')}">${escR(f.nota)}</span>` : ''}</div>`).join('')
+    + x.notas.map((n) => `<p class="${c('br-x')}" style="padding-bottom: 10px">${escR(n)}</p>`).join('');
+  g.append(div);
 }
 
 /** The day page's controls the drawing has and the data runs: the visit type pressed, the phone's Filtrar as a list. */
@@ -681,6 +756,9 @@ function tocarMensajes(e) {
     if (texto === 'Escribir con Claude' || texto === 'Otra versión') { const nota = (app.querySelector('#nota-claude') || {}).value || '';
       cambiarConv('conversacion/borrador', { id: S.id, ...(nota.trim() ? { nota: nota.trim() } : {}) }, { boton: a, ocupado: 'Escribiendo…' }); return; }
     if (texto === 'Copiar') { if (t) copiar(t); else avisoResena('Escribe la respuesta o pídesela a Claude.'); return; }
+    // past Meta's 24 hours: the reply copied, and Instagram or Messenger opened to paste it
+    if (R.otro && texto === R.otro.texto) { if (!t) { avisoResena('Escribe la respuesta o pídesela a Claude.'); return; }
+      copiar(t, 'Respuesta copiada. Pégala en el mensaje y mándala.'); if (R.otro.liga) window.open(R.otro.liga, '_blank', 'noopener'); return; }
     if (texto === 'Abrir el correo' && R.abrirCorreo) { window.open(R.abrirCorreo, '_blank', 'noopener'); return; }
     // sending asks once more on the same button, naming who it goes to
     if (P && P.tipo === 'enviar' && (texto === P.texto || a.dataset.confirma)) {
@@ -1346,6 +1424,11 @@ app.addEventListener('click', (e) => {
     if (rotulo === 'Semana anterior' || rotulo === 'Semana siguiente') { ir(`#/reservas/${rotulo === 'Semana anterior' ? estado.r.anterior : estado.r.siguiente}`); return; }
     if (rotulo === 'Elegir otra fecha') { elegirFecha(a); return; }
     if (rotulo === 'Cerrar' || rotulo === 'Volver a hoy') { ir(rutaDia({ sel: null, hoja: null })); return; }
+    // the service summary: to the team's WhatsApp, printed, and its folded groups on the computer
+    if (estado.tipo === 'dia' && esDeClase(a, 'br-pl')) { plegarResumen(a); return; }
+    if (estado.tipo === 'dia' && (texto === 'Mandar al equipo' || texto === 'Imprimir' || rotulo === 'Imprimir')) {
+      const r = resumenDelDia(); if (!r) { avisoResena('Este día no tiene resumen de servicio.'); return; }
+      if (texto === 'Mandar al equipo') mandarResumen(r); else imprimirResumen(r); return; }
     if ((texto === 'Lista' || texto === 'Mesas') && !tel.matches) { ir(rutaDia({ vista: texto === 'Mesas' ? 'mesas' : 'lista' })); return; }
     const x = ['Confirmar por WhatsApp', 'WhatsApp', 'Llamar', 'Correo'].includes(texto) ? reservaEnFicha() : null, t = x && telDe(x.huesped);
     if (x && texto === 'Llamar' && t) { location.href = `tel:${t.tel}`; return; }

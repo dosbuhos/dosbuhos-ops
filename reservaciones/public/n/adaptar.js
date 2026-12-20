@@ -577,14 +577,20 @@ export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo
     const M = d && d.meta, porMeta = !!(M && M.puede && M.abierta) && !anfitrion && /^(Instagram|Messenger)$/.test(f.fuente);
     const cierra = porMeta && M.hasta ? new Date(M.hasta - 6 * 3_600_000) : null;
     const plazo = cierra ? `Se puede contestar desde aquí hasta ${cierra.getUTCDate() !== new Date(ahora - 6 * 3_600_000).getUTCDate() ? 'mañana a las ' : 'las '}${String(cierra.getUTCHours()).padStart(2, '0')}:${String(cierra.getUTCMinutes()).padStart(2, '0')}.` : '';
-    const vencida = M && M.puede && !M.abierta && !anfitrion ? `Pasaron más de 24 horas: ${f.fuente} ya no deja contestarle desde Pulso.` : '';
+    const vencida = M && M.puede && !M.abierta && !anfitrion ? `Pasaron más de 24 horas desde su último mensaje: ${f.fuente} ya no deja mandarle desde Pulso. Contéstale en ${f.fuente}.` : '';
+    // Instagram and Messenger always offer to send there (Eric, 20 Dec 2026); past Meta's 24 hours, or for a chat from
+    // before the connection, the button is grey and the note under it says why
+    const red = /^(Instagram|Messenger)$/.test(f.fuente) && !anfitrion;
+    const enviarRed = { tipo: 'enviar', ruta: 'conversacion/enviar-meta', texto: `Enviar por ${f.fuente}`, liga: '', para: f.fuente, confirma: `Confirmar: enviar por ${f.fuente}` };
     CONVERSACIONES.sel.respuesta = { texto: borr,
-      principal: porMeta ? { tipo: 'enviar', ruta: 'conversacion/enviar-meta', texto: `Enviar por ${f.fuente}`, liga: '', para: f.fuente, confirma: `Confirmar: enviar por ${f.fuente}` }
+      principal: porMeta ? enviarRed : red ? { ...enviarRed, bloqueado: true }
         : envia ? { tipo: 'enviar', texto: 'Enviar por correo', liga: '', para: correo } : principal,
+      // both always (Eric, 20 Dec 2026): send from here, or copy it and open Instagram or Messenger
+      otro: red && meta ? { texto: `Copiar y abrir ${f.fuente}`, liga: meta.liga } : null,
       abrirCorreo: envia && cor ? cor.liga : '', llamar: !!wa,
       // a Tito chat Pulso hasn't tied to the person yet: it can be answered here once they write again
       nota: [borr ? 'Revísala antes de mandarla: Claude la escribe con lo que sabe Tito.' : 'Pídesela a Claude o escríbela aquí.', plazo || vencida,
-        meta && !porMeta && !M && !anfitrion && /^(Instagram|Messenger)$/.test(f.fuente) ? `Esta es de antes de conectar ${f.fuente} con Pulso: si vuelve a escribir, se le contesta desde aquí.` : '',
+        red && !porMeta && !M ? `Esta conversación es de antes de conectar ${f.fuente} con Pulso: si vuelve a escribir, se le contesta desde aquí.` : '',
         meta && !porMeta ? `${f.fuente} solo lo abre Diana.` : ''].filter(Boolean).join(' ') }; }
   return { CONVERSACIONES };
 }

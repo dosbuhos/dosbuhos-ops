@@ -100,7 +100,12 @@ live app, so the new app replaced the old one that night. What a screen shows is
   closed alone), `resumen.titoSolo` and `resumen.correo.otros`. The adapter is `adaptarConversaciones`.
 - **Reservas' day list works its controls** (16 Dec 2026): the tabs Todas, Por llegar, En mesa, Atendidas and
   Canceladas (`/t/<tab>`), the visit-type chips (`/v/<type>`, pressed again lets go; on the phone, Filtrar is the list),
-  the phone's folded "Ya atendidas", and Resumen de servicio on the computer, which opens in the panel. Search and the
+  the phone's folded "Ya atendidas", and Resumen de servicio on the computer, which opens in the panel (its folded
+  groups open with their people, 20 Dec 2026). The phone's summary works its buttons (20 Dec 2026, Eric: they did
+  nothing): "Mandar al equipo" opens the phone's share sheet with the whole summary as a WhatsApp-style message (bold
+  headings, one line per guest; a computer-sized screen opens wa.me with it), and "Imprimir" (and the printer icon at
+  the top) prints a clean page with only the summary. Both read the phone's summary page of the day, where every group
+  is open (`resumenDelDia` in `diseno/app/app.js`). Search and the
   phone's Lista/Mesas are taken off until they work. Mensajes, after Eric's first look: newest first with an order list,
   dates as Hoy, Ayer or "15 dic" ("Mar 15" read as March), tabs and filters change the list without scrolling to the
   top (Reseñas too), and rows with an "@" in their id (Instagram chats from Chatbase) open: the data hooks are escaped,
@@ -490,6 +495,9 @@ permissions it carries, for which Page and Instagram account (asked of Meta with
 returned), and counts of what the webhook has kept.
 `POST /api/conversacion/enviar-meta {id, texto}` (also under `/s/<token>/api/`): replies by Instagram or Messenger when the
 conversation is tied to its person and the guest wrote in the last 24 hours; moves it to Contactado. Hosts can't send.
+An Instagram or Messenger card always shows "Enviar por Instagram/Messenger" and "Copiar y abrir Instagram/Messenger"
+(Eric, 20 Dec 2026). Past Meta's 24 hours, or on a chat from before the connection, the send button is grey and the note
+under it says why; the team can still answer in the Instagram app or Meta's inbox at any time.
 Anything sent from Pulso (email or Meta) joins the conversation's thread at once, counts as the latest touch (so the card
 stops saying "Escribió de nuevo") and goes in the history with who sent it (`anotarEnvio` in `src/enviar.js`).
 

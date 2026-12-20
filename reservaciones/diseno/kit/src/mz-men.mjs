@@ -85,12 +85,14 @@ const ICB = { wa: 'chat', tel: 'tel', canal: 'externo', correo: 'correo', enviar
 // person wrote (WhatsApp with the text in it, the email's own thread, Meta's inbox). The frames have none.
 // The other actions go stacked full width: side by side they ran into each other in the narrow panel (Eric, 16 Dec).
 const respuestaConv = (x, { pc, bt, tam }) => { const R = x.respuesta, P = R.principal;
-  const otros = [R.texto ? 'Otra versión' : 'Escribir con Claude', ...(P && P.tipo !== 'copiar' ? ['Copiar'] : []), ...(R.abrirCorreo ? ['Abrir el correo'] : []), ...(R.llamar ? ['Llamar'] : [])];
+  // R.otro: a second way to answer (Instagram or Messenger past Meta's 24 hours: copy and open the app); it copies too,
+  // so it takes Copiar's place. P.bloqueado: the main way is drawn but can't be used now (grey); the note says why.
+  const otros = [R.texto ? 'Otra versión' : 'Escribir con Claude', ...(R.otro ? [R.otro.texto] : P && P.tipo !== 'copiar' ? ['Copiar'] : []), ...(R.abrirCorreo ? ['Abrir el correo'] : []), ...(R.llamar ? ['Llamar'] : [])];
   return `<div style="display: flex; flex-direction: column; gap: 8px">
     <div class="zf-fila"><span class="eti">Respuesta</span><span class="sm mut">Se guarda sola</span></div>
     <div class="zf-area">${esc(R.texto || '')}</div>${P ? `
-    <div class="fila-bt"><button class="${bt} bt-p" type="button">${IC2[ICB[P.tipo] || 'copiar'] ? IC2[ICB[P.tipo] || 'copiar'](tam) : ''}${esc(P.texto)}</button></div>` : ''}
-    <div class="fila-bt" style="flex-direction: column; align-items: stretch">${otros.map((t) => `<button class="${bt}" type="button" style="width: 100%">${t === 'Llamar' ? IC2.tel(tam) : ''}${t}</button>`).join('')}</div>
+    <div class="fila-bt"><button class="${bt} bt-p" type="button"${P.bloqueado ? ' disabled aria-disabled="true" style="opacity: .45; cursor: not-allowed"' : ''}>${IC2[ICB[P.tipo] || 'copiar'] ? IC2[ICB[P.tipo] || 'copiar'](tam) : ''}${esc(P.texto)}</button></div>` : ''}
+    <div class="fila-bt" style="flex-direction: column; align-items: stretch">${otros.map((t) => `<button class="${bt}" type="button" style="width: 100%">${t === 'Llamar' ? IC2.tel(tam) : R.otro && t === R.otro.texto ? IC2.externo(tam) : ''}${t}</button>`).join('')}</div>
   </div>
   ${R.nota ? `<p class="sm mut" style="margin-top: -8px">${esc(R.nota)}</p>` : ''}`; };
 export const tarjetaConv = (x, { pc = true } = {}) => { const [cls, ico, t] = CH[x.st] || CH.nueva, tam = pc ? 16 : 17, bt = `bt${pc ? ' bt-d' : ''} bt-x`, ir = pc ? '' : ' style="display: inline-flex; align-items: center; min-height: 44px"';

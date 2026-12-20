@@ -223,6 +223,16 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   ok(s.clase === 's-reservas v-tel-ficha' && s.texto.includes(carta.n) && s.y === 0, `D3 tocar una tarjeta abre su ficha, desde arriba: ${s.clase} y=${s.y}`);
   await tocar(v.p, 'button[aria-label="Cerrar"]'); await v.espera('#/reservas/2026-11-28'); s = await v.lee(); ok(s.clase === 's-reservas v-tel-reservas' && Math.abs(s.y - 900) < 5, `D4 al cerrar vuelve a la lista donde estaba: y=${s.y}`);
   await v.p.evaluate(() => scrollTo(0, 0)); ok(await tocar(v.p, 'a[href="#resumen"]'), 'D5 hay liga al resumen de servicio'); await v.espera('#/reservas/2026-11-28/resumen'); s = await v.lee(); await v.foto('resumen-tel'); ok(s.clase === 's-reservas v-tel-resumen', `D6 el resumen: ${s.clase}`);
+  // Mandar al equipo shares the summary as text (the phone's share sheet); Imprimir prints a page with only the summary
+  await v.p.evaluate(() => { window.__compartido = null; window.__impreso = null; navigator.share = async (d) => { window.__compartido = d.text; };
+    window.print = () => { window.__impreso = { clase: document.body.className, texto: (document.getElementById('impresion') || {}).innerText || '' }; }; });
+  await tocar(v.p, 'button', 'Mandar al equipo'); await v.p.waitForFunction(() => window.__compartido !== null, null, { timeout: 3000 }).catch(() => {});
+  const comp = await v.p.evaluate(() => window.__compartido || `[aviso: ${(document.getElementById('aviso-r') || {}).textContent || '-'}; botones: ${[...document.querySelectorAll('#app button')].map((b) => b.textContent.trim()).join('|')}]`);
+  ok(/^\*Resumen de servicio, /.test(comp) && /personas esperadas\.\*/.test(comp) && /\*Cuándo llegan los que reservaron\*/.test(comp) && !/undefined|NaN|\[object/.test(comp), `D6a Mandar al equipo comparte el resumen: ${comp.slice(0, 90).replace(/\n/g, ' / ')}`);
+  await tocar(v.p, 'button', 'Imprimir'); const imp = await v.p.evaluate(() => window.__impreso);
+  ok(imp && /imprimiendo/.test(imp.clase) && /Resumen de servicio/.test(imp.texto) && /personas esperadas/.test(imp.texto), `D6b Imprimir imprime solo el resumen: ${imp ? imp.texto.slice(0, 60) : 'no imprimió'}`);
+  ok(await v.p.evaluate(() => { window.__impreso = null; document.querySelector('#app button[aria-label="Imprimir"]').click(); return !!window.__impreso; }), 'D6c el ícono de imprimir de arriba también');
+  await v.p.evaluate(() => dispatchEvent(new Event('afterprint')));
   await tocar(v.p, 'button[aria-label="Volver a hoy"]'); await v.espera('#/reservas/2026-11-28'); s = await v.lee(); ok(s.clase === 's-reservas v-tel-reservas', `D7 vuelve del resumen: ${s.clase}`);
   await tocar(v.p, 'button', 'Meses'); await v.espera('#/reservas/meses'); s = await v.lee(); await v.foto('meses-tel');
   ok(s.clase === 's-reservas v-tel-meses-2' && s.ancho <= 390 && /Noviembre de 2026/.test(s.h1) && /personas atendidas hasta ayer/.test(s.texto) && !/undefined|NaN|null/.test(s.texto), `D8 Meses en el teléfono abre el mes en curso: ${s.clase} | ${s.h1} | ancho ${s.ancho}`);
@@ -654,8 +664,12 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   // an Instagram lead is answered in Instagram, even when the person left an email with Tito
   const ig = await v.p.evaluate(() => { const f = [...document.querySelectorAll('#app [role="list"] [data-id]')].find((x) => /Instagram/.test(x.innerText)); return f ? f.dataset.id : ''; });
   await v.p.evaluate((id) => { location.hash = '#/mensajes/c/' + encodeURIComponent(id); }, ig); await espera1(async () => /por Instagram/.test(await ficha()));
-  const prim = await v.p.evaluate(() => { const b = [...document.querySelectorAll('#app aside button')].find((x) => /\bbt-p\b|-bt-p\b/.test(x.className)); return b ? b.textContent.trim() : ''; });
-  ok(prim === 'Copiar y abrir Instagram', `N13e una de Instagram se contesta en Instagram: ${prim} ${(await ficha()).slice(0, 60)}`);
+  // (Eric, 20 Dec 2026) it always offers "Enviar por Instagram"; this one isn't tied to its person on Meta, so the button
+  // is grey, "Copiar y abrir Instagram" is the second one, and the note says why
+  const prim = await v.p.evaluate(() => { const b = [...document.querySelectorAll('#app aside button')].find((x) => /\bbt-p\b|-bt-p\b/.test(x.className));
+    const otros = [...document.querySelectorAll('#app aside button')].map((x) => x.textContent.trim());
+    return b ? `${b.textContent.trim()}|${b.disabled}|${otros.includes('Copiar y abrir Instagram')}|${/antes de conectar Instagram/.test(document.querySelector('#app aside').innerText)}` : ''; });
+  ok(prim === 'Enviar por Instagram|true|true|true', `N13e una de Instagram ofrece Enviar por Instagram (gris si no se puede) y Copiar y abrir: ${prim} ${(await ficha()).slice(0, 60)}`);
   for (const [b, ruta, dice] of [['Equipos', '#/mensajes/equipos', /Por equipo/], ['Tito', '#/mensajes/tito', /Cómo contestó/]]) { await tocar(v.p, 'nav[aria-label="Vistas"] a', b); await v.espera(ruta); const y = await v.lee();
     ok(y.hash === ruta && dice.test(y.texto) && !/undefined|NaN|\bnull\b/.test(y.texto) && y.ancho <= 1440, `N14 ${b} abre su página en la app nueva, con lo real: ${y.hash} | ${y.ancho} | ${(y.texto.match(/.{0,40}(undefined|NaN|\bnull\b).{0,40}/) || [''])[0]} | ${y.texto.replace(/\s+/g, ' ').slice(0, 120)}`); await v.p.evaluate(() => { location.hash = '#/mensajes'; }); await v.espera('#/mensajes'); }
   await tocar(v.p, 'button', 'Agregar un cliente'); const hoja = await v.p.evaluate(() => !!document.querySelector('form[aria-label="Agregar un cliente"]')); await v.p.evaluate(() => document.getElementById('nueva-c')?.remove());
@@ -717,6 +731,10 @@ const BARRA = 'fixed, 0 del borde, 65 px, tapa 0';
   await tocar(v.p, 'a[href="#resumen"]'); await v.espera('#/reservas/2026-11-28/resumen');
   const panel = await v.p.evaluate(() => { const a = document.querySelector('#app aside[aria-label="Resumen de servicio"]'); return a ? a.innerText.replace(/\s+/g, ' ') : ''; });
   ok(/personas esperadas/.test(panel) && /Cuándo llegan los que reservaron/.test(panel) && !/undefined|NaN/.test(panel) && await v.p.evaluate(() => !!document.querySelector('#app a[href="#resumen"][aria-current]')), `O9 Resumen de servicio se abre en el panel: ${panel.slice(0, 80)}`);
+  // on the computer: the folded groups open with their people (this panel has no Mandar al equipo or Imprimir)
+  const pl = await v.p.evaluate(() => { const b = document.querySelector('#app aside .br-pl'); if (!b) return 'sin grupos plegados'; b.click(); const g = b.closest('.br-g');
+    return `${b.getAttribute('aria-expanded')}|${(g.querySelector('.br-abierto') || {}).innerText || ''}`; });
+  ok(pl === 'sin grupos plegados' || (/^true\|./.test(pl) && !/undefined/.test(pl)), `O9a un grupo plegado se abre con su gente: ${pl.slice(0, 60)}`);
   await tocar(v.p, 'aside button[aria-label="Cerrar"]'); await v.espera('#/reservas/2026-11-28'); ok(await v.p.evaluate(() => !document.querySelector('#app aside[aria-label="Resumen de servicio"]')), 'O10 y se cierra con su X');
   ok(!v.errores.length, `O11 sin errores: ${v.errores.join(' | ')}`); await v.cerrar(); }
 { const v = await abrir({ cuando: momento('2026-11-28', '14:30'), ancho: 390 }); await v.espera(''); let s = await v.lee();
