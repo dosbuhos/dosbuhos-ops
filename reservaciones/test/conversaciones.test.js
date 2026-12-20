@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { propia } from './d1.js';
 import { normalizar, leerChats } from '../src/chatbase.js';
 import { leerCalificaciones } from '../src/calificar.js';
-import { guardar, calificarPendientes, sincronizarConversaciones, reporte, detalle, marcarAtendida, QUIETA_MS, borradorConversacion, guardarBorrador } from '../src/conversaciones.js';
+import { guardar, calificarPendientes, sincronizarConversaciones, reporte, detalle, marcarAtendida, QUIETA_MS, borradorConversacion, guardarBorrador, temporada } from '../src/conversaciones.js';
 
 const AHORA = Date.parse('2026-12-05T22:00:00Z');
 const seg = (ms) => Math.floor(ms / 1000);
@@ -441,4 +441,13 @@ test('a reply is written with what Tito knows, kept, and a person can change it'
   assert.match(conNota, /Indicaciones del equipo para esta versión[^\n]*Ofrécele la visita de cortesía/); assert.match(conNota, /La versión anterior[\s\S]*escrito a mano/);
   pedidos.length = 0; await borradorConversacion(env, id, AHORA + 3, fetcher);
   assert.doesNotMatch(pedidos.find(([u]) => u.includes('anthropic'))[1].messages[0].content, /Indicaciones del equipo/);
+  // the closer: every draft is asked to end in one next step; one we already answered days ago is a follow-up to close
+  assert.match(bC.system, /Para cerrar/); assert.match(bC.system, /Ofrece hacerle la reservación/);
+  await d1.prepare("UPDATE conversaciones SET estado='contactado', estado_en=? WHERE id=?").bind(AHORA - 3 * 86_400_000, id).run();
+  pedidos.length = 0; await borradorConversacion(env, id, AHORA + 4, fetcher);
+  const ultimoP = pedidos.find(([u]) => u.includes('anthropic'))[1];
+  assert.match(ultimoP.messages[0].content, /Etapa: seguimiento: ya le contestamos hace 3 días y no ha vuelto a escribir/);
+  // a little romance, true to the season it is
+  assert.match(ultimoP.system, /Un poco de romance/); assert.match(ultimoP.messages[0].content, /Temporada: /);
+  assert.match(temporada(Date.parse('2026-12-20T18:00:00Z')), /^invierno/); assert.match(temporada(Date.parse('2026-08-20T18:00:00Z')), /^vendimia/);
 });

@@ -7,13 +7,27 @@ import { detalle } from '../src/conversaciones.js';
 
 const AHORA = Date.parse('2026-12-16T18:00:00Z'), B = 'bodega.dosbuhos@gmail.com';
 const env0 = (d1) => ({ DB: d1, HUB_SECRET: 'h', GMAIL_OAUTH_CLIENT: 'c', GMAIL_OAUTH_SECRET: 's' });
-const desarma = (raw) => { const t = Buffer.from(raw, 'base64url').toString('utf8'); const [cab, cuerpo] = t.split('\r\n\r\n'); return { cab, texto: Buffer.from(cuerpo.replace(/\r\n/g, ''), 'base64').toString('utf8') }; };
+// the message's headers, its text part and its HTML part (multipart/alternative since 20 Dec 2026)
+const desarma = (raw) => { const t = Buffer.from(raw, 'base64url').toString('utf8'), i = t.indexOf('\r\n\r\n'), cab = t.slice(0, i), cuerpo = t.slice(i + 4);
+  const lim = (cab.match(/boundary="([^"]+)"/) || [])[1];
+  const partes = cuerpo.split(`--${lim}`).filter((p) => /Content-Type/.test(p)).map((p) => { const j = p.indexOf('\r\n\r\n'); return [p.slice(0, j), Buffer.from(p.slice(j + 4).replace(/\r\n/g, ''), 'base64').toString('utf8')]; });
+  return { cab, texto: (partes.find(([h]) => /text\/plain/.test(h)) || [])[1], html: (partes.find(([h]) => /text\/html/.test(h)) || [])[1] }; };
 
 test('the message has its headers, an encoded subject and the text intact', () => {
   const { cab, texto } = desarma(mensaje({ de: B, nombreDe: 'Bodega Dos Búhos', para: 'ana@x.com', asunto: 'Re: Menú degustación', texto: 'Hola Ana:\nsí, tenemos carta. ¡Te esperamos!', enRespuestaA: '<m2@x>', referencias: '<m1@x> <m2@x>' }));
   assert.match(cab, /^From: =\?UTF-8\?B\?.+\?= <bodega\.dosbuhos@gmail\.com>\r\nTo: ana@x\.com\r\nSubject: =\?UTF-8\?B\?/);
   assert.match(cab, /In-Reply-To: <m2@x>\r\nReferences: <m1@x> <m2@x>/);
   assert.equal(texto, 'Hola Ana:\r\nsí, tenemos carta. ¡Te esperamos!');
+});
+
+test('in the HTML part an OpenTable address reads "Book here" and keeps every parameter; the text keeps the address', () => {
+  const ot = 'https://www.opentable.com.mx/booking/experiences-availability?rid=1258120&restref=1258120&lang=es-MX&ot_source=Restaurant%20website&experienceId=796500';
+  const { texto, html } = desarma(mensaje({ de: B, nombreDe: 'Bodega Dos Búhos', para: 'don@x.com', asunto: 'Re: Tour', texto: `Hi Don,\n\nThe tour is $700 per adult:\n${ot}\n\nMenu: https://dosbuhos.com/menu/` }));
+  assert.ok(texto.includes(ot));
+  assert.ok(html.includes(`<a href="${ot.replace(/&/g, '&amp;')}">Book here</a>`), html);
+  assert.ok(html.includes('<a href="https://dosbuhos.com/menu/">See the menu</a>'));
+  const es = desarma(mensaje({ de: B, nombreDe: 'B', para: 'a@x.com', asunto: 'x', texto: `Hola Ana: la visita cuesta $700 por persona.\n${ot}` })).html;
+  assert.match(es, />Reservar aquí</);
 });
 
 test('a reply goes out in the guest\'s thread, moves it to Contactado, and needs the send permission', async () => {

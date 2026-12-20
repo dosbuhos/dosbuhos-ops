@@ -18,3 +18,26 @@ export const LIGAS = [
   { grupo: 'Conócenos', titulo: 'Cómo llegar (Google Maps)', url: 'https://maps.google.com/?q=Bodega+Dos+Buhos+San+Miguel+de+Allende' },
   { grupo: 'Prensa', titulo: 'Kit de prensa', url: 'https://hola.dosbuhos.com/press/' },
 ];
+
+/** How a link reads in an email (Eric, 20 Dec 2026: "Book here" instead of OpenTable's whole address). The address
+ *  keeps every parameter (restref, ot_source: OpenTable charges less for bookings from our own site); only the text
+ *  the guest sees is short. The same rule is in diseno/app/app.js (etiquetaLiga), for a reply copied into Gmail. */
+export function etiquetaLiga(url, ingles) {
+  let u; try { u = new URL(url); } catch { return url; }
+  if (/opentable\./.test(u.hostname)) return ingles ? 'Book here' : 'Reservar aquí';
+  if (/dosbuhos\.com$/.test(u.hostname) && /^\/menu\/?$/.test(u.pathname)) return ingles ? 'See the menu' : 'Ver el menú';
+  if (/google\.[a-z.]+$/.test(u.hostname) && /maps|\/maps/.test(u.hostname + u.pathname)) return ingles ? 'Directions' : 'Cómo llegar';
+  return `${u.hostname.replace(/^www\./, '')}${u.pathname.length > 1 ? u.pathname.replace(/\/$/, '') : ''}`;
+}
+/** A reply in English? Counted by its everyday words, so the link text matches the language. */
+export const enIngles = (t) => { const s = String(t).replace(/https?:\/\/\S+/g, ' ');
+  if (/^\s*(hi|hello|dear|good (morning|afternoon|evening))\b/i.test(s)) return true; if (/^\s*(hola|buen[oa]s|estimad[oa])\b/i.test(s)) return false;
+  return (s.match(/\b(the|and|you|your|we|for|with|here|is|it|our|to|of|per|are)\b/gi) || []).length > (s.match(/\b(el|la|los|las|que|para|con|usted|aquí|tu|es|de|del|y|por|un|una|nuestro|nuestra)\b/gi) || []).length; };
+const escH = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+/** The reply as HTML: paragraphs and line breaks kept, each address a short link. */
+export function htmlConLigas(texto) {
+  const ingles = enIngles(texto);
+  const cuerpo = escH(texto).replace(/https?:\/\/[^\s<>"]+[^\s<>".,;:!?)]/g, (u) => { const real = u.replace(/&amp;/g, '&');
+    return `<a href="${escH(real)}">${escH(etiquetaLiga(real, ingles))}</a>`; });
+  return `<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.5; color: #1c1a18">${cuerpo.split(/\n{2,}/).map((p) => `<p style="margin: 0 0 12px">${p.replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
+}

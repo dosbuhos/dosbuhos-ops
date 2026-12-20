@@ -762,7 +762,31 @@ function arreglarMensajes({ ETAPAS_C, PERSONAS_C }) {
 function areaConv() { const n = [...app.querySelectorAll('aside[aria-label^="Conversación"] span, section[role="dialog"] span')].find((x) => /^(Se guarda sola|Guardando…|Guardada)$/.test(x.textContent.trim()));
   return n && n.parentElement ? n.parentElement.nextElementSibling : null; }
 const textoConv = () => { const a = areaConv(); return a ? a.innerText.replace(/\u00a0/g, ' ').trim() : ''; };
-const copiar = (t, despues) => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => avisoResena(despues || 'Respuesta copiada.'), () => avisoResena('No se pudo copiar; selecciona el texto y cópialo.'));
+// How a link reads when a reply is pasted into Gmail: "Reservar aquí" / "Book here", the whole address behind it.
+// The same rule as etiquetaLiga in src/ligas.js, which the emails Pulso sends use.
+function etiquetaLiga(url, ingles) {
+  let u; try { u = new URL(url); } catch { return url; }
+  if (/opentable\./.test(u.hostname)) return ingles ? 'Book here' : 'Reservar aquí';
+  if (/dosbuhos\.com$/.test(u.hostname) && /^\/menu\/?$/.test(u.pathname)) return ingles ? 'See the menu' : 'Ver el menú';
+  if (/google\.[a-z.]+$/.test(u.hostname) && /maps|\/maps/.test(u.hostname + u.pathname)) return ingles ? 'Directions' : 'Cómo llegar';
+  return `${u.hostname.replace(/^www\./, '')}${u.pathname.length > 1 ? u.pathname.replace(/\/$/, '') : ''}`;
+}
+const enIngles = (t) => { const s = String(t).replace(/https?:\/\/\S+/g, ' ');
+  if (/^\s*(hi|hello|dear|good (morning|afternoon|evening))\b/i.test(s)) return true; if (/^\s*(hola|buen[oa]s|estimad[oa])\b/i.test(s)) return false;
+  return (s.match(/\b(the|and|you|your|we|for|with|here|is|it|our|to|of|per|are)\b/gi) || []).length > (s.match(/\b(el|la|los|las|que|para|con|usted|aquí|tu|es|de|del|y|por|un|una|nuestro|nuestra)\b/gi) || []).length; };
+function htmlConLigas(texto) {
+  const ingles = enIngles(texto), escH = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const cuerpo = escH(texto).replace(/https?:\/\/[^\s<>"]+[^\s<>".,;:!?)]/g, (u) => { const real = u.replace(/&amp;/g, '&'); return `<a href="${escH(real)}">${escH(etiquetaLiga(real, ingles))}</a>`; });
+  return cuerpo.split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+}
+/** A reply with links is copied as rich text too, so a paste into Gmail shows the short links; elsewhere the text. */
+const copiar = (t, despues) => {
+  const rico = /https?:\/\//.test(t) && navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined';
+  const p = !navigator.clipboard ? Promise.reject() : rico
+    ? navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([t], { type: 'text/plain' }), 'text/html': new Blob([htmlConLigas(t)], { type: 'text/html' }) })]).catch(() => navigator.clipboard.writeText(t))
+    : navigator.clipboard.writeText(t);
+  return p.then(() => avisoResena(despues || 'Respuesta copiada.'), () => avisoResena('No se pudo copiar; selecciona el texto y cópialo.'));
+};
 let guardaConv = null;
 app.addEventListener('input', (e) => {
   if (estado.tipo !== 'mensajes' || !estado.ficha) return; const a = areaConv(); if (!a || !a.contains(e.target)) return;

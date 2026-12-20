@@ -495,6 +495,12 @@ permissions it carries, for which Page and Instagram account (asked of Meta with
 returned), and counts of what the webhook has kept.
 `POST /api/conversacion/enviar-meta {id, texto}` (also under `/s/<token>/api/`): replies by Instagram or Messenger when the
 conversation is tied to its person and the guest wrote in the last 24 hours; moves it to Contactado. Hosts can't send.
+Emails Pulso sends are text plus HTML (20 Dec 2026): in the HTML an OpenTable address reads "Book here" / "Reservar
+aquí" and the menu "See the menu" / "Ver el menú", in the reply's language, with every parameter kept behind it
+(`htmlConLigas` in `src/ligas.js`); "Copiar" puts the same rich text on the clipboard for a paste into Gmail.
+Claude's drafts (`SISTEMA_RESPUESTA`, `borradorConversacion`) are told the lead's stage (a first answer, or a follow-up
+to someone we answered who went quiet, with the days) and the season (`temporada`): every draft ends in one next step,
+offers to make the booking for them, and carries one warm, true sentence about the place at this time of year.
 An Instagram or Messenger card always shows "Enviar por Instagram/Messenger" and "Copiar y abrir Instagram/Messenger"
 (Eric, 20 Dec 2026). Past Meta's 24 hours, or on a chat from before the connection, the send button is grey and the note
 under it says why; the team can still answer in the Instagram app or Meta's inbox at any time.

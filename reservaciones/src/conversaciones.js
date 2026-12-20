@@ -498,9 +498,22 @@ export const SISTEMA_RESPUESTA = `Escribes, como el equipo de Bodega Dos Búhos 
 - Nunca hables de lo que el equipo puede o no puede ver, saber o revisar (sistemas, disponibilidad, "desde aquí", Tito). Si los horarios libres se ven al reservar, basta con la liga.
 - Eventos, bodas y grupos grandes: no des precios; di que alguien del equipo de eventos le escribe para conocer la fecha, el número de personas y lo que busca, y ofrece una llamada.
 - Correo: empieza con "Hola <nombre>:" (o "Hi <name>," en inglés), de 2 a 4 párrafos cortos, y cierra con "Saludos,\nEquipo Dos Búhos". WhatsApp, Instagram o Messenger: de 2 a 4 líneas cortas, sin asunto, cierra con "— Dos Búhos".
+- Para cerrar (Eric, 20 dic 2026: cada respuesta es para que reserve): termina siempre con un solo siguiente paso claro, la liga para reservar o una pregunta que se conteste en una línea ("¿Les apartamos la mesa a la 1:15?"). Ofrece hacerle la reservación nosotros: que conteste con la fecha, la hora, cuántas personas y su nombre. Urgencia solo si es verdad y viene al caso (fin de año, fines de semana, grupos), en una frase y sin presionar. Nada de descuentos ni regalos que no estén en los datos o en las indicaciones del equipo.
+- Un poco de romance, sin ser empalagosa (Eric, 20 dic 2026): una frase cálida y concreta de cómo se ve y se siente venir ahora, con lo que dice "Temporada" (el viñedo, la luz, la carta de temporada de la cocina, la comida bajo los mezquites). Que dé ganas de venir; nunca inventes cosechas, platillos ni eventos que no estén en los datos.
+- Seguimiento (cuando la etapa dice que ya le contestamos y no ha vuelto a escribir): no repitas lo que ya le dijimos. De 3 a 5 líneas: retoma en una frase lo que quería, la urgencia si es real, las ligas para reservar y la oferta de hacerle la reservación, y cierra con una pregunta. Sin reproches ni "solo quería saber si".
 - Texto plano, sin markdown. Entrega la respuesta con la herramienta respuesta.`;
 const HERRAMIENTA_R = { name: 'respuesta', description: 'La respuesta lista para mandar', input_schema: { type: 'object', required: ['texto'], properties: { texto: { type: 'string' } } } };
 
+/** What the estate is like this time of year, for the draft's one warm sentence (San Miguel, 2,000 m; harvest in
+ *  August and September). Only what is true every year: the draft adds nothing it is not given. */
+export function temporada(ahora) {
+  const m = new Date(ahora - 6 * 3_600_000).getUTCMonth() + 1;
+  if (m === 12 || m <= 2) return 'invierno: días soleados y tardes frescas, el viñedo en reposo, la carta de temporada de la cocina; en diciembre, las fiestas de fin de año';
+  if (m <= 5) return 'primavera: el viñedo brotando, días cálidos y luminosos, comer afuera bajo los mezquites';
+  if (m <= 7) return 'principios de verano y lluvias: el viñedo verde y las uvas creciendo, tardes frescas después de la lluvia';
+  if (m <= 9) return 'vendimia: la cosecha de uva en el viñedo, el viñedo verde y cargado';
+  return 'otoño, después de la vendimia: el viñedo cambiando de color, días templados y la carta de temporada de la cocina';
+}
 // "Otra versión" can carry the team's note (Eric, 20 Dec 2026: "for this client I might suggest to comp their visit"):
 // it is followed over the general rules, with the last draft to correct; Claude still invents no fact Tito did not give.
 export async function borradorConversacion(env, id, ahora, fetcher = fetch, nota = '') {
@@ -510,7 +523,13 @@ export async function borradorConversacion(env, id, ahora, fetcher = fetch, nota
   const canal = c.canal === 'correo' ? 'correo' : c.fuente && c.fuente !== 'Widget or Iframe' ? c.fuente : 'el chat del sitio web';
   const pidio = [c.pregunta, c.resumen].filter(Boolean).join('. ');
   const datos = await preguntarTito(env, `Consulta interna del equipo de Dos Búhos; no es un huésped. Una persona escribió por ${canal}. Lo que pidió: ${pidio || '(sin resumen)'}. Sus palabras: ${suyos.join(' / ').slice(0, 1800)}. Dame todos los datos que tengas para contestarle bien: lo que ofrecemos para eso, precios, días y horarios, políticas y las ligas exactas para reservar o ver más.`, fetcher);
+  // where the lead stands: a first answer, or a follow-up to someone we already answered who went quiet (the closer's job)
+  const ultimo = msgs[msgs.length - 1], yaContestamos = PIPELINE.has(c.estado) || (!!ultimo && ultimo.r !== 'u');
+  const callado = yaContestamos && c.estadoEn && ahora - c.estadoEn > 86_400_000 ? Math.floor((ahora - c.estadoEn) / 86_400_000) : 0;
+  const etapa = yaContestamos ? `seguimiento: ya le contestamos${callado ? ` hace ${callado} ${callado === 1 ? 'día' : 'días'}` : ''} y no ha vuelto a escribir; escribe un seguimiento corto para que reserve`
+    : 'primera respuesta a lo que preguntó';
   const texto = [`Canal de la respuesta: ${c.canal === 'correo' ? 'correo (en el mismo hilo)' : canal === 'el chat del sitio web' ? 'WhatsApp o correo, a su contacto' : canal}`,
+    `Etapa: ${etapa}`, `Temporada: ${temporada(ahora)}`,
     `Nombre: ${c.nombre || '(no lo sabemos)'}`, `Tipo de persona: ${c.quien || 'huésped'} · Tema: ${c.area || 'otro'}`, `Lo que pidió (resumen): ${pidio || '(sin resumen)'}`,
     `Conversación (u = la persona, b = ${c.canal === 'correo' ? 'nosotros' : 'Tito, nuestro asistente'}):\n${msgs.slice(-12).map((m) => `${m.r}: ${String(m.t).slice(0, 1500)}`).join('\n')}`,
     `Datos de Tito, nuestra fuente de verdad:\n${datos || '(Tito no contestó: no des precios, horarios ni platillos; di que el equipo confirma los detalles)'}`,

@@ -4,6 +4,7 @@
 //   enviarCorreo(env, id, texto, quien, ahora)   -> { ok, para } | { error }
 import { tokenDe, BUZON_BODEGA, PUEDE_ENVIAR } from './bodega.js';
 import { marcarEstado } from './conversaciones.js';
+import { htmlConLigas } from './ligas.js';
 
 const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users/me';
 const enc = new TextEncoder();
@@ -14,11 +15,15 @@ const palabra = (t) => (/^[\x20-\x7e]*$/.test(t) ? t : `=?UTF-8?B?${b64(enc.enco
 const lineas = (s) => s.replace(/(.{76})/g, '$1\r\n');
 
 /** The message, ready for Gmail's raw field. */
+// Text and HTML (Eric, 20 Dec 2026): the guest's mail shows the HTML, where an OpenTable address reads "Book here"
+// and keeps every parameter; a mail app without HTML shows the text with the whole address.
 export function mensaje({ de, nombreDe, para, asunto, texto, enRespuestaA = '', referencias = '' }) {
+  const limite = `pulso-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+  const parte = (tipo, cuerpo) => [`--${limite}`, `Content-Type: ${tipo}; charset=UTF-8`, 'Content-Transfer-Encoding: base64', '', lineas(b64(enc.encode(cuerpo.replace(/\r?\n/g, '\r\n'))))].join('\r\n');
   const hs = [`From: ${palabra(nombreDe)} <${de}>`, `To: ${para}`, `Subject: ${palabra(asunto)}`, 'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64',
+    `Content-Type: multipart/alternative; boundary="${limite}"`,
     ...(enRespuestaA ? [`In-Reply-To: ${enRespuestaA}`, `References: ${referencias || enRespuestaA}`] : [])];
-  return b64u(enc.encode(`${hs.join('\r\n')}\r\n\r\n${lineas(b64(enc.encode(texto.replace(/\r?\n/g, '\r\n'))))}`));
+  return b64u(enc.encode(`${hs.join('\r\n')}\r\n\r\n${parte('text/plain', texto)}\r\n${parte('text/html', htmlConLigas(texto))}\r\n--${limite}--\r\n`));
 }
 
 export async function enviarCorreo(env, id, texto, quien, ahora, fetcher = fetch) {
