@@ -179,14 +179,17 @@ export async function traerMeta(env, ahora, fetcher = fetch) {
       // the list first, then each recent conversation's messages: Instagram refuses both in one call ("reduce the amount of data")
       const pedir = async (ruta) => { const j = await (await fetcher(`${GRAPH}/${ruta}`, { headers: { authorization: `Bearer ${env.META_PAGE_TOKEN}` } })).json();
         if (j.error) throw new Error(String(j.error.message || 'Meta no respondió').slice(0, 200)); return j; };
+      // after the first fill, only conversations that moved since the last good read (ten minutes of overlap)
+      const previa = await db.prepare('SELECT leida_en FROM meta_sync WHERE plataforma=?').bind(plataforma).first();
+      const desde = Math.max(ahora - TRAER_MS, ((previa && previa.leida_en) || 0) - 600_000);
       const j = await pedir(`me/conversations?platform=${plataforma}&fields=updated_time,participants&limit=25`);
-      for (const c of j.data || []) if (c.id && Date.parse(c.updated_time) >= ahora - TRAER_MS) c.messages = (await pedir(`${encodeURIComponent(c.id)}?fields=messages.limit(20){id,created_time,from,message}`)).messages;
+      j.data = (j.data || []).filter((c) => c.id && Date.parse(c.updated_time) >= desde);
+      for (const c of j.data) c.messages = (await pedir(`${encodeURIComponent(c.id)}?fields=messages.limit(20){id,created_time,from,message}`)).messages;
       // our side: the account the token speaks for; with no list (Meta didn't say), the one in every conversation
       let nuestra = nuestras[plataforma];
       if (!nuestra.size) { const cuenta = new Map(); for (const c of j.data || []) for (const p of c.participants?.data || []) cuenta.set(String(p.id), (cuenta.get(String(p.id)) || 0) + 1);
         const [top] = [...cuenta].sort((a, b) => b[1] - a[1]); if (top && top[1] > 1) nuestra = new Set([top[0]]); }
       for (const c of j.data || []) {
-        if (Date.parse(c.updated_time) < ahora - TRAER_MS) continue;
         const otro = (c.participants?.data || []).map((p) => String(p.id)).find((x) => !nuestra.has(x));
         if (!otro) continue;
         for (const m of c.messages?.data || []) {

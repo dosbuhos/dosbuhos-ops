@@ -177,8 +177,9 @@ test("Tito's chat with the same person joins the card, keeping its status, owner
 test("Meta's conversation list fills what the webhook missed, once, with the person's name", async () => {
   const { d1 } = propia(), env = env0(d1), t = (ms) => new Date(ms).toISOString().replace('Z', '+0000');
   await recibir(env, ig('111', 'Hola, ¿abren mañana?', AHORA - 120_000, 'm1'), AHORA);
+  const pedidas = [];
   const fetcher = async (u) => {
-    u = String(u);
+    u = String(u); pedidas.push(u);
     if (u.includes('/debug_token')) return new Response(JSON.stringify({ data: { is_valid: true, profile_id: '197', granular_scopes: [{ scope: 'instagram_manage_messages', target_ids: ['178'] }] } }));
     if (u.includes('platform=instagram')) return new Response(JSON.stringify({ data: [{ id: 'c1', updated_time: t(AHORA - 60_000), participants: { data: [{ id: '178', username: 'vinedodosbuhos' }, { id: '111', username: 'ana' }] } },
       { id: 'c2', updated_time: t(AHORA - 40 * 86_400_000), participants: { data: [{ id: '178' }, { id: '444' }] } }] }));
@@ -193,7 +194,12 @@ test("Meta's conversation list fills what the webhook missed, once, with the per
   assert.deepEqual(JSON.parse(f.transcripcion).map((m) => m.r), ['u', 'a']);
   assert.equal(f.nombre, 'Ana Ruiz');
   assert.equal(await fila(d1, hiloId('instagram', '444')), null);         // older than a week: left alone
-  assert.deepEqual((await traerMeta(env, AHORA, fetcher)).instagram, { traidos: 0 });
+  // the next read asks only for conversations that moved since this one
+  assert.deepEqual((await traerMeta(env, AHORA, fetcher)).instagram, { traidos: 0 });    // read again: nothing twice
+  await d1.prepare('UPDATE meta_sync SET leida_en=?').bind(AHORA + 3_600_000).run();
+  const antes = pedidas.length;
+  assert.deepEqual((await traerMeta(env, AHORA + 3_700_000, fetcher)).instagram, { traidos: 0 });
+  assert.ok(!pedidas.slice(antes).some((u) => u.includes('/c1?')));
   const sync = (await d1.prepare('SELECT plataforma, leida_en, error FROM meta_sync ORDER BY plataforma').all()).results;
   assert.deepEqual(sync.map((x) => [x.plataforma, !!x.leida_en, x.error]), [['instagram', true, ''], ['messenger', false, 'Falta un permiso']]);
 });
