@@ -544,6 +544,26 @@ export async function api(request, env, { ruta, url, yo, hoy, ahora, fetcher = f
     }
     return json({ flyer: await empezar(env, f, { tipo: 'hacer', quien, email, hoy, ahora }) });
   }
+  // The ads made in the chat before the flyer maker existed (Eric, 20 Dec 2026: "load them into the app ... so the
+  // initial work we did can populate the app"), each under its program with every picture as a version and his verdict
+  // in the notes. public/flyer-archivo/manifest.json lists them; admins only, one ad per call; an ad already imported
+  // (instancia 'archivo:<clave>') is skipped, so running it again adds nothing.
+  if (ruta === '/flyer/archivo') {
+    if (!yo.admin) return json({ error: 'Solo un administrador.' }, 403);
+    const leer = async (p) => { const r = await env.ASSETS.fetch(new Request(`https://pulso.local/flyer-archivo/${p}`)); if (!r.ok) throw new Error(`Falta ${p} en el archivo.`); return r; };
+    const man = await (await leer('manifest.json')).json();
+    const hechos = new Set(((await db.prepare("SELECT instancia FROM flyers WHERE instancia LIKE 'archivo:%'").all()).results || []).map((x) => x.instancia.slice(8)));
+    if (!b.clave) return json({ lista: man.map((e) => ({ clave: e.clave, titulo: e.titulo, hecho: hechos.has(e.clave) })) });
+    const e = man.find((x) => x.clave === b.clave); if (!e) return json({ error: 'Ese anuncio no está en el archivo.' }, 404);
+    if (hechos.has(e.clave)) return json({ ya: true });
+    const ficha = await fichaFlyer(env, e.llave, hoy); if (!ficha) return json({ error: `No encontré el programa ${e.llave}.` }, 404);
+    const dir = { notas: e.notas, idea: e.idea, truco: e.truco, voz: e.voz, titular: e.titular, subtitulo: '', datos: [], precio: '', precio_nota: '', alcohol: true, foto: '', prompt: e.prompt || '' };
+    const r = await db.prepare("INSERT INTO flyers (llave, titulo, mes, pedido, direccion, maqueta, por, instancia, creado, actualizado) VALUES (?, ?, ?, '', ?, ?, ?, ?, ?, ?)")
+      .bind(e.llave, corto(ficha.titulo, 200), ficha.mes, JSON.stringify(dir), JSON.stringify({ subir: 0, elementos: [] }), 'Lechuza · chat con Eric', `archivo:${e.clave}`, ahora, ahora).run();
+    const f = await uno(db, r.meta.last_row_id);
+    for (const v of e.versiones) await nuevaVersion(db, f, aBase64(await (await leer(v.archivo)).arrayBuffer()), v.pedido, '', ahora);
+    return json({ id: f.id, versiones: e.versiones.length });
+  }
   if (ruta === '/flyer/nuevo') return flujo((av) => nuevo(env, { llave: b.llave, pedido: b.pedido, id: Number(b.id) || 0 }, hoy, quien, ahora, av, fetcher));
   if (ruta === '/flyer/imagen') return flujo((av) => imagen(env, b, av, fetcher));
   if (ruta === '/flyer/maquetar') return flujo((av) => maquetar(env, b, hoy, av, fetcher));

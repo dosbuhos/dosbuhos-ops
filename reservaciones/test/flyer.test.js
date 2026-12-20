@@ -269,3 +269,18 @@ test('a program holds at most 5 flyers: the sixth asks to remove one first', asy
   await d1.prepare("UPDATE flyers SET trabajo='' WHERE id=?").bind(otro).run();
   assert.equal((await llamar(F.env, '/flyer/hacer', { llave: 'p:1', id: otro }, fetcher)).status, 200);
 });
+
+test('the chat ads go into the app under their programs, once, with every picture as a version (admins only)', async () => {
+  const { d1 } = propia(), { fetcher } = falsos();
+  const man = [{ clave: 'a', llave: 'p:1', titulo: 'Catas', titular: 'Sin *etiqueta*.', truco: 'Bodegón', voz: 'Editorial', notas: 'La idea. Eric: «Super good».', idea: 'La idea.', prompt: 'Make a photograph.',
+    versiones: [{ archivo: 'a/1.jpg', pedido: 'Imagen de ChatGPT' }, { archivo: 'a/2.jpg', pedido: 'Anuncio terminado' }] }];
+  const ASSETS = { fetch: async (rq) => { const p = new URL(rq.url).pathname.replace('/flyer-archivo/', ''); return p === 'manifest.json' ? new Response(JSON.stringify(man)) : /^a\/\d\.jpg$/.test(p) ? new Response(new Uint8Array(3000).fill(7)) : new Response('', { status: 404 }); } };
+  const env = { DB: d1, ASSETS }, ir = (yo, cuerpo) => api(pedir('/flyer/archivo', cuerpo), env, { yo, hoy: HOY, ahora: AHORA, fetcher, ruta: '/flyer/archivo', url: new URL('https://pulso.local/api/flyer/archivo') });
+  assert.equal((await ir({ rol: 'Ventas', email: 'x@dosbuhos.com' }, {})).status, 403);
+  assert.deepEqual((await (await ir(YO, {})).json()).lista, [{ clave: 'a', titulo: 'Catas', hecho: false }]);
+  const r = await (await ir(YO, { clave: 'a' })).json(); assert.equal(r.versiones, 2);
+  assert.deepEqual(await (await ir(YO, { clave: 'a' })).json(), { ya: true });
+  const f = (await (await api(pedir('/flyer?llave=p:1', null, 'GET'), env, { yo: YO, hoy: HOY, ahora: AHORA, fetcher, ruta: '/flyer', url: new URL('https://pulso.local/api/flyer?llave=p:1') })).json()).flyers[0];
+  assert.equal(f.version, 2); assert.equal(f.versiones.length, 2); assert.equal(f.versiones[1].pedido, 'Anuncio terminado'); assert.equal(f.direccion.titular, 'Sin *etiqueta*.');
+  assert.deepEqual(f.maqueta.elementos, []); assert.equal(f.estado, 'borrador'); assert.equal(f.trabajo, '');
+});
