@@ -501,6 +501,10 @@ aquí" and the menu "See the menu" / "Ver el menú", in the reply's language, wi
 Claude's drafts (`SISTEMA_RESPUESTA`, `borradorConversacion`) are told the lead's stage (a first answer, or a follow-up
 to someone we answered who went quiet, with the days) and the season (`temporada`): every draft ends in one next step,
 offers to make the booking for them, and carries one warm, true sentence about the place at this time of year.
+Drafts and Tito work from the same thing (Eric, 20 Dec 2026): besides asking Tito for the facts, each draft gets Tito's
+own instructions from Chatbase (`instruccionesTito`), so who handles what, contacts and policies match what Tito says.
+Groups of 10 or fewer are never sent to events, and no draft offers transport or packages we don't have. To change a
+fact or a rule, change it in Tito (Chatbase), not in the prompt.
 An Instagram or Messenger card always shows "Enviar por Instagram/Messenger" and "Copiar y abrir Instagram/Messenger"
 (Eric, 20 Dec 2026). Past Meta's 24 hours, or on a chat from before the connection, the send button is grey and the note
 under it says why; the team can still answer in the Instagram app or Meta's inbox at any time.

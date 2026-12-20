@@ -423,14 +423,17 @@ test('a reply is written with what Tito knows, kept, and a person can change it'
   const { d1 } = propia(), env = { DB: d1, ANTHROPIC_API_KEY: 'k', CHATBASE_API_KEY: 'c', CHATBASE_AGENT_ID: 'ag' };
   await guardar(d1, [normalizar(exportada('r'))]);
   const pedidos = [];
-  const fetcher = async (u, o) => { pedidos.push([u, JSON.parse(o.body)]);
+  const fetcher = async (u, o) => { pedidos.push([u, o && o.body ? JSON.parse(o.body) : null]);
+    if (/\/agents\/ag$/.test(u)) return new Response(JSON.stringify({ instructions: 'De 10 personas o menos: reservaciones, nunca eventos. No tenemos transporte propio.' }));
     if (u.includes('chatbase')) return new Response(JSON.stringify({ data: { role: 'assistant', parts: [{ type: 'text', text: 'Hay carta a la carta; reserva en https://ot.example/mesa' }] } }));
     return new Response(JSON.stringify({ content: [{ type: 'tool_use', name: 'respuesta', input: { texto: 'Hola Ana: sí tenemos carta. https://ot.example/mesa\n\nSaludos,\nEquipo Dos Búhos' } }] })); };
   const id = (await d1.prepare('SELECT id FROM conversaciones').first()).id;
   const t = await borradorConversacion(env, id, AHORA, fetcher);
   assert.match(t, /^Hola Ana/); assert.equal((await detalle(env, id)).borrador, t);
   // Tito was asked as the team, with stream off, and his answer reached Claude with our public links
-  const [uT, bT] = pedidos[0], [, bC] = pedidos[1];
+  const [uT, bT] = pedidos.find(([u]) => /\/chat$/.test(u)), [, bC] = pedidos.find(([u]) => u.includes('anthropic'));
+  // Tito's own rules reach Claude too, so a draft never routes or promises what Tito wouldn't (Eric, 20 Dec 2026)
+  assert.match(bC.messages[0].content, /Reglas de Tito[^\n]*\n[^\n]*nunca eventos\. No tenemos transporte propio/); assert.match(bC.system, /De 10 personas o menos no es eventos/);
   assert.match(uT, /\/agents\/ag\/chat$/); assert.equal(bT.stream, false); assert.match(bT.message, /Consulta interna del equipo/);
   assert.match(bC.messages[0].content, /carta a la carta/); assert.match(bC.messages[0].content, /opentable\.com\.mx/); assert.match(bC.system, /Nunca inventes precios/);
   assert.ok(await guardarBorrador(env, id, 'Hola Ana, escrito a mano.', AHORA + 1)); assert.equal((await detalle(env, id)).borrador, 'Hola Ana, escrito a mano.');

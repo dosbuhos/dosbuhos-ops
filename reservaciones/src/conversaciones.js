@@ -492,11 +492,12 @@ const CANAL_TXT = { correo: 'correo', chat: 'chat', manual: 'mensaje' };
 export const SISTEMA_RESPUESTA = `Escribes, como el equipo de Bodega Dos Búhos (San Miguel de Allende), la respuesta a una persona que nos escribió. La revisa y la manda alguien del equipo.
 - En el idioma en que escribió la persona. Cálida, directa y concreta; sin frases hechas de publicidad, sin exagerar, sin emojis.
 - Primero contesta exactamente lo que preguntó; luego, en una o dos frases, lo que hace especial venir: viñedo orgánico certificado a 2,000 m, la huerta, una cocina de lo que da el rancho y los ranchos cercanos, la comida bajo los mezquites con el viñedo al fondo, cada plato con su vino. Solo lo que venga al caso.
-- Usa solo los datos de Tito y las ligas que te damos. Nunca inventes precios, platillos, horarios ni políticas; si falta un dato, di que el equipo lo confirma.
+- Usa solo los datos y las reglas de Tito y las ligas que te damos; en a quién se manda cada persona y en contactos, sigue sus reglas al pie de la letra. Nunca inventes precios, platillos, horarios ni políticas; si falta un dato, di que el equipo lo confirma.
 - Incluye la liga exacta para reservar lo que le interesa (como URL sola, sin formato) y, si ayuda, la del menú o la de la experiencia. A lo más 3 ligas: solo las que contestan lo que pidió.
 - Breve: un correo de no más de 140 palabras; un mensaje de no más de 55. Solo lo que la persona necesita para decidir y reservar: no agregues políticas o detalles que no preguntó (tolerancias, confirmaciones, letra chica).
 - Nunca hables de lo que el equipo puede o no puede ver, saber o revisar (sistemas, disponibilidad, "desde aquí", Tito). Si los horarios libres se ven al reservar, basta con la liga.
-- Eventos, bodas y grupos grandes: no des precios; di que alguien del equipo de eventos le escribe para conocer la fecha, el número de personas y lo que busca, y ofrece una llamada.
+- De 10 personas o menos no es eventos, aunque pidan visita y comida juntas: se reserva en línea y tú ofreces hacerles la reservación. Nunca ofrezcas transporte ni paquetes que no existen.
+- Eventos, bodas y grupos de más de 10: no des precios; di que alguien del equipo de eventos le escribe para conocer la fecha, el número de personas y lo que busca, y ofrece una llamada.
 - Correo: empieza con "Hola <nombre>:" (o "Hi <name>," en inglés), de 2 a 4 párrafos cortos, y cierra con "Saludos,\nEquipo Dos Búhos". WhatsApp, Instagram o Messenger: de 2 a 4 líneas cortas, sin asunto, cierra con "— Dos Búhos".
 - Para cerrar (Eric, 20 dic 2026: cada respuesta es para que reserve): termina siempre con un solo siguiente paso claro, la liga para reservar o una pregunta que se conteste en una línea ("¿Les apartamos la mesa a la 1:15?"). Ofrece hacerle la reservación nosotros: que conteste con la fecha, la hora, cuántas personas y su nombre. Urgencia solo si es verdad y viene al caso (fin de año, fines de semana, grupos), en una frase y sin presionar. Nada de descuentos ni regalos que no estén en los datos o en las indicaciones del equipo.
 - Un poco de romance, sin ser empalagosa (Eric, 20 dic 2026): una frase cálida y concreta de cómo se ve y se siente venir ahora, con lo que dice "Temporada" (el viñedo, la luz, la carta de temporada de la cocina, la comida bajo los mezquites). Que dé ganas de venir; nunca inventes cosechas, platillos ni eventos que no estén en los datos.
@@ -522,7 +523,9 @@ export async function borradorConversacion(env, id, ahora, fetcher = fetch, nota
   const msgs = (c.mensajes || []).filter((m) => m && m.t), suyos = msgs.filter((m) => m.r === 'u').slice(-4).map((m) => String(m.t).slice(0, 1500));
   const canal = c.canal === 'correo' ? 'correo' : c.fuente && c.fuente !== 'Widget or Iframe' ? c.fuente : 'el chat del sitio web';
   const pidio = [c.pregunta, c.resumen].filter(Boolean).join('. ');
-  const datos = await preguntarTito(env, `Consulta interna del equipo de Dos Búhos; no es un huésped. Una persona escribió por ${canal}. Lo que pidió: ${pidio || '(sin resumen)'}. Sus palabras: ${suyos.join(' / ').slice(0, 1800)}. Dame todos los datos que tengas para contestarle bien: lo que ofrecemos para eso, precios, días y horarios, políticas y las ligas exactas para reservar o ver más.`, fetcher);
+  // Tito's own rules (who handles what, contacts, policies) ride along with his facts, so drafts and Tito never disagree
+  // (Eric, 20 Dec 2026: "we need to be working from the same thing").
+  const [datos, reglas] = await Promise.all([preguntarTito(env, `Consulta interna del equipo de Dos Búhos; no es un huésped. Una persona escribió por ${canal}. Lo que pidió: ${pidio || '(sin resumen)'}. Sus palabras: ${suyos.join(' / ').slice(0, 1800)}. Dame todos los datos que tengas para contestarle bien: lo que ofrecemos para eso, precios, días y horarios, políticas y las ligas exactas para reservar o ver más.`, fetcher), instruccionesTito(env, fetcher)]);
   // where the lead stands: a first answer, or a follow-up to someone we already answered who went quiet (the closer's job)
   const ultimo = msgs[msgs.length - 1], yaContestamos = PIPELINE.has(c.estado) || (!!ultimo && ultimo.r !== 'u');
   const callado = yaContestamos && c.estadoEn && ahora - c.estadoEn > 86_400_000 ? Math.floor((ahora - c.estadoEn) / 86_400_000) : 0;
@@ -533,6 +536,7 @@ export async function borradorConversacion(env, id, ahora, fetcher = fetch, nota
     `Nombre: ${c.nombre || '(no lo sabemos)'}`, `Tipo de persona: ${c.quien || 'huésped'} · Tema: ${c.area || 'otro'}`, `Lo que pidió (resumen): ${pidio || '(sin resumen)'}`,
     `Conversación (u = la persona, b = ${c.canal === 'correo' ? 'nosotros' : 'Tito, nuestro asistente'}):\n${msgs.slice(-12).map((m) => `${m.r}: ${String(m.t).slice(0, 1500)}`).join('\n')}`,
     `Datos de Tito, nuestra fuente de verdad:\n${datos || '(Tito no contestó: no des precios, horarios ni platillos; di que el equipo confirma los detalles)'}`,
+    ...(reglas ? [`Reglas de Tito, las mismas para él y para el equipo (síguelas en datos, contactos, políticas y a quién se manda cada persona; su manera de hablar no):\n${reglas}`] : []),
     `Ligas públicas que puedes usar:\n${LIGAS.map((l) => `- ${l.titulo}: ${l.url}`).join('\n')}`,
     ...(String(nota || '').trim() ? [`Indicaciones del equipo para esta versión (síguelas; pesan más que las reglas generales, pero no inventes datos que no tenemos): ${String(nota).trim().slice(0, 600)}`,
       ...(c.borrador ? [`La versión anterior, para rehacerla con esas indicaciones:\n${String(c.borrador).slice(0, 3000)}`] : [])] : [])].join('\n\n');
