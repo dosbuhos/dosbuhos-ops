@@ -1,0 +1,180 @@
+[
+ {
+  "clave": "vermut-sombra",
+  "llave": "s:exp:tarde-vermut:2027-01:2027-01",
+  "titulo": "Tarde de vermut",
+  "titular": "La sombra del *domingo*.",
+  "truco": "Sombra",
+  "voz": "Editorial",
+  "notas": "Un vaso de vermut al sol de la una, y su sombra es el remate de nuestra capilla. Hecho en el chat con Eric (18 de diciembre de 2026). Eric (20 de diciembre): «just killer». Las fechas, los precios y los cupos del anuncio son de prueba: revísalos antes de publicarlo.",
+  "idea": "Un vaso de vermut al sol de la una, y su sombra es el remate de nuestra capilla, con la cruz y la ventana encendida en ámbar.",
+  "prompt": "LECHUZA · Domingo de vermut · Trick: La sombra (one object, one shadow pun)\n\nTASK\nMake one image for a Bodega Dos Búhos poster. Vertical 4:5. No text, letters, numbers or logos anywhere: our team sets the type later.\n\nSOURCE\nThe attached photo of our patio is a reference for ONE SHAPE ONLY: the silhouette of the white stepped gable, with its stepped and scrolled outline, the arched opening near the top and the iron cross on top. Do not show the patio, the umbrellas, the fountain or anything else from the photo. Everything else is a studio still life: a seamless warm sand sweep where the floor curves up into the wall. No room, no window, no landscape.\n\nSTYLE\nA single-object conceptual still life, like a Quintessa or Aesop print ad: one ordinary object, one idea, hard light, a lot of empty space. The idea: at one o'clock on a Sunday, the shadow of a glass of vermouth is our patio.\n\nLAYOUT, ZONE BY ZONE (percent of the final 4:5 frame)\n- Zone A, top 0–36%: the empty sand wall, texture only. The headline goes here: nothing rises into it, not even the shadow's cross.\n- Zone B, 36–90%: the glass and its shadow.\n- Zone C, bottom 90–100%: the quiet sand floor.\n- Keep 7% clear at the left and right edges.\n\nTHE PIECES (position, size, material)\n1. Hero: one heavy short crystal tumbler of red vermouth on one large clear ice cube, a thin orange wheel against the inside of the glass, cold condensation beading on the outside. Centred at 28% from the left, its base at 86% from the top, 24% of the frame height. Translucent amber-garnet where the light passes through.\n2. The shadow: one hard light from the low left throws the glass's shadow long, up and to the right across the floor and onto the wall. The shadow is NOT the shape of a glass: its outline is exactly the silhouette of the stepped gable from the attached photo, cross on top, the top of the cross at 40% from the top of the frame, the shadow's right edge at 88% from the left. Where the arched opening sits in the gable, light passes through the vermouth and makes a small warm amber-garnet glow inside the shadow, like light through stained glass.\n3. Nothing else in the image.\nNo bottle in this image.\n\nLIGHT\nOne hard, small light from the low left at 10° above the floor, like low sun: crisp shadow edges, no fill light, a faint warm bounce on the wall.\n\nCAMERA OR TECHNIQUE\n100 mm, f/11, camera at 15° above the floor, sharp front to back. Medium-format look, fine grain like Kodak Portra 400.\n\nPALETTE\nSand sweep #E3CDB0. Lead: the vermouth #7A2430, #B5562A where light passes, and its glow in the shadow. The shadow is a warm grey-brown, never black. Orange #D9822B. No gradients beyond the real fall-off of the light.\n\nFINISH\nA real photograph: fine grain, matte.\n\nNEVER\nText, letters, numbers or logos of any kind; landscapes, vineyards, hills, mountains, skies, buildings, towers or domes; bottles or labels; liquid outside the glass (no splashes, drips, spills, pools or pouring); straws, cherries, cocktail umbrellas, glitter, confetti; 3D render look, plastic gloss, glow, haze, bokeh, lens flare, gradients, digital shadows. Any shadow shaped like a glass; a second object; people or hands.\n\nCHECK BEFORE YOU SHOW ME\n1. Zone A is empty wall. 2. There are no letters anywhere. 3. Nothing from NEVER is in the image. 4. The shadow clearly reads as the stepped gable with its arched opening and cross, and the vermouth looks cold and appetizing. If a check fails, regenerate before showing me. Show one image and no commentary.",
+  "versiones": [
+   {
+    "archivo": "vermut-sombra/1.jpg",
+    "pedido": "Imagen de ChatGPT, sin texto"
+   },
+   {
+    "archivo": "vermut-sombra/2.jpg",
+    "pedido": "Primer acomodo del texto"
+   },
+   {
+    "archivo": "vermut-sombra/3.jpg",
+    "pedido": "Anuncio terminado"
+   }
+  ]
+ },
+ {
+  "clave": "vermut-anatomia",
+  "llave": "s:exp:tarde-vermut:2027-01:2027-01",
+  "titulo": "Tarde de vermut",
+  "titular": "Anatomía de un *domingo*.",
+  "truco": "Anatomía",
+  "voz": "Editorial",
+  "notas": "El vermut desarmado en el aire, pieza por pieza, cada una con su nombre. Hecho en el chat con Eric (18 de diciembre de 2026). De este salió «Partes iguales». Las fechas, los precios y los cupos del anuncio son de prueba: revísalos antes de publicarlo.",
+  "idea": "El vermut desarmado en el aire: la uva, el ajenjo, la cáscara de naranja, el hielo y el vaso, cada uno con su nombre.",
+  "prompt": "LECHUZA · Domingo de vermut · Trick: Anatomía (an exploded view made of real things)\n\nTASK\nMake one image for a Bodega Dos Búhos poster. Vertical 4:5. No text, letters, numbers, arrows or lines anywhere: our team adds the labels later.\n\nSOURCE\nThere is no location in this image. It is a studio photograph on a seamless lime-white sweep. No room, no landscape, no building.\n\nSTYLE\nAn exploded-view still life for a Food & Wine \"anatomy of a drink\" spread: the ingredients hang in a perfect vertical column directly above the glass, in the order they go in, frozen a moment before they drop. Each part floats with clear air around it and casts its own soft shadow on the sweep behind. Precise, calm, almost scientific, like a technical drawing built from real objects.\n\nLAYOUT, ZONE BY ZONE (percent of the final 4:5 frame)\n- Zone A, top 0–28%: the empty sweep, texture only. The headline goes here: nothing rises into it.\n- Zone B, 28–92%: the column, centred at 38% from the left so the right half stays open for labels.\n- Zone C, bottom 92–100%: the quiet sweep.\n\nTHE PIECES, TOP TO BOTTOM (all on one vertical axis at 38% from the left)\n1. At 31–38% from the top: a small cluster of dark red wine grapes on a bit of green stem (the wine our vermouth is made from).\n2. At 41–50%: one sprig of fresh wormwood (Artemisia absinthium), silver-green, finely divided leaves.\n3. At 53–59%: one long twist of fresh orange peel, curling.\n4. At 62–69%: one large, perfectly clear square ice cube, slightly rotated.\n5. At 72–92%: on the floor of the sweep, one heavy short crystal tumbler of red vermouth, filled two-thirds, one large ice cube already in it and a thin orange wheel against the glass, cold condensation on the outside. Translucent amber-garnet where the light passes through.\nEqual gaps between the parts. Nothing touches anything else above the glass.\nNo bottle in this image.\n\nLIGHT\nOne large softbox from the upper left, a white card on the right; a soft shadow from each floating part falls down and to the right on the sweep. The vermouth glows where light passes through it.\n\nCAMERA OR TECHNIQUE\n100 mm, f/11, straight on at the height of the ice cube, sharp top to bottom. Medium-format look.\n\nPALETTE\nSweep #EEEAE2. Lead: the vermouth #7A2430, #B5562A where light passes. Support grape purple-black #3B1F2B, wormwood sage #8C9A80, orange #D9822B. No gradients beyond the real fall-off of light.\n\nFINISH\nA real photograph: fine grain like Kodak Portra 400, matte.\n\nNEVER\nText, letters, numbers or logos of any kind; landscapes, vineyards, hills, mountains, skies, buildings, towers or domes; bottles or labels; liquid outside the glass (no splashes, drips, spills, pools or pouring); straws, cherries, cocktail umbrellas, glitter, confetti; 3D render look, plastic gloss, glow, haze, bokeh, lens flare, gradients, digital shadows. Arrows, guide lines or labels; strings or wires holding the parts; motion blur; a second glass; people or hands.\n\nCHECK BEFORE YOU SHOW ME\n1. Zone A is empty. 2. There are no letters, arrows or lines anywhere. 3. Nothing from NEVER is in the image. 4. The five parts sit on one vertical axis with even gaps, and the right half is open. If a check fails, regenerate before showing me. Show one image and no commentary.",
+  "versiones": [
+   {
+    "archivo": "vermut-anatomia/1.jpg",
+    "pedido": "Imagen de ChatGPT, sin texto"
+   },
+   {
+    "archivo": "vermut-anatomia/2.jpg",
+    "pedido": "Primer acomodo del texto"
+   },
+   {
+    "archivo": "vermut-anatomia/3.jpg",
+    "pedido": "Anuncio terminado"
+   }
+  ]
+ },
+ {
+  "clave": "vermut-grabado",
+  "llave": "s:exp:tarde-vermut:2027-01:2027-01",
+  "titulo": "Tarde de vermut",
+  "titular": "DOMINGO *de vermut*",
+  "truco": "Grabado",
+  "voz": "Grabado",
+  "notas": "Linograbado de nuestros dos búhos sobre un vaso de vermut. Hecho en el chat con Eric (18 de diciembre de 2026). Las fechas, los precios y los cupos del anuncio son de prueba: revísalos antes de publicarlo.",
+  "idea": "Linograbado de nuestros dos búhos sobre un vaso de vermut, uno con la cáscara de naranja en el pico, entre ramas de ajenjo y un sol naranja.",
+  "prompt": "LECHUZA · Domingo de vermut · Trick: Grabado (a two-ink linocut print)\n\nTASK\nMake one image for a Bodega Dos Búhos poster. Vertical 4:5. No text, letters, numbers or logos anywhere, not even carved into the print: our team sets the type later.\n\nSOURCE\nThere is no location in this image. It is a print on one sheet of paper, photographed flat. No sky, landscape or building.\n\nSTYLE\nA hand-carved linocut printed in two inks, in the tradition of Mexico's Taller de Gráfica Popular: bold carved shapes, confident gouge marks, uneven ink coverage with the paper's texture showing through, the mustard plate printed 1–2 mm out of register, a third darker colour where the two inks overlap. Printed on cream cotton paper and photographed flat. It must look made by hand, not drawn on a computer.\n\nLAYOUT, ZONE BY ZONE (percent of the final 4:5 frame)\n- Zone A, top 0–34%: bare cream paper, no ink. The headline goes here: nothing rises into it.\n- Zone B, 34–90%: the print.\n- Zone C, bottom 90–100%: bare paper with the deckle edge of the sheet.\n- Keep 7% clear at the left and right edges.\n\nTHE PIECES (position, size, material)\n1. Hero: one big tumbler of vermouth on ice, carved in garnet, centred, its base at 88% from the top, 40% of the frame height. The ice cube is the uncarved paper; the vermouth is solid garnet with gouge highlights.\n2. Perched on the rim of the glass, side by side: our two barn owls, carved in garnet ink with fine gouge lines for the feathers. Their heart-shaped faces are bare paper with a fine carved outline, dark eyes, no ear tufts. The left owl holds a curl of orange peel in its beak; the right one leans in to look.\n3. Behind the owls and the top of the glass: one big round mustard sun, printed from the second plate, slightly out of register.\n4. At the foot of the glass, entering from both lower corners: carved sprigs of wormwood leaves in garnet, the mustard showing through in a few leaves.\nNo bottle in this image.\n\nLIGHT\nEven, flat light on the print, as a scan or copy-stand photograph; the paper texture and the ink's slight sheen visible.\n\nCAMERA OR TECHNIQUE\nStraight down, the whole sheet flat and sharp.\n\nPALETTE\nPaper #EDE3CF. Ink one: garnet #6B1E2A. Ink two: mustard #D9A21B. Their overlap: a deep brown-red. Nothing else.\n\nFINISH\nReal ink on real paper: gouge marks, ink speckle, faint embossing where the block pressed the sheet.\n\nNEVER\nText, letters, numbers or logos of any kind; landscapes, vineyards, hills, mountains, skies, buildings, towers or domes; bottles or labels; liquid outside the glass (no splashes, drips, spills, pools or pouring); straws, cherries, cocktail umbrellas, glitter, confetti; 3D render look, plastic gloss, glow, haze, bokeh, lens flare, gradients, digital shadows. Horned owls, cartoon or cute owls, owls with ear tufts; vector-clean edges; more than two inks; carved letters or a carved border with writing.\n\nCHECK BEFORE YOU SHOW ME\n1. Zone A is bare paper. 2. There are no letters anywhere. 3. Nothing from NEVER is in the image. 4. The owls are barn owls with heart-shaped faces, and it reads as a real two-colour linocut. If a check fails, regenerate before showing me. Show one image and no commentary.",
+  "versiones": [
+   {
+    "archivo": "vermut-grabado/1.jpg",
+    "pedido": "Primera imagen de ChatGPT, sin texto"
+   },
+   {
+    "archivo": "vermut-grabado/2.jpg",
+    "pedido": "Primer acomodo del texto"
+   },
+   {
+    "archivo": "vermut-grabado/3.jpg",
+    "pedido": "Segunda imagen de ChatGPT, sin texto"
+   },
+   {
+    "archivo": "vermut-grabado/4.jpg",
+    "pedido": "Anuncio terminado"
+   }
+  ]
+ },
+ {
+  "clave": "vermut-escala",
+  "llave": "s:exp:tarde-vermut:2027-01:2027-01",
+  "titulo": "Tarde de vermut",
+  "titular": "CABE UN DOMINGO ENTERO.",
+  "truco": "Escala",
+  "voz": "Cartel",
+  "notas": "Un vaso de vermut convertido en domingo, con gente en miniatura en el hielo y un mesero en el borde. Hecho en el chat con Eric (18 de diciembre de 2026). Las fechas, los precios y los cupos del anuncio son de prueba: revísalos antes de publicarlo.",
+  "idea": "Un vaso de vermut convertido en domingo: gente en miniatura toma el sol en el hielo, con sombrilla, y un mesero camina por el borde.",
+  "prompt": "LECHUZA · Domingo de vermut · Trick: Escala (a miniature world on a real object)\n\nTASK\nMake one image for a Bodega Dos Búhos poster. Vertical 4:5. No text, letters, numbers or logos anywhere: our team sets the type later.\n\nSOURCE\nThere is no location in this image. It is a studio photograph of one real object on a seamless mustard sweep. No room, no landscape, no building.\n\nSTYLE\nMiniature-world photography in the manner of Slinkachu or Tatsuya Tanaka: tiny hand-painted HO-scale (1:87) model railway figures living a Sunday afternoon on a real, full-size glass of vermouth, shot with a macro lens and focus-stacked so everything is sharp. The joke is the scale; it is played completely straight.\n\nLAYOUT, ZONE BY ZONE (percent of the final 4:5 frame)\n- Zone A, top 0–34%: the empty mustard sweep, texture only. The headline goes here: nothing rises into it.\n- Zone B, 34–92%: the glass and its tiny world.\n- Zone C, bottom 92–100%: the quiet sweep.\n- Keep 7% clear at the left and right edges.\n\nTHE PIECES (position, size, material)\n1. Hero: one heavy short crystal tumbler of red vermouth standing on a single real square terracotta floor tile, centred, its base at 88% from the top, 50% of the frame height. Inside: translucent amber-garnet vermouth filled to two-thirds, one large clear ice cube rising flat above the surface like an island, one thin orange wheel floating flat on the surface. Cold condensation beading on the outside.\n2. On top of the ice cube: two tiny figures in old-fashioned swimsuits lying on tiny striped towels, sunbathing under one tiny open yellow patio umbrella.\n3. On the floating orange wheel: one tiny figure lying on it like a pool float, one arm trailing in the vermouth.\n4. On the rim of the glass: one tiny waiter in a white jacket and black trousers, walking the rim like a tightrope and balancing a tiny round tray with two tiny glasses. On the terracotta tile at the foot of the glass: one tiny figure in a folding chair reading a blank newspaper.\nThe figures are 1.5 to 2 cm tall next to the glass: small, hand-painted, matte, faces only suggested with a dot or two of paint.\nNo bottle in this image.\n\nLIGHT\nSoft window light from the upper left, a white card on the right, a small hard kicker from behind that makes the vermouth glow and puts a bright rim on the glass.\n\nCAMERA OR TECHNIQUE\n100 mm macro, focus-stacked, sharp from the front of the tile to the waiter, camera at the height of the rim.\n\nPALETTE\nSweep mustard #D9A21B. Lead: the vermouth #7A2430, #B5562A where light passes. Support terracotta tile #B0573A, umbrella yellow #E8B92E, towels in faded red and cream stripes. No gradients beyond the real fall-off of light.\n\nFINISH\nA real photograph: fine grain like Kodak Portra 400, matte.\n\nNEVER\nText, letters, numbers or logos of any kind; landscapes, vineyards, hills, mountains, skies, buildings, towers or domes; bottles or labels; liquid outside the glass (no splashes, drips, spills, pools or pouring); straws, cherries, cocktail umbrellas, glitter, confetti; 3D render look, plastic gloss, glow, haze, bokeh, lens flare, gradients, digital shadows. Life-size people; detailed or realistic faces; cartoon or toy-plastic look on the figures; blur or tilt-shift.\n\nCHECK BEFORE YOU SHOW ME\n1. Zone A is empty. 2. There are no letters anywhere, including on the newspaper. 3. Nothing from NEVER is in the image. 4. The figures read as tiny painted models, not people. If a check fails, regenerate before showing me. Show one image and no commentary.",
+  "versiones": [
+   {
+    "archivo": "vermut-escala/1.jpg",
+    "pedido": "Imagen de ChatGPT, sin texto"
+   },
+   {
+    "archivo": "vermut-escala/2.jpg",
+    "pedido": "Primer acomodo del texto"
+   },
+   {
+    "archivo": "vermut-escala/3.jpg",
+    "pedido": "Anuncio terminado"
+   }
+  ]
+ },
+ {
+  "clave": "rosca",
+  "llave": "s:exp:reyes:2027-01-06:2027-01",
+  "titulo": "Rosca, vino y el niño",
+  "titular": "¿Le salió el *niño*?",
+  "truco": "Bodegón",
+  "voz": "Editorial",
+  "notas": "La rosca abierta, nuestro Espontáneo Pet-Nat abierto al lado y una flauta: a quien le sale el niño, invita. Hecho en el chat con Eric (19 y 20 de diciembre de 2026). Eric: «listo para producción», una vez corregidas la botella (verde, de espumoso), la escala y la etiqueta real envuelta. Las fechas, los precios y los cupos del anuncio son de prueba: revísalos antes de publicarlo.",
+  "idea": "La rosca abierta, nuestro Espontáneo Pet-Nat abierto al lado y una flauta: a quien le sale el niño, invita.",
+  "prompt": "LECHUZA · Rosca, vino y el niño · Trick: Bodegón de estudio (studio still life, three objects and one idea)\n\nTASK\nMake one image for a Bodega Dos Búhos poster. Vertical 4:5. No text, letters, numbers or logos anywhere: our team sets the type later and adds our real bottle. There is no reference image and none is needed: make it from this description.\n\nSTYLE\nA quiet studio still life in the manner of a Food & Wine or Quintessa print ad, with the calm of a Spanish bodegón painting: three objects and one idea on a stone ledge against a lime-washed wall. The idea: on the sixth of January, whoever finds the little baby figurine in their slice of rosca de Reyes wins.\n\nLAYOUT, ZONE BY ZONE (percent of the final 4:5 frame)\n- Zone A, top 0–36%: the empty lime-washed wall, texture only. The headline goes here: nothing rises into it.\n- Zone B, 36–92%: the still life on the ledge. The ledge's front edge is a straight horizontal line at 78% from the top.\n- Zone C, 92–100%: the shadowed front face of the stone ledge.\n- The bottle space: from 66% to 84% from the left and from 40% to 78% from the top there is NOTHING, only wall and ledge, evenly lit. Our real bottle is placed there later. Do not put the glass, the rosca or any shadow in that space.\n- Keep 7% clear at the left and right edges.\n\nTHE PIECES (position, size, material)\n1. Hero: a Mexican rosca de Reyes, an oval ring of golden-brown sweet bread with a glossy egg-washed crust, decorated across the top with stripes of crackly cream sugar paste, strips of deep red ate (quince paste), slices of candied green fig and candied orange peel. It sits on a sheet of plain brown baking paper, on the ledge from 9% to 56% from the left, seen at a low three-quarter angle so we see the ring's top and the hole in the middle. Real bread: uneven crumb, a few cracks in the sugar paste, crumbs on the paper. Exactly one slice has been cut out and pulled forward a little toward the camera.\n2. The idea: in the cut face of that slice, half buried in the soft crumb, the tiny white porcelain baby figurine (a niño, about 3 cm long, smooth and simple, lying on its back) shows clearly. It is the sharpest thing in the picture and the eye goes to it first.\n3. A stemmed white wine glass of our pét-nat, pale straw gold, slightly cloudy, fine bubbles rising, a little foam ring at the top, cold condensation on the bowl. It stands at 58% from the left, its base on the ledge at 74% from the top, 26% of the frame height. The wine stays in the glass.\nNothing else: no plate, no knife, no napkin, no candles, no crown.\n\nLIGHT\nOne large soft window light from the left at 30°, like late-morning light in an old house: gentle shadows falling to the right, a soft highlight on the crust and the sugar paste, light passing through the wine and making a small gold glow on the ledge. No fill on the far right; the wall falls off gently.\n\nCAMERA OR TECHNIQUE\n100 mm, f/11, camera at the height of the ledge, tilted down 8°, sharp front to back. Medium-format look, fine grain like Kodak Portra 400.\n\nPALETTE\nLime-washed wall #EEEAE2 with faint trowel texture. Ledge: warm grey-pink cantera stone #8C7B68 with fine pores. Crust golden brown #B8732E, sugar paste #E9D9B5, ate #C4502A, candied fig #5E7A4E, orange peel #D9822B, the pét-nat #E3CDB0 to pale gold. The figurine is pure porcelain white.\n\nFINISH\nA real photograph, matte, fine grain.\n\nNEVER\nText, letters, numbers or logos of any kind; any bottle or label; landscapes, windows, buildings, skies; candles, crowns, ribbons, gold confetti, Christmas decorations, glitter, bokeh, lens flare, glow, haze; plastic-looking or AI-smooth bread; a cartoon or doll-like figurine with painted face or colours; wine outside the glass (no splashes, drips, spills or pouring); people or hands; anything in the bottle space.\n\nCHECK BEFORE YOU SHOW ME\n1. Zone A is empty wall. 2. The bottle space on the right is empty wall and ledge. 3. There are no letters anywhere. 4. The bread looks like real bakery bread, close enough to touch. 5. The tiny white figurine in the slice is the first thing you see. If a check fails, regenerate before showing me. Show one image and no commentary.",
+  "versiones": [
+   {
+    "archivo": "rosca/1.jpg",
+    "pedido": "Primera imagen de ChatGPT"
+   },
+   {
+    "archivo": "rosca/eric.jpg",
+    "pedido": "Primer anuncio: copa de vino tranquilo y la botella de Espontáneo con cápsula amarilla (la que Eric se mandó el 18 de diciembre)"
+   },
+   {
+    "archivo": "rosca/2.jpg",
+    "pedido": "Primer anuncio: la botella y la escala aún no estaban bien"
+   },
+   {
+    "archivo": "rosca/3.jpg",
+    "pedido": "Prueba de hacerlo de un solo intento"
+   },
+   {
+    "archivo": "rosca/4.jpg",
+    "pedido": "Escena final de ChatGPT, sin texto"
+   },
+   {
+    "archivo": "rosca/5.jpg",
+    "pedido": "Con nuestra etiqueta real envuelta en la botella"
+   },
+   {
+    "archivo": "rosca/6.jpg",
+    "pedido": "Anuncio terminado"
+   }
+  ]
+ },
+ {
+  "clave": "vermut-pruebas",
+  "llave": "s:exp:tarde-vermut:2026-12:2026-12",
+  "titulo": "Tarde de vermut",
+  "titular": "Pruebas de vermut",
+  "truco": "Collage y foto real",
+  "voz": "Editorial",
+  "notas": "Las pruebas de vermut de antes del sistema Lechuza: el collage y la foto del patio con la fuente. Hecho en el chat con Eric (18 de diciembre de 2026). Eric: la fuente sirviendo vermut se leyó como agua sucia («gross»), y el collage repetido en todo era «one-trick pony». De estas pruebas salieron los trucos de Lechuza (los cuatro anuncios de vermut de enero).",
+  "idea": "Las pruebas de vermut de antes del sistema Lechuza: el collage y la foto del patio con la fuente.",
+  "prompt": "",
+  "versiones": [
+   {
+    "archivo": "vermut-pruebas/1.jpg",
+    "pedido": "Collage, primera versión"
+   },
+   {
+    "archivo": "vermut-pruebas/2.jpg",
+    "pedido": "Collage, segunda versión"
+   },
+   {
+    "archivo": "vermut-pruebas/3.jpg",
+    "pedido": "Collage con texto"
+   },
+   {
+    "archivo": "vermut-pruebas/4.jpg",
+    "pedido": "Foto del patio con la fuente de vermut"
+   },
+   {
+    "archivo": "vermut-pruebas/5.jpg",
+    "pedido": "«Hoy la fuente sirve vermut» (no funcionó)"
+   }
+  ]
+ }
+]

@@ -280,6 +280,12 @@ test('the chat ads go into the app under their programs, once, with every pictur
   assert.deepEqual((await (await ir(YO, {})).json()).lista, [{ clave: 'a', titulo: 'Catas', hecho: false }]);
   const r = await (await ir(YO, { clave: 'a' })).json(); assert.equal(r.versiones, 2);
   assert.deepEqual(await (await ir(YO, { clave: 'a' })).json(), { ya: true });
+  // redone with newer pictures while untouched; refused once someone graded it
+  const otra = await (await ir(YO, { clave: 'a', reemplazar: true })).json(); assert.equal(otra.versiones, 2); assert.notEqual(otra.id, r.id);
+  assert.equal(((await d1.prepare('SELECT COUNT(*) AS n FROM flyer_imagenes WHERE flyer_id=?').bind(r.id).first()) || {}).n, 0);
+  await d1.prepare("UPDATE flyers SET calificacion='A' WHERE id=?").bind(otra.id).run();
+  assert.equal((await ir(YO, { clave: 'a', reemplazar: true })).status, 409);
+  await d1.prepare("UPDATE flyers SET calificacion='' WHERE id=?").bind(otra.id).run();
   const f = (await (await api(pedir('/flyer?llave=p:1', null, 'GET'), env, { yo: YO, hoy: HOY, ahora: AHORA, fetcher, ruta: '/flyer', url: new URL('https://pulso.local/api/flyer?llave=p:1') })).json()).flyers[0];
   assert.equal(f.version, 2); assert.equal(f.versiones.length, 2); assert.equal(f.versiones[1].pedido, 'Anuncio terminado'); assert.equal(f.direccion.titular, 'Sin *etiqueta*.');
   assert.deepEqual(f.maqueta.elementos, []); assert.equal(f.estado, 'borrador'); assert.equal(f.trabajo, '');

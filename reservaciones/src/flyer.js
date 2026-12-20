@@ -567,7 +567,14 @@ export async function api(request, env, { ruta, url, yo, hoy, ahora, fetcher = f
     const hechos = new Set(((await db.prepare("SELECT instancia FROM flyers WHERE instancia LIKE 'archivo:%'").all()).results || []).map((x) => x.instancia.slice(8)));
     if (!b.clave) return json({ lista: man.map((e) => ({ clave: e.clave, titulo: e.titulo, hecho: hechos.has(e.clave) })) });
     const e = man.find((x) => x.clave === b.clave); if (!e) return json({ error: 'Ese anuncio no está en el archivo.' }, 404);
-    if (hechos.has(e.clave)) return json({ ya: true });
+    if (hechos.has(e.clave)) {
+      // `reemplazar` redoes an imported ad with the archive's newer pictures, only while nobody has touched it in the app
+      if (!b.reemplazar) return json({ ya: true });
+      const viejo = await db.prepare('SELECT * FROM flyers WHERE instancia=?').bind(`archivo:${e.clave}`).first();
+      if (viejo.estado !== 'borrador' || viejo.aprobado || viejo.calificacion || viejo.nota || viejo.trabajo) return json({ error: 'Ese anuncio ya se tocó en la app; no se reemplaza.' }, 409);
+      for (const t of ['flyer_imagenes', 'flyer_finales']) await db.prepare(`DELETE FROM ${t} WHERE flyer_id=?`).bind(viejo.id).run();
+      await db.prepare('DELETE FROM flyers WHERE id=?').bind(viejo.id).run();
+    }
     const ficha = await fichaFlyer(env, e.llave, hoy); if (!ficha) return json({ error: `No encontré el programa ${e.llave}.` }, 404);
     const dir = { notas: e.notas, idea: e.idea, truco: e.truco, voz: e.voz, titular: e.titular, subtitulo: '', datos: [], precio: '', precio_nota: '', alcohol: true, foto: '', prompt: e.prompt || '' };
     const r = await db.prepare("INSERT INTO flyers (llave, titulo, mes, pedido, direccion, maqueta, por, instancia, creado, actualizado) VALUES (?, ?, ?, '', ?, ?, ?, ?, ?, ?)")
