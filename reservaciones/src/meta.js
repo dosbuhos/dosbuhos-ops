@@ -108,7 +108,7 @@ export async function armarHilos(env, ahora, { solo = null, fetcher = fetch, per
     const suyos = ms.filter((m) => !m.saliente);
     if (!suyos.length) continue;                       // a person only we wrote to has no card
     const id = hiloId(q.plataforma, q.persona);
-    const trans = ms.map((m) => ({ r: !m.saliente ? 'u' : m.app === CHATBASE_APP ? 'b' : 'a', t: (m.texto || (m.saliente ? '' : SIN_TEXTO)).slice(0, 2000) })).filter((m) => m.t);
+    const trans = ms.map((m) => ({ r: !m.saliente ? 'u' : m.app === CHATBASE_APP ? 'b' : 'a', t: (m.texto || (m.saliente ? '' : SIN_TEXTO)).slice(0, 2000), f: m.en })).filter((m) => m.t);
     const contacto = suyos.map((m) => deContacto(m.texto)).find(Boolean) || '';
     const ultimo = ms[ms.length - 1].en, suyoUltimo = suyos[suyos.length - 1].en;
     const antes = await db.prepare('SELECT id, estado, nota, ruta_en FROM conversaciones WHERE id=?').bind(id).first();

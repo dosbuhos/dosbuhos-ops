@@ -733,6 +733,21 @@ in `ligas_personas`; whoever has the link can work it, and Eric is fine with the
 button at the top lists every person and every team; each person's row in "Quién tiene qué" has "Abrir su CRM"
 (`conCRM` in `diseno/app/app.js`; the links come in `/api/conversaciones` as `ligasP` for managers and `ligasEq`).
 
+## Messages as people read them (20 Dec 2026)
+
+A card's conversation shows each message the way it was written (`limpiarMensaje` in `diseno/app/adaptar.js`): its own
+paragraphs and line breaks, an email's hard line wraps joined again, and no forward header block, "Asunto:" line or
+phone and legal footers. Above each bubble: when it was sent and, for email, the sender's address (`f` and `d` in each
+transcript message, kept by `src/bodega.js` and `src/meta.js` from now on). An internal forward that only repeats the
+guest's email shows as one line ("Reenvió al equipo el correo de …"). Links read as short labels ("Reservar en
+OpenTable", "Ver el menú", a site's name) with the whole address behind them. Nothing is cut mid-word.
+
+## Programas: search and running dates (20 Dec 2026)
+
+A search box above the filters hides, as you type, the programs and ideas whose name, description or dates don't
+match (accents ignored); it survives a repaint. A suggestion that already started reads "En curso, quedan N días"
+(then "Ya pasó"), never a negative countdown.
+
 ## Phone audit (20 Dec 2026)
 
 Eric asked for every phone screen to be checked. `SOLO=MOV VER=1 node diseno/comparar/flujo.mjs` opens 22 phone screens

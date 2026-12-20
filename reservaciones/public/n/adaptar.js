@@ -397,6 +397,31 @@ export const ETAPAS_C = { venta: [['pendiente', 'Por atender'], ['contactado', '
 export const PERSONAS_C = PERSONA;
 /** The Gmail thread of an email that came into the winery's inbox (its id is gm:<thread>), signed in as that inbox. */
 export const hiloGmail = (id) => (/^gm:[0-9a-f]+$/i.test(String(id || '')) ? `https://accounts.google.com/AccountChooser?Email=bodega.dosbuhos%40gmail.com&continue=${encodeURIComponent(`https://mail.google.com/mail/u/?authuser=bodega.dosbuhos@gmail.com#all/${String(id).slice(3)}`)}` : '');
+// A message as a person reads it (Eric, 20 Dec 2026): its own paragraphs and line breaks, no forward header, subject line
+// or phone and legal footers, and an email's line wraps joined again. A forward also says who wrote it and when.
+const FIN_FIRMA = /^(enviado desde mi|sent from my|get outlook for|obtener outlook para)\b/i;
+const AVISO_LEGAL = /^\s*(aviso de (privacidad|confidencialidad)|confidentiality notice|this (e-?mail|message) (and any attachments )?(is|contains|may contain) (confidential|privileged)|este (correo|mensaje)[^\n]{0,60}(confidencial|informaci[oó]n privilegiada))/i;
+export function limpiarMensaje(t, correo) {
+  let s = String(t || '').replace(/\r\n?/g, '\n'), interno = false, reenvio = null;
+  const marca = /^\s*\[Interno, no le llegó al cliente\]\s*/.exec(s);
+  if (marca) { interno = true; s = s.slice(marca[0].length); }
+  if (correo) s = s.replace(/^Asunto: [^\n]*\n/, '');
+  const fw = /-{3,}\s*(?:Forwarded message|Mensaje reenviado)\s*-{3,}[ \t]*\n/i.exec(s);
+  if (fw) {
+    const antes = s.slice(0, fw.index).trim(), resto = s.slice(fw.index + fw[0].length), fin = resto.search(/\n[ \t]*\n/);
+    const cab = fin >= 0 ? resto.slice(0, fin) : resto;
+    const de = /(?:^|\n)(?:From|De):[ \t]*([^\n<]*)(?:<([^>\n]+)>)?/i.exec(cab), cuando = /(?:^|\n)(?:Date|Fecha):[ \t]*([^\n]+)/i.exec(cab);
+    reenvio = { de: de ? de[1].replace(/["']/g, '').trim() || (de[2] || '').trim() : '', correo: de && de[2] ? de[2].trim() : '', fecha: cuando ? cuando[1].trim() : '' };
+    s = `${antes ? `${antes}\n\n` : ''}${fin >= 0 ? resto.slice(fin) : ''}`;
+  }
+  const lineas = [];
+  for (const l of s.split('\n')) { if (FIN_FIRMA.test(l.trim()) || AVISO_LEGAL.test(l)) break; lineas.push(l.replace(/\s+$/, '')); }
+  let texto = lineas.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (correo) texto = texto.split(/\n{2,}/).map((p) => p.split('\n').reduce((a, l, i, xs) => (i === 0 ? l
+    : xs[i - 1].length >= 60 && l.trim() && !/^\s*([-•*>]\s|\d+[.)]\s)/.test(l) ? `${a} ${l.trim()}` : `${a}\n${l}`), '')).join('\n\n');
+  return { texto, interno, reenvio };
+}
+const plano = (x) => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
 const fechaCorta = (ms, ahora) => { const f = local(ms); return `${f.getUTCDate()} ${MES_CORTO[f.getUTCMonth()]}${f.getUTCFullYear() !== local(ahora).getUTCFullYear() ? ` ${f.getUTCFullYear()}` : ''}`; };
 // "Hoy", "Ayer", "15 dic": no weekday abbreviation, which reads as a month ("Mar 15" is martes, not March; Eric, 16 Dec)
 const llegoDia = (ms, ahora) => { const d = diasDe(ms, ahora); return d <= 0 ? 'Hoy' : d === 1 ? 'Ayer' : fechaCorta(ms, ahora); };
@@ -550,7 +575,18 @@ export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo
     const msgs = d && Array.isArray(d.mensajes) ? d.mensajes.filter((m) => m && m.t) : [];
     const quienU = primerNombre(f.nombre) || (f.canal === 'correo' ? 'Escribió' : 'Visitante');
     // 'a': the team wrote it (from Pulso or Meta's inbox); 'b': Tito
-    const mensajes = msgs.slice(-8).map((m) => [m.r === 'u' ? quienU : f.canal === 'correo' || m.r === 'a' ? 'Dos Búhos' : 'Tito', String(m.t).replace(/\s+/g, ' ').trim().slice(0, 700), m.r !== 'u']);
+    // Each bubble: who, a small line with when and (for email) from which address, and the cleaned text. An internal
+    // forward that only repeats the guest's email shrinks to one line instead of a second copy.
+    const esCorreo = f.canal === 'correo', suyos = [];
+    const mensajes = msgs.slice(-8).map((m) => {
+      const L = limpiarMensaje(m.t, esCorreo), quien = m.r === 'u' ? quienU : L.interno ? 'Dos Búhos, interno' : esCorreo || m.r === 'a' ? 'Dos Búhos' : 'Tito';
+      let texto = L.texto;
+      if (m.r === 'u') suyos.push(plano(texto));
+      else if (L.interno && L.reenvio && texto && suyos.some((x) => x.includes(plano(texto).slice(0, 160)))) texto = `Reenvió al equipo el correo de ${L.reenvio.de || quienU}.`;
+      const cuando = m.f ? `${fechaCorta(m.f, ahora)}, ${hhmm(m.f)}` : '';
+      const meta = [esCorreo && m.d && m.r === 'u' ? m.d : '', cuando].filter(Boolean).join(', ');
+      return [quien, texto.slice(0, 4000), m.r !== 'u', meta];
+    }).filter((x) => x[1]);
     CONVERSACIONES.sel = { id: x.id, dia: x.dia, hora: x.hora, canal: x.canal, st: x.st, nombre: x.nombre, eq: x.eq, tema: x.tema,
       meta: [QUIEN_C[f.quien] ? `<span>${QUIEN_C[f.quien]}</span>` : '', f.prioridad === 'alta' ? '<span>Prioridad alta</span>' : ''].filter(Boolean),
       alerta, quiere: f.resumen && f.resumen !== f.pregunta ? f.resumen : f.pregunta || '', botones, nota: notas.join(' '),

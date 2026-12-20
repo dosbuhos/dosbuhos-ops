@@ -132,7 +132,10 @@ export function hiloAConversacion(h) {
   // Our message counts as a reply when it went to the guest, or at least outside the team and is not a forward.
   const aEl = (m) => m.tipo === 'nuestro' && (m.para.includes(contacto) || (!m.reenvio && haciaFuera(m.para)));
   const relevantes = msgs.filter((m) => m.tipo === 'suyo' || aEl(m)), ultimo = relevantes[relevantes.length - 1];
-  const transcripcion = msgs.slice(-8).map((m) => ({ r: m.tipo === 'nuestro' ? 'b' : 'u', t: `${m === msgs[0] && m.asunto ? `Asunto: ${m.asunto}\n` : ''}${m.tipo === 'nuestro' && !aEl(m) ? '[Interno, no le llegó al cliente] ' : ''}${m.texto}`.slice(0, 2000) }));
+  // f: when it was sent; d: who sent it (Pulso shows both above the bubble, Eric 20 Dec 2026). The [Interno…] mark stays in
+  // the text because Claude's sorting reads it; the cards turn it into a small label.
+  const transcripcion = msgs.slice(-8).map((m) => ({ r: m.tipo === 'nuestro' ? 'b' : 'u', t: `${m === msgs[0] && m.asunto ? `Asunto: ${m.asunto}\n` : ''}${m.tipo === 'nuestro' && !aEl(m) ? '[Interno, no le llegó al cliente] ' : ''}${m.texto}`.slice(0, 2000),
+    f: m.fecha, d: m.tipo === 'suyo' ? m.contacto : m.de || '' }));
   return { id: `gm:${h.id}`, canal: 'correo', fuente: 'Correo bodega', creada: msgs[0].fecha, actualizada: ultimo.fecha, pais: '', mensajes: suyos.length,
     transcripcion: JSON.stringify(transcripcion), contacto, nombre: nombre.slice(0, 80), firma: `${msgs[msgs.length - 1].fecha}|${msgs.length}`,
     ultimoNuestro: ultimo.tipo === 'nuestro', ultimaNuestra: Math.max(0, ...msgs.filter(aEl).map((m) => m.fecha)), ultimaSuya: Math.max(...suyos.map((m) => m.fecha)), asunto: msgs[0].asunto,

@@ -40,6 +40,10 @@ export const OBJ = { 'llenar-mes': 'Llenar el mes', 'temporada-baja': 'Temporada
 export function situacion(x, hoy) {
   if (x.clave) { if (!x.f) return !x.lanzar ? ['Idea', C.mut, '#ebe7dd'] : hoy >= x.lanzar ? ['Empezar ya', C.ambar, C.ambarF] : [`Empezar el ${fc(x.lanzar)}`, C.acento, C.acentoF];
     const d = dias(hoy, x.f), aviso = x.lanzar || new Date(Date.parse(`${x.f}T12:00:00Z`) - 21 * 86_400_000).toISOString().slice(0, 10);
+    // already started: it runs until its last day, then it is over (Eric, 20 Dec 2026: "Faltan -2 días" on one running)
+    if (d < 0) { const q = x.fin ? dias(hoy, x.fin) : -1;
+      return q > 0 ? [`En curso, quedan ${q} ${q === 1 ? 'día' : 'días'}`, C.acento, C.acentoF] : q === 0 ? ['En curso, último día', C.acento, C.acentoF] : ['Ya pasó', C.mut, '#ebe7dd']; }
+    if (d === 0) return ['Es hoy', C.ambar, C.ambarF];
     return d < 14 ? [`Faltan ${d} ${d === 1 ? 'día' : 'días'}`, C.ambar, C.ambarF] : hoy >= aviso ? ['Empezar ya', C.ambar, C.ambarF] : [`Empezar el ${fc(aviso)}`, C.acento, C.acentoF]; }
   if (x.estado === 'idea') return ['Idea', C.mut, '#ebe7dd'];
   const dsc = x.numeros && x.numeros.descuento;
@@ -712,11 +716,16 @@ function filtrosPc(r, o, total, n) {
   const mes = `<details data-filtro="mes"${abierto === 'mes' ? ' open' : ''} style="position: relative;">${boton('mes', f.anio ? 'Todo el año' : `Mes: ${MES_LARGO(r)}`, true)}${panel(`${opcion('radio', 'name="fmes" data-fmes="mes"', !f.anio, `Este mes: ${MES_LARGO(r)}`)}${opcion('radio', 'name="fmes" data-fmes="anio"', !!f.anio, 'Todo el año, mes por mes')}<div style="border-top: 1px solid ${C.raya2}; margin: 6px 4px; padding-top: 6px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;">${meses12(o.hoy).map((m) => `<button type="button" data-mes="${m}" style="min-height: 36px; border: 1px solid ${m === r.mes && !f.anio ? C.tinta : C.raya}; border-radius: 7px; background: ${C.hoja}; color: ${C.tinta}; font: 600 13px Archivo, system-ui, sans-serif; cursor: pointer;">${pestanaMes(m, o.hoy)}</button>`).join('')}</div>`)}</details>`;
   const orden = `<details data-filtro="orden"${abierto === 'orden' ? ' open' : ''} style="position: relative; margin-left: auto;">${boton('orden', `Ordenar: ${(ORDENES.find(([k]) => k === (f.orden || '')) || ORDENES[0])[1].toLowerCase()}`, false)}${panel(ORDENES.map(([k, t]) => opcion('radio', `name="forden" data-orden="${k}"`, (f.orden || '') === k, t)).join(''), true)}</details>`;
   return `<div data-filtros style="display: flex; flex-direction: column; gap: 10px; margin: 2px 0 12px;"><style>[data-filtros] summary::-webkit-details-marker { display: none; }</style>
+    ${buscador('max-width: 420px;')}
     <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">${mes}${menus}${orden}</div>${resumenF(r, o, n, total)}</div>`;
 }
+// Search as you type (Eric, 20 Dec 2026, with 29 programs): names, descriptions and dates. app.js hides the rows that don't match.
+const buscador = (ancho) => `<div style="position: relative; ${ancho}"><span aria-hidden="true" style="position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: ${C.mut}; display: flex;">${svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>', 18, 2)}</span>
+  <input type="search" data-buscar-p aria-label="Buscar programas e ideas" placeholder="Buscar por nombre, fecha o tema" autocomplete="off" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 12px 0 38px; border: 1px solid #c9c2b3; border-radius: 9px; background: #fdfcf9; color: ${C.tinta}; font: inherit; font-size: 16px;"></div>`;
 function filtrosTel(r, o, total, n) {
   const k = nFiltros(o.filtro);
   return `<div data-filtros style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 4px;">
+    ${buscador('')}
     <button type="button" data-abrir-filtros style="${btn(false, 'width: 100%;')}">${svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 18, 2)}Filtrar y ordenar${k ? `<span class="tab" style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px; background: ${C.acento}; color: #ffffff; font-size: 13px;">${k}</span>` : ''}</button>
     ${resumenF(r, o, n, total)}</div>`;
 }

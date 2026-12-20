@@ -459,6 +459,20 @@ function avisoResena(t) {
 }
 // the reply is kept a moment after the last key
 let guardaRespuesta = null;
+// Programas: the search box hides what doesn't match, as you type; it survives a repaint (Eric, 20 Dec 2026)
+let buscaP = '';
+const sinAcentos = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function filtrarP() {
+  const zona = app.querySelector('main section[aria-label="Programas"]') || app.querySelector('main'); if (!zona) return;
+  const q = sinAcentos(buscaP.trim()); let vis = 0;
+  for (const it of zona.querySelectorAll('[role="listitem"][data-llave]')) { const si = !q || sinAcentos(it.textContent).includes(q); it.toggleAttribute('data-oculto-b', !si); if (si) vis++; }
+  for (const h of zona.querySelectorAll('h3')) { let n = h.nextElementSibling, alguno = false; while (n && n.tagName !== 'H3') { if (n.matches('[role="listitem"]') && !n.hasAttribute('data-oculto-b')) alguno = true; n = n.nextElementSibling; }
+    h.toggleAttribute('data-oculto-b', !!q && !alguno); }
+  let m = zona.querySelector('[data-sin-busqueda]');
+  if (q && !vis) { if (!m) { m = document.createElement('p'); m.dataset.sinBusqueda = ''; m.style.cssText = 'padding: 24px 16px; color: #6f6a62;'; (zona.querySelector('[role="list"]') || zona).append(m); } m.textContent = `Nada con «${buscaP.trim()}».`; }
+  else if (m) m.remove();
+}
+app.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-buscar-p]')) { buscaP = e.target.value; filtrarP(); } });
 app.addEventListener('input', (e) => {
   if (estado.tipo !== 'resenas' || !estado.ficha) return; const a = areaRespuesta(); if (!a || !a.contains(e.target)) return;
   delete a.dataset.vacia; clearTimeout(guardaRespuesta); const id = estado.ficha.id;
@@ -934,7 +948,10 @@ const ESTILO_AVISO = `.aviso-punto{position:absolute;top:5px;left:50%;margin-lef
 const AVISOS = { mensajes: (x) => `${x.n === 1 ? 'Un mensaje importante' : `${x.n} mensajes importantes`} sin contestar`,
   programas: (x) => (x.n === 1 ? 'Un flyer listo' : `${x.n} flyers listos`) };
 /** Phone taps the drawing leaves under 40 px (the 20 Dec 2026 audit): Mensajes' team chips. */
-const ESTILO_TOQUES = '@media (max-width: 899px) { [role="group"][aria-label="Abiertas por equipo"] button { min-height: 40px !important; } }';
+const ESTILO_TOQUES = '@media (max-width: 899px) { [role="group"][aria-label="Abiertas por equipo"] button { min-height: 40px !important; } }'
+  // message bubbles keep their line breaks; links read as short bold labels (Eric, 20 Dec 2026)
+  + ' .zf-b, [class$="-zf-b"], [class*="-zf-b "] { white-space: pre-line; overflow-wrap: anywhere; }'
+  + ' .zf-b a, [class$="-zf-b"] a, [class*="-zf-b "] a { font-weight: 600; } [data-oculto-b] { display: none !important; }';
 function conToques() { if (document.getElementById('estilo-toques')) return; const st = document.createElement('style'); st.id = 'estilo-toques'; st.textContent = ESTILO_TOQUES; document.head.append(st); }
 function conAviso(seccion = seccionAhora) {
   seccionAhora = seccion;
@@ -1037,6 +1054,7 @@ async function programas(resto, calla) {
   estado = { tipo: 'programas', r, q, o, P, objetivo, puede, t: Date.now() };
   // a tab or an aim changes the list in place: the page stays where it was scrolled (Eric, 18 Dec: it jumped to the top)
   poner('programas', 'programas', html, `programas:${r.mes}`);
+  { const b = app.querySelector('[data-buscar-p]'); if (b && buscaP) { b.value = buscaP; filtrarP(); } }
   if (!t) { for (const b of app.querySelectorAll('header button')) if (/Nueva reservación/.test(b.textContent) || b.getAttribute('aria-label') === 'Nueva reservación') b.remove();
     prepararFicha(app.querySelector('[data-ficha]')); }
   else if (q.sel || q.nuevo) hojaP();

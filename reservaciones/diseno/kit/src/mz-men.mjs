@@ -77,7 +77,14 @@ const filas = (xs) => xs.map((x, i) => fila(x, i === xs.length - 1)).join('\n');
 // The card of the selected conversation: who, what to do now, who has it and how it is going, then what we know.
 const paso = (e, v) => `<div class="tl-p"><span class="tl-d${v ? ' tl-si' : ''}"></span><span class="tl-e">${e}</span><span class="tl-v tab">${v || '–'}</span></div>`;
 const s = (e, v) => `<div class="fi-s"><span class="eti">${e}</span>${v}</div>`;
-const msg = (quien, t, nos) => `<div class="zf-m${nos ? ' zf-m-n' : ''}"><span class="sm mut">${esc(quien)}</span><span class="zf-b${nos ? ' zf-b-n' : ''}">${esc(t)}</span></div>`;
+// Links in a message read short (Eric, 20 Dec 2026): what they are, the whole address behind them.
+const ligaCorta = (u) => { try { const x = new URL(u);
+  if (/opentable\./.test(x.hostname)) return 'Reservar en OpenTable';
+  if (/dosbuhos\.com$/.test(x.hostname) && /^\/menu\/?$/.test(x.pathname)) return 'Ver el menú';
+  if (/google\./.test(x.hostname) && /maps/.test(x.hostname + x.pathname)) return 'Cómo llegar';
+  const t = x.hostname.replace(/^www\./, '') + (x.pathname.length > 1 ? x.pathname.replace(/\/$/, '') : ''); return t.length > 34 ? `${t.slice(0, 33)}…` : t; } catch { return u; } };
+const conLigas = (h) => h.replace(/https?:\/\/[^\s<>"]+[^\s<>".,;:!?)]/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${esc(ligaCorta(u.replace(/&amp;/g, '&')))}</a>`);
+const msg = (quien, t, nos, meta) => `<div class="zf-m${nos ? ' zf-m-n' : ''}"><span class="sm mut">${esc(quien)}${meta ? `<span style="font-weight: 400">, ${esc(meta)}</span>` : ''}</span><span class="zf-b${nos ? ' zf-b-n' : ''}">${conLigas(esc(t))}</span></div>`;
 const CH = { tarde: ['c-mal', 'equis', 'Sin respuesta'], nueva: ['c-gr', 'reloj', 'Por atender'], denuevo: ['c-mal', 'chat', 'Escribió de nuevo'], contactado: ['c-pr', 'punto', 'Contactado'], propuesta: ['c-pr', 'punto', 'Propuesta enviada'],
   seguimiento: ['c-pr', 'punto', 'En seguimiento'], ganada: ['c-ok', 'palomita', 'Ganada'], perdida: ['c-gr', 'prohibido', 'Perdida'], resuelta: ['c-gr', 'palomita', 'Resuelta'], ignorada: ['c-gr', 'prohibido', 'Ignorada'] };
 const ICB = { wa: 'chat', tel: 'tel', canal: 'externo', correo: 'correo', enviar: 'correo' };
@@ -116,7 +123,7 @@ export const tarjetaConv = (x, { pc = true } = {}) => { const [cls, ico, t] = CH
     ${x.contacto && x.contacto.length ? s('Contacto', `<span class="fi-v tab">${x.contacto.map(esc).join('<br>')}</span>`) : ''}
     ${x.conoce ? s('Nos conoce', `<span class="fi-v">${esc(x.conoce)}</span>`) : ''}
     ${x.mensajes && x.mensajes.length ? s('Conversación', `<div class="zf-chat">
-      ${x.mensajes.map(([q, t, n]) => msg(q, t, n)).join('\n      ')}
+      ${x.mensajes.map(([q, t, n, m]) => msg(q, t, n, m)).join('\n      ')}
     </div>`) : x.sinMensajes ? s('Conversación', `<span class="fi-v">${esc(x.sinMensajes)}</span>`) : ''}
   </div>
 </div>`; };

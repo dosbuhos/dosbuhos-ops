@@ -193,14 +193,29 @@ const medirTel = (p) => p.evaluate(() => {
   }
   return [...out];
 });
+// CRMFOTO=1: today's CRM (a person's follow-up list) on a phone and a computer, the "before" of the redesign
+if (process.env.CRMFOTO) {
+  const LISTA = { titulo: 'Luis Quezada', equipo: '', persona: 'luis', gente: ['Luis Quezada'], vence: '2027-02-14' };
+  for (const [ancho, n] of [[390, 'tel'], [1366, 'pc']]) {
+    envC = envConv(momento('2026-12-16', '13:00')); const v = await abrir({ cuando: momento('2026-12-16', '13:00'), ancho, ruta: '#/reservas', lista: LISTA });
+    await v.p.waitForFunction(() => document.documentElement.dataset.listo !== undefined && !document.body.classList.contains('v-espera'), null, { timeout: 15000 }).catch(() => {});
+    await v.p.evaluate(() => { const b = [...document.querySelectorAll('#quien-lista button')].find((x) => x.textContent.trim() === 'Luis Quezada'); if (b) b.click(); });
+    await v.p.waitForTimeout(400); await v.p.screenshot({ path: `${DISENO}app/crm-antes-${n}-lista.png`, fullPage: true });
+    const fila = await v.p.evaluate(() => (document.querySelector('#app [role="list"] [data-id]') || {}).dataset?.id || '');
+    if (fila) { await v.p.evaluate((id) => { location.hash = '#/mensajes/c/' + encodeURIComponent(id); }, fila); await v.p.waitForTimeout(1500);
+      await v.p.screenshot({ path: `${DISENO}app/crm-antes-${n}-ficha.png`, fullPage: n === 'tel' }); }
+    await v.cerrar();
+  }
+  await nav.close(); cerrar(); process.exit(0);
+}
 const hallazgosTel = [];
 // Equipos bridges to each person's and each team's CRM (their follow-up list): the button at the top and a link per person
 { envC = envConv(momento('2026-12-16', '08:30')); const v = await abrir({ cuando: momento('2026-12-16', '08:30'), ancho: 1440, ruta: '#/mensajes/equipos' }); rellena = true;
   await v.p.waitForFunction(() => document.documentElement.dataset.listo !== undefined && !document.body.classList.contains('v-espera'), null, { timeout: 15000 }).catch(() => {});
   const crm = await v.p.evaluate(() => { const s = document.querySelector('#app select[aria-label="Abrir el CRM de"]'); const ops = s ? [...s.options].map((o) => o.textContent) : [];
     return { ops, fila: [...document.querySelectorAll('#app table a')].filter((a) => a.textContent === 'Abrir su CRM').length }; });
-  ok(crm.ops.includes('Luis Quezada') && crm.ops.includes('Eventos') && crm.fila >= 3, `CRM1 Equipos abre el CRM de cada quien: ${crm.ops.length} opciones, ${crm.fila} filas con su liga`);
-  await v.p.evaluate(() => { const s = document.querySelector('#app select[aria-label="Abrir el CRM de"]'); s.value = s.options[2].value; s.dispatchEvent(new Event('change')); });
+  ok(crm.ops.includes('Luis Quezada') && crm.ops.includes('Eventos') && crm.fila >= 3, `CRM1 Equipos abre el CRM de cada quien: ${crm.ops.length} opciones, ${crm.fila} filas con su liga ${v.errores.join(' | ')}`);
+  await v.p.evaluate(() => { const s = document.querySelector('#app select[aria-label="Abrir el CRM de"]'); if (!s) return; s.value = s.options[2].value; s.dispatchEvent(new Event('change')); });
   const abierta = await v.p.evaluate(() => window.__abiertas.slice(-1)[0] || '');
   ok(/^https:\/\/reservaciones\.example\/s\//.test(abierta) && !v.errores.length, `CRM2 elegir a alguien abre su lista: ${abierta} ${v.errores.join(' | ')}`); await v.cerrar(); }
 for (const ancho of [360, 390]) for (const [que, cuando, ruta, fila] of PANTALLAS_TEL) {
@@ -251,7 +266,7 @@ if (process.env.SOLO === 'MOV') { await nav.close(); cerrar(); console.log(`pant
     return { bajo: Math.round(r.top - q.bottom), izq: Math.round(r.left), dias: document.querySelectorAll('#cal-p button[data-f]').length, conGente: [...document.querySelectorAll('#cal-p button[data-f]')].filter((x) => x.children.length > 1 && /\d/.test(x.children[1].textContent)).length, nativo: !!document.querySelector('body > input[type="date"]') }; });
   await v.foto('calendario-pc');
   ok(cal && cal.bajo >= 0 && cal.bajo < 24 && cal.izq > 100 && cal.dias === 31 && cal.conGente > 0 && !cal.nativo, `A14 Elegir otra fecha abre el calendario de la casa bajo el botón, con la gente de cada día: ${JSON.stringify(cal)}`);
-  await v.p.evaluate(() => document.querySelector('#cal-p button[data-f="2026-12-12"]').click());
+  await v.p.evaluate(() => document.querySelector('#cal-p button[data-f="2026-12-12"]')?.click());
   await v.espera('#/reservas/2026-12-12'); s = await v.lee(); ok(s.clase === 's-reservas v-Dia-pasado' && /Sábado 12 de diciembre/.test(s.h1), `A14b y va a ese día: ${s.h1} | ${s.clase}`);
   await v.p.evaluate(() => { location.hash = '#/reservas'; }); await v.espera('#/reservas');
   // the arrow: the week before, on its first day with service, which is a day already served

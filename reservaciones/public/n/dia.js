@@ -5192,7 +5192,20 @@ ${linT2(navTel("resenas"))}
   var filas6 = (xs) => xs.map((x, i) => fila6(x, i === xs.length - 1)).join("\n");
   var paso3 = (e, v) => `<div class="tl-p"><span class="tl-d${v ? " tl-si" : ""}"></span><span class="tl-e">${e}</span><span class="tl-v tab">${v || "\u2013"}</span></div>`;
   var s2 = (e, v) => `<div class="fi-s"><span class="eti">${e}</span>${v}</div>`;
-  var msg = (quien3, t, nos) => `<div class="zf-m${nos ? " zf-m-n" : ""}"><span class="sm mut">${esc2(quien3)}</span><span class="zf-b${nos ? " zf-b-n" : ""}">${esc2(t)}</span></div>`;
+  var ligaCorta = (u) => {
+    try {
+      const x = new URL(u);
+      if (/opentable\./.test(x.hostname)) return "Reservar en OpenTable";
+      if (/dosbuhos\.com$/.test(x.hostname) && /^\/menu\/?$/.test(x.pathname)) return "Ver el men\xFA";
+      if (/google\./.test(x.hostname) && /maps/.test(x.hostname + x.pathname)) return "C\xF3mo llegar";
+      const t = x.hostname.replace(/^www\./, "") + (x.pathname.length > 1 ? x.pathname.replace(/\/$/, "") : "");
+      return t.length > 34 ? `${t.slice(0, 33)}\u2026` : t;
+    } catch {
+      return u;
+    }
+  };
+  var conLigas = (h2) => h2.replace(/https?:\/\/[^\s<>"]+[^\s<>".,;:!?)]/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${esc2(ligaCorta(u.replace(/&amp;/g, "&")))}</a>`);
+  var msg = (quien3, t, nos, meta2) => `<div class="zf-m${nos ? " zf-m-n" : ""}"><span class="sm mut">${esc2(quien3)}${meta2 ? `<span style="font-weight: 400">, ${esc2(meta2)}</span>` : ""}</span><span class="zf-b${nos ? " zf-b-n" : ""}">${conLigas(esc2(t))}</span></div>`;
   var CH = {
     tarde: ["c-mal", "equis", "Sin respuesta"],
     nueva: ["c-gr", "reloj", "Por atender"],
@@ -5240,7 +5253,7 @@ ${linT2(navTel("resenas"))}
     ${x.contacto && x.contacto.length ? s2("Contacto", `<span class="fi-v tab">${x.contacto.map(esc2).join("<br>")}</span>`) : ""}
     ${x.conoce ? s2("Nos conoce", `<span class="fi-v">${esc2(x.conoce)}</span>`) : ""}
     ${x.mensajes && x.mensajes.length ? s2("Conversaci\xF3n", `<div class="zf-chat">
-      ${x.mensajes.map(([q, t2, n]) => msg(q, t2, n)).join("\n      ")}
+      ${x.mensajes.map(([q, t2, n, m3]) => msg(q, t2, n, m3)).join("\n      ")}
     </div>`) : x.sinMensajes ? s2("Conversaci\xF3n", `<span class="fi-v">${esc2(x.sinMensajes)}</span>`) : ""}
   </div>
 </div>`;
