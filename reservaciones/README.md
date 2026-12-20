@@ -688,6 +688,15 @@ sizes. Eric or Diana approve with a grade and a note (`/aprobar`), and the next 
 `flyer_imagenes`, `flyer_finales` (migration 0029). The playbook text is generated into `src/lechuza-saber.js`
 (`node scripts/lechuza-saber.mjs`; a test fails while it is stale).
 
+### The ads made in the chat (20 Dec 2026)
+
+Eric asked for the ads made in the chat, good and bad, to be loaded into the app. `POST /api/flyer/archivo` (admins)
+imported 19 of them under their January ideas (plus the Candelaria tests under Candelaria), every picture as a version
+and his verdict in the notes; `instancia` is `archivo:<clave>`, so a second run skips them. Their type is drawn into
+the picture and the layout is empty, so the studio shows "Hecho en el chat": no "Pedir un cambio", no "Seguir", only the
+4:5 download (`delChat` in `publico`). The source files (`public/flyer-archivo/`, manifest and 55 JPEGs) were removed
+after the import; to run it again, restore that folder from commit 1d68e98.
+
 ## Private events on the calendar (18 Dec 2026)
 
 Eric: "Jan 3rd we have a confirmed event for 62 people. Add it. It's a birthday party." Until Michael's events calendar
