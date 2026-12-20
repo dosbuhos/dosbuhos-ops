@@ -738,14 +738,25 @@ button at the top lists every person and every team; each person's row in "Quié
 
 ## Ventas: prepayments are income of the visit day, and Parrot gaps (20 Dec 2026)
 
-What was paid ahead online (OpenTable in Stripe; Rezdy's export before it) counts as income of the day of the visit, in
-every period, comparison and chart of Ventas and beside each day of Reservas (Eric: "Prepayments for stuff that happens
-that day should appear as income"). Recorridos' matching (`diasRecorridos` → `sinParrot`) decides how much: a prepayment
-re-rung in Parrot as a transfer for about its amount is already in a check and counts once; one rung at $0, or never
-rung, adds its money without IVA. Tours and tastings go to their line, picnics and the tasting menu to the restaurant's,
-as "Prepagado en línea". It stays out of "comparable" (the year-back comparison), as private events do, because the old
-point of sale's year cannot be told apart the same way; the ticket per check stays Parrot's alone. Under the figure:
-"Incluye $X de visitas prepagadas en línea." Ventas no longer equals Growth Terminal, which counts Parrot only.
+What was paid ahead online (OpenTable in Stripe; Rezdy before it) counts as income of the day of the visit, in every
+period, comparison and chart of Ventas and beside each day of Reservas (Eric: "Prepayments for stuff that happens that
+day should appear as income"), and the same figures reach Growth Terminal and Atalaya (Eric: "Prepayments should apply
+everywhere. All systems including growth terminal should be the same"). One function decides how much,
+`prepagosPorDia` in `src/recorridos.js`:
+- From Parrot's first day (10 Aug 2026), Recorridos' matching (`diasRecorridos` → `sinParrot`): a prepayment re-rung in
+  Parrot as a transfer for about its amount is already in a check and counts once; one rung at $0, or never rung, adds
+  its money. Tours and tastings go to their line, picnics and the tasting menu to the restaurant's, as "Prepagado en
+  línea".
+- Before it, `PREPAGO_ANTES` in `src/historia-datos.js` (built by `scripts/historia_partida.py`): each day's Rezdy money
+  beyond what Wansoft's transfers and PayPal that day cover, which is what Wansoft never held. Transfers for other
+  things (a group paying ahead) also count as cover, so last year's figure is, if anything, a little low.
+
+The money goes in without IVA into both the figure and "comparable", so a year back is compared prepaid with prepaid;
+the ticket per check stays Parrot's alone. Under the figure: "Incluye $X de visitas prepagadas en línea."
+
+Growth Terminal reads the same numbers through `PrepagosRead` (`src/prepagos-rpc.js`, exported from `src/entrada.js`,
+bound in growth as `PULSO`): its Parrot sync copies them every 15 minutes into growth's `prepaid_daily`, which its sales
+series, yesterday's sales, the ticker and the year-back comparison add, and which Atalaya adds to the restaurant's sales.
 
 When OpenTable has tables seated for over an hour and Parrot has no check from that time (`hueco` in `/api/ventas`),
 the header says so and asks to check the terminal, instead of "Día sin ventas": on 20 Dec 2026 Parrot's cloud had

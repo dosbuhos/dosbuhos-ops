@@ -1,5 +1,6 @@
 import type { AccountCoordinator } from './coordinator/do.ts';
 import type { StripeReader } from './connectors/stripe-payments.ts';
+import type { PrepaidReader } from './connectors/prepaid.ts';
 
 export interface Env {
   DB: D1Database;
@@ -8,6 +9,7 @@ export interface Env {
   ASSETS: Fetcher;
   COORDINATOR: DurableObjectNamespace<AccountCoordinator>;
   STRIPE?: StripeReader;          // the wine club Worker's StripeRead entrypoint: card payments, read-only, no personal data
+  PULSO?: PrepaidReader;          // Pulso's PrepagosRead entrypoint: prepaid income per visit day, as Pulso counts it
   DAILY_REVIEW: Workflow;
   WEEKLY_REVIEW: Workflow;
   ENVIRONMENT: 'dev' | 'demo' | 'staging' | 'production';

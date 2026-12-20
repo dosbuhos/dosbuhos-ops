@@ -83,7 +83,7 @@ export function Summary() {
           <BarChart title="Ventas por semana contra el año pasado" labels={labels} grouped
             bars={[{ name: 'Este año', color: gold, values: weeks.map(w => (w.salesMinor === null ? null : w.salesMinor / 100)) }, { name: 'Año pasado', color: gray, values: weeks.map(w => (w.salesLastYearMinor === null ? null : w.salesLastYearMinor / 100)) }]}
             fmtBar={k} fmtTip={v => money(Math.round(v * 100), cur)} />
-          <p className="tiny muted">Punto de venta (Parrot; antes Wansoft), sin IVA y sin eventos privados, que Wansoft no registraba.</p>
+          <p className="tiny muted">Punto de venta (Parrot; antes Wansoft) más las visitas prepagadas en línea el día de la visita, sin IVA y sin eventos privados, que Wansoft no registraba.</p>
         </div>
 
         <div className="card chartcard">

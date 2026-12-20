@@ -72,4 +72,37 @@ describe('both points of sale in one series', () => {
     expect(s.days.get('2026-08-12')).toEqual({ netMinor: 1500000, comparableMinor: 1000000, orders: 2, guests: null });   // Parrot wins over a history row on its own days; the event is left out
     expect(addDays('2026-08-12', -364)).toBe('2025-08-13');
   });
+
+  // Eric, 20 Dec 2026: prepayments are income of the visit day everywhere, the same as in Pulso.
+  it('adds the online prepayments no check holds, in net and comparable, today and a year back', async () => {
+    const db = new DatabaseSync(':memory:');
+    for (const f of ['0010_parrot_pos.sql', '0011_pos_daily_history.sql', '0020_prepaid_daily.sql']) db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8').replace(/^INSERT OR IGNORE INTO connections.*$/m, ''));
+    db.exec(`INSERT INTO pos_daily_history (local_date, source, orders, guests, net_minor, total_minor, loaded_at) VALUES ('2025-12-14', 'wansoft', 40, 90, 5000000, 5800000, 0);
+      INSERT INTO pos_orders (uuid, store_uuid, created_at, local_date, status, order_type, total_minor, taxes_minor, fetched_at) VALUES ('o1', 's', 0, '2026-12-13', 'FINISHED', 'DINE_IN', 1160000, 160000, 0);
+      INSERT INTO prepaid_daily (local_date, tours_minor, kitchen_minor, updated_at) VALUES ('2025-12-14', 116000, 0, 0), ('2026-12-13', 232000, 11600, 0), ('2026-12-16', 58000, 0, 0);`);
+    const s = await loadSales(fakeD1(db), '2025-12-01', '2026-12-20');
+    expect(s.days.get('2025-12-14')).toEqual({ netMinor: 5100000, comparableMinor: 5100000, orders: 40, guests: 90 });
+    expect(s.days.get('2026-12-13')).toEqual({ netMinor: 1000000 + 200000 + 10000, comparableMinor: 1210000, orders: 1, guests: null });
+    expect(s.days.get('2026-12-16')).toEqual({ netMinor: 50000, comparableMinor: 50000, orders: 0, guests: null });   // a day with only prepayments
+  });
+});
+
+describe('copying prepayments from Pulso', () => {
+  it('redoes the whole history the first time and drops days that no longer have any', async () => {
+    const { syncPrepaid } = await import('../src/connectors/prepaid.ts');
+    const db = new DatabaseSync(':memory:');
+    db.exec(readFileSync(new URL('../migrations/0020_prepaid_daily.sql', import.meta.url), 'utf8'));
+    const d1 = { ...fakeD1(db), batch: async (ss: { run(): Promise<unknown> }[]) => { for (const x of ss) await x.run(); return []; } } as unknown as D1Database;
+    const run = (sql: string) => ({ bind: (...b: unknown[]) => ({ run: async () => db.prepare(sql).run(...(b as never[])) }) });
+    (d1 as unknown as { prepare: unknown }).prepare = (sql: string) => ({ ...fakeD1(db).prepare(sql), bind: (...b: unknown[]) => ({ ...fakeD1(db).prepare(sql).bind(...b), ...run(sql).bind(...b) }) });
+    const asked: string[][] = [];
+    let rows = [{ d: '2025-12-14', exp: 116000, cocina: 0 }, { d: '2026-12-18', exp: 58000, cocina: 0 }];
+    const pulso = { porDia: async (a: string, b: string) => { asked.push([a, b]); return rows; } };
+    expect(await syncPrepaid(d1, pulso, '2026-12-20', 1_000)).toEqual({ days: 2, full: true });
+    expect(asked[0]).toEqual(['2024-01-01', '2026-12-20']);
+    rows = [];   // the 18th's prepayment turned up in a Parrot check
+    expect(await syncPrepaid(d1, pulso, '2026-12-20', 2_000)).toEqual({ days: 0, full: false });
+    expect(asked[1]).toEqual(['2026-12-10', '2026-12-20']);
+    expect(db.prepare('SELECT local_date FROM prepaid_daily ORDER BY 1').all().map(r => (r as { local_date: string }).local_date)).toEqual(['2025-12-14']);
+  });
 });

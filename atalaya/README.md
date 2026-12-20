@@ -22,7 +22,7 @@ The four Eric chose (Dec 2026), the ones with real money, in `src/data/unidades.
 |---|---|---|
 | Eventos y bodas | Pulso `area='eventos'` | cotizador `quotes` (confirmadas) |
 | Enoturismo y visitas | Pulso `area='enoturismo'` | Growth `ot_reservations.pos_total_minor` (a floor: only where OpenTable matched a check) |
-| Restaurante | Pulso `area='restaurante'` | Growth `pos_orders` where `status='FINISHED'` |
+| Restaurante | Pulso `area='restaurante'` | Growth `pos_orders` where `status='FINISHED'`, plus `prepaid_daily` (online prepayments no check holds, as Pulso counts them) |
 | Vino y mayoreo | Pulso `area IN ('vino','mayoreo')` | Spark `orders` (Zoho), excluding sample orders under `MIN_VENTA_MXN` |
 
 ## Routes

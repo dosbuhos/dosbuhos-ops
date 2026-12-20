@@ -154,7 +154,7 @@ export function Today({ overview, session }: { overview: any; session: any }) {
           <div className="card stat"><span>Gasto en anuncios</span><b>{microsMoney(y.spendMicros.total, cur)}</b></div>
           <div className="card stat"><span>Reservaciones en línea</span><b>{y.onlineReservations === null ? '—' : int(y.onlineReservations)}</b>{y.onlineReservations === null && <i>GA4 todavía no entrega el día</i>}</div>
           <div className="card stat"><span>Comensales en el restaurante</span><b>{y.guests === null ? '—' : int(y.guests)}</b></div>
-          <div className="card stat"><span>Ventas en Parrot, sin IVA</span><b>{y.posNetMinor === null ? '—' : money(y.posNetMinor, cur)}</b></div>
+          <div className="card stat"><span>Ventas sin IVA</span><b>{y.posNetMinor === null ? '—' : money(y.posNetMinor, cur)}</b></div>
         </div>
         {s28 && s28.netMinor !== null && (
           <p className="small card yoy">

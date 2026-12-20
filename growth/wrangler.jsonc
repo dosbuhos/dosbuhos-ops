@@ -36,7 +36,12 @@
   ],
   // Stripe through the wine club Worker (wineclub/src/payments.js): it holds the only Stripe key and returns card
   // payments with every personal field removed. Every OpenTable prepayment is a charge in that same Stripe account.
-  "services": [{ "binding": "STRIPE", "service": "wineclub", "entrypoint": "StripeRead" }],
+  // Pulso (reservaciones/src/prepagos-rpc.js): prepaid income per visit day, matched against Parrot the way Pulso
+  // counts it, so both apps show the same sales. pos_sync copies it into prepaid_daily.
+  "services": [
+    { "binding": "STRIPE", "service": "wineclub", "entrypoint": "StripeRead" },
+    { "binding": "PULSO", "service": "reservaciones", "entrypoint": "PrepagosRead" }
+  ],
   // Raw feed payloads, import files and coordinator backups.
   "r2_buckets": [{ "binding": "ARCHIVE", "bucket_name": "growth-archive" }],
   // One coordinator per ad account: the only code that may change the ad account.

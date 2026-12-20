@@ -2,6 +2,9 @@
 // Wansoft history (pos_daily_history) covers the days before Parrot's first order; Parrot (pos_orders) covers the rest.
 // Net is without IVA and after discounts. "Comparable" leaves out Parrot's "Eventos" category: private events were
 // never rung up in Wansoft, so counting them would overstate growth against last year.
+// Online prepayments (prepaid_daily, from Pulso) are income of the visit day in both figures, today and a year back,
+// so Growth Terminal and Pulso show the same sales (Eric, 20 Dec 2026).
+import { prepaidNet } from '../connectors/prepaid.ts';
 import { addDays, daysBetween, LOCAL_DATE, type LocalDate } from '../domain/time.ts';
 
 export const HISTORY_SOURCE = 'wansoft';
@@ -17,7 +20,7 @@ export interface YearOverYear { currentMinor: number; lastYearMinor: number; abs
 
 export async function loadSales(db: D1Database, from: LocalDate, to: LocalDate): Promise<SalesSeries> {
   const none = <T>() => ({ results: [] as T[] });
-  const [pb, hb, parrot, events, history] = await Promise.all([
+  const [pb, hb, parrot, events, history, prepaid] = await Promise.all([
     db.prepare('SELECT MIN(local_date) AS d FROM pos_orders').first<{ d: string | null }>().catch(() => null),
     db.prepare('SELECT MIN(local_date) AS a, MAX(local_date) AS b FROM pos_daily_history').first<{ a: string | null; b: string | null }>().catch(() => null),
     db.prepare(`SELECT local_date AS date, COUNT(*) AS orders, SUM(total_minor - taxes_minor) AS net FROM pos_orders
@@ -26,12 +29,19 @@ export async function loadSales(db: D1Database, from: LocalDate, to: LocalDate):
       WHERE o.status = 'FINISHED' AND i.category = ? AND i.local_date BETWEEN ? AND ? GROUP BY i.local_date`).bind(EVENTS_CATEGORY, from, to).all<{ date: string; net: number }>().catch(() => none<{ date: string; net: number }>()),
     db.prepare('SELECT local_date AS date, orders, guests, net_minor AS net FROM pos_daily_history WHERE local_date BETWEEN ? AND ?').bind(from, to)
       .all<{ date: string; orders: number; guests: number | null; net: number }>().catch(() => none<{ date: string; orders: number; guests: number | null; net: number }>()),
+    db.prepare('SELECT local_date AS date, tours_minor, kitchen_minor FROM prepaid_daily WHERE local_date BETWEEN ? AND ?').bind(from, to)
+      .all<{ date: string; tours_minor: number; kitchen_minor: number }>().catch(() => none<{ date: string; tours_minor: number; kitchen_minor: number }>()),
   ]);
   const parrotFrom = pb?.d ?? null;
   const days = new Map<LocalDate, SalesDay>();
   for (const r of history.results) if (!parrotFrom || r.date < parrotFrom) days.set(r.date, { netMinor: Number(r.net) || 0, comparableMinor: Number(r.net) || 0, orders: Number(r.orders) || 0, guests: r.guests === null ? null : Number(r.guests) });
   const ev = new Map(events.results.map(r => [r.date, Number(r.net) || 0]));
   for (const r of parrot.results) { const net = Number(r.net) || 0; days.set(r.date, { netMinor: net, comparableMinor: Math.max(0, net - (ev.get(r.date) ?? 0)), orders: Number(r.orders) || 0, guests: null }); }
+  for (const r of prepaid.results) {
+    const p = prepaidNet(r); if (!p) continue;
+    const d = days.get(r.date) ?? { netMinor: 0, comparableMinor: 0, orders: 0, guests: null };
+    d.netMinor += p; d.comparableMinor += p; days.set(r.date, d);
+  }
   return { days, to, parrotFrom, historyFrom: hb?.a ?? null, historyTo: hb?.b ?? null };
 }
 

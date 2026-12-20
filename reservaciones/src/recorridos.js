@@ -16,7 +16,7 @@
 // The picnics and the maridaje menu are "otras experiencias" here and the restaurant's in Programas (Eric, 19 Dec 2026:
 // "picnics and maridaje count as restaurant for sure"): cocina says which of them the kitchen cooks for.
 import { sumarDias, diaSemana, lunesDe } from './fechas.js';
-import { REZDY } from './historia-datos.js';
+import { REZDY, PREPAGO_ANTES } from './historia-datos.js';
 
 const todos = async (db, sql, ...b) => (await db.prepare(sql).bind(...b).all()).results || [];
 export const DESDE_DATOS = '2026-08-10';
@@ -133,6 +133,21 @@ export async function diasRecorridos(g, desde, hasta, rezdy = REZDY) {
   }
   for (const x of ot) dia(x.d).ot = Number(x.p) || 0;
   return { dias: [...porDia.values()].sort((a, b) => a.fecha.localeCompare(b.fecha)), horas };
+}
+
+/** The day's prepaid income no point of sale holds, with IVA, minor units: { exp, cocina } per visit day. The one
+ *  source for Ventas, Reservas and Growth Terminal (Eric, 20 Dec 2026: "Prepayments should apply everywhere"):
+ *  - from Parrot's first day (DESDE_DATOS): matched against its checks (diasRecorridos → sinParrot);
+ *  - before it: Rezdy's prepaid money of the day that Wansoft's transfers and PayPal do not cover (PREPAGO_ANTES,
+ *    built by scripts/historia_partida.py), so a year back is counted the same way. */
+export async function prepagosPorDia(g, desde, hasta, rezdy = REZDY, antes = PREPAGO_ANTES) {
+  const out = new Map(), pon = (d, k, m) => { if (!m) return; const x = out.get(d) || { exp: 0, cocina: 0 }; x[k] += m; out.set(d, x); };
+  for (const [d, [e, c]] of Object.entries(antes)) if (d >= desde && d <= hasta && d < DESDE_DATOS) { pon(d, 'exp', e); pon(d, 'cocina', c); }
+  if (hasta >= DESDE_DATOS) {
+    const R = await diasRecorridos(g, desde > DESDE_DATOS ? desde : DESDE_DATOS, hasta, rezdy);
+    for (const x of R.dias) { pon(x.fecha, 'exp', x.sinParrot.exp); pon(x.fecha, 'cocina', x.sinParrot.cocina); }
+  }
+  return out;
 }
 
 const finMes = (f) => new Date(Date.UTC(Number(f.slice(0, 4)), Number(f.slice(5, 7)), 0)).toISOString().slice(0, 10);

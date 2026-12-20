@@ -183,18 +183,24 @@ export async function ventasVino(env, p) {
   };
 }
 
-// Parrot, through the Growth Terminal's copy. VOIDED checks are left out.
+// Parrot, through the Growth Terminal's copy. VOIDED checks are left out. Online prepayments no check holds are income
+// of the visit day, with IVA like the checks (prepaid_daily, the same figures as Pulso and Growth Terminal; Eric, 20 Dec
+// 2026: "Prepayments should apply everywhere"). The ticket stays the checks' alone.
 export async function ventasRestaurante(env, p) {
-  const t = await one(
-    env.GROWTH,
-    `SELECT COUNT(*) n, SUM(COALESCE(total_minor,0))/100.0 total, SUM(COALESCE(customers,0)) comensales
-       FROM pos_orders WHERE local_date BETWEEN ? AND ? AND status='FINISHED'`,
-    p.desde, p.hasta
-  );
-  const n = num(t.n);
+  const [t, pre] = await Promise.all([
+    one(
+      env.GROWTH,
+      `SELECT COUNT(*) n, SUM(COALESCE(total_minor,0))/100.0 total, SUM(COALESCE(customers,0)) comensales
+         FROM pos_orders WHERE local_date BETWEEN ? AND ? AND status='FINISHED'`,
+      p.desde, p.hasta
+    ),
+    one(env.GROWTH, `SELECT SUM(tours_minor + kitchen_minor)/100.0 total FROM prepaid_daily WHERE local_date BETWEEN ? AND ?`, p.desde, p.hasta)
+      .catch(() => ({ total: 0 })),
+  ]);
+  const n = num(t.n), prepagado = num(pre && pre.total);
   return {
-    modo: 'dinero', tipo: 'pos', etiqueta: 'Vendido (Parrot)', total: num(t.total), n,
-    comensales: num(t.comensales), ticket: n ? num(t.total) / n : 0,
+    modo: 'dinero', tipo: 'pos', etiqueta: prepagado ? 'Vendido (Parrot y prepagos)' : 'Vendido (Parrot)', total: num(t.total) + prepagado, n,
+    comensales: num(t.comensales), ticket: n ? num(t.total) / n : 0, prepagado,
   };
 }
 

@@ -203,8 +203,15 @@ Parrot's first order is from 11 August 2026, so on its own every "against last y
   then on. A period is compared with the same days 52 weeks earlier (364 days, so weekdays line up), and only when both
   periods are fully on record. Parrot's "Eventos" category is left out of that comparison, because private events were
   never rung up in Wansoft. Shown on Hoy ("Últimos 28 días") and on the sales card in Reportes → Tendencias.
-- **Open question:** whether experiences prepaid online were rung up in Wansoft the way they are in Parrot. If they were
-  not, the comparison overstates growth in tours and tastings.
+- **Prepayments (20 Dec 2026, migration 0020):** online prepayments are income of the visit day in both points of sale's
+  days, in net and in the comparison, so this terminal shows the same sales as Pulso (Eric: "All systems including
+  growth terminal should be the same"). Pulso decides the amounts (`reservaciones/src/recorridos.js`, `prepagosPorDia`):
+  from Parrot's first day, the prepayments no check holds; before it, the Rezdy money Wansoft's transfers and PayPal do
+  not cover (this answers the old open question: part of it was never rung up in Wansoft). `pos_sync` copies them every
+  15 minutes through the `PULSO` service binding (`PrepagosRead`) into `prepaid_daily` (with IVA, per side; the last 10
+  days each time, the whole history once a day; `src/connectors/prepaid.ts`). `loadSales` adds them without IVA, per
+  side, rounded as Pulso does; Hoy's "Ventas sin IVA" of yesterday and the "Ventas (sin IVA)" ticker read that series.
+  If Pulso cannot be reached, the copy keeps its last numbers and the job notes it; the Parrot sync is not affected.
 
 ## Suggestions from fixed rules (passes 2a and 2b)
 

@@ -108,6 +108,8 @@ export async function loadToday(db: D1Database, now: number, tz: string, currenc
   const floor = policy?.minimumAcceptableContributionReturn ?? DEFAULT_RETURN_FLOOR;
   const last28 = dateRange(addDays(yesterday, -27), yesterday);
   const sales = await loadSales(db, addDays(last28[0]!, -YEAR_BACK_DAYS), yesterday);
+  // Yesterday's sales as Pulso shows them: Parrot's checks plus the online prepayments no check holds (prepaid_daily).
+  const yDay = sales.days.get(yesterday), yPrepaid = yDay ? Math.max(0, yDay.netMinor - (pos && pos.orders > 0 ? Number(pos.net_minor ?? 0) : 0)) : 0;
   const sold = last28.reduce((a, d) => a + (sales.days.get(d)?.netMinor ?? 0), 0);
   const sales28: Sales28 = { from: last28[0]!, to: yesterday, netMinor: sales.parrotFrom && last28[0]! >= sales.parrotFrom ? sold : null, yoy: yearOverYear(sales, last28), historyFrom: sales.historyFrom };
   const contribution = view.estimate?.contributionMinor ?? null;
@@ -117,7 +119,7 @@ export async function loadToday(db: D1Database, now: number, tz: string, currenc
     .sort((a, b) => ORDER[a.verdict.key] - ORDER[b.verdict.key] || b.spendMicros - a.spendMicros);
   return {
     today, currency, month: monthPace(spend.results, today, policy), sales28, floor, window: view.window, trackingSince: view.trackingSince,
-    yesterday: { date: yesterday, spendMicros: ySpend, onlineReservations: res && res.filas > 0 ? Number(res.n ?? 0) : null, guests: pos && pos.orders > 0 ? Number(pos.guests ?? 0) : null, posNetMinor: pos && pos.orders > 0 ? Number(pos.net_minor ?? 0) : null },
+    yesterday: { date: yesterday, spendMicros: ySpend, onlineReservations: res && res.filas > 0 ? Number(res.n ?? 0) : null, guests: pos && pos.orders > 0 ? Number(pos.guests ?? 0) : null, posNetMinor: pos && pos.orders > 0 ? Number(pos.net_minor ?? 0) + yPrepaid : yPrepaid || null },
     valuePerReservationMinor: view.estimate?.valueMinor ?? null, contributionPerReservationMinor: contribution, campaigns,
   };
 }

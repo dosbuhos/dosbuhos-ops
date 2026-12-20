@@ -136,3 +136,14 @@ test('a prepayment Parrot already holds is not counted twice', async () => {
   const r2 = await ventas({ GROWTH: g2, REZDY: [] }, 'dia', '2026-12-20', '2026-12-20', ms('2026-12-20', '18:00'));
   assert.deepEqual(r2.prepagos, { monto: Math.round(140000 / 1.16) });
 });
+
+// Before Parrot, the Rezdy money Wansoft never held (PREPAGO_ANTES) is income of the visit day, in the figure and in what
+// a year back is compared with (Eric, 20 Dec 2026: "Prepayments should apply everywhere").
+test('a year back: prepaid money Wansoft never held counts, in comparable too', async () => {
+  const { db, d1 } = growth();
+  historia(db, '2025-12-13', 3000000);
+  const { ventasDiarias } = await import('../src/ventas.js');
+  const S = await ventasDiarias(d1, '2025-12-13', '2025-12-13', ms('2026-12-20', '18:00'), [], { '2025-12-13': [116000, 23200], '2027-01-01': [1, 1] });
+  const d = S.dias.get('2025-12-13');
+  assert.equal(d.neto, 3000000 + 100000 + 20000); assert.equal(d.comparable, d.neto); assert.equal(d.prepagoExp, 100000); assert.equal(d.prepagoCocina, 20000);
+});

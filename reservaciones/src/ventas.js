@@ -8,16 +8,16 @@
 //   comparable      net without the "Eventos" category: private events were never rung up in Wansoft, so counting them
 //                   would overstate growth against last year
 //   un año antes    52 weeks back (364 days), so every day is compared with the same weekday
-//   prepagos        what was paid ahead online (OpenTable in Stripe, Rezdy before it) is income of the day of the visit
-//                   (Eric, 20 Dec 2026). Recorridos matches each prepayment to the Parrot check that re-rang it, so only
-//                   the money no check holds is added (without IVA); it stays out of "comparable", as events do, since
-//                   the old point of sale's year cannot be told apart the same way
+//   prepagos        what was paid ahead online (OpenTable in Stripe, Rezdy before it) is income of the day of the visit,
+//                   in every figure and comparison, here and in Growth Terminal (Eric, 20 Dec 2026). Recorridos matches
+//                   each prepayment to the Parrot check that re-rang it, so only the money no check holds is added
+//                   (without IVA); before Parrot, the Rezdy money Wansoft's transfers and PayPal do not cover
 import { sumarDias, rango, lunesDe, primeroDelMes, finDeMes, diasEntre, diaSemana, menor, OFFSET_S } from './fechas.js';
 import { cuentasLigadas, porCanal, cobroRed, diferenciasPersonas, mejoresClientes } from './cuentas.js';
 import { clima, cieloDeServicio } from './clima.js';
 import { vinieron } from './pronostico.js';
 import { comensalesSql } from './comensales.js';
-import { diasRecorridos } from './recorridos.js';
+import { prepagosPorDia } from './recorridos.js';
 
 export const COMENSALES_DESDE = '2026-11-04';
 export const CATEGORIA_EVENTOS = 'Eventos';
@@ -57,7 +57,7 @@ async function inicioParrot(db, ahora) {
 }
 
 /** One entry per day with sales, between two dates, and what is needed to tell "closed" from "nobody was recording". */
-export async function ventasDiarias(db, desde, hasta, ahora = Date.now(), rezdy) {
+export async function ventasDiarias(db, desde, hasta, ahora = Date.now(), rezdy, antes) {
   const parrotDesde = await inicioParrot(db, ahora);
   const [parrot, eventos, historia, tramo] = await Promise.all([
     todos(db, `SELECT local_date AS d, COUNT(*) AS cuentas, SUM(total_minor - taxes_minor) AS neto, SUM(total_minor) AS con_iva, SUM(discounts_minor) AS descuentos,
@@ -77,16 +77,17 @@ export async function ventasDiarias(db, desde, hasta, ahora = Date.now(), rezdy)
     dias.set(r.d, { neto, comparable: Math.max(0, neto - (ev.get(r.d) || 0)), conIva: n(r.con_iva), cuentas: n(r.cuentas), comensales: fiable && r.comensales !== null ? n(r.comensales) : null,
       netoMesa: fiable ? n(r.neto_mesa) : null, descuentos: n(r.descuentos), sinCobro: n(r.sin_cobro), fuente: 'parrot' });
   }
-  // Prepayments of the days Parrot covers, up to today: the money no check holds goes into the day (see the top).
-  const hoyL = new Date(ahora - OFFSET_S * 1000).toISOString().slice(0, 10), pa = parrotDesde && desde < parrotDesde ? parrotDesde : desde, pb = hasta < hoyL ? hasta : hoyL;
-  if (parrotDesde && pa <= pb) {
-    const R = await diasRecorridos(db, pa, pb, ...(rezdy ? [rezdy] : [])).catch(() => ({ dias: [] }));
-    for (const x of R.dias) {
-      const exp = Math.round(n(x.sinParrot && x.sinParrot.exp) / 1.16), coc = Math.round(n(x.sinParrot && x.sinParrot.cocina) / 1.16);
+  // Prepayments, up to today, on every day: the money no Parrot check holds goes into the day and into "comparable",
+  // so a year back is compared prepaid with prepaid (see the top; Eric, 20 Dec 2026: "should apply everywhere").
+  const hoyL = new Date(ahora - OFFSET_S * 1000).toISOString().slice(0, 10), pb = hasta < hoyL ? hasta : hoyL;
+  if (desde <= pb) {
+    const pre = await prepagosPorDia(db, desde, pb, ...(rezdy ? [rezdy, antes || {}] : [])).catch(() => new Map());
+    for (const [d, x] of pre) {
+      const exp = Math.round(n(x.exp) / 1.16), coc = Math.round(n(x.cocina) / 1.16);
       if (!exp && !coc) continue;
-      const D = dias.get(x.fecha) || { neto: 0, comparable: 0, conIva: 0, cuentas: 0, comensales: x.fecha >= COMENSALES_DESDE ? 0 : null, netoMesa: x.fecha >= COMENSALES_DESDE ? 0 : null, descuentos: 0, sinCobro: 0, fuente: 'parrot' };
-      D.neto += exp + coc; D.conIva += n(x.sinParrot.exp) + n(x.sinParrot.cocina); D.prepagoExp = exp; D.prepagoCocina = coc;
-      dias.set(x.fecha, D);
+      const D = dias.get(d) || { neto: 0, comparable: 0, conIva: 0, cuentas: 0, comensales: d >= COMENSALES_DESDE ? 0 : null, netoMesa: d >= COMENSALES_DESDE ? 0 : null, descuentos: 0, sinCobro: 0, fuente: parrotDesde && d >= parrotDesde ? 'parrot' : 'wansoft' };
+      D.neto += exp + coc; D.comparable += exp + coc; D.conIva += n(x.exp) + n(x.cocina); D.prepagoExp = exp; D.prepagoCocina = coc;
+      dias.set(d, D);
     }
   }
   const historiaDesde = tramo?.a ?? null, historiaHasta = tramo?.b ?? null;
@@ -234,7 +235,7 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
     parrotDesde: actual.parrotDesde, conParrot, comensalesDesde: COMENSALES_DESDE,
     total: { neto: dias.length ? neto : null, conIva: suma(actual, dias, 'conIva'), cuentas, comensales, sinConteo, ticketComensal: comensales ? Math.round(netoMesa / comensales) : null,
       ticketCuenta: cuentas ? Math.round((neto - prepExp - prepCoc) / cuentas) : null, descuentos: suma(actual, dias, 'descuentos'), sinCobro: conParrot ? suma(actual, dias, 'sinCobro') : null,
-      propinas: conParrot ? pagos.reduce((a, p) => a + n(p.propina), 0) : null, eventos: neto - comparable - prepExp - prepCoc },
+      propinas: conParrot ? pagos.reduce((a, p) => a + n(p.propina), 0) : null, eventos: neto - comparable },
     vs: { anterior: vsAnterior, anio: vsAnio, comensales: comensalesAntes },
     serie, tendencia, ...(esAnio ? { meses, anioPrevio } : {}),
     horas: horas.map((r) => ({ fecha: r.d, hora: n(r.h), cuentas: n(r.cuentas), neto: n(r.neto) })),

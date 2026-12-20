@@ -107,7 +107,7 @@ export function Informe({ seg, month, onMonth }: { seg: ReactNode; month: string
           </div>
           <p className="small"><a href="#reservaciones/origen">Ver el mapa en Reservaciones</a></p>
         </section>}
-        <p className="tiny muted">{cap(monthName(r.month))}: {c.from} a {c.to}. Comparado con {p.from} a {p.to}. Reservaciones de OpenTable sin canceladas; las de anuncios, según GA4. Ventas de Parrot sin eventos privados.</p>
+        <p className="tiny muted">{cap(monthName(r.month))}: {c.from} a {c.to}. Comparado con {p.from} a {p.to}. Reservaciones de OpenTable sin canceladas; las de anuncios, según GA4. Ventas del punto de venta más las visitas prepagadas en línea, sin eventos privados.</p>
         <button className="btn-line" style={{ marginTop: 12 }} onClick={() => print()}>Imprimir o guardar en PDF</button>
       </main>
     </>
