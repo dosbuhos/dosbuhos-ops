@@ -1336,7 +1336,7 @@ async function tocarProgramas(e) {
     copiar(lz ? P.paraPegar(t) : t, lz ? 'Prompt copiado. Adjunta la foto en ChatGPT antes de pegarlo.' : 'Copiado.'); return; }
   // the flyer studio (flyer.js): a program by its id, a suggested experience by its catalog key and month
   // a thumbnail opens that flyer; "+ Otra idea" opens the studio on a new one
-  if (acc === 'flyer') { const { abrirFlyer } = await import('./flyer.js'); abrirFlyer({ llave: llaveFlyer(x, mes), titulo: x.titulo, volver: el, id: Number(el.dataset.flyerId) || 0, nuevo: el.dataset.nuevo === '1' }); return; }
+  if (acc === 'flyer') { const { abrirFlyer } = await import('./flyer.js'); abrirFlyer({ llave: el.dataset.llave || llaveFlyer(x, mes), titulo: x.titulo, volver: el, id: Number(el.dataset.flyerId) || 0, nuevo: el.dataset.nuevo === '1' }); return; }
   if (acc === 'copiar-asset') { copiar(String(((x.assets || []).find((a) => a.id === el.dataset.asset) || {}).texto || ''), 'Copiado.'); return; }
   if (acc === 'terminar' && !segundoToque(el, 'Toca otra vez para terminarlo')) return;
   if (acc === 'descartar' && !segundoToque(el, 'Toca otra vez para descartarla')) return;

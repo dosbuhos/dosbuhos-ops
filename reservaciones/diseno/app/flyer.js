@@ -258,11 +258,13 @@ function marcarFaltas() {
 const MAX = 5;                                             // Eric: "maybe 6 slots is too much"
 const estadoSlot = (x) => (x.trabajo ? 'Haciéndose' : x.trabajoError ? 'Se detuvo' : x.estado === 'aprobado' ? `Aprobado · ${x.calificacion}` : incompleto(x) ? 'A medias' : 'Borrador');
 /** One flyer as a tile: its small picture (drawn by pintarMinis) and its state; `attrs` says what a tap does. */
-function tile(x, on, attrs) {
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const nombreMes = (m) => { const [a, n] = String(m || '').split('-').map(Number); return n ? `${MESES[n - 1]} ${a}` : ''; };
+function tile(x, on, attrs, extra = '') {
   const t = (x.direccion && x.direccion.titular || '').replace(/\*/g, '');
   return `<button type="button" ${attrs} aria-pressed="${on}" aria-label="${esc(`${t || 'Flyer sin idea todavía'}: ${estadoSlot(x)}`)}" style="flex: none; width: 84px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; color: ${C.tinta};">
       <span style="position: relative; display: block; width: 84px; height: 105px; border-radius: 7px; overflow: hidden; background: #e9e4d8; outline: 2px solid ${on ? C.acento : 'transparent'}; outline-offset: 2px;">${x.version ? `<img data-mini="${x.id}" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block;">` : ''}${x.trabajo ? `<span class="fl-gira" aria-hidden="true" style="position: absolute; left: 32px; top: 42px; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid ${C.acento}; border-right-color: transparent;"></span>` : ''}</span>
-      <span style="font-size: 12px; line-height: 1.25; color: ${x.trabajoError ? C.rojo : x.estado === 'aprobado' ? C.verde : C.tinta2}; font-weight: ${on ? 650 : 500};">${esc(estadoSlot(x))}</span></button>`;
+      <span style="font-size: 12px; line-height: 1.25; color: ${x.trabajoError ? C.rojo : x.estado === 'aprobado' ? C.verde : C.tinta2}; font-weight: ${on ? 650 : 500};">${esc(estadoSlot(x))}</span>${extra ? `<span style="font-size: 12px; line-height: 1.25; color: ${C.mut}; margin-top: -3px;">${esc(extra)}</span>` : ''}</button>`;
 }
 const tileNuevo = (lleno, attrs) => (lleno ? `<span style="flex: none; width: 84px; height: 105px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; box-sizing: border-box; border: 1px dashed #c9c2b2; border-radius: 7px; font-size: 12px; line-height: 1.3; color: ${C.mut};">Quita uno para hacer otro</span>`
   : `<button type="button" ${attrs} style="flex: none; width: 84px; height: 105px; border: 1px dashed ${C.acento}; border-radius: 7px; background: transparent; color: ${C.acento}; font: 650 13px Archivo, system-ui, sans-serif; cursor: pointer;">+ Otra idea</button>`);
@@ -279,12 +281,15 @@ function ranuras() {
 export async function miniaturas(caja) {
   const llave = caja && caja.dataset.flyers; if (!llave) return;
   let j; try { j = await fetch(new URL(`api/flyer?llave=${encodeURIComponent(llave)}`, document.baseURI), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)); } catch { return; }
-  const fs = (j && j.flyers) || []; if (!fs.length || !caja.isConnected) return;
+  const fs = (j && j.flyers) || [], ot = (j && j.otros) || []; if ((!fs.length && !ot.length) || !caja.isConnected) return;
+  if (caja.boton === undefined) caja.boton = caja.innerHTML;                  // "Hacer el flyer", kept while this month has none
   const lleno = fs.length >= MAX;
+  // the same idea's flyers from other months, under their own heading and with their month, open on their own month
+  const otros = ot.length ? `<div style="margin-top: 14px;">${filaTiles('Hechos para otro mes', ot.map((x) => tile(x, false, `data-accion="flyer" data-flyer-id="${x.id}" data-llave="${esc(x.llave)}"`, nombreMes(x.mes))).join(''))}</div>` : '';
   caja.innerHTML = `<style>.fl-gira { animation: fl-g 0.9s linear infinite; } @keyframes fl-g { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .fl-gira { animation: none; } }</style>`
-    + filaTiles(`Flyers (${fs.length} de ${MAX})`, `${j.puede ? tileNuevo(lleno, 'data-accion="flyer" data-nuevo="1"') : ''}${fs.slice(0, MAX).map((x) => tile(x, false, `data-accion="flyer" data-flyer-id="${x.id}"`)).join('')}`);
-  await pintarMinis(caja, fs);
-  if (fs.some((x) => x.trabajo)) setTimeout(() => { if (caja.isConnected) miniaturas(caja); }, 15000);   // one being made: look again
+    + (fs.length ? filaTiles(`Flyers (${fs.length} de ${MAX})`, `${j.puede ? tileNuevo(lleno, 'data-accion="flyer" data-nuevo="1"') : ''}${fs.slice(0, MAX).map((x) => tile(x, false, `data-accion="flyer" data-flyer-id="${x.id}"`)).join('')}`) : caja.boton) + otros;
+  await pintarMinis(caja, fs.concat(ot));
+  if (fs.concat(ot).some((x) => x.trabajo)) setTimeout(() => { if (caja.isConnected) miniaturas(caja); }, 15000);   // one being made: look again
 }
 const minis = new Map();                                   // id:version:layout → a small JPEG of the drawn flyer
 async function pintarMinis(raiz = v && v.raiz, lista = v && v.flyers) {

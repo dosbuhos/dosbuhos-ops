@@ -242,6 +242,8 @@ export async function publico(db, f) {
 }
 // An ad imported from the chat (POST /flyer/archivo) has its type drawn into the picture and no layout of its own, so
 // a change here would stack a second set of text on it or redraw the lettering: it can be seen, downloaded and approved.
+/** 's:exp:tarde-vermut:2027-01:2027-01' → 'exp:tarde-vermut' (and 's:exp:reyes:2027-01-06:2027-01' → 'exp:reyes'); a program → ''. */
+export const ideaBase = (llave) => { const m = /^s:(.+):\d{4}-\d{2}$/.exec(String(llave || '')); return m ? m[1].replace(/:\d{4}-\d{2}(-\d{2})?$/, '') : ''; };
 const delChat = (f) => String(f.instancia || '').startsWith('archivo:');
 export const NO_CAMBIA_CHAT = 'Este anuncio se hizo en el chat con Eric y el texto ya viene dentro de la imagen, así que aquí no se puede cambiar. Para uno que sí, toca "+ Otra idea".';
 const uno = (db, id) => db.prepare('SELECT * FROM flyers WHERE id=?').bind(Number(id) || 0).first();
@@ -515,7 +517,12 @@ export async function api(request, env, { ruta, url, yo, hoy, ahora, fetcher = f
   if (M === 'GET' && ruta === '/flyer') {
     const llave = String(url.searchParams.get('llave') || ''); if (!llave) return json({ error: 'Falta el programa.' }, 400);
     const fs = await Promise.all(((await db.prepare("SELECT * FROM flyers WHERE llave=? AND estado != 'descartado' ORDER BY creado DESC LIMIT 12").bind(llave).all()).results || []).map((f) => alDia(env, f, ahora)));
-    return json({ flyers: await Promise.all(fs.map((f) => publico(db, f))), puede, aprueba: puedeAprobar(env, yo) });
+    // a suggested idea comes back every month (s:<idea>:<YYYY-MM>:<mes>); the flyers made for it in other months come along
+    // as `otros`, so the December card shows the ones made in January (Eric, 20 Dec 2026: "I don't see the vermut flyer")
+    const base = ideaBase(llave); let otros = [];
+    if (base) otros = ((await db.prepare("SELECT * FROM flyers WHERE llave LIKE ? ESCAPE '\\' AND llave != ? AND estado != 'descartado' ORDER BY creado DESC LIMIT 12")
+      .bind(`s:${base.replace(/[\\%_]/g, (c) => '\\' + c)}:%`, llave).all()).results || []).filter((f) => ideaBase(f.llave) === base).slice(0, MAX_FLYERS);
+    return json({ flyers: await Promise.all(fs.map((f) => publico(db, f))), otros: await Promise.all(otros.map((f) => publico(db, f))), puede, aprueba: puedeAprobar(env, yo) });
   }
   if (M === 'GET' && (ruta === '/flyer/img' || ruta === '/flyer/final')) {
     const id = Number(url.searchParams.get('id')) || 0, b64 = ruta === '/flyer/final' ? await leerFinal(db, id) : await leerImagen(db, id, Number(url.searchParams.get('n')) || 0);

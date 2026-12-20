@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { propia } from './d1.js';
-import { faltaReceta, limpiarMaqueta, api, claude, trabajar, falloTrabajo, esDefinitivo, MODELO, ESFUERZO, ESFUERZO_IDEA, IMAGEN } from '../src/flyer.js';
+import { faltaReceta, limpiarMaqueta, api, claude, trabajar, falloTrabajo, esDefinitivo, MODELO, ESFUERZO, ESFUERZO_IDEA, IMAGEN, ideaBase } from '../src/flyer.js';
 import { fichaFlyer, fechasFlyer, fechaLarga } from '../src/programas.js';
 import { PROMPTS_MUESTRA } from '../src/lechuza-saber.js';
 
@@ -289,4 +289,16 @@ test('the chat ads go into the app under their programs, once, with every pictur
     const x = await api(pedir(ruta, { id: f.id, llave: 'p:1', pedido: 'el precio más grande' }), { ...env, FLYER_FLUJO: { create: async () => { throw new Error('no debe empezar'); } } }, { yo: YO, hoy: HOY, ahora: AHORA, fetcher, ruta, url: new URL('https://pulso.local/api' + ruta) });
     assert.equal(x.status, 400); assert.match((await x.json()).error, /chat con Eric/);
   }
+});
+
+test("an idea's card also gets the flyers made for the same idea in other months, and no other idea's", async () => {
+  const { d1 } = propia(), { fetcher } = falsos(), env = { DB: d1 };
+  for (const [llave, mes] of [['s:exp:tarde-vermut:2027-01:2027-01', '2027-01'], ['s:exp:tarde-vermut-x:2027-01:2027-01', '2027-01'], ['s:exp:reyes:2027-01-06:2027-01', '2027-01'], ['p:1', '2026-12']])
+    await d1.prepare("INSERT INTO flyers (llave, titulo, mes, pedido, por, creado, actualizado) VALUES (?, 'T', ?, '', 'Eric', ?, ?)").bind(llave, mes, AHORA, AHORA).run();
+  const leer = async (llave) => (await api(pedir('/flyer?llave=' + encodeURIComponent(llave), null, 'GET'), env, { yo: YO, hoy: HOY, ahora: AHORA, fetcher, ruta: '/flyer', url: new URL('https://pulso.local/api/flyer?llave=' + encodeURIComponent(llave)) })).json();
+  const dic = await leer('s:exp:tarde-vermut:2026-12:2026-12');
+  assert.equal(dic.flyers.length, 0); assert.deepEqual(dic.otros.map((x) => [x.llave, x.mes]), [['s:exp:tarde-vermut:2027-01:2027-01', '2027-01']]);
+  assert.deepEqual((await leer('s:exp:tarde-vermut:2027-01:2027-01')).otros, []);
+  assert.deepEqual((await leer('p:1')).otros, []);
+  assert.equal(ideaBase('s:exp:reyes:2027-01-06:2027-01'), 'exp:reyes'); assert.equal(ideaBase('p:4'), '');
 });
