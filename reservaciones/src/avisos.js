@@ -21,9 +21,21 @@ export async function avisoMensajes(db, email) {
   return { n, ultima, visto, punto: n > 0 && ultima > visto };
 }
 
+/** The red dot on Programas (Eric, 20 Dec 2026: flyers made in the background, "come back ... and you'll see it"): a
+ *  flyer finished (ready, or stopped with a reason) since the person last opened Programas. Their own flyers; for those
+ *  who approve flyers (Eric, Diana), everyone's. */
+export async function avisoFlyers(db, email, todos) {
+  const e = String(email || '').toLowerCase(); if (!e) return null;
+  const v = await db.prepare("SELECT visto FROM avisos_visto WHERE email = ? AND que = 'programas'").bind(e).first(), visto = (v && v.visto) || 0;
+  const r = await db.prepare(`SELECT COUNT(*) AS n, MAX(listo) AS ultima FROM flyers WHERE estado != 'descartado' AND trabajo = '' AND listo > ?${todos ? '' : ' AND por_email = ?'}`)
+    .bind(...(todos ? [visto] : [visto, e])).first().catch(() => null);
+  const n = (r && r.n) || 0;
+  return { n, ultima: (r && r.ultima) || 0, visto, punto: n > 0 };
+}
+
 /** The person opened the section: its dot goes away until something newer arrives. */
 export async function marcarVisto(db, email, que, ahora) {
-  if (!['mensajes'].includes(que) || !email) return false;
+  if (!['mensajes', 'programas'].includes(que) || !email) return false;
   await db.prepare(`INSERT INTO avisos_visto (email, que, visto) VALUES (?, ?, ?)
     ON CONFLICT(email, que) DO UPDATE SET visto = MAX(visto, excluded.visto)`).bind(String(email).toLowerCase(), que, ahora).run();
   return true;

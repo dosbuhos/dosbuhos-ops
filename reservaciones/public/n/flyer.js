@@ -116,28 +116,15 @@ export async function dibujar(canvas, img, maqueta, o = {}) {
 }
 
 // ---- talking to the server ----
-async function paso(ruta, cuerpo, alAviso) {
-  const res = await fetch(new URL(`api/flyer/${ruta}`, document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) }).catch(() => null);
-  if (!res) throw new Error('Sin conexión. Intenta de nuevo.');
-  if (!res.ok || !res.body || !(res.headers.get('content-type') || '').includes('ndjson')) { const j = await res.json().catch(() => ({})); throw new Error(j.error || `No se pudo (${res.status}).`); }
-  const lector = res.body.getReader(), dec = new TextDecoder(); let resto = '', fin = null;
-  for (;;) {
-    const { value, done } = await lector.read().catch(() => ({ done: true })); if (done) break;
-    resto += dec.decode(value, { stream: true }); let i;
-    while ((i = resto.indexOf('\n')) >= 0) { const l = resto.slice(0, i).trim(); resto = resto.slice(i + 1); if (!l) continue; let o; try { o = JSON.parse(l); } catch { continue; } if (o.fin) fin = o; else if (alAviso) alAviso(o); }
-  }
-  if (!fin) throw new Error('Se cortó la conexión a medio camino. Toca "Seguir" para continuar donde se quedó.');
-  if (fin.error) throw new Error(fin.error);
-  return fin;
-}
 async function enviar(ruta, cuerpo) {
   const res = await fetch(new URL(`api/flyer/${ruta}`, document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(cuerpo) }).catch(() => null);
   if (!res) throw new Error('Sin conexión.'); const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || `No se pudo (${res.status}).`); return j;
 }
 
 // ---- the window ----
-const ETAPAS = { idea: 'Claude piensa la idea y escribe el prompt', imagen: 'Se hace la imagen', maqueta: 'Claude acomoda el texto', edicion: 'Se corrige la imagen', revision: 'Claude revisa el flyer terminado', cambio: 'Claude prepara el cambio' };
-const TIEMPO = { idea: 'Opus piensa con calma: de 2 a 5 minutos.', imagen: 'De 1 a 2 minutos.', maqueta: 'Alrededor de un minuto.', edicion: 'De 1 a 2 minutos.', revision: 'Alrededor de un minuto.', cambio: 'Alrededor de un minuto.' };
+// the background job's steps (src/flyer.js TRABAJO), as the screen says them; a full flyer takes about 15 minutes
+const ETAPAS = { idea: 'Claude piensa la idea y escribe el prompt', imagen: 'Se hace la imagen', maqueta: 'Claude acomoda el texto', revision: 'Claude revisa el flyer terminado', cambio: 'Claude hace el cambio' };
+const PASOS = ['idea', 'imagen', 'maqueta', 'revision'];
 const ETIQUETA = { titular: 'Titular', subtitulo: 'Subtítulo', datos: 'Datos', precio: 'Precio', precio_nota: 'Nota del precio', cierre: 'Cierre' };
 const NOTAS = ['A', 'A-', 'B+', 'B', 'B-', 'C'];
 let v = null;                                              // the open studio
@@ -145,21 +132,42 @@ let v = null;                                              // the open studio
 export async function abrirFlyer({ llave, titulo, volver }) {
   cerrar();
   const raiz = document.createElement('div'); raiz.id = 'flyer'; document.body.append(raiz);
-  v = { llave, titulo, volver, raiz, flyers: [], f: null, puede: false, aprueba: false, trabajando: false, etapa: '', sub: '', desde: 0, error: '', aviso: '', problemas: [], pedido: '', nota: '', cal: '', reloj: null, guardarT: null, pintarT: null };
+  v = { llave, titulo, volver, raiz, flyers: [], f: null, puede: false, aprueba: false, trabajando: false, error: '', aviso: '', pedido: '', nota: '', cal: '', reloj: null, sondeo: null, guardarT: null, pintarT: null };
   raiz.addEventListener('click', tocar); raiz.addEventListener('input', escribir); raiz.addEventListener('change', escribir);
   document.addEventListener('keydown', teclaEsc); document.documentElement.style.overflow = 'hidden';
   pintar(); cargarFuentes();
-  try { const j = await fetch(new URL(`api/flyer?llave=${encodeURIComponent(llave)}`, document.baseURI)).then((r) => r.json());
-    if (!v) return; Object.assign(v, { flyers: j.flyers || [], puede: !!j.puede, aprueba: !!j.aprueba, f: (j.flyers || [])[0] || null }); }
+  try { const j = await leerFlyers(); if (!v) return; Object.assign(v, { flyers: j.flyers || [], puede: !!j.puede, aprueba: !!j.aprueba, f: (j.flyers || [])[0] || null }); }
   catch { if (v) v.error = 'No se pudieron leer los flyers. Revisa la conexión.'; }
-  pintar(); if (v && v.f) { if (incompleto(v.f)) v.aviso = 'Este flyer se quedó a medias. Toca "Seguir" para terminarlo.'; pintar(); redibujar(); }
+  if (!v) return; vigilar(); pintar();
+}
+const leerFlyers = () => fetch(new URL(`api/flyer?llave=${encodeURIComponent(v.llave)}`, document.baseURI), { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+/** While the flyer on screen is being made, read it every few seconds; when the job ends, show the result. The job runs on
+ *  the server, so closing this window changes nothing: reopening it picks up wherever the job is. */
+function vigilar() {
+  if (!v) return; v.trabajando = !!(v.f && v.f.trabajo);
+  clearInterval(v.sondeo); clearInterval(v.reloj); v.sondeo = v.reloj = null;
+  if (!v.trabajando) return;
+  v.reloj = setInterval(() => { const r = v && v.raiz.querySelector('[data-reloj]'); if (r) r.textContent = reloj(); }, 1000);
+  v.sondeo = setInterval(async () => {
+    if (!v || document.visibilityState !== 'visible') return;
+    const antes = v.f; let j; try { j = await leerFlyers(); } catch { return; }
+    if (!v || v.f !== antes) return;
+    v.flyers = j.flyers || []; const f = v.flyers.find((x) => x.id === antes.id) || antes, cambio = f.trabajo !== antes.trabajo;
+    v.f = f;
+    if (!f.trabajo) {
+      v.aviso = f.trabajoError ? '' : antes.trabajo === 'cambio' ? ((f.revision && f.revision.explicacion) || 'Cambio hecho.') : 'Listo. Revisa las palabras y descárgalo, o pide un cambio.';
+      dispatchEvent(new Event('pulso:avisos'));                 // the red dot on Programas, read now
+      vigilar(); pintar(); return;
+    }
+    if (cambio || f.version !== antes.version) pintar();
+  }, 5000);
 }
 function cerrar() {
-  if (!v) return; const { raiz, volver, reloj } = v; clearInterval(reloj); v = null; raiz.remove();
+  if (!v) return; const { raiz, volver, reloj, sondeo } = v; clearInterval(reloj); clearInterval(sondeo); v = null; raiz.remove();
   document.removeEventListener('keydown', teclaEsc); document.documentElement.style.overflow = '';
   if (volver && volver.isConnected) volver.focus();
 }
-function teclaEsc(e) { if (e.key === 'Escape' && v && !v.trabajando) cerrar(); }
+function teclaEsc(e) { if (e.key === 'Escape' && v) cerrar(); }
 const incompleto = (f) => !f.direccion || !f.version || !f.maqueta;
 
 const btn = (fuerte, extra = '') => `display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 14px; border-radius: 9px; font: 650 15px Archivo, system-ui, sans-serif; cursor: pointer; ${fuerte ? `background: ${C.acento}; border: 1px solid ${C.acento}; color: #fff;` : `background: ${C.fondo}; border: 1px solid #c9c2b2; color: ${C.tinta};`} ${extra}`;
@@ -171,12 +179,13 @@ function pintar() {
   if (!v) return; const { f } = v, ancho = matchMedia('(min-width: 900px)').matches;
   const y = v.raiz.querySelector('[data-cuerpo]')?.scrollTop || 0, foco = document.activeElement && v.raiz.contains(document.activeElement) ? document.activeElement.id : '';
   const dir = f && f.direccion, ver = (f && f.versiones) || [];
-  const progreso = v.trabajando ? `<div style="display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 12px; background: ${C.acentoF};" role="status" aria-live="polite">
-      <div style="display: flex; align-items: center; gap: 10px;"><span class="fl-gira" aria-hidden="true" style="width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid ${C.acento}; border-right-color: transparent; flex: none;"></span><b style="font-size: 15.5px;">${esc(ETAPAS[v.etapa] || 'Trabajando')}…</b></div>
-      <span style="font-size: 13.5px; color: ${C.tinta2};">${esc(TIEMPO[v.etapa] || '')} <span data-reloj>${reloj()}</span>${v.sub ? ` · ${esc(v.sub)}` : ''}</span>
-      <span style="font-size: 13px; color: ${C.mut};">Puedes dejar esta ventana abierta; no la cierres hasta que termine.</span></div>` : '';
+  const t = v.trabajando ? f.trabajo : '', n = PASOS.indexOf(t);
+  const progreso = t ? `<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 12px; background: ${C.acentoF};" role="status" aria-live="polite">
+      <div style="display: flex; align-items: center; gap: 10px;"><span class="fl-gira" aria-hidden="true" style="width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid ${C.acento}; border-right-color: transparent; flex: none;"></span><b style="font-size: 15.5px;">${esc(ETAPAS[t] || 'Trabajando')}…</b></div>
+      <span style="font-size: 13.5px; color: ${C.tinta2};">${n >= 0 ? `Paso ${n + 1} de ${PASOS.length} · ` : ''}<span data-reloj>${reloj()}</span>${t === 'cambio' ? ' · unos 5 minutos' : ' · unos 15 minutos en total'}</span>
+      <span style="font-size: 14px; color: ${C.tinta};">Puedes cerrar esta ventana, o Pulso: el flyer se sigue haciendo. Aquí lo encuentras, y te sale un punto rojo en Programas cuando esté listo.</span></div>` : '';
   const vacio = !f && !v.trabajando ? `<div style="display: flex; flex-direction: column; gap: 12px;">
-      <p style="margin: 0; font-size: 15.5px; line-height: 1.5;">Claude hace el flyer con Lechuza, como los anuncios de enero: la idea, el titular, la imagen, el texto acomodado y una revisión final. Tarda de 5 a 8 minutos.</p>
+      <p style="margin: 0; font-size: 15.5px; line-height: 1.5;">Claude hace el flyer con Lechuza, como los anuncios de enero: la idea, el titular, la imagen, el texto acomodado y una revisión final. Tarda unos 15 minutos, y no hace falta esperar con Pulso abierto.</p>
       <div>${rotulo('¿Algo en especial? (opcional)', 'fl-pedido')}<textarea id="fl-pedido" data-pedido rows="2" style="${campo}" placeholder="Por ejemplo: que se vea la capilla, o un tono más divertido">${esc(v.pedido)}</textarea></div>
       ${v.puede ? `<button type="button" data-hacer style="${btn(true, 'width: 100%;')}">Hacer el flyer</button>` : `<p style="margin: 0; color: ${C.mut};">Tu cuenta puede ver los flyers pero no hacerlos.</p>`}</div>` : '';
   const vista = f && f.version ? `<div style="position: relative; width: 100%; aspect-ratio: 4 / 5; border-radius: 10px; overflow: hidden; background: #e9e4d8; box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 6px 24px rgba(28,26,24,.12);"><canvas data-lienzo width="1080" height="1350" style="width: 100%; height: 100%; display: block;" aria-label="El flyer"></canvas></div>`
@@ -200,8 +209,11 @@ function pintar() {
       <button type="button" data-aprobar style="${btn(true, 'width: 100%;')}">${f.estado === 'aprobado' ? 'Guardar la calificación' : 'Aprobar'}</button></div>` : '';
   const otros = v.flyers.length > 1 && !v.trabajando ? `<div>${rotulo('Otros flyers de este programa')}<div style="display: flex; gap: 8px; flex-wrap: wrap;">${v.flyers.filter((x) => x.id !== (f && f.id)).map((x) => `<button type="button" data-abrir="${x.id}" style="${btn(false, 'min-height: 38px; font-size: 13.5px;')}">${esc((x.direccion && x.direccion.titular || 'Sin título').replace(/\*/g, ''))}${x.estado === 'aprobado' ? ` · ${esc(x.calificacion)}` : ''}</button>`).join('')}</div></div>` : '';
   const mas = f && v.puede && !v.trabajando ? `<div style="display: flex; gap: 8px;">${incompleto(f) ? `<button type="button" data-seguir style="${btn(true, 'flex: 1 1 0; min-width: 0;')}">Seguir</button>` : `<button type="button" data-otro style="${btn(false, 'flex: 1 1 0; min-width: 0;')}">Otra idea</button>`}<button type="button" data-quitar style="${btn(false, 'flex: 1 1 0; min-width: 0;')}">Quitar este flyer</button></div>` : '';
-  const avisos = [v.error ? caja(C.rojo, C.rojoF, esc(v.error)) : '', v.aviso ? caja(C.acento, C.acentoF, esc(v.aviso)) : '',
-    v.problemas.length ? caja(C.ambar, C.ambarF, `<b>Claude revisó y corrigió:</b><ul style="margin: 4px 0 0; padding-left: 18px;">${v.problemas.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`) : ''].join('');
+  const parado = f && !t && f.trabajoError ? `${incompleto(f) ? 'El flyer se quedó a medias' : 'El cambio no salió'}: ${f.trabajoError}${incompleto(f) && v.puede ? ' Toca "Seguir" para terminarlo; lo que ya está hecho no se repite.' : ''}` : '';
+  const vistos = (f && !t && f.revision && f.revision.problemas) || [];
+  const avisos = [v.error ? caja(C.rojo, C.rojoF, esc(v.error)) : '', parado ? caja(C.rojo, C.rojoF, esc(parado)) : '', v.aviso ? caja(C.acento, C.acentoF, esc(v.aviso)) : '',
+    !parado && f && !t && incompleto(f) ? caja(C.acento, C.acentoF, 'Este flyer se quedó a medias. Toca "Seguir" para terminarlo.') : '',
+    vistos.length ? `<details style="font-size: 14px; color: ${C.tinta2};"><summary style="cursor: pointer; min-height: 32px; display: flex; align-items: center;">Lo que Claude revisó y corrigió (${vistos.length})</summary><ul style="margin: 4px 0 0; padding-left: 18px; line-height: 1.45;">${vistos.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></details>` : ''].join('');
   const dos = ancho && f && f.version;
   const col1 = `<div style="display: flex; flex-direction: column; gap: 12px;${dos ? ' position: sticky; top: 0;' : ''}">${vista}${progreso}</div>`;
   const faltaT = textos ? '<div data-faltan></div>' : '';
@@ -211,7 +223,7 @@ function pintar() {
    <div role="dialog" aria-modal="true" aria-label="Flyer de ${esc(v.titulo)}" style="width: ${ancho ? 'min(1080px, 94vw)' : '100%'}; max-height: ${ancho ? '92vh' : '96vh'}; display: flex; flex-direction: column; background: ${C.fondo}; border-radius: ${ancho ? '16px' : '16px 16px 0 0'}; overflow: hidden; color: ${C.tinta}; font: 400 15px Archivo, system-ui, sans-serif;">
     <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px 6px 16px; border-bottom: 1px solid ${C.raya}; flex: none;">
      <span style="font-size: 15px; font-weight: 650; min-width: 0; overflow-wrap: anywhere;">Flyer · ${esc(v.titulo)}</span>
-     <button type="button" data-cerrar aria-label="Cerrar" ${v.trabajando ? 'disabled' : ''} style="width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: ${C.tinta}; cursor: pointer; opacity: ${v.trabajando ? 0.35 : 1};"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+     <button type="button" data-cerrar aria-label="Cerrar" style="width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: ${C.tinta}; cursor: pointer;"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div data-cuerpo style="overflow: auto; overscroll-behavior: contain; padding: 16px 16px calc(24px + env(safe-area-inset-bottom));">
      <div style="display: grid; grid-template-columns: ${dos ? 'minmax(0, 1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)'}; gap: 20px; align-items: start;">${col1}${col2}</div>
@@ -232,7 +244,7 @@ function marcarFaltas() {
 }
 /** A text box as tall as its text, so nothing hides behind a scroll. */
 const crecer = (t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
-const reloj = () => { const s = v && v.desde ? Math.floor((Date.now() - v.desde) / 1000) : 0; return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const reloj = () => { const d = v && v.f && v.f.trabajoDesde, s = d ? Math.max(0, Math.floor((Date.now() - d) / 1000)) : 0; return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 let ultimoDibujo = 0;
 async function redibujar() {
@@ -242,60 +254,30 @@ async function redibujar() {
   return dibujar(lienzo, img, f.maqueta);
 }
 
-// ---- the work: each step from where the flyer is ----
-async function correr(hacer) {
-  if (!v || v.trabajando) return; Object.assign(v, { trabajando: true, error: '', aviso: '', problemas: [], desde: Date.now(), etapa: '', sub: '' });
-  v.reloj = setInterval(() => { const r = v && v.raiz.querySelector('[data-reloj]'); if (r) r.textContent = reloj(); }, 1000);
-  pintar();
-  try { await hacer(); } catch (e) { if (v) v.error = String(e.message || e); }
-  if (!v) return; clearInterval(v.reloj); v.trabajando = false; v.etapa = ''; pintar();
+// ---- the work: a background job on the server (src/flyer-flujo.js) ----
+async function empezar(ruta, cuerpo) {
+  if (!v || v.trabajando) return; Object.assign(v, { error: '', aviso: '' });
+  try { const j = await enviar(ruta, cuerpo); poner(j.flyer); v.pedido = ''; } catch (e) { if (v) v.error = String(e.message || e); }
+  if (!v) return; vigilar(); pintar();
 }
-const alAviso = (o) => { if (!v) return; if (o.etapa && o.etapa !== v.etapa) { v.etapa = o.etapa; v.desde = Date.now(); v.sub = ''; pintar(); } else if (o.a) { const t = { pensando: 'pensando', escribiendo: 'escribiendo', reescribiendo: 'el prompt quedó corto: lo reescribe' }[o.a] || ''; if (t !== v.sub) { v.sub = t; pintar(); } } };
 const poner = (f) => { if (!v) return; v.f = f; const i = v.flyers.findIndex((x) => x.id === f.id); if (i >= 0) v.flyers[i] = f; else v.flyers.unshift(f); };
 async function renderJpeg(alto = H) { const img = await cargarImg(urlImg(v.f.id, v.f.version)), c = document.createElement('canvas'), cajas = await dibujar(c, img, v.f.maqueta, { alto }); return { url: c.toDataURL('image/jpeg', 0.9), cajas, c }; }
-/** Runs the flyer to the end from wherever it stopped: direction, picture, layout (one automatic fix of the picture),
- *  then up to two rounds of Claude checking the finished flyer. */
-async function terminar() {
-  let autos = 0;
-  if (!v.f || !v.f.direccion) { const r = await paso('nuevo', { llave: v.llave, pedido: v.pedido, id: v.f && !v.f.direccion ? v.f.id : undefined }, alAviso); poner(r.flyer); v.pedido = ''; pintar(); }
-  if (!v.f.version) { const r = await paso('imagen', { id: v.f.id }, alAviso); poner(r.flyer); pintar(); }
-  if (!v.f.maqueta) {
-    let r = await paso('maquetar', { id: v.f.id }, alAviso); poner(r.flyer); pintar();
-    if (r.revision && r.revision.arreglo && autos < 1) { autos++; const e = await paso('editar', { id: v.f.id, arreglo: r.revision.arreglo, pedido: `Claude: ${(r.revision.problemas || []).join(' ')}`.slice(0, 900) }, alAviso); poner(e.flyer); pintar();
-      r = await paso('maquetar', { id: v.f.id }, alAviso); poner(r.flyer); pintar(); }
-  }
-  await revisarFinal(2, autos);
-}
-async function revisarFinal(rondas, autos = 0) {
-  const vistos = [];
-  for (let i = 0; i < rondas; i++) {
-    const { url, cajas } = await renderJpeg(); v.etapa = 'revision'; pintar();
-    const r = await paso('revisar', { id: v.f.id, render: url, cajas }, alAviso); poner(r.flyer);
-    vistos.push(...(r.revision.problemas || [])); pintar();
-    if (r.revision.arreglo && autos < 1) { autos++; const e = await paso('editar', { id: v.f.id, arreglo: r.revision.arreglo, pedido: 'Claude, al revisar el flyer' }, alAviso); poner(e.flyer); pintar(); continue; }
-    if (r.revision.ok) break;
-  }
-  v.problemas = vistos; v.aviso = 'Listo. Revisa las palabras y descárgalo, o pide un cambio.';
-}
 
 // ---- what the team does ----
 async function tocar(e) {
   if (!v) return;
-  if (e.target.matches('[data-velo]') && !v.trabajando) { cerrar(); return; }
+  if (e.target.matches('[data-velo]')) { cerrar(); return; }
   const b = e.target.closest('button'); if (!b || b.disabled) return;
-  if (b.hasAttribute('data-cerrar')) { if (!v.trabajando) cerrar(); return; }
+  if (b.hasAttribute('data-cerrar')) { cerrar(); return; }
+  if (b.dataset.abrir) { v.f = v.flyers.find((x) => x.id === Number(b.dataset.abrir)) || v.f; Object.assign(v, { error: '', aviso: '' }); vigilar(); pintar(); return; }
   if (v.trabajando) return;
-  if (b.hasAttribute('data-hacer') || b.hasAttribute('data-otro')) { if (b.hasAttribute('data-otro')) { v.f = null; v.pedido = ''; } return correr(terminar); }
-  if (b.hasAttribute('data-seguir')) return correr(terminar);
-  if (b.dataset.abrir) { v.f = v.flyers.find((x) => x.id === Number(b.dataset.abrir)) || v.f; Object.assign(v, { error: '', aviso: incompleto(v.f) ? 'Este flyer se quedó a medias. Toca "Seguir" para terminarlo.' : '', problemas: [] }); pintar(); return; }
+  if (b.hasAttribute('data-hacer')) return empezar('hacer', { llave: v.llave, pedido: v.pedido });
+  if (b.hasAttribute('data-otro')) { v.f = null; v.pedido = ''; return empezar('hacer', { llave: v.llave }); }
+  if (b.hasAttribute('data-seguir')) return empezar('hacer', { llave: v.llave, id: v.f.id });
   if (b.dataset.ver) { const n = Number(b.dataset.ver); try { const j = await enviar('version', { id: v.f.id, n }); poner(j.flyer); pintar(); } catch (err) { v.error = String(err.message || err); pintar(); } return; }
   if (b.hasAttribute('data-cambiar')) {
     const p = (v.raiz.querySelector('[data-cambio]') || {}).value || ''; if (!p.trim()) { v.error = 'Escribe qué cambiar.'; pintar(); return; }
-    v.pedido = p;
-    return correr(async () => { const r = await paso('cambiar', { id: v.f.id, pedido: p }, alAviso); poner(r.flyer); v.pedido = '';
-      if (r.que === 'nada') { v.aviso = r.explicacion || 'Claude no hizo el cambio.'; return; }
-      if (r.que === 'imagen' || r.que === 'ambos') { await revisarFinal(1, 1); }
-      v.aviso = r.explicacion || 'Cambio hecho.'; });
+    v.pedido = p; return empezar('cambiar', { id: v.f.id, pedido: p });
   }
   if (b.dataset.bajar) { const alto = b.dataset.bajar === 'historia' ? HS : H, { c } = await renderJpeg(alto);
     c.toBlob((bl) => { const a = document.createElement('a'), nombre = String((v.f.direccion && v.f.direccion.titular) || v.titulo).replace(/\*/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'flyer';

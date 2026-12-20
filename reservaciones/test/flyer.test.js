@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { propia } from './d1.js';
-import { faltaReceta, limpiarMaqueta, api, claude, MODELO, ESFUERZO, ESFUERZO_IDEA, IMAGEN } from '../src/flyer.js';
+import { faltaReceta, limpiarMaqueta, api, claude, trabajar, falloTrabajo, esDefinitivo, MODELO, ESFUERZO, ESFUERZO_IDEA, IMAGEN } from '../src/flyer.js';
 import { fichaFlyer, fechasFlyer, fechaLarga } from '../src/programas.js';
 import { PROMPTS_MUESTRA } from '../src/lechuza-saber.js';
 
@@ -194,4 +194,64 @@ test('no credit at OpenAI says so in plain words; a flyer that still says [DEFIN
   await d1.prepare("UPDATE flyers SET maqueta=?, version=1 WHERE id=?").bind(JSON.stringify({ subir: 0, elementos: [{ id: 'datos', tipo: 'texto', texto: 'VIERNES · HORA [DEFINIR]' }] }), n.flyer.id).run();
   const r = await llamar('/flyer/aprobar', { id: n.flyer.id, calificacion: 'A' });
   assert.equal(r.status, 400); assert.match((await r.json()).error, /DEFINIR/);
+});
+
+// ---- the background job (src/flyer-flujo.js runs trabajar() as a Cloudflare Workflow) ----
+function fondo(d1, fetcher) {
+  const creados = [], estados = new Map();
+  const FLYER_FLUJO = { create: async (o) => { creados.push(o); return { id: o.id }; }, get: async (id) => ({ status: async () => ({ status: estados.get(id) || 'running' }) }) };
+  const pasos = [], paso = async (n, fn) => { pasos.push(n); return fn(); };
+  const pintados = [], pintar = async (x) => { pintados.push(x); return { jpeg: `data:image/jpeg;base64,${'A'.repeat(4000)}`, cajas: { titular: [84, 84, 900, 230] } }; };
+  return { env: { DB: d1, ANTHROPIC_API_KEY: 'k', OPENAI_API_KEY: 'o', FLYER_FLUJO }, creados, estados, pasos, paso, pintados, pintar, fetcher };
+}
+const YO = { rol: 'Administración', admin: true, email: 'Cabosari@dosbuhos.com', nombre: 'Eric Maycotte' };
+const llamar = (env, ruta, cuerpo, fetcher, metodo = 'POST', q = '') => api(pedir(ruta + q, cuerpo, metodo), env, { yo: YO, hoy: HOY, ahora: AHORA, fetcher, ruta, url: new URL(`https://pulso.local/api${ruta}${q}`) });
+
+test('background: "Hacer el flyer" answers at once, the job runs every step with the window closed, and the flyer reads as ready', async () => {
+  const { d1 } = propia(), { vistos, fetcher } = falsos(), F = fondo(d1, fetcher);
+  const r = await llamar(F.env, '/flyer/hacer', { llave: 'p:1', pedido: 'que se vea la capilla' }, fetcher);
+  const { flyer } = await r.json();
+  assert.equal(flyer.trabajo, 'idea'); assert.equal(flyer.trabajoDesde, AHORA); assert.equal(flyer.pedido, 'que se vea la capilla');
+  assert.equal(F.creados.length, 1); assert.deepEqual(Object.keys(F.creados[0].params).sort(), ['hoy', 'id', 'pedido', 'quien', 'tipo']);
+  assert.equal(vistos.length, 0, 'nothing is made while the request is open');
+  // a second tap while it runs starts nothing new
+  await llamar(F.env, '/flyer/hacer', { llave: 'p:1', id: flyer.id }, fetcher); assert.equal(F.creados.length, 1);
+  // the Workflow runs it
+  await trabajar(F.env, F.creados[0].params, F);
+  assert.deepEqual(F.pasos, ['idea', 'imagen', 'maqueta', 'maqueta-arreglo', 'maqueta-2', 'revision-1', 'revision-2', 'listo']);
+  assert.equal(F.pintados.length, 2); assert.ok(F.pintados[0].imagen64.length > 100); assert.ok(F.pintados[0].maqueta.elementos.length);
+  const g = await (await llamar(F.env, '/flyer', null, fetcher, 'GET', '?llave=p:1')).json(), f = g.flyers[0];
+  assert.equal(f.trabajo, ''); assert.equal(f.trabajoError, ''); assert.equal(f.listo > 0, true); assert.equal(f.version, 2);
+  assert.ok(f.revision.problemas.includes('La mancha tapa una silla.')); assert.ok(f.revision.problemas.includes('Subí el titular 10 px.'));
+  assert.equal((await d1.prepare('SELECT por_email FROM flyers WHERE id=?').bind(f.id).first()).por_email, 'cabosari@dosbuhos.com');
+  // the pedido reached Claude
+  assert.ok(JSON.stringify(vistos.find((x) => x.t === 'direccion').b.messages).includes('que se vea la capilla'));
+  // a change runs in the background too, and a picture change is checked once more
+  const c = await (await llamar(F.env, '/flyer/cambiar', { id: f.id, pedido: 'la copa más a la izquierda' }, fetcher)).json();
+  assert.equal(c.flyer.trabajo, 'cambio'); assert.equal(F.creados.at(-1).params.tipo, 'cambio');
+  F.pasos.length = 0; await trabajar(F.env, F.creados.at(-1).params, F);
+  assert.deepEqual(F.pasos, ['cambio', 'revision-cambio-1', 'listo']);
+  const f2 = (await (await llamar(F.env, '/flyer', null, fetcher, 'GET', '?llave=p:1')).json()).flyers[0];
+  assert.equal(f2.version, 3); assert.equal(f2.revision.explicacion, 'Muevo la copa.');
+});
+
+test('background: a job that stops keeps the flyer with the reason and "Seguir" skips the steps already done', async () => {
+  const { d1 } = propia(), base = falsos(); let sinSaldo = true;
+  const fetcher = async (u, i) => (String(u).startsWith('https://api.openai.com/') && sinSaldo ? new Response(JSON.stringify({ error: { message: 'You have no credits remaining.' } }), { status: 429 }) : base.fetcher(u, i));
+  const F = fondo(d1, fetcher), { flyer } = await (await llamar(F.env, '/flyer/hacer', { llave: 'p:1' }, fetcher)).json();
+  let error = null; try { await trabajar(F.env, F.creados[0].params, F); } catch (e) { error = e; }
+  assert.ok(error && esDefinitivo(error), 'no credit is not retried'); await falloTrabajo(F.env, flyer.id, error);
+  let f = (await (await llamar(F.env, '/flyer', null, fetcher, 'GET', '?llave=p:1')).json()).flyers[0];
+  assert.equal(f.trabajo, ''); assert.match(f.trabajoError, /sin saldo/); assert.ok(f.direccion, 'the idea is kept'); assert.equal(f.version, 0);
+  sinSaldo = false;
+  await llamar(F.env, '/flyer/hacer', { llave: 'p:1', id: flyer.id }, fetcher); assert.equal(F.creados.length, 2); assert.equal(F.creados[1].params.id, flyer.id);
+  F.pasos.length = 0; await trabajar(F.env, F.creados[1].params, F);
+  assert.equal(base.vistos.filter((x) => x.t === 'direccion').length, 2, 'the idea was not paid for again (2 = the first try and its one rewrite)');
+  f = (await (await llamar(F.env, '/flyer', null, fetcher, 'GET', '?llave=p:1')).json()).flyers[0];
+  assert.equal(f.trabajo, ''); assert.equal(f.trabajoError, ''); assert.ok(f.maqueta);
+  // a Workflow that died without saying so is put right when the flyer is read
+  const { flyer: otro } = await (await llamar(F.env, '/flyer/hacer', { llave: 'p:1' }, fetcher)).json();
+  F.estados.set(F.creados.at(-1).id, 'errored');
+  const leido = (await (await llamar(F.env, '/flyer', null, fetcher, 'GET', '?llave=p:1')).json()).flyers.find((x) => x.id === otro.id);
+  assert.equal(leido.trabajo, ''); assert.ok(leido.trabajoError);
 });

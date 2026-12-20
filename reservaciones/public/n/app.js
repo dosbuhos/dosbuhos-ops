@@ -714,23 +714,33 @@ const ESTILO_AVISO = `.aviso-punto{position:absolute;top:5px;left:50%;margin-lef
 @keyframes aviso-latido{0%{transform:scale(1);opacity:.65}70%,100%{transform:scale(2.6);opacity:0}}
 .nav-a .aviso-punto{position:relative;top:auto;left:auto;margin:0 0 0 2px;box-shadow:none}
 @media (prefers-reduced-motion: reduce){.aviso-punto::after{animation:none;opacity:0}}`;
+// The same dot on Programas (Eric, 20 Dec 2026): a flyer made in the background is ready, or stopped with a reason.
+const AVISOS = { mensajes: (x) => `${x.n === 1 ? 'Un mensaje importante' : `${x.n} mensajes importantes`} sin contestar`,
+  programas: (x) => (x.n === 1 ? 'Un flyer listo' : `${x.n} flyers listos`) };
 function conAviso(seccion = seccionAhora) {
   seccionAhora = seccion;
-  if (seccion === 'mensajes' && aviso && aviso.punto) {
-    aviso.punto = false;
-    fetch(new URL('api/avisos/visto', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ que: 'mensajes' }) }).catch(() => {});
+  const a0 = aviso && aviso[seccion];
+  if (a0 && a0.punto) {
+    a0.punto = false;
+    fetch(new URL('api/avisos/visto', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ que: seccion }) }).catch(() => {});
   }
   if (!document.getElementById('aviso-estilo')) { const st = document.createElement('style'); st.id = 'aviso-estilo'; st.textContent = ESTILO_AVISO; document.head.append(st); }
-  for (const a of app.querySelectorAll('nav[aria-label="Secciones"] a[href="#mensajes"]')) {
-    for (const v of a.querySelectorAll('.aviso-punto')) v.remove();
-    if (aviso && aviso.punto) a.insertAdjacentHTML('beforeend', `<span class="aviso-punto" role="img" aria-label="${aviso.n === 1 ? 'Un mensaje importante' : `${aviso.n} mensajes importantes`} sin contestar"></span>`);
+  for (const [que, texto] of Object.entries(AVISOS)) {
+    const x = aviso && aviso[que];
+    for (const a of app.querySelectorAll(`nav[aria-label="Secciones"] a[href="#${que}"]`)) {
+      for (const v of a.querySelectorAll('.aviso-punto')) v.remove();
+      if (x && x.punto) a.insertAdjacentHTML('beforeend', `<span class="aviso-punto" role="img" aria-label="${texto(x)}"></span>`);
+    }
   }
-  try { if (navigator.setAppBadge) (aviso && aviso.punto ? navigator.setAppBadge() : navigator.clearAppBadge()).catch(() => {}); } catch { /* no badge here */ }
+  const alguno = aviso && Object.keys(AVISOS).some((k) => aviso[k] && aviso[k].punto);
+  try { if (navigator.setAppBadge) (alguno ? navigator.setAppBadge() : navigator.clearAppBadge()).catch(() => {}); } catch { /* no badge here */ }
 }
 async function leerAviso() {
   if (LISTA || document.visibilityState !== 'visible') return;
-  try { const r = await pedir('api/avisos'); aviso = r.mensajes || null; conAviso(); } catch { /* the dot waits for the next read */ }
+  try { const r = await pedir('api/avisos'); aviso = { mensajes: r.mensajes || null, programas: r.programas || null }; conAviso(); } catch { /* the dot waits for the next read */ }
 }
+// the flyer studio, on seeing a job finish while open, asks for the dots now instead of at the next two-minute read
+addEventListener('pulso:avisos', () => leerAviso());
 
 // ---- Programas (Eric, 17 Dec 2026): what runs each month, whether it works, and the experiences that would fill it ----
 // The section is not in the kit's frames: its link joins every Secciones bar here (a copy of Reseñas' link), and its page

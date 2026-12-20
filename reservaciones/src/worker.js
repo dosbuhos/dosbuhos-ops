@@ -84,11 +84,11 @@ import { ventas, PERIODOS } from './ventas.js';
 import { recorridos } from './recorridos.js';
 import { sincronizar } from './huespedes.js';
 import { sincronizarRegistros } from './registros.js';
-import { avisoMensajes, marcarVisto } from './avisos.js';
+import { avisoMensajes, avisoFlyers, marcarVisto } from './avisos.js';
 import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar, asignarPorArea, unirContinuaciones, pasarA, repartir, EQUIPOS, borradorConversacion, guardarBorrador } from './conversaciones.js';
 import { estimarValores, fijarValor } from './valor.js';
 import { api as apiProgramas } from './programas.js';
-import { api as apiFlyer } from './flyer.js';
+import { api as apiFlyer, puedeAprobar } from './flyer.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' } });
 const mal = (msg, status = 400) => json({ error: msg }, status);
@@ -121,7 +121,9 @@ async function api(request, env, ctx, url, yo) {
   if (d !== null && !esFecha(d)) return mal('Fecha inválida');
 
   // the red dot on Mensajes: managers only (hosts don't answer leads); opening Mensajes puts it away
-  if (M === 'GET' && p === '/avisos') return json({ mensajes: yo.gerencia ? await avisoMensajes(env.DB, yo.email) : null });
+  // and on Programas: a flyer made in the background is ready (its author; everyone's for those who approve flyers)
+  if (M === 'GET' && p === '/avisos') return json({ mensajes: yo.gerencia ? await avisoMensajes(env.DB, yo.email) : null,
+    programas: yo.rol !== 'Anfitrión' ? await avisoFlyers(env.DB, yo.email, puedeAprobar(env, yo)).catch(() => null) : null });
   if (M === 'POST' && p === '/avisos/visto') {
     const b = await request.json().catch(() => ({}));
     return (await marcarVisto(env.DB, yo.email, b.que, ahora)) ? json({ ok: true }) : mal('Aviso inválido');

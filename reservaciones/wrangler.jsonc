@@ -1,6 +1,7 @@
 {
   "name": "reservaciones",
-  "main": "src/worker.js",
+  // The Worker plus the background job that makes flyers (src/entrada.js exports both).
+  "main": "src/entrada.js",
   "compatibility_date": "2026-10-01",
   "workers_dev": true,
   // Logs of the cron and of failed requests (never a guest's data: only error texts and paths).
@@ -9,6 +10,10 @@
   "limits": { "cpu_ms": 120000 },
   // Phone app (static). The Worker answers /api/* only, and only for requests signed by the Hub.
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/auth/*", "/s/*", "/importar/*", "/meta/*"] },
+  // Cloudflare's headless browser: the flyer job draws the finished flyer with the studio's renderer for Claude's check.
+  "browser": { "binding": "BROWSER" },
+  // The flyer as a background job (src/flyer-flujo.js): idea, picture, layout and check keep going with the window closed.
+  "workflows": [{ "name": "pulso-flyer", "binding": "FLYER_FLUJO", "class_name": "FlyerFlujo" }],
   "d1_databases": [
     // This app's own data: the guest behind each reservation (name, phone, email) and how far the read from Klaviyo got.
     { "binding": "DB", "database_name": "reservaciones", "database_id": "cde5dfc3-5171-45bd-88d7-7ff2dd33d978", "migrations_dir": "migrations" },
@@ -41,6 +46,8 @@
   "vars": {
     // Always admins here, besides Hub admins (comma separated): they see sales and can start a guest read by hand.
     "ADMIN_EMAILS": "cabosari@dosbuhos.com",
+    // This Worker's own public address: the headless browser opens /n/flyer/pintar.html here to draw a flyer.
+    "PULSO_ORIGEN": "https://reservaciones.dos-buhos.workers.dev",
     // Tito Alba, the chatbot on the website, Instagram and Messenger (Chatbase agent id; not a secret).
     "CHATBASE_AGENT_ID": "iM6CevefAzMzrebE3Ekam",
     // Model that grades conversations.

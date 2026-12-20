@@ -237,7 +237,8 @@ export async function publico(db, f) {
   const fin = await db.prepare('SELECT 1 AS si FROM flyer_finales WHERE flyer_id=? LIMIT 1').bind(f.id).first();
   return { id: f.id, llave: f.llave, titulo: f.titulo, mes: f.mes, estado: f.estado, pedido: f.pedido, direccion: leerJson(f.direccion, null), maqueta: leerJson(f.maqueta, null),
     version: f.version, versiones: vs.map((v) => ({ n: v.n, pedido: v.pedido, creado: v.creado })), calificacion: f.calificacion, nota: f.nota, aprobadoPor: f.aprobado_por,
-    aprobado: f.aprobado, por: f.por, creado: f.creado, actualizado: f.actualizado, final: !!fin };
+    aprobado: f.aprobado, por: f.por, creado: f.creado, actualizado: f.actualizado, final: !!fin,
+    trabajo: f.trabajo || '', trabajoDesde: f.trabajo_desde || null, trabajoError: f.trabajo_error || '', revision: leerJson(f.revision, null), listo: f.listo || null };
 }
 const uno = (db, id) => db.prepare('SELECT * FROM flyers WHERE id=?').bind(Number(id) || 0).first();
 
@@ -332,20 +333,19 @@ export async function nuevo(env, { llave, pedido = '', id }, hoy, quien, ahora, 
   else { const r = await db.prepare('INSERT INTO flyers (llave, titulo, mes, pedido, por, creado, actualizado) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .bind(String(llave), corto(ficha.titulo, 200), ficha.mes, corto(pedido, 1000), corto(quien, 120), ahora, ahora).run(); f = await uno(db, r.meta.last_row_id); }
   const pedidoF = f.pedido || '';
-  try {
-    aviso({ etapa: 'idea' });
-    const pide = conHoja(await hoja(env), PIDE_DIRECCION(ficha, await memoria(db, f), corto(pedidoF, 1000))), esfuerzo = env.FLYER_EFFORT_IDEA || ESFUERZO_IDEA;
-    let dir = await claude(env, { herramienta: T_DIRECCION, contenido: pide, esfuerzo, aviso: (a) => aviso({ etapa: 'idea', a }), fetcher });
-    // the prompt is what makes the picture right the first time: a missing part of the recipe goes back once
-    const falta = dir && dir.prompt ? faltaReceta(dir.prompt) : ['todo el prompt'];
-    if (falta.length) {
-      aviso({ etapa: 'idea', a: 'reescribiendo' });
-      dir = await claude(env, { herramienta: T_DIRECCION, esfuerzo, fetcher, aviso: (a) => aviso({ etapa: 'idea', a }),
-        contenido: [...pide, { type: 'text', text: `Una primera versión de la dirección dejó el prompt sin: ${falta.join(', ')}. Entrega la dirección completa otra vez, con el prompt completo según la receta del playbook (sección 3) y al nivel de detalle de los prompts de muestra.` }] });
-    }
-    if (!dir || !dir.prompt || !dir.titular) throw new Error('Claude no entregó la dirección completa. Intenta de nuevo.');
-    await db.prepare('UPDATE flyers SET direccion=?, actualizado=? WHERE id=?').bind(JSON.stringify(dir), Date.now(), f.id).run();
-  } catch (e) { await db.prepare("UPDATE flyers SET estado='descartado', actualizado=? WHERE id=?").bind(Date.now(), f.id).run(); throw e; }
+  // a failed idea keeps its draft: "Seguir" fills it in later
+  aviso({ etapa: 'idea' });
+  const pide = conHoja(await hoja(env), PIDE_DIRECCION(ficha, await memoria(db, f), corto(pedidoF, 1000))), esfuerzo = env.FLYER_EFFORT_IDEA || ESFUERZO_IDEA;
+  let dir = await claude(env, { herramienta: T_DIRECCION, contenido: pide, esfuerzo, aviso: (a) => aviso({ etapa: 'idea', a }), fetcher });
+  // the prompt is what makes the picture right the first time: a missing part of the recipe goes back once
+  const falta = dir && dir.prompt ? faltaReceta(dir.prompt) : ['todo el prompt'];
+  if (falta.length) {
+    aviso({ etapa: 'idea', a: 'reescribiendo' });
+    dir = await claude(env, { herramienta: T_DIRECCION, esfuerzo, fetcher, aviso: (a) => aviso({ etapa: 'idea', a }),
+      contenido: [...pide, { type: 'text', text: `Una primera versión de la dirección dejó el prompt sin: ${falta.join(', ')}. Entrega la dirección completa otra vez, con el prompt completo según la receta del playbook (sección 3) y al nivel de detalle de los prompts de muestra.` }] });
+  }
+  if (!dir || !dir.prompt || !dir.titular) throw new Error('Claude no entregó la dirección completa. Intenta de nuevo.');
+  await db.prepare('UPDATE flyers SET direccion=?, actualizado=? WHERE id=?').bind(JSON.stringify(dir), Date.now(), f.id).run();
   return { flyer: await publico(db, await uno(db, f.id)) };
 }
 export async function imagen(env, { id }, aviso, fetcher = fetch) {
@@ -398,6 +398,94 @@ export async function cambiar(env, { id, pedido }, aviso, fetcher = fetch) {
   return { flyer: await publico(db, await uno(db, f.id)), que, explicacion: corto(c.explicacion || '', 400) };
 }
 
+// ---- the background job (Eric, 20 Dec 2026: "come back here in 5 minutes and you'll see it") ----
+// src/flyer-flujo.js runs trabajar() inside a Cloudflare Workflow: every step is saved as it finishes, keeps going with
+// the window closed and is retried once after a passing failure. paso(nombre, fn) is the Workflow's step.do: anything
+// outside it runs again whenever the Workflow wakes up, so it only adds up what the steps returned. pintar() draws the
+// flyer in Cloudflare's headless browser with the studio's own renderer (public/n/flyer/pintar.html) for the last check.
+export const TRABAJO = { idea: 'Claude piensa la idea y escribe el prompt', imagen: 'Se hace la imagen', maqueta: 'Claude acomoda el texto', revision: 'Claude revisa el flyer terminado', cambio: 'Claude hace el cambio' };
+const nada = () => {};
+const marcar = (db, id, trabajo) => db.prepare('UPDATE flyers SET trabajo=?, actualizado=? WHERE id=?').bind(trabajo, Date.now(), id).run();
+export async function trabajar(env, { id, tipo = 'hacer', pedido = '', quien = '', hoy }, { paso, pintar, fetcher = fetch }) {
+  const db = env.DB, problemas = [];
+  let autos = 0, explicacion = '';
+  // Claude checks the flyer as drawn, up to `rondas` times; one automatic fix of the picture per job
+  const revisarRondas = async (rondas, nombre) => {
+    for (let i = 1; i <= rondas; i++) {
+      const r = await paso(`${nombre}-${i}`, async () => {
+        await marcar(db, id, 'revision');
+        const f = await uno(db, id), maq = leerJson(f.maqueta, null); if (!maq || !f.version) return { ok: true, problemas: [], arreglo: '' };
+        const { jpeg, cajas } = await pintar({ imagen64: await leerImagen(db, id, f.version), maqueta: maq });
+        return (await revisar(env, { id, render: jpeg, cajas }, nada, fetcher)).revision;
+      });
+      problemas.push(...(r.problemas || []));
+      if (r.arreglo && autos < 1) {
+        autos++;
+        await paso(`${nombre}-${i}-arreglo`, async () => { await marcar(db, id, 'revision'); await editarFlyer(env, { id, arreglo: r.arreglo, pedido: 'Claude, al revisar el flyer' }, nada, fetcher); return 1; });
+        continue;
+      }
+      if (r.ok) break;
+    }
+  };
+  if (tipo === 'cambio') {
+    autos = 1;                                                          // a change asked for is not followed by an automatic one
+    const c = await paso('cambio', async () => { await marcar(db, id, 'cambio'); const r = await cambiar(env, { id, pedido }, nada, fetcher); return { que: r.que, explicacion: r.explicacion }; });
+    explicacion = c.explicacion || '';
+    if (c.que === 'imagen' || c.que === 'ambos') await revisarRondas(1, 'revision-cambio');
+  } else {
+    await paso('idea', async () => {
+      const f = await uno(db, id); if (!f) throw definitivo('Ese flyer ya no existe.'); if (f.direccion) return 0;
+      await marcar(db, id, 'idea'); await nuevo(env, { llave: f.llave, id }, hoy, quien, Date.now(), nada, fetcher); return 1;
+    });
+    await paso('imagen', async () => { const f = await uno(db, id); if (f.version) return 0; await marcar(db, id, 'imagen'); await imagen(env, { id }, nada, fetcher); return 1; });
+    const m = await paso('maqueta', async () => {
+      const f = await uno(db, id); if (f.maqueta) return { arreglo: '', problemas: [] };
+      await marcar(db, id, 'maqueta'); return (await maquetar(env, { id }, hoy, nada, fetcher)).revision;
+    });
+    if (m.arreglo) {
+      autos++; problemas.push(...(m.problemas || []));
+      await paso('maqueta-arreglo', async () => { await marcar(db, id, 'maqueta'); await editarFlyer(env, { id, arreglo: m.arreglo, pedido: `Claude: ${(m.problemas || []).join(' ')}`.slice(0, 900) }, nada, fetcher); return 1; });
+      await paso('maqueta-2', async () => { await marcar(db, id, 'maqueta'); await maquetar(env, { id }, hoy, nada, fetcher); return 1; });
+    }
+    await revisarRondas(2, 'revision');
+  }
+  await paso('listo', async () => {
+    const ahora = Date.now();
+    await db.prepare("UPDATE flyers SET trabajo='', trabajo_error='', revision=?, listo=?, actualizado=? WHERE id=?")
+      .bind(JSON.stringify({ problemas: problemas.slice(0, 12), explicacion: corto(explicacion, 400) }), ahora, ahora, id).run();
+    return 1;
+  });
+}
+/** A failure a retry would not fix (no credit, the program gone, out of tokens): the Workflow stops instead of paying twice. */
+export const definitivo = (m) => Object.assign(new Error(m), { definitivo: true });
+export const esDefinitivo = (e) => !!(e && (e.definitivo || /sin saldo|se acabó el espacio|ya no existe|no existe|Falta qué cambiar|Escribe qué cambiar/i.test(String(e.message || ''))));
+/** The job stopped: the flyer keeps what it has, says why, and offers "Seguir". */
+export async function falloTrabajo(env, id, e) {
+  const m = corto(String((e && e.message) || e || 'El trabajo se detuvo.').replace(/^Error:\s*/, ''), 400);
+  await env.DB.prepare("UPDATE flyers SET trabajo='', trabajo_error=?, listo=?, actualizado=? WHERE id=?").bind(m, Date.now(), Date.now(), id).run();
+}
+const PRIMERO = { hacer: 'idea', cambio: 'cambio' };
+const atorado = (f, ahora) => f.trabajo && f.trabajo_desde && ahora - f.trabajo_desde > 60 * 60000;   // an hour with no end
+/** Starts the job on a flyer (its first step written right away, so the screen and the card show it at once). */
+async function empezar(env, f, { tipo, pedido = '', quien, email, hoy, ahora }) {
+  const db = env.DB, inst = `flyer-${f.id}-${ahora}`;
+  await db.prepare("UPDATE flyers SET trabajo=?, trabajo_desde=?, trabajo_error='', instancia=?, por_email=CASE WHEN por_email='' THEN ? ELSE por_email END, actualizado=? WHERE id=?")
+    .bind(PRIMERO[tipo], ahora, inst, String(email || '').toLowerCase(), ahora, f.id).run();
+  try { await env.FLYER_FLUJO.create({ id: inst, params: { id: f.id, tipo, pedido: corto(pedido, 1000), quien, hoy } }); }
+  catch (e) { await falloTrabajo(env, f.id, new Error(`No arrancó el trabajo de fondo: ${String(e.message || e).slice(0, 200)}`)); }
+  return publico(db, await uno(db, f.id));
+}
+/** A job that says it is running but whose Workflow ended without saying so (rare) is put right when the flyer is read. */
+async function alDia(env, f, ahora) {
+  if (!f.trabajo) return f;
+  let fin = atorado(f, ahora) ? 'Se quedó atorado más de una hora.' : '';
+  if (!fin && f.instancia && env.FLYER_FLUJO) {
+    try { const s = await (await env.FLYER_FLUJO.get(f.instancia)).status(); if (['errored', 'terminated'].includes(s.status)) fin = (s.error && (s.error.message || s.error)) || 'El trabajo se detuvo.'; } catch { /* ask again next read */ }
+  }
+  if (!fin) return f;
+  await falloTrabajo(env, f.id, new Error(String(fin))); return uno(env.DB, f.id);
+}
+
 // ---- routes: /api/flyer… ----
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 /** A long step as a stream of JSON lines: progress while it works, then { fin: true, … } or { fin: true, error }. */
@@ -420,7 +508,7 @@ export async function api(request, env, { ruta, url, yo, hoy, ahora, fetcher = f
   const puede = yo.rol !== 'Anfitrión';                      // the same people who change programs
   if (M === 'GET' && ruta === '/flyer') {
     const llave = String(url.searchParams.get('llave') || ''); if (!llave) return json({ error: 'Falta el programa.' }, 400);
-    const fs = (await db.prepare("SELECT * FROM flyers WHERE llave=? AND estado != 'descartado' ORDER BY creado DESC LIMIT 12").bind(llave).all()).results || [];
+    const fs = await Promise.all(((await db.prepare("SELECT * FROM flyers WHERE llave=? AND estado != 'descartado' ORDER BY creado DESC LIMIT 12").bind(llave).all()).results || []).map((f) => alDia(env, f, ahora)));
     return json({ flyers: await Promise.all(fs.map((f) => publico(db, f))), puede, aprueba: puedeAprobar(env, yo) });
   }
   if (M === 'GET' && (ruta === '/flyer/img' || ruta === '/flyer/final')) {
@@ -431,6 +519,27 @@ export async function api(request, env, { ruta, url, yo, hoy, ahora, fetcher = f
   if (M !== 'POST') return null;
   if (!puede) return json({ error: 'Tu cuenta no hace flyers.' }, 403);
   const b = await request.json().catch(() => ({})), quien = yo.nombre || yo.email || '';
+  // the background job: start a flyer (or finish one that stopped), or ask for a change; answers at once
+  if (ruta === '/flyer/hacer' || (ruta === '/flyer/cambiar' && env.FLYER_FLUJO)) {
+    if (!env.FLYER_FLUJO) return json({ error: 'Falta el trabajo de fondo (binding FLYER_FLUJO).' }, 500);
+    const email = yo.email || '';
+    if (ruta === '/flyer/cambiar') {
+      const f = await uno(db, b.id); if (!f || !f.version) return json({ error: 'Ese flyer no tiene imagen todavía.' }, 400);
+      if (f.trabajo && !atorado(f, ahora)) return json({ error: 'Ese flyer ya se está haciendo. Espera a que termine.' }, 409);
+      const pedido = String(b.pedido || '').trim(); if (!pedido) return json({ error: 'Escribe qué cambiar.' }, 400);
+      return json({ flyer: await empezar(env, f, { tipo: 'cambio', pedido, quien, email, hoy, ahora }) });
+    }
+    let f = b.id ? await uno(db, b.id) : null;
+    if (f && (f.llave !== String(b.llave || f.llave) || f.estado === 'descartado')) f = null;      // "Seguir": the steps already done are skipped
+    if (f && f.trabajo && !atorado(f, ahora)) return json({ flyer: await publico(db, f) });      // already on it
+    if (!f) {
+      const ficha = await fichaFlyer(env, b.llave, hoy); if (!ficha) return json({ error: 'Ese programa ya no existe.' }, 404);
+      const r = await db.prepare('INSERT INTO flyers (llave, titulo, mes, pedido, por, por_email, creado, actualizado) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(String(b.llave), corto(ficha.titulo, 200), ficha.mes, corto(b.pedido || '', 1000), corto(quien, 120), String(email).toLowerCase(), ahora, ahora).run();
+      f = await uno(db, r.meta.last_row_id);
+    }
+    return json({ flyer: await empezar(env, f, { tipo: 'hacer', quien, email, hoy, ahora }) });
+  }
   if (ruta === '/flyer/nuevo') return flujo((av) => nuevo(env, { llave: b.llave, pedido: b.pedido, id: Number(b.id) || 0 }, hoy, quien, ahora, av, fetcher));
   if (ruta === '/flyer/imagen') return flujo((av) => imagen(env, b, av, fetcher));
   if (ruta === '/flyer/maquetar') return flujo((av) => maquetar(env, b, hoy, av, fetcher));

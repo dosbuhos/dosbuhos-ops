@@ -319,9 +319,10 @@ export async function programas(env, hoy, { mes, dinero = false, precios = true 
     a.programas = ps.length; a.meta = ps.reduce((s, p) => s + (Number(p.meta_personas) || 0), 0);
   }
   // which ones already have a flyer (src/flyer.js): the card says "Abrir el flyer" instead of "Hacer el flyer"
-  const conFlyer = new Set((await todos(env.DB, "SELECT DISTINCT llave FROM flyers WHERE estado != 'descartado'").catch(() => [])).map((x) => x.llave));
-  for (const x of lista) x.flyer = conFlyer.has(`p:${x.id}`);
-  for (const x of sugerencias) x.flyer = conFlyer.has(`s:${x.clave}:${mes}`);
+  // the flyer on each card: 'haciendo' while the background job runs, 'listo' once there is one
+  const conFlyer = new Map((await todos(env.DB, "SELECT llave, MAX(trabajo != '') AS haciendo FROM flyers WHERE estado != 'descartado' GROUP BY llave").catch(() => [])).map((x) => [x.llave, x.haciendo ? 'haciendo' : 'listo']));
+  for (const x of lista) x.flyer = conFlyer.get(`p:${x.id}`) || '';
+  for (const x of sugerencias) x.flyer = conFlyer.get(`s:${x.clave}:${mes}`) || '';
   return { hoy, mes, anterior: mesMas(mes, -1), siguiente: mesMas(mes, 1), contexto: ctx, calendario, capacidad, objetivos: OBJETIVOS, programas: lista, sugerencias };
 }
 

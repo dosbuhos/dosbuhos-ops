@@ -538,7 +538,7 @@ also see sales.
 - `GROWTH`: D1 `growth`, read-only use. Its migrations stay in `growth/`.
 - `GUESTS`: service binding to `growth`, entrypoint `KlaviyoGuests`. The growth Worker has to be deployed first.
 - `HUB_SESSION_SECRET`, `CHATBASE_API_KEY`, `ANTHROPIC_API_KEY`, `GMAIL_SA_KEY` (service account, team inboxes' headers), `GMAIL_OAUTH_SECRET` (OAuth client "Pulso - correo Bodega"), `OPENAI_API_KEY` (key "pulso-flyers": the flyers' pictures): account Secrets Store.
-- Vars: `CHATBASE_AGENT_ID` (Tito Alba), `AI_MODEL` (grader, default `claude-sonnet-5-5`), `CORREO_BUZONES`, `GMAIL_OAUTH_CLIENT`, `FLYER_APROBAR` (who approves flyers besides admins: Diana). Optional overrides for flyers: `FLYER_MODEL`, `FLYER_EFFORT`, `FLYER_EFFORT_IDEA`, `FLYER_IMAGE_MODEL`.
+- Vars: `CHATBASE_AGENT_ID` (Tito Alba), `AI_MODEL` (grader, default `claude-sonnet-5-5`), `CORREO_BUZONES`, `GMAIL_OAUTH_CLIENT`, `FLYER_APROBAR` (who approves flyers besides admins: Diana). Optional overrides for flyers: `FLYER_MODEL`, `FLYER_EFFORT`, `FLYER_EFFORT_IDEA`, `FLYER_IMAGE_MODEL`. `PULSO_ORIGEN`: this Worker's own public address, where the headless browser draws flyers.
 - Cron: every 5 minutes (guests); the quarter-hour runs (:04, :19, :34, :49) do the rest. The :04 run also reads
   Chatbase's export endpoint (the only one that returns widget, Instagram and Messenger chats); every quarter-hour run
   grades up to 25 waiting conversations, newest first. Transcripts and contacts are cleared after 120 days.
@@ -634,7 +634,18 @@ Eric: make the flyers "just like if we're using this chat", so nobody generates 
 4. **Check** (`/revisar`): the studio draws the flyer with the Lechuza fonts and sends it back with the measured boxes;
    Claude checks it like the playbook's section 6 and corrects the layout (two rounds at most).
 
-The long steps answer as a stream of JSON lines (progress, then `{fin: true}`), so a phone keeps the connection. The
+**In the background (20 Dec 2026).** Eric: "would it be better for it to generate and then it appears somewhere when it's
+done?" `POST /api/flyer/hacer` (and `/cambiar`) answer at once and start a Cloudflare Workflow (`src/flyer-flujo.js`,
+binding `FLYER_FLUJO`, workflow `pulso-flyer`) that runs the four steps above with nobody's window open; each step is
+saved as it ends and retried once after a passing failure (not after "no credit" or "out of tokens"). For the check, the
+job draws the flyer in Cloudflare's headless browser (binding `BROWSER`, `src/flyer-pintar.js`) with the studio's own
+renderer at `PULSO_ORIGEN/n/flyer/pintar.html`. Where the job is lives in `flyers.trabajo` / `trabajo_error` / `listo`
+(migration 0030); the studio reads it every 5 s while open, the program's card says "El flyer se está haciendo…", and a
+red dot on Programas (`/api/avisos` → `programas`) tells its author, and Eric and Diana, when it is ready. "Seguir" on a
+stopped flyer skips the steps already done. A full flyer takes about 15 minutes at xhigh. `src/entrada.js` is the
+Worker's entry (the Worker plus the Workflow class), so the tests can still load `src/worker.js`. The older step routes
+(`/nuevo`, `/imagen`, `/maquetar`, `/editar`, `/revisar`) still answer as streams of JSON lines but the studio no longer
+calls them. The
 team edits the words in place (saved with `/guardar`), asks for changes in plain Spanish (`/cambiar`: Claude turns it
 into an image edit or a layout change), goes back to any earlier picture (`/version`) and downloads the 4:5 and Stories
 sizes. Eric or Diana approve with a grade and a note (`/aprobar`), and the next flyers read them. Tables `flyers`,
