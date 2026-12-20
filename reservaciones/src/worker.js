@@ -72,7 +72,7 @@ import { revisarCorreo } from './correo.js';
 import { ligaConexion, conectarGmail, sincronizarBodega, BUZON_BODEGA } from './bodega.js';
 import { leerBuzon, medir } from './respuesta.js';
 import { enviarCorreo } from './enviar.js';
-import { verificar as verificarMeta, firmaValida, recibir as recibirMeta, vincular as vincularMeta, enviarMeta, purgarMeta } from './meta.js';
+import { verificar as verificarMeta, firmaValida, recibir as recibirMeta, vincular as vincularMeta, enviarMeta, purgarMeta, saludMeta } from './meta.js';
 import { reporte as reporteClientes, RANGOS_C } from './clientes.js';
 import { ligaNegocio, conectarNegocio, sincronizarGoogle, publicarRespuesta, estadoNegocio } from './gbp.js';
 import { importar as importarResenas, analizarPendientes as analizarResenas, reporte as reporteResenas, marcar as marcarResena, nuevoBorrador, guardarPersonal, tokenImportar, tokenValido, RANGOS } from './resenas.js';
@@ -128,6 +128,8 @@ async function api(request, env, ctx, url, yo) {
     const b = await request.json().catch(() => ({}));
     return (await marcarVisto(env.DB, yo.email, b.que, ahora)) ? json({ ok: true }) : mal('Aviso inválido');
   }
+  // the Instagram/Messenger link's health (managers): token valid and allowed what, which Page, what the webhook kept
+  if (M === 'GET' && p === '/meta/salud') return yo.gerencia ? json(await saludMeta(env)) : mal('Solo gerencia', 403);
   if (M === 'GET' && p === '/semana') {
     const s = await semana(env, yo, lunesDe(d || hoy), hoy, ahora);
     // A reservation without its guest usually means it was booked since the last run: read again, quietly.

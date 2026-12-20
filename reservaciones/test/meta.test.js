@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { propia } from './d1.js';
-import { verificar, firmaValida, recibir, vincular, enviarMeta, estadoMeta, mensajesDe, purgarMeta } from '../src/meta.js';
+import { verificar, firmaValida, recibir, vincular, enviarMeta, estadoMeta, mensajesDe, purgarMeta, saludMeta } from '../src/meta.js';
 import { detalle } from '../src/conversaciones.js';
 import worker from '../src/worker.js';
 
@@ -110,3 +110,26 @@ test('the webhook keeps signed messages and refuses unsigned ones, without a Hub
   const v = await worker.fetch(new Request('https://x/meta/webhook?hub.mode=subscribe&hub.verify_token=vt&hub.challenge=42'), env, ctx);
   assert.equal(await v.text(), '42');
 });
+
+test("the health check says what the Page token may do and never returns a token", async () => {
+  const { d1 } = propia();
+  await d1.prepare("INSERT INTO meta_mensajes (mid, plataforma, persona, saliente, texto, en) VALUES ('h1', 'instagram', '1', 0, 'hola', ?)").bind(AHORA).run();
+  const pedidas = [];
+  const fetcher = async (u, o = {}) => {
+    pedidas.push([String(u), o.headers?.authorization || '']);
+    if (String(u).includes('/debug_token')) return new Response(JSON.stringify({ data: { is_valid: true, type: 'PAGE', scopes: ['pages_messaging', 'instagram_manage_messages'], expires_at: 0 } }));
+    return new Response(JSON.stringify({ id: '197', name: 'Viñedo', instagram_business_account: { id: '178', username: 'vinedodosbuhos' } }));
+  };
+  const r = await saludMeta(env0(d1), fetcher);
+  assert.deepEqual(r.secretos, { app: true, verificacion: true, pagina: true });
+  assert.equal(r.token.valido, true);
+  assert.ok(r.token.permisos.includes('instagram_manage_messages'));
+  assert.deepEqual(r.pagina, { id: '197', nombre: 'Viñedo', instagram: 'vinedodosbuhos' });
+  assert.equal(r.guardados[0].n, 1);
+  assert.ok(!JSON.stringify(r).includes('"pt"') && !JSON.stringify(r).includes('|sec'), 'no token in the answer');
+  assert.ok(pedidas[0][0].includes('access_token=1826880298526073%7Csec'));
+  assert.equal(pedidas[1][1], 'Bearer pt');
+  const sin = await saludMeta(env0(d1, { META_PAGE_TOKEN: '' }), async () => { throw new Error('no'); });
+  assert.equal(sin.secretos.pagina, false); assert.equal(sin.token, undefined);
+});
+

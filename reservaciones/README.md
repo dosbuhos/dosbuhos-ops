@@ -484,6 +484,9 @@ month (programs and ideas) and asks Claude for a different one, so the month doe
 ## Routes
 
 `GET|POST /meta/webhook`: Meta's check and its messages; no Hub login, every POST must carry the app secret's signature.
+`GET /api/meta/salud` (managers): whether the three Meta secrets are set, whether the Page token is valid and which
+permissions it carries (asked of Meta with the app token; no token is ever returned), the Page and Instagram account it
+reaches, and counts of what the webhook has kept.
 `POST /api/conversacion/enviar-meta {id, texto}` (also under `/s/<token>/api/`): replies by Instagram or Messenger when the
 conversation is tied to its person and the guest wrote in the last 24 hours; moves it to Contactado. Hosts can't send.
 Anything sent from Pulso (email or Meta) joins the conversation's thread at once, counts as the latest touch (so the card
@@ -543,6 +546,12 @@ also see sales.
   Chatbase's export endpoint (the only one that returns widget, Instagram and Messenger chats); every quarter-hour run
   grades up to 25 waiting conversations, newest first. Transcripts and contacts are cleared after 120 days.
 - Secrets on the Worker itself (Meta, `src/meta.js`): `META_APP_SECRET` (App settings → Basic), `META_VERIFY_TOKEN` (any long random text, also typed in the app's webhook settings), `META_PAGE_TOKEN` (the Page's token from the app's Messenger/Instagram settings). Optional var `META_HUMAN_AGENT=1` once Meta grants the human-agent permission (7 days to reply instead of 24 hours). Without them the webhook refuses everything and the card keeps "Copiar y abrir".
+  Meta app setup (20 Dec 2026): use case "Messenger from Meta". Messenger API Settings: webhook to `/meta/webhook`, the Page
+  subscribed to messages, message_echoes, messaging_postbacks and standby. Instagram settings: the same callback, fields
+  messages, messaging_postbacks and standby, the Page granted Instagram messaging. Instagram goes through the Page token on
+  graph.facebook.com, no Instagram Login. While the app is in Development only people with a role on it reach the webhook,
+  so it must be Live; App Review and business verification are not needed for our own Page. Tito (Chatbase) keeps
+  answering: no conversation routing is set, so every connected app gets every message and any of them can reply.
 
 ## Local
 

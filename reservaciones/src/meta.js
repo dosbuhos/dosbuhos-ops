@@ -106,5 +106,25 @@ export async function enviarMeta(env, id, texto, quien, ahora, fetcher = fetch) 
   return { ok: true, para: red };
 }
 
+/** Health of the Meta link for managers: is the Page token valid, what may it do, which Page and Instagram account,
+ *  and what has the webhook kept. Never returns a token. The app token (id|secret) is only used to ask Meta about it. */
+export const META_APP_ID = '1826880298526073';
+export async function saludMeta(env, fetcher = fetch) {
+  const secretos = { app: !!env.META_APP_SECRET, verificacion: !!env.META_VERIFY_TOKEN, pagina: !!env.META_PAGE_TOKEN };
+  const guardados = (await env.DB.prepare('SELECT plataforma, saliente, COUNT(*) AS n, MAX(en) AS ultimo FROM meta_mensajes GROUP BY plataforma, saliente').all()).results;
+  const out = { secretos, guardados };
+  if (!env.META_PAGE_TOKEN) return out;
+  try {
+    if (env.META_APP_SECRET) {
+      const q = new URLSearchParams({ input_token: env.META_PAGE_TOKEN, access_token: `${META_APP_ID}|${env.META_APP_SECRET}` });
+      const d = (await (await fetcher(`${GRAPH}/debug_token?${q}`)).json()).data || {};
+      out.token = { valido: !!d.is_valid, tipo: d.type || '', permisos: d.scopes || [], vence: d.expires_at || 0, datos_hasta: d.data_access_expires_at || 0, error: d.error?.message || '' };
+    }
+    const p = await (await fetcher(`${GRAPH}/me?fields=id,name,instagram_business_account{id,username}`, { headers: { authorization: `Bearer ${env.META_PAGE_TOKEN}` } })).json();
+    out.pagina = p.error ? { error: String(p.error.message || '').slice(0, 160) } : { id: p.id, nombre: p.name, instagram: p.instagram_business_account?.username || '' };
+  } catch (e) { out.error = String(e).slice(0, 160); }
+  return out;
+}
+
 /** Texts older than 120 days are cleared; the row stays so a retry is still recognized. */
 export const purgarMeta = (env, ahora) => env.DB.prepare("UPDATE meta_mensajes SET texto='' WHERE en<? AND texto<>''").bind(ahora - BORRAR_MS).run();
