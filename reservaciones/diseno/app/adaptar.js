@@ -549,7 +549,8 @@ export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo
       : f.sinMovimiento ? `Sin movimiento hace ${dias(f.sinMovimiento)}. <b>Escríbele y anota en qué quedó.</b>` : '';
     const msgs = d && Array.isArray(d.mensajes) ? d.mensajes.filter((m) => m && m.t) : [];
     const quienU = primerNombre(f.nombre) || (f.canal === 'correo' ? 'Escribió' : 'Visitante');
-    const mensajes = msgs.slice(-8).map((m) => [m.r === 'u' ? quienU : f.canal === 'correo' ? 'Dos Búhos' : 'Tito', String(m.t).replace(/\s+/g, ' ').trim().slice(0, 700), m.r !== 'u']);
+    // 'a': the team wrote it (from Pulso or Meta's inbox); 'b': Tito
+    const mensajes = msgs.slice(-8).map((m) => [m.r === 'u' ? quienU : f.canal === 'correo' || m.r === 'a' ? 'Dos Búhos' : 'Tito', String(m.t).replace(/\s+/g, ' ').trim().slice(0, 700), m.r !== 'u']);
     CONVERSACIONES.sel = { id: x.id, dia: x.dia, hora: x.hora, canal: x.canal, st: x.st, nombre: x.nombre, eq: x.eq, tema: x.tema,
       meta: [QUIEN_C[f.quien] ? `<span>${QUIEN_C[f.quien]}</span>` : '', f.prioridad === 'alta' ? '<span>Prioridad alta</span>' : ''].filter(Boolean),
       alerta, quiere: f.resumen && f.resumen !== f.pregunta ? f.resumen : f.pregunta || '', botones, nota: notas.join(' '),
@@ -581,6 +582,9 @@ export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo
       principal: porMeta ? { tipo: 'enviar', ruta: 'conversacion/enviar-meta', texto: `Enviar por ${f.fuente}`, liga: '', para: f.fuente, confirma: `Confirmar: enviar por ${f.fuente}` }
         : envia ? { tipo: 'enviar', texto: 'Enviar por correo', liga: '', para: correo } : principal,
       abrirCorreo: envia && cor ? cor.liga : '', llamar: !!wa,
-      nota: [borr ? 'Revísala antes de mandarla: Claude la escribe con lo que sabe Tito.' : 'Pídesela a Claude o escríbela aquí.', plazo || vencida, meta && !porMeta ? `${f.fuente} solo lo abre Diana.` : ''].filter(Boolean).join(' ') }; }
+      // a Tito chat Pulso hasn't tied to the person yet: it can be answered here once they write again
+      nota: [borr ? 'Revísala antes de mandarla: Claude la escribe con lo que sabe Tito.' : 'Pídesela a Claude o escríbela aquí.', plazo || vencida,
+        meta && !porMeta && !M && !anfitrion && /^(Instagram|Messenger)$/.test(f.fuente) ? `Esta es de antes de conectar ${f.fuente} con Pulso: si vuelve a escribir, se le contesta desde aquí.` : '',
+        meta && !porMeta ? `${f.fuente} solo lo abre Diana.` : ''].filter(Boolean).join(' ') }; }
   return { CONVERSACIONES };
 }

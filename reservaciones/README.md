@@ -144,7 +144,7 @@ Nothing is synced twice. The Growth Terminal already keeps everything in its D1 
 | Guest name, phone, email per reservation | `guests` (reservaciones) | this app, every 5 min |
 | The guest's request, the host's visit notes, the occasion | `guests` (reservaciones) | this app, every 15 min (`src/registros.js`) |
 | Team inboxes' sent mail (headers only): reservaciones@, eventos@ (also Luis's), marketing@, and Melanie, Carlos (ventas@), José Luis, Michael, Eric | marks `conversaciones` "En contacto" with a history line | this app, every quarter hour, each inbox with its own place (`src/correo.js`) |
-| Instagram and Messenger (Meta app "Pulso Dos Buhos", 1826880298526073, Bodega portfolio) | `meta_mensajes`, and `conversaciones.meta_persona` once a Tito conversation is matched by its text | Meta's webhook, live (`src/meta.js`) |
+| Instagram and Messenger (Meta app "Pulso Dos Buhos", 1826880298526073, Bodega portfolio) | `meta_mensajes` (who wrote each reply: `app`), one card per person in `conversaciones` (id `mt:<plataforma>:<id>`, `meta_persona`), `meta_sync` | Meta's webhook, live, plus a read of Meta's latest conversations every quarter hour (`src/meta.js`) |
 | bodega.dosbuhos@gmail.com, full read | `conversaciones` (canal `correo`), `cuentas_correo` | this app, hourly (`src/bodega.js`) |
 
 **Guests.** Growth Terminal deliberately holds no guest identities. This app gets them from Klaviyo through the growth
@@ -484,6 +484,7 @@ month (programs and ideas) and asks Claude for a different one, so the month doe
 ## Routes
 
 `GET|POST /meta/webhook`: Meta's check and its messages; no Hub login, every POST must carry the app secret's signature.
+`POST /api/meta/traer` (managers): reads Meta's latest Instagram and Messenger conversations now and builds the cards.
 `GET /api/meta/salud` (managers): whether the three Meta secrets are set, whether the Page token is valid and which
 permissions it carries, for which Page and Instagram account (asked of Meta with the app token; no token is ever
 returned), and counts of what the webhook has kept.
@@ -552,6 +553,14 @@ also see sales.
   graph.facebook.com, no Instagram Login. While the app is in Development only people with a role on it reach the webhook,
   so it must be Live; App Review and business verification are not needed for our own Page. Tito (Chatbase) keeps
   answering: no conversation routing is set, so every connected app gets every message and any of them can reply.
+  Cards (20 Dec 2026, Eric: answer Instagram and Messenger from Pulso): every person who writes gets one card,
+  `mt:<plataforma>:<id>`, built from Meta's own messages (theirs, Tito's replies as Tito, the team's from Pulso or Meta's
+  inbox as Dos Búhos; `armarHilos`). It is graded after 15 quiet minutes (Tito's chats wait 45), assigned and valued like
+  any chat, and stays out of Tito's report card. A Tito chat tied to the same person joins it (`unida_a`), and its status,
+  owner, note and history carry over while nobody has worked the card. A card closed as done or set aside opens again
+  when the person writes after it was closed. Names come from Meta's user profile (Instagram name or @user, Facebook
+  first and last name) when the grade found none. `traerMeta` reads the last week of conversations every quarter hour:
+  the webhook's backstop, deduplicated by message id (and same words within 5 s).
 
 ## Local
 

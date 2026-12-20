@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { propia } from './d1.js';
-import { verificar, firmaValida, recibir, vincular, enviarMeta, estadoMeta, mensajesDe, purgarMeta, saludMeta } from '../src/meta.js';
+import { verificar, firmaValida, recibir, vincular, enviarMeta, estadoMeta, mensajesDe, purgarMeta, saludMeta, armarHilos, traerMeta, hiloId } from '../src/meta.js';
 import { detalle } from '../src/conversaciones.js';
 import worker from '../src/worker.js';
 
@@ -134,3 +134,76 @@ test("the health check says what the Page token may do and never returns a token
   assert.equal(sin.secretos.pagina, false); assert.equal(sin.token, undefined);
 });
 
+
+const igEco = (persona, texto, en, mid, app) => { const c = ig(persona, texto, en, mid, true); c.entry[0].messaging[0].message.app_id = app; return c; };
+const fila = (d1, id) => d1.prepare('SELECT * FROM conversaciones WHERE id=?').bind(id).first();
+
+test("each person who writes gets a card from Meta's messages: Tito's replies as Tito, the team's as the team, and it can be answered", async () => {
+  const { d1 } = propia(), env = env0(d1), t0 = AHORA - 600_000;
+  await recibir(env, ig('111', '¿Tienen mesa para 6 el sábado? Mi correo es ana@ejemplo.com', t0, 'm1'), AHORA);
+  await recibir(env, igEco('111', 'Claro, ¿a qué hora?', t0 + 5_000, 'm2', 237594556096384), AHORA);
+  await recibir(env, igEco('111', 'Te esperamos, Ana.', t0 + 60_000, 'm3', 263902037430900), AHORA);
+  const id = hiloId('instagram', '111'), f = await fila(d1, id);
+  assert.equal(id, 'mt:instagram:111');
+  assert.deepEqual([f.canal, f.fuente, f.meta_persona, f.mensajes, f.contacto, f.creada, f.actualizada], ['chat', 'Instagram', '111', 1, 'ana@ejemplo.com', t0, t0 + 60_000]);
+  assert.deepEqual(JSON.parse(f.transcripcion).map((m) => m.r), ['u', 'b', 'a']);
+  assert.equal(f.calificada, null);                                     // graded like any chat
+  assert.equal((await estadoMeta(env, f, AHORA)).abierta, true);
+  // a person only we wrote to has no card; a photo alone still counts as written
+  await recibir(env, igEco('999', 'Hola', t0, 'm4', 1), AHORA);
+  assert.equal(await fila(d1, hiloId('instagram', '999')), null);
+  await recibir(env, ig('333', '', t0, 'm5'), AHORA);
+  assert.match(JSON.parse((await fila(d1, hiloId('instagram', '333'))).transcripcion)[0].t, /foto/);
+});
+
+test("Tito's chat with the same person joins the card, keeping its status, owner and history; a closed card opens when they write again", async () => {
+  const { d1 } = propia(), env = env0(d1), t0 = AHORA - 3_600_000;
+  await conv(d1, 'cb:a', 'Instagram', t0, ['Hola', 'Quiero cotizar una boda para 120 personas']);
+  await d1.prepare("UPDATE conversaciones SET estado='contactado', estado_en=?, asignado='luis', area='eventos', area_fija=1, nota='Le mandé el paquete' WHERE id='cb:a'").bind(t0 + 300_000).run();
+  await d1.prepare("INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES ('cb:a', 'contactado', 'Le mandé el paquete', 'Luis', ?)").bind(t0 + 300_000).run();
+  await recibir(env, ig('111', 'Hola', t0 + 5_000, 'm1'), AHORA);
+  await recibir(env, ig('111', 'Quiero cotizar una boda para 120 personas', t0 + 30_000, 'm2'), AHORA);
+  const id = hiloId('instagram', '111'), f = await fila(d1, id);
+  assert.deepEqual([f.estado, f.asignado, f.area, f.area_fija, f.nota], ['contactado', 'luis', 'eventos', 1, 'Le mandé el paquete']);
+  assert.equal((await fila(d1, 'cb:a')).unida_a, id);
+  assert.equal((await d1.prepare('SELECT conv FROM conv_historial').first()).conv, id);
+  // closed as done; they write the next day: open again, with a line in its history
+  await d1.prepare("UPDATE conversaciones SET estado='resuelto', estado_en=? WHERE id=?").bind(AHORA, id).run();
+  await recibir(env, ig('111', '¿Siguen teniendo la fecha?', AHORA + 86_400_000, 'm3'), AHORA + 86_400_000);
+  assert.equal((await fila(d1, id)).estado, '');
+  assert.match((await d1.prepare('SELECT nota FROM conv_historial ORDER BY id DESC').first()).nota, /Volvió a escribir por Instagram/);
+});
+
+test("Meta's conversation list fills what the webhook missed, once, with the person's name", async () => {
+  const { d1 } = propia(), env = env0(d1), t = (ms) => new Date(ms).toISOString().replace('Z', '+0000');
+  await recibir(env, ig('111', 'Hola, ¿abren mañana?', AHORA - 120_000, 'm1'), AHORA);
+  const fetcher = async (u) => {
+    u = String(u);
+    if (u.includes('/debug_token')) return new Response(JSON.stringify({ data: { is_valid: true, profile_id: '197', granular_scopes: [{ scope: 'instagram_manage_messages', target_ids: ['178'] }] } }));
+    if (u.includes('platform=instagram')) return new Response(JSON.stringify({ data: [{ updated_time: t(AHORA - 60_000), participants: { data: [{ id: '178', username: 'vinedodosbuhos' }, { id: '111', username: 'ana' }] },
+      messages: { data: [{ id: 'm9', created_time: t(AHORA - 60_000), from: { id: '178' }, message: 'Sí, de 12 a 7.' }, { id: 'm1', created_time: t(AHORA - 120_000), from: { id: '111' }, message: 'Hola, ¿abren mañana?' }] } },
+      { updated_time: t(AHORA - 40 * 86_400_000), participants: { data: [{ id: '178' }, { id: '444' }] }, messages: { data: [{ id: 'viejo', created_time: t(AHORA - 40 * 86_400_000), from: { id: '444' }, message: 'hola' }] } }] }));
+    if (u.includes('platform=messenger')) return new Response(JSON.stringify({ error: { message: 'Falta un permiso' } }));
+    if (u.includes('/111?fields=name,username')) return new Response(JSON.stringify({ name: 'Ana Ruiz', username: 'ana' }));
+    throw new Error(`no esperada: ${u}`);
+  };
+  const r = await traerMeta(env, AHORA, fetcher);
+  assert.deepEqual([r.instagram, r.messenger.error], [{ traidos: 1 }, 'Falta un permiso']);
+  const f = await fila(d1, hiloId('instagram', '111'));
+  assert.deepEqual(JSON.parse(f.transcripcion).map((m) => m.r), ['u', 'a']);
+  assert.equal(f.nombre, 'Ana Ruiz');
+  assert.equal(await fila(d1, hiloId('instagram', '444')), null);         // older than a week: left alone
+  assert.deepEqual((await traerMeta(env, AHORA, fetcher)).instagram, { traidos: 0 });
+  const sync = (await d1.prepare('SELECT plataforma, leida_en, error FROM meta_sync ORDER BY plataforma').all()).results;
+  assert.deepEqual(sync.map((x) => [x.plataforma, !!x.leida_en, x.error]), [['instagram', true, ''], ['messenger', false, 'Falta un permiso']]);
+});
+
+test("a reply from Pulso on a Meta card shows in its transcript as the team's", async () => {
+  const { d1 } = propia(), env = env0(d1);
+  await recibir(env, ig('111', '¿Abren el lunes?', AHORA - 600_000, 'm1'), AHORA);
+  const r = await enviarMeta(env, hiloId('instagram', '111'), 'Hola, los lunes cerramos.', 'Diana', AHORA, async () => new Response(JSON.stringify({ message_id: 'out1' })));
+  assert.equal(r.ok, true);
+  const f = await fila(d1, hiloId('instagram', '111'));
+  assert.deepEqual(JSON.parse(f.transcripcion).map((m) => [m.r, m.t]), [['u', '¿Abren el lunes?'], ['a', 'Hola, los lunes cerramos.']]);
+  assert.equal(f.estado, 'contactado');
+});

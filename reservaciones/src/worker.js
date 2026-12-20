@@ -72,7 +72,7 @@ import { revisarCorreo } from './correo.js';
 import { ligaConexion, conectarGmail, sincronizarBodega, BUZON_BODEGA } from './bodega.js';
 import { leerBuzon, medir } from './respuesta.js';
 import { enviarCorreo } from './enviar.js';
-import { verificar as verificarMeta, firmaValida, recibir as recibirMeta, vincular as vincularMeta, enviarMeta, purgarMeta, saludMeta } from './meta.js';
+import { verificar as verificarMeta, firmaValida, recibir as recibirMeta, vincular as vincularMeta, enviarMeta, purgarMeta, saludMeta, traerMeta } from './meta.js';
 import { reporte as reporteClientes, RANGOS_C } from './clientes.js';
 import { ligaNegocio, conectarNegocio, sincronizarGoogle, publicarRespuesta, estadoNegocio } from './gbp.js';
 import { importar as importarResenas, analizarPendientes as analizarResenas, reporte as reporteResenas, marcar as marcarResena, nuevoBorrador, guardarPersonal, tokenImportar, tokenValido, RANGOS } from './resenas.js';
@@ -130,6 +130,8 @@ async function api(request, env, ctx, url, yo) {
   }
   // the Instagram/Messenger link's health (managers): token valid and allowed what, which Page, what the webhook kept
   if (M === 'GET' && p === '/meta/salud') return yo.gerencia ? json(await saludMeta(env)) : mal('Solo gerencia', 403);
+  // read Meta's latest conversations now instead of waiting for the quarter hour (managers)
+  if (M === 'POST' && p === '/meta/traer') return yo.gerencia ? json(await traerMeta(env, ahora)) : mal('Solo gerencia', 403);
   if (M === 'GET' && p === '/semana') {
     const s = await semana(env, yo, lunesDe(d || hoy), hoy, ahora);
     // A reservation without its guest usually means it was booked since the last run: read again, quietly.
@@ -395,9 +397,11 @@ export default {
     // (in parallel it waited for the next quarter hour).
     ctx.waitUntil(sincronizarConversaciones(env, ahora, { leer }).then(log('conversaciones')).catch(mal('conversaciones'))
       .then(() => unirContinuaciones(env, Date.now())).catch(mal('unir'))
-      .then(() => asignarPorArea(env, Date.now())).catch(mal('asignar'))
-      // Instagram/Messenger conversations just read from Chatbase get their person, so they can be answered from Pulso
-      .then(() => vincularMeta(env, Date.now())).catch(mal('meta')));
+      // Instagram/Messenger conversations just read from Chatbase get their person; then Meta's latest conversations
+      // are read (what the webhook missed) and each person's card is built, Tito's tied chats joined into it
+      .then(() => vincularMeta(env, Date.now())).catch(mal('meta'))
+      .then(() => traerMeta(env, Date.now())).then(log('meta-traer')).catch(mal('meta-traer'))
+      .then(() => asignarPorArea(env, Date.now())).catch(mal('asignar')));
     if (leer) ctx.waitUntil(purgarMeta(env, ahora).catch(mal('meta-purga')));
     // The team's sent mail, every quarter hour (Eric, 17 Dec 2026: a reply from eventos@ or Melanie should show as
     // En contacto without anyone marking it). Metadata only: who it went to and when.

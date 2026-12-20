@@ -13,6 +13,8 @@ import { estadoMeta } from './meta.js';
 const DIA = 86_400_000;
 /** A conversation is graded once it has been quiet this long (people come back to a chat a few minutes later). */
 export const QUIETA_MS = 45 * 60_000;
+/** Instagram/Messenger cards built from Meta (id 'mt:') are graded sooner: Meta gives 24 hours to answer from Pulso. */
+export const QUIETA_META_MS = 15 * 60_000;
 const HISTORIA_DIAS = 90, POR_CORRIDA = 25, LOTE = 5;
 
 const todos = async (db, sql, ...b) => (await db.prepare(sql).bind(...b).all()).results;
@@ -35,7 +37,7 @@ export async function guardar(db, convs) {
 /** Grades up to `max` finished conversations, oldest first, a few per call to Claude. */
 export async function calificarPendientes(env, ahora, { max = POR_CORRIDA, datos = null, fetcher = fetch } = {}) {
   const cola = await todos(env.DB, `SELECT id, canal, fuente, transcripcion, contacto FROM conversaciones
-    WHERE calificada IS NULL AND intentos < 3 AND transcripcion <> '' AND canal <> 'correo' AND actualizada < ? ORDER BY actualizada DESC LIMIT ?`, ahora - QUIETA_MS, max);
+    WHERE calificada IS NULL AND intentos < 3 AND transcripcion <> '' AND canal <> 'correo' AND actualizada < ? - (CASE WHEN id LIKE 'mt:%' THEN ? ELSE ? END) ORDER BY actualizada DESC LIMIT ?`, ahora, QUIETA_META_MS, QUIETA_MS, max);
   if (!cola.length) return { calificadas: 0 };
   const instrucciones = datos ?? (await instruccionesTito(env, fetcher));
   let calificadas = 0, error = '';
@@ -44,7 +46,7 @@ export async function calificarPendientes(env, ahora, { max = POR_CORRIDA, datos
     try {
       const notas = await calificarLote(env, lote, instrucciones, fetcher);
       const hechas = new Set();
-      await env.DB.batch(notas.map((n) => { hechas.add(lote[n.i].id); return env.DB.prepare(`UPDATE conversaciones SET calificada=?, puntaje=?, resuelta=?, resultado=?, tema=?, pregunta=?, resumen=?, problemas=?, seguimiento=?, motivo=?, nombre=?, quien=?, prioridad=CASE WHEN prioridad_fija=1 THEN prioridad ELSE ? END, area=CASE WHEN area_fija=1 THEN area ELSE ? END, valor=CASE WHEN valor_fijo=1 THEN valor ELSE NULL END, valor_intentos=0 WHERE id=?`)
+      await env.DB.batch(notas.map((n) => { hechas.add(lote[n.i].id); return env.DB.prepare(`UPDATE conversaciones SET calificada=?, puntaje=?, resuelta=?, resultado=?, tema=?, pregunta=?, resumen=?, problemas=?, seguimiento=?, motivo=?, nombre=COALESCE(NULLIF(?, ''), nombre), quien=?, prioridad=CASE WHEN prioridad_fija=1 THEN prioridad ELSE ? END, area=CASE WHEN area_fija=1 THEN area ELSE ? END, valor=CASE WHEN valor_fijo=1 THEN valor ELSE NULL END, valor_intentos=0 WHERE id=?`)
         .bind(ahora, n.puntaje, n.resuelta ? 1 : 0, n.resultado, n.tema, n.pregunta, n.resumen, JSON.stringify(n.problemas), n.seguimiento ? 1 : 0, n.motivo, nombrePropio(n.nombre), n.quien, n.prioridad, n.area, lote[n.i].id); }));
       calificadas += hechas.size;
       const faltan = lote.filter((c) => !hechas.has(c.id));
@@ -90,13 +92,15 @@ export async function reporte(env, dias, ahora, { dentro = null } = {}) {
   // Email threads count by their last message (a thread from last month answered today is current); chats by when they started.
   const periodo = filas.filter((f) => (f.canal === 'correo' ? f.actualizada : f.creada) >= desde && !(f.canal === 'correo' && f.resultado === 'fuera_de_tema'));
   // Tito's report card counts his chats only; emails (canal 'correo') join the follow-up list but are not graded as the bot.
-  const cal = periodo.filter((f) => f.canal !== 'correo' && f.canal !== 'manual' && f.calificada && f.resultado !== 'fuera_de_tema');
+  // Instagram/Messenger cards built from Meta ('mt:') hold the team's replies too: they are leads, not Tito's chats
+  const deTito = (f) => !String(f.id).startsWith('mt:');
+  const cal = periodo.filter((f) => f.canal !== 'correo' && f.canal !== 'manual' && f.calificada && f.resultado !== 'fuera_de_tema' && deTito(f));
   const est = (await uno(db, "SELECT * FROM conv_sync WHERE canal='chat'")) || {};
   const pendientes = (await uno(db, 'SELECT COUNT(*) AS n FROM conversaciones WHERE calificada IS NULL AND intentos < 3 AND canal <> \'correo\' AND transcripcion <> \'\''))?.n || 0;
 
   // Weekly trend: the score and the share resolved, so a fix to the bot shows up as a step.
   const semanas = new Map();
-  for (const f of filas) if (f.creada >= ahora - 84 * DIA && f.canal !== 'correo' && f.calificada && f.resultado !== 'fuera_de_tema') { const k = lunes(f.creada), s = semanas.get(k) || []; s.push(f); semanas.set(k, s); }
+  for (const f of filas) if (f.creada >= ahora - 84 * DIA && f.canal !== 'correo' && f.calificada && f.resultado !== 'fuera_de_tema' && deTito(f)) { const k = lunes(f.creada), s = semanas.get(k) || []; s.push(f); semanas.set(k, s); }
   const tendencia = [];
   for (let i = 11; i >= 0; i--) { const k = lunes(ahora - i * 7 * DIA), s = semanas.get(k) || [];
     tendencia.push({ semana: k, n: s.length, puntaje: promedio(s.map((x) => x.puntaje)), resueltas: pctDe(s.filter((x) => x.resuelta).length, s.length) }); }
@@ -152,7 +156,7 @@ export async function reporte(env, dias, ahora, { dentro = null } = {}) {
   const enSemana = new Map(llegadas.map((x, i) => [x.semana, i]));
   for (const f of filas) { if (f.unida_a || f.resultado === 'fuera_de_tema') continue;
     const i = enSemana.get(lunes(f.canal === 'correo' ? f.actualizada : f.creada)); if (i == null) continue;
-    if (f.canal !== 'chat' || f.seguimiento || f.estado) llegadas[i].equipo++; else if (f.calificada) llegadas[i].tito++; }
+    if (f.canal !== 'chat' || f.seguimiento || f.estado) llegadas[i].equipo++; else if (f.calificada && deTito(f)) llegadas[i].tito++; }
   // The funnel of the period (Eric, 16 Dec 2026: the header shows how far the leads that came in got, not Tito's share).
   // A lead is a conversation of the period that needed someone (followed up, or moved by a person), not spam. Each one
   // counts in every stage up to the furthest it ever reached, by its status now and its history: won passes through all.

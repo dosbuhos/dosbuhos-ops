@@ -5,15 +5,26 @@
 //   firmaValida(env, cuerpo, cabecera)       X-Hub-Signature-256 with the app secret: nothing unsigned is kept
 //   recibir(env, carga, ahora)               keeps the messages, then ties them to Tito's conversations
 //   vincular(env, ahora)                     ties Instagram/Messenger conversations of the last week to their person
+//   armarHilos(env, ahora)                   one card per person from Meta's messages, Tito's tied cards joined into it
+//   traerMeta(env, ahora)                    reads Meta's latest conversations: the webhook's backstop and first fill
 //   estadoMeta(env, conv, ahora)             { puede, abierta, hasta } for a conversation's card
 //   enviarMeta(env, id, texto, quien, ahora) sends the reply where the person wrote; moves it to Contactado
+//   saludMeta(env)                           managers' check of the link (never returns a token)
 import { anotarEnvio } from './enviar.js';
+import { deContacto } from './chatbase.js';
 
 const GRAPH = 'https://graph.facebook.com/v21.0';
 export const VENTANA_MS = 24 * 3_600_000;               // Meta lets a business answer for 24 h after the person's last message
 const HUMANO_MS = 7 * 86_400_000;                       // the human-agent tag stretches it to 7 days, once Meta grants it
 export const BORRAR_MS = 120 * 86_400_000;
 const PLATAFORMA = { Instagram: 'instagram', Messenger: 'messenger' };
+const FUENTE = { instagram: 'Instagram', messenger: 'Messenger' };
+export const META_APP_ID = '1826880298526073';
+const CHATBASE_APP = '237594556096384';                 // Tito's replies come through Chatbase's Meta app
+export const HILO_MS = 30 * 86_400_000;                 // a person's card is built from their last 30 days
+const TRAER_MS = 7 * 86_400_000;                        // the backstop reads conversations active in the last week
+const SIN_TEXTO = '[Mandó una foto, un audio o un sticker]';
+export const hiloId = (plataforma, persona) => `mt:${plataforma}:${persona}`;
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 /** Text compared loosely: Chatbase and Meta can differ in spaces, case and accents. */
@@ -45,16 +56,22 @@ export function mensajesDe(carga) {
     const msg = m.message; if (!msg || !msg.mid || msg.is_deleted) continue;
     const eco = !!msg.is_echo, persona = String(eco ? m.recipient?.id : m.sender?.id || ''), cuenta = String(eco ? m.sender?.id : m.recipient?.id || e.id || '');
     if (!persona) continue;
-    out.push({ mid: String(msg.mid), plataforma, persona, cuenta, saliente: eco ? 1 : 0, texto: String(msg.text || '').slice(0, 2000), en: Number(m.timestamp) || Date.now() });
+    out.push({ mid: String(msg.mid), plataforma, persona, cuenta, saliente: eco ? 1 : 0, app: eco ? String(msg.app_id || '') : '', texto: String(msg.text || '').slice(0, 2000), en: Number(m.timestamp) || Date.now() });
   }
   return out;
 }
 
-export async function recibir(env, carga, ahora) {
+const guardarMensaje = (db, m) => db.prepare('INSERT OR IGNORE INTO meta_mensajes (mid, plataforma, persona, cuenta, saliente, app, texto, en) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+  .bind(m.mid, m.plataforma, m.persona, m.cuenta, m.saliente, m.app || '', m.texto, m.en);
+
+export async function recibir(env, carga, ahora, fetcher = fetch) {
   const ms = mensajesDe(carga);
-  for (const m of ms) await env.DB.prepare('INSERT OR IGNORE INTO meta_mensajes (mid, plataforma, persona, cuenta, saliente, texto, en) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(m.mid, m.plataforma, m.persona, m.cuenta, m.saliente, m.texto, m.en).run();
+  if (ms.length) await env.DB.batch(ms.map((m) => guardarMensaje(env.DB, m)));
+  // every person in this call gets their card now (an echo too: Tito's reply moves the card's transcript)
+  const solo = [...new Map(ms.map((m) => [`${m.plataforma}:${m.persona}`, { plataforma: m.plataforma, persona: m.persona }])).values()];
   if (ms.some((m) => !m.saliente)) await vincular(env, ahora);
+  // names are looked up by the quarter-hour read (traerMeta), so Meta gets its answer at once
+  if (solo.length) await armarHilos(env, ahora, { solo, fetcher, perfiles: 0 });
   return { guardados: ms.length };
 }
 
@@ -76,6 +93,119 @@ export async function vincular(env, ahora) {
     await db.prepare('UPDATE conversaciones SET meta_persona=? WHERE id=?').bind(orden[0][0], c.id).run(); n++;
   }
   return { vinculadas: n };
+}
+
+/** One card per person ('mt:<plataforma>:<id>'), built from what Meta sent: their messages, Tito's replies and the
+ *  team's. Graded, assigned and valued like any chat. A Tito conversation tied to the same person joins it (its status,
+ *  owner, notes and history carry over the first time), so the person has one card. A closed card opens again when they
+ *  write after it was closed. */
+export async function armarHilos(env, ahora, { solo = null, fetcher = fetch, perfiles = 5 } = {}) {
+  const db = env.DB;
+  const quienes = solo || (await db.prepare('SELECT plataforma, persona FROM meta_mensajes WHERE saliente=0 GROUP BY plataforma, persona HAVING MAX(en) > ?').bind(ahora - HILO_MS).all()).results;
+  let hechos = 0;
+  for (const q of quienes) {
+    const ms = (await db.prepare('SELECT saliente, app, texto, en FROM meta_mensajes WHERE plataforma=? AND persona=? AND en > ? ORDER BY en DESC LIMIT 60').bind(q.plataforma, q.persona, ahora - HILO_MS).all()).results.reverse();
+    const suyos = ms.filter((m) => !m.saliente);
+    if (!suyos.length) continue;                       // a person only we wrote to has no card
+    const id = hiloId(q.plataforma, q.persona);
+    const trans = ms.map((m) => ({ r: !m.saliente ? 'u' : m.app === CHATBASE_APP ? 'b' : 'a', t: (m.texto || (m.saliente ? '' : SIN_TEXTO)).slice(0, 2000) })).filter((m) => m.t);
+    const contacto = suyos.map((m) => deContacto(m.texto)).find(Boolean) || '';
+    const ultimo = ms[ms.length - 1].en, suyoUltimo = suyos[suyos.length - 1].en;
+    const antes = await db.prepare('SELECT id, estado, nota, ruta_en FROM conversaciones WHERE id=?').bind(id).first();
+    // nobody has worked the card yet (no status, note or confirmed owner): a tied Tito chat's work carries over
+    const intacta = !antes || (!antes.estado && !antes.nota && !antes.ruta_en);
+    await db.prepare(`INSERT INTO conversaciones (id, canal, fuente, creada, actualizada, pais, mensajes, transcripcion, contacto, firma, meta_persona)
+        VALUES (?, 'chat', ?, ?, ?, '', ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET actualizada=MAX(conversaciones.actualizada, excluded.actualizada), mensajes=excluded.mensajes, transcripcion=excluded.transcripcion,
+          contacto=CASE WHEN excluded.contacto <> '' THEN excluded.contacto ELSE conversaciones.contacto END, firma=excluded.firma,
+          calificada=CASE WHEN conversaciones.firma = excluded.firma THEN conversaciones.calificada ELSE NULL END,
+          intentos=CASE WHEN conversaciones.firma = excluded.firma THEN conversaciones.intentos ELSE 0 END`)
+      .bind(id, FUENTE[q.plataforma], ms[0].en, ultimo, suyos.length, JSON.stringify(trans), contacto.slice(0, 80), `${ultimo}|${ms.length}`, q.persona).run();
+    // Tito's conversations already tied to this person join the card
+    const tito = (await db.prepare("SELECT id, estado, estado_en, asignado, area, area_fija, prioridad, prioridad_fija, tipo, valor, valor_fijo, valor_base, nota, atiende, ruta_en, ruta_por, nombre FROM conversaciones WHERE meta_persona=? AND id<>? AND unida_a='' ORDER BY actualizada DESC").bind(q.persona, id).all()).results;
+    const st = [];
+    if (intacta && tito.length) {
+      const t = tito[0];
+      // only what Tito's chat has: an empty field there never blanks the card's
+      const t_ = (c) => `${c}=COALESCE(NULLIF(?, ''), ${c})`, n_ = (c) => `${c}=COALESCE(?, ${c})`, f_ = (c) => `${c}=MAX(?, ${c})`;
+      st.push(db.prepare(`UPDATE conversaciones SET ${[t_('estado'), n_('estado_en'), t_('asignado'), t_('area'), f_('area_fija'), t_('prioridad'), f_('prioridad_fija'), t_('tipo'), n_('valor'), f_('valor_fijo'), t_('valor_base'), t_('nota'), t_('atiende'), n_('ruta_en'), t_('ruta_por'), t_('nombre')].join(', ')} WHERE id=?`)
+        .bind(t.estado, t.estado_en, t.asignado, t.area, t.area_fija, t.prioridad, t.prioridad_fija, t.tipo, t.valor, t.valor_fijo, t.valor_base, t.nota, t.atiende, t.ruta_en, t.ruta_por, t.nombre, id));
+    }
+    for (const t of tito) {
+      st.push(db.prepare("UPDATE conversaciones SET unida_a=?, ruta_por=? WHERE id=?").bind(id, `Pulso: la misma persona en ${FUENTE[q.plataforma]}`, t.id));
+      st.push(db.prepare('UPDATE conv_historial SET conv=? WHERE conv=?').bind(id, t.id));
+    }
+    if (st.length) await db.batch(st);
+    // they wrote again after the card was closed as done or set aside: it opens again
+    const ahoraEs = await db.prepare('SELECT estado, estado_en FROM conversaciones WHERE id=?').bind(id).first();
+    if (ahoraEs && ['resuelto', 'descartado'].includes(ahoraEs.estado) && suyoUltimo > (ahoraEs.estado_en || 0)) {
+      await db.batch([db.prepare("UPDATE conversaciones SET estado='', estado_en=? WHERE id=?").bind(ahora, id),
+        db.prepare('INSERT INTO conv_historial (conv, estado, nota, quien, en) VALUES (?, ?, ?, ?, ?)').bind(id, '', `Volvió a escribir por ${FUENTE[q.plataforma]}`, 'Pulso', ahora)]);
+    }
+    // the person's name on Instagram or Facebook, once, for a card that has none (Meta lets a Page read who wrote to it)
+    if (perfiles > 0 && env.META_PAGE_TOKEN) {
+      const sinNombre = await db.prepare("SELECT 1 AS si FROM conversaciones WHERE id=? AND nombre=''").bind(id).first();
+      if (sinNombre) { perfiles--; const n = await perfil(env, q.plataforma, q.persona, fetcher).catch(() => '');
+        if (n) await db.prepare("UPDATE conversaciones SET nombre=? WHERE id=? AND nombre=''").bind(n.slice(0, 80), id).run(); }
+    }
+    hechos++;
+  }
+  return { hilos: hechos };
+}
+
+async function perfil(env, plataforma, persona, fetcher) {
+  const campos = plataforma === 'instagram' ? 'name,username' : 'first_name,last_name';
+  const j = await (await fetcher(`${GRAPH}/${encodeURIComponent(persona)}?fields=${campos}`, { headers: { authorization: `Bearer ${env.META_PAGE_TOKEN}` } })).json();
+  if (!j || j.error) return '';
+  return (j.name || [j.first_name, j.last_name].filter(Boolean).join(' ') || (j.username ? `@${j.username}` : '')).trim();
+}
+
+/** Our Page's and Instagram account's ids, from Meta's check of the Page token (needs the app secret). */
+async function cuentas(env, fetcher) {
+  const q = new URLSearchParams({ input_token: env.META_PAGE_TOKEN, access_token: `${META_APP_ID}|${env.META_APP_SECRET}` });
+  const d = (await (await fetcher(`${GRAPH}/debug_token?${q}`)).json()).data || {};
+  const para = (perm) => ((d.granular_scopes || []).find((g) => g.scope === perm)?.target_ids) || [];
+  return { messenger: new Set([d.profile_id, ...para('pages_messaging')].filter(Boolean).map(String)), instagram: new Set(para('instagram_manage_messages').map(String)) };
+}
+
+/** Reads the Page's and the Instagram account's latest conversations: what the webhook missed (it was down, or before
+ *  it was connected) comes in, and the cards are built. Runs every quarter hour and when a manager asks. */
+export async function traerMeta(env, ahora, fetcher = fetch) {
+  if (!env.META_PAGE_TOKEN || !env.META_APP_SECRET) return { ok: false, error: 'Falta conectar Instagram y Messenger con Pulso.' };
+  const db = env.DB, nuestras = await cuentas(env, fetcher), out = {};
+  for (const plataforma of ['instagram', 'messenger']) {
+    let traidos = 0, error = '';
+    try {
+      const url = `${GRAPH}/me/conversations?platform=${plataforma}&fields=updated_time,participants,messages.limit(25){id,created_time,from,message}&limit=20`;
+      const j = await (await fetcher(url, { headers: { authorization: `Bearer ${env.META_PAGE_TOKEN}` } })).json();
+      if (j.error) throw new Error(String(j.error.message || 'Meta no respondió').slice(0, 200));
+      // our side: the account the token speaks for; with no list (Meta didn't say), the one in every conversation
+      let nuestra = nuestras[plataforma];
+      if (!nuestra.size) { const cuenta = new Map(); for (const c of j.data || []) for (const p of c.participants?.data || []) cuenta.set(String(p.id), (cuenta.get(String(p.id)) || 0) + 1);
+        const [top] = [...cuenta].sort((a, b) => b[1] - a[1]); if (top && top[1] > 1) nuestra = new Set([top[0]]); }
+      for (const c of j.data || []) {
+        if (Date.parse(c.updated_time) < ahora - TRAER_MS) continue;
+        const otro = (c.participants?.data || []).map((p) => String(p.id)).find((x) => !nuestra.has(x));
+        if (!otro) continue;
+        for (const m of c.messages?.data || []) {
+          const en = Date.parse(m.created_time) || 0, saliente = nuestra.has(String(m.from?.id)) ? 1 : 0, texto = String(m.message || '').slice(0, 2000);
+          if (!m.id || en < ahora - HILO_MS) continue;
+          // the webhook may have kept it already under the same id (INSERT OR IGNORE) or, to be safe, as the same words a second apart
+          const ya = await db.prepare('SELECT 1 AS si FROM meta_mensajes WHERE mid=? OR (persona=? AND saliente=? AND texto=? AND ABS(en-?) < 5000)').bind(String(m.id), otro, saliente, texto, en).first();
+          if (ya) continue;
+          await guardarMensaje(db, { mid: String(m.id), plataforma, persona: otro, cuenta: [...nuestra][0] || '', saliente, app: '', texto, en }).run();
+          traidos++;
+        }
+      }
+    } catch (e) { error = String(e.message || e).slice(0, 200); }
+    await db.prepare(`INSERT INTO meta_sync (plataforma, leida_en, intento_en, traidos, error) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(plataforma) DO UPDATE SET leida_en=CASE WHEN excluded.error='' THEN excluded.leida_en ELSE meta_sync.leida_en END, intento_en=excluded.intento_en, traidos=excluded.traidos, error=excluded.error`)
+      .bind(plataforma, error ? 0 : ahora, ahora, traidos, error).run();
+    out[plataforma] = error ? { error } : { traidos };
+  }
+  await vincular(env, ahora);
+  const h = await armarHilos(env, ahora, { fetcher });
+  return { ok: true, ...out, ...h };
 }
 
 /** Whether the card can send by Instagram or Messenger, and until when. */
@@ -101,18 +231,21 @@ export async function enviarMeta(env, id, texto, quien, ahora, fetcher = fetch) 
   const r = await fetcher(`${GRAPH}/me/messages`, { method: 'POST', headers: { authorization: `Bearer ${env.META_PAGE_TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) return { error: `${red} no lo aceptó: ${String(j.error?.message || r.status).slice(0, 120)}` };
-  if (j.message_id) await db.prepare('INSERT OR IGNORE INTO meta_mensajes (mid, plataforma, persona, cuenta, saliente, texto, en) VALUES (?, ?, ?, ?, 1, ?, ?)').bind(String(j.message_id), PLATAFORMA[red], c.meta_persona, '', t.slice(0, 2000), ahora).run();
+  if (j.message_id) await guardarMensaje(db, { mid: String(j.message_id), plataforma: PLATAFORMA[red], persona: c.meta_persona, cuenta: '', saliente: 1, app: META_APP_ID, texto: t.slice(0, 2000), en: ahora }).run();
   await anotarEnvio(env, id, t, quien, `Le contestamos por ${red} desde Pulso.`, ahora);
+  // a Meta card's transcript is Meta's own messages: rebuilt, the reply shows as the team's
+  if (j.message_id && c.id.startsWith('mt:')) await armarHilos(env, ahora, { solo: [{ plataforma: PLATAFORMA[red], persona: c.meta_persona }], fetcher, perfiles: 0 });
   return { ok: true, para: red };
 }
 
 /** Health of the Meta link for managers: is the Page token valid, what may it do, which Page and Instagram account,
  *  and what has the webhook kept. Never returns a token. The app token (id|secret) is only used to ask Meta about it. */
-export const META_APP_ID = '1826880298526073';
 export async function saludMeta(env, fetcher = fetch) {
   const secretos = { app: !!env.META_APP_SECRET, verificacion: !!env.META_VERIFY_TOKEN, pagina: !!env.META_PAGE_TOKEN };
   const guardados = (await env.DB.prepare('SELECT plataforma, saliente, COUNT(*) AS n, MAX(en) AS ultimo FROM meta_mensajes GROUP BY plataforma, saliente').all()).results;
-  const out = { secretos, guardados };
+  const lecturas = (await env.DB.prepare('SELECT plataforma, leida_en, intento_en, traidos, error FROM meta_sync').all()).results;
+  const tarjetas = (await env.DB.prepare("SELECT fuente, COUNT(*) AS n, SUM(unida_a='') AS vigentes FROM conversaciones WHERE id LIKE 'mt:%' GROUP BY fuente").all()).results;
+  const out = { secretos, guardados, lecturas, tarjetas };
   if (!env.META_PAGE_TOKEN || !env.META_APP_SECRET) return out;
   try {
     // debug_token alone: reading the Page's name would need pages_read_engagement, which Pulso doesn't ask for

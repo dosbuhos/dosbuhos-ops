@@ -1,7 +1,7 @@
 // Pulso on a weak connection: the host stand keeps working when the Wi-Fi drops. Everything goes to the network first
 // (so a deploy or a new booking shows at once); when the network fails, the last copy is served. API answers carry
 // x-pulso-copia with the time they were saved, and the page says how old they are. Only GET requests are kept.
-const CACHE = 'pulso-v86';
+const CACHE = 'pulso-v87';
 // The page is the new Pulso (its files are in n/); the app before the redesign stays at antes, with its files where they were.
 const BASE = ['./', 'n/app.js', 'n/adaptar.js', 'n/dia.js', 'n/programas.js', 'n/calendario.js', 'n/recorridos.js', 'n/pulso.css', 'n/fonts/archivo-latin-standard-normal.woff2', 'n/fonts/bodoni-moda-latin-standard-normal.woff2',
   'antes', 'app.js', 'app.css', 'v2.css', 'graficas.js', 'reservas.js', 'mensajes.js', 'resenas.js', 'offline.js', 'archivo.woff2', 'logo.svg?v=2', 'favicon-32.png?v=2', 'manifest.webmanifest'];
