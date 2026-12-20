@@ -39,7 +39,9 @@ export function mensajesDe(carga) {
   const plataforma = carga?.object === 'instagram' ? 'instagram' : carga?.object === 'page' ? 'messenger' : '';
   if (!plataforma) return [];
   const out = [];
-  for (const e of carga.entry || []) for (const m of e.messaging || []) {
+  // standby: what the Page receives while another app owns the thread (only once conversation routing is set up; today
+  // every connected app gets 'messaging')
+  for (const e of carga.entry || []) for (const m of [...(e.messaging || []), ...(e.standby || [])]) {
     const msg = m.message; if (!msg || !msg.mid || msg.is_deleted) continue;
     const eco = !!msg.is_echo, persona = String(eco ? m.recipient?.id : m.sender?.id || ''), cuenta = String(eco ? m.sender?.id : m.recipient?.id || e.id || '');
     if (!persona) continue;

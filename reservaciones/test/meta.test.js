@@ -35,6 +35,9 @@ test('echoes are ours, and the person is the other side', () => {
   assert.deepEqual([m.persona, m.cuenta, m.saliente, m.plataforma], ['555', '178', 1, 'instagram']);
   assert.equal(mensajesDe({ object: 'page', entry: [{ messaging: [{ sender: { id: '9' }, recipient: { id: '1' }, timestamp: 1, message: { mid: 'x', text: 'hola' } }] }] })[0].plataforma, 'messenger');
   assert.deepEqual(mensajesDe({ object: 'whatsapp_business_account', entry: [] }), []);
+  // a message seen while another app owns the thread comes as standby, and is kept the same
+  const [sb] = mensajesDe({ object: 'page', entry: [{ id: '1', standby: [{ sender: { id: '9' }, recipient: { id: '1' }, timestamp: 5, message: { mid: 's1', text: 'Hola, ¿tienen lugar?' } }] }] });
+  assert.equal(sb.mid, 's1'); assert.equal(sb.persona, '9'); assert.equal(sb.plataforma, 'messenger'); assert.equal(sb.saliente, 0);
 });
 
 test("a message ties Tito's conversation to its person by what they wrote; two people with the same words are left alone", async () => {
