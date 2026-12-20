@@ -1,0 +1,156 @@
+// The flyer maker (src/flyer.js): the recipe check, the layout guard, the program facts, and the whole run with Claude
+// and the image model stood in for (streamed answers like the real APIs), including the routes' permissions.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { propia } from './d1.js';
+import { faltaReceta, limpiarMaqueta, api, MODELO, ESFUERZO, ESFUERZO_IDEA, IMAGEN } from '../src/flyer.js';
+import { fichaFlyer, fechasFlyer, fechaLarga } from '../src/programas.js';
+import { PROMPTS_MUESTRA } from '../src/lechuza-saber.js';
+
+const HOY = '2026-12-19', AHORA = Date.parse('2026-12-19T22:00:00Z');
+const lotes = ['enero-1', 'enero-2', 'enero-3', 'enero-4', 'enero-5'].map((l) => JSON.parse(readFileSync(new URL(`../../lechuza/lotes/${l}/prompts.json`, import.meta.url), 'utf8')));
+
+test('Opus 5.5 does the work: its highest setting for the idea and the prompt, xhigh for the rest; the image model is 2.6 Sunburst', () => {
+  assert.equal(MODELO, 'claude-opus-5-5'); assert.equal(ESFUERZO_IDEA, 'max'); assert.equal(ESFUERZO, 'xhigh'); assert.equal(IMAGEN, 'gpt-image-2.6-sunburst');
+});
+
+test('the recipe check passes every prompt that made a January ad and stops a thin one', () => {
+  for (const l of lotes) for (const [k, p] of Object.entries(l)) assert.deepEqual(faltaReceta(p), [], k);
+  const corto = faltaReceta('Make a photograph of a glass of wine on a table.');
+  assert.ok(corto.length >= 6);
+  assert.ok(corto.some((x) => /escala/.test(x)) && corto.some((x) => /cm/.test(x)) && corto.some((x) => /NEVER/.test(x)));
+  // an illustration needs no scale in cm, but still its zones, NEVER and CHECK
+  assert.deepEqual(faltaReceta(PROMPTS_MUESTRA.mesa), []);
+});
+
+test('a layout from Claude is kept to what the app can draw', () => {
+  const m = limpiarMaqueta({ subir: 999, elementos: [
+    { id: 'titular', tipo: 'texto', texto: 'Doce *lugares*.', x: 84, y: 210, tam: 150, fuente: 'bodoni', color: '#141210' },
+    { id: 'x', tipo: 'video', x: 1, y: 1 },
+    { id: 'logo', tipo: 'logo', x: 996, y: 1300, ancho: 2000, color: 'verde' },
+    { id: 'caja1', tipo: 'caja', x: 84, y: 1146, w: 912, h: 166, color: 'url(javascript:1)' },
+    { id: 'mano1', tipo: 'mano', texto: 'Este año:', x: 600, y: 550, tam: 42, rot: 45 } ] });
+  assert.equal(m.subir, 260);
+  assert.deepEqual(m.elementos.map((e) => e.id), ['titular', 'logo', 'caja1', 'mano1']);
+  assert.equal(m.elementos[1].ancho, 400); assert.equal(m.elementos[1].color, 'negro');
+  assert.equal(m.elementos[2].color, '#3e3c3e');
+  assert.equal(m.elementos[3].rot, 10);
+});
+
+test('a flyer knows the real weekday of every date and never offers a closed day', () => {
+  assert.equal(fechaLarga('2027-01-21'), 'jueves 21 de enero de 2027');
+  assert.deepEqual(fechasFlyer({ desde: '2027-01-01', hasta: '2027-01-14', dias: '1,2,4' }, HOY), ['jueves 7 de enero de 2027', 'jueves 14 de enero de 2027']);
+  assert.deepEqual(fechasFlyer({ desde: '2027-01-01', fechas: JSON.stringify([{ id: 'a', fecha: '2027-01-29', mes: '2027-01', hora: '19:00', que: 'Cena' }]) }, HOY), ['viernes 29 de enero de 2027, 19:00 (Cena)']);
+});
+
+// ---- the whole run, with the APIs stood in for ----
+const sse = (eventos) => new Response(new ReadableStream({ start(c) { const e = new TextEncoder(); for (const x of eventos) c.enqueue(e.encode(`event: ${x.type}\ndata: ${JSON.stringify(x)}\n\n`)); c.close(); } }), { headers: { 'content-type': 'text/event-stream' } });
+const herramienta = (nombre, input) => { const j = JSON.stringify(input), mitad = Math.floor(j.length / 2);
+  return sse([{ type: 'message_start', message: {} }, { type: 'content_block_start', index: 0, content_block: { type: 'thinking' } }, { type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: '…' } },
+    { type: 'content_block_start', index: 1, content_block: { type: 'tool_use', name: nombre, id: 't1', input: {} } },
+    { type: 'content_block_delta', index: 1, delta: { type: 'input_json_delta', partial_json: j.slice(0, mitad) } }, { type: 'content_block_delta', index: 1, delta: { type: 'input_json_delta', partial_json: j.slice(mitad) } },
+    { type: 'message_delta', delta: { stop_reason: 'tool_use' } }, { type: 'message_stop' }]); };
+const DIR = { notas: 'Un plano a lápiz de la cava.', idea: 'Doce sillas y una mancha de vino.', truco: 'Lámina', voz: 'editorial', foto: '', titular: 'Doce *lugares*.', subtitulo: 'Una comida larga en la cava.',
+  datos: ['JUEVES 21 DE ENERO · 14:00 A 17:00'], precio: '$3,200', precio_nota: 'POR PERSONA · 12 LUGARES', alcohol: true, prompt: PROMPTS_MUESTRA.mesa };
+const MAQ = { subir: 120, elementos: [{ id: 'titular', nombre: 'Titular', tipo: 'texto', texto: 'Doce *lugares*.', x: 84, y: 200, tam: 150, fuente: 'bodoni', color: '#141210' },
+  { id: 'cierre', nombre: 'Cierre', tipo: 'texto', texto: 'DOSBUHOS.COM · WHATSAPP 415 124 7583 · @VINEDODOSBUHOS · EVITE EL EXCESO', x: 98, y: 1296, tam: 13, fuente: 'archivo-datos', espaciado: 0.14, mayusculas: true }, { id: 'logo', tipo: 'logo', x: 996, y: 1300, ancho: 110 }] };
+
+function falsos() {
+  const vistos = [], b64 = Buffer.from('jpeg falso '.repeat(300)).toString('base64');
+  const fetcher = async (url, init = {}) => {
+    const u = String(url);
+    if (u.startsWith('https://api.anthropic.com/')) {
+      const b = JSON.parse(init.body), t = b.tools[0].name; vistos.push({ api: 'claude', t, b });
+      if (t === 'direccion') return herramienta('direccion', vistos.filter((x) => x.t === 'direccion').length === 1 ? { ...DIR, prompt: 'Make a photograph of a cellar.' } : DIR);
+      if (t === 'maqueta') return herramienta('maqueta', { revision: { ok: false, problemas: ['La mancha tapa una silla.'], arreglo: 'Edit the last image. Change only the stain.' }, ...MAQ });
+      if (t === 'revision') return herramienta('revision', vistos.filter((x) => x.t === 'revision').length === 1 ? { ok: false, problemas: ['Subí el titular 10 px.'], subir: 120, elementos: MAQ.elementos.map((e) => (e.id === 'titular' ? { ...e, y: 190 } : e)) } : { ok: true, problemas: [], subir: 120, elementos: MAQ.elementos });
+      if (t === 'cambio') return herramienta('cambio', { que: 'imagen', explicacion: 'Muevo la copa.', arreglo: 'Edit the last image. Change only the glass.' });
+    }
+    if (u.startsWith('https://api.openai.com/v1/images/')) { vistos.push({ api: 'openai', ruta: u.split('/').pop(), init }); return new Response(JSON.stringify({ data: [{ b64_json: b64 }] }), { headers: { 'content-type': 'application/json' } }); }
+    throw new Error(`fetch inesperado: ${u}`);
+  };
+  return { vistos, fetcher, b64 };
+}
+async function lineas(res) { const t = await res.text(); return t.trim().split('\n').map((l) => JSON.parse(l)); }
+const pedir = (ruta, cuerpo, metodo = 'POST') => new Request(`https://pulso.local/api${ruta}`, { method: metodo, headers: { 'content-type': 'application/json' }, ...(metodo === 'POST' ? { body: JSON.stringify(cuerpo) } : {}) });
+
+test('a flyer runs end to end: idea (a thin prompt goes back once), picture, layout with one fix, the check, a change, approval', async () => {
+  const { d1 } = propia(), { vistos, fetcher, b64 } = falsos();
+  const pid = (await d1.prepare("INSERT INTO programas (titulo, tipo, estado, desde, hasta, dias, precio, idea, creada, actualizada) VALUES ('La mesa de la enóloga', 'promocion', 'activo', '2027-01-01', '2027-01-31', '4', 3200, 'Comida de cinco tiempos en la cava', 1, 1)").run()).meta.last_row_id, llave = `p:${pid}`;
+  const env = { DB: d1, ANTHROPIC_API_KEY: 'k', OPENAI_API_KEY: 'o' }, yo = { email: 'cabosari@dosbuhos.com', nombre: 'Eric', rol: 'Administración', admin: true };
+  const o = { yo, hoy: HOY, ahora: AHORA, fetcher }, llamar = (ruta, cuerpo, metodo) => api(pedir(ruta, cuerpo, metodo), env, { ...o, ruta, url: new URL(`https://pulso.local/api${ruta}`) });
+
+  const n = await lineas(await llamar('/flyer/nuevo', { llave, pedido: 'algo con la cava' }));
+  const fin = n.at(-1); assert.ok(fin.fin && !fin.error, fin.error);
+  assert.ok(n.some((x) => x.a === 'reescribiendo'), 'the thin prompt went back');
+  const dirs = vistos.filter((x) => x.t === 'direccion');
+  assert.equal(dirs.length, 2);
+  assert.equal(dirs[0].b.model, 'claude-opus-5-5'); assert.equal(dirs[0].b.output_config.effort, 'max'); assert.ok(dirs[0].b.stream);
+  const texto = dirs[0].b.messages[0].content.map((c) => c.text || '').join('');
+  assert.ok(texto.includes('jueves 7 de enero de 2027') && texto.includes('algo con la cava') && texto.includes('3200'));
+  assert.ok(dirs[0].b.system[0].text.includes('## 3. The image prompt recipe') && dirs[0].b.system[0].text.includes('Change only the glass wine thief'));
+  const id = fin.flyer.id; assert.equal(fin.flyer.direccion.titular, 'Doce *lugares*.');
+
+  const im = (await lineas(await llamar('/flyer/imagen', { id }))).at(-1); assert.ok(!im.error, im.error);
+  assert.equal(im.flyer.version, 1);
+  const gen = vistos.find((x) => x.api === 'openai'); const gb = JSON.parse(gen.init.body);
+  assert.equal(gb.model, 'gpt-image-2.6-sunburst'); assert.equal(gb.size, '1088x1360'); assert.equal(gb.quality, 'high'); assert.equal(gb.prompt, PROMPTS_MUESTRA.mesa);
+
+  const mq = (await lineas(await llamar('/flyer/maquetar', { id }))).at(-1); assert.ok(!mq.error, mq.error);
+  assert.equal(mq.revision.arreglo, 'Edit the last image. Change only the stain.'); assert.equal(mq.flyer.maqueta.subir, 120);
+  assert.equal(vistos.filter((x) => x.t === 'maqueta')[0].b.output_config.effort, 'xhigh');
+  const ed = (await lineas(await llamar('/flyer/editar', { id, arreglo: mq.revision.arreglo }))).at(-1); assert.equal(ed.flyer.version, 2);
+  const edicion = vistos.filter((x) => x.api === 'openai')[1]; assert.equal(edicion.ruta, 'edits'); assert.ok(edicion.init.body instanceof FormData);
+  assert.equal(edicion.init.body.get('prompt'), 'Edit the last image. Change only the stain.');
+
+  const rv = (await lineas(await llamar('/flyer/revisar', { id, render: `data:image/jpeg;base64,${b64}`, cajas: { titular: [84, 90, 700, 230] } }))).at(-1);
+  assert.equal(rv.revision.ok, false); assert.equal(rv.flyer.maqueta.elementos[0].y, 190);
+  assert.ok(vistos.filter((x) => x.t === 'revision')[0].b.messages[0].content.some((c) => c.type === 'text' && c.text.includes('"titular":[84,90,700,230]')));
+
+  const cb = (await lineas(await llamar('/flyer/cambiar', { id, pedido: 'la copa más a la izquierda' }))).at(-1);
+  assert.equal(cb.que, 'imagen'); assert.equal(cb.flyer.version, 3); assert.equal(cb.flyer.versiones.at(-1).pedido, 'la copa más a la izquierda');
+
+  const img = await llamar('/flyer/img', null, 'GET').catch(() => null); void img;
+  const g = await api(new Request(`https://pulso.local/api/flyer/img?id=${id}&n=3`), env, { ...o, ruta: '/flyer/img', url: new URL(`https://pulso.local/api/flyer/img?id=${id}&n=3`) });
+  assert.equal(g.headers.get('content-type'), 'image/jpeg'); assert.equal(Buffer.from(await g.arrayBuffer()).toString('base64'), b64);
+
+  // the team's words are saved; only Eric or Diana approve
+  const m2 = { ...cb.flyer.maqueta, elementos: cb.flyer.maqueta.elementos.map((e) => (e.id === 'titular' ? { ...e, texto: 'Doce *sillas*.' } : e)) };
+  assert.equal((await (await llamar('/flyer/guardar', { id, maqueta: m2 })).json()).ok, true);
+  const host = await api(pedir('/flyer/aprobar', { id, calificacion: 'A' }), env, { ...o, yo: { email: 'luis@dosbuhos.com', rol: 'Gerencia' }, ruta: '/flyer/aprobar', url: new URL('https://pulso.local/api/flyer/aprobar') });
+  assert.equal(host.status, 403);
+  const diana = await api(pedir('/flyer/aprobar', { id, calificacion: 'A-', nota: 'Muy bien la mancha', render: `data:image/jpeg;base64,${b64}` }), env, { ...o, yo: { email: 'marketing@dosbuhos.com', nombre: 'Diana', rol: 'Gerencia' }, ruta: '/flyer/aprobar', url: new URL('https://pulso.local/api/flyer/aprobar') });
+  const a = await diana.json(); assert.equal(a.flyer.estado, 'aprobado'); assert.equal(a.flyer.calificacion, 'A-'); assert.ok(a.flyer.final);
+  assert.equal(a.flyer.maqueta.elementos[0].texto, 'Doce *sillas*.');
+
+  // the next flyer reads the grade
+  vistos.length = 0;
+  await lineas(await llamar('/flyer/nuevo', { llave }));
+  const t2 = vistos.find((x) => x.t === 'direccion').b.messages[0].content.map((c) => c.text || '').join('');
+  assert.ok(t2.includes('A-') && t2.includes('Muy bien la mancha') && t2.includes('Trucos ya usados en otros flyers de este mes: Lámina'));
+  assert.ok(t2.includes('no las repitas'));
+
+  const lista = await (await api(new Request(`https://pulso.local/api/flyer?llave=${llave}`), env, { ...o, ruta: '/flyer', url: new URL(`https://pulso.local/api/flyer?llave=${llave}`) })).json();
+  assert.equal(lista.flyers.length, 2); assert.equal(lista.aprueba, true);
+});
+
+test('hosts cannot make flyers; a program that is gone says so; a missing OpenAI key is named', async () => {
+  const { d1 } = propia(), { fetcher } = falsos(), env = { DB: d1, ANTHROPIC_API_KEY: 'k' };
+  const r = await api(pedir('/flyer/nuevo', { llave: 'p:1' }), env, { yo: { rol: 'Anfitrión' }, hoy: HOY, ahora: AHORA, fetcher, ruta: '/flyer/nuevo', url: new URL('https://pulso.local/api/flyer/nuevo') });
+  assert.equal(r.status, 403);
+  const yo = { rol: 'Administración', admin: true, email: 'cabosari@dosbuhos.com' };
+  const no = (await lineas(await api(pedir('/flyer/nuevo', { llave: 'p:99' }), env, { yo, hoy: HOY, ahora: AHORA, fetcher, ruta: '/flyer/nuevo', url: new URL('https://pulso.local/api/flyer/nuevo') }))).at(-1);
+  assert.match(no.error, /ya no existe/);
+  const ok = (await lineas(await api(pedir('/flyer/nuevo', { llave: 'p:1' }), env, { yo, hoy: HOY, ahora: AHORA, fetcher, ruta: '/flyer/nuevo', url: new URL('https://pulso.local/api/flyer/nuevo') }))).at(-1);
+  const sinClave = (await lineas(await api(pedir('/flyer/imagen', { id: ok.flyer.id }), env, { yo, hoy: HOY, ahora: AHORA, fetcher, ruta: '/flyer/imagen', url: new URL('https://pulso.local/api/flyer/imagen') }))).at(-1);
+  assert.match(sinClave.error, /OPENAI_API_KEY/);
+});
+
+test('a suggested experience of the month can have its flyer before it is programmed', async () => {
+  const { d1 } = propia(), { delMes } = await import('../src/catalogo.js');
+  const x = delMes('2027-01', HOY).find((e) => e.c === 'mesa-enologa');
+  const f = await fichaFlyer({ DB: d1 }, `s:${x.clave}:2027-01`, HOY);
+  assert.ok(f && f.titulo && f.datos.includes('Fechas que vienen'));
+  assert.equal(await fichaFlyer({ DB: d1 }, 's:nada:2027-01', HOY), null);
+});

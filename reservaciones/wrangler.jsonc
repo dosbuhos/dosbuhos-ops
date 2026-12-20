@@ -30,7 +30,9 @@
     // Google service account pulso-correo (JSON): reads only the headers of the team inboxes' sent mail (src/correo.js).
     { "binding": "GMAIL_SA_KEY", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "GMAIL_SA_KEY" },
     // OAuth client secret of "Pulso - correo Bodega": full read of bodega.dosbuhos@gmail.com after its one-time sign-in (src/bodega.js).
-    { "binding": "GMAIL_OAUTH_SECRET", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "GMAIL_OAUTH_SECRET" }
+    { "binding": "GMAIL_OAUTH_SECRET", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "GMAIL_OAUTH_SECRET" },
+    // OpenAI key "pulso-flyers" (project Pulso, image capabilities only, $50/month hard limit): the flyers' pictures (src/flyer.js).
+    { "binding": "OPENAI_API_KEY", "store_id": "1109ee14b3d349b3815f622f59dc3168", "secret_name": "OPENAI_API_KEY" }
   ],
   // UTC, every 5 minutes: read the guests of new reservations from Klaviyo (through growth). The quarter-hour runs
   // (:04, :19, :34, :49) also read each booking's request, notes and occasion (src/registros.js) and do the heavier
@@ -47,10 +49,13 @@
     // each person who follows up leads.
     "CORREO_BUZONES": "reservaciones@dosbuhos.com,eventos@dosbuhos.com,melanie@dosbuhos.com,ventas@dosbuhos.com,joseluis@dosbuhos.com,michael@dosbuhos.com,marketing@dosbuhos.com,cabosari@dosbuhos.com",
     // OAuth client id of "Pulso - correo Bodega" in Google Cloud project dos-buhos (public; its secret is in the store).
-    "GMAIL_OAUTH_CLIENT": "700169529332-3a7ipthlevpq2dee2sn2pgrg13opqi2k.apps.googleusercontent.com"
+    "GMAIL_OAUTH_CLIENT": "700169529332-3a7ipthlevpq2dee2sn2pgrg13opqi2k.apps.googleusercontent.com",
+    // Who approves flyers and grades them, besides admins (comma separated): Diana, marketing (src/flyer.js).
+    "FLYER_APROBAR": "marketing@dosbuhos.com"
   }
   // Secrets (Worker → Settings → Variables and Secrets):
-  //   None here. From the account Secrets Store: HUB_SESSION_SECRET, CHATBASE_API_KEY, ANTHROPIC_API_KEY, GMAIL_SA_KEY, GMAIL_OAUTH_SECRET.
+  //   None here. From the account Secrets Store: HUB_SESSION_SECRET, CHATBASE_API_KEY, ANTHROPIC_API_KEY, GMAIL_SA_KEY, GMAIL_OAUTH_SECRET,
+//   OPENAI_API_KEY (flyers).
   //   Klaviyo's key stays on the growth Worker.
   //   Meta app "Pulso Dos Buhos" (src/meta.js), Worker secrets: META_APP_SECRET (App settings → Basic → App secret),
   //   META_VERIFY_TOKEN (any long random text, typed again in the app's webhook settings), META_PAGE_TOKEN (the Page's

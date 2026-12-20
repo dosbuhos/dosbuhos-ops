@@ -318,6 +318,10 @@ export async function programas(env, hoy, { mes, dinero = false, precios = true 
     const i0 = `${a.mes}-01`, f0 = finDe(a.mes), ps = filas.filter((p) => p.estado === 'activo' && p.desde <= f0 && (!p.hasta || p.hasta >= i0));
     a.programas = ps.length; a.meta = ps.reduce((s, p) => s + (Number(p.meta_personas) || 0), 0);
   }
+  // which ones already have a flyer (src/flyer.js): the card says "Abrir el flyer" instead of "Hacer el flyer"
+  const conFlyer = new Set((await todos(env.DB, "SELECT DISTINCT llave FROM flyers WHERE estado != 'descartado'").catch(() => [])).map((x) => x.llave));
+  for (const x of lista) x.flyer = conFlyer.has(`p:${x.id}`);
+  for (const x of sugerencias) x.flyer = conFlyer.has(`s:${x.clave}:${mes}`);
   return { hoy, mes, anterior: mesMas(mes, -1), siguiente: mesMas(mes, 1), contexto: ctx, calendario, capacidad, objetivos: OBJETIVOS, programas: lista, sugerencias };
 }
 
@@ -526,6 +530,34 @@ export async function escribir(env, id, que, ahora, fetcher = fetch) {
   return { ok: true, texto };
 }
 const datosDe = (p) => `${CASA}\n\nExperiencia: ${p.titulo}${p.meta_personas ? `\nCupo o meta: ${p.meta_personas} personas` : ''}${p.gancho ? `\nEn una línea: ${p.gancho}` : ''}\nTipo: ${p.tipo === 'continuo' ? 'continua, cada semana' : 'con fechas'}\nFechas: ${p.desde}${p.hasta ? ` a ${p.hasta}` : ' en adelante'}${p.cuando ? ` (${p.cuando})` : ''}${p.formato ? `\nFormato: ${p.formato}` : ''}${p.precio ? `\nPrecio por persona: $${p.precio} con IVA` : ''}\nQué es: ${p.idea || '[definir]'}\nCómo se mide: ${p.medir || '[definir]'}${p.aliados ? `\nCon quién: ${p.aliados}` : ''}${pasos(p.difusion).length ? `\nPlan de difusión ya pensado:\n- ${pasos(p.difusion).join('\n- ')}` : ''}`;
+
+// ---- what a flyer gets to know (src/flyer.js) ----
+/** A date in words with its real weekday ("jueves 21 de enero de 2027"): the flyer's date line is never guessed. */
+export const fechaLarga = (f) => { const d = new Date(`${f}T12:00:00Z`); return `${DIAS[d.getUTCDay()]} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]} de ${d.getUTCFullYear()}`; };
+/** The coming dates a program runs on, in words: its own dates if it has them, else its weekdays between its first and
+ *  last day (or the next eight weeks), never a Monday or Tuesday (the house is closed), eight at most. */
+export function fechasFlyer(p, hoy) {
+  const ses = leerFechas(p.fechas);
+  if (ses.length) return ses.filter((x) => (x.fecha || `${x.mes}-31`) >= hoy).slice(0, 8)
+    .map((x) => `${x.fecha ? fechaLarga(x.fecha) : `${MESES[Number(x.mes.slice(5)) - 1]} de ${x.mes.slice(0, 4)}, día por definir`}${x.hora ? `, ${x.hora}` : ''}${x.que ? ` (${x.que})` : ''}`);
+  const ds = diasDe(p), ini = mayor(p.desde || hoy, hoy), fin = p.hasta || sumar(ini, 56), out = [];
+  if (!ds.length) return p.hasta && p.hasta === p.desde ? [fechaLarga(p.desde)] : [];
+  for (let f = ini; f <= fin && out.length < 8; f = sumar(f, 1)) { const w = new Date(`${f}T12:00:00Z`).getUTCDay(); if (w !== 1 && w !== 2 && ds.includes(w)) out.push(fechaLarga(f)); }
+  return out;
+}
+/** Everything a flyer needs to know about one program (llave 'p:<id>') or one of the month's suggested experiences
+ *  ('s:<clave>:<YYYY-MM>'), as the house text Claude already gets for the brief, plus the dates with their weekdays and
+ *  the hours. Null when it no longer exists. */
+export async function fichaFlyer(env, llave, hoy) {
+  let p = null, mes = '';
+  const m = /^p:(\d+)$/.exec(String(llave || '')), s = /^s:(.+):(\d{4}-\d{2})$/.exec(String(llave || ''));
+  if (m) { p = await env.DB.prepare('SELECT * FROM programas WHERE id=?').bind(Number(m[1])).first(); if (p) mes = String(p.desde || hoy).slice(0, 7); }
+  else if (s && esMes(s[2])) { const x = delMes(s[2], hoy).find((e) => e.clave === s[1]); if (x) { p = desdeExperiencia(x, s[2], hoy); mes = s[2]; } }
+  if (!p) return null;
+  const fs = fechasFlyer(p, hoy), hora = p.hora_desde ? `${p.hora_desde}${p.hora_hasta ? ` a ${p.hora_hasta}` : ''}` : '';
+  const datos = `${datosDe(p)}${fs.length ? `\nFechas que vienen (con su día de la semana, ya revisado): ${fs.join('; ')}` : ''}${hora ? `\nHorario: ${hora}` : ''}${p.meta_personas ? `\nLugares: ${p.meta_personas}` : ''}`;
+  return { titulo: p.titulo, mes, datos, precio: p.precio ?? null };
+}
 
 /** The plan and the assets of a program as they stand: the saved ones, else the suggested (kept once touched). */
 async function planDe(db, id, hoy) {

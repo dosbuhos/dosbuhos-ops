@@ -1,0 +1,448 @@
+// Flyers (Eric, 19 Dec 2026): Pulso makes a program's flyer the way the January ads were made in chat, so the team
+// gets the same work and not generic images. The knowledge is lechuza/PLAYBOOK.md and the graded examples in
+// lechuza/lotes (generated into src/lechuza-saber.js), plus the Lechuza guide in src/lechuza.js.
+//   1. nuevo     Claude (Opus 5.5 at xhigh effort; Eric: "whatever we have in this chat has been working") reads the
+//                program, finds the one idea, writes the headline, the copy and the exact image prompt
+//   2. imagen    OpenAI's image model (gpt-image-2.6-sunburst) makes the picture; a real estate photo is edited instead
+//                when the direction asks for one (Enfoque 2)
+//   3. maquetar  Claude looks at the picture: fixes it once if it is wrong (an exact "change only X" edit), and places
+//                the type, the closing block and the logo where the picture leaves room
+//   4. revisar   the app draws the flyer with the Lechuza fonts and sends it back; Claude checks it like the playbook's
+//                section 6 and corrects the layout (up to two rounds)
+//   cambiar      the team asks for a change in plain Spanish; Claude turns it into an image edit or a layout change
+//   guardar      the team's own edits to the words; aprobar: Eric or Diana grade it, and the next flyers read the grades
+// Each long step answers as a stream of JSON lines ({etapa}, {latido}, then {fin: true, ...}) so a phone keeps the
+// connection while Claude thinks and the picture is made.
+import { GUIA, MEDIDAS, CHATGPT, FOTOS } from './lechuza.js';
+import { PLAYBOOK, EJEMPLOS, PROMPTS_MUESTRA, EDICION_MUESTRA } from './lechuza-saber.js';
+import { fichaFlyer } from './programas.js';
+import { secreto } from './chatbase.js';
+
+// The idea and the image prompt get Opus's highest setting (Eric: "Opus 5.5 on the highest setting"); placing the type,
+// checking and changes one step below, so a flyer doesn't take ten minutes.
+export const MODELO = 'claude-opus-5-5', ESFUERZO = 'xhigh', ESFUERZO_IDEA = 'max', IMAGEN = 'gpt-image-2.6-sunburst', TAM = '1088x1360';
+export const W = 1080, H = 1350;
+const PARTE = 900_000;                                 // base64 characters per row (D1 rows stay under 2 MB)
+const BASE_FOTOS = 'https://hola.dosbuhos.com';
+export const FUENTES = ['bodoni', 'bodoni-italica', 'bodoni-grabado', 'archivo-cartel', 'archivo-datos', 'archivo-texto', 'caveat'];
+export const CIERRE = 'DOSBUHOS.COM · WHATSAPP 415 124 7583 · @VINEDODOSBUHOS';
+// the sheet of the fifteen January ads Claude is shown as the bar, in its order
+const HOJA = 'fila 1: ¿Le salió el niño? (rosca y nuestro pet-nat), LA CATA DE LAS 11 (dos flautas son el 11), Jueves de huerta (lámina de hierbas), PODA de invierno (grabado), Partes iguales (Negroni en tres capas); fila 2: Cuatro vinos, cuatro luces (la capilla de noche), CINCO KILÓMETROS y chilaquiles (figuritas sobre un tronco de vid), Noche de búhos (constelación), Sin etiqueta (copa con los ojos vendados), Póngale nombre (etiqueta escrita a lápiz); fila 3: ANTES DE SER VINO (sellado en la barrica), TODO UVA. Nada de alcohol. (la sombra es un racimo), Doce lugares (plano a lápiz con caja de datos), A cuatro manos (dos mandiles, un gancho), Escriba el año (cuaderno con propósitos a lápiz)';
+
+const DIBUJO = `CÓMO SE DIBUJA EL FLYER EN LA APP (tú das la maqueta; la app la dibuja con las fuentes Lechuza)
+- Lienzo de 1080 × 1350 px. La imagen del modelo (1088 × 1360) lo llena entera: sus px × 0.993 son px del lienzo.
+- Coordenadas en px del lienzo desde arriba a la izquierda. En los textos, "y" es la línea base de la PRIMERA línea (no el tope). Margen de 84 px por lado.
+- "subir": cuántos px sube la imagen (0 a 220) cuando el bloque de abajo no cabe; la app rellena abajo con la misma superficie de la imagen en espejo. Sirve con muro, papel, madera o piedra lisos abajo; nunca si abajo hay objetos.
+- "elementos" se dibujan en ese orden:
+  · texto: {id, nombre, tipo:"texto", texto, x, y, tam, fuente, color, alinear: izq|centro|der, ancho (px máximos: el texto se parte en líneas a ese ancho; el titular se achica para caber), interlinea (× tam), espaciado (tracking en em: 0.12 a 0.16 en mayúsculas chicas), mayusculas, mezcla: normal|multiply, opacidad}. En el texto, *palabra* va en itálica (bodoni pasa a bodoni-italica) y \\n parte la línea.
+  · mano: {id, nombre, tipo:"mano", texto, x, y, tam (34 a 48), rot (grados, -3 a 3), color (grafito #3e3c3e), interlinea}: lápiz (Caveat) multiplicado sobre el papel, para escribir sobre una etiqueta o una página en blanco.
+  · logo: {id:"logo", tipo:"logo", x, y, ancho (100 a 170), color: negro|blanco, ancla: izq-arriba|der-arriba|izq-abajo|der-abajo|centro-abajo}.
+  · linea: {id, tipo:"linea", x, y, x2, y2, grosor, color, mezcla} y caja: {id, tipo:"caja", x, y, w, h, grosor, color, relleno ("" o color), mezcla}: para dispositivos como la caja de datos de un plano.
+- Fuentes: bodoni (Bodoni Moda recta: titulares y precio), bodoni-italica, bodoni-grabado (itálica negra, voz Grabado), archivo-cartel (Archivo extracondensada negra, voz Cartel), archivo-datos (Archivo seminegra: datos, fechas, cierre), archivo-texto (Archivo regular), caveat (lápiz).
+- Anchos aproximados por letra, para no chocar: bodoni 0.47 × tam (itálica 0.42), archivo-cartel en mayúsculas 0.43 × tam, archivo-datos en mayúsculas con espaciado 0.14 = 0.80 × tam, caveat 0.38 × tam.
+- Ids fijos de lo que el equipo puede editar: titular, subtitulo, datos, precio, precio_nota, cierre; logo. Los demás (mano1, caja1, linea1…) libres. "nombre" es cómo ve el equipo ese campo ("Titular", "Fecha y hora", "Escrito en la etiqueta").
+- Siempre: el cierre (${CIERRE} · EVITE EL EXCESO; sin EVITE EL EXCESO solo si no se sirve nada de alcohol) y el logo. El precio como "$3,200" en bodoni, su nota ("POR PERSONA · 12 LUGARES") en archivo-datos.`;
+
+const SISTEMA = `Eres el director de arte de Bodega Dos Búhos. Haces sus flyers con el sistema Lechuza exactamente como se hicieron los quince anuncios de enero de 2027 que Eric calificó como listos para producción ("just brilliant"). La vara: que salgan bien a la primera.
+En esta app: tú escribes la idea, el titular, el subtítulo y el prompt; el modelo de imagen de OpenAI (gpt-image-2.6-sunburst, por API, cada pedido es nuevo y sin chat) hace la imagen; tú la ves y das la maqueta del texto (la app la dibuja con las fuentes Lechuza); luego ves el flyer terminado y lo corriges. Nadie del equipo escribe prompts: cuando piden un cambio, tú lo traduces.
+Todo lo que el equipo lee va en español. Los prompts de imagen, en inglés.
+
+=== PLAYBOOK (lechuza/PLAYBOOK.md) ===
+${PLAYBOOK}
+
+=== LOS ANUNCIOS DE ENERO Y SUS CALIFICACIONES (lechuza/lotes/README.md) ===
+${EJEMPLOS}
+
+=== GUÍA LECHUZA (Pulso) ===
+${GUIA}
+
+${MEDIDAS}
+
+${CHATGPT}
+
+FOTOS REALES DE LA FINCA (Enfoque 2: el modelo edita la foto; usa la clave en "foto"):
+${FOTOS.map((f) => `- ${f.k}: ${f.es} (${f.tiempo || 'todo el año'})`).join('\n')}
+
+=== TRES PROMPTS QUE SALIERON BIEN A LA PRIMERA (el nivel de detalle a igualar) ===
+${Object.entries(PROMPTS_MUESTRA).map(([k, v]) => `--- ${k} ---\n${v}`).join('\n\n')}
+
+=== UN PROMPT Y LA EDICIÓN QUE LO ARREGLÓ (el modelo de "change only X") ===
+${EDICION_MUESTRA}
+
+${DIBUJO}`;
+
+// ---- the tools Claude answers with ----
+const ELEMENTO = { type: 'object', additionalProperties: true, required: ['id', 'tipo', 'x', 'y'], properties: {
+  id: { type: 'string' }, nombre: { type: 'string' }, tipo: { type: 'string', enum: ['texto', 'mano', 'logo', 'linea', 'caja'] }, texto: { type: 'string' },
+  x: { type: 'number' }, y: { type: 'number' }, x2: { type: 'number' }, y2: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' },
+  tam: { type: 'number' }, fuente: { type: 'string', enum: FUENTES }, color: { type: 'string' }, relleno: { type: 'string' },
+  alinear: { type: 'string', enum: ['izq', 'centro', 'der'] }, ancho: { type: 'number' }, interlinea: { type: 'number' }, espaciado: { type: 'number' },
+  mayusculas: { type: 'boolean' }, mezcla: { type: 'string', enum: ['normal', 'multiply'] }, opacidad: { type: 'number' }, rot: { type: 'number' },
+  grosor: { type: 'number' }, ancla: { type: 'string', enum: ['izq-arriba', 'der-arriba', 'izq-abajo', 'der-abajo', 'centro-abajo'] } } };
+const LISTA = { type: 'array', items: ELEMENTO, description: 'Todos los elementos del flyer, en el orden en que se dibujan.' };
+export const T_DIRECCION = { name: 'direccion', description: 'La dirección del flyer: la idea, el texto y el prompt de la imagen.', input_schema: { type: 'object', required: ['notas', 'idea', 'truco', 'voz', 'titular', 'subtitulo', 'datos', 'precio', 'precio_nota', 'alcohol', 'prompt'], properties: {
+  notas: { type: 'string', description: 'Para el equipo, en español: la idea y por qué funciona, en dos o tres frases.' },
+  idea: { type: 'string', description: 'La idea en una frase.' },
+  truco: { type: 'string', description: 'El truco de la bolsa de Lechuza.' },
+  voz: { type: 'string', enum: ['editorial', 'cartel', 'grabado'] },
+  foto: { type: 'string', description: 'Solo en Enfoque 2: la clave de la foto real que el modelo edita. Si no, vacío.' },
+  titular: { type: 'string', description: 'En español, 2 a 4 palabras; en la voz editorial, *una palabra* en itálica.' },
+  subtitulo: { type: 'string', description: 'Una o dos líneas: qué pasa y quién lo hace, de usted.' },
+  datos: { type: 'array', items: { type: 'string' }, description: 'Las líneas de datos, en mayúsculas: el día con su día de la semana real, la hora, el lugar; lugares y lo que se lleva.' },
+  precio: { type: 'string', description: '"$3,200", o vacío si el programa no tiene precio.' },
+  precio_nota: { type: 'string', description: 'Por ejemplo "POR PERSONA · 12 LUGARES".' },
+  alcohol: { type: 'boolean', description: 'Si se sirve alcohol: entonces el cierre lleva EVITE EL EXCESO.' },
+  prompt: { type: 'string', description: 'El prompt completo de la imagen, en inglés, con la receta del playbook.' } } } };
+const REVISION = { type: 'object', required: ['ok', 'problemas', 'arreglo'], properties: { ok: { type: 'boolean' }, problemas: { type: 'array', items: { type: 'string' }, description: 'En español, uno por problema.' },
+  arreglo: { type: 'string', description: 'Si la imagen tiene un error que se arregla editándola: la edición en inglés ("Edit the last image. Change only …"). Si no, vacío.' } } };
+export const T_MAQUETA = { name: 'maqueta', description: 'La revisión de la imagen y la maqueta del texto sobre ella.', input_schema: { type: 'object', required: ['revision', 'subir', 'elementos'], properties: { revision: REVISION, subir: { type: 'number' }, elementos: LISTA } } };
+export const T_REVISION = { name: 'revision', description: 'La revisión del flyer terminado y su maqueta corregida.', input_schema: { type: 'object', required: ['ok', 'problemas', 'subir', 'elementos'], properties: {
+  ok: { type: 'boolean' }, problemas: { type: 'array', items: { type: 'string' }, description: 'En español: lo que estaba mal y lo que cambiaste.' }, subir: { type: 'number' }, elementos: LISTA,
+  arreglo_imagen: { type: 'string', description: 'Solo si el problema está en el dibujo y no se arregla con el texto: la edición en inglés. Si no, vacío.' } } } };
+export const T_CAMBIO = { name: 'cambio', description: 'Cómo se hace el cambio que pidió el equipo.', input_schema: { type: 'object', required: ['que', 'explicacion'], properties: {
+  que: { type: 'string', enum: ['imagen', 'texto', 'ambos', 'nada'] }, explicacion: { type: 'string', description: 'Al equipo, en una frase en español.' },
+  arreglo: { type: 'string', description: 'Si cambia la imagen: la edición en inglés.' }, subir: { type: 'number' }, elementos: LISTA } } };
+
+// ---- small helpers ----
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const corto = (s, n) => String(s ?? '').slice(0, n);
+export function aBase64(buf) { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }
+export function deBase64(t) { const s = atob(t), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+const imagenB = (b64) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } });
+const leerJson = (t, def) => { try { return JSON.parse(t); } catch { return def; } };
+const num = (v, a, b, def) => { const n = Number(v); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : def; };
+const color = (c, def) => (/^#[0-9a-f]{3}([0-9a-f]{3})?([0-9a-f]{2})?$/i.test(String(c || '')) ? String(c) : def);
+
+/** A layout from Claude, kept to what the app can draw: known kinds, numbers inside the canvas, short texts. */
+export function limpiarMaqueta(m) {
+  const els = (Array.isArray(m && m.elementos) ? m.elementos : []).slice(0, 40).map((e, i) => {
+    const tipo = ['texto', 'mano', 'logo', 'linea', 'caja'].includes(e && e.tipo) ? e.tipo : null; if (!tipo) return null;
+    const o = { id: corto(e.id || `${tipo}${i + 1}`, 40), nombre: corto(e.nombre || '', 60), tipo, x: num(e.x, -200, W + 200, 84), y: num(e.y, -200, H + 200, 84) };
+    if (tipo === 'texto' || tipo === 'mano') Object.assign(o, { texto: corto(e.texto, 700), tam: num(e.tam, 8, 320, 30), color: color(e.color, '#1c1a18'),
+      alinear: ['izq', 'centro', 'der'].includes(e.alinear) ? e.alinear : 'izq', interlinea: num(e.interlinea, 0.7, 2.5, tipo === 'mano' ? 1.25 : 1.15) });
+    if (tipo === 'texto') Object.assign(o, { fuente: FUENTES.includes(e.fuente) ? e.fuente : 'archivo-datos', ancho: num(e.ancho, 40, W, W - 168), espaciado: num(e.espaciado, -0.05, 0.5, 0),
+      mayusculas: !!e.mayusculas, mezcla: e.mezcla === 'multiply' ? 'multiply' : 'normal', opacidad: num(e.opacidad, 0.1, 1, 1) });
+    if (tipo === 'mano') Object.assign(o, { rot: num(e.rot, -10, 10, 0) });
+    if (tipo === 'logo') Object.assign(o, { ancho: num(e.ancho, 60, 400, 130), color: e.color === 'blanco' ? 'blanco' : 'negro', ancla: ['izq-arriba', 'der-arriba', 'izq-abajo', 'der-abajo', 'centro-abajo'].includes(e.ancla) ? e.ancla : 'der-abajo' });
+    if (tipo === 'linea') Object.assign(o, { x2: num(e.x2, -200, W + 200, o.x), y2: num(e.y2, -200, H + 200, o.y), grosor: num(e.grosor, 0.5, 20, 1.5), color: color(e.color, '#3e3c3e'), mezcla: e.mezcla === 'multiply' ? 'multiply' : 'normal' });
+    if (tipo === 'caja') Object.assign(o, { w: num(e.w, 1, W + 400, 100), h: num(e.h, 1, H + 400, 100), grosor: num(e.grosor, 0, 20, 1.5), color: color(e.color, '#3e3c3e'), relleno: e.relleno ? color(e.relleno, '') : '', mezcla: e.mezcla === 'multiply' ? 'multiply' : 'normal' });
+    return o;
+  }).filter(Boolean);
+  return { subir: Math.round(num(m && m.subir, 0, 260, 0)), elementos: els };
+}
+
+// ---- Claude: one streamed request; the answer is the named tool's input ----
+/** Reads Anthropic's server-sent events: the tool's JSON, any text, the stop reason; tells the caller it is thinking. */
+async function leerEventos(cuerpo, nombre, aviso) {
+  const lector = cuerpo.getReader(), dec = new TextDecoder(); let resto = '', texto = '', stop = '', error = '';
+  const bloques = new Map(); let ultimo = 0;
+  for (;;) {
+    const { value, done } = await lector.read(); if (done) break;
+    resto += dec.decode(value, { stream: true });
+    let i; while ((i = resto.indexOf('\n\n')) >= 0) {
+      const ev = resto.slice(0, i); resto = resto.slice(i + 2);
+      const linea = ev.split('\n').find((l) => l.startsWith('data:')); if (!linea) continue;
+      const d = leerJson(linea.slice(5).trim(), null); if (!d) continue;
+      if (d.type === 'content_block_start') bloques.set(d.index, { tipo: d.content_block.type, nombre: d.content_block.name || '', json: '' });
+      else if (d.type === 'content_block_delta') {
+        const b = bloques.get(d.index);
+        if (d.delta.type === 'input_json_delta' && b) b.json += d.delta.partial_json || '';
+        else if (d.delta.type === 'text_delta') texto += d.delta.text || '';
+        if (aviso && Date.now() - ultimo > 4000) { ultimo = Date.now(); aviso(d.delta.type === 'input_json_delta' ? 'escribiendo' : 'pensando'); }
+      } else if (d.type === 'message_delta' && d.delta) stop = d.delta.stop_reason || stop;
+      else if (d.type === 'error') error = (d.error && d.error.message) || 'error';
+    }
+  }
+  const uso = [...bloques.values()].find((b) => b.tipo === 'tool_use' && b.nombre === nombre);
+  return { input: uso ? leerJson(uso.json, null) : null, texto, stop, error };
+}
+export async function claude(env, { herramienta, contenido, max = 64000, esfuerzo, aviso, fetcher = fetch }) {
+  const key = await secreto(env.ANTHROPIC_API_KEY); if (!key) throw new Error('Falta la clave de Claude.');
+  const cuerpo = JSON.stringify({ model: env.FLYER_MODEL || MODELO, max_tokens: max, stream: true, output_config: { effort: esfuerzo || env.FLYER_EFFORT || ESFUERZO },
+    system: [{ type: 'text', text: SISTEMA, cache_control: { type: 'ephemeral' } }], tools: [herramienta], tool_choice: { type: 'auto' },
+    messages: [{ role: 'user', content: contenido }] });
+  let ultimo = '';
+  for (let intento = 0; intento < 3; intento++) {
+    if (intento) await espera(5000 * intento);
+    const r = await fetcher('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: cuerpo })
+      .catch((e) => ({ ok: false, status: 0, text: async () => String(e) }));
+    if (!r.ok) { const t = await r.text().catch(() => ''), m = (leerJson(t, {}).error || {}).message || t; ultimo = `Claude ${r.status}: ${corto(m, 160)}`; console.log('flyer claude', r.status, corto(m, 300));
+      if ([0, 429, 500, 502, 503, 529].includes(r.status)) continue; throw new Error(ultimo); }
+    const res = await leerEventos(r.body, herramienta.name, aviso);
+    if (res.error) { ultimo = `Claude: ${corto(res.error, 160)}`; console.log('flyer claude evento', res.error); continue; }
+    if (res.input) return res.input;
+    const a = res.texto.indexOf('{'), b = res.texto.lastIndexOf('}'), j = a >= 0 && b > a ? leerJson(res.texto.slice(a, b + 1), null) : null; if (j) return j;
+    ultimo = `Claude no entregó la respuesta (${res.stop || 'sin motivo'}).`; console.log('flyer claude vacío', res.stop);
+  }
+  throw new Error(`${ultimo} Intenta de nuevo.`);
+}
+
+// ---- OpenAI images ----
+async function openai(env, ruta, init, fetcher) {
+  const key = await secreto(env.OPENAI_API_KEY); if (!key) throw new Error('Falta la clave de OpenAI (OPENAI_API_KEY en el Secrets Store).');
+  const r = await fetcher(`https://api.openai.com/v1/images/${ruta}`, { method: 'POST', body: init.body, headers: { authorization: `Bearer ${key}`, ...(init.headers || {}) } })
+    .catch((e) => ({ ok: false, status: 0, text: async () => String(e) }));
+  const t = await r.text().catch(() => ''), j = leerJson(t, {});
+  if (!r.ok) { const m = (j.error && j.error.message) || t; console.log('flyer openai', r.status, corto(m, 300)); const e = new Error(`La imagen no salió (OpenAI ${r.status}: ${corto(m, 180)}).`); e.status = r.status; e.detalle = m; throw e; }
+  const b64 = j.data && j.data[0] && j.data[0].b64_json; if (!b64) throw new Error('OpenAI no devolvió la imagen.');
+  return b64;
+}
+const tamMalo = (e) => e.status === 400 && /size/i.test(String(e.detalle || ''));
+/** A new picture from the prompt; with a real photo (Enfoque 2) the photo is edited instead. */
+export async function generar(env, prompt, foto, fetcher = fetch) {
+  const f = foto && FOTOS.find((x) => x.k === foto);
+  if (f) { const r = await fetcher(BASE_FOTOS + f.ruta).catch(() => null); if (r && r.ok) return editar(env, await r.blob(), prompt, fetcher); }
+  const pedir = (size) => openai(env, 'generations', { headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ model: env.FLYER_IMAGE_MODEL || IMAGEN, prompt, size, quality: 'high', output_format: 'jpeg', output_compression: 88, n: 1 }) }, fetcher);
+  try { return await pedir(TAM); } catch (e) { if (tamMalo(e)) return pedir('1024x1536'); throw e; }
+}
+/** The picture changed by one exact edit ("Edit the last image. Change only …"). */
+export async function editar(env, imagen, prompt, fetcher = fetch) {
+  const blob = typeof imagen === 'string' ? new Blob([deBase64(imagen)], { type: 'image/jpeg' }) : imagen;
+  const pedir = (size) => { const fd = new FormData(); fd.append('model', env.FLYER_IMAGE_MODEL || IMAGEN); fd.append('image', blob, 'imagen.jpg'); fd.append('prompt', prompt);
+    fd.append('size', size); fd.append('quality', 'high'); fd.append('output_format', 'jpeg'); fd.append('output_compression', '88'); return openai(env, 'edits', { body: fd }, fetcher); };
+  try { return await pedir(TAM); } catch (e) { if (tamMalo(e)) return pedir('1024x1536'); throw e; }
+}
+
+// ---- storage ----
+async function guardarPartes(db, tabla, claves, b64, extra, ahora) {
+  const partes = []; for (let i = 0; i < b64.length; i += PARTE) partes.push(b64.slice(i, i + PARTE));
+  if (tabla === 'flyer_imagenes') await db.batch(partes.map((d, i) => db.prepare('INSERT INTO flyer_imagenes (flyer_id, n, parte, pedido, prompt, datos, creado) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(claves.id, claves.n, i, i ? '' : corto(extra.pedido, 2000), i ? '' : corto(extra.prompt, 20000), d, ahora)));
+  else await db.batch([db.prepare('DELETE FROM flyer_finales WHERE flyer_id=?').bind(claves.id), ...partes.map((d, i) => db.prepare('INSERT INTO flyer_finales (flyer_id, parte, datos, creado) VALUES (?, ?, ?, ?)').bind(claves.id, i, d, ahora))]);
+}
+export async function leerImagen(db, id, n) {
+  const rs = (await db.prepare('SELECT datos FROM flyer_imagenes WHERE flyer_id=? AND n=? ORDER BY parte').bind(id, n).all()).results || [];
+  return rs.map((r) => r.datos).join('');
+}
+async function leerFinal(db, id) { return ((await db.prepare('SELECT datos FROM flyer_finales WHERE flyer_id=? ORDER BY parte').bind(id).all()).results || []).map((r) => r.datos).join(''); }
+async function nuevaVersion(db, f, b64, pedido, prompt, ahora) {
+  const n = (((await db.prepare('SELECT MAX(n) AS n FROM flyer_imagenes WHERE flyer_id=?').bind(f.id).first()) || {}).n || 0) + 1;
+  await guardarPartes(db, 'flyer_imagenes', { id: f.id, n }, b64, { pedido, prompt }, ahora);
+  await db.prepare('UPDATE flyers SET version=?, actualizado=? WHERE id=?').bind(n, ahora, f.id).run();
+  return n;
+}
+/** A flyer as the app gets it: its direction and layout parsed, and the list of its pictures. */
+export async function publico(db, f) {
+  const vs = (await db.prepare('SELECT n, pedido, creado FROM flyer_imagenes WHERE flyer_id=? AND parte=0 ORDER BY n').bind(f.id).all()).results || [];
+  const fin = await db.prepare('SELECT 1 AS si FROM flyer_finales WHERE flyer_id=? LIMIT 1').bind(f.id).first();
+  return { id: f.id, llave: f.llave, titulo: f.titulo, mes: f.mes, estado: f.estado, pedido: f.pedido, direccion: leerJson(f.direccion, null), maqueta: leerJson(f.maqueta, null),
+    version: f.version, versiones: vs.map((v) => ({ n: v.n, pedido: v.pedido, creado: v.creado })), calificacion: f.calificacion, nota: f.nota, aprobadoPor: f.aprobado_por,
+    aprobado: f.aprobado, por: f.por, creado: f.creado, actualizado: f.actualizado, final: !!fin };
+}
+const uno = (db, id) => db.prepare('SELECT * FROM flyers WHERE id=?').bind(Number(id) || 0).first();
+
+// ---- what Claude is told at each step ----
+async function hoja(env) {
+  try { const r = await env.ASSETS.fetch(new Request('https://pulso.local/n/flyer/ejemplos.jpg')); return r.ok ? aBase64(await r.arrayBuffer()) : ''; } catch { return ''; }
+}
+const conHoja = (b64, texto) => [...(b64 ? [{ ...imagenB(b64), cache_control: { type: 'ephemeral' } }, { type: 'text', text: `Arriba: los quince anuncios de enero (${HOJA}). Esa es la vara.` }] : []), { type: 'text', text: texto }];
+/** What the month and the house already did: tricks used this month, the latest grades, earlier ideas for this program. */
+async function memoria(db, f) {
+  const mes = (await db.prepare("SELECT direccion FROM flyers WHERE mes=? AND id != ? AND estado != 'descartado' AND direccion != ''").bind(f.mes, f.id).all()).results || [];
+  const trucos = [...new Set(mes.map((x) => (leerJson(x.direccion, {}) || {}).truco).filter(Boolean))];
+  const ap = (await db.prepare("SELECT titulo, direccion, calificacion, nota FROM flyers WHERE estado='aprobado' ORDER BY aprobado DESC LIMIT 12").all()).results || [];
+  const antes = (await db.prepare("SELECT direccion FROM flyers WHERE llave=? AND id != ? AND direccion != '' ORDER BY creado DESC LIMIT 6").bind(f.llave, f.id).all()).results || [];
+  const d = (x) => leerJson(x.direccion, {}) || {};
+  return [trucos.length ? `Trucos ya usados en otros flyers de este mes: ${trucos.join(', ')}. Elige otro, salvo que ninguno sirva a esta idea.` : '',
+    ap.length ? `Flyers aprobados en la app, con la calificación y las palabras de quien aprobó (aprende de ellos):\n${ap.map((x) => `- ${x.titulo}: "${d(x).titular || ''}" (${d(x).truco || ''}: ${d(x).idea || ''}) → ${x.calificacion}${x.nota ? `, "${x.nota}"` : ''}`).join('\n')}` : '',
+    antes.length ? `Ideas que ya se hicieron para este programa (no las repitas):\n${antes.map((x) => `- "${d(x).titular || ''}": ${d(x).idea || ''}`).join('\n')}` : ''].filter(Boolean).join('\n\n');
+}
+const PIDE_DIRECCION = (ficha, memo, pedido) => `Haz el flyer de este programa como se hicieron los anuncios de enero. Sigue el loop del playbook, pasos 1 a 4:
+1. Los datos primero: usa solo los de abajo. Las fechas ya traen su día de la semana revisado; no inventes otras. Si no hay precio, deja "precio" vacío.
+2. La idea: piensa tres candidatas y quédate con la que imagen y titular se necesitan.
+3. El truco y la voz.
+4. El prompt con la receta exacta y el nivel de detalle de los prompts de muestra.
+En la app la imagen se pide por API a gpt-image-2.6-sunburst en 1088 × 1360 (4:5), un pedido nuevo cada vez: el prompt va completo, nunca "Edit the last image". La app todavía no envuelve nuestra etiqueta real en una botella: evita botellas de vino con la etiqueta a la vista (una etiqueta en blanco donde luego se escribe a lápiz sí sirve, como en "Póngale nombre").
+Deja vacías la zona de arriba (titular) y la de abajo (datos), como dice la receta.
+
+PROGRAMA
+${ficha.datos}
+${memo ? `\n${memo}\n` : ''}
+${pedido ? `Lo que pidió el equipo para este flyer: "${pedido}"` : 'El equipo no pidió nada en especial.'}
+
+Entrega la dirección con la herramienta direccion.`;
+const PIDE_MAQUETA = (dir, ficha) => `DIRECCIÓN (la escribiste tú):
+${JSON.stringify(dir)}
+
+DATOS DEL PROGRAMA
+${ficha ? ficha.datos : '(sin cambios)'}
+
+Abajo está la imagen que devolvió el modelo para este flyer.
+1. Revísala como en la sección 6 del playbook, contra el prompt y contra el mundo real: la forma y el tamaño de cada objeto, los conteos, nada asqueroso, ninguna letra ni marca. Si algo está mal y se arregla con una edición, escribe en revision.arreglo la edición en inglés ("Edit the last image. Change only X. Keep everything else exactly the same: …") con la geometría exacta, una sola cosa. Si está bien, ok y arreglo vacío.
+2. Da la maqueta (secciones 4 y 5 del playbook, y CÓMO SE DIBUJA): titular, subtítulo, datos, precio, cierre y logo en las zonas que la imagen deja libres, con colores tomados de la imagen, a 20 px o más de cualquier objeto. Si se puede, que el texto pertenezca al mundo de la imagen (sellado en la madera con multiply, lápiz sobre papel, la caja de un plano). Si hay una etiqueta o una página en blanco, escríbele algo a lápiz (tipo mano) que cuente la historia.
+Usa la herramienta maqueta.`;
+const PIDE_REVISION = (dir, maq, cajas) => `DIRECCIÓN: ${JSON.stringify(dir)}
+
+MAQUETA QUE DISTE: ${JSON.stringify(maq)}
+
+CAJAS MEDIDAS POR LA APP (px del lienzo, [x0, y0, x1, y1] de cada elemento como quedó dibujado): ${JSON.stringify(cajas || {})}
+
+Abajo está el flyer terminado tal como lo dibuja la app (1080 × 1350). Revísalo como en la sección 6 del playbook: cada letra del titular completa; nada se toca (20 px o más entre letras y objetos, y entre bloques de texto); se lee bien sobre texturas y sombras; los datos son los correctos (fechas con su día, hora, precio, lugares, el cierre y EVITE EL EXCESO si hay alcohol); el logo está y no estorba; la jerarquía se entiende de un vistazo. Mira también el dibujo: si hay algo mal en él que no se arregla moviendo texto, escribe arreglo_imagen.
+Si está listo para Eric, ok y devuelve los mismos elementos. Si no, devuelve la lista completa corregida y di en "problemas" qué cambiaste.
+Usa la herramienta revision.`;
+const PIDE_CAMBIO = (dir, maq, pedido) => `El equipo pide este cambio: "${pedido}"
+
+DIRECCIÓN: ${JSON.stringify(dir)}
+
+MAQUETA: ${JSON.stringify(maq)}
+
+Abajo está la imagen actual. Decide si el cambio es de la imagen, del texto (palabras o posiciones) o de ambos.
+- Imagen: escribe "arreglo" en inglés ("Edit the last image. Change only …. Keep everything else exactly the same: …") con la geometría exacta; una sola cosa.
+- Texto o posiciones: devuelve la lista completa de elementos con el cambio hecho y nada más cambiado.
+En "explicacion" dile al equipo, en una frase, qué vas a hacer. Si el pedido rompe Lechuza (letras dibujadas por el modelo, comida generada de cerca, un dato que no es cierto), explica por qué no, ofrece la alternativa y usa que = "nada".
+Usa la herramienta cambio.`;
+
+/** The parts of the playbook's prompt recipe missing from a prompt, judged on what every worked prompt in lechuza/lotes
+ *  has whatever its trick: what it is for (USE or TASK), how it looks (SCENE, STYLE or what to keep of a photo), the
+ *  frame zones in percent, the NEVER and CHECK lists and the no-letters rule; a photograph also states its scale and the
+ *  real size of things in cm. Empty when it is complete. */
+export function faltaReceta(prompt) {
+  const t = String(prompt || ''), falta = [], linea = (re) => new RegExp(`(^|\\n)\\s*(${re})\\b`).test(t);
+  if (!linea('USE|TASK') && !/\bImage 1\b/.test(t)) falta.push('para qué es (USE)');
+  if (!linea('SCENE|STYLE|KEEP')) falta.push('cómo se ve (SCENE o STYLE)');
+  if ((t.match(/\d+\s*%/g) || []).length < 6) falta.push('las zonas y los lugares en % del cuadro (LAYOUT)');
+  if (!linea('NEVER')) falta.push('la lista NEVER');
+  if (!linea('CHECK')) falta.push('la lista CHECK');
+  if (!/no (text|letters)|text, letters/i.test(t)) falta.push('la regla de cero letras en la imagen');
+  if (/make a photograph/i.test(t)) {
+    if (!/1\s*%\s*of the frame height\s*=/i.test(t)) falta.push('la línea de escala ("1% of the frame height = X cm")');
+    if ((t.match(/\d+(\.\d+)?\s*cm\b/g) || []).length < 3) falta.push('la medida real en cm de cada objeto');
+  }
+  return falta;
+}
+
+// ---- the steps ----
+export async function nuevo(env, { llave, pedido = '' }, hoy, quien, ahora, aviso, fetcher = fetch) {
+  const ficha = await fichaFlyer(env, llave, hoy); if (!ficha) throw new Error('Ese programa ya no existe.');
+  const db = env.DB, r = await db.prepare('INSERT INTO flyers (llave, titulo, mes, pedido, por, creado, actualizado) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(String(llave), corto(ficha.titulo, 200), ficha.mes, corto(pedido, 1000), corto(quien, 120), ahora, ahora).run();
+  const f = await uno(db, r.meta.last_row_id);
+  try {
+    aviso({ etapa: 'idea' });
+    const pide = conHoja(await hoja(env), PIDE_DIRECCION(ficha, await memoria(db, f), corto(pedido, 1000))), esfuerzo = env.FLYER_EFFORT_IDEA || ESFUERZO_IDEA;
+    let dir = await claude(env, { herramienta: T_DIRECCION, contenido: pide, esfuerzo, aviso: (a) => aviso({ etapa: 'idea', a }), fetcher });
+    // the prompt is what makes the picture right the first time: a missing part of the recipe goes back once
+    const falta = dir && dir.prompt ? faltaReceta(dir.prompt) : ['todo el prompt'];
+    if (falta.length) {
+      aviso({ etapa: 'idea', a: 'reescribiendo' });
+      dir = await claude(env, { herramienta: T_DIRECCION, esfuerzo, fetcher, aviso: (a) => aviso({ etapa: 'idea', a }),
+        contenido: [...pide, { type: 'text', text: `Una primera versión de la dirección dejó el prompt sin: ${falta.join(', ')}. Entrega la dirección completa otra vez, con el prompt completo según la receta del playbook (sección 3) y al nivel de detalle de los prompts de muestra.` }] });
+    }
+    if (!dir || !dir.prompt || !dir.titular) throw new Error('Claude no entregó la dirección completa. Intenta de nuevo.');
+    await db.prepare('UPDATE flyers SET direccion=?, actualizado=? WHERE id=?').bind(JSON.stringify(dir), Date.now(), f.id).run();
+  } catch (e) { await db.prepare("UPDATE flyers SET estado='descartado', actualizado=? WHERE id=?").bind(Date.now(), f.id).run(); throw e; }
+  return { flyer: await publico(db, await uno(db, f.id)) };
+}
+export async function imagen(env, { id }, aviso, fetcher = fetch) {
+  const db = env.DB, f = await uno(db, id); if (!f) throw new Error('Ese flyer no existe.');
+  const dir = leerJson(f.direccion, null); if (!dir || !dir.prompt) throw new Error('Este flyer todavía no tiene dirección.');
+  aviso({ etapa: 'imagen' });
+  const b64 = await generar(env, dir.prompt, dir.foto || '', fetcher);
+  await nuevaVersion(db, f, b64, '', dir.prompt, Date.now());
+  return { flyer: await publico(db, await uno(db, f.id)) };
+}
+export async function maquetar(env, { id }, hoy, aviso, fetcher = fetch) {
+  const db = env.DB, f = await uno(db, id); if (!f || !f.version) throw new Error('Ese flyer no tiene imagen todavía.');
+  const dir = leerJson(f.direccion, {}), ficha = await fichaFlyer(env, f.llave, hoy), img = await leerImagen(db, f.id, f.version);
+  aviso({ etapa: 'maqueta' });
+  const m = await claude(env, { herramienta: T_MAQUETA, contenido: [...conHoja(await hoja(env), PIDE_MAQUETA(dir, ficha)), imagenB(img)], aviso: (a) => aviso({ etapa: 'maqueta', a }), fetcher });
+  const maq = limpiarMaqueta(m); if (!maq.elementos.length) throw new Error('Claude no entregó la maqueta. Intenta de nuevo.');
+  await db.prepare('UPDATE flyers SET maqueta=?, actualizado=? WHERE id=?').bind(JSON.stringify(maq), Date.now(), f.id).run();
+  const rev = m.revision || {};
+  return { flyer: await publico(db, await uno(db, f.id)), revision: { ok: rev.ok !== false, problemas: (rev.problemas || []).map((p) => corto(p, 300)).slice(0, 8), arreglo: corto(rev.arreglo || '', 6000) } };
+}
+export async function editarFlyer(env, { id, arreglo, pedido = '' }, aviso, fetcher = fetch) {
+  const db = env.DB, f = await uno(db, id); if (!f || !f.version) throw new Error('Ese flyer no tiene imagen todavía.');
+  if (!String(arreglo || '').trim()) throw new Error('Falta qué cambiar.');
+  aviso({ etapa: 'edicion' });
+  const b64 = await editar(env, await leerImagen(db, f.id, f.version), String(arreglo), fetcher);
+  await nuevaVersion(db, f, b64, corto(pedido || 'Arreglo de Claude', 2000), String(arreglo), Date.now());
+  return { flyer: await publico(db, await uno(db, f.id)) };
+}
+export async function revisar(env, { id, render, cajas }, aviso, fetcher = fetch) {
+  const db = env.DB, f = await uno(db, id); if (!f) throw new Error('Ese flyer no existe.');
+  const b64 = String(render || '').replace(/^data:image\/jpeg;base64,/, ''); if (b64.length < 1000) throw new Error('Falta el flyer dibujado.');
+  aviso({ etapa: 'revision' });
+  const r = await claude(env, { herramienta: T_REVISION, contenido: [...conHoja(await hoja(env), PIDE_REVISION(leerJson(f.direccion, {}), leerJson(f.maqueta, {}), cajas)), imagenB(b64)], aviso: (a) => aviso({ etapa: 'revision', a }), fetcher });
+  const maq = limpiarMaqueta(r);
+  if (r.ok === false && maq.elementos.length) await db.prepare('UPDATE flyers SET maqueta=?, actualizado=? WHERE id=?').bind(JSON.stringify(maq), Date.now(), f.id).run();
+  return { flyer: await publico(db, await uno(db, f.id)), revision: { ok: r.ok !== false, problemas: (r.problemas || []).map((p) => corto(p, 300)).slice(0, 8), arreglo: corto(r.arreglo_imagen || '', 6000) } };
+}
+export async function cambiar(env, { id, pedido }, aviso, fetcher = fetch) {
+  const db = env.DB, f = await uno(db, id); if (!f || !f.version) throw new Error('Ese flyer no tiene imagen todavía.');
+  const p = corto(String(pedido || '').trim(), 1000); if (!p) throw new Error('Escribe qué cambiar.');
+  aviso({ etapa: 'cambio' });
+  const c = await claude(env, { herramienta: T_CAMBIO, contenido: [{ type: 'text', text: PIDE_CAMBIO(leerJson(f.direccion, {}), leerJson(f.maqueta, {}), p) }, imagenB(await leerImagen(db, f.id, f.version))], aviso: (a) => aviso({ etapa: 'cambio', a }), fetcher });
+  const que = ['imagen', 'texto', 'ambos', 'nada'].includes(c.que) ? c.que : 'nada';
+  if ((que === 'texto' || que === 'ambos') && Array.isArray(c.elementos) && c.elementos.length) await db.prepare('UPDATE flyers SET maqueta=?, actualizado=? WHERE id=?').bind(JSON.stringify(limpiarMaqueta(c)), Date.now(), f.id).run();
+  if ((que === 'imagen' || que === 'ambos') && c.arreglo) {
+    aviso({ etapa: 'edicion' });
+    const b64 = await editar(env, await leerImagen(db, f.id, f.version), String(c.arreglo), fetcher);
+    await nuevaVersion(db, f, b64, p, String(c.arreglo), Date.now());
+  }
+  return { flyer: await publico(db, await uno(db, f.id)), que, explicacion: corto(c.explicacion || '', 400) };
+}
+
+// ---- routes: /api/flyer… ----
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+/** A long step as a stream of JSON lines: progress while it works, then { fin: true, … } or { fin: true, error }. */
+export function flujo(trabajo) {
+  const { readable, writable } = new TransformStream(), w = writable.getWriter(), enc = new TextEncoder();
+  let cerrado = false; const enviar = (o) => (cerrado ? Promise.resolve() : w.write(enc.encode(`${JSON.stringify(o)}\n`)).catch(() => {}));
+  const latido = setInterval(() => enviar({ latido: Date.now() }), 8000);
+  (async () => {
+    try { const r = await trabajo(enviar); await enviar({ fin: true, ...r }); }
+    catch (e) { console.log('flyer', String(e && e.stack || e).slice(0, 400)); await enviar({ fin: true, error: String((e && e.message) || e).slice(0, 400) }); }
+    finally { clearInterval(latido); cerrado = true; w.close().catch(() => {}); }
+  })();
+  return new Response(readable, { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } });
+}
+const lista = (s) => String(s || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+export const puedeAprobar = (env, yo) => !!yo.admin || lista(env.FLYER_APROBAR || 'marketing@dosbuhos.com').includes(String(yo.email || '').toLowerCase());
+
+export async function api(request, env, { ruta, url, yo, hoy, ahora, fetcher = fetch }) {
+  const M = request.method, db = env.DB;
+  const puede = yo.rol !== 'Anfitrión';                      // the same people who change programs
+  if (M === 'GET' && ruta === '/flyer') {
+    const llave = String(url.searchParams.get('llave') || ''); if (!llave) return json({ error: 'Falta el programa.' }, 400);
+    const fs = (await db.prepare("SELECT * FROM flyers WHERE llave=? AND estado != 'descartado' ORDER BY creado DESC LIMIT 12").bind(llave).all()).results || [];
+    return json({ flyers: await Promise.all(fs.map((f) => publico(db, f))), puede, aprueba: puedeAprobar(env, yo) });
+  }
+  if (M === 'GET' && (ruta === '/flyer/img' || ruta === '/flyer/final')) {
+    const id = Number(url.searchParams.get('id')) || 0, b64 = ruta === '/flyer/final' ? await leerFinal(db, id) : await leerImagen(db, id, Number(url.searchParams.get('n')) || 0);
+    if (!b64) return new Response('No existe', { status: 404 });
+    return new Response(deBase64(b64), { headers: { 'content-type': 'image/jpeg', 'cache-control': ruta === '/flyer/img' ? 'private, max-age=31536000, immutable' : 'no-store' } });
+  }
+  if (M !== 'POST') return null;
+  if (!puede) return json({ error: 'Tu cuenta no hace flyers.' }, 403);
+  const b = await request.json().catch(() => ({})), quien = yo.nombre || yo.email || '';
+  if (ruta === '/flyer/nuevo') return flujo((av) => nuevo(env, { llave: b.llave, pedido: b.pedido }, hoy, quien, ahora, av, fetcher));
+  if (ruta === '/flyer/imagen') return flujo((av) => imagen(env, b, av, fetcher));
+  if (ruta === '/flyer/maquetar') return flujo((av) => maquetar(env, b, hoy, av, fetcher));
+  if (ruta === '/flyer/editar') return flujo((av) => editarFlyer(env, b, av, fetcher));
+  if (ruta === '/flyer/revisar') return flujo((av) => revisar(env, b, av, fetcher));
+  if (ruta === '/flyer/cambiar') return flujo((av) => cambiar(env, b, av, fetcher));
+  const f = await uno(db, b.id); if (!f) return json({ error: 'Ese flyer no existe.' }, 404);
+  if (ruta === '/flyer/guardar') {
+    const maq = limpiarMaqueta(b.maqueta || {}); if (!maq.elementos.length) return json({ error: 'La maqueta está vacía.' }, 400);
+    await db.prepare('UPDATE flyers SET maqueta=?, actualizado=? WHERE id=?').bind(JSON.stringify(maq), ahora, f.id).run();
+    return json({ ok: true });
+  }
+  if (ruta === '/flyer/version') {
+    const n = Number(b.n) || 0, hay = await db.prepare('SELECT 1 AS si FROM flyer_imagenes WHERE flyer_id=? AND n=? LIMIT 1').bind(f.id, n).first();
+    if (!hay) return json({ error: 'Esa versión no existe.' }, 400);
+    await db.prepare('UPDATE flyers SET version=?, actualizado=? WHERE id=?').bind(n, ahora, f.id).run();
+    return json({ ok: true, flyer: await publico(db, await uno(db, f.id)) });
+  }
+  if (ruta === '/flyer/descartar') { await db.prepare("UPDATE flyers SET estado='descartado', actualizado=? WHERE id=?").bind(ahora, f.id).run(); return json({ ok: true }); }
+  if (ruta === '/flyer/aprobar') {
+    if (!puedeAprobar(env, yo)) return json({ error: 'Solo Eric o Diana aprueban flyers.' }, 403);
+    const cal = corto(String(b.calificacion || '').trim(), 4); if (!/^[A-D][+-]?$/.test(cal)) return json({ error: 'Pon una calificación (A, B+, C…).' }, 400);
+    const r64 = String(b.render || '').replace(/^data:image\/jpeg;base64,/, '');
+    if (r64.length > 1000) await guardarPartes(db, 'flyer_finales', { id: f.id }, r64, {}, ahora);
+    await db.prepare("UPDATE flyers SET estado='aprobado', calificacion=?, nota=?, aprobado_por=?, aprobado=?, actualizado=? WHERE id=?").bind(cal, corto(b.nota || '', 1000), quien, ahora, ahora, f.id).run();
+    return json({ ok: true, flyer: await publico(db, await uno(db, f.id)) });
+  }
+  return null;
+}

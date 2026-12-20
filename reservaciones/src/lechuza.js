@@ -53,7 +53,7 @@ const foto = (k) => FOTOS.find((f) => f.k === String(k || '').trim().toLowerCase
 const botella = (k) => PACKSHOTS.find((b) => b.k === String(k || '').trim().toLowerCase());
 const urlDe = (x) => HOLA + x.ruta;
 
-const GUIA = `LECHUZA, el sistema de imagen de Dos Búhos. Tú escribes el prompt; ChatGPT hace la imagen; en Canva el equipo pone el titular, el logo y la botella.
+export const GUIA = `LECHUZA, el sistema de imagen de Dos Búhos. Tú escribes el prompt; ChatGPT hace la imagen; en Canva el equipo pone el titular, el logo y la botella.
 
 ENFOQUES
 - Enfoque 1, sin lugar: la imagen ocurre sobre papel, en un fondo de estudio o como lámina pintada. El prompt no nombra ningún lugar real ni dice "nuestro" de ningún edificio. Para todo lo que no necesita la finca.
@@ -98,7 +98,7 @@ REGLAS
 - Pieza completa: además del titular, la línea de datos y el cierre: precio por persona (el del programa; si no hay, [definir]), cómo reservar (dosbuhos.com · WhatsApp 415 124 7583), @vinedodosbuhos y EVITE EL EXCESO. Sin esas capas parece maqueta.
 - Titular: en español y en inglés, 7 palabras o menos, seco, exacto, un poco divertido; nada cursi. Prohibidas: inolvidable, mágico, pasión, único, experiencia (y unforgettable, magic, passion, unique, experience).`;
 
-const MEDIDAS = `MEDIDAS (sé exacto: es lo que hace que la imagen salga al primer intento)
+export const MEDIDAS = `MEDIDAS (sé exacto: es lo que hace que la imagen salga al primer intento)
 - Cada objeto lleva su tamaño real en cm y su lugar en % del cuadro: dónde se apoya (desde arriba), dónde está su centro (desde la izquierda), cuánto mide de alto y de ancho. Los % se calculan desde un objeto ancla (la copa o la botella), así la escala entre objetos sale bien. Nunca "grande", "pequeño" ni "a escala".
 - Botella de espumoso 75 cl, forma Champenoise: 30 cm de alto × 9 cm de ancho (alto = 3.33 × ancho); cuerpo recto hasta 18 cm, hombro en una curva larga sin esquina hasta 25 cm, cuello de 3 cm, anillo del labio de 3.2 cm.
 - Botella Borgoña 75 cl: 29.5 × 8 cm, hombro caído. Botella Burdeos 75 cl: 30 × 7.5 cm, hombro marcado.
@@ -107,7 +107,7 @@ const MEDIDAS = `MEDIDAS (sé exacto: es lo que hace que la imagen salga al prim
 - Rosca de Reyes mediana: 40 cm de largo. Plato llano: 27 cm. Tamal: 12 cm.
 - Pipeta de barrica (la de vidrio para sacar vino): tubo recto de 45 × 2.5 cm, del mismo diámetro de punta a punta y sin bulbo; arriba la boca abierta, cortada recta y sin estrechar, para taparla con el pulgar; abajo la punta roma y redondeada como un tubo de ensayo, con un orificio de 7 mm. Nunca afilada ni en aguja.`;
 
-const CHATGPT = `CÓMO SE LE PIDE A CHATGPT (guía de OpenAI para sus modelos de imagen, probada en la bodega)
+export const CHATGPT = `CÓMO SE LE PIDE A CHATGPT (guía de OpenAI para sus modelos de imagen, probada en la bodega)
 - Si ChatGPT contesta que lo tomó como edición y no genera nada (pasa seguido con prompts largos), responder solo: "Generate it now, text to image, from the description above." Sale a la primera.
 - Un chat nuevo por pieza. En un chat largo ChatGPT se pierde y deja de corregir; si una corrección no sale en dos intentos, chat nuevo con la última imagen adjunta como Image 1 y el prompt completo con la corrección incluida.
 - Bloques con título (USE, SCENE, LAYOUT, SUBJECTS, LIGHT, CAMERA, NEVER, CHECK) y la escala declarada una vez: "1% del alto del cuadro = X cm". Cada objeto con su medida real y su lugar en % del cuadro.

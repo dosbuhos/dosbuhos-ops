@@ -1081,6 +1081,8 @@ async function tocarProgramas(e) {
   if (acc === 'editar') { ir(rutaP({ mes, pestana: o.pestana, sel: o.sel, editar: true })); return; }
   if (acc === 'copiar') { const t = String(x[el.dataset.que] || ''), P = estado.P, lz = el.dataset.que === 'imagen' && P && t.includes(P.PEGAR);
     copiar(lz ? P.paraPegar(t) : t, lz ? 'Prompt copiado. Adjunta la foto en ChatGPT antes de pegarlo.' : 'Copiado.'); return; }
+  // the flyer studio (flyer.js): a program by its id, a suggested experience by its catalog key and month
+  if (acc === 'flyer') { const { abrirFlyer } = await import('./flyer.js'); abrirFlyer({ llave: x.clave ? `s:${x.clave}:${x.mes || mes}` : `p:${x.id}`, titulo: x.titulo, volver: el }); return; }
   if (acc === 'copiar-asset') { copiar(String(((x.assets || []).find((a) => a.id === el.dataset.asset) || {}).texto || ''), 'Copiado.'); return; }
   if (acc === 'terminar' && !segundoToque(el, 'Toca otra vez para terminarlo')) return;
   if (acc === 'descartar' && !segundoToque(el, 'Toca otra vez para descartarla')) return;

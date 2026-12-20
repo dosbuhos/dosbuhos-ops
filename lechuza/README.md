@@ -18,6 +18,15 @@ Dos Búhos ad (in a chat or in Pulso) reads it first.
 
 Needs Python 3 with `pillow`, `numpy` and `opencv-python`.
 
+**Pulso's flyer maker reads this folder.** `reservaciones/src/flyer.js` gives Claude the playbook, the graded table in
+`lotes/README.md`, the batch-5 prompts and the wine-thief edit (generated into `reservaciones/src/lechuza-saber.js`),
+and shows it the sheet of the fifteen finals (`reservaciones/public/n/flyer/ejemplos.jpg`). After changing any of them:
+
+```
+node reservaciones/scripts/lechuza-saber.mjs     # the text (a test fails until this is run)
+python3 lechuza/hoja-ejemplos.py                 # the sheet
+```
+
 ## Our real label on a generated bottle: `etiqueta.py`
 
 ChatGPT draws the bottle to exact size with a **blank** label that wraps around it (see MEDIDAS in the guide).

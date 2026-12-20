@@ -537,8 +537,8 @@ also see sales.
 - `DB`: D1 `reservaciones` (migrations in `migrations/`; apply to the remote database and record in `d1_migrations`).
 - `GROWTH`: D1 `growth`, read-only use. Its migrations stay in `growth/`.
 - `GUESTS`: service binding to `growth`, entrypoint `KlaviyoGuests`. The growth Worker has to be deployed first.
-- `HUB_SESSION_SECRET`, `CHATBASE_API_KEY`, `ANTHROPIC_API_KEY`, `GMAIL_SA_KEY` (service account, team inboxes' headers), `GMAIL_OAUTH_SECRET` (OAuth client "Pulso - correo Bodega"): account Secrets Store.
-- Vars: `CHATBASE_AGENT_ID` (Tito Alba), `AI_MODEL` (grader, default `claude-sonnet-5-5`), `CORREO_BUZONES`, `GMAIL_OAUTH_CLIENT`.
+- `HUB_SESSION_SECRET`, `CHATBASE_API_KEY`, `ANTHROPIC_API_KEY`, `GMAIL_SA_KEY` (service account, team inboxes' headers), `GMAIL_OAUTH_SECRET` (OAuth client "Pulso - correo Bodega"), `OPENAI_API_KEY` (key "pulso-flyers": the flyers' pictures): account Secrets Store.
+- Vars: `CHATBASE_AGENT_ID` (Tito Alba), `AI_MODEL` (grader, default `claude-sonnet-5-5`), `CORREO_BUZONES`, `GMAIL_OAUTH_CLIENT`, `FLYER_APROBAR` (who approves flyers besides admins: Diana). Optional overrides for flyers: `FLYER_MODEL`, `FLYER_EFFORT`, `FLYER_EFFORT_IDEA`, `FLYER_IMAGE_MODEL`.
 - Cron: every 5 minutes (guests); the quarter-hour runs (:04, :19, :34, :49) do the rest. The :04 run also reads
   Chatbase's export endpoint (the only one that returns widget, Instagram and Messenger chats); every quarter-hour run
   grades up to 25 waiting conversations, newest first. Transcripts and contacts are cleared after 120 days.
@@ -615,6 +615,30 @@ app's database (`DB`): the guest name, phone, visit notes (migration 0002), occa
 `gc-` reservation, new or already stored; a walk-in gets one only when the host typed a real name or a phone. Notes show in the row (one line) and in full on the reservation sheet; a note
 saying "no cobrar aquí" adds a "Pagado en Rezdy" / "No cobrar" tag. Apply the growth files first, then these.
 
+
+## Flyers (19 Dec 2026)
+
+Eric: make the flyers "just like if we're using this chat", so nobody generates garbage. From a program's card,
+"Hacer el flyer" opens the studio (`public/n/flyer.js`); `src/flyer.js` runs the same method that made the January ads
+(`lechuza/PLAYBOOK.md`, with the graded examples in `lechuza/lotes`):
+
+1. **Idea** (`POST /api/flyer/nuevo`): Claude Opus 5.5 at its highest effort (`max`) reads the program (its dates with
+   their real weekday, price, hours: `fichaFlyer` in `src/programas.js`), the tricks already used that month, the grades
+   Eric and Diana gave earlier flyers, and the sheet of the fifteen January ads, and writes the idea, the headline, the
+   copy and the image prompt. A prompt missing part of the recipe (`faltaReceta`) goes back once to be rewritten.
+2. **Picture** (`/imagen`): OpenAI `gpt-image-2.6-sunburst`, 1088 × 1360, high quality, JPEG. A real estate photo is
+   edited instead when the direction asks for one (Enfoque 2). Pictures are kept as base64 in D1 (`flyer_imagenes`).
+3. **Layout** (`/maquetar`): Claude (xhigh) looks at the picture, fixes it once if it is wrong (an exact "change only X"
+   edit, `/editar`), and places the type, the closing block and the logo: the layout is data the studio draws.
+4. **Check** (`/revisar`): the studio draws the flyer with the Lechuza fonts and sends it back with the measured boxes;
+   Claude checks it like the playbook's section 6 and corrects the layout (two rounds at most).
+
+The long steps answer as a stream of JSON lines (progress, then `{fin: true}`), so a phone keeps the connection. The
+team edits the words in place (saved with `/guardar`), asks for changes in plain Spanish (`/cambiar`: Claude turns it
+into an image edit or a layout change), goes back to any earlier picture (`/version`) and downloads the 4:5 and Stories
+sizes. Eric or Diana approve with a grade and a note (`/aprobar`), and the next flyers read them. Tables `flyers`,
+`flyer_imagenes`, `flyer_finales` (migration 0029). The playbook text is generated into `src/lechuza-saber.js`
+(`node scripts/lechuza-saber.mjs`; a test fails while it is stale).
 
 ## Private events on the calendar (18 Dec 2026)
 

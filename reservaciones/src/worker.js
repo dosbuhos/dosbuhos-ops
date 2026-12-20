@@ -61,6 +61,9 @@
 //   POST /api/programa/proponer             {mes, objetivo?, pide?}: Claude proposes three experiences for the month; nothing is saved (not hosts)
 //   POST /api/programa/ideas                {mes, ideas: [...]}: keep the proposals the team picked, as ideas of the month (not hosts)
 //   GET|POST /meta/webhook                   Meta's check and its messages (no Hub login; the app secret's signature is the key)
+//   GET  /api/flyer?llave=p:<id>|s:<clave>:<mes>  a program's flyers (src/flyer.js); /api/flyer/img?id=&n=, /api/flyer/final?id=
+//   POST /api/flyer/nuevo|imagen|maquetar|editar|revisar|cambiar   the long steps, streamed as JSON lines
+//   POST /api/flyer/guardar|version|descartar|aprobar             the team's edits, a version, approval (Eric or Diana)
 //   POST /importar/resenas?t=<token>         the import itself (no Hub login; the signed token is the key; CORS for google.com)
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
@@ -85,6 +88,7 @@ import { avisoMensajes, marcarVisto } from './avisos.js';
 import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEstado, guardarResponsable, cambiarArea, cambiarPrioridad, cambiarTipo, notaValida, nuevaManual, asignar, asignarPorArea, unirContinuaciones, pasarA, repartir, EQUIPOS, borradorConversacion, guardarBorrador } from './conversaciones.js';
 import { estimarValores, fijarValor } from './valor.js';
 import { api as apiProgramas } from './programas.js';
+import { api as apiFlyer } from './flyer.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' } });
 const mal = (msg, status = 400) => json({ error: msg }, status);
@@ -130,6 +134,8 @@ async function api(request, env, ctx, url, yo) {
     return json(s);
   }
   if (M === 'GET' && p === '/meses') return json(await proximosMeses(env, hoy));
+  // a program's flyer (src/flyer.js): the long steps answer as a stream of JSON lines, the pictures as JPEG
+  if (p === '/flyer' || p.startsWith('/flyer/')) { const r = await apiFlyer(request, env, { ruta: p, url, yo, hoy, ahora }); if (r) return r; }
   if (p === '/programas' || p.startsWith('/programa')) {
     const b = M === 'POST' ? await request.json().catch(() => ({})) : {};
     const r = await apiProgramas(env, { metodo: M, ruta: p, url, cuerpo: b, yo, hoy, ahora });

@@ -10,7 +10,7 @@ function abrir(dir) {
     bind: (...b) => stmt(sql, b),
     all: async () => ({ results: db.prepare(sql).all(...binds) }),
     first: async () => db.prepare(sql).get(...binds) ?? null,
-    run: async () => { const r = db.prepare(sql).run(...binds); return { meta: { changes: Number(r.changes) } }; },
+    run: async () => { const r = db.prepare(sql).run(...binds); return { meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } }; },
   });
   return { db, d1: { prepare: (sql) => stmt(sql), batch: async (list) => { const out = []; for (const s of list) out.push(await s.run()); return out; } } };
 }
