@@ -583,6 +583,8 @@ async function mensajes(resto, calla) {
     estado = { tipo: 'mensajes', r, dias, vista, pestana, resolver, enfria, equipo, antiguas, sel: datos.CONVERSACIONES.sel ? datos.CONVERSACIONES.sel.id : '', selDicha: sel, ficha: datos.CONVERSACIONES.sel || null, hoy: actual.hoy, t: ahora };
     // a tab, a team or the order changes the list in place: the page stays where it was scrolled (Eric, 16 Dec)
     poner('mensajes', marco.replace('Hibrido-', ''), p.vistas[marco], `mensajes ${dias}${vista ? ` ${vista}` : ''}${t && sel ? ` ${sel}` : ''}`);
+    // Equipos bridges to each person's and each team's CRM, their follow-up list (Eric, 20 Dec 2026)
+    if (vista === 'equipos') conCRM(r);
     // Equipos and Tito have no phone drawing: on the phone they wear the phone's bar and tabs, in one column
     if (t && vista) vistaTel(vista, p.vistas['Hibrido-tel-mensajes'] || '');
     arreglarMensajes(partes[1]); if (LISTA) arreglarLista();
@@ -594,6 +596,38 @@ async function mensajes(resto, calla) {
     fuera('Esta página no se pudo mostrar', `<span>Algo falló al dibujar esta página.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar style="color: #0a6f7c; font-weight: 650">Reintentar</a></span>`);
   }
 }
+/** "Abrir CRM" on Equipos (Eric, 20 Dec 2026: "bridge from there directly into the CRM"). Each person's CRM is their
+ *  follow-up list, the link they open from WhatsApp (ligas_personas; anyone with it can work it, Eric is fine with that).
+ *  At the top, one button lists everyone's and every team's; each person's row in "Quién tiene qué" gets its own. */
+const NOMBRE_CRM = { luis: 'Luis Quezada', melanie: 'Melanie Harris', michael: 'Michael Dunlop', diana: 'Diana González', carlos: 'Carlos Tapia', joseluis: 'José Luis Zamora' };
+function conCRM(r) {
+  const gente = Object.entries((r && r.ligasP) || {}).filter(([k, u]) => NOMBRE_CRM[k] && u), equipos = Object.entries((r && r.ligasEq) || {}).filter(([k, u]) => r.equipos && r.equipos[k] && u);
+  if (!gente.length && !equipos.length) return;
+  const hoja = app.querySelector('.z-hoja'); if (!hoja) return;
+  const barra = document.createElement('div');
+  barra.style.cssText = 'display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 16px';
+  barra.innerHTML = `<label style="position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 10px; background: #0a6f7c; color: #fff; font: 650 15px/1 Archivo, system-ui, sans-serif; cursor: pointer">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Abrir CRM
+      <select aria-label="Abrir el CRM de" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px">
+        <option value="">Abrir el CRM de…</option>
+        <optgroup label="Personas">${gente.map(([k, u]) => `<option value="${escR(u)}">${escR(NOMBRE_CRM[k])}</option>`).join('')}</optgroup>
+        <optgroup label="Equipos">${equipos.map(([k, u]) => `<option value="${escR(u)}">${escR(r.equipos[k].nombre || k)}</option>`).join('')}</optgroup>
+      </select></label>
+    <span style="font: 400 14px/1.4 Archivo, system-ui, sans-serif; color: #69635a">La lista de seguimiento de cada quien, como la abre desde WhatsApp.</span>`;
+  hoja.prepend(barra);
+  const sel = barra.querySelector('select');
+  sel.addEventListener('change', () => { if (sel.value) window.open(sel.value, '_blank', 'noopener'); sel.value = ''; });
+  // each person's row: their name opens nothing; "Abrir su CRM" under it does
+  const deNombre = new Map(gente.map(([k, u]) => [NOMBRE_CRM[k], u]));
+  for (const tr of app.querySelectorAll('table tbody tr')) {
+    const c0 = tr.firstElementChild; if (!c0) continue;
+    const n = [...deNombre.keys()].find((x) => c0.textContent.replace(/\s+/g, ' ').trim().startsWith(x)); if (!n) continue;
+    const a = document.createElement('a'); a.href = deNombre.get(n); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Abrir su CRM';
+    a.style.cssText = 'display: inline-flex; align-items: center; min-height: 44px; font: 650 14px/1.2 Archivo, system-ui, sans-serif; color: #0a6f7c';
+    c0.append(document.createElement('br'), a);
+  }
+}
+
 /** Mensajes → Equipos and Tito on the phone (Eric, 20 Dec 2026: "this screen is broken"; they were the computer's page
  *  squeezed). The computer's header and its view tabs give way to the phone's bar (Bandeja, Equipos, Tito) and bottom
  *  tabs, taken from the phone's Bandeja; the cards go to one column; each table becomes one block per row, its first

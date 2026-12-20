@@ -713,6 +713,13 @@ client name or contact.
     calendar is drawn, cached for 10 minutes.
   - Velada (`cotizador/`) has an `events` table, but it was empty on 18 Dec 2026, so it can't stand in yet.
 
+## Abrir CRM (20 Dec 2026)
+
+Mensajes → Equipos bridges to each person's CRM, their follow-up list (the no-login link they open from WhatsApp, kept
+in `ligas_personas`; whoever has the link can work it, and Eric is fine with the team seeing each other's). An "Abrir CRM"
+button at the top lists every person and every team; each person's row in "Quién tiene qué" has "Abrir su CRM"
+(`conCRM` in `diseno/app/app.js`; the links come in `/api/conversaciones` as `ligasP` for managers and `ligasEq`).
+
 ## Phone audit (20 Dec 2026)
 
 Eric asked for every phone screen to be checked. `SOLO=MOV VER=1 node diseno/comparar/flujo.mjs` opens 22 phone screens

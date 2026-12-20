@@ -194,6 +194,15 @@ const medirTel = (p) => p.evaluate(() => {
   return [...out];
 });
 const hallazgosTel = [];
+// Equipos bridges to each person's and each team's CRM (their follow-up list): the button at the top and a link per person
+{ envC = envConv(momento('2026-12-16', '08:30')); const v = await abrir({ cuando: momento('2026-12-16', '08:30'), ancho: 1440, ruta: '#/mensajes/equipos' }); rellena = true;
+  await v.p.waitForFunction(() => document.documentElement.dataset.listo !== undefined && !document.body.classList.contains('v-espera'), null, { timeout: 15000 }).catch(() => {});
+  const crm = await v.p.evaluate(() => { const s = document.querySelector('#app select[aria-label="Abrir el CRM de"]'); const ops = s ? [...s.options].map((o) => o.textContent) : [];
+    return { ops, fila: [...document.querySelectorAll('#app table a')].filter((a) => a.textContent === 'Abrir su CRM').length }; });
+  ok(crm.ops.includes('Luis Quezada') && crm.ops.includes('Eventos') && crm.fila >= 3, `CRM1 Equipos abre el CRM de cada quien: ${crm.ops.length} opciones, ${crm.fila} filas con su liga`);
+  await v.p.evaluate(() => { const s = document.querySelector('#app select[aria-label="Abrir el CRM de"]'); s.value = s.options[2].value; s.dispatchEvent(new Event('change')); });
+  const abierta = await v.p.evaluate(() => window.__abiertas.slice(-1)[0] || '');
+  ok(/^https:\/\/reservaciones\.example\/s\//.test(abierta) && !v.errores.length, `CRM2 elegir a alguien abre su lista: ${abierta} ${v.errores.join(' | ')}`); await v.cerrar(); }
 for (const ancho of [360, 390]) for (const [que, cuando, ruta, fila] of PANTALLAS_TEL) {
   if (/reseñas/.test(que)) envR = envReal(); if (/mensajes/.test(que)) envC = envConv(cuando);
   const v = await abrir({ cuando, ancho, ruta }); rellena = true;

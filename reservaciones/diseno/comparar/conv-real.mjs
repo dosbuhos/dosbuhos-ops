@@ -7,7 +7,7 @@
 // note or message: names are made up, contacts are fake and every text is filler.
 // conversacionesReales(dias, ahora) answers as GET /api/conversaciones would: the rows go into Node's SQLite with the
 // app's own migrations and through the Worker's own reporte(); detalleReal(id) as GET /api/conversacion.
-import { reporte, detalle } from '../../src/conversaciones.js';
+import { reporte, detalle, EQUIPOS, EQUIPO } from '../../src/conversaciones.js';
 import { propia } from '../../test/d1.js';
 
 // k|id prefix|canal|fuente|creada (s)|actualizada (min after)|mensajes|calificada (ms)|puntaje|resuelta|resultado|tema|
@@ -283,6 +283,10 @@ export function envConv(ahora = Date.parse('2026-12-16T14:30:00Z')) {
 }
 /** What GET /api/conversaciones?dias= answers for the real conversations at `ahora`, as `yo`. */
 export async function conversacionesReales(dias, ahora, yo = { nombre: 'Prueba Uno', rol: 'admin', ventas: true, gerencia: true, admin: true }, env = envConv(ahora)) {
-  return { ...(await reporte(env, dias, ahora)), yo, hoy: new Date(ahora - 6 * 3600_000).toISOString().slice(0, 10) };
+  // the follow-up lists' links, shaped as the Worker sends them (people for managers only; every team; the teams)
+  const liga = (k) => `https://reservaciones.example/s/${k}`;
+  return { ...(await reporte(env, dias, ahora)), yo, hoy: new Date(ahora - 6 * 3600_000).toISOString().slice(0, 10), equipos: EQUIPOS,
+    ligasEq: Object.fromEntries(Object.keys(EQUIPOS).map((k) => [k, liga(`eq-${k}`)])),
+    ligasP: yo.gerencia ? Object.fromEntries(Object.keys(EQUIPO).filter((k) => k !== 'eric').map((k) => [k, liga(k)])) : {} };
 }
 export const detalleReal = (env, id) => detalle(env, id);
