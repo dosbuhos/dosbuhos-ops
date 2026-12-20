@@ -285,7 +285,7 @@ export async function miniaturas(caja) {
   if (caja.boton === undefined) caja.boton = caja.innerHTML;                  // "Hacer el flyer", kept while this month has none
   const lleno = fs.length >= MAX;
   // the same idea's flyers from other months, under their own heading and with their month, open on their own month
-  const otros = ot.length ? `<div style="margin-top: 14px;">${filaTiles('Hechos para otro mes', ot.map((x) => tile(x, false, `data-accion="flyer" data-flyer-id="${x.id}" data-llave="${esc(x.llave)}"`, nombreMes(x.mes))).join(''))}</div>` : '';
+  const otros = ot.length ? `<div style="margin-top: 14px;">${filaTiles('Hechos para otro mes', ot.map((x) => tile(x, false, `data-accion="flyer" data-flyer-id="${x.id}" data-flyer-llave="${esc(x.llave)}"`, nombreMes(x.mes))).join(''))}</div>` : '';
   caja.innerHTML = `<style>.fl-gira { animation: fl-g 0.9s linear infinite; } @keyframes fl-g { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .fl-gira { animation: none; } }</style>`
     + (fs.length ? filaTiles(`Flyers (${fs.length} de ${MAX})`, `${j.puede ? tileNuevo(lleno, 'data-accion="flyer" data-nuevo="1"') : ''}${fs.slice(0, MAX).map((x) => tile(x, false, `data-accion="flyer" data-flyer-id="${x.id}"`)).join('')}`) : caja.boton) + otros;
   await pintarMinis(caja, fs.concat(ot));
