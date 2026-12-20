@@ -176,9 +176,11 @@ export async function traerMeta(env, ahora, fetcher = fetch) {
   for (const plataforma of ['instagram', 'messenger']) {
     let traidos = 0, error = '';
     try {
-      const url = `${GRAPH}/me/conversations?platform=${plataforma}&fields=updated_time,participants,messages.limit(25){id,created_time,from,message}&limit=20`;
-      const j = await (await fetcher(url, { headers: { authorization: `Bearer ${env.META_PAGE_TOKEN}` } })).json();
-      if (j.error) throw new Error(String(j.error.message || 'Meta no respondió').slice(0, 200));
+      // the list first, then each recent conversation's messages: Instagram refuses both in one call ("reduce the amount of data")
+      const pedir = async (ruta) => { const j = await (await fetcher(`${GRAPH}/${ruta}`, { headers: { authorization: `Bearer ${env.META_PAGE_TOKEN}` } })).json();
+        if (j.error) throw new Error(String(j.error.message || 'Meta no respondió').slice(0, 200)); return j; };
+      const j = await pedir(`me/conversations?platform=${plataforma}&fields=updated_time,participants&limit=25`);
+      for (const c of j.data || []) if (c.id && Date.parse(c.updated_time) >= ahora - TRAER_MS) c.messages = (await pedir(`${encodeURIComponent(c.id)}?fields=messages.limit(20){id,created_time,from,message}`)).messages;
       // our side: the account the token speaks for; with no list (Meta didn't say), the one in every conversation
       let nuestra = nuestras[plataforma];
       if (!nuestra.size) { const cuenta = new Map(); for (const c of j.data || []) for (const p of c.participants?.data || []) cuenta.set(String(p.id), (cuenta.get(String(p.id)) || 0) + 1);

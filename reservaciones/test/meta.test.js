@@ -180,9 +180,9 @@ test("Meta's conversation list fills what the webhook missed, once, with the per
   const fetcher = async (u) => {
     u = String(u);
     if (u.includes('/debug_token')) return new Response(JSON.stringify({ data: { is_valid: true, profile_id: '197', granular_scopes: [{ scope: 'instagram_manage_messages', target_ids: ['178'] }] } }));
-    if (u.includes('platform=instagram')) return new Response(JSON.stringify({ data: [{ updated_time: t(AHORA - 60_000), participants: { data: [{ id: '178', username: 'vinedodosbuhos' }, { id: '111', username: 'ana' }] },
-      messages: { data: [{ id: 'm9', created_time: t(AHORA - 60_000), from: { id: '178' }, message: 'Sí, de 12 a 7.' }, { id: 'm1', created_time: t(AHORA - 120_000), from: { id: '111' }, message: 'Hola, ¿abren mañana?' }] } },
-      { updated_time: t(AHORA - 40 * 86_400_000), participants: { data: [{ id: '178' }, { id: '444' }] }, messages: { data: [{ id: 'viejo', created_time: t(AHORA - 40 * 86_400_000), from: { id: '444' }, message: 'hola' }] } }] }));
+    if (u.includes('platform=instagram')) return new Response(JSON.stringify({ data: [{ id: 'c1', updated_time: t(AHORA - 60_000), participants: { data: [{ id: '178', username: 'vinedodosbuhos' }, { id: '111', username: 'ana' }] } },
+      { id: 'c2', updated_time: t(AHORA - 40 * 86_400_000), participants: { data: [{ id: '178' }, { id: '444' }] } }] }));
+    if (u.includes('/c1?fields=messages')) return new Response(JSON.stringify({ messages: { data: [{ id: 'm9', created_time: t(AHORA - 60_000), from: { id: '178' }, message: 'Sí, de 12 a 7.' }, { id: 'm1', created_time: t(AHORA - 120_000), from: { id: '111' }, message: 'Hola, ¿abren mañana?' }] } }));
     if (u.includes('platform=messenger')) return new Response(JSON.stringify({ error: { message: 'Falta un permiso' } }));
     if (u.includes('/111?fields=name,username')) return new Response(JSON.stringify({ name: 'Ana Ruiz', username: 'ana' }));
     throw new Error(`no esperada: ${u}`);
