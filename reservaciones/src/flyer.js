@@ -465,6 +465,8 @@ export async function falloTrabajo(env, id, e) {
   await env.DB.prepare("UPDATE flyers SET trabajo='', trabajo_error=?, listo=?, actualizado=? WHERE id=?").bind(m, Date.now(), Date.now(), id).run();
 }
 const PRIMERO = { hacer: 'idea', cambio: 'cambio' };
+// at most this many flyers per program (Eric, 20 Dec 2026: "a maximum of like 5 or 10 slots"); the studio shows them as slots
+export const MAX_FLYERS = 6;
 const atorado = (f, ahora) => f.trabajo && f.trabajo_desde && ahora - f.trabajo_desde > 60 * 60000;   // an hour with no end
 /** Starts the job on a flyer (its first step written right away, so the screen and the card show it at once). */
 async function empezar(env, f, { tipo, pedido = '', quien, email, hoy, ahora }) {
@@ -534,6 +536,8 @@ export async function api(request, env, { ruta, url, yo, hoy, ahora, fetcher = f
     if (f && f.trabajo && !atorado(f, ahora)) return json({ flyer: await publico(db, f) });      // already on it
     if (!f) {
       const ficha = await fichaFlyer(env, b.llave, hoy); if (!ficha) return json({ error: 'Ese programa ya no existe.' }, 404);
+      const n = ((await db.prepare("SELECT COUNT(*) AS n FROM flyers WHERE llave=? AND estado != 'descartado'").bind(String(b.llave)).first()) || {}).n || 0;
+      if (n >= MAX_FLYERS) return json({ error: `Este programa ya tiene ${MAX_FLYERS} flyers. Quita uno para hacer otro.` }, 409);
       const r = await db.prepare('INSERT INTO flyers (llave, titulo, mes, pedido, por, por_email, creado, actualizado) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
         .bind(String(b.llave), corto(ficha.titulo, 200), ficha.mes, corto(b.pedido || '', 1000), corto(quien, 120), String(email).toLowerCase(), ahora, ahora).run();
       f = await uno(db, r.meta.last_row_id);

@@ -146,20 +146,22 @@ const leerFlyers = () => fetch(new URL(`api/flyer?llave=${encodeURIComponent(v.l
 function vigilar() {
   if (!v) return; v.trabajando = !!(v.f && v.f.trabajo);
   clearInterval(v.sondeo); clearInterval(v.reloj); v.sondeo = v.reloj = null;
-  if (!v.trabajando) return;
+  if (!v.flyers.some((x) => x.trabajo) && !v.trabajando) return;      // every slot keeps its status up to date
   v.reloj = setInterval(() => { const r = v && v.raiz.querySelector('[data-reloj]'); if (r) r.textContent = reloj(); }, 1000);
   v.sondeo = setInterval(async () => {
     if (!v || document.visibilityState !== 'visible') return;
-    const antes = v.f; let j; try { j = await leerFlyers(); } catch { return; }
+    const antes = v.f, otros = v.flyers.map((x) => `${x.id}:${x.trabajo}:${x.version}`).join(); let j; try { j = await leerFlyers(); } catch { return; }
     if (!v || v.f !== antes) return;
-    v.flyers = j.flyers || []; const f = v.flyers.find((x) => x.id === antes.id) || antes, cambio = f.trabajo !== antes.trabajo;
+    v.flyers = j.flyers || []; const f = antes ? v.flyers.find((x) => x.id === antes.id) || antes : null;
+    const cambio = !!f && f.trabajo !== antes.trabajo, slots = v.flyers.map((x) => `${x.id}:${x.trabajo}:${x.version}`).join() !== otros;
     v.f = f;
+    if (!f || !antes.trabajo) { if (slots) { vigilar(); pintar(); } return; }
     if (!f.trabajo) {
       v.aviso = f.trabajoError ? '' : antes.trabajo === 'cambio' ? ((f.revision && f.revision.explicacion) || 'Cambio hecho.') : 'Listo. Revisa las palabras y descárgalo, o pide un cambio.';
       dispatchEvent(new Event('pulso:avisos'));                 // the red dot on Programas, read now
       vigilar(); pintar(); return;
     }
-    if (cambio || f.version !== antes.version) pintar();
+    if (cambio || slots || f.version !== antes.version) pintar();
   }, 5000);
 }
 function cerrar() {
@@ -207,8 +209,7 @@ function pintar() {
       <select id="fl-cal" data-cal style="${campo}"><option value="">Calificación</option>${NOTAS.map((n) => `<option${(v.cal || f.calificacion) === n ? ' selected' : ''}>${n}</option>`).join('')}</select>
       <textarea data-nota rows="2" aria-label="Qué funciona y qué no" style="${campo}" placeholder="Qué funciona y qué no (Claude lo lee en los siguientes flyers)">${esc(v.nota || f.nota || '')}</textarea>
       <button type="button" data-aprobar style="${btn(true, 'width: 100%;')}">${f.estado === 'aprobado' ? 'Guardar la calificación' : 'Aprobar'}</button></div>` : '';
-  const otros = v.flyers.length > 1 && !v.trabajando ? `<div>${rotulo('Otros flyers de este programa')}<div style="display: flex; gap: 8px; flex-wrap: wrap;">${v.flyers.filter((x) => x.id !== (f && f.id)).map((x) => `<button type="button" data-abrir="${x.id}" style="${btn(false, 'min-height: 38px; font-size: 13.5px;')}">${esc((x.direccion && x.direccion.titular || 'Sin título').replace(/\*/g, ''))}${x.estado === 'aprobado' ? ` · ${esc(x.calificacion)}` : ''}</button>`).join('')}</div></div>` : '';
-  const mas = f && v.puede && !v.trabajando ? `<div style="display: flex; gap: 8px;">${incompleto(f) ? `<button type="button" data-seguir style="${btn(true, 'flex: 1 1 0; min-width: 0;')}">Seguir</button>` : `<button type="button" data-otro style="${btn(false, 'flex: 1 1 0; min-width: 0;')}">Otra idea</button>`}<button type="button" data-quitar style="${btn(false, 'flex: 1 1 0; min-width: 0;')}">Quitar este flyer</button></div>` : '';
+  const mas = f && v.puede && !v.trabajando ? `<div style="display: flex; gap: 8px;">${incompleto(f) ? `<button type="button" data-seguir style="${btn(true, 'flex: 1 1 0; min-width: 0;')}">Seguir</button>` : ''}<button type="button" data-quitar style="${btn(false, 'flex: 1 1 0; min-width: 0;')}">Quitar este flyer</button></div>` : '';
   const parado = f && !t && f.trabajoError ? `${incompleto(f) ? 'El flyer se quedó a medias' : 'El cambio no salió'}: ${f.trabajoError}${incompleto(f) && v.puede ? ' Toca "Seguir" para terminarlo; lo que ya está hecho no se repite.' : ''}` : '';
   const vistos = (f && !t && f.revision && f.revision.problemas) || [];
   const avisos = [v.error ? caja(C.rojo, C.rojoF, esc(v.error)) : '', parado ? caja(C.rojo, C.rojoF, esc(parado)) : '', v.aviso ? caja(C.acento, C.acentoF, esc(v.aviso)) : '',
@@ -217,7 +218,7 @@ function pintar() {
   const dos = ancho && f && f.version;
   const col1 = `<div style="display: flex; flex-direction: column; gap: 12px;${dos ? ' position: sticky; top: 0;' : ''}">${vista}${progreso}</div>`;
   const faltaT = textos ? '<div data-faltan></div>' : '';
-  const col2 = `<div style="display: flex; flex-direction: column; gap: 16px;">${avisos}${vacio}${idea}${faltaT}${textos}${ayudaT}${cambiar}${versiones}${bajar}${aprobar}${mas}${otros}</div>`;
+  const col2 = `<div style="display: flex; flex-direction: column; gap: 16px;">${ranuras()}${avisos}${vacio}${idea}${faltaT}${textos}${ayudaT}${cambiar}${versiones}${bajar}${aprobar}${mas}</div>`;
   v.raiz.innerHTML = `<style>#flyer .fl-gira { animation: fl-g 0.9s linear infinite; } @keyframes fl-g { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { #flyer .fl-gira { animation: none; } } #flyer button:focus-visible, #flyer textarea:focus-visible, #flyer select:focus-visible { outline: 2px solid ${C.acento}; outline-offset: 2px; }</style>
   <div data-velo style="position: fixed; inset: 0; z-index: 80; background: rgba(28,26,24,.5); display: flex; align-items: ${ancho ? 'center' : 'flex-end'}; justify-content: center;">
    <div role="dialog" aria-modal="true" aria-label="Flyer de ${esc(v.titulo)}" style="width: ${ancho ? 'min(1080px, 94vw)' : '100%'}; max-height: ${ancho ? '92vh' : '96vh'}; display: flex; flex-direction: column; background: ${C.fondo}; border-radius: ${ancho ? '16px' : '16px 16px 0 0'}; overflow: hidden; color: ${C.tinta}; font: 400 15px Archivo, system-ui, sans-serif;">
@@ -232,7 +233,7 @@ function pintar() {
   if (foco) { const el = v.raiz.querySelector(`#${CSS.escape(foco)}`); if (el) el.focus(); }
   for (const t of v.raiz.querySelectorAll('textarea')) crecer(t);
   marcarFaltas();
-  redibujar();
+  redibujar(); pintarMinis();
 }
 /** A fact Claude did not have is written [DEFINIR]: say which fields still have it, and keep the flyer from leaving
  *  (download, approve) until someone writes it in. Runs after every paint and every keystroke. */
@@ -241,6 +242,33 @@ function marcarFaltas() {
   if (!v) return; const l = faltan(v.f), caja1 = v.raiz.querySelector('[data-faltan]');
   if (caja1) caja1.innerHTML = l.length ? caja(C.ambar, C.ambarF, `<b>Falta un dato.</b> ${esc(l.join(', '))} dice${l.length > 1 ? 'n' : ''} [DEFINIR]: escribe la hora, el precio o lo que falte en su lugar. Mientras diga [DEFINIR] no se puede descargar ni aprobar.`) : '';
   for (const b of v.raiz.querySelectorAll('[data-bajar], [data-aprobar]')) { b.disabled = l.length > 0; b.style.opacity = l.length ? '.45' : ''; b.style.cursor = l.length ? 'not-allowed' : 'pointer'; }
+}
+// ---- the program's flyers as slots (Eric, 20 Dec 2026: "several slots so that you can see the different ones you've
+// generated, maybe with a maximum of like 5 or 10"): a small picture of each, its state, and "+ Otra idea" up to MAX.
+// The server holds the same limit (src/flyer.js MAX_FLYERS).
+const MAX = 6;
+const estadoSlot = (x) => (x.trabajo ? 'Haciéndose' : x.trabajoError ? 'Se detuvo' : x.estado === 'aprobado' ? `Aprobado · ${x.calificacion}` : incompleto(x) ? 'A medias' : 'Borrador');
+function ranuras() {
+  if (!v || (!v.flyers.length && !v.f)) return '';
+  const lista = v.flyers.slice(0, MAX), lleno = v.flyers.length >= MAX;
+  const una = (x) => { const on = v.f && x.id === v.f.id, t = (x.direccion && x.direccion.titular || '').replace(/\*/g, '');
+    return `<button type="button" data-abrir="${x.id}" aria-pressed="${on}" aria-label="${esc(`${t || 'Flyer sin idea todavía'}: ${estadoSlot(x)}`)}" style="flex: none; width: 84px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; color: ${C.tinta};">
+      <span style="position: relative; display: block; width: 84px; height: 105px; border-radius: 7px; overflow: hidden; background: #e9e4d8; outline: 2px solid ${on ? C.acento : 'transparent'}; outline-offset: 2px;">${x.version ? `<img data-mini="${x.id}" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block;">` : ''}${x.trabajo ? `<span class="fl-gira" aria-hidden="true" style="position: absolute; left: 32px; top: 42px; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid ${C.acento}; border-right-color: transparent;"></span>` : ''}</span>
+      <span style="font-size: 12px; line-height: 1.25; color: ${x.trabajoError ? C.rojo : x.estado === 'aprobado' ? C.verde : C.tinta2}; font-weight: ${on ? 650 : 500};">${esc(estadoSlot(x))}</span></button>`; };
+  const nueva = v.puede ? (lleno ? `<span style="flex: none; width: 84px; height: 105px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; box-sizing: border-box; border: 1px dashed #c9c2b2; border-radius: 7px; font-size: 12px; line-height: 1.3; color: ${C.mut};">Quita uno para hacer otro</span>`
+    : `<button type="button" data-otro style="flex: none; width: 84px; height: 105px; border: 1px dashed ${C.acento}; border-radius: 7px; background: transparent; color: ${C.acento}; font: 650 13px Archivo, system-ui, sans-serif; cursor: pointer;">+ Otra idea</button>`) : '';
+  return `<div>${rotulo(`Flyers de este programa (${v.flyers.length} de ${MAX})`)}<div style="display: flex; gap: 10px; overflow-x: auto; padding: 3px 3px 4px; scrollbar-width: thin;">${nueva}${lista.map(una).join('')}</div></div>`;              // the new one first: on a phone the row scrolls
+}
+const minis = new Map();                                   // id:version:layout → a small JPEG of the drawn flyer
+async function pintarMinis() {
+  if (!v) return;
+  for (const im of v.raiz.querySelectorAll('img[data-mini]')) {
+    const x = v.flyers.find((y) => y.id === Number(im.dataset.mini)); if (!x || !x.version) continue;
+    const k = `${x.id}:${x.version}:${x.maqueta ? JSON.stringify(x.maqueta).length : 0}:${x.actualizado}`;
+    if (!minis.has(k)) minis.set(k, (async () => { const img = await cargarImg(urlImg(x.id, x.version)), c = document.createElement('canvas'); await dibujar(c, img, x.maqueta);
+      const p = document.createElement('canvas'); p.width = 168; p.height = 210; p.getContext('2d').drawImage(c, 0, 0, 168, 210); return p.toDataURL('image/jpeg', 0.85); })().catch(() => ''));
+    const url = await minis.get(k); if (url && im.isConnected) im.src = url;
+  }
 }
 /** A text box as tall as its text, so nothing hides behind a scroll. */
 const crecer = (t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
@@ -270,9 +298,9 @@ async function tocar(e) {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.hasAttribute('data-cerrar')) { cerrar(); return; }
   if (b.dataset.abrir) { v.f = v.flyers.find((x) => x.id === Number(b.dataset.abrir)) || v.f; Object.assign(v, { error: '', aviso: '' }); vigilar(); pintar(); return; }
+  if (b.hasAttribute('data-otro')) { v.f = null; v.pedido = ''; Object.assign(v, { error: '', aviso: '' }); vigilar(); pintar(); return; }   // the start form, with its "¿Algo en especial?"
   if (v.trabajando) return;
   if (b.hasAttribute('data-hacer')) return empezar('hacer', { llave: v.llave, pedido: v.pedido });
-  if (b.hasAttribute('data-otro')) { v.f = null; v.pedido = ''; return empezar('hacer', { llave: v.llave }); }
   if (b.hasAttribute('data-seguir')) return empezar('hacer', { llave: v.llave, id: v.f.id });
   if (b.dataset.ver) { const n = Number(b.dataset.ver); try { const j = await enviar('version', { id: v.f.id, n }); poner(j.flyer); pintar(); } catch (err) { v.error = String(err.message || err); pintar(); } return; }
   if (b.hasAttribute('data-cambiar')) {
