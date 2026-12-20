@@ -263,6 +263,8 @@ export function adaptarVentas(r, antes = null, { ahora = Date.now(), orden = '',
     propinas: pesosDe(t.propinas), propinasAntes: pesosDe(ta.propinas), tarjetas: pesosDe(suma((r.pagos || []).filter((p) => /tdc|tdd|tarjeta/i.test(p.tipo)), (p) => p.monto)),
     descuentos, descuentosAntes: A ? pesosDe(ta.descuentos) || 0 : undefined, bruto: neto + descuentos, brutoAntes: A ? (pesosDe(ta.neto) || 0) + (pesosDe(ta.descuentos) || 0) : undefined,
     abiertas: r.abiertas && r.abiertas.cuentas ? { cuentas: r.abiertas.cuentas, neto: pesosDe(r.abiertas.neto) || 0 } : undefined,
+    prepagos: r.prepagos && r.prepagos.n ? { n: r.prepagos.n, monto: pesosDe(r.prepagos.monto) || 0 } : undefined,
+    hueco: r.hueco || undefined,
     // the product table: its order ('piezas', or by what each sold), whether it shows every product the answer lists,
     // and that the answer may list fewer than were sold (its first 80)
     dias, lineas, productos, productosTotal: r.productosTotal, orden: orden === 'piezas' ? 'piezas' : undefined, todos: todos || undefined, todosVinos: todosVinos || undefined, masProductos: true, vinos, vinoTotal, vinoAparte, pagos,

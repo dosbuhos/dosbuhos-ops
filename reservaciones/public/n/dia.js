@@ -2535,10 +2535,14 @@ ${kpis()}
     return `${SEM[p.w]} ${p.d}`;
   };
   var enCursoNota = !EN_CURSO ? "" : ES_DIA ? "Hoy, en curso." : `${May(NOM)} en curso${V.hoy ? `: va hasta hoy, ${DIA_DE(V.hoy)}` : ""}.`;
+  var huecoParrot = !V.hueco ? "" : V.hueco.primera ? `Parrot no tiene cuentas antes de las ${V.hueco.primera}, y hay mesas sentadas desde las ${V.hueco.sentadas}. Revisa la terminal: lo que falte llega solo cuando suba a Parrot.` : `Parrot no tiene cuentas de hoy, y hay mesas sentadas desde las ${V.hueco.sentadas}. Revisa la terminal: lo que falte llega solo cuando suba a Parrot.`;
   var heroeNota = [
+    huecoParrot,
     SIN_CUENTAS ? "" : `Sin IVA. Con IVA, ${pesos(V.conIva)}.`,
     EN_CURSO && V.hoy && !ES_DIA ? `Va hasta hoy, ${DIA_DE(V.hoy)}.` : "",
-    V.abiertas && V.abiertas.cuentas ? `Hay ${V.abiertas.cuentas === 1 ? "una cuenta abierta" : `${V.abiertas.cuentas} cuentas abiertas`} por ${pesos(V.abiertas.neto || 0)} m\xE1s.` : ""
+    V.abiertas && V.abiertas.cuentas ? `Hay ${V.abiertas.cuentas === 1 ? "una cuenta abierta" : `${V.abiertas.cuentas} cuentas abiertas`} por ${pesos(V.abiertas.neto || 0)} m\xE1s.` : "",
+    // today's OpenTable prepayments, which the figure leaves to Recorridos (Eric, 20 Dec 2026)
+    V.prepagos && V.prepagos.n ? `${V.prepagos.n === 1 ? "Un prepago" : `${V.prepagos.n} prepagos`} de OpenTable para hoy, ${pesos(V.prepagos.monto || 0)}.` : ""
   ].filter(Boolean).join(" ");
   var lunesN = (y2, m3, n) => {
     const w = new Date(Date.UTC(y2, m3 - 1, 1)).getUTCDay(), d2 = 1 + (8 - w) % 7 + 7 * (n - 1);
@@ -2573,7 +2577,7 @@ ${kpis()}
   var nd = V.dias.length;
   var servicio = !nd ? "" : EN_CURSO ? `${nd === 1 ? "va un d\xEDa" : `van ${Num(nd)} d\xEDas`} de servicio` : `${Num(nd)} ${nd === 1 ? "d\xEDa" : "d\xEDas"} de servicio`;
   var festivos = festivosV.length ? `con ${y(festivosV)}` : "sin d\xEDas festivos";
-  var sinVenta = nd ? "" : `${EN_CURSO ? `${May(NOM)} en curso, todav\xEDa sin ventas` : `${May(NOM)} sin ventas`}${festivosV.length ? `, ${festivos}` : ""}.`;
+  var sinVenta = nd ? "" : V.hueco ? "Hoy, en curso." : `${EN_CURSO ? `${May(NOM)} en curso, todav\xEDa sin ventas` : `${May(NOM)} sin ventas`}${festivosV.length ? `, ${festivos}` : ""}.`;
   var climaLinea = sinVenta || [cieloDice, ES_DIA ? festivosV.length ? `${May(y(festivosV))}.` : "" : `${May(servicio)}, ${festivos}.`].filter(Boolean).join(" ");
   var climaLineaTel = sinVenta || [cieloDice, ES_DIA ? festivosV.length ? `${May(y(festivosV))}.` : "" : `${May(festivos)}.`].filter(Boolean).join(" ");
   var hastaHoy = EN_CURSO && (ES_MES || ES_ANIO);

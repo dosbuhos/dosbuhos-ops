@@ -2,7 +2,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { ventas, periodoDe, lineaDe, olvidar, COMENSALES_DESDE } from '../src/ventas.js';
-import { growth, ms, cuenta, historia, reserva } from './d1.js';
+import { growth, ms, cuenta, historia, reserva, cargo } from './d1.js';
 
 const HOY = '2026-11-22', AHORA = ms(HOY, '20:00');
 beforeEach(() => olvidar());
@@ -99,4 +99,20 @@ test('missing is missing: guests before the trusted date, days nobody recorded, 
   assert.equal(futuro.corte, null); assert.equal(futuro.total.neto, null); assert.equal(futuro.serie.every((d) => d.futuro && d.neto === null), true);
   const mes = await ventas({ GROWTH: G.d1 }, 'mes', '2026-11-10', HOY, AHORA);
   assert.equal(mes.enCurso, true); assert.equal(mes.corte, HOY); assert.equal(mes.serie.length, 30); assert.equal(mes.total.neto, 1200000); assert.equal(mes.atras, 28);
+});
+
+// Sunday 20 Dec 2026: Parrot had no morning checks though tables were seated from 10:52 — the screen says so, and names
+// today's OpenTable prepayments, instead of reading as a day without sales (Eric: "This is definitely wrong").
+test('today: OpenTable prepayments and a Parrot gap are said beside the figure', async () => {
+  const { db, d1 } = growth(), env = { GROWTH: d1 };
+  cuenta(db, { fecha: '2026-12-19', hora: '14:00' });
+  reserva(db, { fecha: '2026-12-20', hora: '10:45', sentado: ms('2026-12-20', '10:52') });
+  cuenta(db, { fecha: '2026-12-20', hora: '13:28', estado: 'OPEN' });
+  cargo(db, { fecha: '2026-12-20', monto: 247500 }); cargo(db, { fecha: '2026-12-20', monto: 247500 });
+  const r = await ventas(env, 'dia', '2026-12-20', '2026-12-20', ms('2026-12-20', '14:20'));
+  assert.deepEqual(r.prepagos, { n: 2, monto: 495000 });
+  assert.deepEqual(r.hueco, { sentadas: '10:52', primera: '13:28' });
+  // a check within the hour of the first table: no gap
+  cuenta(db, { fecha: '2026-12-20', hora: '11:20' });
+  assert.equal((await ventas(env, 'dia', '2026-12-20', '2026-12-20', ms('2026-12-20', '14:20'))).hueco, null);
 });

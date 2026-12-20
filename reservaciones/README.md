@@ -736,6 +736,14 @@ in `ligas_personas`; whoever has the link can work it, and Eric is fine with the
 button at the top lists every person and every team; each person's row in "Quién tiene qué" has "Abrir su CRM"
 (`conCRM` in `diseno/app/app.js`; the links come in `/api/conversaciones` as `ligasP` for managers and `ligasEq`).
 
+## Ventas: today's prepayments and Parrot gaps (20 Dec 2026)
+
+Under the day's figure (closed Parrot checks only), the open checks are joined by today's OpenTable prepayments from
+Stripe ("2 prepagos de OpenTable para hoy, $4,950"); the figure still leaves them to Recorridos, which matches them so
+nothing is counted twice. When OpenTable has tables seated for over an hour and Parrot has no check from that time
+(`hueco` in `/api/ventas`), the header says so and asks to check the terminal, instead of "Día sin ventas": on 20 Dec
+2026 Parrot's cloud had nothing before 13:28 though tables were seated from 10:52.
+
 ## Messages as people read them (20 Dec 2026)
 
 A card's conversation shows each message the way it was written (`limpiarMensaje` in `diseno/app/adaptar.js`): its own

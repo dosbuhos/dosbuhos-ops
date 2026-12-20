@@ -191,6 +191,19 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
     ? await db.prepare("SELECT COUNT(*) AS cuentas, SUM(total_minor - taxes_minor) AS neto, SUM(COALESCE(customers, 0)) AS comensales, group_concat(NULLIF(table_name, ''), ', ') AS mesas FROM pos_orders WHERE status = 'OPEN' AND local_date = ?").bind(hoy).first()
     : null;
 
+  // Today's OpenTable prepayments, said beside the figure (it counts closed Parrot checks only; Recorridos matches them so
+  // nothing is counted twice), and a gap check: tables seated with no Parrot check for over an hour means the terminal
+  // did not reach Parrot's cloud, not a day without sales (Eric, 20 Dec 2026: "Sunday is showing no money closed").
+  const esHoy = hoy >= P.desde && hoy <= P.hasta;
+  const [prep, otS, posP] = esHoy ? await Promise.all([
+    db.prepare("SELECT COUNT(*) AS n, SUM(amount_minor - refunded_minor) AS m FROM stripe_payments WHERE source = 'opentable' AND status = 'succeeded' AND service_date = ?").bind(hoy).first(),
+    db.prepare('SELECT MIN(seated_at) AS s FROM ot_reservations WHERE service_date = ? AND seated_at IS NOT NULL').bind(hoy).first(),
+    db.prepare("SELECT MIN(created_at) AS c FROM pos_orders WHERE local_date = ? AND status <> 'VOIDED'").bind(hoy).first(),
+  ]).catch(() => [null, null, null]) : [null, null, null];
+  const hora = (ms) => new Date(ms - OFFSET_S * 1000).toISOString().slice(11, 16);
+  const sentada = n(otS && otS.s), primera = n(posP && posP.c);
+  const hueco = sentada && ahora - sentada > 60 * 60_000 && (!primera || primera - sentada > 60 * 60_000) ? { sentadas: hora(sentada), primera: primera ? hora(primera) : null } : null;
+
   const porLinea = new Map(LINEAS.map((l) => [l.id, { ...l, neto: 0, categorias: new Map() }]));
   const items = productos.map((p) => ({ nombre: String(p.nombre), categoria: String(p.categoria || 'Sin categoría'), linea: lineaDe(p.categoria), cantidad: n(p.cantidad), neto: n(p.neto) })).filter((p) => p.neto > 0 || p.cantidad > 0);
   for (const p of items) { const l = porLinea.get(p.linea); l.neto += p.neto; l.categorias.set(p.categoria, (l.categorias.get(p.categoria) || 0) + p.neto); }
@@ -214,6 +227,7 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
     reservas: reservas.filter((r) => r.estado !== 'walk_in').map((r) => ({ estado: r.estado, reservas: n(r.reservas), personas: n(r.personas) })),
     sinReserva: (() => { const w = reservas.find((r) => r.estado === 'walk_in'); return w ? { visitas: n(w.reservas), personas: n(w.personas) } : null; })(),
     fresco: fresco?.t ?? null,
+    prepagos: prep && n(prep.n) ? { n: n(prep.n), monto: n(prep.m) } : null, hueco,
     abiertas: abiertas?.cuentas ? { cuentas: n(abiertas.cuentas), neto: n(abiertas.neto), comensales: n(abiertas.comensales), mesas: String(abiertas.mesas || '') } : null,
     ...(ligadas ? { canales: porCanal(ligadas), cobroRed: cobroRed(ligadas), diferencias: { total: difs.length, ejemplos: difs.slice(0, 5) }, vip } : {}),
   };

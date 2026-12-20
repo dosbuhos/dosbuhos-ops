@@ -50,8 +50,13 @@ const DIA_DE = (f) => { const p = fecha(f); return `${SEM[p.w]} ${p.d}`; };
  *  checks still open hold, which the figure does not count yet. */
 /** What a report's header says of a week that is not over: "Semana en curso: va hasta hoy, viernes 11." */
 export const enCursoNota = !EN_CURSO ? '' : ES_DIA ? 'Hoy, en curso.' : `${May(NOM)} en curso${V.hoy ? `: va hasta hoy, ${DIA_DE(V.hoy)}` : ''}.`;
-export const heroeNota = [SIN_CUENTAS ? '' : `Sin IVA. Con IVA, ${pesos(V.conIva)}.`, EN_CURSO && V.hoy && !ES_DIA ? `Va hasta hoy, ${DIA_DE(V.hoy)}.` : '',
-  V.abiertas && V.abiertas.cuentas ? `Hay ${V.abiertas.cuentas === 1 ? 'una cuenta abierta' : `${V.abiertas.cuentas} cuentas abiertas`} por ${pesos(V.abiertas.neto || 0)} más.` : ''].filter(Boolean).join(' ');
+/** Tables seated an hour or more with no Parrot check: the terminal did not reach Parrot's cloud (20 Dec 2026). */
+export const huecoParrot = !V.hueco ? '' : V.hueco.primera ? `Parrot no tiene cuentas antes de las ${V.hueco.primera}, y hay mesas sentadas desde las ${V.hueco.sentadas}. Revisa la terminal: lo que falte llega solo cuando suba a Parrot.`
+  : `Parrot no tiene cuentas de hoy, y hay mesas sentadas desde las ${V.hueco.sentadas}. Revisa la terminal: lo que falte llega solo cuando suba a Parrot.`;
+export const heroeNota = [huecoParrot, SIN_CUENTAS ? '' : `Sin IVA. Con IVA, ${pesos(V.conIva)}.`, EN_CURSO && V.hoy && !ES_DIA ? `Va hasta hoy, ${DIA_DE(V.hoy)}.` : '',
+  V.abiertas && V.abiertas.cuentas ? `Hay ${V.abiertas.cuentas === 1 ? 'una cuenta abierta' : `${V.abiertas.cuentas} cuentas abiertas`} por ${pesos(V.abiertas.neto || 0)} más.` : '',
+  // today's OpenTable prepayments, which the figure leaves to Recorridos (Eric, 20 Dec 2026)
+  V.prepagos && V.prepagos.n ? `${V.prepagos.n === 1 ? 'Un prepago' : `${V.prepagos.n} prepagos`} de OpenTable para hoy, ${pesos(V.prepagos.monto || 0)}.` : ''].filter(Boolean).join(' ');
 
 // ---- the line over the title: the weather the period had, its days of service, its holidays ----
 // Official holidays that fall in the period: the fixed ones and the three that are moved to a Monday.
@@ -76,7 +81,7 @@ const nd = V.dias.length, servicio = !nd ? '' : EN_CURSO ? `${nd === 1 ? 'va un 
 const festivos = festivosV.length ? `con ${y(festivosV)}` : 'sin días festivos';
 /** "Semana soleada, de 19° a 25°. Cinco días de servicio, sin días festivos." On the phone: "… Sin días festivos." */
 // a period with nothing sold has no weather and no days of service to tell: it says what it is, and its holidays if any
-const sinVenta = nd ? '' : `${EN_CURSO ? `${May(NOM)} en curso, todavía sin ventas` : `${May(NOM)} sin ventas`}${festivosV.length ? `, ${festivos}` : ''}.`;
+const sinVenta = nd ? '' : V.hueco ? 'Hoy, en curso.' : `${EN_CURSO ? `${May(NOM)} en curso, todavía sin ventas` : `${May(NOM)} sin ventas`}${festivosV.length ? `, ${festivos}` : ''}.`;
 export const climaLinea = sinVenta || [cieloDice, ES_DIA ? (festivosV.length ? `${May(y(festivosV))}.` : '') : `${May(servicio)}, ${festivos}.`].filter(Boolean).join(' ');
 export const climaLineaTel = sinVenta || [cieloDice, ES_DIA ? (festivosV.length ? `${May(y(festivosV))}.` : '') : `${May(festivos)}.`].filter(Boolean).join(' ');
 
