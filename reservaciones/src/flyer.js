@@ -319,14 +319,19 @@ export function faltaReceta(prompt) {
 }
 
 // ---- the steps ----
-export async function nuevo(env, { llave, pedido = '' }, hoy, quien, ahora, aviso, fetcher = fetch) {
+export async function nuevo(env, { llave, pedido = '', id }, hoy, quien, ahora, aviso, fetcher = fetch) {
   const ficha = await fichaFlyer(env, llave, hoy); if (!ficha) throw new Error('Ese programa ya no existe.');
-  const db = env.DB, r = await db.prepare('INSERT INTO flyers (llave, titulo, mes, pedido, por, creado, actualizado) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(String(llave), corto(ficha.titulo, 200), ficha.mes, corto(pedido, 1000), corto(quien, 120), ahora, ahora).run();
-  const f = await uno(db, r.meta.last_row_id);
+  const db = env.DB;
+  // "Seguir" on a draft cut off before its idea was written (the page closed, the phone slept) picks up that same draft
+  let f = id ? await uno(db, id) : null;
+  if (f && (f.llave !== String(llave) || f.direccion || f.estado === 'descartado')) f = null;
+  if (f) { if (pedido) await db.prepare('UPDATE flyers SET pedido=?, actualizado=? WHERE id=?').bind(corto(pedido, 1000), ahora, f.id).run(); f = await uno(db, f.id); }
+  else { const r = await db.prepare('INSERT INTO flyers (llave, titulo, mes, pedido, por, creado, actualizado) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(String(llave), corto(ficha.titulo, 200), ficha.mes, corto(pedido, 1000), corto(quien, 120), ahora, ahora).run(); f = await uno(db, r.meta.last_row_id); }
+  const pedidoF = f.pedido || '';
   try {
     aviso({ etapa: 'idea' });
-    const pide = conHoja(await hoja(env), PIDE_DIRECCION(ficha, await memoria(db, f), corto(pedido, 1000))), esfuerzo = env.FLYER_EFFORT_IDEA || ESFUERZO_IDEA;
+    const pide = conHoja(await hoja(env), PIDE_DIRECCION(ficha, await memoria(db, f), corto(pedidoF, 1000))), esfuerzo = env.FLYER_EFFORT_IDEA || ESFUERZO_IDEA;
     let dir = await claude(env, { herramienta: T_DIRECCION, contenido: pide, esfuerzo, aviso: (a) => aviso({ etapa: 'idea', a }), fetcher });
     // the prompt is what makes the picture right the first time: a missing part of the recipe goes back once
     const falta = dir && dir.prompt ? faltaReceta(dir.prompt) : ['todo el prompt'];
@@ -423,7 +428,7 @@ export async function api(request, env, { ruta, url, yo, hoy, ahora, fetcher = f
   if (M !== 'POST') return null;
   if (!puede) return json({ error: 'Tu cuenta no hace flyers.' }, 403);
   const b = await request.json().catch(() => ({})), quien = yo.nombre || yo.email || '';
-  if (ruta === '/flyer/nuevo') return flujo((av) => nuevo(env, { llave: b.llave, pedido: b.pedido }, hoy, quien, ahora, av, fetcher));
+  if (ruta === '/flyer/nuevo') return flujo((av) => nuevo(env, { llave: b.llave, pedido: b.pedido, id: Number(b.id) || 0 }, hoy, quien, ahora, av, fetcher));
   if (ruta === '/flyer/imagen') return flujo((av) => imagen(env, b, av, fetcher));
   if (ruta === '/flyer/maquetar') return flujo((av) => maquetar(env, b, hoy, av, fetcher));
   if (ruta === '/flyer/editar') return flujo((av) => editarFlyer(env, b, av, fetcher));

@@ -1159,10 +1159,12 @@ function deLigaVieja(h) { const p = h.slice(1).split('/'), F = /^\d{4}-\d{2}-\d{
   if (p[0] === 'v') { const per = ['dia', 'semana', 'mes', 'anio'].includes(p[1]) ? p[1] : 'dia'; return F.test(p[2] || '') ? `#/ventas/${per}/${p[2]}` : `#/ventas/${per}`; }
   if (p[0] === 'e') return '#/resenas';
   return ''; }
+// Never reload under someone partway through a flyer: its steps take minutes, and a reload would cut the one running.
+const ocupada = () => !!document.getElementById('flyer');
 async function pintar(calla) {
   // a newer version of the app has been published (see the end of this file): load it, at this same address. When the
   // page is only reading again by itself, not while someone is partway down it.
-  if (nueva && (calla !== true || scrollY < 40)) { location.reload(); return; }
+  if (nueva && (calla !== true || scrollY < 40) && !ocupada()) { location.reload(); return; }
   const h = decodeURIComponent(location.hash);
   if (/^#(r|v|c|e)(\/|$)/.test(h)) { const n = deLigaVieja(h); location.replace(n || '#/reservas'); return; }
   if (EN_CASA) {
@@ -1337,7 +1339,7 @@ addEventListener('hashchange', () => pintar()); tel.addEventListener('change', (
 const viva = () => (estado.tipo === 'dia' || estado.tipo === 'semana' || (estado.tipo === 'mes' && Date.now() - estado.t >= 600_000)
   || (estado.tipo === 'ventas' && Date.now() - estado.t >= (estado.r.enCurso ? 300_000 : 1_800_000))) && document.visibilityState === 'visible';
 setInterval(() => { if (viva()) pintar(true); leerAviso(); }, 120_000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && nueva) location.reload(); else { if (viva()) pintar(true); leerAviso(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && nueva && !ocupada()) location.reload(); else { if (viva()) pintar(true); leerAviso(); } });
 
 // ---- a newer version of the app ----
 // A page left open (the host stand's screen, the app on a phone's home screen) keeps the code it loaded, so a change

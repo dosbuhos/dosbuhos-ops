@@ -11,7 +11,7 @@ import { PROMPTS_MUESTRA } from '../src/lechuza-saber.js';
 const HOY = '2026-12-19', AHORA = Date.parse('2026-12-19T22:00:00Z');
 const lotes = ['enero-1', 'enero-2', 'enero-3', 'enero-4', 'enero-5'].map((l) => JSON.parse(readFileSync(new URL(`../../lechuza/lotes/${l}/prompts.json`, import.meta.url), 'utf8')));
 
-test('Opus 5.5 does the work: its highest setting for the idea and the prompt, xhigh for the rest; the image model is 2.6 Sunburst', () => {
+test('Opus 5.5 does the work at xhigh (max ran out of tokens thinking); the image model is 2.6 Sunburst', () => {
   assert.equal(MODELO, 'claude-opus-5-5'); assert.equal(ESFUERZO_IDEA, 'xhigh'); assert.equal(ESFUERZO, 'xhigh'); assert.equal(IMAGEN, 'gpt-image-2.6-sunburst');
 });
 
@@ -163,4 +163,16 @@ test('out of tokens: one request, a plain message, no paid retries', async () =>
   const avisos = [];
   await assert.rejects(claude({ ANTHROPIC_API_KEY: 'k' }, { herramienta: { name: 'direccion' }, contenido: 'x', aviso: (a) => avisos.push(a), fetcher }), /se acabó el espacio/);
   assert.equal(llamadas, 1); assert.deepEqual(avisos, ['pensando']);
+});
+
+test('"Seguir" on a draft cut off before its idea fills that same draft instead of opening another', async () => {
+  const { d1 } = propia(), { fetcher } = falsos(), env = { DB: d1, ANTHROPIC_API_KEY: 'k', OPENAI_API_KEY: 'o' };
+  const yo = { rol: 'Administración', admin: true, email: 'cabosari@dosbuhos.com' }, o = { yo, hoy: HOY, ahora: AHORA, fetcher };
+  const id = (await d1.prepare("INSERT INTO flyers (llave, titulo, mes, pedido, por, creado, actualizado) VALUES ('p:1', 'Catas', '2027-01', 'la capilla', 'x', 1, 1)").run()).meta.last_row_id;
+  const fin = (await lineas(await api(pedir('/flyer/nuevo', { llave: 'p:1', id }), env, { ...o, ruta: '/flyer/nuevo', url: new URL('https://pulso.local/api/flyer/nuevo') }))).at(-1);
+  assert.ok(fin.fin && !fin.error, fin.error); assert.equal(fin.flyer.id, id); assert.equal(fin.flyer.pedido, 'la capilla'); assert.ok(fin.flyer.direccion);
+  assert.equal((await d1.prepare('SELECT COUNT(*) AS n FROM flyers').first()).n, 1);
+  // a draft of another program, or one that already has its idea, is never reused
+  const otro = (await lineas(await api(pedir('/flyer/nuevo', { llave: 'p:1', id }), env, { ...o, ruta: '/flyer/nuevo', url: new URL('https://pulso.local/api/flyer/nuevo') }))).at(-1);
+  assert.notEqual(otro.flyer.id, id);
 });

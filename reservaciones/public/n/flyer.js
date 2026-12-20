@@ -247,7 +247,7 @@ async function renderJpeg(alto = H) { const img = await cargarImg(urlImg(v.f.id,
  *  then up to two rounds of Claude checking the finished flyer. */
 async function terminar() {
   let autos = 0;
-  if (!v.f || !v.f.direccion) { const r = await paso('nuevo', { llave: v.llave, pedido: v.pedido }, alAviso); poner(r.flyer); v.pedido = ''; pintar(); }
+  if (!v.f || !v.f.direccion) { const r = await paso('nuevo', { llave: v.llave, pedido: v.pedido, id: v.f && !v.f.direccion ? v.f.id : undefined }, alAviso); poner(r.flyer); v.pedido = ''; pintar(); }
   if (!v.f.version) { const r = await paso('imagen', { id: v.f.id }, alAviso); poner(r.flyer); pintar(); }
   if (!v.f.maqueta) {
     let r = await paso('maquetar', { id: v.f.id }, alAviso); poner(r.flyer); pintar();
