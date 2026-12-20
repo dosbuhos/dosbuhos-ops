@@ -127,6 +127,16 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
 ## Open items
 
 - Antonio's answers (payroll and the pay rules); Lalo's dish costs.
-- Idea under evaluation, not built: "the space is included with the minimum" (hotel style), which would make big space
-  discounts unnecessary.
+- **Next (19 dic 2026): "space included with the minimum spend" (hotel style).** Eric likes the pitch: with our banquet the
+  space is included with a food-and-drink minimum by space, day and hours; without our banquet the space rents at list price.
+  Not built. Before building: (1) set minimums by space and day so the margin matches today's menu + rent (the current
+  $900/guest minimum was designed on top of rent, not instead of it); (2) decide Melanie's 45 % return when rent is
+  "included"; (3) restaurant-hours events stay as they are. Reference events (BNI is an outlier, not a reference): 150-guest
+  Saturday Winegarden wedding 7 h; 250-guest Saturday whole-hacienda wedding 8 h; 70-guest Thursday Bodega corporate dinner
+  4 h; 40-guest Friday Bodega celebration 3 h. Deliverables after Eric approves the numbers: a one-page client rate sheet
+  (two columns: con nuestro banquete / solo renta) and a Velada mode where rent shows "Incluido" with its value and the
+  shortfall to the minimum is filled by hand.
+- Also pending: a Proveedores section in the menu (supplier, contact and WhatsApp, service, how it charges: per hour, per
+  block such as a 3-hour DJ, per person or per piece; rate and minimum), with waiter rates moved there from Ajustes and
+  supplier contacts printed on the service order.
 - Coordinator pay on rent-only nights was discussed against Lino's $300/h floor; the 2× guaranteed minimum covers it.
