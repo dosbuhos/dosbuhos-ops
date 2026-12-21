@@ -189,14 +189,22 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     const puntoTour = tourAcc ? rTour / tourAcc : 0;
     const puntos = slots.reduce((s, x) => s + ptsDe(x.rol), 0) + ptMes * nMes;
     const linea = linea_(calc, cfg), ini = minDe(calc.inicio);
-    const otH = (() => {
-      if (!priv || !hrs) return 0;
-      // No start time on the quote: assume the event starts at the line (set-up before it is the normal day).
-      const a = ini >= 0 ? ini - antes * 60 : linea * 60 - antes * 60, b = a + sitioH * 60, l = linea * 60;
-      const h = Math.max(0, b - Math.max(a, l)) / 60;
-      return cfg.topeExtra ? Math.min(cfg.topeExtra, h) : h;
-    })();
-    const horasDe = rol => (rol === 'cocExt' || rol === 'lavExt') ? H : otH;   // externos: event + set-up, paid by the hour
+    // On-site window in minutes. No start time on the quote: assume the event starts at the line (set-up before it is the normal day).
+    const ventana = hrs ? (() => { const a = ini >= 0 ? ini - antes * 60 : linea * 60 - antes * 60; return { a, b: a + sitioH * 60, l: linea * 60 }; })() : null;
+    const otDe = end => { if (!priv || !ventana) return 0; const h = Math.max(0, end - Math.max(ventana.a, ventana.l)) / 60; return cfg.topeExtra ? Math.min(cfg.topeExtra, h) : h; };
+    const otH = ventana ? otDe(ventana.b) : 0;
+    // The kitchen leaves once its food is out (21 dic 2026): by default one hour after the last course (calc.postre), or at
+    // the time set by hand (calc.cocinaFin). Overtime is paid on those real hours; the dishwasher and the coordinator stay to
+    // the end. Tip hours do NOT shrink: the kitchen's work is front-loaded (prep before the event, never counted), so it keeps
+    // the full event hours in the pool and never earns less for leaving when the food is done (Eric, 21 dic 2026).
+    let cocFin = -1;
+    { const cf = minDe(calc.cocinaFin), po = minDe(calc.postre); let k = cf >= 0 ? cf : (po >= 0 ? po + 60 : -1);
+      if (k >= 0 && ventana) { while (k < ventana.a) k += 1440; cocFin = Math.min(k, ventana.b); } }
+    const COC = new Set(['chef', 'sous', 'cocinero', 'cocExt']), salidaCoc = cocFin >= 0 && cocFin < ventana?.b;
+    const otK = salidaCoc ? otDe(cocFin) : otH, menosK = salidaCoc ? (ventana.b - cocFin) / 60 : 0;
+    const horasDe = rol => rol === 'lavExt' ? H : rol === 'cocExt' ? Math.max(0, H - menosK) : COC.has(rol) ? otK : otH;   // externos: paid by the hour
+    const hhmm = mm => `${Math.floor(mm / 60) % 24}:${String(Math.round(mm % 60)).padStart(2, '0')}`;
+    const cocina = { sale: salidaCoc ? hhmm(cocFin) : '', hasta: ventana ? hhmm(ventana.b) : '', menos: menosK, auto: salidaCoc && minDe(calc.cocinaFin) < 0 };
     const filas = slots.map((s, i) => {
       const ext = s.rol === 'cocExt' || s.rol === 'lavExt', h = horasDe(s.rol);
       const base = ext ? h * cfg.externoHora : h * (cfg.extra[s.rol] || 0) * cfg.enManoExtra;   // en mano
@@ -211,7 +219,7 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
         diasNormales: ext ? null : (cfg.dia[s.rol] ? paga / cfg.dia[s.rol] : null),
         // Per hour: what the event pays for each event hour (from the day's line), against a normal hour (normal day,
         // salary plus average tips, over jornadaHoras). This is the comparison the team reads.
-        sitio: ext ? H : sitioH, regulares: ext ? 0 : Math.max(0, sitioH - h), horasEvento: hEv, porHora: hEv ? paga / hEv : 0, horaNormal: ext ? 0 : hn,
+        sitio: ext ? horasDe(s.rol) : sitioH - (COC.has(s.rol) ? menosK : 0), regulares: ext ? 0 : Math.max(0, sitioH - (COC.has(s.rol) ? menosK : 0) - h), horasEvento: hEv, porHora: hEv ? paga / hEv : 0, horaNormal: ext ? 0 : hn,
         veces: !ext && hEv && hn ? (paga / hEv) / hn : null };
     });
     // Waiters: the provider's (paid by the client) plus any mesero Dos Búhos (billed by us at the provider's rate, paid through
@@ -269,7 +277,7 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     const opciones = [T.t1, T.t2, T.t3].map(pct => ({ pct: pct || 0, monto: vendioLuis ? baseLuis * (pct || 0) / 100 : 0 }));
     const comisionLuis = { aplica: vendioLuis, base: baseLuis, opciones, tramos: T, monto: 0 };   // monto: set by the accountants, not per event
     const margen = margenDe(calc, cfg, opts, { consumo, renta, costo, comision, comisionLuis, pax });
-    return { corp, acordada, recibido, poolEq, poolMes, puntos, punto, dias, banda: bandaNombre(pax, cfg), filas, lino, mdb, efectivo, costo, comision, comisionLuis, margen };
+    return { corp, acordada, recibido, poolEq, poolMes, puntos, punto, dias, banda: bandaNombre(pax, cfg), cocina, filas, lino, mdb, efectivo, costo, comision, comisionLuis, margen };
   }
 
   // What Dos Búhos keeps from an event after every cost (18 dic 2026), before fixed overhead. Needs calc.costIn (saved by the

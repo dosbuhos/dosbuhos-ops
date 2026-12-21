@@ -78,6 +78,11 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
   page switches off whoever doesn't need it (rides with Lalo, lives on site). First paid on BNI as a welcome to the new system.
   It is a budget, not a payout to everyone: paid only to whoever needs a ride home, and it's a contribution toward the
   taxi, not the whole fare. The service order says this; the coordinator hands it out at the end against a signature.
+- **Kitchen leaves when its food is out** (21 dic 2026): the quote has "el postre sale a las" and "la cocina sale a las"
+  (default: one hour after dessert, editable). Chef, sous and cooks are paid overtime on those real hours; the dishwasher
+  and the coordinator stay to the end + 1 h. In the tip pool the kitchen still counts the full event hours (its work is
+  front-loaded: prep before the event, never counted), so leaving early never lowers its tip. The service order says when
+  the kitchen leaves.
 - **Staff meal** (19 dic 2026): everyone who works the event eats, externos and provider waiters included. Hard budget of
   $50 per person (base.json "Comida del equipo"), a cap, not an estimate. Lalo makes ONE big dish (rice, a guisado or a soup,
   with tortillas and water), nothing from the event menu, eaten together before service. The service order spells this out
