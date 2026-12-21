@@ -37,3 +37,13 @@ test('with the last four digits, the same card the same day counts toward the pr
   assert.equal(c.total, 5000); assert.equal(c.vinoTotal, 3500);
   assert.equal(c.lista[0].pago, 'Crédito •• 4821'); assert.equal(c.lista[0].ligadas, 1);
 });
+
+test('a second check at the same table within three hours is the same party', async () => {
+  const { db, d1 } = growth(); dia(db);
+  cuenta(db, { id: 'c4', fecha: '2026-12-18', hora: '21:00', mesa: 'Barra 2', total: 116000, iva: 16000, items: [{ nombre: 'Copa Rosé', categoria: 'Vinos por Copa', total: 116000 }], pagos: [{ tipo: 'Cash', monto: 116000 }] });
+  cuenta(db, { id: 'c5', fecha: '2026-12-18', hora: '23:30', mesa: 'Barra 2', total: 116000, iva: 16000, items: [{ nombre: 'Copa Rosé', categoria: 'Vinos por Copa', total: 116000 }] });
+  const c = await compras(d1, ['cata comparativa'], V);
+  assert.deepEqual(c.ligadas, { cuentas: 1, neto: 1000, vino: 1000 });
+  assert.equal(c.total, 4000); assert.equal(c.lista[0].ligadas, 1);
+});
+

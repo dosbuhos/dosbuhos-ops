@@ -841,9 +841,10 @@ A program sold under a Parrot name (`producto`) shows, for owners only, "Lo que 
 `src/programas.js`, `comprasH` in `diseno/app/programas.js`; Eric: "track the total purchases ... wine purchases count
 towards that program's numbers"): every check that rang the program, everything on it, split into the program, wine
 (Vinos por Botella, Vinos por Copa, Vino para llevar, Tienda, Wine Library) and the rest; per person; and each check
-with its time, table and how it was paid. Where Parrot gives a card's last four digits (`pos_payments.card_last4`,
-growth), the same day's other checks paid with the same card count toward the program too, and the card shows as
-"Crédito •• 4821". The card's line and "Venta de los programas" in the month's header use that total. Staff without
+with its time, table and how it was paid. The same party's other checks count toward the program too: the same table
+within three hours (split bills, another round). Parrot's API gives no card digits (checked 20 Dec 2026: a Parrot Pay
+payment carries amount, tip, type, order and store, nothing of the card), so a separate purchase at the shop cannot be
+tied yet; if Parrot adds them, `pos_payments.card_last4` (growth) turns on the same-card link and "Crédito •• 4821". The card's line and "Venta de los programas" in the month's header use that total. Staff without
 Ventas see only the counts.
 
 ## Posting a flyer to Facebook and Instagram (20 Dec 2026)

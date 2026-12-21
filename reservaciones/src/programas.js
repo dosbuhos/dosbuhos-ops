@@ -101,9 +101,9 @@ async function medir(env, p, hoy, mes) {
 // like wine purchases, that those count towards that program's numbers") ----
 const ES_VINO = (c) => { c = String(c || '').trim().toLowerCase(); return c === 'vinos por botella' || c === 'vinos por copa' || c === 'vino para llevar' || c.startsWith('tienda') || c.includes('wine library'); };
 const TARJETA = { 'Pay TDC': 'Crédito', 'Pay TDD': 'Débito' };
-/** The checks that rang the program, everything on them (the program, wine, the rest), how they paid and, where Parrot
- *  gives a card's last four digits, the same day's other checks paid with that card, which count toward the program
- *  too. Money in whole pesos without IVA. Owners only (programas() strips it for the rest). */
+/** The checks that rang the program, everything on them (the program, wine, the rest), how they paid, and the same
+ *  party's other checks, which count toward the program too: the same table within three hours and, where Parrot gives
+ *  a card's last four digits, the same card that day. Money in whole pesos without IVA. Owners only (programas() strips it for the rest). */
 export async function compras(g, palabras, v, max = 60) {
   const como = palabras.map(() => 'lower(i.item_name) LIKE ?').join(' OR '), pal = palabras.map((w) => `%${w}%`);
   const cuentas = (await g.prepare(`SELECT o.uuid AS id, o.local_date AS f, o.created_at AS en, o.table_name AS mesa, o.total_minor - o.taxes_minor AS neto FROM pos_orders o
@@ -124,7 +124,19 @@ export async function compras(g, palabras, v, max = 60) {
   for (const it of items) { const c = por.get(it.id); if (!c) continue; const m = Number(it.m) || 0;
     if (delPrograma(it.n)) { c.programa += m; c.u += Number(it.u) || 0; } else if (ES_VINO(it.c)) c.vino += m; else c.otros += m; }
   for (const p of pagos) { const c = por.get(p.id); if (c) c.pagos.push({ t: p.t, d: /^\d{4}$/.test(p.d) ? p.d : '' }); }
-  // the same day's other checks paid with one of those cards
+  // the same party's other checks: the same table within three hours (split bills, a second round), and the same card
+  // that day where Parrot gives its last four digits (it doesn't yet: Parrot Pay's payments carry no card details)
+  const MESA_MS = 3 * 3_600_000, mesas = [...new Set([...por.values()].filter((c) => c.mesa).map((c) => c.f))];
+  const vistas = new Set();
+  if (mesas.length) {
+    const otras = (await g.prepare(`SELECT uuid AS id, local_date AS f, created_at AS en, table_name AS mesa, total_minor - taxes_minor AS neto FROM pos_orders
+      WHERE status = 'FINISHED' AND table_name <> '' AND local_date IN (${mesas.map(() => '?').join(',')})`).bind(...mesas).all()).results || [];
+    for (const x of otras) {
+      if (por.has(x.id) || vistas.has(x.id)) continue;
+      const c = [...por.values()].find((c) => c.mesa && c.f === x.f && String(c.mesa).toUpperCase() === String(x.mesa).toUpperCase() && Math.abs(Number(x.en) - Number(c.en)) <= MESA_MS);
+      if (c) { vistas.add(x.id); c.ligadas.push({ id: x.id, neto: Number(x.neto) || 0, vino: 0 }); }
+    }
+  }
   const llaves = new Map();
   for (const c of por.values()) for (const p of c.pagos) if (p.d) llaves.set(`${c.f}|${p.t}|${p.d}`, c);
   if (llaves.size) {
@@ -132,8 +144,9 @@ export async function compras(g, palabras, v, max = 60) {
     const dias = [...new Set([...llaves.keys()].map((k) => k.slice(0, 10)))];
     const otras = (await g.prepare(`SELECT p.order_uuid AS id, p.local_date AS f, p.payment_type AS t, p.card_last4 AS d, o.total_minor - o.taxes_minor AS neto FROM pos_payments p JOIN pos_orders o ON o.uuid = p.order_uuid
       WHERE p.status = 'CHARGED' AND o.status = 'FINISHED' AND p.card_last4 <> '' AND p.local_date IN (${dias.map(() => '?').join(',')})`).bind(...dias).all()).results || [];
-    const vistas = new Set();
     for (const x of otras) { const c = llaves.get(`${x.f}|${x.t}|${x.d}`); if (!c || por.has(x.id) || vistas.has(x.id)) continue; vistas.add(x.id); c.ligadas.push({ id: x.id, neto: Number(x.neto) || 0, vino: 0 }); }
+  }
+  if (vistas.size) {
     const ligIds = [...vistas], lotes2 = []; for (let i = 0; i < ligIds.length; i += 80) lotes2.push(ligIds.slice(i, i + 80));
     const vinoL = new Map(); for (const it of (await Promise.all(lotes2.map(partes))).flat()) if (ES_VINO(it.c)) vinoL.set(it.id, (vinoL.get(it.id) || 0) + (Number(it.m) || 0));
     for (const c of por.values()) for (const l of c.ligadas) l.vino = vinoL.get(l.id) || 0;
