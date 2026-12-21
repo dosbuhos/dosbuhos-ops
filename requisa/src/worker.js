@@ -55,6 +55,7 @@ const ESTADISTICA_ITEM = `
       SUM(CASE WHEN tipo = 'I' THEN importe ELSE -importe END) AS gasto,
       SUM(CASE WHEN tipo = 'I' THEN 1 ELSE 0 END) AS compras,
       SUM(CASE WHEN tipo = 'I' AND fecha >= date('now','-365 day') THEN 1 ELSE 0 END) AS compras_ano,
+      SUM(CASE WHEN tipo = 'I' AND fecha >= date('now','-730 day') THEN importe ELSE 0 END) AS gasto_24m,
       SUM(CASE WHEN tipo = 'E' THEN 1 ELSE 0 END) AS devoluciones,
       MAX(CASE WHEN tipo = 'I' THEN fecha END) AS ultima,
       AVG(CASE WHEN tipo = 'I' AND precio_base > 0 THEN precio_base END) AS promedio_base,
@@ -481,7 +482,14 @@ export default {
         // something bought each season survives. A person can override the test either way
         // with fijado and oculto, because the bottling packaging is bought once a year and
         // still needs its price watched.
-        const EN_USO = '(e.compras_ano >= 2 OR i.fijado = 1)';
+        // Three ways to belong in the list. Two purchases in the last twelve months is the
+        // everyday one, and it is what the kitchen's buying looks like. The winery's buying
+        // doesn't: bottles, glass, capsules and wine boxes are ordered once or twice a year
+        // in large amounts, and their price is worth more watching than a case of lettuce.
+        // So a repeat article that moved $25,000 or more in the last two years stays, which
+        // is five articles today, all of them packaging. And fijado is the hand override.
+        const EN_USO = `(e.compras_ano >= 2 OR i.fijado = 1
+          OR (e.compras >= 2 AND e.ultima >= date('now','-730 day') AND e.gasto_24m >= 25000))`;
         // Some supplier descriptions arrive with the supplier's own SKU glued to the front
         // ("*0781 319 8922 ACEITE HP MOTOR 2 TIEMPOS"). Nobody looks an article up by that
         // number, and alphabetically it lands them all at the very top of the list, which is

@@ -248,7 +248,10 @@ const AREAS_LISTADO = ['cocina', 'bodega', 'jardin', 'mantenimiento', 'limpieza'
 const ORDENES = [['nombre', 'Nombre'], ['gasto', 'Más gasto'], ['cambio', 'Mayor alza de precio'],
   ['reciente', 'Comprado más recientemente'], ['compras', 'Más veces comprado']];
 
-let busca = '', verPrecios = '', areaPrecios = '', ordenPrecios = 'nombre';
+// Precios opens on Cocina. Day to day this page is the kitchen's: 406 of the 646 articles
+// are theirs, and they are the ones bought every week. The winery's bottles and packaging are
+// worth having and worth watching, but they are looked up on purpose, one dropdown away.
+let busca = '', verPrecios = '', areaPrecios = 'cocina', ordenPrecios = 'nombre';
 async function vistaPrecios() {
   const qs = new URLSearchParams();
   if (busca) qs.set('q', busca);
@@ -270,7 +273,9 @@ async function vistaPrecios() {
   const n = (x) => Number(x || 0).toLocaleString('es-MX');
   // The header says what this page is about: how many insumos have a price history, and how
   // many of them can be checked against the market. Only the unfiltered list knows the total.
-  if (!verPrecios && !areaPrecios && !busca) {
+  // The area counts come back whole whatever area is selected, so the header can say how big
+  // the catalogue is even though the page opens filtered to Cocina.
+  if (!verPrecios && !busca) {
     S.resumenPrecios = `${n(nItems)} en uso · ${n(d.referencias)} con precio de mercado`;
   }
   if (S.resumenPrecios) $('#sub').textContent = S.resumenPrecios;
