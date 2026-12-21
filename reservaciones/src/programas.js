@@ -70,6 +70,7 @@ async function medir(env, p, hoy, mes) {
     const [x, y, hubo] = await Promise.all([g.prepare(q).bind(v.desde, v.hasta, ...palabras.map((w) => `%${w}%`)).first(), g.prepare(q).bind(a.desde, a.hasta, ...palabras.map((w) => `%${w}%`)).first(),
       g.prepare("SELECT 1 AS x FROM pos_orders WHERE status = 'FINISHED' AND local_date BETWEEN ? AND ? LIMIT 1").bind(a.desde, a.hasta).first()]);
     out.vendido = { u: Math.round(x?.u || 0), neto: Math.round((x?.neto || 0) / 100), antes: hubo ? { u: Math.round(y?.u || 0), neto: Math.round((y?.neto || 0) / 100) } : null };
+    out.compras = await compras(g, palabras, v).catch(() => null);
   }
   // a discount program: the checks closed at that % off, what was given away, and their average check against the rest
   const pct = Number(p.descuento) || 0;
@@ -93,6 +94,65 @@ async function medir(env, p, hoy, mes) {
     out.personas = { n: x?.p || 0, dias: x?.d || 0, antes: y?.d ? { n: y.p || 0, dias: y.d } : null, dia: listaDias(ds) };
   }
   if (ds.length || esHora(p.hora_desde)) out.horario = await enSuHorario(g, p, v).catch(() => null);
+  return out;
+}
+
+// ---- what the program's guests spent (Eric, 20 Dec 2026: "track the total purchases ... if they did other purchases,
+// like wine purchases, that those count towards that program's numbers") ----
+const ES_VINO = (c) => { c = String(c || '').trim().toLowerCase(); return c === 'vinos por botella' || c === 'vinos por copa' || c === 'vino para llevar' || c.startsWith('tienda') || c.includes('wine library'); };
+const TARJETA = { 'Pay TDC': 'Crédito', 'Pay TDD': 'Débito' };
+/** The checks that rang the program, everything on them (the program, wine, the rest), how they paid and, where Parrot
+ *  gives a card's last four digits, the same day's other checks paid with that card, which count toward the program
+ *  too. Money in whole pesos without IVA. Owners only (programas() strips it for the rest). */
+export async function compras(g, palabras, v, max = 60) {
+  const como = palabras.map(() => 'lower(i.item_name) LIKE ?').join(' OR '), pal = palabras.map((w) => `%${w}%`);
+  const cuentas = (await g.prepare(`SELECT o.uuid AS id, o.local_date AS f, o.created_at AS en, o.table_name AS mesa, o.total_minor - o.taxes_minor AS neto FROM pos_orders o
+    WHERE o.status = 'FINISHED' AND o.local_date BETWEEN ? AND ? AND EXISTS (SELECT 1 FROM pos_items i WHERE i.order_uuid = o.uuid AND i.status = 'ACTIVE' AND (${como}))
+    ORDER BY o.created_at`).bind(v.desde, v.hasta, ...pal).all()).results || [];
+  const out = { cuentas: cuentas.length, personas: 0, neto: 0, programa: 0, vino: 0, otros: 0, ligadas: { cuentas: 0, neto: 0, vino: 0 }, conTarjeta: 0, digitos: false, lista: [] };
+  if (!cuentas.length) return out;
+  const ids = cuentas.map((c) => c.id), lotes = []; for (let i = 0; i < ids.length; i += 80) lotes.push(ids.slice(i, i + 80));
+  const q = (sql, ids2) => g.prepare(sql.replace('(?)', `(${ids2.map(() => '?').join(',')})`)).bind(...ids2).all().then((r) => r.results || []);
+  // the last four digits, where the copy of Parrot has them (pos_payments.card_last4); without them, only the check counts
+  const pagosDe = async (ids2) => q("SELECT order_uuid AS id, payment_type AS t, COALESCE(card_last4, '') AS d FROM pos_payments WHERE status = 'CHARGED' AND order_uuid IN (?)", ids2)
+    .catch(() => q("SELECT order_uuid AS id, payment_type AS t, '' AS d FROM pos_payments WHERE status = 'CHARGED' AND order_uuid IN (?)", ids2));
+  const partes = async (ids2) => q(`SELECT order_uuid AS id, category AS c, lower(item_name) AS n, SUM(quantity) AS u, SUM(COALESCE(subtotal_minor, CAST(ROUND(total_minor / 1.16) AS INTEGER))) AS m
+    FROM pos_items WHERE status = 'ACTIVE' AND order_uuid IN (?) GROUP BY order_uuid, category, item_name`, ids2);
+  const [items, pagos] = await Promise.all([Promise.all(lotes.map(partes)).then((x) => x.flat()), Promise.all(lotes.map(pagosDe)).then((x) => x.flat())]);
+  const delPrograma = (n) => palabras.some((w) => n.includes(w));
+  const por = new Map(cuentas.map((c) => [c.id, { ...c, programa: 0, vino: 0, otros: 0, u: 0, pagos: [], ligadas: [] }]));
+  for (const it of items) { const c = por.get(it.id); if (!c) continue; const m = Number(it.m) || 0;
+    if (delPrograma(it.n)) { c.programa += m; c.u += Number(it.u) || 0; } else if (ES_VINO(it.c)) c.vino += m; else c.otros += m; }
+  for (const p of pagos) { const c = por.get(p.id); if (c) c.pagos.push({ t: p.t, d: /^\d{4}$/.test(p.d) ? p.d : '' }); }
+  // the same day's other checks paid with one of those cards
+  const llaves = new Map();
+  for (const c of por.values()) for (const p of c.pagos) if (p.d) llaves.set(`${c.f}|${p.t}|${p.d}`, c);
+  if (llaves.size) {
+    out.digitos = true;
+    const dias = [...new Set([...llaves.keys()].map((k) => k.slice(0, 10)))];
+    const otras = (await g.prepare(`SELECT p.order_uuid AS id, p.local_date AS f, p.payment_type AS t, p.card_last4 AS d, o.total_minor - o.taxes_minor AS neto FROM pos_payments p JOIN pos_orders o ON o.uuid = p.order_uuid
+      WHERE p.status = 'CHARGED' AND o.status = 'FINISHED' AND p.card_last4 <> '' AND p.local_date IN (${dias.map(() => '?').join(',')})`).bind(...dias).all()).results || [];
+    const vistas = new Set();
+    for (const x of otras) { const c = llaves.get(`${x.f}|${x.t}|${x.d}`); if (!c || por.has(x.id) || vistas.has(x.id)) continue; vistas.add(x.id); c.ligadas.push({ id: x.id, neto: Number(x.neto) || 0, vino: 0 }); }
+    const ligIds = [...vistas], lotes2 = []; for (let i = 0; i < ligIds.length; i += 80) lotes2.push(ligIds.slice(i, i + 80));
+    const vinoL = new Map(); for (const it of (await Promise.all(lotes2.map(partes))).flat()) if (ES_VINO(it.c)) vinoL.set(it.id, (vinoL.get(it.id) || 0) + (Number(it.m) || 0));
+    for (const c of por.values()) for (const l of c.ligadas) l.vino = vinoL.get(l.id) || 0;
+  }
+  const peso = (m) => Math.round((Number(m) || 0) / 100), hora = (ms) => new Date(Number(ms) - OFFSET_S * 1000).toISOString().slice(11, 16);
+  const pagoT = (p) => (TARJETA[p.t] ? `${TARJETA[p.t]}${p.d ? ` •• ${p.d}` : ''}` : p.t === 'Cash' ? 'Efectivo' : p.t);
+  for (const c of por.values()) {
+    const lig = c.ligadas.reduce((a, l) => a + l.neto, 0), ligV = c.ligadas.reduce((a, l) => a + l.vino, 0);
+    out.personas += c.u; out.neto += Number(c.neto) || 0; out.programa += c.programa; out.vino += c.vino; out.otros += c.otros;
+    out.ligadas.cuentas += c.ligadas.length; out.ligadas.neto += lig; out.ligadas.vino += ligV;
+    if (c.pagos.some((p) => TARJETA[p.t])) out.conTarjeta++;
+    out.lista.push({ f: c.f, hora: hora(c.en), mesa: c.mesa || '', personas: Math.round(c.u), pago: [...new Set(c.pagos.map(pagoT))].join(' + ') || 'Sin pago', neto: peso(c.neto), vino: peso(c.vino),
+      ligadas: c.ligadas.length, ligadasNeto: peso(lig), ligadasVino: peso(ligV) });
+  }
+  out.lista = out.lista.reverse().slice(0, max);
+  for (const k of ['neto', 'programa', 'vino', 'otros']) out[k] = peso(out[k]);
+  out.ligadas = { cuentas: out.ligadas.cuentas, neto: peso(out.ligadas.neto), vino: peso(out.ligadas.vino) };
+  out.personas = Math.round(out.personas); out.total = out.neto + out.ligadas.neto; out.vinoTotal = out.vino + out.ligadas.vino;
+  out.porPersona = out.personas ? Math.round(out.total / out.personas) : null;
   return out;
 }
 
@@ -243,7 +303,7 @@ function forma(p, m, hoy, { dinero, precios }) {
     equilibrio: (() => { const e = equilibrio(p, m.horario, hoy); if (!e) return null; return dinero ? e : { falta: e.falta, base: e.base, porDia: e.porDia, perdida: e.perdida, extra: e.extra, diasMedidos: e.diasMedidos }; })(),
     metaPersonas: p.meta_personas ?? null, ...(dinero ? { metaPesos: p.meta_pesos ?? null, presupuesto: p.presupuesto ?? null } : {}), ...(precios ? { precio: p.precio ?? null } : {}),
     estimado: est ? { personas: est.personas, razon: est.razon, ...(est.siembra ? { siembra: true } : {}), ...(est.unidad ? { unidad: est.unidad } : {}), ...(dinero ? { pesos: est.pesos } : {}) } : null, soloEfectivo: !!p.solo_efectivo,
-    logrado: m.vendido ? m.vendido.u : null, actualizada: p.actualizada, por: p.por, numeros: m, ...lanzamiento(p, fechaExp || p.desde, hoy) };
+    logrado: m.vendido ? m.vendido.u : null, actualizada: p.actualizada, por: p.por, numeros: dinero || !m.compras ? m : { ...m, compras: { cuentas: m.compras.cuentas, personas: m.compras.personas } }, ...lanzamiento(p, fechaExp || p.desde, hoy) };
 }
 /** What it needs, its effort, its launch plan (each step with its date, worked back from `ref`: the dated experience's
  *  day or the program's first) and its assets. A program with no plan saved gets the suggested one while it has not

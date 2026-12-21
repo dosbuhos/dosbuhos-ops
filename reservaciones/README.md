@@ -834,3 +834,15 @@ A header number wider than its box (a year's sales on a phone: "$10,296,353") sh
 off the screen (`ajustarCifras` in `diseno/app/app.js`, for the kit's `heroe-n`, `hero-n` and `van-n`; it runs after
 every render, on resize and once the fonts load). The phone audit (`SOLO=MOV` in `diseno/comparar/flujo.mjs`) now
 includes Ventas → Año with a year-sized total. The Parrot-gap warning shows on the day only, not on week, month or year.
+
+## Programas: what the guests bought (20 Dec 2026)
+
+A program sold under a Parrot name (`producto`) shows, for owners only, "Lo que compraron" in its sheet (`compras` in
+`src/programas.js`, `comprasH` in `diseno/app/programas.js`; Eric: "track the total purchases ... wine purchases count
+towards that program's numbers"): every check that rang the program, everything on it, split into the program, wine
+(Vinos por Botella, Vinos por Copa, Vino para llevar, Tienda, Wine Library) and the rest; per person; and each check
+with its time, table and how it was paid. Where Parrot gives a card's last four digits (`pos_payments.card_last4`,
+growth), the same day's other checks paid with the same card count toward the program too, and the card shows as
+"Crédito •• 4821". The card's line and "Venta de los programas" in the month's header use that total. Staff without
+Ventas see only the counts.
+

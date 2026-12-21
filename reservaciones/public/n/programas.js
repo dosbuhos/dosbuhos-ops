@@ -94,7 +94,8 @@ export function numero(x, dinero) {
     return [miles(d.regalado), `en descuentos, ${d.cuentas} ${d.cuentas === 1 ? 'cuenta' : 'cuentas'} (${m.ventana})`,
       d.cuentas ? `Su cuenta promedio, ${pesos(d.promedio)}: ${dif >= 0 ? `${dif}% más` : `${-dif}% menos`} que una sin descuento (${pesos(d.promedioResto)}).` : 'Nadie lo usó en estas fechas.', d.cuentas && dif < 0 ? C.rojo : C.mut]; }
   if (m.vendido) { const v = m.vendido, [t, col] = contra(v.u, v.antes && v.antes.u);
-    return [num(v.u), `vendidos en Parrot, ${m.ventana}${dinero && v.neto ? ` (${miles(v.neto)} neto)` : ''}`, t, col]; }
+    const gasto = m.compras && m.compras.total != null ? m.compras.total : v.neto;   // everything its guests bought, wine included
+    return [num(v.u), `vendidos en Parrot, ${m.ventana}${dinero && gasto ? ` (${miles(gasto)} en sus cuentas)` : ''}`, t, col]; }
   if (m.personas) { const p = m.personas, [t, col] = contra(p.n, p.antes && p.antes.n);
     return [num(p.n), `personas con reservación los ${p.dia}, ${m.ventana}`, t, col]; }
   return null;
@@ -384,9 +385,9 @@ export function cifras(r, o) {
   const lug = ['Lugares de los programas', num(logrado), meta ? `de una meta de ${num(meta)}${!medidos.length && empieza ? `; empiezan el ${fc(empieza)}` : ''}` : 'ningún programa tiene meta todavía', '', C.tenue, meta ? Math.min(1, logrado / meta) : null];
   const out = [lado('Recorridos y catas', 't'), lado('Restaurante', 'r'), lug];
   if (dinero) {
-    const venta = ps.reduce((s, x) => s + ((x.numeros && x.numeros.vendido && x.numeros.vendido.neto) || 0), 0), pres = activos.reduce((s, x) => s + (x.presupuesto || 0), 0);
+    const venta = ps.reduce((s, x) => s + ((x.numeros && (x.numeros.compras && x.numeros.compras.total != null ? x.numeros.compras.total : x.numeros.vendido && x.numeros.vendido.neto)) || 0), 0), pres = activos.reduce((s, x) => s + (x.presupuesto || 0), 0);
     const regalado = ps.reduce((s, x) => s + ((x.numeros && x.numeros.descuento && x.numeros.descuento.regalado) || 0), 0), metaP = activos.reduce((s, x) => s + (x.metaPesos || 0), 0);
-    out.push(['Venta de los programas', miles(venta), metaP ? `de una meta de ${miles(metaP)}` : 'neto', `Presupuesto ${miles(pres)}${regalado ? `, ${miles(regalado)} en descuentos` : ''}`, C.tenue]);
+    out.push(['Venta de los programas', miles(venta), metaP ? `de una meta de ${miles(metaP)}` : 'en las cuentas de sus invitados, sin IVA', `Presupuesto ${miles(pres)}${regalado ? `, ${miles(regalado)} en descuentos` : ''}`, C.tenue]);
   }
   const ideas = r.sugerencias.length + r.programas.filter((x) => x.estado === 'idea').length, futuro = r.mes > m0, n = futuro ? activos.length : corriendo.length;
   out.push(['Programas', num(n), futuro ? (n === 1 ? 'programado' : 'programados') : 'corriendo', `${num(ideas)} ${ideas === 1 ? 'idea' : 'ideas'} por revisar`, C.tenue]);
@@ -902,7 +903,7 @@ export function tarjeta(x, o) {
   ${necesitaH(x)}
   ${accH}
   ${(x.avisos || []).map((a) => aviso(C.ambar, C.ambarF, esc(a.texto))).join('')}
-  ${efectivoH}${meta}${est}${numeroH}${enHorario(x, o)}${equilibrioH(x, o)}
+  ${efectivoH}${meta}${est}${numeroH}${comprasH(x, o)}${enHorario(x, o)}${equilibrioH(x, o)}
   ${x.idea ? `<div>${titulo('La experiencia')}<p style="margin: 0; font-size: 15.5px; line-height: 1.5;">${esc(x.idea)}</p></div>` : ''}
   ${sesionesH(x, o)}${planAviso(x, o)}${planH(x, o)}${assetsH(x, o)}
   ${plan(x)}
@@ -910,6 +911,22 @@ export function tarjeta(x, o) {
   ${configurarH(x)}${textos}
   ${!idea && x.por ? `<p style="margin: 0; font-size: 13px; color: ${C.mut};">Último cambio: ${esc(x.por)}.</p>` : ''}
 </div>`;
+}
+
+// ---- what its guests spent (Eric, 20 Dec 2026: total purchases per program, wine included, and each card's last four
+// digits): the checks that rang it, everything on them, and the same day's checks paid with the same card. Owners only.
+function comprasH(x, o) {
+  const c = x.numeros && x.numeros.compras; if (!o.dinero || !c || x.clave || x.estado === 'idea') return '';
+  if (!c.cuentas) return `<div>${titulo('Lo que compraron')}<p style="margin: 0; color: ${C.mut}; font-size: 14.5px;">Ninguna cuenta de Parrot tiene ${esc(x.producto || 'el programa')} en estas fechas.</p></div>`;
+  const fila = (e, v, nota = '') => `<div style="display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid ${C.raya2}; font-size: 14.5px;"><span>${e}${nota ? `<span style="display: block; font-size: 13px; color: ${C.mut};">${nota}</span>` : ''}</span><b class="tab" style="font-weight: 650; white-space: nowrap;">${pesos(v)}</b></div>`;
+  const filas = [fila('El programa', c.programa), fila('Vino', c.vino, 'Botellas, copas y vino para llevar en las mismas cuentas'), fila('Lo demás', c.otros, 'Comida, bebidas y servicios')];
+  if (c.ligadas.cuentas) filas.push(fila(`Otras ${c.ligadas.cuentas === 1 ? 'cuenta' : `${c.ligadas.cuentas} cuentas`} con la misma tarjeta`, c.ligadas.neto, c.ligadas.vino ? `${pesos(c.ligadas.vino)} de vino` : 'El mismo día'));
+  const una = (y) => `<li style="padding: 8px 0; border-top: 1px solid ${C.raya2}; list-style: none;"><div style="display: flex; justify-content: space-between; gap: 10px;"><span>${esc(mayus(DIAS_C[new Date(`${y.f}T12:00:00Z`).getUTCDay()]))} ${esc(fc(y.f))} · ${esc(y.hora)}${y.mesa ? ` · ${esc(y.mesa)}` : ''}</span><b class="tab" style="font-weight: 650; white-space: nowrap;">${pesos(y.neto + y.ligadasNeto)}</b></div>
+    <div style="font-size: 13.5px; color: ${C.tinta2};">${esc(y.pago)}${y.personas ? ` · ${num(y.personas)} ${y.personas === 1 ? 'persona' : 'personas'}` : ''}${y.vino + y.ligadasVino ? ` · vino ${pesos(y.vino + y.ligadasVino)}` : ''}${y.ligadas ? ` · ${y.ligadas === 1 ? 'otra cuenta' : `${y.ligadas} cuentas más`} ${pesos(y.ligadasNeto)}` : ''}</div></li>`;
+  const nota = c.digitos ? '' : `<p style="margin: 6px 0 0; font-size: 13px; color: ${C.mut}; line-height: 1.45;">Cuentan las cuentas donde se cobró el programa. Parrot todavía no da los últimos 4 dígitos de la tarjeta, así que una compra en otra cuenta del mismo día aún no se suma.</p>`;
+  return `<div>${titulo('Lo que compraron')}<div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;"><span class="cif tab" style="font-size: 24px; font-weight: 700;">${pesos(c.total)}</span><span style="color: ${C.tinta2};">sin IVA, ${num(c.cuentas)} ${c.cuentas === 1 ? 'cuenta' : 'cuentas'}${c.porPersona ? `, ${pesos(c.porPersona)} por persona` : ''}, ${esc(x.numeros.ventana || '')}</span></div>
+    <div style="margin-top: 6px;">${filas.join('')}</div>${nota}
+    <details style="margin-top: 8px;"><summary style="cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 14.5px; font-weight: 650; color: ${C.acento};">Cada cuenta (${num(c.lista.length)}${c.cuentas > c.lista.length ? ` de ${num(c.cuentas)}` : ''})</summary><ul style="margin: 0; padding: 0;">${c.lista.map(una).join('')}</ul></details></div>`;
 }
 
 // ---- its hours against comparable weeks, and what a discount needs (Eric, 18 Dec 2026, the promotions strategy) ----
