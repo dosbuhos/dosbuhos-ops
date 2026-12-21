@@ -1880,16 +1880,17 @@ function recalc() {
   $("o_grand_pp").textContent = pax ? `${m(todo / pax)} por invitado · MXN` : "";
   const bajo = F.prv && F.gap > 0;
   $("dock_pp").innerHTML = bajo ? `<span class="dwarn">Bajo el mínimo · faltan ${m(F.gap)}</span>` : (pax ? `${m(todo / pax)} por invitado · ${pax} invitados` : "Captura invitados, espacio y menú");
-  MINNOTE = $("o_min_note").textContent = F.incl ? (F.gap > 0
-      ? `El espacio va incluido sin costo cuando el consumo de alimentos y bebidas llega a ${m(F.MIN)} antes de IVA, para ${F.shh} horas. Hoy su cotización suma ${m(F.spend)}; con gusto les proponemos cómo completarlo: un mejor menú, la barra, el recorrido con cata o botellas de nuestra bodega para sus invitados.`
-      : `Con ${m(F.spend)} en alimentos y bebidas antes de IVA, su evento cubre nuestro consumo mínimo de ${m(F.MIN)} para ${F.shh} horas, así que el espacio va incluido sin costo. Si quieren ajustar el menú o la barra, el mínimo también puede completarse con botellas de nuestra bodega para sus invitados.`)
-    : (F.prv && F.gap > 0) ? `Para eventos privados fuera de nuestro horario regular manejamos un consumo mínimo de ${m(F.MIN)} en alimentos y bebidas para un evento de ${F.shh} horas, antes de IVA: así abrimos la bodega solo para ustedes, con todo nuestro equipo. Para grupos pequeños, lo que falte lo convertimos en algo que disfruten: un mejor menú, canapés o vino de nuestra bodega para llevar a casa.` : "";
+  // 21 dic 2026 (Eric): the client never reads that the quote falls short of the minimum. Short is internal only (alerts,
+  // the dock and the pre-send check); the seller completes it (menu, bar, bottles) or Eric approves it before it goes out.
+  MINNOTE = $("o_min_note").textContent = F.incl && !(F.gap > 0)
+      ? `Con ${m(F.spend)} en alimentos y bebidas antes de IVA, su evento cubre nuestro consumo mínimo de ${m(F.MIN)} para ${F.shh} horas, así que el espacio va incluido sin costo.`
+      : "";
   // interno
   const priv = S.s === "bodega" || S.s === "garden";
   $("in_net").textContent = priv ? m(Math.max(0, S.sub - S.op)) : "—";
   renderST(ST, S, X); renderApoyo(X, S); $("st_sum").dataset.base = $("st_sum").textContent;
   const al = [];
-  if (F.prv && F.gap > 0) al.push(`BAJO EL CONSUMO MÍNIMO · faltan ${m(F.gap)} de ${m(F.MIN)}. Ver opciones abajo antes de enviar.`);
+  if (F.prv && F.gap > 0) al.push(`BAJO EL CONSUMO MÍNIMO · faltan ${m(F.gap)} de ${m(F.MIN)}. El cliente no lo ve: complétalo (mejor menú, barra, recorrido o botellas de obsequio) o pide autorización a Eric antes de enviar.`);
   if (F.h && S.h && F.h != S.h) al.push(`ATENCIÓN · La barra libre (${F.h} h) debe cubrir las mismas horas del evento (${S.h} h).`);
   if (S.pct > P.cortesiaMax) al.push(`ATENCIÓN · Descuento de ${S.pct} %: más de ${P.cortesiaMax} % requiere autorización de Eric antes de enviar.`);
   // Margin (18 dic 2026): what Dos Búhos keeps after every cost, from the same rules as the event page.
