@@ -94,7 +94,8 @@ const ICB = { wa: 'chat', tel: 'tel', canal: 'externo', correo: 'correo', enviar
 const respuestaConv = (x, { pc, bt, tam }) => { const R = x.respuesta, P = R.principal;
   // R.otro: a second way to answer (Instagram or Messenger past Meta's 24 hours: copy and open the app); it copies too,
   // so it takes Copiar's place. P.bloqueado: the main way is drawn but can't be used now (grey); the note says why.
-  const otros = [R.texto ? 'Otra versión' : 'Escribir con Claude', ...(R.otro ? [R.otro.texto] : P && P.tipo !== 'copiar' ? ['Copiar'] : []), ...(R.abrirCorreo ? ['Abrir el correo'] : []), ...(R.llamar ? ['Llamar'] : [])];
+  // Mejorar con Claude: the team's own short reply fleshed out, same message (Eric, 21 Dec 2026)
+  const otros = [R.texto ? 'Otra versión' : 'Escribir con Claude', 'Mejorar con Claude', ...(R.otro ? [R.otro.texto] : P && P.tipo !== 'copiar' ? ['Copiar'] : []), ...(R.abrirCorreo ? ['Abrir el correo'] : []), ...(R.llamar ? ['Llamar'] : [])];
   return `<div style="display: flex; flex-direction: column; gap: 8px">
     <div class="zf-fila"><span class="eti">Respuesta</span><span class="sm mut">Se guarda sola</span></div>
     <div class="zf-area">${esc(R.texto || '')}</div>${P ? `

@@ -17,7 +17,7 @@
 //   POST /api/conversacion/valor             {id, valor}: a person sets the deal value (pesos); the estimator leaves it alone
 //   POST /api/conversacion/enviar            {id, texto} send the reply by email from bodega@, in the guest's thread (not hosts)
 //   POST /api/conversacion/enviar-meta       {id, texto} send the reply by Instagram or Messenger, within Meta's 24 h (not hosts)
-//   POST /api/conversacion/borrador          {id, nota?} a reply written by Claude with what Tito knows (nota: what to change); {id, texto} a person's edit (everyone in Pulso)
+//   POST /api/conversacion/borrador          {id, nota?} a reply written by Claude with what Tito knows (nota: what to change); {id, mejorar} the team's short reply fleshed out by Claude; {id, texto} a person's edit (everyone in Pulso)
 //   POST /api/conversacion/nueva             {nombre, contacto, pregunta, area, estado, nota, valor?}: add a client by hand
 //   POST /api/conversacion/tipo              {id, tipo: venta|reserva|servicio|proveedor} (everyone in Pulso)
 //   POST /api/conversacion/prioridad         {id, prioridad: alta|media|baja} (everyone in Pulso; the grader keeps it)
@@ -293,7 +293,7 @@ async function api(request, env, ctx, url, yo) {
     if (M === 'POST' && p === '/conversacion/borrador') {
       const b = await request.json().catch(() => ({})), id = String(b.id || '');
       if (typeof b.texto === 'string') return (await guardarBorrador(env, id, b.texto, ahora)) ? json({ ok: true }) : mal('No existe esa conversación', 404);
-      try { const t = await borradorConversacion(env, id, ahora, fetch, String(b.nota || '')); return t ? json({ ok: true, borrador: t }) : mal('No se pudo escribir la respuesta. Intenta de nuevo.', 502); }
+      try { const t = await borradorConversacion(env, id, ahora, fetch, String(b.nota || ''), String(b.mejorar || '')); return t ? json({ ok: true, borrador: t }) : mal('No se pudo escribir la respuesta. Intenta de nuevo.', 502); }
       catch (e) { return mal(`No se pudo escribir la respuesta: ${String(e.message || e).slice(0, 80)}`, 502); }
     }
     if (M === 'POST' && p === '/conversacion/valor') {

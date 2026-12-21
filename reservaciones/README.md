@@ -880,3 +880,11 @@ then the sheet says the key is missing and lets the caption be written.
   official facts, and checks it once. Its pictures from the chat stay as earlier versions; its `instancia` becomes the
   job's, so it is no longer "Hecho en el chat" (running the chat import again would bring that ad in once more).
 
+## Mensajes: "Mejorar con Claude" (21 Dec 2026)
+
+Under a conversation's reply, next to "Escribir con Claude" / "Otra versión": write a short reply in your own words and
+tap "Mejorar con Claude" (Eric: "I can write a brief one, and then Claude can just flesh it out and make it more
+persuasive and nice"). `POST /api/conversacion/borrador {id, mejorar}`: the same draft call as "Escribir con Claude"
+(Tito's facts and rules, the conversation, the channel), with the team's text to flesh out while keeping what it decides
+or offers; Claude may add only Tito's facts and the listed links. The result replaces the reply and is saved.
+

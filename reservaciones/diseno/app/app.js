@@ -895,6 +895,9 @@ function tocarMensajes(e) {
     const R = S.respuesta, P = R.principal, t = textoConv();
     if (texto === 'Escribir con Claude' || texto === 'Otra versión') { const nota = (app.querySelector('#nota-claude') || {}).value || '';
       cambiarConv('conversacion/borrador', { id: S.id, ...(nota.trim() ? { nota: nota.trim() } : {}) }, { boton: a, ocupado: 'Escribiendo…' }); return; }
+    // the team's short reply, fleshed out by Claude: same message and offers, fuller and warmer (Eric, 21 Dec 2026)
+    if (texto === 'Mejorar con Claude') { if (!t) { avisoResena('Escribe primero una respuesta corta, con tus palabras, y Claude la mejora.'); return; }
+      clearTimeout(guardaConv); cambiarConv('conversacion/borrador', { id: S.id, mejorar: t }, { boton: a, ocupado: 'Mejorando…' }); return; }
     if (texto === 'Copiar') { if (t) copiar(t); else avisoResena('Escribe la respuesta o pídesela a Claude.'); return; }
     // past Meta's 24 hours: the reply copied, and Instagram or Messenger opened to paste it
     if (R.otro && texto === R.otro.texto) { if (!t) { avisoResena('Escribe la respuesta o pídesela a Claude.'); return; }

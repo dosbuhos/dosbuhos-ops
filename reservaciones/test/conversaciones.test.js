@@ -444,6 +444,11 @@ test('a reply is written with what Tito knows, kept, and a person can change it'
   assert.match(conNota, /Indicaciones del equipo para esta versión[^\n]*Ofrécele la visita de cortesía/); assert.match(conNota, /La versión anterior[\s\S]*escrito a mano/);
   pedidos.length = 0; await borradorConversacion(env, id, AHORA + 3, fetcher);
   assert.doesNotMatch(pedidos.find(([u]) => u.includes('anthropic'))[1].messages[0].content, /Indicaciones del equipo/);
+  // "Mejorar con Claude": the team's short reply reaches Claude to be fleshed out, keeping what it decides (21 Dec 2026)
+  pedidos.length = 0; await borradorConversacion(env, id, AHORA + 3, fetcher, '', 'sí hay lugar el sábado, te esperamos a las 2, la visita va de cortesía');
+  const mej = pedidos.find(([u]) => u.includes('anthropic'))[1].messages[0].content;
+  assert.match(mej, /El equipo escribió esta respuesta, corta y a su manera\. Mejórala: el mismo mensaje y lo mismo que decide u ofrece[^\n]*\n[^\n]*la visita va de cortesía/);
+  assert.match(mej, /Datos de Tito/);
   // the closer: every draft is asked to end in one next step; one we already answered days ago is a follow-up to close
   assert.match(bC.system, /Para cerrar/); assert.match(bC.system, /Ofrece hacerle la reservación/);
   await d1.prepare("UPDATE conversaciones SET estado='contactado', estado_en=? WHERE id=?").bind(AHORA - 3 * 86_400_000, id).run();

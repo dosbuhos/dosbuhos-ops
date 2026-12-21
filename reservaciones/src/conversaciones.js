@@ -517,7 +517,9 @@ export function temporada(ahora) {
 }
 // "Otra versión" can carry the team's note (Eric, 20 Dec 2026: "for this client I might suggest to comp their visit"):
 // it is followed over the general rules, with the last draft to correct; Claude still invents no fact Tito did not give.
-export async function borradorConversacion(env, id, ahora, fetcher = fetch, nota = '') {
+/** mejorar: a short reply the team wrote, to be fleshed out (Eric, 21 Dec 2026: "I can write a brief one, and then Claude
+ *  can just flesh it out and make it more persuasive and nice"): its decisions and offers stay, with Tito's facts only. */
+export async function borradorConversacion(env, id, ahora, fetcher = fetch, nota = '', mejorar = '') {
   const c = await detalle(env, id); if (!c) return null;
   const key = await secreto(env.ANTHROPIC_API_KEY); if (!key) throw new Error('Falta ANTHROPIC_API_KEY.');
   const msgs = (c.mensajes || []).filter((m) => m && m.t), suyos = msgs.filter((m) => m.r === 'u').slice(-4).map((m) => String(m.t).slice(0, 1500));
@@ -538,6 +540,7 @@ export async function borradorConversacion(env, id, ahora, fetcher = fetch, nota
     `Datos de Tito, nuestra fuente de verdad:\n${datos || '(Tito no contestó: no des precios, horarios ni platillos; di que el equipo confirma los detalles)'}`,
     ...(reglas ? [`Reglas de Tito, las mismas para él y para el equipo (síguelas en datos, contactos, políticas y a quién se manda cada persona; su manera de hablar no):\n${reglas}`] : []),
     `Ligas públicas que puedes usar:\n${LIGAS.map((l) => `- ${l.titulo}: ${l.url}`).join('\n')}`,
+    ...(String(mejorar || '').trim() ? [`El equipo escribió esta respuesta, corta y a su manera. Mejórala: el mismo mensaje y lo mismo que decide u ofrece (no lo cambies ni lo contradigas), dicho más completo, cálido y convincente para que reserve, con el largo y el tono que pide el canal. Puedes sumar solo datos de Tito y ligas de la lista; no inventes otros:\n${String(mejorar).trim().slice(0, 3000)}`] : []),
     ...(String(nota || '').trim() ? [`Indicaciones del equipo para esta versión (síguelas; pesan más que las reglas generales, pero no inventes datos que no tenemos): ${String(nota).trim().slice(0, 600)}`,
       ...(c.borrador ? [`La versión anterior, para rehacerla con esas indicaciones:\n${String(c.borrador).slice(0, 3000)}`] : [])] : [])].join('\n\n');
   const r = await fetcher('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
