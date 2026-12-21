@@ -11,7 +11,7 @@ process.chdir(AQUI);                                             // the bundles 
 await import('./kit/empaca.mjs');
 rmSync(N, { recursive: true, force: true }); mkdirSync(`${N}fonts`, { recursive: true });
 // muestra.js (every frame on the kit's sample) stays out: only screens that run on real data are served
-for (const f of ['app.js', 'adaptar.js', 'dia.js', 'programas.js', 'calendario.js', 'recorridos.js', 'flyer.js', 'publicar.js', 'flyer-datos.js']) copyFileSync(`${AQUI}app/${f}`, `${N}${f}`);
+for (const f of ['app.js', 'adaptar.js', 'dia.js', 'programas.js', 'calendario.js', 'recorridos.js', 'flyer.js', 'publicar.js', 'flyer-datos.js', 'tito-entrenar.js']) copyFileSync(`${AQUI}app/${f}`, `${N}${f}`);
 // the flyer studio's files (Lechuza fonts, logos, the sheet of graded ads, the page the background job draws on)
 cpSync(`${AQUI}app/flyer`, `${N}flyer`, { recursive: true });
 copyFileSync(`${AQUI}unido/pulso.css`, `${N}pulso.css`);

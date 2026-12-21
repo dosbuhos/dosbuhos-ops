@@ -1,4 +1,5 @@
 // The new Pulso. It is painted by the code that drew the approved frames (the kit, bundled by ../kit/empaca.mjs), so a
+import { montarEntrenar } from './tito-entrenar.js';
 // screen cannot drift from its drawing by being typed again: dia.js builds the pages from the answers of /api/semana,
 // /api/mes and /api/ventas, and adaptar.js turns one into the other. ../publica.mjs copies this file and its neighbours
 // to ../../public/n/, where the Worker serves them.
@@ -756,7 +757,7 @@ function notaParaClaude() {
   b.before(caja);
 }
 function arreglarMensajes({ ETAPAS_C, PERSONAS_C }) {
-  notaParaClaude();
+  notaParaClaude(); montarEntrenar(app);   // "Entrenar a Tito" in Tito's page (Eric only; diseno/app/tito-entrenar.js)
   // search and the phone's filter are not connected: a control that does nothing is not offered
   quitar(app.querySelectorAll('[role="search"]'));
   const buscar = app.querySelector('button[aria-label="Buscar por nombre o tema"]'); if (buscar && buscar.parentElement) quitar([buscar.parentElement]);
@@ -932,7 +933,8 @@ function tocarMensajes(e) {
         el.addEventListener('keydown', (k) => { if (k.key === 'Enter') { k.preventDefault(); guardar(); } }); el.addEventListener('change', guardar); }); return; }
   }
   // a conversation of the list: on the computer it opens on the right, on the phone in its sheet
-  if (fila && fila.dataset.id && !(a && a.localName === 'button')) { if (tel.matches) guardado.set(ultima, scrollY); ir(rutaMensajes({ sel: fila.dataset.id })); }
+  // a row, or a chat on Tito's page: it opens in the inbox (vista '' leaves Tito's page)
+  if (fila && fila.dataset.id && !(a && a.localName === 'button')) { if (tel.matches) guardado.set(ultima, scrollY); ir(rutaMensajes({ vista: '', sel: fila.dataset.id })); }
 }
 
 // ---- the red dot on Mensajes (Eric, 19 Dec 2026: "leads that nobody's answered that seem important... a little

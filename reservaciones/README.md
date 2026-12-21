@@ -888,3 +888,34 @@ persuasive and nice"). `POST /api/conversacion/borrador {id, mejorar}`: the same
 (Tito's facts and rules, the conversation, the channel), with the team's text to flesh out while keeping what it decides
 or offers; Claude may add only Tito's facts and the listed links. The result replaces the reply and is saved.
 
+
+## Mensajes → Tito: "Entrenar a Tito" (21 Dec 2026)
+
+Eric only (`TITO_ENTRENA`, default his two emails). On Tito's page, under "Lo que falló": "Proponer arreglos" sends
+Claude (Opus, effort high) Tito's current instructions from Chatbase, the corrections Pulso already added, and every
+graded Tito chat with problems created since the last applied training (the first time, the last 30 days). Claude
+proposes exact changes and asks what only the team knows (a guest asked about a kids' area and Tito didn't know).
+Eric unticks what he doesn't want, answers the questions in place, and applies with a two-step confirm.
+
+- Behaviour goes into Tito's instructions (`PUT /agents/{id}`, partial update). A replace must match its text exactly
+  once, or the change is dropped; the result must fit Chatbase's 30,000-character limit.
+- Facts and Eric's answers go into one text source Pulso owns, "Pulso · Correcciones de Tito", dated, as
+  question/answer pairs. Nothing anyone wrote in Chatbase is rewritten. Chatbase retrains a source on write.
+- Applying refuses if the instructions changed in Chatbase since the proposal (SHA-256 fingerprint).
+- The last applied training can be undone: the instructions and the correction source go back to how they were.
+- Each training is a row in `tito_entrenamientos` (0034): the window, the proposal, what was applied and by whom, and
+  the before texts. The next proposal starts where the last applied one ended, so old mistakes are not reworked.
+- Routes: `GET /api/tito/entrenar`, `POST /api/tito/entrenar/proponer` (NDJSON stream), `/aplicar`, `/descartar`,
+  `/deshacer`. Code: `src/tito-entrenar.js`, `diseno/app/tito-entrenar.js`, tests in `test/tito-entrenar.test.js`.
+
+## Bookings carried over from Rezdy are prepaid (21 Dec 2026)
+
+Rezdy took no booking without payment (Eric), so an OpenTable booking whose note names a Rezdy order ("Rezdy R01NG3C …
+Ver pago en Rezdy") shows "Ya pagó en línea" and never "Pendiente de pago" (`REZDY_NOTA` in `diseno/kit/src/datos.mjs`).
+
+## Tito's page: each bad chat opens in the inbox (21 Dec 2026)
+
+Under "Lo que falló" and "Los que no resolvió", every chat has "Abrir la conversación" (the whole row opens it too):
+it opens in Mensajes' inbox with its card, so the team can reply or move it (Eric: "bring me into the bandeja view for
+that item so that I can intervene"). A chat Tito handled alone is in neither list; its card is built from the detail
+(`adaptarConversaciones`, `suelta`) with a note that Tito answered alone, and a stage change puts it in the list.

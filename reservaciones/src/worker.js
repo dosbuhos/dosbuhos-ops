@@ -90,6 +90,7 @@ import { estimarValores, fijarValor } from './valor.js';
 import { api as apiProgramas } from './programas.js';
 import { api as apiFlyer, puedeAprobar } from './flyer.js';
 import { api as apiPublicar, imagenPublica } from './publicar.js';
+import { api as apiTito } from './tito-entrenar.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' } });
 const mal = (msg, status = 400) => json({ error: msg }, status);
@@ -143,6 +144,8 @@ async function api(request, env, ctx, url, yo) {
   if (M === 'GET' && p === '/meses') return json(await proximosMeses(env, hoy));
   // a program's flyer (src/flyer.js): the long steps answer as a stream of JSON lines, the pictures as JPEG
   // a finished flyer posted to the Page's Facebook and Instagram (src/publicar.js): managers, after reading it
+  // training Tito from his graded chats (src/tito-entrenar.js): Eric proposes, reads, applies or undoes
+  if (p.startsWith('/tito/entrenar')) { const r = await apiTito(request, env, { ruta: p, yo, ahora }); if (r) return r; }
   if (p.startsWith('/flyer/publicar')) { const r = await apiPublicar(request, env, { ruta: p, url, yo, ahora }); if (r) return r; }
   if (p === '/flyer' || p.startsWith('/flyer/')) { const r = await apiFlyer(request, env, { ruta: p, url, yo, hoy, ahora }); if (r) return r; }
   if (p === '/programas' || p.startsWith('/programa')) {

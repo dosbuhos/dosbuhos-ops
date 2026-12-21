@@ -19,6 +19,8 @@ export const AHORA = min(RELOJ);
 const tipoDe = (mesa, exp) => { const e = String(exp || '').toLowerCase(), m = String(mesa || '').toUpperCase();
   return /picnic/.test(e) || /^PIC/.test(m) ? 'picnic' : /visita|recorrido|tour/.test(e) || /^REC/.test(m) ? 'visita' : /degustaci[oó]n de 4|cata/.test(e) ? 'cata' : 'restaurante'; };
 const EXPERIENCIA = /petanque|maridaje|degustaci[oó]n|\bcata\b|recorrido|visita guiada|\btour\b|picnic/i;
+// A booking carried over from Rezdy: its OpenTable note names the Rezdy order ("Rezdy R01NG3C - … Ver pago en Rezdy").
+const REZDY_NOTA = /\bRezdy\b|ver pago en rezdy/i;
 const ESTANCIA = { restaurante: 120, visita: 90, cata: 90, picnic: 180 };
 
 export const reservas = R0.map(([hora, personas, nombre, apellido, mesa, origen, estado, o]) => {
@@ -46,8 +48,9 @@ export const reservas = R0.map(([hora, personas, nombre, apellido, mesa, origen,
   const aqui = !!(o.llego || o.sentado || estado === 'completed'), enSitio = st.c === 'enmesa' || st.c === 'llego';
   return { id: o.id, o, aqui, enSitio, hora, t, personas, nombre: apellido ? `${nombre} ${apellido}` : nombre, mesa, origen, estado, tipo, st, tel: o.tel || '', correo: o.correo || '', ocasion: o.ocasion || '', pide: o.pide || '', nota: o.nota || '',
     // a prepaid experience with no prepayment found in Stripe (Eric, 17 Dec 2026): tours, tastings, picnic, petanque and
-    // pairing; never a restaurant table. Entered by hand in OpenTable, these are the ones still to be paid.
-    prepago: !!o.exp, porPagar: !o.exp && estado !== 'cancelled' && (tipo !== 'restaurante' || EXPERIENCIA.test(`${o.pide || ''} ${o.nota || ''}`)), visitas, faltas: o.faltas || 0, alto: !!(o.consumo && o.consumo.alto), ingles: (o.tel || '').startsWith('+1'), llego: o.llego, sentado: o.sentado, salio: o.salio, fin: t + ESTANCIA[tipo] };
+    // pairing; never a restaurant table. Entered by hand in OpenTable, these are the ones still to be paid. A booking carried
+    // over from Rezdy is never one: Rezdy took no booking without payment (Eric, 21 Dec 2026), so it reads as prepaid.
+    prepago: !!o.exp || REZDY_NOTA.test(`${o.pide || ''} ${o.nota || ''}`), porPagar: !o.exp && !REZDY_NOTA.test(`${o.pide || ''} ${o.nota || ''}`) && estado !== 'cancelled' && (tipo !== 'restaurante' || EXPERIENCIA.test(`${o.pide || ''} ${o.nota || ''}`)), visitas, faltas: o.faltas || 0, alto: !!(o.consumo && o.consumo.alto), ingles: (o.tel || '').startsWith('+1'), llego: o.llego, sentado: o.sentado, salio: o.salio, fin: t + ESTANCIA[tipo] };
 });
 // As in today's app, a booking that was cancelled or did not show up is out of the day's counts and lists.
 export const vivas = reservas.filter((r) => r.estado !== 'cancelled' && r.estado !== 'no_show');

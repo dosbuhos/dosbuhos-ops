@@ -50,6 +50,8 @@
     "PULSO_ORIGEN": "https://reservaciones.dos-buhos.workers.dev",
     // Tito Alba, the chatbot on the website, Instagram and Messenger (Chatbase agent id; not a secret).
     "CHATBASE_AGENT_ID": "iM6CevefAzMzrebE3Ekam",
+    // who may train Tito from Pulso (src/tito-entrenar.js): Eric only
+    "TITO_ENTRENA": "cabosari@dosbuhos.com,emaycotte@gmail.com",
     // Model that grades conversations.
     "AI_MODEL": "claude-sonnet-5-5",
     // Team inboxes whose sent mail marks follow-ups "En contacto" (src/correo.js), every quarter hour: the shared ones and

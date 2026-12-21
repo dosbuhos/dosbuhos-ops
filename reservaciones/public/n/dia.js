@@ -549,6 +549,7 @@ svg { flex: none; }
     return /picnic/.test(e) || /^PIC/.test(m3) ? "picnic" : /visita|recorrido|tour/.test(e) || /^REC/.test(m3) ? "visita" : /degustaci[oó]n de 4|cata/.test(e) ? "cata" : "restaurante";
   };
   var EXPERIENCIA = /petanque|maridaje|degustaci[oó]n|\bcata\b|recorrido|visita guiada|\btour\b|picnic/i;
+  var REZDY_NOTA = /\bRezdy\b|ver pago en rezdy/i;
   var ESTANCIA = { restaurante: 120, visita: 90, cata: 90, picnic: 180 };
   var reservas = RESERVAS.map(([hora, personas5, nombre, apellido, mesa, origen, estado4, o]) => {
     const tipo2 = tipoDe(mesa, o.exp), t = min(hora);
@@ -587,9 +588,10 @@ svg { flex: none; }
       pide: o.pide || "",
       nota: o.nota || "",
       // a prepaid experience with no prepayment found in Stripe (Eric, 17 Dec 2026): tours, tastings, picnic, petanque and
-      // pairing; never a restaurant table. Entered by hand in OpenTable, these are the ones still to be paid.
-      prepago: !!o.exp,
-      porPagar: !o.exp && estado4 !== "cancelled" && (tipo2 !== "restaurante" || EXPERIENCIA.test(`${o.pide || ""} ${o.nota || ""}`)),
+      // pairing; never a restaurant table. Entered by hand in OpenTable, these are the ones still to be paid. A booking carried
+      // over from Rezdy is never one: Rezdy took no booking without payment (Eric, 21 Dec 2026), so it reads as prepaid.
+      prepago: !!o.exp || REZDY_NOTA.test(`${o.pide || ""} ${o.nota || ""}`),
+      porPagar: !o.exp && !REZDY_NOTA.test(`${o.pide || ""} ${o.nota || ""}`) && estado4 !== "cancelled" && (tipo2 !== "restaurante" || EXPERIENCIA.test(`${o.pide || ""} ${o.nota || ""}`)),
       visitas,
       faltas: o.faltas || 0,
       alto: !!(o.consumo && o.consumo.alto),
@@ -821,9 +823,9 @@ svg { flex: none; }
     if (r2.st.c === "sincerrar") return r2.st.d ? { por: "Lleg\xF3 y sigue abierta en OpenTable.", hacer: "M\xE1rcala como atendida.", acc: [["externo", "Abrir en OpenTable", 1]] } : { por: "Sigue abierta en OpenTable y nadie marc\xF3 su llegada.", hacer: "M\xE1rcala como atendida o como que no lleg\xF3.", acc: [["externo", "Abrir en OpenTable", 1]] };
     if (r2.st.c !== "tarde" && r2.st.c !== "sinconf") return null;
     if (r2.st.c === "sinconf" && r2.o && r2.o.creada && r2.o.creada.slice(0, 10) === DIA) return null;
-    const confirmar = [["chat", "Confirmar", 1], ["tel", "Llamar"]], abrir = [["externo", "Abrir en OpenTable"]];
-    if (r2.st.c === "tarde") return { por: `Su hora pas\xF3 hace ${dura(AHORA2 - r2.t)}. OpenTable no avisa al sentar una mesa y Parrot no muestra una cuenta suya.`, hacer: r2.tel ? "Revisa en OpenTable si ya est\xE1 sentada. Si no, ll\xE1male." : "Revisa en OpenTable si ya est\xE1 sentada.", acc: r2.tel ? [["externo", "Abrir en OpenTable", 1], ["tel", "Llamar"]] : abrir };
-    if (!r2.tel) return { extra: "Sin tel\xE9fono", por: r2.correo ? "No hay tel\xE9fono para confirmarla." : "No hay tel\xE9fono ni correo para confirmarla.", hacer: r2.correo ? "P\xEDdeselo por correo y capt\xFAralo en OpenTable." : "Consigue su n\xFAmero y capt\xFAralo en OpenTable.", acc: abrir };
+    const confirmar = [["chat", "Confirmar", 1], ["tel", "Llamar"]], abrir2 = [["externo", "Abrir en OpenTable"]];
+    if (r2.st.c === "tarde") return { por: `Su hora pas\xF3 hace ${dura(AHORA2 - r2.t)}. OpenTable no avisa al sentar una mesa y Parrot no muestra una cuenta suya.`, hacer: r2.tel ? "Revisa en OpenTable si ya est\xE1 sentada. Si no, ll\xE1male." : "Revisa en OpenTable si ya est\xE1 sentada.", acc: r2.tel ? [["externo", "Abrir en OpenTable", 1], ["tel", "Llamar"]] : abrir2 };
+    if (!r2.tel) return { extra: "Sin tel\xE9fono", por: r2.correo ? "No hay tel\xE9fono para confirmarla." : "No hay tel\xE9fono ni correo para confirmarla.", hacer: r2.correo ? "P\xEDdeselo por correo y capt\xFAralo en OpenTable." : "Consigue su n\xFAmero y capt\xFAralo en OpenTable.", acc: abrir2 };
     if (r2.faltas) {
       const veces2 = r2.faltas === 1 ? "una vez" : `${r2.faltas} veces`;
       return { extra: `No lleg\xF3 ${veces2}`, por: `No lleg\xF3 ${veces2} antes y esta no est\xE1 confirmada.`, hacer: "Confirma que s\xED viene.", acc: confirmar };
@@ -1808,7 +1810,7 @@ svg { flex: none; }
     const u = r2.urge, paso4 = (e, v) => `<div class="tl-p"><span class="tl-d${v ? " tl-si" : ""}"></span><span class="tl-e">${e}</span><span class="tl-v tab">${v || "\u2013"}</span></div>`;
     const b = (i, t, p) => `<button class="bt${pc11 ? " bt-d" : ""} bt-x${p ? " bt-p" : ""}" type="button">${IC2[i](pc11 ? 16 : 17)}${t}</button>`;
     const p0 = u?.acc?.find((a) => a[2]), principal = p0 && [p0[0], p0[1] === "Confirmar" ? "Confirmar por WhatsApp" : p0[1]];
-    const pasado = MODO === "pasado", abrir = principal && principal[0] === "externo";
+    const pasado = MODO === "pasado", abrir2 = principal && principal[0] === "externo";
     const tibia = r2.st.c === "sincerrar";
     const contacto = pasado ? [] : [r2.tel && !(principal && principal[0] === "chat") ? ["chat", "WhatsApp"] : null, r2.tel && !(principal && principal[0] === "tel") ? ["tel", "Llamar"] : null, r2.correo ? ["correo", "Correo"] : null].filter(Boolean);
     const filas7 = [];
@@ -1825,7 +1827,7 @@ svg { flex: none; }
   <div style="display: flex; flex-direction: column; gap: 8px">
     ${principal ? `<div class="fila-bt">${b(principal[0], principal[1], true)}</div>` : ""}
     ${filas7.map((f) => `<div class="fila-bt">${f.map(([i, t]) => b(i, t)).join("")}</div>`).join("\n    ")}
-    ${(!r2.tel || pasado) && !abrir ? `<div class="fila-bt">${b("externo", "Abrir en OpenTable")}</div>` : ""}
+    ${(!r2.tel || pasado) && !abrir2 ? `<div class="fila-bt">${b("externo", "Abrir en OpenTable")}</div>` : ""}
   </div>
   ${principal && principal[0] === "chat" ? `<p class="sm mut" style="margin-top: -8px">El mensaje sale escrito en ${r2.ingles ? "ingl\xE9s" : "espa\xF1ol"}; lo puedes cambiar antes de mandarlo.</p>` : ""}
   <div>
@@ -1837,7 +1839,7 @@ svg { flex: none; }
     ${s3("Recorrido", `<div class="tl"><span class="tl-l"></span>${paso4("Reserv\xF3", r2.creadaC)}${paso4("Confirm\xF3", r2.confirmo)}${paso4("Lleg\xF3", r2.llego)}${paso4("Mesa", r2.sentado)}${paso4("Sali\xF3", r2.salio)}</div>`)}
     ${r2.conf ? s3("Confirmaci\xF3n de OpenTable", `<span class="fi-v tab">${r2.conf}</span>`) : ""}
   </div>
-  ${r2.tel && !pasado && !abrir ? `<a class="enl" href="#opentable" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: ${pc11 ? 32 : 44}px">${IC2.externo(16)}Abrir en OpenTable</a>` : ""}
+  ${r2.tel && !pasado && !abrir2 ? `<a class="enl" href="#opentable" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: ${pc11 ? 32 : 44}px">${IC2.externo(16)}Abrir en OpenTable</a>` : ""}
 </div>`;
   }
   var horaDicha = (h2) => h2 < 12 ? `las ${h2} de la ma\xF1ana` : h2 === 12 ? "las 12 del d\xEDa" : h2 === 13 ? "la 1 de la tarde" : h2 < 19 ? `las ${h2 - 12} de la tarde` : `las ${h2 - 12} de la noche`;
@@ -5401,23 +5403,24 @@ ${hoja3([
     sem: [3.7, 3.8, 3.6, 3.9, 4, 3.9, 4.1, 4, 4.2, 4.1, 4.3, 4.2],
     ejes: [[0, "28 sep"], [3, "19 oct"], [6, "9 nov"], [9, "30 nov"], [11, "esta semana"]],
     fallas: [
-      ["No sab\xEDa el dato", 5, "\xBFCu\xE1nto cuesta una boda para 100 personas?", "Agregar a lo que sabe Tito el rango por persona y que el detalle lo da el equipo de eventos."],
-      ["Debi\xF3 pasar con el equipo", 4, "Quiero cambiar mi reservaci\xF3n del s\xE1bado.", "Cuando pidan cambiar o cancelar, que pida nombre y tel\xE9fono y avise a Reservas."],
-      ["Respuesta demasiado larga", 3, "\xBFA qu\xE9 hora abren?", "Contestar el horario en una l\xEDnea y ofrecer la liga para reservar."],
-      ["Contest\xF3 en otro idioma", 1, "Do you allow dogs on the tour?", "Contestar siempre en el idioma en que escriben."]
+      ["No sab\xEDa el dato", 5, "\xBFCu\xE1nto cuesta una boda para 100 personas?", "Agregar a lo que sabe Tito el rango por persona y que el detalle lo da el equipo de eventos.", "cb:muestra-boda"],
+      ["Debi\xF3 pasar con el equipo", 4, "Quiero cambiar mi reservaci\xF3n del s\xE1bado.", "Cuando pidan cambiar o cancelar, que pida nombre y tel\xE9fono y avise a Reservas.", "cb:muestra-cambio"],
+      ["Respuesta demasiado larga", 3, "\xBFA qu\xE9 hora abren?", "Contestar el horario en una l\xEDnea y ofrecer la liga para reservar.", "cb:muestra-horario"],
+      ["Contest\xF3 en otro idioma", 1, "Do you allow dogs on the tour?", "Contestar siempre en el idioma en que escriben.", "cb:muestra-perros"]
     ],
     preg: [["Ubicaci\xF3n", 4.8, 5], ["Horarios", 4.7, 9], ["Reservas", 4.5, 14], ["Vinos y tienda", 4.1, 6], ["Precios", 3.6, 7], ["Eventos y grupos", 3.4, 5]],
     areas: [["Enoturismo", 19, 2], ["Restaurante", 12, 2], ["Eventos", 7, 3], ["Vino menudeo", 5, 1], ["Club", 3, 0], ["Otro", 3, 0]],
-    malos: [["Sitio web", "Vie 18", "Pregunt\xF3 el precio de una boda para 100 y no supo qu\xE9 decir."], ["Instagram", "Jue 17", "Quer\xEDa cambiar su reservaci\xF3n del s\xE1bado; le mand\xF3 la liga para reservar."], ["Sitio web", "Mi\xE9 16", "Pregunt\xF3 en ingl\xE9s por los perros en la visita y contest\xF3 en espa\xF1ol."]]
+    malos: [["Sitio web", "Vie 18", "Pregunt\xF3 el precio de una boda para 100 y no supo qu\xE9 decir.", "cb:muestra-boda"], ["Instagram", "Jue 17", "Quer\xEDa cambiar su reservaci\xF3n del s\xE1bado; le mand\xF3 la liga para reservar.", "cb:muestra-cambio"], ["Sitio web", "Mi\xE9 16", "Pregunt\xF3 en ingl\xE9s por los perros en la visita y contest\xF3 en espa\xF1ol.", "cb:muestra-perros"]]
   };
   var TP = CV.titoPag || TP_MUESTRA;
-  var fallas = TP.fallas.length ? `<div>${TP.fallas.map(([t, n, cita2, fix], i) => `<div class="zf-cita"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="zf-fila"><span class="neg">${esc2(t)}</span><span class="fig" style="font-size: 17px">${n}</span></div>${cita2 ? `<span class="sec">Tito dijo: \u201C${esc2(cita2)}\u201D</span>` : ""}${fix ? `<div class="zf-fix"><span class="eti">Arreglo sugerido</span><br>${esc2(fix)}</div>` : ""}</div>`).join("")}</div>
-<p class="sm mut">Nada se cambia solo: rev\xEDsalo antes de pegarlo en Chatbase.</p>` : '<p class="mod-p">Claude no encontr\xF3 fallas en los chats de este periodo.</p>';
+  var abrir = (id) => id ? `<a href="#/mensajes/c/${encodeURIComponent(id)}" data-id="${esc2(id)}" style="display: inline-flex; align-items: center; min-height: 44px; color: ${T5.acento}; font-weight: 650; text-decoration: none">Abrir la conversaci\xF3n</a>` : "";
+  var fallas = TP.fallas.length ? `<div>${TP.fallas.map(([t, n, cita2, fix, id], i) => `<div class="zf-cita"${i ? "" : ' style="border-top: 0; padding-top: 0"'}${id ? ` data-id="${esc2(id)}"` : ""}><div class="zf-fila"><span class="neg">${esc2(t)}</span><span class="fig" style="font-size: 17px">${n}</span></div>${cita2 ? `<span class="sec">Tito dijo: \u201C${esc2(cita2)}\u201D</span>` : ""}${fix ? `<div class="zf-fix"><span class="eti">Arreglo sugerido</span><br>${esc2(fix)}</div>` : ""}${abrir(id)}</div>`).join("")}</div>
+<p class="sm mut">Nada se cambia solo: Eric revisa los arreglos antes de aplicarlos a Tito.</p>` : '<p class="mod-p">Claude no encontr\xF3 fallas en los chats de este periodo.</p>';
   var comoFue = TP.cal ? `<div class="ln-b" role="img" aria-label="${TP.bien} resolvi\xF3, ${TP.medias} a medias, ${TP.mal} no resolvi\xF3" style="height: 14px"><span class="ln-s" style="width: ${TP.bien / TP.cal * 100}%; background: ${T5.s[3]}"></span><span class="ln-s" style="width: ${TP.medias / TP.cal * 100}%; background: ${T5.s[0]}"></span><span class="ln-s" style="width: ${TP.mal / TP.cal * 100}%; background: ${T5.d[1]}"></span></div>
 <div>${[["Resolvi\xF3", TP.bien, "calificaci\xF3n 4 o 5", T5.s[3]], ["A medias", TP.medias, "calificaci\xF3n 3", T5.s[0]], ["No resolvi\xF3", TP.mal, "calificaci\xF3n 1 o 2", T5.d[1]]].map(([n, c, v, col3], i) => `<div class="ln-g"${i ? "" : ' style="border-top: 0"'}><div class="ln-f"><span class="ln-n"><span class="sw" style="background: ${col3}"></span><span class="neg">${n}</span></span><span class="ln-v tab">${c}</span><span class="sm mut" style="flex: none; min-width: 130px; text-align: right">${v}</span></div></div>`).join("")}</div>
 <p class="sm mut">${TP.cal} chats calificados; saludos sueltos y spam no cuentan. El correo no lo contesta Tito.</p>` : '<p class="mod-p">Ning\xFAn chat calificado en este periodo.</p>';
   var rango = (xs, max, fmt, sub, w = 128) => `<div>${xs.map(([n, v, x], i) => `<div class="zf-bar"${i ? "" : ' style="border-top: 0"'}><span class="zf-bar-e">${esc2(n)}</span><span class="zf-bar-t"><span class="zf-bar-b" style="width: ${(v / max * 100).toFixed(1)}%; background: ${T5.dato}"></span></span><span class="zf-bar-v tab" style="width: 34px">${fmt(v)}</span><span class="sm mut" style="flex: none; width: ${w}px; text-align: right">${sub(x)}</span></div>`).join("")}</div>`;
-  var malos = TP.malos.length ? `<div>${TP.malos.map(([c, f, q, id], i) => `<div class="rk"${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n" style="font-weight: 400">${esc2(q)}</span></div><div class="rk-2"><span>${esc2(c)}, ${f}</span></div></div>`).join("")}</div>` : '<p class="mod-p">Ninguno: todos los chats calificados resolvieron al menos a medias.</p>';
+  var malos = TP.malos.length ? `<div>${TP.malos.map(([c, f, q, id], i) => `<div class="rk"${id ? ` data-id="${esc2(id)}"` : ""}${i ? "" : ' style="border-top: 0; padding-top: 0"'}><div class="rk-1"><span class="rk-n" style="font-weight: 400">${esc2(q)}</span></div><div class="rk-2"><span>${esc2(c)}, ${f}</span></div>${abrir(id)}</div>`).join("")}</div>` : '<p class="mod-p">Ninguno: todos los chats calificados resolvieron al menos a medias.</p>';
   var maxA = Math.max(1, ...TP.areas.map(([, n]) => n));
   var SEM_TITO = TP.sem.map((x, i, a) => x ?? [...a.slice(0, i)].reverse().find((v) => v != null) ?? a.find((v) => v != null) ?? 0);
   var bandaTito = cab3(

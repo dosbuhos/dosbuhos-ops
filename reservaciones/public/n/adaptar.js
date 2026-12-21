@@ -492,7 +492,7 @@ function paginaTito(r, ahora) {
   const R = r.resumen || {}, cal = R.calificadas || 0, tend = r.tendencia || [];
   const sem = tend.map((t) => t.puntaje), conDatos = sem.filter((x) => x != null);
   const ejes = tend.map((t, i) => [i, i === tend.length - 1 ? 'esta semana' : (() => { const f = new Date(`${t.semana}T12:00:00Z`); return `${f.getUTCDate()} ${MES_CORTO[f.getUTCMonth()]}`; })()]).filter(([i]) => i === tend.length - 1 || i % 3 === 0);
-  const fallas = (r.arreglos || []).slice(0, 5).map((a) => [TIPO_FALLA[a.tipo] || a.tipo, a.n, (a.ejemplos[0] || {}).cita || '', (a.ejemplos[0] || {}).arreglo || '']);
+  const fallas = (r.arreglos || []).slice(0, 5).map((a) => [TIPO_FALLA[a.tipo] || a.tipo, a.n, (a.ejemplos[0] || {}).cita || '', (a.ejemplos[0] || {}).arreglo || '', (a.ejemplos[0] || {}).id || '']);
   const preg = (r.temas || []).filter((t) => t.puntaje != null).slice(0, 8).map((t) => [t.tema, t.puntaje, t.n]);
   const areas = (r.areas || []).slice(0, 8).map((a) => [AREA_TXT[a.area] || 'Otro', a.n, a.cola]);
   const FUENTE = { website: 'Sitio web', instagram: 'Instagram', messenger: 'Messenger' };
@@ -558,7 +558,10 @@ export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo
     sel: null,
   };
   // the card of the conversation on screen: its row in either list, and what the detail adds
-  const x = [...abiertas, ...cerradas].find((y) => y.id === sel);
+  // a chat Tito handled alone, opened from Tito's page (Eric, 21 Dec 2026: "bring me into the bandeja view for that item
+  // so that I can intervene"): it is in neither list, so its card comes from the detail just read
+  const suelta = !!(sel && det && det.id === sel && ![...abiertas, ...cerradas].some((y) => y.id === sel));
+  const x = [...abiertas, ...cerradas].find((y) => y.id === sel) || (suelta ? fila(det) : null);
   if (x) { const f = x._f, d = det && det.id === x.id ? det : null, c = String(f.contacto || ''), correo = /@/.test(c) ? c : '', dig = c.replace(/\D/g, '');
     const botones = [];
     if (!correo && dig.length >= 10) { const wa = dig.length === 10 ? `52${dig}` : dig;
@@ -571,7 +574,8 @@ export function adaptarConversaciones(r, det, { ahora, pestana = 'Todas', equipo
     const notas = [botones[0] && botones[0].tipo === 'wa' ? 'El mensaje sale escrito con su nombre y lo que pidió; lo puedes cambiar antes de mandarlo.' : '', INBOX_META[f.fuente] ? `${f.fuente} solo lo abre Diana.` : ''].filter(Boolean);
     const hist = (d && d.historial) || [], cuando = (e) => { const h = hist.filter((y) => y.estado === e).sort((a, b) => a.en - b.en)[0]; return h ? fechaCorta(h.en, ahora) : ''; };
     const cerrada = ['ganada', 'perdida', 'resuelto', 'descartado'].includes(f.estado);
-    const alerta = x.st === 'tarde' ? `Lleva ${dias(f.sinRespuesta)} sin respuesta. <b>Contéstale hoy y anota en qué quedó.</b>`
+    const alerta = suelta && !f.estado ? `Tito la atendió solo y no pasó al equipo${f.puntaje != null && f.puntaje <= 2 ? `; Claude le dio ${f.puntaje} de 5` : ''}. <b>Si hace falta, contéstale aquí o cámbiala de etapa y entra a la lista.</b>`
+      : x.st === 'tarde' ? `Lleva ${dias(f.sinRespuesta)} sin respuesta. <b>Contéstale hoy y anota en qué quedó.</b>`
       : x.st === 'denuevo' ? `Escribió de nuevo ${haceCuanto(f.fecha, ahora)}. <b>Contéstale y anota en qué quedó.</b>`
       : f.sinMovimiento ? `Sin movimiento hace ${dias(f.sinMovimiento)}. <b>Escríbele y anota en qué quedó.</b>` : '';
     const msgs = d && Array.isArray(d.mensajes) ? d.mensajes.filter((m) => m && m.t) : [];
