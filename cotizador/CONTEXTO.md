@@ -154,3 +154,5 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
   block such as a 3-hour DJ, per person or per piece; rate and minimum), with waiter rates moved there from Ajustes and
   supplier contacts printed on the service order.
 - Coordinator pay on rent-only nights was discussed against Lino's $300/h floor; the 2× guaranteed minimum covers it.
+
+- Puntos de propina (21 dic 2026, Eric): lavaloza 0.9 (antes 1, igual que cocinero). Escala: chef 1.4, coordinación 1.2, sous 1.1, cocinero 1, lavaloza 0.9, externos de cocina 0.5, meseros del proveedor 0.6. Su tiempo extra ya paga que se queda al cierre; el punto refleja el puesto.
