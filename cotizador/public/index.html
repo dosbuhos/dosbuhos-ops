@@ -1428,7 +1428,7 @@ function calcSP(fbpax, X) {
   if (ayuda) L.push(["Estacionamiento y sanitarios atendidos", m(ayuda)]);
   auxL.forEach(x => L.push([x.nota || x.t, x.precio ? m(x.precio) : "Sin costo"]));
   if (total100) desc = base + op + ayuda;
-  if (desc) L.push([total100 ? "Cortesía total del espacio" : `Descuento en la renta del espacio${pct ? ` (${String(pct).replace(".0", "")} %)` : ""}`, m(-desc)]);
+  if (desc) L.push([total100 ? "Espacio incluido con su consumo" : `Descuento en la renta del espacio${pct ? ` (${String(pct).replace(".0", "")} %)` : ""}`, m(-desc)]);
   const sub = space + extra + est + op + ayuda - desc + auxP, iva = sub * P.iva, total = sub + iva;
   L.push(["Subtotal", m(sub), "sub"], ["IVA 16%", m(iva), "sub"]);
   // client view: rent + operation fold into one line, no itemized overtime
@@ -1701,7 +1701,7 @@ function syncDesc(S) {
   const h = $("desc_hint"), over = S && S.pct > P.cortesiaMax;
   h.className = over ? "hint warnh" : "hint";
   h.textContent = !S || !S.desc ? `En ${mxn ? "pesos" : "porcentaje"} sobre la renta (toca ${mxn ? "$" : "%"} para cambiar). Hasta ${P.cortesiaMax} % a tu criterio; más, con autorización de Eric. El personal de operación no se descuenta.`
-    : S.total100 ? `Cortesía total: el cliente no paga nada por el espacio, tampoco el personal de operación (${m(S.op + (S.ayuda || 0))}); ese costo sigue contando en el margen. Sale como "Cortesía total del espacio".` : `Descuento de ${m(S.desc)} (${S.pct} % de la renta). Sale en la cotización como "Descuento en la renta del espacio".${over ? ` Más de ${P.cortesiaMax} %: necesita autorización de Eric.` : ""}`;
+    : S.total100 ? `Cortesía total: el cliente no paga nada por el espacio, tampoco el personal de operación (${m(S.op + (S.ayuda || 0))}); ese costo sigue contando en el margen. Sale como "Espacio incluido con su consumo".` : `Descuento de ${m(S.desc)} (${S.pct} % de la renta). Sale en la cotización como "Descuento en la renta del espacio".${over ? ` Más de ${P.cortesiaMax} %: necesita autorización de Eric.` : ""}`;
 }
 function syncUI() {
   { const r = $("cz_modo").value === "renta"; document.querySelectorAll('.seg[data-for="cz_modo"] button').forEach(b => b.classList.toggle("on", b.dataset.v === $("cz_modo").value));
@@ -1892,7 +1892,7 @@ function itinerary(F) {
   if (F.tp || F.tnp) { S.push([tf(tt), "El recorrido", "Caminamos el viñedo y entramos a la bodega con quien hace nuestros vinos" + (F.tp ? `; degustación de ${F.tw} copas` : "") + (F.tnp ? (F.tp ? `, y una versión sin alcohol para ${F.tnp} invitados` : `; versión sin alcohol para ${F.tnp} invitados`) : "") + "."]); tt += 45; }
   if (F.cpz || F.cpv || F.canpp) { const w = []; if (F.cpz || F.cpv) w.push("Una copa de nuestro espumoso al llegar" + (F.cpz ? ", cortesía de la casa" : "")); if (F.canpp) w.push(w.length ? "canapés, seis bocados por persona, servidos al paso" : "Canapés de la casa, seis bocados por persona, servidos al paso"); S.push([tf(tt), "La bienvenida", w.join(", y ") + "."]); tt += 30; }
   if (F.menu) { const pr = (F.menu == 412.29 || F.menu == 637.18); S.push([tf(tt), "La mesa", (P.menus[String(F.menu)] || "Nuestro menú") + (pr ? ": carne y verdura al carbón al centro de la mesa, con salsas y tortillas de la casa, para compartir." : ": tres tiempos emplatados de nuestra cocina, ingredientes de la huerta y del Bajío, con opción vegetariana.")]); }
-  if (F.h || F.bot) { let b = F.h ? `Barra libre ${F.grb ? "Gran Reserva, con nuestros Tempranillo y Cabernet Sauvignon Gran Reserva y nuestro Sauvignon Blanc" : "con nuestros vinos de la casa"}, cerveza artesanal y bebidas sin alcohol, ${F.h} horas.` : ""; if (F.bot) b += (b ? " " : "") + `Barra botanera de feria para picar, hasta ${F.bot < 190 ? 2 : 5} horas.`; S.push(["Toda la velada", "La barra", b]); }
+  if (F.h || F.bot) { let b = F.h ? `Barra libre ${F.grb ? "Gran Reserva, con nuestros Tempranillo y Cabernet Sauvignon Gran Reserva y nuestro Sauvignon Blanc" : "con nuestros vinos de la casa"}, cerveza artesanal y bebidas sin alcohol, ${F.h} horas.` : ""; if (F.bot) b += (b ? " " : "") + `Barra botanera de feria para picar, hasta ${F.bot < 190 ? 2 : 5} horas.`; S.push([/^([0-9]|1[0-6]):/.test($("cv_inicio").value) ? "Toda la tarde" : "Toda la velada", "La barra", b]); }
   if (F.bq) S.push(["Al despedirse", "Para llevar a casa", `${F.bq} botellas de obsequio de nuestra bodega.`]);
   return S;
 }
@@ -1903,7 +1903,7 @@ function spaceText(S) {
   const X = LAST && LAST.X, pax = LAST ? LAST.pax : 0, mx = mobMax();
   const apoyo = X && X.valOn === false ? "Sanitarios atendidos" : "Estacionamiento con valet y sanitarios atendidos";
   const mob = pax > mx ? `mesas y sillas de Dos Búhos para ${mx} invitados (las de los ${pax - mx} restantes se rentan con un proveedor externo, por cuenta del cliente; con gusto les recomendamos uno); mantelería, cristalería y vajilla.` : "mobiliario, mantelería, cristalería y vajilla.";
-  return (S.est ? `La hacienda completa en exclusiva, con ${SN[S.s].toLowerCase()} como espacio principal` : `${SN[S.s]} en exclusiva para su grupo`) + `, abierta fuera de nuestro horario regular · ${S.h || 3} horas.\n\nCoordinación de Dos Búhos de principio a fin, con montaje y cierre. ${apoyo}; ${mob}` + (S.auxL && S.auxL.length ? "\n\nAdemás, para su evento:\n" + S.auxL.map(x => "· " + (x.nota || x.t)).join("\n") : "") + (S.desc ? `\n\nIncluye un descuento de ${S.pct ? String(S.pct).replace(".0", "") + " %" : m(S.desc)} en la renta del espacio.` : "");
+  return (S.est ? `La hacienda completa en exclusiva, con ${SN[S.s].toLowerCase()} como espacio principal` : `${SN[S.s]} en exclusiva para su grupo`) + `, abierta fuera de nuestro horario regular · ${S.h || 3} horas.\n\nCoordinación de Dos Búhos de principio a fin, con montaje y cierre. ${apoyo}; ${mob}` + (S.auxL && S.auxL.length ? "\n\nAdemás, para su evento:\n" + S.auxL.map(x => "· " + (x.nota || x.t)).join("\n") : "") + (S.total100 ? `\n\nEl espacio en exclusiva va incluido con su consumo de alimentos y bebidas (su renta sería de ${m(S.desc)} más IVA).` : S.desc ? `\n\nIncluye un descuento de ${S.pct ? String(S.pct).replace(".0", "") + " %" : m(S.desc)} en la renta del espacio.` : "");
 }
 function showProp() {
   const { F, S, ST, grand, pax } = recalc();

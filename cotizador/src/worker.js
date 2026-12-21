@@ -7,7 +7,7 @@ import BASE from '../data/base.json';
 import puppeteer from '@cloudflare/puppeteer';
 import { hubUser } from './hub-auth.js';
 import { withHubSecret } from './hub-secret.js';
-import { proposalHTML, introText } from './proposal.js';
+import { proposalHTML, introText, temporada, deDia } from './proposal.js';
 import { docHTML } from './docs.js';
 import { withContract, contractOnly } from './contrato.js';
 import CONTRATO from './contrato-eventos.pdf';   // Melanie's event contract, bundled as data (wrangler rules), not served publicly
@@ -37,6 +37,8 @@ async function aiNote(d, env) {
     espacio: d.space?.est ? 'la hacienda completa en exclusiva' : d.space?.name, horas: d.space?.hrs,
     incluye: (d.fb?.lines || []).filter(l => l[2] !== 'sub' && l[2] !== 'red').map(l => l[0]),
     velada: (d.it || []).map(r => r[1] + ': ' + r[2]),
+    temporada: temporada(d), momento: deDia(d) ? 'comida, de día' : 'cena, de noche',
+    espacioIncluido: /Espacio incluido/.test(JSON.stringify(d.sp?.lines || [])),
   };
   const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 8000);
   try {
@@ -45,7 +47,7 @@ async function aiNote(d, env) {
       headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
         model: env.AI_MODEL || 'claude-haiku-5-5', max_tokens: 500, thinking: { type: 'disabled' },
-        system: 'Escribes la nota de apertura de una propuesta de evento de Bodega Dos Búhos, viñedo orgánico certificado y restaurante en San Miguel de Allende. Voz: cálida, concreta, de la casa; como quien recibe a un amigo. Sin superlativos, sin adjetivos de relleno, sin frases de marketing, sin emojis, sin signos de exclamación. Español de México, trato de usted. Entre dos y tres frases, máximo 70 palabras, un solo párrafo, sin encabezado ni despedida. Menciona uno o dos elementos concretos de la cotización (el espacio, el menú, la barra o el recorrido) y, si hay nombre, dirígete al cliente por su nombre.',
+        system: 'Escribes la nota de apertura de una propuesta de evento de Bodega Dos Búhos, viñedo orgánico certificado y restaurante en San Miguel de Allende. Voz: cálida, concreta, de la casa; como quien recibe a un amigo. Sin superlativos, sin adjetivos de relleno, sin frases de marketing, sin emojis, sin signos de exclamación. Español de México, trato de usted. Entre dos y tres frases, máximo 80 palabras, un solo párrafo, sin encabezado ni despedida. Tu trabajo es ayudar a cerrar: di por qué vale la pena venir, no repitas precios. Usa la temporada del viñedo si viene en los datos, el momento del día y uno o dos elementos concretos de la cotización (el espacio en exclusiva, el menú, la barra o el recorrido). Si el espacio va incluido, menciónalo como parte de la experiencia. Si hay nombre, dirígete al cliente por su nombre.',
         messages: [{ role: 'user', content: 'Datos de la cotización (JSON):\n' + JSON.stringify(facts) }],
       }),
     });

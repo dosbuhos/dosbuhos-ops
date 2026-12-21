@@ -16,9 +16,27 @@ const SPACE = {
 const contacto = por => { const n = String(por || '').trim(); return { n: n || 'Eventos Dos Búhos', mail: /^melanie/i.test(n) ? 'melanie@dosbuhos.com' : 'eventos@dosbuhos.com' }; };
 const WA = '+52 415 139 0978';
 const lc1 = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+// The vineyard by month (21 dic 2026): one line that sells the date, not just the price. Month comes from the quote's date text.
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const TEMPORADA = [
+  'En enero el viñedo descansa: días de sol limpio y tardes frescas, buenas para caminar entre las vides.',
+  'En febrero podamos el viñedo y las tardes ya se sienten templadas.',
+  'En marzo brotan las vides: el viñedo se llena de verde nuevo y las tardes son cálidas.',
+  'En abril el viñedo está en plena brotación y las tardes son largas y cálidas.',
+  'En mayo el viñedo está verde y en flor, con tardes cálidas y secas antes de las lluvias: un gran momento para caminarlo.',
+  'En junio llegan las primeras lluvias y los racimos se forman en la vid.',
+  'En julio el viñedo está en su punto más verde y los racimos empiezan a cambiar de color.',
+  'En agosto los racimos maduran y se acerca la vendimia.',
+  'Septiembre es temporada de vendimia: el viñedo huele a uva madura y la bodega está en plena actividad.',
+  'En octubre los vinos nuevos reposan en la bodega y las tardes son claras y templadas.',
+  'En noviembre el viñedo se pinta de dorado y las tardes son templadas.',
+  'En diciembre el viñedo descansa; las noches son frescas y la bodega se vuelve el lugar para reunirse.'];
+export function temporada(d) { const f = String(d.fecha || '').toLowerCase(), i = MESES.findIndex(m => f.includes(' de ' + m)); return i >= 0 ? TEMPORADA[i] : ''; }
+// Lunch or dinner, from the start time: a 14:00 event is not a "velada".
+export function deDia(d) { const h = /(\d{1,2}):/.exec(String(d.hora || '')); return h ? +h[1] < 17 : false; }
 export function introText(d) {
-  const who = d.cliente ? esc(d.cliente) + ', gracias' : 'Gracias';
-  const ev = d.evento ? ` para su ${esc(lc1(d.evento.replace(/^(la|el|su|una?)\s+/i, '')))}` : '';
+  const who = d.cliente ? esc(String(d.cliente).split(' · ')[0]) + ', gracias' : 'Gracias';
+  const evn = String(d.evento || '').split(' · ')[0].trim(), ev = evn ? ` para su ${esc(lc1(evn.replace(/^(la|el|su|una?)\s+/i, '')))}` : '';
   const where = d.space?.est ? 'con la hacienda completa en exclusiva' : ({ bodega: 'en la Bodega de Arte', garden: 'en el Winegarden', rest: 'en nuestro restaurante' }[d.space?.key] || '');
   const bits = [[d.pax ? `${d.pax} invitados` : '', where].filter(Boolean).join(' '), d.space?.key && d.space.key !== 'rest' ? `${d.space.hrs || 3} horas` : '', d.fecha ? `el ${esc(lc1(d.fecha))}` : ''].filter(Boolean);
   return `${who} por pensar en Dos Búhos${ev}. ` +
@@ -262,7 +280,7 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
       <div><div class="k">Por invitado</div><div class="v">${esc(d.pp || '—')}</div><div class="s">${d.pax ? esc(d.pax) + ' invitados' : '&nbsp;'}</div></div>
       <div><div class="k">Para apartar la fecha</div><div class="v">${money(num(d.dbTotal || d.grand) * 0.5)}</div><div class="s">50 % del pago a Dos Búhos</div></div>
     </div>
-    <div class="in3">${[...(d.it || []).slice(0, 2).map(([t, h, x]) => [h, x]), ['El espacio', d.space?.key === 'rest' ? 'Una mesa en nuestro restaurante, en horario regular' : sp ? `${d.space?.est ? 'La hacienda completa' : sp.name} en exclusiva, con nuestro personal de operación` : 'Por definir juntos']].map(([h, x]) => `<div><div class="k">${esc(h)}</div>${esc(String(x || '').replace(/,? ingredientes de la huerta y del Bajío/, '').replace(/: /, ', ').replace(/\.$/, ''))}</div>`).join('')}</div>
+    <div class="in3">${[...(d.it || []).slice(0, 2).map(([t, h, x]) => [h, x]), ['El espacio', d.space?.key === 'rest' ? 'Una mesa en nuestro restaurante, en horario regular' : sp ? `${d.space?.est ? 'La hacienda completa' : sp.name} en exclusiva para su grupo, con nuestro equipo` : 'Por definir juntos']].map(([h, x]) => `<div><div class="k">${esc(h)}</div>${esc(String(x || '').replace(/,? ingredientes de la huerta y del Bajío/, '').replace(/: /, ', ').replace(/\.$/, ''))}</div>`).join('')}</div>
   </div>
   <div class="cf">Vigente hasta el ${esc(vigencia())} · precios en pesos mexicanos<br>${esc(contacto(d.por).n)} · ${contacto(d.por).mail} · WhatsApp de eventos ${WA}</div>
 </section>
@@ -271,9 +289,10 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
 <section class="pg">
   ${pageHead('Propuesta · ' + title)}
   <div class="bd">
-    <h2>Así imaginamos su velada<small>De la llegada a la última copa</small></h2>
+    <h2>Así imaginamos su ${deDia(d) ? 'tarde' : 'velada'}<small>${deDia(d) ? 'De la llegada a la sobremesa' : 'De la llegada a la última copa'}</small></h2>
     <div class="it">${(d.it || []).length ? d.it.map(([t, h, x]) => `<div class="t">${esc(t)}&nbsp;</div><div class="d"><b>${esc(h)}</b><span>${esc(x)}</span></div>`).join('') : `<div class="t">&nbsp;</div><div class="d"><span>Afinamos juntos el menú, la barra y los tiempos.</span></div>`}</div>
     <div class="story">
+      ${temporada(d) ? `<p><b>${esc(temporada(d).split(/[:;]/)[0])}</b>${esc(temporada(d).slice(temporada(d).split(/[:;]/)[0].length))}</p>` : ''}
       <p>Todo lo que llega a su mesa sale de nuestra cocina y de nuestra tierra: verduras de la huerta, productores del Bajío que conocemos por su nombre y el fuego como manera de cocinar. Los vinos son nuestros, de un viñedo orgánico certificado a 2,000 metros de altura, y los sirve el mismo equipo que los cuida todo el año.</p>
       <p>Nuestro trabajo es que ustedes no tengan que pensar en nada más que en su gente.</p>
     </div>
