@@ -261,7 +261,10 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
       transporte: filas.reduce((s, f) => s + (f.transp || 0), 0), comida: comidaOn ? (slots.length + nMes) * cfg.comida : 0, comidaN: comidaOn ? slots.length + nMes : 0,
       comidaAuto, comidaModo,
     };
-    costo.total = costo.extraCosto + costo.externos + costo.complementoCosto + costo.meserosDB + costo.transporte + costo.comida;
+    // Waiters paid by Dos Búhos (21 dic 2026): normally the client pays the provider directly; on a deal where the price
+    // already covers them (calc.meserosCasa, e.g. a cash deal made under older rules), their pay is a house cost.
+    costo.meserosCasa = calc.meserosCasa ? lino.total : 0;
+    costo.total = costo.extraCosto + costo.externos + costo.complementoCosto + costo.meserosDB + costo.transporte + costo.comida + costo.meserosCasa;
     // Commissions and rent. Melanie: comision % on food and drink; her rentaMelanie % of the space rent is a return on her
     // investment, not a commission, after the rentaFondo % maintenance fund. Luis: on events he sells ("Prepara" = Luis), on
     // what Dos Búhos bills before IVA without service, administrative charge or tips, at his three contract rates.

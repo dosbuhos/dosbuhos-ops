@@ -522,9 +522,11 @@ function render() {
 }
 // Quote rows as the client sees them: direct payments (waiters, tip) under food and drinks; the invoice is "Pago a Dos Búhos".
 function quoteRows() {
-  const A = C.aparte || { lines: [] }, dir = (A.lines || []).map(([a, b]) => [a, b]), todo = C.todo ?? (C.grand + (A.total || 0));
+  const A = C.aparte || { lines: [] }, dir = (A.lines || []).map(([a, b]) => [a, b]), todo = C.todo ?? (C.grand + (A.total || 0)), ivaT = (C.fb?.iva || 0) + (C.sp?.iva || 0) + (C.otros?.iva || 0);
   return [...(C.fb.lines || []), ["Total alimentos y bebidas", m(C.fb.total), "tot"], ...dir, ...(C.sp ? [...C.sp.lines, ["Total espacio", m(C.sp.total), "tot"]] : []), ...(C.otros ? [...C.otros.lines, ["Total otros servicios", m(C.otros.total), "tot"]] : []),
-    ...(dir.length ? [["Total del evento, con pagos directos", m(todo), "tot"], ["Pago a Dos Búhos (se factura)", m(C.grand), "sub"]] : [["Total del evento", m(C.grand), "tot"]])];
+    // Before and after IVA (21 dic 2026), so the totals read the same whether or not IVA ends up charged.
+    ["Pago a Dos Búhos antes de IVA", m(C.grand - ivaT), "sub"], ["IVA 16 %", m(ivaT), "sub"],
+    ...(dir.length ? [["Pago a Dos Búhos con IVA", m(C.grand), "sub"], ["Total del evento antes de IVA, con pagos directos", m(todo - ivaT), "sub"], ["Total del evento con IVA, con pagos directos", m(todo), "tot"]] : [["Total del evento con IVA", m(C.grand), "tot"]])];
 }
 function stat(k, v, s) { return `<div class="stat"><div><div class="k">${k}</div>${s ? `<div class="s">${s}</div>` : ""}</div><div class="v">${v}</div></div>`; }
 // Contract (19 dic 2026): no longer sent with the proposal; made here once the client confirms, with page 13 (carátula)
