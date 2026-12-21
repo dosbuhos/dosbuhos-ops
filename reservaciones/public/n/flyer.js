@@ -7,6 +7,7 @@
 const AQUI = new URL('./', import.meta.url);
 const W = 1080, H = 1350, HS = 1920;
 import { montarPublicar } from './publicar.js';   // posting an approved flyer to Facebook and Instagram (Eric, 20 Dec 2026)
+import { montarDatos } from './flyer-datos.js';   // the official facts and "Rehacer con estos datos" (Eric, 20 Dec 2026)
 const C = { fondo: '#f6f4ee', hoja: '#fdfcf9', tinta: '#1c1a18', tinta2: '#4a463f', mut: '#69635a', raya: '#dcd6c8', acento: '#0a6f7c', acentoF: '#ddeeef', rojo: '#a3301e', rojoF: '#f7e4df', verde: '#2a6a3c', verdeF: '#e2eddf', ambar: '#855600', ambarF: '#f6ead0' };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -129,7 +130,7 @@ async function enviar(ruta, cuerpo) {
 
 // ---- the window ----
 // the background job's steps (src/flyer.js TRABAJO), as the screen says them; a full flyer takes about 15 minutes
-const ETAPAS = { idea: 'Claude piensa la idea y escribe el prompt', imagen: 'Se hace la imagen', maqueta: 'Claude acomoda el texto', revision: 'Claude revisa el flyer terminado', cambio: 'Claude hace el cambio' };
+const ETAPAS = { idea: 'Claude piensa la idea y escribe el prompt', imagen: 'Se hace la imagen', maqueta: 'Claude acomoda el texto', revision: 'Claude revisa el flyer terminado', cambio: 'Claude hace el cambio', limpiar: 'Se quitan las letras de la imagen', leer: 'Claude lee el anuncio' };
 const PASOS = ['idea', 'imagen', 'maqueta', 'revision'];
 const ETIQUETA = { titular: 'Titular', subtitulo: 'Subtítulo', datos: 'Datos', precio: 'Precio', precio_nota: 'Nota del precio', cierre: 'Cierre' };
 const NOTAS = ['A', 'A-', 'B+', 'B', 'B-', 'C'];
@@ -189,13 +190,13 @@ function pintar() {
   if (!v) return; const { f } = v, ancho = matchMedia('(min-width: 900px)').matches;
   const y = v.raiz.querySelector('[data-cuerpo]')?.scrollTop || 0, foco = document.activeElement && v.raiz.contains(document.activeElement) ? document.activeElement.id : '';
   const dir = f && f.direccion, ver = (f && f.versiones) || [];
-  const t = v.trabajando ? f.trabajo : '', n = PASOS.indexOf(t);
+  const t = v.trabajando ? f.trabajo : '', n = t === 'limpiar' ? 0 : t === 'leer' ? 1 : PASOS.indexOf(t);
   const progreso = t ? `<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 12px; background: ${C.acentoF};" role="status" aria-live="polite">
       <div style="display: flex; align-items: center; gap: 10px;"><span class="fl-gira" aria-hidden="true" style="width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid ${C.acento}; border-right-color: transparent; flex: none;"></span><b style="font-size: 15.5px;">${esc(ETAPAS[t] || 'Trabajando')}…</b></div>
-      <span style="font-size: 13.5px; color: ${C.tinta2};">${n >= 0 ? `Paso ${n + 1} de ${PASOS.length} · ` : ''}<span data-reloj>${reloj()}</span>${t === 'cambio' ? ' · unos 5 minutos' : ' · unos 15 minutos en total'}</span>
+      <span style="font-size: 13.5px; color: ${C.tinta2};">${n >= 0 ? `Paso ${n + 1} de ${PASOS.length} · ` : ''}<span data-reloj>${reloj()}</span>${t === 'cambio' ? ' · unos 5 minutos' : ' · unos 6 minutos en total'}</span>
       <span style="font-size: 14px; color: ${C.tinta};">Puedes cerrar esta ventana, o Pulso: el flyer se sigue haciendo. Aquí lo encuentras, y te sale un punto rojo en Programas cuando esté listo.</span></div>` : '';
   const vacio = !f && !v.trabajando ? `<div style="display: flex; flex-direction: column; gap: 12px;">
-      <p style="margin: 0; font-size: 15.5px; line-height: 1.5;">Claude hace el flyer con Lechuza, como los anuncios de enero: la idea, el titular, la imagen, el texto acomodado y una revisión final. Tarda unos 15 minutos, y no hace falta esperar con Pulso abierto.</p>
+      <p style="margin: 0; font-size: 15.5px; line-height: 1.5;">Claude hace el flyer con Lechuza, como los anuncios de enero: la idea, el titular, la imagen, el texto acomodado y una revisión final. Tarda unos 6 minutos, y no hace falta esperar con Pulso abierto.</p>
       <div>${rotulo('¿Algo en especial? (opcional)', 'fl-pedido')}<textarea id="fl-pedido" data-pedido rows="2" style="${campo}" placeholder="Por ejemplo: que se vea la capilla, o un tono más divertido">${esc(v.pedido)}</textarea></div>
       ${v.puede ? `<button type="button" data-hacer style="${btn(true, 'width: 100%;')}">Hacer el flyer</button>` : `<p style="margin: 0; color: ${C.mut};">Tu cuenta puede ver los flyers pero no hacerlos.</p>`}</div>` : '';
   const vista = f && f.version ? `<div style="position: relative; width: 100%; aspect-ratio: 4 / 5; border-radius: 10px; overflow: hidden; background: #e9e4d8; box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 6px 24px rgba(28,26,24,.12);"><canvas data-lienzo width="1080" height="1350" style="width: 100%; height: 100%; display: block;" aria-label="El flyer"></canvas></div>`
@@ -208,7 +209,7 @@ function pintar() {
     const id = `fl-t-${e.id}`, filas = Math.min(5, Math.max(1, String(e.texto || '').split('\n').length));
     return `<div>${rotulo(esc(e.nombre || ETIQUETA[e.id]), id)}<textarea id="${id}" data-el="${esc(e.id)}" rows="${filas}" style="${campo} resize: vertical; overflow: hidden;${e.id === 'titular' ? ' font-size: 17px;' : ''}" ${v.puede ? '' : 'readonly'}>${esc(e.texto || '')}</textarea></div>`; }).join('') : '';
   const ayudaT = textos ? `<p style="margin: 0; font-size: 13px; color: ${C.mut};">Entre *asteriscos* va en itálica. Cada renglón es una línea.</p>` : '';
-  const delChat = f && f.delChat && !v.trabajando ? `<div style="display: flex; flex-direction: column; gap: 4px;">${rotulo('Hecho en el chat')}<p style="margin: 0; font-size: 14px; line-height: 1.45; color: ${C.tinta2};">El texto ya viene dentro de la imagen, así que este anuncio no se cambia aquí. Para uno que sí, toca "+ Otra idea".</p></div>` : '';
+  const delChat = f && f.delChat && !v.trabajando ? `<div style="display: flex; flex-direction: column; gap: 4px;">${rotulo('Hecho en el chat')}<p style="margin: 0; font-size: 14px; line-height: 1.45; color: ${C.tinta2};">El texto viene dibujado en la imagen. Para corregir fechas, horario o precio, escríbelos en Datos oficiales y toca "Rehacer con datos editables": el texto queda aparte y se puede cambiar.</p></div>` : '';
   const cambiar = f && f.version && v.puede && !v.trabajando && !f.delChat ? `<div style="display: flex; flex-direction: column; gap: 8px;">${rotulo('Pedir un cambio', 'fl-cambio')}
       <textarea id="fl-cambio" data-cambio rows="2" style="${campo}" placeholder="Por ejemplo: la copa más a la izquierda, o el precio más grande">${esc(v.pedido)}</textarea>
       <button type="button" data-cambiar style="${btn(false, 'width: 100%;')}">Pedir el cambio a Claude</button></div>` : '';
@@ -229,7 +230,8 @@ function pintar() {
   const col1 = `<div style="display: flex; flex-direction: column; gap: 12px;${dos ? ' position: sticky; top: 0;' : ''}">${vista}${progreso}</div>`;
   const faltaT = textos ? '<div data-faltan></div>' : '';
   const publicarT = f && f.estado === 'aprobado' && f.version && !v.trabajando ? '<div data-publicar></div>' : '';
-  const col2 = `<div style="display: flex; flex-direction: column; gap: 16px;">${ranuras()}${avisos}${vacio}${idea}${faltaT}${textos}${ayudaT}${delChat}${cambiar}${versiones}${bajar}${aprobar}${publicarT}${mas}</div>`;
+  const datosT = !v.trabajando ? '<div data-datos-oficiales></div>' : '';
+  const col2 = `<div style="display: flex; flex-direction: column; gap: 16px;">${ranuras()}${avisos}${vacio}${idea}${faltaT}${datosT}${textos}${ayudaT}${delChat}${cambiar}${versiones}${bajar}${aprobar}${publicarT}${mas}</div>`;
   v.raiz.innerHTML = `<style>#flyer .fl-gira { animation: fl-g 0.9s linear infinite; } @keyframes fl-g { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { #flyer .fl-gira { animation: none; } } #flyer button:focus-visible, #flyer textarea:focus-visible, #flyer select:focus-visible { outline: 2px solid ${C.acento}; outline-offset: 2px; }</style>
   <div data-velo style="position: fixed; inset: 0; z-index: 80; background: rgba(28,26,24,.5); display: flex; align-items: ${ancho ? 'center' : 'flex-end'}; justify-content: center;">
    <div role="dialog" aria-modal="true" aria-label="Flyer de ${esc(v.titulo)}" style="width: ${ancho ? 'min(1080px, 94vw)' : '100%'}; max-height: ${ancho ? '92vh; max-height: 92dvh' : '96vh; max-height: 94dvh'}; display: flex; flex-direction: column; background: ${C.fondo}; border-radius: ${ancho ? '16px' : '16px 16px 0 0'}; overflow: hidden; color: ${C.tinta}; font: 400 15px Archivo, system-ui, sans-serif;">
@@ -244,7 +246,7 @@ function pintar() {
   if (foco) { const el = v.raiz.querySelector(`#${CSS.escape(foco)}`); if (el) el.focus(); }
   for (const t of v.raiz.querySelectorAll('textarea')) crecer(t);
   marcarFaltas();
-  redibujar(); pintarMinis(); montarPublicar(v.raiz, v.f);
+  redibujar(); pintarMinis(); montarPublicar(v.raiz, v.f); montarDatos(v.raiz, v.llave, v.f, empezar);
 }
 /** A fact Claude did not have is written [DEFINIR]: say which fields still have it, and keep the flyer from leaving
  *  (download, approve) until someone writes it in. Runs after every paint and every keystroke. */

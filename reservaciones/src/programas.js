@@ -22,6 +22,7 @@ import { comensalesSql } from './comensales.js';
 import { COMENSALES_DESDE } from './ventas.js';
 import { secreto } from './chatbase.js';
 import { pedirImagen, armarImagen, trucoDe } from './lechuza.js';
+import { leerDatos, textoDatos } from './flyer-datos.js';
 import { eventosEntre, guardarEvento, quitarEvento } from './eventos.js';
 
 const todos = async (db, sql, ...b) => (await db.prepare(sql).bind(...b).all()).results || [];
@@ -629,8 +630,11 @@ export async function fichaFlyer(env, llave, hoy) {
   else if (s && esMes(s[2])) { const x = delMes(s[2], hoy).find((e) => e.clave === s[1]); if (x) { p = desdeExperiencia(x, s[2], hoy); mes = s[2]; } }
   if (!p) return null;
   const fs = fechasFlyer(p, hoy), hora = p.hora_desde ? `${p.hora_desde}${p.hora_hasta ? ` a ${p.hora_hasta}` : ''}` : '';
-  const datos = `${datosDe(p)}${fs.length ? `\nFechas que vienen (con su día de la semana, ya revisado): ${fs.join('; ')}` : ''}${hora ? `\nHorario: ${hora}` : ''}${p.meta_personas ? `\nLugares: ${p.meta_personas}` : ''}`;
-  return { titulo: p.titulo, mes, datos, precio: p.precio ?? null };
+  const oficiales = await leerDatos(env.DB, llave);
+  const datos = `${datosDe(p)}${fs.length ? `\nFechas que vienen (con su día de la semana, ya revisado): ${fs.join('; ')}` : ''}${hora ? `\nHorario: ${hora}` : ''}${p.meta_personas ? `\nLugares: ${p.meta_personas}` : ''}\n\n${textoDatos(oficiales)}`;
+  // what the flyer's "Datos oficiales" box offers before anyone types (src/flyer-datos.js)
+  const sugeridos = { fechas: fs.slice(0, 4).join('; '), horario: hora, precio: p.precio ? `$${Number(p.precio).toLocaleString('es-MX')} por persona` : '', lugares: p.meta_personas ? String(p.meta_personas) : '', reservar: 'dosbuhos.com · WhatsApp 415 124 7583' };
+  return { titulo: p.titulo, mes, datos, precio: p.precio ?? null, oficiales, sugeridos };
 }
 
 /** The plan and the assets of a program as they stand: the saved ones, else the suggested (kept once touched). */

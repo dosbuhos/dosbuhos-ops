@@ -17,11 +17,13 @@ import { GUIA, MEDIDAS, CHATGPT, FOTOS } from './lechuza.js';
 import { PLAYBOOK, EJEMPLOS, PROMPTS_MUESTRA, EDICION_MUESTRA } from './lechuza-saber.js';
 import { fichaFlyer } from './programas.js';
 import { secreto } from './chatbase.js';
+import { CAMPOS, guardarDatos, pedidoDatos } from './flyer-datos.js';
 
-// Every step runs Opus 5.5 at xhigh ("Opus 5.5 extra", Eric). The first live run tried max for the idea: it has no spending
-// cap, thought for 10.5 minutes, used all 64k tokens and wrote nothing (19 Dec 2026). The detail comes from the playbook
-// and the recipe check (faltaReceta), not from unbounded thinking. FLYER_EFFORT_IDEA=max can still be set to try it.
-export const MODELO = 'claude-opus-5-5', ESFUERZO = 'xhigh', ESFUERZO_IDEA = 'xhigh', IMAGEN = 'gpt-image-2.6-sunburst', TAM = '1088x1360';
+// Opus 5.5 on every step. At xhigh everywhere a flyer took 12 to 14 minutes (20 Dec 2026: idea and picture 6½, the
+// layout alone 7), and Eric: "14 minutes seems like it's too long". So the idea and the layout think at high and the
+// last check and a change at medium; the detail comes from the playbook and the recipe check (faltaReceta), not from
+// unbounded thinking. FLYER_EFFORT_IDEA / FLYER_EFFORT can raise them again (max once thought 10.5 min and wrote nothing).
+export const MODELO = 'claude-opus-5-5', ESFUERZO = 'high', ESFUERZO_IDEA = 'high', ESFUERZO_REVISION = 'medium', IMAGEN = 'gpt-image-2.6-sunburst', TAM = '1088x1360';
 export const W = 1080, H = 1350;
 const PARTE = 900_000;                                 // base64 characters per row (D1 rows stay under 2 MB)
 const BASE_FOTOS = 'https://hola.dosbuhos.com';
@@ -265,7 +267,7 @@ async function memoria(db, f) {
     antes.length ? `Ideas que ya se hicieron para este programa (no las repitas):\n${antes.map((x) => `- "${d(x).titular || ''}": ${d(x).idea || ''}`).join('\n')}` : ''].filter(Boolean).join('\n\n');
 }
 const PIDE_DIRECCION = (ficha, memo, pedido) => `Haz el flyer de este programa como se hicieron los anuncios de enero. Sigue el loop del playbook, pasos 1 a 4:
-1. Los datos primero: usa solo los de abajo. Las fechas ya traen su día de la semana revisado; no inventes otras. Si no hay precio, deja "precio" vacío. Si falta un dato que el flyer necesita (la hora, los lugares), escribe [DEFINIR] justo donde va y nunca lo inventes: el equipo lo completa y la app no deja descargar mientras diga [DEFINIR].
+1. Los datos primero: usa solo los de abajo y nunca inventes uno. Si abajo hay DATOS OFICIALES, esos van en el flyer tal cual. Si no hay, el flyer va con datos genéricos (el mes o el día de la semana, "Cupo limitado", sin precio ni hora exacta), como dice abajo: el equipo pone los oficiales después y el flyer se rehace con ellos. Nunca escribas [DEFINIR].
 2. La idea: piensa tres candidatas y quédate con la que imagen y titular se necesitan.
 3. El truco y la voz.
 4. El prompt con la receta exacta y el nivel de detalle de los prompts de muestra.
@@ -372,6 +374,35 @@ export async function maquetar(env, { id }, hoy, aviso, fetcher = fetch) {
   const rev = m.revision || {};
   return { flyer: await publico(db, await uno(db, f.id)), revision: { ok: rev.ok !== false, problemas: (rev.problemas || []).map((p) => corto(p, 300)).slice(0, 8), arreglo: corto(rev.arreglo || '', 6000) } };
 }
+// ---- an ad from the chat made editable (tipo 'rehacer') ----
+const SIN_TEXTO = 'Edit the last image. Remove every letter, word, number, logo and line of type from the picture, and fill where they were with the surface behind them (the same color, texture, light and grain). Change nothing else: keep every object, the photograph, the composition, the light and the colors exactly the same.';
+export const T_LEER = { name: 'anuncio', description: 'Lo que dice y propone el anuncio de la imagen.', input_schema: { type: 'object', properties: {
+  titular: { type: 'string', description: 'El titular tal como está escrito, con *asteriscos* donde va en itálica.' },
+  subtitulo: { type: 'string' }, idea: { type: 'string', description: 'La idea del anuncio en una o dos frases.' },
+  truco: { type: 'string', description: 'El truco visual o de palabras que usa.' }, voz: { type: 'string', description: 'El tono del texto.' },
+  textos: { type: 'string', description: 'Todo el texto que se lee en el anuncio, renglón por renglón.' } }, required: ['titular', 'idea'] } };
+/** The picture of a chat-made ad without its letters, as a new version; the chat's own stay as they were. Most were
+ *  imported with ChatGPT's picture before the type ("Imagen de ChatGPT, sin texto"): that one is used as it is; only
+ *  without it are the letters edited out. The ad's own version is noted (direccion.anuncio) for Claude to read. */
+async function sinTexto(env, id, fetcher) {
+  const db = env.DB, f = await uno(db, id); if (!f || !f.version) throw definitivo('Ese anuncio no tiene imagen.');
+  const dir = leerJson(f.direccion, {}) || {}; if (!dir.anuncio) dir.anuncio = f.version;
+  await db.prepare('UPDATE flyers SET direccion=? WHERE id=?').bind(JSON.stringify(dir), f.id).run();
+  const limpia = await db.prepare("SELECT n FROM flyer_imagenes WHERE flyer_id=? AND parte=0 AND n < ? AND lower(pedido) LIKE '%sin texto%' ORDER BY n DESC LIMIT 1").bind(f.id, dir.anuncio).first();
+  if (limpia) { await nuevaVersion(db, f, await leerImagen(db, f.id, limpia.n), 'La foto sin texto, para poner los datos', '', Date.now()); return; }
+  const b64 = await editar(env, await leerImagen(db, f.id, dir.anuncio), SIN_TEXTO, fetcher);
+  await nuevaVersion(db, f, b64, 'Sin el texto del chat, para poner los datos', SIN_TEXTO, Date.now());
+}
+/** Claude reads the finished ad (with its type) for its headline, idea, voice and every line: the layout's brief. What
+ *  the import already knew (titular, idea, truco, voz) is kept. */
+async function leerAnuncio(env, id, fetcher) {
+  const db = env.DB, f = await uno(db, id); if (!f) throw definitivo('Ese anuncio ya no existe.');
+  const viejo = leerJson(f.direccion, {}) || {}, n = viejo.anuncio || 1;
+  const r = await claude(env, { herramienta: T_LEER, esfuerzo: 'medium', fetcher, contenido: [{ type: 'text', text: `Este anuncio de Bodega Dos Búhos se hizo en el chat, con el texto dibujado en la imagen. Léelo: el titular tal cual, la idea, el truco, la voz y todo el texto que se ve. Se va a volver a maquetar con texto editable sobre la misma foto sin letras. Usa la herramienta anuncio.` }, imagenB(await leerImagen(db, f.id, n))] });
+  const dir = { ...viejo, titular: corto(viejo.titular || r.titular || f.titulo, 200), subtitulo: corto(viejo.subtitulo || r.subtitulo || '', 300), idea: corto(viejo.idea || r.idea || '', 600),
+    truco: corto(viejo.truco || r.truco || '', 200), voz: corto(viejo.voz || r.voz || '', 200), textos: corto(r.textos || '', 900), deChat: true };
+  await db.prepare("UPDATE flyers SET direccion=?, maqueta='', actualizado=? WHERE id=?").bind(JSON.stringify(dir), Date.now(), f.id).run();
+}
 export async function editarFlyer(env, { id, arreglo, pedido = '' }, aviso, fetcher = fetch) {
   const db = env.DB, f = await uno(db, id); if (!f || !f.version) throw new Error('Ese flyer no tiene imagen todavía.');
   if (!String(arreglo || '').trim()) throw new Error('Falta qué cambiar.');
@@ -384,7 +415,7 @@ export async function revisar(env, { id, render, cajas }, aviso, fetcher = fetch
   const db = env.DB, f = await uno(db, id); if (!f) throw new Error('Ese flyer no existe.');
   const b64 = String(render || '').replace(/^data:image\/jpeg;base64,/, ''); if (b64.length < 1000) throw new Error('Falta el flyer dibujado.');
   aviso({ etapa: 'revision' });
-  const r = await claude(env, { herramienta: T_REVISION, contenido: [...conHoja(await hoja(env), PIDE_REVISION(leerJson(f.direccion, {}), leerJson(f.maqueta, {}), cajas)), imagenB(b64)], aviso: (a) => aviso({ etapa: 'revision', a }), fetcher });
+  const r = await claude(env, { herramienta: T_REVISION, esfuerzo: env.FLYER_EFFORT_REVISION || ESFUERZO_REVISION, contenido: [...conHoja(await hoja(env), PIDE_REVISION(leerJson(f.direccion, {}), leerJson(f.maqueta, {}), cajas)), imagenB(b64)], aviso: (a) => aviso({ etapa: 'revision', a }), fetcher });
   const maq = limpiarMaqueta(r);
   if (r.ok === false && maq.elementos.length) await db.prepare('UPDATE flyers SET maqueta=?, actualizado=? WHERE id=?').bind(JSON.stringify(maq), Date.now(), f.id).run();
   return { flyer: await publico(db, await uno(db, f.id)), revision: { ok: r.ok !== false, problemas: (r.problemas || []).map((p) => corto(p, 300)).slice(0, 8), arreglo: corto(r.arreglo_imagen || '', 6000) } };
@@ -393,7 +424,7 @@ export async function cambiar(env, { id, pedido }, aviso, fetcher = fetch) {
   const db = env.DB, f = await uno(db, id); if (!f || !f.version) throw new Error('Ese flyer no tiene imagen todavía.');
   const p = corto(String(pedido || '').trim(), 1000); if (!p) throw new Error('Escribe qué cambiar.');
   aviso({ etapa: 'cambio' });
-  const c = await claude(env, { herramienta: T_CAMBIO, contenido: [{ type: 'text', text: PIDE_CAMBIO(leerJson(f.direccion, {}), leerJson(f.maqueta, {}), p) }, imagenB(await leerImagen(db, f.id, f.version))], aviso: (a) => aviso({ etapa: 'cambio', a }), fetcher });
+  const c = await claude(env, { herramienta: T_CAMBIO, esfuerzo: env.FLYER_EFFORT_REVISION || ESFUERZO_REVISION, contenido: [{ type: 'text', text: PIDE_CAMBIO(leerJson(f.direccion, {}), leerJson(f.maqueta, {}), p) }, imagenB(await leerImagen(db, f.id, f.version))], aviso: (a) => aviso({ etapa: 'cambio', a }), fetcher });
   const que = ['imagen', 'texto', 'ambos', 'nada'].includes(c.que) ? c.que : 'nada';
   if ((que === 'texto' || que === 'ambos') && Array.isArray(c.elementos) && c.elementos.length) await db.prepare('UPDATE flyers SET maqueta=?, actualizado=? WHERE id=?').bind(JSON.stringify(limpiarMaqueta(c)), Date.now(), f.id).run();
   if ((que === 'imagen' || que === 'ambos') && c.arreglo) {
@@ -409,7 +440,7 @@ export async function cambiar(env, { id, pedido }, aviso, fetcher = fetch) {
 // the window closed and is retried once after a passing failure. paso(nombre, fn) is the Workflow's step.do: anything
 // outside it runs again whenever the Workflow wakes up, so it only adds up what the steps returned. pintar() draws the
 // flyer in Cloudflare's headless browser with the studio's own renderer (public/n/flyer/pintar.html) for the last check.
-export const TRABAJO = { idea: 'Claude piensa la idea y escribe el prompt', imagen: 'Se hace la imagen', maqueta: 'Claude acomoda el texto', revision: 'Claude revisa el flyer terminado', cambio: 'Claude hace el cambio' };
+export const TRABAJO = { idea: 'Claude piensa la idea y escribe el prompt', imagen: 'Se hace la imagen', maqueta: 'Claude acomoda el texto', revision: 'Claude revisa el flyer terminado', cambio: 'Claude hace el cambio', limpiar: 'Se quita el texto de la imagen', leer: 'Claude lee el anuncio' };
 const nada = () => {};
 const marcar = (db, id, trabajo) => db.prepare('UPDATE flyers SET trabajo=?, actualizado=? WHERE id=?').bind(trabajo, Date.now(), id).run();
 export async function trabajar(env, { id, tipo = 'hacer', pedido = '', quien = '', hoy }, { paso, pintar, fetcher = fetch }) {
@@ -433,7 +464,17 @@ export async function trabajar(env, { id, tipo = 'hacer', pedido = '', quien = '
       if (r.ok) break;
     }
   };
-  if (tipo === 'cambio') {
+  if (tipo === 'rehacer') {
+    // an ad made in the chat, its type painted into the picture (Eric, 20 Dec 2026: no fields for price and times): the
+    // picture without its letters as a new version (the chat's stays), Claude reads the ad for its idea and wording, then
+    // lays it out as editable text with the official facts, and checks it once
+    await paso('limpiar', async () => { await marcar(db, id, 'limpiar'); await sinTexto(env, id, fetcher); return 1; });
+    await paso('leer', async () => { await marcar(db, id, 'leer'); await leerAnuncio(env, id, fetcher); return 1; });
+    const m = await paso('maqueta', async () => { await marcar(db, id, 'maqueta'); return (await maquetar(env, { id }, hoy, nada, fetcher)).revision; });
+    problemas.push(...(m.problemas || []));
+    autos = 1;                                                          // its picture is the chat's: no automatic edit of it
+    await revisarRondas(1, 'revision');
+  } else if (tipo === 'cambio') {
     autos = 1;                                                          // a change asked for is not followed by an automatic one
     const c = await paso('cambio', async () => { await marcar(db, id, 'cambio'); const r = await cambiar(env, { id, pedido }, nada, fetcher); return { que: r.que, explicacion: r.explicacion }; });
     explicacion = c.explicacion || '';
@@ -470,7 +511,7 @@ export async function falloTrabajo(env, id, e) {
   const m = corto(String((e && e.message) || e || 'El trabajo se detuvo.').replace(/^Error:\s*/, ''), 400);
   await env.DB.prepare("UPDATE flyers SET trabajo='', trabajo_error=?, listo=?, actualizado=? WHERE id=?").bind(m, Date.now(), Date.now(), id).run();
 }
-const PRIMERO = { hacer: 'idea', cambio: 'cambio' };
+const PRIMERO = { hacer: 'idea', cambio: 'cambio', rehacer: 'limpiar' };
 // at most this many flyers per program (Eric, 20 Dec 2026: "a maximum of like 5 or 10 slots", then "maybe 6 is too much")
 export const MAX_FLYERS = 5;
 const atorado = (f, ahora) => f.trabajo && f.trabajo_desde && ahora - f.trabajo_desde > 60 * 60000;   // an hour with no end
@@ -524,6 +565,12 @@ export async function api(request, env, { ruta, url, yo, hoy, ahora, fetcher = f
       .bind(`s:${base.replace(/[\\%_]/g, (c) => '\\' + c)}:%`, llave).all()).results || []).filter((f) => ideaBase(f.llave) === base).slice(0, MAX_FLYERS);
     return json({ flyers: await Promise.all(fs.map((f) => publico(db, f))), otros: await Promise.all(otros.map((f) => publico(db, f))), puede, aprueba: puedeAprobar(env, yo) });
   }
+  // the official facts of a program's flyers (src/flyer-datos.js): saved ones, and the program's own as a start
+  if (M === 'GET' && ruta === '/flyer/datos') {
+    const llave = String(url.searchParams.get('llave') || ''), ficha = llave ? await fichaFlyer(env, llave, hoy) : null;
+    if (!ficha) return json({ error: 'Ese programa ya no existe.' }, 404);
+    return json({ guardados: ficha.oficiales, sugeridos: ficha.sugeridos, campos: CAMPOS, puede });
+  }
   if (M === 'GET' && (ruta === '/flyer/img' || ruta === '/flyer/final')) {
     const id = Number(url.searchParams.get('id')) || 0, b64 = ruta === '/flyer/final' ? await leerFinal(db, id) : await leerImagen(db, id, Number(url.searchParams.get('n')) || 0);
     if (!b64) return new Response('No existe', { status: 404 });
@@ -533,6 +580,19 @@ export async function api(request, env, { ruta, url, yo, hoy, ahora, fetcher = f
   if (!puede) return json({ error: 'Tu cuenta no hace flyers.' }, 403);
   const b = await request.json().catch(() => ({})), quien = yo.nombre || yo.email || '';
   if (b.id && (ruta === '/flyer/cambiar' || ruta === '/flyer/hacer')) { const g = await uno(db, b.id); if (g && delChat(g)) return json({ error: NO_CAMBIA_CHAT }, 400); }
+  if (ruta === '/flyer/datos') {
+    const llave = String(b.llave || ''); if (!(await fichaFlyer(env, llave, hoy))) return json({ error: 'Ese programa ya no existe.' }, 404);
+    const g = await guardarDatos(db, llave, b.datos || {}, quien, ahora);
+    return json({ ok: true, guardados: g, pedido: g ? pedidoDatos(g) : '' });
+  }
+  // an ad from the chat (its type painted in) made editable, with the official facts: a background job, tipo 'rehacer'
+  if (ruta === '/flyer/rehacer') {
+    if (!env.FLYER_FLUJO) return json({ error: 'Falta el trabajo de fondo (binding FLYER_FLUJO).' }, 500);
+    const f = await uno(db, b.id); if (!f || !f.version) return json({ error: 'Ese anuncio no tiene imagen.' }, 400);
+    if (!delChat(f)) return json({ error: 'Este flyer ya tiene su texto aparte: cambia los datos y toca "Rehacer con estos datos".' }, 400);
+    if (f.trabajo && !atorado(f, ahora)) return json({ error: 'Ese flyer ya se está haciendo. Espera a que termine.' }, 409);
+    return json({ flyer: await empezar(env, f, { tipo: 'rehacer', quien, email: yo.email || '', hoy, ahora }) });
+  }
   // the background job: start a flyer (or finish one that stopped), or ask for a change; answers at once
   if (ruta === '/flyer/hacer' || (ruta === '/flyer/cambiar' && env.FLYER_FLUJO)) {
     if (!env.FLYER_FLUJO) return json({ error: 'Falta el trabajo de fondo (binding FLYER_FLUJO).' }, 500);

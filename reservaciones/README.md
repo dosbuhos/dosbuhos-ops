@@ -861,3 +861,20 @@ Token: `META_PUBLICAR_TOKEN` (a Meta Business system user's token with pages_man
 instagram_content_publish, assets: the Page and the Instagram account) or, if it has those, `META_PAGE_TOKEN`. Until
 then the sheet says the key is missing and lets the caption be written.
 
+## Flyers: faster, generic first, official facts later (20 Dec 2026)
+
+- **Speed.** At xhigh on every step a flyer took 12 to 14 minutes (idea and picture 6½, the layout alone 7). Eric: "14
+  minutes seems like it's too long." The idea and the layout now think at high, the last check and a change at medium
+  (`ESFUERZO`, `ESFUERZO_IDEA`, `ESFUERZO_REVISION` in `src/flyer.js`; FLYER_EFFORT_* vars raise them). The sheet says
+  "unos 6 minutos".
+- **Generic first.** Without official facts a flyer is written generic ("Viernes de enero", "Cupo limitado", no exact
+  price or hour) and never with [DEFINIR] (`textoDatos` in `src/flyer-datos.js`, read by `fichaFlyer`).
+- **Datos oficiales.** Each flyer's sheet has the box (fechas, horario, precio por persona, lugares, cómo reservar),
+  prefilled from the program, kept per program in `flyer_datos` (migration 0033), `GET/POST /api/flyer/datos`
+  (`diseno/app/flyer-datos.js`). "Rehacer con estos datos" on a flyer laid out in Pulso saves them and asks for a
+  change (text only, same design and picture). On an ad imported from the chat, "Rehacer con datos editables" runs a
+  background job, tipo `rehacer`: the picture without its letters (ChatGPT's own "sin texto" picture when the import
+  has it, else an edit that removes them), Claude reads the finished ad, lays it out as editable text with the
+  official facts, and checks it once. Its pictures from the chat stay as earlier versions; its `instancia` becomes the
+  job's, so it is no longer "Hecho en el chat" (running the chat import again would bring that ad in once more).
+

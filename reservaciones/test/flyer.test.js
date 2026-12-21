@@ -4,15 +4,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { propia } from './d1.js';
-import { faltaReceta, limpiarMaqueta, api, claude, trabajar, falloTrabajo, esDefinitivo, MODELO, ESFUERZO, ESFUERZO_IDEA, IMAGEN, ideaBase } from '../src/flyer.js';
+import { faltaReceta, limpiarMaqueta, api, claude, trabajar, falloTrabajo, esDefinitivo, MODELO, ESFUERZO, ESFUERZO_IDEA, ESFUERZO_REVISION, IMAGEN, ideaBase } from '../src/flyer.js';
 import { fichaFlyer, fechasFlyer, fechaLarga } from '../src/programas.js';
 import { PROMPTS_MUESTRA } from '../src/lechuza-saber.js';
 
 const HOY = '2026-12-19', AHORA = Date.parse('2026-12-19T22:00:00Z');
 const lotes = ['enero-1', 'enero-2', 'enero-3', 'enero-4', 'enero-5'].map((l) => JSON.parse(readFileSync(new URL(`../../lechuza/lotes/${l}/prompts.json`, import.meta.url), 'utf8')));
 
-test('Opus 5.5 does the work at xhigh (max ran out of tokens thinking); the image model is 2.6 Sunburst', () => {
-  assert.equal(MODELO, 'claude-opus-5-5'); assert.equal(ESFUERZO_IDEA, 'xhigh'); assert.equal(ESFUERZO, 'xhigh'); assert.equal(IMAGEN, 'gpt-image-2.6-sunburst');
+test('Opus 5.5 does the work at high, the last check at medium (xhigh took 14 minutes); the image model is 2.6 Sunburst', () => {
+  assert.equal(MODELO, 'claude-opus-5-5'); assert.equal(ESFUERZO_IDEA, 'high'); assert.equal(ESFUERZO, 'high'); assert.equal(ESFUERZO_REVISION, 'medium'); assert.equal(IMAGEN, 'gpt-image-2.6-sunburst');
 });
 
 test('the recipe check passes every prompt that made a January ad and stops a thin one', () => {
@@ -86,7 +86,7 @@ test('a flyer runs end to end: idea (a thin prompt goes back once), picture, lay
   assert.ok(n.some((x) => x.a === 'reescribiendo'), 'the thin prompt went back');
   const dirs = vistos.filter((x) => x.t === 'direccion');
   assert.equal(dirs.length, 2);
-  assert.equal(dirs[0].b.model, 'claude-opus-5-5'); assert.equal(dirs[0].b.output_config.effort, 'xhigh'); assert.ok(dirs[0].b.stream);
+  assert.equal(dirs[0].b.model, 'claude-opus-5-5'); assert.equal(dirs[0].b.output_config.effort, 'high'); assert.ok(dirs[0].b.stream);
   assert.equal(dirs[0].b.max_tokens, 128000); assert.deepEqual(dirs[0].b.thinking, { type: 'adaptive', display: 'summarized' });
   const texto = dirs[0].b.messages[0].content.map((c) => c.text || '').join('');
   assert.ok(texto.includes('jueves 7 de enero de 2027') && texto.includes('algo con la cava') && texto.includes('3200'));
@@ -100,7 +100,7 @@ test('a flyer runs end to end: idea (a thin prompt goes back once), picture, lay
 
   const mq = (await lineas(await llamar('/flyer/maquetar', { id }))).at(-1); assert.ok(!mq.error, mq.error);
   assert.equal(mq.revision.arreglo, 'Edit the last image. Change only the stain.'); assert.equal(mq.flyer.maqueta.subir, 120);
-  assert.equal(vistos.filter((x) => x.t === 'maqueta')[0].b.output_config.effort, 'xhigh');
+  assert.equal(vistos.filter((x) => x.t === 'maqueta')[0].b.output_config.effort, 'high');
   const ed = (await lineas(await llamar('/flyer/editar', { id, arreglo: mq.revision.arreglo }))).at(-1); assert.equal(ed.flyer.version, 2);
   const edicion = vistos.filter((x) => x.api === 'openai')[1]; assert.equal(edicion.ruta, 'edits'); assert.ok(edicion.init.body instanceof FormData);
   assert.equal(edicion.init.body.get('prompt'), 'Edit the last image. Change only the stain.');
