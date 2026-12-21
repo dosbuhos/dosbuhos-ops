@@ -567,7 +567,7 @@ async function detalleDe(id) { if (!id) return null; if (detallesLeidos.has(id))
 const DIAS_C = ['7', '30', '90'], PESTANAS_C = { poratender: 'Por atender', encontacto: 'En contacto', cerradas: 'Cerradas' }, PESTANA_C = { 'Todas': '', 'Por atender': 'poratender', 'En contacto': 'encontacto', 'Cerradas': 'cerradas' };
 const EQUIPOS_C = { 'Eventos': 'eventos', 'Visitas y operadores': 'visitas', 'Reservas': 'reservas', 'Vino y mayoreo': 'vinos', 'Marketing y prensa': 'prensa', 'Otros': 'otros', 'Proveedores': 'proveedores' };
 /** The address of the Mensajes page: what is on screen, with what `c` changes. */
-let bajarALista = false;
+let bajarALista = false, bajarAFicha = false;   // bajarAFicha: a chat opened from Tito's page, its card into view
 const rutaMensajes = (c = {}) => { const e = { dias: estado.dias || '30', vista: estado.vista || '', pestana: estado.pestana || '', resolver: !!estado.resolver, enfria: !!estado.enfria, equipo: estado.equipo || '', antiguas: !!estado.antiguas, sel: estado.selDicha || '', ...c };
   if (e.vista) return `#/mensajes${e.dias === '30' ? '' : `/${e.dias}`}/${e.vista}`;
   return `#/mensajes${e.dias === '30' ? '' : `/${e.dias}`}${e.enfria ? '/enfriando' : e.resolver ? '/resolver' : e.pestana ? `/${e.pestana}` : ''}${e.equipo ? `/e/${e.equipo}` : ''}${e.antiguas ? '/antiguas' : ''}${e.sel ? `/c/${encodeURIComponent(e.sel)}` : ''}`; };
@@ -606,6 +606,7 @@ async function mensajes(resto, calla) {
     // a link in the header that changes the list (Se está enfriando, Por resolver, a team): the list comes into view
     if (bajarALista) { bajarALista = false; const l = app.querySelector('#app [role="list"]'), g = l && (l.previousElementSibling || l);
       if (l) scrollTo({ top: Math.max(0, g.getBoundingClientRect().top + scrollY - 120), behavior: 'smooth' }); }
+    if (bajarAFicha) { bajarAFicha = false; const f = app.querySelector('aside.hb-panel'); if (f && !t) scrollTo({ top: Math.max(0, f.getBoundingClientRect().top + scrollY - 90) }); }
   } catch (e) {
     console.error('Pulso: los mensajes no se pudieron pintar', e);
     fuera('Esta página no se pudo mostrar', `<span>Algo falló al dibujar esta página.</span><span><a href="${location.hash || '#/reservas'}" data-reintentar style="color: #0a6f7c; font-weight: 650">Reintentar</a></span>`);
@@ -934,7 +935,7 @@ function tocarMensajes(e) {
   }
   // a conversation of the list: on the computer it opens on the right, on the phone in its sheet
   // a row, or a chat on Tito's page: it opens in the inbox (vista '' leaves Tito's page)
-  if (fila && fila.dataset.id && !(a && a.localName === 'button')) { if (tel.matches) guardado.set(ultima, scrollY); ir(rutaMensajes({ vista: '', sel: fila.dataset.id })); }
+  if (fila && fila.dataset.id && !(a && a.localName === 'button')) { if (tel.matches) guardado.set(ultima, scrollY); if (estado.vista === 'tito') bajarAFicha = true; ir(rutaMensajes({ vista: '', sel: fila.dataset.id })); }
 }
 
 // ---- the red dot on Mensajes (Eric, 19 Dec 2026: "leads that nobody's answered that seem important... a little
