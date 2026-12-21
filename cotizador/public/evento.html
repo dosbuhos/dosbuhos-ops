@@ -504,7 +504,15 @@ function DEF(k) {
     return [C.menu, ...M.cursos.map(([c, ds]) => `${c}: ${ds.join(/^(entrada|fuerte|postre)$/i.test(c) ? " o " : ", ")}`), M.nota, C.bocados, C.copa && C.copa !== "Sin selección" ? "Bienvenida: " + C.copa : ""].filter(Boolean).join("\n") + (C.pax ? `\n${C.pax} invitados` : "") + (NO.menu ? "\n" + NO.menu : ""); }
   if (k === "barra") return (C.bar ? `Barra libre ${C.bar}${C.sinAlcohol ? ` · ${C.sinAlcohol} sin alcohol` : ""}` : "Sin barra libre") + (NO.barra ? "\n" + NO.barra : "");
   if (k === "montaje") return NO.montaje || "";
-  if (k === "crono") return (C.it || []).map(([t, h, d]) => `${t || "—"} · ${h}: ${d}`).join("\n");
+  if (k === "crono") {
+    // 21 dic 2026 (Eric, Melanie): tables and chairs take 10 min per table of 10 and must be done before the day or before
+    // the place settings; the place settings take another 10 min per table, from the floor call.
+    const mesas = Math.ceil((C.pax || 0) / 10), m = /^(\d{1,2}):(\d{2})/.exec(C.inicio || ""), ant = C.montajeAntes ?? 1;
+    const hh = x => `${String(Math.floor(((x % 1440) + 1440) % 1440 / 60)).padStart(2, "0")}:${String(Math.round(((x % 60) + 60) % 60)).padStart(2, "0")}`;
+    const antes = C.priv && mesas ? [`ANTES DEL DÍA, o a más tardar antes del montaje · Mesas y sillas: mover y acomodar ${mesas} mesas de 10 (unos ${mesas * 10} min). Tiene que estar listo antes de poner la loza.`,
+      m ? `${hh(+m[1] * 60 + +m[2] - ant * 60)} · Llamado de piso. Montaje de mesas: mantelería, loza, cristalería y cubiertos (${mesas} mesas × 10 min, unos ${mesas * 10} min).` : ""].filter(Boolean) : [];
+    return antes.concat((C.it || []).map(([t, h, d]) => `${t || "—"} · ${h}: ${d}`)).join("\n");
+  }
   if (k === "prov") return C.lino?.n ? `Meseros banqueteros externos: ${V.PROV[get(E, "lino.prov") || C.lino?.tier || "premium"] || ""} · ${C.crew?.cena ? `${C.lino.n - C.crew.cena} × ${C.H} h y ${C.crew.cena} × ${C.crew.cenaH} h (llegan para la cena)` : `${C.lino.n} personas × ${C.H} h`}` : "";
   if (k === "contactos") return `Coordinación Dos Búhos: \nChef: \nCapitán del proveedor de meseros: `;
   return "";
