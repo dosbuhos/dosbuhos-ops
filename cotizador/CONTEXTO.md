@@ -156,3 +156,5 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
 - Coordinator pay on rent-only nights was discussed against Lino's $300/h floor; the 2× guaranteed minimum covers it.
 
 - Puntos de propina (21 dic 2026, Eric): lavaloza 0.9 (antes 1, igual que cocinero). Escala: chef 1.4, coordinación 1.2, sous 1.1, cocinero 1, lavaloza 0.9, externos de cocina 0.5, meseros del proveedor 0.6. Su tiempo extra ya paga que se queda al cierre; el punto refleja el puesto.
+
+- Meseros y propina en la propuesta (21 dic 2026, Eric): van en un bloque propio en "Cómo seguimos", como paso 4 "El día del evento". Texto: costumbre en México de pagar directo y en efectivo al equipo; meseros (cuántos y su tarifa) y propina (15 %) en efectivo; total en efectivo que se entrega al coordinador al llegar; recordatorio una semana antes. El cliente marca: pagar la propina en efectivo, o incluirla en nuestra factura con 4 % de cargo administrativo. Pagarle nosotros a los meseros (con cargo) todavía NO se ofrece.

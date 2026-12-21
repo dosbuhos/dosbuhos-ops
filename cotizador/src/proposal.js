@@ -74,6 +74,19 @@ export function proposalHTML(d, base, note) {
   // 21 dic 2026 (Eric): say up front, under what's included, that the waiters come separately, so they're no surprise under the price.
   // Waiters and tip paid directly by the client (lines in d.aparte); explained in the client's terms, never as our staffing problem.
   const apL = d.aparte?.lines || [], mesAparte = apL.some(x => /meseros|bartenders/i.test(x[0])), tipAparte = apL.some(x => /^Propina/.test(x[0]));
+  // 21 dic 2026 (Eric): waiters and gratuity get their own block on the next-steps page, next to the payments, with the
+  // client's choice for the gratuity on its own lines (cash to the team, or on our invoice with the 4 % charge).
+  const apAmt = re => { const r = apL.find(x => re.test(x[0])); return r ? r[1] : ''; };
+  const mesAmt = apAmt(/meseros|bartenders/i), tipAmt = apAmt(/^Propina/), tipN = num(tipAmt), pct = esc(String(d.propinaPct || 15));
+  const ackOn = !!(d.aparte?.check && (!d.contrato || d.contrato.adjunto));
+  // Wording (21 dic 2026, Eric chose it): the local custom first, then who, how much, when and to whom, then the total in cash.
+  const mesRow = apL.find(x => /meseros|bartenders/i.test(x[0])) || [''], nMes = (/(\d+)\s*personas?/.exec(mesRow[0]) || [])[1];
+  const quien = nMes ? `${nMes} ${/barra|bartender/i.test(mesRow[0]) ? 'meseros y bartenders' : 'meseros'}` : '';
+  const svc = (mesAparte || tipAparte) ? `<div class="svc"><h3>El día del evento: servicio y propina, en efectivo</h3>
+    <p class="lead">En México se acostumbra pagarle directo, y en efectivo, al equipo de servicio de un evento.</p><div class="two">
+    ${mesAparte ? `<div><b>Meseros${mesAmt ? ' · ' + esc(mesAmt) : ''}</b>El servicio lo da un equipo profesional de meseros banqueteros, de una de las empresas de servicio con las que trabajamos. Su tarifa${mesAmt ? `, ${esc(mesAmt)}${quien ? ' por ' + quien : ''},` : ''} se les paga directo, en efectivo, el día del evento.</div>` : ''}
+    ${tipAparte ? `<div><b>Propina${tipAmt ? ' · ' + esc(tipAmt) : ''}</b>La propina de ${pct} %${tipAmt ? `, ${esc(tipAmt)},` : ''} es para todo el equipo que trabaja su evento, cocina y meseros. También se entrega en efectivo, para que les llegue completa.</div>` : ''}
+    </div>${d.directo ? `<p class="tot">En total, consideren <b>${esc(d.directo)} en efectivo</b>, que se entregan a su coordinador de evento al llegar. Una semana antes les enviamos un recordatorio con el monto exacto.</p>` : ''}${ackOn ? `<div class="ack">${tipAparte ? `Para la propina, marquen una opción:<div>&#9744;&nbsp; Entiendo que la propina${tipAmt ? ' de ' + esc(tipAmt) : ''} se paga en efectivo, directo al equipo, el día del evento.</div><div>&#9744;&nbsp; Prefiero incluirla en la factura de Dos Búhos, más un cargo administrativo de 4 %${tipN ? ' (' + money(tipN * 0.04) + ')' : ''}.</div>` : `<div>&#9744;&nbsp; Entiendo que la tarifa de los meseros${mesAmt ? ', ' + esc(mesAmt) + ',' : ''} se paga en efectivo, directo a ellos, el día del evento.</div>`}</div>` : ''}</div>` : '';
   const incl = d.space?.key && d.space.key !== 'rest'
     ? ['Coordinación de Dos Búhos de principio a fin', 'Montaje y desmontaje', 'Mobiliario, mantelería y vajilla', 'Cristalería de la casa', d.space.valet === false ? '' : 'Estacionamiento atendido', d.space.banos === false ? '' : 'Sanitarios atendidos', `${d.space.hrs || 3} horas de evento`].filter(Boolean)
     : d.space?.key === 'rest' ? ['Mesa reservada en horario regular', 'Hasta 3 horas', 'Servicio de nuestro equipo'] : [];
@@ -148,6 +161,15 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
 .pnx .pay .k,.pnx .nc .k{font-size:8pt;letter-spacing:.2em;color:#8a6a2f}
 .pnx .pay .v{font-family:"Cormorant Garamond",Georgia,serif;font-size:22pt;color:#5a1f2b;margin:.05in 0 .03in}
 .pnx .pay .s{font-size:9.5pt;color:#5c4a4d;line-height:1.45}
+.pnx .pay.p4{grid-template-columns:repeat(4,minmax(0,1fr));gap:.22in}.pnx .pay.p4 .v{font-size:19pt}.pnx .pay.p4 .s{font-size:9pt}
+.svc{margin-top:.24in;background:#efe6d2;border-left:3px solid #a0783a;padding:.16in .22in .18in}
+.svc h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:15pt;color:#5a1f2b;margin:0 0 .1in}
+.svc .two{display:grid;grid-template-columns:1fr 1fr;gap:.3in;font-size:9.5pt;line-height:1.45;color:#3a2a2d}
+.svc .two b{display:block;font-family:Lato,sans-serif;font-weight:400;font-size:8pt;letter-spacing:.2em;text-transform:uppercase;color:#8a6a2f;margin-bottom:.04in}
+.svc .lead{font-size:9.5pt;color:#3a2a2d;margin:0 0 .1in}.svc .tot{margin-top:.12in;font-size:9.5pt;color:#3a2a2d}.svc .tot b{font-weight:700;color:#5a1f2b}
+.svc .ack{margin-top:.14in;padding-top:.11in;border-top:1px solid #d8c9a9;font-size:9.5pt;color:#3a2a2d}
+.svc .ack div{margin-top:.06in}
+.pnx.t1 .cierre{display:none}.pnx.t2 .band{display:none}
 .pnx .nc{display:grid;grid-template-columns:1.5fr 1fr;gap:.4in;margin-top:.32in;padding-top:.2in;border-top:1px solid #d8c9a9;font-size:10pt;line-height:1.5}
 .pnx .nc p{margin-bottom:.07in}
 .pnx .firma{font-family:"Cormorant Garamond",Georgia,serif;font-size:17pt;color:#5a1f2b;margin:.12in 0 0}
@@ -350,7 +372,7 @@ ${(() => {
   // The quoter's default payments paragraph is already the three payment boxes; anything Melanie writes or changes stays.
   const DEFPAG = 'Anticipo de 50% para apartar la fecha; saldo 30 días antes del evento. Depósito de seguridad de $20,000 en efectivo, reembolsable. Pagos por transferencia bancaria. Propuesta vigente por 15 días naturales.';
   const notas = String(d.notas || '').split(/\n\s*\n/).filter(p => p.trim() && p.trim().replace(/\s+/g, ' ') !== DEFPAG).join('\n\n');
-  return `<section class="pg iv${nl > 8 || d.minNote || (nl > 6 && d.directo) ? ' dense' : ''}">
+  return `<section class="pg iv${nl > 8 || d.minNote ? ' dense' : ''}">
   ${pageHead('Propuesta · ' + title)}
   <div class="bd">
     <h2>${SU}, en detalle</h2>
@@ -361,8 +383,7 @@ ${(() => {
     ${(d.aparte?.lines || []).length ? `<div class="g">${(d.aparte.lines || []).some(x => /proveedor/.test(x[0])) ? 'Directo a los proveedores' : 'Directo al equipo de servicio, en efectivo'}</div>${grp(d.aparte.lines, d.directo)}` : ''}
     <div class="gt"><div><div class="k">${fiesta ? 'Su celebración completa' : 'Su evento completo'}</div><div class="n">${d.dbSinIva ? `Antes de IVA ${esc(d.todoSinIva)} · IVA ${esc(d.ivaTot)} · con IVA ${esc(d.grand)}<br>Pago a Dos Búhos: ${esc(d.dbSinIva)} + IVA = ${esc(d.dbTotal)}` : ''}${d.directo ? `${d.dbSinIva ? '<br>' : `Pago a Dos Búhos ${esc(d.dbTotal)} · `}Directo al equipo, en efectivo: ${esc(d.directo)}` : (d.dbSinIva ? '' : `${d.fact ? 'Servicio e ' : ''}IVA incluido`)}</div></div><div><div class="v">${esc(d.grand || '$0')}</div><div class="pp">${esc(d.pp ? d.pp + ' por invitado' : '')}</div></div></div>
     ${d.minNote ? `<div class="min2">${esc(d.minNote)}</div>` : ''}
-    ${mesAparte ? `<div class="ap"><b>Meseros.</b> Dos Búhos pone la cocina, la coordinación y el espacio. El servicio en mesa lo dan meseros banqueteros, especialistas en eventos, de las empresas de servicio con las que trabajamos. Así su evento tiene exactamente los meseros que necesita, y ustedes les pagan directo, en efectivo, a la tarifa del proveedor.</div>` : ''}
-    ${tipAparte ? `<div class="ap"><b>Propina.</b> La propina de ${esc(String(d.propinaPct || 15))} % se entrega en efectivo con el pago final y se reparte entre todo el equipo del evento, cocina y meseros; así les llega completa. Si prefieren facturarla, se incluye como servicio en la factura, con un cargo administrativo de 4 %.${d.aparte?.check && (!d.contrato || d.contrato.adjunto) ? ` &#9744; ${esc(d.aparte.check)}.` : ''}</div>` : (d.directo && d.aparte?.check && (!d.contrato || d.contrato.adjunto) ? `<div class="ap">&#9744; ${esc(d.aparte.check)}.</div>` : '')}
+    ${''/* 21 dic 2026 (Eric): waiters and gratuity moved to their own block on "Cómo seguimos", next to the payments */}
   </div>
   <div class="pf"><span>Bodega Dos Búhos · Viñedo orgánico certificado · San Miguel de Allende, Guanajuato</span><span>${4 + mo} / ${pages}</span></div>
 </section>
@@ -371,12 +392,14 @@ ${(() => {
 <section class="pg pnx">
   ${pageHead('Propuesta · ' + title)}
   <div class="bd">
-    <h2>Cómo seguimos<small>Tres pasos para que la fecha sea suya</small></h2>
-    <div class="pay">
+    <h2>Cómo seguimos<small>${d.directo ? 'Los pagos, paso a paso' : 'Tres pasos para que la fecha sea suya'}</small></h2>
+    <div class="pay${d.directo ? ' p4' : ''}">
       <div><div class="k">1 · Apartar la fecha</div><div class="v">${money(half)}</div><div class="s">50 % del pago a Dos Búhos y la firma del contrato</div></div>
       <div><div class="k">2 · Saldo</div><div class="v">${money(db - half)}</div><div class="s">30 días antes; número final de invitados 14 días antes</div></div>
       <div><div class="k">3 · Depósito de seguridad</div><div class="v">$20,000</div><div class="s">En efectivo, 48 h antes; se devuelve 5 días hábiles después del evento</div></div>
+      ${d.directo ? `<div><div class="k">4 · El día del evento</div><div class="v">${esc(d.directo)}</div><div class="s">En efectivo, directo al equipo de servicio</div></div>` : ''}
     </div>
+    ${svc}
     <div class="nc">
       <div><div class="k">Notas</div>${notas ? para(notas) : '<p>Opción vegetariana en todos los menús. Compártannos alergias 14 días antes.</p>'}</div>
       <div><div class="k">Su contacto</div><p>Para cualquier duda o ajuste, con gusto le atendemos.</p><p class="firma">${esc(contacto(d.por).n)}</p><p>${contacto(d.por).n === 'Eventos Dos Búhos' ? 'Bodega Dos Búhos' : 'Eventos · Bodega Dos Búhos'}<br><a href="mailto:${contacto(d.por).mail}" style="color:inherit;text-decoration:none">${contacto(d.por).mail}</a><br>WhatsApp de eventos ${WA}</p></div>
@@ -414,6 +437,13 @@ ${K && !K.adjunto ? `<!-- 6 · Contrato (placeholder, only when the real contrac
 // The cover tightens itself if the summary under the totals would reach the validity line (long English text, long menus).
 (() => { const pg = document.querySelector('.pg.c2'); if (!pg) return; const f = pg.querySelector('.cf');
   const over = () => { let mx = 0; pg.querySelectorAll('.cb > *').forEach(e => mx = Math.max(mx, e.getBoundingClientRect().bottom)); return mx > f.getBoundingClientRect().top - 14; };
+  const fit = () => { pg.classList.remove('t1', 't2'); if (over()) pg.classList.add('t1'); if (over()) pg.classList.add('t2'); };
+  fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); })();
+// The next-steps page (21 dic 2026): with the service block it can run into the photo band; drop the closing line first,
+// then the band, so nothing overlaps.
+(() => { const pg = document.querySelector('.pg.pnx'); if (!pg) return; const band = pg.querySelector('.band'), f = pg.querySelector('.pf');
+  const lim = () => (band && getComputedStyle(band).display !== 'none' ? band : f).getBoundingClientRect().top - 14;
+  const over = () => { let mx = 0; pg.querySelectorAll('.bd > *').forEach(e => { if (getComputedStyle(e).display !== 'none') mx = Math.max(mx, e.getBoundingClientRect().bottom); }); return mx > lim(); };
   const fit = () => { pg.classList.remove('t1', 't2'); if (over()) pg.classList.add('t1'); if (over()) pg.classList.add('t2'); };
   fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); })();
 // The investment page tightens itself until it clears the footer (long quotes: many extras, notes, contract).
