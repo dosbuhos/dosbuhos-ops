@@ -106,7 +106,7 @@ test('missing is missing: guests before the trusted date, days nobody recorded, 
 test('today: OpenTable prepayments count as the day\'s income, and a Parrot gap is said beside the figure', async () => {
   const { db, d1 } = growth(), env = { GROWTH: d1, REZDY: [] };
   cuenta(db, { fecha: '2026-12-19', hora: '14:00' });
-  reserva(db, { fecha: '2026-12-20', hora: '10:45', sentado: ms('2026-12-20', '10:52') });
+  reserva(db, { fecha: '2026-12-20', hora: '10:45', sentado: ms('2026-12-20', '10:52'), personas: 6 });
   cuenta(db, { fecha: '2026-12-20', hora: '13:28', estado: 'OPEN' });
   cargo(db, { fecha: '2026-12-20', monto: 247500 }); cargo(db, { fecha: '2026-12-20', monto: 247500 });
   const r = await ventas(env, 'dia', '2026-12-20', '2026-12-20', ms('2026-12-20', '14:20'));
@@ -119,6 +119,10 @@ test('today: OpenTable prepayments count as the day\'s income, and a Parrot gap 
   assert.ok(!r.lineas.some((l) => l.categorias.some((c) => /prepagad/i.test(c.nombre))));
   assert.deepEqual(r.productos.map((x) => [x.nombre, x.categoria, x.cantidad, x.neto]), [['Tour con Degustación de 4 Vinos', 'Enoturismo', 8, 426724]]);
   assert.deepEqual(r.hueco, { sentadas: '10:52', primera: '13:28' });
+  // the first check late but Parrot's checks hold as many people as OpenTable seated: a tour before lunch, nothing missing
+  // (20 Dec 2026: the warning said Parrot had no checks before 13:28 on a day where every party had its check)
+  cuenta(db, { fecha: '2026-12-20', hora: '13:40', comensales: 4 });
+  assert.equal((await ventas(env, 'dia', '2026-12-20', '2026-12-20', ms('2026-12-20', '14:20'))).hueco, null);
   // a check within the hour of the first table: no gap
   cuenta(db, { fecha: '2026-12-20', hora: '11:20' });
   assert.equal((await ventas(env, 'dia', '2026-12-20', '2026-12-20', ms('2026-12-20', '14:20'))).hueco, null);

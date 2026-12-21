@@ -214,12 +214,16 @@ export async function ventas(env, periodo, fecha, hoy, ahora = Date.now()) {
   // did not reach Parrot's cloud, not a day without sales (Eric, 20 Dec 2026: "Sunday is showing no money closed").
   const esHoy = hoy >= P.desde && hoy <= P.hasta;
   const [otS, posP] = esHoy ? await Promise.all([
-    db.prepare('SELECT MIN(seated_at) AS s FROM ot_reservations WHERE service_date = ? AND seated_at IS NOT NULL').bind(hoy).first(),
-    db.prepare("SELECT MIN(created_at) AS c FROM pos_orders WHERE local_date = ? AND status <> 'VOIDED'").bind(hoy).first(),
+    db.prepare('SELECT MIN(seated_at) AS s, SUM(party_size) AS p FROM ot_reservations WHERE service_date = ? AND seated_at IS NOT NULL').bind(hoy).first(),
+    db.prepare("SELECT MIN(created_at) AS c, SUM(CASE WHEN order_type = 'DINE_IN' THEN COALESCE(customers, 0) ELSE 0 END) AS p FROM pos_orders WHERE local_date = ? AND status <> 'VOIDED'").bind(hoy).first(),
   ]).catch(() => [null, null]) : [null, null];
   const hora = (ms) => new Date(ms - OFFSET_S * 1000).toISOString().slice(11, 16);
   const sentada = n(otS && otS.s), primera = n(posP && posP.c);
-  const hueco = sentada && ahora - sentada > 60 * 60_000 && (!primera || primera - sentada > 60 * 60_000) ? { sentadas: hora(sentada), primera: primera ? hora(primera) : null } : null;
+  // A table seated well before the first check is common (a tour first, lunch later): it is a gap only when Parrot's
+  // checks also hold fewer people than OpenTable seated (20 Dec 2026: first check 13:28, a walk-in seated 12:09, yet
+  // 56 people in checks against 46 seated, so nothing was missing and the warning misled).
+  const faltanPersonas = n(otS && otS.p) > n(posP && posP.p);
+  const hueco = sentada && ahora - sentada > 60 * 60_000 && (!primera || (primera - sentada > 60 * 60_000 && faltanPersonas)) ? { sentadas: hora(sentada), primera: primera ? hora(primera) : null } : null;
 
   const porLinea = new Map(LINEAS.map((l) => [l.id, { ...l, neto: 0, categorias: new Map() }]));
   const items = productos.map((p) => ({ nombre: String(p.nombre), categoria: String(p.categoria || 'Sin categoría'), linea: lineaDe(p.categoria), cantidad: n(p.cantidad), neto: n(p.neto) })).filter((p) => p.neto > 0 || p.cantidad > 0);

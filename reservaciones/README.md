@@ -763,8 +763,10 @@ bound in growth as `PULSO`): its Parrot sync copies them every 15 minutes into g
 series, yesterday's sales, the ticker and the year-back comparison add, and which Atalaya adds to the restaurant's sales.
 
 When OpenTable has tables seated for over an hour and Parrot has no check from that time (`hueco` in `/api/ventas`),
-the header says so and asks to check the terminal, instead of "Día sin ventas": on 20 Dec 2026 Parrot's cloud had
-nothing before 13:28 though tables were seated from 10:52.
+the header says so and asks to check the terminal, instead of "Día sin ventas". Once Parrot has checks, it is a gap
+only if they also hold fewer people than OpenTable seated: on 20 Dec 2026 the first check was at 13:28 and a walk-in
+had sat at 12:09, but by the evening the checks held 56 people against 46 seated, so nothing was missing (the guests
+sat before ordering) and the warning had made a normal day look short.
 
 ## Messages as people read them (20 Dec 2026)
 
