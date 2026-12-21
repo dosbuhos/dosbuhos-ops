@@ -67,10 +67,17 @@ export async function resolveStore(db: D1Database, key: string, budget: { left: 
 }
 
 /** One run: recent 48 h for every endpoint, then backfill older windows newest-first until the budget is spent. */
-export async function syncParrot(db: D1Database, key: string, now: number, tz: string, maxRequests = 12, fetchFn: typeof fetch = fetch): Promise<{ recentRows: number; backfilled: number; oldestDone: string | null; complete: boolean }> {
+export async function syncParrot(db: D1Database, key: string, now: number, tz: string, maxRequests = 12, fetchFn: typeof fetch = fetch): Promise<{ payKeys?: string[]; recentRows: number; backfilled: number; oldestDone: string | null; complete: boolean }> {
   const budget = { left: maxRequests };
   const store = await resolveStore(db, key, budget, fetchFn);
-  const writeAll = async (ep: Endpoint, rows: Record<string, unknown>[]) => { const s = statements(db, ep, rows, tz, now); for (let i = 0; i < s.length; i += 80) await db.batch(s.slice(i, i + 80)); };
+  // Which fields Parrot Pay's card payments carry (names only, never values): Pulso wants a card's last four digits to
+  // tie a program's guests to their other checks (Eric, 20 Dec 2026). Reported in the job's detail.
+  const payKeys = new Set<string>();
+  const keysOf = (o: Record<string, unknown>, pre = '') => { for (const [k, v] of Object.entries(o)) { payKeys.add(pre + k); if (v && typeof v === 'object' && !Array.isArray(v) && !pre) keysOf(v as Record<string, unknown>, `${k}.`); } };
+  const writeAll = async (ep: Endpoint, rows: Record<string, unknown>[]) => {
+    if (ep === 'payments') for (const r of rows) if (/^pay/i.test(str(r.paymentTypeName))) keysOf(r);
+    const s = statements(db, ep, rows, tz, now); for (let i = 0; i < s.length; i += 80) await db.batch(s.slice(i, i + 80));
+  };
   let recentRows = 0;
   // Windows are aligned to whole 48-hour blocks (UTC), so the backfill ledger is stable from run to run.
   const align = (t: number) => Math.floor(t / WINDOW_MS) * WINDOW_MS;
@@ -98,5 +105,5 @@ export async function syncParrot(db: D1Database, key: string, now: number, tz: s
   }
   const oldest = await db.prepare('SELECT MIN(local_date) AS d FROM pos_orders').first<{ d: string | null }>();
   const expected = Math.floor((currentStart - 2 * WINDOW_MS - align(floor)) / WINDOW_MS + 1) * ENDPOINTS.length;
-  return { recentRows, backfilled, oldestDone: oldest?.d ?? null, complete: done.size >= expected };
+  return { recentRows, backfilled, oldestDone: oldest?.d ?? null, complete: done.size >= expected, payKeys: [...payKeys].sort() };
 }

@@ -102,7 +102,7 @@ export async function runSchedule(env: Env, now: number): Promise<{ ran: string[
             if (env.PULSO) try { const p = await syncPrepaid(env.DB, env.PULSO, localDate(now, env.WINERY_TZ), now); pre = ` Prepagos: ${p.days} día(s)${p.full ? ', todo el historial' : ''}.`; } catch (e) { pre = ` Prepagos no se actualizaron: ${(e as Error).message}`; }
             await env.DB.prepare("UPDATE connections SET health = 'connected', health_reason = ?, last_success_at = ?, freshness_at = ?, last_error = NULL, updated_at = ? WHERE id = 'conn_parrot'")
               .bind(r.complete ? 'Ventas, comensales y pagos de Parrot, cada 15 minutos' : `Cargando historial: hasta ${r.oldestDone ?? '—'} (se completa solo)`, now, now, now).run();
-            await finishJob(env.DB, job.runKey, 'succeeded', `Parrot: ${r.recentRows} filas recientes, ${r.backfilled} ventanas de historial; datos desde ${r.oldestDone ?? '—'}${r.complete ? '' : ' (cargando)'}${pre}`);
+            await finishJob(env.DB, job.runKey, 'succeeded', `Parrot: ${r.recentRows} filas recientes, ${r.backfilled} ventanas de historial; datos desde ${r.oldestDone ?? '—'}${r.complete ? '' : ' (cargando)'}${pre}${r.payKeys?.length ? ` Campos de Parrot Pay: ${r.payKeys.join(', ')}.` : ''}`);
           } catch (e) {
             const status = e instanceof ParrotError ? e.status : 0;
             await env.DB.prepare('UPDATE connections SET health = ?, last_error = ?, updated_at = ? WHERE id = ?').bind(status === 401 || status === 403 ? 'reconnect' : 'limited', (e as Error).message.slice(0, 300), now, 'conn_parrot').run();
