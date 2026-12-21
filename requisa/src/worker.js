@@ -487,9 +487,13 @@ export default {
         // number, and alphabetically it lands them all at the very top of the list, which is
         // the worst place for them. Sort on the name without that prefix. The name itself is
         // left alone: it is the description on the invoice, and the number is worth keeping.
-        // Only when the name actually opens with a symbol, so "50 kg. harina" keeps its 50.
-        const ORDEN_NOMBRE = `COALESCE(NULLIF(LTRIM(CASE WHEN i.nombre GLOB '[*#/.()-]*'
-          THEN LTRIM(i.nombre, '*#/.()- 0123456789') ELSE i.nombre END), ''), i.nombre)`;
+        // Only when the name actually opens with a code, so "50 kg. harina" keeps its 50.
+        const ORDEN_NOMBRE = `COALESCE(NULLIF(LTRIM(
+          CASE WHEN i.nombre GLOB '[[]*]*' AND instr(i.nombre, ']') > 0
+                 THEN substr(i.nombre, instr(i.nombre, ']') + 1)
+               WHEN i.nombre GLOB '[*#/.()-]*'
+                 THEN LTRIM(i.nombre, '*#/.()- 0123456789')
+               ELSE i.nombre END), ''), i.nombre)`;
         const enLista = ver !== 'historico' && ver !== 'unicas' && ver !== 'fuera';
         if (enLista) { filtros.push(EN_USO); filtros.push('i.oculto = 0'); }
         else if (ver === 'historico') filtros.push(`NOT ${EN_USO}`);
