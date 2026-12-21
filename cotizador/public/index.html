@@ -2103,7 +2103,7 @@ function margenQuote(F, S, X, ST) {
   if (ST) { calc.hrs = ST.hrsEv; calc.H = ST.H; calc.crew = { lider: ST.on ? ST.lider : 0, coc: ST.coc, lav: ST.lav, mdb: ST.mdb, meseros: ST.meseros - ST.mdb, bar: ST.bar, cena: ST.cena || 0, cenaH: ST.cenaH || 0 }; calc.priv = !!ST.priv; }
   try { const PG = VELADA.pagos(calc, CV, {}), K = PG.costo, ch = $("comida_hint");
     const kh = $("cocina_hint"); if (kh) kh.textContent = !ST || !ST.on ? "" : PG.cocina.sale ? `Cocina sale a las ${PG.cocina.sale}; lavaloza y coordinación hasta las ${PG.cocina.hasta}. Tiempo extra por horas reales; en la propina cuentan todo el evento.` : "Sin hora de postre, la cocina se queda hasta el cierre.";
-    if (ch) ch.textContent = !ST || !ST.priv ? "" : K.comidaN ? `${K.comidaN} personas × ${m(CV.comida || 50)} = ${m(K.comida)}, tope. ${K.comidaModo === "si" ? "Forzada" : "El evento pasa la línea del día"}: Lalo hace arroz, guisado o sopa.` : (K.comidaAuto ? "Sin comida: la quitaste a mano." : "Sin comida: el evento termina dentro del horario del restaurante.");
+    if (ch) ch.textContent = !ST || !ST.priv ? "" : K.comidaN ? `${K.comidaN} personas × ${m(CV.comida || 50)} = ${m(K.comida)}, tope. ${K.comidaModo === "si" ? "Forzada" : "El evento pasa la línea del día"}: Lalo hace una comida sencilla (por ejemplo, arroz, guisado o sopa).` : (K.comidaAuto ? "Sin comida: la quitaste a mano." : "Sin comida: el evento termina dentro del horario del restaurante.");
     return PG.margen; } catch (e) { return null; }
 }
 function renderMargen(MG) {
