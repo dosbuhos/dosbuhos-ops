@@ -313,3 +313,15 @@ test('el porcentaje sin requisicion sale de las piezas, y aguanta que falten', (
   assert.equal(pct(null), null);
   assert.equal(pct({ total: 0 }), null);
 });
+
+// --- el listado es lo que se sigue pidiendo -------------------------------
+
+test('en uso son dos compras o mas en doce meses, y la mano manda encima', () => {
+  const enLista = (it) => (it.compras_ano >= 2 || it.fijado === 1) && it.oculto !== 1;
+  assert.equal(enLista({ compras_ano: 5, fijado: 0, oculto: 0 }), true);
+  assert.equal(enLista({ compras_ano: 1, fijado: 0, oculto: 0 }), false);
+  // El empaque de embotellado se compra una vez al año y aun así hay que vigilarlo.
+  assert.equal(enLista({ compras_ano: 1, fijado: 1, oculto: 0 }), true);
+  // Un platillo que salió de la carta sigue contando compras un rato.
+  assert.equal(enLista({ compras_ano: 9, fijado: 0, oculto: 1 }), false);
+});

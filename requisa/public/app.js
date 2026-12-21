@@ -245,16 +245,16 @@ const NOMBRE_AREA = { cocina: 'Cocina', bodega: 'Bodega', jardin: 'Jardín y vi�
   capex: 'Equipo', sin_clasificar: 'Sin clasificar' };
 // The areas of the price list, in the order people pick from.
 const AREAS_LISTADO = ['cocina', 'bodega', 'jardin', 'mantenimiento', 'limpieza', 'empaque', 'oficina', 'uniformes'];
-const ORDENES = [['gasto', 'Más gasto'], ['cambio', 'Mayor alza de precio'],
-  ['reciente', 'Comprado más recientemente'], ['compras', 'Más veces comprado'], ['nombre', 'Nombre']];
+const ORDENES = [['nombre', 'Nombre'], ['gasto', 'Más gasto'], ['cambio', 'Mayor alza de precio'],
+  ['reciente', 'Comprado más recientemente'], ['compras', 'Más veces comprado']];
 
-let busca = '', verPrecios = '', areaPrecios = '', ordenPrecios = 'gasto';
+let busca = '', verPrecios = '', areaPrecios = '', ordenPrecios = 'nombre';
 async function vistaPrecios() {
   const qs = new URLSearchParams();
   if (busca) qs.set('q', busca);
   if (verPrecios) qs.set('ver', verPrecios);
   if (areaPrecios) qs.set('area', areaPrecios);
-  if (ordenPrecios !== 'gasto') qs.set('orden', ordenPrecios);
+  if (ordenPrecios !== 'nombre') qs.set('orden', ordenPrecios);
   const d = await api('items' + (qs.toString() ? `?${qs}` : ''));
 
   const total = (d.areas || []).reduce((a, x) => a + (x.gasto || 0), 0);
@@ -271,12 +271,12 @@ async function vistaPrecios() {
   // The header says what this page is about: how many insumos have a price history, and how
   // many of them can be checked against the market. Only the unfiltered list knows the total.
   if (!verPrecios && !areaPrecios && !busca) {
-    S.resumenPrecios = `${n(nItems)} insumos · ${n(d.referencias)} con precio de mercado`;
+    S.resumenPrecios = `${n(nItems)} en uso · ${n(d.referencias)} con precio de mercado`;
   }
   if (S.resumenPrecios) $('#sub').textContent = S.resumenPrecios;
   const cuenta = Object.fromEntries((d.areas || []).map((a) => [a.categoria, a.items]));
   const VISTAS = [['referencia', 'Contra el mercado'], ['revisar', 'Revisar tamaño'],
-    ['unicas', 'Compradas una vez'], ['fuera', 'Fuera del listado']];
+    ['historico', 'Histórico'], ['unicas', 'Compradas una vez'], ['fuera', 'Fuera del listado']];
   const nombreVista = Object.fromEntries(VISTAS);
   const opt = (v, t) => `<option value="${esc(v)}" ${valorMostrar === v ? 'selected' : ''}>${esc(t)}</option>`;
   const valorMostrar = verPrecios ? (areaPrecios ? `s:${areaPrecios}` : `v:${verPrecios}`) : `a:${areaPrecios}`;
@@ -315,8 +315,11 @@ async function vistaPrecios() {
   ${verPrecios === 'unicas' ? `<p class="nota sep">Artículos comprados una sola vez. No tienen con qué
     compararse, así que normalmente no aparecen en el listado. Aquí es donde se alcanza a ver el equipo
     y los trabajos que se colaron entre los insumos.</p>` : ''}
+  ${verPrecios === 'historico' ? `<p class="nota sep">Lo que ya no se pide seguido: menos de dos compras
+    en los últimos doce meses. El historial de precio se conserva completo. Si algo de aquí todavía se
+    compra, aunque sea una vez al año, ábrelo y tócale <b>Mantener en el listado</b>.</p>` : ''}
 
-  <p class="cuenta">${d.items.length === 300 ? 'Los 300 más grandes de ' : ''}${n(enVista.items)} artículos · ${money(enVista.gasto)}${verPrecios || areaPrecios ? '' : ' comprados más de una vez'}</p>
+  <p class="cuenta">${d.items.length === 300 ? 'Los primeros 300 de ' : ''}${n(enVista.items)} artículos · ${money(enVista.gasto)}${verPrecios || areaPrecios ? '' : ' que se siguen pidiendo'}</p>
 
   ${d.items.length ? `<div class="card lista sep">${d.items.map((i) => {
     // A unit price only means something when the pack size was read correctly and the line is a good
@@ -369,6 +372,36 @@ function campoAreaItem(it) {
     </div>`;
 }
 
+// Whether an article belongs in the working price list. The twelve-month test gets this
+// right most of the time and wrong in both directions: bottling packaging is bought once a
+// year and still needs watching, and a dish that came off the menu lingers for months.
+function campoListaItem(it) {
+  const enUso = (it.compras_ano || 0) >= 2;
+  const estado = it.fijado ? 'fijado' : it.oculto ? 'oculto' : 'auto';
+  const dice = it.fijado ? 'Se mantiene en el listado a mano.'
+    : it.oculto ? 'Lo sacaste del listado a mano.'
+    : enUso ? `En el listado: ${it.compras_ano} compras en los últimos doce meses.`
+    : 'Fuera del listado: menos de dos compras en los últimos doce meses.';
+  const accion = estado === 'auto'
+    ? (enUso ? ['oculto', 'Quitar del listado'] : ['fijado', 'Mantener en el listado'])
+    : ['auto', 'Volver al cálculo'];
+  return `<div class="campo sep">
+      <label>En el listado</label>
+      <p class="note">${dice}</p>
+      <button class="btn ancho" id="item-lista" data-id="${it.id}" data-estado="${accion[0]}">${accion[1]}</button>
+    </div>`;
+}
+
+async function cambiaListaItem(id, estado) {
+  try {
+    await api(`items/${id}/lista`, { method: 'PUT', body: JSON.stringify({ estado }) });
+    toast(estado === 'fijado' ? 'Se queda en el listado'
+      : estado === 'oculto' ? 'Fuera del listado' : 'Vuelve a decidirlo el cálculo', 'ok');
+    await abreItem(id);
+    if (S.vista === 'precios') $('#main').innerHTML = await vistaPrecios();
+  } catch (e) { toast(e.message, 'mal'); }
+}
+
 async function cambiaAreaItem(id, cuerpo) {
   try {
     const r = await api(`items/${id}/categoria`, { method: 'PUT', body: JSON.stringify(cuerpo) });
@@ -389,6 +422,7 @@ async function abreItem(id) {
       ${d.item.factor > 1 && !d.item.revisar_unidad ? `<span class="base">${money2(d.compras.at(-1)?.precio_base || 0)} por ${esc(d.item.unidad_base)}</span>` : ''}</div>
     <p class="note">${d.compras.length} compras · clave SAT ${esc(d.item.clave_prodserv || '—')}</p>
     ${S.yo.jefe ? campoAreaItem(d.item) : ''}
+    ${S.yo.jefe && d.item.es_insumo ? campoListaItem(d.item) : ''}
     ${sem ? `<div class="mercado ${sem.color}">
       <div class="sec"><b>${sem.color === 'verde' ? 'Al precio de mercado o mejor' : `${sem.sobre}% arriba del mercado`}</b>
         <span class="v tnum">${money2(sem.referencia)}/${esc(d.item.unidad_base)}</span></div>
@@ -551,6 +585,9 @@ document.addEventListener('click', async (ev) => {
   const v = t.closest('[data-ver]');
   if (v) { verPrecios = v.dataset.ver; return pinta(); }
 
+
+  const enLista = t.closest('#item-lista');
+  if (enLista) return cambiaListaItem(enLista.dataset.id, enLista.dataset.estado);
 
   const regla = t.closest('#cat-regla');
   if (regla) return cambiaAreaItem(regla.dataset.id, { regla: true });

@@ -54,6 +54,7 @@ const ESTADISTICA_ITEM = `
     SELECT item_id,
       SUM(CASE WHEN tipo = 'I' THEN importe ELSE -importe END) AS gasto,
       SUM(CASE WHEN tipo = 'I' THEN 1 ELSE 0 END) AS compras,
+      SUM(CASE WHEN tipo = 'I' AND fecha >= date('now','-365 day') THEN 1 ELSE 0 END) AS compras_ano,
       SUM(CASE WHEN tipo = 'E' THEN 1 ELSE 0 END) AS devoluciones,
       MAX(CASE WHEN tipo = 'I' THEN fecha END) AS ultima,
       AVG(CASE WHEN tipo = 'I' AND precio_base > 0 THEN precio_base END) AS promedio_base,
@@ -470,28 +471,41 @@ export default {
         if (ver === 'revisar') filtros.push('i.revisar_unidad = 1');
         if (area) { filtros.push('i.categoria = ?'); args.push(area); }
 
-        // A price list needs a price history. Something bought once has nothing to
-        // compare against, and the one-offs are mostly equipment and jobs that slipped
-        // past the rules. They stay reachable under ver=unicas.
-        const repetidas = ver !== 'unicas' && ver !== 'fuera';
-        if (repetidas) filtros.push('e.compras >= 2');
+        // Precios is the catalogue of what gets reordered, not the archive of everything
+        // ever bought. Lifetime purchases were far too loose a test: it let through 3,401
+        // articles, most of them bought twice years ago, and finding today's tomatoes in
+        // there meant scrolling past octopus last bought in January 2025.
+        //
+        // "En uso" is two purchases or more in the last twelve months: 641 articles, which
+        // is a list a person can actually browse. Twelve months rather than six so that
+        // something bought each season survives. A person can override the test either way
+        // with fijado and oculto, because the bottling packaging is bought once a year and
+        // still needs its price watched.
+        const EN_USO = '(e.compras_ano >= 2 OR i.fijado = 1)';
+        const enLista = ver !== 'historico' && ver !== 'unicas' && ver !== 'fuera';
+        if (enLista) { filtros.push(EN_USO); filtros.push('i.oculto = 0'); }
+        else if (ver === 'historico') filtros.push(`NOT ${EN_USO}`);
         else if (ver === 'unicas') filtros.push('e.compras = 1');
         const having = '';
 
         // Sorting by price movement needs the delta in the ORDER BY, so it is computed
         // in the select rather than in the client, which only ever has one page.
+        // Alphabetical by default. The page is used to look up an article by name far more
+        // often than to read a ranking, and a list ordered by spend puts the twice-a-year
+        // bulk wine on top of the things bought every week.
         const orderBy = orden === 'cambio'
             ? 'CASE WHEN promedio_base > 0 AND ultimo_base > 0 THEN (ultimo_base - promedio_base) / promedio_base END DESC NULLS LAST'
-          : orden === 'nombre' ? 'i.nombre COLLATE NOCASE ASC'
+          : orden === 'gasto' ? 'gasto DESC NULLS LAST'
           : orden === 'reciente' ? 'ultima DESC NULLS LAST'
           : orden === 'compras' ? 'compras DESC'
-          : 'gasto DESC NULLS LAST';
+          : 'i.nombre COLLATE NOCASE ASC';
 
         const rows = await all(env, `${ESTADISTICA_ITEM}
           SELECT i.id, i.nombre, i.categoria, i.es_insumo, i.unidad_base, i.factor,
             i.clave_prodserv, i.revisar_unidad, i.categoria_manual,
             r.precio AS ref_precio, r.fuente AS ref_fuente, r.confianza AS ref_confianza,
-            e.compras, e.devoluciones, e.gasto, e.ultima, e.ultimo_precio, e.ultimo_base, e.promedio_base
+            i.fijado, i.oculto,
+            e.compras, e.compras_ano, e.devoluciones, e.gasto, e.ultima, e.ultimo_precio, e.ultimo_base, e.promedio_base
           FROM item i JOIN est e ON e.item_id = i.id
           LEFT JOIN referencia r ON r.item_id = i.id
           WHERE ${filtros.join(' AND ')} ${having}
@@ -502,7 +516,10 @@ export default {
         const areas = await all(env, `${ESTADISTICA_ITEM}
           SELECT i.categoria, COUNT(*) AS items, SUM(e.gasto) AS gasto
           FROM item i JOIN est e ON e.item_id = i.id
-          WHERE i.es_insumo = ${ver === 'fuera' ? 0 : 1} ${repetidas ? 'AND e.compras >= 2' : ver === 'unicas' ? 'AND e.compras = 1' : ''}
+          WHERE i.es_insumo = ${ver === 'fuera' ? 0 : 1} ${
+            enLista ? `AND ${EN_USO} AND i.oculto = 0`
+            : ver === 'historico' ? `AND NOT ${EN_USO}`
+            : ver === 'unicas' ? 'AND e.compras = 1' : ''}
           GROUP BY i.categoria ORDER BY gasto DESC NULLS LAST`);
 
         // How many insumos have a market price to be compared against. The header shows it,
@@ -542,6 +559,25 @@ export default {
 
       // A person overriding the rules for one item. Sticks, so re-running the rules
       // will not undo it.
+      // Keeping an article in the list, or taking it out, by hand. "En uso" is worked out
+      // from the last twelve months, and it gets some things wrong in both directions: the
+      // bottling packaging is bought once a year and still needs watching, and a dish that
+      // came off the menu lingers for a few months. This is the override, and it sticks.
+      if (p.startsWith('/api/items/') && p.endsWith('/lista') && request.method === 'PUT') {
+        if (!yo.jefe) return mal('Solo jefes cambian qué aparece en el listado', 403);
+        const id = Number(p.split('/')[3]);
+        if (!Number.isInteger(id)) return json({ error: 'id' }, 400);
+        const it = await one(env, 'SELECT id FROM item WHERE id = ?', id);
+        if (!it) return mal('No existe ese artículo', 404);
+        // Three states, one field each: fijado keeps it, oculto removes it, and neither
+        // hands the article back to the calculation.
+        const quiero = txt(body.estado, 12);
+        if (!['fijado', 'oculto', 'auto'].includes(quiero)) return mal('Estado no válido', 400);
+        await run(env, 'UPDATE item SET fijado = ?, oculto = ? WHERE id = ?',
+          quiero === 'fijado' ? 1 : 0, quiero === 'oculto' ? 1 : 0, id);
+        return json({ ok: true, estado: quiero });
+      }
+
       if (p.startsWith('/api/items/') && p.endsWith('/categoria') && request.method === 'PUT') {
         if (!yo.jefe) return mal('Solo jefes cambian el área de un artículo', 403);
         const id = Number(p.split('/')[3]);
@@ -592,12 +628,16 @@ export default {
             r.confianza AS ref_confianza, r.nota AS ref_nota, r.revisado_at AS ref_at
             FROM item i LEFT JOIN referencia r ON r.item_id = i.id WHERE i.id = ?`, id),
           all(env, `SELECT ci.fecha, ci.cantidad, ci.valor_unitario, ci.precio_base, ci.importe, ci.descripcion,
-              c.emisor_nombre, c.emisor_rfc, c.uuid
+              c.emisor_nombre, c.emisor_rfc, c.uuid, c.tipo
             FROM cfdi_item ci JOIN cfdi c ON c.uuid = ci.uuid WHERE ci.item_id = ? ORDER BY ci.fecha`, id),
         ]);
         if (!item) return mal('No existe', 404);
         const ajI = await ajustes(env);
         const ultimo = compras.length ? compras[compras.length - 1].precio_base : null;
+        // The sheet shows whether this article is in the working list and why, so it needs
+        // the same twelve-month count the list filters on.
+        const haceUnAno = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
+        item.compras_ano = compras.filter((c) => c.tipo === 'I' && c.fecha >= haceUnAno).length;
         return json({ item, compras, amarillo: ajI.semaforo_amarillo,
           semaforo: semaforo({ ...item, ultimo_base: ultimo }, ajI.semaforo_amarillo) });
       }
