@@ -846,3 +846,17 @@ growth), the same day's other checks paid with the same card count toward the pr
 "Crédito •• 4821". The card's line and "Venta de los programas" in the month's header use that total. Staff without
 Ventas see only the counts.
 
+## Posting a flyer to Facebook and Instagram (20 Dec 2026)
+
+An approved flyer's sheet has "Publicar en Facebook e Instagram" (`diseno/app/publicar.js`, mounted by `flyer.js` in a
+`[data-publicar]` slot; server `src/publicar.js`; Eric: "post it to Facebook and Instagram directly through the app"):
+managers only; choose Facebook, Instagram or both; the caption is written by the person or drafted by Claude from the
+flyer and its program ("Escribir el texto con Claude"); posting takes two presses (Publicar, then Confirmar y publicar).
+The finished picture (`flyer_finales`) is served to Meta at `/pub/<36 hex>.jpg` on the workers.dev address, no sign-in,
+for two days. Facebook gets it with `/{page}/photos`, Instagram with `/{ig}/media` then `/media_publish` once it is
+`FINISHED`; each network on its own, with Meta's errors in plain words. Every press is a row in
+`flyer_publicaciones` (migration 0032) with the links, shown in the sheet as "Publicado en … por …".
+Token: `META_PUBLICAR_TOKEN` (a Meta Business system user's token with pages_manage_posts, pages_read_engagement and
+instagram_content_publish, assets: the Page and the Instagram account) or, if it has those, `META_PAGE_TOKEN`. Until
+then the sheet says the key is missing and lets the caption be written.
+

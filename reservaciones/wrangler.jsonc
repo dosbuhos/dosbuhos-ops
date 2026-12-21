@@ -9,7 +9,7 @@
   // The scheduled runs read mail and call Claude; give them room beyond the default 30 s of CPU.
   "limits": { "cpu_ms": 120000 },
   // Phone app (static). The Worker answers /api/* only, and only for requests signed by the Hub.
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/auth/*", "/s/*", "/importar/*", "/meta/*"] },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/auth/*", "/s/*", "/importar/*", "/meta/*", "/pub/*"] },
   // Cloudflare's headless browser: the flyer job draws the finished flyer with the studio's renderer for Claude's check.
   "browser": { "binding": "BROWSER" },
   // The flyer as a background job (src/flyer-flujo.js): idea, picture, layout and check keep going with the window closed.
@@ -68,5 +68,8 @@
   //   META_VERIFY_TOKEN (any long random text, typed again in the app's webhook settings), META_PAGE_TOKEN (the Page's
   //   access token from the Messenger and Instagram settings). Optional var META_HUMAN_AGENT=1 once Meta grants the
   //   human-agent permission (replies up to 7 days instead of 24 hours).
+  //   META_PUBLICAR_TOKEN (optional): a token that may post flyers to the Page and Instagram (src/publicar.js):
+  //   pages_manage_posts, pages_read_engagement, instagram_content_publish. A system user's token from Meta Business
+  //   settings, so it never expires and META_PAGE_TOKEN (messages) stays as it is.
   // Local dev: .dev.vars with ENVIRONMENT=dev, DEV_USER=you@example.com, DEV_ROLE=admin|editor|viewer (see README).
 }

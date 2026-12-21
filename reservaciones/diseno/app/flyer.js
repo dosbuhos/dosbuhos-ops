@@ -6,6 +6,7 @@
 //   dibujar(canvas, imagen, maqueta, o)     the renderer (also used for the Stories size and the approval copy)
 const AQUI = new URL('./', import.meta.url);
 const W = 1080, H = 1350, HS = 1920;
+import { montarPublicar } from './publicar.js';   // posting an approved flyer to Facebook and Instagram (Eric, 20 Dec 2026)
 const C = { fondo: '#f6f4ee', hoja: '#fdfcf9', tinta: '#1c1a18', tinta2: '#4a463f', mut: '#69635a', raya: '#dcd6c8', acento: '#0a6f7c', acentoF: '#ddeeef', rojo: '#a3301e', rojoF: '#f7e4df', verde: '#2a6a3c', verdeF: '#e2eddf', ambar: '#855600', ambarF: '#f6ead0' };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -227,7 +228,8 @@ function pintar() {
   const dos = ancho && f && f.version;
   const col1 = `<div style="display: flex; flex-direction: column; gap: 12px;${dos ? ' position: sticky; top: 0;' : ''}">${vista}${progreso}</div>`;
   const faltaT = textos ? '<div data-faltan></div>' : '';
-  const col2 = `<div style="display: flex; flex-direction: column; gap: 16px;">${ranuras()}${avisos}${vacio}${idea}${faltaT}${textos}${ayudaT}${delChat}${cambiar}${versiones}${bajar}${aprobar}${mas}</div>`;
+  const publicarT = f && f.estado === 'aprobado' && f.version && !v.trabajando ? '<div data-publicar></div>' : '';
+  const col2 = `<div style="display: flex; flex-direction: column; gap: 16px;">${ranuras()}${avisos}${vacio}${idea}${faltaT}${textos}${ayudaT}${delChat}${cambiar}${versiones}${bajar}${aprobar}${publicarT}${mas}</div>`;
   v.raiz.innerHTML = `<style>#flyer .fl-gira { animation: fl-g 0.9s linear infinite; } @keyframes fl-g { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { #flyer .fl-gira { animation: none; } } #flyer button:focus-visible, #flyer textarea:focus-visible, #flyer select:focus-visible { outline: 2px solid ${C.acento}; outline-offset: 2px; }</style>
   <div data-velo style="position: fixed; inset: 0; z-index: 80; background: rgba(28,26,24,.5); display: flex; align-items: ${ancho ? 'center' : 'flex-end'}; justify-content: center;">
    <div role="dialog" aria-modal="true" aria-label="Flyer de ${esc(v.titulo)}" style="width: ${ancho ? 'min(1080px, 94vw)' : '100%'}; max-height: ${ancho ? '92vh; max-height: 92dvh' : '96vh; max-height: 94dvh'}; display: flex; flex-direction: column; background: ${C.fondo}; border-radius: ${ancho ? '16px' : '16px 16px 0 0'}; overflow: hidden; color: ${C.tinta}; font: 400 15px Archivo, system-ui, sans-serif;">
@@ -242,7 +244,7 @@ function pintar() {
   if (foco) { const el = v.raiz.querySelector(`#${CSS.escape(foco)}`); if (el) el.focus(); }
   for (const t of v.raiz.querySelectorAll('textarea')) crecer(t);
   marcarFaltas();
-  redibujar(); pintarMinis();
+  redibujar(); pintarMinis(); montarPublicar(v.raiz, v.f);
 }
 /** A fact Claude did not have is written [DEFINIR]: say which fields still have it, and keep the flyer from leaving
  *  (download, approve) until someone writes it in. Runs after every paint and every keystroke. */

@@ -89,6 +89,7 @@ import { sincronizarConversaciones, reporte, detalle, marcarAtendida, marcarEsta
 import { estimarValores, fijarValor } from './valor.js';
 import { api as apiProgramas } from './programas.js';
 import { api as apiFlyer, puedeAprobar } from './flyer.js';
+import { api as apiPublicar, imagenPublica } from './publicar.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' } });
 const mal = (msg, status = 400) => json({ error: msg }, status);
@@ -141,6 +142,8 @@ async function api(request, env, ctx, url, yo) {
   }
   if (M === 'GET' && p === '/meses') return json(await proximosMeses(env, hoy));
   // a program's flyer (src/flyer.js): the long steps answer as a stream of JSON lines, the pictures as JPEG
+  // a finished flyer posted to the Page's Facebook and Instagram (src/publicar.js): managers, after reading it
+  if (p.startsWith('/flyer/publicar')) { const r = await apiPublicar(request, env, { ruta: p, url, yo, ahora }); if (r) return r; }
   if (p === '/flyer' || p.startsWith('/flyer/')) { const r = await apiFlyer(request, env, { ruta: p, url, yo, hoy, ahora }); if (r) return r; }
   if (p === '/programas' || p.startsWith('/programa')) {
     const b = M === 'POST' ? await request.json().catch(() => ({})) : {};
@@ -360,6 +363,8 @@ export default {
       return new Response(JSON.stringify(r), { headers: { ...cors, 'content-type': 'application/json' } });
     }
     // Instagram and Messenger (src/meta.js): Meta's one-time check, then every message, signed with the app secret.
+    // the picture Meta fetches when a flyer is posted (src/publicar.js): unguessable name, two days
+    if (request.method === 'GET' && url.pathname.startsWith('/pub/')) return imagenPublica(env, url.pathname.slice(5).replace(/\.jpg$/, ''), Date.now());
     if (url.pathname === '/meta/webhook') {
       if (request.method === 'GET') return verificarMeta(url, env);
       if (request.method !== 'POST') return new Response('No', { status: 405 });
