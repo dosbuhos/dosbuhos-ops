@@ -49,6 +49,9 @@
     // 18 dic 2026: rentaFondo % to the maintenance fund first, rentaMelanie % to Melanie as the return on her investment in
     // the space (not a commission), the rest to Dos Búhos. Discounts are shared in the same proportion.
     rentaFondo: 10, rentaMelanie: 45,
+    // 21 dic 2026 (Eric): with "Espacio incluido" there is no rent to share, so Melanie gets this % of the event's profit
+    // (before her pay) instead of her rent share and her food-and-drink %; with rent, nothing changes.
+    melanieIncluido: 25,
     // Real cost of an event (margin line, 18 dic 2026). Food: Lalo's cost per menu when his sheet has it, otherwise his top
     // (price / 3.33). Wine: production cost per bottle when the accountants fill it in, otherwise the distributor price
     // before IVA (what the wine would earn sold to a distributor). Card fees come out of margin: charging them to the client
@@ -305,10 +308,13 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
       melRenta: x.comision.melRenta,
       fondo: x.comision.fondo,
     };
+    if (calc.incluido) { c.melanie = 0; c.melRenta = 0; c.fondo = 0;
+      const pre = ingresos - Object.values(c).reduce((a, b) => a + b, 0);
+      c.melanie = x.comision.sin ? 0 : Math.max(0, pre) * (cfg.melanieIncluido ?? 25) / 100; }
     const costos = Object.values(c).reduce((a, b) => a + b, 0), queda = ingresos - costos, pct = ingresos ? queda / ingresos * 100 : 0;
     const nota = pct >= 45 ? 'A' : pct >= 35 ? 'B' : pct >= 25 ? 'C' : 'D';
     return { ingresos, op, c, costos, queda, pct, nota, bajo: pct < (cfg.margenMin || 0), vinoEst: !(V.prod > 0),
-      alimentosEst: CI.fuente !== 'lalo', tarjetaMonto, luisAplica: x.comisionLuis.aplica };
+      alimentosEst: CI.fuente !== 'lalo', tarjetaMonto, luisAplica: x.comisionLuis.aplica, incluido: !!calc.incluido };
   }
 
   // "Curso: a | b" lines → { cursos: [[curso, [platos]]], nota }

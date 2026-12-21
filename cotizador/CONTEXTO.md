@@ -132,15 +132,14 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
 ## Open items
 
 - Antonio's answers (payroll and the pay rules); Lalo's dish costs.
-- **Next (19 dic 2026): "space included with the minimum spend" (hotel style).** Eric likes the pitch: with our banquet the
-  space is included with a food-and-drink minimum by space, day and hours; without our banquet the space rents at list price.
-  Not built. Before building: (1) set minimums by space and day so the margin matches today's menu + rent (the current
-  $900/guest minimum was designed on top of rent, not instead of it); (2) decide Melanie's 45 % return when rent is
-  "included"; (3) restaurant-hours events stay as they are. Reference events (BNI is an outlier, not a reference): 150-guest
-  Saturday Winegarden wedding 7 h; 250-guest Saturday whole-hacienda wedding 8 h; 70-guest Thursday Bodega corporate dinner
-  4 h; 40-guest Friday Bodega celebration 3 h. Deliverables after Eric approves the numbers: a one-page client rate sheet
-  (two columns: con nuestro banquete / solo renta) and a Velada mode where rent shows "Incluido" with its value and the
-  shortfall to the minimum is filled by hand.
+- **Espacio incluido (built 21 dic 2026).** A switch per quote ("Espacio incluido con consumo mínimo"), never automatic,
+  only for private use with our banquet. On: no rent (space and operation shown as included, with the rent's value); the
+  minimum is per guest for the first 3 h by space and day (Bodega $1,200 Fri–Sun / $1,100 Mon–Thu, +$125 per guest per extra
+  hour; Winegarden $1,050 / $950, +$100), in precios.js and base.json; a shortfall shows in red and is filled by hand.
+  Melanie gets 25 % of the event's profit instead of her rent share and 5 % (Eric: no conflict of interest, so only on
+  this switch). Off: everything as before. Closed days (Mon–Tue) use the Mon–Thu row: same rent rate, overtime already in
+  the cost. Eric accepts a smaller pie: it is a better deal for booking more. Pending: the one-page client rate sheet
+  (con nuestro banquete / solo renta).
 - Also pending: a Proveedores section in the menu (supplier, contact and WhatsApp, service, how it charges: per hour, per
   block such as a 3-hour DJ, per person or per piece; rate and minimum), with waiter rates moved there from Ajustes and
   supplier contacts printed on the service order.

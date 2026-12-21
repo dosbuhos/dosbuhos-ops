@@ -8,6 +8,9 @@ const P = {
   barNA:[0,0,0,180,220,260,300,340,380],        // sin alcohol
   tourCopa: 150, botella: 499,
   servicio: 0.15, iva: 0.16,                    // servicio solo con factura completa; si no, propina del 15 % en efectivo, fuera del total
+  // 21 dic 2026 (Eric): "Espacio incluido" (hotel style): with this switch on, no rent; the minimum is per guest for the first
+  // 3 h by space and type of day (vd Fri–Sun, lj Mon–Thu), plus hx per guest for each hour after the third.
+  incluido: { bodega: { vd: 1200, lj: 1100, hx: 125 }, garden: { vd: 1050, lj: 950, hx: 100 } },
   minimo: 32500, minimoPax: 900, minimoHoraExtra: 5000,   // 18 dic 2026: $900 por invitado, nunca menos de $32,500, hasta 3 h
           // consumo mínimo antes de IVA, hasta 3 h; +5,000 por hora adicional (sube de 30,000 el 13 dic 2026 para pagar el mínimo garantizado del equipo)
   cargoAdm: 0.04,                               // factura completa: cargo administrativo sobre el consumo (cubre la nómina del servicio)
