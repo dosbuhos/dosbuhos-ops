@@ -78,13 +78,23 @@ async function vistaInicio() {
       <b>Nada esperando tu firma</b><span>Las requisiciones bajo ${money(S.ajustes.umbral_auto)} se aprueban solas.</span>
     </div></div>`}
 
-  ${gasto && gasto.meses.length ? `
+  ${gasto && gasto.meses && gasto.meses.length ? `
     <div class="sec sep"><h3>Gasto por mes</h3><span class="note">${gasto.meses.length} meses</span></div>
     <div class="card">${barrasMes(gasto.meses)}
-      ${gasto.resumen.sin_requisicion_pct > 1 ? `<p class="note sep">${Math.round(gasto.resumen.sin_requisicion_pct)}% del gasto no tiene requisición atrás.</p>` : ''}
+      ${sinRequisicion(gasto.cobertura)}
     </div>` : ''}
 
   ${S.yo.dueno ? `<div class="sep"><button class="btn ancho" id="ir-ajustes">Cargar facturas y ajustes</button></div>` : ''}`;
+}
+
+// How much of what we spent had somebody authorise it first. The endpoint gives the
+// pieces rather than the percentage, so the screen works it out; an older version read
+// a field that no longer exists and took the whole home screen down with it.
+function sinRequisicion(c) {
+  if (!c || !c.total) return '';
+  const pct = ((c.total - (c.con_requisicion || 0)) / c.total) * 100;
+  if (pct <= 1) return '';
+  return `<p class="note sep">${Math.round(pct)}% del gasto no pasó por una requisición.</p>`;
 }
 
 function barrasMes(meses) {

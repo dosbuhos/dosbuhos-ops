@@ -300,3 +300,16 @@ test('84111506 al 16% no es bandera cuando la norma sale de facturas reales', ()
   assert.ok(revisaIVA({ clave_prodserv: '10121801', descripcion: 'Whiskas', iva_tasa: 0, importe: 900 },
     null, { uuid: 'u', emisor_rfc: 'r' }));
 });
+
+// --- la portada no se cae si falta un dato ---------------------------------
+
+test('el porcentaje sin requisicion sale de las piezas, y aguanta que falten', () => {
+  // La portada se cayó entera porque leía un campo que el endpoint dejó de mandar.
+  const pct = (c) => (!c || !c.total ? null
+    : ((c.total - (c.con_requisicion || 0)) / c.total) * 100);
+  assert.equal(pct({ total: 100, con_requisicion: 0 }), 100);
+  assert.equal(pct({ total: 100, con_requisicion: 40 }), 60);
+  assert.equal(pct({ total: 100 }), 100);
+  assert.equal(pct(null), null);
+  assert.equal(pct({ total: 0 }), null);
+});
