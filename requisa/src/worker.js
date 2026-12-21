@@ -482,6 +482,13 @@ export default {
         // with fijado and oculto, because the bottling packaging is bought once a year and
         // still needs its price watched.
         const EN_USO = '(e.compras_ano >= 2 OR i.fijado = 1)';
+        // Some supplier descriptions arrive with the supplier's own SKU glued to the front
+        // ("*0781 319 8922 ACEITE HP MOTOR 2 TIEMPOS"). Nobody looks an article up by that
+        // number, and alphabetically it lands them all at the very top of the list, which is
+        // the worst place for them. Sort on the name without that prefix. The name itself is
+        // left alone: it is the description on the invoice, and the number is worth keeping.
+        const ORDEN_NOMBRE = `LTRIM(CASE WHEN i.nombre GLOB '[*#]*'
+          THEN LTRIM(i.nombre, '*#0123456789 ') ELSE i.nombre END)`;
         const enLista = ver !== 'historico' && ver !== 'unicas' && ver !== 'fuera';
         if (enLista) { filtros.push(EN_USO); filtros.push('i.oculto = 0'); }
         else if (ver === 'historico') filtros.push(`NOT ${EN_USO}`);
@@ -498,7 +505,7 @@ export default {
           : orden === 'gasto' ? 'gasto DESC NULLS LAST'
           : orden === 'reciente' ? 'ultima DESC NULLS LAST'
           : orden === 'compras' ? 'compras DESC'
-          : 'i.nombre COLLATE NOCASE ASC';
+          : `${ORDEN_NOMBRE} COLLATE NOCASE ASC`;
 
         const rows = await all(env, `${ESTADISTICA_ITEM}
           SELECT i.id, i.nombre, i.categoria, i.es_insumo, i.unidad_base, i.factor,
