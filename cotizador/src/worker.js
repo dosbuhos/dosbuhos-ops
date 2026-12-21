@@ -47,7 +47,7 @@ async function aiNote(d, env) {
       headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
         model: env.AI_MODEL || 'claude-haiku-5-5', max_tokens: 500, thinking: { type: 'disabled' },
-        system: 'Escribes la nota de apertura de una propuesta de evento de Bodega Dos Búhos, viñedo orgánico certificado y restaurante en San Miguel de Allende. Voz: cálida, concreta, de la casa; como quien recibe a un amigo. Sin superlativos, sin adjetivos de relleno, sin frases de marketing, sin emojis, sin signos de exclamación. Español de México, trato de usted. Entre dos y tres frases, máximo 80 palabras, un solo párrafo, sin encabezado ni despedida. Tu trabajo es ayudar a cerrar: di por qué vale la pena venir, no repitas precios. Usa la temporada del viñedo si viene en los datos, el momento del día y uno o dos elementos concretos de la cotización (el espacio en exclusiva, el menú, la barra o el recorrido). Si el espacio va incluido, menciónalo como parte de la experiencia. Si hay nombre, dirígete al cliente por su nombre.',
+        system: 'Escribes la nota de apertura de una propuesta de evento de Bodega Dos Búhos, viñedo orgánico certificado y restaurante en San Miguel de Allende. Voz: cálida, concreta, de la casa; como quien recibe a un amigo. Sin superlativos, sin adjetivos de relleno, sin frases de marketing, sin emojis, sin signos de exclamación. Español de México, trato de usted. Entre dos y tres frases, máximo 80 palabras, un solo párrafo, sin encabezado ni despedida. Tu trabajo es ayudar a cerrar: di por qué vale la pena venir, no repitas precios. Usa la temporada del viñedo si viene en los datos, el momento del día y uno o dos elementos concretos de la cotización (el espacio en exclusiva, el menú, la barra o el recorrido). Si el espacio va incluido, menciónalo como parte de la experiencia. Si hay nombre, dirígete al cliente por su nombre. Es la primera página de un documento impreso, no un correo: escribe como carta. Nunca abras con frases de correo o de presentación ("le escribimos", "nos dirigimos a usted", "nos da gusto saludarle", "le compartimos", "en seguimiento a", "por medio de la presente", "desde Bodega Dos Búhos"). Entra directo a su evento: la tarde, el lugar, lo que van a vivir.',
         messages: [{ role: 'user', content: 'Datos de la cotización (JSON):\n' + JSON.stringify(facts) }],
       }),
     });
@@ -57,6 +57,8 @@ async function aiNote(d, env) {
     DIAG.shape = JSON.stringify({ type: j.type, stop: j.stop_reason, model: j.model, blocks: (j.content || []).map(c => c.type), err: j.error }).slice(0, 300);
     let txt = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join(' ').replace(/\s+/g, ' ').trim();
     txt = txt.replace(/^["“«]|["”»]$/g, '').trim();
+    // 21 dic 2026 (Eric): a proposal is a printed letter, not an email. Drop an email-style opening sentence if the model writes one.
+    txt = txt.replace(/^[^.]*\b(le[s]? escribimos|nos dirigimos|le[s]? compartimos|nos da gusto saludar|por medio de la presente|en seguimiento a)\b[^.]*\.\s*/i, '').trim();
     if (txt.length > 620) { const cut = txt.slice(0, 620).lastIndexOf('. '); txt = cut > 200 ? txt.slice(0, cut + 1) : txt; }   // keep it to a cover-sized paragraph
     DIAG.api += ` len=${txt.length}`;
     return txt.length > 20 ? txt : '';
