@@ -177,7 +177,8 @@ Nota: Las mismas horas que el evento. Sin destilados.`,
     const ptsDe = rol => (rol === 'cocExt' || rol === 'lavExt') ? cfg.puntos.externo : (cfg.puntos[rol] || 0);
     const dias = banda(pax, cfg);
     // Hours on site, the same for everyone: event + set-up + breakdown. Overtime = the part of that window past the day's line.
-    const antes = cfg.montajeAntes ?? 1, despues = cfg.montajeDespues ?? 1, sitioH = hrs ? hrs + antes + despues : H;
+    // 21 dic 2026: the quote sends its own set-up hours (10 min per table of 10, or typed by hand); older quotes use the rule.
+    const antes = calc.montajeAntes ?? cfg.montajeAntes ?? 1, despues = cfg.montajeDespues ?? 1, sitioH = hrs ? hrs + antes + despues : H;
     // One tip pool by points × hours (19 dic 2026): everyone who works the event, ours and the provider's waiters, earns
     // shares = role points × hours on site, and every share is worth the same. A dinner-only waiter has a waiter's points
     // for fewer hours. The recorrido's part of the tip goes only to our team (the provider's waiters don't work it).

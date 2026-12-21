@@ -71,6 +71,14 @@ event page (Hoja del evento) produces the contract, service order, staff plan an
 - Everyone is on site 1 h before and 1 h after the event.
 - **Overtime by the clock**, double, no cap: Friday–Sunday from 19:00, Wednesday–Thursday from 18:00, Monday–Tuesday
   (closed, their days off) every hour. Hours before the line are their normal day; kitchen prep before it is normal time.
+- **Set-up time (21 dic 2026, Melanie's rule):** 10 minutes per table of 10 guests, rounded up to the half hour, never
+  under 1 h, plus 1 h of breakdown (100 guests: 2 h + 1 h). The quote's "Montaje y cierre" field is blank = automatic; type
+  hours when it was set up the day before. The set-up hours feed the overtime window and the tip hours. Older quotes keep
+  what they had.
+- **Wine for events (21 dic 2026, decided, not built yet):** bottles at events are sold at distributor price with IEPS and
+  IVA (Mosaico Tinto $331). Planned "Vinos" section: copa de bienvenida, barra libre, vino por botella, botellas para
+  llevar, wines picked from Zoho; defaults Mosaico Tinto, Mosaico Blanco, a rosé and a sparkling (no custom label on the
+  sparkling).
 - **Mínimo garantizado**: never less than 2× their normal hour (normal day of salary + average tips, ÷ 8) for every hour past
   the day's line (the event clock; hours before it are their normal shift, already paid); the house tops it up through payroll. On rent-only events that cost goes into the rent. Explained to the team as one
   rule, not a rent-only rate.
