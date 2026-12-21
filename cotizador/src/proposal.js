@@ -41,7 +41,7 @@ export function introText(d) {
   const its = (d.it || []).map(r => String(r[1] || '')), tour = its.some(x => /recorrido/i.test(x)), mesa = its.some(x => /mesa|men[uú]/i.test(x));
   const sitio = d.space?.est ? 'la hacienda completa' : ({ bodega: 'la Bodega de Arte', garden: 'el Winegarden', rest: '' }[d.space?.key] || '');
   const parts = [];
-  if (sitio) parts.push(`${sitio.charAt(0).toUpperCase() + sitio.slice(1)} será solo para su grupo${d.pax ? `, ${d.pax} invitados` : ''}.`);
+  if (sitio) parts.push(`${sitio.charAt(0).toUpperCase() + sitio.slice(1)} será solo para ${d.pax ? `sus ${d.pax} invitados` : 'su grupo'}.`);
   if (tour && mesa) parts.push('Empiezan caminando el viñedo con quien hace nuestros vinos y terminan en la mesa, con la cocina de la casa y los vinos de nuestro viñedo orgánico.');
   else if (mesa) parts.push('La mesa la pone nuestra cocina, con ingredientes de la huerta y del Bajío y los vinos de nuestro viñedo orgánico.');
   else if (tour) parts.push('Caminan el viñedo y entran a la bodega con quien hace nuestros vinos.');
@@ -58,6 +58,9 @@ const vigencia = () => { const d = new Date(Date.now() + 15 * 864e5); return d.t
 export function proposalHTML(d, base, note) {
   const sp = SPACE[d.space?.key] || null;
   const isBoda = /boda|wedding|matrimonio/i.test(d.evento || '');
+  // 21 dic 2026 (Eric, text audit): "celebración" only for celebrations; a summit or a business lunch is "su evento".
+  const fiesta = /boda|wedding|matrimonio|cumplea|aniversario|fiesta|xv|quince|posada|bautizo|graduaci|despedida|celebra/i.test(d.evento || '');
+  const SU = fiesta ? 'Su celebración' : 'Su evento';
   // The cover sets the mood; the booked space's own photo goes under "El espacio" on page 2, with its name (19 dic 2026:
   // page 2 was picking a photo of another space, so a Bodega de Arte quote showed the Winegarden).
   const coverF = isBoda ? 'wedding-toast.jpg' : 'hacienda.jpg';
@@ -72,7 +75,7 @@ export function proposalHTML(d, base, note) {
   // Waiters and tip paid directly by the client (lines in d.aparte); explained in the client's terms, never as our staffing problem.
   const apL = d.aparte?.lines || [], mesAparte = apL.some(x => /meseros|bartenders/i.test(x[0])), tipAparte = apL.some(x => /^Propina/.test(x[0]));
   const incl = d.space?.key && d.space.key !== 'rest'
-    ? ['Coordinación de Dos Búhos de principio a fin', 'Nuestra cocina, con montaje y cierre', 'Mobiliario, mantelería y vajilla', 'Cristalería de la casa', d.space.valet === false ? '' : 'Estacionamiento atendido', d.space.banos === false ? '' : 'Sanitarios atendidos', `${d.space.hrs || 3} horas de evento`].filter(Boolean)
+    ? ['Coordinación de Dos Búhos de principio a fin', 'Montaje y desmontaje', 'Mobiliario, mantelería y vajilla', 'Cristalería de la casa', d.space.valet === false ? '' : 'Estacionamiento atendido', d.space.banos === false ? '' : 'Sanitarios atendidos', `${d.space.hrs || 3} horas de evento`].filter(Boolean)
     : d.space?.key === 'rest' ? ['Mesa reservada en horario regular', 'Hasta 3 horas', 'Servicio de nuestro equipo'] : [];
   const pageHead = (k) => `<div class="ph"><img src="${LOGO_DARK}" alt="Dos Búhos"><span>${esc(k)}</span></div>`;
   // 19 dic 2026: a menu sheet after "El lugar" when the quote has a menu or bites; the pages after it shift by one.
@@ -288,7 +291,7 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
       <div><div class="k">Por invitado</div><div class="v">${esc(d.pp || '—')}</div><div class="s">${d.pax ? esc(d.pax) + ' invitados' : '&nbsp;'}</div></div>
       <div><div class="k">Para apartar la fecha</div><div class="v">${money(num(d.dbTotal || d.grand) * 0.5)}</div><div class="s">50 % del pago a Dos Búhos</div></div>
     </div>
-    <div class="in3">${[...(d.it || []).slice(0, 2).map(([t, h, x]) => [h, x]), ['El espacio', d.space?.key === 'rest' ? 'Una mesa en nuestro restaurante, en horario regular' : sp ? `${d.space?.est ? 'La hacienda completa' : sp.name} en exclusiva para su grupo, con nuestro equipo` : 'Por definir juntos']].map(([h, x]) => `<div><div class="k">${esc(h)}</div>${esc(String(x || '').replace(/,? ingredientes de la huerta y del Bajío/, '').replace(/: /, ', ').replace(/\.$/, ''))}</div>`).join('')}</div>
+    <div class="in3">${[...(d.it || []).slice(0, 2).map(([t, h, x]) => [h, x]), ['El espacio', d.space?.key === 'rest' ? 'Una mesa en nuestro restaurante, en horario regular' : sp ? `${d.space?.est ? 'La hacienda completa' : sp.name} en exclusiva para su grupo, con nuestro equipo` : 'Por definir juntos']].map(([h, x]) => `<div><div class="k">${esc(h)}</div>${esc(String(x || '').replace(/,? con ingredientes de nuestra huerta y del Bajío,?/, '').replace(/: /, ', ').replace(/\.$/, ''))}</div>`).join('')}</div>
   </div>
   <div class="cf">Vigente hasta el ${esc(vigencia())} · precios en pesos mexicanos<br>${esc(contacto(d.por).n)} · ${contacto(d.por).mail} · WhatsApp de eventos ${WA}</div>
 </section>
@@ -304,7 +307,7 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
       <p>Nuestro trabajo es que ustedes no tengan que pensar en nada más que en su gente.</p>
     </div>
   </div>
-  <div class="band tall" style="background-image:url('${pick(isBoda ? 'lunch-table.jpg' : 'wedding-toast.jpg', 'lunch-table.jpg', 'recorrido.jpg')}')"><span>La mesa larga, el vino de la casa y la tarde que se alarga</span></div>
+  <div class="band tall" style="background-image:url('${pick(isBoda ? 'lunch-table.jpg' : 'wedding-toast.jpg', 'lunch-table.jpg', 'recorrido.jpg')}')"><span>La mesa larga, el vino de la casa y la ${deDia(d) ? 'tarde' : 'noche'} que se alarga</span></div>
   ${pageFoot(2)}
 </section>
 
@@ -317,7 +320,7 @@ h3{font-size:14pt;color:#5c1e33;margin:.24in 0 .1in}
     <div class="cap3">${esc(sp ? sp.cap : 'Bodega Dos Búhos')}</div>
     <div class="spc2">
       <div>${para(d.space?.text || 'Elegimos juntos el espacio que mejor le vaya a su grupo: la Bodega de Arte, el Winegarden o una mesa en nuestro restaurante.')}</div>
-      ${incl.length ? `<div><div class="k" style="margin-bottom:.08in">Ya está contemplado</div><div class="inc1">${incl.map(x => `<div>${esc(x)}</div>`).join('')}</div>${mesAparte ? `<div class="k" style="margin:.16in 0 .06in">Aparte</div><div class="inc1"><div>Meseros banqueteros, especialistas en eventos; se les paga directo (vea los precios)</div></div>` : ''}</div>` : ''}
+      ${incl.length ? `<div><div class="k" style="margin-bottom:.08in">Incluye</div><div class="inc1">${incl.map(x => `<div>${esc(x)}</div>`).join('')}</div>${mesAparte ? `<div class="k" style="margin:.16in 0 .06in">Aparte</div><div class="inc1"><div>${tipAparte ? 'Meseros banqueteros y propina, que ustedes pagan directo en efectivo' : 'Meseros banqueteros, que ustedes pagan directo en efectivo'} (detalle en la página de precios)</div></div>` : ''}</div>` : ''}
     </div>
   </div>
   ${pageFoot(3)}
@@ -337,7 +340,7 @@ ${MS ? `<!-- 4 · Su menú (19 dic 2026): the menu card, no prices -->
   ${pageFoot(4)}
 </section>` : ''}
 
-<!-- 4 · Su celebración, en detalle (the numbers; was "La inversión") -->
+<!-- 4 · Su evento / Su celebración, en detalle (the numbers; was "La inversión") -->
 ${(() => {
   const grp = (L, tot) => { const rows = (L || []).filter(x => !(x[2] === 'sub' && /^subtotal/i.test(x[0])));
     return rows.map(([a, b, k]) => { const iva = /^IVA/i.test(a), [x, y] = lineParts(a);
@@ -350,16 +353,16 @@ ${(() => {
   return `<section class="pg iv${nl > 8 || d.minNote || (nl > 6 && d.directo) ? ' dense' : ''}">
   ${pageHead('Propuesta · ' + title)}
   <div class="bd">
-    <h2>Su celebración, en detalle</h2>
+    <h2>${SU}, en detalle</h2>
     <div class="ivs">${esc([d.pax ? d.pax + ' invitados' : '', lc1(d.fecha || ''), 'precios en pesos mexicanos'].filter(Boolean).join(' · '))}</div>
     ${(d.fb?.lines || []).length ? `<div class="g">La mesa y la copa</div>${grp(d.fb.lines, d.fb.total)}` : ''}
     ${d.sp ? `<div class="g">El lugar</div>${grp(d.sp.lines, d.sp.total)}` : ''}
     ${d.otros ? `<div class="g">Para completar la fiesta</div>${grp(d.otros.lines, d.otros.total)}${d.otros.nota ? `<div class="ap" style="margin-top:.05in">${esc(d.otros.nota)}</div>` : ''}` : ''}
     ${(d.aparte?.lines || []).length ? `<div class="g">${(d.aparte.lines || []).some(x => /proveedor/.test(x[0])) ? 'Directo a los proveedores' : 'Directo al equipo de servicio, en efectivo'}</div>${grp(d.aparte.lines, d.directo)}` : ''}
-    <div class="gt"><div><div class="k">Su celebración completa</div><div class="n">${d.dbSinIva ? `Antes de IVA ${esc(d.todoSinIva)} · IVA ${esc(d.ivaTot)} · con IVA ${esc(d.grand)}<br>Pago a Dos Búhos: ${esc(d.dbSinIva)} + IVA = ${esc(d.dbTotal)}` : ''}${d.directo ? `${d.dbSinIva ? '<br>' : `Pago a Dos Búhos ${esc(d.dbTotal)} · `}Directo ${esc(d.directo)}` : (d.dbSinIva ? '' : `${d.fact ? 'Servicio e ' : ''}IVA incluido`)}</div></div><div><div class="v">${esc(d.grand || '$0')}</div><div class="pp">${esc(d.pp ? d.pp + ' por invitado' : '')}</div></div></div>
+    <div class="gt"><div><div class="k">${fiesta ? 'Su celebración completa' : 'Su evento completo'}</div><div class="n">${d.dbSinIva ? `Antes de IVA ${esc(d.todoSinIva)} · IVA ${esc(d.ivaTot)} · con IVA ${esc(d.grand)}<br>Pago a Dos Búhos: ${esc(d.dbSinIva)} + IVA = ${esc(d.dbTotal)}` : ''}${d.directo ? `${d.dbSinIva ? '<br>' : `Pago a Dos Búhos ${esc(d.dbTotal)} · `}Directo al equipo, en efectivo: ${esc(d.directo)}` : (d.dbSinIva ? '' : `${d.fact ? 'Servicio e ' : ''}IVA incluido`)}</div></div><div><div class="v">${esc(d.grand || '$0')}</div><div class="pp">${esc(d.pp ? d.pp + ' por invitado' : '')}</div></div></div>
     ${d.minNote ? `<div class="min2">${esc(d.minNote)}</div>` : ''}
-    ${mesAparte ? `<div class="ap"><b>Meseros.</b> Dos Búhos pone la cocina, la coordinación y el espacio. El servicio en mesa lo dan meseros banqueteros, especialistas en eventos, de las empresas de servicio con las que trabajamos. Así su evento tiene exactamente los meseros que necesita, y usted les paga directo, en efectivo, a la tarifa del proveedor.</div>` : ''}
-    ${tipAparte ? `<div class="ap"><b>Propina.</b> El ${esc(String(d.propinaPct || 15))} % se entrega en efectivo con el pago final y se reparte entre todo el equipo del evento, cocina y meseros. En efectivo les llega completa. Si necesita factura de todo, va como servicio en la factura, con un cargo administrativo de 4 %.${d.aparte?.check && (!d.contrato || d.contrato.adjunto) ? ` &#9744; ${esc(d.aparte.check)}.` : ''}</div>` : (d.directo && d.aparte?.check && (!d.contrato || d.contrato.adjunto) ? `<div class="ap">&#9744; ${esc(d.aparte.check)}.</div>` : '')}
+    ${mesAparte ? `<div class="ap"><b>Meseros.</b> Dos Búhos pone la cocina, la coordinación y el espacio. El servicio en mesa lo dan meseros banqueteros, especialistas en eventos, de las empresas de servicio con las que trabajamos. Así su evento tiene exactamente los meseros que necesita, y ustedes les pagan directo, en efectivo, a la tarifa del proveedor.</div>` : ''}
+    ${tipAparte ? `<div class="ap"><b>Propina.</b> La propina de ${esc(String(d.propinaPct || 15))} % se entrega en efectivo con el pago final y se reparte entre todo el equipo del evento, cocina y meseros; así les llega completa. Si prefieren facturarla, se incluye como servicio en la factura, con un cargo administrativo de 4 %.${d.aparte?.check && (!d.contrato || d.contrato.adjunto) ? ` &#9744; ${esc(d.aparte.check)}.` : ''}</div>` : (d.directo && d.aparte?.check && (!d.contrato || d.contrato.adjunto) ? `<div class="ap">&#9744; ${esc(d.aparte.check)}.</div>` : '')}
   </div>
   <div class="pf"><span>Bodega Dos Búhos · Viñedo orgánico certificado · San Miguel de Allende, Guanajuato</span><span>${4 + mo} / ${pages}</span></div>
 </section>
@@ -376,7 +379,7 @@ ${(() => {
     </div>
     <div class="nc">
       <div><div class="k">Notas</div>${notas ? para(notas) : '<p>Opción vegetariana en todos los menús. Compártannos alergias 14 días antes.</p>'}</div>
-      <div><div class="k">Su contacto</div><p>Cualquier duda, ajuste o idea nueva, aquí estamos.</p><p class="firma">${esc(contacto(d.por).n)}</p><p>Eventos · Bodega Dos Búhos<br><a href="mailto:${contacto(d.por).mail}" style="color:inherit;text-decoration:none">${contacto(d.por).mail}</a><br>WhatsApp de eventos ${WA}</p></div>
+      <div><div class="k">Su contacto</div><p>Para cualquier duda o ajuste, con gusto le atendemos.</p><p class="firma">${esc(contacto(d.por).n)}</p><p>${contacto(d.por).n === 'Eventos Dos Búhos' ? 'Bodega Dos Búhos' : 'Eventos · Bodega Dos Búhos'}<br><a href="mailto:${contacto(d.por).mail}" style="color:inherit;text-decoration:none">${contacto(d.por).mail}</a><br>WhatsApp de eventos ${WA}</p></div>
     </div>
     <div class="cierre">Aquí la tierra pone el vino y la cocina pone la mesa. Ustedes traen lo único que no podemos sembrar: a su gente. Será un gusto recibirlos.</div>
   </div>
@@ -391,7 +394,7 @@ ${K && !K.adjunto ? `<!-- 6 · Contrato (placeholder, only when the real contrac
     <div class="ctr"><b>Contrato adjunto</b>${esc(K.nota)}</div>
     <h3>Lo que se contrata</h3>
     <div class="ckv">
-      ${[['Cliente', d.cliente], ['Evento', d.evento], ['Fecha', d.fecha], ['Horario', d.hora], ['Invitados', d.pax ? String(d.pax) : ''], ['Espacio', d.space ? (d.space.est ? 'Hacienda completa en exclusiva' : d.space.name) : ''], ['Total del evento', d.grand], ['Pago a Dos Búhos', d.directo ? d.dbTotal : ''], ['Directo, en efectivo (meseros y propina)', d.directo], ['Anticipo para apartar la fecha', d.directo ? '50 % del pago a Dos Búhos' : '50 %'], ['Saldo', 'Cinco días antes del evento']].filter(r => r[1]).map(([a, b]) => `<div><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('')}
+      ${[['Cliente', d.cliente], ['Evento', d.evento], ['Fecha', d.fecha], ['Horario', d.hora], ['Invitados', d.pax ? String(d.pax) : ''], ['Espacio', d.space ? (d.space.est ? 'Hacienda completa en exclusiva' : d.space.name) : ''], ['Total del evento', d.grand], ['Pago a Dos Búhos', d.directo ? d.dbTotal : ''], ['Directo, en efectivo (meseros y propina)', d.directo], ['Anticipo para apartar la fecha', d.directo ? '50 % del pago a Dos Búhos' : '50 %'], ['Saldo', '30 días antes del evento']].filter(r => r[1]).map(([a, b]) => `<div><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('')}
     </div>
     ${K.check ? `<div class="ctk">&#9744;&nbsp; ${esc(K.check)}</div>` : ''}
     <div class="sigs">
@@ -419,7 +422,23 @@ ${K && !K.adjunto ? `<!-- 6 · Contrato (placeholder, only when the real contrac
   const over = () => { let mx = 0; pg.querySelectorAll('.bd > *').forEach(e => mx = Math.max(mx, e.getBoundingClientRect().bottom)); return mx > f.getBoundingClientRect().top - 16; };
   const split = () => {
     if (!over() || document.querySelector('.pg.iv2')) return;
-    const nc = pg.querySelector('.nc'), pay = pg.querySelector('.pay'); if (!nc) return;
+    // 21 dic 2026: the numbers page holds no notes block; when it still overflows (long English text), the closing
+    // paragraphs (minimum, waiters, gratuity) move to a page of their own instead of running into the footer.
+    const nc = pg.querySelector('.nc'), pay = pg.querySelector('.pay');
+    if (!nc) {
+      const np = document.createElement('section'); np.className = 'pg iv iv2';
+      const head = pg.querySelector('.ph'); if (head) np.appendChild(head.cloneNode(true));
+      const bd = document.createElement('div'); bd.className = 'bd'; np.appendChild(bd);
+      const h = document.createElement('h2'); h.textContent = pg.querySelector('.bd > h2') ? pg.querySelector('.bd > h2').textContent : ''; h.style.marginBottom = '.1in'; bd.appendChild(h);
+      const tail = [...pg.querySelectorAll('.bd > .ap, .bd > .min2')];
+      while (over() && tail.length) bd.insertBefore(tail.pop(), h.nextSibling);
+      if (bd.children.length < 2) return;
+      pg.classList.remove('dense', 'xd'); if (over()) pg.classList.add('dense'); if (over()) pg.classList.add('xd');
+      const f2 = f.cloneNode(true); np.appendChild(f2); pg.after(np);
+      document.querySelectorAll('.pf span:last-child').forEach(x => { x.textContent = x.textContent.replace(/(\\d+) \\/ (\\d+)/, (m, a, b) => a + ' / ' + (+b + 1)); });
+      document.querySelectorAll('.pg').forEach((pp, i) => { const l = pp.querySelector('.pf span:last-child'); if (l) l.textContent = l.textContent.replace(/^\\d+/, String(i + 1)); });
+      return;
+    }
     const np = document.createElement('section'); np.className = 'pg iv iv2';
     const head = pg.querySelector('.ph'); if (head) np.appendChild(head.cloneNode(true));
     const bd = document.createElement('div'); bd.className = 'bd'; np.appendChild(bd);
